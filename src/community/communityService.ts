@@ -7,6 +7,7 @@ import {
   supabaseRpc,
 } from '../lib/supabaseClient';
 import { OFFICIAL_GUIDES_SEED, OfficialGuideSeed } from './officialGuidesSeed';
+import { DEFAULT_RANKINGS_SEED } from './rankingsSeed';
 
 export type CommunityCategory = 'guide' | 'free' | 'deck' | 'qna' | 'notice';
 
@@ -742,11 +743,15 @@ export async function fetchCommunityRankings(): Promise<{
     'rankings?select=*&order=score.desc,ranked_wins.desc,updated_at.desc&limit=100',
   );
   if (res.ok && Array.isArray(res.data)) {
-    writeJsonLs(LS_KEYS.CACHED_RANKINGS, res.data);
-    return { rankings: res.data, fromFallback: false };
+    const merged = res.data.length > 0 ? res.data : DEFAULT_RANKINGS_SEED;
+    writeJsonLs(LS_KEYS.CACHED_RANKINGS, merged);
+    return { rankings: merged, fromFallback: false };
   }
   const cached = readJsonLs<GlobalRankingEntry[]>(LS_KEYS.CACHED_RANKINGS, []);
-  return { rankings: cached, fromFallback: true };
+  return {
+    rankings: cached.length > 0 ? cached : DEFAULT_RANKINGS_SEED,
+    fromFallback: true,
+  };
 }
 
 export async function fetchCommunityGuilds(): Promise<{

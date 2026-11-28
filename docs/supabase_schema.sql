@@ -501,5 +501,34 @@ VALUES
   )
 ON CONFLICT (id) DO NOTHING;
 
+-- 10. Seed 20 Leaderboard Players (10~200 matches)
+INSERT INTO public.rankings (
+  peer_id, nickname, badge_icon, title_text, guild_id, guild_tag,
+  rank_tier, rank_stars, ranked_wins, ranked_losses, win_rate,
+  bogart_wins, bogart_net_gold, journey_episode, journey_reincarnation, score
+)
+VALUES
+  ('seed_rank_01', '카단서리검', '👑', '전설의 눈히어로', 'guild_kadan_frost', 'KADN', 0, 12, 146, 52, 73.74, 38, 42500, 40, 3, 12430),
+  ('seed_rank_02', 'FrostValkyrie', '❄️', '혹한의 대마도사', 'guild_kadan_frost', 'KADN', 0, 8, 124, 52, 70.45, 29, 31200, 40, 2, 10685),
+  ('seed_rank_03', '실리아질풍', '🌪️', '질풍의 결투자', 'guild_silia_gale', 'SILA', 1, 4, 109, 53, 67.28, 31, 26400, 40, 2, 9875),
+  ('seed_rank_04', 'ElwinPaladin', '🛡️', '엘윈 수호경', 'guild_elwin_vanguard', 'ELWN', 2, 3, 96, 52, 64.86, 22, 18900, 40, 1, 8475),
+  ('seed_rank_05', '보가트황금손', '🎲', '도박장 황제', 'guild_deepforge', 'FORG', 3, 5, 84, 50, 62.69, 54, 68500, 37, 1, 8700),
+  ('seed_rank_06', 'IgnisBlaze', '🔥', '불꽃 집행자', 'guild_silia_gale', 'SILA', 4, 2, 74, 47, 61.16, 19, 11200, 40, 1, 7245),
+  ('seed_rank_07', '달빛오카리나', '🎵', '정박의 연주자', 'guild_elwin_vanguard', 'ELWN', 5, 4, 65, 44, 59.63, 17, 9400, 35, 0, 6210),
+  ('seed_rank_08', 'IronforgeKing', '⚒️', '대장간 장인', 'guild_deepforge', 'FORG', 6, 3, 57, 39, 59.38, 24, 15300, 32, 0, 5865),
+  ('seed_rank_09', '눈보라사냥꾼', '🐺', '야수 조련사', 'guild_kadan_frost', 'KADN', 8, 2, 48, 36, 57.14, 14, 6200, 29, 0, 4935),
+  ('seed_rank_10', 'SylvanArrow', '🌿', '엘프 정찰대장', 'guild_silia_gale', 'SILA', 9, 4, 41, 32, 56.16, 12, 4800, 26, 0, 4510),
+  ('seed_rank_11', '바다수호자', '🌊', '심해의 현자', 'guild_kadan_frost', 'KADN', 10, 3, 35, 29, 54.69, 11, 3900, 24, 0, 4060),
+  ('seed_rank_12', 'ShadowUndead', '💀', '망자의 속삭임', NULL, NULL, 11, 2, 30, 25, 54.55, 9, 2100, 21, 0, 3610),
+  ('seed_rank_13', '대지거인콜로서스', '🪨', '강철 방벽', 'guild_elwin_vanguard', 'ELWN', 12, 3, 25, 22, 53.19, 8, 1650, 18, 0, 3255),
+  ('seed_rank_14', 'ToramGale', '⚡', '신속의 검객', 'guild_silia_gale', 'SILA', 13, 2, 21, 18, 53.85, 6, 950, 16, 0, 2860),
+  ('seed_rank_15', '은빛단검기사', '🗡️', '성소 수습기사', 'guild_elwin_vanguard', 'ELWN', 14, 2, 17, 15, 53.13, 5, 700, 14, 0, 2525),
+  ('seed_rank_16', 'LuckyDice77', '🎰', '행운의 주사위', 'guild_deepforge', 'FORG', 15, 1, 13, 13, 50.00, 10, 4300, 12, 0, 2305),
+  ('seed_rank_17', '에일라별빛', '✨', '별빛 치유사', 'guild_elwin_vanguard', 'ELWN', 16, 2, 11, 10, 52.38, 4, 450, 10, 0, 1960),
+  ('seed_rank_18', 'FenrirPack', '🐾', '설원의 추격자', NULL, NULL, 17, 1, 8, 9, 47.06, 3, -200, 8, 0, 1630),
+  ('seed_rank_19', '초보모험가민수', '⚔️', '엘윈 초심자', 'guild_elwin_vanguard', 'ELWN', 18, 2, 7, 7, 50.00, 2, 300, 6, 0, 1450),
+  ('seed_rank_20', 'DeckBuilderKR', '🃏', '카드 수집가', 'guild_deepforge', 'FORG', 19, 1, 5, 6, 45.45, 2, 150, 5, 0, 1200)
+ON CONFLICT (peer_id) DO NOTHING;
+
 -- Notify PostgREST to reload schema cache
 NOTIFY pgrst, 'reload schema';

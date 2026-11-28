@@ -6,6 +6,7 @@ import {
   supabaseRestPost,
 } from '../../lib/supabaseClient';
 import type { GlobalRankingEntry } from '../../community/communityService';
+import { DEFAULT_RANKINGS_SEED } from '../../community/rankingsSeed';
 
 const SYNC_KEYS = {
   PROFILE: 'hero_hs_profile',
@@ -274,15 +275,17 @@ export async function fetchGlobalRankingsForGame(limit = 50): Promise<{
     `rankings?select=*&order=score.desc,ranked_wins.desc,updated_at.desc&limit=${limit}`,
   );
   if (res.ok && Array.isArray(res.data)) {
+    const merged = res.data.length > 0 ? res.data : DEFAULT_RANKINGS_SEED.slice(0, limit);
     try {
-      localStorage.setItem(SYNC_KEYS.CACHED_RANKINGS, JSON.stringify(res.data));
+      localStorage.setItem(SYNC_KEYS.CACHED_RANKINGS, JSON.stringify(merged));
     } catch {
       // ignore
     }
-    return { rankings: res.data, fromFallback: false };
+    return { rankings: merged, fromFallback: false };
   }
+  const cached = readLsJson<GlobalRankingEntry[]>(SYNC_KEYS.CACHED_RANKINGS, []);
   return {
-    rankings: readLsJson<GlobalRankingEntry[]>(SYNC_KEYS.CACHED_RANKINGS, []),
+    rankings: cached.length > 0 ? cached : DEFAULT_RANKINGS_SEED.slice(0, limit),
     fromFallback: true,
   };
 }

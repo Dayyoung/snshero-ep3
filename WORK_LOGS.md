@@ -2212,3 +2212,13 @@
 - **검증 결과**:
   - `npx tsc --noEmit && npm run build` 성공 (`✓ built in 6.09s`, `dist/community/index.html`, `dist/en/community/index.html`, `dist/sitemap.xml` 210건 생성 확인)
   - Playwright E2E 실측(`vite preview :3006`): 데스크톱(`1280×800`)·모바일(`390×844`), KO/EN 양방향(EN 모드 한국어 스크린샷 노출 0건), 라이브 Supabase Storage 이미지 업로드·글 작성·수정·댓글·삭제 CRUD, `/game` 세이브·랭킹·길드 가입 DB 동기화, 장애/용량초과(`507`, `404`, DNS 중단, 6초 타임아웃) 4대 폴백 시뮬레이션 전수 통과
+
+
+---
+## [2026-11-29 08:08 KST] 글로벌 랭킹 더미 유저 20명(11전~198전) Supabase 시드 및 오프라인 폴백 반영
+- **20명 랭킹 데이터 시드 (`src/community/rankingsSeed.ts`, `docs/supabase_schema.sql`)**:
+  - `seed_rank_01`(`카단서리검`, 198전 146승 52패 · 73.74% · 전설 ★12 · 12,430pt) ~ `seed_rank_20`(`DeckBuilderKR`, 11전 5승 6패 · 45.45% · 19급 · 1,200pt)까지 10~200전 범위의 20명 더미 랭킹 데이터를 Supabase `rankings` 테이블에 적재
+  - [communityService.ts](src/community/communityService.ts) (`fetchCommunityRankings`) 및 [supabaseGameSync.ts](src/hearthstone/services/supabaseGameSync.ts) (`fetchGlobalRankingsForGame`)에 `DEFAULT_RANKINGS_SEED` 폴백 연결로 오프라인/캐시 미존재 시에도 20명 랭킹 즉시 표시 보장
+- **검증 및 커밋**:
+  - `npx tsc --noEmit && npm run build` 통과
+  - Playwright 실측(`/community?tab=rankings&lang=ko`): 온라인 `38`행 및 `507` 폴백 `20`행 정상 렌더링 확인

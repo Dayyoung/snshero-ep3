@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0-1795906176912",
-  "buildTime": "2026-11-28T22:49:36.912Z",
-  "buildTimestamp": 1795906176912,
+  "version": "2.1.0-1795907233262",
+  "buildTime": "2026-11-28T23:07:13.262Z",
+  "buildTimestamp": 1795907233262,
   "service": "snshero-revolution",
   "minRequiredVersion": "2.0.0",
-  "entryScript": "/assets/game-k4ZQKk3W-v2.js"
+  "entryScript": "/assets/game-DYAV9-_I-v2.js"
 }
