@@ -8,6 +8,7 @@ import {
 } from '../lib/supabaseClient';
 import { OFFICIAL_GUIDES_SEED, OfficialGuideSeed } from './officialGuidesSeed';
 import { DEFAULT_RANKINGS_SEED } from './rankingsSeed';
+import { ALL_GUILDS_FALLBACK } from '../hearthstone/services/guildChatSeed';
 
 export type CommunityCategory = 'guide' | 'free' | 'deck' | 'qna' | 'notice';
 
@@ -105,52 +106,7 @@ const POST_SELECT_COLUMNS =
 const COMMENT_SELECT_COLUMNS =
   'id,post_id,author_nickname,author_peer_id,body,created_at,updated_at';
 
-const DEFAULT_GUILDS_FALLBACK: CommunityGuildItem[] = [
-  {
-    id: 'guild_elwin_vanguard',
-    name: '엘윈 수호 기사단',
-    tag: 'ELWN',
-    icon: '🛡️',
-    description_ko: '엘윈 마을과 수호자들의 첫 번째 방패. 신규/베테랑 모험가 모두 환영합니다.',
-    description_en: 'First shield of Elwin Village and its Guardians. Beginners and veterans alike are welcome.',
-    created_by: 'SYSTEM',
-    member_count: 1,
-    created_at: '2026-11-28T09:00:00Z',
-  },
-  {
-    id: 'guild_kadan_frost',
-    name: '카단의 눈보라 결사',
-    tag: 'KADN',
-    icon: '❄️',
-    description_ko: '혹한의 마력을 다스리는 전술 길드. 3배 각성 덱 연구 및 실전 스파링 중심.',
-    description_en: 'Tactical frost guild devoted to 3x Awakened deck theorycrafting and ranked sparring.',
-    created_by: 'SYSTEM',
-    member_count: 1,
-    created_at: '2026-11-28T09:00:00Z',
-  },
-  {
-    id: 'guild_silia_gale',
-    name: '실리아 질풍단',
-    tag: 'SILA',
-    icon: '🌪️',
-    description_ko: '신속한 템포와 합동 필살기 연계를 사랑하는 랭킹 아레나 길드.',
-    description_en: 'Fast-tempo Ranked Arena guild focused on Silia dual-ultimate combo mastery.',
-    created_by: 'SYSTEM',
-    member_count: 1,
-    created_at: '2026-11-28T09:00:00Z',
-  },
-  {
-    id: 'guild_deepforge',
-    name: '심층 대장간 연맹',
-    tag: 'FORG',
-    icon: '⚒️',
-    description_ko: '보가트의 도박장과 황금 주화 경제, 가루 제작 효율을 공유하는 전략 길드.',
-    description_en: 'Strategy guild sharing Bogart Den bankroll odds, Gold Prestige tips, and dust crafting.',
-    created_by: 'SYSTEM',
-    member_count: 1,
-    created_at: '2026-11-28T09:00:00Z',
-  },
-];
+const DEFAULT_GUILDS_FALLBACK: CommunityGuildItem[] = ALL_GUILDS_FALLBACK;
 
 function readJsonLs<T>(key: string, fallback: T): T {
   if (typeof localStorage === 'undefined') return fallback;

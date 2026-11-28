@@ -2222,3 +2222,13 @@
 - **검증 및 커밋**:
   - `npx tsc --noEmit && npm run build` 통과
   - Playwright 실측(`/community?tab=rankings&lang=ko`): 온라인 `38`행 및 `507` 폴백 `20`행 정상 렌더링 확인
+
+
+---
+## [2026-11-29 08:21 KST] 길드(6개)·길드원(20명)·길드채팅(21건)·전체 대화창(8건) 더미 데이터 Supabase 시드 및 폴백 적용
+- **길드 & 대화창 시드 모듈 (`src/hearthstone/services/guildChatSeed.ts`, `docs/supabase_schema.sql`)**:
+  - 기존 4대 공식 길드 외 인기 유저 길드 2개(`별빛호흡단 [STAR]`, `보가트올인클럽 [ALLN]`) 추가하여 총 6개 길드·20명 길드원·21건 길드 채팅을 Supabase `guilds`/`guild_members`/`guild_messages`에 적재 (`member_count`: 5, 4, 4, 3, 2, 2)
+  - 전체 대화창 8건(`GLOBAL_CHAT_SEED_MESSAGES`) 및 길드별 초기 대화(`getGuildChatSeedMessages`)를 [snsheroLiveNetwork.ts](src/hearthstone/services/snsheroLiveNetwork.ts)와 [communityService.ts](src/community/communityService.ts) 폴백에 연동해 첫 방문/오프라인 시에도 자연스러운 커뮤니티 대화와 길드 목록 표시
+- **검증 및 커밋**:
+  - `npx tsc --noEmit && npm run build` 통과 (`✓ built in 5.38s`)
+  - Playwright 실측(`/community?tab=guilds` 6개 길드, `/game` 라이브 채팅 전체 8건 + `[ELWN]` 길드 채팅 시드 메시지 렌더링 확인)

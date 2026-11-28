@@ -12,6 +12,11 @@ import {
   syncGuildLeaveRemote,
   syncGuildMessageRemote,
 } from './supabaseGameSync';
+import {
+  GLOBAL_CHAT_SEED_MESSAGES,
+  SEED_EXTRA_LIVE_GUILDS,
+  getGuildChatSeedMessages,
+} from './guildChatSeed';
 
 export type LiveChatScope = 'GLOBAL' | 'GUILD';
 
@@ -645,12 +650,20 @@ class SnsheroLiveNetworkService {
           }
         }
       }
+      for (const sg of SEED_EXTRA_LIVE_GUILDS) {
+        if (!this.customGuilds.has(sg.id)) {
+          this.customGuilds.set(sg.id, sg);
+        }
+      }
       const rawGlobal = localStorage.getItem(STORAGE_KEYS.GLOBAL_CHAT);
       if (rawGlobal) {
         const msgs = JSON.parse(rawGlobal) as LiveChatMessage[];
-        if (Array.isArray(msgs)) {
+        if (Array.isArray(msgs) && msgs.length > 0) {
           this.globalMessages = msgs.slice(-80);
         }
+      }
+      if (this.globalMessages.length === 0) {
+        this.globalMessages = [...GLOBAL_CHAT_SEED_MESSAGES];
       }
       if (this.currentGuild) {
         this.loadGuildMessagesFromStorage(this.currentGuild.id);
@@ -686,7 +699,7 @@ class SnsheroLiveNetworkService {
       const raw = localStorage.getItem(STORAGE_KEYS.GUILD_CHAT_PREFIX + guildId);
       if (raw) {
         const msgs = JSON.parse(raw) as LiveChatMessage[];
-        if (Array.isArray(msgs)) {
+        if (Array.isArray(msgs) && msgs.length > 0) {
           this.guildMessagesMap.set(guildId, msgs.slice(-80));
           return;
         }
@@ -694,7 +707,7 @@ class SnsheroLiveNetworkService {
     } catch {
       // ignore
     }
-    this.guildMessagesMap.set(guildId, []);
+    this.guildMessagesMap.set(guildId, getGuildChatSeedMessages(guildId));
   }
 
   private saveGlobalMessages() {

@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0-1795907233262",
-  "buildTime": "2026-11-28T23:07:13.262Z",
-  "buildTimestamp": 1795907233262,
+  "version": "2.1.0-1795908032845",
+  "buildTime": "2026-11-28T23:20:32.845Z",
+  "buildTimestamp": 1795908032845,
   "service": "snshero-revolution",
   "minRequiredVersion": "2.0.0",
-  "entryScript": "/assets/game-DYAV9-_I-v2.js"
+  "entryScript": "/assets/game-CWLVcyly-v2.js"
 }

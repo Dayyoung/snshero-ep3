@@ -498,6 +498,26 @@ VALUES
     'Strategy guild sharing Bogart Den bankroll odds, Gold Prestige tips, and dust crafting.',
     'SYSTEM',
     1
+  ),
+  (
+    'guild_star_breathers',
+    '별빛호흡단',
+    'STAR',
+    '🌟',
+    '카단의 성진호흡법 · 40화 스토리 완주와 무한 환생을 함께 달리는 모험가 길드.',
+    'Adventurer guild mastering Star Breathing, 40-episode Story clears, and Endless Reincarnation.',
+    '카단서리검',
+    2
+  ),
+  (
+    'guild_bogart_allin',
+    '보가트올인클럽',
+    'ALLN',
+    '🎲',
+    '숙련 ×10배 주사위 판돈 2배 승부와 랜덤 30장 진검승부 확률을 연구하는 클럽.',
+    'High-stakes club dedicated to Bogart Den ×10 Master dice bets and random 30-card mastery.',
+    '보가트황금손',
+    2
   )
 ON CONFLICT (id) DO NOTHING;
 
@@ -529,6 +549,41 @@ VALUES
   ('seed_rank_19', '초보모험가민수', '⚔️', '엘윈 초심자', 'guild_elwin_vanguard', 'ELWN', 18, 2, 7, 7, 50.00, 2, 300, 6, 0, 1450),
   ('seed_rank_20', 'DeckBuilderKR', '🃏', '카드 수집가', 'guild_deepforge', 'FORG', 19, 1, 5, 6, 45.45, 2, 150, 5, 0, 1200)
 ON CONFLICT (peer_id) DO NOTHING;
+
+-- 11. Seed 20 Guild Members & Starter Guild Chat Messages
+INSERT INTO public.guild_members (guild_id, peer_id, nickname, badge_icon, rank_tier, role)
+VALUES
+  ('guild_elwin_vanguard', 'seed_rank_04', 'ElwinPaladin', '🛡️', 2, 'LEADER'),
+  ('guild_elwin_vanguard', 'seed_rank_07', '달빛오카리나', '🎵', 5, 'OFFICER'),
+  ('guild_elwin_vanguard', 'seed_rank_13', '대지거인콜로서스', '🪨', 12, 'MEMBER'),
+  ('guild_elwin_vanguard', 'seed_rank_15', '은빛단검기사', '🗡️', 14, 'MEMBER'),
+  ('guild_elwin_vanguard', 'seed_rank_19', '초보모험가민수', '⚔️', 18, 'MEMBER'),
+  ('guild_kadan_frost', 'seed_rank_01', '카단서리검', '👑', 0, 'LEADER'),
+  ('guild_kadan_frost', 'seed_rank_02', 'FrostValkyrie', '❄️', 0, 'OFFICER'),
+  ('guild_kadan_frost', 'seed_rank_09', '눈보라사냥꾼', '🐺', 8, 'MEMBER'),
+  ('guild_kadan_frost', 'seed_rank_11', '바다수호자', '🌊', 10, 'MEMBER'),
+  ('guild_silia_gale', 'seed_rank_03', '실리아질풍', '🌪️', 1, 'LEADER'),
+  ('guild_silia_gale', 'seed_rank_06', 'IgnisBlaze', '🔥', 4, 'OFFICER'),
+  ('guild_silia_gale', 'seed_rank_10', 'SylvanArrow', '🌿', 9, 'MEMBER'),
+  ('guild_silia_gale', 'seed_rank_14', 'ToramGale', '⚡', 13, 'MEMBER'),
+  ('guild_deepforge', 'seed_rank_08', 'IronforgeKing', '⚒️', 6, 'LEADER'),
+  ('guild_deepforge', 'seed_rank_16', 'LuckyDice77', '🎰', 15, 'MEMBER'),
+  ('guild_deepforge', 'seed_rank_20', 'DeckBuilderKR', '🃏', 19, 'MEMBER'),
+  ('guild_star_breathers', 'seed_rank_17', '에일라별빛', '✨', 16, 'LEADER'),
+  ('guild_star_breathers', 'seed_rank_12', 'ShadowUndead', '💀', 11, 'MEMBER'),
+  ('guild_bogart_allin', 'seed_rank_05', '보가트황금손', '🎲', 3, 'LEADER'),
+  ('guild_bogart_allin', 'seed_rank_18', 'FenrirPack', '🐾', 17, 'MEMBER')
+ON CONFLICT (guild_id, peer_id) DO NOTHING;
+
+INSERT INTO public.guild_messages (id, guild_id, sender_id, sender_name, sender_badge, sender_rank, guild_tag, kind, body)
+VALUES
+  ('seed_gmsg_elwn_01', 'guild_elwin_vanguard', 'seed_rank_04', 'ElwinPaladin', '🛡️', 2, 'ELWN', 'TEXT', '엘윈 수호 기사단 오신 신입분들 환영합니다! 처음 받으신 무료 3팩 꼭 먼저 개봉하세요.'),
+  ('seed_gmsg_kadn_01', 'guild_kadan_frost', 'seed_rank_01', '카단서리검', '👑', 0, 'KADN', 'TEXT', '이번 주 랭킹대전은 바람 어그로가 많아서 물 종족 빙결+광역기 2장씩 챙기는 걸 추천합니다.'),
+  ('seed_gmsg_sila_01', 'guild_silia_gale', 'seed_rank_03', '실리아질풍', '🌪️', 1, 'SILA', 'TEXT', '실리아 질풍단 3연승 ★+2 보너스 러시 가봅시다! 1~3코스트 최소 10장은 꼭 넣으세요.'),
+  ('seed_gmsg_forg_01', 'guild_deepforge', 'seed_rank_08', 'IronforgeKing', '⚒️', 6, 'FORG', 'TEXT', '중복 2장 넘는 일반/희귀 카드는 스토리 주력만 3장 남기고 가루로 갈면 핵심 영웅 카드 제작 빠릅니다.'),
+  ('seed_gmsg_star_01', 'guild_star_breathers', 'seed_rank_17', '에일라별빛', '✨', 16, 'STAR', 'TEXT', '웹소설 카단의 여정 읽으면 회차당 +100G 시드머니 들어오는 거 다들 챙기셨나요?'),
+  ('seed_gmsg_alln_01', 'guild_bogart_allin', 'seed_rank_05', '보가트황금손', '🎲', 3, 'ALLN', 'TEXT', '보가트 숙련 ×10배 주사위 12 뜨면 한 판에 12,000G 걸리고 이기면 +24,000G 터집니다! 단, 뱅크롤 25% 법칙 필수!')
+ON CONFLICT (id) DO NOTHING;
 
 -- Notify PostgREST to reload schema cache
 NOTIFY pgrst, 'reload schema';

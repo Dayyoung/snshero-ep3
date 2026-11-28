@@ -1,0 +1,522 @@
+import type { GuildInfo, LiveChatMessage } from './snsheroLiveNetwork';
+import type { CommunityGuildItem } from '../../community/communityService';
+
+export interface SeedGuildMemberRow {
+  guild_id: string;
+  peer_id: string;
+  nickname: string;
+  badge_icon: string;
+  rank_tier: number;
+  role: 'LEADER' | 'OFFICER' | 'MEMBER';
+}
+
+export interface SeedGuildMessageRow {
+  id: string;
+  guild_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_badge: string;
+  sender_rank: number;
+  guild_tag: string;
+  kind: 'TEXT' | 'SYSTEM';
+  body: string;
+  created_at: string;
+}
+
+const BASE_UTC_MS = Date.UTC(2026, 10, 29, 8, 10, 0);
+const minsAgo = (m: number) => BASE_UTC_MS - m * 60_000;
+const isoMinsAgo = (m: number) => new Date(minsAgo(m)).toISOString();
+
+export const SEED_EXTRA_GUILDS: CommunityGuildItem[] = [
+  {
+    id: 'guild_star_breathers',
+    name: '별빛호흡단',
+    tag: 'STAR',
+    icon: '🌟',
+    description_ko: '카단의 성진호흡법 · 40화 스토리 완주와 무한 환생을 함께 달리는 모험가 길드.',
+    description_en: 'Adventurer guild mastering Star Breathing, 40-episode Story clears, and Endless Reincarnation.',
+    created_by: '카단서리검',
+    member_count: 2,
+    created_at: '2026-11-28T10:00:00Z',
+  },
+  {
+    id: 'guild_bogart_allin',
+    name: '보가트올인클럽',
+    tag: 'ALLN',
+    icon: '🎲',
+    description_ko: '숙련 ×10배 주사위 판돈 2배 승부와 랜덤 30장 진검승부 확률을 연구하는 클럽.',
+    description_en: 'High-stakes club dedicated to Bogart Den ×10 Master dice bets and random 30-card mastery.',
+    created_by: '보가트황금손',
+    member_count: 2,
+    created_at: '2026-11-28T11:30:00Z',
+  },
+];
+
+export const ALL_GUILDS_FALLBACK: CommunityGuildItem[] = [
+  {
+    id: 'guild_elwin_vanguard',
+    name: '엘윈 수호 기사단',
+    tag: 'ELWN',
+    icon: '🛡️',
+    description_ko: '엘윈 마을과 수호자들의 첫 번째 방패. 신규/베테랑 모험가 모두 환영합니다.',
+    description_en: 'First shield of Elwin Village and its Guardians. Beginners and veterans alike are welcome.',
+    created_by: 'SYSTEM',
+    member_count: 5,
+    created_at: '2026-11-28T09:00:00Z',
+  },
+  {
+    id: 'guild_kadan_frost',
+    name: '카단의 눈보라 결사',
+    tag: 'KADN',
+    icon: '❄️',
+    description_ko: '혹한의 마력을 다스리는 전술 길드. 3배 각성 덱 연구 및 실전 스파링 중심.',
+    description_en: 'Tactical frost guild devoted to 3x Awakened deck theorycrafting and ranked sparring.',
+    created_by: 'SYSTEM',
+    member_count: 4,
+    created_at: '2026-11-28T09:00:00Z',
+  },
+  {
+    id: 'guild_silia_gale',
+    name: '실리아 질풍단',
+    tag: 'SILA',
+    icon: '🌪️',
+    description_ko: '신속한 템포와 합동 필살기 연계를 사랑하는 랭킹 아레나 길드.',
+    description_en: 'Fast-tempo Ranked Arena guild focused on Silia dual-ultimate combo mastery.',
+    created_by: 'SYSTEM',
+    member_count: 4,
+    created_at: '2026-11-28T09:00:00Z',
+  },
+  {
+    id: 'guild_deepforge',
+    name: '심층 대장간 연맹',
+    tag: 'FORG',
+    icon: '⚒️',
+    description_ko: '보가트의 도박장과 황금 주화 경제, 가루 제작 효율을 공유하는 전략 길드.',
+    description_en: 'Strategy guild sharing Bogart Den bankroll odds, Gold Prestige tips, and dust crafting.',
+    created_by: 'SYSTEM',
+    member_count: 3,
+    created_at: '2026-11-28T09:00:00Z',
+  },
+  ...SEED_EXTRA_GUILDS,
+];
+
+export const SEED_EXTRA_LIVE_GUILDS: GuildInfo[] = SEED_EXTRA_GUILDS.map((g) => ({
+  id: g.id,
+  name: g.name,
+  tag: g.tag,
+  icon: g.icon,
+  descriptionKo: g.description_ko,
+  descriptionEn: g.description_en,
+  createdBy: g.created_by || undefined,
+  createdAt: new Date(g.created_at).getTime(),
+}));
+
+export const SEED_GUILD_MEMBERS: SeedGuildMemberRow[] = [
+  // ELWN (5)
+  { guild_id: 'guild_elwin_vanguard', peer_id: 'seed_rank_04', nickname: 'ElwinPaladin', badge_icon: '🛡️', rank_tier: 2, role: 'LEADER' },
+  { guild_id: 'guild_elwin_vanguard', peer_id: 'seed_rank_07', nickname: '달빛오카리나', badge_icon: '🎵', rank_tier: 5, role: 'OFFICER' },
+  { guild_id: 'guild_elwin_vanguard', peer_id: 'seed_rank_13', nickname: '대지거인콜로서스', badge_icon: '🪨', rank_tier: 12, role: 'MEMBER' },
+  { guild_id: 'guild_elwin_vanguard', peer_id: 'seed_rank_15', nickname: '은빛단검기사', badge_icon: '🗡️', rank_tier: 14, role: 'MEMBER' },
+  { guild_id: 'guild_elwin_vanguard', peer_id: 'seed_rank_19', nickname: '초보모험가민수', badge_icon: '⚔️', rank_tier: 18, role: 'MEMBER' },
+  // KADN (4)
+  { guild_id: 'guild_kadan_frost', peer_id: 'seed_rank_01', nickname: '카단서리검', badge_icon: '👑', rank_tier: 0, role: 'LEADER' },
+  { guild_id: 'guild_kadan_frost', peer_id: 'seed_rank_02', nickname: 'FrostValkyrie', badge_icon: '❄️', rank_tier: 0, role: 'OFFICER' },
+  { guild_id: 'guild_kadan_frost', peer_id: 'seed_rank_09', nickname: '눈보라사냥꾼', badge_icon: '🐺', rank_tier: 8, role: 'MEMBER' },
+  { guild_id: 'guild_kadan_frost', peer_id: 'seed_rank_11', nickname: '바다수호자', badge_icon: '🌊', rank_tier: 10, role: 'MEMBER' },
+  // SILA (4)
+  { guild_id: 'guild_silia_gale', peer_id: 'seed_rank_03', nickname: '실리아질풍', badge_icon: '🌪️', rank_tier: 1, role: 'LEADER' },
+  { guild_id: 'guild_silia_gale', peer_id: 'seed_rank_06', nickname: 'IgnisBlaze', badge_icon: '🔥', rank_tier: 4, role: 'OFFICER' },
+  { guild_id: 'guild_silia_gale', peer_id: 'seed_rank_10', nickname: 'SylvanArrow', badge_icon: '🌿', rank_tier: 9, role: 'MEMBER' },
+  { guild_id: 'guild_silia_gale', peer_id: 'seed_rank_14', nickname: 'ToramGale', badge_icon: '⚡', rank_tier: 13, role: 'MEMBER' },
+  // FORG (3)
+  { guild_id: 'guild_deepforge', peer_id: 'seed_rank_08', nickname: 'IronforgeKing', badge_icon: '⚒️', rank_tier: 6, role: 'LEADER' },
+  { guild_id: 'guild_deepforge', peer_id: 'seed_rank_16', nickname: 'LuckyDice77', badge_icon: '🎰', rank_tier: 15, role: 'MEMBER' },
+  { guild_id: 'guild_deepforge', peer_id: 'seed_rank_20', nickname: 'DeckBuilderKR', badge_icon: '🃏', rank_tier: 19, role: 'MEMBER' },
+  // STAR (2)
+  { guild_id: 'guild_star_breathers', peer_id: 'seed_rank_17', nickname: '에일라별빛', badge_icon: '✨', rank_tier: 16, role: 'LEADER' },
+  { guild_id: 'guild_star_breathers', peer_id: 'seed_rank_12', nickname: 'ShadowUndead', badge_icon: '💀', rank_tier: 11, role: 'MEMBER' },
+  // ALLN (2)
+  { guild_id: 'guild_bogart_allin', peer_id: 'seed_rank_05', nickname: '보가트황금손', badge_icon: '🎲', rank_tier: 3, role: 'LEADER' },
+  { guild_id: 'guild_bogart_allin', peer_id: 'seed_rank_18', nickname: 'FenrirPack', badge_icon: '🐾', rank_tier: 17, role: 'MEMBER' },
+];
+
+export const SEED_GUILD_MESSAGES: SeedGuildMessageRow[] = [
+  // ELWN
+  {
+    id: 'seed_gmsg_elwn_01',
+    guild_id: 'guild_elwin_vanguard',
+    sender_id: 'seed_rank_04',
+    sender_name: 'ElwinPaladin',
+    sender_badge: '🛡️',
+    sender_rank: 2,
+    guild_tag: 'ELWN',
+    kind: 'TEXT',
+    body: '엘윈 수호 기사단 오신 신입분들 환영합니다! 처음 받으신 무료 3팩 꼭 먼저 개봉하세요.',
+    created_at: isoMinsAgo(140),
+  },
+  {
+    id: 'seed_gmsg_elwn_02',
+    guild_id: 'guild_elwin_vanguard',
+    sender_id: 'seed_rank_19',
+    sender_name: '초보모험가민수',
+    sender_badge: '⚔️',
+    sender_rank: 18,
+    guild_tag: 'ELWN',
+    kind: 'TEXT',
+    body: '방금 7번째 팩에서 첫 전설 떴어요! 스토리 3배 각성 맞추니까 보스전 엄청 시원하네요.',
+    created_at: isoMinsAgo(98),
+  },
+  {
+    id: 'seed_gmsg_elwn_03',
+    guild_id: 'guild_elwin_vanguard',
+    sender_id: 'seed_rank_07',
+    sender_name: '달빛오카리나',
+    sender_badge: '🎵',
+    sender_rank: 5,
+    guild_tag: 'ELWN',
+    kind: 'TEXT',
+    body: '오카리나 리듬 오토 정박 맞추면 골드 피버 2배 차서 850G 10팩 상자 금방 모입니다~',
+    created_at: isoMinsAgo(45),
+  },
+  {
+    id: 'seed_gmsg_elwn_04',
+    guild_id: 'guild_elwin_vanguard',
+    sender_id: 'seed_rank_15',
+    sender_name: '은빛단검기사',
+    sender_badge: '🗡️',
+    sender_rank: 14,
+    guild_tag: 'ELWN',
+    kind: 'TEXT',
+    body: '오늘 저녁 길드 친선전 스파링 한 판 하실 분 계신가요? 인간 미드레인지 덱 테스트 중입니다!',
+    created_at: isoMinsAgo(16),
+  },
+
+  // KADN
+  {
+    id: 'seed_gmsg_kadn_01',
+    guild_id: 'guild_kadan_frost',
+    sender_id: 'seed_rank_01',
+    sender_name: '카단서리검',
+    sender_badge: '👑',
+    sender_rank: 0,
+    guild_tag: 'KADN',
+    kind: 'TEXT',
+    body: '이번 주 랭킹대전은 바람 어그로가 많아서 물 종족 빙결+광역기 2장씩 챙기는 걸 추천합니다.',
+    created_at: isoMinsAgo(130),
+  },
+  {
+    id: 'seed_gmsg_kadn_02',
+    guild_id: 'guild_kadan_frost',
+    sender_id: 'seed_rank_02',
+    sender_name: 'FrostValkyrie',
+    sender_badge: '❄️',
+    sender_rank: 0,
+    guild_tag: 'KADN',
+    kind: 'TEXT',
+    body: 'Water Control list feels super solid right now—freeze stalls Tempo Wind easily.',
+    created_at: isoMinsAgo(82),
+  },
+  {
+    id: 'seed_gmsg_kadn_03',
+    guild_id: 'guild_kadan_frost',
+    sender_id: 'seed_rank_09',
+    sender_name: '눈보라사냥꾼',
+    sender_badge: '🐺',
+    sender_rank: 8,
+    guild_tag: 'KADN',
+    kind: 'TEXT',
+    body: '혹시 3장=3배 각성 야수 덱으로 40화 환생 2회차 밀어보신 분 있나요?',
+    created_at: isoMinsAgo(34),
+  },
+  {
+    id: 'seed_gmsg_kadn_04',
+    guild_id: 'guild_kadan_frost',
+    sender_id: 'seed_rank_11',
+    sender_name: '바다수호자',
+    sender_badge: '🌊',
+    sender_rank: 10,
+    guild_tag: 'KADN',
+    kind: 'TEXT',
+    body: '저 방금 40화 깨고 +300G랑 3팩 받아서 전설 하나 더 뽑았습니다 ㅋㅋ',
+    created_at: isoMinsAgo(11),
+  },
+
+  // SILA
+  {
+    id: 'seed_gmsg_sila_01',
+    guild_id: 'guild_silia_gale',
+    sender_id: 'seed_rank_03',
+    sender_name: '실리아질풍',
+    sender_badge: '🌪️',
+    sender_rank: 1,
+    guild_tag: 'SILA',
+    kind: 'TEXT',
+    body: '실리아 질풍단 3연승 ★+2 보너스 러시 가봅시다! 1~3코스트 최소 10장은 꼭 넣으세요.',
+    created_at: isoMinsAgo(120),
+  },
+  {
+    id: 'seed_gmsg_sila_02',
+    guild_id: 'guild_silia_gale',
+    sender_id: 'seed_rank_06',
+    sender_name: 'IgnisBlaze',
+    sender_badge: '🔥',
+    sender_rank: 4,
+    guild_tag: 'SILA',
+    kind: 'TEXT',
+    body: 'Fire burn + Wind combo duel room open anytime—ping me for 1v1 practice!',
+    created_at: isoMinsAgo(70),
+  },
+  {
+    id: 'seed_gmsg_sila_03',
+    guild_id: 'guild_silia_gale',
+    sender_id: 'seed_rank_10',
+    sender_name: 'SylvanArrow',
+    sender_badge: '🌿',
+    sender_rank: 9,
+    guild_tag: 'SILA',
+    kind: 'TEXT',
+    body: 'Silia Defense stance saved me at 3 HP right before lethal on Turn 7!',
+    created_at: isoMinsAgo(28),
+  },
+  {
+    id: 'seed_gmsg_sila_04',
+    guild_id: 'guild_silia_gale',
+    sender_id: 'seed_rank_14',
+    sender_name: 'ToramGale',
+    sender_badge: '⚡',
+    sender_rank: 13,
+    guild_tag: 'SILA',
+    kind: 'TEXT',
+    body: '드디어 13급 돌파했습니다. 커뮤니티 종족별 공략 보고 멀리건 바꾸니까 승률 훅 올랐어요.',
+    created_at: isoMinsAgo(9),
+  },
+
+  // FORG
+  {
+    id: 'seed_gmsg_forg_01',
+    guild_id: 'guild_deepforge',
+    sender_id: 'seed_rank_08',
+    sender_name: 'IronforgeKing',
+    sender_badge: '⚒️',
+    sender_rank: 6,
+    guild_tag: 'FORG',
+    kind: 'TEXT',
+    body: '중복 2장 넘는 일반/희귀 카드는 스토리 주력만 3장 남기고 가루로 갈면 핵심 영웅 카드 제작 빠릅니다.',
+    created_at: isoMinsAgo(110),
+  },
+  {
+    id: 'seed_gmsg_forg_02',
+    guild_id: 'guild_deepforge',
+    sender_id: 'seed_rank_16',
+    sender_name: 'LuckyDice77',
+    sender_badge: '🎰',
+    sender_rank: 15,
+    guild_tag: 'FORG',
+    kind: 'TEXT',
+    body: '보가트 일반전 3연승으로 2,400G 벌어서 10팩 상자 질렀어요!',
+    created_at: isoMinsAgo(60),
+  },
+  {
+    id: 'seed_gmsg_forg_03',
+    guild_id: 'guild_deepforge',
+    sender_id: 'seed_rank_20',
+    sender_name: 'DeckBuilderKR',
+    sender_badge: '🃏',
+    sender_rank: 19,
+    guild_tag: 'FORG',
+    kind: 'TEXT',
+    body: '드워프 무기 제어 덱 코드 커뮤니티에 올려둘게요. 가루 가성비 최고입니다.',
+    created_at: isoMinsAgo(21),
+  },
+
+  // STAR
+  {
+    id: 'seed_gmsg_star_01',
+    guild_id: 'guild_star_breathers',
+    sender_id: 'seed_rank_17',
+    sender_name: '에일라별빛',
+    sender_badge: '✨',
+    sender_rank: 16,
+    guild_tag: 'STAR',
+    kind: 'TEXT',
+    body: '웹소설 카단의 여정 읽으면 회차당 +100G 시드머니 들어오는 거 다들 챙기셨나요?',
+    created_at: isoMinsAgo(95),
+  },
+  {
+    id: 'seed_gmsg_star_02',
+    guild_id: 'guild_star_breathers',
+    sender_id: 'seed_rank_12',
+    sender_name: 'ShadowUndead',
+    sender_badge: '💀',
+    sender_rank: 11,
+    guild_tag: 'STAR',
+    kind: 'TEXT',
+    body: '웹툰 40화 보이스 들으면서 스토리 보스전 하니까 몰입감 미쳤어요.',
+    created_at: isoMinsAgo(40),
+  },
+  {
+    id: 'seed_gmsg_star_03',
+    guild_id: 'guild_star_breathers',
+    sender_id: 'seed_rank_17',
+    sender_name: '에일라별빛',
+    sender_badge: '✨',
+    sender_rank: 16,
+    guild_tag: 'STAR',
+    kind: 'TEXT',
+    body: '설정 -> 백업 탭에서 복구 코드 복사해두면 폰이랑 PC 연동도 1초 컷입니다!',
+    created_at: isoMinsAgo(14),
+  },
+
+  // ALLN
+  {
+    id: 'seed_gmsg_alln_01',
+    guild_id: 'guild_bogart_allin',
+    sender_id: 'seed_rank_05',
+    sender_name: '보가트황금손',
+    sender_badge: '🎲',
+    sender_rank: 3,
+    guild_tag: 'ALLN',
+    kind: 'TEXT',
+    body: '보가트 숙련 ×10배 주사위 12 뜨면 한 판에 12,000G 걸리고 이기면 +24,000G 터집니다! 단, 뱅크롤 25% 법칙 필수!',
+    created_at: isoMinsAgo(85),
+  },
+  {
+    id: 'seed_gmsg_alln_02',
+    guild_id: 'guild_bogart_allin',
+    sender_id: 'seed_rank_18',
+    sender_name: 'FenrirPack',
+    sender_badge: '🐾',
+    sender_rank: 17,
+    guild_tag: 'ALLN',
+    kind: 'TEXT',
+    body: 'Just cleared all 9 factions on Master in Bogart Den—got the +2 bonus packs!',
+    created_at: isoMinsAgo(32),
+  },
+  {
+    id: 'seed_gmsg_alln_03',
+    guild_id: 'guild_bogart_allin',
+    sender_id: 'seed_rank_05',
+    sender_name: '보가트황금손',
+    sender_badge: '🎲',
+    sender_rank: 3,
+    guild_tag: 'ALLN',
+    kind: 'TEXT',
+    body: '랜덤 30장 덱은 무조건 상대 하수인 필드 정리 우선입니다. 2:1 교환만 잘해도 승률 60% 넘어요.',
+    created_at: isoMinsAgo(7),
+  },
+];
+
+export const GLOBAL_CHAT_SEED_MESSAGES: LiveChatMessage[] = [
+  {
+    id: 'seed_global_01',
+    scope: 'GLOBAL',
+    kind: 'TEXT',
+    senderId: 'seed_rank_01',
+    senderName: '카단서리검',
+    senderBadge: '👑',
+    senderRank: 0,
+    guildTag: 'KADN',
+    text: '안녕하세요! 오늘 첫 방문하신 분들 무료 3팩 + 250G 받으셨으면 첫 10팩 안에 전설 100% 확정이니 꼭 다 까보세요.',
+    timestamp: minsAgo(92),
+  },
+  {
+    id: 'seed_global_02',
+    scope: 'GLOBAL',
+    kind: 'TEXT',
+    senderId: 'seed_rank_04',
+    senderName: 'ElwinPaladin',
+    senderBadge: '🛡️',
+    senderRank: 2,
+    guildTag: 'ELWN',
+    text: 'Welcome new duelists! Check /community for the 6 Official Strategy Guides with screenshots.',
+    timestamp: minsAgo(78),
+  },
+  {
+    id: 'seed_global_03',
+    scope: 'GLOBAL',
+    kind: 'TEXT',
+    senderId: 'seed_rank_05',
+    senderName: '보가트황금손',
+    senderBadge: '🎲',
+    senderRank: 3,
+    guildTag: 'ALLN',
+    text: '카드 아직 적을 땐 보가트 도박장 추천합니다. 100% 랜덤 30장 덱이라 완전 동등한 조건에서 골드 2배 벌 수 있어요!',
+    timestamp: minsAgo(64),
+  },
+  {
+    id: 'seed_global_04',
+    scope: 'GLOBAL',
+    kind: 'TEXT',
+    senderId: 'seed_rank_07',
+    senderName: '달빛오카리나',
+    senderBadge: '🎵',
+    senderRank: 5,
+    guildTag: 'ELWN',
+    text: '방금 3장 모인 카드로 스토리 15화 보스 원트 클리어 했네요 ㅋㅋ 3배 각성 손맛 최고',
+    timestamp: minsAgo(51),
+  },
+  {
+    id: 'seed_global_05',
+    scope: 'GLOBAL',
+    kind: 'TEXT',
+    senderId: 'seed_rank_03',
+    senderName: '실리아질풍',
+    senderBadge: '🌪️',
+    senderRank: 1,
+    guildTag: 'SILA',
+    text: '랭킹대전 친선/골드 내기 매칭 대기 중입니다! 공정 1배 룰로 한 판 붙으실 분 대전방 오세요~',
+    timestamp: minsAgo(37),
+  },
+  {
+    id: 'seed_global_06',
+    scope: 'GLOBAL',
+    kind: 'TEXT',
+    senderId: 'seed_rank_02',
+    senderName: 'FrostValkyrie',
+    senderBadge: '❄️',
+    senderRank: 0,
+    guildTag: 'KADN',
+    text: 'Tip: In Story Mode, tap the bottom-center Ocarina Rhythm Ring on Green for X10 Kadan + Silia Dual Ultimate!',
+    timestamp: minsAgo(24),
+  },
+  {
+    id: 'seed_global_07',
+    scope: 'GLOBAL',
+    kind: 'TEXT',
+    senderId: 'seed_rank_19',
+    senderName: '초보모험가민수',
+    senderBadge: '⚔️',
+    senderRank: 18,
+    guildTag: 'ELWN',
+    text: '방금 엘윈 수호 기사단 길드 들어왔는데 길드 채팅에 공략 팁 많아서 좋네요 ㅎㅎ 다들 화이팅!',
+    timestamp: minsAgo(12),
+  },
+  {
+    id: 'seed_global_08',
+    scope: 'GLOBAL',
+    kind: 'TEXT',
+    senderId: 'seed_rank_08',
+    senderName: 'IronforgeKing',
+    senderBadge: '⚒️',
+    senderRank: 6,
+    guildTag: 'FORG',
+    text: '글로벌 랭킹 보니까 상위권 점수 경쟁 치열하네요. 모두 850G 10팩 상자로 전설 대박 나시길!',
+    timestamp: minsAgo(4),
+  },
+];
+
+export function getGuildChatSeedMessages(guildId: string): LiveChatMessage[] {
+  return SEED_GUILD_MESSAGES.filter((m) => m.guild_id === guildId).map((r) => ({
+    id: r.id,
+    scope: 'GUILD',
+    guildId: r.guild_id,
+    kind: r.kind,
+    senderId: r.sender_id,
+    senderName: r.sender_name,
+    senderBadge: r.sender_badge,
+    senderRank: r.sender_rank,
+    guildTag: r.guild_tag,
+    text: r.body,
+    timestamp: new Date(r.created_at).getTime(),
+  }));
+}
