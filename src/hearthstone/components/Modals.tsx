@@ -27,6 +27,15 @@ import { trackHeroEvent, trackHeroRewardedAdCompleted } from '../services/analyt
 import { computeBluetoothSyncOffsetMs, playRhythmCue } from '../services/rhythmCueEngine';
 import { renderQrCodeSvg } from '../services/qrCodeSvg';
 import { requestRewardedGoldAd } from '../services/h5RewardedAds';
+import {
+  fetchGlobalRankingsForGame,
+  getLastCloudSyncAt,
+  getOrCreateRecoveryCode,
+  getSupabaseCircuitStatus,
+  restoreGameSaveByRecoveryCode,
+  syncGameSaveAndRankingImmediate,
+} from '../services/supabaseGameSync';
+import type { GlobalRankingEntry } from '../../community/communityService';
 import { AudioSettings, hsAudio } from '../audio';
 import { getModeRewardGuide, getGoldPackBundleLabel, RewardedAdQuotaStatus } from '../storage';
 import { getCardName, getRankTitle } from '../i18nData';
@@ -227,10 +236,16 @@ export const QuestLogModal: React.FC<{
   });
   const [showAllQuests, setShowAllQuests] = useState<boolean>(false);
   const [claimBanner, setClaimBanner] = useState<string | null>(null);
+  const [globalRanks, setGlobalRanks] = useState<GlobalRankingEntry[]>([]);
+  const [globalRankFallback, setGlobalRankFallback] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => {
     const sync = () => setTick((n) => n + 1);
     window.addEventListener('snshero:state-changed', sync);
+    void fetchGlobalRankingsForGame(5).then((res) => {
+      setGlobalRanks(res.rankings);
+      setGlobalRankFallback(res.fromFallback);
+    });
     return () => window.removeEventListener('snshero:state-changed', sync);
   }, []);
 
@@ -424,6 +439,53 @@ export const QuestLogModal: React.FC<{
               />
             </div>
           </div>
+        </div>
+
+        {/* Live Global Leaderboard Top 5 (Supabase + Local Cache Fallback) */}
+        <div
+          data-testid="quest-global-leaderboard"
+          className="mb-3.5 rounded-2xl border border-amber-400/40 bg-black/45 p-3"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-amber-200">
+              🌍 {tr('글로벌 공식 랭킹 TOP 5', 'Global Leaderboard TOP 5')}
+              {globalRankFallback && (
+                <span className="ml-1.5 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                  {tr('로컬 캐시', 'Cached')}
+                </span>
+              )}
+            </span>
+            <a
+              href={isKo ? '/community?tab=rankings' : `/en/community/?tab=rankings&lang=${encodeURIComponent(lang)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] font-extrabold text-sky-300 hover:text-sky-200"
+            >
+              {tr('전체 랭킹 보기 →', 'Full Rankings →')}
+            </a>
+          </div>
+          {globalRanks.length === 0 ? (
+            <div className="text-[11px] text-stone-400">
+              {tr('대전 기록이 동기화되면 글로벌 순위가 표시됩니다.', 'Play a match to appear on the Global Leaderboard.')}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {globalRanks.map((r, idx) => (
+                <div
+                  key={r.peer_id}
+                  className="flex items-center justify-between rounded-lg bg-white/5 px-2.5 py-1 text-[11px]"
+                >
+                  <span className="truncate font-bold text-amber-100">
+                    #{idx + 1} {r.badge_icon || '⚔️'} {r.nickname}
+                    {r.guild_tag ? ` [${r.guild_tag}]` : ''}
+                  </span>
+                  <span className="shrink-0 font-mono text-amber-300">
+                    {r.ranked_wins}{tr('승', 'W')} · {r.score.toLocaleString()}pt
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Progressive Disclosure: Only 2 Clean Buttons Shown by Default ("보상 안내" / "의뢰") */}
@@ -2636,6 +2698,9 @@ export const GameOptionsModal: React.FC<{
   const [pasteCodeInput, setPasteCodeInput] = useState<string>('');
   const [mobileQrUrl, setMobileQrUrl] = useState<string | null>(null);
   const [mobileQrSvg, setMobileQrSvg] = useState<string | null>(null);
+  const [cloudRecoveryInput, setCloudRecoveryInput] = useState<string>('');
+  const [cloudSyncBusy, setCloudSyncBusy] = useState<boolean>(false);
+  const [recoveryCode] = useState<string>(() => getOrCreateRecoveryCode());
   const [btSyncTaps, setBtSyncTaps] = useState<number[]>([]);
   const vibSupport = useMemo(() => hsAudio.getVibrationSupportInfo(), []);
 
@@ -3300,6 +3365,110 @@ export const GameOptionsModal: React.FC<{
           {/* Tab Panel 2: 백업·계정 (hero_hs_*) */}
           {activeTab === 'BACKUP' && (
             <div className="hs-ocarina-dialog space-y-3 rounded-2xl p-4">
+              {/* Cloud Auto-Sync & Recovery Code (Supabase + LocalStorage Fallback) */}
+              <div
+                data-testid="hs-cloud-sync-panel"
+                className="space-y-2 rounded-xl border border-sky-400/45 bg-sky-950/35 p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-sky-200">
+                    ☁️ {tr('클라우드 자동 동기화 & 복구 코드', 'Cloud Auto-Sync & Recovery Code')}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      getSupabaseCircuitStatus().isOfflineFallback
+                        ? 'bg-amber-500/25 text-amber-200'
+                        : 'bg-emerald-500/25 text-emerald-200'
+                    }`}
+                  >
+                    {getSupabaseCircuitStatus().isOfflineFallback
+                      ? tr('로컬 폴백', 'Local Fallback')
+                      : tr('실시간 연동', 'Online Sync')}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-2">
+                  <span className="font-mono text-xs font-extrabold text-amber-300" data-testid="hs-recovery-code-display">
+                    {recoveryCode}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(recoveryCode);
+                          setDataNotice(tr('복구 코드가 복사되었습니다.', 'Recovery code copied.'));
+                        } catch {
+                          setDataNotice(recoveryCode);
+                        }
+                      }}
+                      className="min-h-[36px] rounded-lg border border-amber-400/40 bg-black/50 px-2.5 text-[11px] font-bold text-amber-200"
+                    >
+                      {tr('복사', 'Copy')}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="hs-cloud-sync-now-btn"
+                      disabled={cloudSyncBusy}
+                      onClick={async () => {
+                        setCloudSyncBusy(true);
+                        const res = await syncGameSaveAndRankingImmediate();
+                        setCloudSyncBusy(false);
+                        setDataNotice(
+                          res.ok
+                            ? tr('클라우드 저장 및 랭킹 동기화 완료!', 'Cloud save & ranking synced!')
+                            : tr('오프라인/폴백 상태입니다. 로컬에 안전하게 보관되었으며 복구 시 자동 동기화됩니다.', 'Saved locally in fallback mode. Will auto-sync on recovery.'),
+                        );
+                      }}
+                      className="min-h-[36px] rounded-lg border border-sky-400/50 bg-sky-900/60 px-2.5 text-[11px] font-extrabold text-sky-100 disabled:opacity-50"
+                    >
+                      {cloudSyncBusy ? tr('동기화 중...', 'Syncing...') : tr('지금 동기화', 'Sync Now')}
+                    </button>
+                  </div>
+                </div>
+                {getLastCloudSyncAt() && (
+                  <div className="text-[10px] text-sky-200/75">
+                    {tr('최근 동기화:', 'Last synced:')}{' '}
+                    {new Date(getLastCloudSyncAt()!).toLocaleTimeString()}
+                  </div>
+                )}
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={cloudRecoveryInput}
+                    onChange={(e) => setCloudRecoveryInput(e.target.value)}
+                    placeholder={tr('타 기기 복구 코드 입력 (SNS-XXXX-XXXX)', 'Enter recovery code (SNS-XXXX-XXXX)')}
+                    className="min-h-[40px] flex-1 rounded-lg border border-sky-400/35 bg-stone-950 px-2.5 font-mono text-[11px] text-amber-100 placeholder:text-stone-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={cloudSyncBusy}
+                    onClick={async () => {
+                      setCloudSyncBusy(true);
+                      const res = await restoreGameSaveByRecoveryCode(cloudRecoveryInput);
+                      setCloudSyncBusy(false);
+                      if (res.ok) {
+                        setDataNotice(
+                          tr(
+                            `복원 완료! (${res.nickname || 'Hero'} · ${res.gold ?? 0}G) 새로고침 시 반영됩니다.`,
+                            `Restored! (${res.nickname || 'Hero'} · ${res.gold ?? 0}G) Reloading...`,
+                          ),
+                        );
+                        setTimeout(() => window.location.reload(), 900);
+                      } else {
+                        setDataNotice(
+                          res.error === 'SERVER_OFFLINE'
+                            ? tr('오프라인/폴백 상태에서는 클라우드 복원을 사용할 수 없습니다.', 'Cloud restore unavailable in offline fallback mode.')
+                            : tr('일치하는 복구 코드를 찾을 수 없습니다.', 'Recovery code not found.'),
+                        );
+                      }
+                    }}
+                    className="min-h-[40px] rounded-lg border border-emerald-400/50 bg-emerald-900/60 px-3 text-[11px] font-extrabold text-emerald-100"
+                  >
+                    {tr('불러오기', 'Restore')}
+                  </button>
+                </div>
+              </div>
+
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold text-yellow-200">
                   {tr('데이터 백업 · 복원', 'Save Backup & Restore')}
@@ -3574,6 +3743,24 @@ export const GameOptionsModal: React.FC<{
                   </div>
                 </div>
                 <span className="text-xs font-bold text-sky-300">→</span>
+              </a>
+
+              <a
+                href={isKo ? '/community' : `/en/community/?lang=${encodeURIComponent(lang)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hs-brass-btn flex min-h-[48px] items-center justify-between rounded-xl px-3.5 py-2 text-amber-100"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="h-4 w-4 text-amber-300" strokeWidth={1.75} />
+                  <div>
+                    <div className="text-xs font-extrabold text-amber-100">
+                      {tr('공식 커뮤니티 · 6대 전략 가이드 · 랭킹', 'Official Community · 6 Guides · Rankings')}
+                    </div>
+                    <div className="text-[10.5px] text-amber-200/75">snshero.com/community</div>
+                  </div>
+                </div>
+                <span className="text-xs font-bold text-amber-300">→</span>
               </a>
             </div>
           )}

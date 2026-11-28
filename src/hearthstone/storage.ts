@@ -1,5 +1,6 @@
 import { isKoreanLanguage, tr } from '../i18n/heroLang';
 import { trackHeroPackOpened } from './services/analyticsEvents';
+import { scheduleGameSaveSync } from './services/supabaseGameSync';
 import {
   CLASSIC_PRESET_DECKS,
   CRAFTING_COST,
@@ -1164,6 +1165,7 @@ class HearthstoneStorage {
   saveProfile(p: PlayerProfile) {
     localStorage.setItem(KEYS.PROFILE, JSON.stringify(p));
     emitStateChanged();
+    scheduleGameSaveSync();
   }
 
   markJourneyGuideDone() {
@@ -1187,6 +1189,7 @@ class HearthstoneStorage {
   saveCollection(col: CollectionMap) {
     localStorage.setItem(KEYS.COLLECTION, JSON.stringify(col));
     emitStateChanged();
+    scheduleGameSaveSync();
   }
 
   getGoldenCollection(): CollectionMap {
@@ -1202,6 +1205,7 @@ class HearthstoneStorage {
   saveGoldenCollection(gcol: CollectionMap) {
     localStorage.setItem(KEYS.GOLDEN_COLLECTION, JSON.stringify(gcol));
     emitStateChanged();
+    scheduleGameSaveSync();
   }
 
   getPackPityState(): PackPityState {
@@ -1277,6 +1281,7 @@ class HearthstoneStorage {
   saveDecks(decks: CustomDeck[]) {
     localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
     emitStateChanged();
+    scheduleGameSaveSync();
   }
 
   getQuests(): DailyQuest[] {

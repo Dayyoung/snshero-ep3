@@ -51,6 +51,8 @@ const MPA_REWRITES: Record<string, string> = {
   '/en/webtoon': '/en/webtoon/index.html',
   '/sns': '/sns.html',
   '/en/sns': '/en/sns/index.html',
+  '/community': '/community.html',
+  '/en/community': '/en/community/index.html',
   '/license': '/license.html',
   '/en/license': '/en/license/index.html',
   '/wiki/tip': '/wiki/tip/index.html',
@@ -165,6 +167,7 @@ function mpaRewriteMiddleware(req: any, res: any, next: any) {
         '/en/book': '/book.html',
         '/en/webtoon': '/webtoon.html',
         '/en/sns': '/sns.html',
+        '/en/community': '/community.html',
         '/en/license': '/license.html',
       };
       if (devMap[cleanNormalized]) {
@@ -904,6 +907,7 @@ export default defineConfig(({mode}) => {
           novel: path.resolve(process.cwd(), 'novel.html'),
           webtoon: path.resolve(process.cwd(), 'webtoon.html'),
           sns: path.resolve(process.cwd(), 'sns.html'),
+          community: path.resolve(process.cwd(), 'community.html'),
           license: path.resolve(process.cwd(), 'license.html'),
         },
         output: {

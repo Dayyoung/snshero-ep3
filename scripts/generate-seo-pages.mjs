@@ -9,7 +9,7 @@ const TODAY_ISO = new Date().toISOString().slice(0, 10);
 // Root-level static HTML files served at 200 OK without trailing slash on GitHub Pages.
 // All directory-based routes (written as <path>/index.html) MUST use trailing slashes
 // so GitHub Pages returns 200 OK directly instead of a 301 redirect loop.
-const EXTENSIONLESS_ROOT_PATHS = new Set(['/', '/game', '/book', '/webtoon', '/sns', '/license']);
+const EXTENSIONLESS_ROOT_PATHS = new Set(['/', '/game', '/book', '/webtoon', '/sns', '/community', '/license']);
 
 function toCanonicalPath(urlPath) {
   if (!urlPath || urlPath === '/') return '/';
@@ -581,6 +581,7 @@ export function generateAllSeoPages({ rootDir, distDir, publicDir }) {
     { file: 'book/index.html', koPath: '/book', enPath: '/en/book', priority: '0.9', changefreq: 'weekly' },
     { file: 'webtoon/index.html', koPath: '/webtoon', enPath: '/en/webtoon', priority: '0.9', changefreq: 'weekly' },
     { file: 'sns/index.html', koPath: '/sns', enPath: '/en/sns', priority: '0.9', changefreq: 'daily' },
+    { file: 'community/index.html', koPath: '/community', enPath: '/en/community', priority: '0.95', changefreq: 'daily' },
     { file: 'license/index.html', koPath: '/license', enPath: '/en/license', priority: '0.6', changefreq: 'monthly' },
     { file: 'wiki/tip/index.html', koPath: '/wiki/tip', enPath: '/en/wiki/tip', priority: '0.85', changefreq: 'weekly' },
   ];
@@ -591,6 +592,7 @@ export function generateAllSeoPages({ rootDir, distDir, publicDir }) {
     if (p.koPath === '/book') injectHreflangIntoExistingHtml(path.join(distDir, 'book.html'), p.koPath, p.enPath);
     if (p.koPath === '/webtoon') injectHreflangIntoExistingHtml(path.join(distDir, 'webtoon.html'), p.koPath, p.enPath);
     if (p.koPath === '/sns') injectHreflangIntoExistingHtml(path.join(distDir, 'sns.html'), p.koPath, p.enPath);
+    if (p.koPath === '/community') injectHreflangIntoExistingHtml(path.join(distDir, 'community.html'), p.koPath, p.enPath);
     if (p.koPath === '/license') injectHreflangIntoExistingHtml(path.join(distDir, 'license.html'), p.koPath, p.enPath);
     addSitemapPair(p.koPath, p.enPath, p.priority, p.changefreq, customAlts);
   }
@@ -753,6 +755,46 @@ ${FAVICON_HEAD_SNIPPET}
     .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Live 1,000-match tactical card battle benchmark comparing SNSHero Native AI against Claude, ChatGPT, and Gemini via the open /mcp JSON-RPC Arena protocol." />')
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${SITE_ORIGIN}/en/sns/" />`);
   writeHtmlFile(distDir, '/en/sns', enSnsHtml);
+
+  // Build /en/community from dist/community/index.html
+  const commDistHtml = fs.readFileSync(path.join(distDir, 'community/index.html'), 'utf8');
+  const enCommSeed = `
+  <div id="community-root">
+    <header style="padding:16px 24px;border-bottom:1px solid #9c7432;background:#0b152d;">
+      <nav aria-label="Primary Navigation">
+        <a href="/en/">SNSHero Home</a> ·
+        <a href="/en/game/">Play Game</a> ·
+        <a href="/en/community/">Community &amp; 6 Official Guides</a> ·
+        <a href="/en/book/">40-Ep Novel</a> ·
+        <a href="/en/webtoon/">40-Ep Webtoon</a>
+      </nav>
+    </header>
+    <main style="max-width:960px;margin:0 auto;padding:24px;line-height:1.7;">
+      <h1>SNSHero Official Community · 6 Strategy Guides · Global Rankings &amp; Guilds</h1>
+      <p>Zero-install, zero-signup 382-card browser strategy TCG community, decklists, global leaderboard, and guilds.</p>
+      <section>
+        <h2>6 Official Strategy Guides</h2>
+        <article><h3>1. Beginner's Start Guide</h3><p>Claim 3 Free Packs + 250G + 160 Dust, guaranteed Legendary within 10 packs, mulligan, and 3x Awakening.</p></article>
+        <article><h3>2. Intermediate Strategy Guide</h3><p>Value minion trades, 382-card Dust crafting, Kadan + Silia Dual Ultimates, and Ocarina BeatSync Rhythm.</p></article>
+        <article><h3>3. Advanced Mastery Guide</h3><p>Aggro vs Midrange vs Control matchups, lethal math, 40-Episode Endless Reincarnation, and Gold Prestige economy.</p></article>
+        <article><h3>4. 9 Factions Strategy Guide</h3><p>Water, Fire, Wind, Earth, Human, Undead, Elf, Dwarf, and Beast hero powers and winning synergies.</p></article>
+        <article><h3>5. Bogart's Den Strategy Guide</h3><p>Normal (100–1,200G) and Master (1,000–12,000G) dice stakes with 100% random 30-card decks and +2 Packs clear bonus.</p></article>
+        <article><h3>6. LIVE Ranked &amp; Real-Time PvP Guide</h3><p>Fair 1x rules, +25G &amp; ★+1 per win, 3-win streak ★+2 bonus, guild sparring, and mind games.</p></article>
+      </section>
+    </main>
+  </div>`;
+  const enCommHtml = commDistHtml
+    .replace('<html lang="ko">', '<html lang="en">')
+    .replace(/<title>[\s\S]*?<\/title>/i, '<title>SNSHero Community · 6 Official Strategy Guides · Rankings &amp; Guilds (/en/community)</title>')
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Official SNSHero community hub with 6 screenshot-illustrated strategy guides (Beginner, Intermediate, Advanced, 9 Factions, Bogart Den, Real-Time PvP), player decklists, Global Top 100 Rankings, and Guilds." />')
+    .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${SITE_ORIGIN}/en/community/" />`)
+    .replace(/<meta property="og:locale" content="ko_KR"\s*\/>/i, '<meta property="og:locale" content="en_US" />')
+    .replace(/<meta property="og:url" content="[^"]*"\s*\/>/i, `<meta property="og:url" content="${SITE_ORIGIN}/en/community/" />`)
+    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, '<meta property="og:title" content="SNSHero Official Community · 6 Strategy Guides · Rankings &amp; Guilds" />')
+    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, '<meta property="og:description" content="Explore 6 official strategy guides with real English in-game screenshots, share decks without registration, and check Global Rankings &amp; Guilds." />')
+    .replace(/guide_01_start_ko\.webp/g, 'guide_01_start_en.webp')
+    .replace(/<div id="community-root">[\s\S]*?<\/div>\s*(?=<script type="module")/i, `${enCommSeed}\n  `);
+  writeHtmlFile(distDir, '/en/community', enCommHtml);
 
   // Build /en/license from dist/license/index.html
   const licenseDistHtml = fs.readFileSync(path.join(distDir, 'license/index.html'), 'utf8');

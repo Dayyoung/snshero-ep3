@@ -417,6 +417,13 @@ export const PromoApp: React.FC = () => {
               <a href="#universe" className="hover:text-amber-300">
                 {tr('웹소설·웹툰', 'Universe')}
               </a>
+              <a
+                href={lang === 'ko' ? '/community' : `/en/community/?lang=${encodeURIComponent(lang)}`}
+                data-testid="nav-community-link"
+                className="hover:text-amber-300"
+              >
+                {tr('커뮤니티·공략', 'Community')}
+              </a>
             </nav>
 
             <div className="flex items-center gap-2 sm:gap-2.5">
@@ -565,6 +572,19 @@ export const PromoApp: React.FC = () => {
                   {tr(
                     '100% 랜덤 30장 덱 · 보가트 도박장 판돈 2배',
                     "100% Random 30-Card Deck · Bogart's Hall 2x Gold",
+                  )}
+                </span>
+              </a>
+              <a
+                href={lang === 'ko' ? '/community' : `/en/community/?lang=${encodeURIComponent(lang)}`}
+                data-testid="hero-community-link"
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-sky-300/65 bg-sky-950/85 px-3.5 py-1.5 text-sky-100 shadow transition hover:border-sky-200 hover:bg-sky-900/90"
+              >
+                <span>📘</span>
+                <span>
+                  {tr(
+                    '공식 6대 공략 · 커뮤니티 · 글로벌 랭킹',
+                    '6 Official Guides · Community · Rankings',
                   )}
                 </span>
               </a>
@@ -1730,6 +1750,13 @@ export const PromoApp: React.FC = () => {
               </a>
               <a href="/wiki/tip" className="hover:text-amber-300">
                 {tr('공략집', 'Guide')}
+              </a>
+              <a
+                href={lang === 'ko' ? '/community' : `/en/community/?lang=${encodeURIComponent(lang)}`}
+                data-testid="footer-community-link"
+                className="hover:text-amber-300"
+              >
+                {tr('커뮤니티·6대 공략', 'Community & Guides')}
               </a>
               <a href="/book.html" className="hover:text-amber-300">
                 {tr('웹소설', 'Novel')}

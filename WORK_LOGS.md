@@ -2191,3 +2191,24 @@
   - `SNSHero_Search_TCG_KR` (`24487212616`) → **`PAUSED`** (노출 204 · 클릭 28 · 비용 ₩21,807 / `21,807,000,000` micros)
   - `SNSHero_Search_TCG_EN` (`24475998192`) → **`PAUSED`** (노출 8 · 클릭 1 · 비용 ₩865 / `865,000,000` micros)
 - **API 교차 검증**: `google-ads-mcp` `search_search` 결과 `campaign.status = 'ENABLED'` **0건**, 3개 캠페인 모두 `PAUSED` 반영 확인 (최종 누적 비용 합계 약 ₩81,917)
+
+
+---
+## [2026-11-29 08:00 KST] Supabase 연동 · `/community` 게시판 · 6대 공식 가이드 · 게임/랭킹/길드 영구 저장 및 완전 폴백 구축
+- **Supabase 프로젝트(`wejvbrmytnaplxweapag`) 초기화 및 백엔드 구축 (`docs/supabase_schema.sql`)**:
+  - 기존 `guestbook` 테이블·레거시 스키마 초기화 후 7대 핵심 테이블(`community_posts`, `community_comments`, `game_saves`, `rankings`, `guilds`, `guild_members`, `guild_messages`), 인덱스, 댓글수/길드원수 자동 갱신 트리거, 비밀번호 검증 `SECURITY DEFINER` RPC 5종, 익명 RLS 정책, 공개 이미지 버킷 `community-images`(5MB) 및 4대 공식 길드 시드 구축
+- **타임아웃 + Circuit Breaker + LocalStorage 완전 폴백 계층 (`src/lib/supabaseClient.ts`)**:
+  - 모든 Supabase REST/RPC/Storage 호출에 `4s~5s` `AbortController` 타임아웃 및 Circuit Breaker(`CLOSED`/`OPEN`/`HALF_OPEN`) 적용
+  - 오프라인뿐만 아니라 Supabase 프로젝트 삭제·일시정지·무료 용량/트래픽 초과(`402`/`413`/`429`/`507`/`5xx`/`404`/DNS 오류) 시 에러 크래시 없이 즉시 로컬스토리지 단독 모드로 전환되며, 미동기화 큐(`hero_hs_supabase_sync_queue_v1`)로 복구 시 자동 재전송 및 이미지 DataURL 압축 폴백 지원
+- **`/community` 페이지 · GEO/SEO/AEO · 6대 공식 전략 가이드 & 실제 KO/EN 스크린샷 (`community.html`, `src/community/*`)**:
+  - 한·영(`useHeroLanguage`)·모바일(`390×844` 터치 `44px+`) 준수 `/community` 및 `/en/community/` 페이지 구축 (게시판·6대 공략 / 글로벌 랭킹 / 길드 디렉터리 3대 허브, 닉네임+비밀번호 작성·수정·삭제·다중 이미지 업로드·댓글)
+  - 홈(`src/promo/PromoApp.tsx`) 네비게이션·히어로·푸터 및 게임 내 설정 모달(`Modals.tsx`)에서 `/community` 연결
+  - 실제 인게임 스크린샷 12종(`public/hs-assets/screenshots/community/guide_01_start_{ko,en}.webp` ~ `guide_06_realtime_{ko,en}.webp`) 캡처·언어별 분리 및 Storage 업로드, 6대 공식 가이드(`officialGuidesSeed.ts` + DB 시드) 게시
+  - `vite.config.ts`, `scripts/post-build.js`, `scripts/generate-seo-pages.mjs`, `public/llms.txt` 반영으로 메타/OG/Canonical/hreflang/JSON-LD(`CollectionPage`/`DiscussionForumPosting`/`HowTo`/`FAQPage`)/정적 프리렌더링 시드/`sitemap.xml`(210개 URL) 구축
+- **게임정보 · 랭킹정보 · 길드정보 Supabase 영구 동기화 (`src/hearthstone/services/supabaseGameSync.ts`)**:
+  - `localStorage`를 1차 원본으로 유지하면서 `storage.ts` 저장 시 디바운스 자동 동기화(`game_saves`, `rankings`) 및 기기 이전 복구 코드(`SNS-XXXX-XXXX`) 제공
+  - `snsheroLiveNetwork.ts`에 길드 창설·가입·탈퇴·길드 채팅 Supabase 영구 저장/병합 연동 (기존 MQTT 실시간 대전 중계 유지)
+  - `Modals.tsx`에 글로벌 랭킹 TOP 5 요약(`QuestLogModal`) 및 클라우드 동기화/복구 코드 UI(`GameOptionsModal`) 추가
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 성공 (`✓ built in 6.09s`, `dist/community/index.html`, `dist/en/community/index.html`, `dist/sitemap.xml` 210건 생성 확인)
+  - Playwright E2E 실측(`vite preview :3006`): 데스크톱(`1280×800`)·모바일(`390×844`), KO/EN 양방향(EN 모드 한국어 스크린샷 노출 0건), 라이브 Supabase Storage 이미지 업로드·글 작성·수정·댓글·삭제 CRUD, `/game` 세이브·랭킹·길드 가입 DB 동기화, 장애/용량초과(`507`, `404`, DNS 중단, 6초 타임아웃) 4대 폴백 시뮬레이션 전수 통과

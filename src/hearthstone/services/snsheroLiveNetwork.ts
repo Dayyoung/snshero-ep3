@@ -4,6 +4,14 @@ import { createBattleMatch } from '../engine/GameEngine';
 import { PvpGuestAction, mirrorMatchStateForGuest } from '../engine/pvpSync';
 import { getEquippedPrestigeSummary, hsStorage } from '../storage';
 import { BattleMatchState, CustomDeck, HeroClass, LivePvpMeta } from '../types';
+import {
+  fetchRemoteGuildMessages,
+  fetchRemoteGuilds,
+  syncGuildCreateRemote,
+  syncGuildJoinRemote,
+  syncGuildLeaveRemote,
+  syncGuildMessageRemote,
+} from './supabaseGameSync';
 
 export type LiveChatScope = 'GLOBAL' | 'GUILD';
 
@@ -531,6 +539,76 @@ class SnsheroLiveNetworkService {
     });
 
     this.emitChange();
+    void this.hydrateRemoteGuildState();
+  }
+
+  private async hydrateRemoteGuildState() {
+    try {
+      const remoteGuilds = await fetchRemoteGuilds();
+      if (remoteGuilds.length > 0) {
+        let changed = false;
+        for (const rg of remoteGuilds) {
+          if (!PRESET_GUILDS.some((pg) => pg.id === rg.id) && !this.customGuilds.has(rg.id)) {
+            this.customGuilds.set(rg.id, {
+              id: rg.id,
+              name: rg.name,
+              tag: rg.tag,
+              icon: rg.icon || '🛡️',
+              descriptionKo: rg.description_ko || '',
+              descriptionEn: rg.description_en || rg.description_ko || '',
+              createdBy: rg.created_by || undefined,
+              createdAt: new Date(rg.created_at).getTime() || Date.now(),
+            });
+            changed = true;
+          }
+        }
+        if (changed) {
+          this.saveCustomGuilds();
+          this.emitChange();
+        }
+      }
+      if (this.currentGuild) {
+        await this.hydrateRemoteGuildMessages(this.currentGuild.id);
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  private async hydrateRemoteGuildMessages(guildId: string) {
+    try {
+      const rows = await fetchRemoteGuildMessages(guildId);
+      if (rows.length === 0) return;
+      const existing = this.guildMessagesMap.get(guildId) || [];
+      const seenIds = new Set(existing.map((m) => m.id));
+      let added = false;
+      const merged = [...existing];
+      for (const r of rows) {
+        if (seenIds.has(r.id)) continue;
+        seenIds.add(r.id);
+        merged.push({
+          id: r.id,
+          scope: 'GUILD',
+          guildId: r.guild_id,
+          kind: (r.kind as LiveChatMessage['kind']) || 'TEXT',
+          senderId: r.sender_id,
+          senderName: r.sender_name,
+          senderBadge: r.sender_badge || '⚔️',
+          senderRank: r.sender_rank ?? 25,
+          guildTag: r.guild_tag || undefined,
+          text: r.body,
+          timestamp: new Date(r.created_at).getTime() || Date.now(),
+        });
+        added = true;
+      }
+      if (added) {
+        merged.sort((a, b) => a.timestamp - b.timestamp);
+        this.guildMessagesMap.set(guildId, merged.slice(-80));
+        this.emitChange();
+      }
+    } catch {
+      // Non-blocking fallback
+    }
   }
 
   private refreshTabLock() {
@@ -1404,6 +1482,20 @@ class SnsheroLiveNetworkService {
       },
       topic,
     );
+    if (scope === 'GUILD' && this.currentGuild) {
+      void syncGuildMessageRemote({
+        id: msg.id,
+        guildId: this.currentGuild.id,
+        senderId: msg.senderId,
+        senderName: msg.senderName,
+        senderBadge: msg.senderBadge,
+        senderRank: msg.senderRank,
+        guildTag: msg.guildTag,
+        kind: msg.kind,
+        text: msg.text,
+        timestamp: msg.timestamp,
+      });
+    }
     return true;
   }
 
@@ -1457,6 +1549,15 @@ class SnsheroLiveNetworkService {
       },
       `${TOPIC_PREFIX}/guild/${guild.id}`,
     );
+    const joinSelf = this.buildSelfPresence();
+    void syncGuildJoinRemote({
+      guildId: guild.id,
+      peerId: this.peerId,
+      nickname: this.nickname,
+      badgeIcon: joinSelf.badgeIcon,
+      rankTier: joinSelf.rank,
+    });
+    void this.hydrateRemoteGuildMessages(guild.id);
   }
 
   createGuild(opts: {
@@ -1509,6 +1610,15 @@ class SnsheroLiveNetworkService {
       },
       `${TOPIC_PREFIX}/global`,
     );
+    void syncGuildCreateRemote({
+      id: guild.id,
+      name: guild.name,
+      tag: guild.tag,
+      icon: guild.icon,
+      descriptionKo: guild.descriptionKo,
+      descriptionEn: guild.descriptionEn,
+      createdBy: guild.createdBy,
+    });
     this.joinGuild(guild);
     return { ok: true, guild };
   }
@@ -1564,8 +1674,9 @@ class SnsheroLiveNetworkService {
   leaveGuild() {
     this.init();
     if (!this.currentGuild) return;
+    const prevGuildId = this.currentGuild.id;
     if (this.mqttClient?.connected) {
-      this.mqttClient.unsubscribe(`${TOPIC_PREFIX}/guild/${this.currentGuild.id}`);
+      this.mqttClient.unsubscribe(`${TOPIC_PREFIX}/guild/${prevGuildId}`);
     }
     this.currentGuild = null;
     try {
@@ -1574,6 +1685,7 @@ class SnsheroLiveNetworkService {
       // ignore
     }
     this.broadcastPresence(false);
+    void syncGuildLeaveRemote(prevGuildId, this.peerId);
   }
 
   // ==================== PEER-TO-PEER GOLD GIFTING ====================
