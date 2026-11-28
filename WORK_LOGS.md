@@ -2183,3 +2183,11 @@
 - **빌드·포털 ZIP·API 교차 검증**:
   - `npm run build` (`✓ built in 7.43s`, 1,837 modules) 및 `node scripts/build-portal-zips.mjs` 통과 (`snshero-crazygames.zip` 133.6 MB, `snshero-itchio-iframe.zip` 1.32 KB, `snshero-itchio.zip` 106.84 MB 생성)
   - `google-ads-mcp` `search_search`로 `24475998192` CPC `400000000` 및 제외 키워드 25건 반영 실측 확인
+
+---
+## [2026-11-28 14:15 KST] Google Ads 전체 캠페인 일시중지 (`PAUSED`) 완료
+- **조치 대상 (계정 `307-235-9722` 전체 활성 캠페인 3건)**:
+  - `SNSHero_Display_Banner_KR` (`24546527504`) → **`PAUSED`** (노출 24,827 · 클릭 295 · 비용 약 ₩59,245 / `59,244,694,247` micros)
+  - `SNSHero_Search_TCG_KR` (`24487212616`) → **`PAUSED`** (노출 204 · 클릭 28 · 비용 ₩21,807 / `21,807,000,000` micros)
+  - `SNSHero_Search_TCG_EN` (`24475998192`) → **`PAUSED`** (노출 8 · 클릭 1 · 비용 ₩865 / `865,000,000` micros)
+- **API 교차 검증**: `google-ads-mcp` `search_search` 결과 `campaign.status = 'ENABLED'` **0건**, 3개 캠페인 모두 `PAUSED` 반영 확인 (최종 누적 비용 합계 약 ₩81,917)
