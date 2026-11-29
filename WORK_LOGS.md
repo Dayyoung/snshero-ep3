@@ -2246,3 +2246,15 @@
 - **검증 및 커밋**:
   - `npx tsc --noEmit && npm run build` 통과 (`✓ built in 5.46s`)
   - Playwright 실측(`vite preview :3006`): 한국어(←영어 글/댓글), 일본어·영어(←한국어 글), 라이브 채팅 자동 번역 및 `원문보기`/`번역보기` 전환, 번역 API 차단 폴백 3종 모두 통과
+
+---
+## [2026-11-29 12:33 KST] 커뮤니티 더미 게시글(12건) 및 댓글(39건) Supabase·오프라인 폴백 시딩
+- **시드 데이터 모듈 생성 ([communitySeedPosts.ts](src/community/communitySeedPosts.ts))**:
+  - `COMMUNITY_SEED_POSTS`: 한국어·영어·일본어 등 다국어 유저 게시글 12건 (`deck`, `free`, `qna`, `notice` 카테고리, 고정 UUID `00000000-0000-4000-8000-000000000101`~`112`)
+  - `COMMUNITY_SEED_COMMENTS`: 공식 6대 가이드 댓글 12건 + 유저 게시글 댓글 27건 총 39건 시딩
+  - Supabase `community_posts` / `community_comments` 테이블 반영 (트리거 통해 `comment_count` 자동 집계)
+- **오프라인·장애 폴백 연동 ([communityService.ts](src/community/communityService.ts))**:
+  - `mergePostsWithSeeds`, `fetchCommunityPostBySlugOrId`, `fetchPostComments`에 `COMMUNITY_SEED_POSTS`·`COMMUNITY_SEED_COMMENTS` 폴백 연결해 오프라인/507 차단 환경에서도 동일 게시글·댓글 열람 가능
+- **검증**:
+  - `npx tsc --noEmit && npm run build` 통과 (`✓ built in 5.36s`)
+  - Playwright 실측(`vite preview :3006`): 온라인 조회(`onlinePosts: 13`, `onlineComments: 3`, 다국어 자동 번역 및 `원문보기` 토글 동작, 콘솔 페이지 에러 0건) 및 모바일(`390x844`) 507 폴백 시뮬레이션(`fbPosts: 12`, `fbComments: 3`, `overflowX: false`) 통과

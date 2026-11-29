@@ -8,6 +8,7 @@ import {
 } from '../lib/supabaseClient';
 import { OFFICIAL_GUIDES_SEED, OfficialGuideSeed } from './officialGuidesSeed';
 import { DEFAULT_RANKINGS_SEED } from './rankingsSeed';
+import { COMMUNITY_SEED_COMMENTS, COMMUNITY_SEED_POSTS } from './communitySeedPosts';
 import { ALL_GUILDS_FALLBACK } from '../hearthstone/services/guildChatSeed';
 
 export type CommunityCategory = 'guide' | 'free' | 'deck' | 'qna' | 'notice';
@@ -242,6 +243,13 @@ function mergePostsWithSeeds(remoteOrCached: CommunityPost[], localOnly: LocalSt
     }
   }
 
+  // Ensure seeded community posts are present if offline or DB lacks them
+  for (const sp of COMMUNITY_SEED_POSTS) {
+    if (!map.has(sp.id) && (!sp.slug || !seenKeys.has(sp.slug))) {
+      map.set(sp.id, sp);
+    }
+  }
+
   // Merge local unsynced/fallback posts (skip if already synced with same slug)
   for (const lp of localOnly) {
     if (lp.slug && seenKeys.has(lp.slug)) continue;
@@ -347,6 +355,13 @@ export async function fetchCommunityPostBySlugOrId(
   );
   if (seedMatch) {
     return { post: seedToCommunityPost(seedMatch), fromFallback: true };
+  }
+
+  const commSeedMatch = COMMUNITY_SEED_POSTS.find(
+    (p) => p.id === target || p.slug === target,
+  );
+  if (commSeedMatch) {
+    return { post: commSeedMatch, fromFallback: true };
   }
 
   return { post: null, fromFallback: res.fromFallback };
@@ -565,8 +580,13 @@ export async function fetchPostComments(
     return { comments: merged, fromFallback: false };
   }
 
+  const seedCmts = COMMUNITY_SEED_COMMENTS.filter((c) => c.post_id === postId);
+  const localOnlyCmts = localComments.map(({ password_hash: _pw, ...c }) => ({
+    ...c,
+    isLocalOnly: true,
+  }));
   return {
-    comments: localComments.map(({ password_hash: _pw, ...c }) => ({ ...c, isLocalOnly: true })),
+    comments: [...seedCmts, ...localOnlyCmts],
     fromFallback: true,
   };
 }

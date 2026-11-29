@@ -1,7 +1,7 @@
 {
-  "version": "2.1.0-1795920970895",
-  "buildTime": "2026-11-29T02:56:10.895Z",
-  "buildTimestamp": 1795920970895,
+  "version": "2.1.0-1795923116309",
+  "buildTime": "2026-11-29T03:31:56.309Z",
+  "buildTimestamp": 1795923116309,
   "service": "snshero-revolution",
   "minRequiredVersion": "2.0.0",
   "entryScript": "/assets/game-B_2KSGNC-v2.js"
