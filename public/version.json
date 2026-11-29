@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0-1795908032845",
-  "buildTime": "2026-11-28T23:20:32.845Z",
-  "buildTimestamp": 1795908032845,
+  "version": "2.1.0-1795920970895",
+  "buildTime": "2026-11-29T02:56:10.895Z",
+  "buildTimestamp": 1795920970895,
   "service": "snshero-revolution",
   "minRequiredVersion": "2.0.0",
-  "entryScript": "/assets/game-CWLVcyly-v2.js"
+  "entryScript": "/assets/game-B_2KSGNC-v2.js"
 }

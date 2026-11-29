@@ -5,6 +5,7 @@ import {
   Coins,
   Edit3,
   Eye,
+  Languages,
   MessageCircleMore,
   Plus,
   Swords,
@@ -12,7 +13,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { tr, useHeroLanguage } from '../../i18n/heroLang';
+import { HeroLanguage, tr, useHeroLanguage } from '../../i18n/heroLang';
+import { useAutoTranslatedText } from '../../lib/autoTranslate';
 import { hsAudio } from '../audio';
 import { useIsNarrationActive } from '../services/narrationVisibility';
 import { getLocalizedHeroInfo } from '../i18nData';
@@ -48,6 +50,34 @@ interface SelectedChatUser {
 const GUILD_ICONS = ['🛡️', '❄️', '🌪️', '🔥', '⚔️', '🐉', '👑', '🌟'];
 const STAKE_OPTIONS = [0, 10, 50, 100, 300, 500];
 const GOLD_GIFT_PRESETS = [10, 50, 100, 300, 500];
+
+const OtherUserChatMessageBody: React.FC<{
+  text: string;
+  lang: HeroLanguage;
+  enabled: boolean;
+}> = ({ text, lang, enabled }) => {
+  const tx = useAutoTranslatedText(text, lang, enabled);
+  return (
+    <>
+      <div className="mt-0.5 break-words text-[15px] leading-relaxed text-[#ececec]">
+        {tx.displayText}
+      </div>
+      {tx.isTranslated && (
+        <div className="mt-1 flex items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="chat-toggle-original"
+            onClick={tx.toggleOriginal}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10.5px] font-semibold text-amber-200 hover:border-amber-300/60 hover:bg-white/10"
+          >
+            <Languages className="h-3 w-3" />
+            <span>{tx.showOriginal ? tx.labels.showTranslation : tx.labels.showOriginal}</span>
+          </button>
+        </div>
+      )}
+    </>
+  );
+};
 
 const FONT_STACK =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans KR", sans-serif';
@@ -647,9 +677,7 @@ export const LiveCommunityChatWidget: React.FC<LiveCommunityChatWidgetProps> = (
             )}
             <span className="text-[11px] text-[#7a7a7a]">{formatShortTime(msg.timestamp)}</span>
           </div>
-          <div className="mt-0.5 break-words text-[15px] leading-relaxed text-[#ececec]">
-            {msg.text}
-          </div>
+          <OtherUserChatMessageBody text={msg.text} lang={lang} enabled={snap.drawerOpen} />
         </div>
       </div>
     );

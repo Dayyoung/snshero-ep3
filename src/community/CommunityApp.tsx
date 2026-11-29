@@ -9,6 +9,7 @@ import {
   Eye,
   Heart,
   ImagePlus,
+  Languages,
   Lock,
   MessageSquare,
   RefreshCw,
@@ -24,9 +25,14 @@ import {
 } from 'lucide-react';
 import {
   HERO_LANGUAGES,
+  HeroLanguage,
   getLanguageMeta,
   useHeroLanguage,
 } from '../i18n/heroLang';
+import {
+  getTranslateUiLabels,
+  useAutoTranslatedText,
+} from '../lib/autoTranslate';
 import { getSnsLogoUrl } from '../hearthstone/components/SnsHeroArtKit';
 import {
   SUPABASE_STATUS_EVENT,
@@ -147,6 +153,391 @@ function formatDateLabel(iso: string, isKo: boolean): string {
     return iso.slice(0, 10);
   }
 }
+
+function resolveBasePostText(post: CommunityPost, lang: HeroLanguage): {
+  title: string;
+  summary: string;
+  body: string;
+  shouldAutoTranslate: boolean;
+} {
+  if (post.is_official_guide) {
+    if (lang === 'ko') {
+      return {
+        title: post.title_ko,
+        summary: post.summary_ko || '',
+        body: post.body_ko,
+        shouldAutoTranslate: false,
+      };
+    }
+    if (lang === 'en') {
+      return {
+        title: post.title_en || post.title_ko,
+        summary: post.summary_en || post.summary_ko || '',
+        body: post.body_en || post.body_ko,
+        shouldAutoTranslate: false,
+      };
+    }
+    return {
+      title: post.title_en || post.title_ko,
+      summary: post.summary_en || post.summary_ko || '',
+      body: post.body_en || post.body_ko,
+      shouldAutoTranslate: true,
+    };
+  }
+  return {
+    title: post.title_ko || post.title_en || '',
+    summary: post.summary_ko || post.summary_en || '',
+    body: post.body_ko || post.body_en || '',
+    shouldAutoTranslate: true,
+  };
+}
+
+const GuideFeedCard: React.FC<{
+  guide: CommunityPost;
+  lang: HeroLanguage;
+  isKo: boolean;
+  tr: (ko: string, en: string) => string;
+  onOpen: (post: CommunityPost) => void;
+}> = ({ guide, lang, isKo, tr, onOpen }) => {
+  const imgs = getPostImagesForLanguage(guide, isKo);
+  const thumb = imgs[0];
+  const base = resolveBasePostText(guide, lang);
+  const [showOriginal, setShowOriginal] = useState(false);
+
+  const titleTx = useAutoTranslatedText(base.title, lang, base.shouldAutoTranslate);
+  const summaryTx = useAutoTranslatedText(base.summary, lang, base.shouldAutoTranslate);
+  const labels = getTranslateUiLabels(lang);
+
+  useEffect(() => {
+    setShowOriginal(false);
+  }, [guide.id, lang]);
+
+  const hasTranslation = titleTx.isTranslated || summaryTx.isTranslated;
+  const displayTitle =
+    hasTranslation && !showOriginal && titleTx.translatedText ? titleTx.translatedText : base.title;
+  const displaySummary =
+    hasTranslation && !showOriginal && summaryTx.translatedText
+      ? summaryTx.translatedText
+      : base.summary;
+
+  return (
+    <article
+      data-testid={`guide-card-${guide.guide_key || guide.slug}`}
+      className="comm-sanctuary-card group flex flex-col overflow-hidden rounded-xl transition hover:-translate-y-0.5"
+    >
+      {thumb && (
+        <button
+          type="button"
+          onClick={() => onOpen(guide)}
+          className="relative aspect-video w-full cursor-pointer overflow-hidden bg-black/50"
+        >
+          <img
+            src={thumb}
+            alt={displayTitle}
+            loading="lazy"
+            onError={(e) => {
+              const fb = getGuideLocalFallbackUrl(thumb);
+              if (fb !== thumb && e.currentTarget.dataset.fb !== '1') {
+                e.currentTarget.dataset.fb = '1';
+                e.currentTarget.src = fb;
+              }
+            }}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
+          <span className="absolute left-2 top-2 rounded-md border border-amber-300/70 bg-[#090d16]/85 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
+            {tr('공식 가이드', 'OFFICIAL GUIDE')}
+          </span>
+        </button>
+      )}
+      <div className="flex flex-1 flex-col p-4">
+        <button
+          type="button"
+          onClick={() => onOpen(guide)}
+          className="text-left cursor-pointer"
+        >
+          <h3 className="text-sm font-extrabold leading-snug text-amber-100 group-hover:text-amber-300 line-clamp-2">
+            {displayTitle}
+          </h3>
+        </button>
+        <p className="mt-2 flex-1 text-xs leading-relaxed text-stone-300 line-clamp-3">
+          {displaySummary}
+        </p>
+        {hasTranslation && (
+          <div className="mt-2 flex items-center gap-2">
+            <span className="rounded bg-sky-500/15 border border-sky-400/35 px-1.5 py-0.5 text-[10px] font-bold text-sky-200">
+              {labels.autoTranslated}
+            </span>
+            <button
+              type="button"
+              data-testid={`toggle-original-post-${guide.slug || guide.id}`}
+              onClick={() => setShowOriginal((p) => !p)}
+              className="inline-flex min-h-[28px] cursor-pointer items-center gap-1 rounded border border-amber-400/40 bg-black/35 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-200 hover:border-amber-300"
+            >
+              <Languages className="h-3 w-3" />
+              <span>{showOriginal ? labels.showTranslation : labels.showOriginal}</span>
+            </button>
+          </div>
+        )}
+        <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-[11px] text-stone-400">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <Eye className="h-3.5 w-3.5" /> {guide.views}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Heart className="h-3.5 w-3.5 text-rose-400" /> {guide.likes}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <MessageSquare className="h-3.5 w-3.5" /> {guide.comment_count}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpen(guide)}
+            className="min-h-[36px] cursor-pointer font-extrabold text-sky-300 hover:text-sky-200"
+          >
+            {tr('자세히 보기 →', 'Read Guide →')}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+};
+
+const UserPostRow: React.FC<{
+  post: CommunityPost;
+  lang: HeroLanguage;
+  isKo: boolean;
+  categoryLabel: string;
+  tr: (ko: string, en: string) => string;
+  onOpen: (post: CommunityPost) => void;
+}> = ({ post, lang, isKo, categoryLabel, tr, onOpen }) => {
+  const imgs = getPostImagesForLanguage(post, isKo);
+  const base = resolveBasePostText(post, lang);
+  const [showOriginal, setShowOriginal] = useState(false);
+
+  const titleTx = useAutoTranslatedText(base.title, lang, base.shouldAutoTranslate);
+  const summaryTx = useAutoTranslatedText(base.summary, lang, base.shouldAutoTranslate);
+  const labels = getTranslateUiLabels(lang);
+
+  useEffect(() => {
+    setShowOriginal(false);
+  }, [post.id, lang]);
+
+  const hasTranslation = titleTx.isTranslated || summaryTx.isTranslated;
+  const displayTitle =
+    hasTranslation && !showOriginal && titleTx.translatedText ? titleTx.translatedText : base.title;
+  const displaySummary =
+    hasTranslation && !showOriginal && summaryTx.translatedText
+      ? summaryTx.translatedText
+      : base.summary;
+
+  return (
+    <article
+      data-testid={`post-row-${post.slug || post.id}`}
+      className="comm-sanctuary-card flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] mb-1">
+          <span className="rounded bg-sky-500/20 border border-sky-400/40 px-2 py-0.5 font-extrabold text-sky-200">
+            {categoryLabel}
+          </span>
+          {post.isLocalOnly && (
+            <span className="rounded bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 font-bold text-amber-200">
+              {tr('로컬 저장됨', 'Local Sync Pending')}
+            </span>
+          )}
+          <span className="font-bold text-amber-200">{post.author_nickname}</span>
+          <span className="text-stone-400">{formatDateLabel(post.created_at, isKo)}</span>
+          {hasTranslation && (
+            <button
+              type="button"
+              data-testid={`toggle-original-post-${post.slug || post.id}`}
+              onClick={() => setShowOriginal((p) => !p)}
+              className="inline-flex min-h-[28px] cursor-pointer items-center gap-1 rounded border border-amber-400/40 bg-black/35 px-2 py-0.5 text-[10.5px] font-extrabold text-amber-200 hover:border-amber-300"
+            >
+              <Languages className="h-3 w-3" />
+              <span>{showOriginal ? labels.showTranslation : labels.showOriginal}</span>
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpen(post)}
+          className="block w-full text-left cursor-pointer"
+        >
+          <h3 className="truncate text-sm font-extrabold text-amber-50 hover:text-amber-300 sm:text-base">
+            {displayTitle}
+          </h3>
+          <p className="mt-1 truncate text-xs text-stone-300">{displaySummary}</p>
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between gap-4 sm:justify-end shrink-0">
+        {imgs[0] && (
+          <img
+            src={imgs[0]}
+            alt=""
+            onClick={() => onOpen(post)}
+            className="h-14 w-20 cursor-pointer rounded-lg border border-amber-400/30 object-cover"
+          />
+        )}
+        <div className="flex items-center gap-3 text-xs text-stone-300">
+          <span className="inline-flex items-center gap-1">
+            <Eye className="h-3.5 w-3.5" /> {post.views}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Heart className="h-3.5 w-3.5 text-rose-400" /> {post.likes}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <MessageSquare className="h-3.5 w-3.5" /> {post.comment_count}
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+};
+
+const CommentItemRow: React.FC<{
+  cmt: CommunityComment;
+  lang: HeroLanguage;
+  isKo: boolean;
+  tr: (ko: string, en: string) => string;
+  onDeleteRequest: (cmt: CommunityComment) => void;
+}> = ({ cmt, lang, isKo, tr, onDeleteRequest }) => {
+  const tx = useAutoTranslatedText(cmt.body, lang, true);
+
+  return (
+    <li
+      data-testid={`comment-item-${cmt.id}`}
+      className="rounded-lg border border-white/10 bg-[#0b152d]/80 p-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] mb-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-extrabold text-amber-200">{cmt.author_nickname}</span>
+          <span className="text-stone-400">{formatDateLabel(cmt.created_at, isKo)}</span>
+          {cmt.isLocalOnly && (
+            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-200">
+              {tr('로컬', 'Local')}
+            </span>
+          )}
+          {tx.isTranslated && (
+            <button
+              type="button"
+              data-testid={`comment-toggle-original-${cmt.id}`}
+              onClick={tx.toggleOriginal}
+              className="inline-flex min-h-[26px] cursor-pointer items-center gap-1 rounded border border-amber-400/40 bg-black/35 px-2 py-0.5 text-[10px] font-extrabold text-amber-200 hover:border-amber-300"
+            >
+              <Languages className="h-3 w-3" />
+              <span>{tx.showOriginal ? tx.labels.showTranslation : tx.labels.showOriginal}</span>
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          data-testid={`comment-delete-btn-${cmt.id}`}
+          onClick={() => onDeleteRequest(cmt)}
+          className="min-h-[36px] min-w-[44px] cursor-pointer text-[11px] font-bold text-rose-300 hover:text-rose-200"
+        >
+          {tr('삭제', 'Delete')}
+        </button>
+      </div>
+      <p className="whitespace-pre-wrap text-xs leading-relaxed text-stone-200">
+        {tx.displayText}
+      </p>
+    </li>
+  );
+};
+
+const PostDetailHeaderAndBody: React.FC<{
+  post: CommunityPost;
+  lang: HeroLanguage;
+  isKo: boolean;
+  categoryLabel: string;
+  tr: (ko: string, en: string) => string;
+  onImageClick: (src: string) => void;
+}> = ({ post, lang, isKo, categoryLabel, tr, onImageClick }) => {
+  const base = resolveBasePostText(post, lang);
+  const [showOriginal, setShowOriginal] = useState(false);
+
+  const titleTx = useAutoTranslatedText(base.title, lang, base.shouldAutoTranslate);
+  const bodyTx = useAutoTranslatedText(base.body, lang, base.shouldAutoTranslate);
+  const labels = getTranslateUiLabels(lang);
+
+  useEffect(() => {
+    setShowOriginal(false);
+  }, [post.id, lang]);
+
+  const hasTranslation = titleTx.isTranslated || bodyTx.isTranslated;
+  const displayTitle =
+    hasTranslation && !showOriginal && titleTx.translatedText ? titleTx.translatedText : base.title;
+  const displayBody =
+    hasTranslation && !showOriginal && bodyTx.translatedText ? bodyTx.translatedText : base.body;
+
+  const galleryImgs = getPostImagesForLanguage(post, isKo);
+
+  return (
+    <>
+      <div>
+        <div className="flex flex-wrap items-center gap-2 text-xs mb-2">
+          <span className="rounded bg-amber-400/20 border border-amber-300/50 px-2.5 py-0.5 font-extrabold text-amber-300">
+            {categoryLabel}
+          </span>
+          <span className="font-bold text-amber-100">{post.author_nickname}</span>
+          <span className="text-stone-400">{formatDateLabel(post.created_at, isKo)}</span>
+          <span className="text-stone-400">· {tr('조회', 'Views')} {post.views}</span>
+          {(titleTx.isTranslating || bodyTx.isTranslating) && (
+            <span className="rounded bg-sky-500/20 px-2 py-0.5 text-[11px] font-bold text-sky-200">
+              {labels.translating}
+            </span>
+          )}
+          {hasTranslation && (
+            <button
+              type="button"
+              data-testid="detail-toggle-original-btn"
+              onClick={() => setShowOriginal((p) => !p)}
+              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300/55 bg-black/45 px-2.5 py-1 text-xs font-extrabold text-amber-200 hover:border-amber-200"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              <span>{showOriginal ? labels.showTranslation : labels.showOriginal}</span>
+            </button>
+          )}
+        </div>
+        <h1 className="text-xl font-extrabold leading-snug text-amber-100 sm:text-2xl">
+          {displayTitle}
+        </h1>
+      </div>
+
+      {galleryImgs.length > 0 && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {galleryImgs.map((src, idx) => (
+            <button
+              key={`${src}_${idx}`}
+              type="button"
+              onClick={() => onImageClick(src)}
+              className="group relative overflow-hidden rounded-xl border border-amber-400/35 bg-black/50 cursor-pointer"
+            >
+              <img
+                src={src}
+                alt={`${displayTitle} - ${idx + 1}`}
+                data-testid={`detail-image-${idx}`}
+                onError={(e) => {
+                  const fb = getGuideLocalFallbackUrl(src);
+                  if (fb !== src && e.currentTarget.dataset.fb !== '1') {
+                    e.currentTarget.dataset.fb = '1';
+                    e.currentTarget.src = fb;
+                  }
+                }}
+                className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <SafeMarkdownBody content={displayBody} />
+    </>
+  );
+};
 
 export const CommunityApp: React.FC = () => {
   const { lang, isKo, setLang, tr } = useHeroLanguage();
@@ -906,80 +1297,16 @@ export const CommunityApp: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {officialGuides.map((guide) => {
-                        const imgs = getPostImagesForLanguage(guide, isKo);
-                        const thumb = imgs[0];
-                        const title = isKo ? guide.title_ko : guide.title_en || guide.title_ko;
-                        const summary = isKo
-                          ? guide.summary_ko || ''
-                          : guide.summary_en || guide.summary_ko || '';
-                        return (
-                          <article
-                            key={guide.id}
-                            data-testid={`guide-card-${guide.guide_key || guide.slug}`}
-                            className="comm-sanctuary-card group flex flex-col overflow-hidden rounded-xl transition hover:-translate-y-0.5"
-                          >
-                            {thumb && (
-                              <button
-                                type="button"
-                                onClick={() => openPostDetail(guide)}
-                                className="relative aspect-video w-full cursor-pointer overflow-hidden bg-black/50"
-                              >
-                                <img
-                                  src={thumb}
-                                  alt={title}
-                                  loading="lazy"
-                                  onError={(e) => {
-                                    const fb = getGuideLocalFallbackUrl(thumb);
-                                    if (fb !== thumb && e.currentTarget.dataset.fb !== '1') {
-                                      e.currentTarget.dataset.fb = '1';
-                                      e.currentTarget.src = fb;
-                                    }
-                                  }}
-                                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                                />
-                                <span className="absolute left-2 top-2 rounded-md border border-amber-300/70 bg-[#090d16]/85 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
-                                  {tr('공식 가이드', 'OFFICIAL GUIDE')}
-                                </span>
-                              </button>
-                            )}
-                            <div className="flex flex-1 flex-col p-4">
-                              <button
-                                type="button"
-                                onClick={() => openPostDetail(guide)}
-                                className="text-left cursor-pointer"
-                              >
-                                <h3 className="text-sm font-extrabold leading-snug text-amber-100 group-hover:text-amber-300 line-clamp-2">
-                                  {title}
-                                </h3>
-                              </button>
-                              <p className="mt-2 flex-1 text-xs leading-relaxed text-stone-300 line-clamp-3">
-                                {summary}
-                              </p>
-                              <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-[11px] text-stone-400">
-                                <div className="flex items-center gap-3">
-                                  <span className="inline-flex items-center gap-1">
-                                    <Eye className="h-3.5 w-3.5" /> {guide.views}
-                                  </span>
-                                  <span className="inline-flex items-center gap-1">
-                                    <Heart className="h-3.5 w-3.5 text-rose-400" /> {guide.likes}
-                                  </span>
-                                  <span className="inline-flex items-center gap-1">
-                                    <MessageSquare className="h-3.5 w-3.5" /> {guide.comment_count}
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => openPostDetail(guide)}
-                                  className="min-h-[36px] cursor-pointer font-extrabold text-sky-300 hover:text-sky-200"
-                                >
-                                  {tr('자세히 보기 →', 'Read Guide →')}
-                                </button>
-                              </div>
-                            </div>
-                          </article>
-                        );
-                      })}
+                      {officialGuides.map((guide) => (
+                        <GuideFeedCard
+                          key={guide.id}
+                          guide={guide}
+                          lang={lang}
+                          isKo={isKo}
+                          tr={tr}
+                          onOpen={openPostDetail}
+                        />
+                      ))}
                     </div>
                   </section>
                 )}
@@ -1017,69 +1344,21 @@ export const CommunityApp: React.FC = () => {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {communityPostsList.map((post) => {
-                        const imgs = getPostImagesForLanguage(post, isKo);
-                        const title = isKo ? post.title_ko : post.title_en || post.title_ko;
-                        const summary = isKo
-                          ? post.summary_ko || ''
-                          : post.summary_en || post.summary_ko || '';
-                        return (
-                          <article
-                            key={post.id}
-                            data-testid={`post-row-${post.slug || post.id}`}
-                            className="comm-sanctuary-card flex flex-col gap-3 rounded-xl p-4 sm:flex-row sm:items-center sm:justify-between"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2 text-[11px] mb-1">
-                                <span className="rounded bg-sky-500/20 border border-sky-400/40 px-2 py-0.5 font-extrabold text-sky-200">
-                                  {isKo
-                                    ? categoryLabels[post.category].ko
-                                    : categoryLabels[post.category].en}
-                                </span>
-                                {post.isLocalOnly && (
-                                  <span className="rounded bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 font-bold text-amber-200">
-                                    {tr('로컬 저장됨', 'Local Sync Pending')}
-                                  </span>
-                                )}
-                                <span className="font-bold text-amber-200">{post.author_nickname}</span>
-                                <span className="text-stone-400">{formatDateLabel(post.created_at, isKo)}</span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => openPostDetail(post)}
-                                className="block w-full text-left cursor-pointer"
-                              >
-                                <h3 className="truncate text-sm font-extrabold text-amber-50 hover:text-amber-300 sm:text-base">
-                                  {title}
-                                </h3>
-                                <p className="mt-1 truncate text-xs text-stone-300">{summary}</p>
-                              </button>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-4 sm:justify-end shrink-0">
-                              {imgs[0] && (
-                                <img
-                                  src={imgs[0]}
-                                  alt=""
-                                  onClick={() => openPostDetail(post)}
-                                  className="h-14 w-20 cursor-pointer rounded-lg border border-amber-400/30 object-cover"
-                                />
-                              )}
-                              <div className="flex items-center gap-3 text-xs text-stone-300">
-                                <span className="inline-flex items-center gap-1">
-                                  <Eye className="h-3.5 w-3.5" /> {post.views}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <Heart className="h-3.5 w-3.5 text-rose-400" /> {post.likes}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <MessageSquare className="h-3.5 w-3.5" /> {post.comment_count}
-                                </span>
-                              </div>
-                            </div>
-                          </article>
-                        );
-                      })}
+                      {communityPostsList.map((post) => (
+                        <UserPostRow
+                          key={post.id}
+                          post={post}
+                          lang={lang}
+                          isKo={isKo}
+                          categoryLabel={
+                            isKo
+                              ? categoryLabels[post.category].ko
+                              : categoryLabels[post.category].en
+                          }
+                          tr={tr}
+                          onOpen={openPostDetail}
+                        />
+                      ))}
                     </div>
                   )}
                 </section>
@@ -1166,63 +1445,17 @@ export const CommunityApp: React.FC = () => {
               </div>
             </div>
 
-            <div>
-              <div className="flex flex-wrap items-center gap-2 text-xs mb-2">
-                <span className="rounded bg-amber-400/20 border border-amber-300/50 px-2.5 py-0.5 font-extrabold text-amber-300">
-                  {isKo
-                    ? categoryLabels[selectedPost.category].ko
-                    : categoryLabels[selectedPost.category].en}
-                </span>
-                <span className="font-bold text-amber-100">{selectedPost.author_nickname}</span>
-                <span className="text-stone-400">{formatDateLabel(selectedPost.created_at, isKo)}</span>
-                <span className="text-stone-400">· {tr('조회', 'Views')} {selectedPost.views}</span>
-              </div>
-              <h1 className="text-xl font-extrabold leading-snug text-amber-100 sm:text-2xl">
-                {isKo
-                  ? selectedPost.title_ko
-                  : selectedPost.title_en || selectedPost.title_ko}
-              </h1>
-            </div>
-
-            {/* Language-separated Screenshot Gallery */}
-            {(() => {
-              const galleryImgs = getPostImagesForLanguage(selectedPost, isKo);
-              if (galleryImgs.length === 0) return null;
-              return (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {galleryImgs.map((src, idx) => (
-                    <button
-                      key={`${src}_${idx}`}
-                      type="button"
-                      onClick={() => setLightboxImg(src)}
-                      className="group relative overflow-hidden rounded-xl border border-amber-400/35 bg-black/50 cursor-pointer"
-                    >
-                      <img
-                        src={src}
-                        alt={`${isKo ? selectedPost.title_ko : selectedPost.title_en || selectedPost.title_ko} - ${idx + 1}`}
-                        data-testid={`detail-image-${idx}`}
-                        onError={(e) => {
-                          const fb = getGuideLocalFallbackUrl(src);
-                          if (fb !== src && e.currentTarget.dataset.fb !== '1') {
-                            e.currentTarget.dataset.fb = '1';
-                            e.currentTarget.src = fb;
-                          }
-                        }}
-                        className="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]"
-                      />
-                    </button>
-                  ))}
-                </div>
-              );
-            })()}
-
-            {/* Markdown Body */}
-            <SafeMarkdownBody
-              content={
+            <PostDetailHeaderAndBody
+              post={selectedPost}
+              lang={lang}
+              isKo={isKo}
+              categoryLabel={
                 isKo
-                  ? selectedPost.body_ko
-                  : selectedPost.body_en || selectedPost.body_ko
+                  ? categoryLabels[selectedPost.category].ko
+                  : categoryLabels[selectedPost.category].en
               }
+              tr={tr}
+              onImageClick={setLightboxImg}
             />
 
             {/* Play CTA Banner */}
@@ -1301,42 +1534,22 @@ export const CommunityApp: React.FC = () => {
               ) : (
                 <ul className="space-y-2.5">
                   {comments.map((cmt) => (
-                    <li
+                    <CommentItemRow
                       key={cmt.id}
-                      data-testid={`comment-item-${cmt.id}`}
-                      className="rounded-lg border border-white/10 bg-[#0b152d]/80 p-3"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-amber-200">{cmt.author_nickname}</span>
-                          <span className="text-stone-400">{formatDateLabel(cmt.created_at, isKo)}</span>
-                          {cmt.isLocalOnly && (
-                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-200">
-                              {tr('로컬', 'Local')}
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          data-testid={`comment-delete-btn-${cmt.id}`}
-                          onClick={() => {
-                            setPwPrompt({
-                              mode: 'delete_comment',
-                              targetId: cmt.id,
-                              label: tr('댓글 삭제 비밀번호 확인', 'Confirm Password to Delete Comment'),
-                            });
-                            setPwPromptInput('');
-                            setPwPromptError(null);
-                          }}
-                          className="min-h-[36px] min-w-[44px] cursor-pointer text-[11px] font-bold text-rose-300 hover:text-rose-200"
-                        >
-                          {tr('삭제', 'Delete')}
-                        </button>
-                      </div>
-                      <p className="whitespace-pre-wrap text-xs leading-relaxed text-stone-200">
-                        {cmt.body}
-                      </p>
-                    </li>
+                      cmt={cmt}
+                      lang={lang}
+                      isKo={isKo}
+                      tr={tr}
+                      onDeleteRequest={(target) => {
+                        setPwPrompt({
+                          mode: 'delete_comment',
+                          targetId: target.id,
+                          label: tr('댓글 삭제 비밀번호 확인', 'Confirm Password to Delete Comment'),
+                        });
+                        setPwPromptInput('');
+                        setPwPromptError(null);
+                      }}
+                    />
                   ))}
                 </ul>
               )}

@@ -2232,3 +2232,17 @@
 - **검증 및 커밋**:
   - `npx tsc --noEmit && npm run build` 통과 (`✓ built in 5.38s`)
   - Playwright 실측(`/community?tab=guilds` 6개 길드, `/game` 라이브 채팅 전체 8건 + `[ELWN]` 길드 채팅 시드 메시지 렌더링 확인)
+
+
+---
+## [2026-11-29 11:57 KST] 다국어 자동 번역 엔진 및 「원문보기 / 번역보기」 토글 구축
+- **범용 자동 번역 엔진 (`src/lib/autoTranslate.ts`)**:
+  - 텍스트 스크립트 자동 판별(`detectTextScript`)로 한국어·영어·일본어·중국어·러시아어 등 10개 지원 언어(`HeroLanguage`) 간 타언어 작성 글만 선별해 자동 번역
+  - 1차 MyMemory Public API + 2차 Google Translate 폴백(3.5초 타임아웃) + `localStorage`(`hero_hs_auto_translate_cache_v1`, 최대 320건) 캐싱으로 오프라인·장애 시에도 크래시 없이 원문 유지
+  - 10개 언어별 토글 라벨(`원문보기/번역보기`, `Show Original/Show Translation`, `原文を見る/翻訳を見る` 등) 제공
+- **커뮤니티 · 댓글 · 라이브/길드 채팅 적용**:
+  - [CommunityApp.tsx](src/community/CommunityApp.tsx): 게시글 목록(`GuideFeedCard`, `UserPostRow`), 상세 본문(`PostDetailHeaderAndBody`), 댓글(`CommentItemRow`)에 자동 번역 및 `원문보기` / `번역보기` 토글 버튼 적용 (공식 6대 가이드도 8개 추가 언어에서 자동 번역 지원)
+  - [LiveCommunityChatWidget.tsx](src/hearthstone/components/LiveCommunityChatWidget.tsx): 타인의 전체 채팅·길드 채팅 메시지에 자동 번역 및 말풍선 하단 `원문보기` / `번역보기` 토글(`OtherUserChatMessageBody`) 적용
+- **검증 및 커밋**:
+  - `npx tsc --noEmit && npm run build` 통과 (`✓ built in 5.46s`)
+  - Playwright 실측(`vite preview :3006`): 한국어(←영어 글/댓글), 일본어·영어(←한국어 글), 라이브 채팅 자동 번역 및 `원문보기`/`번역보기` 전환, 번역 API 차단 폴백 3종 모두 통과
