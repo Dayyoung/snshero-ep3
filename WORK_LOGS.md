@@ -2258,3 +2258,17 @@
 - **검증**:
   - `npx tsc --noEmit && npm run build` 통과 (`✓ built in 5.36s`)
   - Playwright 실측(`vite preview :3006`): 온라인 조회(`onlinePosts: 13`, `onlineComments: 3`, 다국어 자동 번역 및 `원문보기` 토글 동작, 콘솔 페이지 에러 0건) 및 모바일(`390x844`) 507 폴백 시뮬레이션(`fbPosts: 12`, `fbComments: 3`, `overflowX: false`) 통과
+
+---
+## [2026-11-30 14:49 KST] SNSHero 1화(EP01) 웹툰 파일럿 구현 및 KO/EN 800px 이미지 세트 추출
+- **의도서 기반 구현**: [snshero_ep01_webtoon.md](docs/intent/snshero_ep01_webtoon.md) 기준으로 `output/studio_anime/snshero_ep01_webtoon/` 내에 EP01 웹툰 파일럿 일체 구축 (`src/`·`public/` 미수정, 추가 AI 이미지 생성 없음)
+- **기존 컷신 100% 재활용 (`assets/` 22장)**: `output/studio_anime/snshero_ep01_en/project.json` 최종 확정 키프레임 21장 + 금발 발리안 수정본 `sync_frames/sync05.jpg`(`p06_sync05.jpg`) 반영
+- **레이아웃·텍스트 분리 및 뷰어 구현 (`script_data.json`, `script_data.js`, `index.html`)**:
+  - 풀 와이드·세로 임팩트·2단 분할(`p04+p05`, `p09+p10`)·얼굴 클로즈업·전환 여백(눈보라/화염/스노우 페이드)·말풍선(일반/외침/악역/부드러운 톤)·내레이션·SFX로 25개 블록 재구성
+  - `?lang=ko|en` 및 상단 토글 버튼으로 실시간 KO/EN 전환 가능한 세로 스크롤 HTML 뷰어 구현
+- **플랫폼 표준 800px 이미지 세트 추출 (`export_webtoon.py`)**:
+  - **KO 세트**: 통합본 `SNSHero_EP01_webtoon_KO_full.jpg` (`800×12188px`, `2963 KB`) + 분할본 `EP01_KO_01~10.jpg` (`800×1280px` 규격, 10장)
+  - **EN 세트**: 통합본 `SNSHero_EP01_webtoon_EN_full.jpg` (`800×12211px`, `2988 KB`) + 분할본 `EP01_EN_01~10.jpg` (`800×1280px` 규격, 10장)
+- **검증**:
+  - Playwright 인터랙티브 KO/EN 전환 및 모바일(`390×844`) 가로 스크롤 없음(`scrollWidth <= innerWidth`)·콘솔 에러 0건 통과
+  - `verify_ko_grid.jpg`, `verify_en_grid.jpg` 및 주요 슬라이스 직접 시각 검수 완료 (`cut05` 금발 발리안 반영, 얼굴 가림 없음, `word-break: keep-all` 어절 줄바꿈 확인)
