@@ -2346,3 +2346,16 @@
 - **EP13~EP20 진행 현황 및 차단 사유**:
   - 마스터 레퍼런스(`output/studio_anime/_master_refs/`) 20종, `snshero_ep12_en`~`snshero_ep20_en` 디렉터리·BGM 사전 준비 완료 및 `snshero_ep13_en` `project.json` + 키프레임 8/20장(`kf00`~`kf05`, `kf08`, `kf09`) 생성 완료
   - **차단 사유**: (1) `image-generator` 서브에이전트 할당량 소진(`429 RESOURCE_EXHAUSTED`), (2) Google Flow `ogiZ0b` 요청 시 reCAPTCHA Enterprise 기반 안티봇 차단(`PUBLIC_ERROR_UNUSUAL_ACTIVITY`, `"비정상적인 활동이 감지되었습니다"`) 발생으로 EP13 `kf06`부터 작업 중단 및 사용자 보고
+
+---
+## [2026-11-30 18:46 KST] SNSHero 주제곡 풀버전 뮤직비디오 (16:9 마스터 + 9:16 세로형) 제작·검수 완료
+- **의도서 기반 구현**: [snshero-theme-song-mv.md](docs/intent/snshero-theme-song-mv.md) 기준 (`output/studio_anime/theme_song_mv/`)
+- **음원 및 비트/구간 구성**: `output/studio_anime/theme_song_characters/SNSHero - Catchy Vibe.mp3` (`177.195s`, `~136 BPM`) 11개 구간(Intro / Verse 1 / Pre-Chorus 1 / Chorus 1 / Interlude / Verse 2 / Pre-Chorus 2 / Chorus 2 / Bridge / Final Chorus / Outro), 37개 비트 싱크 컷(`177.20s`) 구성 (`project_mv.json`)
+- **하이브리드 16:9 신규 클립 27종 생성 (Google Flow)**:
+  - `여가수_SNSHero_전신.png` (실사 K-pop 여가수) + 핵심 2D 셀애니 백댄서 6인(`01_카단`, `02_실리아`, `03_이그니스`, `08_에일라`, `10_카제`, `14_루시안`) 레퍼런스 기반 `Nano Banana 2.1` (16:9) 키프레임 27장 생성 및 육안 검수
+  - `Veo 3.1 - Lite` (`720p · 8초 · 16:9`)로 27개 신규 댄스·군무 클립 생성 및 3×3 컨택트 시트(`clip_grid_1..3.jpg`) 전수 검수 (불량 2컷 `mv04`·`mv13` 즉시 재생성·교체)
+  - 의도서 제외 항목(립싱크 AI 후처리, 기존 MP4 재활용, 캐릭터 실사화, 14명 전원 강제 출연, 가사 자막 오버레이) 100% 배제
+- **최종 산출물 2종 합성 (`scripts/studio_anime/assemble_theme_song_mv.py`) 및 `ffprobe`·프레임 검증 통과**:
+  1. **16:9 마스터 MV**: `output/studio_anime/theme_song_mv/SNSHero_ThemeSong_MV_16x9.mp4` (`1920×1080`, `30fps`, `5316` 프레임, `177.20s`, H.264 + AAC `192k`, `354 MB`, 자막 없음)
+  2. **9:16 세로형 풀버전 MV**: `output/studio_anime/theme_song_mv/SNSHero_ThemeSong_MV_9x16.mp4` (`1080×1920`, `30fps`, `5316` 프레임, `177.20s`, H.264 + AAC `192k`, `235 MB`, 추가 Flow 크레딧 0, `fill`/`cinema` 하이브리드 스마트 리프레이밍, 자막 없음)
+  - `final_16x9_grid.jpg` 및 `final_9x16_grid.jpg` 각 6개 구간(`8s, 22s, 52s, 128s, 146s, 172s`) 육안 검수 완료
