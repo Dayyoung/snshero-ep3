@@ -325,6 +325,24 @@ export const LEGENDARY_POWERS: LegendaryPower[] = [
     effectKey: 'berserk_fury',
     value: 40,
   },
+  {
+    id: 'leg_lightning_storm',
+    nameKo: '뇌제의 하늘 심판',
+    nameEn: 'Skybreaker Tempest',
+    descKo: '2.5초마다 주변 적에게 벼락 폭풍 자동 낙하',
+    descEn: 'Every 2.5s calls down a sky lightning bolt onto nearby foes',
+    effectKey: 'lightning_storm',
+    value: 1,
+  },
+  {
+    id: 'leg_gold_surge',
+    nameKo: '바벨 황금왕의 서약',
+    nameEn: 'Avarice Sovereign',
+    descKo: '골드 획득량 +35% 및 이번 판 500골드마다 공격력 +15% (최대 +60%)',
+    descEn: '+35% Gold Gain & +15% Attack Power per 500 run gold (up to +60%)',
+    effectKey: 'gold_surge',
+    value: 60,
+  },
 ];
 
 interface BaseSlotConfig {
@@ -351,7 +369,7 @@ const SLOT_CONFIGS: Record<EquipSlot, BaseSlotConfig> = {
     baseNamesEn: ['Oak Buckler', 'Ancient Grimoire', 'Tower Shield', 'Guardian Orb', 'Dragonscale Focus'],
     primaryStat: 'armor',
     baseScale: 9,
-    iconKey: 'AxeIcon',
+    iconKey: 'ArmorIcon',
   },
   helmet: {
     slot: 'helmet',
@@ -494,7 +512,7 @@ export function generateEquipment(
   let iconKey = cfg.iconKey;
   const heroPrefix =
     hero === 'wizard' ? 'WizardUI' : hero === 'brawler' ? 'FighterUI' : hero === 'hunter' ? 'HunterUI' : 'BarbarianUI';
-  const idxPad = String(Math.min(11, tierIdx * 2 + (rarity === 'legendary' ? 3 : 1))).padStart(3, '0');
+  const idxPad = String(Math.max(1, Math.min(11, tierIdx * 2 + (rarity === 'legendary' ? 3 : 1)))).padStart(3, '0');
   if (slot === 'weapon') iconKey = `${heroPrefix}_Weapon${idxPad}`;
   else if (slot === 'helmet') iconKey = `${heroPrefix}_Helmet${idxPad}`;
   else if (slot === 'armor') iconKey = `${heroPrefix}_Body${idxPad}`;

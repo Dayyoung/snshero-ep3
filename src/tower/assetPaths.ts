@@ -10,8 +10,8 @@ export function getEquipIconUrl(iconKey: string): string {
   if (iconKey.startsWith('DropItem_')) {
     return `/tower-assets/ui/${iconKey}.webp`;
   }
-  if (iconKey === 'AxeIcon') {
-    return `/tower-assets/ui/AxeIcon.webp`;
+  if (iconKey === 'AxeIcon' || iconKey === 'ArmorIcon') {
+    return `/tower-assets/ui/${iconKey}.webp`;
   }
   return `/tower-assets/icons/equip/${iconKey}.webp`;
 }

@@ -161,7 +161,18 @@ interface VisualEffect {
   text?: string;
   isCrit?: boolean;
   points?: { x: number; y: number }[];
-  vfxStyle?: 'fire' | 'ice' | 'lightning' | 'light' | 'dark' | 'rock' | 'blood';
+  vfxStyle?: 'fire' | 'ice' | 'lightning' | 'light' | 'dark' | 'rock' | 'blood' | 'icicle';
+}
+
+interface SummonReaperEntity {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  attackTimer: number;
+  damage: number;
+  radius: number;
+  facing: number;
 }
 
 interface DropEntity {
@@ -218,6 +229,9 @@ export class BattleEngine {
   private primaryCooldown = 0;
   private orbitAngle = 0;
   private frostNovaCooldown = 0;
+  private lightningStormCooldown = 0;
+  private hammerHitCooldowns = new Map<number, number>();
+  private reapers: SummonReaperEntity[] = [];
 
   // Input
   private keys = new Set<string>();
@@ -379,6 +393,10 @@ export class BattleEngine {
       appear_smoke: '/tower-assets/vfx/AppearSmoke.webp',
       dagger_vfx: '/tower-assets/vfx/Dagger.webp',
       hammer_icon: '/tower-assets/icons/skills/UI_Hammer.webp',
+      shuriken_icon: '/tower-assets/icons/skills/UI_Shuriken.webp',
+      phoenix_icon: '/tower-assets/icons/skills/UI_Phoenix.webp',
+      reaper_icon: '/tower-assets/icons/skills/UI_Reaper.webp',
+      totem_pole: '/tower-assets/ui/TotemPole.webp',
       drop_light: '/tower-assets/vfx/DropItemLight_512_0.webp',
     };
     for (const [k, src] of Object.entries(urls)) {
@@ -554,13 +572,23 @@ export class BattleEngine {
       } else if (p.def.stat === 'hpRegen') s.hpRegen += bonus;
       else if (p.def.stat === 'cooldownReduction') s.cooldownReduction = Math.min(65, s.cooldownReduction + bonus);
       else if (p.def.stat === 'pickupRange') s.pickupRange = Math.round(s.pickupRange * (1 + bonus / 100));
-      else if (p.def.stat === 'goldGain') s.goldGain += bonus;
+      else if (p.def.stat === 'goldGain') {
+        s.goldGain += bonus;
+        s.expGain += Math.round(bonus * 0.7);
+      }
     }
 
     // Legendary dynamic effects
     if (s.legendaryEffects.has('soul_harvest')) {
       const stacks = Math.min(15, Math.floor(this.kills / 20));
       s.attackPower = Math.round(s.attackPower * (1 + stacks * 0.03));
+    }
+    if (s.legendaryEffects.has('gold_surge')) {
+      s.goldGain += 35;
+      const goldStacks = Math.min(4, Math.floor(this.goldEarned / 500));
+      if (goldStacks > 0) {
+        s.attackPower = Math.round(s.attackPower * (1 + goldStacks * 0.15));
+      }
     }
     if (s.legendaryEffects.has('berserk_fury') && this.hp <= this.maxHp * 0.5) {
       s.attackSpeedPct += 40;
@@ -652,8 +680,26 @@ export class BattleEngine {
       }
     }
 
-    // Orbit angle for hammers & beams
+    // Orbit angle for hammers & real-time orbital collisions + roaming reapers + lightning storm proc
     this.orbitAngle += dt * 3.4;
+    this.updateOrbitalHammers(dt, eff);
+    this.updateReapers(dt, eff);
+    if (eff.legendaryEffects.has('lightning_storm')) {
+      this.lightningStormCooldown -= dt;
+      if (this.lightningStormCooldown <= 0) {
+        this.lightningStormCooldown = 2.5;
+        const target = this.findNearestEnemy(340);
+        if (target) {
+          this.vfx.push({ kind: 'pillar', x: target.x, y: target.y, radius: 68, color: '#fde047', vfxStyle: 'lightning', life: 0.4, maxLife: 0.4 });
+          for (const e of this.queryEnemies(target.x, target.y, 90)) {
+            if (e.hp > 0 && (e.x - target.x) ** 2 + (e.y - target.y) ** 2 <= (68 + e.radius) ** 2) {
+              this.damageEnemy(e, 65, 'lightning', eff);
+              e.stunTimer = Math.max(e.stunTimer, 0.35);
+            }
+          }
+        }
+      }
+    }
 
     // Primary attack
     const heroDef = getHeroDef(this.save.selectedHero);
@@ -722,6 +768,74 @@ export class BattleEngine {
     if (this.hudTimer >= 0.1) {
       this.hudTimer = 0;
       this.emitHud();
+    }
+  }
+
+  private updateOrbitalHammers(dt: number, eff: ComputedHeroStats) {
+    const hammerSk = this.activeSkills.find((s) => s.def.behavior === 'hammer_orbit');
+    if (!hammerSk) return;
+    for (const [id, cd] of this.hammerHitCooldowns.entries()) {
+      if (cd - dt <= 0) this.hammerHitCooldowns.delete(id);
+      else this.hammerHitCooldowns.set(id, cd - dt);
+    }
+    const count = 2 + Math.floor(hammerSk.level / 2);
+    const rad = hammerSk.def.baseRadius + hammerSk.level * 6;
+    const dmg = hammerSk.def.baseDamage * (1 + (hammerSk.level - 1) * 0.24) * 0.42;
+    for (let i = 0; i < count; i++) {
+      const a = this.orbitAngle + (i * Math.PI * 2) / count;
+      const hx = this.px + Math.cos(a) * rad;
+      const hy = this.py + Math.sin(a) * rad;
+      const near = this.queryEnemies(hx, hy, 42);
+      for (const e of near) {
+        if (e.hp > 0 && !this.hammerHitCooldowns.has(e.id) && (e.x - hx) ** 2 + (e.y - hy) ** 2 <= (24 + e.radius) ** 2) {
+          this.hammerHitCooldowns.set(e.id, 0.42);
+          this.damageEnemy(e, dmg, 'physical', eff, hammerSk.def.id, 14);
+          this.vfx.push({ kind: 'ring', x: e.x, y: e.y, radius: 22, color: '#e2e8f0', vfxStyle: 'blood', life: 0.16, maxLife: 0.16 });
+        }
+      }
+    }
+  }
+
+  private updateReapers(dt: number, eff: ComputedHeroStats) {
+    for (let i = this.reapers.length - 1; i >= 0; i--) {
+      const r = this.reapers[i];
+      r.life -= dt;
+      if (r.life <= 0) {
+        this.reapers.splice(i, 1);
+        continue;
+      }
+      // Chase nearest enemy or hover near player
+      let nearest: EnemyEntity | null = null;
+      let bestD = 380 * 380;
+      for (const e of this.enemies) {
+        if (e.hp <= 0) continue;
+        const d2 = (e.x - r.x) ** 2 + (e.y - r.y) ** 2;
+        if (d2 < bestD) {
+          bestD = d2;
+          nearest = e;
+        }
+      }
+      const tx = nearest ? nearest.x : this.px + 65;
+      const ty = nearest ? nearest.y : this.py - 30;
+      const dx = tx - r.x;
+      const dy = ty - r.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 28) {
+        const ang = Math.atan2(dy, dx);
+        r.facing = ang;
+        r.x += Math.cos(ang) * 230 * dt;
+        r.y += Math.sin(ang) * 230 * dt;
+      }
+      r.attackTimer -= dt;
+      if (r.attackTimer <= 0 && nearest && dist < r.radius + 30) {
+        r.attackTimer = 0.72;
+        this.vfx.push({ kind: 'reaper', x: r.x, y: r.y, radius: r.radius, angle: r.facing, color: '#a855f7', vfxStyle: 'dark', life: 0.32, maxLife: 0.32 });
+        for (const e of this.queryEnemies(r.x, r.y, r.radius + 32)) {
+          if (e.hp > 0 && (e.x - r.x) ** 2 + (e.y - r.y) ** 2 <= (r.radius + e.radius) ** 2) {
+            this.damageEnemy(e, r.damage, 'dark', eff, 'Skill1602', 16);
+          }
+        }
+      }
     }
   }
 
@@ -815,14 +929,32 @@ export class BattleEngine {
     this.kills += 1;
     if (e.isElite) this.eliteKills += 1;
 
-    // Death Curse corpse explosion
+    // Death Curse corpse explosion (dark purple arcane blast!)
     if (e.cursed) {
-      this.vfx.push({ kind: 'ring', x: e.x, y: e.y, radius: 75, color: '#c084fc', life: 0.3, maxLife: 0.3 });
-      for (const other of this.enemies) {
-        if (other !== e && other.hp > 0 && Math.hypot(other.x - e.x, other.y - e.y) < 75) {
+      this.vfx.push({ kind: 'ring', x: e.x, y: e.y, radius: 75, color: '#c084fc', vfxStyle: 'dark', life: 0.3, maxLife: 0.3 });
+      for (const other of this.queryEnemies(e.x, e.y, 85)) {
+        if (other !== e && other.hp > 0 && (other.x - e.x) ** 2 + (other.y - e.y) ** 2 < 75 * 75) {
           this.damageEnemy(other, 42, 'dark', eff, 'Skill1601');
         }
       }
+    }
+
+    // Bomber monster (mon_702) leaves a brief telegraphed death blast
+    if (e.spriteKey === 'mon_702') {
+      this.zones.push({
+        x: e.x,
+        y: e.y,
+        radius: 62,
+        life: 0.85,
+        maxLife: 0.85,
+        tickTimer: 0.8,
+        tickInterval: 2,
+        damage: e.damage * 1.1,
+        element: 'fire',
+        color: '#fb923c',
+        kind: 'boss_telegraph',
+        isEnemy: true,
+      });
     }
 
     // XP gem (merge excess gems when drops > 95 to keep 60fps smooth)
@@ -1031,19 +1163,9 @@ export class BattleEngine {
         });
       }
     } else if (b === 'hammer_orbit') {
-      const count = 2 + Math.floor(sk.level / 2);
+      // Orbital hammers hit continuously in updateOrbitalHammers(); active cast triggers a shockwave pulse!
       const r = sk.def.baseRadius + sk.level * 6;
-      for (let i = 0; i < count; i++) {
-        const a = this.orbitAngle + (i * Math.PI * 2) / count;
-        const hx = this.px + Math.cos(a) * r;
-        const hy = this.py + Math.sin(a) * r;
-        this.vfx.push({ kind: 'ring', x: hx, y: hy, radius: 34, color: sk.def.color, life: 0.28, maxLife: 0.28 });
-        for (const e of this.enemies) {
-          if (e.hp > 0 && Math.hypot(e.x - hx, e.y - hy) < 42 + e.radius) {
-            this.damageEnemy(e, dmg, 'physical', eff, sk.def.id, 18);
-          }
-        }
-      }
+      this.vfx.push({ kind: 'ring', x: this.px, y: this.py, radius: r, color: '#cbd5e1', vfxStyle: 'blood', life: 0.25, maxLife: 0.25 });
     } else if (b === 'spin_cutter') {
       const count = 3 + Math.floor(sk.level / 3) + extraProj;
       for (let i = 0; i < count; i++) {
@@ -1078,7 +1200,7 @@ export class BattleEngine {
             : b === 'meteor'
               ? 'fire'
               : b === 'icicle_rain'
-                ? 'ice'
+                ? 'icicle'
                 : b === 'lightning_spark'
                   ? 'lightning'
                   : 'light';
@@ -1239,15 +1361,21 @@ export class BattleEngine {
         }
       }
     } else if (b === 'summon_reaper') {
-      const rx = target ? target.x : this.px + Math.cos(aimAngle) * 110;
-      const ry = target ? target.y : this.py + Math.sin(aimAngle) * 110;
+      const rx = target ? target.x : this.px + Math.cos(aimAngle) * 90;
+      const ry = target ? target.y : this.py + Math.sin(aimAngle) * 90;
       const rad = sk.def.baseRadius + sk.level * 6;
-      this.vfx.push({ kind: 'reaper', x: rx, y: ry, radius: rad, angle: aimAngle, color: '#a855f7', vfxStyle: 'dark', life: 0.45, maxLife: 0.45 });
-      for (const e of this.queryEnemies(rx, ry, rad + 36)) {
-        if (e.hp > 0 && (e.x - rx) ** 2 + (e.y - ry) ** 2 <= (rad + e.radius) ** 2) {
-          this.damageEnemy(e, dmg, 'dark', eff, sk.def.id, 18);
-        }
-      }
+      // Summon an autonomous roaming spectral Reaper (max 2 active)
+      if (this.reapers.length >= 2) this.reapers.shift();
+      this.reapers.push({
+        x: rx,
+        y: ry,
+        life: 4.6,
+        maxLife: 4.6,
+        attackTimer: 0.08,
+        damage: dmg * 0.65,
+        radius: rad,
+        facing: aimAngle,
+      });
     }
   }
 
@@ -1293,20 +1421,29 @@ export class BattleEngine {
       ? elitePool[Math.floor(Math.random() * elitePool.length)]
       : pool[Math.floor(Math.random() * pool.length)];
 
+    // Match monster archetype stats & AI role authentically to its sprite ID (MonsterTable)
+    const isRanged = ['mon_401', 'mon_402', 'mon_404', 'mon_406'].includes(spriteKey);
+    const isCrawler = ['mon_102', 'mon_104', 'mon_202'].includes(spriteKey);
+    const isBrute = ['mon_306', 'mon_502', 'mon_802', 'mon_902'].includes(spriteKey);
+    const roleHpMult = isElite ? 6.5 : isBrute ? 1.85 : isCrawler ? 0.72 : isRanged ? 0.85 : 1.0;
+    const roleSpdMult = isElite ? 0.96 : isCrawler ? 1.32 : isBrute ? 0.74 : isRanged ? 0.88 : 1.0;
+    const adjustedHp = Math.round(baseHp * roleHpMult);
+    const adjustedSpeed = Math.round(speed * roleSpdMult);
+
     this.enemies.push({
       id: this.nextId++,
       x: this.px + Math.cos(ang) * dist,
       y: this.py + Math.sin(ang) * dist,
       vx: 0,
       vy: 0,
-      radius: isElite ? 26 : kind === 'golem' ? 22 : 17,
-      hp,
-      maxHp: hp,
-      speed,
-      damage: Math.round(11 * this.floor.dmgScale * (isElite ? 1.65 : 1)),
+      radius: isElite ? 26 : isBrute ? 22 : 17,
+      hp: adjustedHp,
+      maxHp: adjustedHp,
+      speed: adjustedSpeed,
+      damage: Math.round(11 * this.floor.dmgScale * (isElite ? 1.65 : isBrute ? 1.25 : 1)),
       isElite,
       isBoss: false,
-      kind,
+      kind: isRanged ? 'wraith' : isCrawler ? 'crawler' : isBrute ? 'golem' : kind,
       spriteKey,
       color: isElite ? '#f59e0b' : color,
       accentColor: isElite ? '#ef4444' : accent,
@@ -1398,8 +1535,15 @@ export class BattleEngine {
       const dy = this.py - e.y;
       const dist = Math.max(1, Math.hypot(dx, dy));
       const spd = e.speed * (e.slowTimer > 0 ? 0.55 : 1);
-      e.x += (dx / dist) * spd * dt;
-      e.y += (dy / dist) * spd * dt;
+      const isRangedCaster = !e.isBoss && ['mon_401', 'mon_402', 'mon_404', 'mon_406'].includes(e.spriteKey);
+      if (!isRangedCaster || dist > 205) {
+        e.x += (dx / dist) * spd * dt;
+        e.y += (dy / dist) * spd * dt;
+      } else {
+        // Ranged casters strafe slightly at mid-range and fire orbs
+        e.x += (-dy / dist) * spd * 0.35 * dt;
+        e.y += (dx / dist) * spd * 0.35 * dt;
+      }
 
       // Fast O(1) spatial-grid neighbor separation
       const neighbors = this.queryEnemies(e.x, e.y, e.radius * 2.2);
@@ -1424,23 +1568,24 @@ export class BattleEngine {
         }
       }
 
-      // Elite special attacks
-      if (e.isElite && !e.isBoss && dist < 340) {
+      // Elite & Ranged Caster special attacks
+      const isRangedShooter = !e.isBoss && (e.isElite || ['mon_401', 'mon_402', 'mon_404', 'mon_406'].includes(e.spriteKey));
+      if (isRangedShooter && dist < 340) {
         e.eliteCooldown -= dt;
         if (e.eliteCooldown <= 0) {
-          e.eliteCooldown = 4.2;
+          e.eliteCooldown = e.isElite ? 3.8 : 4.5;
           const a = Math.atan2(dy, dx);
           this.projectiles.push({
             x: e.x,
             y: e.y,
-            vx: Math.cos(a) * 210,
-            vy: Math.sin(a) * 210,
+            vx: Math.cos(a) * 200,
+            vy: Math.sin(a) * 200,
             radius: 8,
             damage: e.damage,
             element: 'dark',
             color: '#f43f5e',
-            life: 2.2,
-            maxLife: 2.2,
+            life: 2.1,
+            maxLife: 2.1,
             pierce: 1,
             hitIds: new Set(),
             kind: 'enemy_orb',
@@ -1470,24 +1615,65 @@ export class BattleEngine {
   private executeBossPattern(boss: EnemyEntity, pat: string) {
     const ang = Math.atan2(this.py - boss.y, this.px - boss.x);
     if (pat === 'slam' || pat === 'lava_floor' || pat === 'poison_gas' || pat === 'blizzard') {
+      const zoneKind = pat === 'lava_floor' ? 'boss_lava' : pat === 'poison_gas' ? 'boss_gas' : 'boss_telegraph';
       this.zones.push({
         x: this.px,
         y: this.py,
-        radius: pat === 'slam' ? 92 : 108,
+        radius: pat === 'slam' ? 92 : 112,
         life: 1.25,
         maxLife: 1.25,
         tickTimer: 1.15,
         tickInterval: 2,
         damage: boss.damage * 1.35,
-        element: 'fire',
+        element: pat === 'blizzard' ? 'ice' : 'fire',
         color: pat === 'blizzard' ? '#38bdf8' : pat === 'poison_gas' ? '#4ade80' : '#ef4444',
-        kind: 'boss_telegraph',
+        kind: zoneKind,
         isEnemy: true,
       });
+    } else if (pat === 'fire_breath') {
+      this.vfx.push({ kind: 'cone', x: boss.x, y: boss.y, angle: ang, radius: 220, color: '#ff5722', life: 0.45, maxLife: 0.45 });
+      for (let i = -2; i <= 2; i++) {
+        const a = ang + i * 0.18;
+        this.projectiles.push({
+          x: boss.x,
+          y: boss.y,
+          vx: Math.cos(a) * 260,
+          vy: Math.sin(a) * 260,
+          radius: 11,
+          damage: boss.damage * 0.9,
+          element: 'fire',
+          color: '#ff5722',
+          life: 2.2,
+          maxLife: 2.2,
+          pierce: 1,
+          hitIds: new Set(),
+          kind: 'enemy_orb',
+        });
+      }
+    } else if (pat === 'ice_beam' || pat === 'lightning_spear') {
+      const count = 4;
+      for (let i = 0; i < count; i++) {
+        const a = ang + (i - 1.5) * 0.16;
+        this.projectiles.push({
+          x: boss.x,
+          y: boss.y,
+          vx: Math.cos(a) * 320,
+          vy: Math.sin(a) * 320,
+          radius: 10,
+          damage: boss.damage * 1.05,
+          element: pat === 'ice_beam' ? 'ice' : 'lightning',
+          color: pat === 'ice_beam' ? '#38bdf8' : '#fde047',
+          life: 2.2,
+          maxLife: 2.2,
+          pierce: 1,
+          hitIds: new Set(),
+          kind: 'enemy_orb',
+        });
+      }
     } else {
-      // Radial / aimed barrage
-      const count = pat === 'storm_barrier' ? 8 : 5;
-      const spread = pat === 'storm_barrier' ? (Math.PI * 2) / count : 0.24;
+      // Radial / aimed barrage (nightmare_slash, storm_barrier)
+      const count = pat === 'storm_barrier' ? 10 : 6;
+      const spread = pat === 'storm_barrier' ? (Math.PI * 2) / count : 0.22;
       for (let i = 0; i < count; i++) {
         const a = pat === 'storm_barrier' ? i * spread : ang + (i - (count - 1) / 2) * spread;
         this.projectiles.push({
@@ -1522,7 +1708,7 @@ export class BattleEngine {
     // Frost Nova on hit legendary
     if (eff.legendaryEffects.has('frost_nova_on_hit') && this.frostNovaCooldown <= 0) {
       this.frostNovaCooldown = 3.5;
-      this.vfx.push({ kind: 'ring', x: this.px, y: this.py, radius: 135, color: '#38bdf8', life: 0.35, maxLife: 0.35 });
+      this.vfx.push({ kind: 'ring', x: this.px, y: this.py, radius: 135, color: '#38bdf8', vfxStyle: 'ice', life: 0.35, maxLife: 0.35 });
       for (const e of this.enemies) {
         if (Math.hypot(e.x - this.px, e.y - this.py) < 135) {
           e.slowTimer = 3.0;
@@ -1568,6 +1754,28 @@ export class BattleEngine {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
+      // Phoenix leaves burning FlameTrail zones along its flight path!
+      if (p.kind === 'phoenix') {
+        p.tickTimer = (p.tickTimer || 0) - dt;
+        if (p.tickTimer <= 0) {
+          p.tickTimer = 0.14;
+          this.zones.push({
+            x: p.x,
+            y: p.y,
+            radius: 48,
+            life: 1.8,
+            maxLife: 1.8,
+            tickTimer: 0.15,
+            tickInterval: 0.45,
+            damage: p.damage * 0.25,
+            element: 'fire',
+            color: '#f97316',
+            kind: 'meteor_fire',
+            skillId: p.skillId,
+          });
+        }
+      }
+
       if (p.kind === 'enemy_orb') {
         if (Math.hypot(p.x - this.px, p.y - this.py) < p.radius + 14) {
           this.damagePlayer(p.damage, eff);
@@ -1582,10 +1790,15 @@ export class BattleEngine {
           p.tickTimer = 0.36;
           const rad = p.aoeRadius || 100;
           const near = this.queryEnemies(p.x, p.y, rad + 36);
+          const arcPts: { x: number; y: number }[] = [{ x: p.x, y: p.y }];
           for (const e of near) {
             if (e.hp > 0 && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 <= rad * rad) {
               this.damageEnemy(e, p.damage * 0.55, 'lightning', eff, p.skillId);
+              if (arcPts.length < 4) arcPts.push({ x: e.x, y: e.y });
             }
+          }
+          if (arcPts.length > 1) {
+            this.vfx.push({ kind: 'lightning', x: p.x, y: p.y, points: arcPts, color: '#fde047', life: 0.16, maxLife: 0.16 });
           }
         }
         continue;
@@ -1618,6 +1831,29 @@ export class BattleEngine {
                 if (p.kind === 'ice_ball') other.slowTimer = Math.max(other.slowTimer, 2.2);
               }
             }
+            // Ice Ball shatters into 6 radial piercing icy shards!
+            if (p.kind === 'ice_ball') {
+              for (let s = 0; s < 6; s++) {
+                const sa = (s * Math.PI * 2) / 6 + 0.25;
+                this.projectiles.push({
+                  x: p.x,
+                  y: p.y,
+                  vx: Math.cos(sa) * 380,
+                  vy: Math.sin(sa) * 380,
+                  radius: 6,
+                  damage: p.damage * 0.45,
+                  element: 'ice',
+                  color: '#7dd3fc',
+                  life: 0.48,
+                  maxLife: 0.48,
+                  pierce: 2,
+                  hitIds: new Set([e.id]),
+                  kind: 'ice_arrow',
+                  skillId: p.skillId,
+                  slow: true,
+                });
+              }
+            }
             p.pierce = 0;
             break;
           } else {
@@ -1642,16 +1878,44 @@ export class BattleEngine {
       if (z.kind === 'sanctuary') {
         z.x = this.px;
         z.y = this.py;
+      } else if (z.kind === 'dark_tornado' && !z.isEnemy) {
+        // Dark Tornado drifts toward nearby monsters
+        const near = this.queryEnemies(z.x, z.y, 260);
+        if (near.length > 0) {
+          const t = near[0];
+          const ang = Math.atan2(t.y - z.y, t.x - z.x);
+          z.x += Math.cos(ang) * 68 * dt;
+          z.y += Math.sin(ang) * 68 * dt;
+        }
       }
 
       if (z.isEnemy) {
         if (z.life <= 0 && !z.exploded) {
           z.exploded = true;
-          this.vfx.push({ kind: 'ring', x: z.x, y: z.y, radius: z.radius, color: z.color, life: 0.3, maxLife: 0.3 });
-          if (Math.hypot(this.px - z.x, this.py - z.y) <= z.radius) {
+          const vfxSt: VisualEffect['vfxStyle'] = z.color === '#38bdf8' ? 'ice' : z.kind === 'boss_gas' ? 'dark' : 'fire';
+          this.vfx.push({ kind: 'ring', x: z.x, y: z.y, radius: z.radius, color: z.color, vfxStyle: vfxSt, life: 0.35, maxLife: 0.35 });
+          if ((this.px - z.x) ** 2 + (this.py - z.y) ** 2 <= z.radius ** 2) {
             this.damagePlayer(z.damage, eff);
           }
-          this.zones.splice(i, 1);
+          // Boss Lava / Poison Gas persists briefly as an active hazard pool
+          if (z.kind === 'boss_lava' || z.kind === 'boss_gas') {
+            z.life = 2.4;
+            z.maxLife = 2.4;
+            z.tickTimer = 0.5;
+            z.tickInterval = 0.55;
+            z.damage = z.damage * 0.3;
+          } else {
+            this.zones.splice(i, 1);
+          }
+        } else if (z.exploded) {
+          z.tickTimer -= dt;
+          if (z.tickTimer <= 0) {
+            z.tickTimer = z.tickInterval;
+            if ((this.px - z.x) ** 2 + (this.py - z.y) ** 2 <= z.radius ** 2) {
+              this.damagePlayer(z.damage, eff);
+            }
+          }
+          if (z.life <= 0) this.zones.splice(i, 1);
         }
         continue;
       }
@@ -1963,18 +2227,21 @@ export class BattleEngine {
 
     // Ground Zones (with extracted VFX decals + culling)
     const magicCircleImg = this.sprites.get('magic_circle');
+    const totemPoleImg = this.sprites.get('totem_pole');
+    const enemyFireWaveImg = this.sprites.get('fire_wave');
+    const enemySwampImg = this.sprites.get('dead_swamp');
     for (const z of this.zones) {
       if (z.x + z.radius < minVX || z.x - z.radius > maxVX || z.y + z.radius < minVY || z.y - z.radius > maxVY) continue;
       ctx.save();
       const zoneImg =
         z.kind === 'dead_swamp'
-          ? this.sprites.get('dead_swamp')
+          ? enemySwampImg
           : z.kind === 'blizzard'
             ? this.sprites.get('blizzard_ground')
             : z.kind === 'sanctuary'
               ? magicCircleImg
               : z.kind === 'meteor_fire'
-                ? this.sprites.get('fire_wave')
+                ? enemyFireWaveImg
                 : z.kind === 'dark_tornado'
                   ? this.sprites.get('arcane_explosion')
                   : z.kind === 'lightning_totem'
@@ -1990,8 +2257,22 @@ export class BattleEngine {
         } else {
           ctx.drawImage(zoneImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
         }
+        if (z.kind === 'lightning_totem' && totemPoleImg) {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.globalAlpha = 0.96;
+          ctx.drawImage(totemPoleImg, z.x - 22, z.y - 46, 44, 56);
+        }
       } else {
-        ctx.globalAlpha = z.isEnemy ? 0.42 : 0.26;
+        if (z.kind === 'boss_lava' && enemyFireWaveImg) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.48;
+          ctx.drawImage(enemyFireWaveImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
+        } else if (z.kind === 'boss_gas' && enemySwampImg) {
+          ctx.globalAlpha = 0.48;
+          ctx.drawImage(enemySwampImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = z.isEnemy ? 0.34 : 0.26;
         ctx.fillStyle = z.color;
         ctx.beginPath();
         ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
@@ -2145,6 +2426,44 @@ export class BattleEngine {
       }
     }
 
+    // Roaming Reapers (Skill1603 Summon Reaper)
+    if (this.reapers.length > 0) {
+      const reaperSprite = this.sprites.get('reaper_icon');
+      const arcaneAura = this.sprites.get('arcane_explosion');
+      for (let i = 0; i < this.reapers.length; i++) {
+        const r = this.reapers[i];
+        if (r.x < minVX - 60 || r.x > maxVX + 60 || r.y < minVY - 60 || r.y > maxVY + 60) continue;
+        const bobY = Math.sin(this.elapsedSec * 5.5 + i * 2) * 4;
+        ctx.save();
+        ctx.translate(r.x, r.y + bobY);
+        if (arcaneAura) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.45;
+          ctx.rotate(this.elapsedSec * 2.2);
+          ctx.drawImage(arcaneAura, -28, -28, 56, 56);
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.scale(Math.cos(r.facing) < 0 ? -1 : 1, 1);
+        if (reaperSprite) {
+          ctx.drawImage(reaperSprite, -22, -26, 44, 44);
+        } else {
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath();
+          ctx.arc(0, 0, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        const lifeFrac = Math.max(0, Math.min(1, r.life / r.maxLife));
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(-16, 22, 32, 4);
+        ctx.fillStyle = '#c084fc';
+        ctx.fillRect(-16, 22, 32 * lifeFrac, 4);
+        ctx.restore();
+      }
+    }
+
     // Player Hero (Real Full Composited Original Unity Hero Sprite!)
     const heroDef = getHeroDef(this.save.selectedHero);
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -2197,8 +2516,12 @@ export class BattleEngine {
     // Projectiles (All extracted textures + zero shadowBlur!)
     const lbImg = this.sprites.get('lightning_ball');
     const dagImg = this.sprites.get('dagger_vfx');
+    const shurikenImg = this.sprites.get('shuriken_icon');
+    const phoenixImg = this.sprites.get('phoenix_icon');
     const fireTex = this.sprites.get('fire_tex');
     const iceBombTex = this.sprites.get('ice_bomb');
+    const iceBeamTex = this.sprites.get('ice_beam');
+    const bossSpearTex = this.sprites.get('boss_spear');
     const rageLightTex = this.sprites.get('rage_light');
     const poisonTex = this.sprites.get('poison_proj');
 
@@ -2211,31 +2534,65 @@ export class BattleEngine {
         ctx.rotate(this.elapsedSec * 7);
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(lbImg, -24, -24, 48, 48);
-      } else if ((p.kind === 'dagger' || p.kind === 'saw') && dagImg) {
+      } else if (p.kind === 'saw' && (shurikenImg || dagImg)) {
         ctx.translate(p.x, p.y);
-        ctx.rotate(p.kind === 'saw' ? this.elapsedSec * 18 : ang + Math.PI / 4);
-        const sz = p.kind === 'saw' ? 34 : 26;
-        ctx.drawImage(dagImg, -sz / 2, -sz / 2, sz, sz);
-      } else if ((p.kind === 'fireball' || p.kind === 'phoenix') && fireTex) {
+        ctx.rotate(this.elapsedSec * 18);
+        ctx.drawImage(shurikenImg || dagImg!, -17, -17, 34, 34);
+      } else if (p.kind === 'dagger' && dagImg) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang + Math.PI / 4);
+        ctx.drawImage(dagImg, -13, -13, 26, 26);
+      } else if (p.kind === 'phoenix' && (phoenixImg || fireTex)) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang + Math.PI / 2);
+        if (fireTex) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(fireTex, -38, -38, 76, 76);
+        }
+        if (phoenixImg) {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.drawImage(phoenixImg, -30, -30, 60, 60);
+        }
+      } else if (p.kind === 'fireball' && fireTex) {
         ctx.translate(p.x, p.y);
         ctx.rotate(ang + Math.PI / 2);
         ctx.globalCompositeOperation = 'lighter';
-        const sz = p.kind === 'phoenix' ? 74 : 36;
-        ctx.drawImage(fireTex, -sz / 2, -sz / 2, sz, sz);
+        ctx.drawImage(fireTex, -18, -18, 36, 36);
       } else if (p.kind === 'ice_ball' && iceBombTex) {
         ctx.translate(p.x, p.y);
         ctx.rotate(this.elapsedSec * 5);
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(iceBombTex, -22, -22, 44, 44);
-      } else if ((p.kind === 'rage_light' || p.kind === 'ice_arrow' || p.kind === 'bolt') && rageLightTex) {
+      } else if (p.kind === 'ice_arrow' && (iceBeamTex || rageLightTex)) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(iceBeamTex || rageLightTex!, -22, -10, 44, 20);
+      } else if ((p.kind === 'rage_light' || p.kind === 'bolt') && rageLightTex) {
         ctx.translate(p.x, p.y);
         ctx.rotate(ang);
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(rageLightTex, -22, -11, 44, 22);
-      } else if (p.kind === 'enemy_orb' && poisonTex) {
+      } else if (p.kind === 'enemy_orb') {
         ctx.translate(p.x, p.y);
         ctx.rotate(ang);
-        ctx.drawImage(poisonTex, -14, -14, 28, 28);
+        if (p.element === 'lightning' && bossSpearTex) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(bossSpearTex, -22, -10, 44, 20);
+        } else if (p.element === 'ice' && iceBeamTex) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(iceBeamTex, -18, -8, 36, 16);
+        } else if (p.element === 'fire' && fireTex) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(fireTex, -14, -14, 28, 28);
+        } else if (poisonTex) {
+          ctx.drawImage(poisonTex, -14, -14, 28, 28);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else {
         ctx.fillStyle = p.color;
         ctx.beginPath();
@@ -2257,6 +2614,9 @@ export class BattleEngine {
     const arcaneExpImg = this.sprites.get('arcane_explosion');
     const rageRockImg = this.sprites.get('rage_rock');
     const bloodSparkImg = this.sprites.get('blood_spark');
+    const appearSmokeImg = this.sprites.get('appear_smoke');
+    const fireOrbImg = this.sprites.get('fire_tex');
+    const iceBeamVfxImg = this.sprites.get('ice_beam');
 
     for (const v of this.vfx) {
       if (v.x < minVX - 180 || v.x > maxVX + 180 || v.y < minVY - 180 || v.y > maxVY + 180) continue;
@@ -2348,9 +2708,34 @@ export class BattleEngine {
           const dropY = v.y - (1 - Math.min(1, prog * 2.2)) * 120;
           ctx.globalCompositeOperation = 'source-over';
           ctx.drawImage(rageRockImg, v.x - v.radius * 0.65, dropY - v.radius * 0.65, v.radius * 1.3, v.radius * 1.3);
+          if (appearSmokeImg && prog > 0.35) {
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.drawImage(appearSmokeImg, v.x - v.radius, v.y - v.radius * 0.7, v.radius * 2, v.radius * 1.4);
+          }
+        } else if (v.vfxStyle === 'fire' && rageRockImg) {
+          const dropY = v.y - (1 - Math.min(1, prog * 2.1)) * 150;
+          if (fireOrbImg) {
+            ctx.drawImage(fireOrbImg, v.x - v.radius * 0.85, dropY - v.radius * 0.85, v.radius * 1.7, v.radius * 1.7);
+          }
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.drawImage(rageRockImg, v.x - v.radius * 0.58, dropY - v.radius * 0.58, v.radius * 1.16, v.radius * 1.16);
           if (fireWaveImg && prog > 0.35) {
             ctx.globalCompositeOperation = 'lighter';
-            ctx.drawImage(fireWaveImg, v.x - v.radius, v.y - v.radius * 0.7, v.radius * 2, v.radius * 1.4);
+            ctx.drawImage(fireWaveImg, v.x - v.radius * 1.08, v.y - v.radius * 0.78, v.radius * 2.16, v.radius * 1.56);
+          }
+        } else if (v.vfxStyle === 'icicle') {
+          const icicleY = v.y - (1 - Math.min(1, prog * 2.2)) * 145;
+          if (iceBeamVfxImg) {
+            for (const offX of [-v.radius * 0.34, 0, v.radius * 0.34]) {
+              ctx.save();
+              ctx.translate(v.x + offX, icicleY - Math.abs(offX) * 0.35);
+              ctx.rotate(Math.PI / 2);
+              ctx.drawImage(iceBeamVfxImg, -36, -12, 72, 24);
+              ctx.restore();
+            }
+          }
+          if (frostNovaImg && prog > 0.32) {
+            ctx.drawImage(frostNovaImg, v.x - v.radius, v.y - v.radius * 0.72, v.radius * 2, v.radius * 1.44);
           }
         } else if (v.vfxStyle === 'ice' && frostNovaImg) {
           ctx.drawImage(frostNovaImg, v.x - v.radius, v.y - v.radius, v.radius * 2, v.radius * 2);
@@ -2377,8 +2762,8 @@ export class BattleEngine {
         if (beamCrossImg) {
           ctx.save();
           ctx.translate(v.x, v.y);
-          ctx.rotate(bAng + Math.PI);
-          ctx.drawImage(beamCrossImg, -bLen, -42, bLen, 84);
+          ctx.rotate(bAng);
+          ctx.drawImage(beamCrossImg, 0, -42, bLen, 84);
           ctx.restore();
         } else {
           ctx.strokeStyle = v.color;

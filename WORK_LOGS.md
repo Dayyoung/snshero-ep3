@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-11-30 16:16 KST] [`/tower.html` — 전체 몬스터·보스·24종+10종 스킬·아이템/전설 효과 전수조사 및 일괄 수정]
+- **아이템·전설 효과·에셋 경로 정비 ([items.ts](file:///Users/dayyoung/project/snshero/src/tower/data/items.ts), [assetPaths.ts](file:///Users/dayyoung/project/snshero/src/tower/assetPaths.ts))**:
+  - `offhand` 기본 아이콘을 `ArmorIcon`으로 수정하고 `assetPaths.ts` UI 매핑을 보강해 누락 없는 아이콘 렌더링 확보.
+  - 투구/무기/갑옷 생성 인덱스를 `1..11` 범위로 클램핑하고, `LEGENDARY_POWERS`에 누락되어 있던 `lightning_storm`·`gold_surge` 전설 효과를 추가.
+- **액티브/패시브 스킬 동작 및 VFX 불일치 전수 교정 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - `Skill1102`(회전 해머 타격 쿨타임 독립화), `Skill1103`(바위 강타 `appear_smoke` 먼지 충격파 분리), `Skill1104`(수리검 `UI_Shuriken` 회전 투사체 분리), `Skill1202`·`1401`·`1402`(메테오 화염 궤적·피닉스 `UI_Phoenix`+`Fire` 연출), `Skill1301`·`1302`·`1303`(빙결구 6갈래 파편·`IceBeam` 빙결 화살·고드름 비), `Skill1204`·`1501`·`1601`·`1602`·`1603`(`BeamCross` 십자 성광선 방향 교정, `TotemPole` 번개 토템, 적 추적 암흑 회오리, 자율 배회 사신 소환수 `SummonReaperEntity`, `P110` 탐욕 골드/경험치 보너스) 및 전설 효과(`frost_nova_on_hit` 빙결 VFX, `lightning_storm`, `gold_surge`) 구현.
+- **몬스터 4대 아키타입 및 6대 보스 고유 패턴 강화**:
+  - 원거리 캐스터(`mon_401/402/404/406`), 크롤러(`mon_102/104/202`), 자폭병(`mon_702`), 브루트(`mon_306/502/802/902`) 행동 구분과 6대 보스 패턴(`fire_breath`, `ice_beam`, `lightning_spear`, `boss_lava`/`boss_gas` 장판) 및 전용 투사체 스프라이트 적용.
+- **검증 결과**:
+  - `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`(`dist/tower.html` 정상 빌드), Playwright `Desktop-KO`(117 FPS)·`Desktop-EN`(118 FPS)·`Mobile-KO`(121 FPS)·`Mobile-EN`(120 FPS) 전 항목 `errors: []`, `badResponses: []`, 레이아웃 오버플로 0건, 영문 미번역 누수 0건 통과.
+
 ## [2026-11-30 16:00 KST] [`/tower.html` — 칼 궤적 수정 · 24종 스킬 VFX 강화 · SpatialGrid 120fps 성능 최적화]
 - **칼/도끼 궤적 수정 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
   - `AxeAttack.webp` 중심 오프셋·방향 반전(`sweepRot + Math.PI`)을 교정하고 플레이어 위치를 추종하는 회전 스윕 + 백색 코어/속성 아크 궤적 및 치명타 `BloodSpark` 임팩트 적용.
