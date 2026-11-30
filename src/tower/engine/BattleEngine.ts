@@ -378,6 +378,7 @@ export class BattleEngine {
       blood_spark: '/tower-assets/vfx/BloodSpark.webp',
       appear_smoke: '/tower-assets/vfx/AppearSmoke.webp',
       dagger_vfx: '/tower-assets/vfx/Dagger.webp',
+      hammer_icon: '/tower-assets/icons/skills/UI_Hammer.webp',
       drop_light: '/tower-assets/vfx/DropItemLight_512_0.webp',
     };
     for (const [k, src] of Object.entries(urls)) {
@@ -2124,6 +2125,7 @@ export class BattleEngine {
       const hCount = 2 + Math.floor(hammerSk.level / 2);
       const hRad = hammerSk.def.baseRadius + hammerSk.level * 6;
       const axeImgRef = this.sprites.get('axe_attack');
+      const hammerImg = this.sprites.get('hammer_icon');
       for (let i = 0; i < hCount; i++) {
         const ha = this.orbitAngle + (i * Math.PI * 2) / hCount;
         const hx = this.px + Math.cos(ha) * hRad;
@@ -2133,13 +2135,12 @@ export class BattleEngine {
         ctx.rotate(ha * 2.5);
         if (axeImgRef) {
           ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(axeImgRef, -20, -20, 40, 40);
+          ctx.drawImage(axeImgRef, -22, -22, 44, 44);
+          ctx.globalCompositeOperation = 'source-over';
         }
-        ctx.fillStyle = '#e2e8f0';
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2;
-        ctx.fillRect(-9, -6, 18, 12);
-        ctx.strokeRect(-9, -6, 18, 12);
+        if (hammerImg) {
+          ctx.drawImage(hammerImg, -14, -14, 28, 28);
+        }
         ctx.restore();
       }
     }
