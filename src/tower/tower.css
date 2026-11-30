@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --tw-bg: #090607;
+  --tw-panel: #141013;
+  --tw-panel-2: #1c161a;
+  --tw-border: #3d2e24;
+  --tw-border-gold: #9a7432;
+  --tw-gold: #e5b85c;
+  --tw-crimson: #b91c1c;
+  --tw-text: #f3e8d2;
+  --tw-muted: #9e8f7c;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #tower-root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--tw-bg);
+  color: var(--tw-text);
+  font-family: 'Nanum Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tower-display {
+  font-family: 'Cinzel', 'Nanum Gothic', serif;
+  letter-spacing: 0.04em;
+}
+
+.tower-panel {
+  background: linear-gradient(180deg, rgba(28, 22, 26, 0.96) 0%, rgba(15, 11, 13, 0.98) 100%);
+  border: 1px solid var(--tw-border);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.08), 0 10px 30px rgba(0, 0, 0, 0.65);
+}
+
+.tower-panel-gold {
+  background: linear-gradient(180deg, rgba(34, 25, 22, 0.97) 0%, rgba(16, 11, 11, 0.99) 100%);
+  border: 1px solid var(--tw-border-gold);
+  box-shadow: inset 0 1px 0 rgba(255, 215, 120, 0.18), 0 0 24px rgba(154, 116, 50, 0.16);
+}
+
+.tower-btn-primary {
+  background: linear-gradient(180deg, #991b1b 0%, #5c0d0d 100%);
+  border: 1px solid #d97706;
+  color: #fef3c7;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 160, 0.3), 0 4px 14px rgba(185, 28, 28, 0.45);
+  transition: transform 0.1s ease, filter 0.15s ease;
+  min-height: 44px;
+}
+
+.tower-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.14);
+}
+
+.tower-btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.tower-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tower-btn-ghost {
+  background: rgba(255, 240, 210, 0.05);
+  border: 1px solid var(--tw-border);
+  color: var(--tw-text);
+  min-height: 44px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tower-btn-ghost:hover:not(:disabled) {
+  background: rgba(229, 184, 92, 0.12);
+  border-color: var(--tw-border-gold);
+}
+
+.tower-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.tower-scroll::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.3);
+}
+.tower-scroll::-webkit-scrollbar-thumb {
+  background: #4b382a;
+  border-radius: 3px;
+}
+
+/* Gothic HP / MP Orbs */
+.tower-orb {
+  position: relative;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 2px solid #8a6a35;
+  background: #0c090a;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.8);
+}
+
+.tower-orb-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  transition: height 0.12s linear;
+}

@@ -1,0 +1,150 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { towerAudio } from './audio';
+import { getChaosFloorDef, getFloorDef } from './data/floors';
+import { useTowerLang } from './data/i18n';
+import { BattleScreen } from './screens/BattleScreen';
+import { LobbyScreen } from './screens/LobbyScreen';
+import { TitleScreen } from './screens/TitleScreen';
+import { loadTowerSave, saveTowerData } from './storage';
+import { EquipItem, FloorDef, RunResultSummary, TowerSaveData } from './types';
+
+type ScreenState = 'title' | 'lobby' | 'battle';
+
+export const TowerApp: React.FC = () => {
+  const [lang, setLang] = useTowerLang();
+  const [save, setSave] = useState<TowerSaveData>(() => loadTowerSave());
+  const [screen, setScreen] = useState<ScreenState>('title');
+  const [activeFloor, setActiveFloor] = useState<FloorDef>(() => getFloorDef(1));
+
+  useEffect(() => {
+    towerAudio.loadManifest();
+    towerAudio.syncSettings(save.settings.bgmVolume, save.settings.sfxVolume, save.settings.muted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (screen === 'title') {
+      towerAudio.playBgm('BGM_Title');
+    } else if (screen === 'lobby') {
+      towerAudio.playBgm('BGM_Lobby');
+    }
+  }, [screen]);
+
+  const updateSave = useCallback((updater: (prev: TowerSaveData) => TowerSaveData) => {
+    setSave((prev) => {
+      const next = updater(prev);
+      saveTowerData(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleLang = () => {
+    setLang(lang === 'ko' ? 'en' : 'ko');
+  };
+
+  const handleToggleMute = () => {
+    towerAudio.unlock();
+    updateSave((prev) => {
+      const nextMuted = !prev.settings.muted;
+      towerAudio.syncSettings(prev.settings.bgmVolume, prev.settings.sfxVolume, nextMuted);
+      return {
+        ...prev,
+        settings: { ...prev.settings, muted: nextMuted },
+      };
+    });
+  };
+
+  const handleStartRun = (floorNum: number, isChaos = false) => {
+    towerAudio.unlock();
+    const def = isChaos ? getChaosFloorDef(floorNum) : getFloorDef(floorNum);
+    setActiveFloor(def);
+    if (!isChaos) {
+      updateSave((prev) => ({ ...prev, selectedFloor: floorNum }));
+    }
+    setScreen('battle');
+  };
+
+  const handleFinishRun = (summary: RunResultSummary, equippedFromLoot: EquipItem[]) => {
+    updateSave((prev) => {
+      const nextEquipped = { ...prev.equipped };
+      const displaced: EquipItem[] = [];
+      const equippedUids = new Set(equippedFromLoot.map((i) => i.uid));
+
+      for (const eq of equippedFromLoot) {
+        const old = nextEquipped[eq.slot];
+        if (old) displaced.push(old);
+        nextEquipped[eq.slot] = eq;
+      }
+
+      const remainingLoot = summary.itemsDropped.filter((i) => !equippedUids.has(i.uid));
+      const nextRunes = { ...prev.runes };
+      for (const r of summary.runesDropped) {
+        nextRunes[r] = (nextRunes[r] || 0) + 1;
+      }
+
+      const clearedFloor =
+        summary.victory && !summary.isChaos ? Math.max(prev.highestClearedFloor, summary.floor) : prev.highestClearedFloor;
+      const legCount = summary.itemsDropped.filter((i) => i.rarity === 'legendary').length;
+
+      return {
+        ...prev,
+        gold: prev.gold + summary.goldEarned,
+        souls: prev.souls + summary.soulsEarned,
+        gemDust: prev.gemDust + summary.gemDustEarned,
+        highestClearedFloor: clearedFloor,
+        selectedFloor:
+          summary.victory && !summary.isChaos ? Math.min(18, summary.floor + 1) : prev.selectedFloor,
+        chaosUnlocked: prev.chaosUnlocked || clearedFloor >= 12,
+        chaosLevel: summary.victory && summary.isChaos ? prev.chaosLevel + 1 : prev.chaosLevel,
+        equipped: nextEquipped,
+        inventory: [...remainingLoot, ...displaced, ...prev.inventory],
+        runes: nextRunes,
+        stats: {
+          totalRuns: prev.stats.totalRuns + 1,
+          totalKills: prev.stats.totalKills + summary.kills,
+          totalBossKills: prev.stats.totalBossKills + (summary.bossKilled ? 1 : 0),
+          totalLegendaries: prev.stats.totalLegendaries + legCount,
+          bestFloor: Math.max(prev.stats.bestFloor, clearedFloor),
+        },
+      };
+    });
+  };
+
+  return (
+    <div className="w-full h-full">
+      {screen === 'title' && (
+        <TitleScreen
+          lang={lang}
+          onToggleLang={handleToggleLang}
+          save={save}
+          onToggleMute={handleToggleMute}
+          onEnterCamp={() => setScreen('lobby')}
+          onQuickStart={() => handleStartRun(save.selectedFloor, false)}
+        />
+      )}
+
+      {screen === 'lobby' && (
+        <LobbyScreen
+          lang={lang}
+          onToggleLang={handleToggleLang}
+          save={save}
+          onUpdateSave={updateSave}
+          onToggleMute={handleToggleMute}
+          onStartRun={handleStartRun}
+          onBackToTitle={() => setScreen('title')}
+        />
+      )}
+
+      {screen === 'battle' && (
+        <BattleScreen
+          lang={lang}
+          floor={activeFloor}
+          save={save}
+          onFinishRun={handleFinishRun}
+          onExitToCamp={() => setScreen('lobby')}
+          onNextFloor={(nextF) => handleStartRun(nextF, false)}
+        />
+      )}
+    </div>
+  );
+};

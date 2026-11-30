@@ -1,0 +1,1939 @@
+import { towerAudio } from '../audio';
+import { getHeroDef } from '../data/heroes';
+import { generateEquipment } from '../data/items';
+import { ACTIVE_SKILLS, PASSIVE_SKILLS, getActiveSkillDef } from '../data/skills';
+import { ComputedHeroStats, computeHeroStats } from '../storage';
+import {
+  ActiveSkillDef,
+  ElementType,
+  EquipItem,
+  FloorDef,
+  ItemRarity,
+  PassiveSkillDef,
+  RunResultSummary,
+  RuneId,
+  TowerLang,
+  TowerSaveData,
+} from '../types';
+
+export interface ActiveSkillInstance {
+  def: ActiveSkillDef;
+  level: number;
+  cooldownRemaining: number;
+  totalDamage: number;
+}
+
+export interface PassiveSkillInstance {
+  def: PassiveSkillDef;
+  level: number;
+}
+
+export interface LevelUpChoice {
+  kind: 'active' | 'passive';
+  id: string;
+  currentLevel: number;
+  nextLevel: number;
+  isNew: boolean;
+}
+
+export interface BattleHudSnapshot {
+  hp: number;
+  maxHp: number;
+  mp: number;
+  maxMp: number;
+  xp: number;
+  xpToNext: number;
+  level: number;
+  elapsedSec: number;
+  floorDurationSec: number;
+  kills: number;
+  eliteKills: number;
+  goldEarned: number;
+  soulsEarned: number;
+  itemsDropped: EquipItem[];
+  runesDropped: RuneId[];
+  activeSkills: {
+    id: string;
+    nameKo: string;
+    nameEn: string;
+    iconKey: string;
+    element: ElementType;
+    level: number;
+    cooldownRatio: number; // 0 = ready, 1 = just cast
+    totalDamage: number;
+  }[];
+  passives: { id: string; nameKo: string; nameEn: string; level: number; iconKey: string }[];
+  dashCooldownRatio: number;
+  boss: {
+    active: boolean;
+    nameKo: string;
+    nameEn: string;
+    titleKo: string;
+    titleEn: string;
+    hp: number;
+    maxHp: number;
+  } | null;
+  bannerText: string | null;
+  rerollsLeft: number;
+  banishesLeft: number;
+  blessesLeft: number;
+}
+
+interface EnemyEntity {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
+  speed: number;
+  damage: number;
+  isElite: boolean;
+  isBoss: boolean;
+  kind: 'skeleton' | 'imp' | 'crawler' | 'wraith' | 'golem' | 'boss';
+  color: string;
+  accentColor: string;
+  hitFlash: number;
+  slowTimer: number;
+  burnTimer: number;
+  burnDmg: number;
+  stunTimer: number;
+  cursed: boolean;
+  eliteCooldown: number;
+  bossPatternIdx: number;
+  bossPatternTimer: number;
+  xpValue: number;
+}
+
+interface ProjectileEntity {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  damage: number;
+  element: ElementType;
+  color: string;
+  life: number;
+  maxLife: number;
+  pierce: number;
+  hitIds: Set<number>;
+  kind: 'bolt' | 'dagger' | 'saw' | 'fireball' | 'ice_arrow' | 'ice_ball' | 'lightning_ball' | 'rage_light' | 'phoenix' | 'enemy_orb';
+  skillId?: string;
+  returning?: boolean;
+  homing?: boolean;
+  aoeRadius?: number;
+  slow?: boolean;
+  tickTimer?: number;
+}
+
+interface GroundZone {
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+  tickTimer: number;
+  tickInterval: number;
+  damage: number;
+  element: ElementType;
+  color: string;
+  kind: 'meteor_fire' | 'blizzard' | 'dead_swamp' | 'sanctuary' | 'dark_tornado' | 'lightning_totem' | 'boss_lava' | 'boss_gas' | 'boss_telegraph';
+  skillId?: string;
+  isEnemy?: boolean;
+  exploded?: boolean;
+}
+
+interface VisualEffect {
+  kind: 'slash' | 'ring' | 'beam' | 'lightning' | 'pillar' | 'text' | 'particle' | 'cone' | 'reaper';
+  x: number;
+  y: number;
+  tx?: number;
+  ty?: number;
+  angle?: number;
+  radius?: number;
+  color: string;
+  life: number;
+  maxLife: number;
+  text?: string;
+  isCrit?: boolean;
+  points?: { x: number; y: number }[];
+}
+
+interface DropEntity {
+  id: number;
+  x: number;
+  y: number;
+  kind: 'xp' | 'gold' | 'potion' | 'item' | 'rune';
+  value: number;
+  rarity?: ItemRarity;
+  item?: EquipItem;
+  rune?: RuneId;
+  color: string;
+  life: number;
+  bobPhase: number;
+}
+
+export interface BattleCallbacks {
+  onHudUpdate: (hud: BattleHudSnapshot) => void;
+  onLevelUpChoices: (choices: LevelUpChoice[], rerolls: number, banishes: number, blesses: number) => void;
+  onRunFinished: (summary: RunResultSummary) => void;
+}
+
+export class BattleEngine {
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private floor: FloorDef;
+  private save: TowerSaveData;
+  private lang: TowerLang;
+  private callbacks: BattleCallbacks;
+  private baseStats: ComputedHeroStats;
+
+  private rafId: number | null = null;
+  private lastTs = 0;
+  private paused = false;
+  private finished = false;
+  private hudTimer = 0;
+
+  // Player state
+  private px = 0;
+  private py = 0;
+  private facingAngle = 0;
+  private hp = 200;
+  private maxHp = 200;
+  private mp = 100;
+  private maxMp = 100;
+  private xp = 0;
+  private xpToNext = 12;
+  private level = 1;
+  private invulnTimer = 0;
+  private dashTimer = 0;
+  private dashCooldown = 0;
+  private dashVx = 0;
+  private dashVy = 0;
+  private primaryCooldown = 0;
+  private orbitAngle = 0;
+  private frostNovaCooldown = 0;
+
+  // Input
+  private keys = new Set<string>();
+  private joyX = 0;
+  private joyY = 0;
+
+  // Run progress
+  private elapsedSec = 0;
+  private kills = 0;
+  private eliteKills = 0;
+  private bossKilled = false;
+  private goldEarned = 0;
+  private soulsEarned = 0;
+  private gemDustEarned = 0;
+  private itemsDropped: EquipItem[] = [];
+  private runesDropped: RuneId[] = [];
+  private primaryDamageTotal = 0;
+
+  // Skills & LevelUp
+  private activeSkills: ActiveSkillInstance[] = [];
+  private passiveSkills: PassiveSkillInstance[] = [];
+  private bannedSkillIds = new Set<string>();
+  private rerollsLeft = 3;
+  private banishesLeft = 2;
+  private blessesLeft = 2;
+
+  // Entities
+  private nextId = 1;
+  private enemies: EnemyEntity[] = [];
+  private projectiles: ProjectileEntity[] = [];
+  private zones: GroundZone[] = [];
+  private vfx: VisualEffect[] = [];
+  private drops: DropEntity[] = [];
+  private spawnTimer = 0.4;
+  private eliteTimer = 14;
+  private bossSpawned = false;
+  private shakeTime = 0;
+  private shakeIntensity = 0;
+  private bannerText: string | null = null;
+  private bannerTimer = 0;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    floor: FloorDef,
+    save: TowerSaveData,
+    lang: TowerLang,
+    callbacks: BattleCallbacks,
+  ) {
+    this.canvas = canvas;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas 2D unsupported');
+    this.ctx = context;
+    this.floor = floor;
+    this.save = save;
+    this.lang = lang;
+    this.callbacks = callbacks;
+    this.baseStats = computeHeroStats(save);
+
+    this.maxHp = this.baseStats.maxHp;
+    this.hp = this.maxHp;
+    this.maxMp = this.baseStats.maxMp;
+    this.mp = this.maxMp;
+
+    // Give each Hero 1 thematic starter skill at Lv.1 so battle feels exciting immediately
+    const starterSkillMap: Record<string, string> = {
+      warrior: 'Skill1102', // Spinning Hammer
+      wizard: 'Skill1203', // Fire Ball
+      brawler: 'Skill1104', // Spin Cutter
+      hunter: 'Skill1101', // Throwing Dagger
+    };
+    const starterId = starterSkillMap[save.selectedHero] || 'Skill1101';
+    const starterDef = getActiveSkillDef(starterId) || ACTIVE_SKILLS[0];
+    this.activeSkills.push({
+      def: starterDef,
+      level: 1,
+      cooldownRemaining: 0.4,
+      totalDamage: 0,
+    });
+
+    this.showBanner(lang === 'ko' ? `${floor.nameKo} 진입!` : `Entered ${floor.nameEn}!`, 2.6);
+  }
+
+  public setLang(lang: TowerLang) {
+    this.lang = lang;
+  }
+
+  public setPaused(p: boolean) {
+    this.paused = p;
+    if (!p) {
+      this.lastTs = performance.now();
+    }
+  }
+
+  public setKey(code: string, down: boolean) {
+    if (down) this.keys.add(code);
+    else this.keys.delete(code);
+  }
+
+  public setJoystick(dx: number, dy: number) {
+    this.joyX = dx;
+    this.joyY = dy;
+  }
+
+  public triggerDash() {
+    if (this.paused || this.finished || this.dashCooldown > 0) return;
+    let dx = this.joyX;
+    let dy = this.joyY;
+    if (Math.hypot(dx, dy) < 0.1) {
+      dx = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
+      dy = (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) - (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0);
+    }
+    const len = Math.hypot(dx, dy);
+    if (len > 0.05) {
+      this.dashVx = (dx / len) * 620;
+      this.dashVy = (dy / len) * 620;
+    } else {
+      this.dashVx = Math.cos(this.facingAngle) * 620;
+      this.dashVy = Math.sin(this.facingAngle) * 620;
+    }
+    this.dashTimer = 0.18;
+    this.dashCooldown = 2.4;
+    this.invulnTimer = Math.max(this.invulnTimer, 0.25);
+    towerAudio.playSfx('BossSFX_SwampPrincessDash', 150);
+    for (let i = 0; i < 8; i++) {
+      this.vfx.push({
+        kind: 'particle',
+        x: this.px,
+        y: this.py,
+        tx: (Math.random() - 0.5) * 80,
+        ty: (Math.random() - 0.5) * 80,
+        radius: 5,
+        color: '#facc15',
+        life: 0.3,
+        maxLife: 0.3,
+      });
+    }
+  }
+
+  public start() {
+    this.lastTs = performance.now();
+    const loop = (ts: number) => {
+      if (this.finished) return;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
+      this.lastTs = ts;
+      if (!this.paused) {
+        this.update(dt);
+      }
+      this.render();
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+    this.emitHud();
+  }
+
+  public destroy() {
+    this.finished = true;
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  public forceRetreat() {
+    if (this.finished) return;
+    this.finishRun(false);
+  }
+
+  public rerollLevelUpChoices() {
+    if (this.rerollsLeft <= 0) return;
+    this.rerollsLeft -= 1;
+    towerAudio.playSfx('UI_Button', 40);
+    this.callbacks.onLevelUpChoices(this.rollSkillChoices(), this.rerollsLeft, this.banishesLeft, this.blessesLeft);
+  }
+
+  public banishChoice(id: string) {
+    if (this.banishesLeft <= 0) return;
+    this.banishesLeft -= 1;
+    this.bannedSkillIds.add(id);
+    towerAudio.playSfx('UI_Confirm', 40);
+    this.callbacks.onLevelUpChoices(this.rollSkillChoices(), this.rerollsLeft, this.banishesLeft, this.blessesLeft);
+  }
+
+  public applyLevelUpChoice(choice: LevelUpChoice, withBless: boolean) {
+    const levelsToAdd = withBless && this.blessesLeft > 0 ? 2 : 1;
+    if (withBless && this.blessesLeft > 0) {
+      this.blessesLeft -= 1;
+    }
+
+    if (choice.kind === 'active') {
+      const existing = this.activeSkills.find((s) => s.def.id === choice.id);
+      if (existing) {
+        existing.level = Math.min(existing.def.maxLevel, existing.level + levelsToAdd);
+      } else {
+        const def = getActiveSkillDef(choice.id);
+        if (def) {
+          this.activeSkills.push({
+            def,
+            level: Math.min(def.maxLevel, levelsToAdd),
+            cooldownRemaining: 0.15,
+            totalDamage: 0,
+          });
+        }
+      }
+    } else {
+      const existing = this.passiveSkills.find((p) => p.def.id === choice.id);
+      if (existing) {
+        existing.level = Math.min(existing.def.maxLevel, existing.level + levelsToAdd);
+      } else {
+        const def = PASSIVE_SKILLS.find((p) => p.id === choice.id);
+        if (def) {
+          this.passiveSkills.push({ def, level: Math.min(def.maxLevel, levelsToAdd) });
+        }
+      }
+      // Heal slightly when maxHp passive increases
+      const eff = this.getEffectiveStats();
+      this.maxHp = eff.maxHp;
+      this.maxMp = eff.maxMp;
+      this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.12);
+    }
+
+    towerAudio.playSfx('UI_SkillConfirm', 40);
+    this.paused = false;
+    this.lastTs = performance.now();
+    this.emitHud();
+  }
+
+  private showBanner(text: string, duration = 2.5) {
+    this.bannerText = text;
+    this.bannerTimer = duration;
+  }
+
+  private getEffectiveStats() {
+    const s = { ...this.baseStats };
+    for (const p of this.passiveSkills) {
+      const bonus = p.def.valuePerLevel * p.level;
+      if (p.def.stat === 'attackPower') s.attackPower += bonus;
+      else if (p.def.stat === 'attackSpeed') s.attackSpeedPct += bonus;
+      else if (p.def.stat === 'critChance') s.critChance = Math.min(90, s.critChance + bonus);
+      else if (p.def.stat === 'critDamage') s.critDamage += bonus;
+      else if (p.def.stat === 'moveSpeed') s.moveSpeed = Math.round(s.moveSpeed * (1 + bonus / 100));
+      else if (p.def.stat === 'armor') {
+        s.armor += bonus;
+        s.maxHp += bonus * 4;
+      } else if (p.def.stat === 'hpRegen') s.hpRegen += bonus;
+      else if (p.def.stat === 'cooldownReduction') s.cooldownReduction = Math.min(65, s.cooldownReduction + bonus);
+      else if (p.def.stat === 'pickupRange') s.pickupRange = Math.round(s.pickupRange * (1 + bonus / 100));
+      else if (p.def.stat === 'goldGain') s.goldGain += bonus;
+    }
+
+    // Legendary dynamic effects
+    if (s.legendaryEffects.has('soul_harvest')) {
+      const stacks = Math.min(15, Math.floor(this.kills / 20));
+      s.attackPower = Math.round(s.attackPower * (1 + stacks * 0.03));
+    }
+    if (s.legendaryEffects.has('berserk_fury') && this.hp <= this.maxHp * 0.5) {
+      s.attackSpeedPct += 40;
+      s.critChance = Math.min(95, s.critChance + 20);
+    }
+    return s;
+  }
+
+  private update(dt: number) {
+    this.elapsedSec += dt;
+    if (this.bannerTimer > 0) {
+      this.bannerTimer -= dt;
+      if (this.bannerTimer <= 0) this.bannerText = null;
+    }
+    if (this.shakeTime > 0) this.shakeTime -= dt;
+    if (this.invulnTimer > 0) this.invulnTimer -= dt;
+    if (this.dashCooldown > 0) this.dashCooldown -= dt;
+    if (this.frostNovaCooldown > 0) this.frostNovaCooldown -= dt;
+
+    const eff = this.getEffectiveStats();
+    this.maxHp = eff.maxHp;
+    this.maxMp = eff.maxMp;
+    this.hp = Math.min(this.maxHp, this.hp + eff.hpRegen * dt);
+    this.mp = Math.min(this.maxMp, this.mp + eff.mpRegen * dt);
+
+    // Movement
+    if (this.dashTimer > 0) {
+      this.dashTimer -= dt;
+      this.px += this.dashVx * dt;
+      this.py += this.dashVy * dt;
+    } else {
+      let mx = this.joyX;
+      let my = this.joyY;
+      if (Math.hypot(mx, my) < 0.08) {
+        mx = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
+        my = (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) - (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0);
+      }
+      const len = Math.hypot(mx, my);
+      if (len > 0.08) {
+        const nx = mx / Math.max(1, len);
+        const ny = my / Math.max(1, len);
+        this.px += nx * eff.moveSpeed * dt;
+        this.py += ny * eff.moveSpeed * dt;
+        this.facingAngle = Math.atan2(ny, nx);
+      }
+    }
+
+    // Orbit angle for hammers & beams
+    this.orbitAngle += dt * 3.4;
+
+    // Primary attack
+    const heroDef = getHeroDef(this.save.selectedHero);
+    this.primaryCooldown -= dt;
+    if (this.primaryCooldown <= 0) {
+      const aspdMult = 1 + eff.attackSpeedPct / 100;
+      this.primaryCooldown = Math.max(0.16, heroDef.primaryAttack.cooldown / aspdMult);
+      this.firePrimaryAttack(eff);
+    }
+
+    // Active skills
+    const cdrMult = 1 - eff.cooldownReduction / 100;
+    for (const sk of this.activeSkills) {
+      sk.cooldownRemaining -= dt;
+      if (sk.cooldownRemaining <= 0) {
+        const isFire = sk.def.element === 'fire';
+        const fireCdr = isFire && eff.legendaryEffects.has('phoenix_cdr') ? 0.85 : 1;
+        const aspdFactor = 1 / (1 + eff.attackSpeedPct / 220);
+        sk.cooldownRemaining = Math.max(0.32, sk.def.baseCooldown * cdrMult * fireCdr * aspdFactor);
+        const mpCost = eff.legendaryEffects.has('blood_magic') ? 0 : sk.def.mpCost;
+        if (this.mp >= mpCost) {
+          this.mp -= mpCost;
+          this.castActiveSkill(sk, eff);
+        }
+      }
+    }
+
+    // Spawn waves or Boss
+    if (!this.bossSpawned && this.elapsedSec >= this.floor.durationSec) {
+      this.bossSpawned = true;
+      if (this.floor.boss) {
+        this.spawnBoss();
+      } else {
+        // Non-boss floor cleared upon surviving duration!
+        towerAudio.playSfx('RunSuccess', 0);
+        this.finishRun(true);
+        return;
+      }
+    }
+
+    // Wave spawning
+    this.spawnTimer -= dt;
+    const maxEnemies = this.bossSpawned ? 45 : 140;
+    if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
+      const progress = Math.min(1, this.elapsedSec / this.floor.durationSec);
+      const batch = this.bossSpawned ? 2 : 2 + Math.floor(progress * 4);
+      for (let i = 0; i < batch; i++) this.spawnEnemy(false);
+      this.spawnTimer = this.bossSpawned ? 1.8 : Math.max(0.38, 1.05 - progress * 0.55);
+    }
+
+    this.eliteTimer -= dt;
+    if (this.eliteTimer <= 0 && !this.bossSpawned) {
+      this.spawnEnemy(true);
+      this.eliteTimer = 16;
+    }
+
+    // Update enemies
+    this.updateEnemies(dt, eff);
+    this.updateProjectiles(dt, eff);
+    this.updateZones(dt, eff);
+    this.updateDrops(dt, eff);
+    this.updateVfx(dt);
+
+    // HUD throttle
+    this.hudTimer += dt;
+    if (this.hudTimer >= 0.1) {
+      this.hudTimer = 0;
+      this.emitHud();
+    }
+  }
+
+  private findNearestEnemy(maxRange = 9999): EnemyEntity | null {
+    let best: EnemyEntity | null = null;
+    let bestD = maxRange * maxRange;
+    for (const e of this.enemies) {
+      const dx = e.x - this.px;
+      const dy = e.y - this.py;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD) {
+        bestD = d2;
+        best = e;
+      }
+    }
+    return best;
+  }
+
+  private rollDamage(baseDmg: number, element: ElementType, eff: ComputedHeroStats, target: EnemyEntity): { amount: number; isCrit: boolean } {
+    let dmg = baseDmg * (eff.attackPower / 26);
+    if (eff.legendaryEffects.has('blood_magic')) dmg *= 1.25;
+    if (element === 'fire' && eff.legendaryEffects.has('phoenix_cdr')) dmg *= 1.35;
+    if (element === 'lightning' && eff.legendaryEffects.has('chain_split')) dmg *= 1.3;
+    if ((target.isElite || target.isBoss) && eff.legendaryEffects.has('execute_boss')) dmg *= 1.4;
+    if (target.cursed) dmg *= 1.2;
+
+    const isCrit = Math.random() * 100 < eff.critChance;
+    if (isCrit) {
+      dmg *= eff.critDamage / 100;
+      if (eff.legendaryEffects.has('crit_heal')) {
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.015);
+      }
+    }
+    return { amount: Math.max(1, Math.round(dmg * (0.92 + Math.random() * 0.16))), isCrit };
+  }
+
+  private damageEnemy(target: EnemyEntity, baseDmg: number, element: ElementType, eff: ComputedHeroStats, skillId?: string, knockback = 0) {
+    if (target.hp <= 0) return;
+    const { amount, isCrit } = this.rollDamage(baseDmg, element, eff, target);
+    target.hp -= amount;
+    target.hitFlash = 0.1;
+
+    if (knockback > 0 && !target.isBoss) {
+      const ang = Math.atan2(target.y - this.py, target.x - this.px);
+      target.x += Math.cos(ang) * knockback;
+      target.y += Math.sin(ang) * knockback;
+    }
+
+    if (eff.lifesteal > 0) {
+      this.hp = Math.min(this.maxHp, this.hp + Math.max(0.3, amount * (eff.lifesteal / 100) * 0.15));
+    }
+
+    if (skillId) {
+      const sk = this.activeSkills.find((s) => s.def.id === skillId);
+      if (sk) sk.totalDamage += amount;
+    } else {
+      this.primaryDamageTotal += amount;
+    }
+
+    if (this.save.settings.showDamageNumbers && this.vfx.length < 220) {
+      this.vfx.push({
+        kind: 'text',
+        x: target.x + (Math.random() - 0.5) * 18,
+        y: target.y - target.radius - 6,
+        color: isCrit ? '#fde047' : element === 'fire' ? '#fb923c' : element === 'ice' ? '#7dd3fc' : element === 'lightning' ? '#fef08a' : element === 'dark' ? '#d8b4fe' : '#f8fafc',
+        text: isCrit ? `${amount}!` : `${amount}`,
+        isCrit,
+        life: 0.55,
+        maxLife: 0.55,
+      });
+    }
+
+    if (target.hp <= 0) {
+      this.onEnemyKilled(target, eff);
+    }
+  }
+
+  private onEnemyKilled(e: EnemyEntity, eff: ComputedHeroStats) {
+    this.kills += 1;
+    if (e.isElite) this.eliteKills += 1;
+
+    // Death Curse corpse explosion
+    if (e.cursed) {
+      this.vfx.push({ kind: 'ring', x: e.x, y: e.y, radius: 75, color: '#c084fc', life: 0.3, maxLife: 0.3 });
+      for (const other of this.enemies) {
+        if (other !== e && other.hp > 0 && Math.hypot(other.x - e.x, other.y - e.y) < 75) {
+          this.damageEnemy(other, 42, 'dark', eff, 'Skill1601');
+        }
+      }
+    }
+
+    // XP gem
+    this.drops.push({
+      id: this.nextId++,
+      x: e.x,
+      y: e.y,
+      kind: 'xp',
+      value: e.xpValue,
+      color: e.isElite ? '#facc15' : '#38bdf8',
+      life: 45,
+      bobPhase: Math.random() * 6,
+    });
+
+    // Gold coin
+    if (Math.random() < (e.isElite ? 1 : 0.34)) {
+      this.drops.push({
+        id: this.nextId++,
+        x: e.x + 12,
+        y: e.y + 8,
+        kind: 'gold',
+        value: Math.round((4 + this.floor.monsterLevel * 1.5) * this.floor.goldMult * (e.isElite ? 5 : 1)),
+        color: '#fbbf24',
+        life: 45,
+        bobPhase: Math.random() * 6,
+      });
+    }
+
+    // Health potion chance
+    if (Math.random() < (e.isElite ? 0.35 : 0.025)) {
+      this.drops.push({
+        id: this.nextId++,
+        x: e.x - 10,
+        y: e.y + 6,
+        kind: 'potion',
+        value: 25,
+        color: '#ef4444',
+        life: 35,
+        bobPhase: Math.random() * 6,
+      });
+    }
+
+    // Equipment & Rune drop (Diablo light beams!)
+    const itemChance = e.isBoss ? 1.0 : e.isElite ? 0.65 : 0.022 * (1 + eff.magicFind / 250);
+    if (Math.random() < itemChance) {
+      const lv = Math.round(this.floor.dropLvMin + Math.random() * (this.floor.dropLvMax - this.floor.dropLvMin));
+      const forcedRarity = e.isBoss ? (Math.random() < 0.65 ? 'legendary' : 'rare') : e.isElite && Math.random() < 0.25 ? 'rare' : undefined;
+      const eq = generateEquipment(lv, forcedRarity, undefined, this.save.selectedHero, eff.magicFind);
+      this.drops.push({
+        id: this.nextId++,
+        x: e.x + (Math.random() - 0.5) * 26,
+        y: e.y + (Math.random() - 0.5) * 26,
+        kind: 'item',
+        value: 1,
+        rarity: eq.rarity,
+        item: eq,
+        color: eq.rarity === 'legendary' ? '#ff8c24' : eq.rarity === 'rare' ? '#facc15' : eq.rarity === 'magic' ? '#5b9eff' : '#cbd5e1',
+        life: 90,
+        bobPhase: Math.random() * 6,
+      });
+      if (eq.rarity === 'legendary') {
+        towerAudio.playLegendaryDrop();
+        this.showBanner(this.lang === 'ko' ? `★ 전설 장비 드롭: ${eq.nameKo}` : `★ Legendary Drop: ${eq.nameEn}`, 3.0);
+      }
+    }
+
+    if ((e.isBoss || (e.isElite && Math.random() < 0.28)) && this.floor.floor >= 3) {
+      const runePool: RuneId[] = ['ruby', 'sapphire', 'topaz', 'emerald', 'amethyst', 'diamond', 'chaos'];
+      const picked = runePool[Math.floor(Math.random() * (this.floor.floor >= 12 ? 7 : 6))];
+      this.drops.push({
+        id: this.nextId++,
+        x: e.x - 16,
+        y: e.y - 10,
+        kind: 'rune',
+        value: 1,
+        rune: picked,
+        color: '#c084fc',
+        life: 90,
+        bobPhase: 0,
+      });
+    }
+
+    if (e.isBoss) {
+      this.bossKilled = true;
+      this.soulsEarned += Math.round(12 + this.floor.floor * 3);
+      this.gemDustEarned += Math.round(8 + this.floor.floor * 2);
+      towerAudio.playSfx('BossDieExplosion', 0);
+      this.triggerShake(0.45, 14);
+      setTimeout(() => {
+        if (!this.finished) this.finishRun(true);
+      }, 950);
+    }
+  }
+
+  private firePrimaryAttack(eff: ComputedHeroStats) {
+    const heroDef = getHeroDef(this.save.selectedHero);
+    const target = this.findNearestEnemy(heroDef.primaryAttack.range + 40);
+    const angle = target ? Math.atan2(target.y - this.py, target.x - this.px) : this.facingAngle;
+    const extraProj = eff.legendaryEffects.has('extra_projectile') ? 1 : 0;
+
+    if (!heroDef.primaryAttack.projectile) {
+      // Melee sweep (Warrior / Brawler)
+      const range = heroDef.primaryAttack.range;
+      const halfArc = ((heroDef.primaryAttack.arcDeg * Math.PI) / 180) / 2;
+      this.vfx.push({
+        kind: 'slash',
+        x: this.px,
+        y: this.py,
+        angle,
+        radius: range,
+        color: heroDef.accentColor,
+        life: 0.18,
+        maxLife: 0.18,
+      });
+      towerAudio.playSfx(this.save.selectedHero === 'warrior' ? 'WarriorSFX_AxeThrow' : 'BrawlerSFX_Fist', 140);
+      for (const e of this.enemies) {
+        if (e.hp <= 0) continue;
+        const dx = e.x - this.px;
+        const dy = e.y - this.py;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= range + e.radius) {
+          let diff = Math.atan2(dy, dx) - angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) <= halfArc || dist < 42) {
+            this.damageEnemy(e, 28, heroDef.primaryAttack.element, eff, undefined, 14);
+          }
+        }
+      }
+    } else {
+      // Ranged bolts (Wizard / Hunter)
+      const count = (this.save.selectedHero === 'hunter' ? 2 : 1) + extraProj;
+      towerAudio.playSfx(this.save.selectedHero === 'wizard' ? 'WizardSFX_ArcaneBall' : 'HunterSFX_BombExplosion', 160);
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.16;
+        const a = angle + spread;
+        this.projectiles.push({
+          x: this.px + Math.cos(a) * 16,
+          y: this.py + Math.sin(a) * 16,
+          vx: Math.cos(a) * 520,
+          vy: Math.sin(a) * 520,
+          radius: 7,
+          damage: 25,
+          element: heroDef.primaryAttack.element,
+          color: heroDef.accentColor,
+          life: 0.85,
+          maxLife: 0.85,
+          pierce: 1,
+          hitIds: new Set(),
+          kind: 'bolt',
+        });
+      }
+    }
+  }
+
+  private castActiveSkill(sk: ActiveSkillInstance, eff: ComputedHeroStats) {
+    const lvScale = 1 + (sk.level - 1) * 0.24;
+    const dmg = sk.def.baseDamage * lvScale;
+    const extraProj = eff.legendaryEffects.has('extra_projectile') ? 1 : 0;
+    const target = this.findNearestEnemy(460);
+    const aimAngle = target ? Math.atan2(target.y - this.py, target.x - this.px) : this.facingAngle;
+    const b = sk.def.behavior;
+
+    if (b === 'dagger' || b === 'ice_arrow' || b === 'rage_light') {
+      const count = 2 + Math.floor(sk.level / 3) + extraProj;
+      for (let i = 0; i < count; i++) {
+        const a = aimAngle + (i - (count - 1) / 2) * 0.14;
+        this.projectiles.push({
+          x: this.px,
+          y: this.py,
+          vx: Math.cos(a) * 560,
+          vy: Math.sin(a) * 560,
+          radius: 8,
+          damage: dmg,
+          element: sk.def.element,
+          color: sk.def.color,
+          life: 0.9,
+          maxLife: 0.9,
+          pierce: b === 'ice_arrow' ? 3 : 1,
+          hitIds: new Set(),
+          kind: b === 'ice_arrow' ? 'ice_arrow' : b === 'rage_light' ? 'rage_light' : 'dagger',
+          skillId: sk.def.id,
+          homing: b === 'rage_light',
+          slow: b === 'ice_arrow',
+        });
+      }
+    } else if (b === 'hammer_orbit') {
+      const count = 2 + Math.floor(sk.level / 2);
+      const r = sk.def.baseRadius + sk.level * 6;
+      for (let i = 0; i < count; i++) {
+        const a = this.orbitAngle + (i * Math.PI * 2) / count;
+        const hx = this.px + Math.cos(a) * r;
+        const hy = this.py + Math.sin(a) * r;
+        this.vfx.push({ kind: 'ring', x: hx, y: hy, radius: 34, color: sk.def.color, life: 0.28, maxLife: 0.28 });
+        for (const e of this.enemies) {
+          if (e.hp > 0 && Math.hypot(e.x - hx, e.y - hy) < 42 + e.radius) {
+            this.damageEnemy(e, dmg, 'physical', eff, sk.def.id, 18);
+          }
+        }
+      }
+    } else if (b === 'spin_cutter') {
+      const count = 3 + Math.floor(sk.level / 3) + extraProj;
+      for (let i = 0; i < count; i++) {
+        const a = aimAngle + (i * Math.PI * 2) / count;
+        this.projectiles.push({
+          x: this.px,
+          y: this.py,
+          vx: Math.cos(a) * 390,
+          vy: Math.sin(a) * 390,
+          radius: 14,
+          damage: dmg,
+          element: 'physical',
+          color: '#f8fafc',
+          life: 1.5,
+          maxLife: 1.5,
+          pierce: 99,
+          hitIds: new Set(),
+          kind: 'saw',
+          skillId: sk.def.id,
+        });
+      }
+    } else if (b === 'rage_rock' || b === 'meteor' || b === 'icicle_rain' || b === 'holy_light' || b === 'lightning_spark') {
+      const strikes = b === 'icicle_rain' || b === 'lightning_spark' ? 2 + Math.floor(sk.level / 3) : 1 + Math.floor(sk.level / 5);
+      for (let i = 0; i < strikes; i++) {
+        const pick = this.enemies.length > 0 ? this.enemies[Math.floor(Math.random() * Math.min(18, this.enemies.length))] : null;
+        const tx = pick ? pick.x + (Math.random() - 0.5) * 45 : this.px + (Math.random() - 0.5) * 220;
+        const ty = pick ? pick.y + (Math.random() - 0.5) * 45 : this.py + (Math.random() - 0.5) * 220;
+        const rad = sk.def.baseRadius + sk.level * 4;
+        this.vfx.push({ kind: 'pillar', x: tx, y: ty, radius: rad, color: sk.def.color, life: 0.42, maxLife: 0.42 });
+        if (b === 'meteor' || b === 'rage_rock') this.triggerShake(0.14, 5);
+        if (b === 'meteor') towerAudio.playSfx('FireExplosion', 180);
+        for (const e of this.enemies) {
+          if (e.hp > 0 && Math.hypot(e.x - tx, e.y - ty) <= rad + e.radius) {
+            this.damageEnemy(e, dmg, sk.def.element, eff, sk.def.id, b === 'rage_rock' ? 22 : 0);
+            if (b === 'lightning_spark') e.stunTimer = Math.max(e.stunTimer, 0.45);
+            if (b === 'icicle_rain') e.slowTimer = Math.max(e.slowTimer, 2.0);
+          }
+        }
+        if (b === 'meteor') {
+          this.zones.push({
+            x: tx,
+            y: ty,
+            radius: rad * 0.85,
+            life: 3.0,
+            maxLife: 3.0,
+            tickTimer: 0.4,
+            tickInterval: 0.5,
+            damage: dmg * 0.28,
+            element: 'fire',
+            color: '#ff5722',
+            kind: 'meteor_fire',
+            skillId: sk.def.id,
+          });
+        }
+      }
+    } else if (b === 'dragon_breath') {
+      const range = sk.def.baseRadius + sk.level * 8;
+      this.vfx.push({ kind: 'cone', x: this.px, y: this.py, angle: aimAngle, radius: range, color: '#ff5722', life: 0.35, maxLife: 0.35 });
+      for (const e of this.enemies) {
+        if (e.hp <= 0) continue;
+        const dist = Math.hypot(e.x - this.px, e.y - this.py);
+        if (dist <= range + e.radius) {
+          let diff = Math.atan2(e.y - this.py, e.x - this.px) - aimAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) <= 0.72) {
+            this.damageEnemy(e, dmg, 'fire', eff, sk.def.id);
+            e.burnTimer = 2.5;
+            e.burnDmg = dmg * 0.18;
+          }
+        }
+      }
+    } else if (b === 'fireball' || b === 'ice_ball' || b === 'lightning_ball') {
+      const count = 1 + extraProj + (sk.level >= 5 ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        const a = aimAngle + (i - (count - 1) / 2) * 0.28;
+        this.projectiles.push({
+          x: this.px,
+          y: this.py,
+          vx: Math.cos(a) * (b === 'lightning_ball' ? 165 : 370),
+          vy: Math.sin(a) * (b === 'lightning_ball' ? 165 : 370),
+          radius: b === 'lightning_ball' ? 16 : 11,
+          damage: dmg,
+          element: sk.def.element,
+          color: sk.def.color,
+          life: b === 'lightning_ball' ? 2.4 : 1.1,
+          maxLife: b === 'lightning_ball' ? 2.4 : 1.1,
+          pierce: b === 'lightning_ball' ? 99 : 1,
+          hitIds: new Set(),
+          kind: b === 'fireball' ? 'fireball' : b === 'ice_ball' ? 'ice_ball' : 'lightning_ball',
+          skillId: sk.def.id,
+          aoeRadius: sk.def.baseRadius + sk.level * 5,
+          tickTimer: 0.35,
+        });
+      }
+    } else if (b === 'phoenix') {
+      const a = aimAngle;
+      this.projectiles.push({
+        x: this.px - Math.cos(a) * 60,
+        y: this.py - Math.sin(a) * 60,
+        vx: Math.cos(a) * 460,
+        vy: Math.sin(a) * 460,
+        radius: 36,
+        damage: dmg,
+        element: 'fire',
+        color: '#ff6d00',
+        life: 1.5,
+        maxLife: 1.5,
+        pierce: 99,
+        hitIds: new Set(),
+        kind: 'phoenix',
+        skillId: sk.def.id,
+        tickTimer: 0.12,
+      });
+    } else if (b === 'blizzard' || b === 'dead_swamp' || b === 'dark_tornado' || b === 'lightning_totem' || b === 'sanctuary') {
+      const tx = b === 'sanctuary' ? this.px : target ? target.x : this.px + Math.cos(aimAngle) * 140;
+      const ty = b === 'sanctuary' ? this.py : target ? target.y : this.py + Math.sin(aimAngle) * 140;
+      this.zones.push({
+        x: tx,
+        y: ty,
+        radius: sk.def.baseRadius + sk.level * 6,
+        life: b === 'sanctuary' ? 2.6 : 4.2,
+        maxLife: b === 'sanctuary' ? 2.6 : 4.2,
+        tickTimer: 0.1,
+        tickInterval: 0.45,
+        damage: dmg,
+        element: sk.def.element,
+        color: sk.def.color,
+        kind: b === 'blizzard' ? 'blizzard' : b === 'dead_swamp' ? 'dead_swamp' : b === 'dark_tornado' ? 'dark_tornado' : b === 'lightning_totem' ? 'lightning_totem' : 'sanctuary',
+        skillId: sk.def.id,
+      });
+    } else if (b === 'chain_lightning') {
+      const jumps = 3 + Math.floor(sk.level / 2) + (eff.legendaryEffects.has('chain_split') ? 2 : 0);
+      const hitSet = new Set<number>();
+      let cx = this.px;
+      let cy = this.py;
+      const pts: { x: number; y: number }[] = [{ x: cx, y: cy }];
+      for (let j = 0; j < jumps; j++) {
+        let nearest: EnemyEntity | null = null;
+        let bestD = 260 * 260;
+        for (const e of this.enemies) {
+          if (e.hp <= 0 || hitSet.has(e.id)) continue;
+          const d2 = (e.x - cx) ** 2 + (e.y - cy) ** 2;
+          if (d2 < bestD) {
+            bestD = d2;
+            nearest = e;
+          }
+        }
+        if (!nearest) break;
+        hitSet.add(nearest.id);
+        pts.push({ x: nearest.x, y: nearest.y });
+        this.damageEnemy(nearest, dmg, 'lightning', eff, sk.def.id);
+        cx = nearest.x;
+        cy = nearest.y;
+      }
+      if (pts.length > 1) {
+        this.vfx.push({ kind: 'lightning', x: this.px, y: this.py, points: pts, color: '#fef08a', life: 0.24, maxLife: 0.24 });
+      }
+    } else if (b === 'beam_cross') {
+      const len = sk.def.baseRadius + sk.level * 12;
+      const angles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
+      for (const a of angles) {
+        const tx = this.px + Math.cos(a) * len;
+        const ty = this.py + Math.sin(a) * len;
+        this.vfx.push({ kind: 'beam', x: this.px, y: this.py, tx, ty, color: '#fef9c3', life: 0.3, maxLife: 0.3 });
+        for (const e of this.enemies) {
+          if (e.hp <= 0) continue;
+          if (this.pointToSegmentDist(e.x, e.y, this.px, this.py, tx, ty) <= 24 + e.radius) {
+            this.damageEnemy(e, dmg, 'light', eff, sk.def.id);
+          }
+        }
+      }
+    } else if (b === 'death_curse') {
+      const rad = sk.def.baseRadius + sk.level * 6;
+      const tx = target ? target.x : this.px;
+      const ty = target ? target.y : this.py;
+      this.vfx.push({ kind: 'ring', x: tx, y: ty, radius: rad, color: '#c084fc', life: 0.35, maxLife: 0.35 });
+      for (const e of this.enemies) {
+        if (e.hp > 0 && Math.hypot(e.x - tx, e.y - ty) <= rad + e.radius) {
+          e.cursed = true;
+          this.damageEnemy(e, dmg * 0.7, 'dark', eff, sk.def.id);
+        }
+      }
+    } else if (b === 'summon_reaper') {
+      const rx = target ? target.x : this.px + Math.cos(aimAngle) * 110;
+      const ry = target ? target.y : this.py + Math.sin(aimAngle) * 110;
+      const rad = sk.def.baseRadius + sk.level * 6;
+      this.vfx.push({ kind: 'reaper', x: rx, y: ry, radius: rad, angle: aimAngle, color: '#a855f7', life: 0.45, maxLife: 0.45 });
+      for (const e of this.enemies) {
+        if (e.hp > 0 && Math.hypot(e.x - rx, e.y - ry) <= rad + e.radius) {
+          this.damageEnemy(e, dmg, 'dark', eff, sk.def.id, 18);
+        }
+      }
+    }
+  }
+
+  private pointToSegmentDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const l2 = dx * dx + dy * dy;
+    if (l2 === 0) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  private spawnEnemy(isElite: boolean) {
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 420 + Math.random() * 140;
+    const kinds: EnemyEntity['kind'][] = ['skeleton', 'imp', 'crawler', 'wraith', 'golem'];
+    const kind = kinds[Math.floor(Math.random() * Math.min(kinds.length, 2 + Math.floor(this.floor.act * 0.7)))];
+    const baseHp = 42 * this.floor.hpScale * (1 + this.elapsedSec / 90);
+    const hp = Math.round(baseHp * (isElite ? 6.5 : kind === 'golem' ? 1.8 : kind === 'crawler' ? 0.7 : 1.0));
+    const speed = (isElite ? 92 : kind === 'crawler' ? 128 : kind === 'golem' ? 68 : 96) * (1 + Math.min(0.3, this.floor.floor * 0.012));
+
+    const palette: Record<EnemyEntity['kind'], [string, string]> = {
+      skeleton: ['#d6d3d1', '#94a3b8'],
+      imp: ['#ef4444', '#fb923c'],
+      crawler: ['#4ade80', '#166534'],
+      wraith: ['#a855f7', '#38bdf8'],
+      golem: ['#78716c', '#f59e0b'],
+      boss: ['#f43f5e', '#fde047'],
+    };
+    const [color, accent] = palette[kind];
+
+    this.enemies.push({
+      id: this.nextId++,
+      x: this.px + Math.cos(ang) * dist,
+      y: this.py + Math.sin(ang) * dist,
+      vx: 0,
+      vy: 0,
+      radius: isElite ? 22 : kind === 'golem' ? 19 : 14,
+      hp,
+      maxHp: hp,
+      speed,
+      damage: Math.round(11 * this.floor.dmgScale * (isElite ? 1.65 : 1)),
+      isElite,
+      isBoss: false,
+      kind,
+      color: isElite ? '#f59e0b' : color,
+      accentColor: isElite ? '#ef4444' : accent,
+      hitFlash: 0,
+      slowTimer: 0,
+      burnTimer: 0,
+      burnDmg: 0,
+      stunTimer: 0,
+      cursed: false,
+      eliteCooldown: 3.5,
+      bossPatternIdx: 0,
+      bossPatternTimer: 3,
+      xpValue: isElite ? 16 : 3,
+    });
+  }
+
+  private spawnBoss() {
+    const b = this.floor.boss!;
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 340;
+    const hp = Math.round(62 * this.floor.hpScale * b.hpMultiplier);
+
+    this.enemies.push({
+      id: this.nextId++,
+      x: this.px + Math.cos(ang) * dist,
+      y: this.py + Math.sin(ang) * dist,
+      vx: 0,
+      vy: 0,
+      radius: b.radius,
+      hp,
+      maxHp: hp,
+      speed: b.speed,
+      damage: Math.round(14 * this.floor.dmgScale * b.damageMultiplier),
+      isElite: true,
+      isBoss: true,
+      kind: 'boss',
+      color: b.color,
+      accentColor: b.accentColor,
+      hitFlash: 0,
+      slowTimer: 0,
+      burnTimer: 0,
+      burnDmg: 0,
+      stunTimer: 0,
+      cursed: false,
+      eliteCooldown: 2.5,
+      bossPatternIdx: 0,
+      bossPatternTimer: 2.6,
+      xpValue: 120,
+    });
+
+    const bossSfxMap: Record<string, 'BossSFX_HellBlossomAppearance' | 'BossSFX_DoomThunderAppear' | 'BossSFX_SkullKingAttack'> = {
+      Hellblossom: 'BossSFX_HellBlossomAppearance',
+      DoomThunder: 'BossSFX_DoomThunderAppear',
+    };
+    towerAudio.playSfx(bossSfxMap[b.id] || 'BossSFX_SkullKingAttack', 0);
+    this.triggerShake(0.4, 10);
+    this.showBanner(
+      this.lang === 'ko' ? `⚠ 보스 출현: ${b.nameKo}` : `⚠ BOSS APPEARED: ${b.nameEn}`,
+      3.5,
+    );
+  }
+
+  private updateEnemies(dt: number, eff: ComputedHeroStats) {
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const e = this.enemies[i];
+      if (e.hp <= 0) {
+        this.enemies.splice(i, 1);
+        continue;
+      }
+
+      if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.slowTimer > 0) e.slowTimer -= dt;
+      if (e.stunTimer > 0) {
+        e.stunTimer -= dt;
+        continue;
+      }
+      if (e.burnTimer > 0) {
+        e.burnTimer -= dt;
+        e.hp -= e.burnDmg * dt;
+        if (e.hp <= 0) {
+          this.onEnemyKilled(e, eff);
+          this.enemies.splice(i, 1);
+          continue;
+        }
+      }
+
+      const dx = this.px - e.x;
+      const dy = this.py - e.y;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const spd = e.speed * (e.slowTimer > 0 ? 0.55 : 1);
+      e.x += (dx / dist) * spd * dt;
+      e.y += (dy / dist) * spd * dt;
+
+      // Soft separation
+      if (i > 0) {
+        const other = this.enemies[(i + 7) % this.enemies.length];
+        if (other && other !== e) {
+          const sx = e.x - other.x;
+          const sy = e.y - other.y;
+          const sd = Math.hypot(sx, sy);
+          const minD = e.radius + other.radius;
+          if (sd > 0.1 && sd < minD) {
+            const push = (minD - sd) * 0.4;
+            e.x += (sx / sd) * push;
+            e.y += (sy / sd) * push;
+          }
+        }
+      }
+
+      // Elite special attacks
+      if (e.isElite && !e.isBoss && dist < 340) {
+        e.eliteCooldown -= dt;
+        if (e.eliteCooldown <= 0) {
+          e.eliteCooldown = 4.2;
+          const a = Math.atan2(dy, dx);
+          this.projectiles.push({
+            x: e.x,
+            y: e.y,
+            vx: Math.cos(a) * 210,
+            vy: Math.sin(a) * 210,
+            radius: 8,
+            damage: e.damage,
+            element: 'dark',
+            color: '#f43f5e',
+            life: 2.2,
+            maxLife: 2.2,
+            pierce: 1,
+            hitIds: new Set(),
+            kind: 'enemy_orb',
+          });
+        }
+      }
+
+      // Boss Telegraphed Patterns
+      if (e.isBoss && this.floor.boss) {
+        e.bossPatternTimer -= dt;
+        if (e.bossPatternTimer <= 0) {
+          const pats = this.floor.boss.patterns;
+          const pat = pats[e.bossPatternIdx % pats.length];
+          e.bossPatternIdx += 1;
+          e.bossPatternTimer = 3.1;
+          this.executeBossPattern(e, pat);
+        }
+      }
+
+      // Contact damage to player
+      if (dist < e.radius + 16 && this.invulnTimer <= 0) {
+        this.damagePlayer(e.damage, eff);
+      }
+    }
+  }
+
+  private executeBossPattern(boss: EnemyEntity, pat: string) {
+    const ang = Math.atan2(this.py - boss.y, this.px - boss.x);
+    if (pat === 'slam' || pat === 'lava_floor' || pat === 'poison_gas' || pat === 'blizzard') {
+      this.zones.push({
+        x: this.px,
+        y: this.py,
+        radius: pat === 'slam' ? 92 : 108,
+        life: 1.25,
+        maxLife: 1.25,
+        tickTimer: 1.15,
+        tickInterval: 2,
+        damage: boss.damage * 1.35,
+        element: 'fire',
+        color: pat === 'blizzard' ? '#38bdf8' : pat === 'poison_gas' ? '#4ade80' : '#ef4444',
+        kind: 'boss_telegraph',
+        isEnemy: true,
+      });
+    } else {
+      // Radial / aimed barrage
+      const count = pat === 'storm_barrier' ? 8 : 5;
+      const spread = pat === 'storm_barrier' ? (Math.PI * 2) / count : 0.24;
+      for (let i = 0; i < count; i++) {
+        const a = pat === 'storm_barrier' ? i * spread : ang + (i - (count - 1) / 2) * spread;
+        this.projectiles.push({
+          x: boss.x,
+          y: boss.y,
+          vx: Math.cos(a) * 245,
+          vy: Math.sin(a) * 245,
+          radius: 10,
+          damage: boss.damage,
+          element: 'dark',
+          color: boss.accentColor,
+          life: 2.5,
+          maxLife: 2.5,
+          pierce: 1,
+          hitIds: new Set(),
+          kind: 'enemy_orb',
+        });
+      }
+    }
+  }
+
+  private damagePlayer(rawDmg: number, eff: ComputedHeroStats) {
+    if (this.invulnTimer > 0 || this.finished) return;
+    const armorMitigation = 100 / (100 + eff.armor * 2.5);
+    const legMitigation = eff.legendaryEffects.has('damage_reduction') ? 0.78 : 1;
+    const finalDmg = Math.max(1, Math.round(rawDmg * armorMitigation * legMitigation));
+    this.hp -= finalDmg;
+    this.invulnTimer = 0.42;
+    this.triggerShake(0.18, 7);
+    towerAudio.playSfx('MonsterHit', 140);
+
+    // Frost Nova on hit legendary
+    if (eff.legendaryEffects.has('frost_nova_on_hit') && this.frostNovaCooldown <= 0) {
+      this.frostNovaCooldown = 3.5;
+      this.vfx.push({ kind: 'ring', x: this.px, y: this.py, radius: 135, color: '#38bdf8', life: 0.35, maxLife: 0.35 });
+      for (const e of this.enemies) {
+        if (Math.hypot(e.x - this.px, e.y - this.py) < 135) {
+          e.slowTimer = 3.0;
+          this.damageEnemy(e, 35, 'ice', eff);
+        }
+      }
+    }
+
+    if (this.hp <= 0) {
+      this.hp = 0;
+      towerAudio.playSfx('RunOver', 0);
+      this.finishRun(false);
+    }
+  }
+
+  private updateProjectiles(dt: number, eff: ComputedHeroStats) {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
+
+      if (p.kind === 'saw' && p.life < p.maxLife * 0.55) {
+        const a = Math.atan2(this.py - p.y, this.px - p.x);
+        p.vx = Math.cos(a) * 440;
+        p.vy = Math.sin(a) * 440;
+      } else if (p.homing) {
+        const target = this.findNearestEnemy(300);
+        if (target) {
+          const a = Math.atan2(target.y - p.y, target.x - p.x);
+          p.vx += Math.cos(a) * 1100 * dt;
+          p.vy += Math.sin(a) * 1100 * dt;
+          const sp = Math.hypot(p.vx, p.vy);
+          if (sp > 480) {
+            p.vx = (p.vx / sp) * 480;
+            p.vy = (p.vy / sp) * 480;
+          }
+        }
+      }
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      if (p.kind === 'enemy_orb') {
+        if (Math.hypot(p.x - this.px, p.y - this.py) < p.radius + 14) {
+          this.damagePlayer(p.damage, eff);
+          this.projectiles.splice(i, 1);
+        }
+        continue;
+      }
+
+      if (p.kind === 'lightning_ball') {
+        p.tickTimer = (p.tickTimer || 0) - dt;
+        if (p.tickTimer <= 0) {
+          p.tickTimer = 0.36;
+          for (const e of this.enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= (p.aoeRadius || 100)) {
+              this.damageEnemy(e, p.damage * 0.55, 'lightning', eff, p.skillId);
+            }
+          }
+        }
+        continue;
+      }
+
+      // Hit check against enemies
+      for (const e of this.enemies) {
+        if (e.hp <= 0 || p.hitIds.has(e.id)) continue;
+        if (Math.hypot(e.x - p.x, e.y - p.y) <= p.radius + e.radius) {
+          p.hitIds.add(e.id);
+          if (p.kind === 'fireball' || p.kind === 'ice_ball') {
+            const rad = p.aoeRadius || 76;
+            this.vfx.push({ kind: 'ring', x: p.x, y: p.y, radius: rad, color: p.color, life: 0.25, maxLife: 0.25 });
+            for (const other of this.enemies) {
+              if (other.hp > 0 && Math.hypot(other.x - p.x, other.y - p.y) <= rad + other.radius) {
+                this.damageEnemy(other, p.damage, p.element, eff, p.skillId);
+                if (p.kind === 'ice_ball') other.slowTimer = Math.max(other.slowTimer, 2.2);
+              }
+            }
+            p.pierce = 0;
+            break;
+          } else {
+            this.damageEnemy(e, p.damage, p.element, eff, p.skillId);
+            if (p.slow) e.slowTimer = Math.max(e.slowTimer, 2.0);
+            p.pierce -= 1;
+            if (p.pierce <= 0) break;
+          }
+        }
+      }
+
+      if (p.pierce <= 0) {
+        this.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  private updateZones(dt: number, eff: ComputedHeroStats) {
+    for (let i = this.zones.length - 1; i >= 0; i--) {
+      const z = this.zones[i];
+      z.life -= dt;
+      if (z.kind === 'sanctuary') {
+        z.x = this.px;
+        z.y = this.py;
+      }
+
+      if (z.isEnemy) {
+        if (z.life <= 0 && !z.exploded) {
+          z.exploded = true;
+          this.vfx.push({ kind: 'ring', x: z.x, y: z.y, radius: z.radius, color: z.color, life: 0.3, maxLife: 0.3 });
+          if (Math.hypot(this.px - z.x, this.py - z.y) <= z.radius) {
+            this.damagePlayer(z.damage, eff);
+          }
+          this.zones.splice(i, 1);
+        }
+        continue;
+      }
+
+      z.tickTimer -= dt;
+      if (z.tickTimer <= 0) {
+        z.tickTimer = z.tickInterval;
+        for (const e of this.enemies) {
+          if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {
+            this.damageEnemy(e, z.damage * 0.45, z.element, eff, z.skillId, z.kind === 'sanctuary' ? 12 : 0);
+            if (z.kind === 'blizzard' || z.kind === 'dead_swamp') e.slowTimer = Math.max(e.slowTimer, 1.2);
+            if (z.kind === 'dark_tornado') {
+              const ang = Math.atan2(z.y - e.y, z.x - e.x);
+              e.x += Math.cos(ang) * 14;
+              e.y += Math.sin(ang) * 14;
+              this.hp = Math.min(this.maxHp, this.hp + 0.6);
+            }
+          }
+        }
+      }
+      if (z.life <= 0) this.zones.splice(i, 1);
+    }
+  }
+
+  private updateDrops(dt: number, eff: ComputedHeroStats) {
+    const magnet = eff.pickupRange;
+    for (let i = this.drops.length - 1; i >= 0; i--) {
+      const d = this.drops[i];
+      d.life -= dt;
+      d.bobPhase += dt * 4;
+      if (d.life <= 0) {
+        this.drops.splice(i, 1);
+        continue;
+      }
+      const dx = this.px - d.x;
+      const dy = this.py - d.y;
+      const dist = Math.hypot(dx, dy);
+      const pullDist = d.kind === 'item' || d.kind === 'rune' ? magnet * 0.85 : magnet;
+      if (dist < pullDist) {
+        const pullSpeed = 420;
+        d.x += (dx / Math.max(1, dist)) * pullSpeed * dt;
+        d.y += (dy / Math.max(1, dist)) * pullSpeed * dt;
+      }
+      if (dist < 22) {
+        if (d.kind === 'xp') {
+          this.xp += Math.round(d.value * (1 + eff.expGain / 100));
+          towerAudio.playSfx('ExpPickup', 70);
+          if (this.xp >= this.xpToNext) {
+            this.xp -= this.xpToNext;
+            this.level += 1;
+            this.xpToNext = Math.round(12 + this.level * 7 + this.level * this.level * 0.9);
+            towerAudio.playSfx('SkillUp', 0);
+            this.paused = true;
+            this.callbacks.onLevelUpChoices(this.rollSkillChoices(), this.rerollsLeft, this.banishesLeft, this.blessesLeft);
+          }
+        } else if (d.kind === 'gold') {
+          this.goldEarned += Math.round(d.value * (1 + eff.goldGain / 100));
+          towerAudio.playSfx('GoldPickup', 80);
+        } else if (d.kind === 'potion') {
+          this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.25);
+        } else if (d.kind === 'item' && d.item) {
+          this.itemsDropped.push(d.item);
+          towerAudio.playSfx('UI_ItemChange', 60);
+        } else if (d.kind === 'rune' && d.rune) {
+          this.runesDropped.push(d.rune);
+          towerAudio.playSfx('RuneDrop', 60);
+        }
+        this.drops.splice(i, 1);
+      }
+    }
+  }
+
+  private updateVfx(dt: number) {
+    for (let i = this.vfx.length - 1; i >= 0; i--) {
+      const v = this.vfx[i];
+      v.life -= dt;
+      if (v.kind === 'text') v.y -= 28 * dt;
+      if (v.kind === 'particle' && v.tx !== undefined && v.ty !== undefined) {
+        v.x += v.tx * dt;
+        v.y += v.ty * dt;
+      }
+      if (v.life <= 0) this.vfx.splice(i, 1);
+    }
+  }
+
+  private rollSkillChoices(): LevelUpChoice[] {
+    const pool: LevelUpChoice[] = [];
+    const activeSlotsFull = this.activeSkills.length >= 6;
+
+    for (const sk of ACTIVE_SKILLS) {
+      if (this.bannedSkillIds.has(sk.id)) continue;
+      const cur = this.activeSkills.find((s) => s.def.id === sk.id);
+      if (cur) {
+        if (cur.level < sk.maxLevel) {
+          pool.push({ kind: 'active', id: sk.id, currentLevel: cur.level, nextLevel: cur.level + 1, isNew: false });
+        }
+      } else if (!activeSlotsFull) {
+        pool.push({ kind: 'active', id: sk.id, currentLevel: 0, nextLevel: 1, isNew: true });
+      }
+    }
+
+    for (const pk of PASSIVE_SKILLS) {
+      if (this.bannedSkillIds.has(pk.id)) continue;
+      const cur = this.passiveSkills.find((p) => p.def.id === pk.id);
+      const curLv = cur ? cur.level : 0;
+      if (curLv < pk.maxLevel) {
+        pool.push({ kind: 'passive', id: pk.id, currentLevel: curLv, nextLevel: curLv + 1, isNew: curLv === 0 });
+      }
+    }
+
+    const shuffled = pool.sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 3);
+  }
+
+  private triggerShake(duration: number, intensity: number) {
+    if (!this.save.settings.screenShake) return;
+    this.shakeTime = Math.max(this.shakeTime, duration);
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+  }
+
+  private emitHud() {
+    const bossEntity = this.enemies.find((e) => e.isBoss);
+    const bossDef = this.floor.boss;
+    this.callbacks.onHudUpdate({
+      hp: Math.round(this.hp),
+      maxHp: Math.round(this.maxHp),
+      mp: Math.round(this.mp),
+      maxMp: Math.round(this.maxMp),
+      xp: this.xp,
+      xpToNext: this.xpToNext,
+      level: this.level,
+      elapsedSec: Math.min(this.elapsedSec, this.floor.durationSec),
+      floorDurationSec: this.floor.durationSec,
+      kills: this.kills,
+      eliteKills: this.eliteKills,
+      goldEarned: this.goldEarned,
+      soulsEarned: this.soulsEarned,
+      itemsDropped: this.itemsDropped,
+      runesDropped: this.runesDropped,
+      activeSkills: this.activeSkills.map((s) => ({
+        id: s.def.id,
+        nameKo: s.def.nameKo,
+        nameEn: s.def.nameEn,
+        iconKey: s.def.iconKey,
+        element: s.def.element,
+        level: s.level,
+        cooldownRatio: Math.max(0, Math.min(1, s.cooldownRemaining / s.def.baseCooldown)),
+        totalDamage: s.totalDamage,
+      })),
+      passives: this.passiveSkills.map((p) => ({
+        id: p.def.id,
+        nameKo: p.def.nameKo,
+        nameEn: p.def.nameEn,
+        level: p.level,
+        iconKey: p.def.iconKey,
+      })),
+      dashCooldownRatio: Math.max(0, Math.min(1, this.dashCooldown / 2.4)),
+      boss: bossEntity && bossDef
+        ? {
+            active: true,
+            nameKo: bossDef.nameKo,
+            nameEn: bossDef.nameEn,
+            titleKo: bossDef.titleKo,
+            titleEn: bossDef.titleEn,
+            hp: Math.max(0, Math.round(bossEntity.hp)),
+            maxHp: bossEntity.maxHp,
+          }
+        : null,
+      bannerText: this.bannerText,
+      rerollsLeft: this.rerollsLeft,
+      banishesLeft: this.banishesLeft,
+      blessesLeft: this.blessesLeft,
+    });
+  }
+
+  private finishRun(victory: boolean) {
+    if (this.finished) return;
+    this.finished = true;
+    const clearSouls = victory ? Math.round(8 + this.floor.floor * 2.5) : Math.round(2 + Math.floor(this.kills / 40));
+    const clearGold = victory ? Math.round(45 * this.floor.goldMult) : 0;
+    const heroDef = getHeroDef(this.save.selectedHero);
+
+    const skillDps = [
+      {
+        skillId: 'primary',
+        nameKo: heroDef.primaryAttack.nameKo,
+        nameEn: heroDef.primaryAttack.nameEn,
+        totalDamage: this.primaryDamageTotal,
+        element: heroDef.primaryAttack.element,
+        level: 1,
+      },
+      ...this.activeSkills.map((s) => ({
+        skillId: s.def.id,
+        nameKo: s.def.nameKo,
+        nameEn: s.def.nameEn,
+        totalDamage: s.totalDamage,
+        element: s.def.element,
+        level: s.level,
+      })),
+    ].sort((a, b) => b.totalDamage - a.totalDamage);
+
+    this.callbacks.onRunFinished({
+      victory,
+      floor: this.floor.floor,
+      isChaos: Boolean(this.floor.isChaos),
+      chaosLevel: this.save.chaosLevel,
+      durationSec: Math.round(this.elapsedSec),
+      kills: this.kills,
+      eliteKills: this.eliteKills,
+      bossKilled: this.bossKilled,
+      levelReached: this.level,
+      goldEarned: this.goldEarned + clearGold,
+      soulsEarned: this.soulsEarned + clearSouls,
+      gemDustEarned: this.gemDustEarned + (victory ? 6 : 1),
+      itemsDropped: this.itemsDropped,
+      runesDropped: this.runesDropped,
+      skillDps,
+    });
+  }
+
+  private render() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    if (w === 0 || h === 0) return;
+    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+    }
+
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    // Background
+    ctx.fillStyle = this.floor.theme.floorBg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Camera transform + shake
+    const sx = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
+    const sy = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
+    const camX = this.px - w / 2 + sx;
+    const camY = this.py - h / 2 + sy;
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    // Stone Tile Grid
+    const tileSize = 96;
+    const startX = Math.floor(camX / tileSize) * tileSize;
+    const startY = Math.floor(camY / tileSize) * tileSize;
+    ctx.strokeStyle = this.floor.theme.tileLine;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let x = startX; x < camX + w + tileSize; x += tileSize) {
+      ctx.moveTo(x, camY);
+      ctx.lineTo(x, camY + h);
+    }
+    for (let y = startY; y < camY + h + tileSize; y += tileSize) {
+      ctx.moveTo(camX, y);
+      ctx.lineTo(camX + w, y);
+    }
+    ctx.stroke();
+
+    // Subtle gothic floor runes on deterministic tiles
+    ctx.fillStyle = this.floor.theme.accent + '18';
+    for (let x = startX; x < camX + w + tileSize; x += tileSize * 2) {
+      for (let y = startY; y < camY + h + tileSize; y += tileSize * 2) {
+        if (((x * 13 + y * 7) & 3) === 0) {
+          ctx.beginPath();
+          ctx.arc(x + tileSize * 0.5, y + tileSize * 0.5, 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Ground Zones
+    for (const z of this.zones) {
+      ctx.save();
+      ctx.globalAlpha = z.isEnemy ? 0.45 : 0.28;
+      ctx.fillStyle = z.color;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = z.isEnemy ? 0.85 : 0.65;
+      ctx.strokeStyle = z.color;
+      ctx.lineWidth = z.isEnemy ? 2.5 : 1.5;
+      ctx.stroke();
+      if (z.isEnemy) {
+        const prog = 1 - Math.max(0, z.life / z.maxLife);
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * prog, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Drops (with towering Diablo-style rarity light pillars!)
+    for (const d of this.drops) {
+      const bob = Math.sin(d.bobPhase) * 2.5;
+      if (d.kind === 'item' && (d.rarity === 'legendary' || d.rarity === 'rare' || d.rarity === 'magic')) {
+        const beamH = d.rarity === 'legendary' ? 140 : d.rarity === 'rare' ? 85 : 52;
+        const grad = ctx.createLinearGradient(d.x, d.y, d.x, d.y - beamH);
+        grad.addColorStop(0, d.color + 'cc');
+        grad.addColorStop(1, d.color + '00');
+        ctx.fillStyle = grad;
+        ctx.fillRect(d.x - 6, d.y - beamH, 12, beamH);
+      }
+      ctx.fillStyle = d.color;
+      ctx.beginPath();
+      if (d.kind === 'xp') {
+        ctx.moveTo(d.x, d.y - 6 + bob);
+        ctx.lineTo(d.x + 5, d.y + bob);
+        ctx.lineTo(d.x, d.y + 6 + bob);
+        ctx.lineTo(d.x - 5, d.y + bob);
+        ctx.closePath();
+      } else {
+        ctx.arc(d.x, d.y + bob, d.kind === 'item' ? 8 : 5.5, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      if (d.kind === 'item' && d.item) {
+        ctx.font = '700 11px "Nanum Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = d.color;
+        ctx.fillText(this.lang === 'ko' ? d.item.nameKo : d.item.nameEn, d.x, d.y - 14);
+      }
+    }
+
+    // Enemies
+    for (const e of this.enemies) {
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y + e.radius * 0.78, e.radius * 0.85, e.radius * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Elite / Boss aura
+      if (e.isElite || e.isBoss) {
+        ctx.strokeStyle = e.isBoss ? '#ef4444' : '#f59e0b';
+        ctx.lineWidth = e.isBoss ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius + 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Body
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.slowTimer > 0 ? '#7dd3fc' : e.color;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#090607';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Eyes
+      ctx.fillStyle = e.isBoss ? '#fde047' : '#090607';
+      ctx.beginPath();
+      ctx.arc(e.x - e.radius * 0.3, e.y - 2, e.isBoss ? 4.5 : 2.3, 0, Math.PI * 2);
+      ctx.arc(e.x + e.radius * 0.3, e.y - 2, e.isBoss ? 4.5 : 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Health bar for damaged/elite enemies
+      if (e.hp < e.maxHp && !e.isBoss) {
+        const bw = e.radius * 2;
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 9, bw, 4);
+        ctx.fillStyle = e.isElite ? '#f59e0b' : '#ef4444';
+        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 9, bw * Math.max(0, e.hp / e.maxHp), 4);
+      }
+    }
+
+    // Player Hero
+    const heroDef = getHeroDef(this.save.selectedHero);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(this.px, this.py + 16, 17, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hero glow ring
+    ctx.strokeStyle = heroDef.accentColor + '88';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(this.px, this.py, 21, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Hero body
+    ctx.fillStyle = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 25) % 2 === 0 ? '#ffffff' : heroDef.color;
+    ctx.beginPath();
+    ctx.arc(this.px, this.py, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Facing weapon indicator
+    ctx.strokeStyle = heroDef.accentColor;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(this.px + Math.cos(this.facingAngle) * 10, this.py + Math.sin(this.facingAngle) * 10);
+    ctx.lineTo(this.px + Math.cos(this.facingAngle) * 26, this.py + Math.sin(this.facingAngle) * 26);
+    ctx.stroke();
+
+    // Projectiles
+    for (const p of this.projectiles) {
+      ctx.save();
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // VFX
+    for (const v of this.vfx) {
+      const alpha = Math.max(0, v.life / v.maxLife);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (v.kind === 'slash' && v.radius !== undefined && v.angle !== undefined) {
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, v.radius * 0.72, v.angle - 1.05, v.angle + 1.05);
+        ctx.stroke();
+      } else if (v.kind === 'ring' && v.radius !== undefined) {
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, v.radius * (0.4 + 0.6 * (1 - alpha)), 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (v.kind === 'cone' && v.radius !== undefined && v.angle !== undefined) {
+        ctx.fillStyle = v.color + '66';
+        ctx.beginPath();
+        ctx.moveTo(v.x, v.y);
+        ctx.arc(v.x, v.y, v.radius, v.angle - 0.65, v.angle + 0.65);
+        ctx.closePath();
+        ctx.fill();
+      } else if (v.kind === 'pillar' && v.radius !== undefined) {
+        const grad = ctx.createLinearGradient(v.x, v.y, v.x, v.y - 180);
+        grad.addColorStop(0, v.color + 'dd');
+        grad.addColorStop(1, v.color + '00');
+        ctx.fillStyle = grad;
+        ctx.fillRect(v.x - v.radius * 0.45, v.y - 180, v.radius * 0.9, 180);
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, v.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (v.kind === 'beam' && v.tx !== undefined && v.ty !== undefined) {
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 10 * alpha;
+        ctx.beginPath();
+        ctx.moveTo(v.x, v.y);
+        ctx.lineTo(v.tx, v.ty);
+        ctx.stroke();
+      } else if (v.kind === 'lightning' && v.points && v.points.length > 1) {
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(v.points[0].x, v.points[0].y);
+        for (let k = 1; k < v.points.length; k++) {
+          const midX = (v.points[k - 1].x + v.points[k].x) / 2 + (Math.random() - 0.5) * 18;
+          const midY = (v.points[k - 1].y + v.points[k].y) / 2 + (Math.random() - 0.5) * 18;
+          ctx.lineTo(midX, midY);
+          ctx.lineTo(v.points[k].x, v.points[k].y);
+        }
+        ctx.stroke();
+      } else if (v.kind === 'reaper' && v.radius !== undefined) {
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, v.radius * 0.85, (v.angle || 0) - 1.4, (v.angle || 0) + 1.4);
+        ctx.stroke();
+      } else if (v.kind === 'particle') {
+        ctx.fillStyle = v.color;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, v.radius || 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (v.kind === 'text' && v.text) {
+        ctx.font = v.isCrit ? '800 16px "Cinzel", sans-serif' : '700 13px "Nanum Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.strokeText(v.text, v.x, v.y);
+        ctx.fillStyle = v.color;
+        ctx.fillText(v.text, v.x, v.y);
+      }
+      ctx.restore();
+    }
+
+    ctx.restore(); // camera
+
+    // Atmospheric torchlight radial vignette
+    const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, this.floor.theme.fogColor);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.restore(); // dpr
+  }
+}

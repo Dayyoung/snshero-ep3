@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-11-30 15:30 KST] [`/tower.html` — 『바벨탑: 혼돈의 생존자들』 웹게임 1:1 복제 구현 완료]
+- **원본 역공학 및 에셋 추출 (`/Applications/TowerOfBabel.app`)**:
+  - IL2CPP `global-metadata.dat` + `UnityPy`를 통해 `data.unity3d` 및 Addressables 번들에서 원본 데이터 테이블(`OptionList_v10.1.txt`, `StagePhase_v8.9.txt`, `SoulHearthList_v1.4.txt`, `MonsterTable_v5.7.txt`, `StageLevel_v4.1.txt`, `EquipmentTypeList_v1.5.txt`, `RuneSetList_v1.4.txt` 등 34종), 스킬 아이콘 51종, UI/영웅 아이콘 51종, 장비 아이콘 161종, 룬/보석 아이콘 48종, 전투/보스/UI 효과음 `.mp3` 33종을 최적화 추출(`public/tower-assets/`, 총 ~3.0MB).
+- **구현 내역 (`tower.html`, `vite.config.ts`, `src/tower/`)**:
+  - **엔진 (`src/tower/engine/BattleEngine.ts`)**: 60fps Canvas2D 엔진, WASD/방향키+Space 대시 및 모바일 가상 조이스틱, 24종 액티브 스킬(`Skill1101`~`Skill1604` 물리/화염/냉기/번개/빛/어둠) 및 10종 패시브 스킬, 6막 18층 + 카오스 던전 + 6대 보스(해골왕/지옥꽃/역병늪공주/악몽군주/서리심판관/파멸의뇌제) 텔레그래프 패턴, 디아블로식 전설 빛기둥 드랍, 리롤·축복·제외(Ban) 스킬 드래프트 구현.
+  - **야영지 & 메타 성장 (`src/tower/screens/LobbyScreen.tsx`, `storage.ts`)**: 4개 직업(전사·마법사·무투가·악마사냥꾼), 영혼의 벽난로 스킬 트리, 8부위 장비·강화(+1~+10)·룬 소켓·10종 전설 고유 효과, 제단(Altar) 10종 영구 강화, 상점/유물 도박 상자, 100% `localStorage`(`tower_babel_save_v1`) 영구 저장, 한국어/영어(`?lang=ko|en`) 완벽 지원.
+- **검증 결과**:
+  - `npx tsc --noEmit` (`src/tower` 에러 0건) 및 `npm run build` (`dist/tower.html` 생성 확인) 통과.
+  - Playwright E2E 검증(데스크톱 `1280×800` 및 모바일 `390×844` · `ko`/`en`) 전 시나리오 콘솔 에러 0건, 404 0건, 가로 스크롤 없음, Canvas 렌더링 및 `localStorage` 영속성 확인 완료.
+
 ## [2026-11-26 08:34 KST] [SNSHero - "Catchy Vibe" (Official Music Video) `video (6).mp4` 교체 업로드 및 기존 영상 제거]
 - **원본 파일**: `/Users/dayyoung/Desktop/video (6).mp4` (`1280×720`, `24fps`, `179.58s`, `163 MB`, 오디오 평균 `-17.3 dB` / 피크 `-0.9 dB`)
 - **교체 및 검증 내역**:
@@ -2272,3 +2282,14 @@
 - **검증**:
   - Playwright 인터랙티브 KO/EN 전환 및 모바일(`390×844`) 가로 스크롤 없음(`scrollWidth <= innerWidth`)·콘솔 에러 0건 통과
   - `verify_ko_grid.jpg`, `verify_en_grid.jpg` 및 주요 슬라이스 직접 시각 검수 완료 (`cut05` 금발 발리안 반영, 얼굴 가림 없음, `word-break: keep-all` 어절 줄바꿈 확인)
+
+
+---
+## [2026-11-30 15:10 KST] SNSHero 2D 웹툰 애니메이션 EP11 제작·검수·유튜브 공개 배포 완료
+- **EP11: `The Dagger That Wakes Memory` (`output/studio_anime/snshero_ep11_en/`)**:
+  - 20컷(`cut00`~`cut19`) 키프레임 생성 및 `keyframes_contact_ep11.jpg` 육안 검수 통과 (Kadan, Silia `celia.png` 민트그린 장발/뾰족한 엘프 귀/화이트-에메랄드 의상, Balian, Ignis, Grimli, Gawain, Gorgo, Aila, Ysela 100% 일관성)
+  - Google Flow `Veo 3.1 - Lite` 20클립 생성 + `verify_sync_clips.py --language en` 전 컷 영어 발음·립싱크 통과
+  - `show_subtitles: false`, `bgm_volume: 0.05`, `speech_speed: 1.12` 설정으로 본편(16:9 `1920x1080`, `129.93s`, `mean=-19.2dB`, `max=-1.0dB`) 및 쇼츠(9:16 `1080x1920`) 렌더링 + `verify_contact_full_ep11.jpg` 전 구간 무자막·외모 일관성 최종 확인
+  - 유튜브 `@snshero` 공개 업로드 + `https://snshero.com` 댓글 등록 + 플레이리스트 정렬 확인:
+    - 본편: `https://youtu.be/q-LWcdet1GI` (`PLaC0BkxD80Nk` 11번째)
+    - 쇼츠: `https://www.youtube.com/shorts/Mnwa8oJ0sV0` (`PLZY8bsYRl0sc` 11번째)
