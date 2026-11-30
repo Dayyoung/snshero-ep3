@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-11-30 15:42 KST] [`/tower.html` — 원본 게임 비주얼·텍스처·UI 프레임 100% 전면 적용]
+- **원본 추가 추출 (`public/tower-assets/`)**:
+  - **씬 아트 (`scenes/`, 13종)**: `title_logo.webp`(`Tilte`), `title_bg.webp`(`BackImage`), `title_fg.webp`(`FrontImage`), `hearth_up/bottom.webp`(`FirePlaceUp/Bottom`), `altar_statue.webp`(`AltarY`), `carpet_altar/big.webp`, `elevator_bg/body.webp`, `tower_door.webp`(`Door`), `lobby_wall.webp`, `fire_deco.webp`
+  - **UI 크롬 (`ui/`, 20종)**: `BottomBar`, `SkillOutLine`, `BallDeco`, `LevelUpBar`, `BigMenuButton`, `PopUp`, `PopUpSelect`, `BigFrame_On/Off`, `GaugeBar/Outline`
+  - **전투 타일·영웅·VFX (`tiles/` 15종, `heroes/` 14종, `vfx/` 26종)**: 7막 바닥 타일 패턴(`BackgroundTileA~G`, `CrackedStoneA`), 4종 영웅 합성 파츠(`warrior/wizard/brawler/hunter_body/helmet/weapon`), 스킬/보스 가산 합성 VFX(`FX_MagicCircle`, `AxeAttack`, `FireWave`, `FrostNova`, `LightningBallBig`, `ThunderStrike`, `HolyLight`, `DeadSwamp2`, `BlizzardGround`, `DropItemLight_512_0`)
+- **적용 및 검증**:
+  - `TitleScreen.tsx`, `LobbyScreen.tsx`, `BattleScreen.tsx`, `BattleEngine.ts`, `tower.css` 전반에 원본 텍스처 적용 및 모바일 6스킬 바 1줄 정렬·몬스터 실루엣 개선.
+  - `npx tsc --noEmit` + `npm run build` 통과 및 Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 전 시나리오 콘솔 에러/404 0건 및 시각 검수 완료.
+
 ## [2026-11-30 15:30 KST] [`/tower.html` — 『바벨탑: 혼돈의 생존자들』 웹게임 1:1 복제 구현 완료]
 - **원본 역공학 및 에셋 추출 (`/Applications/TowerOfBabel.app`)**:
   - IL2CPP `global-metadata.dat` + `UnityPy`를 통해 `data.unity3d` 및 Addressables 번들에서 원본 데이터 테이블(`OptionList_v10.1.txt`, `StagePhase_v8.9.txt`, `SoulHearthList_v1.4.txt`, `MonsterTable_v5.7.txt`, `StageLevel_v4.1.txt`, `EquipmentTypeList_v1.5.txt`, `RuneSetList_v1.4.txt` 등 34종), 스킬 아이콘 51종, UI/영웅 아이콘 51종, 장비 아이콘 161종, 룬/보석 아이콘 48종, 전투/보스/UI 효과음 `.mp3` 33종을 최적화 추출(`public/tower-assets/`, 총 ~3.0MB).
@@ -2293,3 +2302,16 @@
   - 유튜브 `@snshero` 공개 업로드 + `https://snshero.com` 댓글 등록 + 플레이리스트 정렬 확인:
     - 본편: `https://youtu.be/q-LWcdet1GI` (`PLaC0BkxD80Nk` 11번째)
     - 쇼츠: `https://www.youtube.com/shorts/Mnwa8oJ0sV0` (`PLZY8bsYRl0sc` 11번째)
+
+---
+## [2026-11-30 15:42 KST] SNSHero 2D 웹툰 애니메이션 EP12 제작·검수·유튜브 공개 배포 완료 (EP13~20 차단 상태 기록)
+- **EP12: `Spring Between Two Graves` (`output/studio_anime/snshero_ep12_en/`)**:
+  - 20컷(`cut00`~`cut19`) 키프레임 및 Google Flow `Veo 3.1 - Lite` 20클립(`sync00.mp4`~`sync19.mp4`) 생성 + `verify_sync_clips.py --language en` 20/20 통과
+  - `show_subtitles: false`, `bgm_volume: 0.05`, `speech_speed: 1.12` 설정으로 본편(`1920x1080`, `30fps`, `129.70s`, `146.32 MB`, `mean=-19.3dB`, `max=-1.0dB`) 및 쇼츠(`1080x1920`, `30fps`, `129.70s`, `113.31 MB`, `mean=-19.3dB`, `max=-1.0dB`) 렌더링
+  - `verify_contact_full_ep12.jpg` + 쇼츠 대표 프레임(`s_00`, `s_01`, `s_14`, `s_19`) 전 구간 무자막·외모 일관성 직접 육안 검수 통과
+  - 유튜브 `@snshero` 공개 업로드 + `https://snshero.com` 댓글 등록 + 플레이리스트 정렬(12/12 `public`) 확인:
+    - 본편: `https://youtu.be/MRQJ1gAU1dw` (`MRQJ1gAU1dw`, 댓글 `Ugyg7V0A2rU4H2W0WeF4AaABAg`, `PLaC0BkxD80Nk` 12번째)
+    - 쇼츠: `https://www.youtube.com/shorts/rG1B77hdgpo` (`rG1B77hdgpo`, 댓글 `UgxSGtBfLNJiOAXMXsx4AaABAg`, `PLZY8bsYRl0sc` 12번째)
+- **EP13~EP20 진행 현황 및 차단 사유**:
+  - 마스터 레퍼런스(`output/studio_anime/_master_refs/`) 20종, `snshero_ep12_en`~`snshero_ep20_en` 디렉터리·BGM 사전 준비 완료 및 `snshero_ep13_en` `project.json` + 키프레임 8/20장(`kf00`~`kf05`, `kf08`, `kf09`) 생성 완료
+  - **차단 사유**: (1) `image-generator` 서브에이전트 할당량 소진(`429 RESOURCE_EXHAUSTED`), (2) Google Flow `ogiZ0b` 요청 시 reCAPTCHA Enterprise 기반 안티봇 차단(`PUBLIC_ERROR_UNUSUAL_ACTIVITY`, `"비정상적인 활동이 감지되었습니다"`) 발생으로 EP13 `kf06`부터 작업 중단 및 사용자 보고

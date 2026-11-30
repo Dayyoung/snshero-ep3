@@ -293,7 +293,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   ];
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-[#090607] text-stone-100 overflow-hidden">
+    <div className="relative w-full h-full flex flex-col tower-camp-bg text-stone-100 overflow-hidden">
+      {/* Ambient Camp Firelight */}
+      <img
+        src="/tower-assets/scenes/fire_deco.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed right-0 bottom-0 w-72 opacity-20 mix-blend-screen"
+      />
       {/* Top Camp Header */}
       <header className="shrink-0 border-b border-[#3d2e24] bg-[#120d10]/95 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 z-20">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -469,14 +476,22 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
 
               {/* Selected Floor Briefing + Enter CTA */}
-              <div className="lg:col-span-5 tower-panel-gold rounded p-4 flex flex-col justify-between">
-                <div>
-                  <div className="text-xs font-bold text-amber-400/90 uppercase tracking-wider">
-                    {lang === 'ko' ? selectedFloorDef.actNameKo : selectedFloorDef.actNameEn}
+              <div className="lg:col-span-5 tower-panel-gold rounded p-4 flex flex-col justify-between relative overflow-hidden">
+                <div className="relative z-10">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="text-xs font-bold text-amber-400/90 uppercase tracking-wider">
+                        {lang === 'ko' ? selectedFloorDef.actNameKo : selectedFloorDef.actNameEn}
+                      </div>
+                      <h3 className="tower-display text-xl font-black text-amber-100 mt-1">
+                        {lang === 'ko' ? selectedFloorDef.nameKo : selectedFloorDef.nameEn}
+                      </h3>
+                    </div>
+                    <div className="relative w-16 h-20 rounded border border-amber-700/50 bg-black/60 overflow-hidden shrink-0 flex items-center justify-center">
+                      <img src="/tower-assets/scenes/elevator_bg.webp" alt="" className="absolute inset-0 w-full h-full object-cover opacity-70" />
+                      <img src="/tower-assets/scenes/tower_door.webp" alt="" className="relative z-10 h-16 object-contain" />
+                    </div>
                   </div>
-                  <h3 className="tower-display text-xl font-black text-amber-100 mt-1">
-                    {lang === 'ko' ? selectedFloorDef.nameKo : selectedFloorDef.nameEn}
-                  </h3>
 
                   <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
                     <div className="p-2.5 rounded bg-black/45 border border-[#32251d]">
@@ -586,9 +601,18 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       );
                     })}
                   </div>
-                  <p className="mt-3 text-xs text-stone-300 leading-relaxed">
-                    {lang === 'ko' ? heroDef.descKo : heroDef.descEn}
-                  </p>
+                  <div className="mt-3 flex items-center gap-3 p-2.5 rounded bg-black/45 border border-[#3a2a1e]">
+                    <div className="relative w-16 h-16 rounded bg-[#0c0809] border border-amber-700/50 flex items-center justify-center shrink-0 overflow-hidden">
+                      <img src={`/tower-assets/heroes/${save.selectedHero}_body.webp`} alt="" className="w-11 h-11 object-contain" />
+                      <img src={`/tower-assets/heroes/${save.selectedHero}_helmet.webp`} alt="" className="absolute top-1 w-8 h-8 object-contain" />
+                      {save.selectedHero !== 'brawler' && (
+                        <img src={`/tower-assets/heroes/${save.selectedHero}_weapon.webp`} alt="" className="absolute right-1 bottom-1 w-7 h-7 object-contain" />
+                      )}
+                    </div>
+                    <p className="text-xs text-stone-300 leading-relaxed">
+                      {lang === 'ko' ? heroDef.descKo : heroDef.descEn}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Live Computed Stats */}
@@ -610,8 +634,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
 
               {/* Soul Hearth Skill Tree */}
-              <div className="lg:col-span-7 tower-panel-gold rounded p-4">
-                <div className="flex items-center justify-between mb-3">
+              <div className="lg:col-span-7 tower-panel-gold rounded p-4 relative overflow-hidden">
+                <img
+                  src="/tower-assets/scenes/hearth_up.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2 top-0 w-44 opacity-25 object-contain"
+                />
+                <div className="relative z-10 flex items-center justify-between mb-3">
                   <div>
                     <h2 className="tower-display text-base sm:text-lg font-bold text-amber-300 flex items-center gap-2">
                       <Flame className="w-5 h-5 text-orange-400" />
@@ -695,11 +725,19 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                           background: rStyle ? rStyle.bg : 'rgba(0,0,0,0.3)',
                         }}
                       >
-                        <div className="w-10 h-10 rounded bg-black/55 border border-stone-700/60 flex items-center justify-center shrink-0 p-1">
+                        <div
+                          className="w-11 h-11 rounded flex items-center justify-center shrink-0 p-1.5"
+                          style={{
+                            backgroundImage: eq
+                              ? `url('/tower-assets/ui/${eq.rarity === 'legendary' ? 'EquipLegendary' : eq.rarity === 'rare' ? 'EquipRare' : eq.rarity === 'magic' ? 'EquipMagic' : 'EquipNormal'}.webp')`
+                              : `url('/tower-assets/ui/EquipEmpty.webp')`,
+                            backgroundSize: '100% 100%',
+                          }}
+                        >
                           {eq ? (
                             <TowerIcon kind="equip" iconKey={eq.iconKey} className="w-full h-full object-contain" />
                           ) : (
-                            <span className="text-[10px] text-stone-600">{SLOT_LABELS[slot][lang]}</span>
+                            <span className="text-[9px] text-stone-500">{SLOT_LABELS[slot][lang]}</span>
                           )}
                         </div>
                         <div className="min-w-0">
@@ -772,7 +810,13 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                           className="p-2.5 rounded border text-left flex items-center gap-2.5 hover:brightness-110 transition cursor-pointer"
                           style={{ borderColor: rStyle.color + '88', background: rStyle.bg }}
                         >
-                          <div className="w-10 h-10 rounded bg-black/60 border border-stone-700/60 flex items-center justify-center shrink-0 p-1">
+                          <div
+                            className="w-11 h-11 rounded flex items-center justify-center shrink-0 p-1.5"
+                            style={{
+                              backgroundImage: `url('/tower-assets/ui/${eq.rarity === 'legendary' ? 'EquipLegendary' : eq.rarity === 'rare' ? 'EquipRare' : eq.rarity === 'magic' ? 'EquipMagic' : 'EquipNormal'}.webp')`,
+                              backgroundSize: '100% 100%',
+                            }}
+                          >
                             <TowerIcon kind="equip" iconKey={eq.iconKey} className="w-full h-full object-contain" />
                           </div>
                           <div className="min-w-0 flex-1">
@@ -801,15 +845,21 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
 
           {/* TAB 4: ALTAR */}
           {tab === 'altar' && (
-            <div className="tower-panel rounded p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                  <h2 className="tower-display text-lg font-bold text-amber-300">
-                    {tr(lang, '고대의 제단 (영구 능력치 강화)', 'Altar of Babel (Permanent Blessings)')}
-                  </h2>
-                  <p className="text-xs text-stone-400">
-                    {tr(lang, '골드를 봉헌하여 모든 영웅에게 적용되는 영구 능력치를 강화합니다.', 'Offer Gold to permanently empower all heroes.')}
-                  </p>
+            <div className="tower-panel rounded p-4 relative overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="relative w-16 h-16 rounded border border-amber-700/60 bg-black/60 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img src="/tower-assets/scenes/carpet_altar.webp" alt="" className="absolute bottom-0 w-full opacity-75" />
+                    <img src="/tower-assets/scenes/altar_statue.webp" alt="" className="relative z-10 h-14 object-contain" />
+                  </div>
+                  <div>
+                    <h2 className="tower-display text-lg font-bold text-amber-300">
+                      {tr(lang, '고대의 제단 (영구 능력치 강화)', 'Altar of Babel (Permanent Blessings)')}
+                    </h2>
+                    <p className="text-xs text-stone-400">
+                      {tr(lang, '골드를 봉헌하여 모든 영웅에게 적용되는 영구 능력치를 강화합니다.', 'Offer Gold to permanently empower all heroes.')}
+                    </p>
+                  </div>
                 </div>
                 <div className="px-3 py-1.5 rounded bg-black/50 border border-amber-700/50 text-xs font-bold text-amber-300">
                   {tr(lang, '보유 골드', 'Gold')}: {save.gold.toLocaleString()}

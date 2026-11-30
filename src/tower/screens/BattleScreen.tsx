@@ -247,12 +247,24 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         )}
       </div>
 
-      {/* BOTTOM GOTHIC HUD (HP Orb, 6 Skills, MP Orb, XP Bar, Dash Button) */}
-      <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-20 px-2.5 sm:px-5 pb-2.5 flex flex-col gap-1.5">
-        <div className="flex items-end justify-between gap-2 max-w-3xl mx-auto w-full">
-          {/* HP Orb */}
-          <div className="flex flex-col items-center shrink-0">
-            <div className="tower-orb w-14 h-14 sm:w-16 sm:h-16">
+      {/* BOTTOM GOTHIC HUD (Original BottomBar + Orbs + SkillOutLine + XP Bar) */}
+      <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-20 px-1.5 sm:px-5 pb-2.5 flex flex-col gap-1.5">
+        <div
+          className="flex items-end justify-between gap-1 sm:gap-2 max-w-3xl mx-auto w-full px-2 sm:px-3 py-2 rounded-t-lg"
+          style={{
+            backgroundImage: "url('/tower-assets/ui/BottomBar.webp')",
+            backgroundSize: '100% 100%',
+          }}
+        >
+          {/* HP Orb with BallDeco */}
+          <div className="relative flex flex-col items-center shrink-0">
+            <img
+              src="/tower-assets/ui/BallDeco.webp"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)] object-contain z-20"
+            />
+            <div className="tower-orb w-11 h-11 sm:w-16 sm:h-16">
               <div
                 className="tower-orb-fill"
                 style={{
@@ -260,29 +272,33 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   background: 'linear-gradient(180deg, #ef4444 0%, #7f1d1d 100%)',
                 }}
               />
-              <div className="relative z-10 w-full h-full flex items-center justify-center text-[11px] font-black text-white drop-shadow">
+              <div className="relative z-10 w-full h-full flex items-center justify-center text-[10px] sm:text-[11px] font-black text-white drop-shadow">
                 {hud?.hp ?? 0}
               </div>
             </div>
           </div>
 
-          {/* 6 Active Skill Slots */}
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
+          {/* 6 Active Skill Slots with SkillOutLine */}
+          <div className="flex items-center justify-center gap-0.5 sm:gap-2 flex-nowrap pb-0.5 sm:pb-1">
             {Array.from({ length: 6 }).map((_, idx) => {
               const sk = hud?.activeSkills[idx];
               return (
                 <div
                   key={idx}
-                  className="relative w-10 h-10 sm:w-12 sm:h-12 rounded tower-panel border-amber-900/70 flex items-center justify-center overflow-hidden"
+                  className="relative w-7 h-7 sm:w-12 sm:h-12 flex items-center justify-center overflow-hidden bg-black/75 shrink-0"
+                  style={{
+                    backgroundImage: "url('/tower-assets/ui/SkillOutLine.webp')",
+                    backgroundSize: '100% 100%',
+                  }}
                 >
                   {sk ? (
                     <>
-                      <TowerIcon kind="skill" iconKey={sk.iconKey} className="w-8 h-8 sm:w-9 sm:h-9 object-contain" />
+                      <TowerIcon kind="skill" iconKey={sk.iconKey} className="w-5 h-5 sm:w-9 sm:h-9 object-contain" />
                       <div
                         className="absolute bottom-0 left-0 right-0 bg-black/65 pointer-events-none"
                         style={{ height: `${sk.cooldownRatio * 100}%` }}
                       />
-                      <span className="absolute bottom-0 right-0.5 text-[9px] font-black text-amber-300 drop-shadow">
+                      <span className="absolute bottom-0 right-0.5 text-[8px] sm:text-[9px] font-black text-amber-300 drop-shadow">
                         {sk.level}
                       </span>
                     </>
@@ -294,14 +310,14 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             })}
           </div>
 
-          {/* Dash Button + MP Orb */}
-          <div className="flex items-end gap-2 shrink-0">
+          {/* Dash Button + MP Orb with BallDeco */}
+          <div className="flex items-end gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => engineRef.current?.triggerDash()}
-              className="pointer-events-auto relative w-12 h-12 sm:w-13 sm:h-13 rounded-full tower-panel-gold flex flex-col items-center justify-center text-[10px] font-black text-amber-200 overflow-hidden cursor-pointer"
+              className="pointer-events-auto relative w-10 h-10 sm:w-13 sm:h-13 rounded-full tower-panel-gold flex flex-col items-center justify-center text-[9px] sm:text-[10px] font-black text-amber-200 overflow-hidden cursor-pointer"
             >
-              <Zap className="w-4 h-4 text-amber-300" />
+              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
               <span>DASH</span>
               {hud && hud.dashCooldownRatio > 0.02 && (
                 <div
@@ -311,16 +327,24 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               )}
             </button>
 
-            <div className="tower-orb w-14 h-14 sm:w-16 sm:h-16">
-              <div
-                className="tower-orb-fill"
-                style={{
-                  height: `${mpPct}%`,
-                  background: 'linear-gradient(180deg, #3b82f6 0%, #1e3a8a 100%)',
-                }}
+            <div className="relative flex flex-col items-center shrink-0">
+              <img
+                src="/tower-assets/ui/BallDeco.webp"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-1.5 w-[calc(100%+12px)] h-[calc(100%+12px)] object-contain z-20"
               />
-              <div className="relative z-10 w-full h-full flex items-center justify-center text-[11px] font-black text-white drop-shadow">
-                {hud?.mp ?? 0}
+              <div className="tower-orb w-11 h-11 sm:w-16 sm:h-16">
+                <div
+                  className="tower-orb-fill"
+                  style={{
+                    height: `${mpPct}%`,
+                    background: 'linear-gradient(180deg, #3b82f6 0%, #1e3a8a 100%)',
+                  }}
+                />
+                <div className="relative z-10 w-full h-full flex items-center justify-center text-[10px] sm:text-[11px] font-black text-white drop-shadow">
+                  {hud?.mp ?? 0}
+                </div>
               </div>
             </div>
           </div>
@@ -339,11 +363,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       {levelUpState && (
         <div className="fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-3 sm:p-5">
           <div className="tower-panel-gold rounded w-full max-w-2xl p-4 sm:p-5 max-h-[92dvh] overflow-y-auto tower-scroll">
-            <div className="text-center mb-4">
-              <div className="text-xs font-bold text-amber-400 uppercase tracking-widest">
+            <div
+              className="text-center mb-4 py-2 px-4 rounded"
+              style={{
+                backgroundImage: "url('/tower-assets/ui/LevelUpBar.webp')",
+                backgroundSize: '100% 100%',
+              }}
+            >
+              <div className="text-xs font-bold text-amber-300 uppercase tracking-widest drop-shadow">
                 LEVEL {hud?.level}
               </div>
-              <h2 className="tower-display text-xl sm:text-2xl font-black text-amber-100">
+              <h2 className="tower-display text-xl sm:text-2xl font-black text-amber-100 drop-shadow">
                 {tr(lang, '운명의 스킬 선택', 'Choose Your Blessing')}
               </h2>
             </div>

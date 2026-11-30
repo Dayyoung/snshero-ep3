@@ -4,10 +4,10 @@
   --tw-bg: #090607;
   --tw-panel: #141013;
   --tw-panel-2: #1c161a;
-  --tw-border: #3d2e24;
-  --tw-border-gold: #9a7432;
-  --tw-gold: #e5b85c;
-  --tw-crimson: #b91c1c;
+  --tw-border: #4a3726;
+  --tw-border-gold: #b88b42;
+  --tw-gold: #eec574;
+  --tw-crimson: #991b1b;
   --tw-text: #f3e8d2;
   --tw-muted: #9e8f7c;
 }
@@ -28,6 +28,11 @@ html, body, #tower-root {
   font-family: 'Nanum Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
   user-select: none;
   -webkit-user-select: none;
+  cursor: url('/tower-assets/ui/Cursor.webp') 4 2, auto;
+}
+
+button, [role="button"], a {
+  cursor: url('/tower-assets/ui/CursorGreen.webp') 4 2, pointer;
 }
 
 .tower-display {
@@ -36,28 +41,38 @@ html, body, #tower-root {
 }
 
 .tower-panel {
-  background: linear-gradient(180deg, rgba(28, 22, 26, 0.96) 0%, rgba(15, 11, 13, 0.98) 100%);
+  background:
+    linear-gradient(180deg, rgba(24, 18, 20, 0.94) 0%, rgba(12, 9, 10, 0.97) 100%);
   border: 1px solid var(--tw-border);
-  box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.08), 0 10px 30px rgba(0, 0, 0, 0.65);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 225, 160, 0.06),
+    inset 0 1px 0 rgba(255, 220, 150, 0.12),
+    0 12px 32px rgba(0, 0, 0, 0.78);
 }
 
 .tower-panel-gold {
-  background: linear-gradient(180deg, rgba(34, 25, 22, 0.97) 0%, rgba(16, 11, 11, 0.99) 100%);
-  border: 1px solid var(--tw-border-gold);
-  box-shadow: inset 0 1px 0 rgba(255, 215, 120, 0.18), 0 0 24px rgba(154, 116, 50, 0.16);
+  background:
+    linear-gradient(180deg, rgba(32, 23, 21, 0.96) 0%, rgba(13, 9, 10, 0.98) 100%);
+  border: 1.5px solid var(--tw-border-gold);
+  box-shadow:
+    inset 0 0 18px rgba(184, 139, 66, 0.14),
+    inset 0 1px 0 rgba(255, 230, 160, 0.22),
+    0 10px 30px rgba(0, 0, 0, 0.85);
 }
 
 .tower-btn-primary {
-  background: linear-gradient(180deg, #991b1b 0%, #5c0d0d 100%);
-  border: 1px solid #d97706;
+  background: url('/tower-assets/ui/BigMenuButton.webp') center/100% 100% no-repeat,
+    linear-gradient(180deg, #921b1b 0%, #4d0b0b 100%);
+  border: 1px solid #c99746;
   color: #fef3c7;
-  box-shadow: inset 0 1px 0 rgba(255, 230, 160, 0.3), 0 4px 14px rgba(185, 28, 28, 0.45);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 160, 0.25), 0 4px 16px rgba(0, 0, 0, 0.65);
   transition: transform 0.1s ease, filter 0.15s ease;
   min-height: 44px;
 }
 
 .tower-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.14);
+  filter: brightness(1.18);
 }
 
 .tower-btn-primary:active:not(:disabled) {
@@ -70,7 +85,7 @@ html, body, #tower-root {
 }
 
 .tower-btn-ghost {
-  background: rgba(255, 240, 210, 0.05);
+  background: rgba(18, 13, 15, 0.82);
   border: 1px solid var(--tw-border);
   color: var(--tw-text);
   min-height: 44px;
@@ -78,8 +93,15 @@ html, body, #tower-root {
 }
 
 .tower-btn-ghost:hover:not(:disabled) {
-  background: rgba(229, 184, 92, 0.12);
+  background: rgba(184, 139, 66, 0.16);
   border-color: var(--tw-border-gold);
+}
+
+.tower-camp-bg {
+  background:
+    radial-gradient(circle at 50% 15%, rgba(180, 60, 20, 0.18) 0%, rgba(10, 7, 8, 0.92) 70%),
+    url('/tower-assets/scenes/lobby_wall.webp') repeat;
+  background-size: auto, 280px 280px;
 }
 
 .tower-scroll::-webkit-scrollbar {
@@ -87,10 +109,10 @@ html, body, #tower-root {
   height: 6px;
 }
 .tower-scroll::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.35);
 }
 .tower-scroll::-webkit-scrollbar-thumb {
-  background: #4b382a;
+  background: #5a422d;
   border-radius: 3px;
 }
 
@@ -99,9 +121,9 @@ html, body, #tower-root {
   position: relative;
   border-radius: 9999px;
   overflow: hidden;
-  border: 2px solid #8a6a35;
-  background: #0c090a;
-  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.8);
+  border: 2px solid #9c7a40;
+  background: #0a0708;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.95), 0 0 16px rgba(0, 0, 0, 0.85);
 }
 
 .tower-orb-fill {
