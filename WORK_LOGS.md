@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-11-30 15:51 KST] [`/tower.html` — 원본 Unity 프리팹 100% 합성 캐릭터·보스·몬스터 스프라이트 전수 적용]
+- **Unity 2D Transform·SpriteRenderer 역공학 합성 (`composite_unity_prefabs.py`)**:
+  - `data.unity3d` 및 Addressables 번들의 `localPosition`, 쿼터니언 회전, `localScale`, `PixelsToUnits`, `Pivot`, `SortingOrder`, `m_Color`를 아핀 변환으로 정밀 합성.
+  - **영웅 4종 (`public/tower-assets/characters/`)**: `hero_warrior.webp`, `hero_wizard.webp`, `hero_brawler.webp`, `hero_hunter.webp`
+  - **보스 6종 (`public/tower-assets/monsters/boss_*.webp`)**: `SkullKing`, `Hellblossom`, `SwampPrincess`, `LordNightmares`, `FrostJudge`, `DoomThunder`
+  - **몬스터 24종 (`public/tower-assets/monsters/mon_*.webp`)**: `102`, `104`, `202`, `302`, `304`, `306`, `308`, `310`, `314`, `317`, `318`, `401`, `402`, `404`, `406`, `502`, `602`, `702`, `802`, `902` 및 정예 4종 (`101_Elite`, `301_Elite`, `501_Elite`, `801_Elite`)
+- **적용 및 검증**:
+  - `BattleEngine.ts`: 도형/실루엣 폴백을 제거하고 전 영웅·전 막 몬스터·전 보스에 100% 원본 합성 스프라이트·방향 반전·피격 플래시·보스 마법진 적용.
+  - `LobbyScreen.tsx`: 직업 선택 카드·영웅 프리뷰·보스 등장 예고 카드에 원본 영웅/보스 스프라이트 적용.
+  - `npx tsc --noEmit` + `npm run build` 통과 및 Playwright 데스크톱·모바일 한·영 E2E 검증(콘솔 에러/404 0건) + 스크린샷 시각 검수 완료.
+
 ## [2026-11-30 15:42 KST] [`/tower.html` — 원본 게임 비주얼·텍스처·UI 프레임 100% 전면 적용]
 - **원본 추가 추출 (`public/tower-assets/`)**:
   - **씬 아트 (`scenes/`, 13종)**: `title_logo.webp`(`Tilte`), `title_bg.webp`(`BackImage`), `title_fg.webp`(`FrontImage`), `hearth_up/bottom.webp`(`FirePlaceUp/Bottom`), `altar_statue.webp`(`AltarY`), `carpet_altar/big.webp`, `elevator_bg/body.webp`, `tower_door.webp`(`Door`), `lobby_wall.webp`, `fire_deco.webp`

@@ -521,15 +521,22 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                   </div>
 
                   {selectedFloorDef.boss ? (
-                    <div className="mt-4 p-3 rounded border border-red-800/70 bg-red-950/30">
-                      <div className="text-[11px] font-bold text-red-400 uppercase">
-                        {tr(lang, '수호 보스 등장 층', 'Boss Encounter')}
-                      </div>
-                      <div className="text-sm font-black text-red-200 mt-0.5">
-                        {lang === 'ko' ? selectedFloorDef.boss.nameKo : selectedFloorDef.boss.nameEn}
-                      </div>
-                      <div className="text-xs text-stone-300 mt-0.5">
-                        {lang === 'ko' ? selectedFloorDef.boss.titleKo : selectedFloorDef.boss.titleEn}
+                    <div className="mt-4 p-3 rounded border border-red-800/70 bg-red-950/30 flex items-center gap-3">
+                      <img
+                        src={`/tower-assets/monsters/boss_${selectedFloorDef.boss.id}.webp`}
+                        alt={lang === 'ko' ? selectedFloorDef.boss.nameKo : selectedFloorDef.boss.nameEn}
+                        className="w-16 h-16 object-contain shrink-0 drop-shadow-[0_0_12px_rgba(239,68,68,0.6)]"
+                      />
+                      <div>
+                        <div className="text-[11px] font-bold text-red-400 uppercase">
+                          {tr(lang, '수호 보스 등장 층', 'Boss Encounter')}
+                        </div>
+                        <div className="text-sm font-black text-red-200 mt-0.5">
+                          {lang === 'ko' ? selectedFloorDef.boss.nameKo : selectedFloorDef.boss.nameEn}
+                        </div>
+                        <div className="text-xs text-stone-300 mt-0.5">
+                          {lang === 'ko' ? selectedFloorDef.boss.titleKo : selectedFloorDef.boss.titleEn}
+                        </div>
                       </div>
                     </div>
                   ) : (
@@ -583,7 +590,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                           }`}
                         >
                           <div className="flex items-center gap-2">
-                            <TowerIcon kind="ui" iconKey={h.iconKey} className="w-9 h-9 object-contain shrink-0" />
+                            <img
+                              src={`/tower-assets/characters/hero_${h.id}.webp`}
+                              alt={lang === 'ko' ? h.nameKo : h.nameEn}
+                              className="w-10 h-10 object-contain shrink-0"
+                            />
                             <div className="min-w-0">
                               <div className="text-xs font-black text-amber-200 truncate">
                                 {lang === 'ko' ? h.nameKo : h.nameEn}
@@ -602,12 +613,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                     })}
                   </div>
                   <div className="mt-3 flex items-center gap-3 p-2.5 rounded bg-black/45 border border-[#3a2a1e]">
-                    <div className="relative w-16 h-16 rounded bg-[#0c0809] border border-amber-700/50 flex items-center justify-center shrink-0 overflow-hidden">
-                      <img src={`/tower-assets/heroes/${save.selectedHero}_body.webp`} alt="" className="w-11 h-11 object-contain" />
-                      <img src={`/tower-assets/heroes/${save.selectedHero}_helmet.webp`} alt="" className="absolute top-1 w-8 h-8 object-contain" />
-                      {save.selectedHero !== 'brawler' && (
-                        <img src={`/tower-assets/heroes/${save.selectedHero}_weapon.webp`} alt="" className="absolute right-1 bottom-1 w-7 h-7 object-contain" />
-                      )}
+                    <div className="relative w-20 h-20 rounded bg-[#0c0809] border border-amber-700/50 flex items-center justify-center shrink-0 overflow-hidden p-1">
+                      <img
+                        src={`/tower-assets/characters/hero_${save.selectedHero}.webp`}
+                        alt={lang === 'ko' ? heroDef.nameKo : heroDef.nameEn}
+                        className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]"
+                      />
                     </div>
                     <p className="text-xs text-stone-300 leading-relaxed">
                       {lang === 'ko' ? heroDef.descKo : heroDef.descEn}

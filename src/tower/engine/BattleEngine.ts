@@ -93,6 +93,7 @@ interface EnemyEntity {
   isElite: boolean;
   isBoss: boolean;
   kind: 'skeleton' | 'imp' | 'crawler' | 'wraith' | 'golem' | 'boss';
+  spriteKey: string;
   color: string;
   accentColor: string;
   hitFlash: number;
@@ -314,11 +315,39 @@ export class BattleEngine {
       tile_storm: '/tower-assets/tiles/BackgroundTileF.webp',
       tile_chaos: '/tower-assets/tiles/BackgroundTileG.webp',
       cracked_stone: '/tower-assets/tiles/CrackedStoneA.webp',
+      hero_full: `/tower-assets/characters/hero_${heroId}.webp`,
       hero_body: `/tower-assets/heroes/${heroId}_body.webp`,
       hero_helmet: `/tower-assets/heroes/${heroId}_helmet.webp`,
       ...(heroId !== 'brawler' ? { hero_weapon: `/tower-assets/heroes/${heroId}_weapon.webp` } : {}),
-      skull_parts: '/tower-assets/heroes/skull_parts.webp',
-      cloak: '/tower-assets/heroes/cloak.webp',
+      boss_SkullKing: '/tower-assets/monsters/boss_SkullKing.webp',
+      boss_Hellblossom: '/tower-assets/monsters/boss_Hellblossom.webp',
+      boss_SwampPrincess: '/tower-assets/monsters/boss_SwampPrincess.webp',
+      boss_LordNightmares: '/tower-assets/monsters/boss_LordNightmares.webp',
+      boss_FrostJudge: '/tower-assets/monsters/boss_FrostJudge.webp',
+      boss_DoomThunder: '/tower-assets/monsters/boss_DoomThunder.webp',
+      mon_102: '/tower-assets/monsters/mon_102.webp',
+      mon_104: '/tower-assets/monsters/mon_104.webp',
+      mon_202: '/tower-assets/monsters/mon_202.webp',
+      mon_301_Elite: '/tower-assets/monsters/mon_301_Elite.webp',
+      mon_302: '/tower-assets/monsters/mon_302.webp',
+      mon_304: '/tower-assets/monsters/mon_304.webp',
+      mon_306: '/tower-assets/monsters/mon_306.webp',
+      mon_308: '/tower-assets/monsters/mon_308.webp',
+      mon_310: '/tower-assets/monsters/mon_310.webp',
+      mon_314: '/tower-assets/monsters/mon_314.webp',
+      mon_317: '/tower-assets/monsters/mon_317.webp',
+      mon_318: '/tower-assets/monsters/mon_318.webp',
+      mon_401: '/tower-assets/monsters/mon_401.webp',
+      mon_402: '/tower-assets/monsters/mon_402.webp',
+      mon_404: '/tower-assets/monsters/mon_404.webp',
+      mon_406: '/tower-assets/monsters/mon_406.webp',
+      mon_501_Elite: '/tower-assets/monsters/mon_501_Elite.webp',
+      mon_502: '/tower-assets/monsters/mon_502.webp',
+      mon_602: '/tower-assets/monsters/mon_602.webp',
+      mon_702: '/tower-assets/monsters/mon_702.webp',
+      mon_801_Elite: '/tower-assets/monsters/mon_801_Elite.webp',
+      mon_802: '/tower-assets/monsters/mon_802.webp',
+      mon_902: '/tower-assets/monsters/mon_902.webp',
       magic_circle: '/tower-assets/vfx/FX_MagicCircle.webp',
       axe_attack: '/tower-assets/vfx/AxeAttack.webp',
       fire_wave: '/tower-assets/vfx/FireWave.webp',
@@ -1147,13 +1176,27 @@ export class BattleEngine {
     };
     const [color, accent] = palette[kind];
 
+    const actSpritePools: Record<number, string[]> = {
+      1: ['mon_102', 'mon_302', 'mon_304', 'mon_306'],
+      2: ['mon_401', 'mon_406', 'mon_702', 'mon_802'],
+      3: ['mon_104', 'mon_202', 'mon_308', 'mon_602'],
+      4: ['mon_310', 'mon_314', 'mon_402', 'mon_502'],
+      5: ['mon_317', 'mon_318', 'mon_404', 'mon_902'],
+      6: ['mon_314', 'mon_502', 'mon_802', 'mon_902'],
+    };
+    const elitePool = ['mon_301_Elite', 'mon_501_Elite', 'mon_801_Elite'];
+    const pool = actSpritePools[this.floor.act] || ['mon_302', 'mon_102', 'mon_401', 'mon_502'];
+    const spriteKey = isElite
+      ? elitePool[Math.floor(Math.random() * elitePool.length)]
+      : pool[Math.floor(Math.random() * pool.length)];
+
     this.enemies.push({
       id: this.nextId++,
       x: this.px + Math.cos(ang) * dist,
       y: this.py + Math.sin(ang) * dist,
       vx: 0,
       vy: 0,
-      radius: isElite ? 22 : kind === 'golem' ? 19 : 14,
+      radius: isElite ? 26 : kind === 'golem' ? 22 : 17,
       hp,
       maxHp: hp,
       speed,
@@ -1161,6 +1204,7 @@ export class BattleEngine {
       isElite,
       isBoss: false,
       kind,
+      spriteKey,
       color: isElite ? '#f59e0b' : color,
       accentColor: isElite ? '#ef4444' : accent,
       hitFlash: 0,
@@ -1196,6 +1240,7 @@ export class BattleEngine {
       isElite: true,
       isBoss: true,
       kind: 'boss',
+      spriteKey: `boss_${b.id}`,
       color: b.color,
       accentColor: b.accentColor,
       hitFlash: 0,
@@ -1858,14 +1903,13 @@ export class BattleEngine {
       }
     }
 
-    // Enemies (with Boss magic circle, Cloak sprites, and dark-gothic silhouettes)
+    // Enemies (100% Real Composited Original Unity Monster & Boss Sprites!)
     const magicCircleImg = this.sprites.get('magic_circle');
-    const cloakImg = this.sprites.get('cloak');
     for (const e of this.enemies) {
       // Shadow
       ctx.fillStyle = 'rgba(0,0,0,0.52)';
       ctx.beginPath();
-      ctx.ellipse(e.x, e.y + e.radius * 0.8, e.radius * 0.88, e.radius * 0.36, 0, 0, Math.PI * 2);
+      ctx.ellipse(e.x, e.y + e.radius * 0.85, e.radius * 0.9, e.radius * 0.36, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Boss Magic Circle & Elite Aura
@@ -1874,99 +1918,39 @@ export class BattleEngine {
         ctx.translate(e.x, e.y);
         ctx.rotate(this.elapsedSec * 0.8);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.55;
+        ctx.globalAlpha = 0.6;
         ctx.drawImage(magicCircleImg, -e.radius * 1.9, -e.radius * 1.9, e.radius * 3.8, e.radius * 3.8);
         ctx.restore();
-      } else if (e.isElite || e.isBoss) {
-        ctx.strokeStyle = e.isBoss ? '#ef4444' : '#f59e0b';
-        ctx.lineWidth = e.isBoss ? 3 : 2;
+      } else if (e.isElite) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(e.x, e.y, e.radius + 5, 0, Math.PI * 2);
+        ctx.arc(e.x, e.y + 4, e.radius + 5, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Monster gothic silhouette / sprite rendering
-      const flip = e.x < this.px ? 1 : -1;
-      if ((e.kind === 'wraith' || e.isBoss) && cloakImg && e.hitFlash <= 0) {
+      // Draw authentic composited monster/boss sprite
+      const mImg = this.sprites.get(e.spriteKey);
+      const flip = e.x < this.px ? -1 : 1; // Unity monsters face left by default; flip=-1 faces right
+      const bob = Math.sin(this.elapsedSec * 8 + e.id) * 2;
+      if (mImg && mImg.complete && mImg.naturalWidth > 0) {
+        const targetH = e.isBoss ? e.radius * 3.1 : e.isElite ? e.radius * 2.75 : e.radius * 2.65;
+        const aspect = mImg.naturalWidth / Math.max(1, mImg.naturalHeight);
+        const targetW = targetH * aspect;
         ctx.save();
-        ctx.translate(e.x, e.y);
+        ctx.translate(e.x, e.y + bob);
         ctx.scale(flip, 1);
-        ctx.drawImage(cloakImg, -e.radius * 1.35, -e.radius * 1.35, e.radius * 2.7, e.radius * 2.7);
-        ctx.restore();
-        if (e.isBoss) {
-          ctx.fillStyle = e.accentColor;
-          ctx.beginPath();
-          ctx.arc(e.x - 8, e.y - 6, 4.5, 0, Math.PI * 2);
-          ctx.arc(e.x + 8, e.y - 6, 4.5, 0, Math.PI * 2);
-          ctx.fill();
+        if (e.hitFlash > 0) {
+          ctx.filter = 'brightness(2.6) contrast(1.4)';
+        } else if (e.slowTimer > 0) {
+          ctx.filter = 'hue-rotate(165deg) saturate(1.4)';
         }
-      } else if (e.kind === 'skeleton') {
-        // Stylized Undead Skeleton Warrior silhouette
-        ctx.save();
-        ctx.translate(e.x, e.y);
-        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.slowTimer > 0 ? '#93c5fd' : '#d6d3d1';
-        ctx.strokeStyle = '#090607';
-        ctx.lineWidth = 2;
-        // Ribcage / torso
-        ctx.beginPath();
-        ctx.roundRect(-e.radius * 0.55, -2, e.radius * 1.1, e.radius * 0.95, 4);
-        ctx.fill();
-        ctx.stroke();
-        // Skull head
-        ctx.beginPath();
-        ctx.arc(0, -e.radius * 0.45, e.radius * 0.65, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        // Eye sockets
-        ctx.fillStyle = e.isElite ? '#f59e0b' : '#1c1917';
-        ctx.beginPath();
-        ctx.arc(-4, -e.radius * 0.45, 2.5, 0, Math.PI * 2);
-        ctx.arc(4, -e.radius * 0.45, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      } else if (e.kind === 'imp') {
-        // Horned Demon Imp silhouette
-        ctx.save();
-        ctx.translate(e.x, e.y);
-        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.slowTimer > 0 ? '#7dd3fc' : '#b91c1c';
-        ctx.strokeStyle = '#090607';
-        ctx.lineWidth = 2;
-        // Horns
-        ctx.beginPath();
-        ctx.moveTo(-8, -8);
-        ctx.lineTo(-14, -20);
-        ctx.lineTo(-2, -12);
-        ctx.moveTo(8, -8);
-        ctx.lineTo(14, -20);
-        ctx.lineTo(2, -12);
-        ctx.fillStyle = '#fde68a';
-        ctx.fill();
-        ctx.stroke();
-        // Body
-        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.slowTimer > 0 ? '#7dd3fc' : '#dc2626';
-        ctx.beginPath();
-        ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(-4.5, -2, 2.6, 0, Math.PI * 2);
-        ctx.arc(4.5, -2, 2.6, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(mImg, -targetW / 2, -targetH * 0.56, targetW, targetH);
         ctx.restore();
       } else {
-        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.slowTimer > 0 ? '#7dd3fc' : e.color;
+        ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
         ctx.beginPath();
         ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#090607';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = e.isBoss ? '#fde047' : '#090607';
-        ctx.beginPath();
-        ctx.arc(e.x - e.radius * 0.3, e.y - 2, e.isBoss ? 4.5 : 2.3, 0, Math.PI * 2);
-        ctx.arc(e.x + e.radius * 0.3, e.y - 2, e.isBoss ? 4.5 : 2.3, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -1974,32 +1958,46 @@ export class BattleEngine {
       if (e.hp < e.maxHp && !e.isBoss) {
         const bw = e.radius * 2;
         ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 9, bw, 4);
+        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 12, bw, 4);
         ctx.fillStyle = e.isElite ? '#f59e0b' : '#ef4444';
-        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 9, bw * Math.max(0, e.hp / e.maxHp), 4);
+        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 12, bw * Math.max(0, e.hp / e.maxHp), 4);
       }
     }
 
-    // Player Hero (Real Extracted Composite Sprite!)
+    // Player Hero (Real Full Composited Original Unity Hero Sprite!)
     const heroDef = getHeroDef(this.save.selectedHero);
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.beginPath();
-    ctx.ellipse(this.px, this.py + 20, 19, 7.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(this.px, this.py + 22, 20, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = heroDef.accentColor + '88';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(this.px, this.py + 4, 24, 0, Math.PI * 2);
+    ctx.arc(this.px, this.py + 6, 25, 0, Math.PI * 2);
     ctx.stroke();
 
+    const heroFullImg = this.sprites.get('hero_full');
     const bodyImg = this.sprites.get('hero_body');
     const helmImg = this.sprites.get('hero_helmet');
     const weapImg = this.sprites.get('hero_weapon');
-    const heroFlip = Math.cos(this.facingAngle) < 0 ? -1 : 1;
+    // Note: Unity Hero sprites face LEFT by default (weapon on left), so flip=-1 faces RIGHT
+    const heroFlip = Math.cos(this.facingAngle) >= 0 ? -1 : 1;
     const bobY = this.isMoving ? Math.sin(this.walkAnimTime) * 3 : 0;
 
-    if (bodyImg && bodyImg.complete && bodyImg.naturalWidth > 0) {
+    if (heroFullImg && heroFullImg.complete && heroFullImg.naturalWidth > 0) {
+      const targetH = 66;
+      const aspect = heroFullImg.naturalWidth / Math.max(1, heroFullImg.naturalHeight);
+      const targetW = targetH * aspect;
+      ctx.save();
+      ctx.translate(this.px, this.py + bobY);
+      ctx.scale(heroFlip, 1);
+      if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 25) % 2 === 0) {
+        ctx.globalAlpha = 0.55;
+      }
+      ctx.drawImage(heroFullImg, -targetW / 2, -targetH * 0.58, targetW, targetH);
+      ctx.restore();
+    } else if (bodyImg && bodyImg.complete && bodyImg.naturalWidth > 0) {
       ctx.save();
       ctx.translate(this.px, this.py + bobY);
       ctx.scale(heroFlip, 1);
