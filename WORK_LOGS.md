@@ -2,6 +2,39 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 06:46 KST] [SNSHero 2D 웹툰 애니메이션 EP16 (`Brothers Before the Ruins`) 본편·쇼츠 제작 · 검수 · 유튜브 공개 배포]
+- **작업 내용**: `snshero_ep16_en/project.json` 기반 EP16 20컷 Veo 3.1-Lite 영어 립싱크/나레이션 생성(20/20 전수 성공) · 무자막(`show_subtitles: false`) · BGM `0.05` · `speech_speed: 1.12` 설정으로 본편(16:9) 및 쇼츠(9:16) 렌더링 및 YouTube 공개 배포 완료. (차기 EP17-CUT00 Flow 생성 시도 시 `"비정상적인 활동이 감지되었습니다"` 차단 발생으로 Flow 작업 즉시 중단)
+- **산출물 및 검증 결과**:
+  - `verify_sync_clips.py --language en`: 20/20 통과 (`dur=7.93s`)
+  - 본편 (`SNSHero_EP16_Brothers_Before_the_Ruins_EN.mp4`): `1920x1080`, `30fps`, `130.53s`, `149M`, `mean_volume: -19.3 dB`, `max_volume: -1.0 dB`
+  - 쇼츠 (`SNSHero_EP16_Brothers_Before_the_Ruins_EN_shorts.mp4`): `1080x1920`, `30fps`, `130.53s`, `115M`, `mean_volume: -19.3 dB`, `max_volume: -1.0 dB`
+  - 컨택트 시트 (`verify_contact_full_ep16.jpg`) 및 쇼츠 프레임 4종(`s_00, s_01, s_14, s_19`) 시각 검수 통과
+- **유튜브 배포 및 플레이리스트**:
+  - 본편(`public`): https://youtu.be/N24y862UFRo (홍보 댓글 `UgxY_KWLF18vvdP7J2l4AaABAg`, `PLaC0BkxD80Nk` `[15]`)
+  - 쇼츠(`public`): https://www.youtube.com/shorts/dec7_NwmVww (홍보 댓글 `UgysVhnoLK7mYAK722Z4AaABAg`, `PLZY8bsYRl0sc` `[15]`)
+  - 양 플레이리스트 EP01~EP16 (`16/16`, `[00]..[15]`) `public` 오름차순 정렬 API 검증 완료
+
+## [2026-12-01 02:58 KST] [SNSHero 2D 웹툰 애니메이션 EP15 (`Night of Serpent and Lion`) 본편·쇼츠 제작 · 검수 · 유튜브 공개 배포]
+- **제작 파이프라인**: `snshero_ep15_en` (Veo 3.1 - Lite 20컷 생성 + Whisper 영문 대사/음성 동기화 `verify_sync_clips.py` 20/20 통과 + `show_subtitles: false`, `bgm_volume: 0.05`, `speech_speed: 1.12`).
+- **품질 검수 결과**:
+  - 본편([SNSHero_EP15_Night_of_Serpent_and_Lion_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep15_en/SNSHero_EP15_Night_of_Serpent_and_Lion_EN.mp4)): `1920x1080`, `30fps`, `133.43s` (`159M`), `mean_volume -19.1 dB` / `max_volume -1.0 dB`.
+  - 쇼츠([SNSHero_EP15_Night_of_Serpent_and_Lion_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep15_en/SNSHero_EP15_Night_of_Serpent_and_Lion_EN_shorts.mp4)): `1080x1920`, `30fps`, `133.43s` (`120M`), `mean_volume -19.1 dB` / `max_volume -1.0 dB`.
+  - 20컷 통합 컨택트 시트([verify_contact_full_ep15.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep15_en/verify_contact_full_ep15.jpg)) 및 쇼츠 프레임(`s_00`, `s_01`, `s_14`, `s_19`) 시각 검수 통과(카단·실리아·레오나르·이그니스 외모·머리색·복장 100% 일관성, 무자막·무텍스트).
+- **유튜브 배포 & 플레이리스트 정렬 (`15/15` 오름차순 `[00]..[14]` 확인)**:
+  - 본편: `https://youtu.be/TaiDMXWuea8` (`public`, 댓글 `UgxUCjgYJJYfGE62uUt4AaABAg`, 플레이리스트 `PLaC0BkxD80Nk` `[14]`)
+  - 쇼츠: `https://www.youtube.com/shorts/L5T9AhvPkgk` (`public`, 댓글 `Ugw0-q8wDnGdMUB-Zw14AaABAg`, 플레이리스트 `PLZY8bsYRl0sc` `[14]`)
+- **참고**: 후속 EP16 `CUT00` 생성 시 Google Flow에서 `"비정상적인 활동이 감지되었습니다"` 차단 메시지가 발생해 사용자 확인 대기 상태로 중단함 (`ep16_kf00..19.jpg` Flow 업로드 및 EP16~18 로컬 컷신/프롬프트 준비 완료, EP19 컷신 `10/20` 완료).
+
+## [2026-12-01 02:33 KST] [SNSHero 2D 웹툰 애니메이션 EP14 (`Guests of the Mist Lake`) 본편·쇼츠 제작 · 검수 · 유튜브 공개 배포]
+- **제작 파이프라인**: `snshero_ep14_en` (Veo 3.1 - Lite 20컷 생성 + Whisper 영문 대사/음성 동기화 `verify_sync_clips.py` 20/20 통과 + `show_subtitles: false`, `bgm_volume: 0.05`, `speech_speed: 1.12`).
+- **품질 검수 결과**:
+  - 본편([SNSHero_EP14_Guests_of_the_Mist_Lake_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep14_en/SNSHero_EP14_Guests_of_the_Mist_Lake_EN.mp4)): `1920x1080`, `30fps`, `133.73s` (`185.25 MB`), `mean_volume -19.3 dB` / `max_volume -0.9 dB`.
+  - 쇼츠([SNSHero_EP14_Guests_of_the_Mist_Lake_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep14_en/SNSHero_EP14_Guests_of_the_Mist_Lake_EN_shorts.mp4)): `1080x1920`, `30fps`, `133.73s` (`140.11 MB`), `mean_volume -19.3 dB` / `max_volume -0.9 dB`.
+  - 20컷 통합 컨택트 시트([verify_contact_full_ep14.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep14_en/verify_contact_full_ep14.jpg)) 및 쇼츠 프레임(`s_00`, `s_01`, `s_14`, `s_19`) 시각 검수 통과(카단·실리아·레오나르·론돌·이그니스 외모 100% 일관성, 무자막·무텍스트).
+- **유튜브 배포 & 플레이리스트 정렬 (`14/14` 오름차순 `[00]..[13]` 확인)**:
+  - 본편: `https://youtu.be/nDnK7N0nP2c` (`public`, 댓글 `UgyjDIy0BJYy4FkgG4x4AaABAg`, 플레이리스트 `PLaC0BkxD80Nk` `[13]`)
+  - 쇼츠: `https://www.youtube.com/shorts/pj1pkeOTUn4` (`public`, 댓글 `UgyEquI-OxEl2EjgiiZ4AaABAg`, 플레이리스트 `PLZY8bsYRl0sc` `[13]`)
+
 ## [2026-11-30 16:16 KST] [`/tower.html` — 전체 몬스터·보스·24종+10종 스킬·아이템/전설 효과 전수조사 및 일괄 수정]
 - **아이템·전설 효과·에셋 경로 정비 ([items.ts](file:///Users/dayyoung/project/snshero/src/tower/data/items.ts), [assetPaths.ts](file:///Users/dayyoung/project/snshero/src/tower/assetPaths.ts))**:
   - `offhand` 기본 아이콘을 `ArmorIcon`으로 수정하고 `assetPaths.ts` UI 매핑을 보강해 누락 없는 아이콘 렌더링 확보.
@@ -2359,3 +2392,16 @@
   1. **16:9 마스터 MV**: `output/studio_anime/theme_song_mv/SNSHero_ThemeSong_MV_16x9.mp4` (`1920×1080`, `30fps`, `5316` 프레임, `177.20s`, H.264 + AAC `192k`, `354 MB`, 자막 없음)
   2. **9:16 세로형 풀버전 MV**: `output/studio_anime/theme_song_mv/SNSHero_ThemeSong_MV_9x16.mp4` (`1080×1920`, `30fps`, `5316` 프레임, `177.20s`, H.264 + AAC `192k`, `235 MB`, 추가 Flow 크레딧 0, `fill`/`cinema` 하이브리드 스마트 리프레이밍, 자막 없음)
   - `final_16x9_grid.jpg` 및 `final_9x16_grid.jpg` 각 6개 구간(`8s, 22s, 52s, 128s, 146s, 172s`) 육안 검수 완료
+
+---
+## [2026-11-30 22:24 KST] SNSHero 2D 웹툰 애니메이션 EP13 (본편 16:9 + 쇼츠 9:16) 제작·검수·유튜브 업로드 완료
+- **작품**: `SNSHero: Kadan's Journey EP13 — Master of the Jade Staff` (`output/studio_anime/snshero_ep13_en/`)
+- **제작 사양**: `Nano Banana 2.1` 20컷 키프레임 + `Veo 3.1 - Lite` 20클립 (`show_subtitles: false`, `bgm_volume: 0.05`, `speech_speed: 1.12`, `language: "en"`)
+- **검증**:
+  - `verify_sync_clips.py --language en`: 20/20 통과 (`sync00.mp4`~`sync19.mp4`, 각 `7.93s`)
+  - 본편 (`SNSHero_EP13_Master_of_the_Jade_Staff_EN.mp4`): `1920x1080`, `30fps`, `132.83s`, `146.67 MB`, `mean_volume: -19.4 dB`, `max_volume: -1.0 dB`
+  - 쇼츠 (`SNSHero_EP13_Master_of_the_Jade_Staff_EN_shorts.mp4`): `1080x1920`, `30fps`, `132.83s`, `119.69 MB`, `mean_volume: -19.4 dB`, `max_volume: -1.0 dB`
+  - `verify_contact_full_ep13.jpg` 20컷 및 쇼츠 4개 구간(`s_00`, `s_01`, `s_14`, `s_19`) 시각 검수 완료 (자막 없음·캐릭터 일관성 100%)
+- **유튜브 업로드 및 플레이리스트 등록 (`@snshero`)**:
+  - **본편 (16:9)**: `NRenJnHduwM` (`https://youtu.be/NRenJnHduwM`, `public`, 댓글 `Ugxxr3UJkDTVAR3kA9h4AaABAg`, 플레이리스트 `PLaC0BkxD80Nk` `[12]`)
+  - **쇼츠 (9:16)**: `KNPUbOXuroM` (`https://www.youtube.com/shorts/KNPUbOXuroM`, `public`, 댓글 `UgyLSqHlsmJbroyh4jJ4AaABAg`, 플레이리스트 `PLZY8bsYRl0sc` `[12]`)
