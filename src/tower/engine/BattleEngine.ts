@@ -105,6 +105,7 @@ interface EnemyEntity {
   eliteCooldown: number;
   bossPatternIdx: number;
   bossPatternTimer: number;
+  attackAnimTimer: number;
   xpValue: number;
 }
 
@@ -227,6 +228,7 @@ export class BattleEngine {
   private dashVx = 0;
   private dashVy = 0;
   private primaryCooldown = 0;
+  private heroAttackAnimTimer = 0;
   private orbitAngle = 0;
   private frostNovaCooldown = 0;
   private lightningStormCooldown = 0;
@@ -336,38 +338,70 @@ export class BattleEngine {
       tile_chaos: '/tower-assets/tiles/BackgroundTileG.webp',
       cracked_stone: '/tower-assets/tiles/CrackedStoneA.webp',
       hero_full: `/tower-assets/characters/hero_${heroId}.webp`,
+      hero_sheet: `/tower-assets/characters/hero_${heroId}_sheet.webp`,
       hero_body: `/tower-assets/heroes/${heroId}_body.webp`,
       hero_helmet: `/tower-assets/heroes/${heroId}_helmet.webp`,
       ...(heroId !== 'brawler' ? { hero_weapon: `/tower-assets/heroes/${heroId}_weapon.webp` } : {}),
       boss_SkullKing: '/tower-assets/monsters/boss_SkullKing.webp',
+      boss_SkullKing_sheet: '/tower-assets/monsters/boss_SkullKing_sheet.webp',
       boss_Hellblossom: '/tower-assets/monsters/boss_Hellblossom.webp',
+      boss_Hellblossom_sheet: '/tower-assets/monsters/boss_Hellblossom_sheet.webp',
       boss_SwampPrincess: '/tower-assets/monsters/boss_SwampPrincess.webp',
+      boss_SwampPrincess_sheet: '/tower-assets/monsters/boss_SwampPrincess_sheet.webp',
       boss_LordNightmares: '/tower-assets/monsters/boss_LordNightmares.webp',
+      boss_LordNightmares_sheet: '/tower-assets/monsters/boss_LordNightmares_sheet.webp',
       boss_FrostJudge: '/tower-assets/monsters/boss_FrostJudge.webp',
+      boss_FrostJudge_sheet: '/tower-assets/monsters/boss_FrostJudge_sheet.webp',
       boss_DoomThunder: '/tower-assets/monsters/boss_DoomThunder.webp',
+      boss_DoomThunder_sheet: '/tower-assets/monsters/boss_DoomThunder_sheet.webp',
+      mon_101_Elite: '/tower-assets/monsters/mon_101_Elite.webp',
+      mon_101_Elite_sheet: '/tower-assets/monsters/mon_101_Elite_sheet.webp',
       mon_102: '/tower-assets/monsters/mon_102.webp',
+      mon_102_sheet: '/tower-assets/monsters/mon_102_sheet.webp',
       mon_104: '/tower-assets/monsters/mon_104.webp',
+      mon_104_sheet: '/tower-assets/monsters/mon_104_sheet.webp',
       mon_202: '/tower-assets/monsters/mon_202.webp',
+      mon_202_sheet: '/tower-assets/monsters/mon_202_sheet.webp',
       mon_301_Elite: '/tower-assets/monsters/mon_301_Elite.webp',
+      mon_301_Elite_sheet: '/tower-assets/monsters/mon_301_Elite_sheet.webp',
       mon_302: '/tower-assets/monsters/mon_302.webp',
+      mon_302_sheet: '/tower-assets/monsters/mon_302_sheet.webp',
       mon_304: '/tower-assets/monsters/mon_304.webp',
+      mon_304_sheet: '/tower-assets/monsters/mon_304_sheet.webp',
       mon_306: '/tower-assets/monsters/mon_306.webp',
+      mon_306_sheet: '/tower-assets/monsters/mon_306_sheet.webp',
       mon_308: '/tower-assets/monsters/mon_308.webp',
+      mon_308_sheet: '/tower-assets/monsters/mon_308_sheet.webp',
       mon_310: '/tower-assets/monsters/mon_310.webp',
+      mon_310_sheet: '/tower-assets/monsters/mon_310_sheet.webp',
       mon_314: '/tower-assets/monsters/mon_314.webp',
+      mon_314_sheet: '/tower-assets/monsters/mon_314_sheet.webp',
       mon_317: '/tower-assets/monsters/mon_317.webp',
+      mon_317_sheet: '/tower-assets/monsters/mon_317_sheet.webp',
       mon_318: '/tower-assets/monsters/mon_318.webp',
+      mon_318_sheet: '/tower-assets/monsters/mon_318_sheet.webp',
       mon_401: '/tower-assets/monsters/mon_401.webp',
+      mon_401_sheet: '/tower-assets/monsters/mon_401_sheet.webp',
       mon_402: '/tower-assets/monsters/mon_402.webp',
+      mon_402_sheet: '/tower-assets/monsters/mon_402_sheet.webp',
       mon_404: '/tower-assets/monsters/mon_404.webp',
+      mon_404_sheet: '/tower-assets/monsters/mon_404_sheet.webp',
       mon_406: '/tower-assets/monsters/mon_406.webp',
+      mon_406_sheet: '/tower-assets/monsters/mon_406_sheet.webp',
       mon_501_Elite: '/tower-assets/monsters/mon_501_Elite.webp',
+      mon_501_Elite_sheet: '/tower-assets/monsters/mon_501_Elite_sheet.webp',
       mon_502: '/tower-assets/monsters/mon_502.webp',
+      mon_502_sheet: '/tower-assets/monsters/mon_502_sheet.webp',
       mon_602: '/tower-assets/monsters/mon_602.webp',
+      mon_602_sheet: '/tower-assets/monsters/mon_602_sheet.webp',
       mon_702: '/tower-assets/monsters/mon_702.webp',
+      mon_702_sheet: '/tower-assets/monsters/mon_702_sheet.webp',
       mon_801_Elite: '/tower-assets/monsters/mon_801_Elite.webp',
+      mon_801_Elite_sheet: '/tower-assets/monsters/mon_801_Elite_sheet.webp',
       mon_802: '/tower-assets/monsters/mon_802.webp',
+      mon_802_sheet: '/tower-assets/monsters/mon_802_sheet.webp',
       mon_902: '/tower-assets/monsters/mon_902.webp',
+      mon_902_sheet: '/tower-assets/monsters/mon_902_sheet.webp',
       magic_circle: '/tower-assets/vfx/FX_MagicCircle.webp',
       axe_attack: '/tower-assets/vfx/AxeAttack.webp',
       fire_tex: '/tower-assets/vfx/Fire.webp',
@@ -647,6 +681,7 @@ export class BattleEngine {
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
     if (this.dashCooldown > 0) this.dashCooldown -= dt;
     if (this.frostNovaCooldown > 0) this.frostNovaCooldown -= dt;
+    if (this.heroAttackAnimTimer > 0) this.heroAttackAnimTimer = Math.max(0, this.heroAttackAnimTimer - dt);
 
     const eff = this.getEffectiveStats();
     this.maxHp = eff.maxHp;
@@ -1068,6 +1103,7 @@ export class BattleEngine {
   }
 
   private firePrimaryAttack(eff: ComputedHeroStats) {
+    this.heroAttackAnimTimer = 0.30;
     const heroDef = getHeroDef(this.save.selectedHero);
     const target = this.findNearestEnemy(heroDef.primaryAttack.range + 40);
     const angle = target ? Math.atan2(target.y - this.py, target.x - this.px) : this.facingAngle;
@@ -1132,6 +1168,7 @@ export class BattleEngine {
   }
 
   private castActiveSkill(sk: ActiveSkillInstance, eff: ComputedHeroStats) {
+    this.heroAttackAnimTimer = Math.max(this.heroAttackAnimTimer, 0.24);
     const lvScale = 1 + (sk.level - 1) * 0.24;
     const dmg = sk.def.baseDamage * lvScale;
     const extraProj = eff.legendaryEffects.has('extra_projectile') ? 1 : 0;
@@ -1456,6 +1493,7 @@ export class BattleEngine {
       eliteCooldown: 3.5,
       bossPatternIdx: 0,
       bossPatternTimer: 3,
+      attackAnimTimer: 0,
       xpValue: isElite ? 16 : 3,
     });
   }
@@ -1492,6 +1530,7 @@ export class BattleEngine {
       eliteCooldown: 2.5,
       bossPatternIdx: 0,
       bossPatternTimer: 2.6,
+      attackAnimTimer: 0,
       xpValue: 120,
     });
 
@@ -1517,6 +1556,7 @@ export class BattleEngine {
 
       if (e.hitFlash > 0) e.hitFlash -= dt;
       if (e.slowTimer > 0) e.slowTimer -= dt;
+      if (e.attackAnimTimer > 0) e.attackAnimTimer = Math.max(0, e.attackAnimTimer - dt);
       if (e.stunTimer > 0) {
         e.stunTimer -= dt;
         continue;
@@ -1574,6 +1614,7 @@ export class BattleEngine {
         e.eliteCooldown -= dt;
         if (e.eliteCooldown <= 0) {
           e.eliteCooldown = e.isElite ? 3.8 : 4.5;
+          e.attackAnimTimer = 0.34;
           const a = Math.atan2(dy, dx);
           this.projectiles.push({
             x: e.x,
@@ -1601,11 +1642,15 @@ export class BattleEngine {
           const pat = pats[e.bossPatternIdx % pats.length];
           e.bossPatternIdx += 1;
           e.bossPatternTimer = 3.1;
+          e.attackAnimTimer = 0.42;
           this.executeBossPattern(e, pat);
         }
       }
 
-      // Contact damage to player
+      // Trigger melee attack swing animation & deal contact damage
+      if (dist < e.radius + 32 && e.attackAnimTimer <= 0) {
+        e.attackAnimTimer = 0.34;
+      }
       if (dist < e.radius + 16 && this.invulnTimer <= 0) {
         this.damagePlayer(e.damage, eff);
       }
@@ -2358,11 +2403,40 @@ export class BattleEngine {
         ctx.stroke();
       }
 
-      // Draw authentic composited monster/boss sprite (zero ctx.filter!)
+      // Draw authentic animated 9-frame monster/boss sprite sheet (Idle/Move/Attack, zero ctx.filter!)
+      const mSheet = this.sprites.get(`${e.spriteKey}_sheet`);
       const mImg = this.sprites.get(e.spriteKey);
       const flip = e.x < this.px ? -1 : 1;
-      const bob = Math.sin(this.elapsedSec * 8 + e.id) * 2;
-      if (mImg && mImg.complete && mImg.naturalWidth > 0) {
+      if (mSheet && mSheet.complete && mSheet.naturalWidth >= 9) {
+        const fw = mSheet.naturalWidth / 9;
+        const fh = mSheet.naturalHeight;
+        const atkDur = e.isBoss ? 0.42 : 0.34;
+        const frame =
+          e.attackAnimTimer > 0
+            ? 5 + Math.min(3, Math.floor((1 - e.attackAnimTimer / atkDur) * 4))
+            : 1 + (Math.floor(this.elapsedSec * 9 + e.id * 1.7) % 4);
+        const hitPop = e.hitFlash > 0 ? 1.08 : 1;
+        const targetH = (e.isBoss ? e.radius * 3.45 : e.isElite ? e.radius * 3.05 : e.radius * 2.95) * hitPop;
+        const aspect = fw / Math.max(1, fh);
+        const targetW = targetH * aspect;
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.scale(flip, 1);
+        if (e.hitFlash > 0) ctx.globalAlpha = 0.85;
+        ctx.drawImage(mSheet, frame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
+        if (e.hitFlash > 0) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.55;
+          ctx.drawImage(mSheet, frame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
+        } else if (e.slowTimer > 0) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.beginPath();
+          ctx.arc(0, 0, e.radius * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (mImg && mImg.complete && mImg.naturalWidth > 0) {
+        const bob = Math.sin(this.elapsedSec * 8 + e.id) * 2;
         const hitPop = e.hitFlash > 0 ? 1.09 : 1;
         const targetH = (e.isBoss ? e.radius * 3.1 : e.isElite ? e.radius * 2.75 : e.radius * 2.65) * hitPop;
         const aspect = mImg.naturalWidth / Math.max(1, mImg.naturalHeight);
@@ -2477,14 +2551,35 @@ export class BattleEngine {
     ctx.arc(this.px, this.py + 6, 25, 0, Math.PI * 2);
     ctx.stroke();
 
+    const heroSheetImg = this.sprites.get('hero_sheet');
     const heroFullImg = this.sprites.get('hero_full');
     const bodyImg = this.sprites.get('hero_body');
     const helmImg = this.sprites.get('hero_helmet');
     const weapImg = this.sprites.get('hero_weapon');
     const heroFlip = Math.cos(this.facingAngle) >= 0 ? -1 : 1;
-    const bobY = this.isMoving ? Math.sin(this.walkAnimTime) * 3 : 0;
+    const bobY = this.isMoving ? Math.sin(this.walkAnimTime) * 2.5 : 0;
 
-    if (heroFullImg && heroFullImg.complete && heroFullImg.naturalWidth > 0) {
+    if (heroSheetImg && heroSheetImg.complete && heroSheetImg.naturalWidth >= 9) {
+      const fw = heroSheetImg.naturalWidth / 9;
+      const fh = heroSheetImg.naturalHeight;
+      const heroFrame =
+        this.heroAttackAnimTimer > 0
+          ? 5 + Math.min(3, Math.floor((1 - this.heroAttackAnimTimer / 0.30) * 4))
+          : this.isMoving
+            ? 1 + (Math.floor(this.walkAnimTime * 0.9) % 4)
+            : 0;
+      const targetH = 78;
+      const aspect = fw / Math.max(1, fh);
+      const targetW = targetH * aspect;
+      ctx.save();
+      ctx.translate(this.px, this.py + (this.heroAttackAnimTimer > 0 ? 0 : bobY));
+      ctx.scale(heroFlip, 1);
+      if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 25) % 2 === 0) {
+        ctx.globalAlpha = 0.55;
+      }
+      ctx.drawImage(heroSheetImg, heroFrame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
+      ctx.restore();
+    } else if (heroFullImg && heroFullImg.complete && heroFullImg.naturalWidth > 0) {
       const targetH = 66;
       const aspect = heroFullImg.naturalWidth / Math.max(1, heroFullImg.naturalHeight);
       const targetW = targetH * aspect;

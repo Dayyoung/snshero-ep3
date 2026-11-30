@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 09:00 KST] [`/tower.html` — 영웅·몬스터·보스 이동/공격 9프레임 애니메이션 시트 적용 및 모바일 상시 가상 조이스틱 구현]
+- **원본 Unity AnimationClip 기반 9프레임(대기·이동4·공격4) 스프라이트 시트 추출 (`extract_animated_sheets.py`)**:
+  - `data.unity3d` 및 Addressables 번들의 `m_StreamedClip` / `m_ConstantClip` 본 트랜스폼 커브를 디코딩해 영웅 4종(`hero_*_sheet.webp`), 보스 6종(`boss_*_sheet.webp`), 몬스터 24종(`mon_*_sheet.webp`) 전수 생성(공격 클립 미보유 몬스터는 뼈대 계층 기반 4프레임 돌진/휘두르기 포즈 합성).
+- **이동·공격 프레임 전환 연동 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - `heroAttackAnimTimer` 및 `EnemyEntity.attackAnimTimer`를 도입해 이동(`1~4`번 프레임)·공격/스킬/보스패턴(`5~8`번 프레임)·대기(`0`번 프레임)를 실시간 슬라이싱 렌더링하고 누락돼 있던 `mon_101_Elite` 프리로드도 함께 보강.
+- **모바일 상시 가상 조이스틱 및 터치 반응성 수정 ([BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
+  - 비동기 React state 참조로 이동 입력이 누락되던 기존 핸들러를 동기식 `joyRef` + `pointerId` 멀티터치 필터·`touch-none`·모달 진입 자동 리셋으로 전면 교체.
+  - 모바일 뷰포트(`md:hidden`) 하단 HUD 위 중앙에 112×112 상시 노출 고정 조이스틱(`[data-testid="mobile-joystick"]`)을 추가하고 플레이필드 전체 플로팅 터치도 동시 지원.
+- **검증 결과**:
+  - `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`(`dist/tower.html` 정상 빌드), Playwright `Desktop-KO`(116 FPS)·`Desktop-EN`(115 FPS)·`Mobile-KO`(120 FPS)·`Mobile-EN`(120 FPS) 전 항목 에러/404 0건 및 모바일 조이스틱 상시 노출·드래그/릴리즈 정상 작동 확인.
+
 ## [2026-12-01 06:46 KST] [SNSHero 2D 웹툰 애니메이션 EP16 (`Brothers Before the Ruins`) 본편·쇼츠 제작 · 검수 · 유튜브 공개 배포]
 - **작업 내용**: `snshero_ep16_en/project.json` 기반 EP16 20컷 Veo 3.1-Lite 영어 립싱크/나레이션 생성(20/20 전수 성공) · 무자막(`show_subtitles: false`) · BGM `0.05` · `speech_speed: 1.12` 설정으로 본편(16:9) 및 쇼츠(9:16) 렌더링 및 YouTube 공개 배포 완료. (차기 EP17-CUT00 Flow 생성 시도 시 `"비정상적인 활동이 감지되었습니다"` 차단 발생으로 Flow 작업 즉시 중단)
 - **산출물 및 검증 결과**:

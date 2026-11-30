@@ -39,14 +39,37 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [result, setResult] = useState<RunResultSummary | null>(null);
   const [equippedLootUids, setEquippedLootUids] = useState<Set<string>>(new Set());
 
-  // Touch Virtual Joystick state
-  const [joyVisual, setJoyVisual] = useState<{ active: boolean; ox: number; oy: number; cx: number; cy: number }>({
+  // Touch Virtual Joystick state (sync ref for rock-solid multi-touch & 0-lag response + knob visual)
+  const joyRef = useRef<{
+    active: boolean;
+    pointerId: number | null;
+    ox: number;
+    oy: number;
+    mode: 'fixed' | 'floating';
+  }>({
     active: false,
+    pointerId: null,
     ox: 0,
     oy: 0,
-    cx: 0,
-    cy: 0,
+    mode: 'fixed',
   });
+  const [joyKnob, setJoyKnob] = useState<{ active: boolean; dx: number; dy: number; mode: 'fixed' | 'floating'; ox: number; oy: number }>({
+    active: false,
+    dx: 0,
+    dy: 0,
+    mode: 'fixed',
+    ox: 0,
+    oy: 0,
+  });
+
+  // Reset joystick cleanly whenever modal/pause interrupts battle
+  useEffect(() => {
+    if (paused || levelUpState || result) {
+      joyRef.current = { active: false, pointerId: null, ox: 0, oy: 0, mode: 'fixed' };
+      setJoyKnob({ active: false, dx: 0, dy: 0, mode: 'fixed', ox: 0, oy: 0 });
+      engineRef.current?.setJoystick(0, 0);
+    }
+  }, [paused, levelUpState, result]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -133,27 +156,66 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     return `${m}:${rem.toString().padStart(2, '0')}`;
   };
 
-  // Virtual joystick pointer handlers on canvas overlay
-  const handleJoyStart = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (paused || levelUpState || result) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setJoyVisual({ active: true, ox: e.clientX, oy: e.clientY, cx: e.clientX, cy: e.clientY });
-  };
-  const handleJoyMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!joyVisual.active) return;
-    const dx = e.clientX - joyVisual.ox;
-    const dy = e.clientY - joyVisual.oy;
-    const maxR = 46;
-    const dist = Math.hypot(dx, dy);
+  // Virtual joystick pointer handlers (synchronous ref + multi-touch pointerId filtering)
+  const updateJoyFromPoint = (clientX: number, clientY: number) => {
+    const { ox, oy, mode } = joyRef.current;
+    const rawDx = clientX - ox;
+    const rawDy = clientY - oy;
+    const maxR = 42;
+    const dist = Math.hypot(rawDx, rawDy);
     const clamped = Math.min(maxR, dist);
-    const ang = Math.atan2(dy, dx);
-    const cx = joyVisual.ox + Math.cos(ang) * clamped;
-    const cy = joyVisual.oy + Math.sin(ang) * clamped;
-    setJoyVisual((prev) => ({ ...prev, cx, cy }));
-    engineRef.current?.setJoystick((Math.cos(ang) * clamped) / maxR, (Math.sin(ang) * clamped) / maxR);
+    const ang = Math.atan2(rawDy, rawDx);
+    const dx = dist > 1 ? Math.cos(ang) * clamped : 0;
+    const dy = dist > 1 ? Math.sin(ang) * clamped : 0;
+    setJoyKnob({ active: true, dx, dy, mode, ox, oy });
+    engineRef.current?.setJoystick(dx / maxR, dy / maxR);
   };
-  const handleJoyEnd = () => {
-    setJoyVisual({ active: false, ox: 0, oy: 0, cx: 0, cy: 0 });
+
+  const handleFixedJoyStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (paused || levelUpState || result) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ox = rect.left + rect.width / 2;
+    const oy = rect.top + rect.height / 2;
+    joyRef.current = { active: true, pointerId: e.pointerId, ox, oy, mode: 'fixed' };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Synthetic pointer events in tests may omit active pointer capture
+    }
+    updateJoyFromPoint(e.clientX, e.clientY);
+  };
+
+  const handleFloatingJoyStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (paused || levelUpState || result) return;
+    if (joyRef.current.active) return;
+    e.preventDefault();
+    joyRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      ox: e.clientX,
+      oy: e.clientY,
+      mode: 'floating',
+    };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Synthetic pointer events fallback
+    }
+    setJoyKnob({ active: true, dx: 0, dy: 0, mode: 'floating', ox: e.clientX, oy: e.clientY });
+  };
+
+  const handleJoyMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!joyRef.current.active || joyRef.current.pointerId !== e.pointerId) return;
+    e.preventDefault();
+    updateJoyFromPoint(e.clientX, e.clientY);
+  };
+
+  const handleJoyEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!joyRef.current.active || joyRef.current.pointerId !== e.pointerId) return;
+    joyRef.current = { active: false, pointerId: null, ox: 0, oy: 0, mode: 'fixed' };
+    setJoyKnob({ active: false, dx: 0, dy: 0, mode: 'fixed', ox: 0, oy: 0 });
     engineRef.current?.setJoystick(0, 0);
   };
 
@@ -162,28 +224,62 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const xpPct = hud ? Math.max(0, Math.min(100, (hud.xp / Math.max(1, hud.xpToNext)) * 100)) : 0;
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#090607] select-none">
+    <div className="relative w-full h-full overflow-hidden bg-[#090607] select-none touch-none">
       {/* 60fps Game Canvas */}
-      <canvas ref={canvasRef} className="w-full h-full block" />
+      <canvas ref={canvasRef} className="w-full h-full block touch-none" />
 
-      {/* Left-half Invisible Touch Joystick Pad */}
+      {/* Playfield Floating Touch Joystick Pad (works anywhere above bottom HUD) */}
       <div
-        className="absolute inset-y-16 left-0 w-1/2 z-10 touch-none"
-        onPointerDown={handleJoyStart}
+        className="absolute inset-x-0 top-16 bottom-[88px] z-10 touch-none"
+        onPointerDown={handleFloatingJoyStart}
         onPointerMove={handleJoyMove}
         onPointerUp={handleJoyEnd}
         onPointerCancel={handleJoyEnd}
+        onLostPointerCapture={handleJoyEnd}
       />
 
-      {/* Visual Joystick Indicator */}
-      {joyVisual.active && (
+      {/* Desktop / Playfield Floating Visual Joystick Indicator (when dragging outside fixed pad) */}
+      {joyKnob.active && joyKnob.mode === 'floating' && (
         <div
-          className="pointer-events-none fixed z-20 w-24 h-24 -ml-12 -mt-12 rounded-full border-2 border-amber-400/50 bg-black/30"
-          style={{ left: joyVisual.ox, top: joyVisual.oy }}
+          className="pointer-events-none fixed z-20 w-24 h-24 -ml-12 -mt-12 rounded-full border-2 border-amber-400/55 bg-black/35"
+          style={{ left: joyKnob.ox, top: joyKnob.oy }}
         >
           <div
-            className="absolute w-10 h-10 -ml-5 -mt-5 rounded-full bg-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.8)]"
-            style={{ left: 48 + (joyVisual.cx - joyVisual.ox), top: 48 + (joyVisual.cy - joyVisual.oy) }}
+            className="absolute w-10 h-10 -ml-5 -mt-5 rounded-full bg-amber-400/85 shadow-[0_0_12px_rgba(251,191,36,0.85)]"
+            style={{ left: 48 + joyKnob.dx, top: 48 + joyKnob.dy }}
+          />
+        </div>
+      )}
+
+      {/* Always-Visible Mobile Virtual Joystick (centered above bottom HUD on < md screens) */}
+      {!paused && !levelUpState && !result && (
+        <div
+          data-testid="mobile-joystick"
+          role="application"
+          aria-label={tr(lang, '이동 가상 조이스틱', 'Movement Virtual Joystick')}
+          onPointerDown={handleFixedJoyStart}
+          onPointerMove={handleJoyMove}
+          onPointerUp={handleJoyEnd}
+          onPointerCancel={handleJoyEnd}
+          onLostPointerCapture={handleJoyEnd}
+          className={`md:hidden fixed bottom-[92px] left-1/2 -translate-x-1/2 z-20 w-28 h-28 rounded-full touch-none select-none flex items-center justify-center transition-opacity ${
+            joyKnob.active ? 'opacity-100 border-amber-300/90 bg-black/55' : 'opacity-85 border-amber-500/55 bg-black/40'
+          } border-2 shadow-[0_0_18px_rgba(0,0,0,0.75)]`}
+        >
+          {/* Subtle Inner Crosshair & 4-Way Ticks */}
+          <div className="pointer-events-none absolute inset-2 rounded-full border border-amber-400/25" />
+          <span className="pointer-events-none absolute top-1.5 text-[9px] text-amber-300/60 font-bold">▲</span>
+          <span className="pointer-events-none absolute bottom-1.5 text-[9px] text-amber-300/60 font-bold">▼</span>
+          <span className="pointer-events-none absolute left-2 text-[9px] text-amber-300/60 font-bold">◀</span>
+          <span className="pointer-events-none absolute right-2 text-[9px] text-amber-300/60 font-bold">▶</span>
+
+          {/* Movable Thumb Stick */}
+          <div
+            data-testid="mobile-joystick-knob"
+            className="pointer-events-none w-12 h-12 rounded-full border-2 border-amber-200/90 bg-gradient-to-b from-amber-400 to-amber-600 shadow-[0_0_14px_rgba(251,191,36,0.85)]"
+            style={{
+              transform: `translate3d(${joyKnob.dx}px, ${joyKnob.dy}px, 0)`,
+            }}
           />
         </div>
       )}
