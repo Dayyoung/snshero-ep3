@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-11-30 16:00 KST] [`/tower.html` — 칼 궤적 수정 · 24종 스킬 VFX 강화 · SpatialGrid 120fps 성능 최적화]
+- **칼/도끼 궤적 수정 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - `AxeAttack.webp` 중심 오프셋·방향 반전(`sweepRot + Math.PI`)을 교정하고 플레이어 위치를 추종하는 회전 스윕 + 백색 코어/속성 아크 궤적 및 치명타 `BloodSpark` 임팩트 적용.
+- **24종 스킬 및 투사체 원본 VFX 전면 강화**:
+  - `ThunderStrike.webp` 2×2 시트 프레임 슬라이싱, `HolyLight.webp` 수직 기둥 회전 + `CrossLight.webp`, `BeamCross.webp` 십자 성광선, `Fire.webp`·`IceBomb.webp`·`RageLight.webp`·`PoisonProjectile.webp` 투사체 텍스처, `FireWave`·`FrostNova`·`LightningWave`·`ArcaneExplosion`·`RageRock`·`DeadSwamp2`·`BlizzardGround`·`FX_MagicCircle` 및 이중 패스 연쇄 번개 적용.
+- **고밀도 적 웨이브 성능 최적화**:
+  - 프레임당 `ctx.filter`·`ctx.shadowBlur` 전면 제거, `96px` 셀 `SpatialGrid` 공간 해시 도입(이웃 분리·투사체 충돌·AoE O(1) 조회), 뷰포트 프러스텀 컬링, 비네트 그라데이션 캐싱, XP 젬 자동 병합 및 DPR 상한(`1.5`) 적용.
+  - Playwright 실측 결과 데스크톱(`1280×800`) 및 모바일(`390×844`) 환경 모두 **120~121 FPS**, 콘솔 에러/404 0건 확인.
+
 ## [2026-11-30 15:51 KST] [`/tower.html` — 원본 Unity 프리팹 100% 합성 캐릭터·보스·몬스터 스프라이트 전수 적용]
 - **Unity 2D Transform·SpriteRenderer 역공학 합성 (`composite_unity_prefabs.py`)**:
   - `data.unity3d` 및 Addressables 번들의 `localPosition`, 쿼터니언 회전, `localScale`, `PixelsToUnits`, `Pivot`, `SortingOrder`, `m_Color`를 아핀 변환으로 정밀 합성.

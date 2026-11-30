@@ -161,6 +161,7 @@ interface VisualEffect {
   text?: string;
   isCrit?: boolean;
   points?: { x: number; y: number }[];
+  vfxStyle?: 'fire' | 'ice' | 'lightning' | 'light' | 'dark' | 'rock' | 'blood';
 }
 
 interface DropEntity {
@@ -259,6 +260,11 @@ export class BattleEngine {
   private bannerTimer = 0;
   private sprites = new Map<string, HTMLImageElement>();
   private tilePatterns = new Map<string, CanvasPattern | null>();
+  private spatialGrid = new Map<number, EnemyEntity[]>();
+  private readonly gridCellSize = 96;
+  private vignetteGrad: CanvasGradient | null = null;
+  private vignetteW = 0;
+  private vignetteH = 0;
   private isMoving = false;
   private walkAnimTime = 0;
 
@@ -350,15 +356,27 @@ export class BattleEngine {
       mon_902: '/tower-assets/monsters/mon_902.webp',
       magic_circle: '/tower-assets/vfx/FX_MagicCircle.webp',
       axe_attack: '/tower-assets/vfx/AxeAttack.webp',
+      fire_tex: '/tower-assets/vfx/Fire.webp',
       fire_wave: '/tower-assets/vfx/FireWave.webp',
       frost_nova: '/tower-assets/vfx/FrostNova.webp',
+      ice_bomb: '/tower-assets/vfx/IceBomb.webp',
+      ice_beam: '/tower-assets/vfx/IceBeam.webp',
       thunder_strike: '/tower-assets/vfx/ThunderStrike.webp',
+      lightning_wave: '/tower-assets/vfx/LightningWave.webp',
+      chain_lightning: '/tower-assets/vfx/ChainLightning.webp',
       holy_light: '/tower-assets/vfx/HolyLight.webp',
+      beam_cross: '/tower-assets/vfx/BeamCross.webp',
+      cross_light: '/tower-assets/vfx/CrossLight.webp',
+      rage_light: '/tower-assets/vfx/RageLight.webp',
       dead_swamp: '/tower-assets/vfx/DeadSwamp2.webp',
       blizzard_ground: '/tower-assets/vfx/BlizzardGround.webp',
       rage_rock: '/tower-assets/vfx/RageRock.webp',
       arcane_explosion: '/tower-assets/vfx/ArcaneExplosion.webp',
       lightning_ball: '/tower-assets/vfx/LightningBallBig.webp',
+      poison_proj: '/tower-assets/vfx/PoisonProjectile.webp',
+      boss_spear: '/tower-assets/vfx/Boss_LightningSpear.webp',
+      blood_spark: '/tower-assets/vfx/BloodSpark.webp',
+      appear_smoke: '/tower-assets/vfx/AppearSmoke.webp',
       dagger_vfx: '/tower-assets/vfx/Dagger.webp',
       drop_light: '/tower-assets/vfx/DropItemLight_512_0.webp',
     };
@@ -550,7 +568,47 @@ export class BattleEngine {
     return s;
   }
 
+  private rebuildSpatialGrid() {
+    this.spatialGrid.clear();
+    const cs = this.gridCellSize;
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (e.hp <= 0) continue;
+      const cx = Math.floor(e.x / cs);
+      const cy = Math.floor(e.y / cs);
+      const key = ((cx + 2048) << 12) | ((cy + 2048) & 0xfff);
+      let bucket = this.spatialGrid.get(key);
+      if (!bucket) {
+        bucket = [];
+        this.spatialGrid.set(key, bucket);
+      }
+      bucket.push(e);
+    }
+  }
+
+  private queryEnemies(x: number, y: number, radius: number): EnemyEntity[] {
+    const cs = this.gridCellSize;
+    const minX = Math.floor((x - radius) / cs);
+    const maxX = Math.floor((x + radius) / cs);
+    const minY = Math.floor((y - radius) / cs);
+    const maxY = Math.floor((y + radius) / cs);
+    const result: EnemyEntity[] = [];
+    for (let cx = minX; cx <= maxX; cx++) {
+      for (let cy = minY; cy <= maxY; cy++) {
+        const key = ((cx + 2048) << 12) | ((cy + 2048) & 0xfff);
+        const bucket = this.spatialGrid.get(key);
+        if (bucket) {
+          for (let k = 0; k < bucket.length; k++) {
+            result.push(bucket[k]);
+          }
+        }
+      }
+    }
+    return result;
+  }
+
   private update(dt: number) {
+    this.rebuildSpatialGrid();
     this.elapsedSec += dt;
     if (this.bannerTimer > 0) {
       this.bannerTimer -= dt;
@@ -722,7 +780,7 @@ export class BattleEngine {
       this.primaryDamageTotal += amount;
     }
 
-    if (this.save.settings.showDamageNumbers && this.vfx.length < 220) {
+    if (this.save.settings.showDamageNumbers && this.vfx.length < 130) {
       this.vfx.push({
         kind: 'text',
         x: target.x + (Math.random() - 0.5) * 18,
@@ -730,8 +788,20 @@ export class BattleEngine {
         color: isCrit ? '#fde047' : element === 'fire' ? '#fb923c' : element === 'ice' ? '#7dd3fc' : element === 'lightning' ? '#fef08a' : element === 'dark' ? '#d8b4fe' : '#f8fafc',
         text: isCrit ? `${amount}!` : `${amount}`,
         isCrit,
-        life: 0.55,
-        maxLife: 0.55,
+        life: 0.52,
+        maxLife: 0.52,
+      });
+    }
+    if (isCrit && this.vfx.length < 130) {
+      this.vfx.push({
+        kind: 'ring',
+        x: target.x,
+        y: target.y,
+        radius: 26,
+        color: '#ef4444',
+        vfxStyle: 'blood',
+        life: 0.18,
+        maxLife: 0.18,
       });
     }
 
@@ -754,17 +824,35 @@ export class BattleEngine {
       }
     }
 
-    // XP gem
-    this.drops.push({
-      id: this.nextId++,
-      x: e.x,
-      y: e.y,
-      kind: 'xp',
-      value: e.xpValue,
-      color: e.isElite ? '#facc15' : '#38bdf8',
-      life: 45,
-      bobPhase: Math.random() * 6,
-    });
+    // XP gem (merge excess gems when drops > 95 to keep 60fps smooth)
+    if (this.drops.length > 95) {
+      const existingXp = this.drops.find((d) => d.kind === 'xp');
+      if (existingXp) {
+        existingXp.value += e.xpValue;
+      } else {
+        this.drops.push({
+          id: this.nextId++,
+          x: e.x,
+          y: e.y,
+          kind: 'xp',
+          value: e.xpValue,
+          color: e.isElite ? '#facc15' : '#38bdf8',
+          life: 45,
+          bobPhase: Math.random() * 6,
+        });
+      }
+    } else {
+      this.drops.push({
+        id: this.nextId++,
+        x: e.x,
+        y: e.y,
+        kind: 'xp',
+        value: e.xpValue,
+        color: e.isElite ? '#facc15' : '#38bdf8',
+        life: 45,
+        bobPhase: Math.random() * 6,
+      });
+    }
 
     // Gold coin
     if (Math.random() < (e.isElite ? 1 : 0.34)) {
@@ -863,20 +951,23 @@ export class BattleEngine {
         angle,
         radius: range,
         color: heroDef.accentColor,
-        life: 0.18,
-        maxLife: 0.18,
+        life: 0.22,
+        maxLife: 0.22,
       });
       towerAudio.playSfx(this.save.selectedHero === 'warrior' ? 'WarriorSFX_AxeThrow' : 'BrawlerSFX_Fist', 140);
-      for (const e of this.enemies) {
+      const nearby = this.queryEnemies(this.px, this.py, range + 34);
+      for (let i = 0; i < nearby.length; i++) {
+        const e = nearby[i];
         if (e.hp <= 0) continue;
         const dx = e.x - this.px;
         const dy = e.y - this.py;
-        const dist = Math.hypot(dx, dy);
-        if (dist <= range + e.radius) {
+        const d2 = dx * dx + dy * dy;
+        const maxR = range + e.radius;
+        if (d2 <= maxR * maxR) {
           let diff = Math.atan2(dy, dx) - angle;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          if (Math.abs(diff) <= halfArc || dist < 42) {
+          if (Math.abs(diff) <= halfArc || d2 < 1764) {
             this.damageEnemy(e, 28, heroDef.primaryAttack.element, eff, undefined, 14);
           }
         }
@@ -980,11 +1071,22 @@ export class BattleEngine {
         const tx = pick ? pick.x + (Math.random() - 0.5) * 45 : this.px + (Math.random() - 0.5) * 220;
         const ty = pick ? pick.y + (Math.random() - 0.5) * 45 : this.py + (Math.random() - 0.5) * 220;
         const rad = sk.def.baseRadius + sk.level * 4;
-        this.vfx.push({ kind: 'pillar', x: tx, y: ty, radius: rad, color: sk.def.color, life: 0.42, maxLife: 0.42 });
+        const style: VisualEffect['vfxStyle'] =
+          b === 'rage_rock'
+            ? 'rock'
+            : b === 'meteor'
+              ? 'fire'
+              : b === 'icicle_rain'
+                ? 'ice'
+                : b === 'lightning_spark'
+                  ? 'lightning'
+                  : 'light';
+        this.vfx.push({ kind: 'pillar', x: tx, y: ty, radius: rad, color: sk.def.color, vfxStyle: style, life: 0.44, maxLife: 0.44 });
         if (b === 'meteor' || b === 'rage_rock') this.triggerShake(0.14, 5);
         if (b === 'meteor') towerAudio.playSfx('FireExplosion', 180);
-        for (const e of this.enemies) {
-          if (e.hp > 0 && Math.hypot(e.x - tx, e.y - ty) <= rad + e.radius) {
+        const aoeHit = this.queryEnemies(tx, ty, rad + 36);
+        for (const e of aoeHit) {
+          if (e.hp > 0 && (e.x - tx) ** 2 + (e.y - ty) ** 2 <= (rad + e.radius) ** 2) {
             this.damageEnemy(e, dmg, sk.def.element, eff, sk.def.id, b === 'rage_rock' ? 22 : 0);
             if (b === 'lightning_spark') e.stunTimer = Math.max(e.stunTimer, 0.45);
             if (b === 'icicle_rain') e.slowTimer = Math.max(e.slowTimer, 2.0);
@@ -1128,9 +1230,9 @@ export class BattleEngine {
       const rad = sk.def.baseRadius + sk.level * 6;
       const tx = target ? target.x : this.px;
       const ty = target ? target.y : this.py;
-      this.vfx.push({ kind: 'ring', x: tx, y: ty, radius: rad, color: '#c084fc', life: 0.35, maxLife: 0.35 });
-      for (const e of this.enemies) {
-        if (e.hp > 0 && Math.hypot(e.x - tx, e.y - ty) <= rad + e.radius) {
+      this.vfx.push({ kind: 'ring', x: tx, y: ty, radius: rad, color: '#c084fc', vfxStyle: 'dark', life: 0.38, maxLife: 0.38 });
+      for (const e of this.queryEnemies(tx, ty, rad + 36)) {
+        if (e.hp > 0 && (e.x - tx) ** 2 + (e.y - ty) ** 2 <= (rad + e.radius) ** 2) {
           e.cursed = true;
           this.damageEnemy(e, dmg * 0.7, 'dark', eff, sk.def.id);
         }
@@ -1139,9 +1241,9 @@ export class BattleEngine {
       const rx = target ? target.x : this.px + Math.cos(aimAngle) * 110;
       const ry = target ? target.y : this.py + Math.sin(aimAngle) * 110;
       const rad = sk.def.baseRadius + sk.level * 6;
-      this.vfx.push({ kind: 'reaper', x: rx, y: ry, radius: rad, angle: aimAngle, color: '#a855f7', life: 0.45, maxLife: 0.45 });
-      for (const e of this.enemies) {
-        if (e.hp > 0 && Math.hypot(e.x - rx, e.y - ry) <= rad + e.radius) {
+      this.vfx.push({ kind: 'reaper', x: rx, y: ry, radius: rad, angle: aimAngle, color: '#a855f7', vfxStyle: 'dark', life: 0.45, maxLife: 0.45 });
+      for (const e of this.queryEnemies(rx, ry, rad + 36)) {
+        if (e.hp > 0 && (e.x - rx) ** 2 + (e.y - ry) ** 2 <= (rad + e.radius) ** 2) {
           this.damageEnemy(e, dmg, 'dark', eff, sk.def.id, 18);
         }
       }
@@ -1298,18 +1400,25 @@ export class BattleEngine {
       e.x += (dx / dist) * spd * dt;
       e.y += (dy / dist) * spd * dt;
 
-      // Soft separation
-      if (i > 0) {
-        const other = this.enemies[(i + 7) % this.enemies.length];
-        if (other && other !== e) {
-          const sx = e.x - other.x;
-          const sy = e.y - other.y;
-          const sd = Math.hypot(sx, sy);
-          const minD = e.radius + other.radius;
-          if (sd > 0.1 && sd < minD) {
-            const push = (minD - sd) * 0.4;
-            e.x += (sx / sd) * push;
-            e.y += (sy / sd) * push;
+      // Fast O(1) spatial-grid neighbor separation
+      const neighbors = this.queryEnemies(e.x, e.y, e.radius * 2.2);
+      for (let k = 0; k < neighbors.length; k++) {
+        const other = neighbors[k];
+        if (other.id <= e.id) continue;
+        const sx = e.x - other.x;
+        const sy = e.y - other.y;
+        const sd2 = sx * sx + sy * sy;
+        const minD = e.radius + other.radius;
+        if (sd2 > 0.05 && sd2 < minD * minD) {
+          const sd = Math.sqrt(sd2);
+          const push = (minD - sd) * 0.35;
+          const nx = (sx / sd) * push;
+          const ny = (sy / sd) * push;
+          e.x += nx;
+          e.y += ny;
+          if (!other.isBoss) {
+            other.x -= nx;
+            other.y -= ny;
           }
         }
       }
@@ -1470,8 +1579,10 @@ export class BattleEngine {
         p.tickTimer = (p.tickTimer || 0) - dt;
         if (p.tickTimer <= 0) {
           p.tickTimer = 0.36;
-          for (const e of this.enemies) {
-            if (e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= (p.aoeRadius || 100)) {
+          const rad = p.aoeRadius || 100;
+          const near = this.queryEnemies(p.x, p.y, rad + 36);
+          for (const e of near) {
+            if (e.hp > 0 && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 <= rad * rad) {
               this.damageEnemy(e, p.damage * 0.55, 'lightning', eff, p.skillId);
             }
           }
@@ -1479,16 +1590,29 @@ export class BattleEngine {
         continue;
       }
 
-      // Hit check against enemies
-      for (const e of this.enemies) {
+      // Fast Spatial-Grid hit check against enemies
+      const candidates = this.queryEnemies(p.x, p.y, p.radius + 48);
+      for (let c = 0; c < candidates.length; c++) {
+        const e = candidates[c];
         if (e.hp <= 0 || p.hitIds.has(e.id)) continue;
-        if (Math.hypot(e.x - p.x, e.y - p.y) <= p.radius + e.radius) {
+        const hitR = p.radius + e.radius;
+        if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 <= hitR * hitR) {
           p.hitIds.add(e.id);
           if (p.kind === 'fireball' || p.kind === 'ice_ball') {
             const rad = p.aoeRadius || 76;
-            this.vfx.push({ kind: 'ring', x: p.x, y: p.y, radius: rad, color: p.color, life: 0.25, maxLife: 0.25 });
-            for (const other of this.enemies) {
-              if (other.hp > 0 && Math.hypot(other.x - p.x, other.y - p.y) <= rad + other.radius) {
+            this.vfx.push({
+              kind: 'ring',
+              x: p.x,
+              y: p.y,
+              radius: rad,
+              color: p.color,
+              vfxStyle: p.kind === 'ice_ball' ? 'ice' : 'fire',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            const blastTargets = this.queryEnemies(p.x, p.y, rad + 36);
+            for (const other of blastTargets) {
+              if (other.hp > 0 && (other.x - p.x) ** 2 + (other.y - p.y) ** 2 <= (rad + other.radius) ** 2) {
                 this.damageEnemy(other, p.damage, p.element, eff, p.skillId);
                 if (p.kind === 'ice_ball') other.slowTimer = Math.max(other.slowTimer, 2.2);
               }
@@ -1534,8 +1658,12 @@ export class BattleEngine {
       z.tickTimer -= dt;
       if (z.tickTimer <= 0) {
         z.tickTimer = z.tickInterval;
-        for (const e of this.enemies) {
-          if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {
+        if (z.kind === 'lightning_totem') {
+          this.vfx.push({ kind: 'ring', x: z.x, y: z.y, radius: z.radius, color: '#fde047', vfxStyle: 'lightning', life: 0.3, maxLife: 0.3 });
+        }
+        const inZone = this.queryEnemies(z.x, z.y, z.radius + 36);
+        for (const e of inZone) {
+          if (e.hp > 0 && (e.x - z.x) ** 2 + (e.y - z.y) ** 2 <= (z.radius + e.radius) ** 2) {
             this.damageEnemy(e, z.damage * 0.45, z.element, eff, z.skillId, z.kind === 'sanctuary' ? 12 : 0);
             if (z.kind === 'blizzard' || z.kind === 'dead_swamp') e.slowTimer = Math.max(e.slowTimer, 1.2);
             if (z.kind === 'dark_tornado') {
@@ -1748,7 +1876,7 @@ export class BattleEngine {
   }
 
   private render() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
     if (w === 0 || h === 0) return;
@@ -1770,6 +1898,10 @@ export class BattleEngine {
     const sy = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
     const camX = this.px - w / 2 + sx;
     const camY = this.py - h / 2 + sy;
+    const minVX = camX - 110;
+    const maxVX = camX + w + 110;
+    const minVY = camY - 110;
+    const maxVY = camY + h + 110;
 
     ctx.save();
     ctx.translate(-camX, -camY);
@@ -1810,24 +1942,28 @@ export class BattleEngine {
       ctx.stroke();
     }
 
-    // Cracked stone decals & glowing runes
+    // Cracked stone decals
     const tileSize = 192;
     const startX = Math.floor(camX / tileSize) * tileSize;
     const startY = Math.floor(camY / tileSize) * tileSize;
     const crackImg = this.sprites.get('cracked_stone');
-    for (let x = startX; x < camX + w + tileSize; x += tileSize) {
-      for (let y = startY; y < camY + h + tileSize; y += tileSize) {
-        if (((x * 13 + y * 7) & 3) === 0 && crackImg) {
-          ctx.save();
-          ctx.globalAlpha = 0.32;
-          ctx.drawImage(crackImg, x + 24, y + 24, 92, 92);
-          ctx.restore();
+    if (crackImg) {
+      ctx.save();
+      ctx.globalAlpha = 0.32;
+      for (let x = startX; x < camX + w + tileSize; x += tileSize) {
+        for (let y = startY; y < camY + h + tileSize; y += tileSize) {
+          if (((x * 13 + y * 7) & 3) === 0) {
+            ctx.drawImage(crackImg, x + 24, y + 24, 92, 92);
+          }
         }
       }
+      ctx.restore();
     }
 
-    // Ground Zones (with extracted VFX decals)
+    // Ground Zones (with extracted VFX decals + culling)
+    const magicCircleImg = this.sprites.get('magic_circle');
     for (const z of this.zones) {
+      if (z.x + z.radius < minVX || z.x - z.radius > maxVX || z.y + z.radius < minVY || z.y - z.radius > maxVY) continue;
       ctx.save();
       const zoneImg =
         z.kind === 'dead_swamp'
@@ -1835,38 +1971,48 @@ export class BattleEngine {
           : z.kind === 'blizzard'
             ? this.sprites.get('blizzard_ground')
             : z.kind === 'sanctuary'
-              ? this.sprites.get('magic_circle')
+              ? magicCircleImg
               : z.kind === 'meteor_fire'
                 ? this.sprites.get('fire_wave')
-                : undefined;
+                : z.kind === 'dark_tornado'
+                  ? this.sprites.get('arcane_explosion')
+                  : z.kind === 'lightning_totem'
+                    ? this.sprites.get('lightning_wave')
+                    : undefined;
       if (zoneImg && !z.isEnemy) {
-        ctx.globalAlpha = 0.55;
-        ctx.drawImage(zoneImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
+        ctx.globalCompositeOperation = z.kind === 'sanctuary' || z.kind === 'dark_tornado' || z.kind === 'lightning_totem' ? 'lighter' : 'source-over';
+        ctx.globalAlpha = 0.65;
+        if (z.kind === 'sanctuary' || z.kind === 'dark_tornado') {
+          ctx.translate(z.x, z.y);
+          ctx.rotate(this.elapsedSec * (z.kind === 'dark_tornado' ? 3.5 : 0.9));
+          ctx.drawImage(zoneImg, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
+        } else {
+          ctx.drawImage(zoneImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
+        }
       } else {
-        ctx.globalAlpha = z.isEnemy ? 0.45 : 0.28;
+        ctx.globalAlpha = z.isEnemy ? 0.42 : 0.26;
         ctx.fillStyle = z.color;
         ctx.beginPath();
         ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
         ctx.fill();
-      }
-      ctx.globalAlpha = z.isEnemy ? 0.85 : 0.65;
-      ctx.strokeStyle = z.color;
-      ctx.lineWidth = z.isEnemy ? 2.5 : 1.5;
-      ctx.beginPath();
-      ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
-      ctx.stroke();
-      if (z.isEnemy) {
-        const prog = 1 - Math.max(0, z.life / z.maxLife);
-        ctx.beginPath();
-        ctx.arc(z.x, z.y, z.radius * prog, 0, Math.PI * 2);
+        ctx.globalAlpha = z.isEnemy ? 0.85 : 0.65;
+        ctx.strokeStyle = z.color;
+        ctx.lineWidth = z.isEnemy ? 2.5 : 1.5;
         ctx.stroke();
+        if (z.isEnemy) {
+          const prog = 1 - Math.max(0, z.life / z.maxLife);
+          ctx.beginPath();
+          ctx.arc(z.x, z.y, z.radius * prog, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
 
-    // Drops (with towering Diablo-style rarity light pillars + extracted DropItemLight!)
+    // Drops (culled + Diablo rarity pillars)
     const dropLightImg = this.sprites.get('drop_light');
     for (const d of this.drops) {
+      if (d.x < minVX || d.x > maxVX || d.y < minVY || d.y > maxVY) continue;
       const bob = Math.sin(d.bobPhase) * 2.5;
       if (d.kind === 'item' && (d.rarity === 'legendary' || d.rarity === 'rare' || d.rarity === 'magic')) {
         const beamH = d.rarity === 'legendary' ? 150 : d.rarity === 'rare' ? 95 : 58;
@@ -1903,11 +2049,12 @@ export class BattleEngine {
       }
     }
 
-    // Enemies (100% Real Composited Original Unity Monster & Boss Sprites!)
-    const magicCircleImg = this.sprites.get('magic_circle');
+    // Enemies (100% Real Sprites + Viewport Culling + ZERO ctx.filter for locked 60fps!)
     for (const e of this.enemies) {
+      if (e.x < minVX || e.x > maxVX || e.y < minVY || e.y > maxVY) continue;
+
       // Shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      ctx.fillStyle = 'rgba(0,0,0,0.48)';
       ctx.beginPath();
       ctx.ellipse(e.x, e.y + e.radius * 0.85, e.radius * 0.9, e.radius * 0.36, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1923,29 +2070,36 @@ export class BattleEngine {
         ctx.restore();
       } else if (e.isElite) {
         ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(e.x, e.y + 4, e.radius + 5, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Draw authentic composited monster/boss sprite
+      // Draw authentic composited monster/boss sprite (zero ctx.filter!)
       const mImg = this.sprites.get(e.spriteKey);
-      const flip = e.x < this.px ? -1 : 1; // Unity monsters face left by default; flip=-1 faces right
+      const flip = e.x < this.px ? -1 : 1;
       const bob = Math.sin(this.elapsedSec * 8 + e.id) * 2;
       if (mImg && mImg.complete && mImg.naturalWidth > 0) {
-        const targetH = e.isBoss ? e.radius * 3.1 : e.isElite ? e.radius * 2.75 : e.radius * 2.65;
+        const hitPop = e.hitFlash > 0 ? 1.09 : 1;
+        const targetH = (e.isBoss ? e.radius * 3.1 : e.isElite ? e.radius * 2.75 : e.radius * 2.65) * hitPop;
         const aspect = mImg.naturalWidth / Math.max(1, mImg.naturalHeight);
         const targetW = targetH * aspect;
         ctx.save();
         ctx.translate(e.x, e.y + bob);
         ctx.scale(flip, 1);
-        if (e.hitFlash > 0) {
-          ctx.filter = 'brightness(2.6) contrast(1.4)';
-        } else if (e.slowTimer > 0) {
-          ctx.filter = 'hue-rotate(165deg) saturate(1.4)';
-        }
+        if (e.hitFlash > 0) ctx.globalAlpha = 0.85;
         ctx.drawImage(mImg, -targetW / 2, -targetH * 0.56, targetW, targetH);
+        if (e.hitFlash > 0) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.55;
+          ctx.drawImage(mImg, -targetW / 2, -targetH * 0.56, targetW, targetH);
+        } else if (e.slowTimer > 0) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.beginPath();
+          ctx.arc(0, 0, e.radius * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       } else {
         ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
@@ -1961,6 +2115,32 @@ export class BattleEngine {
         ctx.fillRect(e.x - bw / 2, e.y - e.radius - 12, bw, 4);
         ctx.fillStyle = e.isElite ? '#f59e0b' : '#ef4444';
         ctx.fillRect(e.x - bw / 2, e.y - e.radius - 12, bw * Math.max(0, e.hp / e.maxHp), 4);
+      }
+    }
+
+    // Orbiting Hammers Visual (Skill1102)
+    const hammerSk = this.activeSkills.find((s) => s.def.behavior === 'hammer_orbit');
+    if (hammerSk) {
+      const hCount = 2 + Math.floor(hammerSk.level / 2);
+      const hRad = hammerSk.def.baseRadius + hammerSk.level * 6;
+      const axeImgRef = this.sprites.get('axe_attack');
+      for (let i = 0; i < hCount; i++) {
+        const ha = this.orbitAngle + (i * Math.PI * 2) / hCount;
+        const hx = this.px + Math.cos(ha) * hRad;
+        const hy = this.py + Math.sin(ha) * hRad;
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(ha * 2.5);
+        if (axeImgRef) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(axeImgRef, -20, -20, 40, 40);
+        }
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-9, -6, 18, 12);
+        ctx.strokeRect(-9, -6, 18, 12);
+        ctx.restore();
       }
     }
 
@@ -1981,7 +2161,6 @@ export class BattleEngine {
     const bodyImg = this.sprites.get('hero_body');
     const helmImg = this.sprites.get('hero_helmet');
     const weapImg = this.sprites.get('hero_weapon');
-    // Note: Unity Hero sprites face LEFT by default (weapon on left), so flip=-1 faces RIGHT
     const heroFlip = Math.cos(this.facingAngle) >= 0 ? -1 : 1;
     const bobY = this.isMoving ? Math.sin(this.walkAnimTime) * 3 : 0;
 
@@ -2012,32 +2191,52 @@ export class BattleEngine {
         ctx.drawImage(weapImg, 6, -24, 34, 34);
       }
       ctx.restore();
-    } else {
-      ctx.fillStyle = this.invulnTimer > 0 && Math.floor(this.invulnTimer * 25) % 2 === 0 ? '#ffffff' : heroDef.color;
-      ctx.beginPath();
-      ctx.arc(this.px, this.py, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
     }
 
-    // Projectiles (with extracted sprites for LightningBall / Dagger)
+    // Projectiles (All extracted textures + zero shadowBlur!)
     const lbImg = this.sprites.get('lightning_ball');
     const dagImg = this.sprites.get('dagger_vfx');
+    const fireTex = this.sprites.get('fire_tex');
+    const iceBombTex = this.sprites.get('ice_bomb');
+    const rageLightTex = this.sprites.get('rage_light');
+    const poisonTex = this.sprites.get('poison_proj');
+
     for (const p of this.projectiles) {
+      if (p.x < minVX || p.x > maxVX || p.y < minVY || p.y > maxVY) continue;
+      const ang = Math.atan2(p.vy, p.vx);
       ctx.save();
       if (p.kind === 'lightning_ball' && lbImg) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(lbImg, p.x - 24, p.y - 24, 48, 48);
-      } else if (p.kind === 'dagger' && dagImg) {
         ctx.translate(p.x, p.y);
-        ctx.rotate(Math.atan2(p.vy, p.vx) + Math.PI / 4);
-        ctx.drawImage(dagImg, -12, -12, 24, 24);
+        ctx.rotate(this.elapsedSec * 7);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(lbImg, -24, -24, 48, 48);
+      } else if ((p.kind === 'dagger' || p.kind === 'saw') && dagImg) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.kind === 'saw' ? this.elapsedSec * 18 : ang + Math.PI / 4);
+        const sz = p.kind === 'saw' ? 34 : 26;
+        ctx.drawImage(dagImg, -sz / 2, -sz / 2, sz, sz);
+      } else if ((p.kind === 'fireball' || p.kind === 'phoenix') && fireTex) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.globalCompositeOperation = 'lighter';
+        const sz = p.kind === 'phoenix' ? 74 : 36;
+        ctx.drawImage(fireTex, -sz / 2, -sz / 2, sz, sz);
+      } else if (p.kind === 'ice_ball' && iceBombTex) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(this.elapsedSec * 5);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(iceBombTex, -22, -22, 44, 44);
+      } else if ((p.kind === 'rage_light' || p.kind === 'ice_arrow' || p.kind === 'bolt') && rageLightTex) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(rageLightTex, -22, -11, 44, 22);
+      } else if (p.kind === 'enemy_orb' && poisonTex) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang);
+        ctx.drawImage(poisonTex, -14, -14, 28, 28);
       } else {
         ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 10;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fill();
@@ -2045,91 +2244,180 @@ export class BattleEngine {
       ctx.restore();
     }
 
-    // VFX (with additive extracted textures)
+    // VFX (Fixed centered sweeping sword/axe arc + flashy 24-skill textures!)
     const axeImg = this.sprites.get('axe_attack');
     const fireWaveImg = this.sprites.get('fire_wave');
     const frostNovaImg = this.sprites.get('frost_nova');
     const holyLightImg = this.sprites.get('holy_light');
+    const crossLightImg = this.sprites.get('cross_light');
+    const beamCrossImg = this.sprites.get('beam_cross');
     const thunderImg = this.sprites.get('thunder_strike');
+    const lightningWaveImg = this.sprites.get('lightning_wave');
+    const arcaneExpImg = this.sprites.get('arcane_explosion');
+    const rageRockImg = this.sprites.get('rage_rock');
+    const bloodSparkImg = this.sprites.get('blood_spark');
 
     for (const v of this.vfx) {
+      if (v.x < minVX - 180 || v.x > maxVX + 180 || v.y < minVY - 180 || v.y > maxVY + 180) continue;
       const alpha = Math.max(0, v.life / v.maxLife);
+      const prog = 1 - alpha;
       ctx.save();
       ctx.globalAlpha = alpha;
+
       if (v.kind === 'slash' && v.radius !== undefined && v.angle !== undefined) {
+        // Follow player cleanly & sweep crescent centered on hero in exact attack angle!
+        const cx = this.px;
+        const cy = this.py;
+        const sweepRot = v.angle + (prog - 0.5) * 0.95;
         if (axeImg) {
-          ctx.translate(v.x, v.y);
-          ctx.rotate(v.angle);
+          ctx.save();
+          ctx.translate(cx, cy);
+          // AxeAttack.webp crescent lies on -X, so +Math.PI aligns crescent peak with sweepRot!
+          ctx.rotate(sweepRot + Math.PI);
           ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(axeImg, 0, -v.radius * 0.65, v.radius * 0.95, v.radius * 1.3);
-        } else {
-          ctx.strokeStyle = v.color;
-          ctx.lineWidth = 8;
-          ctx.beginPath();
-          ctx.arc(v.x, v.y, v.radius * 0.72, v.angle - 1.05, v.angle + 1.05);
-          ctx.stroke();
+          const sz = v.radius * 1.85;
+          ctx.drawImage(axeImg, -sz * 0.52, -sz * 0.5, sz, sz);
+          ctx.restore();
         }
+        // Crisp glowing outer & white inner swing arc
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 10 * alpha + 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, v.radius * 0.78, sweepRot - 1.05, sweepRot + 0.55);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.5 * alpha;
+        ctx.beginPath();
+        ctx.arc(cx, cy, v.radius * 0.82, sweepRot - 0.85, sweepRot + 0.65);
+        ctx.stroke();
       } else if (v.kind === 'ring' && v.radius !== undefined) {
-        const ringSprite = v.color.includes('38bd') || v.color.includes('22d3') ? frostNovaImg : fireWaveImg;
+        const ringSprite =
+          v.vfxStyle === 'blood'
+            ? bloodSparkImg
+            : v.vfxStyle === 'ice'
+              ? frostNovaImg
+              : v.vfxStyle === 'lightning'
+                ? lightningWaveImg
+                : v.vfxStyle === 'dark'
+                  ? arcaneExpImg
+                  : fireWaveImg;
         if (ringSprite) {
           ctx.globalCompositeOperation = 'lighter';
-          const rCur = v.radius * (0.55 + 0.5 * (1 - alpha));
+          const rCur = v.radius * (0.45 + 0.62 * prog);
           ctx.drawImage(ringSprite, v.x - rCur, v.y - rCur, rCur * 2, rCur * 2);
         } else {
           ctx.strokeStyle = v.color;
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(v.x, v.y, v.radius * (0.4 + 0.6 * (1 - alpha)), 0, Math.PI * 2);
+          ctx.arc(v.x, v.y, v.radius * (0.4 + 0.6 * prog), 0, Math.PI * 2);
           ctx.stroke();
         }
       } else if (v.kind === 'cone' && v.radius !== undefined && v.angle !== undefined) {
-        ctx.fillStyle = v.color + '66';
+        ctx.globalCompositeOperation = 'lighter';
+        if (fireWaveImg) {
+          ctx.save();
+          ctx.translate(v.x + Math.cos(v.angle) * v.radius * 0.48, v.y + Math.sin(v.angle) * v.radius * 0.48);
+          ctx.rotate(v.angle);
+          ctx.drawImage(fireWaveImg, -v.radius * 0.55, -v.radius * 0.45, v.radius * 1.1, v.radius * 0.9);
+          ctx.restore();
+        }
+        ctx.fillStyle = v.color + '55';
         ctx.beginPath();
         ctx.moveTo(v.x, v.y);
         ctx.arc(v.x, v.y, v.radius, v.angle - 0.65, v.angle + 0.65);
         ctx.closePath();
         ctx.fill();
       } else if (v.kind === 'pillar' && v.radius !== undefined) {
-        const pImg = v.color.includes('eab3') || v.color.includes('fef0') ? thunderImg : holyLightImg;
-        if (pImg) {
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(pImg, v.x - v.radius, v.y - v.radius * 2.1, v.radius * 2, v.radius * 2.3);
+        ctx.globalCompositeOperation = 'lighter';
+        if (v.vfxStyle === 'lightning' && thunderImg && thunderImg.naturalWidth > 0) {
+          // ThunderStrike.webp is a 2x2 sprite sheet; slice 1 frame cleanly!
+          const frame = Math.min(2, Math.floor(prog * 3));
+          const fw = thunderImg.naturalWidth / 2;
+          const fh = thunderImg.naturalHeight / 2;
+          const sxCol = (frame % 2) * fw;
+          const syRow = Math.floor(frame / 2) * fh;
+          ctx.drawImage(thunderImg, sxCol, syRow, fw, fh, v.x - v.radius * 0.9, v.y - v.radius * 2.5, v.radius * 1.8, v.radius * 2.7);
+          if (lightningWaveImg) {
+            ctx.drawImage(lightningWaveImg, v.x - v.radius, v.y - v.radius * 0.6, v.radius * 2, v.radius * 1.2);
+          }
+        } else if (v.vfxStyle === 'rock' && rageRockImg) {
+          const dropY = v.y - (1 - Math.min(1, prog * 2.2)) * 120;
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.drawImage(rageRockImg, v.x - v.radius * 0.65, dropY - v.radius * 0.65, v.radius * 1.3, v.radius * 1.3);
+          if (fireWaveImg && prog > 0.35) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(fireWaveImg, v.x - v.radius, v.y - v.radius * 0.7, v.radius * 2, v.radius * 1.4);
+          }
+        } else if (v.vfxStyle === 'ice' && frostNovaImg) {
+          ctx.drawImage(frostNovaImg, v.x - v.radius, v.y - v.radius, v.radius * 2, v.radius * 2);
+        } else if (holyLightImg) {
+          // HolyLight.webp is horizontal -> rotate -90 deg for towering vertical light pillar!
+          ctx.save();
+          ctx.translate(v.x, v.y - 95);
+          ctx.rotate(-Math.PI / 2);
+          ctx.drawImage(holyLightImg, -110, -v.radius * 0.75, 220, v.radius * 1.5);
+          ctx.restore();
+          if (crossLightImg) {
+            ctx.drawImage(crossLightImg, v.x - v.radius * 0.85, v.y - v.radius * 0.85, v.radius * 1.7, v.radius * 1.7);
+          }
         }
-        const grad = ctx.createLinearGradient(v.x, v.y, v.x, v.y - 180);
-        grad.addColorStop(0, v.color + 'dd');
-        grad.addColorStop(1, v.color + '00');
-        ctx.fillStyle = grad;
-        ctx.fillRect(v.x - v.radius * 0.45, v.y - 180, v.radius * 0.9, 180);
         ctx.strokeStyle = v.color;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(v.x, v.y, v.radius, 0, Math.PI * 2);
+        ctx.arc(v.x, v.y, v.radius * (0.6 + 0.4 * prog), 0, Math.PI * 2);
         ctx.stroke();
       } else if (v.kind === 'beam' && v.tx !== undefined && v.ty !== undefined) {
-        ctx.strokeStyle = v.color;
-        ctx.lineWidth = 10 * alpha;
-        ctx.beginPath();
-        ctx.moveTo(v.x, v.y);
-        ctx.lineTo(v.tx, v.ty);
-        ctx.stroke();
+        const bAng = Math.atan2(v.ty - v.y, v.tx - v.x);
+        const bLen = Math.hypot(v.tx - v.x, v.ty - v.y);
+        ctx.globalCompositeOperation = 'lighter';
+        if (beamCrossImg) {
+          ctx.save();
+          ctx.translate(v.x, v.y);
+          ctx.rotate(bAng + Math.PI);
+          ctx.drawImage(beamCrossImg, -bLen, -42, bLen, 84);
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = v.color;
+          ctx.lineWidth = 10 * alpha;
+          ctx.beginPath();
+          ctx.moveTo(v.x, v.y);
+          ctx.lineTo(v.tx, v.ty);
+          ctx.stroke();
+        }
       } else if (v.kind === 'lightning' && v.points && v.points.length > 1) {
-        ctx.strokeStyle = v.color;
-        ctx.lineWidth = 3;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.beginPath();
         ctx.moveTo(v.points[0].x, v.points[0].y);
         for (let k = 1; k < v.points.length; k++) {
-          const midX = (v.points[k - 1].x + v.points[k].x) / 2 + (Math.random() - 0.5) * 18;
-          const midY = (v.points[k - 1].y + v.points[k].y) / 2 + (Math.random() - 0.5) * 18;
+          const midX = (v.points[k - 1].x + v.points[k].x) / 2 + (Math.random() - 0.5) * 20;
+          const midY = (v.points[k - 1].y + v.points[k].y) / 2 + (Math.random() - 0.5) * 20;
           ctx.lineTo(midX, midY);
           ctx.lineTo(v.points[k].x, v.points[k].y);
         }
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 7 * alpha;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5 * alpha;
         ctx.stroke();
       } else if (v.kind === 'reaper' && v.radius !== undefined) {
-        ctx.strokeStyle = v.color;
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.arc(v.x, v.y, v.radius * 0.85, (v.angle || 0) - 1.4, (v.angle || 0) + 1.4);
-        ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter';
+        if (arcaneExpImg) {
+          ctx.drawImage(arcaneExpImg, v.x - v.radius, v.y - v.radius, v.radius * 2, v.radius * 2);
+        }
+        if (axeImg) {
+          ctx.save();
+          ctx.translate(v.x, v.y);
+          ctx.rotate((v.angle || 0) + prog * 2.2 + Math.PI);
+          const sz = v.radius * 1.9;
+          ctx.drawImage(axeImg, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.restore();
+        }
       } else if (v.kind === 'particle') {
         ctx.fillStyle = v.color;
         ctx.beginPath();
@@ -2149,11 +2437,15 @@ export class BattleEngine {
 
     ctx.restore(); // camera
 
-    // Atmospheric torchlight radial vignette
-    const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, this.floor.theme.fogColor);
-    ctx.fillStyle = vig;
+    // Cached atmospheric torchlight radial vignette
+    if (!this.vignetteGrad || this.vignetteW !== w || this.vignetteH !== h) {
+      this.vignetteW = w;
+      this.vignetteH = h;
+      this.vignetteGrad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
+      this.vignetteGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      this.vignetteGrad.addColorStop(1, this.floor.theme.fogColor);
+    }
+    ctx.fillStyle = this.vignetteGrad;
     ctx.fillRect(0, 0, w, h);
 
     ctx.restore(); // dpr
