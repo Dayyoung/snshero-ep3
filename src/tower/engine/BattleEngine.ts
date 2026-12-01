@@ -274,6 +274,9 @@ export class BattleEngine {
   private keys = new Set<string>();
   private joyX = 0;
   private joyY = 0;
+  private autoPlay = false;
+  private autoDirX = 0;
+  private autoDirY = 0;
 
   // Run progress
   private elapsedSec = 0;
@@ -517,6 +520,14 @@ export class BattleEngine {
     this.joyY = dy;
   }
 
+  public setAutoPlay(enabled: boolean) {
+    this.autoPlay = enabled;
+    if (!enabled) {
+      this.autoDirX = 0;
+      this.autoDirY = 0;
+    }
+  }
+
   public triggerDash() {
     if (this.paused || this.finished || this.dashCooldown > 0) return;
     let dx = this.joyX;
@@ -524,6 +535,10 @@ export class BattleEngine {
     if (Math.hypot(dx, dy) < 0.1) {
       dx = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
       dy = (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) - (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0);
+    }
+    if (Math.hypot(dx, dy) < 0.1 && this.autoPlay) {
+      dx = this.autoDirX;
+      dy = this.autoDirY;
     }
     const len = Math.hypot(dx, dy);
     if (len > 0.05) {
@@ -550,6 +565,175 @@ export class BattleEngine {
         maxLife: 0.3,
       });
     }
+  }
+
+  /** Autonomous survival steering: dodge enemy telegraphs/projectiles, space mobs, gather orbs & loot */
+  private computeAutoMove(eff: ComputedHeroStats, dt: number): { x: number; y: number } {
+    let vx = 0;
+    let vy = 0;
+    let dodgeUrgency = 0;
+
+    // 1. Dodge enemy ground telegraphs & lava/poison zones
+    for (let i = 0; i < this.zones.length; i++) {
+      const z = this.zones[i];
+      if (!z.isEnemy) continue;
+      const dx = this.px - z.x;
+      const dy = this.py - z.y;
+      const dist = Math.hypot(dx, dy);
+      const safeR = z.radius + 54;
+      if (dist < safeR) {
+        const w = (1 - dist / safeR) * 4.2 + 1.1;
+        dodgeUrgency += w;
+        if (dist > 1) {
+          vx += (dx / dist) * w;
+          vy += (dy / dist) * w;
+        } else {
+          const fallbackAng = this.elapsedSec * 1.3;
+          vx += Math.cos(fallbackAng) * w;
+          vy += Math.sin(fallbackAng) * w;
+        }
+        if (dist < z.radius + 14 && z.life < 0.55 && this.dashCooldown <= 0) {
+          this.autoDirX = vx;
+          this.autoDirY = vy;
+          this.triggerDash();
+        }
+      }
+    }
+
+    // 2. Evade incoming enemy projectiles laterally + slightly away
+    for (let i = 0; i < this.projectiles.length; i++) {
+      const p = this.projectiles[i];
+      if (!p.kind.startsWith('enemy_')) continue;
+      const dx = this.px - p.x;
+      const dy = this.py - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 145 || dist < 1) continue;
+      const pSpd = Math.hypot(p.vx, p.vy) || 1;
+      const pvX = p.vx / pSpd;
+      const pvY = p.vy / pSpd;
+      const dot = dx * pvX + dy * pvY;
+      if (dot > 0) {
+        const cross = dx * pvY - dy * pvX;
+        const side = cross >= 0 ? 1 : -1;
+        const perpX = -pvY * side;
+        const perpY = pvX * side;
+        const w = (1 - dist / 145) * 2.8;
+        dodgeUrgency += w * 0.7;
+        vx += (perpX * 0.8 + (dx / dist) * 0.35) * w;
+        vy += (perpY * 0.8 + (dy / dist) * 0.35) * w;
+      }
+    }
+
+    // 3. Maintain safe spacing from chasing enemies & dash out when cornered
+    const near = this.queryEnemies(this.px, this.py, 175);
+    let closeDanger = 0;
+    let sepX = 0;
+    let sepY = 0;
+    for (let i = 0; i < near.length; i++) {
+      const e = near[i];
+      if (e.hp <= 0) continue;
+      const dx = this.px - e.x;
+      const dy = this.py - e.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 85) closeDanger += 1;
+      const keepDist = e.isBoss
+        ? e.radius + 125
+        : e.isElite || e.spriteKey === 'mon_702'
+          ? e.radius + 95
+          : e.radius + 68;
+      if (dist < keepDist && dist > 0.5) {
+        const w = ((keepDist - dist) / keepDist) * (e.isBoss ? 3.0 : 2.1);
+        sepX += (dx / dist) * w;
+        sepY += (dy / dist) * w;
+      }
+    }
+    vx += sepX;
+    vy += sepY;
+    if (closeDanger >= 3 && this.dashCooldown <= 0 && this.hp < this.maxHp * 0.88 && Math.hypot(sepX, sepY) > 0.2) {
+      this.autoDirX = sepX;
+      this.autoDirY = sepY;
+      this.triggerDash();
+    }
+
+    // 4. Prioritize collecting nearby Potions, Equipment/Runes, and XP/Gold orbs
+    if (dodgeUrgency < 2.2 && this.drops.length > 0) {
+      let bestDrop: DropEntity | null = null;
+      let bestScore = -1;
+      const needPotion = this.hp < this.maxHp * 0.78;
+      const limit = Math.min(this.drops.length, 60);
+      for (let i = 0; i < limit; i++) {
+        const d = this.drops[i];
+        const dist = Math.hypot(d.x - this.px, d.y - this.py);
+        if (dist > 440) continue;
+        // Skip drops inside an active enemy telegraph zone
+        let hazardBlocked = false;
+        for (let zIdx = 0; zIdx < this.zones.length; zIdx++) {
+          const z = this.zones[zIdx];
+          if (z.isEnemy && Math.hypot(d.x - z.x, d.y - z.y) < z.radius + 20) {
+            hazardBlocked = true;
+            break;
+          }
+        }
+        if (hazardBlocked) continue;
+
+        let basePri = 0;
+        if (d.kind === 'potion') {
+          basePri = needPotion ? 320 : 25;
+        } else if (d.kind === 'item') {
+          basePri = d.rarity === 'legendary' ? 420 : d.rarity === 'rare' ? 280 : 190;
+        } else if (d.kind === 'rune') {
+          basePri = 300;
+        } else if (d.kind === 'xp') {
+          basePri = 120 * (1 + Math.min(3, d.value / 12));
+        } else if (d.kind === 'gold') {
+          basePri = 75;
+        }
+        const score = basePri / (dist + 45);
+        if (score > bestScore) {
+          bestScore = score;
+          bestDrop = d;
+        }
+      }
+      if (bestDrop) {
+        const dx = bestDrop.x - this.px;
+        const dy = bestDrop.y - this.py;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4) {
+          const pull = bestDrop.kind === 'item' || (bestDrop.kind === 'potion' && needPotion) ? 1.85 : 1.35;
+          vx += (dx / dist) * pull;
+          vy += (dy / dist) * pull;
+        }
+      }
+    }
+
+    // 5. Kite / orbit nearest target within optimal attack range
+    const target = this.findNearestEnemy(680);
+    if (target && Math.hypot(vx, vy) < 1.1) {
+      const heroDef = getHeroDef(this.save.selectedHero);
+      const prefR = heroDef.primaryAttack.projectile ? 195 : Math.max(88, heroDef.primaryAttack.range * 0.92);
+      const dx = target.x - this.px;
+      const dy = target.y - this.py;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const radialPull = dist > prefR + 30 ? 0.9 : dist < prefR - 25 ? -0.9 : 0;
+      const orbitSign = Math.floor(this.elapsedSec / 6) % 2 === 0 ? 1 : -1;
+      vx += ux * radialPull + -uy * orbitSign * 0.85;
+      vy += uy * radialPull + ux * orbitSign * 0.85;
+    } else if (Math.hypot(vx, vy) < 0.25) {
+      // Gentle patrol circle around arena center so hero never stands completely still
+      const patrolAng = this.elapsedSec * 1.1;
+      vx += Math.cos(patrolAng);
+      vy += Math.sin(patrolAng);
+    }
+
+    const outLen = Math.hypot(vx, vy);
+    const tx = outLen > 0.01 ? vx / outLen : 0;
+    const ty = outLen > 0.01 ? vy / outLen : 0;
+    const blend = Math.min(1, dt * 10);
+    this.autoDirX += (tx - this.autoDirX) * blend;
+    this.autoDirY += (ty - this.autoDirY) * blend;
+    return { x: this.autoDirX, y: this.autoDirY };
   }
 
   public start() {
@@ -754,6 +938,11 @@ export class BattleEngine {
       if (Math.hypot(mx, my) < 0.08) {
         mx = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
         my = (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) - (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0);
+      }
+      if (Math.hypot(mx, my) < 0.08 && this.autoPlay) {
+        const autoMove = this.computeAutoMove(eff, dt);
+        mx = autoMove.x;
+        my = autoMove.y;
       }
       const len = Math.hypot(mx, my);
       if (len > 0.08) {

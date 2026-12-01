@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 16:37 KST] [`/tower.html` — 자동 플레이(`AUTO`) 토글 · 스마트 조향 AI · 스킬 자동 선택 · 자동 다음 층 등반 구현]
+- **자동 플레이 상태 유지 ([TowerApp.tsx](file:///Users/dayyoung/project/snshero/src/tower/TowerApp.tsx))**:
+  - `localStorage['tower_babel_autoplay']` 연동 `autoPlay` 상태를 추가해 층 이동 후에도 자동 플레이 활성 상태가 연속 유지되도록 구현.
+- **자율 생존·구슬 수거·전투 조향 AI ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - `computeAutoMove()` 도입: 적 바닥 경고 장판 회피 및 임박 시 자동 대시(`triggerDash()`), 적 투사체 측면 회피, 보스/정예/일반 적 간격 유지 및 포위 탈출 대시, HP 부족 시 물약 최우선·전설/레어 장비·룬·경험치 구슬 우선 수거, 사거리 기반 카이팅·선회 기동 구현(수동 조이스틱/키보드 입력 시 즉시 수동 우선).
+- **스킬 자동 선택 및 자동 다음 층 진행 ([BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
+  - 상단 HUD 일시정지 버튼 좌측에 `AUTO` 토글 버튼(`data-testid="autoplay-toggle"`) 배치.
+  - `AUTO ON` 시 레벨업 3종 선택창에서 핵심 광역/고화력 액티브·패시브 점수화 선택(축복 `+2Lv` 자동 활용) 및 층 클리어 시 상위 등급/레벨 장비 자동 교체 장착 + `1.1초` 후 다음 층 자동 출격 구현(패배 시 기록 정산 화면에서 정지).
+- **검증 결과**: `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`, Playwright 4환경(109~121 FPS, `errors: []`, `badResponses: []`) + 모바일 무조작 `AUTO ON` 7초 실전 테스트(Lv.2 자동 도달·2번째 스킬 자동 습득 확인) 통과.
+
 ## [2026-12-01 16:31 KST] [`/tower.html` — 원본 Unity 프리팹 실측 기반 몬스터·보스 체격 차등화 및 적 투사체 크기·종류 다양화]
 - **원본 Unity 월드 높이(`MONSTER_UNITY_HEIGHT`) 전수 실측 및 적용 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
   - `data.unity3d` 및 Addressables 번들의 24종 몬스터·6대 보스 월드 크기(`1.07u` 거미·벌레 ~ `2.96u` 거인 ~ `4.08u` 보스)를 실측해 개체별 `visualHeight`와 비례 충돌 반경을 차등 적용(±6% 개체 변주 포함).

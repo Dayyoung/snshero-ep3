@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pause, Play, RefreshCw, Sparkles, Ban, ShieldAlert, Zap, LogOut, ArrowRight, HelpCircle, X } from 'lucide-react';
+import { Pause, Play, RefreshCw, Sparkles, Ban, ShieldAlert, Zap, LogOut, ArrowRight, HelpCircle, X, Bot } from 'lucide-react';
 import { TowerIcon } from '../components/TowerIcon';
 import { ELEMENT_LABELS, RARITY_LABELS, tr } from '../data/i18n';
 import { PASSIVE_SKILLS, getActiveSkillDef } from '../data/skills';
@@ -11,6 +11,8 @@ interface BattleScreenProps {
   lang: TowerLang;
   floor: FloorDef;
   save: TowerSaveData;
+  autoPlay: boolean;
+  onToggleAutoPlay: () => void;
   onFinishRun: (summary: RunResultSummary, equippedFromLoot: EquipItem[]) => void;
   onExitToCamp: () => void;
   onNextFloor: (nextFloorNum: number) => void;
@@ -20,6 +22,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   lang,
   floor,
   save,
+  autoPlay,
+  onToggleAutoPlay,
   onFinishRun,
   onExitToCamp,
   onNextFloor,
@@ -100,6 +104,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       },
     });
     engineRef.current = engine;
+    engine.setAutoPlay(autoPlay);
     engine.start();
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -134,6 +139,104 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   useEffect(() => {
     engineRef.current?.setLang(lang);
   }, [lang]);
+
+  useEffect(() => {
+    engineRef.current?.setAutoPlay(autoPlay);
+  }, [autoPlay]);
+
+  // Auto-Play: automatically pick optimal Level-Up skill & apply Bless when upgrading
+  useEffect(() => {
+    if (!autoPlay || !levelUpState || paused || result || levelUpState.choices.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      const priorityActives = new Map<string, number>([
+        ['Skill1204', 100], // Flame Nova / Fire Aura
+        ['Skill1202', 96],  // Meteor
+        ['Skill1401', 94],  // Phoenix
+        ['Skill1303', 92],  // Icicle Rain
+        ['Skill1102', 90],  // Spinning Hammer
+        ['Skill1104', 88],  // Spin Cutter
+        ['Skill1503', 86],  // Lightning Ball
+        ['Skill1603', 85],  // Summon Reaper
+        ['Skill1501', 83],  // Lightning Totem
+        ['Skill1302', 80],  // Ice Ball
+        ['Skill1602', 78],  // Dark Tornado
+        ['Skill1203', 76],  // Fire Ball
+      ]);
+      const priorityPassives = new Map<string, number>([
+        ['P101', 74], // Attack Power
+        ['P102', 72], // Attack Speed
+        ['P108', 70], // CDR
+        ['P103', 68], // Crit Chance
+        ['P107', 66], // HP Regen
+        ['P109', 64], // Magnet / Pickup Range
+        ['P105', 60], // Armor
+        ['P104', 58], // Move Speed
+      ]);
+
+      const activeCount = hud?.activeSkills.length ?? 1;
+      let bestChoice = levelUpState.choices[0];
+      let bestScore = -1;
+
+      for (const c of levelUpState.choices) {
+        let score = c.kind === 'active' ? (priorityActives.get(c.id) ?? 72) : (priorityPassives.get(c.id) ?? 52);
+        if (!c.isNew) {
+          score += c.kind === 'active' ? 18 : 8;
+        } else if (c.kind === 'active' && activeCount < 6) {
+          score += 14;
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          bestChoice = c;
+        }
+      }
+
+      const useBless = levelUpState.blesses > 0 && !bestChoice.isNew;
+      setLevelUpState(null);
+      setSkillInfoChoice(null);
+      engineRef.current?.applyLevelUpChoice(bestChoice, useBless);
+      setBlessArmed(false);
+    }, 420);
+
+    return () => window.clearTimeout(timer);
+  }, [autoPlay, levelUpState, paused, result, hud?.activeSkills.length]);
+
+  // Auto-Play: automatically equip clear gear upgrades & climb to next floor on victory
+  useEffect(() => {
+    if (!autoPlay || !result || !result.victory || result.isChaos || result.floor >= 18) return;
+
+    const rarityRank: Record<string, number> = { common: 1, magic: 2, rare: 3, legendary: 4 };
+    const bestBySlot = new Map<string, EquipItem>();
+    for (const eq of result.itemsDropped) {
+      const curEquipped = save.equipped[eq.slot];
+      const bestDropped = bestBySlot.get(eq.slot);
+      const eqScore = (rarityRank[eq.rarity] || 1) * 1000 + eq.level;
+      const curScore = curEquipped ? (rarityRank[curEquipped.rarity] || 1) * 1000 + curEquipped.level + curEquipped.enhanceLevel * 5 : 0;
+      const dropScore = bestDropped ? (rarityRank[bestDropped.rarity] || 1) * 1000 + bestDropped.level : 0;
+      if (eqScore > curScore && eqScore > dropScore) {
+        bestBySlot.set(eq.slot, eq);
+      }
+    }
+    const autoPickUids = Array.from(bestBySlot.values()).map((x) => x.uid);
+    if (autoPickUids.length > 0) {
+      setEquippedLootUids(new Set(autoPickUids));
+    }
+
+    const nextFloor = result.floor + 1;
+    const timer = window.setTimeout(() => {
+      if (committedRef.current) return;
+      committedRef.current = true;
+      const pickedItems = result.itemsDropped.filter((i) => autoPickUids.includes(i.uid));
+      const snapshot = result;
+      setResult(null);
+      setResultPopup(null);
+      onFinishRun(snapshot, pickedItems);
+      onNextFloor(nextFloor);
+    }, 1100);
+
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlay, result]);
 
   const handleTogglePause = () => {
     if (levelUpState || result) return;
@@ -274,6 +377,24 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               <span className="text-amber-300 font-bold">🪙 {hud?.goldEarned ?? 0}</span>
               <span className="hidden sm:inline text-orange-300 font-bold">⚔ {hud?.itemsDropped.length ?? 0}</span>
             </div>
+            <button
+              type="button"
+              data-testid="autoplay-toggle"
+              onClick={() => {
+                towerAudio.playSfx('UI_Button');
+                onToggleAutoPlay();
+              }}
+              aria-pressed={autoPlay}
+              aria-label={tr(lang, '자동 플레이 토글', 'Toggle Auto-Play')}
+              className={`tower-panel rounded h-11 px-2.5 sm:px-3 flex items-center justify-center gap-1.5 text-xs font-black tracking-wide transition cursor-pointer ${
+                autoPlay
+                  ? 'border-emerald-400 bg-emerald-950/75 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.45)]'
+                  : 'text-stone-300 hover:border-amber-400'
+              }`}
+            >
+              <Bot className={`w-4 h-4 ${autoPlay ? 'text-emerald-300 animate-pulse' : 'text-stone-400'}`} />
+              <span>AUTO</span>
+            </button>
             <button
               type="button"
               onClick={handleTogglePause}
@@ -841,7 +962,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   onClick={() => commitRunAnd(() => onNextFloor(result.floor + 1))}
                   className="tower-btn-primary flex-1 py-3 rounded font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  {tr(lang, `${result.floor + 1}층 계속 도전`, `Next Floor (${result.floor + 1}F)`)}
+                  {autoPlay
+                    ? tr(lang, `AUTO → ${result.floor + 1}층 이동 중...`, `AUTO → Floor ${result.floor + 1}...`)
+                    : tr(lang, `${result.floor + 1}층 계속 도전`, `Next Floor (${result.floor + 1}F)`)}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}

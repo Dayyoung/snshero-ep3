@@ -16,6 +16,13 @@ export const TowerApp: React.FC = () => {
   const [screen, setScreen] = useState<ScreenState>('title');
   const [activeFloor, setActiveFloor] = useState<FloorDef>(() => getFloorDef(1));
   const [runNonce, setRunNonce] = useState(0);
+  const [autoPlay, setAutoPlay] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('tower_babel_autoplay') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     towerAudio.loadManifest();
@@ -41,6 +48,18 @@ export const TowerApp: React.FC = () => {
 
   const handleToggleLang = () => {
     setLang(lang === 'ko' ? 'en' : 'ko');
+  };
+
+  const handleToggleAutoPlay = () => {
+    setAutoPlay((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('tower_babel_autoplay', next ? '1' : '0');
+      } catch {
+        // ignore quota/private mode
+      }
+      return next;
+    });
   };
 
   const handleToggleMute = () => {
@@ -143,6 +162,8 @@ export const TowerApp: React.FC = () => {
           lang={lang}
           floor={activeFloor}
           save={save}
+          autoPlay={autoPlay}
+          onToggleAutoPlay={handleToggleAutoPlay}
           onFinishRun={handleFinishRun}
           onExitToCamp={() => setScreen('lobby')}
           onNextFloor={(nextF) => handleStartRun(nextF, false)}
