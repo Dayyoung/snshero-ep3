@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 19:35 KST] [`/tower.html` — 원본 적·보스 투사체 그래픽 적용 및 18층 → 카오스 던전(Lv.1~Lv.150) 연속 진행 구현]
+- **원본 Unity 적·보스 투사체 스프라이트 추출 및 엔진 적용 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - `data.unity3d`에서 10종의 실제 몬스터/보스 전용 투사체(`CurseProjectile.webp`, `PoisonNeedle.webp`, `PoisonSpitting.webp`, `FireBallM.webp`, `IceBullet.webp`, `IceBossBall.webp`, `AttackSpear.webp`, `BonePiece.webp`, `SkullCurse_0.webp`, `LightBall.webp`)를 추출해 `public/tower-assets/vfx/`에 배치하고 스프라이트별 고유 진행 방향/회전/종횡비를 반영해 렌더링(`ctx.filter`/`ctx.shadowBlur` 미사용).
+  - 플레이어 무기(`Dagger`/`RageRock`/`AxeAttack`)를 재사용하던 적·정예·보스 발사 로직을 아키타입별 전용 투사체로 전면 교체(`mon_402` 독침, `mon_406` 회전 뼈, `mon_401` 저주탄, `mon_404` 화염구/얼음탄, `mon_301_Elite`/`101_Elite` 투창, `mon_501_Elite` 독액, `mon_801_Elite` 해골저주/암흑구 및 6대 보스 고유 패턴).
+- **18층 클리어 이후 카오스 던전 Lv.1~Lv.150 연속 등반 ([TowerApp.tsx](file:///Users/dayyoung/project/snshero/src/tower/TowerApp.tsx), [BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
+  - `onNextFloor(nextFloorNum, isChaos)` 확장 및 `getNextStageTarget()` 헬퍼 도입으로 18층 승리 시 **"카오스 던전 도전 (Lv.N)"** CTA 및 `AUTO` 자동 진입을 지원하고, 카오스 `Lv.1 → Lv.2 → ... → Lv.150`까지 연속 진행·`chaosLevel` 갱신이 가능하도록 개선.
+- **검증 결과**: `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`, Playwright 4환경(`Desktop-KO/EN` 115~116 FPS, `Mobile-KO/EN` 121 FPS, `errors: []`, `badResponses: []`, 모바일 세로 스크롤 `false`) + 카오스 던전 Lv.1 출격 및 신규 10종 VFX WebP HTTP 200 로딩 실측 통과.
+
 ## [2026-12-01 16:53 KST] [SNSHero: Kadan's Journey EP19 "Three Trials" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **작업 내용**:
   - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `verify_sync_clips.py` 전수 검증 통과(20/20).

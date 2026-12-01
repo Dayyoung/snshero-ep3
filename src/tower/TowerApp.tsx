@@ -105,6 +105,7 @@ export const TowerApp: React.FC = () => {
 
       const clearedFloor =
         summary.victory && !summary.isChaos ? Math.max(prev.highestClearedFloor, summary.floor) : prev.highestClearedFloor;
+      const clearedChaosLv = summary.victory && summary.isChaos ? Math.max(1, summary.floor - 18) : 0;
       const legCount = summary.itemsDropped.filter((i) => i.rarity === 'legendary').length;
 
       return {
@@ -116,7 +117,10 @@ export const TowerApp: React.FC = () => {
         selectedFloor:
           summary.victory && !summary.isChaos ? Math.min(18, summary.floor + 1) : prev.selectedFloor,
         chaosUnlocked: prev.chaosUnlocked || clearedFloor >= 12,
-        chaosLevel: summary.victory && summary.isChaos ? prev.chaosLevel + 1 : prev.chaosLevel,
+        chaosLevel:
+          summary.victory && summary.isChaos
+            ? Math.min(150, Math.max(prev.chaosLevel, clearedChaosLv + 1))
+            : prev.chaosLevel,
         equipped: nextEquipped,
         inventory: [...remainingLoot, ...displaced, ...prev.inventory],
         runes: nextRunes,
@@ -166,7 +170,7 @@ export const TowerApp: React.FC = () => {
           onToggleAutoPlay={handleToggleAutoPlay}
           onFinishRun={handleFinishRun}
           onExitToCamp={() => setScreen('lobby')}
-          onNextFloor={(nextF) => handleStartRun(nextF, false)}
+          onNextFloor={(nextF, isChaos = false) => handleStartRun(nextF, isChaos)}
         />
       )}
     </div>

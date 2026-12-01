@@ -157,7 +157,30 @@ interface ProjectileEntity {
   maxLife: number;
   pierce: number;
   hitIds: Set<number>;
-  kind: 'bolt' | 'dagger' | 'saw' | 'fireball' | 'ice_arrow' | 'ice_ball' | 'lightning_ball' | 'rage_light' | 'phoenix' | 'enemy_orb' | 'enemy_dagger' | 'enemy_rock' | 'enemy_crescent';
+  kind:
+    | 'bolt'
+    | 'dagger'
+    | 'saw'
+    | 'fireball'
+    | 'ice_arrow'
+    | 'ice_ball'
+    | 'lightning_ball'
+    | 'rage_light'
+    | 'phoenix'
+    | 'enemy_orb'
+    | 'enemy_dagger'
+    | 'enemy_rock'
+    | 'enemy_crescent'
+    | 'enemy_curse'
+    | 'enemy_poison_needle'
+    | 'enemy_poison_spit'
+    | 'enemy_fireball'
+    | 'enemy_ice_bullet'
+    | 'enemy_ice_boss'
+    | 'enemy_spear'
+    | 'enemy_bone'
+    | 'enemy_skull'
+    | 'enemy_light_ball';
   skillId?: string;
   returning?: boolean;
   homing?: boolean;
@@ -464,6 +487,16 @@ export class BattleEngine {
       blood_spark: '/tower-assets/vfx/BloodSpark.webp',
       appear_smoke: '/tower-assets/vfx/AppearSmoke.webp',
       dagger_vfx: '/tower-assets/vfx/Dagger.webp',
+      enemy_curse: '/tower-assets/vfx/CurseProjectile.webp',
+      enemy_poison_needle: '/tower-assets/vfx/PoisonNeedle.webp',
+      enemy_poison_spit: '/tower-assets/vfx/PoisonSpitting.webp',
+      enemy_fireball: '/tower-assets/vfx/FireBallM.webp',
+      enemy_ice_bullet: '/tower-assets/vfx/IceBullet.webp',
+      enemy_ice_boss: '/tower-assets/vfx/IceBossBall.webp',
+      enemy_spear: '/tower-assets/vfx/AttackSpear.webp',
+      enemy_bone: '/tower-assets/vfx/BonePiece.webp',
+      enemy_skull: '/tower-assets/vfx/SkullCurse_0.webp',
+      enemy_light_ball: '/tower-assets/vfx/LightBall.webp',
       hammer_icon: '/tower-assets/icons/skills/UI_Hammer.webp',
       shuriken_icon: '/tower-assets/icons/skills/UI_Shuriken.webp',
       phoenix_icon: '/tower-assets/icons/skills/UI_Phoenix.webp',
@@ -1859,7 +1892,7 @@ export class BattleEngine {
         }
       }
 
-      // Elite & Ranged Caster special attacks (varied thrown weapons & projectile sizes per monster archetype)
+      // Elite & Ranged Caster special attacks (original Unity enemy projectile sprites & distinct sizes)
       const isRangedShooter = !e.isBoss && (e.isElite || ['mon_401', 'mon_402', 'mon_404', 'mon_406'].includes(e.spriteKey));
       if (isRangedShooter && dist < 340) {
         e.eliteCooldown -= dt;
@@ -1869,26 +1902,56 @@ export class BattleEngine {
           const a = Math.atan2(dy, dx);
           const projKind: ProjectileEntity['kind'] =
             e.spriteKey === 'mon_801_Elite'
-              ? 'enemy_rock'
-              : e.spriteKey === 'mon_301_Elite'
-                ? 'enemy_crescent'
-                : e.spriteKey === 'mon_402' || e.spriteKey === 'mon_406'
-                  ? 'enemy_dagger'
-                  : 'enemy_orb';
+              ? e.id % 2 === 0
+                ? 'enemy_skull'
+                : 'enemy_light_ball'
+              : e.spriteKey === 'mon_501_Elite'
+                ? 'enemy_poison_spit'
+                : e.spriteKey === 'mon_301_Elite' || e.spriteKey === 'mon_101_Elite'
+                  ? 'enemy_spear'
+                  : e.spriteKey === 'mon_402'
+                    ? 'enemy_poison_needle'
+                    : e.spriteKey === 'mon_406'
+                      ? 'enemy_bone'
+                      : e.spriteKey === 'mon_404'
+                        ? this.floor.theme.hazardType === 'frost'
+                          ? 'enemy_ice_bullet'
+                          : 'enemy_fireball'
+                        : 'enemy_curse';
           const projRadius =
             e.spriteKey === 'mon_801_Elite'
               ? 19
-              : e.spriteKey === 'mon_501_Elite' || e.spriteKey === 'mon_301_Elite'
-                ? 16
+              : e.spriteKey === 'mon_501_Elite' || e.spriteKey === 'mon_301_Elite' || e.spriteKey === 'mon_101_Elite'
+                ? 15
                 : e.spriteKey === 'mon_401' || e.spriteKey === 'mon_404'
-                  ? 13
-                  : 7;
+                  ? 12
+                  : 8;
           const projSpeed =
             e.spriteKey === 'mon_402' || e.spriteKey === 'mon_406'
               ? 240
               : e.spriteKey === 'mon_801_Elite'
-                ? 170
+                ? 175
                 : 205;
+          const projElement: ElementType =
+            projKind === 'enemy_fireball'
+              ? 'fire'
+              : projKind === 'enemy_ice_bullet'
+                ? 'ice'
+                : projKind === 'enemy_spear' || projKind === 'enemy_bone'
+                  ? 'physical'
+                  : 'dark';
+          const projColor =
+            projKind === 'enemy_poison_needle' || projKind === 'enemy_poison_spit' || projKind === 'enemy_curse'
+              ? '#4ade80'
+              : projKind === 'enemy_fireball'
+                ? '#fb923c'
+                : projKind === 'enemy_ice_bullet'
+                  ? '#67e8f9'
+                  : projKind === 'enemy_spear'
+                    ? '#fde047'
+                    : projKind === 'enemy_bone'
+                      ? '#e7e5e4'
+                      : '#a855f7';
           this.projectiles.push({
             x: e.x,
             y: e.y,
@@ -1896,8 +1959,8 @@ export class BattleEngine {
             vy: Math.sin(a) * projSpeed,
             radius: projRadius,
             damage: e.damage,
-            element: e.spriteKey === 'mon_801_Elite' ? 'physical' : 'dark',
-            color: e.spriteKey === 'mon_501_Elite' ? '#4ade80' : '#f43f5e',
+            element: projElement,
+            color: projColor,
             life: 2.3,
             maxLife: 2.3,
             pierce: 1,
@@ -1965,19 +2028,20 @@ export class BattleEngine {
           maxLife: 2.2,
           pierce: 1,
           hitIds: new Set(),
-          kind: 'enemy_orb',
+          kind: 'enemy_fireball',
         });
       }
     } else if (pat === 'ice_beam' || pat === 'lightning_spear') {
       const count = 4;
       for (let i = 0; i < count; i++) {
         const a = ang + (i - 1.5) * 0.16;
+        const isBigIce = pat === 'ice_beam' && i % 2 === 1;
         this.projectiles.push({
           x: boss.x,
           y: boss.y,
-          vx: Math.cos(a) * (pat === 'lightning_spear' ? 345 : 335),
-          vy: Math.sin(a) * (pat === 'lightning_spear' ? 345 : 335),
-          radius: pat === 'lightning_spear' ? 17 : 16,
+          vx: Math.cos(a) * (pat === 'lightning_spear' ? 345 : isBigIce ? 275 : 340),
+          vy: Math.sin(a) * (pat === 'lightning_spear' ? 345 : isBigIce ? 275 : 340),
+          radius: pat === 'lightning_spear' ? 17 : isBigIce ? 20 : 13,
           damage: boss.damage * 1.05,
           element: pat === 'ice_beam' ? 'ice' : 'lightning',
           color: pat === 'ice_beam' ? '#38bdf8' : '#fde047',
@@ -1985,22 +2049,37 @@ export class BattleEngine {
           maxLife: 2.2,
           pierce: 1,
           hitIds: new Set(),
-          kind: 'enemy_orb',
+          kind: pat === 'lightning_spear' ? 'enemy_orb' : isBigIce ? 'enemy_ice_boss' : 'enemy_ice_bullet',
         });
       }
     } else {
-      // Radial / aimed barrage (nightmare_slash, storm_barrier)
+      // Radial / aimed barrage per Boss archetype (authentic Unity enemy projectiles)
       const count = pat === 'storm_barrier' ? 10 : 6;
       const spread = pat === 'storm_barrier' ? (Math.PI * 2) / count : 0.22;
       const isCrescent = pat === 'nightmare_slash';
+      const bossKey = boss.spriteKey;
       for (let i = 0; i < count; i++) {
         const a = pat === 'storm_barrier' ? i * spread : ang + (i - (count - 1) / 2) * spread;
+        let pKind: ProjectileEntity['kind'] = 'enemy_curse';
+        if (bossKey === 'boss_Hellblossom') {
+          pKind = 'enemy_fireball';
+        } else if (bossKey === 'boss_FrostJudge') {
+          pKind = i % 2 === 0 ? 'enemy_ice_boss' : 'enemy_ice_bullet';
+        } else if (bossKey === 'boss_DoomThunder') {
+          pKind = pat === 'storm_barrier' ? 'enemy_light_ball' : i % 2 === 0 ? 'enemy_spear' : 'enemy_orb';
+        } else if (bossKey === 'boss_SwampPrincess') {
+          pKind = i % 2 === 0 ? 'enemy_poison_spit' : 'enemy_poison_needle';
+        } else if (bossKey === 'boss_SkullKing') {
+          pKind = isCrescent ? (i % 2 === 0 ? 'enemy_skull' : 'enemy_curse') : i % 2 === 0 ? 'enemy_bone' : 'enemy_curse';
+        } else if (bossKey === 'boss_LordNightmares') {
+          pKind = i % 2 === 0 ? 'enemy_skull' : 'enemy_light_ball';
+        }
         this.projectiles.push({
           x: boss.x,
           y: boss.y,
           vx: Math.cos(a) * (isCrescent ? 255 : 245),
           vy: Math.sin(a) * (isCrescent ? 255 : 245),
-          radius: isCrescent ? 20 : i % 2 === 0 ? 16 : 11,
+          radius: isCrescent ? 19 : i % 2 === 0 ? 16 : 11,
           damage: boss.damage,
           element: 'dark',
           color: boss.accentColor,
@@ -2008,7 +2087,7 @@ export class BattleEngine {
           maxLife: 2.5,
           pierce: 1,
           hitIds: new Set(),
-          kind: isCrescent ? 'enemy_crescent' : 'enemy_orb',
+          kind: pKind,
         });
       }
     }
@@ -3018,9 +3097,37 @@ export class BattleEngine {
     const bossSpearTex = this.sprites.get('boss_spear');
     const rageLightTex = this.sprites.get('rage_light');
     const poisonTex = this.sprites.get('poison_proj');
-    const rockTex = this.sprites.get('rage_rock');
-    const axeProjTex = this.sprites.get('axe_attack');
-    const arcaneProjTex = this.sprites.get('arcane_explosion');
+    const curseTex = this.sprites.get('enemy_curse');
+    const poisonNeedleTex = this.sprites.get('enemy_poison_needle');
+    const poisonSpitTex = this.sprites.get('enemy_poison_spit');
+    const fireBallMTex = this.sprites.get('enemy_fireball');
+    const iceBulletTex = this.sprites.get('enemy_ice_bullet');
+    const iceBossBallTex = this.sprites.get('enemy_ice_boss');
+    const attackSpearTex = this.sprites.get('enemy_spear');
+    const bonePieceTex = this.sprites.get('enemy_bone');
+    const skullCurseTex = this.sprites.get('enemy_skull');
+    const lightBallTex = this.sprites.get('enemy_light_ball');
+
+    const drawRotatedScaled = (
+      tex: HTMLImageElement | undefined,
+      angle: number,
+      w: number,
+      h: number,
+      additive = false,
+      fallbackColor = '#f43f5e',
+      fallbackR = 10
+    ) => {
+      if (tex && tex.complete && tex.naturalWidth > 0) {
+        if (angle !== 0) ctx.rotate(angle);
+        if (additive) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(tex, -w / 2, -h / 2, w, h);
+      } else {
+        ctx.fillStyle = fallbackColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, fallbackR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
 
     for (const p of this.projectiles) {
       if (p.x < minVX || p.x > maxVX || p.y < minVY || p.y > maxVY) continue;
@@ -3070,72 +3177,68 @@ export class BattleEngine {
         ctx.rotate(ang);
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(rageLightTex, -22, -11, 44, 22);
-      } else if (p.kind === 'enemy_dagger') {
+      } else if (p.kind === 'enemy_curse') {
         ctx.translate(p.x, p.y);
-        ctx.rotate(this.elapsedSec * 16 + ang);
-        const sz = p.radius * 3.1;
-        if (dagImg) {
-          ctx.drawImage(dagImg, -sz / 2, -sz / 2, sz, sz);
-        } else {
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (p.kind === 'enemy_rock') {
+        const w = p.radius * 3.1;
+        drawRotatedScaled(curseTex || poisonTex, ang + Math.PI, w, w * 0.8, false, p.color, p.radius);
+      } else if (p.kind === 'enemy_poison_needle') {
         ctx.translate(p.x, p.y);
-        ctx.rotate(this.elapsedSec * 6);
-        const sz = p.radius * 2.8;
-        if (rockTex) {
-          ctx.drawImage(rockTex, -sz / 2, -sz / 2, sz, sz);
-        } else {
-          ctx.fillStyle = '#78716c';
-          ctx.beginPath();
-          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (p.kind === 'enemy_crescent') {
+        const w = p.radius * 3.8;
+        drawRotatedScaled(poisonNeedleTex || dagImg, ang + Math.PI, w, w * 0.45, false, '#4ade80', p.radius);
+      } else if (p.kind === 'enemy_poison_spit') {
         ctx.translate(p.x, p.y);
-        const sz = p.radius * 3.1;
-        if (arcaneProjTex) {
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 0.65;
-          ctx.rotate(this.elapsedSec * 8);
-          ctx.drawImage(arcaneProjTex, -sz / 2, -sz / 2, sz, sz);
-          ctx.restore();
-        }
-        if (axeProjTex) {
-          ctx.rotate(ang + Math.PI);
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(axeProjTex, -sz / 2, -sz / 2, sz, sz);
-        } else {
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        const w = p.radius * 3.2;
+        drawRotatedScaled(poisonSpitTex || poisonTex, ang, w, w * 0.58, false, '#4ade80', p.radius);
+      } else if (p.kind === 'enemy_fireball') {
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = 'rgba(255, 110, 30, 0.22)';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius * 1.18, 0, Math.PI * 2);
+        ctx.fill();
+        const sz = p.radius * 2.85;
+        drawRotatedScaled(fireBallMTex || fireTex, this.elapsedSec * 7, sz, sz, false, '#fb923c', p.radius);
+      } else if (p.kind === 'enemy_ice_bullet') {
+        ctx.translate(p.x, p.y);
+        const w = p.radius * 4.2;
+        drawRotatedScaled(iceBulletTex || iceBeamTex, ang + Math.PI, w, Math.max(12, w * 0.28), true, '#38bdf8', p.radius);
+      } else if (p.kind === 'enemy_ice_boss') {
+        ctx.translate(p.x, p.y);
+        const sz = p.radius * 2.7;
+        drawRotatedScaled(iceBossBallTex || iceBombTex, this.elapsedSec * 2.5, sz, sz, false, '#67e8f9', p.radius);
+      } else if (p.kind === 'enemy_spear' || p.kind === 'enemy_crescent') {
+        ctx.translate(p.x, p.y);
+        const w = p.radius * 4.3;
+        drawRotatedScaled(attackSpearTex || bossSpearTex, ang + Math.PI, w, w * 0.36, true, '#fde047', p.radius);
+      } else if (p.kind === 'enemy_bone' || p.kind === 'enemy_dagger' || p.kind === 'enemy_rock') {
+        ctx.translate(p.x, p.y);
+        const w = p.radius * 2.9;
+        drawRotatedScaled(bonePieceTex || dagImg, this.elapsedSec * 12 + ang, w, w * 0.78, false, '#e7e5e4', p.radius);
+      } else if (p.kind === 'enemy_skull') {
+        ctx.translate(p.x, p.y);
+        ctx.scale(Math.cos(ang) >= 0 ? 1 : -1, 1);
+        const h = p.radius * 3.1;
+        drawRotatedScaled(skullCurseTex || curseTex, Math.sin(this.elapsedSec * 7) * 0.12, h * 0.64, h, false, '#ef4444', p.radius);
+      } else if (p.kind === 'enemy_light_ball') {
+        ctx.translate(p.x, p.y);
+        const pulse = 1 + Math.sin(this.elapsedSec * 14) * 0.1;
+        const sz = p.radius * 2.8 * pulse;
+        drawRotatedScaled(lightBallTex || poisonTex, 0, sz, sz, false, '#a855f7', p.radius);
       } else if (p.kind === 'enemy_orb') {
         ctx.translate(p.x, p.y);
-        ctx.rotate(ang);
         if (p.element === 'lightning' && bossSpearTex) {
+          ctx.rotate(ang + Math.PI / 2);
           ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(bossSpearTex, -p.radius * 2.5, -p.radius * 1.05, p.radius * 5.0, p.radius * 2.1);
-        } else if (p.element === 'ice' && iceBeamTex) {
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(iceBeamTex, -p.radius * 2.3, -p.radius * 0.95, p.radius * 4.6, p.radius * 1.9);
-        } else if (p.element === 'fire' && fireTex) {
-          const sz = p.radius * 3.3;
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(fireTex, -sz / 2, -sz / 2, sz, sz);
-        } else if (poisonTex) {
-          const sz = p.radius * 2.8;
-          ctx.drawImage(poisonTex, -sz / 2, -sz / 2, sz, sz);
+          const h = p.radius * 5.0;
+          ctx.drawImage(bossSpearTex, -(h * 0.22) / 2, -h / 2, h * 0.22, h);
+        } else if (p.element === 'ice' && (iceBulletTex || iceBeamTex)) {
+          const w = p.radius * 4.2;
+          drawRotatedScaled(iceBulletTex || iceBeamTex, ang + Math.PI, w, Math.max(12, w * 0.28), true, '#38bdf8', p.radius);
+        } else if (p.element === 'fire' && (fireBallMTex || fireTex)) {
+          const sz = p.radius * 2.85;
+          drawRotatedScaled(fireBallMTex || fireTex, this.elapsedSec * 7, sz, sz, false, '#fb923c', p.radius);
         } else {
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-          ctx.fill();
+          const sz = p.radius * 2.8;
+          drawRotatedScaled(curseTex || poisonTex, ang + Math.PI, sz, sz * 0.8, false, p.color, p.radius);
         }
       } else {
         ctx.fillStyle = p.color;

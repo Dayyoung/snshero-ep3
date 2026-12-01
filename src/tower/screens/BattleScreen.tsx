@@ -15,7 +15,29 @@ interface BattleScreenProps {
   onToggleAutoPlay: () => void;
   onFinishRun: (summary: RunResultSummary, equippedFromLoot: EquipItem[]) => void;
   onExitToCamp: () => void;
-  onNextFloor: (nextFloorNum: number) => void;
+  onNextFloor: (nextFloorNum: number, isChaos?: boolean) => void;
+}
+
+function getNextStageTarget(
+  res: RunResultSummary,
+  currentChaosLevel: number
+): { nextNum: number; nextIsChaos: boolean; mode: 'normal' | 'enter_chaos' | 'chaos' } | null {
+  if (!res.victory) return null;
+  if (!res.isChaos) {
+    if (res.floor < 18) {
+      return { nextNum: res.floor + 1, nextIsChaos: false, mode: 'normal' };
+    }
+    return {
+      nextNum: Math.max(1, Math.min(150, currentChaosLevel)),
+      nextIsChaos: true,
+      mode: 'enter_chaos',
+    };
+  }
+  const curChaosLv = Math.max(1, res.floor - 18);
+  if (curChaosLv < 150) {
+    return { nextNum: curChaosLv + 1, nextIsChaos: true, mode: 'chaos' };
+  }
+  return null;
 }
 
 export const BattleScreen: React.FC<BattleScreenProps> = ({
@@ -201,9 +223,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     return () => window.clearTimeout(timer);
   }, [autoPlay, levelUpState, paused, result, hud?.activeSkills.length]);
 
-  // Auto-Play: automatically equip clear gear upgrades & climb to next floor on victory
+  // Auto-Play: automatically equip clear gear upgrades & climb continuously (1F..18F -> Chaos Lv.1..150)
   useEffect(() => {
-    if (!autoPlay || !result || !result.victory || result.isChaos || result.floor >= 18) return;
+    if (!autoPlay || !result || !result.victory) return;
+    const target = getNextStageTarget(result, save.chaosLevel);
+    if (!target) return;
 
     const rarityRank: Record<string, number> = { common: 1, magic: 2, rare: 3, legendary: 4 };
     const bestBySlot = new Map<string, EquipItem>();
@@ -222,7 +246,6 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       setEquippedLootUids(new Set(autoPickUids));
     }
 
-    const nextFloor = result.floor + 1;
     const timer = window.setTimeout(() => {
       if (committedRef.current) return;
       committedRef.current = true;
@@ -231,7 +254,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       setResult(null);
       setResultPopup(null);
       onFinishRun(snapshot, pickedItems);
-      onNextFloor(nextFloor);
+      onNextFloor(target.nextNum, target.nextIsChaos);
     }, 1100);
 
     return () => window.clearTimeout(timer);
@@ -827,7 +850,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           <div className="tower-panel-gold rounded w-full max-w-lg p-3.5 sm:p-5">
             <div className="text-center">
               <div className={`text-xs font-black uppercase tracking-widest ${result.victory ? 'text-amber-400' : 'text-red-400'}`}>
-                {result.victory ? tr(lang, '바벨탑 층 정복 완료!', 'FLOOR CLEARED!') : tr(lang, '전투 불능 · 철수', 'FALLEN IN BATTLE')}
+                {result.victory
+                  ? result.isChaos
+                    ? tr(lang, `카오스 던전 Lv.${Math.max(1, result.floor - 18)} 정복 완료!`, `CHAOS LV.${Math.max(1, result.floor - 18)} CLEARED!`)
+                    : result.floor >= 18
+                      ? tr(lang, '바벨탑 18층 완전 정복 · 카오스 개방!', 'FLOOR 18 CONQUERED · CHAOS AWAITS!')
+                      : tr(lang, '바벨탑 층 정복 완료!', 'FLOOR CLEARED!')
+                  : tr(lang, '전투 불능 · 철수', 'FALLEN IN BATTLE')}
               </div>
               <h2 className="tower-display text-xl sm:text-2xl font-black text-amber-100 mt-1">
                 {result.victory ? tr(lang, '승리의 전리품 정산', 'Victory Spoils') : tr(lang, '생존 기록 정산', 'Run Summary')}
@@ -956,18 +985,38 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 <ShieldAlert className="w-4 h-4" />
                 {tr(lang, '야영지로 복귀', 'Return to Camp')}
               </button>
-              {result.victory && !result.isChaos && result.floor < 18 && (
-                <button
-                  type="button"
-                  onClick={() => commitRunAnd(() => onNextFloor(result.floor + 1))}
-                  className="tower-btn-primary flex-1 py-3 rounded font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  {autoPlay
-                    ? tr(lang, `AUTO → ${result.floor + 1}층 이동 중...`, `AUTO → Floor ${result.floor + 1}...`)
-                    : tr(lang, `${result.floor + 1}층 계속 도전`, `Next Floor (${result.floor + 1}F)`)}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              )}
+              {(() => {
+                const target = getNextStageTarget(result, save.chaosLevel);
+                if (!target) return null;
+                let label = '';
+                if (target.mode === 'normal') {
+                  label = autoPlay
+                    ? tr(lang, `AUTO → ${target.nextNum}층 이동 중...`, `AUTO → Floor ${target.nextNum}...`)
+                    : tr(lang, `${target.nextNum}층 계속 도전`, `Next Floor (${target.nextNum}F)`);
+                } else if (target.mode === 'enter_chaos') {
+                  label = autoPlay
+                    ? tr(lang, `AUTO → 카오스 Lv.${target.nextNum} 이동 중...`, `AUTO → Chaos Lv.${target.nextNum}...`)
+                    : tr(lang, `카오스 던전 도전 (Lv.${target.nextNum})`, `Enter Chaos (Lv.${target.nextNum})`);
+                } else {
+                  label = autoPlay
+                    ? tr(lang, `AUTO → 카오스 Lv.${target.nextNum} 이동 중...`, `AUTO → Chaos Lv.${target.nextNum}...`)
+                    : tr(lang, `카오스 Lv.${target.nextNum} 계속 도전`, `Next Chaos (Lv.${target.nextNum})`);
+                }
+                return (
+                  <button
+                    type="button"
+                    onClick={() => commitRunAnd(() => onNextFloor(target.nextNum, target.nextIsChaos))}
+                    className={`flex-1 py-3 rounded font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer ${
+                      target.nextIsChaos
+                        ? 'bg-gradient-to-r from-rose-600 to-purple-700 hover:from-rose-500 hover:to-purple-600 text-white border border-rose-400/50 shadow-lg shadow-rose-950/60'
+                        : 'tower-btn-primary'
+                    }`}
+                  >
+                    {label}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                );
+              })()}
             </div>
           </div>
 
