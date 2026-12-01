@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-02 07:06 KST] [`/tower.html` — 불사조 3파츠 날갯짓 애니메이션, 24종 액티브 스킬 전용 스프라이트 전수 교체 및 보스 원형 제거]
+- **원본 Unity 인게임 스킬 스프라이트 13종 추출 및 적용 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - **불사조 강림(`Skill1204`) 3파츠 날갯짓 애니메이션**: 정지 UI 아이콘(`UI_Phoenix.webp`)을 폐기하고 `PhoenixWingBack` + `PhoenixBody` + `PhoenixWingFront` 3파츠를 추출·합성해 날갯짓 각도/수직 스케일/화염 오라가 연동되는 비행 애니메이션 구현(좌·우 비행 시 정립 반전 유지).
+  - **전수조사 기반 10종 스킬 전용 인게임 그래픽 업그레이드**: `Skill1102` 수호의 망치(`Hammer.webp` 회전), `Skill1104` 회전 칼날(`Shuriken.webp` 고속 회전), `Skill1201` 용의 화염 숨결(`ShotFlame.webp` 3줄기 분사 확산), `Skill1202` 메테오(`Meteor.webp` 사선 강하 + `FireFloor.webp` 분화구 장판), `Skill1203` 화염구(`FireBall.webp`), `Skill1301` 얼음 화살(`IceArrow.webp`), `Skill1302` 고드름 낙하(`Icicle.webp` 하향 수직 낙하), `Skill1303` 서리 구체(`IceBall.webp`), `Skill1602` 사신 소환(`SickleDark.webp` 낫 휘두름 + 참격), `Skill1603` 어둠의 회오리(역회전 이중 소용돌이 및 회전 궤적선).
+- **보스몹 동그란 원 표시 원인 제거 (원본 프리팹 대조)**:
+  - 원본 보스 프리팹(`10101`~`10106`)에 존재하지 않던 보스 발밑 회전 `FX_MagicCircle` 원형 마법진 제거 및 빙결/둔화(`e.slowTimer > 0`) 시 캐릭터 몸체를 덮던 하늘색 원(`ctx.arc`) 제거 → 3개 빙결 마름모 파편 공전 표시로 대체(정예 몬스터 테두리도 바닥 원근 타원형으로 자연화).
+- **검증 결과**: `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`, Playwright 4환경(`Desktop-KO` 108 FPS, `Desktop-EN` 101 FPS, `Mobile-KO` 122 FPS, `Mobile-EN` 122 FPS, `errors: []`, `badResponses: []`, 모바일 세로 스크롤 `false`) + 신규 VFX 13종 `.webp` HTTP `200` 전수 확인 통과.
+
 ## [2026-12-02 06:38 KST] [SNSHero: Kadan's Journey EP24 "Seven Nights in the Sealed Chamber" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **작업 내용**:
   - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `sync06.mp4` 자막 제거 재생성 후 `verify_sync_clips.py` 전수 검증 통과(20/20).

@@ -501,6 +501,19 @@ export class BattleEngine {
       shuriken_icon: '/tower-assets/icons/skills/UI_Shuriken.webp',
       phoenix_icon: '/tower-assets/icons/skills/UI_Phoenix.webp',
       reaper_icon: '/tower-assets/icons/skills/UI_Reaper.webp',
+      phoenix_body: '/tower-assets/vfx/PhoenixBody.webp',
+      phoenix_wing_front: '/tower-assets/vfx/PhoenixWingFront.webp',
+      phoenix_wing_back: '/tower-assets/vfx/PhoenixWingBack.webp',
+      skill_hammer: '/tower-assets/vfx/Hammer.webp',
+      skill_shuriken: '/tower-assets/vfx/Shuriken.webp',
+      skill_meteor: '/tower-assets/vfx/Meteor.webp',
+      skill_fire_floor: '/tower-assets/vfx/FireFloor.webp',
+      skill_fireball: '/tower-assets/vfx/FireBall.webp',
+      skill_shot_flame: '/tower-assets/vfx/ShotFlame.webp',
+      skill_ice_arrow: '/tower-assets/vfx/IceArrow.webp',
+      skill_icicle: '/tower-assets/vfx/Icicle.webp',
+      skill_ice_ball: '/tower-assets/vfx/IceBall.webp',
+      skill_sickle_dark: '/tower-assets/vfx/SickleDark.webp',
       totem_pole: '/tower-assets/ui/TotemPole.webp',
       drop_light: '/tower-assets/vfx/DropItemLight_512_0.webp',
       drop_pillar_gold: '/tower-assets/ui/DropItem.webp',
@@ -2627,6 +2640,7 @@ export class BattleEngine {
     const magicCircleImg = this.sprites.get('magic_circle');
     const totemPoleImg = this.sprites.get('totem_pole');
     const enemyFireWaveImg = this.sprites.get('fire_wave');
+    const skillFireFloorImg = this.sprites.get('skill_fire_floor');
     const enemySwampImg = this.sprites.get('dead_swamp');
     for (const z of this.zones) {
       if (z.x + z.radius < minVX || z.x - z.radius > maxVX || z.y + z.radius < minVY || z.y - z.radius > maxVY) continue;
@@ -2639,7 +2653,7 @@ export class BattleEngine {
             : z.kind === 'sanctuary'
               ? magicCircleImg
               : z.kind === 'meteor_fire'
-                ? enemyFireWaveImg
+                ? skillFireFloorImg || enemyFireWaveImg
                 : z.kind === 'dark_tornado'
                   ? this.sprites.get('arcane_explosion')
                   : z.kind === 'lightning_totem'
@@ -2647,11 +2661,33 @@ export class BattleEngine {
                     : undefined;
       if (zoneImg && !z.isEnemy) {
         ctx.globalCompositeOperation = z.kind === 'sanctuary' || z.kind === 'dark_tornado' || z.kind === 'lightning_totem' ? 'lighter' : 'source-over';
-        ctx.globalAlpha = 0.65;
-        if (z.kind === 'sanctuary' || z.kind === 'dark_tornado') {
+        ctx.globalAlpha = 0.7;
+        if (z.kind === 'dark_tornado') {
           ctx.translate(z.x, z.y);
-          ctx.rotate(this.elapsedSec * (z.kind === 'dark_tornado' ? 3.5 : 0.9));
+          const rot = this.elapsedSec * 5.2;
+          ctx.save();
+          ctx.rotate(rot);
           ctx.drawImage(zoneImg, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
+          ctx.restore();
+          ctx.save();
+          ctx.rotate(-rot * 1.45);
+          ctx.globalAlpha = 0.55;
+          ctx.drawImage(zoneImg, -z.radius * 0.68, -z.radius * 0.68, z.radius * 1.36, z.radius * 1.36);
+          ctx.restore();
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 2.5;
+          for (let a = 0; a < 3; a++) {
+            const sa = rot + (a * Math.PI * 2) / 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, z.radius * (0.45 + a * 0.18), sa, sa + 1.4);
+            ctx.stroke();
+          }
+        } else if (z.kind === 'sanctuary') {
+          ctx.translate(z.x, z.y);
+          ctx.rotate(this.elapsedSec * 0.9);
+          ctx.drawImage(zoneImg, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
+        } else if (z.kind === 'meteor_fire' && zoneImg === skillFireFloorImg) {
+          ctx.drawImage(zoneImg, z.x - z.radius * 1.05, z.y - z.radius * 0.7, z.radius * 2.1, z.radius * 1.4);
         } else {
           ctx.drawImage(zoneImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
         }
@@ -2857,26 +2893,17 @@ export class BattleEngine {
     for (const e of this.enemies) {
       if (e.x < minVX || e.x > maxVX || e.y < minVY || e.y > maxVY) continue;
 
-      // Shadow
+      // Shadow (Authentic Unity ground shadow; Elite gets subtle oval floor outline — no solid circles on bosses!)
       ctx.fillStyle = 'rgba(0,0,0,0.48)';
       ctx.beginPath();
       ctx.ellipse(e.x, e.y + e.radius * 0.85, e.radius * 0.9, e.radius * 0.36, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Boss Magic Circle & Elite Aura
-      if (e.isBoss && magicCircleImg) {
-        ctx.save();
-        ctx.translate(e.x, e.y);
-        ctx.rotate(this.elapsedSec * 0.8);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.6;
-        ctx.drawImage(magicCircleImg, -e.radius * 1.9, -e.radius * 1.9, e.radius * 3.8, e.radius * 3.8);
-        ctx.restore();
-      } else if (e.isElite) {
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2;
+      if (e.isElite && !e.isBoss) {
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.arc(e.x, e.y + 4, e.radius + 5, 0, Math.PI * 2);
+        ctx.ellipse(e.x, e.y + e.radius * 0.85, e.radius * 1.05, e.radius * 0.42, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -2905,11 +2932,6 @@ export class BattleEngine {
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.55;
           ctx.drawImage(mSheet, frame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
-        } else if (e.slowTimer > 0) {
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-          ctx.beginPath();
-          ctx.arc(0, 0, e.radius * 0.9, 0, Math.PI * 2);
-          ctx.fill();
         }
         ctx.restore();
       } else if (mImg && mImg.complete && mImg.naturalWidth > 0) {
@@ -2927,11 +2949,6 @@ export class BattleEngine {
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.55;
           ctx.drawImage(mImg, -targetW / 2, -targetH * 0.56, targetW, targetH);
-        } else if (e.slowTimer > 0) {
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-          ctx.beginPath();
-          ctx.arc(0, 0, e.radius * 0.9, 0, Math.PI * 2);
-          ctx.fill();
         }
         ctx.restore();
       } else {
@@ -2939,6 +2956,23 @@ export class BattleEngine {
         ctx.beginPath();
         ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Chilled/Slowed indicator: small orbiting frost shards instead of obscuring circle
+      if (e.slowTimer > 0) {
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
+        for (let k = 0; k < 3; k++) {
+          const sa = this.elapsedSec * 2.6 + (k * Math.PI * 2) / 3;
+          const sx = e.x + Math.cos(sa) * (e.radius * 0.72);
+          const sy = e.y - 4 + Math.sin(sa) * (e.radius * 0.28);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - 4);
+          ctx.lineTo(sx + 3, sy);
+          ctx.lineTo(sx, sy + 4);
+          ctx.lineTo(sx - 3, sy);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
 
       // Health bar for damaged/elite enemies
@@ -2952,35 +2986,38 @@ export class BattleEngine {
       }
     }
 
-    // Orbiting Hammers Visual (Skill1102)
+    // Orbiting Hammers Visual (Skill1102 - original Hammer.webp in-game sprite)
     const hammerSk = this.activeSkills.find((s) => s.def.behavior === 'hammer_orbit');
     if (hammerSk) {
       const hCount = 2 + Math.floor(hammerSk.level / 2);
       const hRad = hammerSk.def.baseRadius + hammerSk.level * 6;
       const axeImgRef = this.sprites.get('axe_attack');
-      const hammerImg = this.sprites.get('hammer_icon');
+      const hammerImg = this.sprites.get('skill_hammer') || this.sprites.get('hammer_icon');
       for (let i = 0; i < hCount; i++) {
         const ha = this.orbitAngle + (i * Math.PI * 2) / hCount;
         const hx = this.px + Math.cos(ha) * hRad;
         const hy = this.py + Math.sin(ha) * hRad;
         ctx.save();
         ctx.translate(hx, hy);
-        ctx.rotate(ha * 2.5);
+        ctx.rotate(this.elapsedSec * 9.5 + i);
         if (axeImgRef) {
           ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.55;
           ctx.drawImage(axeImgRef, -22, -22, 44, 44);
+          ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = 'source-over';
         }
         if (hammerImg) {
-          ctx.drawImage(hammerImg, -14, -14, 28, 28);
+          ctx.drawImage(hammerImg, -17, -19, 34, 38);
         }
         ctx.restore();
       }
     }
 
-    // Roaming Reapers (Skill1603 Summon Reaper)
+    // Roaming Reapers (Skill1602 Summon Reaper - animated scythe + floating bob)
     if (this.reapers.length > 0) {
       const reaperSprite = this.sprites.get('reaper_icon');
+      const sickleSprite = this.sprites.get('skill_sickle_dark');
       const arcaneAura = this.sprites.get('arcane_explosion');
       for (let i = 0; i < this.reapers.length; i++) {
         const r = this.reapers[i];
@@ -3005,6 +3042,13 @@ export class BattleEngine {
           ctx.beginPath();
           ctx.arc(0, 0, 16, 0, Math.PI * 2);
           ctx.fill();
+        }
+        if (sickleSprite) {
+          ctx.save();
+          ctx.translate(16, -2);
+          ctx.rotate(Math.sin(this.elapsedSec * 10 + i) * 0.65);
+          ctx.drawImage(sickleSprite, -12, -17, 24, 34);
+          ctx.restore();
         }
         ctx.restore();
         const lifeFrac = Math.max(0, Math.min(1, r.life / r.maxLife));
@@ -3086,13 +3130,18 @@ export class BattleEngine {
       ctx.restore();
     }
 
-    // Projectiles (All extracted textures + zero shadowBlur!)
+    // Projectiles (All extracted textures + animated 3-part Phoenix + zero shadowBlur!)
     const lbImg = this.sprites.get('lightning_ball');
     const dagImg = this.sprites.get('dagger_vfx');
-    const shurikenImg = this.sprites.get('shuriken_icon');
-    const phoenixImg = this.sprites.get('phoenix_icon');
-    const fireTex = this.sprites.get('fire_tex');
-    const iceBombTex = this.sprites.get('ice_bomb');
+    const shurikenImg = this.sprites.get('skill_shuriken') || this.sprites.get('shuriken_icon');
+    const phoenixBodyTex = this.sprites.get('phoenix_body');
+    const phoenixWingFrontTex = this.sprites.get('phoenix_wing_front');
+    const phoenixWingBackTex = this.sprites.get('phoenix_wing_back');
+    const phoenixFallbackImg = this.sprites.get('phoenix_icon');
+    const fireTex = this.sprites.get('skill_fireball') || this.sprites.get('fire_tex');
+    const fireAuraTex = this.sprites.get('fire_tex');
+    const iceBombTex = this.sprites.get('skill_ice_ball') || this.sprites.get('ice_bomb');
+    const skillIceArrowTex = this.sprites.get('skill_ice_arrow');
     const iceBeamTex = this.sprites.get('ice_beam');
     const bossSpearTex = this.sprites.get('boss_spear');
     const rageLightTex = this.sprites.get('rage_light');
@@ -3141,37 +3190,83 @@ export class BattleEngine {
       } else if (p.kind === 'saw' && (shurikenImg || dagImg)) {
         ctx.translate(p.x, p.y);
         ctx.rotate(this.elapsedSec * 18);
-        ctx.drawImage(shurikenImg || dagImg!, -17, -17, 34, 34);
+        ctx.drawImage(shurikenImg || dagImg!, -20, -20, 40, 40);
       } else if (p.kind === 'dagger' && dagImg) {
         ctx.translate(p.x, p.y);
         ctx.rotate(ang + Math.PI / 4);
         ctx.drawImage(dagImg, -13, -13, 26, 26);
-      } else if (p.kind === 'phoenix' && (phoenixImg || fireTex)) {
+      } else if (p.kind === 'phoenix' && (phoenixBodyTex || phoenixFallbackImg || fireAuraTex)) {
         ctx.translate(p.x, p.y);
-        ctx.rotate(ang + Math.PI / 2);
-        if (fireTex) {
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(fireTex, -38, -38, 76, 76);
+        // Keep Phoenix upright regardless of left/right flight direction (native body points -X)
+        if (Math.cos(ang) >= 0) {
+          ctx.rotate(ang);
+          ctx.scale(-1, 1);
+        } else {
+          ctx.rotate(-Math.atan2(p.vy, -p.vx));
         }
-        if (phoenixImg) {
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.drawImage(phoenixImg, -30, -30, 60, 60);
+        const flapPhase = this.elapsedSec * 16 + (p.x + p.y) * 0.015;
+        const flapAng = Math.sin(flapPhase) * 0.62;
+        const wingScaleY = 0.58 + 0.42 * Math.cos(flapPhase);
+        const bodyBob = Math.sin(flapPhase) * 3.5;
+
+        if (fireAuraTex) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.55;
+          const auraPulse = 1 + Math.sin(flapPhase * 1.4) * 0.1;
+          ctx.drawImage(fireAuraTex, -44 * auraPulse, -34 * auraPulse, 88 * auraPulse, 68 * auraPulse);
+          ctx.restore();
+        }
+
+        if (phoenixBodyTex) {
+          const bodyW = 108;
+          const bodyH = 36;
+          const wingW = 54;
+          const wingH = 54;
+          // Back wing
+          if (phoenixWingBackTex) {
+            ctx.save();
+            ctx.translate(-12, -5 + bodyBob * 0.5);
+            ctx.rotate(-0.28 + flapAng * 0.85);
+            ctx.scale(1, wingScaleY);
+            ctx.drawImage(phoenixWingBackTex, -wingW * 0.72, -wingH * 0.88, wingW, wingH);
+            ctx.restore();
+          }
+          // Core body + flame trail bob
+          ctx.drawImage(phoenixBodyTex, -bodyW * 0.5, -bodyH * 0.5 + bodyBob, bodyW, bodyH);
+          // Front wing
+          if (phoenixWingFrontTex) {
+            ctx.save();
+            ctx.translate(-4, -2 + bodyBob * 0.5);
+            ctx.rotate(0.24 - flapAng * 0.95);
+            ctx.scale(1, wingScaleY);
+            ctx.drawImage(phoenixWingFrontTex, -wingW * 0.22, -wingH * 0.88, wingW, wingH);
+            ctx.restore();
+          }
+        } else if (phoenixFallbackImg) {
+          ctx.drawImage(phoenixFallbackImg, -30, -30 + bodyBob, 60, 60);
         }
       } else if (p.kind === 'fireball' && fireTex) {
         ctx.translate(p.x, p.y);
-        ctx.rotate(ang + Math.PI / 2);
+        ctx.rotate(this.elapsedSec * 9 + ang);
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(fireTex, -18, -18, 36, 36);
       } else if (p.kind === 'ice_ball' && iceBombTex) {
         ctx.translate(p.x, p.y);
-        ctx.rotate(this.elapsedSec * 5);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(iceBombTex, -22, -22, 44, 44);
-      } else if (p.kind === 'ice_arrow' && (iceBeamTex || rageLightTex)) {
+        ctx.rotate(this.elapsedSec * 5.5);
+        ctx.drawImage(iceBombTex, -21, -21, 42, 42);
+      } else if (p.kind === 'ice_arrow' && (skillIceArrowTex || iceBeamTex || rageLightTex)) {
         ctx.translate(p.x, p.y);
-        ctx.rotate(ang);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(iceBeamTex || rageLightTex!, -22, -10, 44, 20);
+        if (skillIceArrowTex) {
+          // IceArrow.webp arrowhead points -X -> +Math.PI aligns tip with flight direction
+          ctx.rotate(ang + Math.PI);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(skillIceArrowTex, -24, -14, 48, 28);
+        } else {
+          ctx.rotate(ang);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage((iceBeamTex || rageLightTex)!, -22, -10, 44, 20);
+        }
       } else if ((p.kind === 'rage_light' || p.kind === 'bolt') && rageLightTex) {
         ctx.translate(p.x, p.y);
         ctx.rotate(ang);
@@ -3264,6 +3359,10 @@ export class BattleEngine {
     const appearSmokeImg = this.sprites.get('appear_smoke');
     const fireOrbImg = this.sprites.get('fire_tex');
     const iceBeamVfxImg = this.sprites.get('ice_beam');
+    const skillShotFlameImg = this.sprites.get('skill_shot_flame');
+    const skillMeteorImg = this.sprites.get('skill_meteor');
+    const skillIcicleImg = this.sprites.get('skill_icicle');
+    const skillSickleImg = this.sprites.get('skill_sickle_dark');
 
     for (const v of this.vfx) {
       if (v.x < minVX - 180 || v.x > maxVX + 180 || v.y < minVY - 180 || v.y > maxVY + 180) continue;
@@ -3325,14 +3424,27 @@ export class BattleEngine {
         }
       } else if (v.kind === 'cone' && v.radius !== undefined && v.angle !== undefined) {
         ctx.globalCompositeOperation = 'lighter';
-        if (fireWaveImg) {
+        if (skillShotFlameImg) {
+          const jetScale = 0.35 + 0.65 * Math.min(1, prog * 1.6);
+          for (const fan of [-0.34, 0, 0.34]) {
+            const fa = v.angle + fan;
+            const dist = v.radius * (0.48 * jetScale);
+            ctx.save();
+            ctx.translate(v.x + Math.cos(fa) * dist, v.y + Math.sin(fa) * dist);
+            ctx.rotate(fa);
+            const fw = v.radius * 0.72 * jetScale;
+            const fh = fw * 0.55;
+            ctx.drawImage(skillShotFlameImg, -fw * 0.35, -fh / 2, fw, fh);
+            ctx.restore();
+          }
+        } else if (fireWaveImg) {
           ctx.save();
           ctx.translate(v.x + Math.cos(v.angle) * v.radius * 0.48, v.y + Math.sin(v.angle) * v.radius * 0.48);
           ctx.rotate(v.angle);
           ctx.drawImage(fireWaveImg, -v.radius * 0.55, -v.radius * 0.45, v.radius * 1.1, v.radius * 0.9);
           ctx.restore();
         }
-        ctx.fillStyle = v.color + '55';
+        ctx.fillStyle = v.color + '44';
         ctx.beginPath();
         ctx.moveTo(v.x, v.y);
         ctx.arc(v.x, v.y, v.radius, v.angle - 0.65, v.angle + 0.65);
@@ -3359,20 +3471,39 @@ export class BattleEngine {
             ctx.globalCompositeOperation = 'source-over';
             ctx.drawImage(appearSmokeImg, v.x - v.radius, v.y - v.radius * 0.7, v.radius * 2, v.radius * 1.4);
           }
-        } else if (v.vfxStyle === 'fire' && rageRockImg) {
-          const dropY = v.y - (1 - Math.min(1, prog * 2.1)) * 150;
+        } else if (v.vfxStyle === 'fire' && (skillMeteorImg || rageRockImg)) {
+          const dropT = Math.min(1, prog * 2.1);
+          const dropX = v.x - (1 - dropT) * 70;
+          const dropY = v.y - (1 - dropT) * 165;
           if (fireOrbImg) {
-            ctx.drawImage(fireOrbImg, v.x - v.radius * 0.85, dropY - v.radius * 0.85, v.radius * 1.7, v.radius * 1.7);
+            ctx.drawImage(fireOrbImg, dropX - v.radius * 0.85, dropY - v.radius * 0.85, v.radius * 1.7, v.radius * 1.7);
           }
+          ctx.save();
+          ctx.translate(dropX, dropY);
+          ctx.rotate(-0.42);
           ctx.globalCompositeOperation = 'source-over';
-          ctx.drawImage(rageRockImg, v.x - v.radius * 0.58, dropY - v.radius * 0.58, v.radius * 1.16, v.radius * 1.16);
+          if (skillMeteorImg) {
+            ctx.drawImage(skillMeteorImg, -v.radius * 0.55, -v.radius * 0.74, v.radius * 1.1, v.radius * 1.48);
+          } else {
+            ctx.drawImage(rageRockImg!, -v.radius * 0.58, -v.radius * 0.58, v.radius * 1.16, v.radius * 1.16);
+          }
+          ctx.restore();
           if (fireWaveImg && prog > 0.35) {
             ctx.globalCompositeOperation = 'lighter';
             ctx.drawImage(fireWaveImg, v.x - v.radius * 1.08, v.y - v.radius * 0.78, v.radius * 2.16, v.radius * 1.56);
           }
         } else if (v.vfxStyle === 'icicle') {
           const icicleY = v.y - (1 - Math.min(1, prog * 2.2)) * 145;
-          if (iceBeamVfxImg) {
+          if (skillIcicleImg) {
+            for (const offX of [-v.radius * 0.36, 0, v.radius * 0.36]) {
+              ctx.save();
+              ctx.translate(v.x + offX, icicleY - Math.abs(offX) * 0.4);
+              // Icicle.webp sharp point is -X -> -Math.PI/2 points tip straight DOWN!
+              ctx.rotate(-Math.PI / 2);
+              ctx.drawImage(skillIcicleImg, -38, -12, 76, 24);
+              ctx.restore();
+            }
+          } else if (iceBeamVfxImg) {
             for (const offX of [-v.radius * 0.34, 0, v.radius * 0.34]) {
               ctx.save();
               ctx.translate(v.x + offX, icicleY - Math.abs(offX) * 0.35);
@@ -3443,12 +3574,14 @@ export class BattleEngine {
         if (arcaneExpImg) {
           ctx.drawImage(arcaneExpImg, v.x - v.radius, v.y - v.radius, v.radius * 2, v.radius * 2);
         }
-        if (axeImg) {
+        const scytheTex = skillSickleImg || axeImg;
+        if (scytheTex) {
           ctx.save();
           ctx.translate(v.x, v.y);
-          ctx.rotate((v.angle || 0) + prog * 2.2 + Math.PI);
-          const sz = v.radius * 1.9;
-          ctx.drawImage(axeImg, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.rotate((v.angle || 0) + prog * 2.4);
+          const h = v.radius * 1.85;
+          const w = skillSickleImg ? h * 0.72 : h;
+          ctx.drawImage(scytheTex, -w * 0.4, -h * 0.5, w, h);
           ctx.restore();
         }
       } else if (v.kind === 'particle') {
