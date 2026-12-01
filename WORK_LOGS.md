@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 16:11 KST] [SNSHero: Kadan's Journey EP18 "Secret of the Black Sanctum" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
+- **작업 내용**:
+  - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `verify_sync_clips.py` 전수 검증 통과(20/20).
+  - `render_overlays.py` -> `assemble_drama.py` -> `build_shorts.py` 파이프라인으로 `16:9` 본편([SNSHero_EP18_Secret_of_the_Black_Sanctum_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep18_en/SNSHero_EP18_Secret_of_the_Black_Sanctum_EN.mp4), `1920x1080`, `30fps`, `135.80s`, `173.8MB`) 및 `9:16` 쇼츠([SNSHero_EP18_Secret_of_the_Black_Sanctum_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep18_en/SNSHero_EP18_Secret_of_the_Black_Sanctum_EN_shorts.mp4), `1080x1920`, `30fps`, `135.80s`, `129.7MB`) 렌더링.
+  - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 평균 `-19.1 dB`, 최대 `-1.0 dB`) · 접촉 시트([verify_contact_full_ep18.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep18_en/verify_contact_full_ep18.jpg)) 및 쇼츠 4프레임 시각 검수 완료.
+- **YouTube 공개 배포 및 재생목록 반영**:
+  - **본편 (16:9)**: `https://youtu.be/aX-SJstW7cI` (`public`, 댓글 `UgwgECPx1MziEWiK77N4AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 18/18 `[00]..[17]` 오름차순 등록).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/tD9oyc1yiTU` (`public`, 댓글 `UgzNSSr1biWVEsbUjAp4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 18/18 `[00]..[17]` 오름차순 등록).
+
 ## [2026-12-01 15:47 KST] [`/tower.html` — 모바일 무스크롤 UX 개편 · 스킬 선택 `?` 팝업 · 플로팅 가상 조이스틱 정리]
 - **전투 화면 및 레벨업 선택창 개편 ([BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
   - 터치 반응이 안정화된 동기식 플로팅 조이스틱(`playfield-touch-pad` / `floating-joystick`)만 남기고, 대기 중 화면을 가리던 하단 상시 고정 조이스틱을 제거해 조작 시에만 표시되도록 단순화.
