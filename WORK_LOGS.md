@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-02 07:59 KST] [SNSHero: Kadan's Journey EP26 "Open Door, Closed Heart" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
+- **작업 내용**:
+  - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드(`cut00`/`cut05`/`cut13` 트리거 순화 및 `no speech bubbles` 반영) 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
+  - `render_overlays.py` -> `assemble_drama.py` -> `build_shorts.py` 파이프라인으로 `16:9` 본편([SNSHero_EP26_Open_Door_Closed_Heart_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep26_en/SNSHero_EP26_Open_Door_Closed_Heart_EN.mp4), `1920x1080`, `30fps`, `130.20s`, `178,217,246 B`) 및 `9:16` 쇼츠([SNSHero_EP26_Open_Door_Closed_Heart_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep26_en/SNSHero_EP26_Open_Door_Closed_Heart_EN_shorts.mp4), `1080x1920`, `30fps`, `130.20s`, `136,268,595 B`) 렌더링.
+  - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 평균 `-19.2 dB`, 최대 `-1.1 dB`) · 접촉 시트([verify_contact_full_ep26.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep26_en/verify_contact_full_ep26.jpg)) 및 쇼츠 4프레임 시각 검수 완료(텍스트·자막·말풍선 0건).
+- **YouTube 공개 배포 및 재생목록 검증 (EP01~EP26)**:
+  - **본편 (16:9)**: `https://youtu.be/739awn8nF5Q` (`public`, 댓글 `UgxRcaLBqig0qSfV7AV4AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 26/26 `[00]..[25]` 전원 `public` 오름차순 검증).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/_fPjqQfUhlk` (`public`, 댓글 `Ugzm0RKs-xUtRw8OHIV4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 26/26 `[00]..[25]` 전원 `public` 오름차순 검증).
+
 ## [2026-12-02 07:41 KST] [`/tower.html` — 스마트폰 대량 몹 환경 리소스 프리로드 · Zero-GC · 배치 렌더링 · 동적 품질 최적화]
 - **글로벌 싱글톤 스프라이트 캐시 & 모바일 다운스케일 ([spriteCache.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/spriteCache.ts), [TowerApp.tsx](file:///Users/dayyoung/project/snshero/src/tower/TowerApp.tsx))**:
   - 층 이동/재도전마다 매번 `135+`개 `Image`를 재요청·재디코딩하던 구조를 모듈 싱글톤 URL 캐시로 전환하고, `TowerApp` 진입 시 유휴 시간(`requestIdleCallback`) 백그라운드 워밍(`warmTowerAssetsIdle`) 및 스테이지별 현재 타일·현재 보스만 온디맨드 로드(`preloadCoreTowerAssets`).
