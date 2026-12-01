@@ -2,6 +2,12 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 16:41 KST] [`/tower.html` — 가방 부위별 필터 탭 및 등급순 자동 정렬 구현]
+- **가방 부위별 필터 탭 & 등급순 정렬 ([LobbyScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/LobbyScreen.tsx))**:
+  - `bagSlotFilter`(`전체` + 8부위 `EquipSlot`, 부위별 보유 수량 뱃지)와 `bagSortMode`(`등급순` 기본: `전설 → 레어 → 매직 → 일반` 및 동급 내 레벨/강화순, `레벨순` 토글 가능) 추가.
+  - 상단 `장착 중인 장비`의 빈 슬롯 터치 시 해당 부위로 가방 필터가 즉시 전환되도록 연동하고, 모바일 4×2 그리드 카드 라벨에 `등급 · Lv` 표시 적용.
+- **검증 결과**: `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`, Playwright 4환경(112~121 FPS, `errors: []`, `badResponses: []`, `장비·룬` 탭 모바일 세로 스크롤 `vOverflow: false`) + 시드 가방(`전설·레어·매직·일반` 정렬 및 `무기 (3/8)` 필터·`레벨순` 전환) 실측 통과.
+
 ## [2026-12-01 16:37 KST] [`/tower.html` — 자동 플레이(`AUTO`) 토글 · 스마트 조향 AI · 스킬 자동 선택 · 자동 다음 층 등반 구현]
 - **자동 플레이 상태 유지 ([TowerApp.tsx](file:///Users/dayyoung/project/snshero/src/tower/TowerApp.tsx))**:
   - `localStorage['tower_babel_autoplay']` 연동 `autoPlay` 상태를 추가해 층 이동 후에도 자동 플레이 활성 상태가 연속 유지되도록 구현.
