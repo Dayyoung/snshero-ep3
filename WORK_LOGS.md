@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-02 08:32 KST] [`/tower.html` — 자동 플레이 3초 스킬 선택 타이머 및 원본 데이터 기반 난이도·출현 빈도·레벨 디자인 적용]
+- **자동 플레이(`AUTO`) 3초 스킬 선택 카운트다운 ([BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
+  - 기존 420ms 즉시 자동 선택을 **3.0초 카운트다운 (`autoPickRemainMs`)** 으로 전환해 사용자가 직접 스킬 선택·리롤·추방·축복할 수 있도록 개선.
+  - `?` 스킬 설명 팝업 열람 중 또는 일시정지 시 카운트다운이 자동 일시정지되고, 리롤/추방 시 3초가 초기화되며, 추천 카드 `AUTO` 배지 및 진행 바 추가.
+  - 잘못 매핑되어 있던 자동 선택 액티브/패시브 ID 가중치(`Skill1204` 불사조, `Skill1602` 사신, `P104` 치명타 피해, `P106` 불굴의 갑주 등)를 `computeAutoBestChoice`로 정정.
+- **원본 난이도(`StageLevel_v4.0` · `MonsterLevel_v1.3` · `ChaosLevel_v1.9`) 적용 ([floors.ts](file:///Users/dayyoung/project/snshero/src/tower/data/floors.ts))**:
+  - 1~18층의 `hpScale`(1F `1.0` → 9F `25.0` → 12F `68.0` → 15F `175.0` → 18F `780.0`)·`dmgScale`(1F `1.0` → 18F `28.0`)·`BOSSES` `hpMultiplier`(`26`~`66`) 및 `ChaosLevel_v1.9`(`140 × 1.24^(Lv-1)`)를 원본 지수 곡선에 맞춰 상향 조정.
+- **원본 `StagePhase_v8.9` 출현 빈도 & `HeroLevel_v1.2` 레벨업 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - 전투 시작 시 즉시 6마리 포위 스폰 + 웨이브 간격 `0.68s → 0.24s`(회당 3~10마리) 단축 + 약 15.5초 주기 360도 **호드 서지(10~18마리 일제 습격)** + 정예 스폰 주기 `10.5s`(10층+ 2마리 동시 출현) 및 일반 4% 정예 변이 + 보스 HP 50% 이하 **광폭화(Enrage)** 도입.
+  - 초반 경험치 요구량(`HeroLevel_v1.2` 기반 `8 × 1.22^(Lv-1)`) 조정으로 고밀도 웨이브 속 빠른 빌드업 가능.
+- **검증 결과**: `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`, Playwright 4환경(`Desktop-KO/EN` 111 FPS, `Mobile-KO/EN` 120 FPS, `errors: []`, `badResponses: []`, 모바일 세로 스크롤 `false`) + 모바일(`390×844`) `AUTO` 3초 타이머(`2.6s → 1.5s → ? 일시정지 1.5s → 자동 선택`) 및 고밀도 전투 `114 FPS` 실측 통과.
+
 ## [2026-12-02 07:59 KST] [SNSHero: Kadan's Journey EP26 "Open Door, Closed Heart" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **작업 내용**:
   - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드(`cut00`/`cut05`/`cut13` 트리거 순화 및 `no speech bubbles` 반영) 후 `verify_sync_clips.py` 전수 검증 통과(20/20).

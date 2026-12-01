@@ -282,7 +282,7 @@ export class BattleEngine {
   private mp = 100;
   private maxMp = 100;
   private xp = 0;
-  private xpToNext = 12;
+  private xpToNext = 8;
   private level = 1;
   private invulnTimer = 0;
   private dashTimer = 0;
@@ -332,9 +332,11 @@ export class BattleEngine {
   private zones: GroundZone[] = [];
   private vfx: VisualEffect[] = [];
   private drops: DropEntity[] = [];
-  private spawnTimer = 0.4;
-  private eliteTimer = 14;
+  private spawnTimer = 0.2;
+  private eliteTimer = 10.5;
+  private surgeTimer = 14;
   private bossSpawned = false;
+  private bossEnraged = false;
   private shakeTime = 0;
   private shakeIntensity = 0;
   private bannerText: string | null = null;
@@ -404,6 +406,9 @@ export class BattleEngine {
 
     this.showBanner(lang === 'ko' ? `${floor.nameKo} 진입!` : `Entered ${floor.nameEn}!`, 2.6);
     this.preloadSprites();
+    for (let i = 0; i < 6; i++) {
+      this.spawnEnemy(false, (i * Math.PI * 2) / 6);
+    }
   }
 
   private preloadSprites() {
@@ -961,28 +966,47 @@ export class BattleEngine {
       }
     }
 
-    // Wave spawning (capped dynamically per device perfTier to guarantee smooth FPS)
+    // High-density StagePhase_v8.9 wave spawning (adaptive caps protect mobile FPS)
     this.spawnTimer -= dt;
     const maxEnemies = this.bossSpawned
       ? this.perfTier === 'low'
-        ? 34
-        : 45
+        ? 38
+        : 50
       : this.perfTier === 'low'
-        ? 75
+        ? 80
         : this.perfTier === 'balanced'
-          ? 95
-          : 140;
+          ? 105
+          : 150;
+    const progress = Math.min(1, this.elapsedSec / this.floor.durationSec);
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
-      const progress = Math.min(1, this.elapsedSec / this.floor.durationSec);
-      const batch = this.bossSpawned ? 2 : 2 + Math.floor(progress * 4);
-      for (let i = 0; i < batch; i++) this.spawnEnemy(false);
-      this.spawnTimer = this.bossSpawned ? 1.8 : Math.max(0.38, 1.05 - progress * 0.55);
+      const batch = this.bossSpawned
+        ? 3
+        : 3 + Math.floor(progress * 5) + (this.floor.isChaos ? 2 : 0);
+      for (let i = 0; i < batch && this.enemies.length < maxEnemies; i++) {
+        this.spawnEnemy(Math.random() < 0.04);
+      }
+      this.spawnTimer = this.bossSpawned ? 1.35 : Math.max(0.24, 0.68 - progress * 0.42);
+    }
+
+    // Periodic StagePhase Horde Surge: 360-degree ambush ring every ~15.5s
+    this.surgeTimer -= dt;
+    if (this.surgeTimer <= 0 && !this.bossSpawned) {
+      this.surgeTimer = 15.5;
+      const surgeCount = this.perfTier === 'low' ? 10 : this.isMobile ? 14 : 18;
+      const room = Math.max(4, maxEnemies - this.enemies.length + 6);
+      const count = Math.min(surgeCount, room);
+      for (let i = 0; i < count; i++) {
+        const ang = (i * Math.PI * 2) / count + (Math.random() - 0.5) * 0.14;
+        this.spawnEnemy(false, ang);
+      }
+      this.showBanner(this.lang === 'ko' ? '⚠ 몬스터 대군 습격!' : '⚠ HORDE SURGE!', 1.8);
     }
 
     this.eliteTimer -= dt;
     if (this.eliteTimer <= 0 && !this.bossSpawned) {
-      this.spawnEnemy(true);
-      this.eliteTimer = 16;
+      const eliteCount = this.floor.floor >= 10 || this.floor.isChaos ? 2 : 1;
+      for (let i = 0; i < eliteCount; i++) this.spawnEnemy(true);
+      this.eliteTimer = 10.5;
     }
 
     // Update enemies
@@ -1628,14 +1652,14 @@ export class BattleEngine {
     return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
   }
 
-  private spawnEnemy(isElite: boolean) {
-    const ang = Math.random() * Math.PI * 2;
-    const dist = 420 + Math.random() * 140;
+  private spawnEnemy(isElite: boolean, fixedAngle?: number) {
+    const ang = fixedAngle ?? Math.random() * Math.PI * 2;
+    const dist = 410 + Math.random() * 140;
     const kinds: EnemyEntity['kind'][] = ['skeleton', 'imp', 'crawler', 'wraith', 'golem'];
     const kind = kinds[Math.floor(Math.random() * Math.min(kinds.length, 2 + Math.floor(this.floor.act * 0.7)))];
-    const baseHp = 42 * this.floor.hpScale * (1 + this.elapsedSec / 90);
+    const baseHp = 42 * this.floor.hpScale * (1 + this.elapsedSec / 75);
     const hp = Math.round(baseHp * (isElite ? 6.5 : kind === 'golem' ? 1.8 : kind === 'crawler' ? 0.7 : 1.0));
-    const speed = (isElite ? 92 : kind === 'crawler' ? 128 : kind === 'golem' ? 68 : 96) * (1 + Math.min(0.3, this.floor.floor * 0.012));
+    const speed = (isElite ? 96 : kind === 'crawler' ? 132 : kind === 'golem' ? 72 : 100) * (1 + Math.min(0.45, this.floor.floor * 0.016));
 
     const palette: Record<EnemyEntity['kind'], [string, string]> = {
       skeleton: ['#d6d3d1', '#94a3b8'],
@@ -1683,7 +1707,7 @@ export class BattleEngine {
       hp: adjustedHp,
       maxHp: adjustedHp,
       speed: adjustedSpeed,
-      damage: Math.round(11 * this.floor.dmgScale * (isElite ? 1.65 : isBrute ? 1.25 : 1)),
+      damage: Math.round(14 * this.floor.dmgScale * (isElite ? 1.65 : isBrute ? 1.25 : 1)),
       isElite,
       isBoss: false,
       kind: isRanged ? 'wraith' : isCrawler ? 'crawler' : isBrute ? 'golem' : kind,
@@ -1824,7 +1848,7 @@ export class BattleEngine {
       if (isRangedShooter && dist < 340) {
         e.eliteCooldown -= dt;
         if (e.eliteCooldown <= 0) {
-          e.eliteCooldown = e.isElite ? 3.8 : 4.5;
+          e.eliteCooldown = e.isElite ? 3.0 : 3.6;
           e.attackAnimTimer = 0.34;
           const a = Math.atan2(dy, dx);
           const projKind: ProjectileEntity['kind'] =
@@ -1897,14 +1921,21 @@ export class BattleEngine {
         }
       }
 
-      // Boss Telegraphed Patterns
+      // Boss Telegraphed Patterns + Phase 2 Enrage at <= 50% HP
       if (e.isBoss && this.floor.boss) {
+        if (!this.bossEnraged && e.hp <= e.maxHp * 0.5) {
+          this.bossEnraged = true;
+          e.speed = Math.round(e.speed * 1.18);
+          e.bossPatternTimer = Math.min(e.bossPatternTimer, 0.5);
+          this.triggerShake(0.28, 8);
+          this.showBanner(this.lang === 'ko' ? '🔥 보스 광폭화!' : '🔥 BOSS ENRAGED!', 2.2);
+        }
         e.bossPatternTimer -= dt;
         if (e.bossPatternTimer <= 0) {
           const pats = this.floor.boss.patterns;
           const pat = pats[e.bossPatternIdx % pats.length];
           e.bossPatternIdx += 1;
-          e.bossPatternTimer = 3.1;
+          e.bossPatternTimer = this.bossEnraged ? 1.85 : 2.65;
           e.attackAnimTimer = 0.42;
           this.executeBossPattern(e, pat);
         }
@@ -2295,7 +2326,7 @@ export class BattleEngine {
           if (this.xp >= this.xpToNext) {
             this.xp -= this.xpToNext;
             this.level += 1;
-            this.xpToNext = Math.round(12 + this.level * 7 + this.level * this.level * 0.9);
+            this.xpToNext = Math.round(8 * Math.pow(1.22, Math.min(28, this.level - 1)) + Math.max(0, this.level - 28) * 140);
             towerAudio.playSfx('SkillUp', 0);
             this.paused = true;
             this.callbacks.onLevelUpChoices(this.rollSkillChoices(), this.rerollsLeft, this.banishesLeft, this.blessesLeft);

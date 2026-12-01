@@ -41,6 +41,55 @@ function getNextStageTarget(
   return null;
 }
 
+const AUTO_ACTIVE_PRIORITY = new Map<string, number>([
+  ['Skill1204', 100], // Phoenix
+  ['Skill1202', 96],  // Meteor
+  ['Skill1602', 94],  // Summon Reaper
+  ['Skill1102', 92],  // Spinning Hammer
+  ['Skill1401', 90],  // Lightning Ball
+  ['Skill1104', 88],  // Spin Cutter
+  ['Skill1304', 86],  // Blizzard
+  ['Skill1302', 84],  // Icicle Rain
+  ['Skill1503', 82],  // Sanctuary
+  ['Skill1603', 80],  // Dark Tornado
+  ['Skill1303', 78],  // Ice Ball
+  ['Skill1203', 76],  // Fire Ball
+  ['Skill1403', 75],  // Chain Lightning
+]);
+
+const AUTO_PASSIVE_PRIORITY = new Map<string, number>([
+  ['P101', 74], // All Damage
+  ['P102', 72], // Attack Speed
+  ['P108', 70], // Cooldown Reduction
+  ['P103', 68], // Crit Rate
+  ['P104', 66], // Crit Damage
+  ['P106', 65], // Armor + Max HP
+  ['P107', 63], // Vital Regeneration
+  ['P109', 60], // Pickup Range
+  ['P105', 58], // Swiftness
+  ['P110', 56], // Gold / EXP Gain
+]);
+
+function computeAutoBestChoice(choices: LevelUpChoice[], activeCount: number): LevelUpChoice {
+  let bestChoice = choices[0];
+  let bestScore = -1;
+  for (const c of choices) {
+    let score = c.kind === 'active' ? (AUTO_ACTIVE_PRIORITY.get(c.id) ?? 72) : (AUTO_PASSIVE_PRIORITY.get(c.id) ?? 52);
+    if (!c.isNew) {
+      score += c.kind === 'active' ? 18 : 8;
+    } else if (c.kind === 'active' && activeCount < 6) {
+      score += 14;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestChoice = c;
+    }
+  }
+  return bestChoice;
+}
+
+const AUTO_SKILL_COUNTDOWN_MS = 3000;
+
 export const BattleScreen: React.FC<BattleScreenProps> = ({
   lang,
   floor,
@@ -64,6 +113,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   } | null>(null);
   const [blessArmed, setBlessArmed] = useState(false);
   const [skillInfoChoice, setSkillInfoChoice] = useState<LevelUpChoice | null>(null);
+  const [autoPickRemainMs, setAutoPickRemainMs] = useState(AUTO_SKILL_COUNTDOWN_MS);
   const [paused, setPaused] = useState(false);
   const [result, setResult] = useState<RunResultSummary | null>(null);
   const [resultPopup, setResultPopup] = useState<'loot' | 'dps' | null>(null);
@@ -168,62 +218,40 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     engineRef.current?.setAutoPlay(autoPlay);
   }, [autoPlay]);
 
-  // Auto-Play: automatically pick optimal Level-Up skill & apply Bless when upgrading
+  const choicesSignature = levelUpState ? levelUpState.choices.map((c) => `${c.id}:${c.nextLevel}`).join('|') : '';
+
+  // Reset 3s countdown whenever new draft choices appear (or rerolled/banished)
   useEffect(() => {
-    if (!autoPlay || !levelUpState || paused || result || levelUpState.choices.length === 0) return;
+    if (levelUpState && autoPlay) {
+      setAutoPickRemainMs(AUTO_SKILL_COUNTDOWN_MS);
+    }
+  }, [choicesSignature, autoPlay]);
 
-    const timer = window.setTimeout(() => {
-      const priorityActives = new Map<string, number>([
-        ['Skill1204', 100], // Flame Nova / Fire Aura
-        ['Skill1202', 96],  // Meteor
-        ['Skill1401', 94],  // Phoenix
-        ['Skill1303', 92],  // Icicle Rain
-        ['Skill1102', 90],  // Spinning Hammer
-        ['Skill1104', 88],  // Spin Cutter
-        ['Skill1503', 86],  // Lightning Ball
-        ['Skill1603', 85],  // Summon Reaper
-        ['Skill1501', 83],  // Lightning Totem
-        ['Skill1302', 80],  // Ice Ball
-        ['Skill1602', 78],  // Dark Tornado
-        ['Skill1203', 76],  // Fire Ball
-      ]);
-      const priorityPassives = new Map<string, number>([
-        ['P101', 74], // Attack Power
-        ['P102', 72], // Attack Speed
-        ['P108', 70], // CDR
-        ['P103', 68], // Crit Chance
-        ['P107', 66], // HP Regen
-        ['P109', 64], // Magnet / Pickup Range
-        ['P105', 60], // Armor
-        ['P104', 58], // Move Speed
-      ]);
+  // Auto-Play: 3.0s countdown on skill choice modal (pauses cleanly when viewing `?` info popup!)
+  useEffect(() => {
+    if (!autoPlay || !levelUpState || paused || result || skillInfoChoice !== null || levelUpState.choices.length === 0) {
+      return;
+    }
 
-      const activeCount = hud?.activeSkills.length ?? 1;
-      let bestChoice = levelUpState.choices[0];
-      let bestScore = -1;
-
-      for (const c of levelUpState.choices) {
-        let score = c.kind === 'active' ? (priorityActives.get(c.id) ?? 72) : (priorityPassives.get(c.id) ?? 52);
-        if (!c.isNew) {
-          score += c.kind === 'active' ? 18 : 8;
-        } else if (c.kind === 'active' && activeCount < 6) {
-          score += 14;
+    const timer = window.setInterval(() => {
+      setAutoPickRemainMs((prev) => {
+        if (prev <= 100) {
+          window.clearInterval(timer);
+          const bestChoice = computeAutoBestChoice(levelUpState.choices, hud?.activeSkills.length ?? 1);
+          const useBless = levelUpState.blesses > 0 && !bestChoice.isNew;
+          setLevelUpState(null);
+          setSkillInfoChoice(null);
+          engineRef.current?.applyLevelUpChoice(bestChoice, useBless);
+          setBlessArmed(false);
+          return 0;
         }
-        if (score > bestScore) {
-          bestScore = score;
-          bestChoice = c;
-        }
-      }
+        return prev - 100;
+      });
+    }, 100);
 
-      const useBless = levelUpState.blesses > 0 && !bestChoice.isNew;
-      setLevelUpState(null);
-      setSkillInfoChoice(null);
-      engineRef.current?.applyLevelUpChoice(bestChoice, useBless);
-      setBlessArmed(false);
-    }, 420);
-
-    return () => window.clearTimeout(timer);
-  }, [autoPlay, levelUpState, paused, result, hud?.activeSkills.length]);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlay, choicesSignature, paused, result, skillInfoChoice]);
 
   // Auto-Play: automatically equip clear gear upgrades & climb continuously (1F..18F -> Chaos Lv.1..150)
   useEffect(() => {
@@ -569,15 +597,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         </div>
       </div>
 
-      {/* LEVEL-UP SKILL DRAFT MODAL (Zero-scroll on Mobile + `?` Info Popup) */}
-      {levelUpState && (
+      {/* LEVEL-UP SKILL DRAFT MODAL (Zero-scroll on Mobile + `?` Info Popup + 3s AUTO Timer) */}
+      {levelUpState && (() => {
+        const autoRecId = autoPlay && levelUpState.choices.length > 0
+          ? computeAutoBestChoice(levelUpState.choices, hud?.activeSkills.length ?? 1).id
+          : null;
+        const autoSec = Math.max(1, Math.ceil(autoPickRemainMs / 1000));
+        const autoPct = Math.max(0, Math.min(100, (autoPickRemainMs / AUTO_SKILL_COUNTDOWN_MS) * 100));
+
+        return (
         <div className="fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-2.5 sm:p-5">
           <div
             data-testid="levelup-modal"
             className="tower-panel-gold rounded w-full max-w-2xl p-3 sm:p-5"
           >
             <div
-              className="text-center mb-2.5 sm:mb-4 py-1.5 sm:py-2 px-3 rounded"
+              className="text-center mb-2 sm:mb-3 py-1.5 sm:py-2 px-3 rounded"
               style={{
                 backgroundImage: "url('/tower-assets/ui/LevelUpBar.webp')",
                 backgroundSize: '100% 100%',
@@ -591,8 +626,29 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               </h2>
             </div>
 
+            {autoPlay && (
+              <div data-testid="auto-pick-timer" className="mb-2 sm:mb-3 px-1">
+                <div className="flex items-center justify-between text-[11px] font-bold mb-1">
+                  <span className="text-emerald-300 flex items-center gap-1">
+                    <Bot className="w-3.5 h-3.5" />
+                    {skillInfoChoice
+                      ? tr(lang, 'AUTO 타이머 일시정지됨', 'AUTO timer paused')
+                      : tr(lang, `AUTO ${autoSec}초 후 자동 선택 (직접 선택 가능)`, `AUTO picking in ${autoSec}s (tap to choose)`)}
+                  </span>
+                  <span className="text-emerald-200 tabular-nums">{(autoPickRemainMs / 1000).toFixed(1)}s</span>
+                </div>
+                <div className="h-1.5 rounded-full bg-black/75 border border-emerald-800/60 overflow-hidden">
+                  <div
+                    className="h-full bg-emerald-400 transition-all duration-100"
+                    style={{ width: `${autoPct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
               {levelUpState.choices.map((c) => {
+                const isAutoRec = c.id === autoRecId;
                 const activeDef = c.kind === 'active' ? getActiveSkillDef(c.id) : null;
                 const passiveDef = c.kind === 'passive' ? PASSIVE_SKILLS.find((p) => p.id === c.id) : null;
                 const name = activeDef
@@ -619,7 +675,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 return (
                   <div
                     key={c.id}
-                    className="tower-panel rounded p-2.5 sm:p-3 flex sm:flex-col items-center sm:items-stretch justify-between gap-2 sm:gap-2.5 border-[#5a4228] hover:border-amber-400 transition"
+                    className={`tower-panel rounded p-2.5 sm:p-3 flex sm:flex-col items-center sm:items-stretch justify-between gap-2 sm:gap-2.5 transition relative ${
+                      isAutoRec ? 'border-emerald-400/90 ring-1 ring-emerald-500/40' : 'border-[#5a4228] hover:border-amber-400'
+                    }`}
                   >
                     <button
                       type="button"
@@ -631,10 +689,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                           <TowerIcon kind="skill" iconKey={iconKey} className="w-full h-full object-contain" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[10px] font-black uppercase" style={{ color: elColor }}>
-                            {c.isNew
-                              ? tr(lang, '신규 습득', 'NEW')
-                              : `Lv.${c.currentLevel} → Lv.${blessArmed ? c.currentLevel + 2 : c.nextLevel}`}
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-black uppercase" style={{ color: elColor }}>
+                              {c.isNew
+                                ? tr(lang, '신규 습득', 'NEW')
+                                : `Lv.${c.currentLevel} → Lv.${blessArmed ? c.currentLevel + 2 : c.nextLevel}`}
+                            </span>
+                            {isAutoRec && (
+                              <span className="px-1 py-0.2 rounded bg-emerald-600/90 text-[9px] font-black text-white">
+                                AUTO
+                              </span>
+                            )}
                           </div>
                           <div className="text-sm font-black text-amber-100 leading-tight truncate sm:whitespace-normal">{name}</div>
                         </div>
@@ -710,9 +775,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             </div>
           </div>
         </div>
-      )}
-
-      {/* SKILL DESCRIPTION POPUP (triggered via ? button) */}
+        );
+      })()}
       {levelUpState && skillInfoChoice && (() => {
         const activeDef = skillInfoChoice.kind === 'active' ? getActiveSkillDef(skillInfoChoice.id) : null;
         const passiveDef = skillInfoChoice.kind === 'passive' ? PASSIVE_SKILLS.find((p) => p.id === skillInfoChoice.id) : null;
