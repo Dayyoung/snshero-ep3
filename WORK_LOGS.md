@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 23:04 KST] [SNSHero: Kadan's Journey EP21 "Betrayal Aboard the Burning Ship" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
+- **작업 내용**:
+  - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `sync02.mp4` 자막 제거 재생성 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
+  - `render_overlays.py` -> `assemble_drama.py` -> `build_shorts.py` 파이프라인으로 `16:9` 본편([SNSHero_EP21_Betrayal_Aboard_the_Burning_Ship_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep21_en/SNSHero_EP21_Betrayal_Aboard_the_Burning_Ship_EN.mp4), `1920x1080`, `30fps`, `138.03s`, `181.8MB`) 및 `9:16` 쇼츠([SNSHero_EP21_Betrayal_Aboard_the_Burning_Ship_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep21_en/SNSHero_EP21_Betrayal_Aboard_the_Burning_Ship_EN_shorts.mp4), `1080x1920`, `30fps`, `138.03s`, `142.6MB`) 렌더링.
+  - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 평균 `-19.1 dB`, 최대 `-1.0 dB`) · 접촉 시트([verify_contact_full_ep21.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep21_en/verify_contact_full_ep21.jpg)) 및 쇼츠 4프레임 시각 검수 완료.
+- **YouTube 공개 배포 및 재생목록 검증 (EP01~EP21)**:
+  - **본편 (16:9)**: `https://youtu.be/W_gj1uFFNdE` (`public`, 댓글 `UgxYjQrgWO0GGx-kO1l4AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 21/21 `[00]..[20]` 전원 `public` 오름차순 검증).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/oxH4D1CZvpI` (`public`, 댓글 `UgzMjzmpuXeuyn_0_yV4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 21/21 `[00]..[20]` 전원 `public` 오름차순 검증).
+
 ## [2026-12-01 21:57 KST] [SNSHero: Kadan's Journey EP20 "The Wave That Swallowed the Flower Ship" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료 및 EP01~EP20 20화 완결]
 - **작업 내용**:
   - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `verify_sync_clips.py` 전수 검증 통과(20/20).
