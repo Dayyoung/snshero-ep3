@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 15:47 KST] [`/tower.html` — 모바일 무스크롤 UX 개편 · 스킬 선택 `?` 팝업 · 플로팅 가상 조이스틱 정리]
+- **전투 화면 및 레벨업 선택창 개편 ([BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
+  - 터치 반응이 안정화된 동기식 플로팅 조이스틱(`playfield-touch-pad` / `floating-joystick`)만 남기고, 대기 중 화면을 가리던 하단 상시 고정 조이스틱을 제거해 조작 시에만 표시되도록 단순화.
+  - 모바일 레벨업 3종 스킬 선택 모달(`levelup-modal`)을 한 화면 무스크롤(`360.5px`) 컴팩트 카드 3행 + `?` 버튼(`skill-help-btn`)으로 재구성하고, `?` 터치 시 상세 효과/재사용 대기시간/기본 피해량과 `[이 스킬 선택]`을 제공하는 설명 팝업(`skill-info-popup`)을 추가.
+  - 전투 결과 정산 모달 또한 모바일에서 핵심 4지표 + `[전리품 확인]`/`[스킬 피해 분석]` 팝업 버튼으로 분리해 세로 스크롤을 제거.
+- **야영지 5개 탭 모바일 무스크롤·팝업 전환 ([LobbyScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/LobbyScreen.tsx))**:
+  - `바벨탑`(6열 층수 그리드+`?` 상세 팝업), `영웅·벽난로`(4열 영웅 선택+상세 능력치/벽난로 팝업), `장비·룬`(4×2 장착 슬롯+4×2 페이지네이션 가방), `제단`(2열 압축 그리드+`?` 설명 팝업), `상점·대장간`(2×2 상품+`?` 상세/도박 확률 팝업) 전수 개편 및 모바일 하단 네비게이션 `shrink-0` 배치 적용.
+- **검증 결과**:
+  - `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`(`dist/tower.html`), Playwright `Desktop-KO`(117 FPS)·`Desktop-EN`(119 FPS)·`Mobile-KO`(121 FPS)·`Mobile-EN`(120 FPS)에서 야영지 5개 탭 상하/좌우 스크롤 0건(`scrollHeight <= clientHeight + 2`), 플로팅 조이스틱 터치 시 노출·드래그·해제 정상 동작, 모바일 레벨업 모달(`modalOverflow: false`, `popupVisible: true`) 시각 검수 통과.
+
 ## [2026-12-01 15:10 KST] [SNSHero: Kadan's Journey EP17 "Invitation to the Wind Isle" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **원본 프로젝트 및 파이프라인**: [project.json](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep17_en/project.json) (20컷 영어 더빙·무자막 `show_subtitles: false`, `speech_speed: 1.12`, `bgm_volume: 0.05`)
   - Google Flow `Veo 3.1 - Lite` 20컷 전수 생성 (`sync00.mp4`~`sync19.mp4`) 및 `verify_sync_clips.py --language en` 20/20 통과.
