@@ -23,6 +23,40 @@ export interface ActiveSkillInstance {
   totalDamage: number;
 }
 
+/** Authentic Unity world-unit heights measured from original TowerOfBabel prefabs (~51px/unit vs 78px Hero) */
+const MONSTER_UNITY_HEIGHT: Record<string, number> = {
+  mon_102: 1.07,
+  mon_104: 1.32,
+  mon_702: 1.37,
+  mon_304: 1.43,
+  mon_308: 1.51,
+  mon_402: 1.51,
+  mon_302: 1.55,
+  mon_310: 1.55,
+  mon_318: 1.61,
+  mon_202: 1.62,
+  mon_406: 1.63,
+  mon_502: 1.83,
+  mon_314: 2.04,
+  mon_404: 2.14,
+  mon_401: 2.16,
+  mon_802: 2.25,
+  mon_306: 2.30,
+  mon_602: 2.30,
+  mon_317: 2.44,
+  mon_902: 2.96,
+  mon_101_Elite: 1.35,
+  mon_301_Elite: 1.85,
+  mon_501_Elite: 2.15,
+  mon_801_Elite: 2.45,
+  boss_SkullKing: 3.38,
+  boss_LordNightmares: 3.61,
+  boss_SwampPrincess: 3.77,
+  boss_DoomThunder: 3.83,
+  boss_FrostJudge: 3.96,
+  boss_Hellblossom: 4.08,
+};
+
 export interface PassiveSkillInstance {
   def: PassiveSkillDef;
   level: number;
@@ -106,6 +140,7 @@ interface EnemyEntity {
   bossPatternIdx: number;
   bossPatternTimer: number;
   attackAnimTimer: number;
+  visualHeight: number;
   xpValue: number;
 }
 
@@ -122,7 +157,7 @@ interface ProjectileEntity {
   maxLife: number;
   pierce: number;
   hitIds: Set<number>;
-  kind: 'bolt' | 'dagger' | 'saw' | 'fireball' | 'ice_arrow' | 'ice_ball' | 'lightning_ball' | 'rage_light' | 'phoenix' | 'enemy_orb';
+  kind: 'bolt' | 'dagger' | 'saw' | 'fireball' | 'ice_arrow' | 'ice_ball' | 'lightning_ball' | 'rage_light' | 'phoenix' | 'enemy_orb' | 'enemy_dagger' | 'enemy_rock' | 'enemy_crescent';
   skillId?: string;
   returning?: boolean;
   homing?: boolean;
@@ -1485,6 +1520,9 @@ export class BattleEngine {
     const roleSpdMult = isElite ? 0.96 : isCrawler ? 1.32 : isBrute ? 0.74 : isRanged ? 0.88 : 1.0;
     const adjustedHp = Math.round(baseHp * roleHpMult);
     const adjustedSpeed = Math.round(speed * roleSpdMult);
+    const unityH = MONSTER_UNITY_HEIGHT[spriteKey] ?? 1.55;
+    const visualHeight = Math.round(unityH * 51 * (0.94 + Math.random() * 0.12));
+    const hitboxRadius = Math.max(13, Math.min(38, Math.round(visualHeight * 0.24)));
 
     this.enemies.push({
       id: this.nextId++,
@@ -1492,7 +1530,7 @@ export class BattleEngine {
       y: this.py + Math.sin(ang) * dist,
       vx: 0,
       vy: 0,
-      radius: isElite ? 26 : isBrute ? 22 : 17,
+      radius: hitboxRadius,
       hp: adjustedHp,
       maxHp: adjustedHp,
       speed: adjustedSpeed,
@@ -1513,6 +1551,7 @@ export class BattleEngine {
       bossPatternIdx: 0,
       bossPatternTimer: 3,
       attackAnimTimer: 0,
+      visualHeight,
       xpValue: isElite ? 16 : 3,
     });
   }
@@ -1522,6 +1561,9 @@ export class BattleEngine {
     const ang = Math.random() * Math.PI * 2;
     const dist = 340;
     const hp = Math.round(62 * this.floor.hpScale * b.hpMultiplier);
+    const spriteKey = `boss_${b.id}`;
+    const visualHeight = Math.round((MONSTER_UNITY_HEIGHT[spriteKey] ?? 3.6) * 51);
+    const bossRadius = Math.max(34, Math.min(54, Math.round(visualHeight * 0.24)));
 
     this.enemies.push({
       id: this.nextId++,
@@ -1529,7 +1571,7 @@ export class BattleEngine {
       y: this.py + Math.sin(ang) * dist,
       vx: 0,
       vy: 0,
-      radius: b.radius,
+      radius: bossRadius,
       hp,
       maxHp: hp,
       speed: b.speed,
@@ -1537,7 +1579,7 @@ export class BattleEngine {
       isElite: true,
       isBoss: true,
       kind: 'boss',
-      spriteKey: `boss_${b.id}`,
+      spriteKey,
       color: b.color,
       accentColor: b.accentColor,
       hitFlash: 0,
@@ -1550,6 +1592,7 @@ export class BattleEngine {
       bossPatternIdx: 0,
       bossPatternTimer: 2.6,
       attackAnimTimer: 0,
+      visualHeight,
       xpValue: 120,
     });
 
@@ -1627,7 +1670,7 @@ export class BattleEngine {
         }
       }
 
-      // Elite & Ranged Caster special attacks
+      // Elite & Ranged Caster special attacks (varied thrown weapons & projectile sizes per monster archetype)
       const isRangedShooter = !e.isBoss && (e.isElite || ['mon_401', 'mon_402', 'mon_404', 'mon_406'].includes(e.spriteKey));
       if (isRangedShooter && dist < 340) {
         e.eliteCooldown -= dt;
@@ -1635,20 +1678,42 @@ export class BattleEngine {
           e.eliteCooldown = e.isElite ? 3.8 : 4.5;
           e.attackAnimTimer = 0.34;
           const a = Math.atan2(dy, dx);
+          const projKind: ProjectileEntity['kind'] =
+            e.spriteKey === 'mon_801_Elite'
+              ? 'enemy_rock'
+              : e.spriteKey === 'mon_301_Elite'
+                ? 'enemy_crescent'
+                : e.spriteKey === 'mon_402' || e.spriteKey === 'mon_406'
+                  ? 'enemy_dagger'
+                  : 'enemy_orb';
+          const projRadius =
+            e.spriteKey === 'mon_801_Elite'
+              ? 19
+              : e.spriteKey === 'mon_501_Elite' || e.spriteKey === 'mon_301_Elite'
+                ? 16
+                : e.spriteKey === 'mon_401' || e.spriteKey === 'mon_404'
+                  ? 13
+                  : 7;
+          const projSpeed =
+            e.spriteKey === 'mon_402' || e.spriteKey === 'mon_406'
+              ? 240
+              : e.spriteKey === 'mon_801_Elite'
+                ? 170
+                : 205;
           this.projectiles.push({
             x: e.x,
             y: e.y,
-            vx: Math.cos(a) * 200,
-            vy: Math.sin(a) * 200,
-            radius: 8,
+            vx: Math.cos(a) * projSpeed,
+            vy: Math.sin(a) * projSpeed,
+            radius: projRadius,
             damage: e.damage,
-            element: 'dark',
-            color: '#f43f5e',
-            life: 2.1,
-            maxLife: 2.1,
+            element: e.spriteKey === 'mon_801_Elite' ? 'physical' : 'dark',
+            color: e.spriteKey === 'mon_501_Elite' ? '#4ade80' : '#f43f5e',
+            life: 2.3,
+            maxLife: 2.3,
             pierce: 1,
             hitIds: new Set(),
-            kind: 'enemy_orb',
+            kind: projKind,
           });
         }
       }
@@ -1701,9 +1766,9 @@ export class BattleEngine {
         this.projectiles.push({
           x: boss.x,
           y: boss.y,
-          vx: Math.cos(a) * 260,
-          vy: Math.sin(a) * 260,
-          radius: 11,
+          vx: Math.cos(a) * 265,
+          vy: Math.sin(a) * 265,
+          radius: 16,
           damage: boss.damage * 0.9,
           element: 'fire',
           color: '#ff5722',
@@ -1721,9 +1786,9 @@ export class BattleEngine {
         this.projectiles.push({
           x: boss.x,
           y: boss.y,
-          vx: Math.cos(a) * 320,
-          vy: Math.sin(a) * 320,
-          radius: 10,
+          vx: Math.cos(a) * (pat === 'lightning_spear' ? 345 : 335),
+          vy: Math.sin(a) * (pat === 'lightning_spear' ? 345 : 335),
+          radius: pat === 'lightning_spear' ? 17 : 16,
           damage: boss.damage * 1.05,
           element: pat === 'ice_beam' ? 'ice' : 'lightning',
           color: pat === 'ice_beam' ? '#38bdf8' : '#fde047',
@@ -1738,14 +1803,15 @@ export class BattleEngine {
       // Radial / aimed barrage (nightmare_slash, storm_barrier)
       const count = pat === 'storm_barrier' ? 10 : 6;
       const spread = pat === 'storm_barrier' ? (Math.PI * 2) / count : 0.22;
+      const isCrescent = pat === 'nightmare_slash';
       for (let i = 0; i < count; i++) {
         const a = pat === 'storm_barrier' ? i * spread : ang + (i - (count - 1) / 2) * spread;
         this.projectiles.push({
           x: boss.x,
           y: boss.y,
-          vx: Math.cos(a) * 245,
-          vy: Math.sin(a) * 245,
-          radius: 10,
+          vx: Math.cos(a) * (isCrescent ? 255 : 245),
+          vy: Math.sin(a) * (isCrescent ? 255 : 245),
+          radius: isCrescent ? 20 : i % 2 === 0 ? 16 : 11,
           damage: boss.damage,
           element: 'dark',
           color: boss.accentColor,
@@ -1753,7 +1819,7 @@ export class BattleEngine {
           maxLife: 2.5,
           pierce: 1,
           hitIds: new Set(),
-          kind: 'enemy_orb',
+          kind: isCrescent ? 'enemy_crescent' : 'enemy_orb',
         });
       }
     }
@@ -1840,7 +1906,7 @@ export class BattleEngine {
         }
       }
 
-      if (p.kind === 'enemy_orb') {
+      if (p.kind.startsWith('enemy_')) {
         if (Math.hypot(p.x - this.px, p.y - this.py) < p.radius + 14) {
           this.damagePlayer(p.damage, eff);
           this.projectiles.splice(i, 1);
@@ -2559,7 +2625,7 @@ export class BattleEngine {
             ? 5 + Math.min(3, Math.floor((1 - e.attackAnimTimer / atkDur) * 4))
             : 1 + (Math.floor(this.elapsedSec * 9 + e.id * 1.7) % 4);
         const hitPop = e.hitFlash > 0 ? 1.08 : 1;
-        const targetH = (e.isBoss ? e.radius * 3.45 : e.isElite ? e.radius * 3.05 : e.radius * 2.95) * hitPop;
+        const targetH = e.visualHeight * hitPop;
         const aspect = fw / Math.max(1, fh);
         const targetW = targetH * aspect;
         ctx.save();
@@ -2581,7 +2647,7 @@ export class BattleEngine {
       } else if (mImg && mImg.complete && mImg.naturalWidth > 0) {
         const bob = Math.sin(this.elapsedSec * 8 + e.id) * 2;
         const hitPop = e.hitFlash > 0 ? 1.09 : 1;
-        const targetH = (e.isBoss ? e.radius * 3.1 : e.isElite ? e.radius * 2.75 : e.radius * 2.65) * hitPop;
+        const targetH = e.visualHeight * 0.92 * hitPop;
         const aspect = mImg.naturalWidth / Math.max(1, mImg.naturalHeight);
         const targetW = targetH * aspect;
         ctx.save();
@@ -2610,10 +2676,11 @@ export class BattleEngine {
       // Health bar for damaged/elite enemies
       if (e.hp < e.maxHp && !e.isBoss) {
         const bw = e.radius * 2;
+        const barY = e.y - Math.max(e.radius + 10, Math.round(e.visualHeight * 0.52));
         ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 12, bw, 4);
+        ctx.fillRect(e.x - bw / 2, barY, bw, 4);
         ctx.fillStyle = e.isElite ? '#f59e0b' : '#ef4444';
-        ctx.fillRect(e.x - bw / 2, e.y - e.radius - 12, bw * Math.max(0, e.hp / e.maxHp), 4);
+        ctx.fillRect(e.x - bw / 2, barY, bw * Math.max(0, e.hp / e.maxHp), 4);
       }
     }
 
@@ -2762,6 +2829,9 @@ export class BattleEngine {
     const bossSpearTex = this.sprites.get('boss_spear');
     const rageLightTex = this.sprites.get('rage_light');
     const poisonTex = this.sprites.get('poison_proj');
+    const rockTex = this.sprites.get('rage_rock');
+    const axeProjTex = this.sprites.get('axe_attack');
+    const arcaneProjTex = this.sprites.get('arcane_explosion');
 
     for (const p of this.projectiles) {
       if (p.x < minVX || p.x > maxVX || p.y < minVY || p.y > maxVY) continue;
@@ -2811,20 +2881,67 @@ export class BattleEngine {
         ctx.rotate(ang);
         ctx.globalCompositeOperation = 'lighter';
         ctx.drawImage(rageLightTex, -22, -11, 44, 22);
+      } else if (p.kind === 'enemy_dagger') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(this.elapsedSec * 16 + ang);
+        const sz = p.radius * 3.1;
+        if (dagImg) {
+          ctx.drawImage(dagImg, -sz / 2, -sz / 2, sz, sz);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (p.kind === 'enemy_rock') {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(this.elapsedSec * 6);
+        const sz = p.radius * 2.8;
+        if (rockTex) {
+          ctx.drawImage(rockTex, -sz / 2, -sz / 2, sz, sz);
+        } else {
+          ctx.fillStyle = '#78716c';
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (p.kind === 'enemy_crescent') {
+        ctx.translate(p.x, p.y);
+        const sz = p.radius * 3.1;
+        if (arcaneProjTex) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.65;
+          ctx.rotate(this.elapsedSec * 8);
+          ctx.drawImage(arcaneProjTex, -sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
+        }
+        if (axeProjTex) {
+          ctx.rotate(ang + Math.PI);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(axeProjTex, -sz / 2, -sz / 2, sz, sz);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (p.kind === 'enemy_orb') {
         ctx.translate(p.x, p.y);
         ctx.rotate(ang);
         if (p.element === 'lightning' && bossSpearTex) {
           ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(bossSpearTex, -22, -10, 44, 20);
+          ctx.drawImage(bossSpearTex, -p.radius * 2.5, -p.radius * 1.05, p.radius * 5.0, p.radius * 2.1);
         } else if (p.element === 'ice' && iceBeamTex) {
           ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(iceBeamTex, -18, -8, 36, 16);
+          ctx.drawImage(iceBeamTex, -p.radius * 2.3, -p.radius * 0.95, p.radius * 4.6, p.radius * 1.9);
         } else if (p.element === 'fire' && fireTex) {
+          const sz = p.radius * 3.3;
           ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(fireTex, -14, -14, 28, 28);
+          ctx.drawImage(fireTex, -sz / 2, -sz / 2, sz, sz);
         } else if (poisonTex) {
-          ctx.drawImage(poisonTex, -14, -14, 28, 28);
+          const sz = p.radius * 2.8;
+          ctx.drawImage(poisonTex, -sz / 2, -sz / 2, sz, sz);
         } else {
           ctx.fillStyle = p.color;
           ctx.beginPath();

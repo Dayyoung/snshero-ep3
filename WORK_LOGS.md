@@ -2,6 +2,13 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 16:31 KST] [`/tower.html` — 원본 Unity 프리팹 실측 기반 몬스터·보스 체격 차등화 및 적 투사체 크기·종류 다양화]
+- **원본 Unity 월드 높이(`MONSTER_UNITY_HEIGHT`) 전수 실측 및 적용 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - `data.unity3d` 및 Addressables 번들의 24종 몬스터·6대 보스 월드 크기(`1.07u` 거미·벌레 ~ `2.96u` 거인 ~ `4.08u` 보스)를 실측해 개체별 `visualHeight`와 비례 충돌 반경을 차등 적용(±6% 개체 변주 포함).
+- **적·정예·보스 투척 무기 및 투사체 다양화**:
+  - 경량 캐스터(`mon_402/406` -> 소형 회전 단검 `enemy_dagger`, `r=7`), 중량 캐스터(`mon_401/404` -> 중대형 오브 `enemy_orb`, `r=13`), 정예 3종(`mon_301_Elite` 대형 참격 `enemy_crescent` `r=16`, `mon_501_Elite` 대형 독구 `r=16`, `mon_801_Elite` 거대 투척 바위 `enemy_rock` `r=19`), 보스 패턴(화염구 `r=16`, 빙창 `r=16`, 번개창 `r=17`, 악몽 초승달 `r=20`) 분리 및 `p.radius` 비례 렌더링·피격 판정(`p.kind.startsWith('enemy_')`) 통합.
+- **검증 결과**: `tsc --noEmit`(`src/tower` 에러 0건), `npm run build` 및 Playwright 4환경(`Desktop-KO/EN` 112~113 FPS, `Mobile-KO/EN` 120~121 FPS, `errors: []`, `badResponses: []`) + 7층 전투 스크린샷(`battle_sizes_act3.png`) 체격 대비 검수 통과.
+
 ## [2026-12-01 16:25 KST] [`/tower.html` — 스테이지 클리어 시 '다음 층 계속 도전' 버튼 동작 불가 수정]
 - **원인 및 수정 ([TowerApp.tsx](file:///Users/dayyoung/project/snshero/src/tower/TowerApp.tsx), [BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
   - 야영지 복귀와 달리 다음 층 이동 시 `<BattleScreen>`이 언마운트되지 않아 `result` 모달 상태가 초기화되지 않고 구 `save` 상태로 엔진이 유지되던 문제를 수정.
