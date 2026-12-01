@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 16:20 KST] [`/tower.html` — 사냥터 드롭 경험치 구슬·골드·물약·룬·장비 및 빛기둥 원본 스프라이트 적용]
+- **원본 `data.unity3d` 드롭 스프라이트 7종 추가 추출 (`public/tower-assets/ui/`)**:
+  - `ExpSmall.webp`, `ExpMedium.webp`, `ExpLarge.webp`, `GoldInGame.webp`, `Bottle.webp`, `HealCross_0.webp`, `DropItem.webp` 추출 완료(기존 `GoldLarge`, `DropItemPurple`, `RuneDrop`, `DropItem_*` 연계).
+- **사냥터 드롭 렌더링 전면 교체 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - 기존 캔버스 도형/원/다이아몬드 렌더링을 폐기하고 바닥 그림자 + 원본 경험치 구슬 3단계(`ExpSmall/Medium/Large`), 골드 동전·무더기(`GoldInGame/GoldLarge`), 회복 물약(`Bottle`), 룬(`RuneDrop` + 보라 빛기둥), 부위별 장비 실루엣(`DropItem_Weapon/Armor/Helmet/Gloves/Boots/Ring/Necklace/Cloak/Belt`) + 디아블로풍 빛기둥(`DropItem/DropItemPurple`)·펄스 링·다크 고딕 이름표 박스로 전면 교체.
+- **검증 결과**:
+  - `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`(`dist/tower.html`), Playwright `Desktop-KO`(115 FPS)·`Desktop-EN`(109 FPS)·`Mobile-KO`(121 FPS)·`Mobile-EN`(121 FPS) 전 항목 `errors: []`, `badResponses: []` 및 사냥터 드롭 시각 검수 통과.
+
 ## [2026-12-01 16:11 KST] [SNSHero: Kadan's Journey EP18 "Secret of the Black Sanctum" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **작업 내용**:
   - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `verify_sync_clips.py` 전수 검증 통과(20/20).

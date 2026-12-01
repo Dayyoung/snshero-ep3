@@ -1,6 +1,6 @@
 import { towerAudio } from '../audio';
 import { getHeroDef } from '../data/heroes';
-import { generateEquipment } from '../data/items';
+import { generateEquipment, getRuneDef } from '../data/items';
 import { ACTIVE_SKILLS, PASSIVE_SKILLS, getActiveSkillDef } from '../data/skills';
 import { ComputedHeroStats, computeHeroStats } from '../storage';
 import {
@@ -432,6 +432,25 @@ export class BattleEngine {
       reaper_icon: '/tower-assets/icons/skills/UI_Reaper.webp',
       totem_pole: '/tower-assets/ui/TotemPole.webp',
       drop_light: '/tower-assets/vfx/DropItemLight_512_0.webp',
+      drop_pillar_gold: '/tower-assets/ui/DropItem.webp',
+      drop_pillar_purple: '/tower-assets/ui/DropItemPurple.webp',
+      exp_small: '/tower-assets/ui/ExpSmall.webp',
+      exp_medium: '/tower-assets/ui/ExpMedium.webp',
+      exp_large: '/tower-assets/ui/ExpLarge.webp',
+      gold_small: '/tower-assets/ui/GoldInGame.webp',
+      gold_large: '/tower-assets/ui/GoldLarge.webp',
+      potion_drop: '/tower-assets/ui/Bottle.webp',
+      heal_cross: '/tower-assets/ui/HealCross_0.webp',
+      rune_drop: '/tower-assets/ui/RuneDrop.webp',
+      drop_weapon: '/tower-assets/ui/DropItem_Weapon.webp',
+      drop_armor: '/tower-assets/ui/DropItem_Armor.webp',
+      drop_helmet: '/tower-assets/ui/DropItem_Helmet.webp',
+      drop_gloves: '/tower-assets/ui/DropItem_Gloves.webp',
+      drop_boots: '/tower-assets/ui/DropItem_Boots.webp',
+      drop_ring: '/tower-assets/ui/DropItem_Ring.webp',
+      drop_amulet: '/tower-assets/ui/DropItem_Necklace.webp',
+      drop_offhand: '/tower-assets/ui/DropItem_Cloak.webp',
+      drop_generic: '/tower-assets/ui/DropItem_Belt.webp',
     };
     for (const [k, src] of Object.entries(urls)) {
       const img = new Image();
@@ -2336,43 +2355,167 @@ export class BattleEngine {
       ctx.restore();
     }
 
-    // Drops (culled + Diablo rarity pillars)
+    // Drops (Authentic original Exp orbs, Gold coins, Potions, Runes, Equipment sprites & Diablo pillars)
     const dropLightImg = this.sprites.get('drop_light');
+    const dropPillarGold = this.sprites.get('drop_pillar_gold');
+    const dropPillarPurple = this.sprites.get('drop_pillar_purple');
+    const expSmallImg = this.sprites.get('exp_small');
+    const expMedImg = this.sprites.get('exp_medium');
+    const expLargeImg = this.sprites.get('exp_large');
+    const goldSmallImg = this.sprites.get('gold_small');
+    const goldLargeImg = this.sprites.get('gold_large');
+    const potionImg = this.sprites.get('potion_drop');
+    const healCrossImg = this.sprites.get('heal_cross');
+    const runeDropImg = this.sprites.get('rune_drop');
+
     for (const d of this.drops) {
-      if (d.x < minVX || d.x > maxVX || d.y < minVY || d.y > maxVY) continue;
+      if (d.x < minVX - 60 || d.x > maxVX + 60 || d.y < minVY - 60 || d.y > maxVY + 140) continue;
       const bob = Math.sin(d.bobPhase) * 2.5;
-      if (d.kind === 'item' && (d.rarity === 'legendary' || d.rarity === 'rare' || d.rarity === 'magic')) {
-        const beamH = d.rarity === 'legendary' ? 150 : d.rarity === 'rare' ? 95 : 58;
-        if (dropLightImg) {
+
+      // Subtle ground contact shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y + 8, d.kind === 'item' || d.kind === 'rune' ? 12 : 7, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (d.kind === 'xp') {
+        const xpImg = d.value >= 20 ? expLargeImg : d.value >= 8 ? expMedImg : expSmallImg;
+        if (d.value >= 20) {
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
+          ctx.beginPath();
+          ctx.arc(d.x, d.y + bob, 13, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (xpImg && xpImg.complete && xpImg.naturalWidth > 0) {
+          const w = d.value >= 20 ? 21 : d.value >= 8 ? 18 : 15;
+          const h = Math.round(w * (4 / 3));
+          ctx.drawImage(xpImg, d.x - w / 2, d.y - h / 2 + bob, w, h);
+        } else {
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y - 6 + bob);
+          ctx.lineTo(d.x + 5, d.y + bob);
+          ctx.lineTo(d.x, d.y + 6 + bob);
+          ctx.lineTo(d.x - 5, d.y + bob);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (d.kind === 'gold') {
+        const isPile = d.value >= 30 && goldLargeImg && goldLargeImg.complete && goldLargeImg.naturalWidth > 0;
+        if (isPile) {
+          ctx.drawImage(goldLargeImg!, d.x - 14, d.y - 8 + bob, 28, 16);
+        } else if (goldSmallImg && goldSmallImg.complete && goldSmallImg.naturalWidth > 0) {
+          ctx.drawImage(goldSmallImg, d.x - 9, d.y - 7 + bob, 18, 13);
+        } else {
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y + bob, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (d.kind === 'potion') {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+        ctx.beginPath();
+        ctx.arc(d.x, d.y + bob, 12, 0, Math.PI * 2);
+        ctx.fill();
+        if (potionImg && potionImg.complete && potionImg.naturalWidth > 0) {
+          ctx.drawImage(potionImg, d.x - 8, d.y - 15 + bob, 16, 28);
+        } else if (healCrossImg && healCrossImg.complete && healCrossImg.naturalWidth > 0) {
+          ctx.drawImage(healCrossImg, d.x - 9, d.y - 9 + bob, 18, 18);
+        } else {
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(d.x, d.y + bob, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (d.kind === 'rune') {
+        // Purple Diablo beam for Runes
+        if (dropPillarPurple && dropPillarPurple.complete && dropPillarPurple.naturalWidth > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = d.rarity === 'legendary' ? 0.88 : 0.55;
-          ctx.drawImage(dropLightImg, d.x - 28, d.y - beamH, 56, beamH);
+          ctx.globalAlpha = 0.85;
+          ctx.drawImage(dropPillarPurple, d.x - 32, d.y - 108, 64, 114);
           ctx.restore();
         }
-        const grad = ctx.createLinearGradient(d.x, d.y, d.x, d.y - beamH);
-        grad.addColorStop(0, d.color + 'cc');
-        grad.addColorStop(1, d.color + '00');
-        ctx.fillStyle = grad;
-        ctx.fillRect(d.x - 5, d.y - beamH, 10, beamH);
-      }
-      ctx.fillStyle = d.color;
-      ctx.beginPath();
-      if (d.kind === 'xp') {
-        ctx.moveTo(d.x, d.y - 6 + bob);
-        ctx.lineTo(d.x + 5, d.y + bob);
-        ctx.lineTo(d.x, d.y + 6 + bob);
-        ctx.lineTo(d.x - 5, d.y + bob);
-        ctx.closePath();
-      } else {
-        ctx.arc(d.x, d.y + bob, d.kind === 'item' ? 8 : 5.5, 0, Math.PI * 2);
-      }
-      ctx.fill();
-      if (d.kind === 'item' && d.item) {
-        ctx.font = '700 11px "Nanum Gothic", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = d.color;
-        ctx.fillText(this.lang === 'ko' ? d.item.nameKo : d.item.nameEn, d.x, d.y - 14);
+        if (runeDropImg && runeDropImg.complete && runeDropImg.naturalWidth > 0) {
+          ctx.drawImage(runeDropImg, d.x - 12, d.y - 13 + bob, 24, 24);
+        } else {
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y + bob, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (d.rune) {
+          const rDef = getRuneDef(d.rune);
+          const label = this.lang === 'ko' ? rDef.nameKo : rDef.nameEn;
+          ctx.font = '700 11px "Nanum Gothic", sans-serif';
+          const tw = ctx.measureText(label).width + 12;
+          ctx.fillStyle = 'rgba(10, 7, 10, 0.86)';
+          ctx.fillRect(d.x - tw / 2, d.y - 31 + bob, tw, 16);
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(d.x - tw / 2, d.y - 31 + bob, tw, 16);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#e9d5ff';
+          ctx.fillText(label, d.x, d.y - 19 + bob);
+        }
+      } else if (d.kind === 'item') {
+        // Rarity-tiered Diablo Light Pillars + Pulsing Ground Ring
+        if (d.rarity === 'legendary' || d.rarity === 'rare' || d.rarity === 'magic') {
+          const beamH = d.rarity === 'legendary' ? 148 : d.rarity === 'rare' ? 98 : 62;
+          const beamW = d.rarity === 'legendary' ? 68 : d.rarity === 'rare' ? 52 : 38;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = d.rarity === 'legendary' ? 0.92 : d.rarity === 'rare' ? 0.7 : 0.45;
+          const pillarTex =
+            d.rarity === 'magic' && dropPillarPurple && dropPillarPurple.complete && dropPillarPurple.naturalWidth > 0
+              ? dropPillarPurple
+              : dropPillarGold && dropPillarGold.complete && dropPillarGold.naturalWidth > 0
+                ? dropPillarGold
+                : dropLightImg;
+          if (pillarTex) {
+            ctx.drawImage(pillarTex, d.x - beamW / 2, d.y - beamH + 10, beamW, beamH);
+          }
+          if (d.rarity === 'legendary') {
+            const pulseR = 16 + Math.sin(this.elapsedSec * 5 + d.id) * 4;
+            ctx.strokeStyle = '#fb923c';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(d.x, d.y + 4, pulseR, pulseR * 0.45, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Authentic slot-specific gothic equipment ground sprite
+        const slotSprite =
+          d.item
+            ? this.sprites.get(`drop_${d.item.slot}`) || this.sprites.get('drop_generic')
+            : this.sprites.get('drop_generic');
+        const sz = d.rarity === 'legendary' ? 32 : 26;
+        if (slotSprite && slotSprite.complete && slotSprite.naturalWidth > 0) {
+          ctx.drawImage(slotSprite, d.x - sz / 2, d.y - sz / 2 + bob, sz, sz);
+        } else {
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y + bob, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Dark Gothic Nameplate Pill (matches original Tower of Babel floor loot tags)
+        if (d.item) {
+          const label = this.lang === 'ko' ? d.item.nameKo : d.item.nameEn;
+          ctx.font = '700 11px "Nanum Gothic", sans-serif';
+          const tw = ctx.measureText(label).width + 12;
+          const ty = d.y - sz / 2 - 18 + bob;
+          ctx.fillStyle = 'rgba(10, 7, 8, 0.88)';
+          ctx.fillRect(d.x - tw / 2, ty, tw, 16);
+          ctx.strokeStyle = d.color;
+          ctx.lineWidth = d.rarity === 'legendary' ? 1.5 : 1;
+          ctx.strokeRect(d.x - tw / 2, ty, tw, 16);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = d.color;
+          ctx.fillText(label, d.x, ty + 12);
+        }
       }
     }
 
