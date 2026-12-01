@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 11:41 KST] [SNSHero "Catchy Vibe" 1차 원본 MV (16:9 · 9:16) @snshero 유튜브 단체 댄스 챌린지 공개 배포]
+- **원본 소스**: 1차 제작본 ([SNSHero_ThemeSong_MV_16x9.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv/SNSHero_ThemeSong_MV_16x9.mp4) `354 MB`, [SNSHero_ThemeSong_MV_9x16.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv/SNSHero_ThemeSong_MV_9x16.mp4) `235 MB`) + 커스텀 1280×720 썸네일 ([catchy_vibe_group_dance_challenge_thumb.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/thumbs/catchy_vibe_group_dance_challenge_thumb.jpg))
+- **유튜브 업로드 및 검증 (`@snshero`, `UCA6QmKiPstbiyBUHtnSMxyA`, 카테고리 `Music (10)`, `public`)**:
+  - **16:9 본편**: `qRu3lsDDyac` (`https://youtu.be/qRu3lsDDyac`, 제목: `SNSHero - "Catchy Vibe" | Official Group Dance Challenge MV (Live-Action × 2D Anime)`, 홍보 댓글 `Ugype_0zYaF9TvbY9d14AaABAg`)
+  - **9:16 쇼츠**: `iuCXzvpLwyU` (`https://www.youtube.com/shorts/iuCXzvpLwyU`, 제목: `SNSHero - "Catchy Vibe" Group Dance Challenge 🔥 Live-Action × 2D Anime #Shorts`, 홍보 댓글 `Ugyw1-v0tzL2nGtM0_l4AaABAg`)
+  - `youtube_get_video` API로 양쪽 영상 공개(`public`) 상태 및 썸네일·메타데이터 반영 검증 완료.
+- **상태**: 로컬 `git commit` 완료 (`git push` 미실행 · 사용자 요청 시 푸시).
+
 ## [2026-12-01 11:25 KST] [SNSHero 주제곡 "Catchy Vibe" K-팝 칼군무 댄스 챌린지 MV (16:9 · 9:16) 신규 제작 및 검증 완료]
 - **개선 및 제작 내용**:
   - **최신 `upper-hd` 6인 캐릭터 전면 교체 & 전신 노출([refs_upper_hd](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv_challenge/refs_upper_hd))**: `public/hs-assets/upper-hd/`의 카단(`041_Kadan`)·실리아(`062_Celia`)·이그니스(`011_Ignis`)·가웨인(`045_Gawain`)·에일라(`070_Aila`)·루시안(`061_Lucian`) 6종을 Google Flow에 업로드해 머리~부츠 전신(Full-Body)·빈손(무기 제외) 비율로 전면 제작.
