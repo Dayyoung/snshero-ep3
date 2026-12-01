@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 15:10 KST] [SNSHero: Kadan's Journey EP17 "Invitation to the Wind Isle" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
+- **원본 프로젝트 및 파이프라인**: [project.json](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep17_en/project.json) (20컷 영어 더빙·무자막 `show_subtitles: false`, `speech_speed: 1.12`, `bgm_volume: 0.05`)
+  - Google Flow `Veo 3.1 - Lite` 20컷 전수 생성 (`sync00.mp4`~`sync19.mp4`) 및 `verify_sync_clips.py --language en` 20/20 통과.
+  - 16:9 본편([SNSHero_EP17_Invitation_to_the_Wind_Isle_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep17_en/SNSHero_EP17_Invitation_to_the_Wind_Isle_EN.mp4) `1920×1080`, `30fps`, `130.40s`, `206.2 MB`, `mean: -19.2 dB`, `max: -0.9 dB`) 및 9:16 쇼츠([SNSHero_EP17_Invitation_to_the_Wind_Isle_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep17_en/SNSHero_EP17_Invitation_to_the_Wind_Isle_EN_shorts.mp4) `1080×1920`, `30fps`, `130.40s`, `142.6 MB`, `mean: -19.2 dB`, `max: -0.9 dB`) 렌더링·시각 검수(`verify_contact_full_ep17.jpg` + 4 Shorts 프레임) 완료.
+- **유튜브 업로드 및 플레이리스트 반영 (`@snshero`, `public`)**:
+  - **16:9 본편**: `GBnmoYEywA8` (`https://youtu.be/GBnmoYEywA8`, 댓글 `Ugx1vrhHUa8w01IfDsB4AaABAg`, 플레이리스트 `PLaC0BkxD80Nk` `[16]`)
+  - **9:16 쇼츠**: `L5zF6MUvx5c` (`https://www.youtube.com/shorts/L5zF6MUvx5c`, 댓글 `UgySl0uDUpwzBqkkood4AaABAg`, 플레이리스트 `PLZY8bsYRl0sc` `[16]`)
+  - EP01~EP17 (`17/17`) 양쪽 플레이리스트 오름차순 `public` 상태 검증 완료.
+- **상태**: 로컬 `git commit` 완료 (`git push` 미실행 · 사용자 요청 시 푸시).
+
 ## [2026-12-01 11:41 KST] [SNSHero "Catchy Vibe" 1차 원본 MV (16:9 · 9:16) @snshero 유튜브 단체 댄스 챌린지 공개 배포]
 - **원본 소스**: 1차 제작본 ([SNSHero_ThemeSong_MV_16x9.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv/SNSHero_ThemeSong_MV_16x9.mp4) `354 MB`, [SNSHero_ThemeSong_MV_9x16.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv/SNSHero_ThemeSong_MV_9x16.mp4) `235 MB`) + 커스텀 1280×720 썸네일 ([catchy_vibe_group_dance_challenge_thumb.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/thumbs/catchy_vibe_group_dance_challenge_thumb.jpg))
 - **유튜브 업로드 및 검증 (`@snshero`, `UCA6QmKiPstbiyBUHtnSMxyA`, 카테고리 `Music (10)`, `public`)**:
