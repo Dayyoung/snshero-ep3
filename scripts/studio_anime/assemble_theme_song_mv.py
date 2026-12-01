@@ -142,6 +142,7 @@ def render_variant(
     audio_path: Path,
     out_path: Path,
     work_dir: Path,
+    vocal_boost: bool = False,
 ) -> None:
     timeline = cfg["timeline"]
     used_clips = []
@@ -160,11 +161,20 @@ def render_variant(
     else:
         raise ValueError(f"Unsupported mode: {mode}")
 
+    if vocal_boost:
+        fgraph += (
+            f";\n[{audio_idx}:a]equalizer=f=2800:width_type=q:w=1.2:g=2.5,"
+            f"loudnorm=I=-13.5:TP=-1.0:LRA=9[aout]"
+        )
+        audio_map = "[aout]"
+    else:
+        audio_map = f"{audio_idx}:a"
+
     script_file = work_dir / f"_filter_{mode}.txt"
     script_file.write_text(fgraph, encoding="utf-8")
 
     total_dur = sum(float(c["src_end"]) - float(c["src_start"]) for c in timeline)
-    print(f"[{mode}] Rendering {len(timeline)} cuts (total {total_dur:.2f}s) -> {out_path}")
+    print(f"[{mode}] Rendering {len(timeline)} cuts (total {total_dur:.2f}s, vocal_boost={vocal_boost}) -> {out_path}")
 
     cmd = ["ffmpeg", "-y"]
     for cid in used_clips:
@@ -177,7 +187,7 @@ def render_variant(
             "-map",
             "[vout]",
             "-map",
-            f"{audio_idx}:a",
+            audio_map,
             "-c:v",
             "libx264",
             "-preset",
@@ -209,6 +219,11 @@ def main() -> int:
         default="/Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv/project_mv.json",
     )
     parser.add_argument("--mode", choices=["16x9", "9x16", "both"], default="both")
+    parser.add_argument(
+        "--vocal-boost",
+        action="store_true",
+        help="Apply vocal presence EQ (2.8kHz +2.5dB) and -13.5 LUFS loudness normalization",
+    )
     args = parser.parse_args()
 
     cfg_path = Path(args.config)
@@ -248,9 +263,9 @@ def main() -> int:
         return 1
 
     if args.mode in ("16x9", "both"):
-        render_variant("16x9", cfg, clip_paths, audio_path, Path(cfg["output_16x9"]), work_dir)
+        render_variant("16x9", cfg, clip_paths, audio_path, Path(cfg["output_16x9"]), work_dir, vocal_boost=args.vocal_boost)
     if args.mode in ("9x16", "both"):
-        render_variant("9x16", cfg, clip_paths, audio_path, Path(cfg["output_9x16"]), work_dir)
+        render_variant("9x16", cfg, clip_paths, audio_path, Path(cfg["output_9x16"]), work_dir, vocal_boost=args.vocal_boost)
 
     print("Done.")
     return 0

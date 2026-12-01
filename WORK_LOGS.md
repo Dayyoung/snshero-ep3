@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 11:25 KST] [SNSHero 주제곡 "Catchy Vibe" K-팝 칼군무 댄스 챌린지 MV (16:9 · 9:16) 신규 제작 및 검증 완료]
+- **개선 및 제작 내용**:
+  - **최신 `upper-hd` 6인 캐릭터 전면 교체 & 전신 노출([refs_upper_hd](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv_challenge/refs_upper_hd))**: `public/hs-assets/upper-hd/`의 카단(`041_Kadan`)·실리아(`062_Celia`)·이그니스(`011_Ignis`)·가웨인(`045_Gawain`)·에일라(`070_Aila`)·루시안(`061_Lucian`) 6종을 Google Flow에 업로드해 머리~부츠 전신(Full-Body)·빈손(무기 제외) 비율로 전면 제작.
+  - **전원 입 다물기 + 쩍벌 자세 제거 + K-팝 군무 안무**: 마스터 여가수 레퍼런스(`ref_singer_chic`) 선행 생성 및 27종 신규 키프레임/Veo 3.1-Lite 720p 클립(`dc01`~`dc27`) 신규 생성·전수 검수(군인 경례 제거 및 스쿼트·쩍벌·중복 발생한 `dc04/08/17/21/22/24/26` 7종 즉시 재생성 교체). 클립 원음 음소거(`-an`)로 노래·음원만 명확히 재생.
+  - **보컬 명료도 강화 (`--vocal-boost`) 및 무비용 9:16 변환 ([assemble_theme_song_mv.py](file:///Users/dayyoung/project/snshero/scripts/studio_anime/assemble_theme_song_mv.py))**: 2.8kHz 프레즌스 EQ(+2.5dB) 및 `-13.5 LUFS` 음압 정규화 필터 추가, [project_dc.json](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv_challenge/project_dc.json) 37컷(177.20초 완곡) 타임라인으로 16:9 마스터 및 추가 크레딧 0 소모 9:16 세로형 풀버전 일괄 렌더링.
+- **검증 결과**:
+  - [SNSHero_DanceChallenge_MV_16x9.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv_challenge/SNSHero_DanceChallenge_MV_16x9.mp4): `1920×1080`, `h264`, `30fps`, `5316` frames, `177.20s`, `316.38 MB`, `aac`, `mean_volume: -16.1 dB` / `max_volume: -0.3 dB`.
+  - [SNSHero_DanceChallenge_MV_9x16.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/theme_song_mv_challenge/SNSHero_DanceChallenge_MV_9x16.mp4): `1080×1920`, `h264`, `30fps`, `5316` frames, `177.20s`, `210.16 MB`, `aac`, `mean_volume: -16.1 dB` / `max_volume: -0.3 dB`.
+  - 전 클립 컨택트 시트(`clip_grid_1..3.jpg`, `fix7_grid.jpg`) 및 최종 MV 6프레임 검수(`final_16x9_grid.jpg`, `final_9x16_grid.jpg`) 완료.
+- **상태**: 로컬 `git commit` 완료 (`git push` 미실행 · 사용자 요청 시 푸시).
+
 ## [2026-12-01 09:00 KST] [`/tower.html` — 영웅·몬스터·보스 이동/공격 9프레임 애니메이션 시트 적용 및 모바일 상시 가상 조이스틱 구현]
 - **원본 Unity AnimationClip 기반 9프레임(대기·이동4·공격4) 스프라이트 시트 추출 (`extract_animated_sheets.py`)**:
   - `data.unity3d` 및 Addressables 번들의 `m_StreamedClip` / `m_ConstantClip` 본 트랜스폼 커브를 디코딩해 영웅 4종(`hero_*_sheet.webp`), 보스 6종(`boss_*_sheet.webp`), 몬스터 24종(`mon_*_sheet.webp`) 전수 생성(공격 클립 미보유 몬스터는 뼈대 계층 기반 4프레임 돌진/휘두르기 포즈 합성).
