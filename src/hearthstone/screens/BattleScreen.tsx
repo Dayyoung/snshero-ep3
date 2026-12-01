@@ -111,6 +111,16 @@ import {
 } from '../components/PreBattleDeckModal';
 import { BoardVfxCanvas, recordEntityStagePosition } from '../vfx/BoardVfxCanvas';
 
+/** PC(마우스/트랙패드, >=1024px)에서는 드래그앤드랍 우선, 태블릿/모바일에서는 탭 팝업 우선 */
+function detectDesktopDragMode(): boolean {
+  if (typeof window === 'undefined') return true;
+  if (window.innerWidth < 1024) return false;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  }
+  return true;
+}
+
 /** DEV-024: Determine Kadan's stance-aware Mulligan Keep/Swap recommendation for a starting card. */
 function getKadanMulliganAdvice(
   def: ReturnType<typeof cardDb.mustGetCard>,
@@ -1464,6 +1474,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       window.innerWidth < 640 &&
       window.innerHeight >= window.innerWidth,
   );
+  const [isDesktopDragMode, setIsDesktopDragMode] = useState(detectDesktopDragMode);
   const [insertPreviewIdx, setInsertPreviewIdx] = useState<number>(0);
 
   const [hoveredBoardMinion, setHoveredBoardMinion] = useState<MinionInstance | null>(null);
@@ -1545,7 +1556,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const matchStateRef = useRef<BattleMatchState>(matchState);
   matchStateRef.current = matchState;
   const handDragRef = useRef<HandDragState | null>(null);
-  handDragRef.current = handDrag;
+  const lastHandPointerTypeRef = useRef<string>('mouse');
   const attackerDragRef = useRef<AttackerDragState | null>(null);
   const suppressNextClickRef = useRef(false);
   const knownHandUidsRef = useRef<Set<string>>(
@@ -2076,10 +2087,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   }, [matchState.errorBanner, matchState.player.heroClass]);
 
   useEffect(() => {
-    const onResize = () =>
+    const onResize = () => {
       setIsCompactMobile(
         window.innerWidth < 640 && window.innerHeight >= window.innerWidth,
       );
+      setIsDesktopDragMode(detectDesktopDragMode());
+    };
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
     return () => {
@@ -3827,7 +3840,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       if (hd) {
         const dist = Math.hypot(e.clientX - hd.startX, e.clientY - hd.startY);
         const stagePt = clientToStagePoint(e.clientX, e.clientY);
-        if (!hd.isDragging && dist > 14) {
+        if (!hd.isDragging && dist > 6) {
           const cur = matchStateRef.current;
           const isTurn = cur.phase === 'PLAYING' && cur.activeSide === 'PLAYER';
           const hc = cur.player.hand.find((h) => h.uid === hd.handUid);
@@ -4023,13 +4036,19 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       }
     };
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelection(null);
-        setHandDrag(null);
+    const cancelActiveDrag = () => {
+      if (handDragRef.current || attackerDragRef.current) {
         handDragRef.current = null;
         attackerDragRef.current = null;
+        setHandDrag(null);
+        setSelection(null);
         document.body.classList.remove('hs-dragging-active');
+      }
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        cancelActiveDrag();
         setEmoteMenuOpen(false);
         setSquelchMenuOpen(false);
       }
@@ -4037,10 +4056,14 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', cancelActiveDrag);
+    window.addEventListener('blur', cancelActiveDrag);
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', cancelActiveDrag);
+      window.removeEventListener('blur', cancelActiveDrag);
       window.removeEventListener('keydown', onKey);
     };
   }, [triggerPhysicalAttack, updateFriendlyInsertIndex]);
@@ -4056,6 +4079,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   }, [isPlacingMinion, updateFriendlyInsertIndex]);
 
   const handleHandCardPointerDown = (e: React.PointerEvent, handUid: string, cardId: string) => {
+    lastHandPointerTypeRef.current = e.pointerType || 'mouse';
+    if (!isDesktopDragMode || e.pointerType === 'touch') return;
     if (e.button !== 0 || matchState.phase !== 'PLAYING' || attackAnim) return;
     const def = cardDb.mustGetCard(cardId);
     const hc = matchState.player.hand.find((h) => h.uid === handUid);
@@ -4121,19 +4146,33 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     };
   };
 
-  // Click a card in Player's Hand -> Playable cards lift/select on 1st tap & quick-play on 2nd tap (double-tap) or board tap; non-playable cards zoom!
+  // PC: no popup on click (drag-and-drop or click-to-play only); Tablet/Mobile: open CardZoomModal popup!
   const handleHandCardClick = (handUid: string) => {
     if (suppressNextClickRef.current) return;
     if (matchState.phase !== 'PLAYING' || attackAnim) return;
     const hc = matchState.player.hand.find((h) => h.uid === handUid);
     if (!hc) return;
 
-    const isMyTurn = matchState.activeSide === 'PLAYER';
-    const check = isMyTurn ? engine.inspectPlayability('PLAYER', hc) : null;
-    if (!isMyTurn || !check?.canPlay) {
+    const shouldUseTapPopup =
+      !isDesktopDragMode || lastHandPointerTypeRef.current === 'touch';
+    if (shouldUseTapPopup) {
       hsAudio.playSfx('card_hover', 0.7);
       setSelection(null);
       setZoomState({ kind: 'HAND_CARD', handUid });
+      return;
+    }
+
+    const isMyTurn = matchState.activeSide === 'PLAYER';
+    const check = isMyTurn ? engine.inspectPlayability('PLAYER', hc) : null;
+    if (!isMyTurn || !check?.canPlay) {
+      hsAudio.playSfx('ui_click', 0.55);
+      setSelection(null);
+      setMatchState((s) => ({
+        ...s,
+        errorBanner: !isMyTurn
+          ? tr('상대방의 턴입니다!', "It's your opponent's turn!")
+          : check?.reason || tr('마나가 부족합니다!', 'Not enough Mana!'),
+      }));
       return;
     }
 
@@ -4490,6 +4529,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         (!handDrag.needsTarget || handDrag.hasChooseOne) &&
         handDrag.stageY <= getStageSize().height * 0.78,
     ) || Boolean(selection?.kind === 'HAND_CARD' && !selection.needsTarget && selection.isMinion);
+  const isDraggingPlayableCardOverBoard =
+    Boolean(
+      handDrag?.isDragging &&
+        (!handDrag.needsTarget || handDrag.hasChooseOne) &&
+        handDrag.stageY <= getStageSize().height * 0.78,
+    ) || Boolean(selection?.kind === 'HAND_CARD' && !selection.needsTarget);
 
   const buildMinionStatusPills = (m: MinionInstance): string[] => {
     const pills: string[] = [];
@@ -6176,8 +6221,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             }
           }}
           className={`flex min-h-[70px] items-center justify-center gap-1 rounded-3xl transition sm:min-h-[124px] sm:gap-3 ${
-            isDraggingUntargetedMinionOverBoard ||
-            (selection?.kind === 'HAND_CARD' && !selection.needsTarget)
+            isDraggingPlayableCardOverBoard
               ? 'cursor-pointer bg-emerald-500/15 ring-2 ring-emerald-400/60'
               : ''
           }`}
@@ -6424,6 +6468,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 <div
                   key={hc.uid}
                   data-hand-uid={hc.uid}
+                  onDragStart={(e) => e.preventDefault()}
                   onPointerDown={(e) => handleHandCardPointerDown(e, hc.uid, hc.cardId)}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -6447,7 +6492,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                       ? 'translateY(-18px) scale(1.08)'
                       : `translateY(${liftY}px) rotate(${angle}deg)`,
                   }}
-                  className={`relative touch-none transition-all duration-150 ${
+                  className={`relative select-none transition-all duration-150 ${
+                    isDesktopDragMode ? 'touch-none' : ''
+                  } ${
                     isBeingDragged && (!handDrag?.needsTarget || handDrag?.hasChooseOne)
                       ? 'pointer-events-none opacity-20'
                       : ''
