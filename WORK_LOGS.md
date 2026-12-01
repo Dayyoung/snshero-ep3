@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 21:57 KST] [SNSHero: Kadan's Journey EP20 "The Wave That Swallowed the Flower Ship" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료 및 EP01~EP20 20화 완결]
+- **작업 내용**:
+  - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `verify_sync_clips.py` 전수 검증 통과(20/20).
+  - `render_overlays.py` -> `assemble_drama.py` -> `build_shorts.py` 파이프라인으로 `16:9` 본편([SNSHero_EP20_The_Wave_That_Swallowed_the_Flower_Ship_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep20_en/SNSHero_EP20_The_Wave_That_Swallowed_the_Flower_Ship_EN.mp4), `1920x1080`, `30fps`, `138.40s`, `233.4MB`) 및 `9:16` 쇼츠([SNSHero_EP20_The_Wave_That_Swallowed_the_Flower_Ship_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep20_en/SNSHero_EP20_The_Wave_That_Swallowed_the_Flower_Ship_EN_shorts.mp4), `1080x1920`, `30fps`, `138.40s`, `153.2MB`) 렌더링.
+  - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 평균 `-19.1 dB`, 최대 `-0.8 dB`) · 접촉 시트([verify_contact_full_ep20.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep20_en/verify_contact_full_ep20.jpg)) 및 쇼츠 4프레임 시각 검수 완료.
+- **YouTube 공개 배포 및 재생목록 완결 검증 (EP01~EP20)**:
+  - **본편 (16:9)**: `https://youtu.be/CqW_1B3LYhQ` (`public`, 댓글 `UgymMONHDwxN5QK9h2F4AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 20/20 `[00]..[19]` 전원 `public` 오름차순 검증).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/hOtyefb6hEM` (`public`, 댓글 `UgwWM9LyO8s-pCmYZ1h4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 20/20 `[00]..[19]` 전원 `public` 오름차순 검증).
+
 ## [2026-12-01 19:35 KST] [`/tower.html` — 원본 적·보스 투사체 그래픽 적용 및 18층 → 카오스 던전(Lv.1~Lv.150) 연속 진행 구현]
 - **원본 Unity 적·보스 투사체 스프라이트 추출 및 엔진 적용 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
   - `data.unity3d`에서 10종의 실제 몬스터/보스 전용 투사체(`CurseProjectile.webp`, `PoisonNeedle.webp`, `PoisonSpitting.webp`, `FireBallM.webp`, `IceBullet.webp`, `IceBossBall.webp`, `AttackSpear.webp`, `BonePiece.webp`, `SkullCurse_0.webp`, `LightBall.webp`)를 추출해 `public/tower-assets/vfx/`에 배치하고 스프라이트별 고유 진행 방향/회전/종횡비를 반영해 렌더링(`ctx.filter`/`ctx.shadowBlur` 미사용).
