@@ -308,6 +308,7 @@ export interface TowerSaveData {
     autoAim: boolean;
     showDamageNumbers: boolean;
     screenShake: boolean;
+    quality?: 'auto' | 'high' | 'low';
   };
   stats: {
     totalRuns: number;

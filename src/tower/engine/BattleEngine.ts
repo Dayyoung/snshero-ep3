@@ -3,6 +3,7 @@ import { getHeroDef } from '../data/heroes';
 import { generateEquipment, getRuneDef } from '../data/items';
 import { ACTIVE_SKILLS, PASSIVE_SKILLS, getActiveSkillDef } from '../data/skills';
 import { ComputedHeroStats, computeHeroStats } from '../storage';
+import { CachedSprite, detectMobileDevice, preloadCoreTowerAssets } from './spriteCache';
 import {
   ActiveSkillDef,
   ElementType,
@@ -22,6 +23,9 @@ export interface ActiveSkillInstance {
   cooldownRemaining: number;
   totalDamage: number;
 }
+
+/** Ranged monster archetype set hoisted out of hot enemy loop to eliminate per-frame allocations */
+const RANGED_CASTER_KEYS = new Set(['mon_401', 'mon_402', 'mon_404', 'mon_406']);
 
 /** Authentic Unity world-unit heights measured from original TowerOfBabel prefabs (~51px/unit vs 78px Hero) */
 const MONSTER_UNITY_HEIGHT: Record<string, number> = {
@@ -335,15 +339,21 @@ export class BattleEngine {
   private shakeIntensity = 0;
   private bannerText: string | null = null;
   private bannerTimer = 0;
-  private sprites = new Map<string, HTMLImageElement>();
+  private sprites = new Map<string, CachedSprite>();
   private tilePatterns = new Map<string, CanvasPattern | null>();
   private spatialGrid = new Map<number, EnemyEntity[]>();
+  private _neighborBuf: EnemyEntity[] = [];
   private readonly gridCellSize = 96;
   private vignetteGrad: CanvasGradient | null = null;
   private vignetteW = 0;
   private vignetteH = 0;
   private isMoving = false;
   private walkAnimTime = 0;
+  private readonly isMobile = detectMobileDevice();
+  private qualitySetting: 'auto' | 'high' | 'low' = 'auto';
+  private perfTier: 'high' | 'balanced' | 'low' = 'high';
+  private emaFrameMs = 16.6;
+  private perfEvalFrames = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -361,6 +371,15 @@ export class BattleEngine {
     this.lang = lang;
     this.callbacks = callbacks;
     this.baseStats = computeHeroStats(save);
+    this.qualitySetting = save.settings.quality || 'auto';
+    this.perfTier =
+      this.qualitySetting === 'low'
+        ? 'low'
+        : this.qualitySetting === 'high'
+          ? 'high'
+          : this.isMobile
+            ? 'balanced'
+            : 'high';
 
     this.maxHp = this.baseStats.maxHp;
     this.hp = this.maxHp;
@@ -388,160 +407,19 @@ export class BattleEngine {
   }
 
   private preloadSprites() {
-    const heroId = this.save.selectedHero;
-    const urls: Record<string, string> = {
-      tile_crypt: '/tower-assets/tiles/BackgroundTileA.webp',
-      tile_inferno: '/tower-assets/tiles/BackgroundTileB.webp',
-      tile_swamp: '/tower-assets/tiles/BackgroundTileC.webp',
-      tile_nightmare: '/tower-assets/tiles/BackgroundTileD.webp',
-      tile_frost: '/tower-assets/tiles/BackgroundTileE.webp',
-      tile_storm: '/tower-assets/tiles/BackgroundTileF.webp',
-      tile_chaos: '/tower-assets/tiles/BackgroundTileG.webp',
-      cracked_stone: '/tower-assets/tiles/CrackedStoneA.webp',
-      hero_full: `/tower-assets/characters/hero_${heroId}.webp`,
-      hero_sheet: `/tower-assets/characters/hero_${heroId}_sheet.webp`,
-      hero_body: `/tower-assets/heroes/${heroId}_body.webp`,
-      hero_helmet: `/tower-assets/heroes/${heroId}_helmet.webp`,
-      ...(heroId !== 'brawler' ? { hero_weapon: `/tower-assets/heroes/${heroId}_weapon.webp` } : {}),
-      boss_SkullKing: '/tower-assets/monsters/boss_SkullKing.webp',
-      boss_SkullKing_sheet: '/tower-assets/monsters/boss_SkullKing_sheet.webp',
-      boss_Hellblossom: '/tower-assets/monsters/boss_Hellblossom.webp',
-      boss_Hellblossom_sheet: '/tower-assets/monsters/boss_Hellblossom_sheet.webp',
-      boss_SwampPrincess: '/tower-assets/monsters/boss_SwampPrincess.webp',
-      boss_SwampPrincess_sheet: '/tower-assets/monsters/boss_SwampPrincess_sheet.webp',
-      boss_LordNightmares: '/tower-assets/monsters/boss_LordNightmares.webp',
-      boss_LordNightmares_sheet: '/tower-assets/monsters/boss_LordNightmares_sheet.webp',
-      boss_FrostJudge: '/tower-assets/monsters/boss_FrostJudge.webp',
-      boss_FrostJudge_sheet: '/tower-assets/monsters/boss_FrostJudge_sheet.webp',
-      boss_DoomThunder: '/tower-assets/monsters/boss_DoomThunder.webp',
-      boss_DoomThunder_sheet: '/tower-assets/monsters/boss_DoomThunder_sheet.webp',
-      mon_101_Elite: '/tower-assets/monsters/mon_101_Elite.webp',
-      mon_101_Elite_sheet: '/tower-assets/monsters/mon_101_Elite_sheet.webp',
-      mon_102: '/tower-assets/monsters/mon_102.webp',
-      mon_102_sheet: '/tower-assets/monsters/mon_102_sheet.webp',
-      mon_104: '/tower-assets/monsters/mon_104.webp',
-      mon_104_sheet: '/tower-assets/monsters/mon_104_sheet.webp',
-      mon_202: '/tower-assets/monsters/mon_202.webp',
-      mon_202_sheet: '/tower-assets/monsters/mon_202_sheet.webp',
-      mon_301_Elite: '/tower-assets/monsters/mon_301_Elite.webp',
-      mon_301_Elite_sheet: '/tower-assets/monsters/mon_301_Elite_sheet.webp',
-      mon_302: '/tower-assets/monsters/mon_302.webp',
-      mon_302_sheet: '/tower-assets/monsters/mon_302_sheet.webp',
-      mon_304: '/tower-assets/monsters/mon_304.webp',
-      mon_304_sheet: '/tower-assets/monsters/mon_304_sheet.webp',
-      mon_306: '/tower-assets/monsters/mon_306.webp',
-      mon_306_sheet: '/tower-assets/monsters/mon_306_sheet.webp',
-      mon_308: '/tower-assets/monsters/mon_308.webp',
-      mon_308_sheet: '/tower-assets/monsters/mon_308_sheet.webp',
-      mon_310: '/tower-assets/monsters/mon_310.webp',
-      mon_310_sheet: '/tower-assets/monsters/mon_310_sheet.webp',
-      mon_314: '/tower-assets/monsters/mon_314.webp',
-      mon_314_sheet: '/tower-assets/monsters/mon_314_sheet.webp',
-      mon_317: '/tower-assets/monsters/mon_317.webp',
-      mon_317_sheet: '/tower-assets/monsters/mon_317_sheet.webp',
-      mon_318: '/tower-assets/monsters/mon_318.webp',
-      mon_318_sheet: '/tower-assets/monsters/mon_318_sheet.webp',
-      mon_401: '/tower-assets/monsters/mon_401.webp',
-      mon_401_sheet: '/tower-assets/monsters/mon_401_sheet.webp',
-      mon_402: '/tower-assets/monsters/mon_402.webp',
-      mon_402_sheet: '/tower-assets/monsters/mon_402_sheet.webp',
-      mon_404: '/tower-assets/monsters/mon_404.webp',
-      mon_404_sheet: '/tower-assets/monsters/mon_404_sheet.webp',
-      mon_406: '/tower-assets/monsters/mon_406.webp',
-      mon_406_sheet: '/tower-assets/monsters/mon_406_sheet.webp',
-      mon_501_Elite: '/tower-assets/monsters/mon_501_Elite.webp',
-      mon_501_Elite_sheet: '/tower-assets/monsters/mon_501_Elite_sheet.webp',
-      mon_502: '/tower-assets/monsters/mon_502.webp',
-      mon_502_sheet: '/tower-assets/monsters/mon_502_sheet.webp',
-      mon_602: '/tower-assets/monsters/mon_602.webp',
-      mon_602_sheet: '/tower-assets/monsters/mon_602_sheet.webp',
-      mon_702: '/tower-assets/monsters/mon_702.webp',
-      mon_702_sheet: '/tower-assets/monsters/mon_702_sheet.webp',
-      mon_801_Elite: '/tower-assets/monsters/mon_801_Elite.webp',
-      mon_801_Elite_sheet: '/tower-assets/monsters/mon_801_Elite_sheet.webp',
-      mon_802: '/tower-assets/monsters/mon_802.webp',
-      mon_802_sheet: '/tower-assets/monsters/mon_802_sheet.webp',
-      mon_902: '/tower-assets/monsters/mon_902.webp',
-      mon_902_sheet: '/tower-assets/monsters/mon_902_sheet.webp',
-      magic_circle: '/tower-assets/vfx/FX_MagicCircle.webp',
-      axe_attack: '/tower-assets/vfx/AxeAttack.webp',
-      fire_tex: '/tower-assets/vfx/Fire.webp',
-      fire_wave: '/tower-assets/vfx/FireWave.webp',
-      frost_nova: '/tower-assets/vfx/FrostNova.webp',
-      ice_bomb: '/tower-assets/vfx/IceBomb.webp',
-      ice_beam: '/tower-assets/vfx/IceBeam.webp',
-      thunder_strike: '/tower-assets/vfx/ThunderStrike.webp',
-      lightning_wave: '/tower-assets/vfx/LightningWave.webp',
-      chain_lightning: '/tower-assets/vfx/ChainLightning.webp',
-      holy_light: '/tower-assets/vfx/HolyLight.webp',
-      beam_cross: '/tower-assets/vfx/BeamCross.webp',
-      cross_light: '/tower-assets/vfx/CrossLight.webp',
-      rage_light: '/tower-assets/vfx/RageLight.webp',
-      dead_swamp: '/tower-assets/vfx/DeadSwamp2.webp',
-      blizzard_ground: '/tower-assets/vfx/BlizzardGround.webp',
-      rage_rock: '/tower-assets/vfx/RageRock.webp',
-      arcane_explosion: '/tower-assets/vfx/ArcaneExplosion.webp',
-      lightning_ball: '/tower-assets/vfx/LightningBallBig.webp',
-      poison_proj: '/tower-assets/vfx/PoisonProjectile.webp',
-      boss_spear: '/tower-assets/vfx/Boss_LightningSpear.webp',
-      blood_spark: '/tower-assets/vfx/BloodSpark.webp',
-      appear_smoke: '/tower-assets/vfx/AppearSmoke.webp',
-      dagger_vfx: '/tower-assets/vfx/Dagger.webp',
-      enemy_curse: '/tower-assets/vfx/CurseProjectile.webp',
-      enemy_poison_needle: '/tower-assets/vfx/PoisonNeedle.webp',
-      enemy_poison_spit: '/tower-assets/vfx/PoisonSpitting.webp',
-      enemy_fireball: '/tower-assets/vfx/FireBallM.webp',
-      enemy_ice_bullet: '/tower-assets/vfx/IceBullet.webp',
-      enemy_ice_boss: '/tower-assets/vfx/IceBossBall.webp',
-      enemy_spear: '/tower-assets/vfx/AttackSpear.webp',
-      enemy_bone: '/tower-assets/vfx/BonePiece.webp',
-      enemy_skull: '/tower-assets/vfx/SkullCurse_0.webp',
-      enemy_light_ball: '/tower-assets/vfx/LightBall.webp',
-      hammer_icon: '/tower-assets/icons/skills/UI_Hammer.webp',
-      shuriken_icon: '/tower-assets/icons/skills/UI_Shuriken.webp',
-      phoenix_icon: '/tower-assets/icons/skills/UI_Phoenix.webp',
-      reaper_icon: '/tower-assets/icons/skills/UI_Reaper.webp',
-      phoenix_body: '/tower-assets/vfx/PhoenixBody.webp',
-      phoenix_wing_front: '/tower-assets/vfx/PhoenixWingFront.webp',
-      phoenix_wing_back: '/tower-assets/vfx/PhoenixWingBack.webp',
-      skill_hammer: '/tower-assets/vfx/Hammer.webp',
-      skill_shuriken: '/tower-assets/vfx/Shuriken.webp',
-      skill_meteor: '/tower-assets/vfx/Meteor.webp',
-      skill_fire_floor: '/tower-assets/vfx/FireFloor.webp',
-      skill_fireball: '/tower-assets/vfx/FireBall.webp',
-      skill_shot_flame: '/tower-assets/vfx/ShotFlame.webp',
-      skill_ice_arrow: '/tower-assets/vfx/IceArrow.webp',
-      skill_icicle: '/tower-assets/vfx/Icicle.webp',
-      skill_ice_ball: '/tower-assets/vfx/IceBall.webp',
-      skill_sickle_dark: '/tower-assets/vfx/SickleDark.webp',
-      totem_pole: '/tower-assets/ui/TotemPole.webp',
-      drop_light: '/tower-assets/vfx/DropItemLight_512_0.webp',
-      drop_pillar_gold: '/tower-assets/ui/DropItem.webp',
-      drop_pillar_purple: '/tower-assets/ui/DropItemPurple.webp',
-      exp_small: '/tower-assets/ui/ExpSmall.webp',
-      exp_medium: '/tower-assets/ui/ExpMedium.webp',
-      exp_large: '/tower-assets/ui/ExpLarge.webp',
-      gold_small: '/tower-assets/ui/GoldInGame.webp',
-      gold_large: '/tower-assets/ui/GoldLarge.webp',
-      potion_drop: '/tower-assets/ui/Bottle.webp',
-      heal_cross: '/tower-assets/ui/HealCross_0.webp',
-      rune_drop: '/tower-assets/ui/RuneDrop.webp',
-      drop_weapon: '/tower-assets/ui/DropItem_Weapon.webp',
-      drop_armor: '/tower-assets/ui/DropItem_Armor.webp',
-      drop_helmet: '/tower-assets/ui/DropItem_Helmet.webp',
-      drop_gloves: '/tower-assets/ui/DropItem_Gloves.webp',
-      drop_boots: '/tower-assets/ui/DropItem_Boots.webp',
-      drop_ring: '/tower-assets/ui/DropItem_Ring.webp',
-      drop_amulet: '/tower-assets/ui/DropItem_Necklace.webp',
-      drop_offhand: '/tower-assets/ui/DropItem_Cloak.webp',
-      drop_generic: '/tower-assets/ui/DropItem_Belt.webp',
-    };
-    for (const [k, src] of Object.entries(urls)) {
-      const img = new Image();
-      img.src = src;
-      img.onload = () => {
-        this.sprites.set(k, img);
-      };
+    preloadCoreTowerAssets(this.save.selectedHero, this.floor, this.sprites);
+  }
+
+  public setQuality(q: 'auto' | 'high' | 'low') {
+    this.qualitySetting = q;
+    this.perfEvalFrames = 0;
+    this.emaFrameMs = 16.6;
+    if (q === 'low') {
+      this.perfTier = 'low';
+    } else if (q === 'high') {
+      this.perfTier = 'high';
+    } else {
+      this.perfTier = this.isMobile ? 'balanced' : 'high';
     }
   }
 
@@ -786,9 +664,23 @@ export class BattleEngine {
     this.lastTs = performance.now();
     const loop = (ts: number) => {
       if (this.finished) return;
-      const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
+      const rawMs = Math.max(1, ts - this.lastTs);
+      const dt = Math.min(0.05, rawMs / 1000);
       this.lastTs = ts;
       if (!this.paused) {
+        if (this.qualitySetting === 'auto' && rawMs < 150) {
+          this.emaFrameMs = this.emaFrameMs * 0.92 + rawMs * 0.08;
+          this.perfEvalFrames += 1;
+          if (this.perfEvalFrames >= 36) {
+            this.perfEvalFrames = 0;
+            if (this.emaFrameMs > 23) {
+              this.perfTier = this.perfTier === 'high' ? 'balanced' : 'low';
+            } else if (this.emaFrameMs < 15.5) {
+              if (this.perfTier === 'low') this.perfTier = 'balanced';
+              else if (!this.isMobile && this.perfTier === 'balanced') this.perfTier = 'high';
+            }
+          }
+        }
         this.update(dt);
       }
       this.render();
@@ -933,24 +825,29 @@ export class BattleEngine {
     }
   }
 
-  private queryEnemies(x: number, y: number, radius: number): EnemyEntity[] {
+  private queryEnemiesInto(x: number, y: number, radius: number, out: EnemyEntity[]) {
+    out.length = 0;
     const cs = this.gridCellSize;
     const minX = Math.floor((x - radius) / cs);
     const maxX = Math.floor((x + radius) / cs);
     const minY = Math.floor((y - radius) / cs);
     const maxY = Math.floor((y + radius) / cs);
-    const result: EnemyEntity[] = [];
     for (let cx = minX; cx <= maxX; cx++) {
       for (let cy = minY; cy <= maxY; cy++) {
         const key = ((cx + 2048) << 12) | ((cy + 2048) & 0xfff);
         const bucket = this.spatialGrid.get(key);
         if (bucket) {
           for (let k = 0; k < bucket.length; k++) {
-            result.push(bucket[k]);
+            out.push(bucket[k]);
           }
         }
       }
     }
+  }
+
+  private queryEnemies(x: number, y: number, radius: number): EnemyEntity[] {
+    const result: EnemyEntity[] = [];
+    this.queryEnemiesInto(x, y, radius, result);
     return result;
   }
 
@@ -1064,9 +961,17 @@ export class BattleEngine {
       }
     }
 
-    // Wave spawning
+    // Wave spawning (capped dynamically per device perfTier to guarantee smooth FPS)
     this.spawnTimer -= dt;
-    const maxEnemies = this.bossSpawned ? 45 : 140;
+    const maxEnemies = this.bossSpawned
+      ? this.perfTier === 'low'
+        ? 34
+        : 45
+      : this.perfTier === 'low'
+        ? 75
+        : this.perfTier === 'balanced'
+          ? 95
+          : 140;
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
       const progress = Math.min(1, this.elapsedSec / this.floor.durationSec);
       const batch = this.bossSpawned ? 2 : 2 + Math.floor(progress * 4);
@@ -1087,9 +992,10 @@ export class BattleEngine {
     this.updateDrops(dt, eff);
     this.updateVfx(dt);
 
-    // HUD throttle
+    // HUD throttle (slightly calmer on mobile to trim React re-renders)
     this.hudTimer += dt;
-    if (this.hudTimer >= 0.1) {
+    const hudInterval = this.isMobile ? 0.16 : 0.1;
+    if (this.hudTimer >= hudInterval) {
       this.hudTimer = 0;
       this.emitHud();
     }
@@ -1219,7 +1125,8 @@ export class BattleEngine {
       this.primaryDamageTotal += amount;
     }
 
-    if (this.save.settings.showDamageNumbers && this.vfx.length < 130) {
+    const vfxCap = this.perfTier === 'low' ? 68 : this.perfTier === 'balanced' ? 95 : 130;
+    if (this.save.settings.showDamageNumbers && this.vfx.length < vfxCap) {
       this.vfx.push({
         kind: 'text',
         x: target.x + (Math.random() - 0.5) * 18,
@@ -1231,7 +1138,7 @@ export class BattleEngine {
         maxLife: 0.52,
       });
     }
-    if (isCrit && this.vfx.length < 130) {
+    if (isCrit && this.perfTier !== 'low' && this.vfx.length < vfxCap) {
       this.vfx.push({
         kind: 'ring',
         x: target.x,
@@ -1281,9 +1188,16 @@ export class BattleEngine {
       });
     }
 
-    // XP gem (merge excess gems when drops > 95 to keep 60fps smooth)
-    if (this.drops.length > 95) {
-      const existingXp = this.drops.find((d) => d.kind === 'xp');
+    // XP gem (merge excess gems when drops >= cap with zero XP loss)
+    const dropCap = this.perfTier === 'low' ? 52 : this.isMobile ? 68 : 95;
+    if (this.drops.length >= dropCap) {
+      let existingXp: DropEntity | undefined;
+      for (let i = 0; i < this.drops.length; i++) {
+        if (this.drops[i].kind === 'xp') {
+          existingXp = this.drops[i];
+          break;
+        }
+      }
       if (existingXp) {
         existingXp.value += e.xpValue;
       } else {
@@ -1872,7 +1786,7 @@ export class BattleEngine {
       const dy = this.py - e.y;
       const dist = Math.max(1, Math.hypot(dx, dy));
       const spd = e.speed * (e.slowTimer > 0 ? 0.55 : 1);
-      const isRangedCaster = !e.isBoss && ['mon_401', 'mon_402', 'mon_404', 'mon_406'].includes(e.spriteKey);
+      const isRangedCaster = !e.isBoss && RANGED_CASTER_KEYS.has(e.spriteKey);
       if (!isRangedCaster || dist > 205) {
         e.x += (dx / dist) * spd * dt;
         e.y += (dy / dist) * spd * dt;
@@ -1882,10 +1796,10 @@ export class BattleEngine {
         e.y += (dx / dist) * spd * 0.35 * dt;
       }
 
-      // Fast O(1) spatial-grid neighbor separation
-      const neighbors = this.queryEnemies(e.x, e.y, e.radius * 2.2);
-      for (let k = 0; k < neighbors.length; k++) {
-        const other = neighbors[k];
+      // Fast Zero-GC O(1) spatial-grid neighbor separation
+      this.queryEnemiesInto(e.x, e.y, e.radius * 2.2, this._neighborBuf);
+      for (let k = 0; k < this._neighborBuf.length; k++) {
+        const other = this._neighborBuf[k];
         if (other.id <= e.id) continue;
         const sx = e.x - other.x;
         const sy = e.y - other.y;
@@ -1906,7 +1820,7 @@ export class BattleEngine {
       }
 
       // Elite & Ranged Caster special attacks (original Unity enemy projectile sprites & distinct sizes)
-      const isRangedShooter = !e.isBoss && (e.isElite || ['mon_401', 'mon_402', 'mon_404', 'mon_406'].includes(e.spriteKey));
+      const isRangedShooter = !e.isBoss && (e.isElite || RANGED_CASTER_KEYS.has(e.spriteKey));
       if (isRangedShooter && dist < 340) {
         e.eliteCooldown -= dt;
         if (e.eliteCooldown <= 0) {
@@ -2552,7 +2466,8 @@ export class BattleEngine {
   }
 
   private render() {
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const maxDpr = this.perfTier === 'low' ? 1.0 : this.perfTier === 'balanced' ? (this.isMobile ? 1.15 : 1.35) : 1.5;
+    const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
     if (w === 0 || h === 0) return;
@@ -2587,10 +2502,10 @@ export class BattleEngine {
       ? 'tile_chaos'
       : `tile_${this.floor.theme.hazardType}`;
     const tileImg = this.sprites.get(tileKey);
-    if (tileImg && tileImg.complete && tileImg.naturalWidth > 0) {
+    if (tileImg && tileImg.width > 0) {
       let pat = this.tilePatterns.get(tileKey);
       if (pat === undefined) {
-        pat = ctx.createPattern(tileImg, 'repeat');
+        pat = ctx.createPattern(tileImg.img, 'repeat');
         this.tilePatterns.set(tileKey, pat);
       }
       if (pat) {
@@ -2618,22 +2533,24 @@ export class BattleEngine {
       ctx.stroke();
     }
 
-    // Cracked stone decals
-    const tileSize = 192;
-    const startX = Math.floor(camX / tileSize) * tileSize;
-    const startY = Math.floor(camY / tileSize) * tileSize;
-    const crackImg = this.sprites.get('cracked_stone');
-    if (crackImg) {
-      ctx.save();
-      ctx.globalAlpha = 0.32;
-      for (let x = startX; x < camX + w + tileSize; x += tileSize) {
-        for (let y = startY; y < camY + h + tileSize; y += tileSize) {
-          if (((x * 13 + y * 7) & 3) === 0) {
-            ctx.drawImage(crackImg, x + 24, y + 24, 92, 92);
+    // Cracked stone decals (skip in low-power mode to reduce fill-rate)
+    if (this.perfTier !== 'low') {
+      const tileSize = 192;
+      const startX = Math.floor(camX / tileSize) * tileSize;
+      const startY = Math.floor(camY / tileSize) * tileSize;
+      const crackImg = this.sprites.get('cracked_stone');
+      if (crackImg) {
+        ctx.save();
+        ctx.globalAlpha = 0.32;
+        for (let x = startX; x < camX + w + tileSize; x += tileSize) {
+          for (let y = startY; y < camY + h + tileSize; y += tileSize) {
+            if (((x * 13 + y * 7) & 3) === 0) {
+              ctx.drawImage(crackImg.img, x + 24, y + 24, 92, 92);
+            }
           }
         }
+        ctx.restore();
       }
-      ctx.restore();
     }
 
     // Ground Zones (with extracted VFX decals + culling)
@@ -2642,6 +2559,7 @@ export class BattleEngine {
     const enemyFireWaveImg = this.sprites.get('fire_wave');
     const skillFireFloorImg = this.sprites.get('skill_fire_floor');
     const enemySwampImg = this.sprites.get('dead_swamp');
+    const allowAdditive = this.perfTier !== 'low';
     for (const z of this.zones) {
       if (z.x + z.radius < minVX || z.x - z.radius > maxVX || z.y + z.radius < minVY || z.y - z.radius > maxVY) continue;
       ctx.save();
@@ -2660,20 +2578,25 @@ export class BattleEngine {
                     ? this.sprites.get('lightning_wave')
                     : undefined;
       if (zoneImg && !z.isEnemy) {
-        ctx.globalCompositeOperation = z.kind === 'sanctuary' || z.kind === 'dark_tornado' || z.kind === 'lightning_totem' ? 'lighter' : 'source-over';
+        ctx.globalCompositeOperation =
+          allowAdditive && (z.kind === 'sanctuary' || z.kind === 'dark_tornado' || z.kind === 'lightning_totem')
+            ? 'lighter'
+            : 'source-over';
         ctx.globalAlpha = 0.7;
         if (z.kind === 'dark_tornado') {
           ctx.translate(z.x, z.y);
           const rot = this.elapsedSec * 5.2;
           ctx.save();
           ctx.rotate(rot);
-          ctx.drawImage(zoneImg, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
+          ctx.drawImage(zoneImg.img, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
           ctx.restore();
-          ctx.save();
-          ctx.rotate(-rot * 1.45);
-          ctx.globalAlpha = 0.55;
-          ctx.drawImage(zoneImg, -z.radius * 0.68, -z.radius * 0.68, z.radius * 1.36, z.radius * 1.36);
-          ctx.restore();
+          if (this.perfTier !== 'low') {
+            ctx.save();
+            ctx.rotate(-rot * 1.45);
+            ctx.globalAlpha = 0.55;
+            ctx.drawImage(zoneImg.img, -z.radius * 0.68, -z.radius * 0.68, z.radius * 1.36, z.radius * 1.36);
+            ctx.restore();
+          }
           ctx.strokeStyle = '#c084fc';
           ctx.lineWidth = 2.5;
           for (let a = 0; a < 3; a++) {
@@ -2685,25 +2608,25 @@ export class BattleEngine {
         } else if (z.kind === 'sanctuary') {
           ctx.translate(z.x, z.y);
           ctx.rotate(this.elapsedSec * 0.9);
-          ctx.drawImage(zoneImg, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
+          ctx.drawImage(zoneImg.img, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
         } else if (z.kind === 'meteor_fire' && zoneImg === skillFireFloorImg) {
-          ctx.drawImage(zoneImg, z.x - z.radius * 1.05, z.y - z.radius * 0.7, z.radius * 2.1, z.radius * 1.4);
+          ctx.drawImage(zoneImg.img, z.x - z.radius * 1.05, z.y - z.radius * 0.7, z.radius * 2.1, z.radius * 1.4);
         } else {
-          ctx.drawImage(zoneImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
+          ctx.drawImage(zoneImg.img, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
         }
         if (z.kind === 'lightning_totem' && totemPoleImg) {
           ctx.globalCompositeOperation = 'source-over';
           ctx.globalAlpha = 0.96;
-          ctx.drawImage(totemPoleImg, z.x - 22, z.y - 46, 44, 56);
+          ctx.drawImage(totemPoleImg.img, z.x - 22, z.y - 46, 44, 56);
         }
       } else {
         if (z.kind === 'boss_lava' && enemyFireWaveImg) {
-          ctx.globalCompositeOperation = 'lighter';
+          if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.48;
-          ctx.drawImage(enemyFireWaveImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
+          ctx.drawImage(enemyFireWaveImg.img, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
         } else if (z.kind === 'boss_gas' && enemySwampImg) {
           ctx.globalAlpha = 0.48;
-          ctx.drawImage(enemySwampImg, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
+          ctx.drawImage(enemySwampImg.img, z.x - z.radius, z.y - z.radius, z.radius * 2, z.radius * 2);
         }
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = z.isEnemy ? 0.34 : 0.26;
@@ -2756,10 +2679,10 @@ export class BattleEngine {
           ctx.arc(d.x, d.y + bob, 13, 0, Math.PI * 2);
           ctx.fill();
         }
-        if (xpImg && xpImg.complete && xpImg.naturalWidth > 0) {
-          const w = d.value >= 20 ? 21 : d.value >= 8 ? 18 : 15;
-          const h = Math.round(w * (4 / 3));
-          ctx.drawImage(xpImg, d.x - w / 2, d.y - h / 2 + bob, w, h);
+        if (xpImg && xpImg.width > 0) {
+          const dw = d.value >= 20 ? 21 : d.value >= 8 ? 18 : 15;
+          const dh = Math.round(dw * (4 / 3));
+          ctx.drawImage(xpImg.img, d.x - dw / 2, d.y - dh / 2 + bob, dw, dh);
         } else {
           ctx.fillStyle = d.color;
           ctx.beginPath();
@@ -2771,11 +2694,11 @@ export class BattleEngine {
           ctx.fill();
         }
       } else if (d.kind === 'gold') {
-        const isPile = d.value >= 30 && goldLargeImg && goldLargeImg.complete && goldLargeImg.naturalWidth > 0;
+        const isPile = d.value >= 30 && goldLargeImg && goldLargeImg.width > 0;
         if (isPile) {
-          ctx.drawImage(goldLargeImg!, d.x - 14, d.y - 8 + bob, 28, 16);
-        } else if (goldSmallImg && goldSmallImg.complete && goldSmallImg.naturalWidth > 0) {
-          ctx.drawImage(goldSmallImg, d.x - 9, d.y - 7 + bob, 18, 13);
+          ctx.drawImage(goldLargeImg!.img, d.x - 14, d.y - 8 + bob, 28, 16);
+        } else if (goldSmallImg && goldSmallImg.width > 0) {
+          ctx.drawImage(goldSmallImg.img, d.x - 9, d.y - 7 + bob, 18, 13);
         } else {
           ctx.fillStyle = d.color;
           ctx.beginPath();
@@ -2787,10 +2710,10 @@ export class BattleEngine {
         ctx.beginPath();
         ctx.arc(d.x, d.y + bob, 12, 0, Math.PI * 2);
         ctx.fill();
-        if (potionImg && potionImg.complete && potionImg.naturalWidth > 0) {
-          ctx.drawImage(potionImg, d.x - 8, d.y - 15 + bob, 16, 28);
-        } else if (healCrossImg && healCrossImg.complete && healCrossImg.naturalWidth > 0) {
-          ctx.drawImage(healCrossImg, d.x - 9, d.y - 9 + bob, 18, 18);
+        if (potionImg && potionImg.width > 0) {
+          ctx.drawImage(potionImg.img, d.x - 8, d.y - 15 + bob, 16, 28);
+        } else if (healCrossImg && healCrossImg.width > 0) {
+          ctx.drawImage(healCrossImg.img, d.x - 9, d.y - 9 + bob, 18, 18);
         } else {
           ctx.fillStyle = '#ef4444';
           ctx.beginPath();
@@ -2798,16 +2721,15 @@ export class BattleEngine {
           ctx.fill();
         }
       } else if (d.kind === 'rune') {
-        // Purple Diablo beam for Runes
-        if (dropPillarPurple && dropPillarPurple.complete && dropPillarPurple.naturalWidth > 0) {
+        if (allowAdditive && dropPillarPurple && dropPillarPurple.width > 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.85;
-          ctx.drawImage(dropPillarPurple, d.x - 32, d.y - 108, 64, 114);
+          ctx.drawImage(dropPillarPurple.img, d.x - 32, d.y - 108, 64, 114);
           ctx.restore();
         }
-        if (runeDropImg && runeDropImg.complete && runeDropImg.naturalWidth > 0) {
-          ctx.drawImage(runeDropImg, d.x - 12, d.y - 13 + bob, 24, 24);
+        if (runeDropImg && runeDropImg.width > 0) {
+          ctx.drawImage(runeDropImg.img, d.x - 12, d.y - 13 + bob, 24, 24);
         } else {
           ctx.fillStyle = d.color;
           ctx.beginPath();
@@ -2829,21 +2751,20 @@ export class BattleEngine {
           ctx.fillText(label, d.x, d.y - 19 + bob);
         }
       } else if (d.kind === 'item') {
-        // Rarity-tiered Diablo Light Pillars + Pulsing Ground Ring
-        if (d.rarity === 'legendary' || d.rarity === 'rare' || d.rarity === 'magic') {
+        if (allowAdditive && (d.rarity === 'legendary' || d.rarity === 'rare' || d.rarity === 'magic')) {
           const beamH = d.rarity === 'legendary' ? 148 : d.rarity === 'rare' ? 98 : 62;
           const beamW = d.rarity === 'legendary' ? 68 : d.rarity === 'rare' ? 52 : 38;
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = d.rarity === 'legendary' ? 0.92 : d.rarity === 'rare' ? 0.7 : 0.45;
           const pillarTex =
-            d.rarity === 'magic' && dropPillarPurple && dropPillarPurple.complete && dropPillarPurple.naturalWidth > 0
+            d.rarity === 'magic' && dropPillarPurple && dropPillarPurple.width > 0
               ? dropPillarPurple
-              : dropPillarGold && dropPillarGold.complete && dropPillarGold.naturalWidth > 0
+              : dropPillarGold && dropPillarGold.width > 0
                 ? dropPillarGold
                 : dropLightImg;
           if (pillarTex) {
-            ctx.drawImage(pillarTex, d.x - beamW / 2, d.y - beamH + 10, beamW, beamH);
+            ctx.drawImage(pillarTex.img, d.x - beamW / 2, d.y - beamH + 10, beamW, beamH);
           }
           if (d.rarity === 'legendary') {
             const pulseR = 16 + Math.sin(this.elapsedSec * 5 + d.id) * 4;
@@ -2856,14 +2777,13 @@ export class BattleEngine {
           ctx.restore();
         }
 
-        // Authentic slot-specific gothic equipment ground sprite
         const slotSprite =
           d.item
             ? this.sprites.get(`drop_${d.item.slot}`) || this.sprites.get('drop_generic')
             : this.sprites.get('drop_generic');
         const sz = d.rarity === 'legendary' ? 32 : 26;
-        if (slotSprite && slotSprite.complete && slotSprite.naturalWidth > 0) {
-          ctx.drawImage(slotSprite, d.x - sz / 2, d.y - sz / 2 + bob, sz, sz);
+        if (slotSprite && slotSprite.width > 0) {
+          ctx.drawImage(slotSprite.img, d.x - sz / 2, d.y - sz / 2 + bob, sz, sz);
         } else {
           ctx.fillStyle = d.color;
           ctx.beginPath();
@@ -2871,7 +2791,6 @@ export class BattleEngine {
           ctx.fill();
         }
 
-        // Dark Gothic Nameplate Pill (matches original Tower of Babel floor loot tags)
         if (d.item) {
           const label = this.lang === 'ko' ? d.item.nameKo : d.item.nameEn;
           ctx.font = '700 11px "Nanum Gothic", sans-serif';
@@ -2889,15 +2808,23 @@ export class BattleEngine {
       }
     }
 
-    // Enemies (100% Real Sprites + Viewport Culling + ZERO ctx.filter for locked 60fps!)
-    for (const e of this.enemies) {
+    // Pass 1 (Batched): Draw ALL visible enemy ground shadows in a single fill() call!
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath();
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
       if (e.x < minVX || e.x > maxVX || e.y < minVY || e.y > maxVY) continue;
+      const sy = e.y + e.radius * 0.85;
+      ctx.moveTo(e.x + e.radius * 0.9, sy);
+      ctx.ellipse(e.x, sy, e.radius * 0.9, e.radius * 0.36, 0, 0, Math.PI * 2);
+    }
+    ctx.fill();
 
-      // Shadow (Authentic Unity ground shadow; Elite gets subtle oval floor outline — no solid circles on bosses!)
-      ctx.fillStyle = 'rgba(0,0,0,0.48)';
-      ctx.beginPath();
-      ctx.ellipse(e.x, e.y + e.radius * 0.85, e.radius * 0.9, e.radius * 0.36, 0, 0, Math.PI * 2);
-      ctx.fill();
+    // Pass 2: Enemy Sprites (Viewport Culled + skip lighter double-draw hitFlash on mobile/low)
+    const allowHitAdditive = !this.isMobile && this.perfTier === 'high';
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (e.x < minVX || e.x > maxVX || e.y < minVY || e.y > maxVY) continue;
 
       if (e.isElite && !e.isBoss) {
         ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
@@ -2907,13 +2834,12 @@ export class BattleEngine {
         ctx.stroke();
       }
 
-      // Draw authentic animated 9-frame monster/boss sprite sheet (Idle/Move/Attack, zero ctx.filter!)
       const mSheet = this.sprites.get(`${e.spriteKey}_sheet`);
       const mImg = this.sprites.get(e.spriteKey);
       const flip = e.x < this.px ? -1 : 1;
-      if (mSheet && mSheet.complete && mSheet.naturalWidth >= 9) {
-        const fw = mSheet.naturalWidth / 9;
-        const fh = mSheet.naturalHeight;
+      if (mSheet && mSheet.width >= 9) {
+        const fw = mSheet.width / 9;
+        const fh = mSheet.height;
         const atkDur = e.isBoss ? 0.42 : 0.34;
         const frame =
           e.attackAnimTimer > 0
@@ -2926,29 +2852,29 @@ export class BattleEngine {
         ctx.save();
         ctx.translate(e.x, e.y);
         ctx.scale(flip, 1);
-        if (e.hitFlash > 0) ctx.globalAlpha = 0.85;
-        ctx.drawImage(mSheet, frame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
-        if (e.hitFlash > 0) {
+        if (e.hitFlash > 0) ctx.globalAlpha = allowHitAdditive ? 0.85 : 0.62;
+        ctx.drawImage(mSheet.img, frame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
+        if (e.hitFlash > 0 && allowHitAdditive) {
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 0.55;
-          ctx.drawImage(mSheet, frame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
+          ctx.globalAlpha = 0.5;
+          ctx.drawImage(mSheet.img, frame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
         }
         ctx.restore();
-      } else if (mImg && mImg.complete && mImg.naturalWidth > 0) {
+      } else if (mImg && mImg.width > 0) {
         const bob = Math.sin(this.elapsedSec * 8 + e.id) * 2;
         const hitPop = e.hitFlash > 0 ? 1.09 : 1;
         const targetH = e.visualHeight * 0.92 * hitPop;
-        const aspect = mImg.naturalWidth / Math.max(1, mImg.naturalHeight);
+        const aspect = mImg.width / Math.max(1, mImg.height);
         const targetW = targetH * aspect;
         ctx.save();
         ctx.translate(e.x, e.y + bob);
         ctx.scale(flip, 1);
-        if (e.hitFlash > 0) ctx.globalAlpha = 0.85;
-        ctx.drawImage(mImg, -targetW / 2, -targetH * 0.56, targetW, targetH);
-        if (e.hitFlash > 0) {
+        if (e.hitFlash > 0) ctx.globalAlpha = allowHitAdditive ? 0.85 : 0.62;
+        ctx.drawImage(mImg.img, -targetW / 2, -targetH * 0.56, targetW, targetH);
+        if (e.hitFlash > 0 && allowHitAdditive) {
           ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = 0.55;
-          ctx.drawImage(mImg, -targetW / 2, -targetH * 0.56, targetW, targetH);
+          ctx.globalAlpha = 0.5;
+          ctx.drawImage(mImg.img, -targetW / 2, -targetH * 0.56, targetW, targetH);
         }
         ctx.restore();
       } else {
@@ -2958,8 +2884,7 @@ export class BattleEngine {
         ctx.fill();
       }
 
-      // Chilled/Slowed indicator: small orbiting frost shards instead of obscuring circle
-      if (e.slowTimer > 0) {
+      if (e.slowTimer > 0 && (this.perfTier !== 'low' || e.isBoss || e.isElite)) {
         ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
         for (let k = 0; k < 3; k++) {
           const sa = this.elapsedSec * 2.6 + (k * Math.PI * 2) / 3;
@@ -2974,16 +2899,35 @@ export class BattleEngine {
           ctx.fill();
         }
       }
+    }
 
-      // Health bar for damaged/elite enemies
-      if (e.hp < e.maxHp && !e.isBoss) {
-        const bw = e.radius * 2;
-        const barY = e.y - Math.max(e.radius + 10, Math.round(e.visualHeight * 0.52));
-        ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(e.x - bw / 2, barY, bw, 4);
-        ctx.fillStyle = e.isElite ? '#f59e0b' : '#ef4444';
-        ctx.fillRect(e.x - bw / 2, barY, bw * Math.max(0, e.hp / e.maxHp), 4);
-      }
+    // Pass 3 (Batched by color): Damaged Enemy Health Bars
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (e.hp >= e.maxHp || e.isBoss) continue;
+      if (e.x < minVX || e.x > maxVX || e.y < minVY || e.y > maxVY) continue;
+      const bw = e.radius * 2;
+      const barY = e.y - Math.max(e.radius + 10, Math.round(e.visualHeight * 0.52));
+      ctx.fillRect(e.x - bw / 2, barY, bw, 4);
+    }
+    ctx.fillStyle = '#ef4444';
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (e.hp >= e.maxHp || e.isBoss || e.isElite) continue;
+      if (e.x < minVX || e.x > maxVX || e.y < minVY || e.y > maxVY) continue;
+      const bw = e.radius * 2;
+      const barY = e.y - Math.max(e.radius + 10, Math.round(e.visualHeight * 0.52));
+      ctx.fillRect(e.x - bw / 2, barY, bw * Math.max(0, e.hp / e.maxHp), 4);
+    }
+    ctx.fillStyle = '#f59e0b';
+    for (let i = 0; i < this.enemies.length; i++) {
+      const e = this.enemies[i];
+      if (e.hp >= e.maxHp || e.isBoss || !e.isElite) continue;
+      if (e.x < minVX || e.x > maxVX || e.y < minVY || e.y > maxVY) continue;
+      const bw = e.radius * 2;
+      const barY = e.y - Math.max(e.radius + 10, Math.round(e.visualHeight * 0.52));
+      ctx.fillRect(e.x - bw / 2, barY, bw * Math.max(0, e.hp / e.maxHp), 4);
     }
 
     // Orbiting Hammers Visual (Skill1102 - original Hammer.webp in-game sprite)
@@ -3000,15 +2944,15 @@ export class BattleEngine {
         ctx.save();
         ctx.translate(hx, hy);
         ctx.rotate(this.elapsedSec * 9.5 + i);
-        if (axeImgRef) {
+        if (allowAdditive && axeImgRef) {
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.55;
-          ctx.drawImage(axeImgRef, -22, -22, 44, 44);
+          ctx.drawImage(axeImgRef.img, -22, -22, 44, 44);
           ctx.globalAlpha = 1;
           ctx.globalCompositeOperation = 'source-over';
         }
         if (hammerImg) {
-          ctx.drawImage(hammerImg, -17, -19, 34, 38);
+          ctx.drawImage(hammerImg.img, -17, -19, 34, 38);
         }
         ctx.restore();
       }
@@ -3025,18 +2969,18 @@ export class BattleEngine {
         const bobY = Math.sin(this.elapsedSec * 5.5 + i * 2) * 4;
         ctx.save();
         ctx.translate(r.x, r.y + bobY);
-        if (arcaneAura) {
+        if (allowAdditive && arcaneAura) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.45;
           ctx.rotate(this.elapsedSec * 2.2);
-          ctx.drawImage(arcaneAura, -28, -28, 56, 56);
+          ctx.drawImage(arcaneAura.img, -28, -28, 56, 56);
           ctx.restore();
         }
         ctx.save();
         ctx.scale(Math.cos(r.facing) < 0 ? -1 : 1, 1);
         if (reaperSprite) {
-          ctx.drawImage(reaperSprite, -22, -26, 44, 44);
+          ctx.drawImage(reaperSprite.img, -22, -26, 44, 44);
         } else {
           ctx.fillStyle = '#c084fc';
           ctx.beginPath();
@@ -3047,7 +2991,7 @@ export class BattleEngine {
           ctx.save();
           ctx.translate(16, -2);
           ctx.rotate(Math.sin(this.elapsedSec * 10 + i) * 0.65);
-          ctx.drawImage(sickleSprite, -12, -17, 24, 34);
+          ctx.drawImage(sickleSprite.img, -12, -17, 24, 34);
           ctx.restore();
         }
         ctx.restore();
@@ -3081,9 +3025,9 @@ export class BattleEngine {
     const heroFlip = Math.cos(this.facingAngle) >= 0 ? -1 : 1;
     const bobY = this.isMoving ? Math.sin(this.walkAnimTime) * 2.5 : 0;
 
-    if (heroSheetImg && heroSheetImg.complete && heroSheetImg.naturalWidth >= 9) {
-      const fw = heroSheetImg.naturalWidth / 9;
-      const fh = heroSheetImg.naturalHeight;
+    if (heroSheetImg && heroSheetImg.width >= 9) {
+      const fw = heroSheetImg.width / 9;
+      const fh = heroSheetImg.height;
       const heroFrame =
         this.heroAttackAnimTimer > 0
           ? 5 + Math.min(3, Math.floor((1 - this.heroAttackAnimTimer / 0.30) * 4))
@@ -3099,11 +3043,11 @@ export class BattleEngine {
       if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 25) % 2 === 0) {
         ctx.globalAlpha = 0.55;
       }
-      ctx.drawImage(heroSheetImg, heroFrame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
+      ctx.drawImage(heroSheetImg.img, heroFrame * fw, 0, fw, fh, -targetW / 2, -targetH * 0.58, targetW, targetH);
       ctx.restore();
-    } else if (heroFullImg && heroFullImg.complete && heroFullImg.naturalWidth > 0) {
+    } else if (heroFullImg && heroFullImg.width > 0) {
       const targetH = 66;
-      const aspect = heroFullImg.naturalWidth / Math.max(1, heroFullImg.naturalHeight);
+      const aspect = heroFullImg.width / Math.max(1, heroFullImg.height);
       const targetW = targetH * aspect;
       ctx.save();
       ctx.translate(this.px, this.py + bobY);
@@ -3111,21 +3055,21 @@ export class BattleEngine {
       if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 25) % 2 === 0) {
         ctx.globalAlpha = 0.55;
       }
-      ctx.drawImage(heroFullImg, -targetW / 2, -targetH * 0.58, targetW, targetH);
+      ctx.drawImage(heroFullImg.img, -targetW / 2, -targetH * 0.58, targetW, targetH);
       ctx.restore();
-    } else if (bodyImg && bodyImg.complete && bodyImg.naturalWidth > 0) {
+    } else if (bodyImg && bodyImg.width > 0) {
       ctx.save();
       ctx.translate(this.px, this.py + bobY);
       ctx.scale(heroFlip, 1);
       if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 25) % 2 === 0) {
         ctx.globalAlpha = 0.55;
       }
-      ctx.drawImage(bodyImg, -26, -28, 52, 52);
-      if (helmImg && helmImg.complete && helmImg.naturalWidth > 0) {
-        ctx.drawImage(helmImg, -19, -35, 38, 34);
+      ctx.drawImage(bodyImg.img, -26, -28, 52, 52);
+      if (helmImg && helmImg.width > 0) {
+        ctx.drawImage(helmImg.img, -19, -35, 38, 34);
       }
-      if (weapImg && weapImg.complete && weapImg.naturalWidth > 0) {
-        ctx.drawImage(weapImg, 6, -24, 34, 34);
+      if (weapImg && weapImg.width > 0) {
+        ctx.drawImage(weapImg.img, 6, -24, 34, 34);
       }
       ctx.restore();
     }
@@ -3158,7 +3102,7 @@ export class BattleEngine {
     const lightBallTex = this.sprites.get('enemy_light_ball');
 
     const drawRotatedScaled = (
-      tex: HTMLImageElement | undefined,
+      tex: CachedSprite | undefined,
       angle: number,
       w: number,
       h: number,
@@ -3166,10 +3110,10 @@ export class BattleEngine {
       fallbackColor = '#f43f5e',
       fallbackR = 10
     ) => {
-      if (tex && tex.complete && tex.naturalWidth > 0) {
+      if (tex && tex.width > 0) {
         if (angle !== 0) ctx.rotate(angle);
-        if (additive) ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(tex, -w / 2, -h / 2, w, h);
+        if (additive && allowAdditive) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(tex.img, -w / 2, -h / 2, w, h);
       } else {
         ctx.fillStyle = fallbackColor;
         ctx.beginPath();
@@ -3185,19 +3129,18 @@ export class BattleEngine {
       if (p.kind === 'lightning_ball' && lbImg) {
         ctx.translate(p.x, p.y);
         ctx.rotate(this.elapsedSec * 7);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(lbImg, -24, -24, 48, 48);
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(lbImg.img, -24, -24, 48, 48);
       } else if (p.kind === 'saw' && (shurikenImg || dagImg)) {
         ctx.translate(p.x, p.y);
         ctx.rotate(this.elapsedSec * 18);
-        ctx.drawImage(shurikenImg || dagImg!, -20, -20, 40, 40);
+        ctx.drawImage((shurikenImg || dagImg!).img, -20, -20, 40, 40);
       } else if (p.kind === 'dagger' && dagImg) {
         ctx.translate(p.x, p.y);
         ctx.rotate(ang + Math.PI / 4);
-        ctx.drawImage(dagImg, -13, -13, 26, 26);
+        ctx.drawImage(dagImg.img, -13, -13, 26, 26);
       } else if (p.kind === 'phoenix' && (phoenixBodyTex || phoenixFallbackImg || fireAuraTex)) {
         ctx.translate(p.x, p.y);
-        // Keep Phoenix upright regardless of left/right flight direction (native body points -X)
         if (Math.cos(ang) >= 0) {
           ctx.rotate(ang);
           ctx.scale(-1, 1);
@@ -3209,12 +3152,12 @@ export class BattleEngine {
         const wingScaleY = 0.58 + 0.42 * Math.cos(flapPhase);
         const bodyBob = Math.sin(flapPhase) * 3.5;
 
-        if (fireAuraTex) {
+        if (fireAuraTex && allowAdditive) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           ctx.globalAlpha = 0.55;
           const auraPulse = 1 + Math.sin(flapPhase * 1.4) * 0.1;
-          ctx.drawImage(fireAuraTex, -44 * auraPulse, -34 * auraPulse, 88 * auraPulse, 68 * auraPulse);
+          ctx.drawImage(fireAuraTex.img, -44 * auraPulse, -34 * auraPulse, 88 * auraPulse, 68 * auraPulse);
           ctx.restore();
         }
 
@@ -3223,67 +3166,63 @@ export class BattleEngine {
           const bodyH = 36;
           const wingW = 54;
           const wingH = 54;
-          // Back wing
           if (phoenixWingBackTex) {
             ctx.save();
             ctx.translate(-12, -5 + bodyBob * 0.5);
             ctx.rotate(-0.28 + flapAng * 0.85);
             ctx.scale(1, wingScaleY);
-            ctx.drawImage(phoenixWingBackTex, -wingW * 0.72, -wingH * 0.88, wingW, wingH);
+            ctx.drawImage(phoenixWingBackTex.img, -wingW * 0.72, -wingH * 0.88, wingW, wingH);
             ctx.restore();
           }
-          // Core body + flame trail bob
-          ctx.drawImage(phoenixBodyTex, -bodyW * 0.5, -bodyH * 0.5 + bodyBob, bodyW, bodyH);
-          // Front wing
+          ctx.drawImage(phoenixBodyTex.img, -bodyW * 0.5, -bodyH * 0.5 + bodyBob, bodyW, bodyH);
           if (phoenixWingFrontTex) {
             ctx.save();
             ctx.translate(-4, -2 + bodyBob * 0.5);
             ctx.rotate(0.24 - flapAng * 0.95);
             ctx.scale(1, wingScaleY);
-            ctx.drawImage(phoenixWingFrontTex, -wingW * 0.22, -wingH * 0.88, wingW, wingH);
+            ctx.drawImage(phoenixWingFrontTex.img, -wingW * 0.22, -wingH * 0.88, wingW, wingH);
             ctx.restore();
           }
         } else if (phoenixFallbackImg) {
-          ctx.drawImage(phoenixFallbackImg, -30, -30 + bodyBob, 60, 60);
+          ctx.drawImage(phoenixFallbackImg.img, -30, -30 + bodyBob, 60, 60);
         }
       } else if (p.kind === 'fireball' && fireTex) {
         ctx.translate(p.x, p.y);
         ctx.rotate(this.elapsedSec * 9 + ang);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(fireTex, -18, -18, 36, 36);
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(fireTex.img, -18, -18, 36, 36);
       } else if (p.kind === 'ice_ball' && iceBombTex) {
         ctx.translate(p.x, p.y);
         ctx.rotate(this.elapsedSec * 5.5);
-        ctx.drawImage(iceBombTex, -21, -21, 42, 42);
+        ctx.drawImage(iceBombTex.img, -21, -21, 42, 42);
       } else if (p.kind === 'ice_arrow' && (skillIceArrowTex || iceBeamTex || rageLightTex)) {
         ctx.translate(p.x, p.y);
         if (skillIceArrowTex) {
-          // IceArrow.webp arrowhead points -X -> +Math.PI aligns tip with flight direction
           ctx.rotate(ang + Math.PI);
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage(skillIceArrowTex, -24, -14, 48, 28);
+          if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(skillIceArrowTex.img, -24, -14, 48, 28);
         } else {
           ctx.rotate(ang);
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.drawImage((iceBeamTex || rageLightTex)!, -22, -10, 44, 20);
+          if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage((iceBeamTex || rageLightTex)!.img, -22, -10, 44, 20);
         }
       } else if ((p.kind === 'rage_light' || p.kind === 'bolt') && rageLightTex) {
         ctx.translate(p.x, p.y);
         ctx.rotate(ang);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(rageLightTex, -22, -11, 44, 22);
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(rageLightTex.img, -22, -11, 44, 22);
       } else if (p.kind === 'enemy_curse') {
         ctx.translate(p.x, p.y);
-        const w = p.radius * 3.1;
-        drawRotatedScaled(curseTex || poisonTex, ang + Math.PI, w, w * 0.8, false, p.color, p.radius);
+        const pw = p.radius * 3.1;
+        drawRotatedScaled(curseTex || poisonTex, ang + Math.PI, pw, pw * 0.8, false, p.color, p.radius);
       } else if (p.kind === 'enemy_poison_needle') {
         ctx.translate(p.x, p.y);
-        const w = p.radius * 3.8;
-        drawRotatedScaled(poisonNeedleTex || dagImg, ang + Math.PI, w, w * 0.45, false, '#4ade80', p.radius);
+        const pw = p.radius * 3.8;
+        drawRotatedScaled(poisonNeedleTex || dagImg, ang + Math.PI, pw, pw * 0.45, false, '#4ade80', p.radius);
       } else if (p.kind === 'enemy_poison_spit') {
         ctx.translate(p.x, p.y);
-        const w = p.radius * 3.2;
-        drawRotatedScaled(poisonSpitTex || poisonTex, ang, w, w * 0.58, false, '#4ade80', p.radius);
+        const pw = p.radius * 3.2;
+        drawRotatedScaled(poisonSpitTex || poisonTex, ang, pw, pw * 0.58, false, '#4ade80', p.radius);
       } else if (p.kind === 'enemy_fireball') {
         ctx.translate(p.x, p.y);
         ctx.fillStyle = 'rgba(255, 110, 30, 0.22)';
@@ -3294,25 +3233,25 @@ export class BattleEngine {
         drawRotatedScaled(fireBallMTex || fireTex, this.elapsedSec * 7, sz, sz, false, '#fb923c', p.radius);
       } else if (p.kind === 'enemy_ice_bullet') {
         ctx.translate(p.x, p.y);
-        const w = p.radius * 4.2;
-        drawRotatedScaled(iceBulletTex || iceBeamTex, ang + Math.PI, w, Math.max(12, w * 0.28), true, '#38bdf8', p.radius);
+        const pw = p.radius * 4.2;
+        drawRotatedScaled(iceBulletTex || iceBeamTex, ang + Math.PI, pw, Math.max(12, pw * 0.28), true, '#38bdf8', p.radius);
       } else if (p.kind === 'enemy_ice_boss') {
         ctx.translate(p.x, p.y);
         const sz = p.radius * 2.7;
         drawRotatedScaled(iceBossBallTex || iceBombTex, this.elapsedSec * 2.5, sz, sz, false, '#67e8f9', p.radius);
       } else if (p.kind === 'enemy_spear' || p.kind === 'enemy_crescent') {
         ctx.translate(p.x, p.y);
-        const w = p.radius * 4.3;
-        drawRotatedScaled(attackSpearTex || bossSpearTex, ang + Math.PI, w, w * 0.36, true, '#fde047', p.radius);
+        const pw = p.radius * 4.3;
+        drawRotatedScaled(attackSpearTex || bossSpearTex, ang + Math.PI, pw, pw * 0.36, true, '#fde047', p.radius);
       } else if (p.kind === 'enemy_bone' || p.kind === 'enemy_dagger' || p.kind === 'enemy_rock') {
         ctx.translate(p.x, p.y);
-        const w = p.radius * 2.9;
-        drawRotatedScaled(bonePieceTex || dagImg, this.elapsedSec * 12 + ang, w, w * 0.78, false, '#e7e5e4', p.radius);
+        const pw = p.radius * 2.9;
+        drawRotatedScaled(bonePieceTex || dagImg, this.elapsedSec * 12 + ang, pw, pw * 0.78, false, '#e7e5e4', p.radius);
       } else if (p.kind === 'enemy_skull') {
         ctx.translate(p.x, p.y);
         ctx.scale(Math.cos(ang) >= 0 ? 1 : -1, 1);
-        const h = p.radius * 3.1;
-        drawRotatedScaled(skullCurseTex || curseTex, Math.sin(this.elapsedSec * 7) * 0.12, h * 0.64, h, false, '#ef4444', p.radius);
+        const ph = p.radius * 3.1;
+        drawRotatedScaled(skullCurseTex || curseTex, Math.sin(this.elapsedSec * 7) * 0.12, ph * 0.64, ph, false, '#ef4444', p.radius);
       } else if (p.kind === 'enemy_light_ball') {
         ctx.translate(p.x, p.y);
         const pulse = 1 + Math.sin(this.elapsedSec * 14) * 0.1;
@@ -3322,12 +3261,12 @@ export class BattleEngine {
         ctx.translate(p.x, p.y);
         if (p.element === 'lightning' && bossSpearTex) {
           ctx.rotate(ang + Math.PI / 2);
-          ctx.globalCompositeOperation = 'lighter';
-          const h = p.radius * 5.0;
-          ctx.drawImage(bossSpearTex, -(h * 0.22) / 2, -h / 2, h * 0.22, h);
+          if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
+          const ph = p.radius * 5.0;
+          ctx.drawImage(bossSpearTex.img, -(ph * 0.22) / 2, -ph / 2, ph * 0.22, ph);
         } else if (p.element === 'ice' && (iceBulletTex || iceBeamTex)) {
-          const w = p.radius * 4.2;
-          drawRotatedScaled(iceBulletTex || iceBeamTex, ang + Math.PI, w, Math.max(12, w * 0.28), true, '#38bdf8', p.radius);
+          const pw = p.radius * 4.2;
+          drawRotatedScaled(iceBulletTex || iceBeamTex, ang + Math.PI, pw, Math.max(12, pw * 0.28), true, '#38bdf8', p.radius);
         } else if (p.element === 'fire' && (fireBallMTex || fireTex)) {
           const sz = p.radius * 2.85;
           drawRotatedScaled(fireBallMTex || fireTex, this.elapsedSec * 7, sz, sz, false, '#fb923c', p.radius);
@@ -3364,30 +3303,34 @@ export class BattleEngine {
     const skillIcicleImg = this.sprites.get('skill_icicle');
     const skillSickleImg = this.sprites.get('skill_sickle_dark');
 
+    const vfxTextLimit = this.perfTier === 'low' ? 18 : this.perfTier === 'balanced' ? 32 : 65;
+    let textRendered = 0;
+
     for (const v of this.vfx) {
       if (v.x < minVX - 180 || v.x > maxVX + 180 || v.y < minVY - 180 || v.y > maxVY + 180) continue;
+      if (v.kind === 'text') {
+        if (textRendered >= vfxTextLimit) continue;
+        textRendered += 1;
+      }
       const alpha = Math.max(0, v.life / v.maxLife);
       const prog = 1 - alpha;
       ctx.save();
       ctx.globalAlpha = alpha;
 
       if (v.kind === 'slash' && v.radius !== undefined && v.angle !== undefined) {
-        // Follow player cleanly & sweep crescent centered on hero in exact attack angle!
         const cx = this.px;
         const cy = this.py;
         const sweepRot = v.angle + (prog - 0.5) * 0.95;
         if (axeImg) {
           ctx.save();
           ctx.translate(cx, cy);
-          // AxeAttack.webp crescent lies on -X, so +Math.PI aligns crescent peak with sweepRot!
           ctx.rotate(sweepRot + Math.PI);
-          ctx.globalCompositeOperation = 'lighter';
+          if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
           const sz = v.radius * 1.85;
-          ctx.drawImage(axeImg, -sz * 0.52, -sz * 0.5, sz, sz);
+          ctx.drawImage(axeImg.img, -sz * 0.52, -sz * 0.5, sz, sz);
           ctx.restore();
         }
-        // Crisp glowing outer & white inner swing arc
-        ctx.globalCompositeOperation = 'lighter';
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         ctx.strokeStyle = v.color;
         ctx.lineWidth = 10 * alpha + 2;
@@ -3412,9 +3355,9 @@ export class BattleEngine {
                   ? arcaneExpImg
                   : fireWaveImg;
         if (ringSprite) {
-          ctx.globalCompositeOperation = 'lighter';
+          if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
           const rCur = v.radius * (0.45 + 0.62 * prog);
-          ctx.drawImage(ringSprite, v.x - rCur, v.y - rCur, rCur * 2, rCur * 2);
+          ctx.drawImage(ringSprite.img, v.x - rCur, v.y - rCur, rCur * 2, rCur * 2);
         } else {
           ctx.strokeStyle = v.color;
           ctx.lineWidth = 3;
@@ -3423,7 +3366,7 @@ export class BattleEngine {
           ctx.stroke();
         }
       } else if (v.kind === 'cone' && v.radius !== undefined && v.angle !== undefined) {
-        ctx.globalCompositeOperation = 'lighter';
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
         if (skillShotFlameImg) {
           const jetScale = 0.35 + 0.65 * Math.min(1, prog * 1.6);
           for (const fan of [-0.34, 0, 0.34]) {
@@ -3434,14 +3377,14 @@ export class BattleEngine {
             ctx.rotate(fa);
             const fw = v.radius * 0.72 * jetScale;
             const fh = fw * 0.55;
-            ctx.drawImage(skillShotFlameImg, -fw * 0.35, -fh / 2, fw, fh);
+            ctx.drawImage(skillShotFlameImg.img, -fw * 0.35, -fh / 2, fw, fh);
             ctx.restore();
           }
         } else if (fireWaveImg) {
           ctx.save();
           ctx.translate(v.x + Math.cos(v.angle) * v.radius * 0.48, v.y + Math.sin(v.angle) * v.radius * 0.48);
           ctx.rotate(v.angle);
-          ctx.drawImage(fireWaveImg, -v.radius * 0.55, -v.radius * 0.45, v.radius * 1.1, v.radius * 0.9);
+          ctx.drawImage(fireWaveImg.img, -v.radius * 0.55, -v.radius * 0.45, v.radius * 1.1, v.radius * 0.9);
           ctx.restore();
         }
         ctx.fillStyle = v.color + '44';
@@ -3451,46 +3394,45 @@ export class BattleEngine {
         ctx.closePath();
         ctx.fill();
       } else if (v.kind === 'pillar' && v.radius !== undefined) {
-        ctx.globalCompositeOperation = 'lighter';
-        if (v.vfxStyle === 'lightning' && thunderImg && thunderImg.naturalWidth > 0) {
-          // ThunderStrike.webp is a 2x2 sprite sheet; slice 1 frame cleanly!
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
+        if (v.vfxStyle === 'lightning' && thunderImg && thunderImg.width > 0) {
           const frame = Math.min(2, Math.floor(prog * 3));
-          const fw = thunderImg.naturalWidth / 2;
-          const fh = thunderImg.naturalHeight / 2;
+          const fw = thunderImg.width / 2;
+          const fh = thunderImg.height / 2;
           const sxCol = (frame % 2) * fw;
           const syRow = Math.floor(frame / 2) * fh;
-          ctx.drawImage(thunderImg, sxCol, syRow, fw, fh, v.x - v.radius * 0.9, v.y - v.radius * 2.5, v.radius * 1.8, v.radius * 2.7);
+          ctx.drawImage(thunderImg.img, sxCol, syRow, fw, fh, v.x - v.radius * 0.9, v.y - v.radius * 2.5, v.radius * 1.8, v.radius * 2.7);
           if (lightningWaveImg) {
-            ctx.drawImage(lightningWaveImg, v.x - v.radius, v.y - v.radius * 0.6, v.radius * 2, v.radius * 1.2);
+            ctx.drawImage(lightningWaveImg.img, v.x - v.radius, v.y - v.radius * 0.6, v.radius * 2, v.radius * 1.2);
           }
         } else if (v.vfxStyle === 'rock' && rageRockImg) {
           const dropY = v.y - (1 - Math.min(1, prog * 2.2)) * 120;
           ctx.globalCompositeOperation = 'source-over';
-          ctx.drawImage(rageRockImg, v.x - v.radius * 0.65, dropY - v.radius * 0.65, v.radius * 1.3, v.radius * 1.3);
+          ctx.drawImage(rageRockImg.img, v.x - v.radius * 0.65, dropY - v.radius * 0.65, v.radius * 1.3, v.radius * 1.3);
           if (appearSmokeImg && prog > 0.35) {
             ctx.globalCompositeOperation = 'source-over';
-            ctx.drawImage(appearSmokeImg, v.x - v.radius, v.y - v.radius * 0.7, v.radius * 2, v.radius * 1.4);
+            ctx.drawImage(appearSmokeImg.img, v.x - v.radius, v.y - v.radius * 0.7, v.radius * 2, v.radius * 1.4);
           }
         } else if (v.vfxStyle === 'fire' && (skillMeteorImg || rageRockImg)) {
           const dropT = Math.min(1, prog * 2.1);
           const dropX = v.x - (1 - dropT) * 70;
           const dropY = v.y - (1 - dropT) * 165;
           if (fireOrbImg) {
-            ctx.drawImage(fireOrbImg, dropX - v.radius * 0.85, dropY - v.radius * 0.85, v.radius * 1.7, v.radius * 1.7);
+            ctx.drawImage(fireOrbImg.img, dropX - v.radius * 0.85, dropY - v.radius * 0.85, v.radius * 1.7, v.radius * 1.7);
           }
           ctx.save();
           ctx.translate(dropX, dropY);
           ctx.rotate(-0.42);
           ctx.globalCompositeOperation = 'source-over';
           if (skillMeteorImg) {
-            ctx.drawImage(skillMeteorImg, -v.radius * 0.55, -v.radius * 0.74, v.radius * 1.1, v.radius * 1.48);
+            ctx.drawImage(skillMeteorImg.img, -v.radius * 0.55, -v.radius * 0.74, v.radius * 1.1, v.radius * 1.48);
           } else {
-            ctx.drawImage(rageRockImg!, -v.radius * 0.58, -v.radius * 0.58, v.radius * 1.16, v.radius * 1.16);
+            ctx.drawImage(rageRockImg!.img, -v.radius * 0.58, -v.radius * 0.58, v.radius * 1.16, v.radius * 1.16);
           }
           ctx.restore();
           if (fireWaveImg && prog > 0.35) {
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.drawImage(fireWaveImg, v.x - v.radius * 1.08, v.y - v.radius * 0.78, v.radius * 2.16, v.radius * 1.56);
+            if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
+            ctx.drawImage(fireWaveImg.img, v.x - v.radius * 1.08, v.y - v.radius * 0.78, v.radius * 2.16, v.radius * 1.56);
           }
         } else if (v.vfxStyle === 'icicle') {
           const icicleY = v.y - (1 - Math.min(1, prog * 2.2)) * 145;
@@ -3498,9 +3440,8 @@ export class BattleEngine {
             for (const offX of [-v.radius * 0.36, 0, v.radius * 0.36]) {
               ctx.save();
               ctx.translate(v.x + offX, icicleY - Math.abs(offX) * 0.4);
-              // Icicle.webp sharp point is -X -> -Math.PI/2 points tip straight DOWN!
               ctx.rotate(-Math.PI / 2);
-              ctx.drawImage(skillIcicleImg, -38, -12, 76, 24);
+              ctx.drawImage(skillIcicleImg.img, -38, -12, 76, 24);
               ctx.restore();
             }
           } else if (iceBeamVfxImg) {
@@ -3508,24 +3449,23 @@ export class BattleEngine {
               ctx.save();
               ctx.translate(v.x + offX, icicleY - Math.abs(offX) * 0.35);
               ctx.rotate(Math.PI / 2);
-              ctx.drawImage(iceBeamVfxImg, -36, -12, 72, 24);
+              ctx.drawImage(iceBeamVfxImg.img, -36, -12, 72, 24);
               ctx.restore();
             }
           }
           if (frostNovaImg && prog > 0.32) {
-            ctx.drawImage(frostNovaImg, v.x - v.radius, v.y - v.radius * 0.72, v.radius * 2, v.radius * 1.44);
+            ctx.drawImage(frostNovaImg.img, v.x - v.radius, v.y - v.radius * 0.72, v.radius * 2, v.radius * 1.44);
           }
         } else if (v.vfxStyle === 'ice' && frostNovaImg) {
-          ctx.drawImage(frostNovaImg, v.x - v.radius, v.y - v.radius, v.radius * 2, v.radius * 2);
+          ctx.drawImage(frostNovaImg.img, v.x - v.radius, v.y - v.radius, v.radius * 2, v.radius * 2);
         } else if (holyLightImg) {
-          // HolyLight.webp is horizontal -> rotate -90 deg for towering vertical light pillar!
           ctx.save();
           ctx.translate(v.x, v.y - 95);
           ctx.rotate(-Math.PI / 2);
-          ctx.drawImage(holyLightImg, -110, -v.radius * 0.75, 220, v.radius * 1.5);
+          ctx.drawImage(holyLightImg.img, -110, -v.radius * 0.75, 220, v.radius * 1.5);
           ctx.restore();
           if (crossLightImg) {
-            ctx.drawImage(crossLightImg, v.x - v.radius * 0.85, v.y - v.radius * 0.85, v.radius * 1.7, v.radius * 1.7);
+            ctx.drawImage(crossLightImg.img, v.x - v.radius * 0.85, v.y - v.radius * 0.85, v.radius * 1.7, v.radius * 1.7);
           }
         }
         ctx.strokeStyle = v.color;
@@ -3536,12 +3476,12 @@ export class BattleEngine {
       } else if (v.kind === 'beam' && v.tx !== undefined && v.ty !== undefined) {
         const bAng = Math.atan2(v.ty - v.y, v.tx - v.x);
         const bLen = Math.hypot(v.tx - v.x, v.ty - v.y);
-        ctx.globalCompositeOperation = 'lighter';
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
         if (beamCrossImg) {
           ctx.save();
           ctx.translate(v.x, v.y);
           ctx.rotate(bAng);
-          ctx.drawImage(beamCrossImg, 0, -42, bLen, 84);
+          ctx.drawImage(beamCrossImg.img, 0, -42, bLen, 84);
           ctx.restore();
         } else {
           ctx.strokeStyle = v.color;
@@ -3552,7 +3492,7 @@ export class BattleEngine {
           ctx.stroke();
         }
       } else if (v.kind === 'lightning' && v.points && v.points.length > 1) {
-        ctx.globalCompositeOperation = 'lighter';
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -3570,18 +3510,18 @@ export class BattleEngine {
         ctx.lineWidth = 2.5 * alpha;
         ctx.stroke();
       } else if (v.kind === 'reaper' && v.radius !== undefined) {
-        ctx.globalCompositeOperation = 'lighter';
+        if (allowAdditive) ctx.globalCompositeOperation = 'lighter';
         if (arcaneExpImg) {
-          ctx.drawImage(arcaneExpImg, v.x - v.radius, v.y - v.radius, v.radius * 2, v.radius * 2);
+          ctx.drawImage(arcaneExpImg.img, v.x - v.radius, v.y - v.radius, v.radius * 2, v.radius * 2);
         }
         const scytheTex = skillSickleImg || axeImg;
         if (scytheTex) {
           ctx.save();
           ctx.translate(v.x, v.y);
           ctx.rotate((v.angle || 0) + prog * 2.4);
-          const h = v.radius * 1.85;
-          const w = skillSickleImg ? h * 0.72 : h;
-          ctx.drawImage(scytheTex, -w * 0.4, -h * 0.5, w, h);
+          const rh = v.radius * 1.85;
+          const rw = skillSickleImg ? rh * 0.72 : rh;
+          ctx.drawImage(scytheTex.img, -rw * 0.4, -rh * 0.5, rw, rh);
           ctx.restore();
         }
       } else if (v.kind === 'particle') {
@@ -3592,9 +3532,14 @@ export class BattleEngine {
       } else if (v.kind === 'text' && v.text) {
         ctx.font = v.isCrit ? '800 16px "Cinzel", sans-serif' : '700 13px "Nanum Gothic", sans-serif';
         ctx.textAlign = 'center';
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 3;
-        ctx.strokeText(v.text, v.x, v.y);
+        if (this.perfTier === 'high') {
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 3;
+          ctx.strokeText(v.text, v.x, v.y);
+        } else if (this.perfTier === 'balanced') {
+          ctx.fillStyle = 'rgba(0,0,0,0.85)';
+          ctx.fillText(v.text, v.x + 1, v.y + 1);
+        }
         ctx.fillStyle = v.color;
         ctx.fillText(v.text, v.x, v.y);
       }

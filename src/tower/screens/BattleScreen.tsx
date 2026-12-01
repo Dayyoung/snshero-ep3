@@ -13,6 +13,7 @@ interface BattleScreenProps {
   save: TowerSaveData;
   autoPlay: boolean;
   onToggleAutoPlay: () => void;
+  onChangeQuality: (quality: 'auto' | 'high' | 'low') => void;
   onFinishRun: (summary: RunResultSummary, equippedFromLoot: EquipItem[]) => void;
   onExitToCamp: () => void;
   onNextFloor: (nextFloorNum: number, isChaos?: boolean) => void;
@@ -46,6 +47,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   save,
   autoPlay,
   onToggleAutoPlay,
+  onChangeQuality,
   onFinishRun,
   onExitToCamp,
   onNextFloor,
@@ -810,7 +812,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               {tr(lang, '전투 일시정지', 'Battle Paused')}
             </h2>
 
-            <div className="p-3 rounded bg-black/45 border border-[#32251d] space-y-1.5 max-h-52 overflow-y-auto tower-scroll text-xs">
+            <div className="p-3 rounded bg-black/45 border border-[#32251d] space-y-1.5 max-h-44 overflow-y-auto tower-scroll text-xs">
               <div className="font-bold text-amber-300 mb-1">{tr(lang, '활성 스킬 누적 피해', 'Skill Damage Breakdown')}</div>
               {hud?.activeSkills.map((sk) => (
                 <div key={sk.id} className="flex justify-between">
@@ -820,6 +822,49 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   <span className="font-bold text-amber-300">{sk.totalDamage.toLocaleString()}</span>
                 </div>
               ))}
+            </div>
+
+            {/* Graphics Quality / FPS Mode Toggle */}
+            <div className="mt-3 p-2.5 rounded bg-black/45 border border-[#32251d]">
+              <div className="flex items-center justify-between text-[11px] font-bold text-stone-300 mb-1.5">
+                <span>{tr(lang, '그래픽 화질 · 성능 최적화', 'Quality & Performance Mode')}</span>
+                <span className="text-amber-300">
+                  {(save.settings.quality || 'auto') === 'auto'
+                    ? tr(lang, '자동 조절', 'Auto')
+                    : save.settings.quality === 'high'
+                      ? tr(lang, '높음', 'High')
+                      : tr(lang, '절전(60FPS)', 'Saver')}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'auto', ko: '자동', en: 'Auto' },
+                    { id: 'high', ko: '높음', en: 'High' },
+                    { id: 'low', ko: '절전', en: 'Saver' },
+                  ] as const
+                ).map((opt) => {
+                  const active = (save.settings.quality || 'auto') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        towerAudio.playSfx('UI_Button', 40);
+                        onChangeQuality(opt.id);
+                        engineRef.current?.setQuality(opt.id);
+                      }}
+                      className={`min-h-[44px] py-2 rounded text-xs font-bold transition cursor-pointer ${
+                        active
+                          ? 'bg-amber-500 text-black border border-amber-300'
+                          : 'bg-black/60 text-stone-300 border border-[#3b2a20] hover:border-amber-700'
+                      }`}
+                    >
+                      {tr(lang, opt.ko, opt.en)}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="mt-4 flex flex-col gap-2.5">

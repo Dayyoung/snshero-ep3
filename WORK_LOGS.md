@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-02 07:41 KST] [`/tower.html` — 스마트폰 대량 몹 환경 리소스 프리로드 · Zero-GC · 배치 렌더링 · 동적 품질 최적화]
+- **글로벌 싱글톤 스프라이트 캐시 & 모바일 다운스케일 ([spriteCache.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/spriteCache.ts), [TowerApp.tsx](file:///Users/dayyoung/project/snshero/src/tower/TowerApp.tsx))**:
+  - 층 이동/재도전마다 매번 `135+`개 `Image`를 재요청·재디코딩하던 구조를 모듈 싱글톤 URL 캐시로 전환하고, `TowerApp` 진입 시 유휴 시간(`requestIdleCallback`) 백그라운드 워밍(`warmTowerAssetsIdle`) 및 스테이지별 현재 타일·현재 보스만 온디맨드 로드(`preloadCoreTowerAssets`).
+  - 모바일 기기에서는 대형 9프레임 시트(`*_sheet`)를 9등분 정수 배수 폭 × `112px` 높이로 `createImageBitmap` 리사이징해 GPU 텍스처 메모리·샘플링 부하 절감.
+- **Zero-GC 핫루프 · 1-Pass/2-Pass 배칭 · 동적 FPS 거버너 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
+  - `RANGED_CASTER_KEYS` 모듈 Set 추출 및 재사용 버퍼 `_neighborBuf`(`queryEnemiesInto`)로 적 루프 프레임당 임시 배열 할당 제거.
+  - 적 그림자 `1-Pass` 단일 `fill()` 배칭, 적 HP바 색상별(`배경/일반/정예`) `2-Pass` 배칭, 모바일/절전 모드 피격 `lighter` 이중 드로우 제거, 데미지 텍스트 `strokeText` 경량화 및 개수 제한.
+  - 롤링 프레임 시간(`emaFrameMs`) 기반 동적 품질 거버너(`high / balanced / low`) + 모바일 DPR 상한 (`balanced` `1.15`, `low` `1.0`), 적응형 `maxEnemies` · 초과 XP 구슬 무손실 병합 · HUD 갱신 완화(`0.16s`).
+- **화질·성능 모드 선택 UI ([BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx), [types.ts](file:///Users/dayyoung/project/snshero/src/tower/types.ts), [storage.ts](file:///Users/dayyoung/project/snshero/src/tower/storage.ts))**:
+  - 일시정지 모달 내 `화질: 자동 / 높음 / 절전` (`Quality: Auto / High / Saver`) 44px+ 터치 세그먼트 추가 및 `localStorage` 영구 저장·실시간 반영.
+- **검증 결과**: `tsc --noEmit`(`src/tower` 에러 0건), `npm run build`, Playwright 4환경(`Desktop-KO` 101 FPS, `Desktop-EN` 111 FPS, `Mobile-KO` 120 FPS, `Mobile-EN` 121 FPS, `errors: []`, `badResponses: []`, 모바일 세로 스크롤 `false`) + 모바일(`390×844`, `DPR=3`) `AUTO` 전투 120 FPS(`effectiveDpr` 1.15 → 절전 `1.0`) 및 Pause 화질 토글 저장 실측 통과.
+
 ## [2026-12-02 07:22 KST] [SNSHero: Kadan's Journey EP25 "Night of the False Wedding" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **작업 내용**:
   - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `cut04` 클린 키프레임(`ep25_kf04_clean.jpg`)·`cut13` 프롬프트 순화 재생성 후 `verify_sync_clips.py` 전수 검증 통과(20/20).

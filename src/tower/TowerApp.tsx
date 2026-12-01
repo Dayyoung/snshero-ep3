@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { towerAudio } from './audio';
 import { getChaosFloorDef, getFloorDef } from './data/floors';
 import { useTowerLang } from './data/i18n';
+import { warmTowerAssetsIdle } from './engine/spriteCache';
 import { BattleScreen } from './screens/BattleScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { TitleScreen } from './screens/TitleScreen';
@@ -29,6 +30,10 @@ export const TowerApp: React.FC = () => {
     towerAudio.syncSettings(save.settings.bgmVolume, save.settings.sfxVolume, save.settings.muted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    warmTowerAssetsIdle(save.selectedHero);
+  }, [save.selectedHero]);
 
   useEffect(() => {
     if (screen === 'title') {
@@ -72,6 +77,13 @@ export const TowerApp: React.FC = () => {
         settings: { ...prev.settings, muted: nextMuted },
       };
     });
+  };
+
+  const handleChangeQuality = (quality: 'auto' | 'high' | 'low') => {
+    updateSave((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, quality },
+    }));
   };
 
   const handleStartRun = (floorNum: number, isChaos = false) => {
@@ -168,6 +180,7 @@ export const TowerApp: React.FC = () => {
           save={save}
           autoPlay={autoPlay}
           onToggleAutoPlay={handleToggleAutoPlay}
+          onChangeQuality={handleChangeQuality}
           onFinishRun={handleFinishRun}
           onExitToCamp={() => setScreen('lobby')}
           onNextFloor={(nextF, isChaos = false) => handleStartRun(nextF, isChaos)}

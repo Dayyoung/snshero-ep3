@@ -71,6 +71,7 @@ export function createInitialTowerSave(): TowerSaveData {
       autoAim: true,
       showDamageNumbers: true,
       screenShake: true,
+      quality: 'auto',
     },
     stats: {
       totalRuns: 0,
