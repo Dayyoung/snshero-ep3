@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-02 06:38 KST] [SNSHero: Kadan's Journey EP24 "Seven Nights in the Sealed Chamber" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
+- **작업 내용**:
+  - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `sync06.mp4` 자막 제거 재생성 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
+  - `render_overlays.py` -> `assemble_drama.py` -> `build_shorts.py` 파이프라인으로 `16:9` 본편([SNSHero_EP24_Seven_Nights_in_the_Sealed_Chamber_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep24_en/SNSHero_EP24_Seven_Nights_in_the_Sealed_Chamber_EN.mp4), `1920x1080`, `30fps`, `129.70s`, `174.9MB`) 및 `9:16` 쇼츠([SNSHero_EP24_Seven_Nights_in_the_Sealed_Chamber_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep24_en/SNSHero_EP24_Seven_Nights_in_the_Sealed_Chamber_EN_shorts.mp4), `1080x1920`, `30fps`, `129.70s`, `123.5MB`) 렌더링.
+  - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 평균 `-19.3 dB`, 최대 `-1.0 dB`) · 접촉 시트([verify_contact_full_ep24.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep24_en/verify_contact_full_ep24.jpg)) 및 쇼츠 4프레임 시각 검수 완료.
+- **YouTube 공개 배포 및 재생목록 검증 (EP01~EP24)**:
+  - **본편 (16:9)**: `https://youtu.be/swwns_zBxuo` (`public`, 댓글 `UgwBkot-HoYIyWjqrO94AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 24/24 `[00]..[23]` 전원 `public` 오름차순 검증).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/rdOXvHmdXmc` (`public`, 댓글 `Ugxay2dxYZQPAJB7HBJ4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 24/24 `[00]..[23]` 전원 `public` 오름차순 검증).
+
 ## [2026-12-02 00:35 KST] [SNSHero: Kadan's Journey EP23 "The Record Sleeping in the Cave" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **작업 내용**:
   - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `verify_sync_clips.py` 전수 검증 통과(20/20).
