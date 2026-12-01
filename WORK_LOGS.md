@@ -2,6 +2,12 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-01 16:25 KST] [`/tower.html` — 스테이지 클리어 시 '다음 층 계속 도전' 버튼 동작 불가 수정]
+- **원인 및 수정 ([TowerApp.tsx](file:///Users/dayyoung/project/snshero/src/tower/TowerApp.tsx), [BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
+  - 야영지 복귀와 달리 다음 층 이동 시 `<BattleScreen>`이 언마운트되지 않아 `result` 모달 상태가 초기화되지 않고 구 `save` 상태로 엔진이 유지되던 문제를 수정.
+  - `TowerApp.tsx`에 `runNonce`와 `<BattleScreen key=...>` 리마운트 키를 추가하고, `BattleScreen.tsx`의 `commitRunAnd`에 `committedRef` 중복 방어 + `setResult(null)`/`setResultPopup(null)` 즉시 해제 및 `useEffect` 초기화를 적용.
+- **검증 결과**: `tsc --noEmit`(`src/tower` 에러 0건), `npm run build` 및 Playwright 4환경(`Desktop-KO/EN`, `Mobile-KO/EN`, 110~121 FPS, `errors: []`, `badResponses: []`) 통과.
+
 ## [2026-12-01 16:20 KST] [`/tower.html` — 사냥터 드롭 경험치 구슬·골드·물약·룬·장비 및 빛기둥 원본 스프라이트 적용]
 - **원본 `data.unity3d` 드롭 스프라이트 7종 추가 추출 (`public/tower-assets/ui/`)**:
   - `ExpSmall.webp`, `ExpMedium.webp`, `ExpLarge.webp`, `GoldInGame.webp`, `Bottle.webp`, `HealCross_0.webp`, `DropItem.webp` 추출 완료(기존 `GoldLarge`, `DropItemPurple`, `RuneDrop`, `DropItem_*` 연계).

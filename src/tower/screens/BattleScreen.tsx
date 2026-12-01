@@ -40,6 +40,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [result, setResult] = useState<RunResultSummary | null>(null);
   const [resultPopup, setResultPopup] = useState<'loot' | 'dps' | null>(null);
   const [equippedLootUids, setEquippedLootUids] = useState<Set<string>>(new Set());
+  const committedRef = useRef(false);
 
   // Touch Virtual Joystick state (sync ref for rock-solid multi-touch & 0-lag response + knob visual)
   const joyRef = useRef<{
@@ -74,6 +75,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    committedRef.current = false;
+    setResult(null);
+    setResultPopup(null);
+    setLevelUpState(null);
+    setSkillInfoChoice(null);
+    setPaused(false);
+    setEquippedLootUids(new Set());
     towerAudio.playBgm(floor.bgmKey);
 
     const engine = new BattleEngine(canvas, floor, save, lang, {
@@ -143,12 +151,16 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   };
 
   const commitRunAnd = (action: () => void) => {
-    if (!result) {
+    if (!result || committedRef.current) {
       action();
       return;
     }
+    committedRef.current = true;
     const pickedItems = result.itemsDropped.filter((i) => equippedLootUids.has(i.uid));
-    onFinishRun(result, pickedItems);
+    const snapshot = result;
+    setResult(null);
+    setResultPopup(null);
+    onFinishRun(snapshot, pickedItems);
     action();
   };
 

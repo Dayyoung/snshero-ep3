@@ -15,6 +15,7 @@ export const TowerApp: React.FC = () => {
   const [save, setSave] = useState<TowerSaveData>(() => loadTowerSave());
   const [screen, setScreen] = useState<ScreenState>('title');
   const [activeFloor, setActiveFloor] = useState<FloorDef>(() => getFloorDef(1));
+  const [runNonce, setRunNonce] = useState(0);
 
   useEffect(() => {
     towerAudio.loadManifest();
@@ -58,6 +59,7 @@ export const TowerApp: React.FC = () => {
     towerAudio.unlock();
     const def = isChaos ? getChaosFloorDef(floorNum) : getFloorDef(floorNum);
     setActiveFloor(def);
+    setRunNonce((n) => n + 1);
     if (!isChaos) {
       updateSave((prev) => ({ ...prev, selectedFloor: floorNum }));
     }
@@ -137,6 +139,7 @@ export const TowerApp: React.FC = () => {
 
       {screen === 'battle' && (
         <BattleScreen
+          key={`${activeFloor.floor}-${activeFloor.isChaos ? 'chaos' : 'normal'}-${runNonce}`}
           lang={lang}
           floor={activeFloor}
           save={save}
