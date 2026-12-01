@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-02 07:22 KST] [SNSHero: Kadan's Journey EP25 "Night of the False Wedding" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
+- **작업 내용**:
+  - Google Flow(Veo 3.1 - Lite 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 및 `cut04` 클린 키프레임(`ep25_kf04_clean.jpg`)·`cut13` 프롬프트 순화 재생성 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
+  - `render_overlays.py` -> `assemble_drama.py` -> `build_shorts.py` 파이프라인으로 `16:9` 본편([SNSHero_EP25_Night_of_the_False_Wedding_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep25_en/SNSHero_EP25_Night_of_the_False_Wedding_EN.mp4), `1920x1080`, `30fps`, `130.30s`, `180.2MB`) 및 `9:16` 쇼츠([SNSHero_EP25_Night_of_the_False_Wedding_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep25_en/SNSHero_EP25_Night_of_the_False_Wedding_EN_shorts.mp4), `1080x1920`, `30fps`, `130.30s`, `123.9MB`) 렌더링.
+  - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 평균 `-19.0 dB`, 최대 `-1.0 dB`) · 접촉 시트([verify_contact_full_ep25.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep25_en/verify_contact_full_ep25.jpg)) 및 쇼츠 4프레임 시각 검수 완료(텍스트·자막 0건).
+- **YouTube 공개 배포 및 재생목록 검증 (EP01~EP25)**:
+  - **본편 (16:9)**: `https://youtu.be/QNW7meJSKH4` (`public`, 댓글 `Ugx_zMRC_MsSW3vRLwF4AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 25/25 `[00]..[24]` 전원 `public` 오름차순 검증).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/BwMQTt_3Qpg` (`public`, 댓글 `UgxbwLickAVqSlT8g-14AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 25/25 `[00]..[24]` 전원 `public` 오름차순 검증).
+
 ## [2026-12-02 07:06 KST] [`/tower.html` — 불사조 3파츠 날갯짓 애니메이션, 24종 액티브 스킬 전용 스프라이트 전수 교체 및 보스 원형 제거]
 - **원본 Unity 인게임 스킬 스프라이트 13종 추출 및 적용 ([BattleEngine.ts](file:///Users/dayyoung/project/snshero/src/tower/engine/BattleEngine.ts))**:
   - **불사조 강림(`Skill1204`) 3파츠 날갯짓 애니메이션**: 정지 UI 아이콘(`UI_Phoenix.webp`)을 폐기하고 `PhoenixWingBack` + `PhoenixBody` + `PhoenixWingFront` 3파츠를 추출·합성해 날갯짓 각도/수직 스케일/화염 오라가 연동되는 비행 애니메이션 구현(좌·우 비행 시 정립 반전 유지).
