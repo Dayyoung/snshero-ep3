@@ -2793,3 +2793,18 @@
   - `love.js` (`-m 805306368`) 리패키징 + WebGL `bufferData(STREAM_DRAW)`·OpenAL 가드 6종 적용, [game.data](public/slot-runtime/game.data) 내 `stage1..6.ogg` (`OggS`) 확인, `npm run build` 성공 (`11.31s`)
   - Chrome 실측(`?lang=ko&autoplay=1`): 768 MB(`805306368`) 힙, Wave 2 진행(`1/8` 코어), **120.4 FPS**(`avgMs: 8.3`, `p95Ms: 9.3`, `maxMs: 10.1`), 콘솔 에러 0건 확인
   - 사용자 `/git-push` 요청에 따라 로컬 커밋 후 `git push origin main` 수행
+
+---
+## [2026-12-02 17:58 KST] 슬롯바운드(`/slot.html`) Stage 6 스텐실 예외 및 OpenAL `setSourceState` 크래시 근본 수정 · 푸시 완료
+- **근본 원인 규명 (`conf.lua`, `main.lua`, `src/ui/effects.lua`, `love.js`)**:
+  - `main.lua:18621`이 오프스크린 게임플레이 `canvas`를 `stencil = true` 없이 바인딩(`conf.lua:109`도 `t.window.stencil = false`)한 상태에서 스테이지 6 첫 프레임(`stage6_sky_effects.draw`)이 `pcall(love.graphics.stencil, ...)`를 호출해 C++ `love::Exception` (`Drawing to the stencil buffer with a Canvas active requires either stencil=true...`) 발생
+  - `love.js`(`love.wasm` Emscripten 빌드)에서 해당 C++ 예외가 `pcall`로 포착되지 않고 런타임 루프를 중단시키며 종료 시 `wasm-function[7058]`(`luaH_get`) / `love.js` OpenAL `AL.setSourceState` 크래시 유발
+  - 추가 확인된 `love.js` OpenAL 버그: `_alSourceStopv`·`_alSourcePlayv`·`_alSourcePausev`가 `src` 객체가 아닌 정수 `sourceId`를 `AL.setSourceState`에 그대로 전달해 `src.bufQueue.length` 접근 시 `TypeError` 발생
+- **적용된 수정**:
+  - `conf.lua` (`t.window.stencil = true`), `main.lua` (`setCanvas({ canvas, stencil = true })`, `__sbBox1.v52` `{ masterCanvas, stencil = true }`, `love.graphics._sbStencilSafeHooked` 스텐실 가드, `--start-stage=1..6` 테스트 인자 지원)
+  - [love.js](public/slot-runtime/love.js): `AL.setSourceState`에서 숫자 `sourceId` 수신 시 `AL.currentCtx.sources[src]` 자동 매핑 및 `bufQueue`/`audioQueue` 초기화, `stopSourceAudio` `audioQueue` 널 가드 추가
+  - [slot.html](slot.html): `?stage=1..6` 파라미터 전달 및 `window.onerror` 12줄 스택 + `heapMB`/`dynTopMB` 진단 표기 강화
+- **검증 · 빌드 · 배포**:
+  - `love.js -c -t "Slotbound" -m 805306368` 리패키징 + 6종 패치 전수 적용([game.data](public/slot-runtime/game.data) `42M`), `npm run build` 성공 (`17.05s`)
+  - Chrome 격리 탭 실측 (`?lang=ko&stage=6&autoplay=1`, `?lang=ko&stage=5&autoplay=1`, `?lang=ko&autoplay=1`): 스테이지 6(우주 배경·행성·전투) 및 스테이지 5·기본 부팅 모두 `heapMB=768.0`, `dynTopMB~374MB`, 화면 정상 렌더링 및 페이지 이탈(언로드) 포함 콘솔 에러 **0건** 확인
+  - 사용자 `/git-push` 요청에 따라 로컬 커밋 후 `git push origin main` 수행

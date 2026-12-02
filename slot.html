@@ -644,6 +644,10 @@
       if (qLang === 'ko' || qLang === 'en') {
         loveArgs.push('--force-language=' + lang);
       }
+      var qStage = parseInt(params.get('stage') || '', 10);
+      if (qStage >= 1 && qStage <= 6) {
+        loveArgs.push('--start-stage=' + qStage);
+      }
       if (autoPlay) {
         loveArgs.push('--autoplay');
       }
@@ -713,9 +717,12 @@
 
       window.onerror = function (message, source, lineno, colno, error) {
         var stackText = error && error.stack ? String(error.stack) : '';
-        console.error('[slotbound onerror]', message, source, lineno, colno, stackText);
-        var topStack = stackText ? '\n' + stackText.split('\n').slice(0, 3).join('\n') : '';
-        showError('Runtime error: ' + message + topStack);
+        var m = window.Module;
+        var heapMB = m && m.HEAPU8 ? (m.HEAPU8.byteLength / 1048576).toFixed(1) : '?';
+        var dynTopMB = m && m.HEAP32 ? (m.HEAP32[1918800 >> 2] / 1048576).toFixed(1) : '?';
+        console.error('[slotbound onerror]', message, source, lineno, colno, 'heapMB=' + heapMB, 'dynTopMB=' + dynTopMB, '\n' + stackText);
+        var topStack = stackText ? '\n' + stackText.split('\n').slice(0, 12).join('\n') : '';
+        showError('Runtime error: ' + message + ' [heap=' + heapMB + 'MB, dyn=' + dynTopMB + 'MB]' + topStack);
       };
 
       window.applicationLoad = function () {
