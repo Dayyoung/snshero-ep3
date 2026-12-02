@@ -2650,3 +2650,16 @@
   - `npm run build` 통과 (`dist/slot.html`, `dist/slot/index.html`, `dist/slot-runtime/game.data` 42 MB)
   - Chrome 측정: 메인 메뉴(`120.9 FPS`, `avgMs: 8.3`), 스테이지 선택(`116.9 FPS`, `avgMs: 8.6`), Stage 1 전투·슬롯 레버 스핀 중(`120.2 FPS`, `avgMs: 8.3`, `p95Ms: 11.0`, `maxMs: 16.1`) — 로딩·플레이 중 콘솔 에러 0건
   - `?lang=ko` 한국어 UI(`업그레이드`, `도감`, `도전과제`, `열린 숲`, `쉬움`, `까지 5 남음`) 및 `#btn-lang` `KO↔EN` 전환·유지, 모바일(`390×844`) 가로 오버플로우 없음(`scrollWidth: 390`) 확인
+
+---
+## [2026-12-02 10:28 KST] 슬롯바운드(`/slot.html`) 상단 메뉴 "자동플레이 ON/OFF" 토글 및 캠페인 자동 진행 구현
+- **상단 HUD 자동플레이 토글 UI & 브리지 ([slot.html](slot.html))**:
+  - 상단바 `.sb-right`에 `#btn-auto` (`▶ 자동플레이 OFF` / `■ 자동플레이 ON`, 영문 `?lang=en` 시 `Autoplay OFF` / `Autoplay ON`) 토글 버튼 추가 (활성 시 `.sb-btn-auto-on` 스타일, 모바일 `44×44px` 터치 영역 보장)
+  - 클릭 시 `F7`(ON) / `F8`(OFF) 키 이벤트를 `window`와 `#canvas`로 전달하고 `?autoplay=1` URL 파라미터(`--autoplay`)도 지원
+- **Lua 네이티브 캠페인 자동플레이 드라이버 (`main.lua` → [game.data](public/slot-runtime/game.data))**:
+  - `love.load`/`love.keypressed`/`love.update` 후킹(`_G.__sbAutoPlay`, 0.28s 쿨다운): OFF일 때 추가 부하 0
+  - 메인 메뉴(`startMenuPlayTransition(1, 1)`) → 튜토리얼 스킵 → 클래스/코어 선택 모달 자동 클릭(`battlefield.classSelect`, `ui._coreSelect`) → 3×3 슬롯 스핀(`__sbBox1.v113`) → 웨이브 전투 개시(`__slotRequestManualBattleStart`) → 게임오버/클리어 시 자동 리플레이 루프 지원
+- **검증 및 빌드**:
+  - `love.js` 리빌드 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 6종 패치 후 `npm run build` 성공 (`10.18s`, `dist/slot.html`, `dist/slot/index.html`, `dist/slot-runtime/*`)
+  - Chrome 검증: `?lang=ko`에서 `#btn-auto` 클릭 10초 만에 무조작으로 메인 메뉴 → Stage 1 진입 → 튜토리얼 스킵 → 슬롯 스핀 → 웨이브 1 클리어 → 웨이브 2 전투 진행 확인 (`75.2 FPS`, `avgMs: 13.3`, `p95Ms: 16.9`, `maxMs: 18`, 게임 중 콘솔 에러 0건)
+  - `#btn-auto` OFF 복귀, `?lang=en` 영문 라벨(`Autoplay OFF`), 모바일 `390×844` 가로 오버플로우 없음(`scrollWidth: 390`, `#btn-auto 44×44px`) 확인

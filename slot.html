@@ -107,6 +107,17 @@
       color: #fcd34d;
     }
 
+    .sb-btn-auto-on {
+      background: #14532d;
+      border-color: #22c55e;
+      color: #dcfce7;
+    }
+
+    .sb-btn-auto-on:hover {
+      background: #166534;
+      border-color: #4ade80;
+    }
+
     .sb-expand-fab {
       position: fixed;
       top: 8px;
@@ -309,6 +320,7 @@
         <h1 id="txt-title" class="sb-title">슬롯바운드 (Slotbound)</h1>
       </div>
       <div class="sb-right">
+        <button id="btn-auto" class="sb-btn" type="button" aria-pressed="false" title="Autoplay">▶ <span class="sb-btn-label-hide-sm" id="txt-auto">자동플레이 OFF</span></button>
         <button id="btn-lang" class="sb-btn" type="button">EN</button>
         <button id="btn-mute" class="sb-btn" type="button" aria-pressed="false">🔊 <span class="sb-btn-label-hide-sm" id="txt-mute">소리</span></button>
         <button id="btn-help" class="sb-btn" type="button">?</button>
@@ -361,6 +373,8 @@
           home: '홈',
           title: '슬롯바운드 (Slotbound)',
           langToggle: 'EN',
+          autoOff: '자동플레이 OFF',
+          autoOn: '자동플레이 ON',
           mute: '소리',
           muted: '음소거',
           fs: '전체화면',
@@ -382,6 +396,8 @@
           home: 'Home',
           title: 'Slotbound',
           langToggle: 'KO',
+          autoOff: 'Autoplay OFF',
+          autoOn: 'Autoplay ON',
           mute: 'Audio',
           muted: 'Muted',
           fs: 'Fullscreen',
@@ -402,6 +418,7 @@
       };
 
       var muted = false;
+      var autoPlay = params.get('autoplay') === '1';
       var trackedContexts = [];
       var OrigAudioCtx = window.AudioContext || window.webkitAudioContext;
       if (OrigAudioCtx) {
@@ -434,6 +451,15 @@
         document.getElementById('txt-home').textContent = t.home;
         document.getElementById('txt-title').textContent = t.title;
         document.getElementById('btn-lang').textContent = t.langToggle;
+        var autoBtn = document.getElementById('btn-auto');
+        if (autoBtn) {
+          autoBtn.setAttribute('aria-pressed', autoPlay ? 'true' : 'false');
+          autoBtn.firstChild.textContent = autoPlay ? '■ ' : '▶ ';
+          autoBtn.classList.toggle('sb-btn-auto-on', autoPlay);
+          autoBtn.setAttribute('title', autoPlay ? t.autoOn : t.autoOff);
+        }
+        var autoTxt = document.getElementById('txt-auto');
+        if (autoTxt) autoTxt.textContent = autoPlay ? t.autoOn : t.autoOff;
         document.getElementById('txt-mute').textContent = muted ? t.muted : t.mute;
         document.getElementById('txt-fs').textContent = t.fs;
         document.getElementById('txt-loading-title').textContent = t.loadingTitle;
@@ -448,6 +474,41 @@
         }
       }
       applyLang();
+
+      function sendLuaAutoKey(isOn) {
+        var key = isOn ? 'F7' : 'F8';
+        var code = isOn ? 118 : 119;
+        var c = document.getElementById('canvas');
+        if (c && typeof c.focus === 'function') {
+          try { c.focus(); } catch (e) {}
+        }
+        var targets = c ? [window, c] : [window];
+        for (var i = 0; i < targets.length; i++) {
+          var tgt = targets[i];
+          ['keydown', 'keyup'].forEach(function (evType) {
+            try {
+              var ev = new KeyboardEvent(evType, {
+                key: key,
+                code: key,
+                keyCode: code,
+                which: code,
+                bubbles: true,
+                cancelable: true
+              });
+              try { Object.defineProperty(ev, 'keyCode', { get: function () { return code; } }); } catch (e) {}
+              try { Object.defineProperty(ev, 'which', { get: function () { return code; } }); } catch (e) {}
+              tgt.dispatchEvent(ev);
+            } catch (e) {}
+          });
+        }
+      }
+
+      document.getElementById('btn-auto').addEventListener('click', function () {
+        autoPlay = !autoPlay;
+        unlockAudio();
+        applyLang();
+        sendLuaAutoKey(autoPlay);
+      });
 
       document.getElementById('btn-lang').addEventListener('click', function () {
         lang = lang === 'ko' ? 'en' : 'ko';
@@ -565,6 +626,9 @@
       if (qLang === 'ko' || qLang === 'en') {
         loveArgs.push('--force-language=' + lang);
       }
+      if (autoPlay) {
+        loveArgs.push('--autoplay');
+      }
 
       window.Module = {
         arguments: loveArgs,
@@ -612,6 +676,11 @@
             overlayEl.classList.add('is-hidden');
             canvasEl.style.visibility = 'visible';
             canvasEl.focus();
+            if (autoPlay) {
+              setTimeout(function () {
+                if (autoPlay) sendLuaAutoKey(true);
+              }, 300);
+            }
           }
         },
         totalDependencies: 0,
