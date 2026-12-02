@@ -2663,3 +2663,14 @@
   - `love.js` 리빌드 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 6종 패치 후 `npm run build` 성공 (`10.18s`, `dist/slot.html`, `dist/slot/index.html`, `dist/slot-runtime/*`)
   - Chrome 검증: `?lang=ko`에서 `#btn-auto` 클릭 10초 만에 무조작으로 메인 메뉴 → Stage 1 진입 → 튜토리얼 스킵 → 슬롯 스핀 → 웨이브 1 클리어 → 웨이브 2 전투 진행 확인 (`75.2 FPS`, `avgMs: 13.3`, `p95Ms: 16.9`, `maxMs: 18`, 게임 중 콘솔 에러 0건)
   - `#btn-auto` OFF 복귀, `?lang=en` 영문 라벨(`Autoplay OFF`), 모바일 `390×844` 가로 오버플로우 없음(`scrollWidth: 390`, `#btn-auto 44×44px`) 확인
+
+---
+## [2026-12-02 10:47 KST] 슬롯바운드(`/slot.html`) 자동플레이 3스크롤 모달 정지·정원 초과(`6/5`)·4웨이브 조기 전투 버그 수정
+- **원인 진단 & 수정 (`main.lua` → [game.data](public/slot-runtime/game.data))**:
+  - **3개 스크롤 선택 모달(`ui._coreSelect`) 정지 해소**: 미노출 히트박스 좌표 클릭 대신 `src.game.cores`의 `select()`(등급 우선 `L>R>U>C`, 정원 8개 초과 시 `remove`)·`__sbBox1.v80()`·`ui._coreMsg` 닫기 경로를 직접 호출해 모달에서 즉시 진행되도록 수정
+  - **스핀·승리 연출 중 조기 전투 개시 방지**: `__sbBox1.v113`이 연출 대기로 `false`를 반환할 때 즉시 전투를 시작하던 버그를 수정해 `winSeq`/`_preSpinSeq`/`_doubleLedgerCascade`/`slotBgAnim`/`countdownModalPending` 등 애니메이션 종료를 기다린 뒤 남은 `spinsLeft`와 골드 한도 내에서 모든 스핀을 소진하도록 보완
+  - **유닛 정원 초과(`6/5`, `__sbBox1.v81.active`) 자동 흡수 & 각인 모달 해소**: 정원 초과 보라색 경고 상태 진입 시 동일 심볼 우선(차선 최저 랭크→최고 랭크)으로 `battlefield.absorbMode = true` 설정 후 `battlefield:dropRoster(victim)` 자동 흡수를 수행하고, `imprintModal` 팝업도 자동 확정(`_imprintModalResolve`)하도록 처리
+  - **상점 유물 자동 구매**: 스핀 종료 후 전투 시작 전 `jungsu`(정수)로 구매 가능한 `ui._itemOffers` 유물을 자동 구매(`__sbBox1.v111`, 레벨업/신규 슬롯)해 웨이브 전력 강화
+- **검증 및 빌드**:
+  - `love.js` 리패키징 + 6종 패치 및 `npm run build` 성공 (`10.19s`)
+  - Chrome 실측(`?lang=ko&autoplay=1`): 25s 차에 코어 `1/8`·유닛 `4/5`, 50s 차에 **Wave 4 `VICTORY!`**(HP 5/5, 576 골드), 62s 차에 **코어 `2/8`·Wave `5/10` 전투 진입** 확인 (`75.2 FPS`, `avgMs: 13.3`, `p95Ms: 14.0`, `maxMs: 14.3`, 콘솔 에러 0건)
