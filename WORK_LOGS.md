@@ -9,7 +9,7 @@
   - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 `decode_errs=0`, 평균 `-19.2 dB`, 최대 `-1.0 dB`) · 접촉 시트([verify_contact_full_ep27.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep27_en/verify_contact_full_ep27.jpg)) 및 쇼츠 4프레임 시각 검수 완료(텍스트·자막·말풍선 0건).
 - **YouTube 공개 배포 및 재생목록 검증 (EP01~EP27)**:
   - **본편 (16:9)**: `https://youtu.be/IVpacvKRc4M` (`public`, 댓글 `UgwzwDib750sCxUcdDF4AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 27/27 `[00]..[26]` 전원 `public` 오름차순 검증).
-  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/rVBMp8RbqfY` (`public`, 댓글 `UgzVZvctkfAFOa16yap4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 27/27 `[00]..[26]` 전원 `public` 오름차순 검증).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/q0OXUzzi9rI` (`public`, 댓글 `UgzxFMmSvIX0-3MWhmF4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 27/27 `[00]..[26]` 전원 `public` 오름차순 검증).
 
 ## [2026-12-02 08:32 KST] [`/tower.html` — 자동 플레이 3초 스킬 선택 타이머 및 원본 데이터 기반 난이도·출현 빈도·레벨 디자인 적용]
 - **자동 플레이(`AUTO`) 3초 스킬 선택 카운트다운 ([BattleScreen.tsx](file:///Users/dayyoung/project/snshero/src/tower/screens/BattleScreen.tsx))**:
