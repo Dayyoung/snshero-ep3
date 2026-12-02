@@ -2715,3 +2715,12 @@
 - **검증 및 빌드**:
   - `love.js` 리패키징 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 가드 6종 적용 및 `npm run build` 성공 (`21.71s`)
   - Chrome 실측(`?lang=ko&autoplay=1`, 70s 주행): Wave 5/10 진행(`4/5` 유닛, 코어 `2/8`, 5/5 HP), **119.9 FPS**(`avgMs: 8.3`, `p95Ms: 9.6`, `maxMs: 10.0`), 콘솔 에러 0건 확인
+
+---
+## [2026-12-02 13:04 KST] 슬롯바운드(`/slot.html`) 자동플레이 행운의 못(`_luckyNail`) STOP 처리 및 스테이지 클리어 다음 단계 진행 수정
+- **원인 진단 & 수정 (`main.lua` → [game.data](public/slot-runtime/game.data))**:
+  - **행운의 못(`_luckyNail`) 1열 회전 정지(STOP) 미작동 해결**: `slot._luckyNail.active` 시 무작정 `return`하던 부분을 분기해 `phase == "choose"`에서는 `slot:selectLuckyNailCandidate(candidates[1])`, `phase == "spinning"`(및 `not stopQueued`)에서는 `slot:requestLuckyNailStop()`을 직접 호출하도록 수정(6초 워치독에도 동일 가드 추가)
+  - **클리어(`gameClear`) 후 1스테이지 1웨이브 회귀 버그 해결**: 기존 클리어 시 `ui.pendingGameOverAction = "restart"`로 동일 스테이지를 재시작하던 부분을 `_G.__sbAutoStage`/`_G.__sbAutoDiff` 추적 및 `startMenuPlayTransition(nextStage, nextDiff, { resume = false })` 전환으로 변경 (Easy→Normal 승격 후 다음 Stage 1..6 해금·순차 진행, 실패 시 `"restart"` 폴백)
+- **검증 및 빌드**:
+  - `love.js` 리패키징 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 가드 6종 적용 및 `npm run build` 성공 (`10.07s`)
+  - Chrome 실측(`?lang=ko&autoplay=1`, 55s 주행): Wave 4/10 진행(`5/5` 유닛, 코어 `1/8`, 5/5 HP), **119.7 FPS**(`avgMs: 8.4`, `p95Ms: 9.6`, `maxMs: 10.6`), 콘솔 에러 0건 확인
