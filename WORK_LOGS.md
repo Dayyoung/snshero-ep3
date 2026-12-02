@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-02 12:34 KST] [SNSHero: Kadan's Journey EP29 "Queen of the Wind" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
+- **작업 내용**:
+  - Google Flow(`Nano Banana 2.1` 16:9 키프레임 20/20 전수 생성 + `Veo 3.1 - Lite` 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
+  - `render_overlays.py` -> `assemble_drama.py` -> `build_shorts.py` 파이프라인으로 `16:9` 본편([SNSHero_EP29_Queen_of_the_Wind_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep29_en/SNSHero_EP29_Queen_of_the_Wind_EN.mp4), `1920x1080`, `30fps`, `135.13s`, `184,507,577 B`) 및 `9:16` 쇼츠([SNSHero_EP29_Queen_of_the_Wind_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep29_en/SNSHero_EP29_Queen_of_the_Wind_EN_shorts.mp4), `1080x1920`, `30fps`, `135.13s`, `147,220,462 B`) 렌더링.
+  - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 `decode_errs=0`, 평균 `-19.4 dB`, 최대 `-1.0 dB`) · 접촉 시트([verify_contact_full_ep29.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep29_en/verify_contact_full_ep29.jpg)) 및 쇼츠 4프레임 시각 검수 완료(텍스트·자막·말풍선 0건).
+- **YouTube 공개 배포 및 재생목록 검증 (EP01~EP29)**:
+  - **본편 (16:9)**: `https://youtu.be/t4qL0rbBmMg` (`public`, 댓글 `Ugx0FSckfTbU9aVXsst4AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 29/29 `[00]..[28]` 전원 `public` 오름차순 검증).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/8NZiTJ19Rp8` (`public`, 댓글 `UgyxeY-BtSNfQcpsl2F4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` 29/29 `[00]..[28]` 전원 `public` 오름차순 검증).
+
 ## [2026-12-02 11:46 KST] [SNSHero: Kadan's Journey EP28 "Revolt of the Jade Council" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **작업 내용**:
   - Google Flow(`Nano Banana 2.1` 16:9 누락 키프레임 `kf05`/`kf07`/`kf09..18` 보완 20/20 + `Veo 3.1 - Lite` 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드(시각 검수 중 배경 텍스트 잔존이 확인된 `cut02` 1컷 즉시 클린 재생성 포함) 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
