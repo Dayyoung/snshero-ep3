@@ -2635,3 +2635,18 @@
   - `npm run build` 성공 (`14.34s`, `dist/slot.html`, `dist/slot/index.html`, `dist/slot-runtime/game.data`)
   - Chrome 데스크톱(`1280×800`) 검증: OPTIMA ARCH 스플래시 → 메인 메뉴 → `PLAY` → `CAMPAIGN` → `STAGE 1 (Open Forest)` → `EASY` → 튜토리얼 `Skip` → 3×3 슬롯머신 스핀(`Space` 및 마우스 레버 클릭, 코인/릴 상태 갱신) 전 구간 콘솔 에러 0건 확인
   - Chrome 모바일(`?lang=en`) 검증: 영문 HUD(`Home`, `Slotbound`, `KO`), 가로 오버플로우 없음(`scrollWidth === innerWidth`), 터치 타깃 최소 `44×44px` 확인
+
+---
+## [2026-12-02 10:16 KST] 슬롯바운드(`/slot.html`) 프레임 최적화(20→120 FPS) 및 한국어 설정 버그 수정 완료
+- **프레임 끊김(20~33 FPS) 근본 원인 해결 → 120 FPS 달성**:
+  - **WebGL1 임시 VBO/IBO 파이프라인 스톨 해소 (`public/slot-runtime/love.js`)**: Emscripten `preDrawHandleClientVertexAttribBindings` 및 `_emscripten_glDrawElements`가 매 드로우 콜마다 `GLctx.bufferSubData(target, 0, ...)`로 동일 버퍼 오프셋 0을 덮어쓰며 ANGLE Metal GPU 동기화 대기를 유발하던 병목을 `GLctx.bufferData(target, ..., 35040 /* GL_STREAM_DRAW */)` 버퍼 오퍼닝(orphaning)으로 교체
+  - **Web 전용 경량 `love.run()` 적용 (`src/presentation_pacer.lua`)**: `"Web"` 환경에서 매 프레임 `love.timer.sleep(0.001)` 호출로 JS `_usleep` 비지-웨이트가 돌지 않도록 전용 루프 설치 및 `dt` 상한(`<= 0.05`) 클램프, `RuntimeDiagnostics.install()` 웹 비활성화
+  - **네이티브 `640×360` 캔버스·GC·렌더 최적화**: `conf.lua` / `src/platform_window.lua` / `src/ui/screen.lua`에서 웹 캔버스 해상도를 `640×360`(density `1`)으로 고정, `StartupSplash` 폰트 캐싱, Lua 5.1 증분 GC 튜닝(`setpause=200`, `setstepmul=300`), CSS `image-rendering: pixelated` 적용
+  - **OpenAL 종료 가드 보강**: `love.js` 내 `setSourceState` / `stopSourceAudio` / `scheduleSourceAudio` / `updateSourceTime` null-safety 가드 적용
+- **한국어 설정 & 유지 버그 수정**:
+  - [slot.html](slot.html)에서 `Module.arguments`로 `--system-language=<lang>` 및 URL `?lang=ko|en` 시 `--force-language=<lang>` 전달, `#btn-lang` 클릭 시 `localStorage['hero_language']` 저장 후 `?lang=` 파라미터 갱신 리로드
+  - `main.lua` (`__sbBox1.v44`, `love.load`, Options `language.set`)에서 forced/system 언어 인자 인식 및 옵션 변경 즉시 `save` 기록(`__sbBox1.v41`), `src/save.lua` 웹 환경 직접 저장 fast-path 추가
+- **검증 결과 (`npm run build` 및 Chrome 실측)**:
+  - `npm run build` 통과 (`dist/slot.html`, `dist/slot/index.html`, `dist/slot-runtime/game.data` 42 MB)
+  - Chrome 측정: 메인 메뉴(`120.9 FPS`, `avgMs: 8.3`), 스테이지 선택(`116.9 FPS`, `avgMs: 8.6`), Stage 1 전투·슬롯 레버 스핀 중(`120.2 FPS`, `avgMs: 8.3`, `p95Ms: 11.0`, `maxMs: 16.1`) — 로딩·플레이 중 콘솔 에러 0건
+  - `?lang=ko` 한국어 UI(`업그레이드`, `도감`, `도전과제`, `열린 숲`, `쉬움`, `까지 5 남음`) 및 `#btn-lang` `KO↔EN` 전환·유지, 모바일(`390×844`) 가로 오버플로우 없음(`scrollWidth: 390`) 확인

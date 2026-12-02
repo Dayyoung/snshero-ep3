@@ -148,6 +148,10 @@
       display: block;
       max-width: 100%;
       max-height: 100%;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
       touch-action: none;
       outline: none;
       background: #000;
@@ -450,8 +454,7 @@
         try { localStorage.setItem('hero_language', lang); } catch (e) {}
         var u = new URL(window.location.href);
         u.searchParams.set('lang', lang);
-        window.history.replaceState({}, '', u.toString());
-        applyLang();
+        window.location.href = u.toString();
       });
 
       document.getElementById('btn-mute').addEventListener('click', function () {
@@ -558,8 +561,13 @@
       };
       window.FullScreenHook = function () {};
 
+      var loveArgs = ['./game.love', '--system-language=' + lang];
+      if (qLang === 'ko' || qLang === 'en') {
+        loveArgs.push('--force-language=' + lang);
+      }
+
       window.Module = {
-        arguments: ['./game.love'],
+        arguments: loveArgs,
         INITIAL_MEMORY: 536870912,
         locateFile: function (path) {
           return '/slot-runtime/' + path;
