@@ -344,6 +344,7 @@
           </div>
           <div id="status-text" class="sb-status-text">Initializing...</div>
           <div id="error-box" class="sb-error-box"></div>
+          <button id="btn-error-reload" class="sb-btn sb-btn-accent" type="button" style="display:none;margin-top:12px;width:100%;">다시 불러오기</button>
         </div>
       </div>
     </main>
@@ -390,7 +391,8 @@
             '스페이스 / R: 슬롯 스핀 및 전투 단축 조작',
             '첫 화면 또는 모바일에서는 화면을 한 번 터치하면 배경음악과 효과음이 활성화됩니다.'
           ],
-          noWebGL: 'WebGL을 초기화할 수 없습니다. 브라우저의 하드웨어 가속 설정을 확인해 주세요.'
+          noWebGL: 'WebGL을 초기화할 수 없습니다. 브라우저의 하드웨어 가속 설정을 확인해 주세요.',
+          reloadBtn: '다시 불러오기'
         },
         en: {
           home: 'Home',
@@ -413,7 +415,8 @@
             'Space / R: Quick spin and battle shortcuts',
             'Tap or click once anywhere on the game to unlock WebAudio BGM and SFX.'
           ],
-          noWebGL: 'WebGL could not be initialized. Please enable hardware acceleration in your browser.'
+          noWebGL: 'WebGL could not be initialized. Please enable hardware acceleration in your browser.',
+          reloadBtn: 'Reload Game'
         }
       };
 
@@ -465,6 +468,8 @@
         document.getElementById('txt-loading-title').textContent = t.loadingTitle;
         document.getElementById('txt-loading-sub').textContent = t.loadingSub;
         document.getElementById('txt-help-title').textContent = t.helpTitle;
+        var reloadBtnEl = document.getElementById('btn-error-reload');
+        if (reloadBtnEl) reloadBtnEl.textContent = t.reloadBtn;
         var list = document.getElementById('txt-help-list');
         list.innerHTML = '';
         for (var i = 0; i < t.helpItems.length; i++) {
@@ -583,9 +588,22 @@
       function showError(msg) {
         var overlay = document.getElementById('loading-overlay');
         var box = document.getElementById('error-box');
+        var reloadBtn = document.getElementById('btn-error-reload');
         overlay.classList.remove('is-hidden');
         box.classList.add('is-visible');
         box.textContent = msg;
+        if (reloadBtn) reloadBtn.style.display = 'inline-flex';
+      }
+
+      var errorReloadBtn = document.getElementById('btn-error-reload');
+      if (errorReloadBtn) {
+        errorReloadBtn.addEventListener('click', function () {
+          var u = new URL(window.location.href);
+          u.searchParams.set('lang', lang);
+          if (autoPlay) u.searchParams.set('autoplay', '1');
+          else u.searchParams.delete('autoplay');
+          window.location.href = u.toString();
+        });
       }
 
       window._origAlert = window.alert;
@@ -632,7 +650,7 @@
 
       window.Module = {
         arguments: loveArgs,
-        INITIAL_MEMORY: 536870912,
+        INITIAL_MEMORY: 805306368,
         locateFile: function (path) {
           return '/slot-runtime/' + path;
         },
@@ -693,8 +711,11 @@
       };
       window.Module.setStatus(I18N[lang].downloading);
 
-      window.onerror = function (message) {
-        showError('Runtime error: ' + message);
+      window.onerror = function (message, source, lineno, colno, error) {
+        var stackText = error && error.stack ? String(error.stack) : '';
+        console.error('[slotbound onerror]', message, source, lineno, colno, stackText);
+        var topStack = stackText ? '\n' + stackText.split('\n').slice(0, 3).join('\n') : '';
+        showError('Runtime error: ' + message + topStack);
       };
 
       window.applicationLoad = function () {

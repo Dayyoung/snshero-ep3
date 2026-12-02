@@ -2752,3 +2752,15 @@
 - **검증 및 빌드**:
   - `love.js` 리패키징 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 가드 6종 적용 및 `npm run build` 성공 (`15.18s`)
   - Chrome 실측(`?lang=ko&autoplay=1`): Wave 2(`0/8`) → 3개 스크롤 선택 애니메이션 완료 후 Wave 3(`1/8` 코어 장착, 유물 구매, `3/5` 유닛) 정상 진입 확인, **120.1 FPS**(`avgMs: 8.3`, `p95Ms: 9.8`, `maxMs: 9.9`), 콘솔 에러 0건
+
+---
+## [2026-12-02 15:53 KST] 슬롯바운드(`/slot.html`) `RuntimeError: memory access out of bounds` 대응 (768MB 힙 확장·GC 강화·복구 UI)
+- **WASM 메모리 & Lua GC 안정화 (`main.lua` → [game.data](public/slot-runtime/game.data), [love.js](public/slot-runtime/love.js), [slot.html](slot.html))**:
+  - 초기 WASM 힙을 `512 MB (536870912)` → **`768 MB (805306368)`** 로 상향(`love.js -m 805306368` + `Module.INITIAL_MEMORY`)해 동적 힙 리사이즈 위험 완화
+  - Lua 5.1 증분 GC 주기 강화(`collectgarbage("setpause", 110)`, `setstepmul=400`) 및 스테이지 전환·재시작 직전 `collectgarbage("collect")` 호출로 미사용 C++ 리소스 조기 해제
+  - `love.draw` 자동플레이 HUD 배지를 `pcall` + `love.graphics.push("all")` / `origin()` / `setCanvas()` / `setShader()` / `pop()`으로 완전 격리
+- **에러 진단 & 1클릭 복구 UI ([slot.html](slot.html))**:
+  - `window.onerror`에서 `error.stack` 상위 라인을 콘솔(`console.error`)과 `#error-box`에 함께 표기하고, 한/영 다국어 **"다시 불러오기" / "Reload Game"** 버튼(`#btn-error-reload`)을 추가해 즉시 재시작 가능(`?lang=`·`?autoplay=1` 유지)
+- **검증 및 빌드**:
+  - `love.js` 리패키징 + 6종 패치 및 `npm run build` 성공 (`10.37s`)
+  - Chrome 실측(`?lang=ko&autoplay=1`, 30s 주행): `Module.HEAP8.length === 805306368` (768 MB), Wave 3 `VICTORY!` 진행, **120.8 FPS**(`avgMs: 8.3`, `p95Ms: 10.9`, `maxMs: 13.7`), 콘솔 에러 0건 확인
