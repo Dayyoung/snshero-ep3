@@ -2622,3 +2622,16 @@
 - **유튜브 업로드 및 플레이리스트 등록 (`@snshero`)**:
   - **본편 (16:9)**: `NRenJnHduwM` (`https://youtu.be/NRenJnHduwM`, `public`, 댓글 `Ugxxr3UJkDTVAR3kA9h4AaABAg`, 플레이리스트 `PLaC0BkxD80Nk` `[12]`)
   - **쇼츠 (9:16)**: `KNPUbOXuroM` (`https://www.youtube.com/shorts/KNPUbOXuroM`, `public`, 댓글 `UgyLSqHlsmJbroyh4jJ4AaABAg`, 플레이리스트 `PLZY8bsYRl0sc` `[12]`)
+
+---
+## [2026-12-02 09:25 KST] 슬롯바운드(Slotbound) `/slot.html` 1:1 WebAssembly 웹게임 이식 완료
+- **원본 소스 기반 복제**: `MaDxCRaZY/rust_slotbound`의 전체 LÖVE2D 게임 트리(66개 Lua 스크립트, 1,870+ PNG 스프라이트, 87개 오디오, 26개 FNT/TTF 폰트, 14개 JSON 데이터)를 추출·적응해 `love.js` 11.4.1 (`--compatibility`, 512 MB WASM 힙) 웹 런타임(`public/slot-runtime/`)으로 패키징
+- **핵심 기술 적응 내역**:
+  - 57개 LuaJIT 바이트코드(`.lua`) 전수 디컴파일(57/57) 및 PUC-Rio Lua 5.1 호환 패치(`\xNN` → `\ddd` 11파일, 비ASCII 테이블 키 `["키"]` 17파일, `luaparse` AST 기반 테이블 슬롯 박싱 18파일로 함수당 200 지역 변수 제한 해결, `luaparse` 66/66 0에러)
+  - WebGL/WebAudio/Emscripten 호환 어댑테이션(`device_router.lua`/`runtime_bootstrap.lua` 쉼, `platform_window.lua` 웹 캔버스 대응, `presentation_pacer.lua` 웹 `_usleep` 비활성화, `rgba8` → `normal` 캔버스 포맷 전환, `newImage`/`newImageData`/`save.lua` `getInfo` 가드, 14종 Mojibake 파일명 UTF-8 복구, `love.js` OpenAL `setSourceState` 가드, `updateScreenScale()` 16:9 꽉 찬 스케일링)
+  - `ffmpeg` 오디오 최적화(`95.36 MB → 32.03 MB`)로 `public/slot-runtime/game.data` `42 MB` 유지 (GitHub 100 MB 제한 준수)
+- **웹 래퍼 & 빌드 등록**: [slot.html](slot.html), [vite.config.ts](vite.config.ts) (`/slot`), [scripts/post-build.js](scripts/post-build.js) (`dist/slot/index.html` 미러링)
+- **실브라우저 & 빌드 검증**:
+  - `npm run build` 성공 (`14.34s`, `dist/slot.html`, `dist/slot/index.html`, `dist/slot-runtime/game.data`)
+  - Chrome 데스크톱(`1280×800`) 검증: OPTIMA ARCH 스플래시 → 메인 메뉴 → `PLAY` → `CAMPAIGN` → `STAGE 1 (Open Forest)` → `EASY` → 튜토리얼 `Skip` → 3×3 슬롯머신 스핀(`Space` 및 마우스 레버 클릭, 코인/릴 상태 갱신) 전 구간 콘솔 에러 0건 확인
+  - Chrome 모바일(`?lang=en`) 검증: 영문 HUD(`Home`, `Slotbound`, `KO`), 가로 오버플로우 없음(`scrollWidth === innerWidth`), 터치 타깃 최소 `44×44px` 확인
