@@ -27,6 +27,16 @@ export interface ActiveSkillInstance {
 /** Ranged monster archetype set hoisted out of hot enemy loop to eliminate per-frame allocations */
 const RANGED_CASTER_KEYS = new Set(['mon_401', 'mon_402', 'mon_404', 'mon_406']);
 
+/** Authentic Unity HeroLevel_v1.3 XP thresholds per level */
+const HERO_LEVEL_EXP = [
+  5, 6, 7, 9, 11, 13, 16, 19, 22, 26, 30, 34, 39, 44, 49, 55, 61, 67, 74, 81, 88, 96, 104, 112,
+];
+
+function getHeroExpToNext(lv: number): number {
+  if (lv <= HERO_LEVEL_EXP.length) return HERO_LEVEL_EXP[Math.max(0, lv - 1)];
+  return Math.round(4 + 0.19 * lv * lv);
+}
+
 /** Authentic Unity world-unit heights measured from original TowerOfBabel prefabs (~51px/unit vs 78px Hero) */
 const MONSTER_UNITY_HEIGHT: Record<string, number> = {
   mon_102: 1.07,
@@ -282,7 +292,7 @@ export class BattleEngine {
   private mp = 100;
   private maxMp = 100;
   private xp = 0;
-  private xpToNext = 8;
+  private xpToNext = HERO_LEVEL_EXP[0];
   private level = 1;
   private invulnTimer = 0;
   private dashTimer = 0;
@@ -334,7 +344,8 @@ export class BattleEngine {
   private drops: DropEntity[] = [];
   private spawnTimer = 0.2;
   private eliteTimer = 10.5;
-  private surgeTimer = 14;
+  private surgeTimer = 16;
+  private surgeBreatherTimer = 0;
   private bossSpawned = false;
   private bossEnraged = false;
   private shakeTime = 0;
@@ -966,34 +977,35 @@ export class BattleEngine {
       }
     }
 
-    // High-density StagePhase_v8.9 wave spawning (adaptive caps protect mobile FPS)
+    // High-density StagePhase_v8.9 wave spawning with authentic breather rhythm after surges
+    if (this.surgeBreatherTimer > 0) this.surgeBreatherTimer = Math.max(0, this.surgeBreatherTimer - dt);
     this.spawnTimer -= dt;
     const maxEnemies = this.bossSpawned
       ? this.perfTier === 'low'
-        ? 38
-        : 50
+        ? 32
+        : 44
       : this.perfTier === 'low'
         ? 80
         : this.perfTier === 'balanced'
           ? 105
-          : 150;
+          : 145;
     const progress = Math.min(1, this.elapsedSec / this.floor.durationSec);
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
-      const batch = this.bossSpawned
-        ? 3
-        : 3 + Math.floor(progress * 5) + (this.floor.isChaos ? 2 : 0);
+      const batch = this.bossSpawned ? 2 : 3 + Math.floor(progress * 4);
       for (let i = 0; i < batch && this.enemies.length < maxEnemies; i++) {
-        this.spawnEnemy(Math.random() < 0.04);
+        this.spawnEnemy(!this.bossSpawned && Math.random() < 0.04);
       }
-      this.spawnTimer = this.bossSpawned ? 1.35 : Math.max(0.24, 0.68 - progress * 0.42);
+      const baseDelay = this.bossSpawned ? 1.65 : Math.max(0.28, 0.72 - progress * 0.4);
+      this.spawnTimer = this.surgeBreatherTimer > 0 && !this.bossSpawned ? baseDelay * 2.2 : baseDelay;
     }
 
-    // Periodic StagePhase Horde Surge: 360-degree ambush ring every ~15.5s
+    // Periodic StagePhase Horde Surge: 360-degree ambush ring every 18s followed by 3.5s breather
     this.surgeTimer -= dt;
     if (this.surgeTimer <= 0 && !this.bossSpawned) {
-      this.surgeTimer = 15.5;
-      const surgeCount = this.perfTier === 'low' ? 10 : this.isMobile ? 14 : 18;
-      const room = Math.max(4, maxEnemies - this.enemies.length + 6);
+      this.surgeTimer = 18.0;
+      this.surgeBreatherTimer = 3.5;
+      const surgeCount = this.perfTier === 'low' ? 10 : this.isMobile ? 13 : 16;
+      const room = Math.max(4, maxEnemies - this.enemies.length + 4);
       const count = Math.min(surgeCount, room);
       for (let i = 0; i < count; i++) {
         const ang = (i * Math.PI * 2) / count + (Math.random() - 0.5) * 0.14;
@@ -1006,7 +1018,7 @@ export class BattleEngine {
     if (this.eliteTimer <= 0 && !this.bossSpawned) {
       const eliteCount = this.floor.floor >= 10 || this.floor.isChaos ? 2 : 1;
       for (let i = 0; i < eliteCount; i++) this.spawnEnemy(true);
-      this.eliteTimer = 10.5;
+      this.eliteTimer = 11.5;
     }
 
     // Update enemies
@@ -1034,7 +1046,8 @@ export class BattleEngine {
     }
     const count = 2 + Math.floor(hammerSk.level / 2);
     const rad = hammerSk.def.baseRadius + hammerSk.level * 6;
-    const dmg = hammerSk.def.baseDamage * (1 + (hammerSk.level - 1) * 0.24) * 0.42;
+    const milestoneMult = hammerSk.level >= 10 ? 1.45 : hammerSk.level >= 8 ? 1.28 : hammerSk.level >= 5 ? 1.15 : 1.0;
+    const dmg = hammerSk.def.baseDamage * (1 + (hammerSk.level - 1) * 0.24) * milestoneMult * 0.42;
     for (let i = 0; i < count; i++) {
       const a = this.orbitAngle + (i * Math.PI * 2) / count;
       const hx = this.px + Math.cos(a) * rad;
@@ -1108,8 +1121,15 @@ export class BattleEngine {
     return best;
   }
 
-  private rollDamage(baseDmg: number, element: ElementType, eff: ComputedHeroStats, target: EnemyEntity): { amount: number; isCrit: boolean } {
+  private rollDamage(
+    baseDmg: number,
+    element: ElementType,
+    eff: ComputedHeroStats,
+    target: EnemyEntity,
+    isSkill = false,
+  ): { amount: number; isCrit: boolean } {
     let dmg = baseDmg * (eff.attackPower / 26);
+    if (isSkill && eff.skillDamageBonus > 0) dmg *= 1 + eff.skillDamageBonus / 100;
     if (eff.legendaryEffects.has('blood_magic')) dmg *= 1.25;
     if (element === 'fire' && eff.legendaryEffects.has('phoenix_cdr')) dmg *= 1.35;
     if (element === 'lightning' && eff.legendaryEffects.has('chain_split')) dmg *= 1.3;
@@ -1128,7 +1148,7 @@ export class BattleEngine {
 
   private damageEnemy(target: EnemyEntity, baseDmg: number, element: ElementType, eff: ComputedHeroStats, skillId?: string, knockback = 0) {
     if (target.hp <= 0) return;
-    const { amount, isCrit } = this.rollDamage(baseDmg, element, eff, target);
+    const { amount, isCrit } = this.rollDamage(baseDmg, element, eff, target, Boolean(skillId));
     target.hp -= amount;
     target.hitFlash = 0.1;
 
@@ -1386,7 +1406,7 @@ export class BattleEngine {
           color: heroDef.accentColor,
           life: 0.85,
           maxLife: 0.85,
-          pierce: 1,
+          pierce: 1 + eff.extraPierce,
           hitIds: new Set(),
           kind: 'bolt',
         });
@@ -1396,7 +1416,8 @@ export class BattleEngine {
 
   private castActiveSkill(sk: ActiveSkillInstance, eff: ComputedHeroStats) {
     this.heroAttackAnimTimer = Math.max(this.heroAttackAnimTimer, 0.24);
-    const lvScale = 1 + (sk.level - 1) * 0.24;
+    const milestoneMult = sk.level >= 10 ? 1.45 : sk.level >= 8 ? 1.28 : sk.level >= 5 ? 1.15 : 1.0;
+    const lvScale = (1 + (sk.level - 1) * 0.24) * milestoneMult;
     const dmg = sk.def.baseDamage * lvScale;
     const extraProj = eff.legendaryEffects.has('extra_projectile') ? 1 : 0;
     const target = this.findNearestEnemy(460);
@@ -1418,7 +1439,7 @@ export class BattleEngine {
           color: sk.def.color,
           life: 0.9,
           maxLife: 0.9,
-          pierce: b === 'ice_arrow' ? 3 : 1,
+          pierce: (b === 'ice_arrow' ? 3 : 1) + eff.extraPierce,
           hitIds: new Set(),
           kind: b === 'ice_arrow' ? 'ice_arrow' : b === 'rage_light' ? 'rage_light' : 'dagger',
           skillId: sk.def.id,
@@ -1658,8 +1679,8 @@ export class BattleEngine {
     const kinds: EnemyEntity['kind'][] = ['skeleton', 'imp', 'crawler', 'wraith', 'golem'];
     const kind = kinds[Math.floor(Math.random() * Math.min(kinds.length, 2 + Math.floor(this.floor.act * 0.7)))];
     const baseHp = 42 * this.floor.hpScale * (1 + this.elapsedSec / 75);
-    const hp = Math.round(baseHp * (isElite ? 6.5 : kind === 'golem' ? 1.8 : kind === 'crawler' ? 0.7 : 1.0));
-    const speed = (isElite ? 96 : kind === 'crawler' ? 132 : kind === 'golem' ? 72 : 100) * (1 + Math.min(0.45, this.floor.floor * 0.016));
+    const floorSpeedMult = this.floor.chaosMoveSpeedRate ?? 1 + Math.min(0.45, this.floor.floor * 0.016);
+    const speed = (isElite ? 96 : kind === 'crawler' ? 132 : kind === 'golem' ? 72 : 100) * floorSpeedMult;
 
     const palette: Record<EnemyEntity['kind'], [string, string]> = {
       skeleton: ['#d6d3d1', '#94a3b8'],
@@ -1678,6 +1699,12 @@ export class BattleEngine {
       4: ['mon_310', 'mon_314', 'mon_402', 'mon_502'],
       5: ['mon_317', 'mon_318', 'mon_404', 'mon_902'],
       6: ['mon_314', 'mon_502', 'mon_802', 'mon_902'],
+      7: [
+        'mon_102', 'mon_104', 'mon_202', 'mon_302', 'mon_304',
+        'mon_306', 'mon_308', 'mon_310', 'mon_314', 'mon_317',
+        'mon_318', 'mon_401', 'mon_402', 'mon_404', 'mon_406',
+        'mon_502', 'mon_602', 'mon_702', 'mon_802', 'mon_902',
+      ],
     };
     const elitePool = ['mon_301_Elite', 'mon_501_Elite', 'mon_801_Elite'];
     const pool = actSpritePools[this.floor.act] || ['mon_302', 'mon_102', 'mon_401', 'mon_502'];
@@ -1809,6 +1836,14 @@ export class BattleEngine {
       const dx = this.px - e.x;
       const dy = this.py - e.y;
       const dist = Math.max(1, Math.hypot(dx, dy));
+      // Reposition distant offscreen stragglers so active cap is never wasted
+      if (!e.isBoss && dist > 960) {
+        const wrapAng = this.facingAngle + (Math.random() - 0.5) * 1.8;
+        const wrapDist = 470 + Math.random() * 80;
+        e.x = this.px + Math.cos(wrapAng) * wrapDist;
+        e.y = this.py + Math.sin(wrapAng) * wrapDist;
+        continue;
+      }
       const spd = e.speed * (e.slowTimer > 0 ? 0.55 : 1);
       const isRangedCaster = !e.isBoss && RANGED_CASTER_KEYS.has(e.spriteKey);
       if (!isRangedCaster || dist > 205) {
@@ -2326,7 +2361,7 @@ export class BattleEngine {
           if (this.xp >= this.xpToNext) {
             this.xp -= this.xpToNext;
             this.level += 1;
-            this.xpToNext = Math.round(8 * Math.pow(1.22, Math.min(28, this.level - 1)) + Math.max(0, this.level - 28) * 140);
+            this.xpToNext = getHeroExpToNext(this.level);
             towerAudio.playSfx('SkillUp', 0);
             this.paused = true;
             this.callbacks.onLevelUpChoices(this.rollSkillChoices(), this.rerollsLeft, this.banishesLeft, this.blessesLeft);

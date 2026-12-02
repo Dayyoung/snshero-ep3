@@ -100,30 +100,115 @@ export function getRuneDef(id: RuneId): RuneDef {
   return RUNES.find((r) => r.id === id) || RUNES[0];
 }
 
+export interface RunewordDef {
+  id: string;
+  runes: [RuneId, RuneId];
+  nameKo: string;
+  nameEn: string;
+  descKo: string;
+  descEn: string;
+  bonuses: {
+    skillDamagePct?: number;
+    extraPierce?: number;
+    cooldownReduction?: number;
+    attackSpeed?: number;
+    critDamage?: number;
+    lifesteal?: number;
+    maxHpPct?: number;
+    armorPct?: number;
+    critChance?: number;
+    attackPowerPct?: number;
+    moveSpeed?: number;
+  };
+}
+
+export const RUNEWORD_SETS: RunewordDef[] = [
+  {
+    id: 'rw_hellfire',
+    runes: ['ruby', 'chaos'],
+    nameKo: '지옥불 각성',
+    nameEn: 'Hellfire Awakening',
+    descKo: '스킬 피해 +35%, 모든 투사체 관통 +1',
+    descEn: 'Skill Damage +35%, All Projectiles Pierce +1',
+    bonuses: { skillDamagePct: 35, extraPierce: 1 },
+  },
+  {
+    id: 'rw_astral',
+    runes: ['sapphire', 'topaz'],
+    nameKo: '성좌의 폭풍',
+    nameEn: 'Astral Tempest',
+    descKo: '재사용 대기시간 -12%, 공격 속도 +22%',
+    descEn: 'Cooldown Reduction +12%, Attack Speed +22%',
+    bonuses: { cooldownReduction: 12, attackSpeed: 22 },
+  },
+  {
+    id: 'rw_crimson',
+    runes: ['ruby', 'emerald'],
+    nameKo: '핏빛 수확',
+    nameEn: 'Crimson Harvest',
+    descKo: '치명타 피해 +35%, 생명력 흡수 +2.5%',
+    descEn: 'Crit Damage +35%, Lifesteal +2.5%',
+    bonuses: { critDamage: 35, lifesteal: 2.5 },
+  },
+  {
+    id: 'rw_immortal',
+    runes: ['diamond', 'amethyst'],
+    nameKo: '불멸의 성채',
+    nameEn: 'Immortal Aegis',
+    descKo: '최대 생명력 +28%, 방어력 +25%',
+    descEn: 'Max HP +28%, Armor +25%',
+    bonuses: { maxHpPct: 28, armorPct: 25 },
+  },
+  {
+    id: 'rw_thunderlord',
+    runes: ['topaz', 'chaos'],
+    nameKo: '뇌제의 권능',
+    nameEn: 'Thunderlord Decree',
+    descKo: '치명타 확률 +10%, 총 공격력 +25%',
+    descEn: 'Crit Chance +10%, Attack Power +25%',
+    bonuses: { critChance: 10, attackPowerPct: 25 },
+  },
+  {
+    id: 'rw_frost_shadow',
+    runes: ['emerald', 'sapphire'],
+    nameKo: '서리 그림자',
+    nameEn: 'Frost Shadow',
+    descKo: '이동 속도 +15%, 스킬 피해 +25%',
+    descEn: 'Move Speed +15%, Skill Damage +25%',
+    bonuses: { moveSpeed: 15, skillDamagePct: 25 },
+  },
+];
+
+export function findActiveRuneword(socketedRunes: RuneId[]): RunewordDef | undefined {
+  if (!socketedRunes || socketedRunes.length < 2) return undefined;
+  const set = new Set(socketedRunes);
+  return RUNEWORD_SETS.find((rw) => set.has(rw.runes[0]) && set.has(rw.runes[1]));
+}
+
 export const ALTAR_UPGRADES: AltarUpgradeDef[] = [
   {
     id: 'vitality',
     nameKo: '생명의 성배',
     nameEn: 'Chalice of Vitality',
-    descKo: '최대 생명력 영구 증가',
-    descEn: 'Permanently increases Max Health',
+    descKo: '최대 생명력 +28 및 총 생명력 +4%/Lv 영구 증가',
+    descEn: '+28 Max HP & +4% Total HP/Lv permanently',
     stat: 'maxHp',
     perLevel: 28,
-    maxLevel: 30,
+    maxLevel: 50,
     baseCost: 80,
-    costGrowth: 1.24,
+    costGrowth: 1.2,
   },
   {
     id: 'might',
     nameKo: '파괴의 제단',
     nameEn: 'Altar of Might',
-    descKo: '기본 공격력 영구 증가',
-    descEn: 'Permanently increases Attack Power',
+    descKo: '기본 공격력 +5 및 총 공격력 +4%/Lv 영구 증가',
+    descEn: '+5 Attack Power & +4% Total Attack/Lv permanently',
     stat: 'attackPower',
     perLevel: 5,
-    maxLevel: 30,
+    maxLevel: 50,
     baseCost: 100,
-    costGrowth: 1.25,
+    costGrowth: 1.2,
   },
   {
     id: 'haste',
@@ -471,13 +556,14 @@ export function generateEquipment(
     else rarity = 'common';
   }
 
-  const tierIdx = Math.min(4, Math.floor((itemLevel - 1) / 5));
+  const tierIdx = Math.min(4, Math.floor((itemLevel - 1) / 6));
   const rMult = RARITY_MULT[rarity];
-  const lvScale = 1 + (itemLevel - 1) * 0.18;
+  // Authentic exponential item-level curve (matches Chaos/Monster power progression up to Lv.41+)
+  const lvScale = Math.pow(1.135, Math.max(0, itemLevel - 1));
 
   const baseVal =
     cfg.primaryStat === 'attackSpeed' || cfg.primaryStat === 'moveSpeed' || cfg.primaryStat === 'critChance'
-      ? Number((cfg.baseScale * (1 + tierIdx * 0.35) * rMult).toFixed(1))
+      ? Number((cfg.baseScale * (1 + tierIdx * 0.38 + Math.min(1.8, (itemLevel - 1) * 0.035)) * rMult).toFixed(1))
       : Math.round(cfg.baseScale * lvScale * rMult);
 
   const affixCount = rarity === 'common' ? 0 : rarity === 'magic' ? 2 : rarity === 'rare' ? 3 : 4;

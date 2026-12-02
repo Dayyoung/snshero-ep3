@@ -240,6 +240,8 @@ export interface FloorDef {
   monsterLevel: number;
   hpScale: number;
   dmgScale: number;
+  chaosMoveSpeedRate?: number;
+  allResHandicap?: number;
   goldMult: number;
   dropLvMin: number;
   dropLvMax: number;

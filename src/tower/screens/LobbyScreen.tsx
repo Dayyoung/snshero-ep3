@@ -25,7 +25,7 @@ import { TowerIcon } from '../components/TowerIcon';
 import { FLOORS, getChaosFloorDef, getFloorDef } from '../data/floors';
 import { HEROES, getHeroDef } from '../data/heroes';
 import { ELEMENT_LABELS, RARITY_LABELS, SLOT_LABELS, formatAffixText, tr } from '../data/i18n';
-import { ALTAR_UPGRADES, RUNES, generateEquipment, getAltarUpgradeCost, getRuneDef } from '../data/items';
+import { ALTAR_UPGRADES, RUNES, findActiveRuneword, generateEquipment, getAltarUpgradeCost, getRuneDef } from '../data/items';
 import { computeHeroStats, createShopStock } from '../storage';
 import { towerAudio } from '../audio';
 import {
@@ -879,7 +879,14 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                                     {lang === 'ko' ? eq.nameKo : eq.nameEn}
                                   </div>
                                   <div className="text-[10px] text-stone-300 truncate">
-                                    {formatAffixText(eq.baseStat.stat, eq.baseStat.value * (1 + eq.enhanceLevel * 0.12), eq.baseStat.isPercent, lang)}
+                                    {formatAffixText(
+                                      eq.baseStat.stat,
+                                      eq.baseStat.isPercent
+                                        ? eq.baseStat.value * (1 + eq.enhanceLevel * 0.05)
+                                        : eq.baseStat.value * Math.pow(1.14, eq.enhanceLevel),
+                                      eq.baseStat.isPercent,
+                                      lang,
+                                    )}
                                   </div>
                                 </>
                               ) : (
@@ -1081,11 +1088,26 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                                 </div>
                                 <div className="text-[11px] text-stone-300 truncate">
                                   Lv.{eq.level} · {SLOT_LABELS[eq.slot][lang]} ·{' '}
-                                  {formatAffixText(eq.baseStat.stat, eq.baseStat.value, eq.baseStat.isPercent, lang)}
+                                  {formatAffixText(
+                                    eq.baseStat.stat,
+                                    eq.baseStat.isPercent
+                                      ? eq.baseStat.value * (1 + eq.enhanceLevel * 0.05)
+                                      : eq.baseStat.value * Math.pow(1.14, eq.enhanceLevel),
+                                    eq.baseStat.isPercent,
+                                    lang,
+                                  )}
                                 </div>
                                 {eq.sockets > 0 && (
-                                  <div className="text-[10px] text-purple-300">
+                                  <div className="text-[10px] text-purple-300 truncate">
                                     {tr(lang, '소켓', 'Sockets')}: {eq.socketedRunes.length}/{eq.sockets}
+                                    {(() => {
+                                      const rw = findActiveRuneword(eq.socketedRunes);
+                                      return rw ? (
+                                        <span className="ml-1.5 text-amber-300 font-bold">
+                                          ✦ {lang === 'ko' ? rw.nameKo : rw.nameEn}
+                                        </span>
+                                      ) : null;
+                                    })()}
                                   </div>
                                 )}
                               </div>
@@ -1566,14 +1588,16 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <div className="font-bold text-amber-200">
                 {formatAffixText(
                   inspectItem.item.baseStat.stat,
-                  inspectItem.item.baseStat.value * (1 + inspectItem.item.enhanceLevel * 0.12),
+                  inspectItem.item.baseStat.isPercent
+                    ? inspectItem.item.baseStat.value * (1 + inspectItem.item.enhanceLevel * 0.05)
+                    : inspectItem.item.baseStat.value * Math.pow(1.14, inspectItem.item.enhanceLevel),
                   inspectItem.item.baseStat.isPercent,
                   lang,
                 )}
               </div>
               {inspectItem.item.affixes.map((af, idx) => (
                 <div key={idx} className="text-sky-300">
-                  • {formatAffixText(af.stat, af.value, af.isPercent, lang)}
+                  • {formatAffixText(af.stat, af.isPercent ? af.value : af.value * (1 + inspectItem.item.enhanceLevel * 0.06), af.isPercent, lang)}
                 </div>
               ))}
               {inspectItem.item.legendaryPower && (
@@ -1589,6 +1613,20 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 <div className="text-xs font-bold text-purple-300 mb-2">
                   {tr(lang, '룬 소켓', 'Rune Sockets')} ({inspectItem.item.socketedRunes.length}/{inspectItem.item.sockets})
                 </div>
+                {(() => {
+                  const activeRw = findActiveRuneword(inspectItem.item.socketedRunes);
+                  if (!activeRw) return null;
+                  return (
+                    <div className="mb-2 px-2.5 py-1.5 rounded bg-amber-950/60 border border-amber-500/60 text-xs">
+                      <div className="font-black text-amber-300">
+                        ✦ {tr(lang, '룬워드 발동', 'Runeword Active')}: {lang === 'ko' ? activeRw.nameKo : activeRw.nameEn}
+                      </div>
+                      <div className="text-[11px] text-amber-100 mt-0.5">
+                        {lang === 'ko' ? activeRw.descKo : activeRw.descEn}
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div className="flex flex-wrap gap-2 mb-2">
                   {inspectItem.item.socketedRunes.map((rid, i) => {
                     const r = getRuneDef(rid);

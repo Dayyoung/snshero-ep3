@@ -1,4 +1,4 @@
-import { ALTAR_UPGRADES, createStarterWeapon, generateEquipment, getRuneDef } from './data/items';
+import { ALTAR_UPGRADES, createStarterWeapon, findActiveRuneword, generateEquipment, getRuneDef } from './data/items';
 import { getHeroDef } from './data/heroes';
 import { AltarStatKey, EquipItem, HeroId, StatKey, TowerSaveData } from './types';
 
@@ -146,6 +146,9 @@ export interface ComputedHeroStats {
   int: number;
   vit: number;
   combatPower: number;
+  skillDamageBonus: number;
+  extraPierce: number;
+  activeRunewords: string[];
   legendaryEffects: Set<string>;
 }
 
@@ -191,18 +194,44 @@ export function computeHeroStats(save: TowerSaveData, passives: Record<string, n
     }
   }
 
-  // 3. Equipment + Enhancement + Socketed Runes
+  // 3. Equipment + Enhancement + Socketed Runes + 2-Rune Runeword Sets (RuneSetList_v1.4)
   const legendaryEffects = new Set<string>();
+  const activeRunewords: string[] = [];
+  let skillDamageBonus = 0;
+  let extraPierce = 0;
+  let rwAttackPowerPct = 0;
+  let rwMaxHpPct = 0;
+  let rwArmorPct = 0;
+
   const equippedList = Object.values(save.equipped).filter(Boolean) as EquipItem[];
   for (const item of equippedList) {
-    const enhMult = 1 + (item.enhanceLevel || 0) * 0.12;
-    acc[item.baseStat.stat] += item.baseStat.value * enhMult;
+    const enhLv = item.enhanceLevel || 0;
+    const enhMult = Math.pow(1.14, enhLv);
+    const affixEnhMult = 1 + enhLv * 0.06;
+    acc[item.baseStat.stat] += item.baseStat.isPercent
+      ? item.baseStat.value * (1 + enhLv * 0.05)
+      : item.baseStat.value * enhMult;
     for (const af of item.affixes) {
-      acc[af.stat] += af.value;
+      acc[af.stat] += af.isPercent ? af.value : af.value * affixEnhMult;
     }
     for (const runeId of item.socketedRunes || []) {
       const r = getRuneDef(runeId);
       acc[r.stat] += r.value;
+    }
+    const rw = findActiveRuneword(item.socketedRunes || []);
+    if (rw) {
+      activeRunewords.push(rw.id);
+      if (rw.bonuses.skillDamagePct) skillDamageBonus += rw.bonuses.skillDamagePct;
+      if (rw.bonuses.extraPierce) extraPierce += rw.bonuses.extraPierce;
+      if (rw.bonuses.cooldownReduction) acc.cooldownReduction += rw.bonuses.cooldownReduction;
+      if (rw.bonuses.attackSpeed) acc.attackSpeed += rw.bonuses.attackSpeed;
+      if (rw.bonuses.critDamage) acc.critDamage += rw.bonuses.critDamage;
+      if (rw.bonuses.lifesteal) acc.lifesteal += rw.bonuses.lifesteal;
+      if (rw.bonuses.maxHpPct) rwMaxHpPct += rw.bonuses.maxHpPct;
+      if (rw.bonuses.armorPct) rwArmorPct += rw.bonuses.armorPct;
+      if (rw.bonuses.critChance) acc.critChance += rw.bonuses.critChance;
+      if (rw.bonuses.attackPowerPct) rwAttackPowerPct += rw.bonuses.attackPowerPct;
+      if (rw.bonuses.moveSpeed) acc.moveSpeed += rw.bonuses.moveSpeed;
     }
     if (item.legendaryPower) {
       legendaryEffects.add(item.legendaryPower.effectKey);
@@ -212,23 +241,30 @@ export function computeHeroStats(save: TowerSaveData, passives: Record<string, n
   // 4. In-run passive skills (handled dynamically in BattleEngine, or passed in)
   void passives;
 
-  // Apply Main Stat & Vitality scaling (authentic Tower of Babel 1% attack power per main stat!)
+  // Apply Main Stat, Vitality, Altar %-amplification & Runeword multipliers
   const mainStatVal = acc[hero.mainStat];
   const vitBonusHp = (acc.vit - hero.baseStats.vit) * 8;
-  const maxHp = Math.round(acc.maxHp + vitBonusHp);
+  const altarHpMult = 1 + (save.altarLevels.vitality || 0) * 0.04 + rwMaxHpPct / 100;
+  const altarAtkMult = 1 + (save.altarLevels.might || 0) * 0.04 + rwAttackPowerPct / 100;
+  const maxHp = Math.round((acc.maxHp + vitBonusHp) * altarHpMult);
   const maxMp = Math.round(acc.maxMp + (acc.int - hero.baseStats.int) * 3);
-  const attackPower = Math.round(acc.attackPower * (1 + mainStatVal * 0.012));
+  const attackPower = Math.round(acc.attackPower * (1 + mainStatVal * 0.012) * altarAtkMult);
   const moveSpeed = Math.round(hero.baseStats.moveSpeed * (1 + acc.moveSpeed / 100));
-  const critChance = Math.min(85, Number(acc.critChance.toFixed(1)));
+  const critChance = Math.min(90, Number(acc.critChance.toFixed(1)));
   const critDamage = Math.round(acc.critDamage);
-  const cooldownReduction = Math.min(55, Number(acc.cooldownReduction.toFixed(1)));
-  const armor = Math.round(acc.armor);
+  const cooldownReduction = Math.min(60, Number(acc.cooldownReduction.toFixed(1)));
+  const armor = Math.round(acc.armor * (1 + rwArmorPct / 100));
 
   const combatPower = Math.round(
-    attackPower * (1 + acc.attackSpeed / 100) * (1 + (critChance / 100) * ((critDamage - 100) / 100)) * 3.2 +
+    attackPower *
+      (1 + acc.attackSpeed / 100) *
+      (1 + skillDamageBonus / 140) *
+      (1 + (critChance / 100) * ((critDamage - 100) / 100)) *
+      3.2 +
       maxHp * 0.35 +
       armor * 2.5 +
-      legendaryEffects.size * 180,
+      legendaryEffects.size * 180 +
+      activeRunewords.length * 320,
   );
 
   return {
@@ -253,6 +289,9 @@ export function computeHeroStats(save: TowerSaveData, passives: Record<string, n
     int: Math.round(acc.int),
     vit: Math.round(acc.vit),
     combatPower,
+    skillDamageBonus,
+    extraPierce,
+    activeRunewords,
     legendaryEffects,
   };
 }
