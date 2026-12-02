@@ -2724,3 +2724,13 @@
 - **검증 및 빌드**:
   - `love.js` 리패키징 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 가드 6종 적용 및 `npm run build` 성공 (`10.07s`)
   - Chrome 실측(`?lang=ko&autoplay=1`, 55s 주행): Wave 4/10 진행(`5/5` 유닛, 코어 `1/8`, 5/5 HP), **119.7 FPS**(`avgMs: 8.4`, `p95Ms: 9.6`, `maxMs: 10.6`), 콘솔 에러 0건 확인
+
+---
+## [2026-12-02 14:19 KST] 슬롯바운드(`/slot.html`) 자동플레이 9웨이브 극복 보너스(스핀+골드) · 클리어 시 Stage 2 직행 전환 & 상태 HUD 추가
+- **원인 진단 & 수정 (`main.lua` → [game.data](public/slot-runtime/game.data))**:
+  - **재도전 스핀/골드 누적 극복 스케일링 강화**: 재시도 시 `coins += retries * 1000`, `jungsu += retries * 3`뿐만 아니라 `spinsLeft`/`freeSpinCredits += retries * 3`(및 이후 웨이브 준비마다 `+retries * 2` 스핀 · `+retries * 500` 골드)를 추가 지급해 9~10웨이브를 실제로 돌파할 수 있도록 개선
+  - **클리어(`gameClear`) 시 Stage 1 → Stage 2 직행 전환**: Easy 클리어 후 같은 Stage 1 Normal로 재진입해 1웨이브로 보였던 동작을 변경해 `markDifficultyCleared(curStage, 2)`까지 함께 해금한 뒤 `curStage < 6`이면 `curStage + 1` 다음 스테이지로 직행(`startMenuPlayTransition(nextStage, nextDiff)`)
+  - **자동플레이 상태 HUD 배지 추가 (`love.draw`)**: `_G.__sbAutoPlay == true`일 때 좌상단에 `AUTO S<stage>-D<diff> W<wave> | Retry:<retries> (+<gold>G)` 배지를 표시해 현재 스테이지·난이도·웨이브·재도전 횟수를 즉시 확인 가능
+- **검증 및 빌드**:
+  - `love.js` 리패키징 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 가드 6종 적용 및 `npm run build` 성공 (`11.50s`)
+  - Chrome 실측(`?lang=ko&autoplay=1`, 20s 주행): `AUTO S1-D1 W1 | Retry:0 (+0G)` HUD 정상 표시, Wave 2 진행(`4/5` 유닛, 코어 `1/8`), **120.8 FPS**(`avgMs: 8.3`, `p95Ms: 9.8`, `maxMs: 10.2`), 콘솔 에러 0건 확인
