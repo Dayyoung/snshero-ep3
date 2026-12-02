@@ -2773,3 +2773,14 @@
 - **검증 및 빌드**:
   - `love.js` 리패키징 + 6종 패치 및 `npm run build` 성공 (`10.37s`)
   - Chrome 실측(`?lang=ko&autoplay=1`, 30s 주행): `Module.HEAP8.length === 805306368` (768 MB), Wave 3 `VICTORY!` 진행, **120.8 FPS**(`avgMs: 8.3`, `p95Ms: 10.9`, `maxMs: 13.7`), 콘솔 에러 0건 확인
+
+---
+## [2026-12-02 17:32 KST] 슬롯바운드(`/slot.html`) Stage 5 WASM `memory access out of bounds` (`wasm-function[7058]`/`7086`) 수정 & 원격 푸시 완료
+- **원인 진단 & 수정 (`main.lua` → [game.data](public/slot-runtime/game.data))**:
+  - 스테이지 5 진입 시 `ensureStage5Bgm()`가 ID3v2.4 태그가 포함된 `src/audio/soundtrack/stage5.mp3` 스트림을 여는 동시에 이전 `Stage1..4Bgm` 스트림이 해제되지 않고 누적되면서 `love.wasm` OpenAL/MP3 스트리밍 서브시스템(`wasm-function[7058]` / `7086`)에서 `memory access out of bounds` 발생 확인
+  - `stage1..6.mp3`를 `ffmpeg`(`vorbis -strict -2 -q:a 2`, `-map_metadata -1`)로 무메타데이터 `stage1..6.ogg`(`1.1~1.8 MB`)로 일괄 변환해 MP3 스트림 제거
+  - `ensureStreamingBgm`에서 스테이지 BGM(`Stage1Bgm..Stage6Bgm`) 로드 전 다른 비활성 스테이지 BGM 스트림을 즉시 `stop()` 및 `:release()`하고 `s.src = nil` 처리해 동시 오픈 스트림 수 제한
+- **검증 · 빌드 · 배포**:
+  - `love.js` (`-m 805306368`) 리패키징 + WebGL `bufferData(STREAM_DRAW)`·OpenAL 가드 6종 적용, [game.data](public/slot-runtime/game.data) 내 `stage1..6.ogg` (`OggS`) 확인, `npm run build` 성공 (`11.31s`)
+  - Chrome 실측(`?lang=ko&autoplay=1`): 768 MB(`805306368`) 힙, Wave 2 진행(`1/8` 코어), **120.4 FPS**(`avgMs: 8.3`, `p95Ms: 9.3`, `maxMs: 10.1`), 콘솔 에러 0건 확인
+  - 사용자 `/git-push` 요청에 따라 로컬 커밋 후 `git push origin main` 수행
