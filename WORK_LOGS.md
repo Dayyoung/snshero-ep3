@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-03 08:56 KST] [SNSHero: Kadan's Journey EP38 "Three Silk Seals" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
+- **작업 내용**:
+  - Google Flow(`Nano Banana 2.1` 16:9 키프레임 20/20 전수 생성 + `Veo 3.1 - Lite` 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드(`cut16..19` 이어하기 재개 완료) 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
+  - `render_overlays.py` -> `assemble_drama.py` -> `build_shorts.py` 파이프라인으로 `16:9` 본편([SNSHero_EP38_Three_Silk_Seals_EN.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep38_en/SNSHero_EP38_Three_Silk_Seals_EN.mp4), `1920x1080`, `30fps`, `132.03s`, `201,875,310 B`) 및 `9:16` 쇼츠([SNSHero_EP38_Three_Silk_Seals_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep38_en/SNSHero_EP38_Three_Silk_Seals_EN_shorts.mp4), `1080x1920`, `30fps`, `132.03s`, `142,980,818 B`) 렌더링.
+  - `ffprobe` · `ffmpeg volumedetect`(본편/쇼츠 모두 `decode_errs=0`, 평균 `-19.0 dB`, 최대 `-1.0 dB`) · 접촉 시트([verify_contact_full_ep38.jpg](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep38_en/verify_contact_full_ep38.jpg)) 및 쇼츠 4프레임 시각 검수 완료(텍스트·자막·말풍선 0건).
+- **YouTube 공개 배포 및 재생목록 검증 (EP01~EP38)**:
+  - **본편 (16:9)**: `https://youtu.be/iyxTWNcXLv0` (`public`, 댓글 `UgzSaBpcCyGDeEkM_Nl4AaABAg`, 본편 재생목록 `PLaC0BkxD80Nk` 38/38 `[00]..[37]` 전원 `public` 오름차순 검증).
+  - **쇼츠 (9:16)**: `https://www.youtube.com/shorts/RJ5WEs19B3Q` (`public`, 댓글 `UgyU9gqbpH9Xhs2EENh4AaABAg`, 쇼츠 재생목록 `PLZY8bsYRl0sc` `[37]` 추가·`public`; 기존 pos 25 `_fPjqQfUhlk`는 YouTube 측 `Deleted video` 상태, 나머지 37개 전원 `public`).
+
 ## [2026-12-03 05:58 KST] [SNSHero: Kadan's Journey EP37 "War of the Conqueror King" 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 완료]
 - **작업 내용**:
   - Google Flow(`Nano Banana 2.1` 16:9 키프레임 20/20 전수 생성 + `Veo 3.1 - Lite` 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드(`cut18`/`cut19` 이어하기 재개 완료) 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
