@@ -2685,3 +2685,15 @@
 - **검증 및 빌드**:
   - `love.js` 리패키징(WebGL `bufferData(STREAM_DRAW)`·OpenAL 가드) 및 `npm run build` 성공 (`12.59s`)
   - Chrome 실측(`?lang=ko&autoplay=1`): 수동 조작 없이 **Wave 1~6 연속 돌파 후 Wave 7/10 진입** 확인 (유닛 `5/5`, 코어 `2/8`, 유물 2종 구매, **120.1 FPS**, `avgMs: 8.3`, `p95Ms: 10.3`, `maxMs: 11.0`, 콘솔 에러 0건)
+
+---
+## [2026-12-02 11:34 KST] 슬롯바운드(`/slot.html`) 자동플레이 패배 시 누적 극복 보너스(+1000G/+3정수×재시도) & `"restart"` 루프 구현
+- **게임오버 액션 버그 수정 (`main.lua` → [game.data](public/slot-runtime/game.data))**:
+  - `main.lua:31089` 실제 처리 분기가 `"restart"`임에도 기존 자동플레이가 `"replay"`를 설정해 패배 후 재도전이 동작하지 않던 문제를 `ui.pendingGameOverAction = "restart"`로 수정
+- **패배 후 누적 보너스 극복 & 재도전 루프 추가 (자동플레이 ON 한정)**:
+  - 패배(`battlefield.gameOver and not battlefield.gameClear`) 시 `_G.__sbAutoRetryCount`를 1씩 증가시키고 `_autoRetryBonusPending = true` 설정 후 `"restart"` 트리거
+  - 승리(`battlefield.gameClear`) 또는 자동플레이 OFF(`F8`) 시 누적 카운터·플래그 초기화
+  - 재시작된 런 진입 직후(`slotBgAnim.state == "done"` 확인 후) `bonusGold = retryCount * 1000`, `bonusJungsu = retryCount * 3`을 코인/정수 잔액과 팝업에 지급해 10웨이브 보스를 단계적으로 극복 가능하도록 구현
+- **검증 및 빌드**:
+  - `love.js` 리패키징 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 가드 6종 적용 및 `npm run build` 성공 (`21.71s`)
+  - Chrome 실측(`?lang=ko&autoplay=1`, 70s 주행): Wave 5/10 진행(`4/5` 유닛, 코어 `2/8`, 5/5 HP), **119.9 FPS**(`avgMs: 8.3`, `p95Ms: 9.6`, `maxMs: 10.0`), 콘솔 에러 0건 확인
