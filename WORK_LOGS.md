@@ -2734,3 +2734,12 @@
 - **검증 및 빌드**:
   - `love.js` 리패키징 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 가드 6종 적용 및 `npm run build` 성공 (`11.50s`)
   - Chrome 실측(`?lang=ko&autoplay=1`, 20s 주행): `AUTO S1-D1 W1 | Retry:0 (+0G)` HUD 정상 표시, Wave 2 진행(`4/5` 유닛, 코어 `1/8`), **120.8 FPS**(`avgMs: 8.3`, `p95Ms: 9.8`, `maxMs: 10.2`), 콘솔 에러 0건 확인
+
+---
+## [2026-12-02 15:10 KST] 슬롯바운드(`/slot.html`) 자동플레이 3개 스크롤 표시 대기 및 마우스 이동·클릭 연출 추가
+- **스크롤 선택 연출 구현 (`main.lua` → [game.data](public/slot-runtime/game.data))**:
+  - **3개 스크롤 완전 등장 대기**: `ui._coreSelect.left.done and mid.done and right.done == true`(`render.lua:5097` 동일 조건)가 될 때까지 기다린 뒤 선택 시퀀스 시작
+  - **마우스 커서 이동·호버·클릭 애니메이션 (`_autoCursorAnim`)**: `love.mouse.getPosition`을 래핑해 게임 내 픽셀 커서(`cursorImage`) 및 `tooltip.mouseX/Y`가 `0.25s` 대기 → `0.55s` 큐빅 이즈-아웃(`1-(1-p)^3`) 글라이드 이동(`love.mousemoved` 호출) → `0.35s` 호버(하이라이트/툴팁 표시) → 실제 `love.mousepressed`/`mousereleased` 클릭 순으로 선택(8/8 정원 등 미처리 시 `0.45s` 후 폴백 닫기, 연출 중 6초 워치독 일시 정지)
+- **검증 및 빌드**:
+  - `love.js` 리패키징 + WebGL `bufferData(STREAM_DRAW)`/OpenAL 가드 6종 적용 및 `npm run build` 성공 (`15.18s`)
+  - Chrome 실측(`?lang=ko&autoplay=1`): Wave 2(`0/8`) → 3개 스크롤 선택 애니메이션 완료 후 Wave 3(`1/8` 코어 장착, 유물 구매, `3/5` 유닛) 정상 진입 확인, **120.1 FPS**(`avgMs: 8.3`, `p95Ms: 9.8`, `maxMs: 9.9`), 콘솔 에러 0건
