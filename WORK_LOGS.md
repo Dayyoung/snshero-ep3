@@ -2674,3 +2674,14 @@
 - **검증 및 빌드**:
   - `love.js` 리패키징 + 6종 패치 및 `npm run build` 성공 (`10.19s`)
   - Chrome 실측(`?lang=ko&autoplay=1`): 25s 차에 코어 `1/8`·유닛 `4/5`, 50s 차에 **Wave 4 `VICTORY!`**(HP 5/5, 576 골드), 62s 차에 **코어 `2/8`·Wave `5/10` 전투 진입** 확인 (`75.2 FPS`, `avgMs: 13.3`, `p95Ms: 14.0`, `maxMs: 14.3`, 콘솔 에러 0건)
+
+---
+## [2026-12-02 11:13 KST] 슬롯바운드(`/slot.html`) 자동플레이 웨이브 6 정지 버그 수정 & 웨이브 7+ 연속 진행 검증 완료
+- **원인 진단 & 수정 (`main.lua` → [game.data](public/slot-runtime/game.data))**:
+  - **`battlefield.imprintModal` 참조 잔류 해소**: `m.active = false`만 설정해 `battlefield.imprintModal`이 non-nil로 남아 준비·전투 진입이 차단되던 버그를 `battlefield.imprintModal = nil` 명시 초기화 및 `_imprintModalResolve` 필드(`chosenSlot`, `pending`, `preview`) 완전 전달로 수정
+  - **지연/대기 코어 선택 우선 처리**: `scrollIntroAnim.countdownModalPending` 반환 이전에 `resumeDeferredCoreSelect()` 및 `CoreSelectFlow.hasPending(ui)`를 선행 처리하도록 순서 조정
+  - **`classSelect` 직접 클릭 & 규칙 검증 보강**: `autoClickVirtual` 대신 `battlefield:handleClick(vx, vy, rr, 1)` 직접 호출, `heavyweight.choiceAllowed` 검사 및 선택 카드 순환(`_classTryIdx`) 추가
+  - **흡수 후보 페어 순환 & 6초 정지 워치독**: `spawnHold` 유닛 필터링 + 후보 페어 리스트 순환(`_absorbTryIdx`)과 6초 이상 상태 정지 시 잔여 잠금(`uiLocked`, `countdownModalPending`, 모달 등)을 해제하고 전투를 재개하는 워치독 추가
+- **검증 및 빌드**:
+  - `love.js` 리패키징(WebGL `bufferData(STREAM_DRAW)`·OpenAL 가드) 및 `npm run build` 성공 (`12.59s`)
+  - Chrome 실측(`?lang=ko&autoplay=1`): 수동 조작 없이 **Wave 1~6 연속 돌파 후 Wave 7/10 진입** 확인 (유닛 `5/5`, 코어 `2/8`, 유물 2종 구매, **120.1 FPS**, `avgMs: 8.3`, `p95Ms: 10.3`, `maxMs: 11.0`, 콘솔 에러 0건)
