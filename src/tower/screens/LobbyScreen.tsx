@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Flame,
   Shield,
@@ -20,12 +20,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpDown,
+  Bot,
 } from 'lucide-react';
+import { AutoPitStopState } from '../TowerApp';
 import { TowerIcon } from '../components/TowerIcon';
 import { FLOORS, getChaosFloorDef, getFloorDef } from '../data/floors';
 import { HEROES, getHeroDef } from '../data/heroes';
 import { ELEMENT_LABELS, RARITY_LABELS, SLOT_LABELS, formatAffixText, tr } from '../data/i18n';
-import { ALTAR_UPGRADES, RUNES, findActiveRuneword, generateEquipment, getAltarUpgradeCost, getRuneDef } from '../data/items';
+import { ALTAR_UPGRADES, RUNES, RUNEWORD_SETS, findActiveRuneword, generateEquipment, getAltarUpgradeCost, getRuneDef } from '../data/items';
 import { computeHeroStats, createShopStock } from '../storage';
 import { towerAudio } from '../audio';
 import {
@@ -48,6 +50,9 @@ interface LobbyScreenProps {
   onToggleMute: () => void;
   onStartRun: (floorNum: number, isChaos?: boolean) => void;
   onBackToTitle: () => void;
+  autoPitStop?: AutoPitStopState | null;
+  onCancelAutoPitStop?: () => void;
+  onLaunchFromPitStop?: () => void;
 }
 
 export const LobbyScreen: React.FC<LobbyScreenProps> = ({
@@ -58,8 +63,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onToggleMute,
   onStartRun,
   onBackToTitle,
+  autoPitStop,
+  onCancelAutoPitStop,
+  onLaunchFromPitStop,
 }) => {
-  const [tab, setTab] = useState<LobbyTab>('portal');
+  const [tab, setTab] = useState<LobbyTab>(() => (autoPitStop ? 'inventory' : 'portal'));
+  const [pitStopRemainMs, setPitStopRemainMs] = useState(2200);
   const [inspectItem, setInspectItem] = useState<{ item: EquipItem; isEquipped: boolean } | null>(null);
   const [portalDetailOpen, setPortalDetailOpen] = useState(false);
   const [heroStatsOpen, setHeroStatsOpen] = useState(false);
@@ -71,6 +80,24 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   const [bagSlotFilter, setBagSlotFilter] = useState<EquipSlot | 'all'>('all');
   const [bagSortMode, setBagSortMode] = useState<'rarity' | 'level'>('rarity');
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!autoPitStop) return;
+    setTab('inventory');
+    setPitStopRemainMs(2200);
+    const id = window.setInterval(() => {
+      setPitStopRemainMs((prev) => {
+        if (prev <= 100) {
+          window.clearInterval(id);
+          onLaunchFromPitStop?.();
+          return 0;
+        }
+        return prev - 100;
+      });
+    }, 100);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPitStop]);
 
   const stats = useMemo(() => computeHeroStats(save), [save]);
   const heroDef = getHeroDef(save.selectedHero);
@@ -1698,6 +1725,117 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                       `대장간 강화 (+${inspectItem.item.enhanceLevel + 1}) · ${Math.round(90 * Math.pow(1.42, inspectItem.item.enhanceLevel))}G + ${2 + inspectItem.item.enhanceLevel * 2}가루`,
                       `Enhance (+${inspectItem.item.enhanceLevel + 1}) · ${Math.round(90 * Math.pow(1.42, inspectItem.item.enhanceLevel))}G + ${2 + inspectItem.item.enhanceLevel * 2} Dust`,
                     )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AUTO-PLAY CAMP UPGRADE PIT-STOP MODAL */}
+      {autoPitStop && (
+        <div data-testid="auto-pitstop-modal" className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+          <div className="tower-panel-gold rounded w-full max-w-md p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-9 h-9 rounded bg-emerald-950/80 border border-emerald-500/60 flex items-center justify-center shrink-0">
+                  <Bot className="w-5 h-5 text-emerald-300" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-black text-emerald-300 uppercase tracking-wider truncate">
+                    {tr(lang, 'AUTO 야영지 자동 정비', 'AUTO Camp Upgrades')}
+                  </div>
+                  <div className="text-sm font-black text-amber-100 truncate">
+                    {autoPitStop.nextIsChaos
+                      ? tr(
+                          lang,
+                          `다음 출격: 카오스 던전 Lv.${autoPitStop.nextNum}${autoPitStop.isRetry ? ' (재도전)' : ''}`,
+                          `Next: Chaos Dungeon Lv.${autoPitStop.nextNum}${autoPitStop.isRetry ? ' (Retry)' : ''}`,
+                        )
+                      : tr(
+                          lang,
+                          `다음 출격: 바벨탑 ${autoPitStop.nextNum}층${autoPitStop.isRetry ? ' (재도전)' : ''}`,
+                          `Next: Floor ${autoPitStop.nextNum}${autoPitStop.isRetry ? ' (Retry)' : ''}`,
+                        )}
+                  </div>
+                </div>
+              </div>
+              <div className="px-2.5 py-1 rounded bg-emerald-950/70 border border-emerald-500/50 text-xs font-black text-emerald-200 tabular-nums shrink-0">
+                {(pitStopRemainMs / 1000).toFixed(1)}s
+              </div>
+            </div>
+
+            <div className="h-1.5 w-full bg-black/70 rounded overflow-hidden border border-emerald-900/60">
+              <div
+                className="h-full bg-emerald-400 transition-all duration-100"
+                style={{ width: `${Math.max(0, Math.min(100, (pitStopRemainMs / 2200) * 100))}%` }}
+              />
+            </div>
+
+            {/* Combat Power Delta */}
+            <div className="p-2.5 rounded bg-black/50 border border-amber-800/40 flex items-center justify-between text-xs">
+              <span className="text-stone-300 font-bold">{tr(lang, '전투력 변화', 'Combat Power')}</span>
+              <div className="font-black tabular-nums">
+                <span className="text-stone-400">{autoPitStop.report.powerBefore.toLocaleString()}</span>
+                <span className="mx-1.5 text-amber-400">→</span>
+                <span className={autoPitStop.report.powerAfter > autoPitStop.report.powerBefore ? 'text-emerald-300' : 'text-amber-200'}>
+                  {autoPitStop.report.powerAfter.toLocaleString()}
+                </span>
+                {autoPitStop.report.powerAfter > autoPitStop.report.powerBefore && (
+                  <span className="ml-1.5 text-[11px] text-emerald-400">
+                    (+{(autoPitStop.report.powerAfter - autoPitStop.report.powerBefore).toLocaleString()})
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Upgrade Summary Grid */}
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2 rounded bg-black/45 border border-[#32251d] flex items-center justify-between">
+                <span className="text-stone-400">{tr(lang, '장비 교체', 'Equipped')}</span>
+                <span className="font-black text-amber-200">+{autoPitStop.report.equippedCount}</span>
+              </div>
+              <div className="p-2 rounded bg-black/45 border border-[#32251d] flex items-center justify-between">
+                <span className="text-stone-400">{tr(lang, '하위 분해', 'Salvaged')}</span>
+                <span className="font-black text-sky-300">+{autoPitStop.report.salvagedCount}</span>
+              </div>
+              <div className="p-2 rounded bg-black/45 border border-[#32251d] flex items-center justify-between">
+                <span className="text-stone-400">{tr(lang, '대장간 강화', 'Enhanced')}</span>
+                <span className="font-black text-orange-300">+{autoPitStop.report.enhancedCount}</span>
+              </div>
+              <div className="p-2 rounded bg-black/45 border border-[#32251d] flex items-center justify-between">
+                <span className="text-stone-400">{tr(lang, '제단·룬 장착', 'Altar / Runes')}</span>
+                <span className="font-black text-purple-300">
+                  +{autoPitStop.report.altarUpgrades} / +{autoPitStop.report.runesSocketed}
+                </span>
+              </div>
+            </div>
+
+            {autoPitStop.report.runewordsActivated.length > 0 && (
+              <div className="p-2 rounded bg-amber-950/60 border border-amber-500/60 text-xs text-amber-200 font-bold">
+                ✦ {tr(lang, '룬워드 발동', 'Runeword Activated')}:{' '}
+                {autoPitStop.report.runewordsActivated
+                  .map((rwId) => {
+                    const def = RUNEWORD_SETS.find((r) => r.id === rwId);
+                    return def ? (lang === 'ko' ? def.nameKo : def.nameEn) : rwId;
+                  })
+                  .join(', ')}
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={onCancelAutoPitStop}
+                className="tower-btn-ghost flex-1 min-h-[44px] py-2.5 rounded text-xs font-bold cursor-pointer"
+              >
+                {tr(lang, '야영지에 머무르기', 'Stay in Camp')}
+              </button>
+              <button
+                type="button"
+                onClick={onLaunchFromPitStop}
+                className="tower-btn-primary flex-1 min-h-[44px] py-2.5 rounded text-xs font-bold cursor-pointer"
+              >
+                {tr(lang, '지금 출격', 'Launch Now')}
               </button>
             </div>
           </div>

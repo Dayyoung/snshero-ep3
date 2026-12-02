@@ -15,6 +15,7 @@ interface BattleScreenProps {
   onToggleAutoPlay: () => void;
   onChangeQuality: (quality: 'auto' | 'high' | 'low') => void;
   onFinishRun: (summary: RunResultSummary, equippedFromLoot: EquipItem[]) => void;
+  onAutoCampPitStop?: (summary: RunResultSummary, nextFloorNum: number, isChaos: boolean, isRetry: boolean) => void;
   onExitToCamp: () => void;
   onNextFloor: (nextFloorNum: number, isChaos?: boolean) => void;
 }
@@ -98,6 +99,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   onToggleAutoPlay,
   onChangeQuality,
   onFinishRun,
+  onAutoCampPitStop,
   onExitToCamp,
   onNextFloor,
 }) => {
@@ -253,11 +255,16 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoPlay, choicesSignature, paused, result, skillInfoChoice]);
 
-  // Auto-Play: automatically equip clear gear upgrades & climb continuously (1F..18F -> Chaos Lv.1..150)
+  // Auto-Play: automatically visit Camp at end of every stage (victory or defeat), auto-upgrade gear, & relaunch!
   useEffect(() => {
-    if (!autoPlay || !result || !result.victory) return;
-    const target = getNextStageTarget(result, save.chaosLevel);
+    if (!autoPlay || !result) return;
+    const target = result.victory
+      ? getNextStageTarget(result, save.chaosLevel)
+      : result.isChaos
+        ? { nextNum: Math.max(1, result.floor - 18), nextIsChaos: true, mode: 'chaos' as const }
+        : { nextNum: result.floor, nextIsChaos: false, mode: 'normal' as const };
     if (!target) return;
+    const isRetry = !result.victory;
 
     const rarityRank: Record<string, number> = { common: 1, magic: 2, rare: 3, legendary: 4 };
     const bestBySlot = new Map<string, EquipItem>();
@@ -279,13 +286,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     const timer = window.setTimeout(() => {
       if (committedRef.current) return;
       committedRef.current = true;
-      const pickedItems = result.itemsDropped.filter((i) => autoPickUids.includes(i.uid));
       const snapshot = result;
       setResult(null);
       setResultPopup(null);
-      onFinishRun(snapshot, pickedItems);
-      onNextFloor(target.nextNum, target.nextIsChaos);
-    }, 1100);
+      if (onAutoCampPitStop) {
+        onAutoCampPitStop(snapshot, target.nextNum, target.nextIsChaos, isRetry);
+      } else {
+        const pickedItems = snapshot.itemsDropped.filter((i) => autoPickUids.includes(i.uid));
+        onFinishRun(snapshot, pickedItems);
+        onNextFloor(target.nextNum, target.nextIsChaos);
+      }
+    }, 950);
 
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1083,6 +1094,16 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 })}
               </div>
             </div>
+
+            {/* Auto-Play Pit-Stop Notice */}
+            {autoPlay && (
+              <div className="mt-3 px-3 py-1.5 rounded bg-emerald-950/60 border border-emerald-500/60 text-emerald-200 text-xs font-bold text-center flex items-center justify-center gap-1.5">
+                <Bot className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>
+                  {tr(lang, 'AUTO: 야영지로 이동해 장비 강화·룬·제단 정비 후 자동 출격합니다...', 'AUTO: Visiting Camp to upgrade gear before next run...')}
+                </span>
+              </div>
+            )}
 
             {/* Footer CTAs */}
             <div className="mt-4 flex flex-col sm:flex-row gap-2">

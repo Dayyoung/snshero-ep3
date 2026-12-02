@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { towerAudio } from './audio';
+import { AutoUpgradeReport, runAutoCampUpgrades } from './autoUpgrade';
 import { getChaosFloorDef, getFloorDef } from './data/floors';
 import { useTowerLang } from './data/i18n';
 import { warmTowerAssetsIdle } from './engine/spriteCache';
@@ -9,6 +10,61 @@ import { TitleScreen } from './screens/TitleScreen';
 import { loadTowerSave, saveTowerData } from './storage';
 import { EquipItem, FloorDef, RunResultSummary, TowerSaveData } from './types';
 
+export interface AutoPitStopState {
+  nextNum: number;
+  nextIsChaos: boolean;
+  isRetry: boolean;
+  report: AutoUpgradeReport;
+}
+
+function applyRunSummary(prev: TowerSaveData, summary: RunResultSummary, equippedFromLoot: EquipItem[]): TowerSaveData {
+  const nextEquipped = { ...prev.equipped };
+  const displaced: EquipItem[] = [];
+  const equippedUids = new Set(equippedFromLoot.map((i) => i.uid));
+
+  for (const eq of equippedFromLoot) {
+    const old = nextEquipped[eq.slot];
+    if (old) displaced.push(old);
+    nextEquipped[eq.slot] = eq;
+  }
+
+  const remainingLoot = summary.itemsDropped.filter((i) => !equippedUids.has(i.uid));
+  const nextRunes = { ...prev.runes };
+  for (const r of summary.runesDropped) {
+    nextRunes[r] = (nextRunes[r] || 0) + 1;
+  }
+
+  const clearedFloor =
+    summary.victory && !summary.isChaos ? Math.max(prev.highestClearedFloor, summary.floor) : prev.highestClearedFloor;
+  const clearedChaosLv = summary.victory && summary.isChaos ? Math.max(1, summary.floor - 18) : 0;
+  const legCount = summary.itemsDropped.filter((i) => i.rarity === 'legendary').length;
+
+  return {
+    ...prev,
+    gold: prev.gold + summary.goldEarned,
+    souls: prev.souls + summary.soulsEarned,
+    gemDust: prev.gemDust + summary.gemDustEarned,
+    highestClearedFloor: clearedFloor,
+    selectedFloor:
+      summary.victory && !summary.isChaos ? Math.min(18, summary.floor + 1) : prev.selectedFloor,
+    chaosUnlocked: prev.chaosUnlocked || clearedFloor >= 12,
+    chaosLevel:
+      summary.victory && summary.isChaos
+        ? Math.min(150, Math.max(prev.chaosLevel, clearedChaosLv + 1))
+        : prev.chaosLevel,
+    equipped: nextEquipped,
+    inventory: [...remainingLoot, ...displaced, ...prev.inventory],
+    runes: nextRunes,
+    stats: {
+      totalRuns: prev.stats.totalRuns + 1,
+      totalKills: prev.stats.totalKills + summary.kills,
+      totalBossKills: prev.stats.totalBossKills + (summary.bossKilled ? 1 : 0),
+      totalLegendaries: prev.stats.totalLegendaries + legCount,
+      bestFloor: Math.max(prev.stats.bestFloor, clearedFloor),
+    },
+  };
+}
+
 type ScreenState = 'title' | 'lobby' | 'battle';
 
 export const TowerApp: React.FC = () => {
@@ -17,6 +73,7 @@ export const TowerApp: React.FC = () => {
   const [screen, setScreen] = useState<ScreenState>('title');
   const [activeFloor, setActiveFloor] = useState<FloorDef>(() => getFloorDef(1));
   const [runNonce, setRunNonce] = useState(0);
+  const [autoPitStop, setAutoPitStop] = useState<AutoPitStopState | null>(null);
   const [autoPlay, setAutoPlay] = useState<boolean>(() => {
     try {
       return localStorage.getItem('tower_babel_autoplay') === '1';
@@ -88,6 +145,7 @@ export const TowerApp: React.FC = () => {
 
   const handleStartRun = (floorNum: number, isChaos = false) => {
     towerAudio.unlock();
+    setAutoPitStop(null);
     const def = isChaos ? getChaosFloorDef(floorNum) : getFloorDef(floorNum);
     setActiveFloor(def);
     setRunNonce((n) => n + 1);
@@ -98,53 +156,19 @@ export const TowerApp: React.FC = () => {
   };
 
   const handleFinishRun = (summary: RunResultSummary, equippedFromLoot: EquipItem[]) => {
-    updateSave((prev) => {
-      const nextEquipped = { ...prev.equipped };
-      const displaced: EquipItem[] = [];
-      const equippedUids = new Set(equippedFromLoot.map((i) => i.uid));
+    updateSave((prev) => applyRunSummary(prev, summary, equippedFromLoot));
+  };
 
-      for (const eq of equippedFromLoot) {
-        const old = nextEquipped[eq.slot];
-        if (old) displaced.push(old);
-        nextEquipped[eq.slot] = eq;
-      }
-
-      const remainingLoot = summary.itemsDropped.filter((i) => !equippedUids.has(i.uid));
-      const nextRunes = { ...prev.runes };
-      for (const r of summary.runesDropped) {
-        nextRunes[r] = (nextRunes[r] || 0) + 1;
-      }
-
-      const clearedFloor =
-        summary.victory && !summary.isChaos ? Math.max(prev.highestClearedFloor, summary.floor) : prev.highestClearedFloor;
-      const clearedChaosLv = summary.victory && summary.isChaos ? Math.max(1, summary.floor - 18) : 0;
-      const legCount = summary.itemsDropped.filter((i) => i.rarity === 'legendary').length;
-
-      return {
-        ...prev,
-        gold: prev.gold + summary.goldEarned,
-        souls: prev.souls + summary.soulsEarned,
-        gemDust: prev.gemDust + summary.gemDustEarned,
-        highestClearedFloor: clearedFloor,
-        selectedFloor:
-          summary.victory && !summary.isChaos ? Math.min(18, summary.floor + 1) : prev.selectedFloor,
-        chaosUnlocked: prev.chaosUnlocked || clearedFloor >= 12,
-        chaosLevel:
-          summary.victory && summary.isChaos
-            ? Math.min(150, Math.max(prev.chaosLevel, clearedChaosLv + 1))
-            : prev.chaosLevel,
-        equipped: nextEquipped,
-        inventory: [...remainingLoot, ...displaced, ...prev.inventory],
-        runes: nextRunes,
-        stats: {
-          totalRuns: prev.stats.totalRuns + 1,
-          totalKills: prev.stats.totalKills + summary.kills,
-          totalBossKills: prev.stats.totalBossKills + (summary.bossKilled ? 1 : 0),
-          totalLegendaries: prev.stats.totalLegendaries + legCount,
-          bestFloor: Math.max(prev.stats.bestFloor, clearedFloor),
-        },
-      };
-    });
+  const handleAutoCampPitStop = (summary: RunResultSummary, nextNum: number, nextIsChaos: boolean, isRetry: boolean) => {
+    const afterRun = applyRunSummary(save, summary, []);
+    const { nextSave, report } = runAutoCampUpgrades(afterRun);
+    saveTowerData(nextSave);
+    setSave(nextSave);
+    if (report.enhancedCount > 0 || report.altarUpgrades > 0 || report.runesSocketed > 0) {
+      towerAudio.playSfx('UpgradeSmall');
+    }
+    setAutoPitStop({ nextNum, nextIsChaos, isRetry, report });
+    setScreen('lobby');
   };
 
   return (
@@ -168,7 +192,17 @@ export const TowerApp: React.FC = () => {
           onUpdateSave={updateSave}
           onToggleMute={handleToggleMute}
           onStartRun={handleStartRun}
-          onBackToTitle={() => setScreen('title')}
+          onBackToTitle={() => {
+            setAutoPitStop(null);
+            setScreen('title');
+          }}
+          autoPitStop={autoPitStop}
+          onCancelAutoPitStop={() => setAutoPitStop(null)}
+          onLaunchFromPitStop={() => {
+            if (!autoPitStop) return;
+            const { nextNum, nextIsChaos } = autoPitStop;
+            handleStartRun(nextNum, nextIsChaos);
+          }}
         />
       )}
 
@@ -182,6 +216,7 @@ export const TowerApp: React.FC = () => {
           onToggleAutoPlay={handleToggleAutoPlay}
           onChangeQuality={handleChangeQuality}
           onFinishRun={handleFinishRun}
+          onAutoCampPitStop={handleAutoCampPitStop}
           onExitToCamp={() => setScreen('lobby')}
           onNextFloor={(nextF, isChaos = false) => handleStartRun(nextF, isChaos)}
         />
