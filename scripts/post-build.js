@@ -59,11 +59,12 @@ const ensureAbsoluteAssetPaths = (html) =>
     .replace(/(src|href)=["']\.\/manifest\.json/g, '$1="/manifest.json')
     .replace(/(src|href)=["']\.\/favicon\.png/g, '$1="/favicon.png')
     .replace(/(src|href)=["']\.\/hs-assets\//g, '$1="/hs-assets/')
+    .replace(/(src|href)=["']\.\/quest-assets\//g, '$1="/quest-assets/')
     .replace(/(src|href)=["']\.\/slot-runtime\//g, '$1="/slot-runtime/')
     .replace(/(src|href)=["']\.\/novel-assets\//g, '$1="/novel-assets/')
     .replace(/(src|href)=["']\.\/webtoon-assets\//g, '$1="/webtoon-assets/');
 
-for (const page of ['game', 'stone', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
+for (const page of ['game', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
   const htmlPath = path.join(distDir, `${page}.html`);
   if (!fs.existsSync(htmlPath)) continue;
   const fixed = ensureAbsoluteAssetPaths(fs.readFileSync(htmlPath, 'utf8'));

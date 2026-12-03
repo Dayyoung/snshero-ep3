@@ -2,6 +2,19 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-03 17:18 KST] [Mozilla BrowserQuest 정적 웹포팅 (/quest.html) 구현 및 데스크톱·모바일 세로모드·한영 E2E 검증 완료]
+- **의도서**: [browserquest-web-port.md](file:///Users/dayyoung/project/snshero/docs/intent/browserquest-web-port.md)
+- **구현 내역**:
+  - `public/quest-assets/`에 원작 `mozilla/BrowserQuest` 맵(`world_client.json`, `world_server.json`), 71종 스프라이트 번들(`sprites_bundle.json`), 픽셀아트 PNG 리소스, 17종 MP3 효과음, `LICENSE.txt`를 완전 격리 탑재(`~1.5MB`).
+  - `quest.html`, `vite.config.ts`(`MPA_REWRITES` + `rollupOptions.input.quest`), `scripts/post-build.js`(`/quest/` 클린 URL 및 절대 경로 보정) 구성.
+  - `src/quest/` 정적 엔진 구축: 서버/WebSocket 없이 `localStorage`(`quest_save_v1`, `quest_settings_v1` 전용 키) 기반 자동 저장, A* 길찾기, 전체 월드(마을~Skeleton King), 13종 몬스터·전리품·보물상자·16종 NPC 대화·20종 원작 업적 완주 지원.
+  - 모바일 세로모드(`360~430px`, `100dvh`) 멀티터치 조작: 왼손 가상 조이스틱(`pointerId` 독립 추적) + 오른손 공격/상호작용·인사 버튼(`44px+` 터치 타깃) 동시 입력, 원작 탭 이동, 두 손가락 핀치 줌 병행.
+  - 주변을 돌아다니며 사냥·인사하는 로컬 AI 모험가 봇 8종(`Aria`, `Kael`, `Nora`, `Bram`, `Lyra`, `Finn`, `Sora`, `Toby`) 구현.
+  - 한·영(`ko`/`en`) 이중 언어 UI 및 MPL 2.0 / CC-BY-SA 3.0 라이선스 모달 반영.
+- **검증 결과**:
+  - `npm run build` 성공 (`dist/quest.html`, `dist/quest/index.html`, `dist/quest-assets/*` 생성).
+  - Playwright E2E 전수 통과 (콘솔/페이지/에셋 404 오류 0건): 데스크톱(`1280×800`, `?lang=en`/`?lang=ko`), 모바일 세로(`390×844` `?lang=ko` 동시 멀티터치·핀치 줌·가로 스크롤 없음·버튼 `44px+`), 소형 모바일(`375×812` `?lang=en` 미번역 한글 0건).
+
 ## [2026-12-03 13:52 KST] [SNSHero: Kadan's Journey EP26 쇼츠("Open Door, Closed Heart #Shorts") 복원 공개 업로드 및 전 40화 본편·쇼츠 재생목록 100% Public 달성]
 - **작업 내용**:
   - 로컬 검증 원본([SNSHero_EP26_Open_Door_Closed_Heart_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep26_en/SNSHero_EP26_Open_Door_Closed_Heart_EN_shorts.mp4), `1080x1920`, `30fps`, `130.13s`, `136,268,595 B`, `decode_errs=0`, 평균 `-19.2 dB` / 최대 `-1.1 dB`) 무결성 재확인 후 YouTube 공개 업로드 완료.
