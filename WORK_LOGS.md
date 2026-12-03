@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-03 19:58 KST] [BrowserQuest (/quest.html) 공략 기반 던전 입장·최종 보스(Skeleton King) 돌파형 AUTO 플레이 고도화 및 E2E 검증 완료]
+- **개선 내역**:
+  - [pathfinding.ts](file:///Users/dayyoung/project/snshero/src/quest/pathfinding.ts)에 던전·동굴 문(`doorMap`) 워프를 그래프 간선으로 통합한 전역 최단 경로 탐색기(`findPathAcrossWorldWithDoors`) 추가.
+  - [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts) `getAutoQuestObjective()` 및 `runAutoPlayAI()`를 원작 공략 단계별로 고도화: 강철 검 던전(`51,205` → `157,141`) → 가죽 갑옷 던전(`80,211` → `155,307`) → 동굴 사슬 갑옷 시험(`65,125` → `127,115`) → 숲 동굴 모닝스타(`78,137` → `156,293`) → 사막 유적 판금 갑옷(`79,102` → `123,257`) → 마법 검(`60,79`) → 화산 루비·화염 장비(`103,53` / `155,167`) → 최종 보스 스켈레톤 킹(`71,21` → `155,86` → `71,3` → `155,53`) & 황금 갑옷(`154,52`)까지 던전 입장·클리어·탈출 자동 완주 지원 (저체력 회복 대기 및 최적 업그레이드 우선 획득 포함).
+  - [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx) 및 [types.ts](file:///Users/dayyoung/project/snshero/src/quest/types.ts) 하단 배지에 현재 `AUTO` 공략 목표(`AUTO → ...`) 실시간 표시 추가.
+- **검증 결과**:
+  - `npm run build` 성공 및 Playwright E2E 4개 스위트(`1280×800`, `390×844`, `375×812`, `ko`/`en`) 전수 통과.
+  - 마을 시작점에서 `AUTO` 활성화 시 스스로 던전 입구 문(`51,205`)을 찾아 입장(`x >= 108`) → 강철 검 상자 개봉 및 자동 장착(`sword2`) → 던전 탈출(`x < 108`) → 다음 목표(`leather`) 전환까지 전 과정 실측 검증 완료.
+
 ## [2026-12-03 19:10 KST] [BrowserQuest (/quest.html) AUTO 플레이 보물상자·던전 정지 현상 수정 및 E2E 검증 완료]
 - **원인 및 수정 내역**:
   - [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts) `runAutoPlayAI`가 맨해튼 거리만 보고 벽·던전 외곽 너머의 도달 불가능한 보물상자/아이템/몬스터에 계속 경로를 걸어 정지하던 문제를 `findReachablePath` 도달 가능성 검증 + 10초 블랙리스트(`unreachableUntil`) + 2.2초 정지 감시 워치독으로 해결.

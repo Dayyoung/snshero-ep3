@@ -345,4 +345,5 @@ export interface HudSnapshot {
   activeChoice: ChoicePrompt | null;
   blessingLevel: number;
   nextBlessingKills: number;
+  autoObjective: { en: string; ko: string } | null;
 }

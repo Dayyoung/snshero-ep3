@@ -3,6 +3,11 @@ export interface GridPoint {
   y: number;
 }
 
+export interface DoorWarp {
+  tx: number;
+  ty: number;
+}
+
 const DIRS: GridPoint[] = [
   { x: 0, y: -1 },
   { x: 0, y: 1 },
@@ -27,7 +32,6 @@ export function findGridPath(
   let targetY = goalY;
 
   if (isBlocked(targetX, targetY)) {
-    // Try nearest walkable neighbor to goal
     let bestNeighbor: GridPoint | null = null;
     let bestDist = Infinity;
     for (const d of DIRS) {
@@ -119,6 +123,94 @@ export function findGridPath(
     return reconstructPath(closestKey, startKey, width, cameFrom);
   }
   return [];
+}
+
+/**
+ * Global BFS across the entire BrowserQuest world (including dungeon/cave door warps).
+ * Returns the walkable step sequence from (startX, startY) up to either the first door tile
+ * on the shortest route or directly to the goal if no door transition is needed.
+ */
+export function findPathAcrossWorldWithDoors(
+  width: number,
+  height: number,
+  isBlocked: (x: number, y: number) => boolean,
+  doorMap: Map<number, DoorWarp>,
+  startX: number,
+  startY: number,
+  goalX: number,
+  goalY: number,
+  maxGoalDist = 1,
+): GridPoint[] {
+  if (Math.abs(startX - goalX) + Math.abs(startY - goalY) <= maxGoalDist) return [];
+  if (goalX < 0 || goalY < 0 || goalX >= width || goalY >= height) return [];
+
+  const total = width * height;
+  const startIdx = startY * width + startX;
+  const visited = new Uint8Array(total);
+  const parent = new Int32Array(total).fill(-1);
+  // If edge curr -> next went through doorTileIdx, record doorTileIdx
+  const viaDoorTile = new Int32Array(total).fill(-1);
+
+  const queue = new Int32Array(total);
+  let head = 0;
+  let tail = 0;
+  queue[tail++] = startIdx;
+  visited[startIdx] = 1;
+
+  let reachedIdx = -1;
+
+  while (head < tail) {
+    const cur = queue[head++];
+    const cx = cur % width;
+    const cy = Math.floor(cur / width);
+
+    if (Math.abs(cx - goalX) + Math.abs(cy - goalY) <= maxGoalDist) {
+      reachedIdx = cur;
+      break;
+    }
+
+    for (const d of DIRS) {
+      const nx = cx + d.x;
+      const ny = cy + d.y;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const ni = ny * width + nx;
+      if (isBlocked(nx, ny)) continue;
+
+      const door = doorMap.get(ni);
+      if (door) {
+        const destIdx = door.ty * width + door.tx;
+        if (destIdx >= 0 && destIdx < total && !visited[destIdx]) {
+          visited[destIdx] = 1;
+          parent[destIdx] = cur;
+          viaDoorTile[destIdx] = ni;
+          queue[tail++] = destIdx;
+        }
+      } else if (!visited[ni]) {
+        visited[ni] = 1;
+        parent[ni] = cur;
+        queue[tail++] = ni;
+      }
+    }
+  }
+
+  if (reachedIdx === -1) return [];
+
+  // Walk backwards from reachedIdx to startIdx; stop at the earliest door segment
+  const segments: GridPoint[] = [];
+  let curr = reachedIdx;
+  while (curr !== startIdx && curr !== -1) {
+    const doorTile = viaDoorTile[curr];
+    if (doorTile !== -1) {
+      // Reset segment so we keep ONLY the segment before & including the first door!
+      segments.length = 0;
+      segments.push({ x: doorTile % width, y: Math.floor(doorTile / width) });
+    } else {
+      segments.push({ x: curr % width, y: Math.floor(curr / width) });
+    }
+    curr = parent[curr];
+  }
+  segments.reverse();
+  return segments;
 }
 
 function reconstructPath(

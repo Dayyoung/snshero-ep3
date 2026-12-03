@@ -476,10 +476,15 @@ export const QuestApp: React.FC = () => {
             )}
           </header>
 
-          {/* Subtle bottom one-hand hint pill (zero touch obstruction) */}
+          {/* Subtle bottom one-hand / AUTO objective pill (zero touch obstruction) */}
           <div className="pointer-events-none fixed inset-x-0 bottom-2 z-20 flex justify-center px-3">
-            <div className="rounded-full border border-slate-700/70 bg-slate-950/75 px-3 py-1 text-[10px] font-semibold text-slate-300 shadow">
-              {strings.oneHandHint}
+            <div
+              data-testid="quest-bottom-pill"
+              className="max-w-[92vw] truncate rounded-full border border-slate-700/70 bg-slate-950/80 px-3 py-1 text-[10px] font-semibold text-slate-200 shadow"
+            >
+              {hud.autoPlay && hud.autoObjective
+                ? `AUTO → ${hud.autoObjective[lang]}`
+                : strings.oneHandHint}
             </div>
           </div>
         </>

@@ -23,7 +23,7 @@ import {
   randomInt,
 } from './gameData';
 import { getQuestStrings } from './i18n';
-import { findGridPath } from './pathfinding';
+import { findGridPath, findPathAcrossWorldWithDoors } from './pathfinding';
 import { createDefaultSave, loadQuestSave, writeQuestSave } from './storage';
 import type {
   ArmorKind,
@@ -1074,8 +1074,22 @@ export class BrowserQuestEngine {
     chest.respawnAt = chest.isAreaChest ? null : now + 45000;
     this.audio.play('chest');
 
-    const itemId = chest.items[randomInt(0, Math.max(0, chest.items.length - 1))];
-    const itemKind = ENTITY_ID_TO_ITEM[itemId] || 'flask';
+    // Pick the best unowned upgrade from chest.items first, otherwise random
+    let chosenId = chest.items[randomInt(0, Math.max(0, chest.items.length - 1))];
+    for (const candidateId of chest.items) {
+      const k = ENTITY_ID_TO_ITEM[candidateId];
+      if (!k) continue;
+      if (isWeapon(k) && getWeaponLevel(k) > this.player.weaponLevel) {
+        chosenId = candidateId;
+        break;
+      }
+      if (isArmor(k) && k !== 'firefox' && getArmorLevel(k) > this.player.armorLevel) {
+        chosenId = candidateId;
+        break;
+      }
+    }
+
+    const itemKind = ENTITY_ID_TO_ITEM[chosenId] || 'flask';
     this.items.push({
       id: this.nextId(`chest-item-${itemKind}`),
       kind: itemKind,
@@ -1522,6 +1536,157 @@ export class BrowserQuestEngine {
     return path;
   }
 
+  private getAutoQuestObjective(): {
+    id: string;
+    en: string;
+    ko: string;
+    goalX: number;
+    goalY: number;
+    maxGoalDist: number;
+    chestAreaIdx?: number;
+  } {
+    const isChestAvailable = (x: number, y: number) =>
+      this.chests.some((c) => !c.opened && c.gridX === x && c.gridY === y);
+
+    if (this.player.weaponLevel < 2 && isChestAvailable(157, 141)) {
+      return {
+        id: 'sword2',
+        en: 'Dungeon: Steel Sword',
+        ko: '던전 공략: 강철 검 획득',
+        goalX: 157,
+        goalY: 141,
+        maxGoalDist: 1,
+      };
+    }
+
+    if (this.player.armorLevel < 2 && isChestAvailable(155, 307)) {
+      return {
+        id: 'leather',
+        en: 'Dungeon: Leather Armor',
+        ko: '던전 공략: 가죽 갑옷 획득',
+        goalX: 155,
+        goalY: 307,
+        maxGoalDist: 1,
+      };
+    }
+
+    if (this.player.armorLevel < 3) {
+      const caveMobsAlive = this.mobs.some((m) => m.chestAreaIdx === 0 && !m.isDead);
+      if (caveMobsAlive || isChestAvailable(127, 115)) {
+        return {
+          id: 'mail',
+          en: 'Cave Dungeon: Mail Armor',
+          ko: '동굴 던전: 사슬 갑옷 시험',
+          goalX: 127,
+          goalY: 115,
+          maxGoalDist: 2,
+          chestAreaIdx: 0,
+        };
+      }
+    }
+
+    if (this.player.weaponLevel < 4 && isChestAvailable(156, 293)) {
+      return {
+        id: 'morningstar',
+        en: 'Forest Cave: Morning Star',
+        ko: '숲 동굴: 모닝스타 획득',
+        goalX: 156,
+        goalY: 293,
+        maxGoalDist: 1,
+      };
+    }
+
+    if (this.player.armorLevel < 4 && isChestAvailable(123, 257)) {
+      return {
+        id: 'plate',
+        en: 'Desert Dungeon: Plate Armor',
+        ko: '사막 던전: 판금 갑옷 획득',
+        goalX: 123,
+        goalY: 257,
+        maxGoalDist: 1,
+      };
+    }
+
+    if (this.player.weaponLevel < 5 && isChestAvailable(60, 79)) {
+      return {
+        id: 'bluesword',
+        en: 'Desert Pass: Magic Sword',
+        ko: '사막 고개: 마법 검 획득',
+        goalX: 60,
+        goalY: 79,
+        maxGoalDist: 1,
+      };
+    }
+
+    if (this.player.armorLevel < 5 || this.player.weaponLevel < 6) {
+      if (isChestAvailable(103, 53)) {
+        return {
+          id: 'ruby_cache',
+          en: 'Volcano: Ruby & Blazing Gear',
+          ko: '화산 지대: 루비·화염 장비',
+          goalX: 103,
+          goalY: 53,
+          maxGoalDist: 1,
+        };
+      }
+      const lavaMobsAlive = this.mobs.some((m) => m.chestAreaIdx === 3 && !m.isDead);
+      if (lavaMobsAlive || isChestAvailable(155, 167)) {
+        return {
+          id: 'lava_dungeon',
+          en: 'Volcanic Dungeon: Blazing Blade',
+          ko: '화산 던전: 화염 검 시련',
+          goalX: 155,
+          goalY: 167,
+          maxGoalDist: 2,
+          chestAreaIdx: 3,
+        };
+      }
+      if (isChestAvailable(9, 20)) {
+        return {
+          id: 'lava_west',
+          en: 'West Volcano: Ruby Cache',
+          ko: '서부 화산: 보물상자 공략',
+          goalX: 9,
+          goalY: 20,
+          maxGoalDist: 1,
+        };
+      }
+    }
+
+    const boss = this.mobs.find((m) => m.mobKind === 'boss');
+    if (boss && !boss.isDead) {
+      return {
+        id: 'boss',
+        en: 'Final Boss: Skeleton King',
+        ko: '최종 목표: 스켈레톤 킹 토벌',
+        goalX: boss.gridX,
+        goalY: boss.gridY,
+        maxGoalDist: 1,
+        chestAreaIdx: 1,
+      };
+    }
+
+    if (isChestAvailable(154, 52)) {
+      return {
+        id: 'boss_chest',
+        en: 'Claim Golden Armor!',
+        ko: '황금 갑옷 보물상자 획득!',
+        goalX: 154,
+        goalY: 52,
+        maxGoalDist: 1,
+      };
+    }
+
+    return {
+      id: 'free_hunt',
+      en: 'Sanctuary Cleared · Free Hunt',
+      ko: '최종 보스 정복 · 자유 사냥 중',
+      goalX: 48,
+      goalY: 36,
+      maxGoalDist: 4,
+    };
+  }
+
   private runAutoPlayAI(now: number): void {
     if (!this.autoPlay) return;
 
@@ -1545,20 +1710,51 @@ export class BrowserQuestEngine {
       this.lastAutoPos.since = now;
     }
 
-    if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 400) {
+    if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 350) {
       return;
     }
     this.lastAutoThinkAt = now;
 
-    // Prune expired blacklist entries
     for (const [id, until] of this.unreachableUntil.entries()) {
       if (now >= until) this.unreachableUntil.delete(id);
     }
 
-    // 1. Reachable ground items within 8 tiles
+    // 1. Low HP Survival: grab nearby healing item or rest briefly if safe
+    const lowHp = this.player.hp < this.player.maxHp * 0.42;
+    if (lowHp) {
+      const healItems = this.items
+        .filter((it) => it.kind === 'flask' || it.kind === 'burger' || it.kind === 'cake')
+        .map((it) => ({ it, d: manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) }))
+        .filter((x) => x.d <= 8 && !this.unreachableUntil.has(x.it.id))
+        .sort((a, b) => a.d - b.d);
+
+      for (const { it, d } of healItems) {
+        if (d <= 1) {
+          this.pickupItem(it, now);
+          return;
+        }
+        const path = this.findReachablePath(it.gridX, it.gridY, 1, 240);
+        if (path.length > 0) {
+          this.pendingLootTargetId = it.id;
+          this.player.path = path;
+          return;
+        }
+        this.unreachableUntil.set(it.id, now + 10000);
+      }
+
+      const immediateThreat = this.mobs.some(
+        (m) => !m.isDead && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 3,
+      );
+      if (!immediateThreat && now > this.playerInCombatUntil) {
+        // Wait safely to let natural HP regen restore HP before marching into tough fights
+        return;
+      }
+    }
+
+    // 2. Opportunistic reachable ground items within 5 tiles
     const sortedItems = this.items
       .map((it) => ({ it, d: manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) }))
-      .filter((x) => x.d <= 8 && !this.unreachableUntil.has(x.it.id))
+      .filter((x) => x.d <= 5 && !this.unreachableUntil.has(x.it.id))
       .sort((a, b) => a.d - b.d);
 
     for (const { it, d } of sortedItems) {
@@ -1566,7 +1762,7 @@ export class BrowserQuestEngine {
         this.pickupItem(it, now);
         return;
       }
-      const path = this.findReachablePath(it.gridX, it.gridY, 1, 260);
+      const path = this.findReachablePath(it.gridX, it.gridY, 1, 220);
       if (path.length > 0) {
         this.pendingLootTargetId = it.id;
         this.player.path = path;
@@ -1575,10 +1771,10 @@ export class BrowserQuestEngine {
       this.unreachableUntil.set(it.id, now + 10000);
     }
 
-    // 2. Reachable unopened chests within 10 tiles
+    // 3. Opportunistic reachable unopened chests within 6 tiles
     const sortedChests = this.chests
       .map((c) => ({ c, d: manhattan(c.gridX, c.gridY, this.player.gridX, this.player.gridY) }))
-      .filter((x) => !x.c.opened && x.d <= 10 && !this.unreachableUntil.has(x.c.id))
+      .filter((x) => !x.c.opened && x.d <= 6 && !this.unreachableUntil.has(x.c.id))
       .sort((a, b) => a.d - b.d);
 
     for (const { c, d } of sortedChests) {
@@ -1586,7 +1782,7 @@ export class BrowserQuestEngine {
         this.openChest(c, now);
         return;
       }
-      const path = this.findReachablePath(c.gridX, c.gridY, 1, 280);
+      const path = this.findReachablePath(c.gridX, c.gridY, 1, 240);
       if (path.length > 0) {
         this.pendingChestTargetId = c.id;
         this.player.path = path;
@@ -1595,25 +1791,27 @@ export class BrowserQuestEngine {
       this.unreachableUntil.set(c.id, now + 10000);
     }
 
-    // 3. Reachable alive mobs within 18 tiles
-    const sortedMobs = this.mobs
+    // 4. Objective-room clearing OR close-range threat combat
+    const objective = this.getAutoQuestObjective();
+    const mobRadius = objective.chestAreaIdx !== undefined ? 12 : 4;
+    const candidateMobs = this.mobs
       .map((m) => ({ m, d: manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) }))
-      .filter(
-        (x) =>
-          !x.m.isDead &&
-          x.d <= 18 &&
-          !(x.m.mobKind === 'boss' && this.player.weaponLevel < 4) &&
-          !this.unreachableUntil.has(x.m.id),
-      )
+      .filter((x) => {
+        if (x.m.isDead || this.unreachableUntil.has(x.m.id)) return false;
+        if (objective.chestAreaIdx !== undefined && x.m.chestAreaIdx === objective.chestAreaIdx) {
+          return x.d <= 16;
+        }
+        return x.d <= mobRadius && !(x.m.mobKind === 'boss' && objective.id !== 'boss');
+      })
       .sort((a, b) => a.d - b.d);
 
-    for (const { m, d } of sortedMobs) {
+    for (const { m, d } of candidateMobs) {
       if (d <= 1) {
         this.player.targetId = m.id;
         this.performAttack(this.player, m, now);
         return;
       }
-      const path = this.findReachablePath(m.gridX, m.gridY, 1, 320);
+      const path = this.findReachablePath(m.gridX, m.gridY, 1, 280);
       if (path.length > 0) {
         this.player.targetId = m.id;
         this.player.path = path;
@@ -1622,38 +1820,46 @@ export class BrowserQuestEngine {
       this.unreachableUntil.set(m.id, now + 10000);
     }
 
-    // 4. Inside dungeon/interior room (x >= 108) with nothing left: exit via nearest reachable door
+    // 5. Goal-driven Walkthrough March across the entire world & dungeon doors!
+    const globalPath = findPathAcrossWorldWithDoors(
+      this.width,
+      this.height,
+      (x, y) => !this.isWalkable(x, y),
+      this.doorMap,
+      this.player.gridX,
+      this.player.gridY,
+      objective.goalX,
+      objective.goalY,
+      objective.maxGoalDist,
+    );
+    if (globalPath.length > 0) {
+      this.player.path = globalPath;
+      return;
+    }
+
+    // 6. Fallback: exit interior or roam nearby
     if (this.player.gridX >= 108) {
-      const doorCandidates: Array<{ x: number; y: number; d: number; toOverworld: boolean }> = [];
       for (const [idx, dest] of this.doorMap.entries()) {
         const dx = idx % this.width;
         const dy = Math.floor(idx / this.width);
-        const dist = manhattan(dx, dy, this.player.gridX, this.player.gridY);
-        if (dist > 28) continue;
-        // Avoid immediately stepping back into the door we just arrived through within 4s
+        if (manhattan(dx, dy, this.player.gridX, this.player.gridY) > 28) continue;
         if (
           now - this.lastDoorWarpAt < 4000 &&
           manhattan(dx, dy, this.lastDoorArrival.x, this.lastDoorArrival.y) <= 2
         ) {
           continue;
         }
-        doorCandidates.push({ x: dx, y: dy, d: dist, toOverworld: dest.tx < 108 });
-      }
-      doorCandidates.sort((a, b) => {
-        if (a.toOverworld !== b.toOverworld) return a.toOverworld ? -1 : 1;
-        return a.d - b.d;
-      });
-      for (const dc of doorCandidates) {
-        const path = this.findReachablePath(dc.x, dc.y, 0, 450);
-        if (path.length > 0) {
-          this.player.path = path;
-          return;
+        if (dest.tx < 108) {
+          const path = this.findReachablePath(dx, dy, 0, 400);
+          if (path.length > 0) {
+            this.player.path = path;
+            return;
+          }
         }
       }
     }
 
-    // 5. Otherwise roam to a verified reachable nearby tile
-    for (let attempt = 0; attempt < 12; attempt++) {
+    for (let attempt = 0; attempt < 10; attempt++) {
       const rx = this.player.gridX + randomInt(-9, 9);
       const ry = this.player.gridY + randomInt(-9, 9);
       if (rx === this.player.gridX && ry === this.player.gridY) continue;
@@ -2645,6 +2851,7 @@ export class BrowserQuestEngine {
       activeChoice: this.activeChoice,
       blessingLevel: this.save.blessingLevel || 0,
       nextBlessingKills: 5 - (this.save.totalKills % 5),
+      autoObjective: this.autoPlay ? (() => { const o = this.getAutoQuestObjective(); return { en: o.en, ko: o.ko }; })() : null,
     };
   }
 
@@ -2666,9 +2873,11 @@ export class BrowserQuestEngine {
   }
 
   public getDebugSnapshot() {
+    const obj = this.getAutoQuestObjective();
     return {
       started: this.started,
       autoPlay: this.autoPlay,
+      autoObjective: { id: obj.id, en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
       activeChoice: this.activeChoice ? { id: this.activeChoice.id, kind: this.activeChoice.kind } : null,
       player: {
         x: this.player.gridX,
