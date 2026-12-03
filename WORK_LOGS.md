@@ -2889,3 +2889,26 @@
   - `love.js -c -t "Slotbound" -m 805306368` 리패키징 + 6종 패치 전수 적용([game.data](public/slot-runtime/game.data) `42M`), `npm run build` 성공 (`17.05s`)
   - Chrome 격리 탭 실측 (`?lang=ko&stage=6&autoplay=1`, `?lang=ko&stage=5&autoplay=1`, `?lang=ko&autoplay=1`): 스테이지 6(우주 배경·행성·전투) 및 스테이지 5·기본 부팅 모두 `heapMB=768.0`, `dynTopMB~374MB`, 화면 정상 렌더링 및 페이지 이탈(언로드) 포함 콘솔 에러 **0건** 확인
   - 사용자 `/git-push` 요청에 따라 로컬 커밋 후 `git push origin main` 수행
+
+---
+## [2026-12-03 15:47 KST] 『SNSHero: Kadan's Journey』 영문 극장판 풀버전 애니메이션(EP01–EP40) 제작·검증 및 YouTube `@snshero` 공개 배포 완료
+- **의도서 / 빌드 스크립트**:
+  - 의도서: [docs/intent/snshero-full-movie-en.md](docs/intent/snshero-full-movie-en.md)
+  - 빌드 스크립트: [scripts/studio_anime/build_kadan_journey_full_movie_en.py](scripts/studio_anime/build_kadan_journey_full_movie_en.py)
+- **산출물 (기존 구버전 `SNSHero_Full_Anime_EP01_EP40_EN_16x9.mp4` 4.35 GB 무손상 유지)**:
+  - 풀버전 MP4: `output/studio_anime/SNSHero_Kadan_Journey_Full_Movie_EN_16x9.mp4` (`7,782,334,091` bytes / `7.25 GB`, `5600.49s` / `93.34분`, `1920x1080`, `30fps`, `yuv420p`, `h264 High`, `aac 48000Hz stereo`)
+  - 챕터 메타데이터: `output/studio_anime/SNSHero_Kadan_Journey_Full_Movie_EN_chapters.json` (`42`개 챕터: 인트로 + EP01–EP40 + 엔딩)
+  - YouTube 썸네일: `output/studio_anime/SNSHero_Kadan_Journey_Full_Movie_EN_thumb.jpg` (`1280x720`)
+- **극장판 구성 요약**:
+  - **개별 오프닝/엔딩 제거**: `snshero_ep01_en`~`snshero_ep40_en`의 `clips_sync`/`overlays`/`bgm_ep{N}.mp3`를 기반으로 `ov_title.png`·`ov_ending.png`·엔딩 블러를 제거해 본편만 연속 재조립 (`EP01` `cut00` 자막 보완 포함).
+  - **인트로 (`41.07s`)**: 프로젝트 자체 저작권 안전 BGM `bgm_ep01.mp3` + 오프닝 타이틀 카드 + 소설 주요 12인(`KADAN`, `SILIA`, `IGNIS`, `RONDOL`, `GRIMRI`, `GAWAIN`, `AILA`, `ALEKSANDAR`, `VALIAN`, `HERCUL`, `LEONAR`, `LUCIAN`) 영문 소개 + `SNSHero.com` 제작/라이선스 고지 카드.
+  - **맥락형 에피소드 전환 (EP01→EP40)**: 각 화 `project.json`의 `setting`/장소 메타데이터 기반으로 ① 장소 변경 시 검은 배경 영문 장소 타이틀 카드(`3.2s`), ② 동일 장소+시간 경과 시 `Later that night...` / `The following night...` / `A little later...` / `At daybreak...` 간지(`2.8s`), ③ 동일 장소+연속 진행(`EP19→20`, `EP23→24`, `EP33→34`, `EP37→38`) 시 `0.6s` `xfade`/`acrossfade` 적용.
+  - **엔딩 (`42.07s`)**: 프로젝트 자체 저작권 안전 BGM `bgm_ep40.mp3` + `THE END` 카드 + 전 회차 하이라이트 14컷 교차 몽타주 + `SNSHero.com` 제작/라이선스 고지 카드.
+- **품질 검증 결과**:
+  - `ffprobe`: `1920x1080`, `30/1 fps`, `yuv420p`, `V=5600.433s / A=5600.487s` (동기화 오차 `0.054s`)
+  - 전체 디코드 무결성: `ffmpeg -v error -i ... -f null -` 종료 코드 `0`, `decode_err_lines=0`
+  - 오디오 균일도(`volumedetect`): 풀버전 전체 `mean_volume: -19.2 dB`, `max_volume: -0.7 dB` (인트로/엔딩 각 `mean_volume: -19.5 dB`, `max_volume: -5.4 dB`)
+  - 시각 검수(`read_file`): 인트로 4프레임, 최종 MP4 핵심 전환부 8프레임(개별 오프닝/엔딩 제거·장소/시간 간지·크로스페이드·엔딩 몽타주/라이선스 카드), 썸네일 전수 육안 확인 완료.
+- **YouTube 공개 배포 (`@snshero`, `UCA6QmKiPstbiyBUHtnSMxyA`)**:
+  - 공개 영상 URL: `https://youtu.be/mVP53tgfqx8` (`video_id: mVP53tgfqx8`, `privacyStatus: public`, 42개 챕터 타임스탬프 설명란 `2,511`자 + `maxres` 커스텀 썸네일 적용)
+  - 홍보 댓글 등록(`https://snshero.com` 포함): `comment_id: UgzenY-EjvAB3nUaTR94AaABAg`
