@@ -125,6 +125,8 @@ export class BrowserQuestEngine {
   private lastAutoPos = { x: -1, y: -1, since: 0 };
   private lastDoorWarpAt = 0;
   private lastDoorArrival = { x: -1, y: -1 };
+  private ignoreDoorTile: { x: number; y: number } | null = null;
+  private manualDoorCooldownUntil = 0;
   private lastZone: ZoneId = 'village';
   private pendingLootTargetId: string | null = null;
   private pendingChestTargetId: string | null = null;
@@ -1902,6 +1904,8 @@ export class BrowserQuestEngine {
     const speedPx = 5.4 * speedBonus * TILE_SIZE;
 
     if (mag > 0.15) {
+      const prevGx = this.player.gridX;
+      const prevGy = this.player.gridY;
       const nx = ix / Math.max(1, mag);
       const ny = iy / Math.max(1, mag);
       this.moveActorContinuous(this.player, nx * speedPx * dt, ny * speedPx * dt);
@@ -1909,7 +1913,15 @@ export class BrowserQuestEngine {
       if (this.player.animState !== 'atk') {
         this.player.animState = 'walk';
       }
-      this.checkDoorCollision(this.player.gridX, this.player.gridY);
+      if (
+        this.ignoreDoorTile &&
+        (this.player.gridX !== this.ignoreDoorTile.x || this.player.gridY !== this.ignoreDoorTile.y)
+      ) {
+        this.ignoreDoorTile = null;
+      }
+      if (this.player.gridX !== prevGx || this.player.gridY !== prevGy) {
+        this.checkDoorCollision(this.player.gridX, this.player.gridY);
+      }
       this.autoPickupAtPlayer(now);
       return;
     }
@@ -2005,6 +2017,18 @@ export class BrowserQuestEngine {
     const nextY = actor.y + dy;
     if (tryMove(actor.x, nextY)) {
       actor.y = nextY;
+    } else if (Math.abs(dy) > 0.01 && Math.abs(dx) < Math.abs(dy) * 0.6) {
+      // Gentle doorway corner-assist: if pushing vertically against a doorframe, slide toward an adjacent door tile
+      const curGx = Math.floor((actor.x + TILE_SIZE * 0.5) / TILE_SIZE);
+      const targetGy = Math.floor((nextY + TILE_SIZE * 0.5) / TILE_SIZE);
+      const leftDoor = this.doorMap.has(targetGy * this.width + (curGx - 1));
+      const rightDoor = this.doorMap.has(targetGy * this.width + (curGx + 1));
+      const nudge = Math.abs(dy);
+      if (leftDoor && tryMove(actor.x - nudge, actor.y)) {
+        actor.x -= nudge;
+      } else if (rightDoor && tryMove(actor.x + nudge, actor.y)) {
+        actor.x += nudge;
+      }
     }
 
     actor.gridX = Math.floor((actor.x + TILE_SIZE * 0.5) / TILE_SIZE);
@@ -2012,23 +2036,52 @@ export class BrowserQuestEngine {
   }
 
   private checkDoorCollision(gx: number, gy: number): void {
+    const now = Date.now();
+    if (this.ignoreDoorTile) {
+      if (this.ignoreDoorTile.x === gx && this.ignoreDoorTile.y === gy) {
+        return;
+      }
+      this.ignoreDoorTile = null;
+    }
+    if (now < this.manualDoorCooldownUntil) return;
+
     const idx = gy * this.width + gx;
     const door = this.doorMap.get(idx);
     if (!door) return;
 
-    this.player.gridX = door.tx;
-    this.player.gridY = door.ty;
-    this.player.x = door.tx * TILE_SIZE;
-    this.player.y = door.ty * TILE_SIZE;
+    // Step 1 tile into the room/exit along door.orientation if walkable and not another door,
+    // so manual holding doesn't sit on the return door tile and ping-pong back out.
+    const stepDelta: Record<Orientation, { dx: number; dy: number }> = {
+      up: { dx: 0, dy: -1 },
+      down: { dx: 0, dy: 1 },
+      left: { dx: -1, dy: 0 },
+      right: { dx: 1, dy: 0 },
+    };
+    const { dx, dy } = stepDelta[door.orientation];
+    const stepX = door.tx + dx;
+    const stepY = door.ty + dy;
+    const stepIdx = stepY * this.width + stepX;
+    const canStepIn =
+      this.isWalkable(stepX, stepY) && !this.doorMap.has(stepIdx);
+
+    const destX = canStepIn ? stepX : door.tx;
+    const destY = canStepIn ? stepY : door.ty;
+
+    this.player.gridX = destX;
+    this.player.gridY = destY;
+    this.player.x = destX * TILE_SIZE;
+    this.player.y = destY * TILE_SIZE;
     this.player.orientation = door.orientation;
     this.player.path = [];
     this.player.targetId = null;
     this.pendingChestTargetId = null;
     this.pendingLootTargetId = null;
     this.pendingNpcTargetId = null;
-    this.lastDoorWarpAt = Date.now();
+    this.lastDoorWarpAt = now;
+    this.manualDoorCooldownUntil = now + 350;
+    this.ignoreDoorTile = { x: destX, y: destY };
     this.lastDoorArrival = { x: door.tx, y: door.ty };
-    this.lastAutoPos = { x: door.tx, y: door.ty, since: Date.now() };
+    this.lastAutoPos = { x: destX, y: destY, since: now };
     this.centerCameraImmediate();
 
     for (const m of this.mobs) {
@@ -2054,6 +2107,7 @@ export class BrowserQuestEngine {
     this.pendingChestTargetId = null;
     this.pendingLootTargetId = null;
     this.pendingNpcTargetId = null;
+    this.ignoreDoorTile = null;
     this.lastAutoPos = { x, y, since: Date.now() };
     this.centerCameraImmediate();
     this.emitHud();

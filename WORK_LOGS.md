@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 08:32 KST] [BrowserQuest (/quest.html) 수동 모드 집·던전 입장 즉시 튕김(핑퐁) 버그 수정 및 E2E 검증 완료]
+- **원인 및 수정 내역**:
+  - [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts) `checkDoorCollision`에서 집·던전 문 도착 좌표(`door.tx, door.ty`) 자체가 복귀 출구 문 타일인 원작 맵 구조 때문에, 수동 이동(`mag > 0.15`)으로 방향키/스틱을 누른 채 문에 진입하면 다음 프레임에 즉시 복귀 문이 재발동해 밖으로 튕겨 나오던 버그를 해결.
+  - 문 진입 시 `door.orientation` 방향으로 1타일 안쪽이 이동 가능하고 문이 아닐 경우(84개 중 83개) 자동으로 1칸 진입 배치하고, `ignoreDoorTile` + `350ms` 쿨다운 + 타일 변경 시에만 문 충돌 검사 적용.
+  - `moveActorContinuous`에 문틀 인접 코너 슬라이드 보정 추가(모바일 스틱으로 1칸 폭 현관문 옆 벽을 스칠 때 자연스럽게 문 안으로 유도).
+- **검증 결과**:
+  - `npm run build` 성공 및 Playwright E2E 4개 스위트(`1280×800`, `390×844`, `375×812`, `ko`/`en`) 전수 통과.
+  - 수동 모드(`AUTO` OFF)에서 마을 집 문(`51,206` → `51,205`)을 향해 `ArrowUp` 600ms 연속 입력 시 실내(`x >= 108`)에 정상 입장·유지되며, `ArrowDown`으로 출구 문(`154,143`)을 밟아 정상 퇴장(`x < 108`)함을 실측 확인.
+
 ## [2026-12-03 19:58 KST] [BrowserQuest (/quest.html) 공략 기반 던전 입장·최종 보스(Skeleton King) 돌파형 AUTO 플레이 고도화 및 E2E 검증 완료]
 - **개선 내역**:
   - [pathfinding.ts](file:///Users/dayyoung/project/snshero/src/quest/pathfinding.ts)에 던전·동굴 문(`doorMap`) 워프를 그래프 간선으로 통합한 전역 최단 경로 탐색기(`findPathAcrossWorldWithDoors`) 추가.
