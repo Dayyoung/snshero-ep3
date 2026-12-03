@@ -199,7 +199,6 @@ export interface CharacterActor {
   roamBounds?: { x: number; y: number; w: number; h: number };
   aggroRange?: number;
   talkIndex?: number;
-  // Bot-specific state
   botState?: 'roam' | 'hunt' | 'greet';
   botNextThinkAt?: number;
   botNextGreetAt?: number;
@@ -213,7 +212,7 @@ export interface GroundItem {
   gridX: number;
   gridY: number;
   spawnedAt: number;
-  expiresAt: number | null; // null for static/chest drops until picked up or timed
+  expiresAt: number | null;
   fromChest?: boolean;
   droppedByPlayerKill?: boolean;
 }
@@ -231,7 +230,7 @@ export interface ChestEntity {
 
 export interface FloatingText {
   id: string;
-  x: number; // world px
+  x: number;
   y: number;
   text: string;
   color: string;
@@ -257,6 +256,37 @@ export interface AchievementDef {
   hidden?: boolean;
 }
 
+export interface ChoiceOption {
+  id: string;
+  badgeEn: string;
+  badgeKo: string;
+  titleEn: string;
+  titleKo: string;
+  descEn: string;
+  descKo: string;
+  sprite?: string;
+  recommended?: boolean;
+}
+
+export interface ChoicePrompt {
+  id: string;
+  kind: 'blessing' | 'loot' | 'npc';
+  titleEn: string;
+  titleKo: string;
+  subtitleEn: string;
+  subtitleKo: string;
+  subtitleHtml?: boolean;
+  portraitSprite?: string;
+  options: ChoiceOption[];
+}
+
+export interface PlayerBlessings {
+  atkSpeedBonus: number;
+  moveSpeedBonus: number;
+  bonusMaxHp: number;
+  dmgReductionPct: number;
+}
+
 export interface QuestSaveData {
   version: number;
   playerName: string;
@@ -273,6 +303,8 @@ export interface QuestSaveData {
   totalRevives: number;
   bossDefeatedCount: number;
   visitedZones: ZoneId[];
+  blessings?: PlayerBlessings;
+  blessingLevel?: number;
   updatedAt: number;
 }
 
@@ -280,11 +312,13 @@ export interface QuestSettings {
   lang: QuestLang;
   muted: boolean;
   zoom: number;
+  autoPlay: boolean;
 }
 
 export interface HudSnapshot {
   ready: boolean;
   started: boolean;
+  autoPlay: boolean;
   playerName: string;
   hp: number;
   maxHp: number;
@@ -308,4 +342,7 @@ export interface HudSnapshot {
   toastMessage: string | null;
   achievementToast: AchievementDef | null;
   npcDialog: { speaker: string; text: string; isHtml?: boolean } | null;
+  activeChoice: ChoicePrompt | null;
+  blessingLevel: number;
+  nextBlessingKills: number;
 }

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Info, Map as MapIcon, RotateCcw, Shield, Skull, Sword, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Award, Bot, Info, Map as MapIcon, RotateCcw, Shield, Skull, Sword, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
-import { AchievementsModal, LicenseModal, WorldMapModal } from './components/QuestModals';
-import { TouchControls } from './components/TouchControls';
+import { FloatingJoystick } from './components/FloatingJoystick';
+import { AchievementsModal, ChoicePopupModal, LicenseModal, WorldMapModal } from './components/QuestModals';
 import { BrowserQuestEngine } from './engine';
 import { ACHIEVEMENTS, ITEM_LABELS, ZONE_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
@@ -19,6 +19,7 @@ export const QuestApp: React.FC = () => {
   const savedSettings = useMemo(() => loadQuestSettings(), []);
   const [lang, setLang] = useState<QuestLang>(() => detectInitialQuestLang(savedSettings.lang));
   const [muted, setMuted] = useState<boolean>(() => Boolean(savedSettings.muted));
+  const [autoPlay, setAutoPlay] = useState<boolean>(() => Boolean(savedSettings.autoPlay));
   const [loadPct, setLoadPct] = useState<number>(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
@@ -29,29 +30,24 @@ export const QuestApp: React.FC = () => {
   const engineRef = useRef<BrowserQuestEngine | null>(null);
   const audioRef = useRef<QuestAudioManager | null>(null);
 
-  // Multi-pointer tracking on canvas for tap vs two-finger pinch zoom
-  const canvasPointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const tapCandidateRef = useRef<{ pointerId: number; x: number; y: number; moved: boolean } | null>(null);
-  const pinchStartDistRef = useRef<number | null>(null);
-  const pinchStartZoomRef = useRef<number>(2.0);
-
   const strings = useMemo(() => getQuestStrings(lang), [lang]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title =
       lang === 'ko'
-        ? 'BrowserQuest — 정적 웹 & 모바일 RPG'
-        : 'BrowserQuest — Static Web & Mobile Edition';
+        ? 'BrowserQuest — 한 손 자동전투 RPG'
+        : 'BrowserQuest — One-Handed Auto-Combat RPG';
   }, [lang]);
 
   useEffect(() => {
     writeQuestSettings({
       lang,
       muted,
+      autoPlay,
       zoom: engineRef.current?.getZoom() ?? savedSettings.zoom ?? computeDefaultZoom(),
     });
-  }, [lang, muted, savedSettings.zoom]);
+  }, [lang, muted, autoPlay, savedSettings.zoom]);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,7 +63,7 @@ export const QuestApp: React.FC = () => {
           typeof savedSettings.zoom === 'number' && savedSettings.zoom >= 0.75 && savedSettings.zoom <= 2.25
             ? savedSettings.zoom
             : computeDefaultZoom();
-        const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, (snapshot) => {
+        const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlay, (snapshot) => {
           setHud(snapshot);
         });
         engineRef.current = engine;
@@ -83,6 +79,7 @@ export const QuestApp: React.FC = () => {
           getState: () => engine.getDebugSnapshot(),
           getHud: () => engine.getHudSnapshot(),
           setZoom: (z: number) => engine.setZoom(z),
+          triggerBlessingChoice: () => engine.triggerBlessingChoiceForTest(),
         };
       })
       .catch((err: unknown) => {
@@ -98,11 +95,9 @@ export const QuestApp: React.FC = () => {
       audioRef.current?.dispose();
       audioRef.current = null;
     };
-    // Boot once
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep canvas attached & resized
   useEffect(() => {
     const onResize = () => {
       if (canvasRef.current && engineRef.current) {
@@ -113,14 +108,12 @@ export const QuestApp: React.FC = () => {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Attach canvas if ref mounts after engine ready
   useEffect(() => {
     if (canvasRef.current && engineRef.current) {
       engineRef.current.attachCanvas(canvasRef.current);
     }
   }, [hud?.ready]);
 
-  // Sync language & mute changes into engine/audio
   useEffect(() => {
     engineRef.current?.setLanguage(lang);
   }, [lang]);
@@ -129,7 +122,10 @@ export const QuestApp: React.FC = () => {
     audioRef.current?.setMuted(muted);
   }, [muted]);
 
-  // Keyboard controls
+  useEffect(() => {
+    engineRef.current?.setAutoPlay(autoPlay);
+  }, [autoPlay]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
@@ -172,81 +168,15 @@ export const QuestApp: React.FC = () => {
     setMuted((prev) => !prev);
   };
 
+  const toggleAutoPlay = () => {
+    setAutoPlay((prev) => !prev);
+  };
+
   const handleZoomChange = (nextZoom: number) => {
     const engine = engineRef.current;
     if (!engine) return;
     engine.setZoom(nextZoom);
-    writeQuestSettings({ lang, muted, zoom: engine.getZoom() });
-  };
-
-  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    canvasPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (canvasPointersRef.current.size === 1) {
-      tapCandidateRef.current = {
-        pointerId: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        moved: false,
-      };
-      pinchStartDistRef.current = null;
-    } else if (canvasPointersRef.current.size === 2) {
-      tapCandidateRef.current = null;
-      const pts = Array.from(canvasPointersRef.current.values()) as Array<{ x: number; y: number }>;
-      pinchStartDistRef.current = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      pinchStartZoomRef.current = engineRef.current?.getZoom() ?? 2.0;
-    }
-  };
-
-  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!canvasPointersRef.current.has(e.pointerId)) return;
-    canvasPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-    if (tapCandidateRef.current && tapCandidateRef.current.pointerId === e.pointerId) {
-      const dist = Math.hypot(e.clientX - tapCandidateRef.current.x, e.clientY - tapCandidateRef.current.y);
-      if (dist > 12) {
-        tapCandidateRef.current.moved = true;
-      }
-    }
-
-    if (canvasPointersRef.current.size === 2 && pinchStartDistRef.current && engineRef.current) {
-      const pts = Array.from(canvasPointersRef.current.values()) as Array<{ x: number; y: number }>;
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      if (dist > 10 && pinchStartDistRef.current > 10) {
-        const scaleFactor = dist / pinchStartDistRef.current;
-        engineRef.current.setZoom(pinchStartZoomRef.current * scaleFactor);
-      }
-    }
-  };
-
-  const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const candidate = tapCandidateRef.current;
-    if (
-      candidate &&
-      candidate.pointerId === e.pointerId &&
-      !candidate.moved &&
-      canvasPointersRef.current.size === 1
-    ) {
-      engineRef.current?.handleCanvasTap(e.clientX, e.clientY);
-    }
-
-    canvasPointersRef.current.delete(e.pointerId);
-    if (canvasPointersRef.current.size < 2) {
-      pinchStartDistRef.current = null;
-      if (engineRef.current) {
-        writeQuestSettings({ lang, muted, zoom: engineRef.current.getZoom() });
-      }
-    }
-    if (tapCandidateRef.current?.pointerId === e.pointerId) {
-      tapCandidateRef.current = null;
-    }
-  };
-
-  const handleCanvasWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    const delta = e.deltaY < 0 ? 0.15 : -0.15;
-    handleZoomChange(engine.getZoom() + delta);
+    writeQuestSettings({ lang, muted, autoPlay, zoom: engine.getZoom() });
   };
 
   const handleStart = (e: React.FormEvent) => {
@@ -260,6 +190,8 @@ export const QuestApp: React.FC = () => {
   };
 
   const hpPct = hud && hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 100;
+  const playfieldDisabled =
+    !hud?.started || Boolean(hud?.isDead) || Boolean(hud?.activeChoice) || activeModal !== null;
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0c0e14] text-slate-100 select-none">
@@ -267,13 +199,19 @@ export const QuestApp: React.FC = () => {
       <canvas
         ref={canvasRef}
         data-testid="quest-canvas"
-        onPointerDown={handleCanvasPointerDown}
-        onPointerMove={handleCanvasPointerMove}
-        onPointerUp={handleCanvasPointerUp}
-        onPointerCancel={handleCanvasPointerUp}
-        onWheel={handleCanvasWheel}
         className="quest-pixel block h-full w-full touch-none"
       />
+
+      {/* Tower-style One-Handed Floating Joystick + Tap + Pinch Zoom */}
+      {hud && hud.started && (
+        <FloatingJoystick
+          disabled={playfieldDisabled}
+          getZoom={() => engineRef.current?.getZoom() ?? 2.0}
+          onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
+          onTap={(cx, cy) => engineRef.current?.handleCanvasTap(cx, cy)}
+          onZoomChange={handleZoomChange}
+        />
+      )}
 
       {/* Loading Overlay */}
       {!hud && !loadError && (
@@ -391,17 +329,17 @@ export const QuestApp: React.FC = () => {
         </div>
       )}
 
-      {/* In-Game HUD */}
+      {/* In-Game HUD (Clean, One-Handed, Zero Clutter at Rest) */}
       {hud && hud.started && (
         <>
           <header
             className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3"
             data-testid="quest-hud"
           >
-            <div className="flex items-start justify-between gap-2">
-              {/* Left Status Block (HP, Gear, Zone) */}
-              <div className="pointer-events-auto min-w-0 max-w-[200px] rounded-md border border-amber-500/40 bg-slate-950/85 px-2.5 py-1.5 shadow-lg sm:max-w-xs">
-                <div className="flex items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-start justify-between gap-1.5">
+              {/* Left Status Block (HP, Gear, Zone, Blessing progress) */}
+              <div className="pointer-events-auto min-w-0 max-w-[162px] rounded-md border border-amber-500/40 bg-slate-950/85 px-2 py-1.5 shadow-lg sm:max-w-xs sm:px-2.5">
+                <div className="flex items-center justify-between gap-1.5 text-[11px]">
                   <span className="truncate font-extrabold text-amber-300">{hud.playerName}</span>
                   <span className="shrink-0 font-bold text-rose-300">
                     {hud.hp}/{hud.maxHp}
@@ -415,17 +353,17 @@ export const QuestApp: React.FC = () => {
                     style={{ width: `${hpPct}%` }}
                   />
                 </div>
-                <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-300">
+                <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-300">
                   <span className="flex items-center gap-0.5 truncate">
                     <Sword className="h-3 w-3 shrink-0 text-amber-300" />
                     <span className="truncate">{ITEM_LABELS[hud.weapon][lang]}</span>
                   </span>
-                  <span className="flex items-center gap-0.5 truncate">
+                  <span className="hidden sm:flex items-center gap-0.5 truncate">
                     <Shield className="h-3 w-3 shrink-0 text-sky-300" />
                     <span className="truncate">{ITEM_LABELS[hud.armor][lang]}</span>
                   </span>
                 </div>
-                <div className="mt-0.5 flex items-center justify-between gap-2 text-[10px] text-emerald-300">
+                <div className="mt-0.5 flex items-center justify-between gap-1.5 text-[10px] text-emerald-300">
                   <span className="truncate">{ZONE_LABELS[hud.zone][lang]}</span>
                   <span className="shrink-0 text-sky-300">AI:{hud.botCount}</span>
                 </div>
@@ -436,17 +374,32 @@ export const QuestApp: React.FC = () => {
                 )}
               </div>
 
-              {/* Right Utility Buttons (>= 44x44px each) */}
+              {/* Right Utility Buttons + Prominent AUTO Toggle (all >= 44x44px) */}
               <div className="pointer-events-auto flex shrink-0 flex-wrap items-center justify-end gap-1">
+                <button
+                  type="button"
+                  data-testid="quest-auto-toggle"
+                  aria-pressed={autoPlay}
+                  aria-label={autoPlay ? strings.autoOn : strings.autoOff}
+                  onClick={toggleAutoPlay}
+                  className={`flex h-11 min-w-[64px] items-center justify-center gap-1 rounded-md border px-2 text-xs font-black transition ${
+                    autoPlay
+                      ? 'border-emerald-400 bg-emerald-950/90 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.45)]'
+                      : 'border-slate-500/50 bg-slate-950/85 text-slate-200 hover:border-amber-400'
+                  }`}
+                >
+                  <Bot className={`h-4 w-4 ${autoPlay ? 'text-emerald-300 animate-pulse' : 'text-slate-400'}`} />
+                  <span>AUTO</span>
+                </button>
                 <button
                   type="button"
                   data-testid="quest-achievements-btn"
                   aria-label={strings.achievements}
                   onClick={() => setActiveModal('achievements')}
-                  className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-md border border-amber-400/50 bg-slate-950/85 px-2 text-xs font-bold text-amber-200 hover:bg-slate-800"
+                  className="flex h-11 w-11 items-center justify-center gap-1 rounded-md border border-amber-400/50 bg-slate-950/85 text-amber-200 hover:bg-slate-800 sm:w-auto sm:px-2"
                 >
                   <Trophy className="h-4 w-4 shrink-0 text-amber-400" />
-                  <span className="hidden sm:inline">
+                  <span className="hidden text-xs font-bold sm:inline">
                     {hud.unlockedAchievements.length}/{ACHIEVEMENTS.length}
                   </span>
                 </button>
@@ -464,7 +417,7 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-mute-btn"
                   aria-label={muted ? strings.soundOff : strings.soundOn}
                   onClick={toggleMuted}
-                  className="flex h-11 w-11 items-center justify-center rounded-md border border-slate-500/50 bg-slate-950/85 text-slate-200 hover:bg-slate-800"
+                  className="hidden h-11 w-11 items-center justify-center rounded-md border border-slate-500/50 bg-slate-950/85 text-slate-200 hover:bg-slate-800 sm:flex"
                 >
                   {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
                 </button>
@@ -481,14 +434,13 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-license-btn"
                   aria-label={strings.licenseBtn}
                   onClick={() => setActiveModal('license')}
-                  className="flex h-11 w-11 items-center justify-center rounded-md border border-slate-500/50 bg-slate-950/85 text-slate-300 hover:bg-slate-800"
+                  className="hidden h-11 w-11 items-center justify-center rounded-md border border-slate-500/50 bg-slate-950/85 text-slate-300 hover:bg-slate-800 sm:flex"
                 >
                   <Info className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* Achievement Toast */}
             {hud.achievementToast && (
               <div className="pointer-events-none mx-auto flex max-w-xs items-center gap-2 rounded-md border border-amber-300 bg-amber-950/95 px-3 py-2 text-xs text-amber-100 shadow-xl">
                 <Award className="h-5 w-5 shrink-0 text-amber-300" />
@@ -503,7 +455,6 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
-            {/* Loot / Checkpoint Toast */}
             {hud.toastMessage && (
               <div className="pointer-events-none mx-auto max-w-xs rounded-md border border-emerald-400/60 bg-slate-950/90 px-3 py-1.5 text-center text-xs font-semibold text-emerald-200 shadow-lg">
                 {hud.toastMessage}
@@ -511,40 +462,24 @@ export const QuestApp: React.FC = () => {
             )}
           </header>
 
-          {/* NPC Dialogue Card (tap to close, supports HTML links) */}
-          {hud.npcDialog && (
-            <div className="pointer-events-auto fixed inset-x-3 bottom-44 z-20 mx-auto max-w-md sm:bottom-28">
-              <div
-                onClick={() => engineRef.current?.dismissNpcDialog()}
-                className="quest-panel cursor-pointer rounded-lg p-3 text-xs shadow-2xl"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-emerald-300">{hud.npcDialog.speaker}</span>
-                  <span className="text-[10px] text-slate-400">{strings.tapHint}</span>
-                </div>
-                {hud.npcDialog.isHtml ? (
-                  <p
-                    className="mt-1 leading-relaxed text-slate-100 [&_a]:text-sky-300 [&_a]:underline"
-                    dangerouslySetInnerHTML={{ __html: hud.npcDialog.text }}
-                  />
-                ) : (
-                  <p className="mt-1 leading-relaxed text-slate-100">{hud.npcDialog.text}</p>
-                )}
-              </div>
+          {/* Subtle bottom one-hand hint pill (zero touch obstruction) */}
+          <div className="pointer-events-none fixed inset-x-0 bottom-2 z-20 flex justify-center px-3">
+            <div className="rounded-full border border-slate-700/70 bg-slate-950/75 px-3 py-1 text-[10px] font-semibold text-slate-300 shadow">
+              {strings.oneHandHint}
             </div>
-          )}
-
-          {/* Multi-Touch Virtual Joystick & Action Pad */}
-          <TouchControls
-            strings={strings}
-            nearbyKind={hud.nearbyInteractKind}
-            zoom={hud.zoom}
-            onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
-            onPrimaryAction={() => engineRef.current?.triggerPrimaryAction()}
-            onWave={() => engineRef.current?.triggerWave()}
-            onZoomChange={handleZoomChange}
-          />
+          </div>
         </>
+      )}
+
+      {/* Tower-style Choice Popup Modal (Blessings / Loot / NPC) */}
+      {hud && hud.activeChoice && (
+        <ChoicePopupModal
+          lang={lang}
+          strings={strings}
+          choice={hud.activeChoice}
+          autoPlay={autoPlay}
+          onSelect={(optId) => engineRef.current?.resolveChoice(optId)}
+        />
       )}
 
       {/* Death / Respawn Modal */}

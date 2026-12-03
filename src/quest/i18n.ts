@@ -55,11 +55,24 @@ export interface QuestUIStrings {
   zoomIn: string;
   zoomOut: string;
   tapHint: string;
+  autoOn: string;
+  autoOff: string;
+  choiceTitleBlessing: string;
+  choiceTitleLoot: string;
+  choiceTitleNpc: string;
+  autoPickingIn: string;
+  recommended: string;
+  equipGear: string;
+  keepAndHeal: string;
+  nextLine: string;
+  sayHi: string;
+  leave: string;
+  oneHandHint: string;
 }
 
 const EN_STRINGS: QuestUIStrings = {
   gameTitle: 'BrowserQuest',
-  subtitle: 'Static HTML5 Action RPG Port · Zero Server · Local AI Bots',
+  subtitle: 'One-Handed Auto-Combat RPG · Zero Server · Local AI Bots',
   heroNameLabel: 'Adventurer Name',
   heroNamePlaceholder: 'Enter hero name...',
   playNew: 'Start Adventure',
@@ -97,26 +110,39 @@ const EN_STRINGS: QuestUIStrings = {
   statsRevives: 'Revives',
   statsBots: 'AI Adventurers',
   checkpointSaved: 'Checkpoint saved!',
-  controlsHintDesktop: 'Click/Tap to move or attack · WASD / Arrow keys · Space to attack/talk · Mouse wheel to zoom',
-  controlsHintMobile: 'Left stick: Move · Right button: Attack/Talk · Tap tile: Auto-path · 2 fingers: Pinch zoom',
+  controlsHintDesktop: 'Drag anywhere or WASD/Arrows to move · Auto-attacks nearby foes · Click tile to path · AUTO toggle for full auto-hunt · Wheel to zoom',
+  controlsHintMobile: 'One-handed drag anywhere: Floating thumb stick · Auto-attacks nearby foes · Tap: Move/Interact · AUTO: Full auto-hunt · 2 fingers: Pinch zoom',
   minimapTitle: 'World Map & Progression Guide',
   minimapLegendPlayer: 'You',
   minimapLegendBot: 'AI Bot',
   minimapLegendBoss: 'Skeleton King (Final Boss)',
   minimapGoalHint: 'Path: Village (South) → Forest → Beach / Desert → Caves → Lavaland → Boss Sanctuary (North-East)',
   licenseTitle: 'Credits & Open Source Licenses',
-  licenseIntro: 'Original game created by Little Workshop and Mozilla (2012). Ported to a 100% static client edition with mobile multi-touch and local AI bots.',
+  licenseIntro: 'Original game created by Little Workshop and Mozilla (2012). Ported to a 100% static client edition with one-handed floating stick, auto-combat, and local AI bots.',
   licenseCode: 'Source Code: Mozilla Public License, v. 2.0 (MPL 2.0) — http://mozilla.org/MPL/2.0/',
   licenseContent: 'Art, Sprites & Audio Content: Creative Commons Attribution-ShareAlike 3.0 (CC-BY-SA 3.0) — http://creativecommons.org/licenses/by-sa/3.0/',
   licensePortNote: 'All progress is saved locally in your browser (quest_* keys) with no backend server.',
   zoomIn: 'Zoom In',
   zoomOut: 'Zoom Out',
   tapHint: 'Tap to close',
+  autoOn: 'AUTO ON',
+  autoOff: 'AUTO',
+  choiceTitleBlessing: 'Choose Combat Blessing',
+  choiceTitleLoot: 'Equipment Found',
+  choiceTitleNpc: 'NPC Conversation',
+  autoPickingIn: 'AUTO picking in {s}s (tap to choose)',
+  recommended: 'AUTO PICK',
+  equipGear: 'Equip',
+  keepAndHeal: 'Salvage (+40 HP)',
+  nextLine: 'Next',
+  sayHi: 'Wave & Greet',
+  leave: 'Close',
+  oneHandHint: 'Drag anywhere to move · Auto-combat ON',
 };
 
 const KO_STRINGS: QuestUIStrings = {
   gameTitle: 'BrowserQuest',
-  subtitle: '100% 정적 웹포팅 · 서버 없는 싱글플레이 · 로컬 AI 모험가 봇',
+  subtitle: '한 손 자동전투 정적 RPG · 서버 없는 플레이 · 로컬 AI 모험가 봇',
   heroNameLabel: '모험가 이름',
   heroNamePlaceholder: '이름을 입력하세요...',
   playNew: '모험 시작하기',
@@ -154,21 +180,34 @@ const KO_STRINGS: QuestUIStrings = {
   statsRevives: '부활 횟수',
   statsBots: 'AI 모험가',
   checkpointSaved: '체크포인트 자동 저장 완료!',
-  controlsHintDesktop: '클릭/터치 이동·공격 · WASD/방향키 이동 · Space 공격/대화 · 마우스 휠 확대/축소',
-  controlsHintMobile: '왼손 조이스틱: 이동 · 오른손 버튼: 공격/대화 · 바닥 터치: 자동 이동 · 두 손가락: 핀치 줌',
+  controlsHintDesktop: '아무 곳이나 드래그 또는 WASD/방향키 이동 · 근접 적 자동 공격 · 바닥 클릭 이동 · AUTO 전체 자동전투 · 휠 확대/축소',
+  controlsHintMobile: '한 손 조작: 화면 아무 곳이나 드래그(플로팅 스틱) · 적 접근 시 자동 공격 · 탭 이동 · AUTO 자동사냥 · 두 손가락 핀치 줌',
   minimapTitle: '전체 월드 맵 & 공략 가이드',
   minimapLegendPlayer: '나',
   minimapLegendBot: 'AI 모험가',
   minimapLegendBoss: '스켈레톤 킹 (최종 보스)',
   minimapGoalHint: '여정 순서: 남쪽 마을 → 어둠의 숲 → 남쪽 해변 / 사막 → 동굴 → 화산 지대 → 북동쪽 보스 성소',
   licenseTitle: '크레딧 및 오픈소스 라이선스',
-  licenseIntro: '원작: Little Workshop & Mozilla (2012). 서버 없이 모바일 멀티터치·핀치 줌·로컬 AI 모험가 봇을 담아 정적 웹으로 포팅했습니다.',
+  licenseIntro: '원작: Little Workshop & Mozilla (2012). 서버 없이 한 손 플로팅 스틱·자동전투·스킬형 선택 팝업·로컬 AI 봇을 담아 정적 웹으로 포팅했습니다.',
   licenseCode: '소스 코드: Mozilla Public License, v. 2.0 (MPL 2.0) — http://mozilla.org/MPL/2.0/',
   licenseContent: '아트·스프라이트·사운드: Creative Commons Attribution-ShareAlike 3.0 (CC-BY-SA 3.0) — http://creativecommons.org/licenses/by-sa/3.0/',
   licensePortNote: '모든 게임 진행 데이터는 브라우저 로컬스토리지(quest_* 전용 키)에 안전하게 저장됩니다.',
   zoomIn: '확대',
   zoomOut: '축소',
   tapHint: '탭하여 닫기',
+  autoOn: 'AUTO 켜짐',
+  autoOff: 'AUTO',
+  choiceTitleBlessing: '전투 축복 선택',
+  choiceTitleLoot: '장비 획득 선택',
+  choiceTitleNpc: 'NPC 대화',
+  autoPickingIn: 'AUTO {s}초 후 자동 선택 (직접 선택 가능)',
+  recommended: 'AUTO 추천',
+  equipGear: '장착하기',
+  keepAndHeal: '분해 (+40 HP 회복)',
+  nextLine: '다음 대화',
+  sayHi: '인사 건네기',
+  leave: '닫기',
+  oneHandHint: '한 손 드래그 이동 · 근접 자동 전투',
 };
 
 export function getQuestStrings(lang: QuestLang): QuestUIStrings {

@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-03 17:44 KST] [BrowserQuest (/quest.html) 바벨탑 스타일 한 손 플로팅 조이스틱·자동전투·스킬형 선택 팝업 UX 개편 및 E2E 검증 완료]
+- **개편 내역**:
+  - 기존 양손 고정 조이스틱+공격 버튼(`TouchControls.tsx`)을 제거하고, `/tower.html`과 동일한 **화면 전역 한 손 플로팅 스틱**([FloatingJoystick.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/FloatingJoystick.tsx))으로 교체 (드래그 시에만 터치 지점에 스틱 표시, 탭 시 원작 자동 이동/상호작용, 두 손가락 핀치 줌 병행).
+  - [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts)에 근접 적 자동 공격·상자 자동 열기(Always-On Auto-Combat) 및 상단 HUD **`AUTO` 토글** 전체 자동사냥/탐험 모드를 구현.
+  - [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx)에 스킬 드래프트 스타일의 **선택 팝업(`ChoicePopupModal`)**을 추가하여 5킬마다 전투 축복 3카드 선택, 상위 무기·방어구 획득 시 장착/분해 회복 선택, NPC 대화 선택을 깔끔한 카드 팝업으로 제공 (`AUTO` ON 시 3초 자동 선택 타이머 지원).
+- **검증 결과**:
+  - `npm run build` 성공 (`dist/quest.html` 및 번들 생성 확인).
+  - Playwright E2E 전수 통과: 데스크톱(`1280×800`, `en`/`ko`) 및 모바일 세로(`390×844` `ko` 플로팅 스틱·핀치 줌, `375×812` `en` 선택 팝업·가로 스크롤 0·버튼 `44px+`·콘솔/네트워크 오류 0건).
+
 ## [2026-12-03 17:18 KST] [Mozilla BrowserQuest 정적 웹포팅 (/quest.html) 구현 및 데스크톱·모바일 세로모드·한영 E2E 검증 완료]
 - **의도서**: [browserquest-web-port.md](file:///Users/dayyoung/project/snshero/docs/intent/browserquest-web-port.md)
 - **구현 내역**:

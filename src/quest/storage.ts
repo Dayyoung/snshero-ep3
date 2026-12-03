@@ -20,6 +20,13 @@ export function createDefaultSave(playerName = 'Hero'): QuestSaveData {
     totalRevives: 0,
     bossDefeatedCount: 0,
     visitedZones: ['village'],
+    blessings: {
+      atkSpeedBonus: 0,
+      moveSpeedBonus: 0,
+      bonusMaxHp: 0,
+      dmgReductionPct: 0,
+    },
+    blessingLevel: 0,
     updatedAt: Date.now(),
   };
 }
@@ -37,6 +44,11 @@ export function loadQuestSave(): QuestSaveData | null {
       unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
       killsByKind: parsed.killsByKind && typeof parsed.killsByKind === 'object' ? parsed.killsByKind : {},
       visitedZones: Array.isArray(parsed.visitedZones) ? parsed.visitedZones : ['village'],
+      blessings: {
+        ...base.blessings!,
+        ...(parsed.blessings && typeof parsed.blessings === 'object' ? parsed.blessings : {}),
+      },
+      blessingLevel: typeof parsed.blessingLevel === 'number' ? parsed.blessingLevel : 0,
     };
   } catch {
     return null;

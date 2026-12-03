@@ -1,0 +1,154 @@
+import React, { useRef, useState } from 'react';
+
+interface FloatingJoystickProps {
+  disabled: boolean;
+  getZoom: () => number;
+  onJoystickMove: (dx: number, dy: number) => void;
+  onTap: (clientX: number, clientY: number) => void;
+  onZoomChange: (nextZoom: number) => void;
+}
+
+export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
+  disabled,
+  getZoom,
+  onJoystickMove,
+  onTap,
+  onZoomChange,
+}) => {
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const primaryRef = useRef<{
+    pointerId: number;
+    ox: number;
+    oy: number;
+    dragging: boolean;
+  } | null>(null);
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchStartZoomRef = useRef<number>(2.0);
+
+  const [knob, setKnob] = useState<{
+    active: boolean;
+    ox: number;
+    oy: number;
+    dx: number;
+    dy: number;
+  }>({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
+
+  const resetStick = () => {
+    primaryRef.current = null;
+    setKnob({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
+    onJoystickMove(0, 0);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 1 && !primaryRef.current) {
+      primaryRef.current = {
+        pointerId: e.pointerId,
+        ox: e.clientX,
+        oy: e.clientY,
+        dragging: false,
+      };
+      pinchStartDistRef.current = null;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {}
+    } else if (pointersRef.current.size === 2) {
+      // Switch to 2-finger pinch zoom cleanly
+      resetStick();
+      const pts = Array.from(pointersRef.current.values()) as Array<{ x: number; y: number }>;
+      pinchStartDistRef.current = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchStartZoomRef.current = getZoom();
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2 && pinchStartDistRef.current) {
+      const pts = Array.from(pointersRef.current.values()) as Array<{ x: number; y: number }>;
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (dist > 10 && pinchStartDistRef.current > 10) {
+        onZoomChange(pinchStartZoomRef.current * (dist / pinchStartDistRef.current));
+      }
+      return;
+    }
+
+    const p = primaryRef.current;
+    if (!p || p.pointerId !== e.pointerId || disabled) return;
+
+    const rawDx = e.clientX - p.ox;
+    const rawDy = e.clientY - p.oy;
+    const dist = Math.hypot(rawDx, rawDy);
+    if (!p.dragging && dist < 10) return;
+
+    p.dragging = true;
+    const maxR = 42;
+    const clamped = Math.min(maxR, dist);
+    const angle = Math.atan2(rawDy, rawDx);
+    const dx = dist > 1 ? Math.cos(angle) * clamped : 0;
+    const dy = dist > 1 ? Math.sin(angle) * clamped : 0;
+
+    setKnob({ active: true, ox: p.ox, oy: p.oy, dx, dy });
+    onJoystickMove(dx / maxR, dy / maxR);
+  };
+
+  const handlePointerUpOrCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = primaryRef.current;
+    const wasSingleTap =
+      e.type === 'pointerup' &&
+      p &&
+      p.pointerId === e.pointerId &&
+      !p.dragging &&
+      pointersRef.current.size === 1;
+
+    pointersRef.current.delete(e.pointerId);
+
+    if (pointersRef.current.size < 2) {
+      pinchStartDistRef.current = null;
+    }
+
+    if (p && p.pointerId === e.pointerId) {
+      resetStick();
+      if (wasSingleTap && !disabled) {
+        onTap(e.clientX, e.clientY);
+      }
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const delta = e.deltaY < 0 ? 0.15 : -0.15;
+    onZoomChange(getZoom() + delta);
+  };
+
+  return (
+    <>
+      <div
+        data-testid="quest-playfield-pad"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUpOrCancel}
+        onPointerCancel={handlePointerUpOrCancel}
+        onLostPointerCapture={handlePointerUpOrCancel}
+        onWheel={handleWheel}
+        className="fixed inset-x-0 top-16 bottom-0 z-10 touch-none"
+      />
+
+      {knob.active && (
+        <div
+          data-testid="floating-joystick"
+          className="pointer-events-none fixed z-20 -ml-12 -mt-12 h-24 w-24 rounded-full border-2 border-amber-400/70 bg-slate-950/45 shadow-[0_0_16px_rgba(0,0,0,0.65)]"
+          style={{ left: knob.ox, top: knob.oy }}
+        >
+          <div
+            data-testid="floating-joystick-knob"
+            className="absolute -ml-5 -mt-5 h-10 w-10 rounded-full bg-amber-400/90 shadow-[0_0_12px_rgba(251,191,36,0.85)]"
+            style={{ left: 48 + knob.dx, top: 48 + knob.dy }}
+          />
+        </div>
+      )}
+    </>
+  );
+};
