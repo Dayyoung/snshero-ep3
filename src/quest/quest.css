@@ -19,8 +19,306 @@
   image-rendering: crisp-edges;
 }
 
-.quest-panel {
-  background: rgba(15, 19, 28, 0.94);
-  border: 2px solid rgba(212, 175, 55, 0.45);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+/* ==========================================================================
+ * Original Mozilla BrowserQuest Design System (see src/quest/DESIGN.md)
+ * ========================================================================== */
+
+.bq-wood-bg {
+  background-color: #3f2412;
+  background-image:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.58) 100%),
+    url('/quest-assets/img/1/wood.png');
+  background-repeat: no-repeat, repeat;
+  background-size: cover, 128px 128px;
+  image-rendering: pixelated;
+}
+
+.bq-logo-text {
+  color: #f7d43c;
+  letter-spacing: 0.02em;
+  text-shadow:
+    -2px -2px 0 #231e19,
+     2px -2px 0 #231e19,
+    -2px  2px 0 #231e19,
+     2px  2px 0 #231e19,
+     0px -2px 0 #231e19,
+     0px  2px 0 #231e19,
+    -2px  0px 0 #231e19,
+     2px  0px 0 #231e19,
+     0px  4px 0 #140f0b;
+}
+
+.bq-text-gold {
+  color: #f5d042;
+  text-shadow:
+    -1.2px -1.2px 0 #231e19,
+     1.2px -1.2px 0 #231e19,
+    -1.2px  1.2px 0 #231e19,
+     1.2px  1.2px 0 #231e19,
+     0px   -1.4px 0 #231e19,
+     0px    1.4px 0 #231e19,
+    -1.4px  0px   0 #231e19,
+     1.4px  0px   0 #231e19;
+}
+
+.bq-text-white {
+  color: #ffffff;
+  text-shadow:
+    -1.2px -1.2px 0 #231e19,
+     1.2px -1.2px 0 #231e19,
+    -1.2px  1.2px 0 #231e19,
+     1.2px  1.2px 0 #231e19,
+     0px   -1.4px 0 #231e19,
+     0px    1.4px 0 #231e19,
+    -1.4px  0px   0 #231e19,
+     1.4px  0px   0 #231e19;
+}
+
+/* Warm speckled parchment surface */
+.bq-parchment-bg {
+  background-color: #ddd7c2;
+  background-image:
+    radial-gradient(rgba(130, 118, 92, 0.14) 1px, transparent 1px),
+    radial-gradient(rgba(255, 252, 240, 0.28) 1px, transparent 1px);
+  background-size: 16px 16px, 22px 22px;
+  background-position: 0 0, 8px 11px;
+  color: #231f1a;
+}
+
+/* Notched parchment sheet popup (Achievements, Choice Draft, Death, Victory) */
+.bq-parchment-sheet {
+  position: relative;
+  background-color: #ddd7c2;
+  background-image:
+    radial-gradient(rgba(130, 118, 92, 0.14) 1px, transparent 1px),
+    radial-gradient(rgba(255, 252, 240, 0.28) 1px, transparent 1px);
+  background-size: 16px 16px, 22px 22px;
+  background-position: 0 0, 8px 11px;
+  color: #231f1a;
+  border: 2px solid #231e19;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 242, 0.72),
+    inset 0 -3px 0 rgba(145, 134, 108, 0.6),
+    0 12px 32px rgba(0, 0, 0, 0.72);
+}
+
+/* Rolled parchment scroll modal (Title, What is BrowserQuest / License, World Map) */
+.bq-scroll-modal {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.72));
+}
+
+.bq-scroll-cylinder {
+  width: 16px;
+  flex-shrink: 0;
+  background: linear-gradient(
+    90deg,
+    #b6ae96 0%,
+    #ece7d4 35%,
+    #ddd7c2 70%,
+    #9f977f 100%
+  );
+  border: 2px solid #231e19;
+  border-radius: 6px;
+  margin-top: -6px;
+  margin-bottom: -6px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 245, 0.65), inset 0 -3px 0 rgba(120, 110, 86, 0.5);
+}
+
+@media (min-width: 640px) {
+  .bq-scroll-cylinder {
+    width: 24px;
+    border-radius: 8px;
+  }
+}
+
+.bq-scroll-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  background-color: #ddd7c2;
+  background-image:
+    radial-gradient(rgba(130, 118, 92, 0.14) 1px, transparent 1px),
+    radial-gradient(rgba(255, 252, 240, 0.28) 1px, transparent 1px);
+  background-size: 16px 16px, 22px 22px;
+  background-position: 0 0, 8px 11px;
+  color: #231f1a;
+  border-top: 2px solid #231e19;
+  border-bottom: 2px solid #231e19;
+  box-shadow:
+    inset 6px 0 10px -6px rgba(90, 78, 56, 0.45),
+    inset -6px 0 10px -6px rgba(90, 78, 56, 0.45),
+    inset 0 2px 0 rgba(255, 252, 242, 0.65),
+    inset 0 -3px 0 rgba(145, 134, 108, 0.55);
+}
+
+/* Recessed parchment row & choice card */
+.bq-row {
+  background-color: #cec7b0;
+  border: 1.5px solid #b5ad94;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(115, 105, 82, 0.22);
+  color: #231f1a;
+}
+
+.bq-row:hover {
+  background-color: #d7d0ba;
+  border-color: #8f8468;
+}
+
+.bq-row-active {
+  background-color: #e8e0c4;
+  border: 2px solid #b6841c;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 235, 0.6),
+    0 0 0 1px rgba(245, 208, 66, 0.45);
+  color: #231f1a;
+}
+
+/* Top-right red bookmark ribbon on Title scroll */
+.bq-ribbon-tab {
+  background: linear-gradient(180deg, #e04444 0%, #c62828 100%);
+  border: 2px solid #231e19;
+  border-top: 0;
+  color: #fff6e8;
+  box-shadow: inset 0 1px 0 rgba(255, 190, 190, 0.45), 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* Circular crimson pixel X close button */
+.bq-close-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #ea4c4c 0%, #c92a2a 100%);
+  border: 2px solid #231e19;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 210, 210, 0.55),
+    inset 0 -2px 0 rgba(120, 16, 16, 0.7),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.bq-close-btn:active {
+  transform: translateY(1px);
+}
+
+/* Classic crimson PLAY CTA with gold crest bezel */
+.bq-play-crest {
+  padding: 4px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f8d852 0%, #d49d20 55%, #9c6c10 100%);
+  border: 2px solid #231e19;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.bq-btn-red {
+  background: linear-gradient(180deg, #e44747 0%, #c92a2a 58%, #a61e1e 100%);
+  border: 2px solid #231e19;
+  color: #ffffff;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 185, 185, 0.55),
+    inset 0 -3px 0 rgba(110, 15, 15, 0.7);
+  cursor: pointer;
+}
+
+.bq-btn-red:hover {
+  filter: brightness(1.06);
+}
+
+.bq-btn-red:active {
+  transform: translateY(1px);
+}
+
+/* Carved grey stone HUD & utility buttons */
+.bq-stone-hud {
+  background: linear-gradient(180deg, #5c5b58 0%, #464543 55%, #373634 100%);
+  border: 2px solid #181715;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 0 #7b7975,
+    inset 0 -2px 0 #262523,
+    0 4px 12px rgba(0, 0, 0, 0.65);
+  color: #f3efe2;
+}
+
+.bq-stone-slot {
+  background-color: #2f2e2c;
+  border: 2px solid #1b1a18;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(160, 158, 152, 0.35);
+}
+
+.bq-hp-track {
+  background-color: #271b1b;
+  border: 2px solid #181715;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.75);
+}
+
+.bq-hp-fill {
+  background: linear-gradient(180deg, #ec5252 0%, #cf2a2a 60%, #991b1b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 200, 200, 0.55);
+}
+
+.bq-hp-fill-firefox {
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 60%, #9a3412 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 237, 213, 0.65);
+}
+
+.bq-btn-stone {
+  background: linear-gradient(180deg, #62615e 0%, #484744 60%, #383735 100%);
+  border: 2px solid #181715;
+  border-radius: 4px;
+  color: #f3efe2;
+  box-shadow:
+    inset 0 2px 0 #84827e,
+    inset 0 -2px 0 #252422,
+    0 2px 6px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+.bq-btn-stone:hover {
+  filter: brightness(1.08);
+}
+
+.bq-btn-stone:active {
+  transform: translateY(1px);
+}
+
+.bq-btn-emerald {
+  background: linear-gradient(180deg, #279966 0%, #19744b 60%, #115336 100%);
+  border: 2px solid #112a1e;
+  border-radius: 4px;
+  color: #ecfdf5;
+  box-shadow:
+    inset 0 2px 0 rgba(167, 243, 208, 0.5),
+    inset 0 -2px 0 rgba(6, 78, 59, 0.75),
+    0 0 12px rgba(16, 185, 129, 0.45);
+  cursor: pointer;
+}
+
+.bq-btn-emerald:active {
+  transform: translateY(1px);
+}
+
+.bq-coin-unlocked {
+  background: radial-gradient(circle at 35% 30%, #fde68a 0%, #eab308 55%, #a16207 100%);
+  border: 2px solid #231e19;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.bq-coin-locked {
+  background-color: #c2bba5;
+  border: 1.5px solid #a8a089;
 }

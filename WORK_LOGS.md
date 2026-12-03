@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 08:59 KST] [BrowserQuest (/quest.html) 오리지널 디자인 가이드 (src/quest/DESIGN.md) 제정 및 양피지·돌조각 팝업/HUD 전면 적용 완료]
+- **디자인 가이드 및 CSS 시스템 구축**:
+  - [DESIGN.md](file:///Users/dayyoung/project/snshero/src/quest/DESIGN.md) 및 [quest.css](file:///Users/dayyoung/project/snshero/src/quest/quest.css)에 Mozilla BrowserQuest 원작 스크린샷 기반 영구 디자인 토큰·컴포넌트 규격 정립 (`wood.png` 나무판 배경 `.bq-wood-bg`, 두루마리 양피지 `.bq-scroll-modal`, 양피지 시트 `.bq-parchment-sheet`, 오목 행 `.bq-row`, 원형 붉은 닫기 `.bq-close-btn`, 황금 문장 붉은 PLAY `.bq-play-crest`/`.bq-btn-red`, 돌조각 HUD `.bq-stone-hud`/`.bq-stone-slot`, 금빛·백색 픽셀 외곽선 타이포 `.bq-text-gold`/`.bq-text-white`).
+- **전 화면 일관 적용**:
+  - [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx): 타이틀·로딩 화면(나무판+두루마리+리본 정보 탭+황금 문장 PLAY), 인게임 상단 돌조각 HUD·무기/방어구 슬롯·붉은 체력 바·사망/승리/토스트 팝업 전면 통일.
+  - [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx): 업적 창(황금 코인 메달+오목 행+`Completed X / 20`), 선택 팝업(전투 축복·장비·NPC), 월드맵·라이선스/정보 창을 원작 양피지·두루마리 스타일로 통일 (`44px+` 터치 타깃·모바일 가로 스크롤 0 유지).
+- **검증 결과**:
+  - `npm run build` 성공 및 Playwright E2E 4개 스위트(`1280×800`, `390×844`, `375×812`, `ko`/`en`) 전수 통과 (수동 출입문·AUTO 자동선택·던전 돌파·플로팅 스틱·핀치 줌·오류 0건).
+
 ## [2026-12-04 08:32 KST] [BrowserQuest (/quest.html) 수동 모드 집·던전 입장 즉시 튕김(핑퐁) 버그 수정 및 E2E 검증 완료]
 - **원인 및 수정 내역**:
   - [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts) `checkDoorCollision`에서 집·던전 문 도착 좌표(`door.tx, door.ty`) 자체가 복귀 출구 문 타일인 원작 맵 구조 때문에, 수동 이동(`mag > 0.15`)으로 방향키/스틱을 누른 채 문에 진입하면 다음 프레임에 즉시 복귀 문이 재발동해 밖으로 튕겨 나오던 버그를 해결.
