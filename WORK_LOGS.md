@@ -2954,3 +2954,13 @@
 - **검증**:
   - 생성 WebP 썸네일 3종 `read_file` 시각 검수 완료
   - `npm run build` 성공 (`9.23s`, `dist/promo.html` 빌드 에러 0건)
+
+---
+## [2026-12-03 17:29 KST] 영문 극장판 풀버전(`mVP53tgfqx8`) 10개 언어 공식 자막(SRT) 제작 및 YouTube 등록 완료
+- **자막 생성·업로드 스크립트**: [scripts/studio_anime/build_and_upload_movie_subtitles_10lang.py](scripts/studio_anime/build_and_upload_movie_subtitles_10lang.py)
+- **산출물 (`output/studio_anime/subtitles_kadan_movie/`, 각 `802`개 큐 · `00:00:44`~`01:32:37` 풀타임라인 정밀 싱크)**:
+  - `SNSHero_Kadan_Journey_Full_Movie_{EN,KO,JA,ZH-HANS,ZH-HANT,ES,FR,DE,ID,VI}.srt` (10종 완비)
+  - 영문 고유명사·부분 미번역 잔존 큐 자동 탐지 및 단건 재번역 보정(`ko` 21건·`ja` 13건 등) + `SNSHero` 인물/지명 용어집 통일 적용
+  - 매니페스트: `output/studio_anime/subtitles_kadan_movie/youtube_captions_10lang_manifest.json`
+- **YouTube (`https://youtu.be/mVP53tgfqx8`) 10개 언어 표준 자막 트랙 라이브 등록(`status: serving`)**:
+  - `en` (English), `ko` (한국어), `ja` (日本語), `zh-CN` (中文（简体）), `zh-TW` (中文（繁體）), `es` (Español), `fr` (Français), `de` (Deutsch), `id` (Bahasa Indonesia), `vi` (Tiếng Việt) 전 트랙 업로드·업데이트 및 `captions().list` 검증 완료.
