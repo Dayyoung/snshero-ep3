@@ -2912,3 +2912,15 @@
 - **YouTube 공개 배포 (`@snshero`, `UCA6QmKiPstbiyBUHtnSMxyA`)**:
   - 공개 영상 URL: `https://youtu.be/mVP53tgfqx8` (`video_id: mVP53tgfqx8`, `privacyStatus: public`, 42개 챕터 타임스탬프 설명란 `2,511`자 + `maxres` 커스텀 썸네일 적용)
   - 홍보 댓글 등록(`https://snshero.com` 포함): `comment_id: UgzenY-EjvAB3nUaTR94AaABAg`
+
+---
+## [2026-12-03 16:10 KST] `/game` 설정 데이터 초기화·백업·복원에 `/slot` · `/tower` 통합 연동 구현
+- **연동 저장소 헬퍼 신설 ([linkedGameStorage.ts](src/hearthstone/services/linkedGameStorage.ts))**:
+  - `/tower`(`localStorage` `tower_babel_*`) 및 `/slot`(Emscripten IDBFS IndexedDB `/home/web_user/love` v21 `FILE_DATA` 스토어)의 내보내기·초기화·복원 유틸 구현 (`/stone.html` `stone_hs_*` 및 `hero_language`, `EM_PRELOAD_CACHE`는 보존)
+- **로컬 백업·복원·초기화 및 클라우드 동기화 확장**:
+  - [storage.ts](src/hearthstone/storage.ts): `exportGameBackupDataWithLinked()`, `downloadGameBackupFile()`, `restoreGameBackupJsonAsync()`, `resetGameDataAllLinked()` 추가 및 기존 동기 메서드의 `tower_babel_*` / IDBFS 연동
+  - [supabaseGameSync.ts](src/hearthstone/services/supabaseGameSync.ts): 클라우드 세이브 업로드/복구 코드 복원 시 `_linkedGamesBackup`을 통해 `/tower`·`/slot` 세이브 함께 동기화·복원 (로컬 `hero_hs_pack_pity`는 순수 유지)
+  - [Modals.tsx](src/hearthstone/components/Modals.tsx), [HearthstoneApp.tsx](src/hearthstone/HearthstoneApp.tsx): 설정 데이터 탭(파일 저장·코드 복사·파일/코드 복원·QR 연동·초기화) 및 `?restore=` URL 진입 시 `/game · /slot · /tower` 통합 처리 및 한/영 안내 문구 갱신
+- **검증 및 빌드**:
+  - `npx tsc --noEmit` 및 `npm run build` 성공 (`8.35s`)
+  - Chrome 격리 탭(`http://localhost:3000/game.html?lang=ko`) E2E 검증: `tower_babel_save_v1`·`tower_babel_autoplay` 및 IndexedDB `/home/web_user/love` (`verify_save.lua`)와 `stone_hs_guard_test` 주입 후 코드 복사 → 초기화(`tower* = null`, `slotEntries = []`, `hsGold = 250`, `stone_hs_*` 보존) → 코드 입력 복원(`총 16개 항목 복원 완료 (/game 13 · /tower 2 · /slot 1)` 및 바이트 일치) 전 과정 정상 동작 확인

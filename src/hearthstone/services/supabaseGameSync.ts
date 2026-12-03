@@ -7,6 +7,11 @@ import {
 } from '../../lib/supabaseClient';
 import type { GlobalRankingEntry } from '../../community/communityService';
 import { DEFAULT_RANKINGS_SEED } from '../../community/rankingsSeed';
+import {
+  exportLinkedGamesBackup,
+  LinkedGamesBackupPayload,
+  restoreLinkedGamesBackup,
+} from './linkedGameStorage';
 
 const SYNC_KEYS = {
   PROFILE: 'hero_hs_profile',
@@ -141,6 +146,15 @@ export async function syncGameSaveAndRankingImmediate(): Promise<{ ok: boolean; 
       journeyEpisode * 15 +
       journeyReincarnation * 500;
 
+    let linkedBackup = await exportLinkedGamesBackup();
+    try {
+      if (JSON.stringify(linkedBackup).length > 524_288) {
+        linkedBackup = { tower: linkedBackup.tower, slotIdbfs: [] };
+      }
+    } catch {
+      linkedBackup = { tower: linkedBackup.tower, slotIdbfs: [] };
+    }
+
     const savePayload = {
       peer_id: peerId,
       recovery_code: recoveryCode,
@@ -162,7 +176,10 @@ export async function syncGameSaveAndRankingImmediate(): Promise<{ ok: boolean; 
       golden_collection_json: goldenCollection,
       decks_json: decks,
       quests_json: quests,
-      pity_json: pity,
+      pity_json: {
+        ...pity,
+        _linkedGamesBackup: linkedBackup,
+      },
       client_updated_at: Date.now(),
       updated_at: new Date().toISOString(),
     };
@@ -251,10 +268,20 @@ export async function restoreGameSaveByRecoveryCode(rawCode: string): Promise<{
     }
     if (Array.isArray(row.decks_json)) localStorage.setItem(SYNC_KEYS.DECKS, JSON.stringify(row.decks_json));
     if (Array.isArray(row.quests_json)) localStorage.setItem(SYNC_KEYS.QUESTS, JSON.stringify(row.quests_json));
-    if (row.pity_json) localStorage.setItem(SYNC_KEYS.PITY, JSON.stringify(row.pity_json));
+    let linkedBackup: Partial<LinkedGamesBackupPayload> | null = null;
+    if (row.pity_json && typeof row.pity_json === 'object') {
+      const { _linkedGamesBackup, ...cleanPity } = row.pity_json as Record<string, unknown>;
+      if (_linkedGamesBackup && typeof _linkedGamesBackup === 'object') {
+        linkedBackup = _linkedGamesBackup as Partial<LinkedGamesBackupPayload>;
+      }
+      localStorage.setItem(SYNC_KEYS.PITY, JSON.stringify(cleanPity));
+    }
     if (row.nickname) localStorage.setItem(SYNC_KEYS.NICKNAME, String(row.nickname));
     localStorage.setItem(SYNC_KEYS.RECOVERY_CODE, cleanCode);
     localStorage.setItem(SYNC_KEYS.LAST_CLOUD_SYNC, String(Date.now()));
+    if (linkedBackup) {
+      await restoreLinkedGamesBackup(linkedBackup);
+    }
 
     return {
       ok: true,

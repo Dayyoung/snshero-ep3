@@ -2720,21 +2720,21 @@ export const GameOptionsModal: React.FC<{
 
   const handleCopyBackup = async () => {
     hsAudio.playSfx('ui_click', 0.8);
-    const { jsonString, keyCount } = hsStorage.exportGameBackupData();
+    const { jsonString, hsCount, towerCount, slotCount } = await hsStorage.exportGameBackupDataWithLinked();
     try {
       await navigator.clipboard.writeText(jsonString);
       setDataNotice(
         tr(
-          `눈히어로 카드배틀 백업 코드(${keyCount}개 항목)가 복사되었습니다.`,
-          `SNSHero backup code (${keyCount} entries) copied to clipboard.`,
+          `통합 백업 코드가 복사되었습니다. (/game ${hsCount} · /tower ${towerCount} · /slot ${slotCount})`,
+          `Linked backup code copied (/game ${hsCount} · /tower ${towerCount} · /slot ${slotCount}).`,
         ),
       );
     } catch {
-      hsStorage.downloadGameBackupFile();
+      await hsStorage.downloadGameBackupFile();
       setDataNotice(
         tr(
-          '백업 JSON 파일이 다운로드되었습니다.',
-          'Backup JSON file downloaded.',
+          '통합 백업 JSON 파일이 다운로드되었습니다. (/game · /slot · /tower)',
+          'Linked backup JSON file downloaded (/game · /slot · /tower).',
         ),
       );
     }
@@ -2746,13 +2746,13 @@ export const GameOptionsModal: React.FC<{
     setPasteModalOpen((prev) => !prev);
   };
 
-  const applyPastedBackup = () => {
+  const applyPastedBackup = async () => {
     const raw = pasteCodeInput.trim();
     if (!raw) {
       setDataNotice(tr('백업 JSON 코드를 먼저 입력해 주세요.', 'Please paste your backup JSON code first.'));
       return;
     }
-    const res = hsStorage.restoreGameBackupJson(raw);
+    const res = await hsStorage.restoreGameBackupJsonAsync(raw);
     setDataNotice(res.message);
     if (res.success) {
       setPasteModalOpen(false);
@@ -3474,7 +3474,7 @@ export const GameOptionsModal: React.FC<{
                   {tr('데이터 백업 · 복원', 'Save Backup & Restore')}
                 </span>
                 <span className="rounded-md border border-[#c8a158]/50 bg-black/50 px-2 py-0.5 font-mono text-[10px] text-amber-200">
-                  hero_hs_*
+                  /game · /slot · /tower
                 </span>
               </div>
 
@@ -3482,13 +3482,13 @@ export const GameOptionsModal: React.FC<{
                 <button
                   type="button"
                   data-testid="hs-backup-download-btn"
-                  onClick={() => {
+                  onClick={async () => {
                     hsAudio.playSfx('ui_click', 0.8);
-                    hsStorage.downloadGameBackupFile();
+                    await hsStorage.downloadGameBackupFile();
                     setDataNotice(
                       tr(
-                        '눈히어로 카드배틀 백업 JSON 파일이 저장되었습니다.',
-                        'SNSHero backup JSON file downloaded.',
+                        '통합 백업 JSON 파일(/game · /slot · /tower)이 저장되었습니다.',
+                        'Linked backup JSON file (/game · /slot · /tower) downloaded.',
                       ),
                     );
                   }}
@@ -3520,9 +3520,9 @@ export const GameOptionsModal: React.FC<{
                       const file = e.target.files?.[0];
                       if (!file) return;
                       const reader = new FileReader();
-                      reader.onload = (ev) => {
+                      reader.onload = async (ev) => {
                         const content = String(ev.target?.result || '');
-                        const res = hsStorage.restoreGameBackupJson(content);
+                        const res = await hsStorage.restoreGameBackupJsonAsync(content);
                         setDataNotice(res.message);
                       };
                       reader.readAsText(file);
@@ -3548,8 +3548,8 @@ export const GameOptionsModal: React.FC<{
                 >
                   <div className="text-[11px] font-bold text-amber-200">
                     {tr(
-                      '복원할 눈히어로 카드배틀 백업 JSON 코드를 붙여넣어 주세요:',
-                      'Paste SNSHero Card Battle backup JSON code:',
+                      '복원할 통합 백업 JSON 코드(/game · /slot · /tower)를 붙여넣어 주세요:',
+                      'Paste linked backup JSON code (/game · /slot · /tower):',
                     )}
                   </div>
                   <textarea
@@ -3557,14 +3557,16 @@ export const GameOptionsModal: React.FC<{
                     value={pasteCodeInput}
                     onChange={(e) => setPasteCodeInput(e.target.value)}
                     rows={3}
-                    placeholder='{"version":1,"keys":{...}}'
+                    placeholder='{"version":1,"data":{...},"slotIdbfs":[...]}'
                     className="w-full rounded-lg border border-amber-400/35 bg-stone-950 p-2 font-mono text-[11px] text-amber-100 placeholder:text-stone-500 focus:border-amber-300 focus:outline-none"
                   />
                   <div className="flex gap-2">
                     <button
                       type="button"
                       data-testid="hs-restore-paste-apply-btn"
-                      onClick={applyPastedBackup}
+                      onClick={() => {
+                        void applyPastedBackup();
+                      }}
                       className="hs-zelda-a-btn min-h-[44px] flex-1 rounded-xl text-xs font-extrabold text-white"
                     >
                       {tr('복원 적용', 'Apply Restore')}
@@ -3582,15 +3584,20 @@ export const GameOptionsModal: React.FC<{
 
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   hsAudio.playSfx('ui_click', 0.8);
                   if (mobileQrUrl) {
                     setMobileQrUrl(null);
                     setMobileQrSvg(null);
                     return;
                   }
-                  const { jsonString } = hsStorage.exportGameBackupData();
-                  const compressed = LZString.compressToEncodedURIComponent(jsonString);
+                  const { jsonString } = await hsStorage.exportGameBackupDataWithLinked();
+                  let compressed = LZString.compressToEncodedURIComponent(jsonString);
+                  if (compressed.length > 2400) {
+                    compressed = LZString.compressToEncodedURIComponent(
+                      hsStorage.exportGameBackupData().jsonString,
+                    );
+                  }
                   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://snshero.com';
                   const restoreUrl = `${origin}/game?restore=${compressed}`;
                   setMobileQrUrl(restoreUrl);
@@ -3637,19 +3644,19 @@ export const GameOptionsModal: React.FC<{
                     className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border-2 border-rose-400/60 bg-rose-950/60 text-xs font-extrabold text-rose-100 hover:bg-rose-900/75"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                    <span>{tr('세이브 데이터 초기화 (/game 전용)', 'Reset Save Data (/game only)')}</span>
+                    <span>{tr('세이브 데이터 초기화 (/game · /slot · /tower)', 'Reset Save Data (/game · /slot · /tower)')}</span>
                   </button>
                 ) : (
                   <div className="flex items-center gap-2 rounded-xl border-2 border-rose-400/75 bg-rose-950/90 p-2.5">
                     <span className="flex-1 text-[11px] font-extrabold text-rose-100">
-                      {tr('카드배틀(hero_hs_*) 데이터만 초기화할까요?', 'Reset all Card Battle progress?')}
+                      {tr('/game · /slot · /tower 세이브 데이터를 모두 초기화할까요?', 'Reset all /game, /slot, and /tower progress?')}
                     </span>
                     <button
                       type="button"
                       data-testid="hs-confirm-reset-btn"
-                      onClick={() => {
+                      onClick={async () => {
                         hsAudio.playSfx('ui_click', 0.85);
-                        hsStorage.resetGameDataOnly();
+                        await hsStorage.resetGameDataAllLinked();
                         setConfirmReset(false);
                         window.location.reload();
                       }}

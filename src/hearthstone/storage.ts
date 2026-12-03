@@ -2,6 +2,16 @@ import { isKoreanLanguage, tr } from '../i18n/heroLang';
 import { trackHeroPackOpened } from './services/analyticsEvents';
 import { scheduleGameSaveSync } from './services/supabaseGameSync';
 import {
+  exportSlotIdbfsBackup,
+  exportTowerLocalStorage,
+  resetLinkedGamesData,
+  resetSlotIdbfsData,
+  resetTowerLocalStorage,
+  restoreSlotIdbfsBackup,
+  restoreTowerLocalStorage,
+  SlotIdbfsBackupEntry,
+} from './services/linkedGameStorage';
+import {
   CLASSIC_PRESET_DECKS,
   CRAFTING_COST,
   DISENCHANT_VALUE,
@@ -2525,13 +2535,13 @@ class HearthstoneStorage {
     };
   }
 
-  /**
-   * /game.html 전용 (hero_hs_* 네임스페이스) 세이브 데이터 백업 JSON 생성
-   * - /#setting 메인 게임(hero_*) 및 /stone.html(stone_hs_*) 데이터와 100% 독립
-   */
-  exportGameBackupData(): { keyCount: number; jsonString: string } {
+  private collectGameBackupEntries(): {
+    hsCount: number;
+    towerCount: number;
+    payload: Record<string, string>;
+  } {
     const payload: Record<string, string> = {};
-    let count = 0;
+    let hsCount = 0;
     try {
       for (let i = 0; i < localStorage.length; i += 1) {
         const key = localStorage.key(i);
@@ -2539,36 +2549,87 @@ class HearthstoneStorage {
         const val = localStorage.getItem(key);
         if (val !== null && val !== '') {
           payload[key] = val;
-          count += 1;
+          hsCount += 1;
         }
       }
     } catch {
       // ignore storage read error
     }
 
-    const exportObj = {
-      app: 'SNSHero Elwin Card Battle (/game.html)',
+    const towerEntries = exportTowerLocalStorage();
+    let towerCount = 0;
+    for (const [k, v] of Object.entries(towerEntries)) {
+      payload[k] = v;
+      towerCount += 1;
+    }
+    return { hsCount, towerCount, payload };
+  }
+
+  private buildBackupExportJson(
+    payload: Record<string, string>,
+    slotIdbfs?: SlotIdbfsBackupEntry[],
+  ): string {
+    const namespaces = Array.isArray(slotIdbfs)
+      ? ['hero_hs_*', 'tower_babel_*', '/home/web_user/love']
+      : ['hero_hs_*', 'tower_babel_*'];
+    const keyCount = Object.keys(payload).length;
+    const exportObj: Record<string, unknown> = {
+      app: 'SNSHero Linked Games Backup (/game · /slot · /tower)',
       namespace: 'hero_hs_*',
+      namespaces,
       version: CURRENT_LORE_VERSION,
       exportTimestamp: Date.now(),
       exportIsoDate: new Date().toISOString(),
-      keyCount: count,
+      keyCount,
       data: payload,
     };
+    if (Array.isArray(slotIdbfs)) {
+      exportObj.slotIdbfs = slotIdbfs;
+    }
+    return JSON.stringify(exportObj, null, 2);
+  }
 
+  /**
+   * /game.html + /tower.html 세이브 데이터 동기 백업 JSON 생성
+   * - /#setting(hero_*) 및 /stone.html(stone_hs_*) 데이터와 독립
+   */
+  exportGameBackupData(): { keyCount: number; jsonString: string } {
+    const { payload } = this.collectGameBackupEntries();
     return {
-      keyCount: count,
-      jsonString: JSON.stringify(exportObj, null, 2),
+      keyCount: Object.keys(payload).length,
+      jsonString: this.buildBackupExportJson(payload),
     };
   }
 
-  downloadGameBackupFile(): boolean {
+  /**
+   * /game + /tower + /slot(IndexedDB IDBFS) 통합 백업 JSON 생성
+   */
+  async exportGameBackupDataWithLinked(): Promise<{
+    keyCount: number;
+    hsCount: number;
+    towerCount: number;
+    slotCount: number;
+    jsonString: string;
+  }> {
+    const { hsCount, towerCount, payload } = this.collectGameBackupEntries();
+    const slotIdbfs = await exportSlotIdbfsBackup();
+    const slotCount = slotIdbfs.length;
+    return {
+      keyCount: hsCount + towerCount + slotCount,
+      hsCount,
+      towerCount,
+      slotCount,
+      jsonString: this.buildBackupExportJson(payload, slotIdbfs),
+    };
+  }
+
+  async downloadGameBackupFile(): Promise<boolean> {
     if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-    const { jsonString } = this.exportGameBackupData();
+    const { jsonString } = await this.exportGameBackupDataWithLinked();
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
     const dateStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
-    const fileName = `snshero_game_hs_backup_${dateStr}.json`;
+    const fileName = `snshero_linked_backup_${dateStr}.json`;
 
     const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -2582,62 +2643,169 @@ class HearthstoneStorage {
     return true;
   }
 
-  /**
-   * /game.html 전용 (hero_hs_*) 백업 JSON 복원
-   * - 오직 hero_hs_* 접두사 키만 복원하여 다른 게임 데이터와 간섭하지 않음
-   */
-  restoreGameBackupJson(jsonText: string): {
-    success: boolean;
-    restoredCount: number;
-    message: string;
+  private parseAndRestoreLocalEntries(jsonText: string): {
+    valid: boolean;
+    hsCount: number;
+    towerCount: number;
+    slotIdbfs: SlotIdbfsBackupEntry[];
+    errorMessage?: string;
   } {
     try {
       const parsed = JSON.parse(jsonText);
       const dataObj = parsed?.data && typeof parsed.data === 'object' ? parsed.data : parsed;
       if (!dataObj || typeof dataObj !== 'object') {
         return {
-          success: false,
-          restoredCount: 0,
-          message: '유효한 백업 JSON 형식이 아닙니다.',
+          valid: false,
+          hsCount: 0,
+          towerCount: 0,
+          slotIdbfs: [],
+          errorMessage: tr('유효한 백업 JSON 형식이 아닙니다.', 'Invalid backup JSON format.'),
         };
       }
 
-      let count = 0;
-      for (const [key, val] of Object.entries(dataObj)) {
+      let hsCount = 0;
+      for (const [key, val] of Object.entries(dataObj as Record<string, unknown>)) {
         if (typeof key === 'string' && key.startsWith('hero_hs_') && typeof val === 'string') {
           localStorage.setItem(key, val);
-          count += 1;
+          hsCount += 1;
         }
       }
 
-      if (count === 0) {
-        return {
-          success: false,
-          restoredCount: 0,
-          message: '복원 가능한 눈히어로 카드배틀(hero_hs_*) 데이터가 없습니다.',
-        };
-      }
+      const towerCount = restoreTowerLocalStorage(dataObj as Record<string, unknown>);
+      const slotIdbfs: SlotIdbfsBackupEntry[] = Array.isArray(parsed?.slotIdbfs)
+        ? parsed.slotIdbfs
+        : [];
 
-      emitStateChanged();
       return {
-        success: true,
-        restoredCount: count,
-        message: `눈히어로 카드배틀 데이터 ${count}개 항목을 성공적으로 복원했습니다.`,
+        valid: true,
+        hsCount,
+        towerCount,
+        slotIdbfs,
       };
     } catch {
       return {
-        success: false,
-        restoredCount: 0,
-        message: '백업 코드 또는 JSON 파일 형식이 올바르지 않습니다.',
+        valid: false,
+        hsCount: 0,
+        towerCount: 0,
+        slotIdbfs: [],
+        errorMessage: tr(
+          '백업 코드 또는 JSON 파일 형식이 올바르지 않습니다.',
+          'Invalid backup code or JSON file format.',
+        ),
       };
     }
   }
 
+  private formatRestoreSummaryMessage(
+    hsCount: number,
+    towerCount: number,
+    slotCount: number,
+  ): string {
+    const total = hsCount + towerCount + slotCount;
+    return tr(
+      `총 ${total}개 항목 복원 완료 (/game ${hsCount} · /tower ${towerCount} · /slot ${slotCount})`,
+      `Restored ${total} entries (/game ${hsCount} · /tower ${towerCount} · /slot ${slotCount})`,
+    );
+  }
+
   /**
-   * /game.html 전용 데이터만 초기화 (hero_hs_* 키만 제거 후 기본값 재생성)
-   * - /#setting(hero_*) 및 /stone.html(stone_hs_*) 데이터는 100% 보존
+   * /game + /tower + /slot 통합 백업 JSON 복원 (동기 반환, IDBFS 비동기 적용)
    */
-  resetGameDataOnly(): void {
+  restoreGameBackupJson(jsonText: string): {
+    success: boolean;
+    restoredCount: number;
+    message: string;
+  } {
+    const parsed = this.parseAndRestoreLocalEntries(jsonText);
+    if (!parsed.valid) {
+      return {
+        success: false,
+        restoredCount: 0,
+        message: parsed.errorMessage || tr('복원에 실패했습니다.', 'Restore failed.'),
+      };
+    }
+
+    if (parsed.slotIdbfs.length > 0) {
+      void restoreSlotIdbfsBackup(parsed.slotIdbfs);
+    }
+
+    const total = parsed.hsCount + parsed.towerCount + parsed.slotIdbfs.length;
+    if (total === 0) {
+      return {
+        success: false,
+        restoredCount: 0,
+        message: tr(
+          '복원 가능한 세이브 데이터(/game · /tower · /slot)가 없습니다.',
+          'No restorable save data (/game · /tower · /slot) found.',
+        ),
+      };
+    }
+
+    emitStateChanged();
+    return {
+      success: true,
+      restoredCount: total,
+      message: this.formatRestoreSummaryMessage(
+        parsed.hsCount,
+        parsed.towerCount,
+        parsed.slotIdbfs.length,
+      ),
+    };
+  }
+
+  /**
+   * /game + /tower + /slot(IndexedDB IDBFS) 통합 백업 JSON 비동기 복원
+   */
+  async restoreGameBackupJsonAsync(jsonText: string): Promise<{
+    success: boolean;
+    restoredCount: number;
+    hsCount: number;
+    towerCount: number;
+    slotCount: number;
+    message: string;
+  }> {
+    const parsed = this.parseAndRestoreLocalEntries(jsonText);
+    if (!parsed.valid) {
+      return {
+        success: false,
+        restoredCount: 0,
+        hsCount: 0,
+        towerCount: 0,
+        slotCount: 0,
+        message: parsed.errorMessage || tr('복원에 실패했습니다.', 'Restore failed.'),
+      };
+    }
+
+    const slotCount =
+      parsed.slotIdbfs.length > 0 ? await restoreSlotIdbfsBackup(parsed.slotIdbfs) : 0;
+    const total = parsed.hsCount + parsed.towerCount + slotCount;
+
+    if (total === 0) {
+      return {
+        success: false,
+        restoredCount: 0,
+        hsCount: 0,
+        towerCount: 0,
+        slotCount: 0,
+        message: tr(
+          '복원 가능한 세이브 데이터(/game · /tower · /slot)가 없습니다.',
+          'No restorable save data (/game · /tower · /slot) found.',
+        ),
+      };
+    }
+
+    emitStateChanged();
+    return {
+      success: true,
+      restoredCount: total,
+      hsCount: parsed.hsCount,
+      towerCount: parsed.towerCount,
+      slotCount,
+      message: this.formatRestoreSummaryMessage(parsed.hsCount, parsed.towerCount, slotCount),
+    };
+  }
+
+  private clearHeroHsKeys(): void {
     try {
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i += 1) {
@@ -2650,8 +2818,29 @@ class HearthstoneStorage {
     } catch {
       // ignore storage error
     }
+  }
+
+  /**
+   * /game + /tower + /slot 데이터 통합 초기화 (동기 래퍼)
+   * - /#setting(hero_*) 및 /stone.html(stone_hs_*) 데이터는 100% 보존
+   */
+  resetGameDataOnly(): void {
+    this.clearHeroHsKeys();
+    resetTowerLocalStorage();
+    void resetSlotIdbfsData();
     this.ensureInitialized();
     emitStateChanged();
+  }
+
+  /**
+   * /game + /tower + /slot(IndexedDB IDBFS) 데이터 통합 초기화 (비동기 완료 보장)
+   */
+  async resetGameDataAllLinked(): Promise<{ towerCount: number; slotCount: number }> {
+    this.clearHeroHsKeys();
+    const res = await resetLinkedGamesData();
+    this.ensureInitialized();
+    emitStateChanged();
+    return res;
   }
 
   claimPromoPrePack(): { claimed: boolean; cards: OpenedPackCard[] } {

@@ -422,8 +422,9 @@ export const HearthstoneApp: React.FC = () => {
             try {
               const jsonText = LZString.decompressFromEncodedURIComponent(restoreParam);
               if (jsonText) {
-                const restoreRes = hsStorage.restoreGameBackupJson(jsonText);
-                setLaunchNotice(restoreRes.message);
+                void hsStorage.restoreGameBackupJsonAsync(jsonText).then((restoreRes) => {
+                  setLaunchNotice(restoreRes.message);
+                });
                 try {
                   const cleanUrl = new URL(window.location.href);
                   cleanUrl.searchParams.delete('restore');
