@@ -121,6 +121,10 @@ export class BrowserQuestEngine {
   private lastRegenAt = 0;
   private lastSaveAt = 0;
   private lastAutoThinkAt = 0;
+  private unreachableUntil = new Map<string, number>();
+  private lastAutoPos = { x: -1, y: -1, since: 0 };
+  private lastDoorWarpAt = 0;
+  private lastDoorArrival = { x: -1, y: -1 };
   private lastZone: ZoneId = 'village';
   private pendingLootTargetId: string | null = null;
   private pendingChestTargetId: string | null = null;
@@ -1494,103 +1498,171 @@ export class BrowserQuestEngine {
     }
   }
 
+  private findReachablePath(
+    goalX: number,
+    goalY: number,
+    maxGoalDist = 1,
+    maxExpansions = 320,
+  ): Array<{ x: number; y: number }> {
+    const path = findGridPath(
+      this.width,
+      this.height,
+      (x, y) => !this.isWalkable(x, y),
+      this.player.gridX,
+      this.player.gridY,
+      goalX,
+      goalY,
+      maxExpansions,
+    );
+    if (path.length === 0) return [];
+    const end = path[path.length - 1];
+    if (manhattan(end.x, end.y, goalX, goalY) > maxGoalDist) {
+      return [];
+    }
+    return path;
+  }
+
   private runAutoPlayAI(now: number): void {
-    if (!this.autoPlay || this.player.path.length > 0 || now - this.lastAutoThinkAt < 500) {
+    if (!this.autoPlay) return;
+
+    // Stuck watchdog: if AUTO has not moved for >2.2s outside active melee/choice, clear & reroute
+    if (this.player.gridX !== this.lastAutoPos.x || this.player.gridY !== this.lastAutoPos.y) {
+      this.lastAutoPos = { x: this.player.gridX, y: this.player.gridY, since: now };
+    } else if (now - this.lastAutoPos.since > 2200 && now - this.lastAttackAt > 1500) {
+      if (this.player.targetId) {
+        this.unreachableUntil.set(this.player.targetId, now + 10000);
+        this.player.targetId = null;
+      }
+      if (this.pendingChestTargetId) {
+        this.unreachableUntil.set(this.pendingChestTargetId, now + 10000);
+        this.pendingChestTargetId = null;
+      }
+      if (this.pendingLootTargetId) {
+        this.unreachableUntil.set(this.pendingLootTargetId, now + 10000);
+        this.pendingLootTargetId = null;
+      }
+      this.player.path = [];
+      this.lastAutoPos.since = now;
+    }
+
+    if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 400) {
       return;
     }
     this.lastAutoThinkAt = now;
 
-    // 1. Nearby ground item within 7 tiles
-    let bestItem: GroundItem | null = null;
-    let bestItemDist = 8;
-    for (const it of this.items) {
-      const d = manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY);
-      if (d < bestItemDist) {
-        bestItemDist = d;
-        bestItem = it;
+    // Prune expired blacklist entries
+    for (const [id, until] of this.unreachableUntil.entries()) {
+      if (now >= until) this.unreachableUntil.delete(id);
+    }
+
+    // 1. Reachable ground items within 8 tiles
+    const sortedItems = this.items
+      .map((it) => ({ it, d: manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) }))
+      .filter((x) => x.d <= 8 && !this.unreachableUntil.has(x.it.id))
+      .sort((a, b) => a.d - b.d);
+
+    for (const { it, d } of sortedItems) {
+      if (d <= 1) {
+        this.pickupItem(it, now);
+        return;
+      }
+      const path = this.findReachablePath(it.gridX, it.gridY, 1, 260);
+      if (path.length > 0) {
+        this.pendingLootTargetId = it.id;
+        this.player.path = path;
+        return;
+      }
+      this.unreachableUntil.set(it.id, now + 10000);
+    }
+
+    // 2. Reachable unopened chests within 10 tiles
+    const sortedChests = this.chests
+      .map((c) => ({ c, d: manhattan(c.gridX, c.gridY, this.player.gridX, this.player.gridY) }))
+      .filter((x) => !x.c.opened && x.d <= 10 && !this.unreachableUntil.has(x.c.id))
+      .sort((a, b) => a.d - b.d);
+
+    for (const { c, d } of sortedChests) {
+      if (d <= 1) {
+        this.openChest(c, now);
+        return;
+      }
+      const path = this.findReachablePath(c.gridX, c.gridY, 1, 280);
+      if (path.length > 0) {
+        this.pendingChestTargetId = c.id;
+        this.player.path = path;
+        return;
+      }
+      this.unreachableUntil.set(c.id, now + 10000);
+    }
+
+    // 3. Reachable alive mobs within 18 tiles
+    const sortedMobs = this.mobs
+      .map((m) => ({ m, d: manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) }))
+      .filter(
+        (x) =>
+          !x.m.isDead &&
+          x.d <= 18 &&
+          !(x.m.mobKind === 'boss' && this.player.weaponLevel < 4) &&
+          !this.unreachableUntil.has(x.m.id),
+      )
+      .sort((a, b) => a.d - b.d);
+
+    for (const { m, d } of sortedMobs) {
+      if (d <= 1) {
+        this.player.targetId = m.id;
+        this.performAttack(this.player, m, now);
+        return;
+      }
+      const path = this.findReachablePath(m.gridX, m.gridY, 1, 320);
+      if (path.length > 0) {
+        this.player.targetId = m.id;
+        this.player.path = path;
+        return;
+      }
+      this.unreachableUntil.set(m.id, now + 10000);
+    }
+
+    // 4. Inside dungeon/interior room (x >= 108) with nothing left: exit via nearest reachable door
+    if (this.player.gridX >= 108) {
+      const doorCandidates: Array<{ x: number; y: number; d: number; toOverworld: boolean }> = [];
+      for (const [idx, dest] of this.doorMap.entries()) {
+        const dx = idx % this.width;
+        const dy = Math.floor(idx / this.width);
+        const dist = manhattan(dx, dy, this.player.gridX, this.player.gridY);
+        if (dist > 28) continue;
+        // Avoid immediately stepping back into the door we just arrived through within 4s
+        if (
+          now - this.lastDoorWarpAt < 4000 &&
+          manhattan(dx, dy, this.lastDoorArrival.x, this.lastDoorArrival.y) <= 2
+        ) {
+          continue;
+        }
+        doorCandidates.push({ x: dx, y: dy, d: dist, toOverworld: dest.tx < 108 });
+      }
+      doorCandidates.sort((a, b) => {
+        if (a.toOverworld !== b.toOverworld) return a.toOverworld ? -1 : 1;
+        return a.d - b.d;
+      });
+      for (const dc of doorCandidates) {
+        const path = this.findReachablePath(dc.x, dc.y, 0, 450);
+        if (path.length > 0) {
+          this.player.path = path;
+          return;
+        }
       }
     }
-    if (bestItem) {
-      this.pendingLootTargetId = bestItem.id;
-      this.player.path = findGridPath(
-        this.width,
-        this.height,
-        (x, y) => !this.isWalkable(x, y),
-        this.player.gridX,
-        this.player.gridY,
-        bestItem.gridX,
-        bestItem.gridY,
-        220,
-      );
-      return;
-    }
 
-    // 2. Nearby unopened chest within 8 tiles
-    const nearChest = this.chests.find(
-      (c) => !c.opened && manhattan(c.gridX, c.gridY, this.player.gridX, this.player.gridY) <= 8,
-    );
-    if (nearChest) {
-      this.pendingChestTargetId = nearChest.id;
-      this.player.path = findGridPath(
-        this.width,
-        this.height,
-        (x, y) => !this.isWalkable(x, y),
-        this.player.gridX,
-        this.player.gridY,
-        nearChest.gridX,
-        nearChest.gridY,
-        220,
-      );
-      return;
-    }
-
-    // 3. Nearest alive mob within 16 tiles
-    let bestMob: CharacterActor | null = null;
-    let bestMobDist = 17;
-    for (const m of this.mobs) {
-      if (m.isDead) continue;
-      // Don't suicide into Boss if low gear unless close
-      if (m.mobKind === 'boss' && this.player.weaponLevel < 4) continue;
-      const d = manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY);
-      if (d < bestMobDist) {
-        bestMobDist = d;
-        bestMob = m;
-      }
-    }
-
-    if (bestMob) {
-      this.player.targetId = bestMob.id;
-      if (bestMobDist > 1) {
-        this.player.path = findGridPath(
-          this.width,
-          this.height,
-          (x, y) => !this.isWalkable(x, y),
-          this.player.gridX,
-          this.player.gridY,
-          bestMob.gridX,
-          bestMob.gridY,
-          260,
-        );
-      }
-      return;
-    }
-
-    // 4. Otherwise roam outward to explore
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const rx = this.player.gridX + randomInt(-8, 8);
-      const ry = this.player.gridY + randomInt(-8, 8);
+    // 5. Otherwise roam to a verified reachable nearby tile
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const rx = this.player.gridX + randomInt(-9, 9);
+      const ry = this.player.gridY + randomInt(-9, 9);
+      if (rx === this.player.gridX && ry === this.player.gridY) continue;
       if (this.isWalkable(rx, ry)) {
-        this.player.path = findGridPath(
-          this.width,
-          this.height,
-          (x, y) => !this.isWalkable(x, y),
-          this.player.gridX,
-          this.player.gridY,
-          rx,
-          ry,
-          160,
-        );
-        if (this.player.path.length > 0) break;
+        const path = this.findReachablePath(rx, ry, 0, 200);
+        if (path.length > 0) {
+          this.player.path = path;
+          break;
+        }
       }
     }
   }
@@ -1696,16 +1768,13 @@ export class BrowserQuestEngine {
           if (dist <= 1) {
             this.performAttack(this.player, targetMob, now);
           } else if (dist <= 8) {
-            this.player.path = findGridPath(
-              this.width,
-              this.height,
-              (x, y) => !this.isWalkable(x, y),
-              this.player.gridX,
-              this.player.gridY,
-              targetMob.gridX,
-              targetMob.gridY,
-              250,
-            );
+            const path = this.findReachablePath(targetMob.gridX, targetMob.gridY, 1, 250);
+            if (path.length > 0) {
+              this.player.path = path;
+            } else {
+              this.unreachableUntil.set(targetMob.id, now + 10000);
+              this.player.targetId = null;
+            }
           } else {
             this.player.targetId = null;
           }
@@ -1747,6 +1816,13 @@ export class BrowserQuestEngine {
     this.player.y = door.ty * TILE_SIZE;
     this.player.orientation = door.orientation;
     this.player.path = [];
+    this.player.targetId = null;
+    this.pendingChestTargetId = null;
+    this.pendingLootTargetId = null;
+    this.pendingNpcTargetId = null;
+    this.lastDoorWarpAt = Date.now();
+    this.lastDoorArrival = { x: door.tx, y: door.ty };
+    this.lastAutoPos = { x: door.tx, y: door.ty, since: Date.now() };
     this.centerCameraImmediate();
 
     for (const m of this.mobs) {
@@ -1760,6 +1836,21 @@ export class BrowserQuestEngine {
       this.audio.play('teleport');
       this.unlockAchievement('FOR_SCIENCE');
     }
+  }
+
+  public teleportForTest(x: number, y: number): void {
+    this.player.gridX = x;
+    this.player.gridY = y;
+    this.player.x = x * TILE_SIZE;
+    this.player.y = y * TILE_SIZE;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.pendingChestTargetId = null;
+    this.pendingLootTargetId = null;
+    this.pendingNpcTargetId = null;
+    this.lastAutoPos = { x, y, since: Date.now() };
+    this.centerCameraImmediate();
+    this.emitHud();
   }
 
   private autoPickupAtPlayer(now: number): void {

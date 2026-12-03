@@ -80,6 +80,7 @@ export const QuestApp: React.FC = () => {
           getHud: () => engine.getHudSnapshot(),
           setZoom: (z: number) => engine.setZoom(z),
           triggerBlessingChoice: () => engine.triggerBlessingChoiceForTest(),
+          teleport: (x: number, y: number) => engine.teleportForTest(x, y),
         };
       })
       .catch((err: unknown) => {

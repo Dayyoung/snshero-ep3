@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-03 19:10 KST] [BrowserQuest (/quest.html) AUTO 플레이 보물상자·던전 정지 현상 수정 및 E2E 검증 완료]
+- **원인 및 수정 내역**:
+  - [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts) `runAutoPlayAI`가 맨해튼 거리만 보고 벽·던전 외곽 너머의 도달 불가능한 보물상자/아이템/몬스터에 계속 경로를 걸어 정지하던 문제를 `findReachablePath` 도달 가능성 검증 + 10초 블랙리스트(`unreachableUntil`) + 2.2초 정지 감시 워치독으로 해결.
+  - 던전·실내 구역(`x >= 108`) 내부 정리 후 멈추지 않도록 `doorMap` 기반 최단 출구 문 탐색 및 탈출 로직 추가(입구 문 4초 핑퐁 방지 포함).
+  - [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx) 디버그 훅에 `teleport` 테스트 유틸 추가.
+- **검증 결과**:
+  - `npm run build` 성공 및 Playwright E2E 4개 스위트(`1280×800`, `390×844`, `375×812`, `ko`/`en`) 전수 통과.
+  - 던전 보물상자 방(`151,140`)에서 `AUTO` 모드로 상자(`157,141`) 개봉 → `sword2` 자동 선택 장착 → 출구 문(`154,143`)을 통해 오버월드(`x < 108`) 탈출까지 정지 없이 완주함을 실측 확인.
+
 ## [2026-12-03 18:54 KST] [BrowserQuest (/quest.html) AUTO 플레이 중 선택 팝업·부활 완전 자동 선택 수정 및 E2E 검증 완료]
 - **수정 내역**:
   - [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx) `ChoicePopupModal`에서 120ms HUD 갱신마다 `onSelect` 인라인 함수 참조 변경으로 3초 타이머가 리셋되던 원인을 `useRef` + `[autoSelectable, choice.id]` 의존성 고정으로 수정하고, `blessing`·`loot`·`npc` 모든 선택 팝업에 3초 자동 선택 적용.
