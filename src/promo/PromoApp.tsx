@@ -58,10 +58,12 @@ import { PromoCard, getPromoRaceLabel, getPromoRarityLabel } from './PromoCard';
 
 type FeatureTabId = 'story' | 'awake' | 'pack';
 
+const ANIME_FULL_MOVIE_URL =
+  'https://www.youtube.com/watch?v=mVP53tgfqx8';
 const ANIME_PLAYLIST_URL =
-  'https://www.youtube.com/watch?v=1GSJN4yTUKM&list=PLTXFzLZKS4-4&pp=sAgC';
+  'https://www.youtube.com/watch?v=tdSziYqQizs&list=PLaC0BkxD80Nk';
 const ANIME_SHORTS_PLAYLIST_URL =
-  'https://www.youtube.com/watch?v=tPp7lV79hLA&list=PLD2SN5QckvaE&pp=sAgC';
+  'https://www.youtube.com/watch?v=y8UkYlyJnOM&list=PLZY8bsYRl0sc';
 
 export const PromoApp: React.FC = () => {
   const { lang, setLang } = useHeroLanguage();
@@ -275,17 +277,24 @@ export const PromoApp: React.FC = () => {
   const trailerClips = useMemo(
     () => [
       {
+        id: 'fullmovie',
+        label: tr('극장판 풀버전', 'Full Movie (EP01–40)'),
+        youtubeId: 'mVP53tgfqx8',
+        listId: '',
+        thumb: '/hs-assets/screenshots/promo_anime_fullmovie.webp',
+      },
+      {
         id: 'anime',
         label: tr('40화 애니메이션', '40-EP Anime'),
-        youtubeId: '1GSJN4yTUKM',
-        listId: 'PLTXFzLZKS4-4',
+        youtubeId: 'tdSziYqQizs',
+        listId: 'PLaC0BkxD80Nk',
         thumb: '/hs-assets/screenshots/promo_anime_playlist.webp',
       },
       {
         id: 'shorts',
         label: tr('40화 쇼츠', '40-EP Shorts'),
-        youtubeId: 'tPp7lV79hLA',
-        listId: 'PLD2SN5QckvaE',
+        youtubeId: 'y8UkYlyJnOM',
+        listId: 'PLZY8bsYRl0sc',
         thumb: '/hs-assets/screenshots/promo_anime_shorts.webp',
       },
     ],
@@ -677,7 +686,7 @@ export const PromoApp: React.FC = () => {
                   {trailerFacadePlaying ? (
                     <iframe
                       key={`${lang}-${activeClip.youtubeId}-${activeClip.listId}`}
-                      src={`https://www.youtube-nocookie.com/embed/${activeClip.youtubeId}?list=${activeClip.listId}&autoplay=1&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : 'https://snshero.com')}`}
+                      src={`https://www.youtube-nocookie.com/embed/${activeClip.youtubeId}?${activeClip.listId ? `list=${activeClip.listId}&` : ''}autoplay=1&rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : 'https://snshero.com')}`}
                       title={`${tr('눈히어로 공식 애니메이션', 'SNSHero Official Anime')} - ${activeClip.label}`}
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       referrerPolicy="strict-origin-when-cross-origin"
@@ -704,13 +713,22 @@ export const PromoApp: React.FC = () => {
                         ▶
                       </span>
                       <span className="relative z-10 mt-2.5 rounded-full border border-amber-300/60 bg-black/75 px-3.5 py-1 text-xs font-extrabold text-amber-100">
-                        {`${tr('공식 애니메이션 트레일러 재생', 'Play Official Anime Trailer')} (${activeClip.label})`}
+                        {`${tr('공식 애니메이션 감상', 'Watch Official Anime')} (${activeClip.label})`}
                       </span>
                     </button>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-500/40 bg-[#1a0f07] px-3 py-2">
                   <div className="flex flex-wrap items-center gap-3">
+                    <a
+                      href={ANIME_FULL_MOVIE_URL}
+                      data-testid="promo-youtube-fullmovie-link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-extrabold text-yellow-300 underline decoration-yellow-400/50 underline-offset-4 hover:text-yellow-200"
+                    >
+                      {tr('극장판 풀버전 ↗', 'Full Movie (EP01–40) ↗')}
+                    </a>
                     <a
                       href={ANIME_PLAYLIST_URL}
                       data-testid="promo-youtube-playlist-link"
@@ -1693,6 +1711,15 @@ export const PromoApp: React.FC = () => {
                 className="min-h-[38px] inline-flex items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
               >
                 {tr('문피아 ↗', 'Munpia ↗')}
+              </a>
+              <a
+                href={ANIME_FULL_MOVIE_URL}
+                data-testid="promo-youtube-fullmovie-channel-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[38px] inline-flex items-center rounded-full border border-amber-400/60 bg-[#12192c] px-4 py-1.5 text-yellow-200 transition hover:border-yellow-300"
+              >
+                {tr('극장판 풀버전 (EP01–40) ↗', 'Full Movie (EP01–40) ↗')}
               </a>
               <a
                 href={ANIME_PLAYLIST_URL}

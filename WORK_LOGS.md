@@ -2924,3 +2924,20 @@
 - **검증 및 빌드**:
   - `npx tsc --noEmit` 및 `npm run build` 성공 (`8.35s`)
   - Chrome 격리 탭(`http://localhost:3000/game.html?lang=ko`) E2E 검증: `tower_babel_save_v1`·`tower_babel_autoplay` 및 IndexedDB `/home/web_user/love` (`verify_save.lua`)와 `stone_hs_guard_test` 주입 후 코드 복사 → 초기화(`tower* = null`, `slotEntries = []`, `hsGold = 250`, `stone_hs_*` 보존) → 코드 입력 복원(`총 16개 항목 복원 완료 (/game 13 · /tower 2 · /slot 1)` 및 바이트 일치) 전 과정 정상 동작 확인
+
+---
+## [2026-12-03 16:12 KST] `/promotion` 홈화면 유튜브·쇼츠 링크 및 썸네일 최신화 완료
+- **변경 파일**:
+  - [src/promo/PromoApp.tsx](src/promo/PromoApp.tsx)
+  - `public/hs-assets/screenshots/promo_anime_fullmovie.webp` (신규 `1280x720` WebP)
+  - `public/hs-assets/screenshots/promo_anime_playlist.webp` (최신 `snshero_ep01_en` 컷 기반 `1280x720` WebP 교체)
+  - `public/hs-assets/screenshots/promo_anime_shorts.webp` (최신 `snshero_ep01_en`·`ep26_en`·`ep29_en` 3패널 `1280x720` WebP 교체)
+- **업데이트 내역**:
+  - 트레일러 플레이어(`trailerClips`)를 3종 최신 영상으로 구성:
+    1. **극장판 풀버전 (`Full Movie (EP01–40)`, 기본 선택):** `https://www.youtube.com/watch?v=mVP53tgfqx8` + `promo_anime_fullmovie.webp`
+    2. **40화 애니메이션 (`40-EP Anime`):** `https://www.youtube.com/watch?v=tdSziYqQizs&list=PLaC0BkxD80Nk` + `promo_anime_playlist.webp`
+    3. **40화 쇼츠 (`40-EP Shorts`):** `https://www.youtube.com/watch?v=y8UkYlyJnOM&list=PLZY8bsYRl0sc` + `promo_anime_shorts.webp`
+  - 플레이어 하단 바 및 유니버스 링크 바에 `ANIME_FULL_MOVIE_URL`, `ANIME_PLAYLIST_URL`, `ANIME_SHORTS_PLAYLIST_URL` 최신 링크 반영 (`listId` 비어있을 때 embed URL 분기 처리 포함).
+- **검증**:
+  - 생성 WebP 썸네일 3종 `read_file` 시각 검수 완료
+  - `npm run build` 성공 (`9.23s`, `dist/promo.html` 빌드 에러 0건)
