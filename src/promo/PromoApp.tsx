@@ -1611,7 +1611,7 @@ export const PromoApp: React.FC = () => {
               >
                 <div className="aspect-[16/9] overflow-hidden bg-black">
                   <img
-                    src="/webtoon-assets/episode_01/scene_14.webp"
+                    src={isKo ? '/webtoon-v2/thumb_webtoon_ko.webp' : '/webtoon-v2/thumb_webtoon_en.webp'}
                     alt=""
                     aria-hidden="true"
                     loading="lazy"

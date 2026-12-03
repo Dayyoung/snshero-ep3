@@ -2973,3 +2973,22 @@
   - 매니페스트: `output/studio_anime/subtitles_kadan_movie/youtube_captions_10lang_manifest.json`
 - **YouTube (`https://youtu.be/mVP53tgfqx8`) 10개 언어 표준 자막 트랙 라이브 등록(`status: serving`)**:
   - `en` (English), `ko` (한국어), `ja` (日本語), `zh-CN` (中文（简体）), `zh-TW` (中文（繁體）), `es` (Español), `fr` (Français), `de` (Deutsch), `id` (Bahasa Indonesia), `vi` (Tiếng Việt) 전 트랙 업로드·업데이트 및 `captions().list` 검증 완료.
+
+---
+## [2026-12-03 18:08 KST] EP01~40 한·영 웹툰 전편 생성·네이버 도전만화/WEBTOON Canvas 공개 업로드 및 snshero.com 웹툰 뷰어 교체 완료
+- **작업 범위**:
+  1. **EP01~40 한·영 웹툰 전편 생성 및 검수**:
+     - 기존 컷신 자산(`output/studio_anime/snshero_ep01_en` ~ `snshero_ep40_en`)만 100% 재활용해 흰 바탕(`#ffffff`)·검은 폰트(`#11131a`) 파일럿 스타일로 한·영 전 40화(80편) 생성 완료
+     - 네이버 도전만화(KO, 690px: 총 263슬라이스), WEBTOON Canvas(EN, 800×1280px: 총 305슬라이스), `snshero.com` WebP 슬라이스(`public/webtoon-v2/{ko,en}/ep01..ep40/slice_*.webp`) 및 `thumb_webtoon_{ko,en}.webp` 생성
+     - 매니페스트: [src/content/webtoonV2Manifest.json](src/content/webtoonV2Manifest.json), 검증 스크립트 `verify_all_40_webtoons.py` `Errors: 0` 통과 및 `EP01, EP02, EP10, EP20, EP30, EP40` KO/EN 시각 검수 완료
+  2. **양대 웹툰 플랫폼 신규 작품 1~40화 전편 공개 업로드**:
+     - 네이버 도전만화(KO, `눈히어로 : 카단의 여정 리마스터`, `titleId=858379`): EP01~40 전편 공개 업로드 및 공개 목록(`총 40화`) 검증 완료 (`https://comic.naver.com/challenge/list?titleId=858379`)
+     - WEBTOON Canvas(EN, `SNSHero: Kadan's Journey`, `title_no=1191823`): EP01~40 전편 공개 업로드 및 공개 목록(`EP.40 - One Who Is Not Called a Hero`) 검증 완료 (`https://www.webtoons.com/en/canvas/snshero-kadans-journey/list?title_no=1191823`)
+     - 전 회차 작가의 말에 `snshero.com` 무료 웹 카드배틀(첫 3팩 무료) 유입 홍보 문구 수록 완료
+  3. **`snshero.com` 웹툰 뷰어·썸네일·메타데이터 교체**:
+     - [src/reader/WebtoonSection.tsx](src/reader/WebtoonSection.tsx): `webtoonV2Manifest.json` 기반 `max-w-[800px]` 세로 무여백 스트립(`data-testid="webtoon-v2-strip"`) 및 라이트박스 연동(`public/webtoon-assets/` 기존 자산은 삭제 없이 유지)
+     - [src/promo/PromoApp.tsx](src/promo/PromoApp.tsx): KO/EN 분기 `웹툰보기` 썸네일을 `/webtoon-v2/thumb_webtoon_{ko,en}.webp`로 교체
+     - [webtoon.html](webtoon.html): OG/Twitter/JSON-LD 썸네일을 `https://snshero.com/webtoon-v2/thumb_webtoon_ko.webp`로 최신화
+- **검증 및 빌드**:
+  - `npx tsc --noEmit` 및 `npm run build` 성공 (`10.46s`, exit 0)
+  - Playwright E2E(`1280×800`, `390×844` · `/webtoon.html?ep=1|40&lang=ko|en` 및 `/?lang=ko|en`): 12종 전수 통과(`ALL E2E CHECKS PASSED`), 가로 스크롤 오버플로 없음, 한·영 이미지 분리 및 라이트박스 동작 확인 (`/`에서 제3자 릴레이 `wss://nostr.chaima.info`·AdSense 외 앱 자체 콘솔 에러 0건)

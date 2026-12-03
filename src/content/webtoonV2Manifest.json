@@ -1,0 +1,970 @@
+{
+  "1": {
+    "episodeNumber": 1,
+    "titleKo": "눈보라 아래 두 서약",
+    "titleEn": "Two Vows Beneath the Blizzard",
+    "ko": [
+      "/webtoon-v2/ko/ep01/slice_01.webp",
+      "/webtoon-v2/ko/ep01/slice_02.webp",
+      "/webtoon-v2/ko/ep01/slice_03.webp",
+      "/webtoon-v2/ko/ep01/slice_04.webp",
+      "/webtoon-v2/ko/ep01/slice_05.webp",
+      "/webtoon-v2/ko/ep01/slice_06.webp",
+      "/webtoon-v2/ko/ep01/slice_07.webp",
+      "/webtoon-v2/ko/ep01/slice_08.webp",
+      "/webtoon-v2/ko/ep01/slice_09.webp",
+      "/webtoon-v2/ko/ep01/slice_10.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep01/slice_01.webp",
+      "/webtoon-v2/en/ep01/slice_02.webp",
+      "/webtoon-v2/en/ep01/slice_03.webp",
+      "/webtoon-v2/en/ep01/slice_04.webp",
+      "/webtoon-v2/en/ep01/slice_05.webp",
+      "/webtoon-v2/en/ep01/slice_06.webp",
+      "/webtoon-v2/en/ep01/slice_07.webp",
+      "/webtoon-v2/en/ep01/slice_08.webp",
+      "/webtoon-v2/en/ep01/slice_09.webp",
+      "/webtoon-v2/en/ep01/slice_10.webp"
+    ]
+  },
+  "2": {
+    "episodeNumber": 2,
+    "titleKo": "일곱 추적자의 맹세",
+    "titleEn": "Oath of the Seven Pursuers",
+    "ko": [
+      "/webtoon-v2/ko/ep02/slice_01.webp",
+      "/webtoon-v2/ko/ep02/slice_02.webp",
+      "/webtoon-v2/ko/ep02/slice_03.webp",
+      "/webtoon-v2/ko/ep02/slice_04.webp",
+      "/webtoon-v2/ko/ep02/slice_05.webp",
+      "/webtoon-v2/ko/ep02/slice_06.webp",
+      "/webtoon-v2/ko/ep02/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep02/slice_01.webp",
+      "/webtoon-v2/en/ep02/slice_02.webp",
+      "/webtoon-v2/en/ep02/slice_03.webp",
+      "/webtoon-v2/en/ep02/slice_04.webp",
+      "/webtoon-v2/en/ep02/slice_05.webp",
+      "/webtoon-v2/en/ep02/slice_06.webp",
+      "/webtoon-v2/en/ep02/slice_07.webp"
+    ]
+  },
+  "3": {
+    "episodeNumber": 3,
+    "titleKo": "안개 절벽의 피",
+    "titleEn": "Blood on the Mist Cliff",
+    "ko": [
+      "/webtoon-v2/ko/ep03/slice_01.webp",
+      "/webtoon-v2/ko/ep03/slice_02.webp",
+      "/webtoon-v2/ko/ep03/slice_03.webp",
+      "/webtoon-v2/ko/ep03/slice_04.webp",
+      "/webtoon-v2/ko/ep03/slice_05.webp",
+      "/webtoon-v2/ko/ep03/slice_06.webp",
+      "/webtoon-v2/ko/ep03/slice_07.webp",
+      "/webtoon-v2/ko/ep03/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep03/slice_01.webp",
+      "/webtoon-v2/en/ep03/slice_02.webp",
+      "/webtoon-v2/en/ep03/slice_03.webp",
+      "/webtoon-v2/en/ep03/slice_04.webp",
+      "/webtoon-v2/en/ep03/slice_05.webp",
+      "/webtoon-v2/en/ep03/slice_06.webp",
+      "/webtoon-v2/en/ep03/slice_07.webp",
+      "/webtoon-v2/en/ep03/slice_08.webp"
+    ]
+  },
+  "4": {
+    "episodeNumber": 4,
+    "titleKo": "황야에서 자란 아이",
+    "titleEn": "The Child Raised in the Wastes",
+    "ko": [
+      "/webtoon-v2/ko/ep04/slice_01.webp",
+      "/webtoon-v2/ko/ep04/slice_02.webp",
+      "/webtoon-v2/ko/ep04/slice_03.webp",
+      "/webtoon-v2/ko/ep04/slice_04.webp",
+      "/webtoon-v2/ko/ep04/slice_05.webp",
+      "/webtoon-v2/ko/ep04/slice_06.webp",
+      "/webtoon-v2/ko/ep04/slice_07.webp",
+      "/webtoon-v2/ko/ep04/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep04/slice_01.webp",
+      "/webtoon-v2/en/ep04/slice_02.webp",
+      "/webtoon-v2/en/ep04/slice_03.webp",
+      "/webtoon-v2/en/ep04/slice_04.webp",
+      "/webtoon-v2/en/ep04/slice_05.webp",
+      "/webtoon-v2/en/ep04/slice_06.webp",
+      "/webtoon-v2/en/ep04/slice_07.webp",
+      "/webtoon-v2/en/ep04/slice_08.webp"
+    ]
+  },
+  "5": {
+    "episodeNumber": 5,
+    "titleKo": "폭우 속의 유령",
+    "titleEn": "Phantom in the Downpour",
+    "ko": [
+      "/webtoon-v2/ko/ep05/slice_01.webp",
+      "/webtoon-v2/ko/ep05/slice_02.webp",
+      "/webtoon-v2/ko/ep05/slice_03.webp",
+      "/webtoon-v2/ko/ep05/slice_04.webp",
+      "/webtoon-v2/ko/ep05/slice_05.webp",
+      "/webtoon-v2/ko/ep05/slice_06.webp",
+      "/webtoon-v2/ko/ep05/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep05/slice_01.webp",
+      "/webtoon-v2/en/ep05/slice_02.webp",
+      "/webtoon-v2/en/ep05/slice_03.webp",
+      "/webtoon-v2/en/ep05/slice_04.webp",
+      "/webtoon-v2/en/ep05/slice_05.webp",
+      "/webtoon-v2/en/ep05/slice_06.webp",
+      "/webtoon-v2/en/ep05/slice_07.webp"
+    ]
+  },
+  "6": {
+    "episodeNumber": 6,
+    "titleKo": "별을 호흡하는 법",
+    "titleEn": "The Art of Breathing Stars",
+    "ko": [
+      "/webtoon-v2/ko/ep06/slice_01.webp",
+      "/webtoon-v2/ko/ep06/slice_02.webp",
+      "/webtoon-v2/ko/ep06/slice_03.webp",
+      "/webtoon-v2/ko/ep06/slice_04.webp",
+      "/webtoon-v2/ko/ep06/slice_05.webp",
+      "/webtoon-v2/ko/ep06/slice_06.webp",
+      "/webtoon-v2/ko/ep06/slice_07.webp",
+      "/webtoon-v2/ko/ep06/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep06/slice_01.webp",
+      "/webtoon-v2/en/ep06/slice_02.webp",
+      "/webtoon-v2/en/ep06/slice_03.webp",
+      "/webtoon-v2/en/ep06/slice_04.webp",
+      "/webtoon-v2/en/ep06/slice_05.webp",
+      "/webtoon-v2/en/ep06/slice_06.webp",
+      "/webtoon-v2/en/ep06/slice_07.webp",
+      "/webtoon-v2/en/ep06/slice_08.webp"
+    ]
+  },
+  "7": {
+    "episodeNumber": 7,
+    "titleKo": "배신자들의 천막",
+    "titleEn": "The Traitors Camp",
+    "ko": [
+      "/webtoon-v2/ko/ep07/slice_01.webp",
+      "/webtoon-v2/ko/ep07/slice_02.webp",
+      "/webtoon-v2/ko/ep07/slice_03.webp",
+      "/webtoon-v2/ko/ep07/slice_04.webp",
+      "/webtoon-v2/ko/ep07/slice_05.webp",
+      "/webtoon-v2/ko/ep07/slice_06.webp",
+      "/webtoon-v2/ko/ep07/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep07/slice_01.webp",
+      "/webtoon-v2/en/ep07/slice_02.webp",
+      "/webtoon-v2/en/ep07/slice_03.webp",
+      "/webtoon-v2/en/ep07/slice_04.webp",
+      "/webtoon-v2/en/ep07/slice_05.webp",
+      "/webtoon-v2/en/ep07/slice_06.webp",
+      "/webtoon-v2/en/ep07/slice_07.webp"
+    ]
+  },
+  "8": {
+    "episodeNumber": 8,
+    "titleKo": "붉은 갈기의 기수",
+    "titleEn": "Rider of the Crimson Mane",
+    "ko": [
+      "/webtoon-v2/ko/ep08/slice_01.webp",
+      "/webtoon-v2/ko/ep08/slice_02.webp",
+      "/webtoon-v2/ko/ep08/slice_03.webp",
+      "/webtoon-v2/ko/ep08/slice_04.webp",
+      "/webtoon-v2/ko/ep08/slice_05.webp",
+      "/webtoon-v2/ko/ep08/slice_06.webp",
+      "/webtoon-v2/ko/ep08/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep08/slice_01.webp",
+      "/webtoon-v2/en/ep08/slice_02.webp",
+      "/webtoon-v2/en/ep08/slice_03.webp",
+      "/webtoon-v2/en/ep08/slice_04.webp",
+      "/webtoon-v2/en/ep08/slice_05.webp",
+      "/webtoon-v2/en/ep08/slice_06.webp",
+      "/webtoon-v2/en/ep08/slice_07.webp"
+    ]
+  },
+  "9": {
+    "episodeNumber": 9,
+    "titleKo": "거지 옷의 바람",
+    "titleEn": "Wind in Beggars Clothes",
+    "ko": [
+      "/webtoon-v2/ko/ep09/slice_01.webp",
+      "/webtoon-v2/ko/ep09/slice_02.webp",
+      "/webtoon-v2/ko/ep09/slice_03.webp",
+      "/webtoon-v2/ko/ep09/slice_04.webp",
+      "/webtoon-v2/ko/ep09/slice_05.webp",
+      "/webtoon-v2/ko/ep09/slice_06.webp",
+      "/webtoon-v2/ko/ep09/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep09/slice_01.webp",
+      "/webtoon-v2/en/ep09/slice_02.webp",
+      "/webtoon-v2/en/ep09/slice_03.webp",
+      "/webtoon-v2/en/ep09/slice_04.webp",
+      "/webtoon-v2/en/ep09/slice_05.webp",
+      "/webtoon-v2/en/ep09/slice_06.webp",
+      "/webtoon-v2/en/ep09/slice_07.webp"
+    ]
+  },
+  "10": {
+    "episodeNumber": 10,
+    "titleKo": "불꽃 궁정의 포로",
+    "titleEn": "Prisoner of the Flame Court",
+    "ko": [
+      "/webtoon-v2/ko/ep10/slice_01.webp",
+      "/webtoon-v2/ko/ep10/slice_02.webp",
+      "/webtoon-v2/ko/ep10/slice_03.webp",
+      "/webtoon-v2/ko/ep10/slice_04.webp",
+      "/webtoon-v2/ko/ep10/slice_05.webp",
+      "/webtoon-v2/ko/ep10/slice_06.webp",
+      "/webtoon-v2/ko/ep10/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep10/slice_01.webp",
+      "/webtoon-v2/en/ep10/slice_02.webp",
+      "/webtoon-v2/en/ep10/slice_03.webp",
+      "/webtoon-v2/en/ep10/slice_04.webp",
+      "/webtoon-v2/en/ep10/slice_05.webp",
+      "/webtoon-v2/en/ep10/slice_06.webp",
+      "/webtoon-v2/en/ep10/slice_07.webp"
+    ]
+  },
+  "11": {
+    "episodeNumber": 11,
+    "titleKo": "기억을 깨우는 단검",
+    "titleEn": "The Dagger That Wakes Memory",
+    "ko": [
+      "/webtoon-v2/ko/ep11/slice_01.webp",
+      "/webtoon-v2/ko/ep11/slice_02.webp",
+      "/webtoon-v2/ko/ep11/slice_03.webp",
+      "/webtoon-v2/ko/ep11/slice_04.webp",
+      "/webtoon-v2/ko/ep11/slice_05.webp",
+      "/webtoon-v2/ko/ep11/slice_06.webp",
+      "/webtoon-v2/ko/ep11/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep11/slice_01.webp",
+      "/webtoon-v2/en/ep11/slice_02.webp",
+      "/webtoon-v2/en/ep11/slice_03.webp",
+      "/webtoon-v2/en/ep11/slice_04.webp",
+      "/webtoon-v2/en/ep11/slice_05.webp",
+      "/webtoon-v2/en/ep11/slice_06.webp",
+      "/webtoon-v2/en/ep11/slice_07.webp"
+    ]
+  },
+  "12": {
+    "episodeNumber": 12,
+    "titleKo": "두 무덤 사이의 봄",
+    "titleEn": "Spring Between Two Graves",
+    "ko": [
+      "/webtoon-v2/ko/ep12/slice_01.webp",
+      "/webtoon-v2/ko/ep12/slice_02.webp",
+      "/webtoon-v2/ko/ep12/slice_03.webp",
+      "/webtoon-v2/ko/ep12/slice_04.webp",
+      "/webtoon-v2/ko/ep12/slice_05.webp",
+      "/webtoon-v2/ko/ep12/slice_06.webp",
+      "/webtoon-v2/ko/ep12/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep12/slice_01.webp",
+      "/webtoon-v2/en/ep12/slice_02.webp",
+      "/webtoon-v2/en/ep12/slice_03.webp",
+      "/webtoon-v2/en/ep12/slice_04.webp",
+      "/webtoon-v2/en/ep12/slice_05.webp",
+      "/webtoon-v2/en/ep12/slice_06.webp",
+      "/webtoon-v2/en/ep12/slice_07.webp"
+    ]
+  },
+  "13": {
+    "episodeNumber": 13,
+    "titleKo": "녹옥 지팡이의 주인",
+    "titleEn": "Master of the Jade Staff",
+    "ko": [
+      "/webtoon-v2/ko/ep13/slice_01.webp",
+      "/webtoon-v2/ko/ep13/slice_02.webp",
+      "/webtoon-v2/ko/ep13/slice_03.webp",
+      "/webtoon-v2/ko/ep13/slice_04.webp",
+      "/webtoon-v2/ko/ep13/slice_05.webp",
+      "/webtoon-v2/ko/ep13/slice_06.webp",
+      "/webtoon-v2/ko/ep13/slice_07.webp",
+      "/webtoon-v2/ko/ep13/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep13/slice_01.webp",
+      "/webtoon-v2/en/ep13/slice_02.webp",
+      "/webtoon-v2/en/ep13/slice_03.webp",
+      "/webtoon-v2/en/ep13/slice_04.webp",
+      "/webtoon-v2/en/ep13/slice_05.webp",
+      "/webtoon-v2/en/ep13/slice_06.webp",
+      "/webtoon-v2/en/ep13/slice_07.webp",
+      "/webtoon-v2/en/ep13/slice_08.webp"
+    ]
+  },
+  "14": {
+    "episodeNumber": 14,
+    "titleKo": "안개 호수의 손님들",
+    "titleEn": "Guests of the Mist Lake",
+    "ko": [
+      "/webtoon-v2/ko/ep14/slice_01.webp",
+      "/webtoon-v2/ko/ep14/slice_02.webp",
+      "/webtoon-v2/ko/ep14/slice_03.webp",
+      "/webtoon-v2/ko/ep14/slice_04.webp",
+      "/webtoon-v2/ko/ep14/slice_05.webp",
+      "/webtoon-v2/ko/ep14/slice_06.webp",
+      "/webtoon-v2/ko/ep14/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep14/slice_01.webp",
+      "/webtoon-v2/en/ep14/slice_02.webp",
+      "/webtoon-v2/en/ep14/slice_03.webp",
+      "/webtoon-v2/en/ep14/slice_04.webp",
+      "/webtoon-v2/en/ep14/slice_05.webp",
+      "/webtoon-v2/en/ep14/slice_06.webp",
+      "/webtoon-v2/en/ep14/slice_07.webp"
+    ]
+  },
+  "15": {
+    "episodeNumber": 15,
+    "titleKo": "독사와 사자의 밤",
+    "titleEn": "Night of Serpent and Lion",
+    "ko": [
+      "/webtoon-v2/ko/ep15/slice_01.webp",
+      "/webtoon-v2/ko/ep15/slice_02.webp",
+      "/webtoon-v2/ko/ep15/slice_03.webp",
+      "/webtoon-v2/ko/ep15/slice_04.webp",
+      "/webtoon-v2/ko/ep15/slice_05.webp",
+      "/webtoon-v2/ko/ep15/slice_06.webp",
+      "/webtoon-v2/ko/ep15/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep15/slice_01.webp",
+      "/webtoon-v2/en/ep15/slice_02.webp",
+      "/webtoon-v2/en/ep15/slice_03.webp",
+      "/webtoon-v2/en/ep15/slice_04.webp",
+      "/webtoon-v2/en/ep15/slice_05.webp",
+      "/webtoon-v2/en/ep15/slice_06.webp",
+      "/webtoon-v2/en/ep15/slice_07.webp"
+    ]
+  },
+  "16": {
+    "episodeNumber": 16,
+    "titleKo": "폐허 앞의 형제",
+    "titleEn": "Brothers Before the Ruins",
+    "ko": [
+      "/webtoon-v2/ko/ep16/slice_01.webp",
+      "/webtoon-v2/ko/ep16/slice_02.webp",
+      "/webtoon-v2/ko/ep16/slice_03.webp",
+      "/webtoon-v2/ko/ep16/slice_04.webp",
+      "/webtoon-v2/ko/ep16/slice_05.webp",
+      "/webtoon-v2/ko/ep16/slice_06.webp",
+      "/webtoon-v2/ko/ep16/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep16/slice_01.webp",
+      "/webtoon-v2/en/ep16/slice_02.webp",
+      "/webtoon-v2/en/ep16/slice_03.webp",
+      "/webtoon-v2/en/ep16/slice_04.webp",
+      "/webtoon-v2/en/ep16/slice_05.webp",
+      "/webtoon-v2/en/ep16/slice_06.webp",
+      "/webtoon-v2/en/ep16/slice_07.webp"
+    ]
+  },
+  "17": {
+    "episodeNumber": 17,
+    "titleKo": "바람섬의 초대장",
+    "titleEn": "Invitation to the Wind Isle",
+    "ko": [
+      "/webtoon-v2/ko/ep17/slice_01.webp",
+      "/webtoon-v2/ko/ep17/slice_02.webp",
+      "/webtoon-v2/ko/ep17/slice_03.webp",
+      "/webtoon-v2/ko/ep17/slice_04.webp",
+      "/webtoon-v2/ko/ep17/slice_05.webp",
+      "/webtoon-v2/ko/ep17/slice_06.webp",
+      "/webtoon-v2/ko/ep17/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep17/slice_01.webp",
+      "/webtoon-v2/en/ep17/slice_02.webp",
+      "/webtoon-v2/en/ep17/slice_03.webp",
+      "/webtoon-v2/en/ep17/slice_04.webp",
+      "/webtoon-v2/en/ep17/slice_05.webp",
+      "/webtoon-v2/en/ep17/slice_06.webp",
+      "/webtoon-v2/en/ep17/slice_07.webp"
+    ]
+  },
+  "18": {
+    "episodeNumber": 18,
+    "titleKo": "검은 성전의 비밀",
+    "titleEn": "Secret of the Black Sanctum",
+    "ko": [
+      "/webtoon-v2/ko/ep18/slice_01.webp",
+      "/webtoon-v2/ko/ep18/slice_02.webp",
+      "/webtoon-v2/ko/ep18/slice_03.webp",
+      "/webtoon-v2/ko/ep18/slice_04.webp",
+      "/webtoon-v2/ko/ep18/slice_05.webp",
+      "/webtoon-v2/ko/ep18/slice_06.webp",
+      "/webtoon-v2/ko/ep18/slice_07.webp",
+      "/webtoon-v2/ko/ep18/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep18/slice_01.webp",
+      "/webtoon-v2/en/ep18/slice_02.webp",
+      "/webtoon-v2/en/ep18/slice_03.webp",
+      "/webtoon-v2/en/ep18/slice_04.webp",
+      "/webtoon-v2/en/ep18/slice_05.webp",
+      "/webtoon-v2/en/ep18/slice_06.webp",
+      "/webtoon-v2/en/ep18/slice_07.webp",
+      "/webtoon-v2/en/ep18/slice_08.webp"
+    ]
+  },
+  "19": {
+    "episodeNumber": 19,
+    "titleKo": "세 가지 시험",
+    "titleEn": "Three Trials",
+    "ko": [
+      "/webtoon-v2/ko/ep19/slice_01.webp",
+      "/webtoon-v2/ko/ep19/slice_02.webp",
+      "/webtoon-v2/ko/ep19/slice_03.webp",
+      "/webtoon-v2/ko/ep19/slice_04.webp",
+      "/webtoon-v2/ko/ep19/slice_05.webp",
+      "/webtoon-v2/ko/ep19/slice_06.webp",
+      "/webtoon-v2/ko/ep19/slice_07.webp",
+      "/webtoon-v2/ko/ep19/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep19/slice_01.webp",
+      "/webtoon-v2/en/ep19/slice_02.webp",
+      "/webtoon-v2/en/ep19/slice_03.webp",
+      "/webtoon-v2/en/ep19/slice_04.webp",
+      "/webtoon-v2/en/ep19/slice_05.webp",
+      "/webtoon-v2/en/ep19/slice_06.webp",
+      "/webtoon-v2/en/ep19/slice_07.webp",
+      "/webtoon-v2/en/ep19/slice_08.webp"
+    ]
+  },
+  "20": {
+    "episodeNumber": 20,
+    "titleKo": "꽃배를 삼킨 파도",
+    "titleEn": "The Wave That Swallowed the Flower Ship",
+    "ko": [
+      "/webtoon-v2/ko/ep20/slice_01.webp",
+      "/webtoon-v2/ko/ep20/slice_02.webp",
+      "/webtoon-v2/ko/ep20/slice_03.webp",
+      "/webtoon-v2/ko/ep20/slice_04.webp",
+      "/webtoon-v2/ko/ep20/slice_05.webp",
+      "/webtoon-v2/ko/ep20/slice_06.webp",
+      "/webtoon-v2/ko/ep20/slice_07.webp",
+      "/webtoon-v2/ko/ep20/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep20/slice_01.webp",
+      "/webtoon-v2/en/ep20/slice_02.webp",
+      "/webtoon-v2/en/ep20/slice_03.webp",
+      "/webtoon-v2/en/ep20/slice_04.webp",
+      "/webtoon-v2/en/ep20/slice_05.webp",
+      "/webtoon-v2/en/ep20/slice_06.webp",
+      "/webtoon-v2/en/ep20/slice_07.webp",
+      "/webtoon-v2/en/ep20/slice_08.webp"
+    ]
+  },
+  "21": {
+    "episodeNumber": 21,
+    "titleKo": "불탄 배의 흔적",
+    "titleEn": "Betrayal Aboard the Burning Ship",
+    "ko": [
+      "/webtoon-v2/ko/ep21/slice_01.webp",
+      "/webtoon-v2/ko/ep21/slice_02.webp",
+      "/webtoon-v2/ko/ep21/slice_03.webp",
+      "/webtoon-v2/ko/ep21/slice_04.webp",
+      "/webtoon-v2/ko/ep21/slice_05.webp",
+      "/webtoon-v2/ko/ep21/slice_06.webp",
+      "/webtoon-v2/ko/ep21/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep21/slice_01.webp",
+      "/webtoon-v2/en/ep21/slice_02.webp",
+      "/webtoon-v2/en/ep21/slice_03.webp",
+      "/webtoon-v2/en/ep21/slice_04.webp",
+      "/webtoon-v2/en/ep21/slice_05.webp",
+      "/webtoon-v2/en/ep21/slice_06.webp",
+      "/webtoon-v2/en/ep21/slice_07.webp"
+    ]
+  },
+  "22": {
+    "episodeNumber": 22,
+    "titleKo": "무인도의 투석기",
+    "titleEn": "Four on a Deserted Island",
+    "ko": [
+      "/webtoon-v2/ko/ep22/slice_01.webp",
+      "/webtoon-v2/ko/ep22/slice_02.webp",
+      "/webtoon-v2/ko/ep22/slice_03.webp",
+      "/webtoon-v2/ko/ep22/slice_04.webp",
+      "/webtoon-v2/ko/ep22/slice_05.webp",
+      "/webtoon-v2/ko/ep22/slice_06.webp",
+      "/webtoon-v2/ko/ep22/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep22/slice_01.webp",
+      "/webtoon-v2/en/ep22/slice_02.webp",
+      "/webtoon-v2/en/ep22/slice_03.webp",
+      "/webtoon-v2/en/ep22/slice_04.webp",
+      "/webtoon-v2/en/ep22/slice_05.webp",
+      "/webtoon-v2/en/ep22/slice_06.webp",
+      "/webtoon-v2/en/ep22/slice_07.webp"
+    ]
+  },
+  "23": {
+    "episodeNumber": 23,
+    "titleKo": "석굴의 기록",
+    "titleEn": "The Record Sleeping in the Cave",
+    "ko": [
+      "/webtoon-v2/ko/ep23/slice_01.webp",
+      "/webtoon-v2/ko/ep23/slice_02.webp",
+      "/webtoon-v2/ko/ep23/slice_03.webp",
+      "/webtoon-v2/ko/ep23/slice_04.webp",
+      "/webtoon-v2/ko/ep23/slice_05.webp",
+      "/webtoon-v2/ko/ep23/slice_06.webp",
+      "/webtoon-v2/ko/ep23/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep23/slice_01.webp",
+      "/webtoon-v2/en/ep23/slice_02.webp",
+      "/webtoon-v2/en/ep23/slice_03.webp",
+      "/webtoon-v2/en/ep23/slice_04.webp",
+      "/webtoon-v2/en/ep23/slice_05.webp",
+      "/webtoon-v2/en/ep23/slice_06.webp",
+      "/webtoon-v2/en/ep23/slice_07.webp"
+    ]
+  },
+  "24": {
+    "episodeNumber": 24,
+    "titleKo": "봉인된 석실",
+    "titleEn": "Seven Nights in the Sealed Chamber",
+    "ko": [
+      "/webtoon-v2/ko/ep24/slice_01.webp",
+      "/webtoon-v2/ko/ep24/slice_02.webp",
+      "/webtoon-v2/ko/ep24/slice_03.webp",
+      "/webtoon-v2/ko/ep24/slice_04.webp",
+      "/webtoon-v2/ko/ep24/slice_05.webp",
+      "/webtoon-v2/ko/ep24/slice_06.webp",
+      "/webtoon-v2/ko/ep24/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep24/slice_01.webp",
+      "/webtoon-v2/en/ep24/slice_02.webp",
+      "/webtoon-v2/en/ep24/slice_03.webp",
+      "/webtoon-v2/en/ep24/slice_04.webp",
+      "/webtoon-v2/en/ep24/slice_05.webp",
+      "/webtoon-v2/en/ep24/slice_06.webp",
+      "/webtoon-v2/en/ep24/slice_07.webp"
+    ]
+  },
+  "25": {
+    "episodeNumber": 25,
+    "titleKo": "거짓된 혼례",
+    "titleEn": "Night of the False Wedding",
+    "ko": [
+      "/webtoon-v2/ko/ep25/slice_01.webp",
+      "/webtoon-v2/ko/ep25/slice_02.webp",
+      "/webtoon-v2/ko/ep25/slice_03.webp",
+      "/webtoon-v2/ko/ep25/slice_04.webp",
+      "/webtoon-v2/ko/ep25/slice_05.webp",
+      "/webtoon-v2/ko/ep25/slice_06.webp",
+      "/webtoon-v2/ko/ep25/slice_07.webp",
+      "/webtoon-v2/ko/ep25/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep25/slice_01.webp",
+      "/webtoon-v2/en/ep25/slice_02.webp",
+      "/webtoon-v2/en/ep25/slice_03.webp",
+      "/webtoon-v2/en/ep25/slice_04.webp",
+      "/webtoon-v2/en/ep25/slice_05.webp",
+      "/webtoon-v2/en/ep25/slice_06.webp",
+      "/webtoon-v2/en/ep25/slice_07.webp",
+      "/webtoon-v2/en/ep25/slice_08.webp"
+    ]
+  },
+  "26": {
+    "episodeNumber": 26,
+    "titleKo": "열린 문, 닫힌 마음",
+    "titleEn": "Open Door, Closed Heart",
+    "ko": [
+      "/webtoon-v2/ko/ep26/slice_01.webp",
+      "/webtoon-v2/ko/ep26/slice_02.webp",
+      "/webtoon-v2/ko/ep26/slice_03.webp",
+      "/webtoon-v2/ko/ep26/slice_04.webp",
+      "/webtoon-v2/ko/ep26/slice_05.webp",
+      "/webtoon-v2/ko/ep26/slice_06.webp",
+      "/webtoon-v2/ko/ep26/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep26/slice_01.webp",
+      "/webtoon-v2/en/ep26/slice_02.webp",
+      "/webtoon-v2/en/ep26/slice_03.webp",
+      "/webtoon-v2/en/ep26/slice_04.webp",
+      "/webtoon-v2/en/ep26/slice_05.webp",
+      "/webtoon-v2/en/ep26/slice_06.webp",
+      "/webtoon-v2/en/ep26/slice_07.webp"
+    ]
+  },
+  "27": {
+    "episodeNumber": 27,
+    "titleKo": "두 개의 약속 사이에서",
+    "titleEn": "Between Two Promises",
+    "ko": [
+      "/webtoon-v2/ko/ep27/slice_01.webp",
+      "/webtoon-v2/ko/ep27/slice_02.webp",
+      "/webtoon-v2/ko/ep27/slice_03.webp",
+      "/webtoon-v2/ko/ep27/slice_04.webp",
+      "/webtoon-v2/ko/ep27/slice_05.webp",
+      "/webtoon-v2/ko/ep27/slice_06.webp",
+      "/webtoon-v2/ko/ep27/slice_07.webp",
+      "/webtoon-v2/ko/ep27/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep27/slice_01.webp",
+      "/webtoon-v2/en/ep27/slice_02.webp",
+      "/webtoon-v2/en/ep27/slice_03.webp",
+      "/webtoon-v2/en/ep27/slice_04.webp",
+      "/webtoon-v2/en/ep27/slice_05.webp",
+      "/webtoon-v2/en/ep27/slice_06.webp",
+      "/webtoon-v2/en/ep27/slice_07.webp",
+      "/webtoon-v2/en/ep27/slice_08.webp"
+    ]
+  },
+  "28": {
+    "episodeNumber": 28,
+    "titleKo": "비취 평의회의 반란",
+    "titleEn": "Revolt of the Jade Council",
+    "ko": [
+      "/webtoon-v2/ko/ep28/slice_01.webp",
+      "/webtoon-v2/ko/ep28/slice_02.webp",
+      "/webtoon-v2/ko/ep28/slice_03.webp",
+      "/webtoon-v2/ko/ep28/slice_04.webp",
+      "/webtoon-v2/ko/ep28/slice_05.webp",
+      "/webtoon-v2/ko/ep28/slice_06.webp",
+      "/webtoon-v2/ko/ep28/slice_07.webp",
+      "/webtoon-v2/ko/ep28/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep28/slice_01.webp",
+      "/webtoon-v2/en/ep28/slice_02.webp",
+      "/webtoon-v2/en/ep28/slice_03.webp",
+      "/webtoon-v2/en/ep28/slice_04.webp",
+      "/webtoon-v2/en/ep28/slice_05.webp",
+      "/webtoon-v2/en/ep28/slice_06.webp",
+      "/webtoon-v2/en/ep28/slice_07.webp",
+      "/webtoon-v2/en/ep28/slice_08.webp"
+    ]
+  },
+  "29": {
+    "episodeNumber": 29,
+    "titleKo": "바람의 여왕",
+    "titleEn": "Queen of the Wind",
+    "ko": [
+      "/webtoon-v2/ko/ep29/slice_01.webp",
+      "/webtoon-v2/ko/ep29/slice_02.webp",
+      "/webtoon-v2/ko/ep29/slice_03.webp",
+      "/webtoon-v2/ko/ep29/slice_04.webp",
+      "/webtoon-v2/ko/ep29/slice_05.webp",
+      "/webtoon-v2/ko/ep29/slice_06.webp",
+      "/webtoon-v2/ko/ep29/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep29/slice_01.webp",
+      "/webtoon-v2/en/ep29/slice_02.webp",
+      "/webtoon-v2/en/ep29/slice_03.webp",
+      "/webtoon-v2/en/ep29/slice_04.webp",
+      "/webtoon-v2/en/ep29/slice_05.webp",
+      "/webtoon-v2/en/ep29/slice_06.webp",
+      "/webtoon-v2/en/ep29/slice_07.webp"
+    ]
+  },
+  "30": {
+    "episodeNumber": 30,
+    "titleKo": "네 수문의 맹독",
+    "titleEn": "Poison at the Four Gates",
+    "ko": [
+      "/webtoon-v2/ko/ep30/slice_01.webp",
+      "/webtoon-v2/ko/ep30/slice_02.webp",
+      "/webtoon-v2/ko/ep30/slice_03.webp",
+      "/webtoon-v2/ko/ep30/slice_04.webp",
+      "/webtoon-v2/ko/ep30/slice_05.webp",
+      "/webtoon-v2/ko/ep30/slice_06.webp",
+      "/webtoon-v2/ko/ep30/slice_07.webp",
+      "/webtoon-v2/ko/ep30/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep30/slice_01.webp",
+      "/webtoon-v2/en/ep30/slice_02.webp",
+      "/webtoon-v2/en/ep30/slice_03.webp",
+      "/webtoon-v2/en/ep30/slice_04.webp",
+      "/webtoon-v2/en/ep30/slice_05.webp",
+      "/webtoon-v2/en/ep30/slice_06.webp",
+      "/webtoon-v2/en/ep30/slice_07.webp",
+      "/webtoon-v2/en/ep30/slice_08.webp"
+    ]
+  },
+  "31": {
+    "episodeNumber": 31,
+    "titleKo": "내기에 건 손",
+    "titleEn": "The Hand That Wagered Everything",
+    "ko": [
+      "/webtoon-v2/ko/ep31/slice_01.webp",
+      "/webtoon-v2/ko/ep31/slice_02.webp",
+      "/webtoon-v2/ko/ep31/slice_03.webp",
+      "/webtoon-v2/ko/ep31/slice_04.webp",
+      "/webtoon-v2/ko/ep31/slice_05.webp",
+      "/webtoon-v2/ko/ep31/slice_06.webp",
+      "/webtoon-v2/ko/ep31/slice_07.webp",
+      "/webtoon-v2/ko/ep31/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep31/slice_01.webp",
+      "/webtoon-v2/en/ep31/slice_02.webp",
+      "/webtoon-v2/en/ep31/slice_03.webp",
+      "/webtoon-v2/en/ep31/slice_04.webp",
+      "/webtoon-v2/en/ep31/slice_05.webp",
+      "/webtoon-v2/en/ep31/slice_06.webp",
+      "/webtoon-v2/en/ep31/slice_07.webp",
+      "/webtoon-v2/en/ep31/slice_08.webp"
+    ]
+  },
+  "32": {
+    "episodeNumber": 32,
+    "titleKo": "첫사랑의 메아리",
+    "titleEn": "Echo of First Love",
+    "ko": [
+      "/webtoon-v2/ko/ep32/slice_01.webp",
+      "/webtoon-v2/ko/ep32/slice_02.webp",
+      "/webtoon-v2/ko/ep32/slice_03.webp",
+      "/webtoon-v2/ko/ep32/slice_04.webp",
+      "/webtoon-v2/ko/ep32/slice_05.webp",
+      "/webtoon-v2/ko/ep32/slice_06.webp",
+      "/webtoon-v2/ko/ep32/slice_07.webp",
+      "/webtoon-v2/ko/ep32/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep32/slice_01.webp",
+      "/webtoon-v2/en/ep32/slice_02.webp",
+      "/webtoon-v2/en/ep32/slice_03.webp",
+      "/webtoon-v2/en/ep32/slice_04.webp",
+      "/webtoon-v2/en/ep32/slice_05.webp",
+      "/webtoon-v2/en/ep32/slice_06.webp",
+      "/webtoon-v2/en/ep32/slice_07.webp",
+      "/webtoon-v2/en/ep32/slice_08.webp"
+    ]
+  },
+  "33": {
+    "episodeNumber": 33,
+    "titleKo": "검은 늪",
+    "titleEn": "Grudge of the Black Marsh",
+    "ko": [
+      "/webtoon-v2/ko/ep33/slice_01.webp",
+      "/webtoon-v2/ko/ep33/slice_02.webp",
+      "/webtoon-v2/ko/ep33/slice_03.webp",
+      "/webtoon-v2/ko/ep33/slice_04.webp",
+      "/webtoon-v2/ko/ep33/slice_05.webp",
+      "/webtoon-v2/ko/ep33/slice_06.webp",
+      "/webtoon-v2/ko/ep33/slice_07.webp",
+      "/webtoon-v2/ko/ep33/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep33/slice_01.webp",
+      "/webtoon-v2/en/ep33/slice_02.webp",
+      "/webtoon-v2/en/ep33/slice_03.webp",
+      "/webtoon-v2/en/ep33/slice_04.webp",
+      "/webtoon-v2/en/ep33/slice_05.webp",
+      "/webtoon-v2/en/ep33/slice_06.webp",
+      "/webtoon-v2/en/ep33/slice_07.webp",
+      "/webtoon-v2/en/ep33/slice_08.webp",
+      "/webtoon-v2/en/ep33/slice_09.webp"
+    ]
+  },
+  "34": {
+    "episodeNumber": 34,
+    "titleKo": "쓰러진 바람섬",
+    "titleEn": "The Fallen Wind Isle",
+    "ko": [
+      "/webtoon-v2/ko/ep34/slice_01.webp",
+      "/webtoon-v2/ko/ep34/slice_02.webp",
+      "/webtoon-v2/ko/ep34/slice_03.webp",
+      "/webtoon-v2/ko/ep34/slice_04.webp",
+      "/webtoon-v2/ko/ep34/slice_05.webp",
+      "/webtoon-v2/ko/ep34/slice_06.webp",
+      "/webtoon-v2/ko/ep34/slice_07.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep34/slice_01.webp",
+      "/webtoon-v2/en/ep34/slice_02.webp",
+      "/webtoon-v2/en/ep34/slice_03.webp",
+      "/webtoon-v2/en/ep34/slice_04.webp",
+      "/webtoon-v2/en/ep34/slice_05.webp",
+      "/webtoon-v2/en/ep34/slice_06.webp",
+      "/webtoon-v2/en/ep34/slice_07.webp"
+    ]
+  },
+  "35": {
+    "episodeNumber": 35,
+    "titleKo": "안개 속의 착각",
+    "titleEn": "Mistaken in the Fog",
+    "ko": [
+      "/webtoon-v2/ko/ep35/slice_01.webp",
+      "/webtoon-v2/ko/ep35/slice_02.webp",
+      "/webtoon-v2/ko/ep35/slice_03.webp",
+      "/webtoon-v2/ko/ep35/slice_04.webp",
+      "/webtoon-v2/ko/ep35/slice_05.webp",
+      "/webtoon-v2/ko/ep35/slice_06.webp",
+      "/webtoon-v2/ko/ep35/slice_07.webp",
+      "/webtoon-v2/ko/ep35/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep35/slice_01.webp",
+      "/webtoon-v2/en/ep35/slice_02.webp",
+      "/webtoon-v2/en/ep35/slice_03.webp",
+      "/webtoon-v2/en/ep35/slice_04.webp",
+      "/webtoon-v2/en/ep35/slice_05.webp",
+      "/webtoon-v2/en/ep35/slice_06.webp",
+      "/webtoon-v2/en/ep35/slice_07.webp",
+      "/webtoon-v2/en/ep35/slice_08.webp"
+    ]
+  },
+  "36": {
+    "episodeNumber": 36,
+    "titleKo": "십자 흉터의 지도",
+    "titleEn": "Map of the Cross-Shaped Scar",
+    "ko": [
+      "/webtoon-v2/ko/ep36/slice_01.webp",
+      "/webtoon-v2/ko/ep36/slice_02.webp",
+      "/webtoon-v2/ko/ep36/slice_03.webp",
+      "/webtoon-v2/ko/ep36/slice_04.webp",
+      "/webtoon-v2/ko/ep36/slice_05.webp",
+      "/webtoon-v2/ko/ep36/slice_06.webp",
+      "/webtoon-v2/ko/ep36/slice_07.webp",
+      "/webtoon-v2/ko/ep36/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep36/slice_01.webp",
+      "/webtoon-v2/en/ep36/slice_02.webp",
+      "/webtoon-v2/en/ep36/slice_03.webp",
+      "/webtoon-v2/en/ep36/slice_04.webp",
+      "/webtoon-v2/en/ep36/slice_05.webp",
+      "/webtoon-v2/en/ep36/slice_06.webp",
+      "/webtoon-v2/en/ep36/slice_07.webp",
+      "/webtoon-v2/en/ep36/slice_08.webp"
+    ]
+  },
+  "37": {
+    "episodeNumber": 37,
+    "titleKo": "패왕의 전쟁",
+    "titleEn": "War of the Conqueror King",
+    "ko": [
+      "/webtoon-v2/ko/ep37/slice_01.webp",
+      "/webtoon-v2/ko/ep37/slice_02.webp",
+      "/webtoon-v2/ko/ep37/slice_03.webp",
+      "/webtoon-v2/ko/ep37/slice_04.webp",
+      "/webtoon-v2/ko/ep37/slice_05.webp",
+      "/webtoon-v2/ko/ep37/slice_06.webp",
+      "/webtoon-v2/ko/ep37/slice_07.webp",
+      "/webtoon-v2/ko/ep37/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep37/slice_01.webp",
+      "/webtoon-v2/en/ep37/slice_02.webp",
+      "/webtoon-v2/en/ep37/slice_03.webp",
+      "/webtoon-v2/en/ep37/slice_04.webp",
+      "/webtoon-v2/en/ep37/slice_05.webp",
+      "/webtoon-v2/en/ep37/slice_06.webp",
+      "/webtoon-v2/en/ep37/slice_07.webp",
+      "/webtoon-v2/en/ep37/slice_08.webp"
+    ]
+  },
+  "38": {
+    "episodeNumber": 38,
+    "titleKo": "세 개의 명주 봉인",
+    "titleEn": "Three Silk Seals",
+    "ko": [
+      "/webtoon-v2/ko/ep38/slice_01.webp",
+      "/webtoon-v2/ko/ep38/slice_02.webp",
+      "/webtoon-v2/ko/ep38/slice_03.webp",
+      "/webtoon-v2/ko/ep38/slice_04.webp",
+      "/webtoon-v2/ko/ep38/slice_05.webp",
+      "/webtoon-v2/ko/ep38/slice_06.webp",
+      "/webtoon-v2/ko/ep38/slice_07.webp",
+      "/webtoon-v2/ko/ep38/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep38/slice_01.webp",
+      "/webtoon-v2/en/ep38/slice_02.webp",
+      "/webtoon-v2/en/ep38/slice_03.webp",
+      "/webtoon-v2/en/ep38/slice_04.webp",
+      "/webtoon-v2/en/ep38/slice_05.webp",
+      "/webtoon-v2/en/ep38/slice_06.webp",
+      "/webtoon-v2/en/ep38/slice_07.webp",
+      "/webtoon-v2/en/ep38/slice_08.webp"
+    ]
+  },
+  "39": {
+    "episodeNumber": 39,
+    "titleKo": "지킬 만한 가치가 있는 세상",
+    "titleEn": "The World Worth Protecting",
+    "ko": [
+      "/webtoon-v2/ko/ep39/slice_01.webp",
+      "/webtoon-v2/ko/ep39/slice_02.webp",
+      "/webtoon-v2/ko/ep39/slice_03.webp",
+      "/webtoon-v2/ko/ep39/slice_04.webp",
+      "/webtoon-v2/ko/ep39/slice_05.webp",
+      "/webtoon-v2/ko/ep39/slice_06.webp",
+      "/webtoon-v2/ko/ep39/slice_07.webp",
+      "/webtoon-v2/ko/ep39/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep39/slice_01.webp",
+      "/webtoon-v2/en/ep39/slice_02.webp",
+      "/webtoon-v2/en/ep39/slice_03.webp",
+      "/webtoon-v2/en/ep39/slice_04.webp",
+      "/webtoon-v2/en/ep39/slice_05.webp",
+      "/webtoon-v2/en/ep39/slice_06.webp",
+      "/webtoon-v2/en/ep39/slice_07.webp",
+      "/webtoon-v2/en/ep39/slice_08.webp",
+      "/webtoon-v2/en/ep39/slice_09.webp"
+    ]
+  },
+  "40": {
+    "episodeNumber": 40,
+    "titleKo": "영웅이 아닌 사람",
+    "titleEn": "One Who Is Not Called a Hero",
+    "ko": [
+      "/webtoon-v2/ko/ep40/slice_01.webp",
+      "/webtoon-v2/ko/ep40/slice_02.webp",
+      "/webtoon-v2/ko/ep40/slice_03.webp",
+      "/webtoon-v2/ko/ep40/slice_04.webp",
+      "/webtoon-v2/ko/ep40/slice_05.webp",
+      "/webtoon-v2/ko/ep40/slice_06.webp",
+      "/webtoon-v2/ko/ep40/slice_07.webp",
+      "/webtoon-v2/ko/ep40/slice_08.webp"
+    ],
+    "en": [
+      "/webtoon-v2/en/ep40/slice_01.webp",
+      "/webtoon-v2/en/ep40/slice_02.webp",
+      "/webtoon-v2/en/ep40/slice_03.webp",
+      "/webtoon-v2/en/ep40/slice_04.webp",
+      "/webtoon-v2/en/ep40/slice_05.webp",
+      "/webtoon-v2/en/ep40/slice_06.webp",
+      "/webtoon-v2/en/ep40/slice_07.webp",
+      "/webtoon-v2/en/ep40/slice_08.webp"
+    ]
+  }
+}

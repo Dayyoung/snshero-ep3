@@ -16,46 +16,28 @@
 
 import { EXTERNAL_LINKS } from './types';
 import { getEpisodeBridgeInfo } from './episodeBridge';
-import WEBTOON_MANIFEST_DATA from '../content/webtoonEpisodeManifest.json';
+import WEBTOON_V2_MANIFEST_DATA from '../content/webtoonV2Manifest.json';
 import episodesSchema from '../content/episodes.json';
 import { isKoreanLanguage, tr } from './i18n';
 import { getMediaReadProgressSummary, recordMediaEpisodeRead } from '../hearthstone/storage';
 
 const EPISODES_SSOT: { ep: number; titleKo: string; titleEn: string }[] = episodesSchema;
 
-export interface WebtoonDialogueItem {
-  speakerKo?: string;
-  speakerEn?: string;
-  textKo?: string;
-  textEn?: string;
-  bubbleType?: string;
-  position?: string;
-  characterCardId?: number;
-}
-
-export interface WebtoonImageItem {
-  index: number;
-  fileName?: string;
-  imageUrl: string;
-  localArtUrl?: string;
-  type?: string;
-  narrationKo?: string;
-  narrationEn?: string;
-  characters?: string[];
-  background?: string;
-  dialogues?: WebtoonDialogueItem[];
-  isKeyClimax?: boolean;
-}
-
-export interface WebtoonManifestEpisode {
+export interface WebtoonV2Episode {
   episodeNumber: number;
-  episodeTitle: string;
-  episodeTitleKo?: string;
-  totalImages: number;
-  images: WebtoonImageItem[];
+  titleKo: string;
+  titleEn: string;
+  ko: string[];
+  en: string[];
 }
 
-const MANIFEST = WEBTOON_MANIFEST_DATA as unknown as Record<string, WebtoonManifestEpisode>;
+const V2_MANIFEST = WEBTOON_V2_MANIFEST_DATA as unknown as Record<string, WebtoonV2Episode>;
+
+function getV2Slices(epNum: number, isKo: boolean): string[] {
+  const entry = V2_MANIFEST[String(epNum)];
+  if (!entry) return [];
+  return isKo ? entry.ko || [] : entry.en || [];
+}
 
 let currentWebtoonEpisode: number = 1;
 let isWebtoonIndexOpen: boolean = false;
@@ -164,16 +146,16 @@ export function handleWebtoonAction(action: string, target?: HTMLElement): void 
     if (zoomedSceneIndex > 0) {
       zoomedSceneIndex -= 1;
     } else if (zoomedEpisode > 1) {
-      // Move to the last panel of previous episode
+      // Move to the last slice of previous episode
       zoomedEpisode -= 1;
       setWebtoonEpisodeNum(zoomedEpisode);
-      const prevImages = MANIFEST[String(zoomedEpisode)]?.images || [];
-      zoomedSceneIndex = Math.max(0, prevImages.length - 1);
+      const prevSlices = getV2Slices(zoomedEpisode, isKoreanLanguage());
+      zoomedSceneIndex = Math.max(0, prevSlices.length - 1);
     }
   } else if (action === 'webtoon-lightbox-next') {
     if (zoomedSceneIndex === null) return;
-    const curImages = MANIFEST[String(zoomedEpisode)]?.images || [];
-    if (zoomedSceneIndex < curImages.length - 1) {
+    const curSlices = getV2Slices(zoomedEpisode, isKoreanLanguage());
+    if (zoomedSceneIndex < curSlices.length - 1) {
       zoomedSceneIndex += 1;
     } else if (zoomedEpisode < 40) {
       // Reached the end of current episode -> Advance to next episode
@@ -191,36 +173,31 @@ export function handleWebtoonAction(action: string, target?: HTMLElement): void 
 export function renderWebtoonSection(): string {
   initWebtoonEpisodeFromUrl();
 
-  const cacheBustVer = `20261110_${Math.floor(Date.now() / 60000)}`;
+  const cacheBustVer = `20261203`;
   const ep = currentWebtoonEpisode;
   const isKo = isKoreanLanguage();
   const bridge = getEpisodeBridgeInfo(ep);
-  const epData = MANIFEST[String(ep)];
+  const epData = V2_MANIFEST[String(ep)];
   const rawTitle = isKo
-    ? EPISODES_SSOT[ep - 1]?.titleKo || epData?.episodeTitleKo || `제 ${ep}화`
-    : EPISODES_SSOT[ep - 1]?.titleEn || epData?.episodeTitle || `Episode ${ep}`;
-  const images: WebtoonImageItem[] = epData?.images || [];
-  const totalPanels = images.length;
+    ? EPISODES_SSOT[ep - 1]?.titleKo || epData?.titleKo || `제 ${ep}화`
+    : EPISODES_SSOT[ep - 1]?.titleEn || epData?.titleEn || `Episode ${ep}`;
+  const slices = getV2Slices(ep, isKo);
+  const totalPanels = slices.length;
+  const fallbackThumb = isKo ? '/webtoon-v2/thumb_webtoon_ko.webp' : '/webtoon-v2/thumb_webtoon_en.webp';
 
   // Build Lightbox modal HTML if active
   let lightboxModalHtml = '';
   if (zoomedSceneIndex !== null) {
     const curEp = zoomedEpisode;
-    const curEpData = MANIFEST[String(curEp)];
+    const curEpData = V2_MANIFEST[String(curEp)];
     const curTitle = isKo
-      ? EPISODES_SSOT[curEp - 1]?.titleKo || curEpData?.episodeTitleKo || `제 ${curEp}화`
-      : EPISODES_SSOT[curEp - 1]?.titleEn || curEpData?.episodeTitle || `Episode ${curEp}`;
-    const curImages = curEpData?.images || [];
-    const maxIdx = Math.max(0, curImages.length - 1);
+      ? EPISODES_SSOT[curEp - 1]?.titleKo || curEpData?.titleKo || `제 ${curEp}화`
+      : EPISODES_SSOT[curEp - 1]?.titleEn || curEpData?.titleEn || `Episode ${curEp}`;
+    const curSlices = getV2Slices(curEp, isKo);
+    const maxIdx = Math.max(0, curSlices.length - 1);
     const validIdx = Math.max(0, Math.min(maxIdx, zoomedSceneIndex));
-    const activeImage: WebtoonImageItem | undefined = curImages[validIdx];
-
-    const rawImgSrc = activeImage?.imageUrl || activeImage?.localArtUrl || '';
-    const imgSrc = rawImgSrc ? `${rawImgSrc}${rawImgSrc.includes('?') ? '&' : '?'}v=${cacheBustVer}` : '';
-    const narration = isKo
-      ? activeImage?.narrationKo || activeImage?.narrationEn || ''
-      : (activeImage?.narrationEn || activeImage?.narrationKo || '').replace(/\s*\(눈히어로\.com\)/g, '');
-    const dialogues = activeImage?.dialogues || [];
+    const rawImgSrc = curSlices[validIdx] || fallbackThumb;
+    const imgSrc = rawImgSrc ? `${rawImgSrc}${rawImgSrc.includes('?') ? '&' : '?'}v=${cacheBustVer}` : fallbackThumb;
     const isFirstPanelOfFirstEp = curEp <= 1 && validIdx <= 0;
     const isLastPanelOfLastEp = curEp >= 40 && validIdx >= maxIdx;
     const isAtEpisodeEnd = validIdx >= maxIdx;
@@ -240,7 +217,7 @@ export function renderWebtoonSection(): string {
               ${isKo ? `제${curEp}화` : `EP.${String(curEp).padStart(2, '0')}`} ${curTitle}
             </span>
             <span class="text-xs text-amber-300/70 font-bold shrink-0">
-              [${validIdx + 1} / ${curImages.length}]
+              [${validIdx + 1} / ${curSlices.length}]
             </span>
           </div>
 
@@ -265,19 +242,19 @@ export function renderWebtoonSection(): string {
             data-action="webtoon-lightbox-prev"
             ${isFirstPanelOfFirstEp ? 'disabled' : ''}
             class="absolute left-2 sm:left-4 z-20 w-12 sm:w-16 h-16 sm:h-24 bg-[#1b1008]/85 hover:bg-[#2a180c] text-amber-100 disabled:opacity-20 border border-amber-600/50 hover:border-amber-400 text-xl sm:text-2xl font-black rounded-xl flex items-center justify-center cursor-pointer transition-all shadow-lg active:scale-95"
-            aria-label="${tr('이전 컷 보기', 'Previous Panel', '前のカット')}"
-            title="${validIdx === 0 && curEp > 1 ? tr('이전 화 마지막 컷으로 이동', 'Go to last panel of previous episode', '前話の最後のカットへ移動') : tr('이전 컷 (◀)', 'Previous Panel (◀)', '前のカット (◀)')}"
+            aria-label="${tr('이전 컷 보기', 'Previous Slice', '前のカット')}"
+            title="${validIdx === 0 && curEp > 1 ? tr('이전 화 마지막 컷으로 이동', 'Go to last slice of previous episode', '前話の最後のカットへ移動') : tr('이전 컷 (◀)', 'Previous Slice (◀)', '前のカット (◀)')}"
           >
             ◀
           </button>
 
-          <!-- Current Panel Image -->
-          <div class="relative max-h-full max-w-full flex items-center justify-center">
+          <!-- Current Slice Image -->
+          <div class="relative max-h-full max-w-full flex items-center justify-center overflow-y-auto">
             <img
               src="${imgSrc}"
               alt="EP.${curEp} #${validIdx + 1}"
-              class="max-h-[60vh] sm:max-h-[72vh] md:max-h-[76vh] w-auto max-w-full object-contain hs-promo-gold-frame rounded-xl transition-all"
-              onerror="this.onerror=null; this.src='/webtoon-assets/episode_01/scene_00.webp';"
+              class="max-h-[72vh] sm:max-h-[78vh] w-auto max-w-full object-contain bg-white rounded-sm shadow-2xl transition-all"
+              onerror="this.onerror=null; this.src='${fallbackThumb}';"
             />
           </div>
 
@@ -289,8 +266,8 @@ export function renderWebtoonSection(): string {
             class="absolute right-2 sm:right-4 z-20 w-12 sm:w-16 h-16 sm:h-24 bg-[#1b1008]/85 hover:bg-[#2a180c] text-amber-100 disabled:opacity-20 border ${
               isAtEpisodeEnd ? 'border-amber-400 text-amber-300' : 'border-amber-600/50 hover:border-amber-400'
             } text-xl sm:text-2xl font-black rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all shadow-lg active:scale-95"
-            aria-label="${tr('다음 컷 보기', 'Next Panel', '次のカット')}"
-            title="${isAtEpisodeEnd ? tr('다음 화로 이동 (▶)', 'Go to Next Episode (▶)', '次話へ移動 (▶)') : tr('다음 컷 (▶)', 'Next Panel (▶)', '次のカット (▶)')}"
+            aria-label="${tr('다음 컷 보기', 'Next Slice', '次のカット')}"
+            title="${isAtEpisodeEnd ? tr('다음 화로 이동 (▶)', 'Go to Next Episode (▶)', '次話へ移動 (▶)') : tr('다음 컷 (▶)', 'Next Slice (▶)', '次のカット (▶)')}"
           >
             <span>▶</span>
             ${
@@ -301,99 +278,43 @@ export function renderWebtoonSection(): string {
           </button>
         </div>
 
-        <!-- Lightbox Bottom Dialogue & Caption Bar -->
+        <!-- Lightbox Bottom Episode Navigation / CTA Bar -->
         <footer class="w-full max-w-4xl mx-auto px-4 py-3 bg-[#1b1008]/95 border border-amber-700/50 rounded-xl text-[#f8ebd2] space-y-2 shrink-0">
-          <div class="flex items-center justify-between text-[11px] text-amber-200/70 pb-1 border-b border-amber-700/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-200/70">
             <div class="flex items-center gap-2">
               <span class="font-extrabold text-amber-200">
-                ${validIdx === 0 ? 'TITLE CARD' : `SCENE #${String(validIdx).padStart(2, '0')}`}
+                WEBTOON EP.${String(curEp).padStart(2, '0')}
               </span>
-              ${
-                activeImage?.isKeyClimax
-                  ? `<span class="px-2 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-extrabold rounded-full">★ ${tr('명장면', 'CLIMAX', '名場面')}</span>`
-                  : ''
-              }
-            </div>
-            <div class="flex items-center gap-1.5 text-xs">
-              <span class="text-amber-200/70">${tr('컷', 'Panel', 'カット')}</span>
               <span class="text-amber-400 font-extrabold">${validIdx + 1}</span>
               <span class="text-amber-200/40">/</span>
-              <span>${curImages.length}</span>
+              <span>${curSlices.length}</span>
               ${
                 isAtEpisodeEnd && curEp < 40
                   ? `<span class="ml-2 px-2 py-0.5 bg-amber-600 text-white font-extrabold text-[10px] rounded-full">▶ ${tr('누르면 다음 화 이동', 'Click ▶ for Next Episode', '▶で次話へ移動')}</span>`
                   : ''
               }
             </div>
-          </div>
-
-          <!-- Dialogues & Clean Narration (Zero SFX letters) -->
-          <div class="max-h-24 sm:max-h-28 overflow-y-auto space-y-1.5 text-xs sm:text-sm pr-1">
             ${
-              dialogues.length > 0
-                ? dialogues
-                    .map((dlg) => {
-                      const speaker = isKo
-                        ? dlg.speakerKo || dlg.speakerEn || '내레이션'
-                        : dlg.speakerEn || dlg.speakerKo || 'Narration';
-                      const text = isKo
-                        ? dlg.textKo || dlg.textEn || ''
-                        : dlg.textEn || dlg.textKo || '';
-                      const isNarration = speaker === '내레이션' || speaker === 'Narration';
-
-                      if (isNarration) {
-                        return `
-                          <div class="text-amber-100/90 leading-relaxed border-l-2 border-amber-500 pl-2.5 py-0.5">
-                            ${escapeHtml(text)}
-                          </div>
-                        `;
-                      }
-
-                      return `
-                        <div class="flex items-start gap-2 text-[#f8ebd2] leading-relaxed">
-                          <span class="px-2 py-0.5 bg-amber-600/25 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold rounded-full shrink-0">
-                            ${escapeHtml(speaker)}
-                          </span>
-                          <span class="font-bold">
-                            “${escapeHtml(text.replace(/^[“"']+|[”"']+$/g, ''))}”
-                          </span>
-                        </div>
-                      `;
-                    })
-                    .join('')
-                : narration
+              isAtEpisodeEnd
                 ? `
-                <div class="text-amber-100/90 leading-relaxed border-l-2 border-amber-500/60 pl-2.5 py-0.5">
-                  ${escapeHtml(narration)}
-                </div>
-              `
-                : `
-                <div class="text-amber-200/50 text-xs italic">
-                  ${tr('대사 및 내레이션이 없는 씬입니다.', 'No dialogue or narration in this scene.', 'セリフ・ナレーションのないシーンです。')}
-                </div>
-              `
+            <div class="flex flex-wrap items-center gap-2">
+              <a
+                href="/book.html?ep=${curEp}"
+                class="min-h-[44px] px-3.5 py-2 rounded-full bg-[#2a180c] hover:bg-[#3a2211] border border-amber-500/50 text-amber-200 text-[11px] font-extrabold inline-flex items-center no-underline transition"
+              >
+                📖 ${tr(`제${curEp}화 원작 소설 읽기`, `Read EP.${curEp} Novel`)}
+              </a>
+              <a
+                href="/game?mode=story&ep=${curEp}&rhythm=on&utm_source=webtoon_lightbox"
+                class="hs-promo-cta-purple min-h-[44px] px-3.5 py-2 rounded-full text-[11px] font-extrabold inline-flex items-center no-underline"
+              >
+                ⚔ ${tr(`제${curEp}화 보스전 플레이 →`, `Play EP.${curEp} Boss →`)}
+              </a>
+            </div>
+            `
+                : ''
             }
           </div>
-          ${
-            isAtEpisodeEnd
-              ? `
-          <div class="pt-2 border-t border-amber-700/30 flex flex-wrap items-center justify-end gap-2">
-            <a
-              href="/book.html?ep=${curEp}"
-              class="px-3.5 py-1.5 rounded-full bg-[#2a180c] hover:bg-[#3a2211] border border-amber-500/50 text-amber-200 text-[11px] font-extrabold no-underline transition"
-            >
-              📖 ${tr(`제${curEp}화 원작 소설 읽기`, `Read EP.${curEp} Novel`)}
-            </a>
-            <a
-              href="/game?mode=story&ep=${curEp}&rhythm=on&utm_source=webtoon_lightbox"
-              class="hs-promo-cta-purple px-3.5 py-1.5 rounded-full text-[11px] font-extrabold no-underline"
-            >
-              ⚔ ${tr(`제${curEp}화 보스전 플레이 →`, `Play EP.${curEp} Boss →`)}
-            </a>
-          </div>
-          `
-              : ''
-          }
         </footer>
       </div>
     `;
@@ -642,180 +563,47 @@ export function renderWebtoonSection(): string {
 
       <div class="hs-promo-divider"></div>
 
-      <!-- 3. Vertical Continuous Scroll Webtoon Strip -->
-      <main class="w-full py-8 sm:py-12 px-2 sm:px-4 bg-[#120b06]">
-        <div class="w-full max-w-2xl sm:max-w-3xl mx-auto space-y-8 sm:space-y-12">
+      <!-- 3. Vertical Continuous Scroll Webtoon Strip (White Canvas, Black Typography) -->
+      <main class="w-full py-6 sm:py-10 px-0 sm:px-4 bg-[#120b06]">
+        <div class="w-full max-w-[800px] mx-auto space-y-8 sm:space-y-10">
           
           ${
-            images.length === 0
+            slices.length === 0
               ? `
-              <div class="p-8 text-center hs-promo-gold-frame rounded-2xl bg-[#1b1008] space-y-2">
+              <div class="p-8 text-center hs-promo-gold-frame rounded-2xl bg-[#1b1008] space-y-2 mx-3 sm:mx-0">
                 <p class="text-sm font-extrabold text-amber-100">${tr('웹툰 이미지를 준비 중입니다.', 'Preparing webtoon panels...', 'ウェブトゥーン画像を準備中です。')}</p>
                 <p class="text-xs text-amber-200/70">${tr('잠시 후 다시 시도해 주세요.', 'Please try again shortly.', 'しばらくしてから再度お試しください。')}</p>
               </div>
             `
-              : images
-                  .map((img, idx) => {
-                    const sceneIndex = img.index !== undefined ? img.index : idx;
-                    const isTitleCard = sceneIndex === 0 || img.type === 'title_card';
-                    const isEndingPromo = img.type === 'ending_promo';
-                    const panelBadge = isTitleCard ? 'TITLE CARD' : `SCENE ${String(sceneIndex).padStart(2, '0')}`;
-                    const koChapterTitle = EPISODES_SSOT[ep - 1]?.titleKo || '';
-                    const mainNarration = isTitleCard
-                      ? isKo && koChapterTitle
-                        ? `제 ${ep} 화 · ${koChapterTitle}`
-                        : ''
-                      : isEndingPromo
-                        ? ''
-                        : isKo
-                          ? img.narrationKo || img.narrationEn || ''
-                          : (img.narrationEn || img.narrationKo || '').replace(/\s*\(눈히어로\.com\)/g, '');
-                    const dialogues = img.dialogues || [];
-                    const rawImgSrc = img.imageUrl || img.localArtUrl || '';
-                    const imgSrc = rawImgSrc ? `${rawImgSrc}${rawImgSrc.includes('?') ? '&' : '?'}v=${cacheBustVer}` : '';
-
+              : `
+              <div
+                data-testid="webtoon-v2-strip"
+                class="w-full bg-white shadow-2xl overflow-hidden flex flex-col gap-0"
+              >
+                ${slices
+                  .map((slicePath, idx) => {
+                    const imgSrc = `${slicePath}${slicePath.includes('?') ? '&' : '?'}v=${cacheBustVer}`;
                     return `
-                      <!-- Single Webtoon Panel Card (Gold Engraved Frame) -->
-                      <article class="w-full bg-[#1b1008] hs-promo-gold-frame rounded-2xl overflow-hidden">
-                        
-                        <!-- Panel Header -->
-                        <div class="bg-[#24160b] border-b border-amber-700/40 px-4 py-2.5 flex items-center justify-between text-xs">
-                          <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-amber-400 inline-block shadow-[0_0_8px_rgba(251,191,36,0.8)]"></span>
-                            <span class="font-extrabold text-amber-200 uppercase tracking-wider">
-                              ${panelBadge}
-                            </span>
-                            ${
-                              img.isKeyClimax
-                                ? `
-                              <span class="px-2 py-0.5 bg-amber-500/20 text-amber-300 border border-amber-400/50 text-[10px] font-extrabold rounded-full">
-                                ★ ${tr('명장면', 'CLIMAX', '名場面')}
-                              </span>
-                            `
-                                : ''
-                            }
-                          </div>
-                          
-                          <!-- Zoom Fullscreen Button -->
-                          <button
-                            type="button"
-                            data-action="webtoon-zoom-image"
-                            data-episode="${ep}"
-                            data-scene-index="${sceneIndex}"
-                            class="px-3 py-1 text-[11px] font-extrabold text-amber-200 hover:text-amber-100 bg-black/35 hover:bg-amber-900/50 border border-amber-600/40 rounded-full cursor-pointer transition"
-                          >
-                            ${tr('전체화면 🔍', 'Fullscreen 🔍', '全画面 🔍')}
-                          </button>
-                        </div>
-
-                        <!-- Panel Image Frame -->
-                        <div class="relative w-full aspect-video bg-[#0d0704] flex items-center justify-center overflow-hidden">
-                          <img
-                            src="${imgSrc}"
-                            alt="EP.${ep} ${panelBadge}"
-                            width="768"
-                            height="432"
-                            loading="lazy"
-                            decoding="async"
-                            data-action="webtoon-zoom-image"
-                            data-episode="${ep}"
-                            data-scene-index="${sceneIndex}"
-                            class="w-full h-full block object-cover cursor-pointer hover:opacity-95 transition-opacity"
-                            onerror="this.onerror=null; this.src='/webtoon-assets/episode_01/scene_00.webp';"
-                            title="${tr('클릭하여 전체화면 모드로 감상', 'Click to view in fullscreen mode', 'クリックして全画面モードで鑑賞')}"
-                          />
-                        </div>
-
-                        ${
-                          isEndingPromo
-                            ? `
-                        <div class="bg-[#160d06] px-4 py-4 border-t border-amber-700/35 flex items-center justify-center">
-                          <a
-                            href="/game?mode=story&ep=${ep}&rhythm=on"
-                            class="hs-promo-cta-purple w-full sm:w-auto min-h-[44px] px-6 py-2.5 text-xs sm:text-sm font-extrabold rounded-full flex items-center justify-center gap-2 no-underline"
-                          >
-                            <span>▶ ${tr('웹툰 카드게임 바로 플레이 (SNSHero.com)', 'Play the Webtoon Card Game Now (SNSHero.com)', 'ウェブトゥーンカードゲームを今すぐプレイ (SNSHero.com)')}</span>
-                          </a>
-                        </div>
-                        `
-                            : ''
-                        }
-
-                        ${
-                          dialogues.length > 0 || mainNarration
-                            ? `
-                        <!-- Dialogue & Narration Box -->
-                        <div class="bg-[#160d06] p-4 sm:p-5 border-t border-amber-700/35 space-y-3">
-                          
-                          <!-- Character Speech Bubbles / Dialogue Quotes -->
-                          ${
-                            dialogues.length > 0
-                              ? dialogues
-                                  .map((dlg) => {
-                                    const speaker = isKo
-                                      ? dlg.speakerKo || dlg.speakerEn || '내레이션'
-                                      : dlg.speakerEn || dlg.speakerKo || 'Narration';
-                                    const text = isKo
-                                      ? dlg.textKo || dlg.textEn || ''
-                                      : dlg.textEn || dlg.textKo || '';
-                                    const isNarration = speaker === '내레이션' || speaker === 'Narration';
-
-                                    if (isNarration) {
-                                      return `
-                                        <div class="p-3 bg-amber-950/30 border-l-4 border-amber-500 rounded-r-lg text-xs sm:text-sm leading-relaxed text-amber-100/90 select-text">
-                                          ${escapeHtml(text)}
-                                        </div>
-                                      `;
-                                    }
-
-                                    return `
-                                      <div class="flex items-start gap-2.5 p-3 bg-[#22140a] border border-amber-700/40 rounded-xl select-text">
-                                        <div class="shrink-0">
-                                          <span class="px-2.5 py-0.5 bg-amber-600/25 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold rounded-full tracking-wide">
-                                            ${escapeHtml(speaker)}
-                                          </span>
-                                        </div>
-                                        <div class="flex-1 text-xs sm:text-sm leading-relaxed text-[#f8ebd2] font-bold pt-0.5">
-                                          “${escapeHtml(text.replace(/^[“"']+|[”"']+$/g, ''))}”
-                                        </div>
-                                      </div>
-                                    `;
-                                  })
-                                  .join('')
-                              : mainNarration
-                              ? `
-                              <div class="p-3 bg-amber-950/30 border-l-4 border-amber-500 rounded-r-lg text-xs sm:text-sm leading-relaxed text-amber-100/90 select-text">
-                                ${escapeHtml(mainNarration)}
-                              </div>
-                            `
-                              : ''
-                          }
-
-                          ${
-                            dialogues.length > 0 &&
-                            mainNarration &&
-                            !dialogues.some((d) => d.textKo === mainNarration || d.textEn === mainNarration)
-                              ? `
-                              <div class="text-xs text-amber-200/70 leading-relaxed italic border-t border-amber-700/30 pt-2 select-text">
-                                ※ ${escapeHtml(mainNarration)}
-                              </div>
-                            `
-                              : ''
-                          }
-
-                        </div>
-                        `
-                            : ''
-                        }
-
-                      </article>
-                    `;
+                  <img
+                    src="${imgSrc}"
+                    alt="EP.${ep} #${idx + 1}"
+                    loading="${idx < 2 ? 'eager' : 'lazy'}"
+                    decoding="async"
+                    data-action="webtoon-zoom-image"
+                    data-episode="${ep}"
+                    data-scene-index="${idx}"
+                    class="w-full h-auto block cursor-pointer"
+                    onerror="this.onerror=null; this.src='${fallbackThumb}';"
+                    title="${tr('클릭하여 전체화면 모드로 감상', 'Click to view in fullscreen mode', 'クリックして全画面モードで鑑賞')}"
+                  />`;
                   })
-                  .join('')
+                  .join('')}
+              </div>
+            `
           }
 
           <!-- Bottom Endmark & Episode Boss Card Bridge (MKT-029) -->
-          <div class="pt-8 pb-4 text-center border-t border-amber-700/40 space-y-4">
+          <div class="pt-8 pb-4 px-3 sm:px-0 text-center border-t border-amber-700/40 space-y-4">
             <div class="space-y-1">
               <span class="text-xs font-extrabold text-amber-300 tracking-widest uppercase">
                 ${
