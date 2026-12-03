@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-03 13:52 KST] [SNSHero: Kadan's Journey EP26 쇼츠("Open Door, Closed Heart #Shorts") 복원 공개 업로드 및 전 40화 본편·쇼츠 재생목록 100% Public 달성]
+- **작업 내용**:
+  - 로컬 검증 원본([SNSHero_EP26_Open_Door_Closed_Heart_EN_shorts.mp4](file:///Users/dayyoung/project/snshero/output/studio_anime/snshero_ep26_en/SNSHero_EP26_Open_Door_Closed_Heart_EN_shorts.mp4), `1080x1920`, `30fps`, `130.13s`, `136,268,595 B`, `decode_errs=0`, 평균 `-19.2 dB` / 최대 `-1.1 dB`) 무결성 재확인 후 YouTube 공개 업로드 완료.
+  - 쇼츠 재생목록 `PLZY8bsYRl0sc`의 삭제된 항목 `_fPjqQfUhlk`(pos `25`) 제거(`UExaWThic1lSbDBzYy43MTI1NDIwOTMwQjIxMzNG`) 후 신규 영상 `m9KhYwPhjS4`를 동일 `pos 25`(`UExaWThic1lSbDBzYy45NkVENTkxRDdCQUFBMDY4`, `[24]` EP25 `BwMQTt_3Qpg` ↔ `[25]` EP26 `m9KhYwPhjS4` ↔ `[26]` EP27 `q0OXUzzi9rI`)에 정확히 재삽입.
+- **최종 YouTube 감사 결과**:
+  - **EP26 쇼츠 복원**: `https://www.youtube.com/shorts/m9KhYwPhjS4` (`public`, 홍보 댓글 `UgzbUYtIQdreEacGU3Z4AaABAg`).
+  - **본편 재생목록 (`PLaC0BkxD80Nk`)**: **40/40 (`[00]..[39]`) 전원 `public` (`ALL_PUBLIC=True`)**.
+  - **쇼츠 재생목록 (`PLZY8bsYRl0sc`)**: **40/40 (`[00]..[39]`) 전원 `public` (`ALL_PUBLIC=True`)**.
+
 ## [2026-12-03 13:36 KST] [SNSHero: Kadan's Journey EP40 "One Who Is Not Called a Hero" (40화 완결) 2D 웹툰 애니메이션 (16:9 · 9:16) 제작·검증·공개 배포 및 전 40화 재생목록 최종 감사 완료]
 - **작업 내용**:
   - Google Flow(`Nano Banana 2.1` 16:9 키프레임 20/20 전수 생성 + `Veo 3.1 - Lite` 16:9 8s `x1`) 기반 영문(`en`, 무자막 `show_subtitles: false`) 20컷(`sync00..19.mp4`) 생성·다운로드(`cut06` `"our Grand Master's!"` 및 `cut13` `"our Grand Master and Uncle Valian's"` 보정 반영) 후 `verify_sync_clips.py` 전수 검증 통과(20/20).
