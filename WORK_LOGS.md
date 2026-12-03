@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-03 18:54 KST] [BrowserQuest (/quest.html) AUTO 플레이 중 선택 팝업·부활 완전 자동 선택 수정 및 E2E 검증 완료]
+- **수정 내역**:
+  - [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx) `ChoicePopupModal`에서 120ms HUD 갱신마다 `onSelect` 인라인 함수 참조 변경으로 3초 타이머가 리셋되던 원인을 `useRef` + `[autoSelectable, choice.id]` 의존성 고정으로 수정하고, `blessing`·`loot`·`npc` 모든 선택 팝업에 3초 자동 선택 적용.
+  - [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts)에서 플레이어 체력(<60%)을 고려해 최적의 축복을 `recommended`로 자동 지정하고 NPC 대화 팝업도 3초 후 자동 종료(`close`)되도록 개선.
+  - [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx)에 `useCallback` 메모이제이션 및 `AUTO` 모드 사망 시 3초 후 자동 체크포인트 부활 추가.
+- **검증 결과**:
+  - `npm run build` 성공 및 Playwright E2E 4개 스위트(`1280×800`, `390×844`, `375×812`, `ko`/`en`) 전수 통과 (클릭 없이 3초 카운트다운 후 선택 팝업 자동 선택·종료 실측 확인).
+
 ## [2026-12-03 17:44 KST] [BrowserQuest (/quest.html) 바벨탑 스타일 한 손 플로팅 조이스틱·자동전투·스킬형 선택 팝업 UX 개편 및 E2E 검증 완료]
 - **개편 내역**:
   - 기존 양손 고정 조이스틱+공격 버튼(`TouchControls.tsx`)을 제거하고, `/tower.html`과 동일한 **화면 전역 한 손 플로팅 스틱**([FloatingJoystick.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/FloatingJoystick.tsx))으로 교체 (드래그 시에만 터치 지점에 스틱 표시, 탭 시 원작 자동 이동/상호작용, 두 손가락 핀치 줌 병행).

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Award, Bot, Map as MapIcon, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { ACHIEVEMENTS, ZONE_LABELS } from '../gameData';
 import type { QuestUIStrings } from '../i18n';
@@ -21,28 +21,38 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
   autoPlay,
   onSelect,
 }) => {
-  const autoSelectable = autoPlay && choice.kind !== 'npc';
+  const autoSelectable = autoPlay && choice.options.length > 0;
   const [remainMs, setRemainMs] = useState<number>(AUTO_CHOICE_MS);
+  const onSelectRef = useRef(onSelect);
+  const optionsRef = useRef(choice.options);
+  const pickedRef = useRef(false);
+
+  onSelectRef.current = onSelect;
+  optionsRef.current = choice.options;
 
   useEffect(() => {
+    pickedRef.current = false;
     setRemainMs(AUTO_CHOICE_MS);
-  }, [choice.id, autoSelectable]);
+    if (!autoSelectable) return;
 
-  useEffect(() => {
-    if (!autoSelectable || choice.options.length === 0) return;
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       const elapsed = Date.now() - startedAt;
       const left = Math.max(0, AUTO_CHOICE_MS - elapsed);
       setRemainMs(left);
-      if (left <= 0) {
+      if (left <= 0 && !pickedRef.current) {
+        pickedRef.current = true;
         window.clearInterval(timer);
-        const rec = choice.options.find((o) => o.recommended) || choice.options[0];
-        onSelect(rec.id);
+        const opts = optionsRef.current;
+        const rec = opts.find((o) => o.recommended) || opts[0];
+        if (rec) {
+          onSelectRef.current(rec.id);
+        }
       }
     }, 80);
+
     return () => window.clearInterval(timer);
-  }, [autoSelectable, choice, onSelect]);
+  }, [autoSelectable, choice.id]);
 
   const title = lang === 'ko' ? choice.titleKo : choice.titleEn;
   const subtitle = lang === 'ko' ? choice.subtitleKo : choice.subtitleEn;

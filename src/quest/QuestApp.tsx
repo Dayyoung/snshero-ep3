@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Award, Bot, Info, Map as MapIcon, RotateCcw, Shield, Skull, Sword, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
@@ -188,6 +188,19 @@ export const QuestApp: React.FC = () => {
     clearQuestSave();
     engineRef.current?.resetProgress();
   };
+
+  const handleResolveChoice = useCallback((optId: string) => {
+    engineRef.current?.resolveChoice(optId);
+  }, []);
+
+  // Auto-revive after 3s during AUTO play
+  useEffect(() => {
+    if (!autoPlay || !hud?.isDead) return;
+    const t = window.setTimeout(() => {
+      engineRef.current?.respawnPlayer();
+    }, 3000);
+    return () => window.clearTimeout(t);
+  }, [autoPlay, hud?.isDead]);
 
   const hpPct = hud && hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 100;
   const playfieldDisabled =
@@ -478,7 +491,7 @@ export const QuestApp: React.FC = () => {
           strings={strings}
           choice={hud.activeChoice}
           autoPlay={autoPlay}
-          onSelect={(optId) => engineRef.current?.resolveChoice(optId)}
+          onSelect={handleResolveChoice}
         />
       )}
 

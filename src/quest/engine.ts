@@ -782,11 +782,25 @@ export class BrowserQuestEngine {
       },
     ];
 
-    // Pick 3 distinct options
-    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
-    if (!shuffled.some((o) => o.recommended)) {
-      shuffled[0].recommended = true;
+    // Pick 3 distinct options & dynamically recommend the best one for AUTO play
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3).map((o) => ({
+      ...o,
+      recommended: false,
+    }));
+    const lowHp = this.player.hp < this.player.maxHp * 0.6;
+    const priorityOrder = lowHp
+      ? ['vitality', 'battle_heal', 'firefox_spark', 'iron_guard', 'swift_strike', 'swift_boots']
+      : ['swift_strike', 'vitality', 'iron_guard', 'firefox_spark', 'battle_heal', 'swift_boots'];
+    let bestOpt = shuffled[0];
+    let bestRank = Infinity;
+    for (const opt of shuffled) {
+      const r = priorityOrder.indexOf(opt.id);
+      if (r >= 0 && r < bestRank) {
+        bestRank = r;
+        bestOpt = opt;
+      }
     }
+    bestOpt.recommended = true;
 
     this.player.path = [];
     this.activeChoice = {
@@ -1043,6 +1057,7 @@ export class BrowserQuestEngine {
           titleKo: '모험 계속하기',
           descEn: 'Close conversation and resume combat.',
           descKo: '대화를 마치고 모험을 계속합니다.',
+          recommended: true,
         },
       ],
     };
