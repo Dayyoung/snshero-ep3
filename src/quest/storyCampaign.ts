@@ -5,8 +5,10 @@ import type {
   NpcKind,
   StageType,
   StageWaveDef,
+  StageWaveMobSpec,
   StoryChapterDef,
   StoryChronicleDef,
+  StoryNpcDef,
   StoryNpcDialogueLine,
   StoryRelicDef,
   StoryStageDef,
@@ -494,6 +496,7 @@ function computeStageWorldPos(chapter: number, stageInChapter: number): { x: num
 interface RawEpisodeBlueprint {
   episode: number;
   npcSprite: NpcKind;
+  npcSpriteOverride?: StoryNpcDef['spriteOverride'];
   npcNameKo: string;
   npcNameEn: string;
   npcPortrait: string;
@@ -501,6 +504,7 @@ interface RawEpisodeBlueprint {
   bossNameEn: string;
   bossPortrait: string;
   bossMob: MobKind;
+  bossSpriteOverride?: StageWaveMobSpec['spriteOverride'];
   gruntMob: MobKind;
   eliteMob: MobKind;
   bossTitleKo: string;
@@ -820,6 +824,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 11,
     npcSprite: 'villagegirl',
+    npcSpriteOverride: 'ysela',
     npcNameKo: '이셀라',
     npcNameEn: 'Lady Ysela',
     npcPortrait: PORTRAITS.ysela,
@@ -898,6 +903,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 14,
     npcSprite: 'villager',
+    npcSpriteOverride: 'ysela',
     npcNameKo: '이셀라',
     npcNameEn: 'Lady Ysela',
     npcPortrait: PORTRAITS.ysela,
@@ -1586,6 +1592,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossNameEn: 'Grandmaster Hercul',
     bossPortrait: PORTRAITS.hercul,
     bossMob: 'abyssal_lucian',
+    bossSpriteOverride: 'hercul_spar',
     gruntMob: 'managolem',
     eliteMob: 'palaceguard',
     bossTitleKo: '새로운 여정을 여는 최종 기념전',
@@ -1608,8 +1615,9 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
   const scaleHp = chapter <= 1 ? 0.45 : 0.62 + (chapter - 1) * 0.16;
   const scaleAtk = chapter <= 1 ? 0.6 : 0.68 + (chapter - 1) * 0.14;
 
-  const bossSpec = {
+  const bossSpec: StageWaveMobSpec = {
     kind: bp.bossMob,
+    spriteOverride: bp.bossSpriteOverride,
     count: 1,
     isBoss: true,
     nameKo: bp.bossNameKo,
@@ -1693,6 +1701,7 @@ export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
     arenaBounds: arena.arenaBounds,
     npc: {
       spriteId: safeNpcSprite,
+      spriteOverride: bp.npcSpriteOverride,
       nameKo: bp.npcNameKo,
       nameEn: bp.npcNameEn,
       portraitUrl: bp.npcPortrait,

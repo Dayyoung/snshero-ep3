@@ -105,6 +105,7 @@ export interface StoryNpcDialogueLine {
 
 export interface StoryNpcDef {
   spriteId: NpcKind;
+  spriteOverride?: 'ysela';
   nameKo: string;
   nameEn: string;
   portraitUrl: string;
@@ -113,6 +114,7 @@ export interface StoryNpcDef {
 
 export interface StageWaveMobSpec {
   kind: MobKind;
+  spriteOverride?: 'hercul_spar';
   count: number;
   isBoss?: boolean;
   nameKo?: string;
@@ -266,6 +268,7 @@ export interface OpenWorldMapData {
   collisions: number[];
   high: number[];
   animated: Record<string, { l: number; d?: number }>;
+  sceneryTiles?: Record<number, 'water' | 'glass' | 'caveWall' | 'citadelWall'>;
   data: Array<number | number[]>;
   regions: WorldRegionDef[];
   gates: WorldGateDef[];

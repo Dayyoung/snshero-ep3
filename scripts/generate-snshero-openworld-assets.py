@@ -8,14 +8,18 @@ Generate 100% SNSHero-original 16/32-bit pixel-art assets under public/quest-ass
   - vfx/*.png + pixelfx_meta.json (4 skill VFX sheets + shadow, sparks, death, target, chest, quest marks)
   - items/*.png (18 shimmering 16x16 pixel item icons)
   - ui/wood_plank.png (128x128 seamless pixel wood backdrop)
+
+Use --environment-only to regenerate terrain, buildings and props without touching sprite/VFX/UI outputs.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
 from pathlib import Path
 from PIL import Image, ImageDraw
+from quest_actor_art import build_actor_sheets
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "quest-assets" / "snshero"
@@ -70,48 +74,53 @@ TILE_DEFS: list[tuple[str, callable]] = []
 def make_noise_tile(base_hex: str, hi_hex: str, sh_hex: str, seed: int, motif: str = "noise", accent_hex: str = "#ffffff") -> Image.Image:
     rng = random.Random(seed)
     img = Image.new("RGBA", (16, 16), hex_rgba(base_hex))
-    px = img.load()
+    d = ImageDraw.Draw(img)
     base = hex_rgba(base_hex)
     hi = hex_rgba(hi_hex)
     sh = hex_rgba(sh_hex)
     acc = hex_rgba(accent_hex)
+    soft_hi = lerp_rgba(base, hi, 0.42)
+    soft_sh = lerp_rgba(base, sh, 0.45)
 
-    for y in range(16):
-        for x in range(16):
-            r = rng.random()
-            if r < 0.16:
-                px[x, y] = sh
-            elif r > 0.85:
-                px[x, y] = hi
-
-    if motif == "grass_blades":
-        for _ in range(5):
-            gx, gy = rng.randint(1, 14), rng.randint(2, 14)
-            px[gx, gy] = sh
-            px[gx, gy - 1] = hi
+    # Keep ground edges on the common base color. Use clusters, not per-pixel noise.
+    if motif in ("noise", "grass_blades", "wildflower", "clover", "drift", "marble"):
+        for x, y in ((2, 3), (9, 9), (4, 12)):
+            x += rng.randrange(3)
+            y += rng.randrange(2)
+            d.line((x, y, x + rng.randint(1, 3), y), fill=soft_sh)
+            if motif == "grass_blades":
+                d.line((x, y - 2, x + 1, y - 1, x + 2, y - 1), fill=soft_hi)
+            elif motif != "marble":
+                d.line((x + 1, y - 1, x + 3, y - 1), fill=soft_hi)
+    if motif == "drift":
+        d.line([(2, 10), (5, 9), (8, 9), (11, 7), (13, 7)], fill=soft_sh)
+        d.line([(3, 9), (6, 8), (9, 8), (11, 6)], fill=soft_hi)
+    elif motif == "marble":
+        d.line([(2, 12), (5, 10), (6, 7), (10, 6), (13, 3)], fill=soft_hi)
+        d.line([(6, 7), (4, 6), (3, 4)], fill=soft_sh)
     elif motif == "wildflower":
-        for bx, by in ((4, 5), (11, 10), (7, 13)):
-            px[bx, by] = acc
-            px[bx + 1, by] = acc
-            px[bx, by + 1] = sh
+        for bx, by in ((rng.randint(3, 6), 5), (rng.randint(9, 12), 10)):
+            d.line((bx, by + 1, bx, by + 2), fill=sh)
+            d.line((bx, by, bx + 1, by), fill=lerp_rgba(base, acc, 0.73))
     elif motif == "clover":
-        for bx, by in ((3, 4), (10, 6), (6, 12)):
-            px[bx, by] = hi
-            px[bx + 1, by] = hi
-            px[bx, by + 1] = hi
+        for bx, by in ((4, 5), (10, 11)):
+            d.line((bx - 1, by, bx + 1, by), fill=soft_hi)
+            d.point((bx, by - 1), fill=hi)
     elif motif == "cobble":
         d = ImageDraw.Draw(img)
-        for ry in (0, 8):
-            off = 0 if ry == 0 else 4
-            for rx in (-4 + off, 4 + off, 12 + off):
-                d.rectangle([rx, ry, rx + 6, ry + 6], fill=base, outline=sh)
-                d.line([rx + 1, ry + 1, rx + 5, ry + 1], fill=hi)
+        for ry, joints in ((0, (5, 12)), (6, (2, 9)), (12, (6, 14))):
+            d.line((0, ry, 15, ry), fill=soft_sh)
+            for x in joints:
+                d.line((x, ry, x - 1, min(15, ry + 5)), fill=soft_sh)
+                d.line((x + 1, ry + 1, min(15, x + 4), ry + 1), fill=soft_hi)
     elif motif == "flagstone":
         d = ImageDraw.Draw(img)
         d.rectangle([0, 0, 15, 15], fill=base)
         for rx, ry, rw, rh in ((0, 0, 8, 8), (8, 0, 8, 8), (0, 8, 5, 8), (5, 8, 11, 8)):
-            d.rectangle([rx, ry, rx + rw - 1, ry + rh - 1], outline=sh)
-            d.line([rx + 1, ry + 1, rx + rw - 2, ry + 1], fill=hi)
+            d.line((rx, ry, rx + rw - 1, ry), fill=soft_sh)
+            if rx:
+                d.line((rx, ry, rx, ry + rh - 1), fill=soft_sh)
+            d.line((rx + 1, ry + 1, rx + rw - 2, ry + 1), fill=soft_hi)
     elif motif == "planks":
         d = ImageDraw.Draw(img)
         for py in range(0, 16, 4):
@@ -123,14 +132,8 @@ def make_noise_tile(base_hex: str, hi_hex: str, sh_hex: str, seed: int, motif: s
         d.point((2, 14), fill=sh)
     elif motif == "carpet":
         d = ImageDraw.Draw(img)
-        d.rectangle([0, 0, 15, 15], fill=base)
-        for y in range(0, 16, 4):
-            for x in range(0, 16, 4):
-                if (x + y) % 8 == 0:
-                    d.point((x + 1, y + 1), fill=hi)
-        # Subtle woven gold diamond motif in center
-        d.polygon([(8, 5), (10, 8), (8, 11), (6, 8)], outline=acc)
-        d.point((8, 8), fill=hi)
+        d.polygon([(8, 4), (12, 8), (8, 12), (4, 8)], outline=soft_sh)
+        d.polygon([(8, 6), (10, 8), (8, 10), (6, 8)], outline=lerp_rgba(base, acc, 0.36))
     elif motif == "fence":
         img = Image.new("RGBA", (16, 16), hex_rgba("#4b7d3b"))
         d = ImageDraw.Draw(img)
@@ -156,24 +159,32 @@ def make_noise_tile(base_hex: str, hi_hex: str, sh_hex: str, seed: int, motif: s
     elif motif == "boulder":
         img = Image.new("RGBA", (16, 16), hex_rgba(accent_hex))
         d = ImageDraw.Draw(img)
-        d.ellipse([2, 2, 13, 14], fill=base, outline=sh)
-        d.arc([3, 3, 12, 10], 190, 340, fill=hi)
+        d.polygon([(1, 13), (5, 11), (13, 11), (15, 13), (11, 15), (4, 15)], fill=soft_sh)
+        d.polygon([(3, 11), (4, 6), (8, 2), (12, 4), (14, 10), (11, 13), (5, 13)], fill=base, outline=sh)
+        d.polygon([(4, 7), (8, 3), (11, 5), (8, 8)], fill=hi)
+        d.polygon([(11, 6), (13, 10), (10, 12), (8, 9)], fill=sh)
     return img
 
 
-def make_water_tile(c0: str, c1: str, c2: str, phase: int, seed: int) -> Image.Image:
-    rng = random.Random(seed)
+def make_water_tile(c0: str, c1: str, c2: str, phase: int, reeds: bool = False) -> Image.Image:
     img = Image.new("RGBA", (16, 16), hex_rgba(c0))
     px = img.load()
-    dark = hex_rgba(c1)
-    foam = hex_rgba(c2)
-    for y in range(16):
-        for x in range(16):
-            v = math.sin((x + phase * 3) * 0.65 + y * 0.4)
-            if v > 0.72:
-                px[x, y] = foam
-            elif v < -0.45 or rng.random() < 0.12:
-                px[x, y] = dark
+    base = hex_rgba(c0)
+    dark = lerp_rgba(base, hex_rgba(c1), 0.52)
+    glint = lerp_rgba(base, hex_rgba(c2), 0.38)
+    # Wrapped ripples stay continuous when the same tile fills open water.
+    for left, y, length in ((0, 3, 9), (8, 9, 7), (3, 13, 5)):
+        for k in range(length):
+            x = (left + k + phase) % 16
+            yy = y + (k // 4) - 1
+            px[x, yy + 1] = dark
+            if 0 < k < length - 2:
+                px[x, yy] = glint
+    if reeds:
+        d = ImageDraw.Draw(img)
+        d.line([(6, 12), (5, 8), (3, 6)], fill="#204e47")
+        d.line([(6, 12), (7, 6), (9, 4)], fill="#598366")
+        d.line([(7, 12), (10, 9), (12, 8)], fill="#396e5b")
     return img
 
 
@@ -197,30 +208,28 @@ def make_tree_tile(bg_hex: str, trunk: bool, snow: bool = False, dead: bool = Fa
     if trunk:
         img = Image.new("RGBA", (16, 16), hex_rgba(bg_hex))
         d = ImageDraw.Draw(img)
-        t_col = hex_rgba("#4b3832" if dead else "#6b4423")
-        t_hi = hex_rgba("#6d554d" if dead else "#8d5b32")
-        px_rect(d, 5, 4, 6, 11, t_col)
-        px_rect(d, 6, 4, 2, 11, t_hi)
+        d.ellipse((2, 9, 13, 14), fill="#b5ccdd" if snow else "#344730" if dead else "#416933")
+        d.polygon([(6, 0), (10, 0), (9, 9), (12, 13), (8, 12), (4, 14), (6, 9)], fill="#493637" if dead else "#574338")
+        d.line([(7, 0), (7, 9), (5, 12)], fill="#937967")
         if not dead:
-            fol = hex_rgba("#d8f0ff" if snow else "#2b6b3a")
-            d.polygon([(1, 6), (8, 0), (14, 6)], fill=fol, outline=(20, 32, 22, 255))
+            d.polygon([(5, 0), (10, 0), (14, 6), (11, 7), (8, 5), (5, 8), (1, 7)], fill="#274a55" if snow else "#204b33")
+            d.polygon([(5, 0), (9, 0), (12, 4), (8, 3), (5, 5), (2, 5)], fill="#bccfdc" if snow else "#488151")
         return img
     else:
         img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         if dead:
             col = hex_rgba("#382b2e")
-            d.line([8, 15, 8, 5], fill=col, width=2)
-            d.line([8, 9, 2, 3], fill=col, width=1)
-            d.line([8, 8, 13, 2], fill=col, width=1)
-            d.line([4, 5, 2, 8], fill=col, width=1)
+            d.line([(8, 15), (8, 10), (10, 6), (9, 3)], fill=col, width=3)
+            d.line([(8, 12), (4, 8), (2, 3)], fill=col, width=2)
+            d.line([(10, 8), (13, 5), (14, 1)], fill=col, width=2)
+            d.line([(7, 14), (7, 10), (4, 7)], fill="#775d55")
         else:
-            c_dark = hex_rgba("#1e4d2b" if not snow else "#2c5f4e")
-            c_mid = hex_rgba("#2f7a44" if not snow else "#e2f3ff")
-            c_hi = hex_rgba("#52a85f" if not snow else "#ffffff")
-            d.polygon([(8, 1), (14, 13), (2, 13)], fill=c_dark, outline=(18, 24, 20, 255))
-            d.polygon([(8, 2), (12, 10), (4, 10)], fill=c_mid)
-            d.polygon([(8, 3), (10, 7), (6, 7)], fill=c_hi)
+            c_dark, c_mid, c_hi = ("#274a55", "#afc8d9", "#eefaff") if snow else ("#204b33", "#377248", "#63a168")
+            d.polygon([(8, 1), (11, 7), (10, 7), (13, 11), (11, 11), (14, 14), (10, 15), (5, 15), (1, 14), (4, 11), (2, 12), (5, 7), (4, 8)], fill=c_dark)
+            d.polygon([(8, 2), (10, 6), (7, 5), (5, 7)], fill=c_hi)
+            d.polygon([(7, 7), (10, 8), (12, 10), (8, 9), (5, 11), (3, 11)], fill=c_mid)
+            d.polygon([(7, 11), (12, 13), (13, 14), (8, 13), (5, 15), (2, 14)], fill=c_mid)
         return img
 
 
@@ -238,40 +247,40 @@ def make_rune_tile(bg: str, rune_col: str, phase: int) -> Image.Image:
 
 
 def make_pillar_tile(top: bool) -> Image.Image:
-    if not top:
-        img = make_noise_tile("#2a1622", "#3b2030", "#180b12", 60, motif="flagstone")
-        d = ImageDraw.Draw(img)
-        px_rect(d, 4, 2, 8, 13, hex_rgba("#7f1d1d"))
-        px_rect(d, 5, 2, 2, 13, hex_rgba("#ef4444"))
-        px_rect(d, 3, 12, 10, 3, hex_rgba("#eab308"))
-        return img
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    img = (Image.new("RGBA", (16, 16)) if top else
+           make_noise_tile("#342432", "#493242", "#291d29", 50))
     d = ImageDraw.Draw(img)
-    px_rect(d, 3, 2, 10, 13, hex_rgba("#991b1b"))
-    px_rect(d, 4, 3, 3, 11, hex_rgba("#f87171"))
-    px_rect(d, 2, 1, 12, 3, hex_rgba("#facc15"))
+    y = 5 if top else 0
+    d.rectangle((5, y, 11, 15 if top else 10), fill="#792338")
+    d.line((6, y, 6, 15 if top else 10), fill="#d35969")
+    d.line((10, y, 10, 15 if top else 10), fill="#4a2033")
+    if top:
+        d.polygon([(4, 3), (8, 1), (12, 3), (12, 6), (4, 6)], fill="#c68c57", outline="#492937")
+        d.line((6, 3, 10, 3), fill="#efd29a")
+    else:
+        d.polygon([(4, 10), (12, 10), (14, 13), (13, 15), (3, 15), (2, 13)], fill="#65404b")
+        d.line((4, 12, 12, 12), fill="#c68c57")
     return img
 
 
 def make_mist_tile(phase: int) -> Image.Image:
-    img = make_noise_tile("#8b4a3a", "#a35b49", "#693427", 21 + phase)
+    img = make_noise_tile("#9e523e", "#b5644e", "#7d3d2c", 19)
     d = ImageDraw.Draw(img)
     off = phase * 3
-    col = hex_rgba("#fca5a5", 170)
-    x_a = (2 + off) % 10
-    x_b = (8 - off) % 10
-    px_rect(d, x_a, 4, 5, 3, col)
-    px_rect(d, x_b, 10, 5, 3, col)
+    for x, y in ((1 + off, 4), (8 - off, 11)):
+        d.line([(x, y), (x + 2, y - 1), (x + 5, y - 1), (x + 6, y - 2)], fill="#ba7066")
+        d.line((x + 1, y, x + 4, y), fill="#aa5d51")
     return img
 
 
 def make_glass_glow(phase: int) -> Image.Image:
-    img = make_noise_tile("#3d1624", "#5c2034", "#240a14", 66)
+    img = make_noise_tile("#342432", "#493242", "#291d29", 50)
     d = ImageDraw.Draw(img)
-    c1 = hex_rgba("#ef4444" if phase == 0 else "#f87171")
-    c2 = hex_rgba("#facc15" if phase == 0 else "#fde047")
-    d.polygon([(8, 2), (13, 8), (8, 14), (3, 8)], fill=c1, outline=(24, 10, 16, 255))
-    d.polygon([(8, 5), (10, 8), (8, 11), (6, 8)], fill=c2)
+    c1 = "#974356" if phase == 0 else "#b34c60"
+    c2 = "#d98a83" if phase == 0 else "#f6ad97"
+    d.polygon([(8, 3), (13, 8), (8, 13), (3, 8)], fill=c1, outline="#533041")
+    d.line([(5, 8), (8, 5), (10, 7)], fill=c2)
+    d.line([(6, 9), (8, 11), (11, 8)], fill="#692c45")
     return img
 
 
@@ -280,9 +289,9 @@ def build_tilesheet() -> dict:
         ("VOID_ROCK", lambda: make_noise_tile("#181824", "#27273a", "#0c0c14", 1, "solid_wall", "#0f0f1a")),
         # Region 0: Kadan's Home & Yard
         ("GRASS_0", lambda: make_noise_tile("#4b7d3b", "#5c9447", "#3b652d", 2, "grass_blades")),
-        ("GRASS_1", lambda: make_noise_tile("#487838", "#598f44", "#38602a", 3, "grass_blades")),
+        ("GRASS_1", lambda: make_noise_tile("#4b7d3b", "#598f44", "#38602a", 3, "grass_blades")),
         ("GRASS_2", lambda: make_noise_tile("#4b7d3b", "#5c9447", "#3b652d", 4, "wildflower", "#fde047")),
-        ("GRASS_3", lambda: make_noise_tile("#4d803c", "#60994a", "#3a632c", 5, "clover")),
+        ("GRASS_3", lambda: make_noise_tile("#4b7d3b", "#60994a", "#3a632c", 5, "clover")),
         ("DIRT_PATH", lambda: make_noise_tile("#9e794c", "#b58d5b", "#82613b", 6)),
         ("YARD_DIRT", lambda: make_noise_tile("#8f6c43", "#a68052", "#755632", 7)),
         ("HEARTH_STONE", lambda: make_noise_tile("#8a8376", "#a39b8c", "#6b655a", 8, "flagstone")),
@@ -290,11 +299,11 @@ def build_tilesheet() -> dict:
         ("PINE_TRUNK", lambda: make_tree_tile("#4b7d3b", True, False)),
         ("PINE_CANOPY", lambda: make_tree_tile("#4b7d3b", False, False)),
         # Region 1: Elwin Village & Snowfield
-        ("SNOW_0", lambda: make_noise_tile("#dcebf7", "#ffffff", "#b8d2e8", 12)),
-        ("SNOW_1", lambda: make_noise_tile("#d4e5f4", "#f4faff", "#aec9e0", 13)),
-        ("SNOW_2", lambda: make_noise_tile("#cce0f0", "#eef7ff", "#98b8d4", 14, "clover")),
-        ("FROST_COBBLE", lambda: make_noise_tile("#94a3b8", "#cbd5e1", "#64748b", 15, "cobble")),
-        ("ICE_ROCK", lambda: make_noise_tile("#7dd3fc", "#e0f2fe", "#0284c7", 16, "boulder", "#dcebf7")),
+        ("SNOW_0", lambda: make_noise_tile("#dcebf7", "#f8fcff", "#c4d8eb", 12)),
+        ("SNOW_1", lambda: make_noise_tile("#dcebf7", "#f4faff", "#aec9e0", 13, "drift")),
+        ("SNOW_2", lambda: make_noise_tile("#dcebf7", "#ffffff", "#c7dceb", 14, "clover")),
+        ("FROST_COBBLE", lambda: make_noise_tile("#a6b9ca", "#dcebf7", "#77899e", 15, "cobble")),
+        ("ICE_ROCK", lambda: make_noise_tile("#86b6cc", "#ecfaff", "#416f8f", 16, "boulder", "#dcebf7")),
         ("SNOW_PINE_TRUNK", lambda: make_tree_tile("#dcebf7", True, True)),
         ("SNOW_PINE_CANOPY", lambda: make_tree_tile("#dcebf7", False, True)),
         # Region 2: Crimson Mist Cliff
@@ -307,7 +316,7 @@ def build_tilesheet() -> dict:
         ("RED_MIST_2", lambda: make_mist_tile(2)),
         # Region 3: Arcane Cavern
         ("CAVE_FLOOR_0", lambda: make_noise_tile("#282c42", "#353b57", "#1c1f30", 26)),
-        ("CAVE_FLOOR_1", lambda: make_noise_tile("#23273b", "#303650", "#171a29", 27, "flagstone")),
+        ("CAVE_FLOOR_1", lambda: make_noise_tile("#282c42", "#353b57", "#1c1f30", 27, "marble")),
         ("CAVE_RUNE_PATH", lambda: make_noise_tile("#343c5e", "#495480", "#222842", 28, "cobble")),
         ("CAVE_WALL", lambda: make_noise_tile("#171929", "#252940", "#0d0e18", 29, "solid_wall", "#090a12")),
         ("MANA_CRYSTAL_0", lambda: make_crystal_tile("#23273b", "#38bdf8", "#e0f2fe", 0)),
@@ -316,25 +325,25 @@ def build_tilesheet() -> dict:
         ("CAVE_ARCH_TOP", lambda: make_tree_tile("#23273b", False, True)),
         # Region 4: Mist Lake & Wind Isle
         ("LAKE_GRASS_0", lambda: make_noise_tile("#3d8265", "#4fa17f", "#2c614b", 34, "grass_blades")),
-        ("LAKE_GRASS_1", lambda: make_noise_tile("#448c6d", "#57ab87", "#326b52", 35, "wildflower", "#a7f3d0")),
+        ("LAKE_GRASS_1", lambda: make_noise_tile("#3d8265", "#57ab87", "#326b52", 35, "wildflower", "#f5c9d1")),
         ("SAND_SHORE", lambda: make_noise_tile("#d9c28b", "#edd7a1", "#b89f69", 36)),
         ("WOOD_DOCK", lambda: make_noise_tile("#8a5a32", "#a87143", "#633e1f", 37, "planks")),
-        ("LAKE_WATER_0", lambda: make_water_tile("#1d6f8a", "#145369", "#7dd3fc", 0, 38)),
-        ("LAKE_WATER_1", lambda: make_water_tile("#1d6f8a", "#145369", "#7dd3fc", 1, 39)),
-        ("LAKE_WATER_2", lambda: make_water_tile("#1d6f8a", "#145369", "#7dd3fc", 2, 40)),
-        ("REED_WATER", lambda: make_water_tile("#1b637a", "#124759", "#34d399", 0, 41)),
+        ("LAKE_WATER_0", lambda: make_water_tile("#296f80", "#1e536b", "#8dcccf", 0)),
+        ("LAKE_WATER_1", lambda: make_water_tile("#296f80", "#1e536b", "#8dcccf", 1)),
+        ("LAKE_WATER_2", lambda: make_water_tile("#296f80", "#1e536b", "#8dcccf", 2)),
+        ("REED_WATER", lambda: make_water_tile("#296f80", "#1e536b", "#8dcccf", 0, reeds=True)),
         # Region 5: Deserted Isle Fort
-        ("FORT_STONE_0", lambda: make_noise_tile("#566070", "#6c788a", "#3f4754", 42, "flagstone")),
-        ("FORT_STONE_1", lambda: make_noise_tile("#4d5666", "#636e80", "#383f4d", 43)),
+        ("FORT_STONE_0", lambda: make_noise_tile("#566070", "#6c788a", "#3f4754", 42, "marble")),
+        ("FORT_STONE_1", lambda: make_noise_tile("#566070", "#636e80", "#475161", 43)),
         ("FORT_ROAD", lambda: make_noise_tile("#7a8596", "#95a1b3", "#5a6373", 44, "cobble")),
         ("FORT_WALL", lambda: make_noise_tile("#343b47", "#485261", "#1e232b", 45, "solid_wall", "#151920")),
-        ("SEA_WAVE_0", lambda: make_water_tile("#16466b", "#0f314d", "#60a5fa", 0, 46)),
-        ("SEA_WAVE_1", lambda: make_water_tile("#16466b", "#0f314d", "#60a5fa", 1, 47)),
-        ("SEA_WAVE_2", lambda: make_water_tile("#16466b", "#0f314d", "#60a5fa", 2, 48)),
+        ("SEA_WAVE_0", lambda: make_water_tile("#16466b", "#0f314d", "#60a5fa", 0)),
+        ("SEA_WAVE_1", lambda: make_water_tile("#16466b", "#0f314d", "#60a5fa", 1)),
+        ("SEA_WAVE_2", lambda: make_water_tile("#16466b", "#0f314d", "#60a5fa", 2)),
         # Region 6: Lucian's Red Glass Court
-        ("COURT_MARBLE_0", lambda: make_noise_tile("#331823", "#4a2232", "#1f0d15", 49, "flagstone")),
-        ("COURT_MARBLE_1", lambda: make_noise_tile("#2a131c", "#3d1b29", "#190910", 50)),
-        ("RUBY_CARPET", lambda: make_noise_tile("#991b1b", "#dc2626", "#5c0b0b", 51, "carpet", "#facc15")),
+        ("COURT_MARBLE_0", lambda: make_noise_tile("#342432", "#553744", "#251824", 49, "marble")),
+        ("COURT_MARBLE_1", lambda: make_noise_tile("#342432", "#493242", "#291d29", 50)),
+        ("RUBY_CARPET", lambda: make_noise_tile("#7c283b", "#b74752", "#501c32", 51, "carpet", "#d8a365")),
         ("GLASS_GLOW_0", lambda: make_glass_glow(0)),
         ("GLASS_GLOW_1", lambda: make_glass_glow(1)),
         ("COURT_WALL", lambda: make_noise_tile("#240c14", "#451424", "#120408", 54, "solid_wall", "#991b1b")),
@@ -344,25 +353,26 @@ def build_tilesheet() -> dict:
         ("MARSH_MUD_0", lambda: make_noise_tile("#3b4a33", "#4c6142", "#293323", 57, "grass_blades")),
         ("MARSH_MUD_1", lambda: make_noise_tile("#32402b", "#43543a", "#212b1c", 58)),
         ("MARSH_PLANK", lambda: make_noise_tile("#634d36", "#7a6146", "#453423", 59, "planks")),
-        ("BOG_WATER_0", lambda: make_water_tile("#284f34", "#183320", "#84cc16", 0, 60)),
-        ("BOG_WATER_1", lambda: make_water_tile("#284f34", "#183320", "#84cc16", 1, 61)),
-        ("BOG_WATER_2", lambda: make_water_tile("#284f34", "#183320", "#84cc16", 2, 62)),
+        ("BOG_WATER_0", lambda: make_water_tile("#284f34", "#183320", "#84cc16", 0)),
+        ("BOG_WATER_1", lambda: make_water_tile("#284f34", "#183320", "#84cc16", 1)),
+        ("BOG_WATER_2", lambda: make_water_tile("#284f34", "#183320", "#84cc16", 2)),
         ("DEAD_TREE_TRUNK", lambda: make_tree_tile("#3b4a33", True, False, True)),
         ("DEAD_TREE_TOP", lambda: make_tree_tile("#3b4a33", False, False, True)),
         # Region 8: Final Citadel
-        ("CITADEL_FLOOR_0", lambda: make_noise_tile("#231c33", "#322847", "#161121", 65, "flagstone")),
-        ("CITADEL_FLOOR_1", lambda: make_noise_tile("#1d172b", "#2a213d", "#120e1c", 66)),
+        ("CITADEL_FLOOR_0", lambda: make_noise_tile("#231c33", "#322847", "#161121", 65, "marble")),
+        ("CITADEL_FLOOR_1", lambda: make_noise_tile("#231c33", "#2a213d", "#120e1c", 66)),
         ("STAR_RUNE_0", lambda: make_rune_tile("#231c33", "#facc15", 0)),
         ("STAR_RUNE_1", lambda: make_rune_tile("#231c33", "#facc15", 1)),
         ("STAR_RUNE_2", lambda: make_rune_tile("#231c33", "#facc15", 2)),
         ("CITADEL_WALL", lambda: make_noise_tile("#161124", "#271e3d", "#0b0812", 70, "solid_wall", "#581c87")),
-        ("ABYSS_RIFT_0", lambda: make_water_tile("#450a2c", "#240417", "#e879f9", 0, 71)),
-        ("ABYSS_RIFT_1", lambda: make_water_tile("#450a2c", "#240417", "#e879f9", 1, 72)),
-        ("ABYSS_RIFT_2", lambda: make_water_tile("#450a2c", "#240417", "#e879f9", 2, 73)),
+        ("ABYSS_RIFT_0", lambda: make_water_tile("#450a2c", "#240417", "#e879f9", 0)),
+        ("ABYSS_RIFT_1", lambda: make_water_tile("#450a2c", "#240417", "#e879f9", 1)),
+        ("ABYSS_RIFT_2", lambda: make_water_tile("#450a2c", "#240417", "#e879f9", 2)),
         ("CITADEL_SPIRE_TOP", lambda: make_pillar_tile(True)),
         # Shared
         ("GATE_STONE", lambda: make_noise_tile("#9ca3af", "#d1d5db", "#6b7280", 75, "flagstone")),
         ("FLOWERS_GOLD", lambda: make_noise_tile("#4b7d3b", "#5c9447", "#3b652d", 76, "wildflower", "#f59e0b")),
+        ("ICE_SHELF", lambda: make_noise_tile("#b9d5e9", "#c8e1f2", "#a8c8df", 77, "drift")),
     ]
 
     rows = (len(specs) + TILE_COLS - 1) // TILE_COLS
@@ -513,6 +523,204 @@ def draw_pixel_building(
     return add_pixel_outline(img)
 
 
+def draw_story_landmark(key: str, w: int, h: int, *colors: str) -> Image.Image:
+    """Original pixel silhouettes guided by webtoon-v2/en EP01, EP06, EP19, EP26 and EP27."""
+    img = Image.new("RGBA", (w, h))
+    d = ImageDraw.Draw(img)
+    wall, shade, roof, light, trim, glass = colors
+    ink = "#24202a"
+    m, b = w // 2, h - 5
+
+    def box(x0, y0, x1, y1, color):
+        d.rectangle((x0, y0, x1, y1), fill=color)
+
+    def poly(points, color, edge=None):
+        d.polygon(points, fill=color, outline=edge)
+
+    def arch(x, y, half, bottom, color):
+        poly([(x, y), (x + half, y + half), (x + half, bottom),
+              (x - half, bottom), (x - half, y + half)], color)
+
+    def steps(x, half, color, edge):
+        for i in range(3):
+            y = b - 8 + i * 3
+            box(x - half - i * 3, y, x + half + i * 3, y + 2, edge)
+            d.line((x - half - i * 3, y, x + half + i * 3, y), fill=color)
+
+    if key == "ch3_grotto":
+        # Uneven rock shelves over a wide, recessed mouth. Crystals sit at its feet.
+        poly([(3, b - 7), (8, b - 22), (14, b - 25), (19, b - 39), (30, b - 45),
+              (41, b - 43), (49, b - 48), (62, b - 43), (66, b - 35), (76, b - 31),
+              (80, b - 21), (84, b - 9), (79, b - 2), (65, b), (27, b), (11, b - 2)], shade)
+        poly([(9, b - 22), (19, b - 39), (30, b - 45), (41, b - 43), (49, b - 48),
+              (62, b - 43), (66, b - 35), (76, b - 31), (71, b - 23), (59, b - 31),
+              (47, b - 34), (33, b - 30), (23, b - 23)], wall)
+        poly([(21, b - 37), (30, b - 43), (41, b - 41), (50, b - 46), (60, b - 42),
+              (48, b - 40), (40, b - 36), (31, b - 37), (27, b - 32)], light)
+        poly([(19, b - 7), (22, b - 23), (31, b - 32), (43, b - 36), (55, b - 33),
+              (65, b - 27), (70, b - 12), (67, b - 4), (28, b - 3)], roof)
+        poly([(24, b - 8), (28, b - 22), (35, b - 29), (44, b - 31), (55, b - 28),
+              (63, b - 21), (66, b - 9), (57, b - 6), (34, b - 6)], "#131622")
+        poly([(26, b - 5), (36, b - 11), (55, b - 12), (68, b - 5), (61, b), (33, b)], wall)
+        d.line([(30, b - 5), (42, b - 7), (53, b - 7), (59, b - 5)], fill=light)
+        for x, y, r, rise in ((13, b - 10, 4, 12), (18, b - 6, 5, 20), (73, b - 9, 5, 16), (79, b - 6, 3, 10)):
+            poly([(x - r, y), (x - r, y - rise // 2), (x - 1, y - rise),
+                  (x + r, y - rise // 2), (x + r - 1, y + 1)], trim, shade)
+            poly([(x - 1, y - rise + 2), (x - 3, y - rise // 2), (x, y - 2)], glass)
+        for x, y in ((12, b - 4), (23, b - 2), (66, b - 3), (75, b - 1)):
+            d.line((x, y, x + 3, y - 1), fill=light)
+    elif key == "ch3_hall":
+        # Squared-off roof and four carved supports frame an altar in shadow.
+        poly([(7, 24), (19, 12), (68, 12), (80, 24), (81, b - 5),
+              (72, b), (15, b), (6, b - 5)], shade)
+        poly([(7, 24), (19, 12), (68, 12), (80, 24)], wall)
+        d.line([(10, 23), (20, 14), (66, 14), (76, 23)], fill=light)
+        d.line([(29, 15), (27, 18), (28, 19), (25, 23)], fill=shade)
+        d.line([(57, 15), (59, 18), (57, 20), (59, 22)], fill=shade)
+        box(10, 25, 77, 31, roof)
+        d.line((10, 25, 77, 25), fill=light)
+        poly([(31, 34), (56, 34), (59, b - 11), (28, b - 11)], "#171522")
+        poly([(32, b - 22), (38, b - 27), (49, b - 27), (55, b - 22),
+              (53, b - 15), (34, b - 15)], roof)
+        d.line((33, b - 22, 54, b - 22), fill=light)
+        poly([(m, b - 36), (m + 4, b - 31), (m, b - 26), (m - 4, b - 31)], trim)
+        d.line((m, b - 34, m - 2, b - 31), fill=glass)
+        for x, y in ((17, 32), (30, 35), (57, 35), (70, 32)):
+            box(x - 4, y, x + 4, b - 9, roof)
+            box(x - 3, y + 4, x - 1, b - 13, wall)
+            box(x - 5, y, x + 5, y + 3, wall)
+            box(x - 5, b - 13, x + 5, b - 9, wall)
+            d.line((x - 4, y, x + 3, y), fill=light)
+            d.line((x - 5, b - 13, x + 3, b - 13), fill=light)
+        steps(m, 25, wall, roof)
+    elif key == "ch4_isle":
+        # Sky Altar: exposed jade facets above a pale stone bridge and dais.
+        for x, y, r, end in ((22, 27, 13, b - 16), (w - 22, 20, 11, b - 16), (m, 2, 16, b - 18)):
+            poly([(x, y), (x + r, y + r + 7), (x + r - 3, end), (x - r + 2, end), (x - r, y + r + 8)], "#25826e", "#194e50")
+            poly([(x, y + 1), (x + 4, end), (x - r + 3, end), (x - r + 1, y + r + 8)], "#62c5a4")
+            d.line((x, y + 3, x - 4, y + r + 17), fill="#c5f9d9", width=2)
+        poly([(5, b - 19), (23, b - 28), (w - 24, b - 28), (w - 6, b - 19), (w - 11, b - 3), (10, b - 3)], "#6a8791", "#384f63")
+        poly([(6, b - 19), (23, b - 28), (w - 24, b - 28), (w - 7, b - 19), (w - 18, b - 13), (17, b - 13)], "#e1dbc5")
+        d.ellipse((m - 12, b - 27, m + 12, b - 16), fill="#9bb4ad", outline="#55777e")
+        d.ellipse((m - 5, b - 25, m + 5, b - 18), fill="#caf3d3")
+        for x in (17, w - 18):
+            box(x - 4, b - 31, x + 4, b - 17, "#9bbcc2")
+            box(x - 5, b - 33, x + 5, b - 30, "#e6e5d1")
+        steps(m, 13, "#e1dbc5", "#829b9d")
+    elif key in ("ch1_shrine", "ch6_court", "ch6_palace"):
+        frozen = key == "ch1_shrine"
+        court = key == "ch6_court"
+        stone, flank, cap, gleam = (("#869fb3", "#47627b", "#52778c", "#d6eef3") if frozen
+                                     else ("#453441", "#2c2535", "#5b2940", "#bd6572"))
+        gilt = "#bbd6de" if frozen else "#d5a16a"
+        box(8, 36, w - 9, b - 3, flank)
+        for x, y, r in ((18, 22 if court else 16, 13), (w - 19, 15 if court else 23, 13), (m, 7 if court else 2, 22 if court else 17)):
+            eave = y + r + 10
+            box(x - r + 3, eave, x + r - 3, b - 4, stone)
+            box(x + r - 7, eave, x + r - 3, b - 4, flank)
+            poly([(x, y), (x + 4, y + r), (x + r, eave), (x - r, eave), (x - 4, y + r)], cap, ink)
+            poly([(x, y + 3), (x - 3, y + r), (x - r + 3, eave - 2), (x - 1, eave - 5)], gleam)
+            d.line((x - r + 1, eave, x + r - 1, eave), fill=gilt)
+            for yy in range(eave + 5, b - 6, 11):
+                d.line((x - r + 4, yy, x - r + 9, yy), fill=flank)
+            if x != m or not court:
+                wy = eave + 5
+                arch(x, wy, 5, wy + 13, ink)
+                arch(x, wy + 2, 3, wy + 11, "#dc7790" if not frozen else "#b8f1f4")
+                d.line((x, wy + 4, x, wy + 11), fill=ink)
+        gate_w = 14 if court else 9
+        gate_top = b - (36 if court else 25)
+        arch(m, gate_top, gate_w, b - 5, gilt)
+        arch(m, gate_top + 4, gate_w - 3, b - 5, "#7e4b40" if court else ink)
+        if court:
+            sy = gate_top + 18
+            for dx, dy in ((0, -9), (0, 9), (-8, 0), (8, 0), (-6, -6), (6, -6), (-6, 6), (6, 6)):
+                d.line((m, sy, m + dx, sy + dy), fill=gilt)
+            d.ellipse((m - 4, sy - 4, m + 4, sy + 4), fill="#ffe29a")
+        elif frozen:
+            poly([(m, gate_top + 8), (m + 4, gate_top + 14), (m, gate_top + 20), (m - 4, gate_top + 14)], "#8ce0ed")
+        else:
+            for x in (m - 25, m + 25):
+                poly([(x - 3, b - 25), (x + 3, b - 25), (x + 3, b - 12), (x, b - 9), (x - 3, b - 12)], "#a34357")
+        steps(m, gate_w + 1, gilt, stone)
+    else:
+        # Distinct roof profiles (gable, gambrel, lean-to and ferry canopy).
+        snow = key.startswith("ch1_")
+        smith = key == "ch1_smithy"
+        inn = key == "ch1_inn"
+        barn = key == "ch0_barn"
+        ferry = key == "ch4_ferry"
+        lake = key == "ch4_lakehut"
+        e = int(h * (0.49 if inn else 0.58))
+        r = m - (12 if smith else 14 if key == "ch0_cabin" else 8)
+        box(9, e - 1, w - 11, b - (5 if lake or ferry else 1), wall)
+        poly([(r + 7, e), (w - 11, e), (w - 11, b - 3), (r + 7, b - 3)], shade)
+        if snow or key == "ch0_cabin":
+            chimney = w - (22 if smith else 28)
+            box(chimney, 8 if smith else 12, chimney + 8, e, shade)
+            box(chimney - 1, 7 if smith else 11, chimney + 10, 10 if smith else 14, "#b1c5ce" if snow else trim)
+        peak = 8 if inn else 12
+        if barn:
+            poly([(4, e), (12, e - 18), (m - 13, 10), (m + 13, 10), (w - 13, e - 18), (w - 5, e)], roof, ink)
+            poly([(m - 13, 10), (m + 13, 10), (w - 13, e - 18), (12, e - 18)], light)
+        elif smith or ferry:
+            poly([(4, e), (18, e - 15), (w - 19, e - 15), (w - 5, e)], "#a8c2d2" if snow else roof, ink)
+            d.line((19, e - 14, w - 20, e - 14), fill="#e5f1f5" if snow else light, width=2)
+        else:
+            poly([(4, e), (r, peak), (w - 21, peak + 4), (w - 5, e), (r + 17, e)], "#506c83" if snow else roof, ink)
+            poly([(r, peak), (w - 21, peak + 4), (w - 6, e - 2), (r + 17, e - 2)], "#bccfdb" if snow else light)
+            if inn:
+                d.line([(6, e - 1), (r, peak + 1), (r + 16, e - 1)], fill="#e7f3f8", width=2)
+                arch(r - 1, e - 14, 3, e - 5, ink)
+                box(r - 2, e - 10, r, e - 7, glass)
+            d.line((r + 2, peak + 2, w - 22, peak + 6), fill="#f1f8f8" if snow else lerp_rgba(hex_rgba(light), hex_rgba("#fff0b8"), .3), width=2)
+            for i in (1, 2):
+                y = peak + (e - peak) * i // 3
+                d.line((r + 17 * i // 3 + 3, y, w - 23 + 14 * i // 3, y + 3), fill="#91adbf" if snow else roof)
+        if snow:
+            d.line([(5, e), (18, e), (21, e + 2), (29, e), (w - 6, e)], fill="#eef7fa", width=2)
+            for x in (14, w - 18):
+                d.line((x, e + 1, x, e + 4), fill="#c6e2ee")
+        else:
+            d.line((5, e, w - 6, e), fill=trim, width=2)
+        floor = b - (5 if lake or ferry else 1)
+        for y in range(e + 5, floor, 5):
+            d.line((10, y, w - 12, y), fill=lerp_rgba(hex_rgba(wall), hex_rgba(shade), .6))
+        for x in (9, w - 13):
+            box(x, e + 2, x + 2, b - 1, trim)
+        dw = 10 if barn or smith else 6
+        arch(r, floor - 16, dw + 1, floor, trim)
+        arch(r, floor - 13, dw - 1, floor, ink)
+        if barn:
+            box(r - 8, floor - 9, r + 8, floor, shade)
+            d.line((r - 8, floor - 9, r + 8, floor), fill=trim, width=2)
+            d.line((r + 8, floor - 9, r - 8, floor), fill=trim, width=2)
+        elif smith:
+            arch(r - 2, floor - 11, 5, floor - 1, "#c7613e")
+            poly([(r - 5, floor - 1), (r - 4, floor - 6), (r - 2, floor - 4), (r, floor - 9), (r + 2, floor - 1)], "#ffd084")
+        elif not ferry:
+            d.point((r + 3, floor - 5), fill=glass)
+        for x in (w - 23, w - 36) if inn else (w - 24,):
+            y = e + 6
+            box(x - 5, y, x + 5, y + 9, ink)
+            box(x - 3, y + 2, x + 3, y + 7, glass)
+            d.line((x, y + 2, x, y + 7), fill=trim)
+            d.line((x - 3, y + 4, x + 3, y + 4), fill=trim)
+        if ferry:
+            box(13, floor - 9, 24, floor - 2, ink)
+            d.line((19, floor - 16, 19, floor - 8), fill="#b7dae3")
+            poly([(20, floor - 16), (28, floor - 10), (20, floor - 10)], "#dce9db")
+        if lake or ferry:
+            box(7, floor, w - 8, floor + 3, trim)
+            d.line((8, floor, w - 9, floor), fill=wall)
+        if lake or ferry:
+            steps(r, dw - 2, wall, trim)
+        else:
+            d.line((r - dw, b, r + dw, b), fill=shade, width=2)
+
+    return add_pixel_outline(img, hex_rgba(ink))
+
+
 def build_buildings_and_props() -> dict:
     b_specs = {
         "ch0_cabin": (80, 68, "#a6754b", "#7a512e", "#b45309", "#d97706", "#451a03", "#fde047", "cottage"),
@@ -523,8 +731,8 @@ def build_buildings_and_props() -> dict:
         "ch1_smithy": (72, 60, "#64748b", "#475569", "#334155", "#cbd5e1", "#1e293b", "#fb923c", "smithy"),
         "ch2_keep": (84, 76, "#9a3412", "#7c2d12", "#7f1d1d", "#b91c1c", "#451a03", "#fdba74", "keep"),
         "ch2_tower": (80, 82, "#7c2d12", "#431407", "#991b1b", "#ef4444", "#292524", "#fde047", "tower"),
-        "ch3_grotto": (88, 78, "#312e81", "#1e1b4b", "#0284c7", "#38bdf8", "#0f172a", "#67e8f9", "grotto"),
-        "ch3_hall": (88, 74, "#3730a3", "#1e1b4b", "#4f46e5", "#818cf8", "#0f172a", "#a5f3fc", "hall"),
+        "ch3_grotto": (88, 78, "#4d5c6c", "#303746", "#414b59", "#647789", "#426675", "#82b1ba", "grotto"),
+        "ch3_hall": (88, 74, "#525064", "#2c2939", "#373446", "#726c84", "#786589", "#b39abb", "hall"),
         "ch4_lakehut": (80, 66, "#b48a5a", "#855e36", "#0d9488", "#2dd4bf", "#451a03", "#fef08a", "lakehut"),
         "ch4_isle": (88, 80, "#cbd5e1", "#64748b", "#0f766e", "#5eead4", "#1e293b", "#a7f3d0", "isle"),
         "ch4_ferry": (84, 64, "#92400e", "#78350f", "#0369a1", "#38bdf8", "#451a03", "#fef08a", "ferry"),
@@ -539,38 +747,66 @@ def build_buildings_and_props() -> dict:
     }
     meta: dict[str, dict[str, int]] = {}
     for key, (w, h, *args) in b_specs.items():
-        img = draw_pixel_building(w, h, *args)
+        if key[:3] in ("ch0", "ch1", "ch3", "ch4", "ch6"):
+            img = draw_story_landmark(key, w, h, *args[:-1])
+        else:
+            img = draw_pixel_building(w, h, *args)
         img.save(OUT / "buildings" / f"{key}.png")
         meta[key] = {"w": w, "h": h}
     (OUT / "buildings_meta.json").write_text(json.dumps(meta, indent=2), "utf-8")
 
     # Props (trees, lamp, windmill, petals)
-    def make_prop_tree(c1: str, c2: str, c3: str, trunk_c: str, shape: str) -> Image.Image:
-        img = Image.new("RGBA", (32, 44), (0, 0, 0, 0))
+    def make_prop_tree(c1: str, c2: str, c3: str, bark: str, shape: str) -> Image.Image:
+        img = Image.new("RGBA", (32, 44))
         d = ImageDraw.Draw(img)
-        px_rect(d, 13, 28, 6, 14, hex_rgba(trunk_c))
-        px_rect(d, 14, 28, 2, 14, lerp_rgba(hex_rgba(trunk_c), (255, 255, 255, 255), 0.25))
-        if shape == "pine":
-            for top_y, rad in ((2, 8), (10, 11), (18, 13)):
-                d.polygon([(16, top_y), (16 + rad, top_y + 12), (16 - rad, top_y + 12)], fill=hex_rgba(c1))
-                d.polygon([(16, top_y + 1), (16 + rad - 3, top_y + 9), (16 - rad + 2, top_y + 9)], fill=hex_rgba(c2))
-                d.polygon([(16, top_y + 1), (16 + 3, top_y + 5), (16 - 3, top_y + 5)], fill=hex_rgba(c3))
-        elif shape == "round":
-            d.ellipse([4, 4, 27, 29], fill=hex_rgba(c1))
-            d.ellipse([6, 6, 24, 24], fill=hex_rgba(c2))
-            d.ellipse([8, 7, 18, 16], fill=hex_rgba(c3))
+        d.polygon([(14, 20), (18, 20), (18, 36), (21, 41), (16, 40), (11, 41), (14, 36)], fill=bark)
+        if shape in ("pine", "leaning_pine"):
+            leaning = shape == "leaning_pine"
+            for x, y, r in reversed(((13 if leaning else 16, 2, 7), (14 if leaning else 16, 10, 10),
+                                     (15 if leaning else 16, 19 if leaning else 17, 12))):
+                d.polygon([(x, y), (x + r - 2, y + 11), (x + r, y + 14), (x + 4, y + 14),
+                           (x + 1, y + 12), (x - 5, y + 16), (x - r, y + 15), (x - r + 3, y + 11)], fill=c1)
+                d.polygon([(x, y + 1), (x + 5, y + 9), (x + 1, y + 8),
+                           (x - 4, y + 12), (x - r + 2, y + 12)], fill=c2)
+                d.line([(x, y + 2), (x - 3, y + 8), (x - 5, y + 9)], fill=c3, width=2)
+            d.line((15, 36, 14, 39), fill="#aa8264")
+        elif shape == "birch":
+            d.line([(16, 38), (16, 29), (22, 19)], fill=bark, width=3)
+            d.line([(16, 30), (10, 23)], fill=bark, width=2)
+            for yy in (31, 35, 39):
+                d.line((15, yy, 17, yy), fill="#686576")
+            for x, y, r in ((5, 13, 7), (12, 5, 8), (19, 12, 7), (10, 13, 8)):
+                d.ellipse((x, y, x + r * 2, y + r * 2), fill=c1)
+                d.ellipse((x + 1, y + 1, x + r * 2 - 3, y + r * 2 - 4), fill=c2)
+                d.line((x + 4, y + 3, x + 7, y + 2), fill=c3)
+        elif shape == "willow":
+            d.line([(16, 35), (17, 24), (21, 17)], fill=bark, width=4)
+            d.polygon([(3, 20), (5, 12), (12, 7), (22, 5), (28, 9), (30, 15), (29, 30),
+                       (26, 27), (24, 34), (22, 27), (19, 30), (18, 22), (14, 21), (11, 27),
+                       (10, 21), (6, 28)], fill=c1)
+            d.polygon([(5, 18), (8, 12), (19, 7), (24, 7), (28, 11), (25, 22), (22, 16),
+                       (17, 18), (13, 15), (8, 24)], fill=c2)
+            for x, y in ((9, 13), (14, 11), (21, 10), (25, 12)):
+                d.line([(x, y), (x + 2, y - 1), (x + 1, y + 4), (x, y + 8)], fill=c3)
         elif shape == "palm":
-            px_rect(d, 14, 14, 4, 28, hex_rgba(trunk_c))
-            for dx, dy in ((-11, -3), (11, -3), (-9, 5), (9, 5), (0, -8)):
-                d.polygon([(16, 14), (16 + dx, 14 + dy), (16 + dx // 2, 10)], fill=hex_rgba(c2))
+            d.polygon([(14, 41), (17, 29), (15, 20), (12, 13), (15, 11), (20, 22), (21, 30), (19, 41)], fill=bark)
+            d.line([(16, 40), (19, 30), (16, 19)], fill="#b98b51")
+            for tips in ([(14, 13), (7, 10), (2, 15), (4, 9), (9, 7)],
+                         [(14, 13), (7, 15), (4, 22), (3, 17), (8, 10)],
+                         [(14, 13), (12, 7), (7, 4), (14, 4), (18, 9)],
+                         [(14, 13), (21, 5), (27, 7), (30, 12), (24, 9)],
+                         [(14, 13), (22, 10), (29, 14), (30, 21), (24, 16), (20, 19)]):
+                d.polygon(tips, fill=c1)
+                d.line([tips[0], tips[1], tips[2]], fill=c2, width=2)
+            d.point((14, 12), fill=c3)
         return add_pixel_outline(img)
 
-    make_prop_tree("#1e4d3b", "#cbd5e1", "#ffffff", "#5c3a21", "pine").save(OUT / "props" / "snowy_pine1.png")
-    make_prop_tree("#22543d", "#e2e8f0", "#ffffff", "#4a2e19", "pine").save(OUT / "props" / "snowy_pine2.png")
-    make_prop_tree("#164e2a", "#257a43", "#4ade80", "#5c3a21", "pine").save(OUT / "props" / "pine.png")
-    make_prop_tree("#2d6a3e", "#48a158", "#86efac", "#e2e8f0", "round").save(OUT / "props" / "birch.png")
-    make_prop_tree("#155e43", "#22a06b", "#6ee7b7", "#7c4a26", "palm").save(OUT / "props" / "palm_tree.png")
-    make_prop_tree("#1b4d3e", "#2d7d63", "#5eead4", "#4b3832", "round").save(OUT / "props" / "willow.png")
+    make_prop_tree("#284952", "#b7cfdf", "#f4fbff", "#634e46", "pine").save(OUT / "props" / "snowy_pine1.png")
+    make_prop_tree("#304f61", "#9ebcd0", "#e5f5fd", "#4a3e39", "leaning_pine").save(OUT / "props" / "snowy_pine2.png")
+    make_prop_tree("#224837", "#427c51", "#80a96a", "#60422d", "pine").save(OUT / "props" / "pine.png")
+    make_prop_tree("#355f54", "#65967d", "#b7c494", "#e0dccc", "birch").save(OUT / "props" / "birch.png")
+    make_prop_tree("#226451", "#63ad7b", "#bacc83", "#7c5837", "palm").save(OUT / "props" / "palm_tree.png")
+    make_prop_tree("#265752", "#4f9677", "#8fc2a2", "#5c4d42", "willow").save(OUT / "props" / "willow.png")
 
     # Street lamp
     lamp = Image.new("RGBA", (20, 36), (0, 0, 0, 0))
@@ -606,485 +842,8 @@ def build_buildings_and_props() -> dict:
 # =============================================================================
 # 3. CHARACTERS, COMPANIONS, WEAPONS, NPCS & MOBS/BOSSES SPRITESHEETS
 # =============================================================================
-ANIM_ROWS = [
-    ("atk_right", 5),
-    ("walk_right", 4),
-    ("idle_right", 2),
-    ("atk_up", 5),
-    ("walk_up", 4),
-    ("idle_up", 2),
-    ("atk_down", 5),
-    ("walk_down", 4),
-    ("idle_down", 2),
-]
-
-
-def draw_humanoid_frame(
-    size: int,
-    direction: str,
-    state: str,
-    frame: int,
-    hair_hex: str,
-    skin_hex: str,
-    armor_hex: str,
-    trim_hex: str,
-    cape_hex: str | None = None,
-    helm: bool = False,
-    horns: bool = False,
-    beard_hex: str | None = None,
-    aura_hex: str | None = None,
-    stout: bool = False,
-) -> Image.Image:
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    cx = size // 2
-    base_y = size - 4
-
-    hair = hex_rgba(hair_hex)
-    hair_hi = lerp_rgba(hair, (255, 255, 255, 255), 0.28)
-    skin = hex_rgba(skin_hex)
-    armor = hex_rgba(armor_hex)
-    armor_hi = lerp_rgba(armor, (255, 255, 255, 255), 0.3)
-    armor_sh = lerp_rgba(armor, (0, 0, 0, 255), 0.35)
-    trim = hex_rgba(trim_hex)
-    eye = hex_rgba("#0f172a")
-
-    bob = 0
-    lunge_x, lunge_y = 0, 0
-    leg_off = 0
-    if state == "idle":
-        bob = 1 if frame % 2 == 1 else 0
-    elif state == "walk":
-        bob = -1 if frame % 2 == 1 else 0
-        leg_off = (1, 0, -1, 0)[frame % 4]
-    elif state == "atk":
-        step = (0, 1, 2, 1, 0)[frame % 5]
-        if direction == "right":
-            lunge_x = step
-        elif direction == "down":
-            lunge_y = step
-        elif direction == "up":
-            lunge_y = -step
-
-    ox = cx + lunge_x
-    oy = base_y + bob + lunge_y
-    body_w = 12 if stout else 10
-    head_y = oy - (19 if stout else 21)
-
-    # Aura sparks added after outline so no dark oval cage forms
-
-    # Cape behind when facing down or side
-    if cape_hex and direction in ("down", "right"):
-        cc = hex_rgba(cape_hex)
-        px_rect(d, ox - body_w // 2 - 2, oy - 13, body_w + 4, 10, cc)
-
-    # Legs / boots
-    boot_col = hex_rgba("#3b271c")
-    if direction == "right":
-        px_rect(d, ox - 3 + leg_off, oy - 4, 3, 4, boot_col)
-        px_rect(d, ox + 1 - leg_off, oy - 4, 3, 4, boot_col)
-    else:
-        px_rect(d, ox - 4, oy - 4 + (leg_off if leg_off > 0 else 0), 3, 4, boot_col)
-        px_rect(d, ox + 1, oy - 4 + (-leg_off if leg_off < 0 else 0), 3, 4, boot_col)
-
-    # Torso / Armor
-    px_rect(d, ox - body_w // 2, oy - 13, body_w, 9, armor)
-    px_rect(d, ox - body_w // 2, oy - 13, 2, 9, armor_sh)
-    px_rect(d, ox - body_w // 2 + 2, oy - 12, body_w - 5, 3, armor_hi)
-    # Belt / trim
-    px_rect(d, ox - body_w // 2, oy - 6, body_w, 2, trim)
-
-    # Cape in front if facing up
-    if cape_hex and direction == "up":
-        cc = hex_rgba(cape_hex)
-        px_rect(d, ox - body_w // 2 - 1, oy - 13, body_w + 2, 11, cc)
-
-    # Arms
-    arm_swing = leg_off * 2
-    if direction == "right":
-        arm_x = ox + 2 + (3 if state == "atk" and frame in (1, 2) else arm_swing)
-        px_rect(d, arm_x, oy - 12, 3, 5, armor_hi)
-        px_rect(d, arm_x, oy - 7, 3, 2, skin)
-    else:
-        px_rect(d, ox - body_w // 2 - 2, oy - 12 + arm_swing, 2, 5, armor_sh)
-        px_rect(d, ox + body_w // 2, oy - 12 - arm_swing + (2 if state == "atk" and frame in (1, 2) else 0), 2, 5, armor_hi)
-
-    # Head
-    hw = 10
-    px_rect(d, ox - 5, head_y, hw, 8, skin)
-    if direction == "up":
-        px_rect(d, ox - 5, head_y - 2, hw, 9, hair)
-        px_rect(d, ox - 3, head_y - 1, 5, 3, hair_hi)
-    else:
-        if helm:
-            px_rect(d, ox - 6, head_y - 3, 12, 6, armor)
-            px_rect(d, ox - 4, head_y - 2, 7, 2, armor_hi)
-            px_rect(d, ox - 5, head_y + 1, 10, 2, trim)
-            if horns:
-                px_rect(d, ox - 8, head_y - 4, 3, 4, trim)
-                px_rect(d, ox + 5, head_y - 4, 3, 4, trim)
-        else:
-            # Spiky / flowing hair
-            px_rect(d, ox - 6, head_y - 3, 12, 5, hair)
-            px_rect(d, ox - 4, head_y - 4, 3, 2, hair_hi)
-            px_rect(d, ox + 1, head_y - 4, 3, 2, hair)
-            if direction == "down":
-                px_rect(d, ox - 5, head_y + 1, 2, 3, hair)
-                px_rect(d, ox + 3, head_y + 1, 2, 3, hair)
-            else:
-                px_rect(d, ox - 6, head_y + 1, 4, 4, hair)
-
-        # Eyes
-        if direction == "down":
-            px_rect(d, ox - 3, head_y + 4, 2, 2, eye)
-            px_rect(d, ox + 1, head_y + 4, 2, 2, eye)
-        elif direction == "right":
-            px_rect(d, ox + 2, head_y + 4, 2, 2, eye)
-
-        if beard_hex and direction in ("down", "right"):
-            bc = hex_rgba(beard_hex)
-            px_rect(d, ox - 4, head_y + 6, 8, 5, bc)
-
-    outlined = add_pixel_outline(img)
-    if aura_hex:
-        ad = ImageDraw.Draw(outlined)
-        ac = hex_rgba(aura_hex, 210)
-        sp_off = (frame % 2) * 2
-        for sx, sy in ((ox - 9, head_y + 2 + sp_off), (ox + 8, oy - 12 - sp_off), (ox - 7, oy - 4)):
-            if 0 <= sx < size and 0 <= sy < size:
-                ad.point((sx, sy), fill=ac)
-    return outlined
-
-
-def draw_weapon_frame(size: int, direction: str, state: str, frame: int, blade_hex: str, hilt_hex: str, weapon_style: str = "sword") -> Image.Image:
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    cx = size // 2
-    base_y = size - 4
-    blade = hex_rgba(blade_hex)
-    blade_hi = lerp_rgba(blade, (255, 255, 255, 255), 0.45)
-    hilt = hex_rgba(hilt_hex)
-
-    bob = 1 if (state == "idle" and frame % 2 == 1) else (-1 if (state == "walk" and frame % 2 == 1) else 0)
-    hy = base_y - 8 + bob
-
-    if state == "atk":
-        # Sweeping pixel slash arc + extended blade
-        ang_step = frame / 4.0
-        if direction == "right":
-            hx, hy = cx + 6, base_y - 10
-            tx = int(hx + math.cos(-0.9 + ang_step * 1.8) * 11)
-            ty = int(hy + math.sin(-0.9 + ang_step * 1.8) * 11)
-            d.line([hx, hy, tx, ty], fill=blade, width=2)
-            d.point((tx, ty), fill=blade_hi)
-            if frame in (1, 2, 3):
-                d.arc([cx - 2, base_y - 20, cx + 16, base_y], -60, 70, fill=blade_hi, width=2)
-        elif direction == "down":
-            hx, hy = cx + 5, base_y - 6
-            tx = int(hx - 10 * ang_step + 4)
-            ty = int(hy + 8)
-            d.line([hx, hy, tx, ty], fill=blade, width=2)
-            if frame in (1, 2, 3):
-                d.arc([cx - 12, base_y - 12, cx + 12, base_y + 2], 10, 170, fill=blade_hi, width=2)
-        else:  # up
-            hx, hy = cx + 5, base_y - 16
-            tx = int(hx - 10 * ang_step + 4)
-            ty = int(hy - 9)
-            d.line([hx, hy, tx, ty], fill=blade, width=2)
-            if frame in (1, 2, 3):
-                d.arc([cx - 12, base_y - 28, cx + 12, base_y - 10], 190, 350, fill=blade_hi, width=2)
-    else:
-        # Held weapon
-        if direction == "right":
-            px_rect(d, cx + 4, hy - 7, 2, 8, blade)
-            px_rect(d, cx + 4, hy - 7, 1, 6, blade_hi)
-            px_rect(d, cx + 3, hy, 4, 2, hilt)
-            if weapon_style == "axe":
-                px_rect(d, cx + 6, hy - 8, 4, 4, blade)
-            elif weapon_style == "mace":
-                px_rect(d, cx + 3, hy - 9, 4, 4, blade)
-        elif direction == "down":
-            px_rect(d, cx + 6, hy - 5, 2, 8, blade)
-            px_rect(d, cx + 5, hy - 5, 4, 2, hilt)
-            if weapon_style == "axe":
-                px_rect(d, cx + 7, hy + 1, 3, 4, blade)
-        else:
-            px_rect(d, cx + 6, hy - 9, 2, 8, blade)
-            px_rect(d, cx + 5, hy - 2, 4, 2, hilt)
-            if weapon_style == "axe":
-                px_rect(d, cx + 7, hy - 10, 3, 4, blade)
-
-    return add_pixel_outline(img)
-
-
-def draw_mob_frame(kind: str, size: int, direction: str, state: str, frame: int) -> Image.Image:
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    cx = size // 2
-    cy = size // 2 + 2
-    bob = -1 if (state in ("walk", "atk") and frame % 2 == 1) else (1 if frame % 2 == 1 else 0)
-    lunge = 3 if (state == "atk" and frame in (1, 2)) else 0
-    if direction == "right":
-        cx += lunge
-    elif direction == "down":
-        cy += lunge
-    elif direction == "up":
-        cy -= lunge
-    cy += bob
-
-    if kind == "scarecrow":
-        px_rect(d, cx - 1, cy - 10, 2, 20, hex_rgba("#78350f"))
-        px_rect(d, cx - 9, cy - 3, 18, 3, hex_rgba("#92400e"))
-        px_rect(d, cx - 5, cy - 5, 10, 10, hex_rgba("#ca8a04"))
-        px_rect(d, cx - 4, cy - 12, 8, 7, hex_rgba("#fde047"))
-        px_rect(d, cx - 7, cy - 13, 14, 2, hex_rgba("#713f12"))
-        px_rect(d, cx - 4, cy - 17, 8, 4, hex_rgba("#92400e"))
-        px_rect(d, cx - 2, cy - 9, 2, 2, hex_rgba("#dc2626"))
-        px_rect(d, cx + 1, cy - 9, 2, 2, hex_rgba("#dc2626"))
-    elif kind == "frostwolf":
-        px_rect(d, cx - 8, cy - 2, 16, 8, hex_rgba("#cbd5e1"))
-        px_rect(d, cx - 6, cy - 4, 12, 4, hex_rgba("#f8fafc"))
-        px_rect(d, cx - 7, cy + 6, 3, 5, hex_rgba("#94a3b8"))
-        px_rect(d, cx + 4, cy + 6, 3, 5, hex_rgba("#94a3b8"))
-        hx = cx + 4 if direction == "right" else cx - 4
-        px_rect(d, hx, cy - 7, 7, 6, hex_rgba("#e2e8f0"))
-        px_rect(d, hx + 1, cy - 10, 2, 3, hex_rgba("#94a3b8"))
-        px_rect(d, hx + 4, cy - 5, 2, 2, hex_rgba("#38bdf8"))
-    elif kind == "rat":
-        px_rect(d, cx - 6, cy, 12, 7, hex_rgba("#94a3b8"))
-        px_rect(d, cx - 4, cy - 3, 8, 5, hex_rgba("#cbd5e1"))
-        px_rect(d, cx - 5, cy - 5, 3, 3, hex_rgba("#fda4af"))
-        px_rect(d, cx + 2, cy - 5, 3, 3, hex_rgba("#fda4af"))
-        px_rect(d, cx - 2, cy, 2, 2, hex_rgba("#ef4444"))
-        px_rect(d, cx + 1, cy, 2, 2, hex_rgba("#ef4444"))
-    elif kind == "crab":
-        px_rect(d, cx - 7, cy - 2, 14, 8, hex_rgba("#ef4444"))
-        px_rect(d, cx - 5, cy - 4, 10, 4, hex_rgba("#f87171"))
-        px_rect(d, cx - 10, cy - 5, 4, 5, hex_rgba("#dc2626"))
-        px_rect(d, cx + 6, cy - 5, 4, 5, hex_rgba("#dc2626"))
-        px_rect(d, cx - 3, cy - 2, 2, 2, hex_rgba("#fef08a"))
-        px_rect(d, cx + 1, cy - 2, 2, 2, hex_rgba("#fef08a"))
-    elif kind == "bat":
-        wing_y = cy - 4 if frame % 2 == 0 else cy + 1
-        d.polygon([(cx, cy), (cx - 12, wing_y), (cx - 6, cy + 4)], fill=hex_rgba("#581c87"))
-        d.polygon([(cx, cy), (cx + 12, wing_y), (cx + 6, cy + 4)], fill=hex_rgba("#581c87"))
-        px_rect(d, cx - 4, cy - 4, 8, 8, hex_rgba("#3b0764"))
-        px_rect(d, cx - 2, cy - 1, 2, 2, hex_rgba("#f43f5e"))
-        px_rect(d, cx + 1, cy - 1, 2, 2, hex_rgba("#f43f5e"))
-    elif kind in ("goblin", "crimsonraider", "corsair", "mistassassin"):
-        pal = {
-            "goblin": ("#4d7c0f", "#713f12", "#fde047", "#94a3b8"),
-            "crimsonraider": ("#fca5a5", "#991b1b", "#fef08a", "#ef4444"),
-            "corsair": ("#e2e8f0", "#1e293b", "#facc15", "#38bdf8"),
-            "mistassassin": ("#c4b5fd", "#1e1b4b", "#2dd4bf", "#67e8f9"),
-        }[kind]
-        px_rect(d, cx - 5, cy - 2, 10, 10, hex_rgba(pal[1]))
-        px_rect(d, cx - 5, cy - 10, 10, 8, hex_rgba(pal[0]))
-        if kind == "corsair":
-            d.polygon([(cx - 8, cy - 9), (cx, cy - 15), (cx + 8, cy - 9)], fill=hex_rgba("#0f172a"))
-            px_rect(d, cx - 2, cy - 12, 4, 2, hex_rgba("#facc15"))
-        elif kind == "crimsonraider":
-            px_rect(d, cx - 6, cy - 12, 12, 4, hex_rgba("#7f1d1d"))
-        px_rect(d, cx - 3, cy - 7, 2, 2, hex_rgba(pal[2]))
-        px_rect(d, cx + 1, cy - 7, 2, 2, hex_rgba(pal[2]))
-        px_rect(d, cx + 6, cy - 6, 3, 9, hex_rgba(pal[3]))
-    elif kind in ("skeleton", "skeleton2"):
-        col = "#e2e8f0" if kind == "skeleton" else "#cbd5e1"
-        acc = "#94a3b8" if kind == "skeleton" else "#f87171"
-        px_rect(d, cx - 4, cy - 11, 8, 7, hex_rgba(col))
-        px_rect(d, cx - 3, cy - 8, 2, 2, hex_rgba(acc))
-        px_rect(d, cx + 1, cy - 8, 2, 2, hex_rgba(acc))
-        px_rect(d, cx - 4, cy - 3, 8, 8, hex_rgba(col))
-        px_rect(d, cx - 2, cy - 2, 4, 6, hex_rgba("#1e293b"))
-        px_rect(d, cx + 5, cy - 6, 2, 10, hex_rgba("#94a3b8"))
-    elif kind == "snake":
-        d.arc([cx - 8, cy - 2, cx + 8, cy + 10], 0, 270, fill=hex_rgba("#15803d"), width=4)
-        px_rect(d, cx - 4, cy - 7, 8, 6, hex_rgba("#22c55e"))
-        px_rect(d, cx - 2, cy - 5, 2, 2, hex_rgba("#ef4444"))
-        px_rect(d, cx + 1, cy - 5, 2, 2, hex_rgba("#ef4444"))
-    elif kind == "eye":
-        d.ellipse([cx - 8, cy - 8, cx + 8, cy + 8], fill=hex_rgba("#7e22ce"))
-        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=hex_rgba("#fef9c3"))
-        d.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=hex_rgba("#dc2626"))
-    elif kind in ("wizard", "spectre"):
-        c_robe = "#4c1d95" if kind == "wizard" else "#0f766e"
-        c_glow = "#a78bfa" if kind == "wizard" else "#5eead4"
-        d.polygon([(cx, cy - 13), (cx + 8, cy + 9), (cx - 8, cy + 9)], fill=hex_rgba(c_robe))
-        px_rect(d, cx - 4, cy - 10, 8, 6, hex_rgba("#1e1b4b"))
-        px_rect(d, cx - 3, cy - 8, 2, 2, hex_rgba(c_glow))
-        px_rect(d, cx + 1, cy - 8, 2, 2, hex_rgba(c_glow))
-        px_rect(d, cx + 6, cy - 11, 2, 18, hex_rgba("#facc15"))
-    elif kind in ("ogre", "managolem", "palaceguard", "deathknight"):
-        pal = {
-            "ogre": ("#9a3412", "#c2410c", "#fde047"),
-            "managolem": ("#334155", "#38bdf8", "#e0f2fe"),
-            "palaceguard": ("#7f1d1d", "#ef4444", "#facc15"),
-            "deathknight": ("#1e1b4b", "#6366f1", "#f43f5e"),
-        }[kind]
-        px_rect(d, cx - 11, cy - 6, 22, 16, hex_rgba(pal[0]))
-        px_rect(d, cx - 8, cy - 16, 16, 11, hex_rgba(pal[0]))
-        px_rect(d, cx - 6, cy - 3, 12, 8, hex_rgba(pal[1]))
-        px_rect(d, cx - 5, cy - 12, 4, 3, hex_rgba(pal[2]))
-        px_rect(d, cx + 1, cy - 12, 4, 3, hex_rgba(pal[2]))
-        px_rect(d, cx - 14, cy - 4, 4, 12, hex_rgba(pal[0]))
-        px_rect(d, cx + 10, cy - 4, 4, 12, hex_rgba(pal[0]))
-        if kind in ("palaceguard", "deathknight"):
-            px_rect(d, cx + 12, cy - 16, 3, 24, hex_rgba(pal[2]))
-    else:
-        # 64x64 Bosses: boss, swampcolossus, abyssal_lucian
-        pal = {
-            "boss": ("#581c87", "#a855f7", "#fde047", "#f43f5e"),
-            "swampcolossus": ("#14532d", "#4ade80", "#bef264", "#84cc16"),
-            "abyssal_lucian": ("#2e071d", "#dc2626", "#facc15", "#e879f9"),
-        }[kind]
-        # Grand boss cloak & armor
-        d.polygon([(cx, cy - 22), (cx + 18, cy + 20), (cx - 18, cy + 20)], fill=hex_rgba(pal[0]))
-        px_rect(d, cx - 12, cy - 8, 24, 18, hex_rgba(pal[1]))
-        px_rect(d, cx - 8, cy - 22, 16, 13, hex_rgba(pal[0]))
-        # Crown / horns
-        px_rect(d, cx - 10, cy - 27, 4, 7, hex_rgba(pal[2]))
-        px_rect(d, cx + 6, cy - 27, 4, 7, hex_rgba(pal[2]))
-        px_rect(d, cx - 6, cy - 24, 12, 3, hex_rgba(pal[2]))
-        # Glowing eyes
-        px_rect(d, cx - 5, cy - 16, 3, 3, hex_rgba(pal[3]))
-        px_rect(d, cx + 2, cy - 16, 3, 3, hex_rgba(pal[3]))
-        # Twin boss energy blades
-        px_rect(d, cx - 20, cy - 14, 4, 22, hex_rgba(pal[3]))
-        px_rect(d, cx + 16, cy - 14, 4, 22, hex_rgba(pal[3]))
-
-    return add_pixel_outline(img)
-
-
-def build_spritesheet(frame_size: int, drawer_fn: callable, anims: list[tuple[str, int]] | None = None) -> tuple[Image.Image, dict]:
-    rows = anims or ANIM_ROWS
-    max_cols = max(length for _, length in rows)
-    sheet = Image.new("RGBA", (frame_size * max_cols, frame_size * len(rows)), (0, 0, 0, 0))
-    anim_meta: dict[str, dict[str, int]] = {}
-    for row_idx, (anim_name, length) in enumerate(rows):
-        anim_meta[anim_name] = {"length": length, "row": row_idx}
-        parts = anim_name.split("_")
-        state = parts[0]
-        direction = parts[1] if len(parts) > 1 else "down"
-        for col_idx in range(length):
-            frame_img = drawer_fn(frame_size, direction, state, col_idx)
-            sheet.paste(frame_img, (col_idx * frame_size, row_idx * frame_size))
-    return sheet, anim_meta
-
-
 def build_all_sprites() -> dict:
-    bundle: dict[str, dict] = {}
-
-    # Kadan 7 armor tiers
-    kadan_armors = {
-        "clotharmor": ("#1e293b", "#f3cfb3", "#e2e8f0", "#38bdf8", "#1d4ed8", False, None),
-        "leatherarmor": ("#1e293b", "#f3cfb3", "#92400e", "#f59e0b", "#78350f", False, None),
-        "mailarmor": ("#1e293b", "#f3cfb3", "#94a3b8", "#38bdf8", "#334155", False, None),
-        "platearmor": ("#1e293b", "#f3cfb3", "#cbd5e1", "#facc15", "#1e3a8a", True, None),
-        "redarmor": ("#1e293b", "#f3cfb3", "#b91c1c", "#facc15", "#7f1d1d", True, "#f87171"),
-        "goldenarmor": ("#1e293b", "#f3cfb3", "#eab308", "#fef08a", "#b45309", True, "#fde047"),
-        "firefox": ("#1e293b", "#f3cfb3", "#f8fafc", "#38bdf8", "#f59e0b", False, "#fde047"),
-    }
-    for name, (hair, skin, arm, trim, cape, helm, aura) in kadan_armors.items():
-        sheet, anims = build_spritesheet(
-            32,
-            lambda sz, d, s, f, h=hair, sk=skin, a=arm, t=trim, c=cape, hl=helm, au=aura: draw_humanoid_frame(
-                sz, d, s, f, h, sk, a, t, cape_hex=c, helm=hl, aura_hex=au
-            ),
-        )
-        sheet.save(OUT / "sprites" / f"{name}.png")
-        bundle[name] = {"id": name, "width": 32, "height": 32, "animations": anims, "offset_x": -8, "offset_y": -14}
-
-    # Kadan 7 weapons
-    weapons = {
-        "sword1": ("#cbd5e1", "#78350f", "sword"),
-        "sword2": ("#f8fafc", "#f59e0b", "sword"),
-        "axe": ("#94a3b8", "#92400e", "axe"),
-        "morningstar": ("#eab308", "#78350f", "mace"),
-        "bluesword": ("#38bdf8", "#1e3a8a", "sword"),
-        "redsword": ("#ef4444", "#7f1d1d", "sword"),
-        "goldensword": ("#facc15", "#fde047", "sword"),
-    }
-    for name, (blade, hilt, wstyle) in weapons.items():
-        sheet, anims = build_spritesheet(
-            32,
-            lambda sz, d, s, f, b=blade, hi=hilt, ws=wstyle: draw_weapon_frame(sz, d, s, f, b, hi, ws),
-        )
-        sheet.save(OUT / "sprites" / f"{name}.png")
-        bundle[name] = {"id": name, "width": 32, "height": 32, "animations": anims, "offset_x": -8, "offset_y": -14}
-
-    # 3 Dedicated Companions: Celia (Wind), Ignis (Flame), Grimli (Rune Axe)
-    def draw_companion(cid: str, sz: int, direction: str, state: str, frame: int) -> Image.Image:
-        if cid == "companion_celia":
-            base = draw_humanoid_frame(sz, direction, state, frame, "#a7f3d0", "#fde2cc", "#10b981", "#ecfdf5", cape_hex="#047857", aura_hex="#6ee7b7")
-            wpn = draw_weapon_frame(sz, direction, state, frame, "#6ee7b7", "#065f46", "sword")
-        elif cid == "companion_ignis":
-            base = draw_humanoid_frame(sz, direction, state, frame, "#fb923c", "#f3cfb3", "#dc2626", "#fde047", cape_hex="#991b1b", aura_hex="#fb923c")
-            wpn = draw_weapon_frame(sz, direction, state, frame, "#fb923c", "#facc15", "sword")
-        else:
-            base = draw_humanoid_frame(sz, direction, state, frame, "#78350f", "#f3cfb3", "#b45309", "#facc15", cape_hex="#713f12", helm=True, horns=True, beard_hex="#94a3b8", aura_hex="#facc15", stout=True)
-            wpn = draw_weapon_frame(sz, direction, state, frame, "#facc15", "#78350f", "axe")
-        base.alpha_composite(wpn)
-        return base
-
-    for cid in ("companion_celia", "companion_ignis", "companion_grimli"):
-        sheet, anims = build_spritesheet(32, lambda sz, d, s, f, c=cid: draw_companion(c, sz, d, s, f))
-        sheet.save(OUT / "sprites" / f"{cid}.png")
-        bundle[cid] = {"id": cid, "width": 32, "height": 32, "animations": anims, "offset_x": -8, "offset_y": -14}
-
-    # 16 Story NPCs
-    npc_palettes = {
-        "guard": ("#475569", "#94a3b8", "#facc15", True),
-        "king": ("#f8fafc", "#7e22ce", "#facc15", True),
-        "villagegirl": ("#b45309", "#f472b6", "#fef08a", False),
-        "villager": ("#78350f", "#65a30d", "#d97706", False),
-        "coder": ("#1e293b", "#38bdf8", "#e2e8f0", False),
-        "scientist": ("#cbd5e1", "#f8fafc", "#0284c7", False),
-        "priest": ("#e2e8f0", "#facc15", "#ffffff", False),
-        "rick": ("#7dd3fc", "#0284c7", "#fef08a", False),
-        "nyan": ("#f472b6", "#ec4899", "#fde047", False),
-        "sorcerer": ("#312e81", "#6366f1", "#38bdf8", False),
-        "agent": ("#0f172a", "#334155", "#e2e8f0", False),
-        "octocat": ("#1e1b4b", "#a855f7", "#38bdf8", False),
-        "beachnpc": ("#fbbf24", "#06b6d4", "#fef08a", False),
-        "forestnpc": ("#166534", "#22c55e", "#fde047", False),
-        "desertnpc": ("#9a3412", "#f59e0b", "#fef3c7", False),
-        "lavanpc": ("#7f1d1d", "#ef4444", "#facc15", False),
-    }
-    npc_anims = [("idle_down", 2), ("walk_down", 4), ("idle_right", 2), ("idle_up", 2)]
-    for name, (hair, arm, trim, helm) in npc_palettes.items():
-        sheet, anims = build_spritesheet(
-            24,
-            lambda sz, d, s, f, h=hair, a=arm, t=trim, hl=helm: draw_humanoid_frame(
-                sz, d, s, f, h, "#f3cfb3", a, t, helm=hl
-            ),
-            anims=npc_anims,
-        )
-        sheet.save(OUT / "sprites" / f"{name}.png")
-        bundle[name] = {"id": name, "width": 24, "height": 24, "animations": anims, "offset_x": -4, "offset_y": -8}
-
-    # 22 Mobs & Bosses
-    mob_sizes = {
-        "ogre": 48,
-        "managolem": 48,
-        "palaceguard": 48,
-        "deathknight": 48,
-        "boss": 64,
-        "swampcolossus": 64,
-        "abyssal_lucian": 64,
-    }
-    all_mobs = [
-        "scarecrow", "frostwolf", "crimsonraider", "managolem", "mistassassin",
-        "corsair", "palaceguard", "swampcolossus", "abyssal_lucian",
-        "rat", "crab", "bat", "goblin", "skeleton", "snake", "ogre",
-        "skeleton2", "eye", "wizard", "spectre", "deathknight", "boss",
-    ]
-    for kind in all_mobs:
-        sz = mob_sizes.get(kind, 32)
-        ox = -(sz - 16) // 2
-        oy = -(sz - 16) - (4 if sz >= 48 else 2)
-        sheet, anims = build_spritesheet(sz, lambda s_z, d, s, f, k=kind: draw_mob_frame(k, s_z, d, s, f))
-        sheet.save(OUT / "sprites" / f"{kind}.png")
-        bundle[kind] = {"id": kind, "width": sz, "height": sz, "animations": anims, "offset_x": ox, "offset_y": oy}
+    bundle = build_actor_sheets(OUT / "sprites")
 
     # Core entity metadata entries
     bundle["chest"] = {"id": "chest", "width": 16, "height": 16, "animations": {"idle_down": {"length": 1, "row": 0}}, "offset_x": 0, "offset_y": 0}
@@ -1296,8 +1055,14 @@ def build_vfx_and_items(bundle: dict) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--environment-only", action="store_true", help="only write terrain, buildings and props")
+    args = parser.parse_args()
     manifest = build_tilesheet()
     bmeta = build_buildings_and_props()
+    if args.environment_only:
+        print(f"Generated SNSHero environment in {OUT}: {len(manifest['tiles'])} tiles, {len(bmeta)} buildings and props.")
+        return
     bundle = build_all_sprites()
     build_vfx_and_items(bundle)
     (OUT / "sprites_bundle.json").write_text(json.dumps(bundle, indent=2), "utf-8")

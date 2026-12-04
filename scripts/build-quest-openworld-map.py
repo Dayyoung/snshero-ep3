@@ -5,7 +5,7 @@ SNSHero's original tileset_manifest.json & buildings_meta.json (ZERO BrowserQues
   - 9 connected SNSHero biome regions in an S-curve continent layout
   - 8 progression gates/bridges, 9 waypoints, 18 novel-quote field elites, 27 world chests, 108 roaming mobs
   - Biome-matched landmarks (21 buildings) & props (trees, lamps, windmill, petals)
-  - Full BFS reachability verification across all regions, gates, stage worldPos, chests, elites, and mobs
+  - Four-way BFS verifies reachability and that every locked gate cuts off later regions
 Outputs: public/quest-assets/snshero/snshero_world.json
 """
 from __future__ import annotations
@@ -87,7 +87,8 @@ TIER_ITEMS_BY_REGION = [
     [39, 25, 66], [39, 25, 62], [39, 26, 63],
 ]
 
-# Exact stage worldPos points from src/quest/storyCampaign.ts so every episode is guaranteed clear & walkable
+# Distinct worldPos anchors from storyCampaign.ts. EP 1-3 are Chronicles;
+# they share the EP 4 anchor rather than having separate clearings.
 STAGE_WORLD_SPOTS: list[tuple[int, int]] = [
     (32, 122),  # EP 0
     (86, 120), (106, 120),  # Ch 1
@@ -96,6 +97,140 @@ for _ch_center in ((160, 120), (160, 72), (96, 72), (32, 72), (32, 24), (96, 24)
     _cx, _cy = _ch_center
     for _ox, _oy in ((-12, 0), (0, -10), (12, 0), (0, 10), (0, 0)):
         STAGE_WORLD_SPOTS.append((_cx + _ox, _cy + _oy))
+
+# Intermediate bends relative to each waypoint. Gate mouths supply the endpoints.
+# These are single routes, not independent roads radiating from each stage.
+ROUTE_BENDS = [
+    [(0, 0), (9, 0), (16, -4), (24, -3)],                       # yard lane
+    [(-25, -2), (-17, -7), (-10, 0), (0, 0), (10, 0), (19, 5), (24, 2)],  # snow pass
+    [(-23, 0), (-16, 5), (-8, 7), (0, 0), (7, -8), (5, -16)],  # cliff switchback
+    [],                                                        # cavern uses an enclosed floor plan
+    [(23, 0), (17, -5), (10, -6), (0, 0), (-9, 4), (-19, 5), (-24, 1)],  # Wind Isle piers
+    [(24, -1), (18, 6), (9, 8), (0, 0), (-7, -7), (-6, -14), (0, -18)],  # fort ramparts
+    [(0, 17), (-6, 12), (-6, 6), (0, 0), (8, -6), (17, -7), (24, -4)],  # court processional
+    [(-24, -4), (-17, -7), (-9, -3), (0, 0), (7, 6), (17, 7), (24, 3)],  # marsh boardwalk
+    [],                                                        # citadel uses an enclosed floor plan
+]
+
+# Inclusive bounds (left, top, right, bottom) relative to the region waypoint.
+INDOOR_ROOMS = {
+    3: [(-25, -12, -9, 12), (-5, -17, 6, 5), (10, -12, 25, 15), (-6, 8, 8, 17)],
+    8: [(-25, -8, -20, 7), (-17, -13, -7, 14), (-3, -17, 25, 18)],
+}
+# Each passage records its bounds and two walkable probes on opposite sides of
+# the wall. The middle cross-section must be the only connection between them.
+INDOOR_PASSAGES = {
+    3: [
+        ("south entry threshold", (-2, 17, 0, 21), (-1, 21), (0, 14)),
+        ("west exit passage", (-30, -2, -25, 0), (-30, -1), (-20, -1)),
+        ("west gallery passage", (-9, 2, -5, 4), (-12, 0), (0, 0)),
+        ("east vault passage", (6, -5, 10, -3), (0, 0), (12, 0)),
+        ("south antechamber passage", (3, 5, 5, 8), (0, 0), (0, 10)),
+    ],
+    8: [
+        ("citadel entry threshold", (-30, -2, -25, 0), (-30, -1), (-23, 0)),
+        ("guard hall passage", (-20, -5, -17, -3), (-23, 0), (-12, 0)),
+        ("final arena choke", (-7, 4, -3, 6), (-12, 0), (0, 0)),
+    ],
+}
+
+DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def oval(x: float, y: float, cx: float, cy: float, rx: float, ry: float) -> float:
+    return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+
+
+def indoor_tile(rid: int, x: int, y: int, r: float) -> tuple[str, bool]:
+    cavern = rid == 3
+    for _, (left, top, right, bottom), _, _ in INDOOR_PASSAGES[rid]:
+        if left <= x <= right and top <= y <= bottom:
+            return ("CAVE_RUNE_PATH" if cavern else "STAR_RUNE_0"), False
+
+    for left, top, right, bottom in INDOOR_ROOMS[rid]:
+        edge_x, edge_y = min(x - left, right - x), min(y - top, bottom - y)
+        if min(edge_x, edge_y) < 0 or edge_x + edge_y < (2 if cavern else 1):
+            continue
+        if cavern:
+            # Crystal clusters hug the rock instead of filling the chamber floors.
+            crystal = min(oval(x, y, -21, 8, 3, 2), oval(x, y, 21, -8, 3, 2), oval(x, y, 4, -14, 2, 2))
+            if crystal < 1:
+                return "MANA_CRYSTAL_0", True
+            return f"CAVE_FLOOR_{int(min(edge_x, edge_y) == 0 or r < 0.20)}", False
+        # Floor borders and an eastern dais read as masonry, not an exposed platform.
+        if left == -3 and x in (18, 22) and abs(y) <= 6:
+            return "STAR_RUNE_0", False
+        return f"CITADEL_FLOOR_{int(min(edge_x, edge_y) <= 1 or (x >= 19 and abs(y) <= 6))}", False
+
+    return ("CAVE_WALL" if cavern else "CITADEL_WALL"), True
+
+
+def biome_tile(rid: int, x: int, y: int, r: float) -> tuple[str, bool]:
+    if rid in INDOOR_ROOMS:
+        return indoor_tile(rid, x, y, r)
+    # Low-frequency offsets make the silhouettes irregular without random holes.
+    u = x + 1.7 * math.sin(y * 0.27 + rid)
+    v = y + 1.4 * math.sin(x * 0.24 - rid)
+    if rid == 0:  # Woodland basin, with two tree-covered headlands.
+        rim = oval(u, v, 0, 0, 28, 21)
+        grove = min(oval(u, v, -17, -12, 8, 4), oval(u, v, 13, 14, 8, 4))
+        if rim > 1 or grove < 1:
+            return "PINE_TRUNK", True
+        if abs(x) <= 7 and abs(y) <= 6:
+            return "YARD_DIRT", False
+        if grove < 1.7 and r < 0.28:
+            return "FLOWERS_GOLD", False
+        return ("GRASS_3" if rim > 0.72 else "GRASS_2" if r < 0.18 else f"GRASS_{int(r > 0.55)}"), False
+    if rid == 1:  # Arctic pass: ice ridges, sheltered village and wind-swept drifts.
+        rim = oval(u, v, 1, 0, 30, 20)
+        glacier = min(oval(u, v, 4, -13, 15, 5), oval(u, v, -11, 15, 12, 4))
+        if rim > 1 or glacier < 1:
+            return ("SNOW_PINE_TRUNK" if x < -12 and y > 2 else "ICE_ROCK"), True
+        village = min(oval(x, y, -10, 0, 7, 5), oval(x, y, 0, 0, 6, 5))
+        if village < 1:
+            return "FROST_COBBLE", False
+        drift = math.sin(y * 0.77 + x * 0.34 + math.sin(x * 0.2))
+        return ("SNOW_2" if glacier < 1.45 or drift > 0.65 else f"SNOW_{int(r > 0.65)}"), False
+    if rid == 2:  # Overlapping cliff shelves, with narrow red-mist gullies.
+        shelf = min(oval(u, v, -14, 1, 17, 13), oval(u, v, 10, 5, 18, 15), oval(u, v, 4, -11, 15, 9))
+        if shelf > 1.12:
+            return ("RED_MIST_0" if shelf < 1.42 else "CLIFF_WALL"), True
+        return f"CLIFF_GROUND_{int(shelf > 0.78 or r < 0.22)}", False
+    if rid == 4:  # Wind Isle: a hooked sand spit, a reed inlet and open lake beyond two piers.
+        island = min(oval(u, v, -4, 1, 20, 15), oval(u, v, 13, -6, 12, 8), oval(u, v, 17, -11, 8, 5))
+        inlet = oval(u, v, 16, 8, 9, 6)
+        if island > 1.22 or inlet < 0.69:
+            return ("REED_WATER" if inlet < 1.1 or island < 1.42 else "LAKE_WATER_0"), True
+        if island > 0.85 or inlet < 1.25:
+            return "SAND_SHORE", False
+        return f"LAKE_GRASS_{int(r < 0.26)}", False
+    if rid == 5:  # A sea stack with an angled bastion and a low south beach.
+        coast = min(oval(u, v, 0, -2, 26, 19), oval(u, v, 12, 9, 15, 12))
+        bastion = max(abs(x + 0.36 * y) / 17, abs(y - 0.17 * x + 1) / 12)
+        if coast > 1.12:
+            return "SEA_WAVE_0", True
+        if 0.92 < bastion < 1.08:
+            return "FORT_WALL", True
+        return ("SAND_SHORE" if coast > 0.84 else f"FORT_STONE_{int(r < 0.27)}"), False
+    if rid == 6:  # Raised Red Glass Court with an octagonal plaza and staggered terraces.
+        plaza = max(abs(x + 2) / 23, abs(y + 1) / 17, (abs(x + 2) + abs(y + 1)) / 32)
+        terrace = min(oval(x, y, 0, 14, 12, 8), oval(x, y, 19, -3, 13, 8))
+        if plaza > 1 and terrace > 1:
+            return ("GLASS_GLOW_0" if min(plaza, terrace) < 1.24 else "COURT_WALL"), True
+        if (x, y) in {(-10, 9), (-2, 12), (4, 16), (4, -7), (10, -3), (16, -11), (22, -1)}:
+            return "RUBY_PILLAR_BASE", True
+        if 0.49 < plaza < 0.58 or 0.76 < terrace < 0.9:
+            return "GLASS_GLOW_0", False
+        return f"COURT_MARBLE_{int((x // 3 + y // 3) % 2)}", False
+    if rid == 7:  # Peat hummocks divided by north and south oxbows.
+        rim = oval(u, v, 0, 0, 29, 21)
+        bog = min(oval(u, v, 12, -14, 13, 6), oval(u, v, -11, 11, 13, 7), oval(u, v, 23, 11, 7, 9))
+        if rim > 1:
+            return "DEAD_TREE_TRUNK", True
+        if bog < 1:
+            return "BOG_WATER_0", True
+        return f"MARSH_MUD_{int(bog < 1.32 or r < 0.2)}", False
+    raise ValueError(f"Unknown region: {rid}")
 
 
 def main() -> None:
@@ -130,147 +265,71 @@ def main() -> None:
         else:
             data[idx(x, y)] = [cur, high_tid]
 
-    def carve_winding_path(
-        p0: tuple[int, int],
-        p1: tuple[int, int],
-        trail_tile: int,
-        width_rad: int = 1,
-        amp: float = 2.0,
-        phase: float = 0.0,
-    ) -> None:
-        x0, y0 = p0
-        x1, y1 = p1
-        dist = max(1, int(math.hypot(x1 - x0, y1 - y0)))
-        steps = dist * 2 + 4
-        dx_tot, dy_tot = x1 - x0, y1 - y0
-        norm = max(1e-5, math.hypot(dx_tot, dy_tot))
-        px, py = -dy_tot / norm, dx_tot / norm
-        for s in range(steps + 1):
-            t = s / steps
-            wobble = math.sin(t * math.pi * 2.0 + phase) * amp * math.sin(t * math.pi)
-            cx = int(round(x0 + dx_tot * t + px * wobble))
-            cy = int(round(y0 + dy_tot * t + py * wobble))
-            for oy in range(-width_rad, width_rad + 1):
-                for ox in range(-width_rad, width_rad + 1):
-                    tx, ty = cx + ox, cy + oy
-                    if 2 <= tx < W - 2 and 2 <= ty < H - 2:
-                        set_tile(tx, ty, trail_tile, solid=False)
+    trails = ("DIRT_PATH", "FROST_COBBLE", "CLIFF_TRAIL", None, "SAND_SHORE",
+              "FORT_ROAD", "RUBY_CARPET", "MARSH_PLANK", None)
+    floors = ("YARD_DIRT", "SNOW_0", "CLIFF_GROUND_0", "CAVE_FLOOR_0", "LAKE_GRASS_0",
+              "FORT_STONE_0", "COURT_MARBLE_0", "MARSH_MUD_0", "CITADEL_FLOOR_0")
+    walls = ("PINE_TRUNK", "ICE_ROCK", "CLIFF_WALL", "CAVE_WALL", "LAKE_WATER_0",
+             "SEA_WAVE_0", "COURT_WALL", "BOG_WATER_0", "CITADEL_WALL")
 
-    # 1. Paint each of the 9 SNSHero regions with biome-specific terrain, trails & landmarks
-    TRAIL_BY_REGION = {
-        0: T["DIRT_PATH"],
-        1: T["FROST_COBBLE"],
-        2: T["CLIFF_TRAIL"],
-        3: T["CAVE_RUNE_PATH"],
-        4: T["WOOD_DOCK"],
-        5: T["FORT_ROAD"],
-        6: T["RUBY_CARPET"],
-        7: T["MARSH_PLANK"],
-        8: T["STAR_RUNE_0"],
-    }
+    # Solid water joins the shorelines across the gaps without opening new crossings.
+    for y in range(46, 98):
+        for x in range(2, 130):
+            set_tile(x, y, T["SEA_WAVE_0" if x < 63 else "LAKE_WATER_0"], solid=True)
 
+    protected: set[tuple[int, int]] = set()
+    indoor_passage_tiles: set[tuple[int, int]] = set()
+    centers = [(r["x"] + r["w"] // 2, r["y"] + r["h"] // 2) for r in REGIONS]
     for reg in REGIONS:
         rid = reg["id"]
         rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
-        rcx, rcy = rx + rw // 2, ry + rh // 2
+        rcx, rcy = centers[rid]
+        for y in range(ry, ry + rh):
+            for x in range(rx, rx + rw):
+                name, solid = biome_tile(rid, x - rcx, y - rcy, rng.random())
+                set_tile(x, y, T[name], solid)
 
-        for ly in range(rh):
-            for lx in range(rw):
-                gx, gy = rx + lx, ry + ly
-                r = rng.random()
-                is_edge = lx == 0 or ly == 0 or lx == rw - 1 or ly == rh - 1
-                dx_c = abs(gx - rcx)
-                dy_c = abs(gy - rcy)
+        if rid in INDOOR_PASSAGES:
+            for _, (left, top, right, bottom), _, _ in INDOOR_PASSAGES[rid]:
+                passage = {(rcx + x, rcy + y) for x in range(left, right + 1) for y in range(top, bottom + 1)}
+                indoor_passage_tiles.update(passage)
+                protected.update(passage)
 
-                if rid == 0:  # Kadan's Home & Training Yard
-                    if is_edge:
-                        set_tile(gx, gy, T["PINE_TRUNK"], solid=True)
-                        add_high_overlay(gx, gy - 1, T["PINE_CANOPY"])
-                    elif dx_c <= 6 and dy_c <= 5:
-                        set_tile(gx, gy, T["YARD_DIRT"], solid=False)
-                    elif r < 0.04:
-                        set_tile(gx, gy, T["FLOWERS_GOLD"], solid=False)
-                    elif r < 0.14:
-                        set_tile(gx, gy, T["GRASS_2"], solid=False)
-                    elif r < 0.30:
-                        set_tile(gx, gy, T["GRASS_3"], solid=False)
-                    else:
-                        set_tile(gx, gy, T["GRASS_0"] if (gx + gy) % 2 == 0 else T["GRASS_1"], solid=False)
-                elif rid == 1:  # Elwin Village & Snowfield
-                    if is_edge:
-                        set_tile(gx, gy, T["SNOW_PINE_TRUNK"], solid=True)
-                        add_high_overlay(gx, gy - 1, T["SNOW_PINE_CANOPY"])
-                    elif dx_c <= 4 and dy_c <= 4:
-                        set_tile(gx, gy, T["FROST_COBBLE"], solid=False)
-                    elif r < 0.03 and dx_c > 12 and dy_c > 10:
-                        set_tile(gx, gy, T["ICE_ROCK"], solid=True)
-                    elif r < 0.18:
-                        set_tile(gx, gy, T["SNOW_2"], solid=False)
-                    else:
-                        set_tile(gx, gy, T["SNOW_0"] if r < 0.6 else T["SNOW_1"], solid=False)
-                elif rid == 2:  # Crimson Mist Cliff
-                    if is_edge or (dy_c > 15 and dx_c > 18 and r < 0.35):
-                        set_tile(gx, gy, T["CLIFF_WALL"], solid=True)
-                    elif r < 0.07 and dx_c > 13:
-                        set_tile(gx, gy, T["RED_MIST_0"], solid=False)
-                    else:
-                        set_tile(gx, gy, T["CLIFF_GROUND_0"] if r < 0.65 else T["CLIFF_GROUND_1"], solid=False)
-                elif rid == 3:  # Arcane Cavern
-                    if is_edge or lx < 3 or lx > rw - 4 or ly < 3 or ly > rh - 4:
-                        set_tile(gx, gy, T["CAVE_WALL"], solid=True)
-                    elif (dx_c in (7, 8) and dy_c in (6, 7)) or (r < 0.04 and dx_c > 14 and dy_c > 11):
-                        set_tile(gx, gy, T["MANA_CRYSTAL_0"], solid=True)
-                    else:
-                        set_tile(gx, gy, T["CAVE_FLOOR_0"] if (gx + gy) % 3 else T["CAVE_FLOOR_1"], solid=False)
-                elif rid == 4:  # Mist Lake & Wind Isle
-                    dist_el = ((dx_c / 19.0) ** 2 + (dy_c / 14.0) ** 2)
-                    if dist_el > 1.35:
-                        set_tile(gx, gy, T["LAKE_WATER_0"] if r > 0.08 else T["REED_WATER"], solid=True)
-                    elif dist_el > 1.05:
-                        set_tile(gx, gy, T["SAND_SHORE"], solid=False)
-                    else:
-                        set_tile(gx, gy, T["LAKE_GRASS_0"] if r < 0.7 else T["LAKE_GRASS_1"], solid=False)
-                elif rid == 5:  # Deserted Isle Fort
-                    if lx < 3 or ly < 3 or lx > rw - 4 or ly > rh - 4:
-                        set_tile(gx, gy, T["SEA_WAVE_0"], solid=True)
-                    elif lx == 4 or ly == 4 or lx == rw - 5 or ly == rh - 5:
-                        set_tile(gx, gy, T["FORT_WALL"], solid=True)
-                    else:
-                        set_tile(gx, gy, T["FORT_STONE_0"] if (gx + gy) % 2 == 0 else T["FORT_STONE_1"], solid=False)
-                elif rid == 6:  # Lucian's Red Glass Court
-                    if is_edge:
-                        set_tile(gx, gy, T["COURT_WALL"], solid=True)
-                    elif dx_c <= 2 or dy_c <= 2:
-                        set_tile(gx, gy, T["RUBY_CARPET"], solid=False)
-                    elif dx_c in (8, 16) and dy_c in (6, 13):
-                        set_tile(gx, gy, T["RUBY_PILLAR_BASE"], solid=True)
-                        add_high_overlay(gx, gy - 1, T["RUBY_PILLAR_TOP"])
-                    elif (dx_c + dy_c) % 11 == 0:
-                        set_tile(gx, gy, T["GLASS_GLOW_0"], solid=False)
-                    else:
-                        set_tile(gx, gy, T["COURT_MARBLE_0"] if (gx + gy) % 2 == 0 else T["COURT_MARBLE_1"], solid=False)
-                elif rid == 7:  # Black Marsh
-                    if is_edge:
-                        set_tile(gx, gy, T["DEAD_TREE_TRUNK"], solid=True)
-                        add_high_overlay(gx, gy - 1, T["DEAD_TREE_TOP"])
-                    elif (math.sin(gx * 0.25) + math.cos(gy * 0.3)) > 0.85 and dx_c > 12 and dy_c > 10:
-                        set_tile(gx, gy, T["BOG_WATER_0"], solid=True)
-                    else:
-                        set_tile(gx, gy, T["MARSH_MUD_0"] if r < 0.6 else T["MARSH_MUD_1"], solid=False)
-                elif rid == 8:  # Final Citadel
-                    if is_edge:
-                        set_tile(gx, gy, T["CITADEL_WALL"], solid=True)
-                    elif (dx_c > 17 and dy_c > 12):
-                        set_tile(gx, gy, T["ABYSS_RIFT_0"], solid=True)
-                    elif dx_c <= 1 or dy_c <= 1:
-                        set_tile(gx, gy, T["STAR_RUNE_0"], solid=False)
-                    else:
-                        set_tile(gx, gy, T["CITADEL_FLOOR_0"] if (gx + gy) % 2 == 0 else T["CITADEL_FLOOR_1"], solid=False)
+        def mouth(gate: dict) -> tuple[int, int]:
+            xs, ys = zip(*gate["tiles"])
+            x, y = (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
+            return max(rx, min(rx + rw - 1, x)), max(ry, min(ry + rh - 1, y))
 
-        # Carve organic main trails across the region connecting cardinal gate entries & center
-        trail = TRAIL_BY_REGION[rid]
-        carve_winding_path((rx + 2, rcy), (rx + rw - 3, rcy), trail, width_rad=1, amp=1.8, phase=rid * 0.5)
-        carve_winding_path((rcx, ry + 2), (rcx, ry + rh - 3), trail, width_rad=1, amp=1.6, phase=rid * 0.9)
+        route = []
+        if rid not in INDOOR_ROOMS:
+            route = [mouth(g) for g in GATES if g["toRegion"] == rid]
+            route += [(rcx + dx, rcy + dy) for dx, dy in ROUTE_BENDS[rid]]
+            route += [mouth(g) for g in GATES if g["fromRegion"] == rid]
+        route_tiles: set[tuple[int, int]] = set()
+        for (x0, y0), (x1, y1) in zip(route, route[1:]):
+            steps = 2 * max(abs(x1 - x0), abs(y1 - y0), 1)
+            for step in range(steps + 1):
+                cx = round(x0 + (x1 - x0) * step / steps)
+                cy = round(y0 + (y1 - y0) * step / steps)
+                for y in range(max(ry, cy - 1), min(ry + rh, cy + 2)):
+                    for x in range(max(rx, cx - 1), min(rx + rw, cx + 2)):
+                        route_tiles.add((x, y))
+        for x, y in route_tiles:
+            trail = trails[rid]
+            if rid == 4 and data[idx(x, y)] in (T["LAKE_WATER_0"], T["REED_WATER"]):
+                trail = "WOOD_DOCK"
+            set_tile(x, y, T[trail])
+        protected.update(route_tiles)
+
+        for sx, sy in STAGE_WORLD_SPOTS:
+            if rx <= sx < rx + rw and ry <= sy < ry + rh:
+                # Preserve existing walkable terrain instead of drawing approach spokes.
+                for y in range(sy - 2, sy + 4):
+                    for x in range(sx - 2, sx + 3):
+                        if idx(x, y) in collisions_set:
+                            assert rid not in INDOOR_ROOMS, f"Stage clearing {(sx, sy)} overlaps indoor wall at {(x, y)}"
+                            set_tile(x, y, T[floors[rid]])
+                        protected.add((x, y))
 
     # Training fence around Kadan's Yard with clear cardinal openings
     for fx in range(24, 41):
@@ -282,71 +341,64 @@ def main() -> None:
             if abs(fy - 120) > 2:
                 set_tile(fx, fy, T["WOOD_FENCE"], solid=True)
 
-    # Outer 2-tile continent rock border
-    for x in range(W):
-        for y in (0, 1, H - 2, H - 1):
-            set_tile(x, y, T["VOID_ROCK"], solid=True)
-    for y in range(H):
-        for x in (0, 1, W - 2, W - 1):
-            set_tile(x, y, T["VOID_ROCK"], solid=True)
-
-    # 2. Carve Gates & ensure paths into both neighbor regions
-    for gi, g in enumerate(GATES):
+    # Only these tiles may open in the four-tile seams between regions.
+    for g in GATES:
         for gx, gy in g["tiles"]:
-            set_tile(gx, gy, T["GATE_STONE"], solid=False)
-        xs = [t[0] for t in g["tiles"]]
-        ys = [t[1] for t in g["tiles"]]
-        g_center = ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
-        for rid in (g["fromRegion"], g["toRegion"]):
-            reg = REGIONS[rid]
-            rcx, rcy = reg["x"] + reg["w"] // 2, reg["y"] + reg["h"] // 2
-            carve_winding_path(g_center, (rcx, rcy), TRAIL_BY_REGION[rid], width_rad=1, amp=1.4, phase=gi * 0.8)
+            set_tile(gx, gy, T["GATE_STONE"])
 
-    # 3. Guarantee every stage worldPos (+ 5x5 clearing) is walkable and connected to its region center
-    for sx, sy in STAGE_WORLD_SPOTS:
-        reg = next(r for r in REGIONS if r["x"] <= sx < r["x"] + r["w"] and r["y"] <= sy < r["y"] + r["h"])
-        rid = reg["id"]
-        rcx, rcy = reg["x"] + reg["w"] // 2, reg["y"] + reg["h"] // 2
-        trail = TRAIL_BY_REGION[rid]
-        carve_winding_path((rcx, rcy), (sx, sy), trail, width_rad=1, amp=1.0, phase=0.3)
-        for oy in range(-2, 3):
-            for ox in range(-2, 3):
-                tx, ty = sx + ox, sy + oy
-                if reg["x"] < tx < reg["x"] + reg["w"] - 1 and reg["y"] < ty < reg["y"] + reg["h"] - 1:
-                    if idx(tx, ty) in collisions_set:
-                        set_tile(tx, ty, trail, solid=False)
+    def flood(start: tuple[int, int], bounds=(0, 0, W, H), locked=frozenset()) -> set[tuple[int, int]]:
+        rx, ry, rw, rh = bounds
+        assert idx(*start) not in collisions_set
+        seen = {start}
+        queue = deque([start])
+        while queue:
+            x, y = queue.popleft()
+            for dx, dy in DIRS:
+                nx, ny = pt = (x + dx, y + dy)
+                if rx <= nx < rx + rw and ry <= ny < ry + rh and pt not in seen and pt not in locked:
+                    if idx(nx, ny) not in collisions_set:
+                        seen.add(pt)
+                        queue.append(pt)
+        return seen
 
-    # Helper to compute walkable connected components inside a region
-    def region_walkable_components(reg: dict) -> list[list[tuple[int, int]]]:
-        rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
-        seen: set[tuple[int, int]] = set()
-        comps: list[list[tuple[int, int]]] = []
-        for y in range(ry + 1, ry + rh - 1):
-            for x in range(rx + 1, rx + rw - 1):
-                if (x, y) in seen or idx(x, y) in collisions_set:
-                    continue
-                q = deque([(x, y)])
-                seen.add((x, y))
-                comp: list[tuple[int, int]] = []
-                while q:
-                    ux, uy = q.popleft()
-                    comp.append((ux, uy))
-                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                        nx, ny = ux + dx, uy + dy
-                        if rx < nx < rx + rw - 1 and ry < ny < ry + rh - 1:
-                            if (nx, ny) not in seen and idx(nx, ny) not in collisions_set:
-                                seen.add((nx, ny))
-                                q.append((nx, ny))
-                comps.append(comp)
-        comps.sort(key=len, reverse=True)
-        return comps
+    def region_component(reg: dict) -> list[tuple[int, int]]:
+        bounds = tuple(reg[key] for key in ("x", "y", "w", "h"))
+        return sorted(flood(centers[reg["id"]], bounds), key=lambda p: (p[1], p[0]))
 
     region_main_comps: dict[int, list[tuple[int, int]]] = {}
     for reg in REGIONS:
-        region_main_comps[reg["id"]] = region_walkable_components(reg)[0]
+        rid = reg["id"]
+        region_main_comps[rid] = region_component(reg)
+        reachable = set(region_main_comps[rid])
+        for y in range(reg["y"], reg["y"] + reg["h"]):
+            for x in range(reg["x"], reg["x"] + reg["w"]):
+                if idx(x, y) not in collisions_set and (x, y) not in reachable and (x, y) not in protected:
+                    set_tile(x, y, T[walls[rid]], solid=True)
+
+    # The interior of a glacier is a continuous shelf, not a grid of individual boulders.
+    arctic = REGIONS[1]
+    ice = {
+        (x, y) for y in range(arctic["y"], arctic["y"] + arctic["h"])
+        for x in range(arctic["x"], arctic["x"] + arctic["w"]) if data[idx(x, y)] == T["ICE_ROCK"]
+    }
+    for x, y in ice:
+        if all((x + dx, y + dy) in ice for dx, dy in DIRS):
+            set_tile(x, y, T["ICE_SHELF"], solid=True)
+
+    # Add high layers after carving, so removed obstacles cannot leave floating canopies.
+    high_by_base = {T[base]: T[top] for base, top in (
+        ("PINE_TRUNK", "PINE_CANOPY"), ("SNOW_PINE_TRUNK", "SNOW_PINE_CANOPY"),
+        ("RUBY_PILLAR_BASE", "RUBY_PILLAR_TOP"), ("DEAD_TREE_TRUNK", "DEAD_TREE_TOP"),
+    )}
+    for y in range(2, H - 2):
+        for x in range(2, W - 2):
+            base = data[idx(x, y)]  # North-to-south scan has not yet layered this tile.
+            if base in high_by_base and (base == T["RUBY_PILLAR_BASE"] or data[idx(x, y - 1)] != base):
+                if (x, y - 1) not in protected:
+                    add_high_overlay(x, y - 1, high_by_base[base])
 
     def nearest_in_region(rid: int, tx: int, ty: int, avoid: set[tuple[int, int]] | None = None, min_sep: int = 0) -> tuple[int, int]:
-        pts = region_main_comps[rid]
+        pts = (p for p in region_main_comps[rid] if p not in indoor_passage_tiles)
         ordered = sorted(pts, key=lambda p: (p[0] - tx) ** 2 + (p[1] - ty) ** 2)
         if not avoid:
             return ordered[0]
@@ -358,10 +410,7 @@ def main() -> None:
     # 4. Waypoints
     waypoints = []
     waypoint_coords: dict[int, tuple[int, int]] = {}
-    for reg in REGIONS:
-        rid = reg["id"]
-        rcx, rcy = reg["x"] + reg["w"] // 2, reg["y"] + reg["h"] // 2
-        wx, wy = nearest_in_region(rid, rcx, rcy)
+    for rid, (wx, wy) in enumerate(centers):
         waypoint_coords[rid] = (wx, wy)
         waypoints.append({"id": f"wp-reg-{rid}", "regionId": rid, "x": wx, "y": wy})
 
@@ -392,7 +441,7 @@ def main() -> None:
             if bkey == "windmill_marker":
                 candidates = [
                     p for p in region_main_comps[rid]
-                    if 7 <= abs(p[0] - wx) + abs(p[1] - wy) <= 18
+                    if p not in protected and 7 <= abs(p[0] - wx) + abs(p[1] - wy) <= 18
                     and all((p[0] + dx, p[1] + dy) in main_set for dx in range(-2, 3) for dy in range(-2, 3))
                     and all(abs(p[0] - sx) > 5 or abs(p[1] - sy) > 5 for sx, sy in STAGE_WORLD_SPOTS)
                 ]
@@ -420,6 +469,8 @@ def main() -> None:
                     if any(abs(px - lm["x"]) < 9 and abs(py - lm["y"]) < 8 for lm in landmarks if lm["regionId"] == rid):
                         continue
                     if all((px + cx, py + cy) in main_set for cx in range(-1, fw + 2) for cy in range(-1, fh + 2)):
+                        if any((fx, fy) in protected for fx in range(px, px + fw) for fy in range(py, py + fh)):
+                            continue
                         landmarks.append({
                             "key": bkey,
                             "regionId": rid,
@@ -442,7 +493,7 @@ def main() -> None:
                 props.append({"key": "petals", "regionId": rid, "x": pt[0], "y": pt[1], "scaleTiles": 1.6})
 
     for reg in REGIONS:
-        region_main_comps[reg["id"]] = region_walkable_components(reg)[0]
+        region_main_comps[reg["id"]] = region_component(reg)
 
     # 6. World Chests (27), Field Elites (18), Roaming Mobs (108)
     world_chests = []
@@ -487,6 +538,8 @@ def main() -> None:
         for px, py in pts:
             if placed >= 12:
                 break
+            if (px, py) in indoor_passage_tiles:
+                continue
             if abs(px - wx) + abs(py - wy) < 6:
                 continue
             if any(abs(px - ox) + abs(py - oy) < 4 for ox, oy in occupied_features):
@@ -526,6 +579,8 @@ def main() -> None:
         for px, py in pts:
             if placed >= target_cnt:
                 break
+            if (px, py) in protected:
+                continue
             if any(abs(px - ox) + abs(py - oy) < 4 for ox, oy in occupied_features):
                 continue
             if sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (px + dx, py + dy) in main_set) < 4:
@@ -539,29 +594,49 @@ def main() -> None:
             occupied_features.add((px, py))
             placed += 1
 
-    # 8. Continent-wide BFS reachability verification
+    # Match the engine: a locked gate blocks every tile in its footprint.
     start_pt = waypoint_coords[0]
-    q = deque([start_pt])
-    visited = {start_pt}
-    while q:
-        ux, uy = q.popleft()
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nx, ny = ux + dx, uy + dy
-            if 0 <= nx < W and 0 <= ny < H and (nx, ny) not in visited:
-                if idx(nx, ny) not in collisions_set:
-                    visited.add((nx, ny))
-                    q.append((nx, ny))
+    visited = flood(start_pt)
+    for gate in GATES:
+        threshold = gate["unlockAtEpisode"]
+        locked = {tuple(tile) for g in GATES if g["unlockAtEpisode"] >= threshold for tile in g["tiles"]}
+        before_unlock = flood(start_pt, locked=locked)
+        after_unlock = flood(start_pt, locked=locked - {tuple(tile) for tile in gate["tiles"]})
+        assert waypoint_coords[gate["fromRegion"]] in before_unlock, f"Cannot approach {gate['id']}"
+        assert waypoint_coords[gate["toRegion"]] in after_unlock, f"Cannot cross unlocked {gate['id']}"
+        for reg in REGIONS[gate["toRegion"]:]:
+            assert not any(
+                (x, y) in before_unlock
+                for y in range(reg["y"], reg["y"] + reg["h"])
+                for x in range(reg["x"], reg["x"] + reg["w"])
+            ), f"Bypass around {gate['id']} into region {reg['id']}"
 
     for wp in waypoints:
         assert (wp["x"], wp["y"]) in visited, f"Waypoint {wp['id']} unreachable!"
     for sx, sy in STAGE_WORLD_SPOTS:
         assert (sx, sy) in visited, f"Stage worldPos {(sx, sy)} unreachable!"
+        assert (sx, sy + 3) in visited, f"Stage spawn near {(sx, sy)} unreachable!"
     for fe in field_elites:
         assert (fe["x"], fe["y"]) in visited, f"Elite {fe['id']} unreachable!"
     for ch in world_chests:
         assert (ch["x"], ch["y"]) in visited, f"Chest {ch['id']} unreachable!"
     for rm in roaming_mobs:
         assert (rm["x"], rm["y"]) in visited, f"Roaming mob {rm['id']} unreachable!"
+    assert len(visited) + len(collisions_set) == W * H, "Disconnected walkable terrain"
+
+    # Closing only the three-tile cross-section must disconnect the rooms even
+    # in a world with all progression gates open.
+    for rid, passages in INDOOR_PASSAGES.items():
+        cx, cy = centers[rid]
+        for name, (left, top, right, bottom), (ax, ay), (bx, by) in passages:
+            if right - left > bottom - top:
+                cut = {(cx + (left + right) // 2, cy + y) for y in range(top, bottom + 1)}
+            else:
+                cut = {(cx + x, cy + (top + bottom) // 2) for x in range(left, right + 1)}
+            start, end = (cx + ax, cy + ay), (cx + bx, cy + by)
+            assert len(cut) == 3 and cut <= visited, f"Blocked or widened {name}"
+            assert start in visited and end in visited and start not in cut and end not in cut
+            assert end not in flood(start, locked=cut), f"Bypass around {name}"
 
     world_json = {
         "width": W,
@@ -570,6 +645,12 @@ def main() -> None:
         "collisions": sorted(collisions_set),
         "high": manifest["high"],
         "animated": manifest["animated"],
+        "sceneryTiles": {
+            **{T[name]: "water" for name in ("LAKE_WATER_0", "REED_WATER", "SEA_WAVE_0")},
+            **{T[name]: "glass" for name in ("COURT_MARBLE_0", "COURT_MARBLE_1", "GLASS_GLOW_0")},
+            T["CAVE_WALL"]: "caveWall",
+            T["CITADEL_WALL"]: "citadelWall",
+        },
         "data": data,
         "regions": REGIONS,
         "gates": GATES,
@@ -584,7 +665,8 @@ def main() -> None:
     print(
         f"Generated {MAP_OUT}: {W}x{H}, {len(landmarks)} landmarks, {len(props)} props, "
         f"{len(roaming_mobs)} roaming mobs, {len(field_elites)} elites, {len(world_chests)} chests. "
-        f"Reachable continent tiles: {len(visited)}"
+        f"Reachable continent tiles: {len(visited)}; progression verified across all {len(GATES)} gates; "
+        f"verified {sum(map(len, INDOOR_PASSAGES.values()))} indoor chokepoints"
     )
 
 

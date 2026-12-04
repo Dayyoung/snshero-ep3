@@ -64,6 +64,8 @@ const CORE_SPRITES = [
   'forestnpc',
   'desertnpc',
   'lavanpc',
+  'ysela',
+  'hercul_spar',
 ];
 
 const CORE_ITEMS = [

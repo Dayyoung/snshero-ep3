@@ -202,6 +202,7 @@ export class BrowserQuestEngine {
   private viewportW = 800;
   private viewportH = 600;
   private dpr = 1;
+  private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // Input & Auto state
   private joystickVec = { x: 0, y: 0 };
@@ -865,7 +866,7 @@ export class BrowserQuestEngine {
       id: this.nextId(`story-npc-ep${safeEp}`),
       kind: 'npc',
       name: npcName,
-      spriteId: stage.npc.spriteId,
+      spriteId: stage.npc.spriteOverride ?? stage.npc.spriteId,
       npcKind: stage.npc.spriteId,
       gridX: npcPos.x,
       gridY: npcPos.y,
@@ -950,7 +951,7 @@ export class BrowserQuestEngine {
           id: this.nextId(`mob-${spec.kind}`),
           kind: 'mob',
           name: mobName,
-          spriteId: spec.kind,
+          spriteId: spec.spriteOverride ?? spec.kind,
           mobKind: spec.kind,
           gridX: pos.x,
           gridY: pos.y,
@@ -2979,6 +2980,37 @@ export class BrowserQuestEngine {
   // Pixel Canvas Renderer (Open-World Tiles + Gates + Companions + Skill VFX + Guidance)
   // =========================================================================
 
+  private drawRegionAtmosphere(ctx: CanvasRenderingContext2D, time: number, camX: number, camY: number): void {
+    if (!this.started) return;
+    const region = this.currentRegionId;
+    const w = this.viewportW;
+    const h = this.viewportH;
+    if (region === 3 || region === 6 || region === 8) {
+      const x = (this.player.x + 8) * this.zoom;
+      const y = (this.player.y + 8) * this.zoom;
+      const radius = Math.max(160, Math.min(420, Math.max(w, h) * 0.50));
+      const light = ctx.createRadialGradient(x, y, 30 * this.zoom, x, y, radius);
+      light.addColorStop(0, region === 6 ? 'rgba(176, 26, 55, 0.17)' : 'rgba(115, 81, 158, 0.06)');
+      light.addColorStop(1, region === 6 ? 'rgba(56, 5, 24, 0.32)' : 'rgba(4, 5, 18, 0.64)');
+      ctx.fillStyle = light;
+      ctx.fillRect(camX, camY, w, h);
+    } else if (region === 1 && time > 0) {
+      const gust = 0.5 + 0.5 * Math.sin(time / 780);
+      const bands = Math.min(54, Math.max(24, Math.round(w * h / 19000)));
+      const u = Math.max(1, Math.round(this.zoom));
+      for (let i = 0; i < bands; i++) {
+        const near = i % 3 === 0;
+        const speed = near ? 0.37 : 0.20;
+        const x = camX + Math.round((i * 293.79 + time * speed + gust * 18) % (w + 28)) - 14;
+        const y = camY + Math.round((i * 137.53 + time * speed * 0.36) % (h + 12)) - 6;
+        const length = (near ? 5 + Math.round(gust * 4) : 3) * u;
+        ctx.fillStyle = near ? 'rgba(236, 250, 255, 0.72)' : 'rgba(163, 215, 238, 0.52)';
+        ctx.fillRect(x, y, length, u);
+        ctx.fillRect(x + length - u, y + u, u * 2, u);
+      }
+    }
+  }
+
   private render(now: number): void {
     if (!this.ctx || !this.canvas) return;
     const ctx = this.ctx;
@@ -3001,6 +3033,7 @@ export class BrowserQuestEngine {
     const tilesheet = this.assets.tilesheet;
     const tilesetCols = Math.max(1, Math.floor(tilesheet.width / TILE_SIZE));
     const world = this.assets.world;
+    const sceneTime = this.reducedMotion.matches ? 0 : now;
 
     ctx.save();
     ctx.translate(-camPxX, -camPxY);
@@ -3025,7 +3058,7 @@ export class BrowserQuestEngine {
           const animDef = world.animated[String(tid)];
           if (animDef && animDef.l > 1) {
             const delay = animDef.d || 160;
-            const offset = Math.floor(now / delay) % animDef.l;
+            const offset = Math.floor(sceneTime / delay + (gx * 2 + gy) / 3) % animDef.l;
             tileId += offset;
           }
 
@@ -3049,8 +3082,39 @@ export class BrowserQuestEngine {
         } else if (typeof raw === 'number' && raw > 0) {
           drawOne(raw);
         }
+        const scenery = world.sceneryTiles?.[typeof raw === 'number' ? raw : raw[0]];
+        if (!scenery) continue;
+        const px = gx * tilePx;
+        const py = gy * tilePx;
+        const u = tilePx / 16;
+        if (scenery === 'water') {
+          // Foam sits on the water side of the coast and never covers the path.
+          const wave = (sceneTime / 220 + gx * 0.31 + gy * 0.43) % 6;
+          const inset = (1 + Math.floor(wave / 2)) * u;
+          const span = (6 + (gx + gy) % 6) * u;
+          ctx.fillStyle = wave < 4 ? '#76bfc9' : '#407e93';
+          if (gy > 0 && !this.collisionGrid[cellIdx - this.width]) ctx.fillRect(px + 2 * u, py + inset, span, u);
+          if (gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width]) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
+          if (gx > 0 && !this.collisionGrid[cellIdx - 1]) ctx.fillRect(px + inset, py + 3 * u, u, span);
+          if (gx < this.width - 1 && !this.collisionGrid[cellIdx + 1]) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
+        } else if (scenery === 'glass' && !this.collisionGrid[cellIdx]) {
+          // Oblique stained-glass bands continue across neighboring floor tiles.
+          const stripe = (gx * 2 + gy + 10) % 18;
+          if (stripe < 4) {
+            ctx.fillStyle = stripe < 2 ? 'rgba(235, 65, 98, 0.21)' : 'rgba(254, 153, 127, 0.13)';
+            ctx.fillRect(px, py, tilePx, tilePx);
+          }
+        } else if (scenery !== 'glass' && gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width]) {
+          // The south-facing cut gets a lit lip and a cast shadow on the floor.
+          ctx.fillStyle = scenery === 'caveWall' ? '#504b71' : '#6b475d';
+          ctx.fillRect(px, py + 11 * u, tilePx, u);
+          ctx.fillStyle = 'rgba(7, 6, 16, 0.68)';
+          ctx.fillRect(px, py + 12 * u, tilePx, 4 * u);
+        }
       }
     }
+
+    this.drawRegionAtmosphere(ctx, sceneTime, camPxX, camPxY);
 
     // Draw Sealed Gates (pulsing crimson/gold rune barrier)
     const gatePulse = 0.45 + Math.sin(now / 190) * 0.18;
@@ -3538,56 +3602,6 @@ export class BrowserQuestEngine {
 
     ctx.restore();
 
-    // Dungeon / Cave / Citadel / Marsh atmospheric torchlight vignette
-    if (this.started && (this.currentRegionId === 3 || this.currentRegionId >= 6)) {
-      const pScrX = (this.player.x + 8) * this.zoom - camPxX;
-      const pScrY = (this.player.y + 8) * this.zoom - camPxY;
-      const flicker = Math.sin(now / 160) * 6;
-      const outerR = Math.max(this.viewportW, this.viewportH) * 0.62 + flicker;
-      const innerR = Math.max(48, 34 * this.zoom + flicker * 0.5);
-      const grad = ctx.createRadialGradient(pScrX, pScrY, innerR, pScrX, pScrY, outerR);
-      if (this.currentRegionId === 3) {
-        grad.addColorStop(0, 'rgba(255, 196, 110, 0.06)');
-        grad.addColorStop(0.55, 'rgba(8, 10, 22, 0.14)');
-        grad.addColorStop(1, 'rgba(5, 7, 16, 0.52)');
-      } else if (this.currentRegionId === 7) {
-        grad.addColorStop(0, 'rgba(130, 220, 160, 0.03)');
-        grad.addColorStop(0.6, 'rgba(8, 20, 12, 0.10)');
-        grad.addColorStop(1, 'rgba(6, 16, 10, 0.24)');
-      } else {
-        grad.addColorStop(0, 'rgba(255, 130, 80, 0.05)');
-        grad.addColorStop(0.58, 'rgba(28, 6, 10, 0.14)');
-        grad.addColorStop(1, 'rgba(24, 5, 8, 0.36)');
-      }
-      ctx.save();
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, this.viewportW, this.viewportH);
-      ctx.restore();
-    }
-
-    // Subtle biome pixel particles (snowflakes / embers / fireflies - zero fog overlay)
-    if (this.started) {
-      const pColor =
-        this.currentRegionId <= 1
-          ? 'rgba(240, 249, 255, 0.72)'
-          : this.currentRegionId === 2 || this.currentRegionId === 6 || this.currentRegionId === 8
-            ? 'rgba(253, 224, 71, 0.65)'
-            : 'rgba(110, 231, 183, 0.65)';
-      const pSize = Math.max(2, Math.round(this.zoom * 1.1));
-      ctx.save();
-      ctx.fillStyle = pColor;
-      for (let i = 0; i < 22; i++) {
-        const seed = i * 97.31;
-        const driftX = (seed * 13 + now * (0.015 + (i % 3) * 0.006)) % this.viewportW;
-        const driftY =
-          this.currentRegionId <= 1
-            ? (seed * 19 + now * (0.025 + (i % 4) * 0.008)) % this.viewportH
-            : (this.viewportH - ((seed * 19 + now * (0.018 + (i % 4) * 0.006)) % this.viewportH));
-        const sway = Math.sin(now / 700 + i) * 8;
-        ctx.fillRect(Math.round(driftX + sway), Math.round(driftY), pSize, pSize);
-      }
-      ctx.restore();
-    }
 
     // Off-screen Main Quest (!) Directional Arrow Indicator (screen space)
     const goalScrX = (obj.goalX + 0.5) * tilePx - camPxX;
