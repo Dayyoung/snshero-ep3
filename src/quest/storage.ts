@@ -10,10 +10,12 @@ export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
     weapon: 'sword1',
     armor: 'clotharmor',
     currentStage: 0,
-    highestUnlockedStage: 4,
+    highestUnlockedStage: 0,
     clearedStages: [],
     unlockedChronicles: [],
     collectedRelics: [],
+    openedChests: [],
+    defeatedElites: [],
     hp: 80,
     killsByKind: {},
     totalKills: 0,
@@ -54,8 +56,8 @@ export function loadQuestSave(): QuestSaveData | null {
           : 0,
       highestUnlockedStage:
         typeof parsed.highestUnlockedStage === 'number'
-          ? Math.max(4, Math.min(40, Math.floor(parsed.highestUnlockedStage)))
-          : 4,
+          ? Math.max(0, Math.min(40, Math.floor(parsed.highestUnlockedStage)))
+          : 0,
       clearedStages: Array.isArray(parsed.clearedStages)
         ? parsed.clearedStages.filter((n): n is number => typeof n === 'number' && (n === 0 || (n >= 4 && n <= 40)))
         : [],
@@ -65,6 +67,14 @@ export function loadQuestSave(): QuestSaveData | null {
       collectedRelics: Array.isArray(parsed.collectedRelics)
         ? parsed.collectedRelics.filter((c): c is string => typeof c === 'string')
         : [],
+      openedChests: Array.isArray(parsed.openedChests)
+        ? parsed.openedChests.filter((c): c is string => typeof c === 'string')
+        : [],
+      defeatedElites: Array.isArray(parsed.defeatedElites)
+        ? parsed.defeatedElites.filter((c): c is string => typeof c === 'string')
+        : [],
+      playerX: typeof parsed.playerX === 'number' ? parsed.playerX : undefined,
+      playerY: typeof parsed.playerY === 'number' ? parsed.playerY : undefined,
       killsByKind: parsed.killsByKind && typeof parsed.killsByKind === 'object' ? parsed.killsByKind : {},
       blessings: {
         ...base.blessings!,

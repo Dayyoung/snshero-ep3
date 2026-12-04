@@ -11,6 +11,8 @@ export type ZoneId =
   | 'lavaland'
   | 'boss';
 
+export type CompanionId = 'celia' | 'ignis' | 'grimli';
+
 export type WeaponKind =
   | 'sword1'
   | 'sword2'
@@ -134,6 +136,8 @@ export interface StoryStageDef {
   stageInChapter: number; // 0 for prologue, 1..5 for chapters 1..8
   stageType: StageType;
   zone: ZoneId;
+  regionId: number; // 0..8 open-world region
+  worldPos: { x: number; y: number }; // Open-world landmark coordinate
   arenaBounds: { x: number; y: number; w: number; h: number };
   npc: StoryNpcDef;
   waves: StageWaveDef[];
@@ -168,86 +172,71 @@ export interface StoryChronicleDef {
   lines: StoryNpcDialogueLine[];
 }
 
-export interface DoorDef {
-  x: number;
-  y: number;
-  p?: number;
-  tcx?: number;
-  tcy?: number;
-  to: 'u' | 'd' | 'l' | 'r';
-  tx: number;
-  ty: number;
-}
-
-export interface CheckpointDef {
+export interface WorldRegionDef {
   id: number;
+  zone: ZoneId;
+  nameKo: string;
+  nameEn: string;
   x: number;
   y: number;
   w: number;
   h: number;
-  s?: number;
+  color: string;
+  episodes: number[];
 }
 
-export interface MusicAreaDef {
+export interface WorldGateDef {
+  id: string;
+  fromRegion: number;
+  toRegion: number;
+  unlockAtEpisode: number;
+  nameKo: string;
+  nameEn: string;
+  tiles: Array<[number, number]>;
+  sealCol?: number;
+  sealRow?: number;
+}
+
+export interface WorldWaypointDef {
+  id: string;
+  regionId: number;
   x: number;
   y: number;
-  w: number;
-  h: number;
-  id: ZoneId;
 }
 
-export interface WorldClientData {
+export interface FieldEliteDef {
+  id: string;
+  regionId: number;
+  x: number;
+  y: number;
+  mobKind: MobKind;
+  nameKo: string;
+  nameEn: string;
+  quoteKo: string;
+  quoteEn: string;
+}
+
+export interface WorldChestDef {
+  id: string;
+  regionId: number;
+  x: number;
+  y: number;
+  items: number[];
+}
+
+export interface OpenWorldMapData {
   width: number;
   height: number;
   tilesize: number;
   collisions: number[];
-  blocking?: number[];
-  plateau?: number[];
   high: number[];
   animated: Record<string, { l: number; d?: number }>;
   data: Array<number | number[]>;
-  doors: DoorDef[];
-  checkpoints: CheckpointDef[];
-  musicAreas: MusicAreaDef[];
-}
-
-export interface RoamingAreaDef {
-  id: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  type: MobKind;
-  nb: number;
-}
-
-export interface ChestAreaDef {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  i: number[];
-  tx: number;
-  ty: number;
-}
-
-export interface StaticChestDef {
-  x: number;
-  y: number;
-  i: number[];
-}
-
-export interface WorldServerData {
-  width: number;
-  height: number;
-  tilesize: number;
-  collisions: number[];
-  doors: DoorDef[];
-  checkpoints: CheckpointDef[];
-  roamingAreas: RoamingAreaDef[];
-  chestAreas: ChestAreaDef[];
-  staticChests: StaticChestDef[];
-  staticEntities: Record<string, string>;
+  regions: WorldRegionDef[];
+  gates: WorldGateDef[];
+  waypoints: WorldWaypointDef[];
+  fieldElites: FieldEliteDef[];
+  worldChests: WorldChestDef[];
 }
 
 export interface SpriteAnimationMeta {
@@ -303,10 +292,16 @@ export interface CharacterActor {
   talkIndex?: number;
   isDyingAnim?: boolean;
   dyingAnimTimer?: number;
-  // Story Campaign & Co-op extensions
+  // Story Campaign & Open-World extensions
   isStoryNpc?: boolean;
   storyNpcTalked?: boolean;
   isStageBoss?: boolean;
+  isFieldElite?: boolean;
+  eliteId?: string;
+  eliteQuoteKo?: string;
+  eliteQuoteEn?: string;
+  lastQuoteAt?: number;
+  regionId?: number;
   mobSlotKey?: string;
   bossCutoutUrl?: string;
   peerId?: string;
@@ -314,6 +309,35 @@ export interface CharacterActor {
   targetY?: number;
   lastSeenAt?: number;
   spawnGraceUntil?: number;
+}
+
+export interface CompanionActor {
+  id: CompanionId;
+  nameKo: string;
+  nameEn: string;
+  spriteId: string;
+  x: number;
+  y: number;
+  gridX: number;
+  gridY: number;
+  orientation: Orientation;
+  animState: 'idle' | 'walk' | 'atk';
+  animFrame: number;
+  animTimer: number;
+  lastSkillAt: number;
+  skillCooldownMs: number;
+  skillVfx: 'vfx_celia_gust' | 'vfx_ignis_flame' | 'vfx_grimli_axe';
+  atkBonus: number;
+}
+
+export interface ActiveSkillVfx {
+  id: string;
+  vfxId: 'vfx_celia_gust' | 'vfx_ignis_flame' | 'vfx_grimli_axe' | 'vfx_kadan_slash';
+  x: number;
+  y: number;
+  createdAt: number;
+  durationMs: number;
+  frames: number;
 }
 
 export interface GroundItem {
@@ -334,8 +358,8 @@ export interface ChestEntity {
   items: number[];
   opened: boolean;
   respawnAt: number | null;
-  isAreaChest?: boolean;
-  chestAreaIdx?: number;
+  worldChestId?: string;
+  regionId?: number;
 }
 
 export interface FloatingText {
@@ -400,6 +424,10 @@ export interface QuestSaveData {
   clearedStages: number[];
   unlockedChronicles: number[];
   collectedRelics: string[];
+  openedChests?: string[];
+  defeatedElites?: string[];
+  playerX?: number;
+  playerY?: number;
   hp: number;
   killsByKind: Record<string, number>;
   totalKills: number;
@@ -435,9 +463,36 @@ export interface StageClearBanner {
   chronicleUnlocked?: { episode: number; titleKo: string; titleEn: string } | null;
   nextStage: number | null;
   coopAllies: number;
+  unlockedGateNameKo?: string | null;
+  unlockedGateNameEn?: string | null;
 }
 
 export type CoopTransportState = 'CONNECTING' | 'LIVE_GLOBAL' | 'LIVE_LOCAL' | 'OFFLINE';
+
+export interface HudRegionSummary {
+  id: number;
+  nameKo: string;
+  nameEn: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: string;
+  episodes: number[];
+  unlocked: boolean;
+}
+
+export interface HudGateSummary {
+  id: string;
+  fromRegion: number;
+  toRegion: number;
+  unlockAtEpisode: number;
+  nameKo: string;
+  nameEn: string;
+  x: number;
+  y: number;
+  unlocked: boolean;
+}
 
 export interface HudSnapshot {
   ready: boolean;
@@ -451,6 +506,8 @@ export interface HudSnapshot {
   zone: ZoneId;
   gridX: number;
   gridY: number;
+  mapWidth: number;
+  mapHeight: number;
   invincibleRemainingMs: number;
   isDead: boolean;
   totalKills: number;
@@ -465,9 +522,24 @@ export interface HudSnapshot {
   blessingLevel: number;
   nextBlessingKills: number;
   autoObjective: { en: string; ko: string } | null;
-  // SNSHero Story Campaign HUD fields
+  // SNSHero Open-World Story Campaign HUD fields
   currentStage: number;
   currentChapter: number;
+  currentRegionId: number;
+  currentRegionNameKo: string;
+  currentRegionNameEn: string;
+  activeCompanions: CompanionId[];
+  questTargetPos: { x: number; y: number };
+  unlockedGateCount: number;
+  totalGateCount: number;
+  openedChestCount: number;
+  totalChestCount: number;
+  defeatedEliteCount: number;
+  totalEliteCount: number;
+  worldRegions: HudRegionSummary[];
+  worldGates: HudGateSummary[];
+  worldChestsSummary: Array<{ id: string; x: number; y: number; opened: boolean }>;
+  worldElitesSummary: Array<{ id: string; x: number; y: number; defeated: boolean; nameKo: string; nameEn: string }>;
   stageTitleKo: string;
   stageTitleEn: string;
   stageType: StageType;

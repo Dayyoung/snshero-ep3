@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Award, BookOpen, Bot, Check, ChevronLeft, ChevronRight, Lock, MessageCircle, Play, RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
+import { Award, BookOpen, Bot, Check, ChevronLeft, ChevronRight, Compass, Lock, Map as MapIcon, MessageCircle, Play, RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
 import type { QuestUIStrings } from '../i18n';
 import {
   RELIC_BY_CODE,
@@ -428,6 +428,7 @@ interface CampaignMapModalProps {
   strings: QuestUIStrings;
   hud: HudSnapshot;
   onSelectStage: (episode: number) => void;
+  onFastTravelRegion?: (regionId: number) => void;
   onClose: () => void;
 }
 
@@ -436,14 +437,55 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
   strings,
   hud,
   onSelectStage,
+  onFastTravelRegion,
   onClose,
 }) => {
-  const [selectedChapter, setSelectedChapter] = useState<number>(hud.currentChapter || 0);
+  // -2: World Map (default), -1: Past Chronicles, 0..8: Chapter tabs
+  const [selectedChapter, setSelectedChapter] = useState<number>(-2);
   const [readingChronicle, setReadingChronicle] = useState<StoryChronicleDef | null>(null);
   const clearedSet = new Set(hud.clearedStages);
   const unlockedChroniclesSet = new Set(hud.unlockedChronicles || []);
   const chapterDef = STORY_CHAPTERS.find((c) => c.chapter === selectedChapter) || STORY_CHAPTERS[0];
   const playableTotalCount = 38; // EP 0 + EP 4..40
+
+  // Compute S-curve continental guidance polyline from Kadan -> Quest (!) Target
+  const routePoints = React.useMemo(() => {
+    const pts: Array<{ x: number; y: number }> = [{ x: hud.gridX, y: hud.gridY }];
+    const regions = hud.worldRegions || [];
+    const targetReg =
+      regions.find(
+        (r) =>
+          hud.questTargetPos.x >= r.x &&
+          hud.questTargetPos.x < r.x + r.w &&
+          hud.questTargetPos.y >= r.y &&
+          hud.questTargetPos.y < r.y + r.h,
+      ) || regions[hud.currentChapter];
+    const startId = hud.currentRegionId;
+    const endId = targetReg ? targetReg.id : startId;
+    if (startId !== endId && regions.length > 0) {
+      const step = startId < endId ? 1 : -1;
+      for (let rid = startId; rid !== endId; rid += step) {
+        const cur = regions.find((r) => r.id === rid);
+        const nxt = regions.find((r) => r.id === rid + step);
+        if (cur) pts.push({ x: cur.x + cur.w / 2, y: cur.y + cur.h / 2 });
+        if (cur && nxt) {
+          const gate = hud.worldGates.find(
+            (g) =>
+              (g.fromRegion === cur.id && g.toRegion === nxt.id) ||
+              (g.toRegion === cur.id && g.fromRegion === nxt.id),
+          );
+          if (gate) pts.push({ x: gate.x, y: gate.y });
+        }
+      }
+      if (targetReg) {
+        pts.push({ x: targetReg.x + targetReg.w / 2, y: targetReg.y + targetReg.h / 2 });
+      }
+    }
+    pts.push({ x: hud.questTargetPos.x, y: hud.questTargetPos.y });
+    return pts;
+  }, [hud.gridX, hud.gridY, hud.questTargetPos, hud.currentRegionId, hud.currentChapter, hud.worldRegions, hud.worldGates]);
+
+  const routePathAttr = routePoints.map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
     <div
@@ -476,8 +518,22 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
             </p>
           </div>
 
-          {/* Chapter Tabs (0..8 + Past Chronicles 1~3) */}
+          {/* Tabs: World Map + Chapter 0..8 + Past Chronicles 1~3 */}
           <div className="flex gap-1.5 overflow-x-auto border-b-2 border-[#b5ad94] bg-[#cec7b0]/70 px-3 py-2">
+            <button
+              type="button"
+              data-testid="quest-chapter-tab-worldmap"
+              onClick={() => {
+                setSelectedChapter(-2);
+                setReadingChronicle(null);
+              }}
+              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-extrabold ${
+                selectedChapter === -2 ? 'bq-btn-emerald' : 'bq-btn-stone'
+              }`}
+            >
+              <MapIcon className="h-4 w-4 text-amber-300" />
+              <span>{strings.worldMapTab}</span>
+            </button>
             {STORY_CHAPTERS.map((ch) => {
               const active = ch.chapter === selectedChapter;
               const chTitle = ch.chapter === 0 ? 'EP 0' : `CH ${ch.chapter}`;
@@ -515,9 +571,264 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
             </button>
           </div>
 
-          {/* Content Area: Past Chronicles (EP 1~3) OR Chapter Stages */}
+          {/* Content Area: World Map (-2) OR Past Chronicles (-1) OR Chapter Stages (0..8) */}
           <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
-            {selectedChapter === -1 ? (
+            {selectedChapter === -2 ? (
+              <div data-testid="quest-world-map-view" className="space-y-2.5">
+                <div className="bq-row flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px]">
+                  <div className="flex items-center gap-1.5 font-extrabold text-[#231f1a]">
+                    <Compass className="h-4 w-4 text-[#b6841c]" />
+                    <span>
+                      {lang === 'ko' ? hud.currentRegionNameKo : hud.currentRegionNameEn}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#3d372d]">
+                    <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                      {strings.worldMapLegendGateOpen} {hud.unlockedGateCount}/{hud.totalGateCount}
+                    </span>
+                    <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                      {strings.worldMapLegendChest} {hud.openedChestCount}/{hud.totalChestCount}
+                    </span>
+                    <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                      {strings.worldMapLegendElite} {hud.defeatedEliteCount}/{hud.totalEliteCount}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Interactive Seamless Open-World SVG Map */}
+                <div className="relative overflow-hidden rounded border-2 border-[#231e19] bg-[#111827] p-1">
+                  <svg
+                    viewBox="0 0 192 144"
+                    className="block h-auto w-full select-none"
+                    data-testid="quest-world-map-svg"
+                  >
+                    <defs>
+                      <marker
+                        id="quest-arrow-head"
+                        viewBox="0 0 10 10"
+                        refX="7"
+                        refY="5"
+                        markerWidth="4"
+                        markerHeight="4"
+                        orient="auto-start-reverse"
+                      >
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
+                      </marker>
+                    </defs>
+
+                    {/* 9 Seamless Continent Regions */}
+                    {hud.worldRegions.map((reg) => {
+                      const isCurrent = reg.id === hud.currentRegionId;
+                      const label = lang === 'ko' ? reg.nameKo : reg.nameEn;
+                      const shortLabel = label.split('·')[0].slice(0, 12);
+                      return (
+                        <g
+                          key={reg.id}
+                          data-testid={`quest-map-region-${reg.id}`}
+                          className={reg.unlocked && onFastTravelRegion ? 'cursor-pointer' : ''}
+                          onClick={() => {
+                            if (reg.unlocked && onFastTravelRegion) {
+                              onFastTravelRegion(reg.id);
+                              onClose();
+                            }
+                          }}
+                        >
+                          <rect
+                            x={reg.x}
+                            y={reg.y}
+                            width={reg.w}
+                            height={reg.h}
+                            rx={2}
+                            fill={reg.color}
+                            fillOpacity={reg.unlocked ? 0.32 : 0.12}
+                            stroke={isCurrent ? '#facc15' : reg.unlocked ? '#e2e8f0' : '#475569'}
+                            strokeWidth={isCurrent ? 1.8 : 0.9}
+                          />
+                          {/* Inner cross roads */}
+                          <line
+                            x1={reg.x + 2}
+                            y1={reg.y + reg.h / 2}
+                            x2={reg.x + reg.w - 2}
+                            y2={reg.y + reg.h / 2}
+                            stroke="#cbd5e1"
+                            strokeOpacity={0.22}
+                            strokeWidth={1.2}
+                          />
+                          <line
+                            x1={reg.x + reg.w / 2}
+                            y1={reg.y + 2}
+                            x2={reg.x + reg.w / 2}
+                            y2={reg.y + reg.h - 2}
+                            stroke="#cbd5e1"
+                            strokeOpacity={0.22}
+                            strokeWidth={1.2}
+                          />
+                          <text
+                            x={reg.x + reg.w / 2}
+                            y={reg.y + 8}
+                            textAnchor="middle"
+                            fontSize="4.6"
+                            fontWeight="800"
+                            fill={reg.unlocked ? '#f8fafc' : '#94a3b8'}
+                          >
+                            {reg.id === 0 ? 'EP 0' : `CH ${reg.id}`} · {shortLabel}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {/* 8 Continental Gates / Bridges */}
+                    {hud.worldGates.map((g) => (
+                      <g key={g.id} data-testid={`quest-map-gate-${g.id}`}>
+                        <circle
+                          cx={g.x}
+                          cy={g.y}
+                          r={3.2}
+                          fill={g.unlocked ? '#22c55e' : '#ef4444'}
+                          stroke="#0f172a"
+                          strokeWidth={0.9}
+                        />
+                        {!g.unlocked && (
+                          <text
+                            x={g.x}
+                            y={g.y + 1.3}
+                            textAnchor="middle"
+                            fontSize="3.4"
+                            fontWeight="900"
+                            fill="#ffffff"
+                          >
+                            🔒
+                          </text>
+                        )}
+                      </g>
+                    ))}
+
+                    {/* Unopened World Chests */}
+                    {hud.worldChestsSummary
+                      .filter((c) => !c.opened)
+                      .map((c) => (
+                        <rect
+                          key={c.id}
+                          x={c.x - 1.3}
+                          y={c.y - 1.3}
+                          width={2.6}
+                          height={2.6}
+                          fill="#fbbf24"
+                          stroke="#1e293b"
+                          strokeWidth={0.5}
+                        />
+                      ))}
+
+                    {/* Alive Field Elites */}
+                    {hud.worldElitesSummary
+                      .filter((e) => !e.defeated)
+                      .map((e) => (
+                        <polygon
+                          key={e.id}
+                          points={`${e.x},${e.y - 2} ${e.x + 2},${e.y} ${e.x},${e.y + 2} ${e.x - 2},${e.y}`}
+                          fill="#c084fc"
+                          stroke="#1e293b"
+                          strokeWidth={0.5}
+                        />
+                      ))}
+
+                    {/* Main Quest (!) Guidance Route Polyline */}
+                    <polyline
+                      data-testid="quest-worldmap-route"
+                      points={routePathAttr}
+                      fill="none"
+                      stroke="#facc15"
+                      strokeWidth={1.6}
+                      strokeDasharray="3 2"
+                      markerEnd="url(#quest-arrow-head)"
+                    />
+
+                    {/* Main Quest (!) Objective Marker */}
+                    <g data-testid="quest-worldmap-target">
+                      <circle
+                        cx={hud.questTargetPos.x}
+                        cy={hud.questTargetPos.y}
+                        r={5}
+                        fill="#f59e0b"
+                        stroke="#231e19"
+                        strokeWidth={1.1}
+                      />
+                      <text
+                        x={hud.questTargetPos.x}
+                        y={hud.questTargetPos.y + 2.2}
+                        textAnchor="middle"
+                        fontSize="6.5"
+                        fontWeight="900"
+                        fill="#ffffff"
+                      >
+                        !
+                      </text>
+                    </g>
+
+                    {/* Kadan Current Position Marker */}
+                    <g data-testid="quest-worldmap-player">
+                      <circle
+                        cx={hud.gridX}
+                        cy={hud.gridY}
+                        r={4.2}
+                        fill="#38bdf8"
+                        stroke="#ffffff"
+                        strokeWidth={1.2}
+                      />
+                    </g>
+                  </svg>
+                </div>
+
+                {/* Map Legend & Quest Action */}
+                <div className="bq-row flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[10px] font-bold">
+                  <div className="flex flex-wrap items-center gap-2.5 text-[#231f1a]">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="inline-block h-2.5 w-2.5 rounded-full border border-white bg-[#38bdf8]" />
+                      {strings.worldMapLegendPlayer}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex h-3 w-3 items-center justify-center rounded-full bg-[#f59e0b] text-[8px] font-black text-white">
+                        !
+                      </span>
+                      {strings.worldMapLegendQuest}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="inline-block h-0.5 w-4 border-b-2 border-dashed border-[#ca8a04]" />
+                      {strings.worldMapLegendPath}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
+                      {strings.worldMapLegendGateLocked}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="inline-block h-2.5 w-2.5 bg-[#fbbf24]" />
+                      {strings.worldMapLegendChest}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="inline-block h-2.5 w-2.5 rotate-45 bg-[#c084fc]" />
+                      {strings.worldMapLegendElite}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-[11px] font-semibold text-[#4a4337]">
+                    {strings.worldMapFastTravelHint}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="quest-worldmap-goto-quest"
+                    onClick={() => onSelectStage(hud.currentStage)}
+                    className="bq-btn-red flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-black"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>
+                      EP {hud.currentStage} · {lang === 'ko' ? hud.stageTitleKo : hud.stageTitleEn}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            ) : selectedChapter === -1 ? (
               readingChronicle ? (
                 <div data-testid="quest-chronicle-reader" className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -841,6 +1152,19 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
         <p className="bq-row mt-2.5 px-3 py-2 text-xs font-bold leading-relaxed text-[#231f1a]">
           “{ment}”
         </p>
+
+        {(banner.unlockedGateNameKo || banner.unlockedGateNameEn) && (
+          <div
+            data-testid="quest-unlocked-gate-card"
+            className="bq-row-active mt-2.5 flex items-center justify-center gap-2 px-3 py-2 text-xs font-black text-[#15623f]"
+          >
+            <Compass className="h-4 w-4 shrink-0" />
+            <span>
+              {strings.gateUnlockedBanner}:{' '}
+              {lang === 'ko' ? banner.unlockedGateNameKo : banner.unlockedGateNameEn}
+            </span>
+          </div>
+        )}
 
         {chron && (
           <div

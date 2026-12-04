@@ -16,6 +16,7 @@ import type {
 
 export const PORTRAITS = {
   kadan: '/hs-assets/upper-hd/041_Kadan.webp',
+  celia: '/hs-assets/upper-hd/062_Celia.webp',
   aleksandar: '/hs-assets/upper-hd/050_Aleksandar.webp',
   hercul: '/hs-assets/upper-hd/049_Hercul.webp',
   grimli: '/hs-assets/upper-hd/074_Grimli.webp',
@@ -456,18 +457,39 @@ export const STORY_CHAPTERS: StoryChapterDef[] = [
   },
 ];
 
-// Verified walkable arena rectangles in public/quest-assets/maps/world_client.json
-const BIOME_ARENAS: Record<number, { zone: ZoneId; arenaBounds: { x: number; y: number; w: number; h: number } }> = {
-  0: { zone: 'village', arenaBounds: { x: 29, y: 199, w: 20, h: 16 } },
-  1: { zone: 'village', arenaBounds: { x: 29, y: 199, w: 20, h: 16 } },
-  2: { zone: 'desert', arenaBounds: { x: 32, y: 117, w: 20, h: 16 } },
-  3: { zone: 'cave', arenaBounds: { x: 138, y: 219, w: 26, h: 22 } },
-  4: { zone: 'beach', arenaBounds: { x: 50, y: 267, w: 20, h: 16 } },
-  5: { zone: 'beach', arenaBounds: { x: 50, y: 267, w: 20, h: 16 } },
-  6: { zone: 'lavaland', arenaBounds: { x: 11, y: 11, w: 24, h: 18 } },
-  7: { zone: 'forest', arenaBounds: { x: 52, y: 163, w: 20, h: 16 } },
-  8: { zone: 'boss', arenaBounds: { x: 140, y: 52, w: 24, h: 20 } },
+// Open-World Region Centers & Bounds (192x144 seamless continent)
+const BIOME_ARENAS: Record<
+  number,
+  { zone: ZoneId; regionId: number; center: { x: number; y: number }; arenaBounds: { x: number; y: number; w: number; h: number } }
+> = {
+  0: { zone: 'village', regionId: 0, center: { x: 32, y: 120 }, arenaBounds: { x: 2, y: 98, w: 60, h: 44 } },
+  1: { zone: 'village', regionId: 1, center: { x: 96, y: 120 }, arenaBounds: { x: 66, y: 98, w: 60, h: 44 } },
+  2: { zone: 'desert', regionId: 2, center: { x: 160, y: 120 }, arenaBounds: { x: 130, y: 98, w: 60, h: 44 } },
+  3: { zone: 'cave', regionId: 3, center: { x: 160, y: 72 }, arenaBounds: { x: 130, y: 50, w: 60, h: 44 } },
+  4: { zone: 'beach', regionId: 4, center: { x: 96, y: 72 }, arenaBounds: { x: 66, y: 50, w: 60, h: 44 } },
+  5: { zone: 'beach', regionId: 5, center: { x: 32, y: 72 }, arenaBounds: { x: 2, y: 50, w: 60, h: 44 } },
+  6: { zone: 'lavaland', regionId: 6, center: { x: 32, y: 24 }, arenaBounds: { x: 2, y: 2, w: 60, h: 44 } },
+  7: { zone: 'forest', regionId: 7, center: { x: 96, y: 24 }, arenaBounds: { x: 66, y: 2, w: 60, h: 44 } },
+  8: { zone: 'boss', regionId: 8, center: { x: 160, y: 24 }, arenaBounds: { x: 130, y: 2, w: 60, h: 44 } },
 };
+
+function computeStageWorldPos(chapter: number, stageInChapter: number): { x: number; y: number } {
+  const b = BIOME_ARENAS[chapter] || BIOME_ARENAS[1];
+  const { x: cx, y: cy } = b.center;
+  if (chapter === 0) return { x: cx, y: cy + 2 };
+  if (chapter === 1) {
+    return stageInChapter <= 4 ? { x: cx - 10, y: cy } : { x: cx + 10, y: cy };
+  }
+  const offsets: Record<number, [number, number]> = {
+    1: [-12, 0],
+    2: [0, -10],
+    3: [12, 0],
+    4: [0, 10],
+    5: [0, 0],
+  };
+  const [ox, oy] = offsets[stageInChapter] || [0, 0];
+  return { x: cx + ox, y: cy + oy };
+}
 
 interface RawEpisodeBlueprint {
   episode: number;
@@ -1666,6 +1688,8 @@ export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
     stageInChapter,
     stageType,
     zone: arena.zone,
+    regionId: arena.regionId,
+    worldPos: computeStageWorldPos(chapter, stageInChapter),
     arenaBounds: arena.arenaBounds,
     npc: {
       spriteId: safeNpcSprite,

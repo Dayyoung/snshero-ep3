@@ -52,12 +52,13 @@ const MQTT_BROKERS = [
   'wss://broker.hivemq.com:8884/mqtt',
 ];
 
-const TOPIC_PREFIX = 'snshero/quest/v2';
+const TOPIC_PREFIX = 'snshero/quest/v3';
+const OPENWORLD_TOPIC = `${TOPIC_PREFIX}/openworld`;
 
 const COOP_STORAGE_KEYS = {
-  BASE_PEER_ID: 'quest_coop_peer_id_v2',
-  SESSION_PEER_ID: 'quest_coop_session_peer_id_v2',
-  TAB_LOCKS: 'quest_coop_tab_locks_v2',
+  BASE_PEER_ID: 'quest_coop_peer_id_v3',
+  SESSION_PEER_ID: 'quest_coop_session_peer_id_v3',
+  TAB_LOCKS: 'quest_coop_tab_locks_v3',
 };
 
 function makeId(prefix: string): string {
@@ -150,7 +151,7 @@ export class QuestCoopNetwork {
 
     if (typeof BroadcastChannel !== 'undefined') {
       try {
-        this.bc = new BroadcastChannel('snshero_quest_coop_v2');
+        this.bc = new BroadcastChannel('snshero_quest_coop_v3');
         this.bc.onmessage = (ev) => {
           if (ev?.data && typeof ev.data === 'object') {
             this.handleIncoming(ev.data as CoopWirePacket);
@@ -249,17 +250,13 @@ export class QuestCoopNetwork {
     }
   }
 
-  private stageTopic(stageId: number): string {
-    return `${TOPIC_PREFIX}/stage/${stageId}`;
+  private stageTopic(_stageId: number): string {
+    return OPENWORLD_TOPIC;
   }
 
-  private subscribeStageTopic(stageId: number): void {
-    const topic = this.stageTopic(stageId);
-    if (this.subscribedTopic && this.subscribedTopic !== topic && this.mqttClient?.connected) {
-      try {
-        this.mqttClient.unsubscribe(this.subscribedTopic);
-      } catch {}
-    }
+  private subscribeStageTopic(_stageId: number): void {
+    const topic = OPENWORLD_TOPIC;
+    if (this.subscribedTopic === topic && this.mqttClient?.connected) return;
     this.subscribedTopic = topic;
     if (this.mqttClient?.connected) {
       try {
@@ -269,9 +266,6 @@ export class QuestCoopNetwork {
   }
 
   public joinStage(stageId: number): void {
-    if (this.currentStageId !== null && this.currentStageId !== stageId) {
-      this.leaveStage();
-    }
     this.currentStageId = stageId;
     this.subscribeStageTopic(stageId);
   }
@@ -380,7 +374,7 @@ export class QuestCoopNetwork {
   private handleIncoming(pkt: CoopWirePacket): void {
     if (!pkt || !pkt.pktId || pkt.senderId === this.peerId) return;
     if (!this.markSeen(pkt.pktId)) return;
-    if (this.currentStageId === null || pkt.stageId !== this.currentStageId) return;
+    if (this.currentStageId === null) return;
 
     if (pkt.type === 'PEER_STATE') {
       this.handlers.onPeerState(pkt.state);

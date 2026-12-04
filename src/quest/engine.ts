@@ -31,18 +31,20 @@ import {
   getStoryStage,
 } from './storyCampaign';
 import type {
+  ActiveSkillVfx,
   ArmorKind,
   BossCutinBanner,
   CharacterActor,
   ChestEntity,
   ChoiceOption,
   ChoicePrompt,
+  CompanionActor,
+  CompanionId,
   CoopTransportState,
   FloatingText,
   GroundItem,
   HudSnapshot,
   ItemKind,
-  MobKind,
   Orientation,
   PlayerBlessings,
   QuestLang,
@@ -51,6 +53,8 @@ import type {
   StageClearBanner,
   StoryStageDef,
   WeaponKind,
+  WorldGateDef,
+  WorldRegionDef,
   ZoneId,
 } from './types';
 
@@ -74,6 +78,58 @@ interface PendingLootChoice {
   fromChest?: boolean;
 }
 
+interface TrailSample {
+  x: number;
+  y: number;
+  orientation: Orientation;
+}
+
+const COMPANION_ORDER: Array<{
+  id: CompanionId;
+  unlockStage: number;
+  nameKo: string;
+  nameEn: string;
+  spriteId: string;
+  cooldownMs: number;
+  skillVfx: CompanionActor['skillVfx'];
+  atkBonus: number;
+  color: string;
+}> = [
+  {
+    id: 'celia',
+    unlockStage: 4,
+    nameKo: '셀리아',
+    nameEn: 'Celia',
+    spriteId: 'companion_celia',
+    cooldownMs: 2100,
+    skillVfx: 'vfx_celia_gust',
+    atkBonus: 2,
+    color: '#34d399',
+  },
+  {
+    id: 'ignis',
+    unlockStage: 5,
+    nameKo: '이그니스',
+    nameEn: 'Ignis',
+    spriteId: 'companion_ignis',
+    cooldownMs: 2500,
+    skillVfx: 'vfx_ignis_flame',
+    atkBonus: 3,
+    color: '#fb923c',
+  },
+  {
+    id: 'grimli',
+    unlockStage: 6,
+    nameKo: '그림리',
+    nameEn: 'Grimli',
+    spriteId: 'companion_grimli',
+    cooldownMs: 2900,
+    skillVfx: 'vfx_grimli_axe',
+    atkBonus: 5,
+    color: '#facc15',
+  },
+];
+
 export class BrowserQuestEngine {
   private assets: LoadedQuestAssets;
   private audio: QuestAudioManager;
@@ -85,14 +141,21 @@ export class BrowserQuestEngine {
   private width: number;
   private height: number;
   private collisionGrid: Uint8Array;
+  private gateBlockedSet = new Set<number>();
   private highSet: Set<number>;
 
   private player: CharacterActor;
-  private mobs: CharacterActor[] = [];
+  private companions: CompanionActor[] = [];
+  private kadanTrail: TrailSample[] = [];
+  private debugUnlockAllCompanions = false;
+
+  private questMobs: CharacterActor[] = [];
+  private eliteMobs: CharacterActor[] = [];
   private npcs: CharacterActor[] = [];
   private peers = new Map<string, CharacterActor>();
   private items: GroundItem[] = [];
   private chests: ChestEntity[] = [];
+  private activeVfxs: ActiveSkillVfx[] = [];
   private floatingTexts: FloatingText[] = [];
   private bubbles: SpeechBubble[] = [];
 
@@ -101,10 +164,8 @@ export class BrowserQuestEngine {
   private started = false;
   private autoPlay = false;
 
-  // Story Stage Campaign State
+  // Story Campaign State
   private currentStageDef: StoryStageDef;
-  private arenaWalkableTiles: Array<{ x: number; y: number }> = [];
-  private arenaWalkableSet = new Set<number>();
   private currentWaveIndex = 0;
   private currentWaveTotalMobs = 0;
   private stageCleared = false;
@@ -122,7 +183,7 @@ export class BrowserQuestEngine {
   private toastMessage: string | null = null;
   private toastTimer = 0;
 
-  // Choice Popup state (Blessings / Loot / NPC)
+  // Choice Popup state
   private activeChoice: ChoicePrompt | null = null;
   private pendingLootChoice: PendingLootChoice | null = null;
   private activeNpcId: string | null = null;
@@ -142,9 +203,9 @@ export class BrowserQuestEngine {
   private lastRegenAt = 0;
   private lastSaveAt = 0;
   private lastAutoThinkAt = 0;
-  private unreachableUntil = new Map<string, number>();
   private lastAutoPos = { x: -1, y: -1, since: 0 };
   private lastZone: ZoneId = 'village';
+  private currentRegionId = 0;
   private pendingLootTargetId: string | null = null;
   private pendingChestTargetId: string | null = null;
   private pendingNpcTargetId: string | null = null;
@@ -171,22 +232,15 @@ export class BrowserQuestEngine {
     this.autoPlay = initialAutoPlay;
     this.onHudUpdate = onHudUpdate;
 
-    const wc = assets.worldClient;
-    this.width = wc.width;
-    this.height = wc.height;
+    const w = assets.world;
+    this.width = w.width;
+    this.height = w.height;
     this.collisionGrid = new Uint8Array(this.width * this.height);
-    this.highSet = new Set(wc.high);
+    this.highSet = new Set(w.high);
 
-    for (const idx of wc.collisions) {
+    for (const idx of w.collisions) {
       if (idx >= 0 && idx < this.collisionGrid.length) {
         this.collisionGrid[idx] = 1;
-      }
-    }
-    if (wc.blocking) {
-      for (const idx of wc.blocking) {
-        if (idx >= 0 && idx < this.collisionGrid.length) {
-          this.collisionGrid[idx] = 1;
-        }
       }
     }
 
@@ -197,10 +251,22 @@ export class BrowserQuestEngine {
     if (!this.save.blessings) {
       this.save.blessings = { atkSpeedBonus: 0, moveSpeedBonus: 0, bonusMaxHp: 0, dmgReductionPct: 0 };
     }
+    if (!this.save.openedChests) this.save.openedChests = [];
+    if (!this.save.defeatedElites) this.save.defeatedElites = [];
+
     this.relicBonuses = computeRelicBonuses(this.save.collectedRelics);
+    this.refreshGateCollisions();
 
     const armorLevel = getArmorLevel(this.save.armor);
     const maxHp = this.computePlayerMaxHp(armorLevel);
+
+    this.currentStageDef = getStoryStage(this.save.currentStage);
+    const startPt =
+      typeof this.save.playerX === 'number' &&
+      typeof this.save.playerY === 'number' &&
+      this.isWalkable(this.save.playerX, this.save.playerY)
+        ? { x: this.save.playerX, y: this.save.playerY }
+        : this.findNearestWalkableTile(this.currentStageDef.worldPos.x, this.currentStageDef.worldPos.y + 3);
 
     this.player = {
       id: 'player',
@@ -208,10 +274,10 @@ export class BrowserQuestEngine {
       name: this.save.playerName || defaultName,
       spriteId: this.save.armor,
       weaponId: this.save.weapon,
-      gridX: 38,
-      gridY: 207,
-      x: 38 * TILE_SIZE,
-      y: 207 * TILE_SIZE,
+      gridX: startPt.x,
+      gridY: startPt.y,
+      x: startPt.x * TILE_SIZE,
+      y: startPt.y * TILE_SIZE,
       orientation: 'down',
       animState: 'idle',
       animFrame: 0,
@@ -228,11 +294,9 @@ export class BrowserQuestEngine {
       isDead: false,
       deathTimer: 0,
       respawnAt: 0,
-      spawnX: 38,
-      spawnY: 207,
+      spawnX: startPt.x,
+      spawnY: startPt.y,
     };
-
-    this.currentStageDef = getStoryStage(this.save.currentStage);
 
     this.coop = new QuestCoopNetwork({
       onPeerState: (state) => this.handlePeerState(state),
@@ -250,7 +314,13 @@ export class BrowserQuestEngine {
     this.coop.connect();
     this.coopTransport = this.coop.getTransportState();
 
-    this.loadStage(this.save.currentStage, false);
+    this.initOpenWorldEntities();
+    this.syncCompanions(false);
+    this.loadStage(this.save.currentStage, false, false);
+  }
+
+  private get allMobs(): CharacterActor[] {
+    return [...this.questMobs, ...this.eliteMobs];
   }
 
   private computePlayerMaxHp(armorLevel: number): number {
@@ -270,10 +340,381 @@ export class BrowserQuestEngine {
   }
 
   // =========================================================================
-  // Stage Initialization & Wave Spawning
+  // Open-World Regions, Gates, World Chests & Field Elites
   // =========================================================================
 
-  public loadStage(episode: number, persist = true): void {
+  private isGateUnlocked(gate: WorldGateDef): boolean {
+    return this.save.highestUnlockedStage >= gate.unlockAtEpisode;
+  }
+
+  private refreshGateCollisions(): void {
+    this.gateBlockedSet.clear();
+    for (const gate of this.assets.world.gates) {
+      if (this.isGateUnlocked(gate)) continue;
+      for (const [gx, gy] of gate.tiles) {
+        if (gx >= 0 && gy >= 0 && gx < this.width && gy < this.height) {
+          this.gateBlockedSet.add(gy * this.width + gx);
+        }
+      }
+    }
+  }
+
+  public isWalkable(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
+    const idx = y * this.width + x;
+    return this.collisionGrid[idx] === 0 && !this.gateBlockedSet.has(idx);
+  }
+
+  private findNearestWalkableTile(
+    targetX: number,
+    targetY: number,
+    occupied: Array<{ x: number; y: number }> = [],
+  ): { x: number; y: number } {
+    const occSet = new Set(occupied.map((p) => `${p.x},${p.y}`));
+    const clampX = Math.max(1, Math.min(this.width - 2, Math.round(targetX)));
+    const clampY = Math.max(1, Math.min(this.height - 2, Math.round(targetY)));
+    if (this.isWalkable(clampX, clampY) && !occSet.has(`${clampX},${clampY}`)) {
+      return { x: clampX, y: clampY };
+    }
+    const visited = new Set<number>([clampY * this.width + clampX]);
+    const queue: Array<{ x: number; y: number }> = [{ x: clampX, y: clampY }];
+    let steps = 0;
+    while (queue.length > 0 && steps < 800) {
+      const cur = queue.shift()!;
+      steps += 1;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const nx = cur.x + dx;
+        const ny = cur.y + dy;
+        if (nx < 1 || ny < 1 || nx >= this.width - 1 || ny >= this.height - 1) continue;
+        const key = ny * this.width + nx;
+        if (visited.has(key)) continue;
+        visited.add(key);
+        if (this.isWalkable(nx, ny) && !occSet.has(`${nx},${ny}`)) {
+          return { x: nx, y: ny };
+        }
+        queue.push({ x: nx, y: ny });
+      }
+    }
+    return { x: clampX, y: clampY };
+  }
+
+  private getRegionAt(gx: number, gy: number): WorldRegionDef {
+    for (const reg of this.assets.world.regions) {
+      if (gx >= reg.x && gx < reg.x + reg.w && gy >= reg.y && gy < reg.y + reg.h) {
+        return reg;
+      }
+    }
+    // Nearest region fallback (when standing on a bridge/gate)
+    let best = this.assets.world.regions[0];
+    let bestDist = Infinity;
+    for (const reg of this.assets.world.regions) {
+      const cx = reg.x + reg.w / 2;
+      const cy = reg.y + reg.h / 2;
+      const d = Math.hypot(gx - cx, gy - cy);
+      if (d < bestDist) {
+        bestDist = d;
+        best = reg;
+      }
+    }
+    return best;
+  }
+
+  private updateCurrentRegion(): void {
+    const reg = this.getRegionAt(this.player.gridX, this.player.gridY);
+    if (reg.id !== this.currentRegionId) {
+      this.currentRegionId = reg.id;
+      this.lastZone = reg.zone;
+      this.audio.setZone(reg.zone);
+      this.player.spawnX = reg.x + Math.floor(reg.w / 2);
+      this.player.spawnY = reg.y + Math.floor(reg.h / 2);
+      if (this.started) {
+        const name = this.lang === 'ko' ? reg.nameKo : reg.nameEn;
+        this.showToast(name);
+      }
+    }
+  }
+
+  private initOpenWorldEntities(): void {
+    const openedSet = new Set(this.save.openedChests || []);
+    const defeatedSet = new Set(this.save.defeatedElites || []);
+
+    this.chests = this.assets.world.worldChests.map((wc) => ({
+      id: wc.id,
+      worldChestId: wc.id,
+      regionId: wc.regionId,
+      gridX: wc.x,
+      gridY: wc.y,
+      items: wc.items,
+      opened: openedSet.has(wc.id),
+      respawnAt: null,
+    }));
+
+    this.eliteMobs = [];
+    for (const fe of this.assets.world.fieldElites) {
+      if (defeatedSet.has(fe.id)) continue;
+      const props = MOB_PROPERTIES[fe.mobKind] || MOB_PROPERTIES.goblin;
+      const hp = Math.round(props.hp * 1.45);
+      const pos = this.findNearestWalkableTile(fe.x, fe.y);
+      this.eliteMobs.push({
+        id: `elite-${fe.id}`,
+        kind: 'mob',
+        name: this.lang === 'ko' ? fe.nameKo : fe.nameEn,
+        spriteId: fe.mobKind,
+        mobKind: fe.mobKind,
+        gridX: pos.x,
+        gridY: pos.y,
+        x: pos.x * TILE_SIZE,
+        y: pos.y * TILE_SIZE,
+        orientation: 'down',
+        animState: 'idle',
+        animFrame: 0,
+        animTimer: Math.random() * 400,
+        hp,
+        maxHp: hp,
+        armorLevel: props.armor + 1,
+        weaponLevel: Math.max(1, props.weapon + 1),
+        lastAttackTime: 0,
+        hitFlashUntil: 0,
+        invincibleUntil: 0,
+        targetId: null,
+        path: [],
+        isDead: false,
+        deathTimer: 0,
+        respawnAt: 0,
+        spawnX: pos.x,
+        spawnY: pos.y,
+        aggroRange: 6,
+        isFieldElite: true,
+        eliteId: fe.id,
+        eliteQuoteKo: fe.quoteKo,
+        eliteQuoteEn: fe.quoteEn,
+        lastQuoteAt: 0,
+        regionId: fe.regionId,
+        mobSlotKey: fe.id,
+        spawnGraceUntil: Date.now() + 500,
+      });
+    }
+  }
+
+  // =========================================================================
+  // Companions (1-Column Follow Chain: Kadan -> Celia -> Ignis -> Grimli)
+  // =========================================================================
+
+  private syncCompanions(announceNew: boolean): void {
+    const strings = getQuestStrings(this.lang);
+    const prevIds = new Set(this.companions.map((c) => c.id));
+    const unlockedDefs = COMPANION_ORDER.filter(
+      (def) => this.debugUnlockAllCompanions || this.save.highestUnlockedStage >= def.unlockStage,
+    );
+
+    const nextList: CompanionActor[] = [];
+    for (let i = 0; i < unlockedDefs.length; i++) {
+      const def = unlockedDefs[i];
+      const existing = this.companions.find((c) => c.id === def.id);
+      if (existing) {
+        nextList.push(existing);
+        continue;
+      }
+      const offsetPx = (i + 1) * 18;
+      const cx = Math.max(TILE_SIZE, this.player.x - offsetPx * (this.player.orientation === 'right' ? 1 : 0));
+      const cy = Math.max(TILE_SIZE, this.player.y + (this.player.orientation === 'right' ? 0 : offsetPx * 0.6));
+      const comp: CompanionActor = {
+        id: def.id,
+        nameKo: def.nameKo,
+        nameEn: def.nameEn,
+        spriteId: def.spriteId,
+        x: cx,
+        y: cy,
+        gridX: Math.round(cx / TILE_SIZE),
+        gridY: Math.round(cy / TILE_SIZE),
+        orientation: this.player.orientation,
+        animState: 'idle',
+        animFrame: 0,
+        animTimer: i * 100,
+        lastSkillAt: 0,
+        skillCooldownMs: def.cooldownMs,
+        skillVfx: def.skillVfx,
+        atkBonus: def.atkBonus,
+      };
+      nextList.push(comp);
+      if (announceNew && !prevIds.has(def.id)) {
+        const cName = this.lang === 'ko' ? def.nameKo : def.nameEn;
+        this.showToast(strings.companionJoinedToast.replace('{name}', cName));
+      }
+    }
+    this.companions = nextList;
+  }
+
+  private resetTrailAroundPlayer(): void {
+    this.kadanTrail = [];
+    for (let i = 0; i <= 40; i++) {
+      this.kadanTrail.push({
+        x: this.player.x,
+        y: this.player.y + i * 2,
+        orientation: 'up',
+      });
+    }
+    for (let i = 0; i < this.companions.length; i++) {
+      const c = this.companions[i];
+      c.x = this.player.x;
+      c.y = Math.min((this.height - 2) * TILE_SIZE, this.player.y + (i + 1) * 18);
+      c.gridX = Math.round(c.x / TILE_SIZE);
+      c.gridY = Math.round(c.y / TILE_SIZE);
+      c.orientation = this.player.orientation;
+      c.animState = 'idle';
+    }
+  }
+
+  private recordPlayerTrail(): void {
+    const head = this.kadanTrail[0];
+    if (!head || Math.hypot(this.player.x - head.x, this.player.y - head.y) >= 2) {
+      this.kadanTrail.unshift({
+        x: this.player.x,
+        y: this.player.y,
+        orientation: this.player.orientation,
+      });
+      if (this.kadanTrail.length > 260) {
+        this.kadanTrail.length = 260;
+      }
+    }
+  }
+
+  private sampleTrailAtDistance(targetDistPx: number): TrailSample {
+    if (this.kadanTrail.length === 0) {
+      return { x: this.player.x, y: this.player.y + targetDistPx, orientation: this.player.orientation };
+    }
+    let acc = 0;
+    for (let i = 0; i < this.kadanTrail.length - 1; i++) {
+      const a = this.kadanTrail[i];
+      const b = this.kadanTrail[i + 1];
+      const seg = Math.hypot(b.x - a.x, b.y - a.y);
+      if (acc + seg >= targetDistPx && seg > 0.001) {
+        const t = (targetDistPx - acc) / seg;
+        return {
+          x: a.x + (b.x - a.x) * t,
+          y: a.y + (b.y - a.y) * t,
+          orientation: a.orientation,
+        };
+      }
+      acc += seg;
+    }
+    return this.kadanTrail[this.kadanTrail.length - 1];
+  }
+
+  private updateCompanions(dt: number, now: number): void {
+    if (this.companions.length === 0) return;
+
+    // 1. 1-column leader-follower chain: Kadan -> Celia -> Ignis -> Grimli
+    const followGapPx = 18;
+    const speedBonus = 1 + this.getBlessings().moveSpeedBonus + this.relicBonuses.speedBonus;
+    const maxFollowStep = 7.2 * speedBonus * TILE_SIZE * dt;
+    for (let i = 0; i < this.companions.length; i++) {
+      const comp = this.companions[i];
+      const leader = i === 0 ? this.player : this.companions[i - 1];
+      const dx = leader.x - comp.x;
+      const dy = leader.y - comp.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > followGapPx + 1.5) {
+        const pull = Math.min(dist - followGapPx, maxFollowStep);
+        comp.x += (dx / dist) * pull;
+        comp.y += (dy / dist) * pull;
+        comp.gridX = Math.round(comp.x / TILE_SIZE);
+        comp.gridY = Math.round(comp.y / TILE_SIZE);
+        comp.orientation = orientationFromDelta(dx, dy, comp.orientation);
+        if (comp.animState !== 'atk') comp.animState = 'walk';
+      } else {
+        comp.orientation = leader.orientation;
+        if (comp.animState === 'walk') comp.animState = 'idle';
+      }
+    }
+
+    // 2. Combat skill support
+    if (this.player.isDead) return;
+    const candidates = this.allMobs.filter(
+      (m) =>
+        !m.isDead &&
+        (m.id === this.player.targetId ||
+          m.targetId === this.player.id ||
+          (!m.isFieldElite && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 6) ||
+          (m.isFieldElite && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 4)),
+    );
+    if (candidates.length === 0) return;
+
+    candidates.sort(
+      (a, b) =>
+        manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
+        manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
+    );
+    const primaryTarget = candidates[0];
+
+    for (const comp of this.companions) {
+      if (now - comp.lastSkillAt < comp.skillCooldownMs) continue;
+      const def = COMPANION_ORDER.find((d) => d.id === comp.id)!;
+      comp.lastSkillAt = now;
+      comp.orientation = orientationFromDelta(
+        primaryTarget.x - comp.x,
+        primaryTarget.y - comp.y,
+        comp.orientation,
+      );
+      comp.animState = 'atk';
+      comp.animFrame = 0;
+      comp.animTimer = 0;
+
+      // Spawn skill pixel VFX
+      this.activeVfxs.push({
+        id: this.nextId('vfx'),
+        vfxId: comp.skillVfx,
+        x: primaryTarget.x - 8,
+        y: primaryTarget.y - 8,
+        createdAt: now,
+        durationMs: 420,
+        frames: 6,
+      });
+
+      const baseDmg = Math.max(
+        3,
+        Math.round(calcDamage(this.player.weaponLevel, primaryTarget.armorLevel, this.relicBonuses.atkBonus) * 0.55) +
+          comp.atkBonus,
+      );
+
+      if (comp.id === 'ignis') {
+        // Ignis flame splashes nearby foes within 2 tiles of primaryTarget
+        const splashTargets = candidates.filter(
+          (m) => manhattan(m.gridX, m.gridY, primaryTarget.gridX, primaryTarget.gridY) <= 2,
+        );
+        for (const st of splashTargets) {
+          this.applyCompanionDamage(st, baseDmg, def.color, now);
+        }
+      } else {
+        this.applyCompanionDamage(primaryTarget, baseDmg, def.color, now);
+      }
+    }
+  }
+
+  private applyCompanionDamage(target: CharacterActor, dmg: number, color: string, now: number): void {
+    if (target.isDead) return;
+    target.hp = Math.max(0, target.hp - dmg);
+    target.hitFlashUntil = now + 180;
+    if (!target.targetId) target.targetId = this.player.id;
+    this.pushFloatingText(target.x + 8, target.y - 8, `-${dmg}`, color, now);
+    if (target.mobSlotKey) {
+      this.coop.broadcastAttack(target.mobSlotKey, dmg, this.player.name);
+    }
+    if (target.hp <= 0) {
+      this.handleDeath(target, true, now);
+    }
+  }
+
+  // =========================================================================
+  // Stage / Quest Initialization & Wave Spawning (Open-World Non-Isolated)
+  // =========================================================================
+
+  public loadStage(episode: number, persist = true, teleportPlayer = true): void {
     let safeEp = Math.max(0, Math.min(40, Math.floor(episode || 0)));
     if (safeEp >= 1 && safeEp <= 3) safeEp = 4;
     const stage = getStoryStage(safeEp);
@@ -291,39 +732,35 @@ export class BrowserQuestEngine {
     this.pendingChestTargetId = null;
     this.pendingLootTargetId = null;
     this.pendingNpcTargetId = null;
-    this.unreachableUntil.clear();
-    this.mobs = [];
+    this.questMobs = [];
     this.npcs = [];
-    this.items = [];
-    this.chests = [];
     this.floatingTexts = [];
     this.bubbles = [];
-    this.peers.clear();
 
-    this.computeArenaWalkableComponent(stage.arenaBounds);
+    if (teleportPlayer) {
+      const playerSpawn = this.findNearestWalkableTile(stage.worldPos.x, stage.worldPos.y + 3);
+      this.player.gridX = playerSpawn.x;
+      this.player.gridY = playerSpawn.y;
+      this.player.x = playerSpawn.x * TILE_SIZE;
+      this.player.y = playerSpawn.y * TILE_SIZE;
+      this.player.spawnX = playerSpawn.x;
+      this.player.spawnY = playerSpawn.y;
+      this.player.path = [];
+      this.player.targetId = null;
+      this.player.isDead = false;
+      this.player.isDyingAnim = false;
+      this.player.animState = 'idle';
+      this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+      this.player.hp = this.player.maxHp;
+      this.lastAutoPos = { x: playerSpawn.x, y: playerSpawn.y, since: Date.now() };
+      this.resetTrailAroundPlayer();
+      this.centerCameraImmediate();
+    }
 
-    const b = stage.arenaBounds;
-    const playerSpawn = this.findBestArenaTile(
-      Math.floor(b.x + b.w / 2),
-      Math.floor(b.y + b.h * 0.72),
-    );
-    this.player.gridX = playerSpawn.x;
-    this.player.gridY = playerSpawn.y;
-    this.player.x = playerSpawn.x * TILE_SIZE;
-    this.player.y = playerSpawn.y * TILE_SIZE;
-    this.player.spawnX = playerSpawn.x;
-    this.player.spawnY = playerSpawn.y;
-    this.player.path = [];
-    this.player.targetId = null;
-    this.player.isDead = false;
-    this.player.isDyingAnim = false;
-    this.player.animState = 'idle';
-    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
-    this.player.hp = this.player.maxHp;
-    this.lastAutoPos = { x: playerSpawn.x, y: playerSpawn.y, since: Date.now() };
-
-    // Spawn 1 Required Story NPC with `!` marker 2 tiles from player
-    const npcPos = this.findArenaTileNear(playerSpawn.x + 2, playerSpawn.y - 1, [playerSpawn]);
+    // Spawn 1 Required Story NPC with `!` marker near stage.worldPos
+    const npcPos = this.findNearestWalkableTile(stage.worldPos.x + 2, stage.worldPos.y - 1, [
+      { x: this.player.gridX, y: this.player.gridY },
+    ]);
     const npcName = this.lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn;
     this.npcs.push({
       id: this.nextId(`story-npc-ep${safeEp}`),
@@ -356,133 +793,19 @@ export class BrowserQuestEngine {
       talkIndex: 0,
       isStoryNpc: true,
       storyNpcTalked: false,
+      regionId: stage.regionId,
     });
 
-    // Spawn 1 stage supply chest on the left/right flank
-    const chestPos = this.findArenaTileNear(
-      Math.floor(b.x + b.w * 0.24),
-      Math.floor(b.y + b.h * 0.52),
-      [playerSpawn, npcPos],
-    );
-    const chestItems = this.buildStageChestItems(stage);
-    this.chests.push({
-      id: this.nextId('stage-chest'),
-      gridX: chestPos.x,
-      gridY: chestPos.y,
-      items: chestItems,
-      opened: false,
-      respawnAt: null,
-    });
-
-    this.lastZone = stage.zone;
-    this.audio.setZone(stage.zone);
+    this.updateCurrentRegion();
     this.spawnWave(0);
 
     this.coop.joinStage(safeEp);
     this.broadcastSelfState(true);
-    this.centerCameraImmediate();
 
     if (persist) {
       this.persistSave(true);
     }
     this.emitHud();
-  }
-
-  private buildStageChestItems(stage: StoryStageDef): number[] {
-    // 35=flask, 36=burger, 38=firepotion, plus stage-appropriate gear
-    const itemToEntityId: Partial<Record<ItemKind, number>> = {};
-    for (const [eid, k] of Object.entries(ENTITY_ID_TO_ITEM)) {
-      itemToEntityId[k] = Number(eid);
-    }
-    const list = [35, 36];
-    if (stage.recommendedArmor && itemToEntityId[stage.recommendedArmor]) {
-      list.unshift(itemToEntityId[stage.recommendedArmor]!);
-    }
-    if (stage.recommendedWeapon && itemToEntityId[stage.recommendedWeapon]) {
-      list.unshift(itemToEntityId[stage.recommendedWeapon]!);
-    }
-    return list;
-  }
-
-  private computeArenaWalkableComponent(bounds: { x: number; y: number; w: number; h: number }): void {
-    this.arenaWalkableTiles = [];
-    this.arenaWalkableSet.clear();
-
-    const minX = Math.max(1, bounds.x);
-    const minY = Math.max(1, bounds.y);
-    const maxX = Math.min(this.width - 2, bounds.x + bounds.w - 1);
-    const maxY = Math.min(this.height - 2, bounds.y + bounds.h - 1);
-
-    const visited = new Set<number>();
-    let bestComp: Array<{ x: number; y: number }> = [];
-
-    for (let y = minY; y <= maxY; y++) {
-      for (let x = minX; x <= maxX; x++) {
-        const idx = y * this.width + x;
-        if (this.collisionGrid[idx] !== 0 || visited.has(idx)) continue;
-        const comp: Array<{ x: number; y: number }> = [];
-        const queue: Array<{ x: number; y: number }> = [{ x, y }];
-        visited.add(idx);
-        while (queue.length > 0) {
-          const cur = queue.shift()!;
-          comp.push(cur);
-          for (const [dx, dy] of [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-          ]) {
-            const nx = cur.x + dx;
-            const ny = cur.y + dy;
-            if (nx < minX || nx > maxX || ny < minY || ny > maxY) continue;
-            const nIdx = ny * this.width + nx;
-            if (this.collisionGrid[nIdx] === 0 && !visited.has(nIdx)) {
-              visited.add(nIdx);
-              queue.push({ x: nx, y: ny });
-            }
-          }
-        }
-        if (comp.length > bestComp.length) {
-          bestComp = comp;
-        }
-      }
-    }
-
-    this.arenaWalkableTiles = bestComp;
-    for (const pt of bestComp) {
-      this.arenaWalkableSet.add(pt.y * this.width + pt.x);
-    }
-  }
-
-  private findBestArenaTile(targetX: number, targetY: number): { x: number; y: number } {
-    if (this.arenaWalkableTiles.length === 0) {
-      return { x: targetX, y: targetY };
-    }
-    let best = this.arenaWalkableTiles[0];
-    let bestDist = Infinity;
-    for (const pt of this.arenaWalkableTiles) {
-      const d = manhattan(pt.x, pt.y, targetX, targetY);
-      if (d < bestDist) {
-        bestDist = d;
-        best = pt;
-      }
-    }
-    return best;
-  }
-
-  private findArenaTileNear(
-    targetX: number,
-    targetY: number,
-    occupied: Array<{ x: number; y: number }>,
-  ): { x: number; y: number } {
-    const occSet = new Set(occupied.map((p) => `${p.x},${p.y}`));
-    const sorted = [...this.arenaWalkableTiles].sort(
-      (a, b) => manhattan(a.x, a.y, targetX, targetY) - manhattan(b.x, b.y, targetX, targetY),
-    );
-    for (const pt of sorted) {
-      if (!occSet.has(`${pt.x},${pt.y}`)) return pt;
-    }
-    return this.findBestArenaTile(targetX, targetY);
   }
 
   private spawnWave(waveIdx: number): void {
@@ -491,25 +814,26 @@ export class BrowserQuestEngine {
     if (!wave) return;
 
     this.currentWaveIndex = waveIdx;
-    this.mobs = [];
+    this.questMobs = [];
     const occupied: Array<{ x: number; y: number }> = [
       { x: this.player.gridX, y: this.player.gridY },
       ...this.npcs.map((n) => ({ x: n.gridX, y: n.gridY })),
       ...this.chests.map((c) => ({ x: c.gridX, y: c.gridY })),
     ];
 
-    const b = stage.arenaBounds;
+    const wp = stage.worldPos;
     let slotCounter = 0;
     let waveBossSpec: { name: string; title: string; quote: string; cutoutUrl: string } | null = null;
 
     for (const spec of wave.mobs) {
       for (let i = 0; i < spec.count; i++) {
-        const spreadX = Math.floor(b.x + b.w * (0.25 + ((slotCounter * 0.23) % 0.55)));
-        const spreadY = Math.floor(b.y + b.h * (spec.isBoss ? 0.25 : 0.34 + ((slotCounter % 3) * 0.08)));
-        let pos = this.findArenaTileNear(spreadX, spreadY, occupied);
-        // Ensure mobs don't spawn right on top of player
+        const angle = (slotCounter * 1.15) % (Math.PI * 2);
+        const radius = spec.isBoss ? 4 : 3 + (slotCounter % 4);
+        const rawX = Math.round(wp.x + Math.cos(angle) * radius);
+        const rawY = Math.round(wp.y + Math.sin(angle) * radius);
+        let pos = this.findNearestWalkableTile(rawX, rawY, occupied);
         if (manhattan(pos.x, pos.y, this.player.gridX, this.player.gridY) <= 2) {
-          pos = this.findArenaTileNear(b.x + Math.floor(b.w / 2), b.y + 2, occupied);
+          pos = this.findNearestWalkableTile(wp.x + 4, wp.y - 4, occupied);
         }
         occupied.push(pos);
 
@@ -553,23 +877,18 @@ export class BrowserQuestEngine {
           spawnY: pos.y,
           aggroRange: Math.max(6, props.aggroRange),
           isStageBoss: Boolean(spec.isBoss),
-          mobSlotKey: `w${waveIdx}_m${slotCounter}`,
+          regionId: stage.regionId,
+          mobSlotKey: `ep${stage.episode}_w${waveIdx}_m${slotCounter}`,
           bossCutoutUrl: spec.bossCutoutUrl,
           spawnGraceUntil: Date.now() + 400,
         };
-        this.mobs.push(actor);
+        this.questMobs.push(actor);
 
         if (spec.isBoss && spec.bossCutoutUrl && !waveBossSpec) {
           waveBossSpec = {
             name: mobName,
-            title:
-              this.lang === 'ko'
-                ? spec.bossTitleKo || ''
-                : spec.bossTitleEn || '',
-            quote:
-              this.lang === 'ko'
-                ? spec.bossQuoteKo || ''
-                : spec.bossQuoteEn || '',
+            title: this.lang === 'ko' ? spec.bossTitleKo || '' : spec.bossTitleEn || '',
+            quote: this.lang === 'ko' ? spec.bossQuoteKo || '' : spec.bossQuoteEn || '',
             cutoutUrl: spec.bossCutoutUrl,
           };
         }
@@ -577,22 +896,13 @@ export class BrowserQuestEngine {
       }
     }
 
-    this.currentWaveTotalMobs = this.mobs.length;
+    this.currentWaveTotalMobs = this.questMobs.length;
 
     if (waveBossSpec) {
       this.bossCutin = waveBossSpec;
       this.bossCutinTimer = 2600;
     }
     this.emitHud();
-  }
-
-  public isWalkable(x: number, y: number): boolean {
-    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
-    const idx = y * this.width + x;
-    if (this.arenaWalkableSet.size > 0) {
-      return this.arenaWalkableSet.has(idx);
-    }
-    return this.collisionGrid[idx] === 0;
   }
 
   // =========================================================================
@@ -639,7 +949,7 @@ export class BrowserQuestEngine {
     }
     this.started = true;
     if (typeof targetStage === 'number' && targetStage !== this.currentStageDef.episode) {
-      this.loadStage(targetStage, true);
+      this.loadStage(targetStage, true, true);
     } else {
       this.coop.joinStage(this.currentStageDef.episode);
       this.broadcastSelfState(true);
@@ -651,7 +961,38 @@ export class BrowserQuestEngine {
   public selectAndPlayStage(episode: number): void {
     this.audio.unlock();
     this.started = true;
-    this.loadStage(episode, true);
+    this.loadStage(episode, true, true);
+  }
+
+  public fastTravelToRegion(regionId: number): void {
+    const reg = this.assets.world.regions.find((r) => r.id === regionId);
+    if (!reg) return;
+    const minEp = Math.min(...reg.episodes);
+    if (minEp > 0 && minEp > this.save.highestUnlockedStage) return;
+    const target = this.findNearestWalkableTile(reg.x + Math.floor(reg.w / 2), reg.y + Math.floor(reg.h / 2));
+    this.teleportTo(target.x, target.y);
+  }
+
+  public teleportTo(gridX: number, gridY: number): void {
+    const pt = this.findNearestWalkableTile(gridX, gridY);
+    this.player.gridX = pt.x;
+    this.player.gridY = pt.y;
+    this.player.x = pt.x * TILE_SIZE;
+    this.player.y = pt.y * TILE_SIZE;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.resetTrailAroundPlayer();
+    this.updateCurrentRegion();
+    this.centerCameraImmediate();
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  public unlockAllCompanionsForTest(): void {
+    this.debugUnlockAllCompanions = true;
+    this.syncCompanions(false);
+    this.resetTrailAroundPlayer();
+    this.emitHud();
   }
 
   public setAutoPlay(enabled: boolean): void {
@@ -671,20 +1012,24 @@ export class BrowserQuestEngine {
     const defaultName = this.lang === 'ko' ? '카단' : 'Kadan';
     this.save = createDefaultSave(this.player.name || defaultName);
     this.hasSaveOnBoot = false;
+    this.debugUnlockAllCompanions = false;
     this.relicBonuses = computeRelicBonuses([]);
     this.player.weaponId = this.save.weapon;
     this.player.spriteId = this.save.armor;
     this.player.armorLevel = getArmorLevel(this.save.armor);
     this.player.weaponLevel = getWeaponLevel(this.save.weapon);
     this.player.invincibleUntil = 0;
-    this.loadStage(0, true);
+    this.refreshGateCollisions();
+    this.initOpenWorldEntities();
+    this.syncCompanions(false);
+    this.loadStage(0, true, true);
     writeQuestSave(this.save);
     this.emitHud();
   }
 
   public setLanguage(lang: QuestLang): void {
     this.lang = lang;
-    for (const mob of this.mobs) {
+    for (const mob of this.questMobs) {
       if (!mob.isStageBoss && mob.mobKind) {
         mob.name = MOB_LABELS[mob.mobKind][lang];
       } else if (mob.isStageBoss) {
@@ -694,6 +1039,10 @@ export class BrowserQuestEngine {
           mob.name = lang === 'ko' ? bossSpec.nameKo : bossSpec.nameEn;
         }
       }
+    }
+    for (const em of this.eliteMobs) {
+      const def = this.assets.world.fieldElites.find((f) => f.id === em.eliteId);
+      if (def) em.name = lang === 'ko' ? def.nameKo : def.nameEn;
     }
     for (const npc of this.npcs) {
       if (npc.isStoryNpc) {
@@ -770,7 +1119,7 @@ export class BrowserQuestEngine {
 
     let targetMob: CharacterActor | null = null;
     let bestDist = 12;
-    for (const m of this.mobs) {
+    for (const m of this.allMobs) {
       if (m.isDead) continue;
       const d = manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY);
       if (d < bestDist) {
@@ -785,15 +1134,7 @@ export class BrowserQuestEngine {
       if (dist <= 1) {
         this.performAttack(this.player, targetMob, now);
       } else {
-        this.player.path = findGridPath(
-          this.width,
-          this.height,
-          (x, y) => !this.isWalkable(x, y),
-          this.player.gridX,
-          this.player.gridY,
-          targetMob.gridX,
-          targetMob.gridY,
-        );
+        this.player.path = this.findLongPath(targetMob.gridX, targetMob.gridY);
       }
     }
   }
@@ -912,7 +1253,7 @@ export class BrowserQuestEngine {
     if (!this.started) this.startGame();
     const now = Date.now();
     this.currentWaveIndex = Math.max(0, this.currentStageDef.waves.length - 1);
-    for (const m of this.mobs) {
+    for (const m of this.questMobs) {
       m.hp = 0;
       m.isDead = true;
     }
@@ -1056,15 +1397,17 @@ export class BrowserQuestEngine {
     this.player.isDyingAnim = false;
     this.player.spriteId = this.save.armor;
     this.player.hp = this.player.maxHp;
-    this.player.gridX = this.player.spawnX;
-    this.player.gridY = this.player.spawnY;
-    this.player.x = this.player.spawnX * TILE_SIZE;
-    this.player.y = this.player.spawnY * TILE_SIZE;
+    const pt = this.findNearestWalkableTile(this.player.spawnX, this.player.spawnY);
+    this.player.gridX = pt.x;
+    this.player.gridY = pt.y;
+    this.player.x = pt.x * TILE_SIZE;
+    this.player.y = pt.y * TILE_SIZE;
     this.player.path = [];
     this.player.targetId = null;
     this.player.animState = 'idle';
     this.save.totalRevives += 1;
     this.save.hp = this.player.hp;
+    this.resetTrailAroundPlayer();
     this.audio.play('revive');
     this.centerCameraImmediate();
     this.persistSave(true);
@@ -1072,7 +1415,42 @@ export class BrowserQuestEngine {
   }
 
   // =========================================================================
-  // Canvas Tap & Story NPC / Chest / Loot / Combat Interaction
+  // Long-Distance Open-World A* Pathfinding Helper
+  // =========================================================================
+
+  private findLongPath(goalX: number, goalY: number): Array<{ x: number; y: number }> {
+    const dist = manhattan(this.player.gridX, this.player.gridY, goalX, goalY);
+    if (dist <= 28) {
+      return findGridPath(
+        this.width,
+        this.height,
+        (x, y) => !this.isWalkable(x, y),
+        this.player.gridX,
+        this.player.gridY,
+        goalX,
+        goalY,
+        650,
+      );
+    }
+    // Step toward an intermediate walkable point ~22 tiles along the vector
+    const ratio = 22 / Math.max(1, dist);
+    const midX = Math.round(this.player.gridX + (goalX - this.player.gridX) * ratio);
+    const midY = Math.round(this.player.gridY + (goalY - this.player.gridY) * ratio);
+    const subGoal = this.findNearestWalkableTile(midX, midY);
+    return findGridPath(
+      this.width,
+      this.height,
+      (x, y) => !this.isWalkable(x, y),
+      this.player.gridX,
+      this.player.gridY,
+      subGoal.x,
+      subGoal.y,
+      550,
+    );
+  }
+
+  // =========================================================================
+  // Canvas Tap & Interaction
   // =========================================================================
 
   public handleCanvasTap(clientX: number, clientY: number): void {
@@ -1093,7 +1471,7 @@ export class BrowserQuestEngine {
     this.pendingChestTargetId = null;
     this.pendingNpcTargetId = null;
 
-    // 1. Check Story NPC (also includes 1 tile above NPC head where `!` marker floats!)
+    // 1. Story NPC
     const npc =
       this.npcs.find(
         (n) =>
@@ -1107,43 +1485,27 @@ export class BrowserQuestEngine {
         this.openNpcChoicePopup(npc, now);
       } else {
         this.pendingNpcTargetId = npc.id;
-        this.player.path = findGridPath(
-          this.width,
-          this.height,
-          (x, y) => !this.isWalkable(x, y),
-          this.player.gridX,
-          this.player.gridY,
-          npc.gridX,
-          npc.gridY,
-        );
+        this.player.path = this.findLongPath(npc.gridX, npc.gridY);
       }
       return;
     }
 
-    // 2. Check Mobs
+    // 2. Quest Mobs & Field Elites
     const mob =
-      this.mobs.find((m) => !m.isDead && m.gridX === worldX && m.gridY === worldY) ||
-      this.mobs.find((m) => !m.isDead && manhattan(m.gridX, m.gridY, worldX, worldY) <= 1);
+      this.allMobs.find((m) => !m.isDead && m.gridX === worldX && m.gridY === worldY) ||
+      this.allMobs.find((m) => !m.isDead && manhattan(m.gridX, m.gridY, worldX, worldY) <= 1);
     if (mob) {
       this.player.targetId = mob.id;
       this.tapMarker = { x: mob.gridX, y: mob.gridY, expiresAt: now + 900 };
       if (manhattan(this.player.gridX, this.player.gridY, mob.gridX, mob.gridY) <= 1) {
         this.performAttack(this.player, mob, now);
       } else {
-        this.player.path = findGridPath(
-          this.width,
-          this.height,
-          (x, y) => !this.isWalkable(x, y),
-          this.player.gridX,
-          this.player.gridY,
-          mob.gridX,
-          mob.gridY,
-        );
+        this.player.path = this.findLongPath(mob.gridX, mob.gridY);
       }
       return;
     }
 
-    // 3. Check Chests
+    // 3. Chests
     const chest = this.chests.find((c) => !c.opened && manhattan(c.gridX, c.gridY, worldX, worldY) <= 1);
     if (chest) {
       this.player.targetId = null;
@@ -1152,20 +1514,12 @@ export class BrowserQuestEngine {
         this.openChest(chest, now);
       } else {
         this.pendingChestTargetId = chest.id;
-        this.player.path = findGridPath(
-          this.width,
-          this.height,
-          (x, y) => !this.isWalkable(x, y),
-          this.player.gridX,
-          this.player.gridY,
-          chest.gridX,
-          chest.gridY,
-        );
+        this.player.path = this.findLongPath(chest.gridX, chest.gridY);
       }
       return;
     }
 
-    // 4. Check Ground Loot
+    // 4. Ground Loot
     const item = this.items.find((it) => manhattan(it.gridX, it.gridY, worldX, worldY) <= 1);
     if (item) {
       this.player.targetId = null;
@@ -1174,32 +1528,31 @@ export class BrowserQuestEngine {
         this.pickupItem(item, now);
       } else {
         this.pendingLootTargetId = item.id;
-        this.player.path = findGridPath(
-          this.width,
-          this.height,
-          (x, y) => !this.isWalkable(x, y),
-          this.player.gridX,
-          this.player.gridY,
-          item.gridX,
-          item.gridY,
-        );
+        this.player.path = this.findLongPath(item.gridX, item.gridY);
       }
       return;
     }
 
-    // 5. Walk to clicked arena tile
+    // 5. Walk to clicked tile
     if (this.isWalkable(worldX, worldY)) {
       this.player.targetId = null;
       this.tapMarker = { x: worldX, y: worldY, expiresAt: now + 900 };
-      this.player.path = findGridPath(
-        this.width,
-        this.height,
-        (x, y) => !this.isWalkable(x, y),
-        this.player.gridX,
-        this.player.gridY,
-        worldX,
-        worldY,
-      );
+      this.player.path = this.findLongPath(worldX, worldY);
+    } else {
+      // Check if user tapped a locked gate
+      const tappedIdx = worldY * this.width + worldX;
+      if (this.gateBlockedSet.has(tappedIdx)) {
+        const gate = this.assets.world.gates.find((g) =>
+          g.tiles.some(([gx, gy]) => gx === worldX && gy === worldY),
+        );
+        if (gate) {
+          this.showToast(
+            this.lang === 'ko'
+              ? `${gate.nameKo}: EP ${gate.unlockAtEpisode} 해금 시 개방`
+              : `${gate.nameEn}: Unlocks at EP ${gate.unlockAtEpisode}`,
+          );
+        }
+      }
     }
   }
 
@@ -1209,7 +1562,6 @@ export class BrowserQuestEngine {
     const turn = lines[idx];
     npc.talkIndex = idx + 1;
 
-    const speaker = this.lang === 'ko' ? turn.speakerKo : turn.speakerEn;
     const text = this.lang === 'ko' ? turn.textKo : turn.textEn;
 
     this.pushBubble(npc.id, text, now, 4200, false);
@@ -1264,7 +1616,6 @@ export class BrowserQuestEngine {
         },
       ],
     };
-    void speaker;
     this.emitHud();
   }
 
@@ -1272,6 +1623,13 @@ export class BrowserQuestEngine {
     if (chest.opened) return;
     chest.opened = true;
     chest.respawnAt = null;
+    if (chest.worldChestId) {
+      if (!this.save.openedChests) this.save.openedChests = [];
+      if (!this.save.openedChests.includes(chest.worldChestId)) {
+        this.save.openedChests.push(chest.worldChestId);
+      }
+      this.showToast(getQuestStrings(this.lang).worldChestFoundToast);
+    }
     this.audio.play('chest');
 
     let chosenId = chest.items[randomInt(0, Math.max(0, chest.items.length - 1))];
@@ -1420,7 +1778,7 @@ export class BrowserQuestEngine {
   }
 
   // =========================================================================
-  // Combat, Wave Advancement, Stage Clear & Co-op Sync
+  // Combat, Wave Advancement, Gate Unlock & Co-op Sync
   // =========================================================================
 
   private performAttack(attacker: CharacterActor, target: CharacterActor, now: number): void {
@@ -1431,7 +1789,7 @@ export class BrowserQuestEngine {
     let cooldown =
       attacker.kind === 'mob' && attacker.mobKind
         ? MOB_PROPERTIES[attacker.mobKind].attackCooldownMs
-        : 560;
+        : 540;
 
     if (attacker.kind === 'player') {
       const b = this.getBlessings();
@@ -1476,6 +1834,15 @@ export class BrowserQuestEngine {
       this.playerInCombatUntil = now + 4000;
       this.audio.play(Math.random() < 0.5 ? 'hit1' : 'hit2');
       this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#fef08a', now);
+      this.activeVfxs.push({
+        id: this.nextId('kadan-vfx'),
+        vfxId: 'vfx_kadan_slash',
+        x: target.x - 8,
+        y: target.y - 8,
+        createdAt: now,
+        durationMs: 260,
+        frames: 4,
+      });
       if (target.kind === 'mob') {
         if (!target.targetId) target.targetId = attacker.id;
         if (target.mobSlotKey) {
@@ -1520,8 +1887,29 @@ export class BrowserQuestEngine {
         this.save.hp = this.player.hp;
       }
 
-      // Drop loot only if stage is not on its final mob
-      const aliveRemaining = this.mobs.filter((m) => !m.isDead).length;
+      // Field Elite defeated handling
+      if (victim.isFieldElite && victim.eliteId) {
+        if (!this.save.defeatedElites) this.save.defeatedElites = [];
+        if (!this.save.defeatedElites.includes(victim.eliteId)) {
+          this.save.defeatedElites.push(victim.eliteId);
+        }
+        this.showToast(getQuestStrings(this.lang).eliteDefeatedToast.replace('{name}', victim.name));
+        this.items.push({
+          id: this.nextId('elite-drop'),
+          kind: 'burger',
+          gridX: victim.gridX,
+          gridY: victim.gridY,
+          spawnedAt: now,
+          expiresAt: now + 45000,
+          droppedByPlayerKill: killedByLocalPlayer,
+        });
+        this.persistSave(true);
+        this.emitHud();
+        return;
+      }
+
+      // Quest mob loot drop
+      const aliveRemaining = this.questMobs.filter((m) => !m.isDead).length;
       if (aliveRemaining > 0) {
         const props = MOB_PROPERTIES[mobKind];
         const dropEntries = Object.entries(props.drops) as Array<[ItemKind, number]>;
@@ -1576,6 +1964,7 @@ export class BrowserQuestEngine {
     const stage = this.currentStageDef;
     const ep = stage.episode;
 
+    const prevUnlocked = this.save.highestUnlockedStage;
     const nextStageEp = ep === 0 ? 4 : ep < 40 ? ep + 1 : null;
     if (!this.save.clearedStages.includes(ep)) {
       this.save.clearedStages.push(ep);
@@ -1584,7 +1973,14 @@ export class BrowserQuestEngine {
       this.save.highestUnlockedStage = Math.max(this.save.highestUnlockedStage, nextStageEp);
     }
 
-    // Upgrade gear to at least chapter recommended tier upon clearing stage
+    // Check newly opened gates & companions
+    this.refreshGateCollisions();
+    const newlyOpenedGate = this.assets.world.gates.find(
+      (g) => prevUnlocked < g.unlockAtEpisode && this.save.highestUnlockedStage >= g.unlockAtEpisode,
+    );
+    this.syncCompanions(true);
+
+    // Upgrade gear to chapter recommended tier
     if (stage.recommendedWeapon) {
       const recRank = WEAPON_RANKS.indexOf(stage.recommendedWeapon);
       const curRank = WEAPON_RANKS.indexOf(this.save.weapon);
@@ -1611,7 +2007,6 @@ export class BrowserQuestEngine {
       this.relicBonuses = computeRelicBonuses(this.save.collectedRelics);
     }
 
-    // Unlock past Chronicle (EP 1~3) when clearing EP 4, EP 5, or EP 6
     let chronicleUnlocked: { episode: number; titleKo: string; titleEn: string } | null = null;
     const unlockedChronEp = CHRONICLE_UNLOCK_MAP[ep];
     if (unlockedChronEp) {
@@ -1650,6 +2045,8 @@ export class BrowserQuestEngine {
       chronicleUnlocked,
       nextStage: nextStageEp,
       coopAllies: this.peers.size,
+      unlockedGateNameKo: newlyOpenedGate?.nameKo || null,
+      unlockedGateNameEn: newlyOpenedGate?.nameEn || null,
     };
 
     this.audio.play('achievement');
@@ -1718,7 +2115,6 @@ export class BrowserQuestEngine {
         lastSeenAt: now,
       };
       this.peers.set(state.peerId, actor);
-      // Reply immediately so the newly arrived peer sees us too
       this.broadcastSelfState(true);
     } else {
       actor.name = state.name;
@@ -1749,7 +2145,7 @@ export class BrowserQuestEngine {
       peer.lastSeenAt = now;
     }
 
-    const mob = this.mobs.find((m) => !m.isDead && m.mobSlotKey === mobSlotKey);
+    const mob = this.allMobs.find((m) => !m.isDead && m.mobSlotKey === mobSlotKey);
     if (!mob) return;
     const clampedDmg = Math.max(1, Math.min(damage, mob.maxHp));
     mob.hp = Math.max(0, mob.hp - clampedDmg);
@@ -1806,11 +2202,14 @@ export class BrowserQuestEngine {
     }
 
     this.items = this.items.filter((it) => it.expiresAt === null || it.expiresAt > now);
+    this.activeVfxs = this.activeVfxs.filter((v) => now - v.createdAt < v.durationMs);
     this.floatingTexts = this.floatingTexts.filter((ft) => now - ft.createdAt < ft.duration);
     this.bubbles = this.bubbles.filter((b) => now - b.createdAt < b.duration);
 
     if (!this.player.isDead) {
       this.updatePlayerMovement(dt, now);
+      this.recordPlayerTrail();
+      this.updateCurrentRegion();
       this.runAutoCombatProximity(now);
 
       if (now > this.playerInCombatUntil && this.player.hp < this.player.maxHp && now - this.lastRegenAt >= 1800) {
@@ -1820,11 +2219,11 @@ export class BrowserQuestEngine {
       }
     }
 
+    this.updateCompanions(dt, now);
     this.updateMobs(dt, now);
     this.updatePeers(dt, now);
     this.updateAnimations(dt);
 
-    // Co-op heartbeat every 2.5s + continuous broadcast when moving
     if (now - this.lastCoopHeartbeatAt >= 2500) {
       this.lastCoopHeartbeatAt = now;
       this.broadcastSelfState(true);
@@ -1832,7 +2231,6 @@ export class BrowserQuestEngine {
       this.broadcastSelfState(false);
     }
 
-    // Center camera around player / arena
     const targetCamX = this.player.x / TILE_SIZE + 0.5 - this.viewportW / (2 * TILE_SIZE * this.zoom);
     const targetCamY = this.player.y / TILE_SIZE + 0.5 - this.viewportH / (2 * TILE_SIZE * this.zoom);
     const maxCamX = Math.max(0, this.width - this.viewportW / (TILE_SIZE * this.zoom));
@@ -1859,14 +2257,14 @@ export class BrowserQuestEngine {
 
     let targetMob: CharacterActor | null = null;
     if (this.player.targetId) {
-      const existing = this.mobs.find((m) => m.id === this.player.targetId && !m.isDead);
+      const existing = this.allMobs.find((m) => m.id === this.player.targetId && !m.isDead);
       if (existing && manhattan(existing.gridX, existing.gridY, this.player.gridX, this.player.gridY) <= 1) {
         targetMob = existing;
       }
     }
     if (!targetMob) {
       targetMob =
-        this.mobs.find(
+        this.allMobs.find(
           (m) => !m.isDead && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 1,
         ) || null;
     }
@@ -1886,23 +2284,13 @@ export class BrowserQuestEngine {
     if (storyNpc) {
       return {
         en: `Talk to ${this.currentStageDef.npc.nameEn} (!)`,
-        ko: `${this.currentStageDef.npc.nameKo}(!)에게 스토리 듣기`,
+        ko: `${this.currentStageDef.npc.nameKo}(!)에게 퀘스트 수락`,
         goalX: storyNpc.gridX,
         goalY: storyNpc.gridY,
       };
     }
 
-    const unopenedChest = this.chests.find((c) => !c.opened);
-    if (unopenedChest) {
-      return {
-        en: 'Open Supply Chest',
-        ko: '보급 상자 열기',
-        goalX: unopenedChest.gridX,
-        goalY: unopenedChest.gridY,
-      };
-    }
-
-    const aliveMobs = this.mobs.filter((m) => !m.isDead);
+    const aliveMobs = this.questMobs.filter((m) => !m.isDead);
     if (aliveMobs.length > 0) {
       const nearest = [...aliveMobs].sort(
         (a, b) =>
@@ -1920,8 +2308,8 @@ export class BrowserQuestEngine {
     return {
       en: getStageTitle(this.currentStageDef.episode, false),
       ko: getStageTitle(this.currentStageDef.episode, true),
-      goalX: this.player.gridX,
-      goalY: this.player.gridY,
+      goalX: this.currentStageDef.worldPos.x,
+      goalY: this.currentStageDef.worldPos.y,
     };
   }
 
@@ -1936,10 +2324,10 @@ export class BrowserQuestEngine {
       this.lastAutoPos.since = now;
     }
 
-    if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 300) return;
+    if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 280) return;
     this.lastAutoThinkAt = now;
 
-    // 1. Talk to Required Story NPC `!` first if not yet talked
+    // 1. Talk to Required Story NPC `!` first
     const storyNpc = this.npcs.find((n) => n.isStoryNpc && !n.storyNpcTalked);
     if (storyNpc) {
       const d = manhattan(storyNpc.gridX, storyNpc.gridY, this.player.gridX, this.player.gridY);
@@ -1947,16 +2335,7 @@ export class BrowserQuestEngine {
         this.openNpcChoicePopup(storyNpc, now);
         return;
       }
-      const path = findGridPath(
-        this.width,
-        this.height,
-        (x, y) => !this.isWalkable(x, y),
-        this.player.gridX,
-        this.player.gridY,
-        storyNpc.gridX,
-        storyNpc.gridY,
-        240,
-      );
+      const path = this.findLongPath(storyNpc.gridX, storyNpc.gridY);
       if (path.length > 0) {
         this.pendingNpcTargetId = storyNpc.id;
         this.player.path = path;
@@ -1964,28 +2343,21 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 2. Pick up ground items
-    const sortedItems = [...this.items].sort(
-      (a, b) =>
-        manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
-        manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
-    );
-    if (sortedItems.length > 0) {
-      const it = sortedItems[0];
+    // 2. Pick up nearby ground items (within 8 tiles)
+    const nearbyItems = this.items
+      .filter((it) => manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) <= 8)
+      .sort(
+        (a, b) =>
+          manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
+          manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
+      );
+    if (nearbyItems.length > 0) {
+      const it = nearbyItems[0];
       if (manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) <= 1) {
         this.pickupItem(it, now);
         return;
       }
-      const path = findGridPath(
-        this.width,
-        this.height,
-        (x, y) => !this.isWalkable(x, y),
-        this.player.gridX,
-        this.player.gridY,
-        it.gridX,
-        it.gridY,
-        240,
-      );
+      const path = this.findLongPath(it.gridX, it.gridY);
       if (path.length > 0) {
         this.pendingLootTargetId = it.id;
         this.player.path = path;
@@ -1993,55 +2365,43 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 3. Open chest if available
-    const chest = this.chests.find((c) => !c.opened);
-    if (chest) {
-      if (manhattan(chest.gridX, chest.gridY, this.player.gridX, this.player.gridY) <= 1) {
-        this.openChest(chest, now);
+    // 3. Open nearby unopened chest (within 10 tiles)
+    const nearChest = this.chests
+      .filter((c) => !c.opened && manhattan(c.gridX, c.gridY, this.player.gridX, this.player.gridY) <= 10)
+      .sort(
+        (a, b) =>
+          manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
+          manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
+      )[0];
+    if (nearChest) {
+      if (manhattan(nearChest.gridX, nearChest.gridY, this.player.gridX, this.player.gridY) <= 1) {
+        this.openChest(nearChest, now);
         return;
       }
-      const path = findGridPath(
-        this.width,
-        this.height,
-        (x, y) => !this.isWalkable(x, y),
-        this.player.gridX,
-        this.player.gridY,
-        chest.gridX,
-        chest.gridY,
-        240,
-      );
+      const path = this.findLongPath(nearChest.gridX, nearChest.gridY);
       if (path.length > 0) {
-        this.pendingChestTargetId = chest.id;
+        this.pendingChestTargetId = nearChest.id;
         this.player.path = path;
         return;
       }
     }
 
-    // 4. Attack nearest alive mob in wave
-    const aliveMobs = this.mobs
+    // 4. Attack nearest alive quest mob
+    const aliveQuestMobs = this.questMobs
       .filter((m) => !m.isDead)
       .sort(
         (a, b) =>
           manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
           manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
       );
-    for (const mob of aliveMobs) {
+    for (const mob of aliveQuestMobs) {
       const d = manhattan(mob.gridX, mob.gridY, this.player.gridX, this.player.gridY);
       if (d <= 1) {
         this.player.targetId = mob.id;
         this.performAttack(this.player, mob, now);
         return;
       }
-      const path = findGridPath(
-        this.width,
-        this.height,
-        (x, y) => !this.isWalkable(x, y),
-        this.player.gridX,
-        this.player.gridY,
-        mob.gridX,
-        mob.gridY,
-        280,
-      );
+      const path = this.findLongPath(mob.gridX, mob.gridY);
       if (path.length > 0) {
         this.player.targetId = mob.id;
         this.player.path = path;
@@ -2076,7 +2436,7 @@ export class BrowserQuestEngine {
     const mag = Math.hypot(ix, iy);
 
     const speedBonus = 1 + this.getBlessings().moveSpeedBonus + this.relicBonuses.speedBonus;
-    const speedPx = 5.6 * speedBonus * TILE_SIZE;
+    const speedPx = 6.2 * speedBonus * TILE_SIZE;
 
     if (mag > 0.15) {
       const nx = ix / Math.max(1, mag);
@@ -2143,22 +2503,13 @@ export class BrowserQuestEngine {
           this.pickupItem(item, now);
         }
       } else if (this.player.targetId) {
-        const targetMob = this.mobs.find((m) => m.id === this.player.targetId && !m.isDead);
+        const targetMob = this.allMobs.find((m) => m.id === this.player.targetId && !m.isDead);
         if (targetMob) {
           const dist = manhattan(targetMob.gridX, targetMob.gridY, this.player.gridX, this.player.gridY);
           if (dist <= 1) {
             this.performAttack(this.player, targetMob, now);
           } else {
-            this.player.path = findGridPath(
-              this.width,
-              this.height,
-              (x, y) => !this.isWalkable(x, y),
-              this.player.gridX,
-              this.player.gridY,
-              targetMob.gridX,
-              targetMob.gridY,
-              240,
-            );
+            this.player.path = this.findLongPath(targetMob.gridX, targetMob.gridY);
           }
         } else {
           this.player.targetId = null;
@@ -2194,12 +2545,21 @@ export class BrowserQuestEngine {
     const px = this.player.gridX;
     const py = this.player.gridY;
 
-    for (const mob of this.mobs) {
+    for (const mob of this.allMobs) {
       if (mob.isDead) continue;
 
       const props = MOB_PROPERTIES[mob.mobKind || 'rat'];
       const distPlayer = manhattan(mob.gridX, mob.gridY, px, py);
       const aggroRange = mob.aggroRange || 6;
+
+      // Field Elite shouts novel quote when player approaches within 7 tiles
+      if (mob.isFieldElite && distPlayer <= 7 && (!mob.lastQuoteAt || now - mob.lastQuoteAt > 8500)) {
+        mob.lastQuoteAt = now;
+        const quote = this.lang === 'ko' ? mob.eliteQuoteKo : mob.eliteQuoteEn;
+        if (quote) {
+          this.pushBubble(mob.id, quote, now, 3800);
+        }
+      }
 
       if (!mob.targetId && !this.player.isDead && distPlayer <= aggroRange) {
         mob.targetId = this.player.id;
@@ -2210,7 +2570,7 @@ export class BrowserQuestEngine {
           mob.path = [];
           this.performAttack(mob, this.player, now);
           continue;
-        } else if (distPlayer <= 16) {
+        } else if (distPlayer <= 14) {
           this.stepActorToward(mob, px, py, props.moveSpeedTilesPerSec, dt);
           continue;
         } else {
@@ -2301,10 +2661,16 @@ export class BrowserQuestEngine {
   }
 
   private updateAnimations(dt: number): void {
-    const allActors = [this.player, ...Array.from(this.peers.values()), ...this.npcs, ...this.mobs];
+    const allActors: Array<CharacterActor | CompanionActor> = [
+      this.player,
+      ...this.companions,
+      ...Array.from(this.peers.values()),
+      ...this.npcs,
+      ...this.allMobs,
+    ];
     for (const actor of allActors) {
-      if (actor.isDead && !actor.isDyingAnim) continue;
-      if (actor.isDyingAnim) {
+      if ('isDead' in actor && actor.isDead && !actor.isDyingAnim) continue;
+      if ('isDyingAnim' in actor && actor.isDyingAnim) {
         actor.dyingAnimTimer = (actor.dyingAnimTimer || 0) + dt * 1000;
         if (actor.dyingAnimTimer >= 600) {
           actor.isDyingAnim = false;
@@ -2318,7 +2684,7 @@ export class BrowserQuestEngine {
       const animMeta = spriteMeta.animations[animName] || spriteMeta.animations.idle_down;
       if (!animMeta) continue;
 
-      const speedMs = actor.animState === 'atk' ? 70 : actor.animState === 'walk' ? 120 : 280;
+      const speedMs = actor.animState === 'atk' ? 75 : actor.animState === 'walk' ? 120 : 280;
       actor.animTimer += dt * 1000;
       if (actor.animTimer >= speedMs) {
         actor.animTimer = 0;
@@ -2333,7 +2699,7 @@ export class BrowserQuestEngine {
     }
   }
 
-  private getAnimName(actor: CharacterActor): string {
+  private getAnimName(actor: { orientation: Orientation; animState: string; spriteId: string }): string {
     const dir = actor.orientation === 'left' ? 'right' : actor.orientation;
     const prefix = actor.animState;
     const candidate = `${prefix}_${dir}`;
@@ -2344,7 +2710,7 @@ export class BrowserQuestEngine {
   }
 
   // =========================================================================
-  // Pixel Canvas Renderer (World Tiles + Actors + `!` Marker + Co-op Peers)
+  // Pixel Canvas Renderer (Open-World Tiles + Gates + Companions + Skill VFX + Guidance)
   // =========================================================================
 
   private render(now: number): void {
@@ -2368,7 +2734,7 @@ export class BrowserQuestEngine {
 
     const tilesheet = this.assets.tilesheet;
     const tilesetCols = Math.max(1, Math.floor(tilesheet.width / TILE_SIZE));
-    const wc = this.assets.worldClient;
+    const world = this.assets.world;
 
     ctx.save();
     ctx.translate(-camPxX, -camPxY);
@@ -2378,7 +2744,7 @@ export class BrowserQuestEngine {
     for (let gy = minY; gy <= maxY; gy++) {
       for (let gx = minX; gx <= maxX; gx++) {
         const cellIdx = gy * this.width + gx;
-        const raw = wc.data[cellIdx];
+        const raw = world.data[cellIdx];
         if (raw === undefined || raw === null) continue;
 
         const drawOne = (tid: number) => {
@@ -2390,9 +2756,9 @@ export class BrowserQuestEngine {
             return;
           }
 
-          const animDef = wc.animated[String(tid)];
+          const animDef = world.animated[String(tid)];
           if (animDef && animDef.l > 1) {
-            const delay = animDef.d || 100;
+            const delay = animDef.d || 160;
             const offset = Math.floor(now / delay) % animDef.l;
             tileId += offset;
           }
@@ -2420,6 +2786,49 @@ export class BrowserQuestEngine {
       }
     }
 
+    // Draw Sealed Gates (animated rune barrier tid 8..10)
+    const gateAnimFrame = Math.floor(now / 220) % 3;
+    const gateTileId = 7 + gateAnimFrame; // 0-based for tid 8..10
+    const gsx = (gateTileId % tilesetCols) * TILE_SIZE;
+    const gsy = Math.floor(gateTileId / tilesetCols) * TILE_SIZE;
+    for (const gate of world.gates) {
+      if (this.isGateUnlocked(gate)) continue;
+      for (const [gx, gy] of gate.tiles) {
+        if (gx < minX || gx > maxX || gy < minY || gy > maxY) continue;
+        ctx.drawImage(
+          tilesheet,
+          gsx,
+          gsy,
+          TILE_SIZE,
+          TILE_SIZE,
+          gx * tilePx,
+          gy * tilePx,
+          Math.ceil(tilePx),
+          Math.ceil(tilePx),
+        );
+      }
+    }
+
+    // Draw subtle gold Quest Route Dots from player toward Main Quest (!) goal
+    const obj = this.getStageObjective();
+    const goalDist = manhattan(this.player.gridX, this.player.gridY, obj.goalX, obj.goalY);
+    if (goalDist >= 3) {
+      const steps = Math.min(8, Math.floor(goalDist));
+      const dx = obj.goalX - this.player.gridX;
+      const dy = obj.goalY - this.player.gridY;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      ctx.save();
+      for (let s = 1; s <= steps; s++) {
+        const px = (this.player.gridX + (dx / len) * (s * 1.4) + 0.5) * tilePx;
+        const py = (this.player.gridY + (dy / len) * (s * 1.4) + 0.5) * tilePx;
+        ctx.fillStyle = `rgba(250, 204, 21, ${0.7 - s * 0.06})`;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(2, this.zoom * 1.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     if (this.tapMarker && this.tapMarker.expiresAt > now) {
       ctx.save();
       ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
@@ -2433,11 +2842,14 @@ export class BrowserQuestEngine {
       ctx.restore();
     }
 
+    // World & Stage Chests
+    const chestClosedImg = this.assets.images.get('chest');
+    const chestOpenImg = this.assets.images.get('chest_open');
     for (const chest of this.chests) {
-      if (chest.opened) continue;
-      const chestImg = this.assets.images.get('chest');
-      if (chestImg) {
-        ctx.drawImage(chestImg, 0, 0, 16, 16, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
+      if (chest.gridX < minX || chest.gridX > maxX || chest.gridY < minY || chest.gridY > maxY) continue;
+      const img = chest.opened ? chestOpenImg : chestClosedImg;
+      if (img) {
+        ctx.drawImage(img, 0, 0, 16, 16, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
       }
     }
 
@@ -2447,15 +2859,8 @@ export class BrowserQuestEngine {
     for (const item of this.items) {
       const sprName = getItemSpriteName(item.kind);
       const itemImg = this.assets.images.get(sprName);
-      const meta = this.assets.sprites[sprName];
-      const w = meta?.width || 16;
-      const h = meta?.height || 16;
-      const ox = (meta?.offset_x || 0) * this.zoom;
-      const oy = (meta?.offset_y || 0) * this.zoom;
-      const dx = item.gridX * tilePx + ox;
-      const dy = item.gridY * tilePx + oy;
       if (itemImg) {
-        ctx.drawImage(itemImg, 0, 0, w, h, dx, dy, w * this.zoom, h * this.zoom);
+        ctx.drawImage(itemImg, 0, 0, 16, 16, item.gridX * tilePx, item.gridY * tilePx, tilePx, tilePx);
       }
       if (sparksImg) {
         ctx.drawImage(
@@ -2472,12 +2877,16 @@ export class BrowserQuestEngine {
       }
     }
 
-    const visibleActors: CharacterActor[] = [
+    // Collect visible actors sorted by Y
+    type CompanionRenderable = CompanionActor & { kind: 'companion' };
+    type RenderableActor = CharacterActor | CompanionRenderable;
+    const visibleActors: RenderableActor[] = [
       this.player,
+      ...this.companions.map((c) => ({ ...c, kind: 'companion' as const })),
       ...Array.from(this.peers.values()),
       ...this.npcs,
-      ...this.mobs,
-    ].filter((a) => !(a.isDead && !a.isDyingAnim));
+      ...this.allMobs,
+    ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim));
 
     visibleActors.sort((a, b2) => a.y - b2.y);
 
@@ -2490,7 +2899,7 @@ export class BrowserQuestEngine {
       const px = actor.x * this.zoom;
       const py = actor.y * this.zoom;
 
-      if (actor.isDyingAnim && deathImg) {
+      if ('isDyingAnim' in actor && actor.isDyingAnim && deathImg) {
         const df = Math.min(5, Math.floor((actor.dyingAnimTimer || 0) / 100));
         ctx.drawImage(
           deathImg,
@@ -2521,7 +2930,7 @@ export class BrowserQuestEngine {
       const oy = (meta.offset_y || 0) * this.zoom;
 
       ctx.save();
-      if (actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0) {
+      if ('invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0) {
         ctx.globalAlpha = 0.75;
       }
 
@@ -2536,7 +2945,7 @@ export class BrowserQuestEngine {
         ctx.drawImage(shadowImg, 0, 0, 16, 16, 0, 6 * this.zoom, 16 * this.zoom, 16 * this.zoom);
       }
 
-      if (actor.hitFlashUntil > now) {
+      if ('hitFlashUntil' in actor && actor.hitFlashUntil > now) {
         ctx.filter = 'brightness(2.2) saturate(1.4)';
       }
 
@@ -2552,7 +2961,7 @@ export class BrowserQuestEngine {
         meta.height * this.zoom,
       );
 
-      if (actor.weaponId && !actor.isDead) {
+      if ('weaponId' in actor && actor.weaponId && !actor.isDead) {
         const wMeta = this.assets.sprites[actor.weaponId];
         const wImg = this.assets.images.get(actor.weaponId);
         if (wMeta && wImg) {
@@ -2575,7 +2984,7 @@ export class BrowserQuestEngine {
       }
       ctx.restore();
 
-      if (this.player.targetId === actor.id) {
+      if (actor.kind !== 'companion' && this.player.targetId === actor.id) {
         ctx.save();
         ctx.strokeStyle = '#ef4444';
         ctx.lineWidth = Math.max(1.5, this.zoom * 0.9);
@@ -2585,41 +2994,58 @@ export class BrowserQuestEngine {
         ctx.restore();
       }
 
-      if (actor.kind === 'mob' && (actor.hp < actor.maxHp || actor.isStageBoss || this.player.targetId === actor.id)) {
-        const bw = actor.isStageBoss ? tilePx * 2.3 : tilePx * 1.25;
+      if (
+        actor.kind === 'mob' &&
+        (actor.hp < actor.maxHp || actor.isStageBoss || actor.isFieldElite || this.player.targetId === actor.id)
+      ) {
+        const bw = actor.isStageBoss ? tilePx * 2.3 : actor.isFieldElite ? tilePx * 1.7 : tilePx * 1.25;
         const bh = Math.max(3, Math.round(2.5 * this.zoom));
         const bx = px + tilePx / 2 - bw / 2;
         const by = py + oy - bh - 3;
         ctx.fillStyle = 'rgba(0,0,0,0.75)';
         ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-        ctx.fillStyle = actor.isStageBoss ? '#f59e0b' : '#ef4444';
+        ctx.fillStyle = actor.isStageBoss ? '#f59e0b' : actor.isFieldElite ? '#c084fc' : '#ef4444';
         ctx.fillRect(bx, by, bw * Math.max(0, actor.hp / actor.maxHp), bh);
       }
 
       // Draw Nameplates
-      if (actor.kind !== 'mob' || actor.isStageBoss) {
+      const showName =
+        actor.kind === 'companion' || actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite;
+      if (showName) {
         ctx.save();
-        const fontSize = Math.max(10, Math.round(6.5 * this.zoom));
+        const fontSize = Math.max(10, Math.round(6.2 * this.zoom));
         ctx.font = `700 ${fontSize}px ui-monospace, monospace`;
         ctx.textAlign = 'center';
         const labelX = px + tilePx / 2;
-        const labelY = py + oy - (actor.isStageBoss ? 10 : 6);
+        const labelY = py + oy - (actor.kind === 'mob' ? 10 : 6);
+        const labelText =
+          actor.kind === 'companion'
+            ? this.lang === 'ko'
+              ? actor.nameKo
+              : actor.nameEn
+            : actor.isFieldElite
+              ? `★ ${actor.name}`
+              : actor.name;
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-        ctx.strokeText(actor.name, labelX, labelY);
+        ctx.strokeText(labelText, labelX, labelY);
         ctx.fillStyle =
-          actor.kind === 'player'
-            ? '#fcda5c'
-            : actor.kind === 'peer'
-              ? '#67e8f9'
-              : actor.isStageBoss
-                ? '#f87171'
-                : '#a7f3d0';
-        ctx.fillText(actor.name, labelX, labelY);
+          actor.kind === 'companion'
+            ? '#6ee7b7'
+            : actor.kind === 'player'
+              ? '#fcda5c'
+              : actor.kind === 'peer'
+                ? '#67e8f9'
+                : actor.isStageBoss
+                  ? '#f87171'
+                  : actor.isFieldElite
+                    ? '#e879f9'
+                    : '#a7f3d0';
+        ctx.fillText(labelText, labelX, labelY);
         ctx.restore();
       }
 
-      // Required Story NPC `!` Overhead Marker (animated 2-frame pixel art)
+      // Required Story NPC `!` Overhead Marker
       if (actor.kind === 'npc' && actor.isStoryNpc) {
         const markY = py + oy - 14 * this.zoom - Math.round(Math.sin(now / 260) * 2 * this.zoom);
         if (!actor.storyNpcTalked && questMarkImg) {
@@ -2651,6 +3077,7 @@ export class BrowserQuestEngine {
       }
     }
 
+    // High foreground tiles (tree tops, pillars)
     for (const h of highDraws) {
       const sx = (h.tileId % tilesetCols) * TILE_SIZE;
       const sy = Math.floor(h.tileId / tilesetCols) * TILE_SIZE;
@@ -2667,6 +3094,26 @@ export class BrowserQuestEngine {
       );
     }
 
+    // Pixel Skill VFX (Celia Gust, Ignis Flame, Grimli Axe Slam, Kadan Slash)
+    for (const vfx of this.activeVfxs) {
+      const img = this.assets.images.get(vfx.vfxId);
+      if (!img) continue;
+      const progress = Math.max(0, Math.min(0.999, (now - vfx.createdAt) / vfx.durationMs));
+      const f = Math.floor(progress * vfx.frames);
+      ctx.drawImage(
+        img,
+        f * 32,
+        0,
+        32,
+        32,
+        vfx.x * this.zoom,
+        vfx.y * this.zoom,
+        32 * this.zoom,
+        32 * this.zoom,
+      );
+    }
+
+    // Floating Damage / Heal Texts
     for (const ft of this.floatingTexts) {
       const progress = (now - ft.createdAt) / ft.duration;
       const alpha = Math.max(0, 1 - progress);
@@ -2685,12 +3132,14 @@ export class BrowserQuestEngine {
       ctx.restore();
     }
 
+    // Speech Bubbles (NPC, Peers & Field Elites shouting novel quotes!)
     for (const b2 of this.bubbles) {
       const owner =
         b2.entityId === this.player.id
           ? this.player
           : Array.from(this.peers.values()).find((x) => x.id === b2.entityId) ||
-            this.npcs.find((x) => x.id === b2.entityId);
+            this.npcs.find((x) => x.id === b2.entityId) ||
+            this.allMobs.find((x) => x.id === b2.entityId);
       if (!owner) continue;
       const cleanText = b2.text.replace(/<[^>]+>/g, '');
       const bx = owner.x * this.zoom + tilePx / 2;
@@ -2705,8 +3154,8 @@ export class BrowserQuestEngine {
         metrics.width + padX * 2 > 260 ? `${cleanText.slice(0, 34)}...` : cleanText;
       const boxH = fontSize + 10;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = owner.isFieldElite ? '#e879f9' : 'rgba(248, 250, 252, 0.35)';
+      ctx.lineWidth = 1.5;
       ctx.fillRect(bx - maxW / 2, by - boxH, maxW, boxH);
       ctx.strokeRect(bx - maxW / 2, by - boxH, maxW, boxH);
       ctx.fillStyle = '#f8fafc';
@@ -2717,6 +3166,49 @@ export class BrowserQuestEngine {
     }
 
     ctx.restore();
+
+    // Off-screen Main Quest (!) Directional Arrow Indicator (screen space)
+    const goalScrX = (obj.goalX + 0.5) * tilePx - camPxX;
+    const goalScrY = (obj.goalY + 0.5) * tilePx - camPxY;
+    const margin = 36;
+    if (
+      this.started &&
+      (goalScrX < margin ||
+        goalScrX > this.viewportW - margin ||
+        goalScrY < 90 ||
+        goalScrY > this.viewportH - 50)
+    ) {
+      const cx = this.viewportW / 2;
+      const cy = this.viewportH / 2;
+      const ang = Math.atan2(goalScrY - cy, goalScrX - cx);
+      const edgeX = Math.max(margin, Math.min(this.viewportW - margin, goalScrX));
+      const edgeY = Math.max(96, Math.min(this.viewportH - 54, goalScrY));
+      ctx.save();
+      ctx.translate(edgeX, edgeY);
+      ctx.fillStyle = '#231e19';
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f5d042';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.rotate(ang);
+      ctx.fillStyle = '#f5d042';
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-4, -6);
+      ctx.lineTo(-4, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.rotate(-ang);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', 0, 0);
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -2747,6 +3239,8 @@ export class BrowserQuestEngine {
     if (!force && now - this.lastSaveAt < 4500) return;
     this.lastSaveAt = now;
     this.save.hp = this.player.hp;
+    this.save.playerX = this.player.gridX;
+    this.save.playerY = this.player.gridY;
     writeQuestSave(this.save);
   }
 
@@ -2765,7 +3259,7 @@ export class BrowserQuestEngine {
     const adjItem = this.items.find((it) => manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) <= 1);
     if (adjItem) return { kind: 'loot', name: ITEM_LABELS[adjItem.kind][this.lang] };
 
-    const nearMob = this.mobs.find(
+    const nearMob = this.allMobs.find(
       (m) => !m.isDead && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 4,
     );
     if (nearMob) return { kind: 'attack', name: nearMob.name };
@@ -2777,9 +3271,44 @@ export class BrowserQuestEngine {
     const nearby = this.computeNearbyInteract();
     const now = Date.now();
     const stage = this.currentStageDef;
-    const aliveBoss = this.mobs.find((m) => !m.isDead && m.isStageBoss);
+    const aliveBoss = this.questMobs.find((m) => !m.isDead && m.isStageBoss);
     const obj = this.getStageObjective();
     const peersArr = Array.from(this.peers.values());
+    const curRegion = this.getRegionAt(this.player.gridX, this.player.gridY);
+    const openedSet = new Set(this.save.openedChests || []);
+    const defeatedSet = new Set(this.save.defeatedElites || []);
+
+    const worldRegions = this.assets.world.regions.map((r) => {
+      const minEp = Math.min(...r.episodes);
+      return {
+        id: r.id,
+        nameKo: r.nameKo,
+        nameEn: r.nameEn,
+        x: r.x,
+        y: r.y,
+        w: r.w,
+        h: r.h,
+        color: r.color,
+        episodes: r.episodes,
+        unlocked: minEp === 0 || minEp <= this.save.highestUnlockedStage,
+      };
+    });
+
+    const worldGates = this.assets.world.gates.map((g) => {
+      const avgX = Math.round(g.tiles.reduce((s, t) => s + t[0], 0) / Math.max(1, g.tiles.length));
+      const avgY = Math.round(g.tiles.reduce((s, t) => s + t[1], 0) / Math.max(1, g.tiles.length));
+      return {
+        id: g.id,
+        fromRegion: g.fromRegion,
+        toRegion: g.toRegion,
+        unlockAtEpisode: g.unlockAtEpisode,
+        nameKo: g.nameKo,
+        nameEn: g.nameEn,
+        x: avgX,
+        y: avgY,
+        unlocked: this.isGateUnlocked(g),
+      };
+    });
 
     return {
       ready: true,
@@ -2793,6 +3322,8 @@ export class BrowserQuestEngine {
       zone: this.lastZone,
       gridX: this.player.gridX,
       gridY: this.player.gridY,
+      mapWidth: this.width,
+      mapHeight: this.height,
       invincibleRemainingMs: Math.max(0, this.player.invincibleUntil - now),
       isDead: this.player.isDead,
       totalKills: this.save.totalKills,
@@ -2813,12 +3344,39 @@ export class BrowserQuestEngine {
       autoObjective: { en: obj.en, ko: obj.ko },
       currentStage: stage.episode,
       currentChapter: stage.chapter,
+      currentRegionId: curRegion.id,
+      currentRegionNameKo: curRegion.nameKo,
+      currentRegionNameEn: curRegion.nameEn,
+      activeCompanions: this.companions.map((c) => c.id),
+      questTargetPos: { x: obj.goalX, y: obj.goalY },
+      unlockedGateCount: worldGates.filter((g) => g.unlocked).length,
+      totalGateCount: worldGates.length,
+      openedChestCount: openedSet.size,
+      totalChestCount: this.assets.world.worldChests.length,
+      defeatedEliteCount: defeatedSet.size,
+      totalEliteCount: this.assets.world.fieldElites.length,
+      worldRegions,
+      worldGates,
+      worldChestsSummary: this.assets.world.worldChests.map((c) => ({
+        id: c.id,
+        x: c.x,
+        y: c.y,
+        opened: openedSet.has(c.id),
+      })),
+      worldElitesSummary: this.assets.world.fieldElites.map((fe) => ({
+        id: fe.id,
+        x: fe.x,
+        y: fe.y,
+        defeated: defeatedSet.has(fe.id),
+        nameKo: fe.nameKo,
+        nameEn: fe.nameEn,
+      })),
       stageTitleKo: getStageTitle(stage.episode, true),
       stageTitleEn: getStageTitle(stage.episode, false),
       stageType: stage.stageType,
       waveIndex: this.currentWaveIndex + 1,
       waveTotal: stage.waves.length,
-      mobsRemaining: this.mobs.filter((m) => !m.isDead).length,
+      mobsRemaining: this.questMobs.filter((m) => !m.isDead).length,
       mobsTotal: this.currentWaveTotalMobs,
       storyNpcTalked: this.storyNpcTalked,
       storyNpcName: this.lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn,
@@ -2844,32 +3402,45 @@ export class BrowserQuestEngine {
 
   public getDebugSnapshot() {
     const obj = this.getStageObjective();
+    const curRegion = this.getRegionAt(this.player.gridX, this.player.gridY);
     return {
       started: this.started,
       autoPlay: this.autoPlay,
       currentStage: this.currentStageDef.episode,
       currentChapter: this.currentStageDef.chapter,
+      currentRegionId: curRegion.id,
       waveIndex: this.currentWaveIndex + 1,
       waveTotal: this.currentStageDef.waves.length,
       storyNpcTalked: this.storyNpcTalked,
       stageCleared: this.stageCleared,
-      arenaWalkableCount: this.arenaWalkableTiles.length,
       autoObjective: { en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
       activeChoice: this.activeChoice ? { id: this.activeChoice.id, kind: this.activeChoice.kind } : null,
       player: {
         x: this.player.gridX,
         y: this.player.gridY,
+        px: Math.round(this.player.x),
+        py: Math.round(this.player.y),
         hp: this.player.hp,
         maxHp: this.player.maxHp,
         weapon: this.player.weaponId,
         armor: this.player.spriteId,
       },
+      companions: this.companions.map((c) => ({
+        id: c.id,
+        x: c.gridX,
+        y: c.gridY,
+        px: Math.round(c.x),
+        py: Math.round(c.y),
+        distToPlayer: Number(Math.hypot(c.x - this.player.x, c.y - this.player.y).toFixed(1)),
+      })),
+      activeVfxsCount: this.activeVfxs.length,
+      unlockedGateCount: this.assets.world.gates.filter((g) => this.isGateUnlocked(g)).length,
       zone: this.lastZone,
       zoom: this.zoom,
       coopCount: this.peers.size + 1,
       coopTransport: this.coopTransport,
       peers: Array.from(this.peers.values()).map((p) => ({ id: p.peerId, name: p.name, x: p.gridX, y: p.gridY })),
-      mobs: this.mobs.map((m) => ({
+      mobs: this.questMobs.map((m) => ({
         id: m.id,
         slot: m.mobSlotKey,
         name: m.name,
@@ -2878,6 +3449,14 @@ export class BrowserQuestEngine {
         x: m.gridX,
         y: m.gridY,
       })),
+      elites: this.eliteMobs.map((e) => ({
+        id: e.eliteId,
+        name: e.name,
+        x: e.gridX,
+        y: e.gridY,
+        dead: e.isDead,
+      })),
+      bubbles: this.bubbles.map((b) => ({ entityId: b.entityId, text: b.text })),
       npcs: this.npcs.map((n) => ({
         id: n.id,
         name: n.name,

@@ -1,14 +1,13 @@
-import type { SpriteBundle, WorldClientData, WorldServerData } from './types';
+import type { OpenWorldMapData, SpriteBundle } from './types';
 
 export interface LoadedQuestAssets {
-  worldClient: WorldClientData;
-  worldServer: WorldServerData;
+  world: OpenWorldMapData;
   sprites: SpriteBundle;
   tilesheet: HTMLImageElement;
   images: Map<string, HTMLImageElement>;
 }
 
-const CORE_IMAGES = [
+const SPRITE_KEYS = [
   'clotharmor',
   'leatherarmor',
   'mailarmor',
@@ -23,11 +22,9 @@ const CORE_IMAGES = [
   'bluesword',
   'redsword',
   'goldensword',
-  'shadow16',
-  'sparks',
-  'death',
-  'target',
-  'chest',
+  'companion_celia',
+  'companion_ignis',
+  'companion_grimli',
   'rat',
   'crab',
   'bat',
@@ -41,6 +38,15 @@ const CORE_IMAGES = [
   'spectre',
   'deathknight',
   'boss',
+  'scarecrow',
+  'frostwolf',
+  'crimsonraider',
+  'managolem',
+  'mistassassin',
+  'corsair',
+  'palaceguard',
+  'swampcolossus',
+  'abyssal_lucian',
   'guard',
   'king',
   'villagegirl',
@@ -57,38 +63,41 @@ const CORE_IMAGES = [
   'forestnpc',
   'desertnpc',
   'lavanpc',
+];
+
+const ITEM_KEYS = [
   'item-flask',
   'item-burger',
   'item-cake',
   'item-firepotion',
+  'item-sword1',
   'item-sword2',
   'item-axe',
   'item-morningstar',
   'item-bluesword',
   'item-redsword',
   'item-goldensword',
+  'item-clotharmor',
   'item-leatherarmor',
   'item-mailarmor',
   'item-platearmor',
   'item-redarmor',
   'item-goldenarmor',
+  'item-firefox',
 ];
 
-const STORY_MOB_SOURCES: Record<string, { path: string; baseSprite: string }> = {
-  scarecrow: { path: '/quest-assets/img/story/mobs/scarecrow.png', baseSprite: 'goblin' },
-  frostwolf: { path: '/quest-assets/img/story/mobs/frostwolf.png', baseSprite: 'rat' },
-  crimsonraider: { path: '/quest-assets/img/story/mobs/crimsonraider.png', baseSprite: 'goblin' },
-  managolem: { path: '/quest-assets/img/story/mobs/managolem.png', baseSprite: 'ogre' },
-  mistassassin: { path: '/quest-assets/img/story/mobs/mistassassin.png', baseSprite: 'spectre' },
-  corsair: { path: '/quest-assets/img/story/mobs/corsair.png', baseSprite: 'skeleton2' },
-  palaceguard: { path: '/quest-assets/img/story/mobs/palaceguard.png', baseSprite: 'deathknight' },
-  swampcolossus: { path: '/quest-assets/img/story/mobs/swampcolossus.png', baseSprite: 'boss' },
-  abyssal_lucian: { path: '/quest-assets/img/story/mobs/abyssal_lucian.png', baseSprite: 'boss' },
-};
-
-const STORY_UI_SOURCES: Record<string, string> = {
-  'npc-quest-mark': '/quest-assets/img/story/ui/npc-quest-mark.png',
-  'npc-quest-done': '/quest-assets/img/story/ui/npc-quest-done.png',
+const VFX_SOURCES: Record<string, string> = {
+  shadow16: '/quest-assets/openworld/vfx/shadow16.png',
+  sparks: '/quest-assets/openworld/vfx/sparks.png',
+  death: '/quest-assets/openworld/vfx/death.png',
+  chest: '/quest-assets/openworld/vfx/chest_closed.png',
+  chest_open: '/quest-assets/openworld/vfx/chest_open.png',
+  'npc-quest-mark': '/quest-assets/openworld/vfx/npc_quest_mark.png',
+  'npc-quest-done': '/quest-assets/openworld/vfx/npc_quest_done.png',
+  vfx_celia_gust: '/quest-assets/openworld/vfx/vfx_celia_gust.png',
+  vfx_ignis_flame: '/quest-assets/openworld/vfx/vfx_ignis_flame.png',
+  vfx_grimli_axe: '/quest-assets/openworld/vfx/vfx_grimli_axe.png',
+  vfx_kadan_slash: '/quest-assets/openworld/vfx/vfx_kadan_slash.png',
 };
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -104,39 +113,21 @@ export async function loadQuestAssets(
   onProgress?: (pct: number) => void,
 ): Promise<LoadedQuestAssets> {
   onProgress?.(10);
-  const [worldClient, worldServer, sprites, tilesheet] = await Promise.all([
-    fetch('/quest-assets/maps/world_client.json').then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status} loading world_client.json`);
-      return r.json() as Promise<WorldClientData>;
+  const [world, sprites, tilesheet] = await Promise.all([
+    fetch('/quest-assets/maps/snshero_world.json').then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status} loading snshero_world.json`);
+      return r.json() as Promise<OpenWorldMapData>;
     }),
-    fetch('/quest-assets/maps/world_server.json').then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status} loading world_server.json`);
-      return r.json() as Promise<WorldServerData>;
-    }),
-    fetch('/quest-assets/sprites/sprites_bundle.json').then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status} loading sprites_bundle.json`);
+    fetch('/quest-assets/openworld/sprites_bundle.json').then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status} loading openworld/sprites_bundle.json`);
       return r.json() as Promise<SpriteBundle>;
     }),
-    loadImage('/quest-assets/img/1/tilesheet.png'),
+    loadImage('/quest-assets/openworld/tilesheet.png'),
   ]);
-
-  // Register story mob sprite metadata cloned from their exact BrowserQuest base templates
-  for (const [mobId, spec] of Object.entries(STORY_MOB_SOURCES)) {
-    const base = sprites[spec.baseSprite];
-    if (base) {
-      sprites[mobId] = {
-        ...base,
-        id: mobId,
-      };
-    }
-  }
 
   onProgress?.(40);
   const images = new Map<string, HTMLImageElement>();
-  const totalTasks =
-    CORE_IMAGES.length +
-    Object.keys(STORY_MOB_SOURCES).length +
-    Object.keys(STORY_UI_SOURCES).length;
+  const totalTasks = SPRITE_KEYS.length + ITEM_KEYS.length + Object.keys(VFX_SOURCES).length;
   let loadedCount = 0;
 
   const bump = () => {
@@ -146,9 +137,9 @@ export async function loadQuestAssets(
   };
 
   await Promise.all([
-    ...CORE_IMAGES.map(async (name) => {
+    ...SPRITE_KEYS.map(async (name) => {
       try {
-        const img = await loadImage(`/quest-assets/img/1/${name}.png`);
+        const img = await loadImage(`/quest-assets/openworld/sprites/${name}.png`);
         images.set(name, img);
       } catch {
         // Non-fatal fallback
@@ -156,17 +147,17 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...Object.entries(STORY_MOB_SOURCES).map(async ([mobId, spec]) => {
+    ...ITEM_KEYS.map(async (name) => {
       try {
-        const img = await loadImage(spec.path);
-        images.set(mobId, img);
+        const img = await loadImage(`/quest-assets/openworld/items/${name}.png`);
+        images.set(name, img);
       } catch {
         // Non-fatal fallback
       } finally {
         bump();
       }
     }),
-    ...Object.entries(STORY_UI_SOURCES).map(async ([key, path]) => {
+    ...Object.entries(VFX_SOURCES).map(async ([key, path]) => {
       try {
         const img = await loadImage(path);
         images.set(key, img);
@@ -179,8 +170,7 @@ export async function loadQuestAssets(
   ]);
 
   return {
-    worldClient,
-    worldServer,
+    world,
     sprites,
     tilesheet,
     images,

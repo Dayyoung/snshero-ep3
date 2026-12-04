@@ -2,6 +2,28 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 11:03 KST] [SNSHero 퀘스트 (/quest.html) 16/32비트 도트 픽셀아트 심리스 2D 오픈월드 액션 RPG 전면 재구축]
+- **의도서 기반 전면 재구축 내역** ([quest-snshero-openworld.md](file:///Users/dayyoung/project/snshero/docs/intent/quest-snshero-openworld.md)):
+  1. **SNSHero 전용 신규 16/32비트 도트 픽셀아트 & 192×144 심리스 대륙 맵 생성** ([generate-snshero-openworld-assets.py](file:///Users/dayyoung/project/snshero/scripts/generate-snshero-openworld-assets.py)):
+     - 기존 BrowserQuest 타일셋(`tilesheet.png`)·캐릭터·몬스터 도트(`/quest-assets/img/1/*`) 및 `world_client.json` 격리 아레나 참조를 100% 폐기하고 `public/quest-assets/openworld/` 및 [snshero_world.json](file:///Users/dayyoung/project/snshero/public/quest-assets/maps/snshero_world.json)으로 전면 교체.
+     - **256슬롯(16×16) 통합 타일셋**: Ch.0 카단의 고향·수련장, Ch.1 엘윈마을·설원, Ch.2 붉은 안개 절벽, Ch.3 마력 동굴(애니메이션 수정), Ch.4 안개 호수·바람섬(부두·물결), Ch.5 무인도 요새, Ch.6 루시안의 붉은 유리 궁정(붉은 스테인드글라스·옥좌·카펫), Ch.7 검은 늪, Ch.8 최후의 성채(성진 제단·심연 균열) 및 봉인 관문 타일 제작.
+     - **55종 다방향 32×32 / 48×48 스프라이트시트**: 카단 방어구 7단계·무기 7종, 동료 3인(`companion_celia`, `companion_ignis`, `companion_grimli`), 스토리 NPC 16종, 적/보스 22종 신규 제작 + 고유 스킬 픽셀 VFX 4종(`vfx_celia_gust`, `vfx_ignis_flame`, `vfx_grimli_axe`, `vfx_kadan_slash`), 아이템 아이콘 18종, 우드 텍스처 생성. (상반신 고화질 컷아웃 `/hs-assets/upper-hd/*`, `/hs-assets/bosses/cutouts/*`, `/hs-assets/characters/cutouts/*` 기존 자산 유지 활용)
+  2. **심리스 오픈월드 엔진 & 관문 해금 · 서브 탐험 · 동료 1열 체인 전투** ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts), [coopNetwork.ts](file:///Users/dayyoung/project/snshero/src/quest/coopNetwork.ts), [storage.ts](file:///Users/dayyoung/project/snshero/src/quest/storage.ts), [storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts)):
+     - 9개 연결 지역과 8개 동적 봉인 관문을 하나의 192×144 심리스 월드로 구현: `EP 0 → EP 4~40` 메인 퀘스트(`!`) 완료 시 관문 봉인이 해제되며 다음 지역을 자유 도보 또는 빠른 이동으로 탐험 가능(`EP 1~3` 과거 기록 해금 유지).
+     - 대륙 전역에 소설 명대사를 외치는 **필드 정예 몹 18기** 및 **숨겨진 보물상자 27개** 상시 배치.
+     - **동행 동료 1열 리더-체인 추종(`카단 → 셀리아 → 이그니스 → 그림리`)** 구현(7스승 중 그림리 대표 동행) 및 전투 시 셀리아(돌풍)·이그니스(화염 스플래시)·그림리(룬 도끼 강타) 픽셀 스킬 자동 지원.
+     - 실시간 MQTT 협동 채널(`snshero/quest/v3/openworld`) 및 한 손 조이스틱·`AUTO` 장거리 내비게이션·`quest_story_*` localStorage 격리 유지.
+  3. **전체 지도(World Map) 모달 & 양피지/석조 HUD** ([QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx), [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx), [QuestSpriteIcon.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestSpriteIcon.tsx), [i18n.ts](file:///Users/dayyoung/project/snshero/src/quest/i18n.ts), [quest.css](file:///Users/dayyoung/project/snshero/src/quest/quest.css)):
+     - `CampaignMapModal` 기본 탭으로 SVG 인터랙티브 **전체 지도** 탑재(9개 지역·8개 관문 잠금/해금·카단 현재 위치·메인 퀘스트 `!` 목표·S자 황금 점선 길안내 경로·미개봉 상자·필드 정예 마커·해금 지역 클릭 빠른 이동).
+     - 좌상단 석조 HUD에 현재 지역명 및 동행 동료 배지(`셀리아·이그니스·그림리`) 표시.
+- **빌드 및 E2E 검증 결과**:
+  - `npx tsc --noEmit` 및 `npm run build` 통과 (`exit 0`, `dist/assets/quest-*.js` 237.51 kB).
+  - Playwright E2E 전수 통과 (`ko`/`en`, 데스크톱 `1280×800` & 모바일 `390×844`):
+    - 콘솔/런타임 에러 0건, 레거시 `/quest-assets/img/1/` 요청 0건, 신규 에셋 HTTP 200 확인.
+    - 전체 지도 9지역·8관문·길안내 경로 확인, `EP 0` 클리어 후 관문 1 해금 및 `Region 0 → Region 1` 심리스 도보 횡단 통과.
+    - 3인 동료 1열 체인(`celia → ignis → grimli`, `18px / 36px / 54px`) 및 스킬 전투 지원, 필드 정예 소설 대사 말풍선 출력, 월드 보물상자 개봉, `AUTO` 모드 동작 확인.
+    - 모바일(`390×844`) 가로 오버플로 0건 및 모든 버튼 `44×44px+` 터치 타깃 준수 확인.
+
 ## [2026-12-04 10:11 KST] [SNSHero 퀘스트 (/quest.html) 안개 제거 · AUTO 자동 스테이지 전환 · 밸런스 조정 · EP 4 카단 시작 & EP 1~3 과거 기록 해금]
 - **수정 및 개선 내역**:
   1. **아레나 안개/어둠 오버레이 완전 제거** ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts)): `render()` 내 `rgba(10, 12, 18, 0.56)` 반투명 어둠 덮개 및 아레나 테두리 스트로크를 제거해 원본 픽셀 월드가 선명하게 표시되도록 개선.

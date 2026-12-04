@@ -89,6 +89,9 @@ export const QuestApp: React.FC = () => {
           getHud: () => engine.getHudSnapshot(),
           setZoom: (z: number) => engine.setZoom(z),
           loadStage: (ep: number) => engine.selectAndPlayStage(ep),
+          teleportTo: (x: number, y: number) => engine.teleportTo(x, y),
+          fastTravelRegion: (rid: number) => engine.fastTravelToRegion(rid),
+          unlockAllCompanions: () => engine.unlockAllCompanionsForTest(),
           triggerBlessingChoice: () => engine.triggerBlessingChoiceForTest(),
           triggerNpcDialog: () => engine.triggerNpcDialogForTest(),
           clearCurrentStage: () => engine.clearCurrentStageForTest(),
@@ -207,6 +210,11 @@ export const QuestApp: React.FC = () => {
 
   const handleSelectStage = useCallback((ep: number) => {
     engineRef.current?.selectAndPlayStage(ep);
+    setActiveModal(null);
+  }, []);
+
+  const handleFastTravelRegion = useCallback((regionId: number) => {
+    engineRef.current?.fastTravelToRegion(regionId);
     setActiveModal(null);
   }, []);
 
@@ -460,13 +468,11 @@ export const QuestApp: React.FC = () => {
                   </div>
                   <div className="min-w-0 flex-1 text-[10px] leading-tight">
                     <div className="bq-text-gold truncate font-extrabold" data-testid="quest-hud-stage">
-                      {hud.currentStage === 0
-                        ? `EP 0 · ${hud.playerName}`
-                        : `CH ${hud.currentChapter} · EP ${hud.currentStage}`}
+                      {lang === 'ko' ? hud.currentRegionNameKo : hud.currentRegionNameEn}
                     </div>
                     <div className="flex items-center gap-1 truncate font-semibold text-[#d6d3cd]">
                       <span>
-                        {strings.waveProgress} {hud.waveIndex}/{hud.waveTotal}
+                        EP {hud.currentStage} · {hud.waveIndex}/{hud.waveTotal}
                       </span>
                       <span>·</span>
                       <span
@@ -479,6 +485,27 @@ export const QuestApp: React.FC = () => {
                     </div>
                   </div>
                 </div>
+
+                {hud.activeCompanions.length > 0 && (
+                  <div
+                    data-testid="quest-hud-companions"
+                    className="flex flex-wrap items-center gap-1 text-[9px] font-bold text-emerald-300"
+                  >
+                    <span>{strings.partyLabel}:</span>
+                    {hud.activeCompanions.map((cid) => (
+                      <span
+                        key={cid}
+                        className="rounded border border-emerald-500/40 bg-emerald-950/60 px-1 py-0.2"
+                      >
+                        {cid === 'celia'
+                          ? strings.companionCelia
+                          : cid === 'ignis'
+                            ? strings.companionIgnis
+                            : strings.companionGrimli}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 {hud.invincibleRemainingMs > 0 && (
                   <div className="text-[10px] font-extrabold text-orange-300">
@@ -705,6 +732,7 @@ export const QuestApp: React.FC = () => {
           strings={strings}
           hud={hud}
           onSelectStage={handleSelectStage}
+          onFastTravelRegion={handleFastTravelRegion}
           onClose={() => setActiveModal(null)}
         />
       )}

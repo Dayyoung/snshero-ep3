@@ -74,79 +74,99 @@ export interface QuestUIStrings {
   chronicleLockedHint: string;
   chronicleReadBtn: string;
   chronicleBackBtn: string;
+  // Open-world UI strings
+  worldMapTab: string;
+  chaptersTab: string;
+  worldMapLegendQuest: string;
+  worldMapLegendPlayer: string;
+  worldMapLegendPath: string;
+  worldMapLegendGateLocked: string;
+  worldMapLegendGateOpen: string;
+  worldMapLegendChest: string;
+  worldMapLegendElite: string;
+  worldMapFastTravelHint: string;
+  gateUnlockedBanner: string;
+  partyLabel: string;
+  companionCelia: string;
+  companionIgnis: string;
+  companionGrimli: string;
+  companionJoinedToast: string;
+  eliteDefeatedToast: string;
+  worldChestFoundToast: string;
+  exploreStatsLabel: string;
 }
 
 const EN_STRINGS: QuestUIStrings = {
   gameTitle: 'SNSHero Quest',
-  subtitle: '40-Episode Story Action RPG · Real-Time Co-op · AUTO Mode',
+  subtitle: 'Seamless Open-World Action RPG · 40-Ep Story · Co-op · AUTO',
   heroNameLabel: 'Paladin Name',
   heroNamePlaceholder: 'Enter hero name...',
-  playNew: 'Start Story (Ep.0)',
+  playNew: 'Enter Open World (Ep.0)',
   playContinue: 'Continue Ep.{ep}',
-  openChapters: '40-Ep Chapters',
+  openChapters: 'World Map & Chapters',
   resetSave: 'Reset Story Progress',
-  loadingAssets: 'Loading Elwin Story & Pixel Sprites...',
+  loadingAssets: 'Loading SNSHero 16/32-bit Open World...',
   hp: 'HP',
   weapon: 'Weapon',
   armor: 'Armor',
-  zone: 'Chapter',
+  zone: 'Region',
   invincible: 'STAR SURGE',
   relicsBtn: 'Relics',
-  campaignMap: 'Chapters',
+  campaignMap: 'World Map',
   soundOn: 'Sound On',
   soundOff: 'Muted',
-  licenseBtn: 'Credits & License',
+  licenseBtn: 'Credits & Info',
   close: 'Close',
   wave: 'HI',
   playerWaveText: 'For Elwin Village!',
   deathTitle: 'Kadan Has Fallen...',
-  deathDesc: 'Revive right inside this stage. All cleared episodes, gear, and relics stay safe.',
-  respawn: 'Revive in Stage',
-  stageClearTitle: 'Episode Cleared!',
-  nextStageBtn: 'Next Episode',
+  deathDesc: 'Revive safely at the nearest sanctuary. All episodes, companions, and relics stay safe.',
+  respawn: 'Revive in World',
+  stageClearTitle: 'Quest Completed!',
+  nextStageBtn: 'Follow Next Quest (!)',
   replayStageBtn: 'Replay',
-  openMapBtn: 'Chapters',
+  openMapBtn: 'World Map',
   relicUnlockedLabel: 'Relic Unlocked!',
   relicCodexTitle: 'Story Relic Codex (20)',
   relicBonusSummary: 'Active Relic Passive',
   relicLockedDesc: 'Clear the story episode to unseal this relic.',
   relicEpisodeTag: 'Ep.{ep}',
-  campaignTitle: 'Kadan’s Journey — 8 Chapters · 40 Episodes',
-  campaignSub: 'Select any unlocked episode to play solo or co-op.',
-  stagePlay: 'PLAY',
+  campaignTitle: 'SNSHero Continent — Seamless Open World',
+  campaignSub: 'Follow (!) Main Quests to unseal gates, or explore freely for elites & chests.',
+  stagePlay: 'GO',
   stageReplay: 'REPLAY',
   stageLocked: 'LOCKED',
   stageClearedBadge: 'CLEARED',
-  stageCurrentBadge: 'NOW',
+  stageCurrentBadge: 'ACTIVE (!)',
   coopLabel: 'Co-op',
   coopLiveGlobal: 'LIVE',
   coopLiveLocal: 'LOCAL',
   coopSolo: 'SOLO',
   waveProgress: 'Wave',
   bossLabel: 'BOSS',
-  storyNpcHint: 'Tap (!) NPC for story',
+  storyNpcHint: 'Tap (!) NPC to advance story',
   storyNpcDone: 'Story ✓',
   statsKills: 'Kills',
   statsDamage: 'Damage',
   statsRevives: 'Revives',
   controlsHintDesktop:
-    'Drag or WASD to move · Auto-attacks nearby foes · Click (!) NPC for story · AUTO for full auto-clear',
+    'Drag or WASD to roam the continent · Follow (!) gold markers · Party skills auto-cast · AUTO full-clear',
   controlsHintMobile:
-    'One-handed drag: Floating stick · Tap (!) NPC for story · Auto-combat ON · AUTO: Full auto-stage',
-  licenseTitle: 'SNSHero Quest · Credits & Licenses',
+    'One-handed stick to explore · Follow (!) marker · Party skills auto-assist · AUTO full-clear',
+  licenseTitle: 'SNSHero Quest · Original Open-World RPG',
   licenseIntro:
-    'SNSHero 40-Episode Action RPG built upon the BrowserQuest 2D pixel engine & tile art (Little Workshop / Mozilla 2012) with original SNSHero story, relics, and real-time MQTT co-op.',
-  licenseCode: 'Engine Base: Mozilla Public License, v. 2.0 (MPL 2.0)',
-  licenseContent: 'Base Tile & Sprite Art: Creative Commons Attribution-ShareAlike 3.0 (CC-BY-SA 3.0)',
+    'SNSHero seamless 2D open-world action RPG featuring custom 16/32-bit SNSHero pixel art, 9 connected regions, 40-episode story, 20 relics, companion chain combat, and real-time MQTT co-op.',
+  licenseCode: 'Pixel Art & Open-World Engine: Original SNSHero 2D Canvas Engine',
+  licenseContent: 'Character Cutouts & Lore: SNSHero (Elwin Village & Kadan’s Journey)',
   licensePortNote:
-    'All SNSHero story data & progress are saved locally in quest_story_* localStorage keys.',
+    'All open-world progress, opened chests, defeated elites, and relics are isolated in quest_story_* localStorage.',
   autoOn: 'AUTO ON',
   autoOff: 'AUTO',
   autoPickingIn: 'AUTO picking in {s}s (tap to choose)',
   autoNextIn: 'AUTO advancing in {s}s',
   recommended: 'AUTO PICK',
   nextLine: 'Next',
-  oneHandHint: 'Drag to move · Tap (!) NPC for story · Auto-combat ON',
+  oneHandHint: 'Explore freely · Follow (!) Quest · Party auto-assists',
   chroniclesTab: 'Past (EP 1–3)',
   chroniclesTitle: 'Past Chronicles (EP 1–3)',
   chroniclesSub: 'Unlock the forgotten past of Kadan’s parents and the Seven Pursuers by advancing.',
@@ -154,79 +174,98 @@ const EN_STRINGS: QuestUIStrings = {
   chronicleLockedHint: 'Clear EP {ep} to unlock',
   chronicleReadBtn: 'Read',
   chronicleBackBtn: 'Back to Chronicles',
+  worldMapTab: 'World Map',
+  chaptersTab: '40 Episodes',
+  worldMapLegendQuest: 'Main Quest (!)',
+  worldMapLegendPlayer: 'Kadan',
+  worldMapLegendPath: 'Quest Route',
+  worldMapLegendGateLocked: 'Sealed Gate',
+  worldMapLegendGateOpen: 'Open Bridge',
+  worldMapLegendChest: 'Chest',
+  worldMapLegendElite: 'Field Elite',
+  worldMapFastTravelHint: 'Tap any unlocked region to warp, or walk seamlessly across open gates.',
+  gateUnlockedBanner: 'Gate Unsealed',
+  partyLabel: 'Party',
+  companionCelia: 'Celia',
+  companionIgnis: 'Ignis',
+  companionGrimli: 'Grimli',
+  companionJoinedToast: '{name} joined your 1-column party!',
+  eliteDefeatedToast: 'Field Elite defeated: {name}!',
+  worldChestFoundToast: 'Treasure Chest opened!',
+  exploreStatsLabel: 'Continent Exploration',
 };
 
 const KO_STRINGS: QuestUIStrings = {
   gameTitle: 'SNSHero 퀘스트',
-  subtitle: '카단의 여정 40화 스토리 액션 RPG · 실시간 협동 · AUTO 지원',
+  subtitle: '심리스 2D 오픈월드 액션 RPG · 40화 서사 · 실시간 협동 · AUTO',
   heroNameLabel: '모험가 이름',
   heroNamePlaceholder: '이름을 입력하세요...',
-  playNew: '프롤로그 시작 (0화)',
+  playNew: '오픈월드 모험 시작 (0화)',
   playContinue: '{ep}화 이어하기',
-  openChapters: '8챕터 40화 선택',
+  openChapters: '전체 지도 · 40화',
   resetSave: '스토리 진행 초기화',
-  loadingAssets: '카단의 여정과 픽셀 에셋을 불러오는 중...',
+  loadingAssets: 'SNSHero 16/32비트 오픈월드 픽셀 에셋 로딩 중...',
   hp: '체력',
   weapon: '무기',
   armor: '방어구',
-  zone: '챕터',
+  zone: '지역',
   invincible: '성진호흡 무적',
   relicsBtn: '성물 도감',
-  campaignMap: '챕터 선택',
+  campaignMap: '전체 지도',
   soundOn: '사운드 켜짐',
   soundOff: '음소거',
-  licenseBtn: '크레딧 & 라이선스',
+  licenseBtn: '정보 · 크레딧',
   close: '닫기',
   wave: '인사',
   playerWaveText: '엘윈마을을 위하여!',
   deathTitle: '카단이 쓰러졌습니다...',
-  deathDesc: '현재 스테이지에서 즉시 부활합니다. 클리어 기록과 장비·성물은 모두 유지됩니다.',
-  respawn: '스테이지 부활',
-  stageClearTitle: '스테이지 클리어!',
-  nextStageBtn: '다음 화 도전',
+  deathDesc: '가까운 안전 거점에서 즉시 부활합니다. 탐험 기록·동료·성물은 모두 유지됩니다.',
+  respawn: '월드에서 부활',
+  stageClearTitle: '메인 퀘스트 완료!',
+  nextStageBtn: '다음 퀘스트(!) 추적',
   replayStageBtn: '다시하기',
-  openMapBtn: '챕터 목록',
+  openMapBtn: '전체 지도',
   relicUnlockedLabel: '신규 성물 해금!',
   relicCodexTitle: '20종 스토리 성물 도감',
   relicBonusSummary: '보유 성물 패시브',
   relicLockedDesc: '해당 스토리 회차를 클리어하면 봉인이 해제됩니다.',
   relicEpisodeTag: '{ep}화',
-  campaignTitle: '카단의 여정 — 8챕터 · 40화 캠페인',
-  campaignSub: '해금된 회차를 선택해 솔로 또는 실시간 협동으로 도전하세요.',
-  stagePlay: '출전',
+  campaignTitle: 'SNSHero 대륙 — 심리스 오픈월드',
+  campaignSub: '메인 퀘스트(!)를 완료해 봉인 관문을 열고, 정예 몹과 보물상자를 자유롭게 탐험하세요.',
+  stagePlay: '이동',
   stageReplay: '재도전',
   stageLocked: '잠김',
   stageClearedBadge: '클리어',
-  stageCurrentBadge: '진행중',
+  stageCurrentBadge: '진행중 (!)',
   coopLabel: '협동',
   coopLiveGlobal: '실시간',
   coopLiveLocal: '로컬',
   coopSolo: '솔로',
   waveProgress: '웨이브',
   bossLabel: '보스',
-  storyNpcHint: '(!) NPC 터치로 스토리 확인',
+  storyNpcHint: '(!) NPC 터치로 퀘스트 진행',
   storyNpcDone: '스토리 ✓',
   statsKills: '처치',
   statsDamage: '피해',
   statsRevives: '부활',
   controlsHintDesktop:
-    '드래그/WASD 이동 · 근접 자동 공격 · (!) NPC 클릭 시 스토리 대화 · AUTO 자동 클리어',
+    '드래그/WASD 대륙 자유 이동 · (!) 황금 마커 추적 · 동료 1열 스킬 지원 · AUTO 자동 클리어',
   controlsHintMobile:
-    '한 손 드래그 이동 · (!) NPC 터치 스토리 대화 · 근접 자동 전투 · AUTO 자동 스테이지 진행',
-  licenseTitle: 'SNSHero 퀘스트 · 크레딧 & 라이선스',
+    '한 손 조이스틱 자유 탐험 · (!) 퀘스트 추적 · 동료 스킬 자동 지원 · AUTO 자동 진행',
+  licenseTitle: 'SNSHero 퀘스트 · 오리지널 오픈월드 RPG',
   licenseIntro:
-    'SNSHero 『엘윈마을과 카단의 여정』 40화 서사, 20종 성물, 실시간 협동 전투를 Mozilla BrowserQuest 2D 픽셀 엔진 기반으로 구현한 오리지널 액션 RPG입니다.',
-  licenseCode: '기반 엔진 소스: Mozilla Public License, v. 2.0 (MPL 2.0)',
-  licenseContent: '기반 타일·스프라이트: Creative Commons Attribution-ShareAlike 3.0 (CC-BY-SA 3.0)',
+    'SNSHero 전용 16/32비트 도트 픽셀아트, 9개 연결 대륙, 40화 서사, 20종 성물, 동료 1열 추종 스킬 전투 및 실시간 MQTT 협동을 갖춘 심리스 오픈월드 액션 RPG입니다.',
+  licenseCode: '픽셀아트 & 오픈월드 엔진: SNSHero 오리지널 2D 캔버스 엔진',
+  licenseContent: '세계관 & 상반신 컷아웃: 『엘윈마을과 카단의 여정』 고유 IP',
   licensePortNote:
-    '모든 스토리 진행 데이터는 quest_story_* 로컬스토리지 전용 키에 안전하게 격리 저장됩니다.',
+    '모든 오픈월드 진행·보물상자·필드 정예·성물은 quest_story_* 로컬스토리지에 안전하게 격리 저장됩니다.',
   autoOn: 'AUTO 켜짐',
   autoOff: 'AUTO',
   autoPickingIn: 'AUTO {s}초 후 자동 선택 (직접 선택 가능)',
   autoNextIn: 'AUTO {s}초 후 다음 화 이동',
   recommended: 'AUTO 추천',
   nextLine: '다음 대사',
-  oneHandHint: '드래그 이동 · (!) NPC 터치로 스토리 확인 · 자동 전투',
+  oneHandHint: '자유 탐험 · (!) 메인 퀘스트 추적 · 동료 자동 지원',
   chroniclesTab: '과거 기록(1~3화)',
   chroniclesTitle: '과거의 기록 (EP 1~3)',
   chroniclesSub: '여정을 진행하며 부모님과 일곱 추적자의 과거 서사를 기록으로 해금하세요.',
@@ -234,6 +273,25 @@ const KO_STRINGS: QuestUIStrings = {
   chronicleLockedHint: '제{ep}화 클리어 시 해금',
   chronicleReadBtn: '기록 열람',
   chronicleBackBtn: '목록으로',
+  worldMapTab: '전체 지도',
+  chaptersTab: '40화 챕터',
+  worldMapLegendQuest: '메인 퀘스트(!)',
+  worldMapLegendPlayer: '카단 위치',
+  worldMapLegendPath: '길안내 경로',
+  worldMapLegendGateLocked: '봉인된 관문',
+  worldMapLegendGateOpen: '열린 관문/다리',
+  worldMapLegendChest: '보물상자',
+  worldMapLegendElite: '필드 정예',
+  worldMapFastTravelHint: '해금된 지역을 터치해 바로 이동하거나, 열린 관문을 걸어 대륙을 자유롭게 왕래하세요.',
+  gateUnlockedBanner: '관문 봉인 해제',
+  partyLabel: '동행',
+  companionCelia: '셀리아',
+  companionIgnis: '이그니스',
+  companionGrimli: '그림리',
+  companionJoinedToast: '{name} 동료가 1열 편대에 합류했습니다!',
+  eliteDefeatedToast: '필드 정예 처치: {name}!',
+  worldChestFoundToast: '숨겨진 보물상자 개봉!',
+  exploreStatsLabel: '대륙 탐험 현황',
 };
 
 export function getQuestStrings(lang: QuestLang): QuestUIStrings {
@@ -248,12 +306,17 @@ export function detectInitialQuestLang(savedLang?: QuestLang): QuestLang {
       return qLang;
     }
   } catch {}
-  if (savedLang === 'ko' || savedLang === 'en') {
-    return savedLang;
-  }
+
   try {
-    const navLang = navigator.language?.toLowerCase() || '';
-    if (navLang.startsWith('ko')) return 'ko';
+    const lsLang =
+      window.localStorage.getItem('hero_language') ||
+      window.localStorage.getItem('snshero_lang');
+    if (lsLang === 'ko' || lsLang === 'en') return lsLang;
   } catch {}
+
+  if (savedLang === 'ko' || savedLang === 'en') return savedLang;
+  if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('ko')) {
+    return 'ko';
+  }
   return 'en';
 }
