@@ -91,6 +91,9 @@ export interface QuestUIStrings {
   companionIgnis: string;
   companionGrimli: string;
   companionJoinedToast: string;
+  grimliArrivedToast: string;
+  grimliDepartedToast: string;
+  grimliArrivedBubble: string;
   eliteDefeatedToast: string;
   worldChestFoundToast: string;
   exploreStatsLabel: string;
@@ -190,6 +193,9 @@ const EN_STRINGS: QuestUIStrings = {
   companionIgnis: 'Ignis',
   companionGrimli: 'Grimli',
   companionJoinedToast: '{name} joined your 1-column party!',
+  grimliArrivedToast: 'Master Grimli leaps in to assist in battle!',
+  grimliDepartedToast: 'Master Grimli departs: "I will return when needed!"',
+  grimliArrivedBubble: 'Hold steady, Kadan! Need a hand?',
   eliteDefeatedToast: 'Field Elite defeated: {name}!',
   worldChestFoundToast: 'Treasure Chest opened!',
   exploreStatsLabel: 'Continent Exploration',
@@ -289,6 +295,9 @@ const KO_STRINGS: QuestUIStrings = {
   companionIgnis: '이그니스',
   companionGrimli: '그림리',
   companionJoinedToast: '{name} 동료가 1열 편대에 합류했습니다!',
+  grimliArrivedToast: '그림리 스승이 위기를 감지하고 지원 참전했습니다!',
+  grimliDepartedToast: '그림리 스승이 "필요할 때 다시 오마!"라며 물러났습니다.',
+  grimliArrivedBubble: '버텨라 카단! 내 도끼가 필요할 때가 왔군!',
   eliteDefeatedToast: '필드 정예 처치: {name}!',
   worldChestFoundToast: '숨겨진 보물상자 개봉!',
   exploreStatsLabel: '대륙 탐험 현황',

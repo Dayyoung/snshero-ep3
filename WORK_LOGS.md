@@ -3159,3 +3159,14 @@
 - **4. 빌드 & Playwright E2E 검증 결과**:
   - `npx tsc --noEmit` 및 `npm run build` 성공 (exit 0).
   - 데스크톱(`1280×800`, `ko`/`en`) 및 모바일(`390×844`, `ko`/`en`) 4개 스위트 Playwright E2E 전수 통과: SNSHero 에셋 119종·`/hs-assets/` 컷아웃 HTTP 200 확인, 레거시 BrowserQuest/vendor 요청 0건, 가로 오버플로 없음, 모바일 터치 타깃 `>= 44×44px`, 콘솔/페이지 에러 0건, 루시안의 붉은 유리 궁정·고향마을 동료 체인·전체 지도 스크린샷 육안 검수 완료.
+
+---
+## [2026-12-04 13:05 KST] `/quest` 소설 원작 기준 동행 동료 합류 타임라인 & 그림리 조건부 지원 참전 반영
+- **동행 합류 시점 재정렬 ([engine.ts](src/quest/engine.ts), [i18n.ts](src/quest/i18n.ts))**:
+  - `EP 0 ~ EP 8`: 카단 단독 행동 (`[]`, 셀리아/이그니스 미합류).
+  - `EP 9 ~ EP 12`: **셀리아** 정식 합류 (`['celia']`, 바람/돌풍 지원).
+  - `EP 13+`: **이그니스** 추가 합류 (`['celia', 'ignis']`, 화염 지원).
+  - **그림리 조건부 지원 참전 (`onDemandOnly`)**: 상시 동행하지 않고 `EP 4+` 구간에서 스테이지 보스전, 필드 정예 교전(거리 `<= 5`타일), 또는 카단 위기(`HP <= 45%` + 인접 교전) 발생 시 12초간(`grimliAssistUntil`) 합류해 룬 도끼 강타로 지원한 뒤 위기가 끝나면 이탈(`grimliArrivedToast` / `grimliDepartedToast` / 말풍선).
+- **검증 및 빌드**:
+  - `npx tsc --noEmit` 및 `npm run build` 성공 (exit `0`).
+  - 데스크톱(`1280×800`, `ko`/`en`) & 모바일(`390×844`, `ko`/`en`) Playwright E2E 전수 통과: `EP 0/4/8` 단독, `EP 9/12` 셀리아, `EP 13` 셀리아+이그니스, 필드 정예 조우 시 그림리 동적 참전 및 이탈 전수 확인 완료.

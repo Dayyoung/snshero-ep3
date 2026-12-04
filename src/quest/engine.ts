@@ -87,6 +87,7 @@ interface TrailSample {
 const COMPANION_ORDER: Array<{
   id: CompanionId;
   unlockStage: number;
+  onDemandOnly?: boolean;
   nameKo: string;
   nameEn: string;
   spriteId: string;
@@ -98,7 +99,7 @@ const COMPANION_ORDER: Array<{
 }> = [
   {
     id: 'celia',
-    unlockStage: 4,
+    unlockStage: 9,
     nameKo: '셀리아',
     nameEn: 'Celia',
     spriteId: 'companion_celia',
@@ -109,7 +110,7 @@ const COMPANION_ORDER: Array<{
   },
   {
     id: 'ignis',
-    unlockStage: 5,
+    unlockStage: 13,
     nameKo: '이그니스',
     nameEn: 'Ignis',
     spriteId: 'companion_ignis',
@@ -120,7 +121,8 @@ const COMPANION_ORDER: Array<{
   },
   {
     id: 'grimli',
-    unlockStage: 6,
+    unlockStage: 4,
+    onDemandOnly: true,
     nameKo: '그림리',
     nameEn: 'Grimli',
     spriteId: 'companion_grimli',
@@ -149,6 +151,7 @@ export class BrowserQuestEngine {
   private companions: CompanionActor[] = [];
   private kadanTrail: TrailSample[] = [];
   private debugUnlockAllCompanions = false;
+  private grimliAssistUntil = 0;
 
   private questMobs: CharacterActor[] = [];
   private eliteMobs: CharacterActor[] = [];
@@ -548,12 +551,37 @@ export class BrowserQuestEngine {
   // Companions (1-Column Follow Chain: Kadan -> Celia -> Ignis -> Grimli)
   // =========================================================================
 
-  private syncCompanions(announceNew: boolean): void {
-    const strings = getQuestStrings(this.lang);
-    const prevIds = new Set(this.companions.map((c) => c.id));
-    const unlockedDefs = COMPANION_ORDER.filter(
-      (def) => this.debugUnlockAllCompanions || this.save.highestUnlockedStage >= def.unlockStage,
+  private shouldGrimliAppear(now: number): boolean {
+    if (this.debugUnlockAllCompanions) return true;
+    if (this.currentStageDef.episode < 4 || this.player.isDead) return false;
+
+    const bossAlive = this.questMobs.some((m) => !m.isDead && m.isStageBoss);
+    const eliteEngaged = this.eliteMobs.some(
+      (m) => !m.isDead && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 5,
     );
+    const lowHpInBattle =
+      this.player.hp <= this.player.maxHp * 0.45 &&
+      this.allMobs.some(
+        (m) => !m.isDead && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 6,
+      );
+
+    if (bossAlive || eliteEngaged || lowHpInBattle) {
+      this.grimliAssistUntil = Math.max(this.grimliAssistUntil, now + 12000);
+      return true;
+    }
+    return now < this.grimliAssistUntil;
+  }
+
+  private syncCompanions(announceNew: boolean, now = Date.now()): void {
+    const strings = getQuestStrings(this.lang);
+    const prevOrder = this.companions.map((c) => c.id);
+    const prevIds = new Set(prevOrder);
+    const activeStageEp = this.currentStageDef?.episode ?? this.save.currentStage;
+    const unlockedDefs = COMPANION_ORDER.filter((def) => {
+      if (this.debugUnlockAllCompanions) return true;
+      if (def.onDemandOnly) return this.shouldGrimliAppear(now);
+      return activeStageEp >= def.unlockStage;
+    });
 
     const nextList: CompanionActor[] = [];
     for (let i = 0; i < unlockedDefs.length; i++) {
@@ -587,12 +615,31 @@ export class BrowserQuestEngine {
       };
       nextList.push(comp);
       if (announceNew && !prevIds.has(def.id)) {
-        const cName = this.lang === 'ko' ? def.nameKo : def.nameEn;
-        this.showToast(strings.companionJoinedToast.replace('{name}', cName));
+        if (def.id === 'grimli') {
+          this.showToast(strings.grimliArrivedToast);
+          this.pushBubble(this.player.id, strings.grimliArrivedBubble, now, 2800);
+        } else {
+          const cName = this.lang === 'ko' ? def.nameKo : def.nameEn;
+          this.showToast(strings.companionJoinedToast.replace('{name}', cName));
+        }
         this.audio.playPlink('companion_join', 0.65);
       }
     }
+
+    const nextIds = new Set(nextList.map((c) => c.id));
+    if (prevIds.has('grimli') && !nextIds.has('grimli')) {
+      this.grimliAssistUntil = 0;
+      if (announceNew) {
+        this.showToast(strings.grimliDepartedToast);
+      }
+    }
+
     this.companions = nextList;
+    const changed =
+      prevOrder.length !== nextList.length || nextList.some((c, idx) => c.id !== prevOrder[idx]);
+    if (changed && announceNew) {
+      this.emitHud();
+    }
   }
 
   private resetTrailAroundPlayer(): void {
@@ -652,6 +699,7 @@ export class BrowserQuestEngine {
   }
 
   private updateCompanions(dt: number, now: number): void {
+    this.syncCompanions(true, now);
     if (this.companions.length === 0) return;
 
     // 1. 1-column leader-follower chain: Kadan -> Celia -> Ignis -> Grimli
@@ -765,6 +813,8 @@ export class BrowserQuestEngine {
     const stage = getStoryStage(safeEp);
     this.currentStageDef = stage;
     this.save.currentStage = safeEp;
+    this.grimliAssistUntil = 0;
+    this.syncCompanions(persist);
     this.currentWaveIndex = 0;
     this.stageCleared = false;
     this.storyNpcTalked = false;
@@ -1058,6 +1108,7 @@ export class BrowserQuestEngine {
     this.save = createDefaultSave(this.player.name || defaultName);
     this.hasSaveOnBoot = false;
     this.debugUnlockAllCompanions = false;
+    this.grimliAssistUntil = 0;
     this.relicBonuses = computeRelicBonuses([]);
     this.player.weaponId = this.save.weapon;
     this.player.spriteId = this.save.armor;
