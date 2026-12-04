@@ -905,7 +905,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossNameEn: 'Veteran Leonar (Trial)',
     bossPortrait: PORTRAITS.leonar,
     bossMob: 'skeleton2',
-    gruntMob: 'skeleton',
+    gruntMob: 'bat',
     eliteMob: 'managolem',
     bossTitleKo: '유랑민 연맹의 수장',
     bossTitleEn: 'Elder of the Nomad Coalition',

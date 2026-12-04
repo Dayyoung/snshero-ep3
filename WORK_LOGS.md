@@ -2,6 +2,24 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 16:42 KST] [SNSHero 퀘스트 (/quest.html) 9개 전 지역 스테이지별 지형·분위기·궁전/성채 전면 디자인 개선]
+- **작업 내용**:
+  1. **지도 데이터 스키마 및 오픈월드 맵 전면 개편 ([types.ts](file:///Users/dayyoung/project/snshero/src/quest/types.ts), [build-quest-openworld-map.py](file:///Users/dayyoung/project/snshero/scripts/build-quest-openworld-map.py), [snshero_world.json](file:///Users/dayyoung/project/snshero/public/quest-assets/maps/snshero_world.json), [storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts))**:
+     - `Region 0 (카단의 고향)`: `snowy_pine1`, `snowy_pine2`, `birch` 설원 수목 배치.
+     - `Region 1 (엘윈마을)`: `street_lamp` `26`개소 중심 도로 가로등 배치.
+     - `Region 3 (마력 동굴)`: 인간형 필드 몹(`skeleton`, `wizard`)을 제거하고 `bat`, `eye`, `managolem`, `snake` 및 정예 `심연의 수정 감시안` 등 순수 몬스터로 전면 교체(13화 잡몹 `bat` 변경).
+     - `Region 5 (무인도 요새)`: `1820` 바다 타일로 둘러싸인 원형 모래섬(반경 타원+자연 해안선)과 동·북 관문 직결 목조 다리(`7, 8, 9`)로 재구성.
+     - `Region 6 (루시안의 붉은 유리 궁정)`: `palaceCells`(`r6_*`) 기반 대칭형 붉은 대리석·금테 카펫·스테인드글라스 창·대리석 기둥·루비 화로 궁전으로 전면 개편.
+     - `Region 7 (검은 늪)`: 기존 숲 지형에 3곳 도보 건널목을 보존한 2줄기 흐르는 검은 용암 강(`blackLavaCells`) 배치.
+     - `Region 8 (최후의 성채)`: `palaceCells`(`r8_*`) 기반 흑요석 자수정 고딕 타일·핏빛 성배 카펫·쌍둥이 피의 해자 & 석교·고딕 첨탑 기둥·지옥불 촛대·어둠의 왕좌 단상으로 드라큘라 성 스타일 전면 개편.
+  2. **지역별 컬러 필터·오프스크린 캐시·포그라운드 대기 연출 ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts))**:
+     - 매 프레임 `ctx.filter` 호출 병목을 막기 위해 `tintedCache`(`getTintedTileOrImg`)로 눈 덮인/검게 물든 나무·건물·전경 타일을 1회 오프스크린 캐싱하도록 구현했습니다.
+     - `drawRegionGroundFilters`, `drawPalaceOrCastleTile`, `drawBlackLavaCell`, `drawRegionOverlayAtmosphere`로 ▲`R0` 하얀 겨울 필터 + 대각선 눈보라 ▲`R1` 야간 남색 필터 + 가로등·카단 온빛 할로 ▲`R2` 짙은 붉은 협곡 필터 ▲`R4` 구름형 둥둥 안개(22개 다중 로브 구름 덩어리 부유) ▲`R6` 대각선 붉은 유리 채광 ▲`R7` 검은 늪지 블랙 필터 + 보라-크림슨 검은 용암 균열 ▲`R8` 고딕 드라큘라 성 암전 비네트·장미창 빛줄기·단일 중앙 왕좌 오라를 구현했습니다.
+- **검증 결과**:
+  - `python3 scripts/build-quest-openworld-map.py`: 전 대륙 `15,048`타일 BFS 도달성·웨이포인트·정예·보물상자·배회 몹 검증 통과.
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0`.
+  - Playwright E2E (`e2e_quest_openworld.py`, Desktop `1280×800` & Mobile `390×844` / `ko`·`en`): `ALL PLAYWRIGHT E2E CHECKS PASSED!` (0 에러) 및 Region 0~8 전 지역 스크린샷(`region_0.png`~`region_8.png`) 시각 검수 완료.
+
 ## [2026-12-04 16:17 KST] [SNSHero 퀘스트 (/quest.html) 동료 비무장 이동/전투 무기 분리·맵 NPC 대화 일치화·루시안 최종 보스 전담화]
 - **작업 내용**:
   1. **동료 평시 비무장 이동 및 전투 시 무기 모션 분리 ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts), [companion_celia.webp](file:///Users/dayyoung/project/snshero/public/quest-assets/webtoon/sheets/companion_celia.webp), [companion_ignis.webp](file:///Users/dayyoung/project/snshero/public/quest-assets/webtoon/sheets/companion_ignis.webp), [companion_grimli.webp](file:///Users/dayyoung/project/snshero/public/quest-assets/webtoon/sheets/companion_grimli.webp))**: `updateAnimations`가 `sheetsMeta` 기반 동료 시트의 `'atk'` 종료 상태를 `'idle'`로 복귀시키지 않던 누락을 수정하고, `updateCompanions`가 카단이 실제 교전 중(`playerEngaged`)일 때만 공격 모션(`atk`)을 발동하도록 제한했습니다. 아울러 AI 이미지 생성 파이프라인으로 셀리아·이그니스·그림리의 **비무장 걷기(4프레임)·비무장 대기(2프레임)** 포즈를 신규 생성하고, 기존 **전투 무기 공격(2프레임)**과 합성해 평소에는 맨손으로 차분히 동행하고 전투 시에만 지팡이·화염검·룬 망치를 꺼내 휘두르도록 개선했습니다.

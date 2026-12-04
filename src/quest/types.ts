@@ -285,6 +285,8 @@ export interface OpenWorldMapData {
   high: number[];
   animated: Record<string, { l: number; d?: number }>;
   sceneryTiles?: Record<number, 'water' | 'glass' | 'caveWall' | 'citadelWall'>;
+  blackLavaCells?: number[];
+  palaceCells?: Record<string, string>;
   data: Array<number | number[]>;
   regions: WorldRegionDef[];
   gates: WorldGateDef[];

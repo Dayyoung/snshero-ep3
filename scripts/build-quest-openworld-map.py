@@ -13,6 +13,7 @@ Outputs: public/quest-assets/maps/snshero_world.json
 from __future__ import annotations
 
 import json
+import math
 import random
 from collections import deque
 from pathlib import Path
@@ -70,7 +71,7 @@ FIELD_ELITE_DEFS = [
     ("elite-2a", 2, 144, 112, "crimsonraider", "볼튼의 선봉 도적", "Bolton's Vanguard", "적갈기 명마도 이 절벽은 못 넘는다!", "Not even Crimson Mane can leap this cliff!"),
     ("elite-2b", 2, 174, 130, "ogre", "붉은 바위 거인", "Crimson Cliff Ogre", "성진호흡? 내 몽둥이 맛을 봐라!", "Star-Breathing? Taste my boulder club!"),
     ("elite-3a", 3, 144, 62, "managolem", "수정 핵 수호 골렘", "Crystal-Core Golem", "마력 수정의 주인이 아니면 돌아가라!", "Turn back unless you bear the Arcane Seal!"),
-    ("elite-3b", 3, 175, 82, "wizard", "심연 서클 비술사", "Abyssal Circle Mage", "은빛 단검의 기억이 네 발목을 잡을 거다!", "The Silver Dagger's memory will bind you!"),
+    ("elite-3b", 3, 175, 82, "eye", "심연의 수정 감시안", "Abyssal Crystal Beholder", "수정 동굴의 깊은 어둠을 엿보는 자를 삼킨다!", "The cavern's gaze devours all intruders!"),
     ("elite-4a", 4, 80, 62, "mistassassin", "안개 칼날 암살자", "Mistblade Assassin", "소리 없이 스며드는 안개가 네 그림자를 벤다!", "Silent mist severs your very shadow!"),
     ("elite-4b", 4, 110, 82, "eye", "바람섬 감시안", "Wind Isle Watcher", "아에올루스의 결계 너머를 엿보지 마라!", "Do not peer beyond Aeolus's barrier!"),
     ("elite-5a", 5, 16, 62, "corsair", "검은 돛 해적 선장", "Black-Sail Corsair", "요새 해협의 황금과 공주는 내 것이다!", "The strait's gold and captive belong to me!"),
@@ -87,7 +88,7 @@ ROAMING_KINDS_BY_REGION = {
     0: ["rat", "rat", "frostwolf", "crab", "rat", "frostwolf", "rat", "crab", "rat", "frostwolf", "rat", "rat"],
     1: ["frostwolf", "goblin", "frostwolf", "goblin", "rat", "frostwolf", "goblin", "rat", "frostwolf", "goblin", "frostwolf", "rat"],
     2: ["goblin", "crimsonraider", "goblin", "snake", "crimsonraider", "goblin", "snake", "crimsonraider", "goblin", "ogre", "snake", "goblin"],
-    3: ["bat", "skeleton", "bat", "skeleton", "managolem", "bat", "skeleton", "eye", "bat", "skeleton", "managolem", "bat"],
+    3: ["bat", "eye", "bat", "managolem", "snake", "bat", "eye", "managolem", "bat", "snake", "eye", "managolem"],
     4: ["crab", "crab", "mistassassin", "crab", "eye", "mistassassin", "crab", "rat", "mistassassin", "crab", "eye", "crab"],
     5: ["skeleton2", "corsair", "crab", "skeleton2", "corsair", "skeleton2", "crab", "corsair", "skeleton2", "eye", "corsair", "skeleton2"],
     6: ["palaceguard", "spectre", "palaceguard", "wizard", "spectre", "palaceguard", "spectre", "wizard", "palaceguard", "deathknight", "spectre", "wizard"],
@@ -140,11 +141,147 @@ def main() -> None:
                     if tile and tile != 0:
                         set_tile(dst_x + lx, dst_y + ly, tile, solid=(si in wcCols))
 
-    # 1. Stamp authentic BrowserQuest biome/dungeon terrain into each region
+    # 1. Stamp authentic BrowserQuest biome/dungeon terrain into regions (except R5/R6/R8 bespoke designs)
+    palace_cells: dict[str, str] = {}
+    black_lava_cells: list[int] = []
+
     for reg in REGIONS:
         rid = reg["id"]
+        rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
+        if rid == 5:
+            # Region 5: Round Deserted Island surrounded by expansive BrowserQuest ocean (tile 1820)
+            cx_i, cy_i = rx + rw // 2, ry + rh // 2  # (32, 72)
+            for y in range(ry, ry + rh):
+                for x in range(rx, rx + rw):
+                    dx = (x - cx_i) / 18.5
+                    dy = (y - cy_i) / 13.5
+                    ang = math.atan2(y - cy_i, x - cx_i)
+                    dist2 = dx * dx + dy * dy
+                    thresh = 1.0 + 0.08 * math.sin(ang * 5.0) + 0.05 * math.cos(ang * 3.0)
+                    if dist2 <= thresh:
+                        set_tile(x, y, 319, solid=False)
+                    else:
+                        set_tile(x, y, 1820, solid=True)
+            # East wooden bridge connecting round island to gate-5 (x=61, y=70..72)
+            for x in range(cx_i + 15, rx + rw):
+                set_tile(x, 70, [1820, 8], solid=False)
+                set_tile(x, 71, [1820, 8], solid=False)
+                set_tile(x, 72, [1820, 8], solid=False)
+            # North wooden bridge connecting round island to gate-6 (x=30..32, y=50)
+            for y in range(ry, cy_i - 10):
+                set_tile(30, y, [1820, 7], solid=False)
+                set_tile(31, y, [1820, 8], solid=False)
+                set_tile(32, y, [1820, 9], solid=False)
+            continue
+
+        if rid == 6:
+            # Region 6: Lucian's Refined Crimson Stained-Glass Palace (x=2..61, y=2..45)
+            for y in range(ry, ry + rh):
+                for x in range(rx, rx + rw):
+                    set_tile(x, y, 553, solid=False)
+                    on_border = x < rx + 2 or x >= rx + rw - 2 or y < ry + 2 or y >= ry + rh - 2
+                    south_arch = y >= ry + rh - 2 and 30 <= x <= 32
+                    east_arch = x >= rx + rw - 2 and 22 <= y <= 24
+                    if south_arch or east_arch:
+                        palace_cells[str(idx(x, y))] = "r6_carpet"
+                    elif on_border:
+                        is_win = (y < ry + 2 or y >= ry + rh - 2) and (x % 7 in (2, 3, 4)) and (rx + 5 <= x <= rx + rw - 6)
+                        palace_cells[str(idx(x, y))] = "r6_window" if is_win else "r6_wall"
+                        collisions_set.add(idx(x, y))
+                    else:
+                        # Royal carpet cross & central crimson throne dais
+                        in_dais = 25 <= x <= 37 and 13 <= y <= 25
+                        on_south_runner = 29 <= x <= 33 and y >= 13
+                        on_east_runner = 21 <= y <= 25 and x >= 25
+                        if in_dais or on_south_runner or on_east_runner:
+                            palace_cells[str(idx(x, y))] = "r6_carpet"
+                        else:
+                            palace_cells[str(idx(x, y))] = "r6_floor"
+            # Symmetrical 2x2 colonnade pillars
+            for px, py in (
+                (12, 10), (48, 10), (12, 34), (48, 34),
+                (21, 10), (39, 10), (21, 32), (39, 32),
+            ):
+                for dy in (0, 1):
+                    for dx in (0, 1):
+                        palace_cells[str(idx(px + dx, py + dy))] = "r6_pillar"
+                        collisions_set.add(idx(px + dx, py + dy))
+            # Glowing crimson palace braziers
+            for bx, by in (
+                (27, 41), (35, 41), (27, 29), (35, 29),
+                (24, 12), (38, 12), (46, 19), (46, 27), (56, 20), (56, 26),
+            ):
+                palace_cells[str(idx(bx, by))] = "r6_brazier"
+                collisions_set.add(idx(bx, by))
+            continue
+
+        if rid == 8:
+            # Region 8: Final Citadel - Grand Dark Gothic Dracula Castle (x=130..189, y=2..45)
+            for y in range(ry, ry + rh):
+                for x in range(rx, rx + rw):
+                    set_tile(x, y, 553, solid=False)
+                    on_border = x < rx + 2 or x >= rx + rw - 2 or y < ry + 2 or y >= ry + rh - 2
+                    west_arch = x < rx + 2 and 22 <= y <= 24
+                    if west_arch:
+                        palace_cells[str(idx(x, y))] = "r8_carpet"
+                    elif on_border:
+                        is_win = (y < ry + 2 or y >= ry + rh - 2) and (x % 7 in (2, 3, 4)) and (rx + 5 <= x <= rx + rw - 6)
+                        palace_cells[str(idx(x, y))] = "r8_window" if is_win else "r8_wall"
+                        collisions_set.add(idx(x, y))
+                    elif (x in (141, 142, 177, 178)) and (ry + 5 <= y <= ry + rh - 6):
+                        # Twin blood-lava cathedral moats with stone bridges
+                        if (21 <= y <= 25) or (11 <= y <= 13):
+                            palace_cells[str(idx(x, y))] = "r8_bridge"
+                        else:
+                            palace_cells[str(idx(x, y))] = "r8_moat"
+                            collisions_set.add(idx(x, y))
+                    else:
+                        in_throne = 154 <= x <= 166 and 8 <= y <= 16
+                        on_west_carpet = 21 <= y <= 25 and x <= 162
+                        on_center_nave = 157 <= x <= 163 and 8 <= y <= 38
+                        if in_throne:
+                            palace_cells[str(idx(x, y))] = "r8_throne"
+                        elif on_west_carpet or on_center_nave:
+                            palace_cells[str(idx(x, y))] = "r8_carpet"
+                        else:
+                            palace_cells[str(idx(x, y))] = "r8_floor"
+            # Symmetrical 2x2 Gothic spire pillars
+            for px, py in (
+                (148, 12), (170, 12), (148, 32), (170, 32),
+                (135, 11), (183, 11), (135, 33), (183, 33),
+            ):
+                for dy in (0, 1):
+                    for dx in (0, 1):
+                        palace_cells[str(idx(px + dx, py + dy))] = "r8_pillar"
+                        collisions_set.add(idx(px + dx, py + dy))
+            # Flickering abyssal candelabra braziers
+            for bx, by in (
+                (134, 20), (134, 26), (155, 19), (165, 19),
+                (153, 7), (167, 7), (155, 30), (165, 30),
+                (145, 20), (174, 20), (145, 26), (174, 26),
+            ):
+                palace_cells[str(idx(bx, by))] = "r8_brazier"
+                collisions_set.add(idx(bx, by))
+            continue
+
         sl = REGION_SLICES[rid]
-        stamp_wc_rect(reg["x"] + sl["dx"], reg["y"] + sl["dy"], sl["sx"], sl["sy"], sl["w"], sl["h"])
+        stamp_wc_rect(rx + sl["dx"], ry + sl["dy"], sl["sx"], sl["sy"], sl["w"], sl["h"])
+
+        if rid == 7:
+            # Region 7: Flowing Black Lava Rivers across the Black Marsh (preserving 3 wide crossings!)
+            crossings = [(78, 82), (95, 99), (112, 116)]
+            for x in range(rx + 2, rx + rw - 2):
+                if any(a <= x <= b for a, b in crossings):
+                    continue
+                y1 = int(round((ry + 10) + 2.2 * math.sin((x - rx) * 0.18)))
+                y2 = int(round((ry + 33) + 2.2 * math.cos((x - rx) * 0.16)))
+                for yc in (y1, y2):
+                    for oy in (0, 1):
+                        ty = yc + oy
+                        if ry + 2 <= ty < ry + rh - 2:
+                            ci = idx(x, ty)
+                            collisions_set.add(ci)
+                            black_lava_cells.append(ci)
 
     # Ensure outer border walls (2-tile margin) remain solid
     for x in range(W):
@@ -289,9 +426,9 @@ def main() -> None:
         3: [],  # Pure dungeon cave!
         4: [("ch4_lakehut", 0.50), ("ch4_ferry", 0.48)],
         5: [("ch5_fort", 0.48), ("ch5_castellum", 0.48)],
-        6: [("ch6_court", 0.48), ("ch6_palace", 0.46)],
+        6: [],  # Refined Crimson Glass Palace interior!
         7: [("ch7_marshhut", 0.48), ("ch7_temple", 0.48)],
-        8: [("ch8_portal", 0.48)],
+        8: [],  # Grand Dark Gothic Dracula Castle interior!
     }
 
     landmarks: list[dict] = []
@@ -423,15 +560,15 @@ def main() -> None:
 
     # 7. Layer rich extra cordon-sprites trees & street lamps on non-blocking scenic spots
     tree_palette_by_region = {
-        0: ["birch", "willow", "pine", "street_lamp"],
-        1: ["snowy_pine1", "snowy_pine2", "birch", "street_lamp"],
+        0: ["snowy_pine1", "snowy_pine2", "birch"],  # Snowstorm village winter trees
+        1: ["street_lamp", "street_lamp", "birch", "street_lamp"],  # Dark night village with lit roadside street lamps
         2: ["pine", "street_lamp"],
         3: [],  # Cave uses authentic BQ torches, mushrooms & stalagmites!
         4: ["palm_tree", "willow", "street_lamp"],
-        5: ["palm_tree", "pine", "street_lamp"],
-        6: [],  # Red Glass Court uses obsidian cliffs & native lava/torches
+        5: ["palm_tree"],  # Tropical palms on the round deserted island!
+        6: [],  # Crimson Glass Palace interior
         7: ["willow", "pine"],
-        8: [],  # Boss Citadel uses authentic lava moats, skulls & bones
+        8: [],  # Dark Gothic Dracula Castle interior
     }
 
     for reg in REGIONS:
@@ -442,7 +579,7 @@ def main() -> None:
         pts = list(region_main_comps[rid])
         rng.shuffle(pts)
         main_set = set(pts)
-        target_cnt = 18 if rid in (0, 1, 4, 7) else 10
+        target_cnt = 26 if rid == 1 else (18 if rid in (0, 4, 7) else 10)
         placed = 0
         for px, py in pts:
             if placed >= target_cnt:
@@ -489,6 +626,8 @@ def main() -> None:
         "collisions": sorted(collisions_set),
         "high": wc.get("high", []),
         "animated": wc.get("animated", {}),
+        "blackLavaCells": sorted(set(black_lava_cells)),
+        "palaceCells": palace_cells,
         "data": data,
         "regions": REGIONS,
         "gates": GATES,

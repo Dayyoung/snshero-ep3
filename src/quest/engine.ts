@@ -146,6 +146,8 @@ export class BrowserQuestEngine {
   private collisionGrid: Uint8Array;
   private gateBlockedSet = new Set<number>();
   private highSet: Set<number>;
+  private blackLavaSet: Set<number>;
+  private tintedCache = new Map<string, HTMLCanvasElement>();
 
   private player: CharacterActor;
   private companions: CompanionActor[] = [];
@@ -245,6 +247,7 @@ export class BrowserQuestEngine {
     this.height = w.height;
     this.collisionGrid = new Uint8Array(this.width * this.height);
     this.highSet = new Set(w.high);
+    this.blackLavaSet = new Set(w.blackLavaCells || []);
 
     for (const idx of w.collisions) {
       if (idx >= 0 && idx < this.collisionGrid.length) {
@@ -3040,33 +3043,541 @@ export class BrowserQuestEngine {
   // Pixel Canvas Renderer (Open-World Tiles + Gates + Companions + Skill VFX + Guidance)
   // =========================================================================
 
-  private drawRegionAtmosphere(ctx: CanvasRenderingContext2D, time: number, camX: number, camY: number): void {
+  private getTintedTileOrImg(
+    cacheKey: string,
+    img: HTMLImageElement,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    mode: 'snow' | 'swamp',
+  ): HTMLCanvasElement {
+    const fullKey = `${cacheKey}:${mode}`;
+    const existing = this.tintedCache.get(fullKey);
+    if (existing) return existing;
+    const c = document.createElement('canvas');
+    c.width = sw;
+    c.height = sh;
+    const tctx = c.getContext('2d');
+    if (tctx) {
+      tctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+      tctx.globalCompositeOperation = 'source-atop';
+      if (mode === 'snow') {
+        tctx.fillStyle = 'rgba(238, 249, 255, 0.64)';
+        tctx.fillRect(0, 0, sw, sh);
+      } else {
+        tctx.fillStyle = 'rgba(10, 12, 20, 0.78)';
+        tctx.fillRect(0, 0, sw, sh);
+      }
+    }
+    this.tintedCache.set(fullKey, c);
+    return c;
+  }
+
+  private drawPalaceOrCastleTile(
+    ctx: CanvasRenderingContext2D,
+    kind: string,
+    gx: number,
+    gy: number,
+    tilePx: number,
+    time: number,
+    palaceCells: Record<string, string>,
+  ): void {
+    const px = gx * tilePx;
+    const py = gy * tilePx;
+    const u = tilePx / 16;
+    const isAlt = (gx + gy) % 2 === 0;
+    const cellKey = (x: number, y: number) => `${y * this.width + x}`;
+
+    if (kind === 'r6_floor') {
+      ctx.fillStyle = isAlt ? '#451424' : '#581b2e';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.18)';
+      ctx.lineWidth = Math.max(1, u * 0.6);
+      ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
+      return;
+    }
+
+    if (kind === 'r6_carpet') {
+      ctx.fillStyle = isAlt ? '#991b33' : '#88132b';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      // Gold trim only along outer carpet borders
+      ctx.fillStyle = '#eab308';
+      const isCarpet = (x: number, y: number) => palaceCells[cellKey(x, y)] === 'r6_carpet';
+      if (!isCarpet(gx, gy - 1)) ctx.fillRect(px, py + u, tilePx, Math.max(1.5, u * 1.4));
+      if (!isCarpet(gx, gy + 1)) ctx.fillRect(px, py + tilePx - 2.4 * u, tilePx, Math.max(1.5, u * 1.4));
+      if (!isCarpet(gx - 1, gy)) ctx.fillRect(px + u, py, Math.max(1.5, u * 1.4), tilePx);
+      if (!isCarpet(gx + 1, gy)) ctx.fillRect(px + tilePx - 2.4 * u, py, Math.max(1.5, u * 1.4), tilePx);
+      // Subtle diamond motif
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(px + 8 * u, py + 4 * u);
+      ctx.lineTo(px + 12 * u, py + 8 * u);
+      ctx.lineTo(px + 8 * u, py + 12 * u);
+      ctx.lineTo(px + 4 * u, py + 8 * u);
+      ctx.closePath();
+      ctx.fill();
+      return;
+    }
+
+    if (kind === 'r6_wall') {
+      ctx.fillStyle = '#290b17';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      ctx.fillStyle = '#5c182d';
+      ctx.fillRect(px + u, py + u, tilePx - 2 * u, tilePx - 5 * u);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(px, py + 11 * u, tilePx, Math.max(1.5, 1.5 * u));
+      return;
+    }
+
+    if (kind === 'r6_window') {
+      ctx.fillStyle = '#290b17';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      const pulse = 0.78 + 0.22 * Math.sin(time / 500 + gx);
+      ctx.fillStyle = `rgba(244, 63, 94, ${pulse.toFixed(2)})`;
+      ctx.fillRect(px + 2 * u, py + 1.5 * u, 12 * u, 12 * u);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.7)';
+      ctx.fillRect(px + 5 * u, py + 3.5 * u, 6 * u, 6 * u);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = Math.max(1.5, u * 1.1);
+      ctx.strokeRect(px + 2 * u, py + 1.5 * u, 12 * u, 12 * u);
+      return;
+    }
+
+    if (kind === 'r6_pillar') {
+      ctx.fillStyle = '#451424';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      ctx.fillStyle = 'rgba(12, 4, 10, 0.45)';
+      ctx.fillRect(px + 2 * u, py + 12 * u, 12 * u, 4 * u);
+      ctx.fillStyle = '#d6c3a5';
+      ctx.fillRect(px + 2.5 * u, py + 2 * u, 11 * u, 11 * u);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(px + 1.5 * u, py + u, 13 * u, 2.5 * u);
+      ctx.fillRect(px + 2 * u, py + 11.5 * u, 12 * u, 2.5 * u);
+      return;
+    }
+
+    if (kind === 'r6_brazier') {
+      ctx.fillStyle = '#451424';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      const fl = 0.8 + 0.2 * Math.sin(time / 140 + gx * 2 + gy);
+      ctx.fillStyle = '#442818';
+      ctx.fillRect(px + 4 * u, py + 8 * u, 8 * u, 6 * u);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(px + 3 * u, py + 7 * u, 10 * u, 2.5 * u);
+      ctx.fillStyle = `rgba(251, 113, 133, ${fl.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px + 8 * u, py + 5 * u, 4.5 * u * fl, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(px + 8 * u, py + 5.5 * u, 2.4 * u, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    if (kind === 'r8_floor') {
+      ctx.fillStyle = isAlt ? '#151020' : '#1d152c';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      ctx.strokeStyle = 'rgba(139, 92, 246, 0.16)';
+      ctx.lineWidth = Math.max(1, u * 0.6);
+      ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
+      return;
+    }
+
+    if (kind === 'r8_carpet' || kind === 'r8_throne') {
+      ctx.fillStyle = kind === 'r8_throne' ? (isAlt ? '#450a1a' : '#580d22') : isAlt ? '#63091f' : '#500718';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      ctx.fillStyle = '#d4af37';
+      const isSame = (x: number, y: number) => {
+        const k = palaceCells[cellKey(x, y)];
+        return k === 'r8_carpet' || k === 'r8_throne';
+      };
+      if (!isSame(gx, gy - 1)) ctx.fillRect(px, py + u, tilePx, Math.max(1.5, u * 1.3));
+      if (!isSame(gx, gy + 1)) ctx.fillRect(px, py + tilePx - 2.3 * u, tilePx, Math.max(1.5, u * 1.3));
+      if (!isSame(gx - 1, gy)) ctx.fillRect(px + u, py, Math.max(1.5, u * 1.3), tilePx);
+      if (!isSame(gx + 1, gy)) ctx.fillRect(px + tilePx - 2.3 * u, py, Math.max(1.5, u * 1.3), tilePx);
+      if (kind === 'r8_throne') {
+        const glow = 0.25 + 0.15 * Math.sin(time / 320 + gx + gy);
+        ctx.fillStyle = `rgba(220, 38, 38, ${glow.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(px + 8 * u, py + 8 * u, 5 * u, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
+
+    if (kind === 'r8_wall') {
+      ctx.fillStyle = '#0d0914';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      ctx.fillStyle = '#241b35';
+      ctx.fillRect(px + u, py + u, tilePx - 2 * u, tilePx - 4 * u);
+      ctx.fillStyle = '#6d28d9';
+      ctx.fillRect(px, py + 12 * u, tilePx, Math.max(1.5, 1.4 * u));
+      return;
+    }
+
+    if (kind === 'r8_window') {
+      ctx.fillStyle = '#0d0914';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      const pulse = 0.72 + 0.28 * Math.sin(time / 620 + gx * 1.3);
+      ctx.fillStyle = `rgba(147, 51, 234, ${pulse.toFixed(2)})`;
+      ctx.fillRect(px + 2 * u, py + u, 12 * u, 13 * u);
+      ctx.fillStyle = 'rgba(225, 29, 72, 0.78)';
+      ctx.beginPath();
+      ctx.arc(px + 8 * u, py + 6.5 * u, 4 * u, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#c4b5fd';
+      ctx.lineWidth = Math.max(1.3, u);
+      ctx.strokeRect(px + 2 * u, py + u, 12 * u, 13 * u);
+      return;
+    }
+
+    if (kind === 'r8_moat') {
+      ctx.fillStyle = '#1b040c';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      const wave = Math.sin(time / 280 + gy * 0.9 + gx * 0.6);
+      ctx.fillStyle = wave > 0 ? 'rgba(220, 38, 38, 0.68)' : 'rgba(147, 51, 234, 0.56)';
+      ctx.fillRect(px + (2 + wave * 1.5) * u, py + 5 * u, 10 * u, 2.5 * u);
+      ctx.fillStyle = 'rgba(248, 113, 113, 0.5)';
+      ctx.fillRect(px + (4 - wave * 1.2) * u, py + 11 * u, 8 * u, 2 * u);
+      return;
+    }
+
+    if (kind === 'r8_bridge') {
+      ctx.fillStyle = '#332944';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      ctx.fillStyle = '#52436b';
+      for (let rx = 1; rx < 15; rx += 4) {
+        ctx.fillRect(px + rx * u, py + 1.5 * u, 3 * u, tilePx - 3 * u);
+      }
+      ctx.fillStyle = '#94a3b8';
+      if (palaceCells[cellKey(gx, gy - 1)] !== 'r8_bridge') ctx.fillRect(px, py, tilePx, 2 * u);
+      if (palaceCells[cellKey(gx, gy + 1)] !== 'r8_bridge') ctx.fillRect(px, py + tilePx - 2 * u, tilePx, 2 * u);
+      return;
+    }
+
+    if (kind === 'r8_pillar') {
+      ctx.fillStyle = '#151020';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.fillRect(px + 2 * u, py + 12 * u, 12 * u, 4 * u);
+      ctx.fillStyle = '#2d233f';
+      ctx.fillRect(px + 2.5 * u, py + 1.5 * u, 11 * u, 12 * u);
+      ctx.fillStyle = '#be123c';
+      ctx.fillRect(px + 3 * u, py + 6 * u, 10 * u, 2 * u);
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(px + 1.5 * u, py + u, 13 * u, 2 * u);
+      return;
+    }
+
+    if (kind === 'r8_brazier') {
+      ctx.fillStyle = '#151020';
+      ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+      const fl = 0.78 + 0.22 * Math.sin(time / 130 + gx * 3 + gy);
+      ctx.fillStyle = '#312542';
+      ctx.fillRect(px + 5 * u, py + 8 * u, 6 * u, 6 * u);
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(px + 3 * u, py + 7 * u, 10 * u, 2 * u);
+      ctx.fillStyle = `rgba(190, 18, 60, ${fl.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px + 8 * u, py + 4.5 * u, 4.8 * u * fl, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f0abfc';
+      ctx.beginPath();
+      ctx.arc(px + 8 * u, py + 5 * u, 2.3 * u, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  private drawBlackLavaCell(
+    ctx: CanvasRenderingContext2D,
+    gx: number,
+    gy: number,
+    tilePx: number,
+    time: number,
+  ): void {
+    const px = gx * tilePx;
+    const py = gy * tilePx;
+    const u = tilePx / 16;
+    const drift = Math.sin(time / 340 + gx * 0.55 + gy * 0.8);
+    ctx.fillStyle = '#09070f';
+    ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+    ctx.fillStyle = drift > 0 ? 'rgba(139, 92, 246, 0.52)' : 'rgba(190, 18, 60, 0.45)';
+    ctx.fillRect(px + (2 + drift * 2) * u, py + 4 * u, 10 * u, 2 * u);
+    ctx.fillStyle = 'rgba(168, 85, 247, 0.42)';
+    ctx.fillRect(px + (4 - drift * 1.5) * u, py + 11 * u, 8 * u, 2 * u);
+    if ((gx + gy) % 3 === 0) {
+      const r = (1.6 + 0.9 * Math.abs(drift)) * u;
+      ctx.fillStyle = 'rgba(216, 180, 254, 0.55)';
+      ctx.beginPath();
+      ctx.arc(px + 8 * u, py + 8 * u, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  private drawRegionGroundFilters(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    time: number,
+  ): void {
+    for (const reg of this.assets.world.regions) {
+      const rx = reg.x * tilePx;
+      const ry = reg.y * tilePx;
+      const rw = reg.w * tilePx;
+      const rh = reg.h * tilePx;
+      if (reg.id === 0) {
+        // Kadan's Home: crisp winter snowstorm frosting over grass & earth
+        ctx.save();
+        ctx.fillStyle = 'rgba(232, 246, 255, 0.46)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = 'rgba(205, 232, 255, 0.30)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.restore();
+      } else if (reg.id === 2) {
+        // Crimson Mist Cliff: richer reddish canyon ground tint
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = 'rgba(230, 118, 95, 0.62)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = 'rgba(185, 42, 32, 0.24)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.restore();
+      } else if (reg.id === 7) {
+        // Black Marsh: dark black swamp filter over ground/foliage, then glowing black-lava rivers on top
+        ctx.save();
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = 'rgba(42, 46, 56, 0.72)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = 'rgba(8, 10, 16, 0.34)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.restore();
+
+        if (this.blackLavaSet.size > 0) {
+          for (const ci of this.blackLavaSet) {
+            const gx = ci % this.width;
+            const gy = Math.floor(ci / this.width);
+            if (gx >= reg.x && gx < reg.x + reg.w && gy >= reg.y && gy < reg.y + reg.h) {
+              this.drawBlackLavaCell(ctx, gx, gy, tilePx, time);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private drawRegionOverlayAtmosphere(
+    ctx: CanvasRenderingContext2D,
+    time: number,
+    camX: number,
+    camY: number,
+  ): void {
     if (!this.started) return;
     const region = this.currentRegionId;
     const w = this.viewportW;
     const h = this.viewportH;
-    if (region === 3 || region === 6 || region === 8) {
+    const tilePx = TILE_SIZE * this.zoom;
+
+    if (region === 0) {
+      // Kadan's Home: Snowstorm blizzard with driving diagonal frost streaks + swirling snow crystals
+      ctx.save();
+      ctx.fillStyle = 'rgba(220, 238, 255, 0.14)';
+      ctx.fillRect(camX, camY, w, h);
+      const t = time > 0 ? time : 0;
+      const u = Math.max(1.5, Math.round(this.zoom * 0.9));
+      const count = 88;
+      for (let i = 0; i < count; i++) {
+        const near = i % 3 === 0;
+        const speedX = near ? 0.42 : 0.24;
+        const speedY = near ? 0.22 : 0.13;
+        const x = camX + ((i * 197.3 + t * speedX) % (w + 40)) - 20;
+        const y = camY + ((i * 113.7 + t * speedY) % (h + 30)) - 15;
+        const len = (near ? 8 : 5) * u;
+        ctx.strokeStyle = near ? 'rgba(255, 255, 255, 0.85)' : 'rgba(224, 242, 254, 0.62)';
+        ctx.lineWidth = near ? 2.2 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + len, y + len * 0.48);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (region === 1) {
+      // Elwin Night Village: Dark night indigo veil + warm golden glows on roadside street_lamps & Kadan
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 12, 34, 0.56)';
+      ctx.fillRect(camX, camY, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const pr of this.assets.world.props || []) {
+        if (pr.regionId !== 1 || pr.key !== 'street_lamp') continue;
+        const lx = (pr.x + 0.5) * tilePx;
+        const ly = (pr.y - 0.8) * tilePx;
+        if (lx < camX - 180 || lx > camX + w + 180 || ly < camY - 180 || ly > camY + h + 180) continue;
+        const rad = 5.4 * tilePx;
+        const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, rad);
+        g.addColorStop(0, 'rgba(255, 232, 148, 0.68)');
+        g.addColorStop(0.45, 'rgba(251, 191, 36, 0.30)');
+        g.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(lx, ly, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const kx = (this.player.x + 8) * this.zoom;
+      const ky = (this.player.y + 4) * this.zoom;
+      const kr = 4.6 * tilePx;
+      const kg = ctx.createRadialGradient(kx, ky, 4, kx, ky, kr);
+      kg.addColorStop(0, 'rgba(253, 230, 138, 0.34)');
+      kg.addColorStop(1, 'rgba(253, 230, 138, 0)');
+      ctx.fillStyle = kg;
+      ctx.beginPath();
+      ctx.arc(kx, ky, kr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if (region === 2) {
+      // Crimson Mist Cliff: subtle drifting red canyon mist
+      ctx.save();
+      const grad = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.25, camX + w / 2, camY + h / 2, w * 0.72);
+      grad.addColorStop(0, 'rgba(185, 28, 28, 0.04)');
+      grad.addColorStop(1, 'rgba(127, 29, 29, 0.24)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(camX, camY, w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (region === 4) {
+      // Mist Lake: Drifting cloud-like volumetric mist banks across screen
+      ctx.save();
+      const t = time > 0 ? time : 0;
+      const puffs = 22;
+      for (let i = 0; i < puffs; i++) {
+        const cx = camX + ((i * 231.7 + t * (0.025 + (i % 3) * 0.012)) % (w + 320)) - 160;
+        const cy = camY + ((i * 157.3) % (h + 120)) - 60 + Math.sin(t / 1800 + i) * 14;
+        const rx = (85 + (i % 4) * 28) * Math.max(0.75, this.zoom * 0.55);
+        for (const [ox, oy, sr] of [
+          [0, 0, rx],
+          [-rx * 0.45, rx * 0.14, rx * 0.72],
+          [rx * 0.45, rx * 0.12, rx * 0.75],
+        ]) {
+          const g = ctx.createRadialGradient(cx + ox, cy + oy, 4, cx + ox, cy + oy, sr);
+          g.addColorStop(0, 'rgba(245, 250, 255, 0.54)');
+          g.addColorStop(0.55, 'rgba(224, 238, 255, 0.28)');
+          g.addColorStop(1, 'rgba(224, 238, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(cx + ox, cy + oy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (region === 6) {
+      // Lucian's Refined Crimson Glass Palace: Stained-glass diagonal ruby light shafts + warm glow
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) {
+        const sx = camX + ((w / 4) * i + 40);
+        const beam = ctx.createLinearGradient(sx, camY, sx + 140, camY + h);
+        beam.addColorStop(0, 'rgba(244, 63, 94, 0.17)');
+        beam.addColorStop(0.5, 'rgba(251, 191, 36, 0.08)');
+        beam.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(sx, camY);
+        ctx.lineTo(sx + 95, camY);
+        ctx.lineTo(sx + 250, camY + h);
+        ctx.lineTo(sx + 135, camY + h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (region === 7) {
+      // Black Marsh: Moody dark swamp dusk vignette & floating ash
+      ctx.save();
+      const g = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.2, camX + w / 2, camY + h / 2, w * 0.72);
+      g.addColorStop(0, 'rgba(10, 12, 18, 0.10)');
+      g.addColorStop(1, 'rgba(4, 6, 12, 0.52)');
+      ctx.fillStyle = g;
+      ctx.fillRect(camX, camY, w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (region === 3 || region === 8) {
       const x = (this.player.x + 8) * this.zoom;
       const y = (this.player.y + 8) * this.zoom;
-      const radius = Math.max(160, Math.min(420, Math.max(w, h) * 0.50));
-      const light = ctx.createRadialGradient(x, y, 30 * this.zoom, x, y, radius);
-      light.addColorStop(0, region === 6 ? 'rgba(176, 26, 55, 0.17)' : 'rgba(115, 81, 158, 0.06)');
-      light.addColorStop(1, region === 6 ? 'rgba(56, 5, 24, 0.32)' : 'rgba(4, 5, 18, 0.64)');
+      const radius = Math.max(160, Math.min(440, Math.max(w, h) * 0.52));
+      const light = ctx.createRadialGradient(x, y, 32 * this.zoom, x, y, radius);
+      light.addColorStop(0, region === 8 ? 'rgba(126, 34, 206, 0.06)' : 'rgba(115, 81, 158, 0.06)');
+      light.addColorStop(1, region === 8 ? 'rgba(6, 2, 16, 0.64)' : 'rgba(4, 5, 18, 0.64)');
       ctx.fillStyle = light;
       ctx.fillRect(camX, camY, w, h);
-    } else if (region === 1 && time > 0) {
-      const gust = 0.5 + 0.5 * Math.sin(time / 780);
-      const bands = Math.min(54, Math.max(24, Math.round(w * h / 19000)));
-      const u = Math.max(1, Math.round(this.zoom));
-      for (let i = 0; i < bands; i++) {
-        const near = i % 3 === 0;
-        const speed = near ? 0.37 : 0.20;
-        const x = camX + Math.round((i * 293.79 + time * speed + gust * 18) % (w + 28)) - 14;
-        const y = camY + Math.round((i * 137.53 + time * speed * 0.36) % (h + 12)) - 6;
-        const length = (near ? 5 + Math.round(gust * 4) : 3) * u;
-        ctx.fillStyle = near ? 'rgba(236, 250, 255, 0.72)' : 'rgba(163, 215, 238, 0.52)';
-        ctx.fillRect(x, y, length, u);
-        ctx.fillRect(x + length - u, y + u, u * 2, u);
+
+      if (region === 8) {
+        // Dracula Castle: violet-crimson gothic rose-window shafts & candelabra glow pools
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 3; i++) {
+          const sx = camX + ((w / 3) * i + 50);
+          const beam = ctx.createLinearGradient(sx, camY, sx + 120, camY + h);
+          beam.addColorStop(0, 'rgba(167, 139, 250, 0.16)');
+          beam.addColorStop(0.5, 'rgba(225, 29, 72, 0.08)');
+          beam.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(sx, camY);
+          ctx.lineTo(sx + 80, camY);
+          ctx.lineTo(sx + 210, camY + h);
+          ctx.lineTo(sx + 115, camY + h);
+          ctx.closePath();
+          ctx.fill();
+        }
+        const palaceCells = this.assets.world.palaceCells || {};
+        for (const [kStr, pKind] of Object.entries(palaceCells)) {
+          if (pKind !== 'r8_brazier') continue;
+          const ci = Number(kStr);
+          const bx = (ci % this.width + 0.5) * tilePx;
+          const by = (Math.floor(ci / this.width) + 0.5) * tilePx;
+          if (bx < camX - 150 || bx > camX + w + 150 || by < camY - 150 || by > camY + h + 150) continue;
+          const r = 4.2 * tilePx;
+          const bg = ctx.createRadialGradient(bx, by, 2, bx, by, r);
+          bg.addColorStop(0, 'rgba(244, 63, 94, 0.34)');
+          bg.addColorStop(0.5, 'rgba(168, 85, 247, 0.14)');
+          bg.addColorStop(1, 'rgba(168, 85, 247, 0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(bx, by, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Single eerie abyssal aura centered over the Dracula Throne Dais (160, 12)
+        const tx = 160.5 * tilePx;
+        const ty = 12.5 * tilePx;
+        if (tx >= camX - 240 && tx <= camX + w + 240 && ty >= camY - 240 && ty <= camY + h + 240) {
+          const tr = 6.5 * tilePx;
+          const tg = ctx.createRadialGradient(tx, ty, 6, tx, ty, tr);
+          tg.addColorStop(0, 'rgba(190, 18, 60, 0.26)');
+          tg.addColorStop(0.5, 'rgba(126, 34, 206, 0.12)');
+          tg.addColorStop(1, 'rgba(126, 34, 206, 0)');
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
     }
   }
@@ -3109,6 +3620,12 @@ export class BrowserQuestEngine {
     for (let gy = minY; gy <= maxY; gy++) {
       for (let gx = minX; gx <= maxX; gx++) {
         const cellIdx = gy * this.width + gx;
+        const palaceKind = world.palaceCells?.[String(cellIdx)];
+        if (palaceKind && world.palaceCells) {
+          this.drawPalaceOrCastleTile(ctx, palaceKind, gx, gy, tilePx, sceneTime, world.palaceCells);
+          continue;
+        }
+
         const raw = world.data[cellIdx];
         if (raw === undefined || raw === null) continue;
 
@@ -3180,7 +3697,7 @@ export class BrowserQuestEngine {
       }
     }
 
-    this.drawRegionAtmosphere(ctx, sceneTime, camPxX, camPxY);
+    this.drawRegionGroundFilters(ctx, tilePx, sceneTime);
 
     // Draw Sealed Gates (pulsing crimson/gold rune barrier)
     const gatePulse = 0.45 + Math.sin(now / 190) * 0.18;
@@ -3311,12 +3828,16 @@ export class BrowserQuestEngine {
       drawQueue.push({
         sortY: (lm.y + lm.hTiles * 0.72) * TILE_SIZE,
         draw: () => {
+          const mode = lm.regionId === 0 ? 'snow' : lm.regionId === 7 ? 'swamp' : null;
+          const src = mode
+            ? this.getTintedTileOrImg(`bldg-${lm.key}`, bImg, 0, 0, bImg.width, bImg.height, mode)
+            : bImg;
           ctx.drawImage(
-            bImg,
+            src,
             0,
             0,
-            bImg.width,
-            bImg.height,
+            src.width,
+            src.height,
             lm.x * tilePx,
             lm.y * tilePx,
             lm.wTiles * tilePx,
@@ -3359,12 +3880,16 @@ export class BrowserQuestEngine {
       drawQueue.push({
         sortY: (pr.y + 0.6) * TILE_SIZE,
         draw: () => {
+          const mode = pr.regionId === 0 ? 'snow' : pr.regionId === 7 ? 'swamp' : null;
+          const src = mode
+            ? this.getTintedTileOrImg(`tree-${pr.key}`, tImg, 0, 0, tImg.width, tImg.height, mode)
+            : tImg;
           ctx.drawImage(
-            tImg,
+            src,
             0,
             0,
-            tImg.width,
-            tImg.height,
+            src.width,
+            src.height,
             (pr.x - sTiles * 0.5 + 0.5) * tilePx,
             (pr.y - sTiles + 1) * tilePx,
             sTiles * tilePx,
@@ -3580,22 +4105,43 @@ export class BrowserQuestEngine {
       entry.draw();
     }
 
-    // High foreground tiles (tree tops, pillars)
+    // High foreground tiles (tree tops, pillars) with cached snow/black swamp foliage tints
     for (const h of highDraws) {
       const sx = (h.tileId % tilesetCols) * artTile;
       const sy = Math.floor(h.tileId / tilesetCols) * artTile;
-      ctx.drawImage(
-        tilesheet,
-        sx,
-        sy,
-        artTile,
-        artTile,
-        h.gx * tilePx,
-        h.gy * tilePx,
-        Math.ceil(tilePx),
-        Math.ceil(tilePx),
-      );
+      const inR0 = h.gx >= 2 && h.gx < 62 && h.gy >= 98;
+      const inR7 = h.gx >= 66 && h.gx < 126 && h.gy >= 2 && h.gy < 46;
+      if (inR0 || inR7) {
+        const mode = inR0 ? 'snow' : 'swamp';
+        const src = this.getTintedTileOrImg(`ht-${h.tileId}`, tilesheet, sx, sy, artTile, artTile, mode);
+        ctx.drawImage(
+          src,
+          0,
+          0,
+          artTile,
+          artTile,
+          h.gx * tilePx,
+          h.gy * tilePx,
+          Math.ceil(tilePx),
+          Math.ceil(tilePx),
+        );
+      } else {
+        ctx.drawImage(
+          tilesheet,
+          sx,
+          sy,
+          artTile,
+          artTile,
+          h.gx * tilePx,
+          h.gy * tilePx,
+          Math.ceil(tilePx),
+          Math.ceil(tilePx),
+        );
+      }
     }
+
+    // Foreground biome weather, mist clouds, night streetlamp glows, stained-glass beams & Gothic darkness
+    this.drawRegionOverlayAtmosphere(ctx, sceneTime, camPxX, camPxY);
 
     // Baked patch-gg/pixelfx Skill VFX (Celia Tornado, Ignis Fireball, Grimli Heavy Cleave, Kadan Slash)
     for (const vfx of this.activeVfxs) {
