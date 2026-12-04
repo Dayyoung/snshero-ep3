@@ -3202,3 +3202,12 @@
 - **3. 검증 및 빌드**:
   - `npx tsc --noEmit` 및 `npm run build` 성공 (exit `0`).
   - 데스크톱(`1280×800`, `ko`/`en`) 및 모바일(`390×844`, `ko`/`en`) Playwright E2E 전수 통과: Webtoon/Sheet 에셋 `216`종 HTTP `200`, 레거시 요청 `0건`, 가로 오버플로 없음, 콘솔/페이지 에러 `0건`, 고향마을·붉은 유리 궁정·모바일 인게임 스크린샷 육안 검수 완료.
+
+---
+## [2026-12-04 14:56 KST] `/quest` 배경·월드 오브젝트 BrowserQuest 픽셀아트 전환 + 웹툰 다프레임 캐릭터·적 유지
+- **배경·맵·오브젝트 BrowserQuest 픽셀아트 복원 ([assets.ts](src/quest/assets.ts), [engine.ts](src/quest/engine.ts), [quest.css](src/quest/quest.css), [QuestSpriteIcon.tsx](src/quest/components/QuestSpriteIcon.tsx))**:
+  - 맵(`snshero_world.json`), 지형 타일셋(`/quest-assets/img/1/tilesheet.png`), 타이틀 목재 배경(`/quest-assets/img/1/wood.png`), 보물상자·그림자·스파크·사망 이펙트·장비/소비 아이템(`/quest-assets/img/1/item-*.png`), 건물/나무/스킬 VFX(`/quest-assets/vendor/{buildings,cordon,pixelfx}`)를 BrowserQuest 픽셀아트 기반으로 전환하고 `ctx.imageSmoothingEnabled = false`로 선명하게 렌더링.
+  - 캐릭터·동료·NPC·적·보스(62종 전신 일러스트 & 4×2 다프레임 스프라이트 시트 `public/quest-assets/webtoon/sheets/*.webp`)는 그대로 유지하고, 액터 드로잉 구간에서만 `ctx.imageSmoothingEnabled = true`를 적용해 픽셀 월드 위에서 웹툰 캐릭터 모션이 매끄럽게 어우러지도록 구현.
+- **검증 및 빌드**:
+  - `npx tsc --noEmit` 및 `npm run build` 성공 (exit `0`).
+  - 데스크톱(`1280×800`, `ko`/`en`) & 모바일(`390×844`, `ko`/`en`) Playwright E2E 전수 통과: 에셋 `234`종(`webtoon` 액터/시트 `127`종 + BrowserQuest 타일/오브젝트/건물/VFX) HTTP `200`, 콘솔/페이지 에러 `0건`, 인게임 스크린샷 육안 검수 완료.

@@ -1,7 +1,7 @@
 import type { OpenWorldMapData, PixelFxSheetMeta, SpriteBundle, WebtoonSheetMeta } from './types';
 
-export const QUEST_ART_SCALE = 4;
-const ART_ROOT = '/quest-assets/webtoon';
+export const QUEST_ART_SCALE = 1;
+const WEBTOON_ROOT = '/quest-assets/webtoon';
 
 export interface LoadedQuestAssets {
   world: OpenWorldMapData;
@@ -67,38 +67,35 @@ const CORE_SPRITES = [
   'hercul_spar',
 ];
 
-const CORE_ITEMS = [
-  'item-flask',
-  'item-burger',
-  'item-cake',
-  'item-firepotion',
-  'item-sword1',
-  'item-sword2',
-  'item-axe',
-  'item-morningstar',
-  'item-bluesword',
-  'item-redsword',
-  'item-goldensword',
-  'item-clotharmor',
-  'item-leatherarmor',
-  'item-mailarmor',
-  'item-platearmor',
-  'item-redarmor',
-  'item-goldenarmor',
-  'item-firefox',
-];
+const BQ_ITEMS: Record<string, string> = {
+  'item-flask': '/quest-assets/img/1/item-flask.png',
+  'item-burger': '/quest-assets/img/1/item-burger.png',
+  'item-cake': '/quest-assets/img/1/item-cake.png',
+  'item-firepotion': '/quest-assets/img/1/item-firepotion.png',
+  'item-sword1': '/quest-assets/img/1/item-sword2.png',
+  'item-sword2': '/quest-assets/img/1/item-sword2.png',
+  'item-axe': '/quest-assets/img/1/item-axe.png',
+  'item-morningstar': '/quest-assets/img/1/item-morningstar.png',
+  'item-bluesword': '/quest-assets/img/1/item-bluesword.png',
+  'item-redsword': '/quest-assets/img/1/item-redsword.png',
+  'item-goldensword': '/quest-assets/img/1/item-goldensword.png',
+  'item-clotharmor': '/quest-assets/img/1/item-leatherarmor.png',
+  'item-leatherarmor': '/quest-assets/img/1/item-leatherarmor.png',
+  'item-mailarmor': '/quest-assets/img/1/item-mailarmor.png',
+  'item-platearmor': '/quest-assets/img/1/item-platearmor.png',
+  'item-redarmor': '/quest-assets/img/1/item-redarmor.png',
+  'item-goldenarmor': '/quest-assets/img/1/item-goldenarmor.png',
+  'item-firefox': '/quest-assets/snshero/items/item-firefox.png',
+};
 
-const CORE_VFX = [
-  'shadow16',
-  'sparks',
-  'death',
-  'target',
-  'chest',
-  'npc-quest-mark',
-  'npc-quest-done',
-];
+const BQ_VFX = ['shadow16', 'sparks', 'death', 'target', 'chest'];
 
-const SN_BUILDINGS = [
+const STORY_UI: Record<string, string> = {
+  'npc-quest-mark': '/quest-assets/img/story/ui/npc-quest-mark.png',
+  'npc-quest-done': '/quest-assets/img/story/ui/npc-quest-done.png',
+};
+
+const VENDOR_BUILDINGS = [
   'ch0_cabin',
   'ch0_cottage',
   'ch0_barn',
@@ -122,7 +119,7 @@ const SN_BUILDINGS = [
   'ch8_portal',
 ];
 
-const SN_PROPS = [
+const VENDOR_PROPS = [
   'snowy_pine1',
   'snowy_pine2',
   'pine',
@@ -134,7 +131,7 @@ const SN_PROPS = [
   'petals',
 ];
 
-const SN_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
+const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -150,24 +147,24 @@ export async function loadQuestAssets(
 ): Promise<LoadedQuestAssets> {
   onProgress?.(10);
   const [world, sprites, tilesheet, pixelfxMeta, actorPortraits, sheetsMeta] = await Promise.all([
-    fetch('/quest-assets/snshero/snshero_world.json').then((r) => {
+    fetch('/quest-assets/maps/snshero_world.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading snshero_world.json`);
       return r.json() as Promise<OpenWorldMapData>;
     }),
-    fetch('/quest-assets/snshero/sprites_bundle.json').then((r) => {
+    fetch('/quest-assets/sprites/sprites_bundle.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading sprites_bundle.json`);
       return r.json() as Promise<SpriteBundle>;
     }),
-    loadImage(`${ART_ROOT}/tilesheet.webp`),
-    fetch('/quest-assets/snshero/pixelfx_meta.json').then((r) => {
+    loadImage('/quest-assets/img/1/tilesheet.png'),
+    fetch('/quest-assets/vendor/pixelfx/pixelfx_meta.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading pixelfx_meta.json`);
       return r.json() as Promise<Record<string, PixelFxSheetMeta>>;
     }),
-    fetch(`${ART_ROOT}/actor-portraits.json`).then((r) => {
+    fetch(`${WEBTOON_ROOT}/actor-portraits.json`).then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading actor portraits`);
       return r.json() as Promise<Record<string, string>>;
     }),
-    fetch(`${ART_ROOT}/sheets-meta.json`)
+    fetch(`${WEBTOON_ROOT}/sheets-meta.json`)
       .then((r) => (r.ok ? (r.json() as Promise<Record<string, WebtoonSheetMeta>>) : {}))
       .catch(() => ({} as Record<string, WebtoonSheetMeta>)),
   ]);
@@ -175,16 +172,20 @@ export async function loadQuestAssets(
   onProgress?.(35);
   const images = new Map<string, HTMLImageElement>();
   const sheets = new Map<string, HTMLImageElement>();
+  const actorIds = Array.from(new Set([...CORE_SPRITES, ...Object.values(actorPortraits)]));
   const sheetIds = Object.keys(sheetsMeta);
-  const artwork = [
-    ...Array.from(new Set([...CORE_SPRITES, ...Object.values(actorPortraits)]), (id) => [id, `actors/${id}`]),
-    ...CORE_ITEMS.map((id) => [id, `items/${id}`]),
-    ...CORE_VFX.map((id) => [id, `vfx/${id}`]),
-    ...SN_BUILDINGS.map((id) => [`bldg-${id}`, `buildings/${id}`]),
-    ...SN_PROPS.map((id) => [`tree-${id}`, `props/${id}`]),
-    ...SN_PIXELFX.map((id) => [`pfx-${id}`, `vfx/${id}`]),
+
+  const imageEntries: Array<[string, string]> = [
+    ...actorIds.map((id): [string, string] => [id, `${WEBTOON_ROOT}/actors/${id}.webp`]),
+    ...Object.entries(BQ_ITEMS),
+    ...BQ_VFX.map((id): [string, string] => [id, `/quest-assets/img/1/${id}.png`]),
+    ...Object.entries(STORY_UI),
+    ...VENDOR_BUILDINGS.map((id): [string, string] => [`bldg-${id}`, `/quest-assets/vendor/buildings/${id}.png`]),
+    ...VENDOR_PROPS.map((id): [string, string] => [`tree-${id}`, `/quest-assets/vendor/cordon/${id}.png`]),
+    ...VENDOR_PIXELFX.map((id): [string, string] => [`pfx-${id}`, `/quest-assets/vendor/pixelfx/${id}.png`]),
   ];
-  const totalCount = artwork.length + sheetIds.length;
+
+  const totalCount = imageEntries.length + sheetIds.length;
   let loadedCount = 0;
 
   const bump = () => {
@@ -194,13 +195,13 @@ export async function loadQuestAssets(
   };
 
   await Promise.all([
-    ...artwork.map(async ([id, path]) => {
-      images.set(id, await loadImage(`${ART_ROOT}/${path}.webp`));
+    ...imageEntries.map(async ([id, url]) => {
+      images.set(id, await loadImage(url));
       bump();
     }),
     ...sheetIds.map(async (id) => {
       try {
-        sheets.set(id, await loadImage(`${ART_ROOT}/sheets/${id}.webp`));
+        sheets.set(id, await loadImage(`${WEBTOON_ROOT}/sheets/${id}.webp`));
       } catch {
         // Non-fatal fallback to static actor still
       } finally {

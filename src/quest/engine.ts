@@ -3018,7 +3018,7 @@ export class BrowserQuestEngine {
     const ctx = this.ctx;
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = false;
 
     ctx.fillStyle = '#0c0e14';
     ctx.fillRect(0, 0, this.viewportW, this.viewportH);
@@ -3398,6 +3398,7 @@ export class BrowserQuestEngine {
             }
             const drawSize = artH * (256 / 232);
             const footPad = drawSize * (8 / 256);
+            ctx.imageSmoothingEnabled = true;
             ctx.translate(tilePx / 2, foot + footPad);
             ctx.drawImage(
               sheetImg,
@@ -3416,6 +3417,7 @@ export class BrowserQuestEngine {
             const phase = sceneTime / 66;
             const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.08 : 0;
             const lean = sceneTime > 0 ? attacking ? 0.13 : walk ? Math.sin(phase) * 0.045 : 0 : 0;
+            ctx.imageSmoothingEnabled = true;
             ctx.translate(tilePx / 2, foot - hop);
             if (lean) ctx.rotate(lean);
             ctx.drawImage(img, -width / 2, -artH, width, artH);
@@ -3546,7 +3548,7 @@ export class BrowserQuestEngine {
       const frameIdx = Math.floor(progress * pmeta.frames);
       const col = frameIdx % pmeta.columns;
       const row = Math.floor(frameIdx / pmeta.columns);
-      const scale = 0.85 * this.zoom;
+      const scale = 0.36 * this.zoom;
       const dw = pmeta.frameWidth * scale;
       const dh = pmeta.frameHeight * scale;
       const pivX = (pmeta.pivot?.[0] ?? pmeta.frameWidth / 2) * scale;

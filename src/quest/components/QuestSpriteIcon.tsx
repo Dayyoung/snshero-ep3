@@ -7,10 +7,9 @@ interface QuestSpriteIconProps {
 }
 
 const ILLUSTRATED = '/quest-assets/webtoon';
-const STORY_ICON = /^\/quest-assets\/img\/story\/(relics|chapters|badges)\/([\w-]+)\.png$/;
 
 /**
- * Keep story data URLs and sprite IDs stable while resolving their illustrated UI art.
+ * Render BrowserQuest pixel icons/items crisply while keeping Webtoon character/actor artwork.
  */
 export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
   sprite,
@@ -18,17 +17,13 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
   title,
 }) => {
   if (sprite.startsWith('/')) {
-    const storyIcon = STORY_ICON.exec(sprite);
-    const src = storyIcon
-      ? `${ILLUSTRATED}/${storyIcon[1] === 'relics' ? 'items' : storyIcon[1]}/${storyIcon[2]}.webp`
-      : sprite;
     return (
       <img
-        src={src}
+        src={sprite}
         alt={title ?? ''}
         title={title}
         data-testid={`quest-img-${sprite.split('/').pop()}`}
-        className={`shrink-0 object-contain ${className}`}
+        className={`quest-pixel shrink-0 object-contain ${className}`}
       />
     );
   }
@@ -45,6 +40,15 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
     );
   }
 
+  const itemUrl =
+    sprite === 'item-firefox'
+      ? '/quest-assets/snshero/items/item-firefox.png'
+      : sprite === 'item-sword1'
+        ? '/quest-assets/img/1/item-sword2.png'
+        : sprite === 'item-clotharmor'
+          ? '/quest-assets/img/1/item-leatherarmor.png'
+          : `/quest-assets/img/1/${sprite}.png`;
+
   // Each item is a horizontal six-frame strip; show only frame zero at any UI size.
   return (
     <div
@@ -52,8 +56,8 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
       aria-label={title || sprite}
       title={title}
       data-testid={`quest-sprite-${sprite}`}
-      className={`shrink-0 bg-top-left bg-no-repeat bg-size-[600%_100%] ${className}`}
-      style={{ backgroundImage: `url('${ILLUSTRATED}/items/${sprite}.webp')` }}
+      className={`quest-pixel shrink-0 bg-top-left bg-no-repeat bg-size-[600%_100%] ${className}`}
+      style={{ backgroundImage: `url('${itemUrl}')` }}
     />
   );
 };
