@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 16:05 KST] [SNSHero 퀘스트 (/quest.html) 상/하체 분리 스프라이트 일체화 및 공성거신 아이언포지(12화) 던전 내 스폰 교정]
+- **작업 내용**:
+  1. **상/하체 절단 없는 연속 변형 아티큘레이티드 스프라이트 시트 재합성 ([forge_webtoon_sprites.py](file:///Users/dayyoung/project/snshero/scripts/forge_webtoon_sprites.py))**: 기존 `split_y = int(sh * 0.64)` 직선 절단으로 이동 시 상반신과 하반신이 어색하게 떨어지던 로직을 제거했습니다. C1 연속 `smoothstep` 스캔라인 수평 보폭 워프 + 전체 바디 `LANCZOS` 스쿼시·스트레치 + 전체 회전 + `normalize_cell_to_frame(..., y_offset=bob_y)` 상하 바운스로 교체하고, `--articulated-only` 옵션으로 `portrait_ironforge.webp`, `portrait_morgana.webp`, `portrait_karg.webp`, `portrait_balthazar.webp`, `portrait_zephyr.webp` 포함 `48`개 아티큘레이티드 시트를 전면 재생성(`62`종 중 AI-forged `14`종 유지)했습니다.
+  2. **지역 경계 고정 스폰 및 12화(공성거신 아이언포지) 동굴 좌표 보정 ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts), [storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts))**: `findNearestWalkableTile`에 `regionId?: number` 경계 제한(해당 `region` 박스 내부만 최대 `3000`스텝 BFS 탐색 및 실패 시 해당 지역 웨이포인트 폴백)을 추가하고, `start()`, `loadStage()`, `spawnWave()`(`anchor` 우선 탐색 후 방사 배치), `getStageObjective()`에 모두 적용해 몹·보스·NPC가 인접 잠긴 지역으로 새어 나가 `AUTO`가 멈추는 현상을 원천 차단했습니다. 아울러 `computeStageWorldPos`에서 3챕터(`EP 11~15`, 마력 동굴 `Region 3`) 좌표를 실제 동굴 통로 타일(`12화: (156, 73)`)에 직접 배치했습니다.
+- **검증 결과**:
+  - `python3 scripts/forge_webtoon_sprites.py --articulated-only` (`62`종 완료) 및 5종 주요 시트(`portrait_ironforge`, `portrait_morgana`, `portrait_karg`, `portrait_balthazar`, `portrait_zephyr`) 이미지 시각 검수 통과.
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0`.
+  - Playwright E2E (`e2e_quest_openworld.py`, Desktop `1280×800` & Mobile `390×844` / `ko`·`en`): 전체 `38`개 에피소드(`EP 0, 4~40`) 스폰·목표 좌표 지역 경계 검증 및 12화 마력 동굴 `AUTO` 교전 동작 검증 포함 `ALL PLAYWRIGHT E2E CHECKS PASSED!` (0 에러).
+
 ## [2026-12-04 15:56 KST] [SNSHero 퀘스트 (/quest.html) 말풍선 동적 폭·줄바꿈 및 심리스 지도 절벽/통로 타일 깨짐 수정]
 - **작업 내용**:
   1. **NPC·카단 대사 말풍선 동적 폭/줄바꿈 개선 ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts))**: 기존 고정 상한(`260px`) 및 단순 문자열 자르기로 텍스트가 어두운 말풍선 배경 박스 좌우로 넘치던 현상을 수정했습니다. `ctx.measureText` 실측 기반으로 최대 `3`줄까지 단어·문자 단위 자동 줄바꿈을 적용하고, 렌더링되는 줄의 실제 최대 너비에 좌우 여백(`padX = 12`)과 상하 여백(`padY = 6`)을 더해 박스 크기를 동적으로 계산하며, 둥근 모서리 배경·하단 화살표 꼬리 및 뷰포트 좌우 클램핑을 적용했습니다.

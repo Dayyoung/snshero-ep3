@@ -189,7 +189,12 @@ def update_fullbody_actors() -> None:
     print("Full-body actor audit passed: 0 flat-bottom busts in actors/")
 
 
-def normalize_cell_to_frame(cell_rgba: Image.Image, ref_scale: float | None = None) -> tuple[Image.Image, float]:
+def normalize_cell_to_frame(
+    cell_rgba: Image.Image,
+    ref_scale: float | None = None,
+    x_offset: int = 0,
+    y_offset: int = 0,
+) -> tuple[Image.Image, float]:
     alpha = cell_rgba.getchannel("A")
     bbox = alpha.getbbox()
     if not bbox:
@@ -209,9 +214,9 @@ def normalize_cell_to_frame(cell_rgba: Image.Image, ref_scale: float | None = No
     xs = np.arange(nw, dtype=np.float32)[None, :]
     mass = float(ra.sum())
     com_x = float((ra * xs).sum() / mass) if mass > 0 else nw / 2.0
-    dx = round(FRAME_W / 2 - com_x)
+    dx = round(FRAME_W / 2 - com_x) + x_offset
     dx = max(4, min(FRAME_W - nw - 4, dx))
-    dy = FOOT_Y - nh
+    dy = max(4, min(FRAME_H - nh - 2, FOOT_Y - nh + y_offset))
 
     frame = Image.new("RGBA", (FRAME_W, FRAME_H), (0, 0, 0, 0))
     frame.paste(resized, (dx, dy), resized)
@@ -299,58 +304,80 @@ def process_ai_sheet(raw_path: Path) -> Image.Image:
 
 def synthesize_articulated_sheet(actor_webp: Path) -> Image.Image:
     """
-    Synthesize a smooth 4x2 articulated sprite sheet from any full-body actor WebP:
-      Row 0 (walk): 4 frames with alternating left/right leg stride + upper-body counter-bob
-      Row 1 cols 0-1 (idle): gentle breathing stretch
+    Synthesize a smooth 4x2 whole-body articulated sprite sheet without slicing upper/lower body:
+      Row 0 (walk): 4 frames with C1-continuous smoothstep lower-body stride + whole-body hop/tilt
+      Row 1 cols 0-1 (idle): gentle breathing squash-and-stretch
       Row 1 cols 2-3 (atk): windup pull-back & forward attack lunge
     """
     src = Image.open(actor_webp).convert("RGBA")
     sw, sh = src.size
-    split_y = int(sh * 0.64)
-    mid_x = sw // 2
+    pad_x = 32
+    padded = Image.new("RGBA", (sw + pad_x * 2, sh), (0, 0, 0, 0))
+    padded.paste(src, (pad_x, 0), src)
+    pw, ph = padded.size
+    arr = np.array(padded, dtype=np.float32)
 
-    upper = src.crop((0, 0, sw, split_y))
-    leg_l = src.crop((0, split_y, mid_x, sh))
-    leg_r = src.crop((mid_x, split_y, sw, sh))
+    waist_y = 0.50 * ph
+    ys = np.arange(ph, dtype=np.float32)
+    u = np.clip((ys - waist_y) / max(1.0, (ph - 1) - waist_y), 0.0, 1.0)
+    w_smooth = u * u * (3.0 - 2.0 * u)
+    x_grid = np.arange(pw, dtype=np.float32)[None, :]
+    y_idx = np.arange(ph, dtype=np.int32)[:, None]
 
-    def compose_pose(lx: int, ly: int, rx: int, ry: int, ux: int, uy: int, tilt_deg: float, scale_y: float = 1.0) -> Image.Image:
-        canvas = Image.new("RGBA", (sw + 64, sh + 48), (0, 0, 0, 0))
-        ox, oy = 32, 24
-        canvas.paste(leg_l, (ox + lx, oy + split_y + ly), leg_l)
-        canvas.paste(leg_r, (ox + mid_x + rx, oy + split_y + ry), leg_r)
-        up = upper
-        if abs(scale_y - 1.0) > 0.001:
-            up = upper.resize((sw, max(1, round(split_y * scale_y))), Image.Resampling.LANCZOS)
-        if abs(tilt_deg) > 0.1:
-            up = up.rotate(tilt_deg, resample=Image.Resampling.BICUBIC, expand=True)
-        dx_u = ox + ux - (up.width - sw) // 2
-        dy_u = oy + uy + split_y - up.height
-        canvas.paste(up, (dx_u, dy_u), up)
-        return canvas
+    def deform_pose(
+        stride_px: float,
+        bob_y: int,
+        tilt_deg: float,
+        scale_x: float = 1.0,
+        scale_y: float = 1.0,
+        lunge_x: int = 0,
+    ) -> tuple[Image.Image, int, int]:
+        if abs(stride_px) > 0.01:
+            row_shift = stride_px * w_smooth - stride_px * 0.22 * (1.0 - w_smooth)
+            sample_x = x_grid - row_shift[:, None]
+            x0 = np.floor(sample_x).astype(np.int32)
+            fx = sample_x - x0
+            x0c = np.clip(x0, 0, pw - 1)
+            x1c = np.clip(x0 + 1, 0, pw - 1)
+            warped = arr[y_idx, x0c] * (1.0 - fx[:, :, None]) + arr[y_idx, x1c] * fx[:, :, None]
+            pose_img = Image.fromarray(np.clip(warped, 0, 255).astype(np.uint8), mode="RGBA")
+        else:
+            pose_img = padded.copy()
+
+        if abs(scale_x - 1.0) > 0.001 or abs(scale_y - 1.0) > 0.001:
+            pose_img = pose_img.resize(
+                (max(1, round(pw * scale_x)), max(1, round(ph * scale_y))),
+                Image.Resampling.LANCZOS,
+            )
+        if abs(tilt_deg) > 0.05:
+            pose_img = pose_img.rotate(tilt_deg, resample=Image.Resampling.BICUBIC, expand=True)
+        return pose_img, lunge_x, bob_y
 
     poses = [
-        # Row 0: Walk 4 frames
-        compose_pose(-8, -3, +8, 0, +2, -2, -1.8),
-        compose_pose(0, -1, 0, -2, 0, -5, 0.0),
-        compose_pose(+8, 0, -8, -3, +2, -2, +1.8),
-        compose_pose(0, -2, 0, -1, 0, -4, 0.0),
+        # Row 0: Walk 4 frames (smooth stride + subtle hop)
+        deform_pose(-10.0, -2, -2.2, 1.00, 1.00, 0),
+        deform_pose(0.0, -6, 0.0, 0.99, 1.015, 0),
+        deform_pose(+10.0, -2, +2.2, 1.00, 1.00, 0),
+        deform_pose(0.0, -5, 0.0, 0.99, 1.010, 0),
         # Row 1: Idle 2 frames + Attack 2 frames
-        compose_pose(0, 0, 0, 0, 0, 0, 0.0, 1.0),
-        compose_pose(0, 0, 0, 0, 0, -1, 0.0, 1.022),
-        compose_pose(-4, 0, +4, 0, -6, 1, +5.5),
-        compose_pose(-8, 0, +10, -2, +12, 2, -7.5),
+        deform_pose(0.0, 0, 0.0, 1.00, 1.00, 0),
+        deform_pose(0.0, 0, 0.0, 1.015, 0.985, 0),
+        deform_pose(-6.0, 1, +4.5, 1.02, 0.98, -8),
+        deform_pose(+12.0, -1, -6.5, 1.03, 0.98, +14),
     ]
 
-    ref_scale = (FOOT_Y - 22) / max(1, sh)
+    ref_scale = (FOOT_Y - 26) / max(1, sh)
     sheet = Image.new("RGBA", (FRAME_W * COLS, FRAME_H * ROWS), (0, 0, 0, 0))
-    for i, pose in enumerate(poses):
-        fr, _ = normalize_cell_to_frame(pose, ref_scale=ref_scale)
+    for i, (pose_img, lx, by) in enumerate(poses):
+        fr, _ = normalize_cell_to_frame(pose_img, ref_scale=ref_scale, x_offset=lx, y_offset=by)
         col, row = i % COLS, i // COLS
         sheet.paste(fr, (col * FRAME_W, row * FRAME_H))
     return sheet
 
 
 def build_all_sheets() -> None:
+    import sys
+
     SHEETS_OUT.mkdir(parents=True, exist_ok=True)
     meta: dict[str, dict] = {}
     base_spec = {
@@ -367,24 +394,30 @@ def build_all_sheets() -> None:
         "atkStart": 2,
         "atkFrames": 2,
     }
-
-    # 1. Process AI-forged 4x2 sheets
-    kadan_sheet = process_ai_sheet(SHEETS_RAW_DIR / "kadan.png")
-    for armor_id, tint in KADAN_ARMORS.items():
-        s = tint_kadan_armor_rgba(kadan_sheet, tint) if tint else kadan_sheet
-        s.save(SHEETS_OUT / f"{armor_id}.webp", format="WEBP", quality=86, method=4)
-        meta[armor_id] = {**base_spec, "aiForged": True}
-
-    for actor_id, fname in AI_SHEET_SOURCES.items():
-        if actor_id == "kadan":
-            continue
-        s = process_ai_sheet(SHEETS_RAW_DIR / fname)
-        s.save(SHEETS_OUT / f"{actor_id}.webp", format="WEBP", quality=86, method=4)
-        meta[actor_id] = {**base_spec, "aiForged": True}
-
-    # 2. Synthesize articulated 4x2 sheets for all remaining actors (skip if already up to date unless --all)
-    import sys
     ai_only = "--ai-only" in sys.argv
+    articulated_only = "--articulated-only" in sys.argv
+
+    # 1. Process or preserve AI-forged 4x2 sheets
+    ai_ids = set(KADAN_ARMORS.keys()) | set(AI_SHEET_SOURCES.keys()) - {"kadan"}
+    if articulated_only:
+        for aid in sorted(ai_ids):
+            if (SHEETS_OUT / f"{aid}.webp").exists():
+                meta[aid] = {**base_spec, "aiForged": True}
+    else:
+        kadan_sheet = process_ai_sheet(SHEETS_RAW_DIR / "kadan.png")
+        for armor_id, tint in KADAN_ARMORS.items():
+            s = tint_kadan_armor_rgba(kadan_sheet, tint) if tint else kadan_sheet
+            s.save(SHEETS_OUT / f"{armor_id}.webp", format="WEBP", quality=86, method=4)
+            meta[armor_id] = {**base_spec, "aiForged": True}
+
+        for actor_id, fname in AI_SHEET_SOURCES.items():
+            if actor_id == "kadan":
+                continue
+            s = process_ai_sheet(SHEETS_RAW_DIR / fname)
+            s.save(SHEETS_OUT / f"{actor_id}.webp", format="WEBP", quality=86, method=4)
+            meta[actor_id] = {**base_spec, "aiForged": True}
+
+    # 2. Synthesize whole-body articulated 4x2 sheets for all remaining actors
     for actor_webp in sorted(ACTORS_OUT.glob("*.webp")):
         aid = actor_webp.stem
         if aid in meta:
@@ -400,7 +433,10 @@ def build_all_sheets() -> None:
 
 
 def main() -> None:
-    update_fullbody_actors()
+    import sys
+
+    if "--articulated-only" not in sys.argv:
+        update_fullbody_actors()
     build_all_sheets()
 
 

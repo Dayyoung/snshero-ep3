@@ -482,6 +482,16 @@ function computeStageWorldPos(chapter: number, stageInChapter: number): { x: num
   if (chapter === 1) {
     return stageInChapter <= 4 ? { x: cx - 10, y: cy } : { x: cx + 10, y: cy };
   }
+  if (chapter === 3) {
+    const caveSpots: Record<number, { x: number; y: number }> = {
+      1: { x: 146, y: 73 }, // EP 11
+      2: { x: 156, y: 73 }, // EP 12 (Siege Colossus Ironforge)
+      3: { x: 164, y: 73 }, // EP 13
+      4: { x: 156, y: 85 }, // EP 14
+      5: { x: 176, y: 81 }, // EP 15
+    };
+    return caveSpots[stageInChapter] || { x: 156, y: 73 };
+  }
   const offsets: Record<number, [number, number]> = {
     1: [-12, 0],
     2: [0, -10],

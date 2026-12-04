@@ -274,7 +274,12 @@ export class BrowserQuestEngine {
       typeof this.save.playerY === 'number' &&
       this.isWalkable(this.save.playerX, this.save.playerY)
         ? { x: this.save.playerX, y: this.save.playerY }
-        : this.findNearestWalkableTile(this.currentStageDef.worldPos.x, this.currentStageDef.worldPos.y + 3);
+        : this.findNearestWalkableTile(
+            this.currentStageDef.worldPos.x,
+            this.currentStageDef.worldPos.y + 3,
+            [],
+            this.currentStageDef.regionId,
+          );
 
     this.player = {
       id: 'player',
@@ -377,17 +382,28 @@ export class BrowserQuestEngine {
     targetX: number,
     targetY: number,
     occupied: Array<{ x: number; y: number }> = [],
+    regionId?: number,
   ): { x: number; y: number } {
+    const reg =
+      regionId !== undefined
+        ? this.assets.world.regions.find((r) => r.id === regionId)
+        : undefined;
+    const minX = reg ? reg.x : 1;
+    const maxX = reg ? reg.x + reg.w - 1 : this.width - 2;
+    const minY = reg ? reg.y : 1;
+    const maxY = reg ? reg.y + reg.h - 1 : this.height - 2;
+
     const occSet = new Set(occupied.map((p) => `${p.x},${p.y}`));
-    const clampX = Math.max(1, Math.min(this.width - 2, Math.round(targetX)));
-    const clampY = Math.max(1, Math.min(this.height - 2, Math.round(targetY)));
+    const clampX = Math.max(minX, Math.min(maxX, Math.round(targetX)));
+    const clampY = Math.max(minY, Math.min(maxY, Math.round(targetY)));
     if (this.isWalkable(clampX, clampY) && !occSet.has(`${clampX},${clampY}`)) {
       return { x: clampX, y: clampY };
     }
+    const maxSteps = reg ? 3000 : 1200;
     const visited = new Set<number>([clampY * this.width + clampX]);
     const queue: Array<{ x: number; y: number }> = [{ x: clampX, y: clampY }];
     let steps = 0;
-    while (queue.length > 0 && steps < 800) {
+    while (queue.length > 0 && steps < maxSteps) {
       const cur = queue.shift()!;
       steps += 1;
       for (const [dx, dy] of [
@@ -398,7 +414,7 @@ export class BrowserQuestEngine {
       ]) {
         const nx = cur.x + dx;
         const ny = cur.y + dy;
-        if (nx < 1 || ny < 1 || nx >= this.width - 1 || ny >= this.height - 1) continue;
+        if (nx < minX || ny < minY || nx > maxX || ny > maxY) continue;
         const key = ny * this.width + nx;
         if (visited.has(key)) continue;
         visited.add(key);
@@ -406,6 +422,12 @@ export class BrowserQuestEngine {
           return { x: nx, y: ny };
         }
         queue.push({ x: nx, y: ny });
+      }
+    }
+    if (reg) {
+      const wp = this.assets.world.waypoints.find((w) => w.regionId === reg.id);
+      if (wp && this.isWalkable(wp.x, wp.y)) {
+        return { x: wp.x, y: wp.y };
       }
     }
     return { x: clampX, y: clampY };
@@ -838,7 +860,12 @@ export class BrowserQuestEngine {
     this.bubbles = [];
 
     if (teleportPlayer) {
-      const playerSpawn = this.findNearestWalkableTile(stage.worldPos.x, stage.worldPos.y + 3);
+      const playerSpawn = this.findNearestWalkableTile(
+        stage.worldPos.x,
+        stage.worldPos.y + 3,
+        [],
+        stage.regionId,
+      );
       this.player.gridX = playerSpawn.x;
       this.player.gridY = playerSpawn.y;
       this.player.x = playerSpawn.x * TILE_SIZE;
@@ -857,10 +884,13 @@ export class BrowserQuestEngine {
       this.centerCameraImmediate();
     }
 
-    // Spawn 1 Required Story NPC with `!` marker near stage.worldPos
-    const npcPos = this.findNearestWalkableTile(stage.worldPos.x + 2, stage.worldPos.y - 1, [
-      { x: this.player.gridX, y: this.player.gridY },
-    ]);
+    // Spawn 1 Required Story NPC with `!` marker near stage.worldPos inside stage region
+    const npcPos = this.findNearestWalkableTile(
+      stage.worldPos.x + 2,
+      stage.worldPos.y - 1,
+      [{ x: this.player.gridX, y: this.player.gridY }],
+      stage.regionId,
+    );
     const npcName = this.lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn;
     this.npcs.push({
       id: this.nextId(`story-npc-ep${safeEp}`),
@@ -923,6 +953,7 @@ export class BrowserQuestEngine {
     ];
 
     const wp = stage.worldPos;
+    const anchor = this.findNearestWalkableTile(wp.x, wp.y, [], stage.regionId);
     let slotCounter = 0;
     let waveBossSpec: BossCutinBanner | null = null;
 
@@ -930,11 +961,11 @@ export class BrowserQuestEngine {
       for (let i = 0; i < spec.count; i++) {
         const angle = (slotCounter * 1.15) % (Math.PI * 2);
         const radius = spec.isBoss ? 4 : 3 + (slotCounter % 4);
-        const rawX = Math.round(wp.x + Math.cos(angle) * radius);
-        const rawY = Math.round(wp.y + Math.sin(angle) * radius);
-        let pos = this.findNearestWalkableTile(rawX, rawY, occupied);
+        const rawX = Math.round(anchor.x + Math.cos(angle) * radius);
+        const rawY = Math.round(anchor.y + Math.sin(angle) * radius);
+        let pos = this.findNearestWalkableTile(rawX, rawY, occupied, stage.regionId);
         if (manhattan(pos.x, pos.y, this.player.gridX, this.player.gridY) <= 2) {
-          pos = this.findNearestWalkableTile(wp.x + 4, wp.y - 4, occupied);
+          pos = this.findNearestWalkableTile(anchor.x + 4, anchor.y - 4, occupied, stage.regionId);
         }
         occupied.push(pos);
 
@@ -2538,11 +2569,17 @@ export class BrowserQuestEngine {
       };
     }
 
+    const fallbackGoal = this.findNearestWalkableTile(
+      this.currentStageDef.worldPos.x,
+      this.currentStageDef.worldPos.y,
+      [],
+      this.currentStageDef.regionId,
+    );
     return {
       en: getStageTitle(this.currentStageDef.episode, false),
       ko: getStageTitle(this.currentStageDef.episode, true),
-      goalX: this.currentStageDef.worldPos.x,
-      goalY: this.currentStageDef.worldPos.y,
+      goalX: fallbackGoal.x,
+      goalY: fallbackGoal.y,
     };
   }
 
