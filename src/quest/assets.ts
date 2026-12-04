@@ -1,4 +1,4 @@
-import type { OpenWorldMapData, PixelFxSheetMeta, SpriteBundle } from './types';
+import type { OpenWorldMapData, PixelFxSheetMeta, SpriteBundle, WebtoonSheetMeta } from './types';
 
 export const QUEST_ART_SCALE = 4;
 const ART_ROOT = '/quest-assets/webtoon';
@@ -9,6 +9,8 @@ export interface LoadedQuestAssets {
   tilesheet: HTMLImageElement;
   pixelfxMeta: Record<string, PixelFxSheetMeta>;
   images: Map<string, HTMLImageElement>;
+  sheets: Map<string, HTMLImageElement>;
+  sheetsMeta: Record<string, WebtoonSheetMeta>;
   actorPortraits: Record<string, string>;
 }
 
@@ -147,7 +149,7 @@ export async function loadQuestAssets(
   onProgress?: (pct: number) => void,
 ): Promise<LoadedQuestAssets> {
   onProgress?.(10);
-  const [world, sprites, tilesheet, pixelfxMeta, actorPortraits] = await Promise.all([
+  const [world, sprites, tilesheet, pixelfxMeta, actorPortraits, sheetsMeta] = await Promise.all([
     fetch('/quest-assets/snshero/snshero_world.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading snshero_world.json`);
       return r.json() as Promise<OpenWorldMapData>;
@@ -165,10 +167,15 @@ export async function loadQuestAssets(
       if (!r.ok) throw new Error(`HTTP ${r.status} loading actor portraits`);
       return r.json() as Promise<Record<string, string>>;
     }),
+    fetch(`${ART_ROOT}/sheets-meta.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<Record<string, WebtoonSheetMeta>>) : {}))
+      .catch(() => ({} as Record<string, WebtoonSheetMeta>)),
   ]);
 
   onProgress?.(35);
   const images = new Map<string, HTMLImageElement>();
+  const sheets = new Map<string, HTMLImageElement>();
+  const sheetIds = Object.keys(sheetsMeta);
   const artwork = [
     ...Array.from(new Set([...CORE_SPRITES, ...Object.values(actorPortraits)]), (id) => [id, `actors/${id}`]),
     ...CORE_ITEMS.map((id) => [id, `items/${id}`]),
@@ -177,18 +184,30 @@ export async function loadQuestAssets(
     ...SN_PROPS.map((id) => [`tree-${id}`, `props/${id}`]),
     ...SN_PIXELFX.map((id) => [`pfx-${id}`, `vfx/${id}`]),
   ];
+  const totalCount = artwork.length + sheetIds.length;
   let loadedCount = 0;
 
   const bump = () => {
     loadedCount += 1;
-    const pct = 35 + Math.round((loadedCount / artwork.length) * 65);
+    const pct = 35 + Math.round((loadedCount / Math.max(1, totalCount)) * 65);
     onProgress?.(pct);
   };
 
-  await Promise.all(artwork.map(async ([id, path]) => {
-    images.set(id, await loadImage(`${ART_ROOT}/${path}.webp`));
-    bump();
-  }));
+  await Promise.all([
+    ...artwork.map(async ([id, path]) => {
+      images.set(id, await loadImage(`${ART_ROOT}/${path}.webp`));
+      bump();
+    }),
+    ...sheetIds.map(async (id) => {
+      try {
+        sheets.set(id, await loadImage(`${ART_ROOT}/sheets/${id}.webp`));
+      } catch {
+        // Non-fatal fallback to static actor still
+      } finally {
+        bump();
+      }
+    }),
+  ]);
 
   return {
     world,
@@ -196,6 +215,8 @@ export async function loadQuestAssets(
     tilesheet,
     pixelfxMeta,
     images,
+    sheets,
+    sheetsMeta,
     actorPortraits,
   };
 }

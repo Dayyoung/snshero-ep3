@@ -261,6 +261,22 @@ export interface PixelFxSheetMeta {
   pivot: [number, number];
 }
 
+export interface WebtoonSheetMeta {
+  cols: number;
+  rows: number;
+  frameW: number;
+  frameH: number;
+  walkRow: number;
+  walkFrames: number;
+  idleRow: number;
+  idleStart: number;
+  idleFrames: number;
+  atkRow: number;
+  atkStart: number;
+  atkFrames: number;
+  aiForged?: boolean;
+}
+
 export interface OpenWorldMapData {
   width: number;
   height: number;

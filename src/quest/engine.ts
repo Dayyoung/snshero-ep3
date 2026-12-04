@@ -3346,22 +3346,20 @@ export class BrowserQuestEngine {
           }
 
           const artId = 'artId' in actor ? actor.artId : undefined;
-          const img = this.assets.images.get(artId ?? actor.spriteId);
-          if (!img) return;
+          const artKey = artId ?? actor.spriteId;
+          const img = this.assets.images.get(artKey);
+          const sheetImg = this.assets.sheets.get(artKey);
+          const smeta = this.assets.sheetsMeta[artKey];
+          if (!img && !sheetImg) return;
 
           const boss = actor.kind === 'mob' && actor.isStageBoss;
           const elite = actor.kind === 'mob' && actor.isFieldElite;
-          const aspect = img.naturalWidth / img.naturalHeight;
+          const aspect = img ? img.naturalWidth / img.naturalHeight : 1;
           const height = tilePx * (boss ? 3 : elite ? 2.4 : actor.kind === 'mob' && aspect > 1.15 ? 1.17 : 1.92);
           const width = Math.min(height * aspect, tilePx * (boss ? 3.9 : elite ? 3.3 : 2.55));
           const artH = width / aspect;
           const foot = tilePx * 0.92;
           const oy = foot - artH;
-          const walk = sceneTime > 0 && actor.animState === 'walk';
-          const attacking = actor.animState === 'atk';
-          const phase = sceneTime / 66;
-          const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.08 : 0;
-          const lean = sceneTime > 0 ? attacking ? 0.13 : walk ? Math.sin(phase) * 0.045 : 0 : 0;
 
           ctx.save();
           if ('invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0) {
@@ -3383,9 +3381,45 @@ export class BrowserQuestEngine {
             ctx.filter = 'brightness(2.2) saturate(1.4)';
           }
 
-          ctx.translate(tilePx / 2, foot - hop);
-          if (lean) ctx.rotate(lean);
-          ctx.drawImage(img, -width / 2, -artH, width, artH);
+          if (sheetImg && smeta) {
+            let col = smeta.idleStart;
+            let row = smeta.idleRow;
+            if (sceneTime > 0) {
+              if (actor.animState === 'walk') {
+                row = smeta.walkRow;
+                col = Math.floor(sceneTime / 120) % Math.max(1, smeta.walkFrames);
+              } else if (actor.animState === 'atk') {
+                row = smeta.atkRow;
+                col = smeta.atkStart + (Math.floor(sceneTime / 115) % Math.max(1, smeta.atkFrames));
+              } else {
+                row = smeta.idleRow;
+                col = smeta.idleStart + (Math.floor(sceneTime / 420) % Math.max(1, smeta.idleFrames));
+              }
+            }
+            const drawSize = artH * (256 / 232);
+            const footPad = drawSize * (8 / 256);
+            ctx.translate(tilePx / 2, foot + footPad);
+            ctx.drawImage(
+              sheetImg,
+              col * smeta.frameW,
+              row * smeta.frameH,
+              smeta.frameW,
+              smeta.frameH,
+              -drawSize / 2,
+              -drawSize,
+              drawSize,
+              drawSize,
+            );
+          } else if (img) {
+            const walk = sceneTime > 0 && actor.animState === 'walk';
+            const attacking = actor.animState === 'atk';
+            const phase = sceneTime / 66;
+            const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.08 : 0;
+            const lean = sceneTime > 0 ? attacking ? 0.13 : walk ? Math.sin(phase) * 0.045 : 0 : 0;
+            ctx.translate(tilePx / 2, foot - hop);
+            if (lean) ctx.rotate(lean);
+            ctx.drawImage(img, -width / 2, -artH, width, artH);
+          }
           ctx.restore();
 
           if (actor.kind !== 'companion' && this.player.targetId === actor.id) {

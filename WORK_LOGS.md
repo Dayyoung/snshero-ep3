@@ -3189,3 +3189,16 @@
 - **검증 및 빌드**:
   - `npx tsc --noEmit` 및 `npm run build` 성공 (exit `0`).
   - 데스크톱(`1280×800`, `ko`/`en`) & 모바일(`390×844`, `ko`/`en`) Playwright E2E 전수 통과: 보스 처치 직후 `bossDefeatPending === true` 및 `data-variant="defeat"` 배너 선행 노출 → 2.4초 후 승리 모달 등장 → `EP 4` 전환 후 좌표 텔레포트 없이 `Region 0`에서 동쪽 관문으로 도보 이동 및 전체 지도 경로 표시 검증 완료.
+
+---
+## [2026-12-04 14:43 KST] `/quest` 상반신 보스 8종 + 카단·실리아·이그니스 전신 일러스트 교체 및 `agent-sprite-forge` 다프레임 스프라이트 애니메이션 구축
+- **1. 상반신(Bust) 컷아웃 전신화 및 최신 원화 적용 ([forge_webtoon_sprites.py](scripts/forge_webtoon_sprites.py), `scripts/quest_actor_originals/fullbody/`)**:
+  - 상반신만 노출되던 보스 8종(`scarecrow`, `crimsonraider`/볼튼, `abyssal_lucian`, `portrait_balthazar`, `portrait_karg`, `portrait_malakai`, `portrait_morgana`, `portrait_zephyr`)과 최신 `upper-hd` 기준 **카단(`041_Kadan`)·실리아(`062_Celia`)·이그니스(`011_Ignis`)**를 머리부터 부츠까지 완전한 전신 웹툰 일러스트(11종, `#00FF00` 크로마키 분리·디스필)로 신규 생성 및 교체 적용.
+  - 카단 7단계 갑옷 변형(`clotharmor`, `leatherarmor`, `mailarmor`, `platearmor`, `redarmor`, `goldenarmor`, `firefox`) 및 `coder` 전신 에셋 일괄 갱신, `actors/` 전수 감사로 평면 하단 상반신 잔존 `0건` 검증 완료.
+- **2. `agent-sprite-forge` 방식 4×2 다프레임 스프라이트 시트 & 자연스러운 모션 재생 (`public/quest-assets/webtoon/sheets/`, [sheets-meta.json](public/quest-assets/webtoon/sheets-meta.json))**:
+  - 핵심 7종(카단 7종 갑옷+코더, 셀리아, 이그니스, 그림리, 허수아비 로봇, 볼튼, 심연 루시안 — 총 14종 시트)은 `image-generator`로 4×2 걷기·대기·공격 포즈 시트 생성 후 경계 심(seam) 탐색 절단·조각 제거·발밑 기준선(`y=248`) 및 무게중심 정규화 수행.
+  - 나머지 48종 액터는 전신 원화 기반 관절 분리 4×2 시트(보행 4프레임·호흡 2프레임·공격 2프레임)로 합성해 총 **62종** `1024×512` WebP 시트 완비.
+  - [types.ts](src/quest/types.ts), [assets.ts](src/quest/assets.ts), [engine.ts](src/quest/engine.ts): 기존 단일 정지 이미지 통통 튀기(`hop`/`rotate`) 대신 `sheets/*.webp`의 상태별(`walk`/`idle`/`atk`) 다프레임 셀 재생 및 발밑 그림자 정합 렌더링 적용.
+- **3. 검증 및 빌드**:
+  - `npx tsc --noEmit` 및 `npm run build` 성공 (exit `0`).
+  - 데스크톱(`1280×800`, `ko`/`en`) 및 모바일(`390×844`, `ko`/`en`) Playwright E2E 전수 통과: Webtoon/Sheet 에셋 `216`종 HTTP `200`, 레거시 요청 `0건`, 가로 오버플로 없음, 콘솔/페이지 에러 `0건`, 고향마을·붉은 유리 궁정·모바일 인게임 스크린샷 육안 검수 완료.
