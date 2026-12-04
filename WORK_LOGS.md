@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 22:59 KST] [SNSHero 퀘스트 (/quest.html) WebSocket 멀티플레이 렉 제거 최우선 경량화]
+- **작업 내용**:
+  1. **네트워크 송수신 스로틀·백프레셔·프레임 버퍼링 (`src/quest/coopNetwork.ts`)**: 초기 로딩 경합 방지를 위해 `connectWebSocket()` 800ms 지연 시작, 위치 전송 주기 `400ms` 상향 및 동일 시그니처(`lastSentSig`) 미전송, 공격 브로드캐스트 `250ms` 스로틀, `ws.bufferedAmount > 8192` 드롭, 수신 패킷 `pendingPeerStates` 최신값 병합 및 프레임당 최대 16건 `flushIncoming()` 처리, 탭 락 주기 `15s`로 완화.
+  2. **솔로 무전송·응답 폭주 차단·HUD 렌더 완화 (`src/quest/engine.ts`)**: `peers.size === 0`(솔로 플레이)일 때 이동·공격 패킷 송신 생략, `onPeerHello` / 신규 피어 응답 브로드캐스트 `1500ms` 쿨다운 적용, 동시 피어 상한 12명 제한, 하트비트 `5s` 및 `hudSyncAccumulator` `0.25s`(4Hz) 조정, `updatePeers` 지수 스무딩(`1 - Math.exp(-8 * dt)`) 적용.
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
+  - `ws_coop_two_pcs.py` (`CROSS_PC_WS_PASS`, 독립 2-PC WebSocket 이동·인사 동기화) 및 `e2e_quest_openworld.py` (`desktop_ko`/`desktop_en`, `mobile_ko`/`mobile_en` 4종 오류 0건) 모두 통과.
+
 ## [2026-12-04 18:46 KST] [SNSHero 퀘스트 (/quest.html) 네이티브 WebSocket 기반 다른 PC 간 실시간 멀티플레이 동기화 전환]
 - **작업 내용**:
   1. **네이티브 `WebSocket` 트랜스포트 전환**: `src/quest/coopNetwork.ts`에서 연결이 불안정하던 공용 MQTT 브로커(`broker.emqx.io:8084` / `broker.hivemq.com:8884`) 의존을 제거하고, 프로젝트의 Supabase Realtime WebSocket(`wss://<supabase-host>/realtime/v1/websocket`, 443 포트 · Phoenix 채널 `realtime:snshero_quest_openworld_v4`) 직접 연결·25초 하트비트·지수 백오프 재연결 및 `PEER_HELLO` 즉시 탐색 핸드셰이크를 구현(`VITE_QUEST_WS_URL` 커스텀 오버라이드 및 동일 브라우저 `BroadcastChannel` 병행 유지).

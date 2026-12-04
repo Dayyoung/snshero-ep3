@@ -225,6 +225,7 @@ export class BrowserQuestEngine {
   private rafId: number | null = null;
   private lastFrameMs = 0;
   private hudSyncAccumulator = 0;
+  private lastPeerHelloReplyAt = 0;
   private idCounter = 1;
 
   constructor(
@@ -321,7 +322,9 @@ export class BrowserQuestEngine {
       onPeerWave: (peerId, text) => this.handlePeerWave(peerId, text),
       onPeerLeave: (peerId) => this.handlePeerLeave(peerId),
       onPeerHello: () => {
-        if (this.started && this.player) {
+        const now = Date.now();
+        if (this.started && this.player && now - this.lastPeerHelloReplyAt >= 1500) {
+          this.lastPeerHelloReplyAt = now;
           this.broadcastSelfState(true);
         }
       },
@@ -887,7 +890,7 @@ export class BrowserQuestEngine {
     target.hitFlashUntil = now + 180;
     if (!target.targetId) target.targetId = this.player.id;
     this.pushFloatingText(target.x + 8, target.y - 8, `-${dmg}`, color, now);
-    if (target.mobSlotKey) {
+    if (target.mobSlotKey && this.peers.size > 0) {
       this.coop.broadcastAttack(target.mobSlotKey, dmg, this.player.name);
     }
     if (target.hp <= 0) {
@@ -2125,7 +2128,7 @@ export class BrowserQuestEngine {
       });
       if (target.kind === 'mob') {
         if (!target.targetId) target.targetId = attacker.id;
-        if (target.mobSlotKey) {
+        if (target.mobSlotKey && this.peers.size > 0) {
           this.coop.broadcastAttack(target.mobSlotKey, dmg, this.player.name);
         }
       }
@@ -2451,6 +2454,7 @@ export class BrowserQuestEngine {
     const now = Date.now();
     let actor = this.peers.get(state.peerId);
     if (!actor) {
+      if (this.peers.size >= 12) return;
       actor = {
         id: `peer-${state.peerId}`,
         kind: 'peer',
@@ -2485,7 +2489,10 @@ export class BrowserQuestEngine {
         lastSeenAt: now,
       };
       this.peers.set(state.peerId, actor);
-      this.broadcastSelfState(true);
+      if (now - this.lastPeerHelloReplyAt >= 1500) {
+        this.lastPeerHelloReplyAt = now;
+        this.broadcastSelfState(true);
+      }
     } else {
       actor.name = state.name;
       actor.spriteId = state.armor || actor.spriteId;
@@ -2545,6 +2552,9 @@ export class BrowserQuestEngine {
     this.lastFrameMs = nowMs;
 
     const now = Date.now();
+    if (this.started) {
+      this.coop.flushIncoming();
+    }
     if (this.started && this.pendingStageClearAt > 0 && now >= this.pendingStageClearAt && !this.stageCleared) {
       this.pendingStageClearAt = 0;
       this.completeStage(now);
@@ -2557,14 +2567,14 @@ export class BrowserQuestEngine {
       }
       this.updateAnimations(dt);
     }
-    if (this.started && now - this.lastCoopHeartbeatAt >= 2500) {
+    if (this.started && now - this.lastCoopHeartbeatAt >= 5000) {
       this.lastCoopHeartbeatAt = now;
       this.broadcastSelfState(true);
     }
     this.render(now);
 
     this.hudSyncAccumulator += dt;
-    if (this.hudSyncAccumulator >= 0.12) {
+    if (this.hudSyncAccumulator >= 0.25) {
       this.hudSyncAccumulator = 0;
       this.emitHud();
     }
@@ -2610,7 +2620,7 @@ export class BrowserQuestEngine {
     this.updatePeers(dt, now);
     this.updateAnimations(dt);
 
-    if (this.player.animState === 'walk' || this.player.animState === 'atk') {
+    if (this.peers.size > 0 && (this.player.animState === 'walk' || this.player.animState === 'atk')) {
       this.broadcastSelfState(false);
     }
 
@@ -3014,7 +3024,7 @@ export class BrowserQuestEngine {
 
   private updatePeers(dt: number, now: number): void {
     for (const [pid, peer] of this.peers.entries()) {
-      if (peer.lastSeenAt && now - peer.lastSeenAt > 18_000) {
+      if (peer.lastSeenAt && now - peer.lastSeenAt > 22_000) {
         this.peers.delete(pid);
         continue;
       }
@@ -3028,7 +3038,7 @@ export class BrowserQuestEngine {
           peer.gridX = Math.round(peer.x / TILE_SIZE);
           peer.gridY = Math.round(peer.y / TILE_SIZE);
         } else if (dist > 0.5) {
-          const lerp = Math.min(1, 12 * dt);
+          const lerp = 1 - Math.exp(-8 * dt);
           peer.x += dx * lerp;
           peer.y += dy * lerp;
           peer.gridX = Math.round(peer.x / TILE_SIZE);

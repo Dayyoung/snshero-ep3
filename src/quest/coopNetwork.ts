@@ -101,9 +101,9 @@ function resolveQuestPeerId(): string {
       const locks: Record<string, number> = rawLocks ? JSON.parse(rawLocks) : {};
       const now = Date.now();
       for (const k of Object.keys(locks)) {
-        if (now - locks[k] > 20_000) delete locks[k];
+        if (now - locks[k] > 35_000) delete locks[k];
       }
-      if (locks[baseId] && now - locks[baseId] < 20_000) {
+      if (locks[baseId] && now - locks[baseId] < 35_000) {
         useId = `${baseId}_${Math.random().toString(36).slice(2, 5)}`;
       }
       locks[useId] = now;
@@ -138,6 +138,7 @@ export class QuestCoopNetwork {
   private wsJoined = false;
   private joinRef: string | null = null;
   private refCounter = 1;
+  private connectDelayTimer: number | null = null;
   private heartbeatTimer: number | null = null;
   private reconnectTimer: number | null = null;
   private reconnectAttempt = 0;
@@ -147,7 +148,11 @@ export class QuestCoopNetwork {
   private seenPktIds = new Set<string>();
   private seenQueue: string[] = [];
   private lastBroadcastAt = 0;
+  private lastAttackBroadcastAt = 0;
+  private lastSentSig = '';
   private lastBroadcastState: CoopPeerState | null = null;
+  private pendingPeerStates = new Map<string, CoopPeerState>();
+  private pendingEvents: CoopWirePacket[] = [];
   private tabLockTimer: number | null = null;
   private unloadHandler: (() => void) | null = null;
 
@@ -170,7 +175,7 @@ export class QuestCoopNetwork {
         this.bc = new BroadcastChannel('snshero_quest_coop_v4');
         this.bc.onmessage = (ev) => {
           if (ev?.data && typeof ev.data === 'object') {
-            this.handleIncoming(ev.data as CoopWirePacket);
+            this.enqueueIncoming(ev.data as CoopWirePacket);
           }
         };
         this.setTransport('LIVE_LOCAL');
@@ -179,7 +184,13 @@ export class QuestCoopNetwork {
       }
     }
 
-    this.connectWebSocket();
+    // Defer remote WebSocket handshake briefly so initial canvas/sprite load has zero contention
+    this.connectDelayTimer = window.setTimeout(() => {
+      this.connectDelayTimer = null;
+      if (!this.disposed) {
+        this.connectWebSocket();
+      }
+    }, 800);
 
     this.tabLockTimer = window.setInterval(() => {
       try {
@@ -187,14 +198,14 @@ export class QuestCoopNetwork {
         const locks: Record<string, number> = raw ? JSON.parse(raw) : {};
         const now = Date.now();
         for (const k of Object.keys(locks)) {
-          if (now - locks[k] > 20_000) delete locks[k];
+          if (now - locks[k] > 35_000) delete locks[k];
         }
         locks[this.peerId] = now;
         window.localStorage.setItem(COOP_STORAGE_KEYS.TAB_LOCKS, JSON.stringify(locks));
       } catch {
         // ignore
       }
-    }, 8_000);
+    }, 15_000);
 
     this.unloadHandler = () => {
       this.leaveStage();
@@ -333,13 +344,16 @@ export class QuestCoopNetwork {
                   stageId: this.currentStageId,
                   updatedAt: Date.now(),
                 };
-                this.sendPacket({
-                  pktId: makeId('qpkt'),
-                  type: 'PEER_STATE',
-                  senderId: this.peerId,
-                  stageId: this.currentStageId,
-                  state: freshState,
-                });
+                this.sendPacket(
+                  {
+                    pktId: makeId('qpkt'),
+                    type: 'PEER_STATE',
+                    senderId: this.peerId,
+                    stageId: this.currentStageId,
+                    state: freshState,
+                  },
+                  true,
+                );
               }
             }
             return;
@@ -352,7 +366,7 @@ export class QuestCoopNetwork {
           ) {
             const pkt = msg.payload.payload;
             if (pkt && pkt.pktId) {
-              this.handleIncoming(pkt);
+              this.enqueueIncoming(pkt);
             }
           }
         } catch {
@@ -412,8 +426,15 @@ export class QuestCoopNetwork {
   public broadcastState(state: Omit<CoopPeerState, 'peerId' | 'updatedAt'>, force = false): void {
     if (this.currentStageId === null) return;
     const now = Date.now();
-    if (!force && now - this.lastBroadcastAt < 120) return;
+    if (!force && now - this.lastBroadcastAt < 400) return;
+
+    const qx = Math.round(state.x * 0.5) * 2;
+    const qy = Math.round(state.y * 0.5) * 2;
+    const sig = `${this.currentStageId}|${qx}|${qy}|${state.orientation}|${state.animState}|${state.armor}|${state.weapon}|${state.hp}`;
+    if (!force && sig === this.lastSentSig) return;
+
     this.lastBroadcastAt = now;
+    this.lastSentSig = sig;
 
     const full: CoopPeerState = {
       ...state,
@@ -423,26 +444,36 @@ export class QuestCoopNetwork {
     };
     this.lastBroadcastState = full;
 
-    this.sendPacket({
-      pktId: makeId('qpkt'),
-      type: 'PEER_STATE',
-      senderId: this.peerId,
-      stageId: this.currentStageId,
-      state: full,
-    });
+    this.sendPacket(
+      {
+        pktId: makeId('qpkt'),
+        type: 'PEER_STATE',
+        senderId: this.peerId,
+        stageId: this.currentStageId,
+        state: full,
+      },
+      true,
+    );
   }
 
   public broadcastAttack(mobSlotKey: string, damage: number, attackerName: string): void {
     if (this.currentStageId === null) return;
-    this.sendPacket({
-      pktId: makeId('qpkt'),
-      type: 'PEER_ATTACK',
-      senderId: this.peerId,
-      stageId: this.currentStageId,
-      mobSlotKey,
-      damage,
-      attackerName,
-    });
+    const now = Date.now();
+    if (now - this.lastAttackBroadcastAt < 250) return;
+    this.lastAttackBroadcastAt = now;
+
+    this.sendPacket(
+      {
+        pktId: makeId('qpkt'),
+        type: 'PEER_ATTACK',
+        senderId: this.peerId,
+        stageId: this.currentStageId,
+        mobSlotKey,
+        damage,
+        attackerName,
+      },
+      true,
+    );
   }
 
   public broadcastWave(text: string): void {
@@ -456,7 +487,7 @@ export class QuestCoopNetwork {
     });
   }
 
-  private sendPacket(pkt: CoopWirePacket): void {
+  private sendPacket(pkt: CoopWirePacket, droppable = false): void {
     this.markSeen(pkt.pktId);
     if (this.bc) {
       try {
@@ -464,6 +495,9 @@ export class QuestCoopNetwork {
       } catch {}
     }
     if (this.ws && this.ws.readyState === WebSocket.OPEN && this.wsJoined) {
+      if (droppable && this.ws.bufferedAmount > 8192) {
+        return;
+      }
       try {
         this.ws.send(
           JSON.stringify({
@@ -492,29 +526,65 @@ export class QuestCoopNetwork {
     return true;
   }
 
-  private handleIncoming(pkt: CoopWirePacket): void {
+  private enqueueIncoming(pkt: CoopWirePacket): void {
     if (!pkt || !pkt.pktId || pkt.senderId === this.peerId) return;
     if (!this.markSeen(pkt.pktId)) return;
     if (this.currentStageId === null) return;
 
-    if (pkt.type === 'PEER_HELLO') {
-      this.handlers.onPeerHello?.(pkt.senderId);
-    } else if (pkt.type === 'PEER_STATE') {
-      this.handlers.onPeerState(pkt.state);
-    } else if (pkt.type === 'PEER_ATTACK') {
-      this.handlers.onPeerAttack(pkt.mobSlotKey, pkt.damage, pkt.senderId, pkt.attackerName);
-    } else if (pkt.type === 'PEER_WAVE') {
-      this.handlers.onPeerWave(pkt.senderId, pkt.text);
-    } else if (pkt.type === 'PEER_LEAVE') {
-      this.handlers.onPeerLeave(pkt.senderId);
+    if (pkt.type === 'PEER_STATE') {
+      if (!this.pendingPeerStates.has(pkt.senderId) && this.pendingPeerStates.size >= 24) {
+        return;
+      }
+      this.pendingPeerStates.set(pkt.senderId, pkt.state);
+      return;
+    }
+
+    if (this.pendingEvents.length >= 32) {
+      this.pendingEvents.shift();
+    }
+    this.pendingEvents.push(pkt);
+  }
+
+  public flushIncoming(): void {
+    if (this.disposed || this.currentStageId === null) return;
+    let budget = 16;
+
+    while (budget > 0 && this.pendingEvents.length > 0) {
+      const pkt = this.pendingEvents.shift()!;
+      budget -= 1;
+      if (pkt.type === 'PEER_HELLO') {
+        this.handlers.onPeerHello?.(pkt.senderId);
+      } else if (pkt.type === 'PEER_ATTACK') {
+        this.handlers.onPeerAttack(pkt.mobSlotKey, pkt.damage, pkt.senderId, pkt.attackerName);
+      } else if (pkt.type === 'PEER_WAVE') {
+        this.handlers.onPeerWave(pkt.senderId, pkt.text);
+      } else if (pkt.type === 'PEER_LEAVE') {
+        this.pendingPeerStates.delete(pkt.senderId);
+        this.handlers.onPeerLeave(pkt.senderId);
+      }
+    }
+
+    if (budget > 0 && this.pendingPeerStates.size > 0) {
+      for (const [senderId, state] of this.pendingPeerStates) {
+        this.pendingPeerStates.delete(senderId);
+        this.handlers.onPeerState(state);
+        budget -= 1;
+        if (budget <= 0) break;
+      }
     }
   }
 
   public dispose(): void {
     this.disposed = true;
     this.leaveStage();
+    if (this.connectDelayTimer !== null) {
+      window.clearTimeout(this.connectDelayTimer);
+      this.connectDelayTimer = null;
+    }
     this.clearHeartbeat();
     this.clearReconnect();
+    this.pendingPeerStates.clear();
+    this.pendingEvents = [];
     if (this.tabLockTimer !== null) {
       window.clearInterval(this.tabLockTimer);
       this.tabLockTimer = null;
