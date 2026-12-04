@@ -497,6 +497,9 @@ export interface QuestSaveData {
   totalRevives: number;
   blessings?: PlayerBlessings;
   blessingLevel?: number;
+  reincarnation?: number;
+  level?: number;
+  xp?: number;
   updatedAt: number;
 }
 
@@ -528,6 +531,8 @@ export interface StageClearBanner {
   coopAllies: number;
   unlockedGateNameKo?: string | null;
   unlockedGateNameEn?: string | null;
+  isFinaleEnding?: boolean;
+  nextReincarnation?: number;
 }
 
 export type CoopTransportState = 'CONNECTING' | 'LIVE_GLOBAL' | 'LIVE_LOCAL' | 'OFFLINE';
@@ -584,6 +589,10 @@ export interface HudSnapshot {
   activeChoice: ChoicePrompt | null;
   blessingLevel: number;
   nextBlessingKills: number;
+  reincarnation: number;
+  level: number;
+  xp: number;
+  xpToNext: number;
   autoObjective: { en: string; ko: string } | null;
   // SNSHero Open-World Story Campaign HUD fields
   currentStage: number;

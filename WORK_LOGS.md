@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 17:02 KST] [SNSHero 퀘스트 (/quest.html) 필터 강도·최후의 성채 명도·2배 확대·레벨업/환생 성장·EP 40 엔딩/환생 루프 적용]
+- **작업 내용**:
+  1. **1스테이지 눈보라 필터 완화**: `src/quest/engine.ts`에서 Region 0(`카단의 고향·수련장`)의 화이트 틴트 및 오버레이 안개 알파 강도를 낮춰 지형·건물 시인성을 확보하면서도 눈폭풍 분위기를 유지.
+  2. **마지막 궁정(`최후의 성채`) 어두운 드라큘라 성채 보정**: Region 8 바닥/카펫/왕좌/기둥 색상 명도를 대폭 낮추고 어두운 밤 장막 및 비네트·보라빛/진홍빛 화로 광원만 남기는 음산한 야간 성채 분위기로 조정.
+  3. **카메라 2배 확대/축소 지원**: `src/quest/engine.ts`, `src/quest/QuestApp.tsx`의 줌 범위 상·하한을 기존 `[0.75, 2.25]`에서 `[0.38, 4.5]`로 확장하고 데스크톱 마우스 휠 확대/축소 핸들러 추가.
+  4. **EP 40 엔딩 웹툰 컷신 + 환생 안내 및 자동 재시작**: `src/quest/components/QuestEndingCreditsOverlay.tsx` 신규 구현으로 EP 40 완결 시 `/webtoon-assets/episode_40/` 컷신 슬라이드쇼 후 환생(`NG+`) 안내 모달을 띄우고, 5초 카운트다운(AUTO 유지 포함) 또는 버튼 클릭 시 1화(`EP 0`)부터 재시작하도록 구현. 보스 사망 전환(`pendingStageClearAt`) 중 NPC 대화가 클리어를 막지 않도록 `loop()`/`openNpcChoicePopup()` 가드 추가.
+  5. **카단 레벨업 및 환생 적 강화 성장**: `src/quest/types.ts`, `src/quest/storage.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`에 레벨/경험치(`level`, `xp`, `xpToNext`)와 회차(`reincarnation`) 영구 저장 및 상단 HUD `Lv`·`환생` 배지·XP 바 추가, 처치 시 XP 획득·레벨업(공격력/최대 HP 증가) 및 환생 회차별 적 체력(`+45%/회차`)·공격력(`+1.5/회차`) 스케일링 적용.
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
+  - Playwright E2E(`e2e_quest_openworld.py`): `desktop_ko`/`desktop_en`(1280×800), `mobile_ko`/`mobile_en`(390×844) 4종 모두 콘솔/페이지/네트워크 오류 0건, 줌 `0.38~4.5`, EP 40 엔딩 컷신→환생 팝업→1화 AUTO 재시작→레벨업 및 환생 몹 HP 스케일링 통과 및 4종 스크린샷(`region_0.png`, `region_8.png`, `desktop_ending_credits.png`, `desktop_reincarnation_modal.png`) 시각 검증 완료.
+
 ## [2026-12-04 16:42 KST] [SNSHero 퀘스트 (/quest.html) 9개 전 지역 스테이지별 지형·분위기·궁전/성채 전면 디자인 개선]
 - **작업 내용**:
   1. **지도 데이터 스키마 및 오픈월드 맵 전면 개편 ([types.ts](file:///Users/dayyoung/project/snshero/src/quest/types.ts), [build-quest-openworld-map.py](file:///Users/dayyoung/project/snshero/scripts/build-quest-openworld-map.py), [snshero_world.json](file:///Users/dayyoung/project/snshero/public/quest-assets/maps/snshero_world.json), [storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts))**:

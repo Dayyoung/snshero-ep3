@@ -238,7 +238,7 @@ export class BrowserQuestEngine {
     this.assets = assets;
     this.audio = audio;
     this.lang = lang;
-    this.zoom = Math.max(0.75, Math.min(2.25, initialZoom));
+    this.zoom = Math.max(0.38, Math.min(4.5, initialZoom));
     this.autoPlay = initialAutoPlay;
     this.onHudUpdate = onHudUpdate;
 
@@ -339,8 +339,50 @@ export class BrowserQuestEngine {
     return [...this.questMobs, ...this.eliteMobs, ...this.roamingMobs];
   }
 
+  private getXpToNextLevel(lvl: number): number {
+    return Math.round(40 * Math.pow(Math.max(1, lvl), 1.35));
+  }
+
+  private computePlayerAttackBonus(): number {
+    const lvlBonus = Math.floor((Math.max(1, this.save.level || 1) - 1) * 2.2);
+    const reincBonus = (this.save.reincarnation || 0) * 6;
+    return this.relicBonuses.atkBonus + lvlBonus + reincBonus;
+  }
+
   private computePlayerMaxHp(armorLevel: number): number {
-    return calcMaxHp(armorLevel) + (this.save.blessings?.bonusMaxHp || 0) + this.relicBonuses.hpBonus;
+    const lvlHp = (Math.max(1, this.save.level || 1) - 1) * 12;
+    const reincHp = (this.save.reincarnation || 0) * 25;
+    return calcMaxHp(armorLevel) + (this.save.blessings?.bonusMaxHp || 0) + this.relicBonuses.hpBonus + lvlHp + reincHp;
+  }
+
+  private grantXp(amount: number, now: number): void {
+    const gain = Math.max(1, Math.round(amount));
+    this.save.xp = (this.save.xp || 0) + gain;
+    this.save.level = Math.max(1, this.save.level || 1);
+    let leveledUp = false;
+    while (this.save.xp >= this.getXpToNextLevel(this.save.level)) {
+      this.save.xp -= this.getXpToNextLevel(this.save.level);
+      this.save.level += 1;
+      leveledUp = true;
+    }
+    if (leveledUp) {
+      this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+      this.player.hp = this.player.maxHp;
+      this.save.hp = this.player.hp;
+      this.audio.play('achievement');
+      this.pushFloatingText(
+        this.player.x + 8,
+        this.player.y - 14,
+        `LEVEL UP! Lv.${this.save.level}`,
+        '#fde047',
+        now,
+      );
+      this.showToast(
+        this.lang === 'ko'
+          ? `카단 레벨 업! Lv.${this.save.level} (공격·체력 상승)`
+          : `Kadan Level Up! Lv.${this.save.level} (ATK & HP Up)`,
+      );
+    }
   }
 
   private nextId(prefix: string): string {
@@ -488,10 +530,13 @@ export class BrowserQuestEngine {
     }));
 
     this.eliteMobs = [];
+    const reinc = this.save.reincarnation || 0;
+    const reincHpScale = 1 + reinc * 0.45;
+    const reincAtkAdd = Math.round(reinc * 1.5);
     for (const fe of this.assets.world.fieldElites) {
       if (defeatedSet.has(fe.id)) continue;
       const props = MOB_PROPERTIES[fe.mobKind] || MOB_PROPERTIES.goblin;
-      const hp = Math.round(props.hp * 1.45);
+      const hp = Math.round(props.hp * 1.45 * reincHpScale);
       const pos = this.findNearestWalkableTile(fe.x, fe.y);
       this.eliteMobs.push({
         id: `elite-${fe.id}`,
@@ -510,7 +555,7 @@ export class BrowserQuestEngine {
         hp,
         maxHp: hp,
         armorLevel: props.armor + 1,
-        weaponLevel: Math.max(1, props.weapon + 1),
+        weaponLevel: Math.max(1, props.weapon + 1 + reincAtkAdd),
         lastAttackTime: 0,
         hitFlashUntil: 0,
         invincibleUntil: 0,
@@ -551,10 +596,10 @@ export class BrowserQuestEngine {
         animState: 'idle',
         animFrame: 0,
         animTimer: Math.random() * 400,
-        hp: props.hp,
-        maxHp: props.hp,
+        hp: Math.round(props.hp * reincHpScale),
+        maxHp: Math.round(props.hp * reincHpScale),
         armorLevel: props.armor,
-        weaponLevel: props.weapon,
+        weaponLevel: Math.max(1, props.weapon + reincAtkAdd),
         lastAttackTime: 0,
         hitFlashUntil: 0,
         invincibleUntil: 0,
@@ -809,8 +854,9 @@ export class BrowserQuestEngine {
 
       const baseDmg = Math.max(
         3,
-        Math.round(calcDamage(this.player.weaponLevel, primaryTarget.armorLevel, this.relicBonuses.atkBonus) * 0.55) +
-          comp.atkBonus,
+        Math.round(
+          calcDamage(this.player.weaponLevel, primaryTarget.armorLevel, this.computePlayerAttackBonus()) * 0.55,
+        ) + comp.atkBonus,
       );
 
       if (comp.id === 'ignis') {
@@ -983,8 +1029,9 @@ export class BrowserQuestEngine {
         occupied.push(pos);
 
         const props = MOB_PROPERTIES[spec.kind];
-        const hp = Math.max(15, Math.round(props.hp * (spec.hpMult ?? 1)));
-        const atkLvl = Math.max(1, Math.round(props.weapon * (spec.atkMult ?? 1)));
+        const reinc = this.save.reincarnation || 0;
+        const hp = Math.max(15, Math.round(props.hp * (spec.hpMult ?? 1) * (1 + reinc * 0.45)));
+        const atkLvl = Math.max(1, Math.round(props.weapon * (spec.atkMult ?? 1) + reinc * 1.5));
         const mobName =
           spec.isBoss && spec.nameKo && spec.nameEn
             ? this.lang === 'ko'
@@ -1230,7 +1277,35 @@ export class BrowserQuestEngine {
   }
 
   public setZoom(nextZoom: number): void {
-    this.zoom = Math.max(0.75, Math.min(2.25, Number(nextZoom.toFixed(2))));
+    this.zoom = Math.max(0.38, Math.min(4.5, Number(nextZoom.toFixed(2))));
+    this.emitHud();
+  }
+
+  public confirmReincarnation(): void {
+    const nextReinc = (this.save.reincarnation || 0) + 1;
+    this.save.reincarnation = nextReinc;
+    this.save.currentStage = 0;
+    this.save.highestUnlockedStage = 0;
+    this.save.clearedStages = [];
+    this.save.openedChests = [];
+    this.save.defeatedElites = [];
+    this.stageClearBanner = null;
+    this.stageCleared = false;
+    this.bossCutin = null;
+    this.pendingStageClearAt = 0;
+    this.refreshGateCollisions();
+    this.initOpenWorldEntities();
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.save.hp = this.player.hp;
+    this.loadStage(0, true, true);
+    this.audio.play('achievement');
+    this.showToast(
+      this.lang === 'ko'
+        ? `환생 ${nextReinc}회차 시작! 적들이 더욱 강해졌습니다.`
+        : `Reincarnation #${nextReinc} begun! Foes grow stronger.`,
+    );
+    this.persistSave(true);
     this.emitHud();
   }
 
@@ -1754,6 +1829,7 @@ export class BrowserQuestEngine {
   }
 
   private openNpcChoicePopup(npc: CharacterActor, now: number): void {
+    if (this.pendingStageClearAt > 0 || this.stageCleared) return;
     const lines = this.currentStageDef.npc.lines;
     const idx = (npc.talkIndex ?? 0) % lines.length;
     const turn = lines[idx];
@@ -2014,7 +2090,7 @@ export class BrowserQuestEngine {
       return;
     }
 
-    const bonusAtk = attacker.kind === 'player' ? this.relicBonuses.atkBonus : 0;
+    const bonusAtk = attacker.kind === 'player' ? this.computePlayerAttackBonus() : 0;
     let dmg = calcDamage(attacker.weaponLevel, target.armorLevel, bonusAtk);
     if (target.kind === 'player') {
       const totalDr = Math.min(60, this.getBlessings().dmgReductionPct + this.relicBonuses.defBonusPct);
@@ -2081,6 +2157,15 @@ export class BrowserQuestEngine {
         const healAmt = Math.max(8, Math.round(this.player.maxHp * 0.1));
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + healAmt);
         this.save.hp = this.player.hp;
+        const reinc = this.save.reincarnation || 0;
+        const xpGain = victim.isStageBoss
+          ? 70 + this.currentStageDef.chapter * 18 + reinc * 25
+          : victim.isFieldElite
+            ? 45 + (victim.regionId || 0) * 14 + reinc * 18
+            : victim.isRoamingMob
+              ? 12 + (victim.regionId || 0) * 6 + reinc * 8
+              : 18 + this.currentStageDef.chapter * 8 + reinc * 10;
+        this.grantXp(xpGain, now);
       }
 
       // Field Elite defeated handling
@@ -2174,6 +2259,8 @@ export class BrowserQuestEngine {
             victim.bossCutoutUrl ||
             this.currentStageDef.victoryPortraitUrl;
           this.pendingStageClearAt = now + 2400;
+          this.pendingNpcTargetId = null;
+          this.player.path = [];
           this.bossCutin = {
             name: bossName,
             title: strings.bossDefeatTitle,
@@ -2306,6 +2393,7 @@ export class BrowserQuestEngine {
 
     this.activeChoice = null;
     this.bossCutin = null;
+    const isFinaleEnding = ep === 40;
     this.stageClearBanner = {
       episode: ep,
       titleKo: getStageTitle(ep, true),
@@ -2315,10 +2403,12 @@ export class BrowserQuestEngine {
       portraitUrl: stage.victoryPortraitUrl,
       relicUnlocked: unlockedRelic,
       chronicleUnlocked,
-      nextStage: nextStageEp,
+      nextStage: isFinaleEnding ? 0 : nextStageEp,
       coopAllies: this.peers.size,
       unlockedGateNameKo: newlyOpenedGate?.nameKo || null,
       unlockedGateNameEn: newlyOpenedGate?.nameEn || null,
+      isFinaleEnding,
+      nextReincarnation: isFinaleEnding ? (this.save.reincarnation || 0) + 1 : undefined,
     };
 
     this.audio.play('achievement');
@@ -2447,6 +2537,10 @@ export class BrowserQuestEngine {
     this.lastFrameMs = nowMs;
 
     const now = Date.now();
+    if (this.started && this.pendingStageClearAt > 0 && now >= this.pendingStageClearAt && !this.stageCleared) {
+      this.pendingStageClearAt = 0;
+      this.completeStage(now);
+    }
     if (this.started && !this.activeChoice && !this.stageClearBanner) {
       this.update(dt, now);
     } else {
@@ -3063,7 +3157,7 @@ export class BrowserQuestEngine {
       tctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
       tctx.globalCompositeOperation = 'source-atop';
       if (mode === 'snow') {
-        tctx.fillStyle = 'rgba(238, 249, 255, 0.64)';
+        tctx.fillStyle = 'rgba(235, 247, 255, 0.24)';
         tctx.fillRect(0, 0, sw, sh);
       } else {
         tctx.fillStyle = 'rgba(10, 12, 20, 0.78)';
@@ -3177,18 +3271,18 @@ export class BrowserQuestEngine {
     }
 
     if (kind === 'r8_floor') {
-      ctx.fillStyle = isAlt ? '#151020' : '#1d152c';
+      ctx.fillStyle = isAlt ? '#0c0814' : '#120c1d';
       ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
-      ctx.strokeStyle = 'rgba(139, 92, 246, 0.16)';
+      ctx.strokeStyle = 'rgba(139, 92, 246, 0.12)';
       ctx.lineWidth = Math.max(1, u * 0.6);
       ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
       return;
     }
 
     if (kind === 'r8_carpet' || kind === 'r8_throne') {
-      ctx.fillStyle = kind === 'r8_throne' ? (isAlt ? '#450a1a' : '#580d22') : isAlt ? '#63091f' : '#500718';
+      ctx.fillStyle = kind === 'r8_throne' ? (isAlt ? '#2d0511' : '#3a0716') : isAlt ? '#3f0512' : '#31040e';
       ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
-      ctx.fillStyle = '#d4af37';
+      ctx.fillStyle = '#b8942a';
       const isSame = (x: number, y: number) => {
         const k = palaceCells[cellKey(x, y)];
         return k === 'r8_carpet' || k === 'r8_throne';
@@ -3197,13 +3291,6 @@ export class BrowserQuestEngine {
       if (!isSame(gx, gy + 1)) ctx.fillRect(px, py + tilePx - 2.3 * u, tilePx, Math.max(1.5, u * 1.3));
       if (!isSame(gx - 1, gy)) ctx.fillRect(px + u, py, Math.max(1.5, u * 1.3), tilePx);
       if (!isSame(gx + 1, gy)) ctx.fillRect(px + tilePx - 2.3 * u, py, Math.max(1.5, u * 1.3), tilePx);
-      if (kind === 'r8_throne') {
-        const glow = 0.25 + 0.15 * Math.sin(time / 320 + gx + gy);
-        ctx.fillStyle = `rgba(220, 38, 38, ${glow.toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(px + 8 * u, py + 8 * u, 5 * u, 0, Math.PI * 2);
-        ctx.fill();
-      }
       return;
     }
 
@@ -3258,15 +3345,15 @@ export class BrowserQuestEngine {
     }
 
     if (kind === 'r8_pillar') {
-      ctx.fillStyle = '#151020';
+      ctx.fillStyle = '#0c0814';
       ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
       ctx.fillRect(px + 2 * u, py + 12 * u, 12 * u, 4 * u);
-      ctx.fillStyle = '#2d233f';
+      ctx.fillStyle = '#1d152b';
       ctx.fillRect(px + 2.5 * u, py + 1.5 * u, 11 * u, 12 * u);
-      ctx.fillStyle = '#be123c';
+      ctx.fillStyle = '#881337';
       ctx.fillRect(px + 3 * u, py + 6 * u, 10 * u, 2 * u);
-      ctx.fillStyle = '#d4af37';
+      ctx.fillStyle = '#a18225';
       ctx.fillRect(px + 1.5 * u, py + u, 13 * u, 2 * u);
       return;
     }
@@ -3327,12 +3414,12 @@ export class BrowserQuestEngine {
       const rw = reg.w * tilePx;
       const rh = reg.h * tilePx;
       if (reg.id === 0) {
-        // Kadan's Home: crisp winter snowstorm frosting over grass & earth
+        // Kadan's Home: gentle winter snow frosting over grass & earth
         ctx.save();
-        ctx.fillStyle = 'rgba(232, 246, 255, 0.46)';
+        ctx.fillStyle = 'rgba(235, 247, 255, 0.18)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.globalCompositeOperation = 'screen';
-        ctx.fillStyle = 'rgba(205, 232, 255, 0.30)';
+        ctx.fillStyle = 'rgba(215, 238, 255, 0.10)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
       } else if (reg.id === 2) {
@@ -3382,9 +3469,9 @@ export class BrowserQuestEngine {
     const tilePx = TILE_SIZE * this.zoom;
 
     if (region === 0) {
-      // Kadan's Home: Snowstorm blizzard with driving diagonal frost streaks + swirling snow crystals
+      // Kadan's Home: Snowstorm blizzard with driving diagonal frost streaks (gentle winter veil)
       ctx.save();
-      ctx.fillStyle = 'rgba(220, 238, 255, 0.14)';
+      ctx.fillStyle = 'rgba(225, 242, 255, 0.04)';
       ctx.fillRect(camX, camY, w, h);
       const t = time > 0 ? time : 0;
       const u = Math.max(1.5, Math.round(this.zoom * 0.9));
@@ -3518,25 +3605,31 @@ export class BrowserQuestEngine {
     }
 
     if (region === 3 || region === 8) {
+      if (region === 8) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 2, 10, 0.44)';
+        ctx.fillRect(camX, camY, w, h);
+        ctx.restore();
+      }
       const x = (this.player.x + 8) * this.zoom;
       const y = (this.player.y + 8) * this.zoom;
       const radius = Math.max(160, Math.min(440, Math.max(w, h) * 0.52));
-      const light = ctx.createRadialGradient(x, y, 32 * this.zoom, x, y, radius);
-      light.addColorStop(0, region === 8 ? 'rgba(126, 34, 206, 0.06)' : 'rgba(115, 81, 158, 0.06)');
-      light.addColorStop(1, region === 8 ? 'rgba(6, 2, 16, 0.64)' : 'rgba(4, 5, 18, 0.64)');
+      const light = ctx.createRadialGradient(x, y, 28 * this.zoom, x, y, radius);
+      light.addColorStop(0, region === 8 ? 'rgba(88, 28, 135, 0.04)' : 'rgba(115, 81, 158, 0.06)');
+      light.addColorStop(1, region === 8 ? 'rgba(2, 1, 8, 0.80)' : 'rgba(4, 5, 18, 0.64)');
       ctx.fillStyle = light;
       ctx.fillRect(camX, camY, w, h);
 
       if (region === 8) {
-        // Dracula Castle: violet-crimson gothic rose-window shafts & candelabra glow pools
+        // Dracula Castle: subtle violet-crimson gothic rose-window shafts & candelabra glow pools
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 3; i++) {
           const sx = camX + ((w / 3) * i + 50);
           const beam = ctx.createLinearGradient(sx, camY, sx + 120, camY + h);
-          beam.addColorStop(0, 'rgba(167, 139, 250, 0.16)');
-          beam.addColorStop(0.5, 'rgba(225, 29, 72, 0.08)');
-          beam.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          beam.addColorStop(0, 'rgba(139, 92, 246, 0.09)');
+          beam.addColorStop(0.5, 'rgba(190, 18, 60, 0.04)');
+          beam.addColorStop(1, 'rgba(139, 92, 246, 0)');
           ctx.fillStyle = beam;
           ctx.beginPath();
           ctx.moveTo(sx, camY);
@@ -3553,11 +3646,11 @@ export class BrowserQuestEngine {
           const bx = (ci % this.width + 0.5) * tilePx;
           const by = (Math.floor(ci / this.width) + 0.5) * tilePx;
           if (bx < camX - 150 || bx > camX + w + 150 || by < camY - 150 || by > camY + h + 150) continue;
-          const r = 4.2 * tilePx;
+          const r = 3.8 * tilePx;
           const bg = ctx.createRadialGradient(bx, by, 2, bx, by, r);
-          bg.addColorStop(0, 'rgba(244, 63, 94, 0.34)');
-          bg.addColorStop(0.5, 'rgba(168, 85, 247, 0.14)');
-          bg.addColorStop(1, 'rgba(168, 85, 247, 0)');
+          bg.addColorStop(0, 'rgba(225, 29, 72, 0.22)');
+          bg.addColorStop(0.5, 'rgba(126, 34, 206, 0.09)');
+          bg.addColorStop(1, 'rgba(126, 34, 206, 0)');
           ctx.fillStyle = bg;
           ctx.beginPath();
           ctx.arc(bx, by, r, 0, Math.PI * 2);
@@ -3567,11 +3660,11 @@ export class BrowserQuestEngine {
         const tx = 160.5 * tilePx;
         const ty = 12.5 * tilePx;
         if (tx >= camX - 240 && tx <= camX + w + 240 && ty >= camY - 240 && ty <= camY + h + 240) {
-          const tr = 6.5 * tilePx;
+          const tr = 6.0 * tilePx;
           const tg = ctx.createRadialGradient(tx, ty, 6, tx, ty, tr);
-          tg.addColorStop(0, 'rgba(190, 18, 60, 0.26)');
-          tg.addColorStop(0.5, 'rgba(126, 34, 206, 0.12)');
-          tg.addColorStop(1, 'rgba(126, 34, 206, 0)');
+          tg.addColorStop(0, 'rgba(190, 18, 60, 0.18)');
+          tg.addColorStop(0.5, 'rgba(107, 33, 168, 0.08)');
+          tg.addColorStop(1, 'rgba(107, 33, 168, 0)');
           ctx.fillStyle = tg;
           ctx.beginPath();
           ctx.arc(tx, ty, tr, 0, Math.PI * 2);
@@ -4478,6 +4571,10 @@ export class BrowserQuestEngine {
       activeChoice: this.activeChoice,
       blessingLevel: this.save.blessingLevel || 0,
       nextBlessingKills: 5 - (this.save.totalKills % 5),
+      reincarnation: this.save.reincarnation || 0,
+      level: Math.max(1, this.save.level || 1),
+      xp: this.save.xp || 0,
+      xpToNext: this.getXpToNextLevel(Math.max(1, this.save.level || 1)),
       autoObjective: { en: obj.en, ko: obj.ko },
       currentStage: stage.episode,
       currentChapter: stage.chapter,
@@ -4552,6 +4649,10 @@ export class BrowserQuestEngine {
       stageCleared: this.stageCleared,
       bossDefeatPending: this.pendingStageClearAt > 0,
       bossCutin: this.bossCutin,
+      reincarnation: this.save.reincarnation || 0,
+      level: Math.max(1, this.save.level || 1),
+      xp: this.save.xp || 0,
+      xpToNext: this.getXpToNextLevel(Math.max(1, this.save.level || 1)),
       autoObjective: { en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
       activeChoice: this.activeChoice ? { id: this.activeChoice.id, kind: this.activeChoice.kind } : null,
       player: {
@@ -4584,6 +4685,7 @@ export class BrowserQuestEngine {
         slot: m.mobSlotKey,
         name: m.name,
         hp: m.hp,
+        maxHp: m.maxHp,
         dead: m.isDead,
         x: m.gridX,
         y: m.gridY,

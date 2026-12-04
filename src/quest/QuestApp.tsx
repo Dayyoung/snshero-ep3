@@ -3,6 +3,7 @@ import { Award, BookOpen, Bot, Heart, Info, RotateCcw, Skull, Users, Volume2, Vo
 import { loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import { FloatingJoystick } from './components/FloatingJoystick';
+import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverlay';
 import {
   CampaignMapModal,
   ChoicePopupModal,
@@ -71,7 +72,7 @@ export const QuestApp: React.FC = () => {
       .then((assets) => {
         if (cancelled) return;
         const initialZoom =
-          typeof savedSettings.zoom === 'number' && savedSettings.zoom >= 0.75 && savedSettings.zoom <= 2.25
+          typeof savedSettings.zoom === 'number' && savedSettings.zoom >= 0.38 && savedSettings.zoom <= 4.5
             ? savedSettings.zoom
             : computeDefaultZoom();
         const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlay, (snapshot) => {
@@ -264,7 +265,15 @@ export const QuestApp: React.FC = () => {
         : strings.coopSolo;
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none">
+    <div
+      className="relative h-[100dvh] w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none"
+      onWheel={(e) => {
+        if (playfieldDisabled || !engineRef.current) return;
+        const cur = engineRef.current.getZoom();
+        const factor = e.deltaY > 0 ? 0.9 : 1.1;
+        handleZoomChange(cur * factor);
+      }}
+    >
       {/* Main illustrated canvas */}
       <canvas
         ref={canvasRef}
@@ -459,6 +468,32 @@ export const QuestApp: React.FC = () => {
                   <span className="bq-text-white shrink-0 text-[10px] font-extrabold tabular-nums">
                     {hud.hp}/{hud.maxHp}
                   </span>
+                </div>
+
+                {/* Level, Reincarnation & XP Bar */}
+                <div className="flex items-center gap-1.5 text-[9px] font-extrabold">
+                  <span
+                    data-testid="quest-hud-level"
+                    className="rounded border border-amber-500/40 bg-amber-950/75 px-1 text-amber-300"
+                  >
+                    Lv.{hud.level}
+                  </span>
+                  {hud.reincarnation > 0 && (
+                    <span
+                      data-testid="quest-hud-reincarnation"
+                      className="rounded border border-fuchsia-400/50 bg-fuchsia-950/75 px-1 text-fuchsia-300"
+                    >
+                      {lang === 'ko' ? `${hud.reincarnation}환생` : `NG+${hud.reincarnation}`}
+                    </span>
+                  )}
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/80 ring-1 ring-amber-500/25">
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150"
+                      style={{
+                        width: `${Math.min(100, Math.round((hud.xp / Math.max(1, hud.xpToNext)) * 100))}%`,
+                      }}
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -718,17 +753,28 @@ export const QuestApp: React.FC = () => {
         </div>
       )}
 
-      {/* Stage Clear / Relic Unlock Modal */}
-      {hud && hud.stageClearBanner && (
-        <StageClearModal
+      {/* EP 40 Finale Ending Credits + Reincarnation Modal OR Standard Stage Clear Modal */}
+      {hud && hud.stageClearBanner && hud.stageClearBanner.isFinaleEnding ? (
+        <QuestEndingCreditsOverlay
           lang={lang}
-          strings={strings}
           banner={hud.stageClearBanner}
+          level={hud.level}
           autoPlay={autoPlay}
-          onNextStage={handleNextStage}
-          onReplay={handleReplayStage}
-          onOpenChapters={handleOpenChaptersFromClear}
+          onConfirmReincarnation={() => engineRef.current?.confirmReincarnation()}
         />
+      ) : (
+        hud &&
+        hud.stageClearBanner && (
+          <StageClearModal
+            lang={lang}
+            strings={strings}
+            banner={hud.stageClearBanner}
+            autoPlay={autoPlay}
+            onNextStage={handleNextStage}
+            onReplay={handleReplayStage}
+            onOpenChapters={handleOpenChaptersFromClear}
+          />
+        )
       )}
 
       {/* Modals */}

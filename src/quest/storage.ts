@@ -28,6 +28,9 @@ export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
       dmgReductionPct: 0,
     },
     blessingLevel: 0,
+    reincarnation: 0,
+    level: 1,
+    xp: 0,
     updatedAt: Date.now(),
   };
 }
@@ -81,6 +84,18 @@ export function loadQuestSave(): QuestSaveData | null {
         ...(parsed.blessings && typeof parsed.blessings === 'object' ? parsed.blessings : {}),
       },
       blessingLevel: typeof parsed.blessingLevel === 'number' ? parsed.blessingLevel : 0,
+      reincarnation:
+        typeof parsed.reincarnation === 'number' && parsed.reincarnation >= 0
+          ? Math.floor(parsed.reincarnation)
+          : 0,
+      level:
+        typeof parsed.level === 'number' && parsed.level >= 1
+          ? Math.floor(parsed.level)
+          : 1,
+      xp:
+        typeof parsed.xp === 'number' && parsed.xp >= 0
+          ? Math.floor(parsed.xp)
+          : 0,
     };
   } catch {
     return null;
