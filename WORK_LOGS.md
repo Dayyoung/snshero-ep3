@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 09:08 KST] [BrowserQuest (/quest.html) 전투 축복·장비 아이콘 프레임 크롭 수정 및 정밀 지형·길안내 월드맵 업그레이드 완료]
+- **수정 및 개선 내역**:
+  - [QuestSpriteIcon.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestSpriteIcon.tsx): `96×16`(6프레임)·`72×24`(3프레임)·`48×24` 등 가로 스트립 스프라이트시트 전체가 찌그러져 보이던 문제를 해결해 **0번 프레임만 1:1 픽셀로 선명하게 크롭**하도록 개선. [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx)(전투 축복·장비·NPC 선택 팝업) 및 [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx)(타이틀·상단 HUD 슬롯) 전면 적용.
+  - [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts)·[types.ts](file:///Users/dayyoung/project/snshero/src/quest/types.ts)·[i18n.ts](file:///Users/dayyoung/project/snshero/src/quest/i18n.ts): `getMinimapData()`에 실제 `collisionGrid`(172×314), 바이옴 영역, 출입문/던전 입구, 미개봉 보물상자, 다음 목표 및 `guidePath`(문 워프 포함 최단 길안내 경로)와 `navigateToWorldTile()` 추가.
+  - [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx) `WorldMapModal`: 실제 도로·벽·바다·던전 입구·보물상자·점선 길안내 경로를 그리는 정밀 `<canvas>` 지도 구현 (`주변 정밀` 레이더 / `전체 지도` 전환 및 지도 터치 즉시 이동 지원).
+- **검증 결과**:
+  - `npm run build` 성공 및 Playwright E2E 4개 스위트(`1280×800`, `390×844`, `375×812`, `ko`/`en`) 전수 통과 (축복 선택 아이콘 3개 `24px+` 정상 렌더링, 정밀 미니맵 캔버스 렌더링 및 `주변 정밀`/`전체 지도` 전환 실측 통과).
+
 ## [2026-12-04 08:59 KST] [BrowserQuest (/quest.html) 오리지널 디자인 가이드 (src/quest/DESIGN.md) 제정 및 양피지·돌조각 팝업/HUD 전면 적용 완료]
 - **디자인 가이드 및 CSS 시스템 구축**:
   - [DESIGN.md](file:///Users/dayyoung/project/snshero/src/quest/DESIGN.md) 및 [quest.css](file:///Users/dayyoung/project/snshero/src/quest/quest.css)에 Mozilla BrowserQuest 원작 스크린샷 기반 영구 디자인 토큰·컴포넌트 규격 정립 (`wood.png` 나무판 배경 `.bq-wood-bg`, 두루마리 양피지 `.bq-scroll-modal`, 양피지 시트 `.bq-parchment-sheet`, 오목 행 `.bq-row`, 원형 붉은 닫기 `.bq-close-btn`, 황금 문장 붉은 PLAY `.bq-play-crest`/`.bq-btn-red`, 돌조각 HUD `.bq-stone-hud`/`.bq-stone-slot`, 금빛·백색 픽셀 외곽선 타이포 `.bq-text-gold`/`.bq-text-white`).

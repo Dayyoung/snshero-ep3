@@ -35,6 +35,7 @@ import type {
   GroundItem,
   HudSnapshot,
   ItemKind,
+  MinimapData,
   MobKind,
   NpcKind,
   Orientation,
@@ -2909,20 +2910,60 @@ export class BrowserQuestEngine {
     };
   }
 
-  public getMinimapData(): {
-    width: number;
-    height: number;
-    player: { x: number; y: number };
-    bots: Array<{ name: string; x: number; y: number }>;
-    boss: { x: number; y: number; alive: boolean } | null;
-  } {
+  public navigateToWorldTile(goalX: number, goalY: number): boolean {
+    if (!this.started || this.player.isDead) return false;
+    const path = findPathAcrossWorldWithDoors(
+      this.width,
+      this.height,
+      (x, y) => !this.isWalkable(x, y),
+      this.doorMap,
+      this.player.gridX,
+      this.player.gridY,
+      goalX,
+      goalY,
+      2,
+    );
+    if (path.length === 0) return false;
+    this.player.targetId = null;
+    this.pendingChestTargetId = null;
+    this.pendingLootTargetId = null;
+    this.pendingNpcTargetId = null;
+    this.player.path = path;
+    this.tapMarker = { x: goalX, y: goalY, expiresAt: Date.now() + 1400 };
+    return true;
+  }
+
+  public getMinimapData(): MinimapData {
     const boss = this.mobs.find((m) => m.mobKind === 'boss');
+    const obj = this.getAutoQuestObjective();
+    const doors: Array<{ x: number; y: number; tx: number; ty: number }> = [];
+    for (const [idx, d] of this.doorMap.entries()) {
+      doors.push({ x: idx % this.width, y: Math.floor(idx / this.width), tx: d.tx, ty: d.ty });
+    }
+    const guidePath = findPathAcrossWorldWithDoors(
+      this.width,
+      this.height,
+      (x, y) => !this.isWalkable(x, y),
+      this.doorMap,
+      this.player.gridX,
+      this.player.gridY,
+      obj.goalX,
+      obj.goalY,
+      obj.maxGoalDist,
+    );
+
     return {
       width: this.width,
       height: this.height,
+      collisionGrid: this.collisionGrid,
+      musicAreas: this.assets.worldClient.musicAreas,
+      doors,
+      chests: this.chests.map((c) => ({ x: c.gridX, y: c.gridY, opened: c.opened })),
       player: { x: this.player.gridX, y: this.player.gridY },
       bots: this.bots.filter((b) => !b.isDead).map((b) => ({ name: b.name, x: b.gridX, y: b.gridY })),
       boss: boss ? { x: boss.gridX, y: boss.gridY, alive: !boss.isDead } : null,
+      objective: { en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
+      guidePath,
     };
   }
 

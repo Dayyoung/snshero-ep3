@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Award, Bot, Check, Lock, Sparkles, X } from 'lucide-react';
 import { ACHIEVEMENTS, ZONE_LABELS } from '../gameData';
 import type { QuestUIStrings } from '../i18n';
-import type { ChoicePrompt, HudSnapshot, QuestLang } from '../types';
+import type { ChoicePrompt, HudSnapshot, MinimapData, QuestLang, ZoneId } from '../types';
+import { QuestSpriteIcon } from './QuestSpriteIcon';
 
 const AUTO_CHOICE_MS = 3000;
 
@@ -68,11 +69,9 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
         <div className="mb-3 border-b-2 border-[#b5ad94] pb-2.5 text-center">
           <div className="flex items-center justify-center gap-2">
             {choice.portraitSprite && (
-              <img
-                src={`/quest-assets/img/1/${choice.portraitSprite}.png`}
-                alt=""
-                className="quest-pixel h-8 w-8 object-contain"
-              />
+              <div className="bq-stone-slot flex h-10 w-10 items-center justify-center p-1">
+                <QuestSpriteIcon sprite={choice.portraitSprite} className="h-7 w-7" />
+              </div>
             )}
             <h2 className="bq-text-gold text-lg font-extrabold sm:text-2xl">{title}</h2>
           </div>
@@ -125,15 +124,11 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
                   isRec ? 'bq-row-active' : 'bq-row'
                 }`}
               >
-                <div className="bq-stone-slot flex h-11 w-11 shrink-0 items-center justify-center p-1.5">
+                <div className="bq-stone-slot flex h-12 w-12 shrink-0 items-center justify-center p-1.5">
                   {opt.sprite ? (
-                    <img
-                      src={`/quest-assets/img/1/${opt.sprite}.png`}
-                      alt=""
-                      className="quest-pixel h-full w-full object-contain"
-                    />
+                    <QuestSpriteIcon sprite={opt.sprite} className="h-8 w-8" />
                   ) : (
-                    <Sparkles className="h-5 w-5 text-amber-300" />
+                    <Sparkles className="h-6 w-6 text-amber-300" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -186,7 +181,6 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
         className="bq-parchment-sheet flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-sm"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top-right circular crimson X close button */}
         <button
           type="button"
           onClick={onClose}
@@ -196,7 +190,6 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
           <X className="h-5 w-5 stroke-[3]" />
         </button>
 
-        {/* Header summary */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
           <div className="flex items-center gap-2">
             <Award className="h-5 w-5 text-[#b6841c]" />
@@ -214,7 +207,6 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable recessed parchment rows matching original Achievements UI */}
         <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
           {ACHIEVEMENTS.map((ach) => {
             const unlocked = unlockedSet.has(ach.id);
@@ -256,7 +248,6 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
           })}
         </div>
 
-        {/* Bottom footer matching "Completed X / 20" */}
         <div className="flex items-center justify-between border-t-2 border-[#b5ad94] px-4 py-2.5 text-xs">
           <span className="font-semibold text-[#4a4337]">
             {strings.statsDamage}: {hud.totalDamageTaken}
@@ -273,34 +264,225 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
 interface WorldMapModalProps {
   lang: QuestLang;
   strings: QuestUIStrings;
-  minimap: {
-    width: number;
-    height: number;
-    player: { x: number; y: number };
-    bots: Array<{ name: string; x: number; y: number }>;
-    boss: { x: number; y: number; alive: boolean } | null;
-  };
+  minimap: MinimapData;
+  onNavigate: (worldX: number, worldY: number) => void;
   onClose: () => void;
 }
+
+const BIOME_WALK_COLORS: Record<ZoneId, string> = {
+  village: '#8dc26f',
+  forest: '#4b8f4d',
+  beach: '#e6d08a',
+  desert: '#d9aa5f',
+  cave: '#6c738a',
+  lavaland: '#8c3f32',
+  boss: '#68242e',
+};
+
+const BIOME_WALL_COLORS: Record<ZoneId, string> = {
+  village: '#2d4f28',
+  forest: '#1b381f',
+  beach: '#22597a',
+  desert: '#6e5028',
+  cave: '#222633',
+  lavaland: '#2a1210',
+  boss: '#1d0b0e',
+};
 
 export const WorldMapModal: React.FC<WorldMapModalProps> = ({
   lang,
   strings,
   minimap,
+  onNavigate,
   onClose,
 }) => {
-  const toPctX = (x: number) => `${Math.max(2, Math.min(98, (x / minimap.width) * 100))}%`;
-  const toPctY = (y: number) => `${Math.max(2, Math.min(98, (y / minimap.height) * 100))}%`;
+  const [viewMode, setViewMode] = useState<'zoom' | 'full'>('zoom');
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const zoneBlocks: Array<{ id: keyof typeof ZONE_LABELS; top: string; left: string; color: string }> = [
-    { id: 'lavaland', top: '8%', left: '25%', color: 'text-orange-300' },
-    { id: 'boss', top: '16%', left: '84%', color: 'text-rose-300' },
-    { id: 'desert', top: '31%', left: '24%', color: 'text-amber-300' },
-    { id: 'forest', top: '50%', left: '24%', color: 'text-emerald-300' },
-    { id: 'cave', top: '65%', left: '78%', color: 'text-purple-300' },
-    { id: 'village', top: '68%', left: '24%', color: 'text-lime-200' },
-    { id: 'beach', top: '89%', left: '24%', color: 'text-sky-300' },
-  ];
+  // Compute viewport window in tile coordinates
+  const radarRadius = 34;
+  const viewBounds =
+    viewMode === 'zoom'
+      ? (() => {
+          const w = Math.min(minimap.width, radarRadius * 2);
+          const h = Math.min(minimap.height, radarRadius * 2);
+          const x0 = Math.max(0, Math.min(minimap.width - w, minimap.player.x - Math.floor(w / 2)));
+          const y0 = Math.max(0, Math.min(minimap.height - h, minimap.player.y - Math.floor(h / 2)));
+          return { x0, y0, w, h };
+        })()
+      : { x0: 0, y0: 0, w: minimap.width, h: minimap.height };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const scale = viewMode === 'zoom' ? 4 : 2;
+    const cw = viewBounds.w * scale;
+    const ch = viewBounds.h * scale;
+    canvas.width = cw;
+    canvas.height = ch;
+    ctx.imageSmoothingEnabled = false;
+
+    const getZone = (gx: number, gy: number): ZoneId => {
+      for (const ma of minimap.musicAreas) {
+        if (gx >= ma.x && gx < ma.x + ma.w && gy >= ma.y && gy < ma.y + ma.h) {
+          return ma.id;
+        }
+      }
+      if (gx >= 108) return 'cave';
+      return 'village';
+    };
+
+    // 1. Draw real terrain & roads from collisionGrid
+    for (let ly = 0; ly < viewBounds.h; ly++) {
+      const gy = viewBounds.y0 + ly;
+      for (let lx = 0; lx < viewBounds.w; lx++) {
+        const gx = viewBounds.x0 + lx;
+        const blocked = minimap.collisionGrid[gy * minimap.width + gx] === 1;
+        const zone = getZone(gx, gy);
+        ctx.fillStyle = blocked ? BIOME_WALL_COLORS[zone] : BIOME_WALK_COLORS[zone];
+        ctx.fillRect(lx * scale, ly * scale, scale, scale);
+      }
+    }
+
+    // 2. Highlight divider between Overworld (left) and Dungeons/Caves (right, x >= 108) in full mode
+    if (viewMode === 'full') {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillRect(108 * scale, 0, 2, ch);
+    }
+
+    // 3. Draw Doors / Dungeon Entrances (cyan squares)
+    for (const d of minimap.doors) {
+      if (d.x < viewBounds.x0 || d.x >= viewBounds.x0 + viewBounds.w) continue;
+      if (d.y < viewBounds.y0 || d.y >= viewBounds.y0 + viewBounds.h) continue;
+      const dx = (d.x - viewBounds.x0) * scale;
+      const dy = (d.y - viewBounds.y0) * scale;
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(dx - 1, dy - 1, scale + 2, scale + 2);
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(dx - 1, dy - 1, scale + 2, scale + 2);
+    }
+
+    // 4. Draw Unopened Treasure Chests (gold squares)
+    for (const c of minimap.chests) {
+      if (c.opened) continue;
+      if (c.x < viewBounds.x0 || c.x >= viewBounds.x0 + viewBounds.w) continue;
+      if (c.y < viewBounds.y0 || c.y >= viewBounds.y0 + viewBounds.h) continue;
+      const cx = (c.x - viewBounds.x0) * scale;
+      const cy = (c.y - viewBounds.y0) * scale;
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(cx - 1, cy - 1, scale + 2, scale + 2);
+      ctx.strokeStyle = '#231e19';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx - 1, cy - 1, scale + 2, scale + 2);
+    }
+
+    // 5. Draw Guide Route toward current objective (dashed gold/white path)
+    if (minimap.guidePath.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = Math.max(2, scale * 0.65);
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(
+        (minimap.player.x - viewBounds.x0 + 0.5) * scale,
+        (minimap.player.y - viewBounds.y0 + 0.5) * scale,
+      );
+      for (const pt of minimap.guidePath) {
+        ctx.lineTo(
+          (pt.x - viewBounds.x0 + 0.5) * scale,
+          (pt.y - viewBounds.y0 + 0.5) * scale,
+        );
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Objective goal pin
+    const gx = minimap.objective.goalX;
+    const gy = minimap.objective.goalY;
+    if (
+      gx >= viewBounds.x0 &&
+      gx < viewBounds.x0 + viewBounds.w &&
+      gy >= viewBounds.y0 &&
+      gy < viewBounds.y0 + viewBounds.h
+    ) {
+      const px = (gx - viewBounds.x0 + 0.5) * scale;
+      const py = (gy - viewBounds.y0 + 0.5) * scale;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, scale * 1.8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 7. Draw AI Bots (sky-blue dots)
+    for (const b of minimap.bots) {
+      if (b.x < viewBounds.x0 || b.x >= viewBounds.x0 + viewBounds.w) continue;
+      if (b.y < viewBounds.y0 || b.y >= viewBounds.y0 + viewBounds.h) continue;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.arc(
+        (b.x - viewBounds.x0 + 0.5) * scale,
+        (b.y - viewBounds.y0 + 0.5) * scale,
+        Math.max(2.5, scale * 0.8),
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+
+    // 8. Draw Skeleton King Boss
+    if (minimap.boss) {
+      const bx = minimap.boss.x;
+      const by = minimap.boss.y;
+      if (
+        bx >= viewBounds.x0 &&
+        bx < viewBounds.x0 + viewBounds.w &&
+        by >= viewBounds.y0 &&
+        by < viewBounds.y0 + viewBounds.h
+      ) {
+        ctx.fillStyle = minimap.boss.alive ? '#ef4444' : '#9ca3af';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(
+          (bx - viewBounds.x0 + 0.5) * scale,
+          (by - viewBounds.y0 + 0.5) * scale,
+          Math.max(4, scale * 1.3),
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // 9. Draw Player marker (bright amber dot with crisp dark+white ring)
+    const plx = (minimap.player.x - viewBounds.x0 + 0.5) * scale;
+    const ply = (minimap.player.y - viewBounds.y0 + 0.5) * scale;
+    ctx.fillStyle = '#fbbf24';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(plx, ply, Math.max(4.5, scale * 1.25), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }, [minimap, viewMode, viewBounds.x0, viewBounds.y0, viewBounds.w, viewBounds.h]);
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const rx = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const ry = (e.clientY - rect.top) / Math.max(1, rect.height);
+    const wx = Math.max(0, Math.min(minimap.width - 1, Math.floor(viewBounds.x0 + rx * viewBounds.w)));
+    const wy = Math.max(0, Math.min(minimap.height - 1, Math.floor(viewBounds.y0 + ry * viewBounds.h)));
+    onNavigate(wx, wy);
+  };
 
   return (
     <div
@@ -309,11 +491,11 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
       data-testid="quest-map-modal"
     >
       <div
-        className="bq-scroll-modal max-h-[86dvh] w-full max-w-md"
+        className="bq-scroll-modal max-h-[88dvh] w-full max-w-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="bq-scroll-cylinder" />
-        <div className="bq-scroll-body flex max-h-[86dvh] flex-col">
+        <div className="bq-scroll-body flex max-h-[88dvh] flex-col">
           <button
             type="button"
             onClick={onClose}
@@ -323,74 +505,81 @@ export const WorldMapModal: React.FC<WorldMapModalProps> = ({
             <X className="h-5 w-5 stroke-[3]" />
           </button>
 
-          <div className="border-b-2 border-[#b5ad94] px-4 py-3 pr-10 text-center">
-            <h2 className="text-base font-extrabold text-[#231f1a]">{strings.minimapTitle}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#b5ad94] px-3 py-2.5 pr-11">
+            <h2 className="text-sm font-extrabold text-[#231f1a] sm:text-base">
+              {strings.minimapTitle}
+            </h2>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="quest-map-mode-zoom"
+                onClick={() => setViewMode('zoom')}
+                className={`min-h-[44px] px-2.5 text-[11px] font-extrabold ${
+                  viewMode === 'zoom' ? 'bq-btn-emerald' : 'bq-btn-stone'
+                }`}
+              >
+                {strings.minimapViewZoom}
+              </button>
+              <button
+                type="button"
+                data-testid="quest-map-mode-full"
+                onClick={() => setViewMode('full')}
+                className={`min-h-[44px] px-2.5 text-[11px] font-extrabold ${
+                  viewMode === 'full' ? 'bq-btn-emerald' : 'bq-btn-stone'
+                }`}
+              >
+                {strings.minimapViewFull}
+              </button>
+            </div>
           </div>
 
-          <div className="overflow-y-auto p-4">
-            <div
-              className="relative mx-auto w-full max-w-[230px] overflow-hidden rounded border-2 border-[#231e19] bg-[#1e2430]"
-              style={{ aspectRatio: `${minimap.width} / ${minimap.height}` }}
-            >
-              <div className="absolute inset-x-0 top-0 h-[23%] bg-red-950/55" />
-              <div className="absolute inset-x-0 top-[23%] h-[21%] bg-amber-900/35" />
-              <div className="absolute inset-x-0 top-[44%] h-[16%] bg-emerald-950/55" />
-              <div className="absolute inset-x-0 top-[60%] h-[22%] bg-lime-950/45" />
-              <div className="absolute inset-x-0 top-[82%] h-[18%] bg-sky-950/55" />
-              <div className="absolute right-0 top-[30%] h-[48%] w-[38%] border-l border-slate-600/60 bg-indigo-950/55" />
+          <div className="overflow-y-auto p-3 sm:p-4">
+            {/* Next Objective Banner */}
+            <div className="bq-row-active mb-2.5 px-3 py-1.5 text-center text-xs font-extrabold text-[#231f1a]">
+              {strings.minimapLegendGoal}: {lang === 'ko' ? minimap.objective.ko : minimap.objective.en}
+            </div>
 
-              {zoneBlocks.map((z) => (
-                <div
-                  key={z.id}
-                  style={{ top: z.top, left: z.left }}
-                  className={`-translate-x-1/2 -translate-y-1/2 pointer-events-none absolute text-center text-[10px] font-bold drop-shadow ${z.color}`}
-                >
-                  {ZONE_LABELS[z.id][lang]}
-                </div>
-              ))}
-
-              {minimap.bots.map((b) => (
-                <div
-                  key={b.name}
-                  title={b.name}
-                  style={{ left: toPctX(b.x), top: toPctY(b.y) }}
-                  className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-300"
-                />
-              ))}
-
-              {minimap.boss && (
-                <div
-                  style={{ left: toPctX(minimap.boss.x), top: toPctY(minimap.boss.y) }}
-                  className={`absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white ${
-                    minimap.boss.alive ? 'bg-rose-500' : 'bg-slate-400'
-                  }`}
-                />
-              )}
-
-              <div
-                style={{ left: toPctX(minimap.player.x), top: toPctY(minimap.player.y) }}
-                className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-amber-400 shadow"
+            <div className="flex justify-center">
+              <canvas
+                ref={canvasRef}
+                data-testid="quest-minimap-canvas"
+                onClick={handleCanvasClick}
+                className={`quest-pixel cursor-pointer rounded border-2 border-[#231e19] shadow-md ${
+                  viewMode === 'zoom' ? 'w-full max-w-[272px]' : 'w-full max-w-[230px]'
+                }`}
+                style={{
+                  aspectRatio: `${viewBounds.w} / ${viewBounds.h}`,
+                }}
               />
             </div>
 
-            <div className="mt-3 flex flex-wrap justify-center gap-3 text-xs font-semibold text-[#231f1a]">
-              <span className="flex items-center gap-1.5">
+            <div className="mt-2.5 flex flex-wrap justify-center gap-x-3 gap-y-1.5 text-[11px] font-bold text-[#231f1a]">
+              <span className="flex items-center gap-1">
                 <span className="inline-block h-2.5 w-2.5 rounded-full border border-[#231e19] bg-amber-400" />
-                {strings.minimapLegendPlayer} ({minimap.player.x}, {minimap.player.y})
+                {strings.minimapLegendPlayer} ({minimap.player.x},{minimap.player.y})
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-full border border-[#231e19] bg-sky-400" />
+              <span className="flex items-center gap-1">
+                <span className="inline-block h-2.5 w-2.5 border border-[#0f172a] bg-sky-400" />
+                {strings.minimapLegendDoor}
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="inline-block h-2.5 w-2.5 border border-[#231e19] bg-yellow-300" />
+                {strings.minimapLegendChest}
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="inline-block h-2.5 w-2.5 rounded-full bg-sky-300" />
                 {strings.minimapLegendBot} ({minimap.bots.length})
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-full border border-[#231e19] bg-rose-500" />
+              <span className="flex items-center gap-1">
+                <span className="inline-block h-2.5 w-2.5 rounded-full border border-white bg-rose-500" />
                 {strings.minimapLegendBoss}
               </span>
             </div>
 
-            <p className="bq-row mt-3 p-2.5 text-[11px] font-medium leading-relaxed">
-              {strings.minimapGoalHint}
-            </p>
+            <div className="bq-row mt-2.5 p-2 text-center text-[11px] font-semibold">
+              <div>{strings.minimapTapNav}</div>
+              <div className="mt-1 text-[10px] text-[#4a4337]">{strings.minimapGoalHint}</div>
+            </div>
           </div>
         </div>
         <div className="bq-scroll-cylinder" />

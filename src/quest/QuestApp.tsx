@@ -4,6 +4,7 @@ import { loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import { FloatingJoystick } from './components/FloatingJoystick';
 import { AchievementsModal, ChoicePopupModal, LicenseModal, WorldMapModal } from './components/QuestModals';
+import { QuestSpriteIcon } from './components/QuestSpriteIcon';
 import { BrowserQuestEngine } from './engine';
 import { ACHIEVEMENTS, ITEM_LABELS, ZONE_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
@@ -310,18 +311,10 @@ export const QuestApp: React.FC = () => {
                 {/* Live character gear preview */}
                 <div className="mt-3 flex items-center justify-center gap-2">
                   <div className="bq-stone-slot flex h-12 w-12 items-center justify-center p-1.5">
-                    <img
-                      src={`/quest-assets/img/1/item-${hud.weapon}.png`}
-                      alt=""
-                      className="quest-pixel h-full w-full object-contain"
-                    />
+                    <QuestSpriteIcon sprite={`item-${hud.weapon}`} className="h-8 w-8" />
                   </div>
                   <div className="bq-stone-slot flex h-12 w-12 items-center justify-center p-1.5">
-                    <img
-                      src={`/quest-assets/img/1/item-${hud.armor}.png`}
-                      alt=""
-                      className="quest-pixel h-full w-full object-contain"
-                    />
+                    <QuestSpriteIcon sprite={`item-${hud.armor}`} className="h-8 w-8" />
                   </div>
                 </div>
 
@@ -399,21 +392,13 @@ export const QuestApp: React.FC = () => {
                     className="bq-stone-slot flex h-6 w-6 shrink-0 items-center justify-center p-0.5"
                     title={ITEM_LABELS[hud.weapon][lang]}
                   >
-                    <img
-                      src={`/quest-assets/img/1/item-${hud.weapon}.png`}
-                      alt=""
-                      className="quest-pixel h-full w-full object-contain"
-                    />
+                    <QuestSpriteIcon sprite={`item-${hud.weapon}`} className="h-4 w-4" />
                   </div>
                   <div
                     className="bq-stone-slot hidden h-6 w-6 shrink-0 items-center justify-center p-0.5 sm:flex"
                     title={ITEM_LABELS[hud.armor][lang]}
                   >
-                    <img
-                      src={`/quest-assets/img/1/item-${hud.armor}.png`}
-                      alt=""
-                      className="quest-pixel h-full w-full object-contain"
-                    />
+                    <QuestSpriteIcon sprite={`item-${hud.armor}`} className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1 text-[10px] leading-tight">
                     <div className="bq-text-gold truncate font-extrabold">{hud.playerName}</div>
@@ -605,6 +590,10 @@ export const QuestApp: React.FC = () => {
           lang={lang}
           strings={strings}
           minimap={engineRef.current.getMinimapData()}
+          onNavigate={(wx, wy) => {
+            engineRef.current?.navigateToWorldTile(wx, wy);
+            setActiveModal(null);
+          }}
           onClose={() => setActiveModal(null)}
         />
       )}

@@ -47,6 +47,12 @@ export interface QuestUIStrings {
   minimapLegendBot: string;
   minimapLegendBoss: string;
   minimapGoalHint: string;
+  minimapViewZoom: string;
+  minimapViewFull: string;
+  minimapLegendDoor: string;
+  minimapLegendChest: string;
+  minimapLegendGoal: string;
+  minimapTapNav: string;
   licenseTitle: string;
   licenseIntro: string;
   licenseCode: string;
@@ -117,6 +123,12 @@ const EN_STRINGS: QuestUIStrings = {
   minimapLegendBot: 'AI Bot',
   minimapLegendBoss: 'Skeleton King (Final Boss)',
   minimapGoalHint: 'Path: Village (South) → Forest → Beach / Desert → Caves → Lavaland → Boss Sanctuary (North-East)',
+  minimapViewZoom: 'Nearby Radar',
+  minimapViewFull: 'Full World',
+  minimapLegendDoor: 'Dungeon / Door',
+  minimapLegendChest: 'Chest',
+  minimapLegendGoal: 'Next Goal & Route',
+  minimapTapNav: 'Tap any road or door on the map to auto-walk there!',
   licenseTitle: 'Credits & Open Source Licenses',
   licenseIntro: 'Original game created by Little Workshop and Mozilla (2012). Ported to a 100% static client edition with one-handed floating stick, auto-combat, and local AI bots.',
   licenseCode: 'Source Code: Mozilla Public License, v. 2.0 (MPL 2.0) — http://mozilla.org/MPL/2.0/',
@@ -187,6 +199,12 @@ const KO_STRINGS: QuestUIStrings = {
   minimapLegendBot: 'AI 모험가',
   minimapLegendBoss: '스켈레톤 킹 (최종 보스)',
   minimapGoalHint: '여정 순서: 남쪽 마을 → 어둠의 숲 → 남쪽 해변 / 사막 → 동굴 → 화산 지대 → 북동쪽 보스 성소',
+  minimapViewZoom: '주변 정밀',
+  minimapViewFull: '전체 지도',
+  minimapLegendDoor: '던전/출입문',
+  minimapLegendChest: '보물상자',
+  minimapLegendGoal: '다음 목표 & 길안내',
+  minimapTapNav: '지도의 길이나 던전 입구를 터치하면 바로 걸어갑니다!',
   licenseTitle: '크레딧 및 오픈소스 라이선스',
   licenseIntro: '원작: Little Workshop & Mozilla (2012). 서버 없이 한 손 플로팅 스틱·자동전투·스킬형 선택 팝업·로컬 AI 봇을 담아 정적 웹으로 포팅했습니다.',
   licenseCode: '소스 코드: Mozilla Public License, v. 2.0 (MPL 2.0) — http://mozilla.org/MPL/2.0/',

@@ -347,3 +347,17 @@ export interface HudSnapshot {
   nextBlessingKills: number;
   autoObjective: { en: string; ko: string } | null;
 }
+
+export interface MinimapData {
+  width: number;
+  height: number;
+  collisionGrid: Uint8Array;
+  musicAreas: MusicAreaDef[];
+  doors: Array<{ x: number; y: number; tx: number; ty: number }>;
+  chests: Array<{ x: number; y: number; opened: boolean }>;
+  player: { x: number; y: number };
+  bots: Array<{ name: string; x: number; y: number }>;
+  boss: { x: number; y: number; alive: boolean } | null;
+  objective: { en: string; ko: string; goalX: number; goalY: number };
+  guidePath: Array<{ x: number; y: number }>;
+}
