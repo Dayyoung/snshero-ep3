@@ -544,10 +544,10 @@ const CHAPTER_TIER_GEAR: Record<number, { weapon: WeaponKind; armor: ArmorKind }
 const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 0,
-    npcSprite: 'coder',
-    npcNameKo: '카단 교관',
-    npcNameEn: 'Instructor Kadan',
-    npcPortrait: PORTRAITS.kadan,
+    npcSprite: 'priest',
+    npcNameKo: '성기사 헤르쿨',
+    npcNameEn: 'Paladin Hercul',
+    npcPortrait: PORTRAITS.hercul,
     bossNameKo: '훈련용 허수아비 로봇',
     bossNameEn: 'Scarecrow Bot',
     bossPortrait: PORTRAITS.scarecrow,
@@ -559,14 +559,14 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '삐빅— 기초 전투 테스트를 시작합니다!',
     bossQuoteEn: 'BEEP— Initiating basic combat drill!',
     lines: [
-      { side: 'L', ko: '좋아, 엘윈 수련장의 훈련용 허수아비 로봇이군! 오늘 기초 실전을 확실히 익혀 볼까?', en: 'All right, the Elwin Training Grounds Scarecrow Bot! Let’s master the basics of real-time combat!' },
+      { side: 'L', ko: '카단, 드디어 엘윈 수련장의 실전 훈련 시간이다! 저 허수아비 로봇으로 호흡과 보법을 가다듬어 보자꾸나.', en: 'Kadan, it’s finally time for field training! Hone your breathing and footwork on those Scarecrow Bots.' },
       { side: 'R', ko: '삐빅— 훈련 모드 가동! 한 손 드래그나 AUTO 버튼으로 이동·자동 공격을 시험합니다!', en: 'BEEP— Training mode online! Drag to move or toggle AUTO to test auto-combat!' },
-      { side: 'L', ko: '적에게 다가가면 자동으로 검을 휘두르고, 처치 시 전투 축복과 장비를 얻을 수 있어!', en: 'Step close to auto-strike foes, and collect blessings and gear drops!' },
-      { side: 'R', ko: '준비 완료! 망설이지 말고 허수아비 로봇을 격파하고 제1화로 출발하십시오!', en: 'Ready! Defeat the Scarecrow Bots and advance into Episode 1!' },
+      { side: 'L', ko: '적에게 다가가면 자동으로 검을 휘두르고, 처치 시 전투 축복과 장비를 얻을 수 있단다!', en: 'Step close to strike automatically, and collect combat blessings and gear drops!' },
+      { side: 'R', ko: '준비 완료! 망설이지 말고 허수아비 로봇을 격파하고 모험으로 출발하십시오!', en: 'Ready! Defeat the Scarecrow Bots and set out on your journey!' },
     ],
-    victoryKo: '훌륭해! 허수아비 로봇 훈련을 완벽히 마쳤어. 이제 제1화 진짜 모험으로 출발하자!',
-    victoryEn: 'Well done! Scarecrow Bot training is complete. Now let’s head into Episode 1!',
-    victoryPortrait: PORTRAITS.kadan,
+    victoryKo: '훌륭하다, 카단! 수련장 시험을 완벽히 마쳤구나. 이제 엘윈마을 밖 진짜 모험으로 출발하자!',
+    victoryEn: 'Well done, Kadan! Training is complete—now step forth beyond Elwin Village!',
+    victoryPortrait: PORTRAITS.hercul,
   },
   // Chapter 1: Elwin Snowfield (EP 1-5)
   {
@@ -575,9 +575,9 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     npcNameKo: '엘윈',
     npcNameEn: 'Elwin',
     npcPortrait: PORTRAITS.elwin,
-    bossNameKo: '야심가 루시안',
-    bossNameEn: 'Ambitious Lucian',
-    bossPortrait: PORTRAITS.lucian,
+    bossNameKo: '토벌대장 아르투스',
+    bossNameEn: 'Vanguard Commander Artus',
+    bossPortrait: PORTRAITS.artus,
     bossMob: 'crimsonraider',
     gruntMob: 'frostwolf',
     eliteMob: 'crimsonraider',
@@ -586,10 +586,11 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '저 다리 너머로 단 한 명도 살려 보내지 않겠다!',
     bossQuoteEn: 'None shall cross this bridge alive!',
     lines: [
+      { side: 'L', ko: '알렉산다르… 설원 마을까지 포위당했어요! 저 다리 앞 토벌대장을 뚫어야 아이를 지킬 수 있어요!', en: 'Aleksandar… the village is surrounded! Break past that vanguard commander to save our child!' },
       { side: 'R', ko: '알렉산다르! 칼을 버리고 무릎 꿇어라. 항복하면 엘윈의 목숨만은 살려 두지!', en: 'Aleksandar! Drop your blade and kneel. Surrender, and I may spare Elwin’s life!' },
-      { side: 'L', speakerKo: '성기사 알렉산다르', speakerEn: 'Paladin Aleksandar', portrait: PORTRAITS.aleksandar, ko: '닥쳐라, 루시안! 거짓 반역 누명까지 씌워 설원 마을을 불태우다니!', en: 'Silence, Lucian! Framing an innocent frontier village just to burn it down!' },
+      { side: 'L', speakerKo: '성기사 알렉산다르', speakerEn: 'Paladin Aleksandar', portrait: PORTRAITS.aleksandar, ko: '닥쳐라, 아르투스! 거짓 반역 누명까지 씌워 설원 마을을 불태우다니!', en: 'Silence, Artus! Framing an innocent frontier village just to burn it down!' },
       { side: 'L', speakerKo: '엘윈', speakerEn: 'Elwin', portrait: PORTRAITS.elwin, ko: '알렉산다르… 부디 무사히 다리 너머로 오세요! 아이를 지켜야 해요!', en: 'Aleksandar… please hold them back! Protect our child!' },
-      { side: 'L', speakerKo: '성기사 알렉산다르', speakerEn: 'Paladin Aleksandar', portrait: PORTRAITS.aleksandar, ko: '이 불타는 외나무다리 위에서, 아케 성기사의 검으로 네 야망을 꺾어 주마!', en: 'Upon this burning bridge, a paladin’s blade shall shatter your ambition!' },
+      { side: 'L', speakerKo: '성기사 알렉산다르', speakerEn: 'Paladin Aleksandar', portrait: PORTRAITS.aleksandar, ko: '이 불타는 외나무다리 위에서, 아케 성기사의 검으로 네 앞을 꺾어 주마!', en: 'Upon this burning bridge, a paladin’s blade shall shatter your blockade!' },
     ],
     victoryKo: '엘윈… 부디 설원 너머에서 아이와 함께 굳세게 살아남아 다오!',
     victoryEn: 'Elwin… live on strong beyond the snowfields with our child!',
@@ -612,6 +613,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '내 룬 망치를 받아 내며 네 신의를 증명해 봐라!',
     bossQuoteEn: 'Prove your honor against my runic warhammer!',
     lines: [
+      { side: 'L', ko: '잠깐 멈추시오! 항구 고아들을 구하러 온 길인데, 대장장이 그림리 공이 우리를 적으로 오해한 듯하오!', en: 'Hold on! We came to rescue the harbor orphans, but Blacksmith Grimli seems to think we’re foes!' },
       { side: 'R', ko: '거기 서라, 망토 쓴 기사놈! 항구 고아들을 노리는 궁정의 앞잡이냐?!', en: 'Halt, cloaked knight! Are you another court hound hunting the harbor orphans?!' },
       { side: 'L', ko: '진정하시오! 나는 옛 아케 성기사 헤르쿨, 아이들을 구하러 온 사람이오!', en: 'Stay your hammer! I am Hercul of the old Paladin Order—here to save those children!' },
       { side: 'R', ko: '흥, 말뿐인 신의는 안 믿는다! 내 룬 망치를 받아 내며 증명해 봐라!', en: 'Hmph, words are cheap! Prove your honor against my runic warhammer!' },
@@ -638,6 +640,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '앞도 못 보는 검사가 내 마법 결정을 어떻게 베겠다는 거냐!',
     bossQuoteEn: 'How can a blind swordsman cleave my arcane crystals?!',
     lines: [
+      { side: 'L', ko: '모두 물러서라! 나인섀도우의 결정술사 벨페고르가 절벽 위를 포위하고 있다!', en: 'Fall back! Nine Shadows Crystalmancer Belphegor is sealing off the cliff above us!' },
       { side: 'R', ko: '크하하! 절벽 아래로 떨어진 궁수 놈처럼 너희도 흑요석 결정에 묻어 주마!', en: 'Hahaha! Like that archer who fell into the gorge, I’ll entomb you all in obsidian!' },
       { side: 'L', ko: '벨페고르…! 로비냐드의 마지막 화살이 지켜낸 길을 네놈이 더럽히게 두지 않는다!', en: 'Belphegor…! You will not defile the path Robinyard gave his life to protect!' },
       { side: 'R', ko: '앞도 못 보는 맹인 검사가 내 마법 결정을 어떻게 베겠다는 거냐!', en: 'How can a blind swordsman hope to cleave my arcane crystals?!' },
@@ -664,6 +667,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '다친 꼬마를 업고 어디까지 도망칠 수 있을 것 같으냐!',
     bossQuoteEn: 'How far do you think you can run carrying that wounded boy?!',
     lines: [
+      { side: 'L', ko: '카단… 미안해, 나 때문에 협곡 추격대장 카르그에게 따라잡히고 말았어!', en: 'Kadan… I’m sorry, Captain Karg’s hounds caught up to us because of my injury!' },
       { side: 'R', ko: '크르르… 다친 유목민 꼬마를 업고 어디까지 도망칠 수 있을 것 같으냐!', en: 'Grrr… How far do you think you can run carrying that wounded nomad boy?!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '길가메시는 내 소중한 친구야! 손끝 하나 건드리지 못하게 하겠어!', en: 'Gilgamesh is my friend! You won’t lay a single claw on him!' },
       { side: 'R', ko: '건방진 애송이! 살얼음 협곡을 네놈들의 무덤으로 만들어 주마!', en: 'Cocky brat! This frozen ravine will become your grave!' },
@@ -690,6 +694,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '이 독안개 속에서 내 그림자를 찾을 수 있겠니?',
     bossQuoteEn: 'Can you find my shadow inside this blinding venom fog?',
     lines: [
+      { side: 'L', ko: '조심해라, 카단! 나인섀도우의 독안개 암살자 메두사 고르고가 폭우 속에 숨어 있다!', en: 'Stay sharp, Kadan! Medusa Gorgo of Nine Shadows is lurking inside this venom fog!' },
       { side: 'R', ko: '호호호, 한 치 앞도 안 보이는 독안개 속에서 내 그림자를 찾을 수 있겠니?', en: 'Hohoho! Can you find my shadow inside this blinding venom fog, boy?' },
       { side: 'L', ko: '어둠 속일수록 눈을 감고 바람의 결을 읽어라, 카단!', en: 'When darkness falls, close your eyes and read the wind, Kadan!' },
       { side: 'R', ko: '입만 살았구나! 사방에서 날아드는 내 독화살을 피해 보시지!', en: 'Brave words! Let’s see you dodge my poison arrows from every side!' },
@@ -717,6 +722,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '밤하늘의 별자리를 보듯 숨을 비우고 부딪쳐 오거라!',
     bossQuoteEn: 'Empty your breath like the night stars and strike!',
     lines: [
+      { side: 'L', ko: '이곳이 별빛 수련의 성소다, 카단. 내 영기 환영을 상대로 성진호흡을 시험해 보거라.', en: 'Here is the Starlight Training Sanctum, Kadan. Test your Star-Breathing against my astral echo.' },
       { side: 'R', ko: '카단아, 여섯 스승의 무예가 네 안에서 서로 충돌하고 있구나.', en: 'Kadan, the six martial arts within you are still clashing against one another.' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '맞아요, 말퓨온 어르신… 힘을 모으려 할수록 호흡이 거칠어져요.', en: 'It’s true, Master Malfuon… The harder I push, the more my breath scatters.' },
       { side: 'R', ko: '밤하늘의 별자리를 보듯 숨을 비워라. 내 영기 환영을 상대로 증명해 보거라!', en: 'Empty your breath like the night stars. Prove it now against my astral projection!' },
@@ -743,6 +749,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '살아서 내 검은 기병대를 막을 수 있다면 막아 봐라!',
     bossQuoteEn: 'Stop my vanguard if you value your life!',
     lines: [
+      { side: 'L', ko: '큰일 났습니다, 카단 공! 죽음기사 아르투스가 북방 막사를 기습했습니다!', en: 'Trouble, Sir Kadan! Death Knight Artus’s vanguard just ambushed the northern camp!' },
       { side: 'R', ko: '북방 유목 연맹도 오늘 밤으로 끝이다. 반란의 불길이 이미 막사를 삼켰다!', en: 'The Northern Coalition ends tonight. Flames of mutiny already engulf your tents!' },
       { side: 'L', ko: '비겁한 기습으로 의리를 배반하게 만들다니! 네가 배후의 죽음기사 아르투스냐!', en: 'Inciting treason through a cowardly night raid! So you’re Death Knight Artus!' },
       { side: 'R', ko: '약육강식이 전장의 법칙이다. 살아서 날 막을 수 있다면 막아 봐라!', en: 'Only the strong rule the battlefield. Stop my vanguard if you value your life!' },
@@ -769,6 +776,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '그 붉은 갈기 명마는 관문 통과세로 내가 접수하겠다!',
     bossQuoteEn: 'I’m confiscating that Crimson Mane warhorse as border toll!',
     lines: [
+      { side: 'L', ko: '카단, 국경 관문을 약탈대장 볼튼 패거리가 막아서고 통행세를 뜯고 있어!', en: 'Kadan, Captain Bolton’s highwaymen are blocking the border gate and shaking down travelers!' },
       { side: 'R', ko: '이봐 시골뜨기! 그 붉은 갈기 명마는 관문 통과세로 내가 접수하겠다!', en: 'Hey, country boy! I’m confiscating that Crimson Mane warhorse as border toll!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '이 아이는 물건이 아니라 생명을 나눈 내 동료야! 당장 비켜!', en: 'He isn’t property—he’s my trusted partner! Step aside right now!' },
       { side: 'R', ko: '하! 내 약탈 기병대 앞에서 감히 방패를 들어? 말과 함께 짓밟아 주마!', en: 'Hah! Raising a shield against my border riders? Trample them both!' },
@@ -780,10 +788,10 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   },
   {
     episode: 9,
-    npcSprite: 'desertnpc',
-    npcNameKo: '거지 소년 카단',
-    npcNameEn: 'Drifter Kadan',
-    npcPortrait: PORTRAITS.kadan,
+    npcSprite: 'villagegirl',
+    npcNameKo: '바람의 정령사 셀리아',
+    npcNameEn: 'Wind Spirit Celia',
+    npcPortrait: PORTRAITS.celia,
     bossNameKo: '귀공자 이그니스',
     bossNameEn: 'Noble Ignis',
     bossPortrait: PORTRAITS.ignis,
@@ -795,10 +803,11 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '내 화염검으로 예의범절을 뼛속까지 새겨 주지!',
     bossQuoteEn: 'My flame-blade will carve manners straight into your bones!',
     lines: [
-      { side: 'R', ko: '길가의 천한 거지 놈이 감히 불꽃 궁정 귀공자의 행차를 가로막느냐!', en: 'How dare a ragged street drifter block a scion of the Flame Court?!' },
-      { side: 'L', ko: '네 말발굽 아래 쓰러진 저 어린아이가 보이지도 않는 거냐, 귀공자!', en: 'Are you too blind to see the child your horse nearly trampled, noble?!' },
+      { side: 'L', ko: '카단! 앞쪽 불꽃 궁정 귀공자의 마차가 아이들을 위협하며 몰아붙이고 있어요!', en: 'Kadan! That Flame Court noble’s carriage ahead is threatening the townsfolk!' },
+      { side: 'R', ko: '길가의 천한 떠돌이 놈들이 감히 불꽃 궁정 귀공자의 행차를 가로막느냐!', en: 'How dare street drifters block a scion of the Flame Court?!' },
+      { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '네 말발굽 아래 쓰러진 저 어린아이가 보이지도 않는 거냐, 귀공자!', en: 'Are you too blind to see the child your horse nearly trampled, noble?!' },
       { side: 'R', ko: '건방진 눈빛이로군… 내 화염검으로 예의범절을 뼛속까지 새겨 주지!', en: 'Insolent glare… My flame-blade will carve manners straight into your bones!' },
-      { side: 'L', ko: '화려한 비단옷 뒤에 숨은 오만한 검 따위, 정면에서 꺾어 주마!', en: 'I’ll shatter that arrogant blade hiding behind royal silk!' },
+      { side: 'L', ko: '카단, 제 바람으로 뒤를 받쳐 드릴게요! 저 오만한 검을 정면에서 꺾어요!', en: 'Kadan, my wind will guard your back! Let’s break his arrogant blade!' },
     ],
     victoryKo: '이상하군… 저 귀공자의 품에서도 내 것과 닮은 은빛 단검의 기운이 느껴졌어.',
     victoryEn: 'Strange… I sensed the same silver dagger resonance coming from that young noble.',
@@ -810,21 +819,21 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     npcNameKo: '밀정 카제',
     npcNameEn: 'Agent Kaze',
     npcPortrait: PORTRAITS.kaze,
-    bossNameKo: '재상 루시안',
-    bossNameEn: 'Chancellor Lucian',
-    bossPortrait: PORTRAITS.lucian,
+    bossNameKo: '친위대장 발타자르',
+    bossNameEn: 'Captain Balthazar',
+    bossPortrait: PORTRAITS.balthazar,
     bossMob: 'palaceguard',
     gruntMob: 'crimsonraider',
     eliteMob: 'palaceguard',
-    bossTitleKo: '불꽃 궁정의 철혈 재상',
-    bossTitleEn: 'Iron Chancellor of Flame Court',
-    bossQuoteKo: '친위 기사단이 사방을 에워쌌다. 잿더미로 만들어 주마!',
-    bossQuoteEn: 'My Royal Knights surround every exit. Burn to ash!',
+    bossTitleKo: '불꽃 궁정의 철혈 친위대장',
+    bossTitleEn: 'Iron Captain of the Flame Court',
+    bossQuoteKo: '친위 기사단이 사방을 에워쌌다. 한 발짝도 못 빠져나간다!',
+    bossQuoteEn: 'My Royal Knights surround every exit. None leave alive!',
     lines: [
+      { side: 'L', ko: '카단, 조심해! 불꽃 궁정 성벽 앞에서 친위대장 발타자르가 직접 포위망을 치고 있어!', en: 'Careful, Kadan! Captain Balthazar himself is leading the Flame Court blockade ahead!' },
       { side: 'R', ko: '제 발로 호랑이 굴에 들어왔구나, 알렉산다르의 핏줄이여!', en: 'So Aleksandar’s whelp walks right into the lion’s den!' },
-      { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '재상 루시안…! 네가 지하 감옥에 가둔 무고한 사람들을 구하러 왔다!', en: 'Chancellor Lucian…! I’m here to free everyone you locked in the dungeons!' },
-      { side: 'R', ko: '친위 기사단이 사방을 에워쌌다. 네 아버지처럼 잿더미로 만들어 주마!', en: 'My Royal Knights surround every exit. You’ll burn to ash just like your father!' },
-      { side: 'L', ko: '카단, 지하 감옥으로 내려가는 숨은 통로를 확보했어! 포위망만 뚫으면 돼!', en: 'Kadan, I found the hidden stair to the dungeon! Just break their cordon!' },
+      { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '비켜서라, 발타자르! 네 주군 루시안이 감옥에 가둔 무고한 이들을 구하러 왔다!', en: 'Step aside, Balthazar! I’m here to free everyone Lucian locked in the dungeons!' },
+      { side: 'R', ko: '친위 기사단이 사방을 에워쌌다. 내 강철 창끝을 뚫지 못하면 잿더미가 될 뿐이다!', en: 'My Royal Knights surround every exit. Break my iron spear or turn to ash!' },
     ],
     victoryKo: '친위대의 포위가 뚫렸다! 지금이야, 지하 용암 감옥으로 내려가자!',
     victoryEn: 'The Royal Guard line is broken! Now—straight down to the lava dungeons!',
@@ -849,6 +858,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '두 자루의 은빛 단검이 만났다고 기적이 일어날 줄 아니?',
     bossQuoteEn: 'Think reuniting twin silver daggers will work a miracle?',
     lines: [
+      { side: 'L', ko: '카단 공! 발리안 경과 피난민들을 지키려면 용암 감옥 다리의 고르고부터 꺾어야 해요!', en: 'Sir Kadan! To escape with Balian and the captives, we must defeat Warden Gorgo on this bridge!' },
       { side: 'R', ko: '또 만났네, 꼬마 성기사! 이 용암 감옥 다리는 아무도 건너갈 수 없단다!', en: 'We meet again, little paladin! Nobody leaves across this lava prison bridge!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '메두사 고르고! 발리안 아저씨와 이셀라 님을 반드시 모시고 나가겠어!', en: 'Medusa Gorgo! I’m taking Uncle Balian and Lady Ysela out of here safely!' },
       { side: 'R', ko: '두 자루의 은빛 단검이 만났다고 기적이 일어날 줄 아니? 독니에 잠들어라!', en: 'Think reuniting twin silver daggers will work a miracle? Sleep in my fangs!' },
@@ -875,6 +885,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '엘윈 폐허의 옛 성소와 무덤을 완전히 평탄화한다…!',
     bossQuoteEn: 'LEVELING OLD ELWIN SANCTUARY AND GRAVESITES…!',
     lines: [
+      { side: 'L', ko: '조심하십시오, 카단 도련님! 제국의 공성거신 아이언포지가 엘윈 성소를 부수려 들이닥쳤습니다!', en: 'Careful, Master Kadan! Imperial Siege Colossus Ironforge is marching on the old Elwin shrine!' },
       { side: 'R', ko: '침입자 감지… 엘윈 폐허의 옛 성소와 무덤을 완전히 평탄화한다…!', en: 'INTRUDER DETECTED… LEVELING OLD ELWIN SANCTUARY AND GRAVESITES…!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '멈춰라, 강철 거신! 이곳은 내 부모님과 마을 사람들의 넋이 잠든 땅이야!', en: 'Halt, iron colossus! My parents and the villagers rest beneath this snow!' },
       { side: 'R', ko: '궁정 명령 최우선… 저항 개체 섬멸 개시!', en: 'IMPERIAL ORDER ABSOLUTE… INITIATING ANNIHILATION PROTOCOL!' },
@@ -901,6 +912,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '노장의 창끝이 아직 무디지 않음을 몸으로 버텨 보거라!',
     bossQuoteEn: 'Weather the edge of an old veteran’s spear!',
     lines: [
+      { side: 'L', ko: '어서 오너라, 카단. 유랑민 연맹의 녹옥 지팡이를 맡기기에 앞서 네 각오를 직접 시험하마.', en: 'Welcome, Kadan. Before entrusting you with the Jade Staff, I’ll test your resolve myself.' },
       { side: 'R', ko: '젊은이여, 유랑민 연맹의 녹옥 지팡이는 힘만으로 들 수 있는 물건이 아니다.', en: 'Young man, the Nomad Coalition’s Jade Staff cannot be lifted by strength alone.' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '알고 있습니다, 레오나르 어르신. 약한 이들을 지키는 각오를 시험해 주십시오!', en: 'I know, Elder Leonar. Test my resolve to shield the powerless!' },
       { side: 'R', ko: '기특한 대답이다! 노장의 창끝이 아직 무디지 않음을 몸으로 버텨 보거라!', en: 'A worthy answer! Now weather the edge of an old veteran’s spear!' },
@@ -928,6 +940,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '안개 낀 날엔 이 호수 장원이 통째로 우리 수적단 차지다!',
     bossQuoteEn: 'When mist rolls in, this entire lake manor belongs to my pirates!',
     lines: [
+      { side: 'L', ko: '도와주세요, 카단 공! 수적두목 아쿠아로드가 피난민 아이들의 호수 장원까지 노리고 있어요!', en: 'Help us, Sir Kadan! Pirate Boss Aqualord is raiding the refugee children’s lake manor!' },
       { side: 'R', ko: '으하하! 안개 낀 날엔 이 호수 장원이 통째로 우리 수적단 차지다!', en: 'Bwahaha! When mist rolls in, this entire lake manor belongs to my river pirates!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '피난민 아이들의 식량까지 약탈하려 들다니, 용서 못 해 아쿠아로드!', en: 'Stealing food from refugee children?! Unforgivable, Aqualord!' },
       { side: 'R', ko: '녹옥 지팡이 하나 믿고 나서는 거냐? 물귀신으로 만들어 주마!', en: 'Picking a fight with one Jade Staff? I’ll drag you straight to the lakebed!' },
@@ -954,6 +967,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '진짜 사냥은 지금부터란다! 내 거미줄에 잠들어라!',
     bossQuoteEn: 'The real hunt begins now! Sleep in my web!',
     lines: [
+      { side: 'L', ko: '조심해라, 카단… 아쿠아로드는 미끼였다! 황실 암살단장 아라크네가 뒤를 노리고 있다!', en: 'Watch out, Kadan… Aqualord was only bait! Assassin Chief Arachne has laid an ambush!' },
       { side: 'R', ko: '수적 놈들은 미끼였을 뿐이지… 진짜 사냥은 지금부터란다, 카단!', en: 'Those river pirates were mere bait… The real hunt begins now, Kadan!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '황실 직속 암살단장 아라크네…! 레오나르 어르신께 독을 쓴 게 너였구나!', en: 'Imperial Assassin Chief Arachne…! You’re the one who poisoned Elder Leonar!' },
       { side: 'R', ko: '노인네가 아이들을 감싸다 대신 맞았을 뿐이야. 너도 그 곁으로 보내 줄게!', en: 'The old fool shielded the brats himself. I’ll send you right after him!' },
@@ -966,28 +980,28 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   // Chapter 4: Mist Lake & Wind Isle (EP 16-20)
   {
     episode: 16,
-    npcSprite: 'knight' as unknown as NpcKind,
+    npcSprite: 'guard',
     npcNameKo: '형제 이그니스',
     npcNameEn: 'Brother Ignis',
     npcPortrait: PORTRAITS.ignis,
-    bossNameKo: '사령관 루시안',
-    bossNameEn: 'Commander Lucian',
-    bossPortrait: PORTRAITS.lucian,
-    bossMob: 'palaceguard',
+    bossNameKo: '포위함대장 볼칸',
+    bossNameEn: 'Commander Volkan',
+    bossPortrait: PORTRAITS.krakenlord,
+    bossMob: 'corsair',
     gruntMob: 'corsair',
     eliteMob: 'palaceguard',
-    bossTitleKo: '안개 부두 포위군 사령관',
+    bossTitleKo: '안개 부두 포위함대장',
     bossTitleEn: 'Commander of the Pier Blockade',
     bossQuoteKo: '부두의 포위망 속에서 형제를 둘 다 수장시켜 주마!',
     bossQuoteEn: 'My dockside blockade will drown you both together!',
     lines: [
-      { side: 'R', ko: '이그니스! 내가 키워 준 은혜를 잊고 저 변방 놈과 손을 잡다니!', en: 'Ignis! After I raised you, you dare join hands with that frontier rat?!' },
-      { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '루시안! 이그니스는 이미 모든 진실을 알았다. 우린 피로 맺어진 형제야!', en: 'Lucian! Ignis knows the whole truth now—we stand together as sworn brothers!' },
-      { side: 'L', ko: '형님, 내 화염검이 당신의 서리 방패 옆을 지킬 것이오! 함께 뚫읍시다!', en: 'Brother, my flame-blade stands beside your frost shield! Let’s break through together!' },
-      { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '좋아, 이그니스! 우리의 첫 형제 협공으로 루시안을 몰아내자!', en: 'Yes, Ignis! With flame and frost united, let’s shatter Lucian’s blockade!' },
+      { side: 'L', ko: '형님! 안개 부두 앞바다를 포위함대장 볼칸의 선단이 막아서고 있습니다!', en: 'Brother! Commander Volkan’s blockade fleet is sealing off the Mist Pier ahead!' },
+      { side: 'R', ko: '이그니스! 재상 루시안 님의 은혜를 배신하고 저 변방 놈과 손을 잡다니!', en: 'Ignis! After Lucian raised you, you betray the court for this frontier rat?!' },
+      { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '볼칸, 비켜서라! 이그니스는 이미 모든 진실을 알았다. 우린 피로 맺어진 형제야!', en: 'Step aside, Volkan! Ignis knows the truth—we stand together as sworn brothers!' },
+      { side: 'L', ko: '형님, 내 화염검이 당신의 서리 방패 옆을 지킬 것이오! 첫 협공으로 뚫읍시다!', en: 'Brother, my flame-blade stands beside your frost shield! Let’s break through together!' },
     ],
-    victoryKo: '해냈어, 이그니스! 우리의 첫 형제 협공으로 루시안의 추격군을 완전히 무너뜨렸다!',
-    victoryEn: 'We did it, Ignis! Our first strike as brothers shattered Lucian’s pursuit force!',
+    victoryKo: '해냈어, 이그니스! 우리의 첫 형제 협공으로 볼칸의 포위 함대를 완전히 무너뜨렸다!',
+    victoryEn: 'We did it, Ignis! Our first strike as brothers shattered Volkan’s blockade fleet!',
     victoryPortrait: PORTRAITS.ignis,
   },
   {
@@ -1007,6 +1021,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '외부인은 바람 속삭임 섬에 발을 들일 수 없다!',
     bossQuoteEn: 'Outsiders are forbidden on Whispering Wind Isle!',
     lines: [
+      { side: 'L', ko: '카단 공, 안개 해협 건너바람섬으로 향하는 뱃길을 대장로 제피르의 함대가 가로막고 있어!', en: 'Sir Kadan, Grand Elder Zephyr’s blockade ships are sealing the sea-lane to Wind Isle!' },
       { side: 'R', ko: '외부인은 바람 속삭임 섬에 발을 들일 수 없다! 배를 돌려라!', en: 'Outsiders are forbidden on Whispering Wind Isle! Turn your prow back!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '대장로 제피르! 루시안과 내통해 해협을 봉쇄한 속셈을 모를 줄 아느냐!', en: 'Grand Elder Zephyr! We know you’re colluding with Lucian to blockade this strait!' },
       { side: 'R', ko: '비밀을 눈치챘다면 살려 둘 수 없지! 폭풍 해류 속에 침몰해라!', en: 'If you know that much, sink beneath my tempest currents!' },
@@ -1033,6 +1048,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '흑요석 마력포 충전 완료… 침입자 소각!',
     bossQuoteEn: 'OBSIDIAN CANNON CHARGED… INCINERATE INTRUDER!',
     lines: [
+      { side: 'L', ko: '부탁해요, 카단… 검은 성전의 흑요석 거신이 제단 비밀을 지키며 아무도 못 들이고 있어요!', en: 'Please, Kadan… The Obsidian Colossus guards the Black Sanctum altar where the cure’s clue lies!' },
       { side: 'R', ko: '검은 성전 보안 가동… 실피드 여왕의 비밀에 접근하는 자, 제거한다!', en: 'BLACK SANCTUM SECURITY ACTIVE… PURGING ALL WHO SEEK QUEEN SYLPHID’S SECRET!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '역시 여왕님의 병환은 독살 음모였어! 거신으로 입을 막으려 하다니!', en: 'So Queen Sylphid’s illness really was poison! Using a colossus to bury the truth?!' },
       { side: 'L', ko: '부탁해요, 카단… 검은 성전 제단 아래에 해독 단서가 봉인되어 있어요…', en: 'Please, Kadan… the clue to the antidote lies sealed beneath the sanctum altar…' },
@@ -1059,6 +1075,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '동맹을 원한다면 하늘 제단의 세 가지 시험을 넘어 보아라!',
     bossQuoteEn: 'Overcome the Three Trials of the Sky Altar!',
     lines: [
+      { side: 'L', ko: '어서 오라, 젊은 성기사 카단. 바람섬의 함대를 움직이려거든 내 하늘 제단의 시험을 넘어야 한다.', en: 'Welcome, young paladin Kadan. To rally Wind Isle’s fleet, prove yourself in the Sky Altar trials.' },
       { side: 'R', ko: '대륙 본토를 구할 동맹을 원한다면, 하늘 제단의 세 가지 시험을 넘어 보아라!', en: 'If you seek Wind Isle’s alliance, overcome the Three Trials of the Sky Altar!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '에올루스 국왕 폐하, 어떤 시련이든 정면으로 받아 내겠습니다!', en: 'King Aeolus, I will face every trial head-on without hesitation!' },
       { side: 'R', ko: '패기만으로는 천공의 폭풍을 견딜 수 없다. 내 전력을 다해 시험하마!', en: 'Spirit alone cannot weather sky-tempests. Face my royal judgment!' },
@@ -1085,6 +1102,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '심연의 파도여, 저 꽃배 선단을 남김없이 집어삼켜라!!',
     bossQuoteEn: 'Rise, abyssal tide, and swallow their flower-ship armada whole!!',
     lines: [
+      { side: 'L', ko: '조심해요, 카단! 저주받은 심연용 리바이어던이 바람섬 출항 선단을 덮치려 하고 있어요!', en: 'Watch out, Kadan! The cursed sea dragon Leviathan is rising to crush our departing fleet!' },
       { side: 'R', ko: '크아아아—!! 심연의 파도여, 저 꽃배 선단을 남김없이 집어삼켜라!!', en: 'ROOOAAR—!! Rise, abyssal tide, and swallow their flower-ship armada whole!!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '저주에 눈이 먼 바다의 수호룡 리바이어던이 해일을 일으키고 있어!', en: 'Cursed sea-dragon Leviathan is raising a black tidal wave against our ships!' },
       { side: 'L', ko: '바람섬의 순풍을 불어넣을게요! 리바이어던을 덮은 어둠의 핵만 부수면 돼요!', en: 'I’ll channel Wind Isle’s gales behind you! Shatter the dark core binding Leviathan!' },
@@ -1112,6 +1130,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '승리만이 정의다! 내 중장갑 해안 방어선을 뚫어 보아라!',
     bossQuoteEn: 'Victory is the only justice! Breach my ironclad seawall!',
     lines: [
+      { side: 'L', ko: '형님! 해안 상륙 지점을 철갑섭정 아르투스의 중장갑 병단이 가로막고 있습니다!', en: 'Brother! Iron Regent Artus’s armored garrison is blocking our coastal landing!' },
       { side: 'R', ko: '상륙 지점의 구호소는 이미 불태웠다. 바다 위에서 수장되거라, 카단!', en: 'Your coastal relief camp is already ash. Drown in the surf, Kadan!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '철갑섭정 아르투스…! 다친 백성들의 구호소까지 불태우다니, 그게 기사의 짓이냐!', en: 'Iron Regent Artus…! Burning a shelter for the wounded—you call yourself a knight?!' },
       { side: 'R', ko: '승리만이 정의다! 내 중장갑 해안 방어선을 뚫을 수 있을 것 같으냐!', en: 'Victory is the only justice! Try breaching my ironclad seawall!' },
@@ -1138,6 +1157,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '무인도에 갇힌 네놈들이 내 해협 요새를 어찌 뚫겠느냐!',
     bossQuoteEn: 'How could shipwrecked fools breach my cliff fortress?!',
     lines: [
+      { side: 'L', ko: '카단! 밤새 공성 투석기 조립을 끝냈어! 이제 요새사령관 볼칸의 성문을 날려 버리자!', en: 'Kadan! The siege catapults are finished—time to smash Commander Volkan’s gatehouse!' },
       { side: 'R', ko: '하하하! 배도 잃고 무인도에 갇힌 네놈들이 내 해협 요새를 어찌 뚫겠느냐!', en: 'Hahaha! Shipwrecked on a barren island—how could you ever breach my cliff fortress?!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '볼칸, 네 오만이 패인이다! 동료들과 밤새 완성한 공성 투석기를 보아라!', en: 'Your arrogance blinds you, Volkan! Behold the siege catapults we built together!' },
       { side: 'L', ko: '카단, 투석기 영점 조준 끝났어! 성문 앞 적진부터 쓸어버리자!', en: 'Kadan, catapult sights are locked! Let’s smash their gatehouse vanguard!' },
@@ -1164,6 +1184,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '선대 성기사들의 유해만큼 훌륭한 언데드 병사 재료도 없지!',
     bossQuoteEn: 'Fallen paladin bones make the finest undead puppets!',
     lines: [
+      { side: 'L', ko: '용의 석굴 안쪽이 심상치 않구나, 카단! 사령술사 간다르가 선대 성기사들의 유해를 건드리고 있다!', en: 'Something dark stirs in Dragon Grotto, Kadan! Necromancer Gandar is raising fallen paladins!' },
       { side: 'R', ko: '크흐흐… 선대 성기사들의 유해만큼 훌륭한 언데드 병사 재료도 없지!', en: 'Hehehe… Fallen paladin bones make the finest undead puppets!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '사령술사 간다르! 영웅들의 안식처를 모독하는 더러운 주술, 당장 멈춰라!', en: 'Necromancer Gandar! Stop defiling the resting place of fallen heroes!' },
       { side: 'R', ko: '죽은 자들의 칼날에 네놈도 기꺼이 동참하게 해 주마!', en: 'Join the ranks of the dead beneath their own blades!' },
@@ -1190,6 +1211,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '일곱 밤의 봉인이 열린다. 자격 없는 자는 가루가 될 뿐!',
     bossQuoteEn: 'THE SEVEN-NIGHT SEAL OPENS. THE UNWORTHY CRUMBLE TO DUST!',
     lines: [
+      { side: 'L', ko: '성물 방패가 봉인된 석실에 도착했다, 카단. 먼저 고대 아다만티움 수호거신의 시험을 넘어야 한다.', en: 'We’ve reached the sealed shield vault, Kadan. First you must pass the Adamantium Guardian’s trial.' },
       { side: 'R', ko: '성물 방패에 손대려는 자여… 고대 수호거신의 심판을 먼저 견뎌 내라!', en: 'SEEKER OF THE SACRED SHIELD… ENDURE THE ADAMANTIUM GUARDIAN’S TRIAL FIRST!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '선대 영웅들이 남긴 최후의 시험이군… 물러서지 않겠어!', en: 'The final trial left by the ancient heroes… I won’t take a single step back!' },
       { side: 'L', ko: '성진호흡의 리듬을 유지해라, 카단! 저 거신의 방패 틈새가 열릴 때 치고 들어가거라!', en: 'Hold your Star-Breathing rhythm, Kadan! Strike when the colossus lowers its guard!' },
@@ -1216,6 +1238,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '신성한 국혼식장에 난입한 이단자를 즉결 처형하라!',
     bossQuoteEn: 'Execute the heretic who crashed the royal wedding!',
     lines: [
+      { side: 'L', ko: '카단, 국혼식장 단상 아래 백성들이 모여들었어! 대심판관 말라카이를 쓰러뜨려 진실을 알리자!', en: 'Kadan, the citizens are gathering below the dais! Defeat Inquisitor Malakai and expose the lie!' },
       { side: 'R', ko: '신성한 국혼식장에 감히 난입하다니! 이단자 카단을 즉결 처형하라!', en: 'Crashing a sacred royal wedding?! Execute the heretic Kadan on the spot!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '거짓된 혼례로 민중을 속이는 건 바로 너희다, 대심판관 말라카이!', en: 'You’re the ones deceiving the realm with a sham wedding, Inquisitor Malakai!' },
       { side: 'R', ko: '입 닥쳐라! 내 심판의 성화가 네놈의 입을 영원히 봉하리라!', en: 'Silence! My inquisitorial flames will seal your lips forever!' },
@@ -1243,6 +1266,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '나를 쓰러뜨리지 못하면 태양의 철문은 절대 열리지 않는다!',
     bossQuoteEn: 'Unless you strike me down, these iron gates stay shut!',
     lines: [
+      { side: 'L', ko: '형님! 수문장 발타자르 장군님이 검은 뱀의 세뇌 주술에 걸려 태양의 철문을 막고 계십니다!', en: 'Brother! General Balthazar is trapped under a dark serpent hex guarding the Sun Gate!' },
       { side: 'R', ko: '크으윽… 머릿속에서 뱀의 목소리가 울린다… 태양의 철문은 못 연다!', en: 'Ghhhk… The serpent’s voice rings in my skull… None shall pass the Sun Gate!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '수문장 발타자르 장군님! 루시안의 세뇌 저주에 조종당하고 계십니다!', en: 'General Balthazar! Lucian’s serpent curse is controlling your mind!' },
       { side: 'R', ko: '나를 쓰러뜨리지 못하면 이 문은 절대 열리지 않는다… 전력으로 덤벼라!', en: 'Unless you strike me down, these iron gates stay shut… Come at me with everything!' },
@@ -1269,6 +1293,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '네 깃발은 새벽이 오기 전에 꺾일 거야!',
     bossQuoteEn: 'Your banner falls before daybreak!',
     lines: [
+      { side: 'L', ko: '카단! 어둠 정원 수풀에서 암살단장 아라크네의 기척이 느껴져! 결전 전야에 기습을 노리고 있어!', en: 'Kadan! I feel Shadow Chief Arachne’s killers in the inner garden—an eve-of-battle ambush!' },
       { side: 'R', ko: '결전 전야에 달콤한 꿈이라도 꾸었니? 네 깃발은 새벽이 오기 전에 꺾일 거야!', en: 'Dreaming sweetly on the eve of battle? Your banner falls before daybreak!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '내궁 정원까지 스며들었군, 아라크네! 하지만 네 살기는 이미 읽었다!', en: 'Slipping into the inner garden, Arachne? I already sensed your killing intent!' },
       { side: 'R', ko: '그림자 자객단 전원 기습! 내일 아침 해를 보지 못하게 만들어라!', en: 'Shadow assassins, strike! Make sure he never sees tomorrow’s sun!' },
@@ -1295,6 +1320,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '비취 평의회는 이미 우리 수중에 떨어졌다. 덤벼라, 카단!',
     bossQuoteEn: 'The Jade Council Hall is ours. Come and test me, Kadan!',
     lines: [
+      { side: 'L', ko: '카단 공, 죽음기사 아르투스가 비취 평의회 대전각을 점거하고 병력을 모으고 있소!', en: 'Sir Kadan, Death Knight Artus has seized the Jade Council Hall and rallied his dark knights!' },
       { side: 'R', ko: '비취 평의회는 이미 우리 수중에 떨어졌다. 네 형제의 희생도 부질없었군!', en: 'The Jade Council Hall is ours. Even your brother’s fiery stand was in vain!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '입 다물어, 아르투스! 이그니스가 열어 준 길을 네가 막을 수 있을 것 같으냐!', en: 'Shut your mouth, Artus! You think you can block the path Ignis blazed for us?!' },
       { side: 'R', ko: '그 분노가 네 검을 무디게 할 뿐이다. 덤벼라, 카단!', en: 'Rage only dulls your edge. Come and test me, Kadan!' },
@@ -1321,6 +1347,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '내 모든 생명을 불사른 맹독 폭주다! 막을 수 있으면 막아 봐라!',
     bossQuoteEn: 'I’ve staked my life on this venom frenzy! Stop me if you dare!',
     lines: [
+      { side: 'L', ko: '조심해요, 카단! 맹독여왕 아라크네가 해방 광장 지하에 독안개를 풀려 하고 있어요!', en: 'Careful, Kadan! Venom Queen Arachne is releasing toxic mist beneath the Liberation Plaza!' },
       { side: 'R', ko: '해방 선언식이라니 웃기는군! 지하 독구름으로 광장을 피바다로 물들여 주마!', en: 'A Liberation Ceremony? Laughable! My underground venom mist will paint this plaza red!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '맹독여왕 아라크네! 끝까지 백성들의 희망을 짓밟으려 들다니!', en: 'Venom Queen Arachne! Trying to poison the citizens’ hope to the bitter end!' },
       { side: 'L', ko: '바람의 회오리로 독안개를 흩뜨릴게요, 카단! 저 거미의 숨통을 끊어 주세요!', en: 'My tempest winds will scatter her poison mist, Kadan! End her malice!' },
@@ -1347,6 +1374,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '네 개의 수문을 열면 하류 마을 수만 명이 단숨에 끝장이다!',
     bossQuoteEn: 'Once I open all Four Gates, poisoned waters flood every town!',
     lines: [
+      { side: 'L', ko: '큰일이야, 카단! 타락한 아쿠아로드가 네 수문을 열어 하류 마을에 독물을 흘려보내려 해!', en: 'Danger, Kadan! Corrupted Aqualord is trying to open the Four Gates and poison downstream towns!' },
       { side: 'R', ko: '크하하! 네 개의 수문을 열면 하류 마을 수만 명이 단숨에 끝장이다!', en: 'Hahaha! Once I open all Four Gates, poisoned waters will flood every downstream town!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '타락수문장 아쿠아로드! 심연의 힘에 영혼까지 팔아넘긴 거냐!', en: 'Corrupted Warden Aqualord! You even sold your soul to the Abyss?!' },
       { side: 'R', ko: '힘이 곧 법이다! 독류와 함께 수문 아래로 쓸려 내려가라!', en: 'Power is law! Wash away beneath my toxic torrent!' },
@@ -1374,6 +1402,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '인질을 걸고 하는 사기 도박만큼 짜릿한 판도 없지!',
     bossQuoteEn: 'Nothing beats a rigged wager with hostages on the line!',
     lines: [
+      { side: 'L', ko: '카단, 인질들은 이미 무사히 빼돌렸어! 이제 사기 도박사 간다르의 소굴만 뒤집으면 돼!', en: 'Kadan, the hostages are already safe! Now go smash Gambler Gandar’s rigged den!' },
       { side: 'R', ko: '인질을 걸고 하는 사기 도박만큼 짜릿한 판도 없지! 패를 내려놓으시지, 영웅님!', en: 'Nothing beats a rigged wager with hostages on the line! Fold your hand, hero!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '인질들은 이미 카제와 동료들이 구출했다! 네 사기극은 끝났어, 간다르!', en: 'Kaze and my allies already freed the hostages! Your rigged game is over, Gandar!' },
       { side: 'R', ko: '크윽, 약삭빠른 놈들! 그렇다면 흑마술 군단으로 판을 통째로 엎어 주마!', en: 'Tch, meddling rats! Then my dark-magic legion will flip the whole table!' },
@@ -1400,6 +1429,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '고통스러운 현실로 돌아가 봤자 이별뿐이야. 꿈속에 잠들어라!',
     bossQuoteEn: 'Reality holds only farewells. Surrender to the dream!',
     lines: [
+      { side: 'L', ko: '카단… 내 목소리에 흔들리지 마라. 나는 환각마녀 모르가나가 빚어낸 늪지의 메아리일 뿐…', en: 'Kadan… do not falter at my voice. I am merely an illusion woven by Morgana in this mist…' },
       { side: 'R', ko: '왜 그렇게 슬픈 눈을 하니, 카단? 이 버드나무 숲에선 그리운 사람들과 영원히 살 수 있어…', en: 'Why such sad eyes, Kadan? In this willow forest, you can stay with lost loved ones forever…' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '환각마녀 모르가나…! 달콤한 거짓 환영으로 내 발걸음을 멈추려 하지 마!', en: 'Illusion Witch Morgana…! Sweet mirages won’t halt my steps!' },
       { side: 'R', ko: '고통스러운 현실로 돌아가 봤자 피와 이별뿐이야. 꿈속에 잠들어라!', en: 'Reality holds only blood and farewells. Surrender to the dream!' },
@@ -1426,6 +1456,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '스승이든 제자든 검은 늪 진흙탕 속에 파묻어 주마!',
     bossQuoteEn: 'Masters and disciple alike—I’ll bury you in the Black Marsh!',
     lines: [
+      { side: 'L', ko: '마음을 다잡아라, 카단! 심연의 핵을 삼킨 거신마인 벨페고르다—우리 여섯 스승이 함께 버틸 것이다!', en: 'Steel yourself, Kadan! Belphegor swallowed the Abyssal Core—we Six Masters stand right beside you!' },
       { side: 'R', ko: '심연의 핵을 삼켜 불사신이 된 나를 보고도 감히 칼을 뽑느냐, 애송이들!', en: 'Having swallowed the Abyssal Core, I am immortal! Still dare draw steel?!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '벨페고르! 오늘 이곳엔 나 혼자가 아니라 날 길러 주신 여섯 스승님이 함께 계신다!', en: 'Belphegor! Today I don’t stand alone—my six masters fight beside me!' },
       { side: 'L', ko: '가거라, 카단! 우리 여섯 추적자가 놈의 재생 마력을 끊어 놓겠다!', en: 'Strike now, Kadan! We Six Pursuers will sever his dark regeneration!' },
@@ -1452,6 +1483,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '내가 쓰러진다면 이 용암 회랑을 통째로 무너뜨리겠다!',
     bossQuoteEn: 'If I fall, I’ll collapse this entire magma corridor upon you all!',
     lines: [
+      { side: 'L', ko: '용암 회랑이 통째로 무너지고 있다, 카단! 폭주하는 파멸마인 벨페고르를 끝장내고 빠져나가자!', en: 'The magma hall is collapsing, Kadan! Finish Ruin Fiend Belphegor and escape together!' },
       { side: 'R', ko: '크아아악! 내가 쓰러진다면 이 용암 회랑을 통째로 무너뜨려 동귀어진하겠다!', en: 'GRAAAH! If I fall, I’ll collapse this entire magma corridor upon you all!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '끝까지 추악하군, 벨페고르! 스승님들이 열어 주신 퇴로는 절대 막히지 않아!', en: 'Vile to the very end, Belphegor! You won’t block the path my masters opened!' },
       { side: 'R', ko: '화염과 파멸의 파편 속에서 내 원한과 함께 불타올라라!!', en: 'Burn to cinders alongside my fury amidst the falling ruin!!' },
@@ -1478,6 +1510,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '안개 속 다섯 환영 가운데 진짜 내 검을 찾아 봐라!',
     bossQuoteEn: 'Find my true blade among five phantoms in the fog!',
     lines: [
+      { side: 'L', ko: '카단, 안개 너머에 죽음기사 아르투스 혼자 서 있어! 오랜 악연을 끝낼 정면 대결을 기다리고 있나 봐!', en: 'Kadan, Death Knight Artus stands alone in the mist—waiting for a final one-on-one duel!' },
       { side: 'R', ko: '잔재주도 군대도 없다, 카단. 안개 속 다섯 환영 가운데 진짜 내 검을 찾아 봐라!', en: 'No armies, no tricks, Kadan. Find my true blade among five phantoms in the fog!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '아르투스… 오랜 악연을 끝낼 정면 진검승부로군!', en: 'Artus… A true one-on-one duel to settle our long rivalry!' },
       { side: 'R', ko: '망설이는 순간 심장이 꿰뚫릴 것이다. 네 모든 것을 걸고 부딪쳐 와라!', en: 'Hesitate a heartbeat and your chest is pierced. Come at me with everything!' },
@@ -1505,6 +1538,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '루시안 님이 계신 제단 지도는 절대 못 가져간다!',
     bossQuoteEn: 'You will never claim the altar map!',
     lines: [
+      { side: 'L', ko: '성채 안쪽 별빛 기록실이다, 카단! 고위흑술사 간다르가 제단 지도를 태우기 전에 막아서야 한다!', en: 'Here is the Starlight Archive, Kadan! Stop High Warlock Gandar before he burns the altar map!' },
       { side: 'R', ko: '별빛 기록실까지 기어오다니… 허나 루시안 님이 계신 제단 지도는 절대 못 가져간다!', en: 'You crawled all the way to the Starlight Archive… Yet you’ll never claim the altar map!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '간다르, 네 어둠의 장막도 이제 마지막이다! 비켜서라!', en: 'Gandar, your curtain of shadow ends right here! Step aside!' },
       { side: 'R', ko: '나인섀도우 마도사단 전원 영창! 별빛 기록실을 암흑 공간으로 봉쇄하라!', en: 'Nine Shadows Cabal, chant! Seal this archive in eternal void!' },
@@ -1531,6 +1565,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '나를 넘지 못하면 루시안에게 닿을 자격조차 없다!',
     bossQuoteEn: 'If you cannot surpass me, you cannot reach Lucian!',
     lines: [
+      { side: 'L', ko: '드디어 옥좌 홀 정문 앞이오, 카단 공! 최후의 방패로 남은 아르투스만 넘으면 루시안의 제단이 열리오!', en: 'The Throne Hall doors stand before us, Sir Kadan! Defeat Artus to open the path to Lucian!' },
       { side: 'R', ko: '옥좌 홀 문 앞을 지키는 마지막 방패로서, 내 남은 모든 마력을 불사르겠다!', en: 'As the final shield before the throne hall, I burn every drop of power left in me!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '루시안의 사령 주술에 묶인 채로도 그토록 강인한 투지를 보이다니…!', en: 'Even bound by Lucian’s necromancy, your fighting spirit burns this fiercely…!' },
       { side: 'R', ko: '동정은 필요 없다, 카단! 나를 넘지 못하면 루시안에게 닿을 자격조차 없다!', en: 'Save your pity, Kadan! If you cannot surpass me, you cannot reach Lucian!' },
@@ -1557,6 +1592,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '심연의 신격을 삼킨 내 앞에서 인간 따위가 무엇을 할 수 있느냐!!',
     bossQuoteEn: 'Before one who devoured the Abyss itself, what can mortals do?!',
     lines: [
+      { side: 'L', ko: '여기가 최후의 성채 제단이다, 카단! 심연의 신격을 삼킨 흑막 루시안을 네 손으로 심판할 때가 왔다!', en: 'This is the Final Citadel altar, Kadan! At last, judge the true mastermind—Abyss Avatar Lucian!' },
       { side: 'R', ko: '크하하하!! 심연의 신격을 삼킨 내 앞에서 인간 따위가 무엇을 할 수 있느냐!!', en: 'BWAHAHA!! Before one who devoured the Abyss itself, what can mere mortals do?!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '루시안! 엘윈 마을의 눈보라부터 오늘까지, 네가 짓밟은 모든 생명의 이름으로 왔다!', en: 'Lucian! From Elwin’s blizzard to this day, I stand here for every life you trampled!' },
       { side: 'R', ko: '네 아비 알렉산다르처럼 부질없는 정의를 외치다 먼지로 사라져라!!', en: 'Preach futile justice like your father Aleksandar, and vanish into dust!!' },
@@ -1583,6 +1619,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '카단… 네 빛의 검으로 이 끝없는 전장의 악몽을 끊어 다오!',
     bossQuoteEn: 'Kadan… Sever this endless nightmare with your blade of light!',
     lines: [
+      { side: 'L', ko: '형님… 성채 잔해 속에 아르투스의 마지막 망령 사념이 아직 안식을 찾지 못한 채 떠돌고 있소.', en: 'Brother… Artus’s lingering phantom spirit still wanders these ruins unable to find rest.' },
       { side: 'R', ko: '전쟁은 끝났는데… 왜 내 검의 망령은 아직도 전장을 떠도는 것이냐…', en: 'The war is over… Why does my blade’s phantom still wander this battlefield…?' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '아르투스… 루시안의 잔류 사념이 네 마지막 자긍심마저 붙잡고 있구나.', en: 'Artus… Lucian’s lingering malice still chains your knightly soul.' },
       { side: 'R', ko: '카단… 네 빛의 검으로 이 끝없는 전장의 악몽을 끊어 다오!', en: 'Kadan… Sever this endless nightmare of war with your blade of light!' },
@@ -1601,7 +1638,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossNameKo: '대스승 헤르쿨 (수련전)',
     bossNameEn: 'Grandmaster Hercul',
     bossPortrait: PORTRAITS.hercul,
-    bossMob: 'abyssal_lucian',
+    bossMob: 'palaceguard',
     bossSpriteOverride: 'hercul_spar',
     gruntMob: 'managolem',
     eliteMob: 'palaceguard',
@@ -1610,7 +1647,8 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossQuoteKo: '새로운 시대를 여는 기념 수련전, 한 판 겨루어 볼까?!',
     bossQuoteEn: 'Shall we celebrate the new dawn with one friendly spar?!',
     lines: [
-      { side: 'R', ko: '하하하! 18년 전 눈보라 속 갓난아이가 대륙을 구한 성기사가 되었구나, 카단!', en: 'Hahaha! The infant from eighteen winters ago now stands as savior of the realm, Kadan!' },
+      { side: 'L', ko: '하하하! 18년 전 눈보라 속 갓난아이가 대륙을 구한 성기사가 되었구나, 카단! 자, 내 앞에 서 보거라.', en: 'Hahaha! The infant from eighteen winters ago now stands as savior of the realm, Kadan! Step forward.' },
+      { side: 'R', ko: '새로운 시대를 여는 기념 수련전, 한 판 멋지게 겨루어 볼까?!', en: 'Shall we celebrate the new dawn with one spirited friendly spar?!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '헤르쿨 스승님, 그리고 모든 동료들이 함께해 준 덕분입니다!', en: 'Only because you and all our companions walked beside me, Master Hercul!' },
       { side: 'R', ko: '영웅이라 불리지 않아도 좋다—새로운 시대를 여는 기념 수련전, 한 판 겨루어 볼까!', en: 'No need for grand titles—shall we celebrate the new dawn with one friendly spar?!' },
       { side: 'L', speakerKo: '카단', speakerEn: 'Kadan', portrait: PORTRAITS.kadan, ko: '기꺼이 받아들이겠습니다! 엘윈마을과 우리의 새로운 여정을 위하여!', en: 'Gladly, Master Hercul! For Elwin Village and the new journey ahead!' },

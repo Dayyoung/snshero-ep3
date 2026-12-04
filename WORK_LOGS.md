@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 16:17 KST] [SNSHero 퀘스트 (/quest.html) 동료 비무장 이동/전투 무기 분리·맵 NPC 대화 일치화·루시안 최종 보스 전담화]
+- **작업 내용**:
+  1. **동료 평시 비무장 이동 및 전투 시 무기 모션 분리 ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts), [companion_celia.webp](file:///Users/dayyoung/project/snshero/public/quest-assets/webtoon/sheets/companion_celia.webp), [companion_ignis.webp](file:///Users/dayyoung/project/snshero/public/quest-assets/webtoon/sheets/companion_ignis.webp), [companion_grimli.webp](file:///Users/dayyoung/project/snshero/public/quest-assets/webtoon/sheets/companion_grimli.webp))**: `updateAnimations`가 `sheetsMeta` 기반 동료 시트의 `'atk'` 종료 상태를 `'idle'`로 복귀시키지 않던 누락을 수정하고, `updateCompanions`가 카단이 실제 교전 중(`playerEngaged`)일 때만 공격 모션(`atk`)을 발동하도록 제한했습니다. 아울러 AI 이미지 생성 파이프라인으로 셀리아·이그니스·그림리의 **비무장 걷기(4프레임)·비무장 대기(2프레임)** 포즈를 신규 생성하고, 기존 **전투 무기 공격(2프레임)**과 합성해 평소에는 맨손으로 차분히 동행하고 전투 시에만 지팡이·화염검·룬 망치를 꺼내 휘두르도록 개선했습니다.
+  2. **맵 상의 NPC와 대화 첫 화자 100% 일치화 ([storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts), [actor-portraits.json](file:///Users/dayyoung/project/snshero/public/quest-assets/webtoon/actor-portraits.json))**:
+     - `EP 0`의 중복 NPC(`카단 교관`)를 **`성기사 헤르쿨`**로, `EP 9`의 중복 NPC(`거지 소년 카단`)를 **`바람의 정령사 셀리아`**(`actor-portraits.json` 매핑 추가)로 교체하고 `EP 16`의 깨진 `'knight'` 스프라이트를 `'guard'`로 교정했습니다.
+     - 기존 `EP 1~39` 대화 시작부(`lines[0]`)가 `side: 'R'`(적 보스)로 시작해 맵에 서 있는 아군 NPC와 대화 상대가 엇갈리던 문제를 해결해, 전 `41`개 에피소드(`EP 0, 1~40`)의 첫 대사가 항상 맵에 서 있는 해당 NPC(`side: 'L'`)로 시작하도록 원작 맥락에 맞춰 보강했습니다.
+  3. **루시안의 최종 보스전 전담 배치 ([storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts))**: 초중반 보스전에 반복 등장하던 루시안을 각색·분산(`EP 1`: **`토벌대장 아르투스`**, `EP 10`: **`친위대장 발타자르`**, `EP 16`: **`포위함대장 볼칸`**, `EP 40` 보스 스프라이트 외형 정리)해, 루시안은 오직 **`EP 38 심연화신 루시안`** 최종 결전에서만 끝판왕 보스로 등장하도록 재편했습니다.
+- **검증 결과**:
+  - 전 41개 에피소드 NPC 첫 화자·초상화 매핑·루시안 보스 단일화(EP 38) Python 정합성 검증 100% 통과.
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0`.
+  - Playwright E2E (`e2e_quest_openworld.py`, Desktop `1280×800` & Mobile `390×844` / `ko`·`en`): EP 0(`성기사 헤르쿨`)·EP 9(`바람의 정령사 셀리아`) 대화 화자 일치, 비무장 동행 및 말풍선·맵 렌더링 스크린샷 시각 검수 포함 `ALL PLAYWRIGHT E2E CHECKS PASSED!` (0 에러).
+
 ## [2026-12-04 16:05 KST] [SNSHero 퀘스트 (/quest.html) 상/하체 분리 스프라이트 일체화 및 공성거신 아이언포지(12화) 던전 내 스폰 교정]
 - **작업 내용**:
   1. **상/하체 절단 없는 연속 변형 아티큘레이티드 스프라이트 시트 재합성 ([forge_webtoon_sprites.py](file:///Users/dayyoung/project/snshero/scripts/forge_webtoon_sprites.py))**: 기존 `split_y = int(sh * 0.64)` 직선 절단으로 이동 시 상반신과 하반신이 어색하게 떨어지던 로직을 제거했습니다. C1 연속 `smoothstep` 스캔라인 수평 보폭 워프 + 전체 바디 `LANCZOS` 스쿼시·스트레치 + 전체 회전 + `normalize_cell_to_frame(..., y_offset=bob_y)` 상하 바운스로 교체하고, `--articulated-only` 옵션으로 `portrait_ironforge.webp`, `portrait_morgana.webp`, `portrait_karg.webp`, `portrait_balthazar.webp`, `portrait_zephyr.webp` 포함 `48`개 아티큘레이티드 시트를 전면 재생성(`62`종 중 AI-forged `14`종 유지)했습니다.

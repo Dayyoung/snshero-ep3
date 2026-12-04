@@ -751,15 +751,25 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 2. Combat skill support
+    // 2. Combat skill support — only attack when Kadan is actively engaged in combat
     if (this.player.isDead) return;
+    const playerEngaged =
+      Boolean(this.player.targetId) ||
+      this.allMobs.some(
+        (m) =>
+          !m.isDead &&
+          m.targetId === this.player.id &&
+          manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 3,
+      );
+    if (!playerEngaged) return;
+
     const candidates = this.allMobs.filter(
       (m) =>
         !m.isDead &&
         (m.id === this.player.targetId ||
-          m.targetId === this.player.id ||
-          (!m.isFieldElite && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 6) ||
-          (m.isFieldElite && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 4)),
+          (m.targetId === this.player.id &&
+            manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 4) ||
+          (!m.isFieldElite && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 4)),
     );
     if (candidates.length === 0) return;
 
@@ -2984,18 +2994,29 @@ export class BrowserQuestEngine {
         continue;
       }
 
+      const artId = 'artId' in actor ? actor.artId : undefined;
+      const artKey = artId ?? actor.spriteId;
+      const smeta = this.assets.sheetsMeta[artKey];
       const spriteMeta = this.assets.sprites[actor.spriteId];
-      if (!spriteMeta) continue;
+      if (!spriteMeta && !smeta) continue;
       const animName = this.getAnimName(actor);
-      const animMeta = spriteMeta.animations[animName] || spriteMeta.animations.idle_down;
-      if (!animMeta) continue;
+      const animMeta = spriteMeta
+        ? spriteMeta.animations[animName] || spriteMeta.animations.idle_down
+        : undefined;
+      const animLength = smeta
+        ? actor.animState === 'atk'
+          ? Math.max(1, smeta.atkFrames)
+          : actor.animState === 'walk'
+            ? Math.max(1, smeta.walkFrames)
+            : Math.max(1, smeta.idleFrames)
+        : animMeta?.length ?? 2;
 
-      const speedMs = actor.animState === 'atk' ? 75 : actor.animState === 'walk' ? 120 : 280;
+      const speedMs = actor.animState === 'atk' ? 160 : actor.animState === 'walk' ? 120 : 320;
       actor.animTimer += dt * 1000;
       if (actor.animTimer >= speedMs) {
         actor.animTimer = 0;
         actor.animFrame += 1;
-        if (actor.animFrame >= animMeta.length) {
+        if (actor.animFrame >= animLength) {
           actor.animFrame = 0;
           if (actor.animState === 'atk') {
             actor.animState = 'idle';
