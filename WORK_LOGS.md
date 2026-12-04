@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 15:56 KST] [SNSHero 퀘스트 (/quest.html) 말풍선 동적 폭·줄바꿈 및 심리스 지도 절벽/통로 타일 깨짐 수정]
+- **작업 내용**:
+  1. **NPC·카단 대사 말풍선 동적 폭/줄바꿈 개선 ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts))**: 기존 고정 상한(`260px`) 및 단순 문자열 자르기로 텍스트가 어두운 말풍선 배경 박스 좌우로 넘치던 현상을 수정했습니다. `ctx.measureText` 실측 기반으로 최대 `3`줄까지 단어·문자 단위 자동 줄바꿈을 적용하고, 렌더링되는 줄의 실제 최대 너비에 좌우 여백(`padX = 12`)과 상하 여백(`padY = 6`)을 더해 박스 크기를 동적으로 계산하며, 둥근 모서리 배경·하단 화살표 꼬리 및 뷰포트 좌우 클램핑을 적용했습니다.
+  2. **BrowserQuest 오픈월드 지도 통로/절벽 절단 현상 제거 ([build-quest-openworld-map.py](file:///Users/dayyoung/project/snshero/scripts/build-quest-openworld-map.py), [snshero_world.json](file:///Users/dayyoung/project/snshero/public/quest-assets/maps/snshero_world.json))**: 지역 내부 고립 포켓 연결 및 관문 진입 시 야외 멀티타일 절벽·단차 위를 평지 타일로 덮어 절벽이 반토막 나던 `carve_winding_path` 강제 굴착을 전면 제거했습니다. Region 1(`sx=22`), Region 5(`sx=20, sy=260`) 등 야외 슬라이스를 관문 입구(`y∈[20,21,22]` 또는 `x∈[28,29,30]`)와 자연 연결되도록 정렬하고, Region 2 통로 타일을 사막 모래(`319`)로 통일하며, Region 8의 사각형 보스룸 덮어쓰기를 제거하고, Region 3 지하 동굴만 단색 암벽 패딩 안에서 직교 통로(`552`)로 연결해 전 대륙 `15,545`타일 BFS 도달성을 검증했습니다.
+  3. **전체 지도 SVG 지역 라벨 가독성 보정 ([QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx))**: `CH 6 · 루시안의 붉은 유리` 등 긴 지역명이 9구역 박스 폭을 넘치지 않도록 `shortLabel` 길이(10자) 및 SVG 폰트 크기(`3.8`)를 조정했습니다.
+- **검증 결과**:
+  - `python3 scripts/build-quest-openworld-map.py && npx tsc --noEmit && npm run build`: 종료 코드 `0` (전 대륙 9개 웨이포인트·18정예·27상자·108배회몹 도달성 통과 및 프로덕션 빌드 완료).
+  - Playwright E2E (`e2e_quest_openworld.py`, Desktop `1280×800` & Mobile `390×844` / `ko`·`en`): 4개 환경 모두 `ALL PLAYWRIGHT E2E CHECKS PASSED!` (HTTP 200 에셋 234건, 콘솔/페이지/오버플로우 0건), 말풍선·Region 2 절벽·전체 지도 스크린샷 시각 검수 완료.
+
 ## [2026-12-04 14:15 KST] [퀘스트 일러스트 이미지 교체]
 - 기본 플레이 화면의 도트 이미지를 WebP 일러스트로 교체했습니다. 공식 컷아웃을 중심으로 캐릭터·몬스터 외형 62개와 회차별 원화 연결 32건을 적용했으며, 환경 아틀라스 77셀, 건축 21종, 소품 9종, 아이템·효과·UI 이미지 64개를 제작했습니다. 대응 원화가 없는 곳에는 별도 일러스트나 대체 외형을 사용했습니다.
 - 월드 충돌·저장·전투 데이터는 유지했습니다. `src/quest/디자인가이드.md`를 개정했으며, 이미지 재현 검증 3종, TypeScript, Vite 빌드, 한·영 데스크톱 및 모바일 프로덕션 브라우저 검증을 통과했습니다.

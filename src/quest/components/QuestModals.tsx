@@ -621,7 +621,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                     {hud.worldRegions.map((reg) => {
                       const isCurrent = reg.id === hud.currentRegionId;
                       const label = lang === 'ko' ? reg.nameKo : reg.nameEn;
-                      const shortLabel = label.split('·')[0].slice(0, 12);
+                      const shortLabel = label.split('·')[0].slice(0, 10);
                       return (
                         <g
                           key={reg.id}
@@ -668,7 +668,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             x={reg.x + reg.w / 2}
                             y={reg.y + 8}
                             textAnchor="middle"
-                            fontSize="4.6"
+                            fontSize="3.8"
                             fontWeight="800"
                             fill={reg.unlocked ? '#f8fafc' : '#94a3b8'}
                           >

@@ -3594,27 +3594,106 @@ export class BrowserQuestEngine {
             this.npcs.find((x) => x.id === b2.entityId) ||
             this.allMobs.find((x) => x.id === b2.entityId);
       if (!owner) continue;
-      const cleanText = b2.text.replace(/<[^>]+>/g, '');
+      const cleanText = b2.text.replace(/<[^>]+>/g, '').trim();
+      if (!cleanText) continue;
+
       const bx = owner.x * this.zoom + tilePx / 2;
       const by = owner.y * this.zoom - 24 * this.zoom;
       ctx.save();
-      const fontSize = Math.max(11, Math.round(6.5 * this.zoom));
-      ctx.font = `600 ${fontSize}px ui-monospace, monospace`;
-      const metrics = ctx.measureText(cleanText);
-      const padX = 8;
-      const maxW = Math.min(260, metrics.width + padX * 2);
-      const textToDraw =
-        metrics.width + padX * 2 > 260 ? `${cleanText.slice(0, 34)}...` : cleanText;
-      const boxH = fontSize + 10;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-      ctx.strokeStyle = owner.isFieldElite ? '#e879f9' : 'rgba(248, 250, 252, 0.35)';
+      const fontSize = Math.max(11, Math.min(15, Math.round(6.2 * this.zoom)));
+      ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+
+      const padX = 12;
+      const padY = 6;
+      const lineH = Math.round(fontSize * 1.35);
+      const maxBubbleW = Math.max(160, Math.min(360, Math.floor(this.viewportW - 28)));
+      const maxTextW = maxBubbleW - padX * 2;
+
+      const wrapText = (text: string): string[] => {
+        if (ctx.measureText(text).width <= maxTextW) return [text];
+        const lines: string[] = [];
+        let cur = '';
+        const tokens = text.split(/(\s+)/).filter((t) => t.length > 0);
+        for (const tok of tokens) {
+          const candidate = cur + tok;
+          if (ctx.measureText(candidate).width <= maxTextW) {
+            cur = candidate;
+            continue;
+          }
+          if (cur.trim().length > 0) {
+            lines.push(cur.trim());
+            cur = '';
+          }
+          const trimmedTok = tok.trimStart();
+          if (ctx.measureText(trimmedTok).width <= maxTextW) {
+            cur = trimmedTok;
+          } else {
+            for (const ch of trimmedTok) {
+              if (ctx.measureText(cur + ch).width <= maxTextW) {
+                cur += ch;
+              } else {
+                if (cur.length > 0) lines.push(cur);
+                cur = ch;
+              }
+            }
+          }
+        }
+        if (cur.trim().length > 0) lines.push(cur.trim());
+
+        if (lines.length <= 3) return lines;
+        const capped = lines.slice(0, 3);
+        let last = capped[2];
+        while (last.length > 1 && ctx.measureText(`${last}…`).width > maxTextW) {
+          last = last.slice(0, -1);
+        }
+        capped[2] = `${last}…`;
+        return capped;
+      };
+
+      const lines = wrapText(cleanText);
+      const actualTextW = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+      const boxW = Math.ceil(actualTextW + padX * 2);
+      const boxH = Math.ceil(lines.length * lineH + padY * 2);
+      const minX = camPxX + 8;
+      const maxX = Math.max(minX, camPxX + this.viewportW - boxW - 8);
+      const boxX = Math.max(minX, Math.min(maxX, bx - boxW / 2));
+      const boxY = by - boxH;
+      const strokeCol = owner.isFieldElite ? '#e879f9' : 'rgba(248, 250, 252, 0.42)';
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.strokeStyle = strokeCol;
       ctx.lineWidth = 1.5;
-      ctx.fillRect(bx - maxW / 2, by - boxH, maxW, boxH);
-      ctx.strokeRect(bx - maxW / 2, by - boxH, maxW, boxH);
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+      } else {
+        ctx.rect(boxX, boxY, boxW, boxH);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Downward pointer triangle anchored safely inside the bubble width
+      const tipX = Math.max(boxX + 10, Math.min(boxX + boxW - 10, bx));
+      ctx.beginPath();
+      ctx.moveTo(tipX - 5, boxY + boxH - 0.5);
+      ctx.lineTo(tipX, boxY + boxH + 5);
+      ctx.lineTo(tipX + 5, boxY + boxH - 0.5);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(tipX - 5, boxY + boxH);
+      ctx.lineTo(tipX, boxY + boxH + 5);
+      ctx.lineTo(tipX + 5, boxY + boxH);
+      ctx.strokeStyle = strokeCol;
+      ctx.stroke();
+
       ctx.fillStyle = '#f8fafc';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(textToDraw, bx, by - boxH / 2);
+      for (let i = 0; i < lines.length; i++) {
+        ctx.fillText(lines[i], boxX + boxW / 2, boxY + padY + lineH * (i + 0.5));
+      }
       ctx.restore();
     }
 
