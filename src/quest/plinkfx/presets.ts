@@ -1,4 +1,4 @@
-// CC0 Sound presets adapted from maximilianfeix/plinkfx (https://github.com/maximilianfeix/plinkfx)
+// Softened, warm CC0 Sound presets adapted from maximilianfeix/plinkfx (https://github.com/maximilianfeix/plinkfx)
 import type { Sound } from './types';
 
 export type PlinkEffectName =
@@ -11,78 +11,73 @@ export type PlinkEffectName =
   | 'elite_alert';
 
 export const PLINK_PRESETS: Record<PlinkEffectName, Sound> = {
-  // magic.spell-cast + wind shimmer
+  // Soft airy wind chime (Celia gust)
   celia_gust: {
-    gain: 0.38,
-    verb: [0.45, 0.25],
+    gain: 0.16,
+    vary: 0.25,
+    verb: [0.3, 0.18],
     layers: [
-      { wave: 'saw', freq: 260, to: 520, lp: 450, lpTo: 4800, q: 3, a: 0.08, d: 0.28, shape: 2, vib: [6, 0.25] },
-      { wave: 'noise', bp: 1500, bpTo: 5500, q: 2, a: 0.06, d: 0.26, gain: 0.32 },
-      { wave: 'sine', freq: 1760, fm: [2, 1, 0.18], at: 0.08, a: 0.002, d: 0.35, shape: 3, gain: 0.25 },
+      { wave: 'pink', bp: 750, bpTo: 1350, q: 0.8, a: 0.04, d: 0.22, shape: 2, gain: 0.45 },
+      { wave: 'sine', freq: 523, to: 659, a: 0.02, d: 0.18, shape: 2, gain: 0.35 },
     ],
   },
-  // magic.fireball
+  // Warm muffled whoosh (Ignis fireball)
   ignis_flame: {
-    gain: 0.42,
-    verb: [0.3, 0.15],
+    gain: 0.18,
+    vary: 0.25,
+    verb: [0.22, 0.12],
     layers: [
-      { wave: 'noise', bp: 700, bpTo: 2200, q: 0.8, a: 0.04, h: 0.08, d: 0.32, shape: 2, drive: 1.5 },
-      { wave: 'brown', lp: 600, a: 0.02, d: 0.4, gain: 0.75, drive: 1 },
-      { wave: 'crunch', freq: 180, hp: 2500, a: 0.04, d: 0.35, gain: 0.22 },
+      { wave: 'brown', lp: 480, lpTo: 220, a: 0.025, h: 0.04, d: 0.24, shape: 2, gain: 0.8 },
+      { wave: 'pink', lp: 1100, lpTo: 420, a: 0.02, d: 0.2, shape: 2, gain: 0.35 },
     ],
   },
-  // hit.hit-heavy (Grimli rune axe smash)
+  // Deep cushioned thud (Grimli rune axe)
   grimli_axe: {
-    gain: 0.46,
-    varyF: 2,
-    varyG: 1.5,
-    verb: [0.35, 0.15],
+    gain: 0.2,
+    varyF: 1,
+    varyG: 1,
+    verb: [0.2, 0.1],
     layers: [
-      { wave: 'noise', bp: 1600, q: 0.8, a: 0.001, d: 0.012, shape: -5, gain: 0.7 },
-      { wave: 'crunch', freq: 2400, to: 280, a: 0.001, d: 0.18, shape: -4, lp: 4000, drive: 1, gain: 0.75 },
-      { wave: 'pink', bp: 500, bpTo: 180, q: 0.9, at: 0.002, a: 0.001, d: 0.24, shape: -5, drive: 2.5 },
-      { wave: 'sine', freq: 120, to: 52, at: 0.003, a: 0.001, d: 0.28, shape: -5, drive: 1.5, gain: 0.7 },
+      { wave: 'sine', freq: 115, to: 48, a: 0.002, d: 0.2, shape: -4, gain: 0.75 },
+      { wave: 'pink', lp: 900, lpTo: 240, a: 0.002, d: 0.14, shape: -4, gain: 0.4 },
     ],
   },
-  // hit.hit-light (Kadan swift slash)
+  // Subtle blade swish (Kadan slash)
   kadan_slash: {
-    gain: 0.3,
-    varyF: 2,
-    varyG: 1.5,
+    gain: 0.14,
+    varyF: 1,
     layers: [
-      { wave: 'noise', bp: 2400, q: 1, a: 0.001, d: 0.012, shape: -6, drive: 2, gain: 0.55 },
-      { wave: 'pink', bp: 1800, bpTo: 700, q: 0.9, at: 0.001, a: 0.001, d: 0.1, shape: -3, drive: 2.5 },
-      { wave: 'triangle', freq: 340, to: 160, at: 0.002, a: 0.001, d: 0.07, shape: -4, drive: 1, gain: 0.45 },
+      { wave: 'pink', bp: 1100, bpTo: 520, q: 0.8, a: 0.002, d: 0.075, shape: -3, gain: 0.5 },
+      { wave: 'triangle', freq: 240, to: 130, a: 0.002, d: 0.055, shape: -3, gain: 0.3 },
     ],
   },
-  // magic.portal (Gate unsealed)
+  // Gentle harmonic swell (Gate unsealed)
   gate_open: {
-    gain: 0.45,
-    verb: [0.55, 0.25],
-    layers: [
-      { wave: 'saw', freq: 110, to: 220, lp: 300, lpTo: 2400, q: 4, a: 0.15, h: 0.25, d: 0.45, shape: 2 },
-      { wave: 'triangle', freq: 440, arp: [0, 4, 7, 12], arpRate: 0.09, at: 0.12, a: 0.005, h: 0.35, d: 0.35, gain: 0.45 },
-      { wave: 'sine', freq: 880, vib: [6, 0.8], at: 0.2, a: 0.1, h: 0.3, d: 0.4, gain: 0.2 },
-    ],
-  },
-  // powerup.level-up (Companion joined)
-  companion_join: {
-    gain: 0.42,
+    gain: 0.2,
     vary: 0.05,
-    verb: [0.45, 0.25],
+    verb: [0.45, 0.2],
     layers: [
-      { wave: 'triangle', freq: 523, arp: [0, 4, 7, 12], arpRate: 0.075, a: 0.003, h: 0.3, d: 0.4, shape: 2, vib: [5.5, 0.12] },
-      { wave: 'square', duty: 0.25, freq: 1046, arp: [0, 4, 7, 12], arpRate: 0.075, a: 0.003, h: 0.28, d: 0.35, lp: 4000, gain: 0.28 },
-      { wave: 'sine', freq: 2093, fm: [2, 1, 0.2], at: 0.3, a: 0.002, d: 0.5, shape: 3, gain: 0.3 },
+      { wave: 'triangle', freq: 262, arp: [0, 4, 7, 12], arpRate: 0.09, a: 0.02, h: 0.22, d: 0.35, lp: 1600, gain: 0.5 },
+      { wave: 'sine', freq: 523, arp: [0, 4, 7, 12], arpRate: 0.09, a: 0.02, h: 0.22, d: 0.35, gain: 0.35 },
     ],
   },
-  // alert.warning (Field Elite alert)
+  // Warm chime (Companion joined)
+  companion_join: {
+    gain: 0.18,
+    vary: 0.05,
+    verb: [0.35, 0.18],
+    layers: [
+      { wave: 'triangle', freq: 392, arp: [0, 4, 7, 12], arpRate: 0.08, a: 0.01, h: 0.2, d: 0.3, lp: 1800, gain: 0.55 },
+      { wave: 'sine', freq: 784, at: 0.16, a: 0.01, d: 0.32, shape: 2, gain: 0.35 },
+    ],
+  },
+  // Soft low pulse (Field Elite quote alert)
   elite_alert: {
-    gain: 0.32,
+    gain: 0.14,
     vary: 0.1,
     layers: [
-      { wave: 'saw', freq: 440, at: 0, a: 0.003, h: 0.06, d: 0.03, shape: 1, lp: 2400 },
-      { wave: 'saw', freq: 523, at: 0.12, a: 0.003, h: 0.06, d: 0.04, shape: 1, lp: 2600 },
+      { wave: 'triangle', freq: 330, at: 0, a: 0.008, h: 0.04, d: 0.05, lp: 1200, gain: 0.6 },
+      { wave: 'triangle', freq: 392, at: 0.09, a: 0.008, h: 0.04, d: 0.06, lp: 1300, gain: 0.5 },
     ],
   },
 };

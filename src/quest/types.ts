@@ -238,6 +238,15 @@ export interface WorldPropDef {
   regionId: number;
   x: number;
   y: number;
+  scaleTiles?: number;
+}
+
+export interface RoamingMobDef {
+  id: string;
+  regionId: number;
+  x: number;
+  y: number;
+  mobKind: MobKind;
 }
 
 export interface PixelFxSheetMeta {
@@ -263,6 +272,7 @@ export interface OpenWorldMapData {
   waypoints: WorldWaypointDef[];
   fieldElites: FieldEliteDef[];
   worldChests: WorldChestDef[];
+  roamingMobs?: RoamingMobDef[];
   landmarks?: WorldLandmarkDef[];
   props?: WorldPropDef[];
 }
@@ -325,6 +335,8 @@ export interface CharacterActor {
   storyNpcTalked?: boolean;
   isStageBoss?: boolean;
   isFieldElite?: boolean;
+  isRoamingMob?: boolean;
+  roamWaitUntil?: number;
   eliteId?: string;
   eliteQuoteKo?: string;
   eliteQuoteEn?: string;

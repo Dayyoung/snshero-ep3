@@ -93,19 +93,39 @@ const STORY_UI_SOURCES: Record<string, string> = {
 
 const VENDOR_BUILDINGS = [
   'ch0_cabin',
+  'ch0_cottage',
+  'ch0_barn',
   'ch1_shrine',
   'ch1_inn',
+  'ch1_smithy',
   'ch2_keep',
+  'ch2_tower',
   'ch3_grotto',
+  'ch3_hall',
   'ch4_lakehut',
   'ch4_isle',
+  'ch4_ferry',
   'ch5_fort',
+  'ch5_castellum',
   'ch6_court',
+  'ch6_palace',
   'ch7_marshhut',
+  'ch7_temple',
   'ch8_citadel',
+  'ch8_portal',
 ];
 
-const VENDOR_TREES = ['snowy_pine1', 'snowy_pine2', 'pine', 'birch', 'palm_tree', 'willow'];
+const VENDOR_TREES = [
+  'snowy_pine1',
+  'snowy_pine2',
+  'pine',
+  'birch',
+  'palm_tree',
+  'willow',
+  'street_lamp',
+  'windmill',
+  'petals',
+];
 
 const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
 

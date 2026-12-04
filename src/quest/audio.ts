@@ -1,4 +1,11 @@
-import { muted as plinkMuted, play as plinkPlay, preload as plinkPreload, stopAll as plinkStopAll, unlockAudio as plinkUnlock } from './plinkfx/play';
+import {
+  muted as plinkMuted,
+  play as plinkPlay,
+  preload as plinkPreload,
+  stopAll as plinkStopAll,
+  unlockAudio as plinkUnlock,
+  volume as plinkVolume,
+} from './plinkfx/play';
 import { PLINK_PRESETS, type PlinkEffectName } from './plinkfx/presets';
 import type { ZoneId } from './types';
 
@@ -51,6 +58,10 @@ const ZONE_BGM_TRACKS: Record<ZoneId, string> = {
   boss: '/hs-assets/snshero-audio/bgm/duel_2.mp3',
 };
 
+const SFX_MP3_VOLUME = 0.24;
+const BGM_VOLUME = 0.2;
+const PLINK_MASTER_VOLUME = 0.3;
+
 export class QuestAudioManager {
   private muted = false;
   private unlocked = false;
@@ -61,6 +72,7 @@ export class QuestAudioManager {
 
   constructor(initialMuted = false) {
     this.muted = initialMuted;
+    plinkVolume(PLINK_MASTER_VOLUME);
     plinkMuted(initialMuted);
     this.preloadSounds();
   }
@@ -71,7 +83,7 @@ export class QuestAudioManager {
       try {
         const audio = new Audio(`/quest-assets/audio/sounds/${name}.mp3`);
         audio.preload = 'auto';
-        audio.volume = 0.55;
+        audio.volume = SFX_MP3_VOLUME;
         this.pools.set(name, [audio]);
       } catch {
         // Ignore in restricted environments
@@ -89,6 +101,7 @@ export class QuestAudioManager {
     if (!this.unlocked) {
       this.unlocked = true;
       try {
+        plinkVolume(PLINK_MASTER_VOLUME);
         plinkUnlock();
       } catch {}
     }
@@ -131,7 +144,7 @@ export class QuestAudioManager {
     if (!el && pool.length < 3) {
       try {
         el = pool[0].cloneNode(true) as HTMLAudioElement;
-        el.volume = 0.55;
+        el.volume = SFX_MP3_VOLUME;
         pool.push(el);
       } catch {
         el = pool[0];
@@ -140,6 +153,7 @@ export class QuestAudioManager {
     if (!el) el = pool[0];
 
     try {
+      el.volume = SFX_MP3_VOLUME;
       el.currentTime = 0;
       const playPromise = el.play();
       if (playPromise && typeof playPromise.catch === 'function') {
@@ -148,12 +162,12 @@ export class QuestAudioManager {
     } catch {}
   }
 
-  public playPlink(name: PlinkEffectName, volume = 0.7): void {
+  public playPlink(name: PlinkEffectName, volume = 0.34): void {
     if (this.muted || !this.unlocked) return;
     const preset = PLINK_PRESETS[name];
     if (!preset) return;
     try {
-      plinkPlay(preset, { volume, cooldown: 0.06 });
+      plinkPlay(preset, { volume, cooldown: 0.2, voices: 2 });
     } catch {
       // Ignore audio errors
     }
@@ -174,7 +188,7 @@ export class QuestAudioManager {
     try {
       const bgm = new Audio(targetSrc);
       bgm.loop = true;
-      bgm.volume = 0.24;
+      bgm.volume = BGM_VOLUME;
       this.bgmAudio = bgm;
       if (!this.muted) {
         bgm.play().catch(() => {});

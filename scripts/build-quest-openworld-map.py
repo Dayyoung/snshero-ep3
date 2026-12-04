@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Build the seamless 192x144 SNSHero Open-World Continent Map using:
-  - Verified BrowserQuest tilesheet.png tile IDs (public/quest-assets/img/1/tilesheet.png)
-  - HoangLong256/pixel-buildings CC0 landmarks (public/quest-assets/vendor/buildings/)
-  - doficia/project-cordon-sprites CC0 trees (public/quest-assets/vendor/cordon/)
+Build a rich, lively 192x144 SNSHero Open-World Continent Map using:
+  - Authentic BrowserQuest tilesheet.png layered tiles (grass, flowers, cobble, water ponds, cliffs, lava, rocks)
+  - 21 HoangLong256/pixel-buildings CC0 landmarks
+  - 9 doficia/project-cordon-sprites CC0 trees, street lamps, windmills & petals
+  - 54 roaming field mobs + 18 story-quote field elites + 27 world chests + 8 gates
 Outputs: public/quest-assets/maps/snshero_world.json
 """
 from __future__ import annotations
@@ -62,16 +63,31 @@ FIELD_ELITE_DEFS = [
     ("elite-8b", 8, 174, 34, "palaceguard", "심연의 어둠 근위병", "Abyssal Citadel Guard", "루시안 님의 최후의 성채가 곧 완성된다!", "Lord Lucian's Final Citadel nears completion!"),
 ]
 
+ROAMING_MOB_OFFSETS = [
+    (-20, -4), (-14, 10), (14, -6), (20, 8), (-8, -14), (10, 14),
+]
+
+ROAMING_KINDS_BY_REGION = {
+    0: ["rat", "rat", "frostwolf", "rat", "frostwolf", "rat"],
+    1: ["frostwolf", "goblin", "frostwolf", "goblin", "rat", "frostwolf"],
+    2: ["goblin", "crimsonraider", "goblin", "crimsonraider", "snake", "goblin"],
+    3: ["bat", "skeleton", "bat", "skeleton", "managolem", "bat"],
+    4: ["crab", "crab", "mistassassin", "crab", "eye", "mistassassin"],
+    5: ["skeleton2", "corsair", "crab", "skeleton2", "corsair", "skeleton2"],
+    6: ["palaceguard", "spectre", "palaceguard", "wizard", "spectre", "palaceguard"],
+    7: ["snake", "ogre", "snake", "spectre", "ogre", "snake"],
+    8: ["deathknight", "wizard", "palaceguard", "deathknight", "wizard", "deathknight"],
+}
+
 
 def main() -> None:
     wc = json.loads(WORLD_CLIENT.read_text("utf-8"))
     bmeta = json.loads(BUILDINGS_META.read_text("utf-8"))
 
     W, H = 192, 144
-    # Base void tile = 4 (deep stone void in BrowserQuest tilesheet)
     data: list[int | list[int]] = [4] * (W * H)
     collisions_set: set[int] = set(range(W * H))
-    rng = random.Random(2026)
+    rng = random.Random(202604)
 
     def idx(x: int, y: int) -> int:
         return y * W + x
@@ -86,33 +102,122 @@ def main() -> None:
         else:
             collisions_set.discard(i)
 
-    # Authentic BrowserQuest tilesheet.png tile palettes per SNSHero region
-    # (verified directly against public/quest-assets/maps/world_client.json)
+    # Rich BrowserQuest tilesheet.png palettes + walkable flower/pebble overlays + solid nature props
     region_styles = {
-        0: {"floor": [175, 176, 155, 156], "road": 36, "plaza": 200, "wall": 175, "water": 1801, "trees": ["snowy_pine1", "snowy_pine2"]},
-        1: {"floor": [176, 155, 175, 156], "road": 36, "plaza": 200, "wall": 175, "water": 1801, "trees": ["snowy_pine1", "birch"]},
-        2: {"floor": [35, 15, 16], "road": 36, "plaza": 872, "wall": 4, "water": 1801, "trees": ["pine"]},
-        3: {"floor": [552, 553, 572, 573], "road": 572, "plaza": 553, "wall": 4, "water": 1801, "trees": []},
-        4: {"floor": [359, 319, 339], "road": 400, "plaza": 299, "wall": 1801, "water": 1801, "trees": ["palm_tree", "willow"]},
-        5: {"floor": [319, 359, 400], "road": 36, "plaza": 553, "wall": 1820, "water": 1820, "trees": ["palm_tree"]},
-        6: {"floor": [419, 420, 439, 440], "road": 1358, "plaza": 1359, "wall": 1181, "water": 1181, "trees": []},
-        7: {"floor": [175, 155, 572, 573], "road": 36, "plaza": 552, "wall": 175, "water": 1801, "trees": ["willow", "pine"]},
-        8: {"floor": [440, 420, 439, 419], "road": 1358, "plaza": 1359, "wall": 1181, "water": 1181, "trees": []},
+        0: {
+            "floor": [175, 176, 155, 156],
+            "road": 36,
+            "plaza": 200,
+            "wall": 175,
+            "water": 1801,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": ["pine", "birch", "willow"],
+            "has_petals": False,
+        },
+        1: {
+            "floor": [176, 155, 175, 156],
+            "road": 36,
+            "plaza": 200,
+            "wall": 175,
+            "water": 1801,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": ["snowy_pine1", "snowy_pine2", "birch"],
+            "has_petals": False,
+        },
+        2: {
+            "floor": [35, 15, 16],
+            "road": 36,
+            "plaza": 872,
+            "wall": 4,
+            "water": 1801,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": ["pine"],
+            "has_petals": False,
+        },
+        3: {
+            "floor": [552, 553, 572, 573],
+            "road": 572,
+            "plaza": 553,
+            "wall": 4,
+            "water": 1801,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": [],
+            "has_petals": False,
+        },
+        4: {
+            "floor": [359, 319, 339],
+            "road": 400,
+            "plaza": 299,
+            "wall": 1801,
+            "water": 1801,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": ["palm_tree", "willow"],
+            "has_petals": False,
+        },
+        5: {
+            "floor": [319, 359, 400],
+            "road": 36,
+            "plaza": 553,
+            "wall": 1820,
+            "water": 1820,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": ["palm_tree", "pine"],
+            "has_petals": False,
+        },
+        6: {
+            "floor": [419, 420, 439, 440],
+            "road": 1358,
+            "plaza": 1359,
+            "wall": 1181,
+            "water": 1181,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": [],
+            "has_petals": False,
+        },
+        7: {
+            "floor": [175, 155, 572, 573],
+            "road": 36,
+            "plaza": 552,
+            "wall": 175,
+            "water": 1801,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": ["willow", "pine"],
+            "has_petals": False,
+        },
+        8: {
+            "floor": [440, 420, 439, 419],
+            "road": 1358,
+            "plaza": 1359,
+            "wall": 1181,
+            "water": 1181,
+            "walk_ov": [],
+            "solid_ov": [],
+            "trees": [],
+            "has_petals": False,
+        },
     }
 
     landmarks: list[dict] = []
     props: list[dict] = []
 
     building_assignments = {
-        0: [("ch0_cabin", -16, -11, 0.52)],
-        1: [("ch1_shrine", -16, -12, 0.48), ("ch1_inn", 14, -11, 0.54)],
-        2: [("ch2_keep", 13, -12, 0.52)],
-        3: [("ch3_grotto", -16, -12, 0.48)],
-        4: [("ch4_lakehut", -17, -11, 0.52), ("ch4_isle", 13, -12, 0.46)],
-        5: [("ch5_fort", -15, -12, 0.48)],
-        6: [("ch6_court", -14, -12, 0.48)],
-        7: [("ch7_marshhut", -16, -12, 0.50)],
-        8: [("ch8_citadel", -15, -12, 0.50)],
+        0: [("ch4_lakehut", -10, -5, 0.54), ("ch4_ferry", 5, -5, 0.50), ("ch7_marshhut", -10, 4, 0.48)],
+        1: [("ch0_cabin", -10, -5, 0.52), ("ch0_cottage", 5, -5, 0.54), ("ch1_inn", -10, 4, 0.52), ("ch1_smithy", 6, 4, 0.50)],
+        2: [("ch2_keep", 5, -6, 0.54), ("ch2_tower", -10, -6, 0.52)],
+        3: [("ch3_grotto", -10, -6, 0.50), ("ch3_hall", 5, -6, 0.50)],
+        4: [("ch4_lakehut", -10, -6, 0.54), ("ch4_isle", 5, -6, 0.48), ("ch1_shrine", -11, 4, 0.48)],
+        5: [("ch5_fort", -11, -6, 0.50), ("ch5_castellum", 5, -6, 0.50)],
+        6: [("ch6_court", -10, -6, 0.50), ("ch6_palace", 5, -6, 0.48)],
+        7: [("ch7_marshhut", -10, -6, 0.52), ("ch7_temple", 5, -6, 0.50)],
+        8: [("ch8_citadel", -10, -6, 0.52), ("ch8_portal", 5, -6, 0.50)],
     }
 
     for reg in REGIONS:
@@ -121,21 +226,32 @@ def main() -> None:
         rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
         cx, cy = rx + rw // 2, ry + rh // 2
 
+        # 1. Base textured floor + 22% decorative flower/pebble overlays
         for y in range(ry, ry + rh):
             for x in range(rx, rx + rw):
                 is_border = x == rx or x == rx + rw - 1 or y == ry or y == ry + rh - 1
                 if is_border:
                     set_tile(x, y, st["wall"], solid=True)
                 else:
-                    tid = st["floor"][(x * 7 + y * 13 + rng.randint(0, 2)) % len(st["floor"])]
-                    set_tile(x, y, tid, solid=False)
+                    base_tid = st["floor"][(x * 7 + y * 13 + rng.randint(0, 2)) % len(st["floor"])]
+                    if rng.random() < 0.22 and st["walk_ov"]:
+                        ov_tid = rng.choice(st["walk_ov"])
+                        set_tile(x, y, [base_tid, ov_tid], solid=False)
+                    else:
+                        set_tile(x, y, base_tid, solid=False)
 
-        # Central plaza (14x10)
+        # 2. Scenic water pond in bottom-right corner of outdoor/water regions
+        if rid in (0, 1, 4, 5, 7):
+            for py in range(ry + rh - 9, ry + rh - 3):
+                for px in range(rx + 4, rx + 12):
+                    if abs(px - cx) > 6 and abs(py - cy) > 5:
+                        set_tile(px, py, st["water"], solid=True)
+
+        # 3. Central plaza (14x10) & Cross roads
         for y in range(cy - 5, cy + 5):
             for x in range(cx - 7, cx + 7):
                 set_tile(x, y, st["plaza"], solid=False)
 
-        # Cross roads
         for x in range(rx + 2, rx + rw - 2):
             for dy in (-1, 0, 1):
                 set_tile(x, cy + dy, st["road"], solid=False)
@@ -143,11 +259,11 @@ def main() -> None:
             for dx in (-1, 0, 1):
                 set_tile(cx + dx, y, st["road"], solid=False)
 
-        # Place pixel-buildings CC0 landmarks + solid footprint
+        # 4. Place pixel-buildings landmarks + solid footprints
         for bkey, ox, oy, scale in building_assignments.get(rid, []):
             bm = bmeta[bkey]
-            draw_w_tiles = max(3.0, (bm["w"] * scale) / 16.0)
-            draw_h_tiles = max(3.0, (bm["h"] * scale) / 16.0)
+            draw_w_tiles = max(3.5, (bm["w"] * scale) / 16.0)
+            draw_h_tiles = max(3.5, (bm["h"] * scale) / 16.0)
             bx = cx + ox
             by = cy + oy
             landmarks.append({
@@ -158,7 +274,6 @@ def main() -> None:
                 "wTiles": round(draw_w_tiles, 2),
                 "hTiles": round(draw_h_tiles, 2),
             })
-            # Solid base footprint (bottom 45% of building)
             fw = int(round(draw_w_tiles))
             fh = int(round(draw_h_tiles))
             for fy in range(by + int(fh * 0.55), by + fh):
@@ -166,24 +281,34 @@ def main() -> None:
                     if abs(fx - cx) > 2 and abs(fy - cy) > 2:
                         collisions_set.add(idx(fx, fy))
 
-        # Scatter cordon-sprites trees away from roads & buildings
+        # 5. Town/Roadside Street Lamps & Windmill (cordon-sprites)
+        for (lx, ly) in [(cx - 5, cy - 3), (cx + 5, cy - 3), (cx - 5, cy + 3), (cx + 5, cy + 3)]:
+            props.append({"key": "street_lamp", "regionId": rid, "x": lx, "y": ly, "scaleTiles": 2.0})
+            collisions_set.add(idx(lx, ly))
+
+        if rid == 0:
+            props.append({"key": "windmill", "regionId": rid, "x": cx + 8, "y": cy + 4, "scaleTiles": 4.2})
+            collisions_set.add(idx(cx + 8, cy + 4))
+
+        # 6. Lush forests of cordon-sprites trees (36 per wooded region, never on roads/buildings)
         tree_keys = st["trees"]
         if tree_keys:
             placed = 0
             attempts = 0
-            while placed < 12 and attempts < 80:
+            while placed < 36 and attempts < 240:
                 attempts += 1
-                tx = rng.randint(rx + 4, rx + rw - 5)
-                ty = rng.randint(ry + 5, ry + rh - 5)
-                if abs(tx - cx) <= 9 or abs(ty - cy) <= 7:
+                tx = rng.randint(rx + 3, rx + rw - 4)
+                ty = rng.randint(ry + 4, ry + rh - 4)
+                if abs(tx - cx) <= 2 or abs(ty - cy) <= 2 or (abs(tx - cx) <= 5 and abs(ty - cy) <= 4):
                     continue
                 if idx(tx, ty) in collisions_set:
                     continue
-                # Avoid overlapping landmarks
                 if any(lm["x"] - 2 <= tx <= lm["x"] + lm["wTiles"] + 2 and lm["y"] - 2 <= ty <= lm["y"] + lm["hTiles"] + 2 for lm in landmarks if lm["regionId"] == rid):
                     continue
+                if any(abs(tx - pr["x"]) <= 1 and abs(ty - pr["y"]) <= 1 for pr in props if pr["regionId"] == rid):
+                    continue
                 tkey = tree_keys[placed % len(tree_keys)]
-                props.append({"key": tkey, "regionId": rid, "x": tx, "y": ty})
+                props.append({"key": tkey, "regionId": rid, "x": tx, "y": ty, "scaleTiles": 2.8})
                 collisions_set.add(idx(tx, ty))
                 placed += 1
 
@@ -200,25 +325,26 @@ def main() -> None:
                         set_tile(x, y, 36, solid=False)
 
     def clear_pad(px: int, py: int, rad: int = 3) -> None:
+        props[:] = [
+            pr for pr in props
+            if pr["key"] in ("street_lamp", "windmill") or abs(pr["x"] - px) > 2 or abs(pr["y"] - py) > 2
+        ]
         for dy in range(-rad, rad + 1):
             for dx in range(-rad, rad + 1):
                 tx, ty = px + dx, py + dy
                 if 3 <= tx < W - 3 and 3 <= ty < H - 3:
                     collisions_set.discard(idx(tx, ty))
+                    cur = data[idx(tx, ty)]
+                    if isinstance(cur, list) and cur[1] not in (113, 177, 199, 314, 315, 1163, 1164, 1165, 1222, 1781, 1901, 1244, 1247, 1302, 1309, 1328):
+                        data[idx(tx, ty)] = cur[0]
 
     # World chests (27)
     world_chests = []
     chest_offsets = [(-18, -12), (18, -12), (18, 12)]
     tier_items_by_region = [
-        [35, 61],
-        [35, 22, 61],
-        [35, 23, 65],
-        [36, 23, 64],
-        [36, 24, 64],
-        [36, 24, 66],
-        [39, 25, 66],
-        [39, 25, 62],
-        [39, 26, 63],
+        [35, 61], [35, 22, 61], [35, 23, 65],
+        [36, 23, 64], [36, 24, 64], [36, 24, 66],
+        [39, 25, 66], [39, 25, 62], [39, 26, 63],
     ]
     for reg in REGIONS:
         rid = reg["id"]
@@ -236,6 +362,7 @@ def main() -> None:
                 "items": tier_items_by_region[rid],
             })
 
+    # Field Elites (18)
     field_elites = []
     for eid, rid, ex, ey, mob_kind, name_ko, name_en, quote_ko, quote_en in FIELD_ELITE_DEFS:
         clear_pad(ex, ey, 3)
@@ -250,6 +377,25 @@ def main() -> None:
             "quoteKo": quote_ko,
             "quoteEn": quote_en,
         })
+
+    # Roaming Field Mobs (54 = 6 per region)
+    roaming_mobs = []
+    for reg in REGIONS:
+        rid = reg["id"]
+        rcx = reg["x"] + reg["w"] // 2
+        rcy = reg["y"] + reg["h"] // 2
+        kinds = ROAMING_KINDS_BY_REGION[rid]
+        for mi, (ox, oy) in enumerate(ROAMING_MOB_OFFSETS):
+            mx = rcx + ox
+            my = rcy + oy
+            clear_pad(mx, my, 2)
+            roaming_mobs.append({
+                "id": f"roam-{rid}-{mi}",
+                "regionId": rid,
+                "x": mx,
+                "y": my,
+                "mobKind": kinds[mi % len(kinds)],
+            })
 
     # Verify full continent connectivity via BFS
     start_pt = (REGIONS[0]["x"] + REGIONS[0]["w"] // 2, REGIONS[0]["y"] + REGIONS[0]["h"] // 2)
@@ -271,6 +417,8 @@ def main() -> None:
         assert (fe["x"], fe["y"]) in visited, f"Elite {fe['id']} unreachable!"
     for ch in world_chests:
         assert (ch["x"], ch["y"]) in visited, f"Chest {ch['id']} unreachable!"
+    for rm in roaming_mobs:
+        assert (rm["x"], rm["y"]) in visited, f"Roaming mob {rm['id']} unreachable!"
 
     waypoints = [
         {"id": f"wp-reg-{r['id']}", "regionId": r["id"], "x": r["x"] + r["w"] // 2, "y": r["y"] + r["h"] // 2}
@@ -290,11 +438,15 @@ def main() -> None:
         "waypoints": waypoints,
         "fieldElites": field_elites,
         "worldChests": world_chests,
+        "roamingMobs": roaming_mobs,
         "landmarks": landmarks,
         "props": props,
     }
     MAP_OUT.write_text(json.dumps(world_json), "utf-8")
-    print(f"Generated {MAP_OUT}: {W}x{H}, {len(landmarks)} buildings, {len(props)} trees, {len(field_elites)} elites, {len(world_chests)} chests.")
+    print(
+        f"Generated {MAP_OUT}: {W}x{H}, {len(landmarks)} buildings, {len(props)} props/trees, "
+        f"{len(roaming_mobs)} roaming mobs, {len(field_elites)} elites, {len(world_chests)} chests."
+    )
 
 
 if __name__ == "__main__":

@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 11:45 KST] [SNSHero 퀘스트 (/quest.html) 효과음 톤다운·볼륨 감쇠 및 필드 오브젝트·배회 몬스터 대폭 확충]
+- **작업 내용**:
+  - **효과음 톤다운 및 볼륨 하향 (`src/quest/audio.ts`, `src/quest/plinkfx/presets.ts`, `src/quest/engine.ts`)**: `SFX_MP3_VOLUME = 0.24`, `BGM_VOLUME = 0.2`, `PLINK_MASTER_VOLUME = 0.3`으로 전반적인 음량을 낮추고 `playPlink` 쿨다운(`0.2s`)·동시 발음 수(`voices: 2`)를 제한했습니다. 7종 `plinkfx` 합성 프리셋(`celia_gust`, `ignis_flame`, `grimli_axe`, `kadan_slash`, `gate_open`, `companion_join`, `elite_alert`)의 날카로운 `saw`/`square`/`crunch` 노이즈를 부드러운 `pink`/`brown`/`triangle`/`sine` 및 저역 통과 필터(`lp: 480~1800`) 중심으로 재조정했으며, 일반 공격 시 중복 재생되던 `kadan_slash` 합성음을 제거했습니다.
+  - **오픈소스 건물·나무·소품 및 배회 몬스터 확충 (`scripts/fetch-quest-opensource-assets.mjs`, `scripts/build-quest-openworld-map.py`, `src/quest/types.ts`, `src/quest/assets.ts`, `src/quest/engine.ts`)**: CC0 `HoangLong256/pixel-buildings` 21종을 남향 기준 프레임으로 정규화해 9개 지역에 바이옴별(녹지/설원/절벽/동굴/호수/요새/궁정/늪/성채)로 총 22개 건물을 배치하고, `doficia/project-cordon-sprites` 가로등(`street_lamp`), 풍차(`windmill`), 소나무·자작나무·버드나무·야자수·설원 소나무 등 총 214개 소품/나무와 54마리의 자율 배회 필드 몹(`roamingMobs`, 35초 리스폰)을 `snshero_world.json`(`192x144`)에 추가했습니다. 지역별 미세 픽셀 파티클(`22`개) 및 Y-정렬 스케일 렌더링도 적용했습니다.
+  - **시각 검수 후 필드 조화 교정**: `quest_field_preview.png` 스크린샷 검수를 통해 녹지 지역에 혼재되던 단일 타일 물 사각형(`406`)·절단 절벽 타일과 눈 덮인 건물 미스매치를 제거하고, 초원·설원 바이옴에 맞는 건물 및 카메라 시야 내 랜드마크 배치를 조정한 뒤 BFS 전 대륙 이동 가능 여부를 검증했습니다.
+- **검증 결과**:
+  - `python3 scripts/build-quest-openworld-map.py && npx tsc --noEmit && npm run build`: 종료 코드 `0` (1892개 모듈 번들링 및 `dist/quest.html` 생성 완료).
+  - Playwright E2E (`verify_quest_openworld.py`, Desktop `1280×800` & Mobile `390×844` / `ko`·`en`): `[ALL PASS]` (콘솔·페이지·에셋 에러 0건, 모바일 가로 스크롤 0, 모든 버튼 `44×44px` 이상, 스크린샷 시각 검수 통과).
+
 ## [2026-12-04 11:22 KST] [SNSHero 퀘스트 (/quest.html) 기존 고품질 리소스 재활용 + 5개 오픈소스(픽셀아트/VFX/SFX) · 기존 OST BGM 전면 교체]
 - **개선 및 리소스 교체 내역**:
   1. **자체 생성 저품질 도트·사인파 비프 BGM 전면 폐기**: 직전 커밋에서 생성했던 `public/quest-assets/openworld/`, `scripts/generate-snshero-openworld-assets.py` 및 Web Audio 사인파 BGM을 모두 삭제했습니다.

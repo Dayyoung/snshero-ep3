@@ -155,6 +155,7 @@ export class BrowserQuestEngine {
 
   private questMobs: CharacterActor[] = [];
   private eliteMobs: CharacterActor[] = [];
+  private roamingMobs: CharacterActor[] = [];
   private npcs: CharacterActor[] = [];
   private peers = new Map<string, CharacterActor>();
   private items: GroundItem[] = [];
@@ -324,7 +325,7 @@ export class BrowserQuestEngine {
   }
 
   private get allMobs(): CharacterActor[] {
-    return [...this.questMobs, ...this.eliteMobs];
+    return [...this.questMobs, ...this.eliteMobs, ...this.roamingMobs];
   }
 
   private computePlayerMaxHp(armorLevel: number): number {
@@ -500,6 +501,47 @@ export class BrowserQuestEngine {
         lastQuoteAt: 0,
         regionId: fe.regionId,
         mobSlotKey: fe.id,
+        spawnGraceUntil: Date.now() + 500,
+      });
+    }
+
+    this.roamingMobs = [];
+    for (const rm of this.assets.world.roamingMobs || []) {
+      const props = MOB_PROPERTIES[rm.mobKind] || MOB_PROPERTIES.rat;
+      const pos = this.findNearestWalkableTile(rm.x, rm.y);
+      this.roamingMobs.push({
+        id: rm.id,
+        kind: 'mob',
+        name: MOB_LABELS[rm.mobKind][this.lang],
+        spriteId: rm.mobKind,
+        mobKind: rm.mobKind,
+        gridX: pos.x,
+        gridY: pos.y,
+        x: pos.x * TILE_SIZE,
+        y: pos.y * TILE_SIZE,
+        orientation: 'down',
+        animState: 'idle',
+        animFrame: 0,
+        animTimer: Math.random() * 400,
+        hp: props.hp,
+        maxHp: props.hp,
+        armorLevel: props.armor,
+        weaponLevel: props.weapon,
+        lastAttackTime: 0,
+        hitFlashUntil: 0,
+        invincibleUntil: 0,
+        targetId: null,
+        path: [],
+        isDead: false,
+        deathTimer: 0,
+        respawnAt: 0,
+        spawnX: pos.x,
+        spawnY: pos.y,
+        aggroRange: rm.regionId === 0 ? 3 : 4,
+        isRoamingMob: true,
+        roamWaitUntil: Date.now() + randomInt(1000, 4500),
+        regionId: rm.regionId,
+        mobSlotKey: rm.id,
         spawnGraceUntil: Date.now() + 500,
       });
     }
@@ -1049,6 +1091,9 @@ export class BrowserQuestEngine {
     for (const em of this.eliteMobs) {
       const def = this.assets.world.fieldElites.find((f) => f.id === em.eliteId);
       if (def) em.name = lang === 'ko' ? def.nameKo : def.nameEn;
+    }
+    for (const rm of this.roamingMobs) {
+      if (rm.mobKind) rm.name = MOB_LABELS[rm.mobKind][lang];
     }
     for (const npc of this.npcs) {
       if (npc.isStoryNpc) {
@@ -1839,7 +1884,6 @@ export class BrowserQuestEngine {
       this.lastAttackAt = now;
       this.playerInCombatUntil = now + 4000;
       this.audio.play(Math.random() < 0.5 ? 'hit1' : 'hit2');
-      this.audio.playPlink('kadan_slash', 0.4);
       this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#fef08a', now);
       this.activeVfxs.push({
         id: this.nextId('kadan-vfx'),
@@ -1911,6 +1955,27 @@ export class BrowserQuestEngine {
         });
         this.persistSave(true);
         this.emitHud();
+        return;
+      }
+
+      // Roaming field mob defeated -> drop small loot & schedule 35s respawn
+      if (victim.isRoamingMob) {
+        victim.respawnAt = now + 35_000;
+        const props = MOB_PROPERTIES[mobKind];
+        const dropEntries = Object.entries(props.drops) as Array<[ItemKind, number]>;
+        if (dropEntries.length > 0 && Math.random() < 0.4) {
+          const picked = dropEntries[0][0];
+          this.items.push({
+            id: this.nextId(`roam-drop-${picked}`),
+            kind: picked,
+            gridX: victim.gridX,
+            gridY: victim.gridY,
+            spawnedAt: now,
+            expiresAt: now + 30000,
+            droppedByPlayerKill: killedByLocalPlayer,
+          });
+        }
+        this.persistSave(false);
         return;
       }
 
@@ -2555,7 +2620,22 @@ export class BrowserQuestEngine {
     const py = this.player.gridY;
 
     for (const mob of this.allMobs) {
-      if (mob.isDead) continue;
+      if (mob.isDead) {
+        if (mob.isRoamingMob && mob.respawnAt > 0 && now >= mob.respawnAt) {
+          mob.isDead = false;
+          mob.isDyingAnim = false;
+          mob.hp = mob.maxHp;
+          mob.gridX = mob.spawnX;
+          mob.gridY = mob.spawnY;
+          mob.x = mob.spawnX * TILE_SIZE;
+          mob.y = mob.spawnY * TILE_SIZE;
+          mob.targetId = null;
+          mob.path = [];
+          mob.respawnAt = 0;
+          mob.roamWaitUntil = now + randomInt(1500, 4500);
+        }
+        continue;
+      }
 
       const props = MOB_PROPERTIES[mob.mobKind || 'rat'];
       const distPlayer = manhattan(mob.gridX, mob.gridY, px, py);
@@ -2567,7 +2647,7 @@ export class BrowserQuestEngine {
         const quote = this.lang === 'ko' ? mob.eliteQuoteKo : mob.eliteQuoteEn;
         if (quote) {
           this.pushBubble(mob.id, quote, now, 3800);
-          this.audio.playPlink('elite_alert', 0.45);
+          this.audio.playPlink('elite_alert', 0.3);
         }
       }
 
@@ -2580,7 +2660,7 @@ export class BrowserQuestEngine {
           mob.path = [];
           this.performAttack(mob, this.player, now);
           continue;
-        } else if (distPlayer <= 14) {
+        } else if (distPlayer <= (mob.isRoamingMob ? 8 : 14)) {
           this.stepActorToward(mob, px, py, props.moveSpeedTilesPerSec, dt);
           continue;
         } else {
@@ -2590,9 +2670,29 @@ export class BrowserQuestEngine {
       }
 
       if (mob.path.length > 0) {
-        this.followGridPath(mob, props.moveSpeedTilesPerSec * 0.65, dt);
-      } else if (mob.animState === 'walk') {
-        mob.animState = 'idle';
+        this.followGridPath(mob, props.moveSpeedTilesPerSec * 0.58, dt);
+      } else {
+        if (mob.animState === 'walk') {
+          mob.animState = 'idle';
+        }
+        // Roaming field mobs stroll peacefully around their home spawn
+        if (mob.isRoamingMob && (!mob.roamWaitUntil || now >= mob.roamWaitUntil)) {
+          mob.roamWaitUntil = now + randomInt(3200, 6500);
+          const rx = mob.spawnX + randomInt(-3, 3);
+          const ry = mob.spawnY + randomInt(-3, 3);
+          if (this.isWalkable(rx, ry)) {
+            mob.path = findGridPath(
+              this.width,
+              this.height,
+              (x, y) => !this.isWalkable(x, y),
+              mob.gridX,
+              mob.gridY,
+              rx,
+              ry,
+              60,
+            );
+          }
+        }
       }
     }
   }
@@ -2940,8 +3040,34 @@ export class BrowserQuestEngine {
       });
     }
 
+    // Ground-layer petals (cordon-sprites)
+    const petalsImg = this.assets.images.get('tree-petals');
+    if (petalsImg) {
+      for (const pr of world.props || []) {
+        if (pr.key !== 'petals') continue;
+        if (pr.x + 2 < minX || pr.x - 2 > maxX || pr.y + 2 < minY || pr.y - 2 > maxY) continue;
+        const sTiles = pr.scaleTiles || 2.2;
+        ctx.save();
+        ctx.globalAlpha = 0.78;
+        ctx.drawImage(
+          petalsImg,
+          0,
+          0,
+          petalsImg.width,
+          petalsImg.height,
+          (pr.x - sTiles * 0.5) * tilePx,
+          (pr.y - sTiles * 0.5) * tilePx,
+          sTiles * tilePx,
+          sTiles * tilePx,
+        );
+        ctx.restore();
+      }
+    }
+
     for (const pr of world.props || []) {
-      if (pr.x + 2 < minX || pr.x - 2 > maxX || pr.y + 1 < minY || pr.y - 3 > maxY) continue;
+      if (pr.key === 'petals') continue;
+      const sTiles = pr.scaleTiles || 3.0;
+      if (pr.x + sTiles < minX || pr.x - sTiles > maxX || pr.y + 1 < minY || pr.y - sTiles > maxY) continue;
       const tImg = this.assets.images.get(`tree-${pr.key}`);
       if (!tImg) continue;
       drawQueue.push({
@@ -2953,10 +3079,10 @@ export class BrowserQuestEngine {
             0,
             tImg.width,
             tImg.height,
-            (pr.x - 1) * tilePx,
-            (pr.y - 2) * tilePx,
-            3 * tilePx,
-            3 * tilePx,
+            (pr.x - sTiles * 0.5 + 0.5) * tilePx,
+            (pr.y - sTiles + 1) * tilePx,
+            sTiles * tilePx,
+            sTiles * tilePx,
           );
         },
       });
@@ -3255,6 +3381,30 @@ export class BrowserQuestEngine {
     }
 
     ctx.restore();
+
+    // Subtle biome pixel particles (snowflakes / embers / fireflies - zero fog overlay)
+    if (this.started) {
+      const pColor =
+        this.currentRegionId <= 1
+          ? 'rgba(240, 249, 255, 0.72)'
+          : this.currentRegionId === 2 || this.currentRegionId === 6 || this.currentRegionId === 8
+            ? 'rgba(253, 224, 71, 0.65)'
+            : 'rgba(110, 231, 183, 0.65)';
+      const pSize = Math.max(2, Math.round(this.zoom * 1.1));
+      ctx.save();
+      ctx.fillStyle = pColor;
+      for (let i = 0; i < 22; i++) {
+        const seed = i * 97.31;
+        const driftX = (seed * 13 + now * (0.015 + (i % 3) * 0.006)) % this.viewportW;
+        const driftY =
+          this.currentRegionId <= 1
+            ? (seed * 19 + now * (0.025 + (i % 4) * 0.008)) % this.viewportH
+            : (this.viewportH - ((seed * 19 + now * (0.018 + (i % 4) * 0.006)) % this.viewportH));
+        const sway = Math.sin(now / 700 + i) * 8;
+        ctx.fillRect(Math.round(driftX + sway), Math.round(driftY), pSize, pSize);
+      }
+      ctx.restore();
+    }
 
     // Off-screen Main Quest (!) Directional Arrow Indicator (screen space)
     const goalScrX = (obj.goalX + 0.5) * tilePx - camPxX;
