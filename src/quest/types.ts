@@ -490,6 +490,7 @@ export interface BossCutinBanner {
   title: string;
   quote: string;
   cutoutUrl: string;
+  variant?: 'intro' | 'defeat';
 }
 
 export interface StageClearBanner {

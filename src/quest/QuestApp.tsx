@@ -89,6 +89,7 @@ export const QuestApp: React.FC = () => {
           getHud: () => engine.getHudSnapshot(),
           setZoom: (z: number) => engine.setZoom(z),
           loadStage: (ep: number) => engine.selectAndPlayStage(ep),
+          advanceSeamless: (ep: number) => engine.advanceToStageSeamless(ep),
           teleportTo: (x: number, y: number) => engine.teleportTo(x, y),
           teleportToRegion: (rid: number) => {
             const wp = assets.world.waypoints.find((w) => w.regionId === rid);
@@ -99,6 +100,7 @@ export const QuestApp: React.FC = () => {
           triggerBlessingChoice: () => engine.triggerBlessingChoiceForTest(),
           triggerNpcDialog: () => engine.triggerNpcDialogForTest(),
           clearCurrentStage: () => engine.clearCurrentStageForTest(),
+          defeatBoss: () => engine.defeatCurrentBossForTest(),
         };
       })
       .catch((err: unknown) => {
@@ -223,7 +225,7 @@ export const QuestApp: React.FC = () => {
   }, []);
 
   const handleNextStage = useCallback((nextEp: number) => {
-    engineRef.current?.selectAndPlayStage(nextEp);
+    engineRef.current?.advanceToStageSeamless(nextEp);
   }, []);
 
   const handleReplayStage = useCallback((ep: number) => {
@@ -612,27 +614,34 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
-            {/* Boss Cut-in Overlay Banner */}
+            {/* Boss Cut-in Overlay Banner (Intro & Defeat Last Words) */}
             {hud.bossCutin && (
               <div
                 data-testid="quest-boss-cutin"
+                data-variant={hud.bossCutin.variant || 'intro'}
                 className="bq-parchment-sheet mx-auto flex w-full max-w-sm items-center gap-2.5 rounded-sm px-3 py-2"
               >
                 <div className="bq-npc-bust-frame h-12 w-12 shrink-0 overflow-hidden">
                   <img
                     src={hud.bossCutin.cutoutUrl}
                     alt={hud.bossCutin.name}
-                    className="h-full w-full object-cover object-top"
+                    className={`h-full w-full object-cover object-top ${
+                      hud.bossCutin.variant === 'defeat' ? 'grayscale-[45%] brightness-90' : ''
+                    }`}
                   />
                 </div>
                 <div className="min-w-0 flex-1 text-left">
-                  <div className="text-[10px] font-black uppercase text-[#991b1b]">
+                  <div
+                    className={`text-[10px] font-black uppercase ${
+                      hud.bossCutin.variant === 'defeat' ? 'text-[#b45309]' : 'text-[#991b1b]'
+                    }`}
+                  >
                     {hud.bossCutin.title}
                   </div>
                   <div className="bq-text-gold truncate text-sm font-extrabold">
                     {hud.bossCutin.name}
                   </div>
-                  <div className="truncate text-[11px] font-bold text-[#231f1a]">
+                  <div className="text-[11px] font-bold leading-snug text-[#231f1a]">
                     “{hud.bossCutin.quote}”
                   </div>
                 </div>

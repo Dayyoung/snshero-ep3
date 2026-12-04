@@ -3170,3 +3170,13 @@
 - **검증 및 빌드**:
   - `npx tsc --noEmit` 및 `npm run build` 성공 (exit `0`).
   - 데스크톱(`1280×800`, `ko`/`en`) & 모바일(`390×844`, `ko`/`en`) Playwright E2E 전수 통과: `EP 0/4/8` 단독, `EP 9/12` 셀리아, `EP 13` 셀리아+이그니스, 필드 정예 조우 시 그림리 동적 참전 및 이탈 전수 확인 완료.
+
+---
+## [2026-12-04 13:16 KST] `/quest` 보스 격파 최후의 말 연출(2.4초 대기) & 에피소드 전환 도보 심리스 이동 개선
+- **보스 격파 최후의 말 & 2.4초 대기 연출 ([types.ts](src/quest/types.ts), [engine.ts](src/quest/engine.ts), [QuestApp.tsx](src/quest/QuestApp.tsx), [i18n.ts](src/quest/i18n.ts))**:
+  - 마지막 웨이브 보스 처치 시 즉시 승리 모달로 넘어가지 않고 `pendingStageClearAt`으로 **2.4초 대기 시간**을 부여, 보스의 `defeat` 컷인 배너(`bossDefeatTitle`·어두워진 컷아웃·패배 대사 `getBossDefeatQuote`)와 필드 말풍선을 함께 노출한 뒤 `completeStage()`를 호출하도록 개선 (`AUTO`도 대기 중 일시 정지).
+- **에피소드 전환 시 즉시 텔레포트 제거 → 직접 도보 이동 (`advanceToStageSeamless`)**:
+  - 승리 모달에서 `다음 퀘스트(!) 추적` 클릭 시 `selectAndPlayStage` 대신 `advanceToStageSeamless(nextEp)`를 호출해 `teleportPlayer = false`로 전환: 카단은 현재 필드 위치에 그대로 서 있으며, 열린 관문과 황금 `(!)` 길안내 마커/전체 지도 경로를 따라 직접 걸어서(또는 `AUTO` 이동으로) 다음 에피소드 지역까지 심리스하게 이동하도록 개선 (`nextEpisodeWalkToast` 안내 추가; 챕터 목록 빠른 이동은 기존 `selectAndPlayStage` 유지).
+- **검증 및 빌드**:
+  - `npx tsc --noEmit` 및 `npm run build` 성공 (exit `0`).
+  - 데스크톱(`1280×800`, `ko`/`en`) & 모바일(`390×844`, `ko`/`en`) Playwright E2E 전수 통과: 보스 처치 직후 `bossDefeatPending === true` 및 `data-variant="defeat"` 배너 선행 노출 → 2.4초 후 승리 모달 등장 → `EP 4` 전환 후 좌표 텔레포트 없이 `Region 0`에서 동쪽 관문으로 도보 이동 및 전체 지도 경로 표시 검증 완료.

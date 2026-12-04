@@ -48,6 +48,8 @@ export interface QuestUIStrings {
   coopSolo: string;
   waveProgress: string;
   bossLabel: string;
+  bossDefeatTitle: string;
+  nextEpisodeWalkToast: string;
   storyNpcHint: string;
   storyNpcDone: string;
   statsKills: string;
@@ -147,6 +149,8 @@ const EN_STRINGS: QuestUIStrings = {
   coopSolo: 'SOLO',
   waveProgress: 'Wave',
   bossLabel: 'BOSS',
+  bossDefeatTitle: 'BOSS DEFEATED · LAST WORDS',
+  nextEpisodeWalkToast: 'EP {ep} unlocked! Walk toward the gold (!) marker.',
   storyNpcHint: 'Tap (!) NPC to advance story',
   storyNpcDone: 'Story ✓',
   statsKills: 'Kills',
@@ -249,6 +253,8 @@ const KO_STRINGS: QuestUIStrings = {
   coopSolo: '솔로',
   waveProgress: '웨이브',
   bossLabel: '보스',
+  bossDefeatTitle: '보스 격파 · 최후의 말',
+  nextEpisodeWalkToast: 'EP {ep} 해금! 황금 (!) 방향을 따라 걸어 이동하세요.',
   storyNpcHint: '(!) NPC 터치로 퀘스트 진행',
   storyNpcDone: '스토리 ✓',
   statsKills: '처치',

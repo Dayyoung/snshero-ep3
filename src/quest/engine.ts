@@ -178,6 +178,8 @@ export class BrowserQuestEngine {
   private stageClearBanner: StageClearBanner | null = null;
   private bossCutin: BossCutinBanner | null = null;
   private bossCutinTimer = 0;
+  private pendingStageClearAt = 0;
+  private lastBossDefeatInfo: { name: string; cutoutUrl: string } | null = null;
   private relicBonuses: RelicBonusTotals = { atkBonus: 0, hpBonus: 0, speedBonus: 0, defBonusPct: 0 };
 
   // Real-time Co-op
@@ -821,6 +823,8 @@ export class BrowserQuestEngine {
     this.stageClearBanner = null;
     this.bossCutin = null;
     this.bossCutinTimer = 0;
+    this.pendingStageClearAt = 0;
+    this.lastBossDefeatInfo = null;
     this.activeChoice = null;
     this.pendingLootChoice = null;
     this.activeNpcId = null;
@@ -918,7 +922,7 @@ export class BrowserQuestEngine {
 
     const wp = stage.worldPos;
     let slotCounter = 0;
-    let waveBossSpec: { name: string; title: string; quote: string; cutoutUrl: string } | null = null;
+    let waveBossSpec: BossCutinBanner | null = null;
 
     for (const spec of wave.mobs) {
       for (let i = 0; i < spec.count; i++) {
@@ -985,6 +989,16 @@ export class BrowserQuestEngine {
             title: this.lang === 'ko' ? spec.bossTitleKo || '' : spec.bossTitleEn || '',
             quote: this.lang === 'ko' ? spec.bossQuoteKo || '' : spec.bossQuoteEn || '',
             cutoutUrl: spec.bossCutoutUrl,
+            variant: 'intro',
+          };
+          this.lastBossDefeatInfo = {
+            name: mobName,
+            cutoutUrl: spec.bossCutoutUrl,
+          };
+        } else if (spec.isBoss && !this.lastBossDefeatInfo) {
+          this.lastBossDefeatInfo = {
+            name: mobName,
+            cutoutUrl: spec.bossCutoutUrl || stage.victoryPortraitUrl,
           };
         }
         slotCounter += 1;
@@ -1059,6 +1073,21 @@ export class BrowserQuestEngine {
     this.loadStage(episode, true, true);
   }
 
+  public advanceToStageSeamless(episode: number): void {
+    this.audio.unlock();
+    this.started = true;
+    this.loadStage(episode, true, false);
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.isDead = false;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    const strings = getQuestStrings(this.lang);
+    this.showToast(strings.nextEpisodeWalkToast.replace('{ep}', String(this.currentStageDef.episode)));
+    this.persistSave(true);
+    this.emitHud();
+  }
+
   public fastTravelToRegion(regionId: number): void {
     const reg = this.assets.world.regions.find((r) => r.id === regionId);
     if (!reg) return;
@@ -1109,6 +1138,8 @@ export class BrowserQuestEngine {
     this.hasSaveOnBoot = false;
     this.debugUnlockAllCompanions = false;
     this.grimliAssistUntil = 0;
+    this.pendingStageClearAt = 0;
+    this.lastBossDefeatInfo = null;
     this.relicBonuses = computeRelicBonuses([]);
     this.player.weaponId = this.save.weapon;
     this.player.spriteId = this.save.armor;
@@ -1357,6 +1388,26 @@ export class BrowserQuestEngine {
       m.isDead = true;
     }
     this.completeStage(now);
+  }
+
+  public defeatCurrentBossForTest(): void {
+    if (!this.started) this.startGame();
+    const now = Date.now();
+    const lastWaveIdx = Math.max(0, this.currentStageDef.waves.length - 1);
+    if (this.currentWaveIndex !== lastWaveIdx || this.questMobs.length === 0) {
+      this.spawnWave(lastWaveIdx);
+    }
+    const alive = this.questMobs.filter((m) => !m.isDead);
+    for (let i = 0; i < alive.length; i++) {
+      const m = alive[i];
+      if (i < alive.length - 1) {
+        m.hp = 0;
+        m.isDead = true;
+      } else {
+        m.hp = 0;
+        this.handleDeath(m, true, now);
+      }
+    }
   }
 
   private openBlessingChoice(): void {
@@ -2055,7 +2106,7 @@ export class BrowserQuestEngine {
         }
       }
 
-      if (aliveRemaining === 0 && !this.stageCleared) {
+      if (aliveRemaining === 0 && !this.stageCleared && this.pendingStageClearAt === 0) {
         const nextWave = this.currentWaveIndex + 1;
         if (nextWave < this.currentStageDef.waves.length) {
           this.spawnWave(nextWave);
@@ -2068,13 +2119,65 @@ export class BrowserQuestEngine {
             this.openBlessingChoice();
           }
         } else {
-          this.completeStage(now);
+          const strings = getQuestStrings(this.lang);
+          const defeatQuote = this.getBossDefeatQuote(this.currentStageDef);
+          const bossName = this.lastBossDefeatInfo?.name || victim.name;
+          const cutoutUrl =
+            this.lastBossDefeatInfo?.cutoutUrl ||
+            victim.bossCutoutUrl ||
+            this.currentStageDef.victoryPortraitUrl;
+          this.pendingStageClearAt = now + 2400;
+          this.bossCutin = {
+            name: bossName,
+            title: strings.bossDefeatTitle,
+            quote: defeatQuote,
+            cutoutUrl,
+            variant: 'defeat',
+          };
+          this.bossCutinTimer = 2600;
+          this.pushBubble(victim.id, defeatQuote, now, 2400);
+          this.emitHud();
         }
       } else if (killedByLocalPlayer && this.save.totalKills > 0 && this.save.totalKills % 5 === 0 && !this.activeChoice) {
         this.openBlessingChoice();
       }
       this.persistSave(true);
     }
+  }
+
+  private getBossDefeatQuote(stage: StoryStageDef): string {
+    const ko = this.lang === 'ko';
+    if (stage.episode === 0) {
+      return ko
+        ? '삐빅— 기초 수련 완료! 진정한 별의 길로 나아가라!'
+        : 'Beep— Basic training complete! Step forth onto the path of stars!';
+    }
+    if (stage.episode === 38) {
+      return ko
+        ? '크아악… 내 심연의 왕관이… 별의 호흡 앞에 산산이 부서지는구나…!'
+        : 'Argh… My abyssal crown… shatters before the Star-Breathing…!';
+    }
+    if (stage.episode === 40) {
+      return ko
+        ? '하하하! 훌륭하다 카단! 이제 네가 여는 새벽이 곧 세상의 희망이다!'
+        : 'Hahaha! Splendid, Kadan! The dawn you usher in is the realm’s true hope!';
+    }
+    const poolKo = [
+      '크윽… 네 별의 검기가 이토록 날카로울 줄은… 물러설 수밖에 없군!',
+      '믿을 수 없어… 아직 풋내기에 불과할 텐데… 이 패배를 잊지 않겠다!',
+      '이 힘은… 엘윈마을의 전설이 정말 살아 있었단 말인가…!',
+      '큭… 오늘은 여기까지다! 하지만 심연의 그림자는 결코 사라지지 않는다!',
+      '단숨에 꿰뚫렸군… 지나가라, 그 각오라면 다음 관문도 버틸 수 있겠지…',
+    ];
+    const poolEn = [
+      'Gah… To think your Star-Breathing blade cuts this deep… I must retreat!',
+      'Impossible… How can a wanderer wield such resolve?! I won’t forget this!',
+      'This radiance… The legend of Elwin Village truly lives on…!',
+      'Tch… Enough for today! Yet the abyssal shadow will never truly fade!',
+      'Pierced clean through… Pass on, then—such resolve may survive what lies ahead…',
+    ];
+    const idx = stage.episode % poolKo.length;
+    return ko ? poolKo[idx] : poolEn[idx];
   }
 
   private completeStage(now: number): void {
@@ -2322,6 +2425,11 @@ export class BrowserQuestEngine {
       this.bossCutinTimer -= dt * 1000;
       if (this.bossCutinTimer <= 0) this.bossCutin = null;
     }
+    if (this.pendingStageClearAt > 0 && now >= this.pendingStageClearAt && !this.stageCleared) {
+      this.pendingStageClearAt = 0;
+      this.completeStage(now);
+      return;
+    }
 
     this.items = this.items.filter((it) => it.expiresAt === null || it.expiresAt > now);
     this.activeVfxs = this.activeVfxs.filter((v) => now - v.createdAt < v.durationMs);
@@ -2436,7 +2544,7 @@ export class BrowserQuestEngine {
   }
 
   private runAutoPlayAI(now: number): void {
-    if (!this.autoPlay) return;
+    if (!this.autoPlay || this.pendingStageClearAt > 0) return;
 
     if (this.player.gridX !== this.lastAutoPos.x || this.player.gridY !== this.lastAutoPos.y) {
       this.lastAutoPos = { x: this.player.gridX, y: this.player.gridY, since: now };
@@ -3727,6 +3835,8 @@ export class BrowserQuestEngine {
       waveTotal: this.currentStageDef.waves.length,
       storyNpcTalked: this.storyNpcTalked,
       stageCleared: this.stageCleared,
+      bossDefeatPending: this.pendingStageClearAt > 0,
+      bossCutin: this.bossCutin,
       autoObjective: { en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
       activeChoice: this.activeChoice ? { id: this.activeChoice.id, kind: this.activeChoice.kind } : null,
       player: {
