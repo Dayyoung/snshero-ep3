@@ -2,6 +2,26 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 11:22 KST] [SNSHero 퀘스트 (/quest.html) 기존 고품질 리소스 재활용 + 5개 오픈소스(픽셀아트/VFX/SFX) · 기존 OST BGM 전면 교체]
+- **개선 및 리소스 교체 내역**:
+  1. **자체 생성 저품질 도트·사인파 비프 BGM 전면 폐기**: 직전 커밋에서 생성했던 `public/quest-assets/openworld/`, `scripts/generate-snshero-openworld-assets.py` 및 Web Audio 사인파 BGM을 모두 삭제했습니다.
+  2. **기존 BrowserQuest & SNSHero 검증 리소스 재활용**:
+     - [assets.ts](file:///Users/dayyoung/project/snshero/src/quest/assets.ts) · [QuestSpriteIcon.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestSpriteIcon.tsx) · [quest.css](file:///Users/dayyoung/project/snshero/src/quest/quest.css): 기존 `public/quest-assets/img/1/` (`tilesheet.png`, `wood.png`, 갑옷 7종·무기 7종·NPC 16종·몹 13종·아이템 아이콘), `public/quest-assets/img/story/mobs/*.png`, `public/quest-assets/audio/sounds/*.mp3` 17종, 상반신 고화질 컷아웃(`/hs-assets/upper-hd/*`, `/hs-assets/bosses/cutouts/*`)을 재활용해 화풍 일관성과 완성도를 복원했습니다.
+     - 동행 동료 3인(`셀리아`=`clotharmor`+`bluesword`, `이그니스`=`redarmor`+`redsword`, `그림리`=`platearmor`+`axe`)을 기존 다방향 캐릭터·무기 스프라이트로 조합해 카단과 동일한 퀄리티의 1열 체인 추종을 구현했습니다.
+  3. **5개 오픈소스 저장소 리소스 통합** ([fetch-quest-opensource-assets.mjs](file:///Users/dayyoung/project/snshero/scripts/fetch-quest-opensource-assets.mjs)):
+     - **`HoangLong256/pixel-buildings` (CC0)**: 9개 지역 랜드마크 건물 11종(`public/quest-assets/vendor/buildings/ch0_cabin..ch8_citadel.png`)을 정면 프레임으로 크롭·적용하고 Y-정렬 렌더링 구현.
+     - **`doficia/project-cordon-sprites` (CC0)**: 설원 소나무·자작나무·야자수·버드나무 등 자연 오브젝트 6종(`public/quest-assets/vendor/cordon/*.png`) 적용.
+     - **`SpriteCook/spritecook-free-game-assets` (CC0)**: 스펠 아이콘 세트 4종(`public/quest-assets/vendor/spritecook/*.png`) 적용.
+     - **`patch-gg/pixelfx` (MIT)**: 실제 `pixelfx` 엔진으로 4종 스킬 VFX 스프라이트시트(`celia_gust` 60프레임 `nature/tornado`, `ignis_flame` 36프레임 `fire/fireball`, `grimli_axe` 58프레임 `melee/heavy-cleave`, `kadan_slash` 24프레임 `melee/sword-slash`) 및 `pixelfx_meta.json`을 `public/quest-assets/vendor/pixelfx/`에 베이킹 적용.
+     - **`maximilianfeix/plinkfx` (CC0)**: [src/quest/plinkfx/](file:///Users/dayyoung/project/snshero/src/quest/plinkfx/presets.ts) (`types.ts`, `synth.ts`, `play.ts`, `presets.ts`) 통합으로 동료 스킬·관문 해금·동료 합류·정예 조우 Web Audio SFX 적용.
+  4. **기존 SNSHero OST 배경음악 적용** ([audio.ts](file:///Users/dayyoung/project/snshero/src/quest/audio.ts)): `/hs-assets/snshero-audio/bgm/` 5곡(`tavern_hub.mp3`, `collection.mp3`, `mulligan.mp3`, `duel_1.mp3`, `duel_2.mp3`)을 지역(`zone`)에 맞춰 자동 전환·루프 재생하도록 교체.
+  5. **기존 `tilesheet.png` 기반 192×144 심리스 오픈월드 맵 재구축** ([build-quest-openworld-map.py](file:///Users/dayyoung/project/snshero/scripts/build-quest-openworld-map.py), [snshero_world.json](file:///Users/dayyoung/project/snshero/public/quest-assets/maps/snshero_world.json)): `world_client.json`에서 검증된 BrowserQuest 실제 타일 ID + 11개 건물 + 72그루 나무 + 8개 관문 + 18기 정예 + 27개 보물상자 배치 및 BFS 연결성 검증.
+- **빌드 및 E2E 검증 결과**:
+  - `npx tsc --noEmit && npm run build` 통과 (`exit 0`, `dist/assets/quest-*.js` 248.61 kB).
+  - Playwright E2E 전수 통과 (`ko`/`en`, 데스크톱 `1280×800` & 모바일 `390×844`):
+    - 콘솔/런타임 에러 0건, 삭제된 `openworld/` 요청 0건, 모든 `img/1/*`·`vendor/*` 리소스 HTTP 200 확인.
+    - 전체 지도, `EP 0` 클리어 후 관문 1 해금 및 `Region 0 → Region 1` 도보 통과, 3인 동료 1열 체인 및 `pixelfx` 스킬 전투, 필드 정예 대사, 보물상자 개봉, `AUTO` 모드, 모바일 `390×844` 오버플로 0건 및 `44×44px+` 터치 타깃 검증 완료.
+
 ## [2026-12-04 11:03 KST] [SNSHero 퀘스트 (/quest.html) 16/32비트 도트 픽셀아트 심리스 2D 오픈월드 액션 RPG 전면 재구축]
 - **의도서 기반 전면 재구축 내역** ([quest-snshero-openworld.md](file:///Users/dayyoung/project/snshero/docs/intent/quest-snshero-openworld.md)):
   1. **SNSHero 전용 신규 16/32비트 도트 픽셀아트 & 192×144 심리스 대륙 맵 생성** ([generate-snshero-openworld-assets.py](file:///Users/dayyoung/project/snshero/scripts/generate-snshero-openworld-assets.py)):

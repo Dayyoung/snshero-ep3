@@ -90,6 +90,7 @@ const COMPANION_ORDER: Array<{
   nameKo: string;
   nameEn: string;
   spriteId: string;
+  weaponId: WeaponKind;
   cooldownMs: number;
   skillVfx: CompanionActor['skillVfx'];
   atkBonus: number;
@@ -100,9 +101,10 @@ const COMPANION_ORDER: Array<{
     unlockStage: 4,
     nameKo: '셀리아',
     nameEn: 'Celia',
-    spriteId: 'companion_celia',
+    spriteId: 'clotharmor',
+    weaponId: 'bluesword',
     cooldownMs: 2100,
-    skillVfx: 'vfx_celia_gust',
+    skillVfx: 'celia_gust',
     atkBonus: 2,
     color: '#34d399',
   },
@@ -111,9 +113,10 @@ const COMPANION_ORDER: Array<{
     unlockStage: 5,
     nameKo: '이그니스',
     nameEn: 'Ignis',
-    spriteId: 'companion_ignis',
+    spriteId: 'redarmor',
+    weaponId: 'redsword',
     cooldownMs: 2500,
-    skillVfx: 'vfx_ignis_flame',
+    skillVfx: 'ignis_flame',
     atkBonus: 3,
     color: '#fb923c',
   },
@@ -122,9 +125,10 @@ const COMPANION_ORDER: Array<{
     unlockStage: 6,
     nameKo: '그림리',
     nameEn: 'Grimli',
-    spriteId: 'companion_grimli',
+    spriteId: 'platearmor',
+    weaponId: 'axe',
     cooldownMs: 2900,
-    skillVfx: 'vfx_grimli_axe',
+    skillVfx: 'grimli_axe',
     atkBonus: 5,
     color: '#facc15',
   },
@@ -528,6 +532,7 @@ export class BrowserQuestEngine {
         nameKo: def.nameKo,
         nameEn: def.nameEn,
         spriteId: def.spriteId,
+        weaponId: def.weaponId,
         x: cx,
         y: cy,
         gridX: Math.round(cx / TILE_SIZE),
@@ -545,6 +550,7 @@ export class BrowserQuestEngine {
       if (announceNew && !prevIds.has(def.id)) {
         const cName = this.lang === 'ko' ? def.nameKo : def.nameEn;
         this.showToast(strings.companionJoinedToast.replace('{name}', cName));
+        this.audio.playPlink('companion_join', 0.65);
       }
     }
     this.companions = nextList;
@@ -665,16 +671,16 @@ export class BrowserQuestEngine {
       comp.animFrame = 0;
       comp.animTimer = 0;
 
-      // Spawn skill pixel VFX
+      // Spawn patch-gg/pixelfx skill VFX + CC0 plinkfx sound
       this.activeVfxs.push({
         id: this.nextId('vfx'),
         vfxId: comp.skillVfx,
-        x: primaryTarget.x - 8,
-        y: primaryTarget.y - 8,
+        x: primaryTarget.x + 8,
+        y: primaryTarget.y + 8,
         createdAt: now,
-        durationMs: 420,
-        frames: 6,
+        durationMs: 480,
       });
+      this.audio.playPlink(comp.skillVfx, 0.55);
 
       const baseDmg = Math.max(
         3,
@@ -1833,15 +1839,15 @@ export class BrowserQuestEngine {
       this.lastAttackAt = now;
       this.playerInCombatUntil = now + 4000;
       this.audio.play(Math.random() < 0.5 ? 'hit1' : 'hit2');
+      this.audio.playPlink('kadan_slash', 0.4);
       this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#fef08a', now);
       this.activeVfxs.push({
         id: this.nextId('kadan-vfx'),
-        vfxId: 'vfx_kadan_slash',
-        x: target.x - 8,
-        y: target.y - 8,
+        vfxId: 'kadan_slash',
+        x: target.x + 8,
+        y: target.y + 8,
         createdAt: now,
-        durationMs: 260,
-        frames: 4,
+        durationMs: 320,
       });
       if (target.kind === 'mob') {
         if (!target.targetId) target.targetId = attacker.id;
@@ -1978,6 +1984,9 @@ export class BrowserQuestEngine {
     const newlyOpenedGate = this.assets.world.gates.find(
       (g) => prevUnlocked < g.unlockAtEpisode && this.save.highestUnlockedStage >= g.unlockAtEpisode,
     );
+    if (newlyOpenedGate) {
+      this.audio.playPlink('gate_open', 0.65);
+    }
     this.syncCompanions(true);
 
     // Upgrade gear to chapter recommended tier
@@ -2558,6 +2567,7 @@ export class BrowserQuestEngine {
         const quote = this.lang === 'ko' ? mob.eliteQuoteKo : mob.eliteQuoteEn;
         if (quote) {
           this.pushBubble(mob.id, quote, now, 3800);
+          this.audio.playPlink('elite_alert', 0.45);
         }
       }
 
@@ -2786,26 +2796,34 @@ export class BrowserQuestEngine {
       }
     }
 
-    // Draw Sealed Gates (animated rune barrier tid 8..10)
-    const gateAnimFrame = Math.floor(now / 220) % 3;
-    const gateTileId = 7 + gateAnimFrame; // 0-based for tid 8..10
-    const gsx = (gateTileId % tilesetCols) * TILE_SIZE;
-    const gsy = Math.floor(gateTileId / tilesetCols) * TILE_SIZE;
+    // Draw Sealed Gates (pulsing crimson/gold rune barrier)
+    const gatePulse = 0.45 + Math.sin(now / 190) * 0.18;
     for (const gate of world.gates) {
       if (this.isGateUnlocked(gate)) continue;
       for (const [gx, gy] of gate.tiles) {
         if (gx < minX || gx > maxX || gy < minY || gy > maxY) continue;
-        ctx.drawImage(
-          tilesheet,
-          gsx,
-          gsy,
-          TILE_SIZE,
-          TILE_SIZE,
-          gx * tilePx,
-          gy * tilePx,
-          Math.ceil(tilePx),
-          Math.ceil(tilePx),
-        );
+        const px = gx * tilePx;
+        const py = gy * tilePx;
+        ctx.fillStyle = `rgba(185, 28, 28, ${gatePulse.toFixed(2)})`;
+        ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+        ctx.lineWidth = Math.max(1, this.zoom * 0.7);
+        ctx.strokeRect(px + 1, py + 1, Math.ceil(tilePx) - 2, Math.ceil(tilePx) - 2);
+      }
+      const centerTile = gate.tiles[Math.floor(gate.tiles.length / 2)];
+      if (centerTile && centerTile[0] >= minX && centerTile[0] <= maxX && centerTile[1] >= minY && centerTile[1] <= maxY) {
+        ctx.save();
+        ctx.font = `900 ${Math.max(10, Math.round(6 * this.zoom))}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#111827';
+        const lbl = `EP ${gate.unlockAtEpisode}`;
+        const lx = (centerTile[0] + 0.5) * tilePx;
+        const ly = (centerTile[1] + 0.5) * tilePx;
+        ctx.strokeText(lbl, lx, ly);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(lbl, lx, ly);
+        ctx.restore();
       }
     }
 
@@ -2843,13 +2861,12 @@ export class BrowserQuestEngine {
     }
 
     // World & Stage Chests
-    const chestClosedImg = this.assets.images.get('chest');
-    const chestOpenImg = this.assets.images.get('chest_open');
+    const chestImg = this.assets.images.get('chest');
     for (const chest of this.chests) {
+      if (chest.opened) continue;
       if (chest.gridX < minX || chest.gridX > maxX || chest.gridY < minY || chest.gridY > maxY) continue;
-      const img = chest.opened ? chestOpenImg : chestClosedImg;
-      if (img) {
-        ctx.drawImage(img, 0, 0, 16, 16, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
+      if (chestImg) {
+        ctx.drawImage(chestImg, 0, 0, 16, 16, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
       }
     }
 
@@ -2859,8 +2876,15 @@ export class BrowserQuestEngine {
     for (const item of this.items) {
       const sprName = getItemSpriteName(item.kind);
       const itemImg = this.assets.images.get(sprName);
+      const meta = this.assets.sprites[sprName];
+      const w = meta?.width || 16;
+      const h = meta?.height || 16;
+      const ox = (meta?.offset_x || 0) * this.zoom;
+      const oy = (meta?.offset_y || 0) * this.zoom;
+      const dx = item.gridX * tilePx + ox;
+      const dy = item.gridY * tilePx + oy;
       if (itemImg) {
-        ctx.drawImage(itemImg, 0, 0, 16, 16, item.gridX * tilePx, item.gridY * tilePx, tilePx, tilePx);
+        ctx.drawImage(itemImg, 0, 0, w, h, dx, dy, w * this.zoom, h * this.zoom);
       }
       if (sparksImg) {
         ctx.drawImage(
@@ -2877,7 +2901,7 @@ export class BrowserQuestEngine {
       }
     }
 
-    // Collect visible actors sorted by Y
+    // Collect Y-sorted drawables: Landmarks (pixel-buildings), Props (cordon trees) & Actors
     type CompanionRenderable = CompanionActor & { kind: 'companion' };
     type RenderableActor = CharacterActor | CompanionRenderable;
     const visibleActors: RenderableActor[] = [
@@ -2888,7 +2912,55 @@ export class BrowserQuestEngine {
       ...this.allMobs,
     ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim));
 
-    visibleActors.sort((a, b2) => a.y - b2.y);
+    interface YDrawEntry {
+      sortY: number;
+      draw: () => void;
+    }
+    const drawQueue: YDrawEntry[] = [];
+
+    for (const lm of world.landmarks || []) {
+      if (lm.x + lm.wTiles < minX || lm.x > maxX || lm.y + lm.hTiles < minY || lm.y > maxY) continue;
+      const bImg = this.assets.images.get(`bldg-${lm.key}`);
+      if (!bImg) continue;
+      drawQueue.push({
+        sortY: (lm.y + lm.hTiles * 0.72) * TILE_SIZE,
+        draw: () => {
+          ctx.drawImage(
+            bImg,
+            0,
+            0,
+            bImg.width,
+            bImg.height,
+            lm.x * tilePx,
+            lm.y * tilePx,
+            lm.wTiles * tilePx,
+            lm.hTiles * tilePx,
+          );
+        },
+      });
+    }
+
+    for (const pr of world.props || []) {
+      if (pr.x + 2 < minX || pr.x - 2 > maxX || pr.y + 1 < minY || pr.y - 3 > maxY) continue;
+      const tImg = this.assets.images.get(`tree-${pr.key}`);
+      if (!tImg) continue;
+      drawQueue.push({
+        sortY: (pr.y + 0.6) * TILE_SIZE,
+        draw: () => {
+          ctx.drawImage(
+            tImg,
+            0,
+            0,
+            tImg.width,
+            tImg.height,
+            (pr.x - 1) * tilePx,
+            (pr.y - 2) * tilePx,
+            3 * tilePx,
+            3 * tilePx,
+          );
+        },
+      });
+    }
 
     const shadowImg = this.assets.images.get('shadow16');
     const deathImg = this.assets.images.get('death');
@@ -2896,185 +2968,194 @@ export class BrowserQuestEngine {
     const questDoneImg = this.assets.images.get('npc-quest-done');
 
     for (const actor of visibleActors) {
-      const px = actor.x * this.zoom;
-      const py = actor.y * this.zoom;
+      drawQueue.push({
+        sortY: actor.y + TILE_SIZE * 0.5,
+        draw: () => {
+          const px = actor.x * this.zoom;
+          const py = actor.y * this.zoom;
 
-      if ('isDyingAnim' in actor && actor.isDyingAnim && deathImg) {
-        const df = Math.min(5, Math.floor((actor.dyingAnimTimer || 0) / 100));
-        ctx.drawImage(
-          deathImg,
-          df * 24,
-          0,
-          24,
-          24,
-          px - 4 * this.zoom,
-          py - 4 * this.zoom,
-          24 * this.zoom,
-          24 * this.zoom,
-        );
-        continue;
-      }
-
-      const meta = this.assets.sprites[actor.spriteId];
-      const img = this.assets.images.get(actor.spriteId);
-      if (!meta || !img) continue;
-
-      const animName = this.getAnimName(actor);
-      const anim = meta.animations[animName] || meta.animations.idle_down;
-      if (!anim) continue;
-
-      const frameIdx = actor.animFrame % Math.max(1, anim.length);
-      const sx = frameIdx * meta.width;
-      const sy = anim.row * meta.height;
-      const ox = (meta.offset_x || 0) * this.zoom;
-      const oy = (meta.offset_y || 0) * this.zoom;
-
-      ctx.save();
-      if ('invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0) {
-        ctx.globalAlpha = 0.75;
-      }
-
-      if (actor.orientation === 'left') {
-        ctx.translate(px + tilePx, py);
-        ctx.scale(-1, 1);
-      } else {
-        ctx.translate(px, py);
-      }
-
-      if (shadowImg) {
-        ctx.drawImage(shadowImg, 0, 0, 16, 16, 0, 6 * this.zoom, 16 * this.zoom, 16 * this.zoom);
-      }
-
-      if ('hitFlashUntil' in actor && actor.hitFlashUntil > now) {
-        ctx.filter = 'brightness(2.2) saturate(1.4)';
-      }
-
-      ctx.drawImage(
-        img,
-        sx,
-        sy,
-        meta.width,
-        meta.height,
-        ox,
-        oy,
-        meta.width * this.zoom,
-        meta.height * this.zoom,
-      );
-
-      if ('weaponId' in actor && actor.weaponId && !actor.isDead) {
-        const wMeta = this.assets.sprites[actor.weaponId];
-        const wImg = this.assets.images.get(actor.weaponId);
-        if (wMeta && wImg) {
-          const wAnim = wMeta.animations[animName] || wMeta.animations.idle_down;
-          if (wAnim) {
-            const wFrame = frameIdx % Math.max(1, wAnim.length);
+          if ('isDyingAnim' in actor && actor.isDyingAnim && deathImg) {
+            const df = Math.min(5, Math.floor((actor.dyingAnimTimer || 0) / 100));
             ctx.drawImage(
-              wImg,
-              wFrame * wMeta.width,
-              wAnim.row * wMeta.height,
-              wMeta.width,
-              wMeta.height,
-              (wMeta.offset_x || 0) * this.zoom,
-              (wMeta.offset_y || 0) * this.zoom,
-              wMeta.width * this.zoom,
-              wMeta.height * this.zoom,
+              deathImg,
+              df * 24,
+              0,
+              24,
+              24,
+              px - 4 * this.zoom,
+              py - 4 * this.zoom,
+              24 * this.zoom,
+              24 * this.zoom,
             );
+            return;
           }
-        }
-      }
-      ctx.restore();
 
-      if (actor.kind !== 'companion' && this.player.targetId === actor.id) {
-        ctx.save();
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = Math.max(1.5, this.zoom * 0.9);
-        ctx.beginPath();
-        ctx.ellipse(px + tilePx / 2, py + tilePx * 0.85, tilePx * 0.48, tilePx * 0.24, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
+          const meta = this.assets.sprites[actor.spriteId];
+          const img = this.assets.images.get(actor.spriteId);
+          if (!meta || !img) return;
 
-      if (
-        actor.kind === 'mob' &&
-        (actor.hp < actor.maxHp || actor.isStageBoss || actor.isFieldElite || this.player.targetId === actor.id)
-      ) {
-        const bw = actor.isStageBoss ? tilePx * 2.3 : actor.isFieldElite ? tilePx * 1.7 : tilePx * 1.25;
-        const bh = Math.max(3, Math.round(2.5 * this.zoom));
-        const bx = px + tilePx / 2 - bw / 2;
-        const by = py + oy - bh - 3;
-        ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-        ctx.fillStyle = actor.isStageBoss ? '#f59e0b' : actor.isFieldElite ? '#c084fc' : '#ef4444';
-        ctx.fillRect(bx, by, bw * Math.max(0, actor.hp / actor.maxHp), bh);
-      }
+          const animName = this.getAnimName(actor);
+          const anim = meta.animations[animName] || meta.animations.idle_down;
+          if (!anim) return;
 
-      // Draw Nameplates
-      const showName =
-        actor.kind === 'companion' || actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite;
-      if (showName) {
-        ctx.save();
-        const fontSize = Math.max(10, Math.round(6.2 * this.zoom));
-        ctx.font = `700 ${fontSize}px ui-monospace, monospace`;
-        ctx.textAlign = 'center';
-        const labelX = px + tilePx / 2;
-        const labelY = py + oy - (actor.kind === 'mob' ? 10 : 6);
-        const labelText =
-          actor.kind === 'companion'
-            ? this.lang === 'ko'
-              ? actor.nameKo
-              : actor.nameEn
-            : actor.isFieldElite
-              ? `★ ${actor.name}`
-              : actor.name;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-        ctx.strokeText(labelText, labelX, labelY);
-        ctx.fillStyle =
-          actor.kind === 'companion'
-            ? '#6ee7b7'
-            : actor.kind === 'player'
-              ? '#fcda5c'
-              : actor.kind === 'peer'
-                ? '#67e8f9'
-                : actor.isStageBoss
-                  ? '#f87171'
-                  : actor.isFieldElite
-                    ? '#e879f9'
-                    : '#a7f3d0';
-        ctx.fillText(labelText, labelX, labelY);
-        ctx.restore();
-      }
+          const frameIdx = actor.animFrame % Math.max(1, anim.length);
+          const sx = frameIdx * meta.width;
+          const sy = anim.row * meta.height;
+          const ox = (meta.offset_x || 0) * this.zoom;
+          const oy = (meta.offset_y || 0) * this.zoom;
 
-      // Required Story NPC `!` Overhead Marker
-      if (actor.kind === 'npc' && actor.isStoryNpc) {
-        const markY = py + oy - 14 * this.zoom - Math.round(Math.sin(now / 260) * 2 * this.zoom);
-        if (!actor.storyNpcTalked && questMarkImg) {
-          const mf = Math.floor(now / 360) % 2;
+          ctx.save();
+          if ('invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0) {
+            ctx.globalAlpha = 0.75;
+          }
+
+          if (actor.orientation === 'left') {
+            ctx.translate(px + tilePx, py);
+            ctx.scale(-1, 1);
+          } else {
+            ctx.translate(px, py);
+          }
+
+          if (shadowImg) {
+            ctx.drawImage(shadowImg, 0, 0, 16, 16, 0, 6 * this.zoom, 16 * this.zoom, 16 * this.zoom);
+          }
+
+          if ('hitFlashUntil' in actor && actor.hitFlashUntil > now) {
+            ctx.filter = 'brightness(2.2) saturate(1.4)';
+          }
+
           ctx.drawImage(
-            questMarkImg,
-            mf * 16,
-            0,
-            16,
-            16,
-            px + tilePx / 2 - 8 * this.zoom,
-            markY - 12 * this.zoom,
-            16 * this.zoom,
-            16 * this.zoom,
+            img,
+            sx,
+            sy,
+            meta.width,
+            meta.height,
+            ox,
+            oy,
+            meta.width * this.zoom,
+            meta.height * this.zoom,
           );
-        } else if (actor.storyNpcTalked && questDoneImg) {
-          ctx.drawImage(
-            questDoneImg,
-            0,
-            0,
-            16,
-            16,
-            px + tilePx / 2 - 7 * this.zoom,
-            markY - 10 * this.zoom,
-            14 * this.zoom,
-            14 * this.zoom,
-          );
-        }
-      }
+
+          const canDrawWeapon = actor.weaponId && (actor.kind === 'companion' || !actor.isDead);
+          if (canDrawWeapon && actor.weaponId) {
+            const wMeta = this.assets.sprites[actor.weaponId];
+            const wImg = this.assets.images.get(actor.weaponId);
+            if (wMeta && wImg) {
+              const wAnim = wMeta.animations[animName] || wMeta.animations.idle_down;
+              if (wAnim) {
+                const wFrame = frameIdx % Math.max(1, wAnim.length);
+                ctx.drawImage(
+                  wImg,
+                  wFrame * wMeta.width,
+                  wAnim.row * wMeta.height,
+                  wMeta.width,
+                  wMeta.height,
+                  (wMeta.offset_x || 0) * this.zoom,
+                  (wMeta.offset_y || 0) * this.zoom,
+                  wMeta.width * this.zoom,
+                  wMeta.height * this.zoom,
+                );
+              }
+            }
+          }
+          ctx.restore();
+
+          if (actor.kind !== 'companion' && this.player.targetId === actor.id) {
+            ctx.save();
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = Math.max(1.5, this.zoom * 0.9);
+            ctx.beginPath();
+            ctx.ellipse(px + tilePx / 2, py + tilePx * 0.85, tilePx * 0.48, tilePx * 0.24, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (
+            actor.kind === 'mob' &&
+            (actor.hp < actor.maxHp || actor.isStageBoss || actor.isFieldElite || this.player.targetId === actor.id)
+          ) {
+            const bw = actor.isStageBoss ? tilePx * 2.3 : actor.isFieldElite ? tilePx * 1.7 : tilePx * 1.25;
+            const bh = Math.max(3, Math.round(2.5 * this.zoom));
+            const bx = px + tilePx / 2 - bw / 2;
+            const by = py + oy - bh - 3;
+            ctx.fillStyle = 'rgba(0,0,0,0.75)';
+            ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+            ctx.fillStyle = actor.isStageBoss ? '#f59e0b' : actor.isFieldElite ? '#c084fc' : '#ef4444';
+            ctx.fillRect(bx, by, bw * Math.max(0, actor.hp / actor.maxHp), bh);
+          }
+
+          const showName =
+            actor.kind === 'companion' || actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite;
+          if (showName) {
+            ctx.save();
+            const fontSize = Math.max(10, Math.round(6.2 * this.zoom));
+            ctx.font = `700 ${fontSize}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            const labelX = px + tilePx / 2;
+            const labelY = py + oy - (actor.kind === 'mob' ? 10 : 6);
+            const labelText =
+              actor.kind === 'companion'
+                ? this.lang === 'ko'
+                  ? actor.nameKo
+                  : actor.nameEn
+                : actor.isFieldElite
+                  ? `★ ${actor.name}`
+                  : actor.name;
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+            ctx.strokeText(labelText, labelX, labelY);
+            ctx.fillStyle =
+              actor.kind === 'companion'
+                ? '#6ee7b7'
+                : actor.kind === 'player'
+                  ? '#fcda5c'
+                  : actor.kind === 'peer'
+                    ? '#67e8f9'
+                    : actor.isStageBoss
+                      ? '#f87171'
+                      : actor.isFieldElite
+                        ? '#e879f9'
+                        : '#a7f3d0';
+            ctx.fillText(labelText, labelX, labelY);
+            ctx.restore();
+          }
+
+          if (actor.kind === 'npc' && actor.isStoryNpc) {
+            const markY = py + oy - 14 * this.zoom - Math.round(Math.sin(now / 260) * 2 * this.zoom);
+            if (!actor.storyNpcTalked && questMarkImg) {
+              const mf = Math.floor(now / 360) % 2;
+              ctx.drawImage(
+                questMarkImg,
+                mf * 16,
+                0,
+                16,
+                16,
+                px + tilePx / 2 - 8 * this.zoom,
+                markY - 12 * this.zoom,
+                16 * this.zoom,
+                16 * this.zoom,
+              );
+            } else if (actor.storyNpcTalked && questDoneImg) {
+              ctx.drawImage(
+                questDoneImg,
+                0,
+                0,
+                16,
+                16,
+                px + tilePx / 2 - 7 * this.zoom,
+                markY - 10 * this.zoom,
+                14 * this.zoom,
+                14 * this.zoom,
+              );
+            }
+          }
+        },
+      });
+    }
+
+    drawQueue.sort((a, b2) => a.sortY - b2.sortY);
+    for (const entry of drawQueue) {
+      entry.draw();
     }
 
     // High foreground tiles (tree tops, pillars)
@@ -3094,22 +3175,30 @@ export class BrowserQuestEngine {
       );
     }
 
-    // Pixel Skill VFX (Celia Gust, Ignis Flame, Grimli Axe Slam, Kadan Slash)
+    // Baked patch-gg/pixelfx Skill VFX (Celia Tornado, Ignis Fireball, Grimli Heavy Cleave, Kadan Slash)
     for (const vfx of this.activeVfxs) {
-      const img = this.assets.images.get(vfx.vfxId);
-      if (!img) continue;
+      const img = this.assets.images.get(`pfx-${vfx.vfxId}`);
+      const pmeta = this.assets.pixelfxMeta[vfx.vfxId];
+      if (!img || !pmeta) continue;
       const progress = Math.max(0, Math.min(0.999, (now - vfx.createdAt) / vfx.durationMs));
-      const f = Math.floor(progress * vfx.frames);
+      const frameIdx = Math.floor(progress * pmeta.frames);
+      const col = frameIdx % pmeta.columns;
+      const row = Math.floor(frameIdx / pmeta.columns);
+      const scale = 0.36 * this.zoom;
+      const dw = pmeta.frameWidth * scale;
+      const dh = pmeta.frameHeight * scale;
+      const pivX = (pmeta.pivot?.[0] ?? pmeta.frameWidth / 2) * scale;
+      const pivY = (pmeta.pivot?.[1] ?? pmeta.frameHeight / 2) * scale;
       ctx.drawImage(
         img,
-        f * 32,
-        0,
-        32,
-        32,
-        vfx.x * this.zoom,
-        vfx.y * this.zoom,
-        32 * this.zoom,
-        32 * this.zoom,
+        col * pmeta.frameWidth,
+        row * pmeta.frameHeight,
+        pmeta.frameWidth,
+        pmeta.frameHeight,
+        vfx.x * this.zoom - pivX,
+        vfx.y * this.zoom - pivY,
+        dw,
+        dh,
       );
     }
 

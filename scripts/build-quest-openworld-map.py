@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""
+Build the seamless 192x144 SNSHero Open-World Continent Map using:
+  - Verified BrowserQuest tilesheet.png tile IDs (public/quest-assets/img/1/tilesheet.png)
+  - HoangLong256/pixel-buildings CC0 landmarks (public/quest-assets/vendor/buildings/)
+  - doficia/project-cordon-sprites CC0 trees (public/quest-assets/vendor/cordon/)
+Outputs: public/quest-assets/maps/snshero_world.json
+"""
+from __future__ import annotations
+
+import json
+import random
+from collections import deque
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MAP_OUT = ROOT / "public" / "quest-assets" / "maps" / "snshero_world.json"
+WORLD_CLIENT = ROOT / "public" / "quest-assets" / "maps" / "world_client.json"
+BUILDINGS_META = ROOT / "public" / "quest-assets" / "vendor" / "buildings" / "buildings_meta.json"
+
+REGIONS = [
+    {"id": 0, "zone": "village", "nameKo": "카단의 고향·수련장", "nameEn": "Kadan's Home & Yard", "x": 2, "y": 98, "w": 60, "h": 44, "color": "#86efac", "episodes": [0]},
+    {"id": 1, "zone": "village", "nameKo": "엘윈마을·설원", "nameEn": "Elwin Village & Snowfield", "x": 66, "y": 98, "w": 60, "h": 44, "color": "#bae6fd", "episodes": [4, 5]},
+    {"id": 2, "zone": "desert", "nameKo": "붉은 안개 절벽", "nameEn": "Crimson Mist Cliff", "x": 130, "y": 98, "w": 60, "h": 44, "color": "#fdba74", "episodes": [6, 7, 8, 9, 10]},
+    {"id": 3, "zone": "cave", "nameKo": "마력 동굴", "nameEn": "Arcane Cavern", "x": 130, "y": 50, "w": 60, "h": 44, "color": "#818cf8", "episodes": [11, 12, 13, 14, 15]},
+    {"id": 4, "zone": "beach", "nameKo": "안개 호수·바람섬", "nameEn": "Mist Lake & Wind Isle", "x": 66, "y": 50, "w": 60, "h": 44, "color": "#67e8f9", "episodes": [16, 17, 18, 19, 20]},
+    {"id": 5, "zone": "beach", "nameKo": "무인도 요새", "nameEn": "Deserted Isle Fort", "x": 2, "y": 50, "w": 60, "h": 44, "color": "#94a3b8", "episodes": [21, 22, 23, 24, 25]},
+    {"id": 6, "zone": "lavaland", "nameKo": "루시안의 붉은 유리 궁정", "nameEn": "Lucian's Red Glass Court", "x": 2, "y": 2, "w": 60, "h": 44, "color": "#f87171", "episodes": [26, 27, 28, 29, 30]},
+    {"id": 7, "zone": "forest", "nameKo": "검은 늪", "nameEn": "Black Marsh", "x": 66, "y": 2, "w": 60, "h": 44, "color": "#a3e635", "episodes": [31, 32, 33, 34, 35]},
+    {"id": 8, "zone": "boss", "nameKo": "최후의 성채", "nameEn": "Final Citadel", "x": 130, "y": 2, "w": 60, "h": 44, "color": "#c084fc", "episodes": [36, 37, 38, 39, 40]},
+]
+
+GATES = [
+    {"id": "gate-1", "fromRegion": 0, "toRegion": 1, "unlockAtEpisode": 4, "nameKo": "엘윈마을 관문", "nameEn": "Elwin Village Gate", "tiles": [[62, 118], [62, 119], [62, 120], [63, 118], [63, 119], [63, 120], [64, 118], [64, 119], [64, 120], [65, 118], [65, 119], [65, 120]], "sealCol": 63},
+    {"id": "gate-2", "fromRegion": 1, "toRegion": 2, "unlockAtEpisode": 6, "nameKo": "붉은 안개 절벽 관문", "nameEn": "Crimson Cliff Gate", "tiles": [[126, 118], [126, 119], [126, 120], [127, 118], [127, 119], [127, 120], [128, 118], [128, 119], [128, 120], [129, 118], [129, 119], [129, 120]], "sealCol": 127},
+    {"id": "gate-3", "fromRegion": 2, "toRegion": 3, "unlockAtEpisode": 11, "nameKo": "마력 동굴 입구 봉인", "nameEn": "Arcane Cavern Seal", "tiles": [[158, 94], [159, 94], [160, 94], [158, 95], [159, 95], [160, 95], [158, 96], [159, 96], [160, 96], [158, 97], [159, 97], [160, 97]], "sealRow": 95},
+    {"id": "gate-4", "fromRegion": 3, "toRegion": 4, "unlockAtEpisode": 16, "nameKo": "안개 호수 서부 다리", "nameEn": "Mist Lake Bridge", "tiles": [[126, 70], [126, 71], [126, 72], [127, 70], [127, 71], [127, 72], [128, 70], [128, 71], [128, 72], [129, 70], [129, 71], [129, 72]], "sealCol": 127},
+    {"id": "gate-5", "fromRegion": 4, "toRegion": 5, "unlockAtEpisode": 21, "nameKo": "무인도 요새 해협 다리", "nameEn": "Isle Fort Strait Bridge", "tiles": [[62, 70], [62, 71], [62, 72], [63, 70], [63, 71], [63, 72], [64, 70], [64, 71], [64, 72], [65, 70], [65, 71], [65, 72]], "sealCol": 63},
+    {"id": "gate-6", "fromRegion": 5, "toRegion": 6, "unlockAtEpisode": 26, "nameKo": "붉은 유리 궁정 대문", "nameEn": "Red Glass Court Gate", "tiles": [[30, 46], [31, 46], [32, 46], [30, 47], [31, 47], [32, 47], [30, 48], [31, 48], [32, 48], [30, 49], [31, 49], [32, 49]], "sealRow": 47},
+    {"id": "gate-7", "fromRegion": 6, "toRegion": 7, "unlockAtEpisode": 31, "nameKo": "검은 늪 북부 관문", "nameEn": "Black Marsh Gate", "tiles": [[62, 22], [62, 23], [62, 24], [63, 22], [63, 23], [63, 24], [64, 22], [64, 23], [64, 24], [65, 22], [65, 23], [65, 24]], "sealCol": 63},
+    {"id": "gate-8", "fromRegion": 7, "toRegion": 8, "unlockAtEpisode": 36, "nameKo": "최후의 성채 심연 봉인", "nameEn": "Final Citadel Seal", "tiles": [[126, 22], [126, 23], [126, 24], [127, 22], [127, 23], [127, 24], [128, 22], [128, 23], [128, 24], [129, 22], [129, 23], [129, 24]], "sealCol": 127},
+]
+
+FIELD_ELITE_DEFS = [
+    ("elite-0a", 0, 16, 110, "frostwolf", "길 잃은 설원 늑대", "Stray Snow Wolf", "크르릉… 수련장의 피 냄새가 난다!", "Grrr... I smell fresh training blades!"),
+    ("elite-0b", 0, 46, 130, "scarecrow", "폭주한 고대 허수아비", "Runaway Ancient Scarecrow", "경고! 카단, 별의 호흡을 완성하라!", "Warning! Kadan, master the Star-Breathing!"),
+    ("elite-1a", 1, 80, 108, "crimsonraider", "적색 약탈단 척후장", "Crimson Raider Scout", "엘윈마을의 비밀은 우리 손에 떨어진다!", "Elwin Village's secret belongs to us!"),
+    ("elite-1b", 1, 112, 130, "frostwolf", "은빛 송곳니 우두머리", "Silverfang Alpha", "설원을 지나는 자, 이빨을 각오하라!", "None cross the snowfield unscathed!"),
+    ("elite-2a", 2, 144, 112, "crimsonraider", "볼튼의 선봉 도적", "Bolton's Vanguard", "적갈기 명마도 이 절벽은 못 넘는다!", "Not even Crimson Mane can leap this cliff!"),
+    ("elite-2b", 2, 174, 130, "ogre", "붉은 바위 거인", "Crimson Cliff Ogre", "성진호흡? 내 몽둥이 맛을 봐라!", "Star-Breathing? Taste my boulder club!"),
+    ("elite-3a", 3, 144, 62, "managolem", "수정 핵 수호 골렘", "Crystal-Core Golem", "마력 수정의 주인이 아니면 돌아가라!", "Turn back unless you bear the Arcane Seal!"),
+    ("elite-3b", 3, 175, 82, "wizard", "심연 서클 비술사", "Abyssal Circle Mage", "은빛 단검의 기억이 네 발목을 잡을 거다!", "The Silver Dagger's memory will bind you!"),
+    ("elite-4a", 4, 80, 62, "mistassassin", "안개 칼날 암살자", "Mistblade Assassin", "소리 없이 스며드는 안개가 네 그림자를 벤다!", "Silent mist severs your very shadow!"),
+    ("elite-4b", 4, 110, 82, "eye", "바람섬 감시안", "Wind Isle Watcher", "아에올루스의 결계 너머를 엿보지 마라!", "Do not peer beyond Aeolus's barrier!"),
+    ("elite-5a", 5, 16, 62, "corsair", "검은 돛 해적 선장", "Black-Sail Corsair", "요새 해협의 황금과 공주는 내 것이다!", "The strait's gold and captive belong to me!"),
+    ("elite-5b", 5, 48, 82, "skeleton2", "침몰선 백골 검사", "Sunken Swordsman", "해적왕의 맹세가 우릴 다시 일으켰다!", "The Pirate King's oath raises our blades!"),
+    ("elite-6a", 6, 16, 14, "palaceguard", "붉은 유리 근위대장", "Red Glass Guard Captain", "루시안 폐하의 붉은 유리 궁정을 더럽히지 마라!", "Do not soil Lord Lucian's Red Glass Court!"),
+    ("elite-6b", 6, 48, 34, "deathknight", "스테인드글라스 흑기사", "Stained-Glass Knight", "피빛 유리 아래 무릎을 꿇어라, 엘윈의 아이여!", "Kneel beneath crimson glass, child of Elwin!"),
+    ("elite-7a", 7, 80, 14, "snake", "독안개 늪지 히드라", "Venom-Mist Hydra", "검은 늪의 진흙 아래로 가라앉아라!", "Sink beneath the mire of the Black Marsh!"),
+    ("elite-7b", 7, 112, 34, "swampcolossus", "늪지의 고대 수호자", "Ancient Marsh Guardian", "여섯 스승의 제자라도 여긴 못 지나간다!", "Not even the Six Masters' heir passes here!"),
+    ("elite-8a", 8, 144, 14, "deathknight", "성채 문지기 아투스", "Citadel Warden Artus", "성진호흡의 끝을 이 자리에서 증명해 봐라!", "Prove the pinnacle of Star-Breathing right here!"),
+    ("elite-8b", 8, 174, 34, "palaceguard", "심연의 어둠 근위병", "Abyssal Citadel Guard", "루시안 님의 최후의 성채가 곧 완성된다!", "Lord Lucian's Final Citadel nears completion!"),
+]
+
+
+def main() -> None:
+    wc = json.loads(WORLD_CLIENT.read_text("utf-8"))
+    bmeta = json.loads(BUILDINGS_META.read_text("utf-8"))
+
+    W, H = 192, 144
+    # Base void tile = 4 (deep stone void in BrowserQuest tilesheet)
+    data: list[int | list[int]] = [4] * (W * H)
+    collisions_set: set[int] = set(range(W * H))
+    rng = random.Random(2026)
+
+    def idx(x: int, y: int) -> int:
+        return y * W + x
+
+    def set_tile(x: int, y: int, val: int | list[int], solid: bool = False) -> None:
+        if x < 0 or y < 0 or x >= W or y >= H:
+            return
+        i = idx(x, y)
+        data[i] = val
+        if solid:
+            collisions_set.add(i)
+        else:
+            collisions_set.discard(i)
+
+    # Authentic BrowserQuest tilesheet.png tile palettes per SNSHero region
+    # (verified directly against public/quest-assets/maps/world_client.json)
+    region_styles = {
+        0: {"floor": [175, 176, 155, 156], "road": 36, "plaza": 200, "wall": 175, "water": 1801, "trees": ["snowy_pine1", "snowy_pine2"]},
+        1: {"floor": [176, 155, 175, 156], "road": 36, "plaza": 200, "wall": 175, "water": 1801, "trees": ["snowy_pine1", "birch"]},
+        2: {"floor": [35, 15, 16], "road": 36, "plaza": 872, "wall": 4, "water": 1801, "trees": ["pine"]},
+        3: {"floor": [552, 553, 572, 573], "road": 572, "plaza": 553, "wall": 4, "water": 1801, "trees": []},
+        4: {"floor": [359, 319, 339], "road": 400, "plaza": 299, "wall": 1801, "water": 1801, "trees": ["palm_tree", "willow"]},
+        5: {"floor": [319, 359, 400], "road": 36, "plaza": 553, "wall": 1820, "water": 1820, "trees": ["palm_tree"]},
+        6: {"floor": [419, 420, 439, 440], "road": 1358, "plaza": 1359, "wall": 1181, "water": 1181, "trees": []},
+        7: {"floor": [175, 155, 572, 573], "road": 36, "plaza": 552, "wall": 175, "water": 1801, "trees": ["willow", "pine"]},
+        8: {"floor": [440, 420, 439, 419], "road": 1358, "plaza": 1359, "wall": 1181, "water": 1181, "trees": []},
+    }
+
+    landmarks: list[dict] = []
+    props: list[dict] = []
+
+    building_assignments = {
+        0: [("ch0_cabin", -16, -11, 0.52)],
+        1: [("ch1_shrine", -16, -12, 0.48), ("ch1_inn", 14, -11, 0.54)],
+        2: [("ch2_keep", 13, -12, 0.52)],
+        3: [("ch3_grotto", -16, -12, 0.48)],
+        4: [("ch4_lakehut", -17, -11, 0.52), ("ch4_isle", 13, -12, 0.46)],
+        5: [("ch5_fort", -15, -12, 0.48)],
+        6: [("ch6_court", -14, -12, 0.48)],
+        7: [("ch7_marshhut", -16, -12, 0.50)],
+        8: [("ch8_citadel", -15, -12, 0.50)],
+    }
+
+    for reg in REGIONS:
+        rid = reg["id"]
+        st = region_styles[rid]
+        rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
+        cx, cy = rx + rw // 2, ry + rh // 2
+
+        for y in range(ry, ry + rh):
+            for x in range(rx, rx + rw):
+                is_border = x == rx or x == rx + rw - 1 or y == ry or y == ry + rh - 1
+                if is_border:
+                    set_tile(x, y, st["wall"], solid=True)
+                else:
+                    tid = st["floor"][(x * 7 + y * 13 + rng.randint(0, 2)) % len(st["floor"])]
+                    set_tile(x, y, tid, solid=False)
+
+        # Central plaza (14x10)
+        for y in range(cy - 5, cy + 5):
+            for x in range(cx - 7, cx + 7):
+                set_tile(x, y, st["plaza"], solid=False)
+
+        # Cross roads
+        for x in range(rx + 2, rx + rw - 2):
+            for dy in (-1, 0, 1):
+                set_tile(x, cy + dy, st["road"], solid=False)
+        for y in range(ry + 2, ry + rh - 2):
+            for dx in (-1, 0, 1):
+                set_tile(cx + dx, y, st["road"], solid=False)
+
+        # Place pixel-buildings CC0 landmarks + solid footprint
+        for bkey, ox, oy, scale in building_assignments.get(rid, []):
+            bm = bmeta[bkey]
+            draw_w_tiles = max(3.0, (bm["w"] * scale) / 16.0)
+            draw_h_tiles = max(3.0, (bm["h"] * scale) / 16.0)
+            bx = cx + ox
+            by = cy + oy
+            landmarks.append({
+                "key": bkey,
+                "regionId": rid,
+                "x": bx,
+                "y": by,
+                "wTiles": round(draw_w_tiles, 2),
+                "hTiles": round(draw_h_tiles, 2),
+            })
+            # Solid base footprint (bottom 45% of building)
+            fw = int(round(draw_w_tiles))
+            fh = int(round(draw_h_tiles))
+            for fy in range(by + int(fh * 0.55), by + fh):
+                for fx in range(bx + 1, bx + max(2, fw - 1)):
+                    if abs(fx - cx) > 2 and abs(fy - cy) > 2:
+                        collisions_set.add(idx(fx, fy))
+
+        # Scatter cordon-sprites trees away from roads & buildings
+        tree_keys = st["trees"]
+        if tree_keys:
+            placed = 0
+            attempts = 0
+            while placed < 12 and attempts < 80:
+                attempts += 1
+                tx = rng.randint(rx + 4, rx + rw - 5)
+                ty = rng.randint(ry + 5, ry + rh - 5)
+                if abs(tx - cx) <= 9 or abs(ty - cy) <= 7:
+                    continue
+                if idx(tx, ty) in collisions_set:
+                    continue
+                # Avoid overlapping landmarks
+                if any(lm["x"] - 2 <= tx <= lm["x"] + lm["wTiles"] + 2 and lm["y"] - 2 <= ty <= lm["y"] + lm["hTiles"] + 2 for lm in landmarks if lm["regionId"] == rid):
+                    continue
+                tkey = tree_keys[placed % len(tree_keys)]
+                props.append({"key": tkey, "regionId": rid, "x": tx, "y": ty})
+                collisions_set.add(idx(tx, ty))
+                placed += 1
+
+    # Carve Gate corridors
+    for g in GATES:
+        for gx, gy in g["tiles"]:
+            set_tile(gx, gy, 36, solid=False)
+        xs = [t[0] for t in g["tiles"]]
+        ys = [t[1] for t in g["tiles"]]
+        for x in range(min(xs) - 3, max(xs) + 4):
+            for y in range(min(ys) - 3, max(ys) + 4):
+                if 2 <= x < W - 2 and 2 <= y < H - 2:
+                    if ("sealCol" in g and min(ys) <= y <= max(ys)) or ("sealRow" in g and min(xs) <= x <= max(xs)):
+                        set_tile(x, y, 36, solid=False)
+
+    def clear_pad(px: int, py: int, rad: int = 3) -> None:
+        for dy in range(-rad, rad + 1):
+            for dx in range(-rad, rad + 1):
+                tx, ty = px + dx, py + dy
+                if 3 <= tx < W - 3 and 3 <= ty < H - 3:
+                    collisions_set.discard(idx(tx, ty))
+
+    # World chests (27)
+    world_chests = []
+    chest_offsets = [(-18, -12), (18, -12), (18, 12)]
+    tier_items_by_region = [
+        [35, 61],
+        [35, 22, 61],
+        [35, 23, 65],
+        [36, 23, 64],
+        [36, 24, 64],
+        [36, 24, 66],
+        [39, 25, 66],
+        [39, 25, 62],
+        [39, 26, 63],
+    ]
+    for reg in REGIONS:
+        rid = reg["id"]
+        rcx = reg["x"] + reg["w"] // 2
+        rcy = reg["y"] + reg["h"] // 2
+        for ci, (ox, oy) in enumerate(chest_offsets):
+            cx = rcx + ox
+            cy = rcy + oy
+            clear_pad(cx, cy, 2)
+            world_chests.append({
+                "id": f"ow-chest-{rid}-{ci}",
+                "regionId": rid,
+                "x": cx,
+                "y": cy,
+                "items": tier_items_by_region[rid],
+            })
+
+    field_elites = []
+    for eid, rid, ex, ey, mob_kind, name_ko, name_en, quote_ko, quote_en in FIELD_ELITE_DEFS:
+        clear_pad(ex, ey, 3)
+        field_elites.append({
+            "id": eid,
+            "regionId": rid,
+            "x": ex,
+            "y": ey,
+            "mobKind": mob_kind,
+            "nameKo": name_ko,
+            "nameEn": name_en,
+            "quoteKo": quote_ko,
+            "quoteEn": quote_en,
+        })
+
+    # Verify full continent connectivity via BFS
+    start_pt = (REGIONS[0]["x"] + REGIONS[0]["w"] // 2, REGIONS[0]["y"] + REGIONS[0]["h"] // 2)
+    q = deque([start_pt])
+    visited = {start_pt}
+    while q:
+        ux, uy = q.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx, ny = ux + dx, uy + dy
+            if 0 <= nx < W and 0 <= ny < H and (nx, ny) not in visited:
+                if idx(nx, ny) not in collisions_set:
+                    visited.add((nx, ny))
+                    q.append((nx, ny))
+
+    for reg in REGIONS:
+        rc = (reg["x"] + reg["w"] // 2, reg["y"] + reg["h"] // 2)
+        assert rc in visited, f"Region {reg['id']} center {rc} unreachable!"
+    for fe in field_elites:
+        assert (fe["x"], fe["y"]) in visited, f"Elite {fe['id']} unreachable!"
+    for ch in world_chests:
+        assert (ch["x"], ch["y"]) in visited, f"Chest {ch['id']} unreachable!"
+
+    waypoints = [
+        {"id": f"wp-reg-{r['id']}", "regionId": r["id"], "x": r["x"] + r["w"] // 2, "y": r["y"] + r["h"] // 2}
+        for r in REGIONS
+    ]
+
+    world_json = {
+        "width": W,
+        "height": H,
+        "tilesize": 16,
+        "collisions": sorted(collisions_set),
+        "high": wc.get("high", []),
+        "animated": wc.get("animated", {}),
+        "data": data,
+        "regions": REGIONS,
+        "gates": GATES,
+        "waypoints": waypoints,
+        "fieldElites": field_elites,
+        "worldChests": world_chests,
+        "landmarks": landmarks,
+        "props": props,
+    }
+    MAP_OUT.write_text(json.dumps(world_json), "utf-8")
+    print(f"Generated {MAP_OUT}: {W}x{H}, {len(landmarks)} buildings, {len(props)} trees, {len(field_elites)} elites, {len(world_chests)} chests.")
+
+
+if __name__ == "__main__":
+    main()

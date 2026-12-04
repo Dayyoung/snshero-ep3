@@ -1,3 +1,5 @@
+import { muted as plinkMuted, play as plinkPlay, preload as plinkPreload, stopAll as plinkStopAll, unlockAudio as plinkUnlock } from './plinkfx/play';
+import { PLINK_PRESETS, type PlinkEffectName } from './plinkfx/presets';
 import type { ZoneId } from './types';
 
 export type QuestSoundName =
@@ -39,14 +41,14 @@ const SOUND_NAMES: QuestSoundName[] = [
   'npc-end',
 ];
 
-const ZONE_MELODIES: Record<ZoneId, number[]> = {
-  village: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63],
-  forest: [220.0, 261.63, 329.63, 293.66, 261.63, 220.0],
-  beach: [293.66, 369.99, 440.0, 587.33, 440.0, 369.99],
-  desert: [220.0, 233.08, 293.66, 329.63, 293.66, 233.08],
-  cave: [146.83, 174.61, 196.0, 174.61, 164.81, 146.83],
-  lavaland: [164.81, 196.0, 220.0, 233.08, 220.0, 196.0],
-  boss: [130.81, 155.56, 196.0, 185.0, 155.56, 130.81],
+const ZONE_BGM_TRACKS: Record<ZoneId, string> = {
+  village: '/hs-assets/snshero-audio/bgm/tavern_hub.mp3',
+  forest: '/hs-assets/snshero-audio/bgm/collection.mp3',
+  cave: '/hs-assets/snshero-audio/bgm/collection.mp3',
+  beach: '/hs-assets/snshero-audio/bgm/mulligan.mp3',
+  desert: '/hs-assets/snshero-audio/bgm/mulligan.mp3',
+  lavaland: '/hs-assets/snshero-audio/bgm/duel_1.mp3',
+  boss: '/hs-assets/snshero-audio/bgm/duel_2.mp3',
 };
 
 export class QuestAudioManager {
@@ -54,12 +56,12 @@ export class QuestAudioManager {
   private unlocked = false;
   private pools = new Map<QuestSoundName, HTMLAudioElement[]>();
   private currentZone: ZoneId = 'village';
-  private audioCtx: AudioContext | null = null;
-  private bgmTimer: number | null = null;
-  private bgmStep = 0;
+  private activeBgmTrack: string | null = null;
+  private bgmAudio: HTMLAudioElement | null = null;
 
   constructor(initialMuted = false) {
     this.muted = initialMuted;
+    plinkMuted(initialMuted);
     this.preloadSounds();
   }
 
@@ -75,31 +77,36 @@ export class QuestAudioManager {
         // Ignore in restricted environments
       }
     }
+    try {
+      plinkUnlock();
+      void plinkPreload(Object.values(PLINK_PRESETS), 2).catch(() => {});
+    } catch {
+      // Ignore in headless/non-AudioContext environments
+    }
   }
 
   public unlock(): void {
-    if (this.unlocked) return;
-    this.unlocked = true;
-    try {
-      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (Ctx && !this.audioCtx) {
-        this.audioCtx = new Ctx();
-      }
-      if (this.audioCtx && this.audioCtx.state === 'suspended') {
-        void this.audioCtx.resume().catch(() => {});
-      }
-    } catch {}
+    if (!this.unlocked) {
+      this.unlocked = true;
+      try {
+        plinkUnlock();
+      } catch {}
+    }
     if (!this.muted) {
-      this.startAmbientBgm();
+      this.syncBgmTrack();
     }
   }
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
+    plinkMuted(muted);
     if (muted) {
-      this.stopAmbientBgm();
+      this.stopBgm();
+      try {
+        plinkStopAll();
+      } catch {}
     } else if (this.unlocked) {
-      this.startAmbientBgm();
+      this.syncBgmTrack();
     }
   }
 
@@ -110,7 +117,9 @@ export class QuestAudioManager {
   public setZone(zone: ZoneId): void {
     if (this.currentZone === zone) return;
     this.currentZone = zone;
-    this.bgmStep = 0;
+    if (this.unlocked && !this.muted) {
+      this.syncBgmTrack();
+    }
   }
 
   public play(name: QuestSoundName): void {
@@ -139,47 +148,56 @@ export class QuestAudioManager {
     } catch {}
   }
 
-  private startAmbientBgm(): void {
-    if (this.bgmTimer !== null || typeof window === 'undefined') return;
-    this.bgmTimer = window.setInterval(() => {
-      if (this.muted || !this.audioCtx || this.audioCtx.state !== 'running') return;
-      try {
-        const notes = ZONE_MELODIES[this.currentZone] || ZONE_MELODIES.village;
-        const freq = notes[this.bgmStep % notes.length];
-        this.bgmStep += 1;
-
-        const now = this.audioCtx.currentTime;
-        const osc = this.audioCtx.createOscillator();
-        const gain = this.audioCtx.createGain();
-        osc.type = this.currentZone === 'boss' || this.currentZone === 'lavaland' ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(0.025, now + 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
-
-        osc.connect(gain);
-        gain.connect(this.audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.68);
-      } catch {}
-    }, 750);
+  public playPlink(name: PlinkEffectName, volume = 0.7): void {
+    if (this.muted || !this.unlocked) return;
+    const preset = PLINK_PRESETS[name];
+    if (!preset) return;
+    try {
+      plinkPlay(preset, { volume, cooldown: 0.06 });
+    } catch {
+      // Ignore audio errors
+    }
   }
 
-  private stopAmbientBgm(): void {
-    if (this.bgmTimer !== null) {
-      window.clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
+  private syncBgmTrack(): void {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+    const targetSrc = ZONE_BGM_TRACKS[this.currentZone] || ZONE_BGM_TRACKS.village;
+    if (this.activeBgmTrack === targetSrc && this.bgmAudio) {
+      if (this.bgmAudio.paused && !this.muted) {
+        this.bgmAudio.play().catch(() => {});
+      }
+      return;
+    }
+
+    this.stopBgm();
+    this.activeBgmTrack = targetSrc;
+    try {
+      const bgm = new Audio(targetSrc);
+      bgm.loop = true;
+      bgm.volume = 0.24;
+      this.bgmAudio = bgm;
+      if (!this.muted) {
+        bgm.play().catch(() => {});
+      }
+    } catch {
+      // Ignore in restricted environments
+    }
+  }
+
+  private stopBgm(): void {
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.pause();
+        this.bgmAudio.currentTime = 0;
+      } catch {}
+      this.bgmAudio = null;
     }
   }
 
   public dispose(): void {
-    this.stopAmbientBgm();
-    if (this.audioCtx) {
-      try {
-        void this.audioCtx.close().catch(() => {});
-      } catch {}
-      this.audioCtx = null;
-    }
+    this.stopBgm();
+    try {
+      plinkStopAll();
+    } catch {}
   }
 }

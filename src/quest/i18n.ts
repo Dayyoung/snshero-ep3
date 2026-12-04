@@ -105,7 +105,7 @@ const EN_STRINGS: QuestUIStrings = {
   playContinue: 'Continue Ep.{ep}',
   openChapters: 'World Map & Chapters',
   resetSave: 'Reset Story Progress',
-  loadingAssets: 'Loading SNSHero 16/32-bit Open World...',
+  loadingAssets: 'Loading SNSHero Open-World & Pixel Assets...',
   hp: 'HP',
   weapon: 'Weapon',
   armor: 'Armor',
@@ -155,9 +155,9 @@ const EN_STRINGS: QuestUIStrings = {
     'One-handed stick to explore · Follow (!) marker · Party skills auto-assist · AUTO full-clear',
   licenseTitle: 'SNSHero Quest · Original Open-World RPG',
   licenseIntro:
-    'SNSHero seamless 2D open-world action RPG featuring custom 16/32-bit SNSHero pixel art, 9 connected regions, 40-episode story, 20 relics, companion chain combat, and real-time MQTT co-op.',
-  licenseCode: 'Pixel Art & Open-World Engine: Original SNSHero 2D Canvas Engine',
-  licenseContent: 'Character Cutouts & Lore: SNSHero (Elwin Village & Kadan’s Journey)',
+    'SNSHero seamless 2D open-world action RPG powered by BrowserQuest base tiles & sprites (MPL 2.0 / CC-BY-SA 3.0), HoangLong256 pixel-buildings (CC0), project-cordon-sprites (CC0), SpriteCook (CC0), patch-gg/pixelfx (MIT), maximilianfeix/plinkfx (CC0), and SNSHero OST & 40-episode lore.',
+  licenseCode: 'Engine & Effects: BrowserQuest 2D (MPL 2.0) · pixelfx (MIT) · plinkfx (CC0)',
+  licenseContent: 'Art & Audio: BrowserQuest (CC-BY-SA 3.0) · pixel-buildings / cordon / SpriteCook (CC0) · SNSHero OST',
   licensePortNote:
     'All open-world progress, opened chests, defeated elites, and relics are isolated in quest_story_* localStorage.',
   autoOn: 'AUTO ON',
@@ -204,7 +204,7 @@ const KO_STRINGS: QuestUIStrings = {
   playContinue: '{ep}화 이어하기',
   openChapters: '전체 지도 · 40화',
   resetSave: '스토리 진행 초기화',
-  loadingAssets: 'SNSHero 16/32비트 오픈월드 픽셀 에셋 로딩 중...',
+  loadingAssets: 'SNSHero 오픈월드 및 픽셀 에셋 로딩 중...',
   hp: '체력',
   weapon: '무기',
   armor: '방어구',
@@ -254,9 +254,9 @@ const KO_STRINGS: QuestUIStrings = {
     '한 손 조이스틱 자유 탐험 · (!) 퀘스트 추적 · 동료 스킬 자동 지원 · AUTO 자동 진행',
   licenseTitle: 'SNSHero 퀘스트 · 오리지널 오픈월드 RPG',
   licenseIntro:
-    'SNSHero 전용 16/32비트 도트 픽셀아트, 9개 연결 대륙, 40화 서사, 20종 성물, 동료 1열 추종 스킬 전투 및 실시간 MQTT 협동을 갖춘 심리스 오픈월드 액션 RPG입니다.',
-  licenseCode: '픽셀아트 & 오픈월드 엔진: SNSHero 오리지널 2D 캔버스 엔진',
-  licenseContent: '세계관 & 상반신 컷아웃: 『엘윈마을과 카단의 여정』 고유 IP',
+    'BrowserQuest 기반 타일·캐릭터(MPL 2.0 / CC-BY-SA 3.0), HoangLong256 pixel-buildings(CC0), project-cordon-sprites(CC0), SpriteCook(CC0), patch-gg/pixelfx(MIT), maximilianfeix/plinkfx(CC0) 및 SNSHero OST·40화 서사로 구축된 심리스 오픈월드 액션 RPG입니다.',
+  licenseCode: '엔진 · VFX · SFX: BrowserQuest 2D(MPL 2.0) · pixelfx(MIT) · plinkfx(CC0)',
+  licenseContent: '아트 · BGM: BrowserQuest(CC-BY-SA 3.0) · pixel-buildings/cordon/SpriteCook(CC0) · SNSHero OST',
   licensePortNote:
     '모든 오픈월드 진행·보물상자·필드 정예·성물은 quest_story_* 로컬스토리지에 안전하게 격리 저장됩니다.',
   autoOn: 'AUTO 켜짐',

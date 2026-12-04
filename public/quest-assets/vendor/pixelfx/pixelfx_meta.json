@@ -1,0 +1,50 @@
+{
+  "celia_gust": {
+    "id": "nature/tornado",
+    "frameWidth": 196,
+    "frameHeight": 168,
+    "frames": 60,
+    "columns": 8,
+    "fps": 30,
+    "pivot": [
+      98,
+      152
+    ]
+  },
+  "ignis_flame": {
+    "id": "fire/fireball",
+    "frameWidth": 136,
+    "frameHeight": 56,
+    "frames": 36,
+    "columns": 4,
+    "fps": 30,
+    "pivot": [
+      112,
+      28
+    ]
+  },
+  "grimli_axe": {
+    "id": "melee/heavy-cleave",
+    "frameWidth": 208,
+    "frameHeight": 116,
+    "frames": 58,
+    "columns": 6,
+    "fps": 30,
+    "pivot": [
+      68,
+      96
+    ]
+  },
+  "kadan_slash": {
+    "id": "melee/sword-slash",
+    "frameWidth": 136,
+    "frameHeight": 104,
+    "frames": 24,
+    "columns": 5,
+    "fps": 30,
+    "pivot": [
+      44,
+      92
+    ]
+  }
+}

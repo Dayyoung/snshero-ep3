@@ -7,8 +7,8 @@ interface QuestSpriteIconProps {
 }
 
 /**
- * Renders either a direct image URL (starting with '/'),
- * an open-world item icon (`item-*`), or Frame 0 of an SNSHero open-world spritesheet.
+ * Renders either a direct image URL (starting with '/') with crisp pixel rendering
+ * OR Frame 0 of a horizontal BrowserQuest spritesheet.
  */
 export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
   sprite,
@@ -27,18 +27,6 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
     );
   }
 
-  if (sprite.startsWith('item-')) {
-    return (
-      <img
-        src={`/quest-assets/openworld/items/${sprite}.png`}
-        alt={title || sprite}
-        title={title}
-        data-testid={`quest-sprite-${sprite}`}
-        className={`quest-pixel shrink-0 object-contain ${className}`}
-      />
-    );
-  }
-
   return (
     <div
       role="img"
@@ -47,9 +35,9 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
       data-testid={`quest-sprite-${sprite}`}
       className={`quest-pixel shrink-0 bg-no-repeat ${className}`}
       style={{
-        backgroundImage: `url('/quest-assets/openworld/sprites/${sprite}.png')`,
-        backgroundSize: '400% 900%',
-        backgroundPosition: '0% 12.5%',
+        backgroundImage: `url('/quest-assets/img/1/${sprite}.png')`,
+        backgroundSize: 'auto 100%',
+        backgroundPosition: '0 0',
       }}
     />
   );
@@ -63,7 +51,7 @@ interface QuestNpcBustProps {
 
 /**
  * Renders high-resolution SNSHero upper-body/cutout portrait when `imageUrl` is provided,
- * falling back to Frame 0 pixel crop of SNSHero open-world sprite.
+ * falling back to Frame 0 pixel crop for legacy BrowserQuest NPC sprites.
  */
 export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, title }) => {
   if (imageUrl) {
@@ -84,11 +72,11 @@ export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, ti
       aria-label={title || sprite}
       title={title}
       data-testid={`quest-npc-bust-sprite-${sprite}`}
-      className="quest-pixel pointer-events-none absolute left-[-15%] top-[2%] h-[130%] w-[130%] bg-no-repeat"
+      className="quest-pixel pointer-events-none absolute left-[-19%] top-[4%] h-[138%] w-[138%] bg-no-repeat"
       style={{
-        backgroundImage: `url('/quest-assets/openworld/sprites/${sprite}.png')`,
-        backgroundSize: '400% 900%',
-        backgroundPosition: '0% 12.5%',
+        backgroundImage: `url('/quest-assets/img/1/${sprite}.png')`,
+        backgroundSize: 'auto 100%',
+        backgroundPosition: '0 0',
       }}
     />
   );

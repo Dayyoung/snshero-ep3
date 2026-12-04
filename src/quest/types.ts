@@ -224,6 +224,32 @@ export interface WorldChestDef {
   items: number[];
 }
 
+export interface WorldLandmarkDef {
+  key: string;
+  regionId: number;
+  x: number;
+  y: number;
+  wTiles: number;
+  hTiles: number;
+}
+
+export interface WorldPropDef {
+  key: string;
+  regionId: number;
+  x: number;
+  y: number;
+}
+
+export interface PixelFxSheetMeta {
+  id: string;
+  frameWidth: number;
+  frameHeight: number;
+  frames: number;
+  columns: number;
+  fps: number;
+  pivot: [number, number];
+}
+
 export interface OpenWorldMapData {
   width: number;
   height: number;
@@ -237,6 +263,8 @@ export interface OpenWorldMapData {
   waypoints: WorldWaypointDef[];
   fieldElites: FieldEliteDef[];
   worldChests: WorldChestDef[];
+  landmarks?: WorldLandmarkDef[];
+  props?: WorldPropDef[];
 }
 
 export interface SpriteAnimationMeta {
@@ -316,6 +344,7 @@ export interface CompanionActor {
   nameKo: string;
   nameEn: string;
   spriteId: string;
+  weaponId?: WeaponKind;
   x: number;
   y: number;
   gridX: number;
@@ -326,18 +355,17 @@ export interface CompanionActor {
   animTimer: number;
   lastSkillAt: number;
   skillCooldownMs: number;
-  skillVfx: 'vfx_celia_gust' | 'vfx_ignis_flame' | 'vfx_grimli_axe';
+  skillVfx: 'celia_gust' | 'ignis_flame' | 'grimli_axe';
   atkBonus: number;
 }
 
 export interface ActiveSkillVfx {
   id: string;
-  vfxId: 'vfx_celia_gust' | 'vfx_ignis_flame' | 'vfx_grimli_axe' | 'vfx_kadan_slash';
+  vfxId: 'celia_gust' | 'ignis_flame' | 'grimli_axe' | 'kadan_slash';
   x: number;
   y: number;
   createdAt: number;
   durationMs: number;
-  frames: number;
 }
 
 export interface GroundItem {
