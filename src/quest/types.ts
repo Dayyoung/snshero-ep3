@@ -277,6 +277,8 @@ export interface ChoicePrompt {
   subtitleKo: string;
   subtitleHtml?: boolean;
   portraitSprite?: string;
+  npcLineIndex?: number;
+  npcLineTotal?: number;
   options: ChoiceOption[];
 }
 

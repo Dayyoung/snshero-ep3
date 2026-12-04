@@ -723,6 +723,14 @@ export class BrowserQuestEngine {
     this.openBlessingChoice();
   }
 
+  public triggerNpcDialogForTest(): void {
+    if (!this.started) this.startGame();
+    const npc = this.npcs.find((n) => n.npcKind === 'priest') || this.npcs[0];
+    if (!npc) return;
+    npc.talkIndex = 0;
+    this.openNpcChoicePopup(npc, Date.now());
+  }
+
   private openBlessingChoice(): void {
     this.save.blessingLevel = (this.save.blessingLevel || 0) + 1;
     const pool: ChoiceOption[] = [
@@ -1037,6 +1045,8 @@ export class BrowserQuestEngine {
       subtitleKo: line,
       subtitleHtml: isHtml,
       portraitSprite: npc.spriteId,
+      npcLineIndex: (idx % lines.length) + 1,
+      npcLineTotal: lines.length,
       options: [
         {
           id: 'next',

@@ -322,3 +322,28 @@
   background-color: #c2bba5;
   border: 1.5px solid #a8a089;
 }
+
+/* NPC Dialogue Upper-Body Bust Portrait & Subtle Idle Motion */
+@keyframes bqNpcBob {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.bq-npc-bob {
+  animation: bqNpcBob 2.2s ease-in-out infinite;
+}
+
+.bq-npc-bust-frame {
+  background: radial-gradient(circle at 50% 42%, #efe8d0 0%, #c8bfa4 68%, #9c9278 100%);
+  border: 3px solid #231e19;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 238, 0.7),
+    inset 0 -3px 0 rgba(70, 62, 46, 0.55),
+    0 6px 16px rgba(0, 0, 0, 0.65);
+}

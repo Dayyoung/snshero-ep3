@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Award, Bot, Check, Lock, Sparkles, X } from 'lucide-react';
+import { Award, Bot, Check, ChevronRight, Lock, MessageCircle, Sparkles, X } from 'lucide-react';
 import { ACHIEVEMENTS, ZONE_LABELS } from '../gameData';
 import type { QuestUIStrings } from '../i18n';
 import type { ChoicePrompt, HudSnapshot, MinimapData, QuestLang, ZoneId } from '../types';
-import { QuestSpriteIcon } from './QuestSpriteIcon';
+import { QuestNpcBust, QuestSpriteIcon } from './QuestSpriteIcon';
 
 const AUTO_CHOICE_MS = 3000;
 
@@ -150,6 +150,174 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
               </button>
             );
           })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface NpcDialogueOverlayProps {
+  lang: QuestLang;
+  strings: QuestUIStrings;
+  choice: ChoicePrompt;
+  autoPlay: boolean;
+  onSelect: (optionId: string) => void;
+}
+
+export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
+  lang,
+  strings,
+  choice,
+  autoPlay,
+  onSelect,
+}) => {
+  const [remainMs, setRemainMs] = useState<number>(AUTO_CHOICE_MS);
+  const onSelectRef = useRef(onSelect);
+  const pickedRef = useRef(false);
+
+  onSelectRef.current = onSelect;
+
+  useEffect(() => {
+    pickedRef.current = false;
+    setRemainMs(AUTO_CHOICE_MS);
+    if (!autoPlay) return;
+
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const left = Math.max(0, AUTO_CHOICE_MS - elapsed);
+      setRemainMs(left);
+      if (left <= 0 && !pickedRef.current) {
+        pickedRef.current = true;
+        window.clearInterval(timer);
+        onSelectRef.current('close');
+      }
+    }, 80);
+
+    return () => window.clearInterval(timer);
+  }, [autoPlay, choice.id]);
+
+  const speaker = lang === 'ko' ? choice.titleKo : choice.titleEn;
+  const line = lang === 'ko' ? choice.subtitleKo : choice.subtitleEn;
+  const nextOpt = choice.options.find((o) => o.id === 'next');
+  const nextLabel = nextOpt ? (lang === 'ko' ? nextOpt.titleKo : nextOpt.titleEn) : strings.nextLine;
+  const autoSec = Math.max(1, Math.ceil(remainMs / 1000));
+  const autoPct = Math.max(0, Math.min(100, (remainMs / AUTO_CHOICE_MS) * 100));
+
+  return (
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-2.5 pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pt-14 sm:px-6 sm:pb-5"
+      data-testid="quest-npc-dialog"
+    >
+      <div className="pointer-events-auto relative w-full max-w-2xl">
+        {/* Upper-body NPC Bust overlapping top-left corner of the dialogue sheet */}
+        <div
+          data-testid="quest-npc-bust"
+          className="bq-npc-bust-frame bq-npc-bob absolute -top-[52px] left-3 z-10 h-[88px] w-[88px] overflow-hidden sm:-top-[68px] sm:left-5 sm:h-[112px] sm:w-[112px]"
+        >
+          <QuestNpcBust sprite={choice.portraitSprite || 'priest'} title={speaker} />
+        </div>
+
+        {/* Bottom RPG Parchment Dialogue Box */}
+        <div className="bq-parchment-sheet relative rounded-sm p-3 sm:p-4">
+          <div className="flex min-h-[44px] items-center justify-between gap-2 pl-[96px] sm:pl-[128px]">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="bq-stone-hud flex items-center gap-1.5 px-2.5 py-1">
+                <span
+                  data-testid="quest-npc-speaker"
+                  className="bq-text-gold max-w-[130px] truncate text-xs font-extrabold sm:max-w-none sm:text-sm"
+                >
+                  {speaker}
+                </span>
+              </div>
+              {choice.npcLineIndex !== undefined && choice.npcLineTotal !== undefined && (
+                <span
+                  data-testid="quest-npc-progress"
+                  className="shrink-0 rounded border border-[#8f8468] bg-[#dfd8c2] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#3d372d]"
+                >
+                  {choice.npcLineIndex}/{choice.npcLineTotal}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onSelect('close')}
+              data-testid="quest-npc-close"
+              aria-label={strings.close}
+              className="bq-close-btn shrink-0"
+            >
+              <X className="h-5 w-5 stroke-[3]" />
+            </button>
+          </div>
+
+          <div
+            data-testid="quest-npc-line"
+            onClick={(e) => {
+              const target = e.target as HTMLElement | null;
+              if (target && target.closest('a')) return;
+              onSelect('next');
+            }}
+            className="mt-2.5 min-h-[68px] cursor-pointer rounded border border-[#b5ad94] bg-[#ded7c1]/75 px-3 py-2.5 sm:min-h-[76px] sm:px-4 sm:py-3"
+          >
+            {choice.subtitleHtml ? (
+              <p
+                className="text-sm font-bold leading-relaxed text-[#231f1a] sm:text-base [&_a]:text-blue-700 [&_a]:underline"
+                dangerouslySetInnerHTML={{ __html: line }}
+              />
+            ) : (
+              <p className="text-sm font-bold leading-relaxed text-[#231f1a] sm:text-base">
+                {line}
+              </p>
+            )}
+          </div>
+
+          {autoPlay && (
+            <div data-testid="quest-auto-pick-timer" className="mt-2.5 px-0.5">
+              <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
+                <span className="flex items-center gap-1 text-[#15623f]">
+                  <Bot className="h-3.5 w-3.5" />
+                  {strings.autoPickingIn.replace('{s}', String(autoSec))}
+                </span>
+                <span className="tabular-nums text-[#15623f]">{(remainMs / 1000).toFixed(1)}s</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
+                <div
+                  className="h-full bg-[#1f8a5b] transition-all duration-100"
+                  style={{ width: `${autoPct}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="mt-2.5 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => onSelect('next')}
+              data-testid="quest-npc-next"
+              className="bq-btn-red flex min-h-[44px] flex-1 items-center justify-center gap-1 px-3.5 py-2 text-xs font-extrabold sm:min-w-[140px] sm:flex-initial sm:text-sm"
+            >
+              <span>{nextLabel}</span>
+              <ChevronRight className="h-4 w-4 shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelect('wave')}
+              data-testid="quest-npc-wave"
+              className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-3 py-2 text-xs font-extrabold sm:px-3.5"
+            >
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>{strings.wave}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelect('close')}
+              data-testid="quest-npc-close-btn"
+              className="bq-btn-stone flex min-h-[44px] items-center justify-center px-3 py-2 text-xs font-extrabold sm:px-3.5"
+            >
+              <span>{strings.close}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

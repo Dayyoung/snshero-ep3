@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 09:13 KST] [BrowserQuest (/quest.html) NPC 상반신 초상화 + 하단 다이얼로그 박스 UI 구현 완료]
+- **수정 및 개선 내역**:
+  - [QuestSpriteIcon.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestSpriteIcon.tsx) · [quest.css](file:///Users/dayyoung/project/snshero/src/quest/quest.css): NPC 스프라이트시트의 0번 프레임 상반신(얼굴·어깨·상체)을 1번 프레임 침범 없이 선명하게 확대 크롭하는 `QuestNpcBust`와 `.bq-npc-bust-frame`, `.bq-npc-bob` 미세 호흡 애니메이션 추가.
+  - [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx) · [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx): NPC 대화(`activeChoice.kind === 'npc'`) 시 기존 중앙 3카드 선택 모달 대신, 좌상단에 NPC 상반신 초상화가 겹쳐 올라오는 하단 양피지 다이얼로그 박스(`NpcDialogueOverlay` — 돌조각 화자 명패, 대사 진행도 `idx/total`, `[×]` 닫기, 대사 영역/다음 대화, 인사, 닫기 `44px+` 버튼, `AUTO` 모드 3초 자동 종료 타이머) 렌더링 적용.
+  - [types.ts](file:///Users/dayyoung/project/snshero/src/quest/types.ts) · [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts): `ChoicePrompt`에 `npcLineIndex`/`npcLineTotal` 추가 및 E2E 검증용 `triggerNpcDialogForTest()` 구현.
+- **검증 결과**:
+  - `npm run build` 성공 및 Playwright E2E 4개 스위트(`1280×800`, `390×844`, `375×812`, `ko`/`en`) 전수 통과 (데스크톱/모바일 모두 하단 고정 다이얼로그, `80px+` NPC 상반신 버스트, 다음 대화 진행, 닫기, `44px+` 터치 타깃, 가로 스크롤 0건 확인).
+
 ## [2026-12-04 09:08 KST] [BrowserQuest (/quest.html) 전투 축복·장비 아이콘 프레임 크롭 수정 및 정밀 지형·길안내 월드맵 업그레이드 완료]
 - **수정 및 개선 내역**:
   - [QuestSpriteIcon.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestSpriteIcon.tsx): `96×16`(6프레임)·`72×24`(3프레임)·`48×24` 등 가로 스트립 스프라이트시트 전체가 찌그러져 보이던 문제를 해결해 **0번 프레임만 1:1 픽셀로 선명하게 크롭**하도록 개선. [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx)(전투 축복·장비·NPC 선택 팝업) 및 [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx)(타이틀·상단 HUD 슬롯) 전면 적용.

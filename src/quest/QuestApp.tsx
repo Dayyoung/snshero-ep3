@@ -3,7 +3,7 @@ import { Award, Bot, Heart, Info, Map as MapIcon, RotateCcw, Skull, Trophy, Volu
 import { loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import { FloatingJoystick } from './components/FloatingJoystick';
-import { AchievementsModal, ChoicePopupModal, LicenseModal, WorldMapModal } from './components/QuestModals';
+import { AchievementsModal, ChoicePopupModal, LicenseModal, NpcDialogueOverlay, WorldMapModal } from './components/QuestModals';
 import { QuestSpriteIcon } from './components/QuestSpriteIcon';
 import { BrowserQuestEngine } from './engine';
 import { ACHIEVEMENTS, ITEM_LABELS, ZONE_LABELS } from './gameData';
@@ -81,6 +81,7 @@ export const QuestApp: React.FC = () => {
           getHud: () => engine.getHudSnapshot(),
           setZoom: (z: number) => engine.setZoom(z),
           triggerBlessingChoice: () => engine.triggerBlessingChoiceForTest(),
+          triggerNpcDialog: () => engine.triggerNpcDialogForTest(),
           teleport: (x: number, y: number) => engine.teleportForTest(x, y),
         };
       })
@@ -515,15 +516,25 @@ export const QuestApp: React.FC = () => {
         </>
       )}
 
-      {/* Tower-style Choice Popup Modal (Original Parchment Sheet) */}
+      {/* NPC Bust + Bottom Dialogue Box OR Choice Popup Modal (Original Parchment Sheet) */}
       {hud && hud.activeChoice && (
-        <ChoicePopupModal
-          lang={lang}
-          strings={strings}
-          choice={hud.activeChoice}
-          autoPlay={autoPlay}
-          onSelect={handleResolveChoice}
-        />
+        hud.activeChoice.kind === 'npc' ? (
+          <NpcDialogueOverlay
+            lang={lang}
+            strings={strings}
+            choice={hud.activeChoice}
+            autoPlay={autoPlay}
+            onSelect={handleResolveChoice}
+          />
+        ) : (
+          <ChoicePopupModal
+            lang={lang}
+            strings={strings}
+            choice={hud.activeChoice}
+            autoPlay={autoPlay}
+            onSelect={handleResolveChoice}
+          />
+        )
       )}
 
       {/* Death / Respawn Modal (Original Parchment Sheet) */}
