@@ -90,6 +90,10 @@ export const QuestApp: React.FC = () => {
           setZoom: (z: number) => engine.setZoom(z),
           loadStage: (ep: number) => engine.selectAndPlayStage(ep),
           teleportTo: (x: number, y: number) => engine.teleportTo(x, y),
+          teleportToRegion: (rid: number) => {
+            const wp = assets.world.waypoints.find((w) => w.regionId === rid);
+            if (wp) engine.teleportTo(wp.x, wp.y);
+          },
           fastTravelRegion: (rid: number) => engine.fastTravelToRegion(rid),
           unlockAllCompanions: () => engine.unlockAllCompanionsForTest(),
           triggerBlessingChoice: () => engine.triggerBlessingChoiceForTest(),

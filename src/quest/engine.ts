@@ -3382,6 +3382,33 @@ export class BrowserQuestEngine {
 
     ctx.restore();
 
+    // Dungeon / Cave / Citadel / Marsh atmospheric torchlight vignette
+    if (this.started && (this.currentRegionId === 3 || this.currentRegionId >= 6)) {
+      const pScrX = (this.player.x + 8) * this.zoom - camPxX;
+      const pScrY = (this.player.y + 8) * this.zoom - camPxY;
+      const flicker = Math.sin(now / 160) * 6;
+      const outerR = Math.max(this.viewportW, this.viewportH) * 0.62 + flicker;
+      const innerR = Math.max(48, 34 * this.zoom + flicker * 0.5);
+      const grad = ctx.createRadialGradient(pScrX, pScrY, innerR, pScrX, pScrY, outerR);
+      if (this.currentRegionId === 3) {
+        grad.addColorStop(0, 'rgba(255, 196, 110, 0.06)');
+        grad.addColorStop(0.55, 'rgba(8, 10, 22, 0.14)');
+        grad.addColorStop(1, 'rgba(5, 7, 16, 0.52)');
+      } else if (this.currentRegionId === 7) {
+        grad.addColorStop(0, 'rgba(130, 220, 160, 0.03)');
+        grad.addColorStop(0.6, 'rgba(8, 20, 12, 0.10)');
+        grad.addColorStop(1, 'rgba(6, 16, 10, 0.24)');
+      } else {
+        grad.addColorStop(0, 'rgba(255, 130, 80, 0.05)');
+        grad.addColorStop(0.58, 'rgba(28, 6, 10, 0.14)');
+        grad.addColorStop(1, 'rgba(24, 5, 8, 0.36)');
+      }
+      ctx.save();
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, this.viewportW, this.viewportH);
+      ctx.restore();
+    }
+
     // Subtle biome pixel particles (snowflakes / embers / fireflies - zero fog overlay)
     if (this.started) {
       const pColor =

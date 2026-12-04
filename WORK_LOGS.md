@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 12:03 KST] [SNSHero 퀘스트 (/quest.html) 원본 BrowserQuest 오솔길·동굴 던전·보스 성채 지형 전면 재설계 및 108필드몹 확장]
+- **작업 내용**:
+  - **원본 `world_client.json` 지형·던전 합성 (`scripts/build-quest-openworld-map.py`, `public/quest-assets/maps/snshero_world.json`)**: 정사각형+십자가형 직선 도로 구조를 폐기하고, 원본 BrowserQuest `world_client.json`의 마을·강/다리·사막 절벽·지하 동굴 던전·해변 해안선·용암 지대·숲·최종 보스 왕좌 지형을 9개 지역(`192×144`)에 합성했습니다. 원본 `high`(나무 상단/기둥) 및 `animated`(수면·횃불·용암) 타일을 그대로 보존하고, 각 지역 관문 사이는 사인파 기반의 자연스러운 구불구불한 오솔길로 연결했습니다.
+  - **던전 횃불 조명 및 디버그 이동 추가 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**: Region 3(`마력 동굴`)에 플레이어 중심의 흔들리는 따뜻한 횃불 원형 비네트 조명을, Region 6·8(`루시안의 붉은 유리 궁정`·`최후의 성채`)에 붉은 흑요석 던전 비네트를, Region 7(`검은 늪`)에 어두운 늪지 조명을 적용하고, `__QUEST_DEBUG__.teleportToRegion`을 추가했습니다.
+  - **필드 오브젝트·배회 몬스터 대폭 확충**: 9개 지역 개활지에 랜드마크 15종, 나무/가로등/풍차 93개, 바이옴 맞춤 배회 몬스터 108마리(지역당 12마리), 정예 몹 18마리, 보물상자 27개를 배치하고 전 대륙 `16,527`타일 BFS 이동 가능성을 검증했습니다.
+- **검증 결과**:
+  - `python3 scripts/build-quest-openworld-map.py && npx tsc --noEmit && npm run build`: 종료 코드 `0` (`dist/quest.html` 및 1892개 모듈 빌드 완료).
+  - Playwright E2E (`verify_quest_openworld.py`, Desktop `1280×800` & Mobile `390×844` / `ko`·`en`): `[ALL PASS]` 및 마을(Region 0)·동굴 던전(Region 3)·최후의 성채(Region 8) 3종 스크린샷 시각 검수 완료.
+
 ## [2026-12-04 11:45 KST] [SNSHero 퀘스트 (/quest.html) 효과음 톤다운·볼륨 감쇠 및 필드 오브젝트·배회 몬스터 대폭 확충]
 - **작업 내용**:
   - **효과음 톤다운 및 볼륨 하향 (`src/quest/audio.ts`, `src/quest/plinkfx/presets.ts`, `src/quest/engine.ts`)**: `SFX_MP3_VOLUME = 0.24`, `BGM_VOLUME = 0.2`, `PLINK_MASTER_VOLUME = 0.3`으로 전반적인 음량을 낮추고 `playPlink` 쿨다운(`0.2s`)·동시 발음 수(`voices: 2`)를 제한했습니다. 7종 `plinkfx` 합성 프리셋(`celia_gust`, `ignis_flame`, `grimli_axe`, `kadan_slash`, `gate_open`, `companion_join`, `elite_alert`)의 날카로운 `saw`/`square`/`crunch` 노이즈를 부드러운 `pink`/`brown`/`triangle`/`sine` 및 저역 통과 필터(`lp: 480~1800`) 중심으로 재조정했으며, 일반 공격 시 중복 재생되던 `kadan_slash` 합성음을 제거했습니다.
