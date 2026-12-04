@@ -367,6 +367,7 @@ export interface CharacterActor {
   mobSlotKey?: string;
   bossCutoutUrl?: string;
   peerId?: string;
+  stageId?: number;
   targetX?: number;
   targetY?: number;
   lastSeenAt?: number;

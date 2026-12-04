@@ -240,6 +240,13 @@ export const QuestApp: React.FC = () => {
     setActiveModal('campaign');
   }, []);
 
+  const handleWarpToRandomPeer = useCallback(() => {
+    const res = engineRef.current?.teleportToRandomPeer();
+    if (res?.ok) {
+      setAutoPlay(true);
+    }
+  }, []);
+
   // Auto-revive after 2.5s during AUTO play
   useEffect(() => {
     if (!autoPlay || !hud?.isDead) return;
@@ -452,9 +459,9 @@ export const QuestApp: React.FC = () => {
             className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3"
             data-testid="quest-hud"
           >
-            <div className="flex items-start justify-between gap-1.5">
+            <div className="flex flex-wrap items-start justify-between gap-1.5 sm:flex-nowrap">
               {/* Left Carved Stone Status Bar */}
-              <div className="bq-stone-hud pointer-events-auto flex min-w-0 flex-1 max-w-[172px] flex-col gap-1 px-2 py-1.5 sm:max-w-xs sm:px-2.5">
+              <div className="bq-stone-hud pointer-events-auto order-1 flex min-w-0 flex-1 max-w-[172px] flex-col gap-1 px-2 py-1.5 sm:max-w-[260px] sm:px-2.5 lg:max-w-xs">
                 <div className="flex items-center gap-1.5">
                   <Heart className="h-3.5 w-3.5 shrink-0 fill-rose-500 text-[#181715]" />
                   <div className="bq-hp-track h-3 flex-1 overflow-hidden">
@@ -557,8 +564,47 @@ export const QuestApp: React.FC = () => {
                 )}
               </div>
 
+              {/* Top Center Online Adventurers Counter & Random Co-op Warp Button */}
+              <div className="pointer-events-none order-3 flex w-full justify-center sm:order-2 sm:w-auto sm:shrink-0">
+                <button
+                  type="button"
+                  data-testid="quest-online-warp-btn"
+                  onClick={handleWarpToRandomPeer}
+                  title={
+                    lang === 'ko'
+                      ? '클릭 시 접속 중인 다른 모험가에게 순간이동해 같은 퀘스트에서 자동 협동 전투를 시작합니다'
+                      : 'Click to teleport to a random online adventurer and fight the same quest in AUTO mode'
+                  }
+                  aria-label={
+                    lang === 'ko'
+                      ? `현재 접속 ${hud.coopCount}명 · 클릭해 랜덤 순간이동`
+                      : `${hud.coopCount} online · click to warp to random player`
+                  }
+                  className="bq-btn-stone pointer-events-auto flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-extrabold"
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      hud.coopTransport === 'LIVE_GLOBAL'
+                        ? 'animate-pulse bg-emerald-400'
+                        : hud.coopTransport === 'LIVE_LOCAL'
+                          ? 'bg-amber-400'
+                          : 'bg-stone-400'
+                    }`}
+                  />
+                  <Users className="h-3.5 w-3.5 text-sky-300" />
+                  <span className="bq-text-white tabular-nums">
+                    {lang === 'ko' ? `접속 ${hud.coopCount}명` : `${hud.coopCount} Online`}
+                  </span>
+                  {hud.coopCount > 1 && (
+                    <span className="text-[11px] font-black text-sky-300">
+                      {lang === 'ko' ? '· 랜덤 합류' : '· Random Warp'}
+                    </span>
+                  )}
+                </button>
+              </div>
+
               {/* Right Carved Stone Utility Buttons (all >= 44x44px) */}
-              <div className="pointer-events-auto flex shrink-0 flex-wrap items-center justify-end gap-1">
+              <div className="pointer-events-auto order-2 flex shrink-0 flex-wrap items-center justify-end gap-1 sm:order-3">
                 <button
                   type="button"
                   data-testid="quest-auto-toggle"

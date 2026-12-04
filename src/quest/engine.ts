@@ -1217,6 +1217,73 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  public teleportToRandomPeer(): { ok: boolean; peerName?: string; stageId?: number } {
+    const candidates = Array.from(this.peers.values());
+    if (candidates.length === 0) {
+      this.showToast(
+        this.lang === 'ko'
+          ? '현재 다른 접속 중인 모험가가 없습니다.'
+          : 'No other adventurers online right now.',
+      );
+      this.emitHud();
+      return { ok: false };
+    }
+
+    const target = candidates[Math.floor(Math.random() * candidates.length)];
+    const targetStage =
+      typeof target.stageId === 'number' ? target.stageId : this.currentStageDef.episode;
+
+    this.audio.unlock();
+    this.started = true;
+    this.loadStage(targetStage, true, false);
+    this.save.highestUnlockedStage = Math.max(
+      this.save.highestUnlockedStage,
+      this.currentStageDef.episode,
+    );
+    this.refreshGateCollisions();
+
+    // Mark stage NPC talked so AUTO immediately jumps into co-op combat alongside the peer
+    this.storyNpcTalked = true;
+    for (const n of this.npcs) {
+      if (n.isStoryNpc) n.storyNpcTalked = true;
+    }
+
+    const tx = Math.round(target.x / TILE_SIZE);
+    const ty = Math.round(target.y / TILE_SIZE);
+    const peerRegionId = this.getRegionAt(tx, ty).id;
+    const spawn = this.findNearestWalkableTile(tx, ty, [], peerRegionId);
+
+    this.player.gridX = spawn.x;
+    this.player.gridY = spawn.y;
+    this.player.x = spawn.x * TILE_SIZE;
+    this.player.y = spawn.y * TILE_SIZE;
+    this.player.spawnX = spawn.x;
+    this.player.spawnY = spawn.y;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.isDead = false;
+    this.player.isDyingAnim = false;
+    this.player.animState = 'idle';
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.lastAutoPos = { x: spawn.x, y: spawn.y, since: Date.now() };
+    this.resetTrailAroundPlayer();
+    this.updateCurrentRegion();
+    this.centerCameraImmediate();
+
+    this.setAutoPlay(true);
+    this.broadcastSelfState(true);
+    this.audio.playPlink('gate_open', 0.55);
+    this.showToast(
+      this.lang === 'ko'
+        ? `${target.name}님(EP ${this.currentStageDef.episode})에게 순간이동! 자동 협동 전투 시작!`
+        : `Warped to ${target.name} (EP ${this.currentStageDef.episode})! Co-op AUTO battle started!`,
+    );
+    this.persistSave(true);
+    this.emitHud();
+    return { ok: true, peerName: target.name, stageId: this.currentStageDef.episode };
+  }
+
   public unlockAllCompanionsForTest(): void {
     this.debugUnlockAllCompanions = true;
     this.syncCompanions(false);
@@ -2459,6 +2526,7 @@ export class BrowserQuestEngine {
         id: `peer-${state.peerId}`,
         kind: 'peer',
         peerId: state.peerId,
+        stageId: state.stageId,
         name: state.name,
         spriteId: state.armor || 'clotharmor',
         weaponId: state.weapon || 'sword1',
@@ -2495,6 +2563,7 @@ export class BrowserQuestEngine {
       }
     } else {
       actor.name = state.name;
+      actor.stageId = state.stageId;
       actor.spriteId = state.armor || actor.spriteId;
       actor.weaponId = state.weapon || actor.weaponId;
       actor.targetX = state.x;
@@ -4706,7 +4775,13 @@ export class BrowserQuestEngine {
       zoom: this.zoom,
       coopCount: this.peers.size + 1,
       coopTransport: this.coopTransport,
-      peers: Array.from(this.peers.values()).map((p) => ({ id: p.peerId, name: p.name, x: p.gridX, y: p.gridY })),
+      peers: Array.from(this.peers.values()).map((p) => ({
+        id: p.peerId,
+        name: p.name,
+        stageId: p.stageId ?? 0,
+        x: p.gridX,
+        y: p.gridY,
+      })),
       mobs: this.questMobs.map((m) => ({
         id: m.id,
         slot: m.mobSlotKey,

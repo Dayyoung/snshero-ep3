@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 06:18 KST] [SNSHero 퀘스트 (/quest.html) 상단 접속자 수 표시 및 클릭 시 랜덤 유저 순간이동·동일 퀘스트 AUTO 협동 전투]
+- **작업 내용**:
+  1. **피어 퀘스트 스테이지 추적 및 랜덤 순간이동 (`src/quest/types.ts`, `src/quest/engine.ts`)**: `CharacterActor`에 `stageId`를 추가하고 `handlePeerState()`가 원격 유저의 진행 에피소드를 실시간 기록하도록 수정. `teleportToRandomPeer()` 구현으로 클릭 시 접속 중인 다른 모험가 1명을 무작위 선정해 동일 에피소드(`loadStage`) 및 관문 해제(`refreshGateCollisions`) 후 해당 유저 인접 타일로 즉시 이동, 스토리 NPC 대화 완료 처리 및 `setAutoPlay(true)`로 바로 협동 자동 전투에 합류.
+  2. **화면 상단 중앙 접속자 수 & 랜덤 합류 버튼 (`src/quest/QuestApp.tsx`)**: 데스크톱 상단 중앙·모바일 상단 2행 중앙(`min-h-[44px]`) 반응형 단일 버튼(`data-testid="quest-online-warp-btn"`) 추가. 연결 상태 점, 실시간 `접속 N명` / `N Online` 카운트, `· 랜덤 합류` 배지 제공.
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
+  - `ws_coop_two_pcs.py` (`CROSS_PC_WS_PASS`): EP 0에 있던 PC B가 상단 버튼 클릭으로 EP 10의 PC A(`qp_pcA`) 옆으로 순간이동해 동일 퀘스트 `AUTO` 전투 시작 및 `ws_coop_random_warp.png` 시각 검증 완료.
+  - `e2e_quest_openworld.py`: `desktop_ko`/`desktop_en`, `mobile_ko`/`mobile_en` 4종 모두 오류 0건 및 모바일 44px 버튼 크기·오버플로우 검증 통과.
+
 ## [2026-12-04 22:59 KST] [SNSHero 퀘스트 (/quest.html) WebSocket 멀티플레이 렉 제거 최우선 경량화]
 - **작업 내용**:
   1. **네트워크 송수신 스로틀·백프레셔·프레임 버퍼링 (`src/quest/coopNetwork.ts`)**: 초기 로딩 경합 방지를 위해 `connectWebSocket()` 800ms 지연 시작, 위치 전송 주기 `400ms` 상향 및 동일 시그니처(`lastSentSig`) 미전송, 공격 브로드캐스트 `250ms` 스로틀, `ws.bufferedAmount > 8192` 드롭, 수신 패킷 `pendingPeerStates` 최신값 병합 및 프레임당 최대 16건 `flushIncoming()` 처리, 탭 락 주기 `15s`로 완화.
