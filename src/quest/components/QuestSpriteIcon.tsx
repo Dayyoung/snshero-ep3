@@ -6,28 +6,11 @@ interface QuestSpriteIconProps {
   title?: string;
 }
 
-const NPC_SPRITES = new Set([
-  'guard',
-  'king',
-  'villagegirl',
-  'villager',
-  'coder',
-  'scientist',
-  'priest',
-  'rick',
-  'nyan',
-  'sorcerer',
-  'agent',
-  'octocat',
-  'beachnpc',
-  'forestnpc',
-  'desertnpc',
-  'lavanpc',
-]);
+const ILLUSTRATED = '/quest-assets/webtoon';
+const STORY_ICON = /^\/quest-assets\/img\/story\/(relics|chapters|badges)\/([\w-]+)\.png$/;
 
 /**
- * Renders either a direct image URL (starting with '/') with crisp pixel rendering
- * OR Frame 0 (idle_down) of an SNSHero pixel spritesheet / item icon strip.
+ * Keep story data URLs and sprite IDs stable while resolving their illustrated UI art.
  */
 export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
   sprite,
@@ -35,34 +18,42 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
   title,
 }) => {
   if (sprite.startsWith('/')) {
+    const storyIcon = STORY_ICON.exec(sprite);
+    const src = storyIcon
+      ? `${ILLUSTRATED}/${storyIcon[1] === 'relics' ? 'items' : storyIcon[1]}/${storyIcon[2]}.webp`
+      : sprite;
     return (
       <img
-        src={sprite}
-        alt={title || 'pixel-icon'}
+        src={src}
+        alt={title ?? ''}
         title={title}
         data-testid={`quest-img-${sprite.split('/').pop()}`}
-        className={`quest-pixel shrink-0 object-contain ${className}`}
+        className={`shrink-0 object-contain ${className}`}
       />
     );
   }
 
-  const isItem = sprite.startsWith('item-');
-  const folder = isItem ? 'items' : 'sprites';
-  const bgSize = isItem ? 'auto 100%' : NPC_SPRITES.has(sprite) ? '400% 400%' : '500% 900%';
-  const bgPos = isItem || NPC_SPRITES.has(sprite) ? '0 0' : '0 100%';
+  if (!sprite.startsWith('item-')) {
+    return (
+      <img
+        src={`${ILLUSTRATED}/actors/${sprite}.webp`}
+        alt={title || sprite}
+        title={title}
+        data-testid={`quest-sprite-${sprite}`}
+        className={`shrink-0 object-contain ${className}`}
+      />
+    );
+  }
 
+  // Each item is a horizontal six-frame strip; show only frame zero at any UI size.
   return (
     <div
       role="img"
       aria-label={title || sprite}
       title={title}
       data-testid={`quest-sprite-${sprite}`}
-      className={`quest-pixel shrink-0 bg-no-repeat ${className}`}
-      style={{
-        backgroundImage: `url('/quest-assets/snshero/${folder}/${sprite}.png')`,
-        backgroundSize: bgSize,
-        backgroundPosition: bgPos,
-      }}
+      className={`shrink-0 bg-top-left bg-no-repeat bg-size-[600%_100%] ${className}`}
+      style={{ backgroundImage: `url('${ILLUSTRATED}/items/${sprite}.webp')` }}
     />
   );
 };
@@ -74,36 +65,16 @@ interface QuestNpcBustProps {
 }
 
 /**
- * Renders high-resolution SNSHero upper-body/cutout portrait when `imageUrl` is provided,
- * falling back to Frame 0 pixel crop for SNSHero NPC sprites.
+ * Prefer the exact story speaker over shared actor IDs used by more than one NPC.
  */
 export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, title }) => {
-  if (imageUrl) {
-    return (
-      <img
-        src={imageUrl}
-        alt={title || sprite}
-        title={title}
-        data-testid="quest-npc-bust-cutout"
-        className="pointer-events-none h-full w-full object-cover object-top"
-      />
-    );
-  }
-
-  const isNpc = NPC_SPRITES.has(sprite);
-
   return (
-    <div
-      role="img"
-      aria-label={title || sprite}
+    <img
+      src={imageUrl || `${ILLUSTRATED}/actors/${sprite}.webp`}
+      alt={title || sprite}
       title={title}
-      data-testid={`quest-npc-bust-sprite-${sprite}`}
-      className="quest-pixel pointer-events-none absolute left-[-19%] top-[4%] h-[138%] w-[138%] bg-no-repeat"
-      style={{
-        backgroundImage: `url('/quest-assets/snshero/sprites/${sprite}.png')`,
-        backgroundSize: isNpc ? '400% 400%' : '500% 900%',
-        backgroundPosition: isNpc ? '0 0' : '0 100%',
-      }}
+      data-testid={imageUrl ? 'quest-npc-bust-cutout' : `quest-npc-bust-sprite-${sprite}`}
+      className={`pointer-events-none w-full object-top ${imageUrl ? 'h-full object-cover' : 'h-[145%] object-contain'}`}
     />
   );
 };

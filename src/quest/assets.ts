@@ -1,11 +1,15 @@
 import type { OpenWorldMapData, PixelFxSheetMeta, SpriteBundle } from './types';
 
+export const QUEST_ART_SCALE = 4;
+const ART_ROOT = '/quest-assets/webtoon';
+
 export interface LoadedQuestAssets {
   world: OpenWorldMapData;
   sprites: SpriteBundle;
   tilesheet: HTMLImageElement;
   pixelfxMeta: Record<string, PixelFxSheetMeta>;
   images: Map<string, HTMLImageElement>;
+  actorPortraits: Record<string, string>;
 }
 
 const CORE_SPRITES = [
@@ -16,13 +20,6 @@ const CORE_SPRITES = [
   'redarmor',
   'goldenarmor',
   'firefox',
-  'sword1',
-  'sword2',
-  'axe',
-  'morningstar',
-  'bluesword',
-  'redsword',
-  'goldensword',
   'companion_celia',
   'companion_ignis',
   'companion_grimli',
@@ -150,7 +147,7 @@ export async function loadQuestAssets(
   onProgress?: (pct: number) => void,
 ): Promise<LoadedQuestAssets> {
   onProgress?.(10);
-  const [world, sprites, tilesheet, pixelfxMeta] = await Promise.all([
+  const [world, sprites, tilesheet, pixelfxMeta, actorPortraits] = await Promise.all([
     fetch('/quest-assets/snshero/snshero_world.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading snshero_world.json`);
       return r.json() as Promise<OpenWorldMapData>;
@@ -159,92 +156,39 @@ export async function loadQuestAssets(
       if (!r.ok) throw new Error(`HTTP ${r.status} loading sprites_bundle.json`);
       return r.json() as Promise<SpriteBundle>;
     }),
-    loadImage('/quest-assets/snshero/tilesheet.png'),
+    loadImage(`${ART_ROOT}/tilesheet.webp`),
     fetch('/quest-assets/snshero/pixelfx_meta.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading pixelfx_meta.json`);
       return r.json() as Promise<Record<string, PixelFxSheetMeta>>;
+    }),
+    fetch(`${ART_ROOT}/actor-portraits.json`).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status} loading actor portraits`);
+      return r.json() as Promise<Record<string, string>>;
     }),
   ]);
 
   onProgress?.(35);
   const images = new Map<string, HTMLImageElement>();
-  const totalTasks =
-    CORE_SPRITES.length +
-    CORE_ITEMS.length +
-    CORE_VFX.length +
-    SN_BUILDINGS.length +
-    SN_PROPS.length +
-    SN_PIXELFX.length;
+  const artwork = [
+    ...Array.from(new Set([...CORE_SPRITES, ...Object.values(actorPortraits)]), (id) => [id, `actors/${id}`]),
+    ...CORE_ITEMS.map((id) => [id, `items/${id}`]),
+    ...CORE_VFX.map((id) => [id, `vfx/${id}`]),
+    ...SN_BUILDINGS.map((id) => [`bldg-${id}`, `buildings/${id}`]),
+    ...SN_PROPS.map((id) => [`tree-${id}`, `props/${id}`]),
+    ...SN_PIXELFX.map((id) => [`pfx-${id}`, `vfx/${id}`]),
+  ];
   let loadedCount = 0;
 
   const bump = () => {
     loadedCount += 1;
-    const pct = 35 + Math.round((loadedCount / totalTasks) * 65);
+    const pct = 35 + Math.round((loadedCount / artwork.length) * 65);
     onProgress?.(pct);
   };
 
-  await Promise.all([
-    ...CORE_SPRITES.map(async (name) => {
-      try {
-        const img = await loadImage(`/quest-assets/snshero/sprites/${name}.png`);
-        images.set(name, img);
-      } catch {
-        // Non-fatal fallback
-      } finally {
-        bump();
-      }
-    }),
-    ...CORE_ITEMS.map(async (name) => {
-      try {
-        const img = await loadImage(`/quest-assets/snshero/items/${name}.png`);
-        images.set(name, img);
-      } catch {
-        // Non-fatal fallback
-      } finally {
-        bump();
-      }
-    }),
-    ...CORE_VFX.map(async (name) => {
-      try {
-        const img = await loadImage(`/quest-assets/snshero/vfx/${name}.png`);
-        images.set(name, img);
-      } catch {
-        // Non-fatal fallback
-      } finally {
-        bump();
-      }
-    }),
-    ...SN_BUILDINGS.map(async (key) => {
-      try {
-        const img = await loadImage(`/quest-assets/snshero/buildings/${key}.png`);
-        images.set(`bldg-${key}`, img);
-      } catch {
-        // Non-fatal fallback
-      } finally {
-        bump();
-      }
-    }),
-    ...SN_PROPS.map(async (key) => {
-      try {
-        const img = await loadImage(`/quest-assets/snshero/props/${key}.png`);
-        images.set(`tree-${key}`, img);
-      } catch {
-        // Non-fatal fallback
-      } finally {
-        bump();
-      }
-    }),
-    ...SN_PIXELFX.map(async (key) => {
-      try {
-        const img = await loadImage(`/quest-assets/snshero/vfx/${key}.png`);
-        images.set(`pfx-${key}`, img);
-      } catch {
-        // Non-fatal fallback
-      } finally {
-        bump();
-      }
-    }),
-  ]);
+  await Promise.all(artwork.map(async ([id, path]) => {
+    images.set(id, await loadImage(`${ART_ROOT}/${path}.webp`));
+    bump();
+  }));
 
   return {
     world,
@@ -252,5 +196,6 @@ export async function loadQuestAssets(
     tilesheet,
     pixelfxMeta,
     images,
+    actorPortraits,
   };
 }

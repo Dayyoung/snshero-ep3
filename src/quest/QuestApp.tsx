@@ -19,6 +19,8 @@ import { clearQuestSave, loadQuestSettings, writeQuestSettings } from './storage
 import { PORTRAITS, STORY_RELICS } from './storyCampaign';
 import type { HudSnapshot, QuestLang } from './types';
 
+const QUEST_BACKDROP = "bg-[#201b2a] bg-[url('/quest-assets/webtoon/ui/title-backdrop.webp')] bg-cover bg-center bg-no-repeat";
+
 function computeDefaultZoom(): number {
   if (typeof window === 'undefined') return 2.0;
   return window.innerWidth <= 500 ? 1.85 : 2.25;
@@ -263,11 +265,11 @@ export const QuestApp: React.FC = () => {
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none">
-      {/* Main Pixel-Art Canvas */}
+      {/* Main illustrated canvas */}
       <canvas
         ref={canvasRef}
         data-testid="quest-canvas"
-        className="quest-pixel block h-full w-full touch-none"
+        className="block h-full w-full touch-none [image-rendering:auto]!"
       />
 
       {/* One-Handed Floating Joystick + Tap + Pinch Zoom */}
@@ -283,7 +285,7 @@ export const QuestApp: React.FC = () => {
 
       {/* Loading Screen */}
       {!hud && !loadError && (
-        <div className="bq-wood-bg fixed inset-0 z-40 flex flex-col items-center justify-center px-4 text-center">
+        <div className={`${QUEST_BACKDROP} fixed inset-0 z-40 flex flex-col items-center justify-center px-4 text-center`}>
           <h1 className="bq-logo-text mb-5 text-3xl font-black tracking-tight sm:text-5xl">
             {strings.gameTitle}
           </h1>
@@ -306,7 +308,7 @@ export const QuestApp: React.FC = () => {
 
       {/* Load Error Fallback */}
       {loadError && (
-        <div className="bq-wood-bg fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className={`${QUEST_BACKDROP} fixed inset-0 z-50 flex items-center justify-center p-4`}>
           <div className="bq-parchment-sheet max-w-sm rounded-sm p-5 text-center">
             <div className="text-base font-extrabold text-[#991b1b]">Load Error</div>
             <div className="mt-2 text-xs font-medium text-[#231f1a]">{loadError}</div>
@@ -317,7 +319,7 @@ export const QuestApp: React.FC = () => {
       {/* Title Screen */}
       {hud && !hud.started && (
         <div
-          className="bq-wood-bg fixed inset-0 z-30 flex flex-col items-center justify-center p-3 sm:p-6"
+          className={`${QUEST_BACKDROP} fixed inset-0 z-30 flex flex-col items-center justify-center p-3 sm:p-6`}
           data-testid="quest-title-screen"
         >
           <div className="mb-3 text-center sm:mb-4">
@@ -361,7 +363,7 @@ export const QuestApp: React.FC = () => {
                     : strings.heroNameLabel}
                 </div>
 
-                {/* Kadan Upper-HD Portrait + Pixel Gear Preview */}
+                {/* Kadan's official portrait and illustrated gear preview */}
                 <div className="mt-3 flex items-center justify-center gap-2.5">
                   <div className="bq-npc-bust-frame h-14 w-14 overflow-hidden">
                     <img

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="260" viewBox="0 0 420 260">
+  <defs>
+    <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#d9e7f0"/><stop offset=".55" stop-color="#8799ae"/><stop offset="1" stop-color="#48506d"/></linearGradient>
+    <linearGradient id="ear" x2=".2" y2="1"><stop stop-color="#e0abae"/><stop offset="1" stop-color="#86556e"/></linearGradient>
+  </defs>
+  <g stroke="#28263c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#9f778a" d="M275 183c47 13 73 14 92-6 21-21 15-48 6-57-8-8-19-8-30-2 19-19 45-11 52 13 15 42-16 76-54 78-29 1-58-6-79-13z"/>
+    <path fill="#7a5972" d="M255 195q-3 17-32 22-5 7-1 13l52 2q12-2 7-9l-18-7 19-15z"/>
+    <path fill="url(#fur)" d="M97 157c13-42 34-69 56-83l-11-1 24-12-8-4c46-13 101-9 131 20 26 26 39 60 22 93-8 16-24 32-49 34l-121 3-45-22z"/>
+    <path fill="#dee4ec" stroke="none" d="M133 136q31-69 98-69l-18 9q35-1 58 22l-20-5 18 14q-69-26-136 29z"/>
+    <path fill="#58617b" d="M286 149q25 32-24 55l-23 6q29 7 23 17l-42 1-19-9q1-13 22-22-8-24 23-38"/>
+    <path fill="#9c7184" d="M153 190l-2 22q23 4 23 14l-37 2q-12-4-10-17l6-19z"/>
+    <path fill="url(#fur)" d="M54 124q-9-28 9-35 17-5 28 20 13-5 24-5 14-38 39-23 15 11-2 43 18 20 17 47-1 27-36 35-44 3-75-13-17-7-41-24 23-22 37-45z"/>
+    <path fill="url(#ear)" stroke-width="2.8" d="M123 112q14-27 25-20 7 6-4 26z"/>
+    <path fill="#eef1f5" stroke="none" d="M27 170q53-12 67-22l-10 15 24-8-15 16 34-8q-2 19-27 28-42 4-73-21z"/>
+    <path fill="#926078" d="M16 168q5-7 16-3l5 9-10 5z"/>
+    <path fill="#bc5266" d="M65 139q13-10 29 0-15 15-29 0z"/>
+    <circle cx="81" cy="138" r="4" fill="#fff1db" stroke="none"/>
+    <path fill="none" stroke-width="1.7" d="M56 173q-25-20-49-16m52 21q-27-9-52 0m57 2q-27 2-42 14m73-13 7-2m-3 8 6-2"/>
+  </g>
+</svg>

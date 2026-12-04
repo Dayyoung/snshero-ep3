@@ -2,7 +2,7 @@
 
 This document defines the permanent visual design system for `/quest.html`, faithfully derived from the original Mozilla BrowserQuest client UI (`wood.png`, parchment scrolls, notched parchment popups, carved stone HUD, and beveled pixel-RPG buttons) while enforcing mobile-first (`360px~430px`, `100dvh`) usability.
 
-All future `/quest.html` screens, modals, HUD elements, and toasts **must** use the CSS classes and tokens defined here and in [quest.css](quest.css). For in-world characters, terrain, and dungeon art, follow the [SNSHero pixel-art design guide](디자인가이드.md).
+All future `/quest.html` screens, modals, HUD elements, and toasts **must** use the CSS classes and tokens defined here and in [quest.css](quest.css). Illustrated UI assets and in-world art follow the [SNSHero illustration guide](디자인가이드.md).
 
 ---
 

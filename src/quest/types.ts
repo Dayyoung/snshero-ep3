@@ -335,6 +335,7 @@ export interface CharacterActor {
   dyingAnimTimer?: number;
   // Story Campaign & Open-World extensions
   isStoryNpc?: boolean;
+  artId?: string;
   storyNpcTalked?: boolean;
   isStageBoss?: boolean;
   isFieldElite?: boolean;

@@ -1,4 +1,4 @@
-import type { LoadedQuestAssets } from './assets';
+import { QUEST_ART_SCALE, type LoadedQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import {
@@ -893,6 +893,7 @@ export class BrowserQuestEngine {
       talkIndex: 0,
       isStoryNpc: true,
       storyNpcTalked: false,
+      artId: stage.npc.portraitUrl ? this.assets.actorPortraits[stage.npc.portraitUrl] : undefined,
       regionId: stage.regionId,
     });
 
@@ -980,6 +981,7 @@ export class BrowserQuestEngine {
           regionId: stage.regionId,
           mobSlotKey: `ep${stage.episode}_w${waveIdx}_m${slotCounter}`,
           bossCutoutUrl: spec.bossCutoutUrl,
+          artId: spec.isBoss && spec.bossCutoutUrl ? this.assets.actorPortraits[spec.bossCutoutUrl] : undefined,
           spawnGraceUntil: Date.now() + 400,
         };
         this.questMobs.push(actor);
@@ -3016,7 +3018,7 @@ export class BrowserQuestEngine {
     const ctx = this.ctx;
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
 
     ctx.fillStyle = '#0c0e14';
     ctx.fillRect(0, 0, this.viewportW, this.viewportH);
@@ -3031,7 +3033,13 @@ export class BrowserQuestEngine {
     const maxY = Math.min(this.height - 1, Math.ceil(this.cameraY + this.viewportH / tilePx) + 1);
 
     const tilesheet = this.assets.tilesheet;
-    const tilesetCols = Math.max(1, Math.floor(tilesheet.width / TILE_SIZE));
+    const artTile = TILE_SIZE * QUEST_ART_SCALE;
+    const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
+    const drawFrame = (img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number,
+      x: number, y: number, w: number, h: number) => {
+      ctx.drawImage(img, sx * QUEST_ART_SCALE, sy * QUEST_ART_SCALE,
+        sw * QUEST_ART_SCALE, sh * QUEST_ART_SCALE, x, y, w, h);
+    };
     const world = this.assets.world;
     const sceneTime = this.reducedMotion.matches ? 0 : now;
 
@@ -3062,14 +3070,14 @@ export class BrowserQuestEngine {
             tileId += offset;
           }
 
-          const sx = (tileId % tilesetCols) * TILE_SIZE;
-          const sy = Math.floor(tileId / tilesetCols) * TILE_SIZE;
+          const sx = (tileId % tilesetCols) * artTile;
+          const sy = Math.floor(tileId / tilesetCols) * artTile;
           ctx.drawImage(
             tilesheet,
             sx,
             sy,
-            TILE_SIZE,
-            TILE_SIZE,
+            artTile,
+            artTile,
             gx * tilePx,
             gy * tilePx,
             Math.ceil(tilePx),
@@ -3186,7 +3194,7 @@ export class BrowserQuestEngine {
       if (chest.opened) continue;
       if (chest.gridX < minX || chest.gridX > maxX || chest.gridY < minY || chest.gridY > maxY) continue;
       if (chestImg) {
-        ctx.drawImage(chestImg, 0, 0, 16, 16, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
+        drawFrame(chestImg, 0, 0, 16, 16, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
       }
     }
 
@@ -3204,10 +3212,10 @@ export class BrowserQuestEngine {
       const dx = item.gridX * tilePx + ox;
       const dy = item.gridY * tilePx + oy;
       if (itemImg) {
-        ctx.drawImage(itemImg, 0, 0, w, h, dx, dy, w * this.zoom, h * this.zoom);
+        drawFrame(itemImg, 0, 0, w, h, dx, dy, w * this.zoom, h * this.zoom);
       }
       if (sparksImg) {
-        ctx.drawImage(
+        drawFrame(
           sparksImg,
           sparksFrame * 16,
           0,
@@ -3221,7 +3229,7 @@ export class BrowserQuestEngine {
       }
     }
 
-    // Collect Y-sorted drawables: Landmarks (pixel-buildings), Props (cordon trees) & Actors
+    // Collect Y-sorted landmarks, props, and actors.
     type CompanionRenderable = CompanionActor & { kind: 'companion' };
     type RenderableActor = CharacterActor | CompanionRenderable;
     const visibleActors: RenderableActor[] = [
@@ -3314,6 +3322,7 @@ export class BrowserQuestEngine {
     const questDoneImg = this.assets.images.get('npc-quest-done');
 
     for (const actor of visibleActors) {
+      if (actor.gridX < minX - 3 || actor.gridX > maxX + 3 || actor.gridY < minY - 1 || actor.gridY > maxY + 4) continue;
       drawQueue.push({
         sortY: actor.y + TILE_SIZE * 0.5,
         draw: () => {
@@ -3322,7 +3331,7 @@ export class BrowserQuestEngine {
 
           if ('isDyingAnim' in actor && actor.isDyingAnim && deathImg) {
             const df = Math.min(5, Math.floor((actor.dyingAnimTimer || 0) / 100));
-            ctx.drawImage(
+            drawFrame(
               deathImg,
               df * 24,
               0,
@@ -3336,19 +3345,23 @@ export class BrowserQuestEngine {
             return;
           }
 
-          const meta = this.assets.sprites[actor.spriteId];
-          const img = this.assets.images.get(actor.spriteId);
-          if (!meta || !img) return;
+          const artId = 'artId' in actor ? actor.artId : undefined;
+          const img = this.assets.images.get(artId ?? actor.spriteId);
+          if (!img) return;
 
-          const animName = this.getAnimName(actor);
-          const anim = meta.animations[animName] || meta.animations.idle_down;
-          if (!anim) return;
-
-          const frameIdx = actor.animFrame % Math.max(1, anim.length);
-          const sx = frameIdx * meta.width;
-          const sy = anim.row * meta.height;
-          const ox = (meta.offset_x || 0) * this.zoom;
-          const oy = (meta.offset_y || 0) * this.zoom;
+          const boss = actor.kind === 'mob' && actor.isStageBoss;
+          const elite = actor.kind === 'mob' && actor.isFieldElite;
+          const aspect = img.naturalWidth / img.naturalHeight;
+          const height = tilePx * (boss ? 3 : elite ? 2.4 : actor.kind === 'mob' && aspect > 1.15 ? 1.17 : 1.92);
+          const width = Math.min(height * aspect, tilePx * (boss ? 3.9 : elite ? 3.3 : 2.55));
+          const artH = width / aspect;
+          const foot = tilePx * 0.92;
+          const oy = foot - artH;
+          const walk = sceneTime > 0 && actor.animState === 'walk';
+          const attacking = actor.animState === 'atk';
+          const phase = sceneTime / 66;
+          const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.08 : 0;
+          const lean = sceneTime > 0 ? attacking ? 0.13 : walk ? Math.sin(phase) * 0.045 : 0 : 0;
 
           ctx.save();
           if ('invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0) {
@@ -3363,47 +3376,16 @@ export class BrowserQuestEngine {
           }
 
           if (shadowImg) {
-            ctx.drawImage(shadowImg, 0, 0, 16, 16, 0, 6 * this.zoom, 16 * this.zoom, 16 * this.zoom);
+            drawFrame(shadowImg, 0, 0, 16, 16, (tilePx - width) / 2, foot - tilePx * 0.43, width, tilePx * 0.78);
           }
 
           if ('hitFlashUntil' in actor && actor.hitFlashUntil > now) {
             ctx.filter = 'brightness(2.2) saturate(1.4)';
           }
 
-          ctx.drawImage(
-            img,
-            sx,
-            sy,
-            meta.width,
-            meta.height,
-            ox,
-            oy,
-            meta.width * this.zoom,
-            meta.height * this.zoom,
-          );
-
-          const canDrawWeapon = actor.weaponId && (actor.kind === 'companion' || !actor.isDead);
-          if (canDrawWeapon && actor.weaponId) {
-            const wMeta = this.assets.sprites[actor.weaponId];
-            const wImg = this.assets.images.get(actor.weaponId);
-            if (wMeta && wImg) {
-              const wAnim = wMeta.animations[animName] || wMeta.animations.idle_down;
-              if (wAnim) {
-                const wFrame = frameIdx % Math.max(1, wAnim.length);
-                ctx.drawImage(
-                  wImg,
-                  wFrame * wMeta.width,
-                  wAnim.row * wMeta.height,
-                  wMeta.width,
-                  wMeta.height,
-                  (wMeta.offset_x || 0) * this.zoom,
-                  (wMeta.offset_y || 0) * this.zoom,
-                  wMeta.width * this.zoom,
-                  wMeta.height * this.zoom,
-                );
-              }
-            }
-          }
+          ctx.translate(tilePx / 2, foot - hop);
+          if (lean) ctx.rotate(lean);
+          ctx.drawImage(img, -width / 2, -artH, width, artH);
           ctx.restore();
 
           if (actor.kind !== 'companion' && this.player.targetId === actor.id) {
@@ -3470,7 +3452,7 @@ export class BrowserQuestEngine {
             const markY = py + oy - 14 * this.zoom - Math.round(Math.sin(now / 260) * 2 * this.zoom);
             if (!actor.storyNpcTalked && questMarkImg) {
               const mf = Math.floor(now / 360) % 2;
-              ctx.drawImage(
+              drawFrame(
                 questMarkImg,
                 mf * 16,
                 0,
@@ -3482,7 +3464,7 @@ export class BrowserQuestEngine {
                 16 * this.zoom,
               );
             } else if (actor.storyNpcTalked && questDoneImg) {
-              ctx.drawImage(
+              drawFrame(
                 questDoneImg,
                 0,
                 0,
@@ -3506,14 +3488,14 @@ export class BrowserQuestEngine {
 
     // High foreground tiles (tree tops, pillars)
     for (const h of highDraws) {
-      const sx = (h.tileId % tilesetCols) * TILE_SIZE;
-      const sy = Math.floor(h.tileId / tilesetCols) * TILE_SIZE;
+      const sx = (h.tileId % tilesetCols) * artTile;
+      const sy = Math.floor(h.tileId / tilesetCols) * artTile;
       ctx.drawImage(
         tilesheet,
         sx,
         sy,
-        TILE_SIZE,
-        TILE_SIZE,
+        artTile,
+        artTile,
         h.gx * tilePx,
         h.gy * tilePx,
         Math.ceil(tilePx),
@@ -3535,7 +3517,7 @@ export class BrowserQuestEngine {
       const dh = pmeta.frameHeight * scale;
       const pivX = (pmeta.pivot?.[0] ?? pmeta.frameWidth / 2) * scale;
       const pivY = (pmeta.pivot?.[1] ?? pmeta.frameHeight / 2) * scale;
-      ctx.drawImage(
+      drawFrame(
         img,
         col * pmeta.frameWidth,
         row * pmeta.frameHeight,

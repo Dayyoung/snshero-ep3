@@ -69,6 +69,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
 
   const title = lang === 'ko' ? choice.titleKo : choice.titleEn;
   const subtitle = lang === 'ko' ? choice.subtitleKo : choice.subtitleEn;
+  const portrait = choice.portraitImageUrl || choice.portraitSprite;
   const autoSec = Math.max(1, Math.ceil(remainMs / 1000));
   const autoPct = Math.max(0, Math.min(100, (remainMs / AUTO_CHOICE_MS) * 100));
 
@@ -80,9 +81,9 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
       <div className="bq-parchment-sheet max-h-[86dvh] w-full max-w-2xl overflow-y-auto rounded-sm p-4 sm:p-6">
         <div className="mb-3 border-b-2 border-[#b5ad94] pb-2.5 text-center">
           <div className="flex items-center justify-center gap-2">
-            {choice.portraitSprite && (
+            {portrait && (
               <div className="bq-stone-slot flex h-10 w-10 items-center justify-center p-1">
-                <QuestSpriteIcon sprite={choice.portraitSprite} className="h-7 w-7" />
+                <QuestSpriteIcon sprite={portrait} className="h-7 w-7" />
               </div>
             )}
             <h2 className="bq-text-gold text-lg font-extrabold sm:text-2xl">{title}</h2>
