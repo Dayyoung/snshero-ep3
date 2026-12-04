@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 18:46 KST] [SNSHero 퀘스트 (/quest.html) 네이티브 WebSocket 기반 다른 PC 간 실시간 멀티플레이 동기화 전환]
+- **작업 내용**:
+  1. **네이티브 `WebSocket` 트랜스포트 전환**: `src/quest/coopNetwork.ts`에서 연결이 불안정하던 공용 MQTT 브로커(`broker.emqx.io:8084` / `broker.hivemq.com:8884`) 의존을 제거하고, 프로젝트의 Supabase Realtime WebSocket(`wss://<supabase-host>/realtime/v1/websocket`, 443 포트 · Phoenix 채널 `realtime:snshero_quest_openworld_v4`) 직접 연결·25초 하트비트·지수 백오프 재연결 및 `PEER_HELLO` 즉시 탐색 핸드셰이크를 구현(`VITE_QUEST_WS_URL` 커스텀 오버라이드 및 동일 브라우저 `BroadcastChannel` 병행 유지).
+  2. **피어 하트비트 및 워프 동기화 보완**: `src/quest/engine.ts`의 `loop()`에서 NPC 대화/배너 표시 중에도 피어 위치 보간(`updatePeers`)과 2.5초 하트비트(`broadcastSelfState`)가 중단되지 않도록 수정하고, `LIVE_GLOBAL` 진입·`onPeerHello` 수신 시 즉시 좌표 브로드캐스트 및 160px 초과 이동(텔레포트) 시 즉시 스냅·타임아웃 18초 연장 처리.
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
+  - 독립 두 브라우저 컨텍스트(PC A `qp_pcA` / PC B `qp_pcB` 시뮬레이션) Playwright 검증(`ws_coop_two_pcs.py`): 양쪽 `LIVE_GLOBAL` 연결, 상호 피어 노출(`coopCount=2`), 이동 및 인사 말풍선(`PEER_WAVE`) 실시간 WebSocket 동기화 통과 및 `ws_coop_two_pcs.png` 시각 확인 완료.
+  - 전체 회귀 E2E(`e2e_quest_openworld.py`): `desktop_ko`/`desktop_en`, `mobile_ko`/`mobile_en` 4종 모두 오류 0건 통과.
+
 ## [2026-12-04 17:02 KST] [SNSHero 퀘스트 (/quest.html) 필터 강도·최후의 성채 명도·2배 확대·레벨업/환생 성장·EP 40 엔딩/환생 루프 적용]
 - **작업 내용**:
   1. **1스테이지 눈보라 필터 완화**: `src/quest/engine.ts`에서 Region 0(`카단의 고향·수련장`)의 화이트 틴트 및 오버레이 안개 알파 강도를 낮춰 지형·건물 시인성을 확보하면서도 눈폭풍 분위기를 유지.

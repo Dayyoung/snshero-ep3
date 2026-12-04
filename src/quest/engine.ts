@@ -320,8 +320,16 @@ export class BrowserQuestEngine {
         this.handlePeerAttack(slotKey, dmg, attackerId, attackerName),
       onPeerWave: (peerId, text) => this.handlePeerWave(peerId, text),
       onPeerLeave: (peerId) => this.handlePeerLeave(peerId),
+      onPeerHello: () => {
+        if (this.started && this.player) {
+          this.broadcastSelfState(true);
+        }
+      },
       onTransportChange: (state) => {
         this.coopTransport = state;
+        if (state === 'LIVE_GLOBAL' && this.started && this.player) {
+          this.broadcastSelfState(true);
+        }
         if (this.player) {
           this.emitHud();
         }
@@ -2544,7 +2552,14 @@ export class BrowserQuestEngine {
     if (this.started && !this.activeChoice && !this.stageClearBanner) {
       this.update(dt, now);
     } else {
+      if (this.started) {
+        this.updatePeers(dt, now);
+      }
       this.updateAnimations(dt);
+    }
+    if (this.started && now - this.lastCoopHeartbeatAt >= 2500) {
+      this.lastCoopHeartbeatAt = now;
+      this.broadcastSelfState(true);
     }
     this.render(now);
 
@@ -2595,10 +2610,7 @@ export class BrowserQuestEngine {
     this.updatePeers(dt, now);
     this.updateAnimations(dt);
 
-    if (now - this.lastCoopHeartbeatAt >= 2500) {
-      this.lastCoopHeartbeatAt = now;
-      this.broadcastSelfState(true);
-    } else if (this.player.animState === 'walk' || this.player.animState === 'atk') {
+    if (this.player.animState === 'walk' || this.player.animState === 'atk') {
       this.broadcastSelfState(false);
     }
 
@@ -3002,7 +3014,7 @@ export class BrowserQuestEngine {
 
   private updatePeers(dt: number, now: number): void {
     for (const [pid, peer] of this.peers.entries()) {
-      if (peer.lastSeenAt && now - peer.lastSeenAt > 12_000) {
+      if (peer.lastSeenAt && now - peer.lastSeenAt > 18_000) {
         this.peers.delete(pid);
         continue;
       }
@@ -3010,7 +3022,12 @@ export class BrowserQuestEngine {
         const dx = peer.targetX - peer.x;
         const dy = peer.targetY - peer.y;
         const dist = Math.hypot(dx, dy);
-        if (dist > 0.5) {
+        if (dist > 160) {
+          peer.x = peer.targetX;
+          peer.y = peer.targetY;
+          peer.gridX = Math.round(peer.x / TILE_SIZE);
+          peer.gridY = Math.round(peer.y / TILE_SIZE);
+        } else if (dist > 0.5) {
           const lerp = Math.min(1, 12 * dt);
           peer.x += dx * lerp;
           peer.y += dy * lerp;

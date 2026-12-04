@@ -1,4 +1,4 @@
-import mqtt, { MqttClient } from 'mqtt';
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabaseClient';
 import type { ArmorKind, CoopTransportState, Orientation, WeaponKind } from './types';
 
 export interface CoopPeerState {
@@ -17,6 +17,12 @@ export interface CoopPeerState {
 }
 
 type CoopWirePacket =
+  | {
+      pktId: string;
+      type: 'PEER_HELLO';
+      senderId: string;
+      stageId: number;
+    }
   | {
       pktId: string;
       type: 'PEER_STATE';
@@ -47,19 +53,23 @@ type CoopWirePacket =
       stageId: number;
     };
 
-const MQTT_BROKERS = [
-  'wss://broker.emqx.io:8084/mqtt',
-  'wss://broker.hivemq.com:8884/mqtt',
-];
-
-const TOPIC_PREFIX = 'snshero/quest/v3';
-const OPENWORLD_TOPIC = `${TOPIC_PREFIX}/openworld`;
+const WS_CHANNEL_TOPIC = 'realtime:snshero_quest_openworld_v4';
+const WS_BROADCAST_EVENT = 'quest_pkt';
 
 const COOP_STORAGE_KEYS = {
   BASE_PEER_ID: 'quest_coop_peer_id_v3',
   SESSION_PEER_ID: 'quest_coop_session_peer_id_v3',
   TAB_LOCKS: 'quest_coop_tab_locks_v3',
 };
+
+function resolveQuestWebSocketUrl(): string {
+  const customWsUrl = (import.meta.env?.VITE_QUEST_WS_URL || '').trim();
+  if (customWsUrl) {
+    return customWsUrl;
+  }
+  const wsBase = SUPABASE_URL.replace(/^http/i, 'ws').replace(/\/+$/, '');
+  return `${wsBase}/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE_ANON_KEY)}&vsn=1.0.0`;
+}
 
 function makeId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -114,6 +124,7 @@ export interface QuestCoopHandlers {
   onPeerAttack: (mobSlotKey: string, damage: number, attackerId: string, attackerName: string) => void;
   onPeerWave: (peerId: string, text: string) => void;
   onPeerLeave: (peerId: string) => void;
+  onPeerHello?: (peerId: string) => void;
   onTransportChange: (state: CoopTransportState) => void;
 }
 
@@ -122,16 +133,21 @@ export class QuestCoopNetwork {
   private handlers: QuestCoopHandlers;
   private transportState: CoopTransportState = 'OFFLINE';
   private currentStageId: number | null = null;
-  private subscribedTopic: string | null = null;
   private bc: BroadcastChannel | null = null;
-  private mqttClient: MqttClient | null = null;
-  private brokerIdx = 0;
+  private ws: WebSocket | null = null;
+  private wsJoined = false;
+  private joinRef: string | null = null;
+  private refCounter = 1;
+  private heartbeatTimer: number | null = null;
+  private reconnectTimer: number | null = null;
+  private reconnectAttempt = 0;
   private connected = false;
   private disposed = false;
 
   private seenPktIds = new Set<string>();
   private seenQueue: string[] = [];
   private lastBroadcastAt = 0;
+  private lastBroadcastState: CoopPeerState | null = null;
   private tabLockTimer: number | null = null;
   private unloadHandler: (() => void) | null = null;
 
@@ -151,7 +167,7 @@ export class QuestCoopNetwork {
 
     if (typeof BroadcastChannel !== 'undefined') {
       try {
-        this.bc = new BroadcastChannel('snshero_quest_coop_v3');
+        this.bc = new BroadcastChannel('snshero_quest_coop_v4');
         this.bc.onmessage = (ev) => {
           if (ev?.data && typeof ev.data === 'object') {
             this.handleIncoming(ev.data as CoopWirePacket);
@@ -163,7 +179,7 @@ export class QuestCoopNetwork {
       }
     }
 
-    this.connectMqtt();
+    this.connectWebSocket();
 
     this.tabLockTimer = window.setInterval(() => {
       try {
@@ -193,101 +209,203 @@ export class QuestCoopNetwork {
     this.handlers.onTransportChange(next);
   }
 
-  private connectMqtt(): void {
-    if (this.disposed || typeof WebSocket === 'undefined') return;
-    const brokerUrl = MQTT_BROKERS[this.brokerIdx % MQTT_BROKERS.length];
-    try {
-      const client = mqtt.connect(brokerUrl, {
-        clientId: `quest_${this.peerId}_${Math.random().toString(36).slice(2, 6)}`,
-        clean: true,
-        connectTimeout: 6000,
-        reconnectPeriod: 5000,
-        keepalive: 30,
-      });
-      this.mqttClient = client;
+  private clearHeartbeat(): void {
+    if (this.heartbeatTimer !== null) {
+      window.clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+  }
 
-      client.on('connect', () => {
-        if (this.disposed) {
+  private clearReconnect(): void {
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+  }
+
+  private scheduleReconnect(): void {
+    if (this.disposed || this.reconnectTimer !== null) return;
+    const delayMs = Math.min(10_000, 1500 * Math.pow(2, this.reconnectAttempt));
+    this.reconnectAttempt = Math.min(4, this.reconnectAttempt + 1);
+    this.reconnectTimer = window.setTimeout(() => {
+      this.reconnectTimer = null;
+      if (!this.disposed) {
+        this.connectWebSocket();
+      }
+    }, delayMs);
+  }
+
+  private connectWebSocket(): void {
+    if (this.disposed || typeof WebSocket === 'undefined') return;
+    this.clearReconnect();
+    this.clearHeartbeat();
+    this.wsJoined = false;
+
+    if (this.ws) {
+      try {
+        this.ws.onopen = null;
+        this.ws.onmessage = null;
+        this.ws.onclose = null;
+        this.ws.onerror = null;
+        this.ws.close();
+      } catch {
+        // ignore
+      }
+      this.ws = null;
+    }
+
+    let wsUrl: string;
+    try {
+      wsUrl = resolveQuestWebSocketUrl();
+    } catch {
+      if (!this.bc) this.setTransport('OFFLINE');
+      return;
+    }
+
+    try {
+      const ws = new WebSocket(wsUrl);
+      this.ws = ws;
+
+      ws.onopen = () => {
+        if (this.disposed || this.ws !== ws) {
           try {
-            client.end(true);
+            ws.close();
           } catch {}
           return;
         }
-        this.setTransport('LIVE_GLOBAL');
-        if (this.currentStageId !== null) {
-          this.subscribeStageTopic(this.currentStageId);
-        }
-      });
+        this.reconnectAttempt = 0;
+        const ref = String(++this.refCounter);
+        this.joinRef = ref;
+        ws.send(
+          JSON.stringify({
+            topic: WS_CHANNEL_TOPIC,
+            event: 'phx_join',
+            payload: {
+              config: {
+                broadcast: { self: false, ack: false },
+                presence: { key: this.peerId },
+              },
+            },
+            ref,
+          }),
+        );
+      };
 
-      client.on('message', (_topic, payload) => {
+      ws.onmessage = (ev) => {
+        if (this.disposed || this.ws !== ws) return;
         try {
-          const pkt = JSON.parse(payload.toString('utf8')) as CoopWirePacket;
-          if (pkt && pkt.pktId) {
-            this.handleIncoming(pkt);
+          const msg = JSON.parse(typeof ev.data === 'string' ? ev.data : String(ev.data)) as {
+            topic?: string;
+            event?: string;
+            ref?: string;
+            payload?: {
+              status?: string;
+              event?: string;
+              payload?: CoopWirePacket;
+            };
+          };
+          if (!msg || !msg.event) return;
+
+          if (msg.event === 'phx_reply' && msg.ref === this.joinRef && msg.payload?.status === 'ok') {
+            this.wsJoined = true;
+            this.setTransport('LIVE_GLOBAL');
+            this.clearHeartbeat();
+            this.heartbeatTimer = window.setInterval(() => {
+              if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                try {
+                  this.ws.send(
+                    JSON.stringify({
+                      topic: 'phoenix',
+                      event: 'heartbeat',
+                      payload: {},
+                      ref: String(++this.refCounter),
+                    }),
+                  );
+                } catch {}
+              }
+            }, 25_000);
+
+            if (this.currentStageId !== null) {
+              this.sendHello(this.currentStageId);
+              if (this.lastBroadcastState) {
+                const freshState: CoopPeerState = {
+                  ...this.lastBroadcastState,
+                  stageId: this.currentStageId,
+                  updatedAt: Date.now(),
+                };
+                this.sendPacket({
+                  pktId: makeId('qpkt'),
+                  type: 'PEER_STATE',
+                  senderId: this.peerId,
+                  stageId: this.currentStageId,
+                  state: freshState,
+                });
+              }
+            }
+            return;
+          }
+
+          if (
+            msg.event === 'broadcast' &&
+            msg.payload?.event === WS_BROADCAST_EVENT &&
+            msg.payload?.payload
+          ) {
+            const pkt = msg.payload.payload;
+            if (pkt && pkt.pktId) {
+              this.handleIncoming(pkt);
+            }
           }
         } catch {
-          // ignore malformed
+          // ignore malformed messages
         }
-      });
+      };
 
-      client.on('error', () => {
-        if (this.transportState !== 'LIVE_GLOBAL' && this.brokerIdx === 0 && !this.disposed) {
-          this.brokerIdx = 1;
-          try {
-            client.end(true);
-          } catch {}
-          this.connectMqtt();
+      ws.onerror = () => {
+        if (this.disposed || this.ws !== ws) return;
+        this.wsJoined = false;
+        this.setTransport(this.bc ? 'LIVE_LOCAL' : 'OFFLINE');
+      };
+
+      ws.onclose = () => {
+        if (this.ws === ws) {
+          this.ws = null;
         }
-      });
-
-      client.on('offline', () => {
-        if (!this.disposed && this.transportState === 'LIVE_GLOBAL') {
+        this.clearHeartbeat();
+        this.wsJoined = false;
+        if (!this.disposed) {
           this.setTransport(this.bc ? 'LIVE_LOCAL' : 'OFFLINE');
+          this.scheduleReconnect();
         }
-      });
+      };
     } catch {
-      if (!this.bc) this.setTransport('OFFLINE');
+      this.setTransport(this.bc ? 'LIVE_LOCAL' : 'OFFLINE');
+      this.scheduleReconnect();
     }
   }
 
-  private stageTopic(_stageId: number): string {
-    return OPENWORLD_TOPIC;
-  }
-
-  private subscribeStageTopic(_stageId: number): void {
-    const topic = OPENWORLD_TOPIC;
-    if (this.subscribedTopic === topic && this.mqttClient?.connected) return;
-    this.subscribedTopic = topic;
-    if (this.mqttClient?.connected) {
-      try {
-        this.mqttClient.subscribe(topic, { qos: 0 });
-      } catch {}
-    }
+  private sendHello(stageId: number): void {
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PEER_HELLO',
+      senderId: this.peerId,
+      stageId,
+    });
   }
 
   public joinStage(stageId: number): void {
     this.currentStageId = stageId;
-    this.subscribeStageTopic(stageId);
+    this.sendHello(stageId);
   }
 
   public leaveStage(): void {
     if (this.currentStageId === null) return;
     const leavingStage = this.currentStageId;
-    this.sendPacket(
-      {
-        pktId: makeId('qpkt'),
-        type: 'PEER_LEAVE',
-        senderId: this.peerId,
-        stageId: leavingStage,
-      },
-      this.stageTopic(leavingStage),
-    );
-    if (this.subscribedTopic && this.mqttClient?.connected) {
-      try {
-        this.mqttClient.unsubscribe(this.subscribedTopic);
-      } catch {}
-    }
-    this.subscribedTopic = null;
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PEER_LEAVE',
+      senderId: this.peerId,
+      stageId: leavingStage,
+    });
     this.currentStageId = null;
   }
 
@@ -303,59 +421,62 @@ export class QuestCoopNetwork {
       stageId: this.currentStageId,
       updatedAt: now,
     };
+    this.lastBroadcastState = full;
 
-    this.sendPacket(
-      {
-        pktId: makeId('qpkt'),
-        type: 'PEER_STATE',
-        senderId: this.peerId,
-        stageId: this.currentStageId,
-        state: full,
-      },
-      this.stageTopic(this.currentStageId),
-    );
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PEER_STATE',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      state: full,
+    });
   }
 
   public broadcastAttack(mobSlotKey: string, damage: number, attackerName: string): void {
     if (this.currentStageId === null) return;
-    this.sendPacket(
-      {
-        pktId: makeId('qpkt'),
-        type: 'PEER_ATTACK',
-        senderId: this.peerId,
-        stageId: this.currentStageId,
-        mobSlotKey,
-        damage,
-        attackerName,
-      },
-      this.stageTopic(this.currentStageId),
-    );
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PEER_ATTACK',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      mobSlotKey,
+      damage,
+      attackerName,
+    });
   }
 
   public broadcastWave(text: string): void {
     if (this.currentStageId === null) return;
-    this.sendPacket(
-      {
-        pktId: makeId('qpkt'),
-        type: 'PEER_WAVE',
-        senderId: this.peerId,
-        stageId: this.currentStageId,
-        text,
-      },
-      this.stageTopic(this.currentStageId),
-    );
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PEER_WAVE',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      text,
+    });
   }
 
-  private sendPacket(pkt: CoopWirePacket, topic: string): void {
+  private sendPacket(pkt: CoopWirePacket): void {
     this.markSeen(pkt.pktId);
     if (this.bc) {
       try {
         this.bc.postMessage(pkt);
       } catch {}
     }
-    if (this.mqttClient?.connected) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN && this.wsJoined) {
       try {
-        this.mqttClient.publish(topic, JSON.stringify(pkt), { qos: 0 });
+        this.ws.send(
+          JSON.stringify({
+            topic: WS_CHANNEL_TOPIC,
+            event: 'broadcast',
+            payload: {
+              type: 'broadcast',
+              event: WS_BROADCAST_EVENT,
+              payload: pkt,
+            },
+            ref: String(++this.refCounter),
+          }),
+        );
       } catch {}
     }
   }
@@ -376,7 +497,9 @@ export class QuestCoopNetwork {
     if (!this.markSeen(pkt.pktId)) return;
     if (this.currentStageId === null) return;
 
-    if (pkt.type === 'PEER_STATE') {
+    if (pkt.type === 'PEER_HELLO') {
+      this.handlers.onPeerHello?.(pkt.senderId);
+    } else if (pkt.type === 'PEER_STATE') {
       this.handlers.onPeerState(pkt.state);
     } else if (pkt.type === 'PEER_ATTACK') {
       this.handlers.onPeerAttack(pkt.mobSlotKey, pkt.damage, pkt.senderId, pkt.attackerName);
@@ -390,6 +513,8 @@ export class QuestCoopNetwork {
   public dispose(): void {
     this.disposed = true;
     this.leaveStage();
+    this.clearHeartbeat();
+    this.clearReconnect();
     if (this.tabLockTimer !== null) {
       window.clearInterval(this.tabLockTimer);
       this.tabLockTimer = null;
@@ -405,11 +530,16 @@ export class QuestCoopNetwork {
       } catch {}
       this.bc = null;
     }
-    if (this.mqttClient) {
+    if (this.ws) {
       try {
-        this.mqttClient.end(true);
+        this.ws.onopen = null;
+        this.ws.onmessage = null;
+        this.ws.onclose = null;
+        this.ws.onerror = null;
+        this.ws.close();
       } catch {}
-      this.mqttClient = null;
+      this.ws = null;
     }
+    this.wsJoined = false;
   }
 }
