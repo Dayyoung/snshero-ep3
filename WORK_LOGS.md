@@ -2,6 +2,21 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 09:55 KST] [SNSHero 퀘스트 (/quest.html) 40화 스토리 액션 RPG 전면 개편 완료]
+- **의도서 기반 전면 개편 내역** ([quest-snshero-story.md](file:///Users/dayyoung/project/snshero/docs/intent/quest-snshero-story.md)):
+  1. **8챕터 × 5스테이지(40화 + Stage 0 프롤로그) 캠페인 구축**: [storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts)에 엘윈 설원·붉은 안개 절벽·마력 동굴·안개 호수·무인도 요새·그림자 궁전·검은 늪·최후의 성채 8개 챕터 및 41개 스테이지(도입→정예→중간보스→특수 시련→대보스 리듬), `world_client.json` 바이옴별 검증된 전투 아레나 좌표, 20종 성물(`PROP-001`~`PROP-020`) 패시브 보너스 및 보스 컷인·승리 멘트를 완전 통합.
+  2. **BrowserQuest 픽셀 아트 스타일 신규 에셋 45종 생성**: [generate-quest-story-assets.py](file:///Users/dayyoung/project/snshero/scripts/generate-quest-story-assets.py)를 통해 `public/quest-assets/img/story/` 하위에 20종 성물 픽셀 아이콘(`relics/prop-001..020.png`), 9종 챕터 문장(`chapters/ch-0..8.png`), 5종 스테이지 배지(`badges/type-*.png`), 스토리 NPC `!`/`✓` 머리 위 마커(`ui/npc-quest-mark.png`, `npc-quest-done.png`), 신규 스토리 몬스터/보스 9종 스프라이트시트(`mobs/*.png`) 생성 적용. (대화·컷인 상반신/전신은 `/hs-assets/upper-hd/*`, `/hs-assets/bosses/cutouts/*`, `/hs-assets/characters/cutouts/*` 활용)
+  3. **필수 스토리 NPC `!` 마커 & 소설 대사 연출**: [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts) · [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx) · [QuestSpriteIcon.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestSpriteIcon.tsx)에서 스테이지 내 필수 스토리 NPC 머리 위 2프레임 애니메이션 `!` 마커 표시, 클릭/접근 시 고화질 상반신 컷아웃과 함께 해당 회차 소설 대사를 하단 양피지 다이얼로그(`NpcDialogueOverlay`)로 진행(AUTO 모드 시 자동 순차 진행 및 스토리 축복 회복).
+  4. **실시간 웹소켓 협동 전투**: [coopNetwork.ts](file:///Users/dayyoung/project/snshero/src/quest/coopNetwork.ts) 구현(`mqtt` WSS 브로커 + `BroadcastChannel`, 전용 토픽 `snshero/quest/v2/stage/{stageId}` 및 `quest_coop_*` 스토리지 격리)으로 동일 스테이지 접속 유저 실시간 렌더링·협동 타격 동기화 및 오프라인 솔로 플레이 100% 지원.
+  5. **UI/저장/i18n**: [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx) · [QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx) · [i18n.ts](file:///Users/dayyoung/project/snshero/src/quest/i18n.ts) · [storage.ts](file:///Users/dayyoung/project/snshero/src/quest/storage.ts) · [quest.html](file:///Users/dayyoung/project/snshero/quest.html)에서 `CampaignMapModal`(40화 챕터 선택)·`RelicsModal`(20종 성물 도감)·`StageClearModal` 구현, 한·영(`ko`/`en`) 100% 대응 및 `quest_story_save_v2` 격리 저장 적용.
+- **빌드 및 E2E 검증 결과**:
+  - `npx tsc --noEmit` 및 `npm run build` 성공 (`exit 0`, `dist/assets/quest-*.js` 206.92 kB).
+  - Playwright E2E 검증(`e2e_quest_story.mjs`):
+    - 데스크톱(`1280×800`, `?lang=ko`): 타이틀·8챕터 40화 캠페인 맵·`!` 스토리 NPC 대사 및 상반신 컷아웃·Stage 1 클리어 및 `PROP-001` 은빛 단검 해금·성물 도감·새로고침 영속성·모든 이미지 `naturalWidth > 0`·콘솔/런타임 에러 0건 확인.
+    - 모바일(`390×844`, `?lang=en`): 가로 오버플로 0건(`scrollWidth <= innerWidth`), 모든 버튼 `>= 44×44px` 터치 타깃 준수, 영문 모드 미번역 한글 0건 확인.
+    - 실시간 협동 전투: 동일 Stage 1 동시 접속 2탭(`peer=alpha`, `peer=beta`) 상호 인식(`coopCount >= 2`, `peers.length >= 1`) 통과.
+    - Stage `0`~`40` 전 41개 스테이지 엔진 로드 및 이동 가능 아레나(`>= 80` 타일)·NPC·몬스터 스폰 정상 검증 완료.
+
 ## [2026-12-04 09:13 KST] [BrowserQuest (/quest.html) NPC 상반신 초상화 + 하단 다이얼로그 박스 UI 구현 완료]
 - **수정 및 개선 내역**:
   - [QuestSpriteIcon.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestSpriteIcon.tsx) · [quest.css](file:///Users/dayyoung/project/snshero/src/quest/quest.css): NPC 스프라이트시트의 0번 프레임 상반신(얼굴·어깨·상체)을 1번 프레임 침범 없이 선명하게 확대 크롭하는 `QuestNpcBust`와 `.bq-npc-bust-frame`, `.bq-npc-bob` 미세 호흡 애니메이션 추가.

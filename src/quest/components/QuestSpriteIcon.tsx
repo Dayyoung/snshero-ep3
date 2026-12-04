@@ -7,15 +7,26 @@ interface QuestSpriteIconProps {
 }
 
 /**
- * Renders Frame 0 of any single-row horizontal BrowserQuest spritesheet
- * (e.g. 96x16 item-* sheets, 72x24 item-cake, or 48x24 / 64x32 NPC sheets)
- * without squishing all animation frames into a single square.
+ * Renders either a direct image URL (starting with '/') with crisp pixel rendering
+ * OR Frame 0 of a horizontal BrowserQuest spritesheet.
  */
 export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
   sprite,
   className = 'h-7 w-7',
   title,
 }) => {
+  if (sprite.startsWith('/')) {
+    return (
+      <img
+        src={sprite}
+        alt={title || 'pixel-icon'}
+        title={title}
+        data-testid={`quest-img-${sprite.split('/').pop()}`}
+        className={`quest-pixel shrink-0 object-contain ${className}`}
+      />
+    );
+  }
+
   return (
     <div
       role="img"
@@ -34,14 +45,27 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
 
 interface QuestNpcBustProps {
   sprite: string;
+  imageUrl?: string;
   title?: string;
 }
 
 /**
- * Crops and magnifies Frame 0's upper body (head + shoulders + torso) inside
- * an overflow-hidden bust frame without horizontal Frame 1 bleed.
+ * Renders high-resolution SNSHero upper-body/cutout portrait when `imageUrl` is provided,
+ * falling back to Frame 0 pixel crop for legacy BrowserQuest NPC sprites.
  */
-export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, title }) => {
+export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, title }) => {
+  if (imageUrl) {
+    return (
+      <img
+        src={imageUrl}
+        alt={title || sprite}
+        title={title}
+        data-testid="quest-npc-bust-cutout"
+        className="pointer-events-none h-full w-full object-cover object-top"
+      />
+    );
+  }
+
   return (
     <div
       role="img"

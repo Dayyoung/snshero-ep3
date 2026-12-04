@@ -46,7 +46,16 @@ export type MobKind =
   | 'wizard'
   | 'spectre'
   | 'deathknight'
-  | 'boss';
+  | 'boss'
+  | 'scarecrow'
+  | 'frostwolf'
+  | 'crimsonraider'
+  | 'managolem'
+  | 'mistassassin'
+  | 'corsair'
+  | 'palaceguard'
+  | 'swampcolossus'
+  | 'abyssal_lucian';
 
 export type NpcKind =
   | 'guard'
@@ -65,6 +74,87 @@ export type NpcKind =
   | 'forestnpc'
   | 'desertnpc'
   | 'lavanpc';
+
+export type StageType = 'prologue' | 'intro' | 'elite' | 'midboss' | 'trial' | 'boss';
+
+export interface StoryRelicDef {
+  code: string; // 'PROP-001' .. 'PROP-020'
+  episode: number;
+  nameKo: string;
+  nameEn: string;
+  pixelIconUrl: string;
+  descKo: string;
+  descEn: string;
+  leadInKo: string;
+  leadInEn: string;
+  bonusType: 'atk' | 'hp' | 'speed' | 'def';
+  bonusValue: number;
+  bonusLabelKo: string;
+  bonusLabelEn: string;
+}
+
+export interface StoryNpcDialogueLine {
+  speakerKo: string;
+  speakerEn: string;
+  portraitUrl: string;
+  textKo: string;
+  textEn: string;
+}
+
+export interface StoryNpcDef {
+  spriteId: NpcKind;
+  nameKo: string;
+  nameEn: string;
+  portraitUrl: string;
+  lines: StoryNpcDialogueLine[];
+}
+
+export interface StageWaveMobSpec {
+  kind: MobKind;
+  count: number;
+  isBoss?: boolean;
+  nameKo?: string;
+  nameEn?: string;
+  hpMult?: number;
+  atkMult?: number;
+  bossCutoutUrl?: string;
+  bossTitleKo?: string;
+  bossTitleEn?: string;
+  bossQuoteKo?: string;
+  bossQuoteEn?: string;
+}
+
+export interface StageWaveDef {
+  mobs: StageWaveMobSpec[];
+}
+
+export interface StoryStageDef {
+  episode: number;
+  chapter: number; // 0..8
+  stageInChapter: number; // 0 for prologue, 1..5 for chapters 1..8
+  stageType: StageType;
+  zone: ZoneId;
+  arenaBounds: { x: number; y: number; w: number; h: number };
+  npc: StoryNpcDef;
+  waves: StageWaveDef[];
+  relicCode?: string;
+  victoryMentKo: string;
+  victoryMentEn: string;
+  victoryPortraitUrl: string;
+  recommendedWeapon?: WeaponKind;
+  recommendedArmor?: ArmorKind;
+}
+
+export interface StoryChapterDef {
+  chapter: number; // 0..8
+  nameKo: string;
+  nameEn: string;
+  subtitleKo: string;
+  subtitleEn: string;
+  zone: ZoneId;
+  emblemUrl: string;
+  episodes: number[];
+}
 
 export interface DoorDef {
   x: number;
@@ -166,7 +256,7 @@ export type SpriteBundle = Record<string, SpriteMeta>;
 
 export interface CharacterActor {
   id: string;
-  kind: 'player' | 'bot' | 'mob' | 'npc';
+  kind: 'player' | 'peer' | 'mob' | 'npc';
   name: string;
   spriteId: string;
   weaponId?: WeaponKind;
@@ -199,11 +289,18 @@ export interface CharacterActor {
   roamBounds?: { x: number; y: number; w: number; h: number };
   aggroRange?: number;
   talkIndex?: number;
-  botState?: 'roam' | 'hunt' | 'greet';
-  botNextThinkAt?: number;
-  botNextGreetAt?: number;
   isDyingAnim?: boolean;
   dyingAnimTimer?: number;
+  // Story Campaign & Co-op extensions
+  isStoryNpc?: boolean;
+  storyNpcTalked?: boolean;
+  isStageBoss?: boolean;
+  mobSlotKey?: string;
+  bossCutoutUrl?: string;
+  peerId?: string;
+  targetX?: number;
+  targetY?: number;
+  lastSeenAt?: number;
 }
 
 export interface GroundItem {
@@ -246,16 +343,6 @@ export interface SpeechBubble {
   duration: number;
 }
 
-export interface AchievementDef {
-  id: number;
-  key: string;
-  nameEn: string;
-  nameKo: string;
-  descEn: string;
-  descKo: string;
-  hidden?: boolean;
-}
-
 export interface ChoiceOption {
   id: string;
   badgeEn: string;
@@ -277,6 +364,7 @@ export interface ChoicePrompt {
   subtitleKo: string;
   subtitleHtml?: boolean;
   portraitSprite?: string;
+  portraitImageUrl?: string;
   npcLineIndex?: number;
   npcLineTotal?: number;
   options: ChoiceOption[];
@@ -294,17 +382,15 @@ export interface QuestSaveData {
   playerName: string;
   weapon: WeaponKind;
   armor: ArmorKind;
-  checkpointId: number;
-  gridX: number;
-  gridY: number;
+  currentStage: number;
+  highestUnlockedStage: number;
+  clearedStages: number[];
+  collectedRelics: string[];
   hp: number;
-  unlockedAchievements: number[];
   killsByKind: Record<string, number>;
   totalKills: number;
   totalDamageTaken: number;
   totalRevives: number;
-  bossDefeatedCount: number;
-  visitedZones: ZoneId[];
   blessings?: PlayerBlessings;
   blessingLevel?: number;
   updatedAt: number;
@@ -316,6 +402,27 @@ export interface QuestSettings {
   zoom: number;
   autoPlay: boolean;
 }
+
+export interface BossCutinBanner {
+  name: string;
+  title: string;
+  quote: string;
+  cutoutUrl: string;
+}
+
+export interface StageClearBanner {
+  episode: number;
+  titleKo: string;
+  titleEn: string;
+  victoryMentKo: string;
+  victoryMentEn: string;
+  portraitUrl: string;
+  relicUnlocked: StoryRelicDef | null;
+  nextStage: number | null;
+  coopAllies: number;
+}
+
+export type CoopTransportState = 'CONNECTING' | 'LIVE_GLOBAL' | 'LIVE_LOCAL' | 'OFFLINE';
 
 export interface HudSnapshot {
   ready: boolean;
@@ -331,35 +438,37 @@ export interface HudSnapshot {
   gridY: number;
   invincibleRemainingMs: number;
   isDead: boolean;
-  bossDefeatedBanner: boolean;
   totalKills: number;
   totalDamageTaken: number;
   totalRevives: number;
-  unlockedAchievements: number[];
-  botCount: number;
   nearbyInteractKind: 'attack' | 'talk' | 'chest' | 'loot' | null;
   nearbyTargetName: string | null;
   zoom: number;
   hasSave: boolean;
   toastMessage: string | null;
-  achievementToast: AchievementDef | null;
-  npcDialog: { speaker: string; text: string; isHtml?: boolean } | null;
   activeChoice: ChoicePrompt | null;
   blessingLevel: number;
   nextBlessingKills: number;
   autoObjective: { en: string; ko: string } | null;
-}
-
-export interface MinimapData {
-  width: number;
-  height: number;
-  collisionGrid: Uint8Array;
-  musicAreas: MusicAreaDef[];
-  doors: Array<{ x: number; y: number; tx: number; ty: number }>;
-  chests: Array<{ x: number; y: number; opened: boolean }>;
-  player: { x: number; y: number };
-  bots: Array<{ name: string; x: number; y: number }>;
-  boss: { x: number; y: number; alive: boolean } | null;
-  objective: { en: string; ko: string; goalX: number; goalY: number };
-  guidePath: Array<{ x: number; y: number }>;
+  // SNSHero Story Campaign HUD fields
+  currentStage: number;
+  currentChapter: number;
+  stageTitleKo: string;
+  stageTitleEn: string;
+  stageType: StageType;
+  waveIndex: number;
+  waveTotal: number;
+  mobsRemaining: number;
+  mobsTotal: number;
+  storyNpcTalked: boolean;
+  storyNpcName: string;
+  activeBoss: { name: string; hp: number; maxHp: number; cutoutUrl?: string } | null;
+  bossCutin: BossCutinBanner | null;
+  stageClearBanner: StageClearBanner | null;
+  collectedRelics: string[];
+  clearedStages: number[];
+  highestUnlockedStage: number;
+  coopCount: number;
+  coopTransport: CoopTransportState;
+  coopPeerNames: string[];
 }

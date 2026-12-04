@@ -1,14 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Bot, Heart, Info, Map as MapIcon, RotateCcw, Skull, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Award, BookOpen, Bot, Heart, Info, RotateCcw, Skull, Users, Volume2, VolumeX } from 'lucide-react';
 import { loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import { FloatingJoystick } from './components/FloatingJoystick';
-import { AchievementsModal, ChoicePopupModal, LicenseModal, NpcDialogueOverlay, WorldMapModal } from './components/QuestModals';
+import {
+  CampaignMapModal,
+  ChoicePopupModal,
+  LicenseModal,
+  NpcDialogueOverlay,
+  RelicsModal,
+  StageClearModal,
+} from './components/QuestModals';
 import { QuestSpriteIcon } from './components/QuestSpriteIcon';
 import { BrowserQuestEngine } from './engine';
-import { ACHIEVEMENTS, ITEM_LABELS, ZONE_LABELS } from './gameData';
+import { ITEM_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
 import { clearQuestSave, loadQuestSettings, writeQuestSettings } from './storage';
+import { PORTRAITS, STORY_RELICS } from './storyCampaign';
 import type { HudSnapshot, QuestLang } from './types';
 
 function computeDefaultZoom(): number {
@@ -24,8 +32,8 @@ export const QuestApp: React.FC = () => {
   const [loadPct, setLoadPct] = useState<number>(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
-  const [heroName, setHeroName] = useState<string>('Hero');
-  const [activeModal, setActiveModal] = useState<'achievements' | 'map' | 'license' | null>(null);
+  const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
+  const [activeModal, setActiveModal] = useState<'relics' | 'campaign' | 'license' | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<BrowserQuestEngine | null>(null);
@@ -37,8 +45,8 @@ export const QuestApp: React.FC = () => {
     document.documentElement.lang = lang;
     document.title =
       lang === 'ko'
-        ? 'BrowserQuest — 한 손 자동전투 RPG'
-        : 'BrowserQuest — One-Handed Auto-Combat RPG';
+        ? 'SNSHero 퀘스트 — 카단의 여정 40화 스토리 액션 RPG'
+        : 'SNSHero Quest — 40-Episode Story Action RPG';
   }, [lang]);
 
   useEffect(() => {
@@ -69,7 +77,7 @@ export const QuestApp: React.FC = () => {
         });
         engineRef.current = engine;
         const snap = engine.getHudSnapshot();
-        setHeroName(snap.playerName || 'Hero');
+        setHeroName(snap.playerName || (lang === 'ko' ? '카단' : 'Kadan'));
         setHud(snap);
 
         if (canvasRef.current) {
@@ -80,14 +88,15 @@ export const QuestApp: React.FC = () => {
           getState: () => engine.getDebugSnapshot(),
           getHud: () => engine.getHudSnapshot(),
           setZoom: (z: number) => engine.setZoom(z),
+          loadStage: (ep: number) => engine.selectAndPlayStage(ep),
           triggerBlessingChoice: () => engine.triggerBlessingChoiceForTest(),
           triggerNpcDialog: () => engine.triggerNpcDialogForTest(),
-          teleport: (x: number, y: number) => engine.teleportForTest(x, y),
+          clearCurrentStage: () => engine.clearCurrentStageForTest(),
         };
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : 'Failed to load BrowserQuest assets');
+          setLoadError(err instanceof Error ? err.message : 'Failed to load SNSHero Quest assets');
         }
       });
 
@@ -196,18 +205,34 @@ export const QuestApp: React.FC = () => {
     engineRef.current?.resolveChoice(optId);
   }, []);
 
-  // Auto-revive after 3s during AUTO play
+  const handleSelectStage = useCallback((ep: number) => {
+    engineRef.current?.selectAndPlayStage(ep);
+    setActiveModal(null);
+  }, []);
+
+  // Auto-revive after 2.5s during AUTO play
   useEffect(() => {
     if (!autoPlay || !hud?.isDead) return;
     const t = window.setTimeout(() => {
       engineRef.current?.respawnPlayer();
-    }, 3000);
+    }, 2500);
     return () => window.clearTimeout(t);
   }, [autoPlay, hud?.isDead]);
 
   const hpPct = hud && hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 100;
   const playfieldDisabled =
-    !hud?.started || Boolean(hud?.isDead) || Boolean(hud?.activeChoice) || activeModal !== null;
+    !hud?.started ||
+    Boolean(hud?.isDead) ||
+    Boolean(hud?.activeChoice) ||
+    Boolean(hud?.stageClearBanner) ||
+    activeModal !== null;
+
+  const coopBadgeLabel =
+    hud?.coopTransport === 'LIVE_GLOBAL'
+      ? strings.coopLiveGlobal
+      : hud?.coopTransport === 'LIVE_LOCAL'
+        ? strings.coopLiveLocal
+        : strings.coopSolo;
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none">
@@ -218,7 +243,7 @@ export const QuestApp: React.FC = () => {
         className="quest-pixel block h-full w-full touch-none"
       />
 
-      {/* Tower-style One-Handed Floating Joystick + Tap + Pinch Zoom */}
+      {/* One-Handed Floating Joystick + Tap + Pinch Zoom */}
       {hud && hud.started && (
         <FloatingJoystick
           disabled={playfieldDisabled}
@@ -229,10 +254,10 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {/* Loading Screen (Original Wood Plank + Rolled Parchment) */}
+      {/* Loading Screen */}
       {!hud && !loadError && (
         <div className="bq-wood-bg fixed inset-0 z-40 flex flex-col items-center justify-center px-4 text-center">
-          <h1 className="bq-logo-text mb-5 text-4xl font-black tracking-tight sm:text-5xl">
+          <h1 className="bq-logo-text mb-5 text-3xl font-black tracking-tight sm:text-5xl">
             {strings.gameTitle}
           </h1>
           <div className="bq-scroll-modal w-full max-w-sm">
@@ -262,14 +287,14 @@ export const QuestApp: React.FC = () => {
         </div>
       )}
 
-      {/* Original Wood Plank + Rolled Parchment Title Screen */}
+      {/* Title Screen */}
       {hud && !hud.started && (
         <div
           className="bq-wood-bg fixed inset-0 z-30 flex flex-col items-center justify-center p-3 sm:p-6"
           data-testid="quest-title-screen"
         >
-          <div className="mb-3 text-center sm:mb-5">
-            <h1 className="bq-logo-text text-4xl font-black sm:text-6xl">
+          <div className="mb-3 text-center sm:mb-4">
+            <h1 className="bq-logo-text text-3xl font-black sm:text-5xl">
               {strings.gameTitle}
             </h1>
             <p className="bq-text-white mt-1.5 text-[11px] font-bold sm:text-xs">
@@ -283,7 +308,6 @@ export const QuestApp: React.FC = () => {
           >
             <div className="bq-scroll-cylinder" />
             <div className="bq-scroll-body flex max-h-[78dvh] flex-col overflow-y-auto px-4 py-5 sm:px-8 sm:py-6">
-              {/* Classic top-right crimson ribbon tab (Credits / Info) */}
               <button
                 type="button"
                 data-testid="quest-license-btn-title"
@@ -294,7 +318,6 @@ export const QuestApp: React.FC = () => {
                 <Info className="h-4 w-4" />
               </button>
 
-              {/* Top-left Language Toggle on scroll */}
               <button
                 type="button"
                 data-testid="quest-lang-toggle-title"
@@ -306,11 +329,20 @@ export const QuestApp: React.FC = () => {
 
               <div className="mt-8 flex flex-col items-center text-center sm:mt-4">
                 <div className="text-sm font-extrabold text-[#231f1a]">
-                  {hud.hasSave ? strings.playContinue : strings.heroNameLabel}
+                  {hud.hasSave
+                    ? strings.playContinue.replace('{ep}', String(hud.currentStage))
+                    : strings.heroNameLabel}
                 </div>
 
-                {/* Live character gear preview */}
-                <div className="mt-3 flex items-center justify-center gap-2">
+                {/* Kadan Upper-HD Portrait + Pixel Gear Preview */}
+                <div className="mt-3 flex items-center justify-center gap-2.5">
+                  <div className="bq-npc-bust-frame h-14 w-14 overflow-hidden">
+                    <img
+                      src={PORTRAITS.kadan}
+                      alt="Kadan"
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </div>
                   <div className="bq-stone-slot flex h-12 w-12 items-center justify-center p-1.5">
                     <QuestSpriteIcon sprite={`item-${hud.weapon}`} className="h-8 w-8" />
                   </div>
@@ -330,30 +362,42 @@ export const QuestApp: React.FC = () => {
                   className="bq-row mt-3 h-11 w-full max-w-[230px] px-3 text-center text-sm font-extrabold text-[#231f1a] outline-none focus:border-[#231e19]"
                 />
 
-                {/* Iconic Crimson Beveled PLAY CTA framed by Gold Crest */}
-                <div className="bq-play-crest mt-4 w-full max-w-[240px]">
+                {/* Crimson PLAY CTA */}
+                <div className="bq-play-crest mt-4 w-full max-w-[250px]">
                   <button
                     type="submit"
                     data-testid="quest-play-btn"
-                    className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-base font-black tracking-wider uppercase"
+                    className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black tracking-wider uppercase sm:text-base"
                   >
-                    {hud.hasSave ? strings.playContinue : strings.playNew}
+                    {hud.hasSave
+                      ? strings.playContinue.replace('{ep}', String(hud.currentStage))
+                      : strings.playNew}
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  data-testid="quest-title-chapters-btn"
+                  onClick={() => setActiveModal('campaign')}
+                  className="bq-btn-stone mt-2.5 flex min-h-[44px] w-full max-w-[250px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
+                >
+                  <BookOpen className="h-4 w-4 text-amber-300" />
+                  <span>{strings.openChapters}</span>
+                </button>
 
                 {hud.hasSave && (
                   <button
                     type="button"
                     data-testid="quest-reset-btn"
                     onClick={handleResetSave}
-                    className="mt-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 text-xs font-bold text-[#7c2d12] underline hover:text-[#991b1b]"
+                    className="mt-2.5 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 text-xs font-bold text-[#7c2d12] underline hover:text-[#991b1b]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>{strings.resetSave}</span>
                   </button>
                 )}
 
-                <p className="mt-3 text-[11px] font-medium leading-relaxed text-[#4a4337]">
+                <p className="mt-2.5 text-[11px] font-medium leading-relaxed text-[#4a4337]">
                   {strings.controlsHintMobile}
                 </p>
               </div>
@@ -363,7 +407,7 @@ export const QuestApp: React.FC = () => {
         </div>
       )}
 
-      {/* In-Game HUD (Authentic Carved Stone Bar + Recessed Slots + Beveled HP) */}
+      {/* In-Game Carved Stone HUD */}
       {hud && hud.started && (
         <>
           <header
@@ -372,7 +416,7 @@ export const QuestApp: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-1.5">
               {/* Left Carved Stone Status Bar */}
-              <div className="bq-stone-hud pointer-events-auto flex min-w-0 flex-1 max-w-[144px] flex-col gap-1 px-2 py-1.5 sm:max-w-xs sm:px-2.5">
+              <div className="bq-stone-hud pointer-events-auto flex min-w-0 flex-1 max-w-[172px] flex-col gap-1 px-2 py-1.5 sm:max-w-xs sm:px-2.5">
                 <div className="flex items-center gap-1.5">
                   <Heart className="h-3.5 w-3.5 shrink-0 fill-rose-500 text-[#181715]" />
                   <div className="bq-hp-track h-3 flex-1 overflow-hidden">
@@ -402,9 +446,23 @@ export const QuestApp: React.FC = () => {
                     <QuestSpriteIcon sprite={`item-${hud.armor}`} className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1 text-[10px] leading-tight">
-                    <div className="bq-text-gold truncate font-extrabold">{hud.playerName}</div>
-                    <div className="truncate font-semibold text-[#d6d3cd]">
-                      {ZONE_LABELS[hud.zone][lang]} · AI:{hud.botCount}
+                    <div className="bq-text-gold truncate font-extrabold" data-testid="quest-hud-stage">
+                      {hud.currentStage === 0
+                        ? `EP 0 · ${hud.playerName}`
+                        : `CH ${hud.currentChapter} · EP ${hud.currentStage}`}
+                    </div>
+                    <div className="flex items-center gap-1 truncate font-semibold text-[#d6d3cd]">
+                      <span>
+                        {strings.waveProgress} {hud.waveIndex}/{hud.waveTotal}
+                      </span>
+                      <span>·</span>
+                      <span
+                        data-testid="quest-coop-badge"
+                        className="inline-flex items-center gap-0.5 text-sky-300"
+                      >
+                        <Users className="h-2.5 w-2.5" />
+                        {hud.coopCount} {coopBadgeLabel}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -416,7 +474,7 @@ export const QuestApp: React.FC = () => {
                 )}
               </div>
 
-              {/* Right Carved Stone Utility Buttons + AUTO Toggle (all >= 44x44px) */}
+              {/* Right Carved Stone Utility Buttons (all >= 44x44px) */}
               <div className="pointer-events-auto flex shrink-0 flex-wrap items-center justify-end gap-1">
                 <button
                   type="button"
@@ -433,24 +491,24 @@ export const QuestApp: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  data-testid="quest-achievements-btn"
-                  aria-label={strings.achievements}
-                  onClick={() => setActiveModal('achievements')}
+                  data-testid="quest-relics-btn"
+                  aria-label={strings.relicsBtn}
+                  onClick={() => setActiveModal('relics')}
                   className="bq-btn-stone flex h-11 w-11 items-center justify-center gap-1 sm:w-auto sm:px-2"
                 >
-                  <Trophy className="h-4 w-4 shrink-0 text-amber-300" />
+                  <Award className="h-4 w-4 shrink-0 text-amber-300" />
                   <span className="bq-text-white hidden text-xs font-bold sm:inline">
-                    {hud.unlockedAchievements.length}/{ACHIEVEMENTS.length}
+                    {hud.collectedRelics.length}/{STORY_RELICS.length}
                   </span>
                 </button>
                 <button
                   type="button"
                   data-testid="quest-map-btn"
-                  aria-label={strings.worldMap}
-                  onClick={() => setActiveModal('map')}
+                  aria-label={strings.campaignMap}
+                  onClick={() => setActiveModal('campaign')}
                   className="bq-btn-stone flex h-11 w-11 items-center justify-center text-sky-300"
                 >
-                  <MapIcon className="h-4 w-4" />
+                  <BookOpen className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
@@ -481,15 +539,57 @@ export const QuestApp: React.FC = () => {
               </div>
             </div>
 
-            {hud.achievementToast && (
-              <div className="bq-parchment-sheet pointer-events-none mx-auto flex max-w-xs items-center gap-2 rounded-sm px-3 py-2 text-xs">
-                <Award className="h-5 w-5 shrink-0 text-[#b6841c]" />
-                <div className="min-w-0">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#7c2d12]">
-                    {strings.achievementUnlocked}
+            {/* Active Boss HP Bar */}
+            {hud.activeBoss && (
+              <div
+                data-testid="quest-boss-hp-bar"
+                className="bq-stone-hud mx-auto flex w-full max-w-sm items-center gap-2 px-2.5 py-1"
+              >
+                <span className="rounded bg-[#991b1b] px-1.5 py-0.5 text-[9px] font-black text-white">
+                  {strings.bossLabel}
+                </span>
+                <span className="bq-text-gold max-w-[110px] truncate text-[11px] font-extrabold">
+                  {hud.activeBoss.name}
+                </span>
+                <div className="bq-hp-track h-2.5 flex-1 overflow-hidden">
+                  <div
+                    className="bq-hp-fill h-full transition-all duration-150"
+                    style={{
+                      width: `${Math.max(
+                        0,
+                        Math.min(100, (hud.activeBoss.hp / Math.max(1, hud.activeBoss.maxHp)) * 100),
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <span className="bq-text-white shrink-0 text-[10px] font-extrabold tabular-nums">
+                  {hud.activeBoss.hp}
+                </span>
+              </div>
+            )}
+
+            {/* Boss Cut-in Overlay Banner */}
+            {hud.bossCutin && (
+              <div
+                data-testid="quest-boss-cutin"
+                className="bq-parchment-sheet mx-auto flex w-full max-w-sm items-center gap-2.5 rounded-sm px-3 py-2"
+              >
+                <div className="bq-npc-bust-frame h-12 w-12 shrink-0 overflow-hidden">
+                  <img
+                    src={hud.bossCutin.cutoutUrl}
+                    alt={hud.bossCutin.name}
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 text-left">
+                  <div className="text-[10px] font-black uppercase text-[#991b1b]">
+                    {hud.bossCutin.title}
                   </div>
                   <div className="bq-text-gold truncate text-sm font-extrabold">
-                    {lang === 'ko' ? hud.achievementToast.nameKo : hud.achievementToast.nameEn}
+                    {hud.bossCutin.name}
+                  </div>
+                  <div className="truncate text-[11px] font-bold text-[#231f1a]">
+                    “{hud.bossCutin.quote}”
                   </div>
                 </div>
               </div>
@@ -502,7 +602,7 @@ export const QuestApp: React.FC = () => {
             )}
           </header>
 
-          {/* Subtle bottom carved-stone objective pill (zero touch obstruction) */}
+          {/* Subtle bottom carved-stone objective pill */}
           <div className="pointer-events-none fixed inset-x-0 bottom-2 z-20 flex justify-center px-3">
             <div
               data-testid="quest-bottom-pill"
@@ -510,13 +610,15 @@ export const QuestApp: React.FC = () => {
             >
               {hud.autoPlay && hud.autoObjective
                 ? `AUTO → ${hud.autoObjective[lang]}`
-                : strings.oneHandHint}
+                : !hud.storyNpcTalked
+                  ? `${hud.storyNpcName}: ${strings.storyNpcHint}`
+                  : `${lang === 'ko' ? hud.stageTitleKo : hud.stageTitleEn} · ${strings.storyNpcDone}`}
             </div>
           </div>
         </>
       )}
 
-      {/* NPC Bust + Bottom Dialogue Box OR Choice Popup Modal (Original Parchment Sheet) */}
+      {/* Story NPC Bust + Bottom Dialogue Box OR Blessing/Loot Choice Popup */}
       {hud && hud.activeChoice && (
         hud.activeChoice.kind === 'npc' ? (
           <NpcDialogueOverlay
@@ -537,7 +639,7 @@ export const QuestApp: React.FC = () => {
         )
       )}
 
-      {/* Death / Respawn Modal (Original Parchment Sheet) */}
+      {/* Death / Respawn Modal */}
       {hud && hud.isDead && (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4"
@@ -561,34 +663,25 @@ export const QuestApp: React.FC = () => {
         </div>
       )}
 
-      {/* Skeleton King Victory Banner (Original Parchment Sheet) */}
-      {hud && hud.bossDefeatedBanner && (
-        <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4"
-          data-testid="quest-victory-modal"
-        >
-          <div className="bq-parchment-sheet w-full max-w-sm rounded-sm p-5 text-center">
-            <Trophy className="mx-auto h-12 w-12 text-[#b6841c]" />
-            <h2 className="bq-text-gold mt-2 text-xl font-extrabold">{strings.victoryTitle}</h2>
-            <p className="mt-2 text-xs font-medium leading-relaxed text-[#231f1a]">
-              {strings.victoryDesc}
-            </p>
-            <div className="bq-play-crest mt-4">
-              <button
-                type="button"
-                onClick={() => engineRef.current?.dismissBossBanner()}
-                className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black uppercase"
-              >
-                {strings.continueExploring}
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* Stage Clear / Relic Unlock Modal */}
+      {hud && hud.stageClearBanner && (
+        <StageClearModal
+          lang={lang}
+          strings={strings}
+          banner={hud.stageClearBanner}
+          autoPlay={autoPlay}
+          onNextStage={(nextEp) => engineRef.current?.selectAndPlayStage(nextEp)}
+          onReplay={(ep) => engineRef.current?.selectAndPlayStage(ep)}
+          onOpenChapters={() => {
+            engineRef.current?.dismissStageClearBanner();
+            setActiveModal('campaign');
+          }}
+        />
       )}
 
       {/* Modals */}
-      {hud && activeModal === 'achievements' && (
-        <AchievementsModal
+      {hud && activeModal === 'relics' && (
+        <RelicsModal
           lang={lang}
           strings={strings}
           hud={hud}
@@ -596,15 +689,12 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {hud && activeModal === 'map' && engineRef.current && (
-        <WorldMapModal
+      {hud && activeModal === 'campaign' && (
+        <CampaignMapModal
           lang={lang}
           strings={strings}
-          minimap={engineRef.current.getMinimapData()}
-          onNavigate={(wx, wy) => {
-            engineRef.current?.navigateToWorldTile(wx, wy);
-            setActiveModal(null);
-          }}
+          hud={hud}
+          onSelectStage={handleSelectStage}
           onClose={() => setActiveModal(null)}
         />
       )}

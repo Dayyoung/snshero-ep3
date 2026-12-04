@@ -1,25 +1,23 @@
 import type { QuestSaveData, QuestSettings } from './types';
 
-export const QUEST_SAVE_KEY = 'quest_save_v1';
-export const QUEST_SETTINGS_KEY = 'quest_settings_v1';
+export const QUEST_SAVE_KEY = 'quest_story_save_v2';
+export const QUEST_SETTINGS_KEY = 'quest_story_settings_v2';
 
-export function createDefaultSave(playerName = 'Hero'): QuestSaveData {
+export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
   return {
-    version: 1,
+    version: 2,
     playerName,
     weapon: 'sword1',
     armor: 'clotharmor',
-    checkpointId: 1,
-    gridX: 18,
-    gridY: 211,
+    currentStage: 0,
+    highestUnlockedStage: 1,
+    clearedStages: [],
+    collectedRelics: [],
     hp: 80,
-    unlockedAchievements: [],
     killsByKind: {},
     totalKills: 0,
     totalDamageTaken: 0,
     totalRevives: 0,
-    bossDefeatedCount: 0,
-    visitedZones: ['village'],
     blessings: {
       atkSpeedBonus: 0,
       moveSpeedBonus: 0,
@@ -37,13 +35,25 @@ export function loadQuestSave(): QuestSaveData | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<QuestSaveData>;
     if (!parsed || typeof parsed !== 'object') return null;
-    const base = createDefaultSave(typeof parsed.playerName === 'string' ? parsed.playerName : 'Hero');
+    const base = createDefaultSave(typeof parsed.playerName === 'string' && parsed.playerName.trim() ? parsed.playerName : 'Kadan');
     return {
       ...base,
       ...parsed,
-      unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
+      currentStage:
+        typeof parsed.currentStage === 'number'
+          ? Math.max(0, Math.min(40, Math.floor(parsed.currentStage)))
+          : 0,
+      highestUnlockedStage:
+        typeof parsed.highestUnlockedStage === 'number'
+          ? Math.max(1, Math.min(40, Math.floor(parsed.highestUnlockedStage)))
+          : 1,
+      clearedStages: Array.isArray(parsed.clearedStages)
+        ? parsed.clearedStages.filter((n): n is number => typeof n === 'number' && n >= 0 && n <= 40)
+        : [],
+      collectedRelics: Array.isArray(parsed.collectedRelics)
+        ? parsed.collectedRelics.filter((c): c is string => typeof c === 'string')
+        : [],
       killsByKind: parsed.killsByKind && typeof parsed.killsByKind === 'object' ? parsed.killsByKind : {},
-      visitedZones: Array.isArray(parsed.visitedZones) ? parsed.visitedZones : ['village'],
       blessings: {
         ...base.blessings!,
         ...(parsed.blessings && typeof parsed.blessings === 'object' ? parsed.blessings : {}),
@@ -64,13 +74,17 @@ export function writeQuestSave(save: QuestSaveData): void {
         updatedAt: Date.now(),
       }),
     );
-  } catch {}
+  } catch {
+    // ignore quota errors
+  }
 }
 
 export function clearQuestSave(): void {
   try {
     window.localStorage.removeItem(QUEST_SAVE_KEY);
-  } catch {}
+  } catch {
+    // ignore
+  }
 }
 
 export function loadQuestSettings(): Partial<QuestSettings> {
@@ -87,5 +101,7 @@ export function loadQuestSettings(): Partial<QuestSettings> {
 export function writeQuestSettings(settings: QuestSettings): void {
   try {
     window.localStorage.setItem(QUEST_SETTINGS_KEY, JSON.stringify(settings));
-  } catch {}
+  } catch {
+    // ignore
+  }
 }

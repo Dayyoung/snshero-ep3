@@ -1,16 +1,12 @@
 import type { LoadedQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
+import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import {
-  ACHIEVEMENTS,
   ARMOR_RANKS,
-  BOT_DEFINITIONS,
-  BOT_GREETINGS,
   ENTITY_ID_TO_ITEM,
   ITEM_LABELS,
   MOB_LABELS,
   MOB_PROPERTIES,
-  NPC_DIALOGUES,
-  NPC_LABELS,
   WEAPON_RANKS,
   calcDamage,
   calcMaxHp,
@@ -23,26 +19,35 @@ import {
   randomInt,
 } from './gameData';
 import { getQuestStrings } from './i18n';
-import { findGridPath, findPathAcrossWorldWithDoors } from './pathfinding';
+import { findGridPath } from './pathfinding';
 import { createDefaultSave, loadQuestSave, writeQuestSave } from './storage';
+import {
+  RELIC_BY_CODE,
+  type RelicBonusTotals,
+  computeRelicBonuses,
+  getStageTitle,
+  getStoryStage,
+} from './storyCampaign';
 import type {
   ArmorKind,
+  BossCutinBanner,
   CharacterActor,
   ChestEntity,
   ChoiceOption,
   ChoicePrompt,
+  CoopTransportState,
   FloatingText,
   GroundItem,
   HudSnapshot,
   ItemKind,
-  MinimapData,
   MobKind,
-  NpcKind,
   Orientation,
   PlayerBlessings,
   QuestLang,
   QuestSaveData,
   SpeechBubble,
+  StageClearBanner,
+  StoryStageDef,
   WeaponKind,
   ZoneId,
 } from './types';
@@ -79,12 +84,11 @@ export class BrowserQuestEngine {
   private height: number;
   private collisionGrid: Uint8Array;
   private highSet: Set<number>;
-  private doorMap = new Map<number, { tx: number; ty: number; orientation: Orientation; portal: boolean }>();
 
   private player: CharacterActor;
   private mobs: CharacterActor[] = [];
   private npcs: CharacterActor[] = [];
-  private bots: CharacterActor[] = [];
+  private peers = new Map<string, CharacterActor>();
   private items: GroundItem[] = [];
   private chests: ChestEntity[] = [];
   private floatingTexts: FloatingText[] = [];
@@ -94,13 +98,27 @@ export class BrowserQuestEngine {
   private hasSaveOnBoot = false;
   private started = false;
   private autoPlay = false;
-  private bossDefeatedBanner = false;
+
+  // Story Stage Campaign State
+  private currentStageDef: StoryStageDef;
+  private arenaWalkableTiles: Array<{ x: number; y: number }> = [];
+  private arenaWalkableSet = new Set<number>();
+  private currentWaveIndex = 0;
+  private currentWaveTotalMobs = 0;
+  private stageCleared = false;
+  private storyNpcTalked = false;
+  private stageClearBanner: StageClearBanner | null = null;
+  private bossCutin: BossCutinBanner | null = null;
+  private bossCutinTimer = 0;
+  private relicBonuses: RelicBonusTotals = { atkBonus: 0, hpBonus: 0, speedBonus: 0, defBonusPct: 0 };
+
+  // Real-time Co-op
+  private coop: QuestCoopNetwork;
+  private coopTransport: CoopTransportState = 'OFFLINE';
+  private lastCoopHeartbeatAt = 0;
+
   private toastMessage: string | null = null;
   private toastTimer = 0;
-  private achievementToast: (typeof ACHIEVEMENTS)[number] | null = null;
-  private achievementToastTimer = 0;
-  private npcDialog: { speaker: string; text: string; isHtml?: boolean } | null = null;
-  private npcDialogTimer = 0;
 
   // Choice Popup state (Blessings / Loot / NPC)
   private activeChoice: ChoicePrompt | null = null;
@@ -124,17 +142,12 @@ export class BrowserQuestEngine {
   private lastAutoThinkAt = 0;
   private unreachableUntil = new Map<string, number>();
   private lastAutoPos = { x: -1, y: -1, since: 0 };
-  private lastDoorWarpAt = 0;
-  private lastDoorArrival = { x: -1, y: -1 };
-  private ignoreDoorTile: { x: number; y: number } | null = null;
-  private manualDoorCooldownUntil = 0;
   private lastZone: ZoneId = 'village';
   private pendingLootTargetId: string | null = null;
   private pendingChestTargetId: string | null = null;
   private pendingNpcTargetId: string | null = null;
   private tapMarker: { x: number; y: number; expiresAt: number } | null = null;
   private playerInCombatUntil = 0;
-  private playerHadAttackers = false;
 
   private rafId: number | null = null;
   private lastFrameMs = 0;
@@ -175,40 +188,28 @@ export class BrowserQuestEngine {
       }
     }
 
-    for (const d of wc.doors) {
-      const idx = d.y * this.width + d.x;
-      const orientation: Orientation =
-        d.to === 'u' ? 'up' : d.to === 'd' ? 'down' : d.to === 'l' ? 'left' : 'right';
-      this.doorMap.set(idx, {
-        tx: d.tx,
-        ty: d.ty,
-        orientation,
-        portal: d.p === 1,
-      });
-    }
-
     const existingSave = loadQuestSave();
     this.hasSaveOnBoot = existingSave !== null;
-    this.save = existingSave || createDefaultSave('Hero');
+    const defaultName = lang === 'ko' ? '카단' : 'Kadan';
+    this.save = existingSave || createDefaultSave(defaultName);
     if (!this.save.blessings) {
       this.save.blessings = { atkSpeedBonus: 0, moveSpeedBonus: 0, bonusMaxHp: 0, dmgReductionPct: 0 };
     }
+    this.relicBonuses = computeRelicBonuses(this.save.collectedRelics);
 
     const armorLevel = getArmorLevel(this.save.armor);
-    const maxHp = calcMaxHp(armorLevel) + (this.save.blessings.bonusMaxHp || 0);
-    const startX = this.isWalkable(this.save.gridX, this.save.gridY) ? this.save.gridX : 18;
-    const startY = this.isWalkable(this.save.gridX, this.save.gridY) ? this.save.gridY : 211;
+    const maxHp = this.computePlayerMaxHp(armorLevel);
 
     this.player = {
       id: 'player',
       kind: 'player',
-      name: this.save.playerName || 'Hero',
+      name: this.save.playerName || defaultName,
       spriteId: this.save.armor,
       weaponId: this.save.weapon,
-      gridX: startX,
-      gridY: startY,
-      x: startX * TILE_SIZE,
-      y: startY * TILE_SIZE,
+      gridX: 38,
+      gridY: 207,
+      x: 38 * TILE_SIZE,
+      y: 207 * TILE_SIZE,
       orientation: 'down',
       animState: 'idle',
       animFrame: 0,
@@ -225,15 +226,33 @@ export class BrowserQuestEngine {
       isDead: false,
       deathTimer: 0,
       respawnAt: 0,
-      spawnX: startX,
-      spawnY: startY,
+      spawnX: 38,
+      spawnY: 207,
     };
 
-    this.initWorldEntities();
-    this.initBots();
-    this.lastZone = this.getZoneAt(this.player.gridX, this.player.gridY);
-    this.audio.setZone(this.lastZone);
-    this.centerCameraImmediate();
+    this.currentStageDef = getStoryStage(this.save.currentStage);
+
+    this.coop = new QuestCoopNetwork({
+      onPeerState: (state) => this.handlePeerState(state),
+      onPeerAttack: (slotKey, dmg, attackerId, attackerName) =>
+        this.handlePeerAttack(slotKey, dmg, attackerId, attackerName),
+      onPeerWave: (peerId, text) => this.handlePeerWave(peerId, text),
+      onPeerLeave: (peerId) => this.handlePeerLeave(peerId),
+      onTransportChange: (state) => {
+        this.coopTransport = state;
+        if (this.player) {
+          this.emitHud();
+        }
+      },
+    });
+    this.coop.connect();
+    this.coopTransport = this.coop.getTransportState();
+
+    this.loadStage(this.save.currentStage, false);
+  }
+
+  private computePlayerMaxHp(armorLevel: number): number {
+    return calcMaxHp(armorLevel) + (this.save.blessings?.bonusMaxHp || 0) + this.relicBonuses.hpBonus;
   }
 
   private nextId(prefix: string): string {
@@ -248,123 +267,79 @@ export class BrowserQuestEngine {
     return this.save.blessings;
   }
 
-  private initWorldEntities(): void {
-    const ws = this.assets.worldServer;
+  // =========================================================================
+  // Stage Initialization & Wave Spawning
+  // =========================================================================
 
-    for (const [keyStr, rawKind] of Object.entries(ws.staticEntities)) {
-      const idx = parseInt(keyStr, 10);
-      if (Number.isNaN(idx)) continue;
-      const gx = idx % this.width;
-      const gy = Math.floor(idx / this.width);
+  public loadStage(episode: number, persist = true): void {
+    const safeEp = Math.max(0, Math.min(40, Math.floor(episode || 0)));
+    const stage = getStoryStage(safeEp);
+    this.currentStageDef = stage;
+    this.save.currentStage = safeEp;
+    this.currentWaveIndex = 0;
+    this.stageCleared = false;
+    this.storyNpcTalked = false;
+    this.stageClearBanner = null;
+    this.bossCutin = null;
+    this.bossCutinTimer = 0;
+    this.activeChoice = null;
+    this.pendingLootChoice = null;
+    this.activeNpcId = null;
+    this.pendingChestTargetId = null;
+    this.pendingLootTargetId = null;
+    this.pendingNpcTargetId = null;
+    this.unreachableUntil.clear();
+    this.mobs = [];
+    this.npcs = [];
+    this.items = [];
+    this.chests = [];
+    this.floatingTexts = [];
+    this.bubbles = [];
+    this.peers.clear();
 
-      if (rawKind in NPC_DIALOGUES) {
-        const npcKind = rawKind as NpcKind;
-        this.npcs.push({
-          id: this.nextId(`npc-${npcKind}`),
-          kind: 'npc',
-          name: NPC_LABELS[npcKind][this.lang],
-          spriteId: npcKind,
-          npcKind,
-          gridX: gx,
-          gridY: gy,
-          x: gx * TILE_SIZE,
-          y: gy * TILE_SIZE,
-          orientation: 'down',
-          animState: 'idle',
-          animFrame: 0,
-          animTimer: Math.random() * 500,
-          hp: 9999,
-          maxHp: 9999,
-          armorLevel: 99,
-          weaponLevel: 0,
-          lastAttackTime: 0,
-          hitFlashUntil: 0,
-          invincibleUntil: 0,
-          targetId: null,
-          path: [],
-          isDead: false,
-          deathTimer: 0,
-          respawnAt: 0,
-          spawnX: gx,
-          spawnY: gy,
-          talkIndex: 0,
-        });
-      } else if (rawKind in MOB_PROPERTIES) {
-        const mobKind = rawKind as MobKind;
-        const chestAreaIdx = ws.chestAreas.findIndex(
-          (ca) => gx >= ca.x && gx < ca.x + ca.w && gy >= ca.y && gy < ca.y + ca.h,
-        );
-        this.mobs.push(
-          this.createMob(mobKind, gx, gy, undefined, chestAreaIdx >= 0 ? chestAreaIdx : undefined),
-        );
-      } else if (rawKind in ITEM_LABELS) {
-        const itemKind = rawKind as ItemKind;
-        this.items.push({
-          id: this.nextId(`item-${itemKind}`),
-          kind: itemKind,
-          gridX: gx,
-          gridY: gy,
-          spawnedAt: Date.now(),
-          expiresAt: null,
-        });
-      }
-    }
+    this.computeArenaWalkableComponent(stage.arenaBounds);
 
-    for (const area of ws.roamingAreas) {
-      if (!(area.type in MOB_PROPERTIES)) continue;
-      for (let i = 0; i < area.nb; i++) {
-        const pos = this.findWalkableInRect(area.x, area.y, area.width, area.height);
-        if (!pos) continue;
-        this.mobs.push(
-          this.createMob(area.type, pos.x, pos.y, area.id, undefined, {
-            x: area.x,
-            y: area.y,
-            w: area.width,
-            h: area.height,
-          }),
-        );
-      }
-    }
+    const b = stage.arenaBounds;
+    const playerSpawn = this.findBestArenaTile(
+      Math.floor(b.x + b.w / 2),
+      Math.floor(b.y + b.h * 0.72),
+    );
+    this.player.gridX = playerSpawn.x;
+    this.player.gridY = playerSpawn.y;
+    this.player.x = playerSpawn.x * TILE_SIZE;
+    this.player.y = playerSpawn.y * TILE_SIZE;
+    this.player.spawnX = playerSpawn.x;
+    this.player.spawnY = playerSpawn.y;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.isDead = false;
+    this.player.isDyingAnim = false;
+    this.player.animState = 'idle';
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.lastAutoPos = { x: playerSpawn.x, y: playerSpawn.y, since: Date.now() };
 
-    for (const sc of ws.staticChests) {
-      this.chests.push({
-        id: this.nextId('chest'),
-        gridX: sc.x,
-        gridY: sc.y,
-        items: sc.i,
-        opened: false,
-        respawnAt: null,
-      });
-    }
-  }
-
-  private createMob(
-    mobKind: MobKind,
-    gx: number,
-    gy: number,
-    areaId?: number,
-    chestAreaIdx?: number,
-    roamBounds?: { x: number; y: number; w: number; h: number },
-  ): CharacterActor {
-    const props = MOB_PROPERTIES[mobKind];
-    return {
-      id: this.nextId(`mob-${mobKind}`),
-      kind: 'mob',
-      name: MOB_LABELS[mobKind][this.lang],
-      spriteId: mobKind,
-      mobKind,
-      gridX: gx,
-      gridY: gy,
-      x: gx * TILE_SIZE,
-      y: gy * TILE_SIZE,
+    // Spawn 1 Required Story NPC with `!` marker 2 tiles from player
+    const npcPos = this.findArenaTileNear(playerSpawn.x + 2, playerSpawn.y - 1, [playerSpawn]);
+    const npcName = this.lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn;
+    this.npcs.push({
+      id: this.nextId(`story-npc-ep${safeEp}`),
+      kind: 'npc',
+      name: npcName,
+      spriteId: stage.npc.spriteId,
+      npcKind: stage.npc.spriteId,
+      gridX: npcPos.x,
+      gridY: npcPos.y,
+      x: npcPos.x * TILE_SIZE,
+      y: npcPos.y * TILE_SIZE,
       orientation: 'down',
       animState: 'idle',
       animFrame: 0,
-      animTimer: Math.random() * 500,
-      hp: props.hp,
-      maxHp: props.hp,
-      armorLevel: props.armor,
-      weaponLevel: props.weapon,
+      animTimer: 0,
+      hp: 9999,
+      maxHp: 9999,
+      armorLevel: 99,
+      weaponLevel: 0,
       lastAttackTime: 0,
       hitFlashUntil: 0,
       invincibleUntil: 0,
@@ -373,87 +348,252 @@ export class BrowserQuestEngine {
       isDead: false,
       deathTimer: 0,
       respawnAt: 0,
-      spawnX: gx,
-      spawnY: gy,
-      areaId,
-      chestAreaIdx,
-      roamBounds,
-      aggroRange: props.aggroRange,
-    };
-  }
-
-  private initBots(): void {
-    this.bots = BOT_DEFINITIONS.map((def) => {
-      const pos = this.findNearestWalkable(def.spawnX, def.spawnY, 4);
-      const armorLevel = getArmorLevel(def.armor);
-      const maxHp = calcMaxHp(armorLevel);
-      return {
-        id: def.id,
-        kind: 'bot',
-        name: def.name,
-        spriteId: def.armor,
-        weaponId: def.weapon,
-        gridX: pos.x,
-        gridY: pos.y,
-        x: pos.x * TILE_SIZE,
-        y: pos.y * TILE_SIZE,
-        orientation: 'down',
-        animState: 'idle',
-        animFrame: 0,
-        animTimer: Math.random() * 400,
-        hp: maxHp,
-        maxHp,
-        armorLevel,
-        weaponLevel: getWeaponLevel(def.weapon),
-        lastAttackTime: 0,
-        hitFlashUntil: 0,
-        invincibleUntil: 0,
-        targetId: null,
-        path: [],
-        isDead: false,
-        deathTimer: 0,
-        respawnAt: 0,
-        spawnX: pos.x,
-        spawnY: pos.y,
-        botState: 'roam',
-        botNextThinkAt: Date.now() + randomInt(300, 1500),
-        botNextGreetAt: Date.now() + randomInt(4000, 12000),
-      };
+      spawnX: npcPos.x,
+      spawnY: npcPos.y,
+      talkIndex: 0,
+      isStoryNpc: true,
+      storyNpcTalked: false,
     });
+
+    // Spawn 1 stage supply chest on the left/right flank
+    const chestPos = this.findArenaTileNear(
+      Math.floor(b.x + b.w * 0.24),
+      Math.floor(b.y + b.h * 0.52),
+      [playerSpawn, npcPos],
+    );
+    const chestItems = this.buildStageChestItems(stage);
+    this.chests.push({
+      id: this.nextId('stage-chest'),
+      gridX: chestPos.x,
+      gridY: chestPos.y,
+      items: chestItems,
+      opened: false,
+      respawnAt: null,
+    });
+
+    this.lastZone = stage.zone;
+    this.audio.setZone(stage.zone);
+    this.spawnWave(0);
+
+    this.coop.joinStage(safeEp);
+    this.broadcastSelfState(true);
+    this.centerCameraImmediate();
+
+    if (persist) {
+      this.persistSave(true);
+    }
+    this.emitHud();
   }
 
-  private findWalkableInRect(x: number, y: number, w: number, h: number): { x: number; y: number } | null {
-    for (let attempt = 0; attempt < 25; attempt++) {
-      const rx = randomInt(x, x + Math.max(0, w - 1));
-      const ry = randomInt(y, y + Math.max(0, h - 1));
-      if (this.isWalkable(rx, ry)) return { x: rx, y: ry };
+  private buildStageChestItems(stage: StoryStageDef): number[] {
+    // 35=flask, 36=burger, 38=firepotion, plus stage-appropriate gear
+    const itemToEntityId: Partial<Record<ItemKind, number>> = {};
+    for (const [eid, k] of Object.entries(ENTITY_ID_TO_ITEM)) {
+      itemToEntityId[k] = Number(eid);
     }
-    for (let ry = y; ry < y + h; ry++) {
-      for (let rx = x; rx < x + w; rx++) {
-        if (this.isWalkable(rx, ry)) return { x: rx, y: ry };
-      }
+    const list = [35, 36];
+    if (stage.recommendedWeapon && itemToEntityId[stage.recommendedWeapon]) {
+      list.unshift(itemToEntityId[stage.recommendedWeapon]!);
     }
-    return null;
+    if (stage.recommendedArmor && itemToEntityId[stage.recommendedArmor]) {
+      list.unshift(itemToEntityId[stage.recommendedArmor]!);
+    }
+    return list;
   }
 
-  private findNearestWalkable(cx: number, cy: number, maxRadius = 6): { x: number; y: number } {
-    if (this.isWalkable(cx, cy)) return { x: cx, y: cy };
-    for (let r = 1; r <= maxRadius; r++) {
-      for (let dy = -r; dy <= r; dy++) {
-        for (let dx = -r; dx <= r; dx++) {
-          const nx = cx + dx;
-          const ny = cy + dy;
-          if (this.isWalkable(nx, ny)) return { x: nx, y: ny };
+  private computeArenaWalkableComponent(bounds: { x: number; y: number; w: number; h: number }): void {
+    this.arenaWalkableTiles = [];
+    this.arenaWalkableSet.clear();
+
+    const minX = Math.max(1, bounds.x);
+    const minY = Math.max(1, bounds.y);
+    const maxX = Math.min(this.width - 2, bounds.x + bounds.w - 1);
+    const maxY = Math.min(this.height - 2, bounds.y + bounds.h - 1);
+
+    const visited = new Set<number>();
+    let bestComp: Array<{ x: number; y: number }> = [];
+
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const idx = y * this.width + x;
+        if (this.collisionGrid[idx] !== 0 || visited.has(idx)) continue;
+        const comp: Array<{ x: number; y: number }> = [];
+        const queue: Array<{ x: number; y: number }> = [{ x, y }];
+        visited.add(idx);
+        while (queue.length > 0) {
+          const cur = queue.shift()!;
+          comp.push(cur);
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            const nx = cur.x + dx;
+            const ny = cur.y + dy;
+            if (nx < minX || nx > maxX || ny < minY || ny > maxY) continue;
+            const nIdx = ny * this.width + nx;
+            if (this.collisionGrid[nIdx] === 0 && !visited.has(nIdx)) {
+              visited.add(nIdx);
+              queue.push({ x: nx, y: ny });
+            }
+          }
+        }
+        if (comp.length > bestComp.length) {
+          bestComp = comp;
         }
       }
     }
-    return { x: 18, y: 211 };
+
+    this.arenaWalkableTiles = bestComp;
+    for (const pt of bestComp) {
+      this.arenaWalkableSet.add(pt.y * this.width + pt.x);
+    }
+  }
+
+  private findBestArenaTile(targetX: number, targetY: number): { x: number; y: number } {
+    if (this.arenaWalkableTiles.length === 0) {
+      return { x: targetX, y: targetY };
+    }
+    let best = this.arenaWalkableTiles[0];
+    let bestDist = Infinity;
+    for (const pt of this.arenaWalkableTiles) {
+      const d = manhattan(pt.x, pt.y, targetX, targetY);
+      if (d < bestDist) {
+        bestDist = d;
+        best = pt;
+      }
+    }
+    return best;
+  }
+
+  private findArenaTileNear(
+    targetX: number,
+    targetY: number,
+    occupied: Array<{ x: number; y: number }>,
+  ): { x: number; y: number } {
+    const occSet = new Set(occupied.map((p) => `${p.x},${p.y}`));
+    const sorted = [...this.arenaWalkableTiles].sort(
+      (a, b) => manhattan(a.x, a.y, targetX, targetY) - manhattan(b.x, b.y, targetX, targetY),
+    );
+    for (const pt of sorted) {
+      if (!occSet.has(`${pt.x},${pt.y}`)) return pt;
+    }
+    return this.findBestArenaTile(targetX, targetY);
+  }
+
+  private spawnWave(waveIdx: number): void {
+    const stage = this.currentStageDef;
+    const wave = stage.waves[waveIdx];
+    if (!wave) return;
+
+    this.currentWaveIndex = waveIdx;
+    this.mobs = [];
+    const occupied: Array<{ x: number; y: number }> = [
+      { x: this.player.gridX, y: this.player.gridY },
+      ...this.npcs.map((n) => ({ x: n.gridX, y: n.gridY })),
+      ...this.chests.map((c) => ({ x: c.gridX, y: c.gridY })),
+    ];
+
+    const b = stage.arenaBounds;
+    let slotCounter = 0;
+    let waveBossSpec: { name: string; title: string; quote: string; cutoutUrl: string } | null = null;
+
+    for (const spec of wave.mobs) {
+      for (let i = 0; i < spec.count; i++) {
+        const spreadX = Math.floor(b.x + b.w * (0.25 + ((slotCounter * 0.23) % 0.55)));
+        const spreadY = Math.floor(b.y + b.h * (spec.isBoss ? 0.25 : 0.34 + ((slotCounter % 3) * 0.08)));
+        let pos = this.findArenaTileNear(spreadX, spreadY, occupied);
+        // Ensure mobs don't spawn right on top of player
+        if (manhattan(pos.x, pos.y, this.player.gridX, this.player.gridY) <= 2) {
+          pos = this.findArenaTileNear(b.x + Math.floor(b.w / 2), b.y + 2, occupied);
+        }
+        occupied.push(pos);
+
+        const props = MOB_PROPERTIES[spec.kind];
+        const hp = Math.max(15, Math.round(props.hp * (spec.hpMult ?? 1)));
+        const atkLvl = Math.max(1, Math.round(props.weapon * (spec.atkMult ?? 1)));
+        const mobName =
+          spec.isBoss && spec.nameKo && spec.nameEn
+            ? this.lang === 'ko'
+              ? spec.nameKo
+              : spec.nameEn
+            : MOB_LABELS[spec.kind][this.lang];
+
+        const actor: CharacterActor = {
+          id: this.nextId(`mob-${spec.kind}`),
+          kind: 'mob',
+          name: mobName,
+          spriteId: spec.kind,
+          mobKind: spec.kind,
+          gridX: pos.x,
+          gridY: pos.y,
+          x: pos.x * TILE_SIZE,
+          y: pos.y * TILE_SIZE,
+          orientation: 'down',
+          animState: 'idle',
+          animFrame: 0,
+          animTimer: Math.random() * 400,
+          hp,
+          maxHp: hp,
+          armorLevel: props.armor,
+          weaponLevel: atkLvl,
+          lastAttackTime: 0,
+          hitFlashUntil: 0,
+          invincibleUntil: 0,
+          targetId: null,
+          path: [],
+          isDead: false,
+          deathTimer: 0,
+          respawnAt: 0,
+          spawnX: pos.x,
+          spawnY: pos.y,
+          aggroRange: Math.max(6, props.aggroRange),
+          isStageBoss: Boolean(spec.isBoss),
+          mobSlotKey: `w${waveIdx}_m${slotCounter}`,
+          bossCutoutUrl: spec.bossCutoutUrl,
+        };
+        this.mobs.push(actor);
+
+        if (spec.isBoss && spec.bossCutoutUrl && !waveBossSpec) {
+          waveBossSpec = {
+            name: mobName,
+            title:
+              this.lang === 'ko'
+                ? spec.bossTitleKo || ''
+                : spec.bossTitleEn || '',
+            quote:
+              this.lang === 'ko'
+                ? spec.bossQuoteKo || ''
+                : spec.bossQuoteEn || '',
+            cutoutUrl: spec.bossCutoutUrl,
+          };
+        }
+        slotCounter += 1;
+      }
+    }
+
+    this.currentWaveTotalMobs = this.mobs.length;
+
+    if (waveBossSpec) {
+      this.bossCutin = waveBossSpec;
+      this.bossCutinTimer = 2600;
+    }
+    this.emitHud();
   }
 
   public isWalkable(x: number, y: number): boolean {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
-    return this.collisionGrid[y * this.width + x] === 0;
+    const idx = y * this.width + x;
+    if (this.arenaWalkableSet.size > 0) {
+      return this.arenaWalkableSet.has(idx);
+    }
+    return this.collisionGrid[idx] === 0;
   }
+
+  // =========================================================================
+  // Lifecycle & Public Controls
+  // =========================================================================
 
   public attachCanvas(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
@@ -472,6 +612,7 @@ export class BrowserQuestEngine {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.coop.dispose();
     this.canvas = null;
     this.ctx = null;
   }
@@ -486,15 +627,27 @@ export class BrowserQuestEngine {
     }
   }
 
-  public startGame(playerName?: string): void {
+  public startGame(playerName?: string, targetStage?: number): void {
     this.audio.unlock();
     if (playerName && playerName.trim().length > 0) {
       this.player.name = playerName.trim().slice(0, 16);
       this.save.playerName = this.player.name;
     }
     this.started = true;
-    this.persistSave(true);
-    this.emitHud();
+    if (typeof targetStage === 'number' && targetStage !== this.currentStageDef.episode) {
+      this.loadStage(targetStage, true);
+    } else {
+      this.coop.joinStage(this.currentStageDef.episode);
+      this.broadcastSelfState(true);
+      this.persistSave(true);
+      this.emitHud();
+    }
+  }
+
+  public selectAndPlayStage(episode: number): void {
+    this.audio.unlock();
+    this.started = true;
+    this.loadStage(episode, true);
   }
 
   public setAutoPlay(enabled: boolean): void {
@@ -511,27 +664,16 @@ export class BrowserQuestEngine {
   }
 
   public resetProgress(): void {
-    this.save = createDefaultSave(this.player.name || 'Hero');
+    const defaultName = this.lang === 'ko' ? '카단' : 'Kadan';
+    this.save = createDefaultSave(this.player.name || defaultName);
     this.hasSaveOnBoot = false;
-    this.bossDefeatedBanner = false;
-    this.activeChoice = null;
-    this.pendingLootChoice = null;
-    this.activeNpcId = null;
+    this.relicBonuses = computeRelicBonuses([]);
     this.player.weaponId = this.save.weapon;
     this.player.spriteId = this.save.armor;
     this.player.armorLevel = getArmorLevel(this.save.armor);
     this.player.weaponLevel = getWeaponLevel(this.save.weapon);
-    this.player.maxHp = calcMaxHp(this.player.armorLevel);
-    this.player.hp = this.player.maxHp;
-    this.player.gridX = this.save.gridX;
-    this.player.gridY = this.save.gridY;
-    this.player.x = this.player.gridX * TILE_SIZE;
-    this.player.y = this.player.gridY * TILE_SIZE;
-    this.player.path = [];
-    this.player.targetId = null;
-    this.player.isDead = false;
     this.player.invincibleUntil = 0;
-    this.centerCameraImmediate();
+    this.loadStage(0, true);
     writeQuestSave(this.save);
     this.emitHud();
   }
@@ -539,10 +681,20 @@ export class BrowserQuestEngine {
   public setLanguage(lang: QuestLang): void {
     this.lang = lang;
     for (const mob of this.mobs) {
-      if (mob.mobKind) mob.name = MOB_LABELS[mob.mobKind][lang];
+      if (!mob.isStageBoss && mob.mobKind) {
+        mob.name = MOB_LABELS[mob.mobKind][lang];
+      } else if (mob.isStageBoss) {
+        const wave = this.currentStageDef.waves[this.currentWaveIndex];
+        const bossSpec = wave?.mobs.find((m) => m.isBoss);
+        if (bossSpec?.nameKo && bossSpec?.nameEn) {
+          mob.name = lang === 'ko' ? bossSpec.nameKo : bossSpec.nameEn;
+        }
+      }
     }
     for (const npc of this.npcs) {
-      if (npc.npcKind) npc.name = NPC_LABELS[npc.npcKind][lang];
+      if (npc.isStoryNpc) {
+        npc.name = lang === 'ko' ? this.currentStageDef.npc.nameKo : this.currentStageDef.npc.nameEn;
+      }
     }
     this.emitHud();
   }
@@ -588,11 +740,11 @@ export class BrowserQuestEngine {
   }
 
   public triggerPrimaryAction(): void {
-    if (!this.started || this.player.isDead || this.activeChoice) return;
+    if (!this.started || this.player.isDead || this.activeChoice || this.stageClearBanner) return;
     this.audio.unlock();
     const now = Date.now();
 
-    const adjNpc = this.npcs.find((n) => manhattan(n.gridX, n.gridY, this.player.gridX, this.player.gridY) <= 1);
+    const adjNpc = this.npcs.find((n) => manhattan(n.gridX, n.gridY, this.player.gridX, this.player.gridY) <= 2);
     if (adjNpc) {
       this.openNpcChoicePopup(adjNpc, now);
       return;
@@ -613,7 +765,7 @@ export class BrowserQuestEngine {
     }
 
     let targetMob: CharacterActor | null = null;
-    let bestDist = 5;
+    let bestDist = 12;
     for (const m of this.mobs) {
       if (m.isDead) continue;
       const d = manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY);
@@ -649,23 +801,11 @@ export class BrowserQuestEngine {
     const now = Date.now();
     this.pushBubble(this.player.id, strings.playerWaveText, now, 2800);
     this.audio.play('chat');
-
-    const greetings = BOT_GREETINGS[this.lang];
-    for (const bot of this.bots) {
-      if (!bot.isDead && manhattan(bot.gridX, bot.gridY, this.player.gridX, this.player.gridY) <= 8) {
-        const msg = greetings[randomInt(0, greetings.length - 1)];
-        this.pushBubble(bot.id, msg, now + 200, 3200);
-      }
-    }
+    this.coop.broadcastWave(strings.playerWaveText);
   }
 
-  public dismissNpcDialog(): void {
-    this.npcDialog = null;
-    this.emitHud();
-  }
-
-  public dismissBossBanner(): void {
-    this.bossDefeatedBanner = false;
+  public dismissStageClearBanner(): void {
+    this.stageClearBanner = null;
     this.emitHud();
   }
 
@@ -688,7 +828,7 @@ export class BrowserQuestEngine {
       this.pendingLootChoice = null;
       this.activeChoice = null;
       if (optionId === 'equip') {
-        this.equipItemDirectly(pending.itemKind, pending.droppedByPlayerKill, pending.fromChest);
+        this.equipItemDirectly(pending.itemKind);
       } else {
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
         this.pushFloatingText(this.player.x + 8, this.player.y - 6, '+40', '#4ade80', now);
@@ -702,20 +842,53 @@ export class BrowserQuestEngine {
     if (choice.kind === 'npc') {
       const npc = this.npcs.find((n) => n.id === this.activeNpcId);
       if (optionId === 'next' && npc) {
-        this.openNpcChoicePopup(npc, now);
+        const lines = this.currentStageDef.npc.lines;
+        const nextIdx = npc.talkIndex ?? 0;
+        if (nextIdx >= lines.length) {
+          this.finishStoryNpcDialogue(npc, now);
+        } else {
+          this.openNpcChoicePopup(npc, now);
+        }
         return;
       }
       if (optionId === 'wave') {
-        this.activeChoice = null;
-        this.activeNpcId = null;
+        if (npc) this.finishStoryNpcDialogue(npc, now);
+        else {
+          this.activeChoice = null;
+          this.activeNpcId = null;
+        }
         this.triggerWave();
         this.emitHud();
         return;
       }
-      this.activeChoice = null;
-      this.activeNpcId = null;
-      this.emitHud();
+      if (npc) {
+        this.finishStoryNpcDialogue(npc, now);
+      } else {
+        this.activeChoice = null;
+        this.activeNpcId = null;
+        this.emitHud();
+      }
     }
+  }
+
+  private finishStoryNpcDialogue(npc: CharacterActor, now: number): void {
+    this.activeChoice = null;
+    this.activeNpcId = null;
+    if (npc.isStoryNpc && !npc.storyNpcTalked) {
+      npc.storyNpcTalked = true;
+      this.storyNpcTalked = true;
+      const healAmt = Math.max(15, Math.round(this.player.maxHp * 0.25));
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + healAmt);
+      this.pushFloatingText(
+        this.player.x + 8,
+        this.player.y - 8,
+        this.lang === 'ko' ? '스토리 축복!' : 'STORY BLESSING!',
+        '#fde047',
+        now,
+      );
+      this.audio.play('npc-end');
+    }
+    this.emitHud();
   }
 
   public triggerBlessingChoiceForTest(): void {
@@ -725,10 +898,21 @@ export class BrowserQuestEngine {
 
   public triggerNpcDialogForTest(): void {
     if (!this.started) this.startGame();
-    const npc = this.npcs.find((n) => n.npcKind === 'priest') || this.npcs[0];
+    const npc = this.npcs.find((n) => n.isStoryNpc) || this.npcs[0];
     if (!npc) return;
     npc.talkIndex = 0;
     this.openNpcChoicePopup(npc, Date.now());
+  }
+
+  public clearCurrentStageForTest(): void {
+    if (!this.started) this.startGame();
+    const now = Date.now();
+    this.currentWaveIndex = Math.max(0, this.currentStageDef.waves.length - 1);
+    for (const m of this.mobs) {
+      m.hp = 0;
+      m.isDead = true;
+    }
+    this.completeStage(now);
   }
 
   private openBlessingChoice(): void {
@@ -777,10 +961,10 @@ export class BrowserQuestEngine {
       },
       {
         id: 'firefox_spark',
-        badgeEn: 'FIREFOX',
+        badgeEn: 'STAR BURST',
         badgeKo: '무적 각성',
-        titleEn: 'Firefox Surge',
-        titleKo: '파이어폭스 각성',
+        titleEn: 'Star-Breathing Surge',
+        titleKo: '성진호흡 각성',
         descEn: '10 seconds of complete invincibility!',
         descKo: '10초 동안 무적 상태가 되어 거침없이 돌진합니다!',
         sprite: 'item-firepotion',
@@ -797,11 +981,10 @@ export class BrowserQuestEngine {
       },
     ];
 
-    // Pick 3 distinct options & dynamically recommend the best one for AUTO play
-    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3).map((o) => ({
-      ...o,
-      recommended: false,
-    }));
+    const shuffled = [...pool]
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3)
+      .map((o) => ({ ...o, recommended: false }));
     const lowHp = this.player.hp < this.player.maxHp * 0.6;
     const priorityOrder = lowHp
       ? ['vitality', 'battle_heal', 'firefox_spark', 'iron_guard', 'swift_strike', 'swift_boots']
@@ -838,20 +1021,22 @@ export class BrowserQuestEngine {
       this.showToast(this.lang === 'ko' ? '신속의 일격: 공격 속도 +12%!' : 'Swift Strike: Attack Speed +12%!');
     } else if (optionId === 'vitality') {
       b.bonusMaxHp += 15;
-      this.player.maxHp = calcMaxHp(this.player.armorLevel) + b.bonusMaxHp;
+      this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
       this.player.hp = this.player.maxHp;
       this.pushFloatingText(this.player.x + 8, this.player.y - 6, 'FULL HP', '#4ade80', now);
       this.audio.play('heal');
     } else if (optionId === 'iron_guard') {
       b.dmgReductionPct = Math.min(40, b.dmgReductionPct + 8);
-      this.showToast(this.lang === 'ko' ? `강철 수호: 피해 감소 ${b.dmgReductionPct}%!` : `Iron Guard: -${b.dmgReductionPct}% Damage Taken!`);
+      this.showToast(
+        this.lang === 'ko' ? `강철 수호: 피해 감소 ${b.dmgReductionPct}%!` : `Iron Guard: -${b.dmgReductionPct}% Damage Taken!`,
+      );
     } else if (optionId === 'swift_boots') {
       b.moveSpeedBonus = Math.min(0.5, b.moveSpeedBonus + 0.1);
       this.showToast(this.lang === 'ko' ? '질풍 보법: 이동 속도 +10%!' : 'Wind Step: Move Speed +10%!');
     } else if (optionId === 'firefox_spark') {
       this.player.invincibleUntil = Math.max(this.player.invincibleUntil, now + 10000);
       this.audio.play('firefox');
-      this.showToast(this.lang === 'ko' ? '파이어폭스 무적 10초 발동!' : 'Firefox Invincibility (10s)!');
+      this.showToast(this.lang === 'ko' ? '성진호흡 무적 10초 발동!' : 'Star-Breathing Invincibility (10s)!');
     } else if (optionId === 'battle_heal') {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 60);
       this.tempAtkSpeedBoostUntil = now + 20000;
@@ -863,40 +1048,31 @@ export class BrowserQuestEngine {
   public respawnPlayer(): void {
     if (!this.player.isDead) return;
     this.audio.unlock();
-    const cp =
-      this.assets.worldClient.checkpoints.find((c) => c.id === this.save.checkpointId) ||
-      this.assets.worldClient.checkpoints[0];
-    const spawnPos = cp
-      ? this.findWalkableInRect(cp.x, cp.y, cp.w, cp.h) || { x: 18, y: 211 }
-      : { x: 18, y: 211 };
-
     this.player.isDead = false;
     this.player.isDyingAnim = false;
     this.player.spriteId = this.save.armor;
     this.player.hp = this.player.maxHp;
-    this.player.gridX = spawnPos.x;
-    this.player.gridY = spawnPos.y;
-    this.player.x = spawnPos.x * TILE_SIZE;
-    this.player.y = spawnPos.y * TILE_SIZE;
+    this.player.gridX = this.player.spawnX;
+    this.player.gridY = this.player.spawnY;
+    this.player.x = this.player.spawnX * TILE_SIZE;
+    this.player.y = this.player.spawnY * TILE_SIZE;
     this.player.path = [];
     this.player.targetId = null;
     this.player.animState = 'idle';
     this.save.totalRevives += 1;
-    this.save.gridX = spawnPos.x;
-    this.save.gridY = spawnPos.y;
     this.save.hp = this.player.hp;
-
-    if (this.save.totalRevives >= 5) {
-      this.unlockAchievement('STILL_ALIVE');
-    }
     this.audio.play('revive');
     this.centerCameraImmediate();
     this.persistSave(true);
     this.emitHud();
   }
 
+  // =========================================================================
+  // Canvas Tap & Story NPC / Chest / Loot / Combat Interaction
+  // =========================================================================
+
   public handleCanvasTap(clientX: number, clientY: number): void {
-    if (!this.started || this.player.isDead || this.activeChoice || !this.canvas) return;
+    if (!this.started || this.player.isDead || this.activeChoice || this.stageClearBanner || !this.canvas) return;
     this.audio.unlock();
 
     const rect = this.canvas.getBoundingClientRect();
@@ -913,6 +1089,34 @@ export class BrowserQuestEngine {
     this.pendingChestTargetId = null;
     this.pendingNpcTargetId = null;
 
+    // 1. Check Story NPC (also includes 1 tile above NPC head where `!` marker floats!)
+    const npc =
+      this.npcs.find(
+        (n) =>
+          (n.gridX === worldX && (n.gridY === worldY || n.gridY - 1 === worldY)) ||
+          manhattan(n.gridX, n.gridY, worldX, worldY) <= 1,
+      ) || null;
+    if (npc) {
+      this.player.targetId = null;
+      this.tapMarker = { x: npc.gridX, y: npc.gridY, expiresAt: now + 900 };
+      if (manhattan(this.player.gridX, this.player.gridY, npc.gridX, npc.gridY) <= 2) {
+        this.openNpcChoicePopup(npc, now);
+      } else {
+        this.pendingNpcTargetId = npc.id;
+        this.player.path = findGridPath(
+          this.width,
+          this.height,
+          (x, y) => !this.isWalkable(x, y),
+          this.player.gridX,
+          this.player.gridY,
+          npc.gridX,
+          npc.gridY,
+        );
+      }
+      return;
+    }
+
+    // 2. Check Mobs
     const mob =
       this.mobs.find((m) => !m.isDead && m.gridX === worldX && m.gridY === worldY) ||
       this.mobs.find((m) => !m.isDead && manhattan(m.gridX, m.gridY, worldX, worldY) <= 1);
@@ -935,30 +1139,8 @@ export class BrowserQuestEngine {
       return;
     }
 
-    const npc =
-      this.npcs.find((n) => n.gridX === worldX && n.gridY === worldY) ||
-      this.npcs.find((n) => manhattan(n.gridX, n.gridY, worldX, worldY) <= 1);
-    if (npc) {
-      this.player.targetId = null;
-      this.tapMarker = { x: npc.gridX, y: npc.gridY, expiresAt: now + 900 };
-      if (manhattan(this.player.gridX, this.player.gridY, npc.gridX, npc.gridY) <= 1) {
-        this.openNpcChoicePopup(npc, now);
-      } else {
-        this.pendingNpcTargetId = npc.id;
-        this.player.path = findGridPath(
-          this.width,
-          this.height,
-          (x, y) => !this.isWalkable(x, y),
-          this.player.gridX,
-          this.player.gridY,
-          npc.gridX,
-          npc.gridY,
-        );
-      }
-      return;
-    }
-
-    const chest = this.chests.find((c) => !c.opened && c.gridX === worldX && c.gridY === worldY);
+    // 3. Check Chests
+    const chest = this.chests.find((c) => !c.opened && manhattan(c.gridX, c.gridY, worldX, worldY) <= 1);
     if (chest) {
       this.player.targetId = null;
       this.tapMarker = { x: chest.gridX, y: chest.gridY, expiresAt: now + 900 };
@@ -979,7 +1161,8 @@ export class BrowserQuestEngine {
       return;
     }
 
-    const item = this.items.find((it) => it.gridX === worldX && it.gridY === worldY);
+    // 4. Check Ground Loot
+    const item = this.items.find((it) => manhattan(it.gridX, it.gridY, worldX, worldY) <= 1);
     if (item) {
       this.player.targetId = null;
       this.tapMarker = { x: item.gridX, y: item.gridY, expiresAt: now + 900 };
@@ -1000,94 +1183,93 @@ export class BrowserQuestEngine {
       return;
     }
 
-    this.player.targetId = null;
-    this.tapMarker = { x: worldX, y: worldY, expiresAt: now + 900 };
-    this.player.path = findGridPath(
-      this.width,
-      this.height,
-      (x, y) => !this.isWalkable(x, y),
-      this.player.gridX,
-      this.player.gridY,
-      worldX,
-      worldY,
-    );
+    // 5. Walk to clicked arena tile
+    if (this.isWalkable(worldX, worldY)) {
+      this.player.targetId = null;
+      this.tapMarker = { x: worldX, y: worldY, expiresAt: now + 900 };
+      this.player.path = findGridPath(
+        this.width,
+        this.height,
+        (x, y) => !this.isWalkable(x, y),
+        this.player.gridX,
+        this.player.gridY,
+        worldX,
+        worldY,
+      );
+    }
   }
 
   private openNpcChoicePopup(npc: CharacterActor, now: number): void {
-    if (!npc.npcKind) return;
-    const lines = NPC_DIALOGUES[npc.npcKind][this.lang];
-    const idx = npc.talkIndex ?? 0;
-    const line = lines[idx % lines.length];
-    npc.talkIndex = (idx + 1) % lines.length;
+    const lines = this.currentStageDef.npc.lines;
+    const idx = (npc.talkIndex ?? 0) % lines.length;
+    const turn = lines[idx];
+    npc.talkIndex = idx + 1;
 
-    const isHtml = line.includes('<a ');
-    const speaker = NPC_LABELS[npc.npcKind][this.lang];
-    this.pushBubble(npc.id, line, now, 4500, isHtml);
+    const speaker = this.lang === 'ko' ? turn.speakerKo : turn.speakerEn;
+    const text = this.lang === 'ko' ? turn.textKo : turn.textEn;
 
-    if (idx === lines.length - 1) {
+    this.pushBubble(npc.id, text, now, 4200, false);
+    if (idx >= lines.length - 1) {
       this.audio.play('npc-end');
-      if (npc.npcKind === 'rick') {
-        this.unlockAchievement('RICKROLLD');
-      }
     } else {
       this.audio.play('npc');
     }
-    this.unlockAchievement('SMALL_TALK');
 
+    const isLast = idx >= lines.length - 1;
     this.activeNpcId = npc.id;
     this.player.path = [];
     this.activeChoice = {
       id: this.nextId('npc-choice'),
       kind: 'npc',
-      titleEn: speaker,
-      titleKo: speaker,
-      subtitleEn: line,
-      subtitleKo: line,
-      subtitleHtml: isHtml,
+      titleEn: turn.speakerEn,
+      titleKo: turn.speakerKo,
+      subtitleEn: turn.textEn,
+      subtitleKo: turn.textKo,
       portraitSprite: npc.spriteId,
-      npcLineIndex: (idx % lines.length) + 1,
+      portraitImageUrl: turn.portraitUrl,
+      npcLineIndex: idx + 1,
       npcLineTotal: lines.length,
       options: [
         {
           id: 'next',
-          badgeEn: `${(idx % lines.length) + 1}/${lines.length}`,
-          badgeKo: `${(idx % lines.length) + 1}/${lines.length}`,
-          titleEn: 'Next Dialogue',
-          titleKo: '다음 대화 듣기',
-          descEn: 'Continue listening to this character.',
-          descKo: '계속해서 다음 이야기를 듣습니다.',
+          badgeEn: `${idx + 1}/${lines.length}`,
+          badgeKo: `${idx + 1}/${lines.length}`,
+          titleEn: isLast ? 'Complete Dialogue' : 'Next Dialogue',
+          titleKo: isLast ? '대화 마치기' : '다음 대사',
+          descEn: isLast ? 'Finish and enter battle.' : 'Read next story line.',
+          descKo: isLast ? '스토리 대화를 마치고 전투를 계속합니다.' : '다음 스토리 대사를 읽습니다.',
         },
         {
           id: 'wave',
-          badgeEn: 'SOCIAL',
+          badgeEn: 'CO-OP',
           badgeKo: '인사',
-          titleEn: 'Wave & Say Hi',
+          titleEn: 'Wave & Greet',
           titleKo: '인사 건네기',
-          descEn: 'Greet nearby AI adventurers too.',
-          descKo: '주변 AI 모험가들에게도 인사를 전합니다.',
+          descEn: 'Send greeting to co-op allies.',
+          descKo: '함께 싸우는 협동 플레이어들에게 인사를 전합니다.',
         },
         {
           id: 'close',
           badgeEn: 'EXIT',
-          badgeKo: '종료',
-          titleEn: 'Return to Adventure',
-          titleKo: '모험 계속하기',
+          badgeKo: '닫기',
+          titleEn: 'Return to Battle',
+          titleKo: '전투 계속하기',
           descEn: 'Close conversation and resume combat.',
-          descKo: '대화를 마치고 모험을 계속합니다.',
+          descKo: '대화를 마치고 전투를 계속합니다.',
           recommended: true,
         },
       ],
     };
+    void speaker;
     this.emitHud();
   }
 
   private openChest(chest: ChestEntity, now: number): void {
     if (chest.opened) return;
     chest.opened = true;
-    chest.respawnAt = chest.isAreaChest ? null : now + 45000;
+    chest.respawnAt = null;
     this.audio.play('chest');
 
-    // Pick the best unowned upgrade from chest.items first, otherwise random
     let chosenId = chest.items[randomInt(0, Math.max(0, chest.items.length - 1))];
     for (const candidateId of chest.items) {
       const k = ENTITY_ID_TO_ITEM[candidateId];
@@ -1125,9 +1307,10 @@ export class BrowserQuestEngine {
       const isUpgrade = isWeapon(kind)
         ? WEAPON_RANKS.indexOf(kind) > WEAPON_RANKS.indexOf(this.player.weaponId || 'sword1')
         : kind === 'firefox' ||
-          ARMOR_RANKS.indexOf(kind) > ARMOR_RANKS.indexOf(this.save.armor === 'firefox' ? 'leatherarmor' : this.save.armor);
+          ARMOR_RANKS.indexOf(kind) >
+            ARMOR_RANKS.indexOf(this.save.armor === 'firefox' ? 'leatherarmor' : this.save.armor);
 
-      if (isUpgrade && !this.activeChoice) {
+      if (isUpgrade && !this.activeChoice && !this.stageClearBanner) {
         const curGear = isWeapon(kind)
           ? ITEM_LABELS[this.player.weaponId || 'sword1']
           : ITEM_LABELS[this.save.armor];
@@ -1180,14 +1363,12 @@ export class BrowserQuestEngine {
       }
     }
 
-    this.equipItemDirectly(kind, item.droppedByPlayerKill, item.fromChest);
+    this.equipItemDirectly(kind);
     void now;
   }
 
-  private equipItemDirectly(kind: ItemKind, droppedByPlayerKill?: boolean, fromChest?: boolean): void {
+  private equipItemDirectly(kind: ItemKind): void {
     const now = Date.now();
-    const b = this.getBlessings();
-
     if (isWeapon(kind)) {
       const newRank = WEAPON_RANKS.indexOf(kind);
       const curRank = WEAPON_RANKS.indexOf(this.player.weaponId || 'sword1');
@@ -1196,26 +1377,25 @@ export class BrowserQuestEngine {
         this.player.weaponLevel = getWeaponLevel(kind);
         this.save.weapon = kind;
       }
-      this.unlockAchievement('A_TRUE_WARRIOR');
       this.audio.play('loot');
     } else if (isArmor(kind)) {
       if (kind === 'firefox') {
         this.player.spriteId = 'firefox';
         this.player.armorLevel = 2;
         this.save.armor = 'firefox';
-        this.unlockAchievement('FOXY');
       } else {
         const newRank = ARMOR_RANKS.indexOf(kind);
-        const curRank = ARMOR_RANKS.indexOf(this.save.armor === 'firefox' ? 'leatherarmor' : this.save.armor);
+        const curRank = ARMOR_RANKS.indexOf(
+          this.save.armor === 'firefox' ? 'leatherarmor' : this.save.armor,
+        );
         if (newRank >= curRank) {
           this.player.spriteId = kind;
           this.player.armorLevel = getArmorLevel(kind);
-          this.player.maxHp = calcMaxHp(this.player.armorLevel) + b.bonusMaxHp;
+          this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
           this.player.hp = Math.min(this.player.maxHp, this.player.hp + 30);
           this.save.armor = kind;
         }
       }
-      this.unlockAchievement('FAT_LOOT');
       this.audio.play('loot');
     } else if (kind === 'flask') {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
@@ -1225,17 +1405,9 @@ export class BrowserQuestEngine {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 100);
       this.pushFloatingText(this.player.x + 8, this.player.y - 6, '+100', '#4ade80', now);
       this.audio.play('heal');
-      if (kind === 'cake') {
-        this.unlockAchievement('FOR_SCIENCE');
-      }
     } else if (kind === 'firepotion') {
       this.player.invincibleUntil = now + 15000;
-      this.unlockAchievement('FOXY');
       this.audio.play('firefox');
-    }
-
-    if (!fromChest && droppedByPlayerKill === false) {
-      this.unlockAchievement('NINJA_LOOT');
     }
 
     this.showToast(getLootMessage(kind, this.lang));
@@ -1243,16 +1415,23 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  // =========================================================================
+  // Combat, Wave Advancement, Stage Clear & Co-op Sync
+  // =========================================================================
+
   private performAttack(attacker: CharacterActor, target: CharacterActor, now: number): void {
     let cooldown =
       attacker.kind === 'mob' && attacker.mobKind
         ? MOB_PROPERTIES[attacker.mobKind].attackCooldownMs
-        : 700;
+        : 650;
 
     if (attacker.kind === 'player') {
       const b = this.getBlessings();
-      const boost = b.atkSpeedBonus + (now < this.tempAtkSpeedBoostUntil ? 0.18 : 0);
-      cooldown = Math.max(260, Math.round(cooldown / (1 + boost)));
+      const boost =
+        b.atkSpeedBonus +
+        this.relicBonuses.speedBonus +
+        (now < this.tempAtkSpeedBoostUntil ? 0.18 : 0);
+      cooldown = Math.max(240, Math.round(cooldown / (1 + boost)));
     }
 
     if (now - attacker.lastAttackTime < cooldown) return;
@@ -1272,11 +1451,12 @@ export class BrowserQuestEngine {
       return;
     }
 
-    let dmg = calcDamage(attacker.weaponLevel, target.armorLevel);
+    const bonusAtk = attacker.kind === 'player' ? this.relicBonuses.atkBonus : 0;
+    let dmg = calcDamage(attacker.weaponLevel, target.armorLevel, bonusAtk);
     if (target.kind === 'player') {
-      const dr = this.getBlessings().dmgReductionPct;
-      if (dr > 0) {
-        dmg = Math.max(1, Math.round(dmg * (1 - dr / 100)));
+      const totalDr = Math.min(60, this.getBlessings().dmgReductionPct + this.relicBonuses.defBonusPct);
+      if (totalDr > 0) {
+        dmg = Math.max(1, Math.round(dmg * (1 - totalDr / 100)));
       }
     }
 
@@ -1285,37 +1465,29 @@ export class BrowserQuestEngine {
 
     if (attacker.kind === 'player') {
       this.lastAttackAt = now;
-      this.playerInCombatUntil = now + 4500;
+      this.playerInCombatUntil = now + 4000;
       this.audio.play(Math.random() < 0.5 ? 'hit1' : 'hit2');
       this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#fef08a', now);
-      if (target.kind === 'mob' && !target.targetId) {
-        target.targetId = attacker.id;
+      if (target.kind === 'mob') {
+        if (!target.targetId) target.targetId = attacker.id;
+        if (target.mobSlotKey) {
+          this.coop.broadcastAttack(target.mobSlotKey, dmg, this.player.name);
+        }
       }
     } else if (target.kind === 'player') {
-      this.playerInCombatUntil = now + 4500;
-      this.playerHadAttackers = true;
+      this.playerInCombatUntil = now + 4000;
       this.save.totalDamageTaken += dmg;
       this.save.hp = target.hp;
-      if (this.save.totalDamageTaken >= 5000) {
-        this.unlockAchievement('MEATSHIELD');
-      }
       this.audio.play('hurt');
       this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#f87171', now);
-    } else if (attacker.kind === 'bot') {
-      if (manhattan(attacker.gridX, attacker.gridY, this.player.gridX, this.player.gridY) <= 14) {
-        this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#93c5fd', now);
-      }
-      if (target.kind === 'mob' && !target.targetId) {
-        target.targetId = attacker.id;
-      }
     }
 
     if (target.hp <= 0) {
-      this.handleDeath(target, attacker, now);
+      this.handleDeath(target, attacker.kind === 'player', now);
     }
   }
 
-  private handleDeath(victim: CharacterActor, killer: CharacterActor, now: number): void {
+  private handleDeath(victim: CharacterActor, killedByLocalPlayer: boolean, now: number): void {
     victim.isDead = true;
     victim.targetId = null;
     victim.path = [];
@@ -1329,96 +1501,256 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (victim.kind === 'bot') {
-      victim.respawnAt = now + 8000;
-      return;
-    }
-
     if (victim.kind === 'mob' && victim.mobKind) {
       const mobKind = victim.mobKind;
-      victim.respawnAt = now + (mobKind === 'boss' ? 45000 : 18000);
-
-      if (killer.kind === 'player') {
+      if (killedByLocalPlayer) {
         this.audio.play(Math.random() < 0.5 ? 'kill1' : 'kill2');
         this.save.totalKills += 1;
         this.save.killsByKind[mobKind] = (this.save.killsByKind[mobKind] || 0) + 1;
-
-        if ((this.save.killsByKind.rat || 0) >= 10) this.unlockAchievement('ANGRY_RATS');
-        if ((this.save.killsByKind.skeleton || 0) + (this.save.killsByKind.skeleton2 || 0) >= 10) {
-          this.unlockAchievement('SKULL_COLLECTOR');
-        }
-        if (this.save.totalKills >= 50) this.unlockAchievement('HUNTER');
-        if (mobKind === 'boss') {
-          this.save.bossDefeatedCount += 1;
-          this.bossDefeatedBanner = true;
-          this.unlockAchievement('HERO');
-        }
-        // Every 5 kills triggers Tower-style 3-card Combat Blessing popup!
-        if (this.save.totalKills > 0 && this.save.totalKills % 5 === 0 && !this.activeChoice) {
-          this.openBlessingChoice();
-        }
-        this.persistSave(true);
       }
 
-      const props = MOB_PROPERTIES[mobKind];
-      const dropEntries = Object.entries(props.drops) as Array<[ItemKind, number]>;
-      let dropped: ItemKind | null = null;
-      const roll = Math.random() * 100;
-      let acc = 0;
-      for (const [itemKind, pct] of dropEntries) {
-        acc += pct;
-        if (roll < acc) {
-          dropped = itemKind;
-          break;
-        }
-      }
-      if (dropped) {
-        this.items.push({
-          id: this.nextId(`drop-${dropped}`),
-          kind: dropped,
-          gridX: victim.gridX,
-          gridY: victim.gridY,
-          spawnedAt: now,
-          expiresAt: now + 45000,
-          droppedByPlayerKill: killer.kind === 'player',
-        });
-      }
-
-      if (victim.chestAreaIdx !== undefined) {
-        const caIdx = victim.chestAreaIdx;
-        const remaining = this.mobs.some((m) => m.chestAreaIdx === caIdx && !m.isDead);
-        if (!remaining) {
-          const ca = this.assets.worldServer.chestAreas[caIdx];
-          if (ca) {
-            const existing = this.chests.find((c) => c.chestAreaIdx === caIdx && !c.opened);
-            if (!existing) {
-              this.chests.push({
-                id: this.nextId('area-chest'),
-                gridX: ca.tx,
-                gridY: ca.ty,
-                items: ca.i,
-                opened: false,
-                respawnAt: null,
-                isAreaChest: true,
-                chestAreaIdx: caIdx,
-              });
-            }
+      // Drop loot only if stage is not on its final mob
+      const aliveRemaining = this.mobs.filter((m) => !m.isDead).length;
+      if (aliveRemaining > 0) {
+        const props = MOB_PROPERTIES[mobKind];
+        const dropEntries = Object.entries(props.drops) as Array<[ItemKind, number]>;
+        let dropped: ItemKind | null = null;
+        const roll = Math.random() * 100;
+        let acc = 0;
+        for (const [itemKind, pct] of dropEntries) {
+          acc += pct;
+          if (roll < acc) {
+            dropped = itemKind;
+            break;
           }
         }
+        if (dropped) {
+          this.items.push({
+            id: this.nextId(`drop-${dropped}`),
+            kind: dropped,
+            gridX: victim.gridX,
+            gridY: victim.gridY,
+            spawnedAt: now,
+            expiresAt: now + 35000,
+            droppedByPlayerKill: killedByLocalPlayer,
+          });
+        }
       }
+
+      if (aliveRemaining === 0 && !this.stageCleared) {
+        const nextWave = this.currentWaveIndex + 1;
+        if (nextWave < this.currentStageDef.waves.length) {
+          this.spawnWave(nextWave);
+          this.showToast(
+            this.lang === 'ko'
+              ? `웨이브 ${nextWave + 1}/${this.currentStageDef.waves.length} 시작!`
+              : `Wave ${nextWave + 1}/${this.currentStageDef.waves.length}!`,
+          );
+          if (killedByLocalPlayer && this.save.totalKills > 0 && this.save.totalKills % 5 === 0 && !this.activeChoice) {
+            this.openBlessingChoice();
+          }
+        } else {
+          this.completeStage(now);
+        }
+      } else if (killedByLocalPlayer && this.save.totalKills > 0 && this.save.totalKills % 5 === 0 && !this.activeChoice) {
+        this.openBlessingChoice();
+      }
+      this.persistSave(true);
     }
   }
+
+  private completeStage(now: number): void {
+    if (this.stageCleared) return;
+    this.stageCleared = true;
+    const stage = this.currentStageDef;
+    const ep = stage.episode;
+
+    if (!this.save.clearedStages.includes(ep)) {
+      this.save.clearedStages.push(ep);
+    }
+    this.save.highestUnlockedStage = Math.max(
+      this.save.highestUnlockedStage,
+      Math.min(40, ep + 1),
+    );
+
+    // Upgrade gear to at least chapter recommended tier upon clearing boss
+    if (stage.recommendedWeapon) {
+      const recRank = WEAPON_RANKS.indexOf(stage.recommendedWeapon);
+      const curRank = WEAPON_RANKS.indexOf(this.save.weapon);
+      if (recRank > curRank) {
+        this.save.weapon = stage.recommendedWeapon;
+        this.player.weaponId = stage.recommendedWeapon;
+        this.player.weaponLevel = getWeaponLevel(stage.recommendedWeapon);
+      }
+    }
+    if (stage.recommendedArmor) {
+      const recRank = ARMOR_RANKS.indexOf(stage.recommendedArmor);
+      const curRank = ARMOR_RANKS.indexOf(this.save.armor === 'firefox' ? 'leatherarmor' : this.save.armor);
+      if (recRank > curRank) {
+        this.save.armor = stage.recommendedArmor;
+        this.player.spriteId = stage.recommendedArmor;
+        this.player.armorLevel = getArmorLevel(stage.recommendedArmor);
+      }
+    }
+
+    let unlockedRelic = null;
+    if (stage.relicCode && !this.save.collectedRelics.includes(stage.relicCode)) {
+      this.save.collectedRelics.push(stage.relicCode);
+      unlockedRelic = RELIC_BY_CODE[stage.relicCode] || null;
+      this.relicBonuses = computeRelicBonuses(this.save.collectedRelics);
+    }
+
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.save.hp = this.player.hp;
+
+    this.activeChoice = null;
+    this.bossCutin = null;
+    this.stageClearBanner = {
+      episode: ep,
+      titleKo: getStageTitle(ep, true),
+      titleEn: getStageTitle(ep, false),
+      victoryMentKo: stage.victoryMentKo,
+      victoryMentEn: stage.victoryMentEn,
+      portraitUrl: stage.victoryPortraitUrl,
+      relicUnlocked: unlockedRelic,
+      nextStage: ep < 40 ? ep + 1 : null,
+      coopAllies: this.peers.size,
+    };
+
+    this.audio.play('achievement');
+    this.persistSave(true);
+    this.emitHud();
+    void now;
+  }
+
+  // =========================================================================
+  // Co-op Peer Handlers
+  // =========================================================================
+
+  private broadcastSelfState(force = false): void {
+    this.coop.broadcastState(
+      {
+        name: this.player.name,
+        stageId: this.currentStageDef.episode,
+        x: Number(this.player.x.toFixed(1)),
+        y: Number(this.player.y.toFixed(1)),
+        orientation: this.player.orientation,
+        animState: this.player.animState,
+        armor: this.save.armor,
+        weapon: this.save.weapon,
+        hp: this.player.hp,
+        maxHp: this.player.maxHp,
+      },
+      force,
+    );
+  }
+
+  private handlePeerState(state: CoopPeerState): void {
+    const now = Date.now();
+    let actor = this.peers.get(state.peerId);
+    if (!actor) {
+      actor = {
+        id: `peer-${state.peerId}`,
+        kind: 'peer',
+        peerId: state.peerId,
+        name: state.name,
+        spriteId: state.armor || 'clotharmor',
+        weaponId: state.weapon || 'sword1',
+        gridX: Math.round(state.x / TILE_SIZE),
+        gridY: Math.round(state.y / TILE_SIZE),
+        x: state.x,
+        y: state.y,
+        targetX: state.x,
+        targetY: state.y,
+        orientation: state.orientation,
+        animState: state.animState,
+        animFrame: 0,
+        animTimer: 0,
+        hp: state.hp,
+        maxHp: state.maxHp,
+        armorLevel: getArmorLevel(state.armor || 'clotharmor'),
+        weaponLevel: getWeaponLevel(state.weapon || 'sword1'),
+        lastAttackTime: 0,
+        hitFlashUntil: 0,
+        invincibleUntil: 0,
+        targetId: null,
+        path: [],
+        isDead: false,
+        deathTimer: 0,
+        respawnAt: 0,
+        spawnX: Math.round(state.x / TILE_SIZE),
+        spawnY: Math.round(state.y / TILE_SIZE),
+        lastSeenAt: now,
+      };
+      this.peers.set(state.peerId, actor);
+      // Reply immediately so the newly arrived peer sees us too
+      this.broadcastSelfState(true);
+    } else {
+      actor.name = state.name;
+      actor.spriteId = state.armor || actor.spriteId;
+      actor.weaponId = state.weapon || actor.weaponId;
+      actor.targetX = state.x;
+      actor.targetY = state.y;
+      actor.orientation = state.orientation;
+      actor.animState = state.animState;
+      actor.hp = state.hp;
+      actor.maxHp = state.maxHp;
+      actor.lastSeenAt = now;
+    }
+  }
+
+  private handlePeerAttack(
+    mobSlotKey: string,
+    damage: number,
+    attackerId: string,
+    _attackerName: string,
+  ): void {
+    const now = Date.now();
+    const peer = this.peers.get(attackerId);
+    if (peer) {
+      peer.animState = 'atk';
+      peer.animFrame = 0;
+      peer.animTimer = 0;
+      peer.lastSeenAt = now;
+    }
+
+    const mob = this.mobs.find((m) => !m.isDead && m.mobSlotKey === mobSlotKey);
+    if (!mob) return;
+    const clampedDmg = Math.max(1, Math.min(damage, mob.maxHp));
+    mob.hp = Math.max(0, mob.hp - clampedDmg);
+    mob.hitFlashUntil = now + 180;
+    this.pushFloatingText(mob.x + 8, mob.y - 6, `-${clampedDmg}`, '#38bdf8', now);
+    if (mob.hp <= 0) {
+      this.handleDeath(mob, false, now);
+    }
+  }
+
+  private handlePeerWave(peerId: string, text: string): void {
+    const peer = this.peers.get(peerId);
+    if (!peer) return;
+    this.pushBubble(peer.id, text, Date.now(), 3200);
+  }
+
+  private handlePeerLeave(peerId: string): void {
+    this.peers.delete(peerId);
+  }
+
+  // =========================================================================
+  // Main Loop & Update
+  // =========================================================================
 
   private loop = (nowMs: number): void => {
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
     this.lastFrameMs = nowMs;
 
-    if (this.started && !this.activeChoice) {
-      this.update(dt, Date.now());
+    const now = Date.now();
+    if (this.started && !this.activeChoice && !this.stageClearBanner) {
+      this.update(dt, now);
     } else {
       this.updateAnimations(dt);
     }
-    this.render(Date.now());
+    this.render(now);
 
     this.hudSyncAccumulator += dt;
     if (this.hudSyncAccumulator >= 0.12) {
@@ -1434,49 +1766,39 @@ export class BrowserQuestEngine {
       this.toastTimer -= dt * 1000;
       if (this.toastTimer <= 0) this.toastMessage = null;
     }
-    if (this.achievementToastTimer > 0) {
-      this.achievementToastTimer -= dt * 1000;
-      if (this.achievementToastTimer <= 0) this.achievementToast = null;
-    }
-    if (this.npcDialogTimer > 0) {
-      this.npcDialogTimer -= dt * 1000;
-      if (this.npcDialogTimer <= 0) this.npcDialog = null;
+    if (this.bossCutinTimer > 0) {
+      this.bossCutinTimer -= dt * 1000;
+      if (this.bossCutinTimer <= 0) this.bossCutin = null;
     }
 
     this.items = this.items.filter((it) => it.expiresAt === null || it.expiresAt > now);
     this.floatingTexts = this.floatingTexts.filter((ft) => now - ft.createdAt < ft.duration);
     this.bubbles = this.bubbles.filter((b) => now - b.createdAt < b.duration);
-    for (const c of this.chests) {
-      if (c.opened && c.respawnAt !== null && now >= c.respawnAt) {
-        c.opened = false;
-        c.respawnAt = null;
-      }
-    }
 
     if (!this.player.isDead) {
       this.updatePlayerMovement(dt, now);
       this.runAutoCombatProximity(now);
-      this.checkPlayerZoneAndAchievements(now);
 
-      if (now > this.playerInCombatUntil && this.player.hp < this.player.maxHp && now - this.lastRegenAt >= 2000) {
+      if (now > this.playerInCombatUntil && this.player.hp < this.player.maxHp && now - this.lastRegenAt >= 1800) {
         this.lastRegenAt = now;
-        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 5);
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 6);
         this.save.hp = this.player.hp;
-      }
-
-      if (this.playerHadAttackers) {
-        const anyChasing = this.mobs.some((m) => !m.isDead && m.targetId === this.player.id);
-        if (!anyChasing) {
-          this.playerHadAttackers = false;
-          this.unlockAchievement('COWARD');
-        }
       }
     }
 
     this.updateMobs(dt, now);
-    this.updateBots(dt, now);
+    this.updatePeers(dt, now);
     this.updateAnimations(dt);
 
+    // Co-op heartbeat every 2.5s + continuous broadcast when moving
+    if (now - this.lastCoopHeartbeatAt >= 2500) {
+      this.lastCoopHeartbeatAt = now;
+      this.broadcastSelfState(true);
+    } else if (this.player.animState === 'walk' || this.player.animState === 'atk') {
+      this.broadcastSelfState(false);
+    }
+
+    // Center camera around player / arena
     const targetCamX = this.player.x / TILE_SIZE + 0.5 - this.viewportW / (2 * TILE_SIZE * this.zoom);
     const targetCamY = this.player.y / TILE_SIZE + 0.5 - this.viewportH / (2 * TILE_SIZE * this.zoom);
     const maxCamX = Math.max(0, this.width - this.viewportW / (TILE_SIZE * this.zoom));
@@ -1492,11 +1814,7 @@ export class BrowserQuestEngine {
     }
   }
 
-  /**
-   * Always-on proximity auto-combat & auto-chest open for effortless one-handed play.
-   */
   private runAutoCombatProximity(now: number): void {
-    // 1. Auto-open adjacent chest
     const adjChest = this.chests.find(
       (c) => !c.opened && manhattan(c.gridX, c.gridY, this.player.gridX, this.player.gridY) <= 1,
     );
@@ -1505,7 +1823,6 @@ export class BrowserQuestEngine {
       return;
     }
 
-    // 2. Auto-attack adjacent mob (even while moving with floating stick!)
     let targetMob: CharacterActor | null = null;
     if (this.player.targetId) {
       const existing = this.mobs.find((m) => m.id === this.player.targetId && !m.isDead);
@@ -1525,363 +1842,176 @@ export class BrowserQuestEngine {
     }
   }
 
-  private findReachablePath(
-    goalX: number,
-    goalY: number,
-    maxGoalDist = 1,
-    maxExpansions = 320,
-  ): Array<{ x: number; y: number }> {
-    const path = findGridPath(
-      this.width,
-      this.height,
-      (x, y) => !this.isWalkable(x, y),
-      this.player.gridX,
-      this.player.gridY,
-      goalX,
-      goalY,
-      maxExpansions,
-    );
-    if (path.length === 0) return [];
-    const end = path[path.length - 1];
-    if (manhattan(end.x, end.y, goalX, goalY) > maxGoalDist) {
-      return [];
-    }
-    return path;
-  }
-
-  private getAutoQuestObjective(): {
-    id: string;
+  private getStageObjective(): {
     en: string;
     ko: string;
     goalX: number;
     goalY: number;
-    maxGoalDist: number;
-    chestAreaIdx?: number;
   } {
-    const isChestAvailable = (x: number, y: number) =>
-      this.chests.some((c) => !c.opened && c.gridX === x && c.gridY === y);
-
-    if (this.player.weaponLevel < 2 && isChestAvailable(157, 141)) {
+    const storyNpc = this.npcs.find((n) => n.isStoryNpc && !n.storyNpcTalked);
+    if (storyNpc) {
       return {
-        id: 'sword2',
-        en: 'Dungeon: Steel Sword',
-        ko: '던전 공략: 강철 검 획득',
-        goalX: 157,
-        goalY: 141,
-        maxGoalDist: 1,
+        en: `Talk to ${this.currentStageDef.npc.nameEn} (!)`,
+        ko: `${this.currentStageDef.npc.nameKo}(!)에게 스토리 듣기`,
+        goalX: storyNpc.gridX,
+        goalY: storyNpc.gridY,
       };
     }
 
-    if (this.player.armorLevel < 2 && isChestAvailable(155, 307)) {
+    const unopenedChest = this.chests.find((c) => !c.opened);
+    if (unopenedChest) {
       return {
-        id: 'leather',
-        en: 'Dungeon: Leather Armor',
-        ko: '던전 공략: 가죽 갑옷 획득',
-        goalX: 155,
-        goalY: 307,
-        maxGoalDist: 1,
+        en: 'Open Supply Chest',
+        ko: '보급 상자 열기',
+        goalX: unopenedChest.gridX,
+        goalY: unopenedChest.gridY,
       };
     }
 
-    if (this.player.armorLevel < 3) {
-      const caveMobsAlive = this.mobs.some((m) => m.chestAreaIdx === 0 && !m.isDead);
-      if (caveMobsAlive || isChestAvailable(127, 115)) {
-        return {
-          id: 'mail',
-          en: 'Cave Dungeon: Mail Armor',
-          ko: '동굴 던전: 사슬 갑옷 시험',
-          goalX: 127,
-          goalY: 115,
-          maxGoalDist: 2,
-          chestAreaIdx: 0,
-        };
-      }
-    }
-
-    if (this.player.weaponLevel < 4 && isChestAvailable(156, 293)) {
+    const aliveMobs = this.mobs.filter((m) => !m.isDead);
+    if (aliveMobs.length > 0) {
+      const nearest = [...aliveMobs].sort(
+        (a, b) =>
+          manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
+          manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
+      )[0];
       return {
-        id: 'morningstar',
-        en: 'Forest Cave: Morning Star',
-        ko: '숲 동굴: 모닝스타 획득',
-        goalX: 156,
-        goalY: 293,
-        maxGoalDist: 1,
-      };
-    }
-
-    if (this.player.armorLevel < 4 && isChestAvailable(123, 257)) {
-      return {
-        id: 'plate',
-        en: 'Desert Dungeon: Plate Armor',
-        ko: '사막 던전: 판금 갑옷 획득',
-        goalX: 123,
-        goalY: 257,
-        maxGoalDist: 1,
-      };
-    }
-
-    if (this.player.weaponLevel < 5 && isChestAvailable(60, 79)) {
-      return {
-        id: 'bluesword',
-        en: 'Desert Pass: Magic Sword',
-        ko: '사막 고개: 마법 검 획득',
-        goalX: 60,
-        goalY: 79,
-        maxGoalDist: 1,
-      };
-    }
-
-    if (this.player.armorLevel < 5 || this.player.weaponLevel < 6) {
-      if (isChestAvailable(103, 53)) {
-        return {
-          id: 'ruby_cache',
-          en: 'Volcano: Ruby & Blazing Gear',
-          ko: '화산 지대: 루비·화염 장비',
-          goalX: 103,
-          goalY: 53,
-          maxGoalDist: 1,
-        };
-      }
-      const lavaMobsAlive = this.mobs.some((m) => m.chestAreaIdx === 3 && !m.isDead);
-      if (lavaMobsAlive || isChestAvailable(155, 167)) {
-        return {
-          id: 'lava_dungeon',
-          en: 'Volcanic Dungeon: Blazing Blade',
-          ko: '화산 던전: 화염 검 시련',
-          goalX: 155,
-          goalY: 167,
-          maxGoalDist: 2,
-          chestAreaIdx: 3,
-        };
-      }
-      if (isChestAvailable(9, 20)) {
-        return {
-          id: 'lava_west',
-          en: 'West Volcano: Ruby Cache',
-          ko: '서부 화산: 보물상자 공략',
-          goalX: 9,
-          goalY: 20,
-          maxGoalDist: 1,
-        };
-      }
-    }
-
-    const boss = this.mobs.find((m) => m.mobKind === 'boss');
-    if (boss && !boss.isDead) {
-      return {
-        id: 'boss',
-        en: 'Final Boss: Skeleton King',
-        ko: '최종 목표: 스켈레톤 킹 토벌',
-        goalX: boss.gridX,
-        goalY: boss.gridY,
-        maxGoalDist: 1,
-        chestAreaIdx: 1,
-      };
-    }
-
-    if (isChestAvailable(154, 52)) {
-      return {
-        id: 'boss_chest',
-        en: 'Claim Golden Armor!',
-        ko: '황금 갑옷 보물상자 획득!',
-        goalX: 154,
-        goalY: 52,
-        maxGoalDist: 1,
+        en: `Defeat ${nearest.name}`,
+        ko: `${nearest.name} 처치`,
+        goalX: nearest.gridX,
+        goalY: nearest.gridY,
       };
     }
 
     return {
-      id: 'free_hunt',
-      en: 'Sanctuary Cleared · Free Hunt',
-      ko: '최종 보스 정복 · 자유 사냥 중',
-      goalX: 48,
-      goalY: 36,
-      maxGoalDist: 4,
+      en: getStageTitle(this.currentStageDef.episode, false),
+      ko: getStageTitle(this.currentStageDef.episode, true),
+      goalX: this.player.gridX,
+      goalY: this.player.gridY,
     };
   }
 
   private runAutoPlayAI(now: number): void {
     if (!this.autoPlay) return;
 
-    // Stuck watchdog: if AUTO has not moved for >2.2s outside active melee/choice, clear & reroute
     if (this.player.gridX !== this.lastAutoPos.x || this.player.gridY !== this.lastAutoPos.y) {
       this.lastAutoPos = { x: this.player.gridX, y: this.player.gridY, since: now };
-    } else if (now - this.lastAutoPos.since > 2200 && now - this.lastAttackAt > 1500) {
-      if (this.player.targetId) {
-        this.unreachableUntil.set(this.player.targetId, now + 10000);
-        this.player.targetId = null;
-      }
-      if (this.pendingChestTargetId) {
-        this.unreachableUntil.set(this.pendingChestTargetId, now + 10000);
-        this.pendingChestTargetId = null;
-      }
-      if (this.pendingLootTargetId) {
-        this.unreachableUntil.set(this.pendingLootTargetId, now + 10000);
-        this.pendingLootTargetId = null;
-      }
+    } else if (now - this.lastAutoPos.since > 2000 && now - this.lastAttackAt > 1400) {
       this.player.path = [];
+      this.player.targetId = null;
       this.lastAutoPos.since = now;
     }
 
-    if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 350) {
-      return;
-    }
+    if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 300) return;
     this.lastAutoThinkAt = now;
 
-    for (const [id, until] of this.unreachableUntil.entries()) {
-      if (now >= until) this.unreachableUntil.delete(id);
-    }
-
-    // 1. Low HP Survival: grab nearby healing item or rest briefly if safe
-    const lowHp = this.player.hp < this.player.maxHp * 0.42;
-    if (lowHp) {
-      const healItems = this.items
-        .filter((it) => it.kind === 'flask' || it.kind === 'burger' || it.kind === 'cake')
-        .map((it) => ({ it, d: manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) }))
-        .filter((x) => x.d <= 8 && !this.unreachableUntil.has(x.it.id))
-        .sort((a, b) => a.d - b.d);
-
-      for (const { it, d } of healItems) {
-        if (d <= 1) {
-          this.pickupItem(it, now);
-          return;
-        }
-        const path = this.findReachablePath(it.gridX, it.gridY, 1, 240);
-        if (path.length > 0) {
-          this.pendingLootTargetId = it.id;
-          this.player.path = path;
-          return;
-        }
-        this.unreachableUntil.set(it.id, now + 10000);
+    // 1. Talk to Required Story NPC `!` first if not yet talked
+    const storyNpc = this.npcs.find((n) => n.isStoryNpc && !n.storyNpcTalked);
+    if (storyNpc) {
+      const d = manhattan(storyNpc.gridX, storyNpc.gridY, this.player.gridX, this.player.gridY);
+      if (d <= 2) {
+        this.openNpcChoicePopup(storyNpc, now);
+        return;
       }
-
-      const immediateThreat = this.mobs.some(
-        (m) => !m.isDead && manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) <= 3,
+      const path = findGridPath(
+        this.width,
+        this.height,
+        (x, y) => !this.isWalkable(x, y),
+        this.player.gridX,
+        this.player.gridY,
+        storyNpc.gridX,
+        storyNpc.gridY,
+        240,
       );
-      if (!immediateThreat && now > this.playerInCombatUntil) {
-        // Wait safely to let natural HP regen restore HP before marching into tough fights
+      if (path.length > 0) {
+        this.pendingNpcTargetId = storyNpc.id;
+        this.player.path = path;
         return;
       }
     }
 
-    // 2. Opportunistic reachable ground items within 5 tiles
-    const sortedItems = this.items
-      .map((it) => ({ it, d: manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) }))
-      .filter((x) => x.d <= 5 && !this.unreachableUntil.has(x.it.id))
-      .sort((a, b) => a.d - b.d);
-
-    for (const { it, d } of sortedItems) {
-      if (d <= 1) {
+    // 2. Pick up ground items
+    const sortedItems = [...this.items].sort(
+      (a, b) =>
+        manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
+        manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
+    );
+    if (sortedItems.length > 0) {
+      const it = sortedItems[0];
+      if (manhattan(it.gridX, it.gridY, this.player.gridX, this.player.gridY) <= 1) {
         this.pickupItem(it, now);
         return;
       }
-      const path = this.findReachablePath(it.gridX, it.gridY, 1, 220);
+      const path = findGridPath(
+        this.width,
+        this.height,
+        (x, y) => !this.isWalkable(x, y),
+        this.player.gridX,
+        this.player.gridY,
+        it.gridX,
+        it.gridY,
+        240,
+      );
       if (path.length > 0) {
         this.pendingLootTargetId = it.id;
         this.player.path = path;
         return;
       }
-      this.unreachableUntil.set(it.id, now + 10000);
     }
 
-    // 3. Opportunistic reachable unopened chests within 6 tiles
-    const sortedChests = this.chests
-      .map((c) => ({ c, d: manhattan(c.gridX, c.gridY, this.player.gridX, this.player.gridY) }))
-      .filter((x) => !x.c.opened && x.d <= 6 && !this.unreachableUntil.has(x.c.id))
-      .sort((a, b) => a.d - b.d);
-
-    for (const { c, d } of sortedChests) {
-      if (d <= 1) {
-        this.openChest(c, now);
+    // 3. Open chest if available
+    const chest = this.chests.find((c) => !c.opened);
+    if (chest) {
+      if (manhattan(chest.gridX, chest.gridY, this.player.gridX, this.player.gridY) <= 1) {
+        this.openChest(chest, now);
         return;
       }
-      const path = this.findReachablePath(c.gridX, c.gridY, 1, 240);
+      const path = findGridPath(
+        this.width,
+        this.height,
+        (x, y) => !this.isWalkable(x, y),
+        this.player.gridX,
+        this.player.gridY,
+        chest.gridX,
+        chest.gridY,
+        240,
+      );
       if (path.length > 0) {
-        this.pendingChestTargetId = c.id;
+        this.pendingChestTargetId = chest.id;
         this.player.path = path;
         return;
       }
-      this.unreachableUntil.set(c.id, now + 10000);
     }
 
-    // 4. Objective-room clearing OR close-range threat combat
-    const objective = this.getAutoQuestObjective();
-    const mobRadius = objective.chestAreaIdx !== undefined ? 12 : 4;
-    const candidateMobs = this.mobs
-      .map((m) => ({ m, d: manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY) }))
-      .filter((x) => {
-        if (x.m.isDead || this.unreachableUntil.has(x.m.id)) return false;
-        if (objective.chestAreaIdx !== undefined && x.m.chestAreaIdx === objective.chestAreaIdx) {
-          return x.d <= 16;
-        }
-        return x.d <= mobRadius && !(x.m.mobKind === 'boss' && objective.id !== 'boss');
-      })
-      .sort((a, b) => a.d - b.d);
-
-    for (const { m, d } of candidateMobs) {
+    // 4. Attack nearest alive mob in wave
+    const aliveMobs = this.mobs
+      .filter((m) => !m.isDead)
+      .sort(
+        (a, b) =>
+          manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
+          manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
+      );
+    for (const mob of aliveMobs) {
+      const d = manhattan(mob.gridX, mob.gridY, this.player.gridX, this.player.gridY);
       if (d <= 1) {
-        this.player.targetId = m.id;
-        this.performAttack(this.player, m, now);
+        this.player.targetId = mob.id;
+        this.performAttack(this.player, mob, now);
         return;
       }
-      const path = this.findReachablePath(m.gridX, m.gridY, 1, 280);
+      const path = findGridPath(
+        this.width,
+        this.height,
+        (x, y) => !this.isWalkable(x, y),
+        this.player.gridX,
+        this.player.gridY,
+        mob.gridX,
+        mob.gridY,
+        280,
+      );
       if (path.length > 0) {
-        this.player.targetId = m.id;
+        this.player.targetId = mob.id;
         this.player.path = path;
         return;
-      }
-      this.unreachableUntil.set(m.id, now + 10000);
-    }
-
-    // 5. Goal-driven Walkthrough March across the entire world & dungeon doors!
-    const globalPath = findPathAcrossWorldWithDoors(
-      this.width,
-      this.height,
-      (x, y) => !this.isWalkable(x, y),
-      this.doorMap,
-      this.player.gridX,
-      this.player.gridY,
-      objective.goalX,
-      objective.goalY,
-      objective.maxGoalDist,
-    );
-    if (globalPath.length > 0) {
-      this.player.path = globalPath;
-      return;
-    }
-
-    // 6. Fallback: exit interior or roam nearby
-    if (this.player.gridX >= 108) {
-      for (const [idx, dest] of this.doorMap.entries()) {
-        const dx = idx % this.width;
-        const dy = Math.floor(idx / this.width);
-        if (manhattan(dx, dy, this.player.gridX, this.player.gridY) > 28) continue;
-        if (
-          now - this.lastDoorWarpAt < 4000 &&
-          manhattan(dx, dy, this.lastDoorArrival.x, this.lastDoorArrival.y) <= 2
-        ) {
-          continue;
-        }
-        if (dest.tx < 108) {
-          const path = this.findReachablePath(dx, dy, 0, 400);
-          if (path.length > 0) {
-            this.player.path = path;
-            return;
-          }
-        }
-      }
-    }
-
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const rx = this.player.gridX + randomInt(-9, 9);
-      const ry = this.player.gridY + randomInt(-9, 9);
-      if (rx === this.player.gridX && ry === this.player.gridY) continue;
-      if (this.isWalkable(rx, ry)) {
-        const path = this.findReachablePath(rx, ry, 0, 200);
-        if (path.length > 0) {
-          this.player.path = path;
-          break;
-        }
       }
     }
   }
@@ -1911,27 +2041,16 @@ export class BrowserQuestEngine {
     const iy = ky !== 0 ? ky : this.joystickVec.y;
     const mag = Math.hypot(ix, iy);
 
-    const speedBonus = 1 + this.getBlessings().moveSpeedBonus;
-    const speedPx = 5.4 * speedBonus * TILE_SIZE;
+    const speedBonus = 1 + this.getBlessings().moveSpeedBonus + this.relicBonuses.speedBonus;
+    const speedPx = 5.6 * speedBonus * TILE_SIZE;
 
     if (mag > 0.15) {
-      const prevGx = this.player.gridX;
-      const prevGy = this.player.gridY;
       const nx = ix / Math.max(1, mag);
       const ny = iy / Math.max(1, mag);
       this.moveActorContinuous(this.player, nx * speedPx * dt, ny * speedPx * dt);
       this.player.orientation = orientationFromDelta(nx, ny, this.player.orientation);
       if (this.player.animState !== 'atk') {
         this.player.animState = 'walk';
-      }
-      if (
-        this.ignoreDoorTile &&
-        (this.player.gridX !== this.ignoreDoorTile.x || this.player.gridY !== this.ignoreDoorTile.y)
-      ) {
-        this.ignoreDoorTile = null;
-      }
-      if (this.player.gridX !== prevGx || this.player.gridY !== prevGy) {
-        this.checkDoorCollision(this.player.gridX, this.player.gridY);
       }
       this.autoPickupAtPlayer(now);
       return;
@@ -1956,7 +2075,6 @@ export class BrowserQuestEngine {
         this.player.gridX = next.x;
         this.player.gridY = next.y;
         this.player.path.shift();
-        this.checkDoorCollision(this.player.gridX, this.player.gridY);
         this.autoPickupAtPlayer(now);
       } else {
         this.player.x += (dx / dist) * step;
@@ -1975,7 +2093,7 @@ export class BrowserQuestEngine {
       if (this.pendingNpcTargetId) {
         const npc = this.npcs.find((n) => n.id === this.pendingNpcTargetId);
         this.pendingNpcTargetId = null;
-        if (npc && manhattan(npc.gridX, npc.gridY, this.player.gridX, this.player.gridY) <= 1) {
+        if (npc && manhattan(npc.gridX, npc.gridY, this.player.gridX, this.player.gridY) <= 2) {
           this.openNpcChoicePopup(npc, now);
         }
       } else if (this.pendingChestTargetId) {
@@ -1996,16 +2114,17 @@ export class BrowserQuestEngine {
           const dist = manhattan(targetMob.gridX, targetMob.gridY, this.player.gridX, this.player.gridY);
           if (dist <= 1) {
             this.performAttack(this.player, targetMob, now);
-          } else if (dist <= 8) {
-            const path = this.findReachablePath(targetMob.gridX, targetMob.gridY, 1, 250);
-            if (path.length > 0) {
-              this.player.path = path;
-            } else {
-              this.unreachableUntil.set(targetMob.id, now + 10000);
-              this.player.targetId = null;
-            }
           } else {
-            this.player.targetId = null;
+            this.player.path = findGridPath(
+              this.width,
+              this.height,
+              (x, y) => !this.isWalkable(x, y),
+              this.player.gridX,
+              this.player.gridY,
+              targetMob.gridX,
+              targetMob.gridY,
+              240,
+            );
           }
         } else {
           this.player.targetId = null;
@@ -2022,106 +2141,12 @@ export class BrowserQuestEngine {
     };
 
     const nextX = actor.x + dx;
-    if (tryMove(nextX, actor.y)) {
-      actor.x = nextX;
-    }
+    if (tryMove(nextX, actor.y)) actor.x = nextX;
     const nextY = actor.y + dy;
-    if (tryMove(actor.x, nextY)) {
-      actor.y = nextY;
-    } else if (Math.abs(dy) > 0.01 && Math.abs(dx) < Math.abs(dy) * 0.6) {
-      // Gentle doorway corner-assist: if pushing vertically against a doorframe, slide toward an adjacent door tile
-      const curGx = Math.floor((actor.x + TILE_SIZE * 0.5) / TILE_SIZE);
-      const targetGy = Math.floor((nextY + TILE_SIZE * 0.5) / TILE_SIZE);
-      const leftDoor = this.doorMap.has(targetGy * this.width + (curGx - 1));
-      const rightDoor = this.doorMap.has(targetGy * this.width + (curGx + 1));
-      const nudge = Math.abs(dy);
-      if (leftDoor && tryMove(actor.x - nudge, actor.y)) {
-        actor.x -= nudge;
-      } else if (rightDoor && tryMove(actor.x + nudge, actor.y)) {
-        actor.x += nudge;
-      }
-    }
+    if (tryMove(actor.x, nextY)) actor.y = nextY;
 
     actor.gridX = Math.floor((actor.x + TILE_SIZE * 0.5) / TILE_SIZE);
     actor.gridY = Math.floor((actor.y + TILE_SIZE * 0.5) / TILE_SIZE);
-  }
-
-  private checkDoorCollision(gx: number, gy: number): void {
-    const now = Date.now();
-    if (this.ignoreDoorTile) {
-      if (this.ignoreDoorTile.x === gx && this.ignoreDoorTile.y === gy) {
-        return;
-      }
-      this.ignoreDoorTile = null;
-    }
-    if (now < this.manualDoorCooldownUntil) return;
-
-    const idx = gy * this.width + gx;
-    const door = this.doorMap.get(idx);
-    if (!door) return;
-
-    // Step 1 tile into the room/exit along door.orientation if walkable and not another door,
-    // so manual holding doesn't sit on the return door tile and ping-pong back out.
-    const stepDelta: Record<Orientation, { dx: number; dy: number }> = {
-      up: { dx: 0, dy: -1 },
-      down: { dx: 0, dy: 1 },
-      left: { dx: -1, dy: 0 },
-      right: { dx: 1, dy: 0 },
-    };
-    const { dx, dy } = stepDelta[door.orientation];
-    const stepX = door.tx + dx;
-    const stepY = door.ty + dy;
-    const stepIdx = stepY * this.width + stepX;
-    const canStepIn =
-      this.isWalkable(stepX, stepY) && !this.doorMap.has(stepIdx);
-
-    const destX = canStepIn ? stepX : door.tx;
-    const destY = canStepIn ? stepY : door.ty;
-
-    this.player.gridX = destX;
-    this.player.gridY = destY;
-    this.player.x = destX * TILE_SIZE;
-    this.player.y = destY * TILE_SIZE;
-    this.player.orientation = door.orientation;
-    this.player.path = [];
-    this.player.targetId = null;
-    this.pendingChestTargetId = null;
-    this.pendingLootTargetId = null;
-    this.pendingNpcTargetId = null;
-    this.lastDoorWarpAt = now;
-    this.manualDoorCooldownUntil = now + 350;
-    this.ignoreDoorTile = { x: destX, y: destY };
-    this.lastDoorArrival = { x: door.tx, y: door.ty };
-    this.lastAutoPos = { x: destX, y: destY, since: now };
-    this.centerCameraImmediate();
-
-    for (const m of this.mobs) {
-      if (m.targetId === this.player.id) {
-        m.targetId = null;
-        m.path = [];
-      }
-    }
-
-    if (door.portal) {
-      this.audio.play('teleport');
-      this.unlockAchievement('FOR_SCIENCE');
-    }
-  }
-
-  public teleportForTest(x: number, y: number): void {
-    this.player.gridX = x;
-    this.player.gridY = y;
-    this.player.x = x * TILE_SIZE;
-    this.player.y = y * TILE_SIZE;
-    this.player.path = [];
-    this.player.targetId = null;
-    this.pendingChestTargetId = null;
-    this.pendingLootTargetId = null;
-    this.pendingNpcTargetId = null;
-    this.ignoreDoorTile = null;
-    this.lastAutoPos = { x, y, since: Date.now() };
-    this.centerCameraImmediate();
-    this.emitHud();
   }
 
   private autoPickupAtPlayer(now: number): void {
@@ -2131,247 +2156,60 @@ export class BrowserQuestEngine {
     }
   }
 
-  private checkPlayerZoneAndAchievements(now: number): void {
-    const gx = this.player.gridX;
-    const gy = this.player.gridY;
-
-    for (const cp of this.assets.worldClient.checkpoints) {
-      if (gx >= cp.x && gx < cp.x + cp.w && gy >= cp.y && gy < cp.y + cp.h) {
-        if (this.save.checkpointId !== cp.id) {
-          this.save.checkpointId = cp.id;
-          this.save.gridX = gx;
-          this.save.gridY = gy;
-          this.showToast(getQuestStrings(this.lang).checkpointSaved);
-          this.persistSave(true);
-        }
-        break;
-      }
-    }
-
-    const zone = this.getZoneAt(gx, gy);
-    if (zone !== this.lastZone) {
-      this.lastZone = zone;
-      this.audio.setZone(zone);
-      if (!this.save.visitedZones.includes(zone)) {
-        this.save.visitedZones.push(zone);
-      }
-      if (zone === 'cave') this.unlockAchievement('UNDERGROUND');
-    }
-
-    if ((gx <= 85 && gy <= 179 && gy > 177) || (gx <= 85 && gy <= 266 && gy > 264)) {
-      this.unlockAchievement('INTO_THE_WILD');
-    }
-    if (gx <= 85 && gy <= 295 && gy >= 290) {
-      this.unlockAchievement('AT_WORLDS_END');
-    }
-    if (gx <= 85 && gy <= 105 && gy >= 95) {
-      this.unlockAchievement('NO_MANS_LAND');
-    }
-    if (gx <= 85 && gy <= 55 && gy >= 45) {
-      this.unlockAchievement('HOT_SPOT');
-    }
-    if (gx <= 27 && gy <= 123 && gy > 112) {
-      this.unlockAchievement('TOMB_RAIDER');
-    }
-
-    void now;
-  }
-
-  public getZoneAt(gx: number, gy: number): ZoneId {
-    for (const ma of this.assets.worldClient.musicAreas) {
-      if (gx >= ma.x && gx < ma.x + ma.w && gy >= ma.y && gy < ma.y + ma.h) {
-        return ma.id;
-      }
-    }
-    return this.lastZone || 'village';
-  }
-
   private updateMobs(dt: number, now: number): void {
     const px = this.player.gridX;
     const py = this.player.gridY;
 
     for (const mob of this.mobs) {
-      if (mob.isDead) {
-        if (mob.respawnAt > 0 && now >= mob.respawnAt) {
-          mob.isDead = false;
-          mob.isDyingAnim = false;
-          mob.hp = mob.maxHp;
-          mob.gridX = mob.spawnX;
-          mob.gridY = mob.spawnY;
-          mob.x = mob.spawnX * TILE_SIZE;
-          mob.y = mob.spawnY * TILE_SIZE;
-          mob.targetId = null;
-          mob.path = [];
-          mob.animState = 'idle';
-        }
-        continue;
-      }
-
-      const distPlayer = manhattan(mob.gridX, mob.gridY, px, py);
-      if (distPlayer > 28 && !mob.targetId) continue;
+      if (mob.isDead) continue;
 
       const props = MOB_PROPERTIES[mob.mobKind || 'rat'];
-      const aggroRange = mob.aggroRange || 4;
+      const distPlayer = manhattan(mob.gridX, mob.gridY, px, py);
+      const aggroRange = mob.aggroRange || 6;
 
-      if (!mob.targetId && !this.player.isDead && distPlayer <= aggroRange && mob.mobKind !== 'rat') {
+      if (!mob.targetId && !this.player.isDead && distPlayer <= aggroRange) {
         mob.targetId = this.player.id;
       }
 
-      let target: CharacterActor | null = null;
-      if (mob.targetId === this.player.id) {
-        target = this.player.isDead ? null : this.player;
-      } else if (mob.targetId) {
-        target = this.bots.find((b) => b.id === mob.targetId && !b.isDead) || null;
-      }
-
-      if (target) {
-        const distTarget = manhattan(mob.gridX, mob.gridY, target.gridX, target.gridY);
-        const distHome = manhattan(mob.gridX, mob.gridY, mob.spawnX, mob.spawnY);
-        if (distTarget > 12 || distHome > 18) {
-          mob.targetId = null;
+      if (mob.targetId === this.player.id && !this.player.isDead) {
+        if (distPlayer <= 1) {
           mob.path = [];
-        } else if (distTarget <= 1) {
-          mob.path = [];
-          this.performAttack(mob, target, now);
+          this.performAttack(mob, this.player, now);
+          continue;
+        } else if (distPlayer <= 16) {
+          this.stepActorToward(mob, px, py, props.moveSpeedTilesPerSec, dt);
           continue;
         } else {
-          this.stepActorToward(mob, target.gridX, target.gridY, props.moveSpeedTilesPerSec, dt);
-          continue;
-        }
-      }
-
-      if (mob.roamBounds && Math.random() < 0.008 && mob.path.length === 0) {
-        const rx = randomInt(mob.roamBounds.x, mob.roamBounds.x + Math.max(0, mob.roamBounds.w - 1));
-        const ry = randomInt(mob.roamBounds.y, mob.roamBounds.y + Math.max(0, mob.roamBounds.h - 1));
-        if (this.isWalkable(rx, ry)) {
-          mob.path = findGridPath(
-            this.width,
-            this.height,
-            (x, y) => !this.isWalkable(x, y),
-            mob.gridX,
-            mob.gridY,
-            rx,
-            ry,
-            100,
-          );
+          mob.targetId = null;
+          mob.path = [];
         }
       }
 
       if (mob.path.length > 0) {
-        this.followGridPath(mob, props.moveSpeedTilesPerSec * 0.6, dt);
+        this.followGridPath(mob, props.moveSpeedTilesPerSec * 0.65, dt);
       } else if (mob.animState === 'walk') {
         mob.animState = 'idle';
       }
     }
   }
 
-  private updateBots(dt: number, now: number): void {
-    const greetings = BOT_GREETINGS[this.lang];
-
-    for (let i = 0; i < this.bots.length; i++) {
-      const bot = this.bots[i];
-      if (bot.isDead) {
-        if (bot.respawnAt > 0 && now >= bot.respawnAt) {
-          bot.isDead = false;
-          bot.isDyingAnim = false;
-          bot.hp = bot.maxHp;
-          bot.gridX = bot.spawnX;
-          bot.gridY = bot.spawnY;
-          bot.x = bot.spawnX * TILE_SIZE;
-          bot.y = bot.spawnY * TILE_SIZE;
-          bot.targetId = null;
-          bot.path = [];
-          bot.animState = 'idle';
-        }
+  private updatePeers(dt: number, now: number): void {
+    for (const [pid, peer] of this.peers.entries()) {
+      if (peer.lastSeenAt && now - peer.lastSeenAt > 12_000) {
+        this.peers.delete(pid);
         continue;
       }
-
-      if (!bot.targetId && bot.hp < bot.maxHp && Math.random() < 0.02) {
-        bot.hp = Math.min(bot.maxHp, bot.hp + 10);
-      }
-
-      const distToPlayer = manhattan(bot.gridX, bot.gridY, this.player.gridX, this.player.gridY);
-      if (i < 2 && distToPlayer > 26) {
-        const near = this.findNearestWalkable(
-          this.player.gridX + randomInt(-6, 6),
-          this.player.gridY + randomInt(-6, 6),
-          6,
-        );
-        bot.gridX = near.x;
-        bot.gridY = near.y;
-        bot.x = near.x * TILE_SIZE;
-        bot.y = near.y * TILE_SIZE;
-        bot.path = [];
-        bot.targetId = null;
-      }
-
-      if (
-        distToPlayer <= 6 &&
-        now >= (bot.botNextGreetAt || 0) &&
-        !this.bubbles.some((b) => b.entityId === bot.id)
-      ) {
-        bot.botNextGreetAt = now + randomInt(14000, 26000);
-        const msg = greetings[randomInt(0, greetings.length - 1)];
-        this.pushBubble(bot.id, msg, now, 3400);
-        bot.botState = 'greet';
-      }
-
-      if (!bot.targetId && now >= (bot.botNextThinkAt || 0)) {
-        bot.botNextThinkAt = now + randomInt(800, 1800);
-        let bestMob: CharacterActor | null = null;
-        let bestDist = 9;
-        for (const m of this.mobs) {
-          if (m.isDead || m.mobKind === 'boss') continue;
-          const d = manhattan(bot.gridX, bot.gridY, m.gridX, m.gridY);
-          if (d < bestDist) {
-            bestDist = d;
-            bestMob = m;
-          }
+      if (peer.targetX !== undefined && peer.targetY !== undefined) {
+        const dx = peer.targetX - peer.x;
+        const dy = peer.targetY - peer.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 0.5) {
+          const lerp = Math.min(1, 12 * dt);
+          peer.x += dx * lerp;
+          peer.y += dy * lerp;
+          peer.gridX = Math.round(peer.x / TILE_SIZE);
+          peer.gridY = Math.round(peer.y / TILE_SIZE);
         }
-        if (bestMob) {
-          bot.targetId = bestMob.id;
-          bot.botState = 'hunt';
-        } else {
-          bot.botState = 'roam';
-          const rx = bot.gridX + randomInt(-5, 5);
-          const ry = bot.gridY + randomInt(-5, 5);
-          if (this.isWalkable(rx, ry)) {
-            bot.path = findGridPath(
-              this.width,
-              this.height,
-              (x, y) => !this.isWalkable(x, y),
-              bot.gridX,
-              bot.gridY,
-              rx,
-              ry,
-              120,
-            );
-          }
-        }
-      }
-
-      if (bot.targetId) {
-        const mob = this.mobs.find((m) => m.id === bot.targetId && !m.isDead);
-        if (!mob || manhattan(bot.gridX, bot.gridY, mob.gridX, mob.gridY) > 12) {
-          bot.targetId = null;
-          bot.path = [];
-          bot.botState = 'roam';
-        } else {
-          const dist = manhattan(bot.gridX, bot.gridY, mob.gridX, mob.gridY);
-          if (dist <= 1) {
-            bot.path = [];
-            this.performAttack(bot, mob, now);
-          } else {
-            this.stepActorToward(bot, mob.gridX, mob.gridY, 3.6, dt);
-          }
-          continue;
-        }
-      }
-
-      if (bot.path.length > 0) {
-        this.followGridPath(bot, 3.2, dt);
-      } else if (bot.animState === 'walk') {
-        bot.animState = 'idle';
       }
     }
   }
@@ -2383,7 +2221,7 @@ export class BrowserQuestEngine {
     speedTilesPerSec: number,
     dt: number,
   ): void {
-    if (actor.path.length === 0 || Math.random() < 0.04) {
+    if (actor.path.length === 0 || Math.random() < 0.05) {
       actor.path = findGridPath(
         this.width,
         this.height,
@@ -2429,7 +2267,7 @@ export class BrowserQuestEngine {
   }
 
   private updateAnimations(dt: number): void {
-    const allActors = [this.player, ...this.bots, ...this.npcs, ...this.mobs];
+    const allActors = [this.player, ...Array.from(this.peers.values()), ...this.npcs, ...this.mobs];
     for (const actor of allActors) {
       if (actor.isDead && !actor.isDyingAnim) continue;
       if (actor.isDyingAnim) {
@@ -2471,6 +2309,10 @@ export class BrowserQuestEngine {
     return 'idle_down';
   }
 
+  // =========================================================================
+  // Pixel Canvas Renderer (World Tiles + Actors + `!` Marker + Co-op Peers)
+  // =========================================================================
+
   private render(now: number): void {
     if (!this.ctx || !this.canvas) return;
     const ctx = this.ctx;
@@ -2493,6 +2335,7 @@ export class BrowserQuestEngine {
     const tilesheet = this.assets.tilesheet;
     const tilesetCols = Math.max(1, Math.floor(tilesheet.width / TILE_SIZE));
     const wc = this.assets.worldClient;
+    const b = this.currentStageDef.arenaBounds;
 
     ctx.save();
     ctx.translate(-camPxX, -camPxY);
@@ -2541,8 +2384,21 @@ export class BrowserQuestEngine {
         } else if (typeof raw === 'number' && raw > 0) {
           drawOne(raw);
         }
+
+        // Subtle vignette dim outside current stage arena bounds
+        if (gx < b.x || gx >= b.x + b.w || gy < b.y || gy >= b.y + b.h) {
+          ctx.fillStyle = 'rgba(10, 12, 18, 0.56)';
+          ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx), Math.ceil(tilePx));
+        }
       }
     }
+
+    // Crisp gold-pixel stage arena frame
+    ctx.save();
+    ctx.strokeStyle = 'rgba(245, 208, 66, 0.35)';
+    ctx.lineWidth = Math.max(2, this.zoom);
+    ctx.strokeRect(b.x * tilePx, b.y * tilePx, b.w * tilePx, b.h * tilePx);
+    ctx.restore();
 
     if (this.tapMarker && this.tapMarker.expiresAt > now) {
       ctx.save();
@@ -2559,7 +2415,6 @@ export class BrowserQuestEngine {
 
     for (const chest of this.chests) {
       if (chest.opened) continue;
-      if (chest.gridX < minX || chest.gridX > maxX || chest.gridY < minY || chest.gridY > maxY) continue;
       const chestImg = this.assets.images.get('chest');
       if (chestImg) {
         ctx.drawImage(chestImg, 0, 0, 16, 16, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
@@ -2570,7 +2425,6 @@ export class BrowserQuestEngine {
     const sparksFrame = Math.floor(now / 120) % 6;
 
     for (const item of this.items) {
-      if (item.gridX < minX || item.gridX > maxX || item.gridY < minY || item.gridY > maxY) continue;
       const sprName = getItemSpriteName(item.kind);
       const itemImg = this.assets.images.get(sprName);
       const meta = this.assets.sprites[sprName];
@@ -2583,7 +2437,7 @@ export class BrowserQuestEngine {
       if (itemImg) {
         ctx.drawImage(itemImg, 0, 0, w, h, dx, dy, w * this.zoom, h * this.zoom);
       }
-      if (sparksImg && item.kind !== 'cake') {
+      if (sparksImg) {
         ctx.drawImage(
           sparksImg,
           sparksFrame * 16,
@@ -2598,22 +2452,19 @@ export class BrowserQuestEngine {
       }
     }
 
-    const visibleActors: CharacterActor[] = [];
-    const pushIfVisible = (a: CharacterActor) => {
-      if (a.isDead && !a.isDyingAnim) return;
-      if (a.gridX >= minX - 2 && a.gridX <= maxX + 2 && a.gridY >= minY - 2 && a.gridY <= maxY + 2) {
-        visibleActors.push(a);
-      }
-    };
-    pushIfVisible(this.player);
-    for (const b of this.bots) pushIfVisible(b);
-    for (const n of this.npcs) pushIfVisible(n);
-    for (const m of this.mobs) pushIfVisible(m);
+    const visibleActors: CharacterActor[] = [
+      this.player,
+      ...Array.from(this.peers.values()),
+      ...this.npcs,
+      ...this.mobs,
+    ].filter((a) => !(a.isDead && !a.isDyingAnim));
 
-    visibleActors.sort((a, b) => a.y - b.y);
+    visibleActors.sort((a, b2) => a.y - b2.y);
 
     const shadowImg = this.assets.images.get('shadow16');
     const deathImg = this.assets.images.get('death');
+    const questMarkImg = this.assets.images.get('npc-quest-mark');
+    const questDoneImg = this.assets.images.get('npc-quest-done');
 
     for (const actor of visibleActors) {
       const px = actor.x * this.zoom;
@@ -2714,37 +2565,69 @@ export class BrowserQuestEngine {
         ctx.restore();
       }
 
-      if (actor.kind === 'mob' && (actor.hp < actor.maxHp || this.player.targetId === actor.id)) {
-        const bw = actor.mobKind === 'boss' ? tilePx * 2.2 : tilePx * 1.2;
+      if (actor.kind === 'mob' && (actor.hp < actor.maxHp || actor.isStageBoss || this.player.targetId === actor.id)) {
+        const bw = actor.isStageBoss ? tilePx * 2.3 : tilePx * 1.25;
         const bh = Math.max(3, Math.round(2.5 * this.zoom));
         const bx = px + tilePx / 2 - bw / 2;
         const by = py + oy - bh - 3;
         ctx.fillStyle = 'rgba(0,0,0,0.75)';
         ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-        ctx.fillStyle = actor.mobKind === 'boss' ? '#f59e0b' : '#ef4444';
+        ctx.fillStyle = actor.isStageBoss ? '#f59e0b' : '#ef4444';
         ctx.fillRect(bx, by, bw * Math.max(0, actor.hp / actor.maxHp), bh);
       }
 
-      if (actor.kind !== 'mob' || actor.mobKind === 'boss') {
+      // Draw Nameplates
+      if (actor.kind !== 'mob' || actor.isStageBoss) {
         ctx.save();
         const fontSize = Math.max(10, Math.round(6.5 * this.zoom));
         ctx.font = `700 ${fontSize}px ui-monospace, monospace`;
         ctx.textAlign = 'center';
         const labelX = px + tilePx / 2;
-        const labelY = py + oy - 6;
+        const labelY = py + oy - (actor.isStageBoss ? 10 : 6);
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0,0,0,0.85)';
         ctx.strokeText(actor.name, labelX, labelY);
         ctx.fillStyle =
           actor.kind === 'player'
             ? '#fcda5c'
-            : actor.kind === 'bot'
-              ? '#93c5fd'
-              : actor.mobKind === 'boss'
+            : actor.kind === 'peer'
+              ? '#67e8f9'
+              : actor.isStageBoss
                 ? '#f87171'
                 : '#a7f3d0';
         ctx.fillText(actor.name, labelX, labelY);
         ctx.restore();
+      }
+
+      // Required Story NPC `!` Overhead Marker (animated 2-frame pixel art)
+      if (actor.kind === 'npc' && actor.isStoryNpc) {
+        const markY = py + oy - 14 * this.zoom - Math.round(Math.sin(now / 260) * 2 * this.zoom);
+        if (!actor.storyNpcTalked && questMarkImg) {
+          const mf = Math.floor(now / 360) % 2;
+          ctx.drawImage(
+            questMarkImg,
+            mf * 16,
+            0,
+            16,
+            16,
+            px + tilePx / 2 - 8 * this.zoom,
+            markY - 12 * this.zoom,
+            16 * this.zoom,
+            16 * this.zoom,
+          );
+        } else if (actor.storyNpcTalked && questDoneImg) {
+          ctx.drawImage(
+            questDoneImg,
+            0,
+            0,
+            16,
+            16,
+            px + tilePx / 2 - 7 * this.zoom,
+            markY - 10 * this.zoom,
+            14 * this.zoom,
+            14 * this.zoom,
+          );
+        }
       }
     }
 
@@ -2782,15 +2665,16 @@ export class BrowserQuestEngine {
       ctx.restore();
     }
 
-    for (const b of this.bubbles) {
+    for (const b2 of this.bubbles) {
       const owner =
-        b.entityId === this.player.id
+        b2.entityId === this.player.id
           ? this.player
-          : this.bots.find((x) => x.id === b.entityId) || this.npcs.find((x) => x.id === b.entityId);
+          : Array.from(this.peers.values()).find((x) => x.id === b2.entityId) ||
+            this.npcs.find((x) => x.id === b2.entityId);
       if (!owner) continue;
-      const cleanText = b.text.replace(/<[^>]+>/g, '');
+      const cleanText = b2.text.replace(/<[^>]+>/g, '');
       const bx = owner.x * this.zoom + tilePx / 2;
-      const by = owner.y * this.zoom - 22 * this.zoom;
+      const by = owner.y * this.zoom - 24 * this.zoom;
       ctx.save();
       const fontSize = Math.max(11, Math.round(6.5 * this.zoom));
       ctx.font = `600 ${fontSize}px ui-monospace, monospace`;
@@ -2838,24 +2722,10 @@ export class BrowserQuestEngine {
     this.toastTimer = 2800;
   }
 
-  private unlockAchievement(key: string): void {
-    const def = ACHIEVEMENTS.find((a) => a.key === key);
-    if (!def) return;
-    if (this.save.unlockedAchievements.includes(def.id)) return;
-    this.save.unlockedAchievements.push(def.id);
-    this.achievementToast = def;
-    this.achievementToastTimer = 3800;
-    this.audio.play('achievement');
-    this.persistSave(true);
-    this.emitHud();
-  }
-
   private persistSave(force: boolean): void {
     const now = Date.now();
     if (!force && now - this.lastSaveAt < 4500) return;
     this.lastSaveAt = now;
-    this.save.gridX = this.player.gridX;
-    this.save.gridY = this.player.gridY;
     this.save.hp = this.player.hp;
     writeQuestSave(this.save);
   }
@@ -2864,7 +2734,7 @@ export class BrowserQuestEngine {
     kind: HudSnapshot['nearbyInteractKind'];
     name: string | null;
   } {
-    const adjNpc = this.npcs.find((n) => manhattan(n.gridX, n.gridY, this.player.gridX, this.player.gridY) <= 1);
+    const adjNpc = this.npcs.find((n) => manhattan(n.gridX, n.gridY, this.player.gridX, this.player.gridY) <= 2);
     if (adjNpc) return { kind: 'talk', name: adjNpc.name };
 
     const adjChest = this.chests.find(
@@ -2886,6 +2756,11 @@ export class BrowserQuestEngine {
   public getHudSnapshot(): HudSnapshot {
     const nearby = this.computeNearbyInteract();
     const now = Date.now();
+    const stage = this.currentStageDef;
+    const aliveBoss = this.mobs.find((m) => !m.isDead && m.isStageBoss);
+    const obj = this.getStageObjective();
+    const peersArr = Array.from(this.peers.values());
+
     return {
       ready: true,
       started: this.started,
@@ -2900,89 +2775,65 @@ export class BrowserQuestEngine {
       gridY: this.player.gridY,
       invincibleRemainingMs: Math.max(0, this.player.invincibleUntil - now),
       isDead: this.player.isDead,
-      bossDefeatedBanner: this.bossDefeatedBanner,
       totalKills: this.save.totalKills,
       totalDamageTaken: this.save.totalDamageTaken,
       totalRevives: this.save.totalRevives,
-      unlockedAchievements: [...this.save.unlockedAchievements],
-      botCount: this.bots.length,
       nearbyInteractKind: nearby.kind,
       nearbyTargetName: nearby.name,
       zoom: this.zoom,
-      hasSave: this.hasSaveOnBoot || this.save.totalKills > 0 || this.save.unlockedAchievements.length > 0,
+      hasSave:
+        this.hasSaveOnBoot ||
+        this.save.clearedStages.length > 0 ||
+        this.save.collectedRelics.length > 0 ||
+        this.save.totalKills > 0,
       toastMessage: this.toastMessage,
-      achievementToast: this.achievementToast,
-      npcDialog: this.npcDialog,
       activeChoice: this.activeChoice,
       blessingLevel: this.save.blessingLevel || 0,
       nextBlessingKills: 5 - (this.save.totalKills % 5),
-      autoObjective: this.autoPlay ? (() => { const o = this.getAutoQuestObjective(); return { en: o.en, ko: o.ko }; })() : null,
-    };
-  }
-
-  public navigateToWorldTile(goalX: number, goalY: number): boolean {
-    if (!this.started || this.player.isDead) return false;
-    const path = findPathAcrossWorldWithDoors(
-      this.width,
-      this.height,
-      (x, y) => !this.isWalkable(x, y),
-      this.doorMap,
-      this.player.gridX,
-      this.player.gridY,
-      goalX,
-      goalY,
-      2,
-    );
-    if (path.length === 0) return false;
-    this.player.targetId = null;
-    this.pendingChestTargetId = null;
-    this.pendingLootTargetId = null;
-    this.pendingNpcTargetId = null;
-    this.player.path = path;
-    this.tapMarker = { x: goalX, y: goalY, expiresAt: Date.now() + 1400 };
-    return true;
-  }
-
-  public getMinimapData(): MinimapData {
-    const boss = this.mobs.find((m) => m.mobKind === 'boss');
-    const obj = this.getAutoQuestObjective();
-    const doors: Array<{ x: number; y: number; tx: number; ty: number }> = [];
-    for (const [idx, d] of this.doorMap.entries()) {
-      doors.push({ x: idx % this.width, y: Math.floor(idx / this.width), tx: d.tx, ty: d.ty });
-    }
-    const guidePath = findPathAcrossWorldWithDoors(
-      this.width,
-      this.height,
-      (x, y) => !this.isWalkable(x, y),
-      this.doorMap,
-      this.player.gridX,
-      this.player.gridY,
-      obj.goalX,
-      obj.goalY,
-      obj.maxGoalDist,
-    );
-
-    return {
-      width: this.width,
-      height: this.height,
-      collisionGrid: this.collisionGrid,
-      musicAreas: this.assets.worldClient.musicAreas,
-      doors,
-      chests: this.chests.map((c) => ({ x: c.gridX, y: c.gridY, opened: c.opened })),
-      player: { x: this.player.gridX, y: this.player.gridY },
-      bots: this.bots.filter((b) => !b.isDead).map((b) => ({ name: b.name, x: b.gridX, y: b.gridY })),
-      boss: boss ? { x: boss.gridX, y: boss.gridY, alive: !boss.isDead } : null,
-      objective: { en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
-      guidePath,
+      autoObjective: { en: obj.en, ko: obj.ko },
+      currentStage: stage.episode,
+      currentChapter: stage.chapter,
+      stageTitleKo: getStageTitle(stage.episode, true),
+      stageTitleEn: getStageTitle(stage.episode, false),
+      stageType: stage.stageType,
+      waveIndex: this.currentWaveIndex + 1,
+      waveTotal: stage.waves.length,
+      mobsRemaining: this.mobs.filter((m) => !m.isDead).length,
+      mobsTotal: this.currentWaveTotalMobs,
+      storyNpcTalked: this.storyNpcTalked,
+      storyNpcName: this.lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn,
+      activeBoss: aliveBoss
+        ? {
+            name: aliveBoss.name,
+            hp: aliveBoss.hp,
+            maxHp: aliveBoss.maxHp,
+            cutoutUrl: aliveBoss.bossCutoutUrl,
+          }
+        : null,
+      bossCutin: this.bossCutin,
+      stageClearBanner: this.stageClearBanner,
+      collectedRelics: [...this.save.collectedRelics],
+      clearedStages: [...this.save.clearedStages],
+      highestUnlockedStage: this.save.highestUnlockedStage,
+      coopCount: peersArr.length + 1,
+      coopTransport: this.coopTransport,
+      coopPeerNames: peersArr.map((p) => p.name),
     };
   }
 
   public getDebugSnapshot() {
-    const obj = this.getAutoQuestObjective();
+    const obj = this.getStageObjective();
     return {
       started: this.started,
       autoPlay: this.autoPlay,
-      autoObjective: { id: obj.id, en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
+      currentStage: this.currentStageDef.episode,
+      currentChapter: this.currentStageDef.chapter,
+      waveIndex: this.currentWaveIndex + 1,
+      waveTotal: this.currentStageDef.waves.length,
+      storyNpcTalked: this.storyNpcTalked,
+      stageCleared: this.stageCleared,
+      arenaWalkableCount: this.arenaWalkableTiles.length,
+      autoObjective: { en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
       activeChoice: this.activeChoice ? { id: this.activeChoice.id, kind: this.activeChoice.kind } : null,
       player: {
         x: this.player.gridX,
@@ -2994,11 +2845,28 @@ export class BrowserQuestEngine {
       },
       zone: this.lastZone,
       zoom: this.zoom,
-      bots: this.bots.map((b) => ({ id: b.id, name: b.name, x: b.gridX, y: b.gridY, state: b.botState, dead: b.isDead })),
-      mobCount: this.mobs.length,
-      npcCount: this.npcs.length,
-      itemCount: this.items.length,
-      unlockedAchievements: [...this.save.unlockedAchievements],
+      coopCount: this.peers.size + 1,
+      coopTransport: this.coopTransport,
+      peers: Array.from(this.peers.values()).map((p) => ({ id: p.peerId, name: p.name, x: p.gridX, y: p.gridY })),
+      mobs: this.mobs.map((m) => ({
+        id: m.id,
+        slot: m.mobSlotKey,
+        name: m.name,
+        hp: m.hp,
+        dead: m.isDead,
+        x: m.gridX,
+        y: m.gridY,
+      })),
+      npcs: this.npcs.map((n) => ({
+        id: n.id,
+        name: n.name,
+        x: n.gridX,
+        y: n.gridY,
+        talked: n.storyNpcTalked,
+      })),
+      clearedStages: [...this.save.clearedStages],
+      collectedRelics: [...this.save.collectedRelics],
+      highestUnlockedStage: this.save.highestUnlockedStage,
     };
   }
 
