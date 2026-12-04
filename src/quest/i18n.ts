@@ -155,9 +155,9 @@ const EN_STRINGS: QuestUIStrings = {
     'One-handed stick to explore · Follow (!) marker · Party skills auto-assist · AUTO full-clear',
   licenseTitle: 'SNSHero Quest · Original Open-World RPG',
   licenseIntro:
-    'SNSHero seamless 2D open-world action RPG powered by BrowserQuest base tiles & sprites (MPL 2.0 / CC-BY-SA 3.0), HoangLong256 pixel-buildings (CC0), project-cordon-sprites (CC0), SpriteCook (CC0), patch-gg/pixelfx (MIT), maximilianfeix/plinkfx (CC0), and SNSHero OST & 40-episode lore.',
-  licenseCode: 'Engine & Effects: BrowserQuest 2D (MPL 2.0) · pixelfx (MIT) · plinkfx (CC0)',
-  licenseContent: 'Art & Audio: BrowserQuest (CC-BY-SA 3.0) · pixel-buildings / cordon / SpriteCook (CC0) · SNSHero OST',
+    'SNSHero seamless 2D open-world action RPG featuring original SNSHero 16/32-bit pixel-art biomes, landmarks, character/companion/boss sprites, pixel skill VFX, synthesized plinkfx audio, and SNSHero 40-episode lore.',
+  licenseCode: 'Engine & Effects: TypeScript 2D Canvas Engine · SNSHero Pixel VFX · plinkfx WebAudio',
+  licenseContent: 'Art & Audio: Original SNSHero 16/32-bit Pixel Art · SNSHero Upper-HD Cutouts & OST',
   licensePortNote:
     'All open-world progress, opened chests, defeated elites, and relics are isolated in quest_story_* localStorage.',
   autoOn: 'AUTO ON',
@@ -254,9 +254,9 @@ const KO_STRINGS: QuestUIStrings = {
     '한 손 조이스틱 자유 탐험 · (!) 퀘스트 추적 · 동료 스킬 자동 지원 · AUTO 자동 진행',
   licenseTitle: 'SNSHero 퀘스트 · 오리지널 오픈월드 RPG',
   licenseIntro:
-    'BrowserQuest 기반 타일·캐릭터(MPL 2.0 / CC-BY-SA 3.0), HoangLong256 pixel-buildings(CC0), project-cordon-sprites(CC0), SpriteCook(CC0), patch-gg/pixelfx(MIT), maximilianfeix/plinkfx(CC0) 및 SNSHero OST·40화 서사로 구축된 심리스 오픈월드 액션 RPG입니다.',
-  licenseCode: '엔진 · VFX · SFX: BrowserQuest 2D(MPL 2.0) · pixelfx(MIT) · plinkfx(CC0)',
-  licenseContent: '아트 · BGM: BrowserQuest(CC-BY-SA 3.0) · pixel-buildings/cordon/SpriteCook(CC0) · SNSHero OST',
+    'SNSHero 웹소설·웹툰 세계관 전용 신규 16/32비트 도트 픽셀아트 배경 타일셋·랜드마크·캐릭터·동료·적/보스 스프라이트·스킬 VFX·SNSHero 고화질 상반신 컷아웃 및 OST로 구축된 심리스 2D 오픈월드 액션 RPG입니다.',
+  licenseCode: '엔진 · VFX · SFX: SNSHero 2D 오픈월드 엔진 · 픽셀 스킬 VFX · plinkfx 신스 오디오',
+  licenseContent: '아트 · BGM: SNSHero 전용 16/32비트 도트 픽셀아트 · 상반신 컷아웃 · SNSHero OST',
   licensePortNote:
     '모든 오픈월드 진행·보물상자·필드 정예·성물은 quest_story_* 로컬스토리지에 안전하게 격리 저장됩니다.',
   autoOn: 'AUTO 켜짐',

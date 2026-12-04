@@ -90,7 +90,7 @@ const COMPANION_ORDER: Array<{
   nameKo: string;
   nameEn: string;
   spriteId: string;
-  weaponId: WeaponKind;
+  weaponId?: WeaponKind;
   cooldownMs: number;
   skillVfx: CompanionActor['skillVfx'];
   atkBonus: number;
@@ -101,8 +101,7 @@ const COMPANION_ORDER: Array<{
     unlockStage: 4,
     nameKo: '셀리아',
     nameEn: 'Celia',
-    spriteId: 'clotharmor',
-    weaponId: 'bluesword',
+    spriteId: 'companion_celia',
     cooldownMs: 2100,
     skillVfx: 'celia_gust',
     atkBonus: 2,
@@ -113,8 +112,7 @@ const COMPANION_ORDER: Array<{
     unlockStage: 5,
     nameKo: '이그니스',
     nameEn: 'Ignis',
-    spriteId: 'redarmor',
-    weaponId: 'redsword',
+    spriteId: 'companion_ignis',
     cooldownMs: 2500,
     skillVfx: 'ignis_flame',
     atkBonus: 3,
@@ -125,8 +123,7 @@ const COMPANION_ORDER: Array<{
     unlockStage: 6,
     nameKo: '그림리',
     nameEn: 'Grimli',
-    spriteId: 'platearmor',
-    weaponId: 'axe',
+    spriteId: 'companion_grimli',
     cooldownMs: 2900,
     skillVfx: 'grimli_axe',
     atkBonus: 5,
@@ -3310,7 +3307,7 @@ export class BrowserQuestEngine {
       const frameIdx = Math.floor(progress * pmeta.frames);
       const col = frameIdx % pmeta.columns;
       const row = Math.floor(frameIdx / pmeta.columns);
-      const scale = 0.36 * this.zoom;
+      const scale = 0.85 * this.zoom;
       const dw = pmeta.frameWidth * scale;
       const dh = pmeta.frameHeight * scale;
       const pivX = (pmeta.pivot?.[0] ?? pmeta.frameWidth / 2) * scale;

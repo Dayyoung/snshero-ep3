@@ -8,7 +8,7 @@ export interface LoadedQuestAssets {
   images: Map<string, HTMLImageElement>;
 }
 
-const CORE_IMAGES = [
+const CORE_SPRITES = [
   'clotharmor',
   'leatherarmor',
   'mailarmor',
@@ -23,11 +23,9 @@ const CORE_IMAGES = [
   'bluesword',
   'redsword',
   'goldensword',
-  'shadow16',
-  'sparks',
-  'death',
-  'target',
-  'chest',
+  'companion_celia',
+  'companion_ignis',
+  'companion_grimli',
   'rat',
   'crab',
   'bat',
@@ -41,6 +39,15 @@ const CORE_IMAGES = [
   'spectre',
   'deathknight',
   'boss',
+  'scarecrow',
+  'frostwolf',
+  'crimsonraider',
+  'managolem',
+  'mistassassin',
+  'corsair',
+  'palaceguard',
+  'swampcolossus',
+  'abyssal_lucian',
   'guard',
   'king',
   'villagegirl',
@@ -57,41 +64,40 @@ const CORE_IMAGES = [
   'forestnpc',
   'desertnpc',
   'lavanpc',
+];
+
+const CORE_ITEMS = [
   'item-flask',
   'item-burger',
   'item-cake',
   'item-firepotion',
+  'item-sword1',
   'item-sword2',
   'item-axe',
   'item-morningstar',
   'item-bluesword',
   'item-redsword',
   'item-goldensword',
+  'item-clotharmor',
   'item-leatherarmor',
   'item-mailarmor',
   'item-platearmor',
   'item-redarmor',
   'item-goldenarmor',
+  'item-firefox',
 ];
 
-const STORY_MOB_SOURCES: Record<string, { path: string; baseSprite: string }> = {
-  scarecrow: { path: '/quest-assets/img/story/mobs/scarecrow.png', baseSprite: 'goblin' },
-  frostwolf: { path: '/quest-assets/img/story/mobs/frostwolf.png', baseSprite: 'rat' },
-  crimsonraider: { path: '/quest-assets/img/story/mobs/crimsonraider.png', baseSprite: 'goblin' },
-  managolem: { path: '/quest-assets/img/story/mobs/managolem.png', baseSprite: 'ogre' },
-  mistassassin: { path: '/quest-assets/img/story/mobs/mistassassin.png', baseSprite: 'spectre' },
-  corsair: { path: '/quest-assets/img/story/mobs/corsair.png', baseSprite: 'skeleton2' },
-  palaceguard: { path: '/quest-assets/img/story/mobs/palaceguard.png', baseSprite: 'deathknight' },
-  swampcolossus: { path: '/quest-assets/img/story/mobs/swampcolossus.png', baseSprite: 'boss' },
-  abyssal_lucian: { path: '/quest-assets/img/story/mobs/abyssal_lucian.png', baseSprite: 'boss' },
-};
+const CORE_VFX = [
+  'shadow16',
+  'sparks',
+  'death',
+  'target',
+  'chest',
+  'npc-quest-mark',
+  'npc-quest-done',
+];
 
-const STORY_UI_SOURCES: Record<string, string> = {
-  'npc-quest-mark': '/quest-assets/img/story/ui/npc-quest-mark.png',
-  'npc-quest-done': '/quest-assets/img/story/ui/npc-quest-done.png',
-};
-
-const VENDOR_BUILDINGS = [
+const SN_BUILDINGS = [
   'ch0_cabin',
   'ch0_cottage',
   'ch0_barn',
@@ -115,7 +121,7 @@ const VENDOR_BUILDINGS = [
   'ch8_portal',
 ];
 
-const VENDOR_TREES = [
+const SN_PROPS = [
   'snowy_pine1',
   'snowy_pine2',
   'pine',
@@ -127,7 +133,7 @@ const VENDOR_TREES = [
   'petals',
 ];
 
-const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
+const SN_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -143,41 +149,30 @@ export async function loadQuestAssets(
 ): Promise<LoadedQuestAssets> {
   onProgress?.(10);
   const [world, sprites, tilesheet, pixelfxMeta] = await Promise.all([
-    fetch('/quest-assets/maps/snshero_world.json').then((r) => {
+    fetch('/quest-assets/snshero/snshero_world.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading snshero_world.json`);
       return r.json() as Promise<OpenWorldMapData>;
     }),
-    fetch('/quest-assets/sprites/sprites_bundle.json').then((r) => {
+    fetch('/quest-assets/snshero/sprites_bundle.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading sprites_bundle.json`);
       return r.json() as Promise<SpriteBundle>;
     }),
-    loadImage('/quest-assets/img/1/tilesheet.png'),
-    fetch('/quest-assets/vendor/pixelfx/pixelfx_meta.json').then((r) => {
+    loadImage('/quest-assets/snshero/tilesheet.png'),
+    fetch('/quest-assets/snshero/pixelfx_meta.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading pixelfx_meta.json`);
       return r.json() as Promise<Record<string, PixelFxSheetMeta>>;
     }),
   ]);
 
-  // Register story mob sprite metadata cloned from their exact BrowserQuest base templates
-  for (const [mobId, spec] of Object.entries(STORY_MOB_SOURCES)) {
-    const base = sprites[spec.baseSprite];
-    if (base) {
-      sprites[mobId] = {
-        ...base,
-        id: mobId,
-      };
-    }
-  }
-
   onProgress?.(35);
   const images = new Map<string, HTMLImageElement>();
   const totalTasks =
-    CORE_IMAGES.length +
-    Object.keys(STORY_MOB_SOURCES).length +
-    Object.keys(STORY_UI_SOURCES).length +
-    VENDOR_BUILDINGS.length +
-    VENDOR_TREES.length +
-    VENDOR_PIXELFX.length;
+    CORE_SPRITES.length +
+    CORE_ITEMS.length +
+    CORE_VFX.length +
+    SN_BUILDINGS.length +
+    SN_PROPS.length +
+    SN_PIXELFX.length;
   let loadedCount = 0;
 
   const bump = () => {
@@ -187,9 +182,9 @@ export async function loadQuestAssets(
   };
 
   await Promise.all([
-    ...CORE_IMAGES.map(async (name) => {
+    ...CORE_SPRITES.map(async (name) => {
       try {
-        const img = await loadImage(`/quest-assets/img/1/${name}.png`);
+        const img = await loadImage(`/quest-assets/snshero/sprites/${name}.png`);
         images.set(name, img);
       } catch {
         // Non-fatal fallback
@@ -197,29 +192,29 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...Object.entries(STORY_MOB_SOURCES).map(async ([mobId, spec]) => {
+    ...CORE_ITEMS.map(async (name) => {
       try {
-        const img = await loadImage(spec.path);
-        images.set(mobId, img);
+        const img = await loadImage(`/quest-assets/snshero/items/${name}.png`);
+        images.set(name, img);
       } catch {
         // Non-fatal fallback
       } finally {
         bump();
       }
     }),
-    ...Object.entries(STORY_UI_SOURCES).map(async ([key, path]) => {
+    ...CORE_VFX.map(async (name) => {
       try {
-        const img = await loadImage(path);
-        images.set(key, img);
+        const img = await loadImage(`/quest-assets/snshero/vfx/${name}.png`);
+        images.set(name, img);
       } catch {
         // Non-fatal fallback
       } finally {
         bump();
       }
     }),
-    ...VENDOR_BUILDINGS.map(async (key) => {
+    ...SN_BUILDINGS.map(async (key) => {
       try {
-        const img = await loadImage(`/quest-assets/vendor/buildings/${key}.png`);
+        const img = await loadImage(`/quest-assets/snshero/buildings/${key}.png`);
         images.set(`bldg-${key}`, img);
       } catch {
         // Non-fatal fallback
@@ -227,9 +222,9 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...VENDOR_TREES.map(async (key) => {
+    ...SN_PROPS.map(async (key) => {
       try {
-        const img = await loadImage(`/quest-assets/vendor/cordon/${key}.png`);
+        const img = await loadImage(`/quest-assets/snshero/props/${key}.png`);
         images.set(`tree-${key}`, img);
       } catch {
         // Non-fatal fallback
@@ -237,9 +232,9 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...VENDOR_PIXELFX.map(async (key) => {
+    ...SN_PIXELFX.map(async (key) => {
       try {
-        const img = await loadImage(`/quest-assets/vendor/pixelfx/${key}.png`);
+        const img = await loadImage(`/quest-assets/snshero/vfx/${key}.png`);
         images.set(`pfx-${key}`, img);
       } catch {
         // Non-fatal fallback

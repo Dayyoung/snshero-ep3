@@ -3142,3 +3142,20 @@
 - **검증 및 빌드**:
   - `npx tsc --noEmit` 및 `npm run build` 성공 (`10.46s`, exit 0)
   - Playwright E2E(`1280×800`, `390×844` · `/webtoon.html?ep=1|40&lang=ko|en` 및 `/?lang=ko|en`): 12종 전수 통과(`ALL E2E CHECKS PASSED`), 가로 스크롤 오버플로 없음, 한·영 이미지 분리 및 라이트박스 동작 확인 (`/`에서 제3자 릴레이 `wss://nostr.chaima.info`·AdSense 외 앱 자체 콘솔 에러 0건)
+
+---
+## [2026-12-04 12:57 KST] `/quest` (`/quest.html`) SNSHero 전용 16/32비트 픽셀아트 심리스 오픈월드 액션 RPG 전면 재구축
+- **의도서**: [docs/intent/quest-snshero-openworld.md](docs/intent/quest-snshero-openworld.md)
+- **1. SNSHero 오리지널 16/32비트 도트 픽셀아트 에셋 파이프라인 구축**:
+  - 생성기: [scripts/generate-snshero-openworld-assets.py](scripts/generate-snshero-openworld-assets.py) → `public/quest-assets/snshero/`
+  - **9개 챕터 바이옴 타일셋 (`tilesheet.png` + `tileset_manifest.json`)**: 카단의 고향·수련장, 엘윈마을·설원, 붉은 안개 절벽, 마력 동굴, 안개 호수·바람섬, 무인도 요새, 루시안의 붉은 유리 궁정(붉은 카펫·스테인드글라스 광택·루비 기둥), 검은 늪, 최후의 성채(성진호흡 룬·심연 균열) 전용 76종 타일 및 애니메이션/상단 레이어(`high`) 제작.
+  - **랜드마크 건물 21종 & 소품 9종 (`buildings/*.png`, `props/*.png`)**: `ch0_cabin`~`ch8_portal` 21개 건물과 설원 소나무·자작나무·버드나무·야자수·가로등·풍차·꽃잎 신규 픽셀아트 제작.
+  - **다방향 스프라이트시트 & 스킬 VFX (`sprites/*.png`, `vfx/*.png`, `items/*.png`, `ui/wood_plank.png`)**: 카단 7단계 방어구·7종 무기, 전용 동료 3종(`companion_celia`·`companion_ignis`·`companion_grimli`), 스토리 NPC 16종, 적·보스 22종(32×32 / 48×48 / 64×64), 동료·카단 스킬 VFX 4종(`celia_gust`, `ignis_flame`, `grimli_axe`, `kadan_slash`), 반짝이는 아이템 아이콘 18종, 양피지 목재 배경 텍스처 신규 생성. (대화·보스 컷인용 상반신 고화질 컷아웃 `/hs-assets/upper-hd/*`, `/hs-assets/bosses/cutouts/*`, `/hs-assets/characters/cutouts/*` 기존 자산 유지)
+- **2. BrowserQuest 맵 의존성 완전 제거 & 192×144 심리스 오픈월드 재구축**:
+  - [scripts/build-quest-openworld-map.py](scripts/build-quest-openworld-map.py) → `public/quest-assets/snshero/snshero_world.json`: `world_client.json` 의존을 제거하고 SNSHero 전용 타일셋으로 9개 연결 지역, 8개 진행 관문/봉인, 21개 랜드마크, 93개 소품, 108마리 필드 몹, 소설 대사를 외치는 18종 필드 정예, 27개 보물상자 구성 및 전 에피소드 `worldPos`·웨이포인트·정예·상자 BFS 도달성(`19,033` 타일) 검증 완료.
+- **3. 클라이언트 리소스 전환 & 동료 체인/UI 통합**:
+  - [src/quest/assets.ts](src/quest/assets.ts), [src/quest/engine.ts](src/quest/engine.ts), [src/quest/components/QuestSpriteIcon.tsx](src/quest/components/QuestSpriteIcon.tsx), [src/quest/quest.css](src/quest/quest.css), [src/quest/i18n.ts](src/quest/i18n.ts): 기존 `/quest-assets/img/1/`, `/quest-assets/vendor/`, `/quest-assets/sprites/` 참조를 전수 제거하고 `/quest-assets/snshero/` 전용 로딩 및 `카단 → 셀리아 → 이그니스 → 그림리` 1열 동행 전용 스프라이트·스킬 VFX 스케일(`0.85 * zoom`) 반영.
+  - 기존 한 손 조이스틱, `AUTO` 자동 진행, MQTT/BroadcastChannel 실시간 협동, `DESIGN.md` 양피지·석조 HUD, 20종 성물 도감, `EP 1~3` 과거 기록 해금, 한/영(`ko`/`en`) 100%, `quest_story_*` localStorage 격리 저장 유지.
+- **4. 빌드 & Playwright E2E 검증 결과**:
+  - `npx tsc --noEmit` 및 `npm run build` 성공 (exit 0).
+  - 데스크톱(`1280×800`, `ko`/`en`) 및 모바일(`390×844`, `ko`/`en`) 4개 스위트 Playwright E2E 전수 통과: SNSHero 에셋 119종·`/hs-assets/` 컷아웃 HTTP 200 확인, 레거시 BrowserQuest/vendor 요청 0건, 가로 오버플로 없음, 모바일 터치 타깃 `>= 44×44px`, 콘솔/페이지 에러 0건, 루시안의 붉은 유리 궁정·고향마을 동료 체인·전체 지도 스크린샷 육안 검수 완료.

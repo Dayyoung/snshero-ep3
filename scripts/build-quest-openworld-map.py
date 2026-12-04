@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """
-Build SNSHero's 192x144 Seamless Open-World Continent Map by compositing
-authentic hand-crafted BrowserQuest (world_client.json) terrain & dungeon slices:
-  - Authentic winding footpaths, bridges, coastlines, forest groves, underground
-    cave chambers, lava moats, and the Final Boss Throne Chamber
-  - Preserves BrowserQuest native `high` (overhead tree tops/pillars) and `animated` tiles
-  - Connects regions & sub-caverns with gently winding sinusoidal trails (no straight + crosses)
-  - Layers biome-matched CC0 pixel-buildings landmarks, extra cordon-sprites trees/lamps/windmill,
-    108 roaming field mobs (12 per region), 18 story-quote elites, and 27 chests
-Outputs: public/quest-assets/maps/snshero_world.json
+Build SNSHero's 192x144 Seamless Open-World Continent Map 100% from
+SNSHero's original tileset_manifest.json & buildings_meta.json (ZERO BrowserQuest world_client.json).
+  - 9 connected SNSHero biome regions in an S-curve continent layout
+  - 8 progression gates/bridges, 9 waypoints, 18 novel-quote field elites, 27 world chests, 108 roaming mobs
+  - Biome-matched landmarks (21 buildings) & props (trees, lamps, windmill, petals)
+  - Full BFS reachability verification across all regions, gates, stage worldPos, chests, elites, and mobs
+Outputs: public/quest-assets/snshero/snshero_world.json
 """
 from __future__ import annotations
 
@@ -19,9 +17,10 @@ from collections import deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAP_OUT = ROOT / "public" / "quest-assets" / "maps" / "snshero_world.json"
-WORLD_CLIENT = ROOT / "public" / "quest-assets" / "maps" / "world_client.json"
-BUILDINGS_META = ROOT / "public" / "quest-assets" / "vendor" / "buildings" / "buildings_meta.json"
+SN_DIR = ROOT / "public" / "quest-assets" / "snshero"
+MAP_OUT = SN_DIR / "snshero_world.json"
+TILESET_MANIFEST = SN_DIR / "tileset_manifest.json"
+BUILDINGS_META = SN_DIR / "buildings_meta.json"
 
 W, H = 192, 144
 
@@ -44,22 +43,9 @@ GATES = [
     {"id": "gate-4", "fromRegion": 3, "toRegion": 4, "unlockAtEpisode": 16, "nameKo": "안개 호수 서부 다리", "nameEn": "Mist Lake Bridge", "tiles": [[126, 70], [126, 71], [126, 72], [127, 70], [127, 71], [127, 72], [128, 70], [128, 71], [128, 72], [129, 70], [129, 71], [129, 72]], "sealCol": 127},
     {"id": "gate-5", "fromRegion": 4, "toRegion": 5, "unlockAtEpisode": 21, "nameKo": "무인도 요새 해협 다리", "nameEn": "Isle Fort Strait Bridge", "tiles": [[62, 70], [62, 71], [62, 72], [63, 70], [63, 71], [63, 72], [64, 70], [64, 71], [64, 72], [65, 70], [65, 71], [65, 72]], "sealCol": 63},
     {"id": "gate-6", "fromRegion": 5, "toRegion": 6, "unlockAtEpisode": 26, "nameKo": "붉은 유리 궁정 대문", "nameEn": "Red Glass Court Gate", "tiles": [[30, 46], [31, 46], [32, 46], [30, 47], [31, 47], [32, 47], [30, 48], [31, 48], [32, 48], [30, 49], [31, 49], [32, 49]], "sealRow": 47},
-    {"id": "gate-7", "fromRegion": 6, "toRegion": 7, "unlockAtEpisode": 31, "nameKo": "검은 늪 북부 관문", "nameEn": "Black Marsh Gate", "tiles": [[62, 22], [62, 23], [62, 24], [63, 22], [63, 23], [63, 24], [64, 22], [64, 23], [64, 24], [65, 22], [65, 23], [65, 24]], "sealCol": 63},
-    {"id": "gate-8", "fromRegion": 7, "toRegion": 8, "unlockAtEpisode": 36, "nameKo": "최후의 성채 심연 봉인", "nameEn": "Final Citadel Seal", "tiles": [[126, 22], [126, 23], [126, 24], [127, 22], [127, 23], [127, 24], [128, 22], [128, 23], [128, 24], [129, 22], [129, 23], [129, 24]], "sealCol": 127},
+    {"id": "gate-7", "fromRegion": 6, "toRegion": 7, "unlockAtEpisode": 31, "nameKo": "검은 늪 외곽 봉인", "nameEn": "Black Marsh Seal", "tiles": [[62, 22], [62, 23], [62, 24], [63, 22], [63, 23], [63, 24], [64, 22], [64, 23], [64, 24], [65, 22], [65, 23], [65, 24]], "sealCol": 63},
+    {"id": "gate-8", "fromRegion": 7, "toRegion": 8, "unlockAtEpisode": 36, "nameKo": "최후의 성채 성문", "nameEn": "Final Citadel Gate", "tiles": [[126, 22], [126, 23], [126, 24], [127, 22], [127, 23], [127, 24], [128, 22], [128, 23], [128, 24], [129, 22], [129, 23], [129, 24]], "sealCol": 127},
 ]
-
-# Source slices copied verbatim from world_client.json (172 x 314)
-REGION_SLICES = {
-    0: {"sx": 1, "sy": 194, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},     # Village center/west (full roofs)
-    1: {"sx": 25, "sy": 194, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},    # Village east + bridges/river
-    2: {"sx": 12, "sy": 74, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},     # Desert cliffs & mesas
-    3: {"sx": 112, "sy": 205, "dx": 1, "dy": 4, "w": 58, "h": 38, "trail": 552},   # Main connected Cave Dungeon!
-    4: {"sx": 4, "sy": 262, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 319},    # Beach coastline & cove
-    5: {"sx": 25, "sy": 258, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 319},   # Eastern beach & cliffs
-    6: {"sx": 2, "sy": 4, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 553},      # Lavaland obsidian bridges
-    7: {"sx": 10, "sy": 140, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},    # Forest / Marsh winding woods
-    8: {"sx": 54, "sy": 4, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 553},     # Lavaland east + Boss throne overlay
-}
 
 FIELD_ELITE_DEFS = [
     ("elite-0a", 0, 16, 110, "frostwolf", "길 잃은 설원 늑대", "Stray Snow Wolf", "크르릉… 수련장의 피 냄새가 난다!", "Grrr... I smell fresh training blades!"),
@@ -101,17 +87,23 @@ TIER_ITEMS_BY_REGION = [
     [39, 25, 66], [39, 25, 62], [39, 26, 63],
 ]
 
+# Exact stage worldPos points from src/quest/storyCampaign.ts so every episode is guaranteed clear & walkable
+STAGE_WORLD_SPOTS: list[tuple[int, int]] = [
+    (32, 122),  # EP 0
+    (86, 120), (106, 120),  # Ch 1
+]
+for _ch_center in ((160, 120), (160, 72), (96, 72), (32, 72), (32, 24), (96, 24), (160, 24)):
+    _cx, _cy = _ch_center
+    for _ox, _oy in ((-12, 0), (0, -10), (12, 0), (0, 10), (0, 0)):
+        STAGE_WORLD_SPOTS.append((_cx + _ox, _cy + _oy))
+
 
 def main() -> None:
-    wc = json.loads(WORLD_CLIENT.read_text("utf-8"))
+    manifest = json.loads(TILESET_MANIFEST.read_text("utf-8"))
     bmeta = json.loads(BUILDINGS_META.read_text("utf-8"))
-    wcW = wc["width"]
-    wcData = wc["data"]
-    wcH = min(wc["height"], len(wcData) // wcW)
-    wcCols = set(wc.get("collisions", []))
+    T = manifest["tiles"]
 
-    # Base continent initialized as solid rock/void tile 4
-    data: list[int | list[int]] = [4] * (W * H)
+    data: list[int | list[int]] = [T["VOID_ROCK"]] * (W * H)
     collisions_set: set[int] = set(range(W * H))
     rng = random.Random(20260412)
 
@@ -128,35 +120,201 @@ def main() -> None:
         else:
             collisions_set.discard(i)
 
-    def stamp_wc_rect(dst_x: int, dst_y: int, src_x: int, src_y: int, sw: int, sh: int) -> None:
-        for ly in range(sh):
-            for lx in range(sw):
-                sx = src_x + lx
-                sy = src_y + ly
-                if 0 <= sx < wcW and 0 <= sy < wcH:
-                    si = sy * wcW + sx
-                    tile = wcData[si]
-                    if tile and tile != 0:
-                        set_tile(dst_x + lx, dst_y + ly, tile, solid=(si in wcCols))
+    def add_high_overlay(x: int, y: int, high_tid: int) -> None:
+        if x < 0 or y < 0 or x >= W or y >= H:
+            return
+        cur = data[idx(x, y)]
+        if isinstance(cur, list):
+            if high_tid not in cur:
+                cur.append(high_tid)
+        else:
+            data[idx(x, y)] = [cur, high_tid]
 
-    # 1. Stamp authentic BrowserQuest biome/dungeon terrain into each region
+    def carve_winding_path(
+        p0: tuple[int, int],
+        p1: tuple[int, int],
+        trail_tile: int,
+        width_rad: int = 1,
+        amp: float = 2.0,
+        phase: float = 0.0,
+    ) -> None:
+        x0, y0 = p0
+        x1, y1 = p1
+        dist = max(1, int(math.hypot(x1 - x0, y1 - y0)))
+        steps = dist * 2 + 4
+        dx_tot, dy_tot = x1 - x0, y1 - y0
+        norm = max(1e-5, math.hypot(dx_tot, dy_tot))
+        px, py = -dy_tot / norm, dx_tot / norm
+        for s in range(steps + 1):
+            t = s / steps
+            wobble = math.sin(t * math.pi * 2.0 + phase) * amp * math.sin(t * math.pi)
+            cx = int(round(x0 + dx_tot * t + px * wobble))
+            cy = int(round(y0 + dy_tot * t + py * wobble))
+            for oy in range(-width_rad, width_rad + 1):
+                for ox in range(-width_rad, width_rad + 1):
+                    tx, ty = cx + ox, cy + oy
+                    if 2 <= tx < W - 2 and 2 <= ty < H - 2:
+                        set_tile(tx, ty, trail_tile, solid=False)
+
+    # 1. Paint each of the 9 SNSHero regions with biome-specific terrain, trails & landmarks
+    TRAIL_BY_REGION = {
+        0: T["DIRT_PATH"],
+        1: T["FROST_COBBLE"],
+        2: T["CLIFF_TRAIL"],
+        3: T["CAVE_RUNE_PATH"],
+        4: T["WOOD_DOCK"],
+        5: T["FORT_ROAD"],
+        6: T["RUBY_CARPET"],
+        7: T["MARSH_PLANK"],
+        8: T["STAR_RUNE_0"],
+    }
+
     for reg in REGIONS:
         rid = reg["id"]
-        sl = REGION_SLICES[rid]
-        stamp_wc_rect(reg["x"] + sl["dx"], reg["y"] + sl["dy"], sl["sx"], sl["sy"], sl["w"], sl["h"])
+        rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
+        rcx, rcy = rx + rw // 2, ry + rh // 2
 
-        # Region 8: Overlay BrowserQuest Final Boss Throne Room in upper-center of Citadel
-        if rid == 8:
-            # Stamp boss arena (29x25 at sx=140, sy=48) into center-north of Region 8
-            stamp_wc_rect(reg["x"] + 15, reg["y"] + 8, 140, 48, 29, 25)
+        for ly in range(rh):
+            for lx in range(rw):
+                gx, gy = rx + lx, ry + ly
+                r = rng.random()
+                is_edge = lx == 0 or ly == 0 or lx == rw - 1 or ly == rh - 1
+                dx_c = abs(gx - rcx)
+                dy_c = abs(gy - rcy)
 
-    # Ensure outer border walls (2-tile margin) remain solid
+                if rid == 0:  # Kadan's Home & Training Yard
+                    if is_edge:
+                        set_tile(gx, gy, T["PINE_TRUNK"], solid=True)
+                        add_high_overlay(gx, gy - 1, T["PINE_CANOPY"])
+                    elif dx_c <= 6 and dy_c <= 5:
+                        set_tile(gx, gy, T["YARD_DIRT"], solid=False)
+                    elif r < 0.04:
+                        set_tile(gx, gy, T["FLOWERS_GOLD"], solid=False)
+                    elif r < 0.14:
+                        set_tile(gx, gy, T["GRASS_2"], solid=False)
+                    elif r < 0.30:
+                        set_tile(gx, gy, T["GRASS_3"], solid=False)
+                    else:
+                        set_tile(gx, gy, T["GRASS_0"] if (gx + gy) % 2 == 0 else T["GRASS_1"], solid=False)
+                elif rid == 1:  # Elwin Village & Snowfield
+                    if is_edge:
+                        set_tile(gx, gy, T["SNOW_PINE_TRUNK"], solid=True)
+                        add_high_overlay(gx, gy - 1, T["SNOW_PINE_CANOPY"])
+                    elif dx_c <= 4 and dy_c <= 4:
+                        set_tile(gx, gy, T["FROST_COBBLE"], solid=False)
+                    elif r < 0.03 and dx_c > 12 and dy_c > 10:
+                        set_tile(gx, gy, T["ICE_ROCK"], solid=True)
+                    elif r < 0.18:
+                        set_tile(gx, gy, T["SNOW_2"], solid=False)
+                    else:
+                        set_tile(gx, gy, T["SNOW_0"] if r < 0.6 else T["SNOW_1"], solid=False)
+                elif rid == 2:  # Crimson Mist Cliff
+                    if is_edge or (dy_c > 15 and dx_c > 18 and r < 0.35):
+                        set_tile(gx, gy, T["CLIFF_WALL"], solid=True)
+                    elif r < 0.07 and dx_c > 13:
+                        set_tile(gx, gy, T["RED_MIST_0"], solid=False)
+                    else:
+                        set_tile(gx, gy, T["CLIFF_GROUND_0"] if r < 0.65 else T["CLIFF_GROUND_1"], solid=False)
+                elif rid == 3:  # Arcane Cavern
+                    if is_edge or lx < 3 or lx > rw - 4 or ly < 3 or ly > rh - 4:
+                        set_tile(gx, gy, T["CAVE_WALL"], solid=True)
+                    elif (dx_c in (7, 8) and dy_c in (6, 7)) or (r < 0.04 and dx_c > 14 and dy_c > 11):
+                        set_tile(gx, gy, T["MANA_CRYSTAL_0"], solid=True)
+                    else:
+                        set_tile(gx, gy, T["CAVE_FLOOR_0"] if (gx + gy) % 3 else T["CAVE_FLOOR_1"], solid=False)
+                elif rid == 4:  # Mist Lake & Wind Isle
+                    dist_el = ((dx_c / 19.0) ** 2 + (dy_c / 14.0) ** 2)
+                    if dist_el > 1.35:
+                        set_tile(gx, gy, T["LAKE_WATER_0"] if r > 0.08 else T["REED_WATER"], solid=True)
+                    elif dist_el > 1.05:
+                        set_tile(gx, gy, T["SAND_SHORE"], solid=False)
+                    else:
+                        set_tile(gx, gy, T["LAKE_GRASS_0"] if r < 0.7 else T["LAKE_GRASS_1"], solid=False)
+                elif rid == 5:  # Deserted Isle Fort
+                    if lx < 3 or ly < 3 or lx > rw - 4 or ly > rh - 4:
+                        set_tile(gx, gy, T["SEA_WAVE_0"], solid=True)
+                    elif lx == 4 or ly == 4 or lx == rw - 5 or ly == rh - 5:
+                        set_tile(gx, gy, T["FORT_WALL"], solid=True)
+                    else:
+                        set_tile(gx, gy, T["FORT_STONE_0"] if (gx + gy) % 2 == 0 else T["FORT_STONE_1"], solid=False)
+                elif rid == 6:  # Lucian's Red Glass Court
+                    if is_edge:
+                        set_tile(gx, gy, T["COURT_WALL"], solid=True)
+                    elif dx_c <= 2 or dy_c <= 2:
+                        set_tile(gx, gy, T["RUBY_CARPET"], solid=False)
+                    elif dx_c in (8, 16) and dy_c in (6, 13):
+                        set_tile(gx, gy, T["RUBY_PILLAR_BASE"], solid=True)
+                        add_high_overlay(gx, gy - 1, T["RUBY_PILLAR_TOP"])
+                    elif (dx_c + dy_c) % 11 == 0:
+                        set_tile(gx, gy, T["GLASS_GLOW_0"], solid=False)
+                    else:
+                        set_tile(gx, gy, T["COURT_MARBLE_0"] if (gx + gy) % 2 == 0 else T["COURT_MARBLE_1"], solid=False)
+                elif rid == 7:  # Black Marsh
+                    if is_edge:
+                        set_tile(gx, gy, T["DEAD_TREE_TRUNK"], solid=True)
+                        add_high_overlay(gx, gy - 1, T["DEAD_TREE_TOP"])
+                    elif (math.sin(gx * 0.25) + math.cos(gy * 0.3)) > 0.85 and dx_c > 12 and dy_c > 10:
+                        set_tile(gx, gy, T["BOG_WATER_0"], solid=True)
+                    else:
+                        set_tile(gx, gy, T["MARSH_MUD_0"] if r < 0.6 else T["MARSH_MUD_1"], solid=False)
+                elif rid == 8:  # Final Citadel
+                    if is_edge:
+                        set_tile(gx, gy, T["CITADEL_WALL"], solid=True)
+                    elif (dx_c > 17 and dy_c > 12):
+                        set_tile(gx, gy, T["ABYSS_RIFT_0"], solid=True)
+                    elif dx_c <= 1 or dy_c <= 1:
+                        set_tile(gx, gy, T["STAR_RUNE_0"], solid=False)
+                    else:
+                        set_tile(gx, gy, T["CITADEL_FLOOR_0"] if (gx + gy) % 2 == 0 else T["CITADEL_FLOOR_1"], solid=False)
+
+        # Carve organic main trails across the region connecting cardinal gate entries & center
+        trail = TRAIL_BY_REGION[rid]
+        carve_winding_path((rx + 2, rcy), (rx + rw - 3, rcy), trail, width_rad=1, amp=1.8, phase=rid * 0.5)
+        carve_winding_path((rcx, ry + 2), (rcx, ry + rh - 3), trail, width_rad=1, amp=1.6, phase=rid * 0.9)
+
+    # Training fence around Kadan's Yard with clear cardinal openings
+    for fx in range(24, 41):
+        for fy in (113, 127):
+            if abs(fx - 32) > 2:
+                set_tile(fx, fy, T["WOOD_FENCE"], solid=True)
+    for fy in range(114, 127):
+        for fx in (24, 40):
+            if abs(fy - 120) > 2:
+                set_tile(fx, fy, T["WOOD_FENCE"], solid=True)
+
+    # Outer 2-tile continent rock border
     for x in range(W):
         for y in (0, 1, H - 2, H - 1):
-            set_tile(x, y, 4, solid=True)
+            set_tile(x, y, T["VOID_ROCK"], solid=True)
     for y in range(H):
         for x in (0, 1, W - 2, W - 1):
-            set_tile(x, y, 4, solid=True)
+            set_tile(x, y, T["VOID_ROCK"], solid=True)
+
+    # 2. Carve Gates & ensure paths into both neighbor regions
+    for gi, g in enumerate(GATES):
+        for gx, gy in g["tiles"]:
+            set_tile(gx, gy, T["GATE_STONE"], solid=False)
+        xs = [t[0] for t in g["tiles"]]
+        ys = [t[1] for t in g["tiles"]]
+        g_center = ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+        for rid in (g["fromRegion"], g["toRegion"]):
+            reg = REGIONS[rid]
+            rcx, rcy = reg["x"] + reg["w"] // 2, reg["y"] + reg["h"] // 2
+            carve_winding_path(g_center, (rcx, rcy), TRAIL_BY_REGION[rid], width_rad=1, amp=1.4, phase=gi * 0.8)
+
+    # 3. Guarantee every stage worldPos (+ 5x5 clearing) is walkable and connected to its region center
+    for sx, sy in STAGE_WORLD_SPOTS:
+        reg = next(r for r in REGIONS if r["x"] <= sx < r["x"] + r["w"] and r["y"] <= sy < r["y"] + r["h"])
+        rid = reg["id"]
+        rcx, rcy = reg["x"] + reg["w"] // 2, reg["y"] + reg["h"] // 2
+        trail = TRAIL_BY_REGION[rid]
+        carve_winding_path((rcx, rcy), (sx, sy), trail, width_rad=1, amp=1.0, phase=0.3)
+        for oy in range(-2, 3):
+            for ox in range(-2, 3):
+                tx, ty = sx + ox, sy + oy
+                if reg["x"] < tx < reg["x"] + reg["w"] - 1 and reg["y"] < ty < reg["y"] + reg["h"] - 1:
+                    if idx(tx, ty) in collisions_set:
+                        set_tile(tx, ty, trail, solid=False)
 
     # Helper to compute walkable connected components inside a region
     def region_walkable_components(reg: dict) -> list[list[tuple[int, int]]]:
@@ -183,91 +341,10 @@ def main() -> None:
         comps.sort(key=len, reverse=True)
         return comps
 
-    def carve_winding_path(
-        p0: tuple[int, int],
-        p1: tuple[int, int],
-        trail_tile: int,
-        width_rad: int = 1,
-        amp: float = 2.4,
-        phase: float = 0.0,
-    ) -> None:
-        x0, y0 = p0
-        x1, y1 = p1
-        dist = max(1, int(math.hypot(x1 - x0, y1 - y0)))
-        steps = dist * 2 + 4
-        dx_tot, dy_tot = x1 - x0, y1 - y0
-        norm = max(1e-5, math.hypot(dx_tot, dy_tot))
-        px, py = -dy_tot / norm, dx_tot / norm
-        for s in range(steps + 1):
-            t = s / steps
-            wobble = math.sin(t * math.pi * 2.0 + phase) * amp * math.sin(t * math.pi)
-            cx = int(round(x0 + dx_tot * t + px * wobble))
-            cy = int(round(y0 + dy_tot * t + py * wobble))
-            for oy in range(-width_rad, width_rad + 1):
-                for ox in range(-width_rad, width_rad + 1):
-                    tx, ty = cx + ox, cy + oy
-                    if 2 <= tx < W - 2 and 2 <= ty < H - 2:
-                        if idx(tx, ty) in collisions_set:
-                            set_tile(tx, ty, trail_tile, solid=False)
-
-    # 2. Internally stitch any sub-caverns / isolated clearings (len >= 16) within each region
     region_main_comps: dict[int, list[tuple[int, int]]] = {}
-    for reg in REGIONS:
-        rid = reg["id"]
-        trail = REGION_SLICES[rid]["trail"]
-        comps = region_walkable_components(reg)
-        if not comps:
-            raise RuntimeError(f"Region {rid} has zero walkable tiles!")
-        main_comp = comps[0]
-        # Keep Region 3 as its authentic hand-crafted main cavern (seal disconnected tiny corner pockets)
-        if rid == 3:
-            for sub in comps[1:]:
-                for sx, sy in sub:
-                    set_tile(sx, sy, 4, solid=True)
-            comps = region_walkable_components(reg)
-            region_main_comps[rid] = comps[0]
-            continue
-        main_set = set(main_comp)
-        for sub in comps[1:]:
-            if len(sub) < 16:
-                continue
-            # Connect closest pair between sub and main_set
-            best_pair = None
-            best_d = 10**9
-            for sx, sy in sub[::max(1, len(sub) // 25)]:
-                for mx, my in main_comp[::max(1, len(main_comp) // 60)]:
-                    d = abs(sx - mx) + abs(sy - my)
-                    if d < best_d:
-                        best_d = d
-                        best_pair = ((sx, sy), (mx, my))
-            if best_pair:
-                carve_winding_path(best_pair[0], best_pair[1], trail, width_rad=1, amp=1.8, phase=rid * 0.7)
-        comps = region_walkable_components(reg)
-        region_main_comps[rid] = comps[0]
-
-    # 3. Carve gates and gently winding organic footpaths linking each gate into neighbor regions
-    for gi, g in enumerate(GATES):
-        for gx, gy in g["tiles"]:
-            r_from = g["fromRegion"]
-            trail_tile = REGION_SLICES[r_from]["trail"]
-            set_tile(gx, gy, trail_tile, solid=False)
-
-        xs = [t[0] for t in g["tiles"]]
-        ys = [t[1] for t in g["tiles"]]
-        g_center = ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
-
-        for rid in (g["fromRegion"], g["toRegion"]):
-            trail_tile = REGION_SLICES[rid]["trail"]
-            pts = region_main_comps[rid]
-            target = min(pts, key=lambda p: (p[0] - g_center[0]) ** 2 + (p[1] - g_center[1]) ** 2)
-            # Carve entrance mouth on gate edge first, then wind softly into natural ground
-            carve_winding_path(g_center, target, trail_tile, width_rad=1, amp=2.2, phase=gi * 1.1)
-
-    # Recompute main walkable component per region after gate carving
     for reg in REGIONS:
         region_main_comps[reg["id"]] = region_walkable_components(reg)[0]
 
-    # Build nearest walkable helper restricted to main_comp
     def nearest_in_region(rid: int, tx: int, ty: int, avoid: set[tuple[int, int]] | None = None, min_sep: int = 0) -> tuple[int, int]:
         pts = region_main_comps[rid]
         ordered = sorted(pts, key=lambda p: (p[0] - tx) ** 2 + (p[1] - ty) ** 2)
@@ -278,34 +355,32 @@ def main() -> None:
                 return (px, py)
         return ordered[0]
 
-    # 4. Waypoints (center/plaza walkable point per region)
+    # 4. Waypoints
     waypoints = []
     waypoint_coords: dict[int, tuple[int, int]] = {}
     for reg in REGIONS:
         rid = reg["id"]
-        rcx = reg["x"] + reg["w"] // 2
-        rcy = reg["y"] + reg["h"] // 2
+        rcx, rcy = reg["x"] + reg["w"] // 2, reg["y"] + reg["h"] // 2
         wx, wy = nearest_in_region(rid, rcx, rcy)
         waypoint_coords[rid] = (wx, wy)
         waypoints.append({"id": f"wp-reg-{rid}", "regionId": rid, "x": wx, "y": wy})
 
-    # 5. Biome-matched CC0 Pixel-Buildings landmarks on naturally open walkable clearings
-    # (Region 3 Cave stays pure underground cavern with no outdoor houses!)
+    # 5. Landmark Buildings (all 21 SNSHero buildings + windmill + petals)
     building_candidates = {
-        0: [("ch4_lakehut", 0.50), ("windmill_marker", 0.0)],
-        1: [("ch0_cabin", 0.48), ("ch0_cottage", 0.50), ("ch1_inn", 0.48)],
-        2: [("ch2_keep", 0.50), ("ch2_tower", 0.48)],
-        3: [],  # Pure dungeon cave!
-        4: [("ch4_lakehut", 0.50), ("ch4_ferry", 0.48)],
-        5: [("ch5_fort", 0.48), ("ch5_castellum", 0.48)],
-        6: [("ch6_court", 0.48), ("ch6_palace", 0.46)],
-        7: [("ch7_marshhut", 0.48), ("ch7_temple", 0.48)],
-        8: [("ch8_portal", 0.48)],
+        0: [("ch0_cabin", 0.92), ("ch0_cottage", 0.90), ("ch0_barn", 0.92), ("windmill_marker", 0.0)],
+        1: [("ch1_shrine", 0.92), ("ch1_inn", 0.90), ("ch1_smithy", 0.90)],
+        2: [("ch2_keep", 0.92), ("ch2_tower", 0.90)],
+        3: [("ch3_grotto", 0.92), ("ch3_hall", 0.90)],
+        4: [("ch4_lakehut", 0.92), ("ch4_isle", 0.92), ("ch4_ferry", 0.90)],
+        5: [("ch5_fort", 0.92), ("ch5_castellum", 0.90)],
+        6: [("ch6_court", 0.95), ("ch6_palace", 0.92)],
+        7: [("ch7_marshhut", 0.90), ("ch7_temple", 0.92)],
+        8: [("ch8_citadel", 0.95), ("ch8_portal", 0.92)],
     }
 
     landmarks: list[dict] = []
     props: list[dict] = []
-    occupied_features: set[tuple[int, int]] = set(waypoint_coords.values())
+    occupied_features: set[tuple[int, int]] = set(waypoint_coords.values()) | set(STAGE_WORLD_SPOTS)
 
     for reg in REGIONS:
         rid = reg["id"]
@@ -315,36 +390,36 @@ def main() -> None:
 
         for bkey, scale in building_candidates.get(rid, []):
             if bkey == "windmill_marker":
-                # Windmill on clear grass near player view in Region 0
                 candidates = [
                     p for p in region_main_comps[rid]
-                    if 5 <= abs(p[0] - wx) + abs(p[1] - wy) <= 15
-                    and all((p[0] + dx, p[1] + dy) in main_set for dx in range(-1, 3) for dy in range(-1, 3))
+                    if 7 <= abs(p[0] - wx) + abs(p[1] - wy) <= 18
+                    and all((p[0] + dx, p[1] + dy) in main_set for dx in range(-2, 3) for dy in range(-2, 3))
+                    and all(abs(p[0] - sx) > 5 or abs(p[1] - sy) > 5 for sx, sy in STAGE_WORLD_SPOTS)
                 ]
                 if candidates:
                     px, py = candidates[len(candidates) // 3]
-                    props.append({"key": "windmill", "regionId": rid, "x": px, "y": py, "scaleTiles": 3.8})
+                    props.append({"key": "windmill", "regionId": rid, "x": px, "y": py, "scaleTiles": 3.5})
                     collisions_set.add(idx(px, py))
                     occupied_features.add((px, py))
                 continue
 
             bm = bmeta[bkey]
-            wt = max(3.4, (bm["w"] * scale) / 16.0)
-            ht = max(3.4, (bm["h"] * scale) / 16.0)
+            wt = max(3.6, (bm["w"] * scale) / 16.0)
+            ht = max(3.6, (bm["h"] * scale) / 16.0)
             fw, fh = int(round(wt)), int(round(ht))
 
-            # Find open clearing inside region avoiding waypoints and existing buildings
             placed = False
-            for py in range(ry + 3, ry + rh - fh - 3, 2):
+            for py in range(ry + 4, ry + rh - fh - 4, 2):
                 if placed:
                     break
-                for px in range(rx + 3, rx + rw - fw - 3, 2):
-                    if abs(px - wx) < 6 and abs(py - wy) < 6:
+                for px in range(rx + 4, rx + rw - fw - 4, 2):
+                    if abs(px + fw / 2 - wx) < 8 and abs(py + fh / 2 - wy) < 8:
                         continue
-                    if any(abs(px - lm["x"]) < 8 and abs(py - lm["y"]) < 7 for lm in landmarks if lm["regionId"] == rid):
+                    if any(px - 2 <= sx <= px + fw + 2 and py - 2 <= sy <= py + fh + 2 for sx, sy in STAGE_WORLD_SPOTS):
                         continue
-                    # Ensure entire clearing is walkable (so we never cover BQ houses/cliffs)
-                    if all((px + cx, py + cy) in main_set for cx in range(-1, fw + 1) for cy in range(-1, fh + 1)):
+                    if any(abs(px - lm["x"]) < 9 and abs(py - lm["y"]) < 8 for lm in landmarks if lm["regionId"] == rid):
+                        continue
+                    if all((px + cx, py + cy) in main_set for cx in range(-1, fw + 2) for cy in range(-1, fh + 2)):
                         landmarks.append({
                             "key": bkey,
                             "regionId": rid,
@@ -360,16 +435,20 @@ def main() -> None:
                         placed = True
                         break
 
-    # Recompute main walkable comp after landmark footprints
+        # Scatter decorative blossom petals on open grass in Region 0 & 4
+        if rid in (0, 4):
+            for _ in range(6):
+                pt = rng.choice(region_main_comps[rid])
+                props.append({"key": "petals", "regionId": rid, "x": pt[0], "y": pt[1], "scaleTiles": 1.6})
+
     for reg in REGIONS:
         region_main_comps[reg["id"]] = region_walkable_components(reg)[0]
 
-    # 6. Place World Chests (27), Field Elites (18), and 108 Roaming Field Mobs
+    # 6. World Chests (27), Field Elites (18), Roaming Mobs (108)
     world_chests = []
     for reg in REGIONS:
         rid = reg["id"]
-        rcx = reg["x"] + reg["w"] // 2
-        rcy = reg["y"] + reg["h"] // 2
+        rcx, rcy = reg["x"] + reg["w"] // 2, reg["y"] + reg["h"] // 2
         for ci, (ox, oy) in enumerate(CHEST_OFFSETS):
             cx, cy = nearest_in_region(rid, rcx + ox, rcy + oy, occupied_features, min_sep=4)
             occupied_features.add((cx, cy))
@@ -421,32 +500,19 @@ def main() -> None:
                 "mobKind": kinds[placed % len(kinds)],
             })
             placed += 1
-        # Fallback if a sparse cave had fewer wide-spaced slots
-        while placed < 12:
-            px, py = nearest_in_region(rid, wx + rng.randint(-18, 18), wy + rng.randint(-12, 12), occupied_features, min_sep=2)
-            occupied_features.add((px, py))
-            roaming_mobs.append({
-                "id": f"roam-{rid}-{placed}",
-                "regionId": rid,
-                "x": px,
-                "y": py,
-                "mobKind": kinds[placed % len(kinds)],
-            })
-            placed += 1
 
-    # 7. Layer rich extra cordon-sprites trees & street lamps on non-blocking scenic spots
+    # 7. Biome Props (trees & street lamps)
     tree_palette_by_region = {
         0: ["birch", "willow", "pine", "street_lamp"],
         1: ["snowy_pine1", "snowy_pine2", "birch", "street_lamp"],
         2: ["pine", "street_lamp"],
-        3: [],  # Cave uses authentic BQ torches, mushrooms & stalagmites!
+        3: [],
         4: ["palm_tree", "willow", "street_lamp"],
         5: ["palm_tree", "pine", "street_lamp"],
-        6: [],  # Red Glass Court uses obsidian cliffs & native lava/torches
+        6: [],
         7: ["willow", "pine"],
-        8: [],  # Boss Citadel uses authentic lava moats, skulls & bones (no park lampposts)
+        8: [],
     }
-
     for reg in REGIONS:
         rid = reg["id"]
         palette = tree_palette_by_region[rid]
@@ -455,15 +521,14 @@ def main() -> None:
         pts = list(region_main_comps[rid])
         rng.shuffle(pts)
         main_set = set(pts)
-        target_cnt = 18 if rid in (0, 1, 4, 7) else 10
+        target_cnt = 16 if rid in (0, 1, 4, 7) else 8
         placed = 0
         for px, py in pts:
             if placed >= target_cnt:
                 break
             if any(abs(px - ox) + abs(py - oy) < 4 for ox, oy in occupied_features):
                 continue
-            # Ensure placing 1 tree/lamp doesn't pinch any 1-tile bottleneck (keep 4-neighbor open)
-            if sum(1 for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)) if (px+dx, py+dy) in main_set) < 4:
+            if sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (px + dx, py + dy) in main_set) < 4:
                 continue
             if any(lm["x"] - 1 <= px <= lm["x"] + lm["wTiles"] + 1 and lm["y"] - 1 <= py <= lm["y"] + lm["hTiles"] + 1 for lm in landmarks if lm["regionId"] == rid):
                 continue
@@ -474,7 +539,7 @@ def main() -> None:
             occupied_features.add((px, py))
             placed += 1
 
-    # 8. Final continent-wide BFS reachability verification from Region 0 waypoint
+    # 8. Continent-wide BFS reachability verification
     start_pt = waypoint_coords[0]
     q = deque([start_pt])
     visited = {start_pt}
@@ -488,7 +553,9 @@ def main() -> None:
                     q.append((nx, ny))
 
     for wp in waypoints:
-        assert (wp["x"], wp["y"]) in visited, f"Waypoint {wp['id']} {(wp['x'], wp['y'])} unreachable!"
+        assert (wp["x"], wp["y"]) in visited, f"Waypoint {wp['id']} unreachable!"
+    for sx, sy in STAGE_WORLD_SPOTS:
+        assert (sx, sy) in visited, f"Stage worldPos {(sx, sy)} unreachable!"
     for fe in field_elites:
         assert (fe["x"], fe["y"]) in visited, f"Elite {fe['id']} unreachable!"
     for ch in world_chests:
@@ -501,8 +568,8 @@ def main() -> None:
         "height": H,
         "tilesize": 16,
         "collisions": sorted(collisions_set),
-        "high": wc.get("high", []),
-        "animated": wc.get("animated", {}),
+        "high": manifest["high"],
+        "animated": manifest["animated"],
         "data": data,
         "regions": REGIONS,
         "gates": GATES,
@@ -515,7 +582,7 @@ def main() -> None:
     }
     MAP_OUT.write_text(json.dumps(world_json), "utf-8")
     print(
-        f"Generated {MAP_OUT}: {W}x{H}, {len(landmarks)} landmarks, {len(props)} props/trees/lamps, "
+        f"Generated {MAP_OUT}: {W}x{H}, {len(landmarks)} landmarks, {len(props)} props, "
         f"{len(roaming_mobs)} roaming mobs, {len(field_elites)} elites, {len(world_chests)} chests. "
         f"Reachable continent tiles: {len(visited)}"
     )

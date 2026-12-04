@@ -6,9 +6,28 @@ interface QuestSpriteIconProps {
   title?: string;
 }
 
+const NPC_SPRITES = new Set([
+  'guard',
+  'king',
+  'villagegirl',
+  'villager',
+  'coder',
+  'scientist',
+  'priest',
+  'rick',
+  'nyan',
+  'sorcerer',
+  'agent',
+  'octocat',
+  'beachnpc',
+  'forestnpc',
+  'desertnpc',
+  'lavanpc',
+]);
+
 /**
  * Renders either a direct image URL (starting with '/') with crisp pixel rendering
- * OR Frame 0 of a horizontal BrowserQuest spritesheet.
+ * OR Frame 0 (idle_down) of an SNSHero pixel spritesheet / item icon strip.
  */
 export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
   sprite,
@@ -27,6 +46,11 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
     );
   }
 
+  const isItem = sprite.startsWith('item-');
+  const folder = isItem ? 'items' : 'sprites';
+  const bgSize = isItem ? 'auto 100%' : NPC_SPRITES.has(sprite) ? '400% 400%' : '500% 900%';
+  const bgPos = isItem || NPC_SPRITES.has(sprite) ? '0 0' : '0 100%';
+
   return (
     <div
       role="img"
@@ -35,9 +59,9 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
       data-testid={`quest-sprite-${sprite}`}
       className={`quest-pixel shrink-0 bg-no-repeat ${className}`}
       style={{
-        backgroundImage: `url('/quest-assets/img/1/${sprite}.png')`,
-        backgroundSize: 'auto 100%',
-        backgroundPosition: '0 0',
+        backgroundImage: `url('/quest-assets/snshero/${folder}/${sprite}.png')`,
+        backgroundSize: bgSize,
+        backgroundPosition: bgPos,
       }}
     />
   );
@@ -51,7 +75,7 @@ interface QuestNpcBustProps {
 
 /**
  * Renders high-resolution SNSHero upper-body/cutout portrait when `imageUrl` is provided,
- * falling back to Frame 0 pixel crop for legacy BrowserQuest NPC sprites.
+ * falling back to Frame 0 pixel crop for SNSHero NPC sprites.
  */
 export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, title }) => {
   if (imageUrl) {
@@ -66,6 +90,8 @@ export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, ti
     );
   }
 
+  const isNpc = NPC_SPRITES.has(sprite);
+
   return (
     <div
       role="img"
@@ -74,9 +100,9 @@ export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, ti
       data-testid={`quest-npc-bust-sprite-${sprite}`}
       className="quest-pixel pointer-events-none absolute left-[-19%] top-[4%] h-[138%] w-[138%] bg-no-repeat"
       style={{
-        backgroundImage: `url('/quest-assets/img/1/${sprite}.png')`,
-        backgroundSize: 'auto 100%',
-        backgroundPosition: '0 0',
+        backgroundImage: `url('/quest-assets/snshero/sprites/${sprite}.png')`,
+        backgroundSize: isNpc ? '400% 400%' : '500% 900%',
+        backgroundPosition: isNpc ? '0 0' : '0 100%',
       }}
     />
   );

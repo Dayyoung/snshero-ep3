@@ -27,7 +27,7 @@
   background-color: #3f2412;
   background-image:
     radial-gradient(ellipse at center, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.58) 100%),
-    url('/quest-assets/img/1/wood.png');
+    url('/quest-assets/snshero/ui/wood_plank.png');
   background-repeat: no-repeat, repeat;
   background-size: cover, 128px 128px;
   image-rendering: pixelated;
