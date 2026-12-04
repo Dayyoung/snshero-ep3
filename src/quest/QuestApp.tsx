@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, BookOpen, Bot, Heart, Info, RotateCcw, Skull, Users, Volume2, VolumeX } from 'lucide-react';
+import { Award, BookOpen, Bot, Heart, Info, RotateCcw, Skull, Swords, Users, Volume2, VolumeX } from 'lucide-react';
 import { loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import { FloatingJoystick } from './components/FloatingJoystick';
+import { OnlinePlayersModal, PkChallengeModal } from './components/OnlinePlayersModal';
 import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverlay';
 import {
   CampaignMapModal,
@@ -36,7 +37,7 @@ export const QuestApp: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
-  const [activeModal, setActiveModal] = useState<'relics' | 'campaign' | 'license' | null>(null);
+  const [activeModal, setActiveModal] = useState<'relics' | 'campaign' | 'license' | 'online' | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<BrowserQuestEngine | null>(null);
@@ -241,11 +242,17 @@ export const QuestApp: React.FC = () => {
     setActiveModal('campaign');
   }, []);
 
-  const handleWarpToRandomPeer = useCallback(() => {
-    const res = engineRef.current?.teleportToRandomPeer();
+  const handleMoveToPeer = useCallback((peerId: string) => {
+    const res = engineRef.current?.teleportToPeer(peerId);
     if (res?.ok) {
       setAutoPlay(true);
     }
+    setActiveModal(null);
+  }, []);
+
+  const handleChallengePeer = useCallback((peerId: string) => {
+    engineRef.current?.sendPkChallenge(peerId);
+    setActiveModal(null);
   }, []);
 
   // Auto-revive after 2.5s during AUTO play
@@ -565,21 +572,21 @@ export const QuestApp: React.FC = () => {
                 )}
               </div>
 
-              {/* Top Center Online Adventurers Counter & Random Co-op Warp Button */}
+              {/* Top Center Online Adventurers Counter & List Trigger Button */}
               <div className="pointer-events-none order-3 flex w-full justify-center sm:order-2 sm:w-auto sm:shrink-0">
                 <button
                   type="button"
                   data-testid="quest-online-warp-btn"
-                  onClick={handleWarpToRandomPeer}
+                  onClick={() => setActiveModal('online')}
                   title={
                     lang === 'ko'
-                      ? '클릭 시 접속 중인 다른 모험가에게 순간이동해 같은 퀘스트에서 자동 협동 전투를 시작합니다'
-                      : 'Click to teleport to a random online adventurer and fight the same quest in AUTO mode'
+                      ? '클릭 시 접속 중인 모험가 목록을 열고 함께 사냥(이동) 또는 PK(전투)를 신청할 수 있습니다'
+                      : 'Click to view online adventurers to hunt together or challenge to a PK duel'
                   }
                   aria-label={
                     lang === 'ko'
-                      ? `현재 접속 ${hud.coopCount}명 · 클릭해 랜덤 순간이동`
-                      : `${hud.coopCount} online · click to warp to random player`
+                      ? `현재 접속 ${hud.coopCount}명 · 클릭해 모험가 목록 열기`
+                      : `${hud.coopCount} online · click to open adventurers list`
                   }
                   className="bq-btn-stone pointer-events-auto flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-extrabold"
                 >
@@ -598,7 +605,7 @@ export const QuestApp: React.FC = () => {
                   </span>
                   {hud.coopCount > 1 && (
                     <span className="text-[11px] font-black text-sky-300">
-                      {lang === 'ko' ? '· 랜덤 합류' : '· Random Warp'}
+                      {lang === 'ko' ? '· 목록' : '· List'}
                     </span>
                   )}
                 </button>
@@ -668,6 +675,47 @@ export const QuestApp: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* Active PK Duel Banner */}
+            {hud.activePkDuel && (
+              <div
+                data-testid="quest-pk-hud-bar"
+                className="bq-stone-hud pointer-events-auto mx-auto flex w-full max-w-sm items-center gap-2 border border-red-500/70 px-2.5 py-1.5"
+              >
+                <span className="inline-flex items-center gap-1 rounded bg-red-700 px-1.5 py-0.5 text-[9px] font-black text-white">
+                  <Swords className="h-3 w-3" />
+                  PK
+                </span>
+                <span className="max-w-[100px] truncate text-[11px] font-extrabold text-rose-300">
+                  {hud.activePkDuel.opponentName}
+                </span>
+                <div className="bq-hp-track h-2.5 flex-1 overflow-hidden">
+                  <div
+                    className="bq-hp-fill h-full transition-all duration-150"
+                    style={{
+                      width: `${Math.max(
+                        0,
+                        Math.min(
+                          100,
+                          (hud.activePkDuel.opponentHp / Math.max(1, hud.activePkDuel.opponentMaxHp)) * 100,
+                        ),
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <span className="bq-text-white shrink-0 text-[10px] font-extrabold tabular-nums">
+                  {hud.activePkDuel.opponentHp}
+                </span>
+                <button
+                  type="button"
+                  data-testid="quest-pk-forfeit-btn"
+                  onClick={() => engineRef.current?.forfeitPkDuel()}
+                  className="bq-btn-stone flex min-h-[28px] items-center px-2 text-[10px] font-bold text-stone-200"
+                >
+                  {lang === 'ko' ? '기권' : 'Forfeit'}
+                </button>
+              </div>
+            )}
 
             {/* Active Boss HP Bar */}
             {hud.activeBoss && (
@@ -844,6 +892,26 @@ export const QuestApp: React.FC = () => {
           onSelectStage={handleSelectStage}
           onFastTravelRegion={handleFastTravelRegion}
           onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {hud && activeModal === 'online' && (
+        <OnlinePlayersModal
+          lang={lang}
+          coopCount={hud.coopCount}
+          peers={hud.onlinePeers}
+          onMoveToPeer={handleMoveToPeer}
+          onChallengePeer={handleChallengePeer}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {hud && hud.incomingPkChallenge && (
+        <PkChallengeModal
+          lang={lang}
+          challenge={hud.incomingPkChallenge}
+          onAccept={() => engineRef.current?.acceptPkChallenge()}
+          onDecline={() => engineRef.current?.declinePkChallenge('manual')}
         />
       )}
 

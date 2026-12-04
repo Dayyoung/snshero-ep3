@@ -44,6 +44,7 @@ import type {
   FloatingText,
   GroundItem,
   HudSnapshot,
+  IncomingPkChallenge,
   ItemKind,
   Orientation,
   PlayerBlessings,
@@ -162,6 +163,21 @@ export class BrowserQuestEngine {
   private peers = new Map<string, CharacterActor>();
   private aiPlayers: CharacterActor[] = [];
   private followAllyId: string | null = null;
+  private incomingPkChallenge: IncomingPkChallenge | null = null;
+  private pendingOutgoingPk: {
+    duelId: string;
+    targetPeerId: string;
+    targetName: string;
+    expiresAt: number;
+  } | null = null;
+  private activePkDuel: {
+    duelId: string;
+    opponentPeerId: string;
+    opponentName: string;
+    startedAt: number;
+    expiresAt: number;
+  } | null = null;
+  private lastPkAttackAt = 0;
   private items: GroundItem[] = [];
   private chests: ChestEntity[] = [];
   private activeVfxs: ActiveSkillVfx[] = [];
@@ -330,6 +346,16 @@ export class BrowserQuestEngine {
           this.broadcastSelfState(true);
         }
       },
+      onPkChallenge: (duelId, challengerPeerId, challengerName, challengerStageId) =>
+        this.handlePkChallenge(duelId, challengerPeerId, challengerName, challengerStageId),
+      onPkAccept: (duelId, acceptorPeerId, acceptorName, acceptorStageId, x, y) =>
+        this.handlePkAccept(duelId, acceptorPeerId, acceptorName, acceptorStageId, x, y),
+      onPkDecline: (duelId, declinerPeerId, declinerName, reason) =>
+        this.handlePkDecline(duelId, declinerPeerId, declinerName, reason),
+      onPkHit: (duelId, attackerPeerId, damage, attackerName) =>
+        this.handlePkHit(duelId, attackerPeerId, damage, attackerName),
+      onPkFinish: (duelId, winnerPeerId, winnerName, loserPeerId, loserName) =>
+        this.handlePkFinish(duelId, winnerPeerId, winnerName, loserPeerId, loserName),
       onTransportChange: (state) => {
         this.coopTransport = state;
         if (state === 'LIVE_GLOBAL' && this.started && this.player) {
@@ -1221,19 +1247,20 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
-  public teleportToRandomPeer(): { ok: boolean; peerName?: string; stageId?: number } {
-    const candidates = Array.from(this.peers.values());
-    if (candidates.length === 0) {
+  public teleportToPeer(peerId: string): { ok: boolean; peerName?: string; stageId?: number } {
+    const target =
+      this.peers.get(peerId) ||
+      Array.from(this.peers.values()).find((p) => p.id === peerId || p.peerId === peerId);
+    if (!target) {
       this.showToast(
         this.lang === 'ko'
-          ? '현재 다른 접속 중인 모험가가 없습니다.'
-          : 'No other adventurers online right now.',
+          ? '선택한 모험가가 오프라인 상태입니다.'
+          : 'Selected adventurer is offline.',
       );
       this.emitHud();
       return { ok: false };
     }
 
-    const target = candidates[Math.floor(Math.random() * candidates.length)];
     const targetStage =
       typeof target.stageId === 'number' ? target.stageId : this.currentStageDef.episode;
 
@@ -1281,12 +1308,154 @@ export class BrowserQuestEngine {
     this.audio.playPlink('gate_open', 0.55);
     this.showToast(
       this.lang === 'ko'
-        ? `${target.name}님(EP ${this.currentStageDef.episode})에게 순간이동! 자동 협동 전투 시작!`
-        : `Warped to ${target.name} (EP ${this.currentStageDef.episode})! Co-op AUTO battle started!`,
+        ? `${target.name}님(EP ${this.currentStageDef.episode})에게 이동! 함께 자동 사냥 시작!`
+        : `Warped to ${target.name} (EP ${this.currentStageDef.episode})! Co-op AUTO hunt started!`,
     );
     this.persistSave(true);
     this.emitHud();
     return { ok: true, peerName: target.name, stageId: this.currentStageDef.episode };
+  }
+
+  public teleportToRandomPeer(): { ok: boolean; peerName?: string; stageId?: number } {
+    const candidates = Array.from(this.peers.values());
+    if (candidates.length === 0) {
+      this.showToast(
+        this.lang === 'ko'
+          ? '현재 다른 접속 중인 모험가가 없습니다.'
+          : 'No other adventurers online right now.',
+      );
+      this.emitHud();
+      return { ok: false };
+    }
+    const target = candidates[Math.floor(Math.random() * candidates.length)];
+    return this.teleportToPeer(target.peerId || target.id);
+  }
+
+  public sendPkChallenge(targetPeerId: string): boolean {
+    if (this.activePkDuel) {
+      this.showToast(
+        this.lang === 'ko' ? '이미 PK 전투가 진행 중입니다.' : 'Already in a PK duel.',
+      );
+      this.emitHud();
+      return false;
+    }
+    if (this.pendingOutgoingPk && Date.now() < this.pendingOutgoingPk.expiresAt) {
+      this.showToast(
+        this.lang === 'ko' ? '상대방의 응답을 기다리는 중입니다...' : 'Waiting for opponent response...',
+      );
+      this.emitHud();
+      return false;
+    }
+    const peer = this.peers.get(targetPeerId);
+    if (!peer) {
+      this.showToast(
+        this.lang === 'ko' ? '대상을 찾을 수 없습니다.' : 'Opponent is offline.',
+      );
+      this.emitHud();
+      return false;
+    }
+
+    this.audio.unlock();
+    const now = Date.now();
+    const duelId = `pk_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    this.pendingOutgoingPk = {
+      duelId,
+      targetPeerId,
+      targetName: peer.name,
+      expiresAt: now + 4500,
+    };
+    const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
+    this.coop.sendPkChallenge(duelId, targetPeerId, myDisplayName);
+    this.audio.play('chat');
+    this.showToast(
+      this.lang === 'ko'
+        ? `⚔️ ${peer.name}님에게 PK 선전포고를 보냈습니다! (3초 대기)`
+        : `⚔️ Sent PK challenge to ${peer.name}! (3s window)`,
+    );
+    this.emitHud();
+    return true;
+  }
+
+  public acceptPkChallenge(): boolean {
+    const req = this.incomingPkChallenge;
+    if (!req) return false;
+    const now = Date.now();
+    this.incomingPkChallenge = null;
+    this.audio.unlock();
+    this.started = true;
+    this.activeChoice = null;
+    this.followAllyId = null;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.isDead = false;
+    this.player.isDyingAnim = false;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.lastPkAttackAt = 0;
+
+    this.activePkDuel = {
+      duelId: req.duelId,
+      opponentPeerId: req.challengerPeerId,
+      opponentName: req.challengerName,
+      startedAt: now,
+      expiresAt: now + 90_000,
+    };
+    this.setAutoPlay(true);
+
+    const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
+    this.coop.sendPkAccept(req.duelId, req.challengerPeerId, myDisplayName, this.player.x, this.player.y);
+    this.broadcastSelfState(true);
+    this.audio.playPlink('gate_open', 0.65);
+    this.showToast(
+      this.lang === 'ko'
+        ? `⚔️ ${req.challengerName}님과의 PK 전투 시작!`
+        : `⚔️ PK Duel started vs ${req.challengerName}!`,
+    );
+    this.emitHud();
+    return true;
+  }
+
+  public declinePkChallenge(reason: 'manual' | 'timeout' = 'manual'): void {
+    const req = this.incomingPkChallenge;
+    if (!req) return;
+    this.incomingPkChallenge = null;
+    const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
+    this.coop.sendPkDecline(req.duelId, req.challengerPeerId, myDisplayName, reason);
+    this.showToast(
+      this.lang === 'ko'
+        ? reason === 'timeout'
+          ? `3초 경과로 ${req.challengerName}님의 선전포고가 자동 거절되었습니다.`
+          : `${req.challengerName}님의 선전포고를 거절했습니다.`
+        : reason === 'timeout'
+          ? `PK challenge from ${req.challengerName} auto-declined (3s timeout).`
+          : `Declined PK challenge from ${req.challengerName}.`,
+    );
+    this.emitHud();
+  }
+
+  public forfeitPkDuel(): void {
+    const duel = this.activePkDuel;
+    if (!duel) return;
+    const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
+    this.coop.sendPkFinish(
+      duel.duelId,
+      duel.opponentPeerId,
+      duel.opponentPeerId,
+      duel.opponentName,
+      this.coop.peerId,
+      myDisplayName,
+    );
+    this.activePkDuel = null;
+    this.player.targetId = null;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.broadcastSelfState(true);
+    this.showToast(
+      this.lang === 'ko'
+        ? `PK 기권: ${duel.opponentName}님의 승리`
+        : `Forfeited PK duel: ${duel.opponentName} wins`,
+    );
+    this.emitHud();
   }
 
   private formatSessionTag(peerId: string): string {
@@ -1961,7 +2130,29 @@ export class BrowserQuestEngine {
     this.pendingChestTargetId = null;
     this.pendingNpcTargetId = null;
 
-    // 0. Real online peers & stage AI players (clicking any player joins them in AUTO play!)
+    // 0. If in PK duel and tapping opponent, attack or chase opponent
+    if (this.activePkDuel) {
+      const opp = this.peers.get(this.activePkDuel.opponentPeerId);
+      if (
+        opp &&
+        (Math.hypot(
+          px - ((opp.x + 8) * this.zoom - this.cameraX * tilePx),
+          py - ((opp.y + 4) * this.zoom - this.cameraY * tilePx),
+        ) <= Math.max(20, 14 * this.zoom) ||
+          (opp.gridX === worldX && opp.gridY === worldY))
+      ) {
+        this.tapMarker = { x: opp.gridX, y: opp.gridY, expiresAt: now + 900 };
+        this.player.targetId = opp.id;
+        if (manhattan(this.player.gridX, this.player.gridY, opp.gridX, opp.gridY) <= 2) {
+          this.performPkAttack(opp, now);
+        } else {
+          this.player.path = this.findLongPath(opp.gridX, opp.gridY);
+        }
+        return;
+      }
+    }
+
+    // 0b. Real online peers & stage AI players (clicking any player joins them in AUTO play!)
     const clickableAllies = [...Array.from(this.peers.values()), ...this.aiPlayers];
     const clickedAlly =
       clickableAllies.find((a) => {
@@ -2318,8 +2509,10 @@ export class BrowserQuestEngine {
     attacker.animFrame = 0;
     attacker.animTimer = 0;
 
-    if (target.kind === 'player' && target.invincibleUntil > now) {
-      this.pushFloatingText(target.x + 8, target.y - 6, 'IMMUNE', '#fb923c', now);
+    if (target.kind === 'player' && (target.invincibleUntil > now || this.activePkDuel !== null)) {
+      if (target.invincibleUntil > now) {
+        this.pushFloatingText(target.x + 8, target.y - 6, 'IMMUNE', '#fb923c', now);
+      }
       return;
     }
 
@@ -2765,6 +2958,249 @@ export class BrowserQuestEngine {
 
   private handlePeerLeave(peerId: string): void {
     this.peers.delete(peerId);
+    if (this.activePkDuel?.opponentPeerId === peerId) {
+      this.activePkDuel = null;
+      this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+      this.player.hp = this.player.maxHp;
+      this.showToast(
+        this.lang === 'ko' ? '상대 모험가가 접속을 종료해 PK가 종료되었습니다.' : 'PK ended: opponent disconnected.',
+      );
+      this.emitHud();
+    }
+  }
+
+  private handlePkChallenge(
+    duelId: string,
+    challengerPeerId: string,
+    challengerName: string,
+    challengerStageId: number,
+  ): void {
+    const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
+    if (this.activePkDuel || this.incomingPkChallenge) {
+      this.coop.sendPkDecline(duelId, challengerPeerId, myDisplayName, 'busy');
+      return;
+    }
+    const now = Date.now();
+    this.incomingPkChallenge = {
+      duelId,
+      challengerPeerId,
+      challengerName: this.formatRealPlayerName(challengerName, challengerPeerId),
+      challengerStageId,
+      receivedAt: now,
+      expiresAt: now + 3000,
+    };
+    this.audio.play('chat');
+    this.emitHud();
+  }
+
+  private handlePkAccept(
+    duelId: string,
+    acceptorPeerId: string,
+    acceptorName: string,
+    acceptorStageId: number,
+    x: number,
+    y: number,
+  ): void {
+    if (!this.pendingOutgoingPk || this.pendingOutgoingPk.duelId !== duelId) return;
+    this.pendingOutgoingPk = null;
+
+    const now = Date.now();
+    this.audio.unlock();
+    this.started = true;
+    this.activeChoice = null;
+    this.followAllyId = null;
+
+    if (acceptorStageId !== this.currentStageDef.episode) {
+      this.loadStage(acceptorStageId, true, false);
+      this.save.highestUnlockedStage = Math.max(
+        this.save.highestUnlockedStage,
+        this.currentStageDef.episode,
+      );
+      this.refreshGateCollisions();
+    }
+    this.storyNpcTalked = true;
+    for (const n of this.npcs) {
+      if (n.isStoryNpc) n.storyNpcTalked = true;
+    }
+
+    const tx = Math.round(x / TILE_SIZE);
+    const ty = Math.round(y / TILE_SIZE);
+    const regId = this.getRegionAt(tx, ty).id;
+    const spawn = this.findNearestWalkableTile(tx + 2, ty, [{ x: tx, y: ty }], regId);
+    this.player.gridX = spawn.x;
+    this.player.gridY = spawn.y;
+    this.player.x = spawn.x * TILE_SIZE;
+    this.player.y = spawn.y * TILE_SIZE;
+    this.player.spawnX = spawn.x;
+    this.player.spawnY = spawn.y;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.isDead = false;
+    this.player.isDyingAnim = false;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.lastPkAttackAt = 0;
+    this.resetTrailAroundPlayer();
+    this.updateCurrentRegion();
+    this.centerCameraImmediate();
+
+    const formattedName = this.formatRealPlayerName(acceptorName, acceptorPeerId);
+    this.activePkDuel = {
+      duelId,
+      opponentPeerId: acceptorPeerId,
+      opponentName: formattedName,
+      startedAt: now,
+      expiresAt: now + 90_000,
+    };
+    this.setAutoPlay(true);
+    this.broadcastSelfState(true);
+    this.audio.playPlink('gate_open', 0.65);
+    this.showToast(
+      this.lang === 'ko'
+        ? `⚔️ ${formattedName}님이 수락! PK 전투 시작!`
+        : `⚔️ ${formattedName} accepted! PK Duel started!`,
+    );
+    this.emitHud();
+  }
+
+  private handlePkDecline(
+    duelId: string,
+    declinerPeerId: string,
+    declinerName: string,
+    reason: 'manual' | 'timeout' | 'busy',
+  ): void {
+    if (!this.pendingOutgoingPk || this.pendingOutgoingPk.duelId !== duelId) return;
+    this.pendingOutgoingPk = null;
+    const formattedName = this.formatRealPlayerName(declinerName, declinerPeerId);
+    this.showToast(
+      this.lang === 'ko'
+        ? reason === 'timeout'
+          ? `${formattedName}님이 3초 내에 응답하지 않아 자동 거절되었습니다.`
+          : reason === 'busy'
+            ? `${formattedName}님이 현재 다른 PK 요청을 처리 중입니다.`
+            : `${formattedName}님이 PK 선전포고를 거절했습니다.`
+        : reason === 'timeout'
+          ? `PK challenge to ${formattedName} auto-declined (3s timeout).`
+          : reason === 'busy'
+            ? `${formattedName} is currently busy.`
+            : `${formattedName} declined your PK challenge.`,
+    );
+    this.emitHud();
+  }
+
+  private handlePkHit(
+    duelId: string,
+    attackerPeerId: string,
+    damage: number,
+    attackerName: string,
+  ): void {
+    const duel = this.activePkDuel;
+    if (!duel || duel.duelId !== duelId || duel.opponentPeerId !== attackerPeerId) return;
+
+    const now = Date.now();
+    const clamped = Math.max(1, Math.min(damage, this.player.maxHp));
+    this.player.hp = Math.max(0, this.player.hp - clamped);
+    this.player.hitFlashUntil = now + 200;
+    this.playerInCombatUntil = now + 4000;
+    this.audio.play('hurt');
+    this.pushFloatingText(this.player.x + 8, this.player.y - 8, `-${clamped} PK`, '#ef4444', now);
+
+    const peer = this.peers.get(attackerPeerId);
+    if (peer) {
+      peer.animState = 'atk';
+      peer.animFrame = 0;
+      peer.animTimer = 0;
+    }
+
+    if (this.player.hp <= 0) {
+      const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
+      const formattedWinner = this.formatRealPlayerName(attackerName, attackerPeerId);
+      this.coop.sendPkFinish(
+        duel.duelId,
+        duel.opponentPeerId,
+        duel.opponentPeerId,
+        formattedWinner,
+        this.coop.peerId,
+        myDisplayName,
+      );
+      this.activePkDuel = null;
+      this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+      this.player.hp = this.player.maxHp;
+      this.player.targetId = null;
+      this.showToast(
+        this.lang === 'ko'
+          ? `💀 PK 패배... ${formattedWinner}님에게 패배했습니다.`
+          : `💀 PK Defeat... ${formattedWinner} won the duel.`,
+      );
+    }
+
+    this.broadcastSelfState(true);
+    this.emitHud();
+  }
+
+  private handlePkFinish(
+    duelId: string,
+    winnerPeerId: string,
+    winnerName: string,
+    _loserPeerId: string,
+    _loserName: string,
+  ): void {
+    if (!this.activePkDuel || this.activePkDuel.duelId !== duelId) return;
+    const won = winnerPeerId === this.coop.peerId;
+    this.activePkDuel = null;
+    this.player.targetId = null;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    if (won) {
+      this.audio.play('achievement');
+      this.grantXp(45, Date.now());
+    }
+    this.broadcastSelfState(true);
+    this.showToast(
+      won
+        ? this.lang === 'ko'
+          ? `🏆 PK 승리! ${winnerName}님 완승! (+45 XP)`
+          : `🏆 PK Victory! (+45 XP)`
+        : this.lang === 'ko'
+          ? `💀 PK 종료: ${winnerName}님 승리`
+          : `💀 PK Duel Ended: ${winnerName} won`,
+    );
+    this.emitHud();
+  }
+
+  private performPkAttack(opponent: CharacterActor, now: number): void {
+    const duel = this.activePkDuel;
+    if (!duel || duel.opponentPeerId !== opponent.peerId) return;
+    if (now - this.lastPkAttackAt < 850) return;
+    this.lastPkAttackAt = now;
+
+    this.player.animState = 'atk';
+    this.player.animFrame = 0;
+    this.player.animTimer = 0;
+    this.player.orientation = orientationFromDelta(opponent.x - this.player.x, opponent.y - this.player.y, this.player.orientation);
+    this.playerInCombatUntil = now + 4000;
+
+    const base = calcDamage(
+      this.player.weaponLevel,
+      opponent.armorLevel,
+      Math.round(this.computePlayerAttackBonus() * 0.45),
+    );
+    const maxHitCap = Math.max(8, Math.round(Math.max(40, opponent.maxHp) * 0.2));
+    const dmg = Math.max(4, Math.min(maxHitCap, Math.round(base * (0.9 + Math.random() * 0.2))));
+    opponent.hp = Math.max(0, opponent.hp - dmg);
+    opponent.hitFlashUntil = now + 180;
+    this.audio.play('hit1');
+    this.activeVfxs.push({
+      id: this.nextId('pk-vfx'),
+      vfxId: 'kadan_slash',
+      x: opponent.x + 8,
+      y: opponent.y + 8,
+      createdAt: now,
+      durationMs: 320,
+    });
+    this.pushFloatingText(opponent.x + 8, opponent.y - 8, `-${dmg}`, '#f87171', now);
+    const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
+    this.coop.sendPkHit(duel.duelId, duel.opponentPeerId, dmg, myDisplayName);
   }
 
   // =========================================================================
@@ -2778,6 +3214,26 @@ export class BrowserQuestEngine {
     const now = Date.now();
     if (this.started) {
       this.coop.flushIncoming();
+    }
+    if (this.incomingPkChallenge && now >= this.incomingPkChallenge.expiresAt) {
+      this.declinePkChallenge('timeout');
+    }
+    if (this.pendingOutgoingPk && now >= this.pendingOutgoingPk.expiresAt) {
+      const targetName = this.pendingOutgoingPk.targetName;
+      this.pendingOutgoingPk = null;
+      this.showToast(
+        this.lang === 'ko'
+          ? `${targetName}님이 응답하지 않아 PK 선전포고가 자동 취소되었습니다.`
+          : `No response from ${targetName}; PK challenge expired.`,
+      );
+      this.emitHud();
+    }
+    if (this.activePkDuel && now >= this.activePkDuel.expiresAt) {
+      this.activePkDuel = null;
+      this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+      this.player.hp = this.player.maxHp;
+      this.showToast(this.lang === 'ko' ? 'PK 시간 종료로 무승부 처리되었습니다.' : 'PK duel timed out (draw).');
+      this.emitHud();
     }
     if (this.started && this.pendingStageClearAt > 0 && now >= this.pendingStageClearAt && !this.stageCleared) {
       this.pendingStageClearAt = 0;
@@ -2865,6 +3321,15 @@ export class BrowserQuestEngine {
   }
 
   private runAutoCombatProximity(now: number): void {
+    if (this.activePkDuel) {
+      const opp = this.peers.get(this.activePkDuel.opponentPeerId);
+      if (opp && manhattan(opp.gridX, opp.gridY, this.player.gridX, this.player.gridY) <= 2) {
+        this.player.targetId = opp.id;
+        this.performPkAttack(opp, now);
+        return;
+      }
+    }
+
     const adjChest = this.chests.find(
       (c) => !c.opened && manhattan(c.gridX, c.gridY, this.player.gridX, this.player.gridY) <= 1,
     );
@@ -2950,6 +3415,25 @@ export class BrowserQuestEngine {
 
     if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 280) return;
     this.lastAutoThinkAt = now;
+
+    // -1. Active PK Duel takes priority: chase and battle opponent player!
+    if (this.activePkDuel) {
+      const opp = this.peers.get(this.activePkDuel.opponentPeerId);
+      if (opp) {
+        const dOpp = manhattan(opp.gridX, opp.gridY, this.player.gridX, this.player.gridY);
+        if (dOpp <= 2) {
+          this.player.targetId = opp.id;
+          this.performPkAttack(opp, now);
+          return;
+        }
+        const path = this.findLongPath(opp.gridX, opp.gridY);
+        if (path.length > 0) {
+          this.player.targetId = opp.id;
+          this.player.path = path;
+          return;
+        }
+      }
+    }
 
     // 0. Follow clicked co-op ally / AI player and prioritize nearby combat together
     const followAlly = this.followAllyId
@@ -4449,7 +4933,15 @@ export class BrowserQuestEngine {
             ctx.restore();
           }
 
-          if (actor.kind === 'peer' && this.followAllyId === actor.id) {
+          if (actor.kind === 'peer' && this.activePkDuel?.opponentPeerId === actor.peerId) {
+            ctx.save();
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = Math.max(2.2, this.zoom * 1.15);
+            ctx.beginPath();
+            ctx.ellipse(px + tilePx / 2, py + tilePx * 0.85, tilePx * 0.56, tilePx * 0.28, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          } else if (actor.kind === 'peer' && this.followAllyId === actor.id) {
             ctx.save();
             ctx.strokeStyle = actor.isAiPlayer ? '#c4b5fd' : '#38bdf8';
             ctx.lineWidth = Math.max(1.8, this.zoom * 0.95);
@@ -4489,9 +4981,11 @@ export class BrowserQuestEngine {
                   : actor.nameEn
                 : actor.kind === 'player'
                   ? this.formatRealPlayerName(actor.name, this.coop.peerId)
-                  : actor.isFieldElite
-                    ? `★ ${actor.name}`
-                    : actor.name;
+                  : actor.kind === 'peer' && this.activePkDuel?.opponentPeerId === actor.peerId
+                    ? `⚔️ ${actor.name}`
+                    : actor.isFieldElite
+                      ? `★ ${actor.name}`
+                      : actor.name;
             ctx.lineWidth = 3;
             ctx.strokeStyle = 'rgba(0,0,0,0.85)';
             ctx.strokeText(labelText, labelX, labelY);
@@ -4501,9 +4995,11 @@ export class BrowserQuestEngine {
                 : actor.kind === 'player'
                   ? '#fcda5c'
                   : actor.kind === 'peer'
-                    ? actor.isAiPlayer
-                      ? '#c4b5fd'
-                      : '#67e8f9'
+                    ? this.activePkDuel?.opponentPeerId === actor.peerId
+                      ? '#f87171'
+                      : actor.isAiPlayer
+                        ? '#c4b5fd'
+                        : '#67e8f9'
                     : actor.isStageBoss
                       ? '#f87171'
                       : actor.isFieldElite
@@ -4991,6 +5487,26 @@ export class BrowserQuestEngine {
             this.aiPlayers.find((a) => a.id === this.followAllyId)
           )?.name || null
         : null,
+      onlinePeers: peersArr.map((p) => ({
+        peerId: p.peerId || p.id,
+        name: p.name,
+        stageId: p.stageId ?? 0,
+        hp: p.hp,
+        maxHp: p.maxHp,
+        x: p.gridX,
+        y: p.gridY,
+      })),
+      incomingPkChallenge: this.incomingPkChallenge ? { ...this.incomingPkChallenge } : null,
+      activePkDuel: this.activePkDuel
+        ? (() => {
+            const opp = peersArr.find((p) => p.peerId === this.activePkDuel!.opponentPeerId);
+            return {
+              ...this.activePkDuel,
+              opponentHp: opp ? opp.hp : this.player.maxHp,
+              opponentMaxHp: opp ? opp.maxHp : this.player.maxHp,
+            };
+          })()
+        : null,
     };
   }
 
@@ -5042,6 +5558,8 @@ export class BrowserQuestEngine {
       coopCount: this.peers.size + 1,
       coopTransport: this.coopTransport,
       followAllyId: this.followAllyId,
+      incomingPkChallenge: this.incomingPkChallenge ? { ...this.incomingPkChallenge } : null,
+      activePkDuel: this.activePkDuel ? { ...this.activePkDuel } : null,
       peers: Array.from(this.peers.values()).map((p) => ({
         id: p.peerId,
         name: p.name,

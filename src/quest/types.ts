@@ -634,4 +634,36 @@ export interface HudSnapshot {
   coopTransport: CoopTransportState;
   coopPeerNames: string[];
   followAllyName?: string | null;
+  onlinePeers: OnlinePeerSummary[];
+  incomingPkChallenge: IncomingPkChallenge | null;
+  activePkDuel: ActivePkDuel | null;
+}
+
+export interface OnlinePeerSummary {
+  peerId: string;
+  name: string;
+  stageId: number;
+  hp: number;
+  maxHp: number;
+  x: number;
+  y: number;
+}
+
+export interface IncomingPkChallenge {
+  duelId: string;
+  challengerPeerId: string;
+  challengerName: string;
+  challengerStageId: number;
+  receivedAt: number;
+  expiresAt: number;
+}
+
+export interface ActivePkDuel {
+  duelId: string;
+  opponentPeerId: string;
+  opponentName: string;
+  opponentHp: number;
+  opponentMaxHp: number;
+  startedAt: number;
+  expiresAt: number;
 }

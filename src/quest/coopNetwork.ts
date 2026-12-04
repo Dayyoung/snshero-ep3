@@ -51,6 +51,58 @@ type CoopWirePacket =
       type: 'PEER_LEAVE';
       senderId: string;
       stageId: number;
+    }
+  | {
+      pktId: string;
+      type: 'PK_CHALLENGE';
+      senderId: string;
+      stageId: number;
+      duelId: string;
+      targetPeerId: string;
+      challengerName: string;
+    }
+  | {
+      pktId: string;
+      type: 'PK_ACCEPT';
+      senderId: string;
+      stageId: number;
+      duelId: string;
+      targetPeerId: string;
+      acceptorName: string;
+      x: number;
+      y: number;
+    }
+  | {
+      pktId: string;
+      type: 'PK_DECLINE';
+      senderId: string;
+      stageId: number;
+      duelId: string;
+      targetPeerId: string;
+      declinerName: string;
+      reason: 'manual' | 'timeout' | 'busy';
+    }
+  | {
+      pktId: string;
+      type: 'PK_HIT';
+      senderId: string;
+      stageId: number;
+      duelId: string;
+      targetPeerId: string;
+      damage: number;
+      attackerName: string;
+    }
+  | {
+      pktId: string;
+      type: 'PK_FINISH';
+      senderId: string;
+      stageId: number;
+      duelId: string;
+      targetPeerId: string;
+      winnerPeerId: string;
+      winnerName: string;
+      loserPeerId: string;
+      loserName: string;
     };
 
 const WS_CHANNEL_TOPIC = 'realtime:snshero_quest_openworld_v4';
@@ -125,6 +177,11 @@ export interface QuestCoopHandlers {
   onPeerWave: (peerId: string, text: string) => void;
   onPeerLeave: (peerId: string) => void;
   onPeerHello?: (peerId: string) => void;
+  onPkChallenge?: (duelId: string, challengerPeerId: string, challengerName: string, challengerStageId: number) => void;
+  onPkAccept?: (duelId: string, acceptorPeerId: string, acceptorName: string, acceptorStageId: number, x: number, y: number) => void;
+  onPkDecline?: (duelId: string, declinerPeerId: string, declinerName: string, reason: 'manual' | 'timeout' | 'busy') => void;
+  onPkHit?: (duelId: string, attackerPeerId: string, damage: number, attackerName: string) => void;
+  onPkFinish?: (duelId: string, winnerPeerId: string, winnerName: string, loserPeerId: string, loserName: string) => void;
   onTransportChange: (state: CoopTransportState) => void;
 }
 
@@ -487,6 +544,96 @@ export class QuestCoopNetwork {
     });
   }
 
+  public sendPkChallenge(duelId: string, targetPeerId: string, challengerName: string): void {
+    if (this.currentStageId === null) return;
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PK_CHALLENGE',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      duelId,
+      targetPeerId,
+      challengerName,
+    });
+  }
+
+  public sendPkAccept(
+    duelId: string,
+    targetPeerId: string,
+    acceptorName: string,
+    x: number,
+    y: number,
+  ): void {
+    if (this.currentStageId === null) return;
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PK_ACCEPT',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      duelId,
+      targetPeerId,
+      acceptorName,
+      x,
+      y,
+    });
+  }
+
+  public sendPkDecline(
+    duelId: string,
+    targetPeerId: string,
+    declinerName: string,
+    reason: 'manual' | 'timeout' | 'busy',
+  ): void {
+    if (this.currentStageId === null) return;
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PK_DECLINE',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      duelId,
+      targetPeerId,
+      declinerName,
+      reason,
+    });
+  }
+
+  public sendPkHit(duelId: string, targetPeerId: string, damage: number, attackerName: string): void {
+    if (this.currentStageId === null) return;
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PK_HIT',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      duelId,
+      targetPeerId,
+      damage,
+      attackerName,
+    });
+  }
+
+  public sendPkFinish(
+    duelId: string,
+    targetPeerId: string,
+    winnerPeerId: string,
+    winnerName: string,
+    loserPeerId: string,
+    loserName: string,
+  ): void {
+    if (this.currentStageId === null) return;
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PK_FINISH',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      duelId,
+      targetPeerId,
+      winnerPeerId,
+      winnerName,
+      loserPeerId,
+      loserName,
+    });
+  }
+
   private sendPacket(pkt: CoopWirePacket, droppable = false): void {
     this.markSeen(pkt.pktId);
     if (this.bc) {
@@ -561,6 +708,29 @@ export class QuestCoopNetwork {
       } else if (pkt.type === 'PEER_LEAVE') {
         this.pendingPeerStates.delete(pkt.senderId);
         this.handlers.onPeerLeave(pkt.senderId);
+      } else if (pkt.type === 'PK_CHALLENGE' && pkt.targetPeerId === this.peerId) {
+        this.handlers.onPkChallenge?.(pkt.duelId, pkt.senderId, pkt.challengerName, pkt.stageId);
+      } else if (pkt.type === 'PK_ACCEPT' && pkt.targetPeerId === this.peerId) {
+        this.handlers.onPkAccept?.(
+          pkt.duelId,
+          pkt.senderId,
+          pkt.acceptorName,
+          pkt.stageId,
+          pkt.x,
+          pkt.y,
+        );
+      } else if (pkt.type === 'PK_DECLINE' && pkt.targetPeerId === this.peerId) {
+        this.handlers.onPkDecline?.(pkt.duelId, pkt.senderId, pkt.declinerName, pkt.reason);
+      } else if (pkt.type === 'PK_HIT' && pkt.targetPeerId === this.peerId) {
+        this.handlers.onPkHit?.(pkt.duelId, pkt.senderId, pkt.damage, pkt.attackerName);
+      } else if (pkt.type === 'PK_FINISH' && pkt.targetPeerId === this.peerId) {
+        this.handlers.onPkFinish?.(
+          pkt.duelId,
+          pkt.winnerPeerId,
+          pkt.winnerName,
+          pkt.loserPeerId,
+          pkt.loserName,
+        );
       }
     }
 

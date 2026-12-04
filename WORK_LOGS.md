@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 06:42 KST] [SNSHero 퀘스트 (/quest.html) 실시간 접속자 목록 팝업·이동 협동 사냥·3초 선전포고 및 실시간 PK 전투]
+- **작업 내용**:
+  1. **WebSocket PK 프로토콜 및 상태 모델 (`src/quest/types.ts`, `src/quest/coopNetwork.ts`)**: `OnlinePeerSummary`, `IncomingPkChallenge`, `ActivePkDuel` 타입과 `PK_CHALLENGE`/`PK_ACCEPT`/`PK_DECLINE`/`PK_HIT`/`PK_FINISH` WebSocket 브로드캐스트 패킷·핸들러 구현.
+  2. **접속자 리스트 팝업 및 3초 선전포고 모달 (`src/quest/components/OnlinePlayersModal.tsx`, `src/quest/QuestApp.tsx`)**: 상단 `접속 N명 · 목록` 클릭 시 `OnlinePlayersModal`을 열어 각 실시간 유저별 초록 `이동`(함께 사냥)과 빨강 `전투`(PK 신청) 버튼 제공. 도전 수신 시 `PkChallengeModal`(3.0초 프로그레스 바·수락/거절) 표시, PK 진행 중 상단 `quest-pk-hud-bar`와 `기권` 버튼 표시.
+  3. **이동 합류 및 공정 1:1 PK 전투 엔진 (`src/quest/engine.ts`)**: `teleportToPeer()`로 선택 유저 옆 스테이지 워프·`AUTO` 사냥 합류. `sendPkChallenge()`/`acceptPkChallenge()`/`declinePkChallenge('timeout')`로 3초 무응답 시 자동 거절하며, 수락 시 양쪽 풀 HP 회복·도전자 수락자 인접 워프·PK 중 PvE 몹 데미지 면역·피해 상한(최대 HP 20%)으로 실시간 PK 전투를 진행.
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
+  - `ws_coop_two_pcs.py` (`CROSS_PC_WS_PASS`): 리스트 모달 `이동` 워프(`EP 10`·`followAllyId`), 빨강 `전투` 클릭 후 3초 자동 거절, 재신청 수락 시 양측 `activePkDuel`·WebSocket 타격 교전 확인 및 3종 스크린샷(`ws_online_list_modal.png`, `ws_pk_challenge_modal.png`, `ws_pk_battle.png`) 시각 검증 완료.
+  - `e2e_quest_openworld.py`: `desktop_ko`/`desktop_en`, `mobile_ko`/`mobile_en` 4종 오류 0건 통과.
+
 ## [2026-12-05 06:27 KST] [SNSHero 퀘스트 (/quest.html) 접속자 _세션아이디 표시·스테이지별 _AI 플레이어·클릭 시 동행 AUTO 전투]
 - **작업 내용**:
   1. **접속자 `_세션아이디` 표기 (`src/quest/engine.ts`)**: `formatSessionTag`/`formatRealPlayerName`으로 본인 캐릭터 및 실시간 원격 유저 이름 뒤에 `_<세션아이디>`(예: `카단_pcA`)가 표시되도록 반영.
