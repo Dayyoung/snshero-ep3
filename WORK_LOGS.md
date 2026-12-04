@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 06:27 KST] [SNSHero 퀘스트 (/quest.html) 접속자 _세션아이디 표시·스테이지별 _AI 플레이어·클릭 시 동행 AUTO 전투]
+- **작업 내용**:
+  1. **접속자 `_세션아이디` 표기 (`src/quest/engine.ts`)**: `formatSessionTag`/`formatRealPlayerName`으로 본인 캐릭터 및 실시간 원격 유저 이름 뒤에 `_<세션아이디>`(예: `카단_pcA`)가 표시되도록 반영.
+  2. **스테이지별 `_AI` 플레이어 배치 및 접속자 수 제외 (`src/quest/types.ts`, `src/quest/engine.ts`)**: 에피소드 로드 시 해당 지역 내에 2명의 AI 모험가(`아리아_AI1`, `레온_AI2` 등 `<이름>_AI1/2`)를 로컬 스폰(`aiPlayers`)해 함께 전투하도록 구현하고, `coopCount`는 순수 실시간 접속 유저만 집계하도록 분리 유지.
+  3. **플레이어 클릭 시 동행 AUTO 플레이 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**: 캔버스에서 실시간 유저 또는 `_AI` 플레이어 클릭 시 `followAllyAndAutoPlay()`를 실행해 (다른 스테이지의 실시간 유저일 경우 해당 스테이지/위치로 워프 후) `AUTO` 모드를 켜고 대상 주변 전투·동행을 자동 진행하며 하단 배너 및 원형 타겟 링으로 동행 대상을 표시.
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
+  - `ws_coop_two_pcs.py` (`CROSS_PC_WS_PASS`): `_pcA`/`_pcB` 표기, 스테이지 AI 2명 `_AI` 표기, `coopCount` AI 제외(`peers+1`), 캔버스 AI 플레이어 직접 클릭 후 `followAllyId`·`AUTO` 전환, 랜덤 유저 워프 모두 통과 및 `ws_coop_ai_and_session.png` 시각 검증 완료.
+  - `e2e_quest_openworld.py`: `desktop_ko`/`desktop_en`, `mobile_ko`/`mobile_en` 4종 오류 0건 통과.
+
 ## [2026-12-05 06:18 KST] [SNSHero 퀘스트 (/quest.html) 상단 접속자 수 표시 및 클릭 시 랜덤 유저 순간이동·동일 퀘스트 AUTO 협동 전투]
 - **작업 내용**:
   1. **피어 퀘스트 스테이지 추적 및 랜덤 순간이동 (`src/quest/types.ts`, `src/quest/engine.ts`)**: `CharacterActor`에 `stageId`를 추가하고 `handlePeerState()`가 원격 유저의 진행 에피소드를 실시간 기록하도록 수정. `teleportToRandomPeer()` 구현으로 클릭 시 접속 중인 다른 모험가 1명을 무작위 선정해 동일 에피소드(`loadStage`) 및 관문 해제(`refreshGateCollisions`) 후 해당 유저 인접 타일로 즉시 이동, 스토리 NPC 대화 완료 처리 및 `setAutoPlay(true)`로 바로 협동 자동 전투에 합류.

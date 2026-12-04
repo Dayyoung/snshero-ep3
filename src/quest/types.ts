@@ -368,6 +368,7 @@ export interface CharacterActor {
   bossCutoutUrl?: string;
   peerId?: string;
   stageId?: number;
+  isAiPlayer?: boolean;
   targetX?: number;
   targetY?: number;
   lastSeenAt?: number;
@@ -632,4 +633,5 @@ export interface HudSnapshot {
   coopCount: number;
   coopTransport: CoopTransportState;
   coopPeerNames: string[];
+  followAllyName?: string | null;
 }

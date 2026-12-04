@@ -77,6 +77,7 @@ export const QuestApp: React.FC = () => {
             : computeDefaultZoom();
         const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlay, (snapshot) => {
           setHud(snapshot);
+          setAutoPlay((prev) => (prev === snapshot.autoPlay ? prev : snapshot.autoPlay));
         });
         engineRef.current = engine;
         const snap = engine.getHudSnapshot();
@@ -744,11 +745,13 @@ export const QuestApp: React.FC = () => {
               data-testid="quest-bottom-pill"
               className="bq-stone-hud max-w-[92vw] truncate px-3 py-1 text-[10px] font-bold text-[#f3efe2]"
             >
-              {hud.autoPlay && hud.autoObjective
-                ? `AUTO → ${hud.autoObjective[lang]}`
-                : !hud.storyNpcTalked
-                  ? `${hud.storyNpcName}: ${strings.storyNpcHint}`
-                  : `${lang === 'ko' ? hud.stageTitleKo : hud.stageTitleEn} · ${strings.storyNpcDone}`}
+              {hud.autoPlay && hud.followAllyName
+                ? `AUTO · ${hud.followAllyName} ${lang === 'ko' ? '동행 중' : 'Party'}`
+                : hud.autoPlay && hud.autoObjective
+                  ? `AUTO → ${hud.autoObjective[lang]}`
+                  : !hud.storyNpcTalked
+                    ? `${hud.storyNpcName}: ${strings.storyNpcHint}`
+                    : `${lang === 'ko' ? hud.stageTitleKo : hud.stageTitleEn} · ${strings.storyNpcDone}`}
             </div>
           </div>
         </>

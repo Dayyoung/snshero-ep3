@@ -160,6 +160,8 @@ export class BrowserQuestEngine {
   private roamingMobs: CharacterActor[] = [];
   private npcs: CharacterActor[] = [];
   private peers = new Map<string, CharacterActor>();
+  private aiPlayers: CharacterActor[] = [];
+  private followAllyId: string | null = null;
   private items: GroundItem[] = [];
   private chests: ChestEntity[] = [];
   private activeVfxs: ActiveSkillVfx[] = [];
@@ -999,6 +1001,8 @@ export class BrowserQuestEngine {
 
     this.updateCurrentRegion();
     this.spawnWave(0);
+    this.spawnStageAiPlayers(stage);
+    this.followAllyId = null;
 
     this.coop.joinStage(safeEp);
     this.broadcastSelfState(true);
@@ -1272,6 +1276,7 @@ export class BrowserQuestEngine {
     this.centerCameraImmediate();
 
     this.setAutoPlay(true);
+    this.followAllyId = target.id;
     this.broadcastSelfState(true);
     this.audio.playPlink('gate_open', 0.55);
     this.showToast(
@@ -1284,6 +1289,135 @@ export class BrowserQuestEngine {
     return { ok: true, peerName: target.name, stageId: this.currentStageDef.episode };
   }
 
+  private formatSessionTag(peerId: string): string {
+    const clean = (peerId || '').replace(/^qp_/, '').replace(/[^a-zA-Z0-9_-]/g, '');
+    return (clean || 'live').slice(0, 8);
+  }
+
+  private formatRealPlayerName(rawName: string, peerId: string): string {
+    const tag = this.formatSessionTag(peerId);
+    const trimmed = (rawName || (this.lang === 'ko' ? '모험가' : 'Hero')).trim();
+    const suffix = `_${tag}`;
+    return trimmed.endsWith(suffix) ? trimmed : `${trimmed}${suffix}`;
+  }
+
+  private buildAiPlayerName(episode: number, slotIdx: number, lang: QuestLang): string {
+    const pool = [
+      ['아리아', 'Aria'],
+      ['레온', 'Leon'],
+      ['세라', 'Sera'],
+      ['카인', 'Kain'],
+      ['리나', 'Lina'],
+      ['테오', 'Theo'],
+      ['유나', 'Yuna'],
+      ['하린', 'Harin'],
+      ['도윤', 'Doyun'],
+      ['시우', 'Siu'],
+    ] as const;
+    const entry = pool[(episode * 2 + slotIdx) % pool.length];
+    const base = lang === 'ko' ? entry[0] : entry[1];
+    return `${base}_AI${slotIdx + 1}`;
+  }
+
+  private spawnStageAiPlayers(stage: StoryStageDef): void {
+    this.aiPlayers = [];
+    const armor = (stage.recommendedArmor as ArmorKind) || 'clotharmor';
+    const weapon = (stage.recommendedWeapon as WeaponKind) || 'sword1';
+    const offsets = [
+      { dx: -3, dy: 2 },
+      { dx: 3, dy: 2 },
+    ];
+    for (let i = 0; i < offsets.length; i++) {
+      const pt = this.findNearestWalkableTile(
+        stage.worldPos.x + offsets[i].dx,
+        stage.worldPos.y + offsets[i].dy,
+        [{ x: this.player.gridX, y: this.player.gridY }],
+        stage.regionId,
+      );
+      const maxHp = Math.max(85, this.computePlayerMaxHp(getArmorLevel(armor)));
+      this.aiPlayers.push({
+        id: `ai-ep${stage.episode}-${i + 1}`,
+        kind: 'peer',
+        isAiPlayer: true,
+        stageId: stage.episode,
+        regionId: stage.regionId,
+        name: this.buildAiPlayerName(stage.episode, i, this.lang),
+        spriteId: armor,
+        weaponId: weapon,
+        gridX: pt.x,
+        gridY: pt.y,
+        x: pt.x * TILE_SIZE,
+        y: pt.y * TILE_SIZE,
+        orientation: i === 0 ? 'right' : 'left',
+        animState: 'idle',
+        animFrame: 0,
+        animTimer: 0,
+        hp: maxHp,
+        maxHp,
+        armorLevel: getArmorLevel(armor),
+        weaponLevel: getWeaponLevel(weapon),
+        lastAttackTime: 0,
+        hitFlashUntil: 0,
+        invincibleUntil: 0,
+        targetId: null,
+        path: [],
+        isDead: false,
+        deathTimer: 0,
+        respawnAt: 0,
+        spawnX: pt.x,
+        spawnY: pt.y,
+        roamWaitUntil: i,
+      });
+    }
+  }
+
+  public followAllyAndAutoPlay(actorId: string): { ok: boolean; name?: string; isAi?: boolean } {
+    const actor =
+      Array.from(this.peers.values()).find((p) => p.id === actorId || p.peerId === actorId) ||
+      this.aiPlayers.find((a) => a.id === actorId);
+    if (!actor) return { ok: false };
+
+    this.audio.unlock();
+    this.started = true;
+
+    if (!actor.isAiPlayer && typeof actor.stageId === 'number' && actor.stageId !== this.currentStageDef.episode) {
+      this.loadStage(actor.stageId, true, false);
+      this.save.highestUnlockedStage = Math.max(
+        this.save.highestUnlockedStage,
+        this.currentStageDef.episode,
+      );
+      this.refreshGateCollisions();
+      const tx = Math.round(actor.x / TILE_SIZE);
+      const ty = Math.round(actor.y / TILE_SIZE);
+      const pt = this.findNearestWalkableTile(tx, ty, [], this.getRegionAt(tx, ty).id);
+      this.player.gridX = pt.x;
+      this.player.gridY = pt.y;
+      this.player.x = pt.x * TILE_SIZE;
+      this.player.y = pt.y * TILE_SIZE;
+      this.resetTrailAroundPlayer();
+      this.updateCurrentRegion();
+      this.centerCameraImmediate();
+    }
+
+    this.storyNpcTalked = true;
+    for (const n of this.npcs) {
+      if (n.isStoryNpc) n.storyNpcTalked = true;
+    }
+
+    this.followAllyId = actor.id;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.setAutoPlay(true);
+    this.audio.playPlink('gate_open', 0.55);
+    this.showToast(
+      this.lang === 'ko'
+        ? `${actor.name}님과 함께 자동 협동 플레이 시작!`
+        : `Co-op AUTO play started with ${actor.name}!`,
+    );
+    this.emitHud();
+    return { ok: true, name: actor.name, isAi: Boolean(actor.isAiPlayer) };
+  }
+
   public unlockAllCompanionsForTest(): void {
     this.debugUnlockAllCompanions = true;
     this.syncCompanions(false);
@@ -1293,9 +1427,11 @@ export class BrowserQuestEngine {
 
   public setAutoPlay(enabled: boolean): void {
     this.audio.unlock();
+    if (this.autoPlay === enabled) return;
     this.autoPlay = enabled;
     if (!enabled) {
       this.player.path = [];
+      this.followAllyId = null;
     }
     this.emitHud();
   }
@@ -1350,6 +1486,10 @@ export class BrowserQuestEngine {
       if (npc.isStoryNpc) {
         npc.name = lang === 'ko' ? this.currentStageDef.npc.nameKo : this.currentStageDef.npc.nameEn;
       }
+    }
+    for (let i = 0; i < this.aiPlayers.length; i++) {
+      const slotIdx = typeof this.aiPlayers[i].roamWaitUntil === 'number' ? this.aiPlayers[i].roamWaitUntil! : i;
+      this.aiPlayers[i].name = this.buildAiPlayerName(this.currentStageDef.episode, slotIdx, lang);
     }
     this.emitHud();
   }
@@ -1820,6 +1960,21 @@ export class BrowserQuestEngine {
     this.pendingLootTargetId = null;
     this.pendingChestTargetId = null;
     this.pendingNpcTargetId = null;
+
+    // 0. Real online peers & stage AI players (clicking any player joins them in AUTO play!)
+    const clickableAllies = [...Array.from(this.peers.values()), ...this.aiPlayers];
+    const clickedAlly =
+      clickableAllies.find((a) => {
+        const ax = (a.x + 8) * this.zoom - this.cameraX * tilePx;
+        const ay = (a.y + 4) * this.zoom - this.cameraY * tilePx;
+        return Math.hypot(px - ax, py - ay) <= Math.max(18, 13 * this.zoom);
+      }) ||
+      clickableAllies.find((a) => a.gridX === worldX && (a.gridY === worldY || a.gridY - 1 === worldY));
+    if (clickedAlly) {
+      this.tapMarker = { x: clickedAlly.gridX, y: clickedAlly.gridY, expiresAt: now + 900 };
+      this.followAllyAndAutoPlay(clickedAlly.id);
+      return;
+    }
 
     // 1. Story NPC
     const npc =
@@ -2527,7 +2682,7 @@ export class BrowserQuestEngine {
         kind: 'peer',
         peerId: state.peerId,
         stageId: state.stageId,
-        name: state.name,
+        name: this.formatRealPlayerName(state.name, state.peerId),
         spriteId: state.armor || 'clotharmor',
         weaponId: state.weapon || 'sword1',
         gridX: Math.round(state.x / TILE_SIZE),
@@ -2562,7 +2717,7 @@ export class BrowserQuestEngine {
         this.broadcastSelfState(true);
       }
     } else {
-      actor.name = state.name;
+      actor.name = this.formatRealPlayerName(state.name, state.peerId);
       actor.stageId = state.stageId;
       actor.spriteId = state.armor || actor.spriteId;
       actor.weaponId = state.weapon || actor.weaponId;
@@ -2687,6 +2842,7 @@ export class BrowserQuestEngine {
     this.updateCompanions(dt, now);
     this.updateMobs(dt, now);
     this.updatePeers(dt, now);
+    this.updateAiPlayers(dt, now);
     this.updateAnimations(dt);
 
     if (this.peers.size > 0 && (this.player.animState === 'walk' || this.player.animState === 'atk')) {
@@ -2794,6 +2950,44 @@ export class BrowserQuestEngine {
 
     if (this.player.path.length > 0 || now - this.lastAutoThinkAt < 280) return;
     this.lastAutoThinkAt = now;
+
+    // 0. Follow clicked co-op ally / AI player and prioritize nearby combat together
+    const followAlly = this.followAllyId
+      ? Array.from(this.peers.values()).find((p) => p.id === this.followAllyId) ||
+        this.aiPlayers.find((a) => a.id === this.followAllyId) ||
+        null
+      : null;
+    if (followAlly) {
+      const distToAlly = manhattan(followAlly.gridX, followAlly.gridY, this.player.gridX, this.player.gridY);
+      const allyTargetMob = this.questMobs
+        .filter((m) => !m.isDead && manhattan(m.gridX, m.gridY, followAlly.gridX, followAlly.gridY) <= 8)
+        .sort(
+          (a, b) =>
+            manhattan(a.gridX, a.gridY, this.player.gridX, this.player.gridY) -
+            manhattan(b.gridX, b.gridY, this.player.gridX, this.player.gridY),
+        )[0];
+      if (allyTargetMob && distToAlly <= 8) {
+        const dMob = manhattan(allyTargetMob.gridX, allyTargetMob.gridY, this.player.gridX, this.player.gridY);
+        if (dMob <= 1) {
+          this.player.targetId = allyTargetMob.id;
+          this.performAttack(this.player, allyTargetMob, now);
+          return;
+        }
+        const path = this.findLongPath(allyTargetMob.gridX, allyTargetMob.gridY);
+        if (path.length > 0) {
+          this.player.targetId = allyTargetMob.id;
+          this.player.path = path;
+          return;
+        }
+      }
+      if (distToAlly > 3) {
+        const path = this.findLongPath(followAlly.gridX, followAlly.gridY);
+        if (path.length > 0) {
+          this.player.path = path;
+          return;
+        }
+      }
+    }
 
     // 1. Talk to Required Story NPC `!` first
     const storyNpc = this.npcs.find((n) => n.isStoryNpc && !n.storyNpcTalked);
@@ -3117,6 +3311,53 @@ export class BrowserQuestEngine {
     }
   }
 
+  private updateAiPlayers(dt: number, now: number): void {
+    if (this.aiPlayers.length === 0) return;
+    const reg =
+      this.assets.world.regions.find((r) => r.id === this.currentStageDef.regionId) ||
+      this.assets.world.regions[0];
+    for (const ai of this.aiPlayers) {
+      const aliveMob =
+        this.questMobs
+          .filter((m) => !m.isDead)
+          .sort(
+            (a, b) =>
+              manhattan(a.gridX, a.gridY, ai.gridX, ai.gridY) - manhattan(b.gridX, b.gridY, ai.gridX, ai.gridY),
+          )[0] || null;
+
+      if (aliveMob && !this.stageCleared && this.pendingStageClearAt === 0) {
+        const dist = manhattan(aliveMob.gridX, aliveMob.gridY, ai.gridX, ai.gridY);
+        if (dist <= 1) {
+          ai.path = [];
+          ai.orientation = orientationFromDelta(aliveMob.x - ai.x, aliveMob.y - ai.y, ai.orientation);
+          if (now - ai.lastAttackTime >= 1250) {
+            ai.lastAttackTime = now;
+            ai.animState = 'atk';
+            ai.animFrame = 0;
+            ai.animTimer = 0;
+            const aiDmg = Math.max(2, Math.round(3 + this.currentStageDef.chapter * 1.5));
+            aliveMob.hp = Math.max(0, aliveMob.hp - aiDmg);
+            aliveMob.hitFlashUntil = now + 150;
+            this.pushFloatingText(aliveMob.x + 8, aliveMob.y - 6, `-${aiDmg}`, '#c4b5fd', now);
+            if (aliveMob.hp <= 0) {
+              this.handleDeath(aliveMob, false, now);
+            }
+          }
+        } else {
+          this.stepActorToward(ai, aliveMob.gridX, aliveMob.gridY, 3.0, dt);
+        }
+      } else {
+        const anchorX = Math.max(reg.x + 2, Math.min(reg.x + reg.w - 3, ai.spawnX));
+        const anchorY = Math.max(reg.y + 2, Math.min(reg.y + reg.h - 3, ai.spawnY));
+        if (manhattan(ai.gridX, ai.gridY, anchorX, anchorY) > 1) {
+          this.stepActorToward(ai, anchorX, anchorY, 2.5, dt);
+        } else {
+          ai.animState = 'idle';
+        }
+      }
+    }
+  }
+
   private stepActorToward(
     actor: CharacterActor,
     goalX: number,
@@ -3174,6 +3415,7 @@ export class BrowserQuestEngine {
       this.player,
       ...this.companions,
       ...Array.from(this.peers.values()),
+      ...this.aiPlayers,
       ...this.npcs,
       ...this.allMobs,
     ];
@@ -4000,6 +4242,7 @@ export class BrowserQuestEngine {
       this.player,
       ...this.companions.map((c) => ({ ...c, kind: 'companion' as const })),
       ...Array.from(this.peers.values()),
+      ...this.aiPlayers,
       ...this.npcs,
       ...this.allMobs,
     ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim));
@@ -4206,6 +4449,16 @@ export class BrowserQuestEngine {
             ctx.restore();
           }
 
+          if (actor.kind === 'peer' && this.followAllyId === actor.id) {
+            ctx.save();
+            ctx.strokeStyle = actor.isAiPlayer ? '#c4b5fd' : '#38bdf8';
+            ctx.lineWidth = Math.max(1.8, this.zoom * 0.95);
+            ctx.beginPath();
+            ctx.ellipse(px + tilePx / 2, py + tilePx * 0.85, tilePx * 0.5, tilePx * 0.25, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
           if (
             actor.kind === 'mob' &&
             (actor.hp < actor.maxHp || actor.isStageBoss || actor.isFieldElite || this.player.targetId === actor.id)
@@ -4234,9 +4487,11 @@ export class BrowserQuestEngine {
                 ? this.lang === 'ko'
                   ? actor.nameKo
                   : actor.nameEn
-                : actor.isFieldElite
-                  ? `★ ${actor.name}`
-                  : actor.name;
+                : actor.kind === 'player'
+                  ? this.formatRealPlayerName(actor.name, this.coop.peerId)
+                  : actor.isFieldElite
+                    ? `★ ${actor.name}`
+                    : actor.name;
             ctx.lineWidth = 3;
             ctx.strokeStyle = 'rgba(0,0,0,0.85)';
             ctx.strokeText(labelText, labelX, labelY);
@@ -4246,7 +4501,9 @@ export class BrowserQuestEngine {
                 : actor.kind === 'player'
                   ? '#fcda5c'
                   : actor.kind === 'peer'
-                    ? '#67e8f9'
+                    ? actor.isAiPlayer
+                      ? '#c4b5fd'
+                      : '#67e8f9'
                     : actor.isStageBoss
                       ? '#f87171'
                       : actor.isFieldElite
@@ -4384,6 +4641,7 @@ export class BrowserQuestEngine {
         b2.entityId === this.player.id
           ? this.player
           : Array.from(this.peers.values()).find((x) => x.id === b2.entityId) ||
+            this.aiPlayers.find((x) => x.id === b2.entityId) ||
             this.npcs.find((x) => x.id === b2.entityId) ||
             this.allMobs.find((x) => x.id === b2.entityId);
       if (!owner) continue;
@@ -4727,6 +4985,12 @@ export class BrowserQuestEngine {
       coopCount: peersArr.length + 1,
       coopTransport: this.coopTransport,
       coopPeerNames: peersArr.map((p) => p.name),
+      followAllyName: this.followAllyId
+        ? (
+            peersArr.find((p) => p.id === this.followAllyId) ||
+            this.aiPlayers.find((a) => a.id === this.followAllyId)
+          )?.name || null
+        : null,
     };
   }
 
@@ -4773,14 +5037,26 @@ export class BrowserQuestEngine {
       unlockedGateCount: this.assets.world.gates.filter((g) => this.isGateUnlocked(g)).length,
       zone: this.lastZone,
       zoom: this.zoom,
+      cameraX: Number(this.cameraX.toFixed(3)),
+      cameraY: Number(this.cameraY.toFixed(3)),
       coopCount: this.peers.size + 1,
       coopTransport: this.coopTransport,
+      followAllyId: this.followAllyId,
       peers: Array.from(this.peers.values()).map((p) => ({
         id: p.peerId,
         name: p.name,
         stageId: p.stageId ?? 0,
         x: p.gridX,
         y: p.gridY,
+      })),
+      aiPlayers: this.aiPlayers.map((a) => ({
+        id: a.id,
+        name: a.name,
+        stageId: a.stageId ?? 0,
+        x: a.gridX,
+        y: a.gridY,
+        px: Math.round(a.x),
+        py: Math.round(a.y),
       })),
       mobs: this.questMobs.map((m) => ({
         id: m.id,
