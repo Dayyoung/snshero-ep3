@@ -22,8 +22,10 @@ import { getQuestStrings } from './i18n';
 import { findGridPath } from './pathfinding';
 import { createDefaultSave, loadQuestSave, writeQuestSave } from './storage';
 import {
+  CHRONICLE_UNLOCK_MAP,
   RELIC_BY_CODE,
   type RelicBonusTotals,
+  STORY_CHRONICLES,
   computeRelicBonuses,
   getStageTitle,
   getStoryStage,
@@ -272,7 +274,8 @@ export class BrowserQuestEngine {
   // =========================================================================
 
   public loadStage(episode: number, persist = true): void {
-    const safeEp = Math.max(0, Math.min(40, Math.floor(episode || 0)));
+    let safeEp = Math.max(0, Math.min(40, Math.floor(episode || 0)));
+    if (safeEp >= 1 && safeEp <= 3) safeEp = 4;
     const stage = getStoryStage(safeEp);
     this.currentStageDef = stage;
     this.save.currentStage = safeEp;
@@ -392,11 +395,11 @@ export class BrowserQuestEngine {
       itemToEntityId[k] = Number(eid);
     }
     const list = [35, 36];
-    if (stage.recommendedWeapon && itemToEntityId[stage.recommendedWeapon]) {
-      list.unshift(itemToEntityId[stage.recommendedWeapon]!);
-    }
     if (stage.recommendedArmor && itemToEntityId[stage.recommendedArmor]) {
       list.unshift(itemToEntityId[stage.recommendedArmor]!);
+    }
+    if (stage.recommendedWeapon && itemToEntityId[stage.recommendedWeapon]) {
+      list.unshift(itemToEntityId[stage.recommendedWeapon]!);
     }
     return list;
   }
@@ -552,6 +555,7 @@ export class BrowserQuestEngine {
           isStageBoss: Boolean(spec.isBoss),
           mobSlotKey: `w${waveIdx}_m${slotCounter}`,
           bossCutoutUrl: spec.bossCutoutUrl,
+          spawnGraceUntil: Date.now() + 400,
         };
         this.mobs.push(actor);
 
@@ -1420,10 +1424,14 @@ export class BrowserQuestEngine {
   // =========================================================================
 
   private performAttack(attacker: CharacterActor, target: CharacterActor, now: number): void {
+    if (attacker.kind === 'mob' && attacker.spawnGraceUntil && now < attacker.spawnGraceUntil) {
+      return;
+    }
+
     let cooldown =
       attacker.kind === 'mob' && attacker.mobKind
         ? MOB_PROPERTIES[attacker.mobKind].attackCooldownMs
-        : 650;
+        : 560;
 
     if (attacker.kind === 'player') {
       const b = this.getBlessings();
@@ -1507,6 +1515,9 @@ export class BrowserQuestEngine {
         this.audio.play(Math.random() < 0.5 ? 'kill1' : 'kill2');
         this.save.totalKills += 1;
         this.save.killsByKind[mobKind] = (this.save.killsByKind[mobKind] || 0) + 1;
+        const healAmt = Math.max(8, Math.round(this.player.maxHp * 0.1));
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + healAmt);
+        this.save.hp = this.player.hp;
       }
 
       // Drop loot only if stage is not on its final mob
@@ -1565,15 +1576,15 @@ export class BrowserQuestEngine {
     const stage = this.currentStageDef;
     const ep = stage.episode;
 
+    const nextStageEp = ep === 0 ? 4 : ep < 40 ? ep + 1 : null;
     if (!this.save.clearedStages.includes(ep)) {
       this.save.clearedStages.push(ep);
     }
-    this.save.highestUnlockedStage = Math.max(
-      this.save.highestUnlockedStage,
-      Math.min(40, ep + 1),
-    );
+    if (nextStageEp !== null) {
+      this.save.highestUnlockedStage = Math.max(this.save.highestUnlockedStage, nextStageEp);
+    }
 
-    // Upgrade gear to at least chapter recommended tier upon clearing boss
+    // Upgrade gear to at least chapter recommended tier upon clearing stage
     if (stage.recommendedWeapon) {
       const recRank = WEAPON_RANKS.indexOf(stage.recommendedWeapon);
       const curRank = WEAPON_RANKS.indexOf(this.save.weapon);
@@ -1600,6 +1611,28 @@ export class BrowserQuestEngine {
       this.relicBonuses = computeRelicBonuses(this.save.collectedRelics);
     }
 
+    // Unlock past Chronicle (EP 1~3) when clearing EP 4, EP 5, or EP 6
+    let chronicleUnlocked: { episode: number; titleKo: string; titleEn: string } | null = null;
+    const unlockedChronEp = CHRONICLE_UNLOCK_MAP[ep];
+    if (unlockedChronEp) {
+      const chron = STORY_CHRONICLES.find((c) => c.episode === unlockedChronEp);
+      if (chron) {
+        if (!this.save.unlockedChronicles.includes(unlockedChronEp)) {
+          this.save.unlockedChronicles.push(unlockedChronEp);
+          chronicleUnlocked = {
+            episode: chron.episode,
+            titleKo: chron.titleKo,
+            titleEn: chron.titleEn,
+          };
+        }
+        if (chron.relicCode && !this.save.collectedRelics.includes(chron.relicCode)) {
+          this.save.collectedRelics.push(chron.relicCode);
+          unlockedRelic = RELIC_BY_CODE[chron.relicCode] || unlockedRelic;
+          this.relicBonuses = computeRelicBonuses(this.save.collectedRelics);
+        }
+      }
+    }
+
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
     this.player.hp = this.player.maxHp;
     this.save.hp = this.player.hp;
@@ -1614,7 +1647,8 @@ export class BrowserQuestEngine {
       victoryMentEn: stage.victoryMentEn,
       portraitUrl: stage.victoryPortraitUrl,
       relicUnlocked: unlockedRelic,
-      nextStage: ep < 40 ? ep + 1 : null,
+      chronicleUnlocked,
+      nextStage: nextStageEp,
       coopAllies: this.peers.size,
     };
 
@@ -2335,7 +2369,6 @@ export class BrowserQuestEngine {
     const tilesheet = this.assets.tilesheet;
     const tilesetCols = Math.max(1, Math.floor(tilesheet.width / TILE_SIZE));
     const wc = this.assets.worldClient;
-    const b = this.currentStageDef.arenaBounds;
 
     ctx.save();
     ctx.translate(-camPxX, -camPxY);
@@ -2384,21 +2417,8 @@ export class BrowserQuestEngine {
         } else if (typeof raw === 'number' && raw > 0) {
           drawOne(raw);
         }
-
-        // Subtle vignette dim outside current stage arena bounds
-        if (gx < b.x || gx >= b.x + b.w || gy < b.y || gy >= b.y + b.h) {
-          ctx.fillStyle = 'rgba(10, 12, 18, 0.56)';
-          ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx), Math.ceil(tilePx));
-        }
       }
     }
-
-    // Crisp gold-pixel stage arena frame
-    ctx.save();
-    ctx.strokeStyle = 'rgba(245, 208, 66, 0.35)';
-    ctx.lineWidth = Math.max(2, this.zoom);
-    ctx.strokeRect(b.x * tilePx, b.y * tilePx, b.w * tilePx, b.h * tilePx);
-    ctx.restore();
 
     if (this.tapMarker && this.tapMarker.expiresAt > now) {
       ctx.save();
@@ -2814,6 +2834,7 @@ export class BrowserQuestEngine {
       stageClearBanner: this.stageClearBanner,
       collectedRelics: [...this.save.collectedRelics],
       clearedStages: [...this.save.clearedStages],
+      unlockedChronicles: [...this.save.unlockedChronicles],
       highestUnlockedStage: this.save.highestUnlockedStage,
       coopCount: peersArr.length + 1,
       coopTransport: this.coopTransport,
@@ -2865,6 +2886,7 @@ export class BrowserQuestEngine {
         talked: n.storyNpcTalked,
       })),
       clearedStages: [...this.save.clearedStages],
+      unlockedChronicles: [...this.save.unlockedChronicles],
       collectedRelics: [...this.save.collectedRelics],
       highestUnlockedStage: this.save.highestUnlockedStage,
     };

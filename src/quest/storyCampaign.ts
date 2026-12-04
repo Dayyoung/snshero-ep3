@@ -6,6 +6,7 @@ import type {
   StageType,
   StageWaveDef,
   StoryChapterDef,
+  StoryChronicleDef,
   StoryNpcDialogueLine,
   StoryRelicDef,
   StoryStageDef,
@@ -377,11 +378,11 @@ export const STORY_CHAPTERS: StoryChapterDef[] = [
     chapter: 1,
     nameKo: '제1장 · 엘윈 설원',
     nameEn: 'Ch.1 · Elwin Snowfield',
-    subtitleKo: 'EP 1 ~ 5 · 눈보라 속의 서약',
-    subtitleEn: 'EP 1–5 · Vows in the Blizzard',
+    subtitleKo: 'EP 4 ~ 5 · 소년 카단의 첫 모험 (EP 1~3은 기록 해금)',
+    subtitleEn: 'EP 4–5 · Young Kadan’s First Stand (EP 1–3 Chronicles)',
     zone: 'village',
     emblemUrl: '/quest-assets/img/story/chapters/ch-1.png',
-    episodes: [1, 2, 3, 4, 5],
+    episodes: [4, 5],
   },
   {
     chapter: 2,
@@ -493,7 +494,7 @@ interface RawEpisodeBlueprint {
 const STAGE_RHYTHM: StageType[] = ['intro', 'elite', 'midboss', 'trial', 'boss'];
 
 const CHAPTER_TIER_GEAR: Record<number, { weapon: WeaponKind; armor: ArmorKind }> = {
-  0: { weapon: 'sword1', armor: 'clotharmor' },
+  0: { weapon: 'sword2', armor: 'clotharmor' },
   1: { weapon: 'sword2', armor: 'leatherarmor' },
   2: { weapon: 'axe', armor: 'mailarmor' },
   3: { weapon: 'morningstar', armor: 'mailarmor' },
@@ -1582,8 +1583,8 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
 ];
 
 function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType: StageType): StageWaveDef[] {
-  const scaleHp = 1 + chapter * 0.28;
-  const scaleAtk = 1 + chapter * 0.22;
+  const scaleHp = chapter <= 1 ? 0.45 : 0.62 + (chapter - 1) * 0.16;
+  const scaleAtk = chapter <= 1 ? 0.6 : 0.68 + (chapter - 1) * 0.14;
 
   const bossSpec = {
     kind: bp.bossMob,
@@ -1591,8 +1592,8 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
     isBoss: true,
     nameKo: bp.bossNameKo,
     nameEn: bp.bossNameEn,
-    hpMult: stageType === 'boss' ? scaleHp * 1.45 : scaleHp * 1.15,
-    atkMult: scaleAtk,
+    hpMult: stageType === 'prologue' ? 0.72 : stageType === 'boss' ? scaleHp * 1.3 : scaleHp * 1.05,
+    atkMult: stageType === 'prologue' ? 0.45 : scaleAtk,
     bossCutoutUrl: bp.bossPortrait,
     bossTitleKo: bp.bossTitleKo,
     bossTitleEn: bp.bossTitleEn,
@@ -1602,38 +1603,38 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
 
   if (stageType === 'prologue') {
     return [
-      { mobs: [{ kind: 'scarecrow', count: 2, hpMult: 0.7, atkMult: 0.5 }] },
+      { mobs: [{ kind: 'scarecrow', count: 2, hpMult: 0.45, atkMult: 0.4 }] },
       { mobs: [bossSpec] },
     ];
   }
   if (stageType === 'intro') {
     return [
-      { mobs: [{ kind: bp.gruntMob, count: 3, hpMult: scaleHp * 0.8, atkMult: scaleAtk * 0.85 }] },
-      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.9 }, bossSpec] },
+      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.75, atkMult: scaleAtk * 0.8 }] },
+      { mobs: [{ kind: bp.gruntMob, count: 1, hpMult: scaleHp * 0.85 }, bossSpec] },
     ];
   }
   if (stageType === 'elite') {
     return [
-      { mobs: [{ kind: bp.gruntMob, count: 3, hpMult: scaleHp * 0.9 }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp }] },
-      { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp }, bossSpec] },
+      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.85 }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp * 0.9 }] },
+      { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp * 0.9 }, bossSpec] },
     ];
   }
   if (stageType === 'midboss') {
     return [
-      { mobs: [{ kind: bp.eliteMob, count: 2, hpMult: scaleHp }] },
-      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp }, { ...bossSpec, hpMult: scaleHp * 1.35 }] },
+      { mobs: [{ kind: bp.eliteMob, count: 2, hpMult: scaleHp * 0.9 }] },
+      { mobs: [{ kind: bp.gruntMob, count: 1, hpMult: scaleHp * 0.9 }, { ...bossSpec, hpMult: scaleHp * 1.2 }] },
     ];
   }
   if (stageType === 'trial') {
     return [
-      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp }, { kind: bp.eliteMob, count: 2, hpMult: scaleHp * 1.05 }] },
+      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.9 }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp }] },
       { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp }, bossSpec] },
     ];
   }
   // Chapter finale boss
   return [
-    { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp }, { kind: bp.eliteMob, count: 2, hpMult: scaleHp * 1.1 }] },
-    { mobs: [{ kind: bp.eliteMob, count: 2, hpMult: scaleHp * 1.1 }, { ...bossSpec, hpMult: scaleHp * 1.65 }] },
+    { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.9 }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp }] },
+    { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp }, { ...bossSpec, hpMult: scaleHp * 1.4 }] },
   ];
 }
 
@@ -1683,8 +1684,49 @@ export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
   };
 });
 
+/**
+ * EP 1~3 (Prologue Era: Aleksandar, Elwin, Hercul & Seven Pursuers) are unlocked
+ * as historical Chronicles when Kadan progresses through EP 4, EP 5, and EP 6.
+ */
+export const CHRONICLE_UNLOCK_MAP: Record<number, number> = {
+  4: 1,
+  5: 2,
+  6: 3,
+};
+
+export const STORY_CHRONICLES: StoryChronicleDef[] = [1, 2, 3].map((ep) => {
+  const stage = STORY_STAGES[ep];
+  const unlockAfterEpisode = ep === 1 ? 4 : ep === 2 ? 5 : 6;
+  const summaries: Record<number, { ko: string; en: string }> = {
+    1: {
+      ko: '18년 전 눈보라 치던 밤, 성기사 알렉산다르는 야심가 루시안의 토벌대를 외나무다리 위에서 홀로 막아내며 아내 엘윈과 갓난아기 카단을 북방 설원으로 탈출시켰다.',
+      en: 'Eighteen winters ago on a blizzard night, Paladin Aleksandar held off Lucian’s army alone on a burning bridge so his wife Elwin could escape north with infant Kadan.',
+    },
+    2: {
+      ko: '항구 고아들을 구하려던 옛 성기사 헤르쿨과 일곱 추적자의 대장장이 그림리는 오해를 푼 뒤, 18년 후 별취한 종탑에서 다시 만나자며 청동 종표를 나누어 가졌다.',
+      en: 'Old Paladin Hercul and Seven Pursuers blacksmith Grimli resolved their clash while rescuing harbor orphans, exchanging a bronze bell medallion to reunite 18 years later.',
+    },
+    3: {
+      ko: '붉은 안개 절벽의 혈투에서 명궁 로비냐드의 마지막 희생으로 벨페고르의 추격을 끊어내고, 일곱 추적자의 수장 가웨인은 카단을 끝까지 길러낼 것을 맹세했다.',
+      en: 'Through archer Robinyard’s final sacrifice on Mist Cliff, Leader Gawain cut down Belphegor’s pursuit and swore to raise Kadan with the Seven Pursuers.',
+    },
+  };
+  return {
+    episode: ep,
+    unlockAfterEpisode,
+    titleKo: getStageTitle(ep, true),
+    titleEn: getStageTitle(ep, false),
+    summaryKo: summaries[ep].ko,
+    summaryEn: summaries[ep].en,
+    portraitUrl: stage.victoryPortraitUrl,
+    relicCode: stage.relicCode || 'PROP-001',
+    lines: stage.npc.lines,
+  };
+});
+
 export function getStoryStage(episode: number): StoryStageDef {
-  const clamped = Math.max(0, Math.min(40, Math.floor(episode || 0)));
+  let clamped = Math.max(0, Math.min(40, Math.floor(episode || 0)));
+  if (clamped >= 1 && clamped <= 3) clamped = 4;
   return STORY_STAGES[clamped] || STORY_STAGES[0];
 }
 

@@ -2,6 +2,21 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-04 10:11 KST] [SNSHero 퀘스트 (/quest.html) 안개 제거 · AUTO 자동 스테이지 전환 · 밸런스 조정 · EP 4 카단 시작 & EP 1~3 과거 기록 해금]
+- **수정 및 개선 내역**:
+  1. **아레나 안개/어둠 오버레이 완전 제거** ([engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts)): `render()` 내 `rgba(10, 12, 18, 0.56)` 반투명 어둠 덮개 및 아레나 테두리 스트로크를 제거해 원본 픽셀 월드가 선명하게 표시되도록 개선.
+  2. **AUTO 스테이지 클리어 자동 전환 버그 수정** ([QuestModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestModals.tsx), [QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx)): `StageClearModal` `useEffect`가 매 120ms마다 재생성되는 인라인 콜백에 의해 초기화되던 문제를 `useRef` + `useCallback`으로 해결해 AUTO 모드에서 클릭 없이 `EP 0 → EP 4 → EP 5...`로 자동 진행되도록 수정 (NPC 대사 AUTO 1.4s, 스테이지 클리어 AUTO 2.0s).
+  3. **EP 0(허수아비) → EP 4(카단 주인공) 직행 및 EP 1~3 과거 기록 해금 시스템** ([storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts), [storage.ts](file:///Users/dayyoung/project/snshero/src/quest/storage.ts), [types.ts](file:///Users/dayyoung/project/snshero/src/quest/types.ts), [i18n.ts](file:///Users/dayyoung/project/snshero/src/quest/i18n.ts)):
+     - 프롤로그 `EP 0` 클리어 시 강철 검(`sword2`) 지급과 함께 `EP 4(황야에서 자란 아이)`부터 카단이 주인공으로 모험 시작.
+     - `EP 1~3`(부모님 알렉산다르·엘윈 및 일곱 추적자 서사)은 `EP 4`/`5`/`6` 클리어 시 순차 해금되는 **`과거 기록(EP 1~3)`**(`STORY_CHRONICLES` + 성물 `PROP-001`·`PROP-019`·`PROP-004` 동시 해금)으로 전환하고, 챕터 목록 모달 내 전용 탭·기록 뷰어(`quest-chronicle-reader`) 구현.
+  4. **초중반 전투 난이도 및 모멘텀 밸런스 개선** ([storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts), [engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts)): 초반 웨이브 HP/공격력 배율 완화(`Ch.1` `0.45x`/`0.60x`), 몹 스폰 400ms 선제공격 유예, 플레이어 기본 공격속도 개선(`560ms`) 및 적 처치 시 최대 체력 10%(최소 +8) 모멘텀 회복, 스테이지 보물상자 무기 우선 업그레이드 반영.
+- **검증 결과**:
+  - `npx tsc --noEmit` 및 `npm run build` 통과 (`exit 0`).
+  - Playwright E2E(`e2e_quest_story.mjs`):
+    - 데스크톱(`1280×800`, `?lang=ko`): 클릭 없이 **실시간 AUTO로 `EP 0` 클리어 → `EP 4` 자동 전환** 성공, `EP 4` 클리어 후 **과거 기록 `EP 1` 및 은빛 단검(`PROP-001`) 해금·기록 열람 뷰어** 정상 검증.
+    - 모바일(`390×844`, `?lang=en`): **실시간 AUTO로 `EP 4` 직접 돌파 → `EP 5` 자동 진입** 성공, 가로 오버플로 0건, 버튼 `44×44px+` 및 미번역 한글 0건 확인.
+    - 실시간 협동 전투: 동일 `EP 4` 동시 접속 2탭(`peer=alpha`, `peer=beta`) 상호 인식 통과.
+
 ## [2026-12-04 09:55 KST] [SNSHero 퀘스트 (/quest.html) 40화 스토리 액션 RPG 전면 개편 완료]
 - **의도서 기반 전면 개편 내역** ([quest-snshero-story.md](file:///Users/dayyoung/project/snshero/docs/intent/quest-snshero-story.md)):
   1. **8챕터 × 5스테이지(40화 + Stage 0 프롤로그) 캠페인 구축**: [storyCampaign.ts](file:///Users/dayyoung/project/snshero/src/quest/storyCampaign.ts)에 엘윈 설원·붉은 안개 절벽·마력 동굴·안개 호수·무인도 요새·그림자 궁전·검은 늪·최후의 성채 8개 챕터 및 41개 스테이지(도입→정예→중간보스→특수 시련→대보스 리듬), `world_client.json` 바이옴별 검증된 전투 아레나 좌표, 20종 성물(`PROP-001`~`PROP-020`) 패시브 보너스 및 보스 컷인·승리 멘트를 완전 통합.

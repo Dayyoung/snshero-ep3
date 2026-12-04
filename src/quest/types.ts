@@ -156,6 +156,18 @@ export interface StoryChapterDef {
   episodes: number[];
 }
 
+export interface StoryChronicleDef {
+  episode: number; // 1, 2, 3
+  unlockAfterEpisode: number; // 4, 5, 6
+  titleKo: string;
+  titleEn: string;
+  summaryKo: string;
+  summaryEn: string;
+  portraitUrl: string;
+  relicCode: string;
+  lines: StoryNpcDialogueLine[];
+}
+
 export interface DoorDef {
   x: number;
   y: number;
@@ -301,6 +313,7 @@ export interface CharacterActor {
   targetX?: number;
   targetY?: number;
   lastSeenAt?: number;
+  spawnGraceUntil?: number;
 }
 
 export interface GroundItem {
@@ -385,6 +398,7 @@ export interface QuestSaveData {
   currentStage: number;
   highestUnlockedStage: number;
   clearedStages: number[];
+  unlockedChronicles: number[];
   collectedRelics: string[];
   hp: number;
   killsByKind: Record<string, number>;
@@ -418,6 +432,7 @@ export interface StageClearBanner {
   victoryMentEn: string;
   portraitUrl: string;
   relicUnlocked: StoryRelicDef | null;
+  chronicleUnlocked?: { episode: number; titleKo: string; titleEn: string } | null;
   nextStage: number | null;
   coopAllies: number;
 }
@@ -467,6 +482,7 @@ export interface HudSnapshot {
   stageClearBanner: StageClearBanner | null;
   collectedRelics: string[];
   clearedStages: number[];
+  unlockedChronicles: number[];
   highestUnlockedStage: number;
   coopCount: number;
   coopTransport: CoopTransportState;

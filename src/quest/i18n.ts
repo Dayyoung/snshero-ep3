@@ -67,6 +67,13 @@ export interface QuestUIStrings {
   recommended: string;
   nextLine: string;
   oneHandHint: string;
+  chroniclesTab: string;
+  chroniclesTitle: string;
+  chroniclesSub: string;
+  chronicleUnlockedBadge: string;
+  chronicleLockedHint: string;
+  chronicleReadBtn: string;
+  chronicleBackBtn: string;
 }
 
 const EN_STRINGS: QuestUIStrings = {
@@ -140,6 +147,13 @@ const EN_STRINGS: QuestUIStrings = {
   recommended: 'AUTO PICK',
   nextLine: 'Next',
   oneHandHint: 'Drag to move · Tap (!) NPC for story · Auto-combat ON',
+  chroniclesTab: 'Past (EP 1–3)',
+  chroniclesTitle: 'Past Chronicles (EP 1–3)',
+  chroniclesSub: 'Unlock the forgotten past of Kadan’s parents and the Seven Pursuers by advancing.',
+  chronicleUnlockedBadge: 'Chronicle Recorded: EP {ep}',
+  chronicleLockedHint: 'Clear EP {ep} to unlock',
+  chronicleReadBtn: 'Read',
+  chronicleBackBtn: 'Back to Chronicles',
 };
 
 const KO_STRINGS: QuestUIStrings = {
@@ -213,6 +227,13 @@ const KO_STRINGS: QuestUIStrings = {
   recommended: 'AUTO 추천',
   nextLine: '다음 대사',
   oneHandHint: '드래그 이동 · (!) NPC 터치로 스토리 확인 · 자동 전투',
+  chroniclesTab: '과거 기록(1~3화)',
+  chroniclesTitle: '과거의 기록 (EP 1~3)',
+  chroniclesSub: '여정을 진행하며 부모님과 일곱 추적자의 과거 서사를 기록으로 해금하세요.',
+  chronicleUnlockedBadge: '과거 기록 해금: 제{ep}화',
+  chronicleLockedHint: '제{ep}화 클리어 시 해금',
+  chronicleReadBtn: '기록 열람',
+  chronicleBackBtn: '목록으로',
 };
 
 export function getQuestStrings(lang: QuestLang): QuestUIStrings {

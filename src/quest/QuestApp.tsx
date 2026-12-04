@@ -210,6 +210,19 @@ export const QuestApp: React.FC = () => {
     setActiveModal(null);
   }, []);
 
+  const handleNextStage = useCallback((nextEp: number) => {
+    engineRef.current?.selectAndPlayStage(nextEp);
+  }, []);
+
+  const handleReplayStage = useCallback((ep: number) => {
+    engineRef.current?.selectAndPlayStage(ep);
+  }, []);
+
+  const handleOpenChaptersFromClear = useCallback(() => {
+    engineRef.current?.dismissStageClearBanner();
+    setActiveModal('campaign');
+  }, []);
+
   // Auto-revive after 2.5s during AUTO play
   useEffect(() => {
     if (!autoPlay || !hud?.isDead) return;
@@ -670,12 +683,9 @@ export const QuestApp: React.FC = () => {
           strings={strings}
           banner={hud.stageClearBanner}
           autoPlay={autoPlay}
-          onNextStage={(nextEp) => engineRef.current?.selectAndPlayStage(nextEp)}
-          onReplay={(ep) => engineRef.current?.selectAndPlayStage(ep)}
-          onOpenChapters={() => {
-            engineRef.current?.dismissStageClearBanner();
-            setActiveModal('campaign');
-          }}
+          onNextStage={handleNextStage}
+          onReplay={handleReplayStage}
+          onOpenChapters={handleOpenChaptersFromClear}
         />
       )}
 

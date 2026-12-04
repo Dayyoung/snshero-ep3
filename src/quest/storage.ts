@@ -10,8 +10,9 @@ export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
     weapon: 'sword1',
     armor: 'clotharmor',
     currentStage: 0,
-    highestUnlockedStage: 1,
+    highestUnlockedStage: 4,
     clearedStages: [],
+    unlockedChronicles: [],
     collectedRelics: [],
     hp: 80,
     killsByKind: {},
@@ -29,26 +30,37 @@ export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
   };
 }
 
+function normalizePlayableStage(ep: number): number {
+  const clamped = Math.max(0, Math.min(40, Math.floor(ep)));
+  if (clamped >= 1 && clamped <= 3) return 4;
+  return clamped;
+}
+
 export function loadQuestSave(): QuestSaveData | null {
   try {
     const raw = window.localStorage.getItem(QUEST_SAVE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<QuestSaveData>;
     if (!parsed || typeof parsed !== 'object') return null;
-    const base = createDefaultSave(typeof parsed.playerName === 'string' && parsed.playerName.trim() ? parsed.playerName : 'Kadan');
+    const base = createDefaultSave(
+      typeof parsed.playerName === 'string' && parsed.playerName.trim() ? parsed.playerName : 'Kadan',
+    );
     return {
       ...base,
       ...parsed,
       currentStage:
         typeof parsed.currentStage === 'number'
-          ? Math.max(0, Math.min(40, Math.floor(parsed.currentStage)))
+          ? normalizePlayableStage(parsed.currentStage)
           : 0,
       highestUnlockedStage:
         typeof parsed.highestUnlockedStage === 'number'
-          ? Math.max(1, Math.min(40, Math.floor(parsed.highestUnlockedStage)))
-          : 1,
+          ? Math.max(4, Math.min(40, Math.floor(parsed.highestUnlockedStage)))
+          : 4,
       clearedStages: Array.isArray(parsed.clearedStages)
-        ? parsed.clearedStages.filter((n): n is number => typeof n === 'number' && n >= 0 && n <= 40)
+        ? parsed.clearedStages.filter((n): n is number => typeof n === 'number' && (n === 0 || (n >= 4 && n <= 40)))
+        : [],
+      unlockedChronicles: Array.isArray(parsed.unlockedChronicles)
+        ? parsed.unlockedChronicles.filter((n): n is number => typeof n === 'number' && n >= 1 && n <= 3)
         : [],
       collectedRelics: Array.isArray(parsed.collectedRelics)
         ? parsed.collectedRelics.filter((c): c is string => typeof c === 'string')
