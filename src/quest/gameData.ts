@@ -176,16 +176,7 @@ export const MOB_PROPERTIES: Record<MobKind, MobProperty> = {
     moveSpeedTilesPerSec: 3.0,
     drops: { goldensword: 100 },
   },
-  // 9 New SNSHero Story Campaign Mobs & Bosses
-  scarecrow: {
-    hp: 45,
-    armor: 1,
-    weapon: 1,
-    aggroRange: 6,
-    attackCooldownMs: 1100,
-    moveSpeedTilesPerSec: 2.2,
-    drops: { flask: 60, sword2: 20 },
-  },
+  // 8 SNSHero Story Campaign Mobs & Bosses
   frostwolf: {
     hp: 55,
     armor: 1,
@@ -357,7 +348,6 @@ export const MOB_LABELS: Record<MobKind, { en: string; ko: string }> = {
   spectre: { en: 'Shadow Wraith', ko: '그림자 망령' },
   deathknight: { en: 'Death Knight', ko: '죽음의 기사' },
   boss: { en: 'Iron Colossus', ko: '강철 거신' },
-  scarecrow: { en: 'Scarecrow Bot', ko: '허수아비 로봇' },
   frostwolf: { en: 'Frost Wolf', ko: '서리 늑대' },
   crimsonraider: { en: 'Crimson Raider', ko: '붉은 약탈자' },
   managolem: { en: 'Mana Golem', ko: '마력 골렘' },
@@ -388,11 +378,11 @@ export const NPC_LABELS: Record<NpcKind, { en: string; ko: string }> = {
 };
 
 export const ZONE_LABELS: Record<ZoneId, { en: string; ko: string }> = {
-  village: { en: 'Elwin Snowfield', ko: '엘윈 설원' },
-  forest: { en: 'Black Marsh & Woods', ko: '검은 늪과 숲' },
-  beach: { en: 'Mist Lake & Isle', ko: '안개 호수·바람섬' },
-  desert: { en: 'Crimson Mist Cliff', ko: '붉은 안개 절벽' },
-  cave: { en: 'Arcane Cavern', ko: '마력 동굴' },
-  lavaland: { en: 'Flame Court', ko: '불꽃 궁정' },
-  boss: { en: 'Final Citadel', ko: '최후의 성채' },
+  village: { en: 'Elwin Snowfield', ko: '엘윈 마을·설원' },
+  forest: { en: 'Sanctuary & Black Marsh', ko: '고대 성소·검은 늪' },
+  beach: { en: 'Mist Lake & Isles', ko: '안개 호수·해협 섬' },
+  desert: { en: 'Mistfall Cliff', ko: '미스트폴 절벽' },
+  cave: { en: 'Prison & Dragon Cavern', ko: '지하 감옥·용의 석굴' },
+  lavaland: { en: 'Red Glass Palace', ko: '붉은 유리 궁전' },
+  boss: { en: 'Black Citadel', ko: '최후의 검은 성채' },
 };

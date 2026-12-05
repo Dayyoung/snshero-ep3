@@ -49,7 +49,6 @@ export type MobKind =
   | 'spectre'
   | 'deathknight'
   | 'boss'
-  | 'scarecrow'
   | 'frostwolf'
   | 'crimsonraider'
   | 'managolem'

@@ -449,7 +449,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
   const clearedSet = new Set(hud.clearedStages);
   const unlockedChroniclesSet = new Set(hud.unlockedChronicles || []);
   const chapterDef = STORY_CHAPTERS.find((c) => c.chapter === selectedChapter) || STORY_CHAPTERS[0];
-  const playableTotalCount = 38; // EP 0 + EP 4..40
+  const playableTotalCount = 40; // EP 1..40
 
   // Compute S-curve continental guidance polyline from Kadan -> Quest (!) Target
   const routePoints = React.useMemo(() => {
@@ -539,7 +539,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
             </button>
             {STORY_CHAPTERS.map((ch) => {
               const active = ch.chapter === selectedChapter;
-              const chTitle = ch.chapter === 0 ? 'EP 0' : `CH ${ch.chapter}`;
+              const chTitle = `CH ${ch.chapter}`;
               return (
                 <button
                   key={ch.chapter}
@@ -688,7 +688,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             fontWeight="800"
                             fill={reg.unlocked ? '#f8fafc' : '#94a3b8'}
                           >
-                            {reg.id === 0 ? 'EP 0' : `CH ${reg.id}`} · {shortLabel}
+                            CH {reg.id + 1} · {shortLabel}
                           </text>
                         </g>
                       );

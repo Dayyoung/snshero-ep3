@@ -59,6 +59,27 @@ export interface StorybookEntry {
 
 const ACT_START_EPISODES = new Set([1, 9, 17, 25, 33]);
 
+function webtoonV2CoverUrl(episode: number, lang: QuestLang, slice = 'slice_01.webp'): string {
+  const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+  const langDir = lang === 'en' ? 'en' : 'ko';
+  return `/webtoon-v2/${langDir}/ep${String(safeEp).padStart(2, '0')}/${slice}`;
+}
+
+function upgradeToV2PortraitUrl(rawUrl: string): string {
+  if (/107_Ysela|034_Ysela/i.test(rawUrl)) return PORTRAITS.ysela;
+  if (/061_Lucian/i.test(rawUrl)) return PORTRAITS.lucian;
+  if (/049_Hercul/i.test(rawUrl)) return PORTRAITS.hercul;
+  if (/043_Balian/i.test(rawUrl)) return PORTRAITS.balian;
+  if (/070_Aila/i.test(rawUrl)) return PORTRAITS.aila;
+  if (/081_Fenrir/i.test(rawUrl)) return PORTRAITS.fenrir;
+  if (/046_Rondol/i.test(rawUrl)) return PORTRAITS.rondol;
+  if (/051_Walker/i.test(rawUrl)) return PORTRAITS.walker;
+  if (/063_Eliana/i.test(rawUrl)) return PORTRAITS.eliana;
+  if (/064_Titania/i.test(rawUrl)) return PORTRAITS.titania;
+  if (/090_Pegasus/i.test(rawUrl)) return PORTRAITS.pegasus;
+  return rawUrl;
+}
+
 function splitSynopsisChunks(text: string): string[] {
   const clean = (text || '').trim();
   if (!clean) return [];
@@ -83,39 +104,8 @@ function getLocalizedJourneyDef(episode: number, lang: QuestLang): KadanJourneyE
 
 export function getEpisodeStoryBrief(episode: number, lang: QuestLang): EpisodeStoryBrief {
   const isKo = lang === 'ko';
-  if (episode <= 0) {
-    return {
-      episode: 0,
-      actNumber: 0,
-      actTitle: isKo ? '서장 · 엘윈마을 수련장' : 'Prologue · Elwin Training Grounds',
-      isActStart: true,
-      title: isKo ? '별의 검을 쥐기 전, 기초 수련' : 'Before the Star Blade · Basic Training',
-      location: isKo ? '엘윈마을 앞마당 수련장' : 'Elwin Village Training Grounds',
-      prevContext: isKo
-        ? '패전국의 변방 설원에서 자란 카단은 성기사 헤르쿨과 양부 발리안의 가르침 아래 첫 검술을 익힙니다.'
-        : 'Raised on the snowy frontier, Kadan learns his first swordsmanship under Paladin Hercul and stepfather Balian.',
-      oneLine: isKo
-        ? '허수아비 수련으로 기초 전투를 익히고 북방의 진실을 향한 모험을 준비하세요.'
-        : 'Master combat fundamentals on the Scarecrow Bot before setting out into the northern saga.',
-      synopsis: isKo
-        ? '성기사 헤르쿨에게 받은 은빛 단검을 품고, 카단은 허수아비 봇과의 실전 훈련을 마친 뒤 엘윈마을의 거대한 운명 속으로 첫걸음을 내딛습니다.'
-        : 'Carrying the silver dagger from Paladin Hercul, Kadan completes his training drill and steps into the sweeping destiny of Elwin Village.',
-      synopsisLines: isKo
-        ? [
-            '패전국의 변방 엘윈 설원에서 양부 발리안과 함께 자란 소년 카단.',
-            '성기사 헤르쿨의 지도 아래 허수아비 수련을 마치고 진정한 여정을 시작합니다.',
-          ]
-        : [
-            'Young Kadan grows up on the snowy Elwin frontier under Balian’s care.',
-            'Complete the Scarecrow drill under Paladin Hercul to launch the 40-episode saga.',
-          ],
-      coverUrl: '/webtoon-assets/episode_01/scene_01.webp',
-      novelUrl: '/book?ep=1',
-      webtoonUrl: '/webtoon?ep=1',
-    };
-  }
-
-  const epDef = getLocalizedJourneyDef(episode, lang);
+  const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+  const epDef = getLocalizedJourneyDef(safeEp, lang);
   const synopsisLines = splitSynopsisChunks(epDef.synopsisKo);
   return {
     episode: epDef.episode,
@@ -128,9 +118,9 @@ export function getEpisodeStoryBrief(episode: number, lang: QuestLang): EpisodeS
     oneLine: epDef.oneLineKo,
     synopsis: epDef.synopsisKo,
     synopsisLines: synopsisLines.length > 0 ? synopsisLines : [epDef.oneLineKo],
-    coverUrl: epDef.coverIllustrationUrl || `/webtoon-assets/episode_${String(episode).padStart(2, '0')}/scene_01.webp`,
-    novelUrl: epDef.novelEpisodeUrl || `/book?ep=${episode}`,
-    webtoonUrl: epDef.webtoonEpisodeUrl || `/webtoon?ep=${episode}`,
+    coverUrl: webtoonV2CoverUrl(safeEp, lang),
+    novelUrl: epDef.novelEpisodeUrl || `/book?ep=${safeEp}`,
+    webtoonUrl: epDef.webtoonEpisodeUrl || `/webtoon?ep=${safeEp}`,
   };
 }
 
@@ -142,8 +132,7 @@ export function getPrologueRecapSlides(lang: QuestLang): PrologueRecapSlide[] {
       title: lang === 'ko' ? def.titleKo : def.titleEn || def.titleKo,
       location: def.locationKo,
       summary: `${def.prevContextKo} ${def.oneLineKo}`.trim(),
-      coverUrl:
-        def.coverIllustrationUrl || `/webtoon-assets/episode_${String(ep).padStart(2, '0')}/scene_04.webp`,
+      coverUrl: webtoonV2CoverUrl(ep, lang, 'slice_02.webp'),
     };
   });
 }
@@ -160,13 +149,11 @@ export function getBossPhaseDialogue(
   const targetIdx =
     phase === 'hp70'
       ? Math.min(1, enc.lines.length - 1)
-      : enc.lines.length >= 3
-        ? enc.lines.length - 1
-        : enc.lines.length - 1;
+      : enc.lines.length - 1;
   const turn = enc.lines[targetIdx];
   const isLeft = turn.side === 'LEFT';
   const rawSprite = isLeft ? enc.leftSpriteUrl : enc.rightSpriteUrl;
-  const cutoutUrl = resolveDialogueSpriteUrl(rawSprite) || PORTRAITS.kadan;
+  const cutoutUrl = upgradeToV2PortraitUrl(resolveDialogueSpriteUrl(rawSprite) || PORTRAITS.kadan);
 
   return {
     speaker: isKo ? turn.speakerKo : turn.speakerEn,
@@ -191,15 +178,12 @@ export function getStorybookEntries(
   lang: QuestLang,
 ): StorybookEntry[] {
   const clearedSet = new Set(clearedStages);
-  const maxEp = Math.max(3, Math.min(40, Math.max(highestUnlockedStage, currentStage, ...clearedStages, 0)));
+  const maxEp = Math.max(1, Math.min(40, Math.max(highestUnlockedStage, currentStage, ...clearedStages, 1)));
   const out: StorybookEntry[] = [];
   for (const epDef of KADAN_JOURNEY_EPISODES) {
     if (epDef.episode > maxEp) break;
     const loc = getLocalizedJourneyDef(epDef.episode, lang);
-    const cleared =
-      epDef.episode <= 3
-        ? clearedSet.has(0) || highestUnlockedStage >= 4 || currentStage >= 4
-        : clearedSet.has(epDef.episode);
+    const cleared = clearedSet.has(epDef.episode);
     out.push({
       episode: epDef.episode,
       actNumber: loc.actNumber,
@@ -208,9 +192,7 @@ export function getStorybookEntries(
       location: loc.locationKo,
       synopsis: loc.synopsisKo,
       oneLine: loc.oneLineKo,
-      coverUrl:
-        loc.coverIllustrationUrl ||
-        `/webtoon-assets/episode_${String(epDef.episode).padStart(2, '0')}/scene_01.webp`,
+      coverUrl: webtoonV2CoverUrl(epDef.episode, lang),
       novelUrl: loc.novelEpisodeUrl || `/book?ep=${epDef.episode}`,
       webtoonUrl: loc.webtoonEpisodeUrl || `/webtoon?ep=${epDef.episode}`,
       cleared,

@@ -20,7 +20,7 @@ export const PORTRAITS = {
   kadan: '/hs-assets/upper-hd/041_Kadan.webp',
   celia: '/hs-assets/upper-hd/062_Celia.webp',
   aleksandar: '/hs-assets/upper-hd/050_Aleksandar.webp',
-  hercul: '/hs-assets/upper-hd/049_Hercul.webp',
+  hercul: '/quest-assets/webtoon/portraits/hercul_v2.webp',
   grimli: '/hs-assets/upper-hd/074_Grimli.webp',
   gawain: '/hs-assets/upper-hd/045_Gawain.webp',
   belphegor: '/hs-assets/upper-hd/013_Belphegor.webp',
@@ -28,7 +28,7 @@ export const PORTRAITS = {
   malfuon: '/hs-assets/upper-hd/066_Malfuon.webp',
   artus: '/hs-assets/upper-hd/060_Death_Knight_Artus.webp',
   ignis: '/hs-assets/upper-hd/011_Ignis.webp',
-  lucian: '/hs-assets/upper-hd/061_Lucian.webp',
+  lucian: '/quest-assets/webtoon/portraits/lucian_v2.webp',
   ironforge: '/hs-assets/upper-hd/080_Ironforge.webp',
   leonar: '/hs-assets/upper-hd/086_Leonar.webp',
   aqualord: '/hs-assets/upper-hd/005_Aqualord.webp',
@@ -38,13 +38,19 @@ export const PORTRAITS = {
   gandar: '/hs-assets/upper-hd/069_Gandar.webp',
   colossus: '/hs-assets/upper-hd/040_Colossus.webp',
   elwin: '/hs-assets/characters/cutouts/042_Elwin.webp',
-  balian: '/hs-assets/characters/cutouts/043_Balian.webp',
+  balian: '/quest-assets/webtoon/portraits/balian_v2.webp',
   kaze: '/hs-assets/characters/cutouts/044_Kaze.webp',
   gilgamesh: '/hs-assets/characters/cutouts/047_Gilgamesh.webp',
   robinyard: '/hs-assets/characters/cutouts/048_Robinyard.webp',
   sylphid: '/hs-assets/characters/cutouts/023_Sylphid.webp',
-  ysela: '/hs-assets/characters/cutouts/107_Ysela.webp',
-  scarecrow: '/hs-assets/bosses/cutouts/scarecrow_robot.webp',
+  ysela: '/hs-assets/characters/cutouts/034_Ysela.webp',
+  aila: '/hs-assets/upper-hd/070_Aila.webp',
+  fenrir: '/hs-assets/upper-hd/081_Fenrir.webp',
+  rondol: '/hs-assets/characters/cutouts/046_Rondol.webp',
+  walker: '/hs-assets/characters/cutouts/051_Walker.webp',
+  eliana: '/hs-assets/characters/cutouts/063_Eliana.webp',
+  titania: '/hs-assets/characters/cutouts/064_Titania.webp',
+  pegasus: '/hs-assets/characters/cutouts/090_Pegasus.webp',
   karg: '/hs-assets/bosses/cutouts/boss_karg.webp',
   bolton: '/hs-assets/bosses/cutouts/boss_bolton.webp',
   zephyr: '/hs-assets/bosses/cutouts/boss_zephyr.webp',
@@ -368,96 +374,99 @@ export const RELIC_BY_EPISODE: Record<number, StoryRelicDef> = Object.fromEntrie
 
 export const STORY_CHAPTERS: StoryChapterDef[] = [
   {
-    chapter: 0,
-    nameKo: '프롤로그 · 엘윈 수련장',
-    nameEn: 'Prologue · Elwin Training',
-    subtitleKo: '기초 전투 및 스토리 입문',
-    subtitleEn: 'Combat Basics & Prologue',
-    zone: 'village',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-0.png',
-    episodes: [0],
-  },
-  {
     chapter: 1,
-    nameKo: '제1장 · 엘윈 설원',
-    nameEn: 'Ch.1 · Elwin Snowfield',
-    subtitleKo: 'EP 4 ~ 5 · 소년 카단의 첫 모험 (EP 1~3은 기록 해금)',
-    subtitleEn: 'EP 4–5 · Young Kadan’s First Stand (EP 1–3 Chronicles)',
+    nameKo: '제1장 · 눈보라 서약과 북방 유랑',
+    nameEn: 'Ch.1 · Winter Oath & Northern Wilds',
+    subtitleKo: 'EP 1 ~ 5 · 알렉산다르의 결사 항전부터 카단의 성장까지',
+    subtitleEn: 'EP 1–5 · Aleksandar’s Stand to Kadan’s Youth',
     zone: 'village',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-1.png',
-    episodes: [4, 5],
+    emblemUrl: '/quest-assets/webtoon/chapters/ch-1.webp',
+    episodes: [1, 2, 3, 4, 5],
   },
   {
     chapter: 2,
-    nameKo: '제2장 · 붉은 안개 절벽',
-    nameEn: 'Ch.2 · Crimson Mist Cliff',
-    subtitleKo: 'EP 6 ~ 10 · 별을 호흡하는 자',
-    subtitleEn: 'EP 6–10 · Breathing the Stars',
-    zone: 'desert',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-2.png',
+    nameKo: '제2장 · 성진호흡과 붉은 유리 궁전',
+    nameEn: 'Ch.2 · Star-Breathing & Red Glass',
+    subtitleKo: 'EP 6 ~ 10 · 별의 수련과 이셀라의 진실',
+    subtitleEn: 'EP 6–10 · Astral Training & Red Glass Court',
+    zone: 'lavaland',
+    emblemUrl: '/quest-assets/webtoon/chapters/ch-2.webp',
     episodes: [6, 7, 8, 9, 10],
   },
   {
     chapter: 3,
-    nameKo: '제3장 · 마력 동굴',
-    nameEn: 'Ch.3 · Arcane Cavern',
-    subtitleKo: 'EP 11 ~ 15 · 단검의 기억과 유랑민',
-    subtitleEn: 'EP 11–15 · Memory & Coalition',
+    nameKo: '제3장 · 지하 감옥과 안개 호수',
+    nameEn: 'Ch.3 · Prison Escape & Mist Lake',
+    subtitleKo: 'EP 11 ~ 15 · 발리안 구출과 구름 돌아오는 장원',
+    subtitleEn: 'EP 11–15 · Balian’s Escape & Mist Lake',
     zone: 'cave',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-3.png',
+    emblemUrl: '/quest-assets/webtoon/chapters/ch-3.webp',
     episodes: [11, 12, 13, 14, 15],
   },
   {
     chapter: 4,
-    nameKo: '제4장 · 안개 호수',
-    nameEn: 'Ch.4 · Mist Lake',
-    subtitleKo: 'EP 16 ~ 20 · 바람섬과 리바이어던',
+    nameKo: '제4장 · 바람 속삭임 섬',
+    nameEn: 'Ch.4 · Wind-Whisper Isle',
+    subtitleKo: 'EP 16 ~ 20 · 검은 성전·세 가지 시험·리바이어던',
     subtitleEn: 'EP 16–20 · Wind Isle & Leviathan',
     zone: 'beach',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-4.png',
+    emblemUrl: '/quest-assets/webtoon/chapters/ch-4.webp',
     episodes: [16, 17, 18, 19, 20],
   },
   {
     chapter: 5,
-    nameKo: '제5장 · 무인도 요새',
-    nameEn: 'Ch.5 · Deserted Isle Fort',
-    subtitleKo: 'EP 21 ~ 25 · 해협 돌파와 국혼식',
-    subtitleEn: 'EP 21–25 · Strait & False Wedding',
+    nameKo: '제5장 · 사이렌 해협과 용의 석굴',
+    nameEn: 'Ch.5 · Siren Strait & Dragon Cavern',
+    subtitleKo: 'EP 21 ~ 25 · 무인도 요새 돌파와 거짓 혼례식',
+    subtitleEn: 'EP 21–25 · Strait Siege & False Wedding',
     zone: 'beach',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-5.png',
+    emblemUrl: '/quest-assets/webtoon/chapters/ch-5.webp',
     episodes: [21, 22, 23, 24, 25],
   },
   {
     chapter: 6,
-    nameKo: '제6장 · 그림자 궁전',
-    nameEn: 'Ch.6 · Shadow Palace',
-    subtitleKo: 'EP 26 ~ 30 · 평의회 탈환',
-    subtitleEn: 'EP 26–30 · Reclaiming the Council',
+    nameKo: '제6장 · 비취 평의회와 네 수문',
+    nameEn: 'Ch.6 · Jade Council & Four Sluices',
+    subtitleKo: 'EP 26 ~ 30 · 황궁 탈환과 네 수문의 맹독',
+    subtitleEn: 'EP 26–30 · Palace Revolt & Toxic Sluice',
     zone: 'lavaland',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-6.png',
+    emblemUrl: '/quest-assets/webtoon/chapters/ch-6.webp',
     episodes: [26, 27, 28, 29, 30],
   },
   {
     chapter: 7,
-    nameKo: '제7장 · 검은 늪',
-    nameEn: 'Ch.7 · Black Marsh',
-    subtitleKo: 'EP 31 ~ 35 · 여섯 스승과 숙적',
-    subtitleEn: 'EP 31–35 · Six Masters & Rival',
+    nameKo: '제7장 · 검은 늪과 붕괴하는 성채',
+    nameEn: 'Ch.7 · Black Marsh & Collapsing Citadel',
+    subtitleKo: 'EP 31 ~ 35 · 여섯 스승의 희생과 환영 회랑',
+    subtitleEn: 'EP 31–35 · Six Masters & Mist Corridor',
     zone: 'forest',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-7.png',
+    emblemUrl: '/quest-assets/webtoon/chapters/ch-7.webp',
     episodes: [31, 32, 33, 34, 35],
   },
   {
     chapter: 8,
-    nameKo: '제8장 · 최후의 성채',
-    nameEn: 'Ch.8 · Final Citadel',
-    subtitleKo: 'EP 36 ~ 40 · 심연 봉인과 새벽',
-    subtitleEn: 'EP 36–40 · Abyss Seal & Dawn',
+    nameKo: '제8장 · 파멸의 제단과 새벽',
+    nameEn: 'Ch.8 · Altar of Ruin & Dawn',
+    subtitleKo: 'EP 36 ~ 40 · 심연 봉인과 영웅이 아닌 사람',
+    subtitleEn: 'EP 36–40 · Abyss Seal & New Dawn',
     zone: 'boss',
-    emblemUrl: '/quest-assets/img/story/chapters/ch-8.png',
+    emblemUrl: '/quest-assets/webtoon/chapters/ch-8.webp',
     episodes: [36, 37, 38, 39, 40],
   },
 ];
+
+// Novel Episode -> Open-World Biome Region ID (exact story geography)
+const EPISODE_REGION_MAP: Record<number, number> = {
+  1: 0, 2: 0, 4: 0, 5: 0, 6: 0, 7: 0,
+  3: 1, 8: 1,
+  9: 2, 10: 2, 25: 2, 26: 2, 27: 2, 28: 2, 29: 2,
+  11: 3, 23: 3, 24: 3,
+  12: 4, 13: 4, 40: 4,
+  14: 5, 15: 5, 16: 5, 17: 5, 18: 5, 19: 5, 20: 5,
+  21: 6, 22: 6,
+  30: 7, 31: 7, 32: 7, 33: 7,
+  34: 8, 35: 8, 36: 8, 37: 8, 38: 8, 39: 8,
+};
 
 // Open-World Region Centers & Bounds (192x144 seamless continent)
 const BIOME_ARENAS: Record<
@@ -465,42 +474,45 @@ const BIOME_ARENAS: Record<
   { zone: ZoneId; regionId: number; center: { x: number; y: number }; arenaBounds: { x: number; y: number; w: number; h: number } }
 > = {
   0: { zone: 'village', regionId: 0, center: { x: 32, y: 120 }, arenaBounds: { x: 2, y: 98, w: 60, h: 44 } },
-  1: { zone: 'village', regionId: 1, center: { x: 96, y: 120 }, arenaBounds: { x: 66, y: 98, w: 60, h: 44 } },
-  2: { zone: 'desert', regionId: 2, center: { x: 160, y: 120 }, arenaBounds: { x: 130, y: 98, w: 60, h: 44 } },
+  1: { zone: 'desert', regionId: 1, center: { x: 96, y: 120 }, arenaBounds: { x: 66, y: 98, w: 60, h: 44 } },
+  2: { zone: 'lavaland', regionId: 2, center: { x: 160, y: 120 }, arenaBounds: { x: 130, y: 98, w: 60, h: 44 } },
   3: { zone: 'cave', regionId: 3, center: { x: 160, y: 72 }, arenaBounds: { x: 130, y: 50, w: 60, h: 44 } },
-  4: { zone: 'beach', regionId: 4, center: { x: 96, y: 72 }, arenaBounds: { x: 66, y: 50, w: 60, h: 44 } },
+  4: { zone: 'forest', regionId: 4, center: { x: 96, y: 72 }, arenaBounds: { x: 66, y: 50, w: 60, h: 44 } },
   5: { zone: 'beach', regionId: 5, center: { x: 32, y: 72 }, arenaBounds: { x: 2, y: 50, w: 60, h: 44 } },
-  6: { zone: 'lavaland', regionId: 6, center: { x: 32, y: 24 }, arenaBounds: { x: 2, y: 2, w: 60, h: 44 } },
+  6: { zone: 'beach', regionId: 6, center: { x: 32, y: 24 }, arenaBounds: { x: 2, y: 2, w: 60, h: 44 } },
   7: { zone: 'forest', regionId: 7, center: { x: 96, y: 24 }, arenaBounds: { x: 66, y: 2, w: 60, h: 44 } },
   8: { zone: 'boss', regionId: 8, center: { x: 160, y: 24 }, arenaBounds: { x: 130, y: 2, w: 60, h: 44 } },
 };
 
-function computeStageWorldPos(chapter: number, stageInChapter: number): { x: number; y: number } {
-  const b = BIOME_ARENAS[chapter] || BIOME_ARENAS[1];
-  const { x: cx, y: cy } = b.center;
-  if (chapter === 0) return { x: cx, y: cy + 2 };
-  if (chapter === 1) {
-    return stageInChapter <= 4 ? { x: cx - 10, y: cy } : { x: cx + 10, y: cy };
-  }
-  if (chapter === 3) {
+function computeStageWorldPos(regionId: number, episode: number): { x: number; y: number } {
+  if (regionId === 3) {
     const caveSpots: Record<number, { x: number; y: number }> = {
-      1: { x: 146, y: 73 }, // EP 11
-      2: { x: 156, y: 73 }, // EP 12 (Siege Colossus Ironforge)
-      3: { x: 164, y: 73 }, // EP 13
-      4: { x: 156, y: 85 }, // EP 14
-      5: { x: 176, y: 81 }, // EP 15
+      11: { x: 146, y: 73 },
+      23: { x: 164, y: 73 },
+      24: { x: 156, y: 85 },
     };
-    return caveSpots[stageInChapter] || { x: 156, y: 73 };
+    return caveSpots[episode] || { x: 156, y: 73 };
   }
-  const offsets: Record<number, [number, number]> = {
-    1: [-12, 0],
-    2: [0, -10],
-    3: [12, 0],
-    4: [0, 10],
-    5: [0, 0],
+  const b = BIOME_ARENAS[regionId] || BIOME_ARENAS[0];
+  const { x: cx, y: cy } = b.center;
+  if (regionId === 5 || regionId === 6 || regionId === 8) {
+    // Keep strictly inside island perimeter / cathedral central nave (avoiding twin moats)
+    return {
+      x: cx + ((episode % 3) - 1) * 5,
+      y: cy + ((episode % 2) * 4 - 2),
+    };
+  }
+  if (regionId === 2) {
+    // Keep inside central Red Glass Palace dais / walkways away from colonnade pillars
+    return {
+      x: cx + ((episode % 3) - 1) * 5,
+      y: cy + ((episode % 2) * 4 - 2),
+    };
+  }
+  return {
+    x: cx + ((episode % 3) - 1) * 8,
+    y: cy + ((episode % 2) * 6 - 3),
   };
-  const [ox, oy] = offsets[stageInChapter] || [0, 0];
-  return { x: cx + ox, y: cy + oy };
 }
 
 interface RawEpisodeBlueprint {
@@ -542,33 +554,7 @@ const CHAPTER_TIER_GEAR: Record<number, { weapon: WeaponKind; armor: ArmorKind }
 };
 
 const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
-  {
-    episode: 0,
-    npcSprite: 'priest',
-    npcNameKo: '성기사 헤르쿨',
-    npcNameEn: 'Paladin Hercul',
-    npcPortrait: PORTRAITS.hercul,
-    bossNameKo: '훈련용 허수아비 로봇',
-    bossNameEn: 'Scarecrow Bot',
-    bossPortrait: PORTRAITS.scarecrow,
-    bossMob: 'scarecrow',
-    gruntMob: 'scarecrow',
-    eliteMob: 'rat',
-    bossTitleKo: '엘윈 수련장 훈련 교보재',
-    bossTitleEn: 'Elwin Training Automaton',
-    bossQuoteKo: '삐빅— 기초 전투 테스트를 시작합니다!',
-    bossQuoteEn: 'BEEP— Initiating basic combat drill!',
-    lines: [
-      { side: 'L', ko: '카단, 드디어 엘윈 수련장의 실전 훈련 시간이다! 저 허수아비 로봇으로 호흡과 보법을 가다듬어 보자꾸나.', en: 'Kadan, it’s finally time for field training! Hone your breathing and footwork on those Scarecrow Bots.' },
-      { side: 'R', ko: '삐빅— 훈련 모드 가동! 한 손 드래그나 AUTO 버튼으로 이동·자동 공격을 시험합니다!', en: 'BEEP— Training mode online! Drag to move or toggle AUTO to test auto-combat!' },
-      { side: 'L', ko: '적에게 다가가면 자동으로 검을 휘두르고, 처치 시 전투 축복과 장비를 얻을 수 있단다!', en: 'Step close to strike automatically, and collect combat blessings and gear drops!' },
-      { side: 'R', ko: '준비 완료! 망설이지 말고 허수아비 로봇을 격파하고 모험으로 출발하십시오!', en: 'Ready! Defeat the Scarecrow Bots and set out on your journey!' },
-    ],
-    victoryKo: '훌륭하다, 카단! 수련장 시험을 완벽히 마쳤구나. 이제 엘윈마을 밖 진짜 모험으로 출발하자!',
-    victoryEn: 'Well done, Kadan! Training is complete—now step forth beyond Elwin Village!',
-    victoryPortrait: PORTRAITS.hercul,
-  },
-  // Chapter 1: Elwin Snowfield (EP 1-5)
+  // Chapter 1: Winter Oath & Northern Wilds (EP 1-5)
   {
     episode: 1,
     npcSprite: 'villagegirl',
@@ -1660,8 +1646,9 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
 ];
 
 function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType: StageType): StageWaveDef[] {
-  const scaleHp = chapter <= 1 ? 0.45 : 0.62 + (chapter - 1) * 0.16;
-  const scaleAtk = chapter <= 1 ? 0.6 : 0.68 + (chapter - 1) * 0.14;
+  const isEp1 = bp.episode === 1;
+  const scaleHp = isEp1 ? 0.34 : chapter <= 1 ? 0.45 : 0.62 + (chapter - 1) * 0.16;
+  const scaleAtk = isEp1 ? 0.45 : chapter <= 1 ? 0.6 : 0.68 + (chapter - 1) * 0.14;
 
   const bossSpec: StageWaveMobSpec = {
     kind: bp.bossMob,
@@ -1670,8 +1657,8 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
     isBoss: true,
     nameKo: bp.bossNameKo,
     nameEn: bp.bossNameEn,
-    hpMult: stageType === 'prologue' ? 0.72 : stageType === 'boss' ? scaleHp * 1.3 : scaleHp * 1.05,
-    atkMult: stageType === 'prologue' ? 0.45 : scaleAtk,
+    hpMult: isEp1 ? 0.42 : stageType === 'boss' ? scaleHp * 1.3 : scaleHp * 1.05,
+    atkMult: scaleAtk,
     bossCutoutUrl: bp.bossPortrait,
     bossTitleKo: bp.bossTitleKo,
     bossTitleEn: bp.bossTitleEn,
@@ -1679,12 +1666,6 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
     bossQuoteEn: bp.bossQuoteEn,
   };
 
-  if (stageType === 'prologue') {
-    return [
-      { mobs: [{ kind: 'scarecrow', count: 2, hpMult: 0.45, atkMult: 0.4 }] },
-      { mobs: [bossSpec] },
-    ];
-  }
   if (stageType === 'intro') {
     return [
       { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.75, atkMult: scaleAtk * 0.8 }] },
@@ -1717,11 +1698,11 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
 }
 
 export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
-  const chapter = bp.episode === 0 ? 0 : Math.ceil(bp.episode / 5);
-  const stageInChapter = bp.episode === 0 ? 0 : ((bp.episode - 1) % 5) + 1;
-  const stageType: StageType =
-    bp.episode === 0 ? 'prologue' : STAGE_RHYTHM[stageInChapter - 1] || 'intro';
-  const arena = BIOME_ARENAS[chapter] || BIOME_ARENAS[1];
+  const chapter = Math.ceil(bp.episode / 5);
+  const stageInChapter = ((bp.episode - 1) % 5) + 1;
+  const stageType: StageType = STAGE_RHYTHM[stageInChapter - 1] || 'intro';
+  const regionId = EPISODE_REGION_MAP[bp.episode] ?? Math.min(8, Math.max(0, chapter - 1));
+  const arena = BIOME_ARENAS[regionId] || BIOME_ARENAS[0];
   const relic = RELIC_BY_EPISODE[bp.episode];
   const gear = CHAPTER_TIER_GEAR[chapter] || CHAPTER_TIER_GEAR[1];
   const safeNpcSprite: NpcKind =
@@ -1745,7 +1726,7 @@ export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
     stageType,
     zone: arena.zone,
     regionId: arena.regionId,
-    worldPos: computeStageWorldPos(chapter, stageInChapter),
+    worldPos: computeStageWorldPos(regionId, bp.episode),
     arenaBounds: arena.arenaBounds,
     npc: {
       spriteId: safeNpcSprite,
@@ -1766,18 +1747,12 @@ export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
 });
 
 /**
- * EP 1~3 (Prologue Era: Aleksandar, Elwin, Hercul & Seven Pursuers) are unlocked
- * as historical Chronicles when Kadan progresses through EP 4, EP 5, and EP 6.
+ * Legacy CHRONICLE exports retained as references to playable EP 1~3.
  */
-export const CHRONICLE_UNLOCK_MAP: Record<number, number> = {
-  4: 1,
-  5: 2,
-  6: 3,
-};
+export const CHRONICLE_UNLOCK_MAP: Record<number, number> = {};
 
 export const STORY_CHRONICLES: StoryChronicleDef[] = [1, 2, 3].map((ep) => {
-  const stage = STORY_STAGES[ep];
-  const unlockAfterEpisode = ep === 1 ? 4 : ep === 2 ? 5 : 6;
+  const stage = STORY_STAGES.find((s) => s.episode === ep) || STORY_STAGES[0];
   const summaries: Record<number, { ko: string; en: string }> = {
     1: {
       ko: '18년 전 눈보라 치던 밤, 성기사 알렉산다르는 야심가 루시안의 토벌대를 외나무다리 위에서 홀로 막아내며 아내 엘윈과 갓난아기 카단을 북방 설원으로 탈출시켰다.',
@@ -1794,7 +1769,7 @@ export const STORY_CHRONICLES: StoryChronicleDef[] = [1, 2, 3].map((ep) => {
   };
   return {
     episode: ep,
-    unlockAfterEpisode,
+    unlockAfterEpisode: ep,
     titleKo: getStageTitle(ep, true),
     titleEn: getStageTitle(ep, false),
     summaryKo: summaries[ep].ko,
@@ -1806,25 +1781,24 @@ export const STORY_CHRONICLES: StoryChronicleDef[] = [1, 2, 3].map((ep) => {
 });
 
 export function getStoryStage(episode: number): StoryStageDef {
-  let clamped = Math.max(0, Math.min(40, Math.floor(episode || 0)));
-  if (clamped >= 1 && clamped <= 3) clamped = 4;
-  return STORY_STAGES[clamped] || STORY_STAGES[0];
+  const clamped = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+  return STORY_STAGES.find((s) => s.episode === clamped) || STORY_STAGES[0];
 }
 
 export function getStageTitle(episode: number, isKo: boolean): string {
-  const clamped = Math.max(0, Math.min(40, Math.floor(episode || 0)));
-  const entry = JOURNEY_EPISODE_TITLES[clamped] || JOURNEY_EPISODE_TITLES[0];
+  const clamped = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+  const entry = JOURNEY_EPISODE_TITLES[clamped] || JOURNEY_EPISODE_TITLES[1];
   return isKo ? entry.ko : entry.en;
 }
 
 export function getStageBadgeUrl(stageType: StageType): string {
   const map: Record<StageType, string> = {
-    prologue: '/quest-assets/img/story/badges/type-intro.png',
-    intro: '/quest-assets/img/story/badges/type-intro.png',
-    elite: '/quest-assets/img/story/badges/type-elite.png',
-    midboss: '/quest-assets/img/story/badges/type-midboss.png',
-    trial: '/quest-assets/img/story/badges/type-trial.png',
-    boss: '/quest-assets/img/story/badges/type-boss.png',
+    prologue: '/quest-assets/webtoon/badges/type-intro.webp',
+    intro: '/quest-assets/webtoon/badges/type-intro.webp',
+    elite: '/quest-assets/webtoon/badges/type-elite.webp',
+    midboss: '/quest-assets/webtoon/badges/type-midboss.webp',
+    trial: '/quest-assets/webtoon/badges/type-trial.webp',
+    boss: '/quest-assets/webtoon/badges/type-boss.webp',
   };
   return map[stageType];
 }

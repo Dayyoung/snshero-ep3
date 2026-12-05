@@ -9,7 +9,6 @@ import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverla
 import {
   BossBottomDialogueBox,
   EpisodeStoryIntroCard,
-  PrologueRecapOverlay,
   StoryNarrationBar,
 } from './components/StoryCinematicOverlay';
 import {
@@ -49,9 +48,7 @@ export const QuestApp: React.FC = () => {
     typeof window !== 'undefined' ? window.innerWidth >= 640 : true,
   );
   const [storyIntroEpisode, setStoryIntroEpisode] = useState<number | null>(null);
-  const [showPrologueRecap, setShowPrologueRecap] = useState<boolean>(false);
   const prevStageRef = useRef<number | null>(null);
-  const prologueShownRef = useRef<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<BrowserQuestEngine | null>(null);
@@ -171,12 +168,6 @@ export const QuestApp: React.FC = () => {
     const cur = hud.currentStage;
     const prev = prevStageRef.current;
     if (prev !== cur) {
-      if (prev === 0 && cur === 4 && !prologueShownRef.current) {
-        prologueShownRef.current = true;
-        setShowPrologueRecap(true);
-      } else if (cur !== 4) {
-        setShowPrologueRecap(false);
-      }
       prevStageRef.current = cur;
       setStoryIntroEpisode(cur);
     }
@@ -787,8 +778,7 @@ export const QuestApp: React.FC = () => {
           {storyIntroEpisode !== null &&
             !hud.activeChoice &&
             !hud.stageClearBanner &&
-            !hud.activePkDuel &&
-            !showPrologueRecap && (
+            !hud.activePkDuel && (
             <EpisodeStoryIntroCard
               lang={lang}
               episode={storyIntroEpisode}
@@ -797,7 +787,7 @@ export const QuestApp: React.FC = () => {
           )}
 
           {/* Subtle bottom cinema narration subtitle while no dialogue overlay is active */}
-          {!hud.activeChoice && !hud.bossCutin && !hud.stageClearBanner && !showPrologueRecap && (
+          {!hud.activeChoice && !hud.bossCutin && !hud.stageClearBanner && (
             <StoryNarrationBar lang={lang} episode={hud.currentStage} />
           )}
 
@@ -944,10 +934,6 @@ export const QuestApp: React.FC = () => {
           onAccept={() => engineRef.current?.acceptPkChallenge()}
           onDecline={() => engineRef.current?.declinePkChallenge('manual')}
         />
-      )}
-
-      {showPrologueRecap && (
-        <PrologueRecapOverlay lang={lang} onComplete={() => setShowPrologueRecap(false)} />
       )}
 
       {activeModal === 'license' && (

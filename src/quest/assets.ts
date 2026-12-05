@@ -38,7 +38,7 @@ const CORE_SPRITES = [
   'spectre',
   'deathknight',
   'boss',
-  'scarecrow',
+  'aleksandar',
   'frostwolf',
   'crimsonraider',
   'managolem',

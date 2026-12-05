@@ -2,6 +2,24 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 11:06 KST] [SNSHero 퀘스트 (/quest.html) 원작 40스테이지(EP 1 알렉산다르 시작·허수아비 제거)·9대 무대 배경 재설계 및 웹툰 v2 리소스 전면 교체]
+- **작업 내용**:
+  1. **웹툰 v2 캐릭터 원화 생성·전면 교체 및 구버전 이셀라 수정**:
+     - 기존 구버전 붉은 뿔 용여왕(`107_Ysela.webp`)을 가리키던 `PORTRAITS.ysela` 및 `actor-portraits.json` 키를 최신 순백마도사 **이셀라(`034_Ysela.webp`)**로 전면 교체 (`src/quest/storyCampaign.ts`, `public/quest-assets/webtoon/actor-portraits.json`).
+     - 최신 웹툰 v2(`ep01`, `ep28`) 작화에 맞춰 **재상 루시안(`lucian_v2`)**, **순례자 헤르쿨(`hercul_v2`)**, **성기사 발리안(`balian_v2`)** 투명 WebP 초상화·필드 액터(`portrait_lucian`, `hercul_spar`, `priest`, `guard`) 신규 생성 및 적용.
+     - 미등록 최신 컷아웃(`에일라 070_Aila`, `펜릴 081_Fenrir`, `론돌 046_Rondol`, `워커 051_Walker`, `엘리아나 063_Eliana`, `티타니아 064_Titania`, `페가수스 090_Pegasus`) 및 **EP 1 영웅 `알렉산다르(aleksandar.webp)`** 액터 추가 (`39`건 `actor-portraits.json` 정합성 검증 완료).
+     - 에피소드 인트로 카드·스토리북·보스 구간 대사(`src/quest/storyNarrative.ts`)와 EP 40 엔딩 크레딧(`src/quest/components/QuestEndingCreditsOverlay.tsx`) 이미지를 최신 **`/webtoon-v2/{ko,en}/epXX/`** 및 **`/quest-assets/webtoon/{chapters,badges}/`**로 전면 전환.
+  2. **허수아비(EP 0) 완전 제거 및 원작 40스테이지(`EP 1~40`)·알렉산다르 시작 재구성**:
+     - `scarecrow` 몹·블루프린트·스프라이트 시트(`sheets-meta.json`, `actors/scarecrow.webp`, `sheets/scarecrow.webp`)·`PrologueRecapOverlay`를 제거하고, `EP 1(눈보라 아래 두 서약)` **성기사 알렉산다르**부터 시작해 `EP 40`까지 40개 전 에피소드를 직접 플레이하도록 재편 (`src/quest/storyCampaign.ts`, `src/quest/storage.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`).
+     - EP 1 알렉산다르·EP 2 헤르쿨·EP 3 가웨인·EP 4~40 카단 순으로 플레이어 필드 아바타(`player.artId`)가 원작 시점에 맞게 전환되도록 구현.
+  3. **원작 소설 무대별 9대 오픈월드 배경·관문 재설계 (`scripts/build-quest-openworld-map.py`, `public/quest-assets/maps/snshero_world.json`, `src/quest/engine.ts`)**:
+     - `Reg 0`(엘윈·설원: `EP 1,2,4~7`), `Reg 1`(미스트폴 절벽·페가수스 밸리: `EP 3,8`), `Reg 2`(라이트헤븐·붉은 유리 궁전: `EP 9,10,25~29`), `Reg 3`(제7 지하 감옥·용의 석굴: `EP 11,23,24`), `Reg 4`(고대 참나무 성소·새벽의 숲: `EP 12,13,40`), `Reg 5`(안개 호수·바람 속삭임 섬: `EP 14~20`), `Reg 6`(세븐브리지 항구·무인도 요새: `EP 21,22`), `Reg 7`(네 수문·검은 늪: `EP 30~33`), `Reg 8`(최후의 검은 성채·파멸의 제단: `EP 34~39`)로 재매핑하고 관문 해금(`3,9,11,12,14,21,30,34`)·지형 효과·조명/안개/궁전 셰이더를 지역 ID에 정확히 일치시킴(대륙 BFS 도달 가능 타일 `14,294`칸 검증).
+- **검증 및 테스트**:
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - `e2e_quest_openworld.py` (`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`): `ALL PLAYWRIGHT E2E CHECKS PASSED!` (에셋 240건·컷아웃 14건 HTTP 200, EP 1~40 전 스테이지·지역 스폰·웹툰 v2·`034_Ysela.webp`·엔딩 크레딧·환생 EP 1 복귀 검증, 콘솔 에러 0).
+  - `ws_coop_two_pcs.py`: `CROSS_PC_WS_PASS` 통과 (`LIVE_GLOBAL` WebSocket 동시 접속·이동·손흔들기·워프·PK·채팅 검증).
+  - 스크린샷 시각 검증: `ep1_aleksandar_start.png`(EP 1 알렉산다르·설원·웹툰 v2 카드), `ep11_isella_dialog.png`(최신 순백마도사 이셀라), `region_2.png`(붉은 유리 궁전), `region_5.png`(안개 호수 옅은 안개), `region_4.png`, `region_6.png` 확인 완료.
+
 ## [2026-12-05 10:44 KST] [SNSHero 퀘스트 (/quest.html) 타 접속자 비동기 Web Worker 동기화 최적화 및 안개 호수·바람섬 옅은 안개 개선]
 - **작업 내용**:
   1. **멀티플레이어 WebSocket 비동기 Web Worker 오프로딩 및 배치 처리 (`src/quest/coopNetwork.ts`)**:

@@ -749,21 +749,6 @@
     "walkFrames": 4,
     "walkRow": 0
   },
-  "scarecrow": {
-    "aiForged": true,
-    "atkFrames": 2,
-    "atkRow": 1,
-    "atkStart": 2,
-    "cols": 4,
-    "frameH": 256,
-    "frameW": 256,
-    "idleFrames": 2,
-    "idleRow": 1,
-    "idleStart": 0,
-    "rows": 2,
-    "walkFrames": 4,
-    "walkRow": 0
-  },
   "scientist": {
     "aiForged": false,
     "atkFrames": 2,

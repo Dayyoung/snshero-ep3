@@ -2,17 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FastForward, RotateCcw, Sparkles } from 'lucide-react';
 import type { QuestLang, StageClearBanner } from '../types';
 
-const EP40_CUTSCENES = [
-  '/webtoon-assets/episode_40/scene_00.webp',
-  '/webtoon-assets/episode_40/scene_05.webp',
-  '/webtoon-assets/episode_40/scene_12.webp',
-  '/webtoon-assets/episode_40/scene_19.webp',
-  '/webtoon-assets/episode_40/scene_26.webp',
-  '/webtoon-assets/episode_40/scene_33.webp',
-  '/webtoon-assets/episode_40/scene_40.webp',
-  '/webtoon-assets/episode_40/scene_46.webp',
-  '/webtoon-assets/episode_40/scene_50.webp',
-  '/webtoon-assets/episode_40/scene_52.webp',
+const EP40_V2_SLICES = [
+  'slice_01.webp',
+  'slice_02.webp',
+  'slice_03.webp',
+  'slice_04.webp',
+  'slice_05.webp',
+  'slice_06.webp',
+  'slice_07.webp',
+  'slice_08.webp',
 ] as const;
 
 export interface QuestEndingCreditsOverlayProps {
@@ -38,15 +36,23 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
   const onConfirmRef = useRef(onConfirmReincarnation);
   onConfirmRef.current = onConfirmReincarnation;
 
+  const cutscenes = useMemo(
+    () =>
+      EP40_V2_SLICES.map(
+        (file) => `/webtoon-v2/${isKo ? 'ko' : 'en'}/ep40/${file}`,
+      ),
+    [isKo],
+  );
+
   const slideDurationMs = useMemo(() => {
     if (typeof window === 'undefined') return 1800;
     const raw = new URLSearchParams(window.location.search).get('endingCreditSec');
     const sec = raw ? Number(raw) : NaN;
     if (!Number.isNaN(sec) && sec > 0 && sec <= 120) {
-      return Math.max(80, Math.round((sec * 1000) / EP40_CUTSCENES.length));
+      return Math.max(80, Math.round((sec * 1000) / cutscenes.length));
     }
     return 1800;
-  }, []);
+  }, [cutscenes.length]);
 
   const creditSections = useMemo(
     () => [
@@ -91,7 +97,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
     if (phase !== 'CREDITS') return;
     const id = window.setInterval(() => {
       setSlideIdx((prev) => {
-        if (prev + 1 >= EP40_CUTSCENES.length) {
+        if (prev + 1 >= cutscenes.length) {
           window.clearInterval(id);
           setRemainingMs(5000);
           setPhase('REINCARNATION_POPUP');
@@ -101,7 +107,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       });
     }, slideDurationMs);
     return () => window.clearInterval(id);
-  }, [phase, slideDurationMs]);
+  }, [phase, slideDurationMs, cutscenes.length]);
 
   const handleSkipCredits = useCallback(() => {
     if (phase !== 'CREDITS') return;
@@ -136,7 +142,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
     creditSections[
       Math.min(
         creditSections.length - 1,
-        Math.floor((slideIdx / EP40_CUTSCENES.length) * creditSections.length),
+        Math.floor((slideIdx / cutscenes.length) * creditSections.length),
       )
     ];
 
@@ -150,7 +156,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       {phase === 'CREDITS' ? (
         <div className="relative flex w-full max-w-2xl flex-col items-center gap-4">
           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-amber-400/50 bg-black shadow-2xl">
-            {EP40_CUTSCENES.map((src, idx) => (
+            {cutscenes.map((src, idx) => (
               <img
                 key={src}
                 src={src}
@@ -163,7 +169,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/40" />
             <div className="absolute right-3 top-3 flex items-center gap-2">
               <span className="rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold text-amber-300">
-                {slideIdx + 1} / {EP40_CUTSCENES.length}
+                {slideIdx + 1} / {cutscenes.length}
               </span>
               <button
                 type="button"
@@ -215,7 +221,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
               <span>{isKo ? '새 여정 회차' : 'Next Cycle'}</span>
               <span>
                 {isKo
-                  ? `환생 ${nextReinc}회차 · 제1화(수련장)부터 다시 시작`
+                  ? `환생 ${nextReinc}회차 · 제1화부터 다시 시작`
                   : `NG+${nextReinc} · Restart from Episode 1`}
               </span>
             </div>

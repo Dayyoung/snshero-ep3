@@ -313,6 +313,14 @@ export class BrowserQuestEngine {
       kind: 'player',
       name: this.save.playerName || defaultName,
       spriteId: this.save.armor,
+      artId:
+        this.currentStageDef.episode === 1
+          ? 'aleksandar'
+          : this.currentStageDef.episode === 2
+            ? 'hercul_spar'
+            : this.currentStageDef.episode === 3
+              ? 'forestnpc'
+              : undefined,
       weaponId: this.save.weapon,
       gridX: startPt.x,
       gridY: startPt.y,
@@ -940,11 +948,18 @@ export class BrowserQuestEngine {
   // =========================================================================
 
   public loadStage(episode: number, persist = true, teleportPlayer = true): void {
-    let safeEp = Math.max(0, Math.min(40, Math.floor(episode || 0)));
-    if (safeEp >= 1 && safeEp <= 3) safeEp = 4;
+    const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
     const stage = getStoryStage(safeEp);
     this.currentStageDef = stage;
     this.save.currentStage = safeEp;
+    this.player.artId =
+      safeEp === 1
+        ? 'aleksandar'
+        : safeEp === 2
+          ? 'hercul_spar'
+          : safeEp === 3
+            ? 'forestnpc'
+            : undefined;
     this.grimliAssistUntil = 0;
     this.syncCompanions(persist);
     this.currentWaveIndex = 0;
@@ -1637,7 +1652,7 @@ export class BrowserQuestEngine {
     this.refreshGateCollisions();
     this.initOpenWorldEntities();
     this.syncCompanions(false);
-    this.loadStage(0, true, true);
+    this.loadStage(1, true, true);
     writeQuestSave(this.save);
     this.emitHud();
   }
@@ -1682,8 +1697,8 @@ export class BrowserQuestEngine {
   public confirmReincarnation(): void {
     const nextReinc = (this.save.reincarnation || 0) + 1;
     this.save.reincarnation = nextReinc;
-    this.save.currentStage = 0;
-    this.save.highestUnlockedStage = 0;
+    this.save.currentStage = 1;
+    this.save.highestUnlockedStage = 1;
     this.save.clearedStages = [];
     this.save.openedChests = [];
     this.save.defeatedElites = [];
@@ -1696,7 +1711,7 @@ export class BrowserQuestEngine {
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
     this.player.hp = this.player.maxHp;
     this.save.hp = this.player.hp;
-    this.loadStage(0, true, true);
+    this.loadStage(1, true, true);
     this.audio.play('achievement');
     this.showToast(
       this.lang === 'ko'
@@ -2720,10 +2735,10 @@ export class BrowserQuestEngine {
 
   private getBossDefeatQuote(stage: StoryStageDef): string {
     const ko = this.lang === 'ko';
-    if (stage.episode === 0) {
+    if (stage.episode === 1) {
       return ko
-        ? '삐빅— 기초 수련 완료! 진정한 별의 길로 나아가라!'
-        : 'Beep— Basic training complete! Step forth onto the path of stars!';
+        ? '크윽… 알렉산다르의 아케 성기사 검술이 이 정도였을 줄이야… 물러난다!'
+        : 'Gah… To think Aleksandar’s Paladin blade hits this fiercely… Fall back!';
     }
     if (stage.episode === 38) {
       return ko
@@ -2760,7 +2775,7 @@ export class BrowserQuestEngine {
     const ep = stage.episode;
 
     const prevUnlocked = this.save.highestUnlockedStage;
-    const nextStageEp = ep === 0 ? 4 : ep < 40 ? ep + 1 : null;
+    const nextStageEp = ep < 40 ? ep + 1 : null;
     if (!this.save.clearedStages.includes(ep)) {
       this.save.clearedStages.push(ep);
     }
@@ -4342,7 +4357,7 @@ export class BrowserQuestEngine {
       const rw = reg.w * tilePx;
       const rh = reg.h * tilePx;
       if (reg.id === 0) {
-        // Kadan's Home: gentle winter snow frosting over grass & earth
+        // Elwin Village & Northern Tundra: gentle winter snow frosting over grass & earth
         ctx.save();
         ctx.fillStyle = 'rgba(235, 247, 255, 0.18)';
         ctx.fillRect(rx, ry, rw, rh);
@@ -4350,14 +4365,20 @@ export class BrowserQuestEngine {
         ctx.fillStyle = 'rgba(215, 238, 255, 0.10)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
-      } else if (reg.id === 2) {
-        // Crimson Mist Cliff: richer reddish canyon ground tint
+      } else if (reg.id === 1) {
+        // Mistfall Cliff & Pegasus Valley: richer reddish canyon ground tint
         ctx.save();
         ctx.globalCompositeOperation = 'multiply';
         ctx.fillStyle = 'rgba(230, 118, 95, 0.62)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = 'rgba(185, 42, 32, 0.24)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.restore();
+      } else if (reg.id === 4) {
+        // Ancient Oak Sanctuary & Dawn Woods: warm sunlit morning clearing glint
+        ctx.save();
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.06)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
       } else if (reg.id === 7) {
@@ -4423,42 +4444,7 @@ export class BrowserQuestEngine {
     }
 
     if (region === 1) {
-      // Elwin Night Village: Dark night indigo veil + warm golden glows on roadside street_lamps & Kadan
-      ctx.save();
-      ctx.fillStyle = 'rgba(6, 12, 34, 0.56)';
-      ctx.fillRect(camX, camY, w, h);
-      ctx.globalCompositeOperation = 'lighter';
-      for (const pr of this.assets.world.props || []) {
-        if (pr.regionId !== 1 || pr.key !== 'street_lamp') continue;
-        const lx = (pr.x + 0.5) * tilePx;
-        const ly = (pr.y - 0.8) * tilePx;
-        if (lx < camX - 180 || lx > camX + w + 180 || ly < camY - 180 || ly > camY + h + 180) continue;
-        const rad = 5.4 * tilePx;
-        const g = ctx.createRadialGradient(lx, ly, 2, lx, ly, rad);
-        g.addColorStop(0, 'rgba(255, 232, 148, 0.68)');
-        g.addColorStop(0.45, 'rgba(251, 191, 36, 0.30)');
-        g.addColorStop(1, 'rgba(251, 191, 36, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(lx, ly, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const kx = (this.player.x + 8) * this.zoom;
-      const ky = (this.player.y + 4) * this.zoom;
-      const kr = 4.6 * tilePx;
-      const kg = ctx.createRadialGradient(kx, ky, 4, kx, ky, kr);
-      kg.addColorStop(0, 'rgba(253, 230, 138, 0.34)');
-      kg.addColorStop(1, 'rgba(253, 230, 138, 0)');
-      ctx.fillStyle = kg;
-      ctx.beginPath();
-      ctx.arc(kx, ky, kr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      return;
-    }
-
-    if (region === 2) {
-      // Crimson Mist Cliff: subtle drifting red canyon mist
+      // Mistfall Cliff & Pegasus Valley: subtle drifting red canyon mist & roadside lamp glow
       ctx.save();
       const grad = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.25, camX + w / 2, camY + h / 2, w * 0.72);
       grad.addColorStop(0, 'rgba(185, 28, 28, 0.04)');
@@ -4469,8 +4455,43 @@ export class BrowserQuestEngine {
       return;
     }
 
+    if (region === 2) {
+      // Lighthaven & Red Glass Palace: Stained-glass diagonal ruby light shafts + warm glow
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) {
+        const sx = camX + ((w / 4) * i + 40);
+        const beam = ctx.createLinearGradient(sx, camY, sx + 140, camY + h);
+        beam.addColorStop(0, 'rgba(244, 63, 94, 0.17)');
+        beam.addColorStop(0.5, 'rgba(251, 191, 36, 0.08)');
+        beam.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(sx, camY);
+        ctx.lineTo(sx + 95, camY);
+        ctx.lineTo(sx + 250, camY + h);
+        ctx.lineTo(sx + 135, camY + h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
     if (region === 4) {
-      // Mist Lake: Light drifting atmospheric mist using a cached offscreen radial sprite
+      // Ancient Oak Sanctuary & Dawn Woods: Warm golden morning sunlight haze
+      ctx.save();
+      const g = ctx.createRadialGradient(camX + w * 0.35, camY + h * 0.25, w * 0.1, camX + w * 0.35, camY + h * 0.25, w * 0.8);
+      g.addColorStop(0, 'rgba(253, 230, 138, 0.11)');
+      g.addColorStop(1, 'rgba(253, 230, 138, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(camX, camY, w, h);
+      ctx.restore();
+      return;
+    }
+
+    if (region === 5) {
+      // Mist Lake & Wind-Whisper Isle: Light drifting atmospheric mist using a cached offscreen radial sprite
       if (!this.mistPuffCanvas && typeof document !== 'undefined') {
         const c = document.createElement('canvas');
         c.width = 128;
@@ -4505,24 +4526,13 @@ export class BrowserQuestEngine {
     }
 
     if (region === 6) {
-      // Lucian's Refined Crimson Glass Palace: Stained-glass diagonal ruby light shafts + warm glow
+      // Sevenbridge & Deserted Isle Fort: Crisp ocean coastal sea-breeze tint
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 4; i++) {
-        const sx = camX + ((w / 4) * i + 40);
-        const beam = ctx.createLinearGradient(sx, camY, sx + 140, camY + h);
-        beam.addColorStop(0, 'rgba(244, 63, 94, 0.17)');
-        beam.addColorStop(0.5, 'rgba(251, 191, 36, 0.08)');
-        beam.addColorStop(1, 'rgba(244, 63, 94, 0)');
-        ctx.fillStyle = beam;
-        ctx.beginPath();
-        ctx.moveTo(sx, camY);
-        ctx.lineTo(sx + 95, camY);
-        ctx.lineTo(sx + 250, camY + h);
-        ctx.lineTo(sx + 135, camY + h);
-        ctx.closePath();
-        ctx.fill();
-      }
+      const grad = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.28, camX + w / 2, camY + h / 2, w * 0.78);
+      grad.addColorStop(0, 'rgba(14, 116, 144, 0.02)');
+      grad.addColorStop(1, 'rgba(15, 23, 42, 0.16)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(camX, camY, w, h);
       ctx.restore();
       return;
     }

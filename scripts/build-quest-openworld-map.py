@@ -26,72 +26,72 @@ BUILDINGS_META = ROOT / "public" / "quest-assets" / "vendor" / "buildings" / "bu
 W, H = 192, 144
 
 REGIONS = [
-    {"id": 0, "zone": "village", "nameKo": "카단의 고향·수련장", "nameEn": "Kadan's Home & Yard", "x": 2, "y": 98, "w": 60, "h": 44, "color": "#86efac", "episodes": [0]},
-    {"id": 1, "zone": "village", "nameKo": "엘윈마을·설원", "nameEn": "Elwin Village & Snowfield", "x": 66, "y": 98, "w": 60, "h": 44, "color": "#bae6fd", "episodes": [4, 5]},
-    {"id": 2, "zone": "desert", "nameKo": "붉은 안개 절벽", "nameEn": "Crimson Mist Cliff", "x": 130, "y": 98, "w": 60, "h": 44, "color": "#fdba74", "episodes": [6, 7, 8, 9, 10]},
-    {"id": 3, "zone": "cave", "nameKo": "마력 동굴", "nameEn": "Arcane Cavern", "x": 130, "y": 50, "w": 60, "h": 44, "color": "#818cf8", "episodes": [11, 12, 13, 14, 15]},
-    {"id": 4, "zone": "beach", "nameKo": "안개 호수·바람섬", "nameEn": "Mist Lake & Wind Isle", "x": 66, "y": 50, "w": 60, "h": 44, "color": "#67e8f9", "episodes": [16, 17, 18, 19, 20]},
-    {"id": 5, "zone": "beach", "nameKo": "무인도 요새", "nameEn": "Deserted Isle Fort", "x": 2, "y": 50, "w": 60, "h": 44, "color": "#94a3b8", "episodes": [21, 22, 23, 24, 25]},
-    {"id": 6, "zone": "lavaland", "nameKo": "루시안의 붉은 유리 궁정", "nameEn": "Lucian's Red Glass Court", "x": 2, "y": 2, "w": 60, "h": 44, "color": "#f87171", "episodes": [26, 27, 28, 29, 30]},
-    {"id": 7, "zone": "forest", "nameKo": "검은 늪", "nameEn": "Black Marsh", "x": 66, "y": 2, "w": 60, "h": 44, "color": "#a3e635", "episodes": [31, 32, 33, 34, 35]},
-    {"id": 8, "zone": "boss", "nameKo": "최후의 성채", "nameEn": "Final Citadel", "x": 130, "y": 2, "w": 60, "h": 44, "color": "#c084fc", "episodes": [36, 37, 38, 39, 40]},
+    {"id": 0, "zone": "village", "nameKo": "엘윈 마을·북방 설원", "nameEn": "Elwin Village & Northern Tundra", "x": 2, "y": 98, "w": 60, "h": 44, "color": "#86efac", "episodes": [1, 2, 4, 5, 6, 7]},
+    {"id": 1, "zone": "desert", "nameKo": "미스트폴 절벽·페가수스 밸리", "nameEn": "Mistfall Cliff & Pegasus Valley", "x": 66, "y": 98, "w": 60, "h": 44, "color": "#fdba74", "episodes": [3, 8]},
+    {"id": 2, "zone": "lavaland", "nameKo": "라이트헤븐 궁정·붉은 유리 궁전", "nameEn": "Lighthaven & Red Glass Palace", "x": 130, "y": 98, "w": 60, "h": 44, "color": "#f87171", "episodes": [9, 10, 25, 26, 27, 28, 29]},
+    {"id": 3, "zone": "cave", "nameKo": "제7 지하 감옥·용의 석굴", "nameEn": "Subterranean Prison & Dragon Cavern", "x": 130, "y": 50, "w": 60, "h": 44, "color": "#818cf8", "episodes": [11, 23, 24]},
+    {"id": 4, "zone": "forest", "nameKo": "고대 참나무 성소·새벽의 숲", "nameEn": "Ancient Oak Sanctuary & Dawn Woods", "x": 66, "y": 50, "w": 60, "h": 44, "color": "#bae6fd", "episodes": [12, 13, 40]},
+    {"id": 5, "zone": "beach", "nameKo": "안개 호수·바람 속삭임 섬", "nameEn": "Mist Lake & Wind-Whisper Isle", "x": 2, "y": 50, "w": 60, "h": 44, "color": "#67e8f9", "episodes": [14, 15, 16, 17, 18, 19, 20]},
+    {"id": 6, "zone": "beach", "nameKo": "세븐브리지 항구·무인도 요새", "nameEn": "Sevenbridge & Deserted Isle Fort", "x": 2, "y": 2, "w": 60, "h": 44, "color": "#94a3b8", "episodes": [21, 22]},
+    {"id": 7, "zone": "forest", "nameKo": "네 수문 요새·검은 늪", "nameEn": "Four-Sluice Fort & Black Marsh", "x": 66, "y": 2, "w": 60, "h": 44, "color": "#a3e635", "episodes": [30, 31, 32, 33]},
+    {"id": 8, "zone": "boss", "nameKo": "최후의 검은 성채·파멸의 제단", "nameEn": "Black Citadel & Altar of Ruin", "x": 130, "y": 2, "w": 60, "h": 44, "color": "#c084fc", "episodes": [34, 35, 36, 37, 38, 39]},
 ]
 
 GATES = [
-    {"id": "gate-1", "fromRegion": 0, "toRegion": 1, "unlockAtEpisode": 4, "nameKo": "엘윈마을 관문", "nameEn": "Elwin Village Gate", "tiles": [[62, 118], [62, 119], [62, 120], [63, 118], [63, 119], [63, 120], [64, 118], [64, 119], [64, 120], [65, 118], [65, 119], [65, 120]], "sealCol": 63},
-    {"id": "gate-2", "fromRegion": 1, "toRegion": 2, "unlockAtEpisode": 6, "nameKo": "붉은 안개 절벽 관문", "nameEn": "Crimson Cliff Gate", "tiles": [[126, 118], [126, 119], [126, 120], [127, 118], [127, 119], [127, 120], [128, 118], [128, 119], [128, 120], [129, 118], [129, 119], [129, 120]], "sealCol": 127},
-    {"id": "gate-3", "fromRegion": 2, "toRegion": 3, "unlockAtEpisode": 11, "nameKo": "마력 동굴 입구 봉인", "nameEn": "Arcane Cavern Seal", "tiles": [[158, 94], [159, 94], [160, 94], [158, 95], [159, 95], [160, 95], [158, 96], [159, 96], [160, 96], [158, 97], [159, 97], [160, 97]], "sealRow": 95},
-    {"id": "gate-4", "fromRegion": 3, "toRegion": 4, "unlockAtEpisode": 16, "nameKo": "안개 호수 서부 다리", "nameEn": "Mist Lake Bridge", "tiles": [[126, 70], [126, 71], [126, 72], [127, 70], [127, 71], [127, 72], [128, 70], [128, 71], [128, 72], [129, 70], [129, 71], [129, 72]], "sealCol": 127},
-    {"id": "gate-5", "fromRegion": 4, "toRegion": 5, "unlockAtEpisode": 21, "nameKo": "무인도 요새 해협 다리", "nameEn": "Isle Fort Strait Bridge", "tiles": [[62, 70], [62, 71], [62, 72], [63, 70], [63, 71], [63, 72], [64, 70], [64, 71], [64, 72], [65, 70], [65, 71], [65, 72]], "sealCol": 63},
-    {"id": "gate-6", "fromRegion": 5, "toRegion": 6, "unlockAtEpisode": 26, "nameKo": "붉은 유리 궁정 대문", "nameEn": "Red Glass Court Gate", "tiles": [[30, 46], [31, 46], [32, 46], [30, 47], [31, 47], [32, 47], [30, 48], [31, 48], [32, 48], [30, 49], [31, 49], [32, 49]], "sealRow": 47},
-    {"id": "gate-7", "fromRegion": 6, "toRegion": 7, "unlockAtEpisode": 31, "nameKo": "검은 늪 북부 관문", "nameEn": "Black Marsh Gate", "tiles": [[62, 22], [62, 23], [62, 24], [63, 22], [63, 23], [63, 24], [64, 22], [64, 23], [64, 24], [65, 22], [65, 23], [65, 24]], "sealCol": 63},
-    {"id": "gate-8", "fromRegion": 7, "toRegion": 8, "unlockAtEpisode": 36, "nameKo": "최후의 성채 심연 봉인", "nameEn": "Final Citadel Seal", "tiles": [[126, 22], [126, 23], [126, 24], [127, 22], [127, 23], [127, 24], [128, 22], [128, 23], [128, 24], [129, 22], [129, 23], [129, 24]], "sealCol": 127},
+    {"id": "gate-1", "fromRegion": 0, "toRegion": 1, "unlockAtEpisode": 3, "nameKo": "미스트폴 안개 절벽 관문", "nameEn": "Mistfall Cliff Gate", "tiles": [[62, 118], [62, 119], [62, 120], [63, 118], [63, 119], [63, 120], [64, 118], [64, 119], [64, 120], [65, 118], [65, 119], [65, 120]], "sealCol": 63},
+    {"id": "gate-2", "fromRegion": 1, "toRegion": 2, "unlockAtEpisode": 9, "nameKo": "라이트헤븐 내성·유리 궁전 관문", "nameEn": "Lighthaven Palace Gate", "tiles": [[126, 118], [126, 119], [126, 120], [127, 118], [127, 119], [127, 120], [128, 118], [128, 119], [128, 120], [129, 118], [129, 119], [129, 120]], "sealCol": 127},
+    {"id": "gate-3", "fromRegion": 2, "toRegion": 3, "unlockAtEpisode": 11, "nameKo": "제7 지하 감옥 봉인", "nameEn": "Subterranean Prison Seal", "tiles": [[158, 94], [159, 94], [160, 94], [158, 95], [159, 95], [160, 95], [158, 96], [159, 96], [160, 96], [158, 97], [159, 97], [160, 97]], "sealRow": 95},
+    {"id": "gate-4", "fromRegion": 3, "toRegion": 4, "unlockAtEpisode": 12, "nameKo": "고대 참나무 성소 서부 문", "nameEn": "Ancient Sanctuary West Gate", "tiles": [[126, 70], [126, 71], [126, 72], [127, 70], [127, 71], [127, 72], [128, 70], [128, 71], [128, 72], [129, 70], [129, 71], [129, 72]], "sealCol": 127},
+    {"id": "gate-5", "fromRegion": 4, "toRegion": 5, "unlockAtEpisode": 14, "nameKo": "안개 호수 나루터 다리", "nameEn": "Mist Lake Ferry Bridge", "tiles": [[62, 70], [62, 71], [62, 72], [63, 70], [63, 71], [63, 72], [64, 70], [64, 71], [64, 72], [65, 70], [65, 71], [65, 72]], "sealCol": 63},
+    {"id": "gate-6", "fromRegion": 5, "toRegion": 6, "unlockAtEpisode": 21, "nameKo": "세븐브리지·사이렌 해협 다리", "nameEn": "Sevenbridge Strait Gate", "tiles": [[30, 46], [31, 46], [32, 46], [30, 47], [31, 47], [32, 47], [30, 48], [31, 48], [32, 48], [30, 49], [31, 49], [32, 49]], "sealRow": 47},
+    {"id": "gate-7", "fromRegion": 6, "toRegion": 7, "unlockAtEpisode": 30, "nameKo": "네 수문 요새·검은 늪 관문", "nameEn": "Four-Sluice Black Marsh Gate", "tiles": [[62, 22], [62, 23], [62, 24], [63, 22], [63, 23], [63, 24], [64, 22], [64, 23], [64, 24], [65, 22], [65, 23], [65, 24]], "sealCol": 63},
+    {"id": "gate-8", "fromRegion": 7, "toRegion": 8, "unlockAtEpisode": 34, "nameKo": "최후의 검은 성채 심연 봉인", "nameEn": "Black Citadel Abyss Seal", "tiles": [[126, 22], [126, 23], [126, 24], [127, 22], [127, 23], [127, 24], [128, 22], [128, 23], [128, 24], [129, 22], [129, 23], [129, 24]], "sealCol": 127},
 ]
 
 # Source slices copied verbatim from world_client.json (172 x 314).
 # Every outdoor slice's main connected walkable terrain naturally aligns with its 3-tile gate mouths
 # so zero outdoor cliffs or ledges are ever sheared or carved.
 REGION_SLICES = {
-    0: {"sx": 1, "sy": 194, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},     # Village center/west
-    1: {"sx": 22, "sy": 194, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},    # Village east + bridges/river (L & R [20,21,22] open)
-    2: {"sx": 12, "sy": 74, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 319},    # Desert cliffs & mesas (sand trail 319)
-    3: {"sx": 112, "sy": 205, "dx": 1, "dy": 4, "w": 58, "h": 38, "trail": 552},   # Main connected Cave Dungeon!
-    4: {"sx": 4, "sy": 262, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 319},    # Beach coastline & cove
-    5: {"sx": 20, "sy": 260, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 319},   # Eastern beach & cliffs (R [20,21,22] & T [28,29,30] open)
-    6: {"sx": 2, "sy": 4, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 553},      # Lavaland obsidian bridges
-    7: {"sx": 10, "sy": 140, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},    # Forest / Marsh winding woods
-    8: {"sx": 54, "sy": 4, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 553},     # Pure seamless Lavaland citadel
+    0: {"sx": 1, "sy": 194, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},     # Elwin snowfield village
+    1: {"sx": 12, "sy": 74, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 319},    # Mistfall crimson cliffs & valley
+    2: {"sx": 2, "sy": 4, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 553},      # Lighthaven & Red Glass Palace interior
+    3: {"sx": 112, "sy": 205, "dx": 1, "dy": 4, "w": 58, "h": 38, "trail": 552},   # Subterranean Prison & Dragon Cavern
+    4: {"sx": 10, "sy": 140, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},    # Ancient Oak Sanctuary & Dawn Woods
+    5: {"sx": 20, "sy": 260, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 319},   # Mist Lake & Wind-Whisper Isle (bespoke)
+    6: {"sx": 4, "sy": 262, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 319},    # Sevenbridge & Deserted Isle Fort (bespoke)
+    7: {"sx": 10, "sy": 140, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 36},    # Four-Sluice Fort & Black Marsh
+    8: {"sx": 54, "sy": 4, "dx": 0, "dy": 0, "w": 60, "h": 44, "trail": 553},     # Final Black Citadel (bespoke)
 }
 
 FIELD_ELITE_DEFS = [
-    ("elite-0a", 0, 16, 110, "frostwolf", "길 잃은 설원 늑대", "Stray Snow Wolf", "크르릉… 수련장의 피 냄새가 난다!", "Grrr... I smell fresh training blades!"),
-    ("elite-0b", 0, 46, 130, "scarecrow", "폭주한 고대 허수아비", "Runaway Ancient Scarecrow", "경고! 카단, 별의 호흡을 완성하라!", "Warning! Kadan, master the Star-Breathing!"),
-    ("elite-1a", 1, 80, 108, "crimsonraider", "적색 약탈단 척후장", "Crimson Raider Scout", "엘윈마을의 비밀은 우리 손에 떨어진다!", "Elwin Village's secret belongs to us!"),
-    ("elite-1b", 1, 112, 130, "frostwolf", "은빛 송곳니 우두머리", "Silverfang Alpha", "설원을 지나는 자, 이빨을 각오하라!", "None cross the snowfield unscathed!"),
-    ("elite-2a", 2, 144, 112, "crimsonraider", "볼튼의 선봉 도적", "Bolton's Vanguard", "적갈기 명마도 이 절벽은 못 넘는다!", "Not even Crimson Mane can leap this cliff!"),
-    ("elite-2b", 2, 174, 130, "ogre", "붉은 바위 거인", "Crimson Cliff Ogre", "성진호흡? 내 몽둥이 맛을 봐라!", "Star-Breathing? Taste my boulder club!"),
-    ("elite-3a", 3, 144, 62, "managolem", "수정 핵 수호 골렘", "Crystal-Core Golem", "마력 수정의 주인이 아니면 돌아가라!", "Turn back unless you bear the Arcane Seal!"),
-    ("elite-3b", 3, 175, 82, "eye", "심연의 수정 감시안", "Abyssal Crystal Beholder", "수정 동굴의 깊은 어둠을 엿보는 자를 삼킨다!", "The cavern's gaze devours all intruders!"),
-    ("elite-4a", 4, 80, 62, "mistassassin", "안개 칼날 암살자", "Mistblade Assassin", "소리 없이 스며드는 안개가 네 그림자를 벤다!", "Silent mist severs your very shadow!"),
-    ("elite-4b", 4, 110, 82, "eye", "바람섬 감시안", "Wind Isle Watcher", "아에올루스의 결계 너머를 엿보지 마라!", "Do not peer beyond Aeolus's barrier!"),
-    ("elite-5a", 5, 16, 62, "corsair", "검은 돛 해적 선장", "Black-Sail Corsair", "요새 해협의 황금과 공주는 내 것이다!", "The strait's gold and captive belong to me!"),
-    ("elite-5b", 5, 48, 82, "skeleton2", "침몰선 백골 검사", "Sunken Swordsman", "해적왕의 맹세가 우릴 다시 일으켰다!", "The Pirate King's oath raises our blades!"),
-    ("elite-6a", 6, 16, 14, "palaceguard", "붉은 유리 근위대장", "Red Glass Guard Captain", "루시안 폐하의 붉은 유리 궁정을 더럽히지 마라!", "Do not soil Lord Lucian's Red Glass Court!"),
-    ("elite-6b", 6, 48, 34, "deathknight", "스테인드글라스 흑기사", "Stained-Glass Knight", "피빛 유리 아래 무릎을 꿇어라, 엘윈의 아이여!", "Kneel beneath crimson glass, child of Elwin!"),
-    ("elite-7a", 7, 80, 14, "snake", "독안개 늪지 히드라", "Venom-Mist Hydra", "검은 늪의 진흙 아래로 가라앉아라!", "Sink beneath the mire of the Black Marsh!"),
-    ("elite-7b", 7, 112, 34, "swampcolossus", "늪지의 고대 수호자", "Ancient Marsh Guardian", "여섯 스승의 제자라도 여긴 못 지나간다!", "Not even the Six Masters' heir passes here!"),
-    ("elite-8a", 8, 144, 14, "deathknight", "성채 문지기 아투스", "Citadel Warden Artus", "성진호흡의 끝을 이 자리에서 증명해 봐라!", "Prove the pinnacle of Star-Breathing right here!"),
-    ("elite-8b", 8, 174, 34, "palaceguard", "심연의 어둠 근위병", "Abyssal Citadel Guard", "루시안 님의 최후의 성채가 곧 완성된다!", "Lord Lucian's Final Citadel nears completion!"),
+    ("elite-0a", 0, 16, 110, "frostwolf", "설원 굶주린 서리늑대", "Starving Snowfield Wolf", "크르릉… 엘윈 마을의 피 냄새가 난다!", "Grrr... I smell fresh winter blood!"),
+    ("elite-0b", 0, 46, 130, "crimsonraider", "설원 토벌대 척후병", "Snowfield Vanguard Scout", "알렉산다르의 흔적을 쫓아 북방 설원까지 왔다!", "We tracked Aleksandar clear across the northern tundra!"),
+    ("elite-1a", 1, 80, 108, "crimsonraider", "볼튼의 적색 약탈단장", "Crimson Raider Captain", "미스트폴 절벽 아래는 그림자의 땅이다!", "Below Mistfall Cliff lies only shadow!"),
+    ("elite-1b", 1, 112, 130, "ogre", "페가수스 밸리 거한", "Valley Siege Brute", "적갈기 명마도 내 몽둥이는 피하지 못한다!", "Not even Crimson Mane dodges my boulder club!"),
+    ("elite-2a", 2, 144, 112, "palaceguard", "붉은 유리 근위대장", "Red Glass Guard Captain", "루시안 재상의 붉은 유리 궁전을 더럽히지 마라!", "Do not soil Chancellor Lucian's Red Glass Palace!"),
+    ("elite-2b", 2, 174, 130, "deathknight", "스테인드글라스 흑기사", "Stained-Glass Knight", "성진호흡? 궁정 유리 아래 무릎을 꿇어라!", "Star-Breathing? Kneel beneath the stained glass!"),
+    ("elite-3a", 3, 144, 62, "managolem", "아다만티움 석실 수호자", "Adamantium Vault Guardian", "용의 석굴 봉인을 여는 자, 실력을 증명하라!", "Prove your strength before the Dragon Cavern seal!"),
+    ("elite-3b", 3, 175, 82, "eye", "제7 감옥 심연 감시안", "Prison Abyss Watcher", "유황 감옥에서 벗어날 수 있는 죄수는 없다!", "No captive escapes the sulfur prison!"),
+    ("elite-4a", 4, 80, 62, "frostwolf", "고대 성소 은빛 늑대", "Ancient Sanctuary Wolf", "발리안과 이셀라의 맹세가 깃든 성소다!", "This shrine guards Balian and Isella's vow!"),
+    ("elite-4b", 4, 110, 82, "ogre", "삼나무 숲 거인 약탈자", "Cedar Forest Brute", "해안 산맥을 넘는 자는 내 도끼를 받으라!", "Feel my axe before crossing the cedar ridge!"),
+    ("elite-5a", 5, 16, 62, "mistassassin", "안개 호수 암살자", "Mist Lake Assassin", "유백색 안개 너머에서 네 심장을 노린다!", "Through milky mist, my blade finds your heart!"),
+    ("elite-5b", 5, 48, 82, "eye", "바람섬 결계 감시안", "Wind Isle Barrier Eye", "제피르 대장로의 하늘 제단을 넘보지 마라!", "Do not trespass on Elder Zephyr's Sky Altar!"),
+    ("elite-6a", 6, 16, 14, "corsair", "사이렌 해협 포격 대장", "Siren Strait Corsair", "꽃배 선단을 해협 바다 밑으로 가라앉혀라!", "Sink the Flower Fleet beneath Siren Strait!"),
+    ("elite-6b", 6, 48, 34, "skeleton2", "침몰선 백골 포수", "Sunken Cannonier", "세븐브리지 항구의 잿더미가 너희를 부른다!", "The ashes of Sevenbridge summon you!"),
+    ("elite-7a", 7, 80, 14, "snake", "네 수문 맹독 히드라", "Four-Sluice Venom Hydra", "고르고의 맹독 연무에서 살아남을 자 없다!", "None survive Gorgo's toxic sluice fumes!"),
+    ("elite-7b", 7, 112, 34, "swampcolossus", "검은 늪의 고대 수호자", "Black Marsh Ancient Guardian", "모래강과 검은 늪은 산 자의 무덤이다!", "Quicksand and mire swallow all living souls!"),
+    ("elite-8a", 8, 144, 14, "deathknight", "사령 기사단장 아르투스", "Death Knight Artus", "성진호흡의 끝을 검은 성채에서 증명해 봐라!", "Prove the pinnacle of Star-Breathing right here!"),
+    ("elite-8b", 8, 174, 34, "palaceguard", "파멸의 제단 친위병", "Altar of Ruin Guard", "나인섀도우 코덱스의 심연 의식이 완성된다!", "The Nine Shadows Codex ritual nears completion!"),
 ]
 
 ROAMING_KINDS_BY_REGION = {
-    0: ["rat", "rat", "frostwolf", "crab", "rat", "frostwolf", "rat", "crab", "rat", "frostwolf", "rat", "rat"],
-    1: ["frostwolf", "goblin", "frostwolf", "goblin", "rat", "frostwolf", "goblin", "rat", "frostwolf", "goblin", "frostwolf", "rat"],
-    2: ["goblin", "crimsonraider", "goblin", "snake", "crimsonraider", "goblin", "snake", "crimsonraider", "goblin", "ogre", "snake", "goblin"],
+    0: ["rat", "frostwolf", "frostwolf", "crimsonraider", "rat", "frostwolf", "rat", "crimsonraider", "frostwolf", "frostwolf", "rat", "goblin"],
+    1: ["goblin", "crimsonraider", "goblin", "snake", "crimsonraider", "goblin", "snake", "crimsonraider", "goblin", "ogre", "snake", "goblin"],
+    2: ["palaceguard", "spectre", "palaceguard", "wizard", "spectre", "palaceguard", "spectre", "wizard", "palaceguard", "deathknight", "spectre", "wizard"],
     3: ["bat", "eye", "bat", "managolem", "snake", "bat", "eye", "managolem", "bat", "snake", "eye", "managolem"],
-    4: ["crab", "crab", "mistassassin", "crab", "eye", "mistassassin", "crab", "rat", "mistassassin", "crab", "eye", "crab"],
-    5: ["skeleton2", "corsair", "crab", "skeleton2", "corsair", "skeleton2", "crab", "corsair", "skeleton2", "eye", "corsair", "skeleton2"],
-    6: ["palaceguard", "spectre", "palaceguard", "wizard", "spectre", "palaceguard", "spectre", "wizard", "palaceguard", "deathknight", "spectre", "wizard"],
+    4: ["frostwolf", "goblin", "snake", "ogre", "frostwolf", "goblin", "rat", "frostwolf", "goblin", "snake", "ogre", "rat"],
+    5: ["crab", "crab", "mistassassin", "crab", "eye", "mistassassin", "crab", "rat", "mistassassin", "crab", "eye", "crab"],
+    6: ["skeleton2", "corsair", "crab", "skeleton2", "corsair", "skeleton2", "crab", "corsair", "skeleton2", "eye", "corsair", "skeleton2"],
     7: ["snake", "ogre", "snake", "spectre", "ogre", "snake", "bat", "snake", "ogre", "spectre", "snake", "bat"],
     8: ["deathknight", "wizard", "palaceguard", "deathknight", "wizard", "deathknight", "spectre", "palaceguard", "deathknight", "wizard", "spectre", "deathknight"],
 }
@@ -148,8 +148,46 @@ def main() -> None:
     for reg in REGIONS:
         rid = reg["id"]
         rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
+        if rid == 2:
+            # Region 2: Lighthaven & Red Glass Palace (x=130..189, y=98..141)
+            for y in range(ry, ry + rh):
+                for x in range(rx, rx + rw):
+                    set_tile(x, y, 553, solid=False)
+                    on_border = x < rx + 2 or x >= rx + rw - 2 or y < ry + 2 or y >= ry + rh - 2
+                    west_arch = x < rx + 2 and 118 <= y <= 120
+                    north_arch = y < ry + 2 and 158 <= x <= 160
+                    if west_arch or north_arch:
+                        palace_cells[str(idx(x, y))] = "r6_carpet"
+                    elif on_border:
+                        is_win = (y < ry + 2 or y >= ry + rh - 2) and (x % 7 in (2, 3, 4)) and (rx + 5 <= x <= rx + rw - 6) and not (156 <= x <= 162)
+                        palace_cells[str(idx(x, y))] = "r6_window" if is_win else "r6_wall"
+                        collisions_set.add(idx(x, y))
+                    else:
+                        in_dais = 153 <= x <= 165 and 113 <= y <= 125
+                        on_west_runner = 117 <= y <= 121 and x <= 165
+                        on_north_runner = 157 <= x <= 161 and y <= 125
+                        if in_dais or on_west_runner or on_north_runner:
+                            palace_cells[str(idx(x, y))] = "r6_carpet"
+                        else:
+                            palace_cells[str(idx(x, y))] = "r6_floor"
+            for px, py in (
+                (140, 106), (176, 106), (140, 130), (176, 130),
+                (149, 106), (167, 106), (149, 128), (167, 128),
+            ):
+                for dy in (0, 1):
+                    for dx in (0, 1):
+                        palace_cells[str(idx(px + dx, py + dy))] = "r6_pillar"
+                        collisions_set.add(idx(px + dx, py + dy))
+            for bx, by in (
+                (136, 115), (136, 123), (154, 104), (164, 104),
+                (152, 111), (166, 111), (172, 115), (172, 123), (182, 116), (182, 122),
+            ):
+                palace_cells[str(idx(bx, by))] = "r6_brazier"
+                collisions_set.add(idx(bx, by))
+            continue
+
         if rid == 5:
-            # Region 5: Round Deserted Island surrounded by expansive BrowserQuest ocean (tile 1820)
+            # Region 5: Mist Lake & Wind-Whisper Isle surrounded by lake water (tile 1820)
             cx_i, cy_i = rx + rw // 2, ry + rh // 2  # (32, 72)
             for y in range(ry, ry + rh):
                 for x in range(rx, rx + rw):
@@ -175,44 +213,29 @@ def main() -> None:
             continue
 
         if rid == 6:
-            # Region 6: Lucian's Refined Crimson Stained-Glass Palace (x=2..61, y=2..45)
+            # Region 6: Sevenbridge Harbor & Deserted Isle Fort (x=2..61, y=2..45)
+            cx_i, cy_i = rx + rw // 2, ry + rh // 2  # (32, 24)
             for y in range(ry, ry + rh):
                 for x in range(rx, rx + rw):
-                    set_tile(x, y, 553, solid=False)
-                    on_border = x < rx + 2 or x >= rx + rw - 2 or y < ry + 2 or y >= ry + rh - 2
-                    south_arch = y >= ry + rh - 2 and 30 <= x <= 32
-                    east_arch = x >= rx + rw - 2 and 22 <= y <= 24
-                    if south_arch or east_arch:
-                        palace_cells[str(idx(x, y))] = "r6_carpet"
-                    elif on_border:
-                        is_win = (y < ry + 2 or y >= ry + rh - 2) and (x % 7 in (2, 3, 4)) and (rx + 5 <= x <= rx + rw - 6)
-                        palace_cells[str(idx(x, y))] = "r6_window" if is_win else "r6_wall"
-                        collisions_set.add(idx(x, y))
+                    dx = (x - cx_i) / 18.5
+                    dy = (y - cy_i) / 13.5
+                    ang = math.atan2(y - cy_i, x - cx_i)
+                    dist2 = dx * dx + dy * dy
+                    thresh = 1.0 + 0.07 * math.sin(ang * 4.0) + 0.05 * math.cos(ang * 3.0)
+                    if dist2 <= thresh:
+                        set_tile(x, y, 319, solid=False)
                     else:
-                        # Royal carpet cross & central crimson throne dais
-                        in_dais = 25 <= x <= 37 and 13 <= y <= 25
-                        on_south_runner = 29 <= x <= 33 and y >= 13
-                        on_east_runner = 21 <= y <= 25 and x >= 25
-                        if in_dais or on_south_runner or on_east_runner:
-                            palace_cells[str(idx(x, y))] = "r6_carpet"
-                        else:
-                            palace_cells[str(idx(x, y))] = "r6_floor"
-            # Symmetrical 2x2 colonnade pillars
-            for px, py in (
-                (12, 10), (48, 10), (12, 34), (48, 34),
-                (21, 10), (39, 10), (21, 32), (39, 32),
-            ):
-                for dy in (0, 1):
-                    for dx in (0, 1):
-                        palace_cells[str(idx(px + dx, py + dy))] = "r6_pillar"
-                        collisions_set.add(idx(px + dx, py + dy))
-            # Glowing crimson palace braziers
-            for bx, by in (
-                (27, 41), (35, 41), (27, 29), (35, 29),
-                (24, 12), (38, 12), (46, 19), (46, 27), (56, 20), (56, 26),
-            ):
-                palace_cells[str(idx(bx, by))] = "r6_brazier"
-                collisions_set.add(idx(bx, by))
+                        set_tile(x, y, 1820, solid=True)
+            # South wooden bridge to gate-6 (x=30..32, y=cy_i+10..45)
+            for y in range(cy_i + 10, ry + rh):
+                set_tile(30, y, [1820, 7], solid=False)
+                set_tile(31, y, [1820, 8], solid=False)
+                set_tile(32, y, [1820, 9], solid=False)
+            # East wooden bridge to gate-7 (x=cx_i+15..61, y=22..24)
+            for x in range(cx_i + 15, rx + rw):
+                set_tile(x, 22, [1820, 8], solid=False)
+                set_tile(x, 23, [1820, 8], solid=False)
+                set_tile(x, 24, [1820, 8], solid=False)
             continue
 
         if rid == 8:
@@ -420,15 +443,15 @@ def main() -> None:
     # 5. Biome-matched CC0 Pixel-Buildings landmarks on naturally open walkable clearings
     # (Region 3 Cave stays pure underground cavern with no outdoor houses!)
     building_candidates = {
-        0: [("ch4_lakehut", 0.50), ("windmill_marker", 0.0)],
-        1: [("ch0_cabin", 0.48), ("ch0_cottage", 0.50), ("ch1_inn", 0.48)],
-        2: [("ch2_keep", 0.50), ("ch2_tower", 0.48)],
-        3: [],  # Pure dungeon cave!
-        4: [("ch4_lakehut", 0.50), ("ch4_ferry", 0.48)],
-        5: [("ch5_fort", 0.48), ("ch5_castellum", 0.48)],
-        6: [],  # Refined Crimson Glass Palace interior!
+        0: [("ch0_cabin", 0.48), ("ch0_cottage", 0.50), ("ch1_inn", 0.48)],
+        1: [("ch2_keep", 0.50), ("ch2_tower", 0.48)],
+        2: [],  # Lighthaven Red Glass Palace interior!
+        3: [],  # Subterranean Prison & Dragon Cavern!
+        4: [("ch1_shrine", 0.50), ("windmill_marker", 0.0)],
+        5: [("ch4_lakehut", 0.50), ("ch4_isle", 0.48)],
+        6: [("ch5_fort", 0.48), ("ch4_ferry", 0.48)],
         7: [("ch7_marshhut", 0.48), ("ch7_temple", 0.48)],
-        8: [],  # Grand Dark Gothic Dracula Castle interior!
+        8: [],  # Final Black Citadel interior!
     }
 
     landmarks: list[dict] = []
@@ -560,15 +583,15 @@ def main() -> None:
 
     # 7. Layer rich extra cordon-sprites trees & street lamps on non-blocking scenic spots
     tree_palette_by_region = {
-        0: ["snowy_pine1", "snowy_pine2", "birch"],  # Snowstorm village winter trees
-        1: ["street_lamp", "street_lamp", "birch", "street_lamp"],  # Dark night village with lit roadside street lamps
-        2: ["pine", "street_lamp"],
-        3: [],  # Cave uses authentic BQ torches, mushrooms & stalagmites!
-        4: ["palm_tree", "willow", "street_lamp"],
-        5: ["palm_tree"],  # Tropical palms on the round deserted island!
-        6: [],  # Crimson Glass Palace interior
-        7: ["willow", "pine"],
-        8: [],  # Dark Gothic Dracula Castle interior
+        0: ["snowy_pine1", "snowy_pine2", "birch"],  # Elwin snowy frontier trees
+        1: ["pine", "street_lamp"],  # Mistfall Cliff & Pegasus Valley
+        2: [],  # Lighthaven Red Glass Palace interior
+        3: [],  # Cavern uses authentic BQ torches & stalagmites!
+        4: ["birch", "willow", "street_lamp"],  # Ancient Oak Sanctuary & Dawn Woods
+        5: ["palm_tree", "willow", "street_lamp"],  # Mist Lake & Wind-Whisper Isle
+        6: ["palm_tree", "street_lamp"],  # Sevenbridge & Deserted Isle Fort
+        7: ["willow", "pine"],  # Four-Sluice & Black Marsh
+        8: [],  # Dark Gothic Citadel interior
     }
 
     for reg in REGIONS:

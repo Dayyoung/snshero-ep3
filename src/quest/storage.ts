@@ -9,8 +9,8 @@ export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
     playerName,
     weapon: 'sword1',
     armor: 'clotharmor',
-    currentStage: 0,
-    highestUnlockedStage: 0,
+    currentStage: 1,
+    highestUnlockedStage: 1,
     clearedStages: [],
     unlockedChronicles: [],
     collectedRelics: [],
@@ -36,8 +36,7 @@ export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
 }
 
 function normalizePlayableStage(ep: number): number {
-  const clamped = Math.max(0, Math.min(40, Math.floor(ep)));
-  if (clamped >= 1 && clamped <= 3) return 4;
+  const clamped = Math.max(1, Math.min(40, Math.floor(ep || 1)));
   return clamped;
 }
 
@@ -56,13 +55,13 @@ export function loadQuestSave(): QuestSaveData | null {
       currentStage:
         typeof parsed.currentStage === 'number'
           ? normalizePlayableStage(parsed.currentStage)
-          : 0,
+          : 1,
       highestUnlockedStage:
         typeof parsed.highestUnlockedStage === 'number'
-          ? Math.max(0, Math.min(40, Math.floor(parsed.highestUnlockedStage)))
-          : 0,
+          ? Math.max(1, Math.min(40, Math.floor(parsed.highestUnlockedStage)))
+          : 1,
       clearedStages: Array.isArray(parsed.clearedStages)
-        ? parsed.clearedStages.filter((n): n is number => typeof n === 'number' && (n === 0 || (n >= 4 && n <= 40)))
+        ? parsed.clearedStages.filter((n): n is number => typeof n === 'number' && n >= 1 && n <= 40)
         : [],
       unlockedChronicles: Array.isArray(parsed.unlockedChronicles)
         ? parsed.unlockedChronicles.filter((n): n is number => typeof n === 'number' && n >= 1 && n <= 3)
