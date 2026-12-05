@@ -249,6 +249,11 @@ export const QuestApp: React.FC = () => {
     setWhirlwindReq(req);
   }, [hud?.isDead, hud?.pendingArenaRequest, whirlwindReq, activeArenaReq]);
 
+  const inArenaOverlay = Boolean(whirlwindReq || activeArenaReq);
+  useEffect(() => {
+    engineRef.current?.setArenaSuspended(inArenaOverlay);
+  }, [inArenaOverlay]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (activeArenaReq) return;

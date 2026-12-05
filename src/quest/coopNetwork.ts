@@ -511,6 +511,14 @@ export class QuestCoopNetwork {
   private lastBroadcastState: CoopPeerState | null = null;
   private pendingPeerStates = new Map<string, CoopPeerState>();
   private pendingEvents: CoopWirePacket[] = [];
+  private pendingRankUpdates: Array<{
+    episode: number;
+    playerName: string;
+    heroId: QuestHeroId;
+    score: number;
+    level: number;
+    clearedAt: number;
+  }> = [];
   private tabLockTimer: number | null = null;
   private unloadHandler: (() => void) | null = null;
 
@@ -570,6 +578,81 @@ export class QuestCoopNetwork {
     };
     window.addEventListener('beforeunload', this.unloadHandler);
     window.addEventListener('pagehide', this.unloadHandler);
+
+    if (this.bc && this.pendingRankUpdates.length > 0 && !this.wsJoined) {
+      // Broadcast queued rank updates locally immediately while waiting for WS join
+      for (const item of this.pendingRankUpdates) {
+        const stageId = this.currentStageId ?? item.episode;
+        const pkt: CoopWirePacket = {
+          pktId: makeId('qpkt'),
+          type: 'RANK_UPDATE',
+          senderId: this.peerId,
+          stageId,
+          episode: item.episode,
+          playerName: item.playerName,
+          heroId: item.heroId,
+          score: item.score,
+          level: item.level,
+          clearedAt: item.clearedAt,
+        };
+        this.markSeen(pkt.pktId);
+        try {
+          this.bc.postMessage(pkt);
+        } catch {}
+      }
+    }
+  }
+
+  public disconnect(): void {
+    if (!this.connected && !this.worker && !this.ws && !this.bc) {
+      this.setTransport('OFFLINE');
+      return;
+    }
+    this.leaveStage();
+    this.connected = false;
+    this.wsJoined = false;
+    this.reconnectAttempt = 0;
+
+    if (this.connectDelayTimer !== null) {
+      window.clearTimeout(this.connectDelayTimer);
+      this.connectDelayTimer = null;
+    }
+    if (this.asyncDispatchTimer !== null) {
+      window.clearTimeout(this.asyncDispatchTimer);
+      this.asyncDispatchTimer = null;
+    }
+    this.clearHeartbeat();
+    this.clearReconnect();
+    this.pendingPeerStates.clear();
+    this.pendingEvents = [];
+
+    if (this.tabLockTimer !== null) {
+      window.clearInterval(this.tabLockTimer);
+      this.tabLockTimer = null;
+    }
+    if (this.unloadHandler && typeof window !== 'undefined') {
+      window.removeEventListener('beforeunload', this.unloadHandler);
+      window.removeEventListener('pagehide', this.unloadHandler);
+      this.unloadHandler = null;
+    }
+    if (this.bc) {
+      try {
+        this.bc.close();
+      } catch {}
+      this.bc = null;
+    }
+    this.teardownWorker();
+    if (this.ws) {
+      try {
+        this.ws.onopen = null;
+        this.ws.onmessage = null;
+        this.ws.onclose = null;
+        this.ws.onerror = null;
+        this.ws.close();
+      } catch {}
+      this.ws = null;
+    }
+    this.setTransport('OFFLINE');
   }
 
   private setTransport(next: CoopTransportState): void {
@@ -603,6 +686,7 @@ export class QuestCoopNetwork {
   }
 
   private onWebSocketJoined(): void {
+    this.wsJoined = true;
     this.setTransport('LIVE_GLOBAL');
     if (this.currentStageId !== null) {
       this.sendHello(this.currentStageId);
@@ -621,6 +705,19 @@ export class QuestCoopNetwork {
             state: freshState,
           },
           true,
+        );
+      }
+    }
+    if (this.pendingRankUpdates.length > 0) {
+      const queued = this.pendingRankUpdates.splice(0, this.pendingRankUpdates.length);
+      for (const item of queued) {
+        this.sendRankUpdate(
+          item.episode,
+          item.playerName,
+          item.heroId,
+          item.score,
+          item.level,
+          item.clearedAt,
         );
       }
     }
@@ -671,6 +768,7 @@ export class QuestCoopNetwork {
           return;
         }
         if (msg.kind === 'DISCONNECTED') {
+          this.wsJoined = false;
           this.setTransport(this.bc ? 'LIVE_LOCAL' : 'OFFLINE');
           return;
         }
@@ -1080,6 +1178,20 @@ export class QuestCoopNetwork {
     level: number,
     clearedAt = Date.now(),
   ): void {
+    if (!this.connected || !this.wsJoined) {
+      if (this.pendingRankUpdates.length >= 4) {
+        this.pendingRankUpdates.shift();
+      }
+      this.pendingRankUpdates.push({
+        episode,
+        playerName,
+        heroId,
+        score,
+        level,
+        clearedAt,
+      });
+    }
+    if (!this.connected) return;
     const stageId = this.currentStageId ?? episode;
     this.sendPacket({
       pktId: makeId('qpkt'),
@@ -1234,45 +1346,7 @@ export class QuestCoopNetwork {
 
   public dispose(): void {
     this.disposed = true;
-    this.leaveStage();
-    if (this.connectDelayTimer !== null) {
-      window.clearTimeout(this.connectDelayTimer);
-      this.connectDelayTimer = null;
-    }
-    if (this.asyncDispatchTimer !== null) {
-      window.clearTimeout(this.asyncDispatchTimer);
-      this.asyncDispatchTimer = null;
-    }
-    this.clearHeartbeat();
-    this.clearReconnect();
-    this.pendingPeerStates.clear();
-    this.pendingEvents = [];
-    if (this.tabLockTimer !== null) {
-      window.clearInterval(this.tabLockTimer);
-      this.tabLockTimer = null;
-    }
-    if (this.unloadHandler) {
-      window.removeEventListener('beforeunload', this.unloadHandler);
-      window.removeEventListener('pagehide', this.unloadHandler);
-      this.unloadHandler = null;
-    }
-    if (this.bc) {
-      try {
-        this.bc.close();
-      } catch {}
-      this.bc = null;
-    }
-    this.teardownWorker();
-    if (this.ws) {
-      try {
-        this.ws.onopen = null;
-        this.ws.onmessage = null;
-        this.ws.onclose = null;
-        this.ws.onerror = null;
-        this.ws.close();
-      } catch {}
-      this.ws = null;
-    }
-    this.wsJoined = false;
+    this.pendingRankUpdates = [];
+    this.disconnect();
   }
 }

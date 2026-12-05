@@ -2,6 +2,22 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-06 08:27 KST] [SNSHero 퀘스트 타워모드(아레나) 웹소켓 해지 · 백그라운드 루프 정지 · 원본 /tower급 엔진 최적화]
+- **작업 내용**:
+  1. **타워모드 진입 시 WebSocket(`QuestCoopNetwork`) 완전 해지 및 종료 시 재연결 (`src/quest/coopNetwork.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - `QuestCoopNetwork.disconnect()` 메서드를 구현해 타워/아레나(회오리 전환 포함) 진입 시 웹소켓·WebSocket Worker·BroadcastChannel·재접속/하트비트 타이머를 즉시 해지하고 `OFFLINE`으로 전환.
+     - 아레나 진행 도중 발생한 `sendRankUpdate`는 `pendingRankUpdates` 큐(최대 4건)에 보관 후, 아레나 종료·후퇴 시 `setArenaSuspended(false)`와 함께 자동 재연결(`connect()`) 및 랭킹 동기화를 수행.
+     - `BrowserQuestEngine.setArenaSuspended(boolean)`로 아레나 오버레이 활성 동안 백그라운드 60fps `requestAnimationFrame` 필드 루프 및 HUD 갱신을 완전히 일시정지해 이중 렌더링 CPU/GPU 경합을 차단.
+  2. **아레나 엔진(`src/quest/arenaEngine.ts`) 원본 `/tower`급 렌더링·물리 최적화 (`/tower` 에셋·코드 재사용 0건)**:
+     - **최대 프레임 병목(`ctx.filter`) 제거**: `drawArenaSprite()`의 `ctx.filter = 'brightness(2.3) saturate(1.4)'` 소프트웨어 필터 동기화 스톨을 완전히 제거하고, zero-filter 미세 스케일 펄스(`1.06`) + 경량 하이라이트 플래시로 대체.
+     - **Zero-GC Spatial Hash Grid(`cellSize = 96`) & 제곱거리 연산**: 매 프레임 `rebuildMobGrid()` + `queryMobsInRadius()`로 기존 `O(N²)` 몹 분리 및 투사체·회전 검기·범위 스킬·동료 전투의 `O(M×N)` 스캔을 `O(N)`/`O(1)` 셀 조회로 전환하고, `760px` 이상 이탈한 일반 몹을 링으로 재배치.
+     - **적응형 성능 티어(`perfTier: 'high' | 'balanced' | 'low'`) & 동적 DPR**: `emaFrameMs` 기반 히스테리시스로 `dpr`(`1.0` / `1.15~1.25` / `1.5`), 몹·파티클·드랍·텍스트 상한(초과된 XP/골드 드랍은 자동 흡수) 및 가산 합성(`lighter`)을 동적 제어하고 `window.__ARENA_PERF__` 계측 노출.
+     - **할당·오버드로우 제거**: `cachedStats`(`computeHeroTotalStats` 캐싱), `glowStampCache`(64×64 오프스크린 라디얼 스탬프 재사용으로 매 프레임 `createRadialGradient`/`createLinearGradient` 제거), 뷰포트 컬링(`camX ± 96px`), 제로-클로저 풀링 Y-정렬 렌더 큐(`renderEntryPool`), 파티클/텍스트 루프 `save/restore` 일괄 배칭 적용.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 미사용 감사(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/ src/hearthstone/`): 매치 `0`건.
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): 아레나 진입 시 `arenaSuspended === true && coopTransport === 'OFFLINE'` 확인, EP 14 군중 교전(23마리 + 70파티클) 시 `emaFrameMs: 9.65ms` (`104fps`, `perfTier: "high"`), 아레나 이탈 후 `arenaSuspended === false` 복귀·재연결 및 전 기능 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-06 07:21 KST] [SNSHero 퀘스트 아레나 AUTO 스킬 자동 선택 · 4×2 이동/공격 스프라이트 애니메이션 · SNSHero 전용 고품질 아레나 리소스 17종 제작]
 - **작업 내용**:
   1. **SNSHero 전용 고품질 아레나 에셋 17종 자체 생성 (`public/quest-assets/arena/`, `src/quest/assets.ts`, `src/quest/rpgData.ts`)**:

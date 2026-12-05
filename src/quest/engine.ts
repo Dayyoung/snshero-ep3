@@ -299,6 +299,7 @@ export class BrowserQuestEngine {
   private playerInCombatUntil = 0;
 
   private rafId: number | null = null;
+  private arenaSuspended = false;
   private lastFrameMs = 0;
   private hudSyncAccumulator = 0;
   private lastPeerHelloReplyAt = 0;
@@ -1297,11 +1298,36 @@ export class BrowserQuestEngine {
     this.ctx = canvas.getContext('2d');
     this.resize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
     this.centerCameraImmediate();
-    if (this.rafId === null) {
+    if (!this.arenaSuspended && this.rafId === null) {
       this.lastFrameMs = performance.now();
       this.rafId = requestAnimationFrame(this.loop);
     }
     this.emitHud();
+  }
+
+  public setArenaSuspended(suspended: boolean): void {
+    if (this.arenaSuspended === suspended) return;
+    this.arenaSuspended = suspended;
+    if (suspended) {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      this.coop.disconnect();
+      this.peers.clear();
+      this.emitHud();
+    } else {
+      this.coop.connect();
+      if (this.started) {
+        this.coop.joinStage(this.currentStageDef.episode);
+        this.broadcastSelfState(true);
+      }
+      if (this.canvas && this.rafId === null) {
+        this.lastFrameMs = performance.now();
+        this.rafId = requestAnimationFrame(this.loop);
+      }
+      this.emitHud();
+    }
   }
 
   public detach(): void {
@@ -3198,6 +3224,9 @@ export class BrowserQuestEngine {
   }): void {
     const now = Date.now();
     this.pendingArenaRequest = null;
+    if (this.arenaSuspended) {
+      this.setArenaSuspended(false);
+    }
     this.save.gold = (this.save.gold || 0) + Math.max(0, Math.round(result.goldEarned));
     this.save.totalKills += Math.max(0, result.kills);
     this.save.activeSkills = { ...(this.save.activeSkills || {}), ...result.activeSkills };
@@ -3268,6 +3297,9 @@ export class BrowserQuestEngine {
 
   public failArenaBattle(hpLost = 0): void {
     this.pendingArenaRequest = null;
+    if (this.arenaSuspended) {
+      this.setArenaSuspended(false);
+    }
     this.save.totalDamageTaken += Math.max(0, Math.round(hpLost));
     this.player.hp = 0;
     this.handleDeath(this.player, false, Date.now());
@@ -4377,6 +4409,10 @@ export class BrowserQuestEngine {
   // =========================================================================
 
   private loop = (nowMs: number): void => {
+    if (this.arenaSuspended) {
+      this.rafId = null;
+      return;
+    }
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
     this.lastFrameMs = nowMs;
 
@@ -7916,6 +7952,7 @@ export class BrowserQuestEngine {
       inventoryCount: (this.save.inventory || []).length,
       droppedGoldOnDeath: this.droppedGoldOnDeath,
       pendingArenaRequest: this.pendingArenaRequest,
+      arenaSuspended: this.arenaSuspended,
       currentStage: this.currentStageDef.episode,
       currentChapter: this.currentStageDef.chapter,
       currentRegionId: curRegion.id,
