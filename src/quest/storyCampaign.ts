@@ -1621,8 +1621,8 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
 
 function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType: StageType): StageWaveDef[] {
   const isEp1 = bp.episode === 1;
-  const scaleHp = isEp1 ? 0.34 : chapter <= 1 ? 0.45 : 0.62 + (chapter - 1) * 0.16;
-  const scaleAtk = isEp1 ? 0.45 : chapter <= 1 ? 0.6 : 0.68 + (chapter - 1) * 0.14;
+  const scaleHp = isEp1 ? 0.65 : chapter <= 1 ? 0.85 : 1.05 + (chapter - 1) * 0.28;
+  const scaleAtk = isEp1 ? 0.85 : chapter <= 1 ? 1.1 : 1.25 + (chapter - 1) * 0.24;
 
   const bossSpec: StageWaveMobSpec = {
     kind: bp.bossMob,
@@ -1631,8 +1631,8 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
     isBoss: true,
     nameKo: bp.bossNameKo,
     nameEn: bp.bossNameEn,
-    hpMult: isEp1 ? 0.42 : stageType === 'boss' ? scaleHp * 1.3 : scaleHp * 1.05,
-    atkMult: scaleAtk,
+    hpMult: isEp1 ? 0.85 : stageType === 'boss' ? scaleHp * 1.65 : stageType === 'midboss' ? scaleHp * 1.35 : scaleHp * 1.25,
+    atkMult: isEp1 ? 0.95 : stageType === 'boss' ? scaleAtk * 1.35 : scaleAtk * 1.2,
     bossCutoutUrl: bp.bossPortrait,
     bossTitleKo: bp.bossTitleKo,
     bossTitleEn: bp.bossTitleEn,
@@ -1642,32 +1642,32 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
 
   if (stageType === 'intro') {
     return [
-      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.75, atkMult: scaleAtk * 0.8 }] },
-      { mobs: [{ kind: bp.gruntMob, count: 1, hpMult: scaleHp * 0.85 }, bossSpec] },
+      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.75, atkMult: scaleAtk * 0.9 }] },
+      { mobs: [{ kind: bp.gruntMob, count: 1, hpMult: scaleHp * 0.85, atkMult: scaleAtk }, bossSpec] },
     ];
   }
   if (stageType === 'elite') {
     return [
-      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.85 }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp * 0.9 }] },
-      { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp * 0.9 }, bossSpec] },
+      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.85, atkMult: scaleAtk * 0.95 }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp * 0.9, atkMult: scaleAtk * 1.05 }] },
+      { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp * 0.9, atkMult: scaleAtk * 1.05 }, bossSpec] },
     ];
   }
   if (stageType === 'midboss') {
     return [
-      { mobs: [{ kind: bp.eliteMob, count: 2, hpMult: scaleHp * 0.9 }] },
-      { mobs: [{ kind: bp.gruntMob, count: 1, hpMult: scaleHp * 0.9 }, { ...bossSpec, hpMult: scaleHp * 1.2 }] },
+      { mobs: [{ kind: bp.eliteMob, count: 2, hpMult: scaleHp * 0.9, atkMult: scaleAtk * 1.05 }] },
+      { mobs: [{ kind: bp.gruntMob, count: 1, hpMult: scaleHp * 0.9, atkMult: scaleAtk }, { ...bossSpec, hpMult: scaleHp * 1.35 }] },
     ];
   }
   if (stageType === 'trial') {
     return [
-      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.9 }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp }] },
-      { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp }, bossSpec] },
+      { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.9, atkMult: scaleAtk }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp, atkMult: scaleAtk * 1.05 }] },
+      { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp, atkMult: scaleAtk * 1.05 }, bossSpec] },
     ];
   }
   // Chapter finale boss
   return [
-    { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.9 }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp }] },
-    { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp }, { ...bossSpec, hpMult: scaleHp * 1.4 }] },
+    { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.9, atkMult: scaleAtk }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp, atkMult: scaleAtk * 1.05 }] },
+    { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp, atkMult: scaleAtk * 1.05 }, { ...bossSpec, hpMult: scaleHp * 1.65 }] },
   ];
 }
 

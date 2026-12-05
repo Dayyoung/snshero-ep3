@@ -2,6 +2,19 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 14:12 KST] [SNSHero 퀘스트 (/quest.html) 전투 난이도 상향 및 환생 회차별 몬스터 복리 스케일링 적용]
+- **작업 내용**:
+  1. **스테이지 웨이브 체력·공격력 배율 상향 (`src/quest/storyCampaign.ts`)**:
+     - `buildWavesForStage()`의 기본 배율(`scaleHp`, `scaleAtk`)과 보스 배율(`EP 1` `0.85×`/`0.95×`, 챕터 보스 최대 `scaleHp * 1.65`·`scaleAtk * 1.35`)을 상향하고, 모든 일반·정예 몹 웨이브에도 `atkMult`가 챕터에 맞춰 증가하도록 조정.
+  2. **치명적 전투 위협 및 회복 절제 밸런싱 (`src/quest/engine.ts`)**:
+     - `performAttack()`에서 보스·필드 정예에게 **22% 확률 강타(`1.55×`, 붉은 `-${dmg}!` 표기)**, 보스 최소 피해 하한(`maxHp`의 `7%`) 및 정예 최소 피해 하한(`maxHp`의 `4.5%`), 피해 감소 상한 하향(`60% → 45%`)을 적용해 방심 시 주인공이 실제로 전사할 수 있도록 난이도 조정.
+     - 레벨업(`grantXp`) 100%→`+35%`, 스테이지 클리어(`completeStage`) 100%→`+45%`, 비전투 자연회복 `1800ms +6`→`2600ms +4`, 물약(`flask` `+30`, `burger`/`cake` `+75`), 무적 물약(`firepotion` `15s→8s`)으로 무료 유지력을 낮춰 체력 관리 필요성 강화.
+  3. **환생 회차별 몬스터 복리 스케일링 (`src/quest/engine.ts`)**:
+     - `getReincarnationMobScaling()`을 신설해 환생 1회마다 몬스터 **체력 `1.65^reinc`배**, **공격 배율 `1.35^reinc`배 + `round(reinc * 2.5)`**, **방어력 `+2 * reinc`**, **공격 쿨다운 가속(`max(0.55, 1 - 0.08 * reinc)`)**을 퀘스트·필드 정예·배회 몬스터 전반에 일관 적용하고 `getDebugSnapshot().mobs`에 `weaponLevel` 노출.
+- **검증 및 테스트**:
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - `e2e_quest_openworld.py` (`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`): `ALL PLAYWRIGHT E2E CHECKS PASSED!` (1환생 시 몹 HP `≥1.55×` 및 `weaponLevel` 상승 검증, EP 38 실전 피격 사망 → `quest-death-modal` 부활 검증, 4개 뷰포트 콘솔/페이지 에러 `0`).
+
 ## [2026-12-05 11:58 KST] [SNSHero 퀘스트 (/quest.html) 맹인 검사 가웨인 4×2 이동·공격 스프라이트 생성 및 EP 3/가웨인 NPC 적용]
 - **작업 내용**:
   1. **가웨인 4×2 걷기·대기·황금 석장 참격 스프라이트 시트 제작 (`public/quest-assets/webtoon/sheets/gawain.webp`, `actors/gawain.webp`, `sheets-meta.json`)**:

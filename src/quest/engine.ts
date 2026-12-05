@@ -390,15 +390,32 @@ export class BrowserQuestEngine {
     return Math.round(40 * Math.pow(Math.max(1, lvl), 1.35));
   }
 
+  private getReincarnationMobScaling(): {
+    hpMult: number;
+    atkMult: number;
+    atkFlat: number;
+    armorAdd: number;
+    cooldownMult: number;
+  } {
+    const reinc = Math.max(0, this.save.reincarnation || 0);
+    return {
+      hpMult: Math.pow(1.65, reinc),
+      atkMult: Math.pow(1.35, reinc),
+      atkFlat: Math.round(reinc * 2.5),
+      armorAdd: reinc * 2,
+      cooldownMult: Math.max(0.55, 1 - reinc * 0.08),
+    };
+  }
+
   private computePlayerAttackBonus(): number {
     const lvlBonus = Math.floor((Math.max(1, this.save.level || 1) - 1) * 2.2);
-    const reincBonus = (this.save.reincarnation || 0) * 6;
+    const reincBonus = (this.save.reincarnation || 0) * 5;
     return this.relicBonuses.atkBonus + lvlBonus + reincBonus;
   }
 
   private computePlayerMaxHp(armorLevel: number): number {
     const lvlHp = (Math.max(1, this.save.level || 1) - 1) * 12;
-    const reincHp = (this.save.reincarnation || 0) * 25;
+    const reincHp = (this.save.reincarnation || 0) * 20;
     return calcMaxHp(armorLevel) + (this.save.blessings?.bonusMaxHp || 0) + this.relicBonuses.hpBonus + lvlHp + reincHp;
   }
 
@@ -414,7 +431,7 @@ export class BrowserQuestEngine {
     }
     if (leveledUp) {
       this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
-      this.player.hp = this.player.maxHp;
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.round(this.player.maxHp * 0.35));
       this.save.hp = this.player.hp;
       this.audio.play('achievement');
       this.pushFloatingText(
@@ -577,13 +594,11 @@ export class BrowserQuestEngine {
     }));
 
     this.eliteMobs = [];
-    const reinc = this.save.reincarnation || 0;
-    const reincHpScale = 1 + reinc * 0.45;
-    const reincAtkAdd = Math.round(reinc * 1.5);
+    const rScale = this.getReincarnationMobScaling();
     for (const fe of this.assets.world.fieldElites) {
       if (defeatedSet.has(fe.id)) continue;
       const props = MOB_PROPERTIES[fe.mobKind] || MOB_PROPERTIES.goblin;
-      const hp = Math.round(props.hp * 1.45 * reincHpScale);
+      const hp = Math.round(props.hp * 1.75 * rScale.hpMult);
       const pos = this.findNearestWalkableTile(fe.x, fe.y);
       this.eliteMobs.push({
         id: `elite-${fe.id}`,
@@ -601,8 +616,8 @@ export class BrowserQuestEngine {
         animTimer: Math.random() * 400,
         hp,
         maxHp: hp,
-        armorLevel: props.armor + 1,
-        weaponLevel: Math.max(1, props.weapon + 1 + reincAtkAdd),
+        armorLevel: props.armor + 1 + rScale.armorAdd,
+        weaponLevel: Math.max(2, Math.round((props.weapon + 1) * rScale.atkMult + rScale.atkFlat)),
         lastAttackTime: 0,
         hitFlashUntil: 0,
         invincibleUntil: 0,
@@ -643,10 +658,10 @@ export class BrowserQuestEngine {
         animState: 'idle',
         animFrame: 0,
         animTimer: Math.random() * 400,
-        hp: Math.round(props.hp * reincHpScale),
-        maxHp: Math.round(props.hp * reincHpScale),
-        armorLevel: props.armor,
-        weaponLevel: Math.max(1, props.weapon + reincAtkAdd),
+        hp: Math.round(props.hp * 1.15 * rScale.hpMult),
+        maxHp: Math.round(props.hp * 1.15 * rScale.hpMult),
+        armorLevel: props.armor + rScale.armorAdd,
+        weaponLevel: Math.max(1, Math.round(props.weapon * rScale.atkMult + rScale.atkFlat)),
         lastAttackTime: 0,
         hitFlashUntil: 0,
         invincibleUntil: 0,
@@ -1097,9 +1112,9 @@ export class BrowserQuestEngine {
         occupied.push(pos);
 
         const props = MOB_PROPERTIES[spec.kind];
-        const reinc = this.save.reincarnation || 0;
-        const hp = Math.max(15, Math.round(props.hp * (spec.hpMult ?? 1) * (1 + reinc * 0.45)));
-        const atkLvl = Math.max(1, Math.round(props.weapon * (spec.atkMult ?? 1) + reinc * 1.5));
+        const rScale = this.getReincarnationMobScaling();
+        const hp = Math.max(20, Math.round(props.hp * (spec.hpMult ?? 1) * rScale.hpMult));
+        const atkLvl = Math.max(1, Math.round(props.weapon * (spec.atkMult ?? 1) * rScale.atkMult + rScale.atkFlat));
         const mobName =
           spec.isBoss && spec.nameKo && spec.nameEn
             ? this.lang === 'ko'
@@ -1123,7 +1138,7 @@ export class BrowserQuestEngine {
           animTimer: Math.random() * 400,
           hp,
           maxHp: hp,
-          armorLevel: props.armor,
+          armorLevel: props.armor + rScale.armorAdd,
           weaponLevel: atkLvl,
           lastAttackTime: 0,
           hitFlashUntil: 0,
@@ -1755,7 +1770,7 @@ export class BrowserQuestEngine {
     this.refreshGateCollisions();
     this.initOpenWorldEntities();
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
-    this.player.hp = this.player.maxHp;
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.round(this.player.maxHp * 0.45));
     this.save.hp = this.player.hp;
     this.loadStage(1, true, true);
     this.audio.play('achievement');
@@ -2536,15 +2551,15 @@ export class BrowserQuestEngine {
       }
       this.audio.play('loot');
     } else if (kind === 'flask') {
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
-      this.pushFloatingText(this.player.x + 8, this.player.y - 6, '+40', '#4ade80', now);
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 30);
+      this.pushFloatingText(this.player.x + 8, this.player.y - 6, '+30', '#4ade80', now);
       this.audio.play('heal');
     } else if (kind === 'burger' || kind === 'cake') {
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 100);
-      this.pushFloatingText(this.player.x + 8, this.player.y - 6, '+100', '#4ade80', now);
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 75);
+      this.pushFloatingText(this.player.x + 8, this.player.y - 6, '+75', '#4ade80', now);
       this.audio.play('heal');
     } else if (kind === 'firepotion') {
-      this.player.invincibleUntil = now + 15000;
+      this.player.invincibleUntil = now + 8000;
       this.audio.play('firefox');
     }
 
@@ -2562,9 +2577,17 @@ export class BrowserQuestEngine {
       return;
     }
 
+    const rScale = this.getReincarnationMobScaling();
     let cooldown =
       attacker.kind === 'mob' && attacker.mobKind
-        ? MOB_PROPERTIES[attacker.mobKind].attackCooldownMs
+        ? Math.max(
+            380,
+            Math.round(
+              MOB_PROPERTIES[attacker.mobKind].attackCooldownMs *
+                rScale.cooldownMult *
+                (attacker.isStageBoss ? 0.85 : 1),
+            ),
+          )
         : 540;
 
     if (attacker.kind === 'player') {
@@ -2597,10 +2620,20 @@ export class BrowserQuestEngine {
 
     const bonusAtk = attacker.kind === 'player' ? this.computePlayerAttackBonus() : 0;
     let dmg = calcDamage(attacker.weaponLevel, target.armorLevel, bonusAtk);
-    if (target.kind === 'player') {
-      const totalDr = Math.min(60, this.getBlessings().dmgReductionPct + this.relicBonuses.defBonusPct);
+    let isHeavyStrike = false;
+    if (attacker.kind === 'mob' && target.kind === 'player') {
+      if ((attacker.isStageBoss || attacker.isFieldElite) && Math.random() < 0.22) {
+        isHeavyStrike = true;
+        dmg = Math.max(dmg + 2, Math.round(dmg * 1.55));
+      }
+      const totalDr = Math.min(45, this.getBlessings().dmgReductionPct + this.relicBonuses.defBonusPct);
       if (totalDr > 0) {
         dmg = Math.max(1, Math.round(dmg * (1 - totalDr / 100)));
+      }
+      if (attacker.isStageBoss) {
+        dmg = Math.max(dmg, Math.round(target.maxHp * 0.07));
+      } else if (attacker.isFieldElite) {
+        dmg = Math.max(dmg, Math.round(target.maxHp * 0.045));
       }
     }
 
@@ -2631,7 +2664,13 @@ export class BrowserQuestEngine {
       this.save.totalDamageTaken += dmg;
       this.save.hp = target.hp;
       this.audio.play('hurt');
-      this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#f87171', now);
+      this.pushFloatingText(
+        target.x + 8,
+        target.y - 6,
+        isHeavyStrike ? `-${dmg}!` : `-${dmg}`,
+        isHeavyStrike ? '#ef4444' : '#f87171',
+        now,
+      );
     }
 
     if (target.hp <= 0) {
@@ -2895,7 +2934,7 @@ export class BrowserQuestEngine {
     }
 
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
-    this.player.hp = this.player.maxHp;
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.round(this.player.maxHp * 0.45));
     this.save.hp = this.player.hp;
 
     this.activeChoice = null;
@@ -3465,9 +3504,9 @@ export class BrowserQuestEngine {
       this.updateCurrentRegion();
       this.runAutoCombatProximity(now);
 
-      if (now > this.playerInCombatUntil && this.player.hp < this.player.maxHp && now - this.lastRegenAt >= 1800) {
+      if (now > this.playerInCombatUntil && this.player.hp < this.player.maxHp && now - this.lastRegenAt >= 2600) {
         this.lastRegenAt = now;
-        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 6);
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 4);
         this.save.hp = this.player.hp;
       }
     }
@@ -5839,6 +5878,7 @@ export class BrowserQuestEngine {
         name: m.name,
         hp: m.hp,
         maxHp: m.maxHp,
+        weaponLevel: m.weaponLevel,
         dead: m.isDead,
         x: m.gridX,
         y: m.gridY,
