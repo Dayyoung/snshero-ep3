@@ -311,16 +311,9 @@ export class BrowserQuestEngine {
     this.player = {
       id: 'player',
       kind: 'player',
-      name: this.save.playerName || defaultName,
+      name: this.getPlayerDisplayNameForStage(this.currentStageDef.episode),
       spriteId: this.save.armor,
-      artId:
-        this.currentStageDef.episode === 1
-          ? 'aleksandar'
-          : this.currentStageDef.episode === 2
-            ? 'hercul_spar'
-            : this.currentStageDef.episode === 3
-              ? 'forestnpc'
-              : undefined,
+      artId: this.getPlayerArtForStage(this.currentStageDef.episode),
       weaponId: this.save.weapon,
       gridX: startPt.x,
       gridY: startPt.y,
@@ -947,19 +940,27 @@ export class BrowserQuestEngine {
   // Stage / Quest Initialization & Wave Spawning (Open-World Non-Isolated)
   // =========================================================================
 
+  private getPlayerArtForStage(episode: number): string | undefined {
+    if (episode === 1) return 'aleksandar';
+    if (episode === 2) return 'hercul_spar';
+    if (episode === 3) return 'forestnpc';
+    return undefined;
+  }
+
+  private getPlayerDisplayNameForStage(episode: number): string {
+    if (episode === 1) return this.lang === 'ko' ? '알렉산다르' : 'Aleksandar';
+    if (episode === 2) return this.lang === 'ko' ? '헤르쿨' : 'Hercul';
+    if (episode === 3) return this.lang === 'ko' ? '가웨인' : 'Gawain';
+    return this.save.playerName || (this.lang === 'ko' ? '카단' : 'Kadan');
+  }
+
   public loadStage(episode: number, persist = true, teleportPlayer = true): void {
     const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
     const stage = getStoryStage(safeEp);
     this.currentStageDef = stage;
     this.save.currentStage = safeEp;
-    this.player.artId =
-      safeEp === 1
-        ? 'aleksandar'
-        : safeEp === 2
-          ? 'hercul_spar'
-          : safeEp === 3
-            ? 'forestnpc'
-            : undefined;
+    this.player.name = this.getPlayerDisplayNameForStage(safeEp);
+    this.player.artId = this.getPlayerArtForStage(safeEp);
     this.grimliAssistUntil = 0;
     this.syncCompanions(persist);
     this.currentWaveIndex = 0;
@@ -1214,9 +1215,14 @@ export class BrowserQuestEngine {
   public startGame(playerName?: string, targetStage?: number): void {
     this.audio.unlock();
     if (playerName && playerName.trim().length > 0) {
-      this.player.name = playerName.trim().slice(0, 16);
-      this.save.playerName = this.player.name;
+      const cleanName = playerName.trim().slice(0, 16);
+      this.save.playerName = cleanName;
+      if (this.currentStageDef.episode >= 4) {
+        this.player.name = cleanName;
+      }
     }
+    this.player.name = this.getPlayerDisplayNameForStage(this.currentStageDef.episode);
+    this.player.artId = this.getPlayerArtForStage(this.currentStageDef.episode);
     this.started = true;
     if (typeof targetStage === 'number' && targetStage !== this.currentStageDef.episode) {
       this.loadStage(targetStage, true, true);
@@ -1497,6 +1503,30 @@ export class BrowserQuestEngine {
   }
 
   private buildAiPlayerName(episode: number, slotIdx: number, lang: QuestLang): string {
+    if (episode === 1) {
+      const ep1Names = [
+        ['수호기사', 'Paladin'],
+        ['아케전사', 'Ache Knight'],
+      ] as const;
+      const entry = ep1Names[slotIdx % ep1Names.length];
+      return `${lang === 'ko' ? entry[0] : entry[1]}_AI${slotIdx + 1}`;
+    }
+    if (episode === 2) {
+      const ep2Names = [
+        ['호위기사', 'Escort'],
+        ['수련기사', 'Squire'],
+      ] as const;
+      const entry = ep2Names[slotIdx % ep2Names.length];
+      return `${lang === 'ko' ? entry[0] : entry[1]}_AI${slotIdx + 1}`;
+    }
+    if (episode === 3) {
+      const ep3Names = [
+        ['사막척후', 'Desert Scout'],
+        ['순례자', 'Pilgrim'],
+      ] as const;
+      const entry = ep3Names[slotIdx % ep3Names.length];
+      return `${lang === 'ko' ? entry[0] : entry[1]}_AI${slotIdx + 1}`;
+    }
     const pool = [
       ['아리아', 'Aria'],
       ['레온', 'Leon'],
@@ -1530,6 +1560,20 @@ export class BrowserQuestEngine {
         stage.regionId,
       );
       const maxHp = Math.max(85, this.computePlayerMaxHp(getArmorLevel(armor)));
+      const aiArtId =
+        stage.episode === 1
+          ? i === 0
+            ? 'guard'
+            : 'hercul_spar'
+          : stage.episode === 2
+            ? i === 0
+              ? 'guard'
+              : 'forestnpc'
+            : stage.episode === 3
+              ? i === 0
+                ? 'guard'
+                : 'villager'
+              : undefined;
       this.aiPlayers.push({
         id: `ai-ep${stage.episode}-${i + 1}`,
         kind: 'peer',
@@ -1538,6 +1582,7 @@ export class BrowserQuestEngine {
         regionId: stage.regionId,
         name: this.buildAiPlayerName(stage.episode, i, this.lang),
         spriteId: armor,
+        artId: aiArtId,
         weaponId: weapon,
         gridX: pt.x,
         gridY: pt.y,
@@ -1637,7 +1682,7 @@ export class BrowserQuestEngine {
 
   public resetProgress(): void {
     const defaultName = this.lang === 'ko' ? '카단' : 'Kadan';
-    this.save = createDefaultSave(this.player.name || defaultName);
+    this.save = createDefaultSave(this.save.playerName || defaultName);
     this.hasSaveOnBoot = false;
     this.debugUnlockAllCompanions = false;
     this.grimliAssistUntil = 0;
@@ -1659,6 +1704,7 @@ export class BrowserQuestEngine {
 
   public setLanguage(lang: QuestLang): void {
     this.lang = lang;
+    this.player.name = this.getPlayerDisplayNameForStage(this.currentStageDef.episode);
     for (const mob of this.questMobs) {
       if (!mob.isStageBoss && mob.mobKind) {
         mob.name = MOB_LABELS[mob.mobKind][lang];
@@ -1928,6 +1974,9 @@ export class BrowserQuestEngine {
   public defeatCurrentBossForTest(): void {
     if (!this.started) this.startGame();
     const now = Date.now();
+    this.activeChoice = null;
+    this.pendingStageClearAt = 0;
+    this.stageCleared = false;
     const lastWaveIdx = Math.max(0, this.currentStageDef.waves.length - 1);
     if (this.currentWaveIndex !== lastWaveIdx || this.questMobs.length === 0) {
       this.spawnWave(lastWaveIdx);
@@ -2105,7 +2154,7 @@ export class BrowserQuestEngine {
 
   private findLongPath(goalX: number, goalY: number): Array<{ x: number; y: number }> {
     const dist = manhattan(this.player.gridX, this.player.gridY, goalX, goalY);
-    if (dist <= 28) {
+    if (dist <= 65) {
       return findGridPath(
         this.width,
         this.height,
@@ -2114,24 +2163,28 @@ export class BrowserQuestEngine {
         this.player.gridY,
         goalX,
         goalY,
-        650,
+        1200,
       );
     }
-    // Step toward an intermediate walkable point ~22 tiles along the vector
-    const ratio = 22 / Math.max(1, dist);
-    const midX = Math.round(this.player.gridX + (goalX - this.player.gridX) * ratio);
-    const midY = Math.round(this.player.gridY + (goalY - this.player.gridY) * ratio);
-    const subGoal = this.findNearestWalkableTile(midX, midY);
-    return findGridPath(
-      this.width,
-      this.height,
-      (x, y) => !this.isWalkable(x, y),
-      this.player.gridX,
-      this.player.gridY,
-      subGoal.x,
-      subGoal.y,
-      550,
-    );
+    // Step toward an intermediate walkable point along the vector
+    for (const stepDist of [32, 18, 10]) {
+      const ratio = stepDist / Math.max(1, dist);
+      const midX = Math.round(this.player.gridX + (goalX - this.player.gridX) * ratio);
+      const midY = Math.round(this.player.gridY + (goalY - this.player.gridY) * ratio);
+      const subGoal = this.findNearestWalkableTile(midX, midY);
+      const path = findGridPath(
+        this.width,
+        this.height,
+        (x, y) => !this.isWalkable(x, y),
+        this.player.gridX,
+        this.player.gridY,
+        subGoal.x,
+        subGoal.y,
+        750,
+      );
+      if (path.length > 0) return path;
+    }
+    return [];
   }
 
   // =========================================================================
@@ -2897,6 +2950,22 @@ export class BrowserQuestEngine {
   private handlePeerState(state: CoopPeerState): void {
     const now = Date.now();
     let actor = this.peers.get(state.peerId);
+    const peerStageId = typeof state.stageId === 'number' ? state.stageId : this.currentStageDef.episode;
+    const peerArtId = this.getPlayerArtForStage(peerStageId);
+    const sanitizedPeerRawName =
+      peerStageId <= 3 && /^(카단|kadan)$/i.test((state.name || '').trim())
+        ? peerStageId === 1
+          ? this.lang === 'ko'
+            ? '알렉산다르'
+            : 'Aleksandar'
+          : peerStageId === 2
+            ? this.lang === 'ko'
+              ? '헤르쿨'
+              : 'Hercul'
+            : this.lang === 'ko'
+              ? '가웨인'
+              : 'Gawain'
+        : state.name;
     if (!actor) {
       if (this.peers.size >= 12) return;
       actor = {
@@ -2904,8 +2973,9 @@ export class BrowserQuestEngine {
         kind: 'peer',
         peerId: state.peerId,
         stageId: state.stageId,
-        name: this.formatRealPlayerName(state.name, state.peerId),
+        name: this.formatRealPlayerName(sanitizedPeerRawName, state.peerId),
         spriteId: state.armor || 'clotharmor',
+        artId: peerArtId,
         weaponId: state.weapon || 'sword1',
         gridX: Math.round(state.x / TILE_SIZE),
         gridY: Math.round(state.y / TILE_SIZE),
@@ -2939,9 +3009,10 @@ export class BrowserQuestEngine {
         this.broadcastSelfState(true);
       }
     } else {
-      actor.name = this.formatRealPlayerName(state.name, state.peerId);
+      actor.name = this.formatRealPlayerName(sanitizedPeerRawName, state.peerId);
       actor.stageId = state.stageId;
       actor.spriteId = state.armor || actor.spriteId;
+      actor.artId = peerArtId;
       actor.weaponId = state.weapon || actor.weaponId;
       actor.targetX = state.x;
       actor.targetY = state.y;
@@ -3660,6 +3731,38 @@ export class BrowserQuestEngine {
         return;
       }
     }
+
+    // 5. Fallback: walk toward current stage objective or nearest walkable neighbor so AUTO never stalls
+    const obj = this.getStageObjective();
+    const objDist = manhattan(this.player.gridX, this.player.gridY, obj.goalX, obj.goalY);
+    if (objDist > 1) {
+      const objPath = this.findLongPath(obj.goalX, obj.goalY);
+      if (objPath.length > 0) {
+        this.player.path = objPath;
+        return;
+      }
+      const dirs = [
+        { dx: 1, dy: 0 },
+        { dx: -1, dy: 0 },
+        { dx: 0, dy: 1 },
+        { dx: 0, dy: -1 },
+      ];
+      let bestStep: { x: number; y: number } | null = null;
+      let bestDist = Infinity;
+      for (const d of dirs) {
+        const nx = this.player.gridX + d.dx;
+        const ny = this.player.gridY + d.dy;
+        if (!this.isWalkable(nx, ny)) continue;
+        const nd = manhattan(nx, ny, obj.goalX, obj.goalY);
+        if (nd < bestDist) {
+          bestDist = nd;
+          bestStep = { x: nx, y: ny };
+        }
+      }
+      if (bestStep) {
+        this.player.path = [bestStep];
+      }
+    }
   }
 
   private centerCameraImmediate(): void {
@@ -4356,7 +4459,8 @@ export class BrowserQuestEngine {
       const ry = reg.y * tilePx;
       const rw = reg.w * tilePx;
       const rh = reg.h * tilePx;
-      if (reg.id === 0) {
+      const theme = reg.biomeTheme || '';
+      if (theme === 'snow_village' || theme === 'northern_tundra') {
         // Elwin Village & Northern Tundra: gentle winter snow frosting over grass & earth
         ctx.save();
         ctx.fillStyle = 'rgba(235, 247, 255, 0.18)';
@@ -4365,7 +4469,7 @@ export class BrowserQuestEngine {
         ctx.fillStyle = 'rgba(215, 238, 255, 0.10)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
-      } else if (reg.id === 1) {
+      } else if (theme === 'crimson_cliff') {
         // Mistfall Cliff & Pegasus Valley: richer reddish canyon ground tint
         ctx.save();
         ctx.globalCompositeOperation = 'multiply';
@@ -4375,13 +4479,13 @@ export class BrowserQuestEngine {
         ctx.fillStyle = 'rgba(185, 42, 32, 0.24)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
-      } else if (reg.id === 4) {
+      } else if (theme === 'oak_sanctuary' || theme === 'dawn_peace') {
         // Ancient Oak Sanctuary & Dawn Woods: warm sunlit morning clearing glint
         ctx.save();
         ctx.fillStyle = 'rgba(254, 249, 195, 0.06)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
-      } else if (reg.id === 7) {
+      } else if (theme === 'black_marsh') {
         // Black Marsh: dark black swamp filter over ground/foliage, then glowing black-lava rivers on top
         ctx.save();
         ctx.globalCompositeOperation = 'multiply';
@@ -4413,12 +4517,14 @@ export class BrowserQuestEngine {
   ): void {
     if (!this.started) return;
     const region = this.currentRegionId;
+    const curRegion = this.assets.world.regions.find((r) => r.id === region) || this.assets.world.regions[region];
+    const theme = curRegion?.biomeTheme || '';
     const w = this.viewportW;
     const h = this.viewportH;
     const tilePx = TILE_SIZE * this.zoom;
 
-    if (region === 0) {
-      // Kadan's Home: Snowstorm blizzard with driving diagonal frost streaks (gentle winter veil)
+    if (theme === 'snow_village' || theme === 'northern_tundra') {
+      // Winter snowstorm with driving diagonal frost streaks (gentle winter veil)
       ctx.save();
       ctx.fillStyle = 'rgba(225, 242, 255, 0.04)';
       ctx.fillRect(camX, camY, w, h);
@@ -4443,8 +4549,8 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (region === 1) {
-      // Mistfall Cliff & Pegasus Valley: subtle drifting red canyon mist & roadside lamp glow
+    if (theme === 'crimson_cliff') {
+      // Mistfall Cliff & Pegasus Valley: subtle drifting red canyon mist
       ctx.save();
       const grad = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.25, camX + w / 2, camY + h / 2, w * 0.72);
       grad.addColorStop(0, 'rgba(185, 28, 28, 0.04)');
@@ -4455,7 +4561,7 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (region === 2) {
+    if (theme === 'red_palace') {
       // Lighthaven & Red Glass Palace: Stained-glass diagonal ruby light shafts + warm glow
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -4478,7 +4584,7 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (region === 4) {
+    if (theme === 'oak_sanctuary' || theme === 'dawn_peace') {
       // Ancient Oak Sanctuary & Dawn Woods: Warm golden morning sunlight haze
       ctx.save();
       const g = ctx.createRadialGradient(camX + w * 0.35, camY + h * 0.25, w * 0.1, camX + w * 0.35, camY + h * 0.25, w * 0.8);
@@ -4490,7 +4596,7 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (region === 5) {
+    if (theme === 'mist_lake' || theme === 'wind_isle') {
       // Mist Lake & Wind-Whisper Isle: Light drifting atmospheric mist using a cached offscreen radial sprite
       if (!this.mistPuffCanvas && typeof document !== 'undefined') {
         const c = document.createElement('canvas');
@@ -4525,8 +4631,8 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (region === 6) {
-      // Sevenbridge & Deserted Isle Fort: Crisp ocean coastal sea-breeze tint
+    if (theme === 'harbor_isle') {
+      // Sevenbridge & Harbor Isle: Crisp ocean coastal sea-breeze tint
       ctx.save();
       const grad = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.28, camX + w / 2, camY + h / 2, w * 0.78);
       grad.addColorStop(0, 'rgba(14, 116, 144, 0.02)');
@@ -4537,7 +4643,7 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (region === 7) {
+    if (theme === 'black_marsh') {
       // Black Marsh: Moody dark swamp dusk vignette & floating ash
       ctx.save();
       const g = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.2, camX + w / 2, camY + h / 2, w * 0.72);
@@ -4549,8 +4655,9 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (region === 3 || region === 8) {
-      if (region === 8) {
+    if (theme === 'lava_prison' || theme === 'dragon_cavern' || theme === 'black_citadel') {
+      const isCitadel = theme === 'black_citadel';
+      if (isCitadel) {
         ctx.save();
         ctx.fillStyle = 'rgba(4, 2, 10, 0.44)';
         ctx.fillRect(camX, camY, w, h);
@@ -4560,12 +4667,12 @@ export class BrowserQuestEngine {
       const y = (this.player.y + 8) * this.zoom;
       const radius = Math.max(160, Math.min(440, Math.max(w, h) * 0.52));
       const light = ctx.createRadialGradient(x, y, 28 * this.zoom, x, y, radius);
-      light.addColorStop(0, region === 8 ? 'rgba(88, 28, 135, 0.04)' : 'rgba(115, 81, 158, 0.06)');
-      light.addColorStop(1, region === 8 ? 'rgba(2, 1, 8, 0.80)' : 'rgba(4, 5, 18, 0.64)');
+      light.addColorStop(0, isCitadel ? 'rgba(88, 28, 135, 0.04)' : 'rgba(115, 81, 158, 0.06)');
+      light.addColorStop(1, isCitadel ? 'rgba(2, 1, 8, 0.80)' : 'rgba(4, 5, 18, 0.64)');
       ctx.fillStyle = light;
       ctx.fillRect(camX, camY, w, h);
 
-      if (region === 8) {
+      if (isCitadel) {
         // Dracula Castle: subtle violet-crimson gothic rose-window shafts & candelabra glow pools
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -4601,19 +4708,21 @@ export class BrowserQuestEngine {
           ctx.arc(bx, by, r, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Single eerie abyssal aura centered over the Dracula Throne Dais (160, 12)
-        const tx = 160.5 * tilePx;
-        const ty = 12.5 * tilePx;
-        if (tx >= camX - 240 && tx <= camX + w + 240 && ty >= camY - 240 && ty <= camY + h + 240) {
-          const tr = 6.0 * tilePx;
-          const tg = ctx.createRadialGradient(tx, ty, 6, tx, ty, tr);
-          tg.addColorStop(0, 'rgba(190, 18, 60, 0.18)');
-          tg.addColorStop(0.5, 'rgba(107, 33, 168, 0.08)');
-          tg.addColorStop(1, 'rgba(107, 33, 168, 0)');
-          ctx.fillStyle = tg;
-          ctx.beginPath();
-          ctx.arc(tx, ty, tr, 0, Math.PI * 2);
-          ctx.fill();
+        // Eerie abyssal aura centered over the stage citadel dais
+        if (curRegion) {
+          const tx = (curRegion.x + curRegion.w / 2) * tilePx;
+          const ty = (curRegion.y + curRegion.h / 2) * tilePx;
+          if (tx >= camX - 240 && tx <= camX + w + 240 && ty >= camY - 240 && ty <= camY + h + 240) {
+            const tr = 6.0 * tilePx;
+            const tg = ctx.createRadialGradient(tx, ty, 6, tx, ty, tr);
+            tg.addColorStop(0, 'rgba(190, 18, 60, 0.18)');
+            tg.addColorStop(0.5, 'rgba(107, 33, 168, 0.08)');
+            tg.addColorStop(1, 'rgba(107, 33, 168, 0)');
+            ctx.fillStyle = tg;
+            ctx.beginPath();
+            ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }
@@ -4873,7 +4982,13 @@ export class BrowserQuestEngine {
       drawQueue.push({
         sortY: (lm.y + lm.hTiles * 0.72) * TILE_SIZE,
         draw: () => {
-          const mode = lm.regionId === 0 ? 'snow' : lm.regionId === 7 ? 'swamp' : null;
+          const lmTheme = this.assets.world.regions[lm.regionId]?.biomeTheme || '';
+          const mode =
+            lmTheme === 'snow_village' || lmTheme === 'northern_tundra'
+              ? 'snow'
+              : lmTheme === 'black_marsh'
+                ? 'swamp'
+                : null;
           const src = mode
             ? this.getTintedTileOrImg(`bldg-${lm.key}`, bImg, 0, 0, bImg.width, bImg.height, mode)
             : bImg;
@@ -4925,7 +5040,13 @@ export class BrowserQuestEngine {
       drawQueue.push({
         sortY: (pr.y + 0.6) * TILE_SIZE,
         draw: () => {
-          const mode = pr.regionId === 0 ? 'snow' : pr.regionId === 7 ? 'swamp' : null;
+          const prTheme = this.assets.world.regions[pr.regionId]?.biomeTheme || '';
+          const mode =
+            prTheme === 'snow_village' || prTheme === 'northern_tundra'
+              ? 'snow'
+              : prTheme === 'black_marsh'
+                ? 'swamp'
+                : null;
           const src = mode
             ? this.getTintedTileOrImg(`tree-${pr.key}`, tImg, 0, 0, tImg.width, tImg.height, mode)
             : tImg;
@@ -5491,6 +5612,7 @@ export class BrowserQuestEngine {
       const minEp = Math.min(...r.episodes);
       return {
         id: r.id,
+        biomeTheme: r.biomeTheme,
         nameKo: r.nameKo,
         nameEn: r.nameEn,
         x: r.x,
@@ -5662,6 +5784,8 @@ export class BrowserQuestEngine {
       autoObjective: { en: obj.en, ko: obj.ko, goalX: obj.goalX, goalY: obj.goalY },
       activeChoice: this.activeChoice ? { id: this.activeChoice.id, kind: this.activeChoice.kind } : null,
       player: {
+        name: this.player.name,
+        artId: this.player.artId,
         x: this.player.gridX,
         y: this.player.gridY,
         px: Math.round(this.player.x),
@@ -5694,6 +5818,7 @@ export class BrowserQuestEngine {
       peers: Array.from(this.peers.values()).map((p) => ({
         id: p.peerId,
         name: p.name,
+        artId: p.artId,
         stageId: p.stageId ?? 0,
         x: p.gridX,
         y: p.gridY,
@@ -5701,6 +5826,7 @@ export class BrowserQuestEngine {
       aiPlayers: this.aiPlayers.map((a) => ({
         id: a.id,
         name: a.name,
+        artId: a.artId,
         stageId: a.stageId ?? 0,
         x: a.gridX,
         y: a.gridY,

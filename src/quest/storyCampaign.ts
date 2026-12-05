@@ -455,63 +455,34 @@ export const STORY_CHAPTERS: StoryChapterDef[] = [
   },
 ];
 
-// Novel Episode -> Open-World Biome Region ID (exact story geography)
-const EPISODE_REGION_MAP: Record<number, number> = {
-  1: 0, 2: 0, 4: 0, 5: 0, 6: 0, 7: 0,
-  3: 1, 8: 1,
-  9: 2, 10: 2, 25: 2, 26: 2, 27: 2, 28: 2, 29: 2,
-  11: 3, 23: 3, 24: 3,
-  12: 4, 13: 4, 40: 4,
-  14: 5, 15: 5, 16: 5, 17: 5, 18: 5, 19: 5, 20: 5,
-  21: 6, 22: 6,
-  30: 7, 31: 7, 32: 7, 33: 7,
-  34: 8, 35: 8, 36: 8, 37: 8, 38: 8, 39: 8,
+// Novel Episode -> Open-World Biome Zone (324x164 8x5 S-curve 40-stage continent, regionId = episode - 1)
+const EPISODE_ZONE_MAP: Record<number, ZoneId> = {
+  1: 'village', 2: 'village', 3: 'desert', 4: 'village', 5: 'village', 6: 'village', 7: 'village', 8: 'desert',
+  9: 'lavaland', 10: 'lavaland', 11: 'cave', 12: 'forest', 13: 'forest', 14: 'beach', 15: 'beach', 16: 'beach',
+  17: 'beach', 18: 'beach', 19: 'beach', 20: 'beach', 21: 'beach', 22: 'beach', 23: 'cave', 24: 'cave',
+  25: 'lavaland', 26: 'lavaland', 27: 'lavaland', 28: 'lavaland', 29: 'lavaland', 30: 'forest', 31: 'forest', 32: 'forest',
+  33: 'forest', 34: 'boss', 35: 'boss', 36: 'boss', 37: 'boss', 38: 'boss', 39: 'boss', 40: 'village',
 };
 
-// Open-World Region Centers & Bounds (192x144 seamless continent)
-const BIOME_ARENAS: Record<
-  number,
-  { zone: ZoneId; regionId: number; center: { x: number; y: number }; arenaBounds: { x: number; y: number; w: number; h: number } }
-> = {
-  0: { zone: 'village', regionId: 0, center: { x: 32, y: 120 }, arenaBounds: { x: 2, y: 98, w: 60, h: 44 } },
-  1: { zone: 'desert', regionId: 1, center: { x: 96, y: 120 }, arenaBounds: { x: 66, y: 98, w: 60, h: 44 } },
-  2: { zone: 'lavaland', regionId: 2, center: { x: 160, y: 120 }, arenaBounds: { x: 130, y: 98, w: 60, h: 44 } },
-  3: { zone: 'cave', regionId: 3, center: { x: 160, y: 72 }, arenaBounds: { x: 130, y: 50, w: 60, h: 44 } },
-  4: { zone: 'forest', regionId: 4, center: { x: 96, y: 72 }, arenaBounds: { x: 66, y: 50, w: 60, h: 44 } },
-  5: { zone: 'beach', regionId: 5, center: { x: 32, y: 72 }, arenaBounds: { x: 2, y: 50, w: 60, h: 44 } },
-  6: { zone: 'beach', regionId: 6, center: { x: 32, y: 24 }, arenaBounds: { x: 2, y: 2, w: 60, h: 44 } },
-  7: { zone: 'forest', regionId: 7, center: { x: 96, y: 24 }, arenaBounds: { x: 66, y: 2, w: 60, h: 44 } },
-  8: { zone: 'boss', regionId: 8, center: { x: 160, y: 24 }, arenaBounds: { x: 130, y: 2, w: 60, h: 44 } },
-};
-
-function computeStageWorldPos(regionId: number, episode: number): { x: number; y: number } {
-  if (regionId === 3) {
-    const caveSpots: Record<number, { x: number; y: number }> = {
-      11: { x: 146, y: 73 },
-      23: { x: 164, y: 73 },
-      24: { x: 156, y: 85 },
-    };
-    return caveSpots[episode] || { x: 156, y: 73 };
-  }
-  const b = BIOME_ARENAS[regionId] || BIOME_ARENAS[0];
-  const { x: cx, y: cy } = b.center;
-  if (regionId === 5 || regionId === 6 || regionId === 8) {
-    // Keep strictly inside island perimeter / cathedral central nave (avoiding twin moats)
-    return {
-      x: cx + ((episode % 3) - 1) * 5,
-      y: cy + ((episode % 2) * 4 - 2),
-    };
-  }
-  if (regionId === 2) {
-    // Keep inside central Red Glass Palace dais / walkways away from colonnade pillars
-    return {
-      x: cx + ((episode % 3) - 1) * 5,
-      y: cy + ((episode % 2) * 4 - 2),
-    };
-  }
+function computeStageGeometry(episode: number): {
+  regionId: number;
+  zone: ZoneId;
+  center: { x: number; y: number };
+  arenaBounds: { x: number; y: number; w: number; h: number };
+} {
+  const ep = Math.max(1, Math.min(40, episode));
+  const regionId = ep - 1;
+  const srow = Math.floor(regionId / 8);
+  const posInRow = regionId % 8;
+  const col = srow % 2 === 0 ? posInRow : 7 - posInRow;
+  const vrow = 4 - srow;
+  const rx = 4 + col * 40;
+  const ry = 4 + vrow * 32;
   return {
-    x: cx + ((episode % 3) - 1) * 8,
-    y: cy + ((episode % 2) * 6 - 3),
+    regionId,
+    zone: EPISODE_ZONE_MAP[ep] || 'village',
+    center: { x: rx + 18, y: ry + 14 },
+    arenaBounds: { x: rx, y: ry, w: 36, h: 28 },
   };
 }
 
@@ -1701,8 +1672,7 @@ export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
   const chapter = Math.ceil(bp.episode / 5);
   const stageInChapter = ((bp.episode - 1) % 5) + 1;
   const stageType: StageType = STAGE_RHYTHM[stageInChapter - 1] || 'intro';
-  const regionId = EPISODE_REGION_MAP[bp.episode] ?? Math.min(8, Math.max(0, chapter - 1));
-  const arena = BIOME_ARENAS[regionId] || BIOME_ARENAS[0];
+  const geom = computeStageGeometry(bp.episode);
   const relic = RELIC_BY_EPISODE[bp.episode];
   const gear = CHAPTER_TIER_GEAR[chapter] || CHAPTER_TIER_GEAR[1];
   const safeNpcSprite: NpcKind =
@@ -1724,10 +1694,10 @@ export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
     chapter,
     stageInChapter,
     stageType,
-    zone: arena.zone,
-    regionId: arena.regionId,
-    worldPos: computeStageWorldPos(regionId, bp.episode),
-    arenaBounds: arena.arenaBounds,
+    zone: geom.zone,
+    regionId: geom.regionId,
+    worldPos: geom.center,
+    arenaBounds: geom.arenaBounds,
     npc: {
       spriteId: safeNpcSprite,
       spriteOverride: bp.npcSpriteOverride,

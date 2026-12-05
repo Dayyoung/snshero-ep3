@@ -615,7 +615,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 {/* Interactive Seamless Open-World SVG Map */}
                 <div className="relative overflow-hidden rounded border-2 border-[#231e19] bg-[#111827] p-1">
                   <svg
-                    viewBox="0 0 192 144"
+                    viewBox={`0 0 ${hud.mapWidth || 324} ${hud.mapHeight || 164}`}
                     className="block h-auto w-full select-none"
                     data-testid="quest-world-map-svg"
                   >
@@ -633,11 +633,11 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                       </marker>
                     </defs>
 
-                    {/* 9 Seamless Continent Regions */}
+                    {/* 40 Sequential Stage Regions (8x5 S-curve Continent) */}
                     {hud.worldRegions.map((reg) => {
                       const isCurrent = reg.id === hud.currentRegionId;
                       const label = lang === 'ko' ? reg.nameKo : reg.nameEn;
-                      const shortLabel = label.split('·')[0].slice(0, 10);
+                      const shortLabel = label.replace(/^EP\s*\d+\s*·\s*/i, '').slice(0, 7);
                       return (
                         <g
                           key={reg.id}
@@ -657,7 +657,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             height={reg.h}
                             rx={2}
                             fill={reg.color}
-                            fillOpacity={reg.unlocked ? 0.32 : 0.12}
+                            fillOpacity={reg.unlocked ? 0.34 : 0.12}
                             stroke={isCurrent ? '#facc15' : reg.unlocked ? '#e2e8f0' : '#475569'}
                             strokeWidth={isCurrent ? 1.8 : 0.9}
                           />
@@ -669,7 +669,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             y2={reg.y + reg.h / 2}
                             stroke="#cbd5e1"
                             strokeOpacity={0.22}
-                            strokeWidth={1.2}
+                            strokeWidth={1.1}
                           />
                           <line
                             x1={reg.x + reg.w / 2}
@@ -678,39 +678,49 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             y2={reg.y + reg.h - 2}
                             stroke="#cbd5e1"
                             strokeOpacity={0.22}
-                            strokeWidth={1.2}
+                            strokeWidth={1.1}
                           />
                           <text
                             x={reg.x + reg.w / 2}
-                            y={reg.y + 8}
+                            y={reg.y + 7.5}
                             textAnchor="middle"
-                            fontSize="3.8"
-                            fontWeight="800"
+                            fontSize="4.2"
+                            fontWeight="900"
                             fill={reg.unlocked ? '#f8fafc' : '#94a3b8'}
                           >
-                            CH {reg.id + 1} · {shortLabel}
+                            EP {reg.id + 1}
+                          </text>
+                          <text
+                            x={reg.x + reg.w / 2}
+                            y={reg.y + 12.8}
+                            textAnchor="middle"
+                            fontSize="3.1"
+                            fontWeight="700"
+                            fill={reg.unlocked ? '#e2e8f0' : '#64748b'}
+                          >
+                            {shortLabel}
                           </text>
                         </g>
                       );
                     })}
 
-                    {/* 8 Continental Gates / Bridges */}
+                    {/* 39 Sequential Continent Gates / Bridges */}
                     {hud.worldGates.map((g) => (
                       <g key={g.id} data-testid={`quest-map-gate-${g.id}`}>
                         <circle
                           cx={g.x}
                           cy={g.y}
-                          r={3.2}
+                          r={2.5}
                           fill={g.unlocked ? '#22c55e' : '#ef4444'}
                           stroke="#0f172a"
-                          strokeWidth={0.9}
+                          strokeWidth={0.8}
                         />
                         {!g.unlocked && (
                           <text
                             x={g.x}
-                            y={g.y + 1.3}
+                            y={g.y + 1.0}
                             textAnchor="middle"
-                            fontSize="3.4"
+                            fontSize="2.7"
                             fontWeight="900"
                             fill="#ffffff"
                           >

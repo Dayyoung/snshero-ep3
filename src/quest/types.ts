@@ -176,6 +176,7 @@ export interface StoryChronicleDef {
 export interface WorldRegionDef {
   id: number;
   zone: ZoneId;
+  biomeTheme?: string;
   nameKo: string;
   nameEn: string;
   x: number;
@@ -550,6 +551,7 @@ export type CoopTransportState = 'CONNECTING' | 'LIVE_GLOBAL' | 'LIVE_LOCAL' | '
 
 export interface HudRegionSummary {
   id: number;
+  biomeTheme?: string;
   nameKo: string;
   nameEn: string;
   x: number;

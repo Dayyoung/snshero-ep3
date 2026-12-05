@@ -2,6 +2,25 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 11:51 KST] [SNSHero 퀘스트 (/quest.html) 40스테이지 S자 대륙 지도 전면 재구축·알렉산다르 공격 스프라이트·EP 1~3 카단 미출현 보완]
+- **작업 내용**:
+  1. **40스테이지 S자(8×5) 대륙 오픈월드 지도 전면 재구축 (`scripts/build-quest-openworld-map.py`, `public/quest-assets/maps/snshero_world.json`, `src/quest/types.ts`, `src/quest/storyCampaign.ts`, `src/quest/components/QuestModals.tsx`)**:
+     - 기존 9개 거점 맵에서 자동진행(AUTO) 시 장애물·우회 경로로 막히던 문제를 해결하기 위해 `324×164` 타일(`8×5` S자 행진 배치) 위에 40개 전 에피소드(`EP 1~40`) 전용 아레나(`36×28`)와 39개 순차 관문(`gate-1`~`gate-39`)을 생성(`도달 가능 타일 29,296칸`, 모든 인접 `EP i -> EP i+1` BFS 경로 `≤ 55타일` 검증).
+     - `WorldRegionDef` 및 `HudRegionSummary`에 `biomeTheme` 필드를 추가하고, `engine.ts`의 지형 필터·소품 틴팅·안개/눈보라/궁전 조명 효과를 하드코딩된 지역 번호가 아닌 `biomeTheme` 기반으로 분기.
+     - 월드맵 SVG `viewBox`를 `hud.mapWidth × hud.mapHeight`(`324×164`)로 동적화해 40개 스테이지와 39개 관문을 모두 표시.
+  2. **자동진행(AUTO) 장거리 길찾기 및 막힘 복구 강화 (`src/quest/engine.ts`)**:
+     - `findLongPath()` 단일 A* 임계 거리를 `65타일`(`maxExpansions=1200`)로 확장하고 다단계 중간 경유점(`[32, 18, 10]`) 탐색을 추가.
+     - `runAutoPlayAI()` 말단에 `getStageObjective()` 목표 폴백 및 인접 보행 가능 타일 선택 복구 로직을 추가해 자동 진행 중 정지 현상 해소.
+  3. **EP 1 성기사 알렉산다르 4×2 워크·공격 스프라이트 시트 제작 (`public/quest-assets/webtoon/sheets/aleksandar.webp`, `sheets-meta.json`)**:
+     - 4행×2열(`1024×512`) 투명 WebP 스프라이트 시트를 신규 제작·정규화(`256×256` 셀, `FOOT_Y=248`)하고 등록해 EP 1 이동·대기·쌍검 참격 애니메이션 적용.
+  4. **카단 출생 이전(EP 1~3) 카단 미출현 원작 고증 (`src/quest/engine.ts`)**:
+     - `getPlayerArtForStage`·`getPlayerDisplayNameForStage`를 통해 `EP 1(알렉산다르)`·`EP 2(헤르쿨)`·`EP 3(가웨인)` 구간에서는 플레이어 및 Co-op 피어(`handlePeerState`) 모두 해당 시대 영웅 외형/이름을 사용하고, 스테이지 AI 동료(`spawnStageAiPlayers`, `buildAiPlayerName`) 역시 시대별 NPC 외형·이름(`guard`/`hercul_spar`/`forestnpc`/`villager`)을 사용하며 `EP 4`부터 카단 및 저장 캐릭터명으로 전환되도록 통제.
+- **검증 및 테스트**:
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - `e2e_quest_openworld.py` (`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en` 4개 뷰포트): `ALL PLAYWRIGHT E2E CHECKS PASSED!` (에셋 `241`건·웹툰 시트/액터 `143`건 `sheets/aleksandar.webp` 포함·컷아웃 `14`건 HTTP 200, 콘솔/페이지 에러 `0`, 40개 지역·39개 관문, EP 1~3 카단 미출현, EP 1→EP 2 연속 AUTO 관문 이동 및 전 에피소드 영역 스폰 확인).
+  - `ws_coop_two_pcs.py`: `CROSS_PC_WS_PASS` 통과(`LIVE_GLOBAL` 동시 접속·이동·워프·PK·채팅 검증).
+  - `ep1_aleksandar_start.png`, `desktop_world_map.png`, `region_0.png`, `region_10.png`, `region_34.png` 시각 점검 완료.
+
 ## [2026-12-05 11:06 KST] [SNSHero 퀘스트 (/quest.html) 원작 40스테이지(EP 1 알렉산다르 시작·허수아비 제거)·9대 무대 배경 재설계 및 웹툰 v2 리소스 전면 교체]
 - **작업 내용**:
   1. **웹툰 v2 캐릭터 원화 생성·전면 교체 및 구버전 이셀라 수정**:
