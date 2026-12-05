@@ -48,6 +48,15 @@ type CoopWirePacket =
     }
   | {
       pktId: string;
+      type: 'PEER_CHAT';
+      senderId: string;
+      stageId: number;
+      senderName: string;
+      text: string;
+      timestamp: number;
+    }
+  | {
+      pktId: string;
       type: 'PEER_LEAVE';
       senderId: string;
       stageId: number;
@@ -175,6 +184,7 @@ export interface QuestCoopHandlers {
   onPeerState: (state: CoopPeerState) => void;
   onPeerAttack: (mobSlotKey: string, damage: number, attackerId: string, attackerName: string) => void;
   onPeerWave: (peerId: string, text: string) => void;
+  onPeerChat?: (senderId: string, senderName: string, text: string, timestamp: number) => void;
   onPeerLeave: (peerId: string) => void;
   onPeerHello?: (peerId: string) => void;
   onPkChallenge?: (duelId: string, challengerPeerId: string, challengerName: string, challengerStageId: number) => void;
@@ -544,6 +554,21 @@ export class QuestCoopNetwork {
     });
   }
 
+  public sendChatMessage(text: string, senderName: string): void {
+    if (this.currentStageId === null) return;
+    const clean = text.trim().slice(0, 120);
+    if (!clean) return;
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'PEER_CHAT',
+      senderId: this.peerId,
+      stageId: this.currentStageId,
+      senderName,
+      text: clean,
+      timestamp: Date.now(),
+    });
+  }
+
   public sendPkChallenge(duelId: string, targetPeerId: string, challengerName: string): void {
     if (this.currentStageId === null) return;
     this.sendPacket({
@@ -705,6 +730,8 @@ export class QuestCoopNetwork {
         this.handlers.onPeerAttack(pkt.mobSlotKey, pkt.damage, pkt.senderId, pkt.attackerName);
       } else if (pkt.type === 'PEER_WAVE') {
         this.handlers.onPeerWave(pkt.senderId, pkt.text);
+      } else if (pkt.type === 'PEER_CHAT') {
+        this.handlers.onPeerChat?.(pkt.senderId, pkt.senderName, pkt.text, pkt.timestamp);
       } else if (pkt.type === 'PEER_LEAVE') {
         this.pendingPeerStates.delete(pkt.senderId);
         this.handlers.onPeerLeave(pkt.senderId);

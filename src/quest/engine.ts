@@ -30,6 +30,7 @@ import {
   getStageTitle,
   getStoryStage,
 } from './storyCampaign';
+import { getBossPhaseDialogue } from './storyNarrative';
 import type {
   ActiveSkillVfx,
   ArmorKind,
@@ -48,6 +49,7 @@ import type {
   ItemKind,
   Orientation,
   PlayerBlessings,
+  QuestChatMessage,
   QuestLang,
   QuestSaveData,
   SpeechBubble,
@@ -178,6 +180,8 @@ export class BrowserQuestEngine {
     expiresAt: number;
   } | null = null;
   private lastPkAttackAt = 0;
+  private chatMessages: QuestChatMessage[] = [];
+  private bossTriggeredPhases = new Set<'hp70' | 'hp35'>();
   private items: GroundItem[] = [];
   private chests: ChestEntity[] = [];
   private activeVfxs: ActiveSkillVfx[] = [];
@@ -338,6 +342,8 @@ export class BrowserQuestEngine {
       onPeerAttack: (slotKey, dmg, attackerId, attackerName) =>
         this.handlePeerAttack(slotKey, dmg, attackerId, attackerName),
       onPeerWave: (peerId, text) => this.handlePeerWave(peerId, text),
+      onPeerChat: (senderId, senderName, text, timestamp) =>
+        this.handlePeerChat(senderId, senderName, text, timestamp),
       onPeerLeave: (peerId) => this.handlePeerLeave(peerId),
       onPeerHello: () => {
         const now = Date.now();
@@ -923,6 +929,8 @@ export class BrowserQuestEngine {
     }
     if (target.hp <= 0) {
       this.handleDeath(target, true, now);
+    } else {
+      this.checkBossPhaseDialogue(target, now);
     }
   }
 
@@ -944,6 +952,7 @@ export class BrowserQuestEngine {
     this.stageClearBanner = null;
     this.bossCutin = null;
     this.bossCutinTimer = 0;
+    this.bossTriggeredPhases.clear();
     this.pendingStageClearAt = 0;
     this.lastBossDefeatInfo = null;
     this.activeChoice = null;
@@ -1045,6 +1054,7 @@ export class BrowserQuestEngine {
     if (!wave) return;
 
     this.currentWaveIndex = waveIdx;
+    this.bossTriggeredPhases.clear();
     this.questMobs = [];
     const occupied: Array<{ x: number; y: number }> = [
       { x: this.player.gridX, y: this.player.gridY },
@@ -2557,6 +2567,8 @@ export class BrowserQuestEngine {
 
     if (target.hp <= 0) {
       this.handleDeath(target, attacker.kind === 'player', now);
+    } else if (target.kind === 'mob') {
+      this.checkBossPhaseDialogue(target, now);
     }
   }
 
@@ -2947,7 +2959,87 @@ export class BrowserQuestEngine {
     this.pushFloatingText(mob.x + 8, mob.y - 6, `-${clampedDmg}`, '#38bdf8', now);
     if (mob.hp <= 0) {
       this.handleDeath(mob, false, now);
+    } else {
+      this.checkBossPhaseDialogue(mob, now);
     }
+  }
+
+  private checkBossPhaseDialogue(mob: CharacterActor, now: number): void {
+    if (!mob.isStageBoss || mob.isDead || mob.hp <= 0 || this.pendingStageClearAt > 0) return;
+    const ratio = mob.hp / Math.max(1, mob.maxHp);
+    const phase: 'hp70' | 'hp35' | null =
+      ratio <= 0.7 && !this.bossTriggeredPhases.has('hp70')
+        ? 'hp70'
+        : ratio <= 0.35 && !this.bossTriggeredPhases.has('hp35')
+          ? 'hp35'
+          : null;
+    if (!phase) return;
+    this.bossTriggeredPhases.add(phase);
+
+    const line = getBossPhaseDialogue(this.currentStageDef.episode, phase, this.lang);
+    if (!line) return;
+    this.bossCutin = {
+      name: line.speaker,
+      title: line.title,
+      quote: line.quote,
+      cutoutUrl: mob.bossCutoutUrl || line.cutoutUrl,
+      variant: 'phase',
+      speakerSide: line.speakerSide,
+    };
+    this.bossCutinTimer = 3400;
+    if (line.speakerSide === 'hero') {
+      this.pushBubble(this.player.id, line.quote, now, 2800);
+    } else {
+      this.pushBubble(mob.id, line.quote, now, 2800);
+    }
+    this.emitHud();
+  }
+
+  public sendLiveChat(rawText: string): boolean {
+    const clean = rawText.trim().slice(0, 120);
+    if (!clean) return false;
+    this.audio.unlock();
+    const now = Date.now();
+    const senderName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
+    const msg: QuestChatMessage = {
+      id: this.nextId('chat'),
+      senderId: this.coop.peerId,
+      senderName,
+      text: clean,
+      timestamp: now,
+      isSelf: true,
+    };
+    this.chatMessages = [...this.chatMessages.slice(-39), msg];
+    this.pushBubble(this.player.id, clean, now, 3200);
+    this.audio.play('chat');
+    this.coop.sendChatMessage(clean, this.player.name);
+    this.emitHud();
+    return true;
+  }
+
+  private handlePeerChat(
+    senderId: string,
+    senderName: string,
+    text: string,
+    timestamp: number,
+  ): void {
+    const clean = (text || '').trim().slice(0, 120);
+    if (!clean) return;
+    const formattedName = this.formatRealPlayerName(senderName, senderId);
+    const msg: QuestChatMessage = {
+      id: this.nextId('pchat'),
+      senderId,
+      senderName: formattedName,
+      text: clean,
+      timestamp: timestamp || Date.now(),
+      isSelf: false,
+    };
+    this.chatMessages = [...this.chatMessages.slice(-39), msg];
+    const peer = this.peers.get(senderId);
+    if (peer) {
+      this.pushBubble(peer.id, clean, Date.now(), 3200);
+    }
+    this.emitHud();
   }
 
   private handlePeerWave(peerId: string, text: string): void {
@@ -5507,6 +5599,7 @@ export class BrowserQuestEngine {
             };
           })()
         : null,
+      chatMessages: [...this.chatMessages],
     };
   }
 
@@ -5557,6 +5650,7 @@ export class BrowserQuestEngine {
       cameraY: Number(this.cameraY.toFixed(3)),
       coopCount: this.peers.size + 1,
       coopTransport: this.coopTransport,
+      chatCount: this.chatMessages.length,
       followAllyId: this.followAllyId,
       incomingPkChallenge: this.incomingPkChallenge ? { ...this.incomingPkChallenge } : null,
       activePkDuel: this.activePkDuel ? { ...this.activePkDuel } : null,

@@ -3,8 +3,15 @@ import { Award, BookOpen, Bot, Heart, Info, RotateCcw, Skull, Swords, Users, Vol
 import { loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import { FloatingJoystick } from './components/FloatingJoystick';
+import { LiveChatPanel } from './components/LiveChatPanel';
 import { OnlinePlayersModal, PkChallengeModal } from './components/OnlinePlayersModal';
 import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverlay';
+import {
+  BossBottomDialogueBox,
+  EpisodeStoryIntroCard,
+  PrologueRecapOverlay,
+  StoryNarrationBar,
+} from './components/StoryCinematicOverlay';
 import {
   CampaignMapModal,
   ChoicePopupModal,
@@ -38,6 +45,13 @@ export const QuestApp: React.FC = () => {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [activeModal, setActiveModal] = useState<'relics' | 'campaign' | 'license' | 'online' | null>(null);
+  const [chatOpen, setChatOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true,
+  );
+  const [storyIntroEpisode, setStoryIntroEpisode] = useState<number | null>(null);
+  const [showPrologueRecap, setShowPrologueRecap] = useState<boolean>(false);
+  const prevStageRef = useRef<number | null>(null);
+  const prologueShownRef = useRef<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<BrowserQuestEngine | null>(null);
@@ -151,6 +165,22 @@ export const QuestApp: React.FC = () => {
   useEffect(() => {
     engineRef.current?.setAutoPlay(autoPlay);
   }, [autoPlay]);
+
+  useEffect(() => {
+    if (!hud?.started) return;
+    const cur = hud.currentStage;
+    const prev = prevStageRef.current;
+    if (prev !== cur) {
+      if (prev === 0 && cur === 4 && !prologueShownRef.current) {
+        prologueShownRef.current = true;
+        setShowPrologueRecap(true);
+      } else if (cur !== 4) {
+        setShowPrologueRecap(false);
+      }
+      prevStageRef.current = cur;
+      setStoryIntroEpisode(cur);
+    }
+  }, [hud?.started, hud?.currentStage]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -464,7 +494,7 @@ export const QuestApp: React.FC = () => {
       {hud && hud.started && (
         <>
           <header
-            className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3"
+            className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3"
             data-testid="quest-hud"
           >
             <div className="flex flex-wrap items-start justify-between gap-1.5 sm:flex-nowrap">
@@ -746,40 +776,6 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
-            {/* Boss Cut-in Overlay Banner (Intro & Defeat Last Words) */}
-            {hud.bossCutin && (
-              <div
-                data-testid="quest-boss-cutin"
-                data-variant={hud.bossCutin.variant || 'intro'}
-                className="bq-parchment-sheet mx-auto flex w-full max-w-sm items-center gap-2.5 rounded-sm px-3 py-2"
-              >
-                <div className="bq-npc-bust-frame h-12 w-12 shrink-0 overflow-hidden">
-                  <img
-                    src={hud.bossCutin.cutoutUrl}
-                    alt={hud.bossCutin.name}
-                    className={`h-full w-full object-cover object-top ${
-                      hud.bossCutin.variant === 'defeat' ? 'grayscale-[45%] brightness-90' : ''
-                    }`}
-                  />
-                </div>
-                <div className="min-w-0 flex-1 text-left">
-                  <div
-                    className={`text-[10px] font-black uppercase ${
-                      hud.bossCutin.variant === 'defeat' ? 'text-[#b45309]' : 'text-[#991b1b]'
-                    }`}
-                  >
-                    {hud.bossCutin.title}
-                  </div>
-                  <div className="bq-text-gold truncate text-sm font-extrabold">
-                    {hud.bossCutin.name}
-                  </div>
-                  <div className="text-[11px] font-bold leading-snug text-[#231f1a]">
-                    “{hud.bossCutin.quote}”
-                  </div>
-                </div>
-              </div>
-            )}
-
             {hud.toastMessage && (
               <div className="bq-parchment-sheet pointer-events-none mx-auto max-w-xs rounded-sm px-3 py-1.5 text-center text-xs font-bold text-[#231f1a]">
                 {hud.toastMessage}
@@ -787,11 +783,46 @@ export const QuestApp: React.FC = () => {
             )}
           </header>
 
+          {/* Non-blocking Episode / Act Webtoon Story Intro Card */}
+          {storyIntroEpisode !== null &&
+            !hud.activeChoice &&
+            !hud.stageClearBanner &&
+            !hud.activePkDuel &&
+            !showPrologueRecap && (
+            <EpisodeStoryIntroCard
+              lang={lang}
+              episode={storyIntroEpisode}
+              onClose={() => setStoryIntroEpisode(null)}
+            />
+          )}
+
+          {/* Subtle bottom cinema narration subtitle while no dialogue overlay is active */}
+          {!hud.activeChoice && !hud.bossCutin && !hud.stageClearBanner && !showPrologueRecap && (
+            <StoryNarrationBar lang={lang} episode={hud.currentStage} />
+          )}
+
+          {/* Unified Bottom Boss Dialogue Box (Intro / Phase 70%·35% / Defeat) */}
+          {hud.bossCutin && !hud.activeChoice && (
+            <BossBottomDialogueBox lang={lang} bossCutin={hud.bossCutin} />
+          )}
+
+          {/* Toggleable Live WebSocket Chat Panel (auto-hidden when any bottom dialogue is open) */}
+          <LiveChatPanel
+            lang={lang}
+            open={chatOpen}
+            dialogueActive={Boolean(hud.activeChoice || hud.bossCutin || hud.stageClearBanner)}
+            messages={hud.chatMessages || []}
+            onToggleOpen={() => setChatOpen((prev) => !prev)}
+            onSendMessage={(txt) => {
+              engineRef.current?.sendLiveChat(txt);
+            }}
+          />
+
           {/* Subtle bottom carved-stone objective pill */}
           <div className="pointer-events-none fixed inset-x-0 bottom-2 z-20 flex justify-center px-3">
             <div
               data-testid="quest-bottom-pill"
-              className="bq-stone-hud max-w-[92vw] truncate px-3 py-1 text-[10px] font-bold text-[#f3efe2]"
+              className="bq-stone-hud max-w-[calc(100vw-118px)] truncate px-3 py-1 text-[10px] font-bold text-[#f3efe2] sm:max-w-md"
             >
               {hud.autoPlay && hud.followAllyName
                 ? `AUTO · ${hud.followAllyName} ${lang === 'ko' ? '동행 중' : 'Party'}`
@@ -913,6 +944,10 @@ export const QuestApp: React.FC = () => {
           onAccept={() => engineRef.current?.acceptPkChallenge()}
           onDecline={() => engineRef.current?.declinePkChallenge('manual')}
         />
+      )}
+
+      {showPrologueRecap && (
+        <PrologueRecapOverlay lang={lang} onComplete={() => setShowPrologueRecap(false)} />
       )}
 
       {activeModal === 'license' && (

@@ -517,7 +517,17 @@ export interface BossCutinBanner {
   title: string;
   quote: string;
   cutoutUrl: string;
-  variant?: 'intro' | 'defeat';
+  variant?: 'intro' | 'phase' | 'defeat';
+  speakerSide?: 'boss' | 'hero';
+}
+
+export interface QuestChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  text: string;
+  timestamp: number;
+  isSelf?: boolean;
 }
 
 export interface StageClearBanner {
@@ -637,6 +647,7 @@ export interface HudSnapshot {
   onlinePeers: OnlinePeerSummary[];
   incomingPkChallenge: IncomingPkChallenge | null;
   activePkDuel: ActivePkDuel | null;
+  chatMessages: QuestChatMessage[];
 }
 
 export interface OnlinePeerSummary {

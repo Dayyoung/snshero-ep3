@@ -2,6 +2,19 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 09:40 KST] [SNSHero 퀘스트 (/quest.html) 원작 40화 스토리 몰입 연출·하단 보스 다이얼로그 통일·토글 가능 실시간 채팅창]
+- **작업 내용**:
+  1. **원작 40화 스토리 몰입 5종 시스템 (`src/quest/storyNarrative.ts`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/components/QuestModals.tsx`)**:
+     - 에피소드·막(Act 1~5) 진입 시 상단 비차단 **웹툰 시네마틱 인트로 카드**(`EpisodeStoryIntroCard`, 스킵 및 자동 페이드아웃) 표시.
+     - 수련장(EP 0)에서 EP 4 진행 시 누락된 **1~3화 서장 핵심 3컷 요약 오버레이**(`PrologueRecapOverlay`) 자동 재생.
+     - 전투·이동 중 하단 **원작 시놉시스 자막 바**(`StoryNarrationBar`) 순차 출력 및 **보스 HP 70%·35% 구간 원작 대면 대사**(`getBossPhaseDialogue`) 발동 (`src/quest/engine.ts`).
+     - 성물 해금 시 원작 사연(`leadInKo`/`leadInEn`) 노출 및 캠페인 모달에 **여정 스토리북 탭**(`quest-storybook-tab`) 추가.
+  2. **보스 대사 하단 다이얼로그 통일 (`src/quest/QuestApp.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`)**: 기존 상단 헤더에 있던 `quest-boss-cutin`을 제거하고, 보스 출현·구간 대사·패배 최후의 말 모두 **하단 RPG 양피지 다이얼로그(`BossBottomDialogueBox`)**로 일원화.
+  3. **하단 실시간 채팅창 ON/OFF (`src/quest/types.ts`, `src/quest/coopNetwork.ts`, `src/quest/engine.ts`, `src/quest/components/LiveChatPanel.tsx`)**: WebSocket `PEER_CHAT` 패킷(`sendLiveChat`/`handlePeerChat`) 구현 및 우측 하단 `채팅 ON/OFF` 토글 버튼(`quest-chat-toggle-btn`) 추가. NPC·보스 하단 대사가 열리면 채팅창은 자동 숨김, 대사가 없을 때만 실시간 표시.
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 성공 (`exit 0`, 1897 모듈).
+  - `e2e_quest_openworld.py` (`desktop_ko`/`desktop_en`, `mobile_ko`/`mobile_en` 4종) 및 `ws_coop_two_pcs.py` (`CROSS_PC_WS_PASS`: 채팅 토글·WebSocket 송수신·대화 중 자동 숨김·보스 하단 다이얼로그 좌표 `y>400`·스토리북 탭) 모두 통과, 3종 스크린샷(`ws_story_intro_and_chat.png`, `ws_boss_bottom_dialog.png`, `ws_storybook_modal.png`) 시각 확인 완료.
+
 ## [2026-12-05 06:42 KST] [SNSHero 퀘스트 (/quest.html) 실시간 접속자 목록 팝업·이동 협동 사냥·3초 선전포고 및 실시간 PK 전투]
 - **작업 내용**:
   1. **WebSocket PK 프로토콜 및 상태 모델 (`src/quest/types.ts`, `src/quest/coopNetwork.ts`)**: `OnlinePeerSummary`, `IncomingPkChallenge`, `ActivePkDuel` 타입과 `PK_CHALLENGE`/`PK_ACCEPT`/`PK_DECLINE`/`PK_HIT`/`PK_FINISH` WebSocket 브로드캐스트 패킷·핸들러 구현.

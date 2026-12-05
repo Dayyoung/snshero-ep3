@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Award, BookOpen, Bot, Check, ChevronLeft, ChevronRight, Compass, Lock, Map as MapIcon, MessageCircle, Play, RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
+import { Award, BookOpen, Bot, Check, ChevronLeft, ChevronRight, Compass, ExternalLink, Lock, Map as MapIcon, MessageCircle, Play, RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
+import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import type { QuestUIStrings } from '../i18n';
 import {
   RELIC_BY_CODE,
@@ -12,6 +13,7 @@ import {
   getStageTitle,
   getStoryStage,
 } from '../storyCampaign';
+import { getStorybookEntries } from '../storyNarrative';
 import type { ChoicePrompt, HudSnapshot, QuestLang, StageClearBanner, StoryChronicleDef } from '../types';
 import { QuestNpcBust, QuestSpriteIcon } from './QuestSpriteIcon';
 
@@ -570,6 +572,20 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
               <BookOpen className="h-4 w-4 text-amber-300" />
               <span>{strings.chroniclesTab}</span>
             </button>
+            <button
+              type="button"
+              data-testid="quest-storybook-tab"
+              onClick={() => {
+                setSelectedChapter(-3);
+                setReadingChronicle(null);
+              }}
+              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-extrabold ${
+                selectedChapter === -3 ? 'bq-btn-emerald' : 'bq-btn-stone'
+              }`}
+            >
+              <Sparkles className="h-4 w-4 text-amber-300" />
+              <span>{lang === 'ko' ? '여정 스토리북' : 'Storybook'}</span>
+            </button>
           </div>
 
           {/* Content Area: World Map (-2) OR Past Chronicles (-1) OR Chapter Stages (0..8) */}
@@ -828,6 +844,79 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                     </span>
                   </button>
                 </div>
+              </div>
+            ) : selectedChapter === -3 ? (
+              <div data-testid="quest-storybook-view" className="space-y-2.5">
+                <div className="bq-row px-3 py-2 text-[11px] font-bold text-[#3d372d]">
+                  {lang === 'ko'
+                    ? '지금까지 진행한 원작 소설 40화의 핵심 사건·배경·줄거리를 순서대로 복습할 수 있습니다.'
+                    : 'Review every episode’s original story summary, setting, and webtoon/novel links along your journey.'}
+                </div>
+                {getStorybookEntries(
+                  hud.clearedStages,
+                  hud.highestUnlockedStage,
+                  hud.currentStage,
+                  lang,
+                ).map((entry) => (
+                  <div
+                    key={entry.episode}
+                    data-testid={`quest-storybook-ep-${entry.episode}`}
+                    className={`flex flex-col gap-2 p-3 sm:flex-row sm:items-start ${
+                      entry.episode === hud.currentStage ? 'bq-row-active' : 'bq-row'
+                    }`}
+                  >
+                    <img
+                      src={entry.coverUrl}
+                      alt={entry.title}
+                      className="h-24 w-full shrink-0 rounded border border-[#231e19] object-cover sm:h-20 sm:w-32"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-[#524c3e] px-1.5 py-0.5 text-[10px] font-extrabold text-[#f7f2e3]">
+                          EP {entry.episode}
+                        </span>
+                        <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5 text-[10px] font-bold text-[#3d372d]">
+                          {entry.actTitle}
+                        </span>
+                        {entry.cleared && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-[#1f8a5b] px-1.5 py-0.5 text-[10px] font-black text-white">
+                            <Check className="h-2.5 w-2.5" />
+                            {strings.stageClearedBadge}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 text-sm font-extrabold text-[#231f1a]">
+                        {entry.title}
+                      </div>
+                      <div className="text-[11px] font-semibold text-[#5b5140]">
+                        {entry.location}
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#2f2a22]">
+                        {entry.synopsis}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <a
+                          href={entry.novelUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded border border-[#8f8468] bg-[#ebe5d2] px-2 py-1 text-[10px] font-extrabold text-[#231f1a] hover:bg-[#ded6be]"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          <span>{lang === 'ko' ? '원작 소설 보기' : 'Read Novel'}</span>
+                        </a>
+                        <a
+                          href={entry.webtoonUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded border border-[#8f8468] bg-[#ebe5d2] px-2 py-1 text-[10px] font-extrabold text-[#231f1a] hover:bg-[#ded6be]"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          <span>{lang === 'ko' ? '웹툰 보기' : 'View Webtoon'}</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : selectedChapter === -1 ? (
               readingChronicle ? (
@@ -1184,27 +1273,40 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
           </div>
         )}
 
-        {relic && (
-          <div
-            data-testid="quest-unlocked-relic-card"
-            className="bq-row-active mt-3 flex items-center gap-3 p-2.5 text-left"
-          >
-            <div className="bq-stone-slot flex h-12 w-12 shrink-0 items-center justify-center p-1.5">
-              <QuestSpriteIcon sprite={relic.pixelIconUrl} className="h-8 w-8" />
+        {relic && (() => {
+          const enc = getStoryEpisodeEncounter(banner.episode);
+          const relicLore = enc?.rewardItem
+            ? lang === 'ko'
+              ? enc.rewardItem.leadInKo
+              : enc.rewardItem.leadInEn
+            : null;
+          return (
+            <div
+              data-testid="quest-unlocked-relic-card"
+              className="bq-row-active mt-3 flex items-center gap-3 p-2.5 text-left"
+            >
+              <div className="bq-stone-slot flex h-12 w-12 shrink-0 items-center justify-center p-1.5">
+                <QuestSpriteIcon sprite={relic.pixelIconUrl} className="h-8 w-8" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[10px] font-black uppercase tracking-wider text-[#991b1b]">
+                  {strings.relicUnlockedLabel} ({relic.code})
+                </div>
+                <div className="bq-text-gold truncate text-sm font-extrabold">
+                  {lang === 'ko' ? relic.nameKo : relic.nameEn}
+                </div>
+                <div className="text-[11px] font-bold text-[#15623f]">
+                  {lang === 'ko' ? relic.bonusLabelKo : relic.bonusLabelEn}
+                </div>
+                {relicLore && (
+                  <p className="mt-1 text-[11px] font-medium leading-snug text-[#3d372d]">
+                    “{relicLore}”
+                  </p>
+                )}
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-black uppercase tracking-wider text-[#991b1b]">
-                {strings.relicUnlockedLabel} ({relic.code})
-              </div>
-              <div className="bq-text-gold truncate text-sm font-extrabold">
-                {lang === 'ko' ? relic.nameKo : relic.nameEn}
-              </div>
-              <div className="text-[11px] font-bold text-[#15623f]">
-                {lang === 'ko' ? relic.bonusLabelKo : relic.bonusLabelEn}
-              </div>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {autoNext && (
           <div data-testid="quest-auto-next-timer" className="mt-3 px-1 text-left">

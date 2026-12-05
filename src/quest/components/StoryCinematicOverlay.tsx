@@ -1,0 +1,286 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { BookOpen, FastForward, Sparkles, X } from 'lucide-react';
+import {
+  getEpisodeStoryBrief,
+  getPrologueRecapSlides,
+} from '../storyNarrative';
+import type { BossCutinBanner, QuestLang } from '../types';
+
+export interface EpisodeStoryIntroCardProps {
+  lang: QuestLang;
+  episode: number;
+  onClose: () => void;
+}
+
+export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
+  lang,
+  episode,
+  onClose,
+}) => {
+  const isKo = lang === 'ko';
+  const brief = getEpisodeStoryBrief(episode, lang);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const duration = brief.isActStart ? 3800 : 2800;
+    const t = window.setTimeout(() => onCloseRef.current(), duration);
+    return () => window.clearTimeout(t);
+  }, [brief.isActStart, episode]);
+
+  return (
+    <div
+      data-testid="quest-story-intro"
+      className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-28"
+    >
+      <div
+        className={`pointer-events-none relative flex w-full max-w-lg items-center gap-3 rounded-md border px-3 py-2.5 shadow-2xl backdrop-blur-md transition ${
+          brief.isActStart
+            ? 'border-amber-400/75 bg-[#120e1e]/92'
+            : 'border-amber-500/40 bg-[#141219]/88'
+        }`}
+      >
+        <img
+          src={brief.coverUrl}
+          alt={brief.title}
+          className="h-14 w-24 shrink-0 rounded border border-amber-400/40 object-cover sm:h-16 sm:w-28"
+        />
+        <div className="min-w-0 flex-1 text-left">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+                brief.isActStart
+                  ? 'bg-amber-500 text-[#1b1408]'
+                  : 'border border-amber-400/40 bg-amber-950/80 text-amber-300'
+              }`}
+            >
+              {brief.actTitle}
+            </span>
+            <span className="truncate text-[10px] font-bold text-stone-300">
+              {brief.location}
+            </span>
+          </div>
+          <div className="mt-0.5 truncate text-xs font-black text-amber-100 sm:text-sm">
+            {episode > 0 ? `EP ${episode} · ${brief.title}` : brief.title}
+          </div>
+          <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-stone-200">
+            {brief.oneLine}
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="quest-story-intro-skip"
+          onClick={onClose}
+          aria-label={isKo ? '닫기' : 'Dismiss'}
+          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded border border-stone-500/40 bg-black/40 text-stone-300 hover:bg-stone-800 hover:text-white"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export interface PrologueRecapOverlayProps {
+  lang: QuestLang;
+  onComplete: () => void;
+}
+
+export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
+  lang,
+  onComplete,
+}) => {
+  const isKo = lang === 'ko';
+  const slides = getPrologueRecapSlides(lang);
+  const [idx, setIdx] = useState(0);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  const slideMs = React.useMemo(() => {
+    if (typeof window === 'undefined') return 2200;
+    const raw = new URLSearchParams(window.location.search).get('prologueSlideMs');
+    const n = raw ? Number(raw) : NaN;
+    if (!Number.isNaN(n) && n >= 150 && n <= 10000) return n;
+    return 2200;
+  }, []);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setIdx((prev) => {
+        if (prev + 1 >= slides.length) {
+          window.clearInterval(id);
+          window.setTimeout(() => onCompleteRef.current(), 0);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, slideMs);
+    return () => window.clearInterval(id);
+  }, [slideMs, slides.length]);
+
+  const active = slides[idx] || slides[0];
+
+  return (
+    <div
+      data-testid="quest-prologue-recap"
+      className="fixed inset-0 z-45 flex items-center justify-center bg-[#080a14]/92 p-4 backdrop-blur-md"
+    >
+      <div className="relative flex w-full max-w-xl flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-950/70 px-3 py-1 text-xs font-black text-amber-200">
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>
+              {isKo ? '서장 요약 · 제1화~제3화 (비극의 시작)' : 'Prologue Recap · Episodes 1–3'}
+            </span>
+          </div>
+          <button
+            type="button"
+            data-testid="quest-prologue-skip"
+            onClick={onComplete}
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-amber-300/60 bg-black/70 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
+          >
+            <FastForward className="h-3.5 w-3.5" />
+            <span>{isKo ? '건너뛰기' : 'Skip'}</span>
+          </button>
+        </div>
+
+        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-amber-400/55 bg-black shadow-2xl">
+          <img
+            src={active.coverUrl}
+            alt={active.title}
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+          <div className="absolute right-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-amber-300">
+            EP {active.episode} · {idx + 1}/{slides.length}
+          </div>
+          <div className="absolute bottom-3 left-4 right-4 text-left">
+            <div className="text-[11px] font-bold text-amber-300">{active.location}</div>
+            <div className="text-base font-black text-white sm:text-xl">
+              EP {active.episode} · {active.title}
+            </div>
+            <p className="mt-1 text-xs font-medium leading-relaxed text-slate-200 sm:text-sm">
+              {active.summary}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export interface BossBottomDialogueBoxProps {
+  lang: QuestLang;
+  bossCutin: BossCutinBanner;
+}
+
+export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = ({
+  lang,
+  bossCutin,
+}) => {
+  const variant = bossCutin.variant || 'intro';
+  const badgeText =
+    bossCutin.title ||
+    (variant === 'defeat'
+      ? lang === 'ko'
+        ? '보스 패배'
+        : 'BOSS DEFEATED'
+      : variant === 'phase'
+        ? lang === 'ko'
+          ? '원작 대결 대사'
+          : 'STORY CLASH'
+        : lang === 'ko'
+          ? '보스 출현'
+          : 'BOSS APPEARANCE');
+
+  return (
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-8 z-35 flex justify-center px-2.5 pt-10 sm:bottom-10 sm:px-6"
+      data-testid="quest-boss-cutin"
+      data-variant={variant}
+    >
+      <div className="relative w-full max-w-xl">
+        <div
+          className={`bq-npc-bust-frame bq-npc-bob absolute -top-[42px] left-3 z-10 h-[76px] w-[76px] overflow-hidden sm:-top-[56px] sm:left-4 sm:h-[96px] sm:w-[96px] ${
+            variant === 'defeat' ? 'grayscale-[45%] brightness-90' : ''
+          }`}
+        >
+          <img
+            src={bossCutin.cutoutUrl}
+            alt={bossCutin.name}
+            className="h-full w-full object-cover object-top"
+          />
+        </div>
+
+        <div
+          className={`bq-parchment-sheet relative rounded-sm border-2 p-3 sm:p-3.5 ${
+            variant === 'defeat'
+              ? 'border-amber-700/80'
+              : variant === 'phase'
+                ? 'border-indigo-700/80'
+                : 'border-red-800/85'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 pl-[82px] sm:pl-[106px]">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="bq-stone-hud flex items-center gap-1.5 px-2.5 py-0.5">
+                <span className="bq-text-gold max-w-[150px] truncate text-xs font-extrabold sm:max-w-none sm:text-sm">
+                  {bossCutin.name}
+                </span>
+              </div>
+              <span
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${
+                  variant === 'defeat'
+                    ? 'bg-amber-800 text-amber-100'
+                    : variant === 'phase'
+                      ? 'bg-indigo-800 text-indigo-100'
+                      : 'bg-red-800 text-red-100'
+                }`}
+              >
+                {badgeText}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-2 rounded border border-[#afa487] bg-[#ebe5d2] px-3 py-2 text-xs font-bold leading-relaxed text-[#231f1a] sm:text-sm">
+            “{bossCutin.quote}”
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export interface StoryNarrationBarProps {
+  lang: QuestLang;
+  episode: number;
+}
+
+export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = ({ lang, episode }) => {
+  const brief = getEpisodeStoryBrief(episode, lang);
+  const lines = brief.synopsisLines;
+  const [lineIdx, setLineIdx] = useState(0);
+
+  useEffect(() => {
+    setLineIdx(0);
+    if (lines.length <= 1) return;
+    const id = window.setInterval(() => {
+      setLineIdx((prev) => (prev + 1) % lines.length);
+    }, 5500);
+    return () => window.clearInterval(id);
+  }, [episode, lines.length]);
+
+  const currentLine = lines[lineIdx] || brief.oneLine;
+
+  return (
+    <div
+      data-testid="quest-story-narration"
+      className="pointer-events-none fixed inset-x-0 bottom-8 z-15 flex justify-center px-3 sm:bottom-9"
+    >
+      <div className="flex max-w-xl items-center gap-1.5 rounded-full border border-amber-500/35 bg-[#12101a]/80 px-3 py-1 text-[11px] font-semibold text-amber-100/95 shadow-lg backdrop-blur-xs">
+        <Sparkles className="h-3 w-3 shrink-0 text-amber-400" />
+        <span className="truncate sm:whitespace-normal sm:text-center">{currentLine}</span>
+      </div>
+    </div>
+  );
+};
