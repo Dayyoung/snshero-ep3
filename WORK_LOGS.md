@@ -3483,3 +3483,12 @@
 - **4. 검증 및 감사**:
   - `/tower` 이미지/오디오/코드 참조 `0건` 확인, `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
   - Playwright E2E(`1280×800 ko` & `390×844 en`) 전수 통과(레벨업 3종 카드 `<img>` 로드 검증 포함) 및 `crab.webp`, `icon_pas_*.webp`, `whirlwind_transition.png`, `arena_levelup_desktop.png`, `arena_companions_desktop.png` 육안 검수 완료.
+
+---
+## [2026-12-06 08:06 KST] `/quest` 타워/아레나 몬스터 대군 스폰 밀도 & 360° 습격 링 대폭 상향
+- **고밀도 웨이브 · 배치 스폰 · 호드 서지 구현 ([arenaEngine.ts](src/quest/arenaEngine.ts), [rpgData.ts](src/quest/rpgData.ts))**:
+  - 입장 즉시 360° 원형 대열로 **14마리** 초기 스폰(기존 6마리) 및 화면 최대 동시 몹 상한을 **데스크톱 115마리 / 모바일 80마리**(보스전 38/28마리)로 상향(기존 36/10마리).
+  - 스폰 주기를 에피소드 `0.68s → 0.28s`, 무한의 탑 `0.52s → 0.24s`로 단축하고 한 번에 `3~7마리` 배치 스폰하도록 개선했으며, `13.5초` 주기로 360° 포위 습격 링(`11~16마리`, `⚠ 적 대군 습격!` 경고)이 발동되도록 추가.
+  - 대군 밀집 시 한 점에 겹치지 않도록 경량 이웃 몹 분리(separation)를 적용해 핵앤슬래시 쾌감을 강화.
+- **검증 및 빌드**:
+  - `/tower` 격리 감사 `0건`, `npx tsc --noEmit && npm run build` 성공 (`exit 0`), 데스크톱(`1280×800 ko`) & 모바일(`390×844 en`) Playwright E2E 전수 통과 및 `arena_companions_desktop.png` 대군 교전 화면 육안 검수 완료.

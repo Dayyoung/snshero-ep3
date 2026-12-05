@@ -228,6 +228,7 @@ export class QuestArenaEngine {
 
   private timeRemainingSec: number;
   private spawnTimer = 0;
+  private surgeTimer = 11.5;
   private bossSpawned = false;
   private status: 'running' | 'victory' | 'defeat' = 'running';
   private levelUpChoices: ChoiceOption[] | null = null;
@@ -282,9 +283,12 @@ export class QuestArenaEngine {
 
     this.initCompanions(params.activeCompanionIds);
 
-    // Seed initial pack of monsters immediately so arena feels alive on frame 1
-    for (let i = 0; i < 6; i++) {
-      this.spawnWaveMob(240 + (i % 3) * 45);
+    // Seed an immediate 360-degree opening pack of monsters on frame 1 (like /tower)
+    const initialCount = 14;
+    for (let i = 0; i < initialCount; i++) {
+      const ang = (i * Math.PI * 2) / initialCount + (Math.random() - 0.5) * 0.22;
+      const dist = 250 + (i % 3) * 55;
+      this.spawnWaveMob(dist, ang);
     }
   }
 
@@ -672,22 +676,60 @@ export class QuestArenaEngine {
       if (Math.abs(nx) > 0.08) this.playerFacingLeft = nx < 0;
     }
 
-    // Countdown & Boss Spawn
+    // High-Density Swarm Countdown, Batch Spawning & 360° Horde Surges
+    const isCompact = this.viewportW < 640;
+    const maxMobs = this.bossSpawned
+      ? isCompact
+        ? 28
+        : 38
+      : isCompact
+        ? 80
+        : 115;
+
     if (!this.bossSpawned) {
       this.timeRemainingSec = Math.max(0, this.timeRemainingSec - dt);
+      const progress = Math.min(1, this.elapsedSec / Math.max(10, this.config.durationSec));
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0 && this.mobs.length < 36) {
-        this.spawnTimer = this.config.spawnIntervalSec;
-        this.spawnWaveMob();
+      if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
+        const batch = 3 + Math.floor(progress * 4);
+        for (let i = 0; i < batch && this.mobs.length < maxMobs; i++) {
+          this.spawnWaveMob();
+        }
+        this.spawnTimer = Math.max(0.26, this.config.spawnIntervalSec * (1 - progress * 0.45));
       }
+
+      this.surgeTimer -= dt;
+      if (this.surgeTimer <= 0) {
+        this.surgeTimer = 13.5;
+        const surgeCount = isCompact ? 11 : 16;
+        const room = Math.max(4, maxMobs - this.mobs.length + 4);
+        const count = Math.min(surgeCount, room);
+        for (let i = 0; i < count; i++) {
+          const ang = (i * Math.PI * 2) / count + (Math.random() - 0.5) * 0.16;
+          this.spawnWaveMob(320 + (i % 2) * 45, ang);
+        }
+        this.triggerShake(4, 0.22);
+        this.floatingNums.push({
+          x: this.playerX,
+          y: this.playerY - 64,
+          text: this.lang === 'ko' ? '⚠ 적 대군 습격!' : '⚠ HORDE SURGE!',
+          color: '#fb7185',
+          life: 1.5,
+          isCrit: true,
+        });
+      }
+
       if (this.timeRemainingSec <= 0) {
         this.spawnBoss();
       }
     } else {
       this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0 && this.mobs.length < 10) {
-        this.spawnTimer = 2.6;
-        this.spawnWaveMob();
+      if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
+        const batch = isCompact ? 2 : 3;
+        for (let i = 0; i < batch && this.mobs.length < maxMobs; i++) {
+          this.spawnWaveMob();
+        }
+        this.spawnTimer = 1.25;
       }
     }
 
@@ -772,6 +814,29 @@ export class QuestArenaEngine {
 
     // Companion Co-op AI: follow formation & strike nearby enemies alongside the hero
     this.updateCompanions(dt, now, stats);
+
+    // Lightweight mob-to-mob separation so large swarms fan out cleanly without stacking on one pixel
+    const mobLen = this.mobs.length;
+    for (let i = 0; i < mobLen; i++) {
+      const a = this.mobs[i];
+      if (a.hp <= 0) continue;
+      for (let j = i + 1; j < mobLen; j++) {
+        const b = this.mobs[j];
+        if (b.hp <= 0) continue;
+        const sdx = a.x - b.x;
+        const sdy = a.y - b.y;
+        const sd2 = sdx * sdx + sdy * sdy;
+        const minD = a.radius + b.radius - 6;
+        if (sd2 > 0.1 && sd2 < minD * minD) {
+          const sd = Math.sqrt(sd2);
+          const push = ((minD - sd) * 0.35) / sd;
+          a.x += sdx * push;
+          a.y += sdy * push;
+          b.x -= sdx * push;
+          b.y -= sdy * push;
+        }
+      }
+    }
 
     // Update Mobs
     for (const mob of this.mobs) {
@@ -1345,9 +1410,9 @@ export class QuestArenaEngine {
     }
   }
 
-  private spawnWaveMob(customDist?: number): void {
-    const ang = Math.random() * Math.PI * 2;
-    const dist = customDist ?? (340 + Math.random() * 110);
+  private spawnWaveMob(customDist?: number, customAngle?: number): void {
+    const ang = customAngle ?? Math.random() * Math.PI * 2;
+    const dist = customDist ?? (340 + Math.random() * 140);
     const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'goblin';
     this.mobs.push({
       id: `am_${this.idCounter++}`,
