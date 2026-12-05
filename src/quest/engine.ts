@@ -210,6 +210,7 @@ export class BrowserQuestEngine {
   private coop: QuestCoopNetwork;
   private coopTransport: CoopTransportState = 'OFFLINE';
   private lastCoopHeartbeatAt = 0;
+  private mistPuffCanvas: HTMLCanvasElement | null = null;
 
   private toastMessage: string | null = null;
   private toastTimer = 0;
@@ -2874,6 +2875,7 @@ export class BrowserQuestEngine {
         maxHp: this.player.maxHp,
       },
       force,
+      Boolean(this.activePkDuel),
     );
   }
 
@@ -3304,9 +3306,6 @@ export class BrowserQuestEngine {
     this.lastFrameMs = nowMs;
 
     const now = Date.now();
-    if (this.started) {
-      this.coop.flushIncoming();
-    }
     if (this.incomingPkChallenge && now >= this.incomingPkChallenge.expiresAt) {
       this.declinePkChallenge('timeout');
     }
@@ -3339,7 +3338,7 @@ export class BrowserQuestEngine {
       }
       this.updateAnimations(dt);
     }
-    if (this.started && now - this.lastCoopHeartbeatAt >= 5000) {
+    if (this.started && now - this.lastCoopHeartbeatAt >= 6000) {
       this.lastCoopHeartbeatAt = now;
       this.broadcastSelfState(true);
     }
@@ -3862,12 +3861,27 @@ export class BrowserQuestEngine {
   }
 
   private updatePeers(dt: number, now: number): void {
+    const viewMinX = (this.cameraX - 3) * TILE_SIZE;
+    const viewMaxX = (this.cameraX + this.viewportW / (TILE_SIZE * this.zoom) + 3) * TILE_SIZE;
+    const viewMinY = (this.cameraY - 3) * TILE_SIZE;
+    const viewMaxY = (this.cameraY + this.viewportH / (TILE_SIZE * this.zoom) + 3) * TILE_SIZE;
+
     for (const [pid, peer] of this.peers.entries()) {
       if (peer.lastSeenAt && now - peer.lastSeenAt > 22_000) {
         this.peers.delete(pid);
         continue;
       }
       if (peer.targetX !== undefined && peer.targetY !== undefined) {
+        const inView =
+          (peer.x >= viewMinX && peer.x <= viewMaxX && peer.y >= viewMinY && peer.y <= viewMaxY) ||
+          (peer.targetX >= viewMinX && peer.targetX <= viewMaxX && peer.targetY >= viewMinY && peer.targetY <= viewMaxY);
+        if (!inView) {
+          peer.x = peer.targetX;
+          peer.y = peer.targetY;
+          peer.gridX = Math.round(peer.x / TILE_SIZE);
+          peer.gridY = Math.round(peer.y / TILE_SIZE);
+          continue;
+        }
         const dx = peer.targetX - peer.x;
         const dy = peer.targetY - peer.y;
         const dist = Math.hypot(dx, dy);
@@ -3877,7 +3891,7 @@ export class BrowserQuestEngine {
           peer.gridX = Math.round(peer.x / TILE_SIZE);
           peer.gridY = Math.round(peer.y / TILE_SIZE);
         } else if (dist > 0.5) {
-          const lerp = 1 - Math.exp(-8 * dt);
+          const lerp = 1 - Math.exp(-5.5 * dt);
           peer.x += dx * lerp;
           peer.y += dy * lerp;
           peer.gridX = Math.round(peer.x / TILE_SIZE);
@@ -4456,30 +4470,37 @@ export class BrowserQuestEngine {
     }
 
     if (region === 4) {
-      // Mist Lake: Drifting cloud-like volumetric mist banks across screen
-      ctx.save();
-      const t = time > 0 ? time : 0;
-      const puffs = 22;
-      for (let i = 0; i < puffs; i++) {
-        const cx = camX + ((i * 231.7 + t * (0.025 + (i % 3) * 0.012)) % (w + 320)) - 160;
-        const cy = camY + ((i * 157.3) % (h + 120)) - 60 + Math.sin(t / 1800 + i) * 14;
-        const rx = (85 + (i % 4) * 28) * Math.max(0.75, this.zoom * 0.55);
-        for (const [ox, oy, sr] of [
-          [0, 0, rx],
-          [-rx * 0.45, rx * 0.14, rx * 0.72],
-          [rx * 0.45, rx * 0.12, rx * 0.75],
-        ]) {
-          const g = ctx.createRadialGradient(cx + ox, cy + oy, 4, cx + ox, cy + oy, sr);
-          g.addColorStop(0, 'rgba(245, 250, 255, 0.54)');
-          g.addColorStop(0.55, 'rgba(224, 238, 255, 0.28)');
-          g.addColorStop(1, 'rgba(224, 238, 255, 0)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(cx + ox, cy + oy, sr, 0, Math.PI * 2);
-          ctx.fill();
+      // Mist Lake: Light drifting atmospheric mist using a cached offscreen radial sprite
+      if (!this.mistPuffCanvas && typeof document !== 'undefined') {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const mctx = c.getContext('2d');
+        if (mctx) {
+          const g = mctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+          g.addColorStop(0, 'rgba(235, 245, 255, 0.24)');
+          g.addColorStop(0.55, 'rgba(220, 236, 255, 0.10)');
+          g.addColorStop(1, 'rgba(220, 236, 255, 0)');
+          mctx.fillStyle = g;
+          mctx.fillRect(0, 0, 128, 128);
         }
+        this.mistPuffCanvas = c;
       }
-      ctx.restore();
+      const puff = this.mistPuffCanvas;
+      if (puff) {
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        const t = time > 0 ? time : 0;
+        const puffs = 8;
+        const scale = Math.max(0.85, this.zoom * 0.55);
+        for (let i = 0; i < puffs; i++) {
+          const cx = camX + ((i * 293.7 + t * (0.018 + (i % 3) * 0.008)) % (w + 340)) - 170;
+          const cy = camY + ((i * 191.3) % (h + 140)) - 70 + Math.sin(t / 2200 + i) * 12;
+          const r = (95 + (i % 3) * 28) * scale;
+          ctx.drawImage(puff, cx - r, cy - r, r * 2, r * 2);
+        }
+        ctx.restore();
+      }
       return;
     }
 
@@ -4814,10 +4835,16 @@ export class BrowserQuestEngine {
     // Collect Y-sorted landmarks, props, and actors.
     type CompanionRenderable = CompanionActor & { kind: 'companion' };
     type RenderableActor = CharacterActor | CompanionRenderable;
+    const visiblePeers: CharacterActor[] = [];
+    for (const p of this.peers.values()) {
+      if (p.gridX >= minX - 2 && p.gridX <= maxX + 2 && p.gridY >= minY - 2 && p.gridY <= maxY + 2) {
+        visiblePeers.push(p);
+      }
+    }
     const visibleActors: RenderableActor[] = [
       this.player,
       ...this.companions.map((c) => ({ ...c, kind: 'companion' as const })),
-      ...Array.from(this.peers.values()),
+      ...visiblePeers,
       ...this.aiPlayers,
       ...this.npcs,
       ...this.allMobs,

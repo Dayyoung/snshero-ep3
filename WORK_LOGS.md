@@ -2,6 +2,22 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 10:44 KST] [SNSHero 퀘스트 (/quest.html) 타 접속자 비동기 Web Worker 동기화 최적화 및 안개 호수·바람섬 옅은 안개 개선]
+- **작업 내용**:
+  1. **멀티플레이어 WebSocket 비동기 Web Worker 오프로딩 및 배치 처리 (`src/quest/coopNetwork.ts`)**:
+     - 인라인 Blob **Web Worker**로 WebSocket 연결, Phoenix 채널 가입(`phx_join`)·25초 하트비트·재연결·패킷 중복 제거(`seenPktIds`)·`JSON.parse`/`JSON.stringify` 직렬화 작업을 메인 스레드에서 완전히 분리(미지원 환경용 직접 WebSocket 폴백 포함).
+     - 타 접속자 위치/상태(`PEER_STATE`)를 워커 내부에서 유저별 최신 스냅샷으로 **450ms 배치** 코얼레싱(`BATCH_STATES`)하고, PK/채팅/인사/퇴장 등 이산 이벤트는 **50ms 마이크로 배치**(`BATCH_EVENTS`)로 전달하며 메인 스레드 반영을 `setTimeout(..., 0)` 비동기로 스케줄링해 `requestAnimationFrame` 프레임 렉 제거.
+     - 평상시 상태 브로드캐스트 최소 간격을 **750ms**(PK 전투 중 긴급 **250ms**), 공격 패킷 스로틀을 **650ms**로 상향해 네트워크/직렬화 부하 절감.
+  2. **뷰포트 컬링 및 안개 호수·바람섬(Region 4) 옅은 안개 최적화 (`src/quest/engine.ts`)**:
+     - `loop()` 내 매 프레임 `flushIncoming()` 호출을 제거하고 코옵 하트비트를 **6000ms**로 완화하며 `broadcastSelfState()`에 PK 긴급 플래그 전달.
+     - `updatePeers()`와 `render()`(`visibleActors`)에 카메라 뷰포트 범위(`±3`/`±2` 타일) 컬링을 적용해 화면 밖 피어의 보간 및 Y-소팅 렌더링을 생략.
+     - 매 프레임 66회의 `createRadialGradient`를 생성하던 Region 4 안개 렌더링을 오프스크린 128×128 캐시 캔버스(`mistPuffCanvas`) 기반 **8개 구름 `drawImage`**(`globalAlpha = 0.42`, 최고 알파 `0.24`)로 교체해 프레임 드랍을 없애고 배경과 캐릭터가 또렷하게 보이도록 옅은 안개로 개선.
+- **검증 및 테스트**:
+  - `npx tsc --noEmit && npm run build`: exit code `0` 통과.
+  - Playwright WebSocket 멀티플레이어 테스트(`ws_coop_two_pcs.py`, 두 격리 컨텍스트 `qp_pcA`·`qp_pcB`): `CROSS_PC_WS_PASS` 통과(실시간 `LIVE_GLOBAL` 연동, 이동/손흔들기/워프/PK 3초 자동거절·결투/채팅/하단 보스 대사/스토리북 검증).
+  - Playwright 4개 뷰포트 E2E(`e2e_quest_openworld.py`: `desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`): `ALL PLAYWRIGHT E2E CHECKS PASSED!` (에셋 234건·컷아웃 12건 HTTP 200, 콘솔 에러 0).
+  - `region_4.png` 시각 점검을 통해 안개 호수·바람섬(Region 4)의 옅고 투명한 안개 적용 확인 완료.
+
 ## [2026-12-05 09:40 KST] [SNSHero 퀘스트 (/quest.html) 원작 40화 스토리 몰입 연출·하단 보스 다이얼로그 통일·토글 가능 실시간 채팅창]
 - **작업 내용**:
   1. **원작 40화 스토리 몰입 5종 시스템 (`src/quest/storyNarrative.ts`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/components/QuestModals.tsx`)**:

@@ -114,6 +114,12 @@ type CoopWirePacket =
       loserName: string;
     };
 
+type WorkerOutMessage =
+  | { kind: 'JOINED' }
+  | { kind: 'DISCONNECTED' }
+  | { kind: 'BATCH_STATES'; states: CoopPeerState[] }
+  | { kind: 'BATCH_EVENTS'; events: CoopWirePacket[] };
+
 const WS_CHANNEL_TOPIC = 'realtime:snshero_quest_openworld_v4';
 const WS_BROADCAST_EVENT = 'quest_pkt';
 
@@ -122,6 +128,267 @@ const COOP_STORAGE_KEYS = {
   SESSION_PEER_ID: 'quest_coop_session_peer_id_v3',
   TAB_LOCKS: 'quest_coop_tab_locks_v3',
 };
+
+const COOP_WORKER_SOURCE = `
+'use strict';
+let ws = null;
+let wsJoined = false;
+let disposed = false;
+let joinRef = null;
+let refCounter = 1;
+let reconnectAttempt = 0;
+let heartbeatTimer = null;
+let reconnectTimer = null;
+let stateFlushTimer = null;
+let eventFlushTimer = null;
+
+let config = {
+  wsUrl: '',
+  peerId: '',
+  topic: '',
+  eventName: 'quest_pkt',
+};
+
+const seenPktIds = new Set();
+const seenQueue = [];
+const stateMap = new Map();
+const eventQueue = [];
+
+function markSeen(pktId) {
+  if (!pktId || seenPktIds.has(pktId)) return false;
+  seenPktIds.add(pktId);
+  seenQueue.push(pktId);
+  if (seenQueue.length > 400) {
+    const old = seenQueue.shift();
+    if (old) seenPktIds.delete(old);
+  }
+  return true;
+}
+
+function clearTimers() {
+  if (heartbeatTimer !== null) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+  if (reconnectTimer !== null) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+}
+
+function flushStates() {
+  stateFlushTimer = null;
+  if (disposed || stateMap.size === 0) return;
+  const states = Array.from(stateMap.values());
+  stateMap.clear();
+  self.postMessage({ kind: 'BATCH_STATES', states });
+}
+
+function flushEvents() {
+  eventFlushTimer = null;
+  if (disposed || eventQueue.length === 0) return;
+  const events = eventQueue.splice(0, 32);
+  self.postMessage({ kind: 'BATCH_EVENTS', events });
+  if (eventQueue.length > 0) {
+    eventFlushTimer = setTimeout(flushEvents, 50);
+  }
+}
+
+function queueIncomingPacket(pkt) {
+  if (!pkt || !pkt.pktId || pkt.senderId === config.peerId) return;
+  if (!markSeen(pkt.pktId)) return;
+
+  if (pkt.type === 'PEER_STATE') {
+    if (!pkt.state) return;
+    if (!stateMap.has(pkt.senderId) && stateMap.size >= 24) return;
+    stateMap.set(pkt.senderId, pkt.state);
+    if (stateFlushTimer === null) {
+      stateFlushTimer = setTimeout(flushStates, 450);
+    }
+    return;
+  }
+
+  if (pkt.type === 'PEER_LEAVE') {
+    stateMap.delete(pkt.senderId);
+  }
+
+  if (eventQueue.length >= 32) {
+    eventQueue.shift();
+  }
+  eventQueue.push(pkt);
+  if (eventFlushTimer === null) {
+    eventFlushTimer = setTimeout(flushEvents, 50);
+  }
+}
+
+function scheduleReconnect() {
+  if (disposed || reconnectTimer !== null) return;
+  const delayMs = Math.min(10000, 1500 * Math.pow(2, reconnectAttempt));
+  reconnectAttempt = Math.min(4, reconnectAttempt + 1);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    if (!disposed) connectWs();
+  }, delayMs);
+}
+
+function connectWs() {
+  if (disposed || typeof WebSocket === 'undefined' || !config.wsUrl) return;
+  clearTimers();
+  wsJoined = false;
+
+  if (ws) {
+    try {
+      ws.onopen = null;
+      ws.onmessage = null;
+      ws.onclose = null;
+      ws.onerror = null;
+      ws.close();
+    } catch (_) {}
+    ws = null;
+  }
+
+  let socket;
+  try {
+    socket = new WebSocket(config.wsUrl);
+  } catch (_) {
+    self.postMessage({ kind: 'DISCONNECTED' });
+    scheduleReconnect();
+    return;
+  }
+  ws = socket;
+
+  socket.onopen = () => {
+    if (disposed || ws !== socket) {
+      try { socket.close(); } catch (_) {}
+      return;
+    }
+    reconnectAttempt = 0;
+    const ref = String(++refCounter);
+    joinRef = ref;
+    try {
+      socket.send(JSON.stringify({
+        topic: config.topic,
+        event: 'phx_join',
+        payload: {
+          config: {
+            broadcast: { self: false, ack: false },
+            presence: { key: config.peerId },
+          },
+        },
+        ref,
+      }));
+    } catch (_) {}
+  };
+
+  socket.onmessage = (ev) => {
+    if (disposed || ws !== socket) return;
+    try {
+      const msg = JSON.parse(typeof ev.data === 'string' ? ev.data : String(ev.data));
+      if (!msg || !msg.event) return;
+
+      if (msg.event === 'phx_reply' && msg.ref === joinRef && msg.payload && msg.payload.status === 'ok') {
+        wsJoined = true;
+        self.postMessage({ kind: 'JOINED' });
+        if (heartbeatTimer !== null) clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            try {
+              ws.send(JSON.stringify({
+                topic: 'phoenix',
+                event: 'heartbeat',
+                payload: {},
+                ref: String(++refCounter),
+              }));
+            } catch (_) {}
+          }
+        }, 25000);
+        return;
+      }
+
+      if (msg.event === 'broadcast' && msg.payload && msg.payload.event === config.eventName && msg.payload.payload) {
+        queueIncomingPacket(msg.payload.payload);
+      }
+    } catch (_) {}
+  };
+
+  socket.onerror = () => {
+    if (disposed || ws !== socket) return;
+    wsJoined = false;
+    self.postMessage({ kind: 'DISCONNECTED' });
+  };
+
+  socket.onclose = () => {
+    if (ws === socket) ws = null;
+    if (heartbeatTimer !== null) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+    wsJoined = false;
+    if (!disposed) {
+      self.postMessage({ kind: 'DISCONNECTED' });
+      scheduleReconnect();
+    }
+  };
+}
+
+self.onmessage = (ev) => {
+  const data = ev.data;
+  if (!data || !data.kind) return;
+
+  if (data.kind === 'INIT') {
+    config = {
+      wsUrl: data.wsUrl || '',
+      peerId: data.peerId || '',
+      topic: data.topic || '',
+      eventName: data.eventName || 'quest_pkt',
+    };
+    connectWs();
+    return;
+  }
+
+  if (data.kind === 'SEND') {
+    const pkt = data.pkt;
+    if (!pkt || !pkt.pktId) return;
+    markSeen(pkt.pktId);
+    if (ws && ws.readyState === WebSocket.OPEN && wsJoined) {
+      if (data.droppable && ws.bufferedAmount > 8192) return;
+      try {
+        ws.send(JSON.stringify({
+          topic: config.topic,
+          event: 'broadcast',
+          payload: {
+            type: 'broadcast',
+            event: config.eventName,
+            payload: pkt,
+          },
+          ref: String(++refCounter),
+        }));
+      } catch (_) {}
+    }
+    return;
+  }
+
+  if (data.kind === 'DISPOSE') {
+    disposed = true;
+    clearTimers();
+    if (stateFlushTimer !== null) { clearTimeout(stateFlushTimer); stateFlushTimer = null; }
+    if (eventFlushTimer !== null) { clearTimeout(eventFlushTimer); eventFlushTimer = null; }
+    stateMap.clear();
+    eventQueue.length = 0;
+    if (ws) {
+      try {
+        ws.onopen = null;
+        ws.onmessage = null;
+        ws.onclose = null;
+        ws.onerror = null;
+        ws.close();
+      } catch (_) {}
+      ws = null;
+    }
+    wsJoined = false;
+  }
+};
+`;
 
 function resolveQuestWebSocketUrl(): string {
   const customWsUrl = (import.meta.env?.VITE_QUEST_WS_URL || '').trim();
@@ -201,11 +468,14 @@ export class QuestCoopNetwork {
   private transportState: CoopTransportState = 'OFFLINE';
   private currentStageId: number | null = null;
   private bc: BroadcastChannel | null = null;
+  private worker: Worker | null = null;
+  private workerUrl: string | null = null;
   private ws: WebSocket | null = null;
   private wsJoined = false;
   private joinRef: string | null = null;
   private refCounter = 1;
   private connectDelayTimer: number | null = null;
+  private asyncDispatchTimer: number | null = null;
   private heartbeatTimer: number | null = null;
   private reconnectTimer: number | null = null;
   private reconnectAttempt = 0;
@@ -301,19 +571,167 @@ export class QuestCoopNetwork {
     }
   }
 
-  private scheduleReconnect(): void {
+  private scheduleAsyncDispatch(): void {
+    if (this.disposed || this.asyncDispatchTimer !== null) return;
+    this.asyncDispatchTimer = window.setTimeout(() => {
+      this.asyncDispatchTimer = null;
+      if (!this.disposed) {
+        this.flushIncoming();
+      }
+    }, 0);
+  }
+
+  private onWebSocketJoined(): void {
+    this.setTransport('LIVE_GLOBAL');
+    if (this.currentStageId !== null) {
+      this.sendHello(this.currentStageId);
+      if (this.lastBroadcastState) {
+        const freshState: CoopPeerState = {
+          ...this.lastBroadcastState,
+          stageId: this.currentStageId,
+          updatedAt: Date.now(),
+        };
+        this.sendPacket(
+          {
+            pktId: makeId('qpkt'),
+            type: 'PEER_STATE',
+            senderId: this.peerId,
+            stageId: this.currentStageId,
+            state: freshState,
+          },
+          true,
+        );
+      }
+    }
+  }
+
+  private connectWebSocket(): void {
+    if (this.disposed) return;
+
+    let wsUrl: string;
+    try {
+      wsUrl = resolveQuestWebSocketUrl();
+    } catch {
+      if (!this.bc) this.setTransport('OFFLINE');
+      return;
+    }
+
+    if (this.tryStartWorker(wsUrl)) {
+      return;
+    }
+
+    this.connectDirectWebSocket(wsUrl);
+  }
+
+  private tryStartWorker(wsUrl: string): boolean {
+    if (
+      typeof Worker === 'undefined' ||
+      typeof Blob === 'undefined' ||
+      typeof URL === 'undefined' ||
+      typeof URL.createObjectURL !== 'function'
+    ) {
+      return false;
+    }
+
+    try {
+      const blob = new Blob([COOP_WORKER_SOURCE], { type: 'application/javascript' });
+      const blobUrl = URL.createObjectURL(blob);
+      const worker = new Worker(blobUrl);
+      this.workerUrl = blobUrl;
+      this.worker = worker;
+
+      worker.onmessage = (ev: MessageEvent<WorkerOutMessage>) => {
+        if (this.disposed || this.worker !== worker) return;
+        const msg = ev.data;
+        if (!msg || !msg.kind) return;
+
+        if (msg.kind === 'JOINED') {
+          this.onWebSocketJoined();
+          return;
+        }
+        if (msg.kind === 'DISCONNECTED') {
+          this.setTransport(this.bc ? 'LIVE_LOCAL' : 'OFFLINE');
+          return;
+        }
+        if (msg.kind === 'BATCH_STATES' && Array.isArray(msg.states)) {
+          if (this.currentStageId === null) return;
+          for (const st of msg.states) {
+            if (!st || !st.peerId || st.peerId === this.peerId) continue;
+            if (!this.pendingPeerStates.has(st.peerId) && this.pendingPeerStates.size >= 24) {
+              continue;
+            }
+            this.pendingPeerStates.set(st.peerId, st);
+          }
+          this.scheduleAsyncDispatch();
+          return;
+        }
+        if (msg.kind === 'BATCH_EVENTS' && Array.isArray(msg.events)) {
+          if (this.currentStageId === null) return;
+          for (const pkt of msg.events) {
+            if (!pkt || !pkt.pktId || pkt.senderId === this.peerId) continue;
+            if (pkt.type === 'PEER_LEAVE') {
+              this.pendingPeerStates.delete(pkt.senderId);
+            }
+            if (this.pendingEvents.length >= 32) {
+              this.pendingEvents.shift();
+            }
+            this.pendingEvents.push(pkt);
+          }
+          this.scheduleAsyncDispatch();
+        }
+      };
+
+      worker.onerror = () => {
+        if (this.disposed || this.worker !== worker) return;
+        this.teardownWorker();
+        this.connectDirectWebSocket(wsUrl);
+      };
+
+      worker.postMessage({
+        kind: 'INIT',
+        wsUrl,
+        peerId: this.peerId,
+        topic: WS_CHANNEL_TOPIC,
+        eventName: WS_BROADCAST_EVENT,
+      });
+      return true;
+    } catch {
+      this.teardownWorker();
+      return false;
+    }
+  }
+
+  private teardownWorker(): void {
+    if (this.worker) {
+      try {
+        this.worker.postMessage({ kind: 'DISPOSE' });
+        this.worker.onmessage = null;
+        this.worker.onerror = null;
+        this.worker.terminate();
+      } catch {}
+      this.worker = null;
+    }
+    if (this.workerUrl) {
+      try {
+        URL.revokeObjectURL(this.workerUrl);
+      } catch {}
+      this.workerUrl = null;
+    }
+  }
+
+  private scheduleDirectReconnect(wsUrl: string): void {
     if (this.disposed || this.reconnectTimer !== null) return;
     const delayMs = Math.min(10_000, 1500 * Math.pow(2, this.reconnectAttempt));
     this.reconnectAttempt = Math.min(4, this.reconnectAttempt + 1);
     this.reconnectTimer = window.setTimeout(() => {
       this.reconnectTimer = null;
       if (!this.disposed) {
-        this.connectWebSocket();
+        this.connectDirectWebSocket(wsUrl);
       }
     }, delayMs);
   }
 
-  private connectWebSocket(): void {
+  private connectDirectWebSocket(wsUrl: string): void {
     if (this.disposed || typeof WebSocket === 'undefined') return;
     this.clearReconnect();
     this.clearHeartbeat();
@@ -326,18 +744,8 @@ export class QuestCoopNetwork {
         this.ws.onclose = null;
         this.ws.onerror = null;
         this.ws.close();
-      } catch {
-        // ignore
-      }
+      } catch {}
       this.ws = null;
-    }
-
-    let wsUrl: string;
-    try {
-      wsUrl = resolveQuestWebSocketUrl();
-    } catch {
-      if (!this.bc) this.setTransport('OFFLINE');
-      return;
     }
 
     try {
@@ -386,7 +794,6 @@ export class QuestCoopNetwork {
 
           if (msg.event === 'phx_reply' && msg.ref === this.joinRef && msg.payload?.status === 'ok') {
             this.wsJoined = true;
-            this.setTransport('LIVE_GLOBAL');
             this.clearHeartbeat();
             this.heartbeatTimer = window.setInterval(() => {
               if (this.ws && this.ws.readyState === WebSocket.OPEN) {
@@ -402,27 +809,7 @@ export class QuestCoopNetwork {
                 } catch {}
               }
             }, 25_000);
-
-            if (this.currentStageId !== null) {
-              this.sendHello(this.currentStageId);
-              if (this.lastBroadcastState) {
-                const freshState: CoopPeerState = {
-                  ...this.lastBroadcastState,
-                  stageId: this.currentStageId,
-                  updatedAt: Date.now(),
-                };
-                this.sendPacket(
-                  {
-                    pktId: makeId('qpkt'),
-                    type: 'PEER_STATE',
-                    senderId: this.peerId,
-                    stageId: this.currentStageId,
-                    state: freshState,
-                  },
-                  true,
-                );
-              }
-            }
+            this.onWebSocketJoined();
             return;
           }
 
@@ -455,12 +842,12 @@ export class QuestCoopNetwork {
         this.wsJoined = false;
         if (!this.disposed) {
           this.setTransport(this.bc ? 'LIVE_LOCAL' : 'OFFLINE');
-          this.scheduleReconnect();
+          this.scheduleDirectReconnect(wsUrl);
         }
       };
     } catch {
       this.setTransport(this.bc ? 'LIVE_LOCAL' : 'OFFLINE');
-      this.scheduleReconnect();
+      this.scheduleDirectReconnect(wsUrl);
     }
   }
 
@@ -490,10 +877,15 @@ export class QuestCoopNetwork {
     this.currentStageId = null;
   }
 
-  public broadcastState(state: Omit<CoopPeerState, 'peerId' | 'updatedAt'>, force = false): void {
+  public broadcastState(
+    state: Omit<CoopPeerState, 'peerId' | 'updatedAt'>,
+    force = false,
+    urgent = false,
+  ): void {
     if (this.currentStageId === null) return;
     const now = Date.now();
-    if (!force && now - this.lastBroadcastAt < 400) return;
+    const minIntervalMs = urgent ? 250 : 750;
+    if (!force && now - this.lastBroadcastAt < minIntervalMs) return;
 
     const qx = Math.round(state.x * 0.5) * 2;
     const qy = Math.round(state.y * 0.5) * 2;
@@ -526,7 +918,7 @@ export class QuestCoopNetwork {
   public broadcastAttack(mobSlotKey: string, damage: number, attackerName: string): void {
     if (this.currentStageId === null) return;
     const now = Date.now();
-    if (now - this.lastAttackBroadcastAt < 250) return;
+    if (now - this.lastAttackBroadcastAt < 650) return;
     this.lastAttackBroadcastAt = now;
 
     this.sendPacket(
@@ -666,6 +1058,12 @@ export class QuestCoopNetwork {
         this.bc.postMessage(pkt);
       } catch {}
     }
+    if (this.worker) {
+      try {
+        this.worker.postMessage({ kind: 'SEND', pkt, droppable });
+      } catch {}
+      return;
+    }
     if (this.ws && this.ws.readyState === WebSocket.OPEN && this.wsJoined) {
       if (droppable && this.ws.bufferedAmount > 8192) {
         return;
@@ -708,13 +1106,18 @@ export class QuestCoopNetwork {
         return;
       }
       this.pendingPeerStates.set(pkt.senderId, pkt.state);
+      this.scheduleAsyncDispatch();
       return;
     }
 
+    if (pkt.type === 'PEER_LEAVE') {
+      this.pendingPeerStates.delete(pkt.senderId);
+    }
     if (this.pendingEvents.length >= 32) {
       this.pendingEvents.shift();
     }
     this.pendingEvents.push(pkt);
+    this.scheduleAsyncDispatch();
   }
 
   public flushIncoming(): void {
@@ -769,6 +1172,10 @@ export class QuestCoopNetwork {
         if (budget <= 0) break;
       }
     }
+
+    if (this.pendingEvents.length > 0 || this.pendingPeerStates.size > 0) {
+      this.scheduleAsyncDispatch();
+    }
   }
 
   public dispose(): void {
@@ -777,6 +1184,10 @@ export class QuestCoopNetwork {
     if (this.connectDelayTimer !== null) {
       window.clearTimeout(this.connectDelayTimer);
       this.connectDelayTimer = null;
+    }
+    if (this.asyncDispatchTimer !== null) {
+      window.clearTimeout(this.asyncDispatchTimer);
+      this.asyncDispatchTimer = null;
     }
     this.clearHeartbeat();
     this.clearReconnect();
@@ -797,6 +1208,7 @@ export class QuestCoopNetwork {
       } catch {}
       this.bc = null;
     }
+    this.teardownWorker();
     if (this.ws) {
       try {
         this.ws.onopen = null;
