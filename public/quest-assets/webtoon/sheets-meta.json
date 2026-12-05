@@ -360,7 +360,7 @@
     "walkRow": 0
   },
   "hercul_spar": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,

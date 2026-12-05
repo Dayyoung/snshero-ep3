@@ -104,7 +104,7 @@ export interface StoryNpcDialogueLine {
 
 export interface StoryNpcDef {
   spriteId: NpcKind;
-  spriteOverride?: 'ysela' | 'gawain';
+  spriteOverride?: 'ysela' | 'gawain' | 'hercul_spar';
   nameKo: string;
   nameEn: string;
   portraitUrl: string;

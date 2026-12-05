@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 16:14 KST] [SNSHero 퀘스트 (/quest.html) 순례자 헤르쿨 4×2 스프라이트 적용 및 동행 캐릭터 이름표 비표시]
+- **작업 내용**:
+  1. **순례자 헤르쿨 4×2 걷기·대기·성검 참격 스프라이트 시트 제작 (`public/quest-assets/webtoon/sheets/hercul_spar.webp`, `actors/hercul_spar.webp`, `sheets-meta.json`)**:
+     - `public/quest-assets/webtoon/portraits/hercul_v2.webp` 원화 디자인(올리브색 낡은 후드 망토·은색 건틀렛·갈색 가죽 튜닉·은색 대검)을 반영한 `4×2`(`1024×512`) 투명 WebP 시트 및 정적 액터(`256×256`)를 생성·정규화(8프레임 높이 통일 및 잔여 픽셀 제거)하고 `sheets-meta.json`의 `"hercul_spar"` 항목을 `"aiForged": true`로 갱신.
+     - `StoryNpcDef['spriteOverride']`(`src/quest/types.ts`)에 `'hercul_spar'`를 추가하고, 헤르쿨 NPC 에피소드(`EP 2·23·38·40`)에 `npcSpriteOverride: 'hercul_spar'`를 지정 (`src/quest/storyCampaign.ts`).
+  2. **동행 캐릭터 머리 위 이름표 비표시 (`src/quest/engine.ts`)**:
+     - `render()` 내 `showName` 조건에서 `actor.kind === 'companion'`을 제외(`actor.kind !== 'companion' && ...`)해 동행 동료(셀리아·이그니스·그림리)의 캔버스 머리 위 이름 텍스트를 숨기고 플레이어·접속자·AI·NPC·보스·정예 이름만 깔끔하게 표시.
+- **검증 및 테스트**:
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - `e2e_quest_openworld.py` (`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`): `ALL PLAYWRIGHT E2E CHECKS PASSED!` (`sheets/hercul_spar.webp` HTTP 200 포함 에셋 `242`건·컷아웃 `14`건, 에러 `0`).
+  - `ep2_hercul_start.png` 및 `ep1_aleksandar_start.png` 시각 점검(헤르쿨 플레이어/NPC 렌더링 및 동행 동료 이름표 미노출 확인).
+
 ## [2026-12-05 14:12 KST] [SNSHero 퀘스트 (/quest.html) 전투 난이도 상향 및 환생 회차별 몬스터 복리 스케일링 적용]
 - **작업 내용**:
   1. **스테이지 웨이브 체력·공격력 배율 상향 (`src/quest/storyCampaign.ts`)**:

@@ -556,6 +556,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 2,
     npcSprite: 'priest',
+    npcSpriteOverride: 'hercul_spar',
     npcNameKo: '순례자 헤르쿨',
     npcNameEn: 'Pilgrim Hercul',
     npcPortrait: PORTRAITS.hercul,
@@ -1129,6 +1130,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 23,
     npcSprite: 'priest',
+    npcSpriteOverride: 'hercul_spar',
     npcNameKo: '순례자 헤르쿨',
     npcNameEn: 'Master Hercul',
     npcPortrait: PORTRAITS.hercul,
@@ -1538,6 +1540,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 38,
     npcSprite: 'priest',
+    npcSpriteOverride: 'hercul_spar',
     npcNameKo: '순례자 헤르쿨',
     npcNameEn: 'Paladin Hercul',
     npcPortrait: PORTRAITS.hercul,
@@ -1592,6 +1595,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 40,
     npcSprite: 'priest',
+    npcSpriteOverride: 'hercul_spar',
     npcNameKo: '성기사 헤르쿨',
     npcNameEn: 'Paladin Hercul',
     npcPortrait: PORTRAITS.hercul,

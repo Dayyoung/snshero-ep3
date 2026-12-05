@@ -5255,7 +5255,7 @@ export class BrowserQuestEngine {
           }
 
           const showName =
-            actor.kind === 'companion' || actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite;
+            actor.kind !== 'companion' && (actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite);
           if (showName) {
             ctx.save();
             const fontSize = Math.max(10, Math.round(6.2 * this.zoom));
@@ -5264,36 +5264,30 @@ export class BrowserQuestEngine {
             const labelX = px + tilePx / 2;
             const labelY = py + oy - (actor.kind === 'mob' ? 10 : 6);
             const labelText =
-              actor.kind === 'companion'
-                ? this.lang === 'ko'
-                  ? actor.nameKo
-                  : actor.nameEn
-                : actor.kind === 'player'
-                  ? this.formatRealPlayerName(actor.name, this.coop.peerId)
-                  : actor.kind === 'peer' && this.activePkDuel?.opponentPeerId === actor.peerId
-                    ? `⚔️ ${actor.name}`
-                    : actor.isFieldElite
-                      ? `★ ${actor.name}`
-                      : actor.name;
+              actor.kind === 'player'
+                ? this.formatRealPlayerName(actor.name, this.coop.peerId)
+                : actor.kind === 'peer' && this.activePkDuel?.opponentPeerId === actor.peerId
+                  ? `⚔️ ${actor.name}`
+                  : actor.isFieldElite
+                    ? `★ ${actor.name}`
+                    : actor.name;
             ctx.lineWidth = 3;
             ctx.strokeStyle = 'rgba(0,0,0,0.85)';
             ctx.strokeText(labelText, labelX, labelY);
             ctx.fillStyle =
-              actor.kind === 'companion'
-                ? '#6ee7b7'
-                : actor.kind === 'player'
-                  ? '#fcda5c'
-                  : actor.kind === 'peer'
-                    ? this.activePkDuel?.opponentPeerId === actor.peerId
-                      ? '#f87171'
-                      : actor.isAiPlayer
-                        ? '#c4b5fd'
-                        : '#67e8f9'
-                    : actor.isStageBoss
-                      ? '#f87171'
-                      : actor.isFieldElite
-                        ? '#e879f9'
-                        : '#a7f3d0';
+              actor.kind === 'player'
+                ? '#fcda5c'
+                : actor.kind === 'peer'
+                  ? this.activePkDuel?.opponentPeerId === actor.peerId
+                    ? '#f87171'
+                    : actor.isAiPlayer
+                      ? '#c4b5fd'
+                      : '#67e8f9'
+                  : actor.isStageBoss
+                    ? '#f87171'
+                    : actor.isFieldElite
+                      ? '#e879f9'
+                      : '#a7f3d0';
             ctx.fillText(labelText, labelX, labelY);
             ctx.restore();
           }
