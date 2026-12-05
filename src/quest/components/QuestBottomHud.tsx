@@ -24,7 +24,7 @@ interface QuestBottomHudProps {
   onCastSkill: (skillId: string) => void;
 }
 
-export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
+export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
   lang,
   hp,
   maxHp,
@@ -61,17 +61,17 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
         {/* Left Ornate Glossy HP Orb */}
         <div
           data-testid="hud-hp-orb"
-          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-amber-300/90 bg-[#140709] shadow-[0_0_20px_rgba(225,29,72,0.45),inset_0_2px_8px_rgba(0,0,0,0.9)] sm:h-16 sm:w-16"
+          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-amber-300/90 bg-[#140709] sm:h-16 sm:w-16"
         >
           <div
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-red-800 via-rose-600 to-rose-400 transition-all duration-150"
+            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-red-800 via-rose-600 to-rose-400 transition-[height] duration-100"
             style={{ height: `${hpPct}%` }}
           >
             <div className="h-[2px] w-full bg-rose-200/80" />
           </div>
           {/* Specular Glass Highlight */}
-          <div className="pointer-events-none absolute top-1 left-2 h-3.5 w-6 rotate-[-22deg] rounded-full bg-white/25 blur-[1px]" />
-          <div className="relative z-10 text-center leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+          <div className="pointer-events-none absolute top-1 left-2 h-3.5 w-6 rotate-[-22deg] rounded-full bg-white/25" />
+          <div className="relative z-10 text-center leading-tight">
             <div className="text-[9px] font-black text-rose-100">HP</div>
             <div className="text-[10px] font-black tabular-nums text-white sm:text-[11px]">
               {Math.round(hp)}
@@ -81,7 +81,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
 
         {/* Center Skill Bar + Illustrated Icons + Potions + Dash + XP/Gold */}
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          <div className="flex items-center justify-center gap-1 border border-amber-400/50 bg-[#14100d]/95 px-1.5 py-1 shadow-[0_6px_22px_rgba(0,0,0,0.85)] sm:gap-1.5 sm:px-2">
+          <div className="flex items-center justify-center gap-1 border border-amber-400/50 bg-[#14100d]/95 px-1.5 py-1 sm:gap-1.5 sm:px-2">
             {/* Active Skill Slots (up to 4) */}
             {[0, 1, 2, 3].map((idx) => {
               const sk = learnedSkills[idx];
@@ -111,7 +111,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
                   <span className="absolute right-0.5 bottom-0 bg-black/80 px-1 text-[8px] font-black text-amber-200">
                     {activeSkills[sk.id]}
                   </span>
-                  <span className="absolute top-0 left-0.5 text-[8px] font-black text-stone-200 drop-shadow-[0_1px_1px_rgba(0,0,0,1)]">
+                  <span className="absolute top-0 left-0.5 bg-black/60 px-0.5 text-[8px] font-black text-stone-200">
                     {idx + 1}
                   </span>
                   {onCd && (
@@ -173,7 +173,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
           <div className="flex w-full max-w-[390px] items-center gap-2 border border-amber-500/35 bg-[#120f0c]/95 px-2.5 py-0.5 text-[10px]">
             <span className="font-black text-amber-300">Lv.{level}</span>
             <div className="h-1.5 flex-1 overflow-hidden border border-stone-700 bg-stone-900">
-              <div className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150" style={{ width: `${xpPct}%` }} />
+              <div className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-[width] duration-100" style={{ width: `${xpPct}%` }} />
             </div>
             <span
               data-testid="hud-gold-value"
@@ -188,16 +188,16 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
         {/* Right Ornate Glossy MP Orb */}
         <div
           data-testid="hud-mp-orb"
-          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-sky-300/90 bg-[#06101c] shadow-[0_0_20px_rgba(56,189,248,0.45),inset_0_2px_8px_rgba(0,0,0,0.9)] sm:h-16 sm:w-16"
+          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-sky-300/90 bg-[#06101c] sm:h-16 sm:w-16"
         >
           <div
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-blue-900 via-sky-600 to-cyan-300 transition-all duration-150"
+            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-blue-900 via-sky-600 to-cyan-300 transition-[height] duration-100"
             style={{ height: `${mpPct}%` }}
           >
             <div className="h-[2px] w-full bg-cyan-100/80" />
           </div>
-          <div className="pointer-events-none absolute top-1 left-2 h-3.5 w-6 rotate-[-22deg] rounded-full bg-white/25 blur-[1px]" />
-          <div className="relative z-10 text-center leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+          <div className="pointer-events-none absolute top-1 left-2 h-3.5 w-6 rotate-[-22deg] rounded-full bg-white/25" />
+          <div className="relative z-10 text-center leading-tight">
             <div className="text-[9px] font-black text-sky-100">MP</div>
             <div className="text-[10px] font-black tabular-nums text-white sm:text-[11px]">
               {Math.round(mp)}
@@ -207,4 +207,4 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
       </div>
     </div>
   );
-};
+});

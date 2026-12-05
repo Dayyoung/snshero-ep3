@@ -230,11 +230,10 @@ export class QuestArenaEngine {
     abyss: 0,
   };
 
-  private tilePatternCache = new Map<string, CanvasPattern | null>();
+  private bakedFloorCache = new Map<string, CanvasPattern | null>();
+  private arenaSheetCache = new Map<string, { canvas: HTMLCanvasElement; fw: number; fh: number }>();
   private glowStampCache = new Map<string, HTMLCanvasElement>();
-  private vignetteGrad: CanvasGradient | null = null;
-  private vignetteW = 0;
-  private vignetteH = 0;
+  private shadowStamp: HTMLCanvasElement | null = null;
 
   private cachedStats: ReturnType<typeof computeHeroTotalStats>;
 
@@ -397,7 +396,9 @@ export class QuestArenaEngine {
 
   public attachCanvas(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx =
+      canvas.getContext('2d', { alpha: false, desynchronized: true }) ||
+      canvas.getContext('2d');
     this.resize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
     if (this.rafId === null) {
       this.lastFrameMs = performance.now();
@@ -411,8 +412,10 @@ export class QuestArenaEngine {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
-    this.tilePatternCache.clear();
+    this.bakedFloorCache.clear();
+    this.arenaSheetCache.clear();
     this.glowStampCache.clear();
+    this.shadowStamp = null;
     this.mobGrid.clear();
     this.renderQueue.length = 0;
     this.canvas = null;
@@ -695,7 +698,7 @@ export class QuestArenaEngine {
     this.render(Date.now());
 
     this.hudAcc += dt;
-    if (this.hudAcc >= 0.12) {
+    if (this.hudAcc >= 0.2) {
       this.hudAcc = 0;
       this.emitHud();
     }
@@ -1091,23 +1094,32 @@ export class QuestArenaEngine {
       }
     }
 
-    // Update Zones (including Boss Telegraph detonations)
-    const nextZones: ArenaZone[] = [];
-    for (const z of this.zones) {
+    // Update Zones in-place (zero array allocation; includes Boss Telegraph detonations)
+    let zWrite = 0;
+    for (let i = 0; i < this.zones.length; i++) {
+      const z = this.zones[i];
       z.life -= dt;
       if (z.kind === 'boss_telegraph' && z.life <= 0.12 && !z.detonated) {
         z.detonated = true;
         this.triggerShake(6, 0.25);
         this.spawnParticles(z.x, z.y, '#ef4444', 18);
-        if (this.invincibleTimer <= 0 && Math.hypot(this.playerX - z.x, this.playerY - z.y) <= z.radius + 10) {
-          this.applyDamageToPlayer(z.dmg || 22, stats.armor);
+        if (this.invincibleTimer <= 0) {
+          const zdx = this.playerX - z.x;
+          const zdy = this.playerY - z.y;
+          const zr = z.radius + 10;
+          if (zdx * zdx + zdy * zdy <= zr * zr) {
+            this.applyDamageToPlayer(z.dmg || 22, stats.armor);
+          }
         }
       }
-      if (z.life > 0) nextZones.push(z);
+      if (z.life > 0) {
+        this.zones[zWrite++] = z;
+      }
     }
-    this.zones = nextZones;
+    this.zones.length = zWrite;
 
-    // Update Projectiles (Spatial Hash Grid)
+    // Update Projectiles (Spatial Hash Grid + in-place compaction)
+    let pWrite = 0;
     for (let i = 0; i < this.projectiles.length; i++) {
       const proj = this.projectiles[i];
       proj.life -= dt;
@@ -1123,7 +1135,7 @@ export class QuestArenaEngine {
             proj.life = 0;
           }
         }
-      } else {
+      } else if (proj.life > 0) {
         const candidates = this.queryMobsInRadius(proj.x, proj.y, proj.radius + 42, this.queryBuf);
         for (let k = 0; k < candidates.length; k++) {
           const mob = candidates[k];
@@ -1141,11 +1153,21 @@ export class QuestArenaEngine {
           }
         }
       }
+      if (proj.life > 0) {
+        this.projectiles[pWrite++] = proj;
+      }
     }
-    this.projectiles = this.projectiles.filter((p) => p.life > 0);
-    this.mobs = this.mobs.filter((m) => m.hp > 0);
+    this.projectiles.length = pWrite;
 
-    // Collect & Auto-Cap Drops (prevent excessive crystal/coin buildup)
+    let mWrite = 0;
+    for (let i = 0; i < this.mobs.length; i++) {
+      if (this.mobs[i].hp > 0) {
+        this.mobs[mWrite++] = this.mobs[i];
+      }
+    }
+    this.mobs.length = mWrite;
+
+    // Collect & Auto-Cap Drops (in-place compaction)
     const maxDrops = this.getMaxDrops();
     while (this.drops.length > maxDrops) {
       const idx = this.drops.findIndex((d) => d.kind === 'xp' || d.kind === 'gold');
@@ -1155,7 +1177,7 @@ export class QuestArenaEngine {
       else if (absorbed.kind === 'gold') this.goldEarned += Math.round(absorbed.value * (1 + stats.goldGain / 100));
     }
 
-    const nextDrops: ArenaDrop[] = [];
+    let dWrite = 0;
     for (let i = 0; i < this.drops.length; i++) {
       const dr = this.drops[i];
       const dx = dr.x - this.playerX;
@@ -1185,28 +1207,43 @@ export class QuestArenaEngine {
           });
         }
       } else {
-        nextDrops.push(dr);
+        this.drops[dWrite++] = dr;
       }
     }
-    this.drops = nextDrops;
+    this.drops.length = dWrite;
 
-    this.effects.forEach((e) => (e.life -= dt));
-    this.effects = this.effects.filter((e) => e.life > 0);
+    let eWrite = 0;
+    for (let i = 0; i < this.effects.length; i++) {
+      const ef = this.effects[i];
+      ef.life -= dt;
+      if (ef.life > 0) this.effects[eWrite++] = ef;
+    }
+    this.effects.length = eWrite;
+
+    let ptWrite = 0;
     for (let i = 0; i < this.particles.length; i++) {
       const p = this.particles[i];
       p.life -= dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vx *= 0.94;
-      p.vy *= 0.94;
+      if (p.life > 0) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        this.particles[ptWrite++] = p;
+      }
     }
-    this.particles = this.particles.filter((p) => p.life > 0);
+    this.particles.length = ptWrite;
+
+    let fWrite = 0;
     for (let i = 0; i < this.floatingNums.length; i++) {
       const f = this.floatingNums[i];
       f.life -= dt;
-      f.y -= 32 * dt;
+      if (f.life > 0) {
+        f.y -= 32 * dt;
+        this.floatingNums[fWrite++] = f;
+      }
     }
-    this.floatingNums = this.floatingNums.filter((f) => f.life > 0);
+    this.floatingNums.length = fWrite;
   }
 
   private fireActiveSkill(skillId: string): void {
@@ -1721,6 +1758,98 @@ export class QuestArenaEngine {
     this.renderQueue.push(entry);
   }
 
+  private getShadowStamp(): HTMLCanvasElement | null {
+    if (this.shadowStamp) return this.shadowStamp;
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 48;
+    c.height = 24;
+    const sctx = c.getContext('2d');
+    if (sctx) {
+      sctx.fillStyle = 'rgba(0,0,0,0.48)';
+      sctx.beginPath();
+      sctx.ellipse(24, 12, 22, 9, 0, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    this.shadowStamp = c;
+    return c;
+  }
+
+  private getScaledSpriteSheet(
+    spriteId: string,
+    sheet: HTMLImageElement,
+    frameW: number,
+    frameH: number,
+    targetFrameSize: number,
+  ): { img: HTMLImageElement | HTMLCanvasElement; fw: number; fh: number } {
+    if (typeof document === 'undefined' || frameW <= targetFrameSize) {
+      return { img: sheet, fw: frameW, fh: frameH };
+    }
+    const cacheKey = `${spriteId}:${targetFrameSize}`;
+    const cached = this.arenaSheetCache.get(cacheKey);
+    if (cached) {
+      return { img: cached.canvas, fw: cached.fw, fh: cached.fh };
+    }
+    const cols = Math.max(1, Math.round(sheet.width / frameW));
+    const rows = Math.max(1, Math.round(sheet.height / frameH));
+    const tfw = targetFrameSize;
+    const tfh = Math.max(1, Math.round((frameH * targetFrameSize) / frameW));
+    const off = document.createElement('canvas');
+    off.width = cols * tfw;
+    off.height = rows * tfh;
+    const octx = off.getContext('2d');
+    if (octx) {
+      octx.imageSmoothingEnabled = true;
+      octx.imageSmoothingQuality = 'high';
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          octx.drawImage(
+            sheet,
+            c * frameW,
+            r * frameH,
+            frameW,
+            frameH,
+            c * tfw,
+            r * tfh,
+            tfw,
+            tfh,
+          );
+        }
+      }
+    }
+    const entry = { canvas: off, fw: tfw, fh: tfh };
+    this.arenaSheetCache.set(cacheKey, entry);
+    return { img: entry.canvas, fw: entry.fw, fh: entry.fh };
+  }
+
+  private getBakedFloorPattern(
+    ctx: CanvasRenderingContext2D,
+    textureKey: string,
+    floorBg: string,
+  ): CanvasPattern | null {
+    const cacheKey = `${textureKey}:${floorBg}`;
+    const existing = this.bakedFloorCache.get(cacheKey);
+    if (existing !== undefined) return existing;
+    const floorImg = this.assets.images.get(textureKey);
+    if (!floorImg || floorImg.width <= 0 || typeof document === 'undefined') {
+      return null;
+    }
+    const off = document.createElement('canvas');
+    off.width = floorImg.width;
+    off.height = floorImg.height;
+    const octx = off.getContext('2d');
+    if (octx) {
+      octx.fillStyle = floorBg;
+      octx.fillRect(0, 0, off.width, off.height);
+      octx.globalAlpha = 0.85;
+      octx.drawImage(floorImg, 0, 0);
+      octx.globalAlpha = 1;
+    }
+    const pat = ctx.createPattern(off, 'repeat');
+    this.bakedFloorCache.set(cacheKey, pat);
+    return pat;
+  }
+
   private render(now: number): void {
     if (!this.ctx || !this.canvas) return;
     const ctx = this.ctx;
@@ -1730,8 +1859,6 @@ export class QuestArenaEngine {
     const w = this.viewportW;
     const h = this.viewportH;
     const { theme } = this.config;
-    ctx.fillStyle = theme.floorBg;
-    ctx.fillRect(0, 0, w, h);
 
     const sx = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
     const sy = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
@@ -1748,22 +1875,14 @@ export class QuestArenaEngine {
     ctx.save();
     ctx.translate(-camX, -camY);
 
-    // 1. /tower-Grade Seamless Textured Stone Floor Pattern + Fallback Grid
-    const floorImg = this.assets.images.get(theme.floorTextureKey);
-    if (floorImg && floorImg.width > 0) {
-      let pat = this.tilePatternCache.get(theme.floorTextureKey);
-      if (pat === undefined) {
-        pat = ctx.createPattern(floorImg, 'repeat');
-        this.tilePatternCache.set(theme.floorTextureKey, pat);
-      }
-      if (pat) {
-        ctx.save();
-        ctx.globalAlpha = 0.85;
-        ctx.fillStyle = pat;
-        ctx.fillRect(camX, camY, w, h);
-        ctx.restore();
-      }
+    // 1. Single-Pass Opaque Baked Floor Pattern (eliminates double full-screen overdraw)
+    const bakedPat = this.getBakedFloorPattern(ctx, theme.floorTextureKey, theme.floorBg);
+    if (bakedPat) {
+      ctx.fillStyle = bakedPat;
+      ctx.fillRect(camX, camY, w, h);
     } else {
+      ctx.fillStyle = theme.floorBg;
+      ctx.fillRect(camX, camY, w, h);
       const step = 64;
       const startX = Math.floor(camX / step) * step;
       const startY = Math.floor(camY / step) * step;
@@ -2304,17 +2423,6 @@ export class QuestArenaEngine {
 
     ctx.restore();
 
-    // 10. Torchlight Radial Atmospheric Vignette (Screen Space)
-    if (!this.vignetteGrad || this.vignetteW !== w || this.vignetteH !== h) {
-      this.vignetteW = w;
-      this.vignetteH = h;
-      this.vignetteGrad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
-      this.vignetteGrad.addColorStop(0, 'rgba(0,0,0,0)');
-      this.vignetteGrad.addColorStop(1, theme.fog);
-    }
-    ctx.fillStyle = this.vignetteGrad;
-    ctx.fillRect(0, 0, w, h);
-
     ctx.restore();
   }
 
@@ -2333,6 +2441,55 @@ export class QuestArenaEngine {
     const sheet = this.assets.sheets.get(spriteId);
     const smeta = this.assets.sheetsMeta[spriteId];
     const ms = this.elapsedSec * 1000;
+    const shadow = this.getShadowStamp();
+
+    let srcImg: HTMLImageElement | HTMLCanvasElement | undefined;
+    let srcCol = 0;
+    let srcRow = 0;
+    let srcFw = 0;
+    let srcFh = 0;
+
+    if (sheet && smeta) {
+      if (animState === 'walk') {
+        srcRow = smeta.walkRow;
+        srcCol = Math.floor(ms / 110) % Math.max(1, smeta.walkFrames);
+      } else if (animState === 'atk') {
+        srcRow = smeta.atkRow;
+        srcCol = smeta.atkStart + (Math.floor(ms / 95) % Math.max(1, smeta.atkFrames));
+      } else {
+        srcRow = smeta.idleRow;
+        srcCol = smeta.idleStart + (Math.floor(ms / 400) % Math.max(1, smeta.idleFrames));
+      }
+      const targetFrameSize = size >= 70 ? 128 : 96;
+      const scaled = this.getScaledSpriteSheet(spriteId, sheet, smeta.frameW, smeta.frameH, targetFrameSize);
+      srcImg = scaled.img;
+      srcFw = scaled.fw;
+      srcFh = scaled.fh;
+    }
+
+    // Draw cached shadow stamp without beginPath/ellipse allocation
+    if (shadow) {
+      ctx.drawImage(shadow, x - size * 0.38, y + size * 0.21, size * 0.76, size * 0.28);
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.48)';
+      ctx.fillRect(x - size * 0.3, y + size * 0.24, size * 0.6, size * 0.16);
+    }
+
+    // Zero save/restore fast-path for standard non-flipped non-flashing sprites
+    if (srcImg && !flipLeft && !hitFlash && !auraColor) {
+      ctx.drawImage(
+        srcImg,
+        srcCol * srcFw,
+        srcRow * srcFh,
+        srcFw,
+        srcFh,
+        x - size * 0.5,
+        y - size * 0.62,
+        size,
+        size,
+      );
+      return;
+    }
 
     ctx.save();
     ctx.translate(x, y);
@@ -2345,37 +2502,20 @@ export class QuestArenaEngine {
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'rgba(0,0,0,0.48)';
-    ctx.beginPath();
-    ctx.ellipse(0, size * 0.35, size * 0.34, size * 0.14, 0, 0, Math.PI * 2);
-    ctx.fill();
-
     if (hitFlash) {
       ctx.scale(flipLeft ? -1.06 : 1.06, 1.06);
     } else if (flipLeft) {
       ctx.scale(-1, 1);
     }
 
-    if (sheet && smeta) {
-      let row = smeta.idleRow;
-      let col = smeta.idleStart;
-      if (animState === 'walk') {
-        row = smeta.walkRow;
-        col = Math.floor(ms / 110) % Math.max(1, smeta.walkFrames);
-      } else if (animState === 'atk') {
-        row = smeta.atkRow;
-        col = smeta.atkStart + (Math.floor(ms / 95) % Math.max(1, smeta.atkFrames));
-      } else {
-        row = smeta.idleRow;
-        col = smeta.idleStart + (Math.floor(ms / 400) % Math.max(1, smeta.idleFrames));
-      }
+    if (srcImg) {
       ctx.drawImage(
-        sheet,
-        col * smeta.frameW,
-        row * smeta.frameH,
-        smeta.frameW,
-        smeta.frameH,
-        -size / 2,
+        srcImg,
+        srcCol * srcFw,
+        srcRow * srcFh,
+        srcFw,
+        srcFh,
+        -size * 0.5,
         -size * 0.62,
         size,
         size,

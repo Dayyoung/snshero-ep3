@@ -2,6 +2,24 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-06 08:45 KST] [SNSHero 퀘스트 타워모드(아레나) 잔여 렉 근본 원인 제거 (Web Audio API SFX · 배경 캔버스/HUD 격리 · 스프라이트 시트 사전 축소 · Zero-GC)]
+- **작업 내용**:
+  1. **Web Audio API(`AudioBuffer`) 전환 및 SFX 쿨다운 쓰로틀링 (`src/quest/audio.ts`)**:
+     - 광역기 동시 처치 시 `HTMLAudioElement.currentTime = 0; el.play()`가 프레임당 수십 번 호출되며 발생하던 브라우저 미디어 파이프라인 스터터링을 제거.
+     - 사운드별 쿨다운(`kill1/2`, `hit1/2`: `110ms`, `loot/heal/hurt`: `90ms`, 기타 `50ms`) 및 글로벌 쓰로틀(`45ms`)을 적용하고, 언락 후 `AudioContext` `AudioBufferSourceNode`로 메인 스레드 블로킹 없이 재생.
+  2. **아레나 활성 중 배경 필드 `<canvas>`·HUD 컴포지터 부하 차단 & HUD 리렌더 경량화 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+     - `activeArenaReq` 활성 시 뒤쪽 `<canvas data-testid="quest-canvas">`에 `hidden` 클래스를 적용하고 필드 HUD 및 조이스틱을 언마운트해 GPU 텍스처·DOM 이중 컴포지팅 차단(`arenaInitialSave` 메모이제이션 포함).
+     - `QuestBottomHud`에 `React.memo` 적용 및 `blur-[1px]`·`drop-shadow` 제거, 아레나 비네팅을 정적 GPU CSS 레이어로 이관.
+  3. **고해상도 스프라이트 시트 사전 축소 캐시 · 불투명 단일 패스 바닥 · In-Place GC 제거 (`src/quest/arenaEngine.ts`)**:
+     - 아레나 캔버스 `getContext('2d', { alpha: false, desynchronized: true })` 적용.
+     - `1024×512`(256×256/프레임) 시트를 최초 사용 시 1회만 오프스크린 `96×96`/`128×128` 셀 시트(`arenaSheetCache`)로 사전 다운스케일해 다중 적 렌더링 텍셀 부하를 ~7배 절감하고, 기본 비반전/비피격 몹에 zero-`save/restore` 패스트패스 + 오프스크린 그림자 스탬프(`shadowStamp`) 적용.
+     - `bakedFloorCache`로 배경색과 패턴을 1장의 불투명 타일 패턴에 사전 합성해 매 프레임 `fillRect` 1패스화 및 `vignetteGrad` 캔버스 재칠 제거.
+     - `zones`, `projectiles`, `mobs`, `drops`, `effects`, `particles`, `floatingNums`를 `.filter()` 대신 in-place 압축으로 전환하고 HUD sync 주기를 `0.2s`로 최적화.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 미사용 감사(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/ src/hearthstone/`): 매치 `0`건.
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): 아레나 진입 중 `arenaSuspended === true`, `coopTransport === 'OFFLINE'`, 배경 캔버스 `display: none`, 필드 HUD 비노출 및 후퇴 후 정상 복구 확인; EP 14 군중 교전 실측 `emaFrameMs: 8.35ms` (`120fps`, `perfTier: "high"`), 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-06 08:27 KST] [SNSHero 퀘스트 타워모드(아레나) 웹소켓 해지 · 백그라운드 루프 정지 · 원본 /tower급 엔진 최적화]
 - **작업 내용**:
   1. **타워모드 진입 시 WebSocket(`QuestCoopNetwork`) 완전 해지 및 종료 시 재연결 (`src/quest/coopNetwork.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:

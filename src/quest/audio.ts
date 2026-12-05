@@ -61,11 +61,27 @@ const ZONE_BGM_TRACKS: Record<ZoneId, string> = {
 const SFX_MP3_VOLUME = 0.24;
 const BGM_VOLUME = 0.2;
 const PLINK_MASTER_VOLUME = 0.3;
+const GLOBAL_SFX_THROTTLE_MS = 45;
+
+const SOUND_COOLDOWN_MS: Partial<Record<QuestSoundName, number>> = {
+  kill1: 110,
+  kill2: 110,
+  hit1: 110,
+  hit2: 110,
+  loot: 90,
+  heal: 90,
+  hurt: 90,
+};
 
 export class QuestAudioManager {
   private muted = false;
   private unlocked = false;
   private pools = new Map<QuestSoundName, HTMLAudioElement[]>();
+  private audioCtx: AudioContext | null = null;
+  private sfxBuffers = new Map<QuestSoundName, AudioBuffer>();
+  private sfxLoading = new Set<QuestSoundName>();
+  private lastPlayedAt = new Map<QuestSoundName, number>();
+  private lastAnySfxAt = 0;
   private currentZone: ZoneId = 'village';
   private activeBgmTrack: string | null = null;
   private bgmAudio: HTMLAudioElement | null = null;
@@ -105,9 +121,59 @@ export class QuestAudioManager {
         plinkUnlock();
       } catch {}
     }
+    this.ensureAudioContext();
+    if (this.audioCtx) {
+      this.preloadWebAudioBuffers(['kill1', 'kill2', 'hit1', 'hit2', 'loot', 'heal', 'hurt']);
+    }
     if (!this.muted) {
       this.syncBgmTrack();
     }
+  }
+
+  private ensureAudioContext(): void {
+    if (typeof window === 'undefined') return;
+    if (!this.audioCtx) {
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctor) {
+        try {
+          this.audioCtx = new Ctor();
+        } catch {
+          this.audioCtx = null;
+        }
+      }
+    }
+    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch(() => {});
+    }
+  }
+
+  private preloadWebAudioBuffers(names: QuestSoundName[]): void {
+    for (const name of names) {
+      this.ensureBufferLoaded(name);
+    }
+  }
+
+  private ensureBufferLoaded(name: QuestSoundName): void {
+    if (!this.audioCtx || this.sfxBuffers.has(name) || this.sfxLoading.has(name)) return;
+    if (typeof fetch !== 'function') return;
+    this.sfxLoading.add(name);
+    fetch(`/quest-assets/audio/sounds/${name}.mp3`)
+      .then((res) => (res.ok ? res.arrayBuffer() : null))
+      .then((arr) => {
+        if (!arr || !this.audioCtx || this.audioCtx.state === 'closed') return null;
+        return this.audioCtx.decodeAudioData(arr);
+      })
+      .then((buf) => {
+        if (buf) {
+          this.sfxBuffers.set(name, buf);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        this.sfxLoading.delete(name);
+      });
   }
 
   public setMuted(muted: boolean): void {
@@ -137,20 +203,43 @@ export class QuestAudioManager {
 
   public play(name: QuestSoundName): void {
     if (this.muted) return;
+
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - this.lastAnySfxAt < GLOBAL_SFX_THROTTLE_MS) return;
+    const minCd = SOUND_COOLDOWN_MS[name] ?? 50;
+    const prevAt = this.lastPlayedAt.get(name) ?? 0;
+    if (now - prevAt < minCd) return;
+    this.lastAnySfxAt = now;
+    this.lastPlayedAt.set(name, now);
+
+    if (this.unlocked) {
+      this.ensureAudioContext();
+      const ctx = this.audioCtx;
+      const buf = this.sfxBuffers.get(name);
+      if (ctx && buf && ctx.state !== 'closed') {
+        try {
+          if (ctx.state === 'suspended') {
+            void ctx.resume().catch(() => {});
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const gain = ctx.createGain();
+          gain.gain.value = SFX_MP3_VOLUME;
+          src.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(0);
+          return;
+        } catch {}
+      } else if (ctx && ctx.state !== 'closed') {
+        this.ensureBufferLoaded(name);
+      }
+    }
+
     const pool = this.pools.get(name);
     if (!pool || pool.length === 0) return;
 
-    let el = pool.find((item) => item.paused || item.ended);
-    if (!el && pool.length < 3) {
-      try {
-        el = pool[0].cloneNode(true) as HTMLAudioElement;
-        el.volume = SFX_MP3_VOLUME;
-        pool.push(el);
-      } catch {
-        el = pool[0];
-      }
-    }
-    if (!el) el = pool[0];
+    const el = pool.find((item) => item.paused || item.ended);
+    if (!el) return;
 
     try {
       el.volume = SFX_MP3_VOLUME;
@@ -210,6 +299,13 @@ export class QuestAudioManager {
 
   public dispose(): void {
     this.stopBgm();
+    if (this.audioCtx && this.audioCtx.state !== 'closed') {
+      try {
+        void this.audioCtx.close().catch(() => {});
+      } catch {}
+      this.audioCtx = null;
+    }
+    this.sfxBuffers.clear();
     try {
       plinkStopAll();
     } catch {}

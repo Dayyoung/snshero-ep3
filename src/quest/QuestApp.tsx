@@ -252,7 +252,34 @@ export const QuestApp: React.FC = () => {
   const inArenaOverlay = Boolean(whirlwindReq || activeArenaReq);
   useEffect(() => {
     engineRef.current?.setArenaSuspended(inArenaOverlay);
+    if (!inArenaOverlay && engineRef.current) {
+      engineRef.current.resize(window.innerWidth, window.innerHeight);
+    }
   }, [inArenaOverlay]);
+
+  const arenaInitialSave = useMemo(() => {
+    if (!activeArenaReq) return null;
+    return (
+      loadQuestSave() || {
+        version: 2,
+        playerName: hud?.activeHeroName || 'Kadan',
+        weapon: hud?.weapon || 'sword1',
+        armor: hud?.armor || 'clotharmor',
+        currentStage: hud?.currentStage || 1,
+        highestUnlockedStage: hud?.highestUnlockedStage || 1,
+        clearedStages: hud?.clearedStages || [],
+        unlockedChronicles: hud?.unlockedChronicles || [],
+        collectedRelics: hud?.collectedRelics || [],
+        hp: hud?.hp || 100,
+        killsByKind: {},
+        totalKills: hud?.totalKills || 0,
+        totalDamageTaken: hud?.totalDamageTaken || 0,
+        totalRevives: hud?.totalRevives || 0,
+        updatedAt: Date.now(),
+      }
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeArenaReq]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -413,11 +440,15 @@ export const QuestApp: React.FC = () => {
       <canvas
         ref={canvasRef}
         data-testid="quest-canvas"
-        className="block h-full w-full touch-none [image-rendering:auto]!"
+        className={
+          activeArenaReq
+            ? 'hidden'
+            : 'block h-full w-full touch-none [image-rendering:auto]!'
+        }
       />
 
       {/* One-Handed Floating Joystick + Tap + Pinch Zoom */}
-      {hud && hud.started && (
+      {hud && hud.started && !activeArenaReq && (
         <FloatingJoystick
           disabled={playfieldDisabled}
           getZoom={() => engineRef.current?.getZoom() ?? 2.0}
@@ -581,7 +612,7 @@ export const QuestApp: React.FC = () => {
       )}
 
       {/* In-Game Carved Stone HUD */}
-      {hud && hud.started && (
+      {hud && hud.started && !activeArenaReq && (
         <>
           <header
             className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3"
@@ -1281,28 +1312,12 @@ export const QuestApp: React.FC = () => {
       )}
 
       {/* SNSHero 40-Episode & Infinite Tower Arena Overlay */}
-      {activeArenaReq && assetsRef.current && audioRef.current && (
+      {activeArenaReq && arenaInitialSave && assetsRef.current && audioRef.current && (
         <QuestArenaOverlay
           request={activeArenaReq}
           assets={assetsRef.current}
           audio={audioRef.current}
-          save={loadQuestSave() || {
-            version: 2,
-            playerName: hud?.activeHeroName || 'Kadan',
-            weapon: hud?.weapon || 'sword1',
-            armor: hud?.armor || 'clotharmor',
-            currentStage: hud?.currentStage || 1,
-            highestUnlockedStage: hud?.highestUnlockedStage || 1,
-            clearedStages: hud?.clearedStages || [],
-            unlockedChronicles: hud?.unlockedChronicles || [],
-            collectedRelics: hud?.collectedRelics || [],
-            hp: hud?.hp || 100,
-            killsByKind: {},
-            totalKills: hud?.totalKills || 0,
-            totalDamageTaken: hud?.totalDamageTaken || 0,
-            totalRevives: hud?.totalRevives || 0,
-            updatedAt: Date.now(),
-          }}
+          save={arenaInitialSave}
           lang={lang}
           autoPlay={autoPlay}
           activeCompanionIds={hud?.activeCompanions}

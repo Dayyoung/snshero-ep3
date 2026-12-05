@@ -185,6 +185,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#0c0e14] font-mono text-[#f3efe2] select-none"
     >
       <canvas ref={canvasRef} data-testid="quest-arena-canvas" className="block h-full w-full touch-none" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[5]"
+        style={{
+          background: `radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 35%, ${config.theme.fog} 100%)`,
+        }}
+      />
 
       <FloatingJoystick
         disabled={Boolean(choices)}
@@ -225,7 +232,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           <div className="border border-amber-300/65 bg-[#14100d]/95 px-3.5 py-1.5 text-center shadow-xl">
             {arenaHud?.bossActive ? (
               <div className="flex items-center gap-1.5 text-xs font-black text-rose-300">
-                <Skull className="h-4 w-4 animate-pulse" />
+                <Skull className="h-4 w-4 text-rose-400" />
                 <span>{isKo ? '보스 출현!' : 'BOSS ENGAGED!'}</span>
               </div>
             ) : (
@@ -320,7 +327,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       {choices && (
         <div
           data-testid="arena-levelup-modal"
-          className="fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs sm:p-4"
+          className="fixed inset-0 z-30 flex items-center justify-center bg-black/82 p-3 sm:p-4"
         >
           <div className="w-full max-w-xl border-2 border-amber-400/75 bg-[#16120e] p-4 shadow-[0_0_50px_rgba(245,158,11,0.22)] sm:p-5">
             <div className="text-center">
