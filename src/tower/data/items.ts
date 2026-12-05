@@ -294,7 +294,7 @@ export const ALTAR_UPGRADES: AltarUpgradeDef[] = [
     descKo: '경험치 획득량 영구 증가',
     descEn: 'Permanently increases EXP Gain',
     stat: 'expGain',
-    perLevel: 10,
+    perLevel: 5,
     isPercent: true,
     maxLevel: 20,
     baseCost: 80,

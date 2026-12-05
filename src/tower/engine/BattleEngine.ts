@@ -37,8 +37,10 @@ const HERO_LEVEL_EXP = [
 ];
 
 function getHeroExpToNext(lv: number): number {
-  if (lv <= HERO_LEVEL_EXP.length) return HERO_LEVEL_EXP[Math.max(0, lv - 1)];
-  return 1654 + (lv - HERO_LEVEL_EXP.length) * 34;
+  const raw =
+    lv <= HERO_LEVEL_EXP.length ? HERO_LEVEL_EXP[Math.max(0, lv - 1)] : 1654 + (lv - HERO_LEVEL_EXP.length) * 34;
+  // Scale original HeroLevel_v1.3 ratios for compressed 65-105s runs so early levels don't snowball in 10s
+  return Math.round(raw * 2.5);
 }
 
 /** Authentic Unity MonsterTable_v5.7 expRate per monster ID */
@@ -320,7 +322,7 @@ export class BattleEngine {
   private mp = 100;
   private maxMp = 100;
   private xp = 0;
-  private xpToNext = HERO_LEVEL_EXP[0];
+  private xpToNext = getHeroExpToNext(1);
   private level = 1;
   private invulnTimer = 0;
   private dashTimer = 0;
@@ -370,9 +372,9 @@ export class BattleEngine {
   private zones: GroundZone[] = [];
   private vfx: VisualEffect[] = [];
   private drops: DropEntity[] = [];
-  private spawnTimer = 0.2;
-  private eliteTimer = 10.5;
-  private surgeTimer = 16;
+  private spawnTimer = 0.9;
+  private eliteTimer = 14.0;
+  private surgeTimer = 20;
   private surgeBreatherTimer = 0;
   private bossSpawned = false;
   private bossEnraged = false;
@@ -445,8 +447,8 @@ export class BattleEngine {
 
     this.showBanner(lang === 'ko' ? `${floor.nameKo} 진입!` : `Entered ${floor.nameEn}!`, 2.6);
     this.preloadSprites();
-    for (let i = 0; i < 6; i++) {
-      this.spawnEnemy(false, (i * Math.PI * 2) / 6);
+    for (let i = 0; i < 3; i++) {
+      this.spawnEnemy(false, (i * Math.PI * 2) / 3);
     }
   }
 
@@ -1019,11 +1021,19 @@ export class BattleEngine {
           : 145;
     const progress = Math.min(1, this.elapsedSec / this.floor.durationSec);
     if (this.spawnTimer <= 0 && this.enemies.length < maxEnemies) {
-      const batch = this.bossSpawned ? 2 : 3 + Math.floor(progress * 4);
+      const batch = this.bossSpawned
+        ? 2
+        : progress < 0.25
+          ? 1 + Math.floor(progress * 8)
+          : 3 + Math.floor((progress - 0.25) * 5.3);
       for (let i = 0; i < batch && this.enemies.length < maxEnemies; i++) {
         this.spawnEnemy(!this.bossSpawned && Math.random() < 0.04);
       }
-      const baseDelay = this.bossSpawned ? 1.65 : Math.max(0.28, 0.72 - progress * 0.4);
+      const baseDelay = this.bossSpawned
+        ? 1.65
+        : progress < 0.25
+          ? 1.25 - progress * 2.0
+          : Math.max(0.28, 0.75 - (progress - 0.25) * 0.62);
       this.spawnTimer = this.surgeBreatherTimer > 0 && !this.bossSpawned ? baseDelay * 2.2 : baseDelay;
     }
 
@@ -2403,7 +2413,8 @@ export class BattleEngine {
       if (dist < 22) {
         this.drops.splice(i, 1);
         if (d.kind === 'xp') {
-          this.xp += d.value * (1 + eff.expGain / 100);
+          const cappedExpGain = Math.min(150, eff.expGain);
+          this.xp += d.value * (1 + cappedExpGain / 100);
           towerAudio.playSfx('ExpPickup', 70);
           if (this.xp >= this.xpToNext) {
             this.triggerLevelUp();
