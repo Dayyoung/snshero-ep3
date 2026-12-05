@@ -27,15 +27,43 @@ export interface ActiveSkillInstance {
 /** Ranged monster archetype set hoisted out of hot enemy loop to eliminate per-frame allocations */
 const RANGED_CASTER_KEYS = new Set(['mon_401', 'mon_402', 'mon_404', 'mon_406']);
 
-/** Authentic Unity HeroLevel_v1.3 XP thresholds per level */
+/** Authentic Unity HeroLevel_v1.3 XP thresholds per level (Lv.1..98 exact table) */
 const HERO_LEVEL_EXP = [
-  5, 6, 7, 9, 11, 13, 16, 19, 22, 26, 30, 34, 39, 44, 49, 55, 61, 67, 74, 81, 88, 96, 104, 112,
+  5, 6, 7, 9, 11, 13, 16, 19, 22, 26, 30, 34, 39, 44, 49, 55, 61, 67, 74, 81,
+  88, 96, 104, 112, 121, 130, 139, 149, 159, 169, 180, 191, 202, 214, 226, 238, 251, 264, 277, 291,
+  305, 319, 334, 349, 364, 380, 396, 412, 429, 446, 463, 481, 499, 517, 536, 555, 574, 594, 614, 634,
+  655, 676, 697, 719, 741, 763, 786, 809, 832, 856, 880, 904, 929, 954, 979, 1005, 1031, 1057, 1084, 1111,
+  1138, 1166, 1194, 1222, 1251, 1280, 1309, 1339, 1369, 1399, 1430, 1461, 1492, 1524, 1556, 1588, 1621, 1654,
 ];
 
 function getHeroExpToNext(lv: number): number {
   if (lv <= HERO_LEVEL_EXP.length) return HERO_LEVEL_EXP[Math.max(0, lv - 1)];
-  return Math.round(4 + 0.19 * lv * lv);
+  return 1654 + (lv - HERO_LEVEL_EXP.length) * 34;
 }
+
+/** Authentic Unity MonsterTable_v5.7 expRate per monster ID */
+const MONSTER_EXP_RATE: Record<string, number> = {
+  mon_102: 1.0,
+  mon_104: 1.0,
+  mon_202: 1.0,
+  mon_302: 1.5,
+  mon_304: 1.0,
+  mon_306: 1.75,
+  mon_308: 1.0,
+  mon_310: 1.0,
+  mon_314: 1.0,
+  mon_317: 1.75,
+  mon_318: 1.0,
+  mon_401: 1.0,
+  mon_402: 1.0,
+  mon_404: 1.0,
+  mon_406: 1.0,
+  mon_502: 1.75,
+  mon_602: 1.0,
+  mon_702: 1.0,
+  mon_802: 2.0,
+  mon_902: 2.75,
+};
 
 /** Authentic Unity world-unit heights measured from original TowerOfBabel prefabs (~51px/unit vs 78px Hero) */
 const MONSTER_UNITY_HEIGHT: Record<string, number> = {
@@ -1232,18 +1260,31 @@ export class BattleEngine {
       });
     }
 
-    // XP gem (merge excess gems when drops >= cap with zero XP loss)
-    const dropCap = this.perfTier === 'low' ? 52 : this.isMobile ? 68 : 95;
-    if (this.drops.length >= dropCap) {
-      let existingXp: DropEntity | undefined;
-      for (let i = 0; i < this.drops.length; i++) {
-        if (this.drops[i].kind === 'xp') {
-          existingXp = this.drops[i];
-          break;
+    // XP gem (authentic MonsterTable_v5.7 expRate; merge excess gems when drops >= cap with zero XP loss)
+    if (e.xpValue > 0) {
+      const dropCap = this.perfTier === 'low' ? 52 : this.isMobile ? 68 : 95;
+      if (this.drops.length >= dropCap) {
+        let existingXp: DropEntity | undefined;
+        for (let i = 0; i < this.drops.length; i++) {
+          if (this.drops[i].kind === 'xp') {
+            existingXp = this.drops[i];
+            break;
+          }
         }
-      }
-      if (existingXp) {
-        existingXp.value += e.xpValue;
+        if (existingXp) {
+          existingXp.value += e.xpValue;
+        } else {
+          this.drops.push({
+            id: this.nextId++,
+            x: e.x,
+            y: e.y,
+            kind: 'xp',
+            value: e.xpValue,
+            color: e.isElite ? '#facc15' : '#38bdf8',
+            life: 45,
+            bobPhase: Math.random() * 6,
+          });
+        }
       } else {
         this.drops.push({
           id: this.nextId++,
@@ -1256,17 +1297,6 @@ export class BattleEngine {
           bobPhase: Math.random() * 6,
         });
       }
-    } else {
-      this.drops.push({
-        id: this.nextId++,
-        x: e.x,
-        y: e.y,
-        kind: 'xp',
-        value: e.xpValue,
-        color: e.isElite ? '#facc15' : '#38bdf8',
-        life: 45,
-        bobPhase: Math.random() * 6,
-      });
     }
 
     // Gold coin
@@ -1752,7 +1782,7 @@ export class BattleEngine {
       bossPatternTimer: 3,
       attackAnimTimer: 0,
       visualHeight,
-      xpValue: isElite ? 16 : 3,
+      xpValue: isElite ? 5.0 : (MONSTER_EXP_RATE[spriteKey] ?? 1.0),
     });
   }
 
@@ -1793,7 +1823,7 @@ export class BattleEngine {
       bossPatternTimer: 2.6,
       attackAnimTimer: 0,
       visualHeight,
-      xpValue: 120,
+      xpValue: 0,
     });
 
     const bossSfxMap: Record<string, 'BossSFX_HellBlossomAppearance' | 'BossSFX_DoomThunderAppear' | 'BossSFX_SkullKingAttack'> = {
@@ -2335,7 +2365,23 @@ export class BattleEngine {
     }
   }
 
+  private triggerLevelUp(): void {
+    this.xp -= this.xpToNext;
+    this.level += 1;
+    this.xpToNext = getHeroExpToNext(this.level);
+    towerAudio.playSfx('SkillUp', 0);
+    this.paused = true;
+    this.emitHud();
+    this.callbacks.onLevelUpChoices(this.rollSkillChoices(), this.rerollsLeft, this.banishesLeft, this.blessesLeft);
+  }
+
   private updateDrops(dt: number, eff: ComputedHeroStats) {
+    // Handle any carried-over XP threshold one level at a time without multi-jump in a single frame
+    if (this.xp >= this.xpToNext) {
+      this.triggerLevelUp();
+      return;
+    }
+
     const magnet = eff.pickupRange;
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i];
@@ -2355,16 +2401,13 @@ export class BattleEngine {
         d.y += (dy / Math.max(1, dist)) * pullSpeed * dt;
       }
       if (dist < 22) {
+        this.drops.splice(i, 1);
         if (d.kind === 'xp') {
-          this.xp += Math.round(d.value * (1 + eff.expGain / 100));
+          this.xp += d.value * (1 + eff.expGain / 100);
           towerAudio.playSfx('ExpPickup', 70);
           if (this.xp >= this.xpToNext) {
-            this.xp -= this.xpToNext;
-            this.level += 1;
-            this.xpToNext = getHeroExpToNext(this.level);
-            towerAudio.playSfx('SkillUp', 0);
-            this.paused = true;
-            this.callbacks.onLevelUpChoices(this.rollSkillChoices(), this.rerollsLeft, this.banishesLeft, this.blessesLeft);
+            this.triggerLevelUp();
+            return;
           }
         } else if (d.kind === 'gold') {
           this.goldEarned += Math.round(d.value * (1 + eff.goldGain / 100));
@@ -2378,7 +2421,6 @@ export class BattleEngine {
           this.runesDropped.push(d.rune);
           towerAudio.playSfx('RuneDrop', 60);
         }
-        this.drops.splice(i, 1);
       }
     }
   }
@@ -2439,7 +2481,7 @@ export class BattleEngine {
       maxHp: Math.round(this.maxHp),
       mp: Math.round(this.mp),
       maxMp: Math.round(this.maxMp),
-      xp: this.xp,
+      xp: Math.floor(this.xp),
       xpToNext: this.xpToNext,
       level: this.level,
       elapsedSec: Math.min(this.elapsedSec, this.floor.durationSec),
@@ -2738,15 +2780,15 @@ export class BattleEngine {
       ctx.fill();
 
       if (d.kind === 'xp') {
-        const xpImg = d.value >= 20 ? expLargeImg : d.value >= 8 ? expMedImg : expSmallImg;
-        if (d.value >= 20) {
+        const xpImg = d.value >= 5 ? expLargeImg : d.value >= 1.75 ? expMedImg : expSmallImg;
+        if (d.value >= 5) {
           ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
           ctx.beginPath();
           ctx.arc(d.x, d.y + bob, 13, 0, Math.PI * 2);
           ctx.fill();
         }
         if (xpImg && xpImg.width > 0) {
-          const dw = d.value >= 20 ? 21 : d.value >= 8 ? 18 : 15;
+          const dw = d.value >= 5 ? 21 : d.value >= 1.75 ? 18 : 15;
           const dh = Math.round(dw * (4 / 3));
           ctx.drawImage(xpImg.img, d.x - dw / 2, d.y - dh / 2 + bob, dw, dh);
         } else {
