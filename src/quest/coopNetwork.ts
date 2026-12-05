@@ -1,5 +1,5 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabaseClient';
-import type { ArmorKind, CoopTransportState, Orientation, WeaponKind } from './types';
+import type { ArmorKind, CoopTransportState, Orientation, QuestHeroId, WeaponKind } from './types';
 
 export interface CoopPeerState {
   peerId: string;
@@ -112,6 +112,18 @@ type CoopWirePacket =
       winnerName: string;
       loserPeerId: string;
       loserName: string;
+    }
+  | {
+      pktId: string;
+      type: 'RANK_UPDATE';
+      senderId: string;
+      stageId: number;
+      episode: number;
+      playerName: string;
+      heroId: QuestHeroId;
+      score: number;
+      level: number;
+      clearedAt: number;
     };
 
 type WorkerOutMessage =
@@ -459,6 +471,15 @@ export interface QuestCoopHandlers {
   onPkDecline?: (duelId: string, declinerPeerId: string, declinerName: string, reason: 'manual' | 'timeout' | 'busy') => void;
   onPkHit?: (duelId: string, attackerPeerId: string, damage: number, attackerName: string) => void;
   onPkFinish?: (duelId: string, winnerPeerId: string, winnerName: string, loserPeerId: string, loserName: string) => void;
+  onRankUpdate?: (entry: {
+    senderId: string;
+    episode: number;
+    playerName: string;
+    heroId: QuestHeroId;
+    score: number;
+    level: number;
+    clearedAt: number;
+  }) => void;
   onTransportChange: (state: CoopTransportState) => void;
 }
 
@@ -1051,6 +1072,29 @@ export class QuestCoopNetwork {
     });
   }
 
+  public sendRankUpdate(
+    episode: number,
+    playerName: string,
+    heroId: QuestHeroId,
+    score: number,
+    level: number,
+    clearedAt = Date.now(),
+  ): void {
+    const stageId = this.currentStageId ?? episode;
+    this.sendPacket({
+      pktId: makeId('qpkt'),
+      type: 'RANK_UPDATE',
+      senderId: this.peerId,
+      stageId,
+      episode,
+      playerName,
+      heroId,
+      score,
+      level,
+      clearedAt,
+    });
+  }
+
   private sendPacket(pkt: CoopWirePacket, droppable = false): void {
     this.markSeen(pkt.pktId);
     if (this.bc) {
@@ -1161,6 +1205,16 @@ export class QuestCoopNetwork {
           pkt.loserPeerId,
           pkt.loserName,
         );
+      } else if (pkt.type === 'RANK_UPDATE') {
+        this.handlers.onRankUpdate?.({
+          senderId: pkt.senderId,
+          episode: pkt.episode,
+          playerName: pkt.playerName,
+          heroId: pkt.heroId,
+          score: pkt.score,
+          level: pkt.level,
+          clearedAt: pkt.clearedAt,
+        });
       }
     }
 

@@ -13,6 +13,93 @@ export type ZoneId =
 
 export type CompanionId = 'celia' | 'ignis' | 'grimli';
 
+export type QuestHeroId = 'kadan' | 'celia' | 'ignis' | 'grimli';
+
+export type EquipSlot =
+  | 'weapon'
+  | 'offhand'
+  | 'helmet'
+  | 'armor'
+  | 'gloves'
+  | 'boots'
+  | 'ring'
+  | 'amulet';
+
+export type ItemRarity = 'common' | 'magic' | 'rare' | 'legendary';
+
+export type QuestRuneId = 'ember' | 'frost' | 'star' | 'gale' | 'blood' | 'aegis' | 'abyss';
+
+export type QuestStatKey =
+  | 'maxHp'
+  | 'maxMp'
+  | 'attackPower'
+  | 'attackSpeed'
+  | 'critChance'
+  | 'critDamage'
+  | 'moveSpeed'
+  | 'armor'
+  | 'hpRegen'
+  | 'mpRegen'
+  | 'goldGain'
+  | 'expGain'
+  | 'magicFind'
+  | 'cooldownReduction'
+  | 'lifesteal';
+
+export interface QuestItemAffix {
+  stat: QuestStatKey;
+  value: number;
+  isPercent?: boolean;
+}
+
+export interface QuestEquipItem {
+  uid: string;
+  baseId: string;
+  slot: EquipSlot;
+  rarity: ItemRarity;
+  level: number;
+  enhanceLevel: number;
+  nameKo: string;
+  nameEn: string;
+  iconUrl: string;
+  baseStat: QuestItemAffix;
+  affixes: QuestItemAffix[];
+  sockets: number;
+  socketedRunes: QuestRuneId[];
+  sellValue: number;
+}
+
+export type WorldMode = 'field' | 'elwin_hub' | 'tavern_interior';
+
+export type ElwinFacilityId =
+  | 'bank'
+  | 'armory'
+  | 'altar'
+  | 'shop'
+  | 'tavern'
+  | 'infinite_tower'
+  | 'ranking_tower';
+
+export type TavernNpcAction = 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
+
+export interface ArenaLaunchRequest {
+  mode: 'episode' | 'infinite_tower';
+  episode: number;
+  towerFloor?: number;
+}
+
+export interface LiveRankEntry {
+  id: string;
+  episode: number;
+  playerName: string;
+  heroId: QuestHeroId;
+  score: number;
+  level: number;
+  clearedAt: number;
+  isSeed?: boolean;
+  isSelf?: boolean;
+}
+
 export type WeaponKind =
   | 'sword1'
   | 'sword2'
@@ -502,6 +589,22 @@ export interface QuestSaveData {
   reincarnation?: number;
   level?: number;
   xp?: number;
+  // Elwin Hub, RPG Inventory, Skills & Arena extensions
+  gold?: number;
+  bankGold?: number;
+  dust?: number;
+  selectedHero?: QuestHeroId;
+  heroTraits?: Record<string, number>;
+  altarLevels?: Record<string, number>;
+  equipped?: Partial<Record<EquipSlot, QuestEquipItem>>;
+  inventory?: QuestEquipItem[];
+  runes?: Record<QuestRuneId, number>;
+  hpPotions?: number;
+  mpPotions?: number;
+  activeSkills?: Record<string, number>;
+  passiveSkills?: Record<string, number>;
+  highestInfiniteFloor?: number;
+  droppedGoldPile?: { x: number; y: number; amount: number; regionId?: number } | null;
   updatedAt: number;
 }
 
@@ -649,6 +752,32 @@ export interface HudSnapshot {
   incomingPkChallenge: IncomingPkChallenge | null;
   activePkDuel: ActivePkDuel | null;
   chatMessages: QuestChatMessage[];
+  // Elwin Hub, RPG HUD, Inventory & Arena extensions
+  worldMode: WorldMode;
+  elwinHubUnlocked: boolean;
+  portalActive: boolean;
+  activeHeroId: QuestHeroId;
+  activeHeroName: string;
+  mp: number;
+  maxMp: number;
+  gold: number;
+  bankGold: number;
+  dust: number;
+  hpPotions: number;
+  mpPotions: number;
+  dashCooldownPct: number;
+  activeSkills: Record<string, number>;
+  passiveSkills: Record<string, number>;
+  skillCooldowns: Record<string, number>;
+  equipped: Partial<Record<EquipSlot, QuestEquipItem>>;
+  inventory: QuestEquipItem[];
+  runes: Record<QuestRuneId, number>;
+  heroTraits: Record<string, number>;
+  altarLevels: Record<string, number>;
+  highestInfiniteFloor: number;
+  droppedGoldOnDeath: number;
+  pendingFacilityModal: ElwinFacilityId | null;
+  pendingArenaRequest: ArenaLaunchRequest | null;
 }
 
 export interface OnlinePeerSummary {

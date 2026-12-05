@@ -2,6 +2,26 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-06 07:11 KST] [SNSHero 퀘스트 (/quest.html) 엘윈 기지마을 허브 · UI/HUD · 보스 아레나 전투 및 /game 연계 전면 개편]
+- **작업 내용**:
+  1. **엘윈 기지마을 허브(7개 시설 + 웹툰 NPC) & 직접 입장 가능한 선술집 실내 맵 (`src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/quest/components/ElwinFacilityModals.tsx`)**:
+     - EP 1 클리어 시 엘윈 기지마을을 해금하고, 상단 디아블로 스타일 포털 토글 버튼(푸른 마을 포털 ↔ 붉은 전장 귀환 포털)으로 마을과 전장을 자유롭게 왕복할 수 있도록 구현.
+     - 7대 시설(은행-엘윈, 무기고-가웨인: 카단/셀리아/이그니스/그림리 전환 및 SNSHero 직업 특성 강화, 제단-티타니아, 상점/대장간-아이언포지, 선술집-발리안, 무한의탑-간다르: 40화 1회 클리어 시 해금, 실시간 랭킹탑-아이올로스)을 구축하고, 사망 시 미예치 골드 드랍 및 은행 예치 보호 시스템을 적용.
+     - 선술집 문으로 직접 걸어 들어가는 실내 타일맵(`tavern_interior`)과 6명의 웹툰 영웅 NPC(알렉산다르-랭킹대전, 워커-보가트 도박장, 아일라-팩구매, 이셀라-의뢰일지, 말푸온-내 카드첩, 길가메시-골드구매)를 배치하여 `/game.html?...&from=quest`와 양방향 연동.
+  2. **`/game` 스토리 모드 삭제 및 선술집 복귀 브리지 (`src/hearthstone/screens/BoxHubScreen.tsx`, `src/hearthstone/HearthstoneApp.tsx`)**:
+     - `/game` 메인 허브에서 기존 스토리 모드(`hub-mode-story`, 첫 방문 강제 가이드)를 제거하고, `?mode=quests` 직접 진입 및 `?from=quest` 기반 `← 엘윈 선술집 복귀`(`/quest.html?return=tavern`) 버튼을 추가.
+  3. **우측 상단 햄버거 메뉴(인벤토리 장비/룬·정렬·일괄분해) & 하단 `/tower` 스타일 HUD (`src/quest/components/InventoryModal.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/QuestApp.tsx`, `src/quest/rpgData.ts`)**:
+     - 우측 상단 메뉴를 `AUTO`, `포털`, `햄버거 메뉴(☰)`로 정리하고, 8부위 장착 슬롯·정렬(전투력/등급/레벨/부위)·일괄분해(일반/마법↓/희귀↓)·강화·SNSHero 룬/룬워드 소켓 인벤토리를 통합.
+     - 하단 HUD를 좌측 원형 HP 오브, 우측 원형 MP 오브, 중앙 액티브 스킬 1~4·HP/MP 물약·대시·경험치/골드 바로 개편.
+  4. **필드 몹 드랍 공평화 · 동적 사망 캐릭터명 · 레벨업 3스킬 선택 · 회오리 보스 전환 → 40화 아레나 전투 & WebSocket 실시간 랭킹 (`src/quest/arenaEngine.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/WhirlwindTransitionOverlay.tsx`, `src/quest/rankingStore.ts`, `src/quest/coopNetwork.ts`, `src/quest/i18n.ts`)**:
+     - 사망 팝업에 `"카단이 쓰러졌습니다"` 대신 실제 조작 캐릭터명(`알렉산다르`/`헤르쿨`/`가웨인`/`카단`/`셀리아`/`이그니스`/`그림리`)을 동적으로 표기.
+     - 필드 일반·배회 몬스터도 장비·룬·물약·골드를 드랍하도록 통합하고, 레벨업 시 SNSHero 액티브/패시브 스킬 3지선다 선택을 적용.
+     - 기존 2웨이브 필드 클리어 루프를 제거하고 필드 보스 조우 시 파이널판타지 스타일 회오리 전환 → SNSHero 자체 에셋 전용 40화 아레나 전투(타이머 종료 시 보스 등장·격파 시 클리어)로 진입하며, `RANK_UPDATE` WebSocket 브로드캐스트 + 로컬 저장으로 실시간 랭킹탑을 동기화(`/tower` 이미지·사운드 리소스 0건 재사용 준수).
+- **검증 및 테스트**:
+  - `/tower` 에셋·코드 미사용 감사(`grep -rn "tower-assets\|from '.*tower"`): 매치 `0`건 통과.
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): 동적 사망 캐릭터명·골드 드랍, 회오리 전환→아레나 보스 격파→EP 1 클리어 및 엘윈 기지마을 해금, 포털 왕복, 7대 시설 및 선술집 실내 맵, 햄버거 메뉴 인벤토리(정렬·일괄분해·룬), `/game` 스토리 모드 제거 및 선술집 복귀까지 전 항목 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-05 16:14 KST] [SNSHero 퀘스트 (/quest.html) 순례자 헤르쿨 4×2 스프라이트 적용 및 동행 캐릭터 이름표 비표시]
 - **작업 내용**:
   1. **순례자 헤르쿨 4×2 걷기·대기·성검 참격 스프라이트 시트 제작 (`public/quest-assets/webtoon/sheets/hercul_spar.webp`, `actors/hercul_spar.webp`, `sheets-meta.json`)**:

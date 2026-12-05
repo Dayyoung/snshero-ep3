@@ -2,6 +2,16 @@ import { QUEST_ART_SCALE, type LoadedQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import {
+  ELWIN_HUB_DECOR_TREES,
+  ELWIN_HUB_FACILITIES,
+  ELWIN_HUB_SIZE,
+  TAVERN_INTERIOR_SIZE,
+  TAVERN_NPCS,
+  type TavernNpcDef,
+  isElwinHubTileWalkable,
+  isTavernTileWalkable,
+} from './elwinHubData';
+import {
   ARMOR_RANKS,
   ENTITY_ID_TO_ITEM,
   ITEM_LABELS,
@@ -20,9 +30,24 @@ import {
 } from './gameData';
 import { getQuestStrings } from './i18n';
 import { findGridPath } from './pathfinding';
+import { computeArenaScore, recordEpisodeRankEntry } from './rankingStore';
+import {
+  ELWIN_ALTAR_UPGRADES,
+  type EquipSortMode,
+  QUEST_ACTIVE_SKILLS,
+  QUEST_PASSIVE_SKILLS,
+  bulkDismantleEquipment,
+  computeHeroTotalStats,
+  getQuestHeroDef,
+  pickLevelUpSkillChoices,
+  rollEquipmentDrop,
+  rollRuneDrop,
+  sortEquipment,
+} from './rpgData';
 import { createDefaultSave, loadQuestSave, writeQuestSave } from './storage';
 import {
   CHRONICLE_UNLOCK_MAP,
+  PORTRAITS,
   RELIC_BY_CODE,
   type RelicBonusTotals,
   STORY_CHRONICLES,
@@ -33,6 +58,7 @@ import {
 import { getBossPhaseDialogue } from './storyNarrative';
 import type {
   ActiveSkillVfx,
+  ArenaLaunchRequest,
   ArmorKind,
   BossCutinBanner,
   CharacterActor,
@@ -42,6 +68,8 @@ import type {
   CompanionActor,
   CompanionId,
   CoopTransportState,
+  ElwinFacilityId,
+  EquipSlot,
   FloatingText,
   GroundItem,
   HudSnapshot,
@@ -50,13 +78,17 @@ import type {
   Orientation,
   PlayerBlessings,
   QuestChatMessage,
+  QuestEquipItem,
+  QuestHeroId,
   QuestLang,
+  QuestRuneId,
   QuestSaveData,
   SpeechBubble,
   StageClearBanner,
   StoryStageDef,
   WeaponKind,
   WorldGateDef,
+  WorldMode,
   WorldRegionDef,
   ZoneId,
 } from './types';
@@ -146,11 +178,28 @@ export class BrowserQuestEngine {
 
   private width: number;
   private height: number;
+  private readonly worldWidth: number;
+  private readonly worldHeight: number;
   private collisionGrid: Uint8Array;
   private gateBlockedSet = new Set<number>();
   private highSet: Set<number>;
   private blackLavaSet: Set<number>;
   private tintedCache = new Map<string, HTMLCanvasElement>();
+
+  // Elwin Hub, Tavern Interior, Portal, RPG Stats & Arena State
+  private worldMode: WorldMode = 'field';
+  private savedFieldReturn: { x: number; y: number; stage: number } | null = null;
+  private portalVisual: { x: number; y: number; color: 'blue' | 'crimson'; createdAt: number } | null = null;
+  private pendingFacilityModal: ElwinFacilityId | null = null;
+  private pendingArenaRequest: ArenaLaunchRequest | null = null;
+  private pendingTavernAction: TavernNpcDef | null = null;
+  private onTavernNpcCallback?: (npc: TavernNpcDef) => void;
+  private droppedGoldOnDeath = 0;
+  private mp = 90;
+  private maxMp = 90;
+  private skillCooldowns: Record<string, number> = {};
+  private lastDashAt = 0;
+  private lastArenaTriggerAt = 0;
 
   private player: CharacterActor;
   private companions: CompanionActor[] = [];
@@ -242,6 +291,7 @@ export class BrowserQuestEngine {
   private pendingLootTargetId: string | null = null;
   private pendingChestTargetId: string | null = null;
   private pendingNpcTargetId: string | null = null;
+  private pendingFacilityTargetId: ElwinFacilityId | null = null;
   private tapMarker: { x: number; y: number; expiresAt: number } | null = null;
   private playerInCombatUntil = 0;
 
@@ -267,9 +317,11 @@ export class BrowserQuestEngine {
     this.onHudUpdate = onHudUpdate;
 
     const w = assets.world;
+    this.worldWidth = w.width;
+    this.worldHeight = w.height;
     this.width = w.width;
     this.height = w.height;
-    this.collisionGrid = new Uint8Array(this.width * this.height);
+    this.collisionGrid = new Uint8Array(this.worldWidth * this.worldHeight);
     this.highSet = new Set(w.high);
     this.blackLavaSet = new Set(w.blackLavaCells || []);
 
@@ -293,6 +345,9 @@ export class BrowserQuestEngine {
     this.refreshGateCollisions();
 
     const armorLevel = getArmorLevel(this.save.armor);
+    const computedStats = computeHeroTotalStats(this.save);
+    this.maxMp = computedStats.maxMp;
+    this.mp = this.maxMp;
     const maxHp = this.computePlayerMaxHp(armorLevel);
 
     this.currentStageDef = getStoryStage(this.save.currentStage);
@@ -364,6 +419,19 @@ export class BrowserQuestEngine {
         this.handlePkHit(duelId, attackerPeerId, damage, attackerName),
       onPkFinish: (duelId, winnerPeerId, winnerName, loserPeerId, loserName) =>
         this.handlePkFinish(duelId, winnerPeerId, winnerName, loserPeerId, loserName),
+      onRankUpdate: (entry) => {
+        recordEpisodeRankEntry({
+          id: `ws_${entry.senderId}_${entry.episode}_${entry.clearedAt}`,
+          episode: entry.episode,
+          playerName: entry.playerName,
+          heroId: entry.heroId,
+          score: entry.score,
+          level: entry.level,
+          clearedAt: entry.clearedAt,
+          isSelf: false,
+        });
+        this.emitHud();
+      },
       onTransportChange: (state) => {
         this.coopTransport = state;
         if (state === 'LIVE_GLOBAL' && this.started && this.player) {
@@ -408,19 +476,23 @@ export class BrowserQuestEngine {
   }
 
   private computePlayerAttackBonus(): number {
-    const lvlBonus = Math.floor((Math.max(1, this.save.level || 1) - 1) * 2.2);
-    const reincBonus = (this.save.reincarnation || 0) * 5;
-    return this.relicBonuses.atkBonus + lvlBonus + reincBonus;
+    const stats = computeHeroTotalStats(this.save);
+    const lvlBonus = Math.floor((Math.max(1, this.save.level || 1) - 1) * 1.5);
+    const gearAtkBonus = Math.max(0, Math.round((stats.attackPower - 24) * 0.45));
+    return this.relicBonuses.atkBonus + lvlBonus + gearAtkBonus;
   }
 
   private computePlayerMaxHp(armorLevel: number): number {
-    const lvlHp = (Math.max(1, this.save.level || 1) - 1) * 12;
-    const reincHp = (this.save.reincarnation || 0) * 20;
-    return calcMaxHp(armorLevel) + (this.save.blessings?.bonusMaxHp || 0) + this.relicBonuses.hpBonus + lvlHp + reincHp;
+    const stats = computeHeroTotalStats(this.save);
+    this.maxMp = stats.maxMp;
+    this.mp = Math.min(this.maxMp, this.mp);
+    return Math.max(80, Math.round(stats.maxHp + armorLevel * 12));
   }
 
   private grantXp(amount: number, now: number): void {
-    const gain = Math.max(1, Math.round(amount));
+    const stats = computeHeroTotalStats(this.save);
+    const expMult = 1 + stats.expGain / 100;
+    const gain = Math.max(1, Math.round(amount * expMult));
     this.save.xp = (this.save.xp || 0) + gain;
     this.save.level = Math.max(1, this.save.level || 1);
     let leveledUp = false;
@@ -432,6 +504,7 @@ export class BrowserQuestEngine {
     if (leveledUp) {
       this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.round(this.player.maxHp * 0.35));
+      this.mp = Math.min(this.maxMp, this.mp + Math.round(this.maxMp * 0.4));
       this.save.hp = this.player.hp;
       this.audio.play('achievement');
       this.pushFloatingText(
@@ -441,11 +514,15 @@ export class BrowserQuestEngine {
         '#fde047',
         now,
       );
+      const heroDisplayName = this.getActiveHeroDisplayName();
       this.showToast(
         this.lang === 'ko'
-          ? `카단 레벨 업! Lv.${this.save.level} (공격·체력 상승)`
-          : `Kadan Level Up! Lv.${this.save.level} (ATK & HP Up)`,
+          ? `${heroDisplayName} 레벨 업! Lv.${this.save.level}`
+          : `${heroDisplayName} Level Up! Lv.${this.save.level}`,
       );
+      if (this.worldMode === 'field' && !this.activeChoice && !this.pendingArenaRequest) {
+        this.openSkillChoice();
+      }
     }
   }
 
@@ -482,8 +559,10 @@ export class BrowserQuestEngine {
   }
 
   public isWalkable(x: number, y: number): boolean {
-    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
-    const idx = y * this.width + x;
+    if (this.worldMode === 'elwin_hub') return isElwinHubTileWalkable(x, y);
+    if (this.worldMode === 'tavern_interior') return isTavernTileWalkable(x, y);
+    if (x < 0 || y < 0 || x >= this.worldWidth || y >= this.worldHeight) return false;
+    const idx = y * this.worldWidth + x;
     return this.collisionGrid[idx] === 0 && !this.gateBlockedSet.has(idx);
   }
 
@@ -955,22 +1034,35 @@ export class BrowserQuestEngine {
   // Stage / Quest Initialization & Wave Spawning (Open-World Non-Isolated)
   // =========================================================================
 
+  private getActiveHeroDisplayName(): string {
+    return this.getPlayerDisplayNameForStage(this.currentStageDef?.episode ?? this.save.currentStage ?? 1);
+  }
+
   private getPlayerArtForStage(episode: number): string | undefined {
     if (episode === 1) return 'aleksandar';
     if (episode === 2) return 'hercul_spar';
     if (episode === 3) return 'gawain';
-    return undefined;
+    const heroDef = getQuestHeroDef(this.save.selectedHero || 'kadan');
+    return heroDef.spriteOverride;
   }
 
   private getPlayerDisplayNameForStage(episode: number): string {
     if (episode === 1) return this.lang === 'ko' ? '알렉산다르' : 'Aleksandar';
     if (episode === 2) return this.lang === 'ko' ? '헤르쿨' : 'Hercul';
     if (episode === 3) return this.lang === 'ko' ? '가웨인' : 'Gawain';
+    const heroId = this.save.selectedHero || 'kadan';
+    if (heroId !== 'kadan') {
+      const heroDef = getQuestHeroDef(heroId);
+      return this.lang === 'ko' ? heroDef.nameKo : heroDef.nameEn;
+    }
     return this.save.playerName || (this.lang === 'ko' ? '카단' : 'Kadan');
   }
 
   public loadStage(episode: number, persist = true, teleportPlayer = true): void {
     const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+    this.worldMode = 'field';
+    this.width = this.worldWidth;
+    this.height = this.worldHeight;
     const stage = getStoryStage(safeEp);
     this.currentStageDef = stage;
     this.save.currentStage = safeEp;
@@ -1067,7 +1159,9 @@ export class BrowserQuestEngine {
     });
 
     this.updateCurrentRegion();
-    this.spawnWave(0);
+    // Spawn the Episode Boss wave directly on the field (removed 2-wave field loop)
+    const bossWaveIdx = Math.max(0, stage.waves.length - 1);
+    this.spawnWave(bossWaveIdx);
     this.spawnStageAiPlayers(stage);
     this.followAllyId = null;
 
@@ -1887,7 +1981,11 @@ export class BrowserQuestEngine {
     this.audio.unlock();
 
     if (choice.kind === 'blessing') {
-      this.applyBlessingChoice(optionId, now);
+      if (optionId.startsWith('active:') || optionId.startsWith('passive:')) {
+        this.applySkillChoice(optionId, now);
+      } else {
+        this.applyBlessingChoice(optionId, now);
+      }
       this.activeChoice = null;
       this.persistSave(true);
       this.emitHud();
@@ -1964,7 +2062,7 @@ export class BrowserQuestEngine {
 
   public triggerBlessingChoiceForTest(): void {
     if (!this.started) this.startGame();
-    this.openBlessingChoice();
+    this.openSkillChoice();
   }
 
   public triggerNpcDialogForTest(): void {
@@ -2007,6 +2105,64 @@ export class BrowserQuestEngine {
         this.handleDeath(m, true, now);
       }
     }
+  }
+
+  private openSkillChoice(): void {
+    this.save.blessingLevel = (this.save.blessingLevel || 0) + 1;
+    const activeSkills = this.save.activeSkills || { skill_star_slash: 1 };
+    const passiveSkills = this.save.passiveSkills || {};
+    const options = pickLevelUpSkillChoices(activeSkills, passiveSkills, 3);
+    if (options.length === 0) {
+      this.openBlessingChoice();
+      return;
+    }
+    this.player.path = [];
+    this.activeChoice = {
+      id: this.nextId('skill-choice'),
+      kind: 'blessing',
+      titleEn: `Skill Awakening Lv.${this.save.level || 1}`,
+      titleKo: `스킬 각성 Lv.${this.save.level || 1}`,
+      subtitleEn: 'Choose 1 SNSHero Active or Passive Skill to empower',
+      subtitleKo: '강화할 SNSHero 액티브 또는 패시브 스킬 1종을 선택하세요',
+      options,
+    };
+    this.audio.play('achievement');
+    this.emitHud();
+  }
+
+  private applySkillChoice(optionId: string, now: number): void {
+    if (optionId.startsWith('active:')) {
+      const skillId = optionId.slice('active:'.length);
+      if (!this.save.activeSkills) this.save.activeSkills = {};
+      const nextLv = (this.save.activeSkills[skillId] || 0) + 1;
+      this.save.activeSkills[skillId] = nextLv;
+      const def = QUEST_ACTIVE_SKILLS.find((s) => s.id === skillId);
+      if (def) {
+        this.showToast(
+          this.lang === 'ko'
+            ? `${def.nameKo} Lv.${nextLv} 습득!`
+            : `${def.nameEn} Lv.${nextLv} Learned!`,
+        );
+      }
+    } else if (optionId.startsWith('passive:')) {
+      const skillId = optionId.slice('passive:'.length);
+      if (!this.save.passiveSkills) this.save.passiveSkills = {};
+      const nextLv = (this.save.passiveSkills[skillId] || 0) + 1;
+      this.save.passiveSkills[skillId] = nextLv;
+      const def = QUEST_PASSIVE_SKILLS.find((s) => s.id === skillId);
+      if (def) {
+        this.showToast(
+          this.lang === 'ko'
+            ? `${def.nameKo} Lv.${nextLv} 강화!`
+            : `${def.nameEn} Lv.${nextLv} Upgraded!`,
+        );
+      }
+    }
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
+    this.mp = Math.min(this.maxMp, this.mp + 20);
+    this.pushFloatingText(this.player.x + 8, this.player.y - 10, 'SKILL UP!', '#38bdf8', now);
+    this.audio.play('heal');
   }
 
   private openBlessingChoice(): void {
@@ -2142,10 +2298,12 @@ export class BrowserQuestEngine {
   public respawnPlayer(): void {
     if (!this.player.isDead) return;
     this.audio.unlock();
+    this.droppedGoldOnDeath = 0;
     this.player.isDead = false;
     this.player.isDyingAnim = false;
     this.player.spriteId = this.save.armor;
     this.player.hp = this.player.maxHp;
+    this.mp = this.maxMp;
     const pt = this.findNearestWalkableTile(this.player.spawnX, this.player.spawnY);
     this.player.gridX = pt.x;
     this.player.gridY = pt.y;
@@ -2223,6 +2381,67 @@ export class BrowserQuestEngine {
     this.pendingLootTargetId = null;
     this.pendingChestTargetId = null;
     this.pendingNpcTargetId = null;
+
+    // Hub / Tavern interactions take priority when inside Elwin Base Village or Tavern Interior
+    if (this.worldMode === 'elwin_hub') {
+      // Check Central Return Portal click
+      if (manhattan(worldX, worldY, ELWIN_HUB_SIZE.portalX, ELWIN_HUB_SIZE.portalY) <= 1) {
+        this.toggleTownPortal();
+        return;
+      }
+      // Check clicking any of the 7 facility buildings or NPCs
+      const clickedFac = ELWIN_HUB_FACILITIES.find(
+        (f) =>
+          (worldX >= f.x && worldX < f.x + Math.ceil(f.wTiles) && worldY >= f.y && worldY < f.y + Math.ceil(f.hTiles)) ||
+          manhattan(worldX, worldY, f.npcX, f.npcY) <= 1 ||
+          manhattan(worldX, worldY, f.doorX, f.doorY) <= 1,
+      );
+      if (clickedFac) {
+        this.tapMarker = { x: clickedFac.doorX, y: clickedFac.doorY, expiresAt: now + 900 };
+        if (
+          manhattan(this.player.gridX, this.player.gridY, clickedFac.doorX, clickedFac.doorY) <= 2 ||
+          manhattan(this.player.gridX, this.player.gridY, clickedFac.npcX, clickedFac.npcY) <= 2
+        ) {
+          this.activateElwinFacility(clickedFac.id);
+        } else {
+          this.pendingFacilityTargetId = clickedFac.id;
+          this.player.path = this.findLongPath(clickedFac.doorX, clickedFac.doorY);
+        }
+        return;
+      }
+      if (this.isWalkable(worldX, worldY)) {
+        this.tapMarker = { x: worldX, y: worldY, expiresAt: now + 900 };
+        this.player.path = this.findLongPath(worldX, worldY);
+      }
+      return;
+    }
+
+    if (this.worldMode === 'tavern_interior') {
+      // Check South Exit Doorway back to Elwin Hub
+      if (manhattan(worldX, worldY, TAVERN_INTERIOR_SIZE.exitX, TAVERN_INTERIOR_SIZE.exitY) <= 1) {
+        this.tapMarker = { x: TAVERN_INTERIOR_SIZE.exitX, y: TAVERN_INTERIOR_SIZE.exitY, expiresAt: now + 900 };
+        if (manhattan(this.player.gridX, this.player.gridY, TAVERN_INTERIOR_SIZE.exitX, TAVERN_INTERIOR_SIZE.exitY) <= 2) {
+          this.exitTavernToHub();
+        } else {
+          this.player.path = this.findLongPath(TAVERN_INTERIOR_SIZE.exitX, TAVERN_INTERIOR_SIZE.exitY);
+        }
+        return;
+      }
+      // Check 6 Webtoon Tavern NPCs
+      const clickedNpc = TAVERN_NPCS.find(
+        (n) => manhattan(worldX, worldY, n.x, n.y) <= 1 || (n.x === worldX && n.y - 1 === worldY),
+      );
+      if (clickedNpc) {
+        this.tapMarker = { x: clickedNpc.x, y: clickedNpc.y, expiresAt: now + 900 };
+        this.activateTavernNpc(clickedNpc);
+        return;
+      }
+      if (this.isWalkable(worldX, worldY)) {
+        this.tapMarker = { x: worldX, y: worldY, expiresAt: now + 900 };
+        this.player.path = this.findLongPath(worldX, worldY);
+      }
+      return;
+    }
 
     // 0. If in PK duel and tapping opponent, attack or chase opponent
     if (this.activePkDuel) {
@@ -2599,6 +2818,18 @@ export class BrowserQuestEngine {
       cooldown = Math.max(240, Math.round(cooldown / (1 + boost)));
     }
 
+    if (attacker.kind === 'player' && target.kind === 'mob' && target.isStageBoss && !this.pendingArenaRequest) {
+      // Trigger Final Fantasy Whirlwind -> SNSHero 40-Episode Arena Battle on boss encounter!
+      if (now - this.lastArenaTriggerAt > 1200) {
+        this.lastArenaTriggerAt = now;
+        this.player.path = [];
+        this.player.targetId = null;
+        this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
+        this.emitHud();
+      }
+      return;
+    }
+
     if (now - attacker.lastAttackTime < cooldown) return;
 
     attacker.lastAttackTime = now;
@@ -2680,6 +2911,696 @@ export class BrowserQuestEngine {
     }
   }
 
+  private grantFieldMobDrops(victim: CharacterActor, now: number): void {
+    const stats = computeHeroTotalStats(this.save);
+    const goldMult = 1 + stats.goldGain / 100;
+    const baseGold = victim.isFieldElite
+      ? 45 + (victim.regionId || 0) * 12
+      : victim.isRoamingMob
+        ? 8 + (victim.regionId || 0) * 4
+        : 14 + this.currentStageDef.episode * 4;
+    const goldGain = Math.max(2, Math.round(baseGold * goldMult));
+    this.save.gold = (this.save.gold || 0) + goldGain;
+    this.pushFloatingText(victim.x + 8, victim.y - 16, `+${goldGain}G`, '#fde047', now);
+
+    // Roll SNSHero RPG equipment drop fairly across normal/roaming/elite mobs
+    const dropChance = victim.isFieldElite ? 1.0 : victim.isRoamingMob ? 0.34 : 0.45;
+    if (Math.random() < dropChance) {
+      const dropLv = Math.max(1, this.currentStageDef.episode + (victim.regionId || 0));
+      const eq = rollEquipmentDrop(dropLv, Boolean(victim.isFieldElite), stats.magicFind);
+      if (!this.save.inventory) this.save.inventory = [];
+      if (this.save.inventory.length < 120) {
+        this.save.inventory.push(eq);
+        this.pushFloatingText(
+          victim.x + 8,
+          victim.y - 26,
+          this.lang === 'ko' ? `[장비] ${eq.nameKo}` : `[Gear] ${eq.nameEn}`,
+          eq.rarity === 'legendary' ? '#fb923c' : eq.rarity === 'rare' ? '#fde047' : '#7dd3fc',
+          now,
+        );
+      }
+    }
+
+    const runeId = rollRuneDrop(Boolean(victim.isFieldElite));
+    if (runeId) {
+      if (!this.save.runes) {
+        this.save.runes = { ember: 0, frost: 0, star: 0, gale: 0, blood: 0, aegis: 0, abyss: 0 };
+      }
+      this.save.runes[runeId] = (this.save.runes[runeId] || 0) + 1;
+    }
+
+    if (Math.random() < (victim.isFieldElite ? 0.75 : 0.16)) {
+      if (Math.random() < 0.55) {
+        this.save.hpPotions = Math.min(99, (this.save.hpPotions ?? 3) + 1);
+      } else {
+        this.save.mpPotions = Math.min(99, (this.save.mpPotions ?? 3) + 1);
+      }
+    }
+  }
+
+  private isElwinHubUnlocked(): boolean {
+    return (
+      this.save.clearedStages.includes(1) ||
+      this.save.highestUnlockedStage >= 2 ||
+      (this.save.reincarnation || 0) >= 1
+    );
+  }
+
+  public setOnTavernNpcCallback(cb: (npc: TavernNpcDef) => void): void {
+    this.onTavernNpcCallback = cb;
+  }
+
+  public toggleTownPortal(): void {
+    if (!this.started || this.player.isDead) return;
+    this.audio.unlock();
+    if (!this.isElwinHubUnlocked()) {
+      this.showToast(
+        this.lang === 'ko'
+          ? 'EP 1 보스를 물리쳐야 엘윈 기지마을 포털이 개방됩니다!'
+          : 'Clear EP 1 Boss to unlock the Elwin Base Village Portal!',
+      );
+      this.emitHud();
+      return;
+    }
+    const now = Date.now();
+    if (this.worldMode === 'field') {
+      this.savedFieldReturn = {
+        x: this.player.gridX,
+        y: this.player.gridY,
+        stage: this.currentStageDef.episode,
+      };
+      this.portalVisual = {
+        x: this.player.gridX,
+        y: this.player.gridY,
+        color: 'blue',
+        createdAt: now,
+      };
+      this.audio.play('teleport');
+      this.enterElwinHub();
+    } else {
+      this.portalVisual = {
+        x: this.player.gridX,
+        y: this.player.gridY,
+        color: 'crimson',
+        createdAt: now,
+      };
+      this.audio.play('teleport');
+      this.returnToFieldFromHub();
+    }
+  }
+
+  public enterElwinHub(): void {
+    this.started = true;
+    this.worldMode = 'elwin_hub';
+    this.width = ELWIN_HUB_SIZE.width;
+    this.height = ELWIN_HUB_SIZE.height;
+    this.autoPlay = false;
+    this.player.gridX = ELWIN_HUB_SIZE.spawnX;
+    this.player.gridY = ELWIN_HUB_SIZE.spawnY;
+    this.player.x = ELWIN_HUB_SIZE.spawnX * TILE_SIZE;
+    this.player.y = ELWIN_HUB_SIZE.spawnY * TILE_SIZE;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.animState = 'idle';
+    this.player.hp = this.player.maxHp;
+    this.mp = this.maxMp;
+    this.resetTrailAroundPlayer();
+    this.centerCameraImmediate();
+    this.showToast(
+      this.lang === 'ko'
+        ? '엘윈 기지마을에 도착했습니다! 건물이나 NPC를 터치하세요.'
+        : 'Welcome to Elwin Base Village! Tap any building or NPC.',
+    );
+    this.emitHud();
+  }
+
+  public enterTavernInterior(): void {
+    this.started = true;
+    this.worldMode = 'tavern_interior';
+    this.width = TAVERN_INTERIOR_SIZE.width;
+    this.height = TAVERN_INTERIOR_SIZE.height;
+    this.autoPlay = false;
+    this.player.gridX = TAVERN_INTERIOR_SIZE.spawnX;
+    this.player.gridY = TAVERN_INTERIOR_SIZE.spawnY;
+    this.player.x = TAVERN_INTERIOR_SIZE.spawnX * TILE_SIZE;
+    this.player.y = TAVERN_INTERIOR_SIZE.spawnY * TILE_SIZE;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.animState = 'idle';
+    this.audio.play('npc');
+    this.resetTrailAroundPlayer();
+    this.centerCameraImmediate();
+    this.showToast(
+      this.lang === 'ko'
+        ? '엘윈 선술집에 입장했습니다! 6명의 원작 영웅 NPC와 대화하세요.'
+        : 'Entered Elwin Tavern! Talk to the 6 Webtoon Hero NPCs.',
+    );
+    this.emitHud();
+  }
+
+  public exitTavernToHub(): void {
+    this.audio.play('npc-end');
+    this.enterElwinHub();
+    const tavernFac = ELWIN_HUB_FACILITIES.find((f) => f.id === 'tavern');
+    if (tavernFac) {
+      this.player.gridX = tavernFac.doorX;
+      this.player.gridY = tavernFac.doorY + 1;
+      this.player.x = this.player.gridX * TILE_SIZE;
+      this.player.y = this.player.gridY * TILE_SIZE;
+      this.resetTrailAroundPlayer();
+      this.centerCameraImmediate();
+      this.emitHud();
+    }
+  }
+
+  public returnToFieldFromHub(): void {
+    this.worldMode = 'field';
+    this.width = this.worldWidth;
+    this.height = this.worldHeight;
+    const ret = this.savedFieldReturn;
+    if (ret && ret.stage === this.currentStageDef.episode && this.isWalkable(ret.x, ret.y)) {
+      this.player.gridX = ret.x;
+      this.player.gridY = ret.y;
+      this.player.x = ret.x * TILE_SIZE;
+      this.player.y = ret.y * TILE_SIZE;
+    } else {
+      const pt = this.findNearestWalkableTile(
+        this.currentStageDef.worldPos.x,
+        this.currentStageDef.worldPos.y + 3,
+        [],
+        this.currentStageDef.regionId,
+      );
+      this.player.gridX = pt.x;
+      this.player.gridY = pt.y;
+      this.player.x = pt.x * TILE_SIZE;
+      this.player.y = pt.y * TILE_SIZE;
+    }
+    this.player.path = [];
+    this.player.targetId = null;
+    this.resetTrailAroundPlayer();
+    this.centerCameraImmediate();
+    this.showToast(
+      this.lang === 'ko' ? '전장으로 귀환했습니다!' : 'Returned to the Battle Field!',
+    );
+    this.emitHud();
+  }
+
+  private activateElwinFacility(id: ElwinFacilityId): void {
+    this.audio.play('npc');
+    if (id === 'tavern') {
+      this.enterTavernInterior();
+      return;
+    }
+    this.pendingFacilityModal = id;
+    this.emitHud();
+  }
+
+  private activateTavernNpc(npc: TavernNpcDef): void {
+    this.audio.play('npc');
+    this.pendingTavernAction = npc;
+    if (this.onTavernNpcCallback) {
+      this.onTavernNpcCallback(npc);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = npc.gameUrl;
+    }
+  }
+
+  public openFacility(id: ElwinFacilityId): void {
+    if (!this.started) this.startGame();
+    if (id === 'tavern') {
+      this.enterTavernInterior();
+      return;
+    }
+    this.pendingFacilityModal = id;
+    this.emitHud();
+  }
+
+  public clearPendingFacilityModal(): void {
+    this.pendingFacilityModal = null;
+    this.emitHud();
+  }
+
+  public clearPendingArenaRequest(): void {
+    this.pendingArenaRequest = null;
+    this.emitHud();
+  }
+
+  public triggerArenaForCurrentStage(): void {
+    if (!this.started) this.startGame();
+    this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
+    this.emitHud();
+  }
+
+  public launchInfiniteTower(floor: number): void {
+    if (!this.save.clearedStages.includes(40) && (this.save.reincarnation || 0) === 0) {
+      this.showToast(
+        this.lang === 'ko'
+          ? '40화를 1회 클리어하면 무한의 탑이 개방됩니다!'
+          : 'Clear Episode 40 once to unlock the Infinite Tower!',
+      );
+      return;
+    }
+    this.pendingFacilityModal = null;
+    this.pendingArenaRequest = {
+      mode: 'infinite_tower',
+      episode: 40,
+      towerFloor: Math.max(1, Math.floor(floor)),
+    };
+    this.emitHud();
+  }
+
+  public completeArenaBattle(result: {
+    mode: 'episode' | 'infinite_tower';
+    episode: number;
+    towerFloor?: number;
+    kills: number;
+    goldEarned: number;
+    xpEarned: number;
+    itemsEarned: QuestEquipItem[];
+    runesEarned: Record<QuestRuneId, number>;
+    activeSkills: Record<string, number>;
+    passiveSkills: Record<string, number>;
+    hpRemaining: number;
+    maxHp: number;
+    timeBonusSec: number;
+  }): void {
+    const now = Date.now();
+    this.pendingArenaRequest = null;
+    this.save.gold = (this.save.gold || 0) + Math.max(0, Math.round(result.goldEarned));
+    this.save.totalKills += Math.max(0, result.kills);
+    this.save.activeSkills = { ...(this.save.activeSkills || {}), ...result.activeSkills };
+    this.save.passiveSkills = { ...(this.save.passiveSkills || {}), ...result.passiveSkills };
+
+    if (!this.save.inventory) this.save.inventory = [];
+    for (const eq of result.itemsEarned) {
+      if (this.save.inventory.length < 120) this.save.inventory.push(eq);
+    }
+    if (!this.save.runes) {
+      this.save.runes = { ember: 0, frost: 0, star: 0, gale: 0, blood: 0, aegis: 0, abyss: 0 };
+    }
+    for (const [rKey, cnt] of Object.entries(result.runesEarned)) {
+      const rk = rKey as QuestRuneId;
+      this.save.runes[rk] = (this.save.runes[rk] || 0) + (cnt || 0);
+    }
+
+    this.grantXp(result.xpEarned, now);
+
+    const score = computeArenaScore({
+      episode: result.episode,
+      kills: result.kills,
+      remainingHpPct: Math.round((result.hpRemaining / Math.max(1, result.maxHp)) * 100),
+      timeBonusSec: result.timeBonusSec,
+      level: this.save.level || 1,
+    });
+
+    const heroId = this.save.selectedHero || 'kadan';
+    const playerName = this.getActiveHeroDisplayName();
+    recordEpisodeRankEntry({
+      episode: result.episode,
+      playerName,
+      heroId,
+      score,
+      level: this.save.level || 1,
+      clearedAt: now,
+      isSelf: true,
+    });
+    this.coop.sendRankUpdate(result.episode, playerName, heroId, score, this.save.level || 1, now);
+
+    if (result.mode === 'infinite_tower') {
+      const clearedFloor = result.towerFloor || 1;
+      this.save.highestInfiniteFloor = Math.max(this.save.highestInfiniteFloor || 0, clearedFloor);
+      this.showToast(
+        this.lang === 'ko'
+          ? `무한의 탑 ${clearedFloor}층 정복! (+${result.goldEarned}G · 점수 ${score})`
+          : `Infinite Tower Floor ${clearedFloor} Cleared! (+${result.goldEarned}G · Score ${score})`,
+      );
+      this.persistSave(true);
+      this.emitHud();
+      return;
+    }
+
+    // Mark all stage field mobs defeated and run completeStage
+    for (const m of this.questMobs) {
+      m.hp = 0;
+      m.isDead = true;
+    }
+    this.completeStage(now);
+    if (result.episode === 1) {
+      this.showToast(
+        this.lang === 'ko'
+          ? 'EP 1 클리어! 상단 포털 버튼으로 엘윈 기지마을에 입장할 수 있습니다!'
+          : 'EP 1 Cleared! Use the Portal button to enter Elwin Base Village!',
+      );
+    }
+  }
+
+  public failArenaBattle(hpLost = 0): void {
+    this.pendingArenaRequest = null;
+    this.save.totalDamageTaken += Math.max(0, Math.round(hpLost));
+    this.player.hp = 0;
+    this.handleDeath(this.player, false, Date.now());
+  }
+
+  // =========================================================================
+  // RPG Actions: Potions, Dash, Field Skills, Bank, Armory, Altar, Shop, Bag
+  // =========================================================================
+
+  public useHpPotion(): boolean {
+    if (!this.started || this.player.isDead) return false;
+    const count = this.save.hpPotions ?? 0;
+    if (count <= 0 || this.player.hp >= this.player.maxHp) return false;
+    this.save.hpPotions = count - 1;
+    const heal = Math.max(35, Math.round(this.player.maxHp * 0.45));
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
+    this.save.hp = this.player.hp;
+    this.audio.play('heal');
+    this.pushFloatingText(this.player.x + 8, this.player.y - 8, `+${heal} HP`, '#4ade80', Date.now());
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public useMpPotion(): boolean {
+    if (!this.started || this.player.isDead) return false;
+    const count = this.save.mpPotions ?? 0;
+    if (count <= 0 || this.mp >= this.maxMp) return false;
+    this.save.mpPotions = count - 1;
+    const restore = Math.max(25, Math.round(this.maxMp * 0.5));
+    this.mp = Math.min(this.maxMp, this.mp + restore);
+    this.audio.play('heal');
+    this.pushFloatingText(this.player.x + 8, this.player.y - 8, `+${restore} MP`, '#38bdf8', Date.now());
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public triggerDash(): boolean {
+    if (!this.started || this.player.isDead) return false;
+    const now = Date.now();
+    if (now - this.lastDashAt < 2600) return false;
+    this.lastDashAt = now;
+    const dirMap: Record<Orientation, [number, number]> = {
+      up: [0, -1],
+      down: [0, 1],
+      left: [-1, 0],
+      right: [1, 0],
+    };
+    const [dx, dy] = dirMap[this.player.orientation] || [0, 1];
+    for (let step = 3; step >= 1; step--) {
+      const nx = this.player.gridX + dx * step;
+      const ny = this.player.gridY + dy * step;
+      if (this.isWalkable(nx, ny)) {
+        this.player.gridX = nx;
+        this.player.gridY = ny;
+        this.player.x = nx * TILE_SIZE;
+        this.player.y = ny * TILE_SIZE;
+        break;
+      }
+    }
+    this.player.invincibleUntil = Math.max(this.player.invincibleUntil, now + 450);
+    this.audio.play('teleport');
+    this.emitHud();
+    return true;
+  }
+
+  public castFieldSkill(skillId: string): boolean {
+    if (!this.started || this.player.isDead || this.worldMode !== 'field') return false;
+    const sk = QUEST_ACTIVE_SKILLS.find((s) => s.id === skillId);
+    if (!sk) return false;
+    const skLv = this.save.activeSkills?.[skillId] || 0;
+    if (skLv <= 0) return false;
+    const now = Date.now();
+    const readyAt = this.skillCooldowns[skillId] || 0;
+    if (now < readyAt || this.mp < sk.mpCost) return false;
+
+    const stats = computeHeroTotalStats(this.save);
+    const cdMs = Math.max(600, Math.round(sk.baseCooldown * 1000 * (1 - stats.cooldownReduction / 100)));
+    this.mp -= sk.mpCost;
+    this.skillCooldowns[skillId] = now + cdMs;
+    this.audio.play('firefox');
+
+    const vfxId =
+      sk.element === 'wind'
+        ? 'celia_gust'
+        : sk.element === 'fire'
+          ? 'ignis_flame'
+          : sk.element === 'iron'
+            ? 'grimli_axe'
+            : 'kadan_slash';
+    this.activeVfxs.push({
+      id: this.nextId('sk-vfx'),
+      vfxId,
+      x: this.player.x + 8,
+      y: this.player.y + 8,
+      createdAt: now,
+      durationMs: 420,
+    });
+
+    const dmg = Math.round((sk.baseDamage + stats.attackPower * 0.9) * (1 + (skLv - 1) * 0.22));
+    for (const mob of this.allMobs) {
+      if (mob.isDead || mob.isStageBoss) continue;
+      if (manhattan(mob.gridX, mob.gridY, this.player.gridX, this.player.gridY) <= 5) {
+        mob.hp = Math.max(0, mob.hp - dmg);
+        mob.hitFlashUntil = now + 200;
+        this.pushFloatingText(mob.x + 8, mob.y - 8, `-${dmg}`, sk.color, now);
+        if (mob.hp <= 0) {
+          this.handleDeath(mob, true, now);
+        }
+      }
+    }
+    this.emitHud();
+    return true;
+  }
+
+  public setSelectedHero(heroId: QuestHeroId): void {
+    this.save.selectedHero = heroId;
+    this.player.name = this.getActiveHeroDisplayName();
+    this.player.artId = this.getPlayerArtForStage(this.currentStageDef.episode);
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp);
+    this.mp = Math.min(this.maxMp, this.mp);
+    this.audio.play('achievement');
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  public depositBankGold(amount: number): boolean {
+    const pocket = Math.max(0, Math.floor(this.save.gold || 0));
+    const amt = Math.min(pocket, Math.max(0, Math.floor(amount)));
+    if (amt <= 0) return false;
+    this.save.gold = pocket - amt;
+    this.save.bankGold = (this.save.bankGold || 0) + amt;
+    this.audio.play('loot');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public withdrawBankGold(amount: number): boolean {
+    const banked = Math.max(0, Math.floor(this.save.bankGold || 0));
+    const amt = Math.min(banked, Math.max(0, Math.floor(amount)));
+    if (amt <= 0) return false;
+    this.save.bankGold = banked - amt;
+    this.save.gold = (this.save.gold || 0) + amt;
+    this.audio.play('loot');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public upgradeHeroTrait(traitId: string): boolean {
+    const hero = getQuestHeroDef(this.save.selectedHero || 'kadan');
+    const trait = hero.traits.find((t) => t.id === traitId);
+    if (!trait) return false;
+    if (!this.save.heroTraits) this.save.heroTraits = {};
+    const curLv = this.save.heroTraits[traitId] || 0;
+    if (curLv >= trait.maxLevel) return false;
+    if (trait.requires && (this.save.heroTraits[trait.requires] || 0) <= 0) return false;
+    const cost = Math.round(trait.costBase * (curLv + 1));
+    if ((this.save.gold || 0) < cost) return false;
+    this.save.gold = (this.save.gold || 0) - cost;
+    this.save.heroTraits[traitId] = curLv + 1;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 20);
+    this.audio.play('achievement');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public upgradeAltar(altarId: string): boolean {
+    const def = ELWIN_ALTAR_UPGRADES.find((a) => a.id === altarId);
+    if (!def) return false;
+    if (!this.save.altarLevels) this.save.altarLevels = {};
+    const curLv = this.save.altarLevels[altarId] || 0;
+    if (curLv >= def.maxLevel) return false;
+    const cost = Math.round(def.costBase * (curLv + 1));
+    if ((this.save.gold || 0) < cost) return false;
+    this.save.gold = (this.save.gold || 0) - cost;
+    this.save.altarLevels[altarId] = curLv + 1;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp + 20);
+    this.audio.play('achievement');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public equipInventoryItem(uid: string): boolean {
+    const inv = this.save.inventory || [];
+    const idx = inv.findIndex((i) => i.uid === uid);
+    if (idx < 0) return false;
+    const item = inv[idx];
+    if (!this.save.equipped) this.save.equipped = {};
+    const prev = this.save.equipped[item.slot];
+    const nextInv = inv.filter((i) => i.uid !== uid);
+    if (prev) nextInv.push(prev);
+    this.save.equipped[item.slot] = item;
+    this.save.inventory = nextInv;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp);
+    this.audio.play('loot');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public unequipSlot(slot: EquipSlot): boolean {
+    if (!this.save.equipped || !this.save.equipped[slot]) return false;
+    const item = this.save.equipped[slot]!;
+    delete this.save.equipped[slot];
+    if (!this.save.inventory) this.save.inventory = [];
+    this.save.inventory.push(item);
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = Math.min(this.player.maxHp, this.player.hp);
+    this.audio.play('loot');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public enhanceInventoryItem(uid: string): boolean {
+    const inv = this.save.inventory || [];
+    let target = inv.find((i) => i.uid === uid);
+    if (!target && this.save.equipped) {
+      target = Object.values(this.save.equipped).find((i) => i?.uid === uid);
+    }
+    if (!target || target.enhanceLevel >= 10) return false;
+    const goldCost = 40 + target.enhanceLevel * 35;
+    const dustCost = 2 + target.enhanceLevel * 2;
+    if ((this.save.gold || 0) < goldCost || (this.save.dust || 0) < dustCost) return false;
+    this.save.gold = (this.save.gold || 0) - goldCost;
+    this.save.dust = (this.save.dust || 0) - dustCost;
+    target.enhanceLevel += 1;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.audio.play('achievement');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public socketRuneIntoItem(uid: string, runeId: QuestRuneId): boolean {
+    if (!this.save.runes || (this.save.runes[runeId] || 0) <= 0) return false;
+    const inv = this.save.inventory || [];
+    let target = inv.find((i) => i.uid === uid);
+    if (!target && this.save.equipped) {
+      target = Object.values(this.save.equipped).find((i) => i?.uid === uid);
+    }
+    if (!target || target.socketedRunes.length >= target.sockets) return false;
+    this.save.runes[runeId] -= 1;
+    target.socketedRunes.push(runeId);
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.audio.play('achievement');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public sortInventory(mode: EquipSortMode): void {
+    this.save.inventory = sortEquipment(this.save.inventory || [], mode);
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  public bulkDismantle(maxRarity: 'common' | 'magic' | 'rare'): {
+    dismantledCount: number;
+    goldGained: number;
+    dustGained: number;
+  } {
+    const res = bulkDismantleEquipment(this.save.inventory || [], maxRarity);
+    this.save.inventory = res.remaining;
+    this.save.gold = (this.save.gold || 0) + res.goldGained;
+    this.save.dust = (this.save.dust || 0) + res.dustGained;
+    if (res.dismantledCount > 0) {
+      this.audio.play('loot');
+    }
+    this.persistSave(true);
+    this.emitHud();
+    return {
+      dismantledCount: res.dismantledCount,
+      goldGained: res.goldGained,
+      dustGained: res.dustGained,
+    };
+  }
+
+  public buyShopItem(item: QuestEquipItem, price: number): boolean {
+    if ((this.save.gold || 0) < price) return false;
+    if (!this.save.inventory) this.save.inventory = [];
+    this.save.gold = (this.save.gold || 0) - price;
+    this.save.inventory.push(item);
+    this.audio.play('loot');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public buyPotion(kind: 'hp' | 'mp', qty = 1): boolean {
+    const cost = qty * 25;
+    if ((this.save.gold || 0) < cost) return false;
+    this.save.gold = (this.save.gold || 0) - cost;
+    if (kind === 'hp') {
+      this.save.hpPotions = Math.min(99, (this.save.hpPotions ?? 0) + qty);
+    } else {
+      this.save.mpPotions = Math.min(99, (this.save.mpPotions ?? 0) + qty);
+    }
+    this.audio.play('loot');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public sellInventoryItem(uid: string): boolean {
+    const inv = this.save.inventory || [];
+    const target = inv.find((i) => i.uid === uid);
+    if (!target) return false;
+    this.save.inventory = inv.filter((i) => i.uid !== uid);
+    this.save.gold = (this.save.gold || 0) + Math.max(10, target.sellValue);
+    this.audio.play('loot');
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public grantGoldForTest(amount: number): void {
+    this.save.gold = (this.save.gold || 0) + Math.max(0, Math.floor(amount));
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  public unlockElwinHubForTest(): void {
+    if (!this.save.clearedStages.includes(1)) this.save.clearedStages.push(1);
+    this.save.highestUnlockedStage = Math.max(2, this.save.highestUnlockedStage);
+    this.refreshGateCollisions();
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  public simulateDeathForTest(): void {
+    if (!this.started) this.startGame();
+    this.player.hp = 0;
+    this.handleDeath(this.player, false, Date.now());
+  }
+
   private handleDeath(victim: CharacterActor, killedByLocalPlayer: boolean, now: number): void {
     victim.isDead = true;
     victim.targetId = null;
@@ -2688,6 +3609,19 @@ export class BrowserQuestEngine {
     victim.dyingAnimTimer = 0;
 
     if (victim.kind === 'player') {
+      const unbanked = Math.max(0, Math.floor(this.save.gold || 0));
+      if (unbanked > 0) {
+        this.save.droppedGoldPile = {
+          x: this.player.gridX,
+          y: this.player.gridY,
+          amount: unbanked,
+          regionId: this.currentRegionId,
+        };
+        this.save.gold = 0;
+        this.droppedGoldOnDeath = unbanked;
+      } else {
+        this.droppedGoldOnDeath = 0;
+      }
       this.audio.play('death');
       this.persistSave(true);
       this.emitHud();
@@ -2712,6 +3646,7 @@ export class BrowserQuestEngine {
               ? 12 + (victim.regionId || 0) * 6 + reinc * 8
               : 18 + this.currentStageDef.chapter * 8 + reinc * 10;
         this.grantXp(xpGain, now);
+        this.grantFieldMobDrops(victim, now);
       }
 
       // Field Elite defeated handling
@@ -3501,20 +4436,31 @@ export class BrowserQuestEngine {
     if (!this.player.isDead) {
       this.updatePlayerMovement(dt, now);
       this.recordPlayerTrail();
-      this.updateCurrentRegion();
-      this.runAutoCombatProximity(now);
+      if (this.worldMode === 'field') {
+        this.updateCurrentRegion();
+        this.runAutoCombatProximity(now);
+      }
+
+      const stats = computeHeroTotalStats(this.save);
+      if (this.mp < this.maxMp) {
+        this.mp = Math.min(this.maxMp, this.mp + stats.mpRegen * dt);
+      }
 
       if (now > this.playerInCombatUntil && this.player.hp < this.player.maxHp && now - this.lastRegenAt >= 2600) {
         this.lastRegenAt = now;
-        this.player.hp = Math.min(this.player.maxHp, this.player.hp + 4);
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.max(4, Math.round(stats.hpRegen * 2)));
         this.save.hp = this.player.hp;
       }
     }
 
-    this.updateCompanions(dt, now);
-    this.updateMobs(dt, now);
-    this.updatePeers(dt, now);
-    this.updateAiPlayers(dt, now);
+    if (this.worldMode === 'field') {
+      this.updateCompanions(dt, now);
+      this.updateMobs(dt, now);
+      this.updatePeers(dt, now);
+      this.updateAiPlayers(dt, now);
+    } else {
+      this.updatePeers(dt, now);
+    }
     this.updateAnimations(dt);
 
     if (this.peers.size > 0 && (this.player.animState === 'walk' || this.player.animState === 'atk')) {
@@ -3844,7 +4790,7 @@ export class BrowserQuestEngine {
       return;
     }
 
-    if (this.autoPlay) {
+    if (this.autoPlay && this.worldMode === 'field') {
       this.runAutoPlayAI(now);
     }
 
@@ -3878,7 +4824,18 @@ export class BrowserQuestEngine {
       if (this.player.animState === 'walk') {
         this.player.animState = 'idle';
       }
-      if (this.pendingNpcTargetId) {
+      if (this.pendingFacilityTargetId && this.worldMode === 'elwin_hub') {
+        const facId = this.pendingFacilityTargetId;
+        this.pendingFacilityTargetId = null;
+        const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === facId);
+        if (
+          fac &&
+          (manhattan(fac.doorX, fac.doorY, this.player.gridX, this.player.gridY) <= 2 ||
+            manhattan(fac.npcX, fac.npcY, this.player.gridX, this.player.gridY) <= 2)
+        ) {
+          this.activateElwinFacility(fac.id);
+        }
+      } else if (this.pendingNpcTargetId) {
         const npc = this.npcs.find((n) => n.id === this.pendingNpcTargetId);
         this.pendingNpcTargetId = null;
         if (npc && manhattan(npc.gridX, npc.gridY, this.player.gridX, this.player.gridY) <= 2) {
@@ -3929,6 +4886,49 @@ export class BrowserQuestEngine {
   }
 
   private autoPickupAtPlayer(now: number): void {
+    if (this.worldMode === 'elwin_hub') {
+      const tavernFac = ELWIN_HUB_FACILITIES.find((f) => f.id === 'tavern');
+      if (tavernFac && this.player.gridX === tavernFac.doorX && this.player.gridY === tavernFac.doorY) {
+        this.enterTavernInterior();
+        return;
+      }
+      if (
+        this.player.gridX === ELWIN_HUB_SIZE.portalX &&
+        this.player.gridY === ELWIN_HUB_SIZE.portalY
+      ) {
+        // Only auto-warp if player walked onto portal tile intentionally via path
+        if (this.player.path.length === 0) {
+          return;
+        }
+      }
+      return;
+    }
+    if (this.worldMode === 'tavern_interior') {
+      if (
+        this.player.gridX === TAVERN_INTERIOR_SIZE.exitX &&
+        this.player.gridY === TAVERN_INTERIOR_SIZE.exitY
+      ) {
+        this.exitTavernToHub();
+      }
+      return;
+    }
+    // Reclaim dropped unbanked gold pile if walking over it
+    if (
+      this.save.droppedGoldPile &&
+      this.save.droppedGoldPile.amount > 0 &&
+      manhattan(this.player.gridX, this.player.gridY, this.save.droppedGoldPile.x, this.save.droppedGoldPile.y) <= 1
+    ) {
+      const reclaimed = this.save.droppedGoldPile.amount;
+      this.save.gold = (this.save.gold || 0) + reclaimed;
+      this.save.droppedGoldPile = null;
+      this.audio.play('loot');
+      this.pushFloatingText(this.player.x + 8, this.player.y - 12, `+${reclaimed}G`, '#fde047', now);
+      this.showToast(
+        this.lang === 'ko' ? `떨어뜨린 ${reclaimed}G 회수!` : `Reclaimed ${reclaimed}G!`,
+      );
+      this.persistSave(true);
+      this.emitHud();
+    }
     const item = this.items.find((it) => it.gridX === this.player.gridX && it.gridY === this.player.gridY);
     if (item) {
       this.pickupItem(item, now);
@@ -4801,6 +5801,13 @@ export class BrowserQuestEngine {
     ctx.save();
     ctx.translate(-camPxX, -camPxY);
 
+    if (this.worldMode !== 'field') {
+      this.renderHubOrTavernScene(ctx, tilePx, now, sceneTime, drawFrame);
+      ctx.restore();
+      ctx.restore();
+      return;
+    }
+
     const highDraws: Array<{ tileId: number; gx: number; gy: number }> = [];
 
     for (let gy = minY; gy <= maxY; gy++) {
@@ -4947,6 +5954,41 @@ export class BrowserQuestEngine {
         tilePx - 4,
       );
       ctx.restore();
+    }
+
+    // Dropped unbanked gold pile on death
+    if (this.save.droppedGoldPile && this.save.droppedGoldPile.amount > 0) {
+      const gx = this.save.droppedGoldPile.x * tilePx + tilePx * 0.5;
+      const gy = this.save.droppedGoldPile.y * tilePx + tilePx * 0.5;
+      ctx.save();
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      ctx.beginPath();
+      ctx.arc(gx, gy, tilePx * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = Math.max(1.5, this.zoom);
+      ctx.beginPath();
+      ctx.arc(gx, gy, tilePx * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = `900 ${Math.max(10, Math.round(5.5 * this.zoom))}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(`${this.save.droppedGoldPile.amount}G`, gx, gy - tilePx * 0.35);
+      ctx.restore();
+    }
+
+    // Diablo-style swirling field portal VFX
+    if (this.portalVisual && now - this.portalVisual.createdAt < 2500) {
+      this.drawDiabloPortal(
+        ctx,
+        (this.portalVisual.x + 0.5) * tilePx,
+        (this.portalVisual.y + 0.5) * tilePx,
+        tilePx,
+        this.portalVisual.color,
+        now,
+      );
     }
 
     // World & Stage Chests
@@ -5597,13 +6639,307 @@ export class BrowserQuestEngine {
     this.toastTimer = 2800;
   }
 
+  private drawDiabloPortal(
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    tilePx: number,
+    color: 'blue' | 'crimson',
+    now: number,
+  ): void {
+    const outerR = tilePx * 0.95;
+    const isBlue = color === 'blue';
+    const c1 = isBlue ? 'rgba(56, 189, 248, 0.9)' : 'rgba(244, 63, 94, 0.9)';
+    const c2 = isBlue ? 'rgba(37, 99, 235, 0.45)' : 'rgba(153, 27, 27, 0.45)';
+    ctx.save();
+    const grad = ctx.createRadialGradient(cx, cy, outerR * 0.15, cx, cy, outerR);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.35, c1);
+    grad.addColorStop(0.75, c2);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, outerR * 0.72, outerR * 1.05, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let ring = 0; ring < 3; ring++) {
+      const ang = (now / 260 + ring * 2.1) % (Math.PI * 2);
+      ctx.strokeStyle = isBlue ? 'rgba(186, 230, 253, 0.85)' : 'rgba(254, 202, 202, 0.85)';
+      ctx.lineWidth = Math.max(1.5, this.zoom * 0.85);
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR * (0.35 + ring * 0.18), ang, ang + Math.PI * 1.15);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  private renderHubOrTavernScene(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    now: number,
+    sceneTime: number,
+    drawFrame: (
+      img: HTMLImageElement,
+      sx: number,
+      sy: number,
+      sw: number,
+      sh: number,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+    ) => void,
+  ): void {
+    const isTavern = this.worldMode === 'tavern_interior';
+    const w = this.width;
+    const h = this.height;
+
+    if (isTavern) {
+      // Warm wooden floor planks & tavern interior walls
+      for (let gy = 0; gy < h; gy++) {
+        for (let gx = 0; gx < w; gx++) {
+          const isWall = gy < 2 || gx === 0 || gx === w - 1 || gy === h - 1;
+          if (isWall) {
+            ctx.fillStyle = gy < 2 ? '#3f281d' : '#261710';
+          } else {
+            ctx.fillStyle = (gx + gy) % 2 === 0 ? '#69442a' : '#5e3c24';
+          }
+          ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx), Math.ceil(tilePx));
+          if (!isWall) {
+            ctx.strokeStyle = 'rgba(24, 14, 8, 0.25)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(gx * tilePx, gy * tilePx, tilePx, tilePx);
+          }
+        }
+      }
+      // Hearth rug & bar counter & tables
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(9 * tilePx, 5 * tilePx, 6 * tilePx, 7 * tilePx);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = Math.max(1.5, this.zoom);
+      ctx.strokeRect(9 * tilePx + 2, 5 * tilePx + 2, 6 * tilePx - 4, 7 * tilePx - 4);
+      // Bar counter
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(7 * tilePx, 3 * tilePx, 10 * tilePx, tilePx);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(7 * tilePx, 3 * tilePx, 10 * tilePx, tilePx * 0.35);
+      // Tables
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(7 * tilePx, 7 * tilePx, 2 * tilePx, 2 * tilePx);
+      ctx.fillRect(15 * tilePx, 7 * tilePx, 2 * tilePx, 2 * tilePx);
+      // South Exit Doorway Mat
+      ctx.fillStyle = '#065f46';
+      ctx.fillRect(
+        (TAVERN_INTERIOR_SIZE.exitX - 0.5) * tilePx,
+        TAVERN_INTERIOR_SIZE.exitY * tilePx,
+        2 * tilePx,
+        tilePx,
+      );
+      ctx.font = `900 ${Math.max(10, Math.round(5.5 * this.zoom))}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillText(
+        this.lang === 'ko' ? '▼ 엘윈 광장 (나가기)' : '▼ EXIT TO ELWIN',
+        (TAVERN_INTERIOR_SIZE.exitX + 0.5) * tilePx,
+        (TAVERN_INTERIOR_SIZE.exitY - 0.15) * tilePx,
+      );
+    } else {
+      // Elwin Base Village snowy cobblestone plaza
+      for (let gy = 0; gy < h; gy++) {
+        for (let gx = 0; gx < w; gx++) {
+          const isBorder = gx === 0 || gy === 0 || gx === w - 1 || gy === h - 1;
+          const isRoad =
+            Math.abs(gx - ELWIN_HUB_SIZE.spawnX) <= 1 || Math.abs(gy - ELWIN_HUB_SIZE.spawnY) <= 1;
+          ctx.fillStyle = isBorder
+            ? '#334155'
+            : isRoad
+              ? (gx + gy) % 2 === 0
+                ? '#94a3b8'
+                : '#8596ab'
+              : (gx + gy) % 2 === 0
+                ? '#cbd5e1'
+                : '#dbeafe';
+          ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx), Math.ceil(tilePx));
+        }
+      }
+      // Central Return Portal
+      this.drawDiabloPortal(
+        ctx,
+        (ELWIN_HUB_SIZE.portalX + 0.5) * tilePx,
+        (ELWIN_HUB_SIZE.portalY + 0.5) * tilePx,
+        tilePx,
+        'crimson',
+        now,
+      );
+      ctx.font = `900 ${Math.max(10, Math.round(5.4 * this.zoom))}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fecaca';
+      ctx.fillText(
+        this.lang === 'ko' ? '전장 귀환 포털' : 'BATTLE PORTAL',
+        (ELWIN_HUB_SIZE.portalX + 0.5) * tilePx,
+        (ELWIN_HUB_SIZE.portalY - 0.5) * tilePx,
+      );
+
+      // Decorative pines & lamps
+      for (const prop of ELWIN_HUB_DECOR_TREES) {
+        const pImg = this.assets.images.get(`tree-${prop.key}`);
+        if (!pImg) continue;
+        const size = tilePx * 2.2;
+        ctx.drawImage(pImg, prop.x * tilePx, prop.y * tilePx, size, size);
+      }
+
+      // 7 Facility Buildings
+      for (const fac of ELWIN_HUB_FACILITIES) {
+        const bImg = this.assets.images.get(`bldg-${fac.buildingKey}`);
+        if (bImg) {
+          ctx.drawImage(bImg, fac.x * tilePx, fac.y * tilePx, fac.wTiles * tilePx, fac.hTiles * tilePx);
+        }
+        // Door highlight
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+        ctx.fillRect(fac.doorX * tilePx, fac.doorY * tilePx, tilePx, tilePx);
+        // Signpost
+        ctx.save();
+        ctx.font = `900 ${Math.max(10, Math.round(5.8 * this.zoom))}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        const lbl = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
+        const lx = (fac.x + fac.wTiles * 0.5) * tilePx;
+        const ly = fac.y * tilePx - 4;
+        ctx.strokeText(lbl, lx, ly);
+        ctx.fillStyle = fac.accentColor;
+        ctx.fillText(lbl, lx, ly);
+        ctx.restore();
+      }
+    }
+
+    // Tap marker
+    if (this.tapMarker && this.tapMarker.expiresAt > now) {
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+      ctx.lineWidth = Math.max(2, this.zoom);
+      ctx.strokeRect(this.tapMarker.x * tilePx + 2, this.tapMarker.y * tilePx + 2, tilePx - 4, tilePx - 4);
+    }
+
+    // Draw Hub/Tavern NPCs & Player Y-sorted
+    const shadowImg = this.assets.images.get('shadow16');
+    const hubActors: Array<{
+      x: number;
+      y: number;
+      artKey: string;
+      name: string;
+      sub?: string;
+      color: string;
+      isPlayer?: boolean;
+      orientation?: Orientation;
+      animState?: 'idle' | 'walk' | 'atk';
+    }> = [];
+
+    if (isTavern) {
+      for (const npc of TAVERN_NPCS) {
+        hubActors.push({
+          x: npc.x * TILE_SIZE,
+          y: npc.y * TILE_SIZE,
+          artKey: npc.spriteId,
+          name: this.lang === 'ko' ? npc.nameKo : npc.nameEn,
+          sub: this.lang === 'ko' ? npc.roleKo : npc.roleEn,
+          color: npc.accentColor,
+        });
+      }
+    } else {
+      for (const fac of ELWIN_HUB_FACILITIES) {
+        hubActors.push({
+          x: fac.npcX * TILE_SIZE,
+          y: fac.npcY * TILE_SIZE,
+          artKey: fac.npcSpriteId,
+          name: this.lang === 'ko' ? fac.npcNameKo : fac.npcNameEn,
+          sub: this.lang === 'ko' ? fac.labelKo : fac.labelEn,
+          color: fac.accentColor,
+        });
+      }
+    }
+
+    hubActors.push({
+      x: this.player.x,
+      y: this.player.y,
+      artKey: this.player.artId ?? this.player.spriteId,
+      name: this.getActiveHeroDisplayName(),
+      color: '#fde047',
+      isPlayer: true,
+      orientation: this.player.orientation,
+      animState: this.player.animState,
+    });
+
+    hubActors.sort((a, b) => a.y - b.y);
+    for (const act of hubActors) {
+      const px = act.x * this.zoom;
+      const py = act.y * this.zoom;
+      const img = this.assets.images.get(act.artKey);
+      const sheetImg = this.assets.sheets.get(act.artKey);
+      const smeta = this.assets.sheetsMeta[act.artKey];
+      const aspect = img ? img.naturalWidth / Math.max(1, img.naturalHeight) : 1;
+      const height = tilePx * 1.92;
+      const width = Math.min(height * aspect, tilePx * 2.55);
+      const artH = width / aspect;
+      const foot = tilePx * 0.92;
+      const oy = foot - artH;
+
+      ctx.save();
+      if (act.orientation === 'left') {
+        ctx.translate(px + tilePx, py);
+        ctx.scale(-1, 1);
+      } else {
+        ctx.translate(px, py);
+      }
+      if (shadowImg) {
+        drawFrame(shadowImg, 0, 0, 16, 16, (tilePx - width) / 2, foot - tilePx * 0.43, width, tilePx * 0.78);
+      }
+      if (sheetImg && smeta) {
+        const row = act.animState === 'walk' ? smeta.walkRow : smeta.idleRow;
+        const col =
+          act.animState === 'walk'
+            ? Math.floor(sceneTime / 120) % Math.max(1, smeta.walkFrames)
+            : smeta.idleStart + (Math.floor(sceneTime / 420) % Math.max(1, smeta.idleFrames));
+        const drawSize = artH * (256 / 232);
+        const footPad = drawSize * (8 / 256);
+        ctx.imageSmoothingEnabled = true;
+        ctx.translate(tilePx / 2, foot + footPad);
+        ctx.drawImage(sheetImg, col * smeta.frameW, row * smeta.frameH, smeta.frameW, smeta.frameH, -drawSize / 2, -drawSize, drawSize, drawSize);
+      } else if (img) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.translate(tilePx / 2, foot);
+        ctx.drawImage(img, -width / 2, -artH, width, artH);
+      }
+      ctx.restore();
+
+      ctx.save();
+      const fontSize = Math.max(10, Math.round(5.6 * this.zoom));
+      ctx.font = `800 ${fontSize}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+      const lx = px + tilePx / 2;
+      const ly = py + oy - 6;
+      ctx.strokeText(act.name, lx, ly);
+      ctx.fillStyle = act.color;
+      ctx.fillText(act.name, lx, ly);
+      if (act.sub) {
+        ctx.font = `700 ${Math.max(9, Math.round(4.6 * this.zoom))}px ui-monospace, monospace`;
+        ctx.strokeText(act.sub, lx, ly - fontSize - 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(act.sub, lx, ly - fontSize - 2);
+      }
+      ctx.restore();
+    }
+  }
+
   private persistSave(force: boolean): void {
     const now = Date.now();
     if (!force && now - this.lastSaveAt < 4500) return;
     this.lastSaveAt = now;
     this.save.hp = this.player.hp;
-    this.save.playerX = this.player.gridX;
-    this.save.playerY = this.player.gridY;
+    if (this.worldMode === 'field') {
+      this.save.playerX = this.player.gridX;
+      this.save.playerY = this.player.gridY;
+    }
     writeQuestSave(this.save);
   }
 
@@ -5792,6 +7128,40 @@ export class BrowserQuestEngine {
           })()
         : null,
       chatMessages: [...this.chatMessages],
+      worldMode: this.worldMode,
+      elwinHubUnlocked: this.isElwinHubUnlocked(),
+      portalActive: this.worldMode !== 'field',
+      activeHeroId: this.save.selectedHero || 'kadan',
+      activeHeroName: this.getActiveHeroDisplayName(),
+      mp: Math.round(this.mp),
+      maxMp: Math.round(this.maxMp),
+      gold: Math.max(0, Math.floor(this.save.gold || 0)),
+      bankGold: Math.max(0, Math.floor(this.save.bankGold || 0)),
+      dust: Math.max(0, Math.floor(this.save.dust || 0)),
+      hpPotions: Math.max(0, Math.floor(this.save.hpPotions ?? 0)),
+      mpPotions: Math.max(0, Math.floor(this.save.mpPotions ?? 0)),
+      dashCooldownPct: Math.max(0, Math.min(1, 1 - (now - this.lastDashAt) / 2600)),
+      activeSkills: { ...(this.save.activeSkills || { skill_star_slash: 1 }) },
+      passiveSkills: { ...(this.save.passiveSkills || {}) },
+      skillCooldowns: { ...this.skillCooldowns },
+      equipped: { ...(this.save.equipped || {}) },
+      inventory: [...(this.save.inventory || [])],
+      runes: {
+        ember: 0,
+        frost: 0,
+        star: 0,
+        gale: 0,
+        blood: 0,
+        aegis: 0,
+        abyss: 0,
+        ...(this.save.runes || {}),
+      },
+      heroTraits: { ...(this.save.heroTraits || {}) },
+      altarLevels: { ...(this.save.altarLevels || {}) },
+      highestInfiniteFloor: this.save.highestInfiniteFloor || 0,
+      droppedGoldOnDeath: this.droppedGoldOnDeath,
+      pendingFacilityModal: this.pendingFacilityModal,
+      pendingArenaRequest: this.pendingArenaRequest,
     };
   }
 
@@ -5801,6 +7171,14 @@ export class BrowserQuestEngine {
     return {
       started: this.started,
       autoPlay: this.autoPlay,
+      worldMode: this.worldMode,
+      elwinHubUnlocked: this.isElwinHubUnlocked(),
+      gold: Math.max(0, Math.floor(this.save.gold || 0)),
+      bankGold: Math.max(0, Math.floor(this.save.bankGold || 0)),
+      selectedHero: this.save.selectedHero || 'kadan',
+      inventoryCount: (this.save.inventory || []).length,
+      droppedGoldOnDeath: this.droppedGoldOnDeath,
+      pendingArenaRequest: this.pendingArenaRequest,
       currentStage: this.currentStageDef.episode,
       currentChapter: this.currentStageDef.chapter,
       currentRegionId: curRegion.id,

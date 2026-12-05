@@ -153,6 +153,18 @@ export const HearthstoneApp: React.FC = () => {
   const [questLogOpen, setQuestLogOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [launchNotice, setLaunchNotice] = useState<string | null>(null);
+  const [fromQuest, setFromQuest] = useState<boolean>(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get('from') === 'quest') {
+        sessionStorage.setItem('snshero_from_quest', '1');
+        return true;
+      }
+      return sessionStorage.getItem('snshero_from_quest') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [endingPreviewOutcome, setEndingPreviewOutcome] =
     useState<MatchRewardBreakdown | null>(null);
   const [paymentResult, setPaymentResult] = useState<GamePaymentReturnResult | null>(null);
@@ -530,48 +542,18 @@ export const HearthstoneApp: React.FC = () => {
             }
             setScreen('BOX_HUB');
             setShopOpen(true);
-          } else if (launchMode === 'story') {
+          } else if (openParam === 'quests' || params.get('mode')?.toLowerCase() === 'quests') {
             hsStorage.markJourneyGuideDone();
-            const curProg = hsStorage.getProfile();
-            const maxCleared = curProg.journeyMaxStageCleared || 0;
-            if (epNum !== undefined) {
-              if (epNum > maxCleared + 1 && curProg.journeyReincarnation === 0) {
-                setLaunchNotice(
-                  tr(
-                    `⚔ 제${epNum}화 스토리 프리뷰 출격! (승리 시 제${epNum}화 체크포인트 즉시 해금 · 무료 3팩 + 3배 각성 지원)`,
-                    `⚔ Story Preview EP.${epNum} Ready! (Win to unlock EP.${epNum} checkpoint · +3 Free Packs & 3x Awakening)`,
-                  ),
-                );
-              }
-              hsStorage.setJourneyProgress(epNum, curProg.journeyReincarnation);
-            }
-            const forceTheater = params.get('theater')?.toLowerCase() === 'on';
-            setActiveBattleParams({
-              mode: 'TUTORIAL',
-              deck: chosenDeck,
-              preferredOpponentClass: 'ROGUE',
-              boardTheme: 'ELWIN_SNOW',
-              journeyEpisodeOverride: epNum,
-              skipStoryIntro: forceTheater
-                ? false
-                : params.get('skipIntro') === '1' || params.get('skipIntro') === 'true',
-              initialPresetId: resolvedPresetId,
-              openPresetModalOnStart: openParam === 'preset',
-            });
-            setScreen('BATTLE');
-          } else if (launchMode === 'story_battle') {
-            hsStorage.markJourneyGuideDone();
-            setActiveBattleParams({
-              mode: 'TUTORIAL',
-              deck: chosenDeck,
-              preferredOpponentClass: 'ROGUE',
-              boardTheme: 'ELWIN_SNOW',
-              journeyEpisodeOverride: epNum,
-              skipStoryIntro: true,
-              initialPresetId: resolvedPresetId,
-              openPresetModalOnStart: openParam === 'preset',
-            });
-            setScreen('BATTLE');
+            setScreen('BOX_HUB');
+            setQuestLogOpen(true);
+          } else if (launchMode === 'story' || launchMode === 'story_battle') {
+            setScreen('BOX_HUB');
+            setLaunchNotice(
+              tr(
+                '⚔ 스토리 모드는 이제 엘윈 퀘스트(/quest.html)로 통합되었습니다!',
+                '⚔ Story Mode has moved to SNSHero Quest (/quest.html)!',
+              ),
+            );
           } else if (launchMode === 'ranked_battle') {
             hsStorage.markJourneyGuideDone();
             setActiveBattleParams({
@@ -1186,6 +1168,24 @@ export const HearthstoneApp: React.FC = () => {
         )}
 
         {/* Global Overlays */}
+        {fromQuest && screen !== 'BATTLE' && (
+          <a
+            href="/quest.html?return=tavern"
+            data-testid="game-return-to-tavern-btn"
+            onClick={() => {
+              try {
+                sessionStorage.removeItem('snshero_from_quest');
+              } catch {
+                // ignore
+              }
+              setFromQuest(false);
+            }}
+            className="fixed bottom-3 left-3 z-[125] flex min-h-[44px] items-center gap-1.5 rounded-sm border border-amber-400/80 bg-[#1a1412]/95 px-3.5 py-2 font-mono text-xs font-extrabold text-amber-200 shadow-lg hover:bg-[#2a201b]"
+          >
+            <span>←</span>
+            <span>{tr('엘윈 선술집 복귀', 'Return to Elwin Tavern')}</span>
+          </a>
+        )}
         {questLogOpen && (
           <QuestLogModal
             onClose={() => setQuestLogOpen(false)}

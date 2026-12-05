@@ -1,10 +1,32 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, BookOpen, Bot, Heart, Info, RotateCcw, Skull, Swords, Users, Volume2, VolumeX } from 'lucide-react';
-import { loadQuestAssets } from './assets';
+import {
+  Award,
+  BookOpen,
+  Bot,
+  Heart,
+  Info,
+  Menu,
+  Package,
+  RotateCcw,
+  Skull,
+  Sparkles,
+  Swords,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { type LoadedQuestAssets, loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
+import type { ArenaResultPayload } from './arenaEngine';
+import { ElwinFacilityModal } from './components/ElwinFacilityModals';
 import { FloatingJoystick } from './components/FloatingJoystick';
+import { InventoryModal } from './components/InventoryModal';
 import { LiveChatPanel } from './components/LiveChatPanel';
 import { OnlinePlayersModal, PkChallengeModal } from './components/OnlinePlayersModal';
+import { QuestArenaOverlay } from './components/QuestArenaOverlay';
+import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverlay';
 import {
   BossBottomDialogueBox,
@@ -20,12 +42,15 @@ import {
   StageClearModal,
 } from './components/QuestModals';
 import { QuestSpriteIcon } from './components/QuestSpriteIcon';
+import { WhirlwindTransitionOverlay } from './components/WhirlwindTransitionOverlay';
+import type { TavernNpcDef } from './elwinHubData';
 import { BrowserQuestEngine } from './engine';
 import { ITEM_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
-import { clearQuestSave, loadQuestSettings, writeQuestSettings } from './storage';
+import { getArenaConfigForEpisode, getInfiniteTowerConfig } from './rpgData';
+import { clearQuestSave, loadQuestSave, loadQuestSettings, writeQuestSettings } from './storage';
 import { PORTRAITS, STORY_RELICS } from './storyCampaign';
-import type { HudSnapshot, QuestLang } from './types';
+import type { ArenaLaunchRequest, HudSnapshot, QuestLang } from './types';
 
 const QUEST_BACKDROP = "bg-[#201b2a] bg-[url('/quest-assets/webtoon/ui/title-backdrop.webp')] bg-cover bg-center bg-no-repeat";
 
@@ -43,7 +68,13 @@ export const QuestApp: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
-  const [activeModal, setActiveModal] = useState<'relics' | 'campaign' | 'license' | 'online' | null>(null);
+  const [activeModal, setActiveModal] = useState<
+    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | null
+  >(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
+  const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
+  const [tavernNpcConfirm, setTavernNpcConfirm] = useState<TavernNpcDef | null>(null);
   const [chatOpen, setChatOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 640 : true,
   );
@@ -51,6 +82,7 @@ export const QuestApp: React.FC = () => {
   const prevStageRef = useRef<number | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const assetsRef = useRef<LoadedQuestAssets | null>(null);
   const engineRef = useRef<BrowserQuestEngine | null>(null);
   const audioRef = useRef<QuestAudioManager | null>(null);
 
@@ -83,6 +115,7 @@ export const QuestApp: React.FC = () => {
     })
       .then((assets) => {
         if (cancelled) return;
+        assetsRef.current = assets;
         const initialZoom =
           typeof savedSettings.zoom === 'number' && savedSettings.zoom >= 0.38 && savedSettings.zoom <= 4.5
             ? savedSettings.zoom
@@ -91,7 +124,22 @@ export const QuestApp: React.FC = () => {
           setHud(snapshot);
           setAutoPlay((prev) => (prev === snapshot.autoPlay ? prev : snapshot.autoPlay));
         });
+        engine.setOnTavernNpcCallback((npc) => {
+          setTavernNpcConfirm(npc);
+        });
         engineRef.current = engine;
+
+        try {
+          const retParam = new URLSearchParams(window.location.search).get('return');
+          if (retParam === 'tavern') {
+            engine.unlockElwinHubForTest();
+            engine.startGame();
+            engine.enterTavernInterior();
+          }
+        } catch {
+          // ignore
+        }
+
         const snap = engine.getHudSnapshot();
         setHeroName(snap.playerName || (lang === 'ko' ? '카단' : 'Kadan'));
         setHud(snap);
@@ -117,6 +165,21 @@ export const QuestApp: React.FC = () => {
           triggerNpcDialog: () => engine.triggerNpcDialogForTest(),
           clearCurrentStage: () => engine.clearCurrentStageForTest(),
           defeatBoss: () => engine.defeatCurrentBossForTest(),
+          openFacility: (id: 'bank' | 'armory' | 'altar' | 'shop' | 'tavern' | 'infinite_tower' | 'ranking_tower') =>
+            engine.openFacility(id),
+          enterElwinHub: () => {
+            engine.unlockElwinHubForTest();
+            engine.enterElwinHub();
+          },
+          enterTavern: () => {
+            engine.unlockElwinHubForTest();
+            engine.enterTavernInterior();
+          },
+          triggerArenaForCurrentStage: () => engine.triggerArenaForCurrentStage(),
+          simulateDeath: () => engine.simulateDeathForTest(),
+          unlockElwinHub: () => engine.unlockElwinHubForTest(),
+          grantGold: (amt: number) => engine.grantGoldForTest(amt),
+          openInventory: () => setActiveModal('inventory'),
         };
       })
       .catch((err: unknown) => {
@@ -174,8 +237,30 @@ export const QuestApp: React.FC = () => {
   }, [hud?.started, hud?.currentStage]);
 
   useEffect(() => {
+    if (!hud?.pendingArenaRequest) return;
+    if (whirlwindReq || activeArenaReq) return;
+    const req = hud.pendingArenaRequest;
+    engineRef.current?.clearPendingArenaRequest();
+    audioRef.current?.play('firefox');
+    setWhirlwindReq(req);
+  }, [hud?.pendingArenaRequest, whirlwindReq, activeArenaReq]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (activeArenaReq) return;
       if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        return;
+      }
+      if (e.code === 'KeyQ') {
+        engineRef.current?.useHpPotion();
+        return;
+      }
+      if (e.code === 'KeyE') {
+        engineRef.current?.useMpPotion();
+        return;
+      }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        engineRef.current?.triggerDash();
         return;
       }
       if (e.code === 'Space') {
@@ -291,6 +376,11 @@ export const QuestApp: React.FC = () => {
     Boolean(hud?.isDead) ||
     Boolean(hud?.activeChoice) ||
     Boolean(hud?.stageClearBanner) ||
+    Boolean(hud?.pendingFacilityModal) ||
+    Boolean(whirlwindReq) ||
+    Boolean(activeArenaReq) ||
+    Boolean(tavernNpcConfirm) ||
+    menuOpen ||
     activeModal !== null;
 
   const coopBadgeLabel =
@@ -632,70 +722,179 @@ export const QuestApp: React.FC = () => {
                 </button>
               </div>
 
-              {/* Right Carved Stone Utility Buttons (all >= 44x44px) */}
-              <div className="pointer-events-auto order-2 flex shrink-0 flex-wrap items-center justify-end gap-1 sm:order-3">
+              {/* Right Carved Stone Utility Buttons: AUTO + Diablo Portal + Hamburger Menu */}
+              <div className="pointer-events-auto order-2 flex shrink-0 items-center justify-end gap-1.5 sm:order-3">
                 <button
                   type="button"
                   data-testid="quest-auto-toggle"
                   aria-pressed={autoPlay}
                   aria-label={autoPlay ? strings.autoOn : strings.autoOff}
                   onClick={toggleAutoPlay}
-                  className={`flex h-11 min-w-[64px] items-center justify-center gap-1 px-2 text-xs font-black transition ${
+                  className={`flex h-11 min-w-[60px] items-center justify-center gap-1 px-2 text-xs font-black transition ${
                     autoPlay ? 'bq-btn-emerald' : 'bq-btn-stone'
                   }`}
                 >
                   <Bot className={`h-4 w-4 ${autoPlay ? 'text-emerald-200 animate-pulse' : 'text-stone-300'}`} />
                   <span>AUTO</span>
                 </button>
+
+                <button
+                  type="button"
+                  data-testid="quest-portal-btn"
+                  onClick={() => engineRef.current?.toggleTownPortal()}
+                  title={
+                    !hud.elwinHubUnlocked
+                      ? lang === 'ko'
+                        ? 'EP 1 클리어 후 엘윈 기지마을 포털 개방'
+                        : 'Clear EP 1 to unlock Elwin Hub Portal'
+                      : hud.portalActive
+                        ? lang === 'ko'
+                          ? '붉은 포털로 전장 귀환'
+                          : 'Return to Battle Field'
+                        : lang === 'ko'
+                          ? '푸른 포털로 엘윈 기지마을 이동'
+                          : 'Portal to Elwin Base Village'
+                  }
+                  className={`flex h-11 items-center justify-center gap-1 border px-2.5 text-xs font-black transition ${
+                    !hud.elwinHubUnlocked
+                      ? 'border-stone-600 bg-stone-800/80 text-stone-400'
+                      : hud.portalActive
+                        ? 'border-rose-400 bg-rose-900/90 text-rose-100 hover:bg-rose-800'
+                        : 'border-sky-400 bg-sky-900/90 text-sky-100 hover:bg-sky-800'
+                  }`}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {hud.portalActive
+                      ? lang === 'ko'
+                        ? '전장 귀환'
+                        : 'To Field'
+                      : lang === 'ko'
+                        ? '기지마을'
+                        : 'Elwin Hub'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="quest-hamburger-btn"
+                  aria-label={lang === 'ko' ? '메뉴 열기' : 'Open Menu'}
+                  onClick={() => setMenuOpen((p) => !p)}
+                  className="bq-btn-stone flex h-11 w-11 items-center justify-center text-amber-200"
+                >
+                  {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Right Hamburger Drawer */}
+            {menuOpen && (
+              <div
+                data-testid="quest-hamburger-drawer"
+                className="pointer-events-auto ml-auto mt-1 flex w-60 flex-col gap-1 border border-amber-400/50 bg-[#17130f]/95 p-2 font-mono shadow-2xl"
+              >
+                <button
+                  type="button"
+                  data-testid="menu-inventory-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('inventory');
+                  }}
+                  className="flex min-h-[44px] items-center justify-between border border-amber-500/40 bg-[#241e18] px-3 text-xs font-black text-amber-200 hover:bg-[#312820]"
+                >
+                  <span className="flex items-center gap-2">
+                    <Package className="h-4 w-4 text-amber-300" />
+                    <span>{lang === 'ko' ? '인벤토리 · 장비/룬' : 'Inventory · Gear/Runes'}</span>
+                  </span>
+                  <span className="text-[10px] text-stone-300">{hud.inventory.length}</span>
+                </button>
                 <button
                   type="button"
                   data-testid="quest-relics-btn"
-                  aria-label={strings.relicsBtn}
-                  onClick={() => setActiveModal('relics')}
-                  className="bq-btn-stone flex h-11 w-11 items-center justify-center gap-1 sm:w-auto sm:px-2"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('relics');
+                  }}
+                  className="flex min-h-[44px] items-center justify-between border border-stone-700 bg-[#201b16] px-3 text-xs font-bold text-stone-200 hover:bg-[#2b241d]"
                 >
-                  <Award className="h-4 w-4 shrink-0 text-amber-300" />
-                  <span className="bq-text-white hidden text-xs font-bold sm:inline">
+                  <span className="flex items-center gap-2">
+                    <Award className="h-4 w-4 text-amber-300" />
+                    <span>{strings.relicsBtn}</span>
+                  </span>
+                  <span className="text-[10px] text-amber-300">
                     {hud.collectedRelics.length}/{STORY_RELICS.length}
                   </span>
                 </button>
                 <button
                   type="button"
                   data-testid="quest-map-btn"
-                  aria-label={strings.campaignMap}
-                  onClick={() => setActiveModal('campaign')}
-                  className="bq-btn-stone flex h-11 w-11 items-center justify-center text-sky-300"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('campaign');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 border border-stone-700 bg-[#201b16] px-3 text-xs font-bold text-sky-200 hover:bg-[#2b241d]"
                 >
                   <BookOpen className="h-4 w-4" />
+                  <span>{strings.campaignMap}</span>
                 </button>
                 <button
                   type="button"
-                  data-testid="quest-mute-btn"
-                  aria-label={muted ? strings.soundOff : strings.soundOn}
-                  onClick={toggleMuted}
-                  className="bq-btn-stone hidden h-11 w-11 items-center justify-center sm:flex"
+                  data-testid="menu-ranking-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    engineRef.current?.openFacility('ranking_tower');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 border border-stone-700 bg-[#201b16] px-3 text-xs font-bold text-yellow-200 hover:bg-[#2b241d]"
                 >
-                  {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
+                  <Trophy className="h-4 w-4" />
+                  <span>{lang === 'ko' ? '실시간 랭킹탑' : 'Live Ranking Tower'}</span>
                 </button>
-                <button
-                  type="button"
-                  data-testid="quest-lang-toggle"
-                  onClick={toggleLanguage}
-                  className="bq-btn-stone flex h-11 w-11 items-center justify-center text-[11px] font-extrabold text-amber-200"
-                >
-                  {lang === 'ko' ? 'EN' : 'KO'}
-                </button>
-                <button
-                  type="button"
-                  data-testid="quest-license-btn"
-                  aria-label={strings.licenseBtn}
-                  onClick={() => setActiveModal('license')}
-                  className="bq-btn-stone hidden h-11 w-11 items-center justify-center sm:flex"
-                >
-                  <Info className="h-4 w-4" />
-                </button>
+                {hud.worldMode === 'tavern_interior' && (
+                  <button
+                    type="button"
+                    data-testid="menu-exit-tavern-btn"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      engineRef.current?.exitTavernToHub();
+                    }}
+                    className="flex min-h-[44px] items-center gap-2 border border-emerald-500/50 bg-emerald-950/60 px-3 text-xs font-bold text-emerald-200"
+                  >
+                    <span>← {lang === 'ko' ? '선술집 나가기 (엘윈 광장)' : 'Exit Tavern to Plaza'}</span>
+                  </button>
+                )}
+                <div className="grid grid-cols-3 gap-1 pt-1">
+                  <button
+                    type="button"
+                    data-testid="quest-mute-btn"
+                    onClick={toggleMuted}
+                    className="flex min-h-[40px] items-center justify-center border border-stone-700 bg-stone-800"
+                    aria-label={muted ? strings.soundOff : strings.soundOn}
+                  >
+                    {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="quest-lang-toggle"
+                    onClick={toggleLanguage}
+                    className="flex min-h-[40px] items-center justify-center border border-stone-700 bg-stone-800 text-xs font-extrabold text-amber-200"
+                  >
+                    {lang === 'ko' ? 'EN' : 'KO'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="quest-license-btn"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setActiveModal('license');
+                    }}
+                    className="flex min-h-[40px] items-center justify-center border border-stone-700 bg-stone-800"
+                    aria-label={strings.licenseBtn}
+                  >
+                    <Info className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Active PK Duel Banner */}
             {hud.activePkDuel && (
@@ -808,21 +1007,29 @@ export const QuestApp: React.FC = () => {
             }}
           />
 
-          {/* Subtle bottom carved-stone objective pill */}
-          <div className="pointer-events-none fixed inset-x-0 bottom-2 z-20 flex justify-center px-3">
-            <div
-              data-testid="quest-bottom-pill"
-              className="bq-stone-hud max-w-[calc(100vw-118px)] truncate px-3 py-1 text-[10px] font-bold text-[#f3efe2] sm:max-w-md"
-            >
-              {hud.autoPlay && hud.followAllyName
-                ? `AUTO · ${hud.followAllyName} ${lang === 'ko' ? '동행 중' : 'Party'}`
-                : hud.autoPlay && hud.autoObjective
-                  ? `AUTO → ${hud.autoObjective[lang]}`
-                  : !hud.storyNpcTalked
-                    ? `${hud.storyNpcName}: ${strings.storyNpcHint}`
-                    : `${lang === 'ko' ? hud.stageTitleKo : hud.stageTitleEn} · ${strings.storyNpcDone}`}
-            </div>
-          </div>
+          {/* /tower-style Bottom RPG HUD (Left HP Orb / Right MP Orb / Center Skills & Potions) */}
+          {!hud.activeChoice && !activeArenaReq && (
+            <QuestBottomHud
+              lang={lang}
+              hp={hud.hp}
+              maxHp={hud.maxHp}
+              mp={hud.mp}
+              maxMp={hud.maxMp}
+              xp={hud.xp}
+              xpToNext={hud.xpToNext}
+              level={hud.level}
+              gold={hud.gold}
+              hpPotions={hud.hpPotions}
+              mpPotions={hud.mpPotions}
+              dashCooldownPct={hud.dashCooldownPct}
+              activeSkills={hud.activeSkills}
+              skillCooldowns={hud.skillCooldowns}
+              onUseHpPotion={() => engineRef.current?.useHpPotion()}
+              onUseMpPotion={() => engineRef.current?.useMpPotion()}
+              onTriggerDash={() => engineRef.current?.triggerDash()}
+              onCastSkill={(id) => engineRef.current?.castFieldSkill(id)}
+            />
+          )}
         </>
       )}
 
@@ -847,7 +1054,7 @@ export const QuestApp: React.FC = () => {
         )
       )}
 
-      {/* Death / Respawn Modal */}
+      {/* Death / Respawn Modal (Dynamic Character Name + Dropped Gold Notice) */}
       {hud && hud.isDead && (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4"
@@ -855,10 +1062,22 @@ export const QuestApp: React.FC = () => {
         >
           <div className="bq-parchment-sheet w-full max-w-sm rounded-sm p-5 text-center">
             <Skull className="mx-auto h-10 w-10 text-[#991b1b]" />
-            <h2 className="bq-text-gold mt-2 text-lg font-extrabold">{strings.deathTitle}</h2>
+            <h2 className="bq-text-gold mt-2 text-lg font-extrabold" data-testid="quest-death-title">
+              {strings.deathTitle.replace('{name}', hud.activeHeroName || hud.playerName)}
+            </h2>
             <p className="mt-2 text-xs font-medium leading-relaxed text-[#231f1a]">
               {strings.deathDesc}
             </p>
+            {hud.droppedGoldOnDeath > 0 && (
+              <div
+                data-testid="quest-death-dropped-gold"
+                className="mt-2.5 border border-[#991b1b]/50 bg-[#fee2e2] px-3 py-1.5 text-xs font-black text-[#991b1b]"
+              >
+                {lang === 'ko'
+                  ? `미예치 골드 ${hud.droppedGoldOnDeath.toLocaleString()}G를 바닥에 떨어뜨렸습니다!`
+                  : `Dropped ${hud.droppedGoldOnDeath.toLocaleString()}G unbanked gold!`}
+              </div>
+            )}
             <button
               type="button"
               data-testid="quest-respawn-btn"
@@ -938,6 +1157,157 @@ export const QuestApp: React.FC = () => {
 
       {activeModal === 'license' && (
         <LicenseModal strings={strings} onClose={() => setActiveModal(null)} />
+      )}
+
+      {hud && activeModal === 'inventory' && (
+        <InventoryModal
+          lang={lang}
+          hud={hud}
+          onClose={() => setActiveModal(null)}
+          onEquipItem={(uid) => engineRef.current?.equipInventoryItem(uid)}
+          onUnequipSlot={(slot) => engineRef.current?.unequipSlot(slot)}
+          onEnhanceItem={(uid) => engineRef.current?.enhanceInventoryItem(uid)}
+          onSocketRune={(uid, rId) => engineRef.current?.socketRuneIntoItem(uid, rId)}
+          onSortInventory={(mode) => engineRef.current?.sortInventory(mode)}
+          onBulkDismantle={(maxRarity) =>
+            engineRef.current?.bulkDismantle(maxRarity) || {
+              dismantledCount: 0,
+              goldGained: 0,
+              dustGained: 0,
+            }
+          }
+        />
+      )}
+
+      {hud && hud.pendingFacilityModal && hud.pendingFacilityModal !== 'tavern' && (
+        <ElwinFacilityModal
+          facility={hud.pendingFacilityModal}
+          lang={lang}
+          hud={hud}
+          onClose={() => engineRef.current?.clearPendingFacilityModal()}
+          onDepositGold={(amt) => engineRef.current?.depositBankGold(amt)}
+          onWithdrawGold={(amt) => engineRef.current?.withdrawBankGold(amt)}
+          onSelectHero={(hId) => engineRef.current?.setSelectedHero(hId)}
+          onUpgradeTrait={(tId) => engineRef.current?.upgradeHeroTrait(tId)}
+          onUpgradeAltar={(aId) => engineRef.current?.upgradeAltar(aId)}
+          onBuyShopItem={(item, price) => engineRef.current?.buyShopItem(item, price)}
+          onBuyPotion={(kind, qty) => engineRef.current?.buyPotion(kind, qty)}
+          onSellItem={(uid) => engineRef.current?.sellInventoryItem(uid)}
+          onLaunchInfiniteTower={(floor) => engineRef.current?.launchInfiniteTower(floor)}
+        />
+      )}
+
+      {/* Tavern NPC /game Sub-Game Portal Modal */}
+      {tavernNpcConfirm && (
+        <div
+          data-testid={`tavern-npc-modal-${tavernNpcConfirm.action}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 font-mono"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setTavernNpcConfirm(null);
+          }}
+        >
+          <div className="w-full max-w-sm border border-amber-400/60 bg-[#1a1511] p-5 text-[#f3efe2] shadow-2xl">
+            <div className="flex items-center gap-3">
+              <img
+                src={tavernNpcConfirm.portraitUrl}
+                alt={lang === 'ko' ? tavernNpcConfirm.nameKo : tavernNpcConfirm.nameEn}
+                className="h-14 w-14 border border-amber-400 object-cover object-top"
+              />
+              <div>
+                <div className="text-sm font-black text-amber-200">
+                  {lang === 'ko' ? tavernNpcConfirm.nameKo : tavernNpcConfirm.nameEn}
+                </div>
+                <div className="text-xs font-bold text-emerald-300">
+                  {lang === 'ko' ? tavernNpcConfirm.roleKo : tavernNpcConfirm.roleEn}
+                </div>
+              </div>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-stone-300">
+              {lang === 'ko' ? tavernNpcConfirm.descKo : tavernNpcConfirm.descEn}
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                data-testid="tavern-npc-go-game-btn"
+                onClick={() => {
+                  window.location.href = tavernNpcConfirm.gameUrl;
+                }}
+                className="min-h-[44px] flex-1 border border-amber-400 bg-amber-700 px-3 text-xs font-black text-white hover:bg-amber-600"
+              >
+                {lang === 'ko' ? '입장하기 (/game)' : 'Enter (/game)'}
+              </button>
+              <button
+                type="button"
+                data-testid="tavern-npc-cancel-btn"
+                onClick={() => setTavernNpcConfirm(null)}
+                className="min-h-[44px] border border-stone-600 bg-stone-800 px-4 text-xs font-bold text-stone-200 hover:bg-stone-700"
+              >
+                {strings.close}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Final Fantasy Style Whirlwind Transition */}
+      {whirlwindReq && (
+        <WhirlwindTransitionOverlay
+          lang={lang}
+          title={
+            whirlwindReq.mode === 'infinite_tower'
+              ? lang === 'ko'
+                ? getInfiniteTowerConfig(whirlwindReq.towerFloor || 1).titleKo
+                : getInfiniteTowerConfig(whirlwindReq.towerFloor || 1).titleEn
+              : lang === 'ko'
+                ? getArenaConfigForEpisode(whirlwindReq.episode, hud?.reincarnation || 0).titleKo
+                : getArenaConfigForEpisode(whirlwindReq.episode, hud?.reincarnation || 0).titleEn
+          }
+          onComplete={() => {
+            const req = whirlwindReq;
+            setWhirlwindReq(null);
+            setActiveArenaReq(req);
+          }}
+        />
+      )}
+
+      {/* SNSHero 40-Episode & Infinite Tower Arena Overlay */}
+      {activeArenaReq && assetsRef.current && audioRef.current && (
+        <QuestArenaOverlay
+          request={activeArenaReq}
+          assets={assetsRef.current}
+          audio={audioRef.current}
+          save={loadQuestSave() || {
+            version: 2,
+            playerName: hud?.activeHeroName || 'Kadan',
+            weapon: hud?.weapon || 'sword1',
+            armor: hud?.armor || 'clotharmor',
+            currentStage: hud?.currentStage || 1,
+            highestUnlockedStage: hud?.highestUnlockedStage || 1,
+            clearedStages: hud?.clearedStages || [],
+            unlockedChronicles: hud?.unlockedChronicles || [],
+            collectedRelics: hud?.collectedRelics || [],
+            hp: hud?.hp || 100,
+            killsByKind: {},
+            totalKills: hud?.totalKills || 0,
+            totalDamageTaken: hud?.totalDamageTaken || 0,
+            totalRevives: hud?.totalRevives || 0,
+            updatedAt: Date.now(),
+          }}
+          lang={lang}
+          autoPlay={autoPlay}
+          onToggleAutoPlay={toggleAutoPlay}
+          onVictory={(payload: ArenaResultPayload) => {
+            setActiveArenaReq(null);
+            engineRef.current?.completeArenaBattle(payload);
+          }}
+          onDefeat={(hpLost: number) => {
+            setActiveArenaReq(null);
+            engineRef.current?.failArenaBattle(hpLost);
+          }}
+          onRetreat={() => {
+            setActiveArenaReq(null);
+          }}
+        />
       )}
     </div>
   );

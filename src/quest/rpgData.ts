@@ -1,0 +1,1595 @@
+import { PORTRAITS, STORY_RELICS, getStoryStage } from './storyCampaign';
+import type {
+  ChoiceOption,
+  EquipSlot,
+  ItemRarity,
+  QuestEquipItem,
+  QuestHeroId,
+  QuestItemAffix,
+  QuestLang,
+  QuestRuneId,
+  QuestSaveData,
+  QuestStatKey,
+} from './types';
+
+export interface HeroTraitNodeDef {
+  id: string;
+  tier: number;
+  nameKo: string;
+  nameEn: string;
+  descKo: string;
+  descEn: string;
+  maxLevel: number;
+  costBase: number;
+  stat: QuestStatKey;
+  valuePerLevel: number;
+  isPercent?: boolean;
+  requires?: string;
+}
+
+export interface QuestHeroDef {
+  id: QuestHeroId;
+  nameKo: string;
+  nameEn: string;
+  titleKo: string;
+  titleEn: string;
+  descKo: string;
+  descEn: string;
+  portraitUrl: string;
+  spriteOverride?: string;
+  color: string;
+  accentColor: string;
+  dashNameKo: string;
+  dashNameEn: string;
+  primaryAttack: {
+    nameKo: string;
+    nameEn: string;
+    range: number;
+    cooldown: number;
+    projectile: boolean;
+    color: string;
+  };
+  baseStats: {
+    maxHp: number;
+    maxMp: number;
+    attackPower: number;
+    attackSpeed: number;
+    critChance: number;
+    critDamage: number;
+    moveSpeed: number;
+    armor: number;
+    hpRegen: number;
+    mpRegen: number;
+  };
+  traits: HeroTraitNodeDef[];
+}
+
+export const QUEST_HEROES: QuestHeroDef[] = [
+  {
+    id: 'kadan',
+    nameKo: '카단',
+    nameEn: 'Kadan',
+    titleKo: '성진호흡의 검성',
+    titleEn: 'Blade of Star Breathing',
+    descKo: '균형 잡힌 공방과 성진호흡 검기로 근접 전선을 돌파하는 엘윈마을의 수호자입니다.',
+    descEn: 'Elwin Village vanguard wielding Star Breathing slashes with balanced offense and defense.',
+    portraitUrl: PORTRAITS.kadan,
+    color: '#d97706',
+    accentColor: '#fde68a',
+    dashNameKo: '성진 질주',
+    dashNameEn: 'Star Dash',
+    primaryAttack: {
+      nameKo: '성진 검격',
+      nameEn: 'Star Cleave',
+      range: 88,
+      cooldown: 0.56,
+      projectile: false,
+      color: '#fbbf24',
+    },
+    baseStats: {
+      maxHp: 180,
+      maxMp: 90,
+      attackPower: 26,
+      attackSpeed: 1.05,
+      critChance: 10,
+      critDamage: 165,
+      moveSpeed: 195,
+      armor: 16,
+      hpRegen: 2.0,
+      mpRegen: 5.5,
+    },
+    traits: [
+      {
+        id: 'k_star_edge',
+        tier: 1,
+        nameKo: '성진 검기 연마',
+        nameEn: 'Star Edge Mastery',
+        descKo: '기본 공격력 증가',
+        descEn: 'Increases Attack Power',
+        maxLevel: 5,
+        costBase: 40,
+        stat: 'attackPower',
+        valuePerLevel: 6,
+      },
+      {
+        id: 'k_elwin_vow',
+        tier: 1,
+        nameKo: '엘윈의 수호 서약',
+        nameEn: 'Oath of Elwin',
+        descKo: '방어력 영구 증가',
+        descEn: 'Increases Armor',
+        maxLevel: 5,
+        costBase: 40,
+        stat: 'armor',
+        valuePerLevel: 5,
+      },
+      {
+        id: 'k_star_breath',
+        tier: 2,
+        nameKo: '성진호흡 순환',
+        nameEn: 'Star Breathing Flow',
+        descKo: '생명력 흡수 증가',
+        descEn: 'Increases Life Steal',
+        maxLevel: 4,
+        costBase: 90,
+        stat: 'lifesteal',
+        valuePerLevel: 1.5,
+        isPercent: true,
+        requires: 'k_star_edge',
+      },
+      {
+        id: 'k_iron_heart',
+        tier: 2,
+        nameKo: '불굴의 심장',
+        nameEn: 'Indomitable Heart',
+        descKo: '최대 생명력 증가',
+        descEn: 'Increases Max HP',
+        maxLevel: 5,
+        costBase: 75,
+        stat: 'maxHp',
+        valuePerLevel: 38,
+        requires: 'k_elwin_vow',
+      },
+      {
+        id: 'k_paladin_apex',
+        tier: 3,
+        nameKo: '백은 기사단 극의',
+        nameEn: 'Silver Order Apex',
+        descKo: '치명타 피해 대폭 증가',
+        descEn: 'Greatly increases Crit Damage',
+        maxLevel: 4,
+        costBase: 160,
+        stat: 'critDamage',
+        valuePerLevel: 25,
+        isPercent: true,
+        requires: 'k_star_breath',
+      },
+    ],
+  },
+  {
+    id: 'celia',
+    nameKo: '셀리아',
+    nameEn: 'Celia',
+    titleKo: '창공의 바람 궁수',
+    titleEn: 'Zephyr Ranger',
+    descKo: '빠른 기동력과 질풍 화살 연사로 원거리에서 적을 제압하는 엘윈 숲의 명사수입니다.',
+    descEn: 'Swift wind archer overwhelming enemies from afar with rapid gale volleys.',
+    portraitUrl: PORTRAITS.celia,
+    spriteOverride: 'companion_celia',
+    color: '#10b981',
+    accentColor: '#a7f3d0',
+    dashNameKo: '질풍 도약',
+    dashNameEn: 'Gale Leap',
+    primaryAttack: {
+      nameKo: '바람 화살',
+      nameEn: 'Zephyr Arrow',
+      range: 270,
+      cooldown: 0.46,
+      projectile: true,
+      color: '#34d399',
+    },
+    baseStats: {
+      maxHp: 145,
+      maxMp: 115,
+      attackPower: 24,
+      attackSpeed: 1.22,
+      critChance: 15,
+      critDamage: 175,
+      moveSpeed: 215,
+      armor: 10,
+      hpRegen: 1.4,
+      mpRegen: 6.5,
+    },
+    traits: [
+      {
+        id: 'c_wind_quiver',
+        tier: 1,
+        nameKo: '바람 화살통',
+        nameEn: 'Wind Quiver',
+        descKo: '공격 속도 증가',
+        descEn: 'Increases Attack Speed',
+        maxLevel: 5,
+        costBase: 40,
+        stat: 'attackSpeed',
+        valuePerLevel: 0.08,
+      },
+      {
+        id: 'c_eagle_eye',
+        tier: 1,
+        nameKo: '매의 눈',
+        nameEn: 'Eagle Sight',
+        descKo: '치명타 확률 증가',
+        descEn: 'Increases Crit Chance',
+        maxLevel: 5,
+        costBase: 45,
+        stat: 'critChance',
+        valuePerLevel: 3,
+        isPercent: true,
+      },
+      {
+        id: 'c_sylph_step',
+        tier: 2,
+        nameKo: '실피드의 발걸음',
+        nameEn: 'Sylph Step',
+        descKo: '이동 속도 증가',
+        descEn: 'Increases Move Speed',
+        maxLevel: 4,
+        costBase: 80,
+        stat: 'moveSpeed',
+        valuePerLevel: 14,
+        requires: 'c_wind_quiver',
+      },
+      {
+        id: 'c_piercing_gale',
+        tier: 2,
+        nameKo: '관통하는 돌풍',
+        nameEn: 'Piercing Gale',
+        descKo: '공격력 증가',
+        descEn: 'Increases Attack Power',
+        maxLevel: 5,
+        costBase: 85,
+        stat: 'attackPower',
+        valuePerLevel: 7,
+        requires: 'c_eagle_eye',
+      },
+      {
+        id: 'c_storm_cadence',
+        tier: 3,
+        nameKo: '폭풍의 선율',
+        nameEn: 'Storm Cadence',
+        descKo: '스킬 재사용 대기시간 감소',
+        descEn: 'Reduces Skill Cooldowns',
+        maxLevel: 4,
+        costBase: 160,
+        stat: 'cooldownReduction',
+        valuePerLevel: 5,
+        isPercent: true,
+        requires: 'c_piercing_gale',
+      },
+    ],
+  },
+  {
+    id: 'ignis',
+    nameKo: '이그니스',
+    nameEn: 'Ignis',
+    titleKo: '홍련의 비전 마도사',
+    titleEn: 'Crimson Arcanist',
+    descKo: '막대한 마나와 폭발적인 화염 마법으로 다수의 적을 순식간에 소각합니다.',
+    descEn: 'Wields vast mana reserves and scorching fire orbs to incinerate hordes.',
+    portraitUrl: PORTRAITS.ignis,
+    spriteOverride: 'companion_ignis',
+    color: '#ef4444',
+    accentColor: '#fecaca',
+    dashNameKo: '화염 점멸',
+    dashNameEn: 'Flame Blink',
+    primaryAttack: {
+      nameKo: '홍련 마력탄',
+      nameEn: 'Crimson Orb',
+      range: 280,
+      cooldown: 0.52,
+      projectile: true,
+      color: '#f97316',
+    },
+    baseStats: {
+      maxHp: 135,
+      maxMp: 145,
+      attackPower: 28,
+      attackSpeed: 1.08,
+      critChance: 12,
+      critDamage: 170,
+      moveSpeed: 192,
+      armor: 8,
+      hpRegen: 1.2,
+      mpRegen: 8.5,
+    },
+    traits: [
+      {
+        id: 'i_ember_core',
+        tier: 1,
+        nameKo: '잉걸불 핵',
+        nameEn: 'Ember Core',
+        descKo: '최대 MP 증가',
+        descEn: 'Increases Max MP',
+        maxLevel: 5,
+        costBase: 40,
+        stat: 'maxMp',
+        valuePerLevel: 18,
+      },
+      {
+        id: 'i_pyre_focus',
+        tier: 1,
+        nameKo: '업화의 집중',
+        nameEn: 'Pyre Focus',
+        descKo: '공격력 증가',
+        descEn: 'Increases Attack Power',
+        maxLevel: 5,
+        costBase: 45,
+        stat: 'attackPower',
+        valuePerLevel: 7,
+      },
+      {
+        id: 'i_mana_font',
+        tier: 2,
+        nameKo: '마나의 샘',
+        nameEn: 'Mana Font',
+        descKo: '초당 MP 재생 증가',
+        descEn: 'Increases MP Regen',
+        maxLevel: 4,
+        costBase: 85,
+        stat: 'mpRegen',
+        valuePerLevel: 2.2,
+        requires: 'i_ember_core',
+      },
+      {
+        id: 'i_spell_haste',
+        tier: 2,
+        nameKo: '주문 가속',
+        nameEn: 'Spell Haste',
+        descKo: '재사용 대기시간 감소',
+        descEn: 'Cooldown Reduction',
+        maxLevel: 4,
+        costBase: 90,
+        stat: 'cooldownReduction',
+        valuePerLevel: 5,
+        isPercent: true,
+        requires: 'i_pyre_focus',
+      },
+      {
+        id: 'i_solar_flare',
+        tier: 3,
+        nameKo: '태양 섬광',
+        nameEn: 'Solar Flare',
+        descKo: '치명타 피해 대폭 증가',
+        descEn: 'Greatly increases Crit Damage',
+        maxLevel: 4,
+        costBase: 165,
+        stat: 'critDamage',
+        valuePerLevel: 28,
+        isPercent: true,
+        requires: 'i_spell_haste',
+      },
+    ],
+  },
+  {
+    id: 'grimli',
+    nameKo: '그림리',
+    nameEn: 'Grimli',
+    titleKo: '강철 모루의 드워프 호걸',
+    titleEn: 'Ironclad Dwarven Master',
+    descKo: '거대한 전투 도끼와 압도적인 체력·방어력으로 어떤 보스의 강타도 버텨냅니다.',
+    descEn: 'Dwarven axe master with towering vitality and ironclad defense against any boss.',
+    portraitUrl: PORTRAITS.grimli,
+    spriteOverride: 'companion_grimli',
+    color: '#f59e0b',
+    accentColor: '#fde68a',
+    dashNameKo: '강철 돌진',
+    dashNameEn: 'Iron Charge',
+    primaryAttack: {
+      nameKo: '대장장이 도끼 베기',
+      nameEn: 'Forgemaster Cleave',
+      range: 96,
+      cooldown: 0.64,
+      projectile: false,
+      color: '#f59e0b',
+    },
+    baseStats: {
+      maxHp: 235,
+      maxMp: 75,
+      attackPower: 30,
+      attackSpeed: 0.96,
+      critChance: 9,
+      critDamage: 160,
+      moveSpeed: 185,
+      armor: 24,
+      hpRegen: 2.6,
+      mpRegen: 4.5,
+    },
+    traits: [
+      {
+        id: 'g_anvil_hide',
+        tier: 1,
+        nameKo: '모루의 외피',
+        nameEn: 'Anvil Hide',
+        descKo: '방어력 대폭 증가',
+        descEn: 'Greatly increases Armor',
+        maxLevel: 5,
+        costBase: 40,
+        stat: 'armor',
+        valuePerLevel: 7,
+      },
+      {
+        id: 'g_heavy_cleave',
+        tier: 1,
+        nameKo: '육중한 일격',
+        nameEn: 'Heavy Cleave',
+        descKo: '공격력 증가',
+        descEn: 'Increases Attack Power',
+        maxLevel: 5,
+        costBase: 45,
+        stat: 'attackPower',
+        valuePerLevel: 7,
+      },
+      {
+        id: 'g_mountain_vit',
+        tier: 2,
+        nameKo: '산맥의 활력',
+        nameEn: 'Mountain Vitality',
+        descKo: '최대 생명력 대폭 증가',
+        descEn: 'Greatly increases Max HP',
+        maxLevel: 5,
+        costBase: 80,
+        stat: 'maxHp',
+        valuePerLevel: 52,
+        requires: 'g_anvil_hide',
+      },
+      {
+        id: 'g_hearth_regen',
+        tier: 2,
+        nameKo: '화로의 재생',
+        nameEn: 'Hearth Regeneration',
+        descKo: '초당 생명력 재생 증가',
+        descEn: 'Increases HP Regen',
+        maxLevel: 4,
+        costBase: 85,
+        stat: 'hpRegen',
+        valuePerLevel: 1.5,
+        requires: 'g_heavy_cleave',
+      },
+      {
+        id: 'g_titan_breaker',
+        tier: 3,
+        nameKo: '거신 분쇄',
+        nameEn: 'Titan Breaker',
+        descKo: '생명력 흡수 및 공격력 강화',
+        descEn: 'Life Steal on hits',
+        maxLevel: 4,
+        costBase: 160,
+        stat: 'lifesteal',
+        valuePerLevel: 1.8,
+        isPercent: true,
+        requires: 'g_mountain_vit',
+      },
+    ],
+  },
+];
+
+export function getQuestHeroDef(id: QuestHeroId): QuestHeroDef {
+  return QUEST_HEROES.find((h) => h.id === id) || QUEST_HEROES[0];
+}
+
+// =============================================================================
+// SNSHero Runes & Runewords (100% SNSHero Worldview, Zero /tower Assets)
+// =============================================================================
+
+export interface QuestRuneDef {
+  id: QuestRuneId;
+  nameKo: string;
+  nameEn: string;
+  descKo: string;
+  descEn: string;
+  color: string;
+  stat: QuestStatKey;
+  value: number;
+  isPercent?: boolean;
+}
+
+export const QUEST_RUNES: QuestRuneDef[] = [
+  {
+    id: 'ember',
+    nameKo: '홍련의 불꽃 룬',
+    nameEn: 'Ember Rune',
+    descKo: '공격력 +12',
+    descEn: 'Attack Power +12',
+    color: '#ef4444',
+    stat: 'attackPower',
+    value: 12,
+  },
+  {
+    id: 'frost',
+    nameKo: '서리 맹세 룬',
+    nameEn: 'Frost Oath Rune',
+    descKo: '재사용 대기시간 -5%',
+    descEn: 'Cooldown Reduction +5%',
+    color: '#38bdf8',
+    stat: 'cooldownReduction',
+    value: 5,
+    isPercent: true,
+  },
+  {
+    id: 'star',
+    nameKo: '성진 별빛 룬',
+    nameEn: 'Starlight Rune',
+    descKo: '치명타 확률 +5%',
+    descEn: 'Crit Chance +5%',
+    color: '#facc15',
+    stat: 'critChance',
+    value: 5,
+    isPercent: true,
+  },
+  {
+    id: 'gale',
+    nameKo: '엘윈 질풍 룬',
+    nameEn: 'Elwin Gale Rune',
+    descKo: '치명타 피해 +25%',
+    descEn: 'Crit Damage +25%',
+    color: '#22c55e',
+    stat: 'critDamage',
+    value: 25,
+    isPercent: true,
+  },
+  {
+    id: 'blood',
+    nameKo: '혈맹 룬',
+    nameEn: 'Blood Pact Rune',
+    descKo: '생명력 흡수 +2%',
+    descEn: 'Life Steal +2%',
+    color: '#c084fc',
+    stat: 'lifesteal',
+    value: 2,
+    isPercent: true,
+  },
+  {
+    id: 'aegis',
+    nameKo: '백은 수호 룬',
+    nameEn: 'Silver Aegis Rune',
+    descKo: '방어력 +12',
+    descEn: 'Armor +12',
+    color: '#e2e8f0',
+    stat: 'armor',
+    value: 12,
+  },
+  {
+    id: 'abyss',
+    nameKo: '심연 파편 룬',
+    nameEn: 'Abyss Shard Rune',
+    descKo: '매직 발견 +20%',
+    descEn: 'Magic Find +20%',
+    color: '#f97316',
+    stat: 'magicFind',
+    value: 20,
+    isPercent: true,
+  },
+];
+
+export function getQuestRuneDef(id: QuestRuneId): QuestRuneDef {
+  return QUEST_RUNES.find((r) => r.id === id) || QUEST_RUNES[0];
+}
+
+export interface QuestRunewordDef {
+  id: string;
+  runes: [QuestRuneId, QuestRuneId];
+  nameKo: string;
+  nameEn: string;
+  descKo: string;
+  descEn: string;
+  bonuses: Partial<Record<QuestStatKey, number>>;
+}
+
+export const QUEST_RUNEWORDS: QuestRunewordDef[] = [
+  {
+    id: 'rw_star_flame',
+    runes: ['ember', 'star'],
+    nameKo: '성진화염',
+    nameEn: 'Starflame Oath',
+    descKo: '공격력 +22, 치명타 확률 +6%',
+    descEn: 'Attack +22, Crit Chance +6%',
+    bonuses: { attackPower: 22, critChance: 6 },
+  },
+  {
+    id: 'rw_elwin_gale',
+    runes: ['frost', 'gale'],
+    nameKo: '엘윈질풍',
+    nameEn: 'Elwin Tempest',
+    descKo: '재사용 대기시간 -10%, 이동속도 +18',
+    descEn: 'Cooldown -10%, Move Speed +18',
+    bonuses: { cooldownReduction: 10, moveSpeed: 18 },
+  },
+  {
+    id: 'rw_abyss_reap',
+    runes: ['blood', 'abyss'],
+    nameKo: '심연수확',
+    nameEn: 'Abyss Harvest',
+    descKo: '생명력 흡수 +3%, 골드 획득 +25%',
+    descEn: 'Life Steal +3%, Gold Gain +25%',
+    bonuses: { lifesteal: 3, goldGain: 25 },
+  },
+  {
+    id: 'rw_silver_bastion',
+    runes: ['aegis', 'frost'],
+    nameKo: '백은성채',
+    nameEn: 'Silver Bastion',
+    descKo: '최대 HP +60, 방어력 +20',
+    descEn: 'Max HP +60, Armor +20',
+    bonuses: { maxHp: 60, armor: 20 },
+  },
+];
+
+// =============================================================================
+// SNSHero Equipment Generator, Sorting & Bulk Dismantle
+// =============================================================================
+
+export const EQUIP_SLOTS: EquipSlot[] = [
+  'weapon',
+  'offhand',
+  'helmet',
+  'armor',
+  'gloves',
+  'boots',
+  'ring',
+  'amulet',
+];
+
+export const EQUIP_SLOT_LABELS: Record<EquipSlot, { ko: string; en: string }> = {
+  weapon: { ko: '무기', en: 'Weapon' },
+  offhand: { ko: '보조무기', en: 'Off-Hand' },
+  helmet: { ko: '투구', en: 'Helmet' },
+  armor: { ko: '갑옷', en: 'Armor' },
+  gloves: { ko: '장갑', en: 'Gloves' },
+  boots: { ko: '장화', en: 'Boots' },
+  ring: { ko: '반지', en: 'Ring' },
+  amulet: { ko: '목걸이', en: 'Amulet' },
+};
+
+export const RARITY_ORDER: Record<ItemRarity, number> = {
+  common: 1,
+  magic: 2,
+  rare: 3,
+  legendary: 4,
+};
+
+export const RARITY_COLORS: Record<ItemRarity, { border: string; text: string; bg: string; ko: string; en: string }> = {
+  common: {
+    border: 'border-stone-500/60',
+    text: 'text-stone-200',
+    bg: 'bg-stone-900/75',
+    ko: '일반',
+    en: 'Common',
+  },
+  magic: {
+    border: 'border-sky-400/75',
+    text: 'text-sky-300',
+    bg: 'bg-sky-950/75',
+    ko: '마법',
+    en: 'Magic',
+  },
+  rare: {
+    border: 'border-amber-400/85',
+    text: 'text-amber-300',
+    bg: 'bg-amber-950/75',
+    ko: '희귀',
+    en: 'Rare',
+  },
+  legendary: {
+    border: 'border-orange-400',
+    text: 'text-orange-300',
+    bg: 'bg-orange-950/80',
+    ko: '전설',
+    en: 'Legendary',
+  },
+};
+
+interface EquipBaseTemplate {
+  baseId: string;
+  slot: EquipSlot;
+  nameKo: string;
+  nameEn: string;
+  iconUrl: string;
+  baseStat: QuestStatKey;
+  baseVal: number;
+}
+
+const EQUIP_BASE_TEMPLATES: EquipBaseTemplate[] = [
+  { baseId: 'elwin_blade', slot: 'weapon', nameKo: '엘윈 장검', nameEn: 'Elwin Longsword', iconUrl: '/quest-assets/img/1/item-sword2.png', baseStat: 'attackPower', baseVal: 14 },
+  { baseId: 'star_greatsword', slot: 'weapon', nameKo: '성진 대검', nameEn: 'Starlight Greatsword', iconUrl: '/quest-assets/img/1/item-bluesword.png', baseStat: 'attackPower', baseVal: 20 },
+  { baseId: 'crimson_fang', slot: 'weapon', nameKo: '홍련의 마검', nameEn: 'Crimson Fang', iconUrl: '/quest-assets/img/1/item-redsword.png', baseStat: 'attackPower', baseVal: 24 },
+  { baseId: 'golden_oath', slot: 'weapon', nameKo: '황금 서약검', nameEn: 'Golden Oathblade', iconUrl: '/quest-assets/img/1/item-goldensword.png', baseStat: 'attackPower', baseVal: 28 },
+  { baseId: 'grimli_axe', slot: 'weapon', nameKo: '드워프 전투도끼', nameEn: 'Dwarven Battleaxe', iconUrl: '/quest-assets/img/1/item-axe.png', baseStat: 'attackPower', baseVal: 22 },
+  { baseId: 'silver_dagger', slot: 'offhand', nameKo: '은빛 단검', nameEn: 'Silver Dagger', iconUrl: '/quest-assets/img/story/relics/prop-001.png', baseStat: 'critChance', baseVal: 5 },
+  { baseId: 'arcane_tome', slot: 'offhand', nameKo: '비전 룬서', nameEn: 'Arcane Tome', iconUrl: '/quest-assets/img/story/relics/prop-006.png', baseStat: 'maxMp', baseVal: 24 },
+  { baseId: 'silver_buckler', slot: 'offhand', nameKo: '백은 방패', nameEn: 'Silver Buckler', iconUrl: '/quest-assets/img/story/relics/prop-004.png', baseStat: 'armor', baseVal: 12 },
+  { baseId: 'scout_hood', slot: 'helmet', nameKo: '정찰자 두건', nameEn: 'Scout Hood', iconUrl: '/quest-assets/img/story/relics/prop-008.png', baseStat: 'maxHp', baseVal: 26 },
+  { baseId: 'paladin_helm', slot: 'helmet', nameKo: '백은 기사 투구', nameEn: 'Paladin Helm', iconUrl: '/quest-assets/img/story/relics/prop-014.png', baseStat: 'armor', baseVal: 14 },
+  { baseId: 'leather_brigandine', slot: 'armor', nameKo: '엘윈 가죽 갑옷', nameEn: 'Elwin Brigandine', iconUrl: '/quest-assets/img/1/item-leatherarmor.png', baseStat: 'armor', baseVal: 12 },
+  { baseId: 'mail_hauberk', slot: 'armor', nameKo: '사슬 갑옷', nameEn: 'Mail Hauberk', iconUrl: '/quest-assets/img/1/item-mailarmor.png', baseStat: 'armor', baseVal: 18 },
+  { baseId: 'plate_cuirass', slot: 'armor', nameKo: '성기사 판금갑옷', nameEn: 'Paladin Plate', iconUrl: '/quest-assets/img/1/item-platearmor.png', baseStat: 'maxHp', baseVal: 55 },
+  { baseId: 'crimson_mail', slot: 'armor', nameKo: '홍련의 갑주', nameEn: 'Crimson Armor', iconUrl: '/quest-assets/img/1/item-redarmor.png', baseStat: 'maxHp', baseVal: 70 },
+  { baseId: 'royal_golden', slot: 'armor', nameKo: '태양왕 황금갑옷', nameEn: 'Golden Valor Plate', iconUrl: '/quest-assets/img/1/item-goldenarmor.png', baseStat: 'armor', baseVal: 32 },
+  { baseId: 'wind_gloves', slot: 'gloves', nameKo: '질풍 장갑', nameEn: 'Gale Gauntlets', iconUrl: '/quest-assets/img/story/relics/prop-005.png', baseStat: 'attackSpeed', baseVal: 0.1 },
+  { baseId: 'forge_gauntlets', slot: 'gloves', nameKo: '강철 건틀릿', nameEn: 'Forge Gauntlets', iconUrl: '/quest-assets/img/story/relics/prop-011.png', baseStat: 'critDamage', baseVal: 20 },
+  { baseId: 'stride_boots', slot: 'boots', nameKo: '순풍의 장화', nameEn: 'Windstrider Boots', iconUrl: '/quest-assets/img/story/relics/prop-012.png', baseStat: 'moveSpeed', baseVal: 18 },
+  { baseId: 'oath_ring', slot: 'ring', nameKo: '맹세의 반지', nameEn: 'Oath Signet', iconUrl: '/quest-assets/img/story/relics/prop-019.png', baseStat: 'critChance', baseVal: 6 },
+  { baseId: 'star_amulet', slot: 'amulet', nameKo: '성진의 목걸이', nameEn: 'Starlight Amulet', iconUrl: '/quest-assets/img/story/relics/prop-020.png', baseStat: 'cooldownReduction', baseVal: 6 },
+];
+
+const EXTRA_AFFIX_POOL: Array<{ stat: QuestStatKey; base: number; isPercent?: boolean }> = [
+  { stat: 'maxHp', base: 24 },
+  { stat: 'maxMp', base: 14 },
+  { stat: 'attackPower', base: 6 },
+  { stat: 'armor', base: 6 },
+  { stat: 'critChance', base: 3, isPercent: true },
+  { stat: 'critDamage', base: 14, isPercent: true },
+  { stat: 'moveSpeed', base: 8 },
+  { stat: 'goldGain', base: 12, isPercent: true },
+  { stat: 'expGain', base: 10, isPercent: true },
+  { stat: 'lifesteal', base: 1.2, isPercent: true },
+];
+
+const PREFIXES_KO = ['수습', '엘윈의', '성진의', '백은의', '찬란한', '심연의'];
+const PREFIXES_EN = ['Sturdy', 'Elwin', 'Starlit', 'Silver', 'Radiant', 'Abyssal'];
+
+export function rollEquipmentDrop(
+  level: number,
+  isBoss = false,
+  magicFindPct = 0,
+  forcedSlot?: EquipSlot,
+): QuestEquipItem {
+  const lv = Math.max(1, Math.min(60, Math.round(level)));
+  const mfMult = 1 + Math.max(0, magicFindPct) / 100;
+  const roll = Math.random();
+  let rarity: ItemRarity = 'common';
+  if (isBoss) {
+    if (roll < Math.min(0.45, 0.22 * mfMult)) rarity = 'legendary';
+    else if (roll < Math.min(0.85, 0.65 * mfMult)) rarity = 'rare';
+    else rarity = 'magic';
+  } else {
+    if (roll < Math.min(0.14, 0.04 * mfMult)) rarity = 'legendary';
+    else if (roll < Math.min(0.36, 0.16 * mfMult)) rarity = 'rare';
+    else if (roll < Math.min(0.72, 0.45 * mfMult)) rarity = 'magic';
+  }
+
+  const candidates = forcedSlot
+    ? EQUIP_BASE_TEMPLATES.filter((t) => t.slot === forcedSlot)
+    : EQUIP_BASE_TEMPLATES;
+  const tpl = candidates[Math.floor(Math.random() * candidates.length)] || EQUIP_BASE_TEMPLATES[0];
+
+  const rarityMult = rarity === 'legendary' ? 1.85 : rarity === 'rare' ? 1.4 : rarity === 'magic' ? 1.18 : 1.0;
+  const levelScale = 1 + (lv - 1) * 0.14;
+  const rawBase = tpl.baseVal * rarityMult * levelScale;
+  const baseValue =
+    tpl.baseStat === 'attackSpeed'
+      ? Number((tpl.baseVal * rarityMult).toFixed(2))
+      : Math.max(1, Math.round(rawBase));
+
+  const affixCount = rarity === 'legendary' ? 3 : rarity === 'rare' ? 2 : rarity === 'magic' ? 1 : 0;
+  const affixes: QuestItemAffix[] = [];
+  const usedStats = new Set<QuestStatKey>([tpl.baseStat]);
+  for (let i = 0; i < affixCount; i++) {
+    const avail = EXTRA_AFFIX_POOL.filter((a) => !usedStats.has(a.stat));
+    if (avail.length === 0) break;
+    const pick = avail[Math.floor(Math.random() * avail.length)];
+    usedStats.add(pick.stat);
+    const val =
+      pick.stat === 'lifesteal'
+        ? Number((pick.base * rarityMult).toFixed(1))
+        : Math.max(1, Math.round(pick.base * rarityMult * (1 + (lv - 1) * 0.08)));
+    affixes.push({ stat: pick.stat, value: val, isPercent: pick.isPercent });
+  }
+
+  const sockets = rarity === 'legendary' ? 2 : rarity === 'rare' ? 1 : 0;
+  const prefixIdx =
+    rarity === 'legendary'
+      ? 4 + Math.floor(Math.random() * 2)
+      : rarity === 'rare'
+        ? 2 + Math.floor(Math.random() * 2)
+        : rarity === 'magic'
+          ? 1
+          : 0;
+
+  return {
+    uid: `eq_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    baseId: tpl.baseId,
+    slot: tpl.slot,
+    rarity,
+    level: lv,
+    enhanceLevel: 0,
+    nameKo: `${PREFIXES_KO[prefixIdx]} ${tpl.nameKo}`,
+    nameEn: `${PREFIXES_EN[prefixIdx]} ${tpl.nameEn}`,
+    iconUrl: tpl.iconUrl,
+    baseStat: {
+      stat: tpl.baseStat,
+      value: baseValue,
+      isPercent: ['critChance', 'critDamage', 'cooldownReduction', 'lifesteal'].includes(tpl.baseStat),
+    },
+    affixes,
+    sockets,
+    socketedRunes: [],
+    sellValue: Math.round((15 + lv * 6) * rarityMult),
+  };
+}
+
+export function rollRuneDrop(isBoss = false): QuestRuneId | null {
+  const chance = isBoss ? 0.85 : 0.18;
+  if (Math.random() > chance) return null;
+  const idx = Math.floor(Math.random() * QUEST_RUNES.length);
+  return QUEST_RUNES[idx].id;
+}
+
+export function computeEquipmentPower(item: QuestEquipItem): number {
+  const enhMult = 1 + item.enhanceLevel * 0.12;
+  const rarityScore = RARITY_ORDER[item.rarity] * 18;
+  const statWeight = (s: QuestStatKey, v: number): number => {
+    switch (s) {
+      case 'attackPower':
+        return v * 3.2;
+      case 'attackSpeed':
+        return v * 140;
+      case 'critChance':
+        return v * 5;
+      case 'critDamage':
+        return v * 1.4;
+      case 'maxHp':
+        return v * 0.7;
+      case 'armor':
+        return v * 2.5;
+      case 'cooldownReduction':
+        return v * 4.5;
+      case 'lifesteal':
+        return v * 8;
+      default:
+        return v * 1.2;
+    }
+  };
+  let score = rarityScore + statWeight(item.baseStat.stat, item.baseStat.value * enhMult);
+  for (const af of item.affixes) {
+    score += statWeight(af.stat, af.value);
+  }
+  for (const rId of item.socketedRunes) {
+    const rDef = getQuestRuneDef(rId);
+    score += statWeight(rDef.stat, rDef.value);
+  }
+  return Math.round(score);
+}
+
+export type EquipSortMode = 'power' | 'rarity' | 'level' | 'slot';
+
+export function sortEquipment(items: QuestEquipItem[], mode: EquipSortMode): QuestEquipItem[] {
+  return [...items].sort((a, b) => {
+    if (mode === 'rarity') {
+      return RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity] || computeEquipmentPower(b) - computeEquipmentPower(a);
+    }
+    if (mode === 'level') {
+      return b.level - a.level || computeEquipmentPower(b) - computeEquipmentPower(a);
+    }
+    if (mode === 'slot') {
+      return EQUIP_SLOTS.indexOf(a.slot) - EQUIP_SLOTS.indexOf(b.slot) || computeEquipmentPower(b) - computeEquipmentPower(a);
+    }
+    return computeEquipmentPower(b) - computeEquipmentPower(a);
+  });
+}
+
+export function bulkDismantleEquipment(
+  items: QuestEquipItem[],
+  maxRarity: 'common' | 'magic' | 'rare',
+): {
+  remaining: QuestEquipItem[];
+  dismantledCount: number;
+  goldGained: number;
+  dustGained: number;
+} {
+  const cutoff = RARITY_ORDER[maxRarity];
+  const remaining: QuestEquipItem[] = [];
+  let dismantledCount = 0;
+  let goldGained = 0;
+  let dustGained = 0;
+  for (const item of items) {
+    if (RARITY_ORDER[item.rarity] <= cutoff) {
+      dismantledCount += 1;
+      goldGained += Math.max(8, Math.round(item.sellValue * 0.75));
+      dustGained += RARITY_ORDER[item.rarity] * 2;
+    } else {
+      remaining.push(item);
+    }
+  }
+  return { remaining, dismantledCount, goldGained, dustGained };
+}
+
+export function generateShopStock(stageLevel: number): QuestEquipItem[] {
+  return [
+    rollEquipmentDrop(stageLevel, false, 30, 'weapon'),
+    rollEquipmentDrop(stageLevel, false, 30, 'armor'),
+    rollEquipmentDrop(stageLevel + 1, true, 20, 'offhand'),
+    rollEquipmentDrop(stageLevel + 1, false, 35, 'ring'),
+    rollEquipmentDrop(stageLevel + 2, true, 30, 'amulet'),
+    rollEquipmentDrop(stageLevel, false, 25, 'boots'),
+  ];
+}
+
+// =============================================================================
+// Elwin Village Altar Upgrades (SNSHero Permanent Gold Blessings)
+// =============================================================================
+
+export interface AltarUpgradeDef {
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  descKo: string;
+  descEn: string;
+  maxLevel: number;
+  costBase: number;
+  stat: QuestStatKey;
+  valuePerLevel: number;
+  isPercent?: boolean;
+}
+
+export const ELWIN_ALTAR_UPGRADES: AltarUpgradeDef[] = [
+  {
+    id: 'altar_life',
+    nameKo: '엘윈 성수의 축복',
+    nameEn: 'Elwin Spring Blessing',
+    descKo: '최대 생명력 +30',
+    descEn: 'Max HP +30 per level',
+    maxLevel: 10,
+    costBase: 45,
+    stat: 'maxHp',
+    valuePerLevel: 30,
+  },
+  {
+    id: 'altar_mana',
+    nameKo: '성진의 마력샘',
+    nameEn: 'Star Mana Font',
+    descKo: '최대 MP +15',
+    descEn: 'Max MP +15 per level',
+    maxLevel: 10,
+    costBase: 45,
+    stat: 'maxMp',
+    valuePerLevel: 15,
+  },
+  {
+    id: 'altar_might',
+    nameKo: '수호자의 검기',
+    nameEn: 'Guardian Might',
+    descKo: '공격력 +5',
+    descEn: 'Attack Power +5 per level',
+    maxLevel: 12,
+    costBase: 55,
+    stat: 'attackPower',
+    valuePerLevel: 5,
+  },
+  {
+    id: 'altar_ward',
+    nameKo: '백은 결계',
+    nameEn: 'Silver Ward',
+    descKo: '방어력 +4',
+    descEn: 'Armor +4 per level',
+    maxLevel: 10,
+    costBase: 50,
+    stat: 'armor',
+    valuePerLevel: 4,
+  },
+  {
+    id: 'altar_wind',
+    nameKo: '질풍의 가호',
+    nameEn: 'Gale Blessing',
+    descKo: '이동 속도 +6',
+    descEn: 'Move Speed +6 per level',
+    maxLevel: 8,
+    costBase: 50,
+    stat: 'moveSpeed',
+    valuePerLevel: 6,
+  },
+  {
+    id: 'altar_fortune',
+    nameKo: '상단의 황금 운',
+    nameEn: 'Guild Fortune',
+    descKo: '골드 획득량 +12%',
+    descEn: 'Gold Gain +12% per level',
+    maxLevel: 10,
+    costBase: 65,
+    stat: 'goldGain',
+    valuePerLevel: 12,
+    isPercent: true,
+  },
+  {
+    id: 'altar_relic',
+    nameKo: '고대 유물 탐색',
+    nameEn: 'Relic Seeker',
+    descKo: '매직 아이템 발견 +15%',
+    descEn: 'Magic Find +15% per level',
+    maxLevel: 8,
+    costBase: 70,
+    stat: 'magicFind',
+    valuePerLevel: 15,
+    isPercent: true,
+  },
+  {
+    id: 'altar_crit',
+    nameKo: '일격 필살의 룬',
+    nameEn: 'Precision Rune',
+    descKo: '치명타 확률 +2%',
+    descEn: 'Crit Chance +2% per level',
+    maxLevel: 8,
+    costBase: 75,
+    stat: 'critChance',
+    valuePerLevel: 2,
+    isPercent: true,
+  },
+];
+
+// =============================================================================
+// SNSHero Active & Passive Skills (3-Choice Level-Up System)
+// =============================================================================
+
+export interface QuestActiveSkillDef {
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  descKo: string;
+  descEn: string;
+  element: 'star' | 'wind' | 'fire' | 'iron' | 'frost';
+  color: string;
+  maxLevel: number;
+  baseDamage: number;
+  baseCooldown: number;
+  mpCost: number;
+  baseRadius: number;
+  pattern: 'orbit_blades' | 'wind_volley' | 'flame_meteor' | 'axe_whirl' | 'frost_nova' | 'star_beam' | 'ember_wave' | 'thunder_chain';
+}
+
+export interface QuestPassiveSkillDef {
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  descKo: string;
+  descEn: string;
+  color: string;
+  maxLevel: number;
+  stat: QuestStatKey;
+  valuePerLevel: number;
+  isPercent?: boolean;
+}
+
+export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
+  {
+    id: 'skill_star_slash',
+    nameKo: '성진검기 선회',
+    nameEn: 'Starlight Orbit',
+    descKo: '영웅 주위를 회전하는 성진 칼날을 소환해 접근하는 적을 베어냅니다.',
+    descEn: 'Summons orbiting star blades around you to slice nearby enemies.',
+    element: 'star',
+    color: '#fbbf24',
+    maxLevel: 8,
+    baseDamage: 32,
+    baseCooldown: 2.2,
+    mpCost: 8,
+    baseRadius: 96,
+    pattern: 'orbit_blades',
+  },
+  {
+    id: 'skill_celia_gale',
+    nameKo: '셀리아의 질풍 사격',
+    nameEn: "Celia's Gale Volley",
+    descKo: '부채꼴 방향으로 관통하는 바람 화살 5발을 일제 발사합니다.',
+    descEn: 'Fires a fan of 5 piercing wind arrows toward the nearest threat.',
+    element: 'wind',
+    color: '#34d399',
+    maxLevel: 8,
+    baseDamage: 28,
+    baseCooldown: 1.8,
+    mpCost: 10,
+    baseRadius: 260,
+    pattern: 'wind_volley',
+  },
+  {
+    id: 'skill_ignis_meteor',
+    nameKo: '이그니스의 홍련 운석',
+    nameEn: "Ignis's Crimson Meteor",
+    descKo: '가장 밀집한 적 무리 위로 작열하는 화염 운석을 떨어뜨립니다.',
+    descEn: 'Calls down a blazing crimson meteor onto nearby enemies.',
+    element: 'fire',
+    color: '#ef4444',
+    maxLevel: 8,
+    baseDamage: 68,
+    baseCooldown: 3.1,
+    mpCost: 16,
+    baseRadius: 105,
+    pattern: 'flame_meteor',
+  },
+  {
+    id: 'skill_grimli_whirl',
+    nameKo: '그림리의 대지 분쇄',
+    nameEn: "Grimli's Earthshaker",
+    descKo: '거대한 충격파를 일으켜 주위 적에게 큰 피해와 넉백을 입힙니다.',
+    descEn: 'Unleashes an iron shockwave that damages and knocks back foes.',
+    element: 'iron',
+    color: '#f59e0b',
+    maxLevel: 8,
+    baseDamage: 54,
+    baseCooldown: 2.6,
+    mpCost: 12,
+    baseRadius: 118,
+    pattern: 'axe_whirl',
+  },
+  {
+    id: 'skill_frost_seal',
+    nameKo: '엘윈 서리 고리',
+    nameEn: 'Elwin Frost Nova',
+    descKo: '빙결 파동을 방출해 적의 이동 속도를 늦추고 냉기 피해를 줍니다.',
+    descEn: 'Emits a freezing pulse that chills and damages surrounding monsters.',
+    element: 'frost',
+    color: '#38bdf8',
+    maxLevel: 8,
+    baseDamage: 42,
+    baseCooldown: 2.8,
+    mpCost: 12,
+    baseRadius: 135,
+    pattern: 'frost_nova',
+  },
+  {
+    id: 'skill_star_beam',
+    nameKo: '백은 성광 레이저',
+    nameEn: 'Silver Starbeam',
+    descKo: '전방 직선상의 모든 적을 관통하는 황금 성광을 쏘아냅니다.',
+    descEn: 'Fires a piercing beam of starlight across the arena.',
+    element: 'star',
+    color: '#fde047',
+    maxLevel: 8,
+    baseDamage: 60,
+    baseCooldown: 2.9,
+    mpCost: 14,
+    baseRadius: 280,
+    pattern: 'star_beam',
+  },
+  {
+    id: 'skill_ember_wave',
+    nameKo: '타오르는 화염 고리',
+    nameEn: 'Blazing Ring',
+    descKo: '사방으로 번지는 화염 파동으로 둘러싼 적들을 불태웁니다.',
+    descEn: 'Radiates an expanding ring of crimson fire around the hero.',
+    element: 'fire',
+    color: '#fb923c',
+    maxLevel: 8,
+    baseDamage: 46,
+    baseCooldown: 2.4,
+    mpCost: 11,
+    baseRadius: 130,
+    pattern: 'ember_wave',
+  },
+  {
+    id: 'skill_thunder_chain',
+    nameKo: '하늘의 연쇄 낙뢰',
+    nameEn: 'Sky Chain Lightning',
+    descKo: '적들 사이를 4회 도약하며 연쇄 번개를 내리칩니다.',
+    descEn: 'Strikes a foe with lightning that arcs across up to 4 targets.',
+    element: 'wind',
+    color: '#60a5fa',
+    maxLevel: 8,
+    baseDamage: 45,
+    baseCooldown: 2.3,
+    mpCost: 13,
+    baseRadius: 210,
+    pattern: 'thunder_chain',
+  },
+];
+
+export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
+  {
+    id: 'pas_atk_surge',
+    nameKo: '성진호흡 증폭',
+    nameEn: 'Star Breathing Surge',
+    descKo: '공격력 +8',
+    descEn: 'Attack Power +8',
+    color: '#f59e0b',
+    maxLevel: 6,
+    stat: 'attackPower',
+    valuePerLevel: 8,
+  },
+  {
+    id: 'pas_swiftness',
+    nameKo: '질풍의 발걸음',
+    nameEn: 'Windswiftness',
+    descKo: '이동속도 +15',
+    descEn: 'Move Speed +15',
+    color: '#34d399',
+    maxLevel: 5,
+    stat: 'moveSpeed',
+    valuePerLevel: 15,
+  },
+  {
+    id: 'pas_haste',
+    nameKo: '신속 연격',
+    nameEn: 'Rapid Cadence',
+    descKo: '공격 속도 +12%',
+    descEn: 'Attack Speed +12%',
+    color: '#a78bfa',
+    maxLevel: 5,
+    stat: 'attackSpeed',
+    valuePerLevel: 0.12,
+  },
+  {
+    id: 'pas_vitality',
+    nameKo: '엘윈의 활력',
+    nameEn: 'Elwin Vitality',
+    descKo: '최대 HP +45',
+    descEn: 'Max HP +45',
+    color: '#f43f5e',
+    maxLevel: 6,
+    stat: 'maxHp',
+    valuePerLevel: 45,
+  },
+  {
+    id: 'pas_crit',
+    nameKo: '약점 간파',
+    nameEn: 'Lethal Precision',
+    descKo: '치명타 확률 +4%',
+    descEn: 'Crit Chance +4%',
+    color: '#facc15',
+    maxLevel: 5,
+    stat: 'critChance',
+    valuePerLevel: 4,
+    isPercent: true,
+  },
+  {
+    id: 'pas_cdr',
+    nameKo: '마나 순환',
+    nameEn: 'Mana Circulation',
+    descKo: '스킬 쿨타임 -6% & MP +15',
+    descEn: 'Cooldown -6%',
+    color: '#38bdf8',
+    maxLevel: 5,
+    stat: 'cooldownReduction',
+    valuePerLevel: 6,
+    isPercent: true,
+  },
+  {
+    id: 'pas_lifesteal',
+    nameKo: '전투 흡혈',
+    nameEn: 'Battle Siphon',
+    descKo: '생명력 흡수 +2%',
+    descEn: 'Life Steal +2%',
+    color: '#c084fc',
+    maxLevel: 4,
+    stat: 'lifesteal',
+    valuePerLevel: 2,
+    isPercent: true,
+  },
+];
+
+export function pickLevelUpSkillChoices(
+  activeSkills: Record<string, number>,
+  passiveSkills: Record<string, number>,
+  count = 3,
+): ChoiceOption[] {
+  const pool: Array<{ opt: ChoiceOption; priority: number }> = [];
+
+  for (const sk of QUEST_ACTIVE_SKILLS) {
+    const lv = activeSkills[sk.id] || 0;
+    if (lv >= sk.maxLevel) continue;
+    const nextLv = lv + 1;
+    pool.push({
+      priority: lv > 0 ? 1.3 : 1.0,
+      opt: {
+        id: `active:${sk.id}`,
+        badgeKo: lv > 0 ? `액티브 Lv.${nextLv}` : '신규 액티브',
+        badgeEn: lv > 0 ? `ACTIVE Lv.${nextLv}` : 'NEW ACTIVE',
+        titleKo: sk.nameKo,
+        titleEn: sk.nameEn,
+        descKo: sk.descKo,
+        descEn: sk.descEn,
+        recommended: lv === 0 && Object.keys(activeSkills).length < 4,
+      },
+    });
+  }
+
+  for (const ps of QUEST_PASSIVE_SKILLS) {
+    const lv = passiveSkills[ps.id] || 0;
+    if (lv >= ps.maxLevel) continue;
+    const nextLv = lv + 1;
+    pool.push({
+      priority: 1.0,
+      opt: {
+        id: `passive:${ps.id}`,
+        badgeKo: lv > 0 ? `패시브 Lv.${nextLv}` : '신규 패시브',
+        badgeEn: lv > 0 ? `PASSIVE Lv.${nextLv}` : 'NEW PASSIVE',
+        titleKo: ps.nameKo,
+        titleEn: ps.nameEn,
+        descKo: ps.descKo,
+        descEn: ps.descEn,
+      },
+    });
+  }
+
+  // Shuffle with light preference for active skills when player has fewer than 4
+  const shuffled = [...pool].sort((a, b) => Math.random() * b.priority - Math.random() * a.priority);
+  const picked = shuffled.slice(0, count).map((p, idx) => ({
+    ...p.opt,
+    recommended: idx === 0 || Boolean(p.opt.recommended),
+  }));
+  return picked;
+}
+
+// =============================================================================
+// Total Hero Stats Calculator
+// =============================================================================
+
+export interface ComputedHeroStats {
+  maxHp: number;
+  maxMp: number;
+  attackPower: number;
+  attackSpeed: number;
+  critChance: number;
+  critDamage: number;
+  moveSpeed: number;
+  armor: number;
+  hpRegen: number;
+  mpRegen: number;
+  goldGain: number;
+  expGain: number;
+  magicFind: number;
+  cooldownReduction: number;
+  lifesteal: number;
+  activeRunewords: QuestRunewordDef[];
+}
+
+export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
+  const hero = getQuestHeroDef(save.selectedHero || 'kadan');
+  const lvBonus = Math.max(0, (save.level || 1) - 1);
+  const reincBonus = Math.max(0, save.reincarnation || 0);
+
+  const stats: ComputedHeroStats = {
+    maxHp: hero.baseStats.maxHp + lvBonus * 14 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
+    maxMp: hero.baseStats.maxMp + lvBonus * 4,
+    attackPower: hero.baseStats.attackPower + lvBonus * 3 + reincBonus * 10,
+    attackSpeed: hero.baseStats.attackSpeed + (save.blessings?.atkSpeedBonus || 0) * 0.15,
+    critChance: hero.baseStats.critChance,
+    critDamage: hero.baseStats.critDamage,
+    moveSpeed: hero.baseStats.moveSpeed + (save.blessings?.moveSpeedBonus || 0),
+    armor: hero.baseStats.armor + Math.floor(lvBonus * 0.8),
+    hpRegen: hero.baseStats.hpRegen,
+    mpRegen: hero.baseStats.mpRegen,
+    goldGain: 0,
+    expGain: 0,
+    magicFind: 0,
+    cooldownReduction: 0,
+    lifesteal: 0,
+    activeRunewords: [],
+  };
+
+  const applyStat = (key: QuestStatKey, val: number) => {
+    stats[key] += val;
+  };
+
+  // Hero Class Traits
+  for (const trait of hero.traits) {
+    const lv = save.heroTraits?.[trait.id] || 0;
+    if (lv > 0) applyStat(trait.stat, trait.valuePerLevel * lv);
+  }
+
+  // Elwin Altar Upgrades
+  for (const alt of ELWIN_ALTAR_UPGRADES) {
+    const lv = save.altarLevels?.[alt.id] || 0;
+    if (lv > 0) applyStat(alt.stat, alt.valuePerLevel * lv);
+  }
+
+  // Passive Skills
+  for (const ps of QUEST_PASSIVE_SKILLS) {
+    const lv = save.passiveSkills?.[ps.id] || 0;
+    if (lv > 0) applyStat(ps.stat, ps.valuePerLevel * lv);
+  }
+
+  // Story Relics
+  for (const code of save.collectedRelics || []) {
+    const relic = STORY_RELICS.find((r) => r.code === code);
+    if (!relic) continue;
+    if (relic.bonusType === 'atk') applyStat('attackPower', relic.bonusValue);
+    else if (relic.bonusType === 'hp') applyStat('maxHp', relic.bonusValue);
+    else if (relic.bonusType === 'speed') applyStat('moveSpeed', relic.bonusValue);
+    else if (relic.bonusType === 'def') applyStat('armor', relic.bonusValue);
+  }
+
+  // Equipped Gear & Socketed Runes
+  const equipped = save.equipped || {};
+  for (const slot of EQUIP_SLOTS) {
+    const item = equipped[slot];
+    if (!item) continue;
+    const enhMult = 1 + (item.enhanceLevel || 0) * 0.12;
+    applyStat(item.baseStat.stat, item.baseStat.value * enhMult);
+    for (const af of item.affixes) {
+      applyStat(af.stat, af.value);
+    }
+    for (const rId of item.socketedRunes) {
+      const rDef = getQuestRuneDef(rId);
+      applyStat(rDef.stat, rDef.value);
+    }
+    if (item.socketedRunes.length >= 2) {
+      for (const rw of QUEST_RUNEWORDS) {
+        if (item.socketedRunes.includes(rw.runes[0]) && item.socketedRunes.includes(rw.runes[1])) {
+          stats.activeRunewords.push(rw);
+          for (const [k, v] of Object.entries(rw.bonuses)) {
+            if (typeof v === 'number') applyStat(k as QuestStatKey, v);
+          }
+        }
+      }
+    }
+  }
+
+  stats.maxHp = Math.round(stats.maxHp);
+  stats.maxMp = Math.round(stats.maxMp);
+  stats.attackPower = Math.round(stats.attackPower);
+  stats.armor = Math.round(stats.armor);
+  stats.cooldownReduction = Math.min(55, Math.round(stats.cooldownReduction));
+  stats.critChance = Math.min(75, Math.round(stats.critChance));
+  return stats;
+}
+
+// =============================================================================
+// 40-Episode & Infinite Tower Arena Configurations (18-Tier Design -> EP 1~40)
+// =============================================================================
+
+export interface ArenaThemePalette {
+  floorBg: string;
+  tileLine: string;
+  accent: string;
+  border: string;
+  fog: string;
+}
+
+const ZONE_ARENA_THEMES: Record<string, ArenaThemePalette> = {
+  village: { floorBg: '#1b2638', tileLine: '#2b3e5c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(186,230,253,0.08)' },
+  forest: { floorBg: '#15241b', tileLine: '#213b2b', accent: '#4ade80', border: '#22c55e', fog: 'rgba(74,222,128,0.07)' },
+  beach: { floorBg: '#152530', tileLine: '#234052', accent: '#22d3ee', border: '#06b6d4', fog: 'rgba(34,211,238,0.08)' },
+  desert: { floorBg: '#2b1f14', tileLine: '#423020', accent: '#fbbf24', border: '#f59e0b', fog: 'rgba(251,191,36,0.07)' },
+  cave: { floorBg: '#1d1626', tileLine: '#312540', accent: '#c084fc', border: '#a855f7', fog: 'rgba(192,132,252,0.08)' },
+  lavaland: { floorBg: '#2b1313', tileLine: '#451d1d', accent: '#fb7185', border: '#ef4444', fog: 'rgba(239,68,68,0.09)' },
+  boss: { floorBg: '#140e1a', tileLine: '#291a36', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(244,63,94,0.1)' },
+};
+
+export interface ArenaBattleConfig {
+  mode: 'episode' | 'infinite_tower';
+  episode: number;
+  towerFloor: number;
+  titleKo: string;
+  titleEn: string;
+  durationSec: number;
+  mobHpBase: number;
+  mobDmgBase: number;
+  mobSpeedBase: number;
+  spawnIntervalSec: number;
+  bossNameKo: string;
+  bossNameEn: string;
+  bossTitleKo: string;
+  bossTitleEn: string;
+  bossQuoteKo: string;
+  bossQuoteEn: string;
+  bossCutoutUrl: string;
+  bossSpriteId: string;
+  bossHp: number;
+  bossDmg: number;
+  dropLevel: number;
+  goldMult: number;
+  theme: ArenaThemePalette;
+  mobPool: string[];
+}
+
+export function getArenaConfigForEpisode(episode: number, reincarnation = 0): ArenaBattleConfig {
+  const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+  const stage = getStoryStage(safeEp);
+  const lastWave = stage.waves[stage.waves.length - 1];
+  const bossSpec =
+    lastWave?.mobs.find((m) => m.isBoss) ||
+    lastWave?.mobs[0] || {
+      kind: 'boss',
+      nameKo: '심연의 수호자',
+      nameEn: 'Abyssal Warden',
+      hpMult: 1,
+      atkMult: 1,
+      bossCutoutUrl: PORTRAITS.abyssLucian,
+      bossTitleKo: '에피소드 보스',
+      bossTitleEn: 'Episode Boss',
+      bossQuoteKo: '여기서 한 발자국도 지나갈 수 없다!',
+      bossQuoteEn: 'You shall go no further!',
+    };
+
+  const mobKinds = Array.from(
+    new Set(
+      stage.waves
+        .flatMap((w) => w.mobs)
+        .filter((m) => !m.isBoss)
+        .map((m) => m.kind),
+    ),
+  );
+  if (mobKinds.length === 0) mobKinds.push('goblin', 'skeleton');
+
+  const tierFactor = 1 + (safeEp - 1) * 0.24 + reincarnation * 0.85;
+  const durationSec = Math.min(42, 22 + Math.floor((safeEp - 1) * 0.5));
+  const theme = ZONE_ARENA_THEMES[stage.zone] || ZONE_ARENA_THEMES.village;
+
+  return {
+    mode: 'episode',
+    episode: safeEp,
+    towerFloor: 0,
+    titleKo: `EP ${safeEp} · ${stage.npc.nameKo} 결전 아레나`,
+    titleEn: `EP ${safeEp} · ${stage.npc.nameEn} Arena`,
+    durationSec,
+    mobHpBase: Math.round(32 * tierFactor),
+    mobDmgBase: Math.round(7 * (1 + (safeEp - 1) * 0.14 + reincarnation * 0.45)),
+    mobSpeedBase: Math.min(145, 76 + safeEp * 1.4),
+    spawnIntervalSec: Math.max(0.42, 1.05 - safeEp * 0.015),
+    bossNameKo: bossSpec.nameKo || `제${safeEp}화 수호자`,
+    bossNameEn: bossSpec.nameEn || `EP ${safeEp} Guardian`,
+    bossTitleKo: bossSpec.bossTitleKo || '스토리 보스',
+    bossTitleEn: bossSpec.bossTitleEn || 'Story Boss',
+    bossQuoteKo: bossSpec.bossQuoteKo || '내 시련을 넘어서 봐라!',
+    bossQuoteEn: bossSpec.bossQuoteEn || 'Overcome my trial if you dare!',
+    bossCutoutUrl: bossSpec.bossCutoutUrl || stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
+    bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
+    bossHp: Math.round(360 * tierFactor * (bossSpec.hpMult || 1)),
+    bossDmg: Math.round(14 * (1 + (safeEp - 1) * 0.16 + reincarnation * 0.5)),
+    dropLevel: Math.max(1, safeEp + reincarnation * 10),
+    goldMult: 1 + (safeEp - 1) * 0.18 + reincarnation * 0.5,
+    theme,
+    mobPool: mobKinds,
+  };
+}
+
+export function getInfiniteTowerConfig(floor: number): ArenaBattleConfig {
+  const safeFloor = Math.max(1, Math.floor(floor || 1));
+  const refEp = ((safeFloor - 1) % 40) + 1;
+  const base = getArenaConfigForEpisode(refEp, 1);
+  const scale = 1 + (safeFloor - 1) * 0.35;
+  return {
+    ...base,
+    mode: 'infinite_tower',
+    episode: 40,
+    towerFloor: safeFloor,
+    titleKo: `무한의 탑 ${safeFloor}층 · 카오스 시련`,
+    titleEn: `Infinite Tower Floor ${safeFloor}`,
+    durationSec: 30,
+    mobHpBase: Math.round(base.mobHpBase * scale),
+    mobDmgBase: Math.round(base.mobDmgBase * (1 + (safeFloor - 1) * 0.22)),
+    mobSpeedBase: Math.min(170, 105 + safeFloor * 3),
+    spawnIntervalSec: Math.max(0.35, 0.72 - safeFloor * 0.02),
+    bossNameKo: `심연 화신 [${safeFloor}층]`,
+    bossNameEn: `Abyssal Avatar [F${safeFloor}]`,
+    bossTitleKo: `무한의 탑 ${safeFloor}층 수호자`,
+    bossTitleEn: `Tower Floor ${safeFloor} Warden`,
+    bossHp: Math.round(base.bossHp * scale),
+    bossDmg: Math.round(base.bossDmg * (1 + (safeFloor - 1) * 0.22)),
+    dropLevel: 40 + safeFloor * 2,
+    goldMult: 2.5 + safeFloor * 0.45,
+    theme: ZONE_ARENA_THEMES.boss,
+  };
+}
+
+export function formatStatLabel(stat: QuestStatKey, value: number, lang: QuestLang): string {
+  const isKo = lang === 'ko';
+  const v = stat === 'attackSpeed' || stat === 'lifesteal' ? Number(value.toFixed(2)) : Math.round(value);
+  const labels: Record<QuestStatKey, [string, string, string]> = {
+    maxHp: ['최대 HP', 'Max HP', ''],
+    maxMp: ['최대 MP', 'Max MP', ''],
+    attackPower: ['공격력', 'ATK', ''],
+    attackSpeed: ['공격속도', 'ATK SPD', ''],
+    critChance: ['치명타 확률', 'Crit %', '%'],
+    critDamage: ['치명타 피해', 'Crit DMG', '%'],
+    moveSpeed: ['이동속도', 'SPD', ''],
+    armor: ['방어력', 'DEF', ''],
+    hpRegen: ['HP 재생', 'HP/s', '/s'],
+    mpRegen: ['MP 재생', 'MP/s', '/s'],
+    goldGain: ['골드 획득', 'Gold %', '%'],
+    expGain: ['경험치', 'EXP %', '%'],
+    magicFind: ['매직 발견', 'MF %', '%'],
+    cooldownReduction: ['쿨타임 감소', 'CDR', '%'],
+    lifesteal: ['생명력 흡수', 'Lifesteal', '%'],
+  };
+  const [ko, en, unit] = labels[stat];
+  return `${isKo ? ko : en} +${v}${unit}`;
+}

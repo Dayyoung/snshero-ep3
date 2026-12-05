@@ -31,6 +31,29 @@ export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
     reincarnation: 0,
     level: 1,
     xp: 0,
+    gold: 150,
+    bankGold: 0,
+    dust: 10,
+    selectedHero: 'kadan',
+    heroTraits: {},
+    altarLevels: {},
+    equipped: {},
+    inventory: [],
+    runes: {
+      ember: 0,
+      frost: 0,
+      star: 0,
+      gale: 0,
+      blood: 0,
+      aegis: 0,
+      abyss: 0,
+    },
+    hpPotions: 3,
+    mpPotions: 3,
+    activeSkills: { skill_star_slash: 1 },
+    passiveSkills: {},
+    highestInfiniteFloor: 0,
+    droppedGoldPile: null,
     updatedAt: Date.now(),
   };
 }
@@ -95,6 +118,55 @@ export function loadQuestSave(): QuestSaveData | null {
         typeof parsed.xp === 'number' && parsed.xp >= 0
           ? Math.floor(parsed.xp)
           : 0,
+      gold:
+        typeof parsed.gold === 'number' && parsed.gold >= 0
+          ? Math.floor(parsed.gold)
+          : base.gold,
+      bankGold:
+        typeof parsed.bankGold === 'number' && parsed.bankGold >= 0
+          ? Math.floor(parsed.bankGold)
+          : 0,
+      dust:
+        typeof parsed.dust === 'number' && parsed.dust >= 0
+          ? Math.floor(parsed.dust)
+          : base.dust,
+      selectedHero:
+        parsed.selectedHero === 'kadan' ||
+        parsed.selectedHero === 'celia' ||
+        parsed.selectedHero === 'ignis' ||
+        parsed.selectedHero === 'grimli'
+          ? parsed.selectedHero
+          : 'kadan',
+      heroTraits:
+        parsed.heroTraits && typeof parsed.heroTraits === 'object' ? parsed.heroTraits : {},
+      altarLevels:
+        parsed.altarLevels && typeof parsed.altarLevels === 'object' ? parsed.altarLevels : {},
+      equipped:
+        parsed.equipped && typeof parsed.equipped === 'object' ? parsed.equipped : {},
+      inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+      runes: {
+        ...base.runes!,
+        ...(parsed.runes && typeof parsed.runes === 'object' ? parsed.runes : {}),
+      },
+      hpPotions:
+        typeof parsed.hpPotions === 'number' && parsed.hpPotions >= 0
+          ? Math.floor(parsed.hpPotions)
+          : 3,
+      mpPotions:
+        typeof parsed.mpPotions === 'number' && parsed.mpPotions >= 0
+          ? Math.floor(parsed.mpPotions)
+          : 3,
+      activeSkills:
+        parsed.activeSkills && typeof parsed.activeSkills === 'object' && Object.keys(parsed.activeSkills).length > 0
+          ? parsed.activeSkills
+          : { ...base.activeSkills! },
+      passiveSkills:
+        parsed.passiveSkills && typeof parsed.passiveSkills === 'object' ? parsed.passiveSkills : {},
+      highestInfiniteFloor:
+        typeof parsed.highestInfiniteFloor === 'number' && parsed.highestInfiniteFloor >= 0
+          ? Math.floor(parsed.highestInfiniteFloor)
+          : 0,
+      droppedGoldPile: parsed.droppedGoldPile ?? null,
     };
   } catch {
     return null;
