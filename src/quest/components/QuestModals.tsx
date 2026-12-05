@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Award, BookOpen, Bot, Check, ChevronLeft, ChevronRight, Compass, ExternalLink, Lock, Map as MapIcon, MessageCircle, Play, RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import type { QuestUIStrings } from '../i18n';
+import { QUEST_ACTIVE_SKILLS, QUEST_PASSIVE_SKILLS } from '../rpgData';
 import {
   RELIC_BY_CODE,
   RELIC_BY_EPISODE,
@@ -121,6 +122,11 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
             const optTitle = lang === 'ko' ? opt.titleKo : opt.titleEn;
             const optDesc = lang === 'ko' ? opt.descKo : opt.descEn;
             const isRec = Boolean(opt.recommended && autoSelectable);
+            const skillIconUrl = opt.id.startsWith('active:')
+              ? QUEST_ACTIVE_SKILLS.find((s) => s.id === opt.id.slice('active:'.length))?.iconUrl
+              : opt.id.startsWith('passive:')
+                ? QUEST_PASSIVE_SKILLS.find((s) => s.id === opt.id.slice('passive:'.length))?.iconUrl
+                : undefined;
 
             return (
               <button
@@ -132,8 +138,10 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
                   isRec ? 'bq-row-active' : 'bq-row'
                 }`}
               >
-                <div className="bq-stone-slot flex h-12 w-12 shrink-0 items-center justify-center p-1.5">
-                  {opt.sprite ? (
+                <div className="bq-stone-slot flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden p-1">
+                  {skillIconUrl ? (
+                    <img src={skillIconUrl} alt={optTitle} className="h-full w-full object-cover" />
+                  ) : opt.sprite ? (
                     <QuestSpriteIcon sprite={opt.sprite} className="h-8 w-8" />
                   ) : (
                     <Sparkles className="h-6 w-6 text-amber-300" />

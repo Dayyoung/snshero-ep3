@@ -1057,6 +1057,7 @@ export interface QuestPassiveSkillDef {
   stat: QuestStatKey;
   valuePerLevel: number;
   isPercent?: boolean;
+  iconUrl: string;
 }
 
 export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
@@ -1201,6 +1202,7 @@ export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
     maxLevel: 6,
     stat: 'attackPower',
     valuePerLevel: 8,
+    iconUrl: '/quest-assets/arena/icon_pas_atk_surge.webp',
   },
   {
     id: 'pas_swiftness',
@@ -1212,6 +1214,7 @@ export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
     maxLevel: 5,
     stat: 'moveSpeed',
     valuePerLevel: 15,
+    iconUrl: '/quest-assets/arena/icon_pas_swiftness.webp',
   },
   {
     id: 'pas_haste',
@@ -1223,6 +1226,7 @@ export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
     maxLevel: 5,
     stat: 'attackSpeed',
     valuePerLevel: 0.12,
+    iconUrl: '/quest-assets/arena/icon_pas_haste.webp',
   },
   {
     id: 'pas_vitality',
@@ -1234,6 +1238,7 @@ export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
     maxLevel: 6,
     stat: 'maxHp',
     valuePerLevel: 45,
+    iconUrl: '/quest-assets/arena/icon_pas_vitality.webp',
   },
   {
     id: 'pas_crit',
@@ -1246,6 +1251,7 @@ export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
     stat: 'critChance',
     valuePerLevel: 4,
     isPercent: true,
+    iconUrl: '/quest-assets/arena/icon_pas_crit.webp',
   },
   {
     id: 'pas_cdr',
@@ -1258,6 +1264,7 @@ export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
     stat: 'cooldownReduction',
     valuePerLevel: 6,
     isPercent: true,
+    iconUrl: '/quest-assets/arena/icon_pas_cdr.webp',
   },
   {
     id: 'pas_lifesteal',
@@ -1270,6 +1277,7 @@ export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
     stat: 'lifesteal',
     valuePerLevel: 2,
     isPercent: true,
+    iconUrl: '/quest-assets/arena/icon_pas_lifesteal.webp',
   },
 ];
 

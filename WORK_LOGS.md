@@ -3469,3 +3469,17 @@
 - **3. 검증 및 감사**:
   - `/tower` 이미지/오디오/코드 참조 `0건` 감사 확인, `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
   - Playwright E2E 데스크톱(`1280×800 ko`) & 모바일(`390×844 en`) 전수 통과 및 엘윈 기지마을·선술집·차원 균열 전환·EP 14 동료 동반 아레나 스크린샷 직접 검수 완료.
+
+---
+## [2026-12-06 07:56 KST] `/quest` 컷별 4×2 스프라이트 71종 전수 정비 · 패시브 7종 일러스트 아이콘 · 회오리 눈부심 완화 · 방사형 투사체 리디자인
+- **1. 컷별 4×2 스프라이트 시트 전수 정비 ([forge_webtoon_sprites.py](scripts/forge_webtoon_sprites.py), `scripts/quest_actor_originals/sheets_raw/`, `public/quest-assets/webtoon/sheets/`, [sheets-meta.json](public/quest-assets/webtoon/sheets-meta.json))**:
+  - 기존 상·하체 허리 절단 왜곡(`row_shift`)을 완전 제거하고, 핵심 몬스터·정예·보스 31종의 **4×2 컷별 다프레임 AI 시트**를 신규 생성해 기존 14종과 합쳐 총 **45종 AI 컷별 시트**(`플레이어 갑옷 8종 + 동료 3종 + 허수아비 + 필드/아레나 몬스터·정예 전체 + 챕터 보스 10종`)를 구축했으며, 직선 격자선 자동 제거(`strip_grid_lines`) 및 가장자리 세로선 정밀 컷(`strip_edge_slivers`)을 적용.
+  - 이미지 생성 모델 일시 할당량 초과(`RESOURCE_EXHAUSTED`, ~4h33m) 이후 남은 26종 보조/고정 NPC는 허리 절단 없는 일체형 모션 4×2 시트(호흡·리듬 스텝·돌진)로 일괄 생성해 70종 전 액터(+`scarecrow` = 총 **71종**) 시트 누락 `0건` 달성.
+- **2. 패시브 스킬 7종 일러스트 아이콘 제작 및 연결 ([generate_passive_skill_icons.py](scripts/generate_passive_skill_icons.py), `public/quest-assets/arena/icon_pas_*.webp`, [rpgData.ts](src/quest/rpgData.ts), [QuestArenaOverlay.tsx](src/quest/components/QuestArenaOverlay.tsx), [QuestModals.tsx](src/quest/components/QuestModals.tsx))**:
+  - `성진호흡 증폭`, `질풍의 발걸음`, `신속 연격`, `엘윈의 활력`, `약점 간파`, `마나 순환`, `전투 흡혈` 7종 패시브 전용 256×256 WebP 아이콘을 생성해 아레나 및 필드 레벨업 선택 모달 모두 일반 아이콘(Lucide) 대신 이미지로 표시.
+- **3. 진입 회오리 눈부심 완화 & 방사형/방향성 투사체 리디자인 ([WhirlwindTransitionOverlay.tsx](src/quest/components/WhirlwindTransitionOverlay.tsx), [arenaEngine.ts](src/quest/arenaEngine.ts), [engine.ts](src/quest/engine.ts), [QuestApp.tsx](src/quest/QuestApp.tsx))**:
+  - 보스 진입 전환 후반부의 백색 섬광과 과도한 밝기 합성을 제거하고, 부드러운 미드나잇-골드/사파이어 페이드로 눈의 피로도를 개선.
+  - 단순 원(`arc`)으로 그려지던 방사형·방향성 투사체를 진행 방향 정렬(`atan2`) 불꽃 혜성 단검(`flame`, `skill_ember_wave` 8방향 방사 포함)·에메랄드 질풍 화살(`arrow`)·비전 별빛 창(`lance`)·진홍 가시 결정(`boss_shard`)과 다층 분할 아케인 충격파 링으로 리디자인하고, 사망 상태에서 보스 아레나 전환이 겹치지 않도록 가드 추가.
+- **4. 검증 및 감사**:
+  - `/tower` 이미지/오디오/코드 참조 `0건` 확인, `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
+  - Playwright E2E(`1280×800 ko` & `390×844 en`) 전수 통과(레벨업 3종 카드 `<img>` 로드 검증 포함) 및 `crab.webp`, `icon_pas_*.webp`, `whirlwind_transition.png`, `arena_levelup_desktop.png`, `arena_companions_desktop.png` 육안 검수 완료.

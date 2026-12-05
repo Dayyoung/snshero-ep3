@@ -53,7 +53,7 @@ function getChoiceIconMeta(opt: ChoiceOption): { iconUrl?: string; color: string
   if (opt.id.startsWith('passive:')) {
     const id = opt.id.slice('passive:'.length);
     const ps = QUEST_PASSIVE_SKILLS.find((s) => s.id === id);
-    return { color: ps?.color || '#38bdf8' };
+    return { iconUrl: ps?.iconUrl, color: ps?.color || '#38bdf8' };
   }
   return { color: '#fbbf24' };
 }

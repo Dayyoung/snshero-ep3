@@ -45,6 +45,7 @@ interface ArenaProjectile {
   life: number;
   pierce: number;
   fromEnemy?: boolean;
+  shape?: 'arrow' | 'flame' | 'lance' | 'crescent' | 'boss_shard';
 }
 
 interface ArenaZone {
@@ -710,10 +711,16 @@ export class QuestArenaEngine {
             vx: (dx / d) * 450,
             vy: (dy / d) * 450,
             dmg: stats.attackPower,
-            radius: 7,
+            radius: 8,
             color: heroDef.primaryAttack.color,
             life: 1.2,
             pierce: 1,
+            shape:
+              heroDef.id === 'celia'
+                ? 'arrow'
+                : heroDef.id === 'ignis'
+                  ? 'flame'
+                  : 'lance',
           });
         } else if (d <= heroDef.primaryAttack.range + 48) {
           this.playerAtkUntil = now + 240;
@@ -800,6 +807,7 @@ export class QuestArenaEngine {
               life: 2.2,
               pierce: 1,
               fromEnemy: true,
+              shape: 'boss_shard',
             });
           }
         }
@@ -939,10 +947,11 @@ export class QuestArenaEngine {
           vx: Math.cos(ang) * 400,
           vy: Math.sin(ang) * 400,
           dmg,
-          radius: 8,
+          radius: 9,
           color: sk.color,
           life: 1.15,
           pierce: 2,
+          shape: 'arrow',
         });
       }
       this.spawnParticles(this.playerX, this.playerY, sk.color, 10);
@@ -951,6 +960,23 @@ export class QuestArenaEngine {
       this.zones.push({ x: target.x, y: target.y, radius: sk.baseRadius, kind: 'meteor_crater', life: 1.8, maxLife: 1.8 });
       this.triggerShake(7, 0.28);
       this.spawnParticles(target.x, target.y, '#fb923c', 20);
+      if (sk.id === 'skill_ember_wave') {
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI * 2) / 8 + this.orbitAngle * 0.5;
+          this.projectiles.push({
+            x: this.playerX,
+            y: this.playerY,
+            vx: Math.cos(ang) * 320,
+            vy: Math.sin(ang) * 320,
+            dmg: Math.max(8, Math.round(dmg * 0.45)),
+            radius: 10,
+            color: '#fb923c',
+            life: 0.72,
+            pierce: 2,
+            shape: 'flame',
+          });
+        }
+      }
       for (const m of this.mobs) {
         if (Math.hypot(m.x - target.x, m.y - target.y) <= sk.baseRadius + m.radius) {
           this.damageMob(m, Math.round(dmg * 1.3), stats, now);
@@ -959,6 +985,23 @@ export class QuestArenaEngine {
     } else if (sk.pattern === 'frost_nova') {
       this.zones.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, kind: 'frost_nova', life: 1.3, maxLife: 1.3 });
       this.spawnParticles(this.playerX, this.playerY, '#38bdf8', 18);
+      if (sk.id === 'skill_ember_wave') {
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI * 2) / 8 + this.orbitAngle * 0.5;
+          this.projectiles.push({
+            x: this.playerX,
+            y: this.playerY,
+            vx: Math.cos(ang) * 320,
+            vy: Math.sin(ang) * 320,
+            dmg: Math.max(8, Math.round(dmg * 0.45)),
+            radius: 10,
+            color: '#fb923c',
+            life: 0.72,
+            pierce: 2,
+            shape: 'flame',
+          });
+        }
+      }
       for (const m of this.mobs) {
         if (Math.hypot(m.x - this.playerX, m.y - this.playerY) <= sk.baseRadius + m.radius) {
           m.chillUntil = now + 2600;
@@ -970,6 +1013,23 @@ export class QuestArenaEngine {
       const ang = target ? Math.atan2(target.y - this.playerY, target.x - this.playerX) : 0;
       this.effects.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, color: sk.color, life: 0.32, maxLife: 0.32, kind: 'beam', angle: ang });
       this.triggerShake(4, 0.16);
+      if (sk.id === 'skill_ember_wave') {
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI * 2) / 8 + this.orbitAngle * 0.5;
+          this.projectiles.push({
+            x: this.playerX,
+            y: this.playerY,
+            vx: Math.cos(ang) * 320,
+            vy: Math.sin(ang) * 320,
+            dmg: Math.max(8, Math.round(dmg * 0.45)),
+            radius: 10,
+            color: '#fb923c',
+            life: 0.72,
+            pierce: 2,
+            shape: 'flame',
+          });
+        }
+      }
       for (const m of this.mobs) {
         const dx = m.x - this.playerX;
         const dy = m.y - this.playerY;
@@ -987,7 +1047,24 @@ export class QuestArenaEngine {
       for (let hop = 0; hop < 4; hop++) {
         let best: ArenaMob | null = null;
         let bestD = 220;
-        for (const m of this.mobs) {
+        if (sk.id === 'skill_ember_wave') {
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI * 2) / 8 + this.orbitAngle * 0.5;
+          this.projectiles.push({
+            x: this.playerX,
+            y: this.playerY,
+            vx: Math.cos(ang) * 320,
+            vy: Math.sin(ang) * 320,
+            dmg: Math.max(8, Math.round(dmg * 0.45)),
+            radius: 10,
+            color: '#fb923c',
+            life: 0.72,
+            pierce: 2,
+            shape: 'flame',
+          });
+        }
+      }
+      for (const m of this.mobs) {
           if (m.hp <= 0 || hitIds.has(m.id)) continue;
           const d = Math.hypot(m.x - curX, m.y - curY);
           if (d < bestD) {
@@ -1011,6 +1088,23 @@ export class QuestArenaEngine {
       this.zones.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, kind: zoneKind, life: 0.9, maxLife: 0.9 });
       this.effects.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, color: sk.color, life: 0.35, maxLife: 0.35, kind: 'ring' });
       this.spawnParticles(this.playerX, this.playerY, sk.color, 14);
+      if (sk.id === 'skill_ember_wave') {
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI * 2) / 8 + this.orbitAngle * 0.5;
+          this.projectiles.push({
+            x: this.playerX,
+            y: this.playerY,
+            vx: Math.cos(ang) * 320,
+            vy: Math.sin(ang) * 320,
+            dmg: Math.max(8, Math.round(dmg * 0.45)),
+            radius: 10,
+            color: '#fb923c',
+            life: 0.72,
+            pierce: 2,
+            shape: 'flame',
+          });
+        }
+      }
       for (const m of this.mobs) {
         if (Math.hypot(m.x - this.playerX, m.y - this.playerY) <= sk.baseRadius + m.radius) {
           this.damageMob(m, dmg, stats, now);
@@ -1184,6 +1278,7 @@ export class QuestArenaEngine {
             color: '#34d399',
             life: 1.25,
             pierce: 3,
+            shape: 'arrow',
           });
           this.effects.push({ x: comp.x, y: comp.y, radius: 44, color: '#34d399', life: 0.24, maxLife: 0.24, kind: 'slash', angle: ang });
         } else if (comp.id === 'ignis') {
@@ -1198,6 +1293,7 @@ export class QuestArenaEngine {
             color: '#fb923c',
             life: 1.35,
             pierce: 2,
+            shape: 'flame',
           });
           this.effects.push({ x: comp.x, y: comp.y, radius: 36, color: '#fb923c', life: 0.28, maxLife: 0.28, kind: 'ring' });
           this.spawnParticles(comp.x, comp.y, '#fb923c', 6);
@@ -1768,27 +1864,144 @@ export class QuestArenaEngine {
         }
         ctx.stroke();
       } else {
-        ctx.strokeStyle = ef.color;
-        ctx.lineWidth = 4;
+        // Multi-layered arcane radial shockwave with notched segments & petal spikes
+        const rCur = ef.radius * (1.1 - alpha * 0.25);
+        const rg = ctx.createRadialGradient(ef.x, ef.y, rCur * 0.2, ef.x, ef.y, rCur);
+        rg.addColorStop(0, 'rgba(0,0,0,0)');
+        rg.addColorStop(0.75, ef.color + '26');
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rg;
         ctx.beginPath();
-        ctx.arc(ef.x, ef.y, ef.radius * (1.1 - alpha * 0.2), 0, Math.PI * 2);
+        ctx.arc(ef.x, ef.y, rCur, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 3;
+        for (let s = 0; s < 6; s++) {
+          const a0 = this.elapsedSec * 2.2 + (s * Math.PI * 2) / 6;
+          ctx.beginPath();
+          ctx.arc(ef.x, ef.y, rCur, a0, a0 + Math.PI / 4.5);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, rCur * 0.72, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 8. Projectiles & Hit Particles
+    // 8. Stylized Directional & Radial Projectiles + Hit Particles
     for (const p of this.projectiles) {
+      const ang = Math.atan2(p.vy, p.vx);
+      const shape = p.shape || (p.fromEnemy ? 'boss_shard' : 'lance');
+      const scale = Math.max(0.85, p.radius / 8);
+
       ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(ang);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius * 1.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius * 0.65, 0, Math.PI * 2);
-      ctx.fill();
+
+      if (shape === 'arrow') {
+        // Emerald wind-arrow with luminous feathered wake & sharp broadhead
+        const trail = ctx.createLinearGradient(-26 * scale, 0, 12 * scale, 0);
+        trail.addColorStop(0, 'rgba(0,0,0,0)');
+        trail.addColorStop(0.55, p.color);
+        trail.addColorStop(1, '#ecfdf5');
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = 2.4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-26 * scale, 0);
+        ctx.lineTo(10 * scale, 0);
+        ctx.stroke();
+        // Fletching tail
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.moveTo(-18 * scale, 0);
+        ctx.lineTo(-26 * scale, -5 * scale);
+        ctx.lineTo(-22 * scale, 0);
+        ctx.lineTo(-26 * scale, 5 * scale);
+        ctx.closePath();
+        ctx.fill();
+        // Broadhead
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(15 * scale, 0);
+        ctx.lineTo(3 * scale, -5.5 * scale);
+        ctx.lineTo(6 * scale, 0);
+        ctx.lineTo(3 * scale, 5.5 * scale);
+        ctx.closePath();
+        ctx.fill();
+      } else if (shape === 'flame') {
+        // Fiery comet-dagger projectile with golden molten core
+        const tg = ctx.createLinearGradient(-24 * scale, 0, 14 * scale, 0);
+        tg.addColorStop(0, 'rgba(239, 68, 68, 0)');
+        tg.addColorStop(0.45, '#ea580c');
+        tg.addColorStop(1, '#fde047');
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        ctx.moveTo(15 * scale, 0);
+        ctx.quadraticCurveTo(0, -8 * scale, -24 * scale, -2 * scale);
+        ctx.lineTo(-16 * scale, 0);
+        ctx.lineTo(-24 * scale, 2 * scale);
+        ctx.quadraticCurveTo(0, 8 * scale, 15 * scale, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.moveTo(12 * scale, 0);
+        ctx.lineTo(-2 * scale, -3.5 * scale);
+        ctx.lineTo(-6 * scale, 0);
+        ctx.lineTo(-2 * scale, 3.5 * scale);
+        ctx.closePath();
+        ctx.fill();
+      } else if (shape === 'boss_shard') {
+        // Dark-crimson crystalline thorn barrage
+        ctx.fillStyle = '#be123c';
+        ctx.beginPath();
+        ctx.moveTo(15 * scale, 0);
+        ctx.lineTo(-3 * scale, -7 * scale);
+        ctx.lineTo(-15 * scale, -2.5 * scale);
+        ctx.lineTo(-9 * scale, 0);
+        ctx.lineTo(-15 * scale, 2.5 * scale);
+        ctx.lineTo(-3 * scale, 7 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fda4af';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(11 * scale, 0);
+        ctx.lineTo(0, -2.5 * scale);
+        ctx.lineTo(-4 * scale, 0);
+        ctx.lineTo(0, 2.5 * scale);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Starlight arcane lance / crescent spearhead
+        const lg = ctx.createLinearGradient(-22 * scale, 0, 14 * scale, 0);
+        lg.addColorStop(0, 'rgba(0,0,0,0)');
+        lg.addColorStop(0.6, p.color);
+        lg.addColorStop(1, '#ffffff');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(15 * scale, 0);
+        ctx.lineTo(-2 * scale, -6 * scale);
+        ctx.lineTo(-22 * scale, 0);
+        ctx.lineTo(-2 * scale, 6 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(12 * scale, 0);
+        ctx.lineTo(0, -2.4 * scale);
+        ctx.lineTo(-8 * scale, 0);
+        ctx.lineTo(0, 2.4 * scale);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
 

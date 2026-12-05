@@ -237,13 +237,17 @@ export const QuestApp: React.FC = () => {
   }, [hud?.started, hud?.currentStage]);
 
   useEffect(() => {
+    if (hud?.isDead) {
+      if (whirlwindReq) setWhirlwindReq(null);
+      return;
+    }
     if (!hud?.pendingArenaRequest) return;
     if (whirlwindReq || activeArenaReq) return;
     const req = hud.pendingArenaRequest;
     engineRef.current?.clearPendingArenaRequest();
     audioRef.current?.play('firefox');
     setWhirlwindReq(req);
-  }, [hud?.pendingArenaRequest, whirlwindReq, activeArenaReq]);
+  }, [hud?.isDead, hud?.pendingArenaRequest, whirlwindReq, activeArenaReq]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

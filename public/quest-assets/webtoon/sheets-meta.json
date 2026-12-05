@@ -30,7 +30,7 @@
     "walkRow": 0
   },
   "aleksandar": {
-    "aiForged": true,
+    "aiForged": false,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -45,7 +45,7 @@
     "walkRow": 0
   },
   "bat": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -75,7 +75,7 @@
     "walkRow": 0
   },
   "boss": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -165,7 +165,7 @@
     "walkRow": 0
   },
   "corsair": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -180,7 +180,7 @@
     "walkRow": 0
   },
   "crab": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -210,7 +210,7 @@
     "walkRow": 0
   },
   "deathknight": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -240,7 +240,7 @@
     "walkRow": 0
   },
   "eye": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -285,21 +285,6 @@
     "walkRow": 0
   },
   "frostwolf": {
-    "aiForged": false,
-    "atkFrames": 2,
-    "atkRow": 1,
-    "atkStart": 2,
-    "cols": 4,
-    "frameH": 256,
-    "frameW": 256,
-    "idleFrames": 2,
-    "idleRow": 1,
-    "idleStart": 0,
-    "rows": 2,
-    "walkFrames": 4,
-    "walkRow": 0
-  },
-  "gawain": {
     "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
@@ -314,8 +299,23 @@
     "walkFrames": 4,
     "walkRow": 0
   },
-  "goblin": {
+  "gawain": {
     "aiForged": false,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
+  "goblin": {
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -360,7 +360,7 @@
     "walkRow": 0
   },
   "hercul_spar": {
-    "aiForged": true,
+    "aiForged": false,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -435,7 +435,7 @@
     "walkRow": 0
   },
   "managolem": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -450,7 +450,7 @@
     "walkRow": 0
   },
   "mistassassin": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -495,7 +495,7 @@
     "walkRow": 0
   },
   "ogre": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -510,7 +510,7 @@
     "walkRow": 0
   },
   "palaceguard": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -539,8 +539,23 @@
     "walkFrames": 4,
     "walkRow": 0
   },
-  "portrait_arachne": {
+  "portrait_aila": {
     "aiForged": false,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
+  "portrait_arachne": {
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -555,7 +570,7 @@
     "walkRow": 0
   },
   "portrait_balthazar": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -570,7 +585,37 @@
     "walkRow": 0
   },
   "portrait_belphegor": {
+    "aiForged": true,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
+  "portrait_eliana": {
     "aiForged": false,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
+  "portrait_fenrir": {
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -585,7 +630,7 @@
     "walkRow": 0
   },
   "portrait_gandar": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -600,7 +645,7 @@
     "walkRow": 0
   },
   "portrait_ironforge": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -615,7 +660,7 @@
     "walkRow": 0
   },
   "portrait_karg": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -630,7 +675,7 @@
     "walkRow": 0
   },
   "portrait_leonar": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -645,7 +690,7 @@
     "walkRow": 0
   },
   "portrait_leviathan": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -660,7 +705,7 @@
     "walkRow": 0
   },
   "portrait_lucian": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -675,7 +720,7 @@
     "walkRow": 0
   },
   "portrait_malakai": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -690,6 +735,66 @@
     "walkRow": 0
   },
   "portrait_morgana": {
+    "aiForged": false,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
+  "portrait_pegasus": {
+    "aiForged": true,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
+  "portrait_rondol": {
+    "aiForged": false,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
+  "portrait_titania": {
+    "aiForged": false,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
+  "portrait_walker": {
     "aiForged": false,
     "atkFrames": 2,
     "atkRow": 1,
@@ -735,7 +840,7 @@
     "walkRow": 0
   },
   "rat": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -779,6 +884,21 @@
     "walkFrames": 4,
     "walkRow": 0
   },
+  "scarecrow": {
+    "aiForged": true,
+    "atkFrames": 2,
+    "atkRow": 1,
+    "atkStart": 2,
+    "cols": 4,
+    "frameH": 256,
+    "frameW": 256,
+    "idleFrames": 2,
+    "idleRow": 1,
+    "idleStart": 0,
+    "rows": 2,
+    "walkFrames": 4,
+    "walkRow": 0
+  },
   "scientist": {
     "aiForged": false,
     "atkFrames": 2,
@@ -795,7 +915,7 @@
     "walkRow": 0
   },
   "skeleton": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -810,7 +930,7 @@
     "walkRow": 0
   },
   "skeleton2": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -825,7 +945,7 @@
     "walkRow": 0
   },
   "snake": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -855,7 +975,7 @@
     "walkRow": 0
   },
   "spectre": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -870,7 +990,7 @@
     "walkRow": 0
   },
   "swampcolossus": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,
@@ -915,7 +1035,7 @@
     "walkRow": 0
   },
   "wizard": {
-    "aiForged": false,
+    "aiForged": true,
     "atkFrames": 2,
     "atkRow": 1,
     "atkStart": 2,

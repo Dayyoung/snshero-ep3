@@ -63,12 +63,11 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
 
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.globalCompositeOperation = 'lighter';
 
-      // Precision counter-rotating golden & celestial-cyan Astrolabe Rift rings
+      // Precision counter-rotating golden & celestial-cyan Astrolabe Rift rings (soft luminance)
       const outerR = Math.min(w, h) * (0.42 - easeOut * 0.14);
       const midR = Math.min(w, h) * (0.28 - easeOut * 0.08);
-      const coreR = Math.min(w, h) * (0.13 + Math.sin(p * Math.PI) * 0.05);
+      const coreR = Math.min(w, h) * (0.13 + Math.sin(p * Math.PI) * 0.04);
 
       const drawSegmentedArc = (r: number, segs: number, rot: number, color: string, width: number) => {
         ctx.save();
@@ -84,11 +83,11 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
         ctx.restore();
       };
 
-      drawSegmentedArc(outerR, 6, p * 1.35, 'rgba(251, 191, 36, 0.55)', 2.2);
-      drawSegmentedArc(midR, 4, -p * 1.9, 'rgba(56, 189, 248, 0.65)', 2.4);
-      drawSegmentedArc(coreR, 3, p * 2.4, 'rgba(254, 240, 138, 0.78)', 2.8);
+      drawSegmentedArc(outerR, 6, p * 1.35, 'rgba(217, 170, 56, 0.42)', 2.0);
+      drawSegmentedArc(midR, 4, -p * 1.9, 'rgba(56, 189, 248, 0.45)', 2.0);
+      drawSegmentedArc(coreR, 3, p * 2.4, 'rgba(253, 224, 130, 0.48)', 2.2);
 
-      // 3 layered tapered celestial energy ribbons curving smoothly inward
+      // 3 layered tapered celestial energy ribbons curving smoothly inward (subdued alpha)
       for (let arm = 0; arm < 3; arm++) {
         const baseA = (arm * Math.PI * 2) / 3 + p * 2.6;
         for (let seg = 14; seg >= 1; seg--) {
@@ -100,9 +99,9 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
           const a1 = baseA + (1 - t1) * 1.45;
           ctx.strokeStyle =
             arm === 0
-              ? `rgba(250, 204, 21, ${(0.48 * (1 - t0 * 0.65)).toFixed(2)})`
-              : `rgba(56, 189, 248, ${(0.45 * (1 - t0 * 0.65)).toFixed(2)})`;
-          ctx.lineWidth = Math.max(1.2, (1 - t0 * 0.7) * 5.5);
+              ? `rgba(245, 194, 66, ${(0.34 * (1 - t0 * 0.65)).toFixed(2)})`
+              : `rgba(56, 189, 248, ${(0.32 * (1 - t0 * 0.65)).toFixed(2)})`;
+          ctx.lineWidth = Math.max(1.2, (1 - t0 * 0.7) * 4.5);
           ctx.beginPath();
           ctx.moveTo(Math.cos(a0) * r0, Math.sin(a0) * r0);
           ctx.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
@@ -110,7 +109,7 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
         }
       }
 
-      // Luminous starlight dust converging into the center rift
+      // Soft starlight dust converging into the center rift
       for (const em of embers) {
         const travel = 1 - ((p * 1.15 + em.distMult) % 1);
         const r = maxR * 0.65 * travel;
@@ -118,43 +117,37 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
         const ex = Math.cos(ang) * r;
         const ey = Math.sin(ang) * r;
         ctx.fillStyle = em.gold
-          ? `rgba(254, 240, 138, ${(0.8 * Math.sin(travel * Math.PI)).toFixed(2)})`
-          : `rgba(125, 211, 252, ${(0.85 * Math.sin(travel * Math.PI)).toFixed(2)})`;
+          ? `rgba(253, 224, 130, ${(0.52 * Math.sin(travel * Math.PI)).toFixed(2)})`
+          : `rgba(125, 211, 252, ${(0.55 * Math.sin(travel * Math.PI)).toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(ex, ey, em.size, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Soft central singularity core glow
-      const coreGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(24, coreR * 1.4));
-      coreGlow.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
-      coreGlow.addColorStop(0.35, 'rgba(186, 230, 253, 0.42)');
+      // Calm sapphire-gold mist core glow (no harsh white glare)
+      const coreGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(24, coreR * 1.45));
+      coreGlow.addColorStop(0, 'rgba(147, 197, 253, 0.30)');
+      coreGlow.addColorStop(0.5, 'rgba(251, 191, 36, 0.12)');
       coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = coreGlow;
       ctx.beginPath();
-      ctx.arc(0, 0, Math.max(24, coreR * 1.4), 0, Math.PI * 2);
+      ctx.arc(0, 0, Math.max(24, coreR * 1.45), 0, Math.PI * 2);
       ctx.fill();
 
       ctx.restore();
 
-      // Diagonal celestial light-cleave & smooth golden-white bloom into Arena
+      // Smooth midnight-obsidian veil & subtle muted gold ring shimmer (zero blinding white flash)
       if (p > 0.72) {
         const cleaveP = (p - 0.72) / 0.28;
         ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.translate(cx, cy);
-        ctx.rotate(-0.42);
-        const beamH = 6 + cleaveP * maxR * 1.6;
-        const cg = ctx.createLinearGradient(0, -beamH * 0.5, 0, beamH * 0.5);
-        cg.addColorStop(0, 'rgba(254, 249, 195, 0)');
-        cg.addColorStop(0.5, `rgba(255, 255, 255, ${(0.75 + cleaveP * 0.25).toFixed(2)})`);
-        cg.addColorStop(1, 'rgba(254, 249, 195, 0)');
-        ctx.fillStyle = cg;
-        ctx.fillRect(-maxR, -beamH * 0.5, maxR * 2, beamH);
-        ctx.restore();
-
-        ctx.fillStyle = `rgba(248, 250, 252, ${(cleaveP * 0.88).toFixed(2)})`;
+        ctx.strokeStyle = `rgba(217, 170, 56, ${((1 - cleaveP) * 0.28).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreR * (1 + cleaveP * 1.8), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(7, 10, 18, ${(cleaveP * 0.94).toFixed(2)})`;
         ctx.fillRect(0, 0, w, h);
+        ctx.restore();
       }
 
       if (p < 1) {

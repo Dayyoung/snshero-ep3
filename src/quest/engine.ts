@@ -2821,7 +2821,14 @@ export class BrowserQuestEngine {
       cooldown = Math.max(240, Math.round(cooldown / (1 + boost)));
     }
 
-    if (attacker.kind === 'player' && target.kind === 'mob' && target.isStageBoss && !this.pendingArenaRequest) {
+    if (
+      attacker.kind === 'player' &&
+      target.kind === 'mob' &&
+      target.isStageBoss &&
+      !this.pendingArenaRequest &&
+      !this.player.isDead &&
+      this.worldMode === 'field'
+    ) {
       // Trigger Final Fantasy Whirlwind -> SNSHero 40-Episode Arena Battle on boss encounter!
       if (now - this.lastArenaTriggerAt > 1200) {
         this.lastArenaTriggerAt = now;
@@ -3609,6 +3616,9 @@ export class BrowserQuestEngine {
   private handleDeath(victim: CharacterActor, killedByLocalPlayer: boolean, now: number): void {
     victim.isDead = true;
     victim.targetId = null;
+    if (victim.id === 'player') {
+      this.pendingArenaRequest = null;
+    }
     victim.path = [];
     victim.isDyingAnim = true;
     victim.dyingAnimTimer = 0;

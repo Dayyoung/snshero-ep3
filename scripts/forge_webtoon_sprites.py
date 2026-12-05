@@ -56,6 +56,57 @@ AI_SHEET_SOURCES = {
 }
 
 
+def strip_grid_lines(im: Image.Image) -> Image.Image:
+    """
+    Detect and erase straight dark/grey grid divider lines spanning full width/height
+    or near 4x2 cell boundaries by turning them into pure #00FF00
+    so chroma-key flood-fill removes both lines and enclosed green backgrounds cleanly.
+    """
+    arr = np.array(im.convert("RGB"), dtype=np.int16)
+    h, w, _ = arr.shape
+    r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
+    is_neutral_line = (r < 120) & (g < 120) & (b < 120) & ((g - np.maximum(r, b)) < 35)
+
+    row_ratio = is_neutral_line.mean(axis=1)
+    col_ratio = is_neutral_line.mean(axis=0)
+
+    # Full-span dividers (>0.6) OR near 4x2 grid seams (>0.38 within +-28px of seams)
+    row_mask = row_ratio > 0.60
+    seam_y = h // 2
+    row_mask[max(0, seam_y - 28) : min(h, seam_y + 29)] |= (
+        row_ratio[max(0, seam_y - 28) : min(h, seam_y + 29)] > 0.35
+    )
+
+    col_mask = col_ratio > 0.60
+    for k in range(1, COLS):
+        sx = (w * k) // COLS
+        col_mask[max(0, sx - 28) : min(w, sx + 29)] |= (
+            col_ratio[max(0, sx - 28) : min(w, sx + 29)] > 0.35
+        )
+
+    for y in np.where(row_mask)[0]:
+        y0, y1 = max(0, y - 2), min(h, y + 3)
+        sub = arr[y0:y1, :, :]
+        sub_line = (sub[:, :, 0] < 135) & (sub[:, :, 1] < 135) & (sub[:, :, 2] < 135) & (
+            (sub[:, :, 1] - np.maximum(sub[:, :, 0], sub[:, :, 2])) < 40
+        )
+        arr[y0:y1, :, 0][sub_line] = 0
+        arr[y0:y1, :, 1][sub_line] = 255
+        arr[y0:y1, :, 2][sub_line] = 0
+
+    for x in np.where(col_mask)[0]:
+        x0, x1 = max(0, x - 2), min(w, x + 3)
+        sub = arr[:, x0:x1, :]
+        sub_line = (sub[:, :, 0] < 135) & (sub[:, :, 1] < 135) & (sub[:, :, 2] < 135) & (
+            (sub[:, :, 1] - np.maximum(sub[:, :, 0], sub[:, :, 2])) < 40
+        )
+        arr[:, x0:x1, 0][sub_line] = 0
+        arr[:, x0:x1, 1][sub_line] = 255
+        arr[:, x0:x1, 2][sub_line] = 0
+
+    return Image.fromarray(arr.astype(np.uint8), mode="RGB")
+
+
 def remove_chroma_green(im: Image.Image) -> Image.Image:
     """
     Deterministic chroma-key removal + border green despill.
@@ -223,13 +274,13 @@ def normalize_cell_to_frame(
     return frame, scale
 
 
-def strip_edge_slivers(cell_rgba: Image.Image, pad_px: int = 8) -> Image.Image:
-    """Remove tiny disconnected neighbor fragments touching the left/right cut edge."""
+def strip_edge_slivers(cell_rgba: Image.Image, pad_px: int = 16) -> Image.Image:
+    """Remove tiny disconnected neighbor fragments or thin divider lines near left/right edges."""
     arr = np.array(cell_rgba, dtype=np.uint8)
     a = arr[:, :, 3] > 24
     h, w = a.shape
     visited = np.zeros_like(a, dtype=bool)
-    comps: list[tuple[int, bool, list[tuple[int, int]]]] = []
+    comps: list[tuple[int, bool, int, list[tuple[int, int]]]] = []
     for y in range(h):
         for x in range(w):
             if a[y, x] and not visited[y, x]:
@@ -237,9 +288,14 @@ def strip_edge_slivers(cell_rgba: Image.Image, pad_px: int = 8) -> Image.Image:
                 visited[y, x] = True
                 pts: list[tuple[int, int]] = []
                 touches_lr = False
+                min_x, max_x = x, x
                 while q:
                     cy, cx = q.popleft()
                     pts.append((cy, cx))
+                    if cx < min_x:
+                        min_x = cx
+                    if cx > max_x:
+                        max_x = cx
                     if cx < pad_px or cx >= w - pad_px:
                         touches_lr = True
                     for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -247,19 +303,24 @@ def strip_edge_slivers(cell_rgba: Image.Image, pad_px: int = 8) -> Image.Image:
                         if 0 <= ny < h and 0 <= nx < w and a[ny, nx] and not visited[ny, nx]:
                             visited[ny, nx] = True
                             q.append((ny, nx))
-                comps.append((len(pts), touches_lr, pts))
+                comps.append((len(pts), touches_lr, max_x - min_x + 1, pts))
     if not comps:
         return cell_rgba
     max_area = max(c[0] for c in comps)
-    for area, touches_lr, pts in comps:
-        if touches_lr and area < max_area * 0.12:
+    for area, touches_lr, x_span, pts in comps:
+        min_px_x = min(c[1] for c in pts)
+        max_px_x = max(c[1] for c in pts)
+        near_edge = touches_lr or min_px_x < 48 or max_px_x >= w - 48
+        is_thin_divider = near_edge and x_span <= 6 and area < max_area * 0.35
+        is_small_sliver = touches_lr and area < max_area * 0.12
+        if is_thin_divider or is_small_sliver:
             for cy, cx in pts:
                 arr[cy, cx, 3] = 0
     return Image.fromarray(arr)
 
 
 def process_ai_sheet(raw_path: Path) -> Image.Image:
-    raw = Image.open(raw_path).convert("RGBA")
+    raw = strip_grid_lines(Image.open(raw_path))
     matted_full = remove_chroma_green(raw)
     rw, rh = matted_full.size
     a_full = np.array(matted_full.getchannel("A"), dtype=np.int32)
@@ -304,10 +365,9 @@ def process_ai_sheet(raw_path: Path) -> Image.Image:
 
 def synthesize_articulated_sheet(actor_webp: Path) -> Image.Image:
     """
-    Synthesize a smooth 4x2 whole-body articulated sprite sheet without slicing upper/lower body:
-      Row 0 (walk): 4 frames with C1-continuous smoothstep lower-body stride + whole-body hop/tilt
-      Row 1 cols 0-1 (idle): gentle breathing squash-and-stretch
-      Row 1 cols 2-3 (atk): windup pull-back & forward attack lunge
+    Synthesize a clean 4x2 whole-body sprite sheet WITHOUT horizontal waist shearing
+    or upper/lower body separation. Every frame preserves full-body anatomy seamlessly
+    using subtle walk bob/step-lean, idle breathing squash-stretch, and attack lunge.
     """
     src = Image.open(actor_webp).convert("RGBA")
     sw, sh = src.size
@@ -315,35 +375,15 @@ def synthesize_articulated_sheet(actor_webp: Path) -> Image.Image:
     padded = Image.new("RGBA", (sw + pad_x * 2, sh), (0, 0, 0, 0))
     padded.paste(src, (pad_x, 0), src)
     pw, ph = padded.size
-    arr = np.array(padded, dtype=np.float32)
-
-    waist_y = 0.50 * ph
-    ys = np.arange(ph, dtype=np.float32)
-    u = np.clip((ys - waist_y) / max(1.0, (ph - 1) - waist_y), 0.0, 1.0)
-    w_smooth = u * u * (3.0 - 2.0 * u)
-    x_grid = np.arange(pw, dtype=np.float32)[None, :]
-    y_idx = np.arange(ph, dtype=np.int32)[:, None]
 
     def deform_pose(
-        stride_px: float,
         bob_y: int,
         tilt_deg: float,
         scale_x: float = 1.0,
         scale_y: float = 1.0,
         lunge_x: int = 0,
     ) -> tuple[Image.Image, int, int]:
-        if abs(stride_px) > 0.01:
-            row_shift = stride_px * w_smooth - stride_px * 0.22 * (1.0 - w_smooth)
-            sample_x = x_grid - row_shift[:, None]
-            x0 = np.floor(sample_x).astype(np.int32)
-            fx = sample_x - x0
-            x0c = np.clip(x0, 0, pw - 1)
-            x1c = np.clip(x0 + 1, 0, pw - 1)
-            warped = arr[y_idx, x0c] * (1.0 - fx[:, :, None]) + arr[y_idx, x1c] * fx[:, :, None]
-            pose_img = Image.fromarray(np.clip(warped, 0, 255).astype(np.uint8), mode="RGBA")
-        else:
-            pose_img = padded.copy()
-
+        pose_img = padded.copy()
         if abs(scale_x - 1.0) > 0.001 or abs(scale_y - 1.0) > 0.001:
             pose_img = pose_img.resize(
                 (max(1, round(pw * scale_x)), max(1, round(ph * scale_y))),
@@ -354,16 +394,16 @@ def synthesize_articulated_sheet(actor_webp: Path) -> Image.Image:
         return pose_img, lunge_x, bob_y
 
     poses = [
-        # Row 0: Walk 4 frames (smooth stride + subtle hop)
-        deform_pose(-10.0, -2, -2.2, 1.00, 1.00, 0),
-        deform_pose(0.0, -6, 0.0, 0.99, 1.015, 0),
-        deform_pose(+10.0, -2, +2.2, 1.00, 1.00, 0),
-        deform_pose(0.0, -5, 0.0, 0.99, 1.010, 0),
+        # Row 0: Walk 4 frames (smooth whole-body rhythmic stride hop & lean, zero torso tear)
+        deform_pose(-2, -2.0, 1.00, 1.00, -3),
+        deform_pose(-6, -0.5, 0.99, 1.015, 0),
+        deform_pose(-2, +2.0, 1.00, 1.00, +3),
+        deform_pose(-5, +0.5, 0.99, 1.010, 0),
         # Row 1: Idle 2 frames + Attack 2 frames
-        deform_pose(0.0, 0, 0.0, 1.00, 1.00, 0),
-        deform_pose(0.0, 0, 0.0, 1.015, 0.985, 0),
-        deform_pose(-6.0, 1, +4.5, 1.02, 0.98, -8),
-        deform_pose(+12.0, -1, -6.5, 1.03, 0.98, +14),
+        deform_pose(0, 0.0, 1.00, 1.00, 0),
+        deform_pose(0, 0.0, 1.015, 0.985, 0),
+        deform_pose(1, +4.0, 1.02, 0.98, -7),
+        deform_pose(-2, -6.0, 1.03, 0.98, +12),
     ]
 
     ref_scale = (FOOT_Y - 26) / max(1, sh)
@@ -396,28 +436,36 @@ def build_all_sheets() -> None:
     }
     ai_only = "--ai-only" in sys.argv
     articulated_only = "--articulated-only" in sys.argv
+    actor_ids = {p.stem for p in ACTORS_OUT.glob("*.webp")}
 
-    # 1. Process or preserve AI-forged 4x2 sheets
-    ai_ids = set(KADAN_ARMORS.keys()) | set(AI_SHEET_SOURCES.keys()) - {"kadan"}
+    # 1. Process all AI-forged 4x2 sheets discovered in SHEETS_RAW_DIR
+    raw_sheets = sorted(
+        p for p in SHEETS_RAW_DIR.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}
+    )
     if articulated_only:
-        for aid in sorted(ai_ids):
+        for aid in sorted(set(KADAN_ARMORS.keys()) | {p.stem for p in raw_sheets if p.stem != "kadan"}):
             if (SHEETS_OUT / f"{aid}.webp").exists():
                 meta[aid] = {**base_spec, "aiForged": True}
     else:
-        kadan_sheet = process_ai_sheet(SHEETS_RAW_DIR / "kadan.png")
-        for armor_id, tint in KADAN_ARMORS.items():
-            s = tint_kadan_armor_rgba(kadan_sheet, tint) if tint else kadan_sheet
-            s.save(SHEETS_OUT / f"{armor_id}.webp", format="WEBP", quality=86, method=4)
-            meta[armor_id] = {**base_spec, "aiForged": True}
+        kadan_raw = SHEETS_RAW_DIR / "kadan.png"
+        if kadan_raw.exists():
+            kadan_sheet = process_ai_sheet(kadan_raw)
+            for armor_id, tint in KADAN_ARMORS.items():
+                s = tint_kadan_armor_rgba(kadan_sheet, tint) if tint else kadan_sheet
+                s.save(SHEETS_OUT / f"{armor_id}.webp", format="WEBP", quality=86, method=4)
+                meta[armor_id] = {**base_spec, "aiForged": True}
 
-        for actor_id, fname in AI_SHEET_SOURCES.items():
-            if actor_id == "kadan":
+        for raw_p in raw_sheets:
+            aid = raw_p.stem
+            if aid == "kadan":
                 continue
-            s = process_ai_sheet(SHEETS_RAW_DIR / fname)
-            s.save(SHEETS_OUT / f"{actor_id}.webp", format="WEBP", quality=86, method=4)
-            meta[actor_id] = {**base_spec, "aiForged": True}
+            if aid not in actor_ids and aid not in AI_SHEET_SOURCES:
+                continue
+            s = process_ai_sheet(raw_p)
+            s.save(SHEETS_OUT / f"{aid}.webp", format="WEBP", quality=86, method=4)
+            meta[aid] = {**base_spec, "aiForged": True}
 
-    # 2. Synthesize whole-body articulated 4x2 sheets for all remaining actors
+    # 2. Synthesize tear-free whole-body 4x2 sheets for any remaining actors without raw AI sheets
     for actor_webp in sorted(ACTORS_OUT.glob("*.webp")):
         aid = actor_webp.stem
         if aid in meta:
@@ -429,7 +477,9 @@ def build_all_sheets() -> None:
         meta[aid] = {**base_spec, "aiForged": False}
 
     SHEETS_META_OUT.write_text(json.dumps(meta, indent=2, sort_keys=True), encoding="utf-8")
-    print(f"Forged {len(meta)} multi-frame 4x2 sprite sheets ({sum(1 for v in meta.values() if v['aiForged'])} AI-forged, {sum(1 for v in meta.values() if not v['aiForged'])} articulated).")
+    ai_cnt = sum(1 for v in meta.values() if v["aiForged"])
+    whole_cnt = sum(1 for v in meta.values() if not v["aiForged"])
+    print(f"Forged {len(meta)} multi-frame 4x2 sprite sheets ({ai_cnt} AI-forged per-cut, {whole_cnt} tear-free whole-body).")
 
 
 def main() -> None:
