@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-05 11:58 KST] [SNSHero 퀘스트 (/quest.html) 맹인 검사 가웨인 4×2 이동·공격 스프라이트 생성 및 EP 3/가웨인 NPC 적용]
+- **작업 내용**:
+  1. **가웨인 4×2 걷기·대기·황금 석장 참격 스프라이트 시트 제작 (`public/quest-assets/webtoon/sheets/gawain.webp`, `actors/gawain.webp`, `sheets-meta.json`)**:
+     - `public/hs-assets/upper-hd/045_Gawain.webp` 원화 디자인(안대·팔 붕대·남색 금테 도복·금색 석장)을 충실히 반영한 `4×2`(`1024×512`) 투명 WebP 시트 및 정적 액터(`256×256`)를 신규 생성·정규화(경계 침범 잔여 픽셀 제거 및 `FOOT_Y=248` 기준 통일)하고 `sheets-meta.json`에 `"gawain"` 키를 등록.
+  2. **EP 3 플레이어·가웨인 NPC 연동 (`src/quest/engine.ts`, `src/quest/storyCampaign.ts`, `src/quest/types.ts`)**:
+     - `StoryNpcDef['spriteOverride']` 유니온 타입에 `'gawain'`을 추가하고 `EP 3·5·33` 가웨인 NPC에 `npcSpriteOverride: 'gawain'` 지정.
+     - `getPlayerArtForStage(3)` 반환값을 `'forestnpc'`에서 `'gawain'`으로 교체해 EP 3 플레이어 및 Co-op 피어(`handlePeerState`) 모두 가웨인 전용 걷기·공격 애니메이션 사용.
+- **검증 및 테스트**:
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - `e2e_quest_openworld.py` (`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`): `ALL PLAYWRIGHT E2E CHECKS PASSED!` (에셋 `242`건·웹툰 액터/시트 `144`건 `sheets/gawain.webp` 포함·컷아웃 `14`건 HTTP 200, 콘솔/페이지 에러 `0`).
+  - `ep3_gawain_start.png` 시각 점검 완료.
+
 ## [2026-12-05 11:51 KST] [SNSHero 퀘스트 (/quest.html) 40스테이지 S자 대륙 지도 전면 재구축·알렉산다르 공격 스프라이트·EP 1~3 카단 미출현 보완]
 - **작업 내용**:
   1. **40스테이지 S자(8×5) 대륙 오픈월드 지도 전면 재구축 (`scripts/build-quest-openworld-map.py`, `public/quest-assets/maps/snshero_world.json`, `src/quest/types.ts`, `src/quest/storyCampaign.ts`, `src/quest/components/QuestModals.tsx`)**:

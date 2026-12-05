@@ -583,6 +583,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 3,
     npcSprite: 'forestnpc',
+    npcSpriteOverride: 'gawain',
     npcNameKo: '맹인 검사 가웨인',
     npcNameEn: 'Leader Gawain',
     npcPortrait: PORTRAITS.gawain,
@@ -637,6 +638,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 5,
     npcSprite: 'forestnpc',
+    npcSpriteOverride: 'gawain',
     npcNameKo: '맹인 검사 가웨인',
     npcNameEn: 'Master Gawain',
     npcPortrait: PORTRAITS.gawain,
@@ -1399,6 +1401,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
   {
     episode: 33,
     npcSprite: 'forestnpc',
+    npcSpriteOverride: 'gawain',
     npcNameKo: '맹인 스승 가웨인',
     npcNameEn: 'Master Gawain',
     npcPortrait: PORTRAITS.gawain,

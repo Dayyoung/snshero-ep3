@@ -943,7 +943,7 @@ export class BrowserQuestEngine {
   private getPlayerArtForStage(episode: number): string | undefined {
     if (episode === 1) return 'aleksandar';
     if (episode === 2) return 'hercul_spar';
-    if (episode === 3) return 'forestnpc';
+    if (episode === 3) return 'gawain';
     return undefined;
   }
 
