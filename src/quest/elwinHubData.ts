@@ -40,6 +40,38 @@ export interface TavernNpcDef {
   accentColor: string;
 }
 
+export type ElwinHubTileKind =
+  | 'border'
+  | 'grass'
+  | 'road'
+  | 'plaza'
+  | 'terrace_grass'
+  | 'cliff_wall'
+  | 'stairs'
+  | 'water'
+  | 'bridge';
+
+export interface ElwinHubDecorProp {
+  key: string;
+  x: number;
+  y: number;
+  scale?: number;
+  kind?: 'tree' | 'lamp' | 'windmill' | 'barrel' | 'sign';
+}
+
+export interface ElwinHubFenceSegment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export interface ElwinHubFlowerCluster {
+  x: number;
+  y: number;
+  color: string;
+}
+
 export const ELWIN_HUB_SIZE = {
   width: 40,
   height: 28,
@@ -48,6 +80,69 @@ export const ELWIN_HUB_SIZE = {
   portalX: 20,
   portalY: 14,
 };
+
+export function getElwinHubTileKind(x: number, y: number): ElwinHubTileKind {
+  if (x <= 0 || y <= 0 || x >= ELWIN_HUB_SIZE.width - 1 || y >= ELWIN_HUB_SIZE.height - 1) {
+    return 'border';
+  }
+
+  // Carved stone staircase passages & cliff retaining wall at y === 10
+  if (y === 10) {
+    if ((x >= 7 && x <= 9) || (x >= 19 && x <= 21) || (x >= 30 && x <= 32)) {
+      return 'stairs';
+    }
+    return 'cliff_wall';
+  }
+
+  // Wooden bridge spanning the southern brook
+  if (x >= 12 && x <= 14 && y >= 21 && y <= 22) {
+    return 'bridge';
+  }
+
+  // West meadow pond & southern village brook
+  if (x >= 2 && x <= 4 && y >= 12 && y <= 15) {
+    return 'water';
+  }
+  if ((x === 12 || x === 13) && y >= 19 && y <= 26) {
+    return 'water';
+  }
+
+  // Central cobblestone courtyard around the Diablo Return Portal
+  if (x >= 16 && x <= 24 && y >= 12 && y <= 17) {
+    return 'plaza';
+  }
+
+  // Village avenues & facility walkways
+  const isMainVertical = x >= 19 && x <= 21 && y >= 7 && y <= 24;
+  const isMainHorizontal = y >= 15 && y <= 16 && x >= 6 && x <= 34;
+  const isTerraceWalkway =
+    y === 9 && x >= 7 && x <= 32;
+  const isBankBranch = x >= 7 && x <= 9 && y >= 8 && y <= 15;
+  const isAltarBranch = x >= 30 && x <= 32 && y >= 8 && y <= 14;
+  const isSouthShopRoad = y >= 21 && y <= 22 && x >= 6 && x <= 15;
+  const isSouthTavernRoad = y >= 23 && y <= 24 && x >= 15 && x <= 24;
+  const isSouthTowerRoad = y >= 22 && y <= 23 && x >= 25 && x <= 33;
+
+  if (
+    isMainVertical ||
+    isMainHorizontal ||
+    isTerraceWalkway ||
+    isBankBranch ||
+    isAltarBranch ||
+    isSouthShopRoad ||
+    isSouthTavernRoad ||
+    isSouthTowerRoad
+  ) {
+    return 'road';
+  }
+
+  // Elevated northern plateau
+  if (y >= 1 && y <= 9) {
+    return 'terrace_grass';
+  }
+
+  return 'grass';
+}
 
 export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   {
@@ -199,17 +294,67 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
 ];
 
-export const ELWIN_HUB_DECOR_TREES: Array<{ key: string; x: number; y: number }> = [
-  { key: 'snowy_pine1', x: 2, y: 2 },
-  { key: 'snowy_pine2', x: 13, y: 3 },
-  { key: 'snowy_pine1', x: 25, y: 3 },
-  { key: 'snowy_pine2', x: 36, y: 3 },
-  { key: 'street_lamp', x: 15, y: 12 },
-  { key: 'street_lamp', x: 25, y: 12 },
-  { key: 'street_lamp', x: 15, y: 19 },
-  { key: 'street_lamp', x: 25, y: 19 },
-  { key: 'snowy_pine1', x: 2, y: 24 },
-  { key: 'snowy_pine2', x: 37, y: 24 },
+export const ELWIN_HUB_DECOR_TREES: ElwinHubDecorProp[] = [
+  // Outer forest & snowy border pines
+  { key: 'snowy_pine1', x: 1, y: 1, scale: 1.2, kind: 'tree' },
+  { key: 'pine', x: 4, y: 1, scale: 1.15, kind: 'tree' },
+  { key: 'birch', x: 12, y: 2, scale: 1.1, kind: 'tree' },
+  { key: 'snowy_pine2', x: 14, y: 3, scale: 1.15, kind: 'tree' },
+  { key: 'snowy_pine1', x: 24, y: 3, scale: 1.15, kind: 'tree' },
+  { key: 'birch', x: 26, y: 2, scale: 1.1, kind: 'tree' },
+  { key: 'snowy_pine2', x: 35, y: 2, scale: 1.2, kind: 'tree' },
+  { key: 'pine', x: 37, y: 5, scale: 1.15, kind: 'tree' },
+
+  // Scenic western windmill overlooking the meadow terrace
+  { key: 'windmill', x: 2, y: 6, scale: 1.35, kind: 'windmill' },
+
+  // Pond & brookside willows / birches
+  { key: 'willow', x: 1, y: 11, scale: 1.2, kind: 'tree' },
+  { key: 'birch', x: 5, y: 12, scale: 1.05, kind: 'tree' },
+  { key: 'willow', x: 10, y: 18, scale: 1.15, kind: 'tree' },
+  { key: 'pine', x: 15, y: 20, scale: 1.05, kind: 'tree' },
+
+  // Southern & eastern woodland accents
+  { key: 'snowy_pine1', x: 1, y: 24, scale: 1.2, kind: 'tree' },
+  { key: 'birch', x: 4, y: 24, scale: 1.05, kind: 'tree' },
+  { key: 'snowy_pine2', x: 36, y: 12, scale: 1.1, kind: 'tree' },
+  { key: 'pine', x: 37, y: 17, scale: 1.15, kind: 'tree' },
+  { key: 'snowy_pine2', x: 37, y: 24, scale: 1.2, kind: 'tree' },
+  { key: 'birch', x: 26, y: 24, scale: 1.05, kind: 'tree' },
+
+  // Warm village streetlamps lighting avenues, bridge & tavern entrance
+  { key: 'street_lamp', x: 15, y: 12, scale: 0.9, kind: 'lamp' },
+  { key: 'street_lamp', x: 25, y: 12, scale: 0.9, kind: 'lamp' },
+  { key: 'street_lamp', x: 15, y: 17, scale: 0.9, kind: 'lamp' },
+  { key: 'street_lamp', x: 25, y: 17, scale: 0.9, kind: 'lamp' },
+  { key: 'street_lamp', x: 11, y: 20, scale: 0.9, kind: 'lamp' },
+  { key: 'street_lamp', x: 23, y: 22, scale: 0.9, kind: 'lamp' },
+];
+
+export const ELWIN_HUB_FENCES: ElwinHubFenceSegment[] = [
+  // Bank cottage garden fence
+  { x1: 3, y1: 8, x2: 5, y2: 8 },
+  // Star Altar sanctuary fence
+  { x1: 34, y1: 8, x2: 37, y2: 8 },
+  // Forge & Shop yard fence
+  { x1: 3, y1: 23, x2: 5, y2: 23 },
+  // Southern plaza rail flanking the brook overlook
+  { x1: 9, y1: 18, x2: 11, y2: 18 },
+];
+
+export const ELWIN_HUB_FLOWERS: ElwinHubFlowerCluster[] = [
+  { x: 12, y: 6, color: '#fde047' },
+  { x: 13, y: 7, color: '#f472b6' },
+  { x: 26, y: 6, color: '#60a5fa' },
+  { x: 27, y: 7, color: '#fde047' },
+  { x: 6, y: 12, color: '#f472b6' },
+  { x: 7, y: 13, color: '#fb923c' },
+  { x: 26, y: 13, color: '#fde047' },
+  { x: 27, y: 12, color: '#60a5fa' },
+  { x: 10, y: 24, color: '#f472b6' },
+  { x: 15, y: 25, color: '#fde047' },
+  { x: 28, y: 24, color: '#60a5fa' },
+  { x: 35, y: 22, color: '#fb923c' },
 ];
 
 export const TAVERN_INTERIOR_SIZE = {
@@ -321,7 +466,12 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
 ];
 
 export function isElwinHubTileWalkable(x: number, y: number): boolean {
-  if (x < 1 || y < 1 || x >= ELWIN_HUB_SIZE.width - 1 || y >= ELWIN_HUB_SIZE.height - 1) {
+  const kind = getElwinHubTileKind(x, y);
+  if (kind === 'border' || kind === 'cliff_wall' || kind === 'water') {
+    return false;
+  }
+  // Western windmill foundation (x: 2..3, y: 6..7)
+  if (x >= 2 && x <= 3 && y >= 6 && y <= 7) {
     return false;
   }
   for (const f of ELWIN_HUB_FACILITIES) {
@@ -339,6 +489,8 @@ export function isTavernTileWalkable(x: number, y: number): boolean {
   if (x < 1 || y < 2 || x >= TAVERN_INTERIOR_SIZE.width - 1 || y >= TAVERN_INTERIOR_SIZE.height - 1) {
     return false;
   }
+  // Corner oak ale barrels
+  if (y === 3 && (x === 2 || x === 21)) return false;
   // Bar counter at top center
   if (y === 3 && x >= 7 && x <= 16) return false;
   // Two wooden tables

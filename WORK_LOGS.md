@@ -3455,3 +3455,17 @@
 - **검증 및 빌드**:
   - `npx tsc --noEmit` 및 `npm run build` 성공 (exit `0`).
   - 데스크톱(`1280×800`, `ko`/`en`) & 모바일(`390×844`, `ko`/`en`) Playwright E2E 전수 통과: 에셋 `234`종(`webtoon` 액터/시트 `127`종 + BrowserQuest 타일/오브젝트/건물/VFX) HTTP `200`, 콘솔/페이지 에러 `0건`, 인게임 스크린샷 육안 검수 완료.
+
+---
+## [2026-12-06 07:36 KST] `/quest` 엘윈 기지마을·선술집 BrowserQuest 입체 개편 & 아레나 무한 전장·동반 전투·드랍·회오리 이펙트 리디자인
+- **1. 엘윈 기지마을(`elwin_hub`) & 선술집 실내(`tavern_interior`) BrowserQuest 입체 개편 ([elwinHubData.ts](src/quest/elwinHubData.ts), [engine.ts](src/quest/engine.ts), [QuestApp.tsx](src/quest/QuestApp.tsx))**:
+  - 원본 BrowserQuest `tilesheet.png` 타일(풀밭·자갈·광장·흙길)을 기반으로 북쪽 고지대 테라스, 3D 석조 옹벽과 3개 돌계단, 서쪽 연못과 남쪽 시냇물·3D 나무다리, 목재 울타리, 야생화, 중앙 컴퍼스 링·돌기둥 광장을 구성하고 모든 건물·나무·풍차·가로등·NPC·플레이어를 단일 Y-소팅 큐로 깊이감 있게 렌더링.
+  - 선술집 실내는 오크 마루 판자, 아치형 창문·길드 배너·불꽃 튀는 석조 벽난로, 3D 바 카운터·오크통·초록 결투 테이블 2개·왕실 카펫·난로 및 촛불 조명 풀로 입체화하고, 마을·선술집 진입 시 필드 보스 HP바/대사창을 정리.
+- **2. 아레나 무한 전장(사각형 이동 제한 제거) · 동행 캐릭터 동반 전투 · 드랍 & 회전 이펙트 리디자인 ([arenaEngine.ts](src/quest/arenaEngine.ts), [QuestArenaOverlay.tsx](src/quest/components/QuestArenaOverlay.tsx), [WhirlwindTransitionOverlay.tsx](src/quest/components/WhirlwindTransitionOverlay.tsx))**:
+  - 기존 `[-720..720, -520..520]` 사각형 이동 제한 및 테두리 박스를 제거해 원본 `/tower`와 동일한 무한 스크롤 전장으로 개방하고, 카메라 기준 고대 룬 앵커를 무한 배치.
+  - 회오리 전환(`WhirlwindTransitionOverlay`)을 다크 판타지 아스트롤라베 차원 성좌 균열 연출로 리디자인하고, 성진검기 선회 칼날에 궤도 링 + 청금빛 잔상 리본 + 초승달 칼날 디자인을 적용하며 바닥 마법진 회전 속도를 차분하게 조정.
+  - 아레나/필드 드랍 아이템에 등급별 실제 무기/방어구·물약 스프라이트 + 디아블로풍 수직 빛기둥 + 3D 회전 금화 + 다면체 경험치 결정 디자인 적용.
+  - 활성 동행 영웅(`그림리`·`셀리아`·`이그니스`)이 4×2 스프라이트 모션과 함께 아레나에 동시 참전하여 도끼 강타·질풍 화살·화염구로 실시간 협공하도록 구현.
+- **3. 검증 및 감사**:
+  - `/tower` 이미지/오디오/코드 참조 `0건` 감사 확인, `npx tsc --noEmit && npm run build` 성공 (`exit 0`).
+  - Playwright E2E 데스크톱(`1280×800 ko`) & 모바일(`390×844 en`) 전수 통과 및 엘윈 기지마을·선술집·차원 균열 전환·EP 14 동료 동반 아레나 스크린샷 직접 검수 완료.

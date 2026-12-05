@@ -4,10 +4,13 @@ import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import {
   ELWIN_HUB_DECOR_TREES,
   ELWIN_HUB_FACILITIES,
+  ELWIN_HUB_FENCES,
+  ELWIN_HUB_FLOWERS,
   ELWIN_HUB_SIZE,
   TAVERN_INTERIOR_SIZE,
   TAVERN_NPCS,
   type TavernNpcDef,
+  getElwinHubTileKind,
   isElwinHubTileWalkable,
   isTavernTileWalkable,
 } from './elwinHubData';
@@ -3015,6 +3018,7 @@ export class BrowserQuestEngine {
     this.width = ELWIN_HUB_SIZE.width;
     this.height = ELWIN_HUB_SIZE.height;
     this.autoPlay = false;
+    this.activeNpcId = null;
     this.player.gridX = ELWIN_HUB_SIZE.spawnX;
     this.player.gridY = ELWIN_HUB_SIZE.spawnY;
     this.player.x = ELWIN_HUB_SIZE.spawnX * TILE_SIZE;
@@ -3040,6 +3044,7 @@ export class BrowserQuestEngine {
     this.width = TAVERN_INTERIOR_SIZE.width;
     this.height = TAVERN_INTERIOR_SIZE.height;
     this.autoPlay = false;
+    this.activeNpcId = null;
     this.player.gridX = TAVERN_INTERIOR_SIZE.spawnX;
     this.player.gridY = TAVERN_INTERIOR_SIZE.spawnY;
     this.player.x = TAVERN_INTERIOR_SIZE.spawnX * TILE_SIZE;
@@ -5956,26 +5961,49 @@ export class BrowserQuestEngine {
       ctx.restore();
     }
 
-    // Dropped unbanked gold pile on death
+    // Dropped unbanked gold pile on death (Dimensional Coin Stack & Beacon)
     if (this.save.droppedGoldPile && this.save.droppedGoldPile.amount > 0) {
       const gx = this.save.droppedGoldPile.x * tilePx + tilePx * 0.5;
       const gy = this.save.droppedGoldPile.y * tilePx + tilePx * 0.5;
+      const bob = Math.sin(now * 0.004) * (1.8 * this.zoom);
       ctx.save();
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      // Vertical golden reclaim pillar
+      const beam = ctx.createLinearGradient(gx, gy - tilePx * 2.2, gx, gy + tilePx * 0.2);
+      beam.addColorStop(0, 'rgba(250, 204, 21, 0)');
+      beam.addColorStop(0.65, 'rgba(250, 204, 21, 0.36)');
+      beam.addColorStop(1, 'rgba(254, 249, 195, 0.72)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(gx - tilePx * 0.18, gy - tilePx * 2.2, tilePx * 0.36, tilePx * 2.4);
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.beginPath();
-      ctx.arc(gx, gy, tilePx * 0.55, 0, Math.PI * 2);
+      ctx.ellipse(gx, gy + tilePx * 0.24, tilePx * 0.38, tilePx * 0.16, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = Math.max(1.5, this.zoom);
-      ctx.beginPath();
-      ctx.arc(gx, gy, tilePx * 0.26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      // 3 stacked golden coins
+      for (const [ox, oy] of [
+        [-tilePx * 0.16, tilePx * 0.1],
+        [tilePx * 0.16, tilePx * 0.12],
+        [0, 0],
+      ]) {
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.ellipse(gx + ox, gy + oy + bob + 1.5, tilePx * 0.18, tilePx * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = Math.max(1, this.zoom * 0.6);
+        ctx.beginPath();
+        ctx.ellipse(gx + ox, gy + oy + bob, tilePx * 0.17, tilePx * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.font = `900 ${Math.max(10, Math.round(5.5 * this.zoom))}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
+      ctx.strokeText(`${this.save.droppedGoldPile.amount}G`, gx, gy - tilePx * 0.38 + bob);
       ctx.fillStyle = '#fef08a';
-      ctx.fillText(`${this.save.droppedGoldPile.amount}G`, gx, gy - tilePx * 0.35);
+      ctx.fillText(`${this.save.droppedGoldPile.amount}G`, gx, gy - tilePx * 0.38 + bob);
       ctx.restore();
     }
 
@@ -6012,8 +6040,38 @@ export class BrowserQuestEngine {
       const h = meta?.height || 16;
       const ox = (meta?.offset_x || 0) * this.zoom;
       const oy = (meta?.offset_y || 0) * this.zoom;
+      const cx = item.gridX * tilePx + tilePx * 0.5;
+      const cy = item.gridY * tilePx + tilePx * 0.5;
+      const bob = Math.sin(now * 0.005 + item.gridX) * (1.5 * this.zoom);
+      const isGearDrop =
+        item.droppedByPlayerKill ||
+        item.fromChest ||
+        (item.kind !== 'flask' && item.kind !== 'burger' && item.kind !== 'cake');
+      const beamCol =
+        item.kind === 'goldensword' || item.kind === 'goldenarmor' || item.kind === 'firefox'
+          ? 'rgba(251, 146, 60, 0.48)'
+          : item.kind === 'redsword' || item.kind === 'redarmor' || item.kind === 'bluesword' || item.kind === 'platearmor'
+            ? 'rgba(250, 204, 21, 0.42)'
+            : item.droppedByPlayerKill || item.fromChest
+              ? 'rgba(56, 189, 248, 0.36)'
+              : 'rgba(167, 243, 208, 0.25)';
+
+      ctx.save();
+      if (isGearDrop) {
+        const lGrad = ctx.createLinearGradient(cx, cy - tilePx * 1.9, cx, cy + tilePx * 0.25);
+        lGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        lGrad.addColorStop(1, beamCol);
+        ctx.fillStyle = lGrad;
+        ctx.fillRect(cx - tilePx * 0.14, cy - tilePx * 1.9, tilePx * 0.28, tilePx * 2.1);
+      }
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + tilePx * 0.28, tilePx * 0.3, tilePx * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       const dx = item.gridX * tilePx + ox;
-      const dy = item.gridY * tilePx + oy;
+      const dy = item.gridY * tilePx + oy + bob;
       if (itemImg) {
         drawFrame(itemImg, 0, 0, w, h, dx, dy, w * this.zoom, h * this.zoom);
       }
@@ -6692,136 +6750,44 @@ export class BrowserQuestEngine {
     const isTavern = this.worldMode === 'tavern_interior';
     const w = this.width;
     const h = this.height;
+    const tilesheet = this.assets.tilesheet;
+    const tilesetCols = tilesheet ? Math.max(1, Math.floor(tilesheet.width / 16)) : 20;
 
-    if (isTavern) {
-      // Warm wooden floor planks & tavern interior walls
-      for (let gy = 0; gy < h; gy++) {
-        for (let gx = 0; gx < w; gx++) {
-          const isWall = gy < 2 || gx === 0 || gx === w - 1 || gy === h - 1;
-          if (isWall) {
-            ctx.fillStyle = gy < 2 ? '#3f281d' : '#261710';
-          } else {
-            ctx.fillStyle = (gx + gy) % 2 === 0 ? '#69442a' : '#5e3c24';
-          }
-          ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx), Math.ceil(tilePx));
-          if (!isWall) {
-            ctx.strokeStyle = 'rgba(24, 14, 8, 0.25)';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(gx * tilePx, gy * tilePx, tilePx, tilePx);
-          }
-        }
-      }
-      // Hearth rug & bar counter & tables
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(9 * tilePx, 5 * tilePx, 6 * tilePx, 7 * tilePx);
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = Math.max(1.5, this.zoom);
-      ctx.strokeRect(9 * tilePx + 2, 5 * tilePx + 2, 6 * tilePx - 4, 7 * tilePx - 4);
-      // Bar counter
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(7 * tilePx, 3 * tilePx, 10 * tilePx, tilePx);
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(7 * tilePx, 3 * tilePx, 10 * tilePx, tilePx * 0.35);
-      // Tables
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(7 * tilePx, 7 * tilePx, 2 * tilePx, 2 * tilePx);
-      ctx.fillRect(15 * tilePx, 7 * tilePx, 2 * tilePx, 2 * tilePx);
-      // South Exit Doorway Mat
-      ctx.fillStyle = '#065f46';
-      ctx.fillRect(
-        (TAVERN_INTERIOR_SIZE.exitX - 0.5) * tilePx,
-        TAVERN_INTERIOR_SIZE.exitY * tilePx,
-        2 * tilePx,
-        tilePx,
+    const drawBqTile = (tid: number, gx: number, gy: number) => {
+      if (!tilesheet || tilesheet.width <= 0) return;
+      const idx = Math.max(0, tid - 1);
+      const sx = (idx % tilesetCols) * 16;
+      const sy = Math.floor(idx / tilesetCols) * 16;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        tilesheet,
+        sx,
+        sy,
+        16,
+        16,
+        gx * tilePx,
+        gy * tilePx,
+        Math.ceil(tilePx),
+        Math.ceil(tilePx),
       );
-      ctx.font = `900 ${Math.max(10, Math.round(5.5 * this.zoom))}px ui-monospace, monospace`;
+    };
+
+    const drawSignedText = (text: string, x: number, y: number, color: string, sizePx: number) => {
+      ctx.save();
+      ctx.font = `800 ${sizePx}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#a7f3d0';
-      ctx.fillText(
-        this.lang === 'ko' ? '▼ 엘윈 광장 (나가기)' : '▼ EXIT TO ELWIN',
-        (TAVERN_INTERIOR_SIZE.exitX + 0.5) * tilePx,
-        (TAVERN_INTERIOR_SIZE.exitY - 0.15) * tilePx,
-      );
-    } else {
-      // Elwin Base Village snowy cobblestone plaza
-      for (let gy = 0; gy < h; gy++) {
-        for (let gx = 0; gx < w; gx++) {
-          const isBorder = gx === 0 || gy === 0 || gx === w - 1 || gy === h - 1;
-          const isRoad =
-            Math.abs(gx - ELWIN_HUB_SIZE.spawnX) <= 1 || Math.abs(gy - ELWIN_HUB_SIZE.spawnY) <= 1;
-          ctx.fillStyle = isBorder
-            ? '#334155'
-            : isRoad
-              ? (gx + gy) % 2 === 0
-                ? '#94a3b8'
-                : '#8596ab'
-              : (gx + gy) % 2 === 0
-                ? '#cbd5e1'
-                : '#dbeafe';
-          ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx), Math.ceil(tilePx));
-        }
-      }
-      // Central Return Portal
-      this.drawDiabloPortal(
-        ctx,
-        (ELWIN_HUB_SIZE.portalX + 0.5) * tilePx,
-        (ELWIN_HUB_SIZE.portalY + 0.5) * tilePx,
-        tilePx,
-        'crimson',
-        now,
-      );
-      ctx.font = `900 ${Math.max(10, Math.round(5.4 * this.zoom))}px ui-monospace, monospace`;
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fecaca';
-      ctx.fillText(
-        this.lang === 'ko' ? '전장 귀환 포털' : 'BATTLE PORTAL',
-        (ELWIN_HUB_SIZE.portalX + 0.5) * tilePx,
-        (ELWIN_HUB_SIZE.portalY - 0.5) * tilePx,
-      );
+      ctx.lineWidth = Math.max(2.5, sizePx * 0.25);
+      ctx.strokeStyle = 'rgba(8, 12, 20, 0.92)';
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    };
 
-      // Decorative pines & lamps
-      for (const prop of ELWIN_HUB_DECOR_TREES) {
-        const pImg = this.assets.images.get(`tree-${prop.key}`);
-        if (!pImg) continue;
-        const size = tilePx * 2.2;
-        ctx.drawImage(pImg, prop.x * tilePx, prop.y * tilePx, size, size);
-      }
-
-      // 7 Facility Buildings
-      for (const fac of ELWIN_HUB_FACILITIES) {
-        const bImg = this.assets.images.get(`bldg-${fac.buildingKey}`);
-        if (bImg) {
-          ctx.drawImage(bImg, fac.x * tilePx, fac.y * tilePx, fac.wTiles * tilePx, fac.hTiles * tilePx);
-        }
-        // Door highlight
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
-        ctx.fillRect(fac.doorX * tilePx, fac.doorY * tilePx, tilePx, tilePx);
-        // Signpost
-        ctx.save();
-        ctx.font = `900 ${Math.max(10, Math.round(5.8 * this.zoom))}px ui-monospace, monospace`;
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-        const lbl = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
-        const lx = (fac.x + fac.wTiles * 0.5) * tilePx;
-        const ly = fac.y * tilePx - 4;
-        ctx.strokeText(lbl, lx, ly);
-        ctx.fillStyle = fac.accentColor;
-        ctx.fillText(lbl, lx, ly);
-        ctx.restore();
-      }
-    }
-
-    // Tap marker
-    if (this.tapMarker && this.tapMarker.expiresAt > now) {
-      ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
-      ctx.lineWidth = Math.max(2, this.zoom);
-      ctx.strokeRect(this.tapMarker.x * tilePx + 2, this.tapMarker.y * tilePx + 2, tilePx - 4, tilePx - 4);
-    }
-
-    // Draw Hub/Tavern NPCs & Player Y-sorted
     const shadowImg = this.assets.images.get('shadow16');
-    const hubActors: Array<{
+    const drawQueue: Array<{ sortY: number; draw: () => void }> = [];
+
+    const queueActor = (act: {
       x: number;
       y: number;
       artKey: string;
@@ -6831,11 +6797,404 @@ export class BrowserQuestEngine {
       isPlayer?: boolean;
       orientation?: Orientation;
       animState?: 'idle' | 'walk' | 'atk';
-    }> = [];
+    }) => {
+      drawQueue.push({
+        sortY: act.y + TILE_SIZE * 0.92,
+        draw: () => {
+          const px = act.x * this.zoom;
+          const py = act.y * this.zoom;
+          const img = this.assets.images.get(act.artKey);
+          const sheetImg = this.assets.sheets.get(act.artKey);
+          const smeta = this.assets.sheetsMeta[act.artKey];
+          const aspect = img ? img.naturalWidth / Math.max(1, img.naturalHeight) : 1;
+          const height = tilePx * 1.92;
+          const width = Math.min(height * aspect, tilePx * 2.55);
+          const artH = width / aspect;
+          const foot = tilePx * 0.92;
+          const oy = foot - artH;
+
+          ctx.save();
+          if (act.orientation === 'left') {
+            ctx.translate(px + tilePx, py);
+            ctx.scale(-1, 1);
+          } else {
+            ctx.translate(px, py);
+          }
+          if (shadowImg) {
+            drawFrame(
+              shadowImg,
+              0,
+              0,
+              16,
+              16,
+              (tilePx - width) / 2,
+              foot - tilePx * 0.43,
+              width,
+              tilePx * 0.78,
+            );
+          }
+          if (sheetImg && smeta) {
+            const row = act.animState === 'walk' ? smeta.walkRow : smeta.idleRow;
+            const col =
+              act.animState === 'walk'
+                ? Math.floor(sceneTime / 120) % Math.max(1, smeta.walkFrames)
+                : smeta.idleStart + (Math.floor(sceneTime / 420) % Math.max(1, smeta.idleFrames));
+            const drawSize = artH * (256 / 232);
+            const footPad = drawSize * (8 / 256);
+            ctx.imageSmoothingEnabled = true;
+            ctx.translate(tilePx / 2, foot + footPad);
+            ctx.drawImage(
+              sheetImg,
+              col * smeta.frameW,
+              row * smeta.frameH,
+              smeta.frameW,
+              smeta.frameH,
+              -drawSize / 2,
+              -drawSize,
+              drawSize,
+              drawSize,
+            );
+          } else if (img) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.translate(tilePx / 2, foot);
+            ctx.drawImage(img, -width / 2, -artH, width, artH);
+          }
+          ctx.restore();
+
+          const fontSize = Math.max(10, Math.round(5.4 * this.zoom));
+          const lx = px + tilePx / 2;
+          const ly = py + oy - 5;
+          drawSignedText(act.name, lx, ly, act.color, fontSize);
+          if (act.sub) {
+            drawSignedText(
+              act.sub,
+              lx,
+              ly - fontSize - 2,
+              '#e2e8f0',
+              Math.max(8, Math.round(4.2 * this.zoom)),
+            );
+          }
+        },
+      });
+    };
 
     if (isTavern) {
+      // 1. Textured Oak Wood-Plank Floorboards & Wall Wainscoting
+      const plankShades = ['#6a4329', '#5f3b23', '#71482c', '#58361f'];
+      for (let gy = 0; gy < h; gy++) {
+        for (let gx = 0; gx < w; gx++) {
+          const xPx = gx * tilePx;
+          const yPx = gy * tilePx;
+          const isNorthWall = gy < 2;
+          const isSideWall = gx === 0 || gx === w - 1 || gy === h - 1;
+          if (isNorthWall) {
+            // Stone masonry lower wainscot (gy === 1) + dark oak timber beams (gy === 0)
+            ctx.fillStyle = gy === 0 ? '#2b1b12' : '#4a3529';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            if (gy === 1) {
+              ctx.fillStyle = (gx + gy) % 2 === 0 ? 'rgba(90, 74, 62, 0.45)' : 'rgba(58, 42, 34, 0.45)';
+              ctx.fillRect(xPx + 1, yPx + 1, tilePx - 2, tilePx * 0.45);
+              ctx.fillRect(xPx + 2, yPx + tilePx * 0.52, tilePx - 4, tilePx * 0.42);
+              // Inner shadow falling on top of floorboards
+              ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+              ctx.fillRect(xPx, yPx + tilePx - 3, Math.ceil(tilePx), 4);
+            } else {
+              // Timber beams & brass rivets
+              ctx.fillStyle = '#3b2416';
+              ctx.fillRect(xPx, yPx + tilePx * 0.72, Math.ceil(tilePx), tilePx * 0.28);
+            }
+          } else if (isSideWall) {
+            ctx.fillStyle = '#23150e';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            ctx.fillStyle = 'rgba(180, 120, 68, 0.14)';
+            ctx.fillRect(xPx + 2, yPx + 2, tilePx - 4, tilePx - 4);
+          } else {
+            const shade = plankShades[(gx * 3 + gy * 7) & 3];
+            ctx.fillStyle = shade;
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            // Horizontal plank seams & staggered vertical butt joints
+            ctx.fillStyle = 'rgba(20, 11, 6, 0.32)';
+            ctx.fillRect(xPx, yPx + Math.floor(tilePx * 0.5), Math.ceil(tilePx), 1);
+            ctx.fillRect(xPx, yPx + Math.ceil(tilePx) - 1, Math.ceil(tilePx), 1);
+            const stagger = gy % 2 === 0 ? 0.25 : 0.7;
+            ctx.fillRect(xPx + tilePx * stagger, yPx, 1, tilePx * 0.5);
+            ctx.fillRect(xPx + tilePx * ((stagger + 0.45) % 1), yPx + tilePx * 0.5, 1, tilePx * 0.5);
+          }
+        }
+      }
+
+      // 2. Northern Wall Windows, Guild Banners & Central Stone Hearth Fireplace
+      for (const wx of [4.2, 18.6]) {
+        const winX = wx * tilePx;
+        const winY = 0.22 * tilePx;
+        const winW = 1.6 * tilePx;
+        const winH = 1.45 * tilePx;
+        ctx.save();
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(winX - 2, winY - 2, winW + 4, winH + 4);
+        const wGrad = ctx.createLinearGradient(winX, winY, winX, winY + winH);
+        wGrad.addColorStop(0, '#93c5fd');
+        wGrad.addColorStop(1, '#3b82f6');
+        ctx.fillStyle = wGrad;
+        ctx.fillRect(winX, winY, winW, winH);
+        ctx.strokeStyle = '#3b2416';
+        ctx.lineWidth = Math.max(1.5, this.zoom * 0.8);
+        ctx.beginPath();
+        ctx.moveTo(winX + winW * 0.5, winY);
+        ctx.lineTo(winX + winW * 0.5, winY + winH);
+        ctx.moveTo(winX, winY + winH * 0.5);
+        ctx.lineTo(winX + winW, winY + winH * 0.5);
+        ctx.stroke();
+        // Moonlight shaft onto wooden floor
+        const shaft = ctx.createLinearGradient(winX, winY + winH, winX + winW * 0.4, winY + winH + 3.2 * tilePx);
+        shaft.addColorStop(0, 'rgba(147, 197, 253, 0.22)');
+        shaft.addColorStop(1, 'rgba(147, 197, 253, 0)');
+        ctx.fillStyle = shaft;
+        ctx.beginPath();
+        ctx.moveTo(winX, winY + winH);
+        ctx.lineTo(winX + winW, winY + winH);
+        ctx.lineTo(winX + winW * 1.45, winY + winH + 3.1 * tilePx);
+        ctx.lineTo(winX - winW * 0.2, winY + winH + 3.1 * tilePx);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Crimson-Gold SNSHero Tavern Guild Banners
+      for (const bx of [7.5, 15.7]) {
+        const rx = bx * tilePx;
+        const ry = 0.25 * tilePx;
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + 0.9 * tilePx, ry);
+        ctx.lineTo(rx + 0.9 * tilePx, ry + 1.45 * tilePx);
+        ctx.lineTo(rx + 0.45 * tilePx, ry + 1.2 * tilePx);
+        ctx.lineTo(rx, ry + 1.45 * tilePx);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Central Stone Hearth Fireplace (x: 10.6..13.4, y: 0.15..2.05) with crackling fire
+      const fpX = 10.6 * tilePx;
+      const fpY = 0.15 * tilePx;
+      const fpW = 2.8 * tilePx;
+      const fpH = 1.9 * tilePx;
+      ctx.save();
+      ctx.fillStyle = '#44403c';
+      ctx.fillRect(fpX, fpY, fpW, fpH);
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fpX, fpY, fpW, fpH);
+      // Mantlepiece oak shelf
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(fpX - 4, fpY + 0.58 * tilePx, fpW + 8, 0.24 * tilePx);
+      // Hearth pit
+      ctx.fillStyle = '#18110e';
+      ctx.fillRect(fpX + 0.35 * tilePx, fpY + 0.85 * tilePx, fpW - 0.7 * tilePx, 0.95 * tilePx);
+      // Animated flames & rising sparks
+      const flicker = Math.sin(now * 0.012) * 0.14 + Math.cos(now * 0.023) * 0.08;
+      const flameCx = fpX + fpW * 0.5;
+      const flameBaseY = fpY + 1.72 * tilePx;
+      for (let f = -2; f <= 2; f++) {
+        const fx = flameCx + f * 0.26 * tilePx + Math.sin(now * 0.015 + f) * 2;
+        const fh = (0.55 - Math.abs(f) * 0.09 + flicker) * tilePx;
+        ctx.fillStyle = f % 2 === 0 ? 'rgba(249, 115, 22, 0.88)' : 'rgba(251, 191, 36, 0.9)';
+        ctx.beginPath();
+        ctx.moveTo(fx - 0.18 * tilePx, flameBaseY);
+        ctx.quadraticCurveTo(fx, flameBaseY - fh, fx + 0.18 * tilePx, flameBaseY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.95)';
+      ctx.beginPath();
+      ctx.ellipse(flameCx, flameBaseY - 0.14 * tilePx, 0.45 * tilePx, 0.18 * tilePx, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Ornate Royal Crimson-and-Gold Hearth Carpet (x: 9..15, y: 5..12)
+      const rugX = 9 * tilePx;
+      const rugY = 5 * tilePx;
+      const rugW = 6 * tilePx;
+      const rugH = 7 * tilePx;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
+      ctx.fillRect(rugX + 2, rugY + 3, rugW, rugH);
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(rugX, rugY, rugW, rugH);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(rugX + 0.3 * tilePx, rugY + 0.3 * tilePx, rugW - 0.6 * tilePx, rugH - 0.6 * tilePx);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = Math.max(1.5, this.zoom * 0.9);
+      ctx.strokeRect(rugX + 3, rugY + 3, rugW - 6, rugH - 6);
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(rugX + rugW * 0.5, rugY + 0.8 * tilePx);
+      ctx.lineTo(rugX + rugW - 0.8 * tilePx, rugY + rugH * 0.5);
+      ctx.lineTo(rugX + rugW * 0.5, rugY + rugH - 0.8 * tilePx);
+      ctx.lineTo(rugX + 0.8 * tilePx, rugY + rugH * 0.5);
+      ctx.closePath();
+      ctx.stroke();
+      // Gold carpet fringe
+      ctx.fillStyle = '#d97706';
+      for (let fx = rugX + 4; fx < rugX + rugW - 4; fx += Math.max(4, tilePx * 0.22)) {
+        ctx.fillRect(fx, rugY - 3, 2, 3);
+        ctx.fillRect(fx, rugY + rugH, 2, 3);
+      }
+      ctx.restore();
+
+      // 4. South Exit Arched Emerald-Gold Threshold Mat
+      const exX = (TAVERN_INTERIOR_SIZE.exitX - 0.6) * tilePx;
+      const exY = TAVERN_INTERIOR_SIZE.exitY * tilePx;
+      const exW = 2.2 * tilePx;
+      const exH = 0.95 * tilePx;
+      ctx.save();
+      ctx.fillStyle = '#065f46';
+      ctx.fillRect(exX, exY, exW, exH);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(exX + 1, exY + 1, exW - 2, exH - 2);
+      ctx.restore();
+      drawSignedText(
+        this.lang === 'ko' ? '▼ 엘윈 광장 (나가기)' : '▼ EXIT TO ELWIN',
+        (TAVERN_INTERIOR_SIZE.exitX + 0.5) * tilePx,
+        (TAVERN_INTERIOR_SIZE.exitY - 0.18) * tilePx,
+        '#a7f3d0',
+        Math.max(10, Math.round(5.4 * this.zoom)),
+      );
+
+      // 5. Queue Y-Sorted 3D Tavern Furniture (Bar Counter, Card Tables + Candles, Corner Oak Barrels)
+      // Oak Bar Counter (x: 7..16, y: 3)
+      drawQueue.push({
+        sortY: 3.92 * TILE_SIZE,
+        draw: () => {
+          const bx = 7 * tilePx;
+          const by = 2.85 * tilePx;
+          const bw = 10 * tilePx;
+          const bh = 1.15 * tilePx;
+          ctx.save();
+          // Floor drop shadow
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+          ctx.fillRect(bx + 3, by + bh, bw - 4, tilePx * 0.25);
+          // Front wood panel body
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(bx, by + bh * 0.45, bw, bh * 0.55);
+          ctx.strokeStyle = '#290f02';
+          ctx.lineWidth = 1.5;
+          for (let px = bx + tilePx; px < bx + bw; px += tilePx * 1.6) {
+            ctx.strokeRect(px - tilePx * 0.8, by + bh * 0.54, tilePx * 1.2, bh * 0.34);
+          }
+          // Brass footrail
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(bx + 6, by + bh - 3, bw - 12, 2.5);
+          // Top beveled mahogany bar slab
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(bx - 2, by, bw + 4, bh * 0.52);
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(bx, by + 2, bw, bh * 0.22);
+          // Foamy ale mugs & glowing elixirs along counter
+          for (const mx of [8.2, 10.6, 13.8, 15.6]) {
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(mx * tilePx, by + 0.14 * tilePx, 0.28 * tilePx, 0.3 * tilePx);
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(mx * tilePx, by + 0.08 * tilePx, 0.28 * tilePx, 0.1 * tilePx);
+          }
+          ctx.restore();
+        },
+      });
+
+      // Corner Ale Barrels (x: 2, y: 3 and x: 21, y: 3)
+      for (const barrelX of [2, 21]) {
+        drawQueue.push({
+          sortY: 3.92 * TILE_SIZE,
+          draw: () => {
+            const rx = barrelX * tilePx + tilePx * 0.5;
+            const ry = 3.45 * tilePx;
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(rx, ry + 0.36 * tilePx, 0.48 * tilePx, 0.2 * tilePx, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#78350f';
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, 0.42 * tilePx, 0.52 * tilePx, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = Math.max(1.5, this.zoom * 0.8);
+            ctx.beginPath();
+            ctx.moveTo(rx - 0.39 * tilePx, ry - 0.16 * tilePx);
+            ctx.lineTo(rx + 0.39 * tilePx, ry - 0.16 * tilePx);
+            ctx.moveTo(rx - 0.39 * tilePx, ry + 0.16 * tilePx);
+            ctx.lineTo(rx + 0.39 * tilePx, ry + 0.16 * tilePx);
+            ctx.stroke();
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.ellipse(rx, ry - 0.36 * tilePx, 0.34 * tilePx, 0.14 * tilePx, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          },
+        });
+      }
+
+      // Two 3D Oak Card Tables with Green Duel Felt, Scattered Cards, Candles & Stools
+      for (const tblX of [7, 15]) {
+        drawQueue.push({
+          sortY: 8.9 * TILE_SIZE,
+          draw: () => {
+            const tx = tblX * tilePx;
+            const ty = 6.9 * tilePx;
+            const tw = 2 * tilePx;
+            const th = 1.95 * tilePx;
+            ctx.save();
+            // Wooden stools around table
+            ctx.fillStyle = '#7c2d12';
+            for (const [sx, sy] of [
+              [tx - 0.28 * tilePx, ty + 0.45 * tilePx],
+              [tx + tw + 0.28 * tilePx, ty + 0.45 * tilePx],
+              [tx + 0.5 * tilePx, ty + th + 0.24 * tilePx],
+              [tx + 1.5 * tilePx, ty + th + 0.24 * tilePx],
+            ]) {
+              ctx.beginPath();
+              ctx.arc(sx, sy, 0.24 * tilePx, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = '#451a03';
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+            }
+            // Shadow + table legs
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fillRect(tx + 4, ty + th, tw - 4, 0.32 * tilePx);
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(tx + 0.15 * tilePx, ty + th * 0.72, tw - 0.3 * tilePx, 0.45 * tilePx);
+            // Table top & duel felt
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(tx, ty, tw, th * 0.82);
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(tx + 2, ty + 2, tw - 4, th * 0.76);
+            ctx.fillStyle = '#14532d';
+            ctx.fillRect(tx + 0.22 * tilePx, ty + 0.2 * tilePx, tw - 0.44 * tilePx, th * 0.54);
+            // Scattered SNSHero cards & gold coins on table
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(tx + 0.45 * tilePx, ty + 0.48 * tilePx, 0.22 * tilePx, 0.3 * tilePx);
+            ctx.fillRect(tx + 1.25 * tilePx, ty + 0.62 * tilePx, 0.22 * tilePx, 0.3 * tilePx);
+            // Flickering table candle
+            const cFlicker = 0.8 + Math.sin(now * 0.015 + tblX) * 0.2;
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(tx + tw * 0.5 - 2, ty + 0.42 * tilePx, 4, 6);
+            ctx.fillStyle = `rgba(251, 191, 36, ${cFlicker.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(tx + tw * 0.5, ty + 0.38 * tilePx, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          },
+        });
+      }
+
       for (const npc of TAVERN_NPCS) {
-        hubActors.push({
+        queueActor({
           x: npc.x * TILE_SIZE,
           y: npc.y * TILE_SIZE,
           artKey: npc.spriteId,
@@ -6845,19 +7204,377 @@ export class BrowserQuestEngine {
         });
       }
     } else {
+      // === ELWIN BASE VILLAGE (BrowserQuest-Style Dimensional Open Village) ===
+      const tileKinds: ReturnType<typeof getElwinHubTileKind>[][] = [];
+      for (let gy = 0; gy < h; gy++) {
+        tileKinds[gy] = [];
+        for (let gx = 0; gx < w; gx++) {
+          tileKinds[gy][gx] = getElwinHubTileKind(gx, gy);
+        }
+      }
+
+      // 1. Ground Terrain Pass using authentic BrowserQuest tilesheet.png
+      const grass2x2 = [155, 156, 175, 176];
+      const tuft2x2 = [153, 154, 173, 174];
+      const road2x2 = [15, 16, 35, 36];
+
+      for (let gy = 0; gy < h; gy++) {
+        for (let gx = 0; gx < w; gx++) {
+          const kind = tileKinds[gy][gx];
+          const xPx = gx * tilePx;
+          const yPx = gy * tilePx;
+          const patIdx = (gx & 1) + ((gy & 1) << 1);
+          const hash = ((gx * 73856093) ^ (gy * 19349663)) >>> 0;
+
+          if (kind === 'border') {
+            drawBqTile(552 + ((gx + gy) & 1), gx, gy);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            continue;
+          }
+
+          if (kind === 'water') {
+            drawBqTile(406, gx, gy);
+            // Animated wave shimmer + shoreline foam
+            const northKind = gy > 0 ? tileKinds[gy - 1][gx] : 'border';
+            const westKind = gx > 0 ? tileKinds[gy][gx - 1] : 'border';
+            const eastKind = gx < w - 1 ? tileKinds[gy][gx + 1] : 'border';
+            if (northKind !== 'water') {
+              ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
+              ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.max(2, tilePx * 0.14));
+            }
+            if (westKind !== 'water') {
+              ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+              ctx.fillRect(xPx, yPx, Math.max(2, tilePx * 0.12), Math.ceil(tilePx));
+            }
+            if (eastKind !== 'water') {
+              ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+              ctx.fillRect(xPx + tilePx - Math.max(2, tilePx * 0.12), yPx, Math.max(2, tilePx * 0.12), Math.ceil(tilePx));
+            }
+            const glint = Math.sin(now * 0.0035 + gx * 1.1 + gy * 1.5);
+            if (glint > 0.25) {
+              ctx.fillStyle = `rgba(224, 242, 254, ${(0.3 + glint * 0.35).toFixed(2)})`;
+              ctx.fillRect(xPx + tilePx * 0.22, yPx + tilePx * (0.4 + glint * 0.1), tilePx * 0.46, Math.max(1.5, tilePx * 0.08));
+            }
+            continue;
+          }
+
+          if (kind === 'bridge') {
+            drawBqTile(406, gx, gy);
+            // 3D wooden bridge deck & rails over the brook
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.fillRect(xPx, yPx + tilePx - 3, Math.ceil(tilePx), 4);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            ctx.fillStyle = '#92400e';
+            for (let p = 0; p < 3; p++) {
+              ctx.fillRect(xPx + p * (tilePx / 3) + 1, yPx + 2, tilePx / 3 - 2, tilePx - 4);
+            }
+            // Top/bottom wooden railings
+            if (gy === 21) {
+              ctx.fillStyle = '#451a03';
+              ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.max(3, tilePx * 0.18));
+              ctx.fillStyle = '#b45309';
+              ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.max(1.5, tilePx * 0.08));
+            } else {
+              ctx.fillStyle = '#451a03';
+              ctx.fillRect(xPx, yPx + tilePx - Math.max(3, tilePx * 0.18), Math.ceil(tilePx), Math.max(3, tilePx * 0.18));
+            }
+            continue;
+          }
+
+          if (kind === 'cliff_wall') {
+            // Elevated 3D stone retaining wall between terrace (y<=9) and courtyard (y>=11)
+            drawBqTile(552 + (gx & 1), gx, gy);
+            // Grassy top lip overhang
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), tilePx * 0.2);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), tilePx * 0.1);
+            // Stacked beveled masonry blocks
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(xPx + 1, yPx + tilePx * 0.24, tilePx * 0.46, tilePx * 0.34);
+            ctx.fillRect(xPx + tilePx * 0.52, yPx + tilePx * 0.24, tilePx * 0.46, tilePx * 0.34);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(xPx + tilePx * 0.22, yPx + tilePx * 0.62, tilePx * 0.55, tilePx * 0.32);
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.28)';
+            ctx.fillRect(xPx + 1, yPx + tilePx * 0.24, tilePx - 2, 1.5);
+            continue;
+          }
+
+          if (kind === 'stairs') {
+            drawBqTile(319, gx, gy);
+            // 4 carved stone staircase steps
+            for (let s = 0; s < 4; s++) {
+              const sy = yPx + s * (tilePx * 0.25);
+              ctx.fillStyle = s % 2 === 0 ? '#cbd5e1' : '#94a3b8';
+              ctx.fillRect(xPx + 1, sy, Math.ceil(tilePx) - 2, tilePx * 0.25);
+              ctx.fillStyle = '#475569';
+              ctx.fillRect(xPx + 1, sy + tilePx * 0.25 - 1.5, Math.ceil(tilePx) - 2, 1.5);
+            }
+            // Side stone banisters on outer stair edges
+            if (gx === 7 || gx === 19 || gx === 30) {
+              ctx.fillStyle = '#64748b';
+              ctx.fillRect(xPx, yPx, Math.max(2, tilePx * 0.16), Math.ceil(tilePx));
+            }
+            if (gx === 9 || gx === 21 || gx === 32) {
+              ctx.fillStyle = '#64748b';
+              ctx.fillRect(xPx + tilePx - Math.max(2, tilePx * 0.16), yPx, Math.max(2, tilePx * 0.16), Math.ceil(tilePx));
+            }
+            continue;
+          }
+
+          if (kind === 'plaza') {
+            drawBqTile(319, gx, gy);
+            ctx.fillStyle = (gx + gy) % 2 === 0 ? 'rgba(241, 245, 249, 0.18)' : 'rgba(148, 163, 184, 0.16)';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            ctx.strokeStyle = 'rgba(71, 85, 105, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(xPx + 0.5, yPx + 0.5, tilePx - 1, tilePx - 1);
+          } else if (kind === 'road') {
+            drawBqTile(road2x2[patIdx], gx, gy);
+            // Soft earthy bevel along grass borders
+            ctx.fillStyle = 'rgba(120, 82, 48, 0.18)';
+            if (gy > 0 && (tileKinds[gy - 1][gx] === 'grass' || tileKinds[gy - 1][gx] === 'terrace_grass')) {
+              ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.max(2, tilePx * 0.14));
+            }
+            if (gx > 0 && (tileKinds[gy][gx - 1] === 'grass' || tileKinds[gy][gx - 1] === 'terrace_grass')) {
+              ctx.fillRect(xPx, yPx, Math.max(2, tilePx * 0.14), Math.ceil(tilePx));
+            }
+          } else {
+            // grass or terrace_grass
+            const useTuft = hash % 9 === 0;
+            drawBqTile(useTuft ? tuft2x2[patIdx] : grass2x2[patIdx], gx, gy);
+            if (kind === 'terrace_grass') {
+              // Subtle cool highland tint so upper plateau stands apart visually
+              ctx.fillStyle = 'rgba(224, 242, 254, 0.12)';
+              ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            }
+          }
+
+          // Cast shadow falling south of the cliff wall onto y === 11
+          if (gy === 11 && tileKinds[10]?.[gx] === 'cliff_wall') {
+            const cGrad = ctx.createLinearGradient(xPx, yPx, xPx, yPx + tilePx * 0.55);
+            cGrad.addColorStop(0, 'rgba(15, 23, 42, 0.34)');
+            cGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+            ctx.fillStyle = cGrad;
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), tilePx * 0.55);
+          }
+        }
+      }
+
+      // 2. Central Plaza Compass Rose & Stone Bollards around Return Portal
+      const pcx = (ELWIN_HUB_SIZE.portalX + 0.5) * tilePx;
+      const pcy = (ELWIN_HUB_SIZE.portalY + 0.5) * tilePx;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+      ctx.lineWidth = Math.max(1.5, this.zoom);
+      ctx.beginPath();
+      ctx.arc(pcx, pcy, tilePx * 2.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+      ctx.beginPath();
+      ctx.arc(pcx, pcy, tilePx * 3.1, 0, Math.PI * 2);
+      ctx.stroke();
+      // 4 stone corner bollards
+      for (const [bx, by] of [
+        [16.4, 12.4],
+        [24.6, 12.4],
+        [16.4, 17.6],
+        [24.6, 17.6],
+      ]) {
+        const rx = bx * tilePx;
+        const ry = by * tilePx;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(rx, ry + 4, tilePx * 0.32, tilePx * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(rx - tilePx * 0.22, ry - tilePx * 0.36, tilePx * 0.44, tilePx * 0.44);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(rx - tilePx * 0.25, ry - tilePx * 0.42, tilePx * 0.5, tilePx * 0.14);
+      }
+      ctx.restore();
+
+      // 3. Decorative Wooden Fences & Wildflower Clusters
+      for (const fence of ELWIN_HUB_FENCES) {
+        const fx1 = fence.x1 * tilePx;
+        const fx2 = (fence.x2 + 1) * tilePx;
+        const fy = (fence.y1 + 0.55) * tilePx;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(fx1, fy + tilePx * 0.16, fx2 - fx1, 4);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(fx1, fy - tilePx * 0.16, fx2 - fx1, Math.max(2, tilePx * 0.1));
+        ctx.fillRect(fx1, fy + tilePx * 0.02, fx2 - fx1, Math.max(2, tilePx * 0.1));
+        for (let px = fx1; px <= fx2 - 2; px += tilePx * 0.5) {
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(px, fy - tilePx * 0.3, Math.max(3, tilePx * 0.14), tilePx * 0.52);
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(px, fy - tilePx * 0.3, Math.max(3, tilePx * 0.14), tilePx * 0.1);
+        }
+        ctx.restore();
+      }
+
+      for (const fl of ELWIN_HUB_FLOWERS) {
+        const fx = (fl.x + 0.5) * tilePx;
+        const fy = (fl.y + 0.5) * tilePx;
+        const sway = Math.sin(now * 0.003 + fl.x) * 1.1;
+        ctx.save();
+        for (const [ox, oy] of [
+          [-0.22, -0.14],
+          [0.18, -0.18],
+          [0.02, 0.16],
+        ]) {
+          const bx = fx + ox * tilePx + sway;
+          const by = fy + oy * tilePx;
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(bx - 1, by, 2, Math.max(3, tilePx * 0.14));
+          ctx.fillStyle = fl.color;
+          ctx.beginPath();
+          ctx.arc(bx, by, Math.max(2, tilePx * 0.11), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(bx, by, Math.max(1, tilePx * 0.04), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 4. Doorway Welcome Runes + Central Diablo Return Portal
       for (const fac of ELWIN_HUB_FACILITIES) {
-        hubActors.push({
+        const dx = (fac.doorX + 0.5) * tilePx;
+        const dy = (fac.doorY + 0.5) * tilePx;
+        ctx.save();
+        const dg = ctx.createRadialGradient(dx, dy, 2, dx, dy, tilePx * 0.85);
+        dg.addColorStop(0, 'rgba(251, 191, 36, 0.42)');
+        dg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.arc(dx, dy, tilePx * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      this.drawDiabloPortal(ctx, pcx, pcy, tilePx, 'crimson', now);
+      drawSignedText(
+        this.lang === 'ko' ? '전장 귀환 포털' : 'BATTLE PORTAL',
+        pcx,
+        (ELWIN_HUB_SIZE.portalY - 0.55) * tilePx,
+        '#fecaca',
+        Math.max(10, Math.round(5.4 * this.zoom)),
+      );
+
+      // 5. Queue ALL Props (Trees, Windmill, Lamps), 7 Facility Buildings & 7 NPCs for True 3D Y-Sorting
+      for (const prop of ELWIN_HUB_DECOR_TREES) {
+        const pImg = this.assets.images.get(`tree-${prop.key}`);
+        if (!pImg) continue;
+        const size = tilePx * 2.2 * (prop.scale ?? 1);
+        const footTileY = prop.kind === 'lamp' ? prop.y + 1.45 : prop.y + 2.05;
+        drawQueue.push({
+          sortY: footTileY * TILE_SIZE,
+          draw: () => {
+            const xPx = prop.x * tilePx;
+            const yPx = prop.y * tilePx;
+            const sway =
+              prop.kind === 'lamp' ? 0 : Math.sin(now * 0.0018 + prop.x * 0.7) * 1.1;
+            ctx.save();
+            // Ground cast shadow
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+            ctx.beginPath();
+            ctx.ellipse(
+              xPx + size * 0.5,
+              yPx + size * 0.86,
+              size * (prop.kind === 'lamp' ? 0.2 : 0.36),
+              size * 0.14,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill();
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(pImg, xPx + sway, yPx, size, size);
+            ctx.restore();
+          },
+        });
+      }
+
+      for (const fac of ELWIN_HUB_FACILITIES) {
+        const bImg = this.assets.images.get(`bldg-${fac.buildingKey}`);
+        const footTileY = fac.y + fac.hTiles - 0.35;
+        drawQueue.push({
+          sortY: footTileY * TILE_SIZE,
+          draw: () => {
+            const bx = fac.x * tilePx;
+            const by = fac.y * tilePx;
+            const bw = fac.wTiles * tilePx;
+            const bh = fac.hTiles * tilePx;
+
+            ctx.save();
+            // Grounded 3D building cast shadow
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(bx + bw * 0.5, by + bh * 0.89, bw * 0.48, bh * 0.15, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (bImg) {
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(bImg, bx, by, bw, bh);
+            }
+
+            // Animated chimney smoke wisps on Bank, Forge & Tavern
+            if (fac.id === 'bank' || fac.id === 'shop' || fac.id === 'tavern') {
+              for (let s = 0; s < 3; s++) {
+                const phase = ((now * 0.00055 + s * 0.33 + fac.x * 0.1) % 1);
+                const sx = bx + bw * 0.72 + Math.sin(phase * Math.PI * 2) * tilePx * 0.22;
+                const sy = by + bh * 0.12 - phase * tilePx * 1.4;
+                const sr = tilePx * (0.14 + phase * 0.24);
+                ctx.fillStyle = `rgba(226, 232, 240, ${((1 - phase) * 0.38).toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+
+            // RPG Wooden Hanging Signboard Plaque tucked cleanly over upper roofline
+            const lbl = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
+            const fontSize = Math.max(10, Math.round(5.0 * this.zoom));
+            ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
+            const tw = ctx.measureText(lbl).width;
+            const padX = Math.max(7, fontSize * 0.6);
+            const boxW = tw + padX * 2;
+            const boxH = fontSize + 7;
+            const lx = bx + bw * 0.5;
+            const ly = by + Math.max(6, boxH * 0.35);
+
+            ctx.fillStyle = 'rgba(15, 18, 28, 0.9)';
+            ctx.fillRect(lx - boxW * 0.5, ly - boxH, boxW, boxH);
+            ctx.strokeStyle = fac.accentColor;
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(lx - boxW * 0.5, ly - boxH, boxW, boxH);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = fac.accentColor;
+            ctx.fillText(lbl, lx, ly - boxH * 0.5 + 0.5);
+            ctx.restore();
+          },
+        });
+      }
+
+      for (const fac of ELWIN_HUB_FACILITIES) {
+        queueActor({
           x: fac.npcX * TILE_SIZE,
           y: fac.npcY * TILE_SIZE,
           artKey: fac.npcSpriteId,
           name: this.lang === 'ko' ? fac.npcNameKo : fac.npcNameEn,
-          sub: this.lang === 'ko' ? fac.labelKo : fac.labelEn,
           color: fac.accentColor,
         });
       }
     }
 
-    hubActors.push({
+    // Queue Player & render complete Y-sorted 3D scene
+    queueActor({
       x: this.player.x,
       y: this.player.y,
       artKey: this.player.artId ?? this.player.spriteId,
@@ -6868,64 +7585,74 @@ export class BrowserQuestEngine {
       animState: this.player.animState,
     });
 
-    hubActors.sort((a, b) => a.y - b.y);
-    for (const act of hubActors) {
-      const px = act.x * this.zoom;
-      const py = act.y * this.zoom;
-      const img = this.assets.images.get(act.artKey);
-      const sheetImg = this.assets.sheets.get(act.artKey);
-      const smeta = this.assets.sheetsMeta[act.artKey];
-      const aspect = img ? img.naturalWidth / Math.max(1, img.naturalHeight) : 1;
-      const height = tilePx * 1.92;
-      const width = Math.min(height * aspect, tilePx * 2.55);
-      const artH = width / aspect;
-      const foot = tilePx * 0.92;
-      const oy = foot - artH;
+    drawQueue.sort((a, b) => a.sortY - b.sortY);
+    for (const item of drawQueue) item.draw();
 
+    // Tap destination marker
+    if (this.tapMarker && this.tapMarker.expiresAt > now) {
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+      ctx.lineWidth = Math.max(2, this.zoom);
+      ctx.strokeRect(
+        this.tapMarker.x * tilePx + 2,
+        this.tapMarker.y * tilePx + 2,
+        tilePx - 4,
+        tilePx - 4,
+      );
+    }
+
+    // Post-Pass Lighting & Atmosphere Overlay
+    if (isTavern) {
       ctx.save();
-      if (act.orientation === 'left') {
-        ctx.translate(px + tilePx, py);
-        ctx.scale(-1, 1);
-      } else {
-        ctx.translate(px, py);
-      }
-      if (shadowImg) {
-        drawFrame(shadowImg, 0, 0, 16, 16, (tilePx - width) / 2, foot - tilePx * 0.43, width, tilePx * 0.78);
-      }
-      if (sheetImg && smeta) {
-        const row = act.animState === 'walk' ? smeta.walkRow : smeta.idleRow;
-        const col =
-          act.animState === 'walk'
-            ? Math.floor(sceneTime / 120) % Math.max(1, smeta.walkFrames)
-            : smeta.idleStart + (Math.floor(sceneTime / 420) % Math.max(1, smeta.idleFrames));
-        const drawSize = artH * (256 / 232);
-        const footPad = drawSize * (8 / 256);
-        ctx.imageSmoothingEnabled = true;
-        ctx.translate(tilePx / 2, foot + footPad);
-        ctx.drawImage(sheetImg, col * smeta.frameW, row * smeta.frameH, smeta.frameW, smeta.frameH, -drawSize / 2, -drawSize, drawSize, drawSize);
-      } else if (img) {
-        ctx.imageSmoothingEnabled = true;
-        ctx.translate(tilePx / 2, foot);
-        ctx.drawImage(img, -width / 2, -artH, width, artH);
+      ctx.globalCompositeOperation = 'lighter';
+      // Warm fireplace glow pool
+      const hearthGlowR = tilePx * (4.6 + Math.sin(now * 0.009) * 0.25);
+      const hx = 12 * tilePx;
+      const hy = 2.1 * tilePx;
+      const hg = ctx.createRadialGradient(hx, hy, 4, hx, hy, hearthGlowR);
+      hg.addColorStop(0, 'rgba(251, 146, 60, 0.26)');
+      hg.addColorStop(0.55, 'rgba(245, 158, 11, 0.09)');
+      hg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(hx, hy, hearthGlowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Candlelight glow pools over card tables
+      for (const tx of [8, 16]) {
+        const cg = ctx.createRadialGradient(tx * tilePx, 7.3 * tilePx, 2, tx * tilePx, 7.3 * tilePx, tilePx * 2.4);
+        cg.addColorStop(0, 'rgba(253, 224, 71, 0.16)');
+        cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(tx * tilePx, 7.3 * tilePx, tilePx * 2.4, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
-
+    } else {
       ctx.save();
-      const fontSize = Math.max(10, Math.round(5.6 * this.zoom));
-      ctx.font = `800 ${fontSize}px ui-monospace, monospace`;
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-      const lx = px + tilePx / 2;
-      const ly = py + oy - 6;
-      ctx.strokeText(act.name, lx, ly);
-      ctx.fillStyle = act.color;
-      ctx.fillText(act.name, lx, ly);
-      if (act.sub) {
-        ctx.font = `700 ${Math.max(9, Math.round(4.6 * this.zoom))}px ui-monospace, monospace`;
-        ctx.strokeText(act.sub, lx, ly - fontSize - 2);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText(act.sub, lx, ly - fontSize - 2);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const prop of ELWIN_HUB_DECOR_TREES) {
+        if (prop.kind !== 'lamp') continue;
+        const lx = (prop.x + 1.0) * tilePx;
+        const ly = (prop.y + 0.9) * tilePx;
+        const pulse = tilePx * (2.6 + Math.sin(now * 0.004 + prop.x) * 0.18);
+        const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, pulse);
+        lg.addColorStop(0, 'rgba(253, 224, 71, 0.26)');
+        lg.addColorStop(0.55, 'rgba(251, 191, 36, 0.09)');
+        lg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(lx, ly, pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle sunlit golden motes drifting over Elwin Village
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
+      for (let i = 0; i < 18; i++) {
+        const mx = (((i * 229 + now * 0.018) % (w * tilePx)) + w * tilePx) % (w * tilePx);
+        const my = (((i * 151 + now * 0.011 + Math.sin(now * 0.002 + i) * 14) % (h * tilePx)) + h * tilePx) % (h * tilePx);
+        ctx.beginPath();
+        ctx.arc(mx, my, Math.max(1.2, this.zoom * 0.65), 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }

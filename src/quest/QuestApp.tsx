@@ -938,7 +938,7 @@ export const QuestApp: React.FC = () => {
             )}
 
             {/* Active Boss HP Bar */}
-            {hud.activeBoss && (
+            {hud.worldMode === 'field' && hud.activeBoss && (
               <div
                 data-testid="quest-boss-hp-bar"
                 className="bq-stone-hud mx-auto flex w-full max-w-sm items-center gap-2 px-2.5 py-1"
@@ -974,7 +974,8 @@ export const QuestApp: React.FC = () => {
           </header>
 
           {/* Non-blocking Episode / Act Webtoon Story Intro Card */}
-          {storyIntroEpisode !== null &&
+          {hud.worldMode === 'field' &&
+            storyIntroEpisode !== null &&
             !hud.activeChoice &&
             !hud.stageClearBanner &&
             !hud.activePkDuel && (
@@ -986,12 +987,12 @@ export const QuestApp: React.FC = () => {
           )}
 
           {/* Subtle bottom cinema narration subtitle while no dialogue overlay is active */}
-          {!hud.activeChoice && !hud.bossCutin && !hud.stageClearBanner && (
+          {hud.worldMode === 'field' && !hud.activeChoice && !hud.bossCutin && !hud.stageClearBanner && (
             <StoryNarrationBar lang={lang} episode={hud.currentStage} />
           )}
 
           {/* Unified Bottom Boss Dialogue Box (Intro / Phase 70%·35% / Defeat) */}
-          {hud.bossCutin && !hud.activeChoice && (
+          {hud.worldMode === 'field' && hud.bossCutin && !hud.activeChoice && (
             <BossBottomDialogueBox lang={lang} bossCutin={hud.bossCutin} />
           )}
 
@@ -1295,6 +1296,7 @@ export const QuestApp: React.FC = () => {
           }}
           lang={lang}
           autoPlay={autoPlay}
+          activeCompanionIds={hud?.activeCompanions}
           onToggleAutoPlay={toggleAutoPlay}
           onVictory={(payload: ArenaResultPayload) => {
             setActiveArenaReq(null);

@@ -89,6 +89,21 @@ interface ArenaDrop {
   equip?: QuestEquipItem;
 }
 
+interface ArenaCompanion {
+  id: 'celia' | 'ignis' | 'grimli';
+  spriteId: string;
+  nameKo: string;
+  nameEn: string;
+  color: string;
+  x: number;
+  y: number;
+  facingLeft: boolean;
+  isMoving: boolean;
+  atkUntil: number;
+  cdTimer: number;
+  followAngle: number;
+}
+
 interface ArenaFloatingNum {
   x: number;
   y: number;
@@ -123,6 +138,7 @@ export interface ArenaHudState {
   status: 'running' | 'victory' | 'defeat';
   animState: 'idle' | 'walk' | 'atk';
   playerSpriteId: string;
+  companions: Array<{ id: string; nameKo: string; nameEn: string; color: string }>;
 }
 
 export interface ArenaResultPayload {
@@ -191,6 +207,7 @@ export class QuestArenaEngine {
   private effects: ArenaEffect[] = [];
   private particles: ArenaParticle[] = [];
   private drops: ArenaDrop[] = [];
+  private companions: ArenaCompanion[] = [];
   private floatingNums: ArenaFloatingNum[] = [];
   private itemsEarned: QuestEquipItem[] = [];
   private runesEarned: Record<QuestRuneId, number> = {
@@ -232,6 +249,7 @@ export class QuestArenaEngine {
     save: QuestSaveData;
     lang: QuestLang;
     autoPlay: boolean;
+    activeCompanionIds?: string[];
     onHudUpdate: (state: ArenaHudState) => void;
     onVictory: (payload: ArenaResultPayload) => void;
     onDefeat: (hpLost: number) => void;
@@ -261,10 +279,70 @@ export class QuestArenaEngine {
     this.mp = stats.maxMp;
     this.timeRemainingSec = this.config.durationSec;
 
+    this.initCompanions(params.activeCompanionIds);
+
     // Seed initial pack of monsters immediately so arena feels alive on frame 1
     for (let i = 0; i < 6; i++) {
       this.spawnWaveMob(240 + (i % 3) * 45);
     }
+  }
+
+  private initCompanions(explicitIds?: string[]): void {
+    const selectedHero = this.saveSnapshot.selectedHero || 'kadan';
+    const highestStage = Math.max(
+      this.config.episode || 1,
+      this.saveSnapshot.highestUnlockedStage || 1,
+      this.saveSnapshot.currentStage || 1,
+    );
+    const catalog: Array<{
+      id: 'celia' | 'ignis' | 'grimli';
+      spriteId: string;
+      nameKo: string;
+      nameEn: string;
+      color: string;
+      unlockStage: number;
+      angle: number;
+    }> = [
+      { id: 'grimli', spriteId: 'companion_grimli', nameKo: '그림리', nameEn: 'Grimli', color: '#facc15', unlockStage: 4, angle: Math.PI * 0.78 },
+      { id: 'celia', spriteId: 'companion_celia', nameKo: '셀리아', nameEn: 'Celia', color: '#34d399', unlockStage: 9, angle: -Math.PI * 0.72 },
+      { id: 'ignis', spriteId: 'companion_ignis', nameKo: '이그니스', nameEn: 'Ignis', color: '#fb923c', unlockStage: 13, angle: Math.PI * 0.22 },
+    ];
+
+    const chosen = new Set<'celia' | 'ignis' | 'grimli'>();
+    if (explicitIds && explicitIds.length > 0) {
+      for (const raw of explicitIds) {
+        if (raw === 'celia' || raw === 'ignis' || raw === 'grimli') {
+          if (raw !== selectedHero) chosen.add(raw);
+        }
+      }
+    }
+    if (chosen.size === 0) {
+      for (const c of catalog) {
+        if (c.id === selectedHero) continue;
+        if (this.config.mode === 'infinite_tower' || highestStage >= c.unlockStage) {
+          chosen.add(c.id);
+        }
+      }
+      // On very early stages before EP4, bring Grimli/Celia preview squad if already unlocked in save or keep progression faithful;
+      // If user explicitly switched hero or has companions in field, they appear automatically.
+    }
+
+    this.companions = catalog
+      .filter((c) => chosen.has(c.id))
+      .map((c, idx) => ({
+        id: c.id,
+        spriteId: c.spriteId,
+        nameKo: c.nameKo,
+        nameEn: c.nameEn,
+        color: c.color,
+        x: Math.cos(c.angle) * 62,
+        y: Math.sin(c.angle) * 62,
+        facingLeft: false,
+        isMoving: false,
+        atkUntil: 0,
+        cdTimer: 0.4 + idx * 0.45,
+        followAngle: c.angle,
+      }));
   }
 
   private getPlayerSpriteId(): string {
@@ -354,7 +432,7 @@ export class QuestArenaEngine {
     this.dashCooldown = 2.4;
     this.invincibleTimer = Math.max(this.invincibleTimer, 0.45);
     const dir = this.playerFacingLeft ? -1 : 1;
-    this.playerX = Math.max(-720, Math.min(720, this.playerX + dir * 105));
+    this.playerX += dir * 105;
     this.audio.play('teleport');
     this.spawnParticles(this.playerX, this.playerY, '#34d399', 14);
     this.effects.push({ x: this.playerX, y: this.playerY, radius: 54, color: '#34d399', life: 0.35, maxLife: 0.35, kind: 'ring' });
@@ -451,6 +529,12 @@ export class QuestArenaEngine {
       status: this.status,
       animState: this.getPlayerAnimState(Date.now()),
       playerSpriteId: this.getPlayerSpriteId(),
+      companions: this.companions.map((c) => ({
+        id: c.id,
+        nameKo: c.nameKo,
+        nameEn: c.nameEn,
+        color: c.color,
+      })),
     };
   }
 
@@ -582,8 +666,8 @@ export class QuestArenaEngine {
     if (this.playerMoving) {
       const nx = mx / Math.max(1, mag);
       const ny = my / Math.max(1, mag);
-      this.playerX = Math.max(-720, Math.min(720, this.playerX + nx * stats.moveSpeed * dt));
-      this.playerY = Math.max(-520, Math.min(520, this.playerY + ny * stats.moveSpeed * dt));
+      this.playerX += nx * stats.moveSpeed * dt;
+      this.playerY += ny * stats.moveSpeed * dt;
       if (Math.abs(nx) > 0.08) this.playerFacingLeft = nx < 0;
     }
 
@@ -662,7 +746,7 @@ export class QuestArenaEngine {
       }
     }
 
-    // Orbiting Starlight Blades passive contact damage when skill_star_slash is active
+    // Update Orbiting Starlight Blades passive contact damage
     const orbitLv = this.activeSkills['skill_star_slash'] || 0;
     if (orbitLv > 0) {
       const bladeCount = Math.min(5, 2 + Math.floor(orbitLv / 2));
@@ -678,6 +762,9 @@ export class QuestArenaEngine {
         }
       }
     }
+
+    // Companion Co-op AI: follow formation & strike nearby enemies alongside the hero
+    this.updateCompanions(dt, now, stats);
 
     // Update Mobs
     for (const mob of this.mobs) {
@@ -1003,6 +1090,9 @@ export class QuestArenaEngine {
     if (Math.random() < 0.55) {
       this.drops.push({ x: mob.x + 14, y: mob.y, kind: 'gold', value: Math.round(10 * this.config.goldMult) });
     }
+    if (Math.random() < 0.14) {
+      this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.14) });
+    }
     if (Math.random() < 0.2) {
       this.drops.push({
         x: mob.x - 12,
@@ -1014,6 +1104,117 @@ export class QuestArenaEngine {
     }
     const rId = rollRuneDrop(false);
     if (rId) this.runesEarned[rId] += 1;
+  }
+
+  private getEquipDropSpriteKey(eq: QuestEquipItem): string {
+    if (eq.slot === 'weapon') {
+      if (eq.rarity === 'legendary') return 'item-goldensword';
+      if (eq.rarity === 'rare') return 'item-redsword';
+      if (eq.rarity === 'magic') return 'item-bluesword';
+      return 'item-sword2';
+    }
+    if (eq.slot === 'armor' || eq.slot === 'helmet' || eq.slot === 'boots' || eq.slot === 'gloves') {
+      if (eq.rarity === 'legendary') return 'item-goldenarmor';
+      if (eq.rarity === 'rare') return 'item-redarmor';
+      if (eq.rarity === 'magic') return 'item-platearmor';
+      return 'item-mailarmor';
+    }
+    return 'chest';
+  }
+
+  private updateCompanions(
+    dt: number,
+    now: number,
+    stats: ReturnType<typeof computeHeroTotalStats>,
+  ): void {
+    if (this.companions.length === 0) return;
+    for (const comp of this.companions) {
+      // Nearest enemy relative to companion
+      let nearest: ArenaMob | null = null;
+      let nearestD = Infinity;
+      for (const m of this.mobs) {
+        if (m.hp <= 0) continue;
+        const d = Math.hypot(m.x - comp.x, m.y - comp.y);
+        if (d < nearestD) {
+          nearestD = d;
+          nearest = m;
+        }
+      }
+
+      // Movement: Grimli steps aggressively toward nearby foes, Celia & Ignis orbit hero formation
+      const anchorX = this.playerX + Math.cos(comp.followAngle + this.elapsedSec * 0.12) * 62;
+      const anchorY = this.playerY + Math.sin(comp.followAngle + this.elapsedSec * 0.12) * 52;
+      let targetX = anchorX;
+      let targetY = anchorY;
+      if (comp.id === 'grimli' && nearest && Math.hypot(nearest.x - this.playerX, nearest.y - this.playerY) < 220) {
+        targetX = nearest.x - (nearest.x > comp.x ? 32 : -32);
+        targetY = nearest.y;
+      }
+
+      const dx = targetX - comp.x;
+      const dy = targetY - comp.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 10) {
+        const compSpeed = stats.moveSpeed * 1.12;
+        const stepDist = Math.min(dist, compSpeed * dt);
+        comp.x += (dx / dist) * stepDist;
+        comp.y += (dy / dist) * stepDist;
+        comp.isMoving = true;
+        if (Math.abs(dx) > 4) comp.facingLeft = dx < 0;
+      } else {
+        comp.isMoving = false;
+      }
+
+      // Companion auto-combat skills
+      comp.cdTimer = Math.max(0, comp.cdTimer - dt);
+      if (comp.cdTimer <= 0 && nearest && nearestD <= 390) {
+        comp.atkUntil = now + 280;
+        comp.facingLeft = nearest.x < comp.x;
+        const ang = Math.atan2(nearest.y - comp.y, nearest.x - comp.x);
+
+        if (comp.id === 'celia') {
+          comp.cdTimer = 1.75;
+          this.projectiles.push({
+            x: comp.x,
+            y: comp.y,
+            vx: Math.cos(ang) * 440,
+            vy: Math.sin(ang) * 440,
+            dmg: Math.max(6, Math.round(stats.attackPower * 0.62)),
+            radius: 11,
+            color: '#34d399',
+            life: 1.25,
+            pierce: 3,
+          });
+          this.effects.push({ x: comp.x, y: comp.y, radius: 44, color: '#34d399', life: 0.24, maxLife: 0.24, kind: 'slash', angle: ang });
+        } else if (comp.id === 'ignis') {
+          comp.cdTimer = 2.05;
+          this.projectiles.push({
+            x: comp.x,
+            y: comp.y,
+            vx: Math.cos(ang) * 390,
+            vy: Math.sin(ang) * 390,
+            dmg: Math.max(8, Math.round(stats.attackPower * 0.72)),
+            radius: 13,
+            color: '#fb923c',
+            life: 1.35,
+            pierce: 2,
+          });
+          this.effects.push({ x: comp.x, y: comp.y, radius: 36, color: '#fb923c', life: 0.28, maxLife: 0.28, kind: 'ring' });
+          this.spawnParticles(comp.x, comp.y, '#fb923c', 6);
+        } else {
+          // Grimli heavy golden axe cleave
+          comp.cdTimer = 1.9;
+          const cleaveDmg = Math.max(10, Math.round(stats.attackPower * 0.8));
+          for (const m of this.mobs) {
+            if (m.hp > 0 && Math.hypot(m.x - comp.x, m.y - comp.y) <= 120 + m.radius) {
+              this.damageMob(m, cleaveDmg, stats, now);
+            }
+          }
+          this.effects.push({ x: comp.x, y: comp.y, radius: 74, color: '#facc15', life: 0.28, maxLife: 0.28, kind: 'slash', angle: ang });
+          this.spawnParticles(comp.x, comp.y, '#fde047', 8);
+        }
+      }
+    }
   }
 
   private gainArenaXp(amount: number): void {
@@ -1174,34 +1375,39 @@ export class QuestArenaEngine {
       }
     }
 
-    // 2. Arena Sanctuary Perimeter Energy Wall & Corner Braziers
+    // 2. Infinite Battlefield Ambient Ground Rune Anchors (no cramping wall box)
     ctx.save();
+    const cellStep = 420;
+    const minGX = Math.floor((camX - cellStep) / cellStep) * cellStep;
+    const maxGX = camX + w + cellStep;
+    const minGY = Math.floor((camY - cellStep) / cellStep) * cellStep;
+    const maxGY = camY + h + cellStep;
     ctx.strokeStyle = theme.border;
-    ctx.lineWidth = 5;
-    ctx.strokeRect(-740, -540, 1480, 1080);
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(-734, -534, 1468, 1068);
-    const braziers: Array<[number, number]> = [
-      [-680, -480],
-      [680, -480],
-      [-680, 480],
-      [680, 480],
-    ];
-    for (const [bx, by] of braziers) {
-      const pulse = 36 + Math.sin(this.elapsedSec * 5 + bx) * 6;
-      const g = ctx.createRadialGradient(bx, by, 4, bx, by, pulse);
-      g.addColorStop(0, '#fef08a');
-      g.addColorStop(0.45, theme.accent);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(bx, by, pulse, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.lineWidth = 1.25;
+    for (let gy = minGY; gy <= maxGY; gy += cellStep) {
+      for (let gx = minGX; gx <= maxGX; gx += cellStep) {
+        const seed = Math.sin(gx * 0.013 + gy * 0.029);
+        const rx = gx + seed * 85;
+        const ry = gy + Math.cos(gx * 0.019 - gy * 0.017) * 85;
+        const glowR = 46 + Math.sin(this.elapsedSec * 1.6 + gx) * 6;
+        const rg = ctx.createRadialGradient(rx, ry, 2, rx, ry, glowR);
+        rg.addColorStop(0, theme.accent + '28');
+        rg.addColorStop(0.65, theme.border + '14');
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(rx, ry, glowR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.24;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
     }
     ctx.restore();
 
-    // 3. Additive Ground VFX Zones & Boss Red Telegraphs
+    // 3. Additive Ground VFX Zones & Boss Red Telegraphs (Calm, dignified rotation)
     for (const z of this.zones) {
       if (z.kind === 'boss_telegraph') {
         const pct = 1 - Math.max(0, z.life / z.maxLife);
@@ -1223,16 +1429,24 @@ export class QuestArenaEngine {
 
       const vfxKey = `arena-vfx-${z.kind}`;
       const zImg = this.assets.images.get(vfxKey);
+      const lifeRatio = Math.max(0, z.life / z.maxLife);
+      const easeIn = Math.min(1, (1 - lifeRatio) * 5 + 0.25);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(0.85, (z.life / z.maxLife) * 1.15);
+      ctx.globalAlpha = Math.min(0.82, lifeRatio * 1.15 * easeIn);
       ctx.translate(z.x, z.y);
-      ctx.rotate(z.kind === 'star_circle' ? this.elapsedSec * 1.1 : z.kind === 'abyss_vortex' ? this.elapsedSec * 3.2 : 0);
+      ctx.rotate(
+        z.kind === 'star_circle'
+          ? this.elapsedSec * 0.42
+          : z.kind === 'abyss_vortex'
+            ? this.elapsedSec * 0.78
+            : 0,
+      );
       if (zImg && zImg.width > 0) {
         ctx.drawImage(zImg, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
       } else {
         ctx.strokeStyle = theme.accent;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
         ctx.stroke();
@@ -1240,8 +1454,9 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
-    // 4. Drops (with Vertical Light Pillars for Equipment Drops)
+    // 4. Rich RPG Loot Drops (Sprites, Spinning Coins, Starlight Crystals, Light Pillars)
     for (const dr of this.drops) {
+      const bob = Math.sin(this.elapsedSec * 4.4 + dr.x * 0.08 + dr.y * 0.05) * 3.2;
       if (dr.kind === 'equip' && dr.equip) {
         const beamCol =
           dr.equip.rarity === 'legendary'
@@ -1251,33 +1466,129 @@ export class QuestArenaEngine {
               : '#38bdf8';
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        const grad = ctx.createLinearGradient(dr.x, dr.y - 72, dr.x, dr.y + 4);
+        const grad = ctx.createLinearGradient(dr.x, dr.y - 78, dr.x, dr.y + 4);
         grad.addColorStop(0, 'rgba(0,0,0,0)');
-        grad.addColorStop(0.5, beamCol);
+        grad.addColorStop(0.55, beamCol);
         grad.addColorStop(1, '#ffffff');
         ctx.fillStyle = grad;
-        ctx.fillRect(dr.x - 5, dr.y - 72, 10, 76);
-        ctx.restore();
-      }
-      ctx.fillStyle =
-        dr.kind === 'xp'
-          ? '#38bdf8'
-          : dr.kind === 'gold'
-            ? '#fde047'
-            : dr.kind === 'hp'
-              ? '#4ade80'
-              : '#fb923c';
-      ctx.beginPath();
-      ctx.arc(dr.x, dr.y, dr.kind === 'equip' ? 9 : 5, 0, Math.PI * 2);
-      ctx.fill();
-      if (dr.kind === 'equip') {
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.fillRect(dr.x - 6, dr.y - 78, 12, 82);
+        const haloPulse = 14 + Math.sin(this.elapsedSec * 5 + dr.x) * 3;
+        ctx.strokeStyle = beamCol;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(dr.x, dr.y + 4, haloPulse, haloPulse * 0.42, 0, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.beginPath();
+        ctx.ellipse(dr.x, dr.y + 5, 11, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const eqSpriteKey = this.getEquipDropSpriteKey(dr.equip);
+        const eqImg = this.assets.images.get(eqSpriteKey);
+        if (eqImg && eqImg.width > 0) {
+          ctx.drawImage(eqImg, dr.x - 14, dr.y - 17 + bob, 28, 28);
+        } else {
+          ctx.fillStyle = beamCol;
+          ctx.beginPath();
+          ctx.arc(dr.x, dr.y - 4 + bob, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (Math.hypot(dr.x - this.playerX, dr.y - this.playerY) < 250) {
+          const lbl = this.lang === 'ko' ? dr.equip.nameKo : dr.equip.nameEn;
+          ctx.save();
+          ctx.font = '800 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          const tw = ctx.measureText(lbl).width + 10;
+          ctx.fillStyle = 'rgba(8, 11, 20, 0.85)';
+          ctx.fillRect(dr.x - tw / 2, dr.y - 34 + bob, tw, 15);
+          ctx.strokeStyle = beamCol;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(dr.x - tw / 2, dr.y - 34 + bob, tw, 15);
+          ctx.fillStyle = beamCol;
+          ctx.fillText(lbl, dr.x, dr.y - 23 + bob);
+          ctx.restore();
+        }
+        continue;
+      }
+
+      // Ground shadow for XP / Gold / HP drops
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(dr.x, dr.y + 4, 7, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (dr.kind === 'hp') {
+        const flaskImg = this.assets.images.get('item-flask');
+        ctx.save();
+        const hg = ctx.createRadialGradient(dr.x, dr.y - 3 + bob, 1, dr.x, dr.y - 3 + bob, 15);
+        hg.addColorStop(0, 'rgba(74, 222, 128, 0.35)');
+        hg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(dr.x, dr.y - 3 + bob, 15, 0, Math.PI * 2);
+        ctx.fill();
+        if (flaskImg && flaskImg.width > 0) {
+          ctx.drawImage(flaskImg, dr.x - 10, dr.y - 13 + bob, 20, 20);
+        } else {
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(dr.x, dr.y - 3 + bob, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (dr.kind === 'gold') {
+        const spinW = Math.max(0.32, Math.abs(Math.cos(this.elapsedSec * 5.2 + dr.x * 0.1))) * 6.5;
+        ctx.save();
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.ellipse(dr.x + 1, dr.y - 3 + bob, spinW + 1, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(dr.x, dr.y - 3 + bob, spinW, 6.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(dr.x - spinW * 0.25, dr.y - 5 + bob, Math.max(1.2, spinW * 0.35), 2);
+        ctx.restore();
+      } else {
+        // Faceted Starlight XP Crystal Shard
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const xg = ctx.createRadialGradient(dr.x, dr.y - 3 + bob, 1, dr.x, dr.y - 3 + bob, 13);
+        xg.addColorStop(0, 'rgba(56, 189, 248, 0.5)');
+        xg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = xg;
+        ctx.beginPath();
+        ctx.arc(dr.x, dr.y - 3 + bob, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(dr.x, dr.y - 10 + bob);
+        ctx.lineTo(dr.x + 5.5, dr.y - 3 + bob);
+        ctx.lineTo(dr.x, dr.y + 3.5 + bob);
+        ctx.lineTo(dr.x - 5.5, dr.y - 3 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.moveTo(dr.x, dr.y - 10 + bob);
+        ctx.lineTo(dr.x + 2.6, dr.y - 3 + bob);
+        ctx.lineTo(dr.x, dr.y + 1 + bob);
+        ctx.lineTo(dr.x - 3.6, dr.y - 3 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
     }
 
-    // 5. Y-Sorted Mobs & Player Hero
+    // 5. Y-Sorted Mobs, Companions & Player Hero
     type RenderEnt = { y: number; draw: () => void };
     const queue: RenderEnt[] = [];
 
@@ -1305,6 +1616,37 @@ export class QuestArenaEngine {
             ctx.fillStyle = mob.chillUntil > now ? '#38bdf8' : '#ef4444';
             ctx.fillRect(mob.x - 20, mob.y - 34, 40 * Math.max(0, mob.hp / mob.maxHp), 5);
           }
+        },
+      });
+    }
+
+    for (const comp of this.companions) {
+      queue.push({
+        y: comp.y,
+        draw: () => {
+          const anim: 'idle' | 'walk' | 'atk' =
+            now < comp.atkUntil ? 'atk' : comp.isMoving ? 'walk' : 'idle';
+          this.drawArenaSprite(
+            ctx,
+            comp.spriteId,
+            comp.x,
+            comp.y,
+            46,
+            comp.facingLeft,
+            false,
+            anim,
+            comp.color,
+          );
+          ctx.save();
+          ctx.font = '800 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+          const cName = this.lang === 'ko' ? comp.nameKo : comp.nameEn;
+          ctx.strokeText(cName, comp.x, comp.y - 31);
+          ctx.fillStyle = comp.color;
+          ctx.fillText(cName, comp.x, comp.y - 31);
+          ctx.restore();
         },
       });
     }
@@ -1338,31 +1680,58 @@ export class QuestArenaEngine {
     queue.sort((a, b) => a.y - b.y);
     for (const ent of queue) ent.draw();
 
-    // 6. Visible Orbiting Starlight Blades around Hero
+    // 6. Sleek Starlight Crescent Orbiting Blades with Luminous Motion Trails
     const orbitLv = this.activeSkills['skill_star_slash'] || 0;
     if (orbitLv > 0) {
       const bladeCount = Math.min(5, 2 + Math.floor(orbitLv / 2));
       const orbitR = 78;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(this.playerX, this.playerY, orbitR, 0, Math.PI * 2);
+      ctx.stroke();
+
       for (let b = 0; b < bladeCount; b++) {
         const ang = this.orbitAngle + (b * Math.PI * 2) / bladeCount;
+        // Soft tapered crescent motion ribbon behind each blade
+        ctx.globalCompositeOperation = 'lighter';
+        for (let seg = 6; seg >= 1; seg--) {
+          const aStart = ang - seg * 0.11;
+          const aEnd = aStart + 0.12;
+          ctx.strokeStyle = seg <= 2 ? 'rgba(253, 224, 71, 0.52)' : 'rgba(56, 189, 248, 0.34)';
+          ctx.globalAlpha = (1 - seg / 7) * 0.65;
+          ctx.lineWidth = Math.max(1.5, (7 - seg) * 1.15);
+          ctx.beginPath();
+          ctx.arc(this.playerX, this.playerY, orbitR, aStart, aEnd);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
         const bx = this.playerX + Math.cos(ang) * orbitR;
         const by = this.playerY + Math.sin(ang) * orbitR;
         ctx.save();
         ctx.translate(bx, by);
         ctx.rotate(ang + Math.PI / 2);
-        ctx.fillStyle = '#fde047';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.5;
+        // Outer cyan-gold crescent blade silhouette
+        ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.moveTo(0, -14);
-        ctx.lineTo(5, 6);
-        ctx.lineTo(0, 10);
-        ctx.lineTo(-5, 6);
+        ctx.moveTo(0, -16);
+        ctx.quadraticCurveTo(9, -2, 2, 13);
+        ctx.quadraticCurveTo(0, 4, -5, 9);
+        ctx.quadraticCurveTo(-3, -4, 0, -16);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
+        // Razor white-gold cutting edge
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.quadraticCurveTo(6, -2, 1.5, 10);
+        ctx.quadraticCurveTo(1, 1, -2, 5);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       }
+      ctx.restore();
     }
 
     // 7. Slash Arcs, Beams, Chain Lightning & Rings

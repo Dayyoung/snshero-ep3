@@ -34,56 +34,126 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
     const duration = 1050;
     let raf = 0;
 
+    // Seeded stardust particles streaming inward toward the dimensional rift
+    const embers = Array.from({ length: 36 }, (_, i) => ({
+      angle: (i / 36) * Math.PI * 2 + (i % 3) * 0.25,
+      distMult: 0.35 + ((i * 37) % 100) / 100,
+      size: 1.5 + (i % 3) * 0.9,
+      gold: i % 2 === 0,
+    }));
+
     const draw = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
+      const easeOut = 1 - Math.pow(1 - p, 2.2);
       const w = canvas.width;
       const h = canvas.height;
       const cx = w / 2;
       const cy = h / 2;
-      const maxR = Math.hypot(cx, cy) * 1.2;
+      const maxR = Math.hypot(cx, cy) * 1.15;
 
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = `rgba(6, 9, 18, ${(0.35 + p * 0.65).toFixed(2)})`;
+
+      // Deep midnight-obsidian dimensional vignette backdrop
+      const bg = ctx.createRadialGradient(cx, cy, 12, cx, cy, maxR);
+      bg.addColorStop(0, `rgba(14, 24, 46, ${(0.72 + p * 0.25).toFixed(2)})`);
+      bg.addColorStop(0.45, `rgba(7, 10, 20, ${(0.82 + p * 0.16).toFixed(2)})`);
+      bg.addColorStop(1, `rgba(2, 4, 10, ${(0.9 + p * 0.1).toFixed(2)})`);
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Final Fantasy style swirling whirlwind spiral arms
-      const arms = 10;
-      const spin = p * Math.PI * 6;
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(spin);
-      for (let i = 0; i < arms; i++) {
-        const baseAng = (i / arms) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        const r = maxR * (0.3 + p * 0.9);
-        const a1 = baseAng;
-        const a2 = baseAng + 0.35 + p * 0.55;
-        ctx.quadraticCurveTo(
-          Math.cos(a1 + 0.45) * r * 0.55,
-          Math.sin(a1 + 0.45) * r * 0.55,
-          Math.cos(a2) * r,
-          Math.sin(a2) * r,
-        );
-        ctx.strokeStyle = i % 2 === 0 ? 'rgba(186, 230, 253, 0.78)' : 'rgba(250, 204, 21, 0.65)';
-        ctx.lineWidth = Math.max(2, 10 * (1 - p * 0.4));
-        ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Precision counter-rotating golden & celestial-cyan Astrolabe Rift rings
+      const outerR = Math.min(w, h) * (0.42 - easeOut * 0.14);
+      const midR = Math.min(w, h) * (0.28 - easeOut * 0.08);
+      const coreR = Math.min(w, h) * (0.13 + Math.sin(p * Math.PI) * 0.05);
+
+      const drawSegmentedArc = (r: number, segs: number, rot: number, color: string, width: number) => {
+        ctx.save();
+        ctx.rotate(rot);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        const arcSpan = (Math.PI * 2) / segs;
+        for (let i = 0; i < segs; i++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(8, r), i * arcSpan, i * arcSpan + arcSpan * 0.62);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      drawSegmentedArc(outerR, 6, p * 1.35, 'rgba(251, 191, 36, 0.55)', 2.2);
+      drawSegmentedArc(midR, 4, -p * 1.9, 'rgba(56, 189, 248, 0.65)', 2.4);
+      drawSegmentedArc(coreR, 3, p * 2.4, 'rgba(254, 240, 138, 0.78)', 2.8);
+
+      // 3 layered tapered celestial energy ribbons curving smoothly inward
+      for (let arm = 0; arm < 3; arm++) {
+        const baseA = (arm * Math.PI * 2) / 3 + p * 2.6;
+        for (let seg = 14; seg >= 1; seg--) {
+          const t0 = seg / 14;
+          const t1 = (seg - 1) / 14;
+          const r0 = outerR * (1.25 - easeOut * 0.55) * t0;
+          const r1 = outerR * (1.25 - easeOut * 0.55) * t1;
+          const a0 = baseA + (1 - t0) * 1.45;
+          const a1 = baseA + (1 - t1) * 1.45;
+          ctx.strokeStyle =
+            arm === 0
+              ? `rgba(250, 204, 21, ${(0.48 * (1 - t0 * 0.65)).toFixed(2)})`
+              : `rgba(56, 189, 248, ${(0.45 * (1 - t0 * 0.65)).toFixed(2)})`;
+          ctx.lineWidth = Math.max(1.2, (1 - t0 * 0.7) * 5.5);
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a0) * r0, Math.sin(a0) * r0);
+          ctx.lineTo(Math.cos(a1) * r1, Math.sin(a1) * r1);
+          ctx.stroke();
+        }
       }
 
-      // Concentric vortex rings
-      for (let ring = 1; ring <= 4; ring++) {
-        const rr = maxR * ((ring * 0.22 + p * 0.8) % 1);
-        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.55 - p * 0.3).toFixed(2)})`;
-        ctx.lineWidth = 3;
+      // Luminous starlight dust converging into the center rift
+      for (const em of embers) {
+        const travel = 1 - ((p * 1.15 + em.distMult) % 1);
+        const r = maxR * 0.65 * travel;
+        const ang = em.angle + (1 - travel) * 0.9;
+        const ex = Math.cos(ang) * r;
+        const ey = Math.sin(ang) * r;
+        ctx.fillStyle = em.gold
+          ? `rgba(254, 240, 138, ${(0.8 * Math.sin(travel * Math.PI)).toFixed(2)})`
+          : `rgba(125, 211, 252, ${(0.85 * Math.sin(travel * Math.PI)).toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(0, 0, rr, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(ex, ey, em.size, 0, Math.PI * 2);
+        ctx.fill();
       }
+
+      // Soft central singularity core glow
+      const coreGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(24, coreR * 1.4));
+      coreGlow.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      coreGlow.addColorStop(0.35, 'rgba(186, 230, 253, 0.42)');
+      coreGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(24, coreR * 1.4), 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
 
-      if (p > 0.78) {
-        const flashAlpha = ((p - 0.78) / 0.22) * 0.9;
-        ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha.toFixed(2)})`;
+      // Diagonal celestial light-cleave & smooth golden-white bloom into Arena
+      if (p > 0.72) {
+        const cleaveP = (p - 0.72) / 0.28;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.42);
+        const beamH = 6 + cleaveP * maxR * 1.6;
+        const cg = ctx.createLinearGradient(0, -beamH * 0.5, 0, beamH * 0.5);
+        cg.addColorStop(0, 'rgba(254, 249, 195, 0)');
+        cg.addColorStop(0.5, `rgba(255, 255, 255, ${(0.75 + cleaveP * 0.25).toFixed(2)})`);
+        cg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+        ctx.fillStyle = cg;
+        ctx.fillRect(-maxR, -beamH * 0.5, maxR * 2, beamH);
+        ctx.restore();
+
+        ctx.fillStyle = `rgba(248, 250, 252, ${(cleaveP * 0.88).toFixed(2)})`;
         ctx.fillRect(0, 0, w, h);
       }
 

@@ -20,6 +20,7 @@ interface QuestArenaOverlayProps {
   save: QuestSaveData;
   lang: QuestLang;
   autoPlay: boolean;
+  activeCompanionIds?: string[];
   onToggleAutoPlay: () => void;
   onVictory: (payload: ArenaResultPayload) => void;
   onDefeat: (hpLost: number) => void;
@@ -64,6 +65,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   save,
   lang,
   autoPlay,
+  activeCompanionIds,
   onToggleAutoPlay,
   onVictory,
   onDefeat,
@@ -92,6 +94,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       save,
       lang,
       autoPlay,
+      activeCompanionIds,
       onHudUpdate: (s) => setArenaHud(s),
       onVictory,
       onDefeat,
@@ -206,6 +209,15 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               <span className="inline-flex items-center gap-1 text-yellow-300">
                 +{arenaHud?.goldEarned || 0}G
               </span>
+              {arenaHud?.companions && arenaHud.companions.length > 0 && (
+                <span className="hidden sm:inline-flex items-center gap-1 border-l border-stone-700 pl-2 text-[10px] font-bold">
+                  {arenaHud.companions.map((c) => (
+                    <span key={c.id} style={{ color: c.color }}>
+                      ●{isKo ? c.nameKo : c.nameEn}
+                    </span>
+                  ))}
+                </span>
+              )}
             </div>
           </div>
 
