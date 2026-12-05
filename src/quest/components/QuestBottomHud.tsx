@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, Flame, Sparkles, Wind, Zap } from 'lucide-react';
+import { Coins } from 'lucide-react';
 import { QUEST_ACTIVE_SKILLS } from '../rpgData';
 import type { QuestLang } from '../types';
 
@@ -52,28 +52,25 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
 
   const learnedSkills = QUEST_ACTIVE_SKILLS.filter((sk) => (activeSkills[sk.id] || 0) > 0).slice(0, 4);
 
-  const renderSkillIcon = (el: string, color: string) => {
-    if (el === 'fire') return <Flame className="h-4 w-4" style={{ color }} />;
-    if (el === 'wind') return <Wind className="h-4 w-4" style={{ color }} />;
-    if (el === 'frost') return <Sparkles className="h-4 w-4" style={{ color }} />;
-    return <Zap className="h-4 w-4" style={{ color }} />;
-  };
-
   return (
     <div
       data-testid="quest-bottom-hud"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-2 pb-1.5 font-mono sm:pb-2.5"
     >
       <div className="pointer-events-auto flex w-full max-w-xl items-end justify-between gap-1.5 sm:gap-3">
-        {/* Left Circular HP Orb */}
+        {/* Left Ornate Glossy HP Orb */}
         <div
           data-testid="hud-hp-orb"
-          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-amber-300/80 bg-[#1a0a0d] shadow-xl sm:h-16 sm:w-16"
+          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-amber-300/90 bg-[#140709] shadow-[0_0_20px_rgba(225,29,72,0.45),inset_0_2px_8px_rgba(0,0,0,0.9)] sm:h-16 sm:w-16"
         >
           <div
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-red-700 via-rose-600 to-rose-400 transition-all duration-150"
+            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-red-800 via-rose-600 to-rose-400 transition-all duration-150"
             style={{ height: `${hpPct}%` }}
-          />
+          >
+            <div className="h-[2px] w-full bg-rose-200/80" />
+          </div>
+          {/* Specular Glass Highlight */}
+          <div className="pointer-events-none absolute top-1 left-2 h-3.5 w-6 rotate-[-22deg] rounded-full bg-white/25 blur-[1px]" />
           <div className="relative z-10 text-center leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
             <div className="text-[9px] font-black text-rose-100">HP</div>
             <div className="text-[10px] font-black tabular-nums text-white sm:text-[11px]">
@@ -82,9 +79,9 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
           </div>
         </div>
 
-        {/* Center Skill Bar + Potions + Dash + XP/Gold Strip */}
+        {/* Center Skill Bar + Illustrated Icons + Potions + Dash + XP/Gold */}
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          <div className="flex items-center justify-center gap-1 border border-amber-500/35 bg-[#161310]/90 px-1.5 py-1 shadow-lg sm:gap-1.5 sm:px-2">
+          <div className="flex items-center justify-center gap-1 border border-amber-400/50 bg-[#14100d]/95 px-1.5 py-1 shadow-[0_6px_22px_rgba(0,0,0,0.85)] sm:gap-1.5 sm:px-2">
             {/* Active Skill Slots (up to 4) */}
             {[0, 1, 2, 3].map((idx) => {
               const sk = learnedSkills[idx];
@@ -92,7 +89,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="flex h-11 w-10 items-center justify-center border border-stone-700/80 bg-stone-900/70 text-[9px] text-stone-600 sm:w-11"
+                    className="flex h-11 w-10 items-center justify-center border border-stone-700/80 bg-[#0f0c0a] text-[9px] font-bold text-stone-600 sm:w-11"
                   >
                     {idx + 1}
                   </div>
@@ -108,14 +105,17 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
                   data-testid={`hud-skill-slot-${idx}`}
                   onClick={() => onCastSkill(sk.id)}
                   title={`${isKo ? sk.nameKo : sk.nameEn} (MP ${sk.mpCost})`}
-                  className="relative flex h-11 w-10 flex-col items-center justify-center border border-amber-400/60 bg-[#231d17] hover:bg-[#312820] sm:w-11"
+                  className="relative flex h-11 w-10 items-center justify-center overflow-hidden border border-amber-400/75 bg-[#1c1510] hover:border-amber-200 sm:w-11"
                 >
-                  {renderSkillIcon(sk.element, sk.color)}
-                  <span className="mt-0.5 text-[8px] font-black text-amber-200">
-                    Lv.{activeSkills[sk.id]}
+                  <img src={sk.iconUrl} alt={isKo ? sk.nameKo : sk.nameEn} className="h-full w-full object-cover" />
+                  <span className="absolute right-0.5 bottom-0 bg-black/80 px-1 text-[8px] font-black text-amber-200">
+                    {activeSkills[sk.id]}
+                  </span>
+                  <span className="absolute top-0 left-0.5 text-[8px] font-black text-stone-200 drop-shadow-[0_1px_1px_rgba(0,0,0,1)]">
+                    {idx + 1}
                   </span>
                   {onCd && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-[11px] font-black text-white">
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/72 text-[11px] font-black text-white">
                       {cdSec}
                     </div>
                   )}
@@ -123,7 +123,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
               );
             })}
 
-            <div className="mx-0.5 h-7 w-[1px] bg-stone-700" />
+            <div className="mx-0.5 h-7 w-[1px] bg-amber-500/30" />
 
             {/* HP Potion (Q) */}
             <button
@@ -131,10 +131,11 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
               data-testid="hud-hp-potion-btn"
               onClick={onUseHpPotion}
               title={isKo ? '생명력 물약 (Q)' : 'HP Potion (Q)'}
-              className="relative flex h-11 w-10 flex-col items-center justify-center border border-rose-500/70 bg-rose-950/75 hover:bg-rose-900/80 sm:w-11"
+              className="relative flex h-11 w-10 flex-col items-center justify-center border border-rose-500/75 bg-rose-950/80 hover:bg-rose-900/80 sm:w-11"
             >
               <img src="/quest-assets/img/1/item-flask.png" alt="HP" className="h-5 w-5 object-contain" />
               <span className="text-[9px] font-black text-rose-200">{hpPotions}</span>
+              <span className="absolute top-0 left-0.5 text-[8px] font-black text-rose-200/80">Q</span>
             </button>
 
             {/* MP Potion (E) */}
@@ -143,10 +144,11 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
               data-testid="hud-mp-potion-btn"
               onClick={onUseMpPotion}
               title={isKo ? '마나 물약 (E)' : 'MP Potion (E)'}
-              className="relative flex h-11 w-10 flex-col items-center justify-center border border-sky-500/70 bg-sky-950/75 hover:bg-sky-900/80 sm:w-11"
+              className="relative flex h-11 w-10 flex-col items-center justify-center border border-sky-500/75 bg-sky-950/80 hover:bg-sky-900/80 sm:w-11"
             >
               <img src="/quest-assets/img/1/item-firepotion.png" alt="MP" className="h-5 w-5 object-contain" />
               <span className="text-[9px] font-black text-sky-200">{mpPotions}</span>
+              <span className="absolute top-0 left-0.5 text-[8px] font-black text-sky-200/80">E</span>
             </button>
 
             {/* Dash (Shift) */}
@@ -155,12 +157,12 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
               data-testid="hud-dash-btn"
               onClick={onTriggerDash}
               title={isKo ? '회피 질주 (Shift)' : 'Dash (Shift)'}
-              className="relative flex h-11 w-10 flex-col items-center justify-center border border-emerald-500/70 bg-emerald-950/75 text-[9px] font-black text-emerald-200 hover:bg-emerald-900/80 sm:w-11"
+              className="relative flex h-11 w-10 flex-col items-center justify-center border border-emerald-400/75 bg-emerald-950/80 text-[9px] font-black text-emerald-200 hover:bg-emerald-900/80 sm:w-11"
             >
               <span>DASH</span>
               {dashCooldownPct > 0.05 && (
                 <div
-                  className="absolute inset-x-0 bottom-0 bg-black/65"
+                  className="absolute inset-x-0 bottom-0 bg-black/68"
                   style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
                 />
               )}
@@ -168,10 +170,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
           </div>
 
           {/* Slim EXP + Gold Bar */}
-          <div className="flex w-full max-w-[380px] items-center gap-2 border border-stone-700/80 bg-[#14110e]/90 px-2 py-0.5 text-[10px]">
+          <div className="flex w-full max-w-[390px] items-center gap-2 border border-amber-500/35 bg-[#120f0c]/95 px-2.5 py-0.5 text-[10px]">
             <span className="font-black text-amber-300">Lv.{level}</span>
-            <div className="h-1.5 flex-1 overflow-hidden bg-stone-800">
-              <div className="h-full bg-amber-400 transition-all duration-150" style={{ width: `${xpPct}%` }} />
+            <div className="h-1.5 flex-1 overflow-hidden border border-stone-700 bg-stone-900">
+              <div className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150" style={{ width: `${xpPct}%` }} />
             </div>
             <span
               data-testid="hud-gold-value"
@@ -183,15 +185,18 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = ({
           </div>
         </div>
 
-        {/* Right Circular MP Orb */}
+        {/* Right Ornate Glossy MP Orb */}
         <div
           data-testid="hud-mp-orb"
-          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-sky-300/80 bg-[#081320] shadow-xl sm:h-16 sm:w-16"
+          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-sky-300/90 bg-[#06101c] shadow-[0_0_20px_rgba(56,189,248,0.45),inset_0_2px_8px_rgba(0,0,0,0.9)] sm:h-16 sm:w-16"
         >
           <div
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-blue-800 via-sky-600 to-cyan-400 transition-all duration-150"
+            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-blue-900 via-sky-600 to-cyan-300 transition-all duration-150"
             style={{ height: `${mpPct}%` }}
-          />
+          >
+            <div className="h-[2px] w-full bg-cyan-100/80" />
+          </div>
+          <div className="pointer-events-none absolute top-1 left-2 h-3.5 w-6 rotate-[-22deg] rounded-full bg-white/25 blur-[1px]" />
           <div className="relative z-10 text-center leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
             <div className="text-[9px] font-black text-sky-100">MP</div>
             <div className="text-[10px] font-black tabular-nums text-white sm:text-[11px]">

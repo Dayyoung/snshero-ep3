@@ -2,6 +2,22 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-06 07:21 KST] [SNSHero 퀘스트 아레나 AUTO 스킬 자동 선택 · 4×2 이동/공격 스프라이트 애니메이션 · SNSHero 전용 고품질 아레나 리소스 17종 제작]
+- **작업 내용**:
+  1. **SNSHero 전용 고품질 아레나 에셋 17종 자체 생성 (`public/quest-assets/arena/`, `src/quest/assets.ts`, `src/quest/rpgData.ts`)**:
+     - `/tower` 이미지·사운드를 일체 재사용하지 않고 다크 판타지 화풍의 5종 바이옴 바닥 타일(`floor_snow.webp`, `floor_forest.webp`, `floor_desert.webp`, `floor_lava.webp`, `floor_abyss.webp`), 4종 가산 합성 VFX 데칼(`vfx_star_circle.webp`, `vfx_meteor_crater.webp`, `vfx_frost_nova.webp`, `vfx_abyss_vortex.webp`), 8종 일러스트 액티브 스킬 아이콘(`icon_skill_*.webp`)을 신규 제작·적용.
+     - `CORE_SPRITES`에 `'gawain'`을 추가하고 `ARENA_CUSTOM_TEXTURES`를 비동기 로더에 등록.
+  2. **아레나 엔진 4×2 이동/공격 스프라이트 애니메이션 & `/tower`급 전투 연출 (`src/quest/arenaEngine.ts`)**:
+     - `EP 1~3` 주인공(`aleksandar`/`hercul_spar`/`gawain`) 및 `EP 4+` 카단·동료(`clotharmor` 등)의 `4×2` 스프라이트 시트(`walkRow`/`atkRow`/`idleRow`)가 이동·공격·대기 상태에 따라 정상 애니메이션되도록 개선.
+     - 반복 바닥 텍스처 패턴(`createPattern`), 코너 화로·결계 테두리, 가산 합성(`lighter`) 마법진/운석/서리고리/심연 소용돌이, 보스 붉은 텔레그래프 위험 지대, 성진검기 회전 칼날·참격 아크·체인 라이트닝·장비 드랍 빛기둥, 타격 카메라 쉐이크 및 라디얼 비네팅 조명 구현.
+     - 오토모드(`autoPlay`)에서 보스 텔레그래프 회피·자동 물약 복용·자동 대시 지원.
+  3. **아레나 오토모드 자동 스킬 선택 & 글로시 오브 HUD (`src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`)**:
+     - 오토모드 활성 시 레벨업 3지선다 모달에서 우선순위 스킬을 2.0초 카운트다운 후 자동 선택(`AUTO 자동 선택`)하도록 수정하고, 3지선다 카드 및 하단 스킬 슬롯 1~4에 신규 일러스트 스킬 아이콘·광택 HP/MP 오브를 적용.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 미사용 감사(`grep -rn "tower-assets\|from '.*tower"`): 매치 `0`건.
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일) 및 시각 검수(`arena_live_ep4.png`, `arena_levelup_desktop.png`): EP 4 카단 이동 스프라이트(`clotharmor walk`), 오토모드 레벨업 자동 스킬 선택, 신규 텍스처·VFX·글로시 오브 렌더링 모두 에러 `0`건으로 통과 확인.
+
 ## [2026-12-06 07:11 KST] [SNSHero 퀘스트 (/quest.html) 엘윈 기지마을 허브 · UI/HUD · 보스 아레나 전투 및 /game 연계 전면 개편]
 - **작업 내용**:
   1. **엘윈 기지마을 허브(7개 시설 + 웹툰 NPC) & 직접 입장 가능한 선술집 실내 맵 (`src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/quest/components/ElwinFacilityModals.tsx`)**:

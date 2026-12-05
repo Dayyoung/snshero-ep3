@@ -1,10 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, Skull, Swords, X } from 'lucide-react';
+import { Bot, Clock, Skull, Sparkles, Swords, X } from 'lucide-react';
 import { type ArenaHudState, type ArenaResultPayload, QuestArenaEngine } from '../arenaEngine';
 import type { LoadedQuestAssets } from '../assets';
 import type { QuestAudioManager } from '../audio';
-import { getArenaConfigForEpisode, getInfiniteTowerConfig } from '../rpgData';
-import type { ArenaLaunchRequest, QuestLang, QuestSaveData } from '../types';
+import {
+  QUEST_ACTIVE_SKILLS,
+  QUEST_PASSIVE_SKILLS,
+  getArenaConfigForEpisode,
+  getInfiniteTowerConfig,
+} from '../rpgData';
+import type { ArenaLaunchRequest, ChoiceOption, QuestLang, QuestSaveData } from '../types';
 import { FloatingJoystick } from './FloatingJoystick';
 import { QuestBottomHud } from './QuestBottomHud';
 
@@ -19,6 +24,37 @@ interface QuestArenaOverlayProps {
   onVictory: (payload: ArenaResultPayload) => void;
   onDefeat: (hpLost: number) => void;
   onRetreat: () => void;
+}
+
+const AUTO_SKILL_COUNTDOWN_MS = 2000;
+
+function pickBestAutoSkill(choices: ChoiceOption[], activeCount: number): ChoiceOption {
+  let best = choices[0];
+  let bestScore = -1;
+  for (const opt of choices) {
+    let score = opt.id.startsWith('active:') ? 75 : 55;
+    if (opt.recommended) score += 18;
+    if (opt.id.startsWith('active:') && activeCount < 4) score += 15;
+    if (score > bestScore) {
+      bestScore = score;
+      best = opt;
+    }
+  }
+  return best;
+}
+
+function getChoiceIconMeta(opt: ChoiceOption): { iconUrl?: string; color: string } {
+  if (opt.id.startsWith('active:')) {
+    const id = opt.id.slice('active:'.length);
+    const sk = QUEST_ACTIVE_SKILLS.find((s) => s.id === id);
+    return { iconUrl: sk?.iconUrl, color: sk?.color || '#fbbf24' };
+  }
+  if (opt.id.startsWith('passive:')) {
+    const id = opt.id.slice('passive:'.length);
+    const ps = QUEST_PASSIVE_SKILLS.find((s) => s.id === id);
+    return { color: ps?.color || '#38bdf8' };
+  }
+  return { color: '#fbbf24' };
 }
 
 export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
@@ -45,6 +81,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   }, [request, save.reincarnation]);
 
   const [arenaHud, setArenaHud] = useState<ArenaHudState | null>(null);
+  const [autoPickRemainMs, setAutoPickRemainMs] = useState(AUTO_SKILL_COUNTDOWN_MS);
+  const autoPickedRef = useRef(false);
 
   useEffect(() => {
     const engine = new QuestArenaEngine({
@@ -66,6 +104,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     (window as unknown as { __QUEST_ARENA_DEBUG__?: unknown }).__QUEST_ARENA_DEBUG__ = {
       skipToBoss: () => engine.skipToBoss(),
       defeatArenaBoss: () => engine.defeatArenaBoss(),
+      triggerLevelUp: () => engine.triggerLevelUpForTest(),
       getArenaState: () => engine.getHudState(),
     };
 
@@ -109,6 +148,34 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     engineRef.current?.setAutoPlay(autoPlay);
   }, [autoPlay]);
 
+  const choices = arenaHud?.levelUpChoices || null;
+  const activeCount = arenaHud ? Object.keys(arenaHud.activeSkills).length : 1;
+  const bestAutoChoice = useMemo(
+    () => (choices && choices.length > 0 ? pickBestAutoSkill(choices, activeCount) : null),
+    [choices, activeCount],
+  );
+
+  // AUTO Mode: Automatically pick the highest-priority level-up skill after a brief 2.0s countdown
+  useEffect(() => {
+    autoPickedRef.current = false;
+    setAutoPickRemainMs(AUTO_SKILL_COUNTDOWN_MS);
+    if (!autoPlay || !choices || choices.length === 0 || !bestAutoChoice) return;
+
+    const targetId = bestAutoChoice.id;
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, AUTO_SKILL_COUNTDOWN_MS - (Date.now() - startedAt));
+      setAutoPickRemainMs(left);
+      if (left <= 0 && !autoPickedRef.current) {
+        autoPickedRef.current = true;
+        window.clearInterval(timer);
+        engineRef.current?.resolveLevelUpChoice(targetId);
+      }
+    }, 60);
+
+    return () => window.clearInterval(timer);
+  }, [autoPlay, choices, bestAutoChoice]);
+
   return (
     <div
       data-testid="quest-arena-overlay"
@@ -117,7 +184,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       <canvas ref={canvasRef} data-testid="quest-arena-canvas" className="block h-full w-full touch-none" />
 
       <FloatingJoystick
-        disabled={Boolean(arenaHud?.levelUpChoices)}
+        disabled={Boolean(choices)}
         getZoom={() => 1}
         onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
         onTap={() => {}}
@@ -127,7 +194,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 sm:p-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="pointer-events-auto border border-amber-400/50 bg-[#161310]/90 px-3 py-1.5 shadow-lg">
+          <div className="pointer-events-auto border border-amber-400/55 bg-[#120e0b]/92 px-3 py-1.5 shadow-xl">
             <div className="text-[11px] font-black text-amber-200 sm:text-xs">
               {isKo ? config.titleKo : config.titleEn}
             </div>
@@ -143,7 +210,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           </div>
 
           {/* Center Countdown / Boss Alert */}
-          <div className="border border-amber-300/60 bg-[#1a1410]/95 px-3 py-1.5 text-center shadow-lg">
+          <div className="border border-amber-300/65 bg-[#14100d]/95 px-3.5 py-1.5 text-center shadow-xl">
             {arenaHud?.bossActive ? (
               <div className="flex items-center gap-1.5 text-xs font-black text-rose-300">
                 <Skull className="h-4 w-4 animate-pulse" />
@@ -190,19 +257,19 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         {arenaHud?.bossActive && (
           <div
             data-testid="arena-boss-hp-bar"
-            className="mx-auto flex w-full max-w-md items-center gap-2 border border-rose-500/70 bg-[#1a0d10]/95 px-3 py-1.5 shadow-xl"
+            className="mx-auto flex w-full max-w-md items-center gap-2 border border-rose-500/80 bg-[#1a0b0f]/95 px-3 py-1.5 shadow-xl"
           >
             <img
               src={arenaHud.bossCutoutUrl}
               alt={arenaHud.bossName}
-              className="h-7 w-7 border border-rose-400/60 object-cover object-top"
+              className="h-8 w-8 border border-rose-400/70 object-cover object-top"
             />
-            <span className="max-w-[120px] truncate text-xs font-black text-rose-200">
+            <span className="max-w-[130px] truncate text-xs font-black text-rose-200">
               {arenaHud.bossName}
             </span>
-            <div className="h-3 flex-1 overflow-hidden bg-stone-900">
+            <div className="h-3 flex-1 overflow-hidden border border-rose-900 bg-stone-950">
               <div
-                className="h-full bg-rose-500 transition-all duration-100"
+                className="h-full bg-gradient-to-r from-red-700 to-rose-400 transition-all duration-100"
                 style={{ width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%` }}
               />
             </div>
@@ -237,35 +304,93 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         />
       )}
 
-      {/* Level-Up 3-Skill Choice Overlay */}
-      {arenaHud?.levelUpChoices && (
+      {/* /tower-Grade Level-Up 3-Skill Choice Modal with AUTO Countdown */}
+      {choices && (
         <div
           data-testid="arena-levelup-modal"
-          className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs sm:p-4"
         >
-          <div className="w-full max-w-lg border border-amber-400 bg-[#191511] p-4 shadow-2xl">
-            <div className="text-center text-sm font-black text-amber-300">
-              {isKo ? `레벨 업! Lv.${arenaHud.level} · 스킬 선택` : `LEVEL UP! Lv.${arenaHud.level} · Choose Skill`}
+          <div className="w-full max-w-xl border-2 border-amber-400/75 bg-[#16120e] p-4 shadow-[0_0_50px_rgba(245,158,11,0.22)] sm:p-5">
+            <div className="text-center">
+              <div className="inline-flex items-center gap-1.5 border border-amber-400/60 bg-amber-950/70 px-3 py-0.5 text-[11px] font-black tracking-widest text-amber-200 uppercase">
+                <Sparkles className="h-3.5 w-3.5 text-yellow-300" />
+                <span>{isKo ? `레벨 업! Lv.${arenaHud?.level || 1}` : `LEVEL UP! Lv.${arenaHud?.level || 1}`}</span>
+              </div>
+              <div className="mt-1.5 text-sm font-black text-stone-100">
+                {isKo ? '각성할 SNSHero 스킬을 선택하세요' : 'Choose an SNSHero Skill to Empower'}
+              </div>
             </div>
-            <div className="mt-3 space-y-2">
-              {arenaHud.levelUpChoices.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => engineRef.current?.resolveLevelUpChoice(opt.id)}
-                  className="flex min-h-[54px] w-full flex-col border border-amber-500/40 bg-[#251f19] p-3 text-left hover:border-amber-300 hover:bg-[#312820]"
-                >
-                  <div className="flex items-center justify-between text-xs font-black text-amber-200">
-                    <span>{isKo ? opt.titleKo : opt.titleEn}</span>
-                    <span className="border border-amber-400/50 bg-amber-950 px-1.5 py-0.5 text-[10px]">
-                      {isKo ? opt.badgeKo : opt.badgeEn}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[11px] text-stone-300">
-                    {isKo ? opt.descKo : opt.descEn}
-                  </div>
-                </button>
-              ))}
+
+            {autoPlay && bestAutoChoice && (
+              <div
+                data-testid="arena-auto-pick-bar"
+                className="mt-3 border border-emerald-500/50 bg-emerald-950/40 px-3 py-2"
+              >
+                <div className="mb-1 flex items-center justify-between text-[11px] font-black text-emerald-300">
+                  <span className="flex items-center gap-1.5">
+                    <Bot className="h-3.5 w-3.5" />
+                    {isKo
+                      ? `AUTO 자동 선택 (${(autoPickRemainMs / 1000).toFixed(1)}s)`
+                      : `AUTO selecting in ${(autoPickRemainMs / 1000).toFixed(1)}s`}
+                  </span>
+                  <span className="text-amber-200">{isKo ? bestAutoChoice.titleKo : bestAutoChoice.titleEn}</span>
+                </div>
+                <div className="h-1.5 overflow-hidden bg-stone-900">
+                  <div
+                    className="h-full bg-emerald-400 transition-all duration-75"
+                    style={{ width: `${Math.max(0, Math.min(100, (autoPickRemainMs / AUTO_SKILL_COUNTDOWN_MS) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {choices.map((opt) => {
+                const iconMeta = getChoiceIconMeta(opt);
+                const isBestAuto = autoPlay && bestAutoChoice?.id === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`arena-skill-opt-${opt.id}`}
+                    onClick={() => engineRef.current?.resolveLevelUpChoice(opt.id)}
+                    className={`flex min-h-[112px] flex-row items-center gap-3 border p-3 text-left transition sm:flex-col sm:text-center ${
+                      isBestAuto
+                        ? 'border-emerald-400 bg-[#1a261f] ring-1 ring-emerald-400/70'
+                        : 'border-amber-500/45 bg-[#221b15] hover:border-amber-300 hover:bg-[#2d241c]'
+                    }`}
+                  >
+                    <div
+                      className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-amber-400/60 bg-[#0f0c0a]"
+                      style={{ boxShadow: `0 0 14px ${iconMeta.color}33` }}
+                    >
+                      {iconMeta.iconUrl ? (
+                        <img src={iconMeta.iconUrl} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <Sparkles className="h-7 w-7" style={{ color: iconMeta.color }} />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1 sm:justify-center">
+                        <span className="border border-amber-400/50 bg-amber-950/90 px-1.5 py-0.5 text-[9px] font-black text-amber-200">
+                          {isKo ? opt.badgeKo : opt.badgeEn}
+                        </span>
+                        {isBestAuto && (
+                          <span className="border border-emerald-400/60 bg-emerald-900/80 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
+                            AUTO
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 text-xs font-black text-amber-100">
+                        {isKo ? opt.titleKo : opt.titleEn}
+                      </div>
+                      <div className="mt-1 text-[10px] leading-snug text-stone-300">
+                        {isKo ? opt.descKo : opt.descEn}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

@@ -3,7 +3,6 @@ import type { QuestAudioManager } from './audio';
 import {
   type ArenaBattleConfig,
   QUEST_ACTIVE_SKILLS,
-  QUEST_PASSIVE_SKILLS,
   computeHeroTotalStats,
   getQuestHeroDef,
   pickLevelUpSkillChoices,
@@ -27,8 +26,12 @@ interface ArenaMob {
   isBoss: boolean;
   hitFlashUntil: number;
   facingLeft: boolean;
+  isMoving: boolean;
+  atkUntil: number;
   bossName?: string;
   bossAttackTimer: number;
+  bossTelegraphTimer: number;
+  chillUntil: number;
 }
 
 interface ArenaProjectile {
@@ -44,6 +47,17 @@ interface ArenaProjectile {
   fromEnemy?: boolean;
 }
 
+interface ArenaZone {
+  x: number;
+  y: number;
+  radius: number;
+  kind: 'star_circle' | 'meteor_crater' | 'frost_nova' | 'abyss_vortex' | 'boss_telegraph';
+  life: number;
+  maxLife: number;
+  dmg?: number;
+  detonated?: boolean;
+}
+
 interface ArenaEffect {
   x: number;
   y: number;
@@ -51,8 +65,20 @@ interface ArenaEffect {
   color: string;
   life: number;
   maxLife: number;
-  kind: 'ring' | 'meteor' | 'beam';
+  kind: 'ring' | 'slash' | 'beam' | 'lightning';
   angle?: number;
+  points?: Array<{ x: number; y: number }>;
+}
+
+interface ArenaParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  life: number;
+  maxLife: number;
 }
 
 interface ArenaDrop {
@@ -69,6 +95,7 @@ interface ArenaFloatingNum {
   text: string;
   color: string;
   life: number;
+  isCrit?: boolean;
 }
 
 export interface ArenaHudState {
@@ -94,6 +121,8 @@ export interface ArenaHudState {
   skillCooldowns: Record<string, number>;
   levelUpChoices: ChoiceOption[] | null;
   status: 'running' | 'victory' | 'defeat';
+  animState: 'idle' | 'walk' | 'atk';
+  playerSpriteId: string;
 }
 
 export interface ArenaResultPayload {
@@ -129,6 +158,8 @@ export class QuestArenaEngine {
   private playerX = 0;
   private playerY = 0;
   private playerFacingLeft = false;
+  private playerMoving = false;
+  private playerAtkUntil = 0;
   private hp = 180;
   private maxHp = 180;
   private mp = 90;
@@ -150,10 +181,15 @@ export class QuestArenaEngine {
   private dashCooldown = 0;
   private invincibleTimer = 0;
   private orbitAngle = 0;
+  private elapsedSec = 0;
+  private shakeTime = 0;
+  private shakeIntensity = 0;
 
   private mobs: ArenaMob[] = [];
   private projectiles: ArenaProjectile[] = [];
+  private zones: ArenaZone[] = [];
   private effects: ArenaEffect[] = [];
+  private particles: ArenaParticle[] = [];
   private drops: ArenaDrop[] = [];
   private floatingNums: ArenaFloatingNum[] = [];
   private itemsEarned: QuestEquipItem[] = [];
@@ -166,6 +202,11 @@ export class QuestArenaEngine {
     aegis: 0,
     abyss: 0,
   };
+
+  private tilePatternCache = new Map<string, CanvasPattern | null>();
+  private vignetteGrad: CanvasGradient | null = null;
+  private vignetteW = 0;
+  private vignetteH = 0;
 
   private timeRemainingSec: number;
   private spawnTimer = 0;
@@ -219,6 +260,27 @@ export class QuestArenaEngine {
     this.maxMp = stats.maxMp;
     this.mp = stats.maxMp;
     this.timeRemainingSec = this.config.durationSec;
+
+    // Seed initial pack of monsters immediately so arena feels alive on frame 1
+    for (let i = 0; i < 6; i++) {
+      this.spawnWaveMob(240 + (i % 3) * 45);
+    }
+  }
+
+  private getPlayerSpriteId(): string {
+    if (this.config.mode === 'episode') {
+      if (this.config.episode === 1) return 'aleksandar';
+      if (this.config.episode === 2) return 'hercul_spar';
+      if (this.config.episode === 3) return 'gawain';
+    }
+    const heroDef = getQuestHeroDef(this.saveSnapshot.selectedHero || 'kadan');
+    return heroDef.spriteOverride || this.saveSnapshot.armor || 'clotharmor';
+  }
+
+  private getPlayerAnimState(now: number): 'idle' | 'walk' | 'atk' {
+    if (now < this.playerAtkUntil) return 'atk';
+    if (this.playerMoving) return 'walk';
+    return 'idle';
   }
 
   public attachCanvas(canvas: HTMLCanvasElement): void {
@@ -244,7 +306,7 @@ export class QuestArenaEngine {
   public resize(w: number, h: number): void {
     this.viewportW = Math.max(300, w);
     this.viewportH = Math.max(300, h);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     if (this.canvas) {
       this.canvas.width = Math.round(this.viewportW * this.dpr);
       this.canvas.height = Math.round(this.viewportH * this.dpr);
@@ -271,7 +333,8 @@ export class QuestArenaEngine {
     const heal = Math.max(35, Math.round(this.maxHp * 0.45));
     this.hp = Math.min(this.maxHp, this.hp + heal);
     this.audio.play('heal');
-    this.floatingNums.push({ x: this.playerX, y: this.playerY - 24, text: `+${heal} HP`, color: '#4ade80', life: 0.9 });
+    this.spawnParticles(this.playerX, this.playerY, '#4ade80', 10);
+    this.floatingNums.push({ x: this.playerX, y: this.playerY - 26, text: `+${heal} HP`, color: '#4ade80', life: 0.9 });
     this.emitHud();
   }
 
@@ -281,7 +344,8 @@ export class QuestArenaEngine {
     const restore = Math.max(25, Math.round(this.maxMp * 0.5));
     this.mp = Math.min(this.maxMp, this.mp + restore);
     this.audio.play('heal');
-    this.floatingNums.push({ x: this.playerX, y: this.playerY - 24, text: `+${restore} MP`, color: '#38bdf8', life: 0.9 });
+    this.spawnParticles(this.playerX, this.playerY, '#38bdf8', 10);
+    this.floatingNums.push({ x: this.playerX, y: this.playerY - 26, text: `+${restore} MP`, color: '#38bdf8', life: 0.9 });
     this.emitHud();
   }
 
@@ -290,9 +354,10 @@ export class QuestArenaEngine {
     this.dashCooldown = 2.4;
     this.invincibleTimer = Math.max(this.invincibleTimer, 0.45);
     const dir = this.playerFacingLeft ? -1 : 1;
-    this.playerX += dir * 95;
+    this.playerX = Math.max(-720, Math.min(720, this.playerX + dir * 105));
     this.audio.play('teleport');
-    this.effects.push({ x: this.playerX, y: this.playerY, radius: 48, color: '#34d399', life: 0.35, maxLife: 0.35, kind: 'ring' });
+    this.spawnParticles(this.playerX, this.playerY, '#34d399', 14);
+    this.effects.push({ x: this.playerX, y: this.playerY, radius: 54, color: '#34d399', life: 0.35, maxLife: 0.35, kind: 'ring' });
     this.emitHud();
   }
 
@@ -323,10 +388,20 @@ export class QuestArenaEngine {
     this.mp = Math.min(this.maxMp, this.mp + 20);
     this.levelUpChoices = null;
     this.audio.play('heal');
+    this.zones.push({ x: this.playerX, y: this.playerY, radius: 95, kind: 'star_circle', life: 0.75, maxLife: 0.75 });
     this.emitHud();
   }
 
-  // Deterministic debug helpers for E2E tests
+  public triggerLevelUpForTest(): void {
+    if (this.status !== 'running') return;
+    const choices = pickLevelUpSkillChoices(this.activeSkills, this.passiveSkills, 3);
+    if (choices.length > 0) {
+      this.level += 1;
+      this.levelUpChoices = choices;
+      this.emitHud();
+    }
+  }
+
   public skipToBoss(): void {
     if (this.status !== 'running') return;
     this.timeRemainingSec = 0;
@@ -374,11 +449,37 @@ export class QuestArenaEngine {
       skillCooldowns: { ...this.skillCooldowns },
       levelUpChoices: this.levelUpChoices,
       status: this.status,
+      animState: this.getPlayerAnimState(Date.now()),
+      playerSpriteId: this.getPlayerSpriteId(),
     };
   }
 
   private emitHud(): void {
     this.onHudUpdate(this.getHudState());
+  }
+
+  private triggerShake(intensity: number, duration = 0.2): void {
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeTime = Math.max(this.shakeTime, duration);
+  }
+
+  private spawnParticles(x: number, y: number, color: string, count = 8): void {
+    if (this.particles.length > 180) return;
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 140;
+      const life = 0.28 + Math.random() * 0.28;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: 2.2 + Math.random() * 2.5,
+        color,
+        life,
+        maxLife: life,
+      });
+    }
   }
 
   private loop = (nowMs: number): void => {
@@ -391,7 +492,7 @@ export class QuestArenaEngine {
     this.render(Date.now());
 
     this.hudAcc += dt;
-    if (this.hudAcc >= 0.15) {
+    if (this.hudAcc >= 0.12) {
       this.hudAcc = 0;
       this.emitHud();
     }
@@ -405,13 +506,16 @@ export class QuestArenaEngine {
     const stats = computeHeroTotalStats(this.saveSnapshot);
     const heroDef = getQuestHeroDef(this.saveSnapshot.selectedHero || 'kadan');
 
+    this.elapsedSec += dt;
+    if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+    if (this.shakeTime <= 0) this.shakeIntensity = 0;
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
     this.mp = Math.min(this.maxMp, this.mp + stats.mpRegen * dt);
     this.hp = Math.min(this.maxHp, this.hp + stats.hpRegen * 0.5 * dt);
-    this.orbitAngle += dt * 3.8;
+    this.orbitAngle += dt * 4.2;
 
-    // Movement (Keyboard / Joystick / AUTO AI)
+    // Movement (Keyboard / Joystick / Smart AUTO AI)
     let mx = 0;
     let my = 0;
     if (this.keysDown.has('ArrowLeft') || this.keysDown.has('KeyA')) mx -= 1;
@@ -424,37 +528,63 @@ export class QuestArenaEngine {
     }
 
     if (mx === 0 && my === 0 && this.autoPlay) {
-      // Smart AUTO: collect nearby drops or kite mobs
-      const nearDrop = this.drops[0];
-      const nearestMob = this.findNearestMob();
-      if (nearDrop && (!nearestMob || Math.hypot(nearDrop.x - this.playerX, nearDrop.y - this.playerY) < 180)) {
-        const dx = nearDrop.x - this.playerX;
-        const dy = nearDrop.y - this.playerY;
+      // Auto-potions in AUTO mode
+      if (this.hp < this.maxHp * 0.45 && this.hpPotions > 0) {
+        this.useHpPotion();
+      }
+      if (this.mp < this.maxMp * 0.22 && this.mpPotions > 0) {
+        this.useMpPotion();
+      }
+      // 1. Dodge boss red telegraph danger zones first
+      const dangerZone = this.zones.find(
+        (z) => z.kind === 'boss_telegraph' && Math.hypot(this.playerX - z.x, this.playerY - z.y) < z.radius + 32,
+      );
+      if (dangerZone) {
+        const dx = this.playerX - dangerZone.x;
+        const dy = this.playerY - dangerZone.y;
         const d = Math.max(1, Math.hypot(dx, dy));
         mx = dx / d;
         my = dy / d;
-      } else if (nearestMob) {
-        const dx = nearestMob.x - this.playerX;
-        const dy = nearestMob.y - this.playerY;
-        const d = Math.max(1, Math.hypot(dx, dy));
-        const idealDist = heroDef.primaryAttack.projectile ? 150 : 48;
-        if (d > idealDist + 16) {
+        if (this.dashCooldown <= 0) {
+          this.triggerDash();
+        }
+      } else {
+        const nearDrop = this.drops[0];
+        const nearestMob = this.findNearestMob();
+        if (nearDrop && (!nearestMob || Math.hypot(nearDrop.x - this.playerX, nearDrop.y - this.playerY) < 200)) {
+          const dx = nearDrop.x - this.playerX;
+          const dy = nearDrop.y - this.playerY;
+          const d = Math.max(1, Math.hypot(dx, dy));
           mx = dx / d;
           my = dy / d;
-        } else if (d < idealDist - 22) {
-          mx = -dx / d;
-          my = -dy / d;
+        } else if (nearestMob) {
+          const dx = nearestMob.x - this.playerX;
+          const dy = nearestMob.y - this.playerY;
+          const d = Math.max(1, Math.hypot(dx, dy));
+          const idealDist = heroDef.primaryAttack.projectile ? 165 : 52;
+          if (d > idealDist + 14) {
+            mx = dx / d;
+            my = dy / d;
+          } else if (d < idealDist - 20) {
+            mx = -dx / d;
+            my = -dy / d;
+          } else {
+            // Subtle strafing circle so hero looks active & dynamic
+            mx = -dy / d * 0.55;
+            my = dx / d * 0.55;
+          }
         }
       }
     }
 
     const mag = Math.hypot(mx, my);
-    if (mag > 0.05) {
+    this.playerMoving = mag > 0.05;
+    if (this.playerMoving) {
       const nx = mx / Math.max(1, mag);
       const ny = my / Math.max(1, mag);
       this.playerX = Math.max(-720, Math.min(720, this.playerX + nx * stats.moveSpeed * dt));
       this.playerY = Math.max(-520, Math.min(520, this.playerY + ny * stats.moveSpeed * dt));
-      if (Math.abs(nx) > 0.1) this.playerFacingLeft = nx < 0;
+      if (Math.abs(nx) > 0.08) this.playerFacingLeft = nx < 0;
     }
 
     // Countdown & Boss Spawn
@@ -469,7 +599,6 @@ export class QuestArenaEngine {
         this.spawnBoss();
       }
     } else {
-      // Keep light adds during boss fight
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.mobs.length < 10) {
         this.spawnTimer = 2.6;
@@ -487,28 +616,32 @@ export class QuestArenaEngine {
         const dy = target.y - this.playerY;
         const d = Math.max(1, Math.hypot(dx, dy));
         if (dx !== 0) this.playerFacingLeft = dx < 0;
+        const atkAng = Math.atan2(dy, dx);
 
         if (heroDef.primaryAttack.projectile) {
+          this.playerAtkUntil = now + 220;
           this.projectiles.push({
             x: this.playerX,
             y: this.playerY,
-            vx: (dx / d) * 430,
-            vy: (dy / d) * 430,
+            vx: (dx / d) * 450,
+            vy: (dy / d) * 450,
             dmg: stats.attackPower,
             radius: 7,
             color: heroDef.primaryAttack.color,
             life: 1.2,
             pierce: 1,
           });
-        } else if (d <= heroDef.primaryAttack.range + 45) {
+        } else if (d <= heroDef.primaryAttack.range + 48) {
+          this.playerAtkUntil = now + 240;
           this.effects.push({
-            x: this.playerX + (dx / d) * 28,
-            y: this.playerY + (dy / d) * 28,
-            radius: heroDef.primaryAttack.range * 0.72,
+            x: this.playerX,
+            y: this.playerY,
+            radius: heroDef.primaryAttack.range * 0.85,
             color: heroDef.primaryAttack.color,
-            life: 0.2,
-            maxLife: 0.2,
-            kind: 'ring',
+            life: 0.22,
+            maxLife: 0.22,
+            kind: 'slash',
+            angle: atkAng,
           });
           for (const m of this.mobs) {
             if (Math.hypot(m.x - this.playerX, m.y - this.playerY) <= heroDef.primaryAttack.range + m.radius) {
@@ -529,31 +662,52 @@ export class QuestArenaEngine {
       }
     }
 
+    // Orbiting Starlight Blades passive contact damage when skill_star_slash is active
+    const orbitLv = this.activeSkills['skill_star_slash'] || 0;
+    if (orbitLv > 0) {
+      const bladeCount = Math.min(5, 2 + Math.floor(orbitLv / 2));
+      const orbitR = 78;
+      for (let b = 0; b < bladeCount; b++) {
+        const ang = this.orbitAngle + (b * Math.PI * 2) / bladeCount;
+        const bx = this.playerX + Math.cos(ang) * orbitR;
+        const by = this.playerY + Math.sin(ang) * orbitR;
+        for (const m of this.mobs) {
+          if (m.hp > 0 && m.hitFlashUntil <= now && Math.hypot(m.x - bx, m.y - by) <= m.radius + 16) {
+            this.damageMob(m, Math.round(stats.attackPower * (0.65 + orbitLv * 0.12)), stats, now);
+          }
+        }
+      }
+    }
+
     // Update Mobs
     for (const mob of this.mobs) {
       if (mob.hp <= 0) continue;
       const dx = this.playerX - mob.x;
       const dy = this.playerY - mob.y;
       const dist = Math.max(1, Math.hypot(dx, dy));
-      mob.vx = (dx / dist) * mob.speed;
-      mob.vy = (dy / dist) * mob.speed;
+      const chillMult = mob.chillUntil > now ? 0.52 : 1.0;
+      mob.vx = (dx / dist) * mob.speed * chillMult;
+      mob.vy = (dy / dist) * mob.speed * chillMult;
       mob.x += mob.vx * dt;
       mob.y += mob.vy * dt;
       mob.facingLeft = dx < 0;
+      mob.isMoving = dist > 18;
 
       if (mob.isBoss) {
         mob.bossAttackTimer -= dt;
+        mob.bossTelegraphTimer -= dt;
         if (mob.bossAttackTimer <= 0) {
           mob.bossAttackTimer = 2.4;
-          const count = 6;
+          mob.atkUntil = now + 260;
+          const count = 8;
           for (let i = 0; i < count; i++) {
             const ang = (i / count) * Math.PI * 2 + this.orbitAngle;
             this.projectiles.push({
               x: mob.x,
               y: mob.y,
-              vx: Math.cos(ang) * 210,
-              vy: Math.sin(ang) * 210,
-              dmg: Math.round(mob.dmg * 0.85),
+              vx: Math.cos(ang) * 215,
+              vy: Math.sin(ang) * 215,
+              dmg: Math.round(mob.dmg * 0.8),
               radius: 9,
               color: '#f43f5e',
               life: 2.2,
@@ -562,12 +716,41 @@ export class QuestArenaEngine {
             });
           }
         }
+        if (mob.bossTelegraphTimer <= 0) {
+          mob.bossTelegraphTimer = 4.2;
+          this.zones.push({
+            x: this.playerX,
+            y: this.playerY,
+            radius: 82,
+            kind: 'boss_telegraph',
+            life: 1.3,
+            maxLife: 1.3,
+            dmg: Math.round(mob.dmg * 1.45),
+          });
+        }
       }
 
       if (dist <= mob.radius + 18 && this.invincibleTimer <= 0) {
+        mob.atkUntil = now + 240;
         this.applyDamageToPlayer(mob.dmg, stats.armor);
       }
     }
+
+    // Update Zones (including Boss Telegraph detonations)
+    const nextZones: ArenaZone[] = [];
+    for (const z of this.zones) {
+      z.life -= dt;
+      if (z.kind === 'boss_telegraph' && z.life <= 0.12 && !z.detonated) {
+        z.detonated = true;
+        this.triggerShake(6, 0.25);
+        this.spawnParticles(z.x, z.y, '#ef4444', 18);
+        if (this.invincibleTimer <= 0 && Math.hypot(this.playerX - z.x, this.playerY - z.y) <= z.radius + 10) {
+          this.applyDamageToPlayer(z.dmg || 22, stats.armor);
+        }
+      }
+      if (z.life > 0) nextZones.push(z);
+    }
+    this.zones = nextZones;
 
     // Update Projectiles
     for (const proj of this.projectiles) {
@@ -600,11 +783,11 @@ export class QuestArenaEngine {
     const nextDrops: ArenaDrop[] = [];
     for (const dr of this.drops) {
       const d = Math.hypot(dr.x - this.playerX, dr.y - this.playerY);
-      if (d <= 95) {
-        dr.x += ((this.playerX - dr.x) / Math.max(1, d)) * 340 * dt;
-        dr.y += ((this.playerY - dr.y) / Math.max(1, d)) * 340 * dt;
+      if (d <= 115) {
+        dr.x += ((this.playerX - dr.x) / Math.max(1, d)) * 360 * dt;
+        dr.y += ((this.playerY - dr.y) / Math.max(1, d)) * 360 * dt;
       }
-      if (d <= 24) {
+      if (d <= 26) {
         if (dr.kind === 'xp') this.gainArenaXp(dr.value);
         else if (dr.kind === 'gold') this.goldEarned += Math.round(dr.value * (1 + stats.goldGain / 100));
         else if (dr.kind === 'hp') {
@@ -613,12 +796,13 @@ export class QuestArenaEngine {
         } else if (dr.kind === 'equip' && dr.equip) {
           this.itemsEarned.push(dr.equip);
           this.audio.play('loot');
+          this.spawnParticles(this.playerX, this.playerY, '#fbbf24', 12);
           this.floatingNums.push({
             x: this.playerX,
-            y: this.playerY - 26,
+            y: this.playerY - 28,
             text: this.lang === 'ko' ? `[장비] ${dr.equip.nameKo}` : `[Gear] ${dr.equip.nameEn}`,
             color: '#fbbf24',
-            life: 1.1,
+            life: 1.15,
           });
         }
       } else {
@@ -629,9 +813,17 @@ export class QuestArenaEngine {
 
     this.effects.forEach((e) => (e.life -= dt));
     this.effects = this.effects.filter((e) => e.life > 0);
+    this.particles.forEach((p) => {
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+    });
+    this.particles = this.particles.filter((p) => p.life > 0);
     this.floatingNums.forEach((f) => {
       f.life -= dt;
-      f.y -= 28 * dt;
+      f.y -= 32 * dt;
     });
     this.floatingNums = this.floatingNums.filter((f) => f.life > 0);
   }
@@ -645,8 +837,9 @@ export class QuestArenaEngine {
     this.skillTimers[skillId] = cd;
     this.skillCooldowns[skillId] = Date.now() + cd * 1000;
     this.mp = Math.max(0, this.mp - sk.mpCost);
-    const dmg = Math.round((sk.baseDamage + stats.attackPower * 0.75) * (1 + (lv - 1) * 0.22));
+    const dmg = Math.round((sk.baseDamage + stats.attackPower * 0.8) * (1 + (lv - 1) * 0.22));
     const now = Date.now();
+    this.playerAtkUntil = now + 240;
 
     if (sk.pattern === 'wind_volley') {
       const target = this.findNearestMob();
@@ -656,25 +849,81 @@ export class QuestArenaEngine {
         this.projectiles.push({
           x: this.playerX,
           y: this.playerY,
-          vx: Math.cos(ang) * 380,
-          vy: Math.sin(ang) * 380,
+          vx: Math.cos(ang) * 400,
+          vy: Math.sin(ang) * 400,
           dmg,
           radius: 8,
           color: sk.color,
-          life: 1.1,
+          life: 1.15,
           pierce: 2,
         });
       }
+      this.spawnParticles(this.playerX, this.playerY, sk.color, 10);
     } else if (sk.pattern === 'flame_meteor') {
       const target = this.findNearestMob() || { x: this.playerX + 80, y: this.playerY };
-      this.effects.push({ x: target.x, y: target.y, radius: sk.baseRadius, color: sk.color, life: 0.45, maxLife: 0.45, kind: 'meteor' });
+      this.zones.push({ x: target.x, y: target.y, radius: sk.baseRadius, kind: 'meteor_crater', life: 1.8, maxLife: 1.8 });
+      this.triggerShake(7, 0.28);
+      this.spawnParticles(target.x, target.y, '#fb923c', 20);
       for (const m of this.mobs) {
         if (Math.hypot(m.x - target.x, m.y - target.y) <= sk.baseRadius + m.radius) {
-          this.damageMob(m, Math.round(dmg * 1.25), stats, now);
+          this.damageMob(m, Math.round(dmg * 1.3), stats, now);
         }
       }
+    } else if (sk.pattern === 'frost_nova') {
+      this.zones.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, kind: 'frost_nova', life: 1.3, maxLife: 1.3 });
+      this.spawnParticles(this.playerX, this.playerY, '#38bdf8', 18);
+      for (const m of this.mobs) {
+        if (Math.hypot(m.x - this.playerX, m.y - this.playerY) <= sk.baseRadius + m.radius) {
+          m.chillUntil = now + 2600;
+          this.damageMob(m, dmg, stats, now);
+        }
+      }
+    } else if (sk.pattern === 'star_beam') {
+      const target = this.findNearestMob();
+      const ang = target ? Math.atan2(target.y - this.playerY, target.x - this.playerX) : 0;
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, color: sk.color, life: 0.32, maxLife: 0.32, kind: 'beam', angle: ang });
+      this.triggerShake(4, 0.16);
+      for (const m of this.mobs) {
+        const dx = m.x - this.playerX;
+        const dy = m.y - this.playerY;
+        const proj = dx * Math.cos(ang) + dy * Math.sin(ang);
+        const perp = Math.abs(-dx * Math.sin(ang) + dy * Math.cos(ang));
+        if (proj >= -10 && proj <= sk.baseRadius && perp <= m.radius + 26) {
+          this.damageMob(m, Math.round(dmg * 1.15), stats, now);
+        }
+      }
+    } else if (sk.pattern === 'thunder_chain') {
+      const hitIds = new Set<string>();
+      const pts: Array<{ x: number; y: number }> = [{ x: this.playerX, y: this.playerY }];
+      let curX = this.playerX;
+      let curY = this.playerY;
+      for (let hop = 0; hop < 4; hop++) {
+        let best: ArenaMob | null = null;
+        let bestD = 220;
+        for (const m of this.mobs) {
+          if (m.hp <= 0 || hitIds.has(m.id)) continue;
+          const d = Math.hypot(m.x - curX, m.y - curY);
+          if (d < bestD) {
+            bestD = d;
+            best = m;
+          }
+        }
+        if (!best) break;
+        hitIds.add(best.id);
+        pts.push({ x: best.x, y: best.y });
+        this.damageMob(best, dmg, stats, now);
+        this.spawnParticles(best.x, best.y, '#60a5fa', 6);
+        curX = best.x;
+        curY = best.y;
+      }
+      if (pts.length > 1) {
+        this.effects.push({ x: this.playerX, y: this.playerY, radius: 0, color: '#60a5fa', life: 0.25, maxLife: 0.25, kind: 'lightning', points: pts });
+      }
     } else {
+      const zoneKind = sk.pattern === 'orbit_blades' ? 'star_circle' : 'abyss_vortex';
+      this.zones.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, kind: zoneKind, life: 0.9, maxLife: 0.9 });
       this.effects.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, color: sk.color, life: 0.35, maxLife: 0.35, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, sk.color, 14);
       for (const m of this.mobs) {
         if (Math.hypot(m.x - this.playerX, m.y - this.playerY) <= sk.baseRadius + m.radius) {
           this.damageMob(m, dmg, stats, now);
@@ -694,6 +943,10 @@ export class QuestArenaEngine {
     const dmg = Math.max(1, Math.round(rawDmg * (isCrit ? stats.critDamage / 100 : 1)));
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
+    if (isCrit) {
+      this.triggerShake(3, 0.12);
+    }
+    this.spawnParticles(mob.x, mob.y, isCrit ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
     if (stats.lifesteal > 0) {
       this.hp = Math.min(this.maxHp, this.hp + Math.max(1, Math.round((dmg * stats.lifesteal) / 100)));
     }
@@ -703,6 +956,7 @@ export class QuestArenaEngine {
       text: isCrit ? `${dmg}!` : `${dmg}`,
       color: isCrit ? '#fde047' : '#ffffff',
       life: 0.65,
+      isCrit,
     });
     if (mob.hp <= 0) {
       this.handleMobKilled(mob);
@@ -713,8 +967,10 @@ export class QuestArenaEngine {
     this.kills += 1;
     this.audio.play(Math.random() < 0.5 ? 'kill1' : 'kill2');
     const stats = computeHeroTotalStats(this.saveSnapshot);
+    this.spawnParticles(mob.x, mob.y, '#fb7185', mob.isBoss ? 32 : 10);
 
     if (mob.isBoss) {
+      this.triggerShake(10, 0.4);
       this.goldEarned += Math.round(120 * this.config.goldMult);
       const bossEq = rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind);
       this.itemsEarned.push(bossEq);
@@ -743,13 +999,13 @@ export class QuestArenaEngine {
       return;
     }
 
-    this.drops.push({ x: mob.x, y: mob.y, kind: 'xp', value: Math.round(12 + this.config.episode * 2) });
+    this.drops.push({ x: mob.x, y: mob.y, kind: 'xp', value: Math.round(14 + this.config.episode * 2) });
     if (Math.random() < 0.55) {
-      this.drops.push({ x: mob.x + 12, y: mob.y, kind: 'gold', value: Math.round(10 * this.config.goldMult) });
+      this.drops.push({ x: mob.x + 14, y: mob.y, kind: 'gold', value: Math.round(10 * this.config.goldMult) });
     }
-    if (Math.random() < 0.18) {
+    if (Math.random() < 0.2) {
       this.drops.push({
-        x: mob.x - 10,
+        x: mob.x - 12,
         y: mob.y + 8,
         kind: 'equip',
         value: 1,
@@ -782,8 +1038,9 @@ export class QuestArenaEngine {
     const mitigated = Math.max(1, Math.round(rawDmg * (100 / (100 + armor * 2))));
     this.hp = Math.max(0, this.hp - mitigated);
     this.invincibleTimer = 0.45;
+    this.triggerShake(5, 0.2);
     this.audio.play('hurt');
-    this.floatingNums.push({ x: this.playerX, y: this.playerY - 24, text: `-${mitigated}`, color: '#ef4444', life: 0.75 });
+    this.floatingNums.push({ x: this.playerX, y: this.playerY - 26, text: `-${mitigated}`, color: '#ef4444', life: 0.75 });
     if (this.hp <= 0) {
       this.status = 'defeat';
       this.emitHud();
@@ -791,9 +1048,9 @@ export class QuestArenaEngine {
     }
   }
 
-  private spawnWaveMob(): void {
+  private spawnWaveMob(customDist?: number): void {
     const ang = Math.random() * Math.PI * 2;
-    const dist = 340 + Math.random() * 110;
+    const dist = customDist ?? (340 + Math.random() * 110);
     const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'goblin';
     this.mobs.push({
       id: `am_${this.idCounter++}`,
@@ -806,17 +1063,23 @@ export class QuestArenaEngine {
       maxHp: this.config.mobHpBase,
       dmg: this.config.mobDmgBase,
       speed: this.config.mobSpeedBase,
-      radius: 18,
+      radius: 20,
       isBoss: false,
       hitFlashUntil: 0,
       facingLeft: false,
+      isMoving: true,
+      atkUntil: 0,
       bossAttackTimer: 0,
+      bossTelegraphTimer: 0,
+      chillUntil: 0,
     });
   }
 
   private spawnBoss(): void {
     this.bossSpawned = true;
     this.audio.play('firefox');
+    this.triggerShake(8, 0.35);
+    this.zones.push({ x: this.playerX + 220, y: this.playerY - 80, radius: 130, kind: 'abyss_vortex', life: 2.2, maxLife: 2.2 });
     this.mobs.push({
       id: `aboss_${this.idCounter++}`,
       spriteId: this.config.bossSpriteId,
@@ -828,12 +1091,16 @@ export class QuestArenaEngine {
       maxHp: this.config.bossHp,
       dmg: this.config.bossDmg,
       speed: this.config.mobSpeedBase * 0.92,
-      radius: 36,
+      radius: 38,
       isBoss: true,
       hitFlashUntil: 0,
       facingLeft: true,
+      isMoving: true,
+      atkUntil: 0,
       bossName: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
       bossAttackTimer: 1.5,
+      bossTelegraphTimer: 2.8,
+      chillUntil: 0,
     });
     this.emitHud();
   }
@@ -858,57 +1125,140 @@ export class QuestArenaEngine {
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
+    const w = this.viewportW;
+    const h = this.viewportH;
     const { theme } = this.config;
     ctx.fillStyle = theme.floorBg;
-    ctx.fillRect(0, 0, this.viewportW, this.viewportH);
+    ctx.fillRect(0, 0, w, h);
 
-    const camX = this.playerX - this.viewportW / 2;
-    const camY = this.playerY - this.viewportH / 2;
+    const sx = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
+    const sy = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
+    const camX = this.playerX - w / 2 + sx;
+    const camY = this.playerY - h / 2 + sy;
 
     ctx.save();
     ctx.translate(-camX, -camY);
 
-    // Biome Grid Floor
-    const step = 48;
-    const startX = Math.floor(camX / step) * step;
-    const startY = Math.floor(camY / step) * step;
-    ctx.strokeStyle = theme.tileLine;
-    ctx.lineWidth = 1;
-    for (let x = startX; x < camX + this.viewportW + step; x += step) {
-      ctx.beginPath();
-      ctx.moveTo(x, camY);
-      ctx.lineTo(x, camY + this.viewportH);
-      ctx.stroke();
-    }
-    for (let y = startY; y < camY + this.viewportH + step; y += step) {
-      ctx.beginPath();
-      ctx.moveTo(camX, y);
-      ctx.lineTo(camX + this.viewportW, y);
-      ctx.stroke();
+    // 1. /tower-Grade Seamless Textured Stone Floor Pattern + Fallback Grid
+    const floorImg = this.assets.images.get(theme.floorTextureKey);
+    if (floorImg && floorImg.width > 0) {
+      let pat = this.tilePatternCache.get(theme.floorTextureKey);
+      if (pat === undefined) {
+        pat = ctx.createPattern(floorImg, 'repeat');
+        this.tilePatternCache.set(theme.floorTextureKey, pat);
+      }
+      if (pat) {
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = pat;
+        ctx.fillRect(camX, camY, w, h);
+        ctx.restore();
+      }
+    } else {
+      const step = 64;
+      const startX = Math.floor(camX / step) * step;
+      const startY = Math.floor(camY / step) * step;
+      ctx.strokeStyle = theme.tileLine;
+      ctx.lineWidth = 1.2;
+      for (let x = startX; x < camX + w + step; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, camY);
+        ctx.lineTo(x, camY + h);
+        ctx.stroke();
+      }
+      for (let y = startY; y < camY + h + step; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(camX, y);
+        ctx.lineTo(camX + w, y);
+        ctx.stroke();
+      }
     }
 
-    // Arena Boundary Ring
+    // 2. Arena Sanctuary Perimeter Energy Wall & Corner Braziers
+    ctx.save();
     ctx.strokeStyle = theme.border;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
     ctx.strokeRect(-740, -540, 1480, 1080);
-
-    // Effects
-    for (const ef of this.effects) {
-      const alpha = Math.max(0, ef.life / ef.maxLife);
-      ctx.save();
-      ctx.globalAlpha = alpha * 0.7;
-      ctx.strokeStyle = ef.color;
-      ctx.fillStyle = ef.color;
-      ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-734, -534, 1468, 1068);
+    const braziers: Array<[number, number]> = [
+      [-680, -480],
+      [680, -480],
+      [-680, 480],
+      [680, 480],
+    ];
+    for (const [bx, by] of braziers) {
+      const pulse = 36 + Math.sin(this.elapsedSec * 5 + bx) * 6;
+      const g = ctx.createRadialGradient(bx, by, 4, bx, by, pulse);
+      g.addColorStop(0, '#fef08a');
+      g.addColorStop(0.45, theme.accent);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(ef.x, ef.y, ef.radius, 0, Math.PI * 2);
-      if (ef.kind === 'meteor') ctx.fill();
-      else ctx.stroke();
+      ctx.arc(bx, by, pulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3. Additive Ground VFX Zones & Boss Red Telegraphs
+    for (const z of this.zones) {
+      if (z.kind === 'boss_telegraph') {
+        const pct = 1 - Math.max(0, z.life / z.maxLife);
+        ctx.save();
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
+        ctx.strokeStyle = 'rgba(248, 113, 113, 0.9)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * pct, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+
+      const vfxKey = `arena-vfx-${z.kind}`;
+      const zImg = this.assets.images.get(vfxKey);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(0.85, (z.life / z.maxLife) * 1.15);
+      ctx.translate(z.x, z.y);
+      ctx.rotate(z.kind === 'star_circle' ? this.elapsedSec * 1.1 : z.kind === 'abyss_vortex' ? this.elapsedSec * 3.2 : 0);
+      if (zImg && zImg.width > 0) {
+        ctx.drawImage(zImg, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
+      } else {
+        ctx.strokeStyle = theme.accent;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
-    // Drops
+    // 4. Drops (with Vertical Light Pillars for Equipment Drops)
     for (const dr of this.drops) {
+      if (dr.kind === 'equip' && dr.equip) {
+        const beamCol =
+          dr.equip.rarity === 'legendary'
+            ? '#fb923c'
+            : dr.equip.rarity === 'rare'
+              ? '#facc15'
+              : '#38bdf8';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const grad = ctx.createLinearGradient(dr.x, dr.y - 72, dr.x, dr.y + 4);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.5, beamCol);
+        grad.addColorStop(1, '#ffffff');
+        ctx.fillStyle = grad;
+        ctx.fillRect(dr.x - 5, dr.y - 72, 10, 76);
+        ctx.restore();
+      }
       ctx.fillStyle =
         dr.kind === 'xp'
           ? '#38bdf8'
@@ -927,44 +1277,188 @@ export class QuestArenaEngine {
       }
     }
 
-    // Mobs
+    // 5. Y-Sorted Mobs & Player Hero
+    type RenderEnt = { y: number; draw: () => void };
+    const queue: RenderEnt[] = [];
+
     for (const mob of this.mobs) {
       if (mob.hp <= 0) continue;
-      this.drawArenaSprite(ctx, mob.spriteId, mob.x, mob.y, mob.isBoss ? 72 : 40, mob.facingLeft, mob.hitFlashUntil > now);
-      if (!mob.isBoss && mob.hp < mob.maxHp) {
-        ctx.fillStyle = 'rgba(0,0,0,0.75)';
-        ctx.fillRect(mob.x - 18, mob.y - 28, 36, 4);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(mob.x - 18, mob.y - 28, 36 * Math.max(0, mob.hp / mob.maxHp), 4);
+      queue.push({
+        y: mob.y,
+        draw: () => {
+          const anim: 'idle' | 'walk' | 'atk' =
+            now < mob.atkUntil ? 'atk' : mob.isMoving ? 'walk' : 'idle';
+          this.drawArenaSprite(
+            ctx,
+            mob.spriteId,
+            mob.x,
+            mob.y,
+            mob.isBoss ? 86 : 48,
+            mob.facingLeft,
+            mob.hitFlashUntil > now,
+            anim,
+            mob.isBoss ? '#f43f5e' : undefined,
+          );
+          if (!mob.isBoss && mob.hp < mob.maxHp) {
+            ctx.fillStyle = 'rgba(0,0,0,0.8)';
+            ctx.fillRect(mob.x - 20, mob.y - 34, 40, 5);
+            ctx.fillStyle = mob.chillUntil > now ? '#38bdf8' : '#ef4444';
+            ctx.fillRect(mob.x - 20, mob.y - 34, 40 * Math.max(0, mob.hp / mob.maxHp), 5);
+          }
+        },
+      });
+    }
+
+    const playerSprite = this.getPlayerSpriteId();
+    const playerAnim = this.getPlayerAnimState(now);
+    queue.push({
+      y: this.playerY,
+      draw: () => {
+        // Hero Starlight Foot Ring
+        ctx.save();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(this.playerX, this.playerY + 18, 22, 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        this.drawArenaSprite(
+          ctx,
+          playerSprite,
+          this.playerX,
+          this.playerY,
+          56,
+          this.playerFacingLeft,
+          false,
+          playerAnim,
+        );
+      },
+    });
+
+    queue.sort((a, b) => a.y - b.y);
+    for (const ent of queue) ent.draw();
+
+    // 6. Visible Orbiting Starlight Blades around Hero
+    const orbitLv = this.activeSkills['skill_star_slash'] || 0;
+    if (orbitLv > 0) {
+      const bladeCount = Math.min(5, 2 + Math.floor(orbitLv / 2));
+      const orbitR = 78;
+      for (let b = 0; b < bladeCount; b++) {
+        const ang = this.orbitAngle + (b * Math.PI * 2) / bladeCount;
+        const bx = this.playerX + Math.cos(ang) * orbitR;
+        const by = this.playerY + Math.sin(ang) * orbitR;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(5, 6);
+        ctx.lineTo(0, 10);
+        ctx.lineTo(-5, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
-    // Player Hero Sprite (SNSHero)
-    const heroDef = getQuestHeroDef(this.saveSnapshot.selectedHero || 'kadan');
-    const heroSprite = heroDef.spriteOverride || this.saveSnapshot.armor || 'clotharmor';
-    this.drawArenaSprite(ctx, heroSprite, this.playerX, this.playerY, 46, this.playerFacingLeft, false);
+    // 7. Slash Arcs, Beams, Chain Lightning & Rings
+    for (const ef of this.effects) {
+      const alpha = Math.max(0, ef.life / ef.maxLife);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha;
+      if (ef.kind === 'slash' && ef.angle !== undefined) {
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 8 * alpha + 2;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, ef.radius, ef.angle - 0.85, ef.angle + 0.85);
+        ctx.stroke();
+      } else if (ef.kind === 'beam' && ef.angle !== undefined) {
+        ctx.translate(ef.x, ef.y);
+        ctx.rotate(ef.angle);
+        const grad = ctx.createLinearGradient(0, 0, ef.radius, 0);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.5, ef.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, -14 * alpha, ef.radius, 28 * alpha);
+      } else if (ef.kind === 'lightning' && ef.points && ef.points.length > 1) {
+        ctx.strokeStyle = '#93c5fd';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(ef.points[0].x, ef.points[0].y);
+        for (let i = 1; i < ef.points.length; i++) {
+          const midX = (ef.points[i - 1].x + ef.points[i].x) / 2 + (Math.random() - 0.5) * 18;
+          const midY = (ef.points[i - 1].y + ef.points[i].y) / 2 + (Math.random() - 0.5) * 18;
+          ctx.lineTo(midX, midY);
+          ctx.lineTo(ef.points[i].x, ef.points[i].y);
+        }
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, ef.radius * (1.1 - alpha * 0.2), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
-    // Projectiles
+    // 8. Projectiles & Hit Particles
     for (const p of this.projectiles) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.radius * 1.4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
-    // Floating Damage / Loot Text
-    ctx.font = '900 13px ui-monospace, monospace';
+    for (const pt of this.particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 9. Floating Damage / Loot Text
     ctx.textAlign = 'center';
     for (const f of this.floatingNums) {
-      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.5));
+      ctx.font = f.isCrit ? '900 16px ui-monospace, monospace' : '800 13px ui-monospace, monospace';
       ctx.fillStyle = '#000000';
-      ctx.fillText(f.text, f.x + 1, f.y + 1);
+      ctx.fillText(f.text, f.x + 1.5, f.y + 1.5);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
 
     ctx.restore();
+
+    // 10. Torchlight Radial Atmospheric Vignette (Screen Space)
+    if (!this.vignetteGrad || this.vignetteW !== w || this.vignetteH !== h) {
+      this.vignetteW = w;
+      this.vignetteH = h;
+      this.vignetteGrad = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.25, w / 2, h / 2, Math.max(w, h) * 0.72);
+      this.vignetteGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      this.vignetteGrad.addColorStop(1, theme.fog);
+    }
+    ctx.fillStyle = this.vignetteGrad;
+    ctx.fillRect(0, 0, w, h);
+
     ctx.restore();
   }
 
@@ -976,24 +1470,64 @@ export class QuestArenaEngine {
     size: number,
     flipLeft: boolean,
     hitFlash: boolean,
+    animState: 'idle' | 'walk' | 'atk',
+    auraColor?: string,
   ): void {
-    const img = this.assets.images.get(spriteId) || this.assets.images.get('goblin');
+    const img = this.assets.images.get(spriteId) || this.assets.images.get('clotharmor');
     const sheet = this.assets.sheets.get(spriteId);
     const smeta = this.assets.sheetsMeta[spriteId];
+    const ms = this.elapsedSec * 1000;
+
     ctx.save();
     ctx.translate(x, y);
-    if (flipLeft) ctx.scale(-1, 1);
-    if (hitFlash) ctx.filter = 'brightness(2.2)';
 
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    if (auraColor) {
+      ctx.save();
+      ctx.strokeStyle = auraColor;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, size * 0.34, size * 0.42, size * 0.17, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
     ctx.beginPath();
-    ctx.ellipse(0, size * 0.36, size * 0.34, size * 0.14, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, size * 0.35, size * 0.34, size * 0.14, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (flipLeft) ctx.scale(-1, 1);
+    if (hitFlash) ctx.filter = 'brightness(2.3) saturate(1.4)';
+
     if (sheet && smeta) {
-      ctx.drawImage(sheet, smeta.idleStart * smeta.frameW, smeta.idleRow * smeta.frameH, smeta.frameW, smeta.frameH, -size / 2, -size / 2, size, size);
+      let row = smeta.idleRow;
+      let col = smeta.idleStart;
+      if (animState === 'walk') {
+        row = smeta.walkRow;
+        col = Math.floor(ms / 110) % Math.max(1, smeta.walkFrames);
+      } else if (animState === 'atk') {
+        row = smeta.atkRow;
+        col = smeta.atkStart + (Math.floor(ms / 95) % Math.max(1, smeta.atkFrames));
+      } else {
+        row = smeta.idleRow;
+        col = smeta.idleStart + (Math.floor(ms / 400) % Math.max(1, smeta.idleFrames));
+      }
+      ctx.drawImage(
+        sheet,
+        col * smeta.frameW,
+        row * smeta.frameH,
+        smeta.frameW,
+        smeta.frameH,
+        -size / 2,
+        -size * 0.62,
+        size,
+        size,
+      );
     } else if (img) {
-      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+      const hop = animState === 'walk' ? Math.abs(Math.sin(this.elapsedSec * 14)) * 5 : 0;
+      const lean = animState === 'atk' ? 0.14 : animState === 'walk' ? Math.sin(this.elapsedSec * 14) * 0.05 : 0;
+      if (lean) ctx.rotate(lean);
+      ctx.drawImage(img, -size / 2, -size * 0.62 - hop, size, size);
     } else {
       ctx.fillStyle = '#f59e0b';
       ctx.beginPath();

@@ -65,6 +65,7 @@ const CORE_SPRITES = [
   'lavanpc',
   'ysela',
   'hercul_spar',
+  'gawain',
 ];
 
 const BQ_ITEMS: Record<string, string> = {
@@ -133,6 +134,18 @@ const VENDOR_PROPS = [
 
 const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
 
+const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
+  'arena-floor-snow': '/quest-assets/arena/floor_snow.webp',
+  'arena-floor-forest': '/quest-assets/arena/floor_forest.webp',
+  'arena-floor-desert': '/quest-assets/arena/floor_desert.webp',
+  'arena-floor-lava': '/quest-assets/arena/floor_lava.webp',
+  'arena-floor-abyss': '/quest-assets/arena/floor_abyss.webp',
+  'arena-vfx-star_circle': '/quest-assets/arena/vfx_star_circle.webp',
+  'arena-vfx-meteor_crater': '/quest-assets/arena/vfx_meteor_crater.webp',
+  'arena-vfx-frost_nova': '/quest-assets/arena/vfx_frost_nova.webp',
+  'arena-vfx-abyss_vortex': '/quest-assets/arena/vfx_abyss_vortex.webp',
+};
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -198,6 +211,13 @@ export async function loadQuestAssets(
     ...imageEntries.map(async ([id, url]) => {
       images.set(id, await loadImage(url));
       bump();
+    }),
+    ...Object.entries(ARENA_CUSTOM_TEXTURES).map(async ([id, url]) => {
+      try {
+        images.set(id, await loadImage(url));
+      } catch {
+        // Non-fatal fallback to procedural Canvas floor/VFX if optional texture absent
+      }
     }),
     ...sheetIds.map(async (id) => {
       try {

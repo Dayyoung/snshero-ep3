@@ -1042,6 +1042,7 @@ export interface QuestActiveSkillDef {
   baseCooldown: number;
   mpCost: number;
   baseRadius: number;
+  iconUrl: string;
   pattern: 'orbit_blades' | 'wind_volley' | 'flame_meteor' | 'axe_whirl' | 'frost_nova' | 'star_beam' | 'ember_wave' | 'thunder_chain';
 }
 
@@ -1072,6 +1073,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     baseCooldown: 2.2,
     mpCost: 8,
     baseRadius: 96,
+    iconUrl: '/quest-assets/arena/icon_skill_star_slash.webp',
     pattern: 'orbit_blades',
   },
   {
@@ -1087,6 +1089,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     baseCooldown: 1.8,
     mpCost: 10,
     baseRadius: 260,
+    iconUrl: '/quest-assets/arena/icon_skill_celia_gale.webp',
     pattern: 'wind_volley',
   },
   {
@@ -1102,6 +1105,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     baseCooldown: 3.1,
     mpCost: 16,
     baseRadius: 105,
+    iconUrl: '/quest-assets/arena/icon_skill_ignis_meteor.webp',
     pattern: 'flame_meteor',
   },
   {
@@ -1117,6 +1121,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     baseCooldown: 2.6,
     mpCost: 12,
     baseRadius: 118,
+    iconUrl: '/quest-assets/arena/icon_skill_grimli_whirl.webp',
     pattern: 'axe_whirl',
   },
   {
@@ -1132,6 +1137,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     baseCooldown: 2.8,
     mpCost: 12,
     baseRadius: 135,
+    iconUrl: '/quest-assets/arena/icon_skill_frost_seal.webp',
     pattern: 'frost_nova',
   },
   {
@@ -1147,6 +1153,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     baseCooldown: 2.9,
     mpCost: 14,
     baseRadius: 280,
+    iconUrl: '/quest-assets/arena/icon_skill_star_beam.webp',
     pattern: 'star_beam',
   },
   {
@@ -1162,6 +1169,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     baseCooldown: 2.4,
     mpCost: 11,
     baseRadius: 130,
+    iconUrl: '/quest-assets/arena/icon_skill_ember_wave.webp',
     pattern: 'ember_wave',
   },
   {
@@ -1177,6 +1185,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     baseCooldown: 2.3,
     mpCost: 13,
     baseRadius: 210,
+    iconUrl: '/quest-assets/arena/icon_skill_thunder_chain.webp',
     pattern: 'thunder_chain',
   },
 ];
@@ -1441,16 +1450,17 @@ export interface ArenaThemePalette {
   accent: string;
   border: string;
   fog: string;
+  floorTextureKey: string;
 }
 
 const ZONE_ARENA_THEMES: Record<string, ArenaThemePalette> = {
-  village: { floorBg: '#1b2638', tileLine: '#2b3e5c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(186,230,253,0.08)' },
-  forest: { floorBg: '#15241b', tileLine: '#213b2b', accent: '#4ade80', border: '#22c55e', fog: 'rgba(74,222,128,0.07)' },
-  beach: { floorBg: '#152530', tileLine: '#234052', accent: '#22d3ee', border: '#06b6d4', fog: 'rgba(34,211,238,0.08)' },
-  desert: { floorBg: '#2b1f14', tileLine: '#423020', accent: '#fbbf24', border: '#f59e0b', fog: 'rgba(251,191,36,0.07)' },
-  cave: { floorBg: '#1d1626', tileLine: '#312540', accent: '#c084fc', border: '#a855f7', fog: 'rgba(192,132,252,0.08)' },
-  lavaland: { floorBg: '#2b1313', tileLine: '#451d1d', accent: '#fb7185', border: '#ef4444', fog: 'rgba(239,68,68,0.09)' },
-  boss: { floorBg: '#140e1a', tileLine: '#291a36', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(244,63,94,0.1)' },
+  village: { floorBg: '#1b2638', tileLine: '#2b3e5c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(10,18,34,0.58)', floorTextureKey: 'arena-floor-snow' },
+  forest: { floorBg: '#15241b', tileLine: '#213b2b', accent: '#4ade80', border: '#22c55e', fog: 'rgba(8,22,14,0.58)', floorTextureKey: 'arena-floor-forest' },
+  beach: { floorBg: '#152530', tileLine: '#234052', accent: '#22d3ee', border: '#06b6d4', fog: 'rgba(10,24,34,0.58)', floorTextureKey: 'arena-floor-forest' },
+  desert: { floorBg: '#2b1f14', tileLine: '#423020', accent: '#fbbf24', border: '#f59e0b', fog: 'rgba(24,14,6,0.58)', floorTextureKey: 'arena-floor-desert' },
+  cave: { floorBg: '#1d1626', tileLine: '#312540', accent: '#c084fc', border: '#a855f7', fog: 'rgba(12,8,24,0.65)', floorTextureKey: 'arena-floor-abyss' },
+  lavaland: { floorBg: '#2b1313', tileLine: '#451d1d', accent: '#fb7185', border: '#ef4444', fog: 'rgba(26,6,6,0.62)', floorTextureKey: 'arena-floor-lava' },
+  boss: { floorBg: '#140e1a', tileLine: '#291a36', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(8,4,16,0.68)', floorTextureKey: 'arena-floor-abyss' },
 };
 
 export interface ArenaBattleConfig {
