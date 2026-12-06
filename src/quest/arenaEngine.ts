@@ -127,11 +127,13 @@ interface ArenaRenderEntry {
 }
 
 export interface ArenaBossCutin {
-  phase: 'intro' | 'defeat';
+  phase: 'opening' | 'intro' | 'climax' | 'defeat';
+  role: 'ally' | 'villain';
   name: string;
   title: string;
   quote: string;
   cutoutUrl: string;
+  episode?: number;
 }
 
 export interface ArenaHudState {
@@ -278,6 +280,9 @@ export class QuestArenaEngine {
   private levelUpChoices: ChoiceOption[] | null = null;
   private bossCutin: ArenaBossCutin | null = null;
   private bossCutinTimer = 0;
+  private openingQuoteShown = false;
+  private bossHalfQuoteShown = false;
+  private elapsedBattleSec = 0;
   private pendingVictoryPayload: ArenaResultPayload | null = null;
   private victorySummary: ArenaResultPayload | null = null;
   private victoryConfirmed = false;
@@ -601,6 +606,34 @@ export class QuestArenaEngine {
     }
   }
 
+  public triggerNovelQuoteForTest(phase?: 'opening' | 'intro' | 'climax' | 'defeat'): void {
+    const nq = this.config.novelQuote;
+    if (!nq) return;
+    const resolvedPhase: 'opening' | 'intro' | 'climax' | 'defeat' =
+      phase ||
+      (nq.trigger === 'boss_intro'
+        ? 'intro'
+        : nq.trigger === 'boss_half'
+          ? 'climax'
+          : nq.trigger === 'boss_defeat'
+            ? 'defeat'
+            : 'opening');
+    this.bossCutin = {
+      phase: resolvedPhase,
+      role: nq.role,
+      name: this.lang === 'ko' ? nq.speakerKo : nq.speakerEn,
+      title:
+        this.lang === 'ko'
+          ? `EP ${nq.episode} · ${nq.role === 'villain' ? '악역 대사' : '명대사'}`
+          : `EP ${nq.episode} · ${nq.role === 'villain' ? 'Villain Quote' : 'Novel Quote'}`,
+      quote: this.lang === 'ko' ? nq.quoteKo : nq.quoteEn,
+      cutoutUrl: nq.portraitUrl,
+      episode: nq.episode,
+    };
+    this.bossCutinTimer = 3.6;
+    this.emitHud();
+  }
+
   public confirmVictoryReturn(): void {
     if (this.victoryConfirmed) return;
     const payload = this.victorySummary || this.pendingVictoryPayload;
@@ -816,6 +849,30 @@ export class QuestArenaEngine {
     const heroDef = getQuestHeroDef(this.saveSnapshot.selectedHero || 'kadan');
 
     this.elapsedSec += dt;
+    this.elapsedBattleSec += dt;
+    if (
+      this.elapsedBattleSec >= 0.9 &&
+      !this.openingQuoteShown &&
+      !this.bossCutin &&
+      this.config.novelQuote?.trigger === 'opening'
+    ) {
+      this.openingQuoteShown = true;
+      const nq = this.config.novelQuote;
+      this.bossCutin = {
+        phase: 'opening',
+        role: nq.role,
+        name: this.lang === 'ko' ? nq.speakerKo : nq.speakerEn,
+        title:
+          this.lang === 'ko'
+            ? `EP ${nq.episode} · 웹소설 명대사`
+            : `EP ${nq.episode} · Novel Quote`,
+        quote: this.lang === 'ko' ? nq.quoteKo : nq.quoteEn,
+        cutoutUrl: nq.portraitUrl,
+        episode: nq.episode,
+      };
+      this.bossCutinTimer = 3.8;
+      this.emitHud();
+    }
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
     if (this.shakeTime <= 0) this.shakeIntensity = 0;
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
@@ -1497,6 +1554,30 @@ export class QuestArenaEngine {
       life: 0.65,
       isCrit,
     });
+    if (
+      mob.isBoss &&
+      mob.hp > 0 &&
+      mob.hp <= mob.maxHp * 0.5 &&
+      !this.bossHalfQuoteShown &&
+      this.config.novelQuote?.trigger === 'boss_half'
+    ) {
+      this.bossHalfQuoteShown = true;
+      const nq = this.config.novelQuote;
+      this.bossCutin = {
+        phase: 'climax',
+        role: nq.role,
+        name: this.lang === 'ko' ? nq.speakerKo : nq.speakerEn,
+        title:
+          this.lang === 'ko'
+            ? `EP ${nq.episode} · ${nq.role === 'villain' ? '광폭화' : '결전 명대사'}`
+            : `EP ${nq.episode} · ${nq.role === 'villain' ? 'Enrage' : 'Climax Quote'}`,
+        quote: this.lang === 'ko' ? nq.quoteKo : nq.quoteEn,
+        cutoutUrl: nq.portraitUrl,
+        episode: nq.episode,
+      };
+      this.bossCutinTimer = 3.6;
+      this.emitHud();
+    }
     if (mob.hp <= 0) {
       this.handleMobKilled(mob);
     }
@@ -1539,15 +1620,37 @@ export class QuestArenaEngine {
         timeBonusSec: Math.round(this.timeRemainingSec),
       };
       this.pendingVictoryPayload = payload;
-      if (this.config.mode === 'episode') {
+      const nq = this.config.novelQuote;
+      const useNovelDefeat = nq?.trigger === 'boss_defeat';
+      if (this.config.mode === 'episode' || this.config.mode === 'infinite_tower' || useNovelDefeat) {
         this.bossCutin = {
           phase: 'defeat',
-          name: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
-          title: this.lang === 'ko' ? this.config.bossTitleKo : this.config.bossTitleEn,
-          quote: this.lang === 'ko' ? this.config.bossDefeatQuoteKo : this.config.bossDefeatQuoteEn,
-          cutoutUrl: this.config.bossCutoutUrl,
+          role: useNovelDefeat ? nq.role : 'ally',
+          name: useNovelDefeat
+            ? this.lang === 'ko'
+              ? nq.speakerKo
+              : nq.speakerEn
+            : this.lang === 'ko'
+              ? this.config.bossNameKo
+              : this.config.bossNameEn,
+          title: useNovelDefeat
+            ? this.lang === 'ko'
+              ? `EP ${nq.episode} · 승리 명대사`
+              : `EP ${nq.episode} · Victory Quote`
+            : this.lang === 'ko'
+              ? this.config.bossTitleKo
+              : this.config.bossTitleEn,
+          quote: useNovelDefeat
+            ? this.lang === 'ko'
+              ? nq.quoteKo
+              : nq.quoteEn
+            : this.lang === 'ko'
+              ? this.config.bossDefeatQuoteKo
+              : this.config.bossDefeatQuoteEn,
+          cutoutUrl: useNovelDefeat ? nq.portraitUrl : this.config.bossCutoutUrl,
+          episode: nq?.episode,
         };
-        this.bossCutinTimer = 2.2;
+        this.bossCutinTimer = 2.8;
       } else {
         this.victorySummary = payload;
       }
@@ -1777,14 +1880,36 @@ export class QuestArenaEngine {
     this.bossSpawned = true;
     this.audio.play('firefox');
     this.triggerShake(8, 0.35);
+    const nq = this.config.novelQuote;
+    const useNovelIntro = nq?.trigger === 'boss_intro';
     this.bossCutin = {
       phase: 'intro',
-      name: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
-      title: this.lang === 'ko' ? this.config.bossTitleKo : this.config.bossTitleEn,
-      quote: this.lang === 'ko' ? this.config.bossQuoteKo : this.config.bossQuoteEn,
-      cutoutUrl: this.config.bossCutoutUrl,
+      role: useNovelIntro ? nq.role : 'villain',
+      name: useNovelIntro
+        ? this.lang === 'ko'
+          ? nq.speakerKo
+          : nq.speakerEn
+        : this.lang === 'ko'
+          ? this.config.bossNameKo
+          : this.config.bossNameEn,
+      title: useNovelIntro
+        ? this.lang === 'ko'
+          ? `EP ${nq.episode} · ${this.config.bossTitleKo}`
+          : `EP ${nq.episode} · ${this.config.bossTitleEn}`
+        : this.lang === 'ko'
+          ? this.config.bossTitleKo
+          : this.config.bossTitleEn,
+      quote: useNovelIntro
+        ? this.lang === 'ko'
+          ? nq.quoteKo
+          : nq.quoteEn
+        : this.lang === 'ko'
+          ? this.config.bossQuoteKo
+          : this.config.bossQuoteEn,
+      cutoutUrl: useNovelIntro ? nq.portraitUrl : this.config.bossCutoutUrl,
+      episode: nq?.episode,
     };
-    this.bossCutinTimer = 3.2;
+    this.bossCutinTimer = 3.4;
     this.zones.push({ x: this.playerX + 220, y: this.playerY - 80, radius: 130, kind: 'abyss_vortex', life: 2.2, maxLife: 2.2 });
     this.mobs.push({
       id: `aboss_${this.idCounter++}`,

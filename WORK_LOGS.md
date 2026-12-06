@@ -3588,3 +3588,17 @@
   - `/tower` 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/ src/hearthstone/`): `0`건 (`src/tower/`, `tower.html` 미수정).
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 4173`, `1280×800 ko` & `390×844 en`): EP 1 보스 `bossMaxHp: 663` 확인, AUTO 사망 후 2.5초 자동 복귀 시 골드 소비·제단(`+2`)·특성(`+2`)·물약(`5/5`) 자동 업그레이드 및 생존 복귀 확인, 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-06 17:33 KST] 웹소설 40화 명대사·악역 대사 `/quest` 타워모드(아레나) 전 구간 컷인 연동
+- **1. 전 40화 원문 명대사·악역 대사 데이터베이스 구축 ([arenaNovelQuotes.ts](src/quest/arenaNovelQuotes.ts))**:
+  - `novelRawEpisodes.ts` 전 40화를 분석해 선별한 에피소드별 대표 명대사/악역 대사 40종(`EPISODE_ARENA_QUOTES`)과 `getEpisodeArenaQuote(episode)`를 한/영 원문·화자(`speakerKo/En`)·진영(`ally | villain`)·트리거(`opening | boss_intro | boss_half | boss_defeat`)·초상화(`PORTRAITS`)와 함께 구축.
+- **2. 아레나 설정 & 4페이즈 전투 타이밍 연동 ([rpgData.ts](src/quest/rpgData.ts), [arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - `ArenaBattleConfig`에 `novelQuote`를 추가해 에피소드 결전 아레나(`getArenaConfigForEpisode`), 무한의 탑(`getInfiniteTowerConfig`), 필드 소탕전(`getFieldSkirmishArenaConfig`)에 40화 대사를 연동.
+  - `QuestArenaEngine`에서 전투 개시(`opening`, 0.9s), 보스 출현(`intro`), 보스 HP 50% 이하(`climax`), 보스 처치(`defeat`) 시점에 맞춰 컷인을 자동 출력하며, `defeat` 컷인 이후 기존 `victorySummary` 및 AUTO 2.5초 복귀 루프가 정상 연계되도록 구현.
+- **3. 컷인 배너 UI 개선 ([QuestArenaOverlay.tsx](src/quest/components/QuestArenaOverlay.tsx))**:
+  - 진영·타이밍별 배지(`웹소설 명대사`, `악역 대사 · 보스 출현`, `악역 대사 · 광폭화`, `승리 명대사` 및 영문 대응)와 비차단(`pointer-events-none` 배경, `44px+` 계속 버튼) 반응형 레이아웃 적용.
+- **4. 검증 및 커밋**:
+  - `/tower` 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/`): `0`건 (`src/tower/`, `tower.html` 미수정).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 3105`): 데스크톱(`1280×800 ko`) EP 1 `opening`·EP 5 `intro`·EP 38 `climax`·EP 3 `defeat` → 전리품 요약 모달 전환 확인, 모바일(`390×844 en`) EP 31 영문 컷인 한글 미노출·`QuestBottomHud` 비중첩(`bottom: 748 < hudTop: 759`)·터치 타깃 `44px` 확인, 콘솔/페이지/HTTP 에러 `0`건.

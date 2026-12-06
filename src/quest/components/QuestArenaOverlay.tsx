@@ -125,6 +125,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       defeatArenaBoss: () => engine.defeatArenaBoss(),
       triggerLevelUp: () => engine.triggerLevelUpForTest(),
       advanceBossCutin: () => engine.advanceBossCutin(),
+      triggerNovelQuote: (phase?: 'opening' | 'intro' | 'climax' | 'defeat') => engine.triggerNovelQuoteForTest(phase),
       confirmVictoryReturn: () => engine.confirmVictoryReturn(),
       getArenaState: () => engine.getHudState(),
     };
@@ -363,62 +364,84 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         />
       )}
 
-      {/* Boss Intro / Defeat Ment Cut-in Banner */}
-      {arenaHud?.bossCutin && !arenaHud.victorySummary && (
-        <div
-          data-testid="arena-boss-cutin"
-          data-phase={arenaHud.bossCutin.phase}
-          className={`fixed inset-x-0 bottom-20 z-30 mx-auto w-[94%] max-w-xl border-2 p-3 shadow-2xl sm:bottom-24 sm:p-4 ${
-            arenaHud.bossCutin.phase === 'defeat'
-              ? 'border-emerald-400/80 bg-[#0d1914]/96'
-              : 'border-rose-500/85 bg-[#1b0b10]/96'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <img
-              src={arenaHud.bossCutin.cutoutUrl}
-              alt={arenaHud.bossCutin.name}
-              className="h-16 w-16 shrink-0 border border-amber-400/70 object-cover object-top sm:h-20 sm:w-20"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className={`px-1.5 py-0.5 text-[10px] font-black uppercase ${
-                    arenaHud.bossCutin.phase === 'defeat'
-                      ? 'bg-emerald-700 text-white'
-                      : 'bg-rose-700 text-white'
-                  }`}
-                >
-                  {arenaHud.bossCutin.phase === 'defeat'
-                    ? isKo
-                      ? '보스 처치 멘트'
-                      : 'BOSS DEFEATED'
-                    : isKo
-                      ? '보스 출현 멘트'
-                      : 'BOSS APPEARS'}
-                </span>
-                <span className="text-[11px] font-bold text-amber-300">
-                  {arenaHud.bossCutin.title}
-                </span>
+      {/* Novel Quote / Boss Intro / Climax / Defeat Ment Cut-in Banner */}
+      {arenaHud?.bossCutin && !arenaHud.victorySummary && (() => {
+        const cutin = arenaHud.bossCutin;
+        const isVillain = cutin.role === 'villain';
+        const isDefeat = cutin.phase === 'defeat';
+        const isClimax = cutin.phase === 'climax';
+        const isOpening = cutin.phase === 'opening';
+        const frameClass = isVillain
+          ? 'border-rose-500/85 bg-[#1b0b10]/96'
+          : isDefeat
+            ? 'border-emerald-400/85 bg-[#0d1914]/96'
+            : 'border-amber-400/85 bg-[#14110b]/96';
+        const badgeClass = isVillain
+          ? 'bg-rose-700 text-white'
+          : isDefeat
+            ? 'bg-emerald-700 text-white'
+            : 'bg-amber-700 text-amber-50';
+        const badgeLabel = isVillain
+          ? isClimax
+            ? isKo
+              ? '악역 대사 · 광폭화'
+              : 'VILLAIN · CLIMAX'
+            : isKo
+              ? '악역 대사 · 보스 출현'
+              : 'VILLAIN · BOSS APPEARS'
+          : isOpening
+            ? isKo
+              ? '웹소설 명대사'
+              : 'NOVEL QUOTE'
+            : isClimax
+              ? isKo
+                ? '결전 명대사'
+                : 'CLIMAX QUOTE'
+              : isKo
+                ? '승리 명대사'
+                : 'VICTORY QUOTE';
+
+        return (
+          <div
+            data-testid="arena-boss-cutin"
+            data-phase={cutin.phase}
+            data-role={cutin.role}
+            className={`pointer-events-none fixed inset-x-0 bottom-24 z-30 mx-auto w-[94%] max-w-xl border-2 p-2.5 shadow-2xl sm:bottom-28 sm:p-4 ${frameClass}`}
+          >
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <img
+                src={cutin.cutoutUrl}
+                alt={cutin.name}
+                className="h-14 w-14 shrink-0 border border-amber-400/70 object-cover object-top sm:h-20 sm:w-20"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`px-1.5 py-0.5 text-[10px] font-black uppercase ${badgeClass}`}>
+                    {badgeLabel}
+                  </span>
+                  <span className="truncate text-[10px] font-bold text-amber-300 sm:text-[11px]">
+                    {cutin.title}
+                  </span>
+                </div>
+                <div className="mt-0.5 text-xs font-black text-white sm:text-sm">
+                  {cutin.name}
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-stone-200 sm:text-xs">
+                  “{cutin.quote}”
+                </p>
               </div>
-              <div className="mt-0.5 text-sm font-black text-white">
-                {arenaHud.bossCutin.name}
-              </div>
-              <p className="mt-1 text-xs leading-snug text-stone-200">
-                “{arenaHud.bossCutin.quote}”
-              </p>
+              <button
+                type="button"
+                data-testid="arena-cutin-continue-btn"
+                onClick={() => engineRef.current?.advanceBossCutin()}
+                className="pointer-events-auto min-h-[44px] shrink-0 border border-amber-400/70 bg-amber-900/80 px-3 text-xs font-black text-amber-100 hover:bg-amber-800"
+              >
+                {isKo ? '계속' : 'Next'}
+              </button>
             </div>
-            <button
-              type="button"
-              data-testid="arena-cutin-continue-btn"
-              onClick={() => engineRef.current?.advanceBossCutin()}
-              className="min-h-[44px] shrink-0 border border-amber-400/70 bg-amber-900/80 px-3 text-xs font-black text-amber-100 hover:bg-amber-800"
-            >
-              {isKo ? '계속' : 'Next'}
-            </button>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Post-Battle Loot & Rewards Summary Modal */}
       {arenaHud?.victorySummary && (

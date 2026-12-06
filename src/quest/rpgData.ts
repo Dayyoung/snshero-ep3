@@ -1,3 +1,4 @@
+import { type EpisodeArenaQuote, getEpisodeArenaQuote } from './arenaNovelQuotes';
 import { MOB_LABELS } from './gameData';
 import { PORTRAITS, STORY_RELICS, getStoryStage } from './storyCampaign';
 import type {
@@ -1502,6 +1503,7 @@ export interface ArenaBattleConfig {
   goldMult: number;
   theme: ArenaThemePalette;
   mobPool: string[];
+  novelQuote?: EpisodeArenaQuote;
 }
 
 export function getArenaConfigForEpisode(episode: number, reincarnation = 0): ArenaBattleConfig {
@@ -1537,6 +1539,7 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   const dmgCurve = Math.pow(1.105, safeEp - 1) * (1 + reincarnation * 0.85);
   const durationSec = Math.min(44, 22 + Math.floor((safeEp - 1) * 0.55));
   const theme = ZONE_ARENA_THEMES[stage.zone] || ZONE_ARENA_THEMES.village;
+  const novelQuote = getEpisodeArenaQuote(safeEp);
 
   return {
     mode: 'episode',
@@ -1553,10 +1556,22 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     bossNameEn: bossSpec.nameEn || `EP ${safeEp} Guardian`,
     bossTitleKo: bossSpec.bossTitleKo || '스토리 보스',
     bossTitleEn: bossSpec.bossTitleEn || 'Story Boss',
-    bossQuoteKo: bossSpec.bossQuoteKo || '내 시련을 넘어서 봐라!',
-    bossQuoteEn: bossSpec.bossQuoteEn || 'Overcome my trial if you dare!',
-    bossDefeatQuoteKo: stage.victoryMentKo || '크윽… 인정하마. 너의 별빛 검술은 진짜다!',
-    bossDefeatQuoteEn: stage.victoryMentEn || 'Ugh… I yield. Your starlight blade is the real deal!',
+    bossQuoteKo:
+      novelQuote.trigger === 'boss_intro'
+        ? novelQuote.quoteKo
+        : bossSpec.bossQuoteKo || '내 시련을 넘어서 봐라!',
+    bossQuoteEn:
+      novelQuote.trigger === 'boss_intro'
+        ? novelQuote.quoteEn
+        : bossSpec.bossQuoteEn || 'Overcome my trial if you dare!',
+    bossDefeatQuoteKo:
+      novelQuote.trigger === 'boss_defeat'
+        ? novelQuote.quoteKo
+        : stage.victoryMentKo || '크윽… 인정하마. 너의 별빛 검술은 진짜다!',
+    bossDefeatQuoteEn:
+      novelQuote.trigger === 'boss_defeat'
+        ? novelQuote.quoteEn
+        : stage.victoryMentEn || 'Ugh… I yield. Your starlight blade is the real deal!',
     bossCutoutUrl: bossSpec.bossCutoutUrl || stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
     bossHp: Math.round(780 * hpCurve * (bossSpec.hpMult || 1)),
@@ -1565,6 +1580,7 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     goldMult: 1 + (safeEp - 1) * 0.18 + reincarnation * 0.5,
     theme,
     mobPool: mobKinds,
+    novelQuote,
   };
 }
 
@@ -1589,8 +1605,14 @@ export function getInfiniteTowerConfig(floor: number): ArenaBattleConfig {
     bossNameEn: `Abyssal Avatar [F${safeFloor}]`,
     bossTitleKo: `무한의 탑 ${safeFloor}층 수호자`,
     bossTitleEn: `Tower Floor ${safeFloor} Warden`,
-    bossDefeatQuoteKo: `${safeFloor}층의 시련을 돌파했다! 더 깊은 심연이 기다린다.`,
-    bossDefeatQuoteEn: `Floor ${safeFloor} cleared! Deeper trials await.`,
+    bossDefeatQuoteKo:
+      base.novelQuote?.trigger === 'boss_defeat'
+        ? base.novelQuote.quoteKo
+        : `${safeFloor}층의 시련을 돌파했다! 더 깊은 심연이 기다린다.`,
+    bossDefeatQuoteEn:
+      base.novelQuote?.trigger === 'boss_defeat'
+        ? base.novelQuote.quoteEn
+        : `Floor ${safeFloor} cleared! Deeper trials await.`,
     bossHp: Math.round(base.bossHp * scale),
     bossDmg: Math.round(base.bossDmg * (1 + (safeFloor - 1) * 0.22)),
     dropLevel: 40 + safeFloor * 2,
@@ -1651,6 +1673,7 @@ export function getFieldSkirmishArenaConfig(params: {
     goldMult: (isElite ? 1.4 : 0.9) * (1 + (refEp - 1) * 0.12 + reinc * 0.4),
     theme,
     mobPool: [kind, ...(kind === 'goblin' ? ['rat'] : ['goblin'])],
+    novelQuote: getEpisodeArenaQuote(refEp),
   };
 }
 
