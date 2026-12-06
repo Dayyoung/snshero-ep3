@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-07 07:47 KST] [SNSHero 퀘스트 지도/모험 모달 챕터 탭 통합 및 접속자 모달 '통합 월드' 문구 통일]
+- **작업 내용**:
+  1. **캠페인/지도 모달(`CampaignMapModal`) 9개 분리 챕터 탭(`CH 0`~`CH 8`) 통합 (`src/quest/components/QuestModals.tsx`)**:
+     - 기존 `CH 1`~`CH 8`로 잘게 나뉘어 지도 채널처럼 보이던 분리 탭을 제거하고 단일 통합 탭 `전체 퀘스트 (1~40화)` / `All Quests (EP 1–40)`(`data-testid="quest-chapter-tab-all"`)으로 통합해 4개 통합 탭(`통합 월드맵`, `전체 퀘스트 (1~40화)`, `과거 연대기`, `여정 스토리북`)으로 재구성.
+     - 통합 퀘스트 뷰(`quest-all-quests-view`)에서 전 챕터(`STORY_CHAPTERS`)의 챕터 헤더(엠블럼, 부제, 클리어 카운트 배지) 및 EP 1~40 스테이지를 하나의 스크롤 목록으로 연속 표시하며 44px+ 터치 타깃 유지.
+  2. **접속 중인 모험가 모달(`OnlinePlayersModal`) 잔여 채널 문구 통일 (`src/quest/components/OnlinePlayersModal.tsx`)**:
+     - 실제 멀티플레이(`src/quest/coopNetwork.ts`)가 이미 단일 통합 룸(`realtime:snshero_quest_openworld_v4`)으로 동작함에 맞춰 빈 목록 안내 문구를 `'현재 같은 채널에 접속 중인 다른 모험가가 없습니다.'` → `'현재 통합 월드에 접속 중인 다른 모험가가 없습니다.'`(영문: `'in this channel'` → `'in the unified world'`)로 통일.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 격리 확인 (`grep -rn "tower-assets\|src/tower\|tower\.html" src/quest/`): `TOWER_ISOLATION_OK` (`0`건).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): `quest-chapter-tab-0..8` 개수 `0`개, `quest-chapter-tab-worldmap`/`quest-chapter-tab-all` 높이 `44px` 이상 확인, `전체 퀘스트` 탭에서 EP 1~EP 40 단일 목록 렌더링 및 가로 스크롤 넘침 없음, `OnlinePlayersModal` 통합 월드 문구 및 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-06 08:45 KST] [SNSHero 퀘스트 타워모드(아레나) 잔여 렉 근본 원인 제거 (Web Audio API SFX · 배경 캔버스/HUD 격리 · 스프라이트 시트 사전 축소 · Zero-GC)]
 - **작업 내용**:
   1. **Web Audio API(`AudioBuffer`) 전환 및 SFX 쿨다운 쓰로틀링 (`src/quest/audio.ts`)**:

@@ -451,12 +451,11 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
   onFastTravelRegion,
   onClose,
 }) => {
-  // -2: World Map (default), -1: Past Chronicles, 0..8: Chapter tabs
+  // -2: World Map (default), -1: Past Chronicles, -3: Storybook, 0: Unified All Quests (EP 0..40)
   const [selectedChapter, setSelectedChapter] = useState<number>(-2);
   const [readingChronicle, setReadingChronicle] = useState<StoryChronicleDef | null>(null);
   const clearedSet = new Set(hud.clearedStages);
   const unlockedChroniclesSet = new Set(hud.unlockedChronicles || []);
-  const chapterDef = STORY_CHAPTERS.find((c) => c.chapter === selectedChapter) || STORY_CHAPTERS[0];
   const playableTotalCount = 40; // EP 1..40
 
   // Compute S-curve continental guidance polyline from Kadan -> Quest (!) Target
@@ -529,7 +528,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
             </p>
           </div>
 
-          {/* Tabs: World Map + Chapter 0..8 + Past Chronicles 1~3 */}
+          {/* Unified Tabs: World Map + All Quests (EP 1–40) + Past Chronicles + Storybook */}
           <div className="flex gap-1.5 overflow-x-auto border-b-2 border-[#b5ad94] bg-[#cec7b0]/70 px-3 py-2">
             <button
               type="button"
@@ -545,27 +544,20 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
               <MapIcon className="h-4 w-4 text-amber-300" />
               <span>{strings.worldMapTab}</span>
             </button>
-            {STORY_CHAPTERS.map((ch) => {
-              const active = ch.chapter === selectedChapter;
-              const chTitle = `CH ${ch.chapter}`;
-              return (
-                <button
-                  key={ch.chapter}
-                  type="button"
-                  data-testid={`quest-chapter-tab-${ch.chapter}`}
-                  onClick={() => {
-                    setSelectedChapter(ch.chapter);
-                    setReadingChronicle(null);
-                  }}
-                  className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-extrabold ${
-                    active ? 'bq-btn-emerald' : 'bq-btn-stone'
-                  }`}
-                >
-                  <QuestSpriteIcon sprite={ch.emblemUrl} className="h-5 w-5" />
-                  <span>{chTitle}</span>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              data-testid="quest-chapter-tab-all"
+              onClick={() => {
+                setSelectedChapter(0);
+                setReadingChronicle(null);
+              }}
+              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-extrabold ${
+                selectedChapter === 0 ? 'bq-btn-emerald' : 'bq-btn-stone'
+              }`}
+            >
+              <Compass className="h-4 w-4 text-amber-300" />
+              <span>{lang === 'ko' ? '전체 퀘스트 (1~40화)' : 'All Quests (EP 1–40)'}</span>
+            </button>
             <button
               type="button"
               data-testid="quest-chapter-tab-chronicles"
@@ -596,7 +588,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
             </button>
           </div>
 
-          {/* Content Area: World Map (-2) OR Past Chronicles (-1) OR Chapter Stages (0..8) */}
+          {/* Content Area: World Map (-2), Storybook (-3), Past Chronicles (-1), OR Unified All Quests (0) */}
           <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
             {selectedChapter === -2 ? (
               <div data-testid="quest-world-map-view" className="space-y-2.5">
@@ -1080,108 +1072,120 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 </>
               )
             ) : (
-              <>
-                <div className="bq-row flex items-center gap-2.5 px-3 py-2">
-                  <div className="bq-stone-slot flex h-10 w-10 shrink-0 items-center justify-center p-1">
-                    <QuestSpriteIcon sprite={chapterDef.emblemUrl} className="h-7 w-7" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-extrabold text-[#231f1a] sm:text-sm">
-                      {lang === 'ko' ? chapterDef.nameKo : chapterDef.nameEn}
-                    </div>
-                    <div className="text-[11px] font-semibold text-[#4a4337]">
-                      {lang === 'ko' ? chapterDef.subtitleKo : chapterDef.subtitleEn}
-                    </div>
-                  </div>
-                </div>
-
-                {chapterDef.episodes.map((ep) => {
-                  const stage = getStoryStage(ep);
-                  const title = getStageTitle(ep, lang === 'ko');
-                  const isCleared = clearedSet.has(ep);
-                  const isCurrent = hud.currentStage === ep;
-                  const isUnlocked = ep === 0 || ep <= hud.highestUnlockedStage || isCleared;
-                  const relic = RELIC_BY_EPISODE[ep];
-                  const npcName = lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn;
-
+              <div data-testid="quest-all-quests-view" className="space-y-4">
+                {STORY_CHAPTERS.map((ch) => {
+                  const chapterClearedCount = ch.episodes.filter((ep) => clearedSet.has(ep)).length;
                   return (
-                    <div
-                      key={ep}
-                      data-testid={`quest-stage-row-${ep}`}
-                      className={`flex items-center gap-2.5 px-3 py-2 ${
-                        isCurrent ? 'bq-row-active' : 'bq-row'
-                      } ${!isUnlocked ? 'opacity-70' : ''}`}
-                    >
-                      <div className="bq-stone-slot flex h-10 w-10 shrink-0 items-center justify-center p-1">
-                        <QuestSpriteIcon
-                          sprite={getStageBadgeUrl(stage.stageType)}
-                          className="h-6 w-6"
-                        />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded bg-[#524c3e] px-1.5 py-0.5 text-[10px] font-extrabold text-[#f7f2e3]">
-                            EP {ep}
-                          </span>
-                          {isCurrent && (
-                            <span className="rounded bg-[#1f8a5b] px-1.5 py-0.5 text-[10px] font-black text-white">
-                              {strings.stageCurrentBadge}
-                            </span>
-                          )}
-                          {isCleared && (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-[#a16207] px-1.5 py-0.5 text-[10px] font-black text-white">
-                              <Check className="h-2.5 w-2.5" />
-                              {strings.stageClearedBadge}
-                            </span>
-                          )}
+                    <div key={ch.chapter} className="space-y-2">
+                      <div className="bq-row flex items-center gap-2.5 px-3 py-2">
+                        <div className="bq-stone-slot flex h-10 w-10 shrink-0 items-center justify-center p-1">
+                          <QuestSpriteIcon sprite={ch.emblemUrl} className="h-7 w-7" />
                         </div>
-                        <div className="mt-0.5 truncate text-xs font-extrabold text-[#231f1a] sm:text-sm">
-                          {title}
-                        </div>
-                        <div className="truncate text-[10px] font-semibold text-[#4a4337]">
-                          (!) {npcName}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-[#231f1a] sm:text-sm">
+                              {lang === 'ko' ? ch.nameKo : ch.nameEn}
+                            </span>
+                            <span className="rounded bg-[#524c3e] px-1.5 py-0.5 text-[10px] font-extrabold text-[#f7f2e3]">
+                              {chapterClearedCount}/{ch.episodes.length}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-semibold text-[#4a4337]">
+                            {lang === 'ko' ? ch.subtitleKo : ch.subtitleEn}
+                          </div>
                         </div>
                       </div>
 
-                      {relic && (
-                        <div
-                          className="bq-stone-slot hidden h-9 w-9 shrink-0 items-center justify-center p-1 sm:flex"
-                          title={lang === 'ko' ? relic.nameKo : relic.nameEn}
-                        >
-                          <QuestSpriteIcon sprite={relic.pixelIconUrl} className="h-6 w-6" />
-                        </div>
-                      )}
+                      {ch.episodes.map((ep) => {
+                        const stage = getStoryStage(ep);
+                        const title = getStageTitle(ep, lang === 'ko');
+                        const isCleared = clearedSet.has(ep);
+                        const isCurrent = hud.currentStage === ep;
+                        const isUnlocked = ep === 0 || ep <= hud.highestUnlockedStage || isCleared;
+                        const relic = RELIC_BY_EPISODE[ep];
+                        const npcName = lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn;
 
-                      <button
-                        type="button"
-                        disabled={!isUnlocked}
-                        data-testid={`quest-stage-play-${ep}`}
-                        onClick={() => onSelectStage(ep)}
-                        className={`flex min-h-[44px] min-w-[74px] shrink-0 items-center justify-center gap-1 px-2.5 text-xs font-black ${
-                          !isUnlocked
-                            ? 'bq-btn-stone cursor-not-allowed opacity-50'
-                            : isCleared
-                              ? 'bq-btn-stone'
-                              : 'bq-btn-red'
-                        }`}
-                      >
-                        {!isUnlocked ? (
-                          <>
-                            <Lock className="h-3.5 w-3.5" />
-                            <span>{strings.stageLocked}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3.5 w-3.5" />
-                            <span>{isCleared ? strings.stageReplay : strings.stagePlay}</span>
-                          </>
-                        )}
-                      </button>
+                        return (
+                          <div
+                            key={ep}
+                            data-testid={`quest-stage-row-${ep}`}
+                            className={`flex items-center gap-2.5 px-3 py-2 ${
+                              isCurrent ? 'bq-row-active' : 'bq-row'
+                            } ${!isUnlocked ? 'opacity-70' : ''}`}
+                          >
+                            <div className="bq-stone-slot flex h-10 w-10 shrink-0 items-center justify-center p-1">
+                              <QuestSpriteIcon
+                                sprite={getStageBadgeUrl(stage.stageType)}
+                                className="h-6 w-6"
+                              />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded bg-[#524c3e] px-1.5 py-0.5 text-[10px] font-extrabold text-[#f7f2e3]">
+                                  EP {ep}
+                                </span>
+                                {isCurrent && (
+                                  <span className="rounded bg-[#1f8a5b] px-1.5 py-0.5 text-[10px] font-black text-white">
+                                    {strings.stageCurrentBadge}
+                                  </span>
+                                )}
+                                {isCleared && (
+                                  <span className="inline-flex items-center gap-0.5 rounded bg-[#a16207] px-1.5 py-0.5 text-[10px] font-black text-white">
+                                    <Check className="h-2.5 w-2.5" />
+                                    {strings.stageClearedBadge}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 truncate text-xs font-extrabold text-[#231f1a] sm:text-sm">
+                                {title}
+                              </div>
+                              <div className="truncate text-[10px] font-semibold text-[#4a4337]">
+                                (!) {npcName}
+                              </div>
+                            </div>
+
+                            {relic && (
+                              <div
+                                className="bq-stone-slot hidden h-9 w-9 shrink-0 items-center justify-center p-1 sm:flex"
+                                title={lang === 'ko' ? relic.nameKo : relic.nameEn}
+                              >
+                                <QuestSpriteIcon sprite={relic.pixelIconUrl} className="h-6 w-6" />
+                              </div>
+                            )}
+
+                            <button
+                              type="button"
+                              disabled={!isUnlocked}
+                              data-testid={`quest-stage-play-${ep}`}
+                              onClick={() => onSelectStage(ep)}
+                              className={`flex min-h-[44px] min-w-[74px] shrink-0 items-center justify-center gap-1 px-2.5 text-xs font-black ${
+                                !isUnlocked
+                                  ? 'bq-btn-stone cursor-not-allowed opacity-50'
+                                  : isCleared
+                                    ? 'bq-btn-stone'
+                                    : 'bq-btn-red'
+                              }`}
+                            >
+                              {!isUnlocked ? (
+                                <>
+                                  <Lock className="h-3.5 w-3.5" />
+                                  <span>{strings.stageLocked}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Play className="h-3.5 w-3.5" />
+                                  <span>{isCleared ? strings.stageReplay : strings.stagePlay}</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   );
                 })}
-              </>
+              </div>
             )}
           </div>
         </div>

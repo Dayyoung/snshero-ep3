@@ -57,8 +57,8 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
           {peers.length === 0 ? (
             <div className="bq-row rounded-sm px-3 py-6 text-center text-xs font-bold text-[#5c5140]">
               {isKo
-                ? '현재 같은 채널에 접속 중인 다른 모험가가 없습니다.'
-                : 'No other adventurers online in this channel right now.'}
+                ? '현재 통합 월드에 접속 중인 다른 모험가가 없습니다.'
+                : 'No other adventurers online in the unified world right now.'}
             </div>
           ) : (
             <div className="space-y-2">
