@@ -3631,3 +3631,17 @@
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - `/tower` 미사용 검증: `0`건.
   - Playwright E2E(`vite preview --port 3107`, `1280×800 ko`): EP 1 초기 스탯 AUTO 웨이브 8초 생존(`180/180 HP, 16 kills, Lv.3`) 및 보스전 AUTO 승리(`158/180 HP, victory, hpPotions: 3`) 확인; EP 10 무업그레이드 AUTO 12초 시 물약 전량 소진(`hpPotions: 0`, 보스 잔여 HP `3680`) 확인; 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-06 20:57 KST] 타워 클리어 시 잔여 적 소멸·비정지 승리 모션 및 `/tower`형 단계적 스킬 티어 전개 개편
+- **1. 타워 클리어 시 멈춤 화면 해소 & 잔여 적 전원 소멸 연출 ([arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - `handleMobKilled()`에서 보스 처치 즉시 화면에 남아 있던 모든 몬스터(`this.mobs`) 위치에 정화 빛 파티클·링 이펙트를 생성하며 `this.mobs.length = 0;`으로 전원 소멸시키고 적 탄막·보스 장판을 제거.
+  - `victoryClearDelay (0.55s)` 및 `updateVictoryVisuals(dt)`를 추가해, 승리 상태에서도 파티클과 이펙트가 정지하지 않고 부드럽게 흩어진 뒤 `openVictoryCutinOrSummary()`(승리 컷인/전리품 요약 팝업)를 표시하도록 개편.
+- **2. `/tower` 스타일 단계적 스킬 티어(`Tier 1→2→3`) 및 레벨별 진화 전개 ([rpgData.ts](src/quest/rpgData.ts), [arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - `QUEST_ACTIVE_SKILLS` 8종에 `tier (1|2|3)`, `minArenaLevel`, `minEpisode`를 도입하고, 매 타워 런은 기본 Tier 1 스킬 `skill_star_slash: 1`(수호구 1개)과 런 레벨 `Lv.1 (xpToNext: 35)`로 시작하도록 개편.
+  - `pickLevelUpSkillChoices()`에서 런 레벨에 따라 **Tier 1(초급, Lv.1+) → Tier 2(중급, Lv.2+) → Tier 3(고급 광역, Lv.4+)** 이 순차 개방되도록 게이팅하고 티어 배지를 표시.
+  - 각 액티브 스킬이 레벨에 비례해 구체·투사체 수(1→5개), 연쇄 횟수(2→5회), 화염구(4→8발), 운석 2연속 낙하(Lv.6+), 사거리/반경이 단계적으로 진화하도록 구현하고 미작동하던 `ember_wave` 분기를 분리 수정.
+- **3. 검증 및 커밋**:
+  - `/tower` 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/`): `0`건 (`src/tower/`, `tower.html` 미수정).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 3108`, 데스크톱 `1280×800 ko` + 모바일 `390×844 en`): 아레나 진입 시 `skill_star_slash: 1` 시작·Lv.1 Tier 3 미노출·보스 처치 즉시 `mobCount: 0, shakeTime: 0, shakeIntensity: 0` 확인 → `0.55s` 정화 모션 후 승리 컷인 & `arena-loot-summary-modal` 전환 확인, 콘솔/페이지/HTTP 에러 `0`건.

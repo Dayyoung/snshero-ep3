@@ -277,6 +277,8 @@ export class QuestArenaEngine {
   private surgeTimer = 11.5;
   private bossSpawned = false;
   private bossAliveSec = 0;
+  private arenaRunLevel = 1;
+  private victoryClearDelay = 0;
   private status: 'running' | 'victory' | 'defeat' = 'running';
   private levelUpChoices: ChoiceOption[] | null = null;
   private bossCutin: ArenaBossCutin | null = null;
@@ -321,11 +323,14 @@ export class QuestArenaEngine {
     this.onVictory = params.onVictory;
     this.onDefeat = params.onDefeat;
 
-    this.activeSkills = { ...(this.saveSnapshot.activeSkills || { skill_star_slash: 1 }) };
-    this.passiveSkills = { ...(this.saveSnapshot.passiveSkills || {}) };
-    this.level = Math.max(1, this.saveSnapshot.level || 1);
-    this.xp = this.saveSnapshot.xp || 0;
-    this.xpToNext = Math.round(40 * Math.pow(this.level, 1.35));
+    // Run-based /tower skill progression: start every tower run with 1 starter Tier-1 skill at Lv.1
+    this.activeSkills = { skill_star_slash: 1 };
+    this.passiveSkills = {};
+    this.saveSnapshot.passiveSkills = {};
+    this.level = 1;
+    this.arenaRunLevel = 1;
+    this.xp = 0;
+    this.xpToNext = 35;
     this.hpPotions = this.saveSnapshot.hpPotions ?? 3;
     this.mpPotions = this.saveSnapshot.mpPotions ?? 3;
 
@@ -563,9 +568,16 @@ export class QuestArenaEngine {
 
   public triggerLevelUpForTest(): void {
     if (this.status !== 'running') return;
-    const choices = pickLevelUpSkillChoices(this.activeSkills, this.passiveSkills, 3);
+    const choices = pickLevelUpSkillChoices(
+      this.activeSkills,
+      this.passiveSkills,
+      3,
+      this.arenaRunLevel,
+      this.config.episode,
+    );
     if (choices.length > 0) {
       this.level += 1;
+      this.arenaRunLevel += 1;
       this.levelUpChoices = choices;
       this.emitHud();
     }
@@ -771,6 +783,98 @@ export class QuestArenaEngine {
     }
   }
 
+  private openVictoryCutinOrSummary(): void {
+    const payload = this.pendingVictoryPayload;
+    if (!payload) return;
+    const nq = this.config.novelQuote;
+    const useNovelDefeat = nq?.trigger === 'boss_defeat';
+    if (this.config.mode === 'episode' || this.config.mode === 'infinite_tower' || useNovelDefeat) {
+      this.bossCutin = {
+        phase: 'defeat',
+        role: useNovelDefeat ? nq.role : 'ally',
+        name: useNovelDefeat
+          ? this.lang === 'ko'
+            ? nq.speakerKo
+            : nq.speakerEn
+          : this.lang === 'ko'
+            ? this.config.bossNameKo
+            : this.config.bossNameEn,
+        title: useNovelDefeat
+          ? this.lang === 'ko'
+            ? `EP ${nq.episode} · 승리 명대사`
+            : `EP ${nq.episode} · Victory Quote`
+          : this.lang === 'ko'
+            ? this.config.bossTitleKo
+            : this.config.bossTitleEn,
+        quote: useNovelDefeat
+          ? this.lang === 'ko'
+            ? nq.quoteKo
+            : nq.quoteEn
+          : this.lang === 'ko'
+            ? this.config.bossDefeatQuoteKo
+            : this.config.bossDefeatQuoteEn,
+        cutoutUrl: useNovelDefeat ? nq.portraitUrl : this.config.bossCutoutUrl,
+        episode: nq?.episode,
+      };
+      this.bossCutinTimer = 2.8;
+    } else {
+      this.victorySummary = payload;
+    }
+    this.emitHud();
+  }
+
+  private updateVictoryVisuals(dt: number): void {
+    this.elapsedSec += dt;
+
+    let zWrite = 0;
+    for (let i = 0; i < this.zones.length; i++) {
+      const z = this.zones[i];
+      z.life -= dt;
+      if (z.life > 0) this.zones[zWrite++] = z;
+    }
+    this.zones.length = zWrite;
+
+    let eWrite = 0;
+    for (let i = 0; i < this.effects.length; i++) {
+      const ef = this.effects[i];
+      ef.life -= dt;
+      if (ef.life > 0) this.effects[eWrite++] = ef;
+    }
+    this.effects.length = eWrite;
+
+    let ptWrite = 0;
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life > 0) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        this.particles[ptWrite++] = p;
+      }
+    }
+    this.particles.length = ptWrite;
+
+    let fWrite = 0;
+    for (let i = 0; i < this.floatingNums.length; i++) {
+      const f = this.floatingNums[i];
+      f.life -= dt;
+      if (f.life > 0) {
+        f.y -= 32 * dt;
+        this.floatingNums[fWrite++] = f;
+      }
+    }
+    this.floatingNums.length = fWrite;
+
+    if (this.victoryClearDelay > 0) {
+      this.victoryClearDelay = Math.max(0, this.victoryClearDelay - dt);
+      if (this.victoryClearDelay <= 0 && !this.bossCutin && !this.victorySummary) {
+        this.openVictoryCutinOrSummary();
+      }
+    }
+  }
+
   private loop = (nowMs: number): void => {
     const rawFrameMs = nowMs - this.lastFrameMs;
     const dt = Math.min(0.05, Math.max(0.001, rawFrameMs / 1000));
@@ -786,6 +890,10 @@ export class QuestArenaEngine {
     if (this.status === 'running' && !this.levelUpChoices) {
       this.evaluatePerfTier(nowMs, rawFrameMs);
       this.update(dt, Date.now());
+    } else if (this.status === 'victory') {
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
+      this.updateVictoryVisuals(dt);
     } else {
       this.shakeTime = 0;
       this.shakeIntensity = 0;
@@ -798,7 +906,15 @@ export class QuestArenaEngine {
       this.emitHud();
     }
 
-    if (this.status === 'running' || (this.status === 'victory' && Boolean(this.bossCutin))) {
+    if (
+      this.status === 'running' ||
+      (this.status === 'victory' &&
+        (this.victoryClearDelay > 0 ||
+          Boolean(this.bossCutin) ||
+          this.particles.length > 0 ||
+          this.effects.length > 0 ||
+          this.floatingNums.length > 0))
+    ) {
       this.rafId = requestAnimationFrame(this.loop);
     }
   };
@@ -1087,12 +1203,12 @@ export class QuestArenaEngine {
       }
     }
 
-    // Update Orbiting Starlight Blades passive contact damage (Spatial Hash Grid)
+    // Update Orbiting Starlight Orbs passive contact damage (Spatial Hash Grid)
     const orbitLv = this.activeSkills['skill_star_slash'] || 0;
     if (orbitLv > 0) {
-      const bladeCount = Math.min(5, 2 + Math.floor(orbitLv / 2));
-      const orbitR = 78;
-      const bladeDmg = Math.round(stats.attackPower * (0.42 + orbitLv * 0.09));
+      const bladeCount = Math.min(5, 1 + Math.floor((orbitLv + 1) / 2));
+      const orbitR = 68 + Math.min(22, (orbitLv - 1) * 3);
+      const bladeDmg = Math.round(stats.attackPower * (0.46 + orbitLv * 0.1));
       for (let b = 0; b < bladeCount; b++) {
         const ang = this.orbitAngle + (b * Math.PI * 2) / bladeCount;
         const bx = this.playerX + Math.cos(ang) * orbitR;
@@ -1411,8 +1527,10 @@ export class QuestArenaEngine {
     if (sk.pattern === 'wind_volley') {
       const target = this.findNearestMob();
       const baseAng = target ? Math.atan2(target.y - this.playerY, target.x - this.playerX) : 0;
-      for (let i = -2; i <= 2; i++) {
-        const ang = baseAng + i * 0.18;
+      const projCount = Math.min(5, 1 + Math.floor(lv / 2));
+      const half = (projCount - 1) / 2;
+      for (let i = 0; i < projCount; i++) {
+        const ang = baseAng + (i - half) * 0.18;
         this.projectiles.push({
           x: this.playerX,
           y: this.playerY,
@@ -1426,61 +1544,74 @@ export class QuestArenaEngine {
           shape: 'arrow',
         });
       }
-      this.spawnParticles(this.playerX, this.playerY, sk.color, 10);
-    } else if (sk.pattern === 'flame_meteor') {
-      const target = this.findNearestMob() || { x: this.playerX + 80, y: this.playerY };
-      this.zones.push({ x: target.x, y: target.y, radius: sk.baseRadius, kind: 'meteor_crater', life: 1.8, maxLife: 1.8 });
-      this.spawnParticles(target.x, target.y, '#fb923c', 16);
-      if (sk.id === 'skill_ember_wave') {
-        for (let k = 0; k < 8; k++) {
-          const ang = (k * Math.PI * 2) / 8 + this.orbitAngle * 0.5;
-          this.projectiles.push({
-            x: this.playerX,
-            y: this.playerY,
-            vx: Math.cos(ang) * 320,
-            vy: Math.sin(ang) * 320,
-            dmg: Math.max(8, Math.round(dmg * 0.45)),
-            radius: 10,
-            color: '#fb923c',
-            life: 0.72,
-            pierce: 2,
-            shape: 'flame',
-          });
-        }
+      this.spawnParticles(this.playerX, this.playerY, sk.color, 8);
+    } else if (sk.pattern === 'ember_wave') {
+      const orbCount = lv >= 7 ? 8 : lv >= 4 ? 6 : 4;
+      const waveRadius = Math.min(145, sk.baseRadius + (lv - 1) * 8);
+      for (let k = 0; k < orbCount; k++) {
+        const ang = (k * Math.PI * 2) / orbCount + this.orbitAngle * 0.5;
+        this.projectiles.push({
+          x: this.playerX,
+          y: this.playerY,
+          vx: Math.cos(ang) * 310,
+          vy: Math.sin(ang) * 310,
+          dmg: Math.max(8, Math.round(dmg * 0.52)),
+          radius: 10,
+          color: '#fb923c',
+          life: 0.72,
+          pierce: 2,
+          shape: 'flame',
+        });
       }
-      const near = this.queryMobsInRadius(target.x, target.y, sk.baseRadius + 40, this.queryBuf);
-      for (let i = 0; i < near.length; i++) {
-        const m = near[i];
-        if (m.hp <= 0) continue;
-        const dx = m.x - target.x;
-        const dy = m.y - target.y;
-        const r = sk.baseRadius + m.radius;
-        if (dx * dx + dy * dy <= r * r) {
-          this.damageMob(m, Math.round(dmg * 1.3), stats, now);
+      this.zones.push({ x: this.playerX, y: this.playerY, radius: waveRadius, kind: 'meteor_crater', life: 0.9, maxLife: 0.9 });
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: waveRadius, color: sk.color, life: 0.35, maxLife: 0.35, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, '#fb923c', 12);
+    } else if (sk.pattern === 'flame_meteor') {
+      const meteorRadius = Math.min(132, sk.baseRadius + (lv - 1) * 9);
+      const impactCount = lv >= 6 ? 2 : 1;
+      for (let mIdx = 0; mIdx < impactCount; mIdx++) {
+        const target =
+          mIdx === 0
+            ? this.findNearestMob() || { x: this.playerX + 80, y: this.playerY }
+            : { x: this.playerX - 75, y: this.playerY + 55 };
+        this.zones.push({ x: target.x, y: target.y, radius: meteorRadius, kind: 'meteor_crater', life: 1.6, maxLife: 1.6 });
+        this.spawnParticles(target.x, target.y, '#fb923c', 14);
+        const near = this.queryMobsInRadius(target.x, target.y, meteorRadius + 40, this.queryBuf);
+        for (let i = 0; i < near.length; i++) {
+          const m = near[i];
+          if (m.hp <= 0) continue;
+          const dx = m.x - target.x;
+          const dy = m.y - target.y;
+          const r = meteorRadius + m.radius;
+          if (dx * dx + dy * dy <= r * r) {
+            this.damageMob(m, Math.round(dmg * 1.25), stats, now);
+          }
         }
       }
     } else if (sk.pattern === 'frost_nova') {
-      this.zones.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, kind: 'frost_nova', life: 1.3, maxLife: 1.3 });
-      this.spawnParticles(this.playerX, this.playerY, '#38bdf8', 14);
-      const near = this.queryMobsInRadius(this.playerX, this.playerY, sk.baseRadius + 40, this.queryBuf);
+      const novaRadius = Math.min(158, sk.baseRadius + (lv - 1) * 10);
+      this.zones.push({ x: this.playerX, y: this.playerY, radius: novaRadius, kind: 'frost_nova', life: 1.3, maxLife: 1.3 });
+      this.spawnParticles(this.playerX, this.playerY, '#38bdf8', 12);
+      const near = this.queryMobsInRadius(this.playerX, this.playerY, novaRadius + 40, this.queryBuf);
       for (let i = 0; i < near.length; i++) {
         const m = near[i];
         if (m.hp <= 0) continue;
         const dx = m.x - this.playerX;
         const dy = m.y - this.playerY;
-        const r = sk.baseRadius + m.radius;
+        const r = novaRadius + m.radius;
         if (dx * dx + dy * dy <= r * r) {
           m.chillUntil = now + 2600;
           this.damageMob(m, dmg, stats, now);
         }
       }
     } else if (sk.pattern === 'star_beam') {
+      const beamLen = Math.min(320, sk.baseRadius + (lv - 1) * 20);
       const target = this.findNearestMob();
       const ang = target ? Math.atan2(target.y - this.playerY, target.x - this.playerX) : 0;
       const cosA = Math.cos(ang);
       const sinA = Math.sin(ang);
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, color: sk.color, life: 0.32, maxLife: 0.32, kind: 'beam', angle: ang });
-      const near = this.queryMobsInRadius(this.playerX, this.playerY, sk.baseRadius + 48, this.queryBuf);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: beamLen, color: sk.color, life: 0.32, maxLife: 0.32, kind: 'beam', angle: ang });
+      const near = this.queryMobsInRadius(this.playerX, this.playerY, beamLen + 48, this.queryBuf);
       for (let i = 0; i < near.length; i++) {
         const m = near[i];
         if (m.hp <= 0) continue;
@@ -1488,7 +1619,7 @@ export class QuestArenaEngine {
         const dy = m.y - this.playerY;
         const proj = dx * cosA + dy * sinA;
         const perp = Math.abs(-dx * sinA + dy * cosA);
-        if (proj >= -10 && proj <= sk.baseRadius && perp <= m.radius + 26) {
+        if (proj >= -10 && proj <= beamLen && perp <= m.radius + 26) {
           this.damageMob(m, Math.round(dmg * 1.15), stats, now);
         }
       }
@@ -1497,7 +1628,8 @@ export class QuestArenaEngine {
       const pts: Array<{ x: number; y: number }> = [{ x: this.playerX, y: this.playerY }];
       let curX = this.playerX;
       let curY = this.playerY;
-      for (let hop = 0; hop < 4; hop++) {
+      const maxHops = Math.min(5, 2 + Math.floor((lv - 1) / 2));
+      for (let hop = 0; hop < maxHops; hop++) {
         let best: ArenaMob | null = null;
         let bestDSq = 220 * 220;
         const near = this.queryMobsInRadius(curX, curY, 220, this.queryBuf);
@@ -1524,17 +1656,18 @@ export class QuestArenaEngine {
         this.effects.push({ x: this.playerX, y: this.playerY, radius: 0, color: '#60a5fa', life: 0.25, maxLife: 0.25, kind: 'lightning', points: pts });
       }
     } else {
+      const shockRadius = Math.min(142, sk.baseRadius + (lv - 1) * 9);
       const zoneKind = sk.pattern === 'orbit_blades' ? 'star_circle' : 'abyss_vortex';
-      this.zones.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, kind: zoneKind, life: 0.9, maxLife: 0.9 });
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, color: sk.color, life: 0.35, maxLife: 0.35, kind: 'ring' });
-      this.spawnParticles(this.playerX, this.playerY, sk.color, 12);
-      const near = this.queryMobsInRadius(this.playerX, this.playerY, sk.baseRadius + 40, this.queryBuf);
+      this.zones.push({ x: this.playerX, y: this.playerY, radius: shockRadius, kind: zoneKind, life: 0.85, maxLife: 0.85 });
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: shockRadius, color: sk.color, life: 0.35, maxLife: 0.35, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, sk.color, 10);
+      const near = this.queryMobsInRadius(this.playerX, this.playerY, shockRadius + 40, this.queryBuf);
       for (let i = 0; i < near.length; i++) {
         const m = near[i];
         if (m.hp <= 0) continue;
         const dx = m.x - this.playerX;
         const dy = m.y - this.playerY;
-        const r = sk.baseRadius + m.radius;
+        const r = shockRadius + m.radius;
         if (dx * dx + dy * dy <= r * r) {
           this.damageMob(m, dmg, stats, now);
         }
@@ -1605,12 +1738,44 @@ export class QuestArenaEngine {
     if (mob.isBoss) {
       this.shakeTime = 0;
       this.shakeIntensity = 0;
+      this.bossCutin = null;
+      this.bossCutinTimer = 0;
       this.goldEarned += Math.round(120 * this.config.goldMult);
       const bossEq = rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind);
       this.itemsEarned.push(bossEq);
       const rId = rollRuneDrop(true);
       if (rId) this.runesEarned[rId] += 1;
       this.xpEarned += Math.round(80 * this.config.goldMult);
+
+      for (let i = 0; i < this.mobs.length; i++) {
+        const rem = this.mobs[i];
+        if (rem.hp <= 0) continue;
+        this.spawnParticles(rem.x, rem.y, rem.isBoss ? '#fde047' : '#bae6fd', rem.isBoss ? 18 : 5);
+        if (!rem.isBoss) {
+          this.effects.push({
+            x: rem.x,
+            y: rem.y,
+            radius: 28,
+            color: '#7dd3fc',
+            life: 0.35,
+            maxLife: 0.35,
+            kind: 'ring',
+          });
+        }
+      }
+      this.mobs.length = 0;
+      this.rebuildMobGrid();
+      this.projectiles = this.projectiles.filter((p) => !p.fromEnemy);
+      this.zones = this.zones.filter((z) => z.kind !== 'boss_telegraph');
+      this.effects.push({
+        x: mob.x,
+        y: mob.y,
+        radius: 140,
+        color: '#fde047',
+        life: 0.55,
+        maxLife: 0.55,
+        kind: 'ring',
+      });
 
       this.status = 'victory';
       this.audio.play('achievement');
@@ -1634,40 +1799,7 @@ export class QuestArenaEngine {
         timeBonusSec: Math.round(this.timeRemainingSec),
       };
       this.pendingVictoryPayload = payload;
-      const nq = this.config.novelQuote;
-      const useNovelDefeat = nq?.trigger === 'boss_defeat';
-      if (this.config.mode === 'episode' || this.config.mode === 'infinite_tower' || useNovelDefeat) {
-        this.bossCutin = {
-          phase: 'defeat',
-          role: useNovelDefeat ? nq.role : 'ally',
-          name: useNovelDefeat
-            ? this.lang === 'ko'
-              ? nq.speakerKo
-              : nq.speakerEn
-            : this.lang === 'ko'
-              ? this.config.bossNameKo
-              : this.config.bossNameEn,
-          title: useNovelDefeat
-            ? this.lang === 'ko'
-              ? `EP ${nq.episode} · 승리 명대사`
-              : `EP ${nq.episode} · Victory Quote`
-            : this.lang === 'ko'
-              ? this.config.bossTitleKo
-              : this.config.bossTitleEn,
-          quote: useNovelDefeat
-            ? this.lang === 'ko'
-              ? nq.quoteKo
-              : nq.quoteEn
-            : this.lang === 'ko'
-              ? this.config.bossDefeatQuoteKo
-              : this.config.bossDefeatQuoteEn,
-          cutoutUrl: useNovelDefeat ? nq.portraitUrl : this.config.bossCutoutUrl,
-          episode: nq?.episode,
-        };
-        this.bossCutinTimer = 2.8;
-      } else {
-        this.victorySummary = payload;
-      }
+      this.victoryClearDelay = 0.55;
       this.emitHud();
       return;
     }
@@ -1830,8 +1962,15 @@ export class QuestArenaEngine {
     if (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level += 1;
-      this.xpToNext = Math.round(40 * Math.pow(this.level, 1.35));
-      const choices = pickLevelUpSkillChoices(this.activeSkills, this.passiveSkills, 3);
+      this.arenaRunLevel += 1;
+      this.xpToNext = Math.round(35 * Math.pow(this.arenaRunLevel, 1.28));
+      const choices = pickLevelUpSkillChoices(
+        this.activeSkills,
+        this.passiveSkills,
+        3,
+        this.arenaRunLevel,
+        this.config.episode,
+      );
       if (choices.length > 0) {
         this.levelUpChoices = choices;
         this.audio.play('achievement');
@@ -2439,8 +2578,8 @@ export class QuestArenaEngine {
     // 6. Blunt & Soft Starlight Guardian Orbs with Smooth Rounded Trails
     const orbitLv = this.activeSkills['skill_star_slash'] || 0;
     if (orbitLv > 0) {
-      const bladeCount = Math.min(5, 2 + Math.floor(orbitLv / 2));
-      const orbitR = 78;
+      const bladeCount = Math.min(5, 1 + Math.floor((orbitLv + 1) / 2));
+      const orbitR = 68 + Math.min(22, (orbitLv - 1) * 3);
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
