@@ -229,7 +229,7 @@ export class QuestArenaEngine {
   private elapsedSec = 0;
   private shakeTime = 0;
   private shakeIntensity = 0;
-  private zoom = 1.2;
+  private zoom = 1.1;
 
   private mobs: ArenaMob[] = [];
   private projectiles: ArenaProjectile[] = [];

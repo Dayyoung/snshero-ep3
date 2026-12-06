@@ -3684,3 +3684,12 @@
   - `/tower` 미사용 검증: `0`건 (`src/tower/`, `tower.html` 미수정).
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 3112`): 데스크톱(`1280×800 ko`) 오픈월드 기본 줌 `2.7` · 타워모드 기본 줌 `1.2` · 휠 줌(`1.49` / `0.95`) · EP 1 보스 `bossMaxHp: 1061` 및 AUTO 10초 클리어(`HP=116`), 모바일(`390×844 en`) 오픈월드 `2.22` · 타워모드 `1.2`, 콘솔/페이지/HTTP 에러 `0`건.
+
+---
+## [2026-12-07 07:40 KST] 초기 확대 배율 중간값(1.1×) 조정
+- **1. 기본 확대 배율 조정 ([arenaEngine.ts](src/quest/arenaEngine.ts), [QuestArenaOverlay.tsx](src/quest/components/QuestArenaOverlay.tsx), [QuestApp.tsx](src/quest/QuestApp.tsx))**:
+  - 타워모드 기본 줌: `1.2 → 1.1` (원래 `1.0`과 `1.2`의 중간값).
+  - 오픈월드 `computeDefaultZoom()`: 모바일 `2.22 → 2.05`, 데스크톱 `2.70 → 2.48` (`1.85 / 2.25`와 `2.22 / 2.70`의 중간값).
+- **2. 검증 및 커밋**:
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - `/tower` 미사용 검증: `0`건.

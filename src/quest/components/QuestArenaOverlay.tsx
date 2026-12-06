@@ -248,7 +248,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
       <FloatingJoystick
         disabled={Boolean(choices)}
-        getZoom={() => engineRef.current?.getZoom() ?? 1.2}
+        getZoom={() => engineRef.current?.getZoom() ?? 1.1}
         onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
         onTap={() => {}}
         onZoomChange={(nextZoom) => engineRef.current?.setZoom(nextZoom)}

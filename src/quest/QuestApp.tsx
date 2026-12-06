@@ -56,8 +56,8 @@ import type { ArenaLaunchRequest, HudSnapshot, MobKind, QuestLang, TimeOfDayPhas
 const QUEST_BACKDROP = "bg-[#201b2a] bg-[url('/quest-assets/webtoon/ui/title-backdrop.webp')] bg-cover bg-center bg-no-repeat";
 
 function computeDefaultZoom(): number {
-  if (typeof window === 'undefined') return 2.4;
-  return window.innerWidth <= 500 ? 2.22 : 2.7;
+  if (typeof window === 'undefined') return 2.2;
+  return window.innerWidth <= 500 ? 2.05 : 2.48;
 }
 
 export const QuestApp: React.FC = () => {
