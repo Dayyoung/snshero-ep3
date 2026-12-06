@@ -3658,3 +3658,15 @@
   - `/tower` 미사용 검증: `0`건 (`src/tower/`, `tower.html` 미수정).
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 3110`, `1280×800 ko`): 필드 소탕전(16초 자연 카운트다운) 및 EP 1(22초 자연 카운트다운) 모두 스킵 없이 `1s → 0s (보스 출현!) → 보스 처치 (타워 클리어!) → 전리품 요약 모달` 풀 사이클 통과, `등장까지 0s` 및 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-07 00:14 KST] `/quest` 타워모드 영구 스킬 연계 · 에피소드별 티어 해금 · 필드 소탕전 무팝업 쾌속 전투 개편
+- **1. 영구 스킬 빌드 연계 & 필드 소탕전 무팝업 · 판당 팝업 상한 ([arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - 매 타워 진입 시 `skill_star_slash: 1` 및 `Lv.1`로 초기화하던 로직을 폐지하고 `saveSnapshot.activeSkills` / `saveSnapshot.passiveSkills` / `saveSnapshot.level`을 그대로 이어받아 싸우도록 개편.
+  - `gainArenaXp()`에서 **필드 소탕전(`field_skirmish`)**은 스킬 선택 팝업을 띄우지 않고 현재 연계된 스킬로 쾌속 전투를 진행하며, 에피소드 보스전·무한의 탑에서도 한 판당 최대 `2회`(`skillPicksThisRun < 2`)까지만 스킬 선택 모달을 열어 전투 흐름이 끊기지 않도록 개선.
+- **2. 에피소드 진행도 기반 티어 해금 ([rpgData.ts](src/quest/rpgData.ts))**:
+  - `QUEST_ACTIVE_SKILLS` 8종을 `EP 1+`(초급 3종), `EP 4+`(중급 2종: `skill_frost_seal`, `skill_thunder_chain`), `EP 10+`(고급 광역 3종: `skill_ember_wave`, `skill_star_beam`, `skill_ignis_meteor`)로 순차 해금되도록 `pickLevelUpSkillChoices()`를 정비.
+- **3. 검증 및 커밋**:
+  - `/tower` 미사용 검증: `0`건 (`src/tower/`, `tower.html` 미수정).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 3111`, `1280×800 ko`): 필드 소탕전 8초 AUTO 중 스킬 모달 `0`건, EP 1에서 습득한 `skill_celia_gale: 1`이 EP 2 진입 시 그대로 연계(`level: 2`), EP 1에서 Tier 2/3 미노출·EP 10에서 `skill_frost_seal` / `skill_ember_wave` 해금 확인, 콘솔/페이지 에러 `0`건.

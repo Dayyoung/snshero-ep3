@@ -278,6 +278,7 @@ export class QuestArenaEngine {
   private bossSpawned = false;
   private bossAliveSec = 0;
   private arenaRunLevel = 1;
+  private skillPicksThisRun = 0;
   private victoryClearDelay = 0;
   private status: 'running' | 'victory' | 'defeat' = 'running';
   private levelUpChoices: ChoiceOption[] | null = null;
@@ -323,14 +324,19 @@ export class QuestArenaEngine {
     this.onVictory = params.onVictory;
     this.onDefeat = params.onDefeat;
 
-    // Run-based /tower skill progression: start every tower run with 1 starter Tier-1 skill at Lv.1
-    this.activeSkills = { skill_star_slash: 1 };
-    this.passiveSkills = {};
-    this.saveSnapshot.passiveSkills = {};
-    this.level = 1;
-    this.arenaRunLevel = 1;
+    // Persistent skill carryover + Episode-tiered unlocking (no Lv.1 reset every battle)
+    const savedActive =
+      this.saveSnapshot.activeSkills && Object.keys(this.saveSnapshot.activeSkills).length > 0
+        ? { ...this.saveSnapshot.activeSkills }
+        : { skill_star_slash: 1 };
+    this.activeSkills = savedActive;
+    this.passiveSkills = { ...(this.saveSnapshot.passiveSkills || {}) };
+    this.saveSnapshot.activeSkills = { ...this.activeSkills };
+    this.saveSnapshot.passiveSkills = { ...this.passiveSkills };
+    this.level = Math.max(1, this.saveSnapshot.level || 1);
+    this.arenaRunLevel = this.level;
     this.xp = 0;
-    this.xpToNext = 55;
+    this.xpToNext = Math.min(550, Math.round(90 * Math.pow(this.level, 1.22)));
     this.hpPotions = this.saveSnapshot.hpPotions ?? 3;
     this.mpPotions = this.saveSnapshot.mpPotions ?? 3;
 
@@ -1976,7 +1982,24 @@ export class QuestArenaEngine {
       this.xp -= this.xpToNext;
       this.level += 1;
       this.arenaRunLevel += 1;
-      this.xpToNext = Math.round(55 * Math.pow(this.arenaRunLevel, 1.38));
+      this.xpToNext = Math.min(550, Math.round(90 * Math.pow(this.level, 1.22)));
+      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.12));
+      this.mp = Math.min(this.maxMp, this.mp + 15);
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 34,
+        text: `LEVEL UP! Lv.${this.level}`,
+        color: '#fde047',
+        life: 1.0,
+        isCrit: true,
+      });
+
+      // Field skirmishes run uninterrupted with carried-over skills; story/tower limit skill popups to 2 per run
+      if (this.config.mode === 'field_skirmish' || this.skillPicksThisRun >= 2) {
+        this.emitHud();
+        return;
+      }
+
       const choices = pickLevelUpSkillChoices(
         this.activeSkills,
         this.passiveSkills,
@@ -1985,6 +2008,7 @@ export class QuestArenaEngine {
         this.config.episode,
       );
       if (choices.length > 0) {
+        this.skillPicksThisRun += 1;
         this.levelUpChoices = choices;
         this.audio.play('achievement');
         this.emitHud();

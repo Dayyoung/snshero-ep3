@@ -1141,7 +1141,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     iconUrl: '/quest-assets/arena/icon_skill_frost_seal.webp',
     tier: 2,
     minArenaLevel: 3,
-    minEpisode: 2,
+    minEpisode: 4,
     pattern: 'frost_nova',
   },
   {
@@ -1160,7 +1160,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     iconUrl: '/quest-assets/arena/icon_skill_thunder_chain.webp',
     tier: 2,
     minArenaLevel: 3,
-    minEpisode: 2,
+    minEpisode: 4,
     pattern: 'thunder_chain',
   },
   {
@@ -1179,7 +1179,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     iconUrl: '/quest-assets/arena/icon_skill_ember_wave.webp',
     tier: 3,
     minArenaLevel: 5,
-    minEpisode: 4,
+    minEpisode: 10,
     pattern: 'ember_wave',
   },
   {
@@ -1198,7 +1198,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     iconUrl: '/quest-assets/arena/icon_skill_star_beam.webp',
     tier: 3,
     minArenaLevel: 5,
-    minEpisode: 4,
+    minEpisode: 10,
     pattern: 'star_beam',
   },
   {
@@ -1217,7 +1217,7 @@ export const QUEST_ACTIVE_SKILLS: QuestActiveSkillDef[] = [
     iconUrl: '/quest-assets/arena/icon_skill_ignis_meteor.webp',
     tier: 3,
     minArenaLevel: 5,
-    minEpisode: 4,
+    minEpisode: 10,
     pattern: 'flame_meteor',
   },
 ];
@@ -1316,7 +1316,7 @@ export function pickLevelUpSkillChoices(
   activeSkills: Record<string, number>,
   passiveSkills: Record<string, number>,
   count = 3,
-  arenaLevel = 1,
+  _arenaLevel = 1,
   episode = 1,
 ): ChoiceOption[] {
   const pool: Array<{ opt: ChoiceOption; priority: number }> = [];
@@ -1324,11 +1324,7 @@ export function pickLevelUpSkillChoices(
   for (const sk of QUEST_ACTIVE_SKILLS) {
     const lv = activeSkills[sk.id] || 0;
     if (lv >= sk.maxLevel) continue;
-    if (lv === 0) {
-      if (sk.tier === 3 && arenaLevel < 4) continue;
-      if (sk.tier === 2 && arenaLevel < 2) continue;
-      if (arenaLevel < sk.minArenaLevel && episode < sk.minEpisode + 3) continue;
-    }
+    if (lv === 0 && episode < sk.minEpisode) continue;
     const nextLv = lv + 1;
     const tierBadgeKo = sk.tier === 3 ? '고급 광역' : sk.tier === 2 ? '중급' : '초급';
     const tierBadgeEn = sk.tier === 3 ? 'TIER 3' : sk.tier === 2 ? 'TIER 2' : 'TIER 1';
