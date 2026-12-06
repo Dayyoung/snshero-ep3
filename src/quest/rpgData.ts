@@ -1367,14 +1367,14 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   const reincBonus = Math.max(0, save.reincarnation || 0);
 
   const stats: ComputedHeroStats = {
-    maxHp: hero.baseStats.maxHp + lvBonus * 14 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
+    maxHp: hero.baseStats.maxHp + lvBonus * 8 + reincBonus * 45 + (save.blessings?.bonusMaxHp || 0),
     maxMp: hero.baseStats.maxMp + lvBonus * 4,
-    attackPower: hero.baseStats.attackPower + lvBonus * 3 + reincBonus * 10,
+    attackPower: hero.baseStats.attackPower + lvBonus * 1.8 + reincBonus * 10,
     attackSpeed: hero.baseStats.attackSpeed + (save.blessings?.atkSpeedBonus || 0) * 0.15,
     critChance: hero.baseStats.critChance,
     critDamage: hero.baseStats.critDamage,
     moveSpeed: hero.baseStats.moveSpeed + (save.blessings?.moveSpeedBonus || 0),
-    armor: hero.baseStats.armor + Math.floor(lvBonus * 0.8),
+    armor: hero.baseStats.armor + Math.floor(lvBonus * 0.45),
     hpRegen: hero.baseStats.hpRegen,
     mpRegen: hero.baseStats.mpRegen,
     goldGain: 0,
@@ -1389,16 +1389,16 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
     stats[key] += val;
   };
 
-  // Hero Class Traits
+  // Hero Class Traits (Town Progression Core)
   for (const trait of hero.traits) {
     const lv = save.heroTraits?.[trait.id] || 0;
-    if (lv > 0) applyStat(trait.stat, trait.valuePerLevel * lv);
+    if (lv > 0) applyStat(trait.stat, trait.valuePerLevel * lv * 1.5);
   }
 
-  // Elwin Altar Upgrades
+  // Elwin Altar Upgrades (Town Progression Core)
   for (const alt of ELWIN_ALTAR_UPGRADES) {
     const lv = save.altarLevels?.[alt.id] || 0;
-    if (lv > 0) applyStat(alt.stat, alt.valuePerLevel * lv);
+    if (lv > 0) applyStat(alt.stat, alt.valuePerLevel * lv * 1.65);
   }
 
   // Passive Skills
@@ -1422,7 +1422,7 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
   for (const slot of EQUIP_SLOTS) {
     const item = equipped[slot];
     if (!item) continue;
-    const enhMult = 1 + (item.enhanceLevel || 0) * 0.12;
+    const enhMult = 1 + (item.enhanceLevel || 0) * 0.25;
     applyStat(item.baseStat.stat, item.baseStat.value * enhMult);
     for (const af of item.affixes) {
       applyStat(af.stat, af.value);
@@ -1535,8 +1535,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   );
   if (mobKinds.length === 0) mobKinds.push('goblin', 'skeleton');
 
-  const hpCurve = Math.pow(1.135, safeEp - 1) * (1 + reincarnation * 1.15);
-  const dmgCurve = Math.pow(1.105, safeEp - 1) * (1 + reincarnation * 0.85);
+  const hpCurve = Math.pow(1.22, safeEp - 1) * (1 + reincarnation * 1.45);
+  const dmgCurve = Math.pow(1.175, safeEp - 1) * (1 + reincarnation * 1.05);
   const durationSec = Math.min(44, 22 + Math.floor((safeEp - 1) * 0.55));
   const theme = ZONE_ARENA_THEMES[stage.zone] || ZONE_ARENA_THEMES.village;
   const novelQuote = getEpisodeArenaQuote(safeEp);
@@ -1548,10 +1548,10 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     titleKo: `EP ${safeEp} · ${stage.npc.nameKo} 결전 아레나`,
     titleEn: `EP ${safeEp} · ${stage.npc.nameEn} Arena`,
     durationSec,
-    mobHpBase: Math.round(42 * hpCurve),
-    mobDmgBase: Math.round(13 * dmgCurve),
-    mobSpeedBase: Math.min(162, 88 + safeEp * 1.6),
-    spawnIntervalSec: Math.max(0.26, 0.64 - safeEp * 0.01),
+    mobHpBase: Math.round(62 * hpCurve),
+    mobDmgBase: Math.round(20 * dmgCurve),
+    mobSpeedBase: Math.min(200, 104 + safeEp * 2.2),
+    spawnIntervalSec: Math.max(0.22, 0.56 - safeEp * 0.009),
     bossNameKo: bossSpec.nameKo || `제${safeEp}화 수호자`,
     bossNameEn: bossSpec.nameEn || `EP ${safeEp} Guardian`,
     bossTitleKo: bossSpec.bossTitleKo || '스토리 보스',
@@ -1574,8 +1574,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
         : stage.victoryMentEn || 'Ugh… I yield. Your starlight blade is the real deal!',
     bossCutoutUrl: bossSpec.bossCutoutUrl || stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
-    bossHp: Math.round(780 * hpCurve * (bossSpec.hpMult || 1)),
-    bossDmg: Math.round(22 * dmgCurve),
+    bossHp: Math.round(1250 * hpCurve * (bossSpec.hpMult || 1)),
+    bossDmg: Math.round(36 * dmgCurve),
     dropLevel: Math.max(1, safeEp + reincarnation * 10),
     goldMult: 1 + (safeEp - 1) * 0.18 + reincarnation * 0.5,
     theme,
@@ -1638,8 +1638,8 @@ export function getFieldSkirmishArenaConfig(params: {
   const kind: MobKind = params.mobKind || 'goblin';
   const mobLabel = MOB_LABELS[kind] || MOB_LABELS.goblin;
   const isElite = Boolean(params.isElite);
-  const hpCurve = Math.pow(1.12, refEp - 1) * (1 + reinc * 0.95);
-  const dmgCurve = Math.pow(1.095, refEp - 1) * (1 + reinc * 0.75);
+  const hpCurve = Math.pow(1.19, refEp - 1) * (1 + reinc * 1.2);
+  const dmgCurve = Math.pow(1.15, refEp - 1) * (1 + reinc * 0.9);
   const theme = ZONE_ARENA_THEMES[stage.zone as ZoneId] || ZONE_ARENA_THEMES.village;
 
   const bossNameKo = params.mobNameKo || (isElite ? `정예 ${mobLabel.ko}` : `우두머리 ${mobLabel.ko}`);
@@ -1653,10 +1653,10 @@ export function getFieldSkirmishArenaConfig(params: {
     titleKo: isElite ? `필드 정예 소탕전 · ${bossNameKo}` : `필드 타워 소탕전 · ${mobLabel.ko} 무리`,
     titleEn: isElite ? `Field Elite Skirmish · ${bossNameEn}` : `Field Tower Skirmish · ${mobLabel.en} Pack`,
     durationSec: isElite ? 22 : 16,
-    mobHpBase: Math.round(34 * hpCurve),
-    mobDmgBase: Math.round(11 * dmgCurve),
-    mobSpeedBase: Math.min(152, 82 + refEp * 1.3),
-    spawnIntervalSec: Math.max(0.28, 0.58 - refEp * 0.008),
+    mobHpBase: Math.round(48 * hpCurve),
+    mobDmgBase: Math.round(16 * dmgCurve),
+    mobSpeedBase: Math.min(180, 96 + refEp * 1.8),
+    spawnIntervalSec: Math.max(0.24, 0.54 - refEp * 0.008),
     bossNameKo,
     bossNameEn,
     bossTitleKo: isElite ? '대륙 정예 우두머리' : '필드 무리 대장',
@@ -1667,8 +1667,8 @@ export function getFieldSkirmishArenaConfig(params: {
     bossDefeatQuoteEn: 'Skirmish cleared! Claim your loot and return to the open world.',
     bossCutoutUrl: stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
     bossSpriteId: kind,
-    bossHp: Math.round((isElite ? 620 : 380) * hpCurve),
-    bossDmg: Math.round((isElite ? 20 : 15) * dmgCurve),
+    bossHp: Math.round((isElite ? 920 : 580) * hpCurve),
+    bossDmg: Math.round((isElite ? 30 : 23) * dmgCurve),
     dropLevel: Math.max(1, refEp + reinc * 8),
     goldMult: (isElite ? 1.4 : 0.9) * (1 + (refEp - 1) * 0.12 + reinc * 0.4),
     theme,

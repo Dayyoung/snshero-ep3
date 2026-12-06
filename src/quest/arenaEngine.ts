@@ -276,6 +276,7 @@ export class QuestArenaEngine {
   private spawnTimer = 0;
   private surgeTimer = 11.5;
   private bossSpawned = false;
+  private bossAliveSec = 0;
   private status: 'running' | 'victory' | 'defeat' = 'running';
   private levelUpChoices: ChoiceOption[] | null = null;
   private bossCutin: ArenaBossCutin | null = null;
@@ -690,14 +691,19 @@ export class QuestArenaEngine {
         mobCount: this.mobs.length,
         particleCount: this.particles.length,
         dropCount: this.drops.length,
+        shakeTime: this.shakeTime,
+        shakeIntensity: this.shakeIntensity,
       };
     }
     this.onHudUpdate(this.getHudState());
   }
 
-  private triggerShake(intensity: number, duration = 0.2): void {
-    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
-    this.shakeTime = Math.max(this.shakeTime, duration);
+  private triggerShake(intensity: number, duration = 0.1): void {
+    if (this.status !== 'running') return;
+    const cappedIntensity = Math.min(2.0, Math.max(0, intensity));
+    const cappedDuration = Math.min(0.12, Math.max(0, duration));
+    this.shakeIntensity = Math.max(this.shakeIntensity, cappedIntensity);
+    this.shakeTime = Math.max(this.shakeTime, cappedDuration);
   }
 
   private getMaxParticles(): number {
@@ -780,6 +786,9 @@ export class QuestArenaEngine {
     if (this.status === 'running' && !this.levelUpChoices) {
       this.evaluatePerfTier(nowMs, rawFrameMs);
       this.update(dt, Date.now());
+    } else {
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
     }
     this.render(Date.now());
 
@@ -878,7 +887,7 @@ export class QuestArenaEngine {
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
     this.mp = Math.min(this.maxMp, this.mp + stats.mpRegen * dt);
-    this.hp = Math.min(this.maxHp, this.hp + stats.hpRegen * 0.5 * dt);
+    this.hp = Math.min(this.maxHp, this.hp + stats.hpRegen * 0.18 * dt);
     this.orbitAngle += dt * 4.2;
 
     // Movement (Keyboard / Joystick / Smart AUTO AI)
@@ -985,7 +994,6 @@ export class QuestArenaEngine {
           const ang = (i * Math.PI * 2) / count + (Math.random() - 0.5) * 0.16;
           this.spawnWaveMob(320 + (i % 2) * 45, ang);
         }
-        this.triggerShake(4, 0.22);
         this.floatingNums.push({
           x: this.playerX,
           y: this.playerY - 64,
@@ -1184,23 +1192,26 @@ export class QuestArenaEngine {
       }
 
       if (mob.isBoss) {
+        this.bossAliveSec += dt;
+        const enrageMult = 1 + Math.max(0, this.bossAliveSec - 20) * 0.04;
+        mob.speed = this.config.mobSpeedBase * 0.95 * Math.min(1.8, enrageMult);
         mob.bossAttackTimer -= dt;
         mob.bossTelegraphTimer -= dt;
         if (mob.bossAttackTimer <= 0) {
-          mob.bossAttackTimer = 2.0;
+          mob.bossAttackTimer = 1.65;
           mob.atkUntil = now + 260;
-          const count = 10;
+          const count = 12;
           for (let j = 0; j < count; j++) {
             const ang = (j / count) * Math.PI * 2 + this.orbitAngle;
             this.projectiles.push({
               x: mob.x,
               y: mob.y,
-              vx: Math.cos(ang) * 230,
-              vy: Math.sin(ang) * 230,
-              dmg: Math.round(mob.dmg * 0.85),
+              vx: Math.cos(ang) * 245,
+              vy: Math.sin(ang) * 245,
+              dmg: Math.round(mob.dmg * 0.95 * enrageMult),
               radius: 9,
               color: '#f43f5e',
-              life: 2.2,
+              life: 2.3,
               pierce: 1,
               fromEnemy: true,
               shape: 'boss_shard',
@@ -1208,15 +1219,15 @@ export class QuestArenaEngine {
           }
         }
         if (mob.bossTelegraphTimer <= 0) {
-          mob.bossTelegraphTimer = 3.5;
+          mob.bossTelegraphTimer = 2.75;
           this.zones.push({
             x: this.playerX,
             y: this.playerY,
-            radius: 86,
+            radius: 98,
             kind: 'boss_telegraph',
-            life: 1.25,
-            maxLife: 1.25,
-            dmg: Math.round(mob.dmg * 1.65),
+            life: 1.2,
+            maxLife: 1.2,
+            dmg: Math.round(mob.dmg * 1.95 * enrageMult),
           });
         }
       }
@@ -1234,7 +1245,7 @@ export class QuestArenaEngine {
       z.life -= dt;
       if (z.kind === 'boss_telegraph' && z.life <= 0.12 && !z.detonated) {
         z.detonated = true;
-        this.triggerShake(6, 0.25);
+        this.triggerShake(1.8, 0.1);
         this.spawnParticles(z.x, z.y, '#ef4444', 18);
         if (this.invincibleTimer <= 0) {
           const zdx = this.playerX - z.x;
@@ -1414,7 +1425,6 @@ export class QuestArenaEngine {
     } else if (sk.pattern === 'flame_meteor') {
       const target = this.findNearestMob() || { x: this.playerX + 80, y: this.playerY };
       this.zones.push({ x: target.x, y: target.y, radius: sk.baseRadius, kind: 'meteor_crater', life: 1.8, maxLife: 1.8 });
-      this.triggerShake(7, 0.28);
       this.spawnParticles(target.x, target.y, '#fb923c', 16);
       if (sk.id === 'skill_ember_wave') {
         for (let k = 0; k < 8; k++) {
@@ -1465,7 +1475,6 @@ export class QuestArenaEngine {
       const cosA = Math.cos(ang);
       const sinA = Math.sin(ang);
       this.effects.push({ x: this.playerX, y: this.playerY, radius: sk.baseRadius, color: sk.color, life: 0.32, maxLife: 0.32, kind: 'beam', angle: ang });
-      this.triggerShake(4, 0.16);
       const near = this.queryMobsInRadius(this.playerX, this.playerY, sk.baseRadius + 48, this.queryBuf);
       for (let i = 0; i < near.length; i++) {
         const m = near[i];
@@ -1539,12 +1548,11 @@ export class QuestArenaEngine {
     const dmg = Math.max(1, Math.round(rawDmg * (isCrit ? stats.critDamage / 100 : 1)));
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
-    if (isCrit) {
-      this.triggerShake(3, 0.12);
-    }
     this.spawnParticles(mob.x, mob.y, isCrit ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
     if (stats.lifesteal > 0) {
-      this.hp = Math.min(this.maxHp, this.hp + Math.max(1, Math.round((dmg * stats.lifesteal) / 100)));
+      const stealCap = Math.max(1, Math.round(this.maxHp * 0.02));
+      const stealHeal = Math.min(stealCap, Math.max(1, Math.round((dmg * stats.lifesteal) / 100)));
+      this.hp = Math.min(this.maxHp, this.hp + stealHeal);
     }
     this.pushFloatingNum({
       x: mob.x + (Math.random() - 0.5) * 16,
@@ -1590,7 +1598,8 @@ export class QuestArenaEngine {
     this.spawnParticles(mob.x, mob.y, '#fb7185', mob.isBoss ? 28 : 8);
 
     if (mob.isBoss) {
-      this.triggerShake(10, 0.4);
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
       this.goldEarned += Math.round(120 * this.config.goldMult);
       const bossEq = rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind);
       this.itemsEarned.push(bossEq);
@@ -1827,14 +1836,16 @@ export class QuestArenaEngine {
   }
 
   private applyDamageToPlayer(rawDmg: number, armor: number): void {
-    const mitigated = Math.max(1, Math.round(rawDmg * (100 / (100 + armor * 2))));
+    const mitigated = Math.max(2, Math.round(rawDmg * (100 / (100 + armor * 1.5))));
     this.hp = Math.max(0, this.hp - mitigated);
-    this.invincibleTimer = 0.45;
-    this.triggerShake(5, 0.2);
+    this.invincibleTimer = 0.24;
+    this.triggerShake(1.6, 0.09);
     this.audio.play('hurt');
     this.pushFloatingNum({ x: this.playerX, y: this.playerY - 26, text: `-${mitigated}`, color: '#ef4444', life: 0.75 });
     if (this.hp <= 0) {
       this.status = 'defeat';
+      this.shakeTime = 0;
+      this.shakeIntensity = 0;
       this.emitHud();
       this.onDefeat(this.maxHp);
     }
@@ -1844,10 +1855,10 @@ export class QuestArenaEngine {
     const ang = customAngle ?? Math.random() * Math.PI * 2;
     const dist = customDist ?? (340 + Math.random() * 140);
     const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'goblin';
-    const elapsedHpScale = 1 + this.elapsedSec / 55;
-    const elapsedDmgScale = 1 + this.elapsedSec / 90;
-    const isElite = !this.bossSpawned && this.elapsedSec > 4 && Math.random() < 0.06;
-    const isRanged = (this.config.episode >= 2 || isElite) && Math.random() < 0.18;
+    const elapsedHpScale = 1 + this.elapsedSec / 45;
+    const elapsedDmgScale = 1 + this.elapsedSec / 60;
+    const isElite = !this.bossSpawned && this.elapsedSec > 3 && Math.random() < 0.09;
+    const isRanged = (this.config.episode >= 2 || isElite) && Math.random() < 0.24;
     const hp = Math.round(this.config.mobHpBase * elapsedHpScale * (isElite ? 4.2 : 1));
     const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * (isElite ? 1.55 : 1));
     this.mobs.push({
@@ -1878,8 +1889,9 @@ export class QuestArenaEngine {
 
   private spawnBoss(): void {
     this.bossSpawned = true;
+    this.bossAliveSec = 0;
     this.audio.play('firefox');
-    this.triggerShake(8, 0.35);
+    this.triggerShake(2.0, 0.12);
     const nq = this.config.novelQuote;
     const useNovelIntro = nq?.trigger === 'boss_intro';
     this.bossCutin = {
@@ -2322,19 +2334,11 @@ export class QuestArenaEngine {
         if (xpStamp) ctx.drawImage(xpStamp, dr.x - 12, dr.y - 15 + bob, 24, 24);
         ctx.fillStyle = '#0284c7';
         ctx.beginPath();
-        ctx.moveTo(dr.x, dr.y - 10 + bob);
-        ctx.lineTo(dr.x + 5.5, dr.y - 3 + bob);
-        ctx.lineTo(dr.x, dr.y + 3.5 + bob);
-        ctx.lineTo(dr.x - 5.5, dr.y - 3 + bob);
-        ctx.closePath();
+        ctx.arc(dr.x, dr.y - 3 + bob, 5.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#bae6fd';
         ctx.beginPath();
-        ctx.moveTo(dr.x, dr.y - 10 + bob);
-        ctx.lineTo(dr.x + 2.6, dr.y - 3 + bob);
-        ctx.lineTo(dr.x, dr.y + 1 + bob);
-        ctx.lineTo(dr.x - 3.6, dr.y - 3 + bob);
-        ctx.closePath();
+        ctx.arc(dr.x - 1.2, dr.y - 4.4 + bob, 2.3, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -2426,14 +2430,16 @@ export class QuestArenaEngine {
       }
     }
 
-    // 6. Sleek Starlight Crescent Orbiting Blades with Luminous Motion Trails
+    // 6. Blunt & Soft Starlight Guardian Orbs with Smooth Rounded Trails
     const orbitLv = this.activeSkills['skill_star_slash'] || 0;
     if (orbitLv > 0) {
       const bladeCount = Math.min(5, 2 + Math.floor(orbitLv / 2));
       const orbitR = 78;
       ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(125, 211, 252, 0.14)';
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(this.playerX, this.playerY, orbitR, 0, Math.PI * 2);
       ctx.stroke();
@@ -2445,9 +2451,9 @@ export class QuestArenaEngine {
         for (let seg = segCount; seg >= 1; seg--) {
           const aStart = ang - seg * 0.11;
           const aEnd = aStart + 0.12;
-          ctx.strokeStyle = seg <= 2 ? 'rgba(253, 224, 71, 0.52)' : 'rgba(56, 189, 248, 0.34)';
-          ctx.globalAlpha = (1 - seg / (segCount + 1)) * 0.65;
-          ctx.lineWidth = Math.max(1.5, (segCount + 1 - seg) * 1.15);
+          ctx.strokeStyle = seg <= 2 ? 'rgba(253, 224, 71, 0.45)' : 'rgba(56, 189, 248, 0.30)';
+          ctx.globalAlpha = (1 - seg / (segCount + 1)) * 0.6;
+          ctx.lineWidth = Math.max(3, (segCount + 1 - seg) * 1.45);
           ctx.beginPath();
           ctx.arc(this.playerX, this.playerY, orbitR, aStart, aEnd);
           ctx.stroke();
@@ -2455,30 +2461,23 @@ export class QuestArenaEngine {
         ctx.globalAlpha = 1;
         const bx = this.playerX + Math.cos(ang) * orbitR;
         const by = this.playerY + Math.sin(ang) * orbitR;
-        ctx.save();
-        ctx.translate(bx, by);
-        ctx.rotate(ang + Math.PI / 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
+        ctx.beginPath();
+        ctx.arc(bx, by, 12.5, 0, Math.PI * 2);
+        ctx.fill();
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.moveTo(0, -16);
-        ctx.quadraticCurveTo(9, -2, 2, 13);
-        ctx.quadraticCurveTo(0, 4, -5, 9);
-        ctx.quadraticCurveTo(-3, -4, 0, -16);
-        ctx.closePath();
+        ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#fef9c3';
         ctx.beginPath();
-        ctx.moveTo(0, -14);
-        ctx.quadraticCurveTo(6, -2, 1.5, 10);
-        ctx.quadraticCurveTo(1, 1, -2, 5);
-        ctx.closePath();
+        ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
       }
       ctx.restore();
     }
 
-    // 7. Slash Arcs, Beams, Chain Lightning & Rings (Zero-Gradient + Culled)
+    // 7. Rounded Slash Arcs, Capsule Beams, Soft Lightning & Rings (Zero-Gradient + Culled)
     for (let i = 0; i < this.effects.length; i++) {
       const ef = this.effects[i];
       if (ef.x + ef.radius < viewMinX || ef.x - ef.radius > viewMaxX || ef.y + ef.radius < viewMinY || ef.y - ef.radius > viewMaxY) {
@@ -2486,31 +2485,41 @@ export class QuestArenaEngine {
       }
       const alpha = Math.max(0, ef.life / ef.maxLife);
       ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       if (useAdditive) ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = alpha;
       if (ef.kind === 'slash' && ef.angle !== undefined) {
         ctx.strokeStyle = ef.color;
-        ctx.lineWidth = 8 * alpha + 2;
+        ctx.lineWidth = 10 * alpha + 3;
         ctx.beginPath();
-        ctx.arc(ef.x, ef.y, ef.radius, ef.angle - 0.85, ef.angle + 0.85);
+        ctx.arc(ef.x, ef.y, ef.radius, ef.angle - 0.8, ef.angle + 0.8);
         ctx.stroke();
       } else if (ef.kind === 'beam' && ef.angle !== undefined) {
         ctx.translate(ef.x, ef.y);
         ctx.rotate(ef.angle);
         ctx.globalAlpha = alpha * 0.45;
-        ctx.fillStyle = ef.color;
-        ctx.fillRect(0, -14 * alpha, ef.radius, 28 * alpha);
-        ctx.globalAlpha = alpha * 0.9;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, -5 * alpha, ef.radius * 0.88, 10 * alpha);
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = Math.max(6, 26 * alpha);
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(Math.max(12, ef.radius - 8), 0);
+        ctx.stroke();
+        ctx.globalAlpha = alpha * 0.88;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(3, 10 * alpha);
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(Math.max(12, ef.radius * 0.88), 0);
+        ctx.stroke();
       } else if (ef.kind === 'lightning' && ef.points && ef.points.length > 1) {
         ctx.strokeStyle = '#93c5fd';
-        ctx.lineWidth = 3.5;
+        ctx.lineWidth = 4.5;
         ctx.beginPath();
         ctx.moveTo(ef.points[0].x, ef.points[0].y);
         for (let k = 1; k < ef.points.length; k++) {
-          const midX = (ef.points[k - 1].x + ef.points[k].x) / 2 + (Math.random() - 0.5) * 18;
-          const midY = (ef.points[k - 1].y + ef.points[k].y) / 2 + (Math.random() - 0.5) * 18;
+          const midX = (ef.points[k - 1].x + ef.points[k].x) / 2 + (Math.random() - 0.5) * 8;
+          const midY = (ef.points[k - 1].y + ef.points[k].y) / 2 + (Math.random() - 0.5) * 8;
           ctx.lineTo(midX, midY);
           ctx.lineTo(ef.points[k].x, ef.points[k].y);
         }
@@ -2520,7 +2529,7 @@ export class QuestArenaEngine {
         const rStamp = this.getGlowStamp(ef.color, 0.24);
         if (rStamp) ctx.drawImage(rStamp, ef.x - rCur, ef.y - rCur, rCur * 2, rCur * 2);
         ctx.strokeStyle = ef.color;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.5;
         for (let s = 0; s < 6; s++) {
           const a0 = this.elapsedSec * 2.2 + (s * Math.PI * 2) / 6;
           ctx.beginPath();
@@ -2528,7 +2537,7 @@ export class QuestArenaEngine {
           ctx.stroke();
         }
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(ef.x, ef.y, rCur * 0.72, 0, Math.PI * 2);
         ctx.stroke();
@@ -2536,7 +2545,7 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
-    // 8. Stylized Directional & Radial Projectiles (Zero-Gradient + Culled)
+    // 8. Blunt & Rounded Energy Orb / Capsule Projectiles (Zero-Gradient + Culled)
     for (let i = 0; i < this.projectiles.length; i++) {
       const p = this.projectiles[i];
       if (p.x < viewMinX || p.x > viewMaxX || p.y < viewMinY || p.y > viewMaxY) continue;
@@ -2547,84 +2556,75 @@ export class QuestArenaEngine {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(ang);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       if (useAdditive) ctx.globalCompositeOperation = 'lighter';
 
       if (shape === 'arrow') {
+        ctx.globalAlpha = 0.55;
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 2.4 * scale;
+        ctx.lineWidth = 5.5 * scale;
         ctx.beginPath();
-        ctx.moveTo(-24 * scale, 0);
-        ctx.lineTo(10 * scale, 0);
+        ctx.moveTo(-16 * scale, 0);
+        ctx.lineTo(2 * scale, 0);
         ctx.stroke();
+        ctx.globalAlpha = 1;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.moveTo(-18 * scale, 0);
-        ctx.lineTo(-26 * scale, -5 * scale);
-        ctx.lineTo(-22 * scale, 0);
-        ctx.lineTo(-26 * scale, 5 * scale);
-        ctx.closePath();
+        ctx.arc(4 * scale, 0, 6 * scale, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ecfdf5';
         ctx.beginPath();
-        ctx.moveTo(15 * scale, 0);
-        ctx.lineTo(3 * scale, -5.5 * scale);
-        ctx.lineTo(6 * scale, 0);
-        ctx.lineTo(3 * scale, 5.5 * scale);
-        ctx.closePath();
+        ctx.arc(5 * scale, 0, 2.8 * scale, 0, Math.PI * 2);
         ctx.fill();
       } else if (shape === 'flame') {
+        ctx.globalAlpha = 0.5;
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 9 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-14 * scale, 0);
+        ctx.lineTo(2 * scale, 0);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
         ctx.fillStyle = '#ea580c';
         ctx.beginPath();
-        ctx.moveTo(15 * scale, 0);
-        ctx.quadraticCurveTo(0, -8 * scale, -24 * scale, -2 * scale);
-        ctx.lineTo(-16 * scale, 0);
-        ctx.lineTo(-24 * scale, 2 * scale);
-        ctx.quadraticCurveTo(0, 8 * scale, 15 * scale, 0);
-        ctx.closePath();
+        ctx.arc(2 * scale, 0, 8.2 * scale, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.moveTo(12 * scale, 0);
-        ctx.lineTo(-2 * scale, -3.5 * scale);
-        ctx.lineTo(-8 * scale, 0);
-        ctx.lineTo(-2 * scale, 3.5 * scale);
-        ctx.closePath();
+        ctx.arc(3 * scale, 0, 4.4 * scale, 0, Math.PI * 2);
         ctx.fill();
       } else if (shape === 'boss_shard') {
+        ctx.globalAlpha = 0.45;
         ctx.fillStyle = '#be123c';
         ctx.beginPath();
-        ctx.moveTo(15 * scale, 0);
-        ctx.lineTo(-3 * scale, -7 * scale);
-        ctx.lineTo(-15 * scale, -2.5 * scale);
-        ctx.lineTo(-9 * scale, 0);
-        ctx.lineTo(-15 * scale, 2.5 * scale);
-        ctx.lineTo(-3 * scale, 7 * scale);
-        ctx.closePath();
+        ctx.arc(0, 0, 10.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(0, 0, 7.6 * scale, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#fda4af';
         ctx.beginPath();
-        ctx.moveTo(11 * scale, 0);
-        ctx.lineTo(0, -2.5 * scale);
-        ctx.lineTo(-4 * scale, 0);
-        ctx.lineTo(0, 2.5 * scale);
-        ctx.closePath();
+        ctx.arc(0, 0, 3.6 * scale, 0, Math.PI * 2);
         ctx.fill();
       } else {
+        ctx.globalAlpha = 0.5;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 7 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-12 * scale, 0);
+        ctx.lineTo(4 * scale, 0);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.moveTo(15 * scale, 0);
-        ctx.lineTo(-2 * scale, -6 * scale);
-        ctx.lineTo(-22 * scale, 0);
-        ctx.lineTo(-2 * scale, 6 * scale);
-        ctx.closePath();
+        ctx.arc(4 * scale, 0, 6.2 * scale, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.moveTo(12 * scale, 0);
-        ctx.lineTo(0, -2.4 * scale);
-        ctx.lineTo(-8 * scale, 0);
-        ctx.lineTo(0, 2.4 * scale);
-        ctx.closePath();
+        ctx.arc(4.5 * scale, 0, 2.8 * scale, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

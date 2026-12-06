@@ -548,9 +548,6 @@ export class BrowserQuestEngine {
           ? `${heroDisplayName} 레벨 업! Lv.${this.save.level}`
           : `${heroDisplayName} Level Up! Lv.${this.save.level}`,
       );
-      if (this.worldMode === 'field' && !this.activeChoice && !this.pendingArenaRequest) {
-        this.openSkillChoice();
-      }
     }
   }
 
@@ -4330,9 +4327,6 @@ export class BrowserQuestEngine {
               ? `웨이브 ${nextWave + 1}/${this.currentStageDef.waves.length} 시작!`
               : `Wave ${nextWave + 1}/${this.currentStageDef.waves.length}!`,
           );
-          if (killedByLocalPlayer && this.save.totalKills > 0 && this.save.totalKills % 5 === 0 && !this.activeChoice) {
-            this.openBlessingChoice();
-          }
         } else {
           const strings = getQuestStrings(this.lang);
           const defeatQuote = this.getBossDefeatQuote(this.currentStageDef);
@@ -4355,8 +4349,6 @@ export class BrowserQuestEngine {
           this.pushBubble(victim.id, defeatQuote, now, 2400);
           this.emitHud();
         }
-      } else if (killedByLocalPlayer && this.save.totalKills > 0 && this.save.totalKills % 5 === 0 && !this.activeChoice) {
-        this.openBlessingChoice();
       }
       this.persistSave(true);
     }

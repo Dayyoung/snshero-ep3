@@ -3602,3 +3602,21 @@
   - `/tower` 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/`): `0`건 (`src/tower/`, `tower.html` 미수정).
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 3105`): 데스크톱(`1280×800 ko`) EP 1 `opening`·EP 5 `intro`·EP 38 `climax`·EP 3 `defeat` → 전리품 요약 모달 전환 확인, 모바일(`390×844 en`) EP 31 영문 컷인 한글 미노출·`QuestBottomHud` 비중첩(`bottom: 748 < hudTop: 759`)·터치 타깃 `44px` 확인, 콘솔/페이지/HTTP 에러 `0`건.
+
+---
+## [2026-12-06 20:30 KST] 일반 필드 축복 팝업 제거 · 타워 흔들림 자제 · 뭉뚝한 스킬 비주얼 · 마을 업그레이드 필수 난이도 개편
+- **1. 일반 필드 축복/스킬 팝업 제거 ([engine.ts](src/quest/engine.ts))**:
+  - 일반 필드 레벨업 시 `openSkillChoice()` 자동 호출 및 5킬 달성 시 `openBlessingChoice()` 자동 호출 2곳을 모두 제거해, 스킬 선택 모달(`arena-levelup-modal`)이 오직 타워모드에서만 표시되도록 정리.
+- **2. 타워모드 화면 흔들림 대폭 자제 & 보스 처치 후 완전 정지 ([arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - `triggerShake()`를 최대 `intensity <= 2.0`, `duration <= 0.12s`로 제한하고 치명타·적 습격·일반 스킬의 불필요한 흔들림을 제거.
+  - 보스 처치 시(`mob.isBoss`) 및 `status !== 'running'` 상태에서 `shakeTime = 0; shakeIntensity = 0;`을 강제해 보스 처치 후 종료 연출이 흔들리지 않도록 수정.
+- **3. 뭉뚝하고 부드러운 스킬·투사체 비주얼 개편 ([arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - 회전 칼날(`skill_star_slash`)을 날카로운 초승달 칼날 다각형 대신 둥근 별빛 보호 구체(`arc` 3중 오브)로 교체.
+  - 투사체(`arrow`, `flame`, `boss_shard`, `lance`), 광선(`beam`), 번개(`lightning`), XP 드랍을 뾰족한 다각형·화살촉 대신 둥근 에너지 구체/캡슐 및 `lineCap = 'round'`로 부드럽게 재구현.
+- **4. 자동전투 포함 난이도 상향 & 마을 업그레이드 필수화 ([rpgData.ts](src/quest/rpgData.ts), [arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - `computeHeroTotalStats()`에서 순수 레벨업 자동 성장치(`maxHp +14→+8`, `atk +3→+1.8`, `armor +0.8→+0.45`)를 낮추고, 마을 업그레이드(영웅 특성 `×1.5`, 엘윈 제단 `×1.65`, 장비 강화 `+12%→+25%`)의 비중을 대폭 강화.
+  - 에피소드·소탕전 난이도 곡선(`hpCurve = 1.22^(ep-1)`, `dmgCurve = 1.175^(ep-1)`), 피격 무적 시간 축소(`0.45s→0.24s`), 1타 흡혈 상한(`maxHp 2%`), 보스 12발 탄막/광역 장판(2.75s)·20초 광폭화(`enrageMult`)를 적용해 마을 업그레이드 없이는 AUTO로 EP 40까지 무사 통과할 수 없도록 조정.
+- **5. 검증 및 커밋**:
+  - `/tower` 미사용 검증: `0`건 (`src/tower/`, `tower.html` 미수정).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 3106`): 일반 필드 클리어 후 축복 팝업 `0`건, 타워모드 스킬 선택 모달 정상, 보스 처치 후 `shakeTime: 0, shakeIntensity: 0`, EP 10 무업그레이드 AUTO `HP 180 → 0 (defeat)` 확인, 모바일(`390×844`) `arena-levelup-modal` 뷰포트 정상, 콘솔/페이지/HTTP 에러 `0`건.
