@@ -624,10 +624,13 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 <div className="relative overflow-hidden rounded border-2 border-[#231e19] bg-[#111827] p-1">
                   <svg
                     viewBox={`0 0 ${hud.mapWidth || 324} ${hud.mapHeight || 164}`}
-                    className="block h-auto w-full select-none"
+                    className="block h-auto w-full select-none bg-[#0b253c]"
                     data-testid="quest-world-map-svg"
                   >
                     <defs>
+                      <pattern id="quest-ocean-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+                        <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(125, 211, 252, 0.08)" strokeWidth="0.5" />
+                      </pattern>
                       <marker
                         id="quest-arrow-head"
                         viewBox="0 0 10 10"
@@ -640,6 +643,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                         <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
                       </marker>
                     </defs>
+                    <rect width={hud.mapWidth || 324} height={hud.mapHeight || 164} fill="url(#quest-ocean-grid)" />
 
                     {/* 40 Sequential Stage Regions (8x5 S-curve Continent) */}
                     {hud.worldRegions.map((reg) => {

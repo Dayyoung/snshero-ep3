@@ -20,6 +20,7 @@ import {
   getTimeOfDayLighting,
   getTimeOfDayPhase,
   isShipNavigableTile,
+  isWaterTile,
   pickNextWeather,
 } from './openWorldData';
 import {
@@ -680,6 +681,11 @@ export class BrowserQuestEngine {
         const name = this.lang === 'ko' ? reg.nameKo : reg.nameEn;
         this.showToast(name);
       }
+    }
+    if (this.activeVehicle !== 'none' && this.isIndoorTile(this.player.gridX, this.player.gridY)) {
+      this.activeVehicle = 'none';
+      this.player.vehicle = 'none';
+      this.broadcastSelfState(true);
     }
   }
 
@@ -3350,6 +3356,64 @@ export class BrowserQuestEngine {
     return null;
   }
 
+  private isIndoorTile(x: number, y: number): boolean {
+    if (this.worldMode === 'tavern_interior') return true;
+    if (this.worldMode !== 'field') return false;
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
+    const cellKey = String(y * this.width + x);
+    if (this.assets.world.palaceCells && this.assets.world.palaceCells[cellKey]) {
+      return true;
+    }
+    const reg = this.getRegionAt(x, y);
+    return (
+      reg.biomeTheme === 'red_palace' ||
+      reg.biomeTheme === 'black_citadel' ||
+      reg.biomeTheme === 'lava_prison' ||
+      reg.biomeTheme === 'dragon_cavern' ||
+      reg.zone === 'cave'
+    );
+  }
+
+  private hasAdjacentWaterTile(x: number, y: number): boolean {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [2, 0],
+      [-2, 0],
+      [0, 2],
+      [0, -2],
+    ]) {
+      if (isWaterTile(this.assets.world, x + dx, y + dy)) return true;
+    }
+    return false;
+  }
+
+  private getAvailableVehicles(): Record<Exclude<VehicleKind, 'none'>, boolean> {
+    if (this.worldMode !== 'field') {
+      return { horse: false, carriage: false, ship: false, paraglider: false };
+    }
+    const px = this.player.gridX;
+    const py = this.player.gridY;
+    const indoor = this.isIndoorTile(px, py);
+    return {
+      horse: !indoor && (this.activeVehicle === 'horse' || this.isLandWalkable(px, py)),
+      carriage:
+        this.activeVehicle === 'carriage' ||
+        (!indoor &&
+          WORLD_VEHICLE_SPOTS.some((s) => s.kind === 'carriage' && manhattan(s.x, s.y, px, py) <= 3)),
+      ship:
+        this.activeVehicle === 'ship' ||
+        WORLD_VEHICLE_SPOTS.some((s) => s.kind === 'ship' && manhattan(s.x, s.y, px, py) <= 3) ||
+        this.hasAdjacentWaterTile(px, py),
+      paraglider:
+        this.activeVehicle === 'paraglider' ||
+        (!indoor &&
+          WORLD_VEHICLE_SPOTS.some((s) => s.kind === 'paraglider' && manhattan(s.x, s.y, px, py) <= 3)),
+    };
+  }
+
   public toggleVehicle(kind: Exclude<VehicleKind, 'none'>): void {
     if (!this.started) this.startGame();
     if (this.activeVehicle === kind) {
@@ -3388,24 +3452,54 @@ export class BrowserQuestEngine {
       return;
     }
 
+    const avail = this.getAvailableVehicles();
+    if (!avail[kind]) {
+      const denyMap: Record<Exclude<VehicleKind, 'none'>, [string, string]> = {
+        horse: [
+          '실내나 바다 위에서는 말을 탈 수 없습니다.',
+          'Cannot mount a Horse indoors or over water.',
+        ],
+        carriage: [
+          '마차는 지정된 마차 정류장 근처에서만 탑승할 수 있습니다!',
+          'Carriages can only be boarded at designated Carriage Stations!',
+        ],
+        ship: [
+          '배는 항구 선착장이나 해안가에서만 승선할 수 있습니다!',
+          'Ships can only be boarded at a Harbor Pier or coastline!',
+        ],
+        paraglider: [
+          '패러글라이딩은 절벽·망루 활공 발사대 근처에서만 이륙할 수 있습니다!',
+          'Paragliders can only launch from designated Cliff Launch Pads!',
+        ],
+      };
+      this.showToast(this.lang === 'ko' ? denyMap[kind][0] : denyMap[kind][1]);
+      this.emitHud();
+      return;
+    }
+
     if (kind === 'ship') {
-      const shipSpot =
-        spot ||
-        WORLD_VEHICLE_SPOTS.filter((s) => s.kind === 'ship').sort(
-          (a, b) =>
-            manhattan(a.x, a.y, this.player.gridX, this.player.gridY) -
-            manhattan(b.x, b.y, this.player.gridX, this.player.gridY),
-        )[0];
-      const onWaterOrNearPier =
-        isShipNavigableTile(this.assets.world, this.collisionGrid, this.player.gridX, this.player.gridY) ||
-        (shipSpot && manhattan(shipSpot.x, shipSpot.y, this.player.gridX, this.player.gridY) <= 5);
-      if (!onWaterOrNearPier && shipSpot) {
-        this.player.gridX = shipSpot.x;
-        this.player.gridY = shipSpot.y;
-        this.player.x = shipSpot.x * TILE_SIZE;
-        this.player.y = shipSpot.y * TILE_SIZE;
-        this.resetTrailAroundPlayer();
-        this.centerCameraImmediate();
+      // Gently align ship onto adjacent water tile if standing right on harbor dock
+      if (!isWaterTile(this.assets.world, this.player.gridX, this.player.gridY)) {
+        for (const [dx, dy] of [
+          [0, 1],
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+          [0, 2],
+          [2, 0],
+          [-2, 0],
+        ]) {
+          const nx = this.player.gridX + dx;
+          const ny = this.player.gridY + dy;
+          if (isWaterTile(this.assets.world, nx, ny)) {
+            this.player.gridX = nx;
+            this.player.gridY = ny;
+            this.player.x = nx * TILE_SIZE;
+            this.player.y = ny * TILE_SIZE;
+            this.resetTrailAroundPlayer();
+            break;
+          }
+        }
       }
     } else if (prev === 'ship' && !this.isLandWalkable(this.player.gridX, this.player.gridY)) {
       const safe = this.findNearestLandTile(this.player.gridX, this.player.gridY);
@@ -3416,14 +3510,15 @@ export class BrowserQuestEngine {
       this.resetTrailAroundPlayer();
     }
 
+    void spot;
     this.activeVehicle = kind;
     this.player.vehicle = kind;
     this.player.path = [];
     this.audio.playPlink(kind === 'paraglider' ? 'celia_gust' : 'gate_open', 0.45);
     const labelMap: Record<Exclude<VehicleKind, 'none'>, [string, string]> = {
       horse: ['적갈기 군마에 탑승했습니다! (육상 고속 이동)', 'Mounted Crimson-Mane Horse! (Fast land speed)'],
-      carriage: ['엘윈 길드 마차에 탑승했습니다! (동료 호송)', 'Boarded Elwin Convoy Carriage!'],
-      ship: ['별빛 범선으로 출항했습니다! (해상 항해 가능)', 'Set sail on Starlight Ship! (Ocean navigation)'],
+      carriage: ['엘윈 길드 마차에 탑승했습니다!', 'Boarded Elwin Convoy Carriage!'],
+      ship: ['별빛 범선으로 출항했습니다! (해상 항해)', 'Set sail on Starlight Ship! (Ocean navigation)'],
       paraglider: [
         this.weather === 'wind'
           ? '패러글라이더 활공! 바람 날씨로 활공 가속 적용!'
@@ -3603,6 +3698,24 @@ export class BrowserQuestEngine {
     this.save.totalDamageTaken += Math.max(0, Math.round(hpLost));
     this.player.hp = 0;
     this.handleDeath(this.player, false, Date.now());
+  }
+
+  public retreatFromArena(): void {
+    this.pendingArenaRequest = null;
+    this.fieldEncounterCooldownUntil = Date.now() + 3500;
+    this.autoPlay = false;
+    this.player.path = [];
+    this.player.targetId = null;
+    if (this.arenaSuspended) {
+      this.setArenaSuspended(false);
+    }
+    this.showToast(
+      this.lang === 'ko'
+        ? '타워 전투를 중단하고 자동전투를 해제했습니다.'
+        : 'Exited Tower battle and disabled AUTO mode.',
+    );
+    this.persistSave(true);
+    this.emitHud();
   }
 
   // =========================================================================
@@ -6152,9 +6265,10 @@ export class BrowserQuestEngine {
     const h = this.viewportH;
     const tilePx = TILE_SIZE * this.zoom;
     const lighting = getTimeOfDayLighting(this.worldClockHour);
+    const isIndoor = this.isIndoorTile(this.player.gridX, this.player.gridY);
 
-    // 1. Time-of-day ambient color tint (Morning / Noon / Evening / Night)
-    if (lighting.tintAlpha > 0) {
+    // 1. Time-of-day ambient color tint (Outdoor only — indoor palaces keep warm interior lighting)
+    if (!isIndoor && lighting.tintAlpha > 0) {
       ctx.save();
       ctx.fillStyle = lighting.tintColor;
       ctx.fillRect(camX, camY, w, h);
@@ -6203,7 +6317,8 @@ export class BrowserQuestEngine {
       ctx.restore();
     }
 
-    // 3. Real-time Weather Particles (Rain / Wind / Snow — no debuff penalties; Wind boosts Paraglider!)
+    // 3. Real-time Weather Particles (OUTDOOR ONLY — never render rain/wind/snow inside indoor palaces or caves!)
+    if (isIndoor) return;
     const t = time > 0 ? time : now;
     if (this.weather === 'rain') {
       ctx.save();
@@ -6587,7 +6702,9 @@ export class BrowserQuestEngine {
     }
     const visibleActors: RenderableActor[] = [
       this.player,
-      ...this.companions.map((c) => ({ ...c, kind: 'companion' as const })),
+      ...(this.activeVehicle === 'none'
+        ? this.companions.map((c) => ({ ...c, kind: 'companion' as const }))
+        : []),
       ...visiblePeers,
       ...this.aiPlayers,
       ...this.npcs,
@@ -6810,30 +6927,53 @@ export class BrowserQuestEngine {
             ctx.translate(0, -liftPx);
           }
 
-          if (actorVehicle === 'horse' || actorVehicle === 'carriage' || actorVehicle === 'ship') {
-            const vImg = this.assets.images.get(`veh-${actorVehicle}`);
-            if (vImg) {
-              const vw = (actorVehicle === 'horse' ? 2.4 : 2.9) * tilePx;
-              const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
-              const bob =
-                actorVehicle === 'ship'
-                  ? Math.sin(sceneTime * 0.005) * (1.4 * this.zoom)
-                  : actor.animState === 'walk'
-                    ? Math.abs(Math.sin(sceneTime * 0.014)) * (1.8 * this.zoom)
-                    : 0;
-              ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.86 + bob, vw, vh);
-            }
+          const isMounted = actorVehicle !== 'none';
+          const vImg = isMounted ? this.assets.images.get(`veh-${actorVehicle}`) : undefined;
+          const vehBob =
+            actorVehicle === 'ship'
+              ? Math.sin(sceneTime * 0.005) * (1.4 * this.zoom)
+              : isMounted && actor.animState === 'walk'
+                ? Math.abs(Math.sin(sceneTime * 0.014)) * (1.6 * this.zoom)
+                : 0;
+
+          // Horse renders beneath the rider's clipped torso; Carriage/Ship/Paraglider render ABOVE/PRIORITY over rider
+          if (actorVehicle === 'horse' && vImg) {
+            const vw = 2.75 * tilePx;
+            const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+            ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.85 + vehBob, vw, vh);
           }
 
           if ('hitFlashUntil' in actor && actor.hitFlashUntil > now) {
             ctx.filter = 'brightness(2.2) saturate(1.4)';
           }
 
+          // When mounted, clip lower body/legs and lift upper torso cleanly into saddle/cabin/deck/harness
+          const riderSeatOffsetY =
+            actorVehicle === 'horse'
+              ? -tilePx * 0.28 + vehBob
+              : actorVehicle === 'carriage'
+                ? -tilePx * 0.42 + vehBob
+                : actorVehicle === 'ship'
+                  ? -tilePx * 0.48 + vehBob
+                  : actorVehicle === 'paraglider'
+                    ? -tilePx * 0.08
+                    : 0;
+
+          ctx.save();
+          if (isMounted) {
+            ctx.translate(0, riderSeatOffsetY);
+            const clipTop = foot - artH * 1.25;
+            const clipH = artH * 0.56;
+            ctx.beginPath();
+            ctx.rect(-tilePx * 1.6, clipTop, tilePx * 4.2, clipH);
+            ctx.clip();
+          }
+
           if (sheetImg && smeta) {
             let col = smeta.idleStart;
             let row = smeta.idleRow;
             if (sceneTime > 0) {
-              if (actor.animState === 'walk') {
+              if (!isMounted && actor.animState === 'walk') {
                 row = smeta.walkRow;
                 col = Math.floor(sceneTime / 120) % Math.max(1, smeta.walkFrames);
               } else if (actor.animState === 'atk') {
@@ -6860,7 +7000,7 @@ export class BrowserQuestEngine {
               drawSize,
             );
           } else if (img) {
-            const walk = sceneTime > 0 && actor.animState === 'walk';
+            const walk = !isMounted && sceneTime > 0 && actor.animState === 'walk';
             const attacking = actor.animState === 'atk';
             const phase = sceneTime / 66;
             const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.08 : 0;
@@ -6870,18 +7010,22 @@ export class BrowserQuestEngine {
             if (lean) ctx.rotate(lean);
             ctx.drawImage(img, -width / 2, -artH, width, artH);
           }
+          ctx.restore();
 
-          if (isGliding) {
-            const gImg = this.assets.images.get('veh-paraglider');
-            if (gImg) {
-              const gw = 2.8 * tilePx;
-              const gh = gw * (gImg.naturalHeight / Math.max(1, gImg.naturalWidth));
-              const sway = Math.sin(sceneTime * 0.004) * 0.06;
-              ctx.save();
-              ctx.rotate(sway);
-              ctx.drawImage(gImg, -gw / 2, -artH - gh * 0.68, gw, gh);
-              ctx.restore();
-            }
+          // Priority vehicle rendering ON TOP of clipped rider (Carriage / Ship / Paraglider)
+          if ((actorVehicle === 'carriage' || actorVehicle === 'ship') && vImg) {
+            const vw = (actorVehicle === 'ship' ? 3.2 : 3.1) * tilePx;
+            const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+            ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.84 + vehBob, vw, vh);
+          } else if (isGliding && vImg) {
+            const gw = 3.0 * tilePx;
+            const gh = gw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+            const sway = Math.sin(sceneTime * 0.004) * 0.06;
+            ctx.save();
+            ctx.translate(tilePx / 2, foot - artH * 0.72);
+            ctx.rotate(sway);
+            ctx.drawImage(vImg, -gw / 2, -gh * 0.75, gw, gh);
+            ctx.restore();
           }
           ctx.restore();
 
@@ -8466,6 +8610,8 @@ export class BrowserQuestEngine {
       pendingArenaRequest: this.pendingArenaRequest,
       activeVehicle: this.activeVehicle,
       nearVehicleSpot: this.getNearVehicleSpot(),
+      availableVehicles: this.getAvailableVehicles(),
+      isIndoor: this.isIndoorTile(this.player.gridX, this.player.gridY),
       timeOfDay: getTimeOfDayPhase(this.worldClockHour),
       worldClockHour: Number(this.worldClockHour.toFixed(2)),
       weather: this.weather,
@@ -8585,6 +8731,8 @@ export class BrowserQuestEngine {
       collectedRelics: [...this.save.collectedRelics],
       highestUnlockedStage: this.save.highestUnlockedStage,
       activeVehicle: this.activeVehicle,
+      availableVehicles: this.getAvailableVehicles(),
+      isIndoor: this.isIndoorTile(this.player.gridX, this.player.gridY),
       timeOfDay: getTimeOfDayPhase(this.worldClockHour),
       worldClockHour: Number(this.worldClockHour.toFixed(2)),
       weather: this.weather,

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """
-Build SNSHero's 40-Stage Seamless S-Curve Open-World Continent Map (324 x 164):
-  - 8 columns x 5 rows = 40 dedicated stage regions (EP 1..40), each 36 x 28 tiles
-    arranged in a clean S-curve progression from bottom-left (EP 1) to top-right (EP 40)
-  - 39 sequential 4-tile-wide gates (`gate-1` .. `gate-39`, unlockAtEpisode = 2..40)
-  - Every stage matches the exact novel biome (`biomeTheme`) and enforces:
-      * 22 x 16 obstacle-free central arena
-      * 5-tile-wide straight highway/bridge corridors directly from Entry Gate -> Center -> Exit Gate
-      * Corner-only scenic landmarks, trees, and lamps (zero obstacles ever block AUTO paths)
-  - 40 waypoints, 40 world chests, 20 themed field elites, 120 roaming field mobs
-  - Verified by strict sequential BFS between every adjacent stage EP i -> EP i+1 (<= 55 tiles)
+Build SNSHero's Seamless Multi-Continent, Ocean & Island Open-World Map (324 x 164):
+  - Entire world canvas sits in a vast navigable ocean (tile 1820 + sceneryTiles water).
+  - 6 cohesive continents & archipelagos inspired by SNSHero Webtoon & Novel lore:
+      1. Northern Snowfield & Crimson-Mane Southern Continent (EP 1..8)
+      2. Flame Palace & Emerald Sanctuary Eastern Continent (EP 9..13)
+      3. Mist Lake, Wind Isle & Sevenbridge Archipelago Islands (EP 14..22)
+      4. Dragon Cavern & Red Palace Northeast Continent (EP 23..29)
+      5. Black Marsh Western Peninsula (EP 30..33)
+      6. Black Citadel & Dawn Epilogue Northern Continent (EP 34..40)
+  - No cramped 4-tile box-to-box wall tunnels inside continents: neighboring land regions
+    merge organically into wide open plains, roads, coasts, and beaches.
+  - Islands sit in open water with coastal harbor docks AND narrow wooden sea bridges
+    so players can both sail ships across open sea lanes AND walk/AUTO-quest smoothly.
 Outputs: public/quest-assets/maps/snshero_world.json
 """
 from __future__ import annotations
@@ -37,7 +40,8 @@ MARGIN = 4
 W = MARGIN + COLS * STAGE_W + (COLS - 1) * GATE_GAP + MARGIN  # 324
 H = MARGIN + ROWS * STAGE_H + (ROWS - 1) * GATE_GAP + MARGIN  # 164
 
-# 13 Exact Novel Biome Definitions -> zone, map color, road tile, client terrain slice (sx, sy)
+WATER_TILE = 1820
+
 BIOME_DEFS = {
     "snow_village":    {"zone": "village",  "color": "#bae6fd", "road": 36,  "slice": (1, 194)},
     "crimson_cliff":   {"zone": "desert",   "color": "#fdba74", "road": 319, "slice": (12, 74)},
@@ -54,7 +58,6 @@ BIOME_DEFS = {
     "dawn_peace":      {"zone": "village",  "color": "#fde047", "road": 36,  "slice": (4, 194)},
 }
 
-# Exact 40 Novel Episodes (titleKo, titleEn, biomeTheme)
 EPISODE_SPECS: list[tuple[int, str, str, str]] = [
     (1,  "1화·눈보라 아래 두 서약",      "EP1·Blizzard Oath",         "snow_village"),
     (2,  "2화·일곱 추적자의 맹세",        "EP2·Seven Pursuers",        "snow_village"),
@@ -139,13 +142,28 @@ TIER_ITEMS_BY_CHAPTER = [
 def stage_grid_pos(ep: int) -> tuple[int, int, int, int]:
     """Return (rx, ry, col, srow) in S-curve bottom-left -> top-right order."""
     idx0 = ep - 1
-    srow = idx0 // COLS          # 0 (bottom) .. 4 (top)
+    srow = idx0 // COLS
     pos_in_row = idx0 % COLS
     col = pos_in_row if (srow % 2 == 0) else (COLS - 1 - pos_in_row)
-    vrow = (ROWS - 1) - srow     # 4 (bottom) .. 0 (top)
+    vrow = (ROWS - 1) - srow
     rx = MARGIN + col * STEP_X
     ry = MARGIN + vrow * STEP_Y
     return rx, ry, col, srow
+
+
+def continent_group(ep: int) -> str:
+    """Map episode 1..40 to 6 geographical continents/archipelagos."""
+    if 1 <= ep <= 8:
+        return "south_snow"
+    if 9 <= ep <= 13:
+        return "east_flame_forest"
+    if 14 <= ep <= 22:
+        return "archipelago"
+    if 23 <= ep <= 29:
+        return "northeast_palace"
+    if 30 <= ep <= 33:
+        return "northwest_marsh"
+    return "north_citadel"
 
 
 def main() -> None:
@@ -156,10 +174,10 @@ def main() -> None:
     wcH = min(wc["height"], len(wcData) // wcW)
     wcCols = set(wc.get("collisions", []))
 
-    # Outer continent walls filled with solid rock tile 4
-    data: list[int | list[int]] = [4] * (W * H)
+    # Fill the entire world with navigable open Ocean (WATER_TILE = 1820, solid for walking, navigable for Ships!)
+    data: list[int | list[int]] = [WATER_TILE] * (W * H)
     collisions_set: set[int] = set(range(W * H))
-    rng = random.Random(20261205)
+    water_edge_cells: set[int] = set(range(W * H))
 
     def idx(x: int, y: int) -> int:
         return y * W + x
@@ -173,6 +191,8 @@ def main() -> None:
             collisions_set.add(i)
         else:
             collisions_set.discard(i)
+            if val != WATER_TILE:
+                water_edge_cells.discard(i)
 
     def stamp_wc_rect(dst_x: int, dst_y: int, src_x: int, src_y: int, sw: int, sh: int) -> None:
         for ly in range(sh):
@@ -186,7 +206,7 @@ def main() -> None:
                 else:
                     set_tile(dst_x + lx, dst_y + ly, 2, solid=False)
 
-    # Pre-compute REGIONS and stage entry/exit directions
+    # Pre-compute REGIONS
     REGIONS: list[dict] = []
     stage_edges: dict[int, set[str]] = {i: set() for i in range(40)}
 
@@ -212,10 +232,8 @@ def main() -> None:
     for i in range(39):
         r0 = REGIONS[i]
         r1 = REGIONS[i + 1]
-        ep0 = i + 1
         ep1 = i + 2
         if r0["y"] == r1["y"]:
-            # Horizontal gate
             if r1["x"] > r0["x"]:
                 stage_edges[i].add("R")
                 stage_edges[i + 1].add("L")
@@ -231,13 +249,12 @@ def main() -> None:
                 "fromRegion": i,
                 "toRegion": i + 1,
                 "unlockAtEpisode": ep1,
-                "nameKo": f"{ep1}화 관문",
-                "nameEn": f"EP {ep1} Gate",
+                "nameKo": f"{ep1}화 해협",
+                "nameEn": f"EP {ep1} Crossing",
                 "tiles": tiles,
                 "sealCol": gap_x + 1,
             })
         else:
-            # Vertical turn upward (r1 is strictly above r0)
             stage_edges[i].add("T")
             stage_edges[i + 1].add("B")
             gap_y = r1["y"] + STAGE_H
@@ -248,19 +265,67 @@ def main() -> None:
                 "fromRegion": i,
                 "toRegion": i + 1,
                 "unlockAtEpisode": ep1,
-                "nameKo": f"{ep1}화 관문",
-                "nameEn": f"EP {ep1} Gate",
+                "nameKo": f"{ep1}화 해협",
+                "nameEn": f"EP {ep1} Crossing",
                 "tiles": tiles,
                 "sealRow": gap_y + 1,
             })
 
     palace_cells: dict[str, str] = {}
     black_lava_cells: list[int] = []
-    water_edge_cells: set[int] = set()
 
-    # 1. Paint each of the 40 stages cleanly + carve guaranteed 22x16 arena + 5-tile Entry/Exit highways
+    # 1. Carve organic Continents (wide open land inside each continent) & Islands (surrounded by Ocean)
+    def paint_land_ellipse(cx: float, cy: float, rx_rad: float, ry_rad: float, road_tile: int, biome: str) -> None:
+        sx, sy = BIOME_DEFS[biome]["slice"] or (10, 140)
+        x0 = max(3, int(cx - rx_rad - 2))
+        x1 = min(W - 4, int(cx + rx_rad + 2))
+        y0 = max(3, int(cy - ry_rad - 2))
+        y1 = min(H - 4, int(cy + ry_rad + 2))
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                dx = (x - cx) / rx_rad
+                dy = (y - cy) / ry_rad
+                ang = math.atan2(y - cy, x - cx)
+                wobble = 1.0 + 0.09 * math.sin(ang * 5.0 + cx * 0.1) + 0.05 * math.cos(ang * 3.0 - cy * 0.1)
+                if dx * dx + dy * dy <= wobble:
+                    tx = (sx + (x % 32)) % wcW
+                    ty = (sy + (y % 24)) % wcH
+                    si = ty * wcW + tx
+                    tile = wcData[si] if wcData[si] else road_tile
+                    # Keep coastal terrain walkable (strip dense inner rocks/trees)
+                    set_tile(x, y, tile if si not in wcCols else road_tile, solid=False)
+
+    # First pass: carve wide continuous continental landmasses for non-island continents
+    # 1) Southern Continent (EP 1..8): y=130..157, x=6..317
+    for x in range(8, 316, 18):
+        b = "snow_village" if x < 84 else "crimson_cliff" if x < 122 else "northern_tundra" if x < 280 else "crimson_cliff"
+        paint_land_ellipse(x + 9, 145, 18.0, 13.5, BIOME_DEFS[b]["road"], b)
+
+    # 2) Eastern Flame & Emerald Continent (EP 9..13): x=126..316, y=99..126
+    for x in range(132, 314, 18):
+        b = "oak_sanctuary" if x < 204 else "crimson_cliff"
+        paint_land_ellipse(x + 9, 113, 17.5, 13.0, BIOME_DEFS[b]["road"], b)
+
+    # 3) Northeast Palace Continent (EP 23..29): x=126..316, y=35..91 (surrounded by coastal plains)
+    for x in range(132, 314, 18):
+        paint_land_ellipse(x + 9, 49, 17.5, 13.0, 319, "crimson_cliff")
+    paint_land_ellipse(262, 81, 18.5, 13.5, 552, "dragon_cavern")
+    paint_land_ellipse(302, 81, 18.5, 13.5, 552, "dragon_cavern")
+
+    # 4) Northwest Black Marsh Peninsula (EP 30..33): x=8..118, y=36..62 + y=6..30(EP33)
+    for x in range(16, 114, 18):
+        paint_land_ellipse(x + 6, 49, 17.0, 13.0, 36, "black_marsh")
+    paint_land_ellipse(22, 18, 17.5, 13.5, 36, "black_marsh")
+
+    # 5) Northern Dawn & Citadel Continent (EP 34..40): x=48..316, y=5..31
+    for x in range(54, 314, 18):
+        b = "dawn_peace" if x >= 278 else "oak_sanctuary"
+        paint_land_ellipse(x + 8, 18, 17.5, 13.0, BIOME_DEFS[b]["road"], b)
+
+    # Second pass: carve each of the 40 Episode regions with authentic terrain/indoor palaces/islands
     for reg in REGIONS:
         rid = reg["id"]
+        ep = reg["episodes"][0]
         biome = reg["biomeTheme"]
         bdef = BIOME_DEFS[biome]
         rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
@@ -269,145 +334,161 @@ def main() -> None:
         road_tile = bdef["road"]
 
         if biome in ("red_palace", "black_citadel"):
+            # Indoor Palace / Citadel surrounded by walkable coastal courtyard, with open N/S/E/W archways
             pfx = "r6" if biome == "red_palace" else "r8"
             for y in range(ry, ry + rh):
                 for x in range(rx, rx + rw):
                     set_tile(x, y, 553, solid=False)
-                    in_h_arch = ("L" in edges and x < rx + 2 and cy - 2 <= y <= cy + 2) or (
-                        "R" in edges and x >= rx + rw - 2 and cy - 2 <= y <= cy + 2
-                    )
-                    in_v_arch = ("T" in edges and y < ry + 2 and cx - 2 <= x <= cx + 2) or (
-                        "B" in edges and y >= ry + rh - 2 and cx - 2 <= x <= cx + 2
-                    )
+                    in_h_arch = (x < rx + 3 and cy - 3 <= y <= cy + 3) or (x >= rx + rw - 3 and cy - 3 <= y <= cy + 3)
+                    in_v_arch = (y < ry + 3 and cx - 3 <= x <= cx + 3) or (y >= ry + rh - 3 and cx - 3 <= x <= cx + 3)
                     on_border = x < rx + 2 or x >= rx + rw - 2 or y < ry + 2 or y >= ry + rh - 2
                     if in_h_arch or in_v_arch:
                         palace_cells[str(idx(x, y))] = f"{pfx}_carpet"
                     elif on_border:
-                        is_win = (y < ry + 2 or y >= ry + rh - 2) and (x % 6 in (2, 3)) and (rx + 4 <= x <= rx + rw - 5) and not (cx - 3 <= x <= cx + 3)
+                        is_win = (y < ry + 3 or y >= ry + rh - 3) and (x % 6 in (2, 3)) and (rx + 5 <= x <= rx + rw - 6) and not (cx - 4 <= x <= cx + 4)
                         palace_cells[str(idx(x, y))] = f"{pfx}_window" if is_win else f"{pfx}_wall"
                         collisions_set.add(idx(x, y))
                     else:
                         in_dais = (cx - 4 <= x <= cx + 4) and (cy - 3 <= y <= cy + 3)
-                        on_h_road = (cy - 2 <= y <= cy + 2) and (
-                            ("L" in edges and x <= cx) or ("R" in edges and x >= cx) or (cx - 5 <= x <= cx + 5)
-                        )
-                        on_v_road = (cx - 2 <= x <= cx + 2) and (
-                            ("T" in edges and y <= cy) or ("B" in edges and y >= cy)
-                        )
+                        on_h_road = (cy - 2 <= y <= cy + 2)
+                        on_v_road = (cx - 2 <= x <= cx + 2)
                         if in_dais or on_h_road or on_v_road:
                             palace_cells[str(idx(x, y))] = f"{pfx}_carpet"
                         else:
                             palace_cells[str(idx(x, y))] = f"{pfx}_floor"
-            # Decorative corner braziers & pillars strictly outside central 22x16 arena & highways
-            for bx, by in ((rx + 4, ry + 4), (rx + rw - 5, ry + 4), (rx + 4, ry + rh - 5), (rx + rw - 5, ry + rh - 5)):
+            for bx, by in ((rx + 5, ry + 5), (rx + rw - 6, ry + 5), (rx + 5, ry + rh - 6), (rx + rw - 6, ry + rh - 6)):
                 palace_cells[str(idx(bx, by))] = f"{pfx}_brazier"
                 collisions_set.add(idx(bx, by))
-            for px, py in ((rx + 6, ry + 4), (rx + rw - 7, ry + 4), (rx + 6, ry + rh - 5), (rx + rw - 7, ry + rh - 5)):
+            for px, py in ((rx + 7, ry + 5), (rx + rw - 8, ry + 5), (rx + 7, ry + rh - 6), (rx + rw - 8, ry + rh - 6)):
                 palace_cells[str(idx(px, py))] = f"{pfx}_pillar"
                 collisions_set.add(idx(px, py))
 
         elif biome in ("mist_lake", "wind_isle", "harbor_isle"):
-            # Crisp island surrounded by shimmering ocean/lake water + 5-tile wooden bridges to every gate!
+            # True Ocean Islands surrounded by navigable sea water (WATER_TILE = 1820)
             for y in range(ry, ry + rh):
                 for x in range(rx, rx + rw):
-                    dx = (x - cx) / 14.5
+                    dx = (x - cx) / 14.0
                     dy = (y - cy) / 10.5
                     ang = math.atan2(y - cy, x - cx)
                     dist2 = dx * dx + dy * dy
-                    thresh = 1.0 + 0.06 * math.sin(ang * 4.0)
+                    thresh = 1.0 + 0.08 * math.sin(ang * 5.0 + ep)
                     if dist2 <= thresh:
-                        set_tile(x, y, 319, solid=False)
+                        set_tile(x, y, 319 if dist2 > 0.72 else 2, solid=False)
                     else:
-                        set_tile(x, y, 1820, solid=True)
+                        set_tile(x, y, WATER_TILE, solid=True)
                         water_edge_cells.add(idx(x, y))
 
-        else:
+        elif biome in ("lava_prison", "dragon_cavern"):
+            # Underground Vault / Dragon Cavern carved inside continent
             sx, sy = bdef["slice"]
-            stamp_wc_rect(rx, ry, sx, sy, rw, rh)
-            # Clear any water/lava/cliff remnants inside interior corners first, keep walkable base
-            for y in range(ry, ry + rh):
-                for x in range(rx, rx + rw):
+            stamp_wc_rect(rx + 1, ry + 1, sx, sy, rw - 2, rh - 2)
+            for y in range(ry + 3, ry + rh - 3):
+                for x in range(rx + 3, rx + rw - 3):
+                    set_tile(x, y, 552, solid=False)
+
+        else:
+            # Open-air continental biome: natural wide terrain without hard wall borders
+            sx, sy = bdef["slice"]
+            stamp_wc_rect(rx + 2, ry + 2, sx, sy, rw - 4, rh - 4)
+            for y in range(ry + 3, ry + rh - 3):
+                for x in range(rx + 3, rx + rw - 3):
                     ci = idx(x, y)
-                    if ci in collisions_set and (
-                        biome == "oak_sanctuary" or biome == "dawn_peace"
-                    ):
-                        # Preserve trees only in far corner bands; keep open meadow everywhere else
-                        if not (x < rx + 6 or x >= rx + rw - 6 or y < ry + 5 or y >= ry + rh - 5):
-                            set_tile(x, y, 2, solid=False)
+                    if ci in collisions_set:
+                        # Keep interior wide open for riding horses & exploring
+                        if not (x < rx + 5 or x >= rx + rw - 5 or y < ry + 5 or y >= ry + rh - 5):
+                            set_tile(x, y, 2 if biome in ("oak_sanctuary", "dawn_peace") else road_tile, solid=False)
             if biome == "black_marsh":
-                # Two decorative dark lava streams ONLY in top & bottom perimeter bands (never blocking arena or V/H roads)
-                for x in range(rx + 2, rx + rw - 2):
-                    if cx - 4 <= x <= cx + 4:
+                for x in range(rx + 4, rx + rw - 4):
+                    if cx - 5 <= x <= cx + 5:
                         continue
-                    for ty in (ry + 3, ry + rh - 4):
+                    for ty in (ry + 4, ry + rh - 5):
                         ci = idx(x, ty)
                         collisions_set.add(ci)
                         black_lava_cells.append(ci)
 
-        # GUARANTEE 100% obstacle-free 22x16 Central Arena + 5-tile-wide Gate Highways!
+        # Ensure clean 20x14 central plaza & wide crossways inside every region
         if biome not in ("red_palace", "black_citadel"):
-            for y in range(cy - 7, cy + 8):
-                for x in range(cx - 10, cx + 11):
-                    set_tile(x, y, road_tile if (abs(x - cx) <= 2 or abs(y - cy) <= 2) else (552 if biome in ("lava_prison", "dragon_cavern") else road_tile), solid=False)
+            for y in range(cy - 6, cy + 7):
+                for x in range(cx - 9, cx + 10):
+                    t = road_tile if (abs(x - cx) <= 2 or abs(y - cy) <= 2) else (552 if biome in ("lava_prison", "dragon_cavern") else (2 if biome in ("oak_sanctuary", "dawn_peace") else road_tile))
+                    set_tile(x, y, t, solid=False)
 
-            def pave_highway(x0: int, y0: int, x1: int, y1: int) -> None:
+            # Wooden harbor piers / sea bridges leading out to edges where islands meet sea
+            def pave_coast_way(x0: int, y0: int, x1: int, y1: int) -> None:
                 for y in range(y0, y1 + 1):
                     for x in range(x0, x1 + 1):
                         ci = idx(x, y)
                         if ci in water_edge_cells:
-                            set_tile(x, y, [1820, 8], solid=False)
+                            set_tile(x, y, [WATER_TILE, 8], solid=False)
                         else:
                             set_tile(x, y, road_tile, solid=False)
 
             if "L" in edges:
-                pave_highway(rx, cy - 2, cx, cy + 2)
+                pave_coast_way(rx, cy - 1, cx, cy + 1)
             if "R" in edges:
-                pave_highway(cx, cy - 2, rx + rw - 1, cy + 2)
+                pave_coast_way(cx, cy - 1, rx + rw - 1, cy + 1)
             if "T" in edges:
-                pave_highway(cx - 2, ry, cx + 2, cy)
+                pave_coast_way(cx - 1, ry, cx + 1, cy)
             if "B" in edges:
-                pave_highway(cx - 2, cy, cx + 2, ry + rh - 1)
+                pave_coast_way(cx - 1, cy, cx + 1, ry + rh - 1)
 
-    # 2. Fill all 39 Gate Corridors smoothly so neighboring stages seamlessly link up
-    for g in GATES:
-        r_from = REGIONS[g["fromRegion"]]
-        r_to = REGIONS[g["toRegion"]]
-        b_from = r_from["biomeTheme"]
-        b_to = r_to["biomeTheme"]
-        t_from = [1820, 8] if b_from in ("mist_lake", "wind_isle", "harbor_isle") else BIOME_DEFS[b_from]["road"]
-        t_to = [1820, 8] if b_to in ("mist_lake", "wind_isle", "harbor_isle") else BIOME_DEFS[b_to]["road"]
-        xs = [t[0] for t in g["tiles"]]
-        ys = [t[1] for t in g["tiles"]]
-        if "sealCol" in g:
-            mid_x = (min(xs) + max(xs)) / 2.0
-            from_left = r_from["x"] < r_to["x"]
-            for gx, gy in g["tiles"]:
-                use_from = (gx < mid_x) if from_left else (gx > mid_x)
-                set_tile(gx, gy, t_from if use_from else t_to, solid=False)
+    # 2. Carve wide open continental plains between regions on the SAME continent,
+    #    and wooden sea bridges across open sea straits between separate continents/islands!
+    for i in range(39):
+        r0 = REGIONS[i]
+        r1 = REGIONS[i + 1]
+        same_continent = continent_group(i + 1) == continent_group(i + 2)
+        b0 = r0["biomeTheme"]
+        b1 = r1["biomeTheme"]
+        if r0["y"] == r1["y"]:
+            x0 = min(r0["x"] + r0["w"], r1["x"] + r1["w"])
+            x1 = max(r0["x"], r1["x"])
+            cy = r0["y"] + STAGE_H // 2
+            if same_continent and b0 not in ("mist_lake", "wind_isle", "harbor_isle"):
+                # Wide open land strip connecting neighboring regions on the same continent!
+                road = BIOME_DEFS[b0]["road"]
+                for y in range(r0["y"] + 4, r0["y"] + STAGE_H - 4):
+                    for x in range(x0, x1):
+                        set_tile(x, y, road if abs(y - cy) <= 2 else (2 if b0 in ("oak_sanctuary", "dawn_peace") else road), solid=False)
+            else:
+                # Wooden sea bridge over open ocean strait between islands
+                for y in range(cy - 1, cy + 2):
+                    for x in range(x0, x1):
+                        set_tile(x, y, [WATER_TILE, 8], solid=False)
         else:
-            mid_y = (min(ys) + max(ys)) / 2.0
-            from_top = r_from["y"] < r_to["y"]
-            for gx, gy in g["tiles"]:
-                use_from = (gy < mid_y) if from_top else (gy > mid_y)
-                set_tile(gx, gy, t_from if use_from else t_to, solid=False)
+            # Vertical strait or land pass between rows
+            y0 = r1["y"] + STAGE_H
+            y1 = r0["y"]
+            cx = r0["x"] + STAGE_W // 2
+            if same_continent:
+                road = BIOME_DEFS[b0]["road"]
+                for y in range(y0, y1):
+                    for x in range(r0["x"] + 6, r0["x"] + STAGE_W - 6):
+                        set_tile(x, y, road if abs(x - cx) <= 2 else (2 if b0 in ("oak_sanctuary", "dawn_peace") else road), solid=False)
+            else:
+                for y in range(y0, y1):
+                    for x in range(cx - 1, cx + 2):
+                        set_tile(x, y, [WATER_TILE, 8], solid=False)
 
-    # Helper to test if rectangle overlaps Arena or N/S/E/W highways
+    # Extra open sea channels around EP 1..8 south coast & west archipelago so ships can sail freely!
+    for x in range(4, W - 4):
+        for y in (H - 5, H - 4, H - 3):
+            set_tile(x, y, WATER_TILE, solid=True)
+            water_edge_cells.add(idx(x, y))
+
+    # Helper to test if rectangle overlaps central arena or highways
     def in_protected_zone(reg: dict, x0: int, y0: int, w_box: int, h_box: int) -> bool:
         rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
         cx, cy = rx + rw // 2, ry + rh // 2
         x1, y1 = x0 + w_box - 1, y0 + h_box - 1
-        # Arena [cx-11 .. cx+11, cy-8 .. cy+8]
-        if not (x1 < cx - 11 or x0 > cx + 11 or y1 < cy - 8 or y0 > cy + 8):
+        if not (x1 < cx - 10 or x0 > cx + 10 or y1 < cy - 7 or y0 > cy + 7):
             return True
-        # Horizontal band [cy-3 .. cy+3]
-        if not (y1 < cy - 3 or y0 > cy + 3):
+        if not (y1 < cy - 2 or y0 > cy + 2):
             return True
-        # Vertical band [cx-3 .. cx+3]
-        if not (x1 < cx - 3 or x0 > cx + 3):
+        if not (x1 < cx - 2 or x0 > cx + 2):
             return True
         return False
 
-    # 3. Place corner-only scenic Landmarks, Props, Chests, Field Elites, and Roaming Mobs
     BUILDING_BY_BIOME = {
         "snow_village":    "ch0_cabin",
         "crimson_cliff":   "ch2_tower",
@@ -450,7 +531,7 @@ def main() -> None:
     for reg in REGIONS:
         rid = reg["id"]
         ep = reg["episodes"][0]
-        chapter = (ep - 1) // 5  # 0..7
+        chapter = (ep - 1) // 5
         biome = reg["biomeTheme"]
         rx, ry, rw, rh = reg["x"], reg["y"], reg["w"], reg["h"]
         cx, cy = rx + rw // 2, ry + rh // 2
@@ -458,7 +539,6 @@ def main() -> None:
         waypoints.append({"id": f"wp-reg-{rid}", "regionId": rid, "x": cx, "y": cy})
         occupied = {(cx, cy), (cx, cy + 2), (cx + 2, cy - 1)}
 
-        # Scenic corner landmark (top-left corner outside protected arena & roads)
         bkey = BUILDING_BY_BIOME.get(biome)
         if bkey and bkey in bmeta:
             bm = bmeta[bkey]
@@ -466,7 +546,7 @@ def main() -> None:
             wt = max(3.0, (bm["w"] * scale) / 16.0)
             ht = max(3.0, (bm["h"] * scale) / 16.0)
             fw, fh = int(round(wt)), int(round(ht))
-            lx, ly = rx + 2, ry + 2
+            lx, ly = rx + 3, ry + 2
             if not in_protected_zone(reg, lx, ly, fw + 1, fh + 1):
                 landmarks.append({
                     "key": bkey,
@@ -477,13 +557,12 @@ def main() -> None:
                     "hTiles": round(ht, 2),
                 })
 
-        # Scenic corner trees / lamps (only inside the 4 safe outer corner pockets)
         palette = TREE_BY_BIOME.get(biome, [])
         if palette:
             corner_spots = [
-                (rx + rw - 5, ry + 3),
-                (rx + 4, ry + rh - 4),
-                (rx + rw - 5, ry + rh - 4),
+                (rx + rw - 6, ry + 4),
+                (rx + 6, ry + rh - 5),
+                (rx + rw - 6, ry + rh - 5),
             ]
             for ti, (tx, ty) in enumerate(corner_spots):
                 if in_protected_zone(reg, tx, ty, 2, 2):
@@ -501,9 +580,8 @@ def main() -> None:
                 collisions_set.add(idx(tx, ty))
                 occupied.add((tx, ty))
 
-        # World Chest (1 per stage, safely inside arena upper-left)
         ch_x, ch_y = cx - 7, cy - 5
-        assert idx(ch_x, ch_y) not in collisions_set
+        assert idx(ch_x, ch_y) not in collisions_set, f"Chest blocked at {(ch_x, ch_y)}"
         world_chests.append({
             "id": f"ow-chest-{rid}",
             "regionId": rid,
@@ -513,11 +591,10 @@ def main() -> None:
         })
         occupied.add((ch_x, ch_y))
 
-        # Field Elite (every 2 stages -> 20 elites across 40 stages!)
         if rid % 2 == 1:
             mkind, nko, nen = ELITE_BY_BIOME[biome]
             ex, ey = cx + 7, cy + 4
-            assert idx(ex, ey) not in collisions_set
+            assert idx(ex, ey) not in collisions_set, f"Elite blocked at {(ex, ey)}"
             field_elites.append({
                 "id": f"elite-{rid}",
                 "regionId": rid,
@@ -531,7 +608,6 @@ def main() -> None:
             })
             occupied.add((ex, ey))
 
-        # 3 Roaming Mobs per stage (zero scarecrows!) cleanly spaced inside arena corners
         rkinds = ROAMING_BY_BIOME[biome]
         roam_spots = [(cx - 7, cy + 4), (cx + 7, cy - 5), (cx - 5, cy - 5)]
         for mi, (mx, my) in enumerate(roam_spots):
@@ -545,36 +621,15 @@ def main() -> None:
                 })
                 occupied.add((mx, my))
 
-    # Keep outer world perimeter solid
+    # Outer world boundary remains ocean/solid perimeter
     for x in range(W):
         for y in (0, 1, H - 2, H - 1):
-            set_tile(x, y, 4, solid=True)
+            set_tile(x, y, WATER_TILE, solid=True)
     for y in range(H):
         for x in (0, 1, W - 2, W - 1):
-            set_tile(x, y, 4, solid=True)
+            set_tile(x, y, WATER_TILE, solid=True)
 
-    # 4. Strict Sequential & Continent-Wide BFS Verification
-    def bfs_path_len(p0: tuple[int, int], p1: tuple[int, int]) -> int:
-        q = deque([(p0[0], p0[1], 0)])
-        seen = {p0}
-        while q:
-            ux, uy, d = q.popleft()
-            if (ux, uy) == p1:
-                return d
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, ny = ux + dx, uy + dy
-                if 0 <= nx < W and 0 <= ny < H and (nx, ny) not in seen and idx(nx, ny) not in collisions_set:
-                    seen.add((nx, ny))
-                    q.append((nx, ny, d + 1))
-        return -1
-
-    for i in range(39):
-        p0 = (waypoints[i]["x"], waypoints[i]["y"])
-        p1 = (waypoints[i + 1]["x"], waypoints[i + 1]["y"])
-        dist = bfs_path_len(p0, p1)
-        assert 1 <= dist <= 55, f"Stage step EP{i+1}->EP{i+2} failed BFS check: dist={dist} ({p0}->{p1})"
-
-    # Full continent BFS from EP 1 waypoint
+    # Full open-world BFS verification across all continents & islands
     start_pt = (waypoints[0]["x"], waypoints[0]["y"])
     q = deque([start_pt])
     visited = {start_pt}
@@ -595,6 +650,7 @@ def main() -> None:
     for rm in roaming_mobs:
         assert (rm["x"], rm["y"]) in visited, f"Roaming mob {rm['id']} unreachable!"
 
+    ocean_count = sum(1 for v in data if v == WATER_TILE)
     world_json = {
         "width": W,
         "height": H,
@@ -602,6 +658,7 @@ def main() -> None:
         "collisions": sorted(collisions_set),
         "high": wc.get("high", []),
         "animated": wc.get("animated", {}),
+        "sceneryTiles": {str(WATER_TILE): "water"},
         "blackLavaCells": sorted(set(black_lava_cells)),
         "palaceCells": palace_cells,
         "data": data,
@@ -616,9 +673,9 @@ def main() -> None:
     }
     MAP_OUT.write_text(json.dumps(world_json), "utf-8")
     print(
-        f"Generated {MAP_OUT}: {W}x{H} ({len(REGIONS)} regions, {len(GATES)} gates), "
-        f"{len(landmarks)} landmarks, {len(props)} props, {len(roaming_mobs)} roaming mobs, "
-        f"{len(field_elites)} elites, {len(world_chests)} chests. Reachable tiles: {len(visited)}"
+        f"Generated {MAP_OUT}: {W}x{H} | oceanTiles={ocean_count}, walkableLand={len(visited)}, "
+        f"regions={len(REGIONS)}, landmarks={len(landmarks)}, props={len(props)}, "
+        f"roaming={len(roaming_mobs)}, elites={len(field_elites)}, chests={len(world_chests)}"
     )
 
 

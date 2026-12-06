@@ -181,15 +181,20 @@ export const QuestApp: React.FC = () => {
           mountVehicle: (kind: VehicleKind) => engine.mountVehicle(kind),
           setTimeOfDay: (phase: TimeOfDayPhase) => engine.setTimeOfDay(phase),
           setWeather: (weather: WeatherKind) => engine.setWeather(weather),
-          getOpenWorldState: () => ({
-            activeVehicle: engine.getHudSnapshot().activeVehicle,
-            timeOfDay: engine.getHudSnapshot().timeOfDay,
-            weather: engine.getHudSnapshot().weather,
-            gliderWindBoost: engine.getHudSnapshot().gliderWindBoost,
-            unlockedGateCount: engine.getHudSnapshot().unlockedGateCount,
-            totalGateCount: engine.getHudSnapshot().totalGateCount,
-            highestUnlockedStage: engine.getHudSnapshot().highestUnlockedStage,
-          }),
+          getOpenWorldState: () => {
+            const snap = engine.getHudSnapshot();
+            return {
+              activeVehicle: snap.activeVehicle,
+              availableVehicles: snap.availableVehicles,
+              isIndoor: snap.isIndoor,
+              timeOfDay: snap.timeOfDay,
+              weather: snap.weather,
+              gliderWindBoost: snap.gliderWindBoost,
+              unlockedGateCount: snap.unlockedGateCount,
+              totalGateCount: snap.totalGateCount,
+              highestUnlockedStage: snap.highestUnlockedStage,
+            };
+          },
           simulateDeath: () => engine.simulateDeathForTest(),
           unlockElwinHub: () => engine.unlockElwinHubForTest(),
           grantGold: (amt: number) => engine.grantGoldForTest(amt),
@@ -790,12 +795,23 @@ export const QuestApp: React.FC = () => {
                       : getTimeOfDayLighting(hud.worldClockHour).labelEn}
                   </span>
                   <span className="text-stone-400">·</span>
-                  <span>{getWeatherMeta(hud.weather).icon}</span>
-                  <span className="hidden sm:inline">
-                    {lang === 'ko'
-                      ? getWeatherMeta(hud.weather).labelKo
-                      : getWeatherMeta(hud.weather).labelEn}
-                  </span>
+                  {hud.isIndoor ? (
+                    <>
+                      <span>🏛️</span>
+                      <span className="hidden sm:inline">
+                        {lang === 'ko' ? '실내' : 'Indoor'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{getWeatherMeta(hud.weather).icon}</span>
+                      <span className="hidden sm:inline">
+                        {lang === 'ko'
+                          ? getWeatherMeta(hud.weather).labelKo
+                          : getWeatherMeta(hud.weather).labelEn}
+                      </span>
+                    </>
+                  )}
                 </div>
 
                 <button
@@ -1102,18 +1118,30 @@ export const QuestApp: React.FC = () => {
                   ] as const
                 ).map((v) => {
                   const isActive = hud.activeVehicle === v.kind;
+                  const canMount = hud.availableVehicles?.[v.kind] ?? (v.kind === 'horse');
                   return (
                     <button
                       key={v.kind}
                       type="button"
                       data-testid={`quest-vehicle-btn-${v.kind}`}
+                      data-available={String(canMount)}
                       aria-pressed={isActive}
                       onClick={() => engineRef.current?.toggleVehicle(v.kind)}
-                      title={isActive ? `${v.label} (${strings.vehicleDismount})` : v.label}
+                      title={
+                        isActive
+                          ? `${v.label} (${strings.vehicleDismount})`
+                          : canMount
+                            ? v.label
+                            : lang === 'ko'
+                              ? `${v.label} (지정 위치에서 탑승 가능)`
+                              : `${v.label} (Board at designated station)`
+                      }
                       className={`relative flex h-11 min-w-[44px] flex-col items-center justify-center border px-1 transition ${
                         isActive
                           ? 'border-amber-300 bg-amber-800/90 text-white'
-                          : 'border-stone-700 bg-[#1e1812] text-stone-200 hover:border-amber-400/60'
+                          : canMount
+                            ? 'border-stone-700 bg-[#1e1812] text-stone-200 hover:border-amber-400/60'
+                            : 'border-stone-800 bg-[#130f0b] text-stone-500 opacity-55'
                       }`}
                     >
                       <img src={v.icon} alt={v.label} className="h-6 w-6 object-contain" />
@@ -1437,7 +1465,10 @@ export const QuestApp: React.FC = () => {
             engineRef.current?.failArenaBattle(hpLost);
           }}
           onRetreat={() => {
+            setWhirlwindReq(null);
             setActiveArenaReq(null);
+            setAutoPlay(false);
+            engineRef.current?.retreatFromArena();
           }}
         />
       )}

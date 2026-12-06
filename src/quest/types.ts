@@ -822,6 +822,8 @@ export interface HudSnapshot {
   // Seamless Open-World Vehicle, Day/Night & Weather HUD fields
   activeVehicle: VehicleKind;
   nearVehicleSpot: WorldVehicleSpot | null;
+  availableVehicles: Record<Exclude<VehicleKind, 'none'>, boolean>;
+  isIndoor: boolean;
   timeOfDay: TimeOfDayPhase;
   worldClockHour: number;
   weather: WeatherKind;

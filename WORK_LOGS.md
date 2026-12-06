@@ -3556,3 +3556,20 @@
 - **검증 및 커밋**:
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 4173`): 데스크톱(`1280×800 ko`) 및 모바일(`390×844 en`) 모두 AUTO 켜진 상태에서 별도 클릭 없이 2.5초 후 자동 필드 복귀(`quest-arena-overlay` detached) 확인, 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-06 12:15 KST] `/quest` 다중 대륙·바다·섬 맵 재구축 · 실내 궁정 날씨 차단 · 탈것 탑승 규칙/렌더링 · 타워 닫기 AUTO 해제
+- **1. 웹툰·웹소설 기반 다중 대륙·바다·섬 오픈월드 맵 재구축 ([build-quest-openworld-map.py](scripts/build-quest-openworld-map.py), [snshero_world.json](public/quest-assets/maps/snshero_world.json), [QuestModals.tsx](src/quest/components/QuestModals.tsx))**:
+  - 기존 암벽(`tile 4`) 격리 및 4타일 통로 연결 구조를 폐지하고 전체 월드를 항해 가능한 바다(`tile 1820`, `16,300` 바다 타일, `sceneryTiles: { "1820": "water" }`)로 채운 뒤 6개 대륙·군도(북방 설원/적갈기 대륙, 화염 궁정/에메랄드 숲, 안개호수/바람섬/칠교항구 군도, 용의 석굴/태양철문 대륙, 검은 늪 반도, 흑암 성채/새벽 언덕)를 유기적 해안선과 대륙 평원으로 재구축 (`walkableLand: 32,674`, `landmarks: 24`, 전 40화 BFS 100% 연결).
+  - `CampaignMapModal` 월드맵 배경을 바다색(`#0b253c`)과 해로 그리드로 개편해 대륙·섬 지형을 직관적으로 표시.
+- **2. 궁정/동굴 실내 날씨 차단 ([engine.ts](src/quest/engine.ts), [types.ts](src/quest/types.ts), [QuestApp.tsx](src/quest/QuestApp.tsx))**:
+  - `isIndoorTile(x, y)`를 도입해 `palaceCells`, `red_palace`, `black_citadel`, `lava_prison`, `dragon_cavern`, `cave` 타일에서는 하늘 틴트와 비·번개·바람·눈 파티클을 차단하고, 상단 배지에 `🏛️ 실내` / `🏛️ Indoor`를 표시하며 실내 진입 시 탈것을 자동 하차하도록 처리.
+- **3. 탈것 탑승 규칙 엄격화 및 우선순위/다리 숨김 렌더링 ([openWorldData.ts](src/quest/openWorldData.ts), [engine.ts](src/quest/engine.ts), [QuestApp.tsx](src/quest/QuestApp.tsx))**:
+  - **말(`horse`)만 야외 상시 탑승 가능**하며, **마차(`carriage`)**는 지정 정류장, **배(`ship`)**는 해안선·항구 선착장(내륙 지상 이동 차단), **패러글라이딩(`paraglider`)**은 절벽·망루 활공 발사대에서만 탑승되도록 `getAvailableVehicles()`·`mountVehicle()`·`isShipNavigableTile()`을 엄격화.
+  - 탈것 탑승 시 `visibleActors`에서 동료 스프라이트를 숨겨 **주인공만 표시**하고, 하반신(다리)을 클리핑으로 숨긴 뒤 탈것(`horse` 안장 / `carriage`·`ship`·`paraglider` 우선 레이어)을 우선 렌더링하도록 개선.
+- **4. 타워모드 닫기 시 즉시 중지 + AUTO 자동전투 해제 ([engine.ts](src/quest/engine.ts), [QuestApp.tsx](src/quest/QuestApp.tsx))**:
+  - `QuestArenaOverlay`의 `onRetreat`에서 `engine.retreatFromArena()` 및 `setAutoPlay(false)`를 즉시 실행해 타워모드 닫기(`X`) 클릭 시 아레나 종료와 함께 자동전투(`AUTO`)도 즉시 해제되고 재진입 쿨다운(3.5s)이 적용되도록 수정.
+- **5. 검증 및 커밋**:
+  - `/tower` 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/ src/hearthstone/`): `0`건.
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 4173`): 데스크톱(`1280×800 ko`) & 모바일(`390×844 en`)에서 바다 `16,300`타일·내륙 배/글라이더 차단 및 지정 위치 탑승·궁정 실내(`EP9`) 비 차단·타워 닫기 시 `autoPlay === false` 즉시 해제까지 콘솔/페이지 에러 `0`건 통과.

@@ -16,37 +16,39 @@ import type {
  * - Paraglider (패러글라이딩): Cliff/watchtower launch pads to glide over trees, rivers & obstacles
  */
 export const WORLD_VEHICLE_SPOTS: WorldVehicleSpot[] = [
-  // Horses (5)
+  // Horses (decorative stables — note: Horse can also be summoned anywhere outdoors!)
   { id: 'veh-horse-ep1', kind: 'horse', regionId: 0, x: 18, y: 147, nameKo: '적갈기 군마 (설원 초입)', nameEn: 'Crimson-Mane Steed (Snowfield)' },
   { id: 'veh-horse-ep5', kind: 'horse', regionId: 4, x: 178, y: 147, nameKo: '은빛 질풍마 (북부 역참)', nameEn: 'Silver Gale Horse (Outpost)' },
   { id: 'veh-horse-ep8', kind: 'horse', regionId: 7, x: 298, y: 147, nameKo: '적갈기의 기수 애마', nameEn: 'Crimson Rider Warhorse' },
   { id: 'veh-horse-ep12', kind: 'horse', regionId: 11, x: 178, y: 115, nameKo: '푸른숲 순찰마', nameEn: 'Spring Grove Patrol Horse' },
-  { id: 'veh-horse-ep26', kind: 'horse', regionId: 25, x: 258, y: 51, nameKo: '태양철문 사막마', nameEn: 'Sun-Gate Desert Charger' },
   { id: 'veh-horse-ep40', kind: 'horse', regionId: 39, x: 298, y: 19, nameKo: '엘윈 왕국 백마', nameEn: 'Elwin Royal White Steed' },
 
-  // Carriages (5)
-  { id: 'veh-carriage-ep1', kind: 'carriage', regionId: 0, x: 26, y: 147, nameKo: '엘윈 길드 호송 마차', nameEn: 'Elwin Guild Convoy Carriage' },
-  { id: 'veh-carriage-ep6', kind: 'carriage', regionId: 5, x: 218, y: 147, nameKo: '성진수련 상단 마차', nameEn: 'Star-Breathing Merchant Coach' },
-  { id: 'veh-carriage-ep13', kind: 'carriage', regionId: 12, x: 138, y: 115, nameKo: '에메랄드 숲 귀족 마차', nameEn: 'Emerald Forest Noble Coach' },
-  { id: 'veh-carriage-ep25', kind: 'carriage', regionId: 24, x: 298, y: 51, nameKo: '황금빛 약탈 마차', nameEn: 'Gilded Raider Carriage' },
-  { id: 'veh-carriage-ep35', kind: 'carriage', regionId: 34, x: 98, y: 19, nameKo: '성채 원정대 마차', nameEn: 'Citadel Expedition Wagon' },
+  // Carriages (only mountable at designated Guild Convoy Stations)
+  { id: 'veh-carriage-ep1', kind: 'carriage', regionId: 0, x: 26, y: 147, nameKo: '엘윈 길드 마차 정류장', nameEn: 'Elwin Guild Carriage Station' },
+  { id: 'veh-carriage-ep6', kind: 'carriage', regionId: 5, x: 218, y: 147, nameKo: '성진수련 상단 정류장', nameEn: 'Star-Breathing Coach Stop' },
+  { id: 'veh-carriage-ep13', kind: 'carriage', regionId: 12, x: 138, y: 115, nameKo: '에메랄드 숲 마차 정류장', nameEn: 'Emerald Forest Coach Stop' },
+  { id: 'veh-carriage-ep26', kind: 'carriage', regionId: 25, x: 258, y: 51, nameKo: '태양철문 마차 정류장', nameEn: 'Sun-Gate Carriage Stop' },
+  { id: 'veh-carriage-ep40', kind: 'carriage', regionId: 39, x: 306, y: 19, nameKo: '새벽 언덕 왕실 마차역', nameEn: 'Dawn Hill Royal Coach Stop' },
 
-  // Ships & Harbors (7, including early EP1 southern coast dock for immediate sea exploration)
-  { id: 'veh-ship-ep1', kind: 'ship', regionId: 0, x: 22, y: 155, nameKo: '설원 남부 항구 (별빛 범선)', nameEn: 'Snowfield South Harbor (Starlight Ship)' },
-  { id: 'veh-ship-ep14', kind: 'ship', regionId: 13, x: 102, y: 119, nameKo: '안개호수 선착장 (범선)', nameEn: 'Mist Lake Pier (Sailing Ship)' },
-  { id: 'veh-ship-ep16', kind: 'ship', regionId: 15, x: 22, y: 119, nameKo: '고대 유적 해안 부두', nameEn: 'Ruins Coast Harbor Dock' },
-  { id: 'veh-ship-ep17', kind: 'ship', regionId: 16, x: 22, y: 86, nameKo: '바람섬 여객 항구', nameEn: 'Wind Isle Ferry Dock' },
-  { id: 'veh-ship-ep20', kind: 'ship', regionId: 19, x: 142, y: 86, nameKo: '꽃잎 함대 기함 정박지', nameEn: 'Flower Fleet Anchorage' },
-  { id: 'veh-ship-ep21', kind: 'ship', regionId: 20, x: 182, y: 86, nameKo: '칠교항구 대형 선착장', nameEn: 'Sevenbridge Grand Harbor' },
-  { id: 'veh-ship-ep30', kind: 'ship', regionId: 29, x: 102, y: 55, nameKo: '사수문 수로 나루터', nameEn: 'Four Sluices Ferry Wharf' },
+  // Ships & Harbors (strictly placed on real coastal piers bordering ocean tile 1820!)
+  { id: 'veh-ship-ep1', kind: 'ship', regionId: 0, x: 17, y: 158, nameKo: '설원 남부 항구 (별빛 범선)', nameEn: 'Snowfield South Harbor (Starlight Ship)' },
+  { id: 'veh-ship-ep8', kind: 'ship', regionId: 7, x: 300, y: 158, nameKo: '적갈기 동남 항구 (범선)', nameEn: 'Crimson Mane East Harbor' },
+  { id: 'veh-ship-ep13', kind: 'ship', regionId: 12, x: 144, y: 131, nameKo: '에메랄드 해안 선착장', nameEn: 'Emerald Coast Harbor Pier' },
+  { id: 'veh-ship-ep14', kind: 'ship', regionId: 13, x: 88, y: 131, nameKo: '안개호수 항구 선착장', nameEn: 'Mist Lake Harbor Pier' },
+  { id: 'veh-ship-ep16', kind: 'ship', regionId: 15, x: 18, y: 131, nameKo: '고대 유적 해안 부두', nameEn: 'Ruins Coast Harbor Dock' },
+  { id: 'veh-ship-ep17', kind: 'ship', regionId: 16, x: 10, y: 99, nameKo: '바람섬 여객 항구', nameEn: 'Wind Isle Ferry Dock' },
+  { id: 'veh-ship-ep20', kind: 'ship', regionId: 19, x: 140, y: 92, nameKo: '꽃잎 함대 환초 항구', nameEn: 'Flower Fleet Anchorage' },
+  { id: 'veh-ship-ep21', kind: 'ship', regionId: 20, x: 181, y: 92, nameKo: '칠교항구 대형 선착장', nameEn: 'Sevenbridge Grand Harbor' },
+  { id: 'veh-ship-ep30', kind: 'ship', regionId: 29, x: 107, y: 62, nameKo: '사수문 늪지 나루터', nameEn: 'Four Sluices Ferry Wharf' },
+  { id: 'veh-ship-ep40', kind: 'ship', regionId: 39, x: 312, y: 31, nameKo: '새벽의 바다 항구', nameEn: 'Dawn Sea Harbor' },
 
-  // Paraglider Cliff / Watchtower Launch Pads (6)
-  { id: 'veh-glider-ep1', kind: 'paraglider', regionId: 0, x: 16, y: 142, nameKo: '엘윈 언덕 활공 발사대', nameEn: 'Elwin Ridge Glider Pad' },
+  // Paraglider Cliff / Watchtower Launch Pads (only mountable at launch pads!)
+  { id: 'veh-glider-ep1', kind: 'paraglider', regionId: 0, x: 21, y: 152, nameKo: '엘윈 언덕 활공 발사대', nameEn: 'Elwin Ridge Glider Pad' },
   { id: 'veh-glider-ep3', kind: 'paraglider', regionId: 2, x: 102, y: 141, nameKo: '안개절벽 바람 벼랑', nameEn: 'Mistfall Cliff Launch Pad' },
-  { id: 'veh-glider-ep11', kind: 'paraglider', regionId: 10, x: 222, y: 109, nameKo: '단검 협곡 풍향 망루', nameEn: 'Dagger Gorge Wind Watchtower' },
-  { id: 'veh-glider-ep18', kind: 'paraglider', regionId: 17, x: 62, y: 78, nameKo: '암흑성소 절벽 활공대', nameEn: 'Dark Sanctum Cliff Launcher' },
-  { id: 'veh-glider-ep28', kind: 'paraglider', regionId: 27, x: 182, y: 45, nameKo: '옥좌 봉우리 활공 발사대', nameEn: 'Jade Peak Glider Launch' },
-  { id: 'veh-glider-ep34', kind: 'paraglider', regionId: 33, x: 62, y: 14, nameKo: '무너지는 성채 첨탑 활공대', nameEn: 'Falling Citadel Spire Launch' },
+  { id: 'veh-glider-ep12', kind: 'paraglider', regionId: 11, x: 182, y: 109, nameKo: '에메랄드 고지대 망루', nameEn: 'Emerald Ridge Wind Tower' },
+  { id: 'veh-glider-ep17', kind: 'paraglider', regionId: 16, x: 22, y: 78, nameKo: '바람섬 정상 활공대', nameEn: 'Wind Isle Summit Launcher' },
+  { id: 'veh-glider-ep22', kind: 'paraglider', regionId: 21, x: 222, y: 78, nameKo: '무인도 절벽 활공대', nameEn: 'Isle Cliff Glider Pad' },
+  { id: 'veh-glider-ep40', kind: 'paraglider', regionId: 39, x: 302, y: 14, nameKo: '새벽 언덕 첨탑 활공대', nameEn: 'Dawn Spire Glider Launch' },
 ];
 
 /**
@@ -418,39 +420,29 @@ export function getWeatherMeta(weather: WeatherKind): { labelKo: string; labelEn
  * Determine whether a map tile is navigable by Ship (coastal sea channels, beach waters,
  * open ocean gaps between continent blocks, or harbor docks).
  */
+export function isWaterTile(world: OpenWorldMapData, x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= world.width || y >= world.height) return false;
+  const raw = world.data[y * world.width + x];
+  if (Array.isArray(raw)) {
+    return raw[0] === 1820;
+  }
+  return raw === 1820;
+}
+
+/**
+ * Determine whether a map tile is strictly navigable by Ship:
+ * ONLY open ocean/water tiles (1820 / coastal bridges) or within 2 tiles of a coastal Harbor Dock.
+ * Prevents ships from ever sailing on inland terrain.
+ */
 export function isShipNavigableTile(
   world: OpenWorldMapData,
-  collisionGrid: Uint8Array,
+  _collisionGrid: Uint8Array,
   x: number,
   y: number,
 ): boolean {
   if (x <= 1 || y <= 1 || x >= world.width - 2 || y >= world.height - 2) return false;
-  const idx = y * world.width + x;
-  if (collisionGrid[idx] === 0) {
-    // Allow ships to glide smoothly near harbor piers / shallow beach coastlines
-    const nearDock = WORLD_VEHICLE_SPOTS.some(
-      (s) => s.kind === 'ship' && Math.abs(s.x - x) <= 4 && Math.abs(s.y - y) <= 4,
-    );
-    if (nearDock) return true;
-    const reg = world.regions.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-    return reg?.zone === 'beach';
-  }
-
-  // Inter-region ocean / river channels (4-tile borders between region blocks) or beach water tiles
-  const inAnyRegion = world.regions.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-  if (!inAnyRegion) return true;
-
-  const reg = world.regions.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-  if (!reg) return true;
-  if (reg.zone === 'beach') return true;
-
-  // Southern coast sea lane below EP1..EP8 and coastal edge strips inside regions
-  if (y >= 153 || y <= 5 || x <= 6 || x >= world.width - 7) return true;
-  const localX = x - reg.x;
-  const localY = y - reg.y;
-  if (localX <= 2 || localX >= reg.w - 3 || localY <= 2 || localY >= reg.h - 3) {
-    return true;
-  }
-
-  return false;
+  if (isWaterTile(world, x, y)) return true;
+  return WORLD_VEHICLE_SPOTS.some(
+    (s) => s.kind === 'ship' && Math.abs(s.x - x) + Math.abs(s.y - y) <= 2,
+  );
 }
