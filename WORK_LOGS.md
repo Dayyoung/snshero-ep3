@@ -3620,3 +3620,14 @@
   - `/tower` 미사용 검증: `0`건 (`src/tower/`, `tower.html` 미수정).
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 3106`): 일반 필드 클리어 후 축복 팝업 `0`건, 타워모드 스킬 선택 모달 정상, 보스 처치 후 `shakeTime: 0, shakeIntensity: 0`, EP 10 무업그레이드 AUTO `HP 180 → 0 (defeat)` 확인, 모바일(`390×844`) `arena-levelup-modal` 뷰포트 정상, 콘솔/페이지/HTTP 에러 `0`건.
+
+---
+## [2026-12-06 20:42 KST] EP 1 AUTO 생존성 확보 & 점진적 지수 난이도 곡선 재조정
+- **1. 초반(EP 1~2) 베이스 완화 & 중·후반 지수 스케일링 재균형 ([rpgData.ts](src/quest/rpgData.ts), [arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - `getArenaConfigForEpisode()` / `getFieldSkirmishArenaConfig()`의 초반 기준 수치를 조정(`mobHpBase 62→34`, `mobDmgBase 20→9`, `mobSpeedBase 104→84`, `spawnInterval 0.56s→0.68s`, `bossHp 1250→520`, `bossDmg 36→16`)해 EP 1에서 초기 스탯 AUTO로도 안정적으로 돌파 가능하도록 수정.
+  - 반면 지수 곡선(`hpCurve = 1.185^(ep-1)`, `dmgCurve = 1.16^(ep-1)`)으로 EP 5~10 이후부터는 급격히 강해져 마을 장비·강화·제단·특성·물약 업그레이드가 필수가 되도록 설계.
+  - `QuestArenaEngine`: EP 1~2에서는 정예/원거리 몹 출현을 제한하고(`ep >= 3`), 피격 무적 시간 `0.36s`, 전투 중 자동 재생 `0.32x`로 초반 급사를 방지하는 한편, 보스 탄막/장판 주기·개수·위력 및 광폭화 시점(`ep <= 3 ? 35s : 22s`)을 에피소드 구간별로 세분화.
+- **2. 검증 및 커밋**:
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - `/tower` 미사용 검증: `0`건.
+  - Playwright E2E(`vite preview --port 3107`, `1280×800 ko`): EP 1 초기 스탯 AUTO 웨이브 8초 생존(`180/180 HP, 16 kills, Lv.3`) 및 보스전 AUTO 승리(`158/180 HP, victory, hpPotions: 3`) 확인; EP 10 무업그레이드 AUTO 12초 시 물약 전량 소진(`hpPotions: 0`, 보스 잔여 HP `3680`) 확인; 콘솔/페이지 에러 `0`건.

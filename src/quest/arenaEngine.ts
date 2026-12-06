@@ -887,7 +887,7 @@ export class QuestArenaEngine {
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
     this.mp = Math.min(this.maxMp, this.mp + stats.mpRegen * dt);
-    this.hp = Math.min(this.maxHp, this.hp + stats.hpRegen * 0.18 * dt);
+    this.hp = Math.min(this.maxHp, this.hp + stats.hpRegen * 0.32 * dt);
     this.orbitAngle += dt * 4.2;
 
     // Movement (Keyboard / Joystick / Smart AUTO AI)
@@ -1192,26 +1192,29 @@ export class QuestArenaEngine {
       }
 
       if (mob.isBoss) {
+        const ep = this.config.episode;
         this.bossAliveSec += dt;
-        const enrageMult = 1 + Math.max(0, this.bossAliveSec - 20) * 0.04;
-        mob.speed = this.config.mobSpeedBase * 0.95 * Math.min(1.8, enrageMult);
+        const enrageStart = ep <= 3 ? 35 : 22;
+        const enrageMult = 1 + Math.max(0, this.bossAliveSec - enrageStart) * 0.04;
+        mob.speed = this.config.mobSpeedBase * 0.92 * Math.min(1.8, enrageMult);
         mob.bossAttackTimer -= dt;
         mob.bossTelegraphTimer -= dt;
         if (mob.bossAttackTimer <= 0) {
-          mob.bossAttackTimer = 1.65;
+          mob.bossAttackTimer = ep <= 3 ? 2.3 : ep <= 12 ? 1.95 : 1.7;
           mob.atkUntil = now + 260;
-          const count = 12;
+          const count = ep <= 3 ? 6 : ep <= 12 ? 9 : 12;
+          const projDmgMult = ep <= 3 ? 0.7 : ep <= 12 ? 0.85 : 0.95;
           for (let j = 0; j < count; j++) {
             const ang = (j / count) * Math.PI * 2 + this.orbitAngle;
             this.projectiles.push({
               x: mob.x,
               y: mob.y,
-              vx: Math.cos(ang) * 245,
-              vy: Math.sin(ang) * 245,
-              dmg: Math.round(mob.dmg * 0.95 * enrageMult),
+              vx: Math.cos(ang) * 235,
+              vy: Math.sin(ang) * 235,
+              dmg: Math.round(mob.dmg * projDmgMult * enrageMult),
               radius: 9,
               color: '#f43f5e',
-              life: 2.3,
+              life: 2.2,
               pierce: 1,
               fromEnemy: true,
               shape: 'boss_shard',
@@ -1219,15 +1222,17 @@ export class QuestArenaEngine {
           }
         }
         if (mob.bossTelegraphTimer <= 0) {
-          mob.bossTelegraphTimer = 2.75;
+          mob.bossTelegraphTimer = ep <= 3 ? 3.6 : ep <= 12 ? 3.1 : 2.75;
+          const teleRadius = ep <= 3 ? 76 : ep <= 12 ? 88 : 96;
+          const teleDmgMult = ep <= 3 ? 1.35 : ep <= 12 ? 1.6 : 1.85;
           this.zones.push({
             x: this.playerX,
             y: this.playerY,
-            radius: 98,
+            radius: teleRadius,
             kind: 'boss_telegraph',
-            life: 1.2,
-            maxLife: 1.2,
-            dmg: Math.round(mob.dmg * 1.95 * enrageMult),
+            life: 1.25,
+            maxLife: 1.25,
+            dmg: Math.round(mob.dmg * teleDmgMult * enrageMult),
           });
         }
       }
@@ -1836,9 +1841,9 @@ export class QuestArenaEngine {
   }
 
   private applyDamageToPlayer(rawDmg: number, armor: number): void {
-    const mitigated = Math.max(2, Math.round(rawDmg * (100 / (100 + armor * 1.5))));
+    const mitigated = Math.max(1, Math.round(rawDmg * (100 / (100 + armor * 1.6))));
     this.hp = Math.max(0, this.hp - mitigated);
-    this.invincibleTimer = 0.24;
+    this.invincibleTimer = 0.36;
     this.triggerShake(1.6, 0.09);
     this.audio.play('hurt');
     this.pushFloatingNum({ x: this.playerX, y: this.playerY - 26, text: `-${mitigated}`, color: '#ef4444', life: 0.75 });
@@ -1855,10 +1860,11 @@ export class QuestArenaEngine {
     const ang = customAngle ?? Math.random() * Math.PI * 2;
     const dist = customDist ?? (340 + Math.random() * 140);
     const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'goblin';
-    const elapsedHpScale = 1 + this.elapsedSec / 45;
-    const elapsedDmgScale = 1 + this.elapsedSec / 60;
-    const isElite = !this.bossSpawned && this.elapsedSec > 3 && Math.random() < 0.09;
-    const isRanged = (this.config.episode >= 2 || isElite) && Math.random() < 0.24;
+    const ep = this.config.episode;
+    const elapsedHpScale = 1 + this.elapsedSec / 55;
+    const elapsedDmgScale = 1 + this.elapsedSec / 80;
+    const isElite = ep >= 3 && !this.bossSpawned && this.elapsedSec > 4 && Math.random() < (ep >= 10 ? 0.09 : 0.05);
+    const isRanged = (ep >= 3 || isElite) && Math.random() < (ep >= 10 ? 0.22 : 0.14);
     const hp = Math.round(this.config.mobHpBase * elapsedHpScale * (isElite ? 4.2 : 1));
     const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * (isElite ? 1.55 : 1));
     this.mobs.push({
