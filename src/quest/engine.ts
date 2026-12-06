@@ -2419,6 +2419,144 @@ export class BrowserQuestEngine {
     }
   }
 
+  private scoreEquipItem(item: QuestEquipItem): number {
+    const rarityScore =
+      item.rarity === 'legendary' ? 400 : item.rarity === 'rare' ? 250 : item.rarity === 'magic' ? 120 : 40;
+    const affixScore = item.affixes.reduce((s, a) => s + a.value * 4, 0);
+    return rarityScore + item.level * 12 + item.enhanceLevel * 28 + item.baseStat.value * 3 + affixScore;
+  }
+
+  public autoEquipAndUpgradeAtHub(): {
+    equippedUpgrades: number;
+    altarUpgrades: number;
+    traitUpgrades: number;
+    gearEnhances: number;
+    potionsBought: number;
+  } {
+    let equippedUpgrades = 0;
+    let altarUpgrades = 0;
+    let traitUpgrades = 0;
+    let gearEnhances = 0;
+    let potionsBought = 0;
+
+    // 1. Auto-equip highest-scoring items from inventory for every slot
+    const slots: EquipSlot[] = ['weapon', 'offhand', 'helmet', 'armor', 'gloves', 'boots', 'ring', 'amulet'];
+    for (const slot of slots) {
+      const candidates = (this.save.inventory || []).filter((i) => i.slot === slot);
+      if (candidates.length === 0) continue;
+      let best = candidates[0];
+      let bestScore = this.scoreEquipItem(best);
+      for (const c of candidates) {
+        const sc = this.scoreEquipItem(c);
+        if (sc > bestScore) {
+          best = c;
+          bestScore = sc;
+        }
+      }
+      const cur = this.save.equipped?.[slot];
+      const curScore = cur ? this.scoreEquipItem(cur) : -1;
+      if (bestScore > curScore) {
+        if (this.equipInventoryItem(best.uid)) {
+          equippedUpgrades += 1;
+        }
+      }
+    }
+
+    // 2. If Elwin Hub is unlocked, spend gold (and withdraw from bankGold if needed) on Potions, Altar, Hero Traits, and Gear Enhancement
+    if (this.isElwinHubUnlocked()) {
+      if ((this.save.gold || 0) < 300 && (this.save.bankGold || 0) > 0) {
+        const pull = Math.min(this.save.bankGold || 0, 500);
+        this.save.bankGold = (this.save.bankGold || 0) - pull;
+        this.save.gold = (this.save.gold || 0) + pull;
+      }
+      while ((this.save.hpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
+        if (!this.buyPotion('hp', 1)) break;
+        potionsBought += 1;
+      }
+      while ((this.save.mpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
+        if (!this.buyPotion('mp', 1)) break;
+        potionsBought += 1;
+      }
+
+      for (let step = 0; step < 2; step++) {
+        let cheapestId: string | null = null;
+        let cheapestCost = Infinity;
+        for (const alt of ELWIN_ALTAR_UPGRADES) {
+          const lv = this.save.altarLevels?.[alt.id] || 0;
+          if (lv >= alt.maxLevel) continue;
+          const cost = Math.round(alt.costBase * (lv + 1));
+          if (cost <= (this.save.gold || 0) && cost < cheapestCost) {
+            cheapestCost = cost;
+            cheapestId = alt.id;
+          }
+        }
+        if (!cheapestId || !this.upgradeAltar(cheapestId)) break;
+        altarUpgrades += 1;
+      }
+
+      const hero = getQuestHeroDef(this.save.selectedHero || 'kadan');
+      for (let step = 0; step < 2; step++) {
+        let cheapestTraitId: string | null = null;
+        let cheapestTraitCost = Infinity;
+        for (const tr of hero.traits) {
+          const lv = this.save.heroTraits?.[tr.id] || 0;
+          if (lv >= tr.maxLevel) continue;
+          if (tr.requires && (this.save.heroTraits?.[tr.requires] || 0) <= 0) continue;
+          const cost = Math.round(tr.costBase * (lv + 1));
+          if (cost <= (this.save.gold || 0) && cost < cheapestTraitCost) {
+            cheapestTraitCost = cost;
+            cheapestTraitId = tr.id;
+          }
+        }
+        if (!cheapestTraitId || !this.upgradeHeroTrait(cheapestTraitId)) break;
+        traitUpgrades += 1;
+      }
+
+      for (const slot of ['weapon', 'armor', 'offhand'] as const) {
+        const eq = this.save.equipped?.[slot];
+        if (eq && this.enhanceInventoryItem(eq.uid)) {
+          gearEnhances += 1;
+          break;
+        }
+      }
+    }
+
+    const stats = computeHeroTotalStats(this.save);
+    this.maxMp = stats.maxMp;
+    this.mp = this.maxMp;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.save.hp = this.player.hp;
+    this.persistSave(true);
+    this.emitHud();
+    return { equippedUpgrades, altarUpgrades, traitUpgrades, gearEnhances, potionsBought };
+  }
+
+  public respawnAndUpgradeInHub(autoReturnToField = false): void {
+    this.respawnPlayer();
+    const res = this.autoEquipAndUpgradeAtHub();
+    const totalOps =
+      res.equippedUpgrades + res.altarUpgrades + res.traitUpgrades + res.gearEnhances + res.potionsBought;
+
+    if (!autoReturnToField && this.isElwinHubUnlocked()) {
+      this.savedFieldReturn = {
+        x: this.player.gridX,
+        y: this.player.gridY,
+        stage: this.currentStageDef.episode,
+      };
+      this.enterElwinHub();
+    }
+
+    if (totalOps > 0) {
+      this.showToast(
+        this.lang === 'ko'
+          ? `엘윈 마을 정비 완료! 장비 ${res.equippedUpgrades} · 강화 ${res.altarUpgrades + res.traitUpgrades + res.gearEnhances} · 물약 ${res.potionsBought} 보충!`
+          : `Hub Auto-Upgrade! Gear ${res.equippedUpgrades} · Upgrades ${res.altarUpgrades + res.traitUpgrades + res.gearEnhances} · Potions ${res.potionsBought}!`,
+      );
+    }
+    this.emitHud();
+  }
+
   public respawnPlayer(): void {
     if (!this.player.isDead) return;
     this.audio.unlock();
@@ -2963,7 +3101,8 @@ export class BrowserQuestEngine {
       target.isStageBoss &&
       !this.pendingArenaRequest &&
       !this.player.isDead &&
-      this.worldMode === 'field'
+      this.worldMode === 'field' &&
+      now >= this.fieldEncounterCooldownUntil
     ) {
       // Trigger Final Fantasy Whirlwind -> SNSHero 40-Episode Arena Battle on boss encounter!
       if (now - this.lastArenaTriggerAt > 1200) {
@@ -3701,8 +3840,10 @@ export class BrowserQuestEngine {
   }
 
   public retreatFromArena(): void {
+    const now = Date.now();
     this.pendingArenaRequest = null;
-    this.fieldEncounterCooldownUntil = Date.now() + 3500;
+    this.lastArenaTriggerAt = now;
+    this.fieldEncounterCooldownUntil = now + 4500;
     this.autoPlay = false;
     this.player.path = [];
     this.player.targetId = null;
@@ -4070,15 +4211,16 @@ export class BrowserQuestEngine {
 
     if (victim.kind === 'player') {
       const unbanked = Math.max(0, Math.floor(this.save.gold || 0));
-      if (unbanked > 0) {
+      const dropped = Math.floor(unbanked * 0.4);
+      if (dropped > 0) {
         this.save.droppedGoldPile = {
           x: this.player.gridX,
           y: this.player.gridY,
-          amount: unbanked,
+          amount: dropped,
           regionId: this.currentRegionId,
         };
-        this.save.gold = 0;
-        this.droppedGoldOnDeath = unbanked;
+        this.save.gold = unbanked - dropped;
+        this.droppedGoldOnDeath = dropped;
       } else {
         this.droppedGoldOnDeath = 0;
       }

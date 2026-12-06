@@ -3573,3 +3573,18 @@
   - `/tower` 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/ src/hearthstone/`): `0`건.
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 4173`): 데스크톱(`1280×800 ko`) & 모바일(`390×844 en`)에서 바다 `16,300`타일·내륙 배/글라이더 차단 및 지정 위치 탑승·궁정 실내(`EP9`) 비 차단·타워 닫기 시 `autoPlay === false` 즉시 해제까지 콘솔/페이지 에러 `0`건 통과.
+
+---
+## [2026-12-06 12:26 KST] `/quest` 타워 난이도 밸런스 개편 · 사망 시 엘윈 마을 자동 정비·장비/제단/특성 업그레이드 루프 구현
+- **1. 타워(아레나) 난이도 지수 곡선 & 위협 패턴 개편 ([rpgData.ts](src/quest/rpgData.ts), [arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - `getArenaConfigForEpisode()` · `getFieldSkirmishArenaConfig()`에 에피소드·환생 지수 스케일링(`hpCurve = 1.135^(ep-1)`, `dmgCurve = 1.105^(ep-1)`)을 도입해 일반 몹(`26→42+`, 공격력 `7→13+`) 및 보스(`360→780+`, 공격력 `14→22+`) 체력·화력을 대폭 상향(무방비 AUTO 무쌍 방지).
+  - `ArenaMob`에 정예(`isElite`: 6% 확률, HP `×4.2`, 공격 `×1.55`) 및 원거리 투사체 몹(`isRanged`: 18% 확률, 2.6초마다 탄막 발사)을 추가하고 경과 시간(`elapsedSec`) 비례 강화를 적용.
+  - 기본 회전 검기(`skill_star_slash`) 계수 하향(`0.65→0.42`), HP 회복 구슬 드랍률 하향(`14%→3.5%`, 회복량 `14%→8%`), 보스 탄막(2.0s/10발)·장판(3.5s/1.65×) 강화.
+- **2. 사망 → 마을 정비 · 최신 장비 자동 장착 · 제단/특성/물약 업그레이드 루프 ([engine.ts](src/quest/engine.ts), [QuestApp.tsx](src/quest/QuestApp.tsx))**:
+  - `handleDeath` 시 미예치 골드 전액 유실 대신 40%만 필드에 드랍하고 60%는 보존하며, `autoEquipAndUpgradeAtHub()`에서 필요 시 `bankGold`도 자동 인출해 인벤토리 최고 점수 장비 자동 장착, HP/MP 물약 5개 보충, 엘윈 제단·영웅 특성·장비 강화를 자동 수행하도록 구현.
+  - `respawnAndUpgradeInHub()`를 추가해 AUTO 사망 시 2.5초 후 자동 정비·업그레이드를 마치고 필드로 복귀하며, 수동 사망 모달에는 `[엘윈 마을 이동 · 최신 장비/제단 자동 강화]` 버튼(`quest-death-hub-btn`)을 추가.
+  - 아레나 퇴각(`retreatFromArena`) 시 스토리 보스전에도 `fieldEncounterCooldownUntil`(4.5s)이 적용되도록 보완.
+- **3. 검증 및 커밋**:
+  - `/tower` 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/ src/hearthstone/`): `0`건 (`src/tower/`, `tower.html` 미수정).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 4173`, `1280×800 ko` & `390×844 en`): EP 1 보스 `bossMaxHp: 663` 확인, AUTO 사망 후 2.5초 자동 복귀 시 골드 소비·제단(`+2`)·특성(`+2`)·물약(`5/5`) 자동 업그레이드 및 생존 복귀 확인, 콘솔/페이지 에러 `0`건.

@@ -196,6 +196,7 @@ export const QuestApp: React.FC = () => {
             };
           },
           simulateDeath: () => engine.simulateDeathForTest(),
+          autoUpgradeLoadout: () => engine.autoEquipAndUpgradeAtHub(),
           unlockElwinHub: () => engine.unlockElwinHubForTest(),
           grantGold: (amt: number) => engine.grantGoldForTest(amt),
           openInventory: () => setActiveModal('inventory'),
@@ -416,11 +417,11 @@ export const QuestApp: React.FC = () => {
     setActiveModal(null);
   }, []);
 
-  // Auto-revive after 2.5s during AUTO play
+  // Auto-revive after 2.5s during AUTO play (visits Elwin Hub auto-upgrade & gear refresh before resuming!)
   useEffect(() => {
     if (!autoPlay || !hud?.isDead) return;
     const t = window.setTimeout(() => {
-      engineRef.current?.respawnPlayer();
+      engineRef.current?.respawnAndUpgradeInHub(true);
     }, 2500);
     return () => window.clearTimeout(t);
   }, [autoPlay, hud?.isDead]);
@@ -1231,14 +1232,28 @@ export const QuestApp: React.FC = () => {
                   : `Dropped ${hud.droppedGoldOnDeath.toLocaleString()}G unbanked gold!`}
               </div>
             )}
-            <button
-              type="button"
-              data-testid="quest-respawn-btn"
-              onClick={() => engineRef.current?.respawnPlayer()}
-              className="bq-btn-red mt-4 flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black uppercase"
-            >
-              {strings.respawn}
-            </button>
+            <div className="mt-4 flex flex-col gap-2">
+              {hud.elwinHubUnlocked && (
+                <button
+                  type="button"
+                  data-testid="quest-death-hub-btn"
+                  onClick={() => engineRef.current?.respawnAndUpgradeInHub(false)}
+                  className="min-h-[48px] w-full border border-amber-400 bg-amber-800 px-4 text-xs font-black text-amber-100 hover:bg-amber-700"
+                >
+                  {lang === 'ko'
+                    ? '엘윈 마을 이동 · 최신 장비/제단 자동 강화'
+                    : 'Return to Elwin Hub & Auto-Upgrade Gear'}
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="quest-respawn-btn"
+                onClick={() => engineRef.current?.respawnAndUpgradeInHub(true)}
+                className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black uppercase"
+              >
+                {strings.respawn}
+              </button>
+            </div>
           </div>
         </div>
       )}

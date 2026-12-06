@@ -24,6 +24,9 @@ interface ArenaMob {
   speed: number;
   radius: number;
   isBoss: boolean;
+  isElite?: boolean;
+  isRanged?: boolean;
+  rangedTimer?: number;
   hitFlashUntil: number;
   facingLeft: boolean;
   isMoving: boolean;
@@ -1024,7 +1027,7 @@ export class QuestArenaEngine {
     if (orbitLv > 0) {
       const bladeCount = Math.min(5, 2 + Math.floor(orbitLv / 2));
       const orbitR = 78;
-      const bladeDmg = Math.round(stats.attackPower * (0.65 + orbitLv * 0.12));
+      const bladeDmg = Math.round(stats.attackPower * (0.42 + orbitLv * 0.09));
       for (let b = 0; b < bladeCount; b++) {
         const ang = this.orbitAngle + (b * Math.PI * 2) / bladeCount;
         const bx = this.playerX + Math.cos(ang) * orbitR;
@@ -1093,28 +1096,51 @@ export class QuestArenaEngine {
       }
       const dist = Math.max(1, Math.sqrt(distSq));
       const chillMult = mob.chillUntil > now ? 0.52 : 1.0;
-      mob.vx = (dx / dist) * mob.speed * chillMult;
-      mob.vy = (dy / dist) * mob.speed * chillMult;
+      const moveFactor = mob.isRanged && dist < 210 ? 0.25 : 1.0;
+      mob.vx = (dx / dist) * mob.speed * chillMult * moveFactor;
+      mob.vy = (dy / dist) * mob.speed * chillMult * moveFactor;
       mob.x += mob.vx * dt;
       mob.y += mob.vy * dt;
       mob.facingLeft = dx < 0;
-      mob.isMoving = dist > 18;
+      mob.isMoving = dist > 18 && moveFactor > 0.3;
+
+      if (mob.isRanged && !mob.isBoss) {
+        mob.rangedTimer = (mob.rangedTimer ?? 2.0) - dt;
+        if (mob.rangedTimer <= 0 && dist < 380) {
+          mob.rangedTimer = 2.6;
+          mob.atkUntil = now + 220;
+          const pAng = Math.atan2(dy, dx);
+          this.projectiles.push({
+            x: mob.x,
+            y: mob.y,
+            vx: Math.cos(pAng) * 205,
+            vy: Math.sin(pAng) * 205,
+            dmg: Math.round(mob.dmg * 0.85),
+            radius: 7,
+            color: '#fb923c',
+            life: 2.0,
+            pierce: 1,
+            fromEnemy: true,
+            shape: 'flame',
+          });
+        }
+      }
 
       if (mob.isBoss) {
         mob.bossAttackTimer -= dt;
         mob.bossTelegraphTimer -= dt;
         if (mob.bossAttackTimer <= 0) {
-          mob.bossAttackTimer = 2.4;
+          mob.bossAttackTimer = 2.0;
           mob.atkUntil = now + 260;
-          const count = 8;
+          const count = 10;
           for (let j = 0; j < count; j++) {
             const ang = (j / count) * Math.PI * 2 + this.orbitAngle;
             this.projectiles.push({
               x: mob.x,
               y: mob.y,
-              vx: Math.cos(ang) * 215,
-              vy: Math.sin(ang) * 215,
-              dmg: Math.round(mob.dmg * 0.8),
+              vx: Math.cos(ang) * 230,
+              vy: Math.sin(ang) * 230,
+              dmg: Math.round(mob.dmg * 0.85),
               radius: 9,
               color: '#f43f5e',
               life: 2.2,
@@ -1125,15 +1151,15 @@ export class QuestArenaEngine {
           }
         }
         if (mob.bossTelegraphTimer <= 0) {
-          mob.bossTelegraphTimer = 4.2;
+          mob.bossTelegraphTimer = 3.5;
           this.zones.push({
             x: this.playerX,
             y: this.playerY,
-            radius: 82,
+            radius: 86,
             kind: 'boss_telegraph',
-            life: 1.3,
-            maxLife: 1.3,
-            dmg: Math.round(mob.dmg * 1.45),
+            life: 1.25,
+            maxLife: 1.25,
+            dmg: Math.round(mob.dmg * 1.65),
           });
         }
       }
@@ -1529,14 +1555,19 @@ export class QuestArenaEngine {
       return;
     }
 
-    this.drops.push({ x: mob.x, y: mob.y, kind: 'xp', value: Math.round(14 + this.config.episode * 2) });
-    if (Math.random() < 0.55) {
-      this.drops.push({ x: mob.x + 14, y: mob.y, kind: 'gold', value: Math.round(10 * this.config.goldMult) });
+    this.drops.push({ x: mob.x, y: mob.y, kind: 'xp', value: Math.round((14 + this.config.episode * 2) * (mob.isElite ? 3.2 : 1)) });
+    if (mob.isElite || Math.random() < 0.55) {
+      this.drops.push({
+        x: mob.x + 14,
+        y: mob.y,
+        kind: 'gold',
+        value: Math.round(10 * this.config.goldMult * (mob.isElite ? 3.0 : 1)),
+      });
     }
-    if (Math.random() < 0.14) {
-      this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.14) });
+    if (Math.random() < (mob.isElite ? 0.25 : 0.035)) {
+      this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.08) });
     }
-    if (Math.random() < 0.2) {
+    if (Math.random() < (mob.isElite ? 0.65 : 0.2)) {
       this.drops.push({
         x: mob.x - 12,
         y: mob.y + 8,
@@ -1710,6 +1741,12 @@ export class QuestArenaEngine {
     const ang = customAngle ?? Math.random() * Math.PI * 2;
     const dist = customDist ?? (340 + Math.random() * 140);
     const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'goblin';
+    const elapsedHpScale = 1 + this.elapsedSec / 55;
+    const elapsedDmgScale = 1 + this.elapsedSec / 90;
+    const isElite = !this.bossSpawned && this.elapsedSec > 4 && Math.random() < 0.06;
+    const isRanged = (this.config.episode >= 2 || isElite) && Math.random() < 0.18;
+    const hp = Math.round(this.config.mobHpBase * elapsedHpScale * (isElite ? 4.2 : 1));
+    const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * (isElite ? 1.55 : 1));
     this.mobs.push({
       id: `am_${this.idCounter++}`,
       spriteId,
@@ -1717,12 +1754,15 @@ export class QuestArenaEngine {
       y: this.playerY + Math.sin(ang) * dist,
       vx: 0,
       vy: 0,
-      hp: this.config.mobHpBase,
-      maxHp: this.config.mobHpBase,
-      dmg: this.config.mobDmgBase,
-      speed: this.config.mobSpeedBase,
-      radius: 20,
+      hp,
+      maxHp: hp,
+      dmg,
+      speed: this.config.mobSpeedBase * (isElite ? 0.96 : isRanged ? 0.88 : 1),
+      radius: isElite ? 26 : 20,
       isBoss: false,
+      isElite,
+      isRanged,
+      rangedTimer: 1.5 + Math.random() * 1.4,
       hitFlashUntil: 0,
       facingLeft: false,
       isMoving: true,
