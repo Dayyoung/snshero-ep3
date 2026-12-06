@@ -330,7 +330,7 @@ export class QuestArenaEngine {
     this.level = 1;
     this.arenaRunLevel = 1;
     this.xp = 0;
-    this.xpToNext = 35;
+    this.xpToNext = 55;
     this.hpPotions = this.saveSnapshot.hpPotions ?? 3;
     this.mpPotions = this.saveSnapshot.mpPotions ?? 3;
 
@@ -893,6 +893,7 @@ export class QuestArenaEngine {
     } else if (this.status === 'victory') {
       this.shakeTime = 0;
       this.shakeIntensity = 0;
+      this.levelUpChoices = null;
       this.updateVictoryVisuals(dt);
     } else {
       this.shakeTime = 0;
@@ -1124,6 +1125,9 @@ export class QuestArenaEngine {
         this.spawnBoss();
       }
     } else {
+      if (!this.mobs.some((m) => m.isBoss && m.hp > 0)) {
+        this.spawnBoss();
+      }
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
         const batch = isCompact ? 2 : 3;
@@ -1187,11 +1191,13 @@ export class QuestArenaEngine {
             const lim = slashRange + m.radius;
             if (mdx * mdx + mdy * mdy <= lim * lim) {
               this.damageMob(m, stats.attackPower, stats, now);
+              if (this.status !== 'running') return;
             }
           }
         }
       }
     }
+    if (this.status !== 'running') return;
 
     // Active Skills Auto-Cast
     for (const sk of QUEST_ACTIVE_SKILLS) {
@@ -1200,6 +1206,7 @@ export class QuestArenaEngine {
       this.skillTimers[sk.id] = Math.max(0, (this.skillTimers[sk.id] || 0) - dt);
       if (this.skillTimers[sk.id] <= 0 && this.mp >= sk.mpCost && this.mobs.length > 0) {
         this.fireActiveSkill(sk.id);
+        if (this.status !== 'running') return;
       }
     }
 
@@ -1222,6 +1229,7 @@ export class QuestArenaEngine {
           const lim = m.radius + 16;
           if (bdx * bdx + bdy * bdy <= lim * lim) {
             this.damageMob(m, bladeDmg, stats, now);
+            if (this.status !== 'running') return;
           }
         }
       }
@@ -1229,6 +1237,7 @@ export class QuestArenaEngine {
 
     // Companion Co-op AI: follow formation & strike nearby enemies alongside the hero
     this.updateCompanions(dt, now, stats);
+    if (this.status !== 'running') return;
 
     // Spatial Hash O(N) mob-to-mob separation + distant straggler recycling
     const invCell = 1 / this.gridCellSize;
@@ -1410,6 +1419,7 @@ export class QuestArenaEngine {
           const hitR = proj.radius + mob.radius;
           if (mdx * mdx + mdy * mdy <= hitR * hitR) {
             this.damageMob(mob, proj.dmg, stats, now);
+            if (this.status !== 'running') return;
             proj.pierce -= 1;
             if (proj.pierce <= 0) {
               proj.life = 0;
@@ -1423,6 +1433,7 @@ export class QuestArenaEngine {
       }
     }
     this.projectiles.length = pWrite;
+    if (this.status !== 'running') return;
 
     let mWrite = 0;
     for (let i = 0; i < this.mobs.length; i++) {
@@ -1740,6 +1751,7 @@ export class QuestArenaEngine {
       this.shakeIntensity = 0;
       this.bossCutin = null;
       this.bossCutinTimer = 0;
+      this.levelUpChoices = null;
       this.goldEarned += Math.round(120 * this.config.goldMult);
       const bossEq = rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind);
       this.itemsEarned.push(bossEq);
@@ -1955,6 +1967,7 @@ export class QuestArenaEngine {
   }
 
   private gainArenaXp(amount: number): void {
+    if (this.status !== 'running') return;
     const stats = this.cachedStats;
     const gain = Math.max(1, Math.round(amount * (1 + stats.expGain / 100)));
     this.xp += gain;
@@ -1963,7 +1976,7 @@ export class QuestArenaEngine {
       this.xp -= this.xpToNext;
       this.level += 1;
       this.arenaRunLevel += 1;
-      this.xpToNext = Math.round(35 * Math.pow(this.arenaRunLevel, 1.28));
+      this.xpToNext = Math.round(55 * Math.pow(this.arenaRunLevel, 1.38));
       const choices = pickLevelUpSkillChoices(
         this.activeSkills,
         this.passiveSkills,

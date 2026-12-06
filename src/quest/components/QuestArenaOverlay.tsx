@@ -269,12 +269,25 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             </div>
           </div>
 
-          {/* Center Countdown / Boss Alert */}
-          <div className="border border-amber-300/65 bg-[#14100d]/95 px-3.5 py-1.5 text-center shadow-xl">
-            {arenaHud?.bossActive ? (
+          {/* Center Countdown / Boss Alert / Cleared Status */}
+          <div
+            data-testid="arena-center-status"
+            className="border border-amber-300/65 bg-[#14100d]/95 px-3.5 py-1.5 text-center shadow-xl"
+          >
+            {arenaHud?.status === 'victory' ? (
+              <div className="flex items-center gap-1.5 text-xs font-black text-emerald-300">
+                <Sparkles className="h-4 w-4 text-emerald-300" />
+                <span>{isKo ? '타워 클리어!' : 'TOWER CLEARED!'}</span>
+              </div>
+            ) : arenaHud?.bossActive ? (
               <div className="flex items-center gap-1.5 text-xs font-black text-rose-300">
                 <Skull className="h-4 w-4 text-rose-400" />
                 <span>{isKo ? '보스 출현!' : 'BOSS ENGAGED!'}</span>
+              </div>
+            ) : (arenaHud?.timeRemainingSec ?? config.durationSec) <= 0 ? (
+              <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
+                <Skull className="h-4 w-4 text-amber-300" />
+                <span>{isKo ? '보스 진입 중...' : 'BOSS INCOMING...'}</span>
               </div>
             ) : (
               <div className="flex items-center gap-1.5 text-xs font-black text-amber-200 tabular-nums">
@@ -567,7 +580,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       )}
 
       {/* /tower-Grade Level-Up 3-Skill Choice Modal with AUTO Countdown */}
-      {choices && !arenaHud?.victorySummary && (
+      {choices && arenaHud?.status === 'running' && !arenaHud?.victorySummary && (
         <div
           data-testid="arena-levelup-modal"
           className="fixed inset-0 z-30 flex items-center justify-center bg-black/82 p-3 sm:p-4"

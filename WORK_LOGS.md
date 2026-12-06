@@ -3645,3 +3645,16 @@
   - `/tower` 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/`): `0`건 (`src/tower/`, `tower.html` 미수정).
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 3108`, 데스크톱 `1280×800 ko` + 모바일 `390×844 en`): 아레나 진입 시 `skill_star_slash: 1` 시작·Lv.1 Tier 3 미노출·보스 처치 즉시 `mobCount: 0, shakeTime: 0, shakeIntensity: 0` 확인 → `0.55s` 정화 모션 후 승리 컷인 & `arena-loot-summary-modal` 전환 확인, 콘솔/페이지/HTTP 에러 `0`건.
+
+---
+## [2026-12-06 21:37 KST] 보스 등장 `0초` 정지 및 오표기 수정 (`arenaEngine.ts` · `QuestArenaOverlay.tsx`)
+- **1. 승리 직후 잔여 프레임 레벨업 차단 & 보스 스폰 안전장치 ([arenaEngine.ts](src/quest/arenaEngine.ts))**:
+  - `handleMobKilled(mob)`에서 보스 처치 시 `this.levelUpChoices = null;`을 초기화하고, `update()` 내 공격/스킬/투사체 처리 직후마다 `if (this.status !== 'running') return;` 조기 탈출을 추가해 보스 처치와 같은 프레임에 드랍 흡수로 레벨업 모달이 재발생하지 않도록 차단.
+  - `gainArenaXp()` 상단에 `if (this.status !== 'running') return;` 가드를 넣고 `xpToNext`를 `55 * Lv^1.38`로 적정화해 초반 과도한 일시정지를 방지.
+  - `bossSpawned && status === 'running'` 상태에서 활성 보스가 누락된 경우 즉시 `spawnBoss()`를 복구하는 안전장치 추가.
+- **2. 상단 카운트다운 배너 `0s` 오표기 해소 ([QuestArenaOverlay.tsx](src/quest/components/QuestArenaOverlay.tsx))**:
+  - `arena-center-status` 배너가 `status === 'victory'`일 때 **`타워 클리어!`**, `bossActive`일 때 **`보스 출현!`**, `timeRemainingSec <= 0`일 때 **`보스 진입 중...`** 을 표시하도록 수정하고, `arena-levelup-modal`은 `status === 'running'`일 때만 렌더링되도록 제한.
+- **3. 검증 및 커밋**:
+  - `/tower` 미사용 검증: `0`건 (`src/tower/`, `tower.html` 미수정).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 3110`, `1280×800 ko`): 필드 소탕전(16초 자연 카운트다운) 및 EP 1(22초 자연 카운트다운) 모두 스킵 없이 `1s → 0s (보스 출현!) → 보스 처치 (타워 클리어!) → 전리품 요약 모달` 풀 사이클 통과, `등장까지 0s` 및 콘솔/페이지 에러 `0`건.
