@@ -3716,3 +3716,15 @@
 - **2. 검증 및 커밋**:
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - `/tower` 미사용 검증: `0`건.
+
+---
+## [2026-12-07 08:40 KST] 극장판(`mVP53tgfqx8`) 10개 언어 자막 정밀 싱크·오디오 보정, 자동생성(`asr`) 트랙 삭제 및 시청자 댓글 답글 완료
+- **수정 파일**: [scripts/studio_anime/build_and_upload_movie_subtitles_10lang.py](scripts/studio_anime/build_and_upload_movie_subtitles_10lang.py)
+- **자막 정밀화 및 YouTube 반영 (`https://youtu.be/mVP53tgfqx8`)**:
+  - 에피소드별 실측 길이(`actual_dur = ep_end - ep_start`) 기준 타임스탬프 비례 스케일링 적용 (`max per-episode drift = 0.0000s`, 후반부 ~1.2초 앞당김 해소)
+  - 음성 발화와 달랐던 3개 컷(`EP15 cut05`, `EP23 cut16`, `EP31 cut10`) 실제 오디오 기준으로 영문 및 9개 번역 언어 일괄 동기화 + 한국어 조사(`마을을`) 보정
+  - 10개 언어(`en`, `ko`, `ja`, `zh-CN`, `zh-TW`, `es`, `fr`, `de`, `id`, `vi`) 표준 자막 트랙 전수 `updated` (`status: serving`)
+  - 기존 영어 자동 생성 자막(`asr`, `AUieDaZJTr4lKc9w9kB-G8SQKKkNX7-RF_d9VPKLXWZrRFBI6qQ`) 삭제 완료 (`asr remaining: 0`)
+- **시청자 댓글 답글 등록**:
+  - 원 댓글(`@kavenboivin1423`): `UgwJL0OMLfi5rcw6fsV4AaABAg`
+  - 등록 답글(`@snshero`): `UgwJL0OMLfi5rcw6fsV4AaABAg.AdywdM_hY0LAe5ZOlB1yGa` (감사 인사, 10개 언어 정밀 싱크 자막 안내 및 `https://snshero.com` 초대)
