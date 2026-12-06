@@ -3547,3 +3547,12 @@
   - `/tower` 이미지·효과음·코드 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/ src/hearthstone/`): `0`건 (`src/tower/`, `tower.html` 미수정).
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E 실측 검증: 데스크톱(`1280×800 ko`) & 모바일(`390×844 en`) 모두 콘솔/페이지 에러 `0`건으로 전 항목 통과 (`unlockedGateCount: 39/39`, `fastTravelRegion(20)`, `loadStage(5)` 차단, 탈것 4종 WebP 로드 및 바람 활공 가속, 시간 4단계/날씨 전환, 필드 소탕전 + EP1 보스 출현/처치 컷인 + 전리품 요약 모달 → EP2 해금, 모바일 가로 스크롤 0 & 44px+ 터치 타깃 & 미번역 한글 0건).
+
+---
+## [2026-12-06 11:01 KST] `/quest` 아레나 전리품 요약 팝업 AUTO 모드 자동 복귀 카운트다운 추가
+- **수정 내용 (`src/quest/components/QuestArenaOverlay.tsx`)**:
+  - `AUTO_LOOT_RETURN_MS = 2500` 및 `useEffect([autoPlay, victorySummary])`를 추가해 `autoPlay`가 활성화된 상태에서 전리품 요약 팝업(`arena-loot-summary-modal`)에 멈추지 않고 `2.5s` 카운트다운 후 `confirmVictoryReturn()`을 자동 호출해 필드로 복귀하도록 수정.
+  - 팝업 하단에 한·영 카운트다운 바(`data-testid="arena-auto-return-bar"`)를 추가하고 수동 복귀 버튼 클릭 시 중복 호출을 방지(`autoReturnedRef`).
+- **검증 및 커밋**:
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 4173`): 데스크톱(`1280×800 ko`) 및 모바일(`390×844 en`) 모두 AUTO 켜진 상태에서 별도 클릭 없이 2.5초 후 자동 필드 복귀(`quest-arena-overlay` detached) 확인, 콘솔/페이지 에러 `0`건.

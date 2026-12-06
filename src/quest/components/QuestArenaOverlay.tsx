@@ -29,6 +29,7 @@ interface QuestArenaOverlayProps {
 }
 
 const AUTO_SKILL_COUNTDOWN_MS = 2000;
+const AUTO_LOOT_RETURN_MS = 2500;
 
 function pickBestAutoSkill(choices: ChoiceOption[], activeCount: number): ChoiceOption {
   let best = choices[0];
@@ -98,6 +99,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const [arenaHud, setArenaHud] = useState<ArenaHudState | null>(null);
   const [autoPickRemainMs, setAutoPickRemainMs] = useState(AUTO_SKILL_COUNTDOWN_MS);
   const autoPickedRef = useRef(false);
+  const [autoReturnRemainMs, setAutoReturnRemainMs] = useState(AUTO_LOOT_RETURN_MS);
+  const autoReturnedRef = useRef(false);
 
   useEffect(() => {
     const engine = new QuestArenaEngine({
@@ -193,6 +196,28 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
     return () => window.clearInterval(timer);
   }, [autoPlay, choices, bestAutoChoice]);
+
+  const victorySummary = arenaHud?.victorySummary || null;
+
+  // AUTO Mode: Automatically claim loot and return to the open world after 2.5s
+  useEffect(() => {
+    autoReturnedRef.current = false;
+    setAutoReturnRemainMs(AUTO_LOOT_RETURN_MS);
+    if (!autoPlay || !victorySummary) return;
+
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, AUTO_LOOT_RETURN_MS - (Date.now() - startedAt));
+      setAutoReturnRemainMs(left);
+      if (left <= 0 && !autoReturnedRef.current) {
+        autoReturnedRef.current = true;
+        window.clearInterval(timer);
+        engineRef.current?.confirmVictoryReturn();
+      }
+    }, 60);
+
+    return () => window.clearInterval(timer);
+  }, [autoPlay, victorySummary]);
 
   return (
     <div
@@ -480,10 +505,36 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               )}
             </div>
 
+            {autoPlay && (
+              <div
+                data-testid="arena-auto-return-bar"
+                className="mt-3 border border-emerald-500/50 bg-emerald-950/40 px-3 py-2"
+              >
+                <div className="mb-1 flex items-center justify-between text-[11px] font-black text-emerald-300">
+                  <span className="flex items-center gap-1.5">
+                    <Bot className="h-3.5 w-3.5" />
+                    {isKo
+                      ? `AUTO 자동 복귀 (${(autoReturnRemainMs / 1000).toFixed(1)}s)`
+                      : `AUTO returning in ${(autoReturnRemainMs / 1000).toFixed(1)}s`}
+                  </span>
+                  <span className="text-amber-200">{isKo ? '필드로 이동' : 'To Field'}</span>
+                </div>
+                <div className="h-1.5 overflow-hidden bg-stone-900">
+                  <div
+                    className="h-full bg-emerald-400 transition-all duration-75"
+                    style={{ width: `${Math.max(0, Math.min(100, (autoReturnRemainMs / AUTO_LOOT_RETURN_MS) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
             <button
               type="button"
               data-testid="arena-loot-return-btn"
-              onClick={() => engineRef.current?.confirmVictoryReturn()}
+              onClick={() => {
+                autoReturnedRef.current = true;
+                engineRef.current?.confirmVictoryReturn();
+              }}
               className="mt-4 flex min-h-[48px] w-full items-center justify-center border border-amber-400 bg-amber-700 px-4 text-sm font-black text-white hover:bg-amber-600"
             >
               {isKo ? '전리품 수령 및 필드로 복귀' : 'Claim Loot & Return to Field'}
