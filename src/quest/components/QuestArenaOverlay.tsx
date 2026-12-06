@@ -128,10 +128,20 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       triggerNovelQuote: (phase?: 'opening' | 'intro' | 'climax' | 'defeat') => engine.triggerNovelQuoteForTest(phase),
       confirmVictoryReturn: () => engine.confirmVictoryReturn(),
       getArenaState: () => engine.getHudState(),
+      getZoom: () => engine.getZoom(),
+      setZoom: (z: number) => engine.setZoom(z),
     };
 
     const onResize = () => {
       engine.resize(window.innerWidth, window.innerHeight);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (engine.hasBlockingModal()) return;
+      if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        engine.setZoom(engine.getZoom() * factor);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'KeyQ') {
@@ -153,10 +163,12 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     };
 
     window.addEventListener('resize', onResize);
+    window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => {
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       delete (window as unknown as { __QUEST_ARENA_DEBUG__?: unknown }).__QUEST_ARENA_DEBUG__;
@@ -236,10 +248,10 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
       <FloatingJoystick
         disabled={Boolean(choices)}
-        getZoom={() => 1}
+        getZoom={() => engineRef.current?.getZoom() ?? 1.2}
         onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
         onTap={() => {}}
-        onZoomChange={() => {}}
+        onZoomChange={(nextZoom) => engineRef.current?.setZoom(nextZoom)}
       />
 
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}

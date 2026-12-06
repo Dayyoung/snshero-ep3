@@ -1569,6 +1569,7 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
 
   const hpCurve = Math.pow(1.185, safeEp - 1) * (1 + reincarnation * 1.35);
   const dmgCurve = Math.pow(1.16, safeEp - 1) * (1 + reincarnation * 0.95);
+  const bossTierMult = 26 + Math.min(20, Math.floor((safeEp - 1) * 0.52));
   const durationSec = Math.min(44, 22 + Math.floor((safeEp - 1) * 0.55));
   const theme = ZONE_ARENA_THEMES[stage.zone] || ZONE_ARENA_THEMES.village;
   const novelQuote = getEpisodeArenaQuote(safeEp);
@@ -1606,7 +1607,7 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
         : stage.victoryMentEn || 'Ugh… I yield. Your starlight blade is the real deal!',
     bossCutoutUrl: bossSpec.bossCutoutUrl || stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
-    bossHp: Math.round(520 * hpCurve * (bossSpec.hpMult || 1)),
+    bossHp: Math.round(48 * hpCurve * bossTierMult * (bossSpec.hpMult || 1)),
     bossDmg: Math.round(16 * dmgCurve),
     dropLevel: Math.max(1, safeEp + reincarnation * 10),
     goldMult: 1 + (safeEp - 1) * 0.18 + reincarnation * 0.5,
@@ -1699,7 +1700,7 @@ export function getFieldSkirmishArenaConfig(params: {
     bossDefeatQuoteEn: 'Skirmish cleared! Claim your loot and return to the open world.',
     bossCutoutUrl: stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
     bossSpriteId: kind,
-    bossHp: Math.round((isElite ? 500 : 320) * hpCurve),
+    bossHp: Math.round((isElite ? 1200 : 780) * hpCurve),
     bossDmg: Math.round((isElite ? 18 : 13) * dmgCurve),
     dropLevel: Math.max(1, refEp + reinc * 8),
     goldMult: (isElite ? 1.4 : 0.9) * (1 + (refEp - 1) * 0.12 + reinc * 0.4),

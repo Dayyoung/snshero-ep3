@@ -3670,3 +3670,17 @@
   - `/tower` 미사용 검증: `0`건 (`src/tower/`, `tower.html` 미수정).
   - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
   - Playwright E2E(`vite preview --port 3111`, `1280×800 ko`): 필드 소탕전 8초 AUTO 중 스킬 모달 `0`건, EP 1에서 습득한 `skill_celia_gale: 1`이 EP 2 진입 시 그대로 연계(`level: 2`), EP 1에서 Tier 2/3 미노출·EP 10에서 `skill_frost_seal` / `skill_ember_wave` 해금 확인, 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-07 07:03 KST] 타워모드 보스 피통 원작(`/tower`) 비율 반영 · 휠/핀치 줌 지원 · 기본 배율 1.2배 상향
+- **1. 원작(`/tower`) 비율 기반 보스 HP 상향 ([rpgData.ts](src/quest/rpgData.ts))**:
+  - `getArenaConfigForEpisode()`에 원작 `/tower`의 보스 배율(`bossTierMult = 26 ~ 46×`)을 적용해 `bossHp`를 `48 * hpCurve * bossTierMult * hpMult`로 상향 (EP 1 기준 `442~520 → 1,061+ HP`, 약 2.4배 상향).
+  - `getFieldSkirmishArenaConfig()` 우두머리·정예 보스 HP도 `780 / 1,200 * hpCurve`로 상향하고 `getInfiniteTowerConfig()`에도 동일 곡선 반영.
+- **2. 타워모드 휠·멀티터치 핀치 줌 확대/축소 & 기본 배율 1.2배 상향 ([arenaEngine.ts](src/quest/arenaEngine.ts), [QuestArenaOverlay.tsx](src/quest/components/QuestArenaOverlay.tsx), [QuestApp.tsx](src/quest/QuestApp.tsx))**:
+  - `QuestArenaEngine`에 `zoom` 카메라 스케일(`0.75 ~ 2.2`, 기본값 **`1.2`**), `getZoom()`, `setZoom()`, `hasBlockingModal()` 및 `render()` 내 줌 비례 뷰포트 컬링(`viewW = w / zoom`, `viewH = h / zoom`) 구현.
+  - `QuestArenaOverlay`에서 마우스 `wheel` 줌(모달 오픈 시 스크롤 방해 없음) 및 `<FloatingJoystick>` 2손가락 멀티터치 핀치 줌을 `engineRef`에 실연결.
+  - `QuestApp.tsx`의 `computeDefaultZoom()` 기본 확대 배율을 1.2배(`1.85 / 2.25 → 2.22 / 2.70`)로 상향해 캐릭터가 더 크고 또렷하게 표시되도록 개선.
+- **3. 검증 및 커밋**:
+  - `/tower` 미사용 검증: `0`건 (`src/tower/`, `tower.html` 미수정).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`vite preview --port 3112`): 데스크톱(`1280×800 ko`) 오픈월드 기본 줌 `2.7` · 타워모드 기본 줌 `1.2` · 휠 줌(`1.49` / `0.95`) · EP 1 보스 `bossMaxHp: 1061` 및 AUTO 10초 클리어(`HP=116`), 모바일(`390×844 en`) 오픈월드 `2.22` · 타워모드 `1.2`, 콘솔/페이지/HTTP 에러 `0`건.

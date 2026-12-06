@@ -229,6 +229,7 @@ export class QuestArenaEngine {
   private elapsedSec = 0;
   private shakeTime = 0;
   private shakeIntensity = 0;
+  private zoom = 1.2;
 
   private mobs: ArenaMob[] = [];
   private projectiles: ArenaProjectile[] = [];
@@ -496,6 +497,19 @@ export class QuestArenaEngine {
     this.autoPlay = enabled;
   }
 
+  public getZoom(): number {
+    return this.zoom;
+  }
+
+  public hasBlockingModal(): boolean {
+    return Boolean(this.levelUpChoices || this.victorySummary);
+  }
+
+  public setZoom(nextZoom: number): void {
+    this.zoom = Math.max(0.75, Math.min(2.2, Number(nextZoom.toFixed(2))));
+    this.emitHud();
+  }
+
   public setKeyDown(code: string, down: boolean): void {
     if (down) this.keysDown.add(code);
     else this.keysDown.delete(code);
@@ -711,6 +725,7 @@ export class QuestArenaEngine {
         dropCount: this.drops.length,
         shakeTime: this.shakeTime,
         shakeIntensity: this.shakeIntensity,
+        zoom: this.zoom,
       };
     }
     this.onHudUpdate(this.getHudState());
@@ -2293,45 +2308,49 @@ export class QuestArenaEngine {
     const w = this.viewportW;
     const h = this.viewportH;
     const { theme } = this.config;
+    const zoomScale = this.zoom;
+    const viewW = w / zoomScale;
+    const viewH = h / zoomScale;
 
     const sx = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
     const sy = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
-    const camX = this.playerX - w / 2 + sx;
-    const camY = this.playerY - h / 2 + sy;
+    const camX = this.playerX - viewW / 2 + sx;
+    const camY = this.playerY - viewH / 2 + sy;
 
-    const cullMargin = 96;
+    const cullMargin = 110 / zoomScale;
     const viewMinX = camX - cullMargin;
-    const viewMaxX = camX + w + cullMargin;
+    const viewMaxX = camX + viewW + cullMargin;
     const viewMinY = camY - cullMargin;
-    const viewMaxY = camY + h + cullMargin;
+    const viewMaxY = camY + viewH + cullMargin;
     const useAdditive = this.perfTier !== 'low';
 
     ctx.save();
+    ctx.scale(zoomScale, zoomScale);
     ctx.translate(-camX, -camY);
 
     // 1. Single-Pass Opaque Baked Floor Pattern (eliminates double full-screen overdraw)
     const bakedPat = this.getBakedFloorPattern(ctx, theme.floorTextureKey, theme.floorBg);
     if (bakedPat) {
       ctx.fillStyle = bakedPat;
-      ctx.fillRect(camX, camY, w, h);
+      ctx.fillRect(camX, camY, viewW, viewH);
     } else {
       ctx.fillStyle = theme.floorBg;
-      ctx.fillRect(camX, camY, w, h);
+      ctx.fillRect(camX, camY, viewW, viewH);
       const step = 64;
       const startX = Math.floor(camX / step) * step;
       const startY = Math.floor(camY / step) * step;
       ctx.strokeStyle = theme.tileLine;
       ctx.lineWidth = 1.2;
-      for (let x = startX; x < camX + w + step; x += step) {
+      for (let x = startX; x < camX + viewW + step; x += step) {
         ctx.beginPath();
         ctx.moveTo(x, camY);
-        ctx.lineTo(x, camY + h);
+        ctx.lineTo(x, camY + viewH);
         ctx.stroke();
       }
-      for (let y = startY; y < camY + h + step; y += step) {
+      for (let y = startY; y < camY + viewH + step; y += step) {
         ctx.beginPath();
         ctx.moveTo(camX, y);
-        ctx.lineTo(camX + w, y);
+        ctx.lineTo(camX + viewW, y);
         ctx.stroke();
       }
     }
@@ -2340,9 +2359,9 @@ export class QuestArenaEngine {
     ctx.save();
     const cellStep = 420;
     const minGX = Math.floor((camX - cellStep) / cellStep) * cellStep;
-    const maxGX = camX + w + cellStep;
+    const maxGX = camX + viewW + cellStep;
     const minGY = Math.floor((camY - cellStep) / cellStep) * cellStep;
-    const maxGY = camY + h + cellStep;
+    const maxGY = camY + viewH + cellStep;
     const runeStamp = this.getGlowStamp(theme.accent, 0.16);
     ctx.strokeStyle = theme.border;
     ctx.lineWidth = 1.25;
@@ -2368,7 +2387,7 @@ export class QuestArenaEngine {
     // 3. Additive Ground VFX Zones & Boss Red Telegraphs
     for (let i = 0; i < this.zones.length; i++) {
       const z = this.zones[i];
-      if (z.x + z.radius < camX || z.x - z.radius > camX + w || z.y + z.radius < camY || z.y - z.radius > camY + h) {
+      if (z.x + z.radius < camX || z.x - z.radius > camX + viewW || z.y + z.radius < camY || z.y - z.radius > camY + viewH) {
         continue;
       }
       if (z.kind === 'boss_telegraph') {
