@@ -228,6 +228,7 @@ export class QuestArenaEngine {
   private orbitAngle = 0;
   private elapsedSec = 0;
   private shakeTime = 0;
+  private shakeDuration = 0;
   private shakeIntensity = 0;
   private zoom = 1.1;
 
@@ -731,12 +732,15 @@ export class QuestArenaEngine {
     this.onHudUpdate(this.getHudState());
   }
 
-  private triggerShake(intensity: number, duration = 0.1): void {
-    if (this.status !== 'running') return;
-    const cappedIntensity = Math.min(2.0, Math.max(0, intensity));
-    const cappedDuration = Math.min(0.12, Math.max(0, duration));
+  private triggerShake(intensity: number, duration = 0.1, isMilestone = false): void {
+    if (this.status !== 'running' && !(isMilestone && this.status === 'victory')) return;
+    const maxIntensity = isMilestone ? 8.0 : 2.0;
+    const maxDuration = isMilestone ? 0.35 : 0.12;
+    const cappedIntensity = Math.min(maxIntensity, Math.max(0, intensity));
+    const cappedDuration = Math.min(maxDuration, Math.max(0, duration));
     this.shakeIntensity = Math.max(this.shakeIntensity, cappedIntensity);
     this.shakeTime = Math.max(this.shakeTime, cappedDuration);
+    this.shakeDuration = Math.max(this.shakeDuration, this.shakeTime);
   }
 
   private getMaxParticles(): number {
@@ -807,6 +811,9 @@ export class QuestArenaEngine {
   private openVictoryCutinOrSummary(): void {
     const payload = this.pendingVictoryPayload;
     if (!payload) return;
+    this.shakeTime = 0;
+    this.shakeDuration = 0;
+    this.shakeIntensity = 0;
     const nq = this.config.novelQuote;
     const useNovelDefeat = nq?.trigger === 'boss_defeat';
     if (this.config.mode === 'episode' || this.config.mode === 'infinite_tower' || useNovelDefeat) {
@@ -846,6 +853,11 @@ export class QuestArenaEngine {
 
   private updateVictoryVisuals(dt: number): void {
     this.elapsedSec += dt;
+    if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+    if (this.shakeTime <= 0) {
+      this.shakeIntensity = 0;
+      this.shakeDuration = 0;
+    }
 
     let zWrite = 0;
     for (let i = 0; i < this.zones.length; i++) {
@@ -912,12 +924,11 @@ export class QuestArenaEngine {
       this.evaluatePerfTier(nowMs, rawFrameMs);
       this.update(dt, Date.now());
     } else if (this.status === 'victory') {
-      this.shakeTime = 0;
-      this.shakeIntensity = 0;
       this.levelUpChoices = null;
       this.updateVictoryVisuals(dt);
     } else {
       this.shakeTime = 0;
+      this.shakeDuration = 0;
       this.shakeIntensity = 0;
     }
     this.render(Date.now());
@@ -1021,7 +1032,10 @@ export class QuestArenaEngine {
       this.emitHud();
     }
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
-    if (this.shakeTime <= 0) this.shakeIntensity = 0;
+    if (this.shakeTime <= 0) {
+      this.shakeIntensity = 0;
+      this.shakeDuration = 0;
+    }
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
     this.mp = Math.min(this.maxMp, this.mp + stats.mpRegen * dt);
@@ -1768,8 +1782,7 @@ export class QuestArenaEngine {
     this.spawnParticles(mob.x, mob.y, '#fb7185', mob.isBoss ? 28 : 8);
 
     if (mob.isBoss) {
-      this.shakeTime = 0;
-      this.shakeIntensity = 0;
+      this.triggerShake(7.5, 0.3, true);
       this.bossCutin = null;
       this.bossCutinTimer = 0;
       this.levelUpChoices = null;
@@ -2041,6 +2054,7 @@ export class QuestArenaEngine {
     if (this.hp <= 0) {
       this.status = 'defeat';
       this.shakeTime = 0;
+      this.shakeDuration = 0;
       this.shakeIntensity = 0;
       this.emitHud();
       this.onDefeat(this.maxHp);
@@ -2088,7 +2102,7 @@ export class QuestArenaEngine {
     this.bossSpawned = true;
     this.bossAliveSec = 0;
     this.audio.play('firefox');
-    this.triggerShake(2.0, 0.12);
+    this.triggerShake(6.5, 0.28, true);
     const nq = this.config.novelQuote;
     const useNovelIntro = nq?.trigger === 'boss_intro';
     this.bossCutin = {
@@ -2312,8 +2326,11 @@ export class QuestArenaEngine {
     const viewW = w / zoomScale;
     const viewH = h / zoomScale;
 
-    const sx = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
-    const sy = this.shakeTime > 0 ? (Math.random() - 0.5) * this.shakeIntensity * 2 : 0;
+    const shakeFactor =
+      this.shakeTime > 0 && this.shakeDuration > 0 ? this.shakeTime / this.shakeDuration : 0;
+    const effShake = this.shakeIntensity * shakeFactor;
+    const sx = effShake > 0 ? (Math.random() - 0.5) * effShake * 2 : 0;
+    const sy = effShake > 0 ? (Math.random() - 0.5) * effShake * 2 : 0;
     const camX = this.playerX - viewW / 2 + sx;
     const camY = this.playerY - viewH / 2 + sy;
 

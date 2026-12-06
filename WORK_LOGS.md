@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-07 08:37 KST] [SNSHero 퀘스트 타워모드(아레나) 보스 등장·클리어 단발 감쇠 카메라 쉐이크 추가]
+- **작업 내용**:
+  1. **마일스톤(보스 등장 · 보스/타워 클리어) 단발 감쇠 쉐이크 구현 (`src/quest/arenaEngine.ts`)**:
+     - `shakeDuration` 상태를 추가하고 `render()`에서 잔여 비율(`shakeTime / shakeDuration`)로 진폭이 부드럽게 감쇠되도록 개선.
+     - `triggerShake(intensity, duration, isMilestone)`를 확장해 일반 피격·공격은 기존 미약한 상한(`2.0 / 0.12s`)을 유지하고, 보스 등장(`spawnBoss`: `6.5 / 0.28s`)과 보스 처치·타워 클리어(`handleMobKilled`: `7.5 / 0.30s`)에만 마일스톤 상한(`8.0 / 0.35s`)의 묵직한 단발 타격 진동을 적용.
+     - `updateVictoryVisuals()`에서 `0.55s` 정화 연출 동안 클리어 쉐이크가 자연 감쇠되며, 결과 팝업/컷신이 열리는 `openVictoryCutinOrSummary()` 시점에는 `shakeTime = 0, shakeIntensity = 0`으로 완전히 정지시켜 팝업 흔들림 없이 박진감을 확보.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 격리 확인 (`grep -rn "tower-assets\|src/tower\|tower\.html" src/quest/`): `TOWER_ISOLATION_OK` (`0`건).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): 보스 등장 시 `(6.5, 0.28s) -> 0` 감쇠, 보스 처치·타워 클리어 시 `(7.5, 0.30s) -> 0` 감쇠 및 결과 팝업 시 `0` 초기화, 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-07 07:47 KST] [SNSHero 퀘스트 지도/모험 모달 챕터 탭 통합 및 접속자 모달 '통합 월드' 문구 통일]
 - **작업 내용**:
   1. **캠페인/지도 모달(`CampaignMapModal`) 9개 분리 챕터 탭(`CH 0`~`CH 8`) 통합 (`src/quest/components/QuestModals.tsx`)**:
