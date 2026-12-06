@@ -123,6 +123,14 @@ interface ArenaRenderEntry {
   comp?: ArenaCompanion;
 }
 
+export interface ArenaBossCutin {
+  phase: 'intro' | 'defeat';
+  name: string;
+  title: string;
+  quote: string;
+  cutoutUrl: string;
+}
+
 export interface ArenaHudState {
   hp: number;
   maxHp: number;
@@ -139,6 +147,8 @@ export interface ArenaHudState {
   bossHp: number;
   bossMaxHp: number;
   bossCutoutUrl: string;
+  bossCutin: ArenaBossCutin | null;
+  victorySummary: ArenaResultPayload | null;
   hpPotions: number;
   mpPotions: number;
   dashCooldownPct: number;
@@ -152,9 +162,13 @@ export interface ArenaHudState {
 }
 
 export interface ArenaResultPayload {
-  mode: 'episode' | 'infinite_tower';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish';
   episode: number;
   towerFloor?: number;
+  mobId?: string;
+  bossNameKo?: string;
+  bossNameEn?: string;
+  bossCutoutUrl?: string;
   kills: number;
   goldEarned: number;
   xpEarned: number;
@@ -259,6 +273,11 @@ export class QuestArenaEngine {
   private bossSpawned = false;
   private status: 'running' | 'victory' | 'defeat' = 'running';
   private levelUpChoices: ChoiceOption[] | null = null;
+  private bossCutin: ArenaBossCutin | null = null;
+  private bossCutinTimer = 0;
+  private pendingVictoryPayload: ArenaResultPayload | null = null;
+  private victorySummary: ArenaResultPayload | null = null;
+  private victoryConfirmed = false;
 
   private keysDown = new Set<string>();
   private joystickVec = { x: 0, y: 0 };
@@ -565,6 +584,28 @@ export class QuestArenaEngine {
     }
   }
 
+  public advanceBossCutin(): void {
+    if (!this.bossCutin) return;
+    if (this.bossCutin.phase === 'defeat' && this.pendingVictoryPayload) {
+      this.bossCutin = null;
+      this.bossCutinTimer = 0;
+      this.victorySummary = this.pendingVictoryPayload;
+      this.emitHud();
+    } else {
+      this.bossCutin = null;
+      this.bossCutinTimer = 0;
+      this.emitHud();
+    }
+  }
+
+  public confirmVictoryReturn(): void {
+    if (this.victoryConfirmed) return;
+    const payload = this.victorySummary || this.pendingVictoryPayload;
+    if (!payload) return;
+    this.victoryConfirmed = true;
+    this.onVictory(payload);
+  }
+
   public getHudState(): ArenaHudState {
     const boss = this.mobs.find((m) => m.isBoss && m.hp > 0) || null;
     return {
@@ -583,6 +624,8 @@ export class QuestArenaEngine {
       bossHp: boss ? Math.max(0, Math.round(boss.hp)) : 0,
       bossMaxHp: boss ? Math.round(boss.maxHp) : 1,
       bossCutoutUrl: this.config.bossCutoutUrl,
+      bossCutin: this.bossCutin,
+      victorySummary: this.victorySummary,
       hpPotions: this.hpPotions,
       mpPotions: this.mpPotions,
       dashCooldownPct: Math.max(0, Math.min(1, this.dashCooldown / 2.4)),
@@ -691,6 +734,13 @@ export class QuestArenaEngine {
     const dt = Math.min(0.05, Math.max(0.001, rawFrameMs / 1000));
     this.lastFrameMs = nowMs;
 
+    if (this.bossCutin && this.bossCutinTimer > 0) {
+      this.bossCutinTimer -= dt;
+      if (this.bossCutinTimer <= 0) {
+        this.advanceBossCutin();
+      }
+    }
+
     if (this.status === 'running' && !this.levelUpChoices) {
       this.evaluatePerfTier(nowMs, rawFrameMs);
       this.update(dt, Date.now());
@@ -703,7 +753,7 @@ export class QuestArenaEngine {
       this.emitHud();
     }
 
-    if (this.status === 'running') {
+    if (this.status === 'running' || (this.status === 'victory' && Boolean(this.bossCutin))) {
       this.rafId = requestAnimationFrame(this.loop);
     }
   };
@@ -1443,11 +1493,14 @@ export class QuestArenaEngine {
 
       this.status = 'victory';
       this.audio.play('achievement');
-      this.emitHud();
-      this.onVictory({
+      const payload: ArenaResultPayload = {
         mode: this.config.mode,
         episode: this.config.episode,
         towerFloor: this.config.towerFloor,
+        mobId: this.config.mobId,
+        bossNameKo: this.config.bossNameKo,
+        bossNameEn: this.config.bossNameEn,
+        bossCutoutUrl: this.config.bossCutoutUrl,
         kills: this.kills,
         goldEarned: this.goldEarned,
         xpEarned: this.xpEarned,
@@ -1458,7 +1511,21 @@ export class QuestArenaEngine {
         hpRemaining: Math.round(this.hp),
         maxHp: Math.round(this.maxHp),
         timeBonusSec: Math.round(this.timeRemainingSec),
-      });
+      };
+      this.pendingVictoryPayload = payload;
+      if (this.config.mode === 'episode') {
+        this.bossCutin = {
+          phase: 'defeat',
+          name: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
+          title: this.lang === 'ko' ? this.config.bossTitleKo : this.config.bossTitleEn,
+          quote: this.lang === 'ko' ? this.config.bossDefeatQuoteKo : this.config.bossDefeatQuoteEn,
+          cutoutUrl: this.config.bossCutoutUrl,
+        };
+        this.bossCutinTimer = 2.2;
+      } else {
+        this.victorySummary = payload;
+      }
+      this.emitHud();
       return;
     }
 
@@ -1670,6 +1737,14 @@ export class QuestArenaEngine {
     this.bossSpawned = true;
     this.audio.play('firefox');
     this.triggerShake(8, 0.35);
+    this.bossCutin = {
+      phase: 'intro',
+      name: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
+      title: this.lang === 'ko' ? this.config.bossTitleKo : this.config.bossTitleEn,
+      quote: this.lang === 'ko' ? this.config.bossQuoteKo : this.config.bossQuoteEn,
+      cutoutUrl: this.config.bossCutoutUrl,
+    };
+    this.bossCutinTimer = 3.2;
     this.zones.push({ x: this.playerX + 220, y: this.playerY - 80, radius: 130, kind: 'abyss_vortex', life: 2.2, maxLife: 2.2 });
     this.mobs.push({
       id: `aboss_${this.idCounter++}`,

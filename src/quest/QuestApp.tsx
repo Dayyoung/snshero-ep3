@@ -47,10 +47,11 @@ import type { TavernNpcDef } from './elwinHubData';
 import { BrowserQuestEngine } from './engine';
 import { ITEM_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
-import { getArenaConfigForEpisode, getInfiniteTowerConfig } from './rpgData';
+import { getTimeOfDayLighting, getWeatherMeta } from './openWorldData';
+import { getArenaConfigForEpisode, getFieldSkirmishArenaConfig, getInfiniteTowerConfig } from './rpgData';
 import { clearQuestSave, loadQuestSave, loadQuestSettings, writeQuestSettings } from './storage';
 import { PORTRAITS, STORY_RELICS } from './storyCampaign';
-import type { ArenaLaunchRequest, HudSnapshot, QuestLang } from './types';
+import type { ArenaLaunchRequest, HudSnapshot, MobKind, QuestLang, TimeOfDayPhase, VehicleKind, WeatherKind } from './types';
 
 const QUEST_BACKDROP = "bg-[#201b2a] bg-[url('/quest-assets/webtoon/ui/title-backdrop.webp')] bg-cover bg-center bg-no-repeat";
 
@@ -176,6 +177,19 @@ export const QuestApp: React.FC = () => {
             engine.enterTavernInterior();
           },
           triggerArenaForCurrentStage: () => engine.triggerArenaForCurrentStage(),
+          triggerFieldSkirmish: (mobKind?: MobKind) => engine.triggerFieldSkirmish(mobKind),
+          mountVehicle: (kind: VehicleKind) => engine.mountVehicle(kind),
+          setTimeOfDay: (phase: TimeOfDayPhase) => engine.setTimeOfDay(phase),
+          setWeather: (weather: WeatherKind) => engine.setWeather(weather),
+          getOpenWorldState: () => ({
+            activeVehicle: engine.getHudSnapshot().activeVehicle,
+            timeOfDay: engine.getHudSnapshot().timeOfDay,
+            weather: engine.getHudSnapshot().weather,
+            gliderWindBoost: engine.getHudSnapshot().gliderWindBoost,
+            unlockedGateCount: engine.getHudSnapshot().unlockedGateCount,
+            totalGateCount: engine.getHudSnapshot().totalGateCount,
+            highestUnlockedStage: engine.getHudSnapshot().highestUnlockedStage,
+          }),
           simulateDeath: () => engine.simulateDeathForTest(),
           unlockElwinHub: () => engine.unlockElwinHubForTest(),
           grantGold: (amt: number) => engine.grantGoldForTest(amt),
@@ -762,8 +776,28 @@ export const QuestApp: React.FC = () => {
                 </button>
               </div>
 
-              {/* Right Carved Stone Utility Buttons: AUTO + Diablo Portal + Hamburger Menu */}
+              {/* Right Carved Stone Utility Buttons: Time/Weather + AUTO + Diablo Portal + Hamburger Menu */}
               <div className="pointer-events-auto order-2 flex shrink-0 items-center justify-end gap-1.5 sm:order-3">
+                <div
+                  className="flex h-11 items-center gap-1 border border-stone-600/80 bg-[#1a1511]/90 px-2 text-[11px] font-black text-amber-200"
+                  title={lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}
+                  data-testid="quest-time-weather-badge"
+                >
+                  <span>{getTimeOfDayLighting(hud.worldClockHour).icon}</span>
+                  <span className="hidden sm:inline">
+                    {lang === 'ko'
+                      ? getTimeOfDayLighting(hud.worldClockHour).labelKo
+                      : getTimeOfDayLighting(hud.worldClockHour).labelEn}
+                  </span>
+                  <span className="text-stone-400">·</span>
+                  <span>{getWeatherMeta(hud.weather).icon}</span>
+                  <span className="hidden sm:inline">
+                    {lang === 'ko'
+                      ? getWeatherMeta(hud.weather).labelKo
+                      : getWeatherMeta(hud.weather).labelEn}
+                  </span>
+                </div>
+
                 <button
                   type="button"
                   data-testid="quest-auto-toggle"
@@ -1048,7 +1082,57 @@ export const QuestApp: React.FC = () => {
             }}
           />
 
-          {/* /tower-style Bottom RPG HUD (Left HP Orb / Right MP Orb / Center Skills & Potions) */}
+          {/* 4-Vehicle Quick-Mount Bar (Horse / Carriage / Ship / Paraglider) */}
+          {hud.worldMode === 'field' &&
+            !hud.activeChoice &&
+            !activeArenaReq &&
+            !whirlwindReq &&
+            !hud.stageClearBanner &&
+            !hud.isDead && (
+              <div
+                data-testid="quest-vehicle-bar"
+                className="pointer-events-auto fixed right-2.5 bottom-[102px] z-20 flex flex-row items-center gap-1 border border-amber-400/50 bg-[#14100d]/92 p-1 shadow-xl sm:right-4 sm:bottom-[112px] sm:gap-1.5"
+              >
+                {(
+                  [
+                    { kind: 'horse', icon: '/quest-assets/vehicles/horse.webp', label: strings.vehicleHorse },
+                    { kind: 'carriage', icon: '/quest-assets/vehicles/carriage.webp', label: strings.vehicleCarriage },
+                    { kind: 'ship', icon: '/quest-assets/vehicles/ship.webp', label: strings.vehicleShip },
+                    { kind: 'paraglider', icon: '/quest-assets/vehicles/paraglider.webp', label: strings.vehicleParaglider },
+                  ] as const
+                ).map((v) => {
+                  const isActive = hud.activeVehicle === v.kind;
+                  return (
+                    <button
+                      key={v.kind}
+                      type="button"
+                      data-testid={`quest-vehicle-btn-${v.kind}`}
+                      aria-pressed={isActive}
+                      onClick={() => engineRef.current?.toggleVehicle(v.kind)}
+                      title={isActive ? `${v.label} (${strings.vehicleDismount})` : v.label}
+                      className={`relative flex h-11 min-w-[44px] flex-col items-center justify-center border px-1 transition ${
+                        isActive
+                          ? 'border-amber-300 bg-amber-800/90 text-white'
+                          : 'border-stone-700 bg-[#1e1812] text-stone-200 hover:border-amber-400/60'
+                      }`}
+                    >
+                      <img src={v.icon} alt={v.label} className="h-6 w-6 object-contain" />
+                      <span className="text-[9px] font-black leading-none">{v.label}</span>
+                      {v.kind === 'paraglider' && hud.gliderWindBoost && (
+                        <span
+                          data-testid="quest-glider-wind-boost"
+                          className="absolute -top-1.5 -right-1 rounded-sm bg-sky-500 px-1 text-[8px] font-black text-white"
+                        >
+                          ⚡
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+          {/* SNSHero Bottom RPG HUD (Left HP Orb / Right MP Orb / Center Skills & Potions) */}
           {!hud.activeChoice && !activeArenaReq && (
             <QuestBottomHud
               lang={lang}
@@ -1299,9 +1383,31 @@ export const QuestApp: React.FC = () => {
               ? lang === 'ko'
                 ? getInfiniteTowerConfig(whirlwindReq.towerFloor || 1).titleKo
                 : getInfiniteTowerConfig(whirlwindReq.towerFloor || 1).titleEn
-              : lang === 'ko'
-                ? getArenaConfigForEpisode(whirlwindReq.episode, hud?.reincarnation || 0).titleKo
-                : getArenaConfigForEpisode(whirlwindReq.episode, hud?.reincarnation || 0).titleEn
+              : whirlwindReq.mode === 'field_skirmish'
+                ? lang === 'ko'
+                  ? getFieldSkirmishArenaConfig({
+                      episode: whirlwindReq.episode,
+                      regionId: whirlwindReq.regionId,
+                      mobId: whirlwindReq.mobId,
+                      mobKind: whirlwindReq.mobKind,
+                      mobNameKo: whirlwindReq.mobNameKo,
+                      mobNameEn: whirlwindReq.mobNameEn,
+                      isElite: whirlwindReq.isElite,
+                      reincarnation: hud?.reincarnation || 0,
+                    }).titleKo
+                  : getFieldSkirmishArenaConfig({
+                      episode: whirlwindReq.episode,
+                      regionId: whirlwindReq.regionId,
+                      mobId: whirlwindReq.mobId,
+                      mobKind: whirlwindReq.mobKind,
+                      mobNameKo: whirlwindReq.mobNameKo,
+                      mobNameEn: whirlwindReq.mobNameEn,
+                      isElite: whirlwindReq.isElite,
+                      reincarnation: hud?.reincarnation || 0,
+                    }).titleEn
+                : lang === 'ko'
+                  ? getArenaConfigForEpisode(whirlwindReq.episode, hud?.reincarnation || 0).titleKo
+                  : getArenaConfigForEpisode(whirlwindReq.episode, hud?.reincarnation || 0).titleEn
           }
           onComplete={() => {
             const req = whirlwindReq;

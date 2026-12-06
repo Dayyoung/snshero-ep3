@@ -3526,3 +3526,24 @@
   - 대군 밀집 시 한 점에 겹치지 않도록 경량 이웃 몹 분리(separation)를 적용해 핵앤슬래시 쾌감을 강화.
 - **검증 및 빌드**:
   - `/tower` 격리 감사 `0건`, `npx tsc --noEmit && npm run build` 성공 (`exit 0`), 데스크톱(`1280×800 ko`) & 모바일(`390×844 en`) Playwright E2E 전수 통과 및 `arena_companions_desktop.png` 대군 교전 화면 육안 검수 완료.
+
+---
+## [2026-12-06 10:53 KST] `/quest` GTA5식 완전 심리스 오픈월드 & 타워전투 통합 개편 ([intent](docs/intent/quest_gta5_openworld_overhaul.md))
+- **1. 관문 잠금 해제 · 단일 오픈월드 멀티플레이 · 순차적 메인퀘스트 (1~40화)**:
+  - `src/quest/engine.ts`의 `isGateUnlocked()` 및 `refreshGateCollisions()`를 전면 개방으로 전환하고 `fastTravelToRegion()` 및 `worldRegions`의 지역 잠금을 제거해 1화 시작 직후부터 전 대륙·마을·항구·바다를 자유 탐험할 수 있도록 개편 (`39/39` 관문 상시 개방).
+  - `selectAndPlayStage()`에서 미해금 에피소드 건너뛰기를 차단하고, `teleportToPeer()`가 상대방의 오픈월드 `(x, y)` 위치로만 합류하며 플레이어의 메인퀘스트 순차 진행도(`highestUnlockedStage`)를 임의 상승시키지 않도록 격리.
+  - `src/quest/openWorldData.ts`에 SNSHero 웹툰/웹소설 기반 대륙·거점·항구별 **상시 NPC 12종**(`WORLD_AMBIENT_NPCS`)과 대화 인터랙션을 구축.
+- **2. 탈것 4종(말·마차·배·패러글라이딩) 자체 WebP 에셋 생성 및 육로·해로·활공 이동**:
+  - `scripts/generate_quest_vehicle_assets.py`로 SNSHero 화풍의 6개 WebP 에셋(`public/quest-assets/vehicles/{horse,carriage,ship,paraglider,harbor_dock,cliff_launch}.webp`)을 신규 생성하고 `src/quest/assets.ts`에 비치명적 로더 등록.
+  - 구매·해금 대기 없이 초반부터 `WORLD_VEHICLE_SPOTS`(24개 거점/항구/활공 발사대) 또는 우측 하단 4종 퀵바(`data-testid="quest-vehicle-bar"`, 최소 44×44px)로 즉시 탑승·하차 구현: **말**(+55% 육상 기동), **마차**(+70% 호송 이동·야간 등불), **배**(`isShipNavigableTile` 기반 대륙 간 해상 항해), **패러글라이딩**(고도 부양·장애물/숲/강 횡단 및 바람 날씨 시 **+95% 활공 가속**).
+  - `src/quest/coopNetwork.ts` `CoopPeerState`에 `vehicle` 동기화를 추가해 단일 오픈월드에서 다른 온라인 유저의 탈것 상태까지 실시간 공유.
+- **3. 실시간 시간 흐름 (4단계) & 동적 날씨 시스템**:
+  - `worldClockHour` 실시간 순환(`아침`·`점심`·`저녁`·`밤`, ~180초/24시간) 및 `drawDayNightAndWeatherOverlay()`로 시간대별 색온도 조명과 저녁/밤 플레이어·마차·항구·가로등·NPC 주변 따뜻한 방사형 등불(`lighter`) 발광 연출.
+  - `맑음`·`비`(사선 빗줄기+번개 플래시)·`바람`(잎사귀/바람 리본+패러글라이딩 가속)·`눈`(눈송이 파티클) 날씨 전환 구현(디버프 패널티 없음) 및 상단 `quest-time-weather-badge` 연동.
+- **4. 필드 소탕전 & 메인퀘스트 보스전 이원화 타워전투 + 보스 멘트 컷인 · 전리품 요약**:
+  - `src/quest/rpgData.ts`에 `getFieldSkirmishArenaConfig()` 및 `bossDefeatQuoteKo/En` 추가, `src/quest/engine.ts` `performAttack`에서 필드 일반/정예 몹 조우 시 `field_skirmish` 짧은 타워 소탕전(16~22초)으로, 스토리 보스 조우 시 원작 에피소드 보스전(`episode`)으로 분기 진입(재조우 방지 2.8초 쿨다운 및 아레나 중 오픈월드 RAF 정지·WebSocket 해지 유지).
+  - `src/quest/arenaEngine.ts` · `src/quest/components/QuestArenaOverlay.tsx`에 **보스 출현 멘트 컷인(`intro`) → 전투 → 보스 처치 멘트 컷인(`defeat`) → 전리품 요약 모달(`arena-loot-summary-modal`)** 흐름을 통합.
+- **5. 검증 및 감사**:
+  - `/tower` 이미지·효과음·코드 미사용 검증(`grep -rn "tower-assets\|from '.*tower\|from \".*tower" src/quest/ src/hearthstone/`): `0`건 (`src/tower/`, `tower.html` 미수정).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E 실측 검증: 데스크톱(`1280×800 ko`) & 모바일(`390×844 en`) 모두 콘솔/페이지 에러 `0`건으로 전 항목 통과 (`unlockedGateCount: 39/39`, `fastTravelRegion(20)`, `loadStage(5)` 차단, 탈것 4종 WebP 로드 및 바람 활공 가속, 시간 4단계/날씨 전환, 필드 소탕전 + EP1 보스 출현/처치 컷인 + 전리품 요약 모달 → EP2 해금, 모바일 가로 스크롤 0 & 44px+ 터치 타깃 & 미번역 한글 0건).

@@ -1,5 +1,5 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabaseClient';
-import type { ArmorKind, CoopTransportState, Orientation, QuestHeroId, WeaponKind } from './types';
+import type { ArmorKind, CoopTransportState, Orientation, QuestHeroId, VehicleKind, WeaponKind } from './types';
 
 export interface CoopPeerState {
   peerId: string;
@@ -11,6 +11,7 @@ export interface CoopPeerState {
   animState: 'idle' | 'walk' | 'atk';
   armor: ArmorKind;
   weapon: WeaponKind;
+  vehicle?: VehicleKind;
   hp: number;
   maxHp: number;
   updatedAt: number;
@@ -1008,7 +1009,7 @@ export class QuestCoopNetwork {
 
     const qx = Math.round(state.x * 0.5) * 2;
     const qy = Math.round(state.y * 0.5) * 2;
-    const sig = `${this.currentStageId}|${qx}|${qy}|${state.orientation}|${state.animState}|${state.armor}|${state.weapon}|${state.hp}`;
+    const sig = `${this.currentStageId}|${qx}|${qy}|${state.orientation}|${state.animState}|${state.armor}|${state.weapon}|${state.vehicle || 'none'}|${state.hp}`;
     if (!force && sig === this.lastSentSig) return;
 
     this.lastBroadcastAt = now;
@@ -1016,6 +1017,7 @@ export class QuestCoopNetwork {
 
     const full: CoopPeerState = {
       ...state,
+      vehicle: state.vehicle ?? 'none',
       peerId: this.peerId,
       stageId: this.currentStageId,
       updatedAt: now,

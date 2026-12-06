@@ -82,10 +82,47 @@ export type ElwinFacilityId =
 
 export type TavernNpcAction = 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
 
+export type VehicleKind = 'none' | 'horse' | 'carriage' | 'ship' | 'paraglider';
+
+export type TimeOfDayPhase = 'morning' | 'noon' | 'evening' | 'night';
+
+export type WeatherKind = 'clear' | 'rain' | 'wind' | 'snow';
+
+export interface WorldVehicleSpot {
+  id: string;
+  kind: Exclude<VehicleKind, 'none'>;
+  regionId: number;
+  x: number;
+  y: number;
+  nameKo: string;
+  nameEn: string;
+}
+
+export interface WorldAmbientNpcDef {
+  id: string;
+  regionId: number;
+  x: number;
+  y: number;
+  spriteId: NpcKind;
+  spriteOverride?: 'ysela' | 'gawain' | 'hercul_spar';
+  nameKo: string;
+  nameEn: string;
+  roleKo: string;
+  roleEn: string;
+  portraitUrl: string;
+  lines: StoryNpcDialogueLine[];
+}
+
 export interface ArenaLaunchRequest {
-  mode: 'episode' | 'infinite_tower';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish';
   episode: number;
   towerFloor?: number;
+  regionId?: number;
+  mobId?: string;
+  mobKind?: MobKind;
+  mobNameKo?: string;
+  mobNameEn?: string;
+  isElite?: boolean;
 }
 
 export interface LiveRankEntry {
@@ -460,6 +497,10 @@ export interface CharacterActor {
   targetY?: number;
   lastSeenAt?: number;
   spawnGraceUntil?: number;
+  vehicle?: VehicleKind;
+  isAmbientNpc?: boolean;
+  ambientNpcId?: string;
+  ambientNpcDef?: WorldAmbientNpcDef;
 }
 
 export interface CompanionActor {
@@ -778,6 +819,14 @@ export interface HudSnapshot {
   droppedGoldOnDeath: number;
   pendingFacilityModal: ElwinFacilityId | null;
   pendingArenaRequest: ArenaLaunchRequest | null;
+  // Seamless Open-World Vehicle, Day/Night & Weather HUD fields
+  activeVehicle: VehicleKind;
+  nearVehicleSpot: WorldVehicleSpot | null;
+  timeOfDay: TimeOfDayPhase;
+  worldClockHour: number;
+  weather: WeatherKind;
+  gliderWindBoost: boolean;
+  activeMainQuestEpisode: number;
 }
 
 export interface OnlinePeerSummary {

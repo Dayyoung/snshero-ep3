@@ -7,6 +7,7 @@ import {
   QUEST_ACTIVE_SKILLS,
   QUEST_PASSIVE_SKILLS,
   getArenaConfigForEpisode,
+  getFieldSkirmishArenaConfig,
   getInfiniteTowerConfig,
 } from '../rpgData';
 import type { ArenaLaunchRequest, ChoiceOption, QuestLang, QuestSaveData } from '../types';
@@ -79,6 +80,18 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     if (request.mode === 'infinite_tower') {
       return getInfiniteTowerConfig(request.towerFloor || 1);
     }
+    if (request.mode === 'field_skirmish') {
+      return getFieldSkirmishArenaConfig({
+        episode: request.episode,
+        regionId: request.regionId,
+        mobId: request.mobId,
+        mobKind: request.mobKind,
+        mobNameKo: request.mobNameKo,
+        mobNameEn: request.mobNameEn,
+        isElite: request.isElite,
+        reincarnation: save.reincarnation || 0,
+      });
+    }
     return getArenaConfigForEpisode(request.episode, save.reincarnation || 0);
   }, [request, save.reincarnation]);
 
@@ -108,6 +121,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       skipToBoss: () => engine.skipToBoss(),
       defeatArenaBoss: () => engine.defeatArenaBoss(),
       triggerLevelUp: () => engine.triggerLevelUpForTest(),
+      advanceBossCutin: () => engine.advanceBossCutin(),
+      confirmVictoryReturn: () => engine.confirmVictoryReturn(),
       getArenaState: () => engine.getHudState(),
     };
 
@@ -323,8 +338,162 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         />
       )}
 
+      {/* Boss Intro / Defeat Ment Cut-in Banner */}
+      {arenaHud?.bossCutin && !arenaHud.victorySummary && (
+        <div
+          data-testid="arena-boss-cutin"
+          data-phase={arenaHud.bossCutin.phase}
+          className={`fixed inset-x-0 bottom-20 z-30 mx-auto w-[94%] max-w-xl border-2 p-3 shadow-2xl sm:bottom-24 sm:p-4 ${
+            arenaHud.bossCutin.phase === 'defeat'
+              ? 'border-emerald-400/80 bg-[#0d1914]/96'
+              : 'border-rose-500/85 bg-[#1b0b10]/96'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <img
+              src={arenaHud.bossCutin.cutoutUrl}
+              alt={arenaHud.bossCutin.name}
+              className="h-16 w-16 shrink-0 border border-amber-400/70 object-cover object-top sm:h-20 sm:w-20"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`px-1.5 py-0.5 text-[10px] font-black uppercase ${
+                    arenaHud.bossCutin.phase === 'defeat'
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-rose-700 text-white'
+                  }`}
+                >
+                  {arenaHud.bossCutin.phase === 'defeat'
+                    ? isKo
+                      ? '보스 처치 멘트'
+                      : 'BOSS DEFEATED'
+                    : isKo
+                      ? '보스 출현 멘트'
+                      : 'BOSS APPEARS'}
+                </span>
+                <span className="text-[11px] font-bold text-amber-300">
+                  {arenaHud.bossCutin.title}
+                </span>
+              </div>
+              <div className="mt-0.5 text-sm font-black text-white">
+                {arenaHud.bossCutin.name}
+              </div>
+              <p className="mt-1 text-xs leading-snug text-stone-200">
+                “{arenaHud.bossCutin.quote}”
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="arena-cutin-continue-btn"
+              onClick={() => engineRef.current?.advanceBossCutin()}
+              className="min-h-[44px] shrink-0 border border-amber-400/70 bg-amber-900/80 px-3 text-xs font-black text-amber-100 hover:bg-amber-800"
+            >
+              {isKo ? '계속' : 'Next'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Post-Battle Loot & Rewards Summary Modal */}
+      {arenaHud?.victorySummary && (
+        <div
+          data-testid="arena-loot-summary-modal"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/82 p-3 sm:p-4"
+        >
+          <div className="w-full max-w-md border-2 border-amber-400/80 bg-[#15110c] p-4 shadow-2xl sm:p-5">
+            <div className="border-b border-amber-500/30 pb-2.5 text-center">
+              <div className="inline-flex items-center gap-1.5 border border-emerald-400/60 bg-emerald-950/80 px-2.5 py-0.5 text-[10px] font-black text-emerald-200">
+                <Sparkles className="h-3.5 w-3.5 text-yellow-300" />
+                <span>
+                  {arenaHud.victorySummary.mode === 'field_skirmish'
+                    ? isKo
+                      ? '타워 소탕전 승리!'
+                      : 'FIELD SKIRMISH VICTORY!'
+                    : isKo
+                      ? '보스전 승리 · 전리품 요약'
+                      : 'VICTORY · LOOT SUMMARY'}
+                </span>
+              </div>
+              <h3 className="mt-1.5 text-base font-black text-amber-100">
+                {isKo ? config.titleKo : config.titleEn}
+              </h3>
+            </div>
+
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div className="border border-stone-700 bg-[#1e1812] p-2">
+                <div className="text-[10px] text-stone-400">{isKo ? '처치' : 'Kills'}</div>
+                <div className="text-sm font-black text-sky-300 tabular-nums">
+                  {arenaHud.victorySummary.kills}
+                </div>
+              </div>
+              <div className="border border-stone-700 bg-[#1e1812] p-2">
+                <div className="text-[10px] text-stone-400">{isKo ? '획득 골드' : 'Gold'}</div>
+                <div className="text-sm font-black text-yellow-300 tabular-nums">
+                  +{arenaHud.victorySummary.goldEarned.toLocaleString()}G
+                </div>
+              </div>
+              <div className="border border-stone-700 bg-[#1e1812] p-2">
+                <div className="text-[10px] text-stone-400">{isKo ? '경험치' : 'EXP'}</div>
+                <div className="text-sm font-black text-emerald-300 tabular-nums">
+                  +{arenaHud.victorySummary.xpEarned.toLocaleString()}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 max-h-40 space-y-1.5 overflow-y-auto border border-stone-700/80 bg-[#0f0c09] p-2.5">
+              <div className="text-[10px] font-black text-amber-300">
+                {isKo ? '획득 장비 & 룬' : 'Looted Gear & Runes'}
+              </div>
+              {arenaHud.victorySummary.itemsEarned.length === 0 &&
+              Object.values(arenaHud.victorySummary.runesEarned).every((v) => !v) ? (
+                <div className="text-[11px] text-stone-400">
+                  {isKo ? '골드와 경험치를 모두 회수했습니다.' : 'All gold and EXP collected.'}
+                </div>
+              ) : (
+                <>
+                  {arenaHud.victorySummary.itemsEarned.map((eq) => (
+                    <div
+                      key={eq.uid}
+                      className="flex items-center justify-between border border-stone-800 bg-[#18130e] px-2 py-1 text-[11px]"
+                    >
+                      <span className="truncate font-bold text-amber-100">
+                        {isKo ? eq.nameKo : eq.nameEn}
+                      </span>
+                      <span className="ml-2 shrink-0 text-[10px] font-black uppercase text-sky-300">
+                        {eq.rarity}
+                      </span>
+                    </div>
+                  ))}
+                  {Object.entries(arenaHud.victorySummary.runesEarned)
+                    .filter(([, cnt]) => (Number(cnt) || 0) > 0)
+                    .map(([rk, cnt]) => (
+                      <div
+                        key={rk}
+                        className="flex items-center justify-between border border-stone-800 bg-[#18130e] px-2 py-1 text-[11px]"
+                      >
+                        <span className="font-bold text-purple-300 uppercase">{rk} Rune</span>
+                        <span className="font-black text-purple-200">×{cnt}</span>
+                      </div>
+                    ))}
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              data-testid="arena-loot-return-btn"
+              onClick={() => engineRef.current?.confirmVictoryReturn()}
+              className="mt-4 flex min-h-[48px] w-full items-center justify-center border border-amber-400 bg-amber-700 px-4 text-sm font-black text-white hover:bg-amber-600"
+            >
+              {isKo ? '전리품 수령 및 필드로 복귀' : 'Claim Loot & Return to Field'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* /tower-Grade Level-Up 3-Skill Choice Modal with AUTO Countdown */}
-      {choices && (
+      {choices && !arenaHud?.victorySummary && (
         <div
           data-testid="arena-levelup-modal"
           className="fixed inset-0 z-30 flex items-center justify-center bg-black/82 p-3 sm:p-4"

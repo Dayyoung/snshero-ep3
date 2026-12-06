@@ -146,6 +146,15 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
   'arena-vfx-abyss_vortex': '/quest-assets/arena/vfx_abyss_vortex.webp',
 };
 
+const VEHICLE_ASSETS: Record<string, string> = {
+  'veh-horse': '/quest-assets/vehicles/horse.webp',
+  'veh-carriage': '/quest-assets/vehicles/carriage.webp',
+  'veh-ship': '/quest-assets/vehicles/ship.webp',
+  'veh-paraglider': '/quest-assets/vehicles/paraglider.webp',
+  'veh-harbor_dock': '/quest-assets/vehicles/harbor_dock.webp',
+  'veh-cliff_launch': '/quest-assets/vehicles/cliff_launch.webp',
+};
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -217,6 +226,13 @@ export async function loadQuestAssets(
         images.set(id, await loadImage(url));
       } catch {
         // Non-fatal fallback to procedural Canvas floor/VFX if optional texture absent
+      }
+    }),
+    ...Object.entries(VEHICLE_ASSETS).map(async ([id, url]) => {
+      try {
+        images.set(id, await loadImage(url));
+      } catch {
+        // Non-fatal fallback to Canvas vector vehicles if optional asset absent
       }
     }),
     ...sheetIds.map(async (id) => {

@@ -99,6 +99,12 @@ export interface QuestUIStrings {
   eliteDefeatedToast: string;
   worldChestFoundToast: string;
   exploreStatsLabel: string;
+  vehicleHorse: string;
+  vehicleCarriage: string;
+  vehicleShip: string;
+  vehicleParaglider: string;
+  vehicleDismount: string;
+  gliderWindBoostTag: string;
 }
 
 const EN_STRINGS: QuestUIStrings = {
@@ -190,7 +196,7 @@ const EN_STRINGS: QuestUIStrings = {
   worldMapLegendGateOpen: 'Open Bridge',
   worldMapLegendChest: 'Chest',
   worldMapLegendElite: 'Field Elite',
-  worldMapFastTravelHint: 'Tap any unlocked region to warp, or walk seamlessly across open gates.',
+  worldMapFastTravelHint: 'Tap any continent region to fast-travel freely, or explore by horse, carriage, ship, or paraglider.',
   gateUnlockedBanner: 'Gate Unsealed',
   partyLabel: 'Party',
   companionCelia: 'Celia',
@@ -203,6 +209,12 @@ const EN_STRINGS: QuestUIStrings = {
   eliteDefeatedToast: 'Field Elite defeated: {name}!',
   worldChestFoundToast: 'Treasure Chest opened!',
   exploreStatsLabel: 'Continent Exploration',
+  vehicleHorse: 'Horse',
+  vehicleCarriage: 'Carriage',
+  vehicleShip: 'Ship',
+  vehicleParaglider: 'Glider',
+  vehicleDismount: 'Dismount',
+  gliderWindBoostTag: 'WIND BOOST',
 };
 
 const KO_STRINGS: QuestUIStrings = {
@@ -294,7 +306,7 @@ const KO_STRINGS: QuestUIStrings = {
   worldMapLegendGateOpen: '열린 관문/다리',
   worldMapLegendChest: '보물상자',
   worldMapLegendElite: '필드 정예',
-  worldMapFastTravelHint: '해금된 지역을 터치해 바로 이동하거나, 열린 관문을 걸어 대륙을 자유롭게 왕래하세요.',
+  worldMapFastTravelHint: '원하는 대륙 지역을 터치해 어디든 자유롭게 이동하거나 말·마차·배·패러글라이딩으로 탐험하세요.',
   gateUnlockedBanner: '관문 봉인 해제',
   partyLabel: '동행',
   companionCelia: '셀리아',
@@ -307,6 +319,12 @@ const KO_STRINGS: QuestUIStrings = {
   eliteDefeatedToast: '필드 정예 처치: {name}!',
   worldChestFoundToast: '숨겨진 보물상자 개봉!',
   exploreStatsLabel: '대륙 탐험 현황',
+  vehicleHorse: '말',
+  vehicleCarriage: '마차',
+  vehicleShip: '배',
+  vehicleParaglider: '글라이더',
+  vehicleDismount: '하차',
+  gliderWindBoostTag: '바람 가속',
 };
 
 export function getQuestStrings(lang: QuestLang): QuestUIStrings {

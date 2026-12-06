@@ -15,6 +15,14 @@ import {
   isTavernTileWalkable,
 } from './elwinHubData';
 import {
+  WORLD_AMBIENT_NPCS,
+  WORLD_VEHICLE_SPOTS,
+  getTimeOfDayLighting,
+  getTimeOfDayPhase,
+  isShipNavigableTile,
+  pickNextWeather,
+} from './openWorldData';
+import {
   ARMOR_RANKS,
   ENTITY_ID_TO_ITEM,
   ITEM_LABELS,
@@ -78,6 +86,7 @@ import type {
   HudSnapshot,
   IncomingPkChallenge,
   ItemKind,
+  MobKind,
   Orientation,
   PlayerBlessings,
   QuestChatMessage,
@@ -89,10 +98,14 @@ import type {
   SpeechBubble,
   StageClearBanner,
   StoryStageDef,
+  TimeOfDayPhase,
+  VehicleKind,
   WeaponKind,
+  WeatherKind,
   WorldGateDef,
   WorldMode,
   WorldRegionDef,
+  WorldVehicleSpot,
   ZoneId,
 } from './types';
 
@@ -214,6 +227,7 @@ export class BrowserQuestEngine {
   private eliteMobs: CharacterActor[] = [];
   private roamingMobs: CharacterActor[] = [];
   private npcs: CharacterActor[] = [];
+  private ambientNpcs: CharacterActor[] = [];
   private peers = new Map<string, CharacterActor>();
   private aiPlayers: CharacterActor[] = [];
   private followAllyId: string | null = null;
@@ -304,6 +318,15 @@ export class BrowserQuestEngine {
   private hudSyncAccumulator = 0;
   private lastPeerHelloReplyAt = 0;
   private idCounter = 1;
+
+  // Seamless Open-World Vehicle, Day/Night & Weather State
+  private activeVehicle: VehicleKind = 'none';
+  private gliderAltitude = 0;
+  private worldClockHour = 9.0;
+  private weather: WeatherKind = 'clear';
+  private lastWeatherShiftAt = Date.now();
+  private lastLightningFlashAt = 0;
+  private fieldEncounterCooldownUntil = 0;
 
   constructor(
     assets: LoadedQuestAssets,
@@ -546,26 +569,25 @@ export class BrowserQuestEngine {
   // Open-World Regions, Gates, World Chests & Field Elites
   // =========================================================================
 
-  private isGateUnlocked(gate: WorldGateDef): boolean {
-    return this.save.highestUnlockedStage >= gate.unlockAtEpisode;
+  private isGateUnlocked(_gate: WorldGateDef): boolean {
+    // GTA5-style seamless open world: all continental gates are permanently unlocked
+    return true;
   }
 
   private refreshGateCollisions(): void {
     this.gateBlockedSet.clear();
-    for (const gate of this.assets.world.gates) {
-      if (this.isGateUnlocked(gate)) continue;
-      for (const [gx, gy] of gate.tiles) {
-        if (gx >= 0 && gy >= 0 && gx < this.width && gy < this.height) {
-          this.gateBlockedSet.add(gy * this.width + gx);
-        }
-      }
-    }
   }
 
   public isWalkable(x: number, y: number): boolean {
     if (this.worldMode === 'elwin_hub') return isElwinHubTileWalkable(x, y);
     if (this.worldMode === 'tavern_interior') return isTavernTileWalkable(x, y);
     if (x < 0 || y < 0 || x >= this.worldWidth || y >= this.worldHeight) return false;
+    if (this.activeVehicle === 'paraglider') {
+      return x >= 2 && y >= 2 && x <= this.worldWidth - 3 && y <= this.worldHeight - 3;
+    }
+    if (this.activeVehicle === 'ship') {
+      return isShipNavigableTile(this.assets.world, this.collisionGrid, x, y);
+    }
     const idx = y * this.worldWidth + x;
     return this.collisionGrid[idx] === 0 && !this.gateBlockedSet.has(idx);
   }
@@ -761,6 +783,46 @@ export class BrowserQuestEngine {
         regionId: rm.regionId,
         mobSlotKey: rm.id,
         spawnGraceUntil: Date.now() + 500,
+      });
+    }
+
+    this.ambientNpcs = [];
+    for (const amb of WORLD_AMBIENT_NPCS) {
+      const pos = this.findNearestWalkableTile(amb.x, amb.y, [], amb.regionId);
+      this.ambientNpcs.push({
+        id: amb.id,
+        kind: 'npc',
+        name: this.lang === 'ko' ? amb.nameKo : amb.nameEn,
+        spriteId: amb.spriteOverride ?? amb.spriteId,
+        npcKind: amb.spriteId,
+        gridX: pos.x,
+        gridY: pos.y,
+        x: pos.x * TILE_SIZE,
+        y: pos.y * TILE_SIZE,
+        orientation: 'down',
+        animState: 'idle',
+        animFrame: 0,
+        animTimer: 0,
+        hp: 9999,
+        maxHp: 9999,
+        armorLevel: 99,
+        weaponLevel: 0,
+        lastAttackTime: 0,
+        hitFlashUntil: 0,
+        invincibleUntil: 0,
+        targetId: null,
+        path: [],
+        isDead: false,
+        deathTimer: 0,
+        respawnAt: 0,
+        spawnX: pos.x,
+        spawnY: pos.y,
+        talkIndex: 0,
+        isAmbientNpc: true,
+        ambientNpcId: amb.id,
+        ambientNpcDef: amb,
+        artId: amb.portraitUrl ? this.assets.actorPortraits[amb.portraitUrl] : undefined,
+        regionId: amb.regionId,
       });
     }
   }
@@ -1372,10 +1434,33 @@ export class BrowserQuestEngine {
     }
   }
 
+  private isLandWalkable(x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= this.worldWidth || y >= this.worldHeight) return false;
+    return this.collisionGrid[y * this.worldWidth + x] === 0;
+  }
+
+  private findNearestLandTile(targetX: number, targetY: number, regionId?: number): { x: number; y: number } {
+    const prevVehicle = this.activeVehicle;
+    this.activeVehicle = 'none';
+    const pt = this.findNearestWalkableTile(targetX, targetY, [], regionId);
+    this.activeVehicle = prevVehicle;
+    return pt;
+  }
+
   public selectAndPlayStage(episode: number): void {
+    const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+    if (safeEp > this.save.highestUnlockedStage) {
+      this.showToast(
+        this.lang === 'ko'
+          ? `메인퀘스트는 순서대로 진행해야 합니다! (현재 ${this.save.highestUnlockedStage}화 진행 가능)`
+          : `Main quests unlock sequentially! (Currently unlocked up to EP ${this.save.highestUnlockedStage})`,
+      );
+      this.emitHud();
+      return;
+    }
     this.audio.unlock();
     this.started = true;
-    this.loadStage(episode, true, true);
+    this.loadStage(safeEp, true, true);
   }
 
   public advanceToStageSeamless(episode: number): void {
@@ -1396,9 +1481,10 @@ export class BrowserQuestEngine {
   public fastTravelToRegion(regionId: number): void {
     const reg = this.assets.world.regions.find((r) => r.id === regionId);
     if (!reg) return;
-    const minEp = Math.min(...reg.episodes);
-    if (minEp > 0 && minEp > this.save.highestUnlockedStage) return;
-    const target = this.findNearestWalkableTile(reg.x + Math.floor(reg.w / 2), reg.y + Math.floor(reg.h / 2));
+    if (this.activeVehicle === 'ship') {
+      this.activeVehicle = 'none';
+    }
+    const target = this.findNearestLandTile(reg.x + Math.floor(reg.w / 2), reg.y + Math.floor(reg.h / 2), reg.id);
     this.teleportTo(target.x, target.y);
   }
 
@@ -1431,28 +1517,18 @@ export class BrowserQuestEngine {
       return { ok: false };
     }
 
-    const targetStage =
-      typeof target.stageId === 'number' ? target.stageId : this.currentStageDef.episode;
-
     this.audio.unlock();
     this.started = true;
-    this.loadStage(targetStage, true, false);
-    this.save.highestUnlockedStage = Math.max(
-      this.save.highestUnlockedStage,
-      this.currentStageDef.episode,
-    );
-    this.refreshGateCollisions();
-
-    // Mark stage NPC talked so AUTO immediately jumps into co-op combat alongside the peer
-    this.storyNpcTalked = true;
-    for (const n of this.npcs) {
-      if (n.isStoryNpc) n.storyNpcTalked = true;
+    if (this.worldMode !== 'field') {
+      this.worldMode = 'field';
+      this.width = this.worldWidth;
+      this.height = this.worldHeight;
     }
 
     const tx = Math.round(target.x / TILE_SIZE);
     const ty = Math.round(target.y / TILE_SIZE);
     const peerRegionId = this.getRegionAt(tx, ty).id;
-    const spawn = this.findNearestWalkableTile(tx, ty, [], peerRegionId);
+    const spawn = this.findNearestLandTile(tx, ty, peerRegionId);
 
     this.player.gridX = spawn.x;
     this.player.gridY = spawn.y;
@@ -1478,8 +1554,8 @@ export class BrowserQuestEngine {
     this.audio.playPlink('gate_open', 0.55);
     this.showToast(
       this.lang === 'ko'
-        ? `${target.name}님(EP ${this.currentStageDef.episode})에게 이동! 함께 자동 사냥 시작!`
-        : `Warped to ${target.name} (EP ${this.currentStageDef.episode})! Co-op AUTO hunt started!`,
+        ? `${target.name}님 위치로 오픈월드 합류! 함께 탐험 시작!`
+        : `Joined ${target.name} in the seamless open world!`,
     );
     this.persistSave(true);
     this.emitHud();
@@ -1866,6 +1942,11 @@ export class BrowserQuestEngine {
         npc.name = lang === 'ko' ? this.currentStageDef.npc.nameKo : this.currentStageDef.npc.nameEn;
       }
     }
+    for (const amb of this.ambientNpcs) {
+      if (amb.ambientNpcDef) {
+        amb.name = lang === 'ko' ? amb.ambientNpcDef.nameKo : amb.ambientNpcDef.nameEn;
+      }
+    }
     for (let i = 0; i < this.aiPlayers.length; i++) {
       const slotIdx = typeof this.aiPlayers[i].roamWaitUntil === 'number' ? this.aiPlayers[i].roamWaitUntil! : i;
       this.aiPlayers[i].name = this.buildAiPlayerName(this.currentStageDef.episode, slotIdx, lang);
@@ -1946,9 +2027,17 @@ export class BrowserQuestEngine {
     this.audio.unlock();
     const now = Date.now();
 
-    const adjNpc = this.npcs.find((n) => manhattan(n.gridX, n.gridY, this.player.gridX, this.player.gridY) <= 2);
+    const adjNpc = [...this.npcs, ...this.ambientNpcs].find(
+      (n) => manhattan(n.gridX, n.gridY, this.player.gridX, this.player.gridY) <= 2,
+    );
     if (adjNpc) {
       this.openNpcChoicePopup(adjNpc, now);
+      return;
+    }
+
+    const nearVeh = this.getNearVehicleSpot();
+    if (nearVeh && this.worldMode === 'field') {
+      this.toggleVehicle(nearVeh.kind);
       return;
     }
 
@@ -2038,9 +2127,9 @@ export class BrowserQuestEngine {
     }
 
     if (choice.kind === 'npc') {
-      const npc = this.npcs.find((n) => n.id === this.activeNpcId);
+      const npc = [...this.npcs, ...this.ambientNpcs].find((n) => n.id === this.activeNpcId);
       if (optionId === 'next' && npc) {
-        const lines = this.currentStageDef.npc.lines;
+        const lines = npc.ambientNpcDef ? npc.ambientNpcDef.lines : this.currentStageDef.npc.lines;
         const nextIdx = npc.talkIndex ?? 0;
         if (nextIdx >= lines.length) {
           this.finishStoryNpcDialogue(npc, now);
@@ -2509,9 +2598,9 @@ export class BrowserQuestEngine {
       return;
     }
 
-    // 1. Story NPC
+    // 1. Story NPC & World Ambient NPCs
     const npc =
-      this.npcs.find(
+      [...this.npcs, ...this.ambientNpcs].find(
         (n) =>
           (n.gridX === worldX && (n.gridY === worldY || n.gridY - 1 === worldY)) ||
           manhattan(n.gridX, n.gridY, worldX, worldY) <= 1,
@@ -2524,6 +2613,21 @@ export class BrowserQuestEngine {
       } else {
         this.pendingNpcTargetId = npc.id;
         this.player.path = this.findLongPath(npc.gridX, npc.gridY);
+      }
+      return;
+    }
+
+    // 1b. Open-World Vehicle Spots (Horses, Carriages, Harbors, Paraglider Cliffs)
+    const clickedSpot = WORLD_VEHICLE_SPOTS.find(
+      (s) => manhattan(s.x, s.y, worldX, worldY) <= 1,
+    );
+    if (clickedSpot) {
+      this.player.targetId = null;
+      this.tapMarker = { x: clickedSpot.x, y: clickedSpot.y, expiresAt: now + 900 };
+      if (manhattan(this.player.gridX, this.player.gridY, clickedSpot.x, clickedSpot.y) <= 2) {
+        this.mountVehicle(clickedSpot.kind, clickedSpot);
+      } else {
+        this.player.path = this.findLongPath(clickedSpot.x, clickedSpot.y);
       }
       return;
     }
@@ -2595,8 +2699,8 @@ export class BrowserQuestEngine {
   }
 
   private openNpcChoicePopup(npc: CharacterActor, now: number): void {
-    if (this.pendingStageClearAt > 0 || this.stageCleared) return;
-    const lines = this.currentStageDef.npc.lines;
+    if (npc.isStoryNpc && (this.pendingStageClearAt > 0 || this.stageCleared)) return;
+    const lines = npc.ambientNpcDef ? npc.ambientNpcDef.lines : this.currentStageDef.npc.lines;
     const idx = (npc.talkIndex ?? 0) % lines.length;
     const turn = lines[idx];
     npc.talkIndex = idx + 1;
@@ -2861,6 +2965,35 @@ export class BrowserQuestEngine {
         this.player.path = [];
         this.player.targetId = null;
         this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
+        this.emitHud();
+      }
+      return;
+    }
+
+    if (
+      attacker.kind === 'player' &&
+      target.kind === 'mob' &&
+      (target.isRoamingMob || target.isFieldElite) &&
+      !this.pendingArenaRequest &&
+      !this.player.isDead &&
+      this.worldMode === 'field' &&
+      now >= this.fieldEncounterCooldownUntil
+    ) {
+      // Field monster / elite encounter -> Short Tower Skirmish Arena (20-30s)
+      if (now - this.lastArenaTriggerAt > 1200) {
+        this.lastArenaTriggerAt = now;
+        this.player.path = [];
+        this.player.targetId = null;
+        this.pendingArenaRequest = {
+          mode: 'field_skirmish',
+          episode: this.currentStageDef.episode,
+          regionId: target.regionId ?? this.currentRegionId,
+          mobId: target.id,
+          mobKind: target.mobKind || 'goblin',
+          mobNameKo: target.name,
+          mobNameEn: target.name,
+          isElite: Boolean(target.isFieldElite),
+        };
         this.emitHud();
       }
       return;
@@ -3207,10 +3340,148 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  public getNearVehicleSpot(): WorldVehicleSpot | null {
+    if (this.worldMode !== 'field') return null;
+    for (const spot of WORLD_VEHICLE_SPOTS) {
+      if (manhattan(this.player.gridX, this.player.gridY, spot.x, spot.y) <= 2) {
+        return spot;
+      }
+    }
+    return null;
+  }
+
+  public toggleVehicle(kind: Exclude<VehicleKind, 'none'>): void {
+    if (!this.started) this.startGame();
+    if (this.activeVehicle === kind) {
+      this.mountVehicle('none');
+    } else {
+      this.mountVehicle(kind);
+    }
+  }
+
+  public mountVehicle(kind: VehicleKind, spot?: WorldVehicleSpot): void {
+    if (!this.started) this.startGame();
+    if (this.worldMode !== 'field' && kind !== 'none') {
+      this.showToast(
+        this.lang === 'ko' ? '오픈월드 필드에서만 탈것을 이용할 수 있습니다.' : 'Vehicles are available on the open-world field.',
+      );
+      return;
+    }
+
+    const prev = this.activeVehicle;
+    if (kind === 'none') {
+      this.activeVehicle = 'none';
+      this.player.vehicle = 'none';
+      if (prev === 'ship' || prev === 'paraglider') {
+        if (!this.isLandWalkable(this.player.gridX, this.player.gridY)) {
+          const safe = this.findNearestLandTile(this.player.gridX, this.player.gridY);
+          this.player.gridX = safe.x;
+          this.player.gridY = safe.y;
+          this.player.x = safe.x * TILE_SIZE;
+          this.player.y = safe.y * TILE_SIZE;
+          this.resetTrailAroundPlayer();
+        }
+      }
+      this.player.path = [];
+      this.broadcastSelfState(true);
+      this.emitHud();
+      return;
+    }
+
+    if (kind === 'ship') {
+      const shipSpot =
+        spot ||
+        WORLD_VEHICLE_SPOTS.filter((s) => s.kind === 'ship').sort(
+          (a, b) =>
+            manhattan(a.x, a.y, this.player.gridX, this.player.gridY) -
+            manhattan(b.x, b.y, this.player.gridX, this.player.gridY),
+        )[0];
+      const onWaterOrNearPier =
+        isShipNavigableTile(this.assets.world, this.collisionGrid, this.player.gridX, this.player.gridY) ||
+        (shipSpot && manhattan(shipSpot.x, shipSpot.y, this.player.gridX, this.player.gridY) <= 5);
+      if (!onWaterOrNearPier && shipSpot) {
+        this.player.gridX = shipSpot.x;
+        this.player.gridY = shipSpot.y;
+        this.player.x = shipSpot.x * TILE_SIZE;
+        this.player.y = shipSpot.y * TILE_SIZE;
+        this.resetTrailAroundPlayer();
+        this.centerCameraImmediate();
+      }
+    } else if (prev === 'ship' && !this.isLandWalkable(this.player.gridX, this.player.gridY)) {
+      const safe = this.findNearestLandTile(this.player.gridX, this.player.gridY);
+      this.player.gridX = safe.x;
+      this.player.gridY = safe.y;
+      this.player.x = safe.x * TILE_SIZE;
+      this.player.y = safe.y * TILE_SIZE;
+      this.resetTrailAroundPlayer();
+    }
+
+    this.activeVehicle = kind;
+    this.player.vehicle = kind;
+    this.player.path = [];
+    this.audio.playPlink(kind === 'paraglider' ? 'celia_gust' : 'gate_open', 0.45);
+    const labelMap: Record<Exclude<VehicleKind, 'none'>, [string, string]> = {
+      horse: ['적갈기 군마에 탑승했습니다! (육상 고속 이동)', 'Mounted Crimson-Mane Horse! (Fast land speed)'],
+      carriage: ['엘윈 길드 마차에 탑승했습니다! (동료 호송)', 'Boarded Elwin Convoy Carriage!'],
+      ship: ['별빛 범선으로 출항했습니다! (해상 항해 가능)', 'Set sail on Starlight Ship! (Ocean navigation)'],
+      paraglider: [
+        this.weather === 'wind'
+          ? '패러글라이더 활공! 바람 날씨로 활공 가속 적용!'
+          : '패러글라이더 활공! 숲·강·장애물 위를 비행합니다!',
+        this.weather === 'wind'
+          ? 'Paragliding with Wind Boost! Supercharged airspeed!'
+          : 'Paragliding! Soar freely over forests, rivers & walls!',
+      ],
+    };
+    this.showToast(this.lang === 'ko' ? labelMap[kind][0] : labelMap[kind][1]);
+    this.broadcastSelfState(true);
+    this.emitHud();
+  }
+
+  public setTimeOfDay(phase: TimeOfDayPhase): void {
+    const hourMap: Record<TimeOfDayPhase, number> = {
+      morning: 8.5,
+      noon: 13.0,
+      evening: 18.5,
+      night: 23.0,
+    };
+    this.worldClockHour = hourMap[phase];
+    this.emitHud();
+  }
+
+  public setWeather(weather: WeatherKind): void {
+    this.weather = weather;
+    this.lastWeatherShiftAt = Date.now();
+    this.emitHud();
+  }
+
+  public triggerFieldSkirmish(mobKind?: MobKind): void {
+    if (!this.started) this.startGame();
+    this.worldMode = 'field';
+    this.width = this.worldWidth;
+    this.height = this.worldHeight;
+    const targetMob =
+      this.roamingMobs.find((m) => !m.isDead && (!mobKind || m.mobKind === mobKind)) ||
+      this.eliteMobs.find((m) => !m.isDead);
+    const kind: MobKind = mobKind || targetMob?.mobKind || 'goblin';
+    this.pendingArenaRequest = {
+      mode: 'field_skirmish',
+      episode: this.currentStageDef.episode,
+      regionId: targetMob?.regionId ?? this.currentRegionId,
+      mobId: targetMob?.id,
+      mobKind: kind,
+      mobNameKo: targetMob?.name || MOB_LABELS[kind].ko,
+      mobNameEn: targetMob?.name || MOB_LABELS[kind].en,
+      isElite: Boolean(targetMob?.isFieldElite),
+    };
+    this.emitHud();
+  }
+
   public completeArenaBattle(result: {
-    mode: 'episode' | 'infinite_tower';
+    mode: 'episode' | 'infinite_tower' | 'field_skirmish';
     episode: number;
     towerFloor?: number;
+    mobId?: string;
     kills: number;
     goldEarned: number;
     xpEarned: number;
@@ -3224,6 +3495,7 @@ export class BrowserQuestEngine {
   }): void {
     const now = Date.now();
     this.pendingArenaRequest = null;
+    this.fieldEncounterCooldownUntil = now + 2800;
     if (this.arenaSuspended) {
       this.setArenaSuspended(false);
     }
@@ -3245,6 +3517,33 @@ export class BrowserQuestEngine {
     }
 
     this.grantXp(result.xpEarned, now);
+
+    if (result.mode === 'field_skirmish') {
+      if (result.mobId) {
+        const mob = [...this.roamingMobs, ...this.eliteMobs].find((m) => m.id === result.mobId);
+        if (mob && !mob.isDead) {
+          mob.hp = 0;
+          mob.isDead = true;
+          mob.respawnAt = mob.isFieldElite ? 0 : now + 22000;
+          if (mob.isFieldElite && mob.eliteId) {
+            if (!this.save.defeatedElites) this.save.defeatedElites = [];
+            if (!this.save.defeatedElites.includes(mob.eliteId)) {
+              this.save.defeatedElites.push(mob.eliteId);
+            }
+          }
+        }
+      }
+      this.player.hp = Math.max(Math.round(this.player.maxHp * 0.4), result.hpRemaining);
+      this.save.hp = this.player.hp;
+      this.showToast(
+        this.lang === 'ko'
+          ? `타워 소탕전 승리! (+${result.goldEarned}G · +${result.xpEarned} XP)`
+          : `Field Skirmish Cleared! (+${result.goldEarned}G · +${result.xpEarned} XP)`,
+      );
+      this.persistSave(true);
+      this.emitHud();
+      return;
+    }
 
     const score = computeArenaScore({
       episode: result.episode,
@@ -3297,6 +3596,7 @@ export class BrowserQuestEngine {
 
   public failArenaBattle(hpLost = 0): void {
     this.pendingArenaRequest = null;
+    this.fieldEncounterCooldownUntil = Date.now() + 2800;
     if (this.arenaSuspended) {
       this.setArenaSuspended(false);
     }
@@ -3960,6 +4260,7 @@ export class BrowserQuestEngine {
         animState: this.player.animState,
         armor: this.save.armor,
         weapon: this.save.weapon,
+        vehicle: this.activeVehicle,
         hp: this.player.hp,
         maxHp: this.player.maxHp,
       },
@@ -4012,6 +4313,7 @@ export class BrowserQuestEngine {
         maxHp: state.maxHp,
         armorLevel: getArmorLevel(state.armor || 'clotharmor'),
         weaponLevel: getWeaponLevel(state.weapon || 'sword1'),
+        vehicle: state.vehicle || 'none',
         lastAttackTime: 0,
         hitFlashUntil: 0,
         invincibleUntil: 0,
@@ -4039,6 +4341,7 @@ export class BrowserQuestEngine {
       actor.targetY = state.y;
       actor.orientation = state.orientation;
       actor.animState = state.animState;
+      actor.vehicle = state.vehicle || 'none';
       actor.hp = state.hp;
       actor.maxHp = state.maxHp;
       actor.lastSeenAt = now;
@@ -4479,6 +4782,15 @@ export class BrowserQuestEngine {
       return;
     }
 
+    // Real-time Day/Night Cycle (~180s per 24h day) & Dynamic Weather
+    this.worldClockHour = (this.worldClockHour + dt * (24 / 180)) % 24;
+    if (now - this.lastWeatherShiftAt >= 45000) {
+      this.lastWeatherShiftAt = now;
+      this.weather = pickNextWeather(this.lastZone, this.weather);
+    }
+    const targetAlt = this.activeVehicle === 'paraglider' ? 14 : 0;
+    this.gliderAltitude += (targetAlt - this.gliderAltitude) * Math.min(1, dt * 8);
+
     this.items = this.items.filter((it) => it.expiresAt === null || it.expiresAt > now);
     this.activeVfxs = this.activeVfxs.filter((v) => now - v.createdAt < v.durationMs);
     this.floatingTexts = this.floatingTexts.filter((ft) => now - ft.createdAt < ft.duration);
@@ -4827,7 +5139,16 @@ export class BrowserQuestEngine {
     const mag = Math.hypot(ix, iy);
 
     const speedBonus = 1 + this.getBlessings().moveSpeedBonus + this.relicBonuses.speedBonus;
-    const speedPx = 6.2 * speedBonus * TILE_SIZE;
+    let vehicleMult = 1;
+    if (this.worldMode === 'field') {
+      if (this.activeVehicle === 'horse') vehicleMult = 1.55;
+      else if (this.activeVehicle === 'carriage') vehicleMult = 1.7;
+      else if (this.activeVehicle === 'ship') vehicleMult = 1.65;
+      else if (this.activeVehicle === 'paraglider') {
+        vehicleMult = this.weather === 'wind' ? 1.95 : 1.6;
+      }
+    }
+    const speedPx = 6.2 * speedBonus * vehicleMult * TILE_SIZE;
 
     if (mag > 0.15) {
       const nx = ix / Math.max(1, mag);
@@ -5819,6 +6140,125 @@ export class BrowserQuestEngine {
     }
   }
 
+  private drawDayNightAndWeatherOverlay(
+    ctx: CanvasRenderingContext2D,
+    time: number,
+    camX: number,
+    camY: number,
+    now: number,
+  ): void {
+    if (!this.started || this.worldMode !== 'field') return;
+    const w = this.viewportW;
+    const h = this.viewportH;
+    const tilePx = TILE_SIZE * this.zoom;
+    const lighting = getTimeOfDayLighting(this.worldClockHour);
+
+    // 1. Time-of-day ambient color tint (Morning / Noon / Evening / Night)
+    if (lighting.tintAlpha > 0) {
+      ctx.save();
+      ctx.fillStyle = lighting.tintColor;
+      ctx.fillRect(camX, camY, w, h);
+      ctx.restore();
+    }
+
+    // 2. Evening / Night warm lantern & torch radial light pools
+    if (lighting.lampGlowAlpha > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const drawGlow = (wx: number, wy: number, radiusPx: number, innerColor: string) => {
+        if (wx < camX - radiusPx || wx > camX + w + radiusPx || wy < camY - radiusPx || wy > camY + h + radiusPx) {
+          return;
+        }
+        const grad = ctx.createRadialGradient(wx, wy, 2, wx, wy, radiusPx);
+        grad.addColorStop(0, innerColor);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(wx, wy, radiusPx, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      const flicker = 0.92 + Math.sin(now * 0.008) * 0.08;
+      const a = (0.34 * lighting.lampGlowAlpha * flicker).toFixed(2);
+      // Player torch / carriage lantern glow
+      const playerGlowR = (this.activeVehicle === 'carriage' ? 5.6 : 4.2) * tilePx;
+      drawGlow((this.player.x + 8) * this.zoom, (this.player.y + 8) * this.zoom, playerGlowR, `rgba(253, 224, 71, ${a})`);
+
+      // Story NPCs & Ambient NPCs lanterns
+      for (const npc of [...this.npcs, ...this.ambientNpcs]) {
+        drawGlow((npc.x + 8) * this.zoom, (npc.y + 6) * this.zoom, 3.2 * tilePx, `rgba(251, 191, 36, ${(0.24 * lighting.lampGlowAlpha).toFixed(2)})`);
+      }
+
+      // Harbor dock beacons
+      for (const spot of WORLD_VEHICLE_SPOTS) {
+        if (spot.kind !== 'ship' && spot.kind !== 'carriage') continue;
+        drawGlow((spot.x + 0.5) * tilePx, (spot.y + 0.2) * tilePx, 3.6 * tilePx, `rgba(253, 224, 71, ${(0.28 * lighting.lampGlowAlpha).toFixed(2)})`);
+      }
+
+      // Street lamp props
+      for (const pr of this.assets.world.props || []) {
+        if (pr.key !== 'street_lamp') continue;
+        drawGlow((pr.x + 0.5) * tilePx, (pr.y - 0.5) * tilePx, 3.5 * tilePx, `rgba(254, 240, 138, ${(0.30 * lighting.lampGlowAlpha).toFixed(2)})`);
+      }
+      ctx.restore();
+    }
+
+    // 3. Real-time Weather Particles (Rain / Wind / Snow — no debuff penalties; Wind boosts Paraglider!)
+    const t = time > 0 ? time : now;
+    if (this.weather === 'rain') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillRect(camX, camY, w, h);
+      if (now - this.lastLightningFlashAt > 9500) {
+        this.lastLightningFlashAt = now;
+      }
+      if (now - this.lastLightningFlashAt < 140) {
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
+        ctx.fillRect(camX, camY, w, h);
+      }
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.62)';
+      ctx.lineWidth = 1.4;
+      const drops = 90;
+      for (let i = 0; i < drops; i++) {
+        const rx = camX + ((i * 173.1 + t * 0.28) % (w + 40)) - 20;
+        const ry = camY + ((i * 97.7 + t * 0.68) % (h + 40)) - 20;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 7, ry + 16);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (this.weather === 'wind') {
+      ctx.save();
+      const boostActive = this.activeVehicle === 'paraglider';
+      const streaks = boostActive ? 42 : 24;
+      for (let i = 0; i < streaks; i++) {
+        const wx = camX + ((i * 211.3 + t * (boostActive ? 0.58 : 0.36)) % (w + 80)) - 40;
+        const wy = camY + ((i * 127.9 + Math.sin(t * 0.002 + i) * 24) % h);
+        ctx.strokeStyle = boostActive ? 'rgba(56, 189, 248, 0.55)' : 'rgba(167, 243, 208, 0.42)';
+        ctx.lineWidth = boostActive ? 2.2 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + (boostActive ? 42 : 26), wy + 3);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (this.weather === 'snow') {
+      ctx.save();
+      const flakes = 68;
+      for (let i = 0; i < flakes; i++) {
+        const sx = camX + ((i * 157.3 + Math.sin(t * 0.0015 + i) * 22 + t * 0.06) % (w + 30)) - 15;
+        const sy = camY + ((i * 109.1 + t * 0.14) % (h + 30)) - 15;
+        const r = (i % 3) + 1.5;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(224, 242, 254, 0.65)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   private render(now: number): void {
     if (!this.ctx || !this.canvas) return;
     const ctx = this.ctx;
@@ -6151,6 +6591,7 @@ export class BrowserQuestEngine {
       ...visiblePeers,
       ...this.aiPlayers,
       ...this.npcs,
+      ...this.ambientNpcs,
       ...this.allMobs,
     ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim));
 
@@ -6250,6 +6691,35 @@ export class BrowserQuestEngine {
       });
     }
 
+    for (const spot of WORLD_VEHICLE_SPOTS) {
+      if (spot.x + 3 < minX || spot.x - 3 > maxX || spot.y + 3 < minY || spot.y - 3 > maxY) continue;
+      const key =
+        spot.kind === 'ship'
+          ? 'veh-harbor_dock'
+          : spot.kind === 'paraglider'
+            ? 'veh-cliff_launch'
+            : `veh-${spot.kind}`;
+      const vImg = this.assets.images.get(key);
+      if (!vImg) continue;
+      drawQueue.push({
+        sortY: spot.y * TILE_SIZE,
+        draw: () => {
+          const sx = (spot.x - 0.8) * tilePx;
+          const sy = (spot.y - 0.9) * tilePx;
+          const sw = (spot.kind === 'ship' || spot.kind === 'carriage' ? 2.8 : 2.3) * tilePx;
+          const sh = sw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+          ctx.drawImage(vImg, sx, sy, sw, sh);
+          if (spot.kind === 'ship') {
+            const shipImg = this.assets.images.get('veh-ship');
+            if (shipImg) {
+              const bob = Math.sin(sceneTime * 0.003 + spot.x) * (1.2 * this.zoom);
+              ctx.drawImage(shipImg, sx + 0.35 * tilePx, sy + 0.55 * tilePx + bob, 2.5 * tilePx, 2.5 * tilePx);
+            }
+          }
+        },
+      });
+    }
+
     const shadowImg = this.assets.images.get('shadow16');
     const deathImg = this.assets.images.get('death');
     const questMarkImg = this.assets.images.get('npc-quest-mark');
@@ -6295,6 +6765,20 @@ export class BrowserQuestEngine {
           const foot = tilePx * 0.92;
           const oy = foot - artH;
 
+          const actorVehicle: VehicleKind =
+            actor.kind === 'player'
+              ? this.activeVehicle
+              : 'vehicle' in actor && actor.vehicle
+                ? actor.vehicle
+                : 'none';
+          const isGliding = actorVehicle === 'paraglider';
+          const liftPx =
+            actor.kind === 'player' && isGliding
+              ? this.gliderAltitude * this.zoom
+              : isGliding
+                ? 14 * this.zoom
+                : 0;
+
           ctx.save();
           if ('invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0) {
             ctx.globalAlpha = 0.75;
@@ -6308,7 +6792,37 @@ export class BrowserQuestEngine {
           }
 
           if (shadowImg) {
-            drawFrame(shadowImg, 0, 0, 16, 16, (tilePx - width) / 2, foot - tilePx * 0.43, width, tilePx * 0.78);
+            const shadowScale = isGliding ? 0.72 : 1;
+            drawFrame(
+              shadowImg,
+              0,
+              0,
+              16,
+              16,
+              (tilePx - width * shadowScale) / 2,
+              foot - tilePx * 0.43,
+              width * shadowScale,
+              tilePx * 0.78 * shadowScale,
+            );
+          }
+
+          if (liftPx > 0) {
+            ctx.translate(0, -liftPx);
+          }
+
+          if (actorVehicle === 'horse' || actorVehicle === 'carriage' || actorVehicle === 'ship') {
+            const vImg = this.assets.images.get(`veh-${actorVehicle}`);
+            if (vImg) {
+              const vw = (actorVehicle === 'horse' ? 2.4 : 2.9) * tilePx;
+              const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+              const bob =
+                actorVehicle === 'ship'
+                  ? Math.sin(sceneTime * 0.005) * (1.4 * this.zoom)
+                  : actor.animState === 'walk'
+                    ? Math.abs(Math.sin(sceneTime * 0.014)) * (1.8 * this.zoom)
+                    : 0;
+              ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.86 + bob, vw, vh);
+            }
           }
 
           if ('hitFlashUntil' in actor && actor.hitFlashUntil > now) {
@@ -6355,6 +6869,19 @@ export class BrowserQuestEngine {
             ctx.translate(tilePx / 2, foot - hop);
             if (lean) ctx.rotate(lean);
             ctx.drawImage(img, -width / 2, -artH, width, artH);
+          }
+
+          if (isGliding) {
+            const gImg = this.assets.images.get('veh-paraglider');
+            if (gImg) {
+              const gw = 2.8 * tilePx;
+              const gh = gw * (gImg.naturalHeight / Math.max(1, gImg.naturalWidth));
+              const sway = Math.sin(sceneTime * 0.004) * 0.06;
+              ctx.save();
+              ctx.rotate(sway);
+              ctx.drawImage(gImg, -gw / 2, -artH - gh * 0.68, gw, gh);
+              ctx.restore();
+            }
           }
           ctx.restore();
 
@@ -6513,6 +7040,9 @@ export class BrowserQuestEngine {
 
     // Foreground biome weather, mist clouds, night streetlamp glows, stained-glass beams & Gothic darkness
     this.drawRegionOverlayAtmosphere(ctx, sceneTime, camPxX, camPxY);
+
+    // Real-Time 4-Phase Day/Night Cycle, Night Lanterns & Dynamic Weather (Rain / Wind / Snow)
+    this.drawDayNightAndWeatherOverlay(ctx, sceneTime, camPxX, camPxY, now);
 
     // Baked patch-gg/pixelfx Skill VFX (Celia Tornado, Ignis Fireball, Grimli Heavy Cleave, Kadan Slash)
     for (const vfx of this.activeVfxs) {
@@ -7751,7 +8281,6 @@ export class BrowserQuestEngine {
     const defeatedSet = new Set(this.save.defeatedElites || []);
 
     const worldRegions = this.assets.world.regions.map((r) => {
-      const minEp = Math.min(...r.episodes);
       return {
         id: r.id,
         biomeTheme: r.biomeTheme,
@@ -7763,7 +8292,7 @@ export class BrowserQuestEngine {
         h: r.h,
         color: r.color,
         episodes: r.episodes,
-        unlocked: minEp === 0 || minEp <= this.save.highestUnlockedStage,
+        unlocked: true,
       };
     });
 
@@ -7935,6 +8464,13 @@ export class BrowserQuestEngine {
       droppedGoldOnDeath: this.droppedGoldOnDeath,
       pendingFacilityModal: this.pendingFacilityModal,
       pendingArenaRequest: this.pendingArenaRequest,
+      activeVehicle: this.activeVehicle,
+      nearVehicleSpot: this.getNearVehicleSpot(),
+      timeOfDay: getTimeOfDayPhase(this.worldClockHour),
+      worldClockHour: Number(this.worldClockHour.toFixed(2)),
+      weather: this.weather,
+      gliderWindBoost: this.activeVehicle === 'paraglider' && this.weather === 'wind',
+      activeMainQuestEpisode: this.save.highestUnlockedStage,
     };
   }
 
@@ -8048,6 +8584,13 @@ export class BrowserQuestEngine {
       unlockedChronicles: [...this.save.unlockedChronicles],
       collectedRelics: [...this.save.collectedRelics],
       highestUnlockedStage: this.save.highestUnlockedStage,
+      activeVehicle: this.activeVehicle,
+      timeOfDay: getTimeOfDayPhase(this.worldClockHour),
+      worldClockHour: Number(this.worldClockHour.toFixed(2)),
+      weather: this.weather,
+      gliderWindBoost: this.activeVehicle === 'paraglider' && this.weather === 'wind',
+      ambientNpcCount: this.ambientNpcs.length,
+      vehicleSpotCount: WORLD_VEHICLE_SPOTS.length,
     };
   }
 

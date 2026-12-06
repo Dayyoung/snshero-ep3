@@ -1,8 +1,10 @@
+import { MOB_LABELS } from './gameData';
 import { PORTRAITS, STORY_RELICS, getStoryStage } from './storyCampaign';
 import type {
   ChoiceOption,
   EquipSlot,
   ItemRarity,
+  MobKind,
   QuestEquipItem,
   QuestHeroId,
   QuestItemAffix,
@@ -10,6 +12,7 @@ import type {
   QuestRuneId,
   QuestSaveData,
   QuestStatKey,
+  ZoneId,
 } from './types';
 
 export interface HeroTraitNodeDef {
@@ -1472,9 +1475,10 @@ const ZONE_ARENA_THEMES: Record<string, ArenaThemePalette> = {
 };
 
 export interface ArenaBattleConfig {
-  mode: 'episode' | 'infinite_tower';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish';
   episode: number;
   towerFloor: number;
+  mobId?: string;
   titleKo: string;
   titleEn: string;
   durationSec: number;
@@ -1488,6 +1492,8 @@ export interface ArenaBattleConfig {
   bossTitleEn: string;
   bossQuoteKo: string;
   bossQuoteEn: string;
+  bossDefeatQuoteKo: string;
+  bossDefeatQuoteEn: string;
   bossCutoutUrl: string;
   bossSpriteId: string;
   bossHp: number;
@@ -1548,6 +1554,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     bossTitleEn: bossSpec.bossTitleEn || 'Story Boss',
     bossQuoteKo: bossSpec.bossQuoteKo || '내 시련을 넘어서 봐라!',
     bossQuoteEn: bossSpec.bossQuoteEn || 'Overcome my trial if you dare!',
+    bossDefeatQuoteKo: stage.victoryMentKo || '크윽… 인정하마. 너의 별빛 검술은 진짜다!',
+    bossDefeatQuoteEn: stage.victoryMentEn || 'Ugh… I yield. Your starlight blade is the real deal!',
     bossCutoutUrl: bossSpec.bossCutoutUrl || stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
     bossHp: Math.round(360 * tierFactor * (bossSpec.hpMult || 1)),
@@ -1580,11 +1588,67 @@ export function getInfiniteTowerConfig(floor: number): ArenaBattleConfig {
     bossNameEn: `Abyssal Avatar [F${safeFloor}]`,
     bossTitleKo: `무한의 탑 ${safeFloor}층 수호자`,
     bossTitleEn: `Tower Floor ${safeFloor} Warden`,
+    bossDefeatQuoteKo: `${safeFloor}층의 시련을 돌파했다! 더 깊은 심연이 기다린다.`,
+    bossDefeatQuoteEn: `Floor ${safeFloor} cleared! Deeper trials await.`,
     bossHp: Math.round(base.bossHp * scale),
     bossDmg: Math.round(base.bossDmg * (1 + (safeFloor - 1) * 0.22)),
     dropLevel: 40 + safeFloor * 2,
     goldMult: 2.5 + safeFloor * 0.45,
     theme: ZONE_ARENA_THEMES.boss,
+  };
+}
+
+export function getFieldSkirmishArenaConfig(params: {
+  episode: number;
+  regionId?: number;
+  mobId?: string;
+  mobKind?: MobKind;
+  mobNameKo?: string;
+  mobNameEn?: string;
+  isElite?: boolean;
+  reincarnation?: number;
+}): ArenaBattleConfig {
+  const safeRegion = Math.max(0, Math.min(39, Math.floor(params.regionId ?? 0)));
+  const refEp = Math.max(1, Math.min(40, safeRegion + 1));
+  const stage = getStoryStage(refEp);
+  const reinc = params.reincarnation || 0;
+  const kind: MobKind = params.mobKind || 'goblin';
+  const mobLabel = MOB_LABELS[kind] || MOB_LABELS.goblin;
+  const isElite = Boolean(params.isElite);
+  const tierFactor = 1 + (refEp - 1) * 0.18 + reinc * 0.65;
+  const theme = ZONE_ARENA_THEMES[stage.zone as ZoneId] || ZONE_ARENA_THEMES.village;
+
+  const bossNameKo = params.mobNameKo || (isElite ? `정예 ${mobLabel.ko}` : `우두머리 ${mobLabel.ko}`);
+  const bossNameEn = params.mobNameEn || (isElite ? `Elite ${mobLabel.en}` : `Alpha ${mobLabel.en}`);
+
+  return {
+    mode: 'field_skirmish',
+    episode: params.episode || refEp,
+    towerFloor: 0,
+    mobId: params.mobId,
+    titleKo: isElite ? `필드 정예 소탕전 · ${bossNameKo}` : `필드 타워 소탕전 · ${mobLabel.ko} 무리`,
+    titleEn: isElite ? `Field Elite Skirmish · ${bossNameEn}` : `Field Tower Skirmish · ${mobLabel.en} Pack`,
+    durationSec: isElite ? 22 : 16,
+    mobHpBase: Math.round(20 * tierFactor),
+    mobDmgBase: Math.round(5 * (1 + (refEp - 1) * 0.11 + reinc * 0.35)),
+    mobSpeedBase: Math.min(138, 74 + refEp * 1.1),
+    spawnIntervalSec: Math.max(0.32, 0.62 - refEp * 0.008),
+    bossNameKo,
+    bossNameEn,
+    bossTitleKo: isElite ? '대륙 정예 우두머리' : '필드 무리 대장',
+    bossTitleEn: isElite ? 'Continental Field Elite' : 'Field Pack Leader',
+    bossQuoteKo: isElite ? '감히 내 영지를 침범하다니, 각오해라!' : '침입자다! 무리여, 모두 달려들어라!',
+    bossQuoteEn: isElite ? 'You dare trespass my domain? Face me!' : 'Intruder! Swarm them at once!',
+    bossDefeatQuoteKo: '필드 소탕전 완료! 전리품을 회수하고 모험을 계속합니다.',
+    bossDefeatQuoteEn: 'Skirmish cleared! Claim your loot and return to the open world.',
+    bossCutoutUrl: stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
+    bossSpriteId: kind,
+    bossHp: Math.round((isElite ? 260 : 170) * tierFactor),
+    bossDmg: Math.round((isElite ? 12 : 8) * (1 + (refEp - 1) * 0.12 + reinc * 0.4)),
+    dropLevel: Math.max(1, refEp + reinc * 8),
+    goldMult: (isElite ? 1.4 : 0.9) * (1 + (refEp - 1) * 0.12 + reinc * 0.4),
+    theme,
+    mobPool: [kind, ...(kind === 'goblin' ? ['rat'] : ['goblin'])],
   };
 }
 
