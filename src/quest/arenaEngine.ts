@@ -595,6 +595,20 @@ export class QuestArenaEngine {
     this.emitHud();
   }
 
+  private getUltimateDamage(
+    mob: ArenaMob,
+    baseAtkMult: number,
+    normalHpPct: number,
+    bossHpPct: number,
+    minDmg = 120,
+  ): number {
+    const reinc = Math.max(0, Math.floor(this.saveSnapshot?.reincarnation || 0));
+    const reincMult = reinc === 0 ? 1 : Math.pow(3.0, reinc);
+    const atkScaled = Math.round(this.cachedStats.attackPower * baseAtkMult * reincMult);
+    const hpScaled = Math.round(mob.maxHp * (mob.isBoss ? bossHpPct : normalHpPct));
+    return Math.max(minDmg, atkScaled, hpScaled);
+  }
+
   public applySlotOutcome(outcome: TowerSlotOutcomeId): void {
     if (this.status !== 'running') return;
     const stats = this.cachedStats;
@@ -602,7 +616,6 @@ export class QuestArenaEngine {
     const alive = this.mobs.filter((m) => m.hp > 0);
 
     if (outcome === 'silia_wind') {
-      const dmg = Math.max(120, Math.round(stats.attackPower * 4.8));
       this.audio.play('achievement');
       this.triggerShake(15.0, 0.65, true);
       this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#22d3ee', life: 0.65, maxLife: 0.65, kind: 'ring' });
@@ -617,6 +630,7 @@ export class QuestArenaEngine {
         isCrit: true,
       });
       for (const m of alive) {
+        const dmg = this.getUltimateDamage(m, 4.8, 0.78, 0.24, 120);
         this.effects.push({
           x: m.x,
           y: m.y,
@@ -631,7 +645,6 @@ export class QuestArenaEngine {
         if (this.status !== 'running') break;
       }
     } else if (outcome === 'kadan_ice') {
-      const dmg = Math.max(90, Math.round(stats.attackPower * 3.2));
       this.audio.play('achievement');
       this.triggerShake(14.5, 0.65, true);
       this.zones.push({ x: this.playerX, y: this.playerY, radius: 420, kind: 'frost_nova', life: 0.85, maxLife: 0.85 });
@@ -646,6 +659,7 @@ export class QuestArenaEngine {
         isCrit: true,
       });
       for (const m of alive) {
+        const dmg = this.getUltimateDamage(m, 3.2, 0.65, 0.18, 90);
         m.slowTimer = 6.0;
         m.chillUntil = Math.max(m.chillUntil, now + 6000);
         this.spawnParticles(m.x, m.y, '#bfdbfe', 6);
@@ -653,8 +667,6 @@ export class QuestArenaEngine {
         if (this.status !== 'running') break;
       }
     } else if (outcome === 'ignis_flame') {
-      const burstDmg = Math.max(80, Math.round(stats.attackPower * 2.4));
-      const burnDps = Math.max(35, Math.round(stats.attackPower * 1.45));
       this.audio.play('achievement');
       this.triggerShake(15.5, 0.68, true);
       this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#fef9c3', life: 0.65, maxLife: 0.65, kind: 'ring' });
@@ -669,6 +681,8 @@ export class QuestArenaEngine {
         isCrit: true,
       });
       for (const m of alive) {
+        const burstDmg = this.getUltimateDamage(m, 2.4, 0.50, 0.14, 80);
+        const burnDps = this.getUltimateDamage(m, 1.45, 0.12, 0.032, 35);
         m.burnTimer = 6.0;
         m.burnDps = burnDps;
         m.burnTickAcc = 0;
@@ -730,7 +744,6 @@ export class QuestArenaEngine {
     // Grimli Iron Thunder Cleave Ultimate
     const stats = this.cachedStats;
     const now = Date.now();
-    const dmg = Math.max(135, Math.round(stats.attackPower * 5.0));
     this.audio.play('achievement');
     this.triggerShake(16.0, 0.7, true);
     this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#c084fc', life: 0.65, maxLife: 0.65, kind: 'ring' });
@@ -745,6 +758,7 @@ export class QuestArenaEngine {
       isCrit: true,
     });
     for (const m of this.mobs.filter((mob) => mob.hp > 0)) {
+      const dmg = this.getUltimateDamage(m, 5.0, 0.85, 0.26, 135);
       m.slowTimer = Math.max(m.slowTimer, 4.0);
       this.spawnParticles(m.x, m.y, '#c084fc', 8);
       this.damageMob(m, dmg, stats, now);

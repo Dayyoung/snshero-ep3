@@ -2715,16 +2715,84 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  private findSafeRespawnTile(): { x: number; y: number } {
+    const threats = this.allMobs.filter((m) => !m.isDead);
+    const stageBoss = this.questMobs.find((m) => !m.isDead && m.isStageBoss) || null;
+    const anchorX = stageBoss ? stageBoss.gridX : this.player.spawnX;
+    const anchorY = stageBoss ? stageBoss.gridY : this.player.spawnY;
+
+    const scoreTile = (tx: number, ty: number): { bossDist: number; minMobDist: number } => {
+      const bossDist = stageBoss ? manhattan(tx, ty, stageBoss.gridX, stageBoss.gridY) : 99;
+      let minMobDist = 99;
+      for (const m of threats) {
+        const d = manhattan(tx, ty, m.gridX, m.gridY);
+        if (d < minMobDist) minMobDist = d;
+      }
+      return { bossDist, minMobDist };
+    };
+
+    const basePt = this.findNearestWalkableTile(this.player.spawnX, this.player.spawnY, [], this.currentRegionId);
+    let bestPt = basePt;
+    let bestScore = scoreTile(basePt.x, basePt.y);
+
+    // If base spawn is already very far from boss & mobs, keep it; otherwise search safe perimeter 10-16 tiles away
+    if (bestScore.bossDist < 10 || bestScore.minMobDist < 6) {
+      const radii = [12, 14, 10, 16, 8];
+      const dirs: Array<[number, number]> = [
+        [0, 1],
+        [-1, 1],
+        [1, 1],
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [-1, -1],
+        [1, -1],
+        [-0.5, 1],
+        [0.5, 1],
+        [-1, 0.5],
+        [1, 0.5],
+        [-0.5, -1],
+        [0.5, -1],
+        [-1, -0.5],
+        [1, -0.5],
+      ];
+      for (const r of radii) {
+        for (const [dx, dy] of dirs) {
+          const cx = Math.max(2, Math.min(this.width - 3, Math.round(anchorX + dx * r)));
+          const cy = Math.max(2, Math.min(this.height - 3, Math.round(anchorY + dy * r)));
+          if (!this.isWalkable(cx, cy)) continue;
+          const sc = scoreTile(cx, cy);
+          const curSafe = bestScore.bossDist >= 10 && bestScore.minMobDist >= 6;
+          const nextSafe = sc.bossDist >= 10 && sc.minMobDist >= 6;
+          if (
+            (nextSafe && !curSafe) ||
+            (nextSafe === curSafe &&
+              (Math.min(sc.bossDist, sc.minMobDist) > Math.min(bestScore.bossDist, bestScore.minMobDist) ||
+                (Math.min(sc.bossDist, sc.minMobDist) === Math.min(bestScore.bossDist, bestScore.minMobDist) &&
+                  sc.bossDist > bestScore.bossDist)))
+          ) {
+            bestPt = { x: cx, y: cy };
+            bestScore = sc;
+          }
+        }
+      }
+    }
+
+    return bestPt;
+  }
+
   public respawnPlayer(): void {
     if (!this.player.isDead) return;
+    const now = Date.now();
     this.audio.unlock();
     this.droppedGoldOnDeath = 0;
+    this.pendingArenaRequest = null;
     this.player.isDead = false;
     this.player.isDyingAnim = false;
     this.player.spriteId = this.save.armor;
     this.player.hp = this.player.maxHp;
     this.mp = this.maxMp;
-    const pt = this.findNearestWalkableTile(this.player.spawnX, this.player.spawnY);
+    const pt = this.findSafeRespawnTile();
     this.player.gridX = pt.x;
     this.player.gridY = pt.y;
     this.player.x = pt.x * TILE_SIZE;
@@ -2732,6 +2800,16 @@ export class BrowserQuestEngine {
     this.player.path = [];
     this.player.targetId = null;
     this.player.animState = 'idle';
+    this.player.invincibleUntil = now + 3500;
+    this.fieldEncounterCooldownUntil = now + 4500;
+    this.lastArenaTriggerAt = now;
+    // Clear aggro from any mobs that were chasing the player so combat does not restart immediately on respawn
+    for (const mob of this.allMobs) {
+      if (mob.targetId === this.player.id) {
+        mob.targetId = null;
+        mob.path = [];
+      }
+    }
     this.save.totalRevives += 1;
     this.save.hp = this.player.hp;
     this.resetTrailAroundPlayer();
@@ -4141,10 +4219,13 @@ export class BrowserQuestEngine {
       durationMs: 420,
     });
 
-    const dmg = Math.round((sk.baseDamage + stats.attackPower * 0.9) * (1 + (skLv - 1) * 0.22));
+    const reinc = Math.max(0, Math.floor(this.save.reincarnation || 0));
+    const reincSkillMult = reinc === 0 ? 1 : Math.pow(3.0, reinc);
+    const baseDmg = Math.round((sk.baseDamage + stats.attackPower * 0.9) * (1 + (skLv - 1) * 0.22) * reincSkillMult);
     for (const mob of this.allMobs) {
       if (mob.isDead || mob.isStageBoss) continue;
       if (manhattan(mob.gridX, mob.gridY, this.player.gridX, this.player.gridY) <= 5) {
+        const dmg = Math.max(baseDmg, Math.round(mob.maxHp * 0.38));
         mob.hp = Math.max(0, mob.hp - dmg);
         mob.hitFlashUntil = now + 200;
         this.pushFloatingText(mob.x + 8, mob.y - 8, `-${dmg}`, sk.color, now);

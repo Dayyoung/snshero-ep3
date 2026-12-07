@@ -4015,3 +4015,18 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 1환생 EP 10 시드 세이브 기준 1회 사망(`optimized: false`, 제단 0회) → 2회 연속 사망(`equippedUpgrades: 2`, `runesSocketed: 1`, `altarUpgrades: 1`, `bankGold` 자동 인출, `localStorage` 영속화), 데스크톱(`1280×800`)·모바일(`390×844`) 한/영(`ko`/`en`) 가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.
+
+## 2026-12-08 07:18 (KST) — `/quest` 환생 필살기 위력 스케일링 보정 & 보스 앞 즉시 전투 방지 안전 지대 부활 수정
+- **환생 필살기 위력 부족 수정** (`src/quest/arenaEngine.ts`, `src/quest/engine.ts`):
+  - `QuestArenaEngine.getUltimateDamage()` 신설: 환생 배율(`3.0^reinc`) + 대상 최대 체력 비례 피해 하한을 적용해 1환생 이상 고체력 몬스터·보스에서도 필살기가 확실한 위력을 발휘하도록 보정.
+    - 실리아 폭풍 바람: 일반 몹 78% / 보스 24%
+    - 카단 절대영도 얼음기: 일반 몹 65% / 보스 18% (+6초 빙결 둔화)
+    - 이그니스 백색화염 작렬: 일반 몹 50% / 보스 14% (+6초 화상 DoT 일반 12%/초 · 보스 3.2%/초)
+    - 그림리 흑철 대지분쇄: 일반 몹 85% / 보스 26% (+4초 둔화)
+  - 필드 스킬(`castFieldSkill`)에도 환생 배율 및 일반 몹 38% 최대 체력 비례 하한 적용.
+- **부활 직후 즉시 전투 시작 버그 수정** (`src/quest/engine.ts`):
+  - `findSafeRespawnTile()` 추가: 살아있는 스테이지 보스로부터 최소 10타일 이상, 일반 몬스터로부터 6타일 이상 떨어진 안전한 보행 타일을 탐색해 부활.
+  - `respawnPlayer()`에 주변 몹 어그로 초기화(`targetId = null`, `path = []`), `pendingArenaRequest = null`, 4.5초 전투 조우 유예(`fieldEncounterCooldownUntil`), 3.5초 부활 무적(`invincibleUntil`) 적용.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 1환생 EP 10 보스(`MaxHP=2,957,027`) 대상 실리아 필살기 `709,686 (24.0%)` · 카단 필살기 `878,237 (29.7%)` 실측 확인, 부활 후 2초 이상 전투/아레나 미발동, 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 콘솔·페이지 에러 0건 통과.
