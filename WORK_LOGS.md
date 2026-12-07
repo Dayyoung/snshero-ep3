@@ -3740,3 +3740,15 @@
 - **시청자 댓글 답글 등록**:
   - 원 댓글(`@kavenboivin1423`): `UgwJL0OMLfi5rcw6fsV4AaABAg`
   - 등록 답글(`@snshero`): `UgwJL0OMLfi5rcw6fsV4AaABAg.AdywdM_hY0LAe5ZOlB1yGa` (감사 인사, 10개 언어 정밀 싱크 자막 안내 및 `https://snshero.com` 초대)
+
+---
+## [2026-12-07 09:47 KST] 검은망고 2기 메이커 등록용 SNSHero.com 서비스 소개 PDF 제작 완료
+- **의도서 기준**: [docs/intent/snshero-blackmango-intro-pdf.md](docs/intent/snshero-blackmango-intro-pdf.md)
+- **산출물**: [docs/snshero-blackmango-intro.pdf](docs/snshero-blackmango-intro.pdf) (한국어 A4 4페이지, 고화질 실제 화면 데스크톱·모바일 스크린샷 6종 수록)
+- **구성 및 준수 사항**:
+  - **1페이지**: 커버 및 핵심 매력 4가지 (`/promo` 데스크톱·모바일 히어로 목업, 1인 개발·무설치 즉시 플레이·382종 TCG·세계관 허브)
+  - **2페이지**: `/promo` (`snshero.com`) 공식 쇼케이스 — 382종 카드 도감, 40부작 웹소설·웹툰·애니메이션 IP 허브, 모바일 원탭 진입 화면
+  - **3페이지**: `/game` (`snshero.com/game`) 무설치 전략 카드 배틀 본편 — 실시간 랭킹대전 전장, 메인 허브 UI, 모바일 세로 플레이, 4대 핵심 게임성
+  - **4페이지**: 1인 개발 스토리, 서비스 기본 정보·공식 링크 표, 검은망고 등록용 복사용 요약(짧은/표준 한 줄 소개, 핵심 매력 3줄)
+  - **Out of scope 엄수**: `/stone.html`, 내부 수익화·결제 상세, 미완성·실험 기능 일체 배제
+- **검증**: `pypdf.PdfReader` 페이지 수 `4` 확인 및 Playwright 페이지별 렌더링 스크린샷(`page_1.png`~`page_4.png`) 전수 육안 검수 통과.
