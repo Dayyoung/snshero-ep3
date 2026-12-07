@@ -3904,3 +3904,16 @@
   - [docs/ost-album/README.md](file:///Users/dayyoung/project/snshero/docs/ost-album/README.md): Track 01·02 생성 방식 및 길이 테이블 최신화.
 - **검증**:
   - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit && npm run build` 에러 없이 통과.
+
+---
+## [2026-12-07 16:32 KST] OST Track 01·02 Flow Music `Split stems` 기반 원곡 100% 동일 멜로디 · 무보컬 반주 재생성
+- **원인 및 수정**: `Cover` 모드는 멜로디 변형 및 보컬 잔존 문제가 발생하여, 원곡 2곡에서 Google Flow Music `Split stems`로 스템(`drums`, `bass`, `other`, `vocals`)을 분리한 뒤 `vocals`를 완전히 제외하고 비보컬 스템(`drums` + `bass` + `other`)만 `ffmpeg`(`amix`, `loudnorm=I=-15:TP=-1.5:LRA=11`, 48kHz Stereo 128kbps)로 재합성·교체.
+- **대상 트랙**:
+  1. `01_main_theme_mr.mp3` (`177.194667s` · `2:57`, `2.7M`, `mean_volume: -17.5 dB`, `max_volume: -1.1 dB`) — 원곡 `Catchy Vibe - Take 2` (`177.194667s`)와 길이 100% 일치.
+  2. `02_ending_theme_mr.mp3` (`180.373333s` · `3:00`, `2.8M`, `mean_volume: -16.3 dB`, `max_volume: -1.5 dB`) — 원곡 `별빛 아래 새벽 (Dawn of Peace)` (`180.373333s`)와 길이 100% 일치.
+- **갱신·동기화**:
+  - [src/quest/ostCatalog.ts](file:///Users/dayyoung/project/snshero/src/quest/ostCatalog.ts): `durationSec: 177` / `180`, 캐시 우회 쿼리 `?v=stem2`, `source: 'flow_music_instrumental'` 업데이트.
+  - [docs/ost-album/README.md](file:///Users/dayyoung/project/snshero/docs/ost-album/README.md): Track 01·02 생성 방식(`Google Flow Music Split Stems (Instrumental)`) 및 길이(`2:57` / `3:00`) 최신화.
+  - `dist/quest-assets/ost/`: 신규 MP3 2곡 직접 복사 동기화 및 SHA-256 체크섬 일치 확인.
+- **검증**:
+  - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit` 통과 (종료 코드 0). (`vite build`는 별도 진행 중인 외부 WIP 파일 `quest-slot.html` → `/src/quest/standalone/slotEntry.tsx` 누락으로 제외)

@@ -6,8 +6,8 @@
 
 | Track | 파일명 | 곡명 (KO / EN) | 담당 캐릭터 · 용도 | 생성 방식 | 길이 |
 |---|---|---|---|---|---|
-| 01 | `01_main_theme_mr.mp3` | Catchy Vibe (MR) | 타이틀 · 메인 오프닝 테마 | Google Flow Music Cover (Instrumental) | 2:55 |
-| 02 | `02_ending_theme_mr.mp3` | 별빛 아래 새벽 / Dawn of Peace (MR) | EP 40 완결 엔딩 크레딧 | Google Flow Music Cover (Instrumental) | 2:58 |
+| 01 | `01_main_theme_mr.mp3` | Catchy Vibe (MR) | 타이틀 · 메인 오프닝 테마 | Google Flow Music Split Stems (Instrumental) | 2:57 |
+| 02 | `02_ending_theme_mr.mp3` | 별빛 아래 새벽 / Dawn of Peace (MR) | EP 40 완결 엔딩 크레딧 | Google Flow Music Split Stems (Instrumental) | 3:00 |
 | 03 | `03_kadan_starlight.mp3` | 별빛의 서약 / Starlight Vow | 주인공 카단 · 해안/전장 BGM | Google Flow Music (Instrumental) | 2:58 |
 | 04 | `04_silia_gale.mp3` | 바람의 소녀 / Breeze of Silia | 주인공 실리아 · 에메랄드 숲 BGM | Google Flow Music (Instrumental) | 2:55 |
 | 05 | `05_ignis_white_flame.mp3` | 백색 화염의 춤 / Dance of White Flame | 동료 이그니스 · 사막/황야 BGM | Google Flow Music (Instrumental) | 2:59 |
