@@ -3957,3 +3957,16 @@
 - **검증**:
   - `npm run build` 무오류 통과.
   - Playwright E2E (`desktop-ko 1280×800` + `mobile-en 390×844`)에서 타워모드 3×3 로열 슬롯, 영웅 필살기(`ULT` 버튼 및 이그니스/카단/실리아), 뷰포트 화면 흔들림(`data-screen-shaking="true"`), 스크린샷 시각 검수 및 콘솔 에러 `0`건 확인 완료.
+
+---
+## [2026-12-07 17:09 KST] SNSHero 공식 10곡 OST 커버 앨범 제작 · 유튜브 업로드 · 플레이리스트 및 채널 홈 배치 완료
+- **커버 아트 · 썸네일 · 영상 제작 ([build_ost_youtube_assets.py](file:///Users/dayyoung/project/snshero/scripts/build_ost_youtube_assets.py))**:
+  - `public/hs-assets/` 공식 원화·컷아웃·배경을 조합해 다크골드 바이닐 슬리브 디자인의 1920×1080 커버 아트 10종(`docs/ost-album/covers/01..10_cover.jpg`), 1280×720 커스텀 썸네일 10종(`docs/ost-album/thumbnails/01..10_thumb.jpg`, 129KB~176KB), 한·영 곡 소개/트랙리스트 메타데이터([youtube_metadata.json](file:///Users/dayyoung/project/snshero/docs/ost-album/youtube_metadata.json)) 및 1080p MP4 10편 생성·`ffprobe` 검증(업로드 후 임시 MP4 삭제).
+- **YouTube 공개 업로드 & 공식 OST 플레이리스트 (`@snshero`, `UCA6QmKiPstbiyBUHtnSMxyA`)**:
+  - 재생목록: `눈히어로 SNSHero 공식 OST 앨범 (Official Original Soundtrack · 전 10곡)` (`https://www.youtube.com/playlist?list=PLfSr_CChNqK4`, 공개 · 게시된 날짜 오래된순 Track 01→10 정렬)
+  - 수록 10곡(전곡 공개 · 커스텀 썸네일 · 아동용 아님 설정 · [youtube_uploaded.json](file:///Users/dayyoung/project/snshero/docs/ost-album/youtube_uploaded.json)):
+    `01 d4Tdu2lpYQo`, `02 U4NQM6KoMxc`, `03 II5bCye1XVs`, `04 IqGrnGxoF3w`, `05 uTJ4RjCso0k`, `06 6Yil6mXhitg`, `07 38htGhpgSHo`, `08 50GEWTlUl7c`, `09 0K03Tm-HF14`, `10 jvHNTjaMnvc`
+- **채널 메인 홈 탭 노출 & 검증**:
+  - YouTube Studio 맞춤설정(`/editing/hometab`)에서 빈 섹션(`(0)`) 3개 제거 및 공식 OST 앨범 섹션 추가·게시 완료.
+  - YouTube Data API v3(`playlistItems`) 10/10 수록 확인 및 `https://www.youtube.com/@snshero` 라이브 채널 홈 화면에서 `PLfSr_CChNqK4` 섹션 정상 렌더링 실측 확인.
+  - [docs/ost-album/README.md](file:///Users/dayyoung/project/snshero/docs/ost-album/README.md) 유튜브 URL 일체 최신화 완료.
