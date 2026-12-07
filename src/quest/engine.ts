@@ -1197,51 +1197,8 @@ export class BrowserQuestEngine {
       this.centerCameraImmediate();
     }
 
-    // Spawn 1 Required Story NPC with `!` marker near stage.worldPos inside stage region
-    const npcPos = this.findNearestWalkableTile(
-      stage.worldPos.x + 2,
-      stage.worldPos.y - 1,
-      [{ x: this.player.gridX, y: this.player.gridY }],
-      stage.regionId,
-    );
-    const npcName = this.lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn;
-    this.npcs.push({
-      id: this.nextId(`story-npc-ep${safeEp}`),
-      kind: 'npc',
-      name: npcName,
-      spriteId: stage.npc.spriteOverride ?? stage.npc.spriteId,
-      npcKind: stage.npc.spriteId,
-      gridX: npcPos.x,
-      gridY: npcPos.y,
-      x: npcPos.x * TILE_SIZE,
-      y: npcPos.y * TILE_SIZE,
-      orientation: 'down',
-      animState: 'idle',
-      animFrame: 0,
-      animTimer: 0,
-      hp: 9999,
-      maxHp: 9999,
-      armorLevel: 99,
-      weaponLevel: 0,
-      lastAttackTime: 0,
-      hitFlashUntil: 0,
-      invincibleUntil: 0,
-      targetId: null,
-      path: [],
-      isDead: false,
-      deathTimer: 0,
-      respawnAt: 0,
-      spawnX: npcPos.x,
-      spawnY: npcPos.y,
-      talkIndex: 0,
-      isStoryNpc: true,
-      storyNpcTalked: false,
-      artId: stage.npc.portraitUrl ? this.assets.actorPortraits[stage.npc.portraitUrl] : undefined,
-      regionId: stage.regionId,
-    });
-
     this.updateCurrentRegion();
-    // Spawn the Episode Boss wave directly on the field (removed 2-wave field loop)
+    // Spawn the Episode Boss wave directly on the field (Boss displays `!` quest & starts dialogue on approach)
     const bossWaveIdx = Math.max(0, stage.waves.length - 1);
     this.spawnWave(bossWaveIdx);
     this.spawnStageAiPlayers(stage);
@@ -2143,7 +2100,9 @@ export class BrowserQuestEngine {
     }
 
     if (choice.kind === 'npc') {
-      const npc = [...this.npcs, ...this.ambientNpcs].find((n) => n.id === this.activeNpcId);
+      const npc = [...this.npcs, ...this.ambientNpcs, ...this.questMobs].find(
+        (n) => n.id === this.activeNpcId,
+      );
       if (optionId === 'next' && npc) {
         const lines = npc.ambientNpcDef ? npc.ambientNpcDef.lines : this.currentStageDef.npc.lines;
         const nextIdx = npc.talkIndex ?? 0;
@@ -2177,7 +2136,7 @@ export class BrowserQuestEngine {
   private finishStoryNpcDialogue(npc: CharacterActor, now: number): void {
     this.activeChoice = null;
     this.activeNpcId = null;
-    if (npc.isStoryNpc && !npc.storyNpcTalked) {
+    if ((npc.isStoryNpc || npc.isStageBoss) && !npc.storyNpcTalked) {
       npc.storyNpcTalked = true;
       this.storyNpcTalked = true;
       const healAmt = Math.max(15, Math.round(this.player.maxHp * 0.25));
@@ -2190,6 +2149,18 @@ export class BrowserQuestEngine {
         now,
       );
       this.audio.play('npc-end');
+      if (
+        npc.isStageBoss &&
+        !this.pendingArenaRequest &&
+        !this.player.isDead &&
+        this.worldMode === 'field' &&
+        !this.stageCleared
+      ) {
+        this.lastArenaTriggerAt = now;
+        this.player.path = [];
+        this.player.targetId = null;
+        this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
+      }
     }
     this.emitHud();
   }
@@ -2201,7 +2172,10 @@ export class BrowserQuestEngine {
 
   public triggerNpcDialogForTest(): void {
     if (!this.started) this.startGame();
-    const npc = this.npcs.find((n) => n.isStoryNpc) || this.npcs[0];
+    const npc =
+      this.questMobs.find((m) => !m.isDead && m.isStageBoss) ||
+      this.npcs.find((n) => n.isStoryNpc) ||
+      this.npcs[0];
     if (!npc) return;
     npc.talkIndex = 0;
     this.openNpcChoicePopup(npc, Date.now());
@@ -2793,6 +2767,14 @@ export class BrowserQuestEngine {
     if (mob) {
       this.player.targetId = mob.id;
       this.tapMarker = { x: mob.gridX, y: mob.gridY, expiresAt: now + 900 };
+      if (mob.isStageBoss && !this.storyNpcTalked && !this.stageCleared) {
+        if (manhattan(this.player.gridX, this.player.gridY, mob.gridX, mob.gridY) <= 3) {
+          this.openNpcChoicePopup(mob, now);
+        } else {
+          this.player.path = this.findLongPath(mob.gridX, mob.gridY);
+        }
+        return;
+      }
       if (manhattan(this.player.gridX, this.player.gridY, mob.gridX, mob.gridY) <= 1) {
         this.performAttack(this.player, mob, now);
       } else {
@@ -2853,7 +2835,8 @@ export class BrowserQuestEngine {
   }
 
   private openNpcChoicePopup(npc: CharacterActor, now: number): void {
-    if (npc.isStoryNpc && (this.pendingStageClearAt > 0 || this.stageCleared)) return;
+    if ((npc.isStoryNpc || npc.isStageBoss) && (this.pendingStageClearAt > 0 || this.stageCleared)) return;
+    const isStoryBossTrigger = Boolean(npc.isStoryNpc || npc.isStageBoss);
     const lines = npc.ambientNpcDef ? npc.ambientNpcDef.lines : this.currentStageDef.npc.lines;
     const idx = (npc.talkIndex ?? 0) % lines.length;
     const turn = lines[idx];
@@ -2887,10 +2870,18 @@ export class BrowserQuestEngine {
           id: 'next',
           badgeEn: `${idx + 1}/${lines.length}`,
           badgeKo: `${idx + 1}/${lines.length}`,
-          titleEn: isLast ? 'Complete Dialogue' : 'Next Dialogue',
-          titleKo: isLast ? '대화 마치기' : '다음 대사',
-          descEn: isLast ? 'Finish and enter battle.' : 'Read next story line.',
-          descKo: isLast ? '스토리 대화를 마치고 전투를 계속합니다.' : '다음 스토리 대사를 읽습니다.',
+          titleEn: isLast ? (isStoryBossTrigger ? 'Enter Tower Battle' : 'Complete Dialogue') : 'Next Dialogue',
+          titleKo: isLast ? (isStoryBossTrigger ? '타워모드 전투 시작' : '대화 마치기') : '다음 대사',
+          descEn: isLast
+            ? isStoryBossTrigger
+              ? 'Finish dialogue and enter the boss Tower battle.'
+              : 'Finish dialogue.'
+            : 'Read next story line.',
+          descKo: isLast
+            ? isStoryBossTrigger
+              ? '대화를 마치고 보스 타워모드로 진입합니다.'
+              : '대화를 마칩니다.'
+            : '다음 스토리 대사를 읽습니다.',
         },
         {
           id: 'wave',
@@ -2905,10 +2896,14 @@ export class BrowserQuestEngine {
           id: 'close',
           badgeEn: 'EXIT',
           badgeKo: '닫기',
-          titleEn: 'Return to Battle',
-          titleKo: '전투 계속하기',
-          descEn: 'Close conversation and resume combat.',
-          descKo: '대화를 마치고 전투를 계속합니다.',
+          titleEn: isStoryBossTrigger ? 'Skip to Tower Battle' : 'Return to Field',
+          titleKo: isStoryBossTrigger ? '타워모드 바로 시작' : '필드로 돌아가기',
+          descEn: isStoryBossTrigger
+            ? 'Skip dialogue and enter boss Tower Mode.'
+            : 'Close conversation and return.',
+          descKo: isStoryBossTrigger
+            ? '대화를 건너뛰고 즉시 보스 타워모드로 진입합니다.'
+            : '대화를 닫고 필드로 돌아갑니다.',
           recommended: true,
         },
       ],
@@ -3114,6 +3109,14 @@ export class BrowserQuestEngine {
       this.worldMode === 'field' &&
       now >= this.fieldEncounterCooldownUntil
     ) {
+      if (!this.storyNpcTalked && !this.stageCleared) {
+        if (!this.activeChoice) {
+          this.player.path = [];
+          this.player.targetId = null;
+          this.openNpcChoicePopup(target, now);
+        }
+        return;
+      }
       // Trigger Final Fantasy Whirlwind -> SNSHero 40-Episode Arena Battle on boss encounter!
       if (now - this.lastArenaTriggerAt > 1200) {
         this.lastArenaTriggerAt = now;
@@ -5106,6 +5109,28 @@ export class BrowserQuestEngine {
   }
 
   private runAutoCombatProximity(now: number): void {
+    const stageBoss = this.questMobs.find((m) => !m.isDead && m.isStageBoss);
+    if (
+      stageBoss &&
+      !this.storyNpcTalked &&
+      !this.stageCleared &&
+      !this.activeChoice &&
+      !this.pendingArenaRequest &&
+      !this.player.isDead &&
+      now >= this.fieldEncounterCooldownUntil &&
+      manhattan(stageBoss.gridX, stageBoss.gridY, this.player.gridX, this.player.gridY) <= 3
+    ) {
+      this.player.path = [];
+      this.player.targetId = null;
+      this.player.orientation = orientationFromDelta(
+        stageBoss.gridX - this.player.gridX,
+        stageBoss.gridY - this.player.gridY,
+        this.player.orientation,
+      );
+      this.openNpcChoicePopup(stageBoss, now);
+      return;
+    }
+
     if (this.activePkDuel) {
       const opp = this.peers.get(this.activePkDuel.opponentPeerId);
       if (opp && manhattan(opp.gridX, opp.gridY, this.player.gridX, this.player.gridY) <= 2) {
@@ -5148,13 +5173,13 @@ export class BrowserQuestEngine {
     goalX: number;
     goalY: number;
   } {
-    const storyNpc = this.npcs.find((n) => n.isStoryNpc && !n.storyNpcTalked);
-    if (storyNpc) {
+    const stageBoss = this.questMobs.find((m) => !m.isDead && m.isStageBoss);
+    if (stageBoss && !this.storyNpcTalked) {
       return {
-        en: `Talk to ${this.currentStageDef.npc.nameEn} (!)`,
-        ko: `${this.currentStageDef.npc.nameKo}(!)에게 퀘스트 수락`,
-        goalX: storyNpc.gridX,
-        goalY: storyNpc.gridY,
+        en: `Approach ${stageBoss.name} (!) to challenge`,
+        ko: `${stageBoss.name}(!)에게 다가가 결전`,
+        goalX: stageBoss.gridX,
+        goalY: stageBoss.gridY,
       };
     }
 
@@ -5258,17 +5283,17 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 1. Talk to Required Story NPC `!` first
-    const storyNpc = this.npcs.find((n) => n.isStoryNpc && !n.storyNpcTalked);
-    if (storyNpc) {
-      const d = manhattan(storyNpc.gridX, storyNpc.gridY, this.player.gridX, this.player.gridY);
-      if (d <= 2) {
-        this.openNpcChoicePopup(storyNpc, now);
+    // 1. Approach Episode Boss `!` first to start dialogue -> Tower Mode
+    const stageBoss = this.questMobs.find((m) => !m.isDead && m.isStageBoss);
+    if (stageBoss && !this.storyNpcTalked) {
+      const d = manhattan(stageBoss.gridX, stageBoss.gridY, this.player.gridX, this.player.gridY);
+      if (d <= 3) {
+        this.openNpcChoicePopup(stageBoss, now);
         return;
       }
-      const path = this.findLongPath(storyNpc.gridX, storyNpc.gridY);
+      const path = this.findLongPath(stageBoss.gridX, stageBoss.gridY);
       if (path.length > 0) {
-        this.pendingNpcTargetId = storyNpc.id;
+        this.player.targetId = stageBoss.id;
         this.player.path = path;
         return;
       }
@@ -5590,6 +5615,12 @@ export class BrowserQuestEngine {
       }
 
       const props = MOB_PROPERTIES[mob.mobKind || 'crimsonraider'];
+      if (mob.isStageBoss && !this.storyNpcTalked) {
+        mob.targetId = null;
+        mob.path = [];
+        if (mob.animState === 'walk') mob.animState = 'idle';
+        continue;
+      }
       const distPlayer = manhattan(mob.gridX, mob.gridY, px, py);
       const aggroRange = mob.aggroRange || 6;
 
@@ -7256,9 +7287,13 @@ export class BrowserQuestEngine {
             ctx.restore();
           }
 
-          if (actor.kind === 'npc' && actor.isStoryNpc) {
+          if (
+            (actor.kind === 'npc' && actor.isStoryNpc) ||
+            (actor.kind === 'mob' && actor.isStageBoss && !actor.isDead && !this.stageCleared)
+          ) {
             const markY = py + oy - 14 * this.zoom - Math.round(Math.sin(now / 260) * 2 * this.zoom);
-            if (!actor.storyNpcTalked && questMarkImg) {
+            const talked = actor.kind === 'mob' ? this.storyNpcTalked : Boolean(actor.storyNpcTalked);
+            if (!talked && questMarkImg) {
               const mf = Math.floor(now / 360) % 2;
               drawFrame(
                 questMarkImg,
@@ -7271,7 +7306,7 @@ export class BrowserQuestEngine {
                 16 * this.zoom,
                 16 * this.zoom,
               );
-            } else if (actor.storyNpcTalked && questDoneImg) {
+            } else if (talked && questDoneImg) {
               drawFrame(
                 questDoneImg,
                 0,

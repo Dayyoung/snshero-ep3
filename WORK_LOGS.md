@@ -2,6 +2,20 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-07 12:36 KST] [SNSHero 퀘스트 보스 직접 `!` 퀘스트 표시 · 근접 자동 대화 · 대화 완료 시 즉시 타워모드 전환]
+- **작업 내용**:
+  1. **별도 스토리 NPC(카제 등) 스폰 제거 및 보스 직접 `!` 퀘스트 부여 (`src/quest/engine.ts`)**:
+     - `loadStage()`에서 별도 `story-npc-ep*` 스폰을 제거해 카제 등이 매 화 퀘스트를 중계하지 않고 해당 에피소드 보스(`isStageBoss`)가 직접 `!` 퀘스트 마커를 머리 위에 표시하도록 변경.
+     - `updateMobs()`에서 대화 전(`!storyNpcTalked`) 에피소드 보스는 선제 추적/공격을 하지 않고 제자리에서 대기하도록 처리.
+  2. **보스 근접 시 자동 대화 시작 → 대화 완료 시 즉시 타워모드 전환 (`src/quest/engine.ts`)**:
+     - 수동/자동 이동 모두 `runAutoCombatProximity()`(맨해튼 거리 3칸 이내)·`clickTile()`·`performAttack()`·`runAutoPlayAI()`에서 보스 근접 시 즉시 스토리 대화창(`openNpcChoicePopup`)이 열리도록 구현.
+     - `getStageObjective()` 목표 안내를 `"{보스명}(!)에게 다가가 결전"` / `"Approach {Boss} (!) to challenge"`로 변경.
+     - `openNpcChoicePopup()` 마지막 대사 버튼 문구를 `'타워모드 전투 시작'` / `'Enter Tower Battle'`(스킵: `'타워모드 바로 시작'`)으로 개선하고, `finishStoryNpcDialogue()`에서 스토리 축복과 함께 즉시 해당 에피소드 타워모드(`pendingArenaRequest = { mode: 'episode', episode }`)로 진입하도록 연결.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 격리 확인 (`grep -rn "tower-assets\|src/tower\|tower\.html" src/quest/`): `TOWER_ISOLATION_OK` (`0`건).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): EP 10(`친위대장 발타자르` / `Captain Balthazar`) 기준 `npcs=0`, 목표 문구 보스 직결, 보스 근접 시 대화창 자동 오픈 및 마지막 대사 클릭 시 해당 에피소드 타워모드 자동 진입 확인, 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-07 11:43 KST] [SNSHero 퀘스트 전 캐릭터 4×2 스프라이트 애니메이션·EP 2 헤르쿨·동행 깜박임 해소 및 웹툰 배경/몬스터 전면 정비]
 - **작업 내용**:
   1. **에피소드 2화 헤르쿨(`hercul_spar` / `priest`) & 전 핵심 스토리 NPC 4×2 7등신 스프라이트 시트 재구축 (`scripts/forge_webtoon_sprites.py`, `public/quest-assets/webtoon/sheets/`, `actors/`)**:
