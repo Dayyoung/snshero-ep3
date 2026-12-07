@@ -3941,3 +3941,19 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공 (`dist/quest/{library,cinema,slot,lastwar,slime-race}/index.html` 생성 확인).
   - Playwright E2E 매트릭스 (`desktop-ko 1280×800` + `mobile-en 390×844`) 전 항목 통과, 콘솔·페이지 에러 `0`건, 가로 스크롤 `0`건, 깨진 이미지 `0`건 및 스크린샷 시각 검수 완료.
+
+---
+## [2026-12-07 17:02 KST] `/quest` 타워모드 3×3 슬롯머신 디자인 전면 개편 & `/game`급 전신 화면 덮는 필살기·화면 흔들림 연출 적용
+- **주요 구현 내역**:
+  1. **타워모드 3×3 슬롯머신 전면 개편 (`src/quest/components/TowerSlotMachineModal.tsx`)**:
+     - 단순 사각 박스·순간 교체 방식을 폐기하고, 로열 골드 캐비닛·LED 체이서 전구·커브드 물리 드럼(60FPS `requestAnimationFrame` 기동 반동·고속 모션블러·순차 감속·탄성 바운스 착지)으로 재구축.
+     - 고광택 커스텀 메달 WebP(`sym_celia`, `sym_kadan`, `sym_ignis`, `sym_potion`, `sym_sword`) 적용, 2릴 일치 시 마지막 3번째 릴 골든 티징 슬로우다운 & WebAudio 릴 사운드(`arcadeAudio`) 연동.
+  2. **화면 전체를 덮는 영웅 필살기 컷인·원소 폭풍·강력한 화면 흔들림 (`src/quest/components/QuestUltimateFxOverlay.tsx`, `src/quest/quest.css`)**:
+     - 카단(절대영도 대눈보라)·실리아(녹풍 대폭풍 참격)·이그니스(백색화염 메테오 심판)·그림리(흑철 천둥 대지분쇄)·성진 각성 5종 전용 HD 초상화 사선 컷인 리본 + 풀스크린 원소 폭풍/이중 충격파 캔버스 + WebAudio 임팩트 사운드(`playUltimateImpact`).
+     - `.quest-ult-shake-a` / `.quest-ult-shake-b` 920ms 뷰포트 전체 흔들림 + 캔버스 카메라 쉐이크 동시 적용.
+  3. **타워모드·오픈월드 양쪽 연동 (`src/quest/arenaEngine.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`)**:
+     - 타워모드 슬롯 필살기 당첨 시 즉시 전면 컷인·화면 흔들림 작렬 + 타워모드 우측 전용 `필살기 (ULT)` 버튼(`castHeroUltimate()`, 12초 쿨다운) 신설.
+     - 오픈월드 필드 액티브 스킬(`castFieldSkill`) 시전 시에도 동일한 전면 필살기 연출·화면 흔들림 연동.
+- **검증**:
+  - `npm run build` 무오류 통과.
+  - Playwright E2E (`desktop-ko 1280×800` + `mobile-en 390×844`)에서 타워모드 3×3 로열 슬롯, 영웅 필살기(`ULT` 버튼 및 이그니스/카단/실리아), 뷰포트 화면 흔들림(`data-screen-shaking="true"`), 스크린샷 시각 검수 및 콘솔 에러 `0`건 확인 완료.

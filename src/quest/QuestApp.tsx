@@ -41,6 +41,12 @@ import { QuestArenaOverlay } from './components/QuestArenaOverlay';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverlay';
 import {
+  QuestUltimateFxOverlay,
+  mapSkillIdToUltimateKind,
+  type QuestUltimateEvent,
+  type QuestUltimateKind,
+} from './components/QuestUltimateFxOverlay';
+import {
   BossBottomDialogueBox,
   EpisodeStoryIntroCard,
   StoryNarrationBar,
@@ -96,7 +102,27 @@ export const QuestApp: React.FC = () => {
     typeof window !== 'undefined' ? window.innerWidth >= 640 : true,
   );
   const [storyIntroEpisode, setStoryIntroEpisode] = useState<number | null>(null);
+  const [fieldUltFx, setFieldUltFx] = useState<QuestUltimateEvent | null>(null);
+  const [fieldShakeSeq, setFieldShakeSeq] = useState<number>(0);
+  const [fieldShakeActive, setFieldShakeActive] = useState<boolean>(false);
+  const fieldShakeTimerRef = useRef<number | null>(null);
+  const fieldUltSeqRef = useRef<number>(0);
   const prevStageRef = useRef<number | null>(null);
+
+  const fireFieldUltimateCutIn = useCallback((kind: QuestUltimateKind) => {
+    fieldUltSeqRef.current += 1;
+    setFieldUltFx({ seq: fieldUltSeqRef.current, kind });
+    setFieldShakeSeq((s) => s + 1);
+    setFieldShakeActive(true);
+    if (fieldShakeTimerRef.current) window.clearTimeout(fieldShakeTimerRef.current);
+    fieldShakeTimerRef.current = window.setTimeout(() => setFieldShakeActive(false), 950);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (fieldShakeTimerRef.current) window.clearTimeout(fieldShakeTimerRef.current);
+    };
+  }, []);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const assetsRef = useRef<LoadedQuestAssets | null>(null);
@@ -234,6 +260,7 @@ export const QuestApp: React.FC = () => {
           autoUpgradeLoadout: () => engine.autoEquipAndUpgradeAtHub(),
           unlockElwinHub: () => engine.unlockElwinHubForTest(),
           grantGold: (amt: number) => engine.grantGoldForTest(amt),
+          triggerFieldUltimate: (kind: QuestUltimateKind) => fireFieldUltimateCutIn(kind),
           openInventory: () => setActiveModal('inventory'),
         };
       })
@@ -540,7 +567,11 @@ export const QuestApp: React.FC = () => {
 
   return (
     <div
-      className="relative h-[100dvh] w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none"
+      data-testid="quest-root-viewport"
+      data-screen-shaking={fieldShakeActive ? 'true' : 'false'}
+      className={`relative h-[100dvh] w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none ${
+        fieldShakeActive ? (fieldShakeSeq % 2 === 0 ? 'quest-ult-shake-a' : 'quest-ult-shake-b') : ''
+      }`}
       onWheel={(e) => {
         if (playfieldDisabled || !engineRef.current) return;
         const cur = engineRef.current.getZoom();
@@ -1339,7 +1370,12 @@ export const QuestApp: React.FC = () => {
               onUseHpPotion={() => engineRef.current?.useHpPotion()}
               onUseMpPotion={() => engineRef.current?.useMpPotion()}
               onTriggerDash={() => engineRef.current?.triggerDash()}
-              onCastSkill={(id) => engineRef.current?.castFieldSkill(id)}
+              onCastSkill={(id) => {
+                const fired = engineRef.current?.castFieldSkill(id);
+                if (fired) {
+                  fireFieldUltimateCutIn(mapSkillIdToUltimateKind(id));
+                }
+              }}
             />
           )}
         </>
@@ -1792,6 +1828,12 @@ export const QuestApp: React.FC = () => {
           }}
         />
       )}
+      {/* Open-World Full-Screen Hero Ultimate Cut-In & Screen Shake */}
+      <QuestUltimateFxOverlay
+        event={fieldUltFx}
+        lang={lang}
+        onDone={() => setFieldUltFx(null)}
+      />
     </div>
   );
 };

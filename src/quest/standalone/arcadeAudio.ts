@@ -207,6 +207,25 @@ class ArcadeAudioEngine {
       });
     }
   }
+
+  // --- Full-Screen Hero Ultimate Impact SFX ---
+  public playUltimateImpact(element: 'ice' | 'wind' | 'fire' | 'iron' | 'star' = 'ice'): void {
+    // Sub-bass shockwave boom
+    this.tone(135, 34, 0.55, 'sawtooth', 0.2);
+    this.noise(0.45, element === 'wind' ? 1400 : element === 'ice' ? 2100 : 420, 0.18, 0, 0.75);
+    // Elemental harmonic fanfare sweep
+    const chord =
+      element === 'ice'
+        ? [587.33, 880, 1174.66, 1760]
+        : element === 'wind'
+          ? [523.25, 783.99, 1046.5, 1567.98]
+          : element === 'fire'
+            ? [440, 554.37, 659.25, 1108.73]
+            : [392, 587.33, 783.99, 1174.66];
+    chord.forEach((f, idx) => {
+      this.tone(f, f * 1.06, 0.34, 'triangle', 0.12, 0.04 + idx * 0.055);
+    });
+  }
 }
 
 export const arcadeAudio = new ArcadeAudioEngine();

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, Skull, Sparkles, Swords, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bot, Clock, Flame, Skull, Sparkles, Swords, X } from 'lucide-react';
 import {
   type ArenaHudState,
   type ArenaResultPayload,
@@ -18,6 +18,12 @@ import {
 import type { ArenaLaunchRequest, ChoiceOption, QuestLang, QuestSaveData } from '../types';
 import { FloatingJoystick } from './FloatingJoystick';
 import { QuestBottomHud } from './QuestBottomHud';
+import {
+  QuestUltimateFxOverlay,
+  mapHeroIdToUltimateKind,
+  type QuestUltimateEvent,
+  type QuestUltimateKind,
+} from './QuestUltimateFxOverlay';
 import { TowerSlotMachineModal } from './TowerSlotMachineModal';
 
 interface QuestArenaOverlayProps {
@@ -106,6 +112,28 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const [slotOpen, setSlotOpen] = useState(false);
   const [slotCooldownUntil, setSlotCooldownUntil] = useState(0);
   const [slotCooldownLeftSec, setSlotCooldownLeftSec] = useState(0);
+  const [ultCooldownUntil, setUltCooldownUntil] = useState(0);
+  const [ultCooldownLeftSec, setUltCooldownLeftSec] = useState(0);
+  const [ultFx, setUltFx] = useState<QuestUltimateEvent | null>(null);
+  const [shakeSeq, setShakeSeq] = useState(0);
+  const [shakeActive, setShakeActive] = useState(false);
+  const shakeTimerRef = useRef<number | null>(null);
+  const ultSeqRef = useRef(0);
+
+  const fireUltimateCutIn = useCallback((kind: QuestUltimateKind) => {
+    ultSeqRef.current += 1;
+    setUltFx({ seq: ultSeqRef.current, kind });
+    setShakeSeq((s) => s + 1);
+    setShakeActive(true);
+    if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    shakeTimerRef.current = window.setTimeout(() => setShakeActive(false), 950);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
   const [autoPickRemainMs, setAutoPickRemainMs] = useState(AUTO_SKILL_COUNTDOWN_MS);
   const autoPickedRef = useRef(false);
   const [autoReturnRemainMs, setAutoReturnRemainMs] = useState(AUTO_LOOT_RETURN_MS);
@@ -133,6 +161,14 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       skipToBoss: () => engine.skipToBoss(),
       defeatArenaBoss: () => engine.defeatArenaBoss(),
       triggerLevelUp: () => engine.triggerLevelUpForTest(),
+      openSlotModal: () => {
+        engine.setSlotPaused(true);
+        setSlotOpen(true);
+      },
+      triggerUltimate: (kind?: QuestUltimateKind) => {
+        const res = engine.castHeroUltimate();
+        fireUltimateCutIn(kind || res.kind);
+      },
       advanceBossCutin: () => engine.advanceBossCutin(),
       triggerNovelQuote: (phase?: 'opening' | 'intro' | 'climax' | 'defeat') => engine.triggerNovelQuoteForTest(phase),
       confirmVictoryReturn: () => engine.confirmVictoryReturn(),
@@ -275,6 +311,42 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     setSlotOpen(true);
   };
 
+  // 12s Hero Ultimate cooldown countdown
+  useEffect(() => {
+    if (ultCooldownUntil <= Date.now()) {
+      setUltCooldownLeftSec(0);
+      return;
+    }
+    const tick = () => {
+      const remain = Math.max(0, Math.ceil((ultCooldownUntil - Date.now()) / 1000));
+      setUltCooldownLeftSec(remain);
+      return remain;
+    };
+    tick();
+    const timer = window.setInterval(() => {
+      if (tick() <= 0) window.clearInterval(timer);
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [ultCooldownUntil]);
+
+  const handleCastHeroUltimate = () => {
+    if (
+      slotOpen ||
+      ultCooldownLeftSec > 0 ||
+      Boolean(choices) ||
+      Boolean(victorySummary) ||
+      arenaHud?.status !== 'running'
+    ) {
+      return;
+    }
+    const res = engineRef.current?.castHeroUltimate();
+    if (res?.ok) {
+      setUltCooldownUntil(Date.now() + 12000);
+      setUltCooldownLeftSec(12);
+      fireUltimateCutIn(res.kind);
+    }
+  };
+
   const handleCompleteSlot = (outcome: TowerSlotOutcomeId) => {
     setSlotOpen(false);
     const nextCd = Date.now() + 10000;
@@ -282,12 +354,22 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     setSlotCooldownLeftSec(10);
     engineRef.current?.setSlotPaused(false);
     engineRef.current?.applySlotOutcome(outcome);
+    if (outcome === 'silia_wind' || outcome === 'kadan_ice' || outcome === 'ignis_flame') {
+      fireUltimateCutIn(outcome);
+    } else if (outcome === 'atk_surge') {
+      fireUltimateCutIn('star_surge');
+    }
   };
+
+  const activeHeroUltKind = mapHeroIdToUltimateKind(save.selectedHero);
 
   return (
     <div
       data-testid="quest-arena-overlay"
-      className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#0c0e14] font-mono text-[#f3efe2] select-none"
+      data-screen-shaking={shakeActive ? 'true' : 'false'}
+      className={`fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#0c0e14] font-mono text-[#f3efe2] select-none ${
+        shakeActive ? (shakeSeq % 2 === 0 ? 'quest-ult-shake-a' : 'quest-ult-shake-b') : ''
+      }`}
     >
       <canvas ref={canvasRef} data-testid="quest-arena-canvas" className="block h-full w-full touch-none" />
       <div
@@ -306,37 +388,63 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         onZoomChange={(nextZoom) => engineRef.current?.setZoom(nextZoom)}
       />
 
-      {/* Right-Middle /slot Lever Trigger (Free · 10s Cooldown · Unlimited) */}
+      {/* Right-Middle Action Stack: Royal Tower Slot Lever + Full-Screen Hero Ultimate Trigger */}
       {!victorySummary && arenaHud?.status === 'running' && (
-        <button
-          type="button"
-          data-testid="tower-slot-lever-btn"
-          disabled={slotCooldownLeftSec > 0 || slotOpen}
-          onClick={handleOpenSlotLever}
-          aria-label={isKo ? '타워 슬롯머신 당기기' : 'Pull Tower Slot Lever'}
-          className={`fixed right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex min-h-[76px] min-w-[50px] flex-col items-center justify-center gap-1 border px-1.5 py-2 shadow-2xl transition ${
-            slotCooldownLeftSec > 0 || slotOpen
-              ? 'cursor-not-allowed border-slate-600/80 bg-[#0c101a]/90 text-slate-400'
-              : 'border-[#fcd34d] bg-[#111622]/95 text-[#fcd34d] hover:bg-[#1b2234] active:scale-95'
-          }`}
-        >
-          {/* Compact /slot Lever SVG */}
-          <svg viewBox="0 0 28 32" className="h-7 w-7" aria-hidden="true">
-            <rect x="4" y="14" width="12" height="14" rx="2" fill="#1e293b" stroke="currentColor" strokeWidth="1.8" />
-            <text x="10" y="24" textAnchor="middle" fontSize="8" fontWeight="900" fill="currentColor">7</text>
-            <path d="M16 22 H22 V10" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="22" cy="7.5" r="3.5" fill={slotCooldownLeftSec > 0 ? '#64748b' : '#ef4444'} stroke="#fef08a" strokeWidth="1.2" />
-          </svg>
-          <span className="text-[10px] font-black leading-none tracking-tight">
-            {isKo ? '슬롯' : 'SLOT'}
-          </span>
-          <span
-            data-testid="tower-slot-cooldown"
-            className="text-[9px] font-bold tabular-nums leading-none"
+        <div className="fixed right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2">
+          <button
+            type="button"
+            data-testid="tower-slot-lever-btn"
+            disabled={slotCooldownLeftSec > 0 || slotOpen}
+            onClick={handleOpenSlotLever}
+            aria-label={isKo ? '타워 슬롯머신 당기기' : 'Pull Tower Slot Lever'}
+            className={`flex min-h-[76px] min-w-[54px] flex-col items-center justify-center gap-1 rounded-sm border-2 px-1.5 py-2 shadow-2xl transition ${
+              slotCooldownLeftSec > 0 || slotOpen
+                ? 'cursor-not-allowed border-slate-600/80 bg-[#0c101a]/90 text-slate-400'
+                : 'border-amber-300 bg-gradient-to-b from-[#3b1c0c]/95 to-[#160d24]/95 text-[#fcd34d] hover:brightness-110 active:scale-95'
+            }`}
           >
-            {slotCooldownLeftSec > 0 ? `${slotCooldownLeftSec}s` : isKo ? '무료' : 'FREE'}
-          </span>
-        </button>
+            <svg viewBox="0 0 28 32" className="h-7 w-7" aria-hidden="true">
+              <rect x="4" y="14" width="12" height="14" rx="2" fill="#1e293b" stroke="currentColor" strokeWidth="1.8" />
+              <text x="10" y="24" textAnchor="middle" fontSize="8" fontWeight="900" fill="currentColor">7</text>
+              <path d="M16 22 H22 V10" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="22" cy="7.5" r="3.5" fill={slotCooldownLeftSec > 0 ? '#64748b' : '#ef4444'} stroke="#fef08a" strokeWidth="1.2" />
+            </svg>
+            <span className="text-[10px] font-black leading-none tracking-tight">
+              {isKo ? '슬롯' : 'SLOT'}
+            </span>
+            <span
+              data-testid="tower-slot-cooldown"
+              className="text-[9px] font-bold tabular-nums leading-none"
+            >
+              {slotCooldownLeftSec > 0 ? `${slotCooldownLeftSec}s` : isKo ? '무료' : 'FREE'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="tower-hero-ultimate-btn"
+            data-hero-ult={activeHeroUltKind}
+            disabled={ultCooldownLeftSec > 0 || slotOpen}
+            onClick={handleCastHeroUltimate}
+            aria-label={isKo ? '캐릭터 필살기 발동' : 'Unleash Hero Ultimate'}
+            className={`flex min-h-[76px] min-w-[54px] flex-col items-center justify-center gap-1 rounded-sm border-2 px-1.5 py-2 shadow-2xl transition ${
+              ultCooldownLeftSec > 0 || slotOpen
+                ? 'cursor-not-allowed border-slate-600/80 bg-[#0c101a]/90 text-slate-400'
+                : 'border-cyan-300 bg-gradient-to-b from-sky-700/95 via-indigo-900/95 to-slate-950/95 text-cyan-100 shadow-[0_0_24px_rgba(56,189,248,0.55)] hover:brightness-110 active:scale-95'
+            }`}
+          >
+            <Flame className={`h-6 w-6 ${ultCooldownLeftSec > 0 ? 'text-slate-500' : 'text-amber-300 animate-pulse'}`} />
+            <span className="text-[10px] font-black leading-none tracking-tight">
+              {isKo ? '필살기' : 'ULT'}
+            </span>
+            <span
+              data-testid="tower-ult-cooldown"
+              className="text-[9px] font-bold tabular-nums leading-none"
+            >
+              {ultCooldownLeftSec > 0 ? `${ultCooldownLeftSec}s` : 'READY'}
+            </span>
+          </button>
+        </div>
       )}
 
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
@@ -779,6 +887,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       {slotOpen && (
         <TowerSlotMachineModal lang={lang} onComplete={handleCompleteSlot} />
       )}
+
+      {/* Full-Screen Hero Ultimate Cut-In & Elemental Storm Overlay */}
+      <QuestUltimateFxOverlay event={ultFx} lang={lang} onDone={() => setUltFx(null)} />
     </div>
   );
 };

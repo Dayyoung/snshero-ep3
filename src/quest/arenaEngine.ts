@@ -604,10 +604,10 @@ export class QuestArenaEngine {
     if (outcome === 'silia_wind') {
       const dmg = Math.max(120, Math.round(stats.attackPower * 4.8));
       this.audio.play('achievement');
-      this.triggerShake(6.5, 0.28, true);
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 340, color: '#22d3ee', life: 0.55, maxLife: 0.55, kind: 'ring' });
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 220, color: '#a5f3fc', life: 0.42, maxLife: 0.42, kind: 'ring' });
-      this.spawnParticles(this.playerX, this.playerY, '#22d3ee', 22);
+      this.triggerShake(15.0, 0.65, true);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#22d3ee', life: 0.65, maxLife: 0.65, kind: 'ring' });
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 260, color: '#a5f3fc', life: 0.5, maxLife: 0.5, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, '#22d3ee', 34);
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
@@ -633,10 +633,10 @@ export class QuestArenaEngine {
     } else if (outcome === 'kadan_ice') {
       const dmg = Math.max(90, Math.round(stats.attackPower * 3.2));
       this.audio.play('achievement');
-      this.triggerShake(6.0, 0.26, true);
-      this.zones.push({ x: this.playerX, y: this.playerY, radius: 360, kind: 'frost_nova', life: 0.75, maxLife: 0.75 });
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 360, color: '#60a5fa', life: 0.55, maxLife: 0.55, kind: 'ring' });
-      this.spawnParticles(this.playerX, this.playerY, '#93c5fd', 24);
+      this.triggerShake(14.5, 0.65, true);
+      this.zones.push({ x: this.playerX, y: this.playerY, radius: 420, kind: 'frost_nova', life: 0.85, maxLife: 0.85 });
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#60a5fa', life: 0.65, maxLife: 0.65, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, '#93c5fd', 36);
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
@@ -656,10 +656,10 @@ export class QuestArenaEngine {
       const burstDmg = Math.max(80, Math.round(stats.attackPower * 2.4));
       const burnDps = Math.max(35, Math.round(stats.attackPower * 1.45));
       this.audio.play('achievement');
-      this.triggerShake(6.5, 0.28, true);
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 340, color: '#fef9c3', life: 0.55, maxLife: 0.55, kind: 'ring' });
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 240, color: '#fb923c', life: 0.45, maxLife: 0.45, kind: 'ring' });
-      this.spawnParticles(this.playerX, this.playerY, '#f8fafc', 22);
+      this.triggerShake(15.5, 0.68, true);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#fef9c3', life: 0.65, maxLife: 0.65, kind: 'ring' });
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 280, color: '#fb923c', life: 0.52, maxLife: 0.52, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, '#f8fafc', 36);
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
@@ -686,8 +686,9 @@ export class QuestArenaEngine {
     } else if (outcome === 'atk_surge') {
       this.slotAtkBuffTimer = 10;
       this.audio.play('achievement');
-      this.spawnParticles(this.playerX, this.playerY, '#facc15', 16);
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 74, color: '#facc15', life: 0.45, maxLife: 0.45, kind: 'ring' });
+      this.triggerShake(11.0, 0.45, true);
+      this.spawnParticles(this.playerX, this.playerY, '#facc15', 26);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 180, color: '#facc15', life: 0.55, maxLife: 0.55, kind: 'ring' });
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 38,
@@ -707,6 +708,50 @@ export class QuestArenaEngine {
       });
     }
     this.emitHud();
+  }
+
+  public castHeroUltimate(): { ok: boolean; kind: 'kadan_ice' | 'silia_wind' | 'ignis_flame' | 'grimli_whirl' } {
+    const hero = this.saveSnapshot?.selectedHero || 'kadan';
+    const kind: 'kadan_ice' | 'silia_wind' | 'ignis_flame' | 'grimli_whirl' =
+      hero === 'celia'
+        ? 'silia_wind'
+        : hero === 'ignis'
+          ? 'ignis_flame'
+          : hero === 'grimli'
+            ? 'grimli_whirl'
+            : 'kadan_ice';
+    if (this.status !== 'running') return { ok: false, kind };
+
+    if (kind === 'silia_wind' || kind === 'kadan_ice' || kind === 'ignis_flame') {
+      this.applySlotOutcome(kind);
+      return { ok: true, kind };
+    }
+
+    // Grimli Iron Thunder Cleave Ultimate
+    const stats = this.cachedStats;
+    const now = Date.now();
+    const dmg = Math.max(135, Math.round(stats.attackPower * 5.0));
+    this.audio.play('achievement');
+    this.triggerShake(16.0, 0.7, true);
+    this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#c084fc', life: 0.65, maxLife: 0.65, kind: 'ring' });
+    this.effects.push({ x: this.playerX, y: this.playerY, radius: 260, color: '#fde047', life: 0.5, maxLife: 0.5, kind: 'ring' });
+    this.spawnParticles(this.playerX, this.playerY, '#fde047', 38);
+    this.floatingNums.push({
+      x: this.playerX,
+      y: this.playerY - 46,
+      text: this.lang === 'ko' ? '그림리 · 흑철 대지분쇄!' : 'GRIMLI · IRON THUNDER!',
+      color: '#fde047',
+      life: 1.4,
+      isCrit: true,
+    });
+    for (const m of this.mobs.filter((mob) => mob.hp > 0)) {
+      m.slowTimer = Math.max(m.slowTimer, 4.0);
+      this.spawnParticles(m.x, m.y, '#c084fc', 8);
+      this.damageMob(m, dmg, stats, now);
+      if (this.status !== 'running') break;
+    }
+    this.emitHud();
+    return { ok: true, kind };
   }
 
   public setZoom(nextZoom: number): void {
