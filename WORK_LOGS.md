@@ -3979,3 +3979,16 @@
   3. **포트 3000 프리뷰 서버 재기동 (`scripts/start-server.sh`)**: 구 `vite.config.ts`로 기동되어 있던 기존 서버 프로세스를 최신 설정·빌드로 재시작해 `/quest/slot`, `/quest/lastwar`, `/quest/slime-race`, `/quest/library`, `/quest/cinema` 5종 독립 URL 즉시 정상 서빙 확인.
 - **검증**:
   - `http://127.0.0.1:3000` 대상 Playwright 라이브 검증에서 5개 독립 URL HTTP 200·렌더링 통과, 무료 필살기 버튼 미노출(`count=0`), 타워 슬롯 버튼 미클릭 자동 발동·닫힘 및 콘솔 에러 `0`건 확인.
+
+
+---
+## [2026-12-07 17:52 KST] SNSHero 공식 10곡 OST 쇼츠(9:16) 제작 · 유튜브 업로드 · 쇼츠 플레이리스트 및 채널 홈 배치 완료
+- **쇼츠 세로형 커버 · 58초 하이라이트 영상 제작 ([build_ost_shorts_assets.py](file:///Users/dayyoung/project/snshero/scripts/build_ost_shorts_assets.py))**:
+  - 9:16 (`1080×1920`) 세로형 커버 아트 10종(`docs/ost-album/shorts_covers/01_short_cover.jpg` ~ `10_short_cover.jpg`), 58초 H.264/AAC 하이라이트 MP4 10편 생성·`ffprobe` 검증(업로드 후 임시 `.tmp_ost_shorts/` 삭제) 및 풀버전 연결 링크·해시태그 메타데이터([youtube_shorts_metadata.json](file:///Users/dayyoung/project/snshero/docs/ost-album/youtube_shorts_metadata.json)) 작성.
+- **YouTube 공개 업로드 & 공식 OST 쇼츠 플레이리스트 (`@snshero`, `UCA6QmKiPstbiyBUHtnSMxyA`)**:
+  - 재생목록: `눈히어로 SNSHero 공식 OST 쇼츠 (Official OST Shorts · 전 10곡)` (`https://www.youtube.com/playlist?list=PLA3yDL7QwvEw`, 공개 · 게시된 날짜 오래된순 Track 01→10 정렬)
+  - 수록 10곡(전곡 공개 · 아동용 아님 설정 · [youtube_shorts_uploaded.json](file:///Users/dayyoung/project/snshero/docs/ost-album/youtube_shorts_uploaded.json)):
+    `01 LWE-6DSr4A8`, `02 -l_WZr83HNk`, `03 dz4RsAlXNjg`, `04 vouu-xuRhjs`, `05 RhADS5BS_GU`, `06 HqptqI6AJWo`, `07 fTRha_OvYV4`, `08 2laOWtOznyQ`, `09 Ss02J_CyfyI`, `10 2h7rdwrFtI8`
+- **채널 메인 홈 탭 노출 & 검증**:
+  - YouTube Studio 맞춤설정(`/editing/hometab`)에 `Shorts 동영상` 캐러셀 및 `여러 재생목록: 눈히어로 SNSHero 공식 OST 앨범 & 쇼츠 플레이리스트` 섹션(`PLfSr_CChNqK4` + `PLA3yDL7QwvEw`)을 추가·게시하고 `https://www.youtube.com/@snshero` 라이브 채널 홈 화면에서 정상 렌더링 실측 확인 완료.
+  - [docs/ost-album/README.md](file:///Users/dayyoung/project/snshero/docs/ost-album/README.md)에 쇼츠 커버/플레이리스트/10곡 쇼츠 링크 일체 반영 완료.
