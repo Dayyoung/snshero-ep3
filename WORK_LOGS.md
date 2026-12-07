@@ -3892,3 +3892,15 @@
 - **검증**:
   - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit && npm run build` 에러 없이 통과.
   - `ffprobe`로 10개 MP3 전수 무결성 확인, Playwright E2E(`desktop-ko` 1280×800 & `mobile-en` 390×844): 10곡 전체 HTTP 200·앨범 플레이어 10트랙 렌더링 및 재생 토글 확인, 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-07 16:19 KST] OST Track 01·02 Google Flow Music 고음질 인스트루멘탈 커버 재생성
+- **대상 트랙**:
+  1. `01_main_theme_mr.mp3` (2:55 / `174.592s`, `2.7M`) — 원곡 `Catchy Vibe - Take 2` 기반 Google Flow Music `Cover` (`[Instrumental]`) 재생성 (`fe5d56c4-b866-45f6-9a76-0e36f7363cd6`)
+  2. `02_ending_theme_mr.mp3` (2:58 / `177.771s`, `2.7M`) — 원곡 `별빛 아래 새벽 (Dawn of Peace)` 기반 Google Flow Music `Cover` (`[Instrumental]`) 재생성 (`4b48d98c-79ec-48ac-ad77-7fb68661e410`)
+- **음원 처리**: `-15 LUFS` (`loudnorm=I=-15:TP=-1.5:LRA=11`), Stereo MP3 128kbps 정규화 및 메타데이터 제거 적용.
+- **메타데이터·문서 갱신**:
+  - [src/quest/ostCatalog.ts](file:///Users/dayyoung/project/snshero/src/quest/ostCatalog.ts): Track 01(`durationSec: 175`), Track 02(`durationSec: 178`) 및 `source: 'flow_music_instrumental'` 업데이트.
+  - [docs/ost-album/README.md](file:///Users/dayyoung/project/snshero/docs/ost-album/README.md): Track 01·02 생성 방식 및 길이 테이블 최신화.
+- **검증**:
+  - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit && npm run build` 에러 없이 통과.
