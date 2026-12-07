@@ -4030,3 +4030,14 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 1환생 EP 10 보스(`MaxHP=2,957,027`) 대상 실리아 필살기 `709,686 (24.0%)` · 카단 필살기 `878,237 (29.7%)` 실측 확인, 부활 후 2초 이상 전투/아레나 미발동, 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 콘솔·페이지 에러 0건 통과.
+
+## 2026-12-08 08:36 (KST) — `/quest` 전 40화(EP 1~40) 동일 에피소드·경로 연결 보장 안전 리스폰 전면 수정 (EP 34 → EP 31 이탈 버그 수정)
+- **원인 분석**: 8×5 S자 곡선 월드맵에서 EP 34(`col=1, vrow=0`) 바로 남쪽에 EP 31(`col=1, vrow=1`)이 인접해 있는데, 기존 `findSafeRespawnTile()`이 `arenaBounds` 경계 및 보스까지의 보행 경로 연결을 검사하지 않고 남쪽 12~16타일을 선택해 벽 너머 EP 31 구역으로 이탈하여 진행 불가 상태가 발생함.
+- **수정 내역** (`src/quest/engine.ts`):
+  - `findSafeRespawnTile()`을 현재 에피소드 보스/목표 좌표에서 출발해 `currentStageDef.arenaBounds` 내부(`bounds.x+1..x+w-2`, `bounds.y+1..y+h-2`)만 탐색하는 **4방향 제한 BFS**로 전면 교체.
+  - 동일 에피소드 영역(`regionId`) 엄수 + 보스까지의 실제 보행 경로 100% 연결 보장 + 보스로부터 9~14타일·주변 몹으로부터 6타일 이상 떨어진 최적 안전 타일 선택.
+  - `respawnPlayer()`에서 `spawnX/spawnY` 및 `updateCurrentRegion()`을 즉시 동기화.
+- **전수 검수·빌드·E2E 검증**:
+  - `snshero_world.json` 기준 전 40화(`EP 1~40`) 지형 BFS 전수 감사: 40/40 전원 안전 연결 타일 739~788개 확보.
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 전 40화 사망→부활 E2E 검증: **40/40 전 화 통과** (`currentStage === ep`, `currentRegionId === ep - 1`, 즉시 전투 미발동), EP 34 2연속 자동 사망 시 `stage=34, regionId=33` 유지 및 제단 1회 강화 확인, 모바일(`390×844`) 영문(`?lang=en`) 통과, 콘솔·페이지 에러 0건.

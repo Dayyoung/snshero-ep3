@@ -2716,13 +2716,27 @@ export class BrowserQuestEngine {
   }
 
   private findSafeRespawnTile(): { x: number; y: number } {
+    const stage = this.currentStageDef;
+    const bounds = stage.arenaBounds;
+    const minX = Math.max(2, bounds.x + 1);
+    const maxX = Math.min(this.width - 3, bounds.x + bounds.w - 2);
+    const minY = Math.max(2, bounds.y + 1);
+    const maxY = Math.min(this.height - 3, bounds.y + bounds.h - 2);
+
     const threats = this.allMobs.filter((m) => !m.isDead);
     const stageBoss = this.questMobs.find((m) => !m.isDead && m.isStageBoss) || null;
-    const anchorX = stageBoss ? stageBoss.gridX : this.player.spawnX;
-    const anchorY = stageBoss ? stageBoss.gridY : this.player.spawnY;
+    const bossX = stageBoss ? stageBoss.gridX : stage.worldPos.x;
+    const bossY = stageBoss ? stageBoss.gridY : stage.worldPos.y;
 
-    const scoreTile = (tx: number, ty: number): { bossDist: number; minMobDist: number } => {
-      const bossDist = stageBoss ? manhattan(tx, ty, stageBoss.gridX, stageBoss.gridY) : 99;
+    // Anchor BFS at the nearest walkable tile to the current episode's boss/objective,
+    // strictly inside this episode's arenaBounds & regionId so respawn NEVER crosses into another episode!
+    const anchor = this.findNearestWalkableTile(bossX, bossY, [], stage.regionId);
+    const visited = new Set<number>();
+    const queue: Array<{ x: number; y: number; dist: number }> = [{ x: anchor.x, y: anchor.y, dist: 0 }];
+    visited.add(anchor.y * this.width + anchor.x);
+
+    const scoreTile = (tx: number, ty: number) => {
+      const bossDist = manhattan(tx, ty, bossX, bossY);
       let minMobDist = 99;
       for (const m of threats) {
         const d = manhattan(tx, ty, m.gridX, m.gridY);
@@ -2731,50 +2745,45 @@ export class BrowserQuestEngine {
       return { bossDist, minMobDist };
     };
 
-    const basePt = this.findNearestWalkableTile(this.player.spawnX, this.player.spawnY, [], this.currentRegionId);
-    let bestPt = basePt;
-    let bestScore = scoreTile(basePt.x, basePt.y);
+    let bestPt = anchor;
+    let bestRank = -Infinity;
 
-    // If base spawn is already very far from boss & mobs, keep it; otherwise search safe perimeter 10-16 tiles away
-    if (bestScore.bossDist < 10 || bestScore.minMobDist < 6) {
-      const radii = [12, 14, 10, 16, 8];
-      const dirs: Array<[number, number]> = [
-        [0, 1],
-        [-1, 1],
-        [1, 1],
-        [-1, 0],
-        [1, 0],
-        [0, -1],
-        [-1, -1],
-        [1, -1],
-        [-0.5, 1],
-        [0.5, 1],
-        [-1, 0.5],
-        [1, 0.5],
-        [-0.5, -1],
-        [0.5, -1],
-        [-1, -0.5],
-        [1, -0.5],
+    let head = 0;
+    while (head < queue.length) {
+      const cur = queue[head++];
+      const { bossDist, minMobDist } = scoreTile(cur.x, cur.y);
+
+      // Ideal safe tile: strictly inside same episode, BFS-reachable to boss,
+      // 9..13 tiles away from boss and >= 6 tiles away from all living mobs.
+      const inIdealBand = bossDist >= 9 && bossDist <= 14;
+      const safeFromBoss = bossDist >= 8;
+      const safeFromMobs = minMobDist >= 6;
+      const rank =
+        (safeFromBoss ? 10000 : bossDist * 900) +
+        (safeFromMobs ? 4000 : minMobDist * 500) +
+        (inIdealBand ? 1500 : 0) -
+        Math.abs(bossDist - 11) * 40 +
+        Math.min(minMobDist, 12) * 25;
+
+      if (rank > bestRank) {
+        bestRank = rank;
+        bestPt = { x: cur.x, y: cur.y };
+      }
+
+      if (cur.dist >= 28) continue;
+      const neighbors: Array<[number, number]> = [
+        [cur.x + 1, cur.y],
+        [cur.x - 1, cur.y],
+        [cur.x, cur.y + 1],
+        [cur.x, cur.y - 1],
       ];
-      for (const r of radii) {
-        for (const [dx, dy] of dirs) {
-          const cx = Math.max(2, Math.min(this.width - 3, Math.round(anchorX + dx * r)));
-          const cy = Math.max(2, Math.min(this.height - 3, Math.round(anchorY + dy * r)));
-          if (!this.isWalkable(cx, cy)) continue;
-          const sc = scoreTile(cx, cy);
-          const curSafe = bestScore.bossDist >= 10 && bestScore.minMobDist >= 6;
-          const nextSafe = sc.bossDist >= 10 && sc.minMobDist >= 6;
-          if (
-            (nextSafe && !curSafe) ||
-            (nextSafe === curSafe &&
-              (Math.min(sc.bossDist, sc.minMobDist) > Math.min(bestScore.bossDist, bestScore.minMobDist) ||
-                (Math.min(sc.bossDist, sc.minMobDist) === Math.min(bestScore.bossDist, bestScore.minMobDist) &&
-                  sc.bossDist > bestScore.bossDist)))
-          ) {
-            bestPt = { x: cx, y: cy };
-            bestScore = sc;
-          }
-        }
+      for (const [nx, ny] of neighbors) {
+        if (nx < minX || nx > maxX || ny < minY || ny > maxY) continue;
+        const key = ny * this.width + nx;
+        if (visited.has(key)) continue;
+        if (!this.isWalkable(nx, ny)) continue;
+        visited.add(key);
+        queue.push({ x: nx, y: ny, dist: cur.dist + 1 });
       }
     }
 
@@ -2795,6 +2804,8 @@ export class BrowserQuestEngine {
     const pt = this.findSafeRespawnTile();
     this.player.gridX = pt.x;
     this.player.gridY = pt.y;
+    this.player.spawnX = pt.x;
+    this.player.spawnY = pt.y;
     this.player.x = pt.x * TILE_SIZE;
     this.player.y = pt.y * TILE_SIZE;
     this.player.path = [];
@@ -2813,6 +2824,7 @@ export class BrowserQuestEngine {
     this.save.totalRevives += 1;
     this.save.hp = this.player.hp;
     this.resetTrailAroundPlayer();
+    this.updateCurrentRegion();
     this.audio.play('revive');
     this.centerCameraImmediate();
     this.persistSave(true);
