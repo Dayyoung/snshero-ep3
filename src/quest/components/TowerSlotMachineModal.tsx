@@ -347,14 +347,15 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
     };
   }, [finalGrid, outcome]);
 
+  // Auto-activate immediately once reels lock in (no button press needed!)
   useEffect(() => {
     if (!spinDone) return;
     const autoResume = window.setTimeout(() => {
       triggerFinish();
-    }, 1050);
+    }, outcome.id !== 'miss' ? 420 : 560);
     return () => window.clearTimeout(autoResume);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spinDone]);
+  }, [spinDone, outcome.id]);
 
   const isWin = spinDone && outcome.id !== 'miss';
 
@@ -550,32 +551,38 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
             )}
           </div>
 
-          {/* Action Button */}
-          <button
-            type="button"
-            data-testid="tower-slot-resume-btn"
-            onClick={triggerFinish}
-            className={`mt-3 flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-sm border-2 px-4 text-xs font-black shadow-lg transition active:scale-[0.98] ${
-              isWin
-                ? 'border-yellow-200 bg-gradient-to-b from-amber-400 to-amber-700 text-black hover:from-amber-300'
-                : 'border-amber-400/80 bg-[#23192e] text-amber-200 hover:bg-[#312340]'
-            }`}
-          >
-            <Sparkles className="h-4 w-4" />
-            <span>
-              {spinDone
-                ? isWin && outcome.isUltimate
+          {/* Auto-Activate Footer (No button press required when reels match!) */}
+          {spinDone ? (
+            <div
+              data-testid="tower-slot-auto-activating"
+              className={`mt-3 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-sm border px-4 text-xs font-black ${
+                isWin
+                  ? 'border-yellow-300/80 bg-amber-500/20 text-yellow-200 animate-pulse'
+                  : 'border-white/15 bg-[#171124] text-slate-300'
+              }`}
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>
+                {isWin
                   ? isKo
-                    ? '🔥 필살기 즉시 작렬!'
-                    : '🔥 UNLEASH ULTIMATE!'
+                    ? '⚡ 당첨! 버튼 없이 자동 발동 중...'
+                    : '⚡ MATCHED! AUTO-ACTIVATING...'
                   : isKo
-                    ? '전투 즉시 복귀'
-                    : 'RESUME BATTLE'
-                : isKo
-                  ? '결과 즉시 확정'
-                  : 'SKIP SPIN & APPLY'}
-            </span>
-          </button>
+                    ? '전투로 자동 복귀 중...'
+                    : 'RETURNING TO BATTLE...'}
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-testid="tower-slot-resume-btn"
+              onClick={triggerFinish}
+              className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm border border-amber-400/50 bg-[#1a1326] px-4 text-[11px] font-bold text-amber-200/85 hover:bg-[#261c38]"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{isKo ? '회전 건너뛰기 (즉시 발동)' : 'SKIP SPIN (INSTANT APPLY)'}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

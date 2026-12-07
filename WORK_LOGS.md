@@ -3970,3 +3970,12 @@
   - YouTube Studio 맞춤설정(`/editing/hometab`)에서 빈 섹션(`(0)`) 3개 제거 및 공식 OST 앨범 섹션 추가·게시 완료.
   - YouTube Data API v3(`playlistItems`) 10/10 수록 확인 및 `https://www.youtube.com/@snshero` 라이브 채널 홈 화면에서 `PLfSr_CChNqK4` 섹션 정상 렌더링 실측 확인.
   - [docs/ost-album/README.md](file:///Users/dayyoung/project/snshero/docs/ost-album/README.md) 유튜브 URL 일체 최신화 완료.
+
+---
+## [2026-12-07 17:34 KST] 타워모드 무료 필살기 버튼 제거 · 슬롯 자동 발동 전환 · 포트 3000 프리뷰 서버 재기동
+- **변경 내역**:
+  1. [QuestArenaOverlay.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestArenaOverlay.tsx): 타워모드 우측 별도 무료 필살기(`tower-hero-ultimate-btn`) 버튼 및 쿨타임 상태 제거 (슬롯 당첨 필살기 풀스크린 컷인·화면 흔들림 및 오픈월드 필살기 연출은 유지).
+  2. [TowerSlotMachineModal.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/TowerSlotMachineModal.tsx): 릴 정지(`spinDone`) 후 확인 버튼을 누르지 않아도 420ms(꽝 560ms) 뒤 즉시 자동 발동·전투 복귀되도록 개편.
+  3. **포트 3000 프리뷰 서버 재기동 (`scripts/start-server.sh`)**: 구 `vite.config.ts`로 기동되어 있던 기존 서버 프로세스를 최신 설정·빌드로 재시작해 `/quest/slot`, `/quest/lastwar`, `/quest/slime-race`, `/quest/library`, `/quest/cinema` 5종 독립 URL 즉시 정상 서빙 확인.
+- **검증**:
+  - `http://127.0.0.1:3000` 대상 Playwright 라이브 검증에서 5개 독립 URL HTTP 200·렌더링 통과, 무료 필살기 버튼 미노출(`count=0`), 타워 슬롯 버튼 미클릭 자동 발동·닫힘 및 콘솔 에러 `0`건 확인.
