@@ -3804,3 +3804,15 @@
   - **4페이지**: 1인 개발 스토리, 서비스 기본 정보·공식 링크 표, 검은망고 등록용 복사용 요약(짧은/표준 한 줄 소개, 핵심 매력 3줄)
   - **Out of scope 엄수**: `/stone.html`, 내부 수익화·결제 상세, 미완성·실험 기능 일체 배제
 - **검증**: `pypdf.PdfReader` 페이지 수 `4` 확인 및 Playwright 페이지별 렌더링 스크린샷(`page_1.png`~`page_4.png`) 전수 육안 검수 통과.
+
+---
+## [2026-12-07 13:36 KST] 환생(NG+) 회차별 보스·필드 난이도 지수 스케일링 수정 완료
+- **원인**: `confirmReincarnation()` 실행 시 플레이어의 레벨·장비·특성·제단·유물·스킬은 모두 유지된 채 `currentStage`만 `1`로 초기화되나, `getArenaConfigForEpisode()`가 환생 배율을 선형(`1 + reinc * 1.35`)으로만 적용해 EP 40(`749.3×`)에서 1환생 EP 1(`2.35×`) 진입 시 보스 체력이 약 560배 급락(`~1,654,000` → `~2,932 HP`)하여 보스가 1방에 사망하던 버그 수정.
+- **수정 파일**:
+  - [src/quest/rpgData.ts](file:///Users/dayyoung/project/snshero/src/quest/rpgData.ts): `getArenaConfigForEpisode()` 및 `getFieldSkirmishArenaConfig()`에 `reinc >= 1` 연속 지수 스케일링 커브 적용(`reinc = 0` EP 1~40 기존 밸런스는 100% 유지), `rollEquipmentDrop()` 레벨 상한 `60` → `240` 확장 및 환생별 `dropLevel`/`goldMult` 상향.
+  - [src/quest/engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts): `getReincarnationMobScaling()` 오픈월드 몹·정예 배율 상향(`reinc >= 1` 기준 HP `25 * 3^(r-1)`, ATK `4.5 * 2.1^(r-1)`).
+  - [src/quest/QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx): `arenaInitialSave` 폴백 객체에 `reincarnation: hud?.reincarnation || 0` 누락 방지 추가.
+- **검증**:
+  - `/tower` import 격리 검사 `0`건.
+  - `npx tsc --noEmit && npm run build` 에러 없이 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 0환생 EP 1 보스 HP `1,061` 유지 확인, 1환생(레벨45·EP40 장비 기준) EP 1 보스 HP `403,104`로 스케일링 및 전투 1.2초 후 생존(`400,498` / `400,194 HP`) 확인, 콘솔/페이지 에러 `0`건.

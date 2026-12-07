@@ -283,6 +283,7 @@ export const QuestApp: React.FC = () => {
       loadQuestSave() || {
         version: 2,
         playerName: hud?.activeHeroName || 'Kadan',
+        reincarnation: hud?.reincarnation || 0,
         weapon: hud?.weapon || 'sword1',
         armor: hud?.armor || 'clotharmor',
         currentStage: hud?.currentStage || 1,

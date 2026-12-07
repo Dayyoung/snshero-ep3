@@ -496,10 +496,10 @@ export class BrowserQuestEngine {
   } {
     const reinc = Math.max(0, this.save.reincarnation || 0);
     return {
-      hpMult: Math.pow(1.65, reinc),
-      atkMult: Math.pow(1.35, reinc),
-      atkFlat: Math.round(reinc * 2.5),
-      armorAdd: reinc * 2,
+      hpMult: reinc === 0 ? 1 : Math.round(25 * Math.pow(3.0, reinc - 1)),
+      atkMult: reinc === 0 ? 1 : Number((4.5 * Math.pow(2.1, reinc - 1)).toFixed(2)),
+      atkFlat: Math.round(reinc * 18),
+      armorAdd: reinc * 8,
       cooldownMult: Math.max(0.55, 1 - reinc * 0.08),
     };
   }

@@ -747,7 +747,7 @@ export function rollEquipmentDrop(
   magicFindPct = 0,
   forcedSlot?: EquipSlot,
 ): QuestEquipItem {
-  const lv = Math.max(1, Math.min(60, Math.round(level)));
+  const lv = Math.max(1, Math.min(240, Math.round(level)));
   const mfMult = 1 + Math.max(0, magicFindPct) / 100;
   const roll = Math.random();
   let rarity: ItemRarity = 'common';
@@ -1602,9 +1602,15 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   if (mobKinds.length === 0) mobKinds.push('crimsonraider', 'palaceguard');
 
   const reinc = Math.max(0, Math.floor(reincarnation || 0));
-  const hpCurve = Math.pow(1.185, safeEp - 1) * (1 + reinc * 1.35);
-  const dmgCurve = Math.pow(1.16, safeEp - 1) * (1 + reinc * 0.95);
-  const bossTierMult = 26 + Math.min(20, Math.floor((safeEp - 1) * 0.52));
+  const hpCurve =
+    reinc === 0
+      ? Math.pow(1.185, safeEp - 1)
+      : 260 * Math.pow(3.2, reinc - 1) * Math.pow(1.072, safeEp - 1);
+  const dmgCurve =
+    reinc === 0
+      ? Math.pow(1.16, safeEp - 1)
+      : 95 * Math.pow(2.4, reinc - 1) * Math.pow(1.055, safeEp - 1);
+  const bossTierMult = 26 + Math.min(20, Math.floor((safeEp - 1) * 0.52)) + reinc * 12;
   const durationSec = Math.min(44, 22 + Math.floor((safeEp - 1) * 0.55));
   const theme = getArenaThemeForEpisode(safeEp, stage.zone);
   const novelQuote = getEpisodeArenaQuote(safeEp);
@@ -1644,8 +1650,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
     bossHp: Math.round(48 * hpCurve * bossTierMult * (bossSpec.hpMult || 1)),
     bossDmg: Math.round(16 * dmgCurve),
-    dropLevel: Math.max(1, safeEp + reincarnation * 10),
-    goldMult: 1 + (safeEp - 1) * 0.18 + reincarnation * 0.5,
+    dropLevel: Math.max(1, safeEp + reinc * 30),
+    goldMult: (1 + (safeEp - 1) * 0.18) * Math.pow(2.5, reinc),
     theme,
     mobPool: mobKinds,
     novelQuote,
@@ -1703,12 +1709,18 @@ export function getFieldSkirmishArenaConfig(params: {
   const safeRegion = Math.max(0, Math.min(39, Math.floor(params.regionId ?? 0)));
   const refEp = Math.max(1, Math.min(40, safeRegion + 1));
   const stage = getStoryStage(refEp);
-  const reinc = params.reincarnation || 0;
+  const reinc = Math.max(0, Math.floor(params.reincarnation || 0));
   const kind: MobKind = sanitizeArenaMobKind(params.mobKind || 'crimsonraider');
   const mobLabel = MOB_LABELS[kind] || MOB_LABELS.crimsonraider;
   const isElite = Boolean(params.isElite);
-  const hpCurve = Math.pow(1.16, refEp - 1) * (1 + reinc * 1.15);
-  const dmgCurve = Math.pow(1.13, refEp - 1) * (1 + reinc * 0.85);
+  const hpCurve =
+    reinc === 0
+      ? Math.pow(1.16, refEp - 1)
+      : 180 * Math.pow(3.0, reinc - 1) * Math.pow(1.065, refEp - 1);
+  const dmgCurve =
+    reinc === 0
+      ? Math.pow(1.13, refEp - 1)
+      : 70 * Math.pow(2.3, reinc - 1) * Math.pow(1.05, refEp - 1);
   const theme = getArenaThemeForEpisode(refEp, stage.zone);
 
   const bossNameKo = params.mobNameKo || (isElite ? `정예 ${mobLabel.ko}` : `우두머리 ${mobLabel.ko}`);
@@ -1738,8 +1750,8 @@ export function getFieldSkirmishArenaConfig(params: {
     bossSpriteId: kind,
     bossHp: Math.round((isElite ? 1200 : 780) * hpCurve),
     bossDmg: Math.round((isElite ? 18 : 13) * dmgCurve),
-    dropLevel: Math.max(1, refEp + reinc * 8),
-    goldMult: (isElite ? 1.4 : 0.9) * (1 + (refEp - 1) * 0.12 + reinc * 0.4),
+    dropLevel: Math.max(1, refEp + reinc * 30),
+    goldMult: (isElite ? 1.4 : 0.9) * (1 + (refEp - 1) * 0.12) * Math.pow(2.4, reinc),
     theme,
     mobPool: [kind, ...(kind === 'crimsonraider' ? ['palaceguard'] : ['crimsonraider'])],
     novelQuote: getEpisodeArenaQuote(refEp),
