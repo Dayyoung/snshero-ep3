@@ -1601,8 +1601,9 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   );
   if (mobKinds.length === 0) mobKinds.push('crimsonraider', 'palaceguard');
 
-  const hpCurve = Math.pow(1.185, safeEp - 1) * (1 + reincarnation * 1.35);
-  const dmgCurve = Math.pow(1.16, safeEp - 1) * (1 + reincarnation * 0.95);
+  const reinc = Math.max(0, Math.floor(reincarnation || 0));
+  const hpCurve = Math.pow(1.185, safeEp - 1) * (1 + reinc * 1.35);
+  const dmgCurve = Math.pow(1.16, safeEp - 1) * (1 + reinc * 0.95);
   const bossTierMult = 26 + Math.min(20, Math.floor((safeEp - 1) * 0.52));
   const durationSec = Math.min(44, 22 + Math.floor((safeEp - 1) * 0.55));
   const theme = getArenaThemeForEpisode(safeEp, stage.zone);
@@ -1612,8 +1613,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     mode: 'episode',
     episode: safeEp,
     towerFloor: 0,
-    titleKo: `EP ${safeEp} · ${getStageTitle(safeEp, true)}`,
-    titleEn: `EP ${safeEp} · ${getStageTitle(safeEp, false)}`,
+    titleKo: `[${reinc}환생] EP ${safeEp} · ${getStageTitle(safeEp, true)}`,
+    titleEn: `[NG+${reinc}] EP ${safeEp} · ${getStageTitle(safeEp, false)}`,
     durationSec,
     mobHpBase: Math.round(34 * hpCurve),
     mobDmgBase: Math.round(9 * dmgCurve),
@@ -1651,18 +1652,19 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   };
 }
 
-export function getInfiniteTowerConfig(floor: number): ArenaBattleConfig {
+export function getInfiniteTowerConfig(floor: number, reincarnation = 0): ArenaBattleConfig {
   const safeFloor = Math.max(1, Math.floor(floor || 1));
+  const reinc = Math.max(0, Math.floor(reincarnation || 0));
   const refEp = ((safeFloor - 1) % 40) + 1;
-  const base = getArenaConfigForEpisode(refEp, 1);
+  const base = getArenaConfigForEpisode(refEp, Math.max(1, reinc));
   const scale = 1 + (safeFloor - 1) * 0.35;
   return {
     ...base,
     mode: 'infinite_tower',
     episode: 40,
     towerFloor: safeFloor,
-    titleKo: `무한의 탑 ${safeFloor}층 · 카오스 시련`,
-    titleEn: `Infinite Tower Floor ${safeFloor}`,
+    titleKo: `[${reinc}환생] 무한의 탑 ${safeFloor}층 · 카오스 시련`,
+    titleEn: `[NG+${reinc}] Infinite Tower Floor ${safeFloor}`,
     durationSec: 30,
     mobHpBase: Math.round(base.mobHpBase * scale * 0.9),
     mobDmgBase: Math.round(base.mobDmgBase * (1 + (safeFloor - 1) * 0.22)),
@@ -1717,8 +1719,8 @@ export function getFieldSkirmishArenaConfig(params: {
     episode: params.episode || refEp,
     towerFloor: 0,
     mobId: params.mobId,
-    titleKo: isElite ? `필드 정예 소탕전 · ${bossNameKo}` : `필드 타워 소탕전 · ${mobLabel.ko} 무리`,
-    titleEn: isElite ? `Field Elite Skirmish · ${bossNameEn}` : `Field Tower Skirmish · ${mobLabel.en} Pack`,
+    titleKo: `[${reinc}환생] ${isElite ? `필드 정예 소탕전 · ${bossNameKo}` : `필드 타워 소탕전 · ${mobLabel.ko} 무리`}`,
+    titleEn: `[NG+${reinc}] ${isElite ? `Field Elite Skirmish · ${bossNameEn}` : `Field Tower Skirmish · ${mobLabel.en} Pack`}`,
     durationSec: isElite ? 22 : 16,
     mobHpBase: Math.round(28 * hpCurve),
     mobDmgBase: Math.round(8 * dmgCurve),

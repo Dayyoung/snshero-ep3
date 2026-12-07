@@ -664,14 +664,12 @@ export const QuestApp: React.FC = () => {
                   >
                     Lv.{hud.level}
                   </span>
-                  {hud.reincarnation > 0 && (
-                    <span
-                      data-testid="quest-hud-reincarnation"
-                      className="rounded border border-fuchsia-400/50 bg-fuchsia-950/75 px-1 text-fuchsia-300"
-                    >
-                      {lang === 'ko' ? `${hud.reincarnation}환생` : `NG+${hud.reincarnation}`}
-                    </span>
-                  )}
+                  <span
+                    data-testid="quest-hud-reincarnation"
+                    className="rounded border border-fuchsia-400/50 bg-fuchsia-950/75 px-1 text-fuchsia-300"
+                  >
+                    {lang === 'ko' ? `${hud.reincarnation}환생` : `NG+${hud.reincarnation}`}
+                  </span>
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/80 ring-1 ring-amber-500/25">
                     <div
                       className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150"
@@ -701,7 +699,8 @@ export const QuestApp: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-1 truncate font-semibold text-[#d6d3cd]">
                       <span>
-                        EP {hud.currentStage} · {hud.waveIndex}/{hud.waveTotal}
+                        {lang === 'ko' ? `[${hud.reincarnation}환생]` : `[NG+${hud.reincarnation}]`} EP{' '}
+                        {hud.currentStage} · {hud.waveIndex}/{hud.waveTotal}
                       </span>
                       <span>·</span>
                       <span
@@ -1424,8 +1423,8 @@ export const QuestApp: React.FC = () => {
           title={
             whirlwindReq.mode === 'infinite_tower'
               ? lang === 'ko'
-                ? getInfiniteTowerConfig(whirlwindReq.towerFloor || 1).titleKo
-                : getInfiniteTowerConfig(whirlwindReq.towerFloor || 1).titleEn
+                ? getInfiniteTowerConfig(whirlwindReq.towerFloor || 1, hud?.reincarnation || 0).titleKo
+                : getInfiniteTowerConfig(whirlwindReq.towerFloor || 1, hud?.reincarnation || 0).titleEn
               : whirlwindReq.mode === 'field_skirmish'
                 ? lang === 'ko'
                   ? getFieldSkirmishArenaConfig({

@@ -79,7 +79,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
   const config = useMemo(() => {
     if (request.mode === 'infinite_tower') {
-      return getInfiniteTowerConfig(request.towerFloor || 1);
+      return getInfiniteTowerConfig(request.towerFloor || 1, save.reincarnation || 0);
     }
     if (request.mode === 'field_skirmish') {
       return getFieldSkirmishArenaConfig({

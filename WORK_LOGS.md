@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-07 13:28 KST] [SNSHero 퀘스트 타워·오픈월드 상단 타이틀 환생 회수(`0환생`~) 상시 접두 표시]
+- **작업 내용**:
+  1. **타워모드 전 모드 타이틀에 환생 회수 상시 접두 (`src/quest/rpgData.ts`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+     - `getArenaConfigForEpisode`, `getInfiniteTowerConfig`, `getFieldSkirmishArenaConfig`의 `titleKo` / `titleEn` 앞에 `[${reinc}환생]` / `[NG+${reinc}]`를 0환생부터 항상 붙이도록 개선하고 `QuestArenaOverlay` 무한의 탑 호출부에도 `save.reincarnation` 전달.
+  2. **오픈월드 HUD 환생 배지 및 스테이지 헤더 상시 노출 (`src/quest/QuestApp.tsx`)**:
+     - 기존 `hud.reincarnation > 0` 조건을 제거해 `0환생` / `NG+0` 배지가 상시 표시되고, 스테이지 정보 앞에도 `[${hud.reincarnation}환생] EP ...` 형태로 항상 표시.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 격리 확인 (`grep -rn "tower-assets\|src/tower\|tower\.html" src/quest/`): `TOWER_ISOLATION_OK` (`0`건).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): 오픈월드 HUD `0환생` / `NG+0` 배지 및 `[0환생] EP 1` / `[NG+0] EP 1`, 타워 좌측 타이틀 `[0환생] EP 1 · 눈보라 아래 두 서약` / `[NG+0] EP 1 · Two Vows Beneath the Blizzard` 정상 노출, 가로 스크롤·콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-07 13:16 KST] [SNSHero 퀘스트 타워모드 좌측 상단 타이틀 에피소드 제목으로 통일]
 - **작업 내용**:
   1. **타워 좌측 타이틀을 기존 스토리 NPC 이름 대신 에피소드 제목으로 표시 (`src/quest/rpgData.ts`)**:
