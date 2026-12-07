@@ -186,6 +186,71 @@ export interface ArenaResultPayload {
   timeBonusSec: number;
 }
 
+// Pre-allocated beveled polygon vertex tables for zero-GC skill & projectile rendering
+const BLADE_OUTER_PTS: ReadonlyArray<[number, number]> = [
+  [13, -2.6],
+  [13, 2.6],
+  [3, 7.6],
+  [-11, 5.2],
+  [-6, 0],
+  [-11, -5.2],
+  [3, -7.6],
+];
+const BLADE_CORE_PTS: ReadonlyArray<[number, number]> = [
+  [8.5, -1.4],
+  [8.5, 1.4],
+  [2.5, 3.8],
+  [-4.5, 0],
+  [2.5, -3.8],
+];
+const SLASH_SPARK_PTS: ReadonlyArray<[number, number]> = [
+  [6, -1.5],
+  [6, 1.5],
+  [0, 4.5],
+  [-6, 1.5],
+  [-6, -1.5],
+  [0, -4.5],
+];
+const ARROW_PTS: ReadonlyArray<[number, number]> = [
+  [11.5, -1.8],
+  [11.5, 1.8],
+  [-4, 6.8],
+  [-10, 0],
+  [-4, -6.8],
+];
+const FLAME_OUTER_PTS: ReadonlyArray<[number, number]> = [
+  [10.5, -2.8],
+  [10.5, 2.8],
+  [1, 8.2],
+  [-11, 4.2],
+  [-14, 0],
+  [-11, -4.2],
+  [1, -8.2],
+];
+const FLAME_CORE_PTS: ReadonlyArray<[number, number]> = [
+  [7.2, -1.5],
+  [7.2, 1.5],
+  [1.2, 4.4],
+  [-7.5, 0],
+  [1.2, -4.4],
+];
+const LANCE_PTS: ReadonlyArray<[number, number]> = [
+  [11.5, -2.2],
+  [11.5, 2.2],
+  [2.5, 6.6],
+  [-9.5, 3.8],
+  [-6.5, 0],
+  [-9.5, -3.8],
+  [2.5, -6.6],
+];
+const LANCE_CORE_PTS: ReadonlyArray<[number, number]> = [
+  [8.5, -1.1],
+  [8.5, 1.1],
+  [2, 3.1],
+  [-5.2, 0],
+  [2, -3.1],
+];
+
 export class QuestArenaEngine {
   private assets: LoadedQuestAssets;
   private audio: QuestAudioManager;
@@ -2313,6 +2378,29 @@ export class QuestArenaEngine {
     return pat;
   }
 
+  private tracePoly(ctx: CanvasRenderingContext2D, pts: ReadonlyArray<[number, number]>, scale = 1): void {
+    if (pts.length === 0) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0] * scale, pts[0][1] * scale);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i][0] * scale, pts[i][1] * scale);
+    }
+    ctx.closePath();
+  }
+
+  private traceRegularPoly(ctx: CanvasRenderingContext2D, sides: number, radius: number, rot = 0): void {
+    const step = (Math.PI * 2) / sides;
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++) {
+      const a = rot + i * step;
+      const px = Math.cos(a) * radius;
+      const py = Math.sin(a) * radius;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
   private render(now: number): void {
     if (!this.ctx || !this.canvas) return;
     const ctx = this.ctx;
@@ -2648,15 +2736,15 @@ export class QuestArenaEngine {
       }
     }
 
-    // 6. Blunt & Soft Starlight Guardian Orbs with Smooth Rounded Trails
+    // 6. Chamfered & Beveled Starlight Wing-Blades with Faceted Energy Trails
     const orbitLv = this.activeSkills['skill_star_slash'] || 0;
     if (orbitLv > 0) {
       const bladeCount = Math.min(5, 1 + Math.floor((orbitLv + 1) / 2));
       const orbitR = 68 + Math.min(22, (orbitLv - 1) * 3);
       ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.14)';
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.16)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(this.playerX, this.playerY, orbitR, 0, Math.PI * 2);
@@ -2669,9 +2757,9 @@ export class QuestArenaEngine {
         for (let seg = segCount; seg >= 1; seg--) {
           const aStart = ang - seg * 0.11;
           const aEnd = aStart + 0.12;
-          ctx.strokeStyle = seg <= 2 ? 'rgba(253, 224, 71, 0.45)' : 'rgba(56, 189, 248, 0.30)';
-          ctx.globalAlpha = (1 - seg / (segCount + 1)) * 0.6;
-          ctx.lineWidth = Math.max(3, (segCount + 1 - seg) * 1.45);
+          ctx.strokeStyle = seg <= 2 ? 'rgba(253, 224, 71, 0.50)' : 'rgba(56, 189, 248, 0.32)';
+          ctx.globalAlpha = (1 - seg / (segCount + 1)) * 0.65;
+          ctx.lineWidth = Math.max(2.5, (segCount + 1 - seg) * 1.35);
           ctx.beginPath();
           ctx.arc(this.playerX, this.playerY, orbitR, aStart, aEnd);
           ctx.stroke();
@@ -2679,23 +2767,32 @@ export class QuestArenaEngine {
         ctx.globalAlpha = 1;
         const bx = this.playerX + Math.cos(ang) * orbitR;
         const by = this.playerY + Math.sin(ang) * orbitR;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
-        ctx.beginPath();
-        ctx.arc(bx, by, 12.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang + Math.PI / 2);
+        // Outer aura blade silhouette
+        ctx.globalAlpha = 0.28;
         ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+        this.tracePoly(ctx, BLADE_OUTER_PTS, 1.24);
         ctx.fill();
+        // Main chamfered wing-blade + crisp bevel highlight
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#38bdf8';
+        this.tracePoly(ctx, BLADE_OUTER_PTS, 1);
+        ctx.fill();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        // Inner starlight crystal core
         ctx.fillStyle = '#fef9c3';
-        ctx.beginPath();
-        ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+        this.tracePoly(ctx, BLADE_CORE_PTS, 1);
         ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
     }
 
-    // 7. Rounded Slash Arcs, Capsule Beams, Soft Lightning & Rings (Zero-Gradient + Culled)
+    // 7. Crisp Geometric Slash Arcs, Prism Beams, Angular Lightning & Octagonal Rune Rings (Zero-Gradient + Culled)
     for (let i = 0; i < this.effects.length; i++) {
       const ef = this.effects[i];
       if (ef.x + ef.radius < viewMinX || ef.x - ef.radius > viewMaxX || ef.y + ef.radius < viewMinY || ef.y - ef.radius > viewMaxY) {
@@ -2703,67 +2800,131 @@ export class QuestArenaEngine {
       }
       const alpha = Math.max(0, ef.life / ef.maxLife);
       ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
       if (useAdditive) ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = alpha;
       if (ef.kind === 'slash' && ef.angle !== undefined) {
         ctx.strokeStyle = ef.color;
-        ctx.lineWidth = 10 * alpha + 3;
+        ctx.lineWidth = 9 * alpha + 3;
         ctx.beginPath();
-        ctx.arc(ef.x, ef.y, ef.radius, ef.angle - 0.8, ef.angle + 0.8);
+        ctx.arc(ef.x, ef.y, ef.radius, ef.angle - 0.85, ef.angle + 0.85);
         ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3 * alpha + 1;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, ef.radius * 0.88, ef.angle - 0.72, ef.angle + 0.78);
+        ctx.stroke();
+
+        const leadAng = ef.angle + 0.78;
+        const sx = ef.x + Math.cos(leadAng) * ef.radius;
+        const sy = ef.y + Math.sin(leadAng) * ef.radius;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(leadAng + Math.PI / 2);
+        ctx.fillStyle = '#ffffff';
+        this.tracePoly(ctx, SLASH_SPARK_PTS, 0.7 + alpha * 0.5);
+        ctx.fill();
+        ctx.restore();
       } else if (ef.kind === 'beam' && ef.angle !== undefined) {
+        const len = Math.max(24, ef.radius - 6);
+        const hw = Math.max(4, 13 * alpha);
+        const hwCore = Math.max(1.8, hw * 0.42);
         ctx.translate(ef.x, ef.y);
         ctx.rotate(ef.angle);
-        ctx.globalAlpha = alpha * 0.45;
-        ctx.strokeStyle = ef.color;
-        ctx.lineWidth = Math.max(6, 26 * alpha);
+
+        ctx.globalAlpha = alpha * 0.52;
+        ctx.fillStyle = ef.color;
         ctx.beginPath();
-        ctx.moveTo(8, 0);
-        ctx.lineTo(Math.max(12, ef.radius - 8), 0);
-        ctx.stroke();
-        ctx.globalAlpha = alpha * 0.88;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(3, 10 * alpha);
+        ctx.moveTo(8, -hw * 0.55);
+        ctx.lineTo(14, -hw);
+        ctx.lineTo(len - 6, -hw);
+        ctx.lineTo(len, -hw * 0.45);
+        ctx.lineTo(len, hw * 0.45);
+        ctx.lineTo(len - 6, hw);
+        ctx.lineTo(14, hw);
+        ctx.lineTo(8, hw * 0.55);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.moveTo(8, 0);
-        ctx.lineTo(Math.max(12, ef.radius * 0.88), 0);
-        ctx.stroke();
-      } else if (ef.kind === 'lightning' && ef.points && ef.points.length > 1) {
-        ctx.strokeStyle = '#93c5fd';
-        ctx.lineWidth = 4.5;
-        ctx.beginPath();
-        ctx.moveTo(ef.points[0].x, ef.points[0].y);
-        for (let k = 1; k < ef.points.length; k++) {
-          const midX = (ef.points[k - 1].x + ef.points[k].x) / 2 + (Math.random() - 0.5) * 8;
-          const midY = (ef.points[k - 1].y + ef.points[k].y) / 2 + (Math.random() - 0.5) * 8;
-          ctx.lineTo(midX, midY);
-          ctx.lineTo(ef.points[k].x, ef.points[k].y);
+        ctx.moveTo(10, -hwCore * 0.5);
+        ctx.lineTo(14, -hwCore);
+        ctx.lineTo(len * 0.92 - 4, -hwCore);
+        ctx.lineTo(len * 0.92, 0);
+        ctx.lineTo(len * 0.92 - 4, hwCore);
+        ctx.lineTo(14, hwCore);
+        ctx.lineTo(10, hwCore * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2;
+        for (let c = 0; c < 3; c++) {
+          const cx = 18 + (len - 24) * ((c + 1) / 3.4);
+          ctx.beginPath();
+          ctx.moveTo(cx - 6, -hw * 0.85);
+          ctx.lineTo(cx + 2, 0);
+          ctx.lineTo(cx - 6, hw * 0.85);
+          ctx.stroke();
         }
+      } else if (ef.kind === 'lightning' && ef.points && ef.points.length > 1) {
+        const traceBolt = () => {
+          ctx.beginPath();
+          ctx.moveTo(ef.points![0].x, ef.points![0].y);
+          for (let k = 1; k < ef.points!.length; k++) {
+            const jit = Math.sin(k * 7.3 + this.elapsedSec * 42) * 13;
+            const perp = Math.cos(k * 5.1 + this.elapsedSec * 37) * 13;
+            const midX = (ef.points![k - 1].x + ef.points![k].x) * 0.5 + jit;
+            const midY = (ef.points![k - 1].y + ef.points![k].y) * 0.5 + perp;
+            ctx.lineTo(midX, midY);
+            ctx.lineTo(ef.points![k].x, ef.points![k].y);
+          }
+        };
+        ctx.globalAlpha = alpha * 0.48;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 7;
+        traceBolt();
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#f0f9ff';
+        ctx.lineWidth = 2.6;
+        traceBolt();
         ctx.stroke();
       } else {
         const rCur = ef.radius * (1.1 - alpha * 0.25);
         const rStamp = this.getGlowStamp(ef.color, 0.24);
         if (rStamp) ctx.drawImage(rStamp, ef.x - rCur, ef.y - rCur, rCur * 2, rCur * 2);
+
+        const spin = this.elapsedSec * 2.2;
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.rotate(spin);
         ctx.strokeStyle = ef.color;
-        ctx.lineWidth = 3.5;
-        for (let s = 0; s < 6; s++) {
-          const a0 = this.elapsedSec * 2.2 + (s * Math.PI * 2) / 6;
+        ctx.lineWidth = 3.2;
+        for (let s = 0; s < 8; s++) {
+          const a0 = (s * Math.PI * 2) / 8;
+          const a1 = a0 + Math.PI / 6.5;
           ctx.beginPath();
-          ctx.arc(ef.x, ef.y, rCur, a0, a0 + Math.PI / 4.5);
+          ctx.moveTo(Math.cos(a0) * rCur, Math.sin(a0) * rCur);
+          ctx.lineTo(Math.cos(a1) * rCur, Math.sin(a1) * rCur);
           ctx.stroke();
         }
+        ctx.rotate(-spin * 1.6);
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(ef.x, ef.y, rCur * 0.72, 0, Math.PI * 2);
+        this.traceRegularPoly(ctx, 8, rCur * 0.72, 0);
         ctx.stroke();
+        ctx.restore();
       }
       ctx.restore();
     }
 
-    // 8. Blunt & Rounded Energy Orb / Capsule Projectiles (Zero-Gradient + Culled)
+    // 8. Faceted Beveled Projectiles: Wing-Chevrons, Blazing Hex-Comets & Rotating Ruby Crystals (Zero-Gradient + Culled)
     for (let i = 0; i < this.projectiles.length; i++) {
       const p = this.projectiles[i];
       if (p.x < viewMinX || p.x > viewMaxX || p.y < viewMinY || p.y > viewMaxY) continue;
@@ -2774,75 +2935,83 @@ export class QuestArenaEngine {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(ang);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
       if (useAdditive) ctx.globalCompositeOperation = 'lighter';
 
       if (shape === 'arrow') {
         ctx.globalAlpha = 0.55;
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 5.5 * scale;
+        ctx.lineWidth = 3.2 * scale;
         ctx.beginPath();
-        ctx.moveTo(-16 * scale, 0);
-        ctx.lineTo(2 * scale, 0);
+        ctx.moveTo(-18 * scale, 0);
+        ctx.lineTo(-6 * scale, 0);
         ctx.stroke();
+
         ctx.globalAlpha = 1;
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(4 * scale, 0, 6 * scale, 0, Math.PI * 2);
+        this.tracePoly(ctx, ARROW_PTS, scale);
         ctx.fill();
-        ctx.fillStyle = '#ecfdf5';
+
+        ctx.strokeStyle = '#ecfdf5';
+        ctx.lineWidth = 2.4 * scale;
         ctx.beginPath();
-        ctx.arc(5 * scale, 0, 2.8 * scale, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (shape === 'flame') {
-        ctx.globalAlpha = 0.5;
-        ctx.strokeStyle = '#fb923c';
-        ctx.lineWidth = 9 * scale;
-        ctx.beginPath();
-        ctx.moveTo(-14 * scale, 0);
-        ctx.lineTo(2 * scale, 0);
+        ctx.moveTo(-5 * scale, 0);
+        ctx.lineTo(9 * scale, 0);
         ctx.stroke();
+      } else if (shape === 'flame') {
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2.6 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-19 * scale, -3.8 * scale);
+        ctx.lineTo(-7 * scale, -2.2 * scale);
+        ctx.moveTo(-19 * scale, 3.8 * scale);
+        ctx.lineTo(-7 * scale, 2.2 * scale);
+        ctx.stroke();
+
         ctx.globalAlpha = 1;
         ctx.fillStyle = '#ea580c';
-        ctx.beginPath();
-        ctx.arc(2 * scale, 0, 8.2 * scale, 0, Math.PI * 2);
+        this.tracePoly(ctx, FLAME_OUTER_PTS, scale);
         ctx.fill();
+
         ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(3 * scale, 0, 4.4 * scale, 0, Math.PI * 2);
+        this.tracePoly(ctx, FLAME_CORE_PTS, scale);
         ctx.fill();
       } else if (shape === 'boss_shard') {
+        ctx.rotate(this.elapsedSec * 5);
         ctx.globalAlpha = 0.45;
         ctx.fillStyle = '#be123c';
-        ctx.beginPath();
-        ctx.arc(0, 0, 10.2 * scale, 0, Math.PI * 2);
+        this.traceRegularPoly(ctx, 6, 10 * scale, 0);
         ctx.fill();
+
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#e11d48';
-        ctx.beginPath();
-        ctx.arc(0, 0, 7.6 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = '#f43f5e';
+        this.traceRegularPoly(ctx, 6, 7.6 * scale, 0);
         ctx.fill();
-        ctx.fillStyle = '#fda4af';
-        ctx.beginPath();
-        ctx.arc(0, 0, 3.6 * scale, 0, Math.PI * 2);
+        ctx.strokeStyle = '#fda4af';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffe4e6';
+        this.traceRegularPoly(ctx, 6, 3.6 * scale, Math.PI / 6);
         ctx.fill();
       } else {
-        ctx.globalAlpha = 0.5;
+        ctx.globalAlpha = 0.52;
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 7 * scale;
+        ctx.lineWidth = 3.5 * scale;
         ctx.beginPath();
-        ctx.moveTo(-12 * scale, 0);
-        ctx.lineTo(4 * scale, 0);
+        ctx.moveTo(-15 * scale, 0);
+        ctx.lineTo(-5 * scale, 0);
         ctx.stroke();
+
         ctx.globalAlpha = 1;
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(4 * scale, 0, 6.2 * scale, 0, Math.PI * 2);
+        this.tracePoly(ctx, LANCE_PTS, scale);
         ctx.fill();
+
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(4.5 * scale, 0, 2.8 * scale, 0, Math.PI * 2);
+        this.tracePoly(ctx, LANCE_CORE_PTS, scale);
         ctx.fill();
       }
       ctx.restore();

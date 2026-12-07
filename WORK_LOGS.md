@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-07 09:38 KST] [SNSHero 퀘스트 타워모드(아레나) 베벨·다면체 기반 스킬·투사체 디자인 리뉴얼]
+- **작업 내용**:
+  1. **첨탑공포증 완화(과도한 침첨 배제) + 각진 멋을 살린 베벨·다면체 스킬 VFX 재설계 (`src/quest/arenaEngine.ts`)**:
+     - 기존 둥글기만 하던 구체/캡슐 표현을 **넓은 둔각·직각 중심의 챔퍼드(베벨) 다면체 및 세련된 윙-쉐입**으로 전면 업그레이드하고, Zero-GC(`BLADE_OUTER_PTS`, `BLADE_CORE_PTS`, `ARROW_PTS`, `FLAME_OUTER_PTS`, `FLAME_CORE_PTS`, `LANCE_PTS`, `LANCE_CORE_PTS`, `SLASH_SPARK_PTS` 정적 정점 테이블 + `tracePoly`, `traceRegularPoly` 헬퍼)로 프레임 할당 없이 구현.
+     - **회전 성광 검기(`skill_star_slash`)**: 둥근 구체 3중 원 대신 궤도 접선 방향으로 정렬된 챔퍼드 윙-블레이드 실루엣(`#38bdf8` 외곽 베벨 + `#e0f2fe` 테두리 + `#fef9c3` 다면체 코어) 적용.
+     - **이펙트(`slash`, `beam`, `lightning`, `ring`)**: `butt`·`bevel` 조인 기반 이중 호+선단 마름모 스파크(`slash`), 3단 쉐브론 브래킷이 흐르는 프리즘 육각 빔(`beam`), 외곽 `#38bdf8` 글로우+내곽 `#f0f9ff`가 100% 정렬된 지그재그 전격(`lightning`), 회전하는 8각 룬-버스트(`ring`)로 개선.
+     - **투사체(`arrow`, `flame`, `boss_shard`, `lance`)**: 베벨 윙-쉐브론(`arrow`), 쌍갈래 잔영 불꽃과 육각 화염 혜성(`flame`), 회전하는 3중 6각 루비 결정체(`boss_shard`), 베벨 에너지 쉐브론 랜스(`lance`)로 통일감 있게 리뉴얼.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 격리 확인 (`grep -rn "tower-assets\|src/tower\|tower\.html" src/quest/`): `TOWER_ISOLATION_OK` (`0`건).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): 아레나 보스전 실행(`skipToBoss` + 2초 교전) 결과 `emaFrameMs=8.34ms`, `perfTier=high`, `mobCount=21/20`, 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-07 08:37 KST] [SNSHero 퀘스트 타워모드(아레나) 보스 등장·클리어 단발 감쇠 카메라 쉐이크 추가]
 - **작업 내용**:
   1. **마일스톤(보스 등장 · 보스/타워 클리어) 단발 감쇠 쉐이크 구현 (`src/quest/arenaEngine.ts`)**:
