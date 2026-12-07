@@ -3836,3 +3836,21 @@
   - `/tower` import 격리 검사: `0`건.
   - `npx tsc --noEmit && npm run build`: 에러 없이 통과.
   - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 20종 SVG HTTP 200·세이브 마이그레이션 확인, `xpToNext: 160`/`arenaXpToNext: 135`, EP 1 보스 HP `1,459`, 필드 축복 팝업 `choiceModalCount: 0`, 우측 `/slot` 레버 클릭→일시정지→3×3 슬롯→10초 쿨타임 및 3대 필살기·공격력 버프 정상 동작, 콘솔·페이지 에러 `0`건.
+
+---
+## [2026-12-07 15:13 KST] Phase 2 — 엘윈 마을 오락실 3종·보상 메일함(구글 시트 연동)·`/admin` 관리자 콘솔 구현 완료
+- **구현 내역**:
+  1. **엘윈 마을 오락실 & 미니게임 3종** ([src/quest/components/ElwinArcadeModal.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/ElwinArcadeModal.tsx)):
+     - **슬롯 연습기**: 타워모드 3×3 심볼 구성, 골드 베팅(`50G/100G/500G`) 및 배당 보상 지급.
+     - **라스트 워: 서바이벌 스타일 슈터**: **카단 / 실리아** 영웅 선택, 버프/감점 게이트 통과 및 게임 등장 적(약탈자/경비병/심연기사/보스) 격파, 골드 보상 연동.
+     - **리니지 슬라임 경주**: 5레인 슬라임 배당 베팅 및 실시간 경주 애니메이션, 우승 배당 골드 지급.
+  2. **보상 메일함 & 구글 시트 구독 연동** ([src/quest/mailboxStore.ts](file:///Users/dayyoung/project/snshero/src/quest/mailboxStore.ts), [src/quest/components/ElwinMailboxModal.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/ElwinMailboxModal.tsx)):
+     - 보상메일 확인·개별/일괄 수령 및 골드/물약 지급.
+     - 이메일 받기 & 브라우저 푸시 토큰 허용 시 로컬 구독자 저장소 및 Google Apps Script 웹훅 연동(Ready-to-use `Code.gs` 템플릿 포함).
+  3. **`/admin` 관리자 조회·전체 발송 콘솔** ([admin.html](file:///Users/dayyoung/project/snshero/admin.html), [src/admin/main.tsx](file:///Users/dayyoung/project/snshero/src/admin/main.tsx), [src/admin/AdminApp.tsx](file:///Users/dayyoung/project/snshero/src/admin/AdminApp.tsx), [vite.config.ts](file:///Users/dayyoung/project/snshero/vite.config.ts)):
+     - 등록된 사용자 이메일·푸시 토큰 조회·검색·CSV 내보내기 및 구글 시트 웹훅 설정/동기화.
+     - 전체 보상메일·구글 시트 이메일·브라우저 푸시 알림 일괄 발송 및 `/quest` 메일함 실시간 수신 연동.
+  4. **엘윈 마을 시설 및 HUD 연동** ([src/quest/types.ts](file:///Users/dayyoung/project/snshero/src/quest/types.ts), [src/quest/elwinHubData.ts](file:///Users/dayyoung/project/snshero/src/quest/elwinHubData.ts), [src/quest/engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts), [src/quest/QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx)): `arcade`, `mailbox` 시설 배치 및 메뉴 원탭 진입 추가.
+- **검증**:
+  - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit && npm run build` (`dist/admin.html` 포함) 에러 없이 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 오락실 3종, 메일함 보상 수령(+550G), 이메일·푸시 토큰 등록 → `/admin` 테이블 조회·전체 발송(+250G) → `/quest` 메일함 수신·수령(`goldFinal: 1450`), 콘솔/페이지 에러 `0`건.

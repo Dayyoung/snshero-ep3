@@ -4086,6 +4086,24 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  public adjustGold(delta: number, toastMsg?: string): number {
+    const next = Math.max(0, Math.floor((this.save.gold || 0) + delta));
+    this.save.gold = next;
+    if (toastMsg) {
+      this.showToast(toastMsg);
+    }
+    this.persistSave(true);
+    this.emitHud();
+    return next;
+  }
+
+  public addPotions(hpCount: number, mpCount: number): void {
+    this.save.hpPotions = Math.max(0, (this.save.hpPotions || 0) + Math.floor(hpCount));
+    this.save.mpPotions = Math.max(0, (this.save.mpPotions || 0) + Math.floor(mpCount));
+    this.persistSave(true);
+    this.emitHud();
+  }
+
   public unlockElwinHubForTest(): void {
     if (!this.save.clearedStages.includes(1)) this.save.clearedStages.push(1);
     this.save.highestUnlockedStage = Math.max(2, this.save.highestUnlockedStage);

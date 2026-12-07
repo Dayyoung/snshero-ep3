@@ -78,7 +78,9 @@ export type ElwinFacilityId =
   | 'shop'
   | 'tavern'
   | 'infinite_tower'
-  | 'ranking_tower';
+  | 'ranking_tower'
+  | 'arcade'
+  | 'mailbox';
 
 export type TavernNpcAction = 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
 

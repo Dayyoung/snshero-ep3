@@ -3,8 +3,10 @@ import {
   Award,
   BookOpen,
   Bot,
+  Gamepad2,
   Heart,
   Info,
+  Mail,
   Menu,
   Package,
   RotateCcw,
@@ -20,7 +22,9 @@ import {
 import { type LoadedQuestAssets, loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import type { ArenaResultPayload } from './arenaEngine';
+import { ElwinArcadeModal } from './components/ElwinArcadeModal';
 import { ElwinFacilityModal } from './components/ElwinFacilityModals';
+import { ElwinMailboxModal } from './components/ElwinMailboxModal';
 import { FloatingJoystick } from './components/FloatingJoystick';
 import { InventoryModal } from './components/InventoryModal';
 import { LiveChatPanel } from './components/LiveChatPanel';
@@ -47,11 +51,12 @@ import type { TavernNpcDef } from './elwinHubData';
 import { BrowserQuestEngine } from './engine';
 import { ITEM_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
+import { getUnclaimedMailCount } from './mailboxStore';
 import { getTimeOfDayLighting, getWeatherMeta } from './openWorldData';
 import { getArenaConfigForEpisode, getFieldSkirmishArenaConfig, getInfiniteTowerConfig } from './rpgData';
 import { clearQuestSave, loadQuestSave, loadQuestSettings, writeQuestSettings } from './storage';
 import { PORTRAITS, STORY_RELICS } from './storyCampaign';
-import type { ArenaLaunchRequest, HudSnapshot, MobKind, QuestLang, TimeOfDayPhase, VehicleKind, WeatherKind } from './types';
+import type { ArenaLaunchRequest, ElwinFacilityId, HudSnapshot, MobKind, QuestLang, TimeOfDayPhase, VehicleKind, WeatherKind } from './types';
 
 const QUEST_BACKDROP = "bg-[#201b2a] bg-[url('/quest-assets/webtoon/ui/title-backdrop.webp')] bg-cover bg-center bg-no-repeat";
 
@@ -166,7 +171,7 @@ export const QuestApp: React.FC = () => {
           triggerNpcDialog: () => engine.triggerNpcDialogForTest(),
           clearCurrentStage: () => engine.clearCurrentStageForTest(),
           defeatBoss: () => engine.defeatCurrentBossForTest(),
-          openFacility: (id: 'bank' | 'armory' | 'altar' | 'shop' | 'tavern' | 'infinite_tower' | 'ranking_tower') =>
+          openFacility: (id: ElwinFacilityId) =>
             engine.openFacility(id),
           enterElwinHub: () => {
             engine.unlockElwinHubForTest();
@@ -940,6 +945,37 @@ export const QuestApp: React.FC = () => {
                   <Trophy className="h-4 w-4" />
                   <span>{lang === 'ko' ? '실시간 랭킹탑' : 'Live Ranking Tower'}</span>
                 </button>
+                <button
+                  type="button"
+                  data-testid="menu-arcade-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    engineRef.current?.openFacility('arcade');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 border border-pink-500/50 bg-[#231624] px-3 text-xs font-bold text-pink-200 hover:bg-[#311d32]"
+                >
+                  <Gamepad2 className="h-4 w-4" />
+                  <span>{lang === 'ko' ? '마을 오락실 (미니게임 3종)' : 'Elwin Arcade (3 Games)'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="menu-mailbox-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    engineRef.current?.openFacility('mailbox');
+                  }}
+                  className="flex min-h-[44px] items-center justify-between border border-sky-500/50 bg-[#141e2c] px-3 text-xs font-bold text-sky-200 hover:bg-[#1a283b]"
+                >
+                  <span className="flex items-center gap-2">
+                    <Mail className="h-4 w-4" />
+                    <span>{lang === 'ko' ? '마을 메일함' : 'Reward Mailbox'}</span>
+                  </span>
+                  {getUnclaimedMailCount() > 0 && (
+                    <span className="rounded-sm bg-sky-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+                      {getUnclaimedMailCount()}
+                    </span>
+                  )}
+                </button>
                 {hud.worldMode === 'tavern_interior' && (
                   <button
                     type="button"
@@ -1347,21 +1383,46 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {hud && hud.pendingFacilityModal && hud.pendingFacilityModal !== 'tavern' && (
-        <ElwinFacilityModal
-          facility={hud.pendingFacilityModal}
+      {hud &&
+        hud.pendingFacilityModal &&
+        hud.pendingFacilityModal !== 'tavern' &&
+        hud.pendingFacilityModal !== 'arcade' &&
+        hud.pendingFacilityModal !== 'mailbox' && (
+          <ElwinFacilityModal
+            facility={hud.pendingFacilityModal}
+            lang={lang}
+            hud={hud}
+            onClose={() => engineRef.current?.clearPendingFacilityModal()}
+            onDepositGold={(amt) => engineRef.current?.depositBankGold(amt)}
+            onWithdrawGold={(amt) => engineRef.current?.withdrawBankGold(amt)}
+            onSelectHero={(hId) => engineRef.current?.setSelectedHero(hId)}
+            onUpgradeTrait={(tId) => engineRef.current?.upgradeHeroTrait(tId)}
+            onUpgradeAltar={(aId) => engineRef.current?.upgradeAltar(aId)}
+            onBuyShopItem={(item, price) => engineRef.current?.buyShopItem(item, price)}
+            onBuyPotion={(kind, qty) => engineRef.current?.buyPotion(kind, qty)}
+            onSellItem={(uid) => engineRef.current?.sellInventoryItem(uid)}
+            onLaunchInfiniteTower={(floor) => engineRef.current?.launchInfiniteTower(floor)}
+          />
+        )}
+
+      {hud && hud.pendingFacilityModal === 'arcade' && (
+        <ElwinArcadeModal
+          lang={lang}
+          gold={hud.gold}
+          onClose={() => engineRef.current?.clearPendingFacilityModal()}
+          onAdjustGold={(delta, msg) => engineRef.current?.adjustGold(delta, msg) ?? hud.gold}
+        />
+      )}
+
+      {hud && hud.pendingFacilityModal === 'mailbox' && (
+        <ElwinMailboxModal
           lang={lang}
           hud={hud}
           onClose={() => engineRef.current?.clearPendingFacilityModal()}
-          onDepositGold={(amt) => engineRef.current?.depositBankGold(amt)}
-          onWithdrawGold={(amt) => engineRef.current?.withdrawBankGold(amt)}
-          onSelectHero={(hId) => engineRef.current?.setSelectedHero(hId)}
-          onUpgradeTrait={(tId) => engineRef.current?.upgradeHeroTrait(tId)}
-          onUpgradeAltar={(aId) => engineRef.current?.upgradeAltar(aId)}
-          onBuyShopItem={(item, price) => engineRef.current?.buyShopItem(item, price)}
-          onBuyPotion={(kind, qty) => engineRef.current?.buyPotion(kind, qty)}
-          onSellItem={(uid) => engineRef.current?.sellInventoryItem(uid)}
-          onLaunchInfiniteTower={(floor) => engineRef.current?.launchInfiniteTower(floor)}
+          onClaimRewards={(g, hpPots, mpPots, msg) => {
+            if (g > 0) engineRef.current?.adjustGold(g, msg);
+            if (hpPots > 0 || mpPots > 0) engineRef.current?.addPotions(hpPots, mpPots);
+          }}
         />
       )}
 
