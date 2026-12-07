@@ -3992,3 +3992,13 @@
 - **채널 메인 홈 탭 노출 & 검증**:
   - YouTube Studio 맞춤설정(`/editing/hometab`)에 `Shorts 동영상` 캐러셀 및 `여러 재생목록: 눈히어로 SNSHero 공식 OST 앨범 & 쇼츠 플레이리스트` 섹션(`PLfSr_CChNqK4` + `PLA3yDL7QwvEw`)을 추가·게시하고 `https://www.youtube.com/@snshero` 라이브 채널 홈 화면에서 정상 렌더링 실측 확인 완료.
   - [docs/ost-album/README.md](file:///Users/dayyoung/project/snshero/docs/ost-album/README.md)에 쇼츠 커버/플레이리스트/10곡 쇼츠 링크 일체 반영 완료.
+
+## 2026-12-07 18:00 (KST) — `/quest` 불량·미적용 캐릭터/몬스터 스프라이트 시트 16종 전수 재생성 (71/71 AI 4×2 완료)
+- **전수 감사 결과**: 전체 71종(`public/quest-assets/webtoon/sheets/*.webp`) 중 상하 절단 불량 1종(`portrait_leviathan`) 및 정지 이미지 기울이기/이동 합성(`aiForged: false`) 15종(`desertnpc`, `forestnpc`, `lavanpc`, `nyan`, `octocat`, `portrait_aila`, `portrait_eliana`, `portrait_morgana`, `portrait_rondol`, `portrait_titania`, `portrait_walker`, `portrait_zephyr`, `rick`, `scientist`, `villager`) 식별.
+- **전수 재생성 및 가공**:
+  - 16종 전원의 4×2(걷기 4컷 · 대기 2컷 · 공격 2컷, 우측 지향 풀바디) 웹툰 스프라이트 시트를 신규 생성해 `scripts/quest_actor_originals/sheets_raw/*.png`에 배치.
+  - `python3 scripts/forge_webtoon_sprites.py` 실행으로 크로마키 배경 제거·4×2 256×256 정렬·발 기준선 통일 및 `public/quest-assets/webtoon/sheets-meta.json` 갱신 (`71/71 aiForged: true`, `0 tear-free whole-body`).
+  - 전체 71종 경계 절단·수평 분리·그린 잔여물 자동 검사 통과 및 `portrait_zephyr` 미세 그리드 잔선 제거 후 16종 콘택트 시트 시각 검수 완료.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공 (`dist/quest-assets/webtoon/` 동기화).
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 71종 전체 `1024×512` 정상 로드(`aiForged: 71/71`, `broken: 0`), 데스크톱(`1280×800`)·모바일(`390×844`) 한/영(`ko`/`en`) 가로 스크롤 없음, 콘솔·페이지 에러 0건.
