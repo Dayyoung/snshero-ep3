@@ -3917,3 +3917,27 @@
   - `dist/quest-assets/ost/`: 신규 MP3 2곡 직접 복사 동기화 및 SHA-256 체크섬 일치 확인.
 - **검증**:
   - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit` 통과 (종료 코드 0). (`vite build`는 별도 진행 중인 외부 WIP 파일 `quest-slot.html` → `/src/quest/standalone/slotEntry.tsx` 누락으로 제외)
+
+---
+## [2026-12-07 16:45 KST] `/quest` 오토모드 정지 버그 수정 · 독립 URL 5종 페이지 분리 · 도서관 실물 책 뷰어 · 미니게임 3종 상용 전면 재개발
+- **의도서 기준**: `docs/intent/quest_standalone_pages_and_minigames_overhaul.md`
+- **주요 구현 내역**:
+  1. **오토모드 중지 즉시 완전 정지 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - `stopAllAutoMovement()` 신설로 `autoPlay=false` 시 `player.path`, `player.targetId`, `followAllyId`, 예약 타깃(`pendingLoot/Chest/Npc/FacilityTargetId`), `tapMarker`, `joystickVec`, `animState`를 즉시 초기화.
+     - `QuestApp.tsx`의 `toggleAutoPlay`에서 `autoPlayRef` 및 `engineRef.current.setAutoPlay(next)`를 동기 호출해 RAF 스냅샷 경합으로 오토모드가 재활성화되던 원인 제거.
+  2. **5종 독립 전체화면 URL 페이지 분리 & `/quest` 상태 복귀 연동**:
+     - 신규 엔트리: `quest-library.html` (`/quest/library`), `quest-cinema.html` (`/quest/cinema`), `quest-slot.html` (`/quest/slot`), `quest-lastwar.html` (`/quest/lastwar`), `quest-slime-race.html` (`/quest/slime-race`).
+     - `vite.config.ts` (`MPA_REWRITES`, `rollupOptions.input`) 및 `scripts/post-build.js`(`dist/quest/<slug>/index.html` 미러링 + `404.html` 라우팅) 반영으로 Vite 로컬·GitHub Pages 정적 배포 404 원천 차단.
+     - `src/quest/standaloneBridge.ts`를 통해 진입 전 좌표·`worldMode`·골드를 보존하고, 각 독립 페이지 닫기(`✕`) 클릭 시 `/quest`의 직전 위치·골드로 즉시 복원(단독 URL 진입도 완전 지원).
+  3. **도서관 실물 양장본 책 뷰어 개편 (`src/quest/standalone/QuestLibraryPage.tsx`)**:
+     - 가죽/금박 하드커버, 중앙 책등 음영, 좌우 종이 겹 두께, 실크 책갈피를 갖춘 실물 책 레이아웃 구현.
+     - 좌/우 명시적 이동 버튼 클릭 시 3D 책장 넘김(`rotateY`) 애니메이션 + 효과음(`arcadeAudio.playPageFlip`) 적용.
+     - 책 좌/우 본문 영역 클릭 시 페이지 전환 없이 클릭한 해당 페이지만 단독 확대 뷰(`library-single-page-zoom`)로 표시.
+  4. **미니게임 3종 커스텀 리소스(25종 WebP) 생성 & 상용 아케이드 전면 재개발**:
+     - `public/quest-assets/minigames/{slot,lastwar,slime}/`에 총 25종 커스텀 고화질 WebP 배경·심볼 메달·투명 스프라이트 구축.
+     - **슬롯 (`/quest/slot`, `QuestSlotPage.tsx`)**: 5릴×3행 물리 드럼 스트립(관성 가속·모션블러·순차 감속·탄성 착지), 9페이라인 SVG 하이라이트, 티징 슬로우다운, 피버 프리스핀(2×), 메가 잭팟 3D 코인 폭포.
+     - **라스트 워 (`/quest/lastwar`, `QuestLastWarPage.tsx`)**: 2.5D 원근 도로, 사격 강화 수학 게이트(+/×/-), 폭발 배럴·무기 진화 상자(권총→샷건→미니건→플라즈마 로켓), 5단계 스테이지 & 거대 타이탄 보스전.
+     - **슬라임 경주 (`/quest/slime-race`, `QuestSlimeRacePage.tsx`)**: 3대 서킷(초원/빙원/화산), 5종 커스텀 슬라임 스탯/컨디션/배당/고유스킬, 부스트·장애물 기믹, 선두/내 픽 추적 카메라, 막판 포토피니시 슬로우모션.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공 (`dist/quest/{library,cinema,slot,lastwar,slime-race}/index.html` 생성 확인).
+  - Playwright E2E 매트릭스 (`desktop-ko 1280×800` + `mobile-en 390×844`) 전 항목 통과, 콘솔·페이지 에러 `0`건, 가로 스크롤 `0`건, 깨진 이미지 `0`건 및 스크린샷 시각 검수 완료.

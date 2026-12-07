@@ -82,6 +82,17 @@ for (const page of ['game', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 
   }
 }
 
+// 4b. Mirror /quest-<slug>.html -> /quest/<slug>/index.html for clean GitHub Pages URLs
+for (const slug of ['library', 'cinema', 'slot', 'lastwar', 'slime-race']) {
+  const htmlPath = path.join(distDir, `quest-${slug}.html`);
+  if (!fs.existsSync(htmlPath)) continue;
+  const fixed = ensureAbsoluteAssetPaths(fs.readFileSync(htmlPath, 'utf8'));
+  fs.writeFileSync(htmlPath, fixed, 'utf8');
+  const subDir = path.join(distDir, 'quest', slug);
+  fs.mkdirSync(subDir, { recursive: true });
+  fs.writeFileSync(path.join(subDir, 'index.html'), fixed, 'utf8');
+}
+
 // 5. Static /mcp discovery fallback for GitHub Pages (on Vite/Node servers, mcp-arena-server-plugin handles live JSON-RPC)
 const mcpDir = path.join(distDir, 'mcp');
 fs.mkdirSync(mcpDir, { recursive: true });
@@ -158,6 +169,12 @@ fs.writeFileSync(
         '/novel': '/book',
         '/webtoon': '/webtoon',
         '/game': '/game',
+        '/quest': '/quest',
+        '/quest/library': '/quest/library/',
+        '/quest/cinema': '/quest/cinema/',
+        '/quest/slot': '/quest/slot/',
+        '/quest/lastwar': '/quest/lastwar/',
+        '/quest/slime-race': '/quest/slime-race/',
         '/community': '/community',
         '/license': '/license',
         '/privacy': '/license'

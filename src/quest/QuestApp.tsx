@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -24,17 +24,15 @@ import {
 import { type LoadedQuestAssets, loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import type { ArenaResultPayload } from './arenaEngine';
-import { ElwinArcadeModal } from './components/ElwinArcadeModal';
 import { ElwinFacilityModal } from './components/ElwinFacilityModals';
 import { ElwinMailboxModal } from './components/ElwinMailboxModal';
 import { OstAlbumModal } from './components/OstAlbumModal';
-
-const ElwinLibrary3DModal = lazy(() =>
-  import('./components/ElwinLibrary3DModal').then((m) => ({ default: m.ElwinLibrary3DModal })),
-);
-const ElwinCinema3DModal = lazy(() =>
-  import('./components/ElwinCinema3DModal').then((m) => ({ default: m.ElwinCinema3DModal })),
-);
+import {
+  consumeQuestReturnSnapshot,
+  navigateToStandalone,
+  saveQuestReturnSnapshot,
+  type QuestStandaloneSlug,
+} from './standaloneBridge';
 import { FloatingJoystick } from './components/FloatingJoystick';
 import { InventoryModal } from './components/InventoryModal';
 import { LiveChatPanel } from './components/LiveChatPanel';
@@ -80,6 +78,8 @@ export const QuestApp: React.FC = () => {
   const [lang, setLang] = useState<QuestLang>(() => detectInitialQuestLang(savedSettings.lang));
   const [muted, setMuted] = useState<boolean>(() => Boolean(savedSettings.muted));
   const [autoPlay, setAutoPlay] = useState<boolean>(() => Boolean(savedSettings.autoPlay));
+  const autoPlayRef = useRef<boolean>(autoPlay);
+  autoPlayRef.current = autoPlay;
   const [loadPct, setLoadPct] = useState<number>(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
@@ -137,9 +137,12 @@ export const QuestApp: React.FC = () => {
           typeof savedSettings.zoom === 'number' && savedSettings.zoom >= 0.38 && savedSettings.zoom <= 4.5
             ? savedSettings.zoom
             : computeDefaultZoom();
-        const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlay, (snapshot) => {
+        const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlayRef.current, (snapshot) => {
           setHud(snapshot);
-          setAutoPlay((prev) => (prev === snapshot.autoPlay ? prev : snapshot.autoPlay));
+          if (autoPlayRef.current !== snapshot.autoPlay) {
+            autoPlayRef.current = snapshot.autoPlay;
+            setAutoPlay(snapshot.autoPlay);
+          }
         });
         engine.setOnTavernNpcCallback((npc) => {
           setTavernNpcConfirm(npc);
@@ -147,8 +150,19 @@ export const QuestApp: React.FC = () => {
         engineRef.current = engine;
 
         try {
-          const retParam = new URLSearchParams(window.location.search).get('return');
-          if (retParam === 'tavern') {
+          const sp = new URLSearchParams(window.location.search);
+          const retParam = sp.get('return');
+          const fromParam = sp.get('from');
+          if (fromParam) {
+            const returnSnap = consumeQuestReturnSnapshot();
+            if (returnSnap) {
+              engine.restoreStandaloneReturnSnapshot(returnSnap);
+            }
+            sp.delete('from');
+            const qs = sp.toString();
+            const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+            window.history.replaceState(null, '', cleanUrl);
+          } else if (retParam === 'tavern') {
             engine.unlockElwinHubForTest();
             engine.startGame();
             engine.enterTavernInterior();
@@ -168,6 +182,11 @@ export const QuestApp: React.FC = () => {
         (window as unknown as { __QUEST_DEBUG__?: unknown }).__QUEST_DEBUG__ = {
           getState: () => engine.getDebugSnapshot(),
           getHud: () => engine.getHudSnapshot(),
+          setAutoPlay: (enabled: boolean) => {
+            autoPlayRef.current = enabled;
+            engine.setAutoPlay(enabled);
+            setAutoPlay(enabled);
+          },
           setZoom: (z: number) => engine.setZoom(z),
           loadStage: (ep: number) => engine.selectAndPlayStage(ep),
           advanceSeamless: (ep: number) => engine.advanceToStageSeamless(ep),
@@ -290,6 +309,26 @@ export const QuestApp: React.FC = () => {
     audio.playCustomTrack(null);
   }, [hud?.started, hud?.stageClearBanner?.isFinaleEnding, activeArenaReq, ostPreviewing, muted]);
 
+  const openStandaloneContent = useCallback(
+    (slug: QuestStandaloneSlug) => {
+      if (engineRef.current) {
+        const snap = engineRef.current.exportStandaloneReturnSnapshot();
+        saveQuestReturnSnapshot({ ...snap, fromSlug: slug });
+      }
+      navigateToStandalone(slug, lang);
+    },
+    [lang],
+  );
+
+  // Redirect Library / Cinema facility interactions directly to their standalone full-screen URLs
+  useEffect(() => {
+    const pending = hud?.pendingFacilityModal;
+    if (pending === 'library' || pending === 'cinema') {
+      engineRef.current?.clearPendingFacilityModal();
+      openStandaloneContent(pending);
+    }
+  }, [hud?.pendingFacilityModal, openStandaloneContent]);
+
   useEffect(() => {
     engineRef.current?.setAutoPlay(autoPlay);
   }, [autoPlay]);
@@ -405,9 +444,12 @@ export const QuestApp: React.FC = () => {
     setMuted((prev) => !prev);
   };
 
-  const toggleAutoPlay = () => {
-    setAutoPlay((prev) => !prev);
-  };
+  const toggleAutoPlay = useCallback(() => {
+    const next = !autoPlayRef.current;
+    autoPlayRef.current = next;
+    engineRef.current?.setAutoPlay(next);
+    setAutoPlay(next);
+  }, []);
 
   const handleZoomChange = (nextZoom: number) => {
     const engine = engineRef.current;
@@ -456,6 +498,7 @@ export const QuestApp: React.FC = () => {
   const handleMoveToPeer = useCallback((peerId: string) => {
     const res = engineRef.current?.teleportToPeer(peerId);
     if (res?.ok) {
+      autoPlayRef.current = true;
       setAutoPlay(true);
     }
     setActiveModal(null);
@@ -1024,24 +1067,24 @@ export const QuestApp: React.FC = () => {
                   data-testid="menu-library-btn"
                   onClick={() => {
                     setMenuOpen(false);
-                    engineRef.current?.openFacility('library');
+                    openStandaloneContent('library');
                   }}
                   className="flex min-h-[44px] items-center gap-2 border border-violet-500/50 bg-[#1c152b] px-3 text-xs font-bold text-violet-200 hover:bg-[#261c3a]"
                 >
                   <BookOpen className="h-4 w-4" />
-                  <span>{lang === 'ko' ? '마을 3D VR 도서관' : '3D VR Library'}</span>
+                  <span>{lang === 'ko' ? '엘윈 대도서관 (/quest/library)' : 'Elwin Library (/quest/library)'}</span>
                 </button>
                 <button
                   type="button"
                   data-testid="menu-cinema-btn"
                   onClick={() => {
                     setMenuOpen(false);
-                    engineRef.current?.openFacility('cinema');
+                    openStandaloneContent('cinema');
                   }}
                   className="flex min-h-[44px] items-center gap-2 border border-rose-500/50 bg-[#27121b] px-3 text-xs font-bold text-rose-200 hover:bg-[#351724]"
                 >
                   <Film className="h-4 w-4" />
-                  <span>{lang === 'ko' ? '마을 3D VR 영화관' : '3D VR Cinema'}</span>
+                  <span>{lang === 'ko' ? '엘윈 3D 영화관 (/quest/cinema)' : 'Elwin Cinema (/quest/cinema)'}</span>
                 </button>
                 <button
                   type="button"
@@ -1498,12 +1541,119 @@ export const QuestApp: React.FC = () => {
         )}
 
       {hud && hud.pendingFacilityModal === 'arcade' && (
-        <ElwinArcadeModal
-          lang={lang}
-          gold={hud.gold}
-          onClose={() => engineRef.current?.clearPendingFacilityModal()}
-          onAdjustGold={(delta, msg) => engineRef.current?.adjustGold(delta, msg) ?? hud.gold}
-        />
+        <div
+          data-testid="elwin-arcade-launcher"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 font-mono"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) engineRef.current?.clearPendingFacilityModal();
+          }}
+        >
+          <div className="w-full max-w-lg border-2 border-amber-400/70 bg-[#140e1d] p-4 text-[#fdfcfc] shadow-2xl sm:p-5">
+            <div className="flex items-center justify-between border-b border-white/15 pb-3">
+              <div className="flex items-center gap-2">
+                <Gamepad2 className="h-5 w-5 text-pink-400" />
+                <div>
+                  <h2 className="text-sm font-black text-amber-200">
+                    {lang === 'ko' ? '엘윈 오락실 · 독립 아케이드 3종' : 'Elwin Arcade · 3 Standalone Games'}
+                  </h2>
+                  <p className="text-[10px] text-slate-400">
+                    {lang === 'ko'
+                      ? '보유 골드와 마을 위치가 그대로 연동됩니다'
+                      : 'Your Quest Gold & position sync automatically'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="arcade-launcher-close"
+                onClick={() => engineRef.current?.clearPendingFacilityModal()}
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#241a33] text-slate-200 hover:bg-[#35264b]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-2.5">
+              <button
+                type="button"
+                data-testid="arcade-launch-slot"
+                onClick={() => {
+                  engineRef.current?.clearPendingFacilityModal();
+                  openStandaloneContent('slot');
+                }}
+                className="flex min-h-[76px] items-center gap-3 rounded-sm border border-amber-400/60 bg-[#21142b] p-2.5 text-left transition hover:border-amber-300 hover:bg-[#2f1c3d]"
+              >
+                <img
+                  src="/quest-assets/minigames/slot/sym_wild.webp"
+                  alt="Royal Slots"
+                  className="h-14 w-14 shrink-0 rounded-sm border border-amber-400/50 object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black text-amber-200">
+                    {lang === 'ko' ? '로열 5릴 슬롯머신 (/quest/slot)' : 'Royal 5-Reel Slots (/quest/slot)'}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-300">
+                    {lang === 'ko'
+                      ? '물리 릴 드럼 · 9 페이라인 · 티징 슬로우다운 · 피버 잭팟'
+                      : 'Physics Reel Drums · 9 Paylines · Tease Tension · Fever Jackpot'}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                data-testid="arcade-launch-lastwar"
+                onClick={() => {
+                  engineRef.current?.clearPendingFacilityModal();
+                  openStandaloneContent('lastwar');
+                }}
+                className="flex min-h-[76px] items-center gap-3 rounded-sm border border-sky-400/60 bg-[#101c2e] p-2.5 text-left transition hover:border-sky-300 hover:bg-[#172942]"
+              >
+                <img
+                  src="/quest-assets/minigames/lastwar/lw_soldier_blue.webp"
+                  alt="Last War"
+                  className="h-14 w-14 shrink-0 rounded-sm border border-sky-400/50 bg-[#0b1322] object-contain p-1"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black text-sky-200">
+                    {lang === 'ko' ? '라스트 워: 서바이벌 (/quest/lastwar)' : 'Last War: Survival (/quest/lastwar)'}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-300">
+                    {lang === 'ko'
+                      ? '2.5D 원근 도로 · 분대 증식 게이트 · 무기 진화 · 5단계 타이탄 보스전'
+                      : '2.5D Highway · Math Gates · Weapon Evolution · 5-Stage Titan Boss'}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                data-testid="arcade-launch-slime"
+                onClick={() => {
+                  engineRef.current?.clearPendingFacilityModal();
+                  openStandaloneContent('slime-race');
+                }}
+                className="flex min-h-[76px] items-center gap-3 rounded-sm border border-emerald-400/60 bg-[#0e2117] p-2.5 text-left transition hover:border-emerald-300 hover:bg-[#153022]"
+              >
+                <img
+                  src="/quest-assets/minigames/slime/slime_gale.webp"
+                  alt="Slime Race"
+                  className="h-14 w-14 shrink-0 rounded-sm border border-emerald-400/50 bg-[#0a1710] object-contain p-1"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-black text-emerald-200">
+                    {lang === 'ko' ? '슬라임 그랑프리 (/quest/slime-race)' : 'Slime Grand Prix (/quest/slime-race)'}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-slate-300">
+                    {lang === 'ko'
+                      ? '3대 서킷 · 부스트/장애물 기믹 · 추적 카메라 · 포토피니시 역전극'
+                      : '3 Circuits · Boost/Hazard Gimmicks · Tracking Cam · Photo Finish'}
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {hud && hud.pendingFacilityModal === 'mailbox' && (
@@ -1516,24 +1666,6 @@ export const QuestApp: React.FC = () => {
             if (hpPots > 0 || mpPots > 0) engineRef.current?.addPotions(hpPots, mpPots);
           }}
         />
-      )}
-
-      {hud && hud.pendingFacilityModal === 'library' && (
-        <Suspense fallback={null}>
-          <ElwinLibrary3DModal
-            lang={lang}
-            onClose={() => engineRef.current?.clearPendingFacilityModal()}
-          />
-        </Suspense>
-      )}
-
-      {hud && hud.pendingFacilityModal === 'cinema' && (
-        <Suspense fallback={null}>
-          <ElwinCinema3DModal
-            lang={lang}
-            onClose={() => engineRef.current?.clearPendingFacilityModal()}
-          />
-        </Suspense>
       )}
 
       {/* Tavern NPC /game Sub-Game Portal Modal */}
@@ -1653,6 +1785,8 @@ export const QuestApp: React.FC = () => {
           onRetreat={() => {
             setWhirlwindReq(null);
             setActiveArenaReq(null);
+            autoPlayRef.current = false;
+            engineRef.current?.setAutoPlay(false);
             setAutoPlay(false);
             engineRef.current?.retreatFromArena();
           }}

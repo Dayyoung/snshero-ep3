@@ -1852,19 +1852,121 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  private stopAllAutoMovement(): void {
+    this.player.path = [];
+    this.player.targetId = null;
+    this.followAllyId = null;
+    this.pendingLootTargetId = null;
+    this.pendingChestTargetId = null;
+    this.pendingNpcTargetId = null;
+    this.pendingFacilityTargetId = null;
+    this.tapMarker = null;
+    this.joystickVec.x = 0;
+    this.joystickVec.y = 0;
+    this.lastAutoPos = { x: this.player.gridX, y: this.player.gridY, since: Date.now() };
+    this.lastAutoThinkAt = Date.now();
+    if (this.player.animState === 'walk') {
+      this.player.animState = 'idle';
+    }
+  }
+
   public setAutoPlay(enabled: boolean): void {
     this.audio.unlock();
-    if (this.autoPlay === enabled) return;
+    const changed = this.autoPlay !== enabled;
     this.autoPlay = enabled;
     if (!enabled) {
-      this.player.path = [];
-      this.followAllyId = null;
+      this.stopAllAutoMovement();
     }
-    this.emitHud();
+    if (changed || !enabled) {
+      this.emitHud();
+    }
   }
 
   public isAutoPlay(): boolean {
     return this.autoPlay;
+  }
+
+  public exportStandaloneReturnSnapshot(): {
+    worldMode: WorldMode;
+    x: number;
+    y: number;
+    stage: number;
+    started: boolean;
+    savedFieldReturn: { x: number; y: number; stage: number } | null;
+    elwinHubUnlocked: boolean;
+    ts: number;
+  } {
+    this.persistSave(true);
+    return {
+      worldMode: this.worldMode,
+      x: this.player.gridX,
+      y: this.player.gridY,
+      stage: this.currentStageDef.episode,
+      started: this.started,
+      savedFieldReturn: this.savedFieldReturn ? { ...this.savedFieldReturn } : null,
+      elwinHubUnlocked: this.isElwinHubUnlocked(),
+      ts: Date.now(),
+    };
+  }
+
+  public restoreStandaloneReturnSnapshot(snap: {
+    worldMode: WorldMode;
+    x: number;
+    y: number;
+    stage: number;
+    started: boolean;
+    savedFieldReturn?: { x: number; y: number; stage: number } | null;
+    elwinHubUnlocked?: boolean;
+  }): void {
+    // Reload latest gold/save changes from localStorage written by standalone minigames
+    const freshSave = loadQuestSave();
+    if (freshSave) {
+      this.save = freshSave;
+    }
+    if (snap.elwinHubUnlocked) {
+      this.unlockElwinHubForTest();
+    }
+    if (snap.savedFieldReturn) {
+      this.savedFieldReturn = { ...snap.savedFieldReturn };
+    }
+    if (snap.started) {
+      this.started = true;
+    }
+    if (snap.worldMode === 'elwin_hub') {
+      this.enterElwinHub();
+      if (isElwinHubTileWalkable(snap.x, snap.y)) {
+        this.player.gridX = snap.x;
+        this.player.gridY = snap.y;
+        this.player.x = snap.x * TILE_SIZE;
+        this.player.y = snap.y * TILE_SIZE;
+      }
+    } else if (snap.worldMode === 'tavern_interior') {
+      this.enterTavernInterior();
+      if (isTavernTileWalkable(snap.x, snap.y)) {
+        this.player.gridX = snap.x;
+        this.player.gridY = snap.y;
+        this.player.x = snap.x * TILE_SIZE;
+        this.player.y = snap.y * TILE_SIZE;
+      }
+    } else {
+      this.worldMode = 'field';
+      this.width = this.worldWidth;
+      this.height = this.worldHeight;
+      if (snap.stage && snap.stage !== this.currentStageDef.episode) {
+        this.loadStage(snap.stage, false, false);
+      }
+      if (this.isWalkable(snap.x, snap.y)) {
+        this.player.gridX = snap.x;
+        this.player.gridY = snap.y;
+        this.player.x = snap.x * TILE_SIZE;
+        this.player.y = snap.y * TILE_SIZE;
+      }
+    }
+    this.stopAllAutoMovement();
+    this.resetTrailAroundPlayer();
+    this.centerCameraImmediate();
+    this.persistSave(true);
+    this.emitHud();
   }
 
   public resetProgress(): void {
@@ -1969,9 +2071,11 @@ export class BrowserQuestEngine {
     this.joystickVec.y = dy;
     if (Math.hypot(dx, dy) > 0.15) {
       this.player.path = [];
+      this.player.targetId = null;
       this.pendingLootTargetId = null;
       this.pendingChestTargetId = null;
       this.pendingNpcTargetId = null;
+      this.pendingFacilityTargetId = null;
     }
   }
 
@@ -1989,6 +2093,11 @@ export class BrowserQuestEngine {
         code === 'KeyD'
       ) {
         this.player.path = [];
+        this.player.targetId = null;
+        this.pendingLootTargetId = null;
+        this.pendingChestTargetId = null;
+        this.pendingNpcTargetId = null;
+        this.pendingFacilityTargetId = null;
       }
     } else {
       this.keysDown.delete(code);
@@ -8749,6 +8858,9 @@ export class BrowserQuestEngine {
         maxHp: this.player.maxHp,
         weapon: this.player.weaponId,
         armor: this.player.spriteId,
+        pathLen: this.player.path.length,
+        targetId: this.player.targetId,
+        animState: this.player.animState,
       },
       companions: this.companions.map((c) => ({
         id: c.id,
