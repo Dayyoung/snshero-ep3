@@ -32,7 +32,7 @@ import type {
 } from '../types';
 
 interface ElwinFacilityModalProps {
-  facility: Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox'>;
+  facility: Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox' | 'library' | 'cinema'>;
   lang: QuestLang;
   hud: HudSnapshot;
   onClose: () => void;
@@ -81,7 +81,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   const rankings = useMemo(() => getEpisodeRankings(rankEpisode), [rankEpisode, hud.clearedStages.length]);
 
   const headerMeta: Record<
-    Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox'>,
+    Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox' | 'library' | 'cinema'>,
     { titleKo: string; titleEn: string; npcKo: string; npcEn: string; portrait: string; icon: React.ReactNode }
   > = {
     bank: {

@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
   Bot,
+  Film,
   Gamepad2,
   Heart,
   Info,
@@ -25,6 +26,13 @@ import type { ArenaResultPayload } from './arenaEngine';
 import { ElwinArcadeModal } from './components/ElwinArcadeModal';
 import { ElwinFacilityModal } from './components/ElwinFacilityModals';
 import { ElwinMailboxModal } from './components/ElwinMailboxModal';
+
+const ElwinLibrary3DModal = lazy(() =>
+  import('./components/ElwinLibrary3DModal').then((m) => ({ default: m.ElwinLibrary3DModal })),
+);
+const ElwinCinema3DModal = lazy(() =>
+  import('./components/ElwinCinema3DModal').then((m) => ({ default: m.ElwinCinema3DModal })),
+);
 import { FloatingJoystick } from './components/FloatingJoystick';
 import { InventoryModal } from './components/InventoryModal';
 import { LiveChatPanel } from './components/LiveChatPanel';
@@ -976,6 +984,30 @@ export const QuestApp: React.FC = () => {
                     </span>
                   )}
                 </button>
+                <button
+                  type="button"
+                  data-testid="menu-library-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    engineRef.current?.openFacility('library');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 border border-violet-500/50 bg-[#1c152b] px-3 text-xs font-bold text-violet-200 hover:bg-[#261c3a]"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span>{lang === 'ko' ? '마을 3D VR 도서관' : '3D VR Library'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="menu-cinema-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    engineRef.current?.openFacility('cinema');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 border border-rose-500/50 bg-[#27121b] px-3 text-xs font-bold text-rose-200 hover:bg-[#351724]"
+                >
+                  <Film className="h-4 w-4" />
+                  <span>{lang === 'ko' ? '마을 3D VR 영화관' : '3D VR Cinema'}</span>
+                </button>
                 {hud.worldMode === 'tavern_interior' && (
                   <button
                     type="button"
@@ -1387,7 +1419,9 @@ export const QuestApp: React.FC = () => {
         hud.pendingFacilityModal &&
         hud.pendingFacilityModal !== 'tavern' &&
         hud.pendingFacilityModal !== 'arcade' &&
-        hud.pendingFacilityModal !== 'mailbox' && (
+        hud.pendingFacilityModal !== 'mailbox' &&
+        hud.pendingFacilityModal !== 'library' &&
+        hud.pendingFacilityModal !== 'cinema' && (
           <ElwinFacilityModal
             facility={hud.pendingFacilityModal}
             lang={lang}
@@ -1424,6 +1458,24 @@ export const QuestApp: React.FC = () => {
             if (hpPots > 0 || mpPots > 0) engineRef.current?.addPotions(hpPots, mpPots);
           }}
         />
+      )}
+
+      {hud && hud.pendingFacilityModal === 'library' && (
+        <Suspense fallback={null}>
+          <ElwinLibrary3DModal
+            lang={lang}
+            onClose={() => engineRef.current?.clearPendingFacilityModal()}
+          />
+        </Suspense>
+      )}
+
+      {hud && hud.pendingFacilityModal === 'cinema' && (
+        <Suspense fallback={null}>
+          <ElwinCinema3DModal
+            lang={lang}
+            onClose={() => engineRef.current?.clearPendingFacilityModal()}
+          />
+        </Suspense>
       )}
 
       {/* Tavern NPC /game Sub-Game Portal Modal */}

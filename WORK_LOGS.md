@@ -3854,3 +3854,18 @@
 - **검증**:
   - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit && npm run build` (`dist/admin.html` 포함) 에러 없이 통과.
   - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 오락실 3종, 메일함 보상 수령(+550G), 이메일·푸시 토큰 등록 → `/admin` 테이블 조회·전체 발송(+250G) → `/quest` 메일함 수신·수령(`goldFinal: 1450`), 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-07 15:22 KST] Phase 3 — 엘윈 마을 Three.js 3D VR 도서관 & 영화관 구현 완료
+- **구현 내역**:
+  1. **Three.js 3D VR 도서관** ([src/quest/components/ElwinLibrary3DModal.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/ElwinLibrary3DModal.tsx)):
+     - 입장 시 좌·우 서재(웹소설 / 웹툰)만 표시하며, 서재 클릭 시 절차적 3D 가죽·금박 표지 텍스처로 제작된 **40권(1~40화) 책**을 **10권 단위 좌·우 슬라이딩**(버튼/드래그)으로 탐색 가능.
+     - 책 선택 시 책장에서 꺼내 펼쳐지는 3D 애니메이션 재생 후 2쪽 펼침 리더로 진입(한·영 웹소설 원문 및 `webtoonV2Manifest.json` 웹툰 컷 연동).
+     - 좌·우 페이지 클릭 넘기기, 마우스 휠 및 모바일 멀티터치 핀치 확대(`80%~260%`), **VR 시야 고정 모드**(`DeviceOrientationEvent` 자이로 + 시야 재정렬) 지원.
+  2. **Three.js 3D VR 영화관** ([src/quest/components/ElwinCinema3DModal.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/ElwinCinema3DModal.tsx)):
+     - 정면 스크린 앞 **20개 좌석(A1~D5)** 배치 및 클릭한 좌석의 3D 좌표 시점 렌더링(벨벳 20석·단차·음향 벽면·금장 프레임 실감 극장).
+     - 상·하·좌·우 시야 회전(드래그/방향키/패드), 휠·핀치 확대(`75%~240%`), **VR 시야 고정 모드** 지원 및 유튜브 극장판 **`https://www.youtube.com/embed/mVP53tgfqx8`** 3D 스크린 투영 상영.
+  3. **마을 시설 & HUD 연동** ([src/quest/types.ts](file:///Users/dayyoung/project/snshero/src/quest/types.ts), [src/quest/elwinHubData.ts](file:///Users/dayyoung/project/snshero/src/quest/elwinHubData.ts), [src/quest/components/ElwinFacilityModals.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/ElwinFacilityModals.tsx), [src/quest/QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx)): `library`·`cinema` 건물 추가 및 지연 로딩(`React.lazy`) 메뉴 진입 버튼 추가.
+- **검증**:
+  - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit && npm run build` 에러 없이 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 좌·우 서재→10권 슬라이딩(11~20권)→꺼내기 애니메이션→실제 소설 텍스트 리더·페이지 넘김·VR 고정 ON 확인, 20개 영화관 좌석·좌석 시점 `mVP53tgfqx8` 상영·VR 고정 ON 확인, 콘솔/페이지 에러 `0`건.
