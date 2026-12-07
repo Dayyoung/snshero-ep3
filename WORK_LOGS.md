@@ -4002,3 +4002,16 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공 (`dist/quest-assets/webtoon/` 동기화).
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 71종 전체 `1024×512` 정상 로드(`aiForged: 71/71`, `broken: 0`), 데스크톱(`1280×800`)·모바일(`390×844`) 한/영(`ko`/`en`) 가로 스크롤 없음, 콘솔·페이지 에러 0건.
+
+## 2026-12-08 06:48 (KST) — `/quest` 자동모드 2회 이상 연속 사망 시 인벤토리 최적 장착 + 성진의 제단 1회 강화 후 재도전 구현
+- **원인 분석**: 자동모드 사망 시 연속 사망 횟수 추적이 없었고, `autoEquipAndUpgradeAtHub()`의 `gold < 300` 조건 은행 출금 제한·물약 선구매·사망 시 40% 골드 드롭으로 인해 1환생 에피소드 10 등 고비용 구간에서 제단 강화 없이 무한 재도전하는 문제 발생.
+- **구현 내역** (`src/quest/types.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`):
+  - `QuestEngine`에 동일 스테이지 연속 자동 사망 카운터(`consecutiveAutoDeaths`) 추가 및 스테이지 클리어·이동·환생·자동모드 해제 시 자동 초기화.
+  - 1회 사망 시 일반 자동 부활 재도전, **2회 이상 연속 사망 시** `handleAutoDeathRespawn()` 실행:
+    1. 사망 시 드롭된 미예치 골드 회수.
+    2. `optimizeInventoryEquipment()`로 8개 장비 슬롯 최고 점수 아이템(소켓 룬 점수 포함) 자동 장착 + 빈 소켓에 보유 룬 자동 각인.
+    3. `upgradeAltarOnceForAutoRecovery()`로 성진의 제단(전투 핵심 제단 우선) **정확히 1회** 업그레이드(부족 골드는 `bankGold`에서 필요 금액만큼 자동 인출).
+    4. 잔여 골드 기준 물약 보충·장비 강화 후 `localStorage` 즉시 저장 및 한/영 토스트·사망 모달 안내 배지(`quest-death-auto-notice`) 표시 후 자동 재도전.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 1환생 EP 10 시드 세이브 기준 1회 사망(`optimized: false`, 제단 0회) → 2회 연속 사망(`equippedUpgrades: 2`, `runesSocketed: 1`, `altarUpgrades: 1`, `bankGold` 자동 인출, `localStorage` 영속화), 데스크톱(`1280×800`)·모바일(`390×844`) 한/영(`ko`/`en`) 가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.

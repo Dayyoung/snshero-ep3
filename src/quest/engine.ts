@@ -212,6 +212,8 @@ export class BrowserQuestEngine {
   private pendingTavernAction: TavernNpcDef | null = null;
   private onTavernNpcCallback?: (npc: TavernNpcDef) => void;
   private droppedGoldOnDeath = 0;
+  private consecutiveAutoDeaths = 0;
+  private consecutiveAutoDeathStage = -1;
   private mp = 90;
   private maxMp = 90;
   private skillCooldowns: Record<string, number> = {};
@@ -1433,12 +1435,16 @@ export class BrowserQuestEngine {
     }
     this.audio.unlock();
     this.started = true;
+    this.consecutiveAutoDeaths = 0;
+    this.consecutiveAutoDeathStage = -1;
     this.loadStage(safeEp, true, true);
   }
 
   public advanceToStageSeamless(episode: number): void {
     this.audio.unlock();
     this.started = true;
+    this.consecutiveAutoDeaths = 0;
+    this.consecutiveAutoDeathStage = -1;
     this.loadStage(episode, true, false);
     this.player.path = [];
     this.player.targetId = null;
@@ -1875,6 +1881,8 @@ export class BrowserQuestEngine {
     const changed = this.autoPlay !== enabled;
     this.autoPlay = enabled;
     if (!enabled) {
+      this.consecutiveAutoDeaths = 0;
+      this.consecutiveAutoDeathStage = -1;
       this.stopAllAutoMovement();
     }
     if (changed || !enabled) {
@@ -2044,6 +2052,8 @@ export class BrowserQuestEngine {
     this.save.defeatedElites = [];
     this.stageClearBanner = null;
     this.stageCleared = false;
+    this.consecutiveAutoDeaths = 0;
+    this.consecutiveAutoDeathStage = -1;
     this.bossCutin = null;
     this.pendingStageClearAt = 0;
     this.refreshGateCollisions();
@@ -2404,21 +2414,13 @@ export class BrowserQuestEngine {
     const rarityScore =
       item.rarity === 'legendary' ? 400 : item.rarity === 'rare' ? 250 : item.rarity === 'magic' ? 120 : 40;
     const affixScore = item.affixes.reduce((s, a) => s + a.value * 4, 0);
-    return rarityScore + item.level * 12 + item.enhanceLevel * 28 + item.baseStat.value * 3 + affixScore;
+    const runeScore = (item.socketedRunes?.length || 0) * 45;
+    return rarityScore + item.level * 12 + item.enhanceLevel * 28 + item.baseStat.value * 3 + affixScore + runeScore;
   }
 
-  public autoEquipAndUpgradeAtHub(): {
-    equippedUpgrades: number;
-    altarUpgrades: number;
-    traitUpgrades: number;
-    gearEnhances: number;
-    potionsBought: number;
-  } {
+  private optimizeInventoryEquipment(): { equippedUpgrades: number; runesSocketed: number } {
     let equippedUpgrades = 0;
-    let altarUpgrades = 0;
-    let traitUpgrades = 0;
-    let gearEnhances = 0;
-    let potionsBought = 0;
+    let runesSocketed = 0;
 
     // 1. Auto-equip highest-scoring items from inventory for every slot
     const slots: EquipSlot[] = ['weapon', 'offhand', 'helmet', 'armor', 'gloves', 'boots', 'ring', 'amulet'];
@@ -2443,13 +2445,129 @@ export class BrowserQuestEngine {
       }
     }
 
-    // 2. If Elwin Hub is unlocked, spend gold (and withdraw from bankGold if needed) on Potions, Altar, Hero Traits, and Gear Enhancement
-    if (this.isElwinHubUnlocked()) {
-      if ((this.save.gold || 0) < 300 && (this.save.bankGold || 0) > 0) {
-        const pull = Math.min(this.save.bankGold || 0, 500);
-        this.save.bankGold = (this.save.bankGold || 0) - pull;
-        this.save.gold = (this.save.gold || 0) + pull;
+    // 2. Auto-socket available unused runes into equipped combat items with open sockets
+    if (this.save.runes && this.save.equipped) {
+      const runePriority: QuestRuneId[] = ['rune_ruby', 'rune_diamond', 'rune_emerald', 'rune_sapphire', 'rune_topaz'];
+      const slotPriority: EquipSlot[] = ['weapon', 'armor', 'offhand', 'ring', 'amulet', 'helmet', 'gloves', 'boots'];
+      for (const slot of slotPriority) {
+        const eq = this.save.equipped[slot];
+        if (!eq) continue;
+        while ((eq.socketedRunes?.length || 0) < (eq.sockets || 0)) {
+          const nextRune = runePriority.find((rId) => (this.save.runes?.[rId] || 0) > 0);
+          if (!nextRune) break;
+          if (!this.socketRuneIntoItem(eq.uid, nextRune)) break;
+          runesSocketed += 1;
+        }
       }
+    }
+
+    return { equippedUpgrades, runesSocketed };
+  }
+
+  private withdrawBankGoldIfNeeded(targetAmount: number): number {
+    const curGold = Math.max(0, Math.floor(this.save.gold || 0));
+    const bankGold = Math.max(0, Math.floor(this.save.bankGold || 0));
+    if (curGold >= targetAmount || bankGold <= 0) return 0;
+    const pull = Math.min(bankGold, targetAmount - curGold);
+    this.save.bankGold = bankGold - pull;
+    this.save.gold = curGold + pull;
+    return pull;
+  }
+
+  private upgradeAltarOnceForAutoRecovery(): {
+    upgraded: boolean;
+    altarId?: string;
+    altarNameKo?: string;
+    altarNameEn?: string;
+    newLevel?: number;
+    cost?: number;
+  } {
+    if (!this.isElwinHubUnlocked()) return { upgraded: false };
+    const totalAvailableGold = Math.max(0, Math.floor(this.save.gold || 0)) + Math.max(0, Math.floor(this.save.bankGold || 0));
+    const combatAltarIds = new Set(['altar_life', 'altar_ward', 'altar_might', 'altar_crit']);
+
+    const pickCheapest = (filterFn: (id: string) => boolean) => {
+      let bestDef: (typeof ELWIN_ALTAR_UPGRADES)[number] | null = null;
+      let bestCost = Infinity;
+      for (const alt of ELWIN_ALTAR_UPGRADES) {
+        if (!filterFn(alt.id)) continue;
+        const lv = this.save.altarLevels?.[alt.id] || 0;
+        if (lv >= alt.maxLevel) continue;
+        const cost = Math.round(alt.costBase * (lv + 1));
+        if (cost <= totalAvailableGold && cost < bestCost) {
+          bestCost = cost;
+          bestDef = alt;
+        }
+      }
+      return bestDef ? { def: bestDef, cost: bestCost } : null;
+    };
+
+    const picked = pickCheapest((id) => combatAltarIds.has(id)) || pickCheapest(() => true);
+    if (!picked) return { upgraded: false };
+
+    this.withdrawBankGoldIfNeeded(picked.cost);
+    if (!this.upgradeAltar(picked.def.id)) {
+      return { upgraded: false };
+    }
+    return {
+      upgraded: true,
+      altarId: picked.def.id,
+      altarNameKo: picked.def.nameKo,
+      altarNameEn: picked.def.nameEn,
+      newLevel: this.save.altarLevels?.[picked.def.id] || 1,
+      cost: picked.cost,
+    };
+  }
+
+  public handleAutoDeathRespawn(): {
+    deaths: number;
+    optimized: boolean;
+    equippedUpgrades: number;
+    runesSocketed: number;
+    altarUpgrades: number;
+    altarNameKo?: string;
+    altarNameEn?: string;
+    altarNewLevel?: number;
+    potionsBought: number;
+    gearEnhances: number;
+  } {
+    const deaths = Math.max(1, this.consecutiveAutoDeaths);
+
+    // 1st death in AUTO mode: normal quick revive & retry without spending gold yet
+    if (deaths < 2) {
+      this.respawnPlayer();
+      this.showToast(
+        this.lang === 'ko'
+          ? `자동모드 부활 (${deaths}회 사망) — 스테이지에 재도전합니다.`
+          : `AUTO Revive (${deaths} death) — Retrying stage...`,
+      );
+      this.emitHud();
+      return {
+        deaths,
+        optimized: false,
+        equippedUpgrades: 0,
+        runesSocketed: 0,
+        altarUpgrades: 0,
+        potionsBought: 0,
+        gearEnhances: 0,
+      };
+    }
+
+    // 2+ consecutive deaths in AUTO mode:
+    // Recover dropped death gold, optimize & equip best inventory gear, perform 1 Star Altar upgrade, top up potions, then retry!
+    if (this.save.droppedGoldPile && this.save.droppedGoldPile.amount > 0) {
+      this.save.gold = (this.save.gold || 0) + this.save.droppedGoldPile.amount;
+      this.save.droppedGoldPile = null;
+    }
+
+    this.respawnPlayer();
+
+    const gearRes = this.optimizeInventoryEquipment();
+    const altarRes = this.upgradeAltarOnceForAutoRecovery();
+    let potionsBought = 0;
+    let gearEnhances = 0;
+
+    if (this.isElwinHubUnlocked()) {
       while ((this.save.hpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
         if (!this.buyPotion('hp', 1)) break;
         potionsBought += 1;
@@ -2458,21 +2576,80 @@ export class BrowserQuestEngine {
         if (!this.buyPotion('mp', 1)) break;
         potionsBought += 1;
       }
-
-      for (let step = 0; step < 2; step++) {
-        let cheapestId: string | null = null;
-        let cheapestCost = Infinity;
-        for (const alt of ELWIN_ALTAR_UPGRADES) {
-          const lv = this.save.altarLevels?.[alt.id] || 0;
-          if (lv >= alt.maxLevel) continue;
-          const cost = Math.round(alt.costBase * (lv + 1));
-          if (cost <= (this.save.gold || 0) && cost < cheapestCost) {
-            cheapestCost = cost;
-            cheapestId = alt.id;
-          }
+      for (const slot of ['weapon', 'armor', 'offhand'] as const) {
+        const eq = this.save.equipped?.[slot];
+        if (eq && this.enhanceInventoryItem(eq.uid)) {
+          gearEnhances += 1;
+          break;
         }
-        if (!cheapestId || !this.upgradeAltar(cheapestId)) break;
+      }
+    }
+
+    const stats = computeHeroTotalStats(this.save);
+    this.maxMp = stats.maxMp;
+    this.mp = this.maxMp;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.save.hp = this.player.hp;
+    this.persistSave(true);
+
+    const altarTagKo = altarRes.upgraded
+      ? `성진의 제단 1회 강화(${altarRes.altarNameKo} Lv.${altarRes.newLevel})`
+      : '제단 강화 대기(골드 부족/최대치)';
+    const altarTagEn = altarRes.upgraded
+      ? `Star Altar +1 (${altarRes.altarNameEn} Lv.${altarRes.newLevel})`
+      : 'Altar unchanged (gold/max)';
+
+    this.showToast(
+      this.lang === 'ko'
+        ? `자동모드 ${deaths}회 사망 — 인벤토리 장비 최적화(${gearRes.equippedUpgrades}건) · ${altarTagKo} 완료! 재도전합니다.`
+        : `AUTO ${deaths} deaths — Gear optimized (${gearRes.equippedUpgrades}) · ${altarTagEn}! Retrying...`,
+    );
+    this.emitHud();
+
+    return {
+      deaths,
+      optimized: true,
+      equippedUpgrades: gearRes.equippedUpgrades,
+      runesSocketed: gearRes.runesSocketed,
+      altarUpgrades: altarRes.upgraded ? 1 : 0,
+      altarNameKo: altarRes.altarNameKo,
+      altarNameEn: altarRes.altarNameEn,
+      altarNewLevel: altarRes.newLevel,
+      potionsBought,
+      gearEnhances,
+    };
+  }
+
+  public autoEquipAndUpgradeAtHub(): {
+    equippedUpgrades: number;
+    altarUpgrades: number;
+    traitUpgrades: number;
+    gearEnhances: number;
+    potionsBought: number;
+  } {
+    const { equippedUpgrades } = this.optimizeInventoryEquipment();
+    let altarUpgrades = 0;
+    let traitUpgrades = 0;
+    let gearEnhances = 0;
+    let potionsBought = 0;
+
+    // 2. If Elwin Hub is unlocked, spend gold (and withdraw from bankGold if needed) on Altar, Potions, Hero Traits, and Gear Enhancement
+    if (this.isElwinHubUnlocked()) {
+      for (let step = 0; step < 2; step++) {
+        const altRes = this.upgradeAltarOnceForAutoRecovery();
+        if (!altRes.upgraded) break;
         altarUpgrades += 1;
+      }
+
+      this.withdrawBankGoldIfNeeded(250);
+      while ((this.save.hpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
+        if (!this.buyPotion('hp', 1)) break;
+        potionsBought += 1;
+      }
+      while ((this.save.mpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
+        if (!this.buyPotion('mp', 1)) break;
+        potionsBought += 1;
       }
 
       const hero = getQuestHeroDef(this.save.selectedHero || 'kadan');
@@ -4238,6 +4415,16 @@ export class BrowserQuestEngine {
     victim.dyingAnimTimer = 0;
 
     if (victim.kind === 'player') {
+      if (this.autoPlay) {
+        if (this.consecutiveAutoDeathStage !== this.currentStageDef.episode) {
+          this.consecutiveAutoDeaths = 0;
+          this.consecutiveAutoDeathStage = this.currentStageDef.episode;
+        }
+        this.consecutiveAutoDeaths += 1;
+      } else {
+        this.consecutiveAutoDeaths = 0;
+        this.consecutiveAutoDeathStage = -1;
+      }
       const unbanked = Math.max(0, Math.floor(this.save.gold || 0));
       const dropped = Math.floor(unbanked * 0.4);
       if (dropped > 0) {
@@ -4423,6 +4610,8 @@ export class BrowserQuestEngine {
   private completeStage(now: number): void {
     if (this.stageCleared) return;
     this.stageCleared = true;
+    this.consecutiveAutoDeaths = 0;
+    this.consecutiveAutoDeathStage = -1;
     const stage = this.currentStageDef;
     const ep = stage.episode;
 
@@ -8803,6 +8992,7 @@ export class BrowserQuestEngine {
       altarLevels: { ...(this.save.altarLevels || {}) },
       highestInfiniteFloor: this.save.highestInfiniteFloor || 0,
       droppedGoldOnDeath: this.droppedGoldOnDeath,
+      consecutiveAutoDeaths: this.consecutiveAutoDeaths,
       pendingFacilityModal: this.pendingFacilityModal,
       pendingArenaRequest: this.pendingArenaRequest,
       activeVehicle: this.activeVehicle,
@@ -8830,6 +9020,7 @@ export class BrowserQuestEngine {
       selectedHero: this.save.selectedHero || 'kadan',
       inventoryCount: (this.save.inventory || []).length,
       droppedGoldOnDeath: this.droppedGoldOnDeath,
+      consecutiveAutoDeaths: this.consecutiveAutoDeaths,
       pendingArenaRequest: this.pendingArenaRequest,
       arenaSuspended: this.arenaSuspended,
       currentStage: this.currentStageDef.episode,

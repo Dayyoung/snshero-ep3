@@ -258,6 +258,7 @@ export const QuestApp: React.FC = () => {
           },
           simulateDeath: () => engine.simulateDeathForTest(),
           autoUpgradeLoadout: () => engine.autoEquipAndUpgradeAtHub(),
+          triggerAutoDeathRespawn: () => engine.handleAutoDeathRespawn(),
           unlockElwinHub: () => engine.unlockElwinHubForTest(),
           grantGold: (amt: number) => engine.grantGoldForTest(amt),
           triggerFieldUltimate: (kind: QuestUltimateKind) => fireFieldUltimateCutIn(kind),
@@ -536,11 +537,11 @@ export const QuestApp: React.FC = () => {
     setActiveModal(null);
   }, []);
 
-  // Auto-revive after 2.5s during AUTO play (visits Elwin Hub auto-upgrade & gear refresh before resuming!)
+  // Auto-revive after 2.5s during AUTO play (on 2+ consecutive deaths: optimize inventory gear & upgrade Star Altar once before retrying!)
   useEffect(() => {
     if (!autoPlay || !hud?.isDead) return;
     const t = window.setTimeout(() => {
-      engineRef.current?.respawnAndUpgradeInHub(true);
+      engineRef.current?.handleAutoDeathRespawn();
     }, 2500);
     return () => window.clearTimeout(t);
   }, [autoPlay, hud?.isDead]);
@@ -1424,6 +1425,20 @@ export const QuestApp: React.FC = () => {
                 {lang === 'ko'
                   ? `미예치 골드 ${hud.droppedGoldOnDeath.toLocaleString()}G를 바닥에 떨어뜨렸습니다!`
                   : `Dropped ${hud.droppedGoldOnDeath.toLocaleString()}G unbanked gold!`}
+              </div>
+            )}
+            {autoPlay && (
+              <div
+                data-testid="quest-death-auto-notice"
+                className="mt-2.5 border border-amber-700/60 bg-amber-100/90 px-3 py-1.5 text-[11px] font-bold leading-snug text-amber-950"
+              >
+                {(hud.consecutiveAutoDeaths || 0) >= 2
+                  ? lang === 'ko'
+                    ? `자동모드 ${hud.consecutiveAutoDeaths}회 연속 사망 — 인벤토리 장비 최적화 & 성진의 제단 1회 강화 후 자동 재도전!`
+                    : `AUTO Mode ${hud.consecutiveAutoDeaths} consecutive deaths — Optimizing inventory gear & upgrading Star Altar once before retrying!`
+                  : lang === 'ko'
+                    ? '자동모드 부활 대기 중… (2회 이상 연속 사망 시 인벤토리 장비 최적화 + 제단 1회 강화 후 재도전)'
+                    : 'AUTO Mode reviving… (2+ consecutive deaths will optimize gear & upgrade Star Altar once)'}
               </div>
             )}
             <div className="mt-4 flex flex-col gap-2">

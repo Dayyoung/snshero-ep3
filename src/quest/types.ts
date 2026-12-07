@@ -821,6 +821,7 @@ export interface HudSnapshot {
   altarLevels: Record<string, number>;
   highestInfiniteFloor: number;
   droppedGoldOnDeath: number;
+  consecutiveAutoDeaths: number;
   pendingFacilityModal: ElwinFacilityId | null;
   pendingArenaRequest: ArenaLaunchRequest | null;
   // Seamless Open-World Vehicle, Day/Night & Weather HUD fields
