@@ -7,6 +7,7 @@ import {
   volume as plinkVolume,
 } from './plinkfx/play';
 import { PLINK_PRESETS, type PlinkEffectName } from './plinkfx/presets';
+import { getOstTrackById, type OstTrackId } from './ostCatalog';
 import type { ZoneId } from './types';
 
 export type QuestSoundName =
@@ -49,13 +50,13 @@ const SOUND_NAMES: QuestSoundName[] = [
 ];
 
 const ZONE_BGM_TRACKS: Record<ZoneId, string> = {
-  village: '/hs-assets/snshero-audio/bgm/tavern_hub.mp3',
-  forest: '/hs-assets/snshero-audio/bgm/collection.mp3',
-  cave: '/hs-assets/snshero-audio/bgm/collection.mp3',
-  beach: '/hs-assets/snshero-audio/bgm/mulligan.mp3',
-  desert: '/hs-assets/snshero-audio/bgm/mulligan.mp3',
-  lavaland: '/hs-assets/snshero-audio/bgm/duel_1.mp3',
-  boss: '/hs-assets/snshero-audio/bgm/duel_2.mp3',
+  village: '/quest-assets/ost/06_kaze_elwin_village.mp3',
+  forest: '/quest-assets/ost/04_silia_gale.mp3',
+  cave: '/quest-assets/ost/08_balian_crimson_order.mp3',
+  beach: '/quest-assets/ost/03_kadan_starlight.mp3',
+  desert: '/quest-assets/ost/05_ignis_white_flame.mp3',
+  lavaland: '/quest-assets/ost/09_leonar_sky_grandmaster.mp3',
+  boss: '/quest-assets/ost/10_abyss_lucian_finale.mp3',
 };
 
 const SFX_MP3_VOLUME = 0.24;
@@ -83,6 +84,7 @@ export class QuestAudioManager {
   private lastPlayedAt = new Map<QuestSoundName, number>();
   private lastAnySfxAt = 0;
   private currentZone: ZoneId = 'village';
+  private customBgmTrack: string | null = null;
   private activeBgmTrack: string | null = null;
   private bgmAudio: HTMLAudioElement | null = null;
 
@@ -196,9 +198,21 @@ export class QuestAudioManager {
   public setZone(zone: ZoneId): void {
     if (this.currentZone === zone) return;
     this.currentZone = zone;
-    if (this.unlocked && !this.muted) {
+    if (!this.customBgmTrack && this.unlocked && !this.muted) {
       this.syncBgmTrack();
     }
+  }
+
+  public playCustomTrack(trackUrl: string | null): void {
+    this.customBgmTrack = trackUrl;
+    if (!this.muted) {
+      this.syncBgmTrack();
+    }
+  }
+
+  public playOstTrack(trackId: OstTrackId): void {
+    const meta = getOstTrackById(trackId);
+    this.playCustomTrack(meta.url);
   }
 
   public play(name: QuestSoundName): void {
@@ -264,7 +278,7 @@ export class QuestAudioManager {
 
   private syncBgmTrack(): void {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
-    const targetSrc = ZONE_BGM_TRACKS[this.currentZone] || ZONE_BGM_TRACKS.village;
+    const targetSrc = this.customBgmTrack || ZONE_BGM_TRACKS[this.currentZone] || ZONE_BGM_TRACKS.village;
     if (this.activeBgmTrack === targetSrc && this.bgmAudio) {
       if (this.bgmAudio.paused && !this.muted) {
         this.bgmAudio.play().catch(() => {});

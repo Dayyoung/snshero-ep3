@@ -3,6 +3,7 @@ import {
   Award,
   BookOpen,
   Bot,
+  Disc3,
   Film,
   Gamepad2,
   Heart,
@@ -26,6 +27,7 @@ import type { ArenaResultPayload } from './arenaEngine';
 import { ElwinArcadeModal } from './components/ElwinArcadeModal';
 import { ElwinFacilityModal } from './components/ElwinFacilityModals';
 import { ElwinMailboxModal } from './components/ElwinMailboxModal';
+import { OstAlbumModal } from './components/OstAlbumModal';
 
 const ElwinLibrary3DModal = lazy(() =>
   import('./components/ElwinLibrary3DModal').then((m) => ({ default: m.ElwinLibrary3DModal })),
@@ -83,8 +85,9 @@ export const QuestApp: React.FC = () => {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [activeModal, setActiveModal] = useState<
-    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | null
+    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | null
   >(null);
+  const [ostPreviewing, setOstPreviewing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
@@ -254,6 +257,38 @@ export const QuestApp: React.FC = () => {
   useEffect(() => {
     audioRef.current?.setMuted(muted);
   }, [muted]);
+
+  // Dynamic 10-Track OST BGM Routing (Title -> Zone/Village -> Character Boss -> Ending)
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (ostPreviewing) {
+      audio.setMuted(true);
+      return;
+    }
+    audio.setMuted(muted);
+    if (hud?.stageClearBanner?.isFinaleEnding) {
+      audio.playOstTrack('ending_theme_mr');
+      return;
+    }
+    if (activeArenaReq) {
+      if (activeArenaReq.mode === 'infinite_tower') {
+        audio.playOstTrack('abyss_lucian');
+      } else {
+        const ep = activeArenaReq.episode || 1;
+        if (ep <= 9) audio.playOstTrack('hercul');
+        else if (ep <= 21) audio.playOstTrack('balian');
+        else if (ep <= 34) audio.playOstTrack('leonar');
+        else audio.playOstTrack('abyss_lucian');
+      }
+      return;
+    }
+    if (hud && !hud.started) {
+      audio.playOstTrack('main_theme_mr');
+      return;
+    }
+    audio.playCustomTrack(null);
+  }, [hud?.started, hud?.stageClearBanner?.isFinaleEnding, activeArenaReq, ostPreviewing, muted]);
 
   useEffect(() => {
     engineRef.current?.setAutoPlay(autoPlay);
@@ -1008,6 +1043,18 @@ export const QuestApp: React.FC = () => {
                   <Film className="h-4 w-4" />
                   <span>{lang === 'ko' ? '마을 3D VR 영화관' : '3D VR Cinema'}</span>
                 </button>
+                <button
+                  type="button"
+                  data-testid="menu-ost-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('ost');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 border border-amber-500/50 bg-[#231d12] px-3 text-xs font-bold text-amber-200 hover:bg-[#322918]"
+                >
+                  <Disc3 className="h-4 w-4" />
+                  <span>{lang === 'ko' ? 'OST 앨범 감상 (10곡)' : 'OST Album (10 Tracks)'}</span>
+                </button>
                 {hud.worldMode === 'tavern_interior' && (
                   <button
                     type="button"
@@ -1393,6 +1440,17 @@ export const QuestApp: React.FC = () => {
 
       {activeModal === 'license' && (
         <LicenseModal strings={strings} onClose={() => setActiveModal(null)} />
+      )}
+
+      {activeModal === 'ost' && (
+        <OstAlbumModal
+          lang={lang}
+          onPreviewActiveChange={(active) => setOstPreviewing(active)}
+          onClose={() => {
+            setOstPreviewing(false);
+            setActiveModal(null);
+          }}
+        />
       )}
 
       {hud && activeModal === 'inventory' && (

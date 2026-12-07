@@ -3869,3 +3869,26 @@
 - **검증**:
   - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit && npm run build` 에러 없이 통과.
   - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 좌·우 서재→10권 슬라이딩(11~20권)→꺼내기 애니메이션→실제 소설 텍스트 리더·페이지 넘김·VR 고정 ON 확인, 20개 영화관 좌석·좌석 시점 `mVP53tgfqx8` 상영·VR 고정 ON 확인, 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-07 15:41 KST] Phase 4 — 10트랙 SNSHero OST 앨범 제작 및 `/quest` 게임 BGM 전면 교체 완료 (로드맵 Phase 1~4 완결)
+- **OST 앨범 명세서**: [docs/ost-album/README.md](file:///Users/dayyoung/project/snshero/docs/ost-album/README.md) (유튜브 업로드 금지 준수 · 로컬 검토 우선)
+- **음원 자산 (`public/quest-assets/ost/`) — 총 10곡 (48kHz Stereo MP3 128kbps, `-15 LUFS` 정규화)**:
+  1. `01_main_theme_mr.mp3` (2:57) — 전달된 `main.mp3` 보컬 제거 인스트루멘털 MR (타이틀 BGM)
+  2. `02_ending_theme_mr.mp3` (3:00) — 전달된 `end.mp3` 보컬 제거 인스트루멘털 MR (40화 엔딩 크레딧 BGM)
+  3. `03_kadan_starlight.mp3` (2:58) — Google Flow Music (Instrumental) 카단 주제가
+  4. `04_silia_gale.mp3` (2:55) — Google Flow Music (Instrumental) 실리아 주제가
+  5. `05_ignis_white_flame.mp3` (2:59) — Google Flow Music (Instrumental) 이그니스 주제가
+  6. `06_kaze_elwin_village.mp3` (3:01) — Google Flow Music (Instrumental) 카제 & 엘윈 마을 BGM
+  7. `07_hercul_iron_vanguard.mp3` (2:57) — Google Flow Music (Instrumental) 헤르쿨 보스 테마
+  8. `08_balian_crimson_order.mp3` (2:57) — Google Flow Music (Instrumental) 발리안 보스 테마
+  9. `09_leonar_sky_grandmaster.mp3` (2:59) — Google Flow Music (Instrumental) 레오나르 보스 테마
+  10. `10_abyss_lucian_finale.mp3` (2:57) — Google Flow Music (Instrumental) 심연 루시안 최종 결전 테마
+- **구현·수정 파일**:
+  - [src/quest/ostCatalog.ts](file:///Users/dayyoung/project/snshero/src/quest/ostCatalog.ts): 10트랙 공식 OST 카탈로그 및 인게임 큐 메타데이터 정의.
+  - [src/quest/audio.ts](file:///Users/dayyoung/project/snshero/src/quest/audio.ts): `ZONE_BGM_TRACKS`를 신규 10트랙으로 전면 교체 및 `playCustomTrack` / `playOstTrack` 추가.
+  - [src/quest/components/OstAlbumModal.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/OstAlbumModal.tsx): 10곡 사전 검토·청취용 OST 앨범 플레이어 모달 구현.
+  - [src/quest/QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx): 타이틀(`01`)·존(`03~10`)·보스전(`07~10`)·엔딩(`02`) 동적 OST 라우팅 및 메뉴(`menu-ost-btn`) 연동.
+- **검증**:
+  - `/tower` import 격리 검사 `0`건, `npx tsc --noEmit && npm run build` 에러 없이 통과.
+  - `ffprobe`로 10개 MP3 전수 무결성 확인, Playwright E2E(`desktop-ko` 1280×800 & `mobile-en` 390×844): 10곡 전체 HTTP 200·앨범 플레이어 10트랙 렌더링 및 재생 토글 확인, 콘솔/페이지 에러 `0`건.
