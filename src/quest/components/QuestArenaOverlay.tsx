@@ -1,6 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, Clock, Skull, Sparkles, Swords, X } from 'lucide-react';
-import { type ArenaHudState, type ArenaResultPayload, QuestArenaEngine } from '../arenaEngine';
+import {
+  type ArenaHudState,
+  type ArenaResultPayload,
+  QuestArenaEngine,
+  type TowerSlotOutcomeId,
+} from '../arenaEngine';
 import type { LoadedQuestAssets } from '../assets';
 import type { QuestAudioManager } from '../audio';
 import {
@@ -13,6 +18,7 @@ import {
 import type { ArenaLaunchRequest, ChoiceOption, QuestLang, QuestSaveData } from '../types';
 import { FloatingJoystick } from './FloatingJoystick';
 import { QuestBottomHud } from './QuestBottomHud';
+import { TowerSlotMachineModal } from './TowerSlotMachineModal';
 
 interface QuestArenaOverlayProps {
   request: ArenaLaunchRequest;
@@ -97,6 +103,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   }, [request, save.reincarnation]);
 
   const [arenaHud, setArenaHud] = useState<ArenaHudState | null>(null);
+  const [slotOpen, setSlotOpen] = useState(false);
+  const [slotCooldownUntil, setSlotCooldownUntil] = useState(0);
+  const [slotCooldownLeftSec, setSlotCooldownLeftSec] = useState(0);
   const [autoPickRemainMs, setAutoPickRemainMs] = useState(AUTO_SKILL_COUNTDOWN_MS);
   const autoPickedRef = useRef(false);
   const [autoReturnRemainMs, setAutoReturnRemainMs] = useState(AUTO_LOOT_RETURN_MS);
@@ -127,6 +136,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       advanceBossCutin: () => engine.advanceBossCutin(),
       triggerNovelQuote: (phase?: 'opening' | 'intro' | 'climax' | 'defeat') => engine.triggerNovelQuoteForTest(phase),
       confirmVictoryReturn: () => engine.confirmVictoryReturn(),
+      applySlotOutcome: (outcome: TowerSlotOutcomeId) => engine.applySlotOutcome(outcome),
+      setSlotPaused: (paused: boolean) => engine.setSlotPaused(paused),
       getArenaState: () => engine.getHudState(),
       getZoom: () => engine.getZoom(),
       setZoom: (z: number) => engine.setZoom(z),
@@ -232,6 +243,47 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     return () => window.clearInterval(timer);
   }, [autoPlay, victorySummary]);
 
+  // 10s free Tower Slot cooldown countdown
+  useEffect(() => {
+    if (slotCooldownUntil <= Date.now()) {
+      setSlotCooldownLeftSec(0);
+      return;
+    }
+    const tick = () => {
+      const remain = Math.max(0, Math.ceil((slotCooldownUntil - Date.now()) / 1000));
+      setSlotCooldownLeftSec(remain);
+      return remain;
+    };
+    tick();
+    const timer = window.setInterval(() => {
+      if (tick() <= 0) window.clearInterval(timer);
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [slotCooldownUntil]);
+
+  const handleOpenSlotLever = () => {
+    if (
+      slotOpen ||
+      slotCooldownLeftSec > 0 ||
+      Boolean(choices) ||
+      Boolean(victorySummary) ||
+      arenaHud?.status !== 'running'
+    ) {
+      return;
+    }
+    engineRef.current?.setSlotPaused(true);
+    setSlotOpen(true);
+  };
+
+  const handleCompleteSlot = (outcome: TowerSlotOutcomeId) => {
+    setSlotOpen(false);
+    const nextCd = Date.now() + 10000;
+    setSlotCooldownUntil(nextCd);
+    setSlotCooldownLeftSec(10);
+    engineRef.current?.setSlotPaused(false);
+    engineRef.current?.applySlotOutcome(outcome);
+  };
+
   return (
     <div
       data-testid="quest-arena-overlay"
@@ -247,12 +299,45 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       />
 
       <FloatingJoystick
-        disabled={Boolean(choices)}
+        disabled={Boolean(choices || slotOpen)}
         getZoom={() => engineRef.current?.getZoom() ?? 1.1}
         onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
         onTap={() => {}}
         onZoomChange={(nextZoom) => engineRef.current?.setZoom(nextZoom)}
       />
+
+      {/* Right-Middle /slot Lever Trigger (Free · 10s Cooldown · Unlimited) */}
+      {!victorySummary && arenaHud?.status === 'running' && (
+        <button
+          type="button"
+          data-testid="tower-slot-lever-btn"
+          disabled={slotCooldownLeftSec > 0 || slotOpen}
+          onClick={handleOpenSlotLever}
+          aria-label={isKo ? '타워 슬롯머신 당기기' : 'Pull Tower Slot Lever'}
+          className={`fixed right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex min-h-[76px] min-w-[50px] flex-col items-center justify-center gap-1 border px-1.5 py-2 shadow-2xl transition ${
+            slotCooldownLeftSec > 0 || slotOpen
+              ? 'cursor-not-allowed border-slate-600/80 bg-[#0c101a]/90 text-slate-400'
+              : 'border-[#fcd34d] bg-[#111622]/95 text-[#fcd34d] hover:bg-[#1b2234] active:scale-95'
+          }`}
+        >
+          {/* Compact /slot Lever SVG */}
+          <svg viewBox="0 0 28 32" className="h-7 w-7" aria-hidden="true">
+            <rect x="4" y="14" width="12" height="14" rx="2" fill="#1e293b" stroke="currentColor" strokeWidth="1.8" />
+            <text x="10" y="24" textAnchor="middle" fontSize="8" fontWeight="900" fill="currentColor">7</text>
+            <path d="M16 22 H22 V10" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="22" cy="7.5" r="3.5" fill={slotCooldownLeftSec > 0 ? '#64748b' : '#ef4444'} stroke="#fef08a" strokeWidth="1.2" />
+          </svg>
+          <span className="text-[10px] font-black leading-none tracking-tight">
+            {isKo ? '슬롯' : 'SLOT'}
+          </span>
+          <span
+            data-testid="tower-slot-cooldown"
+            className="text-[9px] font-bold tabular-nums leading-none"
+          >
+            {slotCooldownLeftSec > 0 ? `${slotCooldownLeftSec}s` : isKo ? '무료' : 'FREE'}
+          </span>
+        </button>
+      )}
 
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 sm:p-4">
@@ -269,6 +354,14 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               <span className="inline-flex items-center gap-1 text-yellow-300">
                 +{arenaHud?.goldEarned || 0}G
               </span>
+              {(arenaHud?.slotAtkBuffSec || 0) > 0 && (
+                <span
+                  data-testid="arena-slot-atk-buff"
+                  className="inline-flex items-center gap-1 border border-amber-400/70 bg-amber-950/90 px-1.5 py-0.5 text-[9px] font-black text-amber-200 tabular-nums"
+                >
+                  ATK +45% ({arenaHud?.slotAtkBuffSec}s)
+                </span>
+              )}
               {arenaHud?.companions && arenaHud.companions.length > 0 && (
                 <span className="hidden sm:inline-flex items-center gap-1 border-l border-stone-700 pl-2 text-[10px] font-bold">
                   {arenaHud.companions.map((c) => (
@@ -681,6 +774,10 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             </div>
           </div>
         </div>
+      )}
+      {/* 3x3 Tower Battle Slot Machine Modal */}
+      {slotOpen && (
+        <TowerSlotMachineModal lang={lang} onComplete={handleCompleteSlot} />
       )}
     </div>
   );

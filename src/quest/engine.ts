@@ -484,7 +484,7 @@ export class BrowserQuestEngine {
   }
 
   private getXpToNextLevel(lvl: number): number {
-    return Math.round(40 * Math.pow(Math.max(1, lvl), 1.35));
+    return Math.round(160 * Math.pow(Math.max(1, lvl), 1.62));
   }
 
   private getReincarnationMobScaling(): {
@@ -2216,26 +2216,8 @@ export class BrowserQuestEngine {
   }
 
   private openSkillChoice(): void {
-    this.save.blessingLevel = (this.save.blessingLevel || 0) + 1;
-    const activeSkills = this.save.activeSkills || { skill_star_slash: 1 };
-    const passiveSkills = this.save.passiveSkills || {};
-    const options = pickLevelUpSkillChoices(activeSkills, passiveSkills, 3);
-    if (options.length === 0) {
-      this.openBlessingChoice();
-      return;
-    }
-    this.player.path = [];
-    this.activeChoice = {
-      id: this.nextId('skill-choice'),
-      kind: 'blessing',
-      titleEn: `Skill Awakening Lv.${this.save.level || 1}`,
-      titleKo: `스킬 각성 Lv.${this.save.level || 1}`,
-      subtitleEn: 'Choose 1 SNSHero Active or Passive Skill to empower',
-      subtitleKo: '강화할 SNSHero 액티브 또는 패시브 스킬 1종을 선택하세요',
-      options,
-    };
-    this.audio.play('achievement');
-    this.emitHud();
+    // Field blessing/skill popup removed per Phase 1 UX design.
+    return;
   }
 
   private applySkillChoice(optionId: string, now: number): void {
@@ -2274,102 +2256,8 @@ export class BrowserQuestEngine {
   }
 
   private openBlessingChoice(): void {
-    this.save.blessingLevel = (this.save.blessingLevel || 0) + 1;
-    const pool: ChoiceOption[] = [
-      {
-        id: 'swift_strike',
-        badgeEn: 'ATTACK SPEED',
-        badgeKo: '공격 속도',
-        titleEn: 'Swift Strike',
-        titleKo: '신속의 일격',
-        descEn: 'Auto-attack speed +12% permanently.',
-        descKo: '자동 공격 속도가 영구적으로 +12% 빨라집니다.',
-        sprite: 'item-sword2',
-        recommended: true,
-      },
-      {
-        id: 'vitality',
-        badgeEn: 'SURVIVAL',
-        badgeKo: '생존력',
-        titleEn: 'Warrior Vitality',
-        titleKo: '전사의 활력',
-        descEn: 'Max HP +15 permanently and full heal.',
-        descKo: '최대 체력 +15 증가 및 체력을 모두 회복합니다.',
-        sprite: 'item-burger',
-      },
-      {
-        id: 'iron_guard',
-        badgeEn: 'DEFENSE',
-        badgeKo: '방어 강화',
-        titleEn: 'Iron Guard',
-        titleKo: '강철 수호',
-        descEn: 'Incoming damage reduced by 8% (max 40%).',
-        descKo: '받는 피해가 8% 감소합니다 (최대 40%).',
-        sprite: 'item-platearmor',
-      },
-      {
-        id: 'swift_boots',
-        badgeEn: 'MOBILITY',
-        badgeKo: '이동 속도',
-        titleEn: 'Wind Step',
-        titleKo: '질풍 보법',
-        descEn: 'Movement speed +10% permanently.',
-        descKo: '이동 속도가 영구적으로 +10% 빨라집니다.',
-        sprite: 'item-leatherarmor',
-      },
-      {
-        id: 'firefox_spark',
-        badgeEn: 'STAR BURST',
-        badgeKo: '무적 각성',
-        titleEn: 'Star-Breathing Surge',
-        titleKo: '성진호흡 각성',
-        descEn: '10 seconds of complete invincibility!',
-        descKo: '10초 동안 무적 상태가 되어 거침없이 돌진합니다!',
-        sprite: 'item-firepotion',
-      },
-      {
-        id: 'battle_heal',
-        badgeEn: 'RECOVERY',
-        badgeKo: '전투 회복',
-        titleEn: 'Battle Elixir',
-        titleKo: '전투의 비약',
-        descEn: 'Restore 60 HP & +18% attack speed for 20s.',
-        descKo: '체력 +60 회복 및 20초간 공격 속도 +18% 증가!',
-        sprite: 'item-flask',
-      },
-    ];
-
-    const shuffled = [...pool]
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 3)
-      .map((o) => ({ ...o, recommended: false }));
-    const lowHp = this.player.hp < this.player.maxHp * 0.6;
-    const priorityOrder = lowHp
-      ? ['vitality', 'battle_heal', 'firefox_spark', 'iron_guard', 'swift_strike', 'swift_boots']
-      : ['swift_strike', 'vitality', 'iron_guard', 'firefox_spark', 'battle_heal', 'swift_boots'];
-    let bestOpt = shuffled[0];
-    let bestRank = Infinity;
-    for (const opt of shuffled) {
-      const r = priorityOrder.indexOf(opt.id);
-      if (r >= 0 && r < bestRank) {
-        bestRank = r;
-        bestOpt = opt;
-      }
-    }
-    bestOpt.recommended = true;
-
-    this.player.path = [];
-    this.activeChoice = {
-      id: this.nextId('blessing'),
-      kind: 'blessing',
-      titleEn: `Combat Blessing Lv.${this.save.blessingLevel}`,
-      titleKo: `전투 축복 Lv.${this.save.blessingLevel}`,
-      subtitleEn: `${this.save.totalKills} Kills Reached — Choose 1 upgrade`,
-      subtitleKo: `${this.save.totalKills}마리 처치 달성 — 원하는 축복을 선택하세요`,
-      options: shuffled,
-    };
-    this.audio.play('achievement');
-    this.emitHud();
+    // Field blessing popup removed per Phase 1 UX design.
+    return;
   }
 
   private applyBlessingChoice(optionId: string, now: number): void {

@@ -11,6 +11,14 @@ import {
 } from './rpgData';
 import type { ChoiceOption, QuestEquipItem, QuestLang, QuestRuneId, QuestSaveData } from './types';
 
+export type TowerSlotOutcomeId =
+  | 'silia_wind'
+  | 'kadan_ice'
+  | 'ignis_flame'
+  | 'heal_potion'
+  | 'atk_surge'
+  | 'miss';
+
 interface ArenaMob {
   id: string;
   spriteId: string;
@@ -35,6 +43,10 @@ interface ArenaMob {
   bossAttackTimer: number;
   bossTelegraphTimer: number;
   chillUntil: number;
+  slowTimer?: number;
+  burnTimer?: number;
+  burnDps?: number;
+  burnTickAcc?: number;
 }
 
 interface ArenaProjectile {
@@ -163,6 +175,7 @@ export interface ArenaHudState {
   status: 'running' | 'victory' | 'defeat';
   animState: 'idle' | 'walk' | 'atk';
   playerSpriteId: string;
+  slotAtkBuffSec: number;
   companions: Array<{ id: string; nameKo: string; nameEn: string; color: string }>;
 }
 
@@ -318,8 +331,11 @@ export class QuestArenaEngine {
 
   private bakedFloorCache = new Map<string, CanvasPattern | null>();
   private arenaSheetCache = new Map<string, { canvas: HTMLCanvasElement; fw: number; fh: number }>();
+  private itemIconCache = new Map<string, HTMLImageElement>();
   private glowStampCache = new Map<string, HTMLCanvasElement>();
   private shadowStamp: HTMLCanvasElement | null = null;
+  private slotPaused = false;
+  private slotAtkBuffTimer = 0;
 
   private cachedStats: ReturnType<typeof computeHeroTotalStats>;
 
@@ -403,7 +419,7 @@ export class QuestArenaEngine {
     this.level = Math.max(1, this.saveSnapshot.level || 1);
     this.arenaRunLevel = this.level;
     this.xp = 0;
-    this.xpToNext = Math.min(550, Math.round(90 * Math.pow(this.level, 1.22)));
+    this.xpToNext = Math.min(1800, Math.round(135 * Math.pow(this.level, 1.38)));
     this.hpPotions = this.saveSnapshot.hpPotions ?? 3;
     this.mpPotions = this.saveSnapshot.mpPotions ?? 3;
 
@@ -568,7 +584,129 @@ export class QuestArenaEngine {
   }
 
   public hasBlockingModal(): boolean {
-    return Boolean(this.levelUpChoices || this.victorySummary);
+    return Boolean(this.levelUpChoices || this.victorySummary || this.slotPaused);
+  }
+
+  public setSlotPaused(paused: boolean): void {
+    this.slotPaused = paused;
+    if (!paused) {
+      this.lastFrameMs = performance.now();
+    }
+    this.emitHud();
+  }
+
+  public applySlotOutcome(outcome: TowerSlotOutcomeId): void {
+    if (this.status !== 'running') return;
+    const stats = this.cachedStats;
+    const now = Date.now();
+    const alive = this.mobs.filter((m) => m.hp > 0);
+
+    if (outcome === 'silia_wind') {
+      const dmg = Math.max(120, Math.round(stats.attackPower * 4.8));
+      this.audio.play('achievement');
+      this.triggerShake(6.5, 0.28, true);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 340, color: '#22d3ee', life: 0.55, maxLife: 0.55, kind: 'ring' });
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 220, color: '#a5f3fc', life: 0.42, maxLife: 0.42, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, '#22d3ee', 22);
+      this.floatingNums.push({
+        x: this.playerX,
+        y: this.playerY - 46,
+        text: this.lang === 'ko' ? '실리아 · 폭풍 바람 필살기!' : 'SILIA · GALE STORM!',
+        color: '#22d3ee',
+        life: 1.4,
+        isCrit: true,
+      });
+      for (const m of alive) {
+        this.effects.push({
+          x: m.x,
+          y: m.y,
+          radius: 52,
+          color: '#38bdf8',
+          life: 0.3,
+          maxLife: 0.3,
+          kind: 'slash',
+          angle: Math.atan2(m.y - this.playerY, m.x - this.playerX),
+        });
+        this.damageMob(m, dmg, stats, now);
+        if (this.status !== 'running') break;
+      }
+    } else if (outcome === 'kadan_ice') {
+      const dmg = Math.max(90, Math.round(stats.attackPower * 3.2));
+      this.audio.play('achievement');
+      this.triggerShake(6.0, 0.26, true);
+      this.zones.push({ x: this.playerX, y: this.playerY, radius: 360, kind: 'frost_nova', life: 0.75, maxLife: 0.75 });
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 360, color: '#60a5fa', life: 0.55, maxLife: 0.55, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, '#93c5fd', 24);
+      this.floatingNums.push({
+        x: this.playerX,
+        y: this.playerY - 46,
+        text: this.lang === 'ko' ? '카단 · 절대영도 얼음기!' : 'KADAN · FROST PRISON!',
+        color: '#93c5fd',
+        life: 1.4,
+        isCrit: true,
+      });
+      for (const m of alive) {
+        m.slowTimer = 6.0;
+        m.chillUntil = Math.max(m.chillUntil, now + 6000);
+        this.spawnParticles(m.x, m.y, '#bfdbfe', 6);
+        this.damageMob(m, dmg, stats, now);
+        if (this.status !== 'running') break;
+      }
+    } else if (outcome === 'ignis_flame') {
+      const burstDmg = Math.max(80, Math.round(stats.attackPower * 2.4));
+      const burnDps = Math.max(35, Math.round(stats.attackPower * 1.45));
+      this.audio.play('achievement');
+      this.triggerShake(6.5, 0.28, true);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 340, color: '#fef9c3', life: 0.55, maxLife: 0.55, kind: 'ring' });
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 240, color: '#fb923c', life: 0.45, maxLife: 0.45, kind: 'ring' });
+      this.spawnParticles(this.playerX, this.playerY, '#f8fafc', 22);
+      this.floatingNums.push({
+        x: this.playerX,
+        y: this.playerY - 46,
+        text: this.lang === 'ko' ? '이그니스 · 백색화염 작렬!' : 'IGNIS · WHITE FLAME DOT!',
+        color: '#fef08a',
+        life: 1.4,
+        isCrit: true,
+      });
+      for (const m of alive) {
+        m.burnTimer = 6.0;
+        m.burnDps = burnDps;
+        m.burnTickAcc = 0;
+        this.spawnParticles(m.x, m.y, '#fef08a', 7);
+        this.damageMob(m, burstDmg, stats, now);
+        if (this.status !== 'running') break;
+      }
+    } else if (outcome === 'heal_potion') {
+      const heal = Math.max(40, Math.round(this.maxHp * 0.35));
+      this.hp = Math.min(this.maxHp, this.hp + heal);
+      this.audio.play('heal');
+      this.spawnParticles(this.playerX, this.playerY, '#4ade80', 16);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 68, color: '#4ade80', life: 0.4, maxLife: 0.4, kind: 'ring' });
+      this.floatingNums.push({ x: this.playerX, y: this.playerY - 36, text: `+${heal} HP`, color: '#4ade80', life: 1.1, isCrit: true });
+    } else if (outcome === 'atk_surge') {
+      this.slotAtkBuffTimer = 10;
+      this.audio.play('achievement');
+      this.spawnParticles(this.playerX, this.playerY, '#facc15', 16);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 74, color: '#facc15', life: 0.45, maxLife: 0.45, kind: 'ring' });
+      this.floatingNums.push({
+        x: this.playerX,
+        y: this.playerY - 38,
+        text: this.lang === 'ko' ? '공격력 +45% (10초)!' : 'ATK +45% (10s)!',
+        color: '#fde047',
+        life: 1.25,
+        isCrit: true,
+      });
+    } else {
+      this.audio.play('hurt');
+      this.floatingNums.push({
+        x: this.playerX,
+        y: this.playerY - 34,
+        text: this.lang === 'ko' ? '꽝! (MISS)' : 'MISS!',
+        color: '#94a3b8',
+        life: 1.0,
+      });
+    }
+    this.emitHud();
   }
 
   public setZoom(nextZoom: number): void {
@@ -770,6 +908,7 @@ export class QuestArenaEngine {
       status: this.status,
       animState: this.getPlayerAnimState(Date.now()),
       playerSpriteId: this.getPlayerSpriteId(),
+      slotAtkBuffSec: Math.max(0, Math.ceil(this.slotAtkBuffTimer)),
       companions: this.companions.map((c) => ({
         id: c.id,
         nameKo: c.nameKo,
@@ -985,7 +1124,7 @@ export class QuestArenaEngine {
       }
     }
 
-    if (this.status === 'running' && !this.levelUpChoices) {
+    if (this.status === 'running' && !this.levelUpChoices && !this.slotPaused) {
       this.evaluatePerfTier(nowMs, rawFrameMs);
       this.update(dt, Date.now());
     } else if (this.status === 'victory') {
@@ -1103,6 +1242,7 @@ export class QuestArenaEngine {
     }
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
+    if (this.slotAtkBuffTimer > 0) this.slotAtkBuffTimer = Math.max(0, this.slotAtkBuffTimer - dt);
     this.mp = Math.min(this.maxMp, this.mp + stats.mpRegen * dt);
     this.hp = Math.min(this.maxHp, this.hp + stats.hpRegen * 0.32 * dt);
     this.orbitAngle += dt * 4.2;
@@ -1385,7 +1525,23 @@ export class QuestArenaEngine {
         continue;
       }
       const dist = Math.max(1, Math.sqrt(distSq));
-      const chillMult = mob.chillUntil > now ? 0.52 : 1.0;
+      if ((mob.slowTimer || 0) > 0) {
+        mob.slowTimer = Math.max(0, (mob.slowTimer || 0) - dt);
+      }
+      if ((mob.burnTimer || 0) > 0) {
+        mob.burnTimer = Math.max(0, (mob.burnTimer || 0) - dt);
+        mob.burnTickAcc = (mob.burnTickAcc || 0) + dt;
+        if (mob.burnTickAcc >= 0.5) {
+          mob.burnTickAcc -= 0.5;
+          const dotDmg = Math.max(8, Math.round((mob.burnDps || 35) * 0.5));
+          this.spawnParticles(mob.x, mob.y, '#f8fafc', 3);
+          this.damageMob(mob, dotDmg, stats, now);
+          if (this.status !== 'running') return;
+          if (mob.hp <= 0) continue;
+        }
+      }
+      const isSlowed = mob.chillUntil > now || (mob.slowTimer || 0) > 0;
+      const chillMult = isSlowed ? 0.45 : 1.0;
       const moveFactor = mob.isRanged && dist < 210 ? 0.25 : 1.0;
       mob.vx = (dx / dist) * mob.speed * chillMult * moveFactor;
       mob.vy = (dy / dist) * mob.speed * chillMult * moveFactor;
@@ -1395,7 +1551,7 @@ export class QuestArenaEngine {
       mob.isMoving = dist > 18 && moveFactor > 0.3;
 
       if (mob.isRanged && !mob.isBoss) {
-        mob.rangedTimer = (mob.rangedTimer ?? 2.0) - dt;
+        mob.rangedTimer = (mob.rangedTimer ?? 2.0) - dt * (isSlowed ? 0.55 : 1);
         if (mob.rangedTimer <= 0 && dist < 380) {
           mob.rangedTimer = 2.6;
           mob.atkUntil = now + 220;
@@ -1422,8 +1578,8 @@ export class QuestArenaEngine {
         const enrageStart = ep <= 3 ? 35 : 22;
         const enrageMult = 1 + Math.max(0, this.bossAliveSec - enrageStart) * 0.04;
         mob.speed = this.config.mobSpeedBase * 0.92 * Math.min(1.8, enrageMult);
-        mob.bossAttackTimer -= dt;
-        mob.bossTelegraphTimer -= dt;
+        mob.bossAttackTimer -= dt * (isSlowed ? 0.55 : 1);
+        mob.bossTelegraphTimer -= dt * (isSlowed ? 0.55 : 1);
         if (mob.bossAttackTimer <= 0) {
           mob.bossAttackTimer = ep <= 3 ? 2.3 : ep <= 12 ? 1.95 : 1.7;
           mob.atkUntil = now + 260;
@@ -1794,7 +1950,8 @@ export class QuestArenaEngine {
   ): void {
     if (mob.hp <= 0) return;
     const isCrit = Math.random() * 100 < stats.critChance;
-    const dmg = Math.max(1, Math.round(rawDmg * (isCrit ? stats.critDamage / 100 : 1)));
+    const buffMult = this.slotAtkBuffTimer > 0 ? 1.45 : 1;
+    const dmg = Math.max(1, Math.round(rawDmg * buffMult * (isCrit ? stats.critDamage / 100 : 1)));
     mob.hp -= dmg;
     mob.hitFlashUntil = now + 130;
     this.spawnParticles(mob.x, mob.y, isCrit ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
@@ -1940,6 +2097,17 @@ export class QuestArenaEngine {
     if (rId) this.runesEarned[rId] += 1;
   }
 
+  private getItemIconImage(iconUrl?: string): HTMLImageElement | null {
+    if (!iconUrl) return null;
+    let img = this.itemIconCache.get(iconUrl);
+    if (!img) {
+      img = new Image();
+      img.src = iconUrl;
+      this.itemIconCache.set(iconUrl, img);
+    }
+    return img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
   private getEquipDropSpriteKey(eq: QuestEquipItem): string {
     if (eq.slot === 'weapon') {
       if (eq.rarity === 'legendary') return 'item-goldensword';
@@ -2076,7 +2244,7 @@ export class QuestArenaEngine {
       this.xp -= this.xpToNext;
       this.level += 1;
       this.arenaRunLevel += 1;
-      this.xpToNext = Math.min(550, Math.round(90 * Math.pow(this.level, 1.22)));
+      this.xpToNext = Math.min(1800, Math.round(135 * Math.pow(this.level, 1.38)));
       this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.12));
       this.mp = Math.min(this.maxMp, this.mp + 15);
       this.pushFloatingNum({
@@ -2578,10 +2746,11 @@ export class QuestArenaEngine {
         ctx.ellipse(dr.x, dr.y + 5, 11, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
 
+        const eqCustomImg = this.getItemIconImage(dr.equip.iconUrl);
         const eqSpriteKey = this.getEquipDropSpriteKey(dr.equip);
-        const eqImg = this.assets.images.get(eqSpriteKey);
-        if (eqImg && eqImg.width > 0) {
-          ctx.drawImage(eqImg, dr.x - 14, dr.y - 17 + bob, 28, 28);
+        const eqImg = eqCustomImg || this.assets.images.get(eqSpriteKey);
+        if (eqImg && (eqImg.naturalWidth > 0 || eqImg.width > 0)) {
+          ctx.drawImage(eqImg, dr.x - 15, dr.y - 18 + bob, 30, 30);
         } else {
           ctx.fillStyle = beamCol;
           ctx.beginPath();
@@ -2687,10 +2856,28 @@ export class QuestArenaEngine {
           anim,
           mob.isBoss ? '#f43f5e' : undefined,
         );
+        if ((mob.burnTimer || 0) > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(mob.x, mob.y + 12, mob.isBoss ? 34 : 19, mob.isBoss ? 14 : 8, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (mob.chillUntil > now || (mob.slowTimer || 0) > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(mob.x, mob.y + 14, mob.isBoss ? 32 : 17, mob.isBoss ? 12 : 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         if (!mob.isBoss && mob.hp < mob.maxHp) {
           ctx.fillStyle = 'rgba(0,0,0,0.8)';
           ctx.fillRect(mob.x - 20, mob.y - 34, 40, 5);
-          ctx.fillStyle = mob.chillUntil > now ? '#38bdf8' : '#ef4444';
+          ctx.fillStyle = mob.chillUntil > now || (mob.slowTimer || 0) > 0 ? '#38bdf8' : '#ef4444';
           ctx.fillRect(mob.x - 20, mob.y - 34, 40 * Math.max(0, mob.hp / mob.maxHp), 5);
         }
       } else if (ent.kind === 1 && ent.comp) {

@@ -1,4 +1,5 @@
-import type { QuestSaveData, QuestSettings } from './types';
+import type { QuestEquipItem, QuestSaveData, QuestSettings } from './types';
+import { getEquipIconUrlByBaseId } from './rpgData';
 
 export const QUEST_SAVE_KEY = 'quest_story_save_v2';
 export const QUEST_SETTINGS_KEY = 'quest_story_settings_v2';
@@ -142,8 +143,23 @@ export function loadQuestSave(): QuestSaveData | null {
       altarLevels:
         parsed.altarLevels && typeof parsed.altarLevels === 'object' ? parsed.altarLevels : {},
       equipped:
-        parsed.equipped && typeof parsed.equipped === 'object' ? parsed.equipped : {},
-      inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+        parsed.equipped && typeof parsed.equipped === 'object'
+          ? Object.fromEntries(
+              Object.entries(parsed.equipped).map(([slot, eq]) => [
+                slot,
+                eq && typeof eq === 'object' && 'baseId' in eq
+                  ? { ...(eq as QuestEquipItem), iconUrl: getEquipIconUrlByBaseId((eq as QuestEquipItem).baseId) }
+                  : eq,
+              ]),
+            )
+          : {},
+      inventory: Array.isArray(parsed.inventory)
+        ? parsed.inventory.map((eq) =>
+            eq && typeof eq === 'object' && 'baseId' in eq
+              ? { ...(eq as QuestEquipItem), iconUrl: getEquipIconUrlByBaseId((eq as QuestEquipItem).baseId) }
+              : eq,
+          )
+        : [],
       runes: {
         ...base.runes!,
         ...(parsed.runes && typeof parsed.runes === 'object' ? parsed.runes : {}),

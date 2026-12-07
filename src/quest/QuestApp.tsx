@@ -1187,8 +1187,8 @@ export const QuestApp: React.FC = () => {
         </>
       )}
 
-      {/* Story NPC Bust + Bottom Dialogue Box OR Blessing/Loot Choice Popup */}
-      {hud && hud.activeChoice && (
+      {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (Field Blessing Popup Removed) */}
+      {hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
         hud.activeChoice.kind === 'npc' ? (
           <NpcDialogueOverlay
             lang={lang}

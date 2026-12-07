@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.12)"/>
+      <stop offset="100%" stop-color="rgba(10,14,24,0.0)"/>
+    </radialGradient>
+    <linearGradient id="crArmor" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f87171"/><stop offset="55%" stop-color="#dc2626"/><stop offset="100%" stop-color="#450a0a"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="url(#bgGlow)"/>
+  <g stroke="#1c0606" stroke-width="1.8" stroke-linejoin="round">
+         <path d="M10 19 L18 11 L26 14 L32 19 L38 14 L46 11 L54 19 L46 30 L44 51 L32 55 L20 51 L18 30 Z" fill="url(#crArmor)"/>
+         <path d="M22 25 L32 32 L42 25" fill="none" stroke="#fde047" stroke-width="2"/>
+         <polygon points="32,29 36,35 32,41 28,35" fill="#fb923c"/>
+       </g>
+</svg>

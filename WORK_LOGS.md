@@ -3816,3 +3816,23 @@
   - `/tower` import 격리 검사 `0`건.
   - `npx tsc --noEmit && npm run build` 에러 없이 통과.
   - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 0환생 EP 1 보스 HP `1,061` 유지 확인, 1환생(레벨45·EP40 장비 기준) EP 1 보스 HP `403,104`로 스케일링 및 전투 1.2초 후 생존(`400,498` / `400,194 HP`) 확인, 콘솔/페이지 에러 `0`건.
+
+---
+## [2026-12-07 15:05 KST] `/quest` 종합 IP 허브 확장 로드맵 의도서 확정 및 Phase 1 일괄 구현·검증 완료
+- **로드맵 의도서**: [docs/intent/quest-hub-expansion-roadmap.md](file:///Users/dayyoung/project/snshero/docs/intent/quest-hub-expansion-roadmap.md) (Phase 1~4 전체 설계 확정)
+- **Phase 1 주요 구현 내역**:
+  1. **카단 레벨 인플레이션 완화 & 전반 전투 난이도 상향**:
+     - [src/quest/engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts): `getXpToNextLevel()` 요구 경험치 상향 (`40 * lv^1.35` → `160 * lv^1.62`).
+     - [src/quest/arenaEngine.ts](file:///Users/dayyoung/project/snshero/src/quest/arenaEngine.ts): 아레나 전투 내 세션 경험치 요구량 상향 (`135 * lv^1.38`, 상한 1800).
+     - [src/quest/rpgData.ts](file:///Users/dayyoung/project/snshero/src/quest/rpgData.ts): `getArenaConfigForEpisode()` 및 `getFieldSkirmishArenaConfig()` 일반 몹/보스 체력·공격력 전면 상향 (적절한 패배·마을 강화 순환 유도).
+  2. **필드 전투 축복 선택 팝업 제거**:
+     - [src/quest/engine.ts](file:///Users/dayyoung/project/snshero/src/quest/engine.ts) (`openSkillChoice`, `openBlessingChoice`) 및 [src/quest/QuestApp.tsx](file:///Users/dayyoung/project/snshero/src/quest/QuestApp.tsx)에서 필드 축복 선택 팝업 완전 비활성화 (스토리 NPC 대화는 유지).
+  3. **타워모드 우측 `/slot` 슬롯막대기 & 중앙 3×3 슬롯머신**:
+     - [src/quest/components/TowerSlotMachineModal.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/TowerSlotMachineModal.tsx): 무료·10초 쿨타임·무제한 3×3 슬롯머신 모달 신규 구현 (꽝 / 실리아 3연속 바람 광역딜 / 카단 3연속 얼음 광역 6초 둔화 / 이그니스 3연속 백색화염 6초 화상 도트 / 체력 회복제 +35% / 공격력 +45% 10초).
+     - [src/quest/components/QuestArenaOverlay.tsx](file:///Users/dayyoung/project/snshero/src/quest/components/QuestArenaOverlay.tsx) & [src/quest/arenaEngine.ts](file:///Users/dayyoung/project/snshero/src/quest/arenaEngine.ts): 우측 중단 슬롯막대기(`tower-slot-lever-btn`), 일시정지/재개(`setSlotPaused`), 6종 슬롯 필살기·도트·둔화·공격력 버프(`applySlotOutcome`) 구현.
+  4. **드랍·인벤토리·장착 아이템 20종 아이콘 전면 재디자인**:
+     - `public/quest-assets/items/*.svg` 20종 전용 판타지 SVG 제작 및 [src/quest/rpgData.ts](file:///Users/dayyoung/project/snshero/src/quest/rpgData.ts), [src/quest/storage.ts](file:///Users/dayyoung/project/snshero/src/quest/storage.ts)(기존 세이브 자동 마이그레이션), [src/quest/arenaEngine.ts](file:///Users/dayyoung/project/snshero/src/quest/arenaEngine.ts)(필드 드랍 아이콘 직접 렌더링) 반영.
+- **검증 결과**:
+  - `/tower` import 격리 검사: `0`건.
+  - `npx tsc --noEmit && npm run build`: 에러 없이 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 20종 SVG HTTP 200·세이브 마이그레이션 확인, `xpToNext: 160`/`arenaXpToNext: 135`, EP 1 보스 HP `1,459`, 필드 축복 팝업 `choiceModalCount: 0`, 우측 `/slot` 레버 클릭→일시정지→3×3 슬롯→10초 쿨타임 및 3대 필살기·공격력 버프 정상 동작, 콘솔·페이지 에러 `0`건.
