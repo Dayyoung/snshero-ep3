@@ -1,6 +1,6 @@
 import { type EpisodeArenaQuote, getEpisodeArenaQuote } from './arenaNovelQuotes';
 import { MOB_LABELS } from './gameData';
-import { PORTRAITS, STORY_RELICS, getStoryStage } from './storyCampaign';
+import { PORTRAITS, STORY_RELICS, getStageTitle, getStoryStage } from './storyCampaign';
 import type {
   ChoiceOption,
   EquipSlot,
@@ -1612,8 +1612,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     mode: 'episode',
     episode: safeEp,
     towerFloor: 0,
-    titleKo: `EP ${safeEp} · ${stage.npc.nameKo} 결전 아레나`,
-    titleEn: `EP ${safeEp} · ${stage.npc.nameEn} Arena`,
+    titleKo: `EP ${safeEp} · ${getStageTitle(safeEp, true)}`,
+    titleEn: `EP ${safeEp} · ${getStageTitle(safeEp, false)}`,
     durationSec,
     mobHpBase: Math.round(34 * hpCurve),
     mobDmgBase: Math.round(9 * dmgCurve),

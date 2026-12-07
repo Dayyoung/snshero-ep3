@@ -2,6 +2,15 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-07 13:16 KST] [SNSHero 퀘스트 타워모드 좌측 상단 타이틀 에피소드 제목으로 통일]
+- **작업 내용**:
+  1. **타워 좌측 타이틀을 기존 스토리 NPC 이름 대신 에피소드 제목으로 표시 (`src/quest/rpgData.ts`)**:
+     - `getArenaConfigForEpisode()`에서 `titleKo` / `titleEn`을 `EP ${safeEp} · ${stage.npc.nameKo} 결전 아레나` → `EP ${safeEp} · ${getStageTitle(safeEp, true)}` (`EP ${safeEp} · ${getStageTitle(safeEp, false)}`)로 변경해 카제·엘윈 등 NPC 이름과의 혼동을 제거하고 에피소드 본 제목과 일치시킴.
+- **검증 및 테스트**:
+  - `/tower` 리소스·코드 격리 확인 (`grep -rn "tower-assets\|src/tower\|tower\.html" src/quest/`): `TOWER_ISOLATION_OK` (`0`건).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): 타워모드 좌측 상단에서 EP 1(`EP 1 · 눈보라 아래 두 서약` / `EP 1 · Two Vows Beneath the Blizzard`) 및 EP 10(`EP 10 · 불꽃 궁정의 포로` / `EP 10 · Prisoner of the Flame Court`) 정상 노출, 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-07 12:36 KST] [SNSHero 퀘스트 보스 직접 `!` 퀘스트 표시 · 근접 자동 대화 · 대화 완료 시 즉시 타워모드 전환]
 - **작업 내용**:
   1. **별도 스토리 NPC(카제 등) 스폰 제거 및 보스 직접 `!` 퀘스트 부여 (`src/quest/engine.ts`)**:
