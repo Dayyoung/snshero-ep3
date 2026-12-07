@@ -1994,13 +1994,14 @@ export class QuestArenaEngine {
       const dx = targetX - comp.x;
       const dy = targetY - comp.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > 10) {
+      const moveThreshold = comp.isMoving ? 4 : 14;
+      if (dist > moveThreshold) {
         const compSpeed = stats.moveSpeed * 1.12;
         const stepDist = Math.min(dist, compSpeed * dt);
         comp.x += (dx / dist) * stepDist;
         comp.y += (dy / dist) * stepDist;
         comp.isMoving = true;
-        if (Math.abs(dx) > 4) comp.facingLeft = dx < 0;
+        if (Math.abs(dx) > 6) comp.facingLeft = dx < 0;
       } else {
         comp.isMoving = false;
       }
@@ -2129,7 +2130,7 @@ export class QuestArenaEngine {
   private spawnWaveMob(customDist?: number, customAngle?: number): void {
     const ang = customAngle ?? Math.random() * Math.PI * 2;
     const dist = customDist ?? (340 + Math.random() * 140);
-    const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'goblin';
+    const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'crimsonraider';
     const ep = this.config.episode;
     const elapsedHpScale = 1 + this.elapsedSec / 55;
     const elapsedDmgScale = 1 + this.elapsedSec / 80;

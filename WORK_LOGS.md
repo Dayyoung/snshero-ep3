@@ -2,6 +2,24 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-07 11:43 KST] [SNSHero 퀘스트 전 캐릭터 4×2 스프라이트 애니메이션·EP 2 헤르쿨·동행 깜박임 해소 및 웹툰 배경/몬스터 전면 정비]
+- **작업 내용**:
+  1. **에피소드 2화 헤르쿨(`hercul_spar` / `priest`) & 전 핵심 스토리 NPC 4×2 7등신 스프라이트 시트 재구축 (`scripts/forge_webtoon_sprites.py`, `public/quest-assets/webtoon/sheets/`, `actors/`)**:
+     - 기존 3등신 SD(chibi) 비율이던 `hercul_spar` 및 `priest`를 대화창(`portraits/hercul_v2.webp`)과 동일한 7등신 순례자 헤르쿨 4×2 다관절 애니메이션 시트·액터로 교체.
+     - `aleksandar`, `gawain`, `villagegirl`, `guard`, `ysela`, `beachnpc`, `king`, `sorcerer`, `agent` 등 `aiForged: false`였던 핵심 스토리 NPC 전원을 AI 4×2 다관절 애니메이션 시트(`aiForged: true`, 총 56개 AI 시트 + 15개 무절단 전신 시트 = 71종, 바닥 절단 버스트 `0`건)로 승격.
+     - `forge_webtoon_sprites.py`의 `strip_grid_lines()` 임계치(`0.60`/`0.35` → `>0.90`/`>0.86`)를 보정해 어두운 망토·갑옷 내부 투명 오탐을 원천 차단하고, `SYNC_ACTOR_FROM_SHEET`로 Idle 1컷을 `actors/*.webp`에 자동 동기화.
+  2. **동행 캐릭터(`companion_celia`, `companion_ignis`, `companion_grimli`) 시트 재생성 및 추적 깜박임 해소 (`src/quest/engine.ts`, `src/quest/arenaEngine.ts`)**:
+     - 동행 3인방 4×2 시트를 일관된 보행·대기·공격 포즈 및 발끝 기준으로 재생성.
+     - `engine.ts` `updateCompanions()`에 이동 히스테리시스(`startMoveDist = followGapPx + 7.5`, `stopMoveDist = followGapPx + 1.5`), 보행 최소 유지 타이머(`companionWalkHoldUntil = now + 240ms`), 부드러운 지수 감쇠 추적 및 좌우 반전 데드존(`4.5px`)을 적용하고, `arenaEngine.ts` 동행 이동에도 히스테리시스(`4px / 14px`)를 적용해 `walk/idle` 전환 깜박임 해소.
+  3. **웹툰 고증 기반 아레나 배경 타일 8종 및 몬스터 로스터 전수 정비 (`docs/quest_asset_audit.md`, `src/quest/storyCampaign.ts`, `src/quest/rpgData.ts`, `src/quest/assets.ts`, `scripts/build-quest-openworld-map.py`)**:
+     - `crab`(꽃게), `frostwolf`(여우/늑대), `rat`, `bat`, `snake`, `goblin` 등 웹툰 비고증 동물형 몬스터를 40개 화수(`storyCampaign.ts`), 오픈월드 맵(`snshero_world.json`), 타워/필드 스커미시 풀(`rpgData.ts`, `engine.ts`, `arenaEngine.ts`)에서 전수 제거하고 `crimsonraider`, `palaceguard`, `corsair`, `managolem`, `mistassassin`, `ogre`, `spectre`, `deathknight`, `eye`, `swampcolossus` 등 웹툰 적대 세력으로 통일.
+     - 기존 4종 바닥 타일(`snow`, `desert`, `forest`, `abyss`) 리뉴얼 + 신규 4종(`palace`, `cave`, `lake`, `swamp`) 추가 총 **8종 에피소드 맞춤 바닥 타일(`512×512 .webp`)** 생성 및 `EPISODE_ARENA_THEME_KEY`(1~40화) 정밀 매핑 적용.
+- **검증 및 테스트**:
+  - `python3 scripts/forge_webtoon_sprites.py`: 71개 4×2 시트 생성(`56 AI-forged`), `0 flat-bottom busts` 감사 통과 및 주요 시트·액터 시각 검수 완료.
+  - `/tower` 리소스·코드 격리 확인 (`grep -rn "tower-assets\|src/tower\|tower\.html" src/quest/`): `TOWER_ISOLATION_OK` (`0`건).
+  - `npx tsc --noEmit && npm run build`: 종료 코드 `0` 통과.
+  - Playwright E2E(`1280×800 ko` 데스크톱 & `390×844 en` 모바일): 8종 타일 HTTP 200, 15종 대상 `aiForged: true`, `snshero_world.json` 비고증 몹 0건, 동행 해금 + EP 2(헤르쿨)·EP 10(궁전)·EP 14(호수)·EP 32(늪지) 아레나 진입·클리어 정상 및 콘솔/페이지 에러 `0`건 통과.
+
 ## [2026-12-07 09:38 KST] [SNSHero 퀘스트 타워모드(아레나) 베벨·다면체 기반 스킬·투사체 디자인 리뉴얼]
 - **작업 내용**:
   1. **첨탑공포증 완화(과도한 침첨 배제) + 각진 멋을 살린 베벨·다면체 스킬 VFX 재설계 (`src/quest/arenaEngine.ts`)**:

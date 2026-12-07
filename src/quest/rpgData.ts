@@ -1498,14 +1498,48 @@ export interface ArenaThemePalette {
 }
 
 const ZONE_ARENA_THEMES: Record<string, ArenaThemePalette> = {
+  snow: { floorBg: '#1b2638', tileLine: '#2b3e5c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(10,18,34,0.58)', floorTextureKey: 'arena-floor-snow' },
   village: { floorBg: '#1b2638', tileLine: '#2b3e5c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(10,18,34,0.58)', floorTextureKey: 'arena-floor-snow' },
-  forest: { floorBg: '#15241b', tileLine: '#213b2b', accent: '#4ade80', border: '#22c55e', fog: 'rgba(8,22,14,0.58)', floorTextureKey: 'arena-floor-forest' },
-  beach: { floorBg: '#152530', tileLine: '#234052', accent: '#22d3ee', border: '#06b6d4', fog: 'rgba(10,24,34,0.58)', floorTextureKey: 'arena-floor-forest' },
   desert: { floorBg: '#2b1f14', tileLine: '#423020', accent: '#fbbf24', border: '#f59e0b', fog: 'rgba(24,14,6,0.58)', floorTextureKey: 'arena-floor-desert' },
-  cave: { floorBg: '#1d1626', tileLine: '#312540', accent: '#c084fc', border: '#a855f7', fog: 'rgba(12,8,24,0.65)', floorTextureKey: 'arena-floor-abyss' },
-  lavaland: { floorBg: '#2b1313', tileLine: '#451d1d', accent: '#fb7185', border: '#ef4444', fog: 'rgba(26,6,6,0.62)', floorTextureKey: 'arena-floor-lava' },
+  palace: { floorBg: '#28131d', tileLine: '#4a2033', accent: '#fb7185', border: '#e11d48', fog: 'rgba(20,6,14,0.62)', floorTextureKey: 'arena-floor-palace' },
+  cave: { floorBg: '#19222b', tileLine: '#283847', accent: '#38bdf8', border: '#0ea5e9', fog: 'rgba(8,14,22,0.64)', floorTextureKey: 'arena-floor-cave' },
+  forest: { floorBg: '#15241b', tileLine: '#213b2b', accent: '#4ade80', border: '#22c55e', fog: 'rgba(8,22,14,0.58)', floorTextureKey: 'arena-floor-forest' },
+  lake: { floorBg: '#13262e', tileLine: '#1f3f4d', accent: '#22d3ee', border: '#06b6d4', fog: 'rgba(8,22,30,0.58)', floorTextureKey: 'arena-floor-lake' },
+  beach: { floorBg: '#13262e', tileLine: '#1f3f4d', accent: '#22d3ee', border: '#06b6d4', fog: 'rgba(8,22,30,0.58)', floorTextureKey: 'arena-floor-lake' },
+  swamp: { floorBg: '#13211a', tileLine: '#1e362a', accent: '#34d399', border: '#10b981', fog: 'rgba(6,16,12,0.64)', floorTextureKey: 'arena-floor-swamp' },
+  lavaland: { floorBg: '#28131d', tileLine: '#4a2033', accent: '#fb7185', border: '#ef4444', fog: 'rgba(26,6,10,0.62)', floorTextureKey: 'arena-floor-palace' },
+  abyss: { floorBg: '#140e1a', tileLine: '#291a36', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(8,4,16,0.68)', floorTextureKey: 'arena-floor-abyss' },
   boss: { floorBg: '#140e1a', tileLine: '#291a36', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(8,4,16,0.68)', floorTextureKey: 'arena-floor-abyss' },
 };
+
+const EPISODE_ARENA_THEME_KEY: Record<number, keyof typeof ZONE_ARENA_THEMES> = {
+  1: 'snow', 2: 'snow', 3: 'desert', 4: 'snow', 5: 'snow',
+  6: 'snow', 7: 'snow', 8: 'desert', 9: 'palace', 10: 'palace',
+  11: 'cave', 12: 'forest', 13: 'forest', 14: 'lake', 15: 'lake',
+  16: 'lake', 17: 'lake', 18: 'lake', 19: 'lake', 20: 'lake',
+  21: 'lake', 22: 'lake', 23: 'cave', 24: 'cave', 25: 'palace',
+  26: 'palace', 27: 'palace', 28: 'palace', 29: 'palace', 30: 'swamp',
+  31: 'swamp', 32: 'swamp', 33: 'swamp', 34: 'abyss', 35: 'abyss',
+  36: 'abyss', 37: 'abyss', 38: 'abyss', 39: 'abyss', 40: 'snow',
+};
+
+const OFF_THEME_MOB_REPLACEMENT: Partial<Record<MobKind, MobKind>> = {
+  crab: 'corsair',
+  frostwolf: 'crimsonraider',
+  rat: 'crimsonraider',
+  bat: 'managolem',
+  snake: 'mistassassin',
+  goblin: 'palaceguard',
+};
+
+function sanitizeArenaMobKind(kind: MobKind): MobKind {
+  return OFF_THEME_MOB_REPLACEMENT[kind] || kind;
+}
+
+export function getArenaThemeForEpisode(episode: number, fallbackZone?: string): ArenaThemePalette {
+  const key = EPISODE_ARENA_THEME_KEY[episode] || fallbackZone || 'snow';
+  return ZONE_ARENA_THEMES[key] || ZONE_ARENA_THEMES.snow;
+}
 
 export interface ArenaBattleConfig {
   mode: 'episode' | 'infinite_tower' | 'field_skirmish';
@@ -1562,16 +1596,16 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
       stage.waves
         .flatMap((w) => w.mobs)
         .filter((m) => !m.isBoss)
-        .map((m) => m.kind),
+        .map((m) => sanitizeArenaMobKind(m.kind)),
     ),
   );
-  if (mobKinds.length === 0) mobKinds.push('goblin', 'skeleton');
+  if (mobKinds.length === 0) mobKinds.push('crimsonraider', 'palaceguard');
 
   const hpCurve = Math.pow(1.185, safeEp - 1) * (1 + reincarnation * 1.35);
   const dmgCurve = Math.pow(1.16, safeEp - 1) * (1 + reincarnation * 0.95);
   const bossTierMult = 26 + Math.min(20, Math.floor((safeEp - 1) * 0.52));
   const durationSec = Math.min(44, 22 + Math.floor((safeEp - 1) * 0.55));
-  const theme = ZONE_ARENA_THEMES[stage.zone] || ZONE_ARENA_THEMES.village;
+  const theme = getArenaThemeForEpisode(safeEp, stage.zone);
   const novelQuote = getEpisodeArenaQuote(safeEp);
 
   return {
@@ -1668,12 +1702,12 @@ export function getFieldSkirmishArenaConfig(params: {
   const refEp = Math.max(1, Math.min(40, safeRegion + 1));
   const stage = getStoryStage(refEp);
   const reinc = params.reincarnation || 0;
-  const kind: MobKind = params.mobKind || 'goblin';
-  const mobLabel = MOB_LABELS[kind] || MOB_LABELS.goblin;
+  const kind: MobKind = sanitizeArenaMobKind(params.mobKind || 'crimsonraider');
+  const mobLabel = MOB_LABELS[kind] || MOB_LABELS.crimsonraider;
   const isElite = Boolean(params.isElite);
   const hpCurve = Math.pow(1.16, refEp - 1) * (1 + reinc * 1.15);
   const dmgCurve = Math.pow(1.13, refEp - 1) * (1 + reinc * 0.85);
-  const theme = ZONE_ARENA_THEMES[stage.zone as ZoneId] || ZONE_ARENA_THEMES.village;
+  const theme = getArenaThemeForEpisode(refEp, stage.zone);
 
   const bossNameKo = params.mobNameKo || (isElite ? `정예 ${mobLabel.ko}` : `우두머리 ${mobLabel.ko}`);
   const bossNameEn = params.mobNameEn || (isElite ? `Elite ${mobLabel.en}` : `Alpha ${mobLabel.en}`);
@@ -1705,7 +1739,7 @@ export function getFieldSkirmishArenaConfig(params: {
     dropLevel: Math.max(1, refEp + reinc * 8),
     goldMult: (isElite ? 1.4 : 0.9) * (1 + (refEp - 1) * 0.12 + reinc * 0.4),
     theme,
-    mobPool: [kind, ...(kind === 'goblin' ? ['rat'] : ['goblin'])],
+    mobPool: [kind, ...(kind === 'crimsonraider' ? ['palaceguard'] : ['crimsonraider'])],
     novelQuote: getEpisodeArenaQuote(refEp),
   };
 }

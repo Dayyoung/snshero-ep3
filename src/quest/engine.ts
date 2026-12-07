@@ -220,6 +220,7 @@ export class BrowserQuestEngine {
 
   private player: CharacterActor;
   private companions: CompanionActor[] = [];
+  private companionWalkHoldUntil = new Map<string, number>();
   private kadanTrail: TrailSample[] = [];
   private debugUnlockAllCompanions = false;
   private grimliAssistUntil = 0;
@@ -705,7 +706,7 @@ export class BrowserQuestEngine {
     const rScale = this.getReincarnationMobScaling();
     for (const fe of this.assets.world.fieldElites) {
       if (defeatedSet.has(fe.id)) continue;
-      const props = MOB_PROPERTIES[fe.mobKind] || MOB_PROPERTIES.goblin;
+      const props = MOB_PROPERTIES[fe.mobKind] || MOB_PROPERTIES.crimsonraider;
       const hp = Math.round(props.hp * 1.75 * rScale.hpMult);
       const pos = this.findNearestWalkableTile(fe.x, fe.y);
       this.eliteMobs.push({
@@ -750,7 +751,7 @@ export class BrowserQuestEngine {
 
     this.roamingMobs = [];
     for (const rm of this.assets.world.roamingMobs || []) {
-      const props = MOB_PROPERTIES[rm.mobKind] || MOB_PROPERTIES.rat;
+      const props = MOB_PROPERTIES[rm.mobKind] || MOB_PROPERTIES.crimsonraider;
       const pos = this.findNearestWalkableTile(rm.x, rm.y);
       this.roamingMobs.push({
         id: rm.id,
@@ -985,27 +986,39 @@ export class BrowserQuestEngine {
     this.syncCompanions(true, now);
     if (this.companions.length === 0) return;
 
-    // 1. 1-column leader-follower chain: Kadan -> Celia -> Ignis -> Grimli
-    const followGapPx = 18;
+    // 1. Smooth anti-flicker leader-follower chain: Kadan -> Celia -> Ignis -> Grimli
+    const followGapPx = 19;
+    const startMoveDist = followGapPx + 7.5;
+    const stopMoveDist = followGapPx + 1.5;
     const speedBonus = 1 + this.getBlessings().moveSpeedBonus + this.relicBonuses.speedBonus;
-    const maxFollowStep = 7.2 * speedBonus * TILE_SIZE * dt;
+    const maxFollowStep = 6.4 * speedBonus * TILE_SIZE * dt;
     for (let i = 0; i < this.companions.length; i++) {
       const comp = this.companions[i];
       const leader = i === 0 ? this.player : this.companions[i - 1];
       const dx = leader.x - comp.x;
       const dy = leader.y - comp.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > followGapPx + 1.5) {
-        const pull = Math.min(dist - followGapPx, maxFollowStep);
-        comp.x += (dx / dist) * pull;
-        comp.y += (dy / dist) * pull;
+      const isCurrentlyWalking = comp.animState === 'walk';
+      const holdUntil = this.companionWalkHoldUntil.get(comp.id) ?? 0;
+      const shouldStep = isCurrentlyWalking ? dist > stopMoveDist : dist > startMoveDist;
+
+      if (shouldStep) {
+        const desiredStep = Math.max(0, dist - followGapPx);
+        const smoothPull = Math.min(desiredStep, maxFollowStep, Math.max(18 * dt, desiredStep * Math.min(1, dt * 11)));
+        comp.x += (dx / dist) * smoothPull;
+        comp.y += (dy / dist) * smoothPull;
         comp.gridX = Math.round(comp.x / TILE_SIZE);
         comp.gridY = Math.round(comp.y / TILE_SIZE);
-        comp.orientation = orientationFromDelta(dx, dy, comp.orientation);
+        if (Math.abs(dx) > 4.5 || Math.abs(dy) > 4.5) {
+          comp.orientation = orientationFromDelta(dx, dy, comp.orientation);
+        }
         if (comp.animState !== 'atk') comp.animState = 'walk';
+        this.companionWalkHoldUntil.set(comp.id, now + 240);
       } else {
-        comp.orientation = leader.orientation;
-        if (comp.animState === 'walk') comp.animState = 'idle';
+        if (comp.animState === 'walk' && now >= holdUntil) {
+          comp.animState = 'idle';
+          comp.orientation = leader.orientation;
+        }
       }
     }
 
@@ -3131,7 +3144,7 @@ export class BrowserQuestEngine {
           episode: this.currentStageDef.episode,
           regionId: target.regionId ?? this.currentRegionId,
           mobId: target.id,
-          mobKind: target.mobKind || 'goblin',
+          mobKind: target.mobKind || 'crimsonraider',
           mobNameKo: target.name,
           mobNameEn: target.name,
           isElite: Boolean(target.isFieldElite),
@@ -3694,7 +3707,7 @@ export class BrowserQuestEngine {
     const targetMob =
       this.roamingMobs.find((m) => !m.isDead && (!mobKind || m.mobKind === mobKind)) ||
       this.eliteMobs.find((m) => !m.isDead);
-    const kind: MobKind = mobKind || targetMob?.mobKind || 'goblin';
+    const kind: MobKind = mobKind || targetMob?.mobKind || 'crimsonraider';
     this.pendingArenaRequest = {
       mode: 'field_skirmish',
       episode: this.currentStageDef.episode,
@@ -5576,7 +5589,7 @@ export class BrowserQuestEngine {
         continue;
       }
 
-      const props = MOB_PROPERTIES[mob.mobKind || 'rat'];
+      const props = MOB_PROPERTIES[mob.mobKind || 'crimsonraider'];
       const distPlayer = manhattan(mob.gridX, mob.gridY, px, py);
       const aggroRange = mob.aggroRange || 6;
 

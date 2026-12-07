@@ -53,6 +53,29 @@ AI_SHEET_SOURCES = {
     "scarecrow": "scarecrow.png",
     "crimsonraider": "crimsonraider.png",
     "abyssal_lucian": "abyssal_lucian.png",
+    "hercul_spar": "hercul_spar.png",
+    "aleksandar": "aleksandar.png",
+    "gawain": "gawain.png",
+    "villagegirl": "villagegirl.png",
+    "guard": "guard.png",
+    "ysela": "ysela.png",
+    "beachnpc": "beachnpc.png",
+    "king": "king.png",
+    "sorcerer": "sorcerer.png",
+    "agent": "agent.png",
+    "portrait_lucian": "portrait_lucian.png",
+    "priest": "priest.png",
+}
+
+SYNC_ACTOR_FROM_SHEET = {
+    "hercul_spar",
+    "gawain",
+    "guard",
+    "portrait_lucian",
+    "priest",
+    "companion_celia",
+    "companion_ignis",
+    "companion_grimli",
 }
 
 
@@ -70,18 +93,18 @@ def strip_grid_lines(im: Image.Image) -> Image.Image:
     row_ratio = is_neutral_line.mean(axis=1)
     col_ratio = is_neutral_line.mean(axis=0)
 
-    # Full-span dividers (>0.6) OR near 4x2 grid seams (>0.38 within +-28px of seams)
-    row_mask = row_ratio > 0.60
+    # Genuine grid divider lines span almost the entire width/height (>90%) with minimal breaks
+    row_mask = row_ratio > 0.90
     seam_y = h // 2
     row_mask[max(0, seam_y - 28) : min(h, seam_y + 29)] |= (
-        row_ratio[max(0, seam_y - 28) : min(h, seam_y + 29)] > 0.35
+        row_ratio[max(0, seam_y - 28) : min(h, seam_y + 29)] > 0.86
     )
 
-    col_mask = col_ratio > 0.60
+    col_mask = col_ratio > 0.90
     for k in range(1, COLS):
         sx = (w * k) // COLS
         col_mask[max(0, sx - 28) : min(w, sx + 29)] |= (
-            col_ratio[max(0, sx - 28) : min(w, sx + 29)] > 0.35
+            col_ratio[max(0, sx - 28) : min(w, sx + 29)] > 0.86
         )
 
     for y in np.where(row_mask)[0]:
@@ -225,6 +248,10 @@ def update_fullbody_actors() -> None:
         else:
             trim_and_save_actor(matted, ACTORS_OUT / f"{key}.webp")
 
+    print(f"Prepared full-body actors directory ({len(list(ACTORS_OUT.glob('*.webp')))} actors).")
+
+
+def audit_no_busts() -> None:
     # Audit zero waist-up flat-bottom busts remain
     busts = []
     for f in sorted(ACTORS_OUT.glob("*.webp")):
@@ -319,7 +346,7 @@ def strip_edge_slivers(cell_rgba: Image.Image, pad_px: int = 16) -> Image.Image:
     return Image.fromarray(arr)
 
 
-def process_ai_sheet(raw_path: Path) -> Image.Image:
+def process_ai_sheet(raw_path: Path, sync_actor_id: str | None = None) -> Image.Image:
     raw = strip_grid_lines(Image.open(raw_path))
     matted_full = remove_chroma_green(raw)
     rw, rh = matted_full.size
@@ -354,6 +381,9 @@ def process_ai_sheet(raw_path: Path) -> Image.Image:
             heights.append(bb[3] - bb[1])
     med_h = sorted(heights)[len(heights) // 2] if heights else 300
     ref_scale = (FOOT_Y - 24) / max(1, med_h)
+
+    if sync_actor_id and len(cells) > 4:
+        trim_and_save_actor(cells[4], ACTORS_OUT / f"{sync_actor_id}.webp")
 
     sheet = Image.new("RGBA", (FRAME_W * COLS, FRAME_H * ROWS), (0, 0, 0, 0))
     for i, cell in enumerate(cells):
@@ -461,7 +491,7 @@ def build_all_sheets() -> None:
                 continue
             if aid not in actor_ids and aid not in AI_SHEET_SOURCES:
                 continue
-            s = process_ai_sheet(raw_p)
+            s = process_ai_sheet(raw_p, sync_actor_id=aid if aid in SYNC_ACTOR_FROM_SHEET else None)
             s.save(SHEETS_OUT / f"{aid}.webp", format="WEBP", quality=86, method=4)
             meta[aid] = {**base_spec, "aiForged": True}
 
@@ -488,6 +518,8 @@ def main() -> None:
     if "--articulated-only" not in sys.argv:
         update_fullbody_actors()
     build_all_sheets()
+    if "--articulated-only" not in sys.argv:
+        audit_no_busts()
 
 
 if __name__ == "__main__":

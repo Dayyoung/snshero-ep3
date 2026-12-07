@@ -102,25 +102,25 @@ EPISODE_SPECS: list[tuple[int, str, str, str]] = [
 ]
 
 ROAMING_BY_BIOME = {
-    "snow_village":    ["rat", "frostwolf", "crimsonraider"],
-    "crimson_cliff":   ["goblin", "crimsonraider", "snake"],
-    "northern_tundra": ["frostwolf", "crimsonraider", "goblin"],
+    "snow_village":    ["crimsonraider", "palaceguard", "skeleton"],
+    "crimson_cliff":   ["crimsonraider", "ogre", "mistassassin"],
+    "northern_tundra": ["crimsonraider", "palaceguard", "skeleton2"],
     "red_palace":      ["palaceguard", "spectre", "wizard"],
-    "lava_prison":     ["bat", "eye", "managolem"],
-    "oak_sanctuary":   ["frostwolf", "goblin", "snake"],
-    "mist_lake":       ["crab", "mistassassin", "eye"],
-    "wind_isle":       ["crab", "mistassassin", "eye"],
-    "harbor_isle":     ["corsair", "skeleton2", "crab"],
-    "dragon_cavern":   ["bat", "managolem", "eye"],
-    "black_marsh":     ["snake", "ogre", "spectre"],
+    "lava_prison":     ["managolem", "eye", "skeleton2"],
+    "oak_sanctuary":   ["managolem", "ogre", "crimsonraider"],
+    "mist_lake":       ["corsair", "mistassassin", "eye"],
+    "wind_isle":       ["corsair", "mistassassin", "eye"],
+    "harbor_isle":     ["corsair", "skeleton2", "managolem"],
+    "dragon_cavern":   ["managolem", "eye", "skeleton2"],
+    "black_marsh":     ["spectre", "ogre", "wizard"],
     "black_citadel":   ["deathknight", "wizard", "palaceguard"],
-    "dawn_peace":      ["rat", "frostwolf", "crab"],
+    "dawn_peace":      ["managolem", "palaceguard", "crimsonraider"],
 }
 
 ELITE_BY_BIOME = {
     "snow_village":    ("crimsonraider", "설원 토벌대 척후병",    "Snowfield Vanguard Scout"),
     "crimson_cliff":   ("crimsonraider", "볼튼의 적색 약탈단장",  "Crimson Raider Captain"),
-    "northern_tundra": ("frostwolf",     "은빛 송곳니 우두머리",  "Silverfang Alpha"),
+    "northern_tundra": ("crimsonraider", "은빛 설원 토벌대장",    "Silver Tundra Raider Captain"),
     "red_palace":      ("palaceguard",   "붉은 유리 근위대장",    "Red Glass Guard Captain"),
     "lava_prison":     ("managolem",     "지하 감옥 수호 골렘",    "Prison Core Golem"),
     "oak_sanctuary":   ("ogre",          "삼나무 숲 거인 약탈자",  "Cedar Forest Brute"),
