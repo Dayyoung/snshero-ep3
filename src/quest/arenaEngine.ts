@@ -1503,17 +1503,17 @@ export class QuestArenaEngine {
       }
     }
 
-    // Gentle passive combat HP regen so players & AUTO mode can sustain through boss fights
+    // Light passive combat HP trickle so upgrades, armor & potions remain essential
     if (this.hp > 0 && this.hp < this.maxHp) {
-      this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.016 * dt);
+      this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.0045 * dt);
     }
 
     // Balanced Swarm Countdown, Batch Spawning & 360° Horde Surges
     const isCompact = this.viewportW < 640;
     const tierScale = this.perfTier === 'low' ? 0.68 : this.perfTier === 'balanced' ? 0.84 : 1;
     const maxMobs = this.bossSpawned
-      ? Math.round((isCompact ? 20 : 28) * tierScale)
-      : Math.round((isCompact ? 56 : 80) * tierScale);
+      ? Math.round((isCompact ? 24 : 34) * tierScale)
+      : Math.round((isCompact ? 68 : 98) * tierScale);
 
     // Build Spatial Hash Grid once per frame for O(1) collision & neighbor checks
     this.rebuildMobGrid();
@@ -2451,8 +2451,8 @@ export class QuestArenaEngine {
       this.level += 1;
       this.arenaRunLevel += 1;
       this.xpToNext = Math.min(1800, Math.round(135 * Math.pow(this.level, 1.38)));
-      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.22));
-      this.mp = Math.min(this.maxMp, this.mp + 25);
+      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.15));
+      this.mp = Math.min(this.maxMp, this.mp + 18);
       this.pushFloatingNum({
         x: this.playerX,
         y: this.playerY - 34,
@@ -2485,12 +2485,12 @@ export class QuestArenaEngine {
   }
 
   private applyDamageToPlayer(rawDmg: number, armor: number): void {
-    const rawMitigated = Math.max(1, Math.round(rawDmg * (100 / (100 + armor * 1.85))));
-    // Anti-oneshot cap: no single hit can ever delete more than 20% of Max HP!
-    const maxPerHit = Math.max(4, Math.round(this.maxHp * 0.2));
+    const rawMitigated = Math.max(1, Math.round(rawDmg * (100 / (100 + armor * 1.7))));
+    // Anti-oneshot cap: no single hit can delete more than 30% of Max HP, while 3-4 hits still demand gear/altar upgrades
+    const maxPerHit = Math.max(5, Math.round(this.maxHp * 0.3));
     const mitigated = Math.min(rawMitigated, maxPerHit);
     this.hp = Math.max(0, this.hp - mitigated);
-    this.invincibleTimer = 0.55;
+    this.invincibleTimer = 0.42;
     this.triggerShake(1.6, 0.09);
     this.audio.play('hurt');
     this.pushFloatingNum({ x: this.playerX, y: this.playerY - 26, text: `-${mitigated}`, color: '#ef4444', life: 0.75 });

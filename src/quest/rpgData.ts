@@ -1609,14 +1609,14 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   const reinc = Math.max(0, Math.floor(reincarnation || 0));
   const hpCurve =
     reinc === 0
-      ? Math.pow(1.115, safeEp - 1)
-      : 36 * Math.pow(1.95, reinc - 1) * Math.pow(1.055, safeEp - 1);
+      ? Math.pow(1.148, safeEp - 1)
+      : 95 * Math.pow(2.45, reinc - 1) * Math.pow(1.064, safeEp - 1);
   const dmgCurve =
     reinc === 0
-      ? Math.pow(1.082, safeEp - 1)
-      : 12 * Math.pow(1.55, reinc - 1) * Math.pow(1.04, safeEp - 1);
-  const bossTierMult = 16 + Math.min(14, Math.floor((safeEp - 1) * 0.35)) + reinc * 6;
-  const durationSec = Math.min(36, 20 + Math.floor((safeEp - 1) * 0.4));
+      ? Math.pow(1.118, safeEp - 1)
+      : 32 * Math.pow(1.85, reinc - 1) * Math.pow(1.048, safeEp - 1);
+  const bossTierMult = 21 + Math.min(18, Math.floor((safeEp - 1) * 0.45)) + reinc * 9;
+  const durationSec = Math.min(40, 21 + Math.floor((safeEp - 1) * 0.48));
   const theme = getArenaThemeForEpisode(safeEp, stage.zone);
   const novelQuote = getEpisodeArenaQuote(safeEp);
 
@@ -1627,10 +1627,10 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     titleKo: `[${reinc}환생] EP ${safeEp} · ${getStageTitle(safeEp, true)}`,
     titleEn: `[NG+${reinc}] EP ${safeEp} · ${getStageTitle(safeEp, false)}`,
     durationSec,
-    mobHpBase: Math.round(36 * hpCurve),
-    mobDmgBase: Math.round(10 * dmgCurve),
-    mobSpeedBase: Math.min(165, 80 + (safeEp - 1) * 2.0),
-    spawnIntervalSec: Math.max(0.32, 0.72 - (safeEp - 1) * 0.01),
+    mobHpBase: Math.round(42 * hpCurve),
+    mobDmgBase: Math.round(12.5 * dmgCurve),
+    mobSpeedBase: Math.min(176, 84 + (safeEp - 1) * 2.3),
+    spawnIntervalSec: Math.max(0.28, 0.68 - (safeEp - 1) * 0.01),
     bossNameKo: bossSpec.nameKo || `제${safeEp}화 수호자`,
     bossNameEn: bossSpec.nameEn || `EP ${safeEp} Guardian`,
     bossTitleKo: bossSpec.bossTitleKo || '스토리 보스',
@@ -1653,8 +1653,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
         : stage.victoryMentEn || 'Ugh… I yield. Your starlight blade is the real deal!',
     bossCutoutUrl: bossSpec.bossCutoutUrl || stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
-    bossHp: Math.round(52 * hpCurve * bossTierMult * (bossSpec.hpMult || 1)),
-    bossDmg: Math.round(18 * dmgCurve),
+    bossHp: Math.round(60 * hpCurve * bossTierMult * (bossSpec.hpMult || 1)),
+    bossDmg: Math.round(22 * dmgCurve),
     dropLevel: Math.max(1, safeEp + reinc * 30),
     goldMult: (1 + (safeEp - 1) * 0.18) * Math.pow(2.5, reinc),
     theme,
@@ -1720,12 +1720,12 @@ export function getFieldSkirmishArenaConfig(params: {
   const isElite = Boolean(params.isElite);
   const hpCurve =
     reinc === 0
-      ? Math.pow(1.105, refEp - 1)
-      : 28 * Math.pow(1.85, reinc - 1) * Math.pow(1.05, refEp - 1);
+      ? Math.pow(1.132, refEp - 1)
+      : 72 * Math.pow(2.3, reinc - 1) * Math.pow(1.058, refEp - 1);
   const dmgCurve =
     reinc === 0
-      ? Math.pow(1.072, refEp - 1)
-      : 9 * Math.pow(1.5, reinc - 1) * Math.pow(1.035, refEp - 1);
+      ? Math.pow(1.102, refEp - 1)
+      : 24 * Math.pow(1.75, reinc - 1) * Math.pow(1.042, refEp - 1);
   const theme = getArenaThemeForEpisode(refEp, stage.zone);
 
   const bossNameKo = params.mobNameKo || (isElite ? `정예 ${mobLabel.ko}` : `우두머리 ${mobLabel.ko}`);
