@@ -280,6 +280,13 @@ export class QuestArenaEngine {
 
   private playerX = 0;
   private playerY = 0;
+  private camX = 0;
+  private camY = 0;
+  private camInitialized = false;
+  private autoSteerX = 0;
+  private autoSteerY = 0;
+  private autoStrafeAngle = 0;
+  private facingFlipCooldown = 0;
   private playerFacingLeft = false;
   private playerMoving = false;
   private playerAtkUntil = 0;
@@ -1015,7 +1022,13 @@ export class QuestArenaEngine {
   }
 
   private getMaxFloatingNums(): number {
-    return this.perfTier === 'low' ? 22 : this.perfTier === 'balanced' ? 36 : 55;
+    return this.perfTier === 'low' ? 18 : this.perfTier === 'balanced' ? 28 : 40;
+  }
+
+  private formatCompactDamage(dmg: number): string {
+    if (dmg >= 1_000_000) return `${(dmg / 1_000_000).toFixed(2).replace(/\.?0+$/, '')}M`;
+    if (dmg >= 10_000) return `${(dmg / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+    return dmg.toLocaleString();
   }
 
   private pushFloatingNum(entry: ArenaFloatingNum): void {
@@ -1306,9 +1319,11 @@ export class QuestArenaEngine {
     this.hp = Math.min(this.maxHp, this.hp + stats.hpRegen * 0.32 * dt);
     this.orbitAngle += dt * 4.2;
 
-    // Movement (Keyboard / Joystick / Smart AUTO AI)
+    // Movement (Keyboard / Joystick / Smooth Swarm-Aware AUTO AI)
+    if (this.facingFlipCooldown > 0) this.facingFlipCooldown = Math.max(0, this.facingFlipCooldown - dt);
     let mx = 0;
     let my = 0;
+    let isAutoSteering = false;
     if (this.keysDown.has('ArrowLeft') || this.keysDown.has('KeyA')) mx -= 1;
     if (this.keysDown.has('ArrowRight') || this.keysDown.has('KeyD')) mx += 1;
     if (this.keysDown.has('ArrowUp') || this.keysDown.has('KeyW')) my -= 1;
@@ -1319,6 +1334,8 @@ export class QuestArenaEngine {
     }
 
     if (mx === 0 && my === 0 && this.autoPlay) {
+      isAutoSteering = true;
+      this.autoStrafeAngle += dt * 0.55;
       // Auto-potions in AUTO mode
       if (this.hp < this.maxHp * 0.45 && this.hpPotions > 0) {
         this.useHpPotion();
@@ -1326,6 +1343,11 @@ export class QuestArenaEngine {
       if (this.mp < this.maxMp * 0.22 && this.mpPotions > 0) {
         this.useMpPotion();
       }
+
+      let desiredX = 0;
+      let desiredY = 0;
+      let steerRate = 5.2;
+
       // 1. Dodge boss red telegraph danger zones first
       const dangerZone = this.zones.find(
         (z) => z.kind === 'boss_telegraph' && Math.hypot(this.playerX - z.x, this.playerY - z.y) < z.radius + 32,
@@ -1334,48 +1356,118 @@ export class QuestArenaEngine {
         const dx = this.playerX - dangerZone.x;
         const dy = this.playerY - dangerZone.y;
         const d = Math.max(1, Math.hypot(dx, dy));
-        mx = dx / d;
-        my = dy / d;
+        desiredX = dx / d;
+        desiredY = dy / d;
+        steerRate = 11.5;
         if (this.dashCooldown <= 0) {
           this.triggerDash();
         }
       } else {
+        // 2. Smooth crowd-repulsion vector across nearby mobs (prevents 60Hz snap-flipping in dense NG+2 swarms!)
+        let repX = 0;
+        let repY = 0;
+        let closeMobCount = 0;
+        const crowdRadius = heroDef.primaryAttack.projectile ? 175 : 115;
+        for (let i = 0; i < this.mobs.length; i++) {
+          const m = this.mobs[i];
+          if (m.hp <= 0) continue;
+          const dx = this.playerX - m.x;
+          const dy = this.playerY - m.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 0.5 && dist < crowdRadius) {
+            const weight = (1 - dist / crowdRadius) * (m.isBoss ? 1.8 : 1.0);
+            repX += (dx / dist) * weight;
+            repY += (dy / dist) * weight;
+            closeMobCount += 1;
+          }
+        }
+
+        const repMag = Math.hypot(repX, repY);
         const nearDrop = this.drops[0];
         const nearestMob = this.findNearestMob();
-        if (nearDrop && (!nearestMob || Math.hypot(nearDrop.x - this.playerX, nearDrop.y - this.playerY) < 200)) {
+
+        if (closeMobCount >= 3 && repMag > 0.25) {
+          // Dense swarm: glide smoothly away from crowd centroid + gentle orbital drift (no jerky zig-zag)
+          const rx = repX / repMag;
+          const ry = repY / repMag;
+          const orbitX = Math.cos(this.autoStrafeAngle) * 0.35;
+          const orbitY = Math.sin(this.autoStrafeAngle) * 0.35;
+          desiredX = rx * 0.78 + orbitX;
+          desiredY = ry * 0.78 + orbitY;
+          steerRate = 4.2;
+        } else if (nearDrop && (!nearestMob || Math.hypot(nearDrop.x - this.playerX, nearDrop.y - this.playerY) < 190)) {
           const dx = nearDrop.x - this.playerX;
           const dy = nearDrop.y - this.playerY;
           const d = Math.max(1, Math.hypot(dx, dy));
-          mx = dx / d;
-          my = dy / d;
+          desiredX = (dx / d) * 0.85;
+          desiredY = (dy / d) * 0.85;
         } else if (nearestMob) {
           const dx = nearestMob.x - this.playerX;
           const dy = nearestMob.y - this.playerY;
           const d = Math.max(1, Math.hypot(dx, dy));
-          const idealDist = heroDef.primaryAttack.projectile ? 165 : 52;
-          if (d > idealDist + 14) {
-            mx = dx / d;
-            my = dy / d;
-          } else if (d < idealDist - 20) {
-            mx = -dx / d;
-            my = -dy / d;
+          const idealDist = heroDef.primaryAttack.projectile ? 165 : 64;
+          if (d > idealDist + 24) {
+            desiredX = (dx / d) * 0.88;
+            desiredY = (dy / d) * 0.88;
+          } else if (d < idealDist - 26) {
+            desiredX = (-dx / d) * 0.72 + Math.cos(this.autoStrafeAngle) * 0.3;
+            desiredY = (-dy / d) * 0.72 + Math.sin(this.autoStrafeAngle) * 0.3;
           } else {
-            // Subtle strafing circle so hero looks active & dynamic
-            mx = -dy / d * 0.55;
-            my = dx / d * 0.55;
+            // Calm, steady orbital glide around target
+            desiredX = (-dy / d) * 0.42;
+            desiredY = (dx / d) * 0.42;
           }
+        }
+      }
+
+      // Exponentially damp AUTO steering vector so direction changes are silky smooth (zero 60Hz camera jitter)
+      const alpha = 1 - Math.exp(-steerRate * dt);
+      this.autoSteerX += (desiredX - this.autoSteerX) * alpha;
+      this.autoSteerY += (desiredY - this.autoSteerY) * alpha;
+      mx = this.autoSteerX;
+      my = this.autoSteerY;
+    } else {
+      // Manual input resets AUTO steering memory immediately for crisp manual control
+      this.autoSteerX = mx;
+      this.autoSteerY = my;
+    }
+
+    const mag = Math.hypot(mx, my);
+    this.playerMoving = mag > 0.08;
+    if (this.playerMoving) {
+      const nx = mx / Math.max(1, mag);
+      const ny = my / Math.max(1, mag);
+      // Slightly gentler cap during dense AUTO kiting to keep camera calm & legible
+      const speedFactor = isAutoSteering ? Math.min(0.88, mag) : Math.min(1, mag);
+      this.playerX += nx * stats.moveSpeed * speedFactor * dt;
+      this.playerY += ny * stats.moveSpeed * speedFactor * dt;
+      if (Math.abs(nx) > 0.24 && this.facingFlipCooldown <= 0) {
+        const nextLeft = nx < 0;
+        if (nextLeft !== this.playerFacingLeft) {
+          this.playerFacingLeft = nextLeft;
+          this.facingFlipCooldown = isAutoSteering ? 0.22 : 0.05;
         }
       }
     }
 
-    const mag = Math.hypot(mx, my);
-    this.playerMoving = mag > 0.05;
-    if (this.playerMoving) {
-      const nx = mx / Math.max(1, mag);
-      const ny = my / Math.max(1, mag);
-      this.playerX += nx * stats.moveSpeed * dt;
-      this.playerY += ny * stats.moveSpeed * dt;
-      if (Math.abs(nx) > 0.08) this.playerFacingLeft = nx < 0;
+    // Smooth damped camera tracking (eliminates micro-jitter & motion blur in dense AUTO swarms)
+    if (!this.camInitialized) {
+      this.camX = this.playerX;
+      this.camY = this.playerY;
+      this.camInitialized = true;
+    } else {
+      const cdx = this.playerX - this.camX;
+      const cdy = this.playerY - this.camY;
+      const cdist = Math.hypot(cdx, cdy);
+      const deadzone = this.autoPlay ? 18 : 6;
+      if (cdist > deadzone) {
+        const pull = (cdist - deadzone) / cdist;
+        const targetCamX = this.camX + cdx * pull;
+        const targetCamY = this.camY + cdy * pull;
+        const camAlpha = 1 - Math.exp(-(this.autoPlay ? 6.2 : 11.0) * dt);
+        this.camX += (targetCamX - this.camX) * camAlpha;
+        this.camY += (targetCamY - this.camY) * camAlpha;
+      }
     }
 
     // High-Density Swarm Countdown, Batch Spawning & 360° Horde Surges
@@ -2019,12 +2111,13 @@ export class QuestArenaEngine {
       const stealHeal = Math.min(stealCap, Math.max(1, Math.round((dmg * stats.lifesteal) / 100)));
       this.hp = Math.min(this.maxHp, this.hp + stealHeal);
     }
+    const formatted = this.formatCompactDamage(dmg);
     this.pushFloatingNum({
-      x: mob.x + (Math.random() - 0.5) * 16,
-      y: mob.y - mob.radius,
-      text: isCrit ? `${dmg}!` : `${dmg}`,
+      x: mob.x + (Math.random() - 0.5) * 26,
+      y: mob.y - mob.radius - (Math.random() * 8),
+      text: isCrit ? `${formatted}!` : formatted,
       color: isCrit ? '#fde047' : '#ffffff',
-      life: 0.65,
+      life: 0.78,
       isCrit,
     });
     if (
@@ -2647,8 +2740,10 @@ export class QuestArenaEngine {
     const effShake = this.shakeIntensity * shakeFactor;
     const sx = effShake > 0 ? (Math.random() - 0.5) * effShake * 2 : 0;
     const sy = effShake > 0 ? (Math.random() - 0.5) * effShake * 2 : 0;
-    const camX = this.playerX - viewW / 2 + sx;
-    const camY = this.playerY - viewH / 2 + sy;
+    const camBaseX = this.camInitialized ? this.camX : this.playerX;
+    const camBaseY = this.camInitialized ? this.camY : this.playerY;
+    const camX = Math.round(camBaseX - viewW / 2 + sx);
+    const camY = Math.round(camBaseY - viewH / 2 + sy);
 
     const cullMargin = 110 / zoomScale;
     const viewMinX = camX - cullMargin;
@@ -3278,19 +3373,24 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
-    // 9. Floating Damage / Loot Text (Batched save/restore + Viewport Culled)
+    // 9. Floating Damage / Loot Text (Crisp pixel-snapped outlined numbers for dense NG+ readability)
     if (this.floatingNums.length > 0) {
       ctx.save();
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
       for (let i = 0; i < this.floatingNums.length; i++) {
         const f = this.floatingNums[i];
         if (f.x < viewMinX || f.x > viewMaxX || f.y < viewMinY || f.y > viewMaxY) continue;
-        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.5));
-        ctx.font = f.isCrit ? '900 16px ui-monospace, monospace' : '800 13px ui-monospace, monospace';
-        ctx.fillStyle = '#000000';
-        ctx.fillText(f.text, f.x + 1.5, f.y + 1.5);
+        const fx = Math.round(f.x);
+        const fy = Math.round(f.y);
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
+        ctx.font = f.isCrit ? '900 18px ui-monospace, monospace' : '800 14px ui-monospace, monospace';
+        ctx.lineWidth = f.isCrit ? 4.2 : 3.2;
+        ctx.strokeStyle = 'rgba(6, 10, 18, 0.94)';
+        ctx.strokeText(f.text, fx, fy);
         ctx.fillStyle = f.color;
-        ctx.fillText(f.text, f.x, f.y);
+        ctx.fillText(f.text, fx, fy);
       }
       ctx.restore();
     }
