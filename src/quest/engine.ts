@@ -2422,8 +2422,9 @@ export class BrowserQuestEngine {
     return pull;
   }
 
-  private upgradeAltarOnceForAutoRecovery(): {
+  private upgradeAltarOnceForAutoRecovery(allowEmergencyFree = false): {
     upgraded: boolean;
+    freeEmergency?: boolean;
     altarId?: string;
     altarNameKo?: string;
     altarNameEn?: string;
@@ -2433,7 +2434,7 @@ export class BrowserQuestEngine {
     const totalAvailableGold = Math.max(0, Math.floor(this.save.gold || 0)) + Math.max(0, Math.floor(this.save.bankGold || 0));
     const combatAltarIds = new Set(['altar_life', 'altar_ward', 'altar_might', 'altar_crit']);
 
-    const pickCheapest = (filterFn: (id: string) => boolean) => {
+    const pickCheapest = (filterFn: (id: string) => boolean, ignoreGold = false) => {
       let bestDef: (typeof ELWIN_ALTAR_UPGRADES)[number] | null = null;
       let bestCost = Infinity;
       for (const alt of ELWIN_ALTAR_UPGRADES) {
@@ -2441,7 +2442,7 @@ export class BrowserQuestEngine {
         const lv = this.save.altarLevels?.[alt.id] || 0;
         if (lv >= alt.maxLevel) continue;
         const cost = Math.round(alt.costBase * (lv + 1));
-        if (cost <= totalAvailableGold && cost < bestCost) {
+        if ((ignoreGold || cost <= totalAvailableGold) && cost < bestCost) {
           bestCost = cost;
           bestDef = alt;
         }
@@ -2450,20 +2451,44 @@ export class BrowserQuestEngine {
     };
 
     const picked = pickCheapest((id) => combatAltarIds.has(id)) || pickCheapest(() => true);
-    if (!picked) return { upgraded: false };
-
-    this.withdrawBankGoldIfNeeded(picked.cost);
-    if (!this.upgradeAltar(picked.def.id)) {
-      return { upgraded: false };
+    if (picked) {
+      this.withdrawBankGoldIfNeeded(picked.cost);
+      if (this.upgradeAltar(picked.def.id)) {
+        return {
+          upgraded: true,
+          altarId: picked.def.id,
+          altarNameKo: picked.def.nameKo,
+          altarNameEn: picked.def.nameEn,
+          newLevel: this.save.altarLevels?.[picked.def.id] || 1,
+          cost: picked.cost,
+        };
+      }
     }
-    return {
-      upgraded: true,
-      altarId: picked.def.id,
-      altarNameKo: picked.def.nameKo,
-      altarNameEn: picked.def.nameEn,
-      newLevel: this.save.altarLevels?.[picked.def.id] || 1,
-      cost: picked.cost,
-    };
+
+    // Emergency Grace Blessing on 2+ consecutive deaths if player has insufficient gold
+    if (allowEmergencyFree) {
+      const freePick = pickCheapest((id) => combatAltarIds.has(id), true) || pickCheapest(() => true, true);
+      if (freePick) {
+        if (!this.save.altarLevels) this.save.altarLevels = {};
+        const curLv = this.save.altarLevels[freePick.def.id] || 0;
+        this.save.altarLevels[freePick.def.id] = curLv + 1;
+        this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+        this.player.hp = this.player.maxHp;
+        this.audio.play('achievement');
+        this.persistSave(true);
+        this.emitHud();
+        return {
+          upgraded: true,
+          freeEmergency: true,
+          altarId: freePick.def.id,
+          altarNameKo: freePick.def.nameKo,
+          altarNameEn: freePick.def.nameEn,
+          newLevel: curLv + 1,
+          cost: 0,
+        };
+      }
+    }
+    return { upgraded: false };
   }
 
   public handleAutoDeathRespawn(): {
@@ -2511,16 +2536,30 @@ export class BrowserQuestEngine {
 
     this.respawnPlayer();
 
-    // Save current field coordinates & physically move hero into Elwin Village for pit-stop
+    // Save current field coordinates & physically move hero into Elwin Village right in front of the Star Altar!
     this.savedFieldReturn = {
       x: this.player.gridX,
       y: this.player.gridY,
       stage: this.currentStageDef.episode,
     };
     this.enterElwinHub();
+    const altarFac = ELWIN_HUB_FACILITIES.find((f) => f.id === 'altar');
+    if (altarFac) {
+      this.player.gridX = altarFac.doorX;
+      this.player.gridY = altarFac.doorY + 1;
+      this.player.x = this.player.gridX * TILE_SIZE;
+      this.player.y = this.player.gridY * TILE_SIZE;
+      this.resetTrailAroundPlayer();
+      this.centerCameraImmediate();
+    }
 
     const gearRes = this.optimizeInventoryEquipment();
-    const altarRes = this.upgradeAltarOnceForAutoRecovery();
+    const altarRes = this.upgradeAltarOnceForAutoRecovery(true);
+    let altarUpgrades = altarRes.upgraded ? 1 : 0;
+    // Perform a 2nd paid Star Altar upgrade if the player still has plenty of gold!
+    const altarRes2 = this.upgradeAltarOnceForAutoRecovery(false);
+    if (altarRes2.upgraded) altarUpgrades += 1;
+
     let potionsBought = 0;
     let gearEnhances = 0;
 
@@ -2550,26 +2589,60 @@ export class BrowserQuestEngine {
     this.consecutiveAutoDeaths = 0;
     this.persistSave(true);
 
-    const altarTagKo = altarRes.upgraded
-      ? `성진의 제단 강화(${altarRes.altarNameKo} Lv.${altarRes.newLevel})`
-      : '제단 강화 대기(골드 부족/최대치)';
-    const altarTagEn = altarRes.upgraded
-      ? `Star Altar +1 (${altarRes.altarNameEn} Lv.${altarRes.newLevel})`
-      : 'Altar unchanged (gold/max)';
+    const now = Date.now();
+    const lastAltar = altarRes2.upgraded ? altarRes2 : altarRes;
+    if (lastAltar.upgraded) {
+      this.pushFloatingText(
+        this.player.x + 8,
+        this.player.y - 14,
+        this.lang === 'ko'
+          ? `★ 제단 강화 ${lastAltar.altarNameKo} Lv.${lastAltar.newLevel}!`
+          : `★ Altar ${lastAltar.altarNameEn} Lv.${lastAltar.newLevel}!`,
+        '#fde047',
+        now,
+      );
+    }
+    if (gearRes.equippedUpgrades > 0 || gearEnhances > 0) {
+      this.pushFloatingText(
+        this.player.x + 8,
+        this.player.y - 26,
+        this.lang === 'ko'
+          ? `⚔ 장비 최적화 +${gearRes.equippedUpgrades + gearEnhances}`
+          : `⚔ Gear Optimized +${gearRes.equippedUpgrades + gearEnhances}`,
+        '#38bdf8',
+        now,
+      );
+    }
 
+    const altarTagKo = lastAltar.upgraded
+      ? `성진의 제단 +${altarUpgrades}강 (${lastAltar.altarNameKo} Lv.${lastAltar.newLevel}${altarRes.freeEmergency ? ' · 긴급 가호' : ''})`
+      : '제단 최대치 도달';
+    const altarTagEn = lastAltar.upgraded
+      ? `Star Altar +${altarUpgrades} (${lastAltar.altarNameEn} Lv.${lastAltar.newLevel}${altarRes.freeEmergency ? ' · Emergency Grace' : ''})`
+      : 'Altar maxed';
+
+    // Open Star Altar modal visibly so the player sees the upgraded Altar levels & stats!
+    this.pendingFacilityModal = 'altar';
     this.showToast(
       this.lang === 'ko'
-        ? `엘윈 마을 자동 정비 완료! (${deaths}연속 사망) · 장비 최적화(${gearRes.equippedUpgrades}건) · ${altarTagKo}`
-        : `Elwin Hub Auto Pit-Stop! (${deaths} deaths) · Gear optimized (${gearRes.equippedUpgrades}) · ${altarTagEn}`,
+        ? `엘윈 성진의 제단 자동 정비 완료! (${deaths}연속 사망) · 장비 최적화(${gearRes.equippedUpgrades}건) · ${altarTagKo}`
+        : `Elwin Star Altar Pit-Stop! (${deaths} deaths) · Gear (${gearRes.equippedUpgrades}) · ${altarTagEn}`,
     );
 
     if (wasAutoPlay) {
       this.autoPlay = true;
       window.setTimeout(() => {
+        if (this.worldMode === 'elwin_hub' && this.pendingFacilityModal === 'altar') {
+          this.pendingFacilityModal = null;
+          this.emitHud();
+        }
+      }, 2200);
+      window.setTimeout(() => {
         if (this.worldMode === 'elwin_hub' && !this.player.isDead && this.autoPlay) {
+          this.pendingFacilityModal = null;
           this.returnToFieldFromHub();
         }
-      }, 2600);
+      }, 3200);
     }
     this.emitHud();
 
@@ -2578,10 +2651,10 @@ export class BrowserQuestEngine {
       optimized: true,
       equippedUpgrades: gearRes.equippedUpgrades,
       runesSocketed: gearRes.runesSocketed,
-      altarUpgrades: altarRes.upgraded ? 1 : 0,
-      altarNameKo: altarRes.altarNameKo,
-      altarNameEn: altarRes.altarNameEn,
-      altarNewLevel: altarRes.newLevel,
+      altarUpgrades,
+      altarNameKo: lastAltar.altarNameKo,
+      altarNameEn: lastAltar.altarNameEn,
+      altarNewLevel: lastAltar.newLevel,
       potionsBought,
       gearEnhances,
     };
@@ -4571,10 +4644,11 @@ export class BrowserQuestEngine {
       const unbanked = Math.max(0, Math.floor(this.save.gold || 0));
       const dropped = Math.floor(unbanked * 0.4);
       if (dropped > 0) {
+        const prevAmt = this.save.droppedGoldPile?.amount || 0;
         this.save.droppedGoldPile = {
           x: this.player.gridX,
           y: this.player.gridY,
-          amount: dropped,
+          amount: prevAmt + dropped,
           regionId: this.currentRegionId,
         };
         this.save.gold = unbanked - dropped;
