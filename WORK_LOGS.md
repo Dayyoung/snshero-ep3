@@ -4066,3 +4066,12 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 지도 AI 0명(`ep1Ai=0, ep5Ai=0`), 필드·아레나 스페이스바 DASH 발동(`cooldownPct=0.95`), `Digit5`로 타워 룰렛 오픈·자동 종료, 승리 시 미수집 전리품 일괄 수거(`goldEarned=393`), 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.
+
+## 2026-12-08 09:57 (KST) — `/quest` 필드 보스·몬스터 체력(HP) 및 체력바 제거 (아레나 클리어 전용 격파 보장)
+- **원인 분석**: 오픈월드 필드에서 `handlePeerAttack`(다른 유저 협동 공격), `applyCompanionDamage`(동료 자동 공격), `performAttack`·`castFieldSkill`이 필드 보스·몬스터의 HP를 직접 차감해 `handleDeath()`를 호출하면서, 로컬 플레이어가 보스를 직접 클리어하지 않았는데도 다음 에피소드로 넘어가는 버그가 존재함.
+- **수정 내역** (`src/quest/engine.ts`):
+  - `handlePeerAttack()`, `applyCompanionDamage()`, `performAttack()`, `castFieldSkill()`에서 `mob` 대상 필드 HP 차감 및 사망 처리를 전면 제거(필드 몬스터·보스는 아레나 전투 클리어로만 격파).
+  - 오픈월드 필드 렌더링에서 `actor.kind === 'mob'` 대상 체력바 출력 제거(아레나 내부 전투 체력바는 정상 유지).
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 필드 대기 중 보스 자동 사망·에피소드 강제 진행 없음(`currentStage=5, highestUnlockedStage=5`), 아레나 보스 격파 클리어 정상 동작, 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.

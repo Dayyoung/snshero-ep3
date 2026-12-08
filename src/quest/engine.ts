@@ -1098,20 +1098,9 @@ export class BrowserQuestEngine {
     }
   }
 
-  private applyCompanionDamage(target: CharacterActor, dmg: number, color: string, now: number): void {
-    if (target.isDead) return;
-    target.hp = Math.max(0, target.hp - dmg);
-    target.hitFlashUntil = now + 180;
-    if (!target.targetId) target.targetId = this.player.id;
-    this.pushFloatingText(target.x + 8, target.y - 8, `-${dmg}`, color, now);
-    if (target.mobSlotKey && this.peers.size > 0) {
-      this.coop.broadcastAttack(target.mobSlotKey, dmg, this.player.name);
-    }
-    if (target.hp <= 0) {
-      this.handleDeath(target, true, now);
-    } else {
-      this.checkBossPhaseDialogue(target, now);
-    }
+  private applyCompanionDamage(target: CharacterActor, _dmg: number, _color: string, _now: number): void {
+    // Field mobs and stage bosses do not have field HP and cannot be killed outside Arena encounters
+    if (target.isDead || target.kind === 'mob') return;
   }
 
   // =========================================================================
@@ -3397,6 +3386,11 @@ export class BrowserQuestEngine {
       }
     }
 
+    // Field mobs and stage bosses have no field HP — they are defeated strictly by clearing their Arena encounter
+    if (target.kind === 'mob') {
+      return;
+    }
+
     target.hp = Math.max(0, target.hp - dmg);
     target.hitFlashUntil = now + 200;
 
@@ -4169,21 +4163,7 @@ export class BrowserQuestEngine {
       durationMs: 420,
     });
 
-    const reinc = Math.max(0, Math.floor(this.save.reincarnation || 0));
-    const reincSkillMult = reinc === 0 ? 1 : Math.pow(3.0, reinc);
-    const baseDmg = Math.round((sk.baseDamage + stats.attackPower * 0.9) * (1 + (skLv - 1) * 0.22) * reincSkillMult);
-    for (const mob of this.allMobs) {
-      if (mob.isDead || mob.isStageBoss) continue;
-      if (manhattan(mob.gridX, mob.gridY, this.player.gridX, this.player.gridY) <= 5) {
-        const dmg = Math.max(baseDmg, Math.round(mob.maxHp * 0.38));
-        mob.hp = Math.max(0, mob.hp - dmg);
-        mob.hitFlashUntil = now + 200;
-        this.pushFloatingText(mob.x + 8, mob.y - 8, `-${dmg}`, sk.color, now);
-        if (mob.hp <= 0) {
-          this.handleDeath(mob, true, now);
-        }
-      }
-    }
+    // Field mobs and stage bosses have no field HP (defeated only inside Arena encounters)
     this.emitHud();
     return true;
   }
@@ -4861,17 +4841,9 @@ export class BrowserQuestEngine {
       peer.lastSeenAt = now;
     }
 
-    const mob = this.allMobs.find((m) => !m.isDead && m.mobSlotKey === mobSlotKey);
-    if (!mob) return;
-    const clampedDmg = Math.max(1, Math.min(damage, mob.maxHp));
-    mob.hp = Math.max(0, mob.hp - clampedDmg);
-    mob.hitFlashUntil = now + 180;
-    this.pushFloatingText(mob.x + 8, mob.y - 6, `-${clampedDmg}`, '#38bdf8', now);
-    if (mob.hp <= 0) {
-      this.handleDeath(mob, false, now);
-    } else {
-      this.checkBossPhaseDialogue(mob, now);
-    }
+    // Field mobs and stage bosses do not carry field HP, so peer attacks never kill them or skip the local player's episode
+    void mobSlotKey;
+    void damage;
   }
 
   private checkBossPhaseDialogue(mob: CharacterActor, now: number): void {
@@ -7470,20 +7442,7 @@ export class BrowserQuestEngine {
             ctx.restore();
           }
 
-          if (
-            actor.kind === 'mob' &&
-            (actor.hp < actor.maxHp || actor.isStageBoss || actor.isFieldElite || this.player.targetId === actor.id)
-          ) {
-            const bw = actor.isStageBoss ? tilePx * 2.3 : actor.isFieldElite ? tilePx * 1.7 : tilePx * 1.25;
-            const bh = Math.max(3, Math.round(2.5 * this.zoom));
-            const bx = px + tilePx / 2 - bw / 2;
-            const by = py + oy - bh - 3;
-            ctx.fillStyle = 'rgba(0,0,0,0.75)';
-            ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-            ctx.fillStyle = actor.isStageBoss ? '#f59e0b' : actor.isFieldElite ? '#c084fc' : '#ef4444';
-            ctx.fillRect(bx, by, bw * Math.max(0, actor.hp / actor.maxHp), bh);
-          }
-
+          // Field bosses & monsters do not display HP bars on the open-world map (HP exists only inside Arena battles)
           const showName =
             actor.kind !== 'companion' && (actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite);
           if (showName) {
