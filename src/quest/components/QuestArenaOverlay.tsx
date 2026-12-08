@@ -24,6 +24,7 @@ import {
   type QuestUltimateKind,
 } from './QuestUltimateFxOverlay';
 import { TowerSlotMachineModal } from './TowerSlotMachineModal';
+import { QuestTopLeftHudCard } from './QuestTopLeftHudCard';
 
 interface QuestArenaOverlayProps {
   request: ArenaLaunchRequest;
@@ -33,6 +34,8 @@ interface QuestArenaOverlayProps {
   lang: QuestLang;
   autoPlay: boolean;
   activeCompanionIds?: string[];
+  inventoryOpen?: boolean;
+  onOpenInventory?: () => void;
   onToggleAutoPlay: () => void;
   onVictory: (payload: ArenaResultPayload) => void;
   onDefeat: (hpLost: number) => void;
@@ -79,6 +82,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   lang,
   autoPlay,
   activeCompanionIds,
+  inventoryOpen = false,
+  onOpenInventory,
   onToggleAutoPlay,
   onVictory,
   onDefeat,
@@ -244,6 +249,10 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config]);
+
+  useEffect(() => {
+    engineRef.current?.setSlotPaused(slotOpen || inventoryOpen);
+  }, [slotOpen, inventoryOpen]);
 
   useEffect(() => {
     engineRef.current?.setAutoPlay(autoPlay);
@@ -420,37 +429,24 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 sm:p-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="pointer-events-auto border border-amber-400/55 bg-[#120e0b]/92 px-3 py-1.5 shadow-xl">
-            <div className="text-[11px] font-black text-amber-200 sm:text-xs">
-              {isKo ? config.titleKo : config.titleEn}
-            </div>
-            <div className="mt-0.5 flex items-center gap-3 text-[10px] text-stone-300">
-              <span className="inline-flex items-center gap-1 text-sky-300">
-                <Swords className="h-3 w-3" />
-                {arenaHud?.kills || 0} {isKo ? '처치' : 'Kills'}
-              </span>
-              <span className="inline-flex items-center gap-1 text-yellow-300">
-                +{arenaHud?.goldEarned || 0}G
-              </span>
-              {(arenaHud?.slotAtkBuffSec || 0) > 0 && (
-                <span
-                  data-testid="arena-slot-atk-buff"
-                  className="inline-flex items-center gap-1 border border-amber-400/70 bg-amber-950/90 px-1.5 py-0.5 text-[9px] font-black text-amber-200 tabular-nums"
-                >
-                  ATK +45% ({arenaHud?.slotAtkBuffSec}s)
-                </span>
-              )}
-              {arenaHud?.companions && arenaHud.companions.length > 0 && (
-                <span className="hidden sm:inline-flex items-center gap-1 border-l border-stone-700 pl-2 text-[10px] font-bold">
-                  {arenaHud.companions.map((c) => (
-                    <span key={c.id} style={{ color: c.color }}>
-                      ●{isKo ? c.nameKo : c.nameEn}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </div>
-          </div>
+          <QuestTopLeftHudCard
+            lang={lang}
+            reincarnation={save.reincarnation || 0}
+            episodeLabel={
+              config.mode === 'infinite_tower'
+                ? isKo
+                  ? `무한의 탑 ${config.towerFloor}층`
+                  : `Tower F${config.towerFloor}`
+                : isKo
+                  ? `EP ${config.episode} · ${config.titleKo.replace(/^\[[^\]]+\]\s*EP\s*\d+\s*·\s*/i, '')}`
+                  : `EP ${config.episode} · ${config.titleEn.replace(/^\[[^\]]+\]\s*EP\s*\d+\s*·\s*/i, '')}`
+            }
+            level={arenaHud?.level || save.level || 1}
+            companionNames={(arenaHud?.companions || []).map((c) => (isKo ? c.nameKo : c.nameEn))}
+            gold={(save.gold || 0) + (arenaHud?.goldEarned || 0)}
+            slotAtkBuffSec={arenaHud?.slotAtkBuffSec || 0}
+            onClickInventory={() => onOpenInventory?.()}
+          />
 
           {/* Center Countdown / Boss Alert / Cleared Status */}
           <div

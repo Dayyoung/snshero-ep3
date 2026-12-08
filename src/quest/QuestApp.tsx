@@ -38,6 +38,7 @@ import { InventoryModal } from './components/InventoryModal';
 import { LiveChatPanel } from './components/LiveChatPanel';
 import { OnlinePlayersModal, PkChallengeModal } from './components/OnlinePlayersModal';
 import { QuestArenaOverlay } from './components/QuestArenaOverlay';
+import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverlay';
 import {
@@ -848,104 +849,29 @@ export const QuestApp: React.FC = () => {
             data-testid="quest-hud"
           >
             <div className="flex flex-wrap items-start justify-between gap-1.5 sm:flex-nowrap">
-              {/* Left Carved Stone Status Bar */}
-              <div className="bq-stone-hud pointer-events-auto order-1 flex min-w-0 flex-1 max-w-[172px] flex-col gap-1 px-2 py-1.5 sm:max-w-[260px] sm:px-2.5 lg:max-w-xs">
-                <div className="flex items-center gap-1.5">
-                  <Heart className="h-3.5 w-3.5 shrink-0 fill-rose-500 text-[#181715]" />
-                  <div className="bq-hp-track h-3 flex-1 overflow-hidden">
-                    <div
-                      className={`h-full transition-all duration-150 ${
-                        hud.invincibleRemainingMs > 0 ? 'bq-hp-fill-firefox' : 'bq-hp-fill'
-                      }`}
-                      style={{ width: `${hpPct}%` }}
-                    />
-                  </div>
-                  <span className="bq-text-white shrink-0 text-[10px] font-extrabold tabular-nums">
-                    {hud.hp}/{hud.maxHp}
-                  </span>
-                </div>
-
-                {/* Level, Reincarnation & XP Bar */}
-                <div className="flex items-center gap-1.5 text-[9px] font-extrabold">
-                  <span
-                    data-testid="quest-hud-level"
-                    className="rounded border border-amber-500/40 bg-amber-950/75 px-1 text-amber-300"
-                  >
-                    Lv.{hud.level}
-                  </span>
-                  <span
-                    data-testid="quest-hud-reincarnation"
-                    className="rounded border border-fuchsia-400/50 bg-fuchsia-950/75 px-1 text-fuchsia-300"
-                  >
-                    {lang === 'ko' ? `${hud.reincarnation}환생` : `NG+${hud.reincarnation}`}
-                  </span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-900/80 ring-1 ring-amber-500/25">
-                    <div
-                      className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150"
-                      style={{
-                        width: `${Math.min(100, Math.round((hud.xp / Math.max(1, hud.xpToNext)) * 100))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <div
-                    className="bq-stone-slot flex h-6 w-6 shrink-0 items-center justify-center p-0.5"
-                    title={ITEM_LABELS[hud.weapon][lang]}
-                  >
-                    <QuestSpriteIcon sprite={`item-${hud.weapon}`} className="h-4 w-4" />
-                  </div>
-                  <div
-                    className="bq-stone-slot hidden h-6 w-6 shrink-0 items-center justify-center p-0.5 sm:flex"
-                    title={ITEM_LABELS[hud.armor][lang]}
-                  >
-                    <QuestSpriteIcon sprite={`item-${hud.armor}`} className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1 text-[10px] leading-tight">
-                    <div className="bq-text-gold truncate font-extrabold" data-testid="quest-hud-stage">
-                      {lang === 'ko' ? hud.currentRegionNameKo : hud.currentRegionNameEn}
-                    </div>
-                    <div className="flex items-center gap-1 truncate font-semibold text-[#d6d3cd]">
-                      <span>
-                        {lang === 'ko' ? `[${hud.reincarnation}환생]` : `[NG+${hud.reincarnation}]`} EP{' '}
-                        {hud.currentStage} · {hud.waveIndex}/{hud.waveTotal}
-                      </span>
-                      <span>·</span>
-                      <span
-                        data-testid="quest-coop-badge"
-                        className="inline-flex items-center gap-0.5 text-sky-300"
-                      >
-                        <Users className="h-2.5 w-2.5" />
-                        {hud.coopCount} {coopBadgeLabel}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {hud.activeCompanions.length > 0 && (
-                  <div
-                    data-testid="quest-hud-companions"
-                    className="flex flex-wrap items-center gap-1 text-[9px] font-bold text-emerald-300"
-                  >
-                    <span>{strings.partyLabel}:</span>
-                    {hud.activeCompanions.map((cid) => (
-                      <span
-                        key={cid}
-                        className="rounded border border-emerald-500/40 bg-emerald-950/60 px-1 py-0.2"
-                      >
-                        {cid === 'celia'
-                          ? strings.companionCelia
-                          : cid === 'ignis'
-                            ? strings.companionIgnis
-                            : strings.companionGrimli}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
+              {/* Unified Top-Left Status Panel (Reincarnation / Episode / Level / Companions / Gold -> Click to open Inventory) */}
+              <div className="order-1 flex min-w-0 flex-1 flex-col items-start gap-1">
+                <QuestTopLeftHudCard
+                  lang={lang}
+                  reincarnation={hud.reincarnation}
+                  episodeLabel={
+                    lang === 'ko'
+                      ? `EP ${hud.currentStage} · ${hud.currentRegionNameKo}`
+                      : `EP ${hud.currentStage} · ${hud.currentRegionNameEn}`
+                  }
+                  level={hud.level}
+                  companionNames={hud.activeCompanions.map((cid) =>
+                    cid === 'celia'
+                      ? strings.companionCelia
+                      : cid === 'ignis'
+                        ? strings.companionIgnis
+                        : strings.companionGrimli,
+                  )}
+                  gold={hud.gold}
+                  onClickInventory={() => setActiveModal('inventory')}
+                />
                 {hud.invincibleRemainingMs > 0 && (
-                  <div className="text-[10px] font-extrabold text-orange-300">
+                  <div className="border border-orange-400/50 bg-[#1a1009]/90 px-2 py-0.5 text-[10px] font-extrabold text-orange-300">
                     {strings.invincible} ({Math.ceil(hud.invincibleRemainingMs / 1000)}s)
                   </div>
                 )}
@@ -2076,6 +2002,8 @@ export const QuestApp: React.FC = () => {
           lang={lang}
           autoPlay={autoPlay}
           activeCompanionIds={hud?.activeCompanions}
+          inventoryOpen={activeModal === 'inventory'}
+          onOpenInventory={() => setActiveModal('inventory')}
           onToggleAutoPlay={toggleAutoPlay}
           onVictory={(payload: ArenaResultPayload) => {
             setActiveArenaReq(null);

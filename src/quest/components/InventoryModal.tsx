@@ -115,7 +115,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
   return (
     <div
       data-testid="inventory-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 font-mono sm:p-4"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/80 p-2 font-mono sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

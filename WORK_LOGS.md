@@ -4201,3 +4201,11 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 데스크톱(`1280×800`, KO, `hp=180/180, kills=8`)·모바일(`390×844`, EN, `hp=176/180, kills=7`) 양쪽 모두 안정 생존 및 페이지 에러 0건 통과.
+
+## 2026-12-09 08:36 (KST) — 필드모드·타워모드 좌측 상단 상태창 통일 및 클릭 시 인벤토리 팝업 연동
+- **구현 내역** (`src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/InventoryModal.tsx`):
+  - 공통 컴포넌트 `QuestTopLeftHudCard`를 신설해 필드모드와 타워·아레나 모드 좌측 상단에 **현재 환생 · 에피소드 · 레벨 · 동행인 · 골드** 5가지 핵심 정보만 깔끔하게 통일 표시.
+  - 좌측 상단창 클릭 시 필드모드·타워모드 모두 인벤토리 팝업(`InventoryModal`, `z-[75]`)이 즉시 열리며, 타워모드에서 인벤토리를 열 동안 전투가 안전하게 일시정지되도록 연동.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 양쪽에서 필드모드 및 타워모드 좌측 상단창 5대 항목 표시 및 클릭→인벤토리 팝업 오픈, 가로 스크롤 없음, 페이지 에러 0건 통과.
