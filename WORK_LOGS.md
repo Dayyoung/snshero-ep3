@@ -4096,3 +4096,10 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000`) 데스크톱(`1280×800`, KO) 및 모바일(`390×844`, EN) 양방향 E2E 검증 전 항목 통과, 콘솔·페이지 에러 0건, 가로 스크롤 없음.
+
+## 2026-12-08 14:12 (KST) — 타워모드(`/quest` 아레나·타워 오버레이 및 `/tower` 전투 화면) 좌측 중앙 원형 회전 AUTO 버튼 통일
+- **구현 내역** (`src/quest/components/QuestArenaOverlay.tsx`, `src/tower/screens/BattleScreen.tsx`):
+  - `/quest` 내 타워·아레나 오버레이(`arena-auto-btn`)와 독립 `/tower` 전투 화면(`autoplay-toggle`) 모두 상단 사각 AUTO 버튼을 화면 좌측 중앙(`left-2.5 sm:left-4 top-1/2 -translate-y-1/2`) 원형(`rounded-full`) 디자인으로 재배치하고, 자동플레이 활성화 시 점선 테두리·아이콘 연속 회전(`animate-spin`) 적용.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000`) 검증: `/quest` 타워·아레나 오버레이 및 독립 `/tower` 전투 화면 모두 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 좌측 중앙 위치·원형·회전 애니메이션 통과, 페이지 에러 0건.

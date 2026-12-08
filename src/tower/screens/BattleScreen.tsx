@@ -443,24 +443,6 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             </div>
             <button
               type="button"
-              data-testid="autoplay-toggle"
-              onClick={() => {
-                towerAudio.playSfx('UI_Button');
-                onToggleAutoPlay();
-              }}
-              aria-pressed={autoPlay}
-              aria-label={tr(lang, '자동 플레이 토글', 'Toggle Auto-Play')}
-              className={`tower-panel rounded h-11 px-2.5 sm:px-3 flex items-center justify-center gap-1.5 text-xs font-black tracking-wide transition cursor-pointer ${
-                autoPlay
-                  ? 'border-emerald-400 bg-emerald-950/75 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.45)]'
-                  : 'text-stone-300 hover:border-amber-400'
-              }`}
-            >
-              <Bot className={`w-4 h-4 ${autoPlay ? 'text-emerald-300 animate-pulse' : 'text-stone-400'}`} />
-              <span>AUTO</span>
-            </button>
-            <button
-              type="button"
               onClick={handleTogglePause}
               aria-label="Pause"
               className="tower-panel rounded w-11 h-11 flex items-center justify-center text-amber-200 hover:border-amber-400 cursor-pointer"
@@ -469,6 +451,38 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Left-Center Circular Spinning AUTO Button */}
+        <button
+          type="button"
+          data-testid="autoplay-toggle"
+          onClick={() => {
+            towerAudio.playSfx('UI_Button');
+            onToggleAutoPlay();
+          }}
+          aria-pressed={autoPlay}
+          aria-label={tr(lang, '자동 플레이 토글', 'Toggle Auto-Play')}
+          className={`pointer-events-auto fixed left-2.5 top-1/2 z-30 -translate-y-1/2 flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 font-mono text-[10px] font-black shadow-2xl transition cursor-pointer sm:left-4 sm:h-16 sm:w-16 ${
+            autoPlay
+              ? 'border-emerald-300 bg-[#062e23]/95 text-emerald-100 shadow-[0_0_22px_rgba(16,185,129,0.6)]'
+              : 'border-stone-500/80 bg-[#141720]/90 text-stone-300 hover:border-amber-300/70'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute -inset-1 rounded-full border-2 border-dashed ${
+              autoPlay ? 'border-emerald-400/90 animate-spin' : 'border-stone-500/35'
+            }`}
+            style={autoPlay ? { animationDuration: '2.4s' } : undefined}
+          />
+          <Bot
+            className={`h-5 w-5 ${
+              autoPlay ? 'text-emerald-300 animate-spin' : 'text-stone-400'
+            }`}
+            style={autoPlay ? { animationDuration: '3.2s' } : undefined}
+          />
+          <span className="mt-0.5 leading-none tracking-wider">AUTO</span>
+        </button>
 
         {/* BOSS HP BAR */}
         {hud?.boss && (

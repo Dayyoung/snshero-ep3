@@ -486,19 +486,6 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           <div className="pointer-events-auto flex items-center gap-1.5">
             <button
               type="button"
-              data-testid="arena-auto-btn"
-              onClick={onToggleAutoPlay}
-              className={`flex h-11 items-center gap-1 border px-2.5 text-xs font-black ${
-                autoPlay
-                  ? 'border-emerald-400 bg-emerald-800 text-white'
-                  : 'border-stone-600 bg-stone-800 text-stone-200'
-              }`}
-            >
-              <Bot className="h-4 w-4" />
-              <span>AUTO</span>
-            </button>
-            <button
-              type="button"
               data-testid="arena-retreat-btn"
               onClick={onRetreat}
               className="flex h-11 w-11 items-center justify-center border border-stone-600 bg-stone-800 text-stone-200 hover:bg-stone-700"
@@ -508,6 +495,35 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Left-Center Circular Spinning AUTO Button (Unified with Open-World) */}
+        <button
+          type="button"
+          data-testid="arena-auto-btn"
+          aria-pressed={autoPlay}
+          aria-label={isKo ? '자동 플레이 토글' : 'Toggle Auto-Play'}
+          onClick={onToggleAutoPlay}
+          className={`pointer-events-auto fixed left-2.5 top-1/2 z-30 -translate-y-1/2 flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 font-mono text-[10px] font-black shadow-2xl transition sm:left-4 sm:h-16 sm:w-16 ${
+            autoPlay
+              ? 'border-emerald-300 bg-[#062e23]/95 text-emerald-100 shadow-[0_0_22px_rgba(16,185,129,0.6)]'
+              : 'border-stone-500/80 bg-[#141720]/90 text-stone-300 hover:border-amber-300/70'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute -inset-1 rounded-full border-2 border-dashed ${
+              autoPlay ? 'border-emerald-400/90 animate-spin' : 'border-stone-500/35'
+            }`}
+            style={autoPlay ? { animationDuration: '2.4s' } : undefined}
+          />
+          <Bot
+            className={`h-5 w-5 ${
+              autoPlay ? 'text-emerald-300 animate-spin' : 'text-stone-400'
+            }`}
+            style={autoPlay ? { animationDuration: '3.2s' } : undefined}
+          />
+          <span className="mt-0.5 leading-none tracking-wider">AUTO</span>
+        </button>
 
         {/* Boss HP Bar */}
         {arenaHud?.bossActive && (
