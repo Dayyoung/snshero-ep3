@@ -60,7 +60,7 @@ const ZONE_BGM_TRACKS: Record<ZoneId, string> = {
 };
 
 const SFX_MP3_VOLUME = 0.24;
-const BGM_VOLUME = 0.2;
+const BGM_VOLUME = 0.065;
 const PLINK_MASTER_VOLUME = 0.3;
 const GLOBAL_SFX_THROTTLE_MS = 45;
 

@@ -1084,6 +1084,37 @@ export class QuestArenaEngine {
     }
   }
 
+  private collectAllRemainingDrops(): { equips: number; gold: number; xp: number } {
+    const stats = this.cachedStats;
+    let equips = 0;
+    let gold = 0;
+    let xp = 0;
+    for (let i = 0; i < this.drops.length; i++) {
+      const dr = this.drops[i];
+      if (dr.kind === 'xp') {
+        this.xpEarned += dr.value;
+        xp += dr.value;
+      } else if (dr.kind === 'gold') {
+        const g = Math.round(dr.value * (1 + stats.goldGain / 100));
+        this.goldEarned += g;
+        gold += g;
+      } else if (dr.kind === 'hp') {
+        this.hp = Math.min(this.maxHp, this.hp + dr.value);
+      } else if (dr.kind === 'equip' && dr.equip) {
+        this.itemsEarned.push(dr.equip);
+        equips += 1;
+      }
+      if (i < 16) {
+        this.spawnParticles(dr.x, dr.y, dr.kind === 'equip' ? '#fbbf24' : '#fde047', 4);
+      }
+    }
+    if (equips > 0) {
+      this.audio.play('loot');
+    }
+    this.drops.length = 0;
+    return { equips, gold, xp };
+  }
+
   private openVictoryCutinOrSummary(): void {
     const payload = this.pendingVictoryPayload;
     if (!payload) return;
@@ -2196,6 +2227,22 @@ export class QuestArenaEngine {
         maxLife: 0.55,
         kind: 'ring',
       });
+
+      // Automatically vacuum & collect ALL uncollected drops (equipment, gold, XP, HP) on the arena floor before finishing!
+      const swept = this.collectAllRemainingDrops();
+      if (swept.equips > 0 || swept.gold > 0) {
+        this.pushFloatingNum({
+          x: this.playerX,
+          y: this.playerY - 56,
+          text:
+            this.lang === 'ko'
+              ? `전리품 일괄 획득! 장비 +${swept.equips} · +${this.formatCompactDamage(swept.gold)}G`
+              : `All Loot Collected! Gear +${swept.equips} · +${this.formatCompactDamage(swept.gold)}G`,
+          color: '#fbbf24',
+          life: 1.5,
+          isCrit: true,
+        });
+      }
 
       this.status = 'victory';
       this.audio.play('achievement');

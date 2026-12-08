@@ -156,7 +156,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               type="button"
               data-testid="hud-dash-btn"
               onClick={onTriggerDash}
-              title={isKo ? '회피 질주 (Shift)' : 'Dash (Shift)'}
+              title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
               className="relative flex h-11 w-10 flex-col items-center justify-center border border-emerald-400/75 bg-emerald-950/80 text-[9px] font-black text-emerald-200 hover:bg-emerald-900/80 sm:w-11"
             >
               <span>DASH</span>

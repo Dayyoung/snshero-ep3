@@ -431,13 +431,9 @@ export const QuestApp: React.FC = () => {
         engineRef.current?.useMpPotion();
         return;
       }
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-        engineRef.current?.triggerDash();
-        return;
-      }
-      if (e.code === 'Space') {
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'Space') {
         e.preventDefault();
-        engineRef.current?.triggerPrimaryAction();
+        engineRef.current?.triggerDash();
         return;
       }
       if (

@@ -196,7 +196,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         engine.useMpPotion();
         return;
       }
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'Space') {
+        e.preventDefault();
         engine.triggerDash();
         return;
       }
@@ -294,7 +295,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     return () => window.clearInterval(timer);
   }, [slotCooldownUntil]);
 
-  const handleOpenSlotLever = () => {
+  const handleOpenSlotLever = useCallback(() => {
     if (
       slotOpen ||
       slotCooldownLeftSec > 0 ||
@@ -306,7 +307,20 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     }
     engineRef.current?.setSlotPaused(true);
     setSlotOpen(true);
-  };
+  }, [slotOpen, slotCooldownLeftSec, choices, victorySummary, arenaHud?.status]);
+
+  // Key 5 shortcut -> open & spin Tower Roulette / Slot Machine
+  useEffect(() => {
+    const onSlotKey = (e: KeyboardEvent) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.code === 'Digit5' || e.code === 'Numpad5') {
+        e.preventDefault();
+        handleOpenSlotLever();
+      }
+    };
+    window.addEventListener('keydown', onSlotKey);
+    return () => window.removeEventListener('keydown', onSlotKey);
+  }, [handleOpenSlotLever]);
 
   const handleCompleteSlot = (outcome: TowerSlotOutcomeId) => {
     setSlotOpen(false);
@@ -354,13 +368,15 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           data-testid="tower-slot-lever-btn"
           disabled={slotCooldownLeftSec > 0 || slotOpen}
           onClick={handleOpenSlotLever}
-          aria-label={isKo ? '타워 슬롯머신 당기기' : 'Pull Tower Slot Lever'}
+          title={isKo ? '타워 슬롯머신 당기기 (5)' : 'Pull Tower Slot Lever (5)'}
+          aria-label={isKo ? '타워 슬롯머신 당기기 (5)' : 'Pull Tower Slot Lever (5)'}
           className={`fixed right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex min-h-[76px] min-w-[54px] flex-col items-center justify-center gap-1 rounded-sm border-2 px-1.5 py-2 shadow-2xl transition ${
             slotCooldownLeftSec > 0 || slotOpen
               ? 'cursor-not-allowed border-slate-600/80 bg-[#0c101a]/90 text-slate-400'
               : 'border-amber-300 bg-gradient-to-b from-[#3b1c0c]/95 to-[#160d24]/95 text-[#fcd34d] hover:brightness-110 active:scale-95'
           }`}
         >
+          <span className="absolute right-1 top-0.5 font-mono text-[9px] font-black text-amber-200/90">5</span>
           <svg viewBox="0 0 28 32" className="h-7 w-7" aria-hidden="true">
             <rect x="4" y="14" width="12" height="14" rx="2" fill="#1e293b" stroke="currentColor" strokeWidth="1.8" />
             <text x="10" y="24" textAnchor="middle" fontSize="8" fontWeight="900" fill="currentColor">7</text>

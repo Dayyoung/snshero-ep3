@@ -4051,3 +4051,18 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) NG+2 자동모드 아레나 검증: 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 정상 전투·필살기·가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.
+
+## 2026-12-08 09:49 (KST) — `/quest` 조작·편의·사운드 5종 일괄 개선 (스페이스바 DASH · 타워 종료 전리품 일괄 수거 · 지도 AI 캐릭터 제거 · 5번 키 룰렛 · 잔잔한 BGM)
+- **스페이스바 DASH 지원** (`src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`):
+  - 오픈월드 필드 및 아레나/타워 전투 모두에서 `Space`(기존 `Shift` 유지) 입력 시 즉시 `triggerDash()` 실행 및 툴팁 `(Space / Shift)` 반영.
+- **타워/아레나 종료 시 미수집 전리품 일괄 획득** (`src/quest/arenaEngine.ts`):
+  - `collectAllRemainingDrops()` 추가: 보스 격파·승리 종료 직전 바닥에 남아 있는 모든 미수집 장비(`equip`), 골드(`gold`), 경험치(`xp`), 회복 오브(`hp`)를 자동 일괄 수거해 `ArenaResultPayload` 및 `localStorage`에 100% 반영하고 한/영 획득 안내 표시.
+- **지도 AI 캐릭터 제거** (`src/quest/engine.ts`):
+  - `spawnStageAiPlayers()`에서 AI 캐릭터(`_AI1`, `_AI2`) 생성을 중단해 오픈월드 및 미니맵에서 AI 캐릭터를 모두 제거.
+- **5번 키 타워 룰렛(슬롯머신) 실행** (`src/quest/components/QuestArenaOverlay.tsx`):
+  - `Digit5`/`Numpad5` 단축키로 타워 룰렛 모달을 즉시 열고 자동 회전시키며, 우측 슬롯 레버 버튼에 `5` 단축키 배지 및 툴팁 추가.
+- **게임 BGM 볼륨 하향** (`src/quest/audio.ts`):
+  - `BGM_VOLUME`을 `0.2` → `0.065`로 조정해 잔잔한 배경음으로 재생되도록 개선.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 지도 AI 0명(`ep1Ai=0, ep5Ai=0`), 필드·아레나 스페이스바 DASH 발동(`cooldownPct=0.95`), `Digit5`로 타워 룰렛 오픈·자동 종료, 승리 시 미수집 전리품 일괄 수거(`goldEarned=393`), 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.

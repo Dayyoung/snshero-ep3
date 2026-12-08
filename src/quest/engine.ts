@@ -1737,71 +1737,9 @@ export class BrowserQuestEngine {
     return `${base}_AI${slotIdx + 1}`;
   }
 
-  private spawnStageAiPlayers(stage: StoryStageDef): void {
+  private spawnStageAiPlayers(_stage: StoryStageDef): void {
+    // AI characters are disabled on the map for now
     this.aiPlayers = [];
-    const armor = (stage.recommendedArmor as ArmorKind) || 'clotharmor';
-    const weapon = (stage.recommendedWeapon as WeaponKind) || 'sword1';
-    const offsets = [
-      { dx: -3, dy: 2 },
-      { dx: 3, dy: 2 },
-    ];
-    for (let i = 0; i < offsets.length; i++) {
-      const pt = this.findNearestWalkableTile(
-        stage.worldPos.x + offsets[i].dx,
-        stage.worldPos.y + offsets[i].dy,
-        [{ x: this.player.gridX, y: this.player.gridY }],
-        stage.regionId,
-      );
-      const maxHp = Math.max(85, this.computePlayerMaxHp(getArmorLevel(armor)));
-      const aiArtId =
-        stage.episode === 1
-          ? i === 0
-            ? 'guard'
-            : 'hercul_spar'
-          : stage.episode === 2
-            ? i === 0
-              ? 'guard'
-              : 'forestnpc'
-            : stage.episode === 3
-              ? i === 0
-                ? 'guard'
-                : 'villager'
-              : undefined;
-      this.aiPlayers.push({
-        id: `ai-ep${stage.episode}-${i + 1}`,
-        kind: 'peer',
-        isAiPlayer: true,
-        stageId: stage.episode,
-        regionId: stage.regionId,
-        name: this.buildAiPlayerName(stage.episode, i, this.lang),
-        spriteId: armor,
-        artId: aiArtId,
-        weaponId: weapon,
-        gridX: pt.x,
-        gridY: pt.y,
-        x: pt.x * TILE_SIZE,
-        y: pt.y * TILE_SIZE,
-        orientation: i === 0 ? 'right' : 'left',
-        animState: 'idle',
-        animFrame: 0,
-        animTimer: 0,
-        hp: maxHp,
-        maxHp,
-        armorLevel: getArmorLevel(armor),
-        weaponLevel: getWeaponLevel(weapon),
-        lastAttackTime: 0,
-        hitFlashUntil: 0,
-        invincibleUntil: 0,
-        targetId: null,
-        path: [],
-        isDead: false,
-        deathTimer: 0,
-        respawnAt: 0,
-        spawnX: pt.x,
-        spawnY: pt.y,
-        roamWaitUntil: i,
-      });
-    }
   }
 
   public followAllyAndAutoPlay(actorId: string): { ok: boolean; name?: string; isAi?: boolean } {
