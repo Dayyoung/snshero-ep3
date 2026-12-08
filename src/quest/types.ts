@@ -69,7 +69,7 @@ export interface QuestEquipItem {
   sellValue: number;
 }
 
-export type WorldMode = 'field' | 'elwin_hub' | 'tavern_interior';
+export type WorldMode = 'field' | 'elwin_hub' | 'tavern_interior' | 'library_interior';
 
 export type ElwinFacilityId =
   | 'bank'
@@ -82,7 +82,8 @@ export type ElwinFacilityId =
   | 'arcade'
   | 'mailbox'
   | 'library'
-  | 'cinema';
+  | 'cinema'
+  | 'concert_hall';
 
 export type TavernNpcAction = 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
 

@@ -45,7 +45,8 @@ export function peekQuestReturnSnapshot(): QuestReturnSnapshot | null {
     if (
       parsed.worldMode !== 'field' &&
       parsed.worldMode !== 'elwin_hub' &&
-      parsed.worldMode !== 'tavern_interior'
+      parsed.worldMode !== 'tavern_interior' &&
+      parsed.worldMode !== 'library_interior'
     ) {
       return null;
     }
@@ -117,10 +118,21 @@ export function adjustQuestGold(delta: number): number {
   return nextGold;
 }
 
-export function navigateToStandalone(slug: QuestStandaloneSlug, lang: QuestLang): void {
+export function navigateToStandalone(
+  slug: QuestStandaloneSlug,
+  lang: QuestLang,
+  extraParams?: Record<string, string>,
+): void {
   const baseUrl = QUEST_STANDALONE_URLS[slug];
+  const sp = new URLSearchParams();
+  sp.set('lang', lang);
+  if (extraParams) {
+    for (const [k, v] of Object.entries(extraParams)) {
+      sp.set(k, v);
+    }
+  }
   const sep = baseUrl.includes('?') ? '&' : '?';
-  window.location.href = `${baseUrl}${sep}lang=${lang}`;
+  window.location.href = `${baseUrl}${sep}${sp.toString()}`;
 }
 
 export function returnToQuestFromStandalone(slug: QuestStandaloneSlug, lang: QuestLang): void {

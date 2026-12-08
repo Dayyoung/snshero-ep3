@@ -148,6 +148,8 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
   'arena-vfx-meteor_crater': '/quest-assets/arena/vfx_meteor_crater.webp',
   'arena-vfx-frost_nova': '/quest-assets/arena/vfx_frost_nova.webp',
   'arena-vfx-abyss_vortex': '/quest-assets/arena/vfx_abyss_vortex.webp',
+  'vfx-d2-portal-blue': '/quest-assets/webtoon/vfx/d2_portal_blue.webp',
+  'vfx-d2-portal-red': '/quest-assets/webtoon/vfx/d2_portal_red.webp',
 };
 
 const VEHICLE_ASSETS: Record<string, string> = {
@@ -206,8 +208,8 @@ export async function loadQuestAssets(
     ...Object.entries(BQ_ITEMS),
     ...BQ_VFX.map((id): [string, string] => [id, `/quest-assets/img/1/${id}.png`]),
     ...Object.entries(STORY_UI),
-    ...VENDOR_BUILDINGS.map((id): [string, string] => [`bldg-${id}`, `/quest-assets/vendor/buildings/${id}.png`]),
-    ...VENDOR_PROPS.map((id): [string, string] => [`tree-${id}`, `/quest-assets/vendor/cordon/${id}.png`]),
+    ...VENDOR_BUILDINGS.map((id): [string, string] => [`bldg-${id}`, `${WEBTOON_ROOT}/buildings/${id}.webp`]),
+    ...VENDOR_PROPS.map((id): [string, string] => [`tree-${id}`, `${WEBTOON_ROOT}/props/${id}.webp`]),
     ...VENDOR_PIXELFX.map((id): [string, string] => [`pfx-${id}`, `/quest-assets/vendor/pixelfx/${id}.png`]),
   ];
 

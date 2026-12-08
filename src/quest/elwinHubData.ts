@@ -376,6 +376,27 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
     descEn: 'Pick any of 20 seats to watch the SNSHero Movie in a 3D VR theater.',
     accentColor: '#f43f5e',
   },
+  {
+    id: 'concert_hall',
+    buildingKey: 'ch3_hall',
+    x: 5,
+    y: 11,
+    wTiles: 4.5,
+    hTiles: 3.6,
+    doorX: 7,
+    doorY: 15,
+    npcX: 7,
+    npcY: 16,
+    npcSpriteId: 'rick',
+    npcPortraitUrl: PORTRAITS.kaze,
+    npcNameKo: '음유시인 릭',
+    npcNameEn: 'Bard Rick',
+    labelKo: '엘윈 음악연주장 (OST)',
+    labelEn: 'Elwin Concert Hall (OST)',
+    descKo: 'NPC에게 연주할 카단 OST 곡을 선택해 3D 음악연주장에서 감상하세요.',
+    descEn: 'Pick a Kadan OST track with Bard Rick and enjoy it inside the 3D Concert Hall.',
+    accentColor: '#f59e0b',
+  },
 ];
 
 export const ELWIN_HUB_DECOR_TREES: ElwinHubDecorProp[] = [
@@ -449,6 +470,77 @@ export const TAVERN_INTERIOR_SIZE = {
   exitX: 12,
   exitY: 14,
 };
+
+export interface LibraryLibrarianDef {
+  id: 'lib_novel' | 'lib_webtoon';
+  shelf: 'novel' | 'webtoon';
+  x: number;
+  y: number;
+  spriteId: string;
+  portraitUrl: string;
+  nameKo: string;
+  nameEn: string;
+  roleKo: string;
+  roleEn: string;
+  descKo: string;
+  descEn: string;
+  accentColor: string;
+}
+
+export const LIBRARY_INTERIOR_SIZE = {
+  width: 24,
+  height: 16,
+  spawnX: 12,
+  spawnY: 13,
+  exitX: 12,
+  exitY: 14,
+};
+
+export const LIBRARY_LIBRARIANS: LibraryLibrarianDef[] = [
+  {
+    id: 'lib_novel',
+    shelf: 'novel',
+    x: 6,
+    y: 7,
+    spriteId: 'portrait_titania',
+    portraitUrl: PORTRAITS.titania,
+    nameKo: '왼쪽 사서 · 아리아',
+    nameEn: 'Left Librarian · Aria',
+    roleKo: '웹소설 40권 서고',
+    roleEn: '40-Vol Web Novel Wing',
+    descKo: '『카단의 여정』 웹소설 40권을 선택해 3D 하드커버 도서관에서 읽어보세요.',
+    descEn: 'Choose from 40 Web Novel volumes of Kadan’s Journey to read in 3D.',
+    accentColor: '#fbbf24',
+  },
+  {
+    id: 'lib_webtoon',
+    shelf: 'webtoon',
+    x: 18,
+    y: 7,
+    spriteId: 'portrait_eliana',
+    portraitUrl: PORTRAITS.eliana,
+    nameKo: '오른쪽 사서 · 엘리아나',
+    nameEn: 'Right Librarian · Eliana',
+    roleKo: '웹툰 40화 화첩 서고',
+    roleEn: '40-Ep Webtoon Wing',
+    descKo: '『눈히어로』 웹툰 40화를 선택해 3D 하드커버 도서관에서 감상하세요.',
+    descEn: 'Choose from 40 Webtoon episodes of SNSHero to view in 3D.',
+    accentColor: '#38bdf8',
+  },
+];
+
+export function isLibraryTileWalkable(x: number, y: number): boolean {
+  if (x < 1 || y < 3 || x >= LIBRARY_INTERIOR_SIZE.width - 1 || y >= LIBRARY_INTERIOR_SIZE.height - 1) {
+    return false;
+  }
+  // Left & Right bookshelves along west/east walls
+  if ((x === 1 || x === 22) && y >= 3 && y <= 11) return false;
+  // Left & Right librarian reading desks (just behind the librarians at y=6)
+  if (y === 6 && ((x >= 5 && x <= 7) || (x >= 17 && x <= 19))) return false;
+  // Center display podium
+  if (y === 5 && x >= 11 && x <= 12) return false;
+  return true;
+}
 
 export const TAVERN_NPCS: TavernNpcDef[] = [
   {

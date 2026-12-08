@@ -139,8 +139,8 @@ export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
     titleEn: 'Crimson Order (Balian Boss Theme)',
     characterKo: '발리안 (Balian)',
     characterEn: 'Balian',
-    roleKo: '악당 · 보스',
-    roleEn: 'Villain / Boss',
+    roleKo: '기사단 · 지휘관',
+    roleEn: 'Crimson Order Commander',
     durationSec: 177,
     url: '/quest-assets/ost/08_balian_crimson_order.mp3',
     source: 'flow_music_instrumental',
@@ -154,8 +154,8 @@ export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
     titleEn: 'Sky Grandmaster (Leonar Boss Theme)',
     characterKo: '레오나르 (Leonar)',
     characterEn: 'Leonar',
-    roleKo: '악당 · 대적자',
-    roleEn: 'Villain / Arch-Rival',
+    roleKo: '대사제 · 대적자',
+    roleEn: 'Sky Grandmaster / Rival',
     durationSec: 179,
     url: '/quest-assets/ost/09_leonar_sky_grandmaster.mp3',
     source: 'flow_music_instrumental',
@@ -178,6 +178,8 @@ export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
     cueEn: 'Final Boss Tower Mode & Chaos Abyss Battles',
   },
 ];
+
+export const QUEST_OST_TRACKS = SNSHERO_OST_ALBUM;
 
 export function getOstTrackById(id: OstTrackId): OstTrackMeta {
   return SNSHERO_OST_ALBUM.find((t) => t.id === id) || SNSHERO_OST_ALBUM[0];

@@ -9,10 +9,15 @@ import {
   Glasses,
   Globe,
   Minus,
+  Music,
+  Pause,
+  Play,
   Plus,
   RotateCcw,
+  Volume2,
   X,
 } from 'lucide-react';
+import { getOstTrackById, QUEST_OST_TRACKS, type OstTrackId } from '../ostCatalog';
 import type { QuestLang } from '../types';
 import {
   getStandaloneLang,
@@ -39,7 +44,17 @@ function getSeatCoords(seatIdx: number) {
 export const QuestCinemaPage: React.FC = () => {
   const [lang, setLang] = useState<QuestLang>(() => getStandaloneLang());
   const isKo = lang === 'ko';
-  const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
+  const initialParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const isConcertMode = initialParams?.get('mode') === 'concert';
+  const initialTrackId = (initialParams?.get('track') as OstTrackId) || QUEST_OST_TRACKS[0].id;
+  const [concertTrackId, setConcertTrackId] = useState<OstTrackId>(initialTrackId);
+  const [concertPlaying, setConcertPlaying] = useState<boolean>(true);
+  const [concertPickerOpen, setConcertPickerOpen] = useState<boolean>(false);
+  const concertAudioRef = useRef<HTMLAudioElement | null>(null);
+  const activeConcertTrack = getOstTrackById(concertTrackId) || QUEST_OST_TRACKS[0];
+
+  // In Concert Hall mode, seat user immediately in Prime Center C3 (seat 12) so OST starts right away; they can still change seats!
+  const [selectedSeat, setSelectedSeat] = useState<number | null>(() => (isConcertMode ? 12 : null));
   const [yaw, setYaw] = useState<number>(0);
   const [pitch, setPitch] = useState<number>(0);
   const [zoom, setZoom] = useState<number>(1.0);
@@ -49,9 +64,8 @@ export const QuestCinemaPage: React.FC = () => {
     xPct: number;
     yPct: number;
     scale: number;
-    rotX: number;
-    rotY: number;
-  }>({ xPct: 50, yPct: 48, scale: 1, rotX: 0, rotY: 0 });
+    visible: boolean;
+  }>({ xPct: 50, yPct: 48, scale: 1, visible: true });
 
   const threeMountRef = useRef<HTMLDivElement | null>(null);
   const yawRef = useRef<number>(yaw);
@@ -67,11 +81,28 @@ export const QuestCinemaPage: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = isKo
-      ? '엘윈 3D VR 영화관 — 눈히어로 극장판 | SNSHero'
-      : 'Elwin 3D VR Cinema — SNSHero Movie | SNSHero';
+    document.title = isConcertMode
+      ? isKo
+        ? '엘윈 3D 음악연주장 — 카단 OST 콘서트 | SNSHero'
+        : 'Elwin 3D Concert Hall — Kadan OST | SNSHero'
+      : isKo
+        ? '엘윈 3D VR 영화관 — 눈히어로 극장판 | SNSHero'
+        : 'Elwin 3D VR Cinema — SNSHero Movie | SNSHero';
     persistStandaloneLang(lang);
-  }, [lang, isKo]);
+  }, [lang, isKo, isConcertMode]);
+
+  // Concert Hall OST audio sync
+  useEffect(() => {
+    if (!isConcertMode) return;
+    const el = concertAudioRef.current;
+    if (!el) return;
+    el.volume = 0.25;
+    if (concertPlaying) {
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, [isConcertMode, concertTrackId, concertPlaying]);
 
   // Mount Three.js 3D Realistic Movie Theater when a seat is selected
   useEffect(() => {
@@ -131,6 +162,106 @@ export const QuestCinemaPage: React.FC = () => {
           const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8, 22), wallMat);
           rightWall.position.set(6.6, 3.5, 2.5);
           scene.add(rightWall);
+
+          // Ceiling + Rear Projection Booth Wall + Glowing Projector Lens + Volumetric Light Beam
+          const ceiling = new THREE.Mesh(
+            new THREE.PlaneGeometry(14, 22),
+            new THREE.MeshStandardMaterial({ color: '#0e0b16', roughness: 0.92 }),
+          );
+          ceiling.rotation.x = Math.PI / 2;
+          ceiling.position.set(0, 7.5, 2.5);
+          scene.add(ceiling);
+
+          const backWall = new THREE.Mesh(new THREE.BoxGeometry(14, 8, 0.4), wallMat);
+          backWall.position.set(0, 3.5, 11.6);
+          scene.add(backWall);
+
+          const boothWindow = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, 0.9, 0.2),
+            new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.6, roughness: 0.3 }),
+          );
+          boothWindow.position.set(0, 6.2, 11.35);
+          scene.add(boothWindow);
+
+          const lensColor = isConcertMode ? '#fde047' : '#bae6fd';
+          const projectorLens = new THREE.Mesh(
+            new THREE.SphereGeometry(0.24, 16, 16),
+            new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+          );
+          projectorLens.position.set(0, 6.15, 11.15);
+          scene.add(projectorLens);
+
+          const projectorLight = new THREE.PointLight(lensColor, 16, 18);
+          projectorLight.position.set(0, 6.1, 10.6);
+          scene.add(projectorLight);
+
+          // Volumetric 3D Projector Light Beam Cone stretching from rear booth to front screen!
+          const beamStart = new THREE.Vector3(0, 6.15, 11.1);
+          const beamEnd = new THREE.Vector3(0, 3.1, -5.5);
+          const beamVec = beamEnd.clone().sub(beamStart);
+          const beamLen = beamVec.length();
+          const beamMid = beamStart.clone().add(beamEnd).multiplyScalar(0.5);
+          const beamUp = new THREE.Vector3(0, 1, 0);
+          const beamQuat = new THREE.Quaternion().setFromUnitVectors(beamUp, beamVec.clone().normalize());
+
+          const outerBeamMat = new THREE.MeshBasicMaterial({
+            color: isConcertMode ? '#fbbf24' : '#7dd3fc',
+            transparent: true,
+            opacity: 0.14,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+          const outerBeam = new THREE.Mesh(
+            new THREE.CylinderGeometry(4.4, 0.22, beamLen, 32, 1, true),
+            outerBeamMat,
+          );
+          outerBeam.position.copy(beamMid);
+          outerBeam.quaternion.copy(beamQuat);
+          scene.add(outerBeam);
+
+          const innerBeamMat = new THREE.MeshBasicMaterial({
+            color: '#e0f2fe',
+            transparent: true,
+            opacity: 0.18,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          });
+          const innerBeam = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.2, 0.12, beamLen, 24, 1, true),
+            innerBeamMat,
+          );
+          innerBeam.position.copy(beamMid);
+          innerBeam.quaternion.copy(beamQuat);
+          scene.add(innerBeam);
+
+          // Floating illuminated dust motes drifting inside the projector beam
+          const dustCount = 90;
+          const dustPositions = new Float32Array(dustCount * 3);
+          for (let i = 0; i < dustCount; i++) {
+            const t = Math.random();
+            const rad = (0.2 + t * 3.2) * Math.sqrt(Math.random());
+            const ang = Math.random() * Math.PI * 2;
+            const p = beamStart.clone().lerp(beamEnd, t);
+            dustPositions[i * 3] = p.x + Math.cos(ang) * rad;
+            dustPositions[i * 3 + 1] = p.y + Math.sin(ang) * rad * 0.65;
+            dustPositions[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.8;
+          }
+          const dustGeo = new THREE.BufferGeometry();
+          dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+          const dustPoints = new THREE.Points(
+            dustGeo,
+            new THREE.PointsMaterial({
+              color: '#e0f2fe',
+              size: 0.09,
+              transparent: true,
+              opacity: 0.65,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            }),
+          );
+          scene.add(dustPoints);
 
           const stripMat = new THREE.MeshStandardMaterial({
             color: '#f59e0b',
@@ -198,6 +329,57 @@ export const QuestCinemaPage: React.FC = () => {
             scene.add(chair);
           }
 
+          // First-Person Seated Hero Knees, Thighs, Lap & Boots (visible when looking down!)
+          const bodyGroup = new THREE.Group();
+          const trouserMat = new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.72 });
+          const kneePadMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.5, metalness: 0.25 });
+          const tunicLapMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.68 });
+          const bootMat = new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.75 });
+          const gloveMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.6 });
+
+          // Tunic lap & gold belt buckle
+          const lapMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.34), tunicLapMat);
+          lapMesh.position.set(0, 0.53, -0.06);
+          bodyGroup.add(lapMesh);
+
+          for (const side of [-1, 1]) {
+            const xOff = side * 0.18;
+            // Thigh extending forward along seat cushion
+            const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.56, 14), trouserMat);
+            thigh.rotation.x = Math.PI / 2 - 0.14;
+            thigh.position.set(xOff, 0.52, -0.34);
+            bodyGroup.add(thigh);
+
+            // Rounded Knee clearly visible when pitching view downward
+            const knee = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 14), kneePadMat);
+            knee.position.set(xOff, 0.49, -0.61);
+            bodyGroup.add(knee);
+
+            // Lower Shin descending toward floor
+            const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.44, 12), trouserMat);
+            shin.rotation.x = 0.12;
+            shin.position.set(xOff, 0.27, -0.64);
+            bodyGroup.add(shin);
+
+            // Leather Boot resting on theater floor
+            const boot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.28), bootMat);
+            boot.position.set(xOff, 0.07, -0.72);
+            bodyGroup.add(boot);
+
+            // Gloved hand resting calmly on thigh/knee
+            const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), gloveMat);
+            hand.position.set(xOff * 1.15, 0.60, -0.44);
+            bodyGroup.add(hand);
+          }
+
+          // Subtle warm seat-aisle light illuminating the user's seated knees
+          const kneeLight = new THREE.PointLight('#fbbf24', 2.4, 3.2);
+          kneeLight.position.set(0, 0.85, -0.55);
+          bodyGroup.add(kneeLight);
+
+          bodyGroup.position.set(seatPos.x, seatPos.y, seatPos.z);
+          scene.add(bodyGroup);
+
           onResize = () => {
             if (!renderer || !container) return;
             const w = container.clientWidth || 800;
@@ -216,7 +398,13 @@ export const QuestCinemaPage: React.FC = () => {
           const renderLoop = () => {
             if (cancelled || !renderer) return;
             const curYawRad = baseYaw + (yawRef.current * Math.PI) / 180;
-            const curPitchRad = Math.max(-0.75, Math.min(0.75, basePitch + (pitchRef.current * Math.PI) / 180));
+            const curPitchRad = Math.max(-1.05, Math.min(0.95, basePitch + (pitchRef.current * Math.PI) / 180));
+
+            // Gentle projector beam flicker & floating dust motion
+            const tSec = performance.now() * 0.001;
+            outerBeamMat.opacity = 0.12 + 0.035 * Math.sin(tSec * 4.3);
+            innerBeamMat.opacity = 0.16 + 0.04 * Math.cos(tSec * 5.7);
+            dustPoints.rotation.z = Math.sin(tSec * 0.25) * 0.04;
 
             camera.fov = Math.max(26, Math.min(78, 58 / zoomRef.current));
             camera.updateProjectionMatrix();
@@ -236,12 +424,12 @@ export const QuestCinemaPage: React.FC = () => {
             const yPct = (-proj.y * 0.5 + 0.5) * 100;
             const distScale = Math.max(0.68, Math.min(1.85, (10.5 / (seatPos.z + 5.6)) * zoomRef.current));
 
+            // Keep the screen strictly flat/unrotated (no rotY/rotX tilt when looking left/right!)
             setScreenScreenPos({
               xPct,
               yPct,
               scale: distScale,
-              rotY: -seatPos.x * 3.2 - yawRef.current * 0.45,
-              rotX: pitchRef.current * 0.35,
+              visible: proj.z < 1 && yPct > -35 && yPct < 135 && xPct > -45 && xPct < 145,
             });
 
             renderer.render(scene, camera);
@@ -271,10 +459,10 @@ export const QuestCinemaPage: React.FC = () => {
   useEffect(() => {
     if (selectedSeat === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') setYaw((v) => Math.max(-42, v - 4));
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') setYaw((v) => Math.min(42, v + 4));
-      if (e.code === 'ArrowUp' || e.code === 'KeyW') setPitch((v) => Math.min(28, v + 3));
-      if (e.code === 'ArrowDown' || e.code === 'KeyS') setPitch((v) => Math.max(-22, v - 3));
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') setYaw((v) => Math.max(-48, v - 4));
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') setYaw((v) => Math.min(48, v + 4));
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') setPitch((v) => Math.min(46, v + 4));
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') setPitch((v) => Math.max(-56, v - 4));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -330,16 +518,26 @@ export const QuestCinemaPage: React.FC = () => {
       {/* Full-Screen Header */}
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-rose-400/20 bg-[#120d17] px-2.5 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
-          <Film className="h-5 w-5 shrink-0 text-rose-400" />
+          {isConcertMode ? (
+            <Music className="h-5 w-5 shrink-0 text-amber-300" />
+          ) : (
+            <Film className="h-5 w-5 shrink-0 text-rose-400" />
+          )}
           <div className="min-w-0">
             <h1 className="truncate text-xs font-black text-rose-200 sm:text-sm">
-              {isKo ? '엘윈 3D VR 극장 · 눈히어로 극장판' : 'Elwin 3D VR Cinema · SNSHero Movie'}
+              {isConcertMode
+                ? isKo
+                  ? `엘윈 3D 음악연주장 · ${activeConcertTrack.titleKo}`
+                  : `Elwin 3D Concert Hall · ${activeConcertTrack.titleEn}`
+                : isKo
+                  ? '엘윈 3D VR 극장 · 눈히어로 극장판'
+                  : 'Elwin 3D VR Cinema · SNSHero Movie'}
             </h1>
             <p className="truncate text-[10px] text-slate-400">
               {currentSeatMeta
                 ? isKo
-                  ? `좌석 ${currentSeatMeta.label} 착석 · 드래그/화살표로 시야 회전`
-                  : `Seat ${currentSeatMeta.label} · Drag or use arrows to look around`
+                  ? `좌석 ${currentSeatMeta.label} 착석 · 아래 시야: 내 무릎 · 위 시야: 프로젝터 빔`
+                  : `Seat ${currentSeatMeta.label} · Look down: knees · Look up: projector beam`
                 : isKo
                   ? '정면 대형 스크린 앞 20석 중 원하는 좌석을 선택하세요'
                   : 'Select any of 20 stadium seats facing the main screen'}
@@ -465,8 +663,8 @@ export const QuestCinemaPage: React.FC = () => {
             const dx = e.clientX - dragRef.current.x;
             const dy = e.clientY - dragRef.current.y;
             dragRef.current = { x: e.clientX, y: e.clientY };
-            setYaw((v) => Math.max(-42, Math.min(42, v - dx * 0.18)));
-            setPitch((v) => Math.max(-22, Math.min(28, v + dy * 0.14)));
+            setYaw((v) => Math.max(-48, Math.min(48, v - dx * 0.18)));
+            setPitch((v) => Math.max(-56, Math.min(46, v + dy * 0.16)));
           }}
           onPointerUp={() => {
             dragRef.current = null;
@@ -496,28 +694,138 @@ export const QuestCinemaPage: React.FC = () => {
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#170b14] via-[#0c0912] to-[#050408]" />
           )}
 
-          {/* 3D-Projected YouTube Movie Screen */}
-          <div
-            className="pointer-events-none absolute z-10 flex items-center justify-center"
-            style={{
-              left: `${screenScreenPos.xPct}%`,
-              top: `${screenScreenPos.yPct}%`,
-              transform: `translate(-50%, -50%) perspective(900px) rotateY(${screenScreenPos.rotY}deg) rotateX(${screenScreenPos.rotX}deg) scale(${screenScreenPos.scale})`,
-              width: 'min(82vw, 720px)',
-              aspectRatio: '16 / 9',
-            }}
-          >
-            <div className="pointer-events-auto relative h-full w-full border-4 border-amber-500/85 bg-black shadow-[0_0_60px_rgba(56,189,248,0.34)]">
-              <iframe
-                data-testid="cinema-youtube-iframe"
-                src="https://www.youtube.com/embed/mVP53tgfqx8?rel=0&playsinline=1"
-                title="SNSHero Movie"
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
+          {/* Fixed-Orientation Screen (NO rotation when looking left/right!) */}
+          {screenScreenPos.visible && (
+            <div
+              data-testid="cinema-fixed-screen"
+              className="pointer-events-none absolute z-10 flex items-center justify-center"
+              style={{
+                left: `${screenScreenPos.xPct}%`,
+                top: `${screenScreenPos.yPct}%`,
+                transform: `translate(-50%, -50%) scale(${screenScreenPos.scale})`,
+                width: 'min(82vw, 720px)',
+                aspectRatio: '16 / 9',
+              }}
+            >
+              {isConcertMode ? (
+                <div
+                  data-testid="concert-stage-screen"
+                  className="pointer-events-auto relative flex h-full w-full flex-col items-center justify-between overflow-hidden border-4 border-amber-400/90 bg-[radial-gradient(ellipse_at_top,#2a183f_0%,#0e0a1a_68%,#06040b_100%)] p-4 text-center shadow-[0_0_70px_rgba(251,191,36,0.35)]"
+                >
+                  <div className="flex w-full items-center justify-between text-[10px] font-black text-amber-300">
+                    <span>♪ KADAN SYMPHONY HALL</span>
+                    <button
+                      type="button"
+                      data-testid="concert-change-song-btn"
+                      onClick={() => setConcertPickerOpen((p) => !p)}
+                      className="rounded-sm border border-amber-400/60 bg-amber-950/80 px-2.5 py-1 text-[10px] font-black text-amber-100 hover:bg-amber-900"
+                    >
+                      {isKo ? '곡 변경' : 'Change Song'}
+                    </button>
+                  </div>
+                  <div className="my-auto flex flex-col items-center">
+                    <div className="text-[11px] font-bold tracking-[0.18em] text-sky-300">
+                      {isKo ? activeConcertTrack.themeKo : activeConcertTrack.themeEn}
+                    </div>
+                    <h2 className="mt-1 text-lg font-black text-amber-100 sm:text-2xl">
+                      {isKo ? activeConcertTrack.titleKo : activeConcertTrack.titleEn}
+                    </h2>
+                    <p className="mt-1 max-w-md text-[11px] text-slate-300">
+                      {isKo ? activeConcertTrack.moodKo : activeConcertTrack.moodEn}
+                    </p>
+                    {/* Animated Stage Equalizer Bars */}
+                    <div className="mt-4 flex h-12 items-end gap-1.5" aria-hidden="true">
+                      {[0.45, 0.85, 0.6, 1.0, 0.72, 0.92, 0.55, 0.88, 0.65, 0.96, 0.5, 0.78].map((h, idx) => (
+                        <span
+                          key={idx}
+                          className={`w-2 rounded-t-sm bg-gradient-to-t from-amber-500 via-yellow-300 to-sky-300 transition-all ${
+                            concertPlaying ? 'animate-pulse' : 'opacity-35'
+                          }`}
+                          style={{
+                            height: `${Math.round(h * 100)}%`,
+                            animationDelay: `${idx * 90}ms`,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex w-full items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      data-testid="concert-play-toggle"
+                      onClick={() => setConcertPlaying((p) => !p)}
+                      className="flex h-10 items-center gap-1.5 rounded-sm border border-amber-300 bg-amber-700 px-4 text-xs font-black text-white hover:bg-amber-600"
+                    >
+                      {concertPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                      <span>{concertPlaying ? (isKo ? '일시정지' : 'Pause') : isKo ? '연주 재생' : 'Play'}</span>
+                    </button>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-amber-200/85">
+                      <Volume2 className="h-3.5 w-3.5" />
+                      {activeConcertTrack.durationLabel}
+                    </span>
+                  </div>
+                  <audio
+                    ref={concertAudioRef}
+                    src={activeConcertTrack.src}
+                    loop
+                    autoPlay
+                    className="hidden"
+                  />
+                  {concertPickerOpen && (
+                    <div
+                      data-testid="concert-song-picker"
+                      className="absolute inset-2 z-20 flex flex-col overflow-hidden border border-amber-400/70 bg-[#0d0917]/95 p-3 text-left"
+                    >
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-xs font-black text-amber-200">
+                          {isKo ? '연주할 카단 OST 선택' : 'Select Kadan OST Track'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setConcertPickerOpen(false)}
+                          className="h-8 w-8 border border-white/20 text-xs text-slate-300"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <div className="grid flex-1 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                        {QUEST_OST_TRACKS.map((tr) => (
+                          <button
+                            key={tr.id}
+                            type="button"
+                            onClick={() => {
+                              setConcertTrackId(tr.id);
+                              setConcertPlaying(true);
+                              setConcertPickerOpen(false);
+                            }}
+                            className={`flex items-center justify-between border px-2.5 py-2 text-left text-[11px] font-bold ${
+                              tr.id === concertTrackId
+                                ? 'border-amber-300 bg-amber-900/60 text-amber-100'
+                                : 'border-white/15 bg-white/5 text-slate-200 hover:border-amber-400/50'
+                            }`}
+                          >
+                            <span className="truncate">{isKo ? tr.titleKo : tr.titleEn}</span>
+                            <span className="ml-2 shrink-0 text-[10px] text-amber-300">{tr.durationLabel}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="pointer-events-auto relative h-full w-full border-4 border-amber-500/85 bg-black shadow-[0_0_60px_rgba(56,189,248,0.34)]">
+                  <iframe
+                    data-testid="cinema-youtube-iframe"
+                    src="https://www.youtube.com/embed/mVP53tgfqx8?rel=0&playsinline=1"
+                    title="SNSHero Movie"
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                </div>
+              )}
             </div>
-          </div>
+          )}
 
           {/* Bottom Camera Look / Zoom Controls (44px+ touch targets) */}
           <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 px-3">
@@ -525,7 +833,7 @@ export const QuestCinemaPage: React.FC = () => {
               <button
                 type="button"
                 data-testid="cinema-look-left"
-                onClick={() => setYaw((v) => Math.max(-42, v - 6))}
+                onClick={() => setYaw((v) => Math.max(-48, v - 6))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Look Left"
               >
@@ -534,7 +842,7 @@ export const QuestCinemaPage: React.FC = () => {
               <button
                 type="button"
                 data-testid="cinema-look-up"
-                onClick={() => setPitch((v) => Math.min(28, v + 5))}
+                onClick={() => setPitch((v) => Math.min(46, v + 8))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Look Up"
               >
@@ -543,7 +851,7 @@ export const QuestCinemaPage: React.FC = () => {
               <button
                 type="button"
                 data-testid="cinema-look-down"
-                onClick={() => setPitch((v) => Math.max(-22, v - 5))}
+                onClick={() => setPitch((v) => Math.max(-56, v - 8))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Look Down"
               >
@@ -552,7 +860,7 @@ export const QuestCinemaPage: React.FC = () => {
               <button
                 type="button"
                 data-testid="cinema-look-right"
-                onClick={() => setYaw((v) => Math.min(42, v + 6))}
+                onClick={() => setYaw((v) => Math.min(48, v + 6))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Look Right"
               >

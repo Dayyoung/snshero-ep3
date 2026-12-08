@@ -61,7 +61,9 @@ import {
 } from './components/QuestModals';
 import { QuestSpriteIcon } from './components/QuestSpriteIcon';
 import { WhirlwindTransitionOverlay } from './components/WhirlwindTransitionOverlay';
-import type { TavernNpcDef } from './elwinHubData';
+import type { LibraryLibrarianDef, TavernNpcDef } from './elwinHubData';
+import { QUEST_OST_TRACKS } from './ostCatalog';
+import { STORY_STAGES } from './storyCampaign';
 import { BrowserQuestEngine } from './engine';
 import { ITEM_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
@@ -98,6 +100,7 @@ export const QuestApp: React.FC = () => {
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
   const [tavernNpcConfirm, setTavernNpcConfirm] = useState<TavernNpcDef | null>(null);
+  const [libraryNpcModal, setLibraryNpcModal] = useState<LibraryLibrarianDef | null>(null);
   const [chatOpen, setChatOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 640 : true,
   );
@@ -172,6 +175,9 @@ export const QuestApp: React.FC = () => {
         });
         engine.setOnTavernNpcCallback((npc) => {
           setTavernNpcConfirm(npc);
+        });
+        engine.setOnLibraryNpcCallback((npc) => {
+          setLibraryNpcModal(npc);
         });
         engineRef.current = engine;
 
@@ -338,22 +344,22 @@ export const QuestApp: React.FC = () => {
   }, [hud?.started, hud?.stageClearBanner?.isFinaleEnding, activeArenaReq, ostPreviewing, muted]);
 
   const openStandaloneContent = useCallback(
-    (slug: QuestStandaloneSlug) => {
+    (slug: QuestStandaloneSlug, extraParams?: Record<string, string>) => {
       if (engineRef.current) {
         const snap = engineRef.current.exportStandaloneReturnSnapshot();
         saveQuestReturnSnapshot({ ...snap, fromSlug: slug });
       }
-      navigateToStandalone(slug, lang);
+      navigateToStandalone(slug, lang, extraParams);
     },
     [lang],
   );
 
-  // Redirect Library / Cinema facility interactions directly to their standalone full-screen URLs
+  // Redirect Cinema facility directly to its standalone full-screen URL (Library enters tile interior first!)
   useEffect(() => {
     const pending = hud?.pendingFacilityModal;
-    if (pending === 'library' || pending === 'cinema') {
+    if (pending === 'cinema') {
       engineRef.current?.clearPendingFacilityModal();
-      openStandaloneContent(pending);
+      openStandaloneContent('cinema');
     }
   }, [hud?.pendingFacilityModal, openStandaloneContent]);
 
@@ -422,6 +428,7 @@ export const QuestApp: React.FC = () => {
     storyIntroEpisode,
     hud,
     tavernNpcConfirm,
+    libraryNpcModal,
     activeModal,
     menuOpen,
   });
@@ -430,6 +437,7 @@ export const QuestApp: React.FC = () => {
     storyIntroEpisode,
     hud,
     tavernNpcConfirm,
+    libraryNpcModal,
     activeModal,
     menuOpen,
   };
@@ -454,11 +462,15 @@ export const QuestApp: React.FC = () => {
           return;
         }
         if (st.hud?.pendingFacilityModal) {
-          engineRef.current?.closeFacilityModal();
+          engineRef.current?.clearPendingFacilityModal();
           return;
         }
         if (st.tavernNpcConfirm) {
           setTavernNpcConfirm(null);
+          return;
+        }
+        if (st.libraryNpcModal) {
+          setLibraryNpcModal(null);
           return;
         }
         if (st.menuOpen) {
@@ -1008,20 +1020,6 @@ export const QuestApp: React.FC = () => {
 
                 <button
                   type="button"
-                  data-testid="quest-auto-toggle"
-                  aria-pressed={autoPlay}
-                  aria-label={autoPlay ? strings.autoOn : strings.autoOff}
-                  onClick={toggleAutoPlay}
-                  className={`flex h-11 min-w-[60px] items-center justify-center gap-1 px-2 text-xs font-black transition ${
-                    autoPlay ? 'bq-btn-emerald' : 'bq-btn-stone'
-                  }`}
-                >
-                  <Bot className={`h-4 w-4 ${autoPlay ? 'text-emerald-200 animate-pulse' : 'text-stone-300'}`} />
-                  <span>AUTO</span>
-                </button>
-
-                <button
-                  type="button"
                   data-testid="quest-portal-btn"
                   onClick={() => engineRef.current?.toggleTownPortal()}
                   title={
@@ -1037,15 +1035,23 @@ export const QuestApp: React.FC = () => {
                           ? '푸른 포털로 엘윈 기지마을 이동'
                           : 'Portal to Elwin Base Village'
                   }
-                  className={`flex h-11 items-center justify-center gap-1 border px-2.5 text-xs font-black transition ${
+                  className={`flex h-11 items-center justify-center gap-1.5 border px-2.5 text-xs font-black transition ${
                     !hud.elwinHubUnlocked
                       ? 'border-stone-600 bg-stone-800/80 text-stone-400'
                       : hud.portalActive
-                        ? 'border-rose-400 bg-rose-900/90 text-rose-100 hover:bg-rose-800'
-                        : 'border-sky-400 bg-sky-900/90 text-sky-100 hover:bg-sky-800'
+                        ? 'border-rose-400 bg-rose-950/90 text-rose-100 hover:bg-rose-900 shadow-[0_0_12px_rgba(244,63,94,0.45)]'
+                        : 'border-sky-400 bg-sky-950/90 text-sky-100 hover:bg-sky-900 shadow-[0_0_12px_rgba(56,189,248,0.45)]'
                   }`}
                 >
-                  <Sparkles className="h-4 w-4" />
+                  <img
+                    src={
+                      hud.portalActive
+                        ? '/quest-assets/webtoon/vfx/d2_portal_red.webp'
+                        : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
+                    }
+                    alt=""
+                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? 'animate-pulse' : 'opacity-45 grayscale'}`}
+                  />
                   <span className="hidden sm:inline">
                     {hud.portalActive
                       ? lang === 'ko'
@@ -1068,6 +1074,35 @@ export const QuestApp: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {/* Left-Center Circular Spinning AUTO Toggle Button */}
+            <button
+              type="button"
+              data-testid="quest-auto-toggle"
+              aria-pressed={autoPlay}
+              aria-label={autoPlay ? strings.autoOn : strings.autoOff}
+              onClick={toggleAutoPlay}
+              className={`pointer-events-auto fixed left-2.5 top-1/2 z-30 -translate-y-1/2 flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 font-mono text-[10px] font-black shadow-2xl transition sm:left-4 sm:h-16 sm:w-16 ${
+                autoPlay
+                  ? 'border-emerald-300 bg-[#062e23]/95 text-emerald-100 shadow-[0_0_22px_rgba(16,185,129,0.6)]'
+                  : 'border-stone-500/80 bg-[#141720]/90 text-stone-300 hover:border-amber-300/70'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute -inset-1 rounded-full border-2 border-dashed ${
+                  autoPlay ? 'border-emerald-400/90 animate-spin' : 'border-stone-500/35'
+                }`}
+                style={autoPlay ? { animationDuration: '2.4s' } : undefined}
+              />
+              <Bot
+                className={`h-5 w-5 ${
+                  autoPlay ? 'text-emerald-300 animate-spin' : 'text-stone-400'
+                }`}
+                style={autoPlay ? { animationDuration: '3.2s' } : undefined}
+              />
+              <span className="mt-0.5 leading-none tracking-wider">AUTO</span>
+            </button>
 
             {/* Right Hamburger Drawer */}
             {menuOpen && (
@@ -1209,6 +1244,19 @@ export const QuestApp: React.FC = () => {
                     className="flex min-h-[44px] items-center gap-2 border border-emerald-500/50 bg-emerald-950/60 px-3 text-xs font-bold text-emerald-200"
                   >
                     <span>← {lang === 'ko' ? '선술집 나가기 (엘윈 광장)' : 'Exit Tavern to Plaza'}</span>
+                  </button>
+                )}
+                {hud.worldMode === 'library_interior' && (
+                  <button
+                    type="button"
+                    data-testid="menu-exit-library-btn"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      engineRef.current?.exitLibraryToHub();
+                    }}
+                    className="flex min-h-[44px] items-center gap-2 border border-emerald-500/50 bg-emerald-950/60 px-3 text-xs font-bold text-emerald-200"
+                  >
+                    <span>← {lang === 'ko' ? '도서관 나가기 (엘윈 광장)' : 'Exit Library to Plaza'}</span>
                   </button>
                 )}
                 <div className="grid grid-cols-3 gap-1 pt-1">
@@ -1641,7 +1689,8 @@ export const QuestApp: React.FC = () => {
         hud.pendingFacilityModal !== 'arcade' &&
         hud.pendingFacilityModal !== 'mailbox' &&
         hud.pendingFacilityModal !== 'library' &&
-        hud.pendingFacilityModal !== 'cinema' && (
+        hud.pendingFacilityModal !== 'cinema' &&
+        hud.pendingFacilityModal !== 'concert_hall' && (
           <ElwinFacilityModal
             facility={hud.pendingFacilityModal}
             lang={lang}
@@ -1658,6 +1707,136 @@ export const QuestApp: React.FC = () => {
             onLaunchInfiniteTower={(floor) => engineRef.current?.launchInfiniteTower(floor)}
           />
         )}
+
+      {/* Elwin Concert Hall NPC Song Picker Popup -> 3D Concert Hall OST Experience */}
+      {hud && hud.pendingFacilityModal === 'concert_hall' && (
+        <div
+          data-testid="quest-concert-picker-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 font-mono"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) engineRef.current?.clearPendingFacilityModal();
+          }}
+        >
+          <div className="flex max-h-[86dvh] w-full max-w-xl flex-col border-2 border-amber-400/75 bg-[#120d1a] p-4 text-[#fdfcfc] shadow-2xl sm:p-5">
+            <div className="flex shrink-0 items-center justify-between border-b border-white/15 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Disc3 className="h-5 w-5 text-amber-300 animate-spin" style={{ animationDuration: '4s' }} />
+                <div>
+                  <h2 className="text-sm font-black text-amber-200">
+                    {lang === 'ko' ? '엘윈 음악연주장 · 음유시인 릭 선곡' : 'Elwin Concert Hall · Bard Rick'}
+                  </h2>
+                  <p className="text-[10px] text-slate-400">
+                    {lang === 'ko'
+                      ? '연주할 카단 OST 곡을 선택하면 3D 음악연주장에서 감상합니다'
+                      : 'Select a Kadan OST track to enjoy inside the 3D Concert Hall'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="concert-picker-close"
+                onClick={() => engineRef.current?.clearPendingFacilityModal()}
+                className="flex h-11 w-11 items-center justify-center border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-3 grid flex-1 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+              {QUEST_OST_TRACKS.map((tr, idx) => (
+                <button
+                  key={tr.id}
+                  type="button"
+                  data-testid={`concert-pick-track-${idx}`}
+                  onClick={() => {
+                    engineRef.current?.clearPendingFacilityModal();
+                    openStandaloneContent('cinema', { mode: 'concert', track: tr.id });
+                  }}
+                  className="flex min-h-[58px] flex-col justify-between border border-amber-400/35 bg-[#1b1429] p-2.5 text-left transition hover:border-amber-300 hover:bg-[#2a1f3f]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-black text-amber-100">
+                      {String(idx + 1).padStart(2, '0')}. {lang === 'ko' ? tr.titleKo : tr.titleEn}
+                    </span>
+                    <span className="shrink-0 text-[10px] font-bold text-amber-300">
+                      {`${Math.floor(tr.durationSec / 60)}:${String(tr.durationSec % 60).padStart(2, '0')}`}
+                    </span>
+                  </div>
+                  <div className="mt-1 truncate text-[10px] text-sky-300">
+                    {lang === 'ko' ? tr.cueKo : tr.cueEn}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Elwin Library Left/Right Librarian Web Novel / Webtoon 40-Episode Picker Popup -> 3D /quest/library */}
+      {libraryNpcModal && (
+        <div
+          data-testid="library-episode-picker-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 font-mono"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLibraryNpcModal(null);
+          }}
+        >
+          <div className="flex max-h-[86dvh] w-full max-w-2xl flex-col border-2 border-amber-400/75 bg-[#16100b] p-4 text-[#fdfcfc] shadow-2xl sm:p-5">
+            <div className="flex shrink-0 items-center justify-between border-b border-amber-400/25 pb-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src={libraryNpcModal.portraitUrl}
+                  alt={lang === 'ko' ? libraryNpcModal.nameKo : libraryNpcModal.nameEn}
+                  className="h-12 w-12 border border-amber-400/70 object-cover object-top"
+                />
+                <div>
+                  <h2 className="text-sm font-black text-amber-200">
+                    {lang === 'ko'
+                      ? `${libraryNpcModal.nameKo} · ${libraryNpcModal.roleKo}`
+                      : `${libraryNpcModal.nameEn} · ${libraryNpcModal.roleEn}`}
+                  </h2>
+                  <p className="text-[10px] text-amber-100/70">
+                    {lang === 'ko'
+                      ? '읽을 회차를 클릭하면 3D 하드커버 도서관으로 바로 펼쳐집니다'
+                      : 'Click any episode to open it in the 3D Hardcover Library'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="library-picker-close"
+                onClick={() => setLibraryNpcModal(null)}
+                className="flex h-11 w-11 items-center justify-center border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-3 grid flex-1 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4">
+              {STORY_STAGES.map((st) => (
+                <button
+                  key={st.episode}
+                  type="button"
+                  data-testid={`library-pick-ep-${st.episode}`}
+                  onClick={() => {
+                    const shelf = libraryNpcModal.shelf;
+                    setLibraryNpcModal(null);
+                    openStandaloneContent('library', { shelf, ep: String(st.episode) });
+                  }}
+                  className={`flex min-h-[54px] flex-col justify-between border p-2 text-left transition ${
+                    libraryNpcModal.shelf === 'novel'
+                      ? 'border-amber-400/40 bg-[#231910] hover:border-amber-300 hover:bg-[#352518]'
+                      : 'border-sky-400/40 bg-[#0f1c2e] hover:border-sky-300 hover:bg-[#172d47]'
+                  }`}
+                >
+                  <span className="text-[10px] font-black text-amber-300">EP {st.episode}</span>
+                  <span className="line-clamp-2 text-[10px] font-bold leading-tight text-stone-100">
+                    {lang === 'ko' ? st.titleKo : st.titleEn}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {hud && hud.pendingFacilityModal === 'arcade' && (
         <div

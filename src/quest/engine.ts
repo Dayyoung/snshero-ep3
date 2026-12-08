@@ -13,6 +13,10 @@ import {
   getElwinHubTileKind,
   isElwinHubTileWalkable,
   isTavernTileWalkable,
+  LIBRARY_INTERIOR_SIZE,
+  LIBRARY_LIBRARIANS,
+  type LibraryLibrarianDef,
+  isLibraryTileWalkable,
 } from './elwinHubData';
 import {
   WORLD_AMBIENT_NPCS,
@@ -211,6 +215,7 @@ export class BrowserQuestEngine {
   private pendingArenaRequest: ArenaLaunchRequest | null = null;
   private pendingTavernAction: TavernNpcDef | null = null;
   private onTavernNpcCallback?: (npc: TavernNpcDef) => void;
+  private onLibraryNpcCallback?: (npc: LibraryLibrarianDef) => void;
   private droppedGoldOnDeath = 0;
   private consecutiveAutoDeaths = 0;
   private consecutiveAutoDeathStage = -1;
@@ -582,6 +587,7 @@ export class BrowserQuestEngine {
   public isWalkable(x: number, y: number): boolean {
     if (this.worldMode === 'elwin_hub') return isElwinHubTileWalkable(x, y);
     if (this.worldMode === 'tavern_interior') return isTavernTileWalkable(x, y);
+    if (this.worldMode === 'library_interior') return isLibraryTileWalkable(x, y);
     if (x < 0 || y < 0 || x >= this.worldWidth || y >= this.worldHeight) return false;
     if (this.activeVehicle === 'paraglider') {
       return x >= 2 && y >= 2 && x <= this.worldWidth - 3 && y <= this.worldHeight - 3;
@@ -1883,6 +1889,14 @@ export class BrowserQuestEngine {
         this.player.x = snap.x * TILE_SIZE;
         this.player.y = snap.y * TILE_SIZE;
       }
+    } else if (snap.worldMode === 'library_interior') {
+      this.enterLibraryInterior();
+      if (isLibraryTileWalkable(snap.x, snap.y)) {
+        this.player.gridX = snap.x;
+        this.player.gridY = snap.y;
+        this.player.x = snap.x * TILE_SIZE;
+        this.player.y = snap.y * TILE_SIZE;
+      }
     } else {
       this.worldMode = 'field';
       this.width = this.worldWidth;
@@ -2887,6 +2901,31 @@ export class BrowserQuestEngine {
       return;
     }
 
+    if (this.worldMode === 'library_interior') {
+      if (manhattan(worldX, worldY, LIBRARY_INTERIOR_SIZE.exitX, LIBRARY_INTERIOR_SIZE.exitY) <= 1) {
+        this.tapMarker = { x: LIBRARY_INTERIOR_SIZE.exitX, y: LIBRARY_INTERIOR_SIZE.exitY, expiresAt: now + 900 };
+        if (manhattan(this.player.gridX, this.player.gridY, LIBRARY_INTERIOR_SIZE.exitX, LIBRARY_INTERIOR_SIZE.exitY) <= 2) {
+          this.exitLibraryToHub();
+        } else {
+          this.player.path = this.findLongPath(LIBRARY_INTERIOR_SIZE.exitX, LIBRARY_INTERIOR_SIZE.exitY);
+        }
+        return;
+      }
+      const clickedLib = LIBRARY_LIBRARIANS.find(
+        (n) => manhattan(worldX, worldY, n.x, n.y) <= 2 || (n.x === worldX && n.y - 1 === worldY),
+      );
+      if (clickedLib) {
+        this.tapMarker = { x: clickedLib.x, y: clickedLib.y, expiresAt: now + 900 };
+        this.activateLibraryNpc(clickedLib);
+        return;
+      }
+      if (this.isWalkable(worldX, worldY)) {
+        this.tapMarker = { x: worldX, y: worldY, expiresAt: now + 900 };
+        this.player.path = this.findLongPath(worldX, worldY);
+      }
+      return;
+    }
+
     // 0. If in PK duel and tapping opponent, attack or chase opponent
     if (this.activePkDuel) {
       const opp = this.peers.get(this.activePkDuel.opponentPeerId);
@@ -3500,6 +3539,10 @@ export class BrowserQuestEngine {
     this.onTavernNpcCallback = cb;
   }
 
+  public setOnLibraryNpcCallback(cb: (npc: LibraryLibrarianDef) => void): void {
+    this.onLibraryNpcCallback = cb;
+  }
+
   public toggleTownPortal(): void {
     if (!this.started || this.player.isDead) return;
     this.audio.unlock();
@@ -3637,10 +3680,60 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  public enterLibraryInterior(): void {
+    this.started = true;
+    this.worldMode = 'library_interior';
+    this.width = LIBRARY_INTERIOR_SIZE.width;
+    this.height = LIBRARY_INTERIOR_SIZE.height;
+    this.autoPlay = false;
+    this.activeNpcId = null;
+    this.player.gridX = LIBRARY_INTERIOR_SIZE.spawnX;
+    this.player.gridY = LIBRARY_INTERIOR_SIZE.spawnY;
+    this.player.x = LIBRARY_INTERIOR_SIZE.spawnX * TILE_SIZE;
+    this.player.y = LIBRARY_INTERIOR_SIZE.spawnY * TILE_SIZE;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.animState = 'idle';
+    this.pendingFacilityModal = null;
+    this.resetTrailAroundPlayer();
+    this.centerCameraImmediate();
+    this.showToast(
+      this.lang === 'ko'
+        ? '엘윈 대도서관 입장! 왼쪽 사서(웹소설) · 오른쪽 사서(웹툰)에게 말을 걸어보세요.'
+        : 'Entered Elwin Grand Library! Talk to the Left Librarian (Novels) or Right Librarian (Webtoons).',
+    );
+    this.emitHud();
+  }
+
+  public exitLibraryToHub(): void {
+    this.enterElwinHub();
+    const libFac = ELWIN_HUB_FACILITIES.find((f) => f.id === 'library');
+    if (libFac) {
+      this.player.gridX = libFac.doorX;
+      this.player.gridY = libFac.doorY + 1;
+      this.player.x = this.player.gridX * TILE_SIZE;
+      this.player.y = this.player.gridY * TILE_SIZE;
+      this.resetTrailAroundPlayer();
+      this.centerCameraImmediate();
+      this.emitHud();
+    }
+  }
+
+  private activateLibraryNpc(npc: LibraryLibrarianDef): void {
+    this.audio.play('npc');
+    if (this.onLibraryNpcCallback) {
+      this.onLibraryNpcCallback(npc);
+    }
+  }
+
   private activateElwinFacility(id: ElwinFacilityId): void {
     this.audio.play('npc');
     if (id === 'tavern') {
       this.enterTavernInterior();
+      return;
+    }
+    if (id === 'library') {
+      this.enterLibraryInterior();
       return;
     }
     this.pendingFacilityModal = id;
@@ -3661,6 +3754,10 @@ export class BrowserQuestEngine {
     if (!this.started) this.startGame();
     if (id === 'tavern') {
       this.enterTavernInterior();
+      return;
+    }
+    if (id === 'library') {
+      this.enterLibraryInterior();
       return;
     }
     this.pendingFacilityModal = id;
@@ -3712,7 +3809,7 @@ export class BrowserQuestEngine {
   }
 
   private isIndoorTile(x: number, y: number): boolean {
-    if (this.worldMode === 'tavern_interior') return true;
+    if (this.worldMode === 'tavern_interior' || this.worldMode === 'library_interior') return true;
     if (this.worldMode !== 'field') return false;
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
     const cellKey = String(y * this.width + x);
@@ -5783,6 +5880,22 @@ export class BrowserQuestEngine {
       }
       return;
     }
+    if (this.worldMode === 'library_interior') {
+      if (
+        this.player.gridX === LIBRARY_INTERIOR_SIZE.exitX &&
+        this.player.gridY === LIBRARY_INTERIOR_SIZE.exitY
+      ) {
+        this.exitLibraryToHub();
+        return;
+      }
+      const nearLib = LIBRARY_LIBRARIANS.find(
+        (n) => manhattan(this.player.gridX, this.player.gridY, n.x, n.y) <= 1,
+      );
+      if (nearLib && this.player.path.length === 0) {
+        this.activateLibraryNpc(nearLib);
+      }
+      return;
+    }
     // Reclaim dropped unbanked gold pile if walking over it
     if (
       this.save.droppedGoldPile &&
@@ -7808,27 +7921,49 @@ export class BrowserQuestEngine {
     color: 'blue' | 'crimson',
     now: number,
   ): void {
-    const outerR = tilePx * 0.95;
     const isBlue = color === 'blue';
-    const c1 = isBlue ? 'rgba(56, 189, 248, 0.9)' : 'rgba(244, 63, 94, 0.9)';
-    const c2 = isBlue ? 'rgba(37, 99, 235, 0.45)' : 'rgba(153, 27, 27, 0.45)';
+    const portalKey = isBlue ? 'vfx-d2-portal-blue' : 'vfx-d2-portal-red';
+    const portalImg = this.assets.images.get(portalKey);
+    const pulse = 1 + Math.sin(now / 220) * 0.05;
+    const w = tilePx * 1.65 * pulse;
+    const h = tilePx * 2.45 * pulse;
+
     ctx.save();
-    const grad = ctx.createRadialGradient(cx, cy, outerR * 0.15, cx, cy, outerR);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.35, c1);
-    grad.addColorStop(0.75, c2);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
+    // Ground reflection glow under the Diablo 2 portal
+    const floorGrad = ctx.createRadialGradient(cx, cy + tilePx * 0.55, tilePx * 0.1, cx, cy + tilePx * 0.55, tilePx * 1.15);
+    floorGrad.addColorStop(0, isBlue ? 'rgba(125, 211, 252, 0.72)' : 'rgba(251, 113, 133, 0.72)');
+    floorGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = floorGrad;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, outerR * 0.72, outerR * 1.05, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + tilePx * 0.55, tilePx * 1.1, tilePx * 0.42, 0, 0, Math.PI * 2);
     ctx.fill();
-    for (let ring = 0; ring < 3; ring++) {
-      const ang = (now / 260 + ring * 2.1) % (Math.PI * 2);
-      ctx.strokeStyle = isBlue ? 'rgba(186, 230, 253, 0.85)' : 'rgba(254, 202, 202, 0.85)';
-      ctx.lineWidth = Math.max(1.5, this.zoom * 0.85);
+
+    if (portalImg && portalImg.complete && portalImg.naturalWidth > 0) {
+      // Layer 1: Main upright Diablo 2 vortex sprite
+      ctx.drawImage(portalImg, cx - w * 0.5, cy - h * 0.58, w, h);
+      // Layer 2: Subtle counter-swirling additive plasma core
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.42 + 0.18 * Math.sin(now / 180);
+      ctx.translate(cx, cy - tilePx * 0.12);
+      ctx.scale(0.68, 1.0);
+      ctx.rotate((now / 900) * (isBlue ? 1 : -1));
+      const coreR = tilePx * 0.85;
+      ctx.drawImage(portalImg, -coreR, -coreR, coreR * 2, coreR * 2);
+      ctx.restore();
+    } else {
+      const outerR = tilePx * 0.95;
+      const c1 = isBlue ? 'rgba(56, 189, 248, 0.9)' : 'rgba(244, 63, 94, 0.9)';
+      const c2 = isBlue ? 'rgba(37, 99, 235, 0.45)' : 'rgba(153, 27, 27, 0.45)';
+      const grad = ctx.createRadialGradient(cx, cy, outerR * 0.15, cx, cy, outerR);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.35, c1);
+      grad.addColorStop(0.75, c2);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(cx, cy, outerR * (0.35 + ring * 0.18), ang, ang + Math.PI * 1.15);
-      ctx.stroke();
+      ctx.ellipse(cx, cy, outerR * 0.72, outerR * 1.05, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -7851,6 +7986,7 @@ export class BrowserQuestEngine {
     ) => void,
   ): void {
     const isTavern = this.worldMode === 'tavern_interior';
+    const isLibrary = this.worldMode === 'library_interior';
     const w = this.width;
     const h = this.height;
     const tilesheet = this.assets.tilesheet;
@@ -8304,6 +8440,112 @@ export class BrowserQuestEngine {
           name: this.lang === 'ko' ? npc.nameKo : npc.nameEn,
           sub: this.lang === 'ko' ? npc.roleKo : npc.roleEn,
           color: npc.accentColor,
+        });
+      }
+    } else if (isLibrary) {
+      // === ELWIN GRAND LIBRARY INTERIOR (Tile-Rendered Cozy Reading Hall with Left/Right Librarians) ===
+      for (let gy = 0; gy < h; gy++) {
+        for (let gx = 0; gx < w; gx++) {
+          const xPx = gx * tilePx;
+          const yPx = gy * tilePx;
+          const isBorder = gx === 0 || gy <= 1 || gx === w - 1 || gy === h - 1;
+          if (isBorder) {
+            // Mahogany paneled library walls
+            ctx.fillStyle = gy <= 1 ? '#2b1b12' : '#1e120b';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            if (gy === 1 && gx >= 2 && gx <= w - 3) {
+              // Tall bookshelves along north wall packed with colorful book spines
+              ctx.fillStyle = '#4a2c1a';
+              ctx.fillRect(xPx + 1, yPx + 1, Math.ceil(tilePx) - 2, Math.ceil(tilePx) - 2);
+              const spineColors = ['#ef4444', '#f59e0b', '#38bdf8', '#22c55e', '#a855f7', '#fbbf24'];
+              for (let s = 0; s < 4; s++) {
+                ctx.fillStyle = spineColors[(gx * 3 + s) % spineColors.length];
+                ctx.fillRect(xPx + 2 + s * (tilePx * 0.22), yPx + 2, Math.max(2, tilePx * 0.16), tilePx * 0.42);
+                ctx.fillStyle = spineColors[(gx * 5 + s + 2) % spineColors.length];
+                ctx.fillRect(xPx + 2 + s * (tilePx * 0.22), yPx + tilePx * 0.52, Math.max(2, tilePx * 0.16), tilePx * 0.4);
+              }
+            }
+          } else {
+            // Warm oak parquet library floor tiles
+            const checker = (gx + gy) % 2 === 0;
+            ctx.fillStyle = checker ? '#5c3c24' : '#50331e';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            ctx.fillStyle = 'rgba(255,220,165,0.06)';
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), 1);
+            // West & East wall bookshelves
+            if ((gx === 1 || gx === w - 2) && gy >= 3 && gy <= 11) {
+              ctx.fillStyle = '#3b2113';
+              ctx.fillRect(xPx + 1, yPx + 1, Math.ceil(tilePx) - 2, Math.ceil(tilePx) - 2);
+              ctx.fillStyle = (gx + gy) % 2 === 0 ? '#f59e0b' : '#38bdf8';
+              ctx.fillRect(xPx + 3, yPx + 3, Math.ceil(tilePx) - 6, Math.max(3, tilePx * 0.35));
+            }
+          }
+        }
+      }
+
+      // Royal Indigo-and-Gold Library Carpet Runner (x: 10..14, y: 3..13)
+      ctx.save();
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(10 * tilePx, 3 * tilePx, 5 * tilePx, 10.5 * tilePx);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = Math.max(1.5, this.zoom * 0.9);
+      ctx.strokeRect(10 * tilePx + 3, 3 * tilePx + 3, 5 * tilePx - 6, 10.5 * tilePx - 6);
+      // Horizontal carpets leading to Left (Web Novel) & Right (Webtoon) Librarians
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(4 * tilePx, 6.4 * tilePx, 6 * tilePx, 2.2 * tilePx);
+      ctx.fillStyle = '#0c4a6e';
+      ctx.fillRect(15 * tilePx, 6.4 * tilePx, 6 * tilePx, 2.2 * tilePx);
+      ctx.restore();
+
+      // Left & Right Librarian Reading Desks (y === 6)
+      for (const desk of [
+        { x: 5, color: '#f59e0b', label: this.lang === 'ko' ? '📖 웹소설 40권 서고' : '📖 40 WEB NOVELS' },
+        { x: 17, color: '#38bdf8', label: this.lang === 'ko' ? '🎨 웹툰 40화 서고' : '🎨 40 WEBTOONS' },
+      ]) {
+        const dx = desk.x * tilePx;
+        const dy = 5.8 * tilePx;
+        ctx.save();
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(dx, dy, 3 * tilePx, 1.05 * tilePx);
+        ctx.strokeStyle = desk.color;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(dx + 1, dy + 1, 3 * tilePx - 2, 1.05 * tilePx - 2);
+        ctx.restore();
+        drawSignedText(
+          desk.label,
+          (desk.x + 1.5) * tilePx,
+          5.3 * tilePx,
+          desk.color,
+          Math.max(10, Math.round(5.6 * this.zoom)),
+        );
+      }
+
+      // South Exit Mat back to Elwin Hub
+      const exX = (LIBRARY_INTERIOR_SIZE.exitX - 0.6) * tilePx;
+      const exY = LIBRARY_INTERIOR_SIZE.exitY * tilePx;
+      ctx.save();
+      ctx.fillStyle = '#065f46';
+      ctx.fillRect(exX, exY, 2.2 * tilePx, 0.95 * tilePx);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(exX + 1, exY + 1, 2.2 * tilePx - 2, 0.95 * tilePx - 2);
+      ctx.restore();
+      drawSignedText(
+        this.lang === 'ko' ? '▼ 엘윈 광장 (나가기)' : '▼ EXIT TO ELWIN',
+        (LIBRARY_INTERIOR_SIZE.exitX + 0.5) * tilePx,
+        (LIBRARY_INTERIOR_SIZE.exitY - 0.18) * tilePx,
+        '#a7f3d0',
+        Math.max(10, Math.round(5.4 * this.zoom)),
+      );
+
+      for (const lib of LIBRARY_LIBRARIANS) {
+        queueActor({
+          x: lib.x * TILE_SIZE,
+          y: lib.y * TILE_SIZE,
+          artKey: lib.spriteId,
+          name: this.lang === 'ko' ? lib.nameKo : lib.nameEn,
+          sub: this.lang === 'ko' ? lib.roleKo : lib.roleEn,
+          color: lib.accentColor,
         });
       }
     } else {

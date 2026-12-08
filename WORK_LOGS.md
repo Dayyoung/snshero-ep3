@@ -4084,3 +4084,15 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 인벤토리 팝업 스페이스바 닫기(`1→0`), 아레나 보스 컷인 스킵(`true→false`), 아레나 레벨업 3지선다 확정(`3→0`), 평시 아레나 DASH 발동(`cooldownPct=0.94`), 모바일(`390×844`, EN) 가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.
+
+## 2026-12-08 14:01 (KST) — `/quest` 6대 대규모 업그레이드 (3D 극장판·엘윈 도서관·디아블로2 포탈·좌측 원형 AUTO·음악연주장·BrowserQuest 마을/나무 전면 교체)
+- **구현 내역**:
+  1. **눈히어로 극장판 3D (`src/quest/standalone/QuestCinemaPage.tsx`)**: 좌우 시점 이동 시 스크린 회전 제거(`cinema-fixed-screen` 고정), 하향 시야(`-56°`)에서 의자에 앉은 1인칭 무릎/다리/부츠 3D 모델 표시, 상향 시야(`+46°`)에서 후방 영사실 프로젝터 렌즈·2중 볼류메트릭 광선 빔·부유 먼지 입자 연출 추가.
+  2. **엘윈 도서관 타일 실내 + 3D 뷰어 개선 (`src/quest/elwinHubData.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/standaloneBridge.ts`)**: 도서관 입장 시 타일 기반 실내(`library_interior`)로 진입, 왼쪽 사서(아리아 · 웹소설 40권)·오른쪽 사서(엘리아나 · 웹툰 40화) 대화 시 회차 선택 팝업 → 3D `/quest/library` 전환. 3D 도서관에서 좌우 스와이프 페이지 넘김, 확대 시 원본 `7:10` 페이지 비율(`aspect-[7/10]`) 유지 + 좌우 버튼/스와이프 페이지 이동, 마지막 페이지에서 다음 클릭 시 다음 권(`ep+1`) 자동 이동 구현.
+  3. **디아블로 2 스타일 포탈 (`public/quest-assets/webtoon/vfx/d2_portal_blue.webp`, `d2_portal_red.webp`, `src/quest/assets.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**: 마을·필드 포탈 및 상단 포탈 버튼(`quest-portal-btn`)의 기존 Sparkles SVG를 디아블로 2 스타일 소용돌이 포탈 아트워크로 전면 교체.
+  4. **좌측 중앙 원형 회전 AUTO 버튼 (`src/quest/QuestApp.tsx`)**: `quest-auto-toggle`을 좌측 중앙(`left-2.5 sm:left-4 top-1/2 -translate-y-1/2`) 원형(`rounded-full`)으로 재배치하고 자동플레이 활성화 시 연속 회전(`animate-spin`) 적용.
+  5. **엘윈 마을 음악연주장 (`src/quest/elwinHubData.ts`, `src/quest/ostCatalog.ts`, `src/quest/QuestApp.tsx`, `src/quest/standalone/QuestCinemaPage.tsx`)**: 음유시인 릭(Bard Rick) NPC와 대화 시 카단 OST 10곡 선택 팝업(`quest-concert-picker-modal`) 노출 → 곡 선택 시 3D 연주장(`/quest/cinema?mode=concert&track=<id>`)에서 실시간 감상 및 곡 변경 지원.
+  6. **마을·오픈월드 건물/나무 BrowserQuest 에셋 전면 교체 (`public/quest-assets/webtoon/buildings/*.webp` 21종, `public/quest-assets/webtoon/props/*.webp` 9종, `src/quest/assets.ts`)**: `/Users/dayyoung/project/browserquest`의 3x HD 타일시트(`tilesheet.png`) 및 `world_client.json`에서 투명 배경으로 추출한 픽셀아트 마을 건물·참나무·야자수·우물·가로등으로 기존 에셋 30종을 100% 교체.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000`) 데스크톱(`1280×800`, KO) 및 모바일(`390×844`, EN) 양방향 E2E 검증 전 항목 통과, 콘솔·페이지 에러 0건, 가로 스크롤 없음.
