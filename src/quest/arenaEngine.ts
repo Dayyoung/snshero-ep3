@@ -508,11 +508,13 @@ export class QuestArenaEngine {
   }
 
   private getPlayerSpriteId(): string {
-    if (this.config.mode === 'episode') {
-      if (this.config.episode === 1) return 'aleksandar';
-      if (this.config.episode === 2) return 'hercul_spar';
-      if (this.config.episode === 3) return 'gawain';
-    }
+    const activeEp =
+      this.config.mode === 'infinite_tower'
+        ? this.saveSnapshot.currentStage || this.config.episode
+        : this.config.episode || this.saveSnapshot.currentStage;
+    if (activeEp === 1) return 'aleksandar';
+    if (activeEp === 2) return 'hercul_spar';
+    if (activeEp === 3) return 'gawain';
     const heroDef = getQuestHeroDef(this.saveSnapshot.selectedHero || 'kadan');
     return heroDef.spriteOverride || this.saveSnapshot.armor || 'clotharmor';
   }

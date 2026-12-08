@@ -4143,3 +4143,13 @@
 - **검증**:
   - 전수 24종 `cutouts/` (`1024px` 높이, 종횡비 `0.40~0.62`, 투명 비율 `32.1%~58.9%`) 및 24종 `busts/` (`600×600`) 무결성 감사 통과.
   - 여성 4종(`054`, `062`, `070`, `089`) 및 주요 남성(`005`, `010`, `011`, `013`, `041`, `061`, `074`, `081`, `086`) 시각 검수 통과.
+
+## 2026-12-08 15:23 (KST) — 1~3화 타워모드 주인공(알렉산다르·헤르쿨·가웨인) 버그 수정 및 헤르쿨·가웨인 최신 컷아웃 기반 스프라이트 전면 교체
+- **구현 내역**:
+  1. **1~3화 타워모드 카단 고정 버그 수정 (`src/quest/arenaEngine.ts`)**: `getPlayerSpriteId()`가 `mode === 'episode'`일 때만 1~3화 주인공을 분기해 필드 조우(`field_skirmish`)·무한의 탑(`infinite_tower`) 진입 시 카단으로 덮어쓰이던 버그를 수정하여, 모든 타워/아레나 모드에서 현재 에피소드(1화 `aleksandar` / 2화 `hercul_spar` / 3화 `gawain`) 주인공으로 일관되게 플레이하도록 개선.
+  2. **헤르쿨·가웨인 최신 컷아웃 기반 4×2 스프라이트·액터·포트레이트 전면 재생성**:
+     - `public/hs-assets/characters/cutouts/049_Hercul.webp` → `public/quest-assets/webtoon/sheets/hercul_spar.webp`, `actors/hercul_spar.webp`, `portraits/hercul_v2.webp` 교체 (4프레임 걷기·2프레임 대기·2프레임 화염 주먹 공격).
+     - `public/hs-assets/characters/cutouts/045_Gawain.webp` → `public/quest-assets/webtoon/sheets/gawain.webp`, `actors/gawain.webp` 교체 (4프레임 걷기·2프레임 대기·2프레임 황금 석장 공격).
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 양쪽에서 1화(`aleksandar`)·2화(`hercul_spar`)·3화(`gawain`) 필드 조우 타워모드 진입 시 모두 해당 주인공 스프라이트 정확히 적용 확인, 페이지 에러 0건.
