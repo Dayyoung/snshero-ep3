@@ -4075,3 +4075,12 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 필드 대기 중 보스 자동 사망·에피소드 강제 진행 없음(`currentStage=5, highestUnlockedStage=5`), 아레나 보스 격파 클리어 정상 동작, 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.
+
+## 2026-12-08 10:11 (KST) — `/quest` 스페이스바 대사·컷인·팝업 스킵(진행) 통합 바인딩 구현
+- **구현 내역** (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`):
+  - `QuestEngine.dismissBossCutin()` 추가.
+  - **오픈월드(`QuestApp.tsx`)**: 스페이스바 입력 시 시각적 z-index 우선순위(`whirlwindReq` → `activeModal` → `pendingFacilityModal` → `tavernNpcConfirm` → `menuOpen` → `isDead` → `stageClearBanner` → `activeChoice`(NPC 대사/전리품 선택) → `storyIntroEpisode` → `bossCutin`)대로 최상단 팝업·대사를 즉시 스킵/진행/닫기 처리하며, 열린 대사·팝업이 없을 때만 `DASH` 발동.
+  - **아레나/타워(`QuestArenaOverlay.tsx`)**: 스페이스바 입력 시 `bossCutin`(보스/명대사 컷인) → `victorySummary`(승리 요약) → `levelUpChoices`(스킬 선택 팝업)를 즉시 스킵/확정하며, 팝업이 없는 평시 전투에서는 `DASH` 발동.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 인벤토리 팝업 스페이스바 닫기(`1→0`), 아레나 보스 컷인 스킵(`true→false`), 아레나 레벨업 3지선다 확정(`3→0`), 평시 아레나 DASH 발동(`cooldownPct=0.94`), 모바일(`390×844`, EN) 가로 스크롤 없음, 콘솔·페이지 에러 0건 통과.

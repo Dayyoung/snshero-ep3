@@ -196,7 +196,29 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         engine.useMpPotion();
         return;
       }
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'Space') {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        const st = engine.getHudState();
+        if (st.bossCutin && !st.victorySummary) {
+          engine.advanceBossCutin();
+          return;
+        }
+        if (st.victorySummary) {
+          engine.confirmVictoryReturn();
+          return;
+        }
+        if (st.levelUpChoices && st.levelUpChoices.length > 0) {
+          engine.resolveLevelUpChoice(st.levelUpChoices[0].id);
+          return;
+        }
+        if (engine.hasBlockingModal()) {
+          return;
+        }
+        engine.triggerDash();
+        return;
+      }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault();
         engine.triggerDash();
         return;

@@ -2106,6 +2106,13 @@ export class BrowserQuestEngine {
     this.coop.broadcastWave(strings.playerWaveText);
   }
 
+  public dismissBossCutin(): void {
+    if (!this.bossCutin) return;
+    this.bossCutin = null;
+    this.bossCutinTimer = 0;
+    this.emitHud();
+  }
+
   public dismissStageClearBanner(): void {
     this.stageClearBanner = null;
     this.emitHud();

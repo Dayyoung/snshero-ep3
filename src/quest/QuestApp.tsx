@@ -417,10 +417,82 @@ export const QuestApp: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeArenaReq]);
 
+  const spaceUiStateRef = useRef({
+    whirlwindReq,
+    storyIntroEpisode,
+    hud,
+    tavernNpcConfirm,
+    activeModal,
+    menuOpen,
+  });
+  spaceUiStateRef.current = {
+    whirlwindReq,
+    storyIntroEpisode,
+    hud,
+    tavernNpcConfirm,
+    activeModal,
+    menuOpen,
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (activeArenaReq) return;
       if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        return;
+      }
+      if (e.code === 'Space') {
+        e.preventDefault();
+        const st = spaceUiStateRef.current;
+        if (st.whirlwindReq) {
+          const req = st.whirlwindReq;
+          setWhirlwindReq(null);
+          setActiveArenaReq(req);
+          return;
+        }
+        if (st.activeModal !== null) {
+          setActiveModal(null);
+          return;
+        }
+        if (st.hud?.pendingFacilityModal) {
+          engineRef.current?.closeFacilityModal();
+          return;
+        }
+        if (st.tavernNpcConfirm) {
+          setTavernNpcConfirm(null);
+          return;
+        }
+        if (st.menuOpen) {
+          setMenuOpen(false);
+          return;
+        }
+        if (st.hud?.isDead) {
+          engineRef.current?.respawnAndUpgradeInHub(true);
+          return;
+        }
+        if (st.hud?.stageClearBanner && !st.hud.stageClearBanner.isFinaleEnding) {
+          if (st.hud.stageClearBanner.nextEpisode) {
+            engineRef.current?.advanceToStageSeamless(st.hud.stageClearBanner.nextEpisode);
+          } else {
+            engineRef.current?.dismissStageClearBanner();
+          }
+          return;
+        }
+        if (st.hud?.activeChoice && st.hud.activeChoice.kind !== 'blessing') {
+          const firstOpt = st.hud.activeChoice.options?.[0];
+          if (firstOpt) {
+            engineRef.current?.resolveChoice(firstOpt.id);
+          }
+          return;
+        }
+        if (st.storyIntroEpisode !== null) {
+          setStoryIntroEpisode(null);
+          return;
+        }
+        if (st.hud?.bossCutin) {
+          engineRef.current?.dismissBossCutin();
+          return;
+        }
+        engineRef.current?.triggerDash();
         return;
       }
       if (e.code === 'KeyQ') {
@@ -431,7 +503,7 @@ export const QuestApp: React.FC = () => {
         engineRef.current?.useMpPotion();
         return;
       }
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'Space') {
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault();
         engineRef.current?.triggerDash();
         return;
