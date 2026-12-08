@@ -11,6 +11,7 @@ import math
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 PROJECT_ROOT = Path("/Users/dayyoung/project/snshero")
@@ -19,7 +20,7 @@ OST_MP3_DIR = PROJECT_ROOT / "public/quest-assets/ost"
 DOCS_OST_DIR = PROJECT_ROOT / "docs/ost-album"
 COVERS_DIR = DOCS_OST_DIR / "covers"
 THUMBS_DIR = DOCS_OST_DIR / "thumbnails"
-VIDEOS_DIR = Path("/tmp/snshero_ost_videos")
+VIDEOS_DIR = PROJECT_ROOT / ".tmp_ost_videos"
 METADATA_PATH = DOCS_OST_DIR / "youtube_metadata.json"
 
 FONT_PATH = "/System/Library/Fonts/AppleSDGothicNeo.ttc"
@@ -181,9 +182,9 @@ TRACKS: list[TrackSpec] = [
         slug="08_balian_crimson_order",
         mp3_name="08_balian_crimson_order.mp3",
         title_ko="진홍 기사단의 음모 (Crimson Order)",
-        title_en="Crimson Order — Boss Balian's Theme",
-        role_ko="악당 발리안 · 동굴/중반 보스 (EP 10~21)",
-        role_en="Boss Balian — Cavern & Mid-Arc Boss (EP 10–21)",
+        title_en="Crimson Order — Commander Balian's Theme",
+        role_ko="진홍 기사단 발리안 · 동굴/중반 결전 (EP 10~21)",
+        role_en="Commander Balian — Crimson Order Arc (EP 10–21)",
         cue_ko="지하 수정 동굴 & 진홍 기사단 결전",
         cue_en="Subterranean Crystal Cavern & Crimson Clash",
         story_ko="붉은 횃불이 일렁이는 지하 동굴 깊은 곳, 진홍 기사단의 비밀을 쥔 냉혹한 지휘관 발리안과의 긴장감 넘치는 중반 보스전 테마입니다.",
@@ -199,9 +200,9 @@ TRACKS: list[TrackSpec] = [
         slug="09_leonar_sky_grandmaster",
         mp3_name="09_leonar_sky_grandmaster.mp3",
         title_ko="천공의 대사제 (Sky Grandmaster)",
-        title_en="Sky Grandmaster — Boss Leonar's Theme",
-        role_ko="악당 레오나르 · 궁전/후반 보스 (EP 22~34)",
-        role_en="Boss Leonar — Sky Palace Boss (EP 22–34)",
+        title_en="Sky Grandmaster — Leonar's Theme",
+        role_ko="천공의 대사제 레오나르 · 궁전/후반 결전 (EP 22~34)",
+        role_en="Sky Grandmaster Leonar — Sky Citadel Arc (EP 22–34)",
         cue_ko="천공 신전 & 후반부 성전 보스 배틀",
         cue_en="Sky Citadel Sanctum & Late-Arc Boss Battle",
         story_ko="찬란한 스테인드글라스와 천공의 번개 아래 군림하는 대사제 레오나르의 신성하면서도 위압적인 파이프오르간·합창 풍 오케스트라 테마입니다.",
@@ -294,10 +295,11 @@ def paste_char_centered(box_img: Image.Image, char_path: Path, box_size: int, x_
         target_h = int(box_size * scale_h_ratio)
         target_w = int(round(cw * (target_h / ch_h)))
         ch_resized = ch.resize((target_w, target_h), Image.Resampling.LANCZOS)
-        # Drop shadow glow behind character
         x = int(box_size * x_center_ratio - target_w / 2)
-        y = int(box_size - target_h + box_size * 0.04)
-        box_img.alpha_composite(ch_resized, (x, y))
+        y = max(0, box_size - target_h)
+        layer = Image.new("RGBA", box_img.size, (0, 0, 0, 0))
+        layer.paste(ch_resized, (x, y), ch_resized)
+        box_img.alpha_composite(layer)
 
 
 def wrap_lines(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_w: int) -> list[str]:
@@ -317,7 +319,7 @@ def wrap_lines(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFon
     return lines
 
 
-def render_cover(spec: TrackSpec) -> Image.Image:
+def render_cover(spec: TrackSpec, include_static_bars: bool = True) -> Image.Image:
     W, H = 1920, 1080
     with Image.open(HS_ASSETS / spec.bg_rel).convert("RGBA") as bg_src:
         bg = fit_cover(bg_src, W, H).filter(ImageFilter.GaussianBlur(radius=6))
@@ -378,10 +380,10 @@ def render_cover(spec: TrackSpec) -> Image.Image:
     sleeve = Image.alpha_composite(sleeve, glow)
 
     if len(spec.chars_rel) == 2:
-        paste_char_centered(sleeve, HS_ASSETS / spec.chars_rel[0], sleeve_size, 0.34, 0.88)
-        paste_char_centered(sleeve, HS_ASSETS / spec.chars_rel[1], sleeve_size, 0.68, 0.85)
+        paste_char_centered(sleeve, HS_ASSETS / spec.chars_rel[0], sleeve_size, 0.30, 0.80)
+        paste_char_centered(sleeve, HS_ASSETS / spec.chars_rel[1], sleeve_size, 0.70, 0.78)
     else:
-        paste_char_centered(sleeve, HS_ASSETS / spec.chars_rel[0], sleeve_size, 0.50, 0.92)
+        paste_char_centered(sleeve, HS_ASSETS / spec.chars_rel[0], sleeve_size, 0.50, 0.90)
 
     # Bottom scrim inside sleeve + clean gold border
     scrim = Image.new("RGBA", (sleeve_size, sleeve_size), (0, 0, 0, 0))
@@ -444,17 +446,19 @@ def render_cover(spec: TrackSpec) -> Image.Image:
         d.text((rx, cue_y), line, font=f_cue, fill=(195, 200, 214, 240))
         cue_y += 34
 
-    # Decorative equalizer bars + duration
+    # Equalizer well + optional static bars (thumbnail/cover) vs live audio-reactive wave (video)
     bar_y = 775
     num_bars = 20
-    for i in range(num_bars):
-        ratio = 0.25 + 0.75 * abs(math.sin((i + int(spec.no) * 2) * 0.48) * math.cos(i * 0.21))
-        bh_px = int(54 * ratio)
-        bx = rx + i * 16
-        d.rectangle((bx, bar_y + (54 - bh_px), bx + 9, bar_y + 54), fill=(*spec.accent_rgb, 225 if i % 3 else 145))
+    d.rectangle((rx, bar_y - 6, rx + 336, bar_y + 60), fill=(10, 12, 22, 185), outline=(*spec.accent_rgb, 110), width=1)
+    if include_static_bars:
+        for i in range(num_bars):
+            ratio = 0.25 + 0.75 * abs(math.sin((i + int(spec.no) * 2) * 0.48) * math.cos(i * 0.21))
+            bh_px = int(50 * ratio)
+            bx = rx + 8 + i * 16
+            d.rectangle((bx, bar_y + (54 - bh_px), bx + 9, bar_y + 54), fill=(*spec.accent_rgb, 225 if i % 3 else 145))
 
     f_meta = load_font(23, 6)
-    d.text((rx + num_bars * 16 + 22, bar_y + 20), f"DURATION  {spec.duration_label}  ·  INSTRUMENTAL", font=f_meta, fill=(235, 236, 244, 235))
+    d.text((rx + 358, bar_y + 18), f"DURATION  {spec.duration_label}  ·  INSTRUMENTAL", font=f_meta, fill=(235, 236, 244, 235))
 
     # Footer
     f_foot = load_font(23, 0)
@@ -494,6 +498,178 @@ def build_title(spec: TrackSpec) -> str:
     return title
 
 
+def encode_with_fft_bars(
+    bg_png: Path,
+    mp3_path: Path,
+    mp4_path: Path,
+    accent_rgb: tuple[int, int, int],
+    eq_w: int,
+    eq_h: int,
+    overlay_x: int,
+    overlay_y: int,
+    num_bars: int,
+    fps: int = 24,
+    start_sec: float | None = None,
+    duration_sec: float | None = None,
+    audio_filter: str | None = None,
+) -> None:
+    sr = 22050
+    win_size = 1024
+    ss_args: list[str] = []
+    if start_sec is not None:
+        ss_args.extend(["-ss", str(start_sec)])
+    if duration_sec is not None:
+        ss_args.extend(["-t", str(duration_sec)])
+
+    pcm_bytes = subprocess.check_output(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            *ss_args,
+            "-i",
+            str(mp3_path),
+            "-f",
+            "f32le",
+            "-ac",
+            "1",
+            "-ar",
+            str(sr),
+            "pipe:1",
+        ]
+    )
+    samples = np.frombuffer(pcm_bytes, dtype=np.float32)
+    actual_dur = float(duration_sec) if duration_sec is not None else len(samples) / float(sr)
+    n_frames = max(1, int(round(actual_dur * fps)))
+
+    win = np.hanning(win_size).astype(np.float32)
+    freqs = np.fft.rfftfreq(win_size, d=1.0 / sr)
+    edges = np.geomspace(55.0, 7500.0, num_bars + 1)
+    band_indices: list[np.ndarray] = []
+    for b in range(num_bars):
+        idx = np.where((freqs >= edges[b]) & (freqs < edges[b + 1]))[0]
+        if len(idx) == 0:
+            center_f = 0.5 * (edges[b] + edges[b + 1])
+            idx = np.array([int(np.argmin(np.abs(freqs - center_f)))])
+        band_indices.append(idx)
+
+    raw_levels = np.zeros((n_frames, num_bars), dtype=np.float32)
+    half_win = win_size // 2
+    n_samples = len(samples)
+    for fi in range(n_frames):
+        center = int(round((fi + 0.5) / fps * sr))
+        s0 = center - half_win
+        s1 = s0 + win_size
+        if s0 < 0 or s1 > n_samples:
+            chunk = np.zeros(win_size, dtype=np.float32)
+            src0 = max(0, s0)
+            src1 = min(n_samples, s1)
+            if src1 > src0:
+                dst0 = src0 - s0
+                chunk[dst0 : dst0 + (src1 - src0)] = samples[src0:src1]
+        else:
+            chunk = samples[s0:s1]
+        spec_mag = np.abs(np.fft.rfft(chunk * win))
+        for b, idx in enumerate(band_indices):
+            raw_levels[fi, b] = float(np.mean(spec_mag[idx]))
+
+    log_levels = np.log1p(raw_levels * 20.0)
+    p98 = float(np.percentile(log_levels, 98))
+    if p98 <= 1e-6:
+        p98 = 1.0
+    norm_levels = np.clip(log_levels / p98, 0.0, 1.0)
+
+    r, g, b_col = accent_rgb
+    bar_fill = np.array([r, g, b_col, 235], dtype=np.uint8)
+    cap_fill = np.array([min(255, r + 50), min(255, g + 50), min(255, b_col + 50), 255], dtype=np.uint8)
+
+    bar_w = 9
+    pitch = 16
+    total_span = (num_bars - 1) * pitch + bar_w
+    x0 = max(0, (eq_w - total_span) // 2)
+    bar_xs = [x0 + bi * pitch for bi in range(num_bars)]
+
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-v",
+        "error",
+        "-loop",
+        "1",
+        "-framerate",
+        str(fps),
+        "-i",
+        str(bg_png),
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-s",
+        f"{eq_w}x{eq_h}",
+        "-r",
+        str(fps),
+        "-i",
+        "pipe:0",
+        *ss_args,
+        "-i",
+        str(mp3_path),
+        "-filter_complex",
+        f"[0:v][1:v]overlay={overlay_x}:{overlay_y}:shortest=1[v]",
+        "-map",
+        "[v]",
+        "-map",
+        "2:a",
+    ]
+    if audio_filter:
+        cmd.extend(["-af", audio_filter])
+    cmd.extend(
+        [
+            "-t",
+            f"{n_frames / fps:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "22",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-movflags",
+            "+faststart",
+            str(mp4_path),
+        ]
+    )
+
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    assert proc.stdin is not None
+    buf = np.zeros((eq_h, eq_w, 4), dtype=np.uint8)
+    prev = np.zeros(num_bars, dtype=np.float32)
+    try:
+        for fi in range(n_frames):
+            decayed = np.maximum(norm_levels[fi], prev * 0.70)
+            prev = 0.55 * decayed + 0.45 * prev
+            ratios = np.clip(0.12 + 0.84 * prev, 0.12, 0.96)
+            buf.fill(0)
+            for bi, bx in enumerate(bar_xs):
+                bh = max(4, int(round(float(ratios[bi]) * (eq_h - 4))))
+                y_top = eq_h - 2 - bh
+                y_bot = eq_h - 2
+                cap_bot = min(y_bot, y_top + 3)
+                buf[y_top:y_bot, bx : bx + bar_w] = bar_fill
+                buf[y_top:cap_bot, bx : bx + bar_w] = cap_fill
+            proc.stdin.write(buf.tobytes())
+        proc.stdin.close()
+    except BrokenPipeError:
+        pass
+    ret = proc.wait()
+    if ret != 0:
+        raise subprocess.CalledProcessError(ret, cmd)
+
+
 def main() -> None:
     COVERS_DIR.mkdir(parents=True, exist_ok=True)
     THUMBS_DIR.mkdir(parents=True, exist_ok=True)
@@ -510,12 +686,15 @@ def main() -> None:
         if not mp3_path.exists():
             raise FileNotFoundError(f"Missing MP3: {mp3_path}")
 
-        print(f"[{spec.no}/10] Rendering cover & thumbnail for {spec.title_ko}...", flush=True)
-        cover_img = render_cover(spec)
+        print(f"[{spec.no}/10] Rendering cover, thumbnail & video backdrop for {spec.title_ko}...", flush=True)
+        cover_img = render_cover(spec, include_static_bars=True)
         cover_img.save(cover_path, "JPEG", quality=93, optimize=True)
 
         thumb_img = cover_img.resize((1280, 720), Image.Resampling.LANCZOS)
         thumb_img.save(thumb_path, "JPEG", quality=90, optimize=True)
+
+        bg_png_path = VIDEOS_DIR / f"{spec.slug}_bg.png"
+        render_cover(spec, include_static_bars=False).save(bg_png_path, "PNG")
 
         mp3_dur = subprocess.check_output(
             [
@@ -531,44 +710,20 @@ def main() -> None:
             text=True,
         ).strip()
 
-        print(f"[{spec.no}/10] Encoding 1080p MP4 ({mp3_dur}s) -> {mp4_path}...", flush=True)
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-v",
-                "error",
-                "-loop",
-                "1",
-                "-framerate",
-                "2",
-                "-i",
-                str(cover_path),
-                "-i",
-                str(mp3_path),
-                "-t",
-                mp3_dur,
-                "-c:v",
-                "libx264",
-                "-preset",
-                "veryfast",
-                "-tune",
-                "stillimage",
-                "-crf",
-                "20",
-                "-pix_fmt",
-                "yuv420p",
-                "-c:a",
-                "aac",
-                "-b:a",
-                "192k",
-                "-shortest",
-                "-movflags",
-                "+faststart",
-                str(mp4_path),
-            ],
-            check=True,
+        print(f"[{spec.no}/10] Encoding 1080p 24fps FFT wave MP4 ({mp3_dur}s) -> {mp4_path.name}...", flush=True)
+        encode_with_fft_bars(
+            bg_png=bg_png_path,
+            mp3_path=mp3_path,
+            mp4_path=mp4_path,
+            accent_rgb=spec.accent_rgb,
+            eq_w=328,
+            eq_h=56,
+            overlay_x=1074,
+            overlay_y=772,
+            num_bars=20,
+            fps=24,
         )
+        bg_png_path.unlink(missing_ok=True)
 
         metadata.append(
             {

@@ -4116,3 +4116,19 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000`) 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 검증 및 실렌더링 스크린샷 5종(엘윈 마을·극장 정면·우측 시야 벽면 고정 스크린·하향 시야 무릎/팝콘·상향 시야 프로젝터 빔) 검수 통과, 콘솔·페이지 에러 0건.
+
+## 2026-12-08 14:43 (KST) — `upper-hd` 기반 전신/상반신 캐릭터 리소스 재생성, OST 24fps 반응형 웨이브 이퀄라이저 적용 및 유튜브 OST 20편 재업로드
+- **구현 내역**:
+  1. **캐릭터 전신 컷아웃(`cutouts/`) 24종 + 상반신 버스트(`busts/`) 24종 재생성 (`public/hs-assets/upper-hd/`, `public/hs-assets/characters/cutouts/`, `public/hs-assets/characters/busts/`, `scripts/sync_upper_hd_to_characters.py`, `scripts/finalize_fullbody_cutouts.py`)**:
+     - `public/hs-assets/upper-hd/` 내 24명의 번호 캐릭터를 레퍼런스로 2:3 세로 전신 일러스트 24종을 생성한 뒤, 경계 BFS 배경 제거·폐곡선 백색 홀 제거·1px 안티앨리어싱/디프린지 처리를 거쳐 투명 RGBA WebP 전신 컷아웃(`public/hs-assets/characters/cutouts/*.webp`, 1024px) 24종을 생성했습니다.
+     - `public/hs-assets/characters/busts/<NNN>_bust.webp` 24종은 `upper-hd/` 원화에서 상반신 `600×600` RGBA WebP로 일괄 크롭·갱신했고, `sync_upper_hd_to_characters.py`는 향후 실행 시 전신 `cutouts/`를 덮어쓰지 않고 `busts/`만 갱신하도록 수정했습니다.
+  2. **발리안·레오나르 '악당' 표현 제거 (`src/quest/ostCatalog.ts`, `scripts/build_ost_youtube_assets.py`, `docs/ost-album/README.md`, `youtube_metadata.json`, `youtube_shorts_metadata.json`)**:
+     - Track 08(진홍 기사단 지휘관 발리안) 및 Track 09(천공의 대사제 레오나르)의 `'악당'` / `'Villain'` 표기를 모두 제거했습니다.
+  3. **OST 웨이브 이퀄라이저 실시간 음악 연동 (`scripts/build_ost_youtube_assets.py`, `scripts/build_ost_shorts_assets.py`)**:
+     - 정적 파형 이미지 대신 Python + NumPy `rfft`(Hann window, 20/36 로그 주파수 밴드) 기반 24fps 실시간 오디오 반응형 골드/액센트 웨이브 바 렌더링(`encode_with_fft_bars`)을 적용하고, `upper-hd` 기반 앨범 커버·유튜브 썸네일·쇼츠 세로 커버로 재빌드했습니다.
+  4. **YouTube `@snshero` OST 풀버전 10편 & 쇼츠 10편 전면 재업로드 (`PLfSr_CChNqK4`, `PLA3yDL7QwvEw`)**:
+     - 기존 업로드 20편을 YouTube Studio에서 완전삭제한 뒤, 신규 20편을 모두 `공개(PUBLIC)` 상태로 재업로드해 풀버전 앨범(`PLfSr_CChNqK4`, 10/10)과 쇼츠(`PLA3yDL7QwvEw`, 10/10) 재생목록 구성을 완료하고 [youtube_uploaded.json](file:///Users/dayyoung/project/snshero/docs/ost-album/youtube_uploaded.json) 및 [youtube_shorts_uploaded.json](file:///Users/dayyoung/project/snshero/docs/ost-album/youtube_shorts_uploaded.json)에 기록했습니다.
+- **검증**:
+  - 전신 `cutouts/` 24종 및 상반신 `busts/` 24종 차원·알파 비율(29.7%~58.5%) 전수 검증 및 주요 캐릭터 시각 확인 완료.
+  - 16:9 풀버전 / 9:16 쇼츠 이퀄라이저 프레임 간 픽셀 변화량 및 재생 화면 시각 검증 통과.
+  - YouTube 공개 재생목록 `PLfSr_CChNqK4` 및 `PLA3yDL7QwvEw` 각 10/10 정상 등록 확인.
