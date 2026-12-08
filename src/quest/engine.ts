@@ -2430,7 +2430,6 @@ export class BrowserQuestEngine {
     newLevel?: number;
     cost?: number;
   } {
-    if (!this.isElwinHubUnlocked()) return { upgraded: false };
     const totalAvailableGold = Math.max(0, Math.floor(this.save.gold || 0)) + Math.max(0, Math.floor(this.save.bankGold || 0));
     const combatAltarIds = new Set(['altar_life', 'altar_ward', 'altar_might', 'altar_crit']);
 
@@ -2501,8 +2500,10 @@ export class BrowserQuestEngine {
       };
     }
 
-    // 2+ consecutive deaths in AUTO mode:
-    // Recover dropped death gold, optimize & equip best inventory gear, perform 1 Star Altar upgrade, top up potions, then retry!
+    // 2+ consecutive deaths (Tower or Field):
+    // Move to Elwin Village, recover dropped death gold, optimize & equip best inventory gear,
+    // perform Star Altar upgrade, top up potions & 1 gear enhance, then auto-return to field if AUTO was ON!
+    const wasAutoPlay = this.autoPlay;
     if (this.save.droppedGoldPile && this.save.droppedGoldPile.amount > 0) {
       this.save.gold = (this.save.gold || 0) + this.save.droppedGoldPile.amount;
       this.save.droppedGoldPile = null;
@@ -2510,26 +2511,33 @@ export class BrowserQuestEngine {
 
     this.respawnPlayer();
 
+    // Save current field coordinates & physically move hero into Elwin Village for pit-stop
+    this.savedFieldReturn = {
+      x: this.player.gridX,
+      y: this.player.gridY,
+      stage: this.currentStageDef.episode,
+    };
+    this.enterElwinHub();
+
     const gearRes = this.optimizeInventoryEquipment();
     const altarRes = this.upgradeAltarOnceForAutoRecovery();
     let potionsBought = 0;
     let gearEnhances = 0;
 
-    if (this.isElwinHubUnlocked()) {
-      while ((this.save.hpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
-        if (!this.buyPotion('hp', 1)) break;
-        potionsBought += 1;
-      }
-      while ((this.save.mpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
-        if (!this.buyPotion('mp', 1)) break;
-        potionsBought += 1;
-      }
-      for (const slot of ['weapon', 'armor', 'offhand'] as const) {
-        const eq = this.save.equipped?.[slot];
-        if (eq && this.enhanceInventoryItem(eq.uid)) {
-          gearEnhances += 1;
-          break;
-        }
+    this.withdrawBankGoldIfNeeded(250);
+    while ((this.save.hpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
+      if (!this.buyPotion('hp', 1)) break;
+      potionsBought += 1;
+    }
+    while ((this.save.mpPotions ?? 0) < 5 && (this.save.gold || 0) >= 25) {
+      if (!this.buyPotion('mp', 1)) break;
+      potionsBought += 1;
+    }
+    for (const slot of ['weapon', 'armor', 'offhand'] as const) {
+      const eq = this.save.equipped?.[slot];
+      if (eq && this.enhanceInventoryItem(eq.uid)) {
+        gearEnhances += 1;
+        break;
       }
     }
 
@@ -2539,10 +2547,11 @@ export class BrowserQuestEngine {
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
     this.player.hp = this.player.maxHp;
     this.save.hp = this.player.hp;
+    this.consecutiveAutoDeaths = 0;
     this.persistSave(true);
 
     const altarTagKo = altarRes.upgraded
-      ? `성진의 제단 1회 강화(${altarRes.altarNameKo} Lv.${altarRes.newLevel})`
+      ? `성진의 제단 강화(${altarRes.altarNameKo} Lv.${altarRes.newLevel})`
       : '제단 강화 대기(골드 부족/최대치)';
     const altarTagEn = altarRes.upgraded
       ? `Star Altar +1 (${altarRes.altarNameEn} Lv.${altarRes.newLevel})`
@@ -2550,9 +2559,18 @@ export class BrowserQuestEngine {
 
     this.showToast(
       this.lang === 'ko'
-        ? `자동모드 ${deaths}회 사망 — 인벤토리 장비 최적화(${gearRes.equippedUpgrades}건) · ${altarTagKo} 완료! 재도전합니다.`
-        : `AUTO ${deaths} deaths — Gear optimized (${gearRes.equippedUpgrades}) · ${altarTagEn}! Retrying...`,
+        ? `엘윈 마을 자동 정비 완료! (${deaths}연속 사망) · 장비 최적화(${gearRes.equippedUpgrades}건) · ${altarTagKo}`
+        : `Elwin Hub Auto Pit-Stop! (${deaths} deaths) · Gear optimized (${gearRes.equippedUpgrades}) · ${altarTagEn}`,
     );
+
+    if (wasAutoPlay) {
+      this.autoPlay = true;
+      window.setTimeout(() => {
+        if (this.worldMode === 'elwin_hub' && !this.player.isDead && this.autoPlay) {
+          this.returnToFieldFromHub();
+        }
+      }, 2600);
+    }
     this.emitHud();
 
     return {
@@ -4545,16 +4563,11 @@ export class BrowserQuestEngine {
     victim.dyingAnimTimer = 0;
 
     if (victim.kind === 'player') {
-      if (this.autoPlay) {
-        if (this.consecutiveAutoDeathStage !== this.currentStageDef.episode) {
-          this.consecutiveAutoDeaths = 0;
-          this.consecutiveAutoDeathStage = this.currentStageDef.episode;
-        }
-        this.consecutiveAutoDeaths += 1;
-      } else {
+      if (this.consecutiveAutoDeathStage !== this.currentStageDef.episode) {
         this.consecutiveAutoDeaths = 0;
-        this.consecutiveAutoDeathStage = -1;
+        this.consecutiveAutoDeathStage = this.currentStageDef.episode;
       }
+      this.consecutiveAutoDeaths += 1;
       const unbanked = Math.max(0, Math.floor(this.save.gold || 0));
       const dropped = Math.floor(unbanked * 0.4);
       if (dropped > 0) {

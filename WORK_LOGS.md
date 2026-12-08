@@ -4162,3 +4162,13 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 양쪽에서 필드 보스 조우 시 체력 감소 없음(`hp=84→84`) 및 타워모드 정상 진입(`enteredArena=true`), 페이지 에러 0건 확인.
+
+## 2026-12-09 07:09 (KST) — 타워 2연속 사망 시 엘윈 마을 이동 · 장착 아이템 최적화 · 성진의 제단 강화 미동작 버그 수정
+- **원인 및 수정 내역** (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`):
+  1. `handleDeath()`가 `autoPlay === true`일 때만 `consecutiveAutoDeaths`를 증가시키던 조건을 제거해, 자동·수동 여부와 무관하게 동일 스테이지 2연속 사망을 정확히 누적.
+  2. `handleAutoDeathRespawn()`이 2연속 사망 시 실제 엘윈 마을(`enterElwinHub()`)로 이동하지 않던 문제와, `upgradeAltarOnceForAutoRecovery()`가 `isElwinHubUnlocked()`에 막혀 초반 1~3화에서 제단 강화를 건너뛰던 문제를 해결.
+  3. 2연속 사망 시 `savedFieldReturn` 저장 → **엘윈 기지마을 이동(`elwin_hub`)** → **장비 최적화(`optimizeInventoryEquipment`) + 성진의 제단 1회 강화(`upgradeAltarOnceForAutoRecovery`) + 물약 보충·장비 강화**를 실행하고, 자동모드 ON 상태였다면 2.6초 정비 연출 후 자동으로 필드로 복귀해 재도전하도록 구현.
+  4. `QuestApp.tsx`의 사망 모달 자동 트리거(2.2초)와 스페이스바 처리에서도 2연속 사망 시 반드시 `handleAutoDeathRespawn()`을 호출하도록 연동.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 양쪽에서 1회 사망 시 필드 유지, 2연속 사망 시 `worldMode=elwin_hub` 이동 및 성진의 제단 강화(`altarUpgrades=1`, `엘윈 성수의 축복 Lv.1`) 완료, 페이지 에러 0건 확인.

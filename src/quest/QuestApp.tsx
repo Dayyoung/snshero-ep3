@@ -478,7 +478,11 @@ export const QuestApp: React.FC = () => {
           return;
         }
         if (st.hud?.isDead) {
-          engineRef.current?.respawnAndUpgradeInHub(true);
+          if ((st.hud.consecutiveAutoDeaths || 0) >= 2) {
+            engineRef.current?.handleAutoDeathRespawn();
+          } else {
+            engineRef.current?.respawnAndUpgradeInHub(true);
+          }
           return;
         }
         if (st.hud?.stageClearBanner && !st.hud.stageClearBanner.isFinaleEnding) {
@@ -617,14 +621,15 @@ export const QuestApp: React.FC = () => {
     setActiveModal(null);
   }, []);
 
-  // Auto-revive after 2.5s during AUTO play (on 2+ consecutive deaths: optimize inventory gear & upgrade Star Altar once before retrying!)
+  // Auto-revive after 2.2s during AUTO play OR on 2+ consecutive deaths (moves to Elwin Village, optimizes gear & upgrades Star Altar!)
   useEffect(() => {
-    if (!autoPlay || !hud?.isDead) return;
+    const twoDeaths = (hud?.consecutiveAutoDeaths || 0) >= 2;
+    if (!hud?.isDead || (!autoPlay && !twoDeaths)) return;
     const t = window.setTimeout(() => {
       engineRef.current?.handleAutoDeathRespawn();
-    }, 2500);
+    }, 2200);
     return () => window.clearTimeout(t);
-  }, [autoPlay, hud?.isDead]);
+  }, [autoPlay, hud?.isDead, hud?.consecutiveAutoDeaths]);
 
   const hpPct = hud && hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 100;
   const playfieldDisabled =
@@ -1543,18 +1548,18 @@ export const QuestApp: React.FC = () => {
                   : `Dropped ${hud.droppedGoldOnDeath.toLocaleString()}G unbanked gold!`}
               </div>
             )}
-            {autoPlay && (
+            {(autoPlay || (hud.consecutiveAutoDeaths || 0) >= 2) && (
               <div
                 data-testid="quest-death-auto-notice"
                 className="mt-2.5 border border-amber-700/60 bg-amber-100/90 px-3 py-1.5 text-[11px] font-bold leading-snug text-amber-950"
               >
                 {(hud.consecutiveAutoDeaths || 0) >= 2
                   ? lang === 'ko'
-                    ? `자동모드 ${hud.consecutiveAutoDeaths}회 연속 사망 — 인벤토리 장비 최적화 & 성진의 제단 1회 강화 후 자동 재도전!`
-                    : `AUTO Mode ${hud.consecutiveAutoDeaths} consecutive deaths — Optimizing inventory gear & upgrading Star Altar once before retrying!`
+                    ? `${hud.consecutiveAutoDeaths}회 연속 사망 — 엘윈 마을로 이동해 장비 최적화 & 성진의 제단 강화를 진행합니다!`
+                    : `${hud.consecutiveAutoDeaths} consecutive deaths — Returning to Elwin Village to optimize gear & upgrade Star Altar!`
                   : lang === 'ko'
-                    ? '자동모드 부활 대기 중… (2회 이상 연속 사망 시 인벤토리 장비 최적화 + 제단 1회 강화 후 재도전)'
-                    : 'AUTO Mode reviving… (2+ consecutive deaths will optimize gear & upgrade Star Altar once)'}
+                    ? '자동모드 부활 대기 중… (2회 연속 사망 시 엘윈 마을 이동 · 장비 최적화 + 제단 강화 진행)'
+                    : 'AUTO Mode reviving… (2 consecutive deaths moves to Elwin Village for gear & Star Altar upgrade)'}
               </div>
             )}
             <div className="mt-4 flex flex-col gap-2">
