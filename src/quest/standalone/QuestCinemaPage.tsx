@@ -60,12 +60,7 @@ export const QuestCinemaPage: React.FC = () => {
   const [zoom, setZoom] = useState<number>(1.0);
   const [vrMode, setVrMode] = useState<boolean>(false);
   const [webglReady, setWebglReady] = useState<boolean>(true);
-  const [screenScreenPos, setScreenScreenPos] = useState<{
-    xPct: number;
-    yPct: number;
-    scale: number;
-    visible: boolean;
-  }>({ xPct: 50, yPct: 48, scale: 1, visible: true });
+  const screenElRef = useRef<HTMLDivElement | null>(null);
 
   const threeMountRef = useRef<HTMLDivElement | null>(null);
   const yawRef = useRef<number>(yaw);
@@ -123,97 +118,294 @@ export const QuestCinemaPage: React.FC = () => {
           const width = container.clientWidth || 800;
           const height = container.clientHeight || 480;
           const scene = new THREE.Scene();
-          scene.background = new THREE.Color('#07060b');
-          scene.fog = new THREE.Fog('#07060b', 10, 28);
+          scene.background = new THREE.Color('#06050a');
+          scene.fog = new THREE.FogExp2('#07050c', 0.032);
 
-          const camera = new THREE.PerspectiveCamera(58, width / height, 0.1, 60);
-          camera.position.set(seatPos.x, seatPos.y + 0.9, seatPos.z);
+          const camera = new THREE.PerspectiveCamera(56, width / height, 0.08, 65);
+          // Realistic seated eye height above floor tier
+          camera.position.set(seatPos.x, seatPos.y + 1.32, seatPos.z + 0.06);
 
           renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
           renderer.setSize(width, height);
           renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.15;
           container.innerHTML = '';
           container.appendChild(renderer.domElement);
           setWebglReady(true);
 
-          scene.add(new THREE.AmbientLight('#1e1b2e', 1.15));
-          const screenBounce = new THREE.PointLight('#60a5fa', 18, 22);
-          screenBounce.position.set(0, 2.8, -4.5);
-          scene.add(screenBounce);
-          const goldSconceL = new THREE.PointLight('#f59e0b', 8, 12);
-          goldSconceL.position.set(-5.8, 3.2, 3.0);
-          scene.add(goldSconceL);
-          const goldSconceR = new THREE.PointLight('#f59e0b', 8, 12);
-          goldSconceR.position.set(5.8, 3.2, 3.0);
-          scene.add(goldSconceR);
+          // Procedural high-craft theater textures
+          const makeCarpetTex = () => {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d')!;
+            ctx.fillStyle = isConcertMode ? '#1c1224' : '#260a14';
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.strokeStyle = isConcertMode ? 'rgba(251,191,36,0.16)' : 'rgba(245,158,11,0.14)';
+            ctx.lineWidth = 2;
+            for (let y = 0; y < 256; y += 32) {
+              for (let x = 0; x < 256; x += 32) {
+                ctx.beginPath();
+                ctx.moveTo(x + 16, y + 3);
+                ctx.lineTo(x + 29, y + 16);
+                ctx.lineTo(x + 16, y + 29);
+                ctx.lineTo(x + 3, y + 16);
+                ctx.closePath();
+                ctx.stroke();
+              }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(9, 12);
+            return tex;
+          };
 
-          const wallMat = new THREE.MeshStandardMaterial({ color: '#14111d', roughness: 0.9 });
-          const floor = new THREE.Mesh(
-            new THREE.PlaneGeometry(16, 22),
-            new THREE.MeshStandardMaterial({ color: '#160d14', roughness: 0.92 }),
-          );
+          const makeWoodWallTex = () => {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d')!;
+            ctx.fillStyle = '#18111c';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let x = 0; x < 256; x += 16) {
+              ctx.fillStyle = x % 32 === 0 ? '#2b1b17' : '#221512';
+              ctx.fillRect(x + 2, 0, 11, 256);
+              ctx.fillStyle = 'rgba(255,210,160,0.04)';
+              ctx.fillRect(x + 3, 0, 2, 256);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(10, 2);
+            return tex;
+          };
+
+          const makeCurtainTex = () => {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d')!;
+            for (let x = 0; x < 256; x++) {
+              const fold = 0.5 + 0.5 * Math.sin((x / 256) * Math.PI * 12);
+              const r = Math.round((isConcertMode ? 65 : 108) + fold * 48);
+              const g = Math.round((isConcertMode ? 22 : 12) + fold * 14);
+              const b = Math.round((isConcertMode ? 96 : 24) + fold * 22);
+              ctx.fillStyle = `rgb(${r},${g},${b})`;
+              ctx.fillRect(x, 0, 1, 256);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+          };
+
+          const makeFabricTex = () => {
+            const c = document.createElement('canvas');
+            c.width = 128;
+            c.height = 128;
+            const ctx = c.getContext('2d')!;
+            ctx.fillStyle = '#1d273b';
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = 'rgba(255,255,255,0.035)';
+            for (let y = 0; y < 128; y += 4) {
+              for (let x = (y % 8 === 0 ? 0 : 2); x < 128; x += 4) {
+                ctx.fillRect(x, y, 2, 2);
+              }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 6);
+            return tex;
+          };
+
+          const makeBeamAlphaTex = () => {
+            const c = document.createElement('canvas');
+            c.width = 64;
+            c.height = 256;
+            const ctx = c.getContext('2d')!;
+            const grad = ctx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+            grad.addColorStop(0.18, 'rgba(255,255,255,0.28)');
+            grad.addColorStop(0.65, 'rgba(255,255,255,0.55)');
+            grad.addColorStop(0.92, 'rgba(255,255,255,0.92)');
+            grad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 64, 256);
+            return new THREE.CanvasTexture(c);
+          };
+
+          // Cinema lighting rig
+          scene.add(new THREE.HemisphereLight('#3b2d54', '#160b12', 0.9));
+          const screenBounce = new THREE.PointLight(isConcertMode ? '#fbbf24' : '#7dd3fc', 22, 26);
+          screenBounce.position.set(0, 3.2, -4.2);
+          scene.add(screenBounce);
+          for (const zS of [-1.5, 3.0, 7.5]) {
+            const sL = new THREE.PointLight('#f59e0b', 5.5, 11);
+            sL.position.set(-6.0, 3.5, zS);
+            scene.add(sL);
+            const sR = new THREE.PointLight('#f59e0b', 5.5, 11);
+            sR.position.set(6.0, 3.5, zS);
+            scene.add(sR);
+          }
+
+          const carpetMat = new THREE.MeshStandardMaterial({ map: makeCarpetTex(), roughness: 0.92 });
+          const woodWallMat = new THREE.MeshStandardMaterial({ map: makeWoodWallTex(), roughness: 0.78 });
+          const darkWallMat = new THREE.MeshStandardMaterial({ color: '#110e19', roughness: 0.9 });
+          const brassMat = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.72, roughness: 0.28 });
+          const curtainMat = new THREE.MeshStandardMaterial({ map: makeCurtainTex(), roughness: 0.85 });
+
+          // Main floor + raised front stage apron
+          const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 22), carpetMat);
           floor.rotation.x = -Math.PI / 2;
           floor.position.set(0, 0, 2.5);
           scene.add(floor);
 
-          const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8, 22), wallMat);
-          leftWall.position.set(-6.6, 3.5, 2.5);
+          const stageApron = new THREE.Mesh(
+            new THREE.BoxGeometry(12.8, 0.55, 2.6),
+            new THREE.MeshStandardMaterial({
+              color: isConcertMode ? '#4a2e1b' : '#231018',
+              roughness: isConcertMode ? 0.45 : 0.8,
+            }),
+          );
+          stageApron.position.set(0, 0.275, -4.6);
+          scene.add(stageApron);
+
+          // Stage footlights along the front edge
+          const footLightMat = new THREE.MeshBasicMaterial({ color: isConcertMode ? '#fde047' : '#fcd34d' });
+          for (let fx = -4.8; fx <= 4.8; fx += 1.2) {
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), footLightMat);
+            bulb.position.set(fx, 0.58, -3.4);
+            scene.add(bulb);
+          }
+
+          // Acoustic wood-slat side walls + decorative brass columns & wall sconces
+          const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8.2, 22), woodWallMat);
+          leftWall.position.set(-6.7, 3.9, 2.5);
           scene.add(leftWall);
-          const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8, 22), wallMat);
-          rightWall.position.set(6.6, 3.5, 2.5);
+          const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8.2, 22), woodWallMat);
+          rightWall.position.set(6.7, 3.9, 2.5);
           scene.add(rightWall);
 
-          // Ceiling + Rear Projection Booth Wall + Glowing Projector Lens + Volumetric Light Beam
+          const sconceGlowMat = new THREE.MeshStandardMaterial({
+            color: '#fef3c7',
+            emissive: '#f59e0b',
+            emissiveIntensity: 1.5,
+          });
+          for (let r = 0; r < 5; r++) {
+            const zPos = -2.2 + r * 2.8;
+            for (const side of [-1, 1]) {
+              const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.28, 7.6, 0.34), darkWallMat);
+              pilaster.position.set(side * 6.45, 3.8, zPos);
+              scene.add(pilaster);
+              const brassCap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.38), brassMat);
+              brassCap.position.set(side * 6.42, 4.35, zPos);
+              scene.add(brassCap);
+              const sconceShade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.08, 0.42, 12), sconceGlowMat);
+              sconceShade.position.set(side * 6.26, 3.65, zPos);
+              scene.add(sconceShade);
+            }
+          }
+
+          // Coffered Ceiling + Starlight Fiber-Optics + Golden Cove Trim
           const ceiling = new THREE.Mesh(
             new THREE.PlaneGeometry(14, 22),
-            new THREE.MeshStandardMaterial({ color: '#0e0b16', roughness: 0.92 }),
+            new THREE.MeshStandardMaterial({ color: '#0c0914', roughness: 0.94 }),
           );
           ceiling.rotation.x = Math.PI / 2;
-          ceiling.position.set(0, 7.5, 2.5);
+          ceiling.position.set(0, 7.6, 2.5);
           scene.add(ceiling);
 
-          const backWall = new THREE.Mesh(new THREE.BoxGeometry(14, 8, 0.4), wallMat);
-          backWall.position.set(0, 3.5, 11.6);
+          for (let cz = -3.0; cz <= 9.0; cz += 3.0) {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.22, 0.28), darkWallMat);
+            beam.position.set(0, 7.48, cz);
+            scene.add(beam);
+          }
+          // Subtle recessed warm cove strips along left/right ceiling edges
+          const coveMat = new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.55 });
+          for (const side of [-1, 1]) {
+            const cove = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 17), coveMat);
+            cove.position.set(side * 6.25, 7.38, 2.5);
+            scene.add(cove);
+          }
+
+          // Twinkling ceiling starlight dots
+          const starCount = 110;
+          const starPos = new Float32Array(starCount * 3);
+          for (let i = 0; i < starCount; i++) {
+            starPos[i * 3] = (Math.random() - 0.5) * 12.0;
+            starPos[i * 3 + 1] = 7.42;
+            starPos[i * 3 + 2] = -4.0 + Math.random() * 14.0;
+          }
+          const starGeo = new THREE.BufferGeometry();
+          starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+          scene.add(
+            new THREE.Points(
+              starGeo,
+              new THREE.PointsMaterial({ color: '#fef9c3', size: 0.08, transparent: true, opacity: 0.72 }),
+            ),
+          );
+
+          // Rear Projection Booth Wall + Glass Window + Projector Lens + Feathered Volumetric Beam
+          const backWall = new THREE.Mesh(new THREE.BoxGeometry(14, 8.2, 0.4), darkWallMat);
+          backWall.position.set(0, 3.9, 11.6);
           scene.add(backWall);
 
-          const boothWindow = new THREE.Mesh(
-            new THREE.BoxGeometry(2.2, 0.9, 0.2),
-            new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.6, roughness: 0.3 }),
+          const boothFrame = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.15, 0.22), brassMat);
+          boothFrame.position.set(0, 6.25, 11.36);
+          scene.add(boothFrame);
+          const boothGlass = new THREE.Mesh(
+            new THREE.BoxGeometry(2.55, 0.92, 0.26),
+            new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.8, roughness: 0.18 }),
           );
-          boothWindow.position.set(0, 6.2, 11.35);
-          scene.add(boothWindow);
+          boothGlass.position.set(0, 6.25, 11.35);
+          scene.add(boothGlass);
 
           const lensColor = isConcertMode ? '#fde047' : '#bae6fd';
           const projectorLens = new THREE.Mesh(
-            new THREE.SphereGeometry(0.24, 16, 16),
+            new THREE.SphereGeometry(0.22, 18, 18),
             new THREE.MeshBasicMaterial({ color: '#ffffff' }),
           );
-          projectorLens.position.set(0, 6.15, 11.15);
+          projectorLens.position.set(0, 6.2, 11.15);
           scene.add(projectorLens);
+          const lensHalo = new THREE.Mesh(
+            new THREE.SphereGeometry(0.45, 16, 16),
+            new THREE.MeshBasicMaterial({
+              color: lensColor,
+              transparent: true,
+              opacity: 0.38,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            }),
+          );
+          lensHalo.position.set(0, 6.2, 11.12);
+          scene.add(lensHalo);
 
-          const projectorLight = new THREE.PointLight(lensColor, 16, 18);
-          projectorLight.position.set(0, 6.1, 10.6);
+          const projectorLight = new THREE.PointLight(lensColor, 18, 20);
+          projectorLight.position.set(0, 6.15, 10.6);
           scene.add(projectorLight);
 
-          // Volumetric 3D Projector Light Beam Cone stretching from rear booth to front screen!
-          const beamStart = new THREE.Vector3(0, 6.15, 11.1);
+          // Soft-feathered Volumetric 3D Projector Light Beam Cone
+          const beamAlphaTex = makeBeamAlphaTex();
+          const beamStart = new THREE.Vector3(0, 6.2, 11.1);
           const beamEnd = new THREE.Vector3(0, 3.1, -5.5);
           const beamVec = beamEnd.clone().sub(beamStart);
           const beamLen = beamVec.length();
           const beamMid = beamStart.clone().add(beamEnd).multiplyScalar(0.5);
-          const beamUp = new THREE.Vector3(0, 1, 0);
-          const beamQuat = new THREE.Quaternion().setFromUnitVectors(beamUp, beamVec.clone().normalize());
+          const beamQuat = new THREE.Quaternion().setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            beamVec.clone().normalize(),
+          );
 
           const outerBeamMat = new THREE.MeshBasicMaterial({
             color: isConcertMode ? '#fbbf24' : '#7dd3fc',
+            alphaMap: beamAlphaTex,
             transparent: true,
-            opacity: 0.14,
+            opacity: 0.065,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             side: THREE.DoubleSide,
           });
           const outerBeam = new THREE.Mesh(
-            new THREE.CylinderGeometry(4.4, 0.22, beamLen, 32, 1, true),
+            new THREE.CylinderGeometry(3.8, 0.2, beamLen, 36, 1, true),
             outerBeamMat,
           );
           outerBeam.position.copy(beamMid);
@@ -221,31 +413,47 @@ export const QuestCinemaPage: React.FC = () => {
           scene.add(outerBeam);
 
           const innerBeamMat = new THREE.MeshBasicMaterial({
-            color: '#e0f2fe',
+            color: '#f0f9ff',
+            alphaMap: beamAlphaTex,
             transparent: true,
-            opacity: 0.18,
+            opacity: 0.085,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             side: THREE.DoubleSide,
           });
           const innerBeam = new THREE.Mesh(
-            new THREE.CylinderGeometry(2.2, 0.12, beamLen, 24, 1, true),
+            new THREE.CylinderGeometry(1.8, 0.1, beamLen, 28, 1, true),
             innerBeamMat,
           );
           innerBeam.position.copy(beamMid);
           innerBeam.quaternion.copy(beamQuat);
           scene.add(innerBeam);
 
+          // Soft circular bokeh texture for dust motes (no square pixels!)
+          const makeSoftDotTex = () => {
+            const c = document.createElement('canvas');
+            c.width = 32;
+            c.height = 32;
+            const ctx = c.getContext('2d')!;
+            const g = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.45, 'rgba(255,255,255,0.5)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 32, 32);
+            return new THREE.CanvasTexture(c);
+          };
+
           // Floating illuminated dust motes drifting inside the projector beam
-          const dustCount = 90;
+          const dustCount = 110;
           const dustPositions = new Float32Array(dustCount * 3);
           for (let i = 0; i < dustCount; i++) {
             const t = Math.random();
-            const rad = (0.2 + t * 3.2) * Math.sqrt(Math.random());
+            const rad = (0.18 + t * 2.9) * Math.sqrt(Math.random());
             const ang = Math.random() * Math.PI * 2;
             const p = beamStart.clone().lerp(beamEnd, t);
             dustPositions[i * 3] = p.x + Math.cos(ang) * rad;
-            dustPositions[i * 3 + 1] = p.y + Math.sin(ang) * rad * 0.65;
+            dustPositions[i * 3 + 1] = p.y + Math.sin(ang) * rad * 0.62;
             dustPositions[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.8;
           }
           const dustGeo = new THREE.BufferGeometry();
@@ -253,132 +461,245 @@ export const QuestCinemaPage: React.FC = () => {
           const dustPoints = new THREE.Points(
             dustGeo,
             new THREE.PointsMaterial({
-              color: '#e0f2fe',
-              size: 0.09,
+              color: isConcertMode ? '#fef08a' : '#e0f2fe',
+              map: makeSoftDotTex(),
+              size: 0.14,
               transparent: true,
-              opacity: 0.65,
+              opacity: 0.6,
               blending: THREE.AdditiveBlending,
               depthWrite: false,
             }),
           );
           scene.add(dustPoints);
 
-          const stripMat = new THREE.MeshStandardMaterial({
-            color: '#f59e0b',
-            emissive: '#d97706',
-            emissiveIntensity: 0.7,
-          });
-          for (let r = 0; r < 5; r++) {
-            const zPos = -2 + r * 2.8;
-            const sL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.14), stripMat);
-            sL.position.set(-6.35, 2.8, zPos);
-            scene.add(sL);
-            const sR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.14), stripMat);
-            sR.position.set(6.35, 2.8, zPos);
-            scene.add(sR);
+          // Ornate Proscenium Arch + Pleated Velvet Curtains + Top Valance
+          const leftCurtain = new THREE.Mesh(new THREE.BoxGeometry(1.65, 6.8, 0.72), curtainMat);
+          leftCurtain.position.set(-5.72, 3.4, -5.42);
+          scene.add(leftCurtain);
+          const rightCurtain = new THREE.Mesh(new THREE.BoxGeometry(1.65, 6.8, 0.72), curtainMat);
+          rightCurtain.position.set(5.72, 3.4, -5.42);
+          scene.add(rightCurtain);
+          const topValance = new THREE.Mesh(new THREE.BoxGeometry(13.0, 1.05, 0.82), curtainMat);
+          topValance.position.set(0, 6.45, -5.32);
+          scene.add(topValance);
+          const valanceGoldTrim = new THREE.Mesh(new THREE.BoxGeometry(13.0, 0.09, 0.86), brassMat);
+          valanceGoldTrim.position.set(0, 5.93, -5.32);
+          scene.add(valanceGoldTrim);
+
+          // Concert Hall Extra Stage Props (Golden Organ Pipes & Grand Piano Silhouette)
+          if (isConcertMode) {
+            const pipeHeights = [3.6, 4.2, 4.8, 5.2, 4.6];
+            for (const side of [-1, 1]) {
+              pipeHeights.forEach((ph, idx) => {
+                const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, ph, 14), brassMat);
+                pipe.position.set(side * (5.1 + idx * 0.28), 0.6 + ph * 0.5, -4.85);
+                scene.add(pipe);
+              });
+            }
+            // Sleek Grand Piano on stage right apron
+            const pianoMat = new THREE.MeshStandardMaterial({ color: '#0b0a10', metalness: 0.4, roughness: 0.18 });
+            const pianoBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 1.0), pianoMat);
+            pianoBody.position.set(-3.2, 1.12, -4.1);
+            pianoBody.rotation.y = 0.28;
+            scene.add(pianoBody);
+            const pianoKeys = new THREE.Mesh(
+              new THREE.BoxGeometry(1.2, 0.06, 0.22),
+              new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.3 }),
+            );
+            pianoKeys.position.set(-3.12, 1.06, -3.55);
+            pianoKeys.rotation.y = 0.28;
+            scene.add(pianoKeys);
           }
 
-          const curtainMat = new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.85 });
-          const leftCurtain = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.2, 0.6), curtainMat);
-          leftCurtain.position.set(-5.7, 3.1, -5.5);
-          scene.add(leftCurtain);
-          const rightCurtain = new THREE.Mesh(new THREE.BoxGeometry(1.4, 6.2, 0.6), curtainMat);
-          rightCurtain.position.set(5.7, 3.1, -5.5);
-          scene.add(rightCurtain);
-
+          // Front Wall Screen Plane + Ornate Gold Frame (fixed in 3D world space!)
+          const screenW = 9.6;
+          const screenH = 5.4;
+          const screenCenter = new THREE.Vector3(0, 3.05, -5.58);
           const screenAnchor = new THREE.Mesh(
-            new THREE.PlaneGeometry(9.6, 5.4),
+            new THREE.PlaneGeometry(screenW, screenH),
             new THREE.MeshBasicMaterial({ color: '#030712' }),
           );
-          screenAnchor.position.set(0, 3.0, -5.6);
+          screenAnchor.position.copy(screenCenter);
           scene.add(screenAnchor);
 
           const goldFrame = new THREE.Mesh(
-            new THREE.BoxGeometry(10.0, 5.8, 0.18),
-            new THREE.MeshStandardMaterial({ color: '#b45309', metalness: 0.55, roughness: 0.35 }),
+            new THREE.BoxGeometry(screenW + 0.42, screenH + 0.42, 0.22),
+            brassMat,
           );
-          goldFrame.position.set(0, 3.0, -5.72);
+          goldFrame.position.set(0, 3.05, -5.72);
           scene.add(goldFrame);
 
-          const velvetMat = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.78 });
-          const activeSeatMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.55 });
-          const armMat = new THREE.MeshStandardMaterial({ color: '#1e1b24', roughness: 0.6 });
+          // Plush Tiered Velvet Cinema Seats + Glowing Aisle Step LEDs
+          const velvetMat = new THREE.MeshStandardMaterial({
+            color: isConcertMode ? '#581c87' : '#881337',
+            roughness: 0.82,
+          });
+          const activeSeatMat = new THREE.MeshStandardMaterial({
+            color: isConcertMode ? '#7e22ce' : '#9f1239',
+            roughness: 0.72,
+          });
+          const leatherArmMat = new THREE.MeshStandardMaterial({ color: '#1b1622', roughness: 0.5 });
+          const stepLedMat = new THREE.MeshBasicMaterial({ color: '#fbbf24' });
 
           for (let i = 0; i < 20; i++) {
             const sc = getSeatCoords(i);
             if (sc.col === 2) {
               const tier = new THREE.Mesh(
-                new THREE.BoxGeometry(11.6, sc.y + 0.1, 2.0),
-                new THREE.MeshStandardMaterial({ color: '#1b1420', roughness: 0.9 }),
+                new THREE.BoxGeometry(12.2, sc.y + 0.12, 2.08),
+                carpetMat,
               );
-              tier.position.set(0, (sc.y + 0.1) * 0.5, sc.z);
+              tier.position.set(0, (sc.y + 0.12) * 0.5, sc.z);
               scene.add(tier);
+              // Glowing amber aisle step strips on left & right walkways
+              for (const side of [-1, 1]) {
+                const stepLed = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.04, 0.06), stepLedMat);
+                stepLed.position.set(side * 5.2, sc.y + 0.13, sc.z - 1.02);
+                scene.add(stepLed);
+              }
             }
             const chair = new THREE.Group();
             const mat = i === selectedSeat ? activeSeatMat : velvetMat;
-            const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.28, 0.95), mat);
-            cushion.position.set(0, 0.35, 0);
-            const backrest = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.05, 0.24), mat);
-            backrest.position.set(0, 0.85, 0.38);
-            const armL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.9), armMat);
-            armL.position.set(-0.56, 0.52, 0.02);
-            const armR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.9), armMat);
-            armR.position.set(0.56, 0.52, 0.02);
-            chair.add(cushion, backrest, armL, armR);
+            // Sculpted seat cushion
+            const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.24, 0.88), mat);
+            cushion.position.set(0, 0.34, -0.02);
+            const cushionLip = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.06, 12), mat);
+            cushionLip.rotation.z = Math.PI / 2;
+            cushionLip.position.set(0, 0.34, -0.45);
+            // Tall quilted backrest + gold headrest trim
+            const backrest = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.12, 0.22), mat);
+            backrest.position.set(0, 0.92, 0.38);
+            const headrestRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.06, 12), mat);
+            headrestRoll.rotation.z = Math.PI / 2;
+            headrestRoll.position.set(0, 1.48, 0.38);
+            const goldPiping = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.04, 0.24), brassMat);
+            goldPiping.position.set(0, 1.24, 0.38);
+            // Padded armrests + cupholder ring
+            const armL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.88), leatherArmMat);
+            armL.position.set(-0.56, 0.52, -0.02);
+            const armR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.88), leatherArmMat);
+            armR.position.set(0.56, 0.52, -0.02);
+            const cupRing = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 16), brassMat);
+            cupRing.rotation.x = Math.PI / 2;
+            cupRing.position.set(0.56, 0.75, -0.34);
+
+            chair.add(cushion, cushionLip, backrest, headrestRoll, goldPiping, armL, armR, cupRing);
             chair.position.set(sc.x, sc.y, sc.z);
             scene.add(chair);
           }
 
-          // First-Person Seated Hero Knees, Thighs, Lap & Boots (visible when looking down!)
+          // Natural, Anatomically Proportioned Seated First-Person Legs, Knees & Cozy Popcorn Cup
           const bodyGroup = new THREE.Group();
-          const trouserMat = new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.72 });
-          const kneePadMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.5, metalness: 0.25 });
-          const tunicLapMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.68 });
-          const bootMat = new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.75 });
-          const gloveMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.6 });
+          const trouserMat = new THREE.MeshStandardMaterial({
+            map: makeFabricTex(),
+            color: '#25324a',
+            roughness: 0.9,
+            metalness: 0.0,
+          });
+          const coatLapMat = new THREE.MeshStandardMaterial({
+            color: '#171c28',
+            roughness: 0.86,
+            metalness: 0.0,
+          });
+          const shoeMat = new THREE.MeshStandardMaterial({
+            color: '#2a1810',
+            roughness: 0.58,
+            metalness: 0.1,
+          });
 
-          // Tunic lap & gold belt buckle
-          const lapMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.34), tunicLapMat);
-          lapMesh.position.set(0, 0.53, -0.06);
-          bodyGroup.add(lapMesh);
+          // Seated hips / tailored coat lap resting cleanly on the cushion
+          const hipBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.24, 10, 16), coatLapMat);
+          hipBase.rotation.z = Math.PI / 2;
+          hipBase.scale.set(0.75, 1.0, 0.9);
+          hipBase.position.set(0, 0.48, -0.02);
+          bodyGroup.add(hipBase);
 
           for (const side of [-1, 1]) {
-            const xOff = side * 0.18;
-            // Thigh extending forward along seat cushion
-            const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.56, 14), trouserMat);
-            thigh.rotation.x = Math.PI / 2 - 0.14;
-            thigh.position.set(xOff, 0.52, -0.34);
+            const xHip = side * 0.145;
+            const xKnee = side * 0.185;
+            const xFoot = side * 0.175;
+
+            // Smooth continuous thigh (CapsuleGeometry resting naturally on velvet seat cushion)
+            const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.38, 12, 18), trouserMat);
+            thigh.rotation.x = Math.PI / 2 - 0.08;
+            thigh.rotation.z = -side * 0.08;
+            thigh.position.set((xHip + xKnee) * 0.5, 0.49, -0.29);
             bodyGroup.add(thigh);
 
-            // Rounded Knee clearly visible when pitching view downward
-            const knee = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 14), kneePadMat);
-            knee.position.set(xOff, 0.49, -0.61);
+            // Soft fabric knee bend (exact same matte trouser fabric — NO shiny metallic ball!)
+            const knee = new THREE.Mesh(new THREE.SphereGeometry(0.102, 16, 14), trouserMat);
+            knee.scale.set(0.96, 0.92, 1.04);
+            knee.position.set(xKnee, 0.46, -0.55);
             bodyGroup.add(knee);
 
-            // Lower Shin descending toward floor
-            const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.44, 12), trouserMat);
-            shin.rotation.x = 0.12;
-            shin.position.set(xOff, 0.27, -0.64);
+            // Lower shin angling smoothly down toward floor
+            const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.34, 10, 16), trouserMat);
+            shin.rotation.x = 0.08;
+            shin.position.set((xKnee + xFoot) * 0.5, 0.25, -0.58);
             bodyGroup.add(shin);
 
-            // Leather Boot resting on theater floor
-            const boot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.28), bootMat);
-            boot.position.set(xOff, 0.07, -0.72);
-            bodyGroup.add(boot);
-
-            // Gloved hand resting calmly on thigh/knee
-            const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), gloveMat);
-            hand.position.set(xOff * 1.15, 0.60, -0.44);
-            bodyGroup.add(hand);
+            // Tailored dark leather loafer resting flat on carpet
+            const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.14, 8, 12), shoeMat);
+            shoe.rotation.x = Math.PI / 2;
+            shoe.scale.set(0.95, 1.0, 0.68);
+            shoe.position.set(xFoot, 0.065, -0.66);
+            bodyGroup.add(shoe);
           }
 
-          // Subtle warm seat-aisle light illuminating the user's seated knees
-          const kneeLight = new THREE.PointLight('#fbbf24', 2.4, 3.2);
-          kneeLight.position.set(0, 0.85, -0.55);
+          // Cozy Cinema Popcorn Cup sitting in the right armrest cupholder!
+          const cupMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.6 });
+          const popcornCup = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.046, 0.16, 14), cupMat);
+          popcornCup.position.set(0.56, 0.82, -0.34);
+          bodyGroup.add(popcornCup);
+          const popcornMat = new THREE.MeshStandardMaterial({ color: '#fef08a', roughness: 0.9 });
+          for (const [px, py, pz] of [[0, 0.09, 0], [-0.025, 0.085, 0.02], [0.025, 0.085, -0.015], [0.01, 0.095, 0.022]]) {
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), popcornMat);
+            puff.position.set(0.56 + px, 0.82 + py, -0.34 + pz);
+            bodyGroup.add(puff);
+          }
+
+          // Soft warm seat-aisle bounce light so knees & armrests look warm and dimensional when looking down
+          const kneeLight = new THREE.PointLight('#fbbf24', 1.9, 2.8);
+          kneeLight.position.set(0, 0.95, -0.45);
           bodyGroup.add(kneeLight);
 
           bodyGroup.position.set(seatPos.x, seatPos.y, seatPos.z);
           scene.add(bodyGroup);
+
+          // Exact 4-corner 3D-to-2D planar homography so HTML screen stays 100% locked onto front wall in 3D space!
+          const screenWorldCorners = [
+            new THREE.Vector3(-screenW / 2, screenCenter.y + screenH / 2, screenCenter.z + 0.02), // TL
+            new THREE.Vector3(screenW / 2, screenCenter.y + screenH / 2, screenCenter.z + 0.02),  // TR
+            new THREE.Vector3(-screenW / 2, screenCenter.y - screenH / 2, screenCenter.z + 0.02), // BL
+            new THREE.Vector3(screenW / 2, screenCenter.y - screenH / 2, screenCenter.z + 0.02),  // BR
+          ];
+          const LOGICAL_W = 960;
+          const LOGICAL_H = 540;
+
+          const solveHomographyMatrix3d = (
+            x0: number, y0: number,
+            x1: number, y1: number,
+            x2: number, y2: number,
+            x3: number, y3: number,
+          ): string => {
+            // Map unit square (0,0)->(x0,y0), (1,0)->(x1,y1), (0,1)->(x2,y2), (1,1)->(x3,y3)
+            const dx1 = x1 - x3;
+            const dx2 = x2 - x3;
+            const dx3 = x0 - x1 + x3 - x2;
+            const dy1 = y1 - y3;
+            const dy2 = y2 - y3;
+            const dy3 = y0 - y1 + y3 - y2;
+            const det = dx1 * dy2 - dx2 * dy1;
+            if (Math.abs(det) < 1e-6) return 'translate(-9999px, -9999px)';
+            const g = (dx3 * dy2 - dx2 * dy3) / det;
+            const h = (dx1 * dy3 - dx3 * dy1) / det;
+            const a = (x1 - x0 + g * x1) / LOGICAL_W;
+            const b = (y1 - y0 + g * y1) / LOGICAL_W;
+            const c = g / LOGICAL_W;
+            const d = (x2 - x0 + h * x2) / LOGICAL_H;
+            const e = (y2 - y0 + h * y2) / LOGICAL_H;
+            const f = h / LOGICAL_H;
+            return `matrix3d(${a.toFixed(6)},${b.toFixed(6)},0,${c.toFixed(8)},${d.toFixed(6)},${e.toFixed(6)},0,${f.toFixed(8)},0,0,1,0,${x0.toFixed(2)},${y0.toFixed(2)},0,1)`;
+          };
 
           onResize = () => {
             if (!renderer || !container) return;
@@ -390,7 +711,7 @@ export const QuestCinemaPage: React.FC = () => {
           };
           window.addEventListener('resize', onResize);
 
-          const baseLookTarget = new THREE.Vector3(0, 2.95, -5.6);
+          const baseLookTarget = new THREE.Vector3(0, 3.05, -5.58);
           const defaultDir = baseLookTarget.clone().sub(camera.position).normalize();
           const baseYaw = Math.atan2(defaultDir.x, -defaultDir.z);
           const basePitch = Math.asin(Math.max(-0.9, Math.min(0.9, defaultDir.y)));
@@ -398,15 +719,15 @@ export const QuestCinemaPage: React.FC = () => {
           const renderLoop = () => {
             if (cancelled || !renderer) return;
             const curYawRad = baseYaw + (yawRef.current * Math.PI) / 180;
-            const curPitchRad = Math.max(-1.05, Math.min(0.95, basePitch + (pitchRef.current * Math.PI) / 180));
+            const curPitchRad = Math.max(-1.08, Math.min(0.95, basePitch + (pitchRef.current * Math.PI) / 180));
 
             // Gentle projector beam flicker & floating dust motion
             const tSec = performance.now() * 0.001;
-            outerBeamMat.opacity = 0.12 + 0.035 * Math.sin(tSec * 4.3);
-            innerBeamMat.opacity = 0.16 + 0.04 * Math.cos(tSec * 5.7);
-            dustPoints.rotation.z = Math.sin(tSec * 0.25) * 0.04;
+            outerBeamMat.opacity = 0.06 + 0.015 * Math.sin(tSec * 4.3);
+            innerBeamMat.opacity = 0.08 + 0.02 * Math.cos(tSec * 5.7);
+            dustPoints.rotation.z = Math.sin(tSec * 0.25) * 0.035;
 
-            camera.fov = Math.max(26, Math.min(78, 58 / zoomRef.current));
+            camera.fov = Math.max(26, Math.min(78, 56 / zoomRef.current));
             camera.updateProjectionMatrix();
 
             const lx = Math.sin(curYawRad) * Math.cos(curPitchRad);
@@ -419,18 +740,29 @@ export const QuestCinemaPage: React.FC = () => {
             );
             camera.updateMatrixWorld();
 
-            const proj = screenAnchor.position.clone().project(camera);
-            const xPct = (proj.x * 0.5 + 0.5) * 100;
-            const yPct = (-proj.y * 0.5 + 0.5) * 100;
-            const distScale = Math.max(0.68, Math.min(1.85, (10.5 / (seatPos.z + 5.6)) * zoomRef.current));
-
-            // Keep the screen strictly flat/unrotated (no rotY/rotX tilt when looking left/right!)
-            setScreenScreenPos({
-              xPct,
-              yPct,
-              scale: distScale,
-              visible: proj.z < 1 && yPct > -35 && yPct < 135 && xPct > -45 && xPct < 145,
-            });
+            // Project all 4 world corners of the front theater wall screen to exact viewport pixels
+            const el = screenElRef.current;
+            if (el) {
+              const cw = container.clientWidth || 800;
+              const ch = container.clientHeight || 480;
+              const pts = screenWorldCorners.map((v) => v.clone().project(camera));
+              const allInFront = pts.every((p) => p.z < 1.0);
+              if (allInFront) {
+                const px = pts.map((p) => (p.x * 0.5 + 0.5) * cw);
+                const py = pts.map((p) => (-p.y * 0.5 + 0.5) * ch);
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+                el.style.transform = solveHomographyMatrix3d(
+                  px[0], py[0],
+                  px[1], py[1],
+                  px[2], py[2],
+                  px[3], py[3],
+                );
+              } else {
+                el.style.opacity = '0';
+                el.style.pointerEvents = 'none';
+              }
+            }
 
             renderer.render(scene, camera);
             rafId = requestAnimationFrame(renderLoop);
@@ -694,19 +1026,18 @@ export const QuestCinemaPage: React.FC = () => {
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#170b14] via-[#0c0912] to-[#050408]" />
           )}
 
-          {/* Fixed-Orientation Screen (NO rotation when looking left/right!) */}
-          {screenScreenPos.visible && (
-            <div
-              data-testid="cinema-fixed-screen"
-              className="pointer-events-none absolute z-10 flex items-center justify-center"
-              style={{
-                left: `${screenScreenPos.xPct}%`,
-                top: `${screenScreenPos.yPct}%`,
-                transform: `translate(-50%, -50%) scale(${screenScreenPos.scale})`,
-                width: 'min(82vw, 720px)',
-                aspectRatio: '16 / 9',
-              }}
-            >
+          {/* 3D Wall-Locked Screen via exact 4-corner matrix3d homography (stays glued to front wall!) */}
+          <div
+            ref={screenElRef}
+            data-testid="cinema-fixed-screen"
+            className="pointer-events-auto absolute left-0 top-0 z-10 overflow-hidden will-change-transform"
+            style={{
+              width: '960px',
+              height: '540px',
+              transformOrigin: '0 0',
+              opacity: 0,
+            }}
+          >
               {isConcertMode ? (
                 <div
                   data-testid="concert-stage-screen"
@@ -805,7 +1136,9 @@ export const QuestCinemaPage: React.FC = () => {
                             }`}
                           >
                             <span className="truncate">{isKo ? tr.titleKo : tr.titleEn}</span>
-                            <span className="ml-2 shrink-0 text-[10px] text-amber-300">{tr.durationLabel}</span>
+                            <span className="ml-2 shrink-0 text-[10px] text-amber-300">
+                              {`${Math.floor(tr.durationSec / 60)}:${String(tr.durationSec % 60).padStart(2, '0')}`}
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -825,7 +1158,6 @@ export const QuestCinemaPage: React.FC = () => {
                 </div>
               )}
             </div>
-          )}
 
           {/* Bottom Camera Look / Zoom Controls (44px+ touch targets) */}
           <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 px-3">

@@ -118,6 +118,18 @@ const VENDOR_BUILDINGS = [
   'ch7_temple',
   'ch8_citadel',
   'ch8_portal',
+  'elwin_cinema',
+  'elwin_concert',
+  'elwin_arcade',
+  'elwin_library',
+  'elwin_tavern',
+  'elwin_smithy',
+  'elwin_bank',
+  'elwin_armory',
+  'elwin_altar',
+  'elwin_mailbox',
+  'elwin_ranking',
+  'elwin_tower',
 ];
 
 const VENDOR_PROPS = [

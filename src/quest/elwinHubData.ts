@@ -147,7 +147,7 @@ export function getElwinHubTileKind(x: number, y: number): ElwinHubTileKind {
 export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   {
     id: 'bank',
-    buildingKey: 'ch0_cottage',
+    buildingKey: 'elwin_bank',
     x: 6,
     y: 4,
     wTiles: 4.5,
@@ -168,7 +168,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'armory',
-    buildingKey: 'ch2_keep',
+    buildingKey: 'elwin_armory',
     x: 17,
     y: 3,
     wTiles: 5.5,
@@ -189,7 +189,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'altar',
-    buildingKey: 'ch1_shrine',
+    buildingKey: 'elwin_altar',
     x: 29,
     y: 4,
     wTiles: 4.5,
@@ -210,7 +210,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'shop',
-    buildingKey: 'ch1_smithy',
+    buildingKey: 'elwin_smithy',
     x: 5,
     y: 17,
     wTiles: 5.0,
@@ -231,7 +231,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'tavern',
-    buildingKey: 'ch1_inn',
+    buildingKey: 'elwin_tavern',
     x: 17,
     y: 18,
     wTiles: 6.0,
@@ -252,7 +252,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'infinite_tower',
-    buildingKey: 'ch2_tower',
+    buildingKey: 'elwin_tower',
     x: 30,
     y: 17,
     wTiles: 4.6,
@@ -273,7 +273,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'ranking_tower',
-    buildingKey: 'ch8_portal',
+    buildingKey: 'elwin_ranking',
     x: 31,
     y: 11,
     wTiles: 4.2,
@@ -294,7 +294,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'arcade',
-    buildingKey: 'ch1_inn',
+    buildingKey: 'elwin_arcade',
     x: 11,
     y: 11,
     wTiles: 4.5,
@@ -315,7 +315,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'mailbox',
-    buildingKey: 'ch0_cottage',
+    buildingKey: 'elwin_mailbox',
     x: 25,
     y: 11,
     wTiles: 3.2,
@@ -336,7 +336,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'library',
-    buildingKey: 'ch1_shrine',
+    buildingKey: 'elwin_library',
     x: 11,
     y: 4,
     wTiles: 4.5,
@@ -357,7 +357,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'cinema',
-    buildingKey: 'ch2_keep',
+    buildingKey: 'elwin_cinema',
     x: 23,
     y: 4,
     wTiles: 4.8,
@@ -378,7 +378,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'concert_hall',
-    buildingKey: 'ch3_hall',
+    buildingKey: 'elwin_concert',
     x: 5,
     y: 11,
     wTiles: 4.5,
@@ -400,32 +400,32 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
 ];
 
 export const ELWIN_HUB_DECOR_TREES: ElwinHubDecorProp[] = [
-  // Outer forest & snowy border pines
-  { key: 'snowy_pine1', x: 1, y: 1, scale: 1.2, kind: 'tree' },
+  // Authentic BrowserQuest lush green oak trees framing Elwin Village
+  { key: 'pine', x: 1, y: 1, scale: 1.2, kind: 'tree' },
   { key: 'pine', x: 4, y: 1, scale: 1.15, kind: 'tree' },
-  { key: 'birch', x: 12, y: 2, scale: 1.1, kind: 'tree' },
-  { key: 'snowy_pine2', x: 14, y: 3, scale: 1.15, kind: 'tree' },
-  { key: 'snowy_pine1', x: 24, y: 3, scale: 1.15, kind: 'tree' },
-  { key: 'birch', x: 26, y: 2, scale: 1.1, kind: 'tree' },
-  { key: 'snowy_pine2', x: 35, y: 2, scale: 1.2, kind: 'tree' },
+  { key: 'pine', x: 12, y: 2, scale: 1.1, kind: 'tree' },
+  { key: 'pine', x: 14, y: 3, scale: 1.15, kind: 'tree' },
+  { key: 'pine', x: 24, y: 3, scale: 1.15, kind: 'tree' },
+  { key: 'pine', x: 26, y: 2, scale: 1.1, kind: 'tree' },
+  { key: 'pine', x: 35, y: 2, scale: 1.2, kind: 'tree' },
   { key: 'pine', x: 37, y: 5, scale: 1.15, kind: 'tree' },
 
-  // Scenic western windmill overlooking the meadow terrace
-  { key: 'windmill', x: 2, y: 6, scale: 1.35, kind: 'windmill' },
+  // Authentic BrowserQuest stone village well overlooking the western meadow
+  { key: 'windmill', x: 2, y: 6, scale: 1.15, kind: 'windmill' },
 
-  // Pond & brookside willows / birches
-  { key: 'willow', x: 1, y: 11, scale: 1.2, kind: 'tree' },
-  { key: 'birch', x: 5, y: 12, scale: 1.05, kind: 'tree' },
-  { key: 'willow', x: 10, y: 18, scale: 1.15, kind: 'tree' },
+  // Pond & brookside authentic BrowserQuest oak trees
+  { key: 'pine', x: 1, y: 11, scale: 1.2, kind: 'tree' },
+  { key: 'pine', x: 5, y: 12, scale: 1.05, kind: 'tree' },
+  { key: 'pine', x: 10, y: 18, scale: 1.15, kind: 'tree' },
   { key: 'pine', x: 15, y: 20, scale: 1.05, kind: 'tree' },
 
-  // Southern & eastern woodland accents
-  { key: 'snowy_pine1', x: 1, y: 24, scale: 1.2, kind: 'tree' },
-  { key: 'birch', x: 4, y: 24, scale: 1.05, kind: 'tree' },
-  { key: 'snowy_pine2', x: 36, y: 12, scale: 1.1, kind: 'tree' },
+  // Southern & eastern woodland BrowserQuest oak trees
+  { key: 'pine', x: 1, y: 24, scale: 1.2, kind: 'tree' },
+  { key: 'pine', x: 4, y: 24, scale: 1.05, kind: 'tree' },
+  { key: 'pine', x: 36, y: 12, scale: 1.1, kind: 'tree' },
   { key: 'pine', x: 37, y: 17, scale: 1.15, kind: 'tree' },
-  { key: 'snowy_pine2', x: 37, y: 24, scale: 1.2, kind: 'tree' },
-  { key: 'birch', x: 26, y: 24, scale: 1.05, kind: 'tree' },
+  { key: 'pine', x: 37, y: 24, scale: 1.2, kind: 'tree' },
+  { key: 'pine', x: 26, y: 24, scale: 1.05, kind: 'tree' },
 
   // Warm village streetlamps lighting avenues, bridge & tavern entrance
   { key: 'street_lamp', x: 15, y: 12, scale: 0.9, kind: 'lamp' },
