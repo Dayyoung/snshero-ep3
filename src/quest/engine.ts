@@ -2216,18 +2216,18 @@ export class BrowserQuestEngine {
         now,
       );
       this.audio.play('npc-end');
-      if (
-        npc.isStageBoss &&
-        !this.pendingArenaRequest &&
-        !this.player.isDead &&
-        this.worldMode === 'field' &&
-        !this.stageCleared
-      ) {
-        this.lastArenaTriggerAt = now;
-        this.player.path = [];
-        this.player.targetId = null;
-        this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
-      }
+    }
+    if (
+      npc.isStageBoss &&
+      !this.pendingArenaRequest &&
+      !this.player.isDead &&
+      this.worldMode === 'field' &&
+      !this.stageCleared
+    ) {
+      this.lastArenaTriggerAt = now;
+      this.player.path = [];
+      this.player.targetId = null;
+      this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
     }
     this.emitHud();
   }
@@ -3337,57 +3337,72 @@ export class BrowserQuestEngine {
       cooldown = Math.max(240, Math.round(cooldown / (1 + boost)));
     }
 
-    if (
-      attacker.kind === 'player' &&
-      target.kind === 'mob' &&
-      target.isStageBoss &&
-      !this.pendingArenaRequest &&
-      !this.player.isDead &&
-      this.worldMode === 'field' &&
-      now >= this.fieldEncounterCooldownUntil
-    ) {
-      if (!this.storyNpcTalked && !this.stageCleared) {
-        if (!this.activeChoice) {
+    // Never allow field mobs/bosses to chip player HP while a dialogue popup or Tower transition is active
+    if (target.kind === 'player' && (this.activeChoice || this.pendingArenaRequest)) {
+      return;
+    }
+
+    // Bidirectional Stage Boss encounter (player -> boss OR boss -> player):
+    // Always transition into Tower Mode (or pre-battle boss dialogue) and NEVER kill the player on the open field!
+    const bossActor =
+      attacker.kind === 'player' && target.kind === 'mob' && target.isStageBoss
+        ? target
+        : attacker.kind === 'mob' && attacker.isStageBoss && target.kind === 'player'
+          ? attacker
+          : null;
+    if (bossActor && this.worldMode === 'field') {
+      if (
+        !this.pendingArenaRequest &&
+        !this.player.isDead &&
+        !this.stageCleared &&
+        now >= this.fieldEncounterCooldownUntil
+      ) {
+        if (!this.storyNpcTalked) {
+          if (!this.activeChoice) {
+            this.player.path = [];
+            this.player.targetId = null;
+            this.openNpcChoicePopup(bossActor, now);
+          }
+          return;
+        }
+        if (now - this.lastArenaTriggerAt > 1200) {
+          this.lastArenaTriggerAt = now;
           this.player.path = [];
           this.player.targetId = null;
-          this.openNpcChoicePopup(target, now);
+          this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
+          this.emitHud();
         }
-        return;
-      }
-      // Trigger Final Fantasy Whirlwind -> SNSHero 40-Episode Arena Battle on boss encounter!
-      if (now - this.lastArenaTriggerAt > 1200) {
-        this.lastArenaTriggerAt = now;
-        this.player.path = [];
-        this.player.targetId = null;
-        this.pendingArenaRequest = { mode: 'episode', episode: this.currentStageDef.episode };
-        this.emitHud();
       }
       return;
     }
 
-    if (
-      attacker.kind === 'player' &&
-      target.kind === 'mob' &&
-      (target.isRoamingMob || target.isFieldElite) &&
-      !this.pendingArenaRequest &&
-      !this.player.isDead &&
-      this.worldMode === 'field' &&
-      now >= this.fieldEncounterCooldownUntil
-    ) {
-      // Field monster / elite encounter -> Short Tower Skirmish Arena (20-30s)
-      if (now - this.lastArenaTriggerAt > 1200) {
+    // Bidirectional Field Roaming Mob / Elite encounter (player -> mob OR mob -> player):
+    // Transition into short Tower Skirmish instead of draining player HP on the open field!
+    const skirmishMob =
+      attacker.kind === 'player' && target.kind === 'mob' && (target.isRoamingMob || target.isFieldElite)
+        ? target
+        : attacker.kind === 'mob' && (attacker.isRoamingMob || attacker.isFieldElite) && target.kind === 'player'
+          ? attacker
+          : null;
+    if (skirmishMob && this.worldMode === 'field') {
+      if (
+        !this.pendingArenaRequest &&
+        !this.player.isDead &&
+        now >= this.fieldEncounterCooldownUntil &&
+        now - this.lastArenaTriggerAt > 1200
+      ) {
         this.lastArenaTriggerAt = now;
         this.player.path = [];
         this.player.targetId = null;
         this.pendingArenaRequest = {
           mode: 'field_skirmish',
           episode: this.currentStageDef.episode,
-          regionId: target.regionId ?? this.currentRegionId,
-          mobId: target.id,
-          mobKind: target.mobKind || 'crimsonraider',
-          mobNameKo: target.name,
-          mobNameEn: target.name,
-          isElite: Boolean(target.isFieldElite),
+          regionId: skirmishMob.regionId ?? this.currentRegionId,
+          mobId: skirmishMob.id,
+          mobKind: skirmishMob.mobKind || 'crimsonraider',
+          mobNameKo: skirmishMob.name,
+          mobNameEn: skirmishMob.name,
+          isElite: Boolean(skirmishMob.isFieldElite),
         };
         this.emitHud();
       }

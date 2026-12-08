@@ -4153,3 +4153,12 @@
 - **빌드 및 E2E 검증**:
   - `npm run build` 성공.
   - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 양쪽에서 1화(`aleksandar`)·2화(`hercul_spar`)·3화(`gawain`) 필드 조우 타워모드 진입 시 모두 해당 주인공 스프라이트 정확히 적용 확인, 페이지 에러 0건.
+
+## 2026-12-08 15:26 (KST) — 필드 보스·몬스터 조우 시 타워모드 미전환 및 필드 체력 감소 사망 버그 수정
+- **원인 및 수정 내역** (`src/quest/engine.ts`):
+  - 기존 `performAttack()`이 `attacker.kind === 'player'` 방향만 타워모드 전환을 분기해, 필드 보스(`isStageBoss`) 또는 로밍/엘리트 몬스터가 먼저 플레이어를 공격하면 타워모드로 진입하지 않고 필드에서 플레이어 HP를 깎아 사망시키던 버그를 양방향(`player ↔ boss/mob`) 전환으로 수정.
+  - 대화 팝업(`activeChoice`)이나 타워모드 전환(`pendingArenaRequest`) 대기 중에는 필드 몬스터/보스가 플레이어 체력을 깎지 못하도록 차단.
+  - `finishStoryNpcDialogue()`에서 보스 대화 종료 시 이미 대화 이력이 있는 재도전 상황에서도 항상 타워모드(`pendingArenaRequest`)로 진입하도록 분기 위치 수정.
+- **빌드 및 E2E 검증**:
+  - `npm run build` 성공.
+  - Playwright 라이브(`http://127.0.0.1:3000/quest`) 검증: 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 양쪽에서 필드 보스 조우 시 체력 감소 없음(`hp=84→84`) 및 타워모드 정상 진입(`enteredArena=true`), 페이지 에러 0건 확인.
