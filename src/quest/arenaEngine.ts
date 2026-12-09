@@ -560,8 +560,10 @@ export class QuestArenaEngine {
   }
 
   public resize(w: number, h: number): void {
-    this.viewportW = Math.max(300, w);
-    this.viewportH = Math.max(300, h);
+    const actualW = this.canvas?.clientWidth || w;
+    const actualH = this.canvas?.clientHeight || h;
+    this.viewportW = Math.max(300, actualW);
+    this.viewportH = Math.max(300, actualH);
     this.applyTargetDpr();
   }
 

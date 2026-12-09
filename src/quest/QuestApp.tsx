@@ -470,7 +470,10 @@ export const QuestApp: React.FC = () => {
   useEffect(() => {
     engineRef.current?.setArenaSuspended(inArenaOverlay);
     if (!inArenaOverlay && engineRef.current) {
-      engineRef.current.resize(window.innerWidth, window.innerHeight);
+      const parent = canvasRef.current?.parentElement;
+      const w = parent?.clientWidth || canvasRef.current?.clientWidth || window.innerWidth;
+      const h = parent?.clientHeight || canvasRef.current?.clientHeight || window.innerHeight;
+      engineRef.current.resize(w, h);
     }
   }, [inArenaOverlay]);
 

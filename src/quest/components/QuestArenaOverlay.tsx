@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, Flame, HelpCircle, Skull, Sparkles, Swords, X } from 'lucide-react';
+import { Bot, Clock, HelpCircle, Skull, Sparkles, Swords, X } from 'lucide-react';
 import {
   type ArenaHudState,
   type ArenaResultPayload,
@@ -119,8 +119,6 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const [slotOpen, setSlotOpen] = useState(false);
   const [slotCooldownUntil, setSlotCooldownUntil] = useState(0);
   const [slotCooldownLeftSec, setSlotCooldownLeftSec] = useState(0);
-  const [ultCooldownUntil, setUltCooldownUntil] = useState(0);
-  const [ultCooldownLeftSec, setUltCooldownLeftSec] = useState(0);
   const [arenaTutorialOpen, setArenaTutorialOpen] = useState<boolean>(() => !isTutorialDone('tower'));
   const [ultFx, setUltFx] = useState<QuestUltimateEvent | null>(null);
   const [shakeSeq, setShakeSeq] = useState(0);
@@ -191,8 +189,17 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     };
 
     const onResize = () => {
-      engine.resize(window.innerWidth, window.innerHeight);
+      const el = canvasRef.current;
+      const parent = el?.parentElement;
+      const w = parent?.clientWidth || el?.clientWidth || window.innerWidth;
+      const h = parent?.clientHeight || el?.clientHeight || window.innerHeight;
+      engine.resize(w, h);
     };
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && canvasRef.current?.parentElement) {
+      ro = new ResizeObserver(onResize);
+      ro.observe(canvasRef.current.parentElement);
+    }
     const onWheel = (e: WheelEvent) => {
       if (engine.hasBlockingModal()) return;
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
@@ -248,6 +255,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     return () => {
+      ro?.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
@@ -362,31 +370,6 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     return () => window.removeEventListener('keydown', onSlotKey);
   }, [handleOpenSlotLever]);
 
-  useEffect(() => {
-    if (ultCooldownUntil <= Date.now()) {
-      setUltCooldownLeftSec(0);
-      return;
-    }
-    const id = window.setInterval(() => {
-      const rem = Math.max(0, Math.ceil((ultCooldownUntil - Date.now()) / 1000));
-      setUltCooldownLeftSec(rem);
-      if (rem <= 0) window.clearInterval(id);
-    }, 250);
-    return () => window.clearInterval(id);
-  }, [ultCooldownUntil]);
-
-  const handleCastUltimateBtn = useCallback(() => {
-    if (ultCooldownLeftSec > 0 || slotOpen || arenaTutorialOpen || victorySummary || arenaHud?.status !== 'running') {
-      return;
-    }
-    const res = engineRef.current?.castHeroUltimate();
-    if (res?.ok) {
-      fireUltimateCutIn(res.kind);
-      setUltCooldownUntil(Date.now() + 12000);
-      setUltCooldownLeftSec(12);
-    }
-  }, [ultCooldownLeftSec, slotOpen, arenaTutorialOpen, victorySummary, arenaHud?.status, fireUltimateCutIn]);
-
   const handleCompleteSlot = (outcome: TowerSlotOutcomeId) => {
     setSlotOpen(false);
     const nextCd = Date.now() + 10000;
@@ -456,31 +439,6 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             className="text-[9px] font-bold tabular-nums leading-none"
           >
             {slotCooldownLeftSec > 0 ? `${slotCooldownLeftSec}s` : isKo ? '무료' : 'FREE'}
-          </span>
-        </button>
-      )}
-
-      {/* Right-Lower Hero ULTIMATE Finisher Button */}
-      {!victorySummary && arenaHud?.status === 'running' && (
-        <button
-          type="button"
-          data-testid="arena-ultimate-btn"
-          disabled={ultCooldownLeftSec > 0 || slotOpen}
-          onClick={handleCastUltimateBtn}
-          title={isKo ? '영웅 필살기 발동' : 'Cast Hero Ultimate'}
-          aria-label={isKo ? '영웅 필살기 발동' : 'Cast Hero Ultimate'}
-          className={`fixed right-2 sm:right-3 top-[calc(50%+68px)] z-30 flex min-h-[64px] min-w-[54px] flex-col items-center justify-center gap-0.5 rounded-sm border-2 px-1.5 py-1.5 shadow-2xl transition ${
-            ultCooldownLeftSec > 0 || slotOpen
-              ? 'cursor-not-allowed border-slate-600/80 bg-[#0c101a]/90 text-slate-400'
-              : 'border-rose-400 bg-gradient-to-b from-[#5c121b]/95 to-[#240914]/95 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.55)] hover:brightness-110 active:scale-95'
-          }`}
-        >
-          <Flame className={`h-5 w-5 ${ultCooldownLeftSec > 0 ? 'text-slate-500' : 'text-amber-300'}`} />
-          <span className="text-[10px] font-black leading-none tracking-tight">
-            {isKo ? '필살기' : 'ULT'}
-          </span>
-          <span className="text-[9px] font-bold tabular-nums leading-none text-amber-200">
-            {ultCooldownLeftSec > 0 ? `${ultCooldownLeftSec}s` : isKo ? '준비' : 'READY'}
           </span>
         </button>
       )}

@@ -186,16 +186,6 @@ const TOWER_TUTORIAL_STEPS: TutorialStepDef[] = [
       'With AUTO ON, movement, dodging, combat, and level-up skill picks happen automatically. I will enable it for you right after this!',
   },
   {
-    id: 'tower_slot',
-    selector: '[data-testid="tower-slot-lever-btn"]',
-    titleKo: '무료 타워 슬롯 레버 (단축키 5)',
-    titleEn: 'Free Tower Slot Lever (Key 5)',
-    bodyKo:
-      '10초마다 무료로 슬롯 레버를 당겨 공격력 +45% 버프, 체력 회복, 동료 광역 소환 효과를 노려봐!',
-    bodyEn:
-      'Pull the free slot lever every 10s for +45% ATK surge, HP recovery, or companion AoE strikes!',
-  },
-  {
     id: 'tower_bottom',
     selector: '[data-testid="quest-bottom-hud"]',
     titleKo: '전투 스킬 · 물약 · 대시',
@@ -206,14 +196,14 @@ const TOWER_TUTORIAL_STEPS: TutorialStepDef[] = [
       'Use HP/MP potions (Q/E) and Dash (Space/Shift) to dodge heavy boss attacks!',
   },
   {
-    id: 'tower_ultimate',
-    selector: '[data-testid="arena-ultimate-btn"]',
-    titleKo: '필살기 (ULTIMATE) 발동 버튼!',
-    titleEn: 'Hero ULTIMATE Button!',
+    id: 'tower_slot',
+    selector: '[data-testid="tower-slot-lever-btn"]',
+    titleKo: '필살기 슬롯머신 레버 (단축키 5)',
+    titleEn: 'Ultimate Slot Machine Lever (Key 5)',
     bodyKo:
-      '마지막 핵심! 필살기 버튼이 준비되면 눌러봐 — 화면 전체를 가르는 영웅 필살기가 발동해 적들을 단숨에 쓸어버려! 자, 이제 AUTO 모드로 멋지게 싸워보자!',
+      '마지막 핵심! 10초마다 무료로 슬롯 레버를 당겨봐 — 카단·실리아·이그니스 필살기 발동, 공격력 +45% 버프, 체력 회복까지 한 번에 터져! 자, 이제 AUTO 모드로 멋지게 싸워보자!',
     bodyEn:
-      'Final key button! Tap ULTIMATE when ready to unleash a screen-wide Hero Finisher! Now let us switch to AUTO mode and crush this tower!',
+      'Final key button! Pull the free slot lever every 10s to unleash Hero Ultimates (Kadan/Silia/Ignis), +45% ATK surge, or instant healing! Now let us fight in AUTO mode!',
     highlightNoteKo: '★ 완료 시 AUTO 모드로 자동 전투가 바로 이어집니다!',
     highlightNoteEn: '★ AUTO mode will activate automatically when you finish!',
   },
@@ -292,12 +282,12 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
         : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
 
       if (mode === 'village' && currentStep?.facilityId) {
-        // Center spotlight on the focused village building
+        // Spotlight focused village building in the upper-center above the fixed speech card
         const w = Math.min(200, containerRect.width * 0.45);
-        const h = Math.min(150, containerRect.height * 0.3);
+        const h = Math.min(140, containerRect.height * 0.26);
         setRect({
           left: (containerRect.width - w) / 2,
-          top: (containerRect.height - h) / 2 - 20,
+          top: Math.max(64, containerRect.height * 0.34 - h / 2),
           width: w,
           height: h,
         });
@@ -357,15 +347,8 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
     onFinish({ skipped: true, enableAuto: mode === 'tower' });
   };
 
-  // Position speech bubble so it avoids covering the spotlighted target
-  const containerH =
-    typeof document !== 'undefined'
-      ? document.getElementById('quest-game-viewport')?.clientHeight || window.innerHeight
-      : 800;
-  const targetIsInBottomHalf = rect ? rect.top + rect.height / 2 > containerH * 0.52 : false;
-  const cardPositionClass = targetIsInBottomHalf
-    ? 'top-14 sm:top-16'
-    : 'bottom-4 sm:bottom-6';
+  // Keep Scarecrow speech bubble at a single calm fixed position (never jumps up/down)
+  const cardPositionClass = 'bottom-[92px] sm:bottom-[104px]';
 
   return (
     <div

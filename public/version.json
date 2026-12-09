@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0-1796781860055",
-  "buildTime": "2026-12-09T02:04:20.055Z",
-  "buildTimestamp": 1796781860055,
+  "version": "2.1.0-1796782331465",
+  "buildTime": "2026-12-09T02:12:11.465Z",
+  "buildTimestamp": 1796782331465,
   "service": "snshero-revolution",
   "minRequiredVersion": "2.0.0",
-  "entryScript": "/assets/game-B3qHqR6V-v2.js"
+  "entryScript": "/assets/game-DWf3AEuU-v2.js"
 }

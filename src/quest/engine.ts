@@ -1488,8 +1488,10 @@ export class BrowserQuestEngine {
   }
 
   public resize(width: number, height: number): void {
-    this.viewportW = Math.max(300, width);
-    this.viewportH = Math.max(300, height);
+    const actualW = this.canvas?.clientWidth || width;
+    const actualH = this.canvas?.clientHeight || height;
+    this.viewportW = Math.max(300, actualW);
+    this.viewportH = Math.max(300, actualH);
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (this.canvas) {
       this.canvas.width = Math.round(this.viewportW * this.dpr);
