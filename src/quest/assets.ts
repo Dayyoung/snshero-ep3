@@ -132,6 +132,18 @@ const VEHICLE_ASSETS: Record<string, string> = {
   'veh-cliff_launch': '/quest-assets/vehicles/cliff_launch.webp?v=2',
 };
 
+const WORLD_RAID_BOSS_ASSETS: Record<string, string> = {
+  'raid-flame_dragon-idle': '/quest-assets/raid-bosses/flame_dragon_idle.webp',
+  'raid-flame_dragon-move': '/quest-assets/raid-bosses/flame_dragon_move.webp',
+  'raid-flame_dragon-attack': '/quest-assets/raid-bosses/flame_dragon_attack.webp',
+  'raid-iron_golem-idle': '/quest-assets/raid-bosses/iron_golem_idle.webp',
+  'raid-iron_golem-move': '/quest-assets/raid-bosses/iron_golem_move.webp',
+  'raid-iron_golem-attack': '/quest-assets/raid-bosses/iron_golem_attack.webp',
+  'raid-cyclops_giant-idle': '/quest-assets/raid-bosses/cyclops_giant_idle.webp',
+  'raid-cyclops_giant-move': '/quest-assets/raid-bosses/cyclops_giant_move.webp',
+  'raid-cyclops_giant-attack': '/quest-assets/raid-bosses/cyclops_giant_attack.webp',
+};
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -209,6 +221,13 @@ export async function loadQuestAssets(
         images.set(id, await loadImage(url));
       } catch {
         // Non-fatal fallback to Canvas vector vehicles if optional asset absent
+      }
+    }),
+    ...Object.entries(WORLD_RAID_BOSS_ASSETS).map(async ([id, url]) => {
+      try {
+        images.set(id, await loadImage(url));
+      } catch {
+        // Non-fatal fallback if raid boss sprite absent
       }
     }),
     ...sheetIds.map(async (id) => {

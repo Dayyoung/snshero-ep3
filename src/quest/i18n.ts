@@ -105,6 +105,15 @@ export interface QuestUIStrings {
   vehicleParaglider: string;
   vehicleDismount: string;
   gliderWindBoostTag: string;
+  // World Raid Boss strings
+  worldRaidBadge: string;
+  worldRaidJoinBtn: string;
+  worldRaidParticipants: string;
+  worldRaidAoeWarning: string;
+  worldRaidRespawnSoon: string;
+  worldRaidEscapedToast: string;
+  worldRaidDefeatedToast: string;
+  worldRaidReturnBtn: string;
 }
 
 const EN_STRINGS: QuestUIStrings = {
@@ -215,6 +224,14 @@ const EN_STRINGS: QuestUIStrings = {
   vehicleParaglider: 'Glider',
   vehicleDismount: 'Dismount',
   gliderWindBoostTag: 'WIND BOOST',
+  worldRaidBadge: 'WORLD RAID',
+  worldRaidJoinBtn: 'JOIN RAID',
+  worldRaidParticipants: 'Fighters',
+  worldRaidAoeWarning: 'AOE INCOMING!',
+  worldRaidRespawnSoon: 'Rapid Raid Respawn in {s}s...',
+  worldRaidEscapedToast: '{name} retreated after 5 minutes! Raid ended.',
+  worldRaidDefeatedToast: '{name} SLAIN! Diablo Mythic/Legendary loot shower!',
+  worldRaidReturnBtn: 'Return to Battle',
 };
 
 const KO_STRINGS: QuestUIStrings = {
@@ -325,6 +342,14 @@ const KO_STRINGS: QuestUIStrings = {
   vehicleParaglider: '글라이더',
   vehicleDismount: '하차',
   gliderWindBoostTag: '바람 가속',
+  worldRaidBadge: '월드 레이드',
+  worldRaidJoinBtn: '즉시 합류',
+  worldRaidParticipants: '참전',
+  worldRaidAoeWarning: '광역기 경보!',
+  worldRaidRespawnSoon: '레이드 전장 빠른 부활 {s}초...',
+  worldRaidEscapedToast: '{name}이(가) 5분 경과로 이탈했습니다. 레이드가 종료됩니다.',
+  worldRaidDefeatedToast: '{name} 토벌 성공! 전설·신화 대량 전리품 드랍!',
+  worldRaidReturnBtn: '전투귀환',
 };
 
 export function getQuestStrings(lang: QuestLang): QuestUIStrings {

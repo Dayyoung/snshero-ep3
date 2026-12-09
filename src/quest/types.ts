@@ -1,3 +1,5 @@
+import type { WorldRaidHudSummary } from './worldRaidBoss';
+
 export type QuestLang = 'ko' | 'en';
 
 export type Orientation = 'up' | 'down' | 'left' | 'right';
@@ -844,6 +846,10 @@ export interface HudSnapshot {
   gliderRemainingSec?: number;
   gliderRemainingMs?: number;
   activeMainQuestEpisode: number;
+  // Periodic Giant World Raid Boss (10-min cycle)
+  worldRaid: WorldRaidHudSummary | null;
+  nextWorldRaidSec: number;
+  raidAutoRespawnMs?: number;
 }
 
 export interface OnlinePeerSummary {

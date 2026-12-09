@@ -77,6 +77,17 @@ import {
   getStoryStage,
 } from './storyCampaign';
 import { getBossPhaseDialogue } from './storyNarrative';
+import {
+  RAID_AI_ALLY_PROFILES,
+  WORLD_RAID_BOSS_DEFS,
+  WORLD_RAID_DURATION_MS,
+  getWorldRaidSchedule,
+  rollWorldRaidLootBundle,
+  type WorldRaidBossDef,
+  type WorldRaidBossKind,
+  type WorldRaidHudSummary,
+  type WorldRaidScheduleSlot,
+} from './worldRaidBoss';
 import type {
   ActiveSkillVfx,
   ArenaLaunchRequest,
@@ -214,7 +225,7 @@ export class BrowserQuestEngine {
 
   // Elwin Hub, Tavern Interior, Portal, RPG Stats & Arena State
   private worldMode: WorldMode = 'field';
-  private savedFieldReturn: { x: number; y: number; stage: number } | null = null;
+  private savedFieldReturn: { x: number; y: number; stage: number; inRaid?: boolean } | null = null;
   private portalVisual: { x: number; y: number; color: 'blue' | 'crimson'; createdAt: number } | null = null;
   private pendingFacilityModal: ElwinFacilityId | null = null;
   private pendingArenaRequest: ArenaLaunchRequest | null = null;
@@ -350,6 +361,48 @@ export class BrowserQuestEngine {
   private lastLightningFlashAt = 0;
   private fieldEncounterCooldownUntil = 0;
 
+  // Periodic Giant World Raid Boss (10-min cycle, 3 giant bosses, 10 AI allies, Diablo loot)
+  private worldRaid: {
+    raidId: string;
+    bossKind: WorldRaidBossKind;
+    def: WorldRaidBossDef;
+    x: number;
+    y: number;
+    gridX: number;
+    gridY: number;
+    hp: number;
+    maxHp: number;
+    orientation: 'left' | 'right';
+    animState: 'idle' | 'move' | 'attack';
+    animUntil: number;
+    startsAt: number;
+    endsAt: number;
+    status: 'active' | 'defeated' | 'escaped';
+    lastCleaveAt: number;
+    lastAoeAt: number;
+    aoeChargingUntil: number;
+    aoeCenterX: number;
+    aoeCenterY: number;
+    hitFlashUntil: number;
+    playerContributed: boolean;
+    playerDamageDealt: number;
+    lastSyncBroadcastAt: number;
+    forcedOverride?: boolean;
+  } | null = null;
+  private completedRaidIds = new Set<string>();
+  private raidAiAllies: CharacterActor[] = [];
+  private raidGroundDrops: Array<{
+    id: string;
+    item: QuestEquipItem;
+    gridX: number;
+    gridY: number;
+    spawnedAt: number;
+    autoCollectAt: number;
+    collected: boolean;
+  }> = [];
+  private raidAutoRespawnAt = 0;
+  private lastRaidPlayerAttackAt = 0;
+
   constructor(
     assets: LoadedQuestAssets,
     audio: QuestAudioManager,
@@ -481,6 +534,10 @@ export class BrowserQuestEngine {
         });
         this.emitHud();
       },
+      onRaidBossHit: (raidId, damage, bossHp, _attackerId, attackerName) =>
+        this.handleRemoteRaidBossHit(raidId, damage, bossHp, attackerName),
+      onRaidBossSync: (raidId, bossHp, _maxHp, x, y) =>
+        this.handleRemoteRaidBossSync(raidId, bossHp, x, y),
       onTransportChange: (state) => {
         this.coopTransport = state;
         if (state === 'LIVE_GLOBAL' && this.started && this.player) {
@@ -3241,6 +3298,35 @@ export class BrowserQuestEngine {
       return;
     }
 
+    // 1c. Giant World Raid Boss click-to-attack & Raid Ground Loot click-to-pickup
+    if (this.worldRaid && this.worldRaid.status === 'active') {
+      const distBoss = Math.hypot(worldX - this.worldRaid.gridX, worldY - this.worldRaid.gridY);
+      if (distBoss <= 3.0) {
+        this.player.targetId = this.worldRaid.raidId;
+        this.tapMarker = { x: this.worldRaid.gridX, y: this.worldRaid.gridY, expiresAt: now + 900 };
+        const pDist = Math.hypot(this.player.gridX - this.worldRaid.gridX, this.player.gridY - this.worldRaid.gridY);
+        if (pDist <= 4.0) {
+          this.performPlayerAttackOnWorldRaid(now);
+        } else {
+          const standPt = this.findNearestWalkableTile(this.worldRaid.gridX, this.worldRaid.gridY + 2);
+          this.player.path = this.findLongPath(standPt.x, standPt.y);
+        }
+        return;
+      }
+    }
+    const clickedRaidDrop = this.raidGroundDrops.find(
+      (d) => !d.collected && manhattan(d.gridX, d.gridY, worldX, worldY) <= 1,
+    );
+    if (clickedRaidDrop) {
+      this.tapMarker = { x: clickedRaidDrop.gridX, y: clickedRaidDrop.gridY, expiresAt: now + 900 };
+      if (manhattan(this.player.gridX, this.player.gridY, clickedRaidDrop.gridX, clickedRaidDrop.gridY) <= 2) {
+        this.collectRaidGroundDrop(clickedRaidDrop, now);
+      } else {
+        this.player.path = this.findLongPath(clickedRaidDrop.gridX, clickedRaidDrop.gridY);
+      }
+      return;
+    }
+
     // 2. Quest Mobs & Field Elites
     const mob =
       this.allMobs.find((m) => !m.isDead && m.gridX === worldX && m.gridY === worldY) ||
@@ -3917,10 +4003,16 @@ export class BrowserQuestEngine {
     }
     const now = Date.now();
     if (this.worldMode === 'field') {
+      const nearActiveRaid = Boolean(
+        this.worldRaid &&
+          this.worldRaid.status === 'active' &&
+          Math.hypot(this.player.gridX - this.worldRaid.gridX, this.player.gridY - this.worldRaid.gridY) <= 16,
+      );
       this.savedFieldReturn = {
         x: this.player.gridX,
         y: this.player.gridY,
         stage: this.currentStageDef.episode,
+        inRaid: nearActiveRaid,
       };
       this.portalVisual = {
         x: this.player.gridX,
@@ -4013,30 +4105,42 @@ export class BrowserQuestEngine {
     this.worldMode = 'field';
     this.width = this.worldWidth;
     this.height = this.worldHeight;
-    const ret = this.savedFieldReturn;
-    if (ret && ret.stage === this.currentStageDef.episode && this.isWalkable(ret.x, ret.y)) {
-      this.player.gridX = ret.x;
-      this.player.gridY = ret.y;
-      this.player.x = ret.x * TILE_SIZE;
-      this.player.y = ret.y * TILE_SIZE;
-    } else {
-      const pt = this.findNearestWalkableTile(
-        this.currentStageDef.worldPos.x,
-        this.currentStageDef.worldPos.y + 3,
-        [],
-        this.currentStageDef.regionId,
-      );
-      this.player.gridX = pt.x;
-      this.player.gridY = pt.y;
-      this.player.x = pt.x * TILE_SIZE;
-      this.player.y = pt.y * TILE_SIZE;
+    this.collectAllPendingRaidDrops(Date.now());
+
+    // If the player was just fighting an active World Raid Boss, return directly to the raid battle!
+    if (this.savedFieldReturn?.inRaid && this.worldRaid && this.worldRaid.status === 'active') {
+      this.jumpToWorldRaid();
+      return;
     }
+
+    // Otherwise, immediately move to the player's currently ongoing story episode spot
+    const ongoingEp = Math.max(
+      0,
+      Math.min(40, this.save.currentStage || this.save.highestUnlockedStage || 1),
+    );
+    const stageDef = getStoryStage(ongoingEp);
+    if (this.currentStageDef.episode !== stageDef.episode) {
+      this.loadStage(stageDef.episode, false, false);
+    }
+    const pt = this.findNearestWalkableTile(
+      stageDef.worldPos.x,
+      stageDef.worldPos.y + 3,
+      [],
+      stageDef.regionId,
+    );
+    this.player.gridX = pt.x;
+    this.player.gridY = pt.y;
+    this.player.x = pt.x * TILE_SIZE;
+    this.player.y = pt.y * TILE_SIZE;
     this.player.path = [];
     this.player.targetId = null;
     this.resetTrailAroundPlayer();
+    this.updateCurrentRegion();
     this.centerCameraImmediate();
     this.showToast(
-      this.lang === 'ko' ? '전장으로 귀환했습니다!' : 'Returned to the Battle Field!',
+      this.lang === 'ko'
+        ? `제${stageDef.episode}화 전장으로 귀환했습니다!`
+        : `Returned to EP ${stageDef.episode} Battle Field!`,
     );
     this.emitHud();
   }
@@ -4794,7 +4898,19 @@ export class BrowserQuestEngine {
       durationMs: 420,
     });
 
-    // Field mobs and stage bosses have no field HP (defeated only inside Arena encounters)
+    // Field mobs and stage bosses have no field HP (defeated only inside Arena encounters),
+    // EXCEPT the live Giant World Raid Boss fought directly on the open-world field!
+    if (this.worldRaid && this.worldRaid.status === 'active') {
+      const dist = Math.hypot(this.player.gridX - this.worldRaid.gridX, this.player.gridY - this.worldRaid.gridY);
+      if (dist <= 6.0) {
+        const skillDmg = Math.max(
+          220,
+          Math.min(720, Math.round(stats.attackPower * (4.2 + skLv * 0.55))),
+        );
+        this.damageWorldRaidBoss(skillDmg, this.player.name, true, now);
+        this.coop.broadcastRaidBossHit(this.worldRaid.raidId, skillDmg, this.worldRaid.hp, this.player.name);
+      }
+    }
     this.emitHud();
     return true;
   }
@@ -5932,6 +6048,7 @@ export class BrowserQuestEngine {
     } else {
       this.updatePeers(dt, now);
     }
+    this.updateWorldRaid(dt, now);
     this.updateAnimations(dt);
 
     if (this.peers.size > 0 && (this.player.animState === 'walk' || this.player.animState === 'atk')) {
@@ -5954,6 +6071,15 @@ export class BrowserQuestEngine {
   }
 
   private runAutoCombatProximity(now: number): void {
+    // While fighting an active World Raid Boss on the open-world field, never interrupt with normal field/arena encounters
+    if (
+      this.worldRaid &&
+      this.worldRaid.status === 'active' &&
+      Math.hypot(this.player.gridX - this.worldRaid.gridX, this.player.gridY - this.worldRaid.gridY) <= 14
+    ) {
+      return;
+    }
+
     const stageBoss = this.questMobs.find((m) => !m.isDead && m.isStageBoss);
     if (
       stageBoss &&
@@ -6641,6 +6767,741 @@ export class BrowserQuestEngine {
         }
       }
     }
+  }
+
+  // =========================================================================
+  // Periodic Giant World Raid Boss (10-min cycle, 3 giant bosses, 10 AI allies)
+  // =========================================================================
+
+  private spawnWorldRaidFromSlot(slot: WorldRaidScheduleSlot, now: number, forcedOverride = false): void {
+    const def = slot.bossDef;
+    const pt = this.findNearestWalkableTile(def.spawnX, def.spawnY, [], def.regionId);
+    this.worldRaid = {
+      raidId: slot.raidId,
+      bossKind: slot.bossKind,
+      def,
+      x: pt.x * TILE_SIZE,
+      y: pt.y * TILE_SIZE,
+      gridX: pt.x,
+      gridY: pt.y,
+      hp: def.baseMaxHp,
+      maxHp: def.baseMaxHp,
+      orientation: 'left',
+      animState: 'idle',
+      animUntil: 0,
+      startsAt: slot.startsAt,
+      endsAt: slot.endsAt,
+      status: 'active',
+      lastCleaveAt: now,
+      lastAoeAt: now + 1500,
+      aoeChargingUntil: 0,
+      aoeCenterX: pt.x,
+      aoeCenterY: pt.y,
+      hitFlashUntil: 0,
+      playerContributed: false,
+      playerDamageDealt: 0,
+      lastSyncBroadcastAt: now,
+      forcedOverride,
+    };
+    this.spawnRaidAiAllies(def, pt.x, pt.y, now);
+    this.audio.play('achievement');
+    const bossName = this.lang === 'ko' ? def.nameKo : def.nameEn;
+    const regionName = this.lang === 'ko' ? def.regionNameKo : def.regionNameEn;
+    const notice =
+      this.lang === 'ko'
+        ? `🔥 [월드 레이드 출현!] ${regionName}에 거대 보스 [${bossName}] 등장! 하단 배너를 눌러 합류하세요!`
+        : `🔥 [WORLD RAID!] Giant Boss [${bossName}] appeared in ${regionName}! Tap the bottom banner to join!`;
+    this.showToast(notice);
+    this.chatMessages.push({
+      id: this.nextId('raid-chat'),
+      senderId: 'system_raid',
+      senderName: this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
+      text: notice,
+      timestamp: now,
+    });
+    if (this.chatMessages.length > 40) this.chatMessages.shift();
+    this.emitHud();
+  }
+
+  private spawnRaidAiAllies(def: WorldRaidBossDef, bossX: number, bossY: number, now: number): void {
+    this.raidAiAllies = RAID_AI_ALLY_PROFILES.map((prof) => {
+      const rx = Math.round(bossX + Math.cos(prof.angleOffset) * 5.2);
+      const ry = Math.round(bossY + Math.sin(prof.angleOffset) * 5.2);
+      const pt = this.findNearestWalkableTile(rx, ry, [], def.regionId);
+      return {
+        id: prof.id,
+        kind: 'peer',
+        name: this.lang === 'ko' ? prof.nameKo : prof.nameEn,
+        spriteId: prof.armor,
+        weaponId: prof.weapon,
+        gridX: pt.x,
+        gridY: pt.y,
+        x: pt.x * TILE_SIZE,
+        y: pt.y * TILE_SIZE,
+        orientation: pt.x > bossX ? 'left' : 'right',
+        animState: 'idle',
+        animFrame: 0,
+        animTimer: 0,
+        hp: prof.maxHp,
+        maxHp: prof.maxHp,
+        armorLevel: 4,
+        weaponLevel: 4,
+        lastAttackTime: now - Math.floor(Math.random() * 1000),
+        hitFlashUntil: 0,
+        invincibleUntil: now + 1500,
+        targetId: null,
+        path: [],
+        isDead: false,
+        deathTimer: 0,
+        respawnAt: 0,
+        spawnX: pt.x,
+        spawnY: pt.y,
+        isAiPlayer: true,
+        worldMode: 'field',
+      } satisfies CharacterActor;
+    });
+  }
+
+  private updateWorldRaid(dt: number, now: number): void {
+    // 1. Check 10-minute global schedule for automatic spawn
+    if (!this.worldRaid || (!this.worldRaid.forcedOverride && this.worldRaid.status !== 'active')) {
+      const slot = getWorldRaidSchedule(now);
+      if (slot.isActive && !this.completedRaidIds.has(slot.raidId)) {
+        this.spawnWorldRaidFromSlot(slot, now, false);
+      }
+    }
+
+    // 2. Process Diablo-style raid ground loot pickup & zero-loss auto-collection
+    if (this.raidGroundDrops.length > 0) {
+      let collectedAny = false;
+      for (const drop of this.raidGroundDrops) {
+        if (drop.collected) continue;
+        const nearPlayer =
+          this.worldMode === 'field' &&
+          !this.player.isDead &&
+          Math.hypot(this.player.gridX - drop.gridX, this.player.gridY - drop.gridY) <= 1.9;
+        if (nearPlayer || now >= drop.autoCollectAt) {
+          this.collectRaidGroundDrop(drop, now);
+          collectedAny = true;
+        }
+      }
+      if (collectedAny) {
+        this.raidGroundDrops = this.raidGroundDrops.filter((d) => !d.collected);
+      }
+    }
+
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active') return;
+
+    // 3. 5-minute timeout -> boss escapes and raid ends
+    if (now >= raid.endsAt) {
+      raid.status = 'escaped';
+      this.completedRaidIds.add(raid.raidId);
+      this.raidAiAllies = [];
+      const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
+      const msg = getQuestStrings(this.lang).worldRaidEscapedToast.replace('{name}', bossName);
+      this.showToast(msg);
+      this.pushFloatingText(
+        raid.x + 8,
+        raid.y - 24,
+        this.lang === 'ko' ? '보스 이탈!' : 'BOSS ESCAPED!',
+        '#f87171',
+        now,
+      );
+      this.emitHud();
+      return;
+    }
+
+    // 4. Rapid auto-respawn if player died fighting the raid boss
+    if (this.player.isDead && this.raidAutoRespawnAt > 0 && now >= this.raidAutoRespawnAt) {
+      this.respawnPlayerInRaid(now);
+    }
+
+    // 5. Update 10 AI Raid Allies (fight, die, rapid-respawn zombie rush!)
+    for (let i = 0; i < this.raidAiAllies.length; i++) {
+      const ai = this.raidAiAllies[i];
+      const prof = RAID_AI_ALLY_PROFILES[i % RAID_AI_ALLY_PROFILES.length];
+      ai.name = this.lang === 'ko' ? prof.nameKo : prof.nameEn;
+      if (ai.isDead) {
+        if (now >= ai.respawnAt) {
+          const ang = prof.angleOffset + Math.random() * 0.4;
+          const rx = Math.round(raid.gridX + Math.cos(ang) * 6.5);
+          const ry = Math.round(raid.gridY + Math.sin(ang) * 6.5);
+          const pt = this.findNearestWalkableTile(rx, ry, [], raid.def.regionId);
+          ai.isDead = false;
+          ai.hp = ai.maxHp;
+          ai.gridX = pt.x;
+          ai.gridY = pt.y;
+          ai.x = pt.x * TILE_SIZE;
+          ai.y = pt.y * TILE_SIZE;
+          ai.path = [];
+          ai.invincibleUntil = now + 2200;
+          ai.animState = 'walk';
+          this.pushFloatingText(ai.x + 8, ai.y - 10, this.lang === 'ko' ? '부활!' : 'REVIVE!', '#4ade80', now);
+        }
+        continue;
+      }
+
+      const targetX = Math.round(raid.gridX + Math.cos(prof.angleOffset) * 2.2);
+      const targetY = Math.round(raid.gridY + Math.sin(prof.angleOffset) * 2.2);
+      const distToBoss = Math.hypot(ai.gridX - raid.gridX, ai.gridY - raid.gridY);
+      if (distToBoss <= 3.1) {
+        ai.path = [];
+        ai.orientation = raid.x < ai.x ? 'left' : 'right';
+        if (now - ai.lastAttackTime >= 1150 + (i % 4) * 110) {
+          ai.lastAttackTime = now;
+          ai.animState = 'atk';
+          ai.animFrame = 0;
+          ai.animTimer = 0;
+          const aiDmg = randomInt(prof.atkMin, prof.atkMax);
+          this.damageWorldRaidBoss(aiDmg, ai.name, false, now);
+          if (raid.status !== 'active') return;
+        }
+      } else {
+        const dx = targetX * TILE_SIZE - ai.x;
+        const dy = targetY * TILE_SIZE - ai.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 1) {
+          const speedPx = 3.4 * TILE_SIZE * dt;
+          const step = Math.min(d, speedPx);
+          ai.x += (dx / d) * step;
+          ai.y += (dy / d) * step;
+          ai.gridX = Math.round(ai.x / TILE_SIZE);
+          ai.gridY = Math.round(ai.y / TILE_SIZE);
+          ai.orientation = dx < 0 ? 'left' : 'right';
+          ai.animState = 'walk';
+        }
+      }
+    }
+
+    // 6. Boss Movement & Multi-Motion State (idle / move / attack)
+    const aliveTargets: Array<{ actor: CharacterActor; isPlayer: boolean; dist: number }> = [];
+    if (this.worldMode === 'field' && !this.player.isDead) {
+      const pDist = Math.hypot(this.player.gridX - raid.gridX, this.player.gridY - raid.gridY);
+      if (pDist <= 12) {
+        aliveTargets.push({ actor: this.player, isPlayer: true, dist: pDist });
+      }
+    }
+    for (const ai of this.raidAiAllies) {
+      if (!ai.isDead) {
+        const d = Math.hypot(ai.gridX - raid.gridX, ai.gridY - raid.gridY);
+        aliveTargets.push({ actor: ai, isPlayer: false, dist: d });
+      }
+    }
+    aliveTargets.sort((a, b) => a.dist - b.dist);
+
+    if (raid.aoeChargingUntil === 0 && aliveTargets.length > 0) {
+      const primary = aliveTargets[0];
+      raid.orientation = primary.actor.x < raid.x ? 'left' : 'right';
+      const distFromSpawn = Math.hypot(raid.gridX - raid.def.spawnX, raid.gridY - raid.def.spawnY);
+      if (primary.dist > 2.2 && distFromSpawn < 5.5) {
+        const dx = primary.actor.x - raid.x;
+        const dy = primary.actor.y - raid.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 1) {
+          const bossSpeedPx = 1.45 * TILE_SIZE * dt;
+          raid.x += (dx / d) * Math.min(d, bossSpeedPx);
+          raid.y += (dy / d) * Math.min(d, bossSpeedPx);
+          raid.gridX = Math.round(raid.x / TILE_SIZE);
+          raid.gridY = Math.round(raid.y / TILE_SIZE);
+          if (now >= raid.animUntil) {
+            raid.animState = 'move';
+          }
+        }
+      } else if (now >= raid.animUntil) {
+        raid.animState = 'idle';
+      }
+    } else if (now >= raid.animUntil && raid.aoeChargingUntil === 0) {
+      raid.animState = 'idle';
+    }
+
+    // 7. Boss Heavy AoE Telegraph & Slam (every ~5.6s — slaughters players & AI allies!)
+    if (raid.aoeChargingUntil === 0 && now - raid.lastAoeAt >= 5600 && aliveTargets.length > 0 && aliveTargets[0].dist <= 6.5) {
+      raid.aoeChargingUntil = now + 1500;
+      raid.aoeCenterX = raid.gridX;
+      raid.aoeCenterY = raid.gridY;
+      raid.animState = 'attack';
+      raid.animUntil = now + 2100;
+      this.pushFloatingText(
+        raid.x + 8,
+        raid.y - 30,
+        `⚠️ ${this.lang === 'ko' ? raid.def.aoeNameKo : raid.def.aoeNameEn}!`,
+        '#fb923c',
+        now,
+      );
+    } else if (raid.aoeChargingUntil > 0 && now >= raid.aoeChargingUntil) {
+      raid.aoeChargingUntil = 0;
+      raid.lastAoeAt = now;
+      raid.animState = 'attack';
+      raid.animUntil = now + 700;
+      this.audio.play('firefox');
+      this.activeVfxs.push({
+        id: this.nextId('raid-aoe'),
+        vfxId: raid.bossKind === 'flame_dragon' ? 'ignis_flame' : raid.bossKind === 'iron_golem' ? 'grimli_axe' : 'kadan_slash',
+        x: raid.x + 8,
+        y: raid.y + 8,
+        createdAt: now,
+        durationMs: 650,
+      });
+
+      const aoeRad = raid.def.aoeRadiusTiles + 0.5;
+      for (const t of aliveTargets) {
+        const d = Math.hypot(t.actor.gridX - raid.aoeCenterX, t.actor.gridY - raid.aoeCenterY);
+        if (d > aoeRad || t.actor.invincibleUntil > now) continue;
+        if (t.isPlayer) {
+          const dmg = Math.max(25, Math.round(this.player.maxHp * 0.72));
+          this.applyRaidDamageToPlayer(dmg, now);
+        } else {
+          const dmg = Math.max(40, Math.round(t.actor.maxHp * (0.68 + Math.random() * 0.45)));
+          t.actor.hp = Math.max(0, t.actor.hp - dmg);
+          t.actor.hitFlashUntil = now + 180;
+          this.pushFloatingText(t.actor.x + 8, t.actor.y - 8, `-${dmg}`, '#f87171', now);
+          if (t.actor.hp <= 0) {
+            t.actor.isDead = true;
+            t.actor.respawnAt = now + 2600 + Math.floor(Math.random() * 1400);
+            this.pushFloatingText(t.actor.x + 8, t.actor.y - 16, '💀', '#ef4444', now);
+          }
+        }
+      }
+    }
+
+    // 8. Boss Heavy Cleave (every ~2.2s when not charging AoE)
+    if (raid.aoeChargingUntil === 0 && now - raid.lastCleaveAt >= 2200 && aliveTargets.length > 0 && aliveTargets[0].dist <= 3.9) {
+      raid.lastCleaveAt = now;
+      raid.animState = 'attack';
+      raid.animUntil = now + 520;
+      const cleaveVictims = aliveTargets.filter((t) => t.dist <= 3.9).slice(0, 3);
+      for (const t of cleaveVictims) {
+        if (t.actor.invincibleUntil > now) continue;
+        if (t.isPlayer) {
+          const dmg = Math.max(18, Math.round(this.player.maxHp * 0.42));
+          this.applyRaidDamageToPlayer(dmg, now);
+        } else {
+          const dmg = Math.max(30, Math.round(t.actor.maxHp * 0.48));
+          t.actor.hp = Math.max(0, t.actor.hp - dmg);
+          t.actor.hitFlashUntil = now + 150;
+          if (t.actor.hp <= 0) {
+            t.actor.isDead = true;
+            t.actor.respawnAt = now + 2400 + Math.floor(Math.random() * 1400);
+            this.pushFloatingText(t.actor.x + 8, t.actor.y - 14, '💀', '#ef4444', now);
+          }
+        }
+      }
+    }
+
+    // 9. Player Auto-Attack on World Raid Boss when within attack range
+    if (this.worldMode === 'field' && !this.player.isDead && this.activeVehicle === 'none') {
+      const pDist = Math.hypot(this.player.gridX - raid.gridX, this.player.gridY - raid.gridY);
+      if (pDist <= 4.0) {
+        this.performPlayerAttackOnWorldRaid(now);
+      } else if (this.autoPlay && pDist <= 14.0 && this.player.path.length === 0) {
+        const standPt = this.findNearestWalkableTile(raid.gridX, raid.gridY + 2, [], raid.def.regionId);
+        this.player.path = this.findLongPath(standPt.x, standPt.y);
+      }
+    }
+
+    // 10. Periodic coopNetwork Boss Sync (every 3s when near boss)
+    if (this.peers.size > 0 && now - raid.lastSyncBroadcastAt >= 3000) {
+      raid.lastSyncBroadcastAt = now;
+      this.coop.broadcastRaidBossSync(raid.raidId, raid.hp, raid.maxHp, raid.gridX, raid.gridY);
+    }
+  }
+
+  private performPlayerAttackOnWorldRaid(now: number): void {
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active' || this.player.isDead) return;
+    const stats = computeHeroTotalStats(this.save);
+    const intervalMs = Math.max(460, Math.round(780 / Math.max(0.7, stats.attackSpeed)));
+    if (now - this.lastRaidPlayerAttackAt < intervalMs) return;
+    this.lastRaidPlayerAttackAt = now;
+
+    this.player.orientation = raid.x < this.player.x ? 'left' : 'right';
+    this.player.animState = 'atk';
+    this.player.animFrame = 0;
+    this.player.animTimer = 0;
+    this.playerInCombatUntil = now + 4500;
+    this.audio.play('hit');
+
+    const isCrit = Math.random() * 100 < stats.critChance;
+    const baseDmg = Math.max(110, Math.min(380, Math.round(stats.attackPower * 3.2)));
+    const dmg = isCrit ? Math.round(baseDmg * (stats.critDamage / 100)) : baseDmg;
+    this.damageWorldRaidBoss(dmg, this.player.name, true, now, isCrit);
+    this.coop.broadcastRaidBossHit(raid.raidId, dmg, raid.hp, this.player.name);
+  }
+
+  private damageWorldRaidBoss(
+    damage: number,
+    attackerName: string,
+    isLocalPlayer: boolean,
+    now: number,
+    isCrit = false,
+  ): void {
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active') return;
+    const amt = Math.max(1, Math.round(damage));
+    raid.hp = Math.max(0, raid.hp - amt);
+    raid.hitFlashUntil = now + 130;
+    if (isLocalPlayer) {
+      raid.playerContributed = true;
+      raid.playerDamageDealt += amt;
+    }
+    const jitterX = (Math.random() - 0.5) * 24;
+    const jitterY = (Math.random() - 0.5) * 14;
+    if (isLocalPlayer || Math.random() < 0.45) {
+      this.pushFloatingText(
+        raid.x + 8 + jitterX,
+        raid.y - 18 + jitterY,
+        isCrit ? `★-${amt}` : `-${amt}`,
+        isLocalPlayer ? (isCrit ? '#fde047' : '#ffffff') : '#c4b5fd',
+        now,
+      );
+    }
+    if (raid.hp <= 0) {
+      this.handleWorldRaidDefeated(attackerName, now);
+    }
+  }
+
+  private applyRaidDamageToPlayer(dmg: number, now: number): void {
+    if (this.player.isDead || this.player.invincibleUntil > now) return;
+    this.player.hp = Math.max(0, this.player.hp - dmg);
+    this.save.hp = this.player.hp;
+    this.save.totalDamageTaken += dmg;
+    this.player.hitFlashUntil = now + 220;
+    this.playerInCombatUntil = now + 5000;
+    this.audio.play('hurt');
+    this.pushFloatingText(this.player.x + 8, this.player.y - 12, `-${dmg}`, '#f43f5e', now);
+    if (this.player.hp <= 0) {
+      this.handleRaidPlayerDeath(now);
+    }
+  }
+
+  private handleRaidPlayerDeath(now: number): void {
+    this.player.isDead = true;
+    this.player.hp = 0;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.player.animState = 'idle';
+    this.save.hp = 0;
+    this.raidAutoRespawnAt = now + 2400;
+    this.audio.play('death');
+    this.showToast(
+      this.lang === 'ko'
+        ? '💀 거대 보스의 일격에 쓰러졌습니다! 2.4초 후 레이드 전장으로 즉시 부활합니다!'
+        : '💀 Slain by the Giant Raid Boss! Rapid raid respawn in 2.4s!',
+    );
+    this.emitHud();
+  }
+
+  public respawnPlayerInRaid(now = Date.now()): void {
+    const raid = this.worldRaid;
+    this.raidAutoRespawnAt = 0;
+    this.player.isDead = false;
+    this.player.isDyingAnim = false;
+    this.player.hp = this.player.maxHp;
+    this.mp = this.maxMp;
+    this.save.hp = this.player.hp;
+    this.save.totalRevives += 1;
+    this.player.invincibleUntil = now + 3000;
+    if (raid && raid.status === 'active') {
+      const ang = Math.random() * Math.PI * 2;
+      const rx = Math.round(raid.gridX + Math.cos(ang) * 6.0);
+      const ry = Math.round(raid.gridY + Math.sin(ang) * 6.0);
+      const pt = this.findNearestWalkableTile(rx, ry, [], raid.def.regionId);
+      this.player.gridX = pt.x;
+      this.player.gridY = pt.y;
+      this.player.x = pt.x * TILE_SIZE;
+      this.player.y = pt.y * TILE_SIZE;
+    }
+    this.player.path = [];
+    this.player.targetId = null;
+    this.resetTrailAroundPlayer();
+    this.audio.play('revive');
+    this.centerCameraImmediate();
+    this.pushFloatingText(
+      this.player.x + 8,
+      this.player.y - 16,
+      this.lang === 'ko' ? '레이드 부활!' : 'RAID REVIVE!',
+      '#4ade80',
+      now,
+    );
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  private handleWorldRaidDefeated(slayerName: string, now: number): void {
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active') return;
+    raid.status = 'defeated';
+    raid.hp = 0;
+    this.completedRaidIds.add(raid.raidId);
+    this.raidAiAllies = [];
+    this.raidAutoRespawnAt = 0;
+    if (this.player.isDead) {
+      this.respawnPlayerInRaid(now);
+    }
+
+    const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
+    const msg = getQuestStrings(this.lang).worldRaidDefeatedToast.replace('{name}', bossName);
+    this.showToast(msg);
+    this.chatMessages.push({
+      id: this.nextId('raid-win'),
+      senderId: 'system_raid',
+      senderName: this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
+      text:
+        this.lang === 'ko'
+          ? `🏆 [${bossName}] 토벌 완료! (막타: ${slayerName})`
+          : `🏆 [${bossName}] SLAIN! (Final blow: ${slayerName})`,
+      timestamp: now,
+    });
+    if (this.chatMessages.length > 40) this.chatMessages.shift();
+
+    // Reward any player who landed at least 1 hit with Diablo-style massive Mythic/Legendary drop burst!
+    if (raid.playerContributed) {
+      const stats = computeHeroTotalStats(this.save);
+      const bundle = rollWorldRaidLootBundle(this.save.level || 1, stats.magicFind);
+      this.save.gold = (this.save.gold || 0) + bundle.gold;
+      if (!this.save.runes) {
+        this.save.runes = { ember: 0, frost: 0, star: 0, gale: 0, blood: 0, aegis: 0, abyss: 0 };
+      }
+      for (const r of bundle.runes) {
+        this.save.runes[r] = (this.save.runes[r] || 0) + 1;
+      }
+
+      let hasMythic = false;
+      let hasLegendary = false;
+      bundle.items.forEach((item, idx) => {
+        if (item.rarity === 'mythic') hasMythic = true;
+        else if (item.rarity === 'legendary') hasLegendary = true;
+        const ang = (idx / Math.max(1, bundle.items.length)) * Math.PI * 2;
+        const dist = 1.6 + (idx % 2) * 1.1;
+        const gx = Math.round(raid.gridX + Math.cos(ang) * dist);
+        const gy = Math.round(raid.gridY + Math.sin(ang) * dist);
+        const pt = this.findNearestWalkableTile(gx, gy, [], raid.def.regionId);
+        this.raidGroundDrops.push({
+          id: this.nextId('raid-drop'),
+          item,
+          gridX: pt.x,
+          gridY: pt.y,
+          spawnedAt: now,
+          autoCollectAt: now + 15000, // Zero-loss auto-vacuum after 15s!
+          collected: false,
+        });
+      });
+
+      this.audio.playDiabloDrop(hasMythic ? 'mythic' : hasLegendary ? 'legendary' : 'legendary');
+      this.pushFloatingText(raid.x + 8, raid.y - 24, `+${bundle.gold}G`, '#fde047', now);
+      this.save.totalKills += 1;
+      this.persistSave(true);
+    }
+
+    this.emitHud();
+  }
+
+  private collectRaidGroundDrop(
+    drop: { id: string; item: QuestEquipItem; gridX: number; gridY: number; collected: boolean },
+    now: number,
+  ): void {
+    if (drop.collected) return;
+    drop.collected = true;
+    if (!this.save.inventory) this.save.inventory = [];
+    if (this.save.inventory.length < 120) {
+      this.save.inventory.unshift(drop.item);
+    } else {
+      this.save.inventory[this.save.inventory.length - 1] = drop.item;
+    }
+    const isMythic = drop.item.rarity === 'mythic';
+    const isLegendary = drop.item.rarity === 'legendary';
+    this.audio.play(isMythic || isLegendary ? 'achievement' : 'loot');
+    this.pushFloatingText(
+      drop.gridX * TILE_SIZE + 8,
+      drop.gridY * TILE_SIZE - 14,
+      `${isMythic ? '★신화★ ' : isLegendary ? '◆전설◆ ' : ''}${this.lang === 'ko' ? drop.item.nameKo : drop.item.nameEn}`,
+      isMythic ? '#fb7185' : isLegendary ? '#fb923c' : '#fde047',
+      now,
+    );
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  public collectAllPendingRaidDrops(now = Date.now()): number {
+    let count = 0;
+    for (const drop of this.raidGroundDrops) {
+      if (!drop.collected) {
+        this.collectRaidGroundDrop(drop, now);
+        count += 1;
+      }
+    }
+    this.raidGroundDrops = [];
+    return count;
+  }
+
+  public jumpToWorldRaid(): boolean {
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active') return false;
+    const now = Date.now();
+    this.started = true;
+    this.worldMode = 'field';
+    this.width = this.worldWidth;
+    this.height = this.worldHeight;
+    this.activeVehicle = 'none';
+    this.activeNpcId = null;
+    this.activeChoice = null;
+    this.pendingArenaRequest = null;
+    this.fieldEncounterCooldownUntil = now + 8000;
+
+    if (this.player.isDead) {
+      this.player.isDead = false;
+      this.player.hp = this.player.maxHp;
+      this.mp = this.maxMp;
+      this.raidAutoRespawnAt = 0;
+    }
+
+    const pt = this.findNearestWalkableTile(raid.gridX, raid.gridY + 5, [], raid.def.regionId);
+    this.player.gridX = pt.x;
+    this.player.gridY = pt.y;
+    this.player.x = pt.x * TILE_SIZE;
+    this.player.y = pt.y * TILE_SIZE;
+    this.player.path = [];
+    this.player.targetId = raid.raidId;
+    this.player.invincibleUntil = now + 2600;
+    this.resetTrailAroundPlayer();
+    this.updateCurrentRegion();
+    this.centerCameraImmediate();
+    this.audio.play('teleport');
+    const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
+    this.showToast(
+      this.lang === 'ko'
+        ? `⚔️ [${bossName}] 레이드 전장으로 즉시 이동했습니다!`
+        : `⚔️ Teleported to [${bossName}] World Raid Field!`,
+    );
+    this.broadcastSelfState(true);
+    this.emitHud();
+    return true;
+  }
+
+  private handleRemoteRaidBossHit(
+    raidId: string,
+    damage: number,
+    bossHp: number,
+    attackerName: string,
+  ): void {
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active' || raid.raidId !== raidId) return;
+    const now = Date.now();
+    raid.hp = Math.max(0, Math.min(raid.hp - Math.max(1, damage), bossHp));
+    raid.hitFlashUntil = now + 120;
+    this.pushFloatingText(
+      raid.x + 8 + (Math.random() - 0.5) * 20,
+      raid.y - 20,
+      `-${Math.round(damage)}`,
+      '#38bdf8',
+      now,
+    );
+    if (raid.hp <= 0) {
+      this.handleWorldRaidDefeated(attackerName, now);
+    }
+  }
+
+  private handleRemoteRaidBossSync(raidId: string, bossHp: number, x: number, y: number): void {
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active' || raid.raidId !== raidId) return;
+    if (bossHp < raid.hp) {
+      raid.hp = Math.max(0, bossHp);
+      if (raid.hp <= 0) {
+        this.handleWorldRaidDefeated(this.lang === 'ko' ? '협동 용사' : 'Co-op Hero', Date.now());
+      }
+    }
+    if (Math.hypot(x - raid.gridX, y - raid.gridY) <= 10) {
+      raid.gridX = x;
+      raid.gridY = y;
+      raid.x = x * TILE_SIZE;
+      raid.y = y * TILE_SIZE;
+    }
+  }
+
+  public getWorldRaidHudSummary(): WorldRaidHudSummary | null {
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active') return null;
+    const now = Date.now();
+    const aiAliveCount = this.raidAiAllies.filter((a) => !a.isDead).length;
+    const onlineNearby = Array.from(this.peers.values()).filter(
+      (p) => Math.hypot(p.gridX - raid.gridX, p.gridY - raid.gridY) <= 18,
+    ).length;
+    const playerNearBoss =
+      this.worldMode === 'field' &&
+      Math.hypot(this.player.gridX - raid.gridX, this.player.gridY - raid.gridY) <= 16;
+
+    return {
+      raidId: raid.raidId,
+      bossKind: raid.bossKind,
+      nameKo: raid.def.nameKo,
+      nameEn: raid.def.nameEn,
+      titleKo: raid.def.titleKo,
+      titleEn: raid.def.titleEn,
+      regionId: raid.def.regionId,
+      regionNameKo: raid.def.regionNameKo,
+      regionNameEn: raid.def.regionNameEn,
+      hp: Math.max(0, Math.round(raid.hp)),
+      maxHp: raid.maxHp,
+      remainingSec: Math.max(0, Math.ceil((raid.endsAt - now) / 1000)),
+      totalDurationSec: Math.round(WORLD_RAID_DURATION_MS / 1000),
+      bossX: raid.gridX,
+      bossY: raid.gridY,
+      participantCount: this.raidAiAllies.length + onlineNearby + (playerNearBoss ? 1 : 0),
+      aiAliveCount,
+      aiTotalCount: this.raidAiAllies.length,
+      playerContributed: raid.playerContributed,
+      playerDamageDealt: raid.playerDamageDealt,
+      playerNearBoss,
+      isAoeCharging: raid.aoeChargingUntil > now,
+      aoeNameKo: raid.def.aoeNameKo,
+      aoeNameEn: raid.def.aoeNameEn,
+      status: raid.status,
+      nextSpawnInSec: Math.max(0, Math.ceil((getWorldRaidSchedule(now).nextStartsAt - now) / 1000)),
+      pendingGroundLootCount: this.raidGroundDrops.filter((d) => !d.collected).length,
+    };
+  }
+
+  /** Deterministic debug/E2E helper to spawn any of the 3 giant world raid bosses immediately */
+  public forceSpawnWorldRaid(kind: WorldRaidBossKind = 'flame_dragon'): WorldRaidHudSummary | null {
+    const now = Date.now();
+    const def = WORLD_RAID_BOSS_DEFS[kind] || WORLD_RAID_BOSS_DEFS.flame_dragon;
+    const slot: WorldRaidScheduleSlot = {
+      raidId: `wraid_forced_${kind}_${now}`,
+      slotIndex: Math.floor(now / 600000),
+      bossKind: def.kind,
+      bossDef: def,
+      startsAt: now,
+      endsAt: now + WORLD_RAID_DURATION_MS,
+      isActive: true,
+      remainingMs: WORLD_RAID_DURATION_MS,
+      nextStartsAt: now + 600000,
+      nextBossKind: def.kind,
+    };
+    this.spawnWorldRaidFromSlot(slot, now, true);
+    return this.getWorldRaidHudSummary();
+  }
+
+  /** Deterministic debug/E2E helper to deal player damage to active world raid boss */
+  public debugDamageWorldRaid(amount: number): WorldRaidHudSummary | null {
+    const now = Date.now();
+    this.damageWorldRaidBoss(amount, this.player.name, true, now, true);
+    this.emitHud();
+    return this.getWorldRaidHudSummary();
+  }
+
+  /** Deterministic debug/E2E helper to trigger 5-minute boss escape */
+  public debugExpireWorldRaid(): void {
+    if (!this.worldRaid || this.worldRaid.status !== 'active') return;
+    this.worldRaid.endsAt = Date.now() - 1000;
+    this.updateWorldRaid(0.016, Date.now());
+  }
+
+  /** Deterministic debug/E2E helper to test rapid raid death & respawn */
+  public debugKillPlayerInRaid(): void {
+    if (!this.worldRaid || this.worldRaid.status !== 'active') return;
+    this.player.invincibleUntil = 0;
+    this.applyRaidDamageToPlayer(this.player.maxHp + 999, Date.now());
   }
 
   private stepActorToward(
@@ -7790,16 +8651,176 @@ export class BrowserQuestEngine {
         : []),
       ...visiblePeers,
       ...this.aiPlayers,
+      ...this.raidAiAllies,
       ...this.npcs,
       ...this.ambientNpcs,
       ...this.allMobs,
     ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim));
+
+    // Render Diablo-style Raid Ground Loot Drops (towering Mythic / Legendary / Rare light beams!)
+    for (const drop of this.raidGroundDrops) {
+      if (drop.collected) continue;
+      if (drop.gridX < minX - 2 || drop.gridX > maxX + 2 || drop.gridY < minY - 2 || drop.gridY > maxY + 2) {
+        continue;
+      }
+      const cx = drop.gridX * tilePx + tilePx * 0.5;
+      const cy = drop.gridY * tilePx + tilePx * 0.5;
+      const bob = Math.sin(now * 0.006 + drop.gridX * 1.7) * (2.2 * this.zoom);
+      const isMythic = drop.item.rarity === 'mythic';
+      const isLegendary = drop.item.rarity === 'legendary';
+      const beamH = tilePx * (isMythic ? 4.4 : isLegendary ? 3.5 : 2.5);
+      const beamW = tilePx * (isMythic ? 0.56 : isLegendary ? 0.42 : 0.28);
+      const beamCol = isMythic
+        ? 'rgba(244, 63, 94, 0.78)'
+        : isLegendary
+          ? 'rgba(251, 146, 60, 0.72)'
+          : 'rgba(250, 204, 21, 0.56)';
+      const coreCol = isMythic ? '#fda4af' : isLegendary ? '#fed7aa' : '#fef08a';
+      ctx.save();
+      const lGrad = ctx.createLinearGradient(cx, cy - beamH, cx, cy + tilePx * 0.2);
+      lGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      lGrad.addColorStop(0.55, beamCol);
+      lGrad.addColorStop(1, coreCol);
+      ctx.fillStyle = lGrad;
+      ctx.fillRect(cx - beamW / 2, cy - beamH, beamW, beamH + tilePx * 0.2);
+
+      // Ground glow ring
+      ctx.strokeStyle = coreCol;
+      ctx.lineWidth = Math.max(1.5, 1.4 * this.zoom);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + tilePx * 0.2, tilePx * 0.42, tilePx * 0.18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Loot orb / gem
+      ctx.fillStyle = isMythic ? '#e11d48' : isLegendary ? '#ea580c' : '#eab308';
+      ctx.beginPath();
+      ctx.arc(cx, cy - tilePx * 0.12 + bob, tilePx * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, 0.9 * this.zoom);
+      ctx.stroke();
+
+      // Label tag
+      const label = `${isMythic ? '★' : isLegendary ? '◆' : '●'} ${this.lang === 'ko' ? drop.item.nameKo : drop.item.nameEn}`;
+      ctx.font = `900 ${Math.max(9, Math.round(4.8 * this.zoom))}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = 'rgba(0,0,0,0.92)';
+      ctx.strokeText(label, cx, cy - tilePx * 0.52 + bob);
+      ctx.fillStyle = coreCol;
+      ctx.fillText(label, cx, cy - tilePx * 0.52 + bob);
+      ctx.restore();
+    }
 
     interface YDrawEntry {
       sortY: number;
       draw: () => void;
     }
     const drawQueue: YDrawEntry[] = [];
+
+    // Giant Periodic World Raid Boss (colossal multi-motion sprite + AoE telegraph + overhead bar)
+    if (this.worldRaid && this.worldRaid.status === 'active') {
+      const raid = this.worldRaid;
+      if (raid.gridX >= minX - 6 && raid.gridX <= maxX + 6 && raid.gridY >= minY - 6 && raid.gridY <= maxY + 6) {
+        drawQueue.push({
+          sortY: raid.y + 8,
+          draw: () => {
+            const cx = (raid.x / TILE_SIZE + 0.5) * tilePx;
+            const cy = (raid.y / TILE_SIZE + 0.5) * tilePx;
+            const spriteKey = raid.def.sprites[raid.animState] || raid.def.sprites.idle;
+            const bossImg =
+              this.assets.images.get(spriteKey) || this.assets.images.get(raid.def.sprites.idle);
+
+            ctx.save();
+            // 1. Telegraphed AoE danger zone on ground when charging
+            if (raid.aoeChargingUntil > now) {
+              const progress = Math.max(0, Math.min(1, 1 - (raid.aoeChargingUntil - now) / 1500));
+              const aoeX = (raid.aoeCenterX + 0.5) * tilePx;
+              const aoeY = (raid.aoeCenterY + 0.5) * tilePx;
+              const rad = raid.def.aoeRadiusTiles * tilePx;
+              ctx.fillStyle = raid.def.aoeColor;
+              ctx.beginPath();
+              ctx.arc(aoeX, aoeY, rad * (0.25 + 0.75 * progress), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = raid.def.aoeBorderColor;
+              ctx.lineWidth = Math.max(2.5, 2.5 * this.zoom);
+              ctx.setLineDash([8, 6]);
+              ctx.beginPath();
+              ctx.arc(aoeX, aoeY, rad, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
+            // 2. Massive dark ground shadow
+            const drawW = raid.def.scaleTiles * tilePx;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + tilePx * 0.55, drawW * 0.42, drawW * 0.16, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. Multi-motion boss sprite with subtle motion transform
+            const bob =
+              raid.animState === 'move'
+                ? Math.abs(Math.sin(now * 0.012)) * (-tilePx * 0.25)
+                : raid.animState === 'attack'
+                  ? -tilePx * 0.18
+                  : Math.sin(now * 0.004) * (tilePx * 0.08);
+            const scaleBoost = raid.animState === 'attack' ? 1.07 : 1.0;
+
+            ctx.save();
+            ctx.translate(cx, cy + tilePx * 0.55 + bob);
+            if (raid.orientation === 'right') {
+              ctx.scale(-scaleBoost, scaleBoost);
+            } else {
+              ctx.scale(scaleBoost, scaleBoost);
+            }
+            if (raid.hitFlashUntil > now) {
+              ctx.filter = 'brightness(1.45) contrast(1.1)';
+            }
+            if (bossImg && bossImg.naturalWidth > 0) {
+              const aspect = bossImg.naturalWidth / Math.max(1, bossImg.naturalHeight);
+              const w = drawW;
+              const h = w / Math.max(0.5, aspect);
+              ctx.drawImage(bossImg, -w / 2, -h * 0.88, w, h);
+            } else {
+              // Fallback colossal silhouette if image not loaded yet
+              ctx.fillStyle = '#dc2626';
+              ctx.beginPath();
+              ctx.arc(0, -drawW * 0.35, drawW * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+
+            // 4. Overhead Giant Boss Nameplate & HP Bar
+            const barW = Math.max(120, drawW * 0.88);
+            const barH = Math.max(8, 4.5 * this.zoom);
+            const barX = cx - barW / 2;
+            const barY = cy - drawW * 0.86;
+            const hpPct = Math.max(0, Math.min(1, raid.hp / Math.max(1, raid.maxHp)));
+
+            ctx.fillStyle = 'rgba(12, 8, 8, 0.88)';
+            ctx.fillRect(barX - 2, barY - 2, barW + 4, barH + 4);
+            ctx.fillStyle = '#7f1d1d';
+            ctx.fillRect(barX, barY, barW, barH);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(barX, barY, barW * hpPct, barH);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(barX - 2, barY - 2, barW + 4, barH + 4);
+
+            const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
+            ctx.font = `900 ${Math.max(11, Math.round(6 * this.zoom))}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.strokeText(`👑 ${bossName}`, cx, barY - 6);
+            ctx.fillStyle = '#fde047';
+            ctx.fillText(`👑 ${bossName}`, cx, barY - 6);
+            ctx.restore();
+          },
+        });
+      }
+    }
 
     // Only custom BrowserQuest-style 16x16 pixel landmark (Red Palace exterior facade)
     for (const lm of world.landmarks || []) {
@@ -9956,6 +10977,15 @@ export class BrowserQuestEngine {
           ? Math.max(0, this.gliderExpiresAt - Date.now())
           : 0,
       activeMainQuestEpisode: this.save.highestUnlockedStage,
+      worldRaid: this.getWorldRaidHudSummary(),
+      nextWorldRaidSec: Math.max(
+        0,
+        Math.ceil((getWorldRaidSchedule(now).nextStartsAt - now) / 1000),
+      ),
+      raidAutoRespawnMs:
+        this.player.isDead && this.raidAutoRespawnAt > now
+          ? Math.max(0, this.raidAutoRespawnAt - now)
+          : 0,
     };
   }
 
@@ -9978,6 +11008,9 @@ export class BrowserQuestEngine {
       currentStage: this.currentStageDef.episode,
       currentChapter: this.currentStageDef.chapter,
       currentRegionId: curRegion.id,
+      worldRaid: this.getWorldRaidHudSummary(),
+      raidAiAllyCount: this.raidAiAllies.length,
+      raidGroundDropCount: this.raidGroundDrops.filter((d) => !d.collected).length,
       waveIndex: this.currentWaveIndex + 1,
       waveTotal: this.currentStageDef.waves.length,
       storyNpcTalked: this.storyNpcTalked,

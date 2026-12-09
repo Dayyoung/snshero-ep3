@@ -126,6 +126,27 @@ type CoopWirePacket =
       score: number;
       level: number;
       clearedAt: number;
+    }
+  | {
+      pktId: string;
+      type: 'RAID_BOSS_HIT';
+      senderId: string;
+      stageId: number;
+      raidId: string;
+      damage: number;
+      bossHp: number;
+      attackerName: string;
+    }
+  | {
+      pktId: string;
+      type: 'RAID_BOSS_SYNC';
+      senderId: string;
+      stageId: number;
+      raidId: string;
+      bossHp: number;
+      maxHp: number;
+      x: number;
+      y: number;
     };
 
 type WorkerOutMessage =
@@ -482,6 +503,20 @@ export interface QuestCoopHandlers {
     level: number;
     clearedAt: number;
   }) => void;
+  onRaidBossHit?: (
+    raidId: string,
+    damage: number,
+    bossHp: number,
+    attackerId: string,
+    attackerName: string,
+  ) => void;
+  onRaidBossSync?: (
+    raidId: string,
+    bossHp: number,
+    maxHp: number,
+    x: number,
+    y: number,
+  ) => void;
   onTransportChange: (state: CoopTransportState) => void;
 }
 
@@ -1210,6 +1245,54 @@ export class QuestCoopNetwork {
     });
   }
 
+  public broadcastRaidBossHit(
+    raidId: string,
+    damage: number,
+    bossHp: number,
+    attackerName: string,
+  ): void {
+    if (!this.connected) return;
+    const stageId = this.currentStageId ?? 1;
+    this.sendPacket(
+      {
+        pktId: makeId('qpkt'),
+        type: 'RAID_BOSS_HIT',
+        senderId: this.peerId,
+        stageId,
+        raidId,
+        damage,
+        bossHp,
+        attackerName,
+      },
+      true,
+    );
+  }
+
+  public broadcastRaidBossSync(
+    raidId: string,
+    bossHp: number,
+    maxHp: number,
+    x: number,
+    y: number,
+  ): void {
+    if (!this.connected) return;
+    const stageId = this.currentStageId ?? 1;
+    this.sendPacket(
+      {
+        pktId: makeId('qpkt'),
+        type: 'RAID_BOSS_SYNC',
+        senderId: this.peerId,
+        stageId,
+        raidId,
+        bossHp,
+        maxHp,
+        x,
+        y,
+      },
+      true,
+    );
+  }
+
   private sendPacket(pkt: CoopWirePacket, droppable = false): void {
     this.markSeen(pkt.pktId);
     if (this.bc) {
@@ -1330,6 +1413,22 @@ export class QuestCoopNetwork {
           level: pkt.level,
           clearedAt: pkt.clearedAt,
         });
+      } else if (pkt.type === 'RAID_BOSS_HIT') {
+        this.handlers.onRaidBossHit?.(
+          pkt.raidId,
+          pkt.damage,
+          pkt.bossHp,
+          pkt.senderId,
+          pkt.attackerName,
+        );
+      } else if (pkt.type === 'RAID_BOSS_SYNC') {
+        this.handlers.onRaidBossSync?.(
+          pkt.raidId,
+          pkt.bossHp,
+          pkt.maxHp,
+          pkt.x,
+          pkt.y,
+        );
       }
     }
 

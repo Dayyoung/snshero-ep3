@@ -314,6 +314,13 @@ export const QuestApp: React.FC = () => {
           grantGold: (amt: number) => engine.grantGoldForTest(amt),
           triggerFieldUltimate: (kind: QuestUltimateKind) => fireFieldUltimateCutIn(kind),
           openInventory: () => setActiveModal('inventory'),
+          forceSpawnWorldRaid: (kind?: 'flame_dragon' | 'iron_golem' | 'cyclops_giant') =>
+            engine.forceSpawnWorldRaid(kind),
+          jumpToWorldRaid: () => engine.jumpToWorldRaid(),
+          debugDamageWorldRaid: (amount: number) => engine.debugDamageWorldRaid(amount),
+          debugExpireWorldRaid: () => engine.debugExpireWorldRaid(),
+          debugKillPlayerInRaid: () => engine.debugKillPlayerInRaid(),
+          collectAllPendingRaidDrops: () => engine.collectAllPendingRaidDrops(),
         };
       })
       .catch((err: unknown) => {
@@ -1108,9 +1115,7 @@ export const QuestApp: React.FC = () => {
                   />
                   <span className="hidden sm:inline">
                     {hud.portalActive
-                      ? lang === 'ko'
-                        ? '전장 귀환'
-                        : 'To Field'
+                      ? strings.worldRaidReturnBtn
                       : lang === 'ko'
                         ? '기지마을'
                         : 'Elwin Hub'}
@@ -1379,6 +1384,54 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
+            {/* Active World Raid Boss Top HP Bar (when fighting near the Giant Boss) */}
+            {hud.worldMode === 'field' && hud.worldRaid && hud.worldRaid.playerNearBoss && (
+              <div
+                data-testid="quest-world-raid-hp-bar"
+                className="bq-stone-hud mx-auto flex w-full max-w-md flex-col gap-1 border border-amber-400/80 bg-[#1a0b0b]/95 px-2.5 py-1.5 shadow-xl"
+              >
+                <div className="flex items-center justify-between gap-2 text-[10px] font-black">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="shrink-0 rounded-sm bg-rose-700 px-1.5 py-0.5 text-[9px] text-white">
+                      {strings.worldRaidBadge}
+                    </span>
+                    <span className="truncate text-amber-200">
+                      {lang === 'ko' ? hud.worldRaid.nameKo : hud.worldRaid.nameEn}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] tabular-nums">
+                    <span className="text-sky-300">
+                      👥 {hud.worldRaid.participantCount}
+                    </span>
+                    <span className="text-amber-300">
+                      ⏱ {String(Math.floor(hud.worldRaid.remainingSec / 60)).padStart(2, '0')}:
+                      {String(hud.worldRaid.remainingSec % 60).padStart(2, '0')}
+                    </span>
+                  </div>
+                </div>
+                <div className="relative h-3 w-full overflow-hidden border border-amber-500/40 bg-black/85">
+                  <div
+                    className="h-full bg-red-600 transition-all duration-150"
+                    style={{
+                      width: `${Math.max(
+                        0,
+                        Math.min(100, (hud.worldRaid.hp / Math.max(1, hud.worldRaid.maxHp)) * 100),
+                      )}%`,
+                    }}
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[9px] font-black text-white tabular-nums drop-shadow">
+                    {hud.worldRaid.hp.toLocaleString()} / {hud.worldRaid.maxHp.toLocaleString()}
+                  </span>
+                </div>
+                {hud.worldRaid.isAoeCharging && (
+                  <div className="animate-pulse bg-rose-900/90 px-2 py-0.5 text-center font-mono text-[10px] font-black text-amber-200">
+                    ⚠️ {strings.worldRaidAoeWarning}{' '}
+                    {lang === 'ko' ? hud.worldRaid.aoeNameKo : hud.worldRaid.aoeNameEn}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Active Boss HP Bar */}
             {hud.worldMode === 'field' && hud.activeBoss && (
               <div
@@ -1494,6 +1547,55 @@ export const QuestApp: React.FC = () => {
               engineRef.current?.sendLiveChat(txt);
             }}
           />
+
+          {/* Bottom World Raid Boss Alert Banner (10-min cycle — click to teleport straight to raid field!) */}
+          {hud.worldRaid &&
+            hud.worldRaid.status === 'active' &&
+            !hud.activeChoice &&
+            !activeArenaReq &&
+            !whirlwindReq &&
+            !hud.stageClearBanner &&
+            !hud.isDead && (
+              <div className="pointer-events-none fixed inset-x-0 bottom-[56px] z-30 flex justify-center px-2.5 sm:bottom-[62px]">
+                <button
+                  type="button"
+                  data-testid="quest-world-raid-banner"
+                  onClick={() => engineRef.current?.jumpToWorldRaid()}
+                  className="pointer-events-auto flex min-h-[48px] w-full max-w-md items-center gap-2 border border-amber-400 bg-[#1e0b0b]/95 px-2.5 py-1.5 text-left shadow-2xl transition hover:border-amber-200 hover:bg-[#2c1010]"
+                >
+                  <img
+                    src={`/quest-assets/raid-bosses/${hud.worldRaid.bossKind}_idle.webp`}
+                    alt=""
+                    className="h-10 w-10 shrink-0 border border-amber-400/50 bg-black/50 object-contain p-0.5"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="shrink-0 rounded-sm bg-rose-600 px-1 py-0.5 font-mono text-[9px] font-black text-white">
+                        {strings.worldRaidBadge}
+                      </span>
+                      <span className="truncate font-mono text-[11px] font-black text-amber-200">
+                        {lang === 'ko' ? hud.worldRaid.nameKo : hud.worldRaid.nameEn}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-2 font-mono text-[10px] text-stone-200 tabular-nums">
+                      <span className="truncate text-stone-300">
+                        📍 {lang === 'ko' ? hud.worldRaid.regionNameKo : hud.worldRaid.regionNameEn}
+                      </span>
+                      <span className="shrink-0 font-black text-amber-300" data-testid="quest-world-raid-timer">
+                        ⏱ {String(Math.floor(hud.worldRaid.remainingSec / 60)).padStart(2, '0')}:
+                        {String(hud.worldRaid.remainingSec % 60).padStart(2, '0')}
+                      </span>
+                      <span className="shrink-0 text-sky-300">
+                        👥 {hud.worldRaid.participantCount}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="flex min-h-[36px] shrink-0 items-center justify-center rounded-sm border border-amber-300 bg-rose-700 px-2.5 font-mono text-[10px] font-black text-white">
+                    {strings.worldRaidJoinBtn}
+                  </span>
+                </button>
+              </div>
+            )}
 
           {/* 4-Vehicle Quick-Mount Bar (Horse / Carriage / Ship / Paraglider) */}
           {hud.worldMode === 'field' &&
@@ -1683,27 +1785,51 @@ export const QuestApp: React.FC = () => {
                     : 'AUTO Mode reviving… (2 consecutive deaths moves to Elwin Village for gear & Star Altar upgrade)'}
               </div>
             )}
+            {(hud.raidAutoRespawnMs ?? 0) > 0 && (
+              <div
+                data-testid="quest-raid-respawn-notice"
+                className="mt-2.5 border border-rose-500/70 bg-rose-950/90 px-3 py-2 font-mono text-xs font-black text-amber-200"
+              >
+                {strings.worldRaidRespawnSoon.replace(
+                  '{s}',
+                  ((hud.raidAutoRespawnMs ?? 0) / 1000).toFixed(1),
+                )}
+              </div>
+            )}
             <div className="mt-4 flex flex-col gap-2">
-              {hud.elwinHubUnlocked && (
+              {(hud.raidAutoRespawnMs ?? 0) > 0 ? (
                 <button
                   type="button"
-                  data-testid="quest-death-hub-btn"
-                  onClick={() => engineRef.current?.respawnAndUpgradeInHub(false)}
-                  className="min-h-[48px] w-full border border-amber-400 bg-amber-800 px-4 text-xs font-black text-amber-100 hover:bg-amber-700"
+                  data-testid="quest-raid-respawn-now-btn"
+                  onClick={() => engineRef.current?.respawnPlayerInRaid()}
+                  className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black uppercase"
                 >
-                  {lang === 'ko'
-                    ? '엘윈 마을 이동 · 최신 장비/제단 자동 강화'
-                    : 'Return to Elwin Hub & Auto-Upgrade Gear'}
+                  {lang === 'ko' ? '레이드 전장 즉시 부활' : 'Instant Raid Respawn'}
                 </button>
+              ) : (
+                <>
+                  {hud.elwinHubUnlocked && (
+                    <button
+                      type="button"
+                      data-testid="quest-death-hub-btn"
+                      onClick={() => engineRef.current?.respawnAndUpgradeInHub(false)}
+                      className="min-h-[48px] w-full border border-amber-400 bg-amber-800 px-4 text-xs font-black text-amber-100 hover:bg-amber-700"
+                    >
+                      {lang === 'ko'
+                        ? '엘윈 마을 이동 · 최신 장비/제단 자동 강화'
+                        : 'Return to Elwin Hub & Auto-Upgrade Gear'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="quest-respawn-btn"
+                    onClick={() => engineRef.current?.respawnAndUpgradeInHub(true)}
+                    className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black uppercase"
+                  >
+                    {strings.respawn}
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                data-testid="quest-respawn-btn"
-                onClick={() => engineRef.current?.respawnAndUpgradeInHub(true)}
-                className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black uppercase"
-              >
-                {strings.respawn}
-              </button>
             </div>
           </div>
         </div>
