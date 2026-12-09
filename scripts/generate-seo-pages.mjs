@@ -622,7 +622,7 @@ ${GA_HEAD_SNIPPET}
   <meta name="theme-color" content="#1b120b" />
 ${FAVICON_HEAD_SNIPPET}
   <title>SNSHero : Kadan's Journey — Original Story Free Browser Action RPG (No Download) | Official Site</title>
-  <meta name="description" content="Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up! Step into Kadan's boots across a 40-episode open-world Action RPG with mounts, Tower wave battles & free slot ultimates, Elwin Base Village (3D Library, Cinema, 10-Track Original OST Concert Hall), and 4 core heroes (Kadan, Silia, Ignis, Grimli)." />
+  <meta name="description" content="Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up! Step into Kadan's boots across a 40-episode open-world Action RPG linked with our free Full-Color Webtoon, 40-EP Official Anime & Full Movie, Tower wave battles, Elwin Base Village, and 4 core heroes (Kadan, Silia, Ignis, Grimli)." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="${SITE_ORIGIN}/en/" />
   ${renderHreflangLinks(SHOWCASE_HREFLANGS)}
@@ -631,11 +631,11 @@ ${FAVICON_HEAD_SNIPPET}
   <meta property="og:locale" content="en_US" />
   <meta property="og:url" content="${SITE_ORIGIN}/en/" />
   <meta property="og:title" content="SNSHero : Kadan's Journey — Original Story Free Browser Action RPG" />
-  <meta property="og:description" content="40-Episode Open-World Action RPG, Tower Wave Combat, Elwin Base Village, Expressive Character Art & 10-Track Original OST — Play Free Instantly on Desktop & Mobile." />
+  <meta property="og:description" content="40-Episode Open-World Action RPG, Full-Color Official Webtoon, 40-EP Anime & Full Movie, Tower Wave Combat, and Elwin Base Village — Play Free Instantly on Desktop & Mobile." />
   <meta property="og:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="SNSHero : Kadan's Journey — Free Browser Action RPG (No Install)" />
-  <meta name="twitter:description" content="Walk the 40-episode original saga as Kadan! Explore the open world, conquer Tower waves, visit Elwin Base Village, and enjoy 10 original OST tracks." />
+  <meta name="twitter:description" content="Walk the 40-episode original saga as Kadan! Enjoy the open-world RPG alongside our free Full-Color Webtoon, 40-EP Official Anime & Full Movie." />
   <meta name="twitter:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',

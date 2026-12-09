@@ -348,7 +348,7 @@ export const PromoApp: React.FC = () => {
 
             <nav className="hidden items-center gap-5 text-xs font-extrabold text-amber-100/85 lg:flex">
               <a href="#world" className="hover:text-amber-300">
-                {tr('세계관·극장판', 'World & Anime')}
+                {tr('극장판·세계관', 'Anime & World')}
               </a>
               <a href="#strengths" className="hover:text-amber-300">
                 {tr('RPG 강점', 'Why RPG')}
@@ -359,11 +359,8 @@ export const PromoApp: React.FC = () => {
               <a href="#heroes" className="hover:text-amber-300">
                 {tr('주역 4인', '4 Heroes')}
               </a>
-              <a href="#ost" className="hover:text-amber-300">
-                {tr('오리지널 OST', '10-Track OST')}
-              </a>
               <a href="#universe" className="hover:text-amber-300">
-                {tr('웹소설·웹툰', 'Universe')}
+                {tr('웹툰·애니·웹소설', 'Webtoon & Anime')}
               </a>
               <a
                 href={communityHref}
@@ -502,8 +499,8 @@ export const PromoApp: React.FC = () => {
 
             <p className="promo-outline mt-3 max-w-2xl break-keep text-sm font-bold leading-relaxed text-amber-100/95 sm:text-base">
               {tr(
-                '직접 카단이 되어 40화 대서사시를 걷는 무설치 정통 액션 RPG · 아름다운 캐릭터 디자인 · 10곡 오리지널 OST · PC/모바일 원핸드 AUTO 성장',
-                'Step into Kadan’s boots across a 40-episode original action RPG · Expressive character art · 10-track original OST · Zero-install browser play with one-handed AUTO growth',
+                '직접 카단이 되어 40화 대서사시를 걷는 무설치 정통 액션 RPG · 풀컬러 공식 웹툰 · 40화 애니메이션 & 극장판 · PC/모바일 원핸드 AUTO 성장',
+                'Step into Kadan’s boots across a 40-episode original action RPG · Full-color official webtoon · 40-EP anime & full movie · Zero-install browser play with one-handed AUTO growth',
               )}
             </p>
 
@@ -524,14 +521,14 @@ export const PromoApp: React.FC = () => {
                 </span>
               </a>
               <a
-                href="#ost"
+                href="#universe"
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-sky-300/60 bg-sky-950/85 px-3.5 py-1.5 text-sky-100 shadow transition hover:border-sky-200 hover:bg-sky-900/90"
               >
-                <Music className="h-3.5 w-3.5 text-sky-300" />
+                <Layers className="h-3.5 w-3.5 text-sky-300" />
                 <span>
                   {tr(
-                    '감각적인 10곡 오리지널 OST 바로 듣기',
-                    'Listen to 10-Track Original OST',
+                    '공식 풀컬러 웹툰 · 40화 애니메이션 & 극장판',
+                    'Official Full-Color Webtoon · 40-EP Anime & Movie',
                   )}
                 </span>
               </a>
@@ -609,10 +606,10 @@ export const PromoApp: React.FC = () => {
                 </div>
                 <div className="rounded-xl border border-amber-400/30 bg-black/45 p-3">
                   <div className="text-base text-sky-300 sm:text-lg">
-                    {tr('10곡 OST & 극장판', '10 OST & Full Movie')}
+                    {tr('풀컬러 웹툰 & 40화 애니', 'Full-Color Webtoon & Anime')}
                   </div>
                   <div className="mt-0.5 text-amber-100/75">
-                    {tr('3D 음악연주장 · 극장판 애니', '3D Concert Hall · Official Anime')}
+                    {tr('극장판 풀버전 · 40화 쇼츠 · 웹소설', 'Full Movie · 40 Shorts · Novel')}
                   </div>
                 </div>
               </div>
@@ -752,11 +749,11 @@ export const PromoApp: React.FC = () => {
                   ),
                 },
                 {
-                  icon: <Music className="h-6 w-6 text-sky-300" />,
-                  title: tr('감각적인 오리지널 OST 10곡', '10-Track Original OST'),
+                  icon: <Layers className="h-6 w-6 text-sky-300" />,
+                  title: tr('풀컬러 웹툰 & 40화 애니메이션', 'Full-Color Webtoon & 40-EP Anime'),
                   desc: tr(
-                    '엘윈 마을의 따뜻한 화롯가부터 카단·실리아·이그니스 테마, 보스전과 엔딩곡까지 10곡 전용 사운드트랙과 3D 음악연주장을 제공합니다.',
-                    'Enjoy 10 bespoke tracks spanning Elwin Village, hero themes, epic boss battles, and the finale—playable anytime in the 3D Concert Hall.',
+                    '무료 풀컬러 웹툰·극장판 풀버전·40화 애니메이션·쇼츠가 게임과 하나로 이어지며, 10곡 오리지널 OST까지 함께 감상할 수 있습니다.',
+                    'Enjoy the free full-color webtoon, full-length anime movie, 40 episodes & Shorts alongside the game—plus a 10-track original OST.',
                   ),
                 },
                 {
@@ -1084,84 +1081,305 @@ export const PromoApp: React.FC = () => {
         <div className="hs-promo-divider" />
 
         {/* =====================================================================
-            7. 10-Track Original OST Showcase (#ost)
+            7. Featured Official Webtoon, 40-EP Anime & Original Universe (#universe)
         ===================================================================== */}
         <section
-          id="ost"
-          data-testid="promo-ost-section"
-          className="bg-gradient-to-b from-[#0b1636] to-[#120b05] py-12 sm:py-16"
+          id="universe"
+          data-testid="promo-universe-section"
+          className="bg-gradient-to-b from-[#0b1636] to-[#0b101d] py-12 sm:py-16"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="text-center">
-              <div className="text-xs font-extrabold uppercase tracking-[0.22em] text-yellow-300">
-                ORIGINAL SOUNDTRACK · 10 TRACKS
+              <div className="text-xs font-extrabold uppercase tracking-[0.22em] text-sky-400">
+                OFFICIAL WEBTOON &amp; 40-EP ANIME
               </div>
               <h2 className="promo-outline mt-1 break-keep text-2xl font-black text-white sm:text-4xl">
-                {tr('감각적인 오리지널 OST 10곡', '10-Track Original Soundtrack')}
+                {tr(
+                  '공식 풀컬러 웹툰 · 40화 애니메이션 & 극장판',
+                  'Official Full-Color Webtoon · 40-EP Anime & Movie',
+                )}
               </h2>
               <p className="mx-auto mt-2 max-w-2xl break-keep text-xs font-bold text-sky-100/85 sm:text-sm">
                 {tr(
-                  '엘윈 마을의 화롯가부터 주역 캐릭터 테마, 보스전과 40화 피날레 엔딩곡까지! 지금 바로 미리듣고 인게임 3D 음악연주장에서 전곡을 감상하세요.',
-                  'From Elwin Village Hearth to hero themes, boss duels, and the EP 40 finale—preview all 10 original tracks right here or in the in-game 3D Concert Hall.',
+                  '게임 속 카단의 여정을 풀컬러 웹툰과 40화 애니메이션·극장판 풀버전으로 함께 감상하세요. 엘윈 기지마을의 3D 영화관·3D 도서관에서도 바로 이어 볼 수 있습니다.',
+                  'Experience Kadan’s saga through our free full-color webtoon, 40-episode anime series, and full-length movie—on the web or right inside Elwin Village’s 3D Cinema & 3D Library.',
                 )}
               </p>
             </div>
 
-            <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {SNSHERO_OST_ALBUM.map((track) => {
-                const isPlaying = playingTrackId === track.id;
-                return (
-                  <div
-                    key={track.id}
-                    className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 transition ${
-                      isPlaying
-                        ? 'border-amber-300 bg-amber-950/55 shadow-[0_0_20px_rgba(251,191,36,0.22)]'
-                        : 'border-amber-400/25 bg-stone-950/85 hover:border-amber-300/60'
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <button
-                        type="button"
-                        data-testid={`ost-play-${track.id}`}
-                        aria-label={
-                          isPlaying
-                            ? tr(`${track.titleKo} 일시정지`, `Pause ${track.titleEn}`)
-                            : tr(`${track.titleKo} 재생`, `Play ${track.titleEn}`)
-                        }
-                        onClick={() => toggleOstTrack(track.id, track.url)}
-                        className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition ${
-                          isPlaying
-                            ? 'border-yellow-200 bg-amber-400 text-[#1b0f05]'
-                            : 'border-amber-300/50 bg-black/60 text-amber-200 hover:bg-amber-900/60'
-                        }`}
-                      >
-                        {isPlaying ? (
-                          <Pause className="h-4 w-4" />
-                        ) : (
-                          <Play className="h-4 w-4 translate-x-[1px]" />
-                        )}
-                      </button>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-black text-amber-400">
-                            {track.trackNo}
-                          </span>
-                          <span className="truncate text-sm font-extrabold text-white">
-                            {isKo ? track.titleKo : track.titleEn}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 truncate text-[11px] font-semibold text-sky-200/80">
-                          {isKo ? track.characterKo : track.characterEn} ·{' '}
-                          {isKo ? track.cueKo : track.cueEn}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="shrink-0 font-mono text-xs font-bold text-amber-200/75">
-                      {formatDuration(track.durationSec)}
+            {/* Primary 2-Column Spotlight: Full-Color Webtoon + 40-EP Anime & Full Movie */}
+            <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <div
+                data-testid="promo-featured-webtoon-card"
+                className="hs-promo-gold-frame group flex flex-col justify-between overflow-hidden rounded-3xl bg-[#12192c]"
+              >
+                <div>
+                  <a href="/webtoon.html" className="block aspect-video overflow-hidden bg-black">
+                    <img
+                      src={
+                        isKo
+                          ? '/webtoon-v2/thumb_webtoon_ko.webp'
+                          : '/webtoon-v2/thumb_webtoon_en.webp'
+                      }
+                      alt={tr('눈히어로 공식 풀컬러 웹툰', 'SNSHero Official Full-Color Webtoon')}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  </a>
+                  <div className="p-5 sm:p-6">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/50 bg-sky-950/75 px-3 py-1 text-[11px] font-extrabold text-sky-200">
+                      <Layers className="h-3.5 w-3.5 text-sky-300" />
+                      <span>{tr('전 40화 풀컬러 무료 연재', 'All 40 Chapters Free Full-Color')}</span>
                     </span>
+                    <h3 className="mt-3 text-xl font-black text-white sm:text-2xl">
+                      {tr('공식 풀컬러 웹툰 : 카단의 여정', "Official Full-Color Webtoon : Kadan's Journey")}
+                    </h3>
+                    <p className="mt-2 break-keep text-xs leading-relaxed text-slate-200/85 sm:text-sm">
+                      {tr(
+                        '7등신 캐릭터 원화와 박진감 넘치는 컷 연출로 그려낸 카단·실리아·이그니스·그림리의 대서사시! 로그인 없이 지금 바로 1화부터 정주행하세요.',
+                        'Follow Kadan, Silia, Ignis, and Grimli through richly illustrated full-color chapters—free to read from Episode 1 with zero sign-up.',
+                      )}
+                    </p>
                   </div>
-                );
-              })}
+                </div>
+                <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+                  <a
+                    href="/webtoon.html"
+                    className="hs-promo-cta-purple inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-extrabold"
+                  >
+                    <span>{tr('풀컬러 웹툰 바로 보기', 'Read Full-Color Webtoon')}</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </a>
+                </div>
+              </div>
+
+              <div
+                data-testid="promo-featured-anime-card"
+                className="hs-promo-gold-frame group flex flex-col justify-between overflow-hidden rounded-3xl bg-[#12192c]"
+              >
+                <div>
+                  <a
+                    href={ANIME_FULL_MOVIE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="relative block aspect-video overflow-hidden bg-black"
+                  >
+                    <img
+                      src="/hs-assets/screenshots/promo_anime_fullmovie.webp"
+                      alt={tr('눈히어로 공식 극장판 & 40화 애니메이션', 'SNSHero Official Movie & 40-EP Anime')}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-amber-300/70 bg-black/80 px-3 py-1 text-[11px] font-extrabold text-amber-200">
+                      ▶ {tr('EP 01–40 극장판', 'EP 01–40 Movie')}
+                    </span>
+                  </a>
+                  <div className="p-5 sm:p-6">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-950/75 px-3 py-1 text-[11px] font-extrabold text-amber-200">
+                      <Sparkles className="h-3.5 w-3.5 text-yellow-300" />
+                      <span>{tr('극장판 풀버전 + 40화 본편 + 40화 쇼츠', 'Full Movie + 40 Episodes + 40 Shorts')}</span>
+                    </span>
+                    <h3 className="mt-3 text-xl font-black text-white sm:text-2xl">
+                      {tr('공식 40화 애니메이션 & 극장판 풀버전', 'Official 40-EP Anime & Full-Length Movie')}
+                    </h3>
+                    <p className="mt-2 break-keep text-xs leading-relaxed text-slate-200/85 sm:text-sm">
+                      {tr(
+                        '엘윈 설원의 첫 서약부터 심연의 최종 결전까지 40화 전편을 애니메이션으로 완성했습니다. 극장판 몰아보기와 에피소드별 감상을 모두 지원합니다.',
+                        'Watch the entire 40-episode saga animated from Elwin’s snowy oath to the Abyssal finale—available as a full movie or episode playlist.',
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 px-5 pb-5 sm:px-6 sm:pb-6">
+                  <a
+                    href={ANIME_FULL_MOVIE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hs-promo-cta-purple inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-extrabold"
+                  >
+                    <span>{tr('극장판 풀버전 ↗', 'Full Movie ↗')}</span>
+                  </a>
+                  <a
+                    href={ANIME_PLAYLIST_URL}
+                    data-testid="promo-universe-anime-card"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-950/70 px-5 py-2.5 text-sm font-extrabold text-amber-100 transition hover:bg-amber-900/80"
+                  >
+                    <span>{tr('40화 애니 ↗', '40-EP Anime ↗')}</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Secondary 2-Column Cards: 40-EP Anime Shorts + 40-EP Official Web Novel */}
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <a
+                href={ANIME_SHORTS_PLAYLIST_URL}
+                data-testid="promo-universe-shorts-card"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-sky-400/45 bg-[#12192c] transition hover:-translate-y-0.5 hover:border-sky-300 sm:flex-row"
+              >
+                <div className="aspect-video w-full shrink-0 overflow-hidden bg-black sm:w-48">
+                  <img
+                    src="/hs-assets/screenshots/promo_anime_shorts.webp"
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <div className="flex flex-col justify-center p-4">
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-sky-200">
+                    <Flame className="h-4 w-4 text-sky-300" />
+                    <span>{tr('에피소드 40화 애니메이션 쇼츠 ↗', '40-EP Anime Shorts ↗')}</span>
+                  </div>
+                  <p className="mt-1 break-keep text-xs leading-relaxed text-slate-300/85">
+                    {tr(
+                      '바쁜 순간에도 빠르게 즐기는 9:16 세로 숏폼 하이라이트 40편 모음',
+                      '40 vertical 9:16 highlight Shorts capturing the best battle & story moments.',
+                    )}
+                  </p>
+                </div>
+              </a>
+
+              <a
+                href="/book.html"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-[#12192c] transition hover:-translate-y-0.5 hover:border-amber-300 sm:flex-row"
+              >
+                <div className="aspect-video w-full shrink-0 overflow-hidden bg-black sm:w-48">
+                  <img
+                    src="/webtoon-assets/episode_01/scene_04.webp"
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <div className="flex flex-col justify-center p-4">
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-amber-200">
+                    <BookOpen className="h-4 w-4 text-amber-300" />
+                    <span>{tr('공식 완결 웹소설 (1~40화)', 'Official 40-EP Web Novel')}</span>
+                  </div>
+                  <p className="mt-1 break-keep text-xs leading-relaxed text-slate-300/85">
+                    {tr(
+                      '세계관의 디테일과 인물 심리를 깊이 담은 40화 원작 소설 전 회차 무료 열람',
+                      'Read all 40 chapters of the original fantasy novel free with full lore & dialogue.',
+                    )}
+                  </p>
+                </div>
+              </a>
+            </div>
+
+            {/* Compact 1-Line OST Preview Bar (Subtle Complement) */}
+            <div
+              data-testid="promo-ost-compact-bar"
+              className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-black/45 px-4 py-3"
+            >
+              <div className="flex items-center gap-2.5 text-xs font-extrabold text-amber-200">
+                <Music className="h-4 w-4 shrink-0 text-amber-300" />
+                <span>
+                  {tr(
+                    '오리지널 OST 10곡 (인게임 3D 음악연주장 수록) :',
+                    '10-Track Original OST (In-Game 3D Concert Hall):',
+                  )}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {SNSHERO_OST_ALBUM.slice(0, 4).map((track) => {
+                  const isPlaying = playingTrackId === track.id;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      data-testid={`ost-play-${track.id}`}
+                      onClick={() => toggleOstTrack(track.id, track.url)}
+                      className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold transition ${
+                        isPlaying
+                          ? 'border-yellow-200 bg-amber-400 text-[#1b0f05]'
+                          : 'border-amber-400/35 bg-stone-950/80 text-amber-100 hover:border-amber-300'
+                      }`}
+                    >
+                      {isPlaying ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {isKo ? track.characterKo.split(' ')[0] : track.characterEn.split(' ')[0]} ·{' '}
+                        {formatDuration(track.durationSec)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold">
+              <a
+                href="https://comic.naver.com/challenge/list?titleId=857363"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
+              >
+                {tr('네이버 도전만화 ↗', 'Naver Webtoon ↗')}
+              </a>
+              <a
+                href="https://novel.naver.com/challenge/list?novelId=1250635"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
+              >
+                {tr('네이버 웹소설 ↗', 'Naver Novel ↗')}
+              </a>
+              <a
+                href="https://nlink.munpia.com/link/munpia/novel/616551"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
+              >
+                {tr('문피아 ↗', 'Munpia ↗')}
+              </a>
+              <a
+                href={ANIME_FULL_MOVIE_URL}
+                data-testid="promo-youtube-fullmovie-channel-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-amber-400/60 bg-[#12192c] px-4 py-1.5 text-yellow-200 transition hover:border-yellow-300"
+              >
+                {tr('유튜브 극장판 풀버전 ↗', 'YouTube Full Movie ↗')}
+              </a>
+              <a
+                href={ANIME_PLAYLIST_URL}
+                data-testid="promo-youtube-channel-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
+              >
+                {tr('40화 애니메이션 ↗', '40-EP Anime ↗')}
+              </a>
+              <a
+                href={ANIME_SHORTS_PLAYLIST_URL}
+                data-testid="promo-youtube-shorts-channel-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-sky-200 transition hover:border-sky-300"
+              >
+                {tr('40화 쇼츠 ↗', '40-EP Shorts ↗')}
+              </a>
+              <a
+                href="https://github.com/Dayyoung/snshero"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
+              >
+                {tr('GitHub 오픈소스 ↗', 'GitHub ↗')}
+              </a>
             </div>
           </div>
         </section>
@@ -1220,210 +1438,6 @@ export const PromoApp: React.FC = () => {
           </div>
         </section>
 
-        <div className="hs-promo-divider" />
-
-        {/* =====================================================================
-            9. Official Novel, Webtoon, Anime & Channels (#universe)
-        ===================================================================== */}
-        <section id="universe" className="bg-[#0b101d] py-12 sm:py-16">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="text-center">
-              <div className="text-xs font-extrabold uppercase tracking-[0.22em] text-sky-400">
-                SNSHERO ORIGINAL UNIVERSE
-              </div>
-              <h2 className="mt-1 break-keep text-2xl font-black text-white sm:text-4xl">
-                {tr(
-                  '게임과 함께 즐기는 원작 웹소설 · 웹툰 · 애니메이션',
-                  'Original Web Novel, Webtoon & Official Anime',
-                )}
-              </h2>
-              <p className="mx-auto mt-2 max-w-2xl break-keep text-xs font-bold text-slate-300/85 sm:text-sm">
-                {tr(
-                  '게임 속 3D 도서관과 3D 영화관뿐 아니라 웹에서도 전 40화 원작을 무료로 정주행할 수 있습니다.',
-                  'Read and watch all 40 episodes free on the web—or right inside the in-game 3D Library and 3D Cinema.',
-                )}
-              </p>
-            </div>
-
-            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <a
-                href="/book.html"
-                className="group overflow-hidden rounded-2xl border border-slate-700/80 bg-[#12192c] transition hover:-translate-y-1 hover:border-amber-400/70"
-              >
-                <div className="aspect-[16/9] overflow-hidden bg-black">
-                  <img
-                    src="/webtoon-assets/episode_01/scene_04.webp"
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-4">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-white">
-                    <BookOpen className="h-4 w-4 text-amber-300" />
-                    <span>{tr('공식 웹소설 (1~40화)', 'Official 40-EP Web Novel')}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-300/80">
-                    {tr('전 회차 무료 열람', 'Read all 40 chapters free')}
-                  </p>
-                </div>
-              </a>
-
-              <a
-                href="/webtoon.html"
-                className="group overflow-hidden rounded-2xl border border-slate-700/80 bg-[#12192c] transition hover:-translate-y-1 hover:border-amber-400/70"
-              >
-                <div className="aspect-[16/9] overflow-hidden bg-black">
-                  <img
-                    src={
-                      isKo
-                        ? '/webtoon-v2/thumb_webtoon_ko.webp'
-                        : '/webtoon-v2/thumb_webtoon_en.webp'
-                    }
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-4">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-white">
-                    <Layers className="h-4 w-4 text-sky-300" />
-                    <span>{tr('공식 풀컬러 웹툰', 'Official Full-Color Webtoon')}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-300/80">
-                    {tr('카단과 이그니스의 연대기', 'Illustrated fantasy series')}
-                  </p>
-                </div>
-              </a>
-
-              <a
-                href={ANIME_PLAYLIST_URL}
-                data-testid="promo-universe-anime-card"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group overflow-hidden rounded-2xl border border-amber-400/50 bg-[#12192c] transition hover:-translate-y-1 hover:border-yellow-300"
-              >
-                <div className="aspect-[16/9] overflow-hidden bg-black">
-                  <img
-                    src="/hs-assets/screenshots/promo_anime_playlist.webp"
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-4">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-amber-200">
-                    <Sparkles className="h-4 w-4 text-yellow-300" />
-                    <span>{tr('에피소드 40화 애니메이션', '40-EP Official Anime')}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-300/80">
-                    {tr(
-                      '전 40화 16:9 풀 애니메이션 플레이리스트',
-                      'All 40 full 16:9 episodes playlist',
-                    )}
-                  </p>
-                </div>
-              </a>
-
-              <a
-                href={ANIME_SHORTS_PLAYLIST_URL}
-                data-testid="promo-universe-shorts-card"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group overflow-hidden rounded-2xl border border-sky-400/50 bg-[#12192c] transition hover:-translate-y-1 hover:border-sky-300"
-              >
-                <div className="aspect-[16/9] overflow-hidden bg-black">
-                  <img
-                    src="/hs-assets/screenshots/promo_anime_shorts.webp"
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-4">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-sky-200">
-                    <Flame className="h-4 w-4 text-sky-300" />
-                    <span>{tr('에피소드 40화 애니메이션 쇼츠', '40-EP Anime Shorts')}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-300/80">
-                    {tr('핵심 명장면 9:16 숏폼 40편 몰아보기', '40 vertical 9:16 highlight Shorts')}
-                  </p>
-                </div>
-              </a>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold">
-              <a
-                href="https://novel.naver.com/challenge/list?novelId=1250635"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
-              >
-                {tr('네이버 웹소설 ↗', 'Naver Novel ↗')}
-              </a>
-              <a
-                href="https://comic.naver.com/challenge/list?titleId=857363"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
-              >
-                {tr('네이버 도전만화 ↗', 'Naver Webtoon ↗')}
-              </a>
-              <a
-                href="https://nlink.munpia.com/link/munpia/novel/616551"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
-              >
-                {tr('문피아 ↗', 'Munpia ↗')}
-              </a>
-              <a
-                href={ANIME_FULL_MOVIE_URL}
-                data-testid="promo-youtube-fullmovie-channel-link"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-amber-400/60 bg-[#12192c] px-4 py-1.5 text-yellow-200 transition hover:border-yellow-300"
-              >
-                {tr('극장판 풀버전 (EP01–40) ↗', 'Full Movie (EP01–40) ↗')}
-              </a>
-              <a
-                href={ANIME_PLAYLIST_URL}
-                data-testid="promo-youtube-channel-link"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
-              >
-                {tr('40화 애니메이션 플레이리스트 ↗', '40-EP Anime Playlist ↗')}
-              </a>
-              <a
-                href={ANIME_SHORTS_PLAYLIST_URL}
-                data-testid="promo-youtube-shorts-channel-link"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-sky-200 transition hover:border-sky-300"
-              >
-                {tr('40화 애니메이션 쇼츠 ↗', '40-EP Anime Shorts ↗')}
-              </a>
-              <a
-                href="https://github.com/Dayyoung/snshero"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-full border border-slate-700 bg-[#12192c] px-4 py-1.5 text-amber-100 transition hover:border-amber-300"
-              >
-                {tr('GitHub 오픈소스 ↗', 'GitHub ↗')}
-              </a>
-            </div>
-          </div>
-        </section>
-
         {/* =====================================================================
             Global Footer
         ===================================================================== */}
@@ -1445,8 +1459,19 @@ export const PromoApp: React.FC = () => {
               <a href="#heroes" className="inline-flex min-h-[44px] items-center hover:text-amber-300">
                 {tr('주역 4인', '4 Heroes')}
               </a>
-              <a href="#ost" className="inline-flex min-h-[44px] items-center hover:text-amber-300">
-                {tr('오리지널 OST', 'Original OST')}
+              <a href="/webtoon.html" className="inline-flex min-h-[44px] items-center hover:text-amber-300">
+                {tr('풀컬러 웹툰', 'Webtoon')}
+              </a>
+              <a
+                href={ANIME_FULL_MOVIE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center hover:text-amber-300"
+              >
+                {tr('40화 애니·극장판 ↗', '40-EP Anime ↗')}
+              </a>
+              <a href="/book.html" className="inline-flex min-h-[44px] items-center hover:text-amber-300">
+                {tr('웹소설', 'Novel')}
               </a>
               <a
                 href={communityHref}
@@ -1454,12 +1479,6 @@ export const PromoApp: React.FC = () => {
                 className="inline-flex min-h-[44px] items-center hover:text-amber-300"
               >
                 {tr('커뮤니티', 'Community')}
-              </a>
-              <a href="/book.html" className="inline-flex min-h-[44px] items-center hover:text-amber-300">
-                {tr('웹소설', 'Novel')}
-              </a>
-              <a href="/webtoon.html" className="inline-flex min-h-[44px] items-center hover:text-amber-300">
-                {tr('웹툰', 'Webtoon')}
               </a>
               <a
                 href={licenseHref}
