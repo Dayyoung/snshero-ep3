@@ -4438,3 +4438,15 @@
     2. 배너 클릭해 즉시 합류 시 하단 배너 숨김 및 상단 보스 HP 바(`quest-world-raid-hp-bar`) 표시 확인.
     3. 보스와 같은 필드(리전 1) 내 이동 시 배너 숨김 유지 확인.
     4. 기지마을(`elwin_hub`) 및 다른 필드(리전 2) 이동 시 배너 재표시 확인.
+
+## 2026-12-10 07:40 (KST) — 월드 보스 종료 후 3.5초 무적·타워모드 진입 차단 및 전리품 우선 수거 적용
+- **변경 파일**:
+  - `src/quest/engine.ts`:
+    - `grantPostRaidGraceWindow(now)` 헬퍼를 추가해 월드 보스 처치(`handleWorldRaidDefeated`) 및 시간 초과 이탈(`updateWorldRaid`) 시 3.5초 무적(`player.invincibleUntil`)과 필드 인카운터 쿨다운(`fieldEncounterCooldownUntil`)을 부여하고 대기 중인 `pendingArenaRequest`를 초기화.
+    - `performAttack` 및 `runAutoCombatProximity`에서 플레이어 무적 상태(`player.invincibleUntil > now`)이거나 미수거 레이드 전리품(`hasPendingRaidGroundDrops()`)이 남아 있을 때는 스테이지 보스·로밍 몹 타워모드(아레나) 전환을 차단.
+    - `runAutoPlayAI`에서 레이드 종료 직후 바닥에 남은 전리품(`raidGroundDrops`)을 최우선으로 이동·수거하고, 무적 유예 시간 동안은 타워모드 교전으로 돌진하지 않도록 보완.
+- **검증**:
+  - `npm run build` 성공 (`✓ built in 25.40s`).
+  - Playwright E2E 검증 통과:
+    - 한국어 데스크톱(`1280×800`): 월드 보스 처치 후 +250ms 시점 무적 `3240ms`·타워모드 미전환 확인, +2650ms 시점 AUTO 모드로 드롭 아이템 `6개` 전수 획득 및 타워모드 미전환 확인.
+    - 영어 모바일(`390×844`): 월드 보스 이탈 종료 후 +300ms 시점 무적 `3189ms`·타워모드 미전환 확인.

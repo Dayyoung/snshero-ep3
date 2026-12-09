@@ -316,6 +316,7 @@ export class BrowserQuestEngine {
   private zoom = 2.0;
   private cameraX = 0;
   private cameraY = 0;
+  private tutorialFocusTile: { x: number; y: number } | null = null;
   private viewportW = 800;
   private viewportH = 600;
   private dpr = 1;
@@ -3694,7 +3695,9 @@ export class BrowserQuestEngine {
         !this.pendingArenaRequest &&
         !this.player.isDead &&
         !this.stageCleared &&
-        now >= this.fieldEncounterCooldownUntil
+        now >= this.player.invincibleUntil &&
+        now >= this.fieldEncounterCooldownUntil &&
+        !this.hasPendingRaidGroundDrops()
       ) {
         if (!this.storyNpcTalked) {
           if (!this.activeChoice) {
@@ -3731,7 +3734,9 @@ export class BrowserQuestEngine {
       if (
         !this.pendingArenaRequest &&
         !this.player.isDead &&
+        now >= this.player.invincibleUntil &&
         now >= this.fieldEncounterCooldownUntil &&
+        !this.hasPendingRaidGroundDrops() &&
         now - this.lastArenaTriggerAt > 1200
       ) {
         this.lastArenaTriggerAt = now;
@@ -3981,19 +3986,72 @@ export class BrowserQuestEngine {
     this.onScarecrowNpcCallback = cb;
   }
 
-  public focusCameraOnElwinFacility(facilityId: ElwinFacilityId): void {
-    if (this.worldMode !== 'elwin_hub') return;
-    const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === facilityId);
-    if (!fac) return;
-    const cx = (fac.x + fac.wTiles * 0.5) * TILE_SIZE;
-    const cy = (fac.y + fac.hTiles * 0.5) * TILE_SIZE;
+  public focusCameraOnElwinFacility(facilityId: ElwinFacilityId | 'story_npc' | null): void {
+    if (!facilityId || this.worldMode !== 'elwin_hub') {
+      this.tutorialFocusTile = null;
+      return;
+    }
+    let tileX: number;
+    let tileY: number;
+    if (facilityId === 'story_npc') {
+      tileX = ELWIN_HUB_STORY_NPC.x + 0.5;
+      tileY = ELWIN_HUB_STORY_NPC.y + 0.5;
+    } else {
+      const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === facilityId);
+      if (!fac) return;
+      tileX = fac.x + fac.wTiles * 0.5;
+      tileY = fac.y + fac.hTiles * 0.5 + 0.35;
+    }
+    this.tutorialFocusTile = { x: tileX, y: tileY };
     const tilePx = TILE_SIZE * this.zoom;
-    const worldPxW = this.width * tilePx;
-    const worldPxH = this.height * tilePx;
-    const targetCamX = cx * this.zoom - this.viewportW / 2;
-    const targetCamY = cy * this.zoom - this.viewportH / 2;
-    this.cameraX = Math.max(0, Math.min(Math.max(0, worldPxW - this.viewportW), targetCamX));
-    this.cameraY = Math.max(0, Math.min(Math.max(0, worldPxH - this.viewportH), targetCamY));
+    const maxCamX = Math.max(0, this.width - this.viewportW / tilePx);
+    const maxCamY = Math.max(0, this.height - this.viewportH / tilePx);
+    this.cameraX = Math.max(0, Math.min(maxCamX, tileX - this.viewportW / (2 * tilePx)));
+    this.cameraY = Math.max(0, Math.min(maxCamY, tileY - this.viewportH / (2 * tilePx)));
+  }
+
+  public getElwinFacilityScreenRect(
+    facilityId: ElwinFacilityId | 'story_npc',
+  ): { left: number; top: number; width: number; height: number } | null {
+    if (this.worldMode !== 'elwin_hub' || !this.canvas) return null;
+    const canvasRect = this.canvas.getBoundingClientRect();
+    if (canvasRect.width <= 0 || canvasRect.height <= 0) return null;
+    const tilePx = TILE_SIZE * this.zoom;
+    const camPxX = Math.floor(this.cameraX * tilePx);
+    const camPxY = Math.floor(this.cameraY * tilePx);
+
+    let minX: number;
+    let maxX: number;
+    let minY: number;
+    let maxY: number;
+    if (facilityId === 'story_npc') {
+      minX = ELWIN_HUB_STORY_NPC.x - 1.0;
+      maxX = ELWIN_HUB_STORY_NPC.x + 2.0;
+      minY = ELWIN_HUB_STORY_NPC.y - 1.6;
+      maxY = ELWIN_HUB_STORY_NPC.y + 1.2;
+    } else {
+      const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === facilityId);
+      if (!fac) return null;
+      minX = Math.min(fac.x, fac.npcX - 0.5);
+      maxX = Math.max(fac.x + fac.wTiles, fac.npcX + 1.5);
+      minY = fac.y - 0.45;
+      maxY = Math.max(fac.y + fac.hTiles, fac.npcY + 1.0);
+    }
+
+    const rawLeft = canvasRect.left + minX * tilePx - camPxX;
+    const rawTop = canvasRect.top + minY * tilePx - camPxY;
+    const rawWidth = Math.max(48, (maxX - minX) * tilePx);
+    const rawHeight = Math.max(48, (maxY - minY) * tilePx);
+    const clampedLeft = Math.max(canvasRect.left + 4, Math.min(canvasRect.right - 52, rawLeft));
+    const clampedTop = Math.max(canvasRect.top + 4, Math.min(canvasRect.bottom - 52, rawTop));
+    const clampedWidth = Math.min(rawWidth, canvasRect.right - clampedLeft - 4);
+    const clampedHeight = Math.min(rawHeight, canvasRect.bottom - clampedTop - 4);
+    return {
+      left: Math.round(clampedLeft),
+      top: Math.round(clampedTop),
+      width: Math.round(Math.max(40, clampedWidth)),
+      height: Math.round(Math.max(40, clampedHeight)),
+    };
   }
 
   public toggleTownPortal(): void {
@@ -4071,6 +4129,7 @@ export class BrowserQuestEngine {
 
   public enterTavernInterior(): void {
     this.started = true;
+    this.tutorialFocusTile = null;
     this.worldMode = 'tavern_interior';
     this.width = TAVERN_INTERIOR_SIZE.width;
     this.height = TAVERN_INTERIOR_SIZE.height;
@@ -4110,6 +4169,7 @@ export class BrowserQuestEngine {
   }
 
   public returnToFieldFromHub(): void {
+    this.tutorialFocusTile = null;
     this.worldMode = 'field';
     this.width = this.worldWidth;
     this.height = this.worldHeight;
@@ -4155,6 +4215,7 @@ export class BrowserQuestEngine {
 
   public enterLibraryInterior(): void {
     this.started = true;
+    this.tutorialFocusTile = null;
     this.worldMode = 'library_interior';
     this.width = LIBRARY_INTERIOR_SIZE.width;
     this.height = LIBRARY_INTERIOR_SIZE.height;
@@ -6063,8 +6124,16 @@ export class BrowserQuestEngine {
       this.broadcastSelfState(false);
     }
 
-    const targetCamX = this.player.x / TILE_SIZE + 0.5 - this.viewportW / (2 * TILE_SIZE * this.zoom);
-    const targetCamY = this.player.y / TILE_SIZE + 0.5 - this.viewportH / (2 * TILE_SIZE * this.zoom);
+    const focusX =
+      this.worldMode === 'elwin_hub' && this.tutorialFocusTile
+        ? this.tutorialFocusTile.x
+        : this.player.x / TILE_SIZE + 0.5;
+    const focusY =
+      this.worldMode === 'elwin_hub' && this.tutorialFocusTile
+        ? this.tutorialFocusTile.y
+        : this.player.y / TILE_SIZE + 0.5;
+    const targetCamX = focusX - this.viewportW / (2 * TILE_SIZE * this.zoom);
+    const targetCamY = focusY - this.viewportH / (2 * TILE_SIZE * this.zoom);
     const maxCamX = Math.max(0, this.width - this.viewportW / (TILE_SIZE * this.zoom));
     const maxCamY = Math.max(0, this.height - this.viewportH / (TILE_SIZE * this.zoom));
     const clampedX = Math.max(0, Math.min(maxCamX, targetCamX));
@@ -6078,6 +6147,10 @@ export class BrowserQuestEngine {
     }
   }
 
+  private hasPendingRaidGroundDrops(): boolean {
+    return this.raidGroundDrops.some((d) => !d.collected);
+  }
+
   private isInWorldRaidCombat(): boolean {
     if (this.worldMode !== 'field') return false;
     const raid = this.worldRaid;
@@ -6088,8 +6161,8 @@ export class BrowserQuestEngine {
   }
 
   private runAutoCombatProximity(now: number): void {
-    // While fighting an active World Raid Boss on the open-world field, never interrupt with normal field/arena encounters
-    if (this.isInWorldRaidCombat()) {
+    // While fighting an active World Raid Boss or during post-raid invincibility/looting, never interrupt with normal field/arena encounters
+    if (this.isInWorldRaidCombat() || this.player.invincibleUntil > now || this.hasPendingRaidGroundDrops()) {
       return;
     }
 
@@ -6264,6 +6337,31 @@ export class BrowserQuestEngine {
       }
     } else if (this.raidAutoHuntLocked) {
       this.raidAutoHuntLocked = false;
+    }
+
+    // -0.3. Collect World Raid Diablo ground loot before engaging normal mobs or entering Tower Mode
+    const pendingRaidDrops = this.raidGroundDrops
+      .filter((d) => !d.collected)
+      .sort(
+        (a, b) =>
+          Math.hypot(a.gridX - this.player.gridX, a.gridY - this.player.gridY) -
+          Math.hypot(b.gridX - this.player.gridX, b.gridY - this.player.gridY),
+      );
+    if (pendingRaidDrops.length > 0 && this.worldMode === 'field') {
+      const drop = pendingRaidDrops[0];
+      const dropPath = this.findLongPath(drop.gridX, drop.gridY);
+      if (dropPath.length > 0) {
+        this.player.targetId = null;
+        this.player.path = dropPath;
+      } else {
+        this.stepActorToward(this.player, drop.gridX, drop.gridY, 4.8, 0.08);
+      }
+      return;
+    }
+
+    // During post-raid invincibility window, stay on field instead of rushing into Tower Mode
+    if (this.player.invincibleUntil > now) {
+      return;
     }
 
     // 0. Follow clicked co-op ally / AI player and prioritize nearby combat together
@@ -6954,6 +7052,7 @@ export class BrowserQuestEngine {
       this.raidAutoHuntLocked = false;
       this.completedRaidIds.add(raid.raidId);
       this.raidAiAllies = [];
+      this.grantPostRaidGraceWindow(now);
       const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
       const msg = getQuestStrings(this.lang).worldRaidEscapedToast.replace('{name}', bossName);
       this.showToast(msg);
@@ -7284,6 +7383,13 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  private grantPostRaidGraceWindow(now: number): void {
+    this.player.invincibleUntil = Math.max(this.player.invincibleUntil, now + 3500);
+    this.fieldEncounterCooldownUntil = Math.max(this.fieldEncounterCooldownUntil, now + 3500);
+    this.lastArenaTriggerAt = now;
+    this.pendingArenaRequest = null;
+  }
+
   private handleWorldRaidDefeated(slayerName: string, now: number): void {
     const raid = this.worldRaid;
     if (!raid || raid.status !== 'active') return;
@@ -7296,6 +7402,7 @@ export class BrowserQuestEngine {
     if (this.player.isDead) {
       this.respawnPlayerInRaid(now);
     }
+    this.grantPostRaidGraceWindow(now);
 
     const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
     const msg = getQuestStrings(this.lang).worldRaidDefeatedToast.replace('{name}', bossName);
