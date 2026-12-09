@@ -51,6 +51,7 @@ import {
   isTutorialDone,
   type TutorialMode,
 } from './components/ScarecrowTutorialOverlay';
+import { getSnsLogoUrl } from '../hearthstone/components/SnsHeroArtKit';
 import {
   checkAndProcessGamePaymentReturn,
   getPaymentPopupBridgeParams,
@@ -818,25 +819,87 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {/* Loading Screen */}
+      {/* Loading Screen (Promotion Hero Logo & Cinematic Tavern Vault Style) */}
       {!hud && !loadError && (
-        <div className={`${QUEST_BACKDROP} fixed inset-0 z-40 flex flex-col items-center justify-center px-4 text-center`}>
-          <h1 className="bq-logo-text mb-5 text-3xl font-black tracking-tight sm:text-5xl">
-            {strings.gameTitle}
-          </h1>
-          <div className="bq-scroll-modal w-full max-w-sm">
-            <div className="bq-scroll-cylinder" />
-            <div className="bq-scroll-body p-5">
-              <p className="text-xs font-bold text-[#231f1a]">{strings.loadingAssets}</p>
-              <div className="mt-3 h-3.5 w-full overflow-hidden rounded border-2 border-[#231e19] bg-[#b8b099]">
+        <div
+          data-testid="quest-loading-screen"
+          className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-[#100a06] px-4 py-6 text-center"
+        >
+          {/* Cinematic Radial Golden Starlight Backdrop */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 34%, rgba(217,119,6,0.34) 0%, rgba(120,53,15,0.22) 34%, rgba(16,10,6,0.96) 76%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-25"
+            style={{
+              backgroundImage:
+                'radial-gradient(rgba(253,224,71,0.55) 1px, transparent 1px), radial-gradient(rgba(251,146,60,0.35) 1px, transparent 1px)',
+              backgroundSize: '42px 42px, 68px 68px',
+              backgroundPosition: '0 0, 21px 21px',
+            }}
+          />
+
+          {/* Hero Cutout Silhouettes (Desktop/Tablet) */}
+          <img
+            src="/hs-assets/characters/cutouts/001_Kadan.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-14 bottom-0 hidden h-[280px] w-auto object-contain opacity-45 drop-shadow-[0_12px_28px_rgba(0,0,0,0.95)] sm:block lg:left-2 lg:h-[380px] lg:opacity-80"
+          />
+          <img
+            src="/hs-assets/characters/cutouts/062_Celia.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-14 bottom-0 hidden h-[280px] w-auto object-contain opacity-45 drop-shadow-[0_12px_28px_rgba(0,0,0,0.95)] sm:block lg:right-2 lg:h-[380px] lg:opacity-80"
+          />
+
+          <div className="relative z-10 flex w-full max-w-md flex-col items-center">
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#dfc07b]/70 bg-amber-950/85 px-3.5 py-1 text-[10px] font-black tracking-widest text-amber-200 uppercase shadow sm:text-xs">
+              <Sparkles className="h-3.5 w-3.5 text-yellow-300" />
+              <span>{lang === 'ko' ? '오리지널 오픈월드 액션 RPG' : 'ORIGINAL OPEN-WORLD ACTION RPG'}</span>
+            </span>
+
+            {/* Official Promotion Game Logo */}
+            <img
+              data-testid="quest-loading-logo"
+              src={getSnsLogoUrl(lang)}
+              alt={strings.gameTitle}
+              className="mb-2 w-[250px] max-w-[78vw] drop-shadow-[0_16px_32px_rgba(0,0,0,0.95)] sm:w-[340px]"
+            />
+
+            <p className="mb-5 text-xs font-extrabold tracking-wide text-amber-200/90 drop-shadow sm:text-sm">
+              {lang === 'ko' ? '엘윈마을과 카단의 여정 · 40화 대서사시' : "Elwin Village & Kadan's 40-Episode Journey"}
+            </p>
+
+            {/* Brass & Wood Loading Progress Card */}
+            <div className="w-full rounded-2xl border-2 border-[#dfc07b]/80 bg-gradient-to-b from-[#2b1a0f]/95 via-[#1b1009]/95 to-[#120a05]/95 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.85)] sm:p-5">
+              <div className="flex items-center justify-between text-xs font-black text-amber-100">
+                <span className="truncate">{strings.loadingAssets}</span>
+                <span data-testid="quest-loading-pct" className="tabular-nums text-yellow-300">
+                  {loadPct}%
+                </span>
+              </div>
+              <div className="mt-2.5 h-4 w-full overflow-hidden rounded-full border-2 border-[#c8a158]/80 bg-stone-950 p-0.5 shadow-inner">
                 <div
-                  className="bq-hp-fill h-full transition-all duration-150"
-                  style={{ width: `${loadPct}%` }}
+                  className="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-orange-400 shadow-[0_0_14px_rgba(250,204,21,0.85)] transition-all duration-150"
+                  style={{ width: `${Math.max(4, loadPct)}%` }}
                 />
               </div>
-              <div className="mt-1.5 text-xs font-extrabold text-[#231f1a]">{loadPct}%</div>
+              <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-amber-200/80">
+                <span>✦</span>
+                <span>
+                  {lang === 'ko'
+                    ? 'TIP: 전설·신화 장비를 장착하면 불멸·50% 회피·5초 은신이 발동합니다.'
+                    : 'TIP: Equip Mythic gear to unlock Immortal Aegis, 50% Evasion & 5s Stealth.'}
+                </span>
+              </div>
             </div>
-            <div className="bq-scroll-cylinder" />
           </div>
         </div>
       )}
@@ -857,10 +920,12 @@ export const QuestApp: React.FC = () => {
           className={`${QUEST_BACKDROP} fixed inset-0 z-30 flex flex-col items-center justify-center p-3 sm:p-6`}
           data-testid="quest-title-screen"
         >
-          <div className="mb-3 text-center sm:mb-4">
-            <h1 className="bq-logo-text text-3xl font-black sm:text-5xl">
-              {strings.gameTitle}
-            </h1>
+          <div className="mb-3 flex flex-col items-center text-center sm:mb-4">
+            <img
+              src={getSnsLogoUrl(lang)}
+              alt={strings.gameTitle}
+              className="w-[220px] max-w-[70vw] drop-shadow-[0_12px_24px_rgba(0,0,0,0.9)] sm:w-[300px]"
+            />
             <p className="bq-text-white mt-1.5 text-[11px] font-bold sm:text-xs">
               {strings.subtitle}
             </p>

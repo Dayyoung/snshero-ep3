@@ -4379,3 +4379,12 @@
   2. **10분 주기 오픈월드 레이드 엔진 (`src/quest/worldRaidBoss.ts`, `src/quest/engine.ts`)**: 매시 00·10·20·30·40·50분 결정론적 출현, 5분 미처치 시 보스 이탈 종료, `coopNetwork` 실시간 HP/타격 동기화(`RAID_BOSS_HIT`, `RAID_BOSS_SYNC`), 기본 AI 유저 10명 상시 참전·사망·빠른 부활, 플레이어 사망 시 2.4초 빠른 레이드 부활(즉시 부활 버튼 포함), 처치 시 5~8개 디아블로식 전설/신화 대폭 상향 드랍(라이트 빔 + 미획득 시 15초 자동 회수 유실 방지).
   3. **하단 알림 배너 & 마을 `전투귀환` 개선 (`src/quest/QuestApp.tsx`, `src/quest/i18n.ts`)**: 하단 레이드 알림 배너(남은 시간·참전 인원 표시 + 클릭 시 보스 필드 안전 지점 즉시 이동), 상단 보스 HP 바 & 광역기 경보, 마을 `전투귀환` 클릭 시 현재 진행 중 에피소드(또는 활성 레이드)로 즉시 귀환.
 - **검증 결과**: `npm run build` 통과, Playwright 4-매트릭스 E2E(`Desktop 1280×800` / `Mobile 390×844` × `ko` / `en`) 전 항목 통과 (에러 0건, 가로 오버플로우 0건, 터치 타깃 44px+ 준수).
+
+### 2026-12-09 (KST) — `/quest` 초기 로딩화면 프로모션 공식 게임 로고 기반 시네마틱 리디자인
+- **변경 파일**:
+  - `src/quest/QuestApp.tsx`:
+    - 초기 로딩 화면(`data-testid="quest-loading-screen"`)을 프로모션 공식 게임 로고(`getSnsLogoUrl(lang)` — KO `logo-ko.webp` / EN `logo-en.webp`), 시네마틱 다크 골드 성좌 배경, 카단·실리아 컷아웃 실루엣(태블릿/데스크톱), 황동·목재 프로그레스 카드, 황금빛 그라데이션 게이지 및 신화 장비 팁 배너로 전면 리디자인
+    - 타이틀 화면(`quest-title-screen`)의 텍스트 로고도 프로모션 공식 게임 로고로 통일
+- **검증 결과**:
+  - `npm run build` 성공 (`21.39s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO `logo-ko.webp` + Mobile `390×844` EN `logo-en.webp`, 로고 로드·폭 적합·가로 오버플로우 0건·페이지 에러 0건)
