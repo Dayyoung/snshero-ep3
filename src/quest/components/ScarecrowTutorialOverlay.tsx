@@ -1,7 +1,7 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, ChevronLeft, HelpCircle, Sparkles } from 'lucide-react';
 import { RedModalCloseButton } from './RedModalCloseButton';
-import { ELWIN_HUB_FACILITIES } from '../elwinHubData';
+import { ELWIN_HUB_FACILITIES, ELWIN_HUB_STORY_NPC } from '../elwinHubData';
 import type { ElwinFacilityId, QuestLang } from '../types';
 
 export type TutorialMode = 'field' | 'tower' | 'village';
@@ -33,7 +33,7 @@ export function markTutorialDone(mode: TutorialMode): void {
 export interface TutorialStepDef {
   id: string;
   selector?: string;
-  facilityId?: ElwinFacilityId;
+  facilityId?: ElwinFacilityId | 'story_npc';
   titleKo: string;
   titleEn: string;
   bodyKo: string;
@@ -230,13 +230,23 @@ function buildVillageSteps(): TutorialStepDef[] {
     bodyEn: fac.descEn,
   }));
 
-  return [intro, ...facilitySteps];
+  const storyStep: TutorialStepDef = {
+    id: 'village_story_npc',
+    facilityId: 'story_npc',
+    titleKo: `${ELWIN_HUB_STORY_NPC.roleKo} (${ELWIN_HUB_STORY_NPC.nameKo})`,
+    titleEn: `${ELWIN_HUB_STORY_NPC.roleEn} (${ELWIN_HUB_STORY_NPC.nameEn})`,
+    bodyKo: ELWIN_HUB_STORY_NPC.descKo,
+    bodyEn: ELWIN_HUB_STORY_NPC.descEn,
+  };
+
+  return [intro, ...facilitySteps, storyStep];
 }
 
 export interface ScarecrowTutorialOverlayProps {
   mode: TutorialMode;
   lang: QuestLang;
-  onFocusFacility?: (facilityId: ElwinFacilityId) => void;
+  onFocusFacility?: (facilityId: ElwinFacilityId | 'story_npc' | null) => void;
+  onGetFacilityRect?: (facilityId: ElwinFacilityId | 'story_npc') => SpotlightRect | null;
   onFinish: (opts: { launchTower?: boolean; enableAuto?: boolean; skipped?: boolean }) => void;
 }
 
@@ -251,6 +261,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
   mode,
   lang,
   onFocusFacility,
+  onGetFacilityRect,
   onFinish,
 }) => {
   const isKo = lang === 'ko';
@@ -266,32 +277,44 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
 
   const currentStep = steps[Math.min(stepIdx, steps.length - 1)];
   const isLast = stepIdx >= steps.length - 1;
+  const overlayRef = useRef<HTMLDivElement | null>(null);
+  const onFocusRef = useRef(onFocusFacility);
+  const onGetRectRef = useRef(onGetFacilityRect);
+  onFocusRef.current = onFocusFacility;
+  onGetRectRef.current = onGetFacilityRect;
 
   // Focus village camera onto the highlighted building when in village mode
   useEffect(() => {
-    if (mode === 'village' && currentStep?.facilityId) {
-      onFocusFacility?.(currentStep.facilityId);
-    }
-  }, [mode, currentStep?.facilityId, onFocusFacility]);
+    if (mode !== 'village') return;
+    onFocusRef.current?.(currentStep?.facilityId ?? null);
+  }, [mode, currentStep?.facilityId]);
 
-  // Measure target element bounding box relative to the viewport container (#quest-game-viewport)
+  useEffect(() => {
+    if (mode !== 'village') return;
+    return () => {
+      onFocusRef.current?.(null);
+    };
+  }, [mode]);
+
+  // Measure target element bounding box relative to this fixed overlay's actual containing block
   useLayoutEffect(() => {
-    const measure = () => {
-      const container = document.getElementById('quest-game-viewport');
-      const containerRect = container
-        ? container.getBoundingClientRect()
-        : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    const toLocalRect = (r: SpotlightRect, pad = 0): SpotlightRect => {
+      const ov = overlayRef.current?.getBoundingClientRect();
+      const ox = ov ? ov.left : 0;
+      const oy = ov ? ov.top : 0;
+      return {
+        left: Math.max(4, Math.round(r.left - ox - pad)),
+        top: Math.max(4, Math.round(r.top - oy - pad)),
+        width: Math.round(r.width + pad * 2),
+        height: Math.round(r.height + pad * 2),
+      };
+    };
 
+    const measure = () => {
       if (mode === 'village' && currentStep?.facilityId) {
-        // Spotlight focused village building in the upper-center above the fixed speech card
-        const w = Math.min(200, containerRect.width * 0.45);
-        const h = Math.min(140, containerRect.height * 0.26);
-        setRect({
-          left: (containerRect.width - w) / 2,
-          top: Math.max(64, containerRect.height * 0.34 - h / 2),
-          width: w,
-          height: h,
-        });
+        onFocusRef.current?.(currentStep.facilityId);
+        const facRect = onGetRectRef.current?.(currentStep.facilityId) ?? null;
+        setRect(facRect ? toLocalRect(facRect, 0) : null);
         return;
       }
 
@@ -310,19 +333,15 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
         setRect(null);
         return;
       }
-      const pad = 6;
-      setRect({
-        left: Math.max(4, r.left - containerRect.left - pad),
-        top: Math.max(4, r.top - containerRect.top - pad),
-        width: r.width + pad * 2,
-        height: r.height + pad * 2,
-      });
+      setRect(toLocalRect({ left: r.left, top: r.top, width: r.width, height: r.height }, 6));
     };
 
     measure();
+    const raf = window.requestAnimationFrame(measure);
     const t1 = window.setTimeout(measure, 120);
     window.addEventListener('resize', measure);
     return () => {
+      window.cancelAnimationFrame(raf);
       window.clearTimeout(t1);
       window.removeEventListener('resize', measure);
     };
@@ -348,11 +367,19 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
     onFinish({ skipped: true, enableAuto: mode === 'tower' });
   };
 
-  // Keep Scarecrow speech bubble at a single calm fixed position (never jumps up/down)
-  const cardPositionClass = 'bottom-[92px] sm:bottom-[104px]';
+  // Move card to top when spotlighting middle/lower village buildings so it never covers the target
+  const placeCardTop =
+    mode === 'village' &&
+    Boolean(rect) &&
+    typeof window !== 'undefined' &&
+    (rect!.top + rect!.height > window.innerHeight * 0.50);
+  const cardPositionClass = placeCardTop
+    ? 'top-[68px] sm:top-[76px]'
+    : 'bottom-[92px] sm:bottom-[104px]';
 
   return (
     <div
+      ref={overlayRef}
       data-testid="scarecrow-tutorial-overlay"
       data-tutorial-mode={mode}
       data-tutorial-step={currentStep.id}

@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 07:47 KST] [엘윈 기지마을 첫 방문 허수아비 튜토리얼 카메라 포커스 및 스포트라이트 위치 오차 수정]
+- **원인 및 수정 내용**:
+  1. **기지마을 카메라 타일 단위 포커스·고정 (`src/quest/engine.ts`)**: `focusCameraOnElwinFacility`가 `cameraX/Y`(타일 단위)에 픽셀 좌표를 대입하던 단위 오차를 타일 기준으로 교정하고, `tutorialFocusTile`을 유지해 매 프레임 플레이어 위치로 되돌아가던 현상을 제거했습니다. 또한 실제 캔버스 뷰포트상의 시설 바운딩 박스를 반환하는 `getElwinFacilityScreenRect`를 추가했습니다.
+  2. **스포트라이트 컨테이너 좌표 오프셋 및 말풍선 회피 배치 (`src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/QuestApp.tsx`)**: AdSense 사이드바 컨테이너 기준 좌표로 인해 `left`가 이중 가산되던 문제를 오버레이 컨테이너(`overlayRef`) 기준 상대 좌표 환산으로 해결했고, 하단 건물(대장간·상점·선술집·무한의 탑 등) 안내 시 허수아비 말풍선이 대상을 가리지 않도록 상단으로 자동 전환하며 스토리모드 NPC(`헤르쿨`) 안내 단계도 추가했습니다.
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과.
+  - Playwright E2E (`1280×800` 데스크톱 · `390×844` 모바일 / `ko`·`en`): 기지마을 14개 시설+스토리모드 NPC 전 스텝 스포트라이트 바운딩 검증 `[ALL VILLAGE TUTORIAL E2E PASSED]`, 은행·대장간·무한의 탑·헤르쿨 4종 스크린샷 시각 일치 검수 완료.
+
 ## [2026-12-09 12:40 KST] [프로모션 홈페이지(/) 언어 전환기 영어·한국어 2종으로 정리]
 - **작업 내용**:
   - `src/promo/PromoApp.tsx`의 헤더 언어 메뉴(`header-lang-menu`) 및 푸터 언어 전환기(`footer-language-switcher`)를 프로모션 페이지 실제 지원 언어인 **English(`en`) · 한국어(`ko`) 2개 버튼**만 표시하도록 `PROMO_LANGUAGES`로 필터링.

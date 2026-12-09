@@ -2449,7 +2449,9 @@ export const QuestApp: React.FC = () => {
           mode={tutorialMode}
           lang={lang}
           onFocusFacility={(facId) => engineRef.current?.focusCameraOnElwinFacility(facId)}
+          onGetFacilityRect={(facId) => engineRef.current?.getElwinFacilityScreenRect(facId) ?? null}
           onFinish={({ launchTower, enableAuto }) => {
+            engineRef.current?.focusCameraOnElwinFacility(null);
             setTutorialMode(null);
             if (enableAuto) {
               autoPlayRef.current = true;
