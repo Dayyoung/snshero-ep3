@@ -4402,3 +4402,14 @@
     - AUTO 모드 레이드 이동 후 2.8초간 주변 몹 전투/타워 전환 0건 (`pendingArena: false, arenaOverlayCount: 0`)
     - 레이드 보스 근처 유지(`playerNearBoss: true`) 및 자동전투 HP 감소(`71,890 → 70,491`) 확인
     - 보스 처치 후 정상 종료 및 모바일 EN 레이드 HP 바 표시 확인
+
+### 2026-12-09 (KST) — Google AI Studio Nano Banana 3 기반 카단·실리아·이그니스 HD 4×2 액션 RPG 스프라이트 시트 생성 및 `/quest` 게임 적용
+- **생성 및 추출 파일 (`1024×512` · 256×256 × 4열 2행 투명 PNG, 크로마키·그린스필 제거)**:
+  - `public/quest-assets/snshero/hd-sprites/kadan_4x2.png` (카단 공식 컷아웃 `041_Kadan.webp` 기반)
+  - `public/quest-assets/snshero/hd-sprites/celia_4x2.png` (실리아 공식 컷아웃 `062_Celia.webp` 기반)
+  - `public/quest-assets/snshero/hd-sprites/ignis_4x2.png` (이그니스 공식 컷아웃 `011_Ignis.webp` 기반)
+- **코드 변경**:
+  - `src/quest/assets.ts`: `NANO_BANANA_HD_HERO_SHEETS` 로더 추가 — 카단 전 갑옷 티어(`clotharmor`~`goldenarmor`, `firefox`) 및 실리아(`companion_celia`), 이그니스(`companion_ignis`), 그림리(`companion_grimli` 옵셔널) 시트와 메타데이터(`walkRow:0/4f, atkRow:1/3f, idleRow:1/col3`)를 자동 오버라이드하여 필드·엘윈 마을·타워 아레나 전부에 일괄 적용
+- **검증 결과**:
+  - `npm run build` 성공 (`18.66s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO 필드+타워 아레나 + Mobile `390×844` EN, 0 pageerror, 0 overflow-x)

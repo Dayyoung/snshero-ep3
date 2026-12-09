@@ -144,6 +144,27 @@ const WORLD_RAID_BOSS_ASSETS: Record<string, string> = {
   'raid-cyclops_giant-attack': '/quest-assets/raid-bosses/cyclops_giant_attack.webp',
 };
 
+// High-craft Nano Banana 3 4x2 Hero Sprite Sheets (1024x512, 256x256/cell):
+// Row 0: 4-frame run cycle | Row 1: 3-frame attack (cols 0-2) + heroic idle (col 3)
+const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[] }> = [
+  {
+    url: '/quest-assets/snshero/hd-sprites/kadan_4x2.png',
+    keys: ['clotharmor', 'leatherarmor', 'mailarmor', 'platearmor', 'redarmor', 'goldenarmor', 'firefox'],
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/celia_4x2.png',
+    keys: ['companion_celia'],
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/ignis_4x2.png',
+    keys: ['companion_ignis'],
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/grimli_4x2.png',
+    keys: ['companion_grimli'],
+  },
+];
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -240,6 +261,36 @@ export async function loadQuestAssets(
       }
     }),
   ]);
+
+  // Override core hero/companion sprite sheets with Nano Banana 3 HD 4x2 sprites when present
+  const hdHeroMeta: WebtoonSheetMeta = {
+    cols: 4,
+    rows: 2,
+    frameW: 256,
+    frameH: 256,
+    walkRow: 0,
+    walkFrames: 4,
+    atkRow: 1,
+    atkStart: 0,
+    atkFrames: 3,
+    idleRow: 1,
+    idleStart: 3,
+    idleFrames: 1,
+    aiForged: true,
+  };
+  await Promise.all(
+    NANO_BANANA_HD_HERO_SHEETS.map(async ({ url, keys }) => {
+      try {
+        const hdImg = await loadImage(url);
+        for (const k of keys) {
+          sheets.set(k, hdImg);
+          sheetsMeta[k] = { ...hdHeroMeta };
+        }
+      } catch {
+        // Non-fatal fallback to existing webtoon sheet if optional HD sheet not yet generated
+      }
+    }),
+  );
 
   return {
     world,
