@@ -241,6 +241,11 @@ export const QuestApp: React.FC = () => {
           // ignore
         }
 
+        // Skip login/title screen and enter the field immediately
+        if (!engine.getHudSnapshot().started) {
+          engine.startGame();
+        }
+
         const snap = engine.getHudSnapshot();
         setHeroName(snap.playerName || (lang === 'ko' ? '카단' : 'Kadan'));
         setHud(snap);
@@ -388,6 +393,19 @@ export const QuestApp: React.FC = () => {
   useEffect(() => {
     audioRef.current?.setMuted(muted);
   }, [muted]);
+
+  // Unlock WebAudio on first user interaction since we enter the field immediately without a login click
+  useEffect(() => {
+    const unlockOnce = () => {
+      audioRef.current?.unlock();
+    };
+    window.addEventListener('pointerdown', unlockOnce, { once: true });
+    window.addEventListener('keydown', unlockOnce, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockOnce);
+      window.removeEventListener('keydown', unlockOnce);
+    };
+  }, []);
 
   // Dynamic 10-Track OST BGM Routing (Title -> Zone/Village -> Character Boss -> Ending)
   useEffect(() => {

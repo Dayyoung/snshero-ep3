@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0-1796783268303",
-  "buildTime": "2026-12-09T02:27:48.303Z",
-  "buildTimestamp": 1796783268303,
+  "version": "2.1.0-1796783379877",
+  "buildTime": "2026-12-09T02:29:39.877Z",
+  "buildTimestamp": 1796783379877,
   "service": "snshero-revolution",
   "minRequiredVersion": "2.0.0",
-  "entryScript": "/assets/game-DSO-ps6d-v2.js"
+  "entryScript": "/assets/game-8chT1Ro4-v2.js"
 }
