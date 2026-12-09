@@ -96,53 +96,11 @@ const STORY_UI: Record<string, string> = {
   'npc-quest-done': '/quest-assets/img/story/ui/npc-quest-done.png',
 };
 
-const VENDOR_BUILDINGS = [
-  'ch0_cabin',
-  'ch0_cottage',
-  'ch0_barn',
-  'ch1_shrine',
-  'ch1_inn',
-  'ch1_smithy',
-  'ch2_keep',
-  'ch2_tower',
-  'ch3_grotto',
-  'ch3_hall',
-  'ch4_lakehut',
-  'ch4_isle',
-  'ch4_ferry',
-  'ch5_fort',
-  'ch5_castellum',
-  'ch6_court',
-  'ch6_palace',
-  'ch7_marshhut',
-  'ch7_temple',
-  'ch8_citadel',
-  'ch8_portal',
-  'elwin_cinema',
-  'elwin_concert',
-  'elwin_arcade',
-  'elwin_library',
-  'elwin_tavern',
-  'elwin_smithy',
-  'elwin_bank',
-  'elwin_armory',
-  'elwin_altar',
-  'elwin_mailbox',
-  'elwin_ranking',
-  'elwin_tower',
-];
-
-const VENDOR_PROPS = [
-  'snowy_pine1',
-  'snowy_pine2',
-  'pine',
-  'birch',
-  'palm_tree',
-  'willow',
-  'street_lamp',
-  'windmill',
-  'petals',
-];
+// BrowserQuest sequel rule: NO external vendor buildings or trees.
+// Only the Red Palace exterior facade (crafted in 16x16 BrowserQuest pixel art) is loaded as a custom landmark.
+const CUSTOM_PIXEL_LANDMARKS: Record<string, string> = {
+  'bldg-red_palace_facade': '/quest-assets/palace/red_palace_facade.png',
+};
 
 const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
 
@@ -220,8 +178,7 @@ export async function loadQuestAssets(
     ...Object.entries(BQ_ITEMS),
     ...BQ_VFX.map((id): [string, string] => [id, `/quest-assets/img/1/${id}.png`]),
     ...Object.entries(STORY_UI),
-    ...VENDOR_BUILDINGS.map((id): [string, string] => [`bldg-${id}`, `${WEBTOON_ROOT}/buildings/${id}.webp`]),
-    ...VENDOR_PROPS.map((id): [string, string] => [`tree-${id}`, `${WEBTOON_ROOT}/props/${id}.webp`]),
+    ...Object.entries(CUSTOM_PIXEL_LANDMARKS),
     ...VENDOR_PIXELFX.map((id): [string, string] => [`pfx-${id}`, `/quest-assets/vendor/pixelfx/${id}.png`]),
   ];
 

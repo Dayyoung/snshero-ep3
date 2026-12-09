@@ -6601,13 +6601,19 @@ export class BrowserQuestEngine {
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
       } else if (theme === 'crimson_cliff') {
-        // Mistfall Cliff & Pegasus Valley: richer reddish canyon ground tint
+        // Red Desert & Crimson Canyon: vivid crimson-ochre filter over BrowserQuest desert tiles
         ctx.save();
         ctx.globalCompositeOperation = 'multiply';
-        ctx.fillStyle = 'rgba(230, 118, 95, 0.62)';
+        ctx.fillStyle = 'rgba(225, 96, 78, 0.72)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = 'rgba(185, 42, 32, 0.24)';
+        ctx.fillStyle = 'rgba(185, 38, 28, 0.24)';
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.restore();
+      } else if (theme === 'mist_lake') {
+        // Mist Village & Archipelago: cool misty slate veil over ground
+        ctx.save();
+        ctx.fillStyle = 'rgba(203, 228, 245, 0.14)';
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
       } else if (theme === 'oak_sanctuary' || theme === 'dawn_peace') {
@@ -6787,6 +6793,17 @@ export class BrowserQuestEngine {
     }
 
     if (theme === 'lava_prison' || theme === 'dragon_cavern' || theme === 'black_citadel') {
+      // Eastern side of Continent 6 (x >= 216) is sunlit Dawn Hills Village — warm golden dawn instead of dark citadel!
+      if (theme === 'black_citadel' && this.player.gridX >= 216) {
+        ctx.save();
+        const g = ctx.createRadialGradient(camX + w * 0.35, camY + h * 0.25, w * 0.1, camX + w * 0.35, camY + h * 0.25, w * 0.8);
+        g.addColorStop(0, 'rgba(253, 230, 138, 0.14)');
+        g.addColorStop(1, 'rgba(253, 230, 138, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(camX, camY, w, h);
+        ctx.restore();
+        return;
+      }
       const isCitadel = theme === 'black_citadel';
       if (isCitadel) {
         ctx.save();
@@ -7325,6 +7342,7 @@ export class BrowserQuestEngine {
     }
     const drawQueue: YDrawEntry[] = [];
 
+    // Only custom BrowserQuest-style 16x16 pixel landmark (Red Palace exterior facade)
     for (const lm of world.landmarks || []) {
       if (lm.x + lm.wTiles < minX || lm.x > maxX || lm.y + lm.hTiles < minY || lm.y > maxY) continue;
       const bImg = this.assets.images.get(`bldg-${lm.key}`);
@@ -7332,85 +7350,20 @@ export class BrowserQuestEngine {
       drawQueue.push({
         sortY: (lm.y + lm.hTiles * 0.72) * TILE_SIZE,
         draw: () => {
-          const lmTheme = this.assets.world.regions[lm.regionId]?.biomeTheme || '';
-          const mode =
-            lmTheme === 'snow_village' || lmTheme === 'northern_tundra'
-              ? 'snow'
-              : lmTheme === 'black_marsh'
-                ? 'swamp'
-                : null;
-          const src = mode
-            ? this.getTintedTileOrImg(`bldg-${lm.key}`, bImg, 0, 0, bImg.width, bImg.height, mode)
-            : bImg;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
           ctx.drawImage(
-            src,
+            bImg,
             0,
             0,
-            src.width,
-            src.height,
+            bImg.width,
+            bImg.height,
             lm.x * tilePx,
             lm.y * tilePx,
             lm.wTiles * tilePx,
             lm.hTiles * tilePx,
           );
-        },
-      });
-    }
-
-    // Ground-layer petals (cordon-sprites)
-    const petalsImg = this.assets.images.get('tree-petals');
-    if (petalsImg) {
-      for (const pr of world.props || []) {
-        if (pr.key !== 'petals') continue;
-        if (pr.x + 2 < minX || pr.x - 2 > maxX || pr.y + 2 < minY || pr.y - 2 > maxY) continue;
-        const sTiles = pr.scaleTiles || 2.2;
-        ctx.save();
-        ctx.globalAlpha = 0.78;
-        ctx.drawImage(
-          petalsImg,
-          0,
-          0,
-          petalsImg.width,
-          petalsImg.height,
-          (pr.x - sTiles * 0.5) * tilePx,
-          (pr.y - sTiles * 0.5) * tilePx,
-          sTiles * tilePx,
-          sTiles * tilePx,
-        );
-        ctx.restore();
-      }
-    }
-
-    for (const pr of world.props || []) {
-      if (pr.key === 'petals') continue;
-      const sTiles = pr.scaleTiles || 3.0;
-      if (pr.x + sTiles < minX || pr.x - sTiles > maxX || pr.y + 1 < minY || pr.y - sTiles > maxY) continue;
-      const tImg = this.assets.images.get(`tree-${pr.key}`);
-      if (!tImg) continue;
-      drawQueue.push({
-        sortY: (pr.y + 0.6) * TILE_SIZE,
-        draw: () => {
-          const prTheme = this.assets.world.regions[pr.regionId]?.biomeTheme || '';
-          const mode =
-            prTheme === 'snow_village' || prTheme === 'northern_tundra'
-              ? 'snow'
-              : prTheme === 'black_marsh'
-                ? 'swamp'
-                : null;
-          const src = mode
-            ? this.getTintedTileOrImg(`tree-${pr.key}`, tImg, 0, 0, tImg.width, tImg.height, mode)
-            : tImg;
-          ctx.drawImage(
-            src,
-            0,
-            0,
-            src.width,
-            src.height,
-            (pr.x - sTiles * 0.5 + 0.5) * tilePx,
-            (pr.y - sTiles + 1) * tilePx,
-            sTiles * tilePx,
-            sTiles * tilePx,
-          );
+          ctx.restore();
         },
       });
     }
@@ -7428,6 +7381,8 @@ export class BrowserQuestEngine {
       drawQueue.push({
         sortY: spot.y * TILE_SIZE,
         draw: () => {
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
           const sx = (spot.x - 0.8) * tilePx;
           const sy = (spot.y - 0.9) * tilePx;
           const sw = (spot.kind === 'ship' || spot.kind === 'carriage' ? 2.8 : 2.3) * tilePx;
@@ -7440,6 +7395,7 @@ export class BrowserQuestEngine {
               ctx.drawImage(shipImg, sx + 0.35 * tilePx, sy + 0.55 * tilePx + bob, 2.5 * tilePx, 2.5 * tilePx);
             }
           }
+          ctx.restore();
         },
       });
     }
@@ -8913,43 +8869,58 @@ export class BrowserQuestEngine {
         Math.max(10, Math.round(5.4 * this.zoom)),
       );
 
-      // 5. Queue ALL Props (Trees, Windmill, Lamps), 7 Facility Buildings & 7 NPCs for True 3D Y-Sorting
+      // 5. Queue BrowserQuest tilesheet.png Oak Trees & Village Houses for Y-Sorting (NO external vendor buildings/trees!)
+      const bqTs = this.assets.tilesheet;
+      const bqCols = Math.max(1, Math.floor(bqTs.width / 16));
+      const drawBqBlock = (
+        baseTid: number,
+        cols: number,
+        rows: number,
+        dx: number,
+        dy: number,
+        dw: number,
+        dh: number,
+      ) => {
+        ctx.imageSmoothingEnabled = false;
+        const cw = dw / cols;
+        const ch = dh / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const tid = baseTid + r * 20 + c - 1;
+            const sx = (tid % bqCols) * 16;
+            const sy = Math.floor(tid / bqCols) * 16;
+            ctx.drawImage(bqTs, sx, sy, 16, 16, dx + c * cw, dy + r * ch, Math.ceil(cw), Math.ceil(ch));
+          }
+        }
+      };
+
       for (const prop of ELWIN_HUB_DECOR_TREES) {
-        const pImg = this.assets.images.get(`tree-${prop.key}`);
-        if (!pImg) continue;
-        const size = tilePx * 2.2 * (prop.scale ?? 1);
-        const footTileY = prop.kind === 'lamp' ? prop.y + 1.45 : prop.y + 2.05;
+        if (prop.kind === 'lamp') continue; // Skip non-BQ street lamps
+        const treeW = tilePx * 2.6 * (prop.scale ?? 1);
+        const treeH = treeW * 1.25;
+        const footTileY = prop.y + 2.05;
         drawQueue.push({
           sortY: footTileY * TILE_SIZE,
           draw: () => {
             const xPx = prop.x * tilePx;
             const yPx = prop.y * tilePx;
-            const sway =
-              prop.kind === 'lamp' ? 0 : Math.sin(now * 0.0018 + prop.x * 0.7) * 1.1;
             ctx.save();
-            // Ground cast shadow
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-            ctx.beginPath();
-            ctx.ellipse(
-              xPx + size * 0.5,
-              yPx + size * 0.86,
-              size * (prop.kind === 'lamp' ? 0.2 : 0.36),
-              size * 0.14,
-              0,
-              0,
-              Math.PI * 2,
-            );
-            ctx.fill();
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(pImg, xPx + sway, yPx, size, size);
+            // BrowserQuest original 4x5 Oak Tree (base tile 213)
+            drawBqBlock(213, 4, 5, xPx, yPx, treeW, treeH);
             ctx.restore();
           },
         });
       }
 
-      for (const fac of ELWIN_HUB_FACILITIES) {
-        const bImg = this.assets.images.get(`bldg-${fac.buildingKey}`);
+      const bqHouseVariants: Array<{ base: number; cols: number; rows: number }> = [
+        { base: 204, cols: 7, rows: 9 },  // Red-roofed gable house
+        { base: 45, cols: 6, rows: 8 },   // Blue-roofed side-gable house
+        { base: 1453, cols: 7, rows: 10 }, // Blue-roofed gable house
+      ];
+
+      ELWIN_HUB_FACILITIES.forEach((fac, idx) => {
         const footTileY = fac.y + fac.hTiles - 0.35;
+        const variant = bqHouseVariants[idx % bqHouseVariants.length];
         drawQueue.push({
           sortY: footTileY * TILE_SIZE,
           draw: () => {
@@ -8959,16 +8930,8 @@ export class BrowserQuestEngine {
             const bh = fac.hTiles * tilePx;
 
             ctx.save();
-            // Grounded 3D building cast shadow
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-            ctx.beginPath();
-            ctx.ellipse(bx + bw * 0.5, by + bh * 0.89, bw * 0.48, bh * 0.15, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            if (bImg) {
-              ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(bImg, bx, by, bw, bh);
-            }
+            // Authentic BrowserQuest village house directly from tilesheet.png
+            drawBqBlock(variant.base, variant.cols, variant.rows, bx, by, bw, bh);
 
             // Animated chimney smoke wisps on Bank, Forge & Tavern
             if (fac.id === 'bank' || fac.id === 'shop' || fac.id === 'tavern') {
@@ -8984,7 +8947,7 @@ export class BrowserQuestEngine {
               }
             }
 
-            // RPG Wooden Hanging Signboard Plaque tucked cleanly over upper roofline
+            // Crisp Pixel Signboard Plaque over roofline
             const lbl = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
             const fontSize = Math.max(10, Math.round(5.0 * this.zoom));
             ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
@@ -9007,7 +8970,7 @@ export class BrowserQuestEngine {
             ctx.restore();
           },
         });
-      }
+      });
 
       for (const fac of ELWIN_HUB_FACILITIES) {
         queueActor({

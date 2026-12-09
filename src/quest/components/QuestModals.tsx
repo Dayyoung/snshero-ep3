@@ -601,7 +601,11 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#3d372d]">
                     <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                      {strings.worldMapLegendGateOpen} {hud.unlockedGateCount}/{hud.totalGateCount}
+                      {hud.totalGateCount > 0
+                        ? `${strings.worldMapLegendGateOpen} ${hud.unlockedGateCount}/${hud.totalGateCount}`
+                        : lang === 'ko'
+                          ? `대륙 개방 ${hud.worldRegions.length}/${hud.worldRegions.length}`
+                          : `Continents ${hud.worldRegions.length}/${hud.worldRegions.length}`}
                     </span>
                     <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
                       {strings.worldMapLegendChest} {hud.openedChestCount}/{hud.totalChestCount}
@@ -615,7 +619,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 {/* Interactive Seamless Open-World SVG Map */}
                 <div className="relative overflow-hidden rounded border-2 border-[#231e19] bg-[#111827] p-1">
                   <svg
-                    viewBox={`0 0 ${hud.mapWidth || 324} ${hud.mapHeight || 164}`}
+                    viewBox={`0 0 ${hud.mapWidth || 280} ${hud.mapHeight || 200}`}
                     className="block h-auto w-full select-none bg-[#0b253c]"
                     data-testid="quest-world-map-svg"
                   >
@@ -635,20 +639,26 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                         <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
                       </marker>
                     </defs>
-                    <rect width={hud.mapWidth || 324} height={hud.mapHeight || 164} fill="url(#quest-ocean-grid)" />
+                    <rect width={hud.mapWidth || 280} height={hud.mapHeight || 200} fill="url(#quest-ocean-grid)" />
 
-                    {/* 40 Sequential Stage Regions (8x5 S-curve Continent) */}
+                    {/* 7 Geographical Continents & Archipelagos (Seamless Open World) */}
                     {hud.worldRegions.map((reg) => {
                       const isCurrent = reg.id === hud.currentRegionId;
                       const label = lang === 'ko' ? reg.nameKo : reg.nameEn;
-                      const shortLabel = label.replace(/^EP\s*\d+\s*·\s*/i, '').slice(0, 7);
+                      const eps = reg.episodes || [];
+                      const epBadge =
+                        eps.length > 1
+                          ? `EP ${Math.min(...eps)}–${Math.max(...eps)}`
+                          : eps.length === 1
+                            ? `EP ${eps[0]}`
+                            : '';
                       return (
                         <g
                           key={reg.id}
                           data-testid={`quest-map-region-${reg.id}`}
-                          className={reg.unlocked && onFastTravelRegion ? 'cursor-pointer' : ''}
+                          className={onFastTravelRegion ? 'cursor-pointer' : ''}
                           onClick={() => {
-                            if (reg.unlocked && onFastTravelRegion) {
+                            if (onFastTravelRegion) {
                               onFastTravelRegion(reg.id);
                               onClose();
                             }
@@ -659,51 +669,40 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             y={reg.y}
                             width={reg.w}
                             height={reg.h}
-                            rx={2}
+                            rx={8}
                             fill={reg.color}
-                            fillOpacity={reg.unlocked ? 0.34 : 0.12}
-                            stroke={isCurrent ? '#facc15' : reg.unlocked ? '#e2e8f0' : '#475569'}
-                            strokeWidth={isCurrent ? 1.8 : 0.9}
-                          />
-                          {/* Inner cross roads */}
-                          <line
-                            x1={reg.x + 2}
-                            y1={reg.y + reg.h / 2}
-                            x2={reg.x + reg.w - 2}
-                            y2={reg.y + reg.h / 2}
-                            stroke="#cbd5e1"
-                            strokeOpacity={0.22}
-                            strokeWidth={1.1}
-                          />
-                          <line
-                            x1={reg.x + reg.w / 2}
-                            y1={reg.y + 2}
-                            x2={reg.x + reg.w / 2}
-                            y2={reg.y + reg.h - 2}
-                            stroke="#cbd5e1"
-                            strokeOpacity={0.22}
-                            strokeWidth={1.1}
+                            fillOpacity={isCurrent ? 0.42 : 0.28}
+                            stroke={isCurrent ? '#facc15' : '#e2e8f0'}
+                            strokeWidth={isCurrent ? 2.2 : 1.1}
                           />
                           <text
                             x={reg.x + reg.w / 2}
-                            y={reg.y + 7.5}
+                            y={reg.y + reg.h / 2 - 2}
                             textAnchor="middle"
-                            fontSize="4.2"
+                            fontSize="5.4"
                             fontWeight="900"
-                            fill={reg.unlocked ? '#f8fafc' : '#94a3b8'}
+                            fill="#f8fafc"
+                            stroke="#0f172a"
+                            strokeWidth="0.6"
+                            paintOrder="stroke"
                           >
-                            EP {reg.id + 1}
+                            {label}
                           </text>
-                          <text
-                            x={reg.x + reg.w / 2}
-                            y={reg.y + 12.8}
-                            textAnchor="middle"
-                            fontSize="3.1"
-                            fontWeight="700"
-                            fill={reg.unlocked ? '#e2e8f0' : '#64748b'}
-                          >
-                            {shortLabel}
-                          </text>
+                          {epBadge && (
+                            <text
+                              x={reg.x + reg.w / 2}
+                              y={reg.y + reg.h / 2 + 5.5}
+                              textAnchor="middle"
+                              fontSize="4.2"
+                              fontWeight="800"
+                              fill="#fde047"
+                              stroke="#0f172a"
+                              strokeWidth="0.45"
+                              paintOrder="stroke"
+                            >
+                              {epBadge}
+                            </text>
+                          )}
                         </g>
                       );
                     })}

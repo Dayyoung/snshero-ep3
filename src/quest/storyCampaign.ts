@@ -1,4 +1,5 @@
 import { JOURNEY_EPISODE_TITLES } from '../hearthstone/journeyEpisodeTitles';
+import { EPISODE_WORLD_SPOTS } from './episodeWorldSpots';
 import type {
   ArmorKind,
   MobKind,
@@ -471,18 +472,17 @@ function computeStageGeometry(episode: number): {
   arenaBounds: { x: number; y: number; w: number; h: number };
 } {
   const ep = Math.max(1, Math.min(40, episode));
-  const regionId = ep - 1;
-  const srow = Math.floor(regionId / 8);
-  const posInRow = regionId % 8;
-  const col = srow % 2 === 0 ? posInRow : 7 - posInRow;
-  const vrow = 4 - srow;
-  const rx = 4 + col * 40;
-  const ry = 4 + vrow * 32;
+  const spot = EPISODE_WORLD_SPOTS[ep] ?? { regionId: 0, x: 36, y: 158 };
   return {
-    regionId,
+    regionId: spot.regionId,
     zone: EPISODE_ZONE_MAP[ep] || 'village',
-    center: { x: rx + 18, y: ry + 14 },
-    arenaBounds: { x: rx, y: ry, w: 36, h: 28 },
+    center: { x: spot.x, y: spot.y },
+    arenaBounds: {
+      x: Math.max(4, spot.x - 16),
+      y: Math.max(4, spot.y - 12),
+      w: 32,
+      h: 24,
+    },
   };
 }
 

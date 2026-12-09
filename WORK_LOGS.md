@@ -4215,3 +4215,13 @@
   - **에피소드·환생 곡선 중간값 보정 (`rpgData.ts`)**: 0회차 체력/공격력 지수 `1.115 / 1.082` → **`1.148 / 1.118`**, 2회차+(환생) 배율 `36×1.95 / 12×1.55` → **`95×2.45 / 32×1.85`**, 보스 티어 배수 `16+ → 21+`, 기본 몹/보스 체력·공격력 소폭 상향.
   - **전투 긴장감 및 강화 체감 복원 (`arenaEngine.ts`)**: 전투 중 지속 회복 `1.6%/초 → 0.45%/초`로 낮춰 물약·방어력·제단 강화의 중요성을 살리고, 1타 최대 피해 상한 `20% → 30%`(즉사는 방지하되 3~4연타 피격 시 위험), 피격 무적 `0.55s → 0.42s`, 레벨업 회복 `22% → 15%`, 최대 동시 스폰 `56/80 → 68/98`로 조정.
 - **빌드 검증**: `npm run build` 성공.
+
+## 2026-12-09 · `/snshero/quest` BrowserQuest 정통 차기작 월드·비주얼 전면 개편
+- **의도서**: `docs/intent/quest_browserquest_sequel_world_overhaul.md`
+- **주요 변경사항**:
+  1. **40칸 격자 폐지 → 7대 대륙/군도 심리스 오픈월드 (`280×200`) 재구축** (`scripts/build-quest-openworld-map.py`, `public/quest-assets/maps/snshero_world.json`, `src/quest/episodeWorldSpots.ts`): 엘윈 설원 대륙, 붉은 사막·적갈기 협곡, 에메랄드 숲·성소, 안개 호수·바람섬·칠교 군도, 붉은 궁정·용의 석굴, 검은 늪·유사강 반도, 검은 성채·새벽의 언덕 7개 대륙으로 재편하고, 봉인 관문 없이 전 대륙 GTA식 자유 이동을 제공하며 메인 퀘스트(`!`) 1~40화 순서를 유지함.
+  2. **외부 나무·건물 100% 제거 및 BrowserQuest 원본 타일 통일** (`src/quest/assets.ts`, `src/quest/engine.ts`): `VENDOR_BUILDINGS`/`VENDOR_PROPS`(`birch/willow/pine/palm_tree/street_lamp` 및 `bldg-*`)를 완전 제거하고, 필드 마을·숲·사막·늪·다리·해안선 및 엘윈 기지마을(`elwin_hub`) 12개 시설·나무를 BrowserQuest 원본 `tilesheet.png` 조합 문법으로 통일함.
+  3. **원본 타일 + 환경 필터 지역 개성 표현**: 붉은 사막(붉은 필터), 안개 마을(안개 레이어), 설원(눈보라/서리), 검은 늪(어두운 늪 필터), 새벽의 언덕(따뜻한 여명)을 원본 타일 + 환경 필터로 표현함.
+  4. **고유 요소 16×16 BrowserQuest 픽셀 아트 재디자인** (`scripts/generate_bq_pixel_vehicles.py`): 붉은 궁정 외관(`public/quest-assets/palace/red_palace_facade.png`)과 탈것·정류장 6종(`horse`, `carriage`, `ship`, `paraglider`, `harbor_dock`, `cliff_launch`)을 1px 다크 아웃라인·무안티앨리어싱 16×16 픽셀 밀도로 새로 제작함.
+  5. **월드맵·좌표 동기화** (`src/quest/storyCampaign.ts`, `src/quest/openWorldData.ts`, `src/quest/components/QuestModals.tsx`): 7대 대륙 SVG 월드맵, 한·영 대륙명, 차량/NPC/스토리 40화 좌표를 신규 맵에 완벽 동기화함.
+- **검증**: `npm run build` 성공(0 에러) 및 Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영(`?lang=ko`/`?lang=en`) 실측 스크린샷 검증 완료(0 페이지 에러, 0 에셋 실패, 0 가로 오버플로우).
