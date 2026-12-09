@@ -4304,3 +4304,19 @@
 - **효과음 볼륨 완화 및 최소화**: 반복 전투 타격/피격/처치/드랍/일반공격 효과음 완전 제거 및 핵심 이벤트음 볼륨 35% 수준으로 완화 (`src/quest/audio.ts`, `src/quest/standalone/arcadeAudio.ts`)
 - **라우트 전환**: `/quest` → `/game` 정식 승격, 기존 `/game` → `/card` 이관, `/quest`·`/quest.html` → `/game` 자동 리다이렉트 및 `hero_hs_*` localStorage 100% 보존
 - **검증 결과**: `npm run build` 성공 + Playwright E2E 34/34 전수 통과 (데스크톱 1280×800 KO · 모바일 390×844 EN, 콘솔/페이지 에러 0건)
+
+### 2026-12-09 (KST) — `/quest` 타워↔필드 레벨 롤백 버그 및 타워 레벨업 스킬 선택 누락 버그 수정
+- **원인 분석**:
+  1. 타워(`arenaEngine.ts`)는 상한 1,800의 단축 XP 테이블(`135 * lvl^1.38`) + `xp=0`으로 시작했으나 필드(`engine.ts`)는 `160 * lvl^1.62` 테이블을 사용해 타워에서 올린 레벨이 필드 복귀 시 원복됨(패배·퇴각 시에는 아예 동기화 누락).
+  2. `arenaEngine.ts`에서 `field_skirmish` 및 1판당 2회 초과(`skillPicksThisRun >= 2`) 시 레벨업 스킬 선택창을 차단하고 있었으며, 연속 레벨업 큐가 없었고, `QuestArenaOverlay.tsx` 모달 닫기 버튼이 존재하지 않는 `selectLevelUpOption`을 호출하고 있었음.
+- **변경 파일**:
+  - `src/quest/rpgData.ts`: 공통 `getQuestXpToNextLevel(lvl)` 추가, 모든 스킬 만렙 시에도 초월 각성 3종(`bonus:atk`, `bonus:hp`, `bonus:gold`)을 폴백 제공해 항상 3지선다 보장
+  - `src/quest/arenaEngine.ts`: 필드와 동일한 `getQuestXpToNextLevel` 적용 및 시작 `xp` 이어받기, `field_skirmish`/`skillPicksThisRun >= 2` 차단 제거, `while` 루프 + `pendingLevelUpPicks` 큐로 연속 레벨업 전수 선택 보장, 승리·패배·퇴각 모두 `finalLevel`/`finalXp`/`activeSkills`/`passiveSkills` 스냅샷 전달
+  - `src/quest/components/QuestArenaOverlay.tsx`: `selectLevelUpOption` → `resolveLevelUpChoice` 수정, `onDefeat`/`onRetreat` 시 진행 스냅샷 전달
+  - `src/quest/engine.ts`, `src/quest/QuestApp.tsx`: `syncArenaProgress()` 도입으로 승리·패배·퇴각 모든 경로에서 타워에서 올린 레벨·경험치·스킬 영구 동기화
+- **검증 결과**:
+  - `npm run build` 성공 (경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO + Mobile `390×844` EN, 0 pageerror, 0 overflow-x):
+    - 필드/타워 `xpToNext` 100% 일치 (`160 === 160`)
+    - 3회 연속 레벨업 모두 3지선다 모달 정상 표시 및 클릭·닫기 동작 확인
+    - 타워에서 `Lv.1 → Lv.4` 후 퇴각 시 필드 `Lv.4` 유지(롤백 없음) 확인

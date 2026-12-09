@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, Clock, HelpCircle, Skull, Sparkles, Swords, X } from 'lucide-react';
 import {
   type ArenaHudState,
+  type ArenaProgressSnapshot,
   type ArenaResultPayload,
   QuestArenaEngine,
   type TowerSlotOutcomeId,
@@ -41,8 +42,8 @@ interface QuestArenaOverlayProps {
   onToggleAutoPlay: () => void;
   onEnableAutoPlay?: () => void;
   onVictory: (payload: ArenaResultPayload) => void;
-  onDefeat: (hpLost: number) => void;
-  onRetreat: () => void;
+  onDefeat: (hpLost: number, progress?: ArenaProgressSnapshot) => void;
+  onRetreat: (progress?: ArenaProgressSnapshot) => void;
 }
 
 const AUTO_SKILL_COUNTDOWN_MS = 2000;
@@ -514,7 +515,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             <button
               type="button"
               data-testid="arena-retreat-btn"
-              onClick={onRetreat}
+              onClick={() => onRetreat(engineRef.current?.getProgressSnapshot())}
               className="flex h-11 w-11 items-center justify-center border border-stone-600 bg-stone-800 text-stone-200 hover:bg-stone-700"
               title={isKo ? '아레나 퇴각' : 'Retreat'}
             >
@@ -821,7 +822,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               testId="arena-levelup-close"
               onClick={() => {
                 const pick = bestAutoChoice || choices[0];
-                if (pick) engineRef.current?.selectLevelUpOption(pick.id);
+                if (pick) engineRef.current?.resolveLevelUpChoice(pick.id);
               }}
               className="absolute top-2.5 right-2.5"
             />

@@ -58,6 +58,7 @@ import {
   bulkDismantleEquipment,
   computeHeroTotalStats,
   getQuestHeroDef,
+  getQuestXpToNextLevel,
   pickLevelUpSkillChoices,
   rollEquipmentDrop,
   rollRuneDrop,
@@ -499,7 +500,7 @@ export class BrowserQuestEngine {
   }
 
   private getXpToNextLevel(lvl: number): number {
-    return Math.round(160 * Math.pow(Math.max(1, lvl), 1.62));
+    return getQuestXpToNextLevel(lvl);
   }
 
   private getReincarnationMobScaling(): {
@@ -4385,6 +4386,39 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  private syncArenaProgress(progress?: {
+    finalLevel?: number;
+    finalXp?: number;
+    activeSkills?: Record<string, number>;
+    passiveSkills?: Record<string, number>;
+  }): void {
+    if (!progress) return;
+    if (progress.activeSkills) {
+      this.save.activeSkills = { ...(this.save.activeSkills || {}), ...progress.activeSkills };
+    }
+    if (progress.passiveSkills) {
+      this.save.passiveSkills = { ...(this.save.passiveSkills || {}), ...progress.passiveSkills };
+    }
+    const prevLevel = Math.max(1, this.save.level || 1);
+    const prevXp = Math.max(0, this.save.xp || 0);
+    if (typeof progress.finalLevel === 'number' && Number.isFinite(progress.finalLevel)) {
+      const nextLevel = Math.max(1, Math.floor(progress.finalLevel));
+      const nextXp = Math.max(0, Math.round(progress.finalXp || 0));
+      if (nextLevel > prevLevel) {
+        this.save.level = nextLevel;
+        this.save.xp = nextXp;
+      } else if (nextLevel === prevLevel && nextXp > prevXp) {
+        this.save.xp = nextXp;
+      }
+      // Normalize any overflow XP just in case
+      while ((this.save.xp || 0) >= this.getXpToNextLevel(this.save.level || 1)) {
+        this.save.xp -= this.getXpToNextLevel(this.save.level || 1);
+        this.save.level = (this.save.level || 1) + 1;
+      }
+      this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    }
+  }
+
   public completeArenaBattle(result: {
     mode: 'episode' | 'infinite_tower' | 'field_skirmish';
     episode: number;
@@ -4393,6 +4427,8 @@ export class BrowserQuestEngine {
     kills: number;
     goldEarned: number;
     xpEarned: number;
+    finalLevel?: number;
+    finalXp?: number;
     itemsEarned: QuestEquipItem[];
     runesEarned: Record<QuestRuneId, number>;
     activeSkills: Record<string, number>;
@@ -4424,7 +4460,11 @@ export class BrowserQuestEngine {
       this.save.runes[rk] = (this.save.runes[rk] || 0) + (cnt || 0);
     }
 
-    this.grantXp(result.xpEarned, now);
+    if (typeof result.finalLevel === 'number') {
+      this.syncArenaProgress(result);
+    } else {
+      this.grantXp(result.xpEarned, now);
+    }
 
     if (result.mode === 'field_skirmish') {
       if (result.mobId) {
@@ -4502,18 +4542,32 @@ export class BrowserQuestEngine {
     }
   }
 
-  public failArenaBattle(hpLost = 0): void {
+  public failArenaBattle(
+    hpLost = 0,
+    progress?: {
+      finalLevel?: number;
+      finalXp?: number;
+      activeSkills?: Record<string, number>;
+      passiveSkills?: Record<string, number>;
+    },
+  ): void {
     this.pendingArenaRequest = null;
     this.fieldEncounterCooldownUntil = Date.now() + 2800;
     if (this.arenaSuspended) {
       this.setArenaSuspended(false);
     }
+    this.syncArenaProgress(progress);
     this.save.totalDamageTaken += Math.max(0, Math.round(hpLost));
     this.player.hp = 0;
     this.handleDeath(this.player, false, Date.now());
   }
 
-  public retreatFromArena(): void {
+  public retreatFromArena(progress?: {
+    finalLevel?: number;
+    finalXp?: number;
+    activeSkills?: Record<string, number>;
+    passiveSkills?: Record<string, number>;
+  }): void {
     const now = Date.now();
     this.pendingArenaRequest = null;
     this.lastArenaTriggerAt = now;
@@ -4524,6 +4578,7 @@ export class BrowserQuestEngine {
     if (this.arenaSuspended) {
       this.setArenaSuspended(false);
     }
+    this.syncArenaProgress(progress);
     this.showToast(
       this.lang === 'ko'
         ? '타워 전투를 중단하고 자동전투를 해제했습니다.'

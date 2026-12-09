@@ -7,6 +7,7 @@ import {
   QUEST_ACTIVE_SKILLS,
   computeHeroTotalStats,
   getQuestHeroDef,
+  getQuestXpToNextLevel,
   pickLevelUpSkillChoices,
   rollEquipmentDrop,
   rollRuneDrop,
@@ -181,6 +182,13 @@ export interface ArenaHudState {
   companions: Array<{ id: string; nameKo: string; nameEn: string; color: string }>;
 }
 
+export interface ArenaProgressSnapshot {
+  finalLevel: number;
+  finalXp: number;
+  activeSkills: Record<string, number>;
+  passiveSkills: Record<string, number>;
+}
+
 export interface ArenaResultPayload {
   mode: 'episode' | 'infinite_tower' | 'field_skirmish';
   episode: number;
@@ -192,6 +200,8 @@ export interface ArenaResultPayload {
   kills: number;
   goldEarned: number;
   xpEarned: number;
+  finalLevel?: number;
+  finalXp?: number;
   itemsEarned: QuestEquipItem[];
   runesEarned: Record<QuestRuneId, number>;
   activeSkills: Record<string, number>;
@@ -370,7 +380,7 @@ export class QuestArenaEngine {
   private bossSpawned = false;
   private bossAliveSec = 0;
   private arenaRunLevel = 1;
-  private skillPicksThisRun = 0;
+  private pendingLevelUpPicks = 0;
   private victoryClearDelay = 0;
   private status: 'running' | 'victory' | 'defeat' = 'running';
   private levelUpChoices: ChoiceOption[] | null = null;
@@ -392,7 +402,7 @@ export class QuestArenaEngine {
 
   private onHudUpdate: (state: ArenaHudState) => void;
   private onVictory: (payload: ArenaResultPayload) => void;
-  private onDefeat: (hpLost: number) => void;
+  private onDefeat: (hpLost: number, progress?: ArenaProgressSnapshot) => void;
 
   constructor(params: {
     assets: LoadedQuestAssets;
@@ -404,7 +414,7 @@ export class QuestArenaEngine {
     activeCompanionIds?: string[];
     onHudUpdate: (state: ArenaHudState) => void;
     onVictory: (payload: ArenaResultPayload) => void;
-    onDefeat: (hpLost: number) => void;
+    onDefeat: (hpLost: number, progress?: ArenaProgressSnapshot) => void;
   }) {
     this.assets = params.assets;
     this.audio = params.audio;
@@ -427,8 +437,16 @@ export class QuestArenaEngine {
     this.saveSnapshot.passiveSkills = { ...this.passiveSkills };
     this.level = Math.max(1, this.saveSnapshot.level || 1);
     this.arenaRunLevel = this.level;
-    this.xp = 0;
-    this.xpToNext = Math.min(1800, Math.round(135 * Math.pow(this.level, 1.38)));
+    this.xp = Math.max(0, this.saveSnapshot.xp || 0);
+    this.xpToNext = getQuestXpToNextLevel(this.level);
+    while (this.xp >= this.xpToNext) {
+      this.xp -= this.xpToNext;
+      this.level += 1;
+      this.arenaRunLevel = this.level;
+      this.xpToNext = getQuestXpToNextLevel(this.level);
+    }
+    this.saveSnapshot.level = this.level;
+    this.saveSnapshot.xp = Math.round(this.xp);
     this.hpPotions = this.saveSnapshot.hpPotions ?? 3;
     this.mpPotions = this.saveSnapshot.mpPotions ?? 3;
 
@@ -843,6 +861,34 @@ export class QuestArenaEngine {
     this.emitHud();
   }
 
+  public getProgressSnapshot(): ArenaProgressSnapshot {
+    return {
+      finalLevel: Math.max(1, this.level),
+      finalXp: Math.max(0, Math.round(this.xp)),
+      activeSkills: { ...this.activeSkills },
+      passiveSkills: { ...this.passiveSkills },
+    };
+  }
+
+  public selectLevelUpOption(optionId: string): void {
+    this.resolveLevelUpChoice(optionId);
+  }
+
+  private openNextLevelUpChoice(): void {
+    const choices = pickLevelUpSkillChoices(
+      this.activeSkills,
+      this.passiveSkills,
+      3,
+      this.arenaRunLevel,
+      this.config.episode,
+    );
+    if (choices.length > 0) {
+      this.levelUpChoices = choices;
+      this.audio.play('achievement');
+      this.emitHud();
+    }
+  }
+
   public resolveLevelUpChoice(optionId: string): void {
     if (!this.levelUpChoices) return;
     if (optionId.startsWith('active:')) {
@@ -853,16 +899,31 @@ export class QuestArenaEngine {
       const id = optionId.slice('passive:'.length);
       this.passiveSkills[id] = (this.passiveSkills[id] || 0) + 1;
       this.saveSnapshot.passiveSkills = { ...this.passiveSkills };
+    } else if (optionId === 'bonus:atk') {
+      this.slotAtkBuffTimer = Math.max(this.slotAtkBuffTimer, 18);
+      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.35));
+    } else if (optionId === 'bonus:hp') {
+      this.maxHp = Math.round(this.maxHp * 1.1);
+      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.5));
+      this.mp = Math.min(this.maxMp, this.mp + Math.round(this.maxMp * 0.5));
+    } else if (optionId === 'bonus:gold') {
+      this.goldEarned += 250;
+      this.mp = this.maxMp;
     }
     this.refreshCachedStats();
     const stats = this.cachedStats;
-    this.maxHp = stats.maxHp;
+    this.maxHp = Math.max(this.maxHp, stats.maxHp);
     this.maxMp = stats.maxMp;
     this.hp = Math.min(this.maxHp, this.hp + 25);
     this.mp = Math.min(this.maxMp, this.mp + 20);
     this.levelUpChoices = null;
     this.audio.play('heal');
     this.zones.push({ x: this.playerX, y: this.playerY, radius: 95, kind: 'star_circle', life: 0.75, maxLife: 0.75 });
+    if (this.pendingLevelUpPicks > 0 && this.status === 'running') {
+      this.pendingLevelUpPicks -= 1;
+      this.openNextLevelUpChoice();
+      return;
+    }
     this.emitHud();
   }
 
@@ -1102,7 +1163,7 @@ export class QuestArenaEngine {
     for (let i = 0; i < this.drops.length; i++) {
       const dr = this.drops[i];
       if (dr.kind === 'xp') {
-        this.xpEarned += dr.value;
+        this.gainArenaXp(dr.value, false);
         xp += dr.value;
       } else if (dr.kind === 'gold') {
         const g = Math.round(dr.value * (1 + stats.goldGain / 100));
@@ -2206,12 +2267,13 @@ export class QuestArenaEngine {
       this.bossCutin = null;
       this.bossCutinTimer = 0;
       this.levelUpChoices = null;
+      this.pendingLevelUpPicks = 0;
       this.goldEarned += Math.round(120 * this.config.goldMult);
       const bossEq = rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind);
       this.itemsEarned.push(bossEq);
       const rId = rollRuneDrop(true);
       if (rId) this.runesEarned[rId] += 1;
-      this.xpEarned += Math.round(80 * this.config.goldMult);
+      this.gainArenaXp(Math.round(80 * this.config.goldMult), false);
 
       for (let i = 0; i < this.mobs.length; i++) {
         const rem = this.mobs[i];
@@ -2272,6 +2334,8 @@ export class QuestArenaEngine {
         kills: this.kills,
         goldEarned: this.goldEarned,
         xpEarned: this.xpEarned,
+        finalLevel: Math.max(1, this.level),
+        finalXp: Math.max(0, Math.round(this.xp)),
         itemsEarned: this.itemsEarned,
         runesEarned: this.runesEarned,
         activeSkills: { ...this.activeSkills },
@@ -2448,19 +2512,31 @@ export class QuestArenaEngine {
     }
   }
 
-  private gainArenaXp(amount: number): void {
+  private gainArenaXp(amount: number, allowSkillPopup = true): void {
     if (this.status !== 'running') return;
     const stats = this.cachedStats;
     const gain = Math.max(1, Math.round(amount * (1 + stats.expGain / 100)));
     this.xp += gain;
     this.xpEarned += gain;
-    if (this.xp >= this.xpToNext) {
+
+    let levelsGained = 0;
+    while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level += 1;
-      this.arenaRunLevel += 1;
-      this.xpToNext = Math.min(1800, Math.round(135 * Math.pow(this.level, 1.38)));
-      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.15));
-      this.mp = Math.min(this.maxMp, this.mp + 18);
+      this.arenaRunLevel = this.level;
+      this.xpToNext = getQuestXpToNextLevel(this.level);
+      levelsGained += 1;
+    }
+
+    this.saveSnapshot.level = this.level;
+    this.saveSnapshot.xp = Math.round(this.xp);
+
+    if (levelsGained > 0) {
+      this.refreshCachedStats();
+      this.maxHp = Math.max(this.maxHp, this.cachedStats.maxHp);
+      this.maxMp = Math.max(this.maxMp, this.cachedStats.maxMp);
+      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.15 * Math.min(3, levelsGained)));
+      this.mp = Math.min(this.maxMp, this.mp + 18 * Math.min(3, levelsGained));
       this.pushFloatingNum({
         x: this.playerX,
         y: this.playerY - 34,
@@ -2470,24 +2546,17 @@ export class QuestArenaEngine {
         isCrit: true,
       });
 
-      // Field skirmishes run uninterrupted with carried-over skills; story/tower limit skill popups to 2 per run
-      if (this.config.mode === 'field_skirmish' || this.skillPicksThisRun >= 2) {
+      if (!allowSkillPopup) {
         this.emitHud();
         return;
       }
 
-      const choices = pickLevelUpSkillChoices(
-        this.activeSkills,
-        this.passiveSkills,
-        3,
-        this.arenaRunLevel,
-        this.config.episode,
-      );
-      if (choices.length > 0) {
-        this.skillPicksThisRun += 1;
-        this.levelUpChoices = choices;
-        this.audio.play('achievement');
+      if (this.levelUpChoices) {
+        this.pendingLevelUpPicks += levelsGained;
         this.emitHud();
+      } else {
+        this.pendingLevelUpPicks += Math.max(0, levelsGained - 1);
+        this.openNextLevelUpChoice();
       }
     }
   }
@@ -2508,7 +2577,7 @@ export class QuestArenaEngine {
       this.shakeDuration = 0;
       this.shakeIntensity = 0;
       this.emitHud();
-      this.onDefeat(this.maxHp);
+      this.onDefeat(this.maxHp, this.getProgressSnapshot());
     }
   }
 

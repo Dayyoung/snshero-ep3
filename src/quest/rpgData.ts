@@ -1317,6 +1317,10 @@ export const QUEST_PASSIVE_SKILLS: QuestPassiveSkillDef[] = [
   },
 ];
 
+export function getQuestXpToNextLevel(lvl: number): number {
+  return Math.round(160 * Math.pow(Math.max(1, lvl), 1.62));
+}
+
 export function pickLevelUpSkillChoices(
   activeSkills: Record<string, number>,
   passiveSkills: Record<string, number>,
@@ -1372,6 +1376,43 @@ export function pickLevelUpSkillChoices(
     ...p.opt,
     recommended: idx === 0 || Boolean(p.opt.recommended),
   }));
+
+  // Guarantee selectable awakening fallbacks even when all active/passive skills are maxed
+  if (picked.length < count) {
+    const fallbacks: ChoiceOption[] = [
+      {
+        id: 'bonus:atk',
+        badgeKo: '초월 각성',
+        badgeEn: 'ASCEND',
+        titleKo: '별빛 투지 각성',
+        titleEn: 'Starlight Valor Surge',
+        descKo: '전투 공격력 +8% 및 HP 35% 즉시 회복',
+        descEn: '+8% Battle Attack Power & instant 35% HP heal',
+      },
+      {
+        id: 'bonus:hp',
+        badgeKo: '초월 각성',
+        badgeEn: 'ASCEND',
+        titleKo: '불굴의 생명력',
+        titleEn: 'Undying Vitality',
+        descKo: '최대 HP +10% 증가 및 HP/MP 50% 즉시 회복',
+        descEn: '+10% Max HP & instant 50% HP/MP recovery',
+      },
+      {
+        id: 'bonus:gold',
+        badgeKo: '전리품 축복',
+        badgeEn: 'BOUNTY',
+        titleKo: '황금 보물 축복',
+        titleEn: 'Golden Treasure Blessing',
+        descKo: '보너스 골드 +250G 획득 및 MP 완전 회복',
+        descEn: 'Gain +250 Bonus Gold & full MP restore',
+      },
+    ];
+    for (const fb of fallbacks) {
+      if (picked.length >= count) break;
+      picked.push(fb);
+    }
+  }
   return picked;
 }
 

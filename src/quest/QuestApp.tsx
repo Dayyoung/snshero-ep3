@@ -2153,17 +2153,17 @@ export const QuestApp: React.FC = () => {
             setActiveArenaReq(null);
             engineRef.current?.completeArenaBattle(payload);
           }}
-          onDefeat={(hpLost: number) => {
+          onDefeat={(hpLost: number, progress) => {
             setActiveArenaReq(null);
-            engineRef.current?.failArenaBattle(hpLost);
+            engineRef.current?.failArenaBattle(hpLost, progress);
           }}
-          onRetreat={() => {
+          onRetreat={(progress) => {
             setWhirlwindReq(null);
             setActiveArenaReq(null);
             autoPlayRef.current = false;
             engineRef.current?.setAutoPlay(false);
             setAutoPlay(false);
-            engineRef.current?.retreatFromArena();
+            engineRef.current?.retreatFromArena(progress);
           }}
         />
       )}
