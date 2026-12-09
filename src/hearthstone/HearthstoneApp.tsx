@@ -556,14 +556,48 @@ export const HearthstoneApp: React.FC = () => {
             hsStorage.markJourneyGuideDone();
             setScreen('BOX_HUB');
             setQuestLogOpen(true);
-          } else if (launchMode === 'story' || launchMode === 'story_battle') {
-            setScreen('BOX_HUB');
-            setLaunchNotice(
-              tr(
-                '⚔ 스토리 모드는 이제 엘윈 퀘스트(/quest.html)로 통합되었습니다!',
-                '⚔ Story Mode has moved to SNSHero Quest (/quest.html)!',
-              ),
-            );
+          } else if (launchMode === 'story') {
+            hsStorage.markJourneyGuideDone();
+            const curProg = hsStorage.getProfile();
+            const maxCleared = curProg.journeyMaxStageCleared || 0;
+            if (epNum !== undefined) {
+              if (epNum > maxCleared + 1 && curProg.journeyReincarnation === 0) {
+                setLaunchNotice(
+                  tr(
+                    `⚔ 제${epNum}화 스토리 프리뷰 출격! (승리 시 제${epNum}화 체크포인트 즉시 해금 · 무료 3팩 + 3배 각성 지원)`,
+                    `⚔ Story Preview EP.${epNum} Ready! (Win to unlock EP.${epNum} checkpoint · +3 Free Packs & 3x Awakening)`,
+                  ),
+                );
+              }
+              hsStorage.setJourneyProgress(epNum, curProg.journeyReincarnation);
+            }
+            const forceTheater = params.get('theater')?.toLowerCase() === 'on';
+            setActiveBattleParams({
+              mode: 'TUTORIAL',
+              deck: chosenDeck,
+              preferredOpponentClass: 'ROGUE',
+              boardTheme: 'ELWIN_SNOW',
+              journeyEpisodeOverride: epNum,
+              skipStoryIntro: forceTheater
+                ? false
+                : params.get('skipIntro') === '1' || params.get('skipIntro') === 'true',
+              initialPresetId: resolvedPresetId,
+              openPresetModalOnStart: openParam === 'preset',
+            });
+            setScreen('BATTLE');
+          } else if (launchMode === 'story_battle') {
+            hsStorage.markJourneyGuideDone();
+            setActiveBattleParams({
+              mode: 'TUTORIAL',
+              deck: chosenDeck,
+              preferredOpponentClass: 'ROGUE',
+              boardTheme: 'ELWIN_SNOW',
+              journeyEpisodeOverride: epNum,
+              skipStoryIntro: true,
+              initialPresetId: resolvedPresetId,
+              openPresetModalOnStart: openParam === 'preset',
+            });
+            setScreen('BATTLE');
           } else if (launchMode === 'ranked_battle') {
             hsStorage.markJourneyGuideDone();
             setActiveBattleParams({

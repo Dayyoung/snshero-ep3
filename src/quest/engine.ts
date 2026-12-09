@@ -7,6 +7,7 @@ import {
   ELWIN_HUB_FENCES,
   ELWIN_HUB_FLOWERS,
   ELWIN_HUB_SIZE,
+  ELWIN_HUB_STORY_NPC,
   TAVERN_INTERIOR_SIZE,
   TAVERN_NPCS,
   type TavernNpcDef,
@@ -3011,6 +3012,15 @@ export class BrowserQuestEngine {
       // Check Central Return Portal click
       if (manhattan(worldX, worldY, ELWIN_HUB_SIZE.portalX, ELWIN_HUB_SIZE.portalY) <= 1) {
         this.toggleTownPortal();
+        return;
+      }
+      // Check Story Mode Play NPC inside Elwin Base Village
+      if (
+        manhattan(worldX, worldY, ELWIN_HUB_STORY_NPC.x, ELWIN_HUB_STORY_NPC.y) <= 1 ||
+        (ELWIN_HUB_STORY_NPC.x === worldX && ELWIN_HUB_STORY_NPC.y - 1 === worldY)
+      ) {
+        this.tapMarker = { x: ELWIN_HUB_STORY_NPC.x, y: ELWIN_HUB_STORY_NPC.y, expiresAt: now + 900 };
+        this.activateTavernNpc(ELWIN_HUB_STORY_NPC);
         return;
       }
       // Check clicking any of the 7 facility buildings or NPCs
@@ -9336,6 +9346,14 @@ export class BrowserQuestEngine {
           color: fac.accentColor,
         });
       }
+      queueActor({
+        x: ELWIN_HUB_STORY_NPC.x * TILE_SIZE,
+        y: ELWIN_HUB_STORY_NPC.y * TILE_SIZE,
+        artKey: ELWIN_HUB_STORY_NPC.spriteId,
+        name: this.lang === 'ko' ? '헤르쿨' : 'Hercul',
+        sub: this.lang === 'ko' ? '📖 스토리모드' : '📖 Story Mode',
+        color: ELWIN_HUB_STORY_NPC.accentColor,
+      });
     }
 
     // Queue real-time online peers currently inside this same Base Village / Tavern / Library!

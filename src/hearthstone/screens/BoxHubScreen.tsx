@@ -381,10 +381,10 @@ export const BoxHubScreen: React.FC<BoxHubScreenProps> = ({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => triggerModeTransition('PRACTICE_NORMAL')}
+                  onClick={() => triggerModeTransition('TUTORIAL')}
                   className="rounded-lg border border-yellow-300/80 bg-amber-500 px-2.5 py-0.5 text-[10.5px] font-black text-stone-950 hover:bg-amber-400"
                 >
-                  {tr('⚔ AI 수련 출격', '⚔ AI Trial')}
+                  {tr('⚔ 스토리 출격', '⚔ Story Clear')}
                 </button>
                 <button
                   type="button"
@@ -583,20 +583,39 @@ export const BoxHubScreen: React.FC<BoxHubScreenProps> = ({
                 </span>
               </button>
 
-              {/* 3. AI 수련전 (스토리모드는 /quest로 이관됨) */}
+              {/* 3. Story Mode */}
               <div className="relative w-full">
+                {isFirstVisitGuide && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-4 -top-5 z-30 flex animate-bounce items-center gap-1 rounded-full border-2 border-yellow-200 bg-gradient-to-b from-amber-400 to-amber-700 px-2.5 py-0.5 text-xs font-black text-stone-950 shadow-[0_6px_18px_rgba(0,0,0,0.9)] sm:-right-7 sm:-top-6 sm:px-3 sm:py-1 sm:text-sm"
+                  >
+                    <span className="text-base leading-none sm:text-lg">👈</span>
+                    <span>{tr('클릭!', 'Click!')}</span>
+                  </div>
+                )}
+
                 <button
                   type="button"
-                  data-testid="hub-mode-practice"
+                  data-testid="hub-mode-story"
                   onMouseEnter={() => hsAudio.playSfx('box_hover', 0.55)}
-                  onClick={() => triggerModeTransition('PRACTICE_NORMAL')}
-                  className="hs-ivory-plate hs-mario-spring group relative flex h-[52px] w-full flex-col items-center justify-center rounded-2xl px-3 sm:h-[60px] sm:px-4"
+                  onClick={() => triggerModeTransition('TUTORIAL')}
+                  className={`hs-ivory-plate hs-mario-spring group relative flex h-[52px] w-full flex-col items-center justify-center rounded-2xl px-3 sm:h-[60px] sm:px-4 ${
+                    isFirstVisitGuide
+                      ? 'ring-4 ring-emerald-400 shadow-[0_0_26px_rgba(52,211,153,0.95)]'
+                      : ''
+                  }`}
                 >
                   <span className="hs-title text-[15px] font-extrabold leading-tight tracking-wider text-[#14532d] group-hover:text-[#064e3b] sm:text-lg">
-                    ⚔️ {tr('AI 수련전', 'AI Practice')}
+                    📖 {tr('스토리모드', 'Story Mode')}
                   </span>
                   <span className="mt-0.5 max-w-full truncate text-[9.5px] font-extrabold tracking-tight text-[#5c3d1e] sm:text-[10.5px]">
-                    {tr('9종족 영웅 상성 테스트 · 자유 덱 연습', '9-Faction Matchup · Free Deck Practice')}
+                    {profile.journeyReincarnation > 0
+                      ? tr(`${profile.journeyReincarnation}환생 · `, `Reincarnation #${profile.journeyReincarnation} · `)
+                      : ''}
+                    {(profile.journeyEpisode ?? 0) === 0
+                      ? tr(`에피소드 0 튜토리얼 · ${epTitle}`, `EP.0 Tutorial · ${epTitle}`)
+                      : tr(`제${profile.journeyEpisode}화 ${epTitle} · 보스팩 보상`, `EP.${profile.journeyEpisode} ${epTitle} · Boss Pack`)}
                   </span>
                 </button>
               </div>

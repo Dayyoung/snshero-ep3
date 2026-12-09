@@ -85,7 +85,7 @@ export type ElwinFacilityId =
   | 'cinema'
   | 'concert_hall';
 
-export type TavernNpcAction = 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
+export type TavernNpcAction = 'story' | 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
 
 export type VehicleKind = 'none' | 'horse' | 'carriage' | 'ship' | 'paraglider';
 

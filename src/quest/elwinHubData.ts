@@ -542,7 +542,40 @@ export function isLibraryTileWalkable(x: number, y: number): boolean {
   return true;
 }
 
+export const ELWIN_HUB_STORY_NPC: TavernNpcDef = {
+  id: 'hub_story',
+  action: 'story',
+  x: 17,
+  y: 15,
+  spriteId: 'king',
+  portraitUrl: PORTRAITS.hercul,
+  nameKo: '헤르쿨 (스토리모드)',
+  nameEn: 'Hercul (Story Mode)',
+  roleKo: '카드 스토리모드 · 카단의 여정',
+  roleEn: "Card Story Mode · Kadan's Journey",
+  descKo: '40화 풀보이스 카드 배틀 스토리모드(카단의 여정)로 바로 출격합니다.',
+  descEn: "Launch directly into the 40-episode voiced Card Story Mode (Kadan's Journey).",
+  gameUrl: '/game.html?mode=story&from=quest',
+  accentColor: '#10b981',
+};
+
 export const TAVERN_NPCS: TavernNpcDef[] = [
+  {
+    id: 'tavern_story',
+    action: 'story',
+    x: 12,
+    y: 6,
+    spriteId: 'king',
+    portraitUrl: PORTRAITS.hercul,
+    nameKo: '헤르쿨 (스토리모드)',
+    nameEn: 'Hercul (Story Mode)',
+    roleKo: '카드 스토리모드 · 카단의 여정',
+    roleEn: "Card Story Mode · Kadan's Journey",
+    descKo: '40화 풀보이스 카드 배틀 스토리모드(카단의 여정)로 바로 출격합니다.',
+    descEn: "Launch directly into the 40-episode voiced Card Story Mode (Kadan's Journey).",
+    gameUrl: '/game.html?mode=story&from=quest',
+    accentColor: '#10b981',
+  },
   {
     id: 'tavern_ranked',
     action: 'ranked',

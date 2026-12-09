@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-09 10:36 KST] [/game 스토리모드(카단의 여정) 복원 및 엘윈 기지마을·선술집 스토리모드 플레이 NPC 추가]
+- **작업 내용**:
+  1. **`/game` 메인 허브 및 딥링크 스토리모드 복구 (`src/hearthstone/screens/BoxHubScreen.tsx`, `src/hearthstone/HearthstoneApp.tsx`)**:
+     - 기존 3번째 모드 버튼(`AI 수련전` / `PRACTICE_NORMAL`, `hub-mode-practice`) 및 300G 배너 출격 버튼을 **『스토리모드』 (`TUTORIAL`, `hub-mode-story`)** 와 환생·에피소드·보스팩 부제로 복원했습니다.
+     - `?mode=story` 및 `?mode=story_battle` 진입 시 `/quest.html` 이동 안내문 대신 기존 40화 스토리모드(`TUTORIAL`) 전투/극장으로 바로 진입하도록 복구했습니다.
+  2. **엘윈 기지마을 및 선술집 스토리모드 NPC 추가 (`src/quest/types.ts`, `src/quest/elwinHubData.ts`, `src/quest/engine.ts`)**:
+     - `TavernNpcAction`에 `'story'`를 추가하고, 엘윈 기지마을 중앙 광장(`ELWIN_HUB_STORY_NPC`, `(17, 15)`) 및 선술집 내부(`tavern_story`, `(12, 6)`)에 **`헤르쿨 (📖 스토리모드)`** NPC를 배치해 클릭 시 `/game.html?mode=story&from=quest`로 바로 이동할 수 있도록 연동했습니다.
+- **검증 결과**:
+  - `npm run build`: `vite build && node scripts/post-build.js` 종료 코드 `0` (1944개 모듈 번들링 완료; 참고로 `tsc --noEmit`에는 기존 미수정 4개 파일의 타입 에러 13건 잔존).
+  - Playwright E2E (`1280×800` 데스크톱 · `390×844` 모바일 / `ko`·`en` 전 구간): `/game.html` 허브 `hub-mode-story` 표시 및 진입, `/game.html?mode=story&from=quest` 직행, `/quest.html` 기지마을·선술집 스토리모드 NPC 클릭 모달(`tavern-npc-modal-story`) 및 스크린샷 검수 전 항목 `[ALL E2E PASSED]`.
+
 ## [2026-12-07 13:28 KST] [SNSHero 퀘스트 타워·오픈월드 상단 타이틀 환생 회수(`0환생`~) 상시 접두 표시]
 - **작업 내용**:
   1. **타워모드 전 모드 타이틀에 환생 회수 상시 접두 (`src/quest/rpgData.ts`, `src/quest/components/QuestArenaOverlay.tsx`)**:
