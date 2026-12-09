@@ -4427,3 +4427,14 @@
 - **검증 결과**:
   - `npm run build` 성공 (`21.90s`)
   - Python Playwright 재검증 통과 (Desktop/Mobile × KO/EN 4종 모두 에러 0건, `overflowX: false`, 모바일 포털·채팅 버튼 `44×44` 확인)
+
+## 2026-12-10 07:38 (KST) — 월드 레이드 보스와 같은 필드에 있을 때 하단 즉시 합류 팝업 숨김 처리
+- **변경 파일**:
+  - `src/quest/QuestApp.tsx`: 하단 월드 레이드 즉시 합류 배너(`quest-world-raid-banner`) 렌더링 조건에 `!(hud.worldMode === 'field' && (hud.worldRaid.playerNearBoss || hud.currentRegionId === hud.worldRaid.regionId))`를 추가해, 즉시 합류 후 보스와 같은 필드 리전에 있거나 보스 근처일 때 하단 합류 배너를 표시하지 않도록 수정. (기지마을이나 다른 필드 리전에서는 정상 표시 유지)
+- **검증**:
+  - `npm run build` 성공 (`✓ built in 21.43s`).
+  - Playwright E2E 검증 통과 (한국어 데스크톱 `1280×800`, 영어 모바일 `390×844`):
+    1. 다른 필드(리전 2)에서 보스(리전 1) 소환 시 하단 즉시 합류 배너 표시 확인.
+    2. 배너 클릭해 즉시 합류 시 하단 배너 숨김 및 상단 보스 HP 바(`quest-world-raid-hp-bar`) 표시 확인.
+    3. 보스와 같은 필드(리전 1) 내 이동 시 배너 숨김 유지 확인.
+    4. 기지마을(`elwin_hub`) 및 다른 필드(리전 2) 이동 시 배너 재표시 확인.

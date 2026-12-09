@@ -1616,6 +1616,10 @@ export const QuestApp: React.FC = () => {
           {/* Bottom World Raid Boss Alert Banner (10-min cycle — click to teleport straight to raid field!) */}
           {hud.worldRaid &&
             hud.worldRaid.status === 'active' &&
+            !(
+              hud.worldMode === 'field' &&
+              (hud.worldRaid.playerNearBoss || hud.currentRegionId === hud.worldRaid.regionId)
+            ) &&
             !hud.activeChoice &&
             !activeArenaReq &&
             !whirlwindReq &&
