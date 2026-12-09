@@ -101,7 +101,8 @@ export const QuestApp: React.FC = () => {
   const savedSettings = useMemo(() => loadQuestSettings(), []);
   const [lang, setLang] = useState<QuestLang>(() => detectInitialQuestLang(savedSettings.lang));
   const [muted, setMuted] = useState<boolean>(() => Boolean(savedSettings.muted));
-  const [autoPlay, setAutoPlay] = useState<boolean>(() => Boolean(savedSettings.autoPlay));
+  // AUTO mode always resets to OFF on page refresh
+  const [autoPlay, setAutoPlay] = useState<boolean>(false);
   const autoPlayRef = useRef<boolean>(autoPlay);
   autoPlayRef.current = autoPlay;
   const [loadPct, setLoadPct] = useState<number>(0);
@@ -165,10 +166,10 @@ export const QuestApp: React.FC = () => {
     writeQuestSettings({
       lang,
       muted,
-      autoPlay,
+      autoPlay: false,
       zoom: engineRef.current?.getZoom() ?? savedSettings.zoom ?? computeDefaultZoom(),
     });
-  }, [lang, muted, autoPlay, savedSettings.zoom]);
+  }, [lang, muted, savedSettings.zoom]);
 
   useEffect(() => {
     let cancelled = false;
