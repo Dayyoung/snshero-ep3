@@ -4413,3 +4413,7 @@
 - **검증 결과**:
   - `npm run build` 성공 (`18.66s`, 경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO 필드+타워 아레나 + Mobile `390×844` EN, 0 pageerror, 0 overflow-x)
+
+### 2026-12-09 (KST) — 그림리 Nano Banana 3 HD 4×2 스프라이트 시트 생성 및 4인 파티 완성
+- **생성 파일**: `public/quest-assets/snshero/hd-sprites/grimli_4x2.png` (`1024×512`, 256×256 × 4열 2행 투명 PNG — 4프레임 이동 + 3프레임 룬 해머 내려찍기/충격파 + 대기 포즈)
+- **결과**: 카단·실리아·이그니스·그림리 핵심 영웅 4인 전원 Nano Banana 3 HD 스프라이트 적용 완료 (`src/quest/assets.ts` 자동 로드)
