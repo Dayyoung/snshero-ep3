@@ -558,7 +558,21 @@ def main() -> None:
         stamp_block(x0, y0, 213, 4, 5, solid_rows=range(3, 5), solid_cols=range(1, 3))
 
     def stamp_palm(x0: int, y0: int) -> None:
-        stamp_block(x0, y0, 1821, 3, 5, solid_rows=range(4, 5), solid_cols=range(1, 2))
+        # 4x5 BrowserQuest palm tree including cast shadow tiles 1864 & 1884
+        if not can_stamp(x0, y0, 4, 5):
+            return
+        rows = [
+            (1821, 1822, 1823, 0),
+            (1841, 1842, 1843, 0),
+            (1861, 1862, 1863, 1864),
+            (1881, 1882, 1883, 1884),
+            (1901, 1902, 1903, 0),
+        ]
+        for dy, r in enumerate(rows):
+            for dx, tid in enumerate(r):
+                if tid:
+                    add_overlay(x0 + dx, y0 + dy, tid, solid=(dy == 4 and dx == 1))
+        mark_decor(x0, y0, 4, 5, pad=0)
 
     def stamp_dead_tree(x0: int, y0: int) -> None:
         stamp_block(x0, y0, 814, 3, 4, solid_rows=range(3, 4), solid_cols=range(1, 2))
@@ -567,13 +581,15 @@ def main() -> None:
         stamp_block(x0, y0, 1857, 3, 4, solid_rows=range(1, 4), solid_cols=range(0, 3), ignore_protected=True)
 
     def stamp_tent(x0: int, y0: int) -> None:
-        stamp_block(x0, y0, 141, 2, 3, solid_rows=range(1, 3), ignore_protected=True)
+        # 3x3 BrowserQuest tent including right cast shadow column (143, 163, 183)
+        stamp_block(x0, y0, 141, 3, 3, solid_rows=range(1, 3), solid_cols=range(0, 2), ignore_protected=True)
 
     def stamp_cactus(x0: int, y0: int) -> None:
         stamp_block(x0, y0, 332, 2, 2, solid_rows=range(1, 2), solid_cols=range(0, 1))
 
     def stamp_boulder(x0: int, y0: int) -> None:
-        stamp_block(x0, y0, 18, 2, 3, solid_rows=range(1, 3))
+        # 3x3 BrowserQuest boulder including right edge & shadow column (20, 40, 60)
+        stamp_block(x0, y0, 18, 3, 3, solid_rows=range(1, 3), solid_cols=range(0, 2))
 
     def stamp_campfire(x: int, y: int) -> None:
         if in_bounds(x, y) and land_mask[idx(x, y)]:

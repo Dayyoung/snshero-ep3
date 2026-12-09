@@ -834,6 +834,7 @@ export interface HudSnapshot {
   worldClockHour: number;
   weather: WeatherKind;
   gliderWindBoost: boolean;
+  gliderRemainingSec?: number;
   activeMainQuestEpisode: number;
 }
 

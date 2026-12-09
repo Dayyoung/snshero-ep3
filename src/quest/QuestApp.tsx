@@ -1050,11 +1050,11 @@ export const QuestApp: React.FC = () => {
               <span className="mt-0.5 leading-none tracking-wider">AUTO</span>
             </button>
 
-            {/* Right Hamburger Drawer */}
+            {/* Right Hamburger Drawer — Minimalist: 인벤토리 / 전체 지도 / 성물 도감 / 소리 / 언어 / 정보 */}
             {menuOpen && (
               <div
                 data-testid="quest-hamburger-drawer"
-                className="pointer-events-auto ml-auto mt-1 flex w-60 flex-col gap-1 border border-amber-400/50 bg-[#17130f]/95 p-2 font-mono shadow-2xl"
+                className="pointer-events-auto ml-auto mt-1 flex w-56 flex-col gap-1 border border-amber-400/50 bg-[#17130f]/95 p-2 font-mono shadow-2xl"
               >
                 <button
                   type="button"
@@ -1067,9 +1067,21 @@ export const QuestApp: React.FC = () => {
                 >
                   <span className="flex items-center gap-2">
                     <Package className="h-4 w-4 text-amber-300" />
-                    <span>{lang === 'ko' ? '인벤토리 · 장비/룬' : 'Inventory · Gear/Runes'}</span>
+                    <span>{lang === 'ko' ? '인벤토리' : 'Inventory'}</span>
                   </span>
                   <span className="text-[10px] text-stone-300">{hud.inventory.length}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="quest-map-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('campaign');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 border border-stone-700 bg-[#201b16] px-3 text-xs font-bold text-sky-200 hover:bg-[#2b241d]"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span>{lang === 'ko' ? '전체 지도' : 'World Map'}</span>
                 </button>
                 <button
                   type="button"
@@ -1088,97 +1100,6 @@ export const QuestApp: React.FC = () => {
                     {hud.collectedRelics.length}/{STORY_RELICS.length}
                   </span>
                 </button>
-                <button
-                  type="button"
-                  data-testid="quest-map-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setActiveModal('campaign');
-                  }}
-                  className="flex min-h-[44px] items-center gap-2 border border-stone-700 bg-[#201b16] px-3 text-xs font-bold text-sky-200 hover:bg-[#2b241d]"
-                >
-                  <BookOpen className="h-4 w-4" />
-                  <span>{strings.campaignMap}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="menu-ranking-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    engineRef.current?.openFacility('ranking_tower');
-                  }}
-                  className="flex min-h-[44px] items-center gap-2 border border-stone-700 bg-[#201b16] px-3 text-xs font-bold text-yellow-200 hover:bg-[#2b241d]"
-                >
-                  <Trophy className="h-4 w-4" />
-                  <span>{lang === 'ko' ? '실시간 랭킹탑' : 'Live Ranking Tower'}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="menu-arcade-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    engineRef.current?.openFacility('arcade');
-                  }}
-                  className="flex min-h-[44px] items-center gap-2 border border-pink-500/50 bg-[#231624] px-3 text-xs font-bold text-pink-200 hover:bg-[#311d32]"
-                >
-                  <Gamepad2 className="h-4 w-4" />
-                  <span>{lang === 'ko' ? '마을 오락실 (미니게임 3종)' : 'Elwin Arcade (3 Games)'}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="menu-mailbox-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    engineRef.current?.openFacility('mailbox');
-                  }}
-                  className="flex min-h-[44px] items-center justify-between border border-sky-500/50 bg-[#141e2c] px-3 text-xs font-bold text-sky-200 hover:bg-[#1a283b]"
-                >
-                  <span className="flex items-center gap-2">
-                    <Mail className="h-4 w-4" />
-                    <span>{lang === 'ko' ? '마을 메일함' : 'Reward Mailbox'}</span>
-                  </span>
-                  {getUnclaimedMailCount() > 0 && (
-                    <span className="rounded-sm bg-sky-600 px-1.5 py-0.5 text-[10px] font-black text-white">
-                      {getUnclaimedMailCount()}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  data-testid="menu-library-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    openStandaloneContent('library');
-                  }}
-                  className="flex min-h-[44px] items-center gap-2 border border-violet-500/50 bg-[#1c152b] px-3 text-xs font-bold text-violet-200 hover:bg-[#261c3a]"
-                >
-                  <BookOpen className="h-4 w-4" />
-                  <span>{lang === 'ko' ? '엘윈 대도서관 (/quest/library)' : 'Elwin Library (/quest/library)'}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="menu-cinema-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    openStandaloneContent('cinema');
-                  }}
-                  className="flex min-h-[44px] items-center gap-2 border border-rose-500/50 bg-[#27121b] px-3 text-xs font-bold text-rose-200 hover:bg-[#351724]"
-                >
-                  <Film className="h-4 w-4" />
-                  <span>{lang === 'ko' ? '엘윈 3D 영화관 (/quest/cinema)' : 'Elwin Cinema (/quest/cinema)'}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="menu-ost-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setActiveModal('ost');
-                  }}
-                  className="flex min-h-[44px] items-center gap-2 border border-amber-500/50 bg-[#231d12] px-3 text-xs font-bold text-amber-200 hover:bg-[#322918]"
-                >
-                  <Disc3 className="h-4 w-4" />
-                  <span>{lang === 'ko' ? 'OST 앨범 감상 (10곡)' : 'OST Album (10 Tracks)'}</span>
-                </button>
                 {hud.worldMode === 'tavern_interior' && (
                   <button
                     type="button"
@@ -1189,7 +1110,7 @@ export const QuestApp: React.FC = () => {
                     }}
                     className="flex min-h-[44px] items-center gap-2 border border-emerald-500/50 bg-emerald-950/60 px-3 text-xs font-bold text-emerald-200"
                   >
-                    <span>← {lang === 'ko' ? '선술집 나가기 (엘윈 광장)' : 'Exit Tavern to Plaza'}</span>
+                    <span>← {lang === 'ko' ? '선술집 나가기' : 'Exit Tavern'}</span>
                   </button>
                 )}
                 {hud.worldMode === 'library_interior' && (
@@ -1202,7 +1123,7 @@ export const QuestApp: React.FC = () => {
                     }}
                     className="flex min-h-[44px] items-center gap-2 border border-emerald-500/50 bg-emerald-950/60 px-3 text-xs font-bold text-emerald-200"
                   >
-                    <span>← {lang === 'ko' ? '도서관 나가기 (엘윈 광장)' : 'Exit Library to Plaza'}</span>
+                    <span>← {lang === 'ko' ? '도서관 나가기' : 'Exit Library'}</span>
                   </button>
                 )}
                 <div className="grid grid-cols-3 gap-1 pt-1">
@@ -1210,7 +1131,7 @@ export const QuestApp: React.FC = () => {
                     type="button"
                     data-testid="quest-mute-btn"
                     onClick={toggleMuted}
-                    className="flex min-h-[40px] items-center justify-center border border-stone-700 bg-stone-800"
+                    className="flex min-h-[44px] items-center justify-center border border-stone-700 bg-stone-800"
                     aria-label={muted ? strings.soundOff : strings.soundOn}
                   >
                     {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
@@ -1219,7 +1140,7 @@ export const QuestApp: React.FC = () => {
                     type="button"
                     data-testid="quest-lang-toggle"
                     onClick={toggleLanguage}
-                    className="flex min-h-[40px] items-center justify-center border border-stone-700 bg-stone-800 text-xs font-extrabold text-amber-200"
+                    className="flex min-h-[44px] items-center justify-center border border-stone-700 bg-stone-800 text-xs font-extrabold text-amber-200"
                   >
                     {lang === 'ko' ? 'EN' : 'KO'}
                   </button>
@@ -1230,7 +1151,7 @@ export const QuestApp: React.FC = () => {
                       setMenuOpen(false);
                       setActiveModal('license');
                     }}
-                    className="flex min-h-[40px] items-center justify-center border border-stone-700 bg-stone-800"
+                    className="flex min-h-[44px] items-center justify-center border border-stone-700 bg-stone-800"
                     aria-label={strings.licenseBtn}
                   >
                     <Info className="h-4 w-4" />
@@ -1399,6 +1320,16 @@ export const QuestApp: React.FC = () => {
                     >
                       <img src={v.icon} alt={v.label} className="h-6 w-6 object-contain" />
                       <span className="text-[9px] font-black leading-none">{v.label}</span>
+                      {v.kind === 'paraglider' && hud.activeVehicle === 'paraglider' && (hud.gliderRemainingSec ?? 0) > 0 && (
+                        <span
+                          data-testid="quest-glider-countdown"
+                          className={`absolute -top-2 -left-1 rounded-sm px-1 text-[9px] font-black text-white tabular-nums ${
+                            (hud.gliderRemainingSec ?? 10) <= 3 ? 'bg-rose-600' : 'bg-amber-600'
+                          }`}
+                        >
+                          {hud.gliderRemainingSec}s
+                        </span>
+                      )}
                       {v.kind === 'paraglider' && hud.gliderWindBoost && (
                         <span
                           data-testid="quest-glider-wind-boost"
@@ -1410,6 +1341,26 @@ export const QuestApp: React.FC = () => {
                     </button>
                   );
                 })}
+                {hud.activeVehicle !== 'none' && (
+                  <button
+                    type="button"
+                    data-testid="quest-vehicle-dismount-btn"
+                    onClick={() => engineRef.current?.mountVehicle('none')}
+                    title={strings.vehicleDismount}
+                    className="flex h-11 min-w-[48px] flex-col items-center justify-center border border-rose-400/80 bg-rose-900/95 px-2 text-rose-100 shadow-sm transition hover:bg-rose-800 active:scale-[0.97]"
+                  >
+                    <span className="text-xs font-black leading-none">✕</span>
+                    <span className="mt-0.5 text-[9px] font-black leading-none">
+                      {hud.activeVehicle === 'ship'
+                        ? lang === 'ko'
+                          ? '하선'
+                          : 'Land'
+                        : lang === 'ko'
+                          ? '내리기'
+                          : 'Dismount'}
+                    </span>
+                  </button>
+                )}
               </div>
             )}
 

@@ -330,6 +330,10 @@ export class BrowserQuestEngine {
 
   // Seamless Open-World Vehicle, Day/Night & Weather State
   private activeVehicle: VehicleKind = 'none';
+  private shipLeftShore = false;
+  private shipBoardedAt = 0;
+  private gliderExpiresAt = 0;
+  private gliderLaunchPos: { x: number; y: number } | null = null;
   private gliderAltitude = 0;
   private worldClockHour = 9.0;
   private weather: WeatherKind = 'clear';
@@ -688,11 +692,69 @@ export class BrowserQuestEngine {
         this.showToast(name);
       }
     }
+    if (this.activeVehicle === 'ship') {
+      const nearLand = this.findAdjacentLandTile(this.player.gridX, this.player.gridY, 1);
+      if (!nearLand) {
+        this.shipLeftShore = true;
+      } else if (this.shipLeftShore || Date.now() - this.shipBoardedAt > 1800) {
+        this.activeVehicle = 'none';
+        this.player.vehicle = 'none';
+        this.shipLeftShore = false;
+        this.player.gridX = nearLand.x;
+        this.player.gridY = nearLand.y;
+        this.player.x = nearLand.x * TILE_SIZE;
+        this.player.y = nearLand.y * TILE_SIZE;
+        this.player.path = [];
+        this.resetTrailAroundPlayer();
+        this.showToast(
+          this.lang === 'ko'
+            ? '해안에 도착해 배에서 내렸습니다!'
+            : 'Reached shore — disembarked from ship!',
+        );
+        this.broadcastSelfState(true);
+        this.emitHud();
+        return;
+      }
+    }
     if (this.activeVehicle !== 'none' && this.isIndoorTile(this.player.gridX, this.player.gridY)) {
       this.activeVehicle = 'none';
       this.player.vehicle = 'none';
       this.broadcastSelfState(true);
     }
+  }
+
+  private findAdjacentLandTile(gx: number, gy: number, radius = 1): { x: number; y: number } | null {
+    // Prefer 4-directional orthogonal shore tiles first, then diagonals, then outer ring up to radius
+    for (let r = 1; r <= radius; r++) {
+      const dirs: Array<[number, number]> = [
+        [0, -r],
+        [0, r],
+        [-r, 0],
+        [r, 0],
+      ];
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) === r && dx !== 0 && dy !== 0) {
+            dirs.push([dx, dy]);
+          }
+        }
+      }
+      for (const [dx, dy] of dirs) {
+        const nx = gx + dx;
+        const ny = gy + dy;
+        if (
+          nx >= 2 &&
+          ny >= 2 &&
+          nx < this.worldWidth - 2 &&
+          ny < this.worldHeight - 2 &&
+          this.isLandWalkable(nx, ny) &&
+          !isWaterTile(this.assets.world, nx, ny)
+        ) {
+          return { x: nx, y: ny };
+        }
+      }
+    }
+    return null;
   }
 
   private initOpenWorldEntities(): void {
@@ -4005,19 +4067,43 @@ export class BrowserQuestEngine {
 
     const prev = this.activeVehicle;
     if (kind === 'none') {
-      this.activeVehicle = 'none';
-      this.player.vehicle = 'none';
-      if (prev === 'ship' || prev === 'paraglider') {
-        if (!this.isLandWalkable(this.player.gridX, this.player.gridY)) {
-          const safe = this.findNearestLandTile(this.player.gridX, this.player.gridY);
-          this.player.gridX = safe.x;
-          this.player.gridY = safe.y;
-          this.player.x = safe.x * TILE_SIZE;
-          this.player.y = safe.y * TILE_SIZE;
+      if (prev === 'none') return;
+      if (prev === 'ship') {
+        const nearLand = this.findAdjacentLandTile(this.player.gridX, this.player.gridY, 2);
+        if (!nearLand && !this.isLandWalkable(this.player.gridX, this.player.gridY)) {
+          this.showToast(
+            this.lang === 'ko'
+              ? '땅(해안) 근처로 이동하면 배에서 내릴 수 있습니다!'
+              : 'Sail near land/shore to disembark from the ship!',
+          );
+          this.emitHud();
+          return;
+        }
+        this.activeVehicle = 'none';
+        this.player.vehicle = 'none';
+        this.shipLeftShore = false;
+        if (nearLand) {
+          this.player.gridX = nearLand.x;
+          this.player.gridY = nearLand.y;
+          this.player.x = nearLand.x * TILE_SIZE;
+          this.player.y = nearLand.y * TILE_SIZE;
           this.resetTrailAroundPlayer();
         }
+      } else if (prev === 'paraglider') {
+        this.handleParagliderLand(Date.now(), false);
+        return;
+      } else {
+        this.activeVehicle = 'none';
+        this.player.vehicle = 'none';
       }
       this.player.path = [];
+      const dismountLabel: Record<Exclude<VehicleKind, 'none'>, [string, string]> = {
+        horse: ['말에서 내렸습니다.', 'Dismounted from Horse.'],
+        carriage: ['마차에서 내렸습니다.', 'Exited the Carriage.'],
+        ship: ['해안에 상륙해 배에서 내렸습니다.', 'Disembarked onto shore.'],
+        paraglider: ['패러글라이더에서 착지했습니다.', 'Landed from Paraglider.'],
+      };
+      this.showToast(this.lang === 'ko' ? dismountLabel[prev][0] : dismountLabel[prev][1]);
       this.broadcastSelfState(true);
       this.emitHud();
       return;
@@ -4084,6 +4170,15 @@ export class BrowserQuestEngine {
     void spot;
     this.activeVehicle = kind;
     this.player.vehicle = kind;
+    if (kind === 'ship') {
+      this.shipLeftShore = false;
+      this.shipBoardedAt = Date.now();
+    } else if (kind === 'paraglider') {
+      this.gliderLaunchPos = { x: this.player.gridX, y: this.player.gridY };
+      this.gliderExpiresAt = Date.now() + 10_000;
+    } else {
+      this.gliderExpiresAt = 0;
+    }
     this.player.path = [];
     this.audio.playPlink(kind === 'paraglider' ? 'celia_gust' : 'gate_open', 0.45);
     const labelMap: Record<Exclude<VehicleKind, 'none'>, [string, string]> = {
@@ -4092,14 +4187,73 @@ export class BrowserQuestEngine {
       ship: ['별빛 범선으로 출항했습니다! (해상 항해)', 'Set sail on Starlight Ship! (Ocean navigation)'],
       paraglider: [
         this.weather === 'wind'
-          ? '패러글라이더 활공! 바람 날씨로 활공 가속 적용!'
-          : '패러글라이더 활공! 숲·강·장애물 위를 비행합니다!',
+          ? '패러글라이더 활공! 10초 후 자동 하강 (바람 가속 적용!)'
+          : '패러글라이더 활공! 10초 후 자동 하강 (바다 추락 주의!)',
         this.weather === 'wind'
-          ? 'Paragliding with Wind Boost! Supercharged airspeed!'
-          : 'Paragliding! Soar freely over forests, rivers & walls!',
+          ? 'Paragliding (10s limit) with Wind Boost!'
+          : 'Paragliding! Auto-descent in 10s (avoid the ocean!)',
       ],
     };
     this.showToast(this.lang === 'ko' ? labelMap[kind][0] : labelMap[kind][1]);
+    this.broadcastSelfState(true);
+    this.emitHud();
+  }
+
+  private handleParagliderLand(now: number, expired: boolean): void {
+    this.activeVehicle = 'none';
+    this.player.vehicle = 'none';
+    this.gliderExpiresAt = 0;
+    this.player.path = [];
+
+    const gx = this.player.gridX;
+    const gy = this.player.gridY;
+    if (isWaterTile(this.assets.world, gx, gy)) {
+      const origin = this.gliderLaunchPos ?? { x: this.player.spawnX, y: this.player.spawnY };
+      const respawnPt = this.findNearestLandTile(origin.x, origin.y);
+      this.save.totalRevives = (this.save.totalRevives || 0) + 1;
+      this.audio.play('death');
+      this.player.gridX = respawnPt.x;
+      this.player.gridY = respawnPt.y;
+      this.player.x = respawnPt.x * TILE_SIZE;
+      this.player.y = respawnPt.y * TILE_SIZE;
+      this.player.hp = this.player.maxHp;
+      this.save.hp = this.player.hp;
+      this.resetTrailAroundPlayer();
+      this.centerCameraImmediate();
+      this.updateCurrentRegion();
+      this.pushFloatingText(
+        this.player.x + 8,
+        this.player.y - 12,
+        this.lang === 'ko' ? '바다 추락 · 출발지 부활!' : 'Sea Crash · Respawned!',
+        '#fb7185',
+        now,
+      );
+      this.showToast(
+        this.lang === 'ko'
+          ? '바다에 떨어져 사망했습니다! 활공 출발 지점에서 부활합니다.'
+          : 'Crashed into the ocean! Respawned at your launch point.',
+      );
+      this.persistSave(true);
+    } else {
+      if (!this.isLandWalkable(gx, gy)) {
+        const safe = this.findNearestLandTile(gx, gy);
+        this.player.gridX = safe.x;
+        this.player.gridY = safe.y;
+        this.player.x = safe.x * TILE_SIZE;
+        this.player.y = safe.y * TILE_SIZE;
+        this.resetTrailAroundPlayer();
+      }
+      this.showToast(
+        expired
+          ? this.lang === 'ko'
+            ? '활공 시간(10초)이 끝나 착지했습니다.'
+            : '10s glide ended — landed safely.'
+          : this.lang === 'ko'
+            ? '패러글라이더에서 착지했습니다.'
+            : 'Landed from Paraglider.',
+      );
+    }
+    this.gliderLaunchPos = null;
     this.broadcastSelfState(true);
     this.emitHud();
   }
@@ -5479,6 +5633,9 @@ export class BrowserQuestEngine {
     }
     const targetAlt = this.activeVehicle === 'paraglider' ? 14 : 0;
     this.gliderAltitude += (targetAlt - this.gliderAltitude) * Math.min(1, dt * 8);
+    if (this.activeVehicle === 'paraglider' && this.gliderExpiresAt > 0 && Date.now() >= this.gliderExpiresAt) {
+      this.handleParagliderLand(now, true);
+    }
 
     this.items = this.items.filter((it) => it.expiresAt === null || it.expiresAt > now);
     this.activeVfxs = this.activeVfxs.filter((v) => now - v.createdAt < v.durationMs);
@@ -7052,7 +7209,40 @@ export class BrowserQuestEngine {
     }
 
     const highDraws: Array<{ tileId: number; gx: number; gy: number }> = [];
+    const overlayDraws: Array<{ tid: number; gx: number; gy: number }> = [];
 
+    const drawTileId = (tid: number, gx: number, gy: number) => {
+      let tileId = tid - 1;
+      if (tileId < 0) return;
+
+      if (this.highSet.has(tid)) {
+        highDraws.push({ tileId, gx, gy });
+        return;
+      }
+
+      const animDef = world.animated[String(tid)];
+      if (animDef && animDef.l > 1) {
+        const delay = animDef.d || 160;
+        const offset = Math.floor(sceneTime / delay + (gx * 2 + gy) / 3) % animDef.l;
+        tileId += offset;
+      }
+
+      const sx = (tileId % tilesetCols) * artTile;
+      const sy = Math.floor(tileId / tilesetCols) * artTile;
+      ctx.drawImage(
+        tilesheet,
+        sx,
+        sy,
+        artTile,
+        artTile,
+        gx * tilePx,
+        gy * tilePx,
+        Math.ceil(tilePx),
+        Math.ceil(tilePx),
+      );
+    };
+
+    // Pass 1: Base ground tiles, palace cells, and animated water foam
     for (let gy = minY; gy <= maxY; gy++) {
       for (let gx = minX; gx <= maxX; gx++) {
         const cellIdx = gy * this.width + gx;
@@ -7065,41 +7255,13 @@ export class BrowserQuestEngine {
         const raw = world.data[cellIdx];
         if (raw === undefined || raw === null) continue;
 
-        const drawOne = (tid: number) => {
-          let tileId = tid - 1;
-          if (tileId < 0) return;
-
-          if (this.highSet.has(tid)) {
-            highDraws.push({ tileId, gx, gy });
-            return;
-          }
-
-          const animDef = world.animated[String(tid)];
-          if (animDef && animDef.l > 1) {
-            const delay = animDef.d || 160;
-            const offset = Math.floor(sceneTime / delay + (gx * 2 + gy) / 3) % animDef.l;
-            tileId += offset;
-          }
-
-          const sx = (tileId % tilesetCols) * artTile;
-          const sy = Math.floor(tileId / tilesetCols) * artTile;
-          ctx.drawImage(
-            tilesheet,
-            sx,
-            sy,
-            artTile,
-            artTile,
-            gx * tilePx,
-            gy * tilePx,
-            Math.ceil(tilePx),
-            Math.ceil(tilePx),
-          );
-        };
-
         if (Array.isArray(raw)) {
-          for (const t of raw) drawOne(t);
+          if (raw.length > 0 && raw[0] > 0) drawTileId(raw[0], gx, gy);
+          for (let oi = 1; oi < raw.length; oi++) {
+            if (raw[oi] > 0) overlayDraws.push({ tid: raw[oi], gx, gy });
+          }
         } else if (typeof raw === 'number' && raw > 0) {
-          drawOne(raw);
+          drawTileId(raw, gx, gy);
         }
         const scenery = world.sceneryTiles?.[typeof raw === 'number' ? raw : raw[0]];
         if (!scenery) continue;
@@ -7133,7 +7295,13 @@ export class BrowserQuestEngine {
       }
     }
 
+    // Pass 2: Region ground filters (applies ONLY to terrain ground so multi-tile objects never split in color/shadow!)
     this.drawRegionGroundFilters(ctx, tilePx, sceneTime);
+
+    // Pass 3: Object overlay tiles (houses, tents, palm trees, cacti, boulders, wells, fences, bridges)
+    for (const ov of overlayDraws) {
+      drawTileId(ov.tid, ov.gx, ov.gy);
+    }
 
     // Draw Sealed Gates (pulsing crimson/gold rune barrier)
     const gatePulse = 0.45 + Math.sin(now / 190) * 0.18;
@@ -7512,37 +7680,43 @@ export class BrowserQuestEngine {
                 ? Math.abs(Math.sin(sceneTime * 0.014)) * (1.6 * this.zoom)
                 : 0;
 
-          // Horse renders beneath the rider's clipped torso; Carriage/Ship/Paraglider render ABOVE/PRIORITY over rider
-          if (actorVehicle === 'horse' && vImg) {
-            const vw = 2.75 * tilePx;
+          // Horse, Carriage, and Ship render beneath the rider so Kadan's upper body is NEVER covered or sliced!
+          if ((actorVehicle === 'horse' || actorVehicle === 'carriage' || actorVehicle === 'ship') && vImg) {
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            const vw = (actorVehicle === 'ship' ? 3.2 : actorVehicle === 'carriage' ? 3.1 : 2.75) * tilePx;
             const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
-            ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.85 + vehBob, vw, vh);
+            ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.84 + vehBob, vw, vh);
+            ctx.restore();
           }
 
           if ('hitFlashUntil' in actor && actor.hitFlashUntil > now) {
             ctx.filter = 'brightness(2.2) saturate(1.4)';
           }
 
-          // When mounted, clip lower body/legs and lift upper torso cleanly into saddle/cabin/deck/harness
+          // Lift rider cleanly into saddle/cabin/deck/harness while keeping FULL head + upper torso visible (never clip chest/shoulders!)
           const riderSeatOffsetY =
             actorVehicle === 'horse'
-              ? -tilePx * 0.28 + vehBob
+              ? -tilePx * 0.36 + vehBob
               : actorVehicle === 'carriage'
-                ? -tilePx * 0.42 + vehBob
+                ? -tilePx * 0.56 + vehBob
                 : actorVehicle === 'ship'
-                  ? -tilePx * 0.48 + vehBob
+                  ? -tilePx * 0.52 + vehBob
                   : actorVehicle === 'paraglider'
-                    ? -tilePx * 0.08
+                    ? -tilePx * 0.06
                     : 0;
 
           ctx.save();
           if (isMounted) {
             ctx.translate(0, riderSeatOffsetY);
-            const clipTop = foot - artH * 1.25;
-            const clipH = artH * 0.56;
-            ctx.beginPath();
-            ctx.rect(-tilePx * 1.6, clipTop, tilePx * 4.2, clipH);
-            ctx.clip();
+            // Paraglider shows full hanging body; Horse/Carriage/Ship show full head + upper body down to waist (bottom ~30% tucked inside saddle/cabin/deck)
+            if (actorVehicle !== 'paraglider') {
+              const clipTop = foot - artH * 1.45;
+              const clipBottom = foot - artH * (actorVehicle === 'horse' ? 0.28 : 0.34);
+              ctx.beginPath();
+              ctx.rect(-tilePx * 1.8, clipTop, tilePx * 4.6, Math.max(8, clipBottom - clipTop));
+              ctx.clip();
+            }
           }
 
           if (sheetImg && smeta) {
@@ -7588,19 +7762,16 @@ export class BrowserQuestEngine {
           }
           ctx.restore();
 
-          // Priority vehicle rendering ON TOP of clipped rider (Carriage / Ship / Paraglider)
-          if ((actorVehicle === 'carriage' || actorVehicle === 'ship') && vImg) {
-            const vw = (actorVehicle === 'ship' ? 3.2 : 3.1) * tilePx;
-            const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
-            ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.84 + vehBob, vw, vh);
-          } else if (isGliding && vImg) {
+          // Paraglider canopy renders ABOVE the rider's head
+          if (isGliding && vImg) {
             const gw = 3.0 * tilePx;
             const gh = gw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
             const sway = Math.sin(sceneTime * 0.004) * 0.06;
             ctx.save();
-            ctx.translate(tilePx / 2, foot - artH * 0.72);
+            ctx.imageSmoothingEnabled = false;
+            ctx.translate(tilePx / 2, foot - artH * 0.88);
             ctx.rotate(sway);
-            ctx.drawImage(vImg, -gw / 2, -gh * 0.75, gw, gh);
+            ctx.drawImage(vImg, -gw / 2, -gh * 0.78, gw, gh);
             ctx.restore();
           }
           ctx.restore();
@@ -9320,6 +9491,10 @@ export class BrowserQuestEngine {
       worldClockHour: Number(this.worldClockHour.toFixed(2)),
       weather: this.weather,
       gliderWindBoost: this.activeVehicle === 'paraglider' && this.weather === 'wind',
+      gliderRemainingSec:
+        this.activeVehicle === 'paraglider' && this.gliderExpiresAt > 0
+          ? Math.max(0, Math.ceil((this.gliderExpiresAt - Date.now()) / 1000))
+          : 0,
       activeMainQuestEpisode: this.save.highestUnlockedStage,
     };
   }

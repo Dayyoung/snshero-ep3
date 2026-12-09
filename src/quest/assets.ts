@@ -123,12 +123,12 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
 };
 
 const VEHICLE_ASSETS: Record<string, string> = {
-  'veh-horse': '/quest-assets/vehicles/horse.webp',
-  'veh-carriage': '/quest-assets/vehicles/carriage.webp',
-  'veh-ship': '/quest-assets/vehicles/ship.webp',
-  'veh-paraglider': '/quest-assets/vehicles/paraglider.webp',
-  'veh-harbor_dock': '/quest-assets/vehicles/harbor_dock.webp',
-  'veh-cliff_launch': '/quest-assets/vehicles/cliff_launch.webp',
+  'veh-horse': '/quest-assets/vehicles/horse.webp?v=2',
+  'veh-carriage': '/quest-assets/vehicles/carriage.webp?v=2',
+  'veh-ship': '/quest-assets/vehicles/ship.webp?v=2',
+  'veh-paraglider': '/quest-assets/vehicles/paraglider.webp?v=2',
+  'veh-harbor_dock': '/quest-assets/vehicles/harbor_dock.webp?v=2',
+  'veh-cliff_launch': '/quest-assets/vehicles/cliff_launch.webp?v=2',
 };
 
 function loadImage(src: string): Promise<HTMLImageElement> {

@@ -4234,3 +4234,17 @@
   - 엘윈 선술집에서 `?from=quest`로 `/game`에 진입한 경우(`fromQuest === true`), `HERO_SELECT` / `COLLECTION` / `PACK_OPENING`의 뒤로가기 및 `QuestLogModal` / `TavernShopModal` 닫기 시 `/game` 홈(`BOX_HUB`) 대신 `/quest.html?return=tavern`으로 즉시 복귀하도록 수정함.
   - 브라우저 하드웨어 뒤로가기를 눌렀을 때도 엘윈 선술집으로 바로 복귀하도록 `sessionStorage` 복귀 플래그(`snshero_quest_return_tavern`) 및 URL 쿼리 정리를 추가함.
 - **검증**: `npm run build` 통과 및 Playwright E2E 검증 완료(데스크톱 KO 장비 2부위 교체 + 룬 1개 각인 확인, `/game` 카드첩/팩개봉 뒤로가기 → `/quest.html` 복귀 확인, 모바일 EN `44px` 터치 타깃 & 가로 오버플로우 `false` 확인).
+
+## 2026-12-09 · `/snshero/quest` 탈것 하차·배 해안 자동하선·패러글라이딩 10초 제한·햄버거 메뉴 슬림화·오브젝트 그림자 수정
+- **탈것 `내리기` 버튼 & 배 해안 자동 하선** (`src/quest/QuestApp.tsx`, `src/quest/engine.ts`):
+  - 말·마차·배·패러글라이더 탑승 시 탈것 바 우측에 `✕ 내리기` (`배`는 `✕ 하선`, `44px` 터치 규격, 한·영 지원) 버튼을 추가함.
+  - 배(`ship`)로 항해하다가 땅(해안) 근처에 도달하면 자동으로 인접 육지에 상륙·하선하도록 `findAdjacentLandTile()` 및 `shipLeftShore` 판정을 추가함.
+- **패러글라이딩 10초 제한 & 바다 추락 부활** (`src/quest/engine.ts`, `src/quest/types.ts`, `src/quest/QuestApp.tsx`):
+  - 패러글라이더 탑승 시 10초 타이머(`gliderExpiresAt`)와 실시간 카운트다운 배지(`10s..1s`)를 표시하고, 10초 경과(또는 수동 착지) 시 바다 위면 사망 연출 후 활공 출발 지점에서 부활하도록 구현함.
+- **탑승 시 카단 상반신 잘림 수정** (`src/quest/engine.ts`):
+  - 기존 클리핑 영역(`clipH = artH * 0.56`)으로 상반신이 잘리던 버그와 마차/배가 캐릭터를 가리던 레이어 순서를 수정해, 말·마차·배·패러글라이더 탑승 시 카단의 머리~허리 상반신이 온전히 보이도록 개선함.
+- **햄버거 메뉴 슬림화** (`src/quest/QuestApp.tsx`):
+  - 햄버거 드로어에 `인벤토리 / 전체 지도 / 성물 도감 / 소리설정 / 언어 / 정보버튼` 6개 핵심 메뉴만 표시하도록 정리함.
+- **오브젝트 그림자 및 지역 필터 경계 깨짐 수정** (`scripts/build-quest-openworld-map.py`, `src/quest/engine.ts`, `src/quest/assets.ts`):
+  - 바위(`3×3`), 텐트(`3×3`), 야자수(`4×5`, `1864/1884` 그림자 타일 포함)의 누락된 우측 그림자 열을 보강하고, 타일 렌더링을 `1) 바닥 → 2) 지역 필터 → 3) 오브젝트 오버레이` 3패스로 분리해 텐트·야자수·선인장의 상하 색 분리 현상을 완전 해소함. 탈것 에셋에 `?v=2` 캐시 버스팅 적용.
+- **검증**: `npm run build` 성공 및 Playwright E2E + 스크린샷 육안 검증 완료(6개 햄버거 메뉴, `✕ 내리기` 44px 버튼 및 하차, 바위·텐트·야자수·선인장 무결점 그림자 확인).
