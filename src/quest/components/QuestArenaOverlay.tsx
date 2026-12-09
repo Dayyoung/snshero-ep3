@@ -418,8 +418,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           data-testid="tower-slot-lever-btn"
           disabled={slotCooldownLeftSec > 0 || slotOpen}
           onClick={handleOpenSlotLever}
-          title={isKo ? '타워 슬롯머신 당기기 (5)' : 'Pull Tower Slot Lever (5)'}
-          aria-label={isKo ? '타워 슬롯머신 당기기 (5)' : 'Pull Tower Slot Lever (5)'}
+          title={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
+          aria-label={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
           className={`fixed right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex min-h-[76px] min-w-[54px] flex-col items-center justify-center gap-1 rounded-sm border-2 px-1.5 py-2 shadow-2xl transition ${
             slotCooldownLeftSec > 0 || slotOpen
               ? 'cursor-not-allowed border-slate-600/80 bg-[#0c101a]/90 text-slate-400'
@@ -434,7 +434,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             <circle cx="22" cy="7.5" r="3.5" fill={slotCooldownLeftSec > 0 ? '#64748b' : '#ef4444'} stroke="#fef08a" strokeWidth="1.2" />
           </svg>
           <span className="text-[10px] font-black leading-none tracking-tight">
-            {isKo ? '슬롯' : 'SLOT'}
+            {isKo ? '필살기' : 'ULT'}
           </span>
           <span
             data-testid="tower-slot-cooldown"

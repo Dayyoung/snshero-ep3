@@ -199,12 +199,12 @@ const TOWER_TUTORIAL_STEPS: TutorialStepDef[] = [
   {
     id: 'tower_slot',
     selector: '[data-testid="tower-slot-lever-btn"]',
-    titleKo: '필살기 슬롯머신 레버 (단축키 5)',
-    titleEn: 'Ultimate Slot Machine Lever (Key 5)',
+    titleKo: '필살기 레버 (단축키 5)',
+    titleEn: 'Ultimate Lever (Key 5)',
     bodyKo:
-      '마지막 핵심! 10초마다 무료로 슬롯 레버를 당겨봐 — 카단·실리아·이그니스 필살기 발동, 공격력 +45% 버프, 체력 회복까지 한 번에 터져! 자, 이제 AUTO 모드로 멋지게 싸워보자!',
+      '마지막 핵심! 10초마다 무료로 필살기 레버를 당겨봐 — 카단·실리아·이그니스 필살기 발동, 공격력 +45% 버프, 체력 회복까지 한 번에 터져! 자, 이제 AUTO 모드로 멋지게 싸워보자!',
     bodyEn:
-      'Final key button! Pull the free slot lever every 10s to unleash Hero Ultimates (Kadan/Silia/Ignis), +45% ATK surge, or instant healing! Now let us fight in AUTO mode!',
+      'Final key button! Pull the free ultimate lever every 10s to unleash Hero Ultimates (Kadan/Silia/Ignis), +45% ATK surge, or instant healing! Now let us fight in AUTO mode!',
     highlightNoteKo: '★ 완료 시 AUTO 모드로 자동 전투가 바로 이어집니다!',
     highlightNoteEn: '★ AUTO mode will activate automatically when you finish!',
   },

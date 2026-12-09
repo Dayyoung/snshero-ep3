@@ -4363,3 +4363,11 @@
 - **검증**:
   - `npm run build` 성공 (`✓ built in 18.66s`).
   - Playwright E2E 검증 통과: 한국어 데스크톱(`1280×800`) 기본 `'카단'` 확인·수정·새로고침 유지, 영어 모바일(`390×844`) 기본 `'Kadan'` 확인·미번역 한글 없음·터치 타깃 `44px` 및 레이아웃 넘침 없음 확인.
+
+## 2026-12-09 13:58 (KST) — `/game` 아레나 우측 슬롯 버튼 명칭을 `필살기`(`ULT`)로 변경
+- **변경 파일**:
+  - `src/quest/components/QuestArenaOverlay.tsx`: 우측 중앙 레버 버튼(`tower-slot-lever-btn`) 라벨을 `슬롯`/`SLOT`에서 `필살기`/`ULT`로 변경하고, `title`·`aria-label`을 `타워 필살기 발동 (5)` / `Activate Tower Ultimate (5)`로 갱신.
+  - `src/quest/components/ScarecrowTutorialOverlay.tsx`: 튜토리얼 안내 문구의 명칭을 `필살기 레버 (단축키 5)` / `Ultimate Lever (Key 5)`로 맞춤.
+- **검증**:
+  - `npm run build` 성공 (`✓ built in 13.04s`).
+  - Playwright E2E 검증 통과: 한국어 데스크톱(`1280×800`) `필살기` 표시 및 영어 모바일(`390×844`) `ULT` 표시, 버튼 크기 `54×76px`·화면 넘침 없음 확인.
