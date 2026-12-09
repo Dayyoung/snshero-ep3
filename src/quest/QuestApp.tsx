@@ -7,6 +7,7 @@ import {
   Film,
   Gamepad2,
   Heart,
+  HelpCircle,
   Info,
   Mail,
   Menu,
@@ -14,6 +15,7 @@ import {
   RotateCcw,
   Skull,
   Sparkles,
+  Store,
   Swords,
   Trophy,
   Users,
@@ -40,6 +42,18 @@ import { OnlinePlayersModal, PkChallengeModal } from './components/OnlinePlayers
 import { QuestArenaOverlay } from './components/QuestArenaOverlay';
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestBottomHud } from './components/QuestBottomHud';
+import { QuestAdSenseShell } from './components/QuestAdSenseShell';
+import { QuestSupplyShopModal } from './components/QuestSupplyShopModal';
+import {
+  ScarecrowTutorialOverlay,
+  isTutorialDone,
+  type TutorialMode,
+} from './components/ScarecrowTutorialOverlay';
+import {
+  checkAndProcessGamePaymentReturn,
+  getPaymentPopupBridgeParams,
+  launchPayAppCheckoutInCurrentWindow,
+} from '../hearthstone/paymentGateway';
 import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverlay';
 import {
   QuestUltimateFxOverlay,
@@ -94,8 +108,11 @@ export const QuestApp: React.FC = () => {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [activeModal, setActiveModal] = useState<
-    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | null
+    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | 'supply' | null
   >(null);
+  const [tutorialMode, setTutorialMode] = useState<TutorialMode | null>(null);
+  const autoTutFieldFiredRef = useRef(false);
+  const autoTutVillageFiredRef = useRef(false);
   const [ostPreviewing, setOstPreviewing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
@@ -179,6 +196,9 @@ export const QuestApp: React.FC = () => {
         });
         engine.setOnLibraryNpcCallback((npc) => {
           setLibraryNpcModal(npc);
+        });
+        engine.setOnScarecrowNpcCallback(() => {
+          setTutorialMode('field');
         });
         engineRef.current = engine;
 
@@ -303,15 +323,55 @@ export const QuestApp: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Process PayPal / PayApp return URL or Popup Checkout Bridge on mount
   useEffect(() => {
-    const onResize = () => {
+    const bridge = getPaymentPopupBridgeParams();
+    if (bridge.isBridge && bridge.method !== 'paypal') {
+      void launchPayAppCheckoutInCurrentWindow(bridge.pkg, bridge.method);
+      return;
+    }
+    const ret = checkAndProcessGamePaymentReturn();
+    if (ret.handled) {
+      engineRef.current?.refreshKadanSkin();
+    }
+  }, []);
+
+  // Auto-trigger Scarecrow Spotlight Tutorial on first Field entry & first Elwin Base Village entry
+  useEffect(() => {
+    if (!hud?.started || activeArenaReq || whirlwindReq) return;
+    if (hud.worldMode === 'field' && !autoTutFieldFiredRef.current && !isTutorialDone('field')) {
+      autoTutFieldFiredRef.current = true;
+      setTutorialMode('field');
+    } else if (
+      hud.worldMode === 'elwin_hub' &&
+      !autoTutVillageFiredRef.current &&
+      !isTutorialDone('village')
+    ) {
+      autoTutVillageFiredRef.current = true;
+      setTutorialMode('village');
+    }
+  }, [hud?.started, hud?.worldMode, activeArenaReq, whirlwindReq]);
+
+  useEffect(() => {
+    const syncCanvasSize = () => {
       if (canvasRef.current && engineRef.current) {
-        engineRef.current.resize(window.innerWidth, window.innerHeight);
+        const parent = canvasRef.current.parentElement;
+        const w = parent?.clientWidth || window.innerWidth;
+        const h = parent?.clientHeight || window.innerHeight;
+        engineRef.current.resize(w, h);
       }
     };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+    window.addEventListener('resize', syncCanvasSize);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && canvasRef.current?.parentElement) {
+      ro = new ResizeObserver(syncCanvasSize);
+      ro.observe(canvasRef.current.parentElement);
+    }
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncCanvasSize);
+    };
+  }, [hud?.ready]);
 
   useEffect(() => {
     if (canvasRef.current && engineRef.current) {
@@ -658,7 +718,8 @@ export const QuestApp: React.FC = () => {
     Boolean(activeArenaReq) ||
     Boolean(tavernNpcConfirm) ||
     menuOpen ||
-    activeModal !== null;
+    activeModal !== null ||
+    tutorialMode !== null;
 
   const coopBadgeLabel =
     hud?.coopTransport === 'LIVE_GLOBAL'
@@ -668,10 +729,15 @@ export const QuestApp: React.FC = () => {
         : strings.coopSolo;
 
   return (
+    <QuestAdSenseShell
+      pageKey="quest"
+      lang={lang}
+      onOpenSupplyShop={() => setActiveModal('supply')}
+    >
     <div
       data-testid="quest-root-viewport"
       data-screen-shaking={fieldShakeActive ? 'true' : 'false'}
-      className={`relative h-[100dvh] w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none ${
+      className={`relative h-full w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none ${
         fieldShakeActive ? (fieldShakeSeq % 2 === 0 ? 'quest-ult-shake-a' : 'quest-ult-shake-b') : ''
       }`}
       onWheel={(e) => {
@@ -1085,6 +1151,21 @@ export const QuestApp: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  data-testid="menu-supply-shop-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('supply');
+                  }}
+                  className="flex min-h-[44px] items-center justify-between border border-amber-400/70 bg-amber-950/60 px-3 text-xs font-black text-amber-200 hover:bg-amber-900/70"
+                >
+                  <span className="flex items-center gap-2">
+                    <Store className="h-4 w-4 text-amber-300" />
+                    <span>{lang === 'ko' ? '보급소 (광고제거·스킨)' : 'Supply Shop'}</span>
+                  </span>
+                  <span className="text-[10px] text-yellow-300">VIP</span>
+                </button>
+                <button
+                  type="button"
                   data-testid="quest-relics-btn"
                   onClick={() => {
                     setMenuOpen(false);
@@ -1126,7 +1207,7 @@ export const QuestApp: React.FC = () => {
                     <span>← {lang === 'ko' ? '도서관 나가기' : 'Exit Library'}</span>
                   </button>
                 )}
-                <div className="grid grid-cols-3 gap-1 pt-1">
+                <div className="grid grid-cols-4 gap-1 pt-1">
                   <button
                     type="button"
                     data-testid="quest-mute-btn"
@@ -1155,6 +1236,19 @@ export const QuestApp: React.FC = () => {
                     aria-label={strings.licenseBtn}
                   >
                     <Info className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="quest-tutorial-help-btn"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setTutorialMode(hud.worldMode === 'elwin_hub' ? 'village' : 'field');
+                    }}
+                    title={lang === 'ko' ? '허수아비 튜토리얼 다시 보기' : 'Replay Scarecrow Tutorial'}
+                    aria-label={lang === 'ko' ? '허수아비 튜토리얼 도움말' : 'Scarecrow Tutorial Help'}
+                    className="flex min-h-[44px] items-center justify-center border border-amber-400/60 bg-amber-950/60 text-amber-200 hover:bg-amber-900/70"
+                  >
+                    <HelpCircle className="h-4 w-4" />
                   </button>
                 </div>
               </div>
@@ -1638,7 +1732,8 @@ export const QuestApp: React.FC = () => {
         hud.pendingFacilityModal !== 'mailbox' &&
         hud.pendingFacilityModal !== 'library' &&
         hud.pendingFacilityModal !== 'cinema' &&
-        hud.pendingFacilityModal !== 'concert_hall' && (
+        hud.pendingFacilityModal !== 'concert_hall' &&
+        hud.pendingFacilityModal !== 'supply_shop' && (
           <ElwinFacilityModal
             facility={hud.pendingFacilityModal}
             lang={lang}
@@ -1836,7 +1931,7 @@ export const QuestApp: React.FC = () => {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-black text-amber-200">
-                    {lang === 'ko' ? '로열 5릴 슬롯머신 (/quest/slot)' : 'Royal 5-Reel Slots (/quest/slot)'}
+                    {lang === 'ko' ? '로열 5릴 슬롯머신 (/game/slot)' : 'Royal 5-Reel Slots (/game/slot)'}
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-300">
                     {lang === 'ko'
@@ -1862,7 +1957,7 @@ export const QuestApp: React.FC = () => {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-black text-sky-200">
-                    {lang === 'ko' ? '라스트 워: 서바이벌 (/quest/lastwar)' : 'Last War: Survival (/quest/lastwar)'}
+                    {lang === 'ko' ? '라스트 워: 서바이벌 (/game/lastwar)' : 'Last War: Survival (/game/lastwar)'}
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-300">
                     {lang === 'ko'
@@ -1888,7 +1983,7 @@ export const QuestApp: React.FC = () => {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-black text-emerald-200">
-                    {lang === 'ko' ? '슬라임 그랑프리 (/quest/slime-race)' : 'Slime Grand Prix (/quest/slime-race)'}
+                    {lang === 'ko' ? '슬라임 그랑프리 (/game/slime-race)' : 'Slime Grand Prix (/game/slime-race)'}
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-300">
                     {lang === 'ko'
@@ -1956,7 +2051,7 @@ export const QuestApp: React.FC = () => {
                 }}
                 className="min-h-[44px] flex-1 border border-amber-400 bg-amber-700 px-3 text-xs font-black text-white hover:bg-amber-600"
               >
-                {lang === 'ko' ? '입장하기 (/game)' : 'Enter (/game)'}
+                {lang === 'ko' ? '입장하기 (/card)' : 'Enter (/card)'}
               </button>
               <button
                 type="button"
@@ -2027,6 +2122,11 @@ export const QuestApp: React.FC = () => {
           inventoryOpen={activeModal === 'inventory'}
           onOpenInventory={() => setActiveModal('inventory')}
           onToggleAutoPlay={toggleAutoPlay}
+          onEnableAutoPlay={() => {
+            autoPlayRef.current = true;
+            setAutoPlay(true);
+            engineRef.current?.setAutoPlay(true);
+          }}
           onVictory={(payload: ArenaResultPayload) => {
             setActiveArenaReq(null);
             engineRef.current?.completeArenaBattle(payload);
@@ -2045,6 +2145,42 @@ export const QuestApp: React.FC = () => {
           }}
         />
       )}
+      {/* Supply Shop Modal (from Hamburger Menu, Ad-Removal Shortcut, or Base Village Building) */}
+      {(activeModal === 'supply' || hud?.pendingFacilityModal === 'supply_shop') && (
+        <QuestSupplyShopModal
+          lang={lang}
+          onClose={() => {
+            if (activeModal === 'supply') setActiveModal(null);
+            if (hud?.pendingFacilityModal === 'supply_shop') {
+              engineRef.current?.clearPendingFacilityModal();
+            }
+          }}
+          onSkinOrPurchaseChanged={() => {
+            engineRef.current?.refreshKadanSkin();
+          }}
+        />
+      )}
+
+      {/* Episode 0 Scarecrow Spotlight Coachmark Tutorial (Field / Village) */}
+      {tutorialMode && !activeArenaReq && (
+        <ScarecrowTutorialOverlay
+          mode={tutorialMode}
+          lang={lang}
+          onFocusFacility={(facId) => engineRef.current?.focusCameraOnElwinFacility(facId)}
+          onFinish={({ launchTower, enableAuto }) => {
+            setTutorialMode(null);
+            if (enableAuto) {
+              autoPlayRef.current = true;
+              setAutoPlay(true);
+              engineRef.current?.setAutoPlay(true);
+            }
+            if (launchTower) {
+              engineRef.current?.triggerArenaForCurrentStage();
+            }
+          }}
+        />
+      )}
+
       {/* Open-World Full-Screen Hero Ultimate Cut-In & Screen Shake */}
       <QuestUltimateFxOverlay
         event={fieldUltFx}
@@ -2052,5 +2188,6 @@ export const QuestApp: React.FC = () => {
         onDone={() => setFieldUltFx(null)}
       />
     </div>
+    </QuestAdSenseShell>
   );
 };

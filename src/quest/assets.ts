@@ -66,6 +66,7 @@ const CORE_SPRITES = [
   'ysela',
   'hercul_spar',
   'gawain',
+  'scarecrow',
 ];
 
 const BQ_ITEMS: Record<string, string> = {

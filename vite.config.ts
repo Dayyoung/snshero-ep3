@@ -43,8 +43,14 @@ const MPA_REWRITES: Record<string, string> = {
   '/en': '/en/index.html',
   '/game': '/game.html',
   '/en/game': '/en/game/index.html',
+  '/card': '/card.html',
+  '/en/card': '/card.html',
   '/stone': '/stone.html',
-  '/quest': '/quest.html',
+  '/game/library': '/quest-library.html',
+  '/game/cinema': '/quest-cinema.html',
+  '/game/slot': '/quest-slot.html',
+  '/game/lastwar': '/quest-lastwar.html',
+  '/game/slime-race': '/quest-slime-race.html',
   '/quest/library': '/quest-library.html',
   '/quest/cinema': '/quest-cinema.html',
   '/quest/slot': '/quest-slot.html',
@@ -112,11 +118,24 @@ function mpaRewriteMiddleware(req: any, res: any, next: any) {
     res.end();
     return;
   }
+  if (cleanNormalized === '/quest' || cleanNormalized === '/quest.html') {
+    res.statusCode = 301;
+    res.setHeader('Location', `/game${query}`);
+    res.end();
+    return;
+  }
+  if (
+    cleanNormalized === '/card-play' ||
+    cleanNormalized.startsWith('/card-play/')
+  ) {
+    res.statusCode = 301;
+    res.setHeader('Location', `/card${query}`);
+    res.end();
+    return;
+  }
   if (
     cleanNormalized === '/play' ||
     cleanNormalized.startsWith('/play/') ||
-    cleanNormalized === '/card-play' ||
-    cleanNormalized.startsWith('/card-play/') ||
     cleanNormalized === '/ranking' ||
     cleanNormalized.startsWith('/ranking/') ||
     cleanNormalized === '/setting' ||
@@ -129,7 +148,7 @@ function mpaRewriteMiddleware(req: any, res: any, next: any) {
   }
   if (cleanNormalized === '/deck' || cleanNormalized.startsWith('/deck/')) {
     res.statusCode = 301;
-    res.setHeader('Location', `/game?open=collection${search ? `&${search}` : ''}`);
+    res.setHeader('Location', `/card?open=collection${search ? `&${search}` : ''}`);
     res.end();
     return;
   }
@@ -910,6 +929,7 @@ export default defineConfig(({mode}) => {
         input: {
           main: path.resolve(process.cwd(), 'index.html'),
           game: path.resolve(process.cwd(), 'game.html'),
+          card: path.resolve(process.cwd(), 'card.html'),
           promo: path.resolve(process.cwd(), 'promo.html'),
           stone: path.resolve(process.cwd(), 'stone.html'),
           quest: path.resolve(process.cwd(), 'quest.html'),

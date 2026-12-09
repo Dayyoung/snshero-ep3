@@ -64,7 +64,7 @@ const ensureAbsoluteAssetPaths = (html) =>
     .replace(/(src|href)=["']\.\/novel-assets\//g, '$1="/novel-assets/')
     .replace(/(src|href)=["']\.\/webtoon-assets\//g, '$1="/webtoon-assets/');
 
-for (const page of ['game', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
+for (const page of ['game', 'card', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
   const htmlPath = path.join(distDir, `${page}.html`);
   if (!fs.existsSync(htmlPath)) continue;
   const fixed = ensureAbsoluteAssetPaths(fs.readFileSync(htmlPath, 'utf8'));
@@ -82,15 +82,17 @@ for (const page of ['game', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 
   }
 }
 
-// 4b. Mirror /quest-<slug>.html -> /quest/<slug>/index.html for clean GitHub Pages URLs
+// 4b. Mirror /quest-<slug>.html -> /game/<slug>/index.html AND /quest/<slug>/index.html for clean GitHub Pages URLs
 for (const slug of ['library', 'cinema', 'slot', 'lastwar', 'slime-race']) {
   const htmlPath = path.join(distDir, `quest-${slug}.html`);
   if (!fs.existsSync(htmlPath)) continue;
   const fixed = ensureAbsoluteAssetPaths(fs.readFileSync(htmlPath, 'utf8'));
   fs.writeFileSync(htmlPath, fixed, 'utf8');
-  const subDir = path.join(distDir, 'quest', slug);
-  fs.mkdirSync(subDir, { recursive: true });
-  fs.writeFileSync(path.join(subDir, 'index.html'), fixed, 'utf8');
+  for (const prefix of ['game', 'quest']) {
+    const subDir = path.join(distDir, prefix, slug);
+    fs.mkdirSync(subDir, { recursive: true });
+    fs.writeFileSync(path.join(subDir, 'index.html'), fixed, 'utf8');
+  }
 }
 
 // 5. Static /mcp discovery fallback for GitHub Pages (on Vite/Node servers, mcp-arena-server-plugin handles live JSON-RPC)
@@ -158,6 +160,11 @@ fs.writeFileSync(
         '/home': '/',
         '/main': '/',
         '/play': '/game',
+        '/quest': '/game',
+        '/quest.html': '/game',
+        '/card': '/card',
+        '/card.html': '/card',
+        '/card-play': '/card',
         '/card-play': '/game',
         '/ranking': '/game',
         '/setting': '/game',

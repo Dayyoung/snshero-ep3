@@ -54,7 +54,7 @@ class ArcadeAudioEngine {
       osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), t0 + duration);
     }
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.015, duration * 0.25));
+    gain.gain.linearRampToValueAtTime(vol * 0.38, t0 + Math.min(0.015, duration * 0.25));
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -80,7 +80,7 @@ class ArcadeAudioEngine {
     const gain = ctx.createGain();
     const t0 = ctx.currentTime + delay;
     gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+    gain.gain.linearRampToValueAtTime(vol * 0.38, t0 + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     src.connect(filter);
     filter.connect(gain);

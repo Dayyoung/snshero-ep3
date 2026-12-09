@@ -4277,3 +4277,11 @@
     - 패러글라이더 10초 활공 체력바 KO/EN 노출 및 모바일 폭 적합 확인
     - 2-탭 동시접속 실시간 동기화(필드 `coopCount: 4`, 기지 `elwin_hub` `coopCount: 4`)
     - 보스 이탈 시 보스 체력바 자동 숨김 확인
+
+## 2026-12-09 — `/quest` → `/game` 정식 승격 및 수익화·보급소·허수아비 튜토리얼·사운드 고도화
+- **반응형 구글 광고 도입**: `QuestAdSenseShell` 구현 및 `/game` + 독립 하위 화면 5종(`library`, `cinema`, `slot`, `lastwar`, `slime-race`) 전체 적용 (가로>세로 좌우 윙 광고 / 세로>=가로 상단 52px 배너, 광고제거 구매 시 즉시 숨김)
+- **보급소 & 통합 결제/스킨 연동**: 햄버거 메뉴 및 엘윈 기지마을(`supply_shop`) 보급소 추가, 광고제거 + 카단 스킨 3종(산타·알렉산더·팬더) PayPal/카드 결제 및 `/game`↔`/card` 100% 통합 공유, 필드·타워 카단 외형 전용 Canvas 스킨 렌더러(`kadanSkinRenderer.ts`) 적용
+- **에피소드 0 허수아비 NPC 부활 & 스포트라이트 코치마크 튜토리얼**: 필드(모든 버튼 + AUTO 모드 필수 당부) → 타워(모든 버튼 + 필살기 버튼 + AUTO 자동 진행) → 마을(건물 카메라 포커스 소개) 순차 스포트라이트 튜토리얼(`ScarecrowTutorialOverlay.tsx`) 및 메뉴 `i` 옆 `?` 상시 재실행 버튼 추가
+- **효과음 볼륨 완화 및 최소화**: 반복 전투 타격/피격/처치/드랍/일반공격 효과음 완전 제거 및 핵심 이벤트음 볼륨 35% 수준으로 완화 (`src/quest/audio.ts`, `src/quest/standalone/arcadeAudio.ts`)
+- **라우트 전환**: `/quest` → `/game` 정식 승격, 기존 `/game` → `/card` 이관, `/quest`·`/quest.html` → `/game` 자동 리다이렉트 및 `hero_hs_*` localStorage 100% 보존
+- **검증 결과**: `npm run build` 성공 + Playwright E2E 34/34 전수 통과 (데스크톱 1280×800 KO · 모바일 390×844 EN, 콘솔/페이지 에러 0건)

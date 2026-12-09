@@ -1,5 +1,7 @@
 import type { LoadedQuestAssets } from './assets';
 import type { QuestAudioManager } from './audio';
+import { getEquippedKadanSkin } from '../hearthstone/paymentGateway';
+import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import {
   type ArenaBattleConfig,
   QUEST_ACTIVE_SKILLS,
@@ -508,6 +510,10 @@ export class QuestArenaEngine {
   }
 
   private getPlayerSpriteId(): string {
+    const heroId = this.saveSnapshot.selectedHero || 'kadan';
+    if (heroId === 'kadan' && getEquippedKadanSkin() === 'alexander') {
+      return 'aleksandar';
+    }
     const activeEp =
       this.config.mode === 'infinite_tower'
         ? this.saveSnapshot.currentStage || this.config.episode
@@ -515,7 +521,7 @@ export class QuestArenaEngine {
     if (activeEp === 1) return 'aleksandar';
     if (activeEp === 2) return 'hercul_spar';
     if (activeEp === 3) return 'gawain';
-    const heroDef = getQuestHeroDef(this.saveSnapshot.selectedHero || 'kadan');
+    const heroDef = getQuestHeroDef(heroId);
     return heroDef.spriteOverride || this.saveSnapshot.armor || 'clotharmor';
   }
 
@@ -3132,6 +3138,16 @@ export class QuestArenaEngine {
           false,
           playerAnim,
         );
+        if ((this.saveSnapshot.selectedHero || 'kadan') === 'kadan') {
+          const skin = getEquippedKadanSkin();
+          if (skin !== 'default') {
+            ctx.save();
+            ctx.translate(this.playerX, this.playerY + 18);
+            if (this.playerFacingLeft) ctx.scale(-1, 1);
+            drawKadanSkinOverlay(ctx, skin, 56, now);
+            ctx.restore();
+          }
+        }
       }
     }
 

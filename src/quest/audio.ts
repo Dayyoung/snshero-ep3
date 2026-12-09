@@ -59,19 +59,36 @@ const ZONE_BGM_TRACKS: Record<ZoneId, string> = {
   boss: '/quest-assets/ost/10_abyss_lucian_finale.mp3',
 };
 
-const SFX_MP3_VOLUME = 0.24;
+// Softened SFX volumes (~35% of original) to eliminate ear fatigue
+const SFX_MP3_VOLUME = 0.085;
 const BGM_VOLUME = 0.065;
-const PLINK_MASTER_VOLUME = 0.3;
-const GLOBAL_SFX_THROTTLE_MS = 45;
+const PLINK_MASTER_VOLUME = 0.105;
+const GLOBAL_SFX_THROTTLE_MS = 120;
+
+// Repetitive combat sounds permanently silenced to prevent audio spam in dense battles
+const SUPPRESSED_REPETITIVE_SFX = new Set<QuestSoundName>([
+  'hit1',
+  'hit2',
+  'hurt',
+  'kill1',
+  'kill2',
+  'loot',
+  'noloot',
+]);
+
+const SUPPRESSED_REPETITIVE_PLINKS = new Set<PlinkEffectName>([
+  'kadan_slash',
+  'celia_gust',
+  'ignis_flame',
+  'grimli_axe',
+]);
 
 const SOUND_COOLDOWN_MS: Partial<Record<QuestSoundName, number>> = {
-  kill1: 110,
-  kill2: 110,
-  hit1: 110,
-  hit2: 110,
-  loot: 90,
-  heal: 90,
-  hurt: 90,
+  heal: 220,
+  chest: 180,
+  achievement: 250,
+  firefox: 250,
+  npc: 150,
 };
 
 export class QuestAudioManager {
@@ -125,7 +142,7 @@ export class QuestAudioManager {
     }
     this.ensureAudioContext();
     if (this.audioCtx) {
-      this.preloadWebAudioBuffers(['kill1', 'kill2', 'hit1', 'hit2', 'loot', 'heal', 'hurt']);
+      this.preloadWebAudioBuffers(['achievement', 'firefox', 'chest', 'heal', 'teleport', 'npc']);
     }
     if (!this.muted) {
       this.syncBgmTrack();
@@ -217,6 +234,7 @@ export class QuestAudioManager {
 
   public play(name: QuestSoundName): void {
     if (this.muted) return;
+    if (SUPPRESSED_REPETITIVE_SFX.has(name)) return;
 
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (now - this.lastAnySfxAt < GLOBAL_SFX_THROTTLE_MS) return;
@@ -267,10 +285,12 @@ export class QuestAudioManager {
 
   public playPlink(name: PlinkEffectName, volume = 0.34): void {
     if (this.muted || !this.unlocked) return;
+    if (SUPPRESSED_REPETITIVE_PLINKS.has(name)) return;
     const preset = PLINK_PRESETS[name];
     if (!preset) return;
     try {
-      plinkPlay(preset, { volume, cooldown: 0.2, voices: 2 });
+      const softenedVol = Math.max(0.04, volume * 0.35);
+      plinkPlay(preset, { volume: softenedVol, cooldown: 0.28, voices: 2 });
     } catch {
       // Ignore audio errors
     }

@@ -76,6 +76,7 @@ export type ElwinFacilityId =
   | 'armory'
   | 'altar'
   | 'shop'
+  | 'supply_shop'
   | 'tavern'
   | 'infinite_tower'
   | 'ranking_tower'

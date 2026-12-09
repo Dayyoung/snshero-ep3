@@ -173,11 +173,11 @@ export const AdminApp: React.FC = () => {
               <span>{lang.toUpperCase()}</span>
             </button>
             <a
-              href="/quest.html"
+              href="/game"
               className="flex min-h-[44px] items-center gap-1.5 rounded-sm border border-sky-400/65 bg-sky-900/70 px-3 text-xs font-black text-sky-100 hover:bg-sky-800"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>{isKo ? '/quest 게임으로' : 'Back to /quest'}</span>
+              <span>{isKo ? '/game 게임으로' : 'Back to /game'}</span>
             </a>
           </div>
         </header>
@@ -307,8 +307,8 @@ export const AdminApp: React.FC = () => {
                   <tr>
                     <td colSpan={5} className="px-3 py-6 text-center text-slate-400">
                       {isKo
-                        ? '아직 등록된 구독자가 없습니다. /quest 마을 메일함에서 이메일·푸시 알림을 허용하면 여기에 표시됩니다.'
-                        : 'No subscribers yet. Opt in from Elwin Village Mailbox in /quest.'}
+                        ? '아직 등록된 구독자가 없습니다. /game 마을 메일함에서 이메일·푸시 알림을 허용하면 여기에 표시됩니다.'
+                        : 'No subscribers yet. Opt in from Elwin Village Mailbox in /game.'}
                     </td>
                   </tr>
                 ) : (

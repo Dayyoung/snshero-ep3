@@ -1,5 +1,7 @@
 import { QUEST_ART_SCALE, type LoadedQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
+import { getEquippedKadanSkin } from '../hearthstone/paymentGateway';
+import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import {
   ELWIN_HUB_DECOR_TREES,
@@ -217,6 +219,7 @@ export class BrowserQuestEngine {
   private pendingTavernAction: TavernNpcDef | null = null;
   private onTavernNpcCallback?: (npc: TavernNpcDef) => void;
   private onLibraryNpcCallback?: (npc: LibraryLibrarianDef) => void;
+  private onScarecrowNpcCallback?: () => void;
   private droppedGoldOnDeath = 0;
   private consecutiveAutoDeaths = 0;
   private consecutiveAutoDeathStage = -1;
@@ -1181,11 +1184,20 @@ export class BrowserQuestEngine {
   }
 
   private getPlayerArtForStage(episode: number): string | undefined {
+    const heroId = this.save.selectedHero || 'kadan';
+    if (heroId === 'kadan' && getEquippedKadanSkin() === 'alexander') {
+      return 'aleksandar';
+    }
     if (episode === 1) return 'aleksandar';
     if (episode === 2) return 'hercul_spar';
     if (episode === 3) return 'gawain';
-    const heroDef = getQuestHeroDef(this.save.selectedHero || 'kadan');
+    const heroDef = getQuestHeroDef(heroId);
     return heroDef.spriteOverride;
+  }
+
+  public refreshKadanSkin(): void {
+    this.player.artId = this.getPlayerArtForStage(this.currentStageDef.episode);
+    this.emitHud();
   }
 
   private getPlayerDisplayNameForStage(episode: number): string {
@@ -1255,6 +1267,46 @@ export class BrowserQuestEngine {
       this.lastAutoPos = { x: playerSpawn.x, y: playerSpawn.y, since: Date.now() };
       this.resetTrailAroundPlayer();
       this.centerCameraImmediate();
+    }
+
+    // Spawn Episode 0 Scarecrow Instructor NPC right next to the EP 1 starting area
+    if (safeEp === 1) {
+      const scPos = this.findNearestWalkableTile(
+        this.player.gridX + 2,
+        this.player.gridY,
+        [{ x: this.player.gridX, y: this.player.gridY }],
+        stage.regionId,
+      );
+      this.npcs.push({
+        id: 'ep0_scarecrow_npc',
+        kind: 'npc',
+        spriteId: 'scarecrow',
+        artId: 'scarecrow',
+        name: this.lang === 'ko' ? 'EP0 허수아비 교관' : 'EP0 Scarecrow Guide',
+        gridX: scPos.x,
+        gridY: scPos.y,
+        x: scPos.x * TILE_SIZE,
+        y: scPos.y * TILE_SIZE,
+        spawnX: scPos.x,
+        spawnY: scPos.y,
+        hp: 999,
+        maxHp: 999,
+        atk: 0,
+        orientation: 'left',
+        animState: 'idle',
+        animFrame: 0,
+        animTimer: 0,
+        moveSpeed: 0,
+        path: [],
+        targetId: null,
+        lastAttackAt: 0,
+        attackCooldownMs: 1000,
+        hurtUntil: 0,
+        isDead: false,
+        isDyingAnim: false,
+        deathAnimAt: 0,
+        talkIndex: 0,
+      });
     }
 
     this.updateCurrentRegion();
@@ -3248,6 +3300,12 @@ export class BrowserQuestEngine {
   }
 
   private openNpcChoicePopup(npc: CharacterActor, now: number): void {
+    if (npc.id === 'ep0_scarecrow_npc') {
+      this.audio.play('npc');
+      this.player.path = [];
+      this.onScarecrowNpcCallback?.();
+      return;
+    }
     if ((npc.isStoryNpc || npc.isStageBoss) && (this.pendingStageClearAt > 0 || this.stageCleared)) return;
     const isStoryBossTrigger = Boolean(npc.isStoryNpc || npc.isStageBoss);
     const lines = npc.ambientNpcDef ? npc.ambientNpcDef.lines : this.currentStageDef.npc.lines;
@@ -3732,6 +3790,25 @@ export class BrowserQuestEngine {
 
   public setOnLibraryNpcCallback(cb: (npc: LibraryLibrarianDef) => void): void {
     this.onLibraryNpcCallback = cb;
+  }
+
+  public setOnScarecrowNpcCallback(cb: () => void): void {
+    this.onScarecrowNpcCallback = cb;
+  }
+
+  public focusCameraOnElwinFacility(facilityId: ElwinFacilityId): void {
+    if (this.worldMode !== 'elwin_hub') return;
+    const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === facilityId);
+    if (!fac) return;
+    const cx = (fac.x + fac.wTiles * 0.5) * TILE_SIZE;
+    const cy = (fac.y + fac.hTiles * 0.5) * TILE_SIZE;
+    const tilePx = TILE_SIZE * this.zoom;
+    const worldPxW = this.width * tilePx;
+    const worldPxH = this.height * tilePx;
+    const targetCamX = cx * this.zoom - this.viewportW / 2;
+    const targetCamY = cy * this.zoom - this.viewportH / 2;
+    this.cameraX = Math.max(0, Math.min(Math.max(0, worldPxW - this.viewportW), targetCamX));
+    this.cameraY = Math.max(0, Math.min(Math.max(0, worldPxH - this.viewportH), targetCamY));
   }
 
   public toggleTownPortal(): void {
@@ -7873,6 +7950,9 @@ export class BrowserQuestEngine {
             if (lean) ctx.rotate(lean);
             ctx.drawImage(img, -width / 2, -artH, width, artH);
           }
+          if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
+            drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
+          }
           ctx.restore();
 
           // Paraglider canopy renders ABOVE the rider's head
@@ -8520,6 +8600,9 @@ export class BrowserQuestEngine {
             ctx.imageSmoothingEnabled = true;
             ctx.translate(tilePx / 2, foot);
             ctx.drawImage(img, -width / 2, -artH, width, artH);
+          }
+          if (act.isPlayer && (this.save.selectedHero || 'kadan') === 'kadan') {
+            drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
           }
           ctx.restore();
 

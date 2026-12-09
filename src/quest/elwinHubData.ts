@@ -230,6 +230,27 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
     accentColor: '#fb7185',
   },
   {
+    id: 'supply_shop',
+    buildingKey: 'elwin_supply_shop',
+    x: 24.5,
+    y: 18,
+    wTiles: 4.2,
+    hTiles: 3.6,
+    doorX: 26,
+    doorY: 22,
+    npcX: 26,
+    npcY: 23,
+    npcSpriteId: 'villager',
+    npcPortraitUrl: PORTRAITS.elwin,
+    npcNameKo: '보급관 세라',
+    npcNameEn: 'Quartermaster Sera',
+    labelKo: '눈히어로 보급소',
+    labelEn: 'Supply Shop',
+    descKo: '광고 영구 제거 및 카단 전용 스킨 3종(산타·알렉산더·팬더)을 구매·장착합니다. (/game · /card 통합 공유)',
+    descEn: 'Purchase Ad Removal & Kadan Skins (Santa, Alexander, Panda) synced across /game & /card.',
+    accentColor: '#fbbf24',
+  },
+  {
     id: 'tavern',
     buildingKey: 'elwin_tavern',
     x: 17,
@@ -555,7 +576,7 @@ export const ELWIN_HUB_STORY_NPC: TavernNpcDef = {
   roleEn: "Card Story Mode · Kadan's Journey",
   descKo: '40화 풀보이스 카드 배틀 스토리모드(카단의 여정)로 바로 출격합니다.',
   descEn: "Launch directly into the 40-episode voiced Card Story Mode (Kadan's Journey).",
-  gameUrl: '/game.html?mode=story&from=quest',
+  gameUrl: '/card?mode=story&from=game',
   accentColor: '#10b981',
 };
 
@@ -573,7 +594,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     roleEn: "Card Story Mode · Kadan's Journey",
     descKo: '40화 풀보이스 카드 배틀 스토리모드(카단의 여정)로 바로 출격합니다.',
     descEn: "Launch directly into the 40-episode voiced Card Story Mode (Kadan's Journey).",
-    gameUrl: '/game.html?mode=story&from=quest',
+    gameUrl: '/card?mode=story&from=game',
     accentColor: '#10b981',
   },
   {
@@ -589,7 +610,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     roleEn: 'Ranked Duel Master',
     descKo: '실전 카드 랭킹대전으로 입장합니다.',
     descEn: 'Enter Ranked Card Battle Arena.',
-    gameUrl: '/game.html?mode=ranked&from=quest',
+    gameUrl: '/card?mode=ranked&from=game',
     accentColor: '#fbbf24',
   },
   {
@@ -605,7 +626,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     roleEn: 'Bogart Gamble Hall',
     descKo: '골드를 걸고 짜릿한 일확천금 도박 대전을 펼칩니다.',
     descEn: 'Wager Gold in high-stakes Bogart Gamble duels.',
-    gameUrl: '/game.html?mode=gamble&from=quest',
+    gameUrl: '/card?mode=gamble&from=game',
     accentColor: '#f43f5e',
   },
   {
@@ -621,7 +642,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     roleEn: 'Card Pack Merchant',
     descKo: '눈히어로 카드팩을 구매하고 개봉합니다.',
     descEn: 'Purchase and open SNSHero card packs.',
-    gameUrl: '/game.html?mode=pack&from=quest',
+    gameUrl: '/card?mode=pack&from=game',
     accentColor: '#38bdf8',
   },
   {
@@ -637,7 +658,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     roleEn: 'Quest Log',
     descKo: '일일 의뢰일지와 보상을 확인합니다.',
     descEn: 'Inspect daily Tavern quests and claim rewards.',
-    gameUrl: '/game.html?mode=quests&from=quest',
+    gameUrl: '/card?mode=quests&from=game',
     accentColor: '#34d399',
   },
   {
@@ -653,7 +674,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     roleEn: 'My Card Collection',
     descKo: '수집한 카드첩을 열람하고 덱을 편성합니다.',
     descEn: 'Browse your card collection and build decks.',
-    gameUrl: '/game.html?mode=collection&from=quest',
+    gameUrl: '/card?mode=collection&from=game',
     accentColor: '#a78bfa',
   },
   {
@@ -669,7 +690,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     roleEn: 'Gold & Supply Shop',
     descKo: '선술집 상점에서 골드 및 팩 상품을 구매합니다.',
     descEn: 'Visit the Tavern shop for Gold & bundle supplies.',
-    gameUrl: '/game.html?open=shop&category=gold&from=quest',
+    gameUrl: '/card?open=shop&category=gold&from=game',
     accentColor: '#fb923c',
   },
 ];

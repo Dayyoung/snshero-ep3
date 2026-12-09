@@ -54,9 +54,13 @@ import {
   GAME_SHOP_PACKAGES,
   GamePaymentReturnResult,
   GameShopPackage,
+  KADAN_SKIN_PACKAGES,
+  getEquippedKadanSkin,
   isHsGameAdRemoved,
+  isKadanSkinOwned,
   openGameCheckoutPopup,
   resolveCryptoDepositDetails,
+  setEquippedKadanSkin,
 } from '../paymentGateway';
 import {
   canInstallGamePwa,
@@ -2033,6 +2037,66 @@ export const TavernShopModal: React.FC<{
                     </div>
                   );
                 })}
+              </div>
+
+              {/* /game & /card 통합 카단 전용 스킨 3종 */}
+              <div className="mt-4 border-t border-[#c8a158]/30 pt-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <h4 className="hs-title text-xs font-extrabold text-amber-200 sm:text-sm">
+                    {tr('카단 전용 필드·타워 스킨 (통합 공유)', 'Kadan Field & Tower Skins (Shared)')}
+                  </h4>
+                  <span className="text-[10px] font-bold text-emerald-300/85">
+                    {tr('/game · /card 보유 연동', 'Synced across /game & /card')}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+                  {KADAN_SKIN_PACKAGES.map((pkg) => {
+                    const skinId = pkg.kadanSkinId!;
+                    const owned = isKadanSkinOwned(skinId);
+                    const equipped = getEquippedKadanSkin() === skinId;
+                    const emoji = skinId === 'santa' ? '🎅' : skinId === 'alexander' ? '👑' : '🐼';
+                    return (
+                      <div
+                        key={pkg.id}
+                        data-testid={`card-shop-kadan-skin-${skinId}`}
+                        className="flex flex-col items-center justify-between rounded-2xl border border-[#c8a158]/45 bg-black/45 p-3"
+                      >
+                        <div className="w-full text-center">
+                          <div className="text-2xl">{emoji}</div>
+                          <div className="hs-title mt-1 text-xs font-extrabold text-amber-100">
+                            {isKo ? pkg.name : pkg.nameEn || pkg.name}
+                          </div>
+                          <div className="mt-0.5 text-sm font-black text-yellow-300">
+                            ${pkg.priceUsd.toFixed(2)}
+                            {isKo ? ` (${pkg.priceKrw.toLocaleString()}원)` : ''}
+                          </div>
+                          <p className="mt-1 text-[10px] leading-relaxed text-amber-200/75">
+                            {isKo ? pkg.shortSpec : pkg.shortSpecEn || pkg.shortSpec}
+                          </p>
+                        </div>
+                        {owned ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEquippedKadanSkin(equipped ? 'default' : skinId);
+                            }}
+                            className="mt-2.5 min-h-[40px] w-full rounded-xl border border-emerald-400/70 bg-emerald-900/70 py-1.5 text-xs font-extrabold text-emerald-100"
+                          >
+                            {equipped ? tr('✓ 장착 중', '✓ Equipped') : tr('장착하기', 'Equip')}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleSelectPackageToStep2(pkg)}
+                            className="hs-brass-btn mt-2.5 min-h-[40px] w-full rounded-xl py-1.5 text-xs font-extrabold text-amber-100"
+                          >
+                            {tr(`구매하기 ($${pkg.priceUsd.toFixed(2)}) →`, `Buy ($${pkg.priceUsd.toFixed(2)}) →`)}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

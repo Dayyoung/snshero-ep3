@@ -156,7 +156,7 @@ export const HearthstoneApp: React.FC = () => {
   const [fromQuest, setFromQuest] = useState<boolean>(() => {
     try {
       const p = new URLSearchParams(window.location.search);
-      if (p.get('from') === 'quest') {
+      if (p.get('from') === 'quest' || p.get('from') === 'game') {
         sessionStorage.setItem('snshero_from_quest', '1');
         return true;
       }
@@ -181,7 +181,7 @@ export const HearthstoneApp: React.FC = () => {
       // ignore
     }
     setFromQuest(false);
-    window.location.href = '/quest.html?return=tavern';
+    window.location.href = '/game?return=tavern';
   }, []);
 
   const refreshProfile = useCallback(() => {
@@ -1226,7 +1226,7 @@ export const HearthstoneApp: React.FC = () => {
         {/* Global Overlays */}
         {fromQuest && screen !== 'BATTLE' && (
           <a
-            href="/quest.html?return=tavern"
+            href="/game?return=tavern"
             data-testid="game-return-to-tavern-btn"
             onClick={() => {
               try {

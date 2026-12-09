@@ -33,10 +33,17 @@ export type CheckoutPopupMethod =
   | 'naverpay'
   | 'applepay';
 
+export type KadanSkinId = 'default' | 'santa' | 'alexander' | 'panda';
+
+export type PaidKadanSkinId = Exclude<KadanSkinId, 'default'>;
+
 export type GameShopPackageId =
   | 'pack_1'
   | 'pack_5'
   | 'ad_removal'
+  | 'skin_santa'
+  | 'skin_alexander'
+  | 'skin_panda'
   | 'cb_silver'
   | 'cb_gold'
   | 'cb_ocarina'
@@ -49,19 +56,27 @@ export interface GameShopPackage {
     | 'hs_pack_1'
     | 'hs_pack_5'
     | 'ad_removal'
+    | 'hs_skin_santa'
+    | 'hs_skin_alexander'
+    | 'hs_skin_panda'
     | 'hs_cb_silver'
     | 'hs_cb_gold'
     | 'hs_cb_ocarina'
     | 'hs_cb_vip'
     | 'hs_cb_all_pass';
   name: string;
+  nameEn?: string;
   badge: string;
+  badgeEn?: string;
   packs: number;
   priceUsd: number;
   priceKrw: number;
   description: string;
+  descriptionEn?: string;
   shortSpec: string;
+  shortSpecEn?: string;
   isAdRemoval?: boolean;
+  kadanSkinId?: PaidKadanSkinId;
   cardBackId?: SnsCardBackId;
   isAllCardBacks?: boolean;
 }
@@ -102,16 +117,83 @@ export const GAME_SHOP_PACKAGES: GameShopPackage[] = [
   {
     id: 'ad_removal',
     returnParam: 'ad_removal',
-    name: '엘윈 성소 후원 VIP 패스 (광고 영구 제거)',
+    name: '광고 영구 제거 VIP 패스',
+    nameEn: 'Permanent Ad Removal VIP Pass',
     badge: 'VIP 영구 특전',
+    badgeEn: 'Permanent VIP',
     packs: 0,
     priceUsd: 2.99,
     priceKrw: 4000,
     description:
-      'PC 좌우 배너 및 태블릿·모바일 상단 배너 광고를 영구 제거하고 와이드 전장 뷰포트로 쾌적하게 플레이하세요.',
-    shortSpec: '상·하단 광고 영구 제거 + 와이드 전장 확장 · 즉시 적용',
+      '/game(액션 RPG) 및 /card(카드게임) 모든 화면의 좌우·상단 구글 광고를 영구 제거하고 쾌적한 와이드 화면으로 플레이하세요.',
+    descriptionEn:
+      'Permanently removes all Google Ads (side wings & top banner) across both /game and /card for a clean, distraction-free screen.',
+    shortSpec: '전 화면 광고 영구 제거 · /game & /card 통합 적용',
+    shortSpecEn: 'Remove all ads permanently · Shared across /game & /card',
     isAdRemoval: true,
   },
+];
+
+export const KADAN_SKIN_PACKAGES: GameShopPackage[] = [
+  {
+    id: 'skin_santa',
+    returnParam: 'hs_skin_santa',
+    name: '카단 산타 스킨',
+    nameEn: 'Kadan Santa Skin',
+    badge: '시즌 한정 스킨',
+    badgeEn: 'Festive Skin',
+    packs: 0,
+    priceUsd: 2.99,
+    priceKrw: 3900,
+    description:
+      '붉은 산타 모자와 눈꽃 망토 오라를 두른 겨울 축제 카단 외형입니다. 필드·타워 전투 카단 캐릭터에 즉시 적용됩니다.',
+    descriptionEn:
+      'Festive winter Kadan appearance with crimson Santa hat, fur trim, and snowfall aura. Applies to Kadan in Field & Tower.',
+    shortSpec: '필드·타워 카단 외형 전용 · /game & /card 보유 연동',
+    shortSpecEn: 'Field & Tower Kadan look · Synced with /game & /card',
+    kadanSkinId: 'santa',
+  },
+  {
+    id: 'skin_alexander',
+    returnParam: 'hs_skin_alexander',
+    name: '카단 알렉산더 스킨',
+    nameEn: 'Kadan Alexander Skin',
+    badge: '전설 기사단장',
+    badgeEn: 'Legendary Commander',
+    packs: 0,
+    priceUsd: 3.99,
+    priceKrw: 5200,
+    description:
+      '붉은 황금 갑주와 왕실 문양 오라를 두른 전설의 기사단장 알렉산더 스타일 카단 외형입니다. 필드·타워 카단에 즉시 적용됩니다.',
+    descriptionEn:
+      'Royal crimson-gold commander armor & golden crest aura inspired by Aleksandar. Applies to Kadan in Field & Tower.',
+    shortSpec: '필드·타워 카단 외형 전용 · /game & /card 보유 연동',
+    shortSpecEn: 'Field & Tower Kadan look · Synced with /game & /card',
+    kadanSkinId: 'alexander',
+  },
+  {
+    id: 'skin_panda',
+    returnParam: 'hs_skin_panda',
+    name: '카단 팬더 스킨',
+    nameEn: 'Kadan Panda Skin',
+    badge: '인기 코스튬',
+    badgeEn: 'Fan Favorite',
+    packs: 0,
+    priceUsd: 2.99,
+    priceKrw: 3900,
+    description:
+      '포근한 흑백 팬더 후드와 대나무 잎 오라를 두른 귀여운 카단 외형입니다. 필드·타워 카단 캐릭터에 즉시 적용됩니다.',
+    descriptionEn:
+      'Cozy black-and-white Panda hood with round ears and floating bamboo aura. Applies to Kadan in Field & Tower.',
+    shortSpec: '필드·타워 카단 외형 전용 · /game & /card 보유 연동',
+    shortSpecEn: 'Field & Tower Kadan look · Synced with /game & /card',
+    kadanSkinId: 'panda',
+  },
+];
+
+export const QUEST_SUPPLY_PACKAGES: GameShopPackage[] = [
+  GAME_SHOP_PACKAGES.find((p) => p.id === 'ad_removal')!,
+  ...KADAN_SKIN_PACKAGES,
 ];
 
 export const CARDBACK_PAID_PACKAGES: GameShopPackage[] = [
@@ -219,6 +301,76 @@ import { isPortalNoAdsEnvironment } from './portalBridge';
 
 export const POPUP_PAYMENT_EVENT_KEY = 'hero_hs_last_popup_payment';
 export const HS_AD_REMOVED_KEY = 'hero_hs_ad_removed';
+export const KADAN_OWNED_SKINS_KEY = 'snshero_owned_kadan_skins';
+export const KADAN_EQUIPPED_SKIN_KEY = 'snshero_equipped_kadan_skin';
+
+export function getOwnedKadanSkins(): PaidKadanSkinId[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(KADAN_OWNED_SKINS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (id): id is PaidKadanSkinId => id === 'santa' || id === 'alexander' || id === 'panda',
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function isKadanSkinOwned(skinId: PaidKadanSkinId): boolean {
+  return getOwnedKadanSkins().includes(skinId);
+}
+
+export function getEquippedKadanSkin(): KadanSkinId {
+  if (typeof window === 'undefined') return 'default';
+  try {
+    const raw = localStorage.getItem(KADAN_EQUIPPED_SKIN_KEY);
+    if (raw === 'santa' || raw === 'alexander' || raw === 'panda') {
+      if (isKadanSkinOwned(raw)) return raw;
+    }
+    return 'default';
+  } catch {
+    return 'default';
+  }
+}
+
+export function setEquippedKadanSkin(skinId: KadanSkinId): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (skinId !== 'default' && !isKadanSkinOwned(skinId)) return;
+    localStorage.setItem(KADAN_EQUIPPED_SKIN_KEY, skinId);
+    window.dispatchEvent(new Event('snshero_supply_updated'));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function unlockAndEquipKadanSkin(skinId: PaidKadanSkinId): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const owned = new Set<PaidKadanSkinId>(getOwnedKadanSkins());
+    owned.add(skinId);
+    localStorage.setItem(KADAN_OWNED_SKINS_KEY, JSON.stringify(Array.from(owned)));
+    localStorage.setItem(KADAN_EQUIPPED_SKIN_KEY, skinId);
+    window.dispatchEvent(new Event('snshero_supply_updated'));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function grantAdRemovalPermanent(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(HS_AD_REMOVED_KEY, 'true');
+    localStorage.setItem('hero_ad_removed', 'true');
+    window.dispatchEvent(new Event('snshero_ad_removed_updated'));
+    window.dispatchEvent(new Event('snshero_supply_updated'));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function isHsGameAdRemoved(): boolean {
   if (typeof window === 'undefined') return false;
@@ -240,7 +392,7 @@ const PAYAPP_SHOPNAME = 'Applet Store';
 const PAYPAL_BUSINESS = 'dryudryu@gmail.com';
 
 export function getShopPackageById(id: string | null): GameShopPackage {
-  const all = [...GAME_SHOP_PACKAGES, ...CARDBACK_PAID_PACKAGES];
+  const all = [...GAME_SHOP_PACKAGES, ...KADAN_SKIN_PACKAGES, ...CARDBACK_PAID_PACKAGES];
   return all.find((p) => p.id === id) || GAME_SHOP_PACKAGES[0];
 }
 
@@ -426,13 +578,29 @@ export function checkAndProcessGamePaymentReturn(): GamePaymentReturnResult {
       label: '눈히어로 카드 5팩 묶음 ($4.00)',
     };
   } else if (successVal === 'ad_removal') {
-    localStorage.setItem(HS_AD_REMOVED_KEY, 'true');
-    localStorage.setItem('hero_ad_removed', 'true');
-    window.dispatchEvent(new Event('snshero_ad_removed_updated'));
+    grantAdRemovalPermanent();
     result = {
       handled: true,
       isAdRemoval: true,
       label: '광고 영구 제거 패키지 ($2.99)',
+    };
+  } else if (successVal === 'hs_skin_santa') {
+    unlockAndEquipKadanSkin('santa');
+    result = {
+      handled: true,
+      label: '카단 산타 스킨 ($2.99)',
+    };
+  } else if (successVal === 'hs_skin_alexander') {
+    unlockAndEquipKadanSkin('alexander');
+    result = {
+      handled: true,
+      label: '카단 알렉산더 스킨 ($3.99)',
+    };
+  } else if (successVal === 'hs_skin_panda') {
+    unlockAndEquipKadanSkin('panda');
+    result = {
+      handled: true,
+      label: '카단 팬더 스킨 ($2.99)',
     };
   } else if (successVal === 'hs_cb_silver') {
     hsStorage.unlockAndEquipCardBack('silver');

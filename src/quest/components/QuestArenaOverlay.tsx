@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, Skull, Sparkles, Swords, X } from 'lucide-react';
+import { Bot, Clock, Flame, HelpCircle, Skull, Sparkles, Swords, X } from 'lucide-react';
 import {
   type ArenaHudState,
   type ArenaResultPayload,
@@ -25,6 +25,7 @@ import {
 } from './QuestUltimateFxOverlay';
 import { TowerSlotMachineModal } from './TowerSlotMachineModal';
 import { QuestTopLeftHudCard } from './QuestTopLeftHudCard';
+import { ScarecrowTutorialOverlay, isTutorialDone } from './ScarecrowTutorialOverlay';
 
 interface QuestArenaOverlayProps {
   request: ArenaLaunchRequest;
@@ -37,6 +38,7 @@ interface QuestArenaOverlayProps {
   inventoryOpen?: boolean;
   onOpenInventory?: () => void;
   onToggleAutoPlay: () => void;
+  onEnableAutoPlay?: () => void;
   onVictory: (payload: ArenaResultPayload) => void;
   onDefeat: (hpLost: number) => void;
   onRetreat: () => void;
@@ -85,6 +87,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   inventoryOpen = false,
   onOpenInventory,
   onToggleAutoPlay,
+  onEnableAutoPlay,
   onVictory,
   onDefeat,
   onRetreat,
@@ -116,6 +119,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const [slotOpen, setSlotOpen] = useState(false);
   const [slotCooldownUntil, setSlotCooldownUntil] = useState(0);
   const [slotCooldownLeftSec, setSlotCooldownLeftSec] = useState(0);
+  const [ultCooldownUntil, setUltCooldownUntil] = useState(0);
+  const [ultCooldownLeftSec, setUltCooldownLeftSec] = useState(0);
+  const [arenaTutorialOpen, setArenaTutorialOpen] = useState<boolean>(() => !isTutorialDone('tower'));
   const [ultFx, setUltFx] = useState<QuestUltimateEvent | null>(null);
   const [shakeSeq, setShakeSeq] = useState(0);
   const [shakeActive, setShakeActive] = useState(false);
@@ -157,6 +163,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     engineRef.current = engine;
     if (canvasRef.current) {
       engine.attachCanvas(canvasRef.current);
+    }
+    if (!isTutorialDone('tower')) {
+      engine.setSlotPaused(true);
     }
 
     (window as unknown as { __QUEST_ARENA_DEBUG__?: unknown }).__QUEST_ARENA_DEBUG__ = {
@@ -353,6 +362,31 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     return () => window.removeEventListener('keydown', onSlotKey);
   }, [handleOpenSlotLever]);
 
+  useEffect(() => {
+    if (ultCooldownUntil <= Date.now()) {
+      setUltCooldownLeftSec(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      const rem = Math.max(0, Math.ceil((ultCooldownUntil - Date.now()) / 1000));
+      setUltCooldownLeftSec(rem);
+      if (rem <= 0) window.clearInterval(id);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [ultCooldownUntil]);
+
+  const handleCastUltimateBtn = useCallback(() => {
+    if (ultCooldownLeftSec > 0 || slotOpen || arenaTutorialOpen || victorySummary || arenaHud?.status !== 'running') {
+      return;
+    }
+    const res = engineRef.current?.castHeroUltimate();
+    if (res?.ok) {
+      fireUltimateCutIn(res.kind);
+      setUltCooldownUntil(Date.now() + 12000);
+      setUltCooldownLeftSec(12);
+    }
+  }, [ultCooldownLeftSec, slotOpen, arenaTutorialOpen, victorySummary, arenaHud?.status, fireUltimateCutIn]);
+
   const handleCompleteSlot = (outcome: TowerSlotOutcomeId) => {
     setSlotOpen(false);
     const nextCd = Date.now() + 10000;
@@ -426,6 +460,31 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         </button>
       )}
 
+      {/* Right-Lower Hero ULTIMATE Finisher Button */}
+      {!victorySummary && arenaHud?.status === 'running' && (
+        <button
+          type="button"
+          data-testid="arena-ultimate-btn"
+          disabled={ultCooldownLeftSec > 0 || slotOpen}
+          onClick={handleCastUltimateBtn}
+          title={isKo ? '영웅 필살기 발동' : 'Cast Hero Ultimate'}
+          aria-label={isKo ? '영웅 필살기 발동' : 'Cast Hero Ultimate'}
+          className={`fixed right-2 sm:right-3 top-[calc(50%+68px)] z-30 flex min-h-[64px] min-w-[54px] flex-col items-center justify-center gap-0.5 rounded-sm border-2 px-1.5 py-1.5 shadow-2xl transition ${
+            ultCooldownLeftSec > 0 || slotOpen
+              ? 'cursor-not-allowed border-slate-600/80 bg-[#0c101a]/90 text-slate-400'
+              : 'border-rose-400 bg-gradient-to-b from-[#5c121b]/95 to-[#240914]/95 text-rose-100 shadow-[0_0_18px_rgba(244,63,94,0.55)] hover:brightness-110 active:scale-95'
+          }`}
+        >
+          <Flame className={`h-5 w-5 ${ultCooldownLeftSec > 0 ? 'text-slate-500' : 'text-amber-300'}`} />
+          <span className="text-[10px] font-black leading-none tracking-tight">
+            {isKo ? '필살기' : 'ULT'}
+          </span>
+          <span className="text-[9px] font-bold tabular-nums leading-none text-amber-200">
+            {ultCooldownLeftSec > 0 ? `${ultCooldownLeftSec}s` : isKo ? '준비' : 'READY'}
+          </span>
+        </button>
+      )}
+
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 sm:p-4">
         <div className="flex items-center justify-between gap-2">
@@ -480,6 +539,19 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           </div>
 
           <div className="pointer-events-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="arena-tutorial-help-btn"
+              onClick={() => {
+                engineRef.current?.setSlotPaused(true);
+                setArenaTutorialOpen(true);
+              }}
+              className="flex h-11 w-11 items-center justify-center border border-amber-400/60 bg-[#221a12] text-amber-200 hover:bg-[#312519]"
+              title={isKo ? '허수아비 타워 튜토리얼 다시 보기' : 'Replay Scarecrow Tower Tutorial'}
+              aria-label={isKo ? '타워 튜토리얼 도움말' : 'Tower Tutorial Help'}
+            >
+              <HelpCircle className="h-5 w-5" />
+            </button>
             <button
               type="button"
               data-testid="arena-retreat-btn"
@@ -872,6 +944,20 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
       {/* Full-Screen Hero Ultimate Cut-In & Elemental Storm Overlay */}
       <QuestUltimateFxOverlay event={ultFx} lang={lang} onDone={() => setUltFx(null)} />
+
+      {arenaTutorialOpen && (
+        <ScarecrowTutorialOverlay
+          mode="tower"
+          lang={lang}
+          onFinish={({ enableAuto }) => {
+            setArenaTutorialOpen(false);
+            engineRef.current?.setSlotPaused(false);
+            if (enableAuto) {
+              onEnableAutoPlay?.();
+            }
+          }}
+        />
+      )}
     </div>
   );
 };
