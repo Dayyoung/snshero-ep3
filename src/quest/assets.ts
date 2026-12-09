@@ -146,23 +146,24 @@ const WORLD_RAID_BOSS_ASSETS: Record<string, string> = {
 
 // High-craft Nano Banana 3 4x2 Hero Sprite Sheets (1024x512, 256x256/cell):
 // Row 0: 4-frame run cycle | Row 1: 3-frame attack (cols 0-2) + heroic idle (col 3)
+// NOTE: Kadan-only enabled first for live in-game comparison (Celia/Ignis/Grimli ready to uncomment)
 const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[] }> = [
   {
     url: '/quest-assets/snshero/hd-sprites/kadan_4x2.png',
     keys: ['clotharmor', 'leatherarmor', 'mailarmor', 'platearmor', 'redarmor', 'goldenarmor', 'firefox'],
   },
-  {
-    url: '/quest-assets/snshero/hd-sprites/celia_4x2.png',
-    keys: ['companion_celia'],
-  },
-  {
-    url: '/quest-assets/snshero/hd-sprites/ignis_4x2.png',
-    keys: ['companion_ignis'],
-  },
-  {
-    url: '/quest-assets/snshero/hd-sprites/grimli_4x2.png',
-    keys: ['companion_grimli'],
-  },
+  // {
+  //   url: '/quest-assets/snshero/hd-sprites/celia_4x2.png',
+  //   keys: ['companion_celia'],
+  // },
+  // {
+  //   url: '/quest-assets/snshero/hd-sprites/ignis_4x2.png',
+  //   keys: ['companion_ignis'],
+  // },
+  // {
+  //   url: '/quest-assets/snshero/hd-sprites/grimli_4x2.png',
+  //   keys: ['companion_grimli'],
+  // },
 ];
 
 function loadImage(src: string): Promise<HTMLImageElement> {
