@@ -45,15 +45,15 @@ const GLOBAL_SHOWCASE_LOCALES = [
     htmlLang: 'ja',
     ogLocale: 'ja_JP',
     label: '日本語',
-    title: 'SNSHero : カダンの旅 (눈히어로) — インストール不要・382種本格ファンタジー戦略Web TCG | 公式サイト',
+    title: 'SNSHero : カダンの旅 (눈히어로) — オリジナル作品ベースのインストール不要アクションRPG | 公式サイト',
     description:
-      'ダウンロード・登録不要で今すぐブラウザで遊べる382種カード戦略TCG！初回無料3パック+250G+160ダスト即時支給、最初の10パック以内レジェンド100%確定。9種族ヒーロー・フルボイス40話ストーリー・ランクアリーナ搭載。',
-    h1: 'SNSHero : カダンの旅 — インストール不要・382種本格ファンタジー戦略Web TCG',
-    lead: 'ダウンロードや会員登録なしで、ブラウザから3秒で遊べる無料戦略カードゲーム。初回訪問で無料カードパック3個 + 250ゴールド + 160ダストを即時支給し、最初の10パック以内にレジェンドカードが100%確定で出現します。',
-    playCta: '⚡ 今すぐブラウザで無料プレイ (+3パック & 250G)',
+      'ダウンロード・登録不要で今すぐブラウザで遊べる本格アクションRPG！カダンとなって40話のオープンワールド・タワーウェーブ戦闘・エルウィン拠点村を冒険。美しいキャラクターデザインと10曲のオリジナルOST、片手AUTO成長対応。',
+    h1: 'SNSHero : カダンの旅 — オリジナル作品ベース・インストール不要アクションRPG',
+    lead: 'カダン自身となって40話の大叙事詩を体験するブラウザアクションRPG。フィールド冒険・タワー戦闘・エルウィン拠点村、美しい7頭身イラストと10曲のオリジナルOSTを登録なしで今すぐ無料で楽しめます。',
+    playCta: '⚔️ 今すぐ無料でプレイ (/game)',
     gameHref: '/game?lang=ja',
-    guideHref: '/en/wiki/tip/',
-    codexHref: '/en/wiki/cards/',
+    guideHref: '/en/community/',
+    codexHref: '/en/book/',
   },
   {
     langCode: 'zh-CN',
@@ -62,15 +62,15 @@ const GLOBAL_SHOWCASE_LOCALES = [
     htmlLang: 'zh-CN',
     ogLocale: 'zh_CN',
     label: '简体中文',
-    title: 'SNSHero : 卡丹的旅程 — 无需下载382张卡牌奇幻策略网页TCG | 官方网站',
+    title: 'SNSHero : 卡丹的旅程 — 原创剧情免下载正统动作RPG | 官方网站',
     description:
-      '无需安装和注册，浏览器3秒开玩382张卡牌策略TCG！首次进入即送3个免费卡包+250金币+160奥术尘，前10包必出传说卡牌。9大种族英雄、40章全语音剧情模式与实时天梯竞技场。',
-    h1: 'SNSHero : 卡丹的旅程 — 无需下载382张卡牌奇幻策略网页TCG',
-    lead: '无需下载客户端或注册账号，打开网页3秒即可畅玩382张卡牌策略对战！首次登录立即赠送3个免费卡包 + 250金币 + 160奥术之尘，前10个卡包100%保底获得传说卡牌。',
-    playCta: '⚡ 立即免费开玩 (+3免费卡包 & 250金币)',
+      '无需安装与注册，浏览器即刻畅玩原创正统动作RPG！化身卡丹体验40话开放世界、高塔波次战斗与艾尔温基地村，更有精美角色立绘、10首原创OST原声带与单手AUTO自动成长。',
+    h1: 'SNSHero : 卡丹的旅程 — 原创剧情免下载正统动作RPG',
+    lead: '化身主角卡丹亲历40话原创史诗！自由探索开放世界与坐骑、挑战高塔波次与Boss、畅游艾尔温基地村与10首原创OST，电脑与手机浏览器即点即玩。',
+    playCta: '⚔️ 立即免费开玩 (/game)',
     gameHref: '/game?lang=zh-CN',
-    guideHref: '/en/wiki/tip/',
-    codexHref: '/en/wiki/cards/',
+    guideHref: '/en/community/',
+    codexHref: '/en/book/',
   },
   {
     langCode: 'zh-TW',
@@ -79,15 +79,15 @@ const GLOBAL_SHOWCASE_LOCALES = [
     htmlLang: 'zh-TW',
     ogLocale: 'zh_TW',
     label: '繁體中文',
-    title: 'SNSHero : 卡丹的旅程 — 免下載382張卡牌奇幻策略網頁TCG | 官方網站',
+    title: 'SNSHero : 卡丹的旅程 — 原創劇情免下載正統動作RPG | 官方網站',
     description:
-      '免安裝免註冊，瀏覽器3秒即玩382張卡牌策略TCG！首次進入即贈3個免費卡包+250金幣+160塵，前10包必出傳說卡牌。9大種族英雄、40章全語音劇情與即時天梯競技場。',
-    h1: 'SNSHero : 卡丹的旅程 — 免下載382張卡牌奇幻策略網頁TCG',
-    lead: '免下載用戶端、免註冊帳號，瀏覽器開啟3秒即可體驗382張卡牌策略對戰！首次造訪立即獲贈3個免費卡包 + 250金幣 + 160魔塵，前10包100%必出傳說卡牌。',
-    playCta: '⚡ 立即免費暢玩 (+3免費卡包 & 250金幣)',
+      '免安裝免註冊，瀏覽器立即暢玩原創正統動作RPG！化身卡丹體驗40話開放世界、高塔波次戰鬥與艾爾溫基地村，收錄精美角色設計、10首原創OST與單手AUTO自動成長。',
+    h1: 'SNSHero : 卡丹的旅程 — 原創劇情免下載正統動作RPG',
+    lead: '化身主角卡丹親歷40話原創史詩！暢玩開放世界騎乘探險、高塔波次與免費拉霸必殺技、艾爾溫基地村與10首原創OST，免下載立即遊玩。',
+    playCta: '⚔️ 立即免費暢玩 (/game)',
     gameHref: '/game?lang=zh-TW',
-    guideHref: '/en/wiki/tip/',
-    codexHref: '/en/wiki/cards/',
+    guideHref: '/en/community/',
+    codexHref: '/en/book/',
   },
   {
     langCode: 'es',
@@ -96,15 +96,15 @@ const GLOBAL_SHOWCASE_LOCALES = [
     htmlLang: 'es',
     ogLocale: 'es_ES',
     label: 'Español',
-    title: 'SNSHero : El Viaje de Kadan — TCG Estratégico Web Gratis de 382 Cartas (Sin Descarga)',
+    title: 'SNSHero : El Viaje de Kadan — RPG de Acción Original Gratis en Navegador (Sin Descarga)',
     description:
-      '¡Juega gratis en tu navegador sin descargar ni registrarte! Recibe 3 sobres gratis + 250 de Oro + 160 Polvo al instante, Legendaria garantizada en tus primeros 10 sobres, 9 facciones, 40 capítulos con voz y Arena Clasificatoria.',
-    h1: 'SNSHero : El Viaje de Kadan — TCG Estratégico Gratis en Navegador (382 Cartas)',
-    lead: 'Juega al instante en PC o móvil sin descargas ni registro. Al entrar recibes 3 sobres de cartas gratis + 250 de Oro + 160 Polvo Arcano, con una carta Legendaria 100% garantizada en tus primeros 10 sobres.',
-    playCta: '⚡ Jugar Gratis Ahora (+3 Sobres & 250 Oro)',
+      '¡Juega gratis en tu navegador sin descargar ni registrarte! Conviértete en Kadan en un RPG de acción de 40 episodios: mundo abierto con monturas, combates de torre por oleadas, aldea base de Elwin, arte espectacular y 10 pistas OST originales.',
+    h1: 'SNSHero : El Viaje de Kadan — RPG de Acción Original en Navegador',
+    lead: 'Vive los 40 episodios de la historia original como Kadan junto a Silia, Ignis y Grimli. Explora el mundo abierto, conquista la torre y disfruta de 10 temas OST originales gratis y sin instalación.',
+    playCta: '⚔️ Jugar Gratis Ahora (/game)',
     gameHref: '/game?lang=es',
-    guideHref: '/en/wiki/tip/',
-    codexHref: '/en/wiki/cards/',
+    guideHref: '/en/community/',
+    codexHref: '/en/book/',
   },
   {
     langCode: 'fr',
@@ -113,15 +113,15 @@ const GLOBAL_SHOWCASE_LOCALES = [
     htmlLang: 'fr',
     ogLocale: 'fr_FR',
     label: 'Français',
-    title: 'SNSHero : Le Voyage de Kadan — TCG Stratégique Gratuit sur Navigateur (382 Cartes)',
+    title: 'SNSHero : Le Voyage de Kadan — Action-RPG Original Gratuit sur Navigateur (Sans Téléchargement)',
     description:
-      "Jouez gratuitement dans votre navigateur sans téléchargement ni inscription ! 3 boosters gratuits + 250 Or + 160 Poussière offerts dès l'arrivée, Légendaire garantie dans les 10 premiers boosters, 9 factions et 40 chapitres doublés.",
-    h1: 'SNSHero : Le Voyage de Kadan — TCG Stratégique Gratuit sur Navigateur (382 Cartes)',
-    lead: "Jouez immédiatement sur navigateur PC ou mobile sans téléchargement ni compte requis. Recevez 3 boosters gratuits + 250 Or + 160 Poussière Arcanique dès l'entrée, avec une Légendaire garantie dans vos 10 premiers boosters.",
-    playCta: '⚡ Jouer Gratuitement (+3 Boosters & 250 Or)',
+      "Jouez gratuitement dans votre navigateur sans téléchargement ni inscription ! Incarnez Kadan dans un Action-RPG original en 40 épisodes : monde ouvert, combats de tour par vagues, village d'Elwin et 10 pistes OST originales.",
+    h1: 'SNSHero : Le Voyage de Kadan — Action-RPG Original sur Navigateur',
+    lead: "Vivez les 40 épisodes de la saga originale dans la peau de Kadan aux côtés de Silia, Ignis et Grimli. Explorez le monde ouvert, affrontez des boss épiques et profitez de 10 pistes OST originales sans installation.",
+    playCta: '⚔️ Jouer Gratuitement (/game)',
     gameHref: '/game?lang=fr',
-    guideHref: '/en/wiki/tip/',
-    codexHref: '/en/wiki/cards/',
+    guideHref: '/en/community/',
+    codexHref: '/en/book/',
   },
   {
     langCode: 'de',
@@ -130,15 +130,15 @@ const GLOBAL_SHOWCASE_LOCALES = [
     htmlLang: 'de',
     ogLocale: 'de_DE',
     label: 'Deutsch',
-    title: 'SNSHero : Kadans Reise — Kostenloses 382-Karten Browser-Strategie-TCG (Ohne Download)',
+    title: 'SNSHero : Kadans Reise — Kostenloses Original-Story Action-RPG im Browser (Ohne Download)',
     description:
-      'Sofort kostenlos im Browser spielen ohne Download oder Anmeldung! 3 Gratis-Kartenpacks + 250 Gold + 160 Staub zum Start, garantierte Legendäre Karte in den ersten 10 Packs, 9 Fraktionen & 40 vertonte Story-Kapitel.',
-    h1: 'SNSHero : Kadans Reise — Kostenloses 382-Karten Browser-Strategie-TCG',
-    lead: 'Spiele sofort im Desktop- oder Mobilbrowser ohne Download und ohne Registrierung. Du erhältst direkt 3 Gratis-Kartenpacks + 250 Gold + 160 Arkanstaub sowie eine garantierte Legendäre Karte in deinen ersten 10 Packs.',
-    playCta: '⚡ Jetzt Kostenlos Spielen (+3 Packs & 250 Gold)',
+      'Sofort kostenlos im Browser spielen ohne Download oder Anmeldung! Erlebe als Kadan ein 40-Episoden Action-RPG mit offener Welt, Turm-Wellenkämpfen, Elwin-Basisdorf, ausdrucksstarkem Charakterdesign und 10 Original-OST-Tracks.',
+    h1: 'SNSHero : Kadans Reise — Kostenloses Action-RPG im Browser',
+    lead: 'Schlüpfe in die Rolle von Kadan und erlebe die 40-teilige Original-Saga mit Silia, Ignis und Grimli. Offene Welt, Turm-Action, Elwin-Dorf und 10 Original-OST-Tracks — direkt im Browser ohne Download.',
+    playCta: '⚔️ Jetzt Kostenlos Spielen (/game)',
     gameHref: '/game?lang=de',
-    guideHref: '/en/wiki/tip/',
-    codexHref: '/en/wiki/cards/',
+    guideHref: '/en/community/',
+    codexHref: '/en/book/',
   },
   {
     langCode: 'pt',
@@ -147,15 +147,15 @@ const GLOBAL_SHOWCASE_LOCALES = [
     htmlLang: 'pt',
     ogLocale: 'pt_BR',
     label: 'Português',
-    title: 'SNSHero : A Jornada de Kadan — TCG Estratégico Grátis no Navegador (382 Cartas)',
+    title: 'SNSHero : A Jornada de Kadan — Action RPG Original Grátis no Navegador (Sem Download)',
     description:
-      'Jogue grátis direto no navegador sem download ou cadastro! Ganhe 3 pacotes grátis + 250 Ouro + 160 Pó na hora, Lendária garantida nos primeiros 10 pacotes, 9 facções, 40 episódios dublados e Arena Ranqueada.',
-    h1: 'SNSHero : A Jornada de Kadan — TCG Estratégico Grátis no Navegador (382 Cartas)',
-    lead: 'Entre e jogue direto no navegador em PC ou celular sem download e sem cadastro. Receba na hora 3 pacotes grátis + 250 de Ouro + 160 de Pó Arcano, com carta Lendária 100% garantida nos primeiros 10 pacotes.',
-    playCta: '⚡ Jogar Grátis Agora (+3 Pacotes & 250 Ouro)',
+      'Jogue grátis direto no navegador sem download ou cadastro! Torne-se Kadan em um Action RPG de 40 episódios com mundo aberto, batalhas de torre em ondas, Vila Base de Elwin, arte marcante e 10 faixas de OST original.',
+    h1: 'SNSHero : A Jornada de Kadan — Action RPG Original no Navegador',
+    lead: 'Viva os 40 episódios da saga original como Kadan ao lado de Silia, Ignis e Grimli. Explore o mundo aberto, enfrente ondas e chefes na torre e curta 10 faixas de OST original sem instalação.',
+    playCta: '⚔️ Jogar Grátis Agora (/game)',
     gameHref: '/game?lang=pt',
-    guideHref: '/en/wiki/tip/',
-    codexHref: '/en/wiki/cards/',
+    guideHref: '/en/community/',
+    codexHref: '/en/book/',
   },
   {
     langCode: 'ru',
@@ -164,15 +164,15 @@ const GLOBAL_SHOWCASE_LOCALES = [
     htmlLang: 'ru',
     ogLocale: 'ru_RU',
     label: 'Русский',
-    title: 'SNSHero : Путь Кадана — Бесплатная браузерная ККИ на 382 карты (Без скачивания)',
+    title: 'SNSHero : Путь Кадана — Бесплатная браузерная Action RPG по оригинальному сюжету (Без скачивания)',
     description:
-      'Играйте бесплатно прямо в браузере без установки и регистрации! Сразу 3 бесплатных бустера + 250 золота + 160 пыли, гарантированная Легендарная карта в первых 10 бустерах, 9 фракций и 40 озвученных глав.',
-    h1: 'SNSHero : Путь Кадана — Бесплатная браузерная ККИ (382 карты, без установки)',
-    lead: 'Запускайте игру прямо в браузере на ПК или телефоне без скачивания и регистрации. При входе вы сразу получаете 3 бесплатных бустера + 250 золота + 160 пыли и гарантированную Легендарную карту в первых 10 бустерах.',
-    playCta: '⚡ Играть Бесплатно (+3 Бустера и 250 Золота)',
+      'Играйте бесплатно прямо в браузере без установки и регистрации! Станьте Каданом в 40-серийной Action RPG: открытый мир с транспортом, волны башни, деревня Элвин, выразительный арт и 10 оригинальных OST-треков.',
+    h1: 'SNSHero : Путь Кадана — Бесплатная браузерная Action RPG',
+    lead: 'Пройдите 40 глав оригинальной саги в роли Кадана вместе с Силией, Игнисом и Гримли. Открытый мир, штурм башни, деревня Элвин и 10 оригинальных OST-треков прямо в браузере.',
+    playCta: '⚔️ Играть Бесплатно (/game)',
     gameHref: '/game?lang=ru',
-    guideHref: '/en/wiki/tip/',
-    codexHref: '/en/wiki/cards/',
+    guideHref: '/en/community/',
+    codexHref: '/en/book/',
   },
 ];
 
@@ -391,8 +391,12 @@ function injectHreflangIntoExistingHtml(htmlPath, koUrl, enUrl, customAlternates
 }
 
 function extractAssetTags(distHtml) {
-  const links = distHtml.match(/<link[^>]+href=["']\/assets\/[^"']+["'][^>]*>/g) || [];
-  const scripts = distHtml.match(/<script[^>]+src=["']\/assets\/[^"']+["'][^>]*><\/script>/g) || [];
+  const links = (distHtml.match(/<link[^>]+href=["']\.?\/assets\/[^"']+["'][^>]*>/g) || []).map((t) =>
+    t.replace(/href=(["'])\.\/assets\//g, 'href=$1/assets/'),
+  );
+  const scripts = (
+    distHtml.match(/<script[^>]+src=["']\.?\/assets\/[^"']+["'][^>]*><\/script>/g) || []
+  ).map((t) => t.replace(/src=(["'])\.\/assets\//g, 'src=$1/assets/'));
   return { links: links.join('\n  '), scripts: scripts.join('\n  ') };
 }
 
@@ -617,8 +621,8 @@ ${GA_HEAD_SNIPPET}
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1b120b" />
 ${FAVICON_HEAD_SNIPPET}
-  <title>SNSHero : Kadan's Journey — Free 382-Card Browser Strategy TCG (No Download) | Official Site</title>
-  <meta name="description" content="Play SNSHero (Heroes of Elwin Village) instantly in your browser with zero download or sign-up! Claim 3 Free Card Packs + 250 Gold + 160 Dust on arrival, guaranteed Legendary in first 10 packs, 40-episode voiced Story Mode (3 copies = 3x Awakened stats), Ranked Arena, and Bogart's Den." />
+  <title>SNSHero : Kadan's Journey — Original Story Free Browser Action RPG (No Download) | Official Site</title>
+  <meta name="description" content="Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up! Step into Kadan's boots across a 40-episode open-world Action RPG with mounts, Tower wave battles & free slot ultimates, Elwin Base Village (3D Library, Cinema, 10-Track Original OST Concert Hall), and 4 core heroes (Kadan, Silia, Ignis, Grimli)." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="${SITE_ORIGIN}/en/" />
   ${renderHreflangLinks(SHOWCASE_HREFLANGS)}
@@ -626,19 +630,19 @@ ${FAVICON_HEAD_SNIPPET}
   <meta property="og:site_name" content="SNSHero.com" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:url" content="${SITE_ORIGIN}/en/" />
-  <meta property="og:title" content="SNSHero : Kadan's Journey — Free 382-Card Browser TCG (+3 Free Packs)" />
-  <meta property="og:description" content="9 Factions, 382 Collectible Cards, 40 Fully Voiced Story Chapters, and Instant Browser Play on Desktop & Mobile." />
-  <meta property="og:image" content="${SITE_ORIGIN}/hs-assets/screenshots/ingame_pack_altar.png" />
+  <meta property="og:title" content="SNSHero : Kadan's Journey — Original Story Free Browser Action RPG" />
+  <meta property="og:description" content="40-Episode Open-World Action RPG, Tower Wave Combat, Elwin Base Village, Expressive Character Art & 10-Track Original OST — Play Free Instantly on Desktop & Mobile." />
+  <meta property="og:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="SNSHero — Free 382-Card Browser Strategy TCG (No Install)" />
-  <meta name="twitter:description" content="Open 3 Free Card Packs immediately! 9 Factions, 382 Cards, 40-Episode Voiced Story Mode & Global Ranked Arena." />
-  <meta name="twitter:image" content="${SITE_ORIGIN}/hs-assets/screenshots/ingame_pack_altar.png" />
+  <meta name="twitter:title" content="SNSHero : Kadan's Journey — Free Browser Action RPG (No Install)" />
+  <meta name="twitter:description" content="Walk the 40-episode original saga as Kadan! Explore the open world, conquer Tower waves, visit Elwin Base Village, and enjoy 10 original OST tracks." />
+  <meta name="twitter:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
-    name: "SNSHero : Kadan's Journey (Heroes of Elwin Village)",
+    name: "SNSHero : Kadan's Journey Action RPG",
     url: `${SITE_ORIGIN}/en/`,
-    genre: ['Collectible Card Game', 'Strategy', 'Browser Game'],
+    genre: ['Action RPG', 'Open World RPG', 'Browser Game'],
     gamePlatform: ['Web Browser', 'Mobile Web', 'Desktop Web'],
     applicationCategory: 'Game',
     operatingSystem: 'Any',
@@ -652,10 +656,10 @@ ${FAVICON_HEAD_SNIPPET}
 <body style="margin:0;background:#090604;color:#f8ebd2;">
   <div id="promo-root">
     <main style="max-width:960px;margin:0 auto;padding:32px 20px;font-family:sans-serif;">
-      <h1>SNSHero : Kadan's Journey — Free 382-Card Browser Strategy Card Game</h1>
-      <p>Play directly in your desktop or mobile browser with zero installation and zero sign-up. New players receive 3 Free Card Packs, 250 Gold, and 160 Arcane Dust immediately, with a 100% guaranteed Legendary card within your first 10 packs.</p>
+      <h1>SNSHero : Kadan's Journey — Original Story Free Browser Action RPG</h1>
+      <p>Play directly in your desktop or mobile browser with zero installation and zero sign-up. Step into Kadan's boots across 40 open-world chapters with mounts, Tower wave battles &amp; free slot ultimates, Elwin Base Village (3D Library, 3D Cinema, 10-Track OST Concert Hall), and 4 core heroes (Kadan, Silia, Ignis, Grimli).</p>
       <nav aria-label="English Quick Links">
-        <a href="/en/game/">Play Game Now</a> · <a href="/en/wiki/tip/">Strategy Guide</a> · <a href="/en/wiki/cards/">382-Card Codex</a> · <a href="/en/book/">40-Episode Web Novel</a> · <a href="/en/webtoon/">Full-Color Voice Webtoon</a> · <a href="/en/sns/">AI 1,000-Match Benchmark (/sns)</a>
+        <a href="/en/game/">Play Action RPG Now</a> · <a href="/en/community/">Community</a> · <a href="/en/book/">40-Episode Web Novel</a> · <a href="/en/webtoon/">Full-Color Webtoon</a>
       </nav>
       <nav aria-label="Languages" style="margin-top:12px;">
         ${showcaseLocaleNavLinks}
@@ -698,17 +702,17 @@ ${FAVICON_HEAD_SNIPPET}
   <meta property="og:url" content="${SITE_ORIGIN}${loc.path}" />
   <meta property="og:title" content="${escHtml(loc.title)}" />
   <meta property="og:description" content="${escHtml(loc.description)}" />
-  <meta property="og:image" content="${SITE_ORIGIN}/hs-assets/screenshots/ingame_pack_altar.png" />
+  <meta property="og:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escHtml(loc.title)}" />
   <meta name="twitter:description" content="${escHtml(loc.description)}" />
-  <meta name="twitter:image" content="${SITE_ORIGIN}/hs-assets/screenshots/ingame_pack_altar.png" />
+  <meta name="twitter:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
-    name: "SNSHero : Kadan's Journey",
+    name: "SNSHero : Kadan's Journey Action RPG",
     url: `${SITE_ORIGIN}${loc.path}`,
-    genre: ['Collectible Card Game', 'Strategy', 'Browser Game'],
+    genre: ['Action RPG', 'Open World RPG', 'Browser Game'],
     gamePlatform: ['Web Browser', 'Mobile Web', 'Desktop Web'],
     applicationCategory: 'Game',
     operatingSystem: 'Any',
@@ -726,7 +730,7 @@ ${FAVICON_HEAD_SNIPPET}
       <p>${escHtml(loc.lead)}</p>
       <p><a href="${loc.gameHref}" style="color:#fcd34d;font-weight:bold;">${escHtml(loc.playCta)}</a></p>
       <nav aria-label="Quick Links">
-        <a href="${loc.guideHref}">Strategy Guide</a> · <a href="${loc.codexHref}">382-Card Codex</a> · <a href="/en/book/">40-Episode Web Novel</a> · <a href="/en/webtoon/">Full-Color Webtoon</a> · <a href="/en/sns/">AI Benchmark</a>
+        <a href="${loc.guideHref}">Community</a> · <a href="/en/book/">40-Episode Web Novel</a> · <a href="/en/webtoon/">Full-Color Webtoon</a>
       </nav>
       <nav aria-label="Languages" style="margin-top:12px;">
         ${showcaseLocaleNavLinks}
@@ -742,8 +746,8 @@ ${FAVICON_HEAD_SNIPPET}
   // Build /en/game from dist/game/index.html
   const gameDistHtml = fs.readFileSync(path.join(distDir, 'game/index.html'), 'utf8');
   const enGameHtml = gameDistHtml
-    .replace(/<title>[\s\S]*?<\/title>/i, "<title>Play SNSHero Free — 382-Card Browser Strategy TCG (+3 Free Packs) | SNSHero.com</title>")
-    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Launch SNSHero directly in your browser! Build 30-card decks across 9 fantasy factions (382 cards), conquer 40 voiced Story Bosses (3 copies = 3x stats), or battle in Ranked Arena." />')
+    .replace(/<title>[\s\S]*?<\/title>/i, "<title>Play SNSHero Free — 40-Episode Original Story Action RPG | SNSHero.com</title>")
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Launch SNSHero: Kadan\'s Journey directly in your browser! Explore a 40-episode open-world Action RPG with mounts, Tower wave battles, Elwin Base Village, 10-track OST, and one-handed AUTO mode." />')
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${SITE_ORIGIN}/en/game/" />`);
   writeHtmlFile(distDir, '/en/game', enGameHtml);
 

@@ -2,6 +2,25 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-09 11:57 KST] [프로모션 홈페이지(/) 정통 액션 RPG 중심 전면 개편 및 한/영 인게임 스크린샷·SEO/OG 전면 갱신]
+- **의도서**: `docs/intent/promo-rpg-relaunch.md`
+- **작업 내용**:
+  1. **`/game` 실제 인게임 한/영 전용 WebP 스크린샷 6종 신규 캡처 (`public/hs-assets/screenshots/rpg_{field,tower,village}_{ko,en}.webp`)**:
+     - Playwright로 `/game.html?lang=ko` 및 `?lang=en`의 `quest-root-viewport`(순수 16:9, 광고 프레임 제외)를 실행해 **필드 플레이**(오픈월드·말 탑승·탈것 HUD), **타워 플레이**(4인 파티 웨이브 전투·무료 슬롯·웹소설 명대사), **엘윈 기지마을**(음악연주장·오락실·선술집·보급소·메일함·랭킹탑·무한의 탑) 한국어·영어 전용 WebP 6종을 분리 캡처·저장.
+  2. **프로모션 홈페이지 전면 개편 (`src/promo/PromoApp.tsx`)**:
+     - 기존 카드 도감(`#cards`), 382장 검색/필터, 무료 1팩 미리 뽑기 모달, 카드게임 6단계 가이드, 보물 교환소/무료 3팩 배너, 카드게임 스크린샷을 전면 제거하고 정통 액션 RPG 공식 홈페이지로 재구성 (메인 번들 `main-*.js` 54.14 kB / gzip 15.72 kB 경량화).
+     - **히어로 & 4대 핵심 강점(`#hero`, `#strengths`)**: 직접 카단이 되어 걷는 40화 오리지널 여정, 아름다운 7등신 캐릭터 디자인, 감각적인 10곡 오리지널 OST, 무설치 즉시 실행(`/game`) 및 원핸드 AUTO 성장 강조.
+     - **3대 핵심 플레이(`#gameplay`)**: 신규 한/영 분리 스크린샷 기반 필드 플레이 · 타워 플레이 · 엘윈 기지마을 인터랙티브 탭 및 3열 카드 구성 (카드게임 `/card`는 엘윈 기지마을 선술집 소개에서 한 줄로만 간단히 언급).
+     - **주역 4인 재편(`#heroes`)**: 기존 9종족 카드 영웅을 RPG 주역 4인(**카단 · 실리아 · 이그니스 · 그림리**) 7등신 원화·스토리·시그니처 필살기 소개로 재편.
+     - **10곡 오리지널 OST 섹션(`#ost`)**: `SNSHERO_OST_ALBUM` 10곡 인라인 미리듣기 플레이어 추가.
+     - **오리지널 세계관(`#world`, `#universe`) 및 테마/광고 셸 유지**: 유튜브 극장판 풀버전·40화 애니·쇼츠, 웹소설(`/book`), 웹툰(`/webtoon`), 기존 다크 판타지 테마 및 `SharedAdSenseShell` 구글 광고 구조 100% 유지.
+  3. **SEO/OG 메타 및 다국어 쇼케이스 전면 갱신 (`index.html`, `scripts/generate-seo-pages.mjs`)**:
+     - `index.html` 및 `generate-seo-pages.mjs`(`/en/`, `/ja/`, `/zh-cn/`, `/zh-tw/`, `/es/`, `/fr/`, `/de/`, `/pt/`, `/ru/`, `/en/game/`)의 타이틀·설명·OG/Twitter 이미지(`rpg_field_ko.webp` / `rpg_field_en.webp`)·JSON-LD 구조화 데이터를 정통 액션 RPG 기준으로 전면 갱신.
+     - `extractAssetTags()`의 상대경로 `./assets/` 매칭 누락 버그를 수정해 `/en/` 등 다국어 쇼케이스 페이지에서도 React 번들과 CSS가 정상 주입되도록 보완.
+- **검증 결과**:
+  - `npm run build`: `vite build && node scripts/post-build.js` 종료 코드 `0` 통과 (210개 다국어 SEO 페이지 생성).
+  - Playwright E2E (`1280×800` 데스크톱 · `390×844` 모바일 × `/?lang=ko`, `/en/?lang=en` 4개 조합 전수 통과): 가로 스크롤 `0px` (`1280/1280`, `390/390`), `pageErrors` `0`건, 주요 CTA 터치 타깃 `52~56px`, 영문 모드 미번역 한글 잔존 `0`건, 3대 플레이 한/영 스크린샷 분리 로드 및 엘윈 선술집 `/card` 한 줄 언급, 4인 영웅 탭, 10곡 OST 섹션 정상 렌더링 확인.
+
 ## [2026-12-09 10:36 KST] [/game 스토리모드(카단의 여정) 복원 및 엘윈 기지마을·선술집 스토리모드 플레이 NPC 추가]
 - **작업 내용**:
   1. **`/game` 메인 허브 및 딥링크 스토리모드 복구 (`src/hearthstone/screens/BoxHubScreen.tsx`, `src/hearthstone/HearthstoneApp.tsx`)**:
