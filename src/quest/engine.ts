@@ -423,7 +423,7 @@ export class BrowserQuestEngine {
     this.assets = assets;
     this.audio = audio;
     this.lang = lang;
-    this.zoom = Math.max(0.38, Math.min(4.5, initialZoom));
+    this.zoom = Math.max(0.07, Math.min(4.5, Number(initialZoom.toFixed(3))));
     this.autoPlay = initialAutoPlay;
     this.onHudUpdate = onHudUpdate;
 
@@ -2177,8 +2177,15 @@ export class BrowserQuestEngine {
   }
 
   public setZoom(nextZoom: number): void {
-    this.zoom = Math.max(0.38, Math.min(4.5, Number(nextZoom.toFixed(2))));
+    this.zoom = Math.max(0.07, Math.min(4.5, Number(nextZoom.toFixed(3))));
     this.emitHud();
+  }
+
+  public getFitWorldZoom(): number {
+    const worldPxW = Math.max(1, this.width * TILE_SIZE);
+    const worldPxH = Math.max(1, this.height * TILE_SIZE);
+    const fit = Math.min((this.viewportW * 0.96) / worldPxW, (this.viewportH * 0.96) / worldPxH);
+    return Math.max(0.07, Math.min(4.5, Number(fit.toFixed(3))));
   }
 
   public confirmReincarnation(): void {
@@ -6139,12 +6146,18 @@ export class BrowserQuestEngine {
       this.worldMode === 'elwin_hub' && this.tutorialFocusTile
         ? this.tutorialFocusTile.y
         : this.player.y / TILE_SIZE + 0.5;
-    const targetCamX = focusX - this.viewportW / (2 * TILE_SIZE * this.zoom);
-    const targetCamY = focusY - this.viewportH / (2 * TILE_SIZE * this.zoom);
-    const maxCamX = Math.max(0, this.width - this.viewportW / (TILE_SIZE * this.zoom));
-    const maxCamY = Math.max(0, this.height - this.viewportH / (TILE_SIZE * this.zoom));
-    const clampedX = Math.max(0, Math.min(maxCamX, targetCamX));
-    const clampedY = Math.max(0, Math.min(maxCamY, targetCamY));
+    const visibleTilesW = this.viewportW / (TILE_SIZE * this.zoom);
+    const visibleTilesH = this.viewportH / (TILE_SIZE * this.zoom);
+    const targetCamX = focusX - visibleTilesW / 2;
+    const targetCamY = focusY - visibleTilesH / 2;
+    const clampedX =
+      visibleTilesW >= this.width
+        ? -(visibleTilesW - this.width) / 2
+        : Math.max(0, Math.min(this.width - visibleTilesW, targetCamX));
+    const clampedY =
+      visibleTilesH >= this.height
+        ? -(visibleTilesH - this.height) / 2
+        : Math.max(0, Math.min(this.height - visibleTilesH, targetCamY));
     const lerp = 1 - Math.exp(-10 * dt);
     this.cameraX += (clampedX - this.cameraX) * lerp;
     this.cameraY += (clampedY - this.cameraY) * lerp;
@@ -6525,16 +6538,16 @@ export class BrowserQuestEngine {
   }
 
   private centerCameraImmediate(): void {
-    const maxCamX = Math.max(0, this.width - this.viewportW / (TILE_SIZE * this.zoom));
-    const maxCamY = Math.max(0, this.height - this.viewportH / (TILE_SIZE * this.zoom));
-    this.cameraX = Math.max(
-      0,
-      Math.min(maxCamX, this.player.x / TILE_SIZE + 0.5 - this.viewportW / (2 * TILE_SIZE * this.zoom)),
-    );
-    this.cameraY = Math.max(
-      0,
-      Math.min(maxCamY, this.player.y / TILE_SIZE + 0.5 - this.viewportH / (2 * TILE_SIZE * this.zoom)),
-    );
+    const visibleTilesW = this.viewportW / (TILE_SIZE * this.zoom);
+    const visibleTilesH = this.viewportH / (TILE_SIZE * this.zoom);
+    this.cameraX =
+      visibleTilesW >= this.width
+        ? -(visibleTilesW - this.width) / 2
+        : Math.max(0, Math.min(this.width - visibleTilesW, this.player.x / TILE_SIZE + 0.5 - visibleTilesW / 2));
+    this.cameraY =
+      visibleTilesH >= this.height
+        ? -(visibleTilesH - this.height) / 2
+        : Math.max(0, Math.min(this.height - visibleTilesH, this.player.y / TILE_SIZE + 0.5 - visibleTilesH / 2));
   }
 
   private updatePlayerMovement(dt: number, now: number): void {
@@ -8484,7 +8497,7 @@ export class BrowserQuestEngine {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
-    ctx.fillStyle = '#0c0e14';
+    ctx.fillStyle = this.worldMode === 'field' ? UNIFIED_OCEAN_COLOR : '#0c0e14';
     ctx.fillRect(0, 0, this.viewportW, this.viewportH);
 
     const tilePx = TILE_SIZE * this.zoom;
@@ -8613,8 +8626,9 @@ export class BrowserQuestEngine {
     // Rendered AFTER region ground filters so every sea across all continents shares the exact same color as the World Map.
     if (waterCells.length > 0) {
       const waveFrames = getOceanWaveTileFrames();
-      const ceilTile = Math.ceil(tilePx);
+      const ceilTile = Math.ceil(tilePx) + (this.zoom < 0.5 ? 0.6 : 0);
       const u = tilePx / 16;
+      const showCoastFoam = this.zoom >= 0.28;
 
       // 1) Solid unified ocean base color across all visible sea tiles
       ctx.fillStyle = UNIFIED_OCEAN_COLOR;
@@ -8629,10 +8643,10 @@ export class BrowserQuestEngine {
         const py = gy * tilePx;
 
         // Shoreline foam where water borders walkable coast
-        const hasNorthCoast = gy > 0 && !this.collisionGrid[cellIdx - this.width];
-        const hasSouthCoast = gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width];
-        const hasWestCoast = gx > 0 && !this.collisionGrid[cellIdx - 1];
-        const hasEastCoast = gx < this.width - 1 && !this.collisionGrid[cellIdx + 1];
+        const hasNorthCoast = showCoastFoam && gy > 0 && !this.collisionGrid[cellIdx - this.width];
+        const hasSouthCoast = showCoastFoam && gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width];
+        const hasWestCoast = showCoastFoam && gx > 0 && !this.collisionGrid[cellIdx - 1];
+        const hasEastCoast = showCoastFoam && gx < this.width - 1 && !this.collisionGrid[cellIdx + 1];
 
         if (hasNorthCoast || hasSouthCoast || hasWestCoast || hasEastCoast) {
           const wave = (sceneTime / 240 + gx * 0.31 + gy * 0.43) % 6;
@@ -8643,7 +8657,7 @@ export class BrowserQuestEngine {
           if (hasSouthCoast) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
           if (hasWestCoast) ctx.fillRect(px + inset, py + 3 * u, u, span);
           if (hasEastCoast) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
-        } else if (waveFrames.length > 0) {
+        } else if (waveFrames.length > 0 && tilePx >= 2.2) {
           // Open ocean: intermittently draw a generated wave tile for a calm rolling-sea effect
           const waveState = getOceanWaveState(gx, gy, sceneTime);
           if (waveState) {

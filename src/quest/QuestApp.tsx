@@ -186,7 +186,7 @@ export const QuestApp: React.FC = () => {
         if (cancelled) return;
         assetsRef.current = assets;
         const initialZoom =
-          typeof savedSettings.zoom === 'number' && savedSettings.zoom >= 0.38 && savedSettings.zoom <= 4.5
+          typeof savedSettings.zoom === 'number' && savedSettings.zoom >= 0.07 && savedSettings.zoom <= 4.5
             ? savedSettings.zoom
             : computeDefaultZoom();
         const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlayRef.current, (snapshot) => {
@@ -274,6 +274,8 @@ export const QuestApp: React.FC = () => {
             setAutoPlay(enabled);
           },
           setZoom: (z: number) => engine.setZoom(z),
+          getZoom: () => engine.getZoom(),
+          getFitWorldZoom: () => engine.getFitWorldZoom(),
           loadStage: (ep: number) => engine.selectAndPlayStage(ep),
           advanceSeamless: (ep: number) => engine.advanceToStageSeamless(ep),
           teleportTo: (x: number, y: number) => engine.teleportTo(x, y),
@@ -801,7 +803,7 @@ export const QuestApp: React.FC = () => {
       onWheel={(e) => {
         if (playfieldDisabled || !engineRef.current) return;
         const cur = engineRef.current.getZoom();
-        const factor = e.deltaY > 0 ? 0.9 : 1.1;
+        const factor = e.deltaY > 0 ? 0.88 : 1.12;
         handleZoomChange(cur * factor);
       }}
     >
