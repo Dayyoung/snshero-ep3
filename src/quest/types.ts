@@ -497,6 +497,7 @@ export interface CharacterActor {
   bossCutoutUrl?: string;
   peerId?: string;
   stageId?: number;
+  worldMode?: WorldMode;
   isAiPlayer?: boolean;
   targetX?: number;
   targetY?: number;
@@ -835,6 +836,7 @@ export interface HudSnapshot {
   weather: WeatherKind;
   gliderWindBoost: boolean;
   gliderRemainingSec?: number;
+  gliderRemainingMs?: number;
   activeMainQuestEpisode: number;
 }
 

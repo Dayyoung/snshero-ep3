@@ -1,10 +1,11 @@
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../lib/supabaseClient';
-import type { ArmorKind, CoopTransportState, Orientation, QuestHeroId, VehicleKind, WeaponKind } from './types';
+import type { ArmorKind, CoopTransportState, Orientation, QuestHeroId, VehicleKind, WeaponKind, WorldMode } from './types';
 
 export interface CoopPeerState {
   peerId: string;
   name: string;
   stageId: number;
+  worldMode?: WorldMode;
   x: number;
   y: number;
   orientation: Orientation;

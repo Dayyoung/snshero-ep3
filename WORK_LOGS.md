@@ -4248,3 +4248,21 @@
 - **오브젝트 그림자 및 지역 필터 경계 깨짐 수정** (`scripts/build-quest-openworld-map.py`, `src/quest/engine.ts`, `src/quest/assets.ts`):
   - 바위(`3×3`), 텐트(`3×3`), 야자수(`4×5`, `1864/1884` 그림자 타일 포함)의 누락된 우측 그림자 열을 보강하고, 타일 렌더링을 `1) 바닥 → 2) 지역 필터 → 3) 오브젝트 오버레이` 3패스로 분리해 텐트·야자수·선인장의 상하 색 분리 현상을 완전 해소함. 탈것 에셋에 `?v=2` 캐시 버스팅 적용.
 - **검증**: `npm run build` 성공 및 Playwright E2E + 스크린샷 육안 검증 완료(6개 햄버거 메뉴, `✕ 내리기` 44px 버튼 및 하차, 바위·텐트·야자수·선인장 무결점 그림자 확인).
+
+### 2026-12-09 (KST) — `/quest` 항구 부둣가 탑승 오류 수정, 패러글라이딩 10초 체력바 게이지·고층 탑승장, 필드 보스 어그로 리쉬, 기지/필드 동시접속 유저 실시간 위치 표시
+- **변경 파일**:
+  - `src/quest/openWorldData.ts`: 8개 항구 부둣가(`veh-ship-*`) 좌표를 실제 육지-바다 경계 도보 가능 해안 타일로 스냅 정렬 (`snshero_world.json` 실측 검증)
+  - `src/quest/types.ts`, `src/quest/coopNetwork.ts`: `CoopPeerState`/`CharacterActor`에 `worldMode` 필드 추가, `HudSnapshot`에 `gliderRemainingMs` 추가
+  - `src/quest/engine.ts`:
+    - 배 탑승 반경 확장(`<= 4`), 나무 잔교(부두 연결 다리) 렌더링, 동심원 바다 탐색(`r = 1..5`) 적용으로 8개 항구 전수 승선 가능화
+    - 패러글라이더 발사대를 고층 절벽 망루(`2.65 * tilePx` 석조 기단 + 목조 기둥/X-브레이싱 + 사다리 + 상단 점프대 + 펄럭이는 윈드삭)로 입체 시각화
+    - 필드 보스 어그로 리쉬 거리 `10`타일 적용 (이탈 시 스폰 지점 복귀) 및 `hud.activeBoss` 노출도 `10`타일 이내로 제한해 도망 시 보스 체력바 자동 숨김
+    - `broadcastSelfState()`에 `worldMode` 동기화 및 기지(`elwin_hub`)/여관/도서관 진입 시 즉시 브로드캐스트, 동일 공간 내 동시접속 유저 실시간 렌더링 + 화면 외곽 방향 레이더 배지(`drawLivePeerEdgeIndicators`) 추가
+  - `src/quest/QuestApp.tsx`: 패러글라이딩 중 10초 잔여 활공 시간을 체력바 형태로 표시하는 `[data-testid="quest-glider-flight-bar"]` 추가 (3초 이하 빨간색 점멸 + "착지 임박! / DROP!" 경고, 한/영 대응)
+- **검증 결과**:
+  - `npm run build` 성공 (경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO + Mobile `390×844` EN, 0 pageerror, 0 overflow-x):
+    - 8/8 항구 부둣가 전수 선박 승선(`canSeeShip: true, boarded: true`)
+    - 패러글라이더 10초 활공 체력바 KO/EN 노출 및 모바일 폭 적합 확인
+    - 2-탭 동시접속 실시간 동기화(필드 `coopCount: 4`, 기지 `elwin_hub` `coopCount: 4`)
+    - 보스 이탈 시 보스 체력바 자동 숨김 확인

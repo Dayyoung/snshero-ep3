@@ -3781,6 +3781,7 @@ export class BrowserQuestEngine {
     this.mp = this.maxMp;
     this.resetTrailAroundPlayer();
     this.centerCameraImmediate();
+    this.broadcastSelfState(true);
     this.showToast(
       this.lang === 'ko'
         ? '엘윈 기지마을에 도착했습니다! 건물이나 NPC를 터치하세요.'
@@ -4038,7 +4039,7 @@ export class BrowserQuestEngine {
           WORLD_VEHICLE_SPOTS.some((s) => s.kind === 'carriage' && manhattan(s.x, s.y, px, py) <= 3)),
       ship:
         this.activeVehicle === 'ship' ||
-        WORLD_VEHICLE_SPOTS.some((s) => s.kind === 'ship' && manhattan(s.x, s.y, px, py) <= 3) ||
+        WORLD_VEHICLE_SPOTS.some((s) => s.kind === 'ship' && manhattan(s.x, s.y, px, py) <= 4) ||
         this.hasAdjacentWaterTile(px, py),
       paraglider:
         this.activeVehicle === 'paraglider' ||
@@ -4135,26 +4136,24 @@ export class BrowserQuestEngine {
     }
 
     if (kind === 'ship') {
-      // Gently align ship onto adjacent water tile if standing right on harbor dock
+      // Gently align ship onto nearest navigable water tile within radius 5 from harbor dock / coastline
       if (!isWaterTile(this.assets.world, this.player.gridX, this.player.gridY)) {
-        for (const [dx, dy] of [
-          [0, 1],
-          [1, 0],
-          [-1, 0],
-          [0, -1],
-          [0, 2],
-          [2, 0],
-          [-2, 0],
-        ]) {
-          const nx = this.player.gridX + dx;
-          const ny = this.player.gridY + dy;
-          if (isWaterTile(this.assets.world, nx, ny)) {
-            this.player.gridX = nx;
-            this.player.gridY = ny;
-            this.player.x = nx * TILE_SIZE;
-            this.player.y = ny * TILE_SIZE;
-            this.resetTrailAroundPlayer();
-            break;
+        let aligned = false;
+        for (let r = 1; r <= 5 && !aligned; r++) {
+          for (let dy = -r; dy <= r && !aligned; dy++) {
+            for (let dx = -r; dx <= r && !aligned; dx++) {
+              if (Math.abs(dx) + Math.abs(dy) !== r) continue;
+              const nx = this.player.gridX + dx;
+              const ny = this.player.gridY + dy;
+              if (isWaterTile(this.assets.world, nx, ny)) {
+                this.player.gridX = nx;
+                this.player.gridY = ny;
+                this.player.x = nx * TILE_SIZE;
+                this.player.y = ny * TILE_SIZE;
+                this.resetTrailAroundPlayer();
+                aligned = true;
+              }
+            }
           }
         }
       }
@@ -5105,6 +5104,7 @@ export class BrowserQuestEngine {
       {
         name: this.player.name,
         stageId: this.currentStageDef.episode,
+        worldMode: this.worldMode,
         x: Number(this.player.x.toFixed(1)),
         y: Number(this.player.y.toFixed(1)),
         orientation: this.player.orientation,
@@ -5146,6 +5146,7 @@ export class BrowserQuestEngine {
         kind: 'peer',
         peerId: state.peerId,
         stageId: state.stageId,
+        worldMode: state.worldMode || 'field',
         name: this.formatRealPlayerName(sanitizedPeerRawName, state.peerId),
         spriteId: state.armor || 'clotharmor',
         artId: peerArtId,
@@ -5185,6 +5186,7 @@ export class BrowserQuestEngine {
     } else {
       actor.name = this.formatRealPlayerName(sanitizedPeerRawName, state.peerId);
       actor.stageId = state.stageId;
+      actor.worldMode = state.worldMode || 'field';
       actor.spriteId = state.armor || actor.spriteId;
       actor.artId = peerArtId;
       actor.weaponId = state.weapon || actor.weaponId;
@@ -5633,8 +5635,13 @@ export class BrowserQuestEngine {
     }
     const targetAlt = this.activeVehicle === 'paraglider' ? 14 : 0;
     this.gliderAltitude += (targetAlt - this.gliderAltitude) * Math.min(1, dt * 8);
-    if (this.activeVehicle === 'paraglider' && this.gliderExpiresAt > 0 && Date.now() >= this.gliderExpiresAt) {
-      this.handleParagliderLand(now, true);
+    if (this.activeVehicle === 'paraglider' && this.gliderExpiresAt > 0) {
+      if (Date.now() >= this.gliderExpiresAt) {
+        this.handleParagliderLand(now, true);
+      } else if (now - this.lastHudEmitAt >= 100) {
+        this.lastHudEmitAt = now;
+        this.emitHud();
+      }
     }
 
     this.items = this.items.filter((it) => it.expiresAt === null || it.expiresAt > now);
@@ -6238,16 +6245,30 @@ export class BrowserQuestEngine {
       }
 
       if (mob.targetId === this.player.id && !this.player.isDead) {
+        const leashDist = mob.isRoamingMob ? 7 : mob.isStageBoss ? 10 : 11;
         if (distPlayer <= 1) {
           mob.path = [];
           this.performAttack(mob, this.player, now);
           continue;
-        } else if (distPlayer <= (mob.isRoamingMob ? 8 : 14)) {
+        } else if (distPlayer <= leashDist) {
           this.stepActorToward(mob, px, py, props.moveSpeedTilesPerSec, dt);
           continue;
         } else {
+          // Player escaped past leash distance -> drop aggro and walk boss/mob back to spawn post
           mob.targetId = null;
           mob.path = [];
+          if (manhattan(mob.gridX, mob.gridY, mob.spawnX, mob.spawnY) > 1) {
+            mob.path = findGridPath(
+              this.width,
+              this.height,
+              (x, y) => !this.isWalkable(x, y),
+              mob.gridX,
+              mob.gridY,
+              mob.spawnX,
+              mob.spawnY,
+              80,
+            );
+          }
         }
       }
 
@@ -7204,6 +7225,7 @@ export class BrowserQuestEngine {
     if (this.worldMode !== 'field') {
       this.renderHubOrTavernScene(ctx, tilePx, now, sceneTime, drawFrame);
       ctx.restore();
+      this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
       ctx.restore();
       return;
     }
@@ -7501,6 +7523,7 @@ export class BrowserQuestEngine {
     type RenderableActor = CharacterActor | CompanionRenderable;
     const visiblePeers: CharacterActor[] = [];
     for (const p of this.peers.values()) {
+      if ((p.worldMode || 'field') !== 'field') continue;
       if (p.gridX >= minX - 2 && p.gridX <= maxX + 2 && p.gridY >= minY - 2 && p.gridY <= maxY + 2) {
         visiblePeers.push(p);
       }
@@ -7566,14 +7589,94 @@ export class BrowserQuestEngine {
           ctx.imageSmoothingEnabled = false;
           const sx = (spot.x - 0.8) * tilePx;
           const sy = (spot.y - 0.9) * tilePx;
-          const sw = (spot.kind === 'ship' || spot.kind === 'carriage' ? 2.8 : 2.3) * tilePx;
-          const sh = sw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
-          ctx.drawImage(vImg, sx, sy, sw, sh);
-          if (spot.kind === 'ship') {
-            const shipImg = this.assets.images.get('veh-ship');
-            if (shipImg) {
-              const bob = Math.sin(sceneTime * 0.003 + spot.x) * (1.2 * this.zoom);
-              ctx.drawImage(shipImg, sx + 0.35 * tilePx, sy + 0.55 * tilePx + bob, 2.5 * tilePx, 2.5 * tilePx);
+          if (spot.kind === 'paraglider') {
+            // Tall Elevated Cliff Watchtower & High Paraglider Launch Platform
+            const towerBaseX = spot.x * tilePx;
+            const towerBaseY = (spot.y + 0.85) * tilePx;
+            const towerH = 2.65 * tilePx;
+            const deckW = 2.6 * tilePx;
+            const deckY = towerBaseY - towerH;
+
+            // Ground shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(towerBaseX + 0.5 * tilePx, towerBaseY + 0.1 * tilePx, deckW * 0.62, 0.42 * tilePx, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Stone cliff footing
+            ctx.fillStyle = '#57534e';
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = Math.max(1.5, 1.5 * this.zoom);
+            ctx.fillRect(towerBaseX - 0.72 * tilePx, towerBaseY - 0.55 * tilePx, 2.44 * tilePx, 0.58 * tilePx);
+            ctx.strokeRect(towerBaseX - 0.72 * tilePx, towerBaseY - 0.55 * tilePx, 2.44 * tilePx, 0.58 * tilePx);
+
+            // Tall timber support stilts & diagonal X-bracing
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(towerBaseX - 0.58 * tilePx, deckY + 0.25 * tilePx, 0.26 * tilePx, towerH - 0.75 * tilePx);
+            ctx.fillRect(towerBaseX + 1.32 * tilePx, deckY + 0.25 * tilePx, 0.26 * tilePx, towerH - 0.75 * tilePx);
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = Math.max(2, 2.2 * this.zoom);
+            ctx.beginPath();
+            ctx.moveTo(towerBaseX - 0.45 * tilePx, towerBaseY - 0.55 * tilePx);
+            ctx.lineTo(towerBaseX + 1.45 * tilePx, deckY + 0.35 * tilePx);
+            ctx.moveTo(towerBaseX + 1.45 * tilePx, towerBaseY - 0.55 * tilePx);
+            ctx.lineTo(towerBaseX - 0.45 * tilePx, deckY + 0.35 * tilePx);
+            ctx.stroke();
+
+            // Climbable wooden ladder up the center
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(towerBaseX + 0.22 * tilePx, deckY + 0.25 * tilePx, 0.1 * tilePx, towerH - 0.75 * tilePx);
+            ctx.fillRect(towerBaseX + 0.68 * tilePx, deckY + 0.25 * tilePx, 0.1 * tilePx, towerH - 0.75 * tilePx);
+            for (let rungY = deckY + 0.55 * tilePx; rungY < towerBaseY - 0.6 * tilePx; rungY += 0.34 * tilePx) {
+              ctx.fillRect(towerBaseX + 0.22 * tilePx, rungY, 0.56 * tilePx, 0.09 * tilePx);
+            }
+
+            // Elevated wooden jump deck & railing
+            ctx.fillStyle = '#92400e';
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = Math.max(1.5, 1.5 * this.zoom);
+            ctx.fillRect(towerBaseX - 0.8 * tilePx, deckY, deckW, 0.36 * tilePx);
+            ctx.strokeRect(towerBaseX - 0.8 * tilePx, deckY, deckW, 0.36 * tilePx);
+
+            // Fluttering sky-gold windsock pole on top of launch deck
+            const wave = Math.sin(sceneTime * 0.008 + spot.x) * (0.16 * tilePx);
+            ctx.fillStyle = '#e7e5e4';
+            ctx.fillRect(towerBaseX + 1.52 * tilePx, deckY - 1.15 * tilePx, 0.1 * tilePx, 1.15 * tilePx);
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(towerBaseX + 1.62 * tilePx, deckY - 1.12 * tilePx);
+            ctx.lineTo(towerBaseX + 2.38 * tilePx, deckY - 0.96 * tilePx + wave);
+            ctx.lineTo(towerBaseX + 2.32 * tilePx, deckY - 0.72 * tilePx + wave);
+            ctx.lineTo(towerBaseX + 1.62 * tilePx, deckY - 0.82 * tilePx);
+            ctx.closePath();
+            ctx.fill();
+
+            // Elevated launch pad sprite perched on the high deck
+            const sw = 2.4 * tilePx;
+            const sh = sw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+            ctx.drawImage(vImg, towerBaseX - 0.7 * tilePx, deckY - sh * 0.72, sw, sh);
+          } else {
+            // Wooden gangplank connecting harbor dock firmly onto coastal land
+            if (spot.kind === 'ship') {
+              ctx.fillStyle = '#78350f';
+              ctx.strokeStyle = '#291509';
+              ctx.lineWidth = Math.max(1.5, 1.4 * this.zoom);
+              ctx.fillRect((spot.x - 0.35) * tilePx, (spot.y - 0.4) * tilePx, 1.7 * tilePx, 2.5 * tilePx);
+              ctx.strokeRect((spot.x - 0.35) * tilePx, (spot.y - 0.4) * tilePx, 1.7 * tilePx, 2.5 * tilePx);
+              for (let py = 0; py < 5; py++) {
+                ctx.fillStyle = py % 2 === 0 ? '#92400e' : '#b45309';
+                ctx.fillRect((spot.x - 0.25) * tilePx, (spot.y - 0.25 + py * 0.46) * tilePx, 1.5 * tilePx, 0.32 * tilePx);
+              }
+            }
+            const sw = (spot.kind === 'ship' || spot.kind === 'carriage' ? 2.8 : 2.3) * tilePx;
+            const sh = sw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+            ctx.drawImage(vImg, sx, sy, sw, sh);
+            if (spot.kind === 'ship') {
+              const shipImg = this.assets.images.get('veh-ship');
+              if (shipImg) {
+                const bob = Math.sin(sceneTime * 0.003 + spot.x) * (1.2 * this.zoom);
+                ctx.drawImage(shipImg, sx + 0.35 * tilePx, sy + 0.75 * tilePx + bob, 2.5 * tilePx, 2.5 * tilePx);
+              }
             }
           }
           ctx.restore();
@@ -8130,7 +8233,75 @@ export class BrowserQuestEngine {
       ctx.restore();
     }
 
+    // Real-time off-screen online peer directional radar indicators (Field Mode)
+    this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
+
     ctx.restore();
+  }
+
+  private drawLivePeerEdgeIndicators(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    camPxX: number,
+    camPxY: number,
+    now: number,
+  ): void {
+    if (!this.started || this.peers.size === 0) return;
+    const padX = 56;
+    const padTop = 98;
+    const padBottom = 84;
+    const cx = this.viewportW * 0.5;
+    const cy = this.viewportH * 0.5;
+    const pulse = 0.72 + 0.28 * Math.sin(now * 0.008);
+
+    for (const peer of this.peers.values()) {
+      const peerMode = peer.worldMode || 'field';
+      if (peerMode !== this.worldMode) continue;
+      const sx = (peer.x / TILE_SIZE + 0.5) * tilePx - camPxX;
+      const sy = (peer.y / TILE_SIZE + 0.5) * tilePx - camPxY;
+      const onScreen =
+        sx >= 24 && sx <= this.viewportW - 24 && sy >= 64 && sy <= this.viewportH - 44;
+      if (onScreen) continue;
+
+      const ang = Math.atan2(sy - cy, sx - cx);
+      const ex = Math.max(padX, Math.min(this.viewportW - padX, sx));
+      const ey = Math.max(padTop, Math.min(this.viewportH - padBottom, sy));
+      const distTiles = Math.max(1, Math.round(manhattan(peer.gridX, peer.gridY, this.player.gridX, this.player.gridY)));
+      const shortName = peer.name.length > 10 ? `${peer.name.slice(0, 9)}…` : peer.name;
+      const label = `● ${shortName} ${distTiles}m`;
+
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.font = '800 10px ui-monospace, monospace';
+      const tw = ctx.measureText(label).width;
+      const pillW = tw + 16;
+      const pillH = 20;
+
+      // Directional pointer triangle
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(pillW * 0.5 + 8, 0);
+      ctx.lineTo(pillW * 0.5 - 1, -5);
+      ctx.lineTo(pillW * 0.5 - 1, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Dark pill badge with pulsing cyan border
+      ctx.fillStyle = 'rgba(10, 18, 28, 0.9)';
+      ctx.strokeStyle = `rgba(56, 189, 248, ${pulse.toFixed(2)})`;
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-pillW * 0.5, -pillH * 0.5, pillW, pillH);
+      ctx.strokeRect(-pillW * 0.5, -pillH * 0.5, pillW, pillH);
+
+      ctx.fillStyle = '#7dd3fc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, 0, 0.5);
+      ctx.restore();
+    }
   }
 
   private pushFloatingText(x: number, y: number, text: string, color: string, now: number): void {
@@ -9167,6 +9338,20 @@ export class BrowserQuestEngine {
       }
     }
 
+    // Queue real-time online peers currently inside this same Base Village / Tavern / Library!
+    for (const peer of this.peers.values()) {
+      if ((peer.worldMode || 'field') !== this.worldMode) continue;
+      queueActor({
+        x: peer.x,
+        y: peer.y,
+        artKey: peer.artId ?? peer.spriteId,
+        name: `● ${peer.name}`,
+        color: '#38bdf8',
+        orientation: peer.orientation,
+        animState: peer.animState,
+      });
+    }
+
     // Queue Player & render complete Y-sorted 3D scene
     queueActor({
       x: this.player.x,
@@ -9404,14 +9589,16 @@ export class BrowserQuestEngine {
       mobsTotal: this.currentWaveTotalMobs,
       storyNpcTalked: this.storyNpcTalked,
       storyNpcName: this.lang === 'ko' ? stage.npc.nameKo : stage.npc.nameEn,
-      activeBoss: aliveBoss
-        ? {
-            name: aliveBoss.name,
-            hp: aliveBoss.hp,
-            maxHp: aliveBoss.maxHp,
-            cutoutUrl: aliveBoss.bossCutoutUrl,
-          }
-        : null,
+      activeBoss:
+        aliveBoss &&
+        manhattan(aliveBoss.gridX, aliveBoss.gridY, this.player.gridX, this.player.gridY) <= 10
+          ? {
+              name: aliveBoss.name,
+              hp: aliveBoss.hp,
+              maxHp: aliveBoss.maxHp,
+              cutoutUrl: aliveBoss.bossCutoutUrl,
+            }
+          : null,
       bossCutin: this.bossCutin,
       stageClearBanner: this.stageClearBanner,
       collectedRelics: [...this.save.collectedRelics],
@@ -9494,6 +9681,10 @@ export class BrowserQuestEngine {
       gliderRemainingSec:
         this.activeVehicle === 'paraglider' && this.gliderExpiresAt > 0
           ? Math.max(0, Math.ceil((this.gliderExpiresAt - Date.now()) / 1000))
+          : 0,
+      gliderRemainingMs:
+        this.activeVehicle === 'paraglider' && this.gliderExpiresAt > 0
+          ? Math.max(0, this.gliderExpiresAt - Date.now())
           : 0,
       activeMainQuestEpisode: this.save.highestUnlockedStage,
     };

@@ -1230,6 +1230,51 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
+            {/* Paraglider 10-Second Flight Gauge (HP-Bar Style so player sees exact drop moment!) */}
+            {hud.worldMode === 'field' && hud.activeVehicle === 'paraglider' && (
+              <div
+                data-testid="quest-glider-flight-bar"
+                className="bq-stone-hud mx-auto flex w-full max-w-sm items-center gap-2 border border-sky-400/70 bg-[#0c1420]/95 px-2.5 py-1.5 shadow-xl"
+              >
+                <span
+                  className={`shrink-0 rounded-sm px-1.5 py-0.5 text-[9px] font-black text-white ${
+                    (hud.gliderRemainingMs ?? 10000) <= 3000
+                      ? 'animate-pulse bg-rose-600'
+                      : 'bg-sky-600'
+                  }`}
+                >
+                  {(hud.gliderRemainingMs ?? 10000) <= 3000
+                    ? lang === 'ko'
+                      ? '착지 임박!'
+                      : 'DROP!'
+                    : lang === 'ko'
+                      ? '활공'
+                      : 'GLIDE'}
+                </span>
+                <div className="h-3 flex-1 overflow-hidden border border-white/20 bg-slate-950/90">
+                  <div
+                    data-testid="quest-glider-flight-fill"
+                    className={`h-full transition-all duration-100 ${
+                      (hud.gliderRemainingMs ?? 10000) <= 3000
+                        ? 'bg-rose-500'
+                        : (hud.gliderRemainingMs ?? 10000) <= 5500
+                          ? 'bg-amber-400'
+                          : 'bg-sky-400'
+                    }`}
+                    style={{
+                      width: `${Math.max(
+                        0,
+                        Math.min(100, ((hud.gliderRemainingMs ?? 0) / 10000) * 100),
+                      )}%`,
+                    }}
+                  />
+                </div>
+                <span className="shrink-0 font-mono text-[11px] font-black text-sky-100 tabular-nums">
+                  {((hud.gliderRemainingMs ?? 0) / 1000).toFixed(1)}s
+                </span>
+              </div>
+            )}
+
             {hud.toastMessage && (
               <div className="bq-parchment-sheet pointer-events-none mx-auto max-w-xs rounded-sm px-3 py-1.5 text-center text-xs font-bold text-[#231f1a]">
                 {hud.toastMessage}
