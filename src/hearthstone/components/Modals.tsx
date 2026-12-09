@@ -6,6 +6,7 @@ import {
   Copy,
   Database,
   Download,
+  Edit3,
   Flag,
   Globe,
   Home,
@@ -33,8 +34,10 @@ import {
   getOrCreateRecoveryCode,
   getSupabaseCircuitStatus,
   restoreGameSaveByRecoveryCode,
+  scheduleGameSaveSync,
   syncGameSaveAndRankingImmediate,
 } from '../services/supabaseGameSync';
+import { snsheroLiveNetwork } from '../services/snsheroLiveNetwork';
 import type { GlobalRankingEntry } from '../../community/communityService';
 import { AudioSettings, hsAudio } from '../audio';
 import { getModeRewardGuide, getGoldPackBundleLabel, RewardedAdQuotaStatus } from '../storage';
@@ -2765,12 +2768,48 @@ export const GameOptionsModal: React.FC<{
   const [cloudRecoveryInput, setCloudRecoveryInput] = useState<string>('');
   const [cloudSyncBusy, setCloudSyncBusy] = useState<boolean>(false);
   const [recoveryCode] = useState<string>(() => getOrCreateRecoveryCode());
+  const [currentNickname, setCurrentNickname] = useState<string>(
+    () => snsheroLiveNetwork.getSnapshot().nickname,
+  );
+  const [nicknameDraft, setNicknameDraft] = useState<string>(
+    () => snsheroLiveNetwork.getSnapshot().nickname,
+  );
   const [btSyncTaps, setBtSyncTaps] = useState<number[]>([]);
   const vibSupport = useMemo(() => hsAudio.getVibrationSupportInfo(), []);
 
   useEffect(() => {
     return subscribePwaFullscreen(() => setPwaTick((n) => n + 1));
   }, []);
+
+  useEffect(() => {
+    return snsheroLiveNetwork.subscribe((snap) => {
+      setCurrentNickname(snap.nickname);
+    });
+  }, []);
+
+  const handleSaveNickname = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleaned = nicknameDraft.trim().slice(0, 18);
+    if (!cleaned) {
+      setDataNotice(
+        tr('닉네임을 1자 이상 입력해 주세요.', 'Please enter a nickname (1-18 characters).'),
+      );
+      return;
+    }
+    const updated = snsheroLiveNetwork.updateNickname(cleaned);
+    if (updated) {
+      setCurrentNickname(updated);
+      setNicknameDraft(updated);
+      scheduleGameSaveSync();
+      hsAudio.playSfx('ui_click', 0.85);
+      setDataNotice(
+        tr(
+          `플레이어 닉네임이 "${updated}"(으)로 변경되었습니다.`,
+          `Player nickname updated to "${updated}".`,
+        ),
+      );
+    }
+  };
 
   const standaloneApp = isStandalonePwa();
   const fullscreenOn = isBrowserFullscreen() || standaloneApp;
@@ -2993,6 +3032,49 @@ export const GameOptionsModal: React.FC<{
               </div>
             </button>
           </div>
+
+          {/* Player Nickname Quick Editor (Always visible in Game Menu) */}
+          <form
+            onSubmit={handleSaveNickname}
+            data-testid="options-nickname-section"
+            className="hs-ocarina-dialog rounded-2xl p-3 sm:p-3.5"
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <label
+                htmlFor="hs-options-nickname-input"
+                className="flex items-center gap-1.5 text-xs font-extrabold text-amber-100"
+              >
+                <Edit3 className="h-3.5 w-3.5 text-amber-300" strokeWidth={2} />
+                <span>{tr('플레이어 닉네임', 'Player Nickname')}</span>
+              </label>
+              <span
+                data-testid="options-current-nickname"
+                className="max-w-[140px] truncate rounded-full border border-amber-400/40 bg-black/45 px-2.5 py-0.5 text-[11px] font-extrabold text-yellow-300"
+              >
+                {currentNickname}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                id="hs-options-nickname-input"
+                data-testid="options-nickname-input"
+                type="text"
+                value={nicknameDraft}
+                onChange={(e) => setNicknameDraft(e.target.value)}
+                maxLength={18}
+                placeholder={tr('닉네임 입력 (기본: 카단)', 'Enter nickname (Default: Kadan)')}
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-amber-400/45 bg-stone-950/90 px-3 text-[15px] font-bold text-amber-50 placeholder:text-stone-500 focus:border-amber-300 focus:outline-none sm:text-sm"
+              />
+              <button
+                type="submit"
+                data-testid="options-nickname-save-btn"
+                disabled={!nicknameDraft.trim() || nicknameDraft.trim() === currentNickname}
+                className="hs-gold-btn min-h-[44px] shrink-0 rounded-xl px-4 text-xs font-extrabold text-stone-950 shadow transition disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {tr('변경', 'Save')}
+              </button>
+            </div>
+          </form>
 
           {/* Tier 2: 3 Category Switcher Tabs (Brass & Sapphire Sanctuary Tabs) */}
           <div
@@ -3513,8 +3595,8 @@ export const GameOptionsModal: React.FC<{
                       if (res.ok) {
                         setDataNotice(
                           tr(
-                            `복원 완료! (${res.nickname || 'Hero'} · ${res.gold ?? 0}G) 새로고침 시 반영됩니다.`,
-                            `Restored! (${res.nickname || 'Hero'} · ${res.gold ?? 0}G) Reloading...`,
+                            `복원 완료! (${res.nickname || '카단'} · ${res.gold ?? 0}G) 새로고침 시 반영됩니다.`,
+                            `Restored! (${res.nickname || 'Kadan'} · ${res.gold ?? 0}G) Reloading...`,
                           ),
                         );
                         setTimeout(() => window.location.reload(), 900);

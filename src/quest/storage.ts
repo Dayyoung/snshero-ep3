@@ -4,7 +4,28 @@ import { getEquipIconUrlByBaseId } from './rpgData';
 export const QUEST_SAVE_KEY = 'quest_story_save_v2';
 export const QUEST_SETTINGS_KEY = 'quest_story_settings_v2';
 
-export function createDefaultSave(playerName = 'Kadan'): QuestSaveData {
+export function getDefaultQuestPlayerName(): string {
+  if (typeof window === 'undefined') return '카단';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const qLang = (params.get('lang') || '').toLowerCase();
+    if (qLang === 'ko') return '카단';
+    if (qLang && qLang !== 'ko') return 'Kadan';
+    const storedLang = (
+      window.localStorage.getItem('hero_language') ||
+      window.localStorage.getItem('snshero_lang') ||
+      ''
+    ).toLowerCase();
+    if (storedLang === 'ko') return '카단';
+    if (storedLang && storedLang !== 'ko') return 'Kadan';
+    const navLang = (navigator.language || '').toLowerCase();
+    return navLang.startsWith('ko') ? '카단' : 'Kadan';
+  } catch {
+    return '카단';
+  }
+}
+
+export function createDefaultSave(playerName = getDefaultQuestPlayerName()): QuestSaveData {
   return {
     version: 2,
     playerName,
@@ -71,7 +92,9 @@ export function loadQuestSave(): QuestSaveData | null {
     const parsed = JSON.parse(raw) as Partial<QuestSaveData>;
     if (!parsed || typeof parsed !== 'object') return null;
     const base = createDefaultSave(
-      typeof parsed.playerName === 'string' && parsed.playerName.trim() ? parsed.playerName : 'Kadan',
+      typeof parsed.playerName === 'string' && parsed.playerName.trim()
+        ? parsed.playerName
+        : getDefaultQuestPlayerName(),
     );
     return {
       ...base,

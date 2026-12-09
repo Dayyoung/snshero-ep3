@@ -12,6 +12,7 @@ import {
   Mail,
   Menu,
   Package,
+  Pencil,
   RotateCcw,
   Skull,
   Sparkles,
@@ -117,6 +118,7 @@ export const QuestApp: React.FC = () => {
   const autoTutVillageFiredRef = useRef(false);
   const [ostPreviewing, setOstPreviewing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [nicknameDraft, setNicknameDraft] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
   const [tavernNpcConfirm, setTavernNpcConfirm] = useState<TavernNpcDef | null>(null);
@@ -646,6 +648,23 @@ export const QuestApp: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (menuOpen) {
+      setNicknameDraft(hud?.playerName || heroName || (lang === 'ko' ? '카단' : 'Kadan'));
+    }
+  }, [menuOpen, hud?.playerName, heroName, lang]);
+
+  const handleSaveMenuNickname = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = nicknameDraft.trim().slice(0, 16);
+    if (!cleaned) return;
+    const updated = engineRef.current?.setPlayerName(cleaned);
+    if (updated) {
+      setHeroName(updated);
+      setNicknameDraft(updated);
+    }
+  };
+
   const toggleLanguage = () => {
     setLang((prev) => (prev === 'ko' ? 'en' : 'ko'));
   };
@@ -1139,12 +1158,54 @@ export const QuestApp: React.FC = () => {
               <span className="mt-0.5 leading-none tracking-wider">AUTO</span>
             </button>
 
-            {/* Right Hamburger Drawer — Minimalist: 인벤토리 / 전체 지도 / 성물 도감 / 소리 / 언어 / 정보 */}
+            {/* Right Hamburger Drawer — Minimalist: 닉네임 / 인벤토리 / 전체 지도 / 성물 도감 / 소리 / 언어 / 정보 */}
             {menuOpen && (
               <div
                 data-testid="quest-hamburger-drawer"
-                className="pointer-events-auto ml-auto mt-1 flex w-56 flex-col gap-1 border border-amber-400/50 bg-[#17130f]/95 p-2 font-mono shadow-2xl"
+                className="pointer-events-auto ml-auto mt-1 flex w-64 max-w-[calc(100vw-24px)] flex-col gap-1 border border-amber-400/50 bg-[#17130f]/95 p-2 font-mono shadow-2xl"
               >
+                {/* Player Nickname Quick Editor */}
+                <form
+                  onSubmit={handleSaveMenuNickname}
+                  data-testid="quest-menu-nickname-section"
+                  className="mb-0.5 border border-amber-500/40 bg-[#201a14] p-2"
+                >
+                  <div className="mb-1.5 flex items-center justify-between gap-1.5">
+                    <label
+                      htmlFor="quest-menu-nickname-input"
+                      className="flex items-center gap-1 text-[11px] font-extrabold text-amber-200"
+                    >
+                      <Pencil className="h-3 w-3 text-amber-300" />
+                      <span>{lang === 'ko' ? '닉네임' : 'Nickname'}</span>
+                    </label>
+                    <span
+                      data-testid="quest-menu-nickname-current"
+                      className="max-w-[110px] truncate border border-amber-400/35 bg-black/50 px-1.5 py-0.5 text-[10px] font-bold text-yellow-300"
+                    >
+                      {hud.playerName}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <input
+                      id="quest-menu-nickname-input"
+                      data-testid="quest-menu-nickname-input"
+                      type="text"
+                      value={nicknameDraft}
+                      onChange={(e) => setNicknameDraft(e.target.value)}
+                      maxLength={16}
+                      placeholder={lang === 'ko' ? '카단' : 'Kadan'}
+                      className="min-h-[44px] min-w-0 flex-1 border border-stone-600 bg-stone-950 px-2 text-xs font-bold text-amber-50 placeholder:text-stone-500 focus:border-amber-400 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      data-testid="quest-menu-nickname-save-btn"
+                      disabled={!nicknameDraft.trim() || nicknameDraft.trim() === hud.playerName}
+                      className="min-h-[44px] shrink-0 border border-amber-400/70 bg-amber-600 px-2.5 text-xs font-black text-stone-950 hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      {lang === 'ko' ? '변경' : 'Save'}
+                    </button>
+                  </div>
+                </form>
                 <button
                   type="button"
                   data-testid="menu-inventory-btn"

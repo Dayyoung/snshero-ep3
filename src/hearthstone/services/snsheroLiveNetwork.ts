@@ -310,6 +310,7 @@ export const PRESET_GUILDS: GuildInfo[] = [
 
 const STORAGE_KEYS = {
   NICKNAME: 'hero_hs_live_nickname',
+  NICKNAME_CUSTOM: 'hero_hs_live_nickname_custom',
   BASE_PEER_ID: 'hero_hs_live_peer_id',
   SESSION_PEER_ID: 'hero_hs_session_peer_id',
   GUILD: 'hero_hs_guild_state',
@@ -375,11 +376,19 @@ function resolveSessionPeerId(): string {
   }
 }
 
+const LEGACY_AUTO_NICKNAME_RE = /^(모험가|Hero)#[A-Z0-9]{4}$/i;
+
+export function getDefaultPlayerNickname(): string {
+  return isKoreanLanguage() ? '카단' : 'Kadan';
+}
+
 function loadOrCreateNickname(peerId: string): string {
-  if (typeof window === 'undefined') return 'Adventurer';
+  const defaultName = getDefaultPlayerNickname();
+  if (typeof window === 'undefined') return defaultName;
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.NICKNAME);
-    if (saved && saved.trim()) {
+    const isCustom = localStorage.getItem(STORAGE_KEYS.NICKNAME_CUSTOM) === '1';
+    if (saved && saved.trim() && (isCustom || !LEGACY_AUTO_NICKNAME_RE.test(saved.trim()))) {
       const baseId = localStorage.getItem(STORAGE_KEYS.BASE_PEER_ID);
       if (baseId && peerId !== baseId) {
         const suffix = peerId.slice(-3).toUpperCase();
@@ -387,12 +396,10 @@ function loadOrCreateNickname(peerId: string): string {
       }
       return saved.trim();
     }
-    const code = peerId.replace(/^u_/, '').slice(0, 4).toUpperCase();
-    const generated = isKoreanLanguage() ? `모험가#${code}` : `Hero#${code}`;
-    localStorage.setItem(STORAGE_KEYS.NICKNAME, generated);
-    return generated;
+    localStorage.setItem(STORAGE_KEYS.NICKNAME, defaultName);
+    return defaultName;
   } catch {
-    return 'Hero';
+    return defaultName;
   }
 }
 
@@ -1444,17 +1451,19 @@ class SnsheroLiveNetworkService {
     this.broadcastPresence(false);
   }
 
-  updateNickname(newName: string) {
+  updateNickname(newName: string): string | null {
     this.init();
     const cleaned = newName.trim().slice(0, 18);
-    if (!cleaned) return;
+    if (!cleaned) return null;
     this.nickname = cleaned;
     try {
       localStorage.setItem(STORAGE_KEYS.NICKNAME, cleaned);
+      localStorage.setItem(STORAGE_KEYS.NICKNAME_CUSTOM, '1');
     } catch {
       // ignore
     }
     this.broadcastPresence(false);
+    return cleaned;
   }
 
   // ==================== CHAT ====================

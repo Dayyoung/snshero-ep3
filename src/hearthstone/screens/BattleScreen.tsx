@@ -1042,6 +1042,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             ? nonStoryPresetCards.slice(0, 30)
             : playerDeck.cards;
       const eqPrest = getEquippedPrestigeSummary(hsStorage.getProfile(), curKo);
+      const playerNick =
+        snsheroLiveNetwork.getSnapshot().nickname || (curKo ? '카단' : 'Kadan');
       const isBogartRandom = mode === 'BOGART_GAMBLE';
       const oppDisplayName = resolvedChallenger
         ? resolvedChallenger.nickname
@@ -1052,8 +1054,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         return createBattleMatch({
           mode,
           playerName: curKo
-            ? `${eqPrest.badgeIcon} 모험가 · 〈${eqPrest.titleText}〉`
-            : `${eqPrest.badgeIcon} Adventurer · <${eqPrest.titleText}>`,
+            ? `${eqPrest.badgeIcon} ${playerNick} · 〈${eqPrest.titleText}〉`
+            : `${eqPrest.badgeIcon} ${playerNick} · <${eqPrest.titleText}>`,
           playerClass: playerRandom.heroClass,
           playerDeck: playerRandom.cards,
           opponentName: oppDisplayName,
@@ -1066,8 +1068,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       return createBattleMatch({
         mode,
         playerName: curKo
-          ? `${eqPrest.badgeIcon} 모험가 · 〈${eqPrest.titleText}〉`
-          : `${eqPrest.badgeIcon} Adventurer · <${eqPrest.titleText}>`,
+          ? `${eqPrest.badgeIcon} ${playerNick} · 〈${eqPrest.titleText}〉`
+          : `${eqPrest.badgeIcon} ${playerNick} · <${eqPrest.titleText}>`,
         playerClass: playerDeck.heroClass,
         playerDeck: finalCards,
         opponentName: oppDisplayName,

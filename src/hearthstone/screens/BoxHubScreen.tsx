@@ -26,6 +26,7 @@ import {
   toggleBrowserFullscreen,
 } from '../pwaFullscreen';
 import { computeOverallStanding, getEquippedPrestigeSummary, hsStorage } from '../storage';
+import { snsheroLiveNetwork } from '../services/snsheroLiveNetwork';
 import { GameMode, PlayerProfile } from '../types';
 
 export interface BoxHubScreenProps {
@@ -56,6 +57,9 @@ export const BoxHubScreen: React.FC<BoxHubScreenProps> = ({
   const [quickRulesOpen, setQuickRulesOpen] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [inAppDismissed, setInAppDismissed] = useState(false);
+  const [playerNickname, setPlayerNickname] = useState<string>(
+    () => snsheroLiveNetwork.getSnapshot().nickname,
+  );
   const [, setPwaTick] = useState(0);
   const unlockInfo = hsStorage.getHubUnlockStage(profile);
   const isFirstVisitGuide = false;
@@ -78,6 +82,7 @@ export const BoxHubScreen: React.FC<BoxHubScreenProps> = ({
     }
     hsAudio.playBgm('tavern_hub');
     const unsub = subscribePwaFullscreen(() => setPwaTick((n) => n + 1));
+    const unsubNet = snsheroLiveNetwork.subscribe((snap) => setPlayerNickname(snap.nickname));
     const onSettingsChanged = () => setPwaTick((n) => n + 1);
     window.addEventListener('snshero:settings-changed', onSettingsChanged);
     if (!hubBoxOpenedInSession) {
@@ -87,6 +92,7 @@ export const BoxHubScreen: React.FC<BoxHubScreenProps> = ({
       const tDoors = window.setTimeout(() => setDoorsOpening(false), 880);
       return () => {
         unsub();
+        unsubNet();
         window.removeEventListener('snshero:settings-changed', onSettingsChanged);
         window.clearTimeout(tTray);
         window.clearTimeout(tDoors);
@@ -94,6 +100,7 @@ export const BoxHubScreen: React.FC<BoxHubScreenProps> = ({
     }
     return () => {
       unsub();
+      unsubNet();
       window.removeEventListener('snshero:settings-changed', onSettingsChanged);
     };
   }, []);
@@ -187,6 +194,9 @@ export const BoxHubScreen: React.FC<BoxHubScreenProps> = ({
             className="hs-ocarina-dialog hs-mario-spring hidden min-h-[38px] items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold text-amber-100 md:inline-flex"
           >
             <span>{equippedPrestige.badgeIcon}</span>
+            <span data-testid="hub-player-nickname" className="max-w-[96px] truncate text-white">
+              {playerNickname}
+            </span>
             <span className="text-yellow-300">〈{equippedPrestige.titleText}〉</span>
             <span className="text-sky-300/80">· {timeTheme.icon} {lang === 'ko' ? timeTheme.labelKo : timeTheme.labelEn}</span>
           </button>

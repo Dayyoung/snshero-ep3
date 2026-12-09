@@ -4353,3 +4353,13 @@
     - 동/은/금 상자 3종 카드 + 결제 버튼 정상 노출
     - 황금 상자 개봉 시 8개 장비(전설·신화 포함) 연출 및 인벤토리 즉시 영구 지급(`0 → 8`) 확인
     - 대장간·상점·인벤토리 `QuestItemArt` SVG 렌더링 및 모바일 EN 영문 정상 표시 확인
+
+## 2026-12-09 13:35 (KST) — `/game` 플레이어 기본 이름 `카단` 설정 및 햄버거 메뉴 닉네임 수정 기능 구현
+- **변경 파일**:
+  - `src/quest/storage.ts`: `getDefaultQuestPlayerName()` 추가, 기본 플레이어 이름 한국어 `'카단'` / 영어 `'Kadan'` 설정.
+  - `src/quest/engine.ts`: `getPlayerDisplayNameForStage`에서 1~3화 고정 이름 덮어쓰기 제거 및 기본/커스텀 닉네임 일관 적용, `setPlayerName()` 추가(로컬스토리지 저장·HUD·멀티플레이어 동기화·토스트 알림).
+  - `src/quest/QuestApp.tsx`: 우상단 햄버거 메뉴(`quest-hamburger-drawer`) 최상단에 플레이어 닉네임 표시 및 즉시 수정 UI 추가(최소 44px 터치 타깃, 한·영 대응).
+  - `src/hearthstone/services/snsheroLiveNetwork.ts`, `src/hearthstone/services/supabaseGameSync.ts`, `src/hearthstone/components/Modals.tsx`, `src/hearthstone/screens/BoxHubScreen.tsx`, `src/hearthstone/screens/BattleScreen.tsx`: 카드 배틀 게임 메뉴(`GameOptionsModal`)에도 기본 닉네임 `'카단'`/`'Kadan'` 적용 및 닉네임 수정 UI·로비/전투 연동 반영.
+- **검증**:
+  - `npm run build` 성공 (`✓ built in 18.66s`).
+  - Playwright E2E 검증 통과: 한국어 데스크톱(`1280×800`) 기본 `'카단'` 확인·수정·새로고침 유지, 영어 모바일(`390×844`) 기본 `'Kadan'` 확인·미번역 한글 없음·터치 타깃 `44px` 및 레이아웃 넘침 없음 확인.

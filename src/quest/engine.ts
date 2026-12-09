@@ -1205,16 +1205,28 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
-  private getPlayerDisplayNameForStage(episode: number): string {
-    if (episode === 1) return this.lang === 'ko' ? '알렉산다르' : 'Aleksandar';
-    if (episode === 2) return this.lang === 'ko' ? '헤르쿨' : 'Hercul';
-    if (episode === 3) return this.lang === 'ko' ? '가웨인' : 'Gawain';
-    const heroId = this.save.selectedHero || 'kadan';
-    if (heroId !== 'kadan') {
-      const heroDef = getQuestHeroDef(heroId);
-      return this.lang === 'ko' ? heroDef.nameKo : heroDef.nameEn;
+  private getPlayerDisplayNameForStage(_episode: number): string {
+    const saved = (this.save.playerName || '').trim();
+    if (!saved || saved === 'Kadan' || saved === '카단') {
+      return this.lang === 'ko' ? '카단' : 'Kadan';
     }
-    return this.save.playerName || (this.lang === 'ko' ? '카단' : 'Kadan');
+    return saved;
+  }
+
+  public setPlayerName(newName: string): string | null {
+    const cleanName = newName.trim().slice(0, 16);
+    if (!cleanName) return null;
+    this.save.playerName = cleanName;
+    this.player.name = this.getPlayerDisplayNameForStage(this.currentStageDef.episode);
+    this.persistSave(true);
+    this.broadcastSelfState(true);
+    this.emitHud();
+    this.showToast(
+      this.lang === 'ko'
+        ? `닉네임이 "${this.player.name}"(으)로 변경되었습니다.`
+        : `Nickname updated to "${this.player.name}".`,
+    );
+    return this.player.name;
   }
 
   public loadStage(episode: number, persist = true, teleportPlayer = true): void {
@@ -1509,9 +1521,6 @@ export class BrowserQuestEngine {
     if (playerName && playerName.trim().length > 0) {
       const cleanName = playerName.trim().slice(0, 16);
       this.save.playerName = cleanName;
-      if (this.currentStageDef.episode >= 4) {
-        this.player.name = cleanName;
-      }
     }
     this.player.name = this.getPlayerDisplayNameForStage(this.currentStageDef.episode);
     this.player.artId = this.getPlayerArtForStage(this.currentStageDef.episode);

@@ -1,3 +1,4 @@
+import { isKoreanLanguage } from '../../i18n/heroLang';
 import {
   enqueueSupabaseSync,
   getSupabaseCircuitStatus,
@@ -82,15 +83,15 @@ export function getLastCloudSyncAt(): number | null {
   }
 }
 
-function getSyncNickname(peerId: string): string {
-  if (typeof localStorage === 'undefined') return 'Hero';
+function getSyncNickname(_peerId: string): string {
+  const defaultName = isKoreanLanguage() ? '카단' : 'Kadan';
+  if (typeof localStorage === 'undefined') return defaultName;
   try {
     const saved = localStorage.getItem(SYNC_KEYS.NICKNAME);
     if (saved && saved.trim()) return saved.trim().slice(0, 24);
-    const code = peerId.replace(/^u_/, '').slice(0, 4).toUpperCase();
-    return `Hero_${code || '0001'}`;
+    return defaultName;
   } catch {
-    return 'Hero';
+    return defaultName;
   }
 }
 
