@@ -4417,3 +4417,13 @@
 ### 2026-12-09 (KST) — 그림리 Nano Banana 3 HD 4×2 스프라이트 시트 생성 및 4인 파티 완성
 - **생성 파일**: `public/quest-assets/snshero/hd-sprites/grimli_4x2.png` (`1024×512`, 256×256 × 4열 2행 투명 PNG — 4프레임 이동 + 3프레임 룬 해머 내려찍기/충격파 + 대기 포즈)
 - **결과**: 카단·실리아·이그니스·그림리 핵심 영웅 4인 전원 Nano Banana 3 HD 스프라이트 적용 완료 (`src/quest/assets.ts` 자동 로드)
+
+### 2026-12-09 (KST) — 매시간 자동 플레이테스트(`hourly-snshero-playtest`) 1회 점검 및 모바일 HUD 44px 터치 타깃 패치
+- **점검 범위**: `/game.html` 데스크톱(`1280×800`)·모바일(`390×844`) × 한·영(`?lang=ko`, `?lang=en`) 필드 진입, 튜토리얼·NPC 대화, 회오리 아레나 전환 및 AUTO 전투
+- **점검 결과**: 콘솔 에러 0건, 페이지 예외 0건, 네트워크 4xx/5xx 0건, 가로 스크롤 없음, 영문 모드 미번역 한글 0건 확인. 모바일 뷰포트에서 포털 버튼(`42×44`)과 채팅 토글 버튼(`40×44`)이 44px 터치 규격에 소폭 미달함을 발견
+- **코드 변경**:
+  - `src/quest/QuestApp.tsx`: `quest-portal-btn`에 `min-w-[44px]` 추가
+  - `src/quest/components/LiveChatPanel.tsx`: `quest-chat-toggle-btn`에 `min-w-[44px] justify-center` 추가
+- **검증 결과**:
+  - `npm run build` 성공 (`21.90s`)
+  - Python Playwright 재검증 통과 (Desktop/Mobile × KO/EN 4종 모두 에러 0건, `overflowX: false`, 모바일 포털·채팅 버튼 `44×44` 확인)

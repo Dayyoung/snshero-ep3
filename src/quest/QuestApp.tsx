@@ -1161,7 +1161,7 @@ export const QuestApp: React.FC = () => {
                           ? '푸른 포털로 엘윈 기지마을 이동'
                           : 'Portal to Elwin Base Village'
                   }
-                  className={`flex h-11 items-center justify-center gap-1.5 border px-2.5 text-xs font-black transition ${
+                  className={`flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-2.5 text-xs font-black transition ${
                     !hud.elwinHubUnlocked
                       ? 'border-stone-600 bg-stone-800/80 text-stone-400'
                       : hud.portalActive

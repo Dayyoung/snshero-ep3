@@ -46,7 +46,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
           aria-pressed={open}
           aria-label={isKo ? (open ? '채팅 끄기' : '채팅 켜기') : open ? 'Hide Chat' : 'Show Chat'}
           onClick={onToggleOpen}
-          className={`flex min-h-[44px] items-center gap-1.5 px-2.5 text-xs font-extrabold transition ${
+          className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2.5 text-xs font-extrabold transition ${
             open ? 'bq-btn-emerald' : 'bq-btn-stone'
           }`}
         >
