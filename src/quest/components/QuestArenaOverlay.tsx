@@ -25,6 +25,7 @@ import {
 } from './QuestUltimateFxOverlay';
 import { TowerSlotMachineModal } from './TowerSlotMachineModal';
 import { QuestTopLeftHudCard } from './QuestTopLeftHudCard';
+import { RedModalCloseButton } from './RedModalCloseButton';
 import { ScarecrowTutorialOverlay, isTutorialDone } from './ScarecrowTutorialOverlay';
 
 interface QuestArenaOverlayProps {
@@ -687,7 +688,12 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           data-testid="arena-loot-summary-modal"
           className="fixed inset-0 z-40 flex items-center justify-center bg-black/82 p-3 sm:p-4"
         >
-          <div className="w-full max-w-md border-2 border-amber-400/80 bg-[#15110c] p-4 shadow-2xl sm:p-5">
+          <div className="relative w-full max-w-md border-2 border-amber-400/80 bg-[#15110c] p-4 shadow-2xl sm:p-5">
+            <RedModalCloseButton
+              testId="arena-loot-summary-close"
+              onClick={() => engineRef.current?.confirmVictoryReturn()}
+              className="absolute top-2.5 right-2.5"
+            />
             <div className="border-b border-amber-500/30 pb-2.5 text-center">
               <div className="inline-flex items-center gap-1.5 border border-emerald-400/60 bg-emerald-950/80 px-2.5 py-0.5 text-[10px] font-black text-emerald-200">
                 <Sparkles className="h-3.5 w-3.5 text-yellow-300" />
@@ -810,7 +816,15 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           data-testid="arena-levelup-modal"
           className="fixed inset-0 z-30 flex items-center justify-center bg-black/82 p-3 sm:p-4"
         >
-          <div className="w-full max-w-xl border-2 border-amber-400/75 bg-[#16120e] p-4 shadow-[0_0_50px_rgba(245,158,11,0.22)] sm:p-5">
+          <div className="relative w-full max-w-xl border-2 border-amber-400/75 bg-[#16120e] p-4 shadow-[0_0_50px_rgba(245,158,11,0.22)] sm:p-5">
+            <RedModalCloseButton
+              testId="arena-levelup-close"
+              onClick={() => {
+                const pick = bestAutoChoice || choices[0];
+                if (pick) engineRef.current?.selectLevelUpOption(pick.id);
+              }}
+              className="absolute top-2.5 right-2.5"
+            />
             <div className="text-center">
               <div className="inline-flex items-center gap-1.5 border border-amber-400/60 bg-amber-950/70 px-3 py-0.5 text-[11px] font-black tracking-widest text-amber-200 uppercase">
                 <Sparkles className="h-3.5 w-3.5 text-yellow-300" />

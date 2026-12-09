@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Check, CreditCard, ShieldCheck, Sparkles, Store, X } from 'lucide-react';
+import { Check, CreditCard, ShieldCheck, Sparkles, Store } from 'lucide-react';
+import { RedModalCloseButton } from './RedModalCloseButton';
 import {
   CHECKOUT_COUNTRIES,
   QUEST_SUPPLY_PACKAGES,
@@ -160,15 +161,11 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            data-testid="quest-supply-shop-close"
+          <RedModalCloseButton
+            testId="quest-supply-shop-close"
             onClick={onClose}
-            aria-label={isKo ? '닫기' : 'Close'}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-white/5 text-stone-200 hover:bg-white/15"
-          >
-            <X className="h-5 w-5" />
-          </button>
+            ariaLabel={isKo ? '닫기' : 'Close'}
+          />
         </div>
 
         {/* Body */}

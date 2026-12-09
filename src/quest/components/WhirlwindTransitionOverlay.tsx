@@ -24,8 +24,11 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
     if (!ctx) return;
 
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const parent = canvas.parentElement;
+      const w = parent?.clientWidth || canvas.clientWidth || window.innerWidth;
+      const h = parent?.clientHeight || canvas.clientHeight || window.innerHeight;
+      canvas.width = Math.max(1, Math.round(w));
+      canvas.height = Math.max(1, Math.round(h));
     };
     resize();
     window.addEventListener('resize', resize);

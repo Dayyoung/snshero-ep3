@@ -41,9 +41,9 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
             data-testid="quest-online-modal-close"
             onClick={onClose}
             aria-label={isKo ? '닫기' : 'Close'}
-            className="bq-close-btn flex h-11 w-11 items-center justify-center"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5 stroke-[2.75]" />
           </button>
         </div>
 
@@ -144,7 +144,16 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
       data-testid="quest-pk-challenge-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
     >
-      <div className="bq-parchment-sheet w-full max-w-sm rounded-sm border-2 border-red-700/80 p-5 text-center shadow-2xl">
+      <div className="bq-parchment-sheet relative w-full max-w-sm rounded-sm border-2 border-red-700/80 p-5 text-center shadow-2xl">
+        <button
+          type="button"
+          data-testid="quest-pk-challenge-close"
+          onClick={onDecline}
+          aria-label={isKo ? '닫기' : 'Close'}
+          className="absolute top-2.5 right-2.5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
+        >
+          <X className="h-5 w-5 stroke-[2.75]" />
+        </button>
         <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-900/15 text-red-700 ring-2 ring-red-600/50">
           <Swords className="h-6 w-6 animate-pulse" />
         </div>

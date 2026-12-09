@@ -44,6 +44,7 @@ import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
 import { QuestSupplyShopModal } from './components/QuestSupplyShopModal';
+import { RedModalCloseButton } from './components/RedModalCloseButton';
 import {
   ScarecrowTutorialOverlay,
   isTutorialDone,
@@ -1564,7 +1565,13 @@ export const QuestApp: React.FC = () => {
           className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4"
           data-testid="quest-death-modal"
         >
-          <div className="bq-parchment-sheet w-full max-w-sm rounded-sm p-5 text-center">
+          <div className="bq-parchment-sheet relative w-full max-w-sm rounded-sm p-5 text-center">
+            <RedModalCloseButton
+              testId="quest-death-close"
+              onClick={() => engineRef.current?.respawnAndUpgradeInHub(true)}
+              ariaLabel={lang === 'ko' ? '닫기 및 부활' : 'Close & Respawn'}
+              className="absolute top-2.5 right-2.5"
+            />
             <Skull className="mx-auto h-10 w-10 text-[#991b1b]" />
             <h2 className="bq-text-gold mt-2 text-lg font-extrabold" data-testid="quest-death-title">
               {strings.deathTitle.replace('{name}', hud.activeHeroName || hud.playerName)}
@@ -1778,14 +1785,10 @@ export const QuestApp: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                data-testid="concert-picker-close"
+              <RedModalCloseButton
+                testId="concert-picker-close"
                 onClick={() => engineRef.current?.clearPendingFacilityModal()}
-                className="flex h-11 w-11 items-center justify-center border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              />
             </div>
             <div className="mt-3 grid flex-1 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
               {QUEST_OST_TRACKS.map((tr, idx) => (
@@ -1847,14 +1850,10 @@ export const QuestApp: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                data-testid="library-picker-close"
+              <RedModalCloseButton
+                testId="library-picker-close"
                 onClick={() => setLibraryNpcModal(null)}
-                className="flex h-11 w-11 items-center justify-center border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              />
             </div>
             <div className="mt-3 grid flex-1 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4">
               {STORY_STAGES.map((st) => (
@@ -1907,14 +1906,10 @@ export const QuestApp: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                data-testid="arcade-launcher-close"
+              <RedModalCloseButton
+                testId="arcade-launcher-close"
                 onClick={() => engineRef.current?.clearPendingFacilityModal()}
-                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#241a33] text-slate-200 hover:bg-[#35264b]"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              />
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-2.5">
@@ -2021,8 +2016,13 @@ export const QuestApp: React.FC = () => {
             if (e.target === e.currentTarget) setTavernNpcConfirm(null);
           }}
         >
-          <div className="w-full max-w-sm border border-amber-400/60 bg-[#1a1511] p-5 text-[#f3efe2] shadow-2xl">
-            <div className="flex items-center gap-3">
+          <div className="relative w-full max-w-sm border border-amber-400/60 bg-[#1a1511] p-5 text-[#f3efe2] shadow-2xl">
+            <RedModalCloseButton
+              testId="tavern-npc-close"
+              onClick={() => setTavernNpcConfirm(null)}
+              className="absolute top-2.5 right-2.5"
+            />
+            <div className="flex items-center gap-3 pr-12">
               <img
                 src={tavernNpcConfirm.portraitUrl}
                 alt={lang === 'ko' ? tavernNpcConfirm.nameKo : tavernNpcConfirm.nameEn}

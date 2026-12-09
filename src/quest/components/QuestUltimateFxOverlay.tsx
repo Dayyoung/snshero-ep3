@@ -190,8 +190,8 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
       color: string;
     }
 
-    const W0 = window.innerWidth || 1280;
-    const H0 = window.innerHeight || 800;
+    const W0 = canvas?.parentElement?.clientWidth || canvas?.clientWidth || window.innerWidth || 1280;
+    const H0 = canvas?.parentElement?.clientHeight || canvas?.clientHeight || window.innerHeight || 800;
     const particles: StormParticle[] = Array.from({ length: 85 }, () => {
       const isSecondary = Math.random() < 0.45;
       const color = isSecondary ? preset.secondaryHex : preset.primaryHex;
@@ -254,8 +254,8 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
       lastMs = now;
 
       if (canvas) {
-        const W = window.innerWidth || 1280;
-        const H = window.innerHeight || 800;
+        const W = Math.max(1, Math.round(canvas.parentElement?.clientWidth || canvas.clientWidth || window.innerWidth || 1280));
+        const H = Math.max(1, Math.round(canvas.parentElement?.clientHeight || canvas.clientHeight || window.innerHeight || 800));
         if (canvas.width !== W || canvas.height !== H) {
           canvas.width = W;
           canvas.height = H;

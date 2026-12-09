@@ -81,8 +81,17 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 sm:p-5"
       data-testid="quest-choice-modal"
     >
-      <div className="bq-parchment-sheet max-h-[86dvh] w-full max-w-2xl overflow-y-auto rounded-sm p-4 sm:p-6">
-        <div className="mb-3 border-b-2 border-[#b5ad94] pb-2.5 text-center">
+      <div className="bq-parchment-sheet relative max-h-[86dvh] w-full max-w-2xl overflow-y-auto rounded-sm p-4 sm:p-6">
+        <button
+          type="button"
+          data-testid="quest-choice-close"
+          onClick={() => onSelect(recommendedOption?.id || choice.options[0]?.id || 'close')}
+          aria-label={strings.close}
+          className="bq-close-btn absolute top-2.5 right-2.5 z-10"
+        >
+          <X className="h-5 w-5 stroke-[3]" />
+        </button>
+        <div className="mb-3 border-b-2 border-[#b5ad94] pb-2.5 pr-12 text-center">
           <div className="flex items-center justify-center gap-2">
             {portrait && (
               <div className="bq-stone-slot flex h-10 w-10 items-center justify-center p-1">
@@ -1248,7 +1257,16 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 sm:p-5"
       data-testid="quest-victory-modal"
     >
-      <div className="bq-parchment-sheet max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-sm p-4 text-center sm:p-5">
+      <div className="bq-parchment-sheet relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-sm p-4 text-center sm:p-5">
+        <button
+          type="button"
+          data-testid="quest-victory-close"
+          onClick={onNextStage}
+          aria-label={strings.close}
+          className="bq-close-btn absolute top-2.5 right-2.5 z-10"
+        >
+          <X className="h-5 w-5 stroke-[3]" />
+        </button>
         <div className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-md border-2 border-[#231e19] bg-[#efe8d0]">
           <img
             src={banner.portraitUrl}

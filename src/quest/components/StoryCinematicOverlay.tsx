@@ -137,10 +137,11 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
             type="button"
             data-testid="quest-prologue-skip"
             onClick={onComplete}
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-amber-300/60 bg-black/70 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
+            aria-label={isKo ? '닫기' : 'Close'}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border-2 border-red-300/90 bg-red-600 px-3.5 py-1.5 text-xs font-black text-white shadow-lg transition hover:bg-red-500 active:scale-95"
           >
-            <FastForward className="h-3.5 w-3.5" />
-            <span>{isKo ? '건너뛰기' : 'Skip'}</span>
+            <X className="h-4 w-4 stroke-[2.75]" />
+            <span>{isKo ? '닫기' : 'Close'}</span>
           </button>
         </div>
 

@@ -3,6 +3,7 @@ import { Crown, Flame, Heart, ShieldAlert, Snowflake, Sparkles, Swords, Wind } f
 import type { TowerSlotOutcomeId } from '../arenaEngine';
 import type { QuestLang } from '../types';
 import { arcadeAudio } from '../standalone/arcadeAudio';
+import { RedModalCloseButton } from './RedModalCloseButton';
 
 type SymbolId = 'silia' | 'kadan' | 'ignis' | 'heal' | 'atk' | 'miss';
 
@@ -397,6 +398,12 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
         />
 
         <div className="relative z-10">
+          <RedModalCloseButton
+            testId="tower-slot-close-btn"
+            onClick={() => onComplete(outcome.id)}
+            ariaLabel={isKo ? '닫기' : 'Close'}
+            className="absolute -top-1 -right-1 z-20"
+          />
           {/* Top LED Chaser Dots */}
           <div className="mb-2 flex items-center justify-between px-1.5">
             {Array.from({ length: 9 }, (_, i) => (

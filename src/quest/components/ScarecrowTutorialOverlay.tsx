@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronLeft, HelpCircle, Sparkles, X } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronLeft, HelpCircle, Sparkles } from 'lucide-react';
+import { RedModalCloseButton } from './RedModalCloseButton';
 import { ELWIN_HUB_FACILITIES } from '../elwinHubData';
 import type { ElwinFacilityId, QuestLang } from '../types';
 
@@ -411,15 +412,12 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
                   {isKo ? '허수아비 교관' : 'Scarecrow Guide'} · {stepIdx + 1}/{steps.length}
                 </span>
               </div>
-              <button
-                type="button"
-                data-testid="scarecrow-tutorial-skip"
+              <RedModalCloseButton
+                testId="scarecrow-tutorial-skip"
                 onClick={handleSkip}
-                className="flex min-h-[36px] items-center gap-1 rounded-sm border border-stone-600 bg-stone-800/90 px-2.5 text-[10px] font-bold text-stone-200 hover:bg-stone-700"
-              >
-                <X className="h-3.5 w-3.5" />
-                <span>{isKo ? '건너뛰기' : 'Skip'}</span>
-              </button>
+                ariaLabel={isKo ? '튜토리얼 닫기' : 'Close tutorial'}
+                title={isKo ? '튜토리얼 닫기 (건너뛰기)' : 'Close Tutorial (Skip)'}
+              />
             </div>
 
             <h3

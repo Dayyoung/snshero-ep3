@@ -117,9 +117,9 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
             type="button"
             data-testid="ost-close-btn"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#1b2232] text-slate-200 hover:bg-slate-700"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5 stroke-[2.75]" />
           </button>
         </div>
 

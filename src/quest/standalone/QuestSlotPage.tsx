@@ -1095,9 +1095,10 @@ export const QuestSlotPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowPaytable(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-[#221738]"
+                aria-label={isKo ? '닫기' : 'Close'}
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5 stroke-[2.75]" />
               </button>
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
