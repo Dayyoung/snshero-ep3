@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpDown, Gem, Hammer, Package, Shield, Sparkles, Trash2, X } from 'lucide-react';
+import { QuestItemArt } from './QuestItemArt';
 import {
   EQUIP_SLOTS,
   EQUIP_SLOT_LABELS,
   type EquipSortMode,
+  MYTHIC_EFFECT_DEFS,
   QUEST_RUNES,
   QUEST_RUNEWORDS,
   RARITY_COLORS,
@@ -152,9 +154,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col border border-amber-400/50 bg-[#15120f] text-[#f3efe2] shadow-2xl">
+      <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-2 border-[#dfc07b] bg-gradient-to-b from-[#2c1b10] via-[#1b110a] to-[#110a06] text-[#f3efe2] shadow-[0_24px_80px_rgba(0,0,0,0.92)]">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 bg-[#201a15] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#c8a158]/50 bg-gradient-to-r from-[#3a2313] via-[#29180d] to-[#3a2313] px-4 py-3">
           <div className="flex items-center gap-3">
             <img
               src={heroDef.portraitUrl}
@@ -240,15 +242,15 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           onClick={() => {
                             if (eq) setSelectedItemUid(eq.uid);
                           }}
-                          className={`flex min-h-[54px] items-center gap-2 border p-1.5 text-left ${
+                          className={`flex min-h-[60px] items-center gap-2 rounded-xl border-2 p-1.5 text-left transition ${
                             eq && rc
-                              ? `${rc.border} ${rc.bg}`
+                              ? `${rc.border} ${rc.bg} ${rc.glow}`
                               : 'border-stone-800 bg-[#14100d] text-stone-500'
                           } ${selectedItemUid === eq?.uid ? 'ring-2 ring-amber-300' : ''}`}
                         >
                           {eq ? (
                             <>
-                              <img src={eq.iconUrl} alt="" className="h-7 w-7 shrink-0 object-contain" />
+                              <QuestItemArt item={eq} size="sm" />
                               <div className="min-w-0 flex-1">
                                 <div className={`truncate text-[10px] font-black ${rc?.text}`}>
                                   {eq.enhanceLevel > 0 ? `+${eq.enhanceLevel} ` : ''}
@@ -283,26 +285,40 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                 {inspectedItem && (
                   <div
                     data-testid="inventory-item-inspector"
-                    className={`border p-3 ${RARITY_COLORS[inspectedItem.rarity].border} ${RARITY_COLORS[inspectedItem.rarity].bg}`}
+                    className={`rounded-2xl border-2 p-3.5 ${RARITY_COLORS[inspectedItem.rarity].border} ${RARITY_COLORS[inspectedItem.rarity].bg} ${RARITY_COLORS[inspectedItem.rarity].glow}`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <img src={inspectedItem.iconUrl} alt="" className="h-10 w-10 object-contain" />
+                      <div className="flex items-center gap-3">
+                        <QuestItemArt item={inspectedItem} size="lg" />
                         <div>
-                          <div className={`text-xs font-black ${RARITY_COLORS[inspectedItem.rarity].text}`}>
+                          <div className={`text-xs font-black sm:text-sm ${RARITY_COLORS[inspectedItem.rarity].text}`}>
                             {inspectedItem.enhanceLevel > 0 ? `+${inspectedItem.enhanceLevel} ` : ''}
                             {isKo ? inspectedItem.nameKo : inspectedItem.nameEn}
                           </div>
-                          <div className="text-[10px] text-stone-300">
+                          <div className="mt-0.5 text-[10px] font-bold text-stone-300">
                             {RARITY_COLORS[inspectedItem.rarity][lang]} · Lv.{inspectedItem.level} ·{' '}
                             {EQUIP_SLOT_LABELS[inspectedItem.slot][lang]}
                           </div>
                         </div>
                       </div>
-                      <span className="text-xs font-black text-amber-300">
+                      <span className="rounded-lg border border-amber-400/50 bg-black/50 px-2 py-0.5 text-xs font-black text-amber-300">
                         ⚡{computeEquipmentPower(inspectedItem)}
                       </span>
                     </div>
+
+                    {inspectedItem.rarity === 'mythic' && inspectedItem.mythicEffect && (
+                      <div
+                        data-testid="inspector-mythic-effect"
+                        className="mt-2.5 rounded-xl border border-rose-400/80 bg-gradient-to-r from-rose-950/90 via-fuchsia-950/85 to-rose-950/90 px-2.5 py-2"
+                      >
+                        <div className="text-[10px] font-black text-rose-200">
+                          ⚜ {isKo ? MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].titleKo : MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].titleEn}
+                        </div>
+                        <div className="mt-0.5 text-[10px] leading-snug text-rose-100/90">
+                          {isKo ? MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].descKo : MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].descEn}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="mt-2 space-y-0.5 text-[11px] text-stone-200">
                       <div className="font-bold text-amber-200">
@@ -452,18 +468,24 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           type="button"
                           data-testid={`inv-bag-item-${item.uid}`}
                           onClick={() => setSelectedItemUid(item.uid)}
-                          className={`flex items-center gap-2.5 border p-2 text-left transition ${rc.border} ${rc.bg} ${
+                          className={`flex items-center gap-2.5 rounded-xl border-2 p-2 text-left transition ${rc.border} ${rc.bg} ${rc.glow} ${
                             selected ? 'ring-2 ring-amber-300' : ''
                           }`}
                         >
-                          <img src={item.iconUrl} alt="" className="h-9 w-9 shrink-0 object-contain" />
+                          <QuestItemArt item={item} size="md" />
                           <div className="min-w-0 flex-1">
-                            <div className={`truncate text-xs font-black ${rc.text}`}>
+                            <div className="flex items-center gap-1">
+                              <span className={`rounded px-1 text-[9px] font-black ${item.rarity === 'mythic' ? 'bg-rose-600 text-white' : item.rarity === 'legendary' ? 'bg-orange-600 text-white' : 'bg-black/50 text-stone-300'}`}>
+                                {rc[lang]}
+                              </span>
+                              <span className="text-[10px] font-bold text-amber-300">⚡{computeEquipmentPower(item)}</span>
+                            </div>
+                            <div className={`mt-0.5 truncate text-xs font-black ${rc.text}`}>
                               {item.enhanceLevel > 0 ? `+${item.enhanceLevel} ` : ''}
                               {isKo ? item.nameKo : item.nameEn}
                             </div>
                             <div className="text-[10px] text-stone-300">
-                              {EQUIP_SLOT_LABELS[item.slot][lang]} · Lv.{item.level} · ⚡{computeEquipmentPower(item)}
+                              {EQUIP_SLOT_LABELS[item.slot][lang]} · Lv.{item.level}
                             </div>
                           </div>
                         </button>

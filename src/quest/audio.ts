@@ -232,6 +232,61 @@ export class QuestAudioManager {
     this.playCustomTrack(meta.url);
   }
 
+  /**
+   * Diablo-style iconic Legendary (deep golden bell chime) & Mythic (primal crimson crystal fanfare) drop SFX.
+   */
+  public playDiabloDrop(rarity: 'legendary' | 'mythic'): void {
+    if (this.muted || typeof window === 'undefined') return;
+    try {
+      this.ensureAudioContext();
+      const ctx = this.audioCtx;
+      if (!ctx || ctx.state === 'closed') return;
+      if (ctx.state === 'suspended') {
+        void ctx.resume().catch(() => {});
+      }
+      const now = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(rarity === 'mythic' ? 0.24 : 0.19, now);
+      master.connect(ctx.destination);
+
+      // 1. Deep resonant sub-thump (Diablo impact hit)
+      const impactOsc = ctx.createOscillator();
+      const impactGain = ctx.createGain();
+      impactOsc.type = 'triangle';
+      impactOsc.frequency.setValueAtTime(rarity === 'mythic' ? 140 : 120, now);
+      impactOsc.frequency.exponentialRampToValueAtTime(42, now + 0.35);
+      impactGain.gain.setValueAtTime(0.9, now);
+      impactGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+      impactOsc.connect(impactGain);
+      impactGain.connect(master);
+      impactOsc.start(now);
+      impactOsc.stop(now + 0.45);
+
+      // 2. Iconic metallic golden bell chime harmonics
+      const notes =
+        rarity === 'mythic'
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98] // C5 major radiant fanfare
+          : [587.33, 880.0, 1174.66, 1760.0]; // D5-A5-D6-A6 classic Diablo golden chime
+      notes.forEach((freq, idx) => {
+        const start = now + (rarity === 'mythic' ? idx * 0.065 : idx * 0.045);
+        const dur = rarity === 'mythic' ? 1.45 : 1.15;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+        g.gain.setValueAtTime(0.001, start);
+        g.gain.linearRampToValueAtTime(rarity === 'mythic' ? 0.42 : 0.36, start + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+        osc.connect(g);
+        g.connect(master);
+        osc.start(start);
+        osc.stop(start + dur + 0.04);
+      });
+    } catch {
+      // Ignore audio errors in headless environments
+    }
+  }
+
   public play(name: QuestSoundName): void {
     if (this.muted) return;
     if (SUPPRESSED_REPETITIVE_SFX.has(name)) return;

@@ -25,7 +25,11 @@ export type EquipSlot =
   | 'ring'
   | 'amulet';
 
-export type ItemRarity = 'common' | 'magic' | 'rare' | 'legendary';
+export type ItemRarity = 'common' | 'magic' | 'rare' | 'legendary' | 'mythic';
+
+export type MythicEffectId = 'death_prevent' | 'evasion_50' | 'stealth_5s';
+
+export type QuestChestTier = 'bronze' | 'silver' | 'gold';
 
 export type QuestRuneId = 'ember' | 'frost' | 'star' | 'gale' | 'blood' | 'aegis' | 'abyss';
 
@@ -67,6 +71,7 @@ export interface QuestEquipItem {
   sockets: number;
   socketedRunes: QuestRuneId[];
   sellValue: number;
+  mythicEffect?: MythicEffectId;
 }
 
 export type WorldMode = 'field' | 'elwin_hub' | 'tavern_interior' | 'library_interior';

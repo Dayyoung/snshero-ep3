@@ -2171,6 +2171,7 @@ export const QuestApp: React.FC = () => {
       {(activeModal === 'supply' || hud?.pendingFacilityModal === 'supply_shop') && (
         <QuestSupplyShopModal
           lang={lang}
+          heroLevel={hud?.level || 1}
           onClose={() => {
             if (activeModal === 'supply') setActiveModal(null);
             if (hud?.pendingFacilityModal === 'supply_shop') {
@@ -2179,6 +2180,9 @@ export const QuestApp: React.FC = () => {
           }}
           onSkinOrPurchaseChanged={() => {
             engineRef.current?.refreshKadanSkin();
+          }}
+          onGrantChestItems={(items) => {
+            engineRef.current?.grantSupplyChestItems(items);
           }}
         />
       )}

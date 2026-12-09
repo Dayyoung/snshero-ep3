@@ -13,6 +13,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { QuestItemArt } from './QuestItemArt';
 import { getEpisodeRankings } from '../rankingStore';
 import {
   ELWIN_ALTAR_UPGRADES,
@@ -144,25 +145,25 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col border border-amber-400/50 bg-[#181512] text-[#f3efe2] shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-amber-500/30 bg-[#231d17] px-4 py-3">
+      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border-2 border-[#dfc07b] bg-gradient-to-b from-[#2e1c10] via-[#1c110a] to-[#110a06] text-amber-100 shadow-[0_24px_80px_rgba(0,0,0,0.92)]">
+        {/* Tavern Brass Header (/card Supply Shop Style) */}
+        <div className="flex items-center justify-between gap-3 border-b-2 border-[#c8a158]/50 bg-gradient-to-r from-[#3a2313] via-[#29180d] to-[#3a2313] px-4 py-3.5 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <img
               src={meta.portrait}
               alt={isKo ? meta.npcKo : meta.npcEn}
-              className="h-11 w-11 shrink-0 border border-amber-400/60 object-cover object-top"
+              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#dfc07b] object-cover object-top shadow-[0_0_14px_rgba(250,204,21,0.35)]"
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-sm font-black text-amber-200 sm:text-base">
+              <div className="flex items-center gap-1.5 text-base font-black text-amber-100 sm:text-lg">
                 {meta.icon}
                 <span className="truncate">{isKo ? meta.titleKo : meta.titleEn}</span>
               </div>
-              <div className="mt-0.5 flex items-center gap-3 text-[11px] font-bold text-stone-300">
+              <div className="mt-0.5 flex items-center gap-3 text-[11px] font-bold text-amber-200/85">
                 <span>
                   {isKo ? `담당: ${meta.npcKo}` : `Keeper: ${meta.npcEn}`}
                 </span>
-                <span className="inline-flex items-center gap-1 text-yellow-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-yellow-400/40 bg-black/45 px-2 py-0.5 text-yellow-300">
                   <Coins className="h-3 w-3" />
                   {hud.gold.toLocaleString()}G
                 </span>
@@ -173,7 +174,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
             type="button"
             data-testid="facility-modal-close"
             onClick={onClose}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-red-300/90 bg-gradient-to-b from-red-500 to-red-700 text-white shadow-lg transition hover:brightness-110 active:scale-95"
             aria-label={isKo ? '닫기' : 'Close'}
           >
             <X className="h-5 w-5 stroke-[2.75]" />
@@ -438,15 +439,17 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
           {facility === 'shop' && (
             <div className="space-y-4">
               {/* Potions */}
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="flex items-center justify-between border border-rose-500/40 bg-[#221d18] p-2.5">
-                  <div className="flex items-center gap-2">
-                    <img src="/quest-assets/img/1/item-flask.png" alt="HP" className="h-8 w-8 object-contain" />
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="flex items-center justify-between rounded-2xl border-2 border-rose-400/50 bg-gradient-to-r from-[#34141b] to-[#1d0f12] p-3 shadow-lg">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-400/60 bg-rose-950/80">
+                      <img src="/quest-assets/img/1/item-flask.png" alt="HP" className="h-8 w-8 object-contain" />
+                    </div>
                     <div>
-                      <div className="text-xs font-black text-rose-300">
+                      <div className="text-xs font-black text-rose-200">
                         {isKo ? '생명력 물약' : 'HP Potion'} ({hud.hpPotions})
                       </div>
-                      <div className="text-[10px] text-stone-400">25G / {isKo ? '1개' : '1ea'}</div>
+                      <div className="text-[10px] text-rose-200/75">25G / {isKo ? '1개 즉시 보충' : '1ea instant'}</div>
                     </div>
                   </div>
                   <button
@@ -454,20 +457,22 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     data-testid="shop-buy-hp-potion"
                     disabled={hud.gold < 25}
                     onClick={() => onBuyPotion('hp', 1)}
-                    className="min-h-[44px] border border-rose-400 bg-rose-800 px-3 text-xs font-black text-white disabled:opacity-40"
+                    className="min-h-[44px] rounded-xl border-2 border-rose-300 bg-gradient-to-b from-rose-500 to-rose-800 px-3.5 text-xs font-black text-white shadow transition hover:brightness-110 disabled:opacity-40"
                   >
                     {isKo ? '구매 25G' : 'Buy 25G'}
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between border border-sky-500/40 bg-[#221d18] p-2.5">
-                  <div className="flex items-center gap-2">
-                    <img src="/quest-assets/img/1/item-firepotion.png" alt="MP" className="h-8 w-8 object-contain" />
+                <div className="flex items-center justify-between rounded-2xl border-2 border-sky-400/50 bg-gradient-to-r from-[#12263a] to-[#0d1724] p-3 shadow-lg">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/60 bg-sky-950/80">
+                      <img src="/quest-assets/img/1/item-firepotion.png" alt="MP" className="h-8 w-8 object-contain" />
+                    </div>
                     <div>
-                      <div className="text-xs font-black text-sky-300">
+                      <div className="text-xs font-black text-sky-200">
                         {isKo ? '마나 물약' : 'MP Potion'} ({hud.mpPotions})
                       </div>
-                      <div className="text-[10px] text-stone-400">25G / {isKo ? '1개' : '1ea'}</div>
+                      <div className="text-[10px] text-sky-200/75">25G / {isKo ? '1개 즉시 보충' : '1ea instant'}</div>
                     </div>
                   </div>
                   <button
@@ -475,7 +480,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     data-testid="shop-buy-mp-potion"
                     disabled={hud.gold < 25}
                     onClick={() => onBuyPotion('mp', 1)}
-                    className="min-h-[44px] border border-sky-400 bg-sky-800 px-3 text-xs font-black text-white disabled:opacity-40"
+                    className="min-h-[44px] rounded-xl border-2 border-sky-300 bg-gradient-to-b from-sky-500 to-blue-800 px-3.5 text-xs font-black text-white shadow transition hover:brightness-110 disabled:opacity-40"
                   >
                     {isKo ? '구매 25G' : 'Buy 25G'}
                   </button>
@@ -484,36 +489,39 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
 
               {/* Shop Gear Stock */}
               <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-black text-amber-200">
-                    {isKo ? '대장간 판매 장비' : 'Smithy Gear Stock'}
+                <div className="mb-2.5 flex items-center justify-between">
+                  <span className="text-xs font-black text-amber-200 sm:text-sm">
+                    ⚔️ {isKo ? '대장간 특선 판매 장비' : 'Master Smithy Featured Gear'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setShopRefreshTick((t) => t + 1)}
-                    className="inline-flex min-h-[36px] items-center gap-1 border border-stone-600 bg-stone-800 px-2.5 text-[11px] font-bold hover:bg-stone-700"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#c8a158]/60 bg-stone-900/90 px-3 text-[11px] font-bold text-amber-200 hover:bg-stone-800"
                   >
-                    <RefreshCw className="h-3 w-3" />
-                    <span>{isKo ? '새로고침' : 'Refresh'}</span>
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>{isKo ? '진열 새로고침' : 'Refresh Stock'}</span>
                   </button>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {shopStock.map((item) => {
                     const price = Math.max(40, item.sellValue * 3);
                     const rc = RARITY_COLORS[item.rarity];
                     return (
                       <div
                         key={item.uid}
-                        className={`flex items-center justify-between gap-2 border p-2.5 ${rc.border} ${rc.bg}`}
+                        className={`flex items-center justify-between gap-2.5 rounded-2xl border-2 p-2.5 ${rc.border} ${rc.bg} ${rc.glow}`}
                       >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <img src={item.iconUrl} alt="" className="h-8 w-8 shrink-0 object-contain" />
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <QuestItemArt item={item} size="md" />
                           <div className="min-w-0">
-                            <div className={`truncate text-xs font-black ${rc.text}`}>
+                            <span className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-black ${item.rarity === 'mythic' ? 'bg-rose-600 text-white' : item.rarity === 'legendary' ? 'bg-orange-600 text-white' : 'bg-black/55 text-amber-200'}`}>
+                              {rc[lang]} · Lv.{item.level}
+                            </span>
+                            <div className={`mt-0.5 truncate text-xs font-black ${rc.text}`}>
                               {isKo ? item.nameKo : item.nameEn}
                             </div>
                             <div className="text-[10px] text-stone-300">
-                              Lv.{item.level} · {formatStatLabel(item.baseStat.stat, item.baseStat.value, lang)}
+                              {formatStatLabel(item.baseStat.stat, item.baseStat.value, lang)}
                             </div>
                           </div>
                         </div>
@@ -521,7 +529,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                           type="button"
                           disabled={hud.gold < price}
                           onClick={() => onBuyShopItem(item, price)}
-                          className="min-h-[44px] shrink-0 border border-amber-400 bg-amber-800 px-2.5 text-xs font-black text-white disabled:opacity-40"
+                          className="min-h-[44px] shrink-0 rounded-xl border-2 border-yellow-300 bg-gradient-to-b from-amber-400 to-amber-700 px-3 text-xs font-black text-stone-950 shadow transition hover:brightness-110 disabled:opacity-40"
                         >
                           {price}G
                         </button>
@@ -533,26 +541,26 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
 
               {/* Sell from Inventory */}
               <div>
-                <div className="mb-2 text-xs font-black text-stone-300">
+                <div className="mb-2 text-xs font-black text-amber-200/90">
                   {isKo
                     ? `보유 장비 판매 (${hud.inventory.length}개)`
                     : `Sell Inventory Gear (${hud.inventory.length})`}
                 </div>
                 {hud.inventory.length === 0 ? (
-                  <div className="border border-stone-800 bg-[#1e1a16] p-3 text-center text-xs text-stone-500">
+                  <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-3 text-center text-xs text-stone-500">
                     {isKo ? '판매할 장비가 없습니다.' : 'No gear in bag to sell.'}
                   </div>
                 ) : (
-                  <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                  <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
                     {hud.inventory.slice(0, 20).map((item) => {
                       const rc = RARITY_COLORS[item.rarity];
                       return (
                         <div
                           key={item.uid}
-                          className="flex items-center justify-between gap-2 border border-stone-700 bg-[#221d18] p-2"
+                          className={`flex items-center justify-between gap-2 rounded-xl border p-2 ${rc.border} ${rc.bg}`}
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <img src={item.iconUrl} alt="" className="h-7 w-7 shrink-0 object-contain" />
+                            <QuestItemArt item={item} size="sm" />
                             <span className={`truncate text-[11px] font-bold ${rc.text}`}>
                               {isKo ? item.nameKo : item.nameEn}
                             </span>

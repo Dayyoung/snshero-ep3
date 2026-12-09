@@ -6,6 +6,7 @@ import {
   type ArenaBattleConfig,
   QUEST_ACTIVE_SKILLS,
   computeHeroTotalStats,
+  getEquippedMythicEffects,
   getQuestHeroDef,
   getQuestXpToNextLevel,
   pickLevelUpSkillChoices,
@@ -381,6 +382,9 @@ export class QuestArenaEngine {
   private bossAliveSec = 0;
   private arenaRunLevel = 1;
   private pendingLevelUpPicks = 0;
+  private mythicDeathPreventCd = 0;
+  private mythicStealthTimer = 0;
+  private mythicStealthCd = 0;
   private victoryClearDelay = 0;
   private status: 'running' | 'victory' | 'defeat' = 'running';
   private levelUpChoices: ChoiceOption[] | null = null;
@@ -1417,6 +1421,9 @@ export class QuestArenaEngine {
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.invincibleTimer > 0) this.invincibleTimer = Math.max(0, this.invincibleTimer - dt);
     if (this.slotAtkBuffTimer > 0) this.slotAtkBuffTimer = Math.max(0, this.slotAtkBuffTimer - dt);
+    if (this.mythicDeathPreventCd > 0) this.mythicDeathPreventCd = Math.max(0, this.mythicDeathPreventCd - dt);
+    if (this.mythicStealthTimer > 0) this.mythicStealthTimer = Math.max(0, this.mythicStealthTimer - dt);
+    if (this.mythicStealthCd > 0) this.mythicStealthCd = Math.max(0, this.mythicStealthCd - dt);
     this.mp = Math.min(this.maxMp, this.mp + stats.mpRegen * dt);
     this.hp = Math.min(this.maxHp, this.hp + stats.hpRegen * 0.32 * dt);
     this.orbitAngle += dt * 4.2;
@@ -2271,6 +2278,24 @@ export class QuestArenaEngine {
       this.goldEarned += Math.round(120 * this.config.goldMult);
       const bossEq = rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind);
       this.itemsEarned.push(bossEq);
+      if (bossEq.rarity === 'mythic' || bossEq.rarity === 'legendary') {
+        this.audio.playDiabloDrop(bossEq.rarity);
+        this.pushFloatingNum({
+          x: this.playerX,
+          y: this.playerY - 74,
+          text:
+            bossEq.rarity === 'mythic'
+              ? this.lang === 'ko'
+                ? `★ 신화 드랍! ${bossEq.nameKo}`
+                : `★ MYTHIC DROP! ${bossEq.nameEn}`
+              : this.lang === 'ko'
+                ? `★ 전설 드랍! ${bossEq.nameKo}`
+                : `★ LEGENDARY! ${bossEq.nameEn}`,
+          color: bossEq.rarity === 'mythic' ? '#fb7185' : '#fb923c',
+          life: 2.2,
+          isCrit: true,
+        });
+      }
       const rId = rollRuneDrop(true);
       if (rId) this.runesEarned[rId] += 1;
       this.gainArenaXp(Math.round(80 * this.config.goldMult), false);
@@ -2363,13 +2388,42 @@ export class QuestArenaEngine {
       this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.08) });
     }
     if (Math.random() < (mob.isElite ? 0.65 : 0.2)) {
+      const droppedEq = rollEquipmentDrop(this.config.dropLevel, false, stats.magicFind);
       this.drops.push({
         x: mob.x - 12,
         y: mob.y + 8,
         kind: 'equip',
         value: 1,
-        equip: rollEquipmentDrop(this.config.dropLevel, false, stats.magicFind),
+        equip: droppedEq,
       });
+      if (droppedEq.rarity === 'mythic' || droppedEq.rarity === 'legendary') {
+        this.audio.playDiabloDrop(droppedEq.rarity);
+        this.triggerShake(droppedEq.rarity === 'mythic' ? 5.5 : 3.2, droppedEq.rarity === 'mythic' ? 0.28 : 0.16);
+        this.effects.push({
+          x: mob.x - 12,
+          y: mob.y + 8,
+          radius: droppedEq.rarity === 'mythic' ? 140 : 95,
+          color: droppedEq.rarity === 'mythic' ? '#f43f5e' : '#fb923c',
+          life: 0.65,
+          maxLife: 0.65,
+          kind: 'ring',
+        });
+        this.pushFloatingNum({
+          x: mob.x - 12,
+          y: mob.y - 36,
+          text:
+            droppedEq.rarity === 'mythic'
+              ? this.lang === 'ko'
+                ? `★ 신화 드랍! ${droppedEq.nameKo}`
+                : `★ MYTHIC DROP! ${droppedEq.nameEn}`
+              : this.lang === 'ko'
+                ? `★ 전설 드랍! ${droppedEq.nameKo}`
+                : `★ LEGENDARY! ${droppedEq.nameEn}`,
+          color: droppedEq.rarity === 'mythic' ? '#fb7185' : '#fb923c',
+          life: 2.1,
+          isCrit: true,
+        });
+      }
     }
     const rId = rollRuneDrop(false);
     if (rId) this.runesEarned[rId] += 1;
@@ -2562,6 +2616,36 @@ export class QuestArenaEngine {
   }
 
   private applyDamageToPlayer(rawDmg: number, armor: number): void {
+    const mythicEffects = getEquippedMythicEffects(this.saveSnapshot);
+
+    // Mythic Effect 3: 5s Shadow Stealth (active) -> complete dodge
+    if (this.mythicStealthTimer > 0) {
+      this.invincibleTimer = Math.max(this.invincibleTimer, 0.25);
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 28,
+        text: this.lang === 'ko' ? '은신 회피!' : 'STEALTH!',
+        color: '#c084fc',
+        life: 0.75,
+      });
+      return;
+    }
+
+    // Mythic Effect 2: 50% Full Evasion (Phantom Veil)
+    if (mythicEffects.has('evasion_50') && Math.random() < 0.5) {
+      this.invincibleTimer = Math.max(this.invincibleTimer, 0.28);
+      this.spawnParticles(this.playerX, this.playerY, '#e879f9', 8);
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 28,
+        text: this.lang === 'ko' ? '✦ 50% 회피!' : '✦ EVADE!',
+        color: '#f0abfc',
+        life: 0.8,
+        isCrit: true,
+      });
+      return;
+    }
+
     const rawMitigated = Math.max(1, Math.round(rawDmg * (100 / (100 + armor * 1.7))));
     // Anti-oneshot cap: no single hit can delete more than 30% of Max HP, while 3-4 hits still demand gear/altar upgrades
     const maxPerHit = Math.max(5, Math.round(this.maxHp * 0.3));
@@ -2571,7 +2655,46 @@ export class QuestArenaEngine {
     this.triggerShake(1.6, 0.09);
     this.audio.play('hurt');
     this.pushFloatingNum({ x: this.playerX, y: this.playerY - 26, text: `-${mitigated}`, color: '#ef4444', life: 0.75 });
+
+    // Mythic Effect 3 trigger: 5s Shadow Stealth on hit (20s CD)
+    if (this.hp > 0 && mythicEffects.has('stealth_5s') && this.mythicStealthCd <= 0) {
+      this.mythicStealthTimer = 5.0;
+      this.mythicStealthCd = 20.0;
+      this.slotAtkBuffTimer = Math.max(this.slotAtkBuffTimer, 5.0);
+      this.spawnParticles(this.playerX, this.playerY, '#a855f7', 16);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 75, color: '#a855f7', life: 0.5, maxLife: 0.5, kind: 'ring' });
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 46,
+        text: this.lang === 'ko' ? '☽ 신화 5초 은신!' : '☽ 5s STEALTH!',
+        color: '#d8b4fe',
+        life: 1.4,
+        isCrit: true,
+      });
+    }
+
     if (this.hp <= 0) {
+      // Mythic Effect 1: Death Prevention (Immortal Aegis, 45s CD)
+      if (mythicEffects.has('death_prevent') && this.mythicDeathPreventCd <= 0) {
+        this.mythicDeathPreventCd = 45.0;
+        this.hp = Math.max(1, Math.round(this.maxHp * 0.6));
+        this.invincibleTimer = 2.5;
+        this.audio.playDiabloDrop('mythic');
+        this.triggerShake(5.0, 0.25);
+        this.spawnParticles(this.playerX, this.playerY, '#fb7185', 24);
+        this.effects.push({ x: this.playerX, y: this.playerY, radius: 130, color: '#fb7185', life: 0.7, maxLife: 0.7, kind: 'ring' });
+        this.pushFloatingNum({
+          x: this.playerX,
+          y: this.playerY - 48,
+          text: this.lang === 'ko' ? '⚜ 신화 불멸 발동! (사망 방지)' : '⚜ IMMORTAL AEGIS! (SAVED)',
+          color: '#fda4af',
+          life: 1.8,
+          isCrit: true,
+        });
+        this.emitHud();
+        return;
+      }
+
       this.status = 'defeat';
       this.shakeTime = 0;
       this.shakeDuration = 0;
@@ -3005,27 +3128,46 @@ export class QuestArenaEngine {
       if (dr.x < viewMinX || dr.x > viewMaxX || dr.y < viewMinY || dr.y > viewMaxY) continue;
       const bob = Math.sin(this.elapsedSec * 4.4 + dr.x * 0.08 + dr.y * 0.05) * 3.2;
       if (dr.kind === 'equip' && dr.equip) {
-        const beamCol =
-          dr.equip.rarity === 'legendary'
+        const isMythic = dr.equip.rarity === 'mythic';
+        const isLegendary = dr.equip.rarity === 'legendary';
+        const beamCol = isMythic
+          ? '#f43f5e'
+          : isLegendary
             ? '#fb923c'
             : dr.equip.rarity === 'rare'
               ? '#facc15'
               : '#38bdf8';
+        const beamH = isMythic ? 360 : isLegendary ? 240 : dr.equip.rarity === 'rare' ? 110 : 72;
+        const beamW = isMythic ? 34 : isLegendary ? 24 : 12;
         ctx.save();
         if (useAdditive) ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.28;
-        ctx.fillStyle = beamCol;
-        ctx.fillRect(dr.x - 6, dr.y - 78, 12, 82);
-        ctx.globalAlpha = 0.7;
+        // Diablo Sky-Piercing Vertical Light Pillar
+        const beamGrad = ctx.createLinearGradient(dr.x, dr.y + 4, dr.x, dr.y - beamH);
+        beamGrad.addColorStop(0, beamCol);
+        beamGrad.addColorStop(0.45, isMythic ? 'rgba(232,121,249,0.55)' : isLegendary ? 'rgba(251,146,60,0.42)' : 'rgba(56,189,248,0.22)');
+        beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = isMythic ? 0.68 : isLegendary ? 0.54 : 0.28;
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(dr.x - beamW / 2, dr.y - beamH, beamW, beamH + 4);
+        // Core blinding white laser spine
+        ctx.globalAlpha = isMythic ? 0.92 : isLegendary ? 0.8 : 0.65;
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(dr.x - 2, dr.y - 44, 4, 48);
-        ctx.globalAlpha = 0.85;
-        const haloPulse = 14 + Math.sin(this.elapsedSec * 5 + dr.x) * 3;
+        ctx.fillRect(dr.x - (isMythic ? 4 : isLegendary ? 3 : 2), dr.y - beamH * 0.72, isMythic ? 8 : isLegendary ? 6 : 4, beamH * 0.72 + 4);
+        // Diablo Ground Magic Ring + Rotating Star Crest for Legendary/Mythic
+        ctx.globalAlpha = 0.9;
+        const haloPulse = (isMythic ? 26 : isLegendary ? 20 : 14) + Math.sin(this.elapsedSec * 5.5 + dr.x) * 3.5;
         ctx.strokeStyle = beamCol;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = isMythic ? 2.8 : isLegendary ? 2.2 : 1.6;
         ctx.beginPath();
         ctx.ellipse(dr.x, dr.y + 4, haloPulse, haloPulse * 0.42, 0, 0, Math.PI * 2);
         ctx.stroke();
+        if (isMythic || isLegendary) {
+          ctx.strokeStyle = isMythic ? '#f0abfc' : '#fde047';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(dr.x, dr.y + 4, haloPulse * 1.45, haloPulse * 0.6, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.restore();
 
         // Ground shadow

@@ -57,6 +57,7 @@ import {
   QUEST_PASSIVE_SKILLS,
   bulkDismantleEquipment,
   computeHeroTotalStats,
+  getEquippedMythicEffects,
   getQuestHeroDef,
   getQuestXpToNextLevel,
   pickLevelUpSkillChoices,
@@ -325,6 +326,9 @@ export class BrowserQuestEngine {
   private pendingFacilityTargetId: ElwinFacilityId | null = null;
   private tapMarker: { x: number; y: number; expiresAt: number } | null = null;
   private playerInCombatUntil = 0;
+  private fieldMythicDeathPreventUntil = 0;
+  private fieldMythicStealthUntil = 0;
+  private fieldMythicStealthCdUntil = 0;
 
   private rafId: number | null = null;
   private arenaSuspended = false;
@@ -3689,6 +3693,30 @@ export class BrowserQuestEngine {
       return;
     }
 
+    if (target.kind === 'player') {
+      const mythicEffects = getEquippedMythicEffects(this.save);
+      if (now < this.fieldMythicStealthUntil) {
+        this.pushFloatingText(
+          target.x + 8,
+          target.y - 10,
+          this.lang === 'ko' ? '☽ 은신 회피!' : '☽ STEALTH!',
+          '#d8b4fe',
+          now,
+        );
+        return;
+      }
+      if (mythicEffects.has('evasion_50') && Math.random() < 0.5) {
+        this.pushFloatingText(
+          target.x + 8,
+          target.y - 10,
+          this.lang === 'ko' ? '✦ 50% 회피!' : '✦ EVADE!',
+          '#f0abfc',
+          now,
+        );
+        return;
+      }
+    }
+
     target.hp = Math.max(0, target.hp - dmg);
     target.hitFlashUntil = now + 200;
 
@@ -3712,6 +3740,7 @@ export class BrowserQuestEngine {
         }
       }
     } else if (target.kind === 'player') {
+      const mythicEffects = getEquippedMythicEffects(this.save);
       this.playerInCombatUntil = now + 4000;
       this.save.totalDamageTaken += dmg;
       this.save.hp = target.hp;
@@ -3723,6 +3752,37 @@ export class BrowserQuestEngine {
         isHeavyStrike ? '#ef4444' : '#f87171',
         now,
       );
+      if (target.hp > 0 && mythicEffects.has('stealth_5s') && now >= this.fieldMythicStealthCdUntil) {
+        this.fieldMythicStealthUntil = now + 5000;
+        this.fieldMythicStealthCdUntil = now + 20000;
+        this.pushFloatingText(
+          target.x + 8,
+          target.y - 22,
+          this.lang === 'ko' ? '☽ 신화 5초 은신!' : '☽ 5s STEALTH!',
+          '#d8b4fe',
+          now,
+        );
+      }
+      if (target.hp <= 0 && mythicEffects.has('death_prevent') && now >= this.fieldMythicDeathPreventUntil) {
+        this.fieldMythicDeathPreventUntil = now + 45000;
+        target.hp = Math.max(1, Math.round(target.maxHp * 0.6));
+        this.save.hp = target.hp;
+        this.audio.playDiabloDrop('mythic');
+        this.pushFloatingText(
+          target.x + 8,
+          target.y - 24,
+          this.lang === 'ko' ? '⚜ 신화 불멸! (사망 방지)' : '⚜ IMMORTAL! (SAVED)',
+          '#fda4af',
+          now,
+        );
+        this.showToast(
+          this.lang === 'ko'
+            ? '⚜ 신화 장비 [불멸의 수호] 발동! 사망을 방지하고 HP 60%로 부활했습니다!'
+            : '⚜ Mythic [Immortal Aegis] triggered! Prevented death and restored 60% HP!',
+        );
+        this.emitHud();
+        return;
+      }
     }
 
     if (target.hp <= 0) {
@@ -3752,11 +3812,31 @@ export class BrowserQuestEngine {
       if (!this.save.inventory) this.save.inventory = [];
       if (this.save.inventory.length < 120) {
         this.save.inventory.push(eq);
+        const isMythic = eq.rarity === 'mythic';
+        const isLegendary = eq.rarity === 'legendary';
+        if (isMythic || isLegendary) {
+          this.audio.playDiabloDrop(eq.rarity as 'legendary' | 'mythic');
+          this.showToast(
+            isMythic
+              ? this.lang === 'ko'
+                ? `★ [신화 드랍!] ${eq.nameKo} 획득! 인벤토리에서 확인하세요!`
+                : `★ [MYTHIC DROP!] Acquired ${eq.nameEn}! Check Inventory!`
+              : this.lang === 'ko'
+                ? `★ [전설 드랍!] ${eq.nameKo} 획득!`
+                : `★ [LEGENDARY DROP!] Acquired ${eq.nameEn}!`,
+          );
+        }
         this.pushFloatingText(
           victim.x + 8,
           victim.y - 26,
-          this.lang === 'ko' ? `[장비] ${eq.nameKo}` : `[Gear] ${eq.nameEn}`,
-          eq.rarity === 'legendary' ? '#fb923c' : eq.rarity === 'rare' ? '#fde047' : '#7dd3fc',
+          isMythic
+            ? this.lang === 'ko'
+              ? `★신화★ ${eq.nameKo}`
+              : `★MYTHIC★ ${eq.nameEn}`
+            : this.lang === 'ko'
+              ? `[장비] ${eq.nameKo}`
+              : `[Gear] ${eq.nameEn}`,
+          isMythic ? '#fb7185' : isLegendary ? '#fb923c' : eq.rarity === 'rare' ? '#fde047' : '#7dd3fc',
           now,
         );
       }
@@ -4591,6 +4671,28 @@ export class BrowserQuestEngine {
   // =========================================================================
   // RPG Actions: Potions, Dash, Field Skills, Bank, Armory, Altar, Shop, Bag
   // =========================================================================
+
+  public grantSupplyChestItems(items: QuestEquipItem[]): void {
+    if (!items || items.length === 0) return;
+    if (!this.save.inventory) this.save.inventory = [];
+    let bestRarity: 'none' | 'legendary' | 'mythic' = 'none';
+    for (const item of items) {
+      if (this.save.inventory.length < 120) {
+        this.save.inventory.unshift(item);
+      } else {
+        this.save.inventory[this.save.inventory.length - 1] = item;
+      }
+      if (item.rarity === 'mythic') bestRarity = 'mythic';
+      else if (item.rarity === 'legendary' && bestRarity !== 'mythic') bestRarity = 'legendary';
+    }
+    if (bestRarity !== 'none') {
+      this.audio.playDiabloDrop(bestRarity);
+    } else {
+      this.audio.play('chest');
+    }
+    this.persistSave(true);
+    this.emitHud();
+  }
 
   public useHpPotion(): boolean {
     if (!this.started || this.player.isDead) return false;

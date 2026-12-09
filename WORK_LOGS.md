@@ -4338,3 +4338,18 @@
     - 필드/타워 `xpToNext` 100% 일치 (`160 === 160`)
     - 3회 연속 레벨업 모두 3지선다 모달 정상 표시 및 클릭·닫기 동작 확인
     - 타워에서 `Lv.1 → Lv.4` 후 퇴각 시 필드 `Lv.4` 유지(롤백 없음) 확인
+
+### 2026-12-09 (KST) — `/quest` 보급소 동·은·금 상자 현금 판매, 신화(Mythic) 등급 & 3대 사기효과, 디아블로 드랍 연출/효과음, 전 아이템 외관 및 보급소·대장간·상점·인벤토리 `/card` 선술집 스타일 리디자인
+- **변경 파일**:
+  - `src/quest/types.ts`, `src/quest/rpgData.ts`: `ItemRarity`에 `'mythic'` 추가, `MYTHIC_EFFECT_DEFS` 3종(`death_prevent` 사망 방지 / `evasion_50` 50% 완전 회피 / `stealth_5s` 5초 은신) 및 `getEquippedMythicEffects`, `QUEST_CHEST_ODDS`, `rollSupplyChestItems` 구현 (신화 필드 드랍 0.25% / 보스 1.2%, 동상자 0.5% / 은상자 2.5% / 금상자 8.0%)
+  - `src/hearthstone/paymentGateway.ts`: 동상자(`chest_bronze`, 1,900원/$1.49), 은상자(`chest_silver`, 4,900원/$3.99), 황금 상자(`chest_gold`, 9,900원/$7.99) 유료 현금 상품 추가 및 결제 완료 시 `snshero_quest_pending_chests_v1` 영구 큐 연동
+  - `src/quest/components/QuestItemArt.tsx` (신규): 8개 장비 부위별 고품질 커스텀 SVG 일러스트 + 등급별 메탈릭·보석·시머 프레임 + 강화/신화 문양 배지 + 동·은·금 보물상자 SVG 아트워크(`QuestChestArt`)
+  - `src/quest/audio.ts`: WebAudio 합성 디아블로 전설/신화 드랍 전용 종소리·팬파레(`playDiabloDrop`) 추가
+  - `src/quest/arenaEngine.ts`, `src/quest/engine.ts`: 전설(240px 황금 광선 기둥) / 신화(360px 진홍·프리즘 이중 광선 기둥 + 마법진 2겹 + 전용 효과음/플로팅 알림) 디아블로 드랍 연출, 필드·타워 양쪽 전투 엔진에 신화 3대 사기 특수효과(사망방지/50%회피/5초은신) 실전 연동, `grantSupplyChestItems()` 추가
+  - `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/InventoryModal.tsx`, `src/quest/QuestApp.tsx`: `/card` 보급소의 따뜻한 목재·황동 프레임(`border-2 border-[#dfc07b]`, 황동 탭, 광채 카드, 황금 상자 개봉 쇼케이스) 디자인을 보급소·대장간/상점·인벤토리에 전수 적용 및 `QuestItemArt` 전면 교체
+- **검증 결과**:
+  - `npm run build` 성공 (`11.01s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO + Mobile `390×844` EN, 0 pageerror, 0 overflow-x):
+    - 동/은/금 상자 3종 카드 + 결제 버튼 정상 노출
+    - 황금 상자 개봉 시 8개 장비(전설·신화 포함) 연출 및 인벤토리 즉시 영구 지급(`0 → 8`) 확인
+    - 대장간·상점·인벤토리 `QuestItemArt` SVG 렌더링 및 모바일 EN 영문 정상 표시 확인

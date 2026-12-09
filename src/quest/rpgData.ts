@@ -6,6 +6,8 @@ import type {
   EquipSlot,
   ItemRarity,
   MobKind,
+  MythicEffectId,
+  QuestChestTier,
   QuestEquipItem,
   QuestHeroId,
   QuestItemAffix,
@@ -659,36 +661,114 @@ export const RARITY_ORDER: Record<ItemRarity, number> = {
   magic: 2,
   rare: 3,
   legendary: 4,
+  mythic: 5,
 };
 
-export const RARITY_COLORS: Record<ItemRarity, { border: string; text: string; bg: string; ko: string; en: string }> = {
+export interface MythicEffectDef {
+  id: MythicEffectId;
+  badgeKo: string;
+  badgeEn: string;
+  titleKo: string;
+  titleEn: string;
+  descKo: string;
+  descEn: string;
+  accent: string;
+}
+
+export const MYTHIC_EFFECT_DEFS: Record<MythicEffectId, MythicEffectDef> = {
+  death_prevent: {
+    id: 'death_prevent',
+    badgeKo: '신화 · 불멸',
+    badgeEn: 'MYTHIC · IMMORTAL',
+    titleKo: '불멸의 수호 (사망 방지)',
+    titleEn: 'Immortal Aegis (Death Prevent)',
+    descKo: '치명타로 사망 시 1회 사망 방지 · HP 60% 즉시 부활 + 2.5초 무적 (쿨 45초)',
+    descEn: 'Prevents lethal death once, reviving with 60% HP + 2.5s invulnerability (45s CD)',
+    accent: 'text-rose-200',
+  },
+  evasion_50: {
+    id: 'evasion_50',
+    badgeKo: '신화 · 50% 회피',
+    badgeEn: 'MYTHIC · 50% EVADE',
+    titleKo: '환영의 장막 (50% 완전 회피)',
+    titleEn: 'Phantom Veil (50% Full Evasion)',
+    descKo: '모든 적 공격과 보스 탄막을 50% 확률로 완전 회피(데미지 0)',
+    descEn: '50% chance to completely evade any enemy attack or boss projectile',
+    accent: 'text-fuchsia-200',
+  },
+  stealth_5s: {
+    id: 'stealth_5s',
+    badgeKo: '신화 · 5초 은신',
+    badgeEn: 'MYTHIC · 5s STEALTH',
+    titleKo: '심연의 그림자 (5초 은신)',
+    titleEn: 'Abyssal Shadow (5s Stealth)',
+    descKo: '피격 시 5초간 은신 발동 · 적 공격 회피 + 이동속도 +35% + 반격 피해 +50% (쿨 20초)',
+    descEn: 'Triggers 5s Stealth on hit: untargetable +35% Move Speed & +50% ambush damage (20s CD)',
+    accent: 'text-violet-200',
+  },
+};
+
+export const MYTHIC_EFFECT_LIST: MythicEffectId[] = ['death_prevent', 'evasion_50', 'stealth_5s'];
+
+export function getEquippedMythicEffects(save: Pick<QuestSaveData, 'equipped'> | null | undefined): Set<MythicEffectId> {
+  const effects = new Set<MythicEffectId>();
+  if (!save?.equipped) return effects;
+  for (const item of Object.values(save.equipped)) {
+    if (item && item.rarity === 'mythic' && item.mythicEffect) {
+      effects.add(item.mythicEffect);
+    }
+  }
+  return effects;
+}
+
+export const RARITY_COLORS: Record<
+  ItemRarity,
+  { border: string; text: string; bg: string; hex: string; glow: string; ko: string; en: string }
+> = {
   common: {
-    border: 'border-stone-500/60',
+    border: 'border-stone-500/70',
     text: 'text-stone-200',
-    bg: 'bg-stone-900/75',
+    bg: 'bg-gradient-to-b from-stone-800/85 to-stone-950/90',
+    hex: '#a8a29e',
+    glow: 'shadow-none',
     ko: '일반',
     en: 'Common',
   },
   magic: {
-    border: 'border-sky-400/75',
+    border: 'border-sky-400/85',
     text: 'text-sky-300',
-    bg: 'bg-sky-950/75',
+    bg: 'bg-gradient-to-b from-sky-900/75 to-slate-950/95',
+    hex: '#38bdf8',
+    glow: 'shadow-[0_0_12px_rgba(56,189,248,0.28)]',
     ko: '마법',
     en: 'Magic',
   },
   rare: {
-    border: 'border-amber-400/85',
-    text: 'text-amber-300',
-    bg: 'bg-amber-950/75',
+    border: 'border-amber-400/90',
+    text: 'text-amber-200',
+    bg: 'bg-gradient-to-b from-amber-900/75 to-stone-950/95',
+    hex: '#fbbf24',
+    glow: 'shadow-[0_0_14px_rgba(251,191,36,0.34)]',
     ko: '희귀',
     en: 'Rare',
   },
   legendary: {
     border: 'border-orange-400',
-    text: 'text-orange-300',
-    bg: 'bg-orange-950/80',
+    text: 'text-orange-200',
+    bg: 'bg-gradient-to-b from-orange-900/80 via-amber-950/85 to-stone-950/95',
+    hex: '#fb923c',
+    glow: 'shadow-[0_0_20px_rgba(251,146,60,0.48)]',
     ko: '전설',
     en: 'Legendary',
+  },
+  mythic: {
+    border: 'border-rose-400',
+    text: 'text-rose-200',
+    bg: 'bg-gradient-to-b from-rose-950/90 via-fuchsia-950/85 to-[#160712]',
+    hex: '#f43f5e',
+    glow: 'shadow-[0_0_26px_rgba(244,63,94,0.62)]',
+    ko: '신화',
+    en: 'Mythic',
   },
 };
 
@@ -746,24 +826,32 @@ const EXTRA_AFFIX_POOL: Array<{ stat: QuestStatKey; base: number; isPercent?: bo
 const PREFIXES_KO = ['수습', '엘윈의', '성진의', '백은의', '찬란한', '심연의'];
 const PREFIXES_EN = ['Sturdy', 'Elwin', 'Starlit', 'Silver', 'Radiant', 'Abyssal'];
 
+const MYTHIC_PREFIXES_KO = ['태초의 신화', '절대자의', '불멸 성진'];
+const MYTHIC_PREFIXES_EN = ['Primordial Mythic', 'Sovereign', 'Immortal Star'];
+
 export function rollEquipmentDrop(
   level: number,
   isBoss = false,
   magicFindPct = 0,
   forcedSlot?: EquipSlot,
+  forcedRarity?: ItemRarity,
 ): QuestEquipItem {
   const lv = Math.max(1, Math.min(240, Math.round(level)));
   const mfMult = 1 + Math.max(0, magicFindPct) / 100;
   const roll = Math.random();
-  let rarity: ItemRarity = 'common';
-  if (isBoss) {
-    if (roll < Math.min(0.45, 0.22 * mfMult)) rarity = 'legendary';
-    else if (roll < Math.min(0.85, 0.65 * mfMult)) rarity = 'rare';
-    else rarity = 'magic';
-  } else {
-    if (roll < Math.min(0.14, 0.04 * mfMult)) rarity = 'legendary';
-    else if (roll < Math.min(0.36, 0.16 * mfMult)) rarity = 'rare';
-    else if (roll < Math.min(0.72, 0.45 * mfMult)) rarity = 'magic';
+  let rarity: ItemRarity = forcedRarity || 'common';
+  if (!forcedRarity) {
+    if (isBoss) {
+      if (roll < Math.min(0.025, 0.012 * mfMult)) rarity = 'mythic';
+      else if (roll < Math.min(0.45, 0.22 * mfMult)) rarity = 'legendary';
+      else if (roll < Math.min(0.85, 0.65 * mfMult)) rarity = 'rare';
+      else rarity = 'magic';
+    } else {
+      if (roll < Math.min(0.006, 0.0025 * mfMult)) rarity = 'mythic';
+      else if (roll < Math.min(0.14, 0.04 * mfMult)) rarity = 'legendary';
+      else if (roll < Math.min(0.36, 0.16 * mfMult)) rarity = 'rare';
+      else if (roll < Math.min(0.72, 0.45 * mfMult)) rarity = 'magic';
+    }
   }
 
   const candidates = forcedSlot
@@ -771,7 +859,16 @@ export function rollEquipmentDrop(
     : EQUIP_BASE_TEMPLATES;
   const tpl = candidates[Math.floor(Math.random() * candidates.length)] || EQUIP_BASE_TEMPLATES[0];
 
-  const rarityMult = rarity === 'legendary' ? 1.85 : rarity === 'rare' ? 1.4 : rarity === 'magic' ? 1.18 : 1.0;
+  const rarityMult =
+    rarity === 'mythic'
+      ? 2.75
+      : rarity === 'legendary'
+        ? 1.85
+        : rarity === 'rare'
+          ? 1.4
+          : rarity === 'magic'
+            ? 1.18
+            : 1.0;
   const levelScale = 1 + (lv - 1) * 0.14;
   const rawBase = tpl.baseVal * rarityMult * levelScale;
   const baseValue =
@@ -779,7 +876,8 @@ export function rollEquipmentDrop(
       ? Number((tpl.baseVal * rarityMult).toFixed(2))
       : Math.max(1, Math.round(rawBase));
 
-  const affixCount = rarity === 'legendary' ? 3 : rarity === 'rare' ? 2 : rarity === 'magic' ? 1 : 0;
+  const affixCount =
+    rarity === 'mythic' ? 4 : rarity === 'legendary' ? 3 : rarity === 'rare' ? 2 : rarity === 'magic' ? 1 : 0;
   const affixes: QuestItemAffix[] = [];
   const usedStats = new Set<QuestStatKey>([tpl.baseStat]);
   for (let i = 0; i < affixCount; i++) {
@@ -794,15 +892,30 @@ export function rollEquipmentDrop(
     affixes.push({ stat: pick.stat, value: val, isPercent: pick.isPercent });
   }
 
-  const sockets = rarity === 'legendary' ? 2 : rarity === 'rare' ? 1 : 0;
-  const prefixIdx =
-    rarity === 'legendary'
-      ? 4 + Math.floor(Math.random() * 2)
-      : rarity === 'rare'
-        ? 2 + Math.floor(Math.random() * 2)
-        : rarity === 'magic'
-          ? 1
-          : 0;
+  const sockets = rarity === 'mythic' ? 3 : rarity === 'legendary' ? 2 : rarity === 'rare' ? 1 : 0;
+  const mythicEffect: MythicEffectId | undefined =
+    rarity === 'mythic'
+      ? MYTHIC_EFFECT_LIST[Math.floor(Math.random() * MYTHIC_EFFECT_LIST.length)]
+      : undefined;
+
+  let nameKo: string;
+  let nameEn: string;
+  if (rarity === 'mythic') {
+    const mIdx = Math.floor(Math.random() * MYTHIC_PREFIXES_KO.length);
+    nameKo = `${MYTHIC_PREFIXES_KO[mIdx]} ${tpl.nameKo}`;
+    nameEn = `${MYTHIC_PREFIXES_EN[mIdx]} ${tpl.nameEn}`;
+  } else {
+    const prefixIdx =
+      rarity === 'legendary'
+        ? 4 + Math.floor(Math.random() * 2)
+        : rarity === 'rare'
+          ? 2 + Math.floor(Math.random() * 2)
+          : rarity === 'magic'
+            ? 1
+            : 0;
+    nameKo = `${PREFIXES_KO[prefixIdx]} ${tpl.nameKo}`;
+    nameEn = `${PREFIXES_EN[prefixIdx]} ${tpl.nameEn}`;
+  }
 
   return {
     uid: `eq_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
@@ -811,8 +924,8 @@ export function rollEquipmentDrop(
     rarity,
     level: lv,
     enhanceLevel: 0,
-    nameKo: `${PREFIXES_KO[prefixIdx]} ${tpl.nameKo}`,
-    nameEn: `${PREFIXES_EN[prefixIdx]} ${tpl.nameEn}`,
+    nameKo,
+    nameEn,
     iconUrl: tpl.iconUrl,
     baseStat: {
       stat: tpl.baseStat,
@@ -823,7 +936,69 @@ export function rollEquipmentDrop(
     sockets,
     socketedRunes: [],
     sellValue: Math.round((15 + lv * 6) * rarityMult),
+    mythicEffect,
   };
+}
+
+export interface SupplyChestOdds {
+  tier: QuestChestTier;
+  itemCount: number;
+  guaranteeRarity?: ItemRarity;
+  rates: Record<ItemRarity, number>;
+}
+
+export const QUEST_CHEST_ODDS: Record<QuestChestTier, SupplyChestOdds> = {
+  bronze: {
+    tier: 'bronze',
+    itemCount: 3,
+    rates: { common: 45, magic: 35, rare: 14, legendary: 5.5, mythic: 0.5 },
+  },
+  silver: {
+    tier: 'silver',
+    itemCount: 5,
+    guaranteeRarity: 'rare',
+    rates: { common: 15, magic: 35, rare: 32, legendary: 15.5, mythic: 2.5 },
+  },
+  gold: {
+    tier: 'gold',
+    itemCount: 8,
+    guaranteeRarity: 'legendary',
+    rates: { common: 0, magic: 15, rare: 35, legendary: 42, mythic: 8.0 },
+  },
+};
+
+function pickRarityByRates(rates: Record<ItemRarity, number>): ItemRarity {
+  const r = Math.random() * 100;
+  let acc = 0;
+  const order: ItemRarity[] = ['mythic', 'legendary', 'rare', 'magic', 'common'];
+  for (const key of order) {
+    acc += rates[key] || 0;
+    if (r < acc) return key;
+  }
+  return 'common';
+}
+
+export function rollSupplyChestItems(tier: QuestChestTier, level: number): QuestEquipItem[] {
+  const cfg = QUEST_CHEST_ODDS[tier];
+  const items: QuestEquipItem[] = [];
+  for (let i = 0; i < cfg.itemCount; i++) {
+    const rarity = pickRarityByRates(cfg.rates);
+    items.push(rollEquipmentDrop(level + (tier === 'gold' ? 3 : tier === 'silver' ? 1 : 0), true, 0, undefined, rarity));
+  }
+  if (cfg.guaranteeRarity) {
+    const minOrder = RARITY_ORDER[cfg.guaranteeRarity];
+    const hasGuarantee = items.some((it) => RARITY_ORDER[it.rarity] >= minOrder);
+    if (!hasGuarantee && items.length > 0) {
+      items[items.length - 1] = rollEquipmentDrop(
+        level + (tier === 'gold' ? 3 : 1),
+        true,
+        0,
+        undefined,
+        cfg.guaranteeRarity,
+      );
+    }
+  }
+  return items.sort((a, b) => RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]);
 }
 
 export function rollRuneDrop(isBoss = false): QuestRuneId | null {
@@ -835,7 +1010,7 @@ export function rollRuneDrop(isBoss = false): QuestRuneId | null {
 
 export function computeEquipmentPower(item: QuestEquipItem): number {
   const enhMult = 1 + item.enhanceLevel * 0.12;
-  const rarityScore = RARITY_ORDER[item.rarity] * 18;
+  const rarityScore = RARITY_ORDER[item.rarity] * 18 + (item.rarity === 'mythic' ? 220 : 0);
   const statWeight = (s: QuestStatKey, v: number): number => {
     switch (s) {
       case 'attackPower':

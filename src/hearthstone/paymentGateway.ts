@@ -44,6 +44,9 @@ export type GameShopPackageId =
   | 'skin_santa'
   | 'skin_alexander'
   | 'skin_panda'
+  | 'chest_bronze'
+  | 'chest_silver'
+  | 'chest_gold'
   | 'cb_silver'
   | 'cb_gold'
   | 'cb_ocarina'
@@ -59,6 +62,9 @@ export interface GameShopPackage {
     | 'hs_skin_santa'
     | 'hs_skin_alexander'
     | 'hs_skin_panda'
+    | 'hs_chest_bronze'
+    | 'hs_chest_silver'
+    | 'hs_chest_gold'
     | 'hs_cb_silver'
     | 'hs_cb_gold'
     | 'hs_cb_ocarina'
@@ -77,6 +83,7 @@ export interface GameShopPackage {
   shortSpecEn?: string;
   isAdRemoval?: boolean;
   kadanSkinId?: PaidKadanSkinId;
+  questChestTier?: 'bronze' | 'silver' | 'gold';
   cardBackId?: SnsCardBackId;
   isAllCardBacks?: boolean;
 }
@@ -191,7 +198,65 @@ export const KADAN_SKIN_PACKAGES: GameShopPackage[] = [
   },
 ];
 
+export const QUEST_CHEST_PACKAGES: GameShopPackage[] = [
+  {
+    id: 'chest_bronze',
+    returnParam: 'hs_chest_bronze',
+    name: '동상자 (장비 3개)',
+    nameEn: 'Bronze Chest (3 Gear)',
+    badge: '입문 보물상자',
+    badgeEn: 'Starter Chest',
+    packs: 0,
+    priceUsd: 1.49,
+    priceKrw: 1900,
+    description:
+      '일반 45% · 마법 35% · 희귀 14% · 전설 5.5% · 신화 0.5% 확률로 고급 장비 3개를 즉시 개봉합니다.',
+    descriptionEn:
+      'Instantly unbox 3 gear pieces: Common 45% · Magic 35% · Rare 14% · Legendary 5.5% · Mythic 0.5%.',
+    shortSpec: '장비 3개 즉시 개봉 · 전설/신화 드랍 찬스',
+    shortSpecEn: '3 Gear Unbox · Legendary & Mythic Chance',
+    questChestTier: 'bronze',
+  },
+  {
+    id: 'chest_silver',
+    returnParam: 'hs_chest_silver',
+    name: '은상자 (장비 5개 · 희귀 확정)',
+    nameEn: 'Silver Chest (5 Gear · 1+ Rare)',
+    badge: '인기 · 희귀 확정',
+    badgeEn: 'Popular · Rare+',
+    packs: 0,
+    priceUsd: 3.99,
+    priceKrw: 4900,
+    description:
+      '희귀 이상 1개 확정! 일반 15% · 마법 35% · 희귀 32% · 전설 15.5% · 신화 2.5% 확률로 장비 5개를 개봉합니다.',
+    descriptionEn:
+      '1+ Rare guaranteed! Unbox 5 gear pieces: Common 15% · Magic 35% · Rare 32% · Legendary 15.5% · Mythic 2.5%.',
+    shortSpec: '장비 5개 · 희귀+ 확정 · 신화 2.5%',
+    shortSpecEn: '5 Gear · Guaranteed Rare+ · 2.5% Mythic',
+    questChestTier: 'silver',
+  },
+  {
+    id: 'chest_gold',
+    returnParam: 'hs_chest_gold',
+    name: '황금 상자 (장비 8개 · 전설 확정)',
+    nameEn: 'Gold Chest (8 Gear · 1+ Legendary)',
+    badge: '최고 인기 · 신화 8%',
+    badgeEn: 'BEST · 8% Mythic',
+    packs: 0,
+    priceUsd: 7.99,
+    priceKrw: 9900,
+    description:
+      '전설 이상 1개 무조건 확정! 일반 제외 · 마법 15% · 희귀 35% · 전설 42% · 신화(사망방지/50%회피/5초은신) 8.0% 확률로 장비 8개를 개봉합니다.',
+    descriptionEn:
+      '1+ Legendary guaranteed! Zero Commons: Magic 15% · Rare 35% · Legendary 42% · Mythic (Death Prevent / 50% Evade / 5s Stealth) 8.0%.',
+    shortSpec: '장비 8개 · 전설 확정 · 신화 8.0% 초대박',
+    shortSpecEn: '8 Gear · Guaranteed Legendary · 8% Mythic',
+    questChestTier: 'gold',
+  },
+];
+
 export const QUEST_SUPPLY_PACKAGES: GameShopPackage[] = [
+  ...QUEST_CHEST_PACKAGES,
   GAME_SHOP_PACKAGES.find((p) => p.id === 'ad_removal')!,
   ...KADAN_SKIN_PACKAGES,
 ];
@@ -391,8 +456,53 @@ const PAYAPP_USERID = 'dryudryu';
 const PAYAPP_SHOPNAME = 'Applet Store';
 const PAYPAL_BUSINESS = 'dryudryu@gmail.com';
 
+const QUEST_PENDING_CHESTS_KEY = 'snshero_quest_pending_chests_v1';
+
+export type PaidQuestChestTier = 'bronze' | 'silver' | 'gold';
+
+export function getPendingQuestChests(): PaidQuestChestTier[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(QUEST_PENDING_CHESTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((v): v is PaidQuestChestTier => v === 'bronze' || v === 'silver' || v === 'gold');
+  } catch {
+    return [];
+  }
+}
+
+export function grantPendingQuestChest(tier: PaidQuestChestTier): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const cur = getPendingQuestChests();
+    cur.push(tier);
+    localStorage.setItem(QUEST_PENDING_CHESTS_KEY, JSON.stringify(cur));
+    window.dispatchEvent(new Event('snshero_supply_updated'));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function consumePendingQuestChest(tier?: PaidQuestChestTier): PaidQuestChestTier | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const cur = getPendingQuestChests();
+    if (cur.length === 0) return null;
+    const idx = tier ? cur.indexOf(tier) : 0;
+    if (idx < 0) return null;
+    const [picked] = cur.splice(idx, 1);
+    localStorage.setItem(QUEST_PENDING_CHESTS_KEY, JSON.stringify(cur));
+    window.dispatchEvent(new Event('snshero_supply_updated'));
+    return picked;
+  } catch {
+    return null;
+  }
+}
+
 export function getShopPackageById(id: string | null): GameShopPackage {
-  const all = [...GAME_SHOP_PACKAGES, ...KADAN_SKIN_PACKAGES, ...CARDBACK_PAID_PACKAGES];
+  const all = [...GAME_SHOP_PACKAGES, ...QUEST_CHEST_PACKAGES, ...KADAN_SKIN_PACKAGES, ...CARDBACK_PAID_PACKAGES];
   return all.find((p) => p.id === id) || GAME_SHOP_PACKAGES[0];
 }
 
@@ -601,6 +711,24 @@ export function checkAndProcessGamePaymentReturn(): GamePaymentReturnResult {
     result = {
       handled: true,
       label: '카단 팬더 스킨 ($2.99)',
+    };
+  } else if (successVal === 'hs_chest_bronze') {
+    grantPendingQuestChest('bronze');
+    result = {
+      handled: true,
+      label: '동상자 (장비 3개 · $1.49)',
+    };
+  } else if (successVal === 'hs_chest_silver') {
+    grantPendingQuestChest('silver');
+    result = {
+      handled: true,
+      label: '은상자 (장비 5개 · 희귀 확정 · $3.99)',
+    };
+  } else if (successVal === 'hs_chest_gold') {
+    grantPendingQuestChest('gold');
+    result = {
+      handled: true,
+      label: '황금 상자 (장비 8개 · 전설 확정 · $7.99)',
     };
   } else if (successVal === 'hs_cb_silver') {
     hsStorage.unlockAndEquipCardBack('silver');
