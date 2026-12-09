@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 08:08 KST] [/card?mode=story&from=game 로비 복귀 오류 수정 및 기지마을·선술집 헤르쿨 전용 스프라이트 적용]
+- **원인 및 수정 내용**:
+  1. **카드전투 종료 후 로비 복귀 오류(`TypeError: Cannot read properties of undefined (reading 'add')`) 및 복귀 경로 수정 (`src/hearthstone/pwaFullscreen.ts`, `src/hearthstone/HearthstoneApp.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `pwaFullscreen.ts`의 모듈 스코프 `Set` 초기화가 번들 청크 로드 순서에 따라 미초기화(`undefined.add`)로 참조될 수 있던 문제를 지연 초기화(`getListeners()`)로 방어했습니다.
+     - `BattleScreen`의 `onExitBattle`에서 `from=game`/`from=hub` 진입 여부를 반영해 로비 복귀 시 `BOX_HUB` 렌더링 크래시 없이 원래 엘윈 선술집(`/game?return=tavern`) 또는 기지마을(`/game?return=hub`)로 즉시 안전 복귀하도록 수정했습니다 (`QuestApp.tsx`의 `?return=hub` 처리 포함).
+  2. **기지마을·선술집 헤르쿨 스프라이트 교체 (`src/quest/elwinHubData.ts`)**:
+     - `ELWIN_HUB_STORY_NPC` 및 `TAVERN_NPCS`(`tavern_story`)의 `spriteId`가 `'king'`(레오나르 이미지)로 잘못 지정되어 있던 부분을 정식 헤르쿨 스프라이트 `'hercul_spar'`(`hercul_spar.webp`)로 교체하고 기지마을 출발 시 `?from=hub`로 복귀하도록 연동했습니다.
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과.
+  - Playwright E2E (`1280×800` 데스크톱 · `390×844` 모바일 / `ko`·`en`): `/card?mode=story` 로비 복귀, `/card?mode=story&from=game|hub` 복귀 리다이렉트, `/game?return=hub|tavern` 기지마을·선술집 헤르쿨 스프라이트 시각 검수 전 항목 `[ALL E2E PASSED]`.
+
 ## [2026-12-10 07:47 KST] [엘윈 기지마을 첫 방문 허수아비 튜토리얼 카메라 포커스 및 스포트라이트 위치 오차 수정]
 - **원인 및 수정 내용**:
   1. **기지마을 카메라 타일 단위 포커스·고정 (`src/quest/engine.ts`)**: `focusCameraOnElwinFacility`가 `cameraX/Y`(타일 단위)에 픽셀 좌표를 대입하던 단위 오차를 타일 기준으로 교정하고, `tutorialFocusTile`을 유지해 매 프레임 플레이어 위치로 되돌아가던 현상을 제거했습니다. 또한 실제 캔버스 뷰포트상의 시설 바운딩 박스를 반환하는 `getElwinFacilityScreenRect`를 추가했습니다.

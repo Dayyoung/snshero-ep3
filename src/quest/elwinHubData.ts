@@ -568,7 +568,7 @@ export const ELWIN_HUB_STORY_NPC: TavernNpcDef = {
   action: 'story',
   x: 17,
   y: 15,
-  spriteId: 'king',
+  spriteId: 'hercul_spar',
   portraitUrl: PORTRAITS.hercul,
   nameKo: '헤르쿨 (스토리모드)',
   nameEn: 'Hercul (Story Mode)',
@@ -576,7 +576,7 @@ export const ELWIN_HUB_STORY_NPC: TavernNpcDef = {
   roleEn: "Card Story Mode · Kadan's Journey",
   descKo: '40화 풀보이스 카드 배틀 스토리모드(카단의 여정)로 바로 출격합니다.',
   descEn: "Launch directly into the 40-episode voiced Card Story Mode (Kadan's Journey).",
-  gameUrl: '/card?mode=story&from=game',
+  gameUrl: '/card?mode=story&from=hub',
   accentColor: '#10b981',
 };
 
@@ -586,7 +586,7 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     action: 'story',
     x: 12,
     y: 6,
-    spriteId: 'king',
+    spriteId: 'hercul_spar',
     portraitUrl: PORTRAITS.hercul,
     nameKo: '헤르쿨 (스토리모드)',
     nameEn: 'Hercul (Story Mode)',

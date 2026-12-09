@@ -229,6 +229,14 @@ export const QuestApp: React.FC = () => {
             const qs = sp.toString();
             const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
             window.history.replaceState(null, '', cleanUrl);
+          } else if (retParam === 'hub') {
+            engine.unlockElwinHubForTest();
+            engine.startGame();
+            engine.enterElwinHub();
+            sp.delete('return');
+            const qs = sp.toString();
+            const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+            window.history.replaceState(null, '', cleanUrl);
           } else if (retParam === 'tavern' || pendingTavernReturn) {
             engine.unlockElwinHubForTest();
             engine.startGame();

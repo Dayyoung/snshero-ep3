@@ -20,11 +20,18 @@ type FullscreenEl = HTMLElement & {
 
 let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
 let wakeLockSentinel: { release: () => Promise<void> } | null = null;
-const listeners = new Set<() => void>();
+let listeners: Set<() => void> | null = null;
 let initialized = false;
 
+function getListeners(): Set<() => void> {
+  if (!listeners) {
+    listeners = new Set<() => void>();
+  }
+  return listeners;
+}
+
 function notifyListeners() {
-  listeners.forEach((fn) => {
+  getListeners().forEach((fn) => {
     try {
       fn();
     } catch {
@@ -77,9 +84,10 @@ export function initGamePwaFullscreen(): void {
 
 export function subscribePwaFullscreen(listener: () => void): () => void {
   initGamePwaFullscreen();
-  listeners.add(listener);
+  const set = getListeners();
+  set.add(listener);
   return () => {
-    listeners.delete(listener);
+    set.delete(listener);
   };
 }
 
@@ -87,8 +95,8 @@ export function isStandalonePwa(): boolean {
   if (typeof window === 'undefined') return false;
   const nav = window.navigator as Navigator & { standalone?: boolean };
   return (
-    window.matchMedia?.('(display-mode: fullscreen)').matches ||
-    window.matchMedia?.('(display-mode: standalone)').matches ||
+    Boolean(window.matchMedia?.('(display-mode: fullscreen)').matches) ||
+    Boolean(window.matchMedia?.('(display-mode: standalone)').matches) ||
     Boolean(nav.standalone)
   );
 }

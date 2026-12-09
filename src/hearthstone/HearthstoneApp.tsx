@@ -153,18 +153,27 @@ export const HearthstoneApp: React.FC = () => {
   const [questLogOpen, setQuestLogOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [launchNotice, setLaunchNotice] = useState<string | null>(null);
-  const [fromQuest, setFromQuest] = useState<boolean>(() => {
+  const [questReturnTarget, setQuestReturnTarget] = useState<'hub' | 'tavern' | null>(() => {
     try {
       const p = new URLSearchParams(window.location.search);
-      if (p.get('from') === 'quest' || p.get('from') === 'game') {
-        sessionStorage.setItem('snshero_from_quest', '1');
-        return true;
+      const fromVal = p.get('from');
+      if (fromVal === 'hub') {
+        sessionStorage.setItem('snshero_from_quest', 'hub');
+        return 'hub';
       }
-      return sessionStorage.getItem('snshero_from_quest') === '1';
+      if (fromVal === 'quest' || fromVal === 'game') {
+        sessionStorage.setItem('snshero_from_quest', 'tavern');
+        return 'tavern';
+      }
+      const saved = sessionStorage.getItem('snshero_from_quest');
+      if (saved === 'hub') return 'hub';
+      if (saved === '1' || saved === 'tavern') return 'tavern';
+      return null;
     } catch {
-      return false;
+      return null;
     }
   });
+  const fromQuest = questReturnTarget !== null;
   const [endingPreviewOutcome, setEndingPreviewOutcome] =
     useState<MatchRewardBreakdown | null>(null);
   const [paymentResult, setPaymentResult] = useState<GamePaymentReturnResult | null>(null);
@@ -175,14 +184,15 @@ export const HearthstoneApp: React.FC = () => {
   }>({ open: false, inBattle: false });
 
   const returnToElwinVillage = useCallback(() => {
+    const dest = questReturnTarget === 'hub' ? '/game?return=hub' : '/game?return=tavern';
     try {
       sessionStorage.removeItem('snshero_from_quest');
     } catch {
       // ignore
     }
-    setFromQuest(false);
-    window.location.href = '/game?return=tavern';
-  }, []);
+    setQuestReturnTarget(null);
+    window.location.href = dest;
+  }, [questReturnTarget]);
 
   const refreshProfile = useCallback(() => {
     setProfile(hsStorage.getProfile());
@@ -1149,6 +1159,10 @@ export const HearthstoneApp: React.FC = () => {
               refreshProfile();
               setActiveBattleParams(null);
               setBattlesCompletedInSession((c) => c + 1);
+              if (fromQuest) {
+                returnToElwinVillage();
+                return;
+              }
               setScreen('BOX_HUB');
             }}
           />
@@ -1226,7 +1240,7 @@ export const HearthstoneApp: React.FC = () => {
         {/* Global Overlays */}
         {fromQuest && screen !== 'BATTLE' && (
           <a
-            href="/game?return=tavern"
+            href={questReturnTarget === 'hub' ? '/game?return=hub' : '/game?return=tavern'}
             data-testid="game-return-to-tavern-btn"
             onClick={() => {
               try {
@@ -1234,12 +1248,16 @@ export const HearthstoneApp: React.FC = () => {
               } catch {
                 // ignore
               }
-              setFromQuest(false);
+              setQuestReturnTarget(null);
             }}
             className="fixed bottom-3 left-3 z-[125] flex min-h-[44px] items-center gap-1.5 rounded-sm border border-amber-400/80 bg-[#1a1412]/95 px-3.5 py-2 font-mono text-xs font-extrabold text-amber-200 shadow-lg hover:bg-[#2a201b]"
           >
             <span>←</span>
-            <span>{tr('엘윈 선술집 복귀', 'Return to Elwin Tavern')}</span>
+            <span>
+              {questReturnTarget === 'hub'
+                ? tr('엘윈 기지마을 복귀', 'Return to Elwin Base Village')
+                : tr('엘윈 선술집 복귀', 'Return to Elwin Tavern')}
+            </span>
           </a>
         )}
         {questLogOpen && (
