@@ -16,6 +16,13 @@ import {
 } from '../storyCampaign';
 import { getStorybookEntries } from '../storyNarrative';
 import type { ChoicePrompt, HudSnapshot, QuestLang, StageClearBanner, StoryChronicleDef } from '../types';
+import {
+  UNIFIED_OCEAN_COLOR,
+  UNIFIED_OCEAN_FOAM,
+  UNIFIED_OCEAN_SHADOW,
+  UNIFIED_OCEAN_WAVE_MID,
+  buildWorldMapWaveSpots,
+} from '../oceanTheme';
 import { QuestNpcBust, QuestSpriteIcon } from './QuestSpriteIcon';
 
 const AUTO_CHOICE_MS = 2200;
@@ -629,12 +636,13 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 <div className="relative overflow-hidden rounded border-2 border-[#231e19] bg-[#111827] p-1">
                   <svg
                     viewBox={`0 0 ${hud.mapWidth || 280} ${hud.mapHeight || 200}`}
-                    className="block h-auto w-full select-none bg-[#0b253c]"
+                    className="block h-auto w-full select-none"
+                    style={{ backgroundColor: UNIFIED_OCEAN_COLOR }}
                     data-testid="quest-world-map-svg"
                   >
                     <defs>
                       <pattern id="quest-ocean-grid" width="16" height="16" patternUnits="userSpaceOnUse">
-                        <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(125, 211, 252, 0.08)" strokeWidth="0.5" />
+                        <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(224, 244, 255, 0.09)" strokeWidth="0.5" />
                       </pattern>
                       <marker
                         id="quest-arrow-head"
@@ -648,7 +656,50 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                         <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
                       </marker>
                     </defs>
+                    <rect width={hud.mapWidth || 280} height={hud.mapHeight || 200} fill={UNIFIED_OCEAN_COLOR} />
                     <rect width={hud.mapWidth || 280} height={hud.mapHeight || 200} fill="url(#quest-ocean-grid)" />
+
+                    {/* Intermittent Generated Ocean Wave Tiles across open sea */}
+                    <g pointerEvents="none" data-testid="quest-world-map-waves">
+                      {buildWorldMapWaveSpots(hud.mapWidth || 280, hud.mapHeight || 200, hud.worldRegions).map(
+                        (spot, idx) => (
+                          <g
+                            key={idx}
+                            transform={`translate(${spot.x}, ${spot.y})`}
+                          >
+                            <g
+                              className="quest-map-wave-tile"
+                              style={{
+                                animationDuration: `${spot.durationSec}s`,
+                                animationDelay: `${spot.delaySec}s`,
+                              }}
+                            >
+                              <path
+                                d="M -5 1.4 Q -2.5 2.4 0 1.4 Q 2.5 2.4 5 1.4"
+                                fill="none"
+                                stroke={UNIFIED_OCEAN_SHADOW}
+                                strokeWidth="1.2"
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d="M -5.2 0.2 Q -2.6 -1.5 0 0.2 Q 2.6 -1.5 5.2 0.2"
+                                fill="none"
+                                stroke={UNIFIED_OCEAN_WAVE_MID}
+                                strokeWidth="1.15"
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d="M -3.6 -0.7 Q -2.5 -1.4 -1.4 -0.7 M 1.4 -0.7 Q 2.5 -1.4 3.6 -0.7"
+                                fill="none"
+                                stroke={UNIFIED_OCEAN_FOAM}
+                                strokeWidth="0.75"
+                                strokeLinecap="round"
+                              />
+                            </g>
+                          </g>
+                        ),
+                      )}
+                    </g>
 
                     {/* 7 Geographical Continents & Archipelagos (Seamless Open World) */}
                     {hud.worldRegions.map((reg) => {

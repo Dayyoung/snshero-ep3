@@ -1,4 +1,11 @@
 import { QUEST_ART_SCALE, type LoadedQuestAssets } from './assets';
+import {
+  UNIFIED_OCEAN_COLOR,
+  UNIFIED_OCEAN_FOAM,
+  UNIFIED_OCEAN_WAVE_MID,
+  getOceanWaveState,
+  getOceanWaveTileFrames,
+} from './oceanTheme';
 import { QuestAudioManager } from './audio';
 import { getEquippedKadanSkin } from '../hearthstone/paymentGateway';
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
@@ -8513,6 +8520,7 @@ export class BrowserQuestEngine {
 
     const highDraws: Array<{ tileId: number; gx: number; gy: number }> = [];
     const overlayDraws: Array<{ tid: number; gx: number; gy: number }> = [];
+    const waterCells: Array<{ gx: number; gy: number; cellIdx: number }> = [];
 
     const drawTileId = (tid: number, gx: number, gy: number) => {
       let tileId = tid - 1;
@@ -8558,30 +8566,30 @@ export class BrowserQuestEngine {
         const raw = world.data[cellIdx];
         if (raw === undefined || raw === null) continue;
 
+        const baseTid = typeof raw === 'number' ? raw : raw[0];
+        const scenery = world.sceneryTiles?.[baseTid];
+
         if (Array.isArray(raw)) {
-          if (raw.length > 0 && raw[0] > 0) drawTileId(raw[0], gx, gy);
+          if (scenery === 'water') {
+            waterCells.push({ gx, gy, cellIdx });
+          } else if (raw.length > 0 && raw[0] > 0) {
+            drawTileId(raw[0], gx, gy);
+          }
           for (let oi = 1; oi < raw.length; oi++) {
             if (raw[oi] > 0) overlayDraws.push({ tid: raw[oi], gx, gy });
           }
         } else if (typeof raw === 'number' && raw > 0) {
-          drawTileId(raw, gx, gy);
+          if (scenery === 'water') {
+            waterCells.push({ gx, gy, cellIdx });
+          } else {
+            drawTileId(raw, gx, gy);
+          }
         }
-        const scenery = world.sceneryTiles?.[typeof raw === 'number' ? raw : raw[0]];
-        if (!scenery) continue;
+        if (!scenery || scenery === 'water') continue;
         const px = gx * tilePx;
         const py = gy * tilePx;
         const u = tilePx / 16;
-        if (scenery === 'water') {
-          // Foam sits on the water side of the coast and never covers the path.
-          const wave = (sceneTime / 220 + gx * 0.31 + gy * 0.43) % 6;
-          const inset = (1 + Math.floor(wave / 2)) * u;
-          const span = (6 + (gx + gy) % 6) * u;
-          ctx.fillStyle = wave < 4 ? '#76bfc9' : '#407e93';
-          if (gy > 0 && !this.collisionGrid[cellIdx - this.width]) ctx.fillRect(px + 2 * u, py + inset, span, u);
-          if (gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width]) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
-          if (gx > 0 && !this.collisionGrid[cellIdx - 1]) ctx.fillRect(px + inset, py + 3 * u, u, span);
-          if (gx < this.width - 1 && !this.collisionGrid[cellIdx + 1]) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
-        } else if (scenery === 'glass' && !this.collisionGrid[cellIdx]) {
+        if (scenery === 'glass' && !this.collisionGrid[cellIdx]) {
           // Oblique stained-glass bands continue across neighboring floor tiles.
           const stripe = (gx * 2 + gy + 10) % 18;
           if (stripe < 4) {
@@ -8600,6 +8608,56 @@ export class BrowserQuestEngine {
 
     // Pass 2: Region ground filters (applies ONLY to terrain ground so multi-tile objects never split in color/shadow!)
     this.drawRegionGroundFilters(ctx, tilePx, sceneTime);
+
+    // Pass 2.5: Unified Ocean Color + Coastal Foam + Intermittent Wave Tiles
+    // Rendered AFTER region ground filters so every sea across all continents shares the exact same color as the World Map.
+    if (waterCells.length > 0) {
+      const waveFrames = getOceanWaveTileFrames();
+      const ceilTile = Math.ceil(tilePx);
+      const u = tilePx / 16;
+
+      // 1) Solid unified ocean base color across all visible sea tiles
+      ctx.fillStyle = UNIFIED_OCEAN_COLOR;
+      for (const wc of waterCells) {
+        ctx.fillRect(wc.gx * tilePx, wc.gy * tilePx, ceilTile, ceilTile);
+      }
+
+      // 2) Subtle coastal shoreline foam + occasional animated wave tile sprites
+      for (const wc of waterCells) {
+        const { gx, gy, cellIdx } = wc;
+        const px = gx * tilePx;
+        const py = gy * tilePx;
+
+        // Shoreline foam where water borders walkable coast
+        const hasNorthCoast = gy > 0 && !this.collisionGrid[cellIdx - this.width];
+        const hasSouthCoast = gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width];
+        const hasWestCoast = gx > 0 && !this.collisionGrid[cellIdx - 1];
+        const hasEastCoast = gx < this.width - 1 && !this.collisionGrid[cellIdx + 1];
+
+        if (hasNorthCoast || hasSouthCoast || hasWestCoast || hasEastCoast) {
+          const wave = (sceneTime / 240 + gx * 0.31 + gy * 0.43) % 6;
+          const inset = (1 + Math.floor(wave / 2)) * u;
+          const span = (6 + ((gx + gy) % 6)) * u;
+          ctx.fillStyle = wave < 3.5 ? UNIFIED_OCEAN_FOAM : UNIFIED_OCEAN_WAVE_MID;
+          if (hasNorthCoast) ctx.fillRect(px + 2 * u, py + inset, span, u);
+          if (hasSouthCoast) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
+          if (hasWestCoast) ctx.fillRect(px + inset, py + 3 * u, u, span);
+          if (hasEastCoast) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
+        } else if (waveFrames.length > 0) {
+          // Open ocean: intermittently draw a generated wave tile for a calm rolling-sea effect
+          const waveState = getOceanWaveState(gx, gy, sceneTime);
+          if (waveState) {
+            const frameCanvas = waveFrames[waveState.frame];
+            if (frameCanvas) {
+              ctx.save();
+              ctx.globalAlpha = waveState.alpha;
+              ctx.drawImage(frameCanvas, px, py, ceilTile, ceilTile);
+              ctx.restore();
+            }
+          }
+        }
+      }
+    }
 
     // Pass 3: Object overlay tiles (houses, tents, palm trees, cacti, boulders, wells, fences, bridges)
     for (const ov of overlayDraws) {
@@ -10439,33 +10497,38 @@ export class BrowserQuestEngine {
           }
 
           if (kind === 'water') {
-            drawBqTile(406, gx, gy);
-            // Animated wave shimmer + shoreline foam
+            ctx.fillStyle = UNIFIED_OCEAN_COLOR;
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+            // Unified shoreline foam + intermittent generated wave tile
             const northKind = gy > 0 ? tileKinds[gy - 1][gx] : 'border';
             const westKind = gx > 0 ? tileKinds[gy][gx - 1] : 'border';
             const eastKind = gx < w - 1 ? tileKinds[gy][gx + 1] : 'border';
             if (northKind !== 'water') {
-              ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
+              ctx.fillStyle = 'rgba(224, 244, 255, 0.62)';
               ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.max(2, tilePx * 0.14));
             }
             if (westKind !== 'water') {
-              ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+              ctx.fillStyle = 'rgba(224, 244, 255, 0.42)';
               ctx.fillRect(xPx, yPx, Math.max(2, tilePx * 0.12), Math.ceil(tilePx));
             }
             if (eastKind !== 'water') {
-              ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+              ctx.fillStyle = 'rgba(224, 244, 255, 0.42)';
               ctx.fillRect(xPx + tilePx - Math.max(2, tilePx * 0.12), yPx, Math.max(2, tilePx * 0.12), Math.ceil(tilePx));
             }
-            const glint = Math.sin(now * 0.0035 + gx * 1.1 + gy * 1.5);
-            if (glint > 0.25) {
-              ctx.fillStyle = `rgba(224, 242, 254, ${(0.3 + glint * 0.35).toFixed(2)})`;
-              ctx.fillRect(xPx + tilePx * 0.22, yPx + tilePx * (0.4 + glint * 0.1), tilePx * 0.46, Math.max(1.5, tilePx * 0.08));
+            const waveFrames = getOceanWaveTileFrames();
+            const waveState = getOceanWaveState(gx, gy, sceneTime);
+            if (waveState && waveFrames[waveState.frame]) {
+              ctx.save();
+              ctx.globalAlpha = waveState.alpha;
+              ctx.drawImage(waveFrames[waveState.frame], xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
+              ctx.restore();
             }
             continue;
           }
 
           if (kind === 'bridge') {
-            drawBqTile(406, gx, gy);
+            ctx.fillStyle = UNIFIED_OCEAN_COLOR;
+            ctx.fillRect(xPx, yPx, Math.ceil(tilePx), Math.ceil(tilePx));
             // 3D wooden bridge deck & rails over the brook
             ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
             ctx.fillRect(xPx, yPx + tilePx - 3, Math.ceil(tilePx), 4);

@@ -4469,3 +4469,13 @@
   - Playwright E2E 검증 통과:
     - 한국어 데스크톱(`1280×800`): 월드 보스 처치 후 +250ms 시점 무적 `3240ms`·타워모드 미전환 확인, +2650ms 시점 AUTO 모드로 드롭 아이템 `6개` 전수 획득 및 타워모드 미전환 확인.
     - 영어 모바일(`390×844`): 월드 보스 이탈 종료 후 +300ms 시점 무적 `3189ms`·타워모드 미전환 확인.
+
+### 2026-12-10 (KST) — 필드·엘윈 기지마을·전체지도 바다 색상 단일 통일 및 파도 타일 애니메이션 효과 적용
+- **원인**: 필드 바다 타일(`1820`) 위에 대륙별 바이옴 필터(`drawRegionGroundFilters`)가 덮여 설원/붉은 사막/검은 늪마다 바다 색상이 제각각 변질되었고, 엘윈 기지마을(`406`) 및 전체지도(`#0b253c`)도 서로 다른 색상을 사용함
+- **코드 변경**:
+  - `src/quest/oceanTheme.ts` (신규): 공용 단일 바다색(`UNIFIED_OCEAN_COLOR = '#1f6e96'`), 4프레임 `32×32` 오프스크린 파도 타일 스프라이트 생성(`getOceanWaveTileFrames`), 결정론적 간헐 파도 스케줄러(`getOceanWaveState`), 전체지도 대륙 외곽 바다 파도 좌표 생성(`buildWorldMapWaveSpots`) 구현
+  - `src/quest/engine.ts`: 필드 바다 타일을 `drawRegionGroundFilters` 이후(Pass 2.5) 단일 바다색(`#1f6e96`)으로 렌더링해 대륙 필터 오염 원천 차단 + 해안선 물거품 및 간헐적 파도 타일 효과 적용; 엘윈 기지마을 수로·다리 하단 물 색상도 동일하게 통일
+  - `src/quest/components/QuestModals.tsx` & `src/quest/quest.css`: 전체지도 SVG 바다 배경을 `#1f6e96`으로 통일하고 대륙 바깥 바다에 간헐적으로 일렁이는 파도 타일(`questMapWaveSwell`) 적용
+- **검증 결과**:
+  - `npm run build` 성공 (`16.44s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN, 0 error, `overflowX: false`, 전체지도 `rgb(31, 110, 150)` 및 파도 타일 정상 렌더링 확인)
