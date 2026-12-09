@@ -2395,7 +2395,7 @@ export class BrowserQuestEngine {
 
     // 2. Auto-socket available unused runes into equipped combat items with open sockets
     if (this.save.runes && this.save.equipped) {
-      const runePriority: QuestRuneId[] = ['rune_ruby', 'rune_diamond', 'rune_emerald', 'rune_sapphire', 'rune_topaz'];
+      const runePriority: QuestRuneId[] = ['abyss', 'star', 'ember', 'blood', 'frost', 'gale', 'aegis'];
       const slotPriority: EquipSlot[] = ['weapon', 'armor', 'offhand', 'ring', 'amulet', 'helmet', 'gloves', 'boots'];
       for (const slot of slotPriority) {
         const eq = this.save.equipped[slot];
@@ -2410,6 +2410,19 @@ export class BrowserQuestEngine {
     }
 
     return { equippedUpgrades, runesSocketed };
+  }
+
+  public autoOptimizeInventoryEquipment(): { equippedUpgrades: number; runesSocketed: number } {
+    const res = this.optimizeInventoryEquipment();
+    const stats = computeHeroTotalStats(this.save);
+    this.maxMp = stats.maxMp;
+    this.mp = Math.min(this.mp, this.maxMp);
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = Math.min(this.player.hp, this.player.maxHp);
+    this.save.hp = this.player.hp;
+    this.persistSave(true);
+    this.emitHud();
+    return res;
   }
 
   private withdrawBankGoldIfNeeded(targetAmount: number): number {

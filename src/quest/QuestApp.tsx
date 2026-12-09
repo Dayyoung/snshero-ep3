@@ -186,6 +186,15 @@ export const QuestApp: React.FC = () => {
           const sp = new URLSearchParams(window.location.search);
           const retParam = sp.get('return');
           const fromParam = sp.get('from');
+          const pendingTavernReturn = (() => {
+            try {
+              const flag = sessionStorage.getItem('snshero_quest_return_tavern') === '1';
+              if (flag) sessionStorage.removeItem('snshero_quest_return_tavern');
+              return flag;
+            } catch {
+              return false;
+            }
+          })();
           if (fromParam) {
             const returnSnap = consumeQuestReturnSnapshot();
             if (returnSnap) {
@@ -195,10 +204,16 @@ export const QuestApp: React.FC = () => {
             const qs = sp.toString();
             const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
             window.history.replaceState(null, '', cleanUrl);
-          } else if (retParam === 'tavern') {
+          } else if (retParam === 'tavern' || pendingTavernReturn) {
             engine.unlockElwinHubForTest();
             engine.startGame();
             engine.enterTavernInterior();
+            if (retParam) {
+              sp.delete('return');
+              const qs = sp.toString();
+              const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+              window.history.replaceState(null, '', cleanUrl);
+            }
           }
         } catch {
           // ignore
@@ -1604,6 +1619,12 @@ export const QuestApp: React.FC = () => {
           onEnhanceItem={(uid) => engineRef.current?.enhanceInventoryItem(uid)}
           onSocketRune={(uid, rId) => engineRef.current?.socketRuneIntoItem(uid, rId)}
           onSortInventory={(mode) => engineRef.current?.sortInventory(mode)}
+          onAutoOptimize={() =>
+            engineRef.current?.autoOptimizeInventoryEquipment() || {
+              equippedUpgrades: 0,
+              runesSocketed: 0,
+            }
+          }
           onBulkDismantle={(maxRarity) =>
             engineRef.current?.bulkDismantle(maxRarity) || {
               dismantledCount: 0,
@@ -1930,6 +1951,11 @@ export const QuestApp: React.FC = () => {
                 type="button"
                 data-testid="tavern-npc-go-game-btn"
                 onClick={() => {
+                  try {
+                    sessionStorage.setItem('snshero_quest_return_tavern', '1');
+                  } catch {
+                    // ignore
+                  }
                   window.location.href = tavernNpcConfirm.gameUrl;
                 }}
                 className="min-h-[44px] flex-1 border border-amber-400 bg-amber-700 px-3 text-xs font-black text-white hover:bg-amber-600"

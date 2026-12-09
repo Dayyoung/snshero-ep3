@@ -24,6 +24,10 @@ interface InventoryModalProps {
   onEnhanceItem: (uid: string) => void;
   onSocketRune: (uid: string, runeId: QuestRuneId) => void;
   onSortInventory: (mode: EquipSortMode) => void;
+  onAutoOptimize: () => {
+    equippedUpgrades: number;
+    runesSocketed: number;
+  };
   onBulkDismantle: (maxRarity: 'common' | 'magic' | 'rare') => {
     dismantledCount: number;
     goldGained: number;
@@ -40,6 +44,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
   onEnhanceItem,
   onSocketRune,
   onSortInventory,
+  onAutoOptimize,
   onBulkDismantle,
 }) => {
   const isKo = lang === 'ko';
@@ -97,6 +102,33 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
   const handleSortChange = (mode: EquipSortMode) => {
     setSortMode(mode);
     onSortInventory(mode);
+  };
+
+  const handleAutoOptimize = () => {
+    const res = onAutoOptimize();
+    if (res.equippedUpgrades > 0 || res.runesSocketed > 0) {
+      const partsKo: string[] = [];
+      const partsEn: string[] = [];
+      if (res.equippedUpgrades > 0) {
+        partsKo.push(`장비 ${res.equippedUpgrades}부위 교체`);
+        partsEn.push(`${res.equippedUpgrades} gear upgraded`);
+      }
+      if (res.runesSocketed > 0) {
+        partsKo.push(`룬 ${res.runesSocketed}개 각인`);
+        partsEn.push(`${res.runesSocketed} rune(s) socketed`);
+      }
+      setDismantleMsg(
+        isKo
+          ? `✨ 자동 최적화 장착 완료! (${partsKo.join(' · ')})`
+          : `✨ Auto-Optimize complete! (${partsEn.join(' · ')})`,
+      );
+    } else {
+      setDismantleMsg(
+        isKo
+          ? '이미 최적의 장비가 장착되어 있습니다.'
+          : 'Your best gear is already equipped.',
+      );
+    }
   };
 
   const handleBulk = (maxRarity: 'common' | 'magic' | 'rare') => {
@@ -351,6 +383,15 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="inv-auto-optimize-btn"
+                      onClick={handleAutoOptimize}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 border border-emerald-400/80 bg-emerald-800 px-3 text-xs font-black text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                      <span>{isKo ? '자동최적화' : 'Auto-Optimize'}</span>
+                    </button>
                     <button
                       type="button"
                       data-testid="inv-dismantle-common"

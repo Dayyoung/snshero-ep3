@@ -4225,3 +4225,12 @@
   4. **고유 요소 16×16 BrowserQuest 픽셀 아트 재디자인** (`scripts/generate_bq_pixel_vehicles.py`): 붉은 궁정 외관(`public/quest-assets/palace/red_palace_facade.png`)과 탈것·정류장 6종(`horse`, `carriage`, `ship`, `paraglider`, `harbor_dock`, `cliff_launch`)을 1px 다크 아웃라인·무안티앨리어싱 16×16 픽셀 밀도로 새로 제작함.
   5. **월드맵·좌표 동기화** (`src/quest/storyCampaign.ts`, `src/quest/openWorldData.ts`, `src/quest/components/QuestModals.tsx`): 7대 대륙 SVG 월드맵, 한·영 대륙명, 차량/NPC/스토리 40화 좌표를 신규 맵에 완벽 동기화함.
 - **검증**: `npm run build` 성공(0 에러) 및 Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영(`?lang=ko`/`?lang=en`) 실측 스크린샷 검증 완료(0 페이지 에러, 0 에셋 실패, 0 가로 오버플로우).
+
+## 2026-12-09 · `/snshero/quest` 인벤토리 자동최적화 버튼 & 마을→`/game` 뒤로가기 복귀 수정
+- **인벤토리 자동최적화 장착** (`src/quest/components/InventoryModal.tsx`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`):
+  - 인벤토리 상단 컨트롤 바에 한·영(`자동최적화` / `Auto-Optimize`, 터치 높이 `44px`) 버튼을 추가하고, 클릭 시 `autoOptimizeInventoryEquipment()`로 8부위 최고 전투력 장비 자동 교체 + 빈 소켓 룬 자동 각인 + 즉시 로컬스토리지 저장 및 결과 토스트 안내를 적용함.
+  - 기존 `optimizeInventoryEquipment()` 내 룬 우선순위 키 오타(`rune_ruby` 등)도 실제 `QuestRuneId`(`abyss`, `star`, `ember`, `blood`, `frost`, `gale`, `aegis`)로 함께 수정함.
+- **마을→`/game` 뒤로가기 시 엘윈 마을(선술집) 복귀** (`src/hearthstone/HearthstoneApp.tsx`, `src/quest/QuestApp.tsx`):
+  - 엘윈 선술집에서 `?from=quest`로 `/game`에 진입한 경우(`fromQuest === true`), `HERO_SELECT` / `COLLECTION` / `PACK_OPENING`의 뒤로가기 및 `QuestLogModal` / `TavernShopModal` 닫기 시 `/game` 홈(`BOX_HUB`) 대신 `/quest.html?return=tavern`으로 즉시 복귀하도록 수정함.
+  - 브라우저 하드웨어 뒤로가기를 눌렀을 때도 엘윈 선술집으로 바로 복귀하도록 `sessionStorage` 복귀 플래그(`snshero_quest_return_tavern`) 및 URL 쿼리 정리를 추가함.
+- **검증**: `npm run build` 통과 및 Playwright E2E 검증 완료(데스크톱 KO 장비 2부위 교체 + 룬 1개 각인 확인, `/game` 카드첩/팩개봉 뒤로가기 → `/quest.html` 복귀 확인, 모바일 EN `44px` 터치 타깃 & 가로 오버플로우 `false` 확인).

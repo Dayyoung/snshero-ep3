@@ -174,6 +174,16 @@ export const HearthstoneApp: React.FC = () => {
     concedeFn?: () => void;
   }>({ open: false, inBattle: false });
 
+  const returnToElwinVillage = useCallback(() => {
+    try {
+      sessionStorage.removeItem('snshero_from_quest');
+    } catch {
+      // ignore
+    }
+    setFromQuest(false);
+    window.location.href = '/quest.html?return=tavern';
+  }, []);
+
   const refreshProfile = useCallback(() => {
     setProfile(hsStorage.getProfile());
   }, []);
@@ -939,6 +949,10 @@ export const HearthstoneApp: React.FC = () => {
             onBack={() => {
               setGlobalAutoPlay(false);
               refreshProfile();
+              if (fromQuest) {
+                returnToElwinVillage();
+                return;
+              }
               setScreen('BOX_HUB');
             }}
             onEditDecks={() => {
@@ -962,6 +976,10 @@ export const HearthstoneApp: React.FC = () => {
               setGlobalAutoPlay(false);
               setReturnToJourneyActive(false);
               refreshProfile();
+              if (fromQuest) {
+                returnToElwinVillage();
+                return;
+              }
               setScreen('BOX_HUB');
             }}
             onOpenShop={() => setShopOpen(true)}
@@ -980,6 +998,10 @@ export const HearthstoneApp: React.FC = () => {
               setGlobalAutoPlay(false);
               setReturnToJourneyActive(false);
               refreshProfile();
+              if (fromQuest) {
+                returnToElwinVillage();
+                return;
+              }
               setScreen('BOX_HUB');
             }}
             onOpenShop={() => setShopOpen(true)}
@@ -1188,14 +1210,24 @@ export const HearthstoneApp: React.FC = () => {
         )}
         {questLogOpen && (
           <QuestLogModal
-            onClose={() => setQuestLogOpen(false)}
+            onClose={() => {
+              setQuestLogOpen(false);
+              if (fromQuest && screen === 'BOX_HUB') {
+                returnToElwinVillage();
+              }
+            }}
             onProfileChanged={refreshProfile}
           />
         )}
 
         {shopOpen && (
           <TavernShopModal
-            onClose={() => setShopOpen(false)}
+            onClose={() => {
+              setShopOpen(false);
+              if (fromQuest && screen === 'BOX_HUB') {
+                returnToElwinVillage();
+              }
+            }}
             onProfileChanged={refreshProfile}
             onGoOpenPacks={() => {
               setGlobalAutoPlay(false);
