@@ -150,6 +150,10 @@ const MAIN_RPG_HEROES: MainHeroProfile[] = [
   },
 ];
 
+const PROMO_LANGUAGES = HERO_LANGUAGES.filter(
+  (item) => item.code === 'en' || item.code === 'ko',
+);
+
 function formatDuration(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -382,9 +386,9 @@ export const PromoApp: React.FC = () => {
                   className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-amber-400/40 bg-black/55 px-3 py-1.5 text-xs font-extrabold text-amber-100 transition hover:border-amber-300/70 hover:bg-black/75"
                 >
                   <span aria-hidden="true" className="text-sm leading-none">
-                    {getLanguageMeta(lang).flag}
+                    {getLanguageMeta(isKo ? 'ko' : 'en').flag}
                   </span>
-                  <span>{getLanguageMeta(lang).shortLabel}</span>
+                  <span>{getLanguageMeta(isKo ? 'ko' : 'en').shortLabel}</span>
                   <span aria-hidden="true" className="text-[10px] text-amber-300/80">
                     {langMenuOpen ? '▲' : '▼'}
                   </span>
@@ -397,10 +401,10 @@ export const PromoApp: React.FC = () => {
                     />
                     <div
                       data-testid="header-lang-menu"
-                      className="absolute right-0 z-50 mt-2 grid w-64 grid-cols-2 gap-1 rounded-2xl border border-amber-400/40 bg-[#1a130e]/95 p-2 shadow-2xl backdrop-blur-md"
+                      className="absolute right-0 z-50 mt-2 flex w-40 flex-col gap-1 rounded-2xl border border-amber-400/40 bg-[#1a130e]/95 p-2 shadow-2xl backdrop-blur-md"
                     >
-                      {HERO_LANGUAGES.map((item) => {
-                        const active = lang === item.code;
+                      {PROMO_LANGUAGES.map((item) => {
+                        const active = item.code === 'ko' ? isKo : !isKo;
                         return (
                           <button
                             key={item.code}
@@ -1493,8 +1497,8 @@ export const PromoApp: React.FC = () => {
               className="mt-4 flex items-center justify-center"
             >
               <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-amber-400/30 bg-black/35 p-1.5">
-                {HERO_LANGUAGES.map((item) => {
-                  const active = lang === item.code;
+                {PROMO_LANGUAGES.map((item) => {
+                  const active = item.code === 'ko' ? isKo : !isKo;
                   return (
                     <button
                       key={item.code}
