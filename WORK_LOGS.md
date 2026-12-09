@@ -4388,3 +4388,17 @@
 - **검증 결과**:
   - `npm run build` 성공 (`21.39s`, 경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO `logo-ko.webp` + Mobile `390×844` EN `logo-en.webp`, 로고 로드·폭 적합·가로 오버플로우 0건·페이지 에러 0건)
+
+### 2026-12-09 (KST) — `/quest` 필드 레이드보스 전투 중 주변 몬스터 전투 차단 & AUTO 모드 레이드보스 처치 전 자동사냥 고정
+- **변경 파일**:
+  - `src/quest/engine.ts`:
+    - `raidAutoHuntLocked` 상태와 `isInWorldRaidCombat()` 통합 판정 헬퍼 도입
+    - 필드 레이드보스 교전 중(`isInWorldRaidCombat()`)에는 `performAttack()`의 주변 로밍/정예 몹 소탕전(`field_skirmish`) 전환을 완전 차단하고, `updateMobs()`에서도 주변 일반/정예 몹 어그로를 즉시 해제
+    - `runAutoPlayAI()` 최상단에 필드 레이드보스 자동 사냥 락온 블록 추가: AUTO 모드에서 레이드보스로 이동(`jumpToWorldRaid` / 클릭 / 반경 18타일 진입)하면 보스를 잡기 전까지 이탈하지 않고 자동 접근·하차·공격·액티브 필드 스킬 시전·HP 45% 이하 포션 사용을 지속 수행
+    - 보스 처치(`handleWorldRaidDefeated`), 시간 초과 도주(`escaped`), 마을 진입(`enterElwinHub`), 대륙 빠른이동(`fastTravelToRegion`) 시 락온 자동 해제
+- **검증 결과**:
+  - `npm run build` 성공 (`38.47s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO + Mobile `390×844` EN, 0 pageerror, 0 overflow-x):
+    - AUTO 모드 레이드 이동 후 2.8초간 주변 몹 전투/타워 전환 0건 (`pendingArena: false, arenaOverlayCount: 0`)
+    - 레이드 보스 근처 유지(`playerNearBoss: true`) 및 자동전투 HP 감소(`71,890 → 70,491`) 확인
+    - 보스 처치 후 정상 종료 및 모바일 EN 레이드 HP 바 표시 확인

@@ -340,6 +340,7 @@ export class BrowserQuestEngine {
   private fieldMythicDeathPreventUntil = 0;
   private fieldMythicStealthUntil = 0;
   private fieldMythicStealthCdUntil = 0;
+  private raidAutoHuntLocked = false;
 
   private rafId: number | null = null;
   private arenaSuspended = false;
@@ -1643,6 +1644,7 @@ export class BrowserQuestEngine {
   public fastTravelToRegion(regionId: number): void {
     const reg = this.assets.world.regions.find((r) => r.id === regionId);
     if (!reg) return;
+    this.raidAutoHuntLocked = false;
     if (this.activeVehicle === 'ship') {
       this.activeVehicle = 'none';
     }
@@ -3302,6 +3304,7 @@ export class BrowserQuestEngine {
     if (this.worldRaid && this.worldRaid.status === 'active') {
       const distBoss = Math.hypot(worldX - this.worldRaid.gridX, worldY - this.worldRaid.gridY);
       if (distBoss <= 3.0) {
+        this.raidAutoHuntLocked = true;
         this.player.targetId = this.worldRaid.raidId;
         this.tapMarker = { x: this.worldRaid.gridX, y: this.worldRaid.gridY, expiresAt: now + 900 };
         const pDist = Math.hypot(this.player.gridX - this.worldRaid.gridX, this.player.gridY - this.worldRaid.gridY);
@@ -3721,6 +3724,10 @@ export class BrowserQuestEngine {
           ? attacker
           : null;
     if (skirmishMob && this.worldMode === 'field') {
+      // Never trigger surrounding roaming/elite skirmishes while engaged with a Field World Raid Boss
+      if (this.isInWorldRaidCombat()) {
+        return;
+      }
       if (
         !this.pendingArenaRequest &&
         !this.player.isDead &&
@@ -4036,6 +4043,7 @@ export class BrowserQuestEngine {
 
   public enterElwinHub(): void {
     this.started = true;
+    this.raidAutoHuntLocked = false;
     this.worldMode = 'elwin_hub';
     this.width = ELWIN_HUB_SIZE.width;
     this.height = ELWIN_HUB_SIZE.height;
@@ -6070,13 +6078,18 @@ export class BrowserQuestEngine {
     }
   }
 
+  private isInWorldRaidCombat(): boolean {
+    if (this.worldMode !== 'field') return false;
+    const raid = this.worldRaid;
+    if (!raid || raid.status !== 'active') return false;
+    if (this.raidAutoHuntLocked) return true;
+    if (this.player.targetId === raid.raidId) return true;
+    return Math.hypot(this.player.gridX - raid.gridX, this.player.gridY - raid.gridY) <= 18;
+  }
+
   private runAutoCombatProximity(now: number): void {
     // While fighting an active World Raid Boss on the open-world field, never interrupt with normal field/arena encounters
-    if (
-      this.worldRaid &&
-      this.worldRaid.status === 'active' &&
-      Math.hypot(this.player.gridX - this.worldRaid.gridX, this.player.gridY - this.worldRaid.gridY) <= 14
-    ) {
+    if (this.isInWorldRaidCombat()) {
       return;
     }
 
@@ -6214,6 +6227,43 @@ export class BrowserQuestEngine {
           return;
         }
       }
+    }
+
+    // -0.5. Field World Raid Boss AUTO Hunt Lock-On:
+    // Once player moves to or approaches an active World Raid Boss in AUTO mode, keep hunting it until defeated!
+    if (this.worldMode === 'field' && this.worldRaid && this.worldRaid.status === 'active') {
+      const raid = this.worldRaid;
+      const pDist = Math.hypot(this.player.gridX - raid.gridX, this.player.gridY - raid.gridY);
+      if (this.raidAutoHuntLocked || pDist <= 18 || this.player.targetId === raid.raidId) {
+        this.raidAutoHuntLocked = true;
+        this.player.targetId = raid.raidId;
+        if (this.activeVehicle !== 'none' && pDist <= 6) {
+          this.activeVehicle = 'none';
+        }
+        if (this.player.hp < this.player.maxHp * 0.45 && (this.save.hpPotions ?? 0) > 0) {
+          this.useHpPotion();
+        }
+        if (pDist <= 4.0) {
+          this.performPlayerAttackOnWorldRaid(now);
+          const activeKeys = Object.keys(this.save.activeSkills || {}).filter(
+            (k) => (this.save.activeSkills?.[k] || 0) > 0,
+          );
+          for (const skId of activeKeys) {
+            if (this.castFieldSkill(skId)) break;
+          }
+          return;
+        }
+        const standPt = this.findNearestWalkableTile(raid.gridX, raid.gridY + 2, [], raid.def.regionId);
+        const raidPath = this.findLongPath(standPt.x, standPt.y);
+        if (raidPath.length > 0) {
+          this.player.path = raidPath;
+        } else {
+          this.stepActorToward(this.player, standPt.x, standPt.y, 4.8, 0.08);
+        }
+        return;
+      }
+    } else if (this.raidAutoHuntLocked) {
+      this.raidAutoHuntLocked = false;
     }
 
     // 0. Follow clicked co-op ally / AI player and prioritize nearby combat together
@@ -6621,8 +6671,13 @@ export class BrowserQuestEngine {
         }
       }
 
-      if (!mob.targetId && !this.player.isDead && distPlayer <= aggroRange) {
+      if (!mob.targetId && !this.player.isDead && !this.isInWorldRaidCombat() && distPlayer <= aggroRange) {
         mob.targetId = this.player.id;
+      }
+
+      if (mob.targetId === this.player.id && this.isInWorldRaidCombat()) {
+        mob.targetId = null;
+        mob.path = [];
       }
 
       if (mob.targetId === this.player.id && !this.player.isDead) {
@@ -6896,6 +6951,7 @@ export class BrowserQuestEngine {
     // 3. 5-minute timeout -> boss escapes and raid ends
     if (now >= raid.endsAt) {
       raid.status = 'escaped';
+      this.raidAutoHuntLocked = false;
       this.completedRaidIds.add(raid.raidId);
       this.raidAiAllies = [];
       const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
@@ -7233,6 +7289,7 @@ export class BrowserQuestEngine {
     if (!raid || raid.status !== 'active') return;
     raid.status = 'defeated';
     raid.hp = 0;
+    this.raidAutoHuntLocked = false;
     this.completedRaidIds.add(raid.raidId);
     this.raidAiAllies = [];
     this.raidAutoRespawnAt = 0;
@@ -7363,6 +7420,7 @@ export class BrowserQuestEngine {
     this.player.y = pt.y * TILE_SIZE;
     this.player.path = [];
     this.player.targetId = raid.raidId;
+    this.raidAutoHuntLocked = true;
     this.player.invincibleUntil = now + 2600;
     this.resetTrailAroundPlayer();
     this.updateCurrentRegion();
