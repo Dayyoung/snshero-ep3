@@ -814,6 +814,7 @@ export interface HudSnapshot {
   nearbyInteractKind: 'attack' | 'talk' | 'chest' | 'loot' | null;
   nearbyTargetName: string | null;
   zoom: number;
+  worldMapOverview?: boolean;
   hasSave: boolean;
   toastMessage: string | null;
   activeChoice: ChoicePrompt | null;

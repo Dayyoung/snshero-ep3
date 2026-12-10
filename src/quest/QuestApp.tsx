@@ -303,6 +303,8 @@ export const QuestApp: React.FC = () => {
           setZoom: (z: number) => engine.setZoom(z),
           getZoom: () => engine.getZoom(),
           getFitWorldZoom: () => engine.getFitWorldZoom(),
+          enterWorldMapOverview: () => engine.enterWorldMapOverview(computeDefaultZoom()),
+          exitWorldMapOverview: () => engine.exitWorldMapOverview(computeDefaultZoom()),
           loadStage: (ep: number) => engine.selectAndPlayStage(ep),
           advanceSeamless: (ep: number) => engine.advanceToStageSeamless(ep),
           teleportTo: (x: number, y: number) => engine.teleportTo(x, y),
@@ -603,6 +605,11 @@ export const QuestApp: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (activeArenaReq) return;
       if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        return;
+      }
+      if (e.code === 'Escape' && engineRef.current?.isWorldMapOverview()) {
+        e.preventDefault();
+        engineRef.current.exitWorldMapOverview(computeDefaultZoom());
         return;
       }
       if (e.code === 'Space') {
@@ -1317,7 +1324,7 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-map-btn"
                   onClick={() => {
                     setMenuOpen(false);
-                    setActiveModal('campaign');
+                    engineRef.current?.enterWorldMapOverview(computeDefaultZoom());
                   }}
                   className="bq-row flex min-h-[44px] items-center gap-2 px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
                 >
@@ -1737,8 +1744,34 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
+          {/* In-Game 100% Full World Map Overview Banner */}
+          {hud.worldMapOverview && (
+            <div
+              data-testid="quest-world-map-overview-bar"
+              className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-3 sm:top-16"
+            >
+              <div className="pointer-events-auto flex items-center gap-2 border-2 border-amber-400/90 bg-[#14100d]/95 px-3 py-1.5 font-mono text-xs text-amber-100 shadow-2xl">
+                <span className="font-extrabold">
+                  {lang === 'ko'
+                    ? '🗺️ 전체 지도 — 이동할 지역을 클릭하세요'
+                    : '🗺️ World Map — Tap any region to travel'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="quest-world-map-close-btn"
+                  onClick={() => engineRef.current?.exitWorldMapOverview(computeDefaultZoom())}
+                  className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 border border-rose-400/80 bg-rose-800 px-2.5 text-xs font-black text-white hover:bg-rose-700"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>{lang === 'ko' ? '닫기' : 'Close'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* 4-Vehicle Quick-Mount Bar (Horse / Carriage / Ship / Paraglider) */}
           {hud.worldMode === 'field' &&
+            !hud.worldMapOverview &&
             !hud.activeChoice &&
             !activeArenaReq &&
             !whirlwindReq &&
@@ -1830,7 +1863,7 @@ export const QuestApp: React.FC = () => {
             )}
 
           {/* SNSHero Bottom RPG HUD (Left HP Orb / Right MP Orb / Center Skills & Potions) */}
-          {!hud.activeChoice && !activeArenaReq && (
+          {!hud.worldMapOverview && !hud.activeChoice && !activeArenaReq && (
             <QuestBottomHud
               lang={lang}
               hp={hud.hp}

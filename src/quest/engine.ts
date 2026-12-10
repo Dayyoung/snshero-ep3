@@ -332,6 +332,8 @@ export class BrowserQuestEngine {
   private tempAtkSpeedBoostUntil = 0;
 
   private zoom = 2.0;
+  private worldMapOverview = false;
+  private preOverviewZoom = 2.0;
   private cameraX = 0;
   private cameraY = 0;
   private tutorialFocusTile: { x: number; y: number } | null = null;
@@ -2209,6 +2211,38 @@ export class BrowserQuestEngine {
     return Math.max(0.07, Math.min(4.5, Number(fit.toFixed(3))));
   }
 
+  public enterWorldMapOverview(defaultRestoreZoom?: number): void {
+    this.audio.unlock();
+    if (this.worldMode !== 'field') {
+      this.worldMode = 'field';
+      this.width = this.worldWidth;
+      this.height = this.worldHeight;
+    }
+    this.preOverviewZoom =
+      typeof defaultRestoreZoom === 'number' && defaultRestoreZoom >= 0.8
+        ? defaultRestoreZoom
+        : this.zoom >= 0.8
+          ? this.zoom
+          : 2.0;
+    this.worldMapOverview = true;
+    this.zoom = this.getFitWorldZoom();
+    this.centerCameraImmediate();
+    this.emitHud();
+  }
+
+  public exitWorldMapOverview(restoreZoom?: number): void {
+    if (!this.worldMapOverview) return;
+    this.worldMapOverview = false;
+    const targetZoom = typeof restoreZoom === 'number' ? restoreZoom : this.preOverviewZoom;
+    this.zoom = Math.max(0.07, Math.min(4.5, Number(targetZoom.toFixed(3))));
+    this.centerCameraImmediate();
+    this.emitHud();
+  }
+
+  public isWorldMapOverview(): boolean {
+    return this.worldMapOverview;
+  }
+
   public confirmReincarnation(): void {
     const nextReinc = (this.save.reincarnation || 0) + 1;
     this.save.reincarnation = nextReinc;
@@ -3170,6 +3204,63 @@ export class BrowserQuestEngine {
     const tilePx = TILE_SIZE * this.zoom;
     const worldX = Math.floor((px + this.cameraX * tilePx) / tilePx);
     const worldY = Math.floor((py + this.cameraY * tilePx) / tilePx);
+
+    // In-game 100% Full World Map Overview: click any region/location to travel & restore default zoom
+    if (this.worldMapOverview) {
+      const clampedX = Math.max(0, Math.min(this.width - 1, worldX));
+      const clampedY = Math.max(0, Math.min(this.height - 1, worldY));
+      const regions = this.assets.world.regions || [];
+      const clickedReg = regions.find(
+        (r) => clampedX >= r.x && clampedX <= r.x + r.w && clampedY >= r.y && clampedY <= r.y + r.h,
+      );
+      this.raidAutoHuntLocked = false;
+      if (this.activeVehicle === 'ship') {
+        this.activeVehicle = 'none';
+        this.player.vehicle = 'none';
+      }
+      let dest = { x: clampedX, y: clampedY };
+      if (!this.isLandWalkable(clampedX, clampedY)) {
+        if (clickedReg) {
+          dest = this.findNearestLandTile(clampedX, clampedY, clickedReg.id);
+        } else {
+          // Find nearest region center if user clicked far out in open ocean
+          let bestReg = regions[0];
+          let bestDist = Infinity;
+          for (const r of regions) {
+            const cx = r.x + r.w / 2;
+            const cy = r.y + r.h / 2;
+            const d = Math.hypot(clampedX - cx, clampedY - cy);
+            if (d < bestDist) {
+              bestDist = d;
+              bestReg = r;
+            }
+          }
+          dest = bestReg
+            ? this.findNearestLandTile(
+                bestReg.x + Math.floor(bestReg.w / 2),
+                bestReg.y + Math.floor(bestReg.h / 2),
+                bestReg.id,
+              )
+            : this.findNearestWalkableTile(clampedX, clampedY);
+        }
+      }
+      this.worldMapOverview = false;
+      this.zoom = Math.max(0.07, Math.min(4.5, Number(this.preOverviewZoom.toFixed(3))));
+      this.teleportTo(dest.x, dest.y);
+      this.audio.play('teleport');
+      const arrivedReg = this.assets.world.regions.find((r) => r.id === this.currentRegionId);
+      const regName = arrivedReg
+        ? this.lang === 'ko'
+          ? arrivedReg.nameKo
+          : arrivedReg.nameEn
+        : '';
+      if (regName) {
+        this.showToast(
+          this.lang === 'ko' ? `${regName}(으)로 이동했습니다.` : `Traveled to ${regName}.`,
+        );
+      }
+      return;
+    }
 
     if (worldX < 0 || worldY < 0 || worldX >= this.width || worldY >= this.height) return;
 
@@ -10272,7 +10363,106 @@ export class BrowserQuestEngine {
     }
 
     // Real-time off-screen online peer directional radar indicators (Field Mode)
-    this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
+    if (this.worldMapOverview) {
+      this.drawInGameWorldMapOverlay(ctx, tilePx, camPxX, camPxY, now);
+    } else {
+      this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
+    }
+
+    ctx.restore();
+  }
+
+  private drawInGameWorldMapOverlay(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    camPxX: number,
+    camPxY: number,
+    now: number,
+  ): void {
+    const regions = this.assets.world.regions || [];
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
+
+    ctx.save();
+    // 1. Region boundaries & crisp region name labels directly over the real in-game terrain
+    for (const reg of regions) {
+      const rx = reg.x * tilePx - camPxX;
+      const ry = reg.y * tilePx - camPxY;
+      const rw = reg.w * tilePx;
+      const rh = reg.h * tilePx;
+      const isCurrent = reg.id === this.currentRegionId;
+
+      ctx.strokeStyle = isCurrent ? 'rgba(250, 204, 21, 0.92)' : 'rgba(226, 232, 240, 0.45)';
+      ctx.lineWidth = isCurrent ? 2.2 : 1.1;
+      ctx.setLineDash(isCurrent ? [] : [5, 4]);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.setLineDash([]);
+
+      const label = this.lang === 'ko' ? reg.nameKo : reg.nameEn;
+      const fontSize = Math.max(10, Math.min(13, Math.round(this.viewportW / 95)));
+      ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
+      const textW = ctx.measureText(label).width;
+      const padX = 7;
+      const boxW = textW + padX * 2;
+      const boxH = fontSize + 10;
+      const cx = rx + rw / 2;
+      const cy = ry + rh / 2;
+
+      ctx.fillStyle = isCurrent ? 'rgba(42, 26, 8, 0.88)' : 'rgba(15, 23, 42, 0.80)';
+      ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+      ctx.strokeStyle = isCurrent ? '#facc15' : 'rgba(148, 163, 184, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+
+      ctx.fillStyle = isCurrent ? '#fde047' : '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, cy + 0.5);
+    }
+
+    // 2. Player live location pulsing marker
+    const px = (this.player.x / TILE_SIZE + 0.5) * tilePx - camPxX;
+    const py = (this.player.y / TILE_SIZE + 0.5) * tilePx - camPxY;
+    ctx.beginPath();
+    ctx.arc(px, py, 9 + pulse * 6, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(74, 222, 128, ${(0.85 - pulse * 0.45).toFixed(2)})`;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#22c55e';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const meLabel = this.lang === 'ko' ? '★ 나' : '★ YOU';
+    ctx.font = '900 11px ui-monospace, monospace';
+    const meW = ctx.measureText(meLabel).width + 10;
+    ctx.fillStyle = 'rgba(20, 83, 45, 0.92)';
+    ctx.fillRect(px - meW / 2, py - 24, meW, 16);
+    ctx.strokeStyle = '#86efac';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px - meW / 2, py - 24, meW, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(meLabel, px, py - 16);
+
+    // 3. Active World Raid Boss pin if spawned
+    if (this.worldRaid && this.worldRaid.status === 'active') {
+      const bx = (this.worldRaid.x + 0.5) * tilePx - camPxX;
+      const by = (this.worldRaid.y + 0.5) * tilePx - camPxY;
+      ctx.beginPath();
+      ctx.arc(bx, by, 7 + pulse * 5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(bx, by, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#e11d48';
+      ctx.fill();
+    }
 
     ctx.restore();
   }
@@ -11591,6 +11781,7 @@ export class BrowserQuestEngine {
       nearbyInteractKind: nearby.kind,
       nearbyTargetName: nearby.name,
       zoom: this.zoom,
+      worldMapOverview: this.worldMapOverview,
       hasSave:
         this.hasSaveOnBoot ||
         this.save.clearedStages.length > 0 ||

@@ -4559,3 +4559,12 @@
 - **검증 결과**:
   - `npm run build` 성공 (경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 말 탑승 시 `notOccluded: true`, 클릭 시 즉시 하차 `dismounted_ok: true`, 에러 0건, `overflowX: false`)
+
+### 2026-12-10 (KST) — 전체지도 별도 SVG 팝업 대신 인게임 100% 전체 월드 뷰 및 클릭 이동·기본 배율 자동 복귀 구현
+- **코드 변경**:
+  - `src/quest/types.ts`: `HudSnapshot`에 `worldMapOverview?: boolean` 추가
+  - `src/quest/engine.ts`: `enterWorldMapOverview()`, `exitWorldMapOverview()`, `drawInGameWorldMapOverlay()` 추가 — 전체 지도 열기 시 인게임 캔버스 자체를 100% 전체 월드 맞춤 배율(`getFitWorldZoom()`)로 전환하고 7개 대륙명 라벨·현재 위치 펄스 핀(`★ 나 / YOU`)·레이드 보스 핀을 실제 지형 위에 직접 표시; 캔버스 위 특정 지역 클릭 시 가장 가까운 이동 가능 육지로 즉시 텔레포트하고 기본 배율로 자동 복귀
+  - `src/quest/QuestApp.tsx`: 햄버거 메뉴 `전체 지도` 버튼을 인게임 전체지도 뷰 모드로 연결, 상단 안내/닫기 바(`quest-world-map-overview-bar`) 및 `ESC` 닫기 지원, 전체지도 모드 중 하단 스킬바/탈것바 자동 숨김
+- **검증 결과**:
+  - `npm run build` 성공 (`45.07s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 별도 SVG 모달 없이 인게임 전체지도 표시 → 클릭/탭 시 `엘윈 설원` → `에메랄드 숲 · 성소` 이동 및 기본 배율·HUD 자동 복귀, 에러 0건, `overflowX: false`)
