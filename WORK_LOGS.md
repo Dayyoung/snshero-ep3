@@ -4619,3 +4619,14 @@
 - **검증 결과**:
   - `npm run build` 성공 (`29.10s`, 경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 `/test event2` 시 `data-arena-mode="siege"`, `WAVE 1/3` 표시, `siege_castle.webp` HTTP 200 로드, 에러 0건, `overflowX: false`)
+
+### 2026-12-10 (KST) — 공성전 카단 AI 10명 단독 자유 전투 투입 및 대규모 적 공병대 물량 스케일업
+- **코드 변경**:
+  - `src/quest/arenaEngine.ts`:
+    - `ArenaCompanion`에 `independent?: boolean` 추가 — 공성전(`mode: 'siege'`) 진입 시 `카단 AI #1 ~ #10` 10명(다양한 갑옷 티어)과 실시간 접속 플레이어(`onlinePeers`)를 성채 뜰 사방에 분산 투입
+    - `updateCompanions()`: `independent: true` 유닛은 플레이어를 따라다니지 않고 각자 전장 사방에서 가장 가까운 적 공병/보스를 독립 추적·분산 배치하며 별빛 검기(`blade`)를 난사하는 단독 자유 전투 구현
+    - 공성전 적 물량 대폭 강화: 초기 개전 44마리, 최대 동시 적 130~210마리(보스전 중 75~120마리), 0.14~0.16초 간격 7~13마리 연속 스폰, Wave 2 36마리 사방 돌격 및 8.5초 주기 26~38마리 대규모 서지 적용
+  - `src/quest/rpgData.ts`: `getSiegeArenaConfig`의 스폰 주기 `0.16s` 및 Wave 3 성채 총사령관 보스 체력 4.2배 스케일업
+- **검증 결과**:
+  - `npm run build` 성공 (`27.79s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 카단 AI 10명 + 실시간 플레이어 합류, 적 물량 `96~109`마리 동시 교전, `120 FPS`, 에러 0건, `overflowX: false`)

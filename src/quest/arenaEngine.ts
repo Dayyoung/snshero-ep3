@@ -122,6 +122,7 @@ interface ArenaCompanion {
   atkUntil: number;
   cdTimer: number;
   followAngle: number;
+  independent?: boolean;
 }
 
 interface ArenaFloatingNum {
@@ -467,11 +468,14 @@ export class QuestArenaEngine {
 
     this.initCompanions(params.activeCompanionIds, params.onlinePeers);
 
-    // Seed an immediate 360-degree opening pack of monsters on frame 1 (like /tower)
-    const initialCount = 14;
+    // Seed an immediate 360-degree opening pack of monsters on frame 1 (massive horde for Siege!)
+    const initialCount = this.config.mode === 'siege' ? 44 : 14;
     for (let i = 0; i < initialCount; i++) {
       const ang = (i * Math.PI * 2) / initialCount + (Math.random() - 0.5) * 0.22;
-      const dist = 250 + (i % 3) * 55;
+      const dist =
+        this.config.mode === 'siege'
+          ? 210 + (i % 4) * 65
+          : 250 + (i % 3) * 55;
       this.spawnWaveMob(dist, ang);
     }
   }
@@ -536,51 +540,76 @@ export class QuestArenaEngine {
         followAngle: c.angle,
       }));
 
-    // In Siege mode, also rally live online players (up to 4) or AI Siege Vanguard allies!
+    // In Siege mode, deploy 10 independent Kadan AI siege fighters scattered across the courtyard + live online peers!
     if (this.config.mode === 'siege') {
-      const peers = (onlinePeers || []).slice(0, 4);
-      const peerAngles = [-Math.PI * 0.25, Math.PI * 0.5, -Math.PI * 0.5, Math.PI];
-      const peerSprites = ['goldenarmor', 'platearmor', 'redarmor', 'mailarmor'];
-      if (peers.length > 0) {
-        peers.forEach((peer, idx) => {
-          const ang = peerAngles[idx % peerAngles.length];
-          list.push({
-            id: `peer:${peer.id}`,
-            spriteId: peerSprites[idx % peerSprites.length],
-            nameKo: `🟢 ${peer.name}`,
-            nameEn: `🟢 ${peer.name}`,
-            color: '#38bdf8',
-            x: Math.cos(ang) * 92,
-            y: Math.sin(ang) * 92,
-            facingLeft: false,
-            isMoving: false,
-            atkUntil: 0,
-            cdTimer: 0.35 + idx * 0.3,
-            followAngle: ang,
-          });
-        });
-      } else {
-        const aiAllies = [
-          { id: 'siege_ally_1', spriteId: 'goldenarmor', nameKo: '엘윈 결사대', nameEn: 'Elwin Vanguard', angle: -Math.PI * 0.28 },
-          { id: 'siege_ally_2', spriteId: 'platearmor', nameKo: '성진 기사단', nameEn: 'Starlight Knight', angle: Math.PI * 0.48 },
-        ];
-        aiAllies.forEach((ally, idx) => {
-          list.push({
-            id: ally.id,
-            spriteId: ally.spriteId,
-            nameKo: ally.nameKo,
-            nameEn: ally.nameEn,
-            color: '#60a5fa',
-            x: Math.cos(ally.angle) * 88,
-            y: Math.sin(ally.angle) * 88,
-            facingLeft: false,
-            isMoving: false,
-            atkUntil: 0,
-            cdTimer: 0.4 + idx * 0.35,
-            followAngle: ally.angle,
-          });
+      const siegeList: ArenaCompanion[] = [];
+      const kadanArmors = [
+        'goldenarmor',
+        'platearmor',
+        'redarmor',
+        'mailarmor',
+        'leatherarmor',
+        'goldenarmor',
+        'platearmor',
+        'redarmor',
+        'mailarmor',
+        'clotharmor',
+      ];
+      const kadanColors = [
+        '#facc15',
+        '#38bdf8',
+        '#fb923c',
+        '#34d399',
+        '#a78bfa',
+        '#f472b6',
+        '#60a5fa',
+        '#fbbf24',
+        '#4ade80',
+        '#e879f9',
+      ];
+      for (let i = 0; i < 10; i++) {
+        const ang = (i * Math.PI * 2) / 10;
+        const radius = 135 + (i % 3) * 48;
+        siegeList.push({
+          id: `siege_kadan_${i + 1}`,
+          spriteId: kadanArmors[i % kadanArmors.length],
+          nameKo: `카단 AI #${i + 1}`,
+          nameEn: `Kadan AI #${i + 1}`,
+          color: kadanColors[i % kadanColors.length],
+          x: Math.cos(ang) * radius,
+          y: Math.sin(ang) * radius,
+          facingLeft: Math.cos(ang) < 0,
+          isMoving: false,
+          atkUntil: 0,
+          cdTimer: 0.25 + (i % 5) * 0.16,
+          followAngle: ang,
+          independent: true,
         });
       }
+
+      const peers = (onlinePeers || []).slice(0, 4);
+      const peerSprites = ['goldenarmor', 'platearmor', 'redarmor', 'mailarmor'];
+      peers.forEach((peer, idx) => {
+        const ang = (idx * Math.PI * 2) / Math.max(1, peers.length) + 0.35;
+        siegeList.push({
+          id: `peer:${peer.id}`,
+          spriteId: peerSprites[idx % peerSprites.length],
+          nameKo: `🟢 ${peer.name}`,
+          nameEn: `🟢 ${peer.name}`,
+          color: '#22c55e',
+          x: Math.cos(ang) * 165,
+          y: Math.sin(ang) * 165,
+          facingLeft: false,
+          isMoving: false,
+          atkUntil: 0,
+          cdTimer: 0.3 + idx * 0.2,
+          followAngle: ang,
+          independent: true,
+        });
+      });
+
+      this.companions = siegeList;
+      return;
     }
 
     this.companions = list;
@@ -1646,9 +1675,14 @@ export class QuestArenaEngine {
     // Balanced Swarm Countdown, Batch Spawning & 360° Horde Surges
     const isCompact = this.viewportW < 640;
     const tierScale = this.perfTier === 'low' ? 0.68 : this.perfTier === 'balanced' ? 0.84 : 1;
-    const maxMobs = this.bossSpawned
-      ? Math.round((isCompact ? 24 : 34) * tierScale)
-      : Math.round((isCompact ? 68 : 98) * tierScale);
+    const isSiege = this.config.mode === 'siege';
+    const maxMobs = isSiege
+      ? this.bossSpawned
+        ? Math.round((isCompact ? 75 : 120) * tierScale)
+        : Math.round((isCompact ? 130 : 210) * tierScale)
+      : this.bossSpawned
+        ? Math.round((isCompact ? 24 : 34) * tierScale)
+        : Math.round((isCompact ? 68 : 98) * tierScale);
 
     // Build Spatial Hash Grid once per frame for O(1) collision & neighbor checks
     this.rebuildMobGrid();
@@ -1657,7 +1691,7 @@ export class QuestArenaEngine {
       this.timeRemainingSec = Math.max(0, this.timeRemainingSec - dt);
       const progress = Math.min(1, this.elapsedSec / Math.max(10, this.config.durationSec));
       // Siege Mode 3-Wave progression: Wave 1 (0..50%) -> Wave 2 (50..100%) -> Wave 3 (Boss!)
-      if (this.config.mode === 'siege' && this.siegeWave === 1 && progress >= 0.5) {
+      if (isSiege && this.siegeWave === 1 && progress >= 0.5) {
         this.siegeWave = 2;
         this.floatingNums.push({
           x: this.playerX,
@@ -1667,24 +1701,27 @@ export class QuestArenaEngine {
           life: 2.0,
           isCrit: true,
         });
-        for (let i = 0; i < 12; i++) {
-          const ang = (i * Math.PI * 2) / 12;
-          this.spawnWaveMob(310, ang);
+        const wave2Burst = isCompact ? 24 : 36;
+        for (let i = 0; i < wave2Burst && this.mobs.length < maxMobs; i++) {
+          const ang = (i * Math.PI * 2) / wave2Burst;
+          this.spawnWaveMob(310 + (i % 3) * 45, ang);
         }
       }
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
-        const batch = 3 + Math.floor(progress * 4);
+        const batch = isSiege ? 7 + Math.floor(progress * 6) : 3 + Math.floor(progress * 4);
         for (let i = 0; i < batch && this.mobs.length < maxMobs; i++) {
           this.spawnWaveMob();
         }
-        this.spawnTimer = Math.max(0.26, this.config.spawnIntervalSec * (1 - progress * 0.45));
+        this.spawnTimer = isSiege
+          ? Math.max(0.14, this.config.spawnIntervalSec * (1 - progress * 0.35))
+          : Math.max(0.26, this.config.spawnIntervalSec * (1 - progress * 0.45));
       }
 
       this.surgeTimer -= dt;
       if (this.surgeTimer <= 0) {
-        this.surgeTimer = 13.5;
-        const surgeCount = isCompact ? 11 : 16;
+        this.surgeTimer = isSiege ? 8.5 : 13.5;
+        const surgeCount = isSiege ? (isCompact ? 26 : 38) : isCompact ? 11 : 16;
         const room = Math.max(4, maxMobs - this.mobs.length + 4);
         const count = Math.min(surgeCount, room);
         for (let i = 0; i < count; i++) {
@@ -1702,7 +1739,7 @@ export class QuestArenaEngine {
       }
 
       if (this.timeRemainingSec <= 0) {
-        if (this.config.mode === 'siege') {
+        if (isSiege) {
           this.siegeWave = 3;
           this.floatingNums.push({
             x: this.playerX,
@@ -1721,11 +1758,11 @@ export class QuestArenaEngine {
       }
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
-        const batch = isCompact ? 2 : 3;
+        const batch = isSiege ? (isCompact ? 5 : 7) : isCompact ? 2 : 3;
         for (let i = 0; i < batch && this.mobs.length < maxMobs; i++) {
           this.spawnWaveMob();
         }
-        this.spawnTimer = 1.25;
+        this.spawnTimer = isSiege ? 0.45 : 1.25;
       }
     }
 
@@ -2567,14 +2604,48 @@ export class QuestArenaEngine {
       }
       const nearestD = nearest ? Math.sqrt(nearestDSq) : Infinity;
 
-      // Movement: Grimli steps aggressively toward nearby foes, Celia & Ignis orbit hero formation
-      const anchorX = this.playerX + Math.cos(comp.followAngle + this.elapsedSec * 0.12) * 62;
-      const anchorY = this.playerY + Math.sin(comp.followAngle + this.elapsedSec * 0.12) * 52;
-      let targetX = anchorX;
-      let targetY = anchorY;
-      if (comp.id === 'grimli' && nearest && Math.hypot(nearest.x - this.playerX, nearest.y - this.playerY) < 220) {
-        targetX = nearest.x - (nearest.x > comp.x ? 32 : -32);
-        targetY = nearest.y;
+      // Movement: Independent Siege Kadan AIs roam and hunt enemies freely across the courtyard without following the player
+      let targetX = comp.x;
+      let targetY = comp.y;
+      if (comp.independent) {
+        if (nearest) {
+          const desiredDist = 36;
+          if (nearestD > desiredDist) {
+            const angToFoe = Math.atan2(nearest.y - comp.y, nearest.x - comp.x);
+            targetX = nearest.x - Math.cos(angToFoe) * desiredDist;
+            targetY = nearest.y - Math.sin(angToFoe) * desiredDist;
+          }
+        } else {
+          // Roam own sector independently if no enemy is currently nearby
+          const roamAng = comp.followAngle + this.elapsedSec * 0.25;
+          targetX = Math.cos(roamAng) * 210;
+          targetY = Math.sin(roamAng) * 180;
+        }
+        // Keep independent fighters separated so 10 Kadan AIs spread out organically across the battlefield
+        for (const other of this.companions) {
+          if (other === comp) continue;
+          const sdx = comp.x - other.x;
+          const sdy = comp.y - other.y;
+          const sd = Math.hypot(sdx, sdy);
+          if (sd > 0.1 && sd < 52) {
+            const push = (52 - sd) * 0.7;
+            targetX += (sdx / sd) * push;
+            targetY += (sdy / sd) * push;
+          }
+        }
+        // Keep within courtyard bounds
+        targetX = Math.max(-460, Math.min(460, targetX));
+        targetY = Math.max(-340, Math.min(340, targetY));
+      } else {
+        // Normal companion formation: Grimli steps aggressively toward nearby foes, Celia & Ignis orbit hero
+        const anchorX = this.playerX + Math.cos(comp.followAngle + this.elapsedSec * 0.12) * 62;
+        const anchorY = this.playerY + Math.sin(comp.followAngle + this.elapsedSec * 0.12) * 52;
+        targetX = anchorX;
+        targetY = anchorY;
+        if (comp.id === 'grimli' && nearest && Math.hypot(nearest.x - this.playerX, nearest.y - this.playerY) < 220) {
+          targetX = nearest.x - (nearest.x > comp.x ? 32 : -32);
+          targetY = nearest.y;
+        }
       }
 
       const dx = targetX - comp.x;
@@ -2582,7 +2653,7 @@ export class QuestArenaEngine {
       const dist = Math.hypot(dx, dy);
       const moveThreshold = comp.isMoving ? 4 : 14;
       if (dist > moveThreshold) {
-        const compSpeed = stats.moveSpeed * 1.12;
+        const compSpeed = stats.moveSpeed * (comp.independent ? 1.18 : 1.12);
         const stepDist = Math.min(dist, compSpeed * dt);
         comp.x += (dx / dist) * stepDist;
         comp.y += (dy / dist) * stepDist;
@@ -2599,7 +2670,32 @@ export class QuestArenaEngine {
         comp.facingLeft = nearest.x < comp.x;
         const ang = Math.atan2(nearest.y - comp.y, nearest.x - comp.x);
 
-        if (comp.id === 'celia') {
+        if (comp.independent) {
+          // Independent Kadan AI / Live Peer Siege Sword Slash + Starlight Blade Wave
+          comp.cdTimer = 1.05 + (comp.followAngle % 0.35);
+          this.projectiles.push({
+            x: comp.x,
+            y: comp.y,
+            vx: Math.cos(ang) * 430,
+            vy: Math.sin(ang) * 430,
+            dmg: Math.max(8, Math.round(stats.attackPower * 0.65)),
+            radius: 13,
+            color: comp.color || '#38bdf8',
+            life: 0.9,
+            pierce: 3,
+            shape: 'blade',
+          });
+          this.effects.push({
+            x: comp.x,
+            y: comp.y,
+            radius: 48,
+            color: comp.color || '#38bdf8',
+            life: 0.22,
+            maxLife: 0.22,
+            kind: 'slash',
+            angle: ang,
+          });
+        } else if (comp.id === 'celia') {
           comp.cdTimer = 1.75;
           this.projectiles.push({
             x: comp.x,
