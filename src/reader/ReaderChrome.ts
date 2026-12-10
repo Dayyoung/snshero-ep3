@@ -126,7 +126,7 @@ export function renderReaderHeader(mode: ReaderMode): string {
           />
         </a>
 
-        <nav aria-label="${tr('메인', 'Main')}" class="hidden items-center gap-1 md:flex">
+        <nav aria-label="${tr('메인', 'Main')}" data-testid="site-header-nav" class="hidden items-center gap-1 md:flex">
           ${navLink(`/?lang=${langParam}`, tr('홈', 'Home'), false)}
           ${navLink(`/webtoon?lang=${langParam}`, tr('웹툰', 'Webtoon'), mode === 'webtoon')}
           ${navLink(`/book?lang=${langParam}`, tr('웹소설', 'Web Novel'), mode === 'book')}

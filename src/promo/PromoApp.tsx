@@ -482,13 +482,6 @@ export const PromoApp: React.FC = () => {
 
   const trackCta = (id: string) => () => trackHeroEvent('hero_promo_cta_click', { cta_id: id, lang });
 
-  const navItems = [
-    { href: '#features', label: L('Features', '핵심 기능') },
-    { href: '#activities', label: L('Activities', '부가 기능') },
-    { href: '#arcade', label: L('Arcade & Cards', '오락 & 카드') },
-    { href: '#media', label: L('Media', '미디어') },
-  ];
-
   const externalLinks = [
     { href: LINKS.naverWebtoon, label: L('Naver Webtoon', '네이버웹툰'), sub: L('Webtoon', '웹툰'), icon: BookOpen },
     { href: LINKS.naverNovel, label: L('Naver Series Novel', '네이버소설(시리즈)'), sub: L('Web Novel', '웹소설'), icon: BookOpen },
@@ -506,7 +499,6 @@ export const PromoApp: React.FC = () => {
           activePage="home"
           onChangeLang={changeLang}
           onPlayClick={trackCta('header_play_now')}
-          navItems={navItems}
         />
 
       <main id="top">

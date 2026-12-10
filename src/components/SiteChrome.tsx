@@ -1,5 +1,5 @@
-import React from 'react';
-import { Play } from 'lucide-react';
+import React, { useState } from 'react';
+import { Menu, Play, X } from 'lucide-react';
 import { getSnsLogoUrl } from '../hearthstone/components/SnsHeroArtKit';
 import { appendAttributionToGameUrl } from '../hearthstone/services/analyticsEvents';
 
@@ -13,7 +13,6 @@ export interface SiteHeaderProps {
   activePage: SiteActivePage;
   onChangeLang: (lang: SiteLang) => void;
   onPlayClick?: () => void;
-  navItems?: { href: string; label: string; active?: boolean }[];
 }
 
 export const SiteHeader: React.FC<SiteHeaderProps> = ({
@@ -21,25 +20,24 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
   activePage,
   onChangeLang,
   onPlayClick,
-  navItems,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isKo = lang === 'ko';
   const L = (en: string, ko: string) => (isKo ? ko : en);
   const gameHref = appendAttributionToGameUrl(`/game?lang=${lang}`);
   const homeHref = activePage === 'home' ? '#top' : `/?lang=${lang}`;
 
-  const defaultNav = [
+  const links = [
     { href: `/?lang=${lang}`, label: L('Home', '홈'), active: activePage === 'home' },
     { href: `/webtoon?lang=${lang}`, label: L('Webtoon', '웹툰'), active: activePage === 'webtoon' },
     { href: `/book?lang=${lang}`, label: L('Web Novel', '웹소설'), active: activePage === 'book' },
     { href: `/license?lang=${lang}`, label: L('License', '라이선스'), active: activePage === 'license' },
   ];
-  const links = navItems || defaultNav;
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-[#231e19] bg-[#fdfcfc]/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <a href={homeHref} className="flex min-h-[44px] shrink-0 items-center" aria-label="SNSHero">
+        <a href={homeHref} className="flex min-h-[44px] shrink-0 items-center no-underline" aria-label="SNSHero">
           <img
             src={getSnsLogoUrl(lang)}
             alt="SNSHero"
@@ -49,7 +47,7 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
           />
         </a>
 
-        <nav aria-label={L('Main', '메인')} className="hidden items-center gap-1 md:flex">
+        <nav aria-label={L('Main', '메인')} data-testid="site-header-nav" className="hidden items-center gap-1 md:flex">
           {links.map((n) => (
             <a
               key={n.href}
@@ -97,14 +95,84 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
               href={gameHref}
               onClick={onPlayClick}
               data-testid="promo-header-play"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#9f1d20] px-4 text-sm font-black text-[#fdfcfc] no-underline shadow-[3px_3px_0_#231e19] transition hover:-translate-y-0.5 hover:bg-[#b4252a] active:translate-y-0 active:shadow-[1px_1px_0_#231e19]"
+              className="inline-flex min-h-[44px] whitespace-nowrap items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#9f1d20] px-4 text-sm font-black text-[#fdfcfc] no-underline shadow-[3px_3px_0_#231e19] transition hover:-translate-y-0.5 hover:bg-[#b4252a] active:translate-y-0 active:shadow-[1px_1px_0_#231e19]"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>{L('Play Now', '지금 플레이')}</span>
             </a>
           </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label={L('Toggle Menu', '메뉴 열기')}
+            aria-expanded={mobileMenuOpen}
+            data-testid="site-header-mobile-menu-btn"
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] text-[#231e19] hover:bg-[#ddd7c2] md:hidden"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </div>
+
+      {mobileMenuOpen && (
+        <div className="border-t-2 border-[#231e19] bg-[#faf7f0] px-4 py-4 md:hidden">
+          <div className="grid grid-cols-2 gap-2 text-sm font-black">
+            <a
+              href={`/?lang=${lang}`}
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-center rounded-sm border-2 border-[#231e19] px-3 text-[#231e19] no-underline ${
+                activePage === 'home' ? 'bg-[#f5d27a]' : 'bg-[#fdfcfc] hover:bg-[#ddd7c2]'
+              }`}
+            >
+              {L('Home', '홈')}
+            </a>
+            <a
+              href={gameHref}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onPlayClick?.();
+              }}
+              className="flex min-h-[44px] items-center justify-center rounded-sm border-2 border-[#231e19] bg-[#9f1d20] px-3 text-[#fdfcfc] no-underline shadow-[2px_2px_0_#231e19]"
+            >
+              {L('Play Now', '지금 플레이')}
+            </a>
+            <a
+              href={`/webtoon?lang=${lang}`}
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-center rounded-sm border-2 border-[#231e19] px-3 text-[#231e19] no-underline ${
+                activePage === 'webtoon' ? 'bg-[#f5d27a]' : 'bg-[#fdfcfc] hover:bg-[#ddd7c2]'
+              }`}
+            >
+              {L('Webtoon', '웹툰 40부작')}
+            </a>
+            <a
+              href={`/book?lang=${lang}`}
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-center rounded-sm border-2 border-[#231e19] px-3 text-[#231e19] no-underline ${
+                activePage === 'book' ? 'bg-[#f5d27a]' : 'bg-[#fdfcfc] hover:bg-[#ddd7c2]'
+              }`}
+            >
+              {L('Web Novel', '웹소설 40부작')}
+            </a>
+            <a
+              href={`/card?lang=${lang}`}
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex min-h-[44px] items-center justify-center rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] px-3 text-[#231e19] no-underline hover:bg-[#ddd7c2]"
+            >
+              {L('Card Game', '카드게임')}
+            </a>
+            <a
+              href={`/license?lang=${lang}`}
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-h-[44px] items-center justify-center rounded-sm border-2 border-[#231e19] px-3 text-[#231e19] no-underline ${
+                activePage === 'license' ? 'bg-[#f5d27a]' : 'bg-[#fdfcfc] hover:bg-[#ddd7c2]'
+              }`}
+            >
+              {L('License', '라이선스')}
+            </a>
+          </div>
+        </div>
+      )}
     </header>
   );
 };

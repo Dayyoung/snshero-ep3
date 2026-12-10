@@ -26,6 +26,14 @@
 - 필드·아레나 HUD, 채팅, 지도·가방·설정, 튜토리얼, 대화 및 공통 오버레이 스킨과 마을 시설 5개 헤더를 정리. 별도 카드 게임, 엔진, 저장 형식 변경 없음. 기준 문서: [docs/Design.md](docs/Design.md).
 - 검증: 프로덕션용 `vite build`, `git diff --check` 통과. 로컬 Chrome에서 한·영 × `1280×800` / `390×844` / `360×740` 합계 6개 환경, 시설 5개 복귀, 저장 이어하기 및 초기화 취소, 주요 터치 타깃과 광고 슬롯 안전 간격 확인. 외부 광고/네트워크 서비스는 이 테스트에서 차단. 저장소 전체 `tsc --noEmit`은 기존 타입 오류로 미통과.
 
+## [2026-12-10 15:42 KST] [모든 화면(`/`, `/webtoon`, `/book`, `/license`) 공통 상단 헤더 메뉴 100% 통일 (웹툰·웹소설 포함)]
+- **수정 내용**:
+  - `src/promo/PromoApp.tsx`: 홈(`/`) 전용 앵커 네비게이션을 제거하고 공통 `SiteHeader` 메뉴를 그대로 사용하도록 변경.
+  - `src/components/SiteChrome.tsx`, `src/reader/ReaderChrome.ts`: 데스크톱(`Home · Webtoon · Web Novel · License` / `홈 · 웹툰 · 웹소설 · 라이선스`) 및 모바일 햄버거 메뉴 드로어를 4개 화면 전체에서 100% 동일하게 통일.
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과.
+  - Playwright 실측: `/`, `/webtoon`, `/book`, `/license` 4개 페이지 EN(`['Home', 'Webtoon', 'Web Novel', 'License']`) · KO(`['홈', '웹툰', '웹소설', '라이선스']`) 100% 일치 확인.
+
 ## [2026-12-10 15:35 KST] [웹툰·웹소설·라이센스 화면 메인(`/`) 디자인 통일 · 4대 화면(`/`, `/webtoon`, `/book`, `/license`) 게임 동일 비율 Google AdSense 적용]
 - **구현 내용**:
   1. **게임(`/game`)과 동일한 비율 기반 구글 광고 쉘 구축 (`src/components/SiteAdSenseShell.tsx`, `src/reader/ReaderChrome.ts`)**:
