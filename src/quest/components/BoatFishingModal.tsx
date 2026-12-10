@@ -6,7 +6,10 @@ export type FishingCatchQuality = 'perfect' | 'good' | 'miss';
 
 export interface BoatFishingModalProps {
   lang: QuestLang;
-  onAttempt: (quality: FishingCatchQuality) => {
+  onAttempt: (
+    quality: FishingCatchQuality,
+    streak: number,
+  ) => {
     quality: FishingCatchQuality;
     labelKo: string;
     labelEn: string;
@@ -14,25 +17,97 @@ export interface BoatFishingModalProps {
   onClose: () => void;
 }
 
-interface RoundConfig {
-  targetCenter: number; // 24..76 (%)
-  goodHalfWidth: number; // +/- 6.5% (13% total green zone)
-  perfectHalfWidth: number; // +/- 2.2% (4.4% gold sweet spot)
-  speedPctPerSec: number; // cursor travel speed (% per sec)
+export interface FishingTierSpec {
+  tier: number; // 1..5
+  nameKo: string;
+  nameEn: string;
+  rewardMultLabel: string;
+  goodHalfWidth: number; // %
+  perfectHalfWidth: number; // %
+  speedMin: number; // % per sec
+  speedMax: number; // % per sec
 }
 
-function rollRoundConfig(): RoundConfig {
+export const FISHING_TIERS: FishingTierSpec[] = [
+  {
+    tier: 1,
+    nameKo: '1단계 · 잔잔한 연안',
+    nameEn: 'Tier 1 · Calm Shore',
+    rewardMultLabel: '×1',
+    goodHalfWidth: 18, // 36% wide — easy start!
+    perfectHalfWidth: 5,
+    speedMin: 56,
+    speedMax: 64,
+  },
+  {
+    tier: 2,
+    nameKo: '2단계 · 푸른 외해',
+    nameEn: 'Tier 2 · Open Sea',
+    rewardMultLabel: '×2',
+    goodHalfWidth: 13.5, // 27%
+    perfectHalfWidth: 4,
+    speedMin: 76,
+    speedMax: 86,
+  },
+  {
+    tier: 3,
+    nameKo: '3단계 · 거친 파도',
+    nameEn: 'Tier 3 · Rough Waves',
+    rewardMultLabel: '×3.5',
+    goodHalfWidth: 10, // 20%
+    perfectHalfWidth: 3.2,
+    speedMin: 98,
+    speedMax: 110,
+  },
+  {
+    tier: 4,
+    nameKo: '4단계 · 심해 해구',
+    nameEn: 'Tier 4 · Deep Trench',
+    rewardMultLabel: '×6',
+    goodHalfWidth: 7, // 14%
+    perfectHalfWidth: 2.4,
+    speedMin: 122,
+    speedMax: 136,
+  },
+  {
+    tier: 5,
+    nameKo: '5단계 · 심연의 전설',
+    nameEn: 'Tier 5 · Abyssal Legend',
+    rewardMultLabel: '×10',
+    goodHalfWidth: 4.8, // 9.6% — pro clutch timing!
+    perfectHalfWidth: 1.8,
+    speedMin: 148,
+    speedMax: 164,
+  },
+];
+
+interface RoundConfig {
+  spec: FishingTierSpec;
+  targetCenter: number;
+  speedPctPerSec: number;
+}
+
+function getTierSpec(streak: number): FishingTierSpec {
+  const idx = Math.max(0, Math.min(FISHING_TIERS.length - 1, Math.floor(streak)));
+  return FISHING_TIERS[idx];
+}
+
+function rollRoundConfig(streak: number): RoundConfig {
+  const spec = getTierSpec(streak);
+  const margin = Math.max(18, spec.goodHalfWidth + 6);
+  const minC = Math.min(48, margin);
+  const maxC = Math.max(52, 100 - margin);
   return {
-    targetCenter: Math.round(24 + Math.random() * 52),
-    goodHalfWidth: 6.5,
-    perfectHalfWidth: 2.2,
-    speedPctPerSec: 138 + Math.random() * 34,
+    spec,
+    targetCenter: Math.round(minC + Math.random() * (maxC - minC)),
+    speedPctPerSec: spec.speedMin + Math.random() * (spec.speedMax - spec.speedMin),
   };
 }
 
 /**
- * NBA Free-Throw style horizontal sliding timing bar for boat fishing.
- * The player must stop the fast-oscillating needle inside the narrow green/gold zone.
+ * Progressive NBA Free-Throw style horizontal timing bar for boat fishing.
+ * Starts easy with modest rewards (Tier 1) and scales up in speed, narrower zone,
+ * and bigger rewards on each consecutive catch up to Tier 5 (×10).
  */
 export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
   lang,
@@ -40,7 +115,8 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
   onClose,
 }) => {
   const isKo = lang === 'ko';
-  const [round, setRound] = useState<RoundConfig>(() => rollRoundConfig());
+  const [streak, setStreak] = useState<number>(0);
+  const [round, setRound] = useState<RoundConfig>(() => rollRoundConfig(0));
   const [phase, setPhase] = useState<'sliding' | 'resolved'>('sliding');
   const [cursorPct, setCursorPct] = useState<number>(8);
   const [lastResult, setLastResult] = useState<{
@@ -52,6 +128,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
   const dirRef = useRef<1 | -1>(1);
   const phaseRef = useRef<'sliding' | 'resolved'>('sliding');
   const roundRef = useRef<RoundConfig>(round);
+  const streakRef = useRef<number>(streak);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -61,6 +138,10 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
     roundRef.current = round;
   }, [round]);
 
+  useEffect(() => {
+    streakRef.current = streak;
+  }, [streak]);
+
   // Smooth 60fps oscillating cursor
   useEffect(() => {
     if (phase !== 'sliding') return;
@@ -68,7 +149,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
     let lastTs = performance.now();
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+      const dt = Math.min(0.03, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
       let next = cursorRef.current + dirRef.current * roundRef.current.speedPctPerSec * dt;
       if (next >= 98) {
@@ -96,15 +177,19 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
 
     const pos = cursorRef.current;
     const cfg = roundRef.current;
+    const curStreak = streakRef.current;
     const dist = Math.abs(pos - cfg.targetCenter);
     const quality: FishingCatchQuality =
-      dist <= cfg.perfectHalfWidth
+      dist <= cfg.spec.perfectHalfWidth
         ? 'perfect'
-        : dist <= cfg.goodHalfWidth
+        : dist <= cfg.spec.goodHalfWidth
           ? 'good'
           : 'miss';
 
-    const outcome = onAttempt(quality);
+    const outcome = onAttempt(quality, curStreak);
+    const nextStreak = quality === 'miss' ? 0 : Math.min(FISHING_TIERS.length - 1, curStreak + 1);
+    streakRef.current = nextStreak;
+    setStreak(nextStreak);
     setLastResult({
       quality: outcome.quality,
       label: isKo ? outcome.labelKo : outcome.labelEn,
@@ -112,7 +197,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
   }, [isKo, onAttempt]);
 
   const handleCastAgain = useCallback(() => {
-    const nextCfg = rollRoundConfig();
+    const nextCfg = rollRoundConfig(streakRef.current);
     cursorRef.current = Math.random() < 0.5 ? 4 : 96;
     dirRef.current = cursorRef.current < 50 ? 1 : -1;
     setRound(nextCfg);
@@ -141,14 +226,17 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleCatch, handleCastAgain, onClose]);
 
-  const goodLeft = Math.max(0, round.targetCenter - round.goodHalfWidth);
-  const goodWidth = round.goodHalfWidth * 2;
-  const perfLeft = Math.max(0, round.targetCenter - round.perfectHalfWidth);
-  const perfWidth = round.perfectHalfWidth * 2;
+  const spec = round.spec;
+  const goodLeft = Math.max(0, round.targetCenter - spec.goodHalfWidth);
+  const goodWidth = spec.goodHalfWidth * 2;
+  const perfLeft = Math.max(0, round.targetCenter - spec.perfectHalfWidth);
+  const perfWidth = spec.perfectHalfWidth * 2;
+  const nextSpec = getTierSpec(streak);
 
   return (
     <div
       data-testid="quest-boat-fishing-modal"
+      data-tier={spec.tier}
       className="pointer-events-auto fixed inset-x-0 bottom-[154px] z-50 flex justify-center px-3 sm:bottom-[166px]"
     >
       <div className="bq-parchment-sheet relative w-full max-w-md rounded-sm border-2 border-[#231e19] bg-[#ddd7c2] p-4 font-mono text-[#231e19] shadow-[6px_6px_0_#231e19]">
@@ -157,13 +245,21 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-lg">🎣</span>
             <div>
-              <div className="text-sm font-black tracking-tight text-[#231e19]">
-                {isKo ? '바다 낚시 타이밍 캐치' : 'Ocean Fishing Timing Catch'}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-sm font-black tracking-tight text-[#231e19]">
+                  {isKo ? '바다 낚시 타이밍 캐치' : 'Ocean Fishing Timing Catch'}
+                </span>
+                <span
+                  data-testid="fishing-tier-badge"
+                  className="rounded-sm border border-[#231e19] bg-[#f5d27a] px-1.5 py-0.5 text-[10px] font-black text-[#231e19]"
+                >
+                  {isKo ? spec.nameKo : spec.nameEn} · {isKo ? `보상 ${spec.rewardMultLabel}` : `Loot ${spec.rewardMultLabel}`}
+                </span>
               </div>
-              <div className="text-[11px] font-bold text-[#5b5146]">
+              <div className="mt-0.5 text-[11px] font-bold text-[#5b5146]">
                 {isKo
-                  ? '녹색·황금 구간에 바늘이 올 때 정확히 누르세요!'
-                  : 'Tap CATCH right inside the green/gold sweet spot!'}
+                  ? '연속 성공할수록 어려워지고 보상이 커집니다!'
+                  : 'Consecutive catches raise difficulty & rewards up to ×10!'}
               </div>
             </div>
           </div>
@@ -175,7 +271,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
         </div>
 
         {/* NBA Free-Throw Style Horizontal Timing Bar */}
-        <div className="mt-4">
+        <div className="mt-3.5">
           <div
             data-testid="fishing-timing-track"
             onClick={phase === 'sliding' ? handleCatch : undefined}
@@ -187,6 +283,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
             {/* Good Catch Zone (Green) */}
             <div
               data-testid="fishing-good-zone"
+              data-width-pct={goodWidth.toFixed(1)}
               style={{ left: `${goodLeft}%`, width: `${goodWidth}%` }}
               className="absolute inset-y-0 border-x border-[#14532d] bg-[#16a34a]"
             />
@@ -259,7 +356,11 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
                 className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-sm border-2 border-[#231e19] bg-[#9f1d20] px-4 text-xs font-black text-[#fdfcfc] shadow-[3px_3px_0_#231e19] transition hover:bg-[#b4252a]"
               >
                 <span>🎣</span>
-                <span>{isKo ? '다시 던지기 (SPACE)' : 'Cast Again (SPACE)'}</span>
+                <span>
+                  {isKo
+                    ? `다음 단계 도전 (${nextSpec.tier}단계 · ${nextSpec.rewardMultLabel})`
+                    : `Next Cast (Tier ${nextSpec.tier} · ${nextSpec.rewardMultLabel})`}
+                </span>
               </button>
               <button
                 type="button"

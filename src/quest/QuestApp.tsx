@@ -1486,8 +1486,8 @@ export const QuestApp: React.FC = () => {
           {hud.worldMode === 'field' && hud.activeVehicle === 'ship' && !activeArenaReq && !siegeOpen && fishingGameOpen && (
             <BoatFishingModal
               lang={lang}
-              onAttempt={(quality) =>
-                engineRef.current?.castBoatFishing(quality) ?? {
+              onAttempt={(quality, streak) =>
+                engineRef.current?.castBoatFishing(quality, streak) ?? {
                   quality: 'miss',
                   labelKo: '낚시 실패',
                   labelEn: 'Missed',

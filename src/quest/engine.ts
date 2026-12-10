@@ -792,7 +792,7 @@ export class BrowserQuestEngine {
       const nearLand = this.findAdjacentLandTile(this.player.gridX, this.player.gridY, 1);
       if (!nearLand) {
         this.shipLeftShore = true;
-      } else if (this.shipLeftShore || Date.now() - this.shipBoardedAt > 1800) {
+      } else if (this.shipLeftShore) {
         this.activeVehicle = 'none';
         this.player.vehicle = 'none';
         this.shipLeftShore = false;
@@ -4365,7 +4365,10 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
-  public castBoatFishing(quality: 'perfect' | 'good' | 'miss' = 'good'): {
+  public castBoatFishing(
+    quality: 'perfect' | 'good' | 'miss' = 'good',
+    streak = 0,
+  ): {
     quality: 'perfect' | 'good' | 'miss';
     labelKo: string;
     labelEn: string;
@@ -4390,30 +4393,35 @@ export class BrowserQuestEngine {
         '#f87171',
         now,
       );
-      const labelKo = '💨 놓쳤습니다! 녹색·황금 구간에서 정확히 캐치하세요.';
-      const labelEn = '💨 Missed! Stop the needle inside the green/gold zone.';
+      const labelKo = '💨 놓쳤습니다! 1단계부터 다시 도전하세요.';
+      const labelEn = '💨 Missed! Resetting to Tier 1 — try again.';
       this.showToast(this.lang === 'ko' ? labelKo : labelEn);
       this.emitHud();
       return { quality: 'miss', labelKo, labelEn };
     }
 
-    // Rewards scaled down to 1/10 of original values for balanced economy
+    // Progressive tier scaling: Tier 1 (easy, modest) -> Tier 5 (hard, big rewards)
+    const tierIdx = Math.max(0, Math.min(4, Math.floor(streak)));
+    const tier = tierIdx + 1;
+    const TIER_GOLD_MULT = [1.0, 2.0, 3.5, 6.0, 10.0][tierIdx];
+    const TIER_TREASURE_CHANCE = [0.008, 0.016, 0.028, 0.045, 0.075][tierIdx];
+
+    // Base Tier-1 rewards (1/10 scale), multiplied by tier progress
     const FISH_TABLE = [
-      { ko: '은빛 빙어', en: 'Silver Smelt', minCm: 18, maxCm: 32, gold: 3, weight: 30 },
-      { ko: '황금 잉어', en: 'Golden Carp', minCm: 35, maxCm: 58, gold: 6, weight: 24 },
-      { ko: '에메랄드 연어', en: 'Emerald Salmon', minCm: 48, maxCm: 76, gold: 9, weight: 18 },
-      { ko: '안개 복어', en: 'Mist Pufferfish', minCm: 25, maxCm: 44, gold: 11, weight: 12 },
-      { ko: '심해 황금참치', en: 'Abyssal Golden Tuna', minCm: 110, maxCm: 175, gold: 20, weight: 9 },
-      { ko: '별빛 대왕고래', en: 'Starlight Whale', minCm: 320, maxCm: 540, gold: 38, weight: 5 },
-      { ko: '전설의 심연 용어', en: 'Legendary Abyssal Dragonfish', minCm: 190, maxCm: 290, gold: 65, weight: 2 },
+      { ko: '은빛 빙어', en: 'Silver Smelt', minCm: 18, maxCm: 32, gold: 2, weight: 34 },
+      { ko: '황금 잉어', en: 'Golden Carp', minCm: 35, maxCm: 58, gold: 4, weight: 25 },
+      { ko: '에메랄드 연어', en: 'Emerald Salmon', minCm: 48, maxCm: 76, gold: 7, weight: 17 },
+      { ko: '안개 복어', en: 'Mist Pufferfish', minCm: 25, maxCm: 44, gold: 10, weight: 11 },
+      { ko: '심해 황금참치', en: 'Abyssal Golden Tuna', minCm: 110, maxCm: 175, gold: 18, weight: 7 },
+      { ko: '별빛 대왕고래', en: 'Starlight Whale', minCm: 320, maxCm: 540, gold: 34, weight: 4 },
+      { ko: '전설의 심연 용어', en: 'Legendary Abyssal Dragonfish', minCm: 190, maxCm: 290, gold: 58, weight: 2 },
     ];
 
-    // Sunken treasure rate scaled down to 1/10 (1.8% on Good, 3.6% on Perfect)
-    const treasureChance = quality === 'perfect' ? 0.036 : 0.018;
+    const treasureChance = TIER_TREASURE_CHANCE * (quality === 'perfect' ? 1.5 : 1.0);
     if (Math.random() < treasureChance) {
       const stats = computeHeroTotalStats(this.save);
-      const dropLv = Math.max(2, (this.save.level || 1) + 2);
-      const item = rollEquipmentDrop(dropLv, true, stats.magicFind + (quality === 'perfect' ? 15 : 5));
+      const dropLv = Math.max(2, (this.save.level || 1) + tier);
+      const item = rollEquipmentDrop(dropLv, tier >= 3, stats.magicFind + tier * 6 + (quality === 'perfect' ? 10 : 0));
       if (!this.save.inventory) this.save.inventory = [];
       if (this.save.inventory.length < 120) {
         this.save.inventory.push(item);
@@ -4426,22 +4434,25 @@ export class BrowserQuestEngine {
       this.pushFloatingText(
         this.player.x + 8,
         this.player.y - 18,
-        this.lang === 'ko' ? `🎣 보물 인양! [${item.nameKo}]` : `🎣 Treasure! [${item.nameEn}]`,
+        this.lang === 'ko' ? `🎣 ${tier}단계 보물! [${item.nameKo}]` : `🎣 T${tier} Treasure! [${item.nameEn}]`,
         item.rarity === 'mythic' ? '#f43f5e' : item.rarity === 'legendary' ? '#fb923c' : '#38bdf8',
         now,
       );
-      const labelKo = `🎣 보물 인양 성공! [${item.nameKo}] (인벤토리 지급)`;
-      const labelEn = `🎣 Sunken Treasure [${item.nameEn}]! (Added to Inventory)`;
+      const labelKo = `🎣 ${tier}단계 보물 인양! [${item.nameKo}] (인벤토리 지급)`;
+      const labelEn = `🎣 Tier ${tier} Sunken Treasure [${item.nameEn}]! (Added to Inventory)`;
       this.showToast(this.lang === 'ko' ? labelKo : labelEn);
       this.persistSave(true);
       this.emitHud();
       return { quality, labelKo, labelEn };
     }
 
-    // Weighted fish roll (Perfect slightly favors rarer fish)
-    const effectiveTable = quality === 'perfect'
-      ? FISH_TABLE.map((f, idx) => ({ ...f, weight: idx >= 3 ? f.weight * 1.6 : f.weight }))
-      : FISH_TABLE;
+    // Higher tiers + Perfect progressively boost rarer fish weights
+    const effectiveTable = FISH_TABLE.map((f, idx) => {
+      let w = f.weight;
+      if (idx >= 3) w *= 1 + tierIdx * 0.45 + (quality === 'perfect' ? 0.5 : 0);
+      if (idx >= 5) w *= 1 + tierIdx * 0.65;
+      return { ...f, weight: w };
+    });
     const totalW = effectiveTable.reduce((s, f) => s + f.weight, 0);
     let r = Math.random() * totalW;
     let caught = effectiveTable[0];
@@ -4453,27 +4464,30 @@ export class BrowserQuestEngine {
       }
     }
     const sizeCm = Math.round(caught.minCm + Math.random() * (caught.maxCm - caught.minCm));
-    const perfMult = quality === 'perfect' ? 1.2 : 1.0;
-    const goldGain = Math.max(1, Math.round(caught.gold * perfMult * (0.9 + Math.random() * 0.25)));
+    const perfMult = quality === 'perfect' ? 1.25 : 1.0;
+    const goldGain = Math.max(
+      1,
+      Math.round(caught.gold * TIER_GOLD_MULT * perfMult * (0.9 + Math.random() * 0.25)),
+    );
     this.save.gold = (this.save.gold || 0) + goldGain;
     this.audio.play('loot');
     this.pushFloatingText(
       this.player.x + 8,
       this.player.y - 18,
       this.lang === 'ko'
-        ? `${quality === 'perfect' ? '★퍼펙트! ' : '🎣 '}${caught.ko} ${sizeCm}cm +${goldGain}G`
-        : `${quality === 'perfect' ? '★PERFECT! ' : '🎣 '}${caught.en} ${sizeCm}cm +${goldGain}G`,
-      quality === 'perfect' || caught.gold >= 20 ? '#facc15' : '#7dd3fc',
+        ? `${quality === 'perfect' ? '★퍼펙트! ' : '🎣 '}${tier}단계 ${caught.ko} +${goldGain}G`
+        : `${quality === 'perfect' ? '★PERFECT! ' : '🎣 '}T${tier} ${caught.en} +${goldGain}G`,
+      quality === 'perfect' || tier >= 4 ? '#facc15' : '#7dd3fc',
       now,
     );
     const labelKo =
       quality === 'perfect'
-        ? `★ PERFECT! [${caught.ko}] (${sizeCm}cm) 낚시 성공! (+${goldGain}G)`
-        : `🎣 [${caught.ko}] (${sizeCm}cm) 낚시 성공! (+${goldGain}G)`;
+        ? `★ PERFECT! (${tier}단계) [${caught.ko}] ${sizeCm}cm (+${goldGain}G)`
+        : `🎣 (${tier}단계) [${caught.ko}] ${sizeCm}cm 성공! (+${goldGain}G)`;
     const labelEn =
       quality === 'perfect'
-        ? `★ PERFECT! Caught [${caught.en}] (${sizeCm}cm)! (+${goldGain}G)`
-        : `🎣 Caught [${caught.en}] (${sizeCm}cm)! (+${goldGain}G)`;
+        ? `★ PERFECT! (Tier ${tier}) [${caught.en}] ${sizeCm}cm (+${goldGain}G)`
+        : `🎣 (Tier ${tier}) Caught [${caught.en}] ${sizeCm}cm! (+${goldGain}G)`;
     this.showToast(this.lang === 'ko' ? labelKo : labelEn);
     this.persistSave(true);
     this.emitHud();

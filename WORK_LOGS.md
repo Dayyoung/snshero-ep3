@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 16:24 KST] [바다 낚시 점진적 난이도·보상(1~5단계) 개편 및 항구 제자리 강제 하선 버그 수정]
+- **수정 및 구현 내용**:
+  1. **점진적 1~5단계 난이도·보상 스케일링 (`src/quest/components/BoatFishingModal.tsx`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - 처음(1단계 · 잔잔한 연안)에는 넓은 캐치 구간(`36%`, 퍼펙트 `10%`)과 느린 바늘 속도(`56~64%/s`)로 쉽게 시작하고 소량의 기본 보상(`×1`, 2~58G 및 보물 0.8%)을 지급.
+     - 연속 성공할수록 단계가 상승하며 바늘 속도·구간 폭·보상 배율이 단계적으로 증가(`2단계 27%·×2` → `3단계 20%·×3.5` → `4단계 14%·×6` → `5단계 9.6%·148~164%/s·×10`, 희귀 어종 가중치 및 보물 확률 `7.5%`까지 상승).
+     - 실패(`MISS`) 시 보상 없이 즉시 1단계로 초기화되며, 한·영(`ko`/`en`) 단계 배지 및 다음 단계 예고 버튼 제공.
+  2. **항구 출항 후 제자리 낚시 중 1.8초 만에 강제 하선되던 버그 수정 (`src/quest/engine.ts`)**:
+     - `updateCurrentRegion()`에서 `shipLeftShore || Date.now() - this.shipBoardedAt > 1800` 조건 때문에 부둣가 승선 후 움직이지 않고 낚시를 하면 1.8초 뒤 강제 하선되던 문제를 `else if (this.shipLeftShore)`로 교정(외해 출항 후 해안 복귀 시에만 자동 상륙).
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과.
+  - Playwright E2E (`desktop_ko 1280×800` & `mobile_en 390×844`): 1→2→3→4→5단계 연속 성공(`36.0% → 27.0% → 20.0% → 14.0% → 9.6%`), 실패 시 1단계 복귀, 보상 배율(`t1Avg: 6G → t5Avg: 175~196.6G`, MISS `0G`), 페이지 에러 0건 확인 (`ALL PROGRESSIVE FISHING E2E PASSED`).
+
 ## [2026-12-10 15:28 KST] [`/game` 필드 자동진행(AUTO) 버튼을 타워모드와 동일한 좌측 중앙 위치·디자인으로 통일]
 - **수정 내용 (`src/quest/QuestApp.tsx`)**:
   - 상단 헤더에 있던 `quest-auto-toggle` 버튼을 제거하고, 타워모드(`QuestArenaOverlay.tsx`의 `arena-auto-btn`)와 완전히 동일한 좌측 중앙 플로팅 위치(`fixed left-2 top-1/2 z-30 -translate-y-1/2 sm:left-3`, `48×48px`) 및 디자인(`overlaySecondary` / `overlaySelected`, `<Bot />` + `AUTO` / `AUTO ✓`)으로 배치.
