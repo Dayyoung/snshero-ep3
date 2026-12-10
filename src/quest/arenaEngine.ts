@@ -1284,40 +1284,9 @@ export class QuestArenaEngine {
     this.shakeTime = 0;
     this.shakeDuration = 0;
     this.shakeIntensity = 0;
-    const nq = this.config.novelQuote;
-    const useNovelDefeat = nq?.trigger === 'boss_defeat';
-    if (this.config.mode === 'episode' || this.config.mode === 'infinite_tower' || useNovelDefeat) {
-      this.bossCutin = {
-        phase: 'defeat',
-        role: useNovelDefeat ? nq.role : 'ally',
-        name: useNovelDefeat
-          ? this.lang === 'ko'
-            ? nq.speakerKo
-            : nq.speakerEn
-          : this.lang === 'ko'
-            ? this.config.bossNameKo
-            : this.config.bossNameEn,
-        title: useNovelDefeat
-          ? this.lang === 'ko'
-            ? `EP ${nq.episode} · 승리 명대사`
-            : `EP ${nq.episode} · Victory Quote`
-          : this.lang === 'ko'
-            ? this.config.bossTitleKo
-            : this.config.bossTitleEn,
-        quote: useNovelDefeat
-          ? this.lang === 'ko'
-            ? nq.quoteKo
-            : nq.quoteEn
-          : this.lang === 'ko'
-            ? this.config.bossDefeatQuoteKo
-            : this.config.bossDefeatQuoteEn,
-        cutoutUrl: useNovelDefeat ? nq.portraitUrl : this.config.bossCutoutUrl,
-        episode: nq?.episode,
-      };
-      this.bossCutinTimer = 2.8;
-    } else {
-      this.victorySummary = payload;
-    }
+    this.bossCutin = null;
+    this.bossCutinTimer = 0;
+    this.victorySummary = payload;
     this.emitHud();
   }
 
@@ -1478,29 +1447,6 @@ export class QuestArenaEngine {
 
     this.elapsedSec += dt;
     this.elapsedBattleSec += dt;
-    if (
-      this.elapsedBattleSec >= 0.9 &&
-      !this.openingQuoteShown &&
-      !this.bossCutin &&
-      this.config.novelQuote?.trigger === 'opening'
-    ) {
-      this.openingQuoteShown = true;
-      const nq = this.config.novelQuote;
-      this.bossCutin = {
-        phase: 'opening',
-        role: nq.role,
-        name: this.lang === 'ko' ? nq.speakerKo : nq.speakerEn,
-        title:
-          this.lang === 'ko'
-            ? `EP ${nq.episode} · 웹소설 명대사`
-            : `EP ${nq.episode} · Novel Quote`,
-        quote: this.lang === 'ko' ? nq.quoteKo : nq.quoteEn,
-        cutoutUrl: nq.portraitUrl,
-        episode: nq.episode,
-      };
-      this.bossCutinTimer = 3.8;
-      this.emitHud();
-    }
     if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
     if (this.shakeTime <= 0) {
       this.shakeIntensity = 0;
@@ -2357,30 +2303,6 @@ export class QuestArenaEngine {
       life: 0.78,
       isCrit,
     });
-    if (
-      mob.isBoss &&
-      mob.hp > 0 &&
-      mob.hp <= mob.maxHp * 0.5 &&
-      !this.bossHalfQuoteShown &&
-      this.config.novelQuote?.trigger === 'boss_half'
-    ) {
-      this.bossHalfQuoteShown = true;
-      const nq = this.config.novelQuote;
-      this.bossCutin = {
-        phase: 'climax',
-        role: nq.role,
-        name: this.lang === 'ko' ? nq.speakerKo : nq.speakerEn,
-        title:
-          this.lang === 'ko'
-            ? `EP ${nq.episode} · ${nq.role === 'villain' ? '광폭화' : '결전 명대사'}`
-            : `EP ${nq.episode} · ${nq.role === 'villain' ? 'Enrage' : 'Climax Quote'}`,
-        quote: this.lang === 'ko' ? nq.quoteKo : nq.quoteEn,
-        cutoutUrl: nq.portraitUrl,
-        episode: nq.episode,
-      };
-      this.bossCutinTimer = 3.6;
-      this.emitHud();
-    }
     if (mob.hp <= 0) {
       this.handleMobKilled(mob);
     }
@@ -2928,36 +2850,6 @@ export class QuestArenaEngine {
     this.bossAliveSec = 0;
     this.audio.play('firefox');
     this.triggerShake(6.5, 0.28, true);
-    const nq = this.config.novelQuote;
-    const useNovelIntro = nq?.trigger === 'boss_intro';
-    this.bossCutin = {
-      phase: 'intro',
-      role: useNovelIntro ? nq.role : 'villain',
-      name: useNovelIntro
-        ? this.lang === 'ko'
-          ? nq.speakerKo
-          : nq.speakerEn
-        : this.lang === 'ko'
-          ? this.config.bossNameKo
-          : this.config.bossNameEn,
-      title: useNovelIntro
-        ? this.lang === 'ko'
-          ? `EP ${nq.episode} · ${this.config.bossTitleKo}`
-          : `EP ${nq.episode} · ${this.config.bossTitleEn}`
-        : this.lang === 'ko'
-          ? this.config.bossTitleKo
-          : this.config.bossTitleEn,
-      quote: useNovelIntro
-        ? this.lang === 'ko'
-          ? nq.quoteKo
-          : nq.quoteEn
-        : this.lang === 'ko'
-          ? this.config.bossQuoteKo
-          : this.config.bossQuoteEn,
-      cutoutUrl: useNovelIntro ? nq.portraitUrl : this.config.bossCutoutUrl,
-      episode: nq?.episode,
-    };
-    this.bossCutinTimer = 3.4;
     this.zones.push({ x: this.playerX + 220, y: this.playerY - 80, radius: 130, kind: 'abyss_vortex', life: 2.2, maxLife: 2.2 });
     this.mobs.push({
       id: `aboss_${this.idCounter++}`,

@@ -8,14 +8,11 @@ import {
   Gamepad2,
   Heart,
   HelpCircle,
-  Info,
   Mail,
   Menu,
   Package,
-  RotateCcw,
   Settings,
   Skull,
-  Sparkles,
   Store,
   Swords,
   Trophy,
@@ -42,6 +39,7 @@ import { LiveChatPanel } from './components/LiveChatPanel';
 import { OnlinePlayersModal, PkChallengeModal } from './components/OnlinePlayersModal';
 import { QuestArenaOverlay } from './components/QuestArenaOverlay';
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
+import { QuestStartScreen } from './components/QuestStartScreen';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
 import { QuestSupplyShopModal } from './components/QuestSupplyShopModal';
@@ -101,10 +99,8 @@ import {
   getInfiniteTowerConfig,
 } from './rpgData';
 import { clearQuestSave, loadQuestSave, loadQuestSettings, writeQuestSettings } from './storage';
-import { PORTRAITS, STORY_RELICS } from './storyCampaign';
+import { STORY_RELICS } from './storyCampaign';
 import type { ArenaLaunchRequest, ElwinFacilityId, HudSnapshot, MobKind, QuestLang, TimeOfDayPhase, VehicleKind, WeatherKind } from './types';
-
-const QUEST_BACKDROP = "bg-[#201b2a] bg-[url('/quest-assets/webtoon/ui/title-backdrop.webp')] bg-cover bg-center bg-no-repeat";
 
 function computeDefaultZoom(): number {
   if (typeof window === 'undefined') return 2.2;
@@ -141,9 +137,7 @@ export const QuestApp: React.FC = () => {
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
   const [tavernNpcConfirm, setTavernNpcConfirm] = useState<TavernNpcDef | null>(null);
   const [libraryNpcModal, setLibraryNpcModal] = useState<LibraryLibrarianDef | null>(null);
-  const [chatOpen, setChatOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 640 : true,
-  );
+  const [chatOpen, setChatOpen] = useState(false);
   const [storyIntroEpisode, setStoryIntroEpisode] = useState<number | null>(null);
   const [fieldUltFx, setFieldUltFx] = useState<QuestUltimateEvent | null>(null);
   const [fieldShakeSeq, setFieldShakeSeq] = useState<number>(0);
@@ -252,6 +246,7 @@ export const QuestApp: React.FC = () => {
             if (returnSnap) {
               engine.restoreStandaloneReturnSnapshot(returnSnap);
             }
+            if (!engine.getHudSnapshot().started) engine.startGame();
             sp.delete('from');
             const qs = sp.toString();
             const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
@@ -274,14 +269,13 @@ export const QuestApp: React.FC = () => {
               const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
               window.history.replaceState(null, '', cleanUrl);
             }
+          } else if (!engine.getHudSnapshot().started) {
+            engine.startGame();
           }
         } catch {
-          // ignore
-        }
-
-        // Skip login/title screen and enter the field immediately
-        if (!engine.getHudSnapshot().started) {
-          engine.startGame();
+          if (!engine.getHudSnapshot().started) {
+            engine.startGame();
+          }
         }
 
         const snap = engine.getHudSnapshot();
@@ -448,7 +442,7 @@ export const QuestApp: React.FC = () => {
     audioRef.current?.setBgmMuted(bgmMuted);
   }, [bgmMuted]);
 
-  // Unlock WebAudio on first user interaction since we enter the field immediately without a login click
+  // Direct returns can enter the field before the browser has a user gesture.
   useEffect(() => {
     const unlockOnce = () => {
       audioRef.current?.unlock();
@@ -529,12 +523,7 @@ export const QuestApp: React.FC = () => {
 
   useEffect(() => {
     if (!hud?.started) return;
-    const cur = hud.currentStage;
-    const prev = prevStageRef.current;
-    if (prev !== cur) {
-      prevStageRef.current = cur;
-      setStoryIntroEpisode(cur);
-    }
+    prevStageRef.current = hud.currentStage;
   }, [hud?.started, hud?.currentStage]);
 
   useEffect(() => {
@@ -876,222 +865,34 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {/* Loading Screen (Promotion Hero Logo & Cinematic Tavern Vault Style) */}
       {!hud && !loadError && (
         <div
           data-testid="quest-loading-screen"
-          className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-[#100a06] px-4 py-6 text-center"
+          className="quest-entry fixed inset-0 z-40 grid place-items-center bg-[#e9dfc9] px-4 py-6 text-[#241c17]"
         >
-          {/* Cinematic Radial Golden Starlight Backdrop */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(circle at 50% 34%, rgba(217,119,6,0.34) 0%, rgba(120,53,15,0.22) 34%, rgba(16,10,6,0.96) 76%)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-25"
-            style={{
-              backgroundImage:
-                'radial-gradient(rgba(253,224,71,0.55) 1px, transparent 1px), radial-gradient(rgba(251,146,60,0.35) 1px, transparent 1px)',
-              backgroundSize: '42px 42px, 68px 68px',
-              backgroundPosition: '0 0, 21px 21px',
-            }}
-          />
-
-          {/* Hero Cutout Silhouettes (Desktop/Tablet) */}
-          <img
-            src="/hs-assets/characters/cutouts/001_Kadan.webp"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-14 bottom-0 hidden h-[280px] w-auto object-contain opacity-45 drop-shadow-[0_12px_28px_rgba(0,0,0,0.95)] sm:block lg:left-2 lg:h-[380px] lg:opacity-80"
-          />
-          <img
-            src="/hs-assets/characters/cutouts/062_Celia.webp"
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-14 bottom-0 hidden h-[280px] w-auto object-contain opacity-45 drop-shadow-[0_12px_28px_rgba(0,0,0,0.95)] sm:block lg:right-2 lg:h-[380px] lg:opacity-80"
-          />
-
-          <div className="relative z-10 flex w-full max-w-md flex-col items-center">
-            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#dfc07b]/70 bg-amber-950/85 px-3.5 py-1 text-[10px] font-black tracking-widest text-amber-200 uppercase shadow sm:text-xs">
-              <Sparkles className="h-3.5 w-3.5 text-yellow-300" />
-              <span>{lang === 'ko' ? '오리지널 오픈월드 액션 RPG' : 'ORIGINAL OPEN-WORLD ACTION RPG'}</span>
-            </span>
-
-            {/* Official Promotion Game Logo */}
-            <img
-              data-testid="quest-loading-logo"
-              src={getSnsLogoUrl(lang)}
-              alt={strings.gameTitle}
-              className="mb-2 w-[250px] max-w-[78vw] drop-shadow-[0_16px_32px_rgba(0,0,0,0.95)] sm:w-[340px]"
-            />
-
-            <p className="mb-5 text-xs font-extrabold tracking-wide text-amber-200/90 drop-shadow sm:text-sm">
-              {lang === 'ko' ? '엘윈마을과 카단의 여정 · 40화 대서사시' : "Elwin Village & Kadan's 40-Episode Journey"}
-            </p>
-
-            {/* Brass & Wood Loading Progress Card */}
-            <div className="w-full rounded-2xl border-2 border-[#dfc07b]/80 bg-gradient-to-b from-[#2b1a0f]/95 via-[#1b1009]/95 to-[#120a05]/95 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.85)] sm:p-5">
-              <div className="flex items-center justify-between text-xs font-black text-amber-100">
-                <span className="truncate">{strings.loadingAssets}</span>
-                <span data-testid="quest-loading-pct" className="tabular-nums text-yellow-300">
-                  {loadPct}%
-                </span>
-              </div>
-              <div className="mt-2.5 h-4 w-full overflow-hidden rounded-full border-2 border-[#c8a158]/80 bg-stone-950 p-0.5 shadow-inner">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-orange-400 shadow-[0_0_14px_rgba(250,204,21,0.85)] transition-all duration-150"
-                  style={{ width: `${Math.max(4, loadPct)}%` }}
-                />
-              </div>
-              <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-amber-200/80">
-                <span>✦</span>
-                <span>
-                  {lang === 'ko'
-                    ? 'TIP: 전설·신화 장비를 장착하면 불멸·50% 회피·5초 은신이 발동합니다.'
-                    : 'TIP: Equip Mythic gear to unlock Immortal Aegis, 50% Evasion & 5s Stealth.'}
-                </span>
-              </div>
+          <div className="w-full max-w-sm border border-[#9b886d] bg-[#faf7f0] p-6 sm:p-8">
+            <img data-testid="quest-loading-logo" src={getSnsLogoUrl(lang)} alt={strings.gameTitle} className="mx-auto mb-5 w-44" />
+            <div className="flex items-center justify-between gap-2 text-xs font-bold">
+              <label htmlFor="quest-load-progress">{strings.loadingAssets}</label>
+              <span data-testid="quest-loading-pct" className="tabular-nums text-[#8b3836]">{loadPct}%</span>
             </div>
+            <progress id="quest-load-progress" max={100} value={loadPct} className="quest-load-progress mt-3 block h-2 w-full" />
           </div>
         </div>
       )}
 
       {/* Load Error Fallback */}
       {loadError && (
-        <div className={`${QUEST_BACKDROP} fixed inset-0 z-50 flex items-center justify-center p-4`}>
-          <div className="bq-parchment-sheet max-w-sm rounded-sm p-5 text-center">
-            <div className="text-base font-extrabold text-[#991b1b]">Load Error</div>
-            <div className="mt-2 text-xs font-medium text-[#231f1a]">{loadError}</div>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#e9dfc9] p-4">
+          <div className="bq-parchment-sheet w-full max-w-sm p-5 text-center" role="alert">
+            <h1 className="text-base font-extrabold text-[#991b1b]">{lang === 'ko' ? '게임을 불러오지 못했습니다' : 'Could not load the game'}</h1>
+            <div className="mt-2 break-words text-xs font-medium text-[#231f1a]">{loadError}</div>
+            <button type="button" className="bq-btn-red mt-4 min-h-11 px-4 text-sm font-bold" onClick={() => window.location.reload()}>{lang === 'ko' ? '다시 시도' : 'Try again'}</button>
           </div>
         </div>
       )}
 
-      {/* Title Screen */}
-      {hud && !hud.started && (
-        <div
-          className={`${QUEST_BACKDROP} fixed inset-0 z-30 flex flex-col items-center justify-center p-3 sm:p-6`}
-          data-testid="quest-title-screen"
-        >
-          <div className="mb-3 flex flex-col items-center text-center sm:mb-4">
-            <img
-              src={getSnsLogoUrl(lang)}
-              alt={strings.gameTitle}
-              className="w-[220px] max-w-[70vw] drop-shadow-[0_12px_24px_rgba(0,0,0,0.9)] sm:w-[300px]"
-            />
-            <p className="bq-text-white mt-1.5 text-[11px] font-bold sm:text-xs">
-              {strings.subtitle}
-            </p>
-          </div>
-
-          <form
-            onSubmit={handleStart}
-            className="bq-scroll-modal max-h-[78dvh] w-full max-w-lg"
-          >
-            <div className="bq-scroll-cylinder" />
-            <div className="bq-scroll-body flex max-h-[78dvh] flex-col overflow-y-auto px-4 py-5 sm:px-8 sm:py-6">
-              <button
-                type="button"
-                data-testid="quest-license-btn-title"
-                aria-label={strings.licenseBtn}
-                onClick={() => setActiveModal('license')}
-                className="bq-ribbon-tab absolute top-0 right-3 flex h-11 w-11 items-center justify-center rounded-b-md"
-              >
-                <Info className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                data-testid="quest-lang-toggle-title"
-                onClick={toggleLanguage}
-                className="bq-btn-stone absolute top-2 left-3 flex h-11 min-w-[46px] items-center justify-center px-2.5 text-xs font-extrabold"
-              >
-                {lang === 'ko' ? 'EN' : 'KO'}
-              </button>
-
-              <div className="mt-8 flex flex-col items-center text-center sm:mt-4">
-                <div className="text-sm font-extrabold text-[#231f1a]">
-                  {hud.hasSave
-                    ? strings.playContinue.replace('{ep}', String(hud.currentStage))
-                    : strings.heroNameLabel}
-                </div>
-
-                {/* Kadan's official portrait and illustrated gear preview */}
-                <div className="mt-3 flex items-center justify-center gap-2.5">
-                  <div className="bq-npc-bust-frame h-14 w-14 overflow-hidden">
-                    <img
-                      src={PORTRAITS.kadan}
-                      alt="Kadan"
-                      className="h-full w-full object-cover object-top"
-                    />
-                  </div>
-                  <div className="bq-stone-slot flex h-12 w-12 items-center justify-center p-1.5">
-                    <QuestSpriteIcon sprite={`item-${hud.weapon}`} className="h-8 w-8" />
-                  </div>
-                  <div className="bq-stone-slot flex h-12 w-12 items-center justify-center p-1.5">
-                    <QuestSpriteIcon sprite={`item-${hud.armor}`} className="h-8 w-8" />
-                  </div>
-                </div>
-
-                <input
-                  id="quest-hero-name"
-                  data-testid="quest-name-input"
-                  type="text"
-                  maxLength={16}
-                  value={heroName}
-                  onChange={(e) => setHeroName(e.target.value)}
-                  placeholder={strings.heroNamePlaceholder}
-                  className="bq-row mt-3 h-11 w-full max-w-[230px] px-3 text-center text-sm font-extrabold text-[#231f1a] outline-none focus:border-[#231e19]"
-                />
-
-                {/* Crimson PLAY CTA */}
-                <div className="bq-play-crest mt-4 w-full max-w-[250px]">
-                  <button
-                    type="submit"
-                    data-testid="quest-play-btn"
-                    className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black tracking-wider uppercase sm:text-base"
-                  >
-                    {hud.hasSave
-                      ? strings.playContinue.replace('{ep}', String(hud.currentStage))
-                      : strings.playNew}
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  data-testid="quest-title-chapters-btn"
-                  onClick={() => setActiveModal('campaign')}
-                  className="bq-btn-stone mt-2.5 flex min-h-[44px] w-full max-w-[250px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold"
-                >
-                  <BookOpen className="h-4 w-4 text-amber-300" />
-                  <span>{strings.openChapters}</span>
-                </button>
-
-                {hud.hasSave && (
-                  <button
-                    type="button"
-                    data-testid="quest-reset-btn"
-                    onClick={handleResetSave}
-                    className="mt-2.5 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-3 text-xs font-bold text-[#7c2d12] underline hover:text-[#991b1b]"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{strings.resetSave}</span>
-                  </button>
-                )}
-
-                <p className="mt-2.5 text-[11px] font-medium leading-relaxed text-[#4a4337]">
-                  {strings.controlsHintMobile}
-                </p>
-              </div>
-            </div>
-            <div className="bq-scroll-cylinder" />
-          </form>
-        </div>
-      )}
+      {/* Login / Title Screen removed: immediately auto-enter game */}
 
       {/* In-Game Carved Stone HUD */}
       {hud && hud.started && !activeArenaReq && (
@@ -1130,7 +931,7 @@ export const QuestApp: React.FC = () => {
               </div>
 
               {/* Top Center Online Adventurers Counter & List Trigger Button */}
-              <div className="pointer-events-none order-3 flex w-full justify-center sm:order-2 sm:w-auto sm:shrink-0">
+              <div className="pointer-events-none order-3 flex w-full justify-between gap-1.5 sm:order-2 sm:w-auto sm:shrink-0">
                 <button
                   type="button"
                   data-testid="quest-online-warp-btn"
@@ -1150,7 +951,7 @@ export const QuestApp: React.FC = () => {
                   <span
                     className={`h-2 w-2 rounded-full ${
                       hud.coopTransport === 'LIVE_GLOBAL'
-                        ? 'animate-pulse bg-emerald-400'
+                         ? 'bg-emerald-400'
                         : hud.coopTransport === 'LIVE_LOCAL'
                           ? 'bg-amber-400'
                           : 'bg-stone-400'
@@ -1166,12 +967,23 @@ export const QuestApp: React.FC = () => {
                     </span>
                   )}
                 </button>
+                <button
+                  type="button"
+                  data-testid="quest-auto-toggle"
+                  aria-pressed={autoPlay}
+                  aria-label={autoPlay ? strings.autoOn : strings.autoOff}
+                  onClick={toggleAutoPlay}
+                  className={`pointer-events-auto flex min-h-11 items-center justify-center gap-1.5 px-2.5 text-[11px] font-bold tracking-wide ${autoPlay ? 'bq-btn-emerald' : 'bq-btn-stone'}`}
+                >
+                  <Bot className="size-4" aria-hidden="true" />
+                  AUTO <span aria-hidden="true">{autoPlay ? 'ON' : 'OFF'}</span>
+                </button>
               </div>
 
               {/* Right Carved Stone Utility Buttons: Time/Weather + AUTO + Diablo Portal + Hamburger Menu */}
               <div className="pointer-events-auto order-2 flex shrink-0 items-center justify-end gap-1.5 sm:order-3">
                 <div
-                  className="flex h-11 items-center gap-1 border border-stone-600/80 bg-[#1a1511]/90 px-2 text-[11px] font-black text-amber-200"
+                  className="bq-stone-hud flex h-11 items-center gap-1 px-2 text-[11px] font-bold"
                   title={lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}
                   data-testid="quest-time-weather-badge"
                 >
@@ -1222,8 +1034,8 @@ export const QuestApp: React.FC = () => {
                     !hud.elwinHubUnlocked
                       ? 'border-stone-600 bg-stone-800/80 text-stone-400'
                       : hud.portalActive
-                        ? 'border-rose-400 bg-rose-950/90 text-rose-100 hover:bg-rose-900 shadow-[0_0_12px_rgba(244,63,94,0.45)]'
-                        : 'border-sky-400 bg-sky-950/90 text-sky-100 hover:bg-sky-900 shadow-[0_0_12px_rgba(56,189,248,0.45)]'
+                         ? 'border-rose-400 bg-rose-950/90 text-rose-100 hover:bg-rose-900'
+                         : 'border-sky-400 bg-sky-950/90 text-sky-100 hover:bg-sky-900'
                   }`}
                 >
                   <img
@@ -1233,7 +1045,7 @@ export const QuestApp: React.FC = () => {
                         : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
                     }
                     alt=""
-                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? 'animate-pulse' : 'opacity-45 grayscale'}`}
+                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? '' : 'opacity-45 grayscale'}`}
                   />
                   <span className="hidden sm:inline">
                     {hud.portalActive
@@ -1247,7 +1059,9 @@ export const QuestApp: React.FC = () => {
                 <button
                   type="button"
                   data-testid="quest-hamburger-btn"
-                  aria-label={lang === 'ko' ? '메뉴 열기' : 'Open Menu'}
+                  aria-label={menuOpen ? (lang === 'ko' ? '메뉴 닫기' : 'Close Menu') : (lang === 'ko' ? '메뉴 열기' : 'Open Menu')}
+                  aria-expanded={menuOpen}
+                  aria-controls={menuOpen ? 'quest-game-menu' : undefined}
                   onClick={() => setMenuOpen((p) => !p)}
                   className="bq-btn-stone relative flex h-11 w-11 items-center justify-center text-amber-200"
                 >
@@ -1265,35 +1079,6 @@ export const QuestApp: React.FC = () => {
               </div>
             </div>
 
-            {/* Left-Center Circular Spinning AUTO Toggle Button */}
-            <button
-              type="button"
-              data-testid="quest-auto-toggle"
-              aria-pressed={autoPlay}
-              aria-label={autoPlay ? strings.autoOn : strings.autoOff}
-              onClick={toggleAutoPlay}
-              className={`pointer-events-auto fixed left-2.5 top-1/2 z-30 -translate-y-1/2 flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 font-mono text-[10px] font-black shadow-2xl transition sm:left-4 sm:h-16 sm:w-16 ${
-                autoPlay
-                  ? 'border-emerald-300 bg-[#062e23]/95 text-emerald-100 shadow-[0_0_22px_rgba(16,185,129,0.6)]'
-                  : 'border-stone-500/80 bg-[#141720]/90 text-stone-300 hover:border-amber-300/70'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute -inset-1 rounded-full border-2 border-dashed ${
-                  autoPlay ? 'border-emerald-400/90 animate-spin' : 'border-stone-500/35'
-                }`}
-                style={autoPlay ? { animationDuration: '2.4s' } : undefined}
-              />
-              <Bot
-                className={`h-5 w-5 ${
-                  autoPlay ? 'text-emerald-300 animate-spin' : 'text-stone-400'
-                }`}
-                style={autoPlay ? { animationDuration: '3.2s' } : undefined}
-              />
-              <span className="mt-0.5 leading-none tracking-wider">AUTO</span>
-            </button>
-
             {/* Right Hamburger Drawer — Minimalist: 인벤토리 / 전체 지도 / 보급소 / 연대기 / 설정 / 튜토리얼 */}
             {menuOpen && (() => {
               const totalChronicleItems =
@@ -1304,9 +1089,11 @@ export const QuestApp: React.FC = () => {
                   ? ((Math.min(discoveredCount, totalChronicleItems) / totalChronicleItems) * 100).toFixed(1)
                   : '0.0';
               return (
-              <div
+              <nav
+                id="quest-game-menu"
+                aria-label={lang === 'ko' ? '게임 메뉴' : 'Game menu'}
                 data-testid="quest-hamburger-drawer"
-                className="bq-parchment-sheet pointer-events-auto ml-auto mt-1 flex w-64 max-w-[calc(100vw-24px)] flex-col gap-1.5 rounded-sm p-2 font-mono text-[#231f1a] shadow-2xl"
+                className="bq-parchment-sheet pointer-events-auto ml-auto mt-1 flex max-h-[calc(100dvh-200px)] w-64 max-w-full touch-pan-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2 font-mono text-[#231f1a] [&>button]:shrink-0"
               >
                 <button
                   type="button"
@@ -1427,7 +1214,7 @@ export const QuestApp: React.FC = () => {
                   <HelpCircle className="h-4 w-4" />
                   <span>{lang === 'ko' ? '튜토리얼 다시 보기' : 'Replay Tutorial'}</span>
                 </button>
-              </div>
+              </nav>
               );
             })()}
 
@@ -1645,18 +1432,7 @@ export const QuestApp: React.FC = () => {
             )}
           </header>
 
-          {/* Non-blocking Episode / Act Webtoon Story Intro Card */}
-          {hud.worldMode === 'field' &&
-            storyIntroEpisode !== null &&
-            !hud.activeChoice &&
-            !hud.stageClearBanner &&
-            !hud.activePkDuel && (
-            <EpisodeStoryIntroCard
-              lang={lang}
-              episode={storyIntroEpisode}
-              onClose={() => setStoryIntroEpisode(null)}
-            />
-          )}
+          {/* Episode Webtoon Story Intro Card removed for uninterrupted gameplay */}
 
           {/* Boat Fishing Button — activated whenever riding a Ship on the ocean! */}
           {hud.worldMode === 'field' && hud.activeVehicle === 'ship' && !activeArenaReq && !siegeOpen && (
@@ -1773,8 +1549,9 @@ export const QuestApp: React.FC = () => {
             </div>
           )}
 
-          {/* 4-Vehicle Quick-Mount Bar (Horse / Carriage / Ship / Paraglider) */}
+          {/* Dismount-Only Vehicle Control (shown ONLY while mounted; mount by approaching vehicle spots on the map) */}
           {hud.worldMode === 'field' &&
+            hud.activeVehicle !== 'none' &&
             !hud.worldMapOverview &&
             !hud.activeChoice &&
             !activeArenaReq &&
@@ -1783,90 +1560,40 @@ export const QuestApp: React.FC = () => {
             !hud.isDead && (
               <div
                 data-testid="quest-vehicle-bar"
-                className="pointer-events-auto fixed bottom-[84px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1 border border-amber-400/60 bg-[#14100d]/95 p-1 shadow-2xl sm:bottom-[94px] sm:gap-1.5"
+                className="pointer-events-auto fixed bottom-[84px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1.5 border border-amber-400/60 bg-[#14100d]/95 p-1 shadow-2xl sm:bottom-[94px]"
               >
-                {(
-                  [
-                    { kind: 'horse', icon: '/quest-assets/vehicles/horse.webp', label: strings.vehicleHorse },
-                    { kind: 'carriage', icon: '/quest-assets/vehicles/carriage.webp', label: strings.vehicleCarriage },
-                    { kind: 'ship', icon: '/quest-assets/vehicles/ship.webp', label: strings.vehicleShip },
-                    { kind: 'paraglider', icon: '/quest-assets/vehicles/paraglider.webp', label: strings.vehicleParaglider },
-                  ] as const
-                ).map((v) => {
-                  const isActive = hud.activeVehicle === v.kind;
-                  const canMount = hud.availableVehicles?.[v.kind] ?? (v.kind === 'horse');
-                  return (
-                    <button
-                      key={v.kind}
-                      type="button"
-                      data-testid={`quest-vehicle-btn-${v.kind}`}
-                      data-available={String(canMount)}
-                      aria-pressed={isActive}
-                      onClick={() => engineRef.current?.toggleVehicle(v.kind)}
-                      title={
-                        isActive
-                          ? `${v.label} (${strings.vehicleDismount})`
-                          : canMount
-                            ? v.label
-                            : lang === 'ko'
-                              ? `${v.label} (지정 위치에서 탑승 가능)`
-                              : `${v.label} (Board at designated station)`
-                      }
-                      className={`relative flex h-11 min-w-[44px] flex-col items-center justify-center border px-1 transition ${
-                        isActive
-                          ? 'border-amber-300 bg-amber-800/90 text-white'
-                          : canMount
-                            ? 'border-stone-700 bg-[#1e1812] text-stone-200 hover:border-amber-400/60'
-                            : 'border-stone-800 bg-[#130f0b] text-stone-500 opacity-55'
-                      }`}
-                    >
-                      <img src={v.icon} alt={v.label} className="h-6 w-6 object-contain" />
-                      <span className="text-[9px] font-black leading-none">{v.label}</span>
-                      {v.kind === 'paraglider' && hud.activeVehicle === 'paraglider' && (hud.gliderRemainingSec ?? 0) > 0 && (
-                        <span
-                          data-testid="quest-glider-countdown"
-                          className={`absolute -top-2 -left-1 rounded-sm px-1 text-[9px] font-black text-white tabular-nums ${
-                            (hud.gliderRemainingSec ?? 10) <= 3 ? 'bg-rose-600' : 'bg-amber-600'
-                          }`}
-                        >
-                          {hud.gliderRemainingSec}s
-                        </span>
-                      )}
-                      {v.kind === 'paraglider' && hud.gliderWindBoost && (
-                        <span
-                          data-testid="quest-glider-wind-boost"
-                          className="absolute -top-1.5 -right-1 rounded-sm bg-sky-500 px-1 text-[8px] font-black text-white"
-                        >
-                          ⚡
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-                {hud.activeVehicle !== 'none' && (
-                  <button
-                    type="button"
-                    data-testid="quest-vehicle-dismount-btn"
-                    onClick={() => engineRef.current?.mountVehicle('none')}
-                    title={strings.vehicleDismount}
-                    className="flex h-11 min-w-[56px] flex-col items-center justify-center border-2 border-rose-300 bg-rose-700 px-2.5 text-white shadow-[0_0_12px_rgba(244,63,94,0.55)] transition hover:bg-rose-600 active:scale-[0.97]"
+                {hud.activeVehicle === 'paraglider' && (hud.gliderRemainingSec ?? 0) > 0 && (
+                  <span
+                    data-testid="quest-glider-countdown"
+                    className={`flex h-11 min-w-[44px] items-center justify-center rounded-sm px-2 text-xs font-black text-white tabular-nums ${
+                      (hud.gliderRemainingSec ?? 10) <= 3 ? 'bg-rose-600' : 'bg-amber-600'
+                    }`}
                   >
-                    <span className="text-xs font-black leading-none">✕</span>
-                    <span className="mt-0.5 text-[10px] font-black leading-none">
-                      {hud.activeVehicle === 'ship'
-                        ? lang === 'ko'
-                          ? '하선'
-                          : 'Land'
-                        : lang === 'ko'
-                          ? '내리기'
-                          : 'Dismount'}
-                    </span>
-                  </button>
+                    🪂 {hud.gliderRemainingSec}s{hud.gliderWindBoost ? ' ⚡' : ''}
+                  </span>
                 )}
+                <button
+                  type="button"
+                  data-testid="quest-vehicle-dismount-btn"
+                  onClick={() => engineRef.current?.mountVehicle('none')}
+                  title={strings.vehicleDismount}
+                  className="flex h-11 min-w-[68px] flex-row items-center justify-center gap-1.5 border-2 border-rose-300 bg-rose-700 px-3 text-white shadow-[0_0_12px_rgba(244,63,94,0.55)] transition hover:bg-rose-600 active:scale-[0.97]"
+                >
+                  <span className="text-xs font-black leading-none">✕</span>
+                  <span className="text-xs font-black leading-none">
+                    {hud.activeVehicle === 'ship'
+                      ? lang === 'ko'
+                        ? '하선'
+                        : 'Land'
+                      : lang === 'ko'
+                        ? '내리기'
+                        : 'Dismount'}
+                  </span>
+                </button>
               </div>
             )}
 
-          {/* SNSHero Bottom RPG HUD (Left HP Orb / Right MP Orb / Center Skills & Potions) */}
+          {/* Combat meters, skills, and consumables. */}
           {!hud.worldMapOverview && !hud.activeChoice && !activeArenaReq && (
             <QuestBottomHud
               lang={lang}

@@ -2,6 +2,11 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 KST] [`/game` 엘윈마을 UI 리뉴얼]
+- 루트 랜딩의 크림·잉크·크림슨 UI 위계와 BrowserQuest의 작은 마을 실루엣을 조합한 진입 화면을 공개. 시작/이어하기, 지도, 언어, 크레딧을 한 화면에 배치하고 저장 초기화에 확인 단계를 추가. 시설에서 복귀할 때는 기존 즉시 진입 동작을 유지.
+- 필드·아레나 HUD, 채팅, 지도·가방·설정, 튜토리얼, 대화 및 공통 오버레이 스킨과 마을 시설 5개 헤더를 정리. 별도 카드 게임, 엔진, 저장 형식 변경 없음. 기준 문서: [docs/Design.md](docs/Design.md).
+- 검증: 프로덕션용 `vite build`, `git diff --check` 통과. 로컬 Chrome에서 한·영 × `1280×800` / `390×844` / `360×740` 합계 6개 환경, 시설 5개 복귀, 저장 이어하기 및 초기화 취소, 주요 터치 타깃과 광고 슬롯 안전 간격 확인. 외부 광고/네트워크 서비스는 이 테스트에서 차단. 저장소 전체 `tsc --noEmit`은 기존 타입 오류로 미통과.
+
 ## [2026-12-10 13:00 KST] [`/` 랜딩 히어로를 타워모드 플레이 슬라이드로 교체 · 영문 스토리 자막 한글 노출 수정 · `/card` nickname 오류 수정]
 - **수정 및 구현 내용**:
   1. **메인 히어로 = 타워모드 플레이 화면 슬라이드 (`src/promo/PromoApp.tsx`)**: 첫 화면 대형 스크린샷을 `TowerHeroSlider`로 교체. 타워모드 실측 캡처 4장(웨이브 전투 · 영웅 필살기 컷인 · 스토리 보스전 · 무료 필살기 슬롯)을 한·영 분리(`public/promo-assets/screenshots/hero_tower_{1..4}_{en|ko}.webp`, 1600×900)로 신규 캡처해 4.5초 자동 전환 + 이전/다음(44px) · 도트(44px) · 모바일 스와이프 · 호버/포커스 일시정지 · `prefers-reduced-motion` 시 자동재생 중지 지원. 기존 `hero_{en|ko}.webp` 삭제, OG/Twitter 이미지를 `hero_tower_1_ko.webp`로 교체.
@@ -4634,3 +4639,14 @@
 ### 2026-12-10 (KST) — 지도 가운데 공성전 성채 외부 건물 크기 절반(50%) 축소
 - **코드 변경**: `src/quest/engine.ts` — `siege_castle.webp` 렌더링 폭을 `boxW * 1.14` → `boxW * 0.57`(정확히 절반)로 축소하고 중앙 정렬 및 바닥 그림자 크기도 비례 조정
 - **검증**: `npm run build` 통과 (`58.32s`, 경고/에러 0건)
+
+### 2026-12-10 (KST) — 로그인 화면·웹소설 명대사 팝업·에피소드 웹툰 인트로·탈것 탑승 버튼 제거(탑승 시 내리기만 표시)
+- **코드 변경**:
+  - `src/quest/QuestApp.tsx`:
+    - 시작 로그인 화면(`QuestStartScreen`) 제거 및 엔진 초기화 직후 `engine.startGame()` 자동 진입
+    - 에피소드 시작 웹툰 이미지 카드(`EpisodeStoryIntroCard` 및 `setStoryIntroEpisode`) 제거
+    - `quest-vehicle-bar`에서 4종 탈것 탑승 버튼(말/마차/배/글라이더)을 모두 제거하고 `hud.activeVehicle !== 'none'`(탑승 중)일 때만 `✕ 내리기` / `✕ 하선` 버튼(글라이더일 때 카운트다운 포함)만 표시하도록 간소화
+  - `src/quest/arenaEngine.ts` & `src/quest/components/QuestArenaOverlay.tsx`: 아레나 내 웹소설 명대사·보스 컷인 팝업(`bossCutin`, `arena-boss-cutin`) 트리거 및 렌더링 제거, 보스 격파 시 즉시 승리 보상 요약으로 전환
+- **검증 결과**:
+  - `npm run build` 성공 (`36.15s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 로그인 화면 없이 즉시 진입, 웹툰 인트로·명대사 팝업·미탑승 탈것 버튼 미노출, 에러 0건, `overflowX: false`)
