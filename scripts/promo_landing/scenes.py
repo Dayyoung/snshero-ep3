@@ -30,9 +30,9 @@ SCENES = {
     # ---- Arcade / Card ----
     "othello": ("/game", [("js", GOD + "E.unlockElwinHubForTest(); E.enterElwinHub();"), SETTLE, ("js", NOCHOICE + HIDE_CHAT + "E.openFacility('arcade');"), ("wait", 800), ("click", "[data-testid=arcade-launch-othello]"), ("wait", 2500)]),
     "card": ("/card", [("wait", 4000)]),
-    "slot": ("/game/slot", [("wait", 3000)]),
-    "lastwar": ("/game/lastwar", [("wait", 3000)]),
-    "slime": ("/game/slime-race", [("wait", 3000)]),
+    "slot": ("/quest-slot.html", [("wait", 3000)]),
+    "lastwar": ("/quest-lastwar.html", [("wait", 3000)]),
+    "slime": ("/quest-slime-race.html", [("wait", 3000)]),
 }
 
 # ---- Hero slider: tower-mode gameplay moments ----
