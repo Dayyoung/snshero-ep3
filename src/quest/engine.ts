@@ -9746,22 +9746,22 @@ export class BrowserQuestEngine {
             const topPx = sc.y * tilePx;
             const boxW = sc.w * tilePx;
             const boxH = sc.h * tilePx;
-            const drawW = boxW * 1.14;
+            const drawW = boxW * 0.57;
             const drawH =
               this.siegeCastleImg && this.siegeCastleImg.naturalWidth > 0
                 ? drawW * (this.siegeCastleImg.naturalHeight / this.siegeCastleImg.naturalWidth)
-                : boxH * 1.18;
+                : boxH * 0.59;
             const drawX = leftPx + (boxW - drawW) / 2;
-            const drawY = topPx + boxH - drawH + tilePx * 0.45;
+            const drawY = topPx + (boxH - drawH) / 2;
             ctx.save();
             // Soft grounded shadow under the fortress exterior
-            ctx.fillStyle = 'rgba(10, 8, 12, 0.36)';
+            ctx.fillStyle = 'rgba(10, 8, 12, 0.34)';
             ctx.beginPath();
             ctx.ellipse(
               leftPx + boxW / 2,
-              topPx + boxH - tilePx * 0.2,
-              boxW * 0.56,
-              tilePx * 1.2,
+              drawY + drawH - tilePx * 0.35,
+              drawW * 0.46,
+              tilePx * 0.7,
               0,
               0,
               Math.PI * 2,
