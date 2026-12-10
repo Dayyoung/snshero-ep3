@@ -12,6 +12,8 @@ import type { QuestAudioManager } from '../audio';
 import {
   QUEST_ACTIVE_SKILLS,
   QUEST_PASSIVE_SKILLS,
+  RARITY_COLORS,
+  RARITY_ORDER,
   getArenaConfigForEpisode,
   getFieldSkirmishArenaConfig,
   getInfiniteTowerConfig,
@@ -669,42 +671,82 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             </div>
 
             <div className={`${overlaySection} mt-3 space-y-1.5 p-3`}>
-              <h3 className="text-xs font-bold">
-                {isKo ? '획득 장비 & 룬' : 'Looted Gear & Runes'}
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold">
+                  {isKo ? '주요 전리품' : 'Key Loot'}
+                </h3>
+                <span className="text-[10px] font-bold text-[#574b42] tabular-nums">
+                  {isKo
+                    ? `총 ${arenaHud.victorySummary.itemsEarned.length}점`
+                    : `${arenaHud.victorySummary.itemsEarned.length} items`}
+                </span>
+              </div>
               {arenaHud.victorySummary.itemsEarned.length === 0 &&
               Object.values(arenaHud.victorySummary.runesEarned).every((v) => !v) ? (
                 <div className="text-xs text-[#574b42]">
                   {isKo ? '골드와 경험치를 모두 회수했습니다.' : 'All gold and EXP collected.'}
                 </div>
-              ) : (
-                <>
-                  {arenaHud.victorySummary.itemsEarned.map((eq) => (
-                    <div
-                      key={eq.uid}
-                      className="flex flex-wrap items-center justify-between gap-1 border-t border-[#ded3c7] py-1.5 text-xs"
-                    >
-                      <span className="font-bold">
-                        {isKo ? eq.nameKo : eq.nameEn}
-                      </span>
-                      <span className="text-[11px] font-bold uppercase text-[#574b42]">
-                        {eq.rarity}
-                      </span>
-                    </div>
-                  ))}
-                  {Object.entries(arenaHud.victorySummary.runesEarned)
-                    .filter(([, cnt]) => (Number(cnt) || 0) > 0)
-                    .map(([rk, cnt]) => (
+              ) : (() => {
+                const sortedItems = [...arenaHud.victorySummary.itemsEarned].sort(
+                  (a, b) => (RARITY_ORDER[b.rarity] || 0) - (RARITY_ORDER[a.rarity] || 0),
+                );
+                const MAX_FEATURED = 3;
+                const featuredItems = sortedItems.slice(0, MAX_FEATURED);
+                const otherItemsCount = Math.max(0, sortedItems.length - featuredItems.length);
+                const earnedRunes = Object.entries(arenaHud.victorySummary.runesEarned).filter(
+                  ([, cnt]) => (Number(cnt) || 0) > 0,
+                );
+                const totalRunesCount = earnedRunes.reduce((sum, [, cnt]) => sum + (Number(cnt) || 0), 0);
+
+                return (
+                  <>
+                    {featuredItems.map((eq) => {
+                      const rc = RARITY_COLORS[eq.rarity];
+                      return (
+                        <div
+                          key={eq.uid}
+                          data-testid="arena-loot-featured-item"
+                          className="flex items-center justify-between gap-2 border-t border-[#ded3c7] py-1.5 text-xs"
+                        >
+                          <span className="min-w-0 truncate font-bold">
+                            {isKo ? eq.nameKo : eq.nameEn}
+                          </span>
+                          <span
+                            className="shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-black uppercase"
+                            style={{ color: rc?.hex || '#574b42', backgroundColor: 'rgba(20,16,13,0.88)' }}
+                          >
+                            {isKo ? rc?.ko || eq.rarity : rc?.en || eq.rarity}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {earnedRunes.length > 0 && (
                       <div
-                        key={rk}
-                        className="flex items-center justify-between gap-2 border-t border-[#ded3c7] py-1.5 text-xs"
+                        data-testid="arena-loot-runes-summary"
+                        className="flex flex-wrap items-center justify-between gap-1 border-t border-[#ded3c7] py-1.5 text-xs"
                       >
-                        <span className="font-bold uppercase">{rk} {isKo ? '룬' : 'Rune'}</span>
-                        <span className="font-bold">×{cnt}</span>
+                        <span className="font-bold text-[#7c2d12]">
+                          {isKo ? `고대 룬 ×${totalRunesCount}` : `Ancient Runes ×${totalRunesCount}`}
+                        </span>
+                        <span className="text-[11px] font-bold uppercase text-[#574b42]">
+                          {earnedRunes.map(([rk, cnt]) => `${rk}×${cnt}`).join(' · ')}
+                        </span>
                       </div>
-                    ))}
-                </>
-              )}
+                    )}
+                    {otherItemsCount > 0 && (
+                      <div
+                        data-testid="arena-loot-other-summary"
+                        className="flex items-center justify-between gap-2 border-t border-[#ded3c7] bg-[#efe5d8]/70 px-2 py-1.5 text-xs font-bold text-[#574b42]"
+                      >
+                        <span>{isKo ? '기타 전리품' : 'Other Loot'}</span>
+                        <span>
+                          {isKo ? `+${otherItemsCount}개 (인벤토리 지급)` : `+${otherItemsCount} (In Inventory)`}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
             {autoPlay && (

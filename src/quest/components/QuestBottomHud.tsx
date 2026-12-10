@@ -55,33 +55,69 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
   return (
     <div
       data-testid="quest-bottom-hud"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-2 pb-1.5 font-mono sm:pb-2.5"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-1.5 pb-1.5 font-mono sm:px-3 sm:pb-2.5"
     >
-      <div className="pointer-events-auto flex w-full max-w-xl items-end justify-between gap-1.5 sm:gap-3">
-        {/* Left Ornate Glossy HP Orb */}
+      <div className="pointer-events-auto flex w-full max-w-[540px] items-end justify-center gap-1.5 sm:gap-2.5">
+        {/* Left Diablo 2 / PoE 2 3D Sculpted Blood-Red Glass HP Orb */}
         <div
           data-testid="hud-hp-orb"
-          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-amber-300/90 bg-[#140709] sm:h-16 sm:w-16"
+          title={`HP ${Math.round(hp)} / ${Math.round(maxHp)}`}
+          className="relative flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#120406] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(220,38,38,0.35)] sm:h-[74px] sm:w-[74px]"
         >
-          <div
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-red-800 via-rose-600 to-rose-400 transition-[height] duration-100"
-            style={{ height: `${hpPct}%` }}
-          >
-            <div className="h-[2px] w-full bg-rose-200/80" />
-          </div>
-          {/* Specular Glass Highlight */}
-          <div className="pointer-events-none absolute top-1 left-2 h-3.5 w-6 rotate-[-22deg] rounded-full bg-white/25" />
-          <div className="relative z-10 text-center leading-tight">
-            <div className="text-[9px] font-black text-rose-100">HP</div>
-            <div className="text-[10px] font-black tabular-nums text-white sm:text-[11px]">
-              {Math.round(hp)}
+          {/* Inner Recessed Glass Sphere */}
+          <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#2d0a10_0%,#140407_65%,#070102_100%)]">
+            {/* 3D Liquid Fill */}
+            <div
+              className="absolute inset-x-0 bottom-0 transition-[height] duration-150 motion-reduce:transition-none"
+              style={{
+                height: `${hpPct}%`,
+                background:
+                  hpPct <= 30
+                    ? 'radial-gradient(circle at 32% 28%, #fda4af 0%, #e11d48 42%, #881337 82%, #3b0712 100%)'
+                    : 'radial-gradient(circle at 32% 28%, #ff7b89 0%, #dc2626 42%, #7f1d1d 82%, #38060a 100%)',
+              }}
+            >
+              {/* Luminous Liquid Meniscus Surface */}
+              {hpPct > 3 && hpPct < 99 && (
+                <div className="h-[3px] w-full bg-gradient-to-r from-rose-300/20 via-rose-100/95 to-rose-300/20 shadow-[0_0_6px_rgba(254,205,211,0.9)]" />
+              )}
+            </div>
+
+            {/* 3D Spherical Depth Shadow (vignette around inner glass rim) */}
+            <div
+              className="pointer-events-none absolute inset-0 rounded-full"
+              style={{
+                boxShadow:
+                  'inset 0 4px 10px rgba(255,255,255,0.22), inset 0 -10px 16px rgba(0,0,0,0.82), inset -6px -4px 12px rgba(0,0,0,0.55)',
+              }}
+            />
+
+            {/* Top-Left Curved Specular Glass Highlight */}
+            <div
+              className="pointer-events-none absolute top-[10%] left-[15%] h-[28%] w-[44%] -rotate-[26deg] rounded-full"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.12) 68%, rgba(255,255,255,0) 100%)',
+              }}
+            />
+            {/* Secondary Small Specular Glint */}
+            <div className="pointer-events-none absolute top-[22%] right-[18%] h-[10%] w-[10%] rounded-full bg-white/45 blur-[0.5px]" />
+            {/* Bottom Rim Bounce Light */}
+            <div className="pointer-events-none absolute inset-x-[22%] bottom-[6%] h-[10%] rounded-full bg-rose-300/25 blur-[2px]" />
+
+            {/* Crisp Value Overlay */}
+            <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+              <span className="text-[8px] font-black tracking-wider text-rose-100/90 sm:text-[9px]">HP</span>
+              <span className="text-[11px] font-black tabular-nums text-white sm:text-xs">
+                {Math.round(hp)}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Center Skill Bar + Illustrated Icons + Potions + Dash + XP/Gold */}
+        {/* Center Ornate Action Bar (4 Skills + Q/E Potions + Dash) + Diablo 2 / PoE 2 10-Segment EXP Bar */}
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-          <div className="flex items-center justify-center gap-1 border border-amber-400/50 bg-[#14100d]/95 px-1.5 py-1 sm:gap-1.5 sm:px-2">
+          <div className="flex items-center justify-center gap-[2px] border border-amber-500/55 bg-[#15110d]/95 px-1 py-1 shadow-[0_6px_16px_rgba(0,0,0,0.8)] sm:gap-1.5 sm:px-2">
             {/* Active Skill Slots (up to 4) */}
             {[0, 1, 2, 3].map((idx) => {
               const sk = learnedSkills[idx];
@@ -89,7 +125,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 return (
                   <div
                     key={idx}
-                    className="flex h-11 w-10 items-center justify-center border border-stone-700/80 bg-[#0f0c0a] text-[9px] font-bold text-stone-600 sm:w-11"
+                    className="flex h-[36px] w-[32px] shrink-0 items-center justify-center border border-stone-700/80 bg-[#0d0a08] text-[9px] font-bold text-stone-600 sm:h-11 sm:w-11"
                   >
                     {idx + 1}
                   </div>
@@ -105,17 +141,17 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   data-testid={`hud-skill-slot-${idx}`}
                   onClick={() => onCastSkill(sk.id)}
                   title={`${isKo ? sk.nameKo : sk.nameEn} (MP ${sk.mpCost})`}
-                  className="relative flex h-11 w-10 items-center justify-center overflow-hidden border border-amber-400/75 bg-[#1c1510] hover:border-amber-200 sm:w-11"
+                  className="relative flex h-[36px] w-[32px] shrink-0 items-center justify-center overflow-hidden border border-amber-400/75 bg-[#1c1510] hover:border-amber-200 sm:h-11 sm:w-11"
                 >
                   <img src={sk.iconUrl} alt={isKo ? sk.nameKo : sk.nameEn} className="h-full w-full object-cover" />
-                  <span className="absolute right-0.5 bottom-0 bg-black/80 px-1 text-[8px] font-black text-amber-200">
+                  <span className="absolute right-0 bottom-0 bg-black/80 px-0.5 text-[8px] font-black text-amber-200">
                     {activeSkills[sk.id]}
                   </span>
-                  <span className="absolute top-0 left-0.5 bg-black/60 px-0.5 text-[8px] font-black text-stone-200">
+                  <span className="absolute top-0 left-0 bg-black/65 px-0.5 text-[8px] font-black text-stone-200">
                     {idx + 1}
                   </span>
                   {onCd && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/72 text-[11px] font-black text-white">
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-[11px] font-black text-white tabular-nums">
                       {cdSec}
                     </div>
                   )}
@@ -123,7 +159,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               );
             })}
 
-            <div className="mx-0.5 h-7 w-[1px] bg-amber-500/30" />
+            <div className="mx-0.5 h-6 w-px shrink-0 bg-amber-500/35 sm:h-7" aria-hidden="true" />
 
             {/* HP Potion (Q) */}
             <button
@@ -131,11 +167,12 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               data-testid="hud-hp-potion-btn"
               onClick={onUseHpPotion}
               title={isKo ? '생명력 물약 (Q)' : 'HP Potion (Q)'}
-              className="relative flex h-11 w-10 flex-col items-center justify-center border border-rose-500/75 bg-rose-950/80 hover:bg-rose-900/80 sm:w-11"
+              aria-label={isKo ? '생명력 물약 (Q)' : 'HP Potion (Q)'}
+              className="relative flex h-[36px] w-[32px] shrink-0 flex-col items-center justify-center border border-rose-500/75 bg-rose-950/85 hover:bg-rose-900/85 sm:h-11 sm:w-11"
             >
-              <img src="/quest-assets/img/1/item-flask.png" alt="HP" className="h-5 w-5 object-contain" />
-              <span className="text-[9px] font-black text-rose-200">{hpPotions}</span>
-              <span className="absolute top-0 left-0.5 text-[8px] font-black text-rose-200/80">Q</span>
+              <img src="/quest-assets/img/1/item-flask.png" alt="HP" className="h-4 w-4 object-contain sm:h-5 sm:w-5" />
+              <span className="text-[8px] font-black leading-none text-rose-200 tabular-nums sm:text-[9px]">{hpPotions}</span>
+              <span className="absolute top-0 left-0.5 text-[7px] font-black text-rose-200/80 sm:text-[8px]">Q</span>
             </button>
 
             {/* MP Potion (E) */}
@@ -144,63 +181,115 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               data-testid="hud-mp-potion-btn"
               onClick={onUseMpPotion}
               title={isKo ? '마나 물약 (E)' : 'MP Potion (E)'}
-              className="relative flex h-11 w-10 flex-col items-center justify-center border border-sky-500/75 bg-sky-950/80 hover:bg-sky-900/80 sm:w-11"
+              aria-label={isKo ? '마나 물약 (E)' : 'MP Potion (E)'}
+              className="relative flex h-[36px] w-[32px] shrink-0 flex-col items-center justify-center border border-sky-500/75 bg-sky-950/85 hover:bg-sky-900/85 sm:h-11 sm:w-11"
             >
-              <img src="/quest-assets/img/1/item-firepotion.png" alt="MP" className="h-5 w-5 object-contain" />
-              <span className="text-[9px] font-black text-sky-200">{mpPotions}</span>
-              <span className="absolute top-0 left-0.5 text-[8px] font-black text-sky-200/80">E</span>
+              <img src="/quest-assets/img/1/item-firepotion.png" alt="MP" className="h-4 w-4 object-contain sm:h-5 sm:w-5" />
+              <span className="text-[8px] font-black leading-none text-sky-200 tabular-nums sm:text-[9px]">{mpPotions}</span>
+              <span className="absolute top-0 left-0.5 text-[7px] font-black text-sky-200/80 sm:text-[8px]">E</span>
             </button>
 
-            {/* Dash (Shift) */}
+            {/* Dash (Space / Shift) */}
             <button
               type="button"
               data-testid="hud-dash-btn"
               onClick={onTriggerDash}
               title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
-              className="relative flex h-11 w-10 flex-col items-center justify-center border border-emerald-400/75 bg-emerald-950/80 text-[9px] font-black text-emerald-200 hover:bg-emerald-900/80 sm:w-11"
+              aria-label={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
+              className="relative flex h-[36px] w-[34px] shrink-0 flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/85 text-[8px] font-black text-emerald-200 hover:bg-emerald-900/85 sm:h-11 sm:w-11 sm:text-[9px]"
             >
               <span>DASH</span>
               {dashCooldownPct > 0.05 && (
                 <div
-                  className="absolute inset-x-0 bottom-0 bg-black/68"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/70"
                   style={{ height: `${Math.round(dashCooldownPct * 100)}%` }}
                 />
               )}
             </button>
           </div>
 
-          {/* Slim EXP + Gold Bar */}
-          <div className="flex w-full max-w-[390px] items-center gap-2 border border-amber-500/35 bg-[#120f0c]/95 px-2.5 py-0.5 text-[10px]">
-            <span className="font-black text-amber-300">Lv.{level}</span>
-            <div className="h-1.5 flex-1 overflow-hidden border border-stone-700 bg-stone-900">
-              <div className="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-[width] duration-100" style={{ width: `${xpPct}%` }} />
+          {/* Diablo 2 / PoE 2 Style 10-Segment Ornate EXP Bar + Gold */}
+          <div className="flex w-full max-w-[360px] items-center gap-1.5 border border-amber-500/45 bg-[#120e0b]/95 px-2 py-0.5 text-[10px] shadow-md">
+            <span className="shrink-0 font-black text-amber-300 tabular-nums">Lv.{level}</span>
+            <div
+              data-testid="hud-exp-bar"
+              className="relative h-2 flex-1 overflow-hidden border border-amber-700/70 bg-[#080605]"
+            >
+              <div
+                className="h-full bg-gradient-to-r from-amber-700 via-amber-400 to-yellow-200 shadow-[0_0_8px_rgba(251,191,36,0.6)] transition-[width] duration-150 motion-reduce:transition-none"
+                style={{ width: `${xpPct}%` }}
+              />
+              {/* 10-Segment Diablo 2 / PoE 2 Tick Dividers */}
+              <div className="pointer-events-none absolute inset-0 grid grid-cols-10">
+                {Array.from({ length: 10 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className={idx < 9 ? 'border-r border-black/60' : ''}
+                  />
+                ))}
+              </div>
             </div>
             <span
               data-testid="hud-gold-value"
-              className="inline-flex items-center gap-1 font-black text-yellow-300 tabular-nums"
+              className="inline-flex shrink-0 items-center gap-0.5 font-extrabold text-amber-200 tabular-nums"
             >
-              <Coins className="h-3 w-3" />
+              <Coins className="h-3 w-3 text-amber-400" aria-hidden="true" />
               {gold.toLocaleString()}G
             </span>
           </div>
         </div>
 
-        {/* Right Ornate Glossy MP Orb */}
+        {/* Right Diablo 2 / PoE 2 3D Sculpted Sapphire-Blue Glass MP Orb */}
         <div
           data-testid="hud-mp-orb"
-          className="relative flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-full border-2 border-sky-300/90 bg-[#06101c] sm:h-16 sm:w-16"
+          title={`MP ${Math.round(mp)} / ${Math.round(maxMp)}`}
+          className="relative flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#040a18] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(37,99,235,0.35)] sm:h-[74px] sm:w-[74px]"
         >
-          <div
-            className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-blue-900 via-sky-600 to-cyan-300 transition-[height] duration-100"
-            style={{ height: `${mpPct}%` }}
-          >
-            <div className="h-[2px] w-full bg-cyan-100/80" />
-          </div>
-          <div className="pointer-events-none absolute top-1 left-2 h-3.5 w-6 rotate-[-22deg] rounded-full bg-white/25" />
-          <div className="relative z-10 text-center leading-tight">
-            <div className="text-[9px] font-black text-sky-100">MP</div>
-            <div className="text-[10px] font-black tabular-nums text-white sm:text-[11px]">
-              {Math.round(mp)}
+          {/* Inner Recessed Glass Sphere */}
+          <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#0c1f44_0%,#050d20_65%,#02050d_100%)]">
+            {/* 3D Liquid Fill */}
+            <div
+              className="absolute inset-x-0 bottom-0 transition-[height] duration-150 motion-reduce:transition-none"
+              style={{
+                height: `${mpPct}%`,
+                background:
+                  'radial-gradient(circle at 32% 28%, #7dd3fc 0%, #2563eb 42%, #1e3a8a 82%, #091335 100%)',
+              }}
+            >
+              {/* Luminous Liquid Meniscus Surface */}
+              {mpPct > 3 && mpPct < 99 && (
+                <div className="h-[3px] w-full bg-gradient-to-r from-sky-300/20 via-sky-100/95 to-sky-300/20 shadow-[0_0_6px_rgba(186,230,253,0.9)]" />
+              )}
+            </div>
+
+            {/* 3D Spherical Depth Shadow */}
+            <div
+              className="pointer-events-none absolute inset-0 rounded-full"
+              style={{
+                boxShadow:
+                  'inset 0 4px 10px rgba(255,255,255,0.22), inset 0 -10px 16px rgba(0,0,0,0.82), inset -6px -4px 12px rgba(0,0,0,0.55)',
+              }}
+            />
+
+            {/* Top-Left Curved Specular Glass Highlight */}
+            <div
+              className="pointer-events-none absolute top-[10%] left-[15%] h-[28%] w-[44%] -rotate-[26deg] rounded-full"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.12) 68%, rgba(255,255,255,0) 100%)',
+              }}
+            />
+            {/* Secondary Small Specular Glint */}
+            <div className="pointer-events-none absolute top-[22%] right-[18%] h-[10%] w-[10%] rounded-full bg-white/45 blur-[0.5px]" />
+            {/* Bottom Rim Bounce Light */}
+            <div className="pointer-events-none absolute inset-x-[22%] bottom-[6%] h-[10%] rounded-full bg-sky-300/25 blur-[2px]" />
+
+            {/* Crisp Value Overlay */}
+            <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+              <span className="text-[8px] font-black tracking-wider text-sky-100/90 sm:text-[9px]">MP</span>
+              <span className="text-[11px] font-black tabular-nums text-white sm:text-xs">
+                {Math.round(mp)}
+              </span>
             </div>
           </div>
         </div>

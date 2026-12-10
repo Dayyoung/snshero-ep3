@@ -4650,3 +4650,11 @@
 - **검증 결과**:
   - `npm run build` 성공 (`36.15s`, 경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 로그인 화면 없이 즉시 진입, 웹툰 인트로·명대사 팝업·미탑승 탈것 버튼 미노출, 에러 0건, `overflowX: false`)
+
+### 2026-12-10 (KST) — 타워 승리 전리품 팝업 압축(주요 3종 + 기타 요약) 및 디아블로2/PoE2 스타일 3D 유리 구체 HP/MP·10분할 EXP HUD 복구
+- **코드 변경**:
+  - `src/quest/components/QuestArenaOverlay.tsx`: 승리 전리품 팝업(`arena-loot-summary-modal`)에서 장비를 등급순(`RARITY_ORDER`) 정렬해 **주요 전리품 상위 3종**만 등급 배지와 함께 표시하고, 고대 룬은 1줄 요약, 나머지 장비는 `기타 전리품 +N개 (인벤토리 지급)`으로 압축
+  - `src/quest/components/QuestBottomHud.tsx`: 플랫 바를 제거하고 **디아블로2 / PoE2 스타일 3D 입체 유리 구체 HP(혈액 레드) · MP(사파이어 블루) 오브**(다층 방사형 그라데이션, 수면 메니스커스 하이라이트, 구면 내부 림 섀도우, 곡면 유리 반사광)와 **10분할 황금 EXP 바**로 복구 (데스크톱 `74×74` / 모바일 `58×58`, `overflowX: false`)
+- **검증 결과**:
+  - `npm run build` 성공 (`56.80s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 3D 정원형 구체·10분할 EXP 바·컴팩트 전리품 팝업 `413~429px` 확인, 에러 0건, `overflowX: false`)
