@@ -3343,21 +3343,29 @@ export class BrowserQuestEngine {
       return;
     }
 
-    // 1d. 3-Zone Base Village Buildings (on bottom of unified continent)
+    // 1d. 3-Zone Base Village Buildings (on bottom of unified continent) — click teleports immediately to the building door & opens it!
     const clickedHubFac = (this.assets.world.hubFacilities || []).find(
       (f) =>
-        (worldX >= f.x - 1 && worldX <= f.x + 8 && worldY >= f.y - 1 && worldY <= f.y + 10) ||
+        (worldX >= f.x - 1 && worldX <= f.x + 7 && worldY >= f.y - 1 && worldY <= f.y + 10) ||
         manhattan(worldX, worldY, f.doorX, f.doorY) <= 2,
     );
     if (clickedHubFac) {
       this.tapMarker = { x: clickedHubFac.doorX, y: clickedHubFac.doorY, expiresAt: now + 900 };
       this.player.targetId = null;
-      if (manhattan(this.player.gridX, this.player.gridY, clickedHubFac.doorX, clickedHubFac.doorY) <= 4) {
-        this.openFacility(clickedHubFac.id);
-      } else {
-        this.pendingHubFacilityWalkId = clickedHubFac.id;
-        this.player.path = this.findLongPath(clickedHubFac.doorX, clickedHubFac.doorY);
-      }
+      this.autoPlay = false;
+      this.pendingHubFacilityWalkId = null;
+      const doorPt = this.findNearestWalkableTile(clickedHubFac.doorX, clickedHubFac.doorY);
+      this.player.gridX = doorPt.x;
+      this.player.gridY = doorPt.y;
+      this.player.x = doorPt.x * TILE_SIZE;
+      this.player.y = doorPt.y * TILE_SIZE;
+      this.player.path = [];
+      this.player.animState = 'idle';
+      this.resetTrailAroundPlayer();
+      this.centerCameraImmediate();
+      this.audio.play('teleport');
+      this.broadcastSelfState(true);
+      this.openFacility(clickedHubFac.id);
       return;
     }
 

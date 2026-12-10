@@ -182,7 +182,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="bq-parchment-ink-body flex-1 overflow-y-auto p-4">
           {/* 1. BANK */}
           {facility === 'bank' && (
             <div className="space-y-4">
@@ -241,7 +241,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="bank-deposit-half"
                     onClick={() => onDepositGold(Math.floor(hud.gold / 2))}
-                    className="min-h-[44px] border border-stone-600 bg-stone-800 px-2 text-xs font-bold hover:bg-stone-700"
+                    className="min-h-[44px] border border-stone-600 bg-stone-800 px-2 text-xs font-bold text-stone-100 hover:bg-stone-700"
                   >
                     {isKo ? '절반 예치' : 'Deposit 50%'}
                   </button>
@@ -249,7 +249,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="bank-deposit-all"
                     onClick={() => onDepositGold(hud.gold)}
-                    className="min-h-[44px] border border-emerald-500/70 bg-emerald-950/70 px-2 text-xs font-bold text-emerald-200 hover:bg-emerald-900"
+                    className="min-h-[44px] border border-emerald-500/70 bg-emerald-950 px-2 text-xs font-bold text-emerald-200 hover:bg-emerald-900"
                   >
                     {isKo ? '전액 예치' : 'Deposit All'}
                   </button>
@@ -257,7 +257,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="bank-withdraw-half"
                     onClick={() => onWithdrawGold(Math.floor(hud.bankGold / 2))}
-                    className="min-h-[44px] border border-stone-600 bg-stone-800 px-2 text-xs font-bold hover:bg-stone-700"
+                    className="min-h-[44px] border border-stone-600 bg-stone-800 px-2 text-xs font-bold text-stone-100 hover:bg-stone-700"
                   >
                     {isKo ? '절반 출금' : 'Withdraw 50%'}
                   </button>
@@ -265,7 +265,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="bank-withdraw-all"
                     onClick={() => onWithdrawGold(hud.bankGold)}
-                    className="min-h-[44px] border border-amber-500/70 bg-amber-950/70 px-2 text-xs font-bold text-amber-200 hover:bg-amber-900"
+                    className="min-h-[44px] border border-amber-500/70 bg-amber-950 px-2 text-xs font-bold text-amber-200 hover:bg-amber-900"
                   >
                     {isKo ? '전액 출금' : 'Withdraw All'}
                   </button>

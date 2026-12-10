@@ -209,16 +209,16 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
               type="button"
               data-testid="inventory-modal-close"
               onClick={onClose}
-              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
+              className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
               aria-label={isKo ? '닫기' : 'Close'}
             >
-              <X className="h-5 w-5 stroke-[2.75]" />
+              <X className="h-5 w-5 stroke-[3]" />
             </button>
           </div>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+        <div className="bq-parchment-ink-body flex-1 overflow-y-auto p-3 sm:p-4">
           {tab === 'gear' ? (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               {/* Left: Equipped 8 Slots + Stats */}

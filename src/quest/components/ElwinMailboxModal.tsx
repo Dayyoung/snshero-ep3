@@ -184,7 +184,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+        <div className="bq-parchment-ink-body flex-1 overflow-y-auto p-3 sm:p-4">
           {tab === 'inbox' ? (
             <div className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between border border-white/10 bg-[#111622] px-3 py-2">

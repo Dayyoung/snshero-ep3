@@ -2,6 +2,20 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 11:42 KST] [팝업 글자 대비 전면 교정 · 필살기급 풀스크린 상자 개봉 + 실제 아이템 아트 · 콤팩트 3구역 기지마을 및 클릭 즉시 이동]
+- **사용자 피드백 반영 내역**:
+  1. **양피지 팝업 내부 글자 대비 전면 교정 (`src/quest/quest.css`, `src/quest/components/InventoryModal.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/TowerSlotMachineModal.tsx`)**:
+     - `.bq-parchment-ink-body` 고대비 타이포그래피·카드 규칙을 적용해 밝은 양피지(`#ddd7c2`) 위 반투명 다크 배경 및 연한 텍스트(`text-amber-200`, `text-rose-200`, `text-emerald-300` 등)를 진한 잉크/양피지 카드(`#cec7b0` + `#231f1a`)로 교정하고, 어두운 버튼(`bg-stone-800` 등)에는 선명한 흰 글자를 명시해 모든 팝업에서 가독성을 100% 확보.
+  2. **필살기급 풀스크린 상자 개봉 연출 + 실제 획득 아이템 이미지 (`src/quest/components/QuestChestOpeningStage.tsx`)**:
+     - `fixed inset-0 z-[95]` 풀스크린 시네마틱 오버레이 + 60fps 풀스크린 Canvas 폭발 엔진(3중 거대 충격파 링 · 24줄기 방사형 광선 · 90개 에너지 스파크 · 풀스크린 섬광 플래시 · `quest-ult-shake-a/b` 화면 전체 지진 흔들림 · `arcadeAudio.playUltimateImpact('star'|'fire')`) 구현.
+     - 카드 앞면에 실제 획득한 장비 이미지(`<QuestItemArt item={item} size="lg" />`)와 등급별 오라·전설/신화 컷인 배너를 표시.
+  3. **3구역 기지마을 콤팩트 간격 축소 및 클릭 즉시 이동 (`scripts/build-quest-openworld-map.py`, `public/quest-assets/maps/snshero_world.json`, `src/quest/engine.ts`)**:
+     - 기지마을 3구역(기본·전투·오락) 13개 건물의 전체 폭을 `186타일 → 82타일`(`x=100..182`, 건물 간 1~2타일)로 절반 이하 축소해 한눈에 이동 가능하게 재배치.
+     - 기지마을 내 건물을 클릭하면 걸어가지 않고 **즉시 해당 집 문 앞으로 순간 이동(텔레포트 + 카메라 중앙 정렬) 후 바로 시설이 열리도록** 개선.
+- **검증 결과**:
+  - `python3 scripts/build-quest-openworld-map.py` BFS 100% 통과, `npm run build` 종료 코드 `0` 통과.
+  - Playwright E2E (`Desktop-KO 1280×800` & `Mobile-EN 390×844`): 풀스크린 상자 개봉(`928×800` / `390×776`), 실제 아이템 SVG 아트(`QuestItemArt`), 인벤토리 고대비 양피지 본문, 콘솔 에러 0건 `[ALL_POLISH_E2E_PASSED]`.
+
 ## [2026-12-10 11:32 KST] [의도서 전수 구현: 통합 대륙 · 3구역 BrowserQuest 기지마을 · 매 30분 공성전 · 실시간 PvP/오락실/오델로 · 팝업 전수 통일 · 드랍율/동상자3개/보급소 퍼널]
 - **의도서 기준**: `docs/intent/world-overhaul-siege-ui-funnel.md` (12개 세부 성공 기준 100% 구현)
 - **주요 구현 내역**:

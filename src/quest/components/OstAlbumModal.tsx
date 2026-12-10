@@ -148,7 +148,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
         </div>
 
         {/* Tracklist */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+        <div className="bq-parchment-ink-body flex-1 overflow-y-auto p-3 sm:p-4">
           <div className="flex flex-col gap-2">
             {SNSHERO_OST_ALBUM.map((t) => {
               const isPlaying = playingId === t.id;

@@ -148,12 +148,12 @@ SIEGE_CASTLE = {
     "nameEn": "Central Siege Citadel",
 }
 
-# 3-Zone BrowserQuest Base Village at the bottom of the unified continent (y=158..193)
-HUB_SPAWN = (140, 176)
+# 3-Zone Compact BrowserQuest Base Village at the bottom of the unified continent (x=96..184, y=160..192)
+HUB_SPAWN = (140, 178)
 HUB_ZONE_SIGNS = [
     {
         "id": "basic",
-        "x": 76,
+        "x": 112,
         "y": 162,
         "labelKo": "기본구역",
         "labelEn": "BASIC ZONE",
@@ -163,7 +163,7 @@ HUB_ZONE_SIGNS = [
     },
     {
         "id": "combat",
-        "x": 144,
+        "x": 140,
         "y": 162,
         "labelKo": "전투구역",
         "labelEn": "COMBAT ZONE",
@@ -173,7 +173,7 @@ HUB_ZONE_SIGNS = [
     },
     {
         "id": "entertainment",
-        "x": 208,
+        "x": 167,
         "y": 162,
         "labelKo": "오락구역",
         "labelEn": "ENTERTAINMENT ZONE",
@@ -183,24 +183,25 @@ HUB_ZONE_SIGNS = [
     },
 ]
 
+# Compact spacing (1-2 tiles between houses, 4 tiles between zones) for effortless navigation!
 # (id, zoneId, houseStyle, x, y, doorX, doorY, flagColor, labelKo, labelEn)
 HUB_BUILDINGS = [
-    # 기본구역 (Basic Zone: West)
-    ("bank", "basic", "red", 42, 165, 45, 174, "#fbbf24", "금고", "Bank"),
-    ("armory", "basic", "blue_gable", 56, 165, 59, 175, "#f59e0b", "무기고", "Armory"),
-    ("altar", "basic", "blue_side", 71, 166, 74, 174, "#38bdf8", "제단", "Altar"),
-    ("mailbox", "basic", "red", 85, 165, 88, 174, "#60a5fa", "보상메일함", "Mailbox"),
-    ("shop", "basic", "blue_side", 52, 179, 55, 187, "#fb7185", "대장간", "Forge"),
-    ("supply_shop", "basic", "red", 82, 179, 85, 188, "#facc15", "보급소", "Supply"),
-    # 전투구역 (Combat Zone: Center)
-    ("ranking_tower", "combat", "blue_gable", 128, 166, 131, 176, "#fde047", "실시간 랭킹탑", "Ranking"),
-    ("infinite_tower", "combat", "red", 150, 166, 153, 175, "#c084fc", "무한의탑", "Inf. Tower"),
-    # 오락구역 (Entertainment Zone: East)
-    ("library", "entertainment", "blue_gable", 178, 165, 181, 175, "#a78bfa", "도서관", "Library"),
-    ("cinema", "entertainment", "red", 193, 165, 196, 174, "#f43f5e", "영화관", "Cinema"),
-    ("concert_hall", "entertainment", "blue_side", 208, 166, 211, 174, "#f59e0b", "연주장", "Concert"),
-    ("arcade", "entertainment", "red", 222, 165, 225, 174, "#ec4899", "오락실", "Arcade"),
-    ("tavern", "entertainment", "blue_gable", 202, 179, 205, 189, "#34d399", "선술집", "Tavern"),
+    # 기본구역 (Basic Zone: West, x=100..124)
+    ("bank", "basic", "red", 100, 165, 103, 174, "#fbbf24", "금고", "Bank"),
+    ("armory", "basic", "blue_gable", 109, 165, 112, 175, "#f59e0b", "무기고", "Armory"),
+    ("altar", "basic", "blue_side", 118, 166, 121, 174, "#38bdf8", "제단", "Altar"),
+    ("mailbox", "basic", "red", 100, 179, 103, 188, "#60a5fa", "보상메일함", "Mailbox"),
+    ("shop", "basic", "blue_side", 109, 180, 112, 188, "#fb7185", "대장간", "Forge"),
+    ("supply_shop", "basic", "red", 117, 179, 120, 188, "#facc15", "보급소", "Supply"),
+    # 전투구역 (Combat Zone: Center, x=131..148)
+    ("ranking_tower", "combat", "blue_gable", 131, 165, 134, 175, "#fde047", "실시간 랭킹탑", "Ranking"),
+    ("infinite_tower", "combat", "red", 141, 165, 144, 174, "#c084fc", "무한의탑", "Inf. Tower"),
+    # 오락구역 (Entertainment Zone: East, x=154..179)
+    ("library", "entertainment", "blue_gable", 154, 165, 157, 175, "#a78bfa", "도서관", "Library"),
+    ("cinema", "entertainment", "red", 163, 165, 166, 174, "#f43f5e", "영화관", "Cinema"),
+    ("concert_hall", "entertainment", "blue_side", 172, 166, 175, 174, "#f59e0b", "연주장", "Concert"),
+    ("arcade", "entertainment", "red", 156, 179, 159, 188, "#ec4899", "오락실", "Arcade"),
+    ("tavern", "entertainment", "blue_gable", 166, 179, 169, 189, "#34d399", "선술집", "Tavern"),
 ]
 
 # Hand-crafted Episode 1..40 Main Quest (!) locations across the unified continent
@@ -421,13 +422,13 @@ def main() -> None:
     road_links = [
         # Southern continent east-west highway
         (30, 134, 250, 134),
-        # Connectors from Southern highway down to the 3-Zone Base Village!
-        (76, 134, 76, 176),     # Elwin Snowfield -> Basic Zone
-        (140, 134, 140, 176),   # Crimson Desert -> Combat Zone & Hub Plaza
-        (208, 134, 208, 176),   # Emerald Sanctuary -> Entertainment Zone
-        # Base Village horizontal main avenue & lower avenue
-        (40, 175, 236, 175),
-        (48, 189, 214, 189),
+        # Connectors from Southern highway down to the compact 3-Zone Base Village!
+        (112, 134, 112, 177),   # Basic Zone connector
+        (140, 134, 140, 182),   # Combat Zone & Hub Plaza connector
+        (167, 134, 167, 177),   # Entertainment Zone connector
+        # Compact Base Village horizontal main avenue & lower avenue
+        (98, 176, 180, 176),
+        (98, 190, 176, 190),
         # Connectors up to the 4 Great River Bridges
         (46, 64, 46, 134),
         (112, 64, 112, 134),
@@ -452,11 +453,11 @@ def main() -> None:
     for x0, y0, x1, y1 in road_links:
         paint_road_line(x0, y0, x1, y1, half_w=1, palette=DIRT_2X2)
 
-    # Cobblestone plazas (including the 3-Zone Base Village grand plaza!)
+    # Cobblestone plazas (including the compact 3-Zone Base Village grand plaza!)
     for px, py, hw, hh in [
-        (140, 176, 8, 4),  # 3-Zone Base Village Central Spawn Plaza
-        (76, 175, 6, 3),   # Basic Zone Square
-        (208, 175, 6, 3),  # Entertainment Zone Square
+        (140, 179, 8, 3),  # 3-Zone Base Village Central Spawn Plaza
+        (112, 176, 5, 2),  # Basic Zone Square
+        (167, 176, 5, 2),  # Entertainment Zone Square
         (46, 134, 4, 3),   # Elwin Snowfield Outpost
         (138, 90, 5, 2),   # Siege Castle South Gate Courtyard
         (224, 134, 4, 3),  # Emerald Shrine Clearing
@@ -726,20 +727,15 @@ def main() -> None:
         else:
             stamp_house_blue_gable(bx, by, pad=0)
 
-    # Village wells, fences, campfires, oak groves framing the 3 zones (authentic BrowserQuest feel)
-    stamp_well(66, 178)
-    stamp_well(142, 168)
-    stamp_well(192, 179)
-    stamp_campfire(76, 178)
-    stamp_campfire(144, 178)
-    stamp_campfire(216, 180)
-    stamp_fence_h(42, 163, 10)
-    stamp_fence_h(100, 163, 12)
-    stamp_fence_h(164, 163, 10)
-    stamp_fence_h(232, 163, 8)
+    # Village wells, fences, campfires, oak groves framing the compact 3 zones
+    stamp_well(126, 178)
+    stamp_well(150, 178)
+    stamp_campfire(136, 181)
+    stamp_campfire(144, 181)
+    stamp_fence_h(98, 163, 8)
+    stamp_fence_h(176, 163, 8)
     for ox, oy in [
-        (34, 164), (34, 176), (36, 186), (110, 166), (112, 180),
-        (166, 178), (236, 166), (236, 180), (122, 182), (170, 184),
+        (92, 165), (92, 178), (94, 187), (183, 165), (183, 178), (182, 187),
     ]:
         stamp_oak(ox, oy)
 

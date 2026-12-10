@@ -419,14 +419,14 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
           </div>
 
           {/* Cabinet Header */}
-          <div className="flex items-center justify-between border-b border-amber-400/30 pb-2">
+          <div className="flex items-center justify-between border-b-2 border-[#b5ad94] pb-2 pr-10">
             <div className="flex items-center gap-2">
-              <Crown className="h-4 w-4 text-amber-300" />
-              <h3 className="text-xs font-black tracking-wider text-amber-200 sm:text-sm">
+              <Crown className="h-4 w-4 text-[#8c6b22]" />
+              <h3 className="bq-text-gold text-xs font-extrabold tracking-wider sm:text-sm">
                 {isKo ? '타워 로열 3×3 필살기 슬롯' : 'ROYAL TOWER 3×3 ULTIMATE SLOT'}
               </h3>
             </div>
-            <span className="rounded-sm border border-emerald-400/70 bg-emerald-950/90 px-2 py-0.5 text-[10px] font-black text-emerald-300">
+            <span className="rounded-sm border border-emerald-700 bg-emerald-800 px-2 py-0.5 text-[10px] font-black text-white">
               {isKo ? '무료 · 10초 쿨' : 'FREE · 10s'}
             </span>
           </div>
