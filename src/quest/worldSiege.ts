@@ -84,12 +84,42 @@ export function markSiegeDefendedByAi(): SiegePersistentState {
   return next;
 }
 
+let testSiegeOverrideStartedAt = 0;
+let testSiegeOverrideEndsAt = 0;
+
+/**
+ * Forces the 10-minute World Siege event window active immediately for testing (`/test event2`).
+ */
+export function forceStartTestSiegeEvent(durationMs: number = SIEGE_DURATION_MS): WorldSiegeSchedule {
+  const now = Date.now();
+  testSiegeOverrideStartedAt = now;
+  testSiegeOverrideEndsAt = now + durationMs;
+  return getWorldSiegeSchedule(now);
+}
+
 export function isWorldSiegeActiveWindow(nowMs: number = Date.now()): boolean {
+  if (testSiegeOverrideEndsAt > nowMs) return true;
   const slotStart = Math.floor(nowMs / SIEGE_CYCLE_MS) * SIEGE_CYCLE_MS;
   return nowMs - slotStart < SIEGE_DURATION_MS;
 }
 
 export function getWorldSiegeSchedule(nowMs: number = Date.now()): WorldSiegeSchedule {
+  if (testSiegeOverrideEndsAt > nowMs) {
+    const remainingMs = Math.max(0, testSiegeOverrideEndsAt - nowMs);
+    const persisted = loadSiegePersistentState();
+    return {
+      siegeId: `wsiege_test_${Math.floor(testSiegeOverrideStartedAt / 1000)}`,
+      slotIndex: Math.floor(nowMs / SIEGE_CYCLE_MS),
+      active: true,
+      owner: persisted.owner,
+      remainingMs,
+      remainingSec: Math.ceil(remainingMs / 1000),
+      nextStartMs: 0,
+      nextStartSec: 0,
+      startsAt: testSiegeOverrideStartedAt,
+      endsAt: testSiegeOverrideEndsAt,
+    };
+  }
   const slotIndex = Math.floor(nowMs / SIEGE_CYCLE_MS);
   const startsAt = slotIndex * SIEGE_CYCLE_MS;
   const endsAt = startsAt + SIEGE_DURATION_MS;

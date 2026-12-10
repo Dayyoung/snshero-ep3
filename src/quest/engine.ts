@@ -57,6 +57,7 @@ import {
 import { getQuestStrings } from './i18n';
 import {
   SIEGE_BUFF_DURATION_MS,
+  forceStartTestSiegeEvent,
   formatSiegeCountdown,
   getWorldSiegeSchedule,
   markSiegeCapturedByUser,
@@ -2824,10 +2825,11 @@ export class BrowserQuestEngine {
       stage: this.currentStageDef.episode,
     };
     this.enterElwinHub();
-    const altarFac = ELWIN_HUB_FACILITIES.find((f) => f.id === 'altar');
+    const altarFac = (this.assets.world.hubFacilities || []).find((f) => f.id === 'altar');
     if (altarFac) {
-      this.player.gridX = altarFac.doorX;
-      this.player.gridY = altarFac.doorY + 1;
+      const altarStand = this.findNearestWalkableTile(altarFac.doorX, altarFac.doorY + 1);
+      this.player.gridX = altarStand.x;
+      this.player.gridY = altarStand.y;
       this.player.x = this.player.gridX * TILE_SIZE;
       this.player.y = this.player.gridY * TILE_SIZE;
       this.resetTrailAroundPlayer();
@@ -2913,17 +2915,17 @@ export class BrowserQuestEngine {
     if (wasAutoPlay) {
       this.autoPlay = true;
       window.setTimeout(() => {
-        if (this.worldMode === 'elwin_hub' && this.pendingFacilityModal === 'altar') {
+        if (this.pendingFacilityModal === 'altar' && this.autoPlay) {
           this.pendingFacilityModal = null;
           this.emitHud();
         }
-      }, 2200);
+      }, 2000);
       window.setTimeout(() => {
-        if (this.worldMode === 'elwin_hub' && !this.player.isDead && this.autoPlay) {
+        if (!this.player.isDead && this.autoPlay) {
           this.pendingFacilityModal = null;
           this.returnToFieldFromHub();
         }
-      }, 3200);
+      }, 2800);
     }
     this.emitHud();
 
@@ -4677,6 +4679,28 @@ export class BrowserQuestEngine {
       return;
     }
     this.pendingFacilityModal = id;
+    if (id === 'altar' && this.autoPlay) {
+      const autoRes = this.upgradeAltarOnceForAutoRecovery(false);
+      if (autoRes.upgraded) {
+        this.showToast(
+          this.lang === 'ko'
+            ? `★ 제단 자동 강화 완료! (${autoRes.altarNameKo} Lv.${autoRes.newLevel}) — 잠시 후 전장으로 합류합니다.`
+            : `★ Auto Altar Upgrade! (${autoRes.altarNameEn} Lv.${autoRes.newLevel}) — Returning to battlefield...`,
+        );
+      }
+      window.setTimeout(() => {
+        if (this.pendingFacilityModal === 'altar' && this.autoPlay) {
+          this.pendingFacilityModal = null;
+          this.emitHud();
+        }
+      }, 1800);
+      window.setTimeout(() => {
+        if (!this.player.isDead && this.autoPlay) {
+          this.pendingFacilityModal = null;
+          this.returnToFieldFromHub();
+        }
+      }, 2600);
+    }
     this.emitHud();
   }
 
@@ -4701,6 +4725,28 @@ export class BrowserQuestEngine {
       return;
     }
     this.pendingFacilityModal = id;
+    if (id === 'altar' && this.autoPlay) {
+      const autoRes = this.upgradeAltarOnceForAutoRecovery(false);
+      if (autoRes.upgraded) {
+        this.showToast(
+          this.lang === 'ko'
+            ? `★ 제단 자동 강화 완료! (${autoRes.altarNameKo} Lv.${autoRes.newLevel}) — 잠시 후 전장으로 합류합니다.`
+            : `★ Auto Altar Upgrade! (${autoRes.altarNameEn} Lv.${autoRes.newLevel}) — Returning to battlefield...`,
+        );
+      }
+      window.setTimeout(() => {
+        if (this.pendingFacilityModal === 'altar' && this.autoPlay) {
+          this.pendingFacilityModal = null;
+          this.emitHud();
+        }
+      }, 1800);
+      window.setTimeout(() => {
+        if (!this.player.isDead && this.autoPlay) {
+          this.pendingFacilityModal = null;
+          this.returnToFieldFromHub();
+        }
+      }, 2600);
+    }
     this.emitHud();
   }
 
@@ -6098,9 +6144,40 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
+  public startTestSiegeEvent(): void {
+    this.audio.unlock();
+    forceStartTestSiegeEvent();
+    this.activeChoice = null;
+    this.pendingFacilityModal = null;
+    this.worldMapOverview = false;
+    this.jumpToSiegeCastle();
+    this.requestEnterSiegeCastle();
+    const msgText =
+      this.lang === 'ko'
+        ? '[TEST] 공성전 이벤트가 시작되었습니다!'
+        : '[TEST] World Siege Event started!';
+    this.chatMessages = [
+      ...this.chatMessages.slice(-39),
+      {
+        id: this.nextId('chat'),
+        senderId: 'system',
+        senderName: 'SYSTEM',
+        text: msgText,
+        timestamp: Date.now(),
+        isSelf: false,
+      },
+    ];
+    this.showToast(msgText);
+    this.emitHud();
+  }
+
   public sendLiveChat(rawText: string): boolean {
     const clean = rawText.trim().slice(0, 120);
     if (!clean) return false;
+    if (clean.toLowerCase() === '/test event2') {
+      this.startTestSiegeEvent();
+      return true;
+    }
     this.audio.unlock();
     const now = Date.now();
     const senderName = this.formatRealPlayerName(this.player.name, this.coop.peerId);

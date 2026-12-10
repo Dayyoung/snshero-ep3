@@ -305,6 +305,7 @@ export const QuestApp: React.FC = () => {
           getFitWorldZoom: () => engine.getFitWorldZoom(),
           enterWorldMapOverview: () => engine.enterWorldMapOverview(computeDefaultZoom()),
           exitWorldMapOverview: () => engine.exitWorldMapOverview(computeDefaultZoom()),
+          testEvent2: () => engine.startTestSiegeEvent(),
           loadStage: (ep: number) => engine.selectAndPlayStage(ep),
           advanceSeamless: (ep: number) => engine.advanceToStageSeamless(ep),
           teleportTo: (x: number, y: number) => engine.teleportTo(x, y),
@@ -1929,7 +1930,7 @@ export const QuestApp: React.FC = () => {
             />
             <Skull className="mx-auto h-10 w-10 text-[#991b1b]" />
             <h2 className="bq-text-gold mt-2 text-lg font-extrabold" data-testid="quest-death-title">
-              {strings.deathTitle.replace('{name}', hud.activeHeroName || hud.playerName)}
+              {strings.deathTitle}
             </h2>
             <p className="mt-2 text-xs font-medium leading-relaxed text-[#231f1a]">
               {strings.deathDesc}

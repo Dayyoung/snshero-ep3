@@ -4595,3 +4595,15 @@
 - **검증 결과**:
   - `npm run build` 성공 (`45.07s`, 경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 별도 SVG 모달 없이 인게임 전체지도 표시 → 클릭/탭 시 `엘윈 설원` → `에메랄드 숲 · 성소` 이동 및 기본 배율·HUD 자동 복귀, 에러 0건, `overflowX: false`)
+
+### 2026-12-10 (KST) — 사망 메시지 단순화, AUTO 모드 제단 멈춤 버그 수정, `/test event2` 공성전 테스트 명령어 추가
+- **코드 변경**:
+  - `src/quest/i18n.ts` & `src/quest/QuestApp.tsx`: 사망 시 캐릭터명(`알렉산다르` 등)이 잘못 표시되던 `deathTitle`을 단순한 `사망했습니다.` / `You Died.`로 변경
+  - `src/quest/engine.ts`:
+    - AUTO 모드 제단 이동 멈춤 수정: `enterElwinHub()`가 오픈월드 통합으로 `worldMode = 'field'`를 사용하는데 `performAutoRecoveryAtHub()`의 자동 닫기·전장 복귀 타이머가 구 `worldMode === 'elwin_hub'` 조건과 구 `ELWIN_HUB_FACILITIES` 좌표를 참조하던 버그 수정 (`hubFacilities` 좌표 사용 + `autoPlay` 조건으로 제단 모달 자동 닫기 및 `returnToFieldFromHub()` 자동 복귀 보장)
+    - `activateElwinFacility('altar')` 및 `openFacility('altar')`에서도 `autoPlay` 활성화 시 제단 자동 강화 후 전장으로 자동 합류하도록 보강
+    - `startTestSiegeEvent()` 추가 및 `sendLiveChat()`에서 `/test event2` 입력 시 공성전 이벤트 즉시 시작 연동
+  - `src/quest/worldSiege.ts`: `forceStartTestSiegeEvent()` 추가 — 테스트 명령어 실행 시 10분 공성전 이벤트 윈도우를 즉시 활성화
+- **검증 결과**:
+  - `npm run build` 성공 (`30.76s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 `/test event2` 입력 즉시 `quest-siege-overlay` 및 `siege-battle-canvas` 활성화, 에러 0건, `overflowX: false`)
