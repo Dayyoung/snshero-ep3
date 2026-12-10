@@ -2,6 +2,23 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 12:40 KST] [`/` 상용 게임 소개 랜딩페이지 전면 개편 (의도서 `docs/intent/commercial-landing-overhaul.md`)]
+- **구현 내용**:
+  1. **`src/promo/PromoApp.tsx` 전면 재작성 (1,554줄 → 약 700줄)**: 다크 네온 · 장문 텍스트 · 영웅 탭 · 유튜브 임베드 위젯을 폐기하고, 밝은 웜크림(`#faf7f0`/`#fdfcfc`) 바탕 + 양피지(`#ddd7c2`) · `2px solid #231e19` 잉크 테두리 · 골드/크림슨(`#9f1d20`) 포인트의 하이브리드 상용 랜딩으로 재구축.
+     - 구성: 간결 헤더(로고 · 앵커 네비 · EN/한국어 전환 · Play Now) → Hero(대형 인게임 스크린샷 + 헤드라인/1줄 서브카피 + `Play Now (/game)` 단일 주 CTA + `Watch Anime / Webtoon` 보조) → ① 핵심 기능 5종(오픈월드 · 3구역 기지마을 · 타워모드 · 실시간 파티사냥 · 40화 스토리) → ② 부가 기능 4종(탈것 4종 · 바다 낚시 · 월드보스 · 30분 공성전) → ③ 추가 기능 2종(오락실 미니게임 콜라주 · `/card` 카드게임) → ④ 미디어 유니버스(웹소설 `/book` · 웹툰 `/webtoon` · 40화 애니/극장판/쇼츠 · OST 3곡 미리듣기) + 외부 링크(네이버웹툰 · 네이버소설 · 문피아 · 유튜브 · GitHub 오픈소스) → 최종 CTA → 푸터 + 모바일 하단 고정 Play CTA.
+     - 언어: 영어(`en`) 기본 / 한국어(`ko`) 2종 전용. `?lang=` → `localStorage['hero_language']`(ko만 인정) → `en` 순으로 결정, 전환 시 `setLanguage()`로 URL·스토리지 동기화.
+     - 기존 외부 링크(네이버웹툰 `titleId=857363`, 네이버소설 `novelId=1250635`, 문피아 `616551`, 유튜브 극장판/40화/쇼츠 재생목록, `github.com/Dayyoung/snshero`), 웹툰·애니 썸네일, OST 카탈로그(`SNSHERO_OST_ALBUM`)를 그대로 승계.
+  2. **최신 인게임 스크린샷 한·영 분리 신규 캡처 24장 (`public/promo-assets/screenshots/{key}_{en|ko}.webp`, 총 2.0MB)**: `hero · openworld · village · tower · party · story · mounts · fishing · worldboss · siege · arcade(오델로/슬롯/라스트워/슬라임 2×2 콜라주) · card`.
+     - 캡처 도구 `scripts/promo_landing/capture.py` + `scenes.py`(Playwright, 1280×720 @1.5x, 게임 코드 무수정 · React fiber로 엔진 읽기 접근) → `export_webp.py`(WebP q80 변환·콜라주).
+  3. **`index.html` · `src/promo/promo.css`**: 다크 배경/테마 색(`#120b06`, `#1b120b`)을 웜크림(`#faf7f0`)으로 교체해 첫 로드 다크 플래시 제거, OG/Twitter 이미지를 신규 `hero_ko.webp`로 교체.
+  4. **E2E 검증 스크립트 `scripts/promo_landing/verify_landing.py`** 신규 추가.
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과 (dist에 신규 스크린샷 24장 포함).
+  - Playwright 프로덕션 번들(`vite preview :3000`) 데스크톱 `1280×800` · 모바일 `390×844` × (기본/en/ko) 6케이스 `ALL CHECKS PASSED`: 신규 스크린샷 12장 전수 로드 및 언어별 파일 일치, 기본 언어 `en`, 한↔영 전환(h1·이미지·`?lang`·localStorage 동기화), 가로 스크롤 0(`1280/1280`, `390/390`), 콘솔 에러 0, 영문 페이지 한글 노출 0, 터치 타깃 44px 미만 0, Play CTA `/game` 연결.
+- **참고 사항**:
+  - 랜딩 페이지에서 `SharedAdSenseShell`(좌우 다크 광고 거터/모바일 상단 배너)을 제거함(의도서 Out of Scope: CTA 방해 위젯 배제). `index.html`의 AdSense 스크립트 태그는 유지.
+  - 캡처 중 발견한 게임 측 이슈(범위 외, 미수정): 영문 모드에서 `StoryNarrationBar` 시놉시스 티커가 한국어로 노출되는 에피소드 존재(캡처 시 CSS로 숨김), `/card` 로비 진입 시 `Cannot read properties of undefined (reading 'nickname')` pageerror 발생.
+
 ## [2026-12-10 11:53 KST] [기지마을↔마지막 전장 귀환 버그 수정 · 바다 직결 부둣가 5곳 재배치 · 배 탑승 시 낚시 버튼 및 물고기/보물 인양 구현]
 - **수정 및 구현 내용**:
   1. **기지마을 귀환 후 전투귀환(마지막 전장 복귀) 버그 수정 (`src/quest/engine.ts`)**:

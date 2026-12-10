@@ -15,8 +15,8 @@ html {
 body {
   margin: 0;
   padding: 0;
-  background-color: #120b06;
-  color: #f8ebd2;
+  background-color: #faf7f0;
+  color: #231e19;
   font-family: var(--hs-font-sans) !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
