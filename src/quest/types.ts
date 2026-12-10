@@ -630,6 +630,7 @@ export interface QuestSaveData {
   clearedStages: number[];
   unlockedChronicles: number[];
   collectedRelics: string[];
+  discoveredItemIds?: string[];
   openedChests?: string[];
   defeatedElites?: string[];
   playerX?: number;
@@ -666,6 +667,8 @@ export interface QuestSaveData {
 export interface QuestSettings {
   lang: QuestLang;
   muted: boolean;
+  sfxMuted?: boolean;
+  bgmMuted?: boolean;
   zoom: number;
   autoPlay: boolean;
 }
@@ -796,6 +799,7 @@ export interface HudSnapshot {
   bossCutin: BossCutinBanner | null;
   stageClearBanner: StageClearBanner | null;
   collectedRelics: string[];
+  discoveredItemIds: string[];
   clearedStages: number[];
   unlockedChronicles: number[];
   highestUnlockedStage: number;

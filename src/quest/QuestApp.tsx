@@ -12,8 +12,8 @@ import {
   Mail,
   Menu,
   Package,
-  Pencil,
   RotateCcw,
+  Settings,
   Skull,
   Sparkles,
   Store,
@@ -74,6 +74,7 @@ import {
   ChoicePopupModal,
   LicenseModal,
   NpcDialogueOverlay,
+  QuestSettingsModal,
   RelicsModal,
   StageClearModal,
 } from './components/QuestModals';
@@ -87,7 +88,13 @@ import { ITEM_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
 import { getUnclaimedMailCount } from './mailboxStore';
 import { getTimeOfDayLighting, getWeatherMeta } from './openWorldData';
-import { getArenaConfigForEpisode, getFieldSkirmishArenaConfig, getInfiniteTowerConfig } from './rpgData';
+import {
+  EQUIP_BASE_TEMPLATES,
+  QUEST_RUNES,
+  getArenaConfigForEpisode,
+  getFieldSkirmishArenaConfig,
+  getInfiniteTowerConfig,
+} from './rpgData';
 import { clearQuestSave, loadQuestSave, loadQuestSettings, writeQuestSettings } from './storage';
 import { PORTRAITS, STORY_RELICS } from './storyCampaign';
 import type { ArenaLaunchRequest, ElwinFacilityId, HudSnapshot, MobKind, QuestLang, TimeOfDayPhase, VehicleKind, WeatherKind } from './types';
@@ -102,7 +109,13 @@ function computeDefaultZoom(): number {
 export const QuestApp: React.FC = () => {
   const savedSettings = useMemo(() => loadQuestSettings(), []);
   const [lang, setLang] = useState<QuestLang>(() => detectInitialQuestLang(savedSettings.lang));
-  const [muted, setMuted] = useState<boolean>(() => Boolean(savedSettings.muted));
+  const [sfxMuted, setSfxMuted] = useState<boolean>(() =>
+    typeof savedSettings.sfxMuted === 'boolean' ? savedSettings.sfxMuted : Boolean(savedSettings.muted),
+  );
+  const [bgmMuted, setBgmMuted] = useState<boolean>(() =>
+    typeof savedSettings.bgmMuted === 'boolean' ? savedSettings.bgmMuted : Boolean(savedSettings.muted),
+  );
+  const muted = sfxMuted && bgmMuted;
   // AUTO mode always resets to OFF on page refresh
   const [autoPlay, setAutoPlay] = useState<boolean>(false);
   const autoPlayRef = useRef<boolean>(autoPlay);
@@ -112,14 +125,13 @@ export const QuestApp: React.FC = () => {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [activeModal, setActiveModal] = useState<
-    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | 'supply' | null
+    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | 'supply' | 'settings' | null
   >(null);
   const [tutorialMode, setTutorialMode] = useState<TutorialMode | null>(null);
   const autoTutFieldFiredRef = useRef(false);
   const autoTutVillageFiredRef = useRef(false);
   const [ostPreviewing, setOstPreviewing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [nicknameDraft, setNicknameDraft] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
   const [tavernNpcConfirm, setTavernNpcConfirm] = useState<TavernNpcDef | null>(null);
@@ -168,15 +180,17 @@ export const QuestApp: React.FC = () => {
   useEffect(() => {
     writeQuestSettings({
       lang,
-      muted,
+      muted: sfxMuted && bgmMuted,
+      sfxMuted,
+      bgmMuted,
       autoPlay: false,
       zoom: engineRef.current?.getZoom() ?? savedSettings.zoom ?? computeDefaultZoom(),
     });
-  }, [lang, muted, savedSettings.zoom]);
+  }, [lang, sfxMuted, bgmMuted, savedSettings.zoom]);
 
   useEffect(() => {
     let cancelled = false;
-    const audio = new QuestAudioManager(muted);
+    const audio = new QuestAudioManager(sfxMuted, bgmMuted);
     audioRef.current = audio;
 
     loadQuestAssets((pct) => {
@@ -411,8 +425,12 @@ export const QuestApp: React.FC = () => {
   }, [lang]);
 
   useEffect(() => {
-    audioRef.current?.setMuted(muted);
-  }, [muted]);
+    audioRef.current?.setSfxMuted(sfxMuted);
+  }, [sfxMuted]);
+
+  useEffect(() => {
+    audioRef.current?.setBgmMuted(bgmMuted);
+  }, [bgmMuted]);
 
   // Unlock WebAudio on first user interaction since we enter the field immediately without a login click
   useEffect(() => {
@@ -432,10 +450,10 @@ export const QuestApp: React.FC = () => {
     const audio = audioRef.current;
     if (!audio) return;
     if (ostPreviewing) {
-      audio.setMuted(true);
+      audio.setBgmMuted(true);
       return;
     }
-    audio.setMuted(muted);
+    audio.setBgmMuted(bgmMuted);
     if (hud?.stageClearBanner?.isFinaleEnding) {
       audio.playOstTrack('ending_theme_mr');
       return;
@@ -457,7 +475,7 @@ export const QuestApp: React.FC = () => {
       return;
     }
     audio.playCustomTrack(null);
-  }, [hud?.started, hud?.stageClearBanner?.isFinaleEnding, activeArenaReq, ostPreviewing, muted]);
+  }, [hud?.started, hud?.stageClearBanner?.isFinaleEnding, activeArenaReq, ostPreviewing, bgmMuted]);
 
   const openStandaloneContent = useCallback(
     (slug: QuestStandaloneSlug, extraParams?: Record<string, string>) => {
@@ -666,20 +684,12 @@ export const QuestApp: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
-    if (menuOpen) {
-      setNicknameDraft(hud?.playerName || heroName || (lang === 'ko' ? '카단' : 'Kadan'));
-    }
-  }, [menuOpen, hud?.playerName, heroName, lang]);
-
-  const handleSaveMenuNickname = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = nicknameDraft.trim().slice(0, 16);
+  const handleSaveNickname = (nextName: string) => {
+    const cleaned = nextName.trim().slice(0, 16);
     if (!cleaned) return;
     const updated = engineRef.current?.setPlayerName(cleaned);
     if (updated) {
       setHeroName(updated);
-      setNicknameDraft(updated);
     }
   };
 
@@ -687,9 +697,14 @@ export const QuestApp: React.FC = () => {
     setLang((prev) => (prev === 'ko' ? 'en' : 'ko'));
   };
 
-  const toggleMuted = () => {
+  const handleToggleSfx = () => {
     audioRef.current?.unlock();
-    setMuted((prev) => !prev);
+    setSfxMuted((prev) => !prev);
+  };
+
+  const handleToggleBgm = () => {
+    audioRef.current?.unlock();
+    setBgmMuted((prev) => !prev);
   };
 
   const toggleAutoPlay = useCallback(() => {
@@ -703,7 +718,7 @@ export const QuestApp: React.FC = () => {
     const engine = engineRef.current;
     if (!engine) return;
     engine.setZoom(nextZoom);
-    writeQuestSettings({ lang, muted, autoPlay, zoom: engine.getZoom() });
+    writeQuestSettings({ lang, muted, sfxMuted, bgmMuted, autoPlay, zoom: engine.getZoom() });
   };
 
   const handleStart = (e: React.FormEvent) => {
@@ -1238,54 +1253,20 @@ export const QuestApp: React.FC = () => {
               <span className="mt-0.5 leading-none tracking-wider">AUTO</span>
             </button>
 
-            {/* Right Hamburger Drawer — Minimalist: 닉네임 / 인벤토리 / 전체 지도 / 성물 도감 / 소리 / 언어 / 정보 */}
-            {menuOpen && (
+            {/* Right Hamburger Drawer — Minimalist: 인벤토리 / 전체 지도 / 보급소 / 연대기 / 설정 / 튜토리얼 */}
+            {menuOpen && (() => {
+              const totalChronicleItems =
+                EQUIP_BASE_TEMPLATES.length + QUEST_RUNES.length + STORY_RELICS.length;
+              const discoveredCount = (hud.discoveredItemIds || []).length;
+              const chroniclePct =
+                totalChronicleItems > 0
+                  ? ((Math.min(discoveredCount, totalChronicleItems) / totalChronicleItems) * 100).toFixed(1)
+                  : '0.0';
+              return (
               <div
                 data-testid="quest-hamburger-drawer"
                 className="pointer-events-auto ml-auto mt-1 flex w-64 max-w-[calc(100vw-24px)] flex-col gap-1 border border-amber-400/50 bg-[#17130f]/95 p-2 font-mono shadow-2xl"
               >
-                {/* Player Nickname Quick Editor */}
-                <form
-                  onSubmit={handleSaveMenuNickname}
-                  data-testid="quest-menu-nickname-section"
-                  className="mb-0.5 border border-amber-500/40 bg-[#201a14] p-2"
-                >
-                  <div className="mb-1.5 flex items-center justify-between gap-1.5">
-                    <label
-                      htmlFor="quest-menu-nickname-input"
-                      className="flex items-center gap-1 text-[11px] font-extrabold text-amber-200"
-                    >
-                      <Pencil className="h-3 w-3 text-amber-300" />
-                      <span>{lang === 'ko' ? '닉네임' : 'Nickname'}</span>
-                    </label>
-                    <span
-                      data-testid="quest-menu-nickname-current"
-                      className="max-w-[110px] truncate border border-amber-400/35 bg-black/50 px-1.5 py-0.5 text-[10px] font-bold text-yellow-300"
-                    >
-                      {hud.playerName}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <input
-                      id="quest-menu-nickname-input"
-                      data-testid="quest-menu-nickname-input"
-                      type="text"
-                      value={nicknameDraft}
-                      onChange={(e) => setNicknameDraft(e.target.value)}
-                      maxLength={16}
-                      placeholder={lang === 'ko' ? '카단' : 'Kadan'}
-                      className="min-h-[44px] min-w-0 flex-1 border border-stone-600 bg-stone-950 px-2 text-xs font-bold text-amber-50 placeholder:text-stone-500 focus:border-amber-400 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      data-testid="quest-menu-nickname-save-btn"
-                      disabled={!nicknameDraft.trim() || nicknameDraft.trim() === hud.playerName}
-                      className="min-h-[44px] shrink-0 border border-amber-400/70 bg-amber-600 px-2.5 text-xs font-black text-stone-950 hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      {lang === 'ko' ? '변경' : 'Save'}
-                    </button>
-                  </div>
-                </form>
                 <button
                   type="button"
                   data-testid="menu-inventory-btn"
@@ -1341,9 +1322,24 @@ export const QuestApp: React.FC = () => {
                     <Award className="h-4 w-4 text-amber-300" />
                     <span>{strings.relicsBtn}</span>
                   </span>
-                  <span className="text-[10px] text-amber-300">
-                    {hud.collectedRelics.length}/{STORY_RELICS.length}
+                  <span className="text-[10px] font-black text-amber-300">
+                    {chroniclePct}%
                   </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="quest-settings-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('settings');
+                  }}
+                  className="flex min-h-[44px] items-center justify-between border border-stone-600 bg-[#231f1b] px-3 text-xs font-extrabold text-stone-100 hover:bg-[#2e2822]"
+                >
+                  <span className="flex items-center gap-2">
+                    <Settings className="h-4 w-4 text-amber-300" />
+                    <span>{lang === 'ko' ? '설정' : 'Settings'}</span>
+                  </span>
+                  <span className="text-[10px] text-stone-400">{lang.toUpperCase()}</span>
                 </button>
                 {hud.worldMode === 'tavern_interior' && (
                   <button
@@ -1371,52 +1367,23 @@ export const QuestApp: React.FC = () => {
                     <span>← {lang === 'ko' ? '도서관 나가기' : 'Exit Library'}</span>
                   </button>
                 )}
-                <div className="grid grid-cols-4 gap-1 pt-1">
-                  <button
-                    type="button"
-                    data-testid="quest-mute-btn"
-                    onClick={toggleMuted}
-                    className="flex min-h-[44px] items-center justify-center border border-stone-700 bg-stone-800"
-                    aria-label={muted ? strings.soundOff : strings.soundOn}
-                  >
-                    {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="quest-lang-toggle"
-                    onClick={toggleLanguage}
-                    className="flex min-h-[44px] items-center justify-center border border-stone-700 bg-stone-800 text-xs font-extrabold text-amber-200"
-                  >
-                    {lang === 'ko' ? 'EN' : 'KO'}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="quest-license-btn"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setActiveModal('license');
-                    }}
-                    className="flex min-h-[44px] items-center justify-center border border-stone-700 bg-stone-800"
-                    aria-label={strings.licenseBtn}
-                  >
-                    <Info className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="quest-tutorial-help-btn"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setTutorialMode(hud.worldMode === 'elwin_hub' ? 'village' : 'field');
-                    }}
-                    title={lang === 'ko' ? '허수아비 튜토리얼 다시 보기' : 'Replay Scarecrow Tutorial'}
-                    aria-label={lang === 'ko' ? '허수아비 튜토리얼 도움말' : 'Scarecrow Tutorial Help'}
-                    className="flex min-h-[44px] items-center justify-center border border-amber-400/60 bg-amber-950/60 text-amber-200 hover:bg-amber-900/70"
-                  >
-                    <HelpCircle className="h-4 w-4" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  data-testid="quest-tutorial-help-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setTutorialMode(hud.worldMode === 'elwin_hub' ? 'village' : 'field');
+                  }}
+                  title={lang === 'ko' ? '허수아비 튜토리얼 다시 보기' : 'Replay Scarecrow Tutorial'}
+                  aria-label={lang === 'ko' ? '허수아비 튜토리얼 도움말' : 'Scarecrow Tutorial Help'}
+                  className="flex min-h-[44px] items-center justify-center gap-2 border border-amber-400/50 bg-amber-950/50 px-3 text-xs font-bold text-amber-200 hover:bg-amber-900/60"
+                >
+                  <HelpCircle className="h-4 w-4" />
+                  <span>{lang === 'ko' ? '튜토리얼 다시 보기' : 'Replay Tutorial'}</span>
+                </button>
               </div>
-            )}
+              );
+            })()}
 
             {/* Active PK Duel Banner */}
             {hud.activePkDuel && (
@@ -1981,6 +1948,22 @@ export const QuestApp: React.FC = () => {
 
       {activeModal === 'license' && (
         <LicenseModal strings={strings} onClose={() => setActiveModal(null)} />
+      )}
+
+      {hud && activeModal === 'settings' && (
+        <QuestSettingsModal
+          lang={lang}
+          strings={strings}
+          playerName={hud.playerName}
+          sfxMuted={sfxMuted}
+          bgmMuted={bgmMuted}
+          onToggleSfx={handleToggleSfx}
+          onToggleBgm={handleToggleBgm}
+          onSelectLang={(nextLang) => setLang(nextLang)}
+          onSaveNickname={handleSaveNickname}
+          onResetSave={handleResetSave}
+          onClose={() => setActiveModal(null)}
+        />
       )}
 
       {activeModal === 'ost' && (

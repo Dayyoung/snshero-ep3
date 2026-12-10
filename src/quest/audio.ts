@@ -92,7 +92,8 @@ const SOUND_COOLDOWN_MS: Partial<Record<QuestSoundName, number>> = {
 };
 
 export class QuestAudioManager {
-  private muted = false;
+  private sfxMuted = false;
+  private bgmMuted = false;
   private unlocked = false;
   private pools = new Map<QuestSoundName, HTMLAudioElement[]>();
   private audioCtx: AudioContext | null = null;
@@ -105,10 +106,11 @@ export class QuestAudioManager {
   private activeBgmTrack: string | null = null;
   private bgmAudio: HTMLAudioElement | null = null;
 
-  constructor(initialMuted = false) {
-    this.muted = initialMuted;
+  constructor(initialSfxMuted = false, initialBgmMuted = initialSfxMuted) {
+    this.sfxMuted = initialSfxMuted;
+    this.bgmMuted = initialBgmMuted;
     plinkVolume(PLINK_MASTER_VOLUME);
-    plinkMuted(initialMuted);
+    plinkMuted(initialSfxMuted);
     this.preloadSounds();
   }
 
@@ -144,7 +146,7 @@ export class QuestAudioManager {
     if (this.audioCtx) {
       this.preloadWebAudioBuffers(['achievement', 'firefox', 'chest', 'heal', 'teleport', 'npc']);
     }
-    if (!this.muted) {
+    if (!this.bgmMuted) {
       this.syncBgmTrack();
     }
   }
@@ -195,34 +197,53 @@ export class QuestAudioManager {
       });
   }
 
-  public setMuted(muted: boolean): void {
-    this.muted = muted;
+  public setSfxMuted(muted: boolean): void {
+    this.sfxMuted = muted;
     plinkMuted(muted);
     if (muted) {
-      this.stopBgm();
       try {
         plinkStopAll();
       } catch {}
+    }
+  }
+
+  public isSfxMuted(): boolean {
+    return this.sfxMuted;
+  }
+
+  public setBgmMuted(muted: boolean): void {
+    this.bgmMuted = muted;
+    if (muted) {
+      this.stopBgm();
     } else if (this.unlocked) {
       this.syncBgmTrack();
     }
   }
 
+  public isBgmMuted(): boolean {
+    return this.bgmMuted;
+  }
+
+  public setMuted(muted: boolean): void {
+    this.setSfxMuted(muted);
+    this.setBgmMuted(muted);
+  }
+
   public isMuted(): boolean {
-    return this.muted;
+    return this.sfxMuted && this.bgmMuted;
   }
 
   public setZone(zone: ZoneId): void {
     if (this.currentZone === zone) return;
     this.currentZone = zone;
-    if (!this.customBgmTrack && this.unlocked && !this.muted) {
+    if (!this.customBgmTrack && this.unlocked && !this.bgmMuted) {
       this.syncBgmTrack();
     }
   }
 
   public playCustomTrack(trackUrl: string | null): void {
     this.customBgmTrack = trackUrl;
-    if (!this.muted) {
+    if (!this.bgmMuted) {
       this.syncBgmTrack();
     }
   }
@@ -236,7 +257,7 @@ export class QuestAudioManager {
    * Diablo-style iconic Legendary (deep golden bell chime) & Mythic (primal crimson crystal fanfare) drop SFX.
    */
   public playDiabloDrop(rarity: 'legendary' | 'mythic'): void {
-    if (this.muted || typeof window === 'undefined') return;
+    if (this.sfxMuted || typeof window === 'undefined') return;
     try {
       this.ensureAudioContext();
       const ctx = this.audioCtx;
@@ -288,7 +309,7 @@ export class QuestAudioManager {
   }
 
   public play(name: QuestSoundName): void {
-    if (this.muted) return;
+    if (this.sfxMuted) return;
     if (SUPPRESSED_REPETITIVE_SFX.has(name)) return;
 
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -339,7 +360,7 @@ export class QuestAudioManager {
   }
 
   public playPlink(name: PlinkEffectName, volume = 0.34): void {
-    if (this.muted || !this.unlocked) return;
+    if (this.sfxMuted || !this.unlocked) return;
     if (SUPPRESSED_REPETITIVE_PLINKS.has(name)) return;
     const preset = PLINK_PRESETS[name];
     if (!preset) return;
@@ -355,7 +376,7 @@ export class QuestAudioManager {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
     const targetSrc = this.customBgmTrack || ZONE_BGM_TRACKS[this.currentZone] || ZONE_BGM_TRACKS.village;
     if (this.activeBgmTrack === targetSrc && this.bgmAudio) {
-      if (this.bgmAudio.paused && !this.muted) {
+      if (this.bgmAudio.paused && !this.bgmMuted) {
         this.bgmAudio.play().catch(() => {});
       }
       return;
@@ -368,7 +389,7 @@ export class QuestAudioManager {
       bgm.loop = true;
       bgm.volume = BGM_VOLUME;
       this.bgmAudio = bgm;
-      if (!this.muted) {
+      if (!this.bgmMuted) {
         bgm.play().catch(() => {});
       }
     } catch {

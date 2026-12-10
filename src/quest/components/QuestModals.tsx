@@ -1,8 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Award, BookOpen, Bot, Check, ChevronLeft, ChevronRight, Compass, ExternalLink, Lock, Map as MapIcon, MessageCircle, Play, RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
+import { Award, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, MessageCircle, Music, Pencil, Play, RotateCcw, Settings, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import type { QuestUIStrings } from '../i18n';
-import { QUEST_ACTIVE_SKILLS, QUEST_PASSIVE_SKILLS } from '../rpgData';
+import {
+  EQUIP_BASE_TEMPLATES,
+  EQUIP_SLOT_LABELS,
+  QUEST_ACTIVE_SKILLS,
+  QUEST_PASSIVE_SKILLS,
+  QUEST_RUNES,
+  formatStatLabel,
+} from '../rpgData';
 import {
   RELIC_BY_CODE,
   RELIC_BY_EPISODE,
@@ -354,9 +361,120 @@ interface RelicsModalProps {
   onClose: () => void;
 }
 
+type ChronicleCategory = 'all' | 'equip' | 'rune' | 'relic';
+
 export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, onClose }) => {
-  const collectedSet = new Set(hud.collectedRelics);
+  const isKo = lang === 'ko';
+  const [category, setCategory] = useState<ChronicleCategory>('all');
+  const [uncollectedOnly, setUncollectedOnly] = useState(false);
+
+  const discoveredSet = new Set<string>(hud.discoveredItemIds || []);
+  for (const code of hud.collectedRelics || []) {
+    discoveredSet.add(`relic:${code}`);
+  }
+  for (const eq of hud.inventory || []) {
+    if (eq?.baseId) discoveredSet.add(`equip:${eq.baseId}`);
+  }
+  if (hud.equipped) {
+    for (const eq of Object.values(hud.equipped)) {
+      if (eq?.baseId) discoveredSet.add(`equip:${eq.baseId}`);
+    }
+  }
+  if (hud.runes) {
+    for (const [rk, cnt] of Object.entries(hud.runes)) {
+      if (cnt > 0) discoveredSet.add(`rune:${rk}`);
+    }
+  }
+
   const bonuses = computeRelicBonuses(hud.collectedRelics);
+
+  const equipFound = EQUIP_BASE_TEMPLATES.filter((t) => discoveredSet.has(`equip:${t.baseId}`)).length;
+  const runeFound = QUEST_RUNES.filter((r) => discoveredSet.has(`rune:${r.id}`)).length;
+  const relicFound = STORY_RELICS.filter((r) => discoveredSet.has(`relic:${r.code}`)).length;
+
+  const totalItems = EQUIP_BASE_TEMPLATES.length + QUEST_RUNES.length + STORY_RELICS.length;
+  const totalFound = equipFound + runeFound + relicFound;
+  const totalPct = totalItems > 0 ? ((totalFound / totalItems) * 100).toFixed(1) : '0.0';
+
+  type ChronicleEntry = {
+    key: string;
+    category: 'equip' | 'rune' | 'relic';
+    found: boolean;
+    title: string;
+    badge: string;
+    subBadge?: string;
+    desc: string;
+    iconUrl?: string;
+    runeColor?: string;
+    runeSymbol?: string;
+  };
+
+  const allEntries: ChronicleEntry[] = [
+    ...EQUIP_BASE_TEMPLATES.map((tpl): ChronicleEntry => {
+      const found = discoveredSet.has(`equip:${tpl.baseId}`);
+      const slotLabel = isKo ? EQUIP_SLOT_LABELS[tpl.slot].ko : EQUIP_SLOT_LABELS[tpl.slot].en;
+      const statStr = formatStatLabel(tpl.baseStat, tpl.baseVal, lang);
+      return {
+        key: `equip:${tpl.baseId}`,
+        category: 'equip',
+        found,
+        title: isKo ? tpl.nameKo : tpl.nameEn,
+        badge: isKo ? `장비 · ${slotLabel}` : `Equip · ${slotLabel}`,
+        subBadge: statStr,
+        desc: found
+          ? isKo
+            ? `기본 옵션 ${statStr} · 연대기에 영구 등재됨`
+            : `Base stat ${statStr} · Recorded in Chronicle`
+          : isKo
+            ? '필드 몬스터·보스 처치, 타워 보상, 보급상자에서 획득 가능'
+            : 'Dropped by field mobs, bosses, tower rewards, or supply chests.',
+        iconUrl: tpl.iconUrl,
+      };
+    }),
+    ...QUEST_RUNES.map((rune): ChronicleEntry => {
+      const found = discoveredSet.has(`rune:${rune.id}`);
+      const statStr = formatStatLabel(rune.stat, rune.value, lang);
+      return {
+        key: `rune:${rune.id}`,
+        category: 'rune',
+        found,
+        title: isKo ? rune.nameKo : rune.nameEn,
+        badge: isKo ? '고대 룬' : 'Ancient Rune',
+        subBadge: statStr,
+        desc: found
+          ? isKo
+            ? `각인 효과 ${statStr} · 연대기에 영구 등재됨`
+            : `Socket bonus ${statStr} · Recorded in Chronicle`
+          : isKo
+            ? '정예 몬스터·보스 처치 및 아레나 전리품에서 획득 가능'
+            : 'Dropped by elite monsters, bosses, and arena loot.',
+        runeColor: rune.color,
+        runeSymbol: rune.symbol,
+      };
+    }),
+    ...STORY_RELICS.map((relic): ChronicleEntry => {
+      const found = discoveredSet.has(`relic:${relic.code}`);
+      const bonusLabel = isKo ? relic.bonusLabelKo : relic.bonusLabelEn;
+      return {
+        key: `relic:${relic.code}`,
+        category: 'relic',
+        found,
+        title: isKo ? relic.nameKo : relic.nameEn,
+        badge: strings.relicEpisodeTag.replace('{ep}', String(relic.episode)),
+        subBadge: bonusLabel,
+        desc: found ? (isKo ? relic.descKo : relic.descEn) : strings.relicLockedDesc,
+        iconUrl: relic.pixelIconUrl,
+      };
+    }),
+  ];
+
+  const visibleEntries = allEntries.filter((entry) => {
+    if (category !== 'all' && entry.category !== category) return false;
+    if (uncollectedOnly && entry.found) return false;
+    return true;
+  });
+
+  const pctNum = Math.min(100, Math.max(0, (totalFound / Math.max(1, totalItems)) * 100));
 
   return (
     <div
@@ -365,7 +483,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
       data-testid="quest-relics-modal"
     >
       <div
-        className="bq-parchment-sheet flex max-h-[86dvh] w-full max-w-2xl flex-col rounded-sm"
+        className="bq-parchment-sheet flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-sm"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -378,42 +496,127 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
           <X className="h-5 w-5 stroke-[3]" />
         </button>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
-          <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-[#b6841c]" />
-            <h2 className="bq-text-gold text-base font-extrabold sm:text-lg">
-              {strings.relicCodexTitle}
-            </h2>
+        {/* Diablo 2-style Chronicle Header & Total Completion % */}
+        <div className="border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-[#b6841c]" />
+              <h2 className="bq-text-gold text-base font-extrabold sm:text-lg">
+                {strings.relicCodexTitle}
+              </h2>
+            </div>
+            <div
+              data-testid="chronicle-total-progress"
+              className="flex items-center gap-2 rounded border border-[#8f8468] bg-[#241e17] px-2.5 py-1 font-mono text-xs font-black text-amber-300"
+            >
+              <span>{totalPct}%</span>
+              <span className="text-stone-300">
+                ({totalFound} / {totalItems})
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-bold text-[#3d372d]">
-            <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-2 py-0.5">
+
+          {/* Progress Bar */}
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-sm border border-[#6e644c] bg-[#2a241b]">
+            <div
+              className="h-full bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-300 transition-all duration-300"
+              style={{ width: `${pctNum}%` }}
+            />
+          </div>
+
+          {/* Per-category completion breakdown & Relic Passive summary */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold text-[#3d372d]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                {isKo ? '장비' : 'Equip'} {equipFound}/{EQUIP_BASE_TEMPLATES.length} (
+                {Math.round((equipFound / EQUIP_BASE_TEMPLATES.length) * 100)}%)
+              </span>
+              <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                {isKo ? '룬' : 'Runes'} {runeFound}/{QUEST_RUNES.length} (
+                {Math.round((runeFound / QUEST_RUNES.length) * 100)}%)
+              </span>
+              <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                {isKo ? '성물' : 'Relics'} {relicFound}/{STORY_RELICS.length} (
+                {Math.round((relicFound / STORY_RELICS.length) * 100)}%)
+              </span>
+            </div>
+            <span className="text-[10px] font-extrabold text-[#5b4d32]">
               ATK +{bonuses.atkBonus} · HP +{bonuses.hpBonus} · SPD +{Math.round(bonuses.speedBonus * 100)}% · DEF +{bonuses.defBonusPct}%
             </span>
           </div>
+
+          {/* Category Filter Tabs */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'all', label: isKo ? `전체 (${totalItems})` : `All (${totalItems})` },
+                  { id: 'equip', label: isKo ? `장비 (${EQUIP_BASE_TEMPLATES.length})` : `Equip (${EQUIP_BASE_TEMPLATES.length})` },
+                  { id: 'rune', label: isKo ? `룬 (${QUEST_RUNES.length})` : `Runes (${QUEST_RUNES.length})` },
+                  { id: 'relic', label: isKo ? `성물 (${STORY_RELICS.length})` : `Relics (${STORY_RELICS.length})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  data-testid={`chronicle-tab-${tab.id}`}
+                  onClick={() => setCategory(tab.id)}
+                  className={`min-h-[36px] rounded-sm border px-2.5 text-[11px] font-extrabold transition ${
+                    category === tab.id
+                      ? 'border-[#5c4820] bg-[#3b2d18] text-amber-200'
+                      : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              data-testid="chronicle-uncollected-toggle"
+              onClick={() => setUncollectedOnly((prev) => !prev)}
+              className={`min-h-[36px] rounded-sm border px-2.5 text-[11px] font-bold transition ${
+                uncollectedOnly
+                  ? 'border-amber-700 bg-amber-800 text-amber-100'
+                  : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
+              }`}
+            >
+              {isKo ? '미획득만' : 'Missing Only'}
+            </button>
+          </div>
         </div>
 
+        {/* Item Chronicle List */}
         <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
-          {STORY_RELICS.map((relic) => {
-            const unlocked = collectedSet.has(relic.code);
-            const title = lang === 'ko' ? relic.nameKo : relic.nameEn;
-            const desc = unlocked ? (lang === 'ko' ? relic.descKo : relic.descEn) : strings.relicLockedDesc;
-            const bonusLabel = lang === 'ko' ? relic.bonusLabelKo : relic.bonusLabelEn;
-
-            return (
+          {visibleEntries.length === 0 ? (
+            <div className="bq-row py-8 text-center text-xs font-bold text-[#4a4337]">
+              {isKo ? '이 카테고리의 모든 아이템을 획득했습니다!' : 'All items in this category have been collected!'}
+            </div>
+          ) : (
+            visibleEntries.map((entry) => (
               <div
-                key={relic.code}
-                data-testid={`quest-relic-row-${relic.code}`}
+                key={entry.key}
+                data-testid={`chronicle-row-${entry.key}`}
                 className={`flex items-center gap-3 px-3 py-2 text-xs ${
-                  unlocked ? 'bq-row-active' : 'bq-row opacity-85'
+                  entry.found ? 'bq-row-active' : 'bq-row opacity-85'
                 }`}
               >
                 <div className="bq-stone-slot relative flex h-11 w-11 shrink-0 items-center justify-center p-1">
-                  <QuestSpriteIcon
-                    sprite={relic.pixelIconUrl}
-                    className={`h-8 w-8 ${unlocked ? '' : 'opacity-30 grayscale'}`}
-                    title={title}
-                  />
-                  {!unlocked && (
+                  {entry.iconUrl ? (
+                    <QuestSpriteIcon
+                      sprite={entry.iconUrl}
+                      className={`h-8 w-8 ${entry.found ? '' : 'opacity-30 grayscale'}`}
+                      title={entry.title}
+                    />
+                  ) : (
+                    <span
+                      className={`text-lg font-black ${entry.found ? '' : 'opacity-30 grayscale'}`}
+                      style={{ color: entry.runeColor || '#fbbf24' }}
+                    >
+                      {entry.runeSymbol || '◆'}
+                    </span>
+                  )}
+                  {!entry.found && (
                     <Lock className="absolute h-4 w-4 text-[#f5d042] drop-shadow" />
                   )}
                 </div>
@@ -421,20 +624,28 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="rounded bg-[#524c3e] px-1.5 py-0.5 text-[10px] font-extrabold text-[#f7f2e3]">
-                      {strings.relicEpisodeTag.replace('{ep}', String(relic.episode))}
+                      {entry.badge}
                     </span>
-                    <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5 text-[10px] font-bold text-[#231f1a]">
-                      {bonusLabel}
+                    {entry.subBadge && (
+                      <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5 text-[10px] font-bold text-[#231f1a]">
+                        {entry.subBadge}
+                      </span>
+                    )}
+                    <span className={`text-sm font-extrabold ${entry.found ? 'bq-text-gold' : 'bq-text-white'}`}>
+                      {entry.title}
                     </span>
-                    <span className={`text-sm font-extrabold ${unlocked ? 'bq-text-gold' : 'bq-text-white'}`}>
-                      {title}
-                    </span>
+                    {entry.found && (
+                      <span className="ml-auto inline-flex items-center gap-0.5 rounded bg-emerald-800/90 px-1.5 py-0.5 text-[10px] font-black text-emerald-100">
+                        <Check className="h-3 w-3" />
+                        {isKo ? '획득' : 'FOUND'}
+                      </span>
+                    )}
                   </div>
-                  <div className="mt-1 text-[11px] font-medium leading-snug text-[#2f2a22]">{desc}</div>
+                  <div className="mt-1 text-[11px] font-medium leading-snug text-[#2f2a22]">{entry.desc}</div>
                 </div>
               </div>
-            );
-          })}
+            ))
+          )}
         </div>
 
         <div className="flex items-center justify-between border-t-2 border-[#b5ad94] px-4 py-2.5 text-xs">
@@ -442,7 +653,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
             {strings.statsKills}: {hud.totalKills} · {strings.statsRevives}: {hud.totalRevives}
           </span>
           <span className="bq-text-white text-sm font-extrabold tracking-wide">
-            Relics {collectedSet.size} / {STORY_RELICS.length}
+            {isKo ? '연대기' : 'Chronicle'} {totalFound}/{totalItems} ({totalPct}%)
           </span>
         </div>
       </div>
@@ -1507,6 +1718,285 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({ strings, onClose }) 
           </div>
         </div>
         <div className="bq-scroll-cylinder" />
+      </div>
+    </div>
+  );
+};
+
+export interface QuestSettingsModalProps {
+  lang: QuestLang;
+  strings: QuestUIStrings;
+  playerName: string;
+  sfxMuted: boolean;
+  bgmMuted: boolean;
+  onToggleSfx: () => void;
+  onToggleBgm: () => void;
+  onSelectLang: (nextLang: QuestLang) => void;
+  onSaveNickname: (nextName: string) => void;
+  onResetSave: () => void;
+  onClose: () => void;
+}
+
+export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
+  lang,
+  strings,
+  playerName,
+  sfxMuted,
+  bgmMuted,
+  onToggleSfx,
+  onToggleBgm,
+  onSelectLang,
+  onSaveNickname,
+  onResetSave,
+  onClose,
+}) => {
+  const isKo = lang === 'ko';
+  const [nicknameDraft, setNicknameDraft] = useState(playerName);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [infoExpanded, setInfoExpanded] = useState(false);
+
+  useEffect(() => {
+    setNicknameDraft(playerName);
+  }, [playerName]);
+
+  const handleSubmitNickname = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = nicknameDraft.trim();
+    if (!cleaned || cleaned === playerName) return;
+    onSaveNickname(cleaned);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-5"
+      onClick={onClose}
+      data-testid="quest-settings-modal"
+    >
+      <div
+        className="bq-parchment-sheet relative flex max-h-[88dvh] w-full max-w-md flex-col rounded-sm font-mono"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          data-testid="quest-settings-close"
+          aria-label={strings.close}
+          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10"
+        >
+          <X className="h-5 w-5 stroke-[3]" />
+        </button>
+
+        {/* Header */}
+        <div className="flex items-center gap-2 border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
+          <Settings className="h-5 w-5 text-[#7a5b1e]" />
+          <h2 className="bq-text-gold text-base font-extrabold sm:text-lg">
+            {isKo ? '게임 설정' : 'Game Settings'}
+          </h2>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs text-[#231f1a] sm:p-4">
+          {/* 1. Audio: 효과음 / 배경음 */}
+          <div className="bq-row space-y-2 p-3">
+            <div className="text-[11px] font-black tracking-wide text-[#5a4a2d]">
+              {isKo ? '사운드 설정' : 'Audio'}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="settings-sfx-toggle"
+                onClick={onToggleSfx}
+                aria-pressed={!sfxMuted}
+                className={`flex min-h-[44px] items-center justify-between border px-3 text-xs font-extrabold transition ${
+                  !sfxMuted
+                    ? 'border-emerald-700 bg-emerald-900/90 text-emerald-100 hover:bg-emerald-800'
+                    : 'border-stone-600 bg-stone-800/90 text-stone-300 hover:bg-stone-700'
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  {sfxMuted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
+                  <span>{isKo ? '효과음' : 'SFX'}</span>
+                </span>
+                <span className="text-[10px] font-black">{sfxMuted ? 'OFF' : 'ON'}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="settings-bgm-toggle"
+                onClick={onToggleBgm}
+                aria-pressed={!bgmMuted}
+                className={`flex min-h-[44px] items-center justify-between border px-3 text-xs font-extrabold transition ${
+                  !bgmMuted
+                    ? 'border-emerald-700 bg-emerald-900/90 text-emerald-100 hover:bg-emerald-800'
+                    : 'border-stone-600 bg-stone-800/90 text-stone-300 hover:bg-stone-700'
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <Music className={`h-4 w-4 ${bgmMuted ? 'text-rose-300' : 'text-amber-300'}`} />
+                  <span>{isKo ? '배경음' : 'BGM'}</span>
+                </span>
+                <span className="text-[10px] font-black">{bgmMuted ? 'OFF' : 'ON'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 2. 언어 설정 */}
+          <div className="bq-row space-y-2 p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-black tracking-wide text-[#5a4a2d]">
+              <Globe className="h-3.5 w-3.5" />
+              <span>{isKo ? '언어 설정' : 'Language'}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="settings-lang-ko"
+                onClick={() => onSelectLang('ko')}
+                className={`flex min-h-[44px] items-center justify-center border text-xs font-extrabold transition ${
+                  lang === 'ko'
+                    ? 'border-amber-700 bg-[#3b2d18] text-amber-200'
+                    : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
+                }`}
+              >
+                한국어 (KO)
+              </button>
+              <button
+                type="button"
+                data-testid="settings-lang-en"
+                onClick={() => onSelectLang('en')}
+                className={`flex min-h-[44px] items-center justify-center border text-xs font-extrabold transition ${
+                  lang === 'en'
+                    ? 'border-amber-700 bg-[#3b2d18] text-amber-200'
+                    : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
+                }`}
+              >
+                English (EN)
+              </button>
+            </div>
+          </div>
+
+          {/* 3. 닉네임 설정 */}
+          <form
+            onSubmit={handleSubmitNickname}
+            data-testid="settings-nickname-section"
+            className="bq-row space-y-2 p-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="settings-nickname-input"
+                className="flex items-center gap-1.5 text-[11px] font-black tracking-wide text-[#5a4a2d]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>{isKo ? '닉네임 설정' : 'Nickname'}</span>
+              </label>
+              <span
+                data-testid="settings-nickname-current"
+                className="max-w-[140px] truncate rounded border border-[#8f8468] bg-[#241e17] px-2 py-0.5 text-[10px] font-bold text-amber-300"
+              >
+                {playerName}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <input
+                id="settings-nickname-input"
+                data-testid="settings-nickname-input"
+                type="text"
+                value={nicknameDraft}
+                onChange={(e) => setNicknameDraft(e.target.value)}
+                maxLength={16}
+                placeholder={isKo ? '카단' : 'Kadan'}
+                className="min-h-[44px] min-w-0 flex-1 border border-[#7c725c] bg-[#1b1712] px-2.5 text-xs font-bold text-amber-50 placeholder:text-stone-500 focus:border-amber-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                data-testid="settings-nickname-save-btn"
+                disabled={!nicknameDraft.trim() || nicknameDraft.trim() === playerName}
+                className="min-h-[44px] shrink-0 border border-amber-500/80 bg-amber-600 px-3.5 text-xs font-black text-stone-950 hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {isKo ? '변경' : 'Save'}
+              </button>
+            </div>
+          </form>
+
+          {/* 4. 데이터 초기화 */}
+          <div className="bq-row space-y-2 p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-black tracking-wide text-[#7c2d12]">
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>{isKo ? '데이터 초기화' : 'Reset Data'}</span>
+            </div>
+            {!confirmReset ? (
+              <button
+                type="button"
+                data-testid="settings-reset-btn"
+                onClick={() => setConfirmReset(true)}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 border border-rose-700/80 bg-rose-950/90 px-3 text-xs font-extrabold text-rose-100 hover:bg-rose-900"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>{strings.resetSave}</span>
+              </button>
+            ) : (
+              <div className="space-y-2 border border-rose-600/70 bg-rose-950/85 p-2.5 text-rose-100">
+                <p className="text-[11px] font-bold leading-snug">
+                  {isKo
+                    ? '모든 레벨, 장비, 골드, 연대기 기록이 초기화됩니다. 정말 진행할까요?'
+                    : 'All levels, gear, gold, and chronicle progress will be erased. Continue?'}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="settings-reset-confirm-btn"
+                    onClick={() => {
+                      setConfirmReset(false);
+                      onResetSave();
+                      onClose();
+                    }}
+                    className="min-h-[44px] border border-rose-400 bg-rose-700 text-xs font-black text-white hover:bg-rose-600"
+                  >
+                    {isKo ? '초기화 확인' : 'Confirm Reset'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="settings-reset-cancel-btn"
+                    onClick={() => setConfirmReset(false)}
+                    className="min-h-[44px] border border-stone-500 bg-stone-800 text-xs font-bold text-stone-200 hover:bg-stone-700"
+                  >
+                    {isKo ? '취소' : 'Cancel'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 5. 인포메이션 (게임 정보 / 조작 / 라이선스) */}
+          <div className="bq-row overflow-hidden" data-testid="settings-info-section">
+            <button
+              type="button"
+              data-testid="settings-info-toggle"
+              onClick={() => setInfoExpanded((prev) => !prev)}
+              className="flex min-h-[44px] w-full items-center justify-between px-3 text-xs font-extrabold text-[#231f1a] hover:bg-[#e5dcc0]"
+            >
+              <span className="flex items-center gap-1.5">
+                <Info className="h-4 w-4 text-[#1d4ed8]" />
+                <span>{isKo ? '인포메이션 (게임 정보 · 라이선스)' : 'Information & License'}</span>
+              </span>
+              {infoExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+            {infoExpanded && (
+              <div className="space-y-2 border-t border-[#b5ad94] bg-[#f4eedc] p-3 text-[11px] leading-relaxed text-[#2f2a22]">
+                <div className="font-extrabold text-[#231f1a]">{strings.licenseTitle}</div>
+                <p>{strings.licenseIntro}</p>
+                <div className="space-y-1 border border-[#c9bfa3] bg-[#ebe4cd] p-2">
+                  <p className="font-bold text-[#7c2d12]">{strings.licenseCode}</p>
+                  <p className="font-bold text-[#1d4ed8]">{strings.licenseContent}</p>
+                </div>
+                <p className="text-[#4a4337]">{strings.licensePortNote}</p>
+                <div className="border border-[#c9bfa3] bg-[#ebe4cd] p-2">
+                  <div className="font-bold text-[#231f1a]">{isKo ? '조작 안내' : 'Controls'}</div>
+                  <p className="mt-0.5 text-[#4a4337]">{strings.controlsHintDesktop}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

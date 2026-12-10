@@ -4488,3 +4488,15 @@
 - **검증 결과**:
   - `npm run build` 성공 (`15.57s`, 경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 휠 줌 아웃으로 `savedZoom: 0.07` 도달, 콘솔/페이지 에러 0건, `overflowX: false`)
+
+### 2026-12-10 (KST) — 햄버거 메뉴 설정 팝업 분리 및 성물도감 → 디아블로2 스타일 아이템 연대기(%) 개편
+- **코드 변경**:
+  - `src/quest/audio.ts` & `src/quest/types.ts` & `src/quest/storage.ts`: 효과음(`sfxMuted`)과 배경음(`bgmMuted`) 독립 제어 및 저장 지원, 영구 아이템 획득 기록(`discoveredItemIds`) 추가 및 기존 세이브 자동 마이그레이션
+  - `src/quest/rpgData.ts` & `src/quest/engine.ts`: `EQUIP_BASE_TEMPLATES`(20종) export, 장비·룬(7종)·성물(20종) 총 47종 수집 기록 병합 함수(`collectDiscoveredItemIds`) 추가 및 `HudSnapshot.discoveredItemIds` 실시간 동기화
+  - `src/quest/components/QuestModals.tsx`:
+    - `QuestSettingsModal` 신규 추가: 효과음(SFX)·배경음(BGM) 토글, 언어 설정(KO/EN), 닉네임 변경, 2단계 확인 데이터 초기화, 인포메이션(게임 정보·조작·라이선스) 아코디언 통합
+    - `RelicsModal`을 디아블로2 성배/연대기 스타일의 **아이템 연대기**로 개편: 전체 47종 중 획득률 `%` 진행률 바, 장비/룬/성물 카테고리별 획득률, 필터 탭 및 미획득만 보기 토글 제공
+  - `src/quest/QuestApp.tsx` & `src/quest/i18n.ts`: 햄버거 메뉴에서 인라인 닉네임·소리·언어·정보 버튼을 제거하고 `설정` 버튼으로 통합, `성물 도감`을 `연대기`(획득률 `%` 배지 표시)로 변경
+- **검증 결과**:
+  - `npm run build` 성공 (경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN, 콘솔/페이지 에러 0건, `overflowX: false`, 설정 팝업 6대 기능 및 연대기 47종 필터·% 표시 정상 동작 확인)

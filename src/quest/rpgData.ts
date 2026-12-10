@@ -772,7 +772,7 @@ export const RARITY_COLORS: Record<
   },
 };
 
-interface EquipBaseTemplate {
+export interface EquipBaseTemplate {
   baseId: string;
   slot: EquipSlot;
   nameKo: string;
@@ -782,7 +782,7 @@ interface EquipBaseTemplate {
   baseVal: number;
 }
 
-const EQUIP_BASE_TEMPLATES: EquipBaseTemplate[] = [
+export const EQUIP_BASE_TEMPLATES: EquipBaseTemplate[] = [
   { baseId: 'elwin_blade', slot: 'weapon', nameKo: '엘윈 장검', nameEn: 'Elwin Longsword', iconUrl: '/quest-assets/items/elwin_blade.svg', baseStat: 'attackPower', baseVal: 14 },
   { baseId: 'star_greatsword', slot: 'weapon', nameKo: '성진 대검', nameEn: 'Starlight Greatsword', iconUrl: '/quest-assets/items/star_greatsword.svg', baseStat: 'attackPower', baseVal: 20 },
   { baseId: 'crimson_fang', slot: 'weapon', nameKo: '홍련의 마검', nameEn: 'Crimson Fang', iconUrl: '/quest-assets/items/crimson_fang.svg', baseStat: 'attackPower', baseVal: 24 },
@@ -808,6 +808,43 @@ const EQUIP_BASE_TEMPLATES: EquipBaseTemplate[] = [
 export function getEquipIconUrlByBaseId(baseId: string): string {
   const found = EQUIP_BASE_TEMPLATES.find((t) => t.baseId === baseId);
   return found ? found.iconUrl : '/quest-assets/items/elwin_blade.svg';
+}
+
+/**
+ * Merges currently owned equipment, runes, and relics into the permanent
+ * Diablo 2-style Chronicle discovery set (`equip:<baseId>`, `rune:<id>`, `relic:<code>`).
+ */
+export function collectDiscoveredItemIds(
+  save: Pick<QuestSaveData, 'discoveredItemIds' | 'equipped' | 'inventory' | 'runes' | 'collectedRelics'>,
+): string[] {
+  const set = new Set<string>(Array.isArray(save.discoveredItemIds) ? save.discoveredItemIds : []);
+  if (save.equipped && typeof save.equipped === 'object') {
+    for (const eq of Object.values(save.equipped)) {
+      if (eq && typeof eq === 'object' && eq.baseId) {
+        set.add(`equip:${eq.baseId}`);
+      }
+    }
+  }
+  if (Array.isArray(save.inventory)) {
+    for (const eq of save.inventory) {
+      if (eq && typeof eq === 'object' && eq.baseId) {
+        set.add(`equip:${eq.baseId}`);
+      }
+    }
+  }
+  if (save.runes && typeof save.runes === 'object') {
+    for (const [runeId, count] of Object.entries(save.runes)) {
+      if (typeof count === 'number' && count > 0) {
+        set.add(`rune:${runeId}`);
+      }
+    }
+  }
+  if (Array.isArray(save.collectedRelics)) {
+    for (const code of save.collectedRelics) {
+      if (code) set.add(`relic:${code}`);
+    }
+  }
+  return Array.from(set);
 }
 
 const EXTRA_AFFIX_POOL: Array<{ stat: QuestStatKey; base: number; isPercent?: boolean }> = [

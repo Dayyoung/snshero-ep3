@@ -71,6 +71,7 @@ import {
   rollEquipmentDrop,
   rollRuneDrop,
   sortEquipment,
+  collectDiscoveredItemIds,
 } from './rpgData';
 import { createDefaultSave, loadQuestSave, writeQuestSave } from './storage';
 import {
@@ -11134,6 +11135,7 @@ export class BrowserQuestEngine {
       bossCutin: this.bossCutin,
       stageClearBanner: this.stageClearBanner,
       collectedRelics: [...this.save.collectedRelics],
+      discoveredItemIds: (this.save.discoveredItemIds = collectDiscoveredItemIds(this.save)),
       clearedStages: [...this.save.clearedStages],
       unlockedChronicles: [...this.save.unlockedChronicles],
       highestUnlockedStage: this.save.highestUnlockedStage,

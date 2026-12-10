@@ -1,5 +1,5 @@
 import type { QuestEquipItem, QuestSaveData, QuestSettings } from './types';
-import { getEquipIconUrlByBaseId } from './rpgData';
+import { collectDiscoveredItemIds, getEquipIconUrlByBaseId } from './rpgData';
 
 export const QUEST_SAVE_KEY = 'quest_story_save_v2';
 export const QUEST_SETTINGS_KEY = 'quest_story_settings_v2';
@@ -36,6 +36,7 @@ export function createDefaultSave(playerName = getDefaultQuestPlayerName()): Que
     clearedStages: [],
     unlockedChronicles: [],
     collectedRelics: [],
+    discoveredItemIds: [],
     openedChests: [],
     defeatedElites: [],
     hp: 80,
@@ -206,6 +207,13 @@ export function loadQuestSave(): QuestSaveData | null {
           ? Math.floor(parsed.highestInfiniteFloor)
           : 0,
       droppedGoldPile: parsed.droppedGoldPile ?? null,
+      discoveredItemIds: collectDiscoveredItemIds({
+        discoveredItemIds: Array.isArray(parsed.discoveredItemIds) ? parsed.discoveredItemIds : [],
+        equipped: parsed.equipped && typeof parsed.equipped === 'object' ? parsed.equipped : {},
+        inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+        runes: parsed.runes && typeof parsed.runes === 'object' ? parsed.runes : undefined,
+        collectedRelics: Array.isArray(parsed.collectedRelics) ? parsed.collectedRelics : [],
+      }),
     };
   } catch {
     return null;
