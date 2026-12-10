@@ -24,9 +24,9 @@ SCENES = {
     # ---- Activities ----
     "mounts": ("/game", [("js", tp(218, 156, "E.mountVehicle('horse');")), SETTLE, clean(), ("wait", 300)]),
     "glider": ("/game", [("js", tp(242, 139)), SETTLE, ("js", "const s=E.getNearVehicleSpot(); E.mountVehicle('paraglider', s||undefined); " + NOCHOICE + HIDE_CHAT), ("wait", 1800)]),
-    "fishing": ("/game", [("js", tp(269, 137)), SETTLE, ("js", "const s=E.getNearVehicleSpot(); E.mountVehicle('ship', s||undefined); " + NOCHOICE + HIDE_CHAT), ("wait", 300), ("js", NOCHOICE + "E.castBoatFishing(); return 'cast ' + E.activeVehicle;"), ("wait", 900)]),
+    "fishing": ("/game", [("js", tp(269, 137)), SETTLE, ("js", "const s=E.getNearVehicleSpot(); E.mountVehicle('ship', s||undefined); " + NOCHOICE + HIDE_CHAT), ("wait", 500), ("click", "[data-testid=quest-boat-fish-btn]"), ("wait", 600)]),
     "worldboss": ("/game", [("js", GOD + "E.forceSpawnWorldRaid('flame_dragon'); return E.jumpToWorldRaid();"), SETTLE, clean(), ("wait", 1200)]),
-    "siege": ("/game", [SETTLE, ("js", GOD + NOCHOICE + HIDE_CHAT + "E.requestEnterSiegeCastle();"), ("wait", 6000)]),
+    "siege": ("/game", [SETTLE, ("js", GOD + NOCHOICE + HIDE_CHAT + "E.requestEnterSiegeCastle();"), ("wait", 7500), ("js", PICK_SKILL), ("wait", 900), ("js", PICK_SKILL), ("wait", 400), ("js", PICK_SKILL), ("wait", 250)]),
     # ---- Arcade / Card ----
     "othello": ("/game", [("js", GOD + "E.unlockElwinHubForTest(); E.enterElwinHub();"), SETTLE, ("js", NOCHOICE + HIDE_CHAT + "E.openFacility('arcade');"), ("wait", 800), ("click", "[data-testid=arcade-launch-othello]"), ("wait", 2500)]),
     "card": ("/card", [("wait", 4000)]),
@@ -45,7 +45,7 @@ PICKS = lambda n, gap: [("js", PICK_SKILL), ("wait", gap)] * n
 LEVER = [("js", PICK_SKILL), ("wait", 300), ("click", "[data-testid=tower-slot-lever-btn]")]
 SCENES.update({
     "tower_1": ("/game", TOWER_START + PICKS(4, 1300) + [("js", PICK_SKILL), ("wait", 450)]),
-    "tower_2": ("/game", TOWER_START + PICKS(3, 1200) + LEVER + [("js", WAIT_CUTIN), ("js", "const n=[...document.querySelectorAll('button')].filter(b=>/NEW (PASSIVE|TIER)|TIER \\d|신규|패시브|티어/.test(b.innerText)).length; return 'levelup=' + n;")]),
+    "tower_2": ("/game", TOWER_START + PICKS(3, 1200) + LEVER + [("js", WAIT_CUTIN), ("js", PICK_SKILL), ("wait", 120)]),
     "tower_3": ("/game", TOWER_START + PICKS(15, 1600) + [("js", PICK_SKILL), ("wait", 450)]),
     "tower_4": ("/game", TOWER_START + PICKS(3, 1200) + LEVER + [("js", WAIT_SLOT), ("wait", 250)]),
 })
