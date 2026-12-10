@@ -507,3 +507,107 @@
 .bq-parchment-ink-body [class*="bg-[#0"] {
   color: #f5f2e8;
 }
+
+/* Elwin interface palette. Existing bq-* classes also skin the legacy overlays. */
+:root {
+  --quest-paper: #faf7f0;
+  --quest-paper-inset: #f5eee3;
+  --quest-ink: #241c17;
+  --quest-ink-control: #3b2e25;
+  --quest-line: #cfc3b5;
+  --quest-red: #a12f35;
+}
+
+.bq-parchment-bg,
+.bq-parchment-sheet,
+.bq-scroll-body {
+  background: var(--quest-paper);
+  color: var(--quest-ink);
+  box-shadow: none;
+  border-width: 1px;
+  border-color: #b5a38a;
+  border-radius: 0;
+}
+
+.bq-scroll-modal { filter: none; }
+.bq-scroll-cylinder {
+  width: 8px;
+  margin-block: 0;
+  background: #e9dfc9;
+  border: 1px solid #b5a38a;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.bq-row,
+.bq-row-active {
+  background: var(--quest-paper-inset);
+  color: var(--quest-ink);
+  border: 1px solid var(--quest-line);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.bq-row:hover { background-color: #eee3d0; }
+.bq-row-active { background-color: #eee3ce; border-color: #a48149; }
+
+.bq-stone-hud,
+.bq-stone-slot,
+.bq-btn-stone,
+.bq-btn-red,
+.bq-btn-emerald,
+.bq-close-btn,
+.bq-hp-track,
+.bq-npc-bust-frame {
+  border: 1px solid #897660;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.bq-stone-hud { background: var(--quest-ink); border-radius: 0; color: var(--quest-paper); }
+.bq-stone-slot, .bq-btn-stone, .bq-close-btn { background: var(--quest-ink-control); color: var(--quest-paper); }
+.bq-btn-red { background: var(--quest-red); border-color: #85262c; color: var(--quest-paper); }
+.bq-btn-emerald { background: #365f4d; border-color: #71917a; }
+.bq-hp-fill, .bq-hp-fill-firefox { box-shadow: none; }
+.bq-hp-fill { background: #be494d; }
+.bq-hp-fill-firefox { background: #dc863a; }
+.bq-npc-bust-frame { background: #e9dfc9; }
+.bq-play-crest { padding: 0; border: 0; background: none; box-shadow: none; }
+.bq-text-gold, .bq-text-white { text-shadow: 0 1px 2px #241c17; }
+.bq-parchment-sheet .bq-text-gold { color: #704c24; text-shadow: none; }
+.bq-parchment-sheet .bq-stone-hud .bq-text-gold,
+.bq-parchment-sheet .bq-text-gold.quest-on-dark { color: #f3d194; }
+
+.quest-entry {
+  background-image: radial-gradient(#a18a663d 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.quest-entry-utility {
+  @apply grid min-h-11 min-w-11 place-items-center rounded-sm text-xs font-bold hover:bg-[#eee3d0];
+}
+
+.quest-village-sun {
+  clip-path: polygon(25% 0,75% 0,75% 12.5%,87.5% 12.5%,87.5% 25%,100% 25%,100% 75%,87.5% 75%,87.5% 87.5%,75% 87.5%,75% 100%,25% 100%,25% 87.5%,12.5% 87.5%,12.5% 75%,0 75%,0 25%,12.5% 25%,12.5% 12.5%,25% 12.5%);
+}
+
+.quest-village-hills {
+  clip-path: polygon(0 52%,8% 52%,8% 36%,18% 36%,18% 20%,31% 20%,31% 33%,43% 33%,43% 51%,51% 51%,51% 38%,63% 38%,63% 24%,77% 24%,77% 37%,88% 37%,88% 55%,100% 55%,100% 100%,0 100%);
+}
+
+.quest-village-field {
+  clip-path: polygon(0 25%,17% 25%,17% 14%,34% 14%,34% 27%,54% 27%,54% 37%,65% 37%,65% 24%,84% 24%,84% 15%,100% 15%,100% 100%,0 100%);
+}
+
+.quest-load-progress { accent-color: var(--quest-red); }
+
+#quest-game-viewport :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid #ba4a4f;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bq-npc-bob, .quest-ult-shake-a, .quest-ult-shake-b, .quest-chest-float, .quest-rays-spin, .quest-chest-ember {
+    animation: none;
+  }
+}

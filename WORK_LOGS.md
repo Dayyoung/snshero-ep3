@@ -4771,3 +4771,11 @@
   - `arenaEngine.ts`의 공성전(`mode === 'siege'`) 초기화 및 매 프레임 루프가 로컬 경과 시간이 아닌 `getWorldSiegeSchedule(Date.now())` 글로벌 페이즈를 따르도록 동기화해 서로 다른 시각에 접속한 실시간 사용자도 동일한 페이즈와 남은 시간을 공유하도록 개선.
   - 상단 공성전 HUD 및 필드 배너에 현재 페이즈(`1페이즈`/`2페이즈`/`3페이즈`)와 `MM:SS` 카운트다운을 한·영 동시 표기.
 - **검증**: `npm run build` 성공 및 Python Playwright 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 검증 통과 (에러 0건, 가로 스크롤 없음, `Digit1` MP 소모 `90→82`, 필살기 컷인 미발동, 공성전 1페이즈 `3:00` 카운트다운 정상 표시).
+
+## 2026-12-10 16:29 (KST) — CI 빌드 실패 복구 (`QuestOverlayPanel.tsx`, `QuestStartScreen.tsx`, `quest.css` 누락 파일 커밋)
+- **원인**: 원격 `main`의 `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/components/QuestArenaOverlay.tsx`가 `QuestOverlayPanel`, `QuestStartScreen` 및 `quest.css` 신규 스타일을 이미 참조하고 있었으나, 해당 파일들이 미추적/미커밋 상태로 누락되어 CI `vite build`가 실패함.
+- **조치 파일**:
+  - `src/quest/components/QuestOverlayPanel.tsx`: 오버레이 패널/닫기 버튼 및 스타일 토큰 추가 커밋.
+  - `src/quest/components/QuestStartScreen.tsx`: 리디자인 시작 화면 컴포넌트 추가 커밋.
+  - `src/quest/quest.css`: 시작 화면·오버레이 팔레트 및 `.quest-entry`, `.quest-load-progress` 등 스타일 반영 커밋.
+- **검증**: `npm run build` 성공 (`✓ built in 12.63s`).
