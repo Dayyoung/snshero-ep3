@@ -279,66 +279,31 @@ export const QuestChestArt: React.FC<{ tier: QuestChestTier; size?: number; clas
   size = 64,
   className = '',
 }) => {
-  const cfg =
+  const glow =
     tier === 'gold'
-      ? {
-          bodyA: '#fef08a',
-          bodyB: '#b45309',
-          band: '#fbbf24',
-          gem: '#f43f5e',
-          glow: 'rgba(250,204,21,0.7)',
-        }
+      ? 'rgba(250, 204, 21, 0.62)'
       : tier === 'silver'
-        ? {
-            bodyA: '#f1f5f9',
-            bodyB: '#475569',
-            band: '#cbd5e1',
-            gem: '#38bdf8',
-            glow: 'rgba(148,163,184,0.65)',
-          }
-        : {
-            bodyA: '#fdba74',
-            bodyB: '#7c2d12',
-            band: '#d97706',
-            gem: '#fb923c',
-            glow: 'rgba(217,119,6,0.55)',
-          };
+        ? 'rgba(125, 211, 252, 0.52)'
+        : 'rgba(217, 119, 6, 0.45)';
+
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  const src = `${base}/quest-assets/chests/chest_${tier}.webp`;
 
   return (
-    <svg
+    <img
+      src={src}
+      alt={`${tier} treasure chest`}
       width={size}
       height={size}
-      viewBox="0 0 80 80"
-      className={`shrink-0 ${className}`}
-      style={{ filter: `drop-shadow(0 0 10px ${cfg.glow})` }}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={`chest_body_${tier}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={cfg.bodyA} />
-          <stop offset="100%" stopColor={cfg.bodyB} />
-        </linearGradient>
-      </defs>
-      {/* Aura Burst */}
-      <circle cx="40" cy="40" r="34" fill={cfg.glow} opacity="0.22" />
-      {/* Chest Lid */}
-      <path d="M12 34 C12 18 22 14 40 14 C58 14 68 18 68 34 Z" fill={`url(#chest_body_${tier})`} stroke="#1c1917" strokeWidth="2.4" />
-      {/* Chest Base */}
-      <rect x="12" y="34" width="56" height="30" rx="5" fill={`url(#chest_body_${tier})`} stroke="#1c1917" strokeWidth="2.4" />
-      {/* Metal Straps */}
-      <rect x="22" y="15" width="7" height="49" fill={cfg.band} stroke="#1c1917" strokeWidth="1.5" />
-      <rect x="51" y="15" width="7" height="49" fill={cfg.band} stroke="#1c1917" strokeWidth="1.5" />
-      <rect x="12" y="31" width="56" height="7" fill={cfg.band} stroke="#1c1917" strokeWidth="1.6" />
-      {/* Central Royal Lock & Gem */}
-      <polygon points="40,26 49,35 40,46 31,35" fill="#1c1917" stroke={cfg.band} strokeWidth="1.8" />
-      <polygon points="40,29 45,35 40,42 35,35" fill={cfg.gem} stroke="#ffffff" strokeWidth="1" />
-      {/* Sparkles for Gold & Silver */}
-      {tier !== 'bronze' && (
-        <g fill="#ffffff">
-          <path d="M15 16 L17 11 L19 16 L24 18 L19 20 L17 25 L15 20 L10 18 Z" opacity="0.9" />
-          <path d="M64 13 L65.5 9 L67 13 L71 14.5 L67 16 L65.5 20 L64 16 L60 14.5 Z" opacity="0.9" />
-        </g>
-      )}
-    </svg>
+      draggable={false}
+      loading="eager"
+      decoding="async"
+      className={`shrink-0 select-none object-contain ${className}`}
+      style={{
+        width: size,
+        height: size,
+        filter: `drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 12px ${glow})`,
+      }}
+    />
   );
 };

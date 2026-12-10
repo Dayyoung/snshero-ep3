@@ -343,7 +343,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
               }}
             />
             <div className="relative z-10">
-              <QuestChestArt tier={tier} size={116} />
+              <QuestChestArt tier={tier} size={136} />
             </div>
             <span className="relative z-10 mt-2 rounded-sm border border-amber-300 bg-[#1c1917]/95 px-3 py-0.5 text-xs font-black text-amber-200">
               {isKo ? meta.ko : meta.en}
@@ -361,13 +361,13 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
       {/* STAGE 3: Full-Screen Revealed Loot Cards with REAL Item Artwork (QuestItemArt) */}
       {stage === 'dealt' && (
         <div className="relative z-20 flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-y-auto px-1">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-4 flex flex-col items-center justify-center gap-2 text-center">
             <div>
-              <h2 className="bq-text-gold text-lg font-black sm:text-2xl flex items-center gap-2">
+              <h2 className="bq-text-gold flex items-center justify-center gap-2 text-lg font-black sm:text-2xl">
                 <Sparkles className="h-5 w-5 text-amber-300" />
                 {isKo ? `${meta.ko} 획득 전리품 (${items.length}개)` : `${meta.en} Spoils (${items.length})`}
               </h2>
-              <p className="text-xs font-bold text-amber-100/85">
+              <p className="mt-0.5 text-xs font-bold text-amber-100/85">
                 {allRevealed
                   ? (isKo ? '모든 장비가 인벤토리에 안전하게 지급되었습니다!' : 'All equipment has been delivered to your inventory!')
                   : (isKo ? '각 카드를 터치해 실제 획득한 장비 이미지를 확인하세요!' : 'Tap each card to reveal your actual acquired gear!')}
@@ -378,14 +378,17 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                 type="button"
                 onClick={revealAll}
                 data-testid="quest-chest-reveal-all-btn"
-                className="bq-btn-stone min-h-[46px] px-5 py-2 text-xs font-black text-white"
+                className="bq-btn-stone mt-1 min-h-[46px] px-6 py-2 text-xs font-black text-white"
               >
                 {isKo ? '모두 공개' : 'Reveal All'}
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          <div
+            className="mx-auto flex w-full flex-wrap items-stretch justify-center gap-3"
+            data-testid="quest-chest-loot-grid"
+          >
             {items.map((item, idx) => {
               const isOpen = revealed[idx];
               const isHighRarity = item.rarity === 'legendary' || item.rarity === 'mythic';
@@ -397,7 +400,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                   type="button"
                   onClick={() => revealCardAt(idx)}
                   data-testid={`quest-chest-card-${idx}`}
-                  className="group relative min-h-[192px] cursor-pointer text-left [perspective:1150px]"
+                  className="group relative min-h-[196px] w-[calc(50%-0.375rem)] max-w-[208px] cursor-pointer text-left [perspective:1150px] sm:w-[196px] md:w-[204px]"
                 >
                   {ringIdx === idx && (
                     <span
@@ -461,7 +464,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                           {isKo ? item.nameKo : item.nameEn}
                         </div>
                         <div className="mt-1 border-t border-[#b5ad94] pt-1 text-[10px] font-black text-[#4a4134]">
-                          {formatStatLabel(item.baseStat.stat, lang)} +{item.baseStat.value} · Lv.{item.level}
+                          {formatStatLabel(item.baseStat.stat, item.baseStat.value, lang)} · Lv.{item.level}
                         </div>
                       </div>
                     </div>

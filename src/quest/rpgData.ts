@@ -2069,7 +2069,8 @@ export function getFieldSkirmishArenaConfig(params: {
 
 export function formatStatLabel(stat: QuestStatKey, value: number, lang: QuestLang): string {
   const isKo = lang === 'ko';
-  const v = stat === 'attackSpeed' || stat === 'lifesteal' ? Number(value.toFixed(2)) : Math.round(value);
+  const numVal = Number(value) || 0;
+  const v = stat === 'attackSpeed' || stat === 'lifesteal' ? Number(numVal.toFixed(2)) : Math.round(numVal);
   const labels: Record<QuestStatKey, [string, string, string]> = {
     maxHp: ['최대 HP', 'Max HP', ''],
     maxMp: ['최대 MP', 'Max MP', ''],

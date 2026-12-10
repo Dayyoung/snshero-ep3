@@ -4689,3 +4689,14 @@
 - **검증 결과**:
   - `npm run build` 성공 (경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 공성전 배너 클릭 → 신버전 공성전 진입, `avgLuma: 94~98` 밝은 성채 타일 확인, 스킬 선택 모달 표시 중에도 `31s → 28s` 실시간 진행 확인, 에러 0건, `overflowX: false`)
+
+### 2026-12-10 (KST) — 비대칭형 대륙 지도 개편 + 금/은/동 보물상자 디자인 고도화 & 개봉 전리품 중앙 정렬
+- **비대칭 대륙 지형 생성 (`scripts/build-quest-openworld-map.py`, `public/quest-assets/maps/snshero_world.json`)**:
+  - 좌우 대칭형 `tooth_island_sdf`에 좌표 왜곡, 서쪽으로 이동한 북부 만(bay), 북서·북동·동부 비대칭 곶(cape/bluff), 서부 안개만 심화, 서쪽 짧은 엘윈 곶 vs 동쪽 긴 에메랄드 반도, 남서/북동 천연 부속 섬 2개를 도입해 좌우 대칭도를 `0.798`까지 자연스럽게 완화.
+  - 40화 에피소드 스팟, 기지마을 13개 건물, 중앙 공성전 성채, 지상 탈것 및 12명 NPC 좌표 전수 육지 무결성 확인 (`Bad coordinates: []`).
+- **금/은/동 보물상자 디자인 고도화 (`public/quest-assets/chests/chest_{bronze,silver,gold}.webp`, `src/quest/components/QuestItemArt.tsx`)**:
+  - 단순 벡터 SVG 대신 다크 판타지 RPG 화풍의 고해상도 투명 배경 WebP 3종(청동 사자문장 동상자, 스털링 실버 사파이어 은상자, 흑단 24k 금장 루비 왕관 황금상자)으로 전면 교체.
+- **상자 개봉 전리품 중앙 정렬 & 크래시 수정 (`src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/rpgData.ts`)**:
+  - 고정 4열 그리드(`grid-cols-4`)로 인해 아이템 1~3개 개봉 시 좌측으로 쏠리던 문제를 `flex flex-wrap justify-center` 레이아웃과 중앙 헤더로 개선(데스크톱·모바일 모두 중앙 오차 `0px`).
+  - 개봉 카드에서 공속/흡혈 옵션 장비 등장 시 `formatStatLabel` 인자 순서 오류로 `toFixed is not a function` 크래시가 발생하던 버그 수정 및 숫자 방어 처리 보강.
+- **검증**: `npm run build` 성공 및 Python Playwright 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 검증 통과 (에러 0건, 가로 스크롤 없음, 3종 상자 이미지 로드 100%, 전리품 카드 중앙 오차 `0px`).
