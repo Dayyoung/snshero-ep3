@@ -26,6 +26,21 @@
 - 필드·아레나 HUD, 채팅, 지도·가방·설정, 튜토리얼, 대화 및 공통 오버레이 스킨과 마을 시설 5개 헤더를 정리. 별도 카드 게임, 엔진, 저장 형식 변경 없음. 기준 문서: [docs/Design.md](docs/Design.md).
 - 검증: 프로덕션용 `vite build`, `git diff --check` 통과. 로컬 Chrome에서 한·영 × `1280×800` / `390×844` / `360×740` 합계 6개 환경, 시설 5개 복귀, 저장 이어하기 및 초기화 취소, 주요 터치 타깃과 광고 슬롯 안전 간격 확인. 외부 광고/네트워크 서비스는 이 테스트에서 차단. 저장소 전체 `tsc --noEmit`은 기존 타입 오류로 미통과.
 
+## [2026-12-10 15:52 KST] [공성전 깃발 크기 축소 · 직전 게임 결과 기반 점유 영구 반영 · NBA 자유투 스타일 바다 낚시 타이밍 바 및 보상 1/10 축소]
+- **수정 및 구현 내용**:
+  1. **공성전 중앙 깃발 크기 축소 (`src/quest/engine.ts`)**:
+     - 고정 `40×26px`로 과도하게 크던 공성전 성채 깃발을 `flagScale = Math.min(1, Math.max(0.45, this.zoom / 2.2))` 줌 비례 스케일 + 절반 이하 크기(`20×12px` 기준)로 축소.
+  2. **직전 공성전 게임 결과 기반 점유(`user` / `ai`) 정확한 반영 및 유지 (`src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+     - 공성전 보스 처치(`victory`) 즉시 `markSiegeCapturedByUser(siegeId)`를 영구 저장하고, 승리 모달에서 우상단 `✕` 닫기를 눌러도 `confirmVictoryReturn()`이 실행되도록 교정해 유저 탈환 점유가 유실되지 않게 수정.
+     - 공성전 패배(`defeat`) 시 `markSiegeDefendedByAi()` / `recordSiegeDefeat()`를 호출해 직전 공성전 결과에 따라 유저 소유(파란 깃발) ↔ AI 소유(빨간 깃발)가 정확히 전환·유지되도록 수정.
+  3. **NBA 자유투 스타일 좌우 슬라이드 바다 낚시 미니게임 & 보상 1/10 축소 (`src/quest/components/BoatFishingModal.tsx`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - 배 탑승 후 `[🎣 낚시하기]` 클릭 시 양피지 스타일의 좌우 왕복 슬라이드 타이밍 바(`BoatFishingModal`)가 열리며, 고속 이동 바늘을 녹색 캐치 구간(폭 13%) 또는 중앙 황금 퍼펙트 구간(폭 4.4%)에서 `[지금 캐치! / SPACE]`로 정확히 멈춰야 낚시 성공, 벗어나면 `MISS`(보상 0).
+     - 물고기 7종 골드 보상(`28~650G → 3~65G`) 및 희귀 보물 장비 인양 확률(`18% → 1.8%`, 퍼펙트 `3.6%`)을 기존 대비 1/10 수준으로 축소.
+     - 낚시 버튼이 탈것 바(`quest-vehicle-bar`)에 가려지지 않도록 `bottom-[154px] sm:bottom-[166px]`로 위치 보정.
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과.
+  - Playwright E2E (`desktop_ko 1280×800` & `mobile_en 390×844`): 공성전 승리→`user`, 패배→`ai`, 승리→`user` + 새로고침 후 `user` 영구 유지 확인; 낚시 타이밍 바 오픈·바늘 실시간 이동·MISS 골드 0·GOOD 보상 1/10(3~37G) 및 pageerror 0건 확인 (`ALL SIEGE + FISHING E2E PASSED`).
+
 ## [2026-12-10 15:42 KST] [모든 화면(`/`, `/webtoon`, `/book`, `/license`) 공통 상단 헤더 메뉴 100% 통일 (웹툰·웹소설 포함)]
 - **수정 내용**:
   - `src/promo/PromoApp.tsx`: 홈(`/`) 전용 앵커 네비게이션을 제거하고 공통 `SiteHeader` 메뉴를 그대로 사용하도록 변경.

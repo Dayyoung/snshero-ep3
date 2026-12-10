@@ -61,6 +61,7 @@ import {
   formatSiegeCountdown,
   getWorldSiegeSchedule,
   markSiegeCapturedByUser,
+  markSiegeDefendedByAi,
 } from './worldSiege';
 import { findGridPath } from './pathfinding';
 import { computeArenaScore, recordEpisodeRankEntry } from './rankingStore';
@@ -4364,38 +4365,55 @@ export class BrowserQuestEngine {
     this.emitHud();
   }
 
-  public castBoatFishing(): void {
+  public castBoatFishing(quality: 'perfect' | 'good' | 'miss' = 'good'): {
+    quality: 'perfect' | 'good' | 'miss';
+    labelKo: string;
+    labelEn: string;
+  } {
     const now = Date.now();
     if (this.activeVehicle !== 'ship') {
-      this.showToast(
-        this.lang === 'ko'
-          ? '부둣가에서 배를 타야 낚시를 할 수 있습니다!'
-          : 'Board a ship at a coastal dock to fish!',
-      );
+      const labelKo = '부둣가에서 배를 타야 낚시를 할 수 있습니다!';
+      const labelEn = 'Board a ship at a coastal dock to fish!';
+      this.showToast(this.lang === 'ko' ? labelKo : labelEn);
       this.emitHud();
-      return;
-    }
-    if (now - this.lastBoatFishAt < 1800) {
-      return;
+      return { quality: 'miss', labelKo, labelEn };
     }
     this.lastBoatFishAt = now;
     this.audio.unlock();
 
+    if (quality === 'miss') {
+      this.audio.play('hurt');
+      this.pushFloatingText(
+        this.player.x + 8,
+        this.player.y - 18,
+        this.lang === 'ko' ? '💨 놓쳤다!' : '💨 MISSED!',
+        '#f87171',
+        now,
+      );
+      const labelKo = '💨 놓쳤습니다! 녹색·황금 구간에서 정확히 캐치하세요.';
+      const labelEn = '💨 Missed! Stop the needle inside the green/gold zone.';
+      this.showToast(this.lang === 'ko' ? labelKo : labelEn);
+      this.emitHud();
+      return { quality: 'miss', labelKo, labelEn };
+    }
+
+    // Rewards scaled down to 1/10 of original values for balanced economy
     const FISH_TABLE = [
-      { ko: '은빛 빙어', en: 'Silver Smelt', minCm: 18, maxCm: 32, gold: 28, weight: 30 },
-      { ko: '황금 잉어', en: 'Golden Carp', minCm: 35, maxCm: 58, gold: 55, weight: 24 },
-      { ko: '에메랄드 연어', en: 'Emerald Salmon', minCm: 48, maxCm: 76, gold: 85, weight: 18 },
-      { ko: '안개 복어', en: 'Mist Pufferfish', minCm: 25, maxCm: 44, gold: 110, weight: 12 },
-      { ko: '심해 황금참치', en: 'Abyssal Golden Tuna', minCm: 110, maxCm: 175, gold: 195, weight: 9 },
-      { ko: '별빛 대왕고래', en: 'Starlight Whale', minCm: 320, maxCm: 540, gold: 380, weight: 5 },
-      { ko: '전설의 심연 용어', en: 'Legendary Abyssal Dragonfish', minCm: 190, maxCm: 290, gold: 650, weight: 2 },
+      { ko: '은빛 빙어', en: 'Silver Smelt', minCm: 18, maxCm: 32, gold: 3, weight: 30 },
+      { ko: '황금 잉어', en: 'Golden Carp', minCm: 35, maxCm: 58, gold: 6, weight: 24 },
+      { ko: '에메랄드 연어', en: 'Emerald Salmon', minCm: 48, maxCm: 76, gold: 9, weight: 18 },
+      { ko: '안개 복어', en: 'Mist Pufferfish', minCm: 25, maxCm: 44, gold: 11, weight: 12 },
+      { ko: '심해 황금참치', en: 'Abyssal Golden Tuna', minCm: 110, maxCm: 175, gold: 20, weight: 9 },
+      { ko: '별빛 대왕고래', en: 'Starlight Whale', minCm: 320, maxCm: 540, gold: 38, weight: 5 },
+      { ko: '전설의 심연 용어', en: 'Legendary Abyssal Dragonfish', minCm: 190, maxCm: 290, gold: 65, weight: 2 },
     ];
 
-    // 18% chance to reel in a sunken treasure equipment item (Rare / Legendary / Mythic chance!)
-    if (Math.random() < 0.18) {
+    // Sunken treasure rate scaled down to 1/10 (1.8% on Good, 3.6% on Perfect)
+    const treasureChance = quality === 'perfect' ? 0.036 : 0.018;
+    if (Math.random() < treasureChance) {
       const stats = computeHeroTotalStats(this.save);
       const dropLv = Math.max(2, (this.save.level || 1) + 2);
-      const item = rollEquipmentDrop(dropLv, true, stats.magicFind + 15);
+      const item = rollEquipmentDrop(dropLv, true, stats.magicFind + (quality === 'perfect' ? 15 : 5));
       if (!this.save.inventory) this.save.inventory = [];
       if (this.save.inventory.length < 120) {
         this.save.inventory.push(item);
@@ -4412,21 +4430,22 @@ export class BrowserQuestEngine {
         item.rarity === 'mythic' ? '#f43f5e' : item.rarity === 'legendary' ? '#fb923c' : '#38bdf8',
         now,
       );
-      this.showToast(
-        this.lang === 'ko'
-          ? `🎣 바다에서 희귀 보물 [${item.nameKo}]을(를) 낚아 올렸습니다! (인벤토리 지급)`
-          : `🎣 Fished up sunken treasure [${item.nameEn}]! (Added to Inventory)`,
-      );
+      const labelKo = `🎣 보물 인양 성공! [${item.nameKo}] (인벤토리 지급)`;
+      const labelEn = `🎣 Sunken Treasure [${item.nameEn}]! (Added to Inventory)`;
+      this.showToast(this.lang === 'ko' ? labelKo : labelEn);
       this.persistSave(true);
       this.emitHud();
-      return;
+      return { quality, labelKo, labelEn };
     }
 
-    // Weighted fish roll
-    const totalW = FISH_TABLE.reduce((s, f) => s + f.weight, 0);
+    // Weighted fish roll (Perfect slightly favors rarer fish)
+    const effectiveTable = quality === 'perfect'
+      ? FISH_TABLE.map((f, idx) => ({ ...f, weight: idx >= 3 ? f.weight * 1.6 : f.weight }))
+      : FISH_TABLE;
+    const totalW = effectiveTable.reduce((s, f) => s + f.weight, 0);
     let r = Math.random() * totalW;
-    let caught = FISH_TABLE[0];
-    for (const f of FISH_TABLE) {
+    let caught = effectiveTable[0];
+    for (const f of effectiveTable) {
       r -= f.weight;
       if (r <= 0) {
         caught = f;
@@ -4434,23 +4453,31 @@ export class BrowserQuestEngine {
       }
     }
     const sizeCm = Math.round(caught.minCm + Math.random() * (caught.maxCm - caught.minCm));
-    const goldGain = Math.round(caught.gold * (0.9 + Math.random() * 0.3));
+    const perfMult = quality === 'perfect' ? 1.2 : 1.0;
+    const goldGain = Math.max(1, Math.round(caught.gold * perfMult * (0.9 + Math.random() * 0.25)));
     this.save.gold = (this.save.gold || 0) + goldGain;
     this.audio.play('loot');
     this.pushFloatingText(
       this.player.x + 8,
       this.player.y - 18,
-      this.lang === 'ko' ? `🎣 ${caught.ko} ${sizeCm}cm +${goldGain}G` : `🎣 ${caught.en} ${sizeCm}cm +${goldGain}G`,
-      caught.gold >= 195 ? '#facc15' : '#7dd3fc',
+      this.lang === 'ko'
+        ? `${quality === 'perfect' ? '★퍼펙트! ' : '🎣 '}${caught.ko} ${sizeCm}cm +${goldGain}G`
+        : `${quality === 'perfect' ? '★PERFECT! ' : '🎣 '}${caught.en} ${sizeCm}cm +${goldGain}G`,
+      quality === 'perfect' || caught.gold >= 20 ? '#facc15' : '#7dd3fc',
       now,
     );
-    this.showToast(
-      this.lang === 'ko'
-        ? `🎣 [${caught.ko}] (${sizeCm}cm) 낚시 성공! (+${goldGain}G)`
-        : `🎣 Caught [${caught.en}] (${sizeCm}cm)! (+${goldGain}G)`,
-    );
+    const labelKo =
+      quality === 'perfect'
+        ? `★ PERFECT! [${caught.ko}] (${sizeCm}cm) 낚시 성공! (+${goldGain}G)`
+        : `🎣 [${caught.ko}] (${sizeCm}cm) 낚시 성공! (+${goldGain}G)`;
+    const labelEn =
+      quality === 'perfect'
+        ? `★ PERFECT! Caught [${caught.en}] (${sizeCm}cm)! (+${goldGain}G)`
+        : `🎣 Caught [${caught.en}] (${sizeCm}cm)! (+${goldGain}G)`;
+    this.showToast(this.lang === 'ko' ? labelKo : labelEn);
     this.persistSave(true);
     this.emitHud();
+    return { quality, labelKo, labelEn };
   }
 
   public requestEnterSiegeCastle(): boolean {
@@ -4488,6 +4515,16 @@ export class BrowserQuestEngine {
       this.lang === 'ko'
         ? `공성전 승리! 성이 파란 깃발(유저 소유)로 전환되었으며 20분 전투 버프와 전리품을 획득했습니다!`
         : `Siege Victory! Blue Flag raised (Player Owned) — 20m Combat Buff & loot granted!`,
+    );
+    this.emitHud();
+  }
+
+  public recordSiegeDefeat(): void {
+    markSiegeDefendedByAi();
+    this.showToast(
+      this.lang === 'ko'
+        ? '공성전 패배! 성채가 빨간 깃발(AI 소유)로 유지됩니다.'
+        : 'Siege Defeat! Red Flag remains (AI Owned).',
     );
     this.emitHud();
   }
@@ -9777,37 +9814,42 @@ export class BrowserQuestEngine {
           },
         });
 
-        // 2) Tall Castle Flag & Status Banner above the fortress roof
+        // 2) Compact Castle Flag & Status Banner above the fortress roof
         drawQueue.push({
           sortY: (sc.y + sc.h + 1) * TILE_SIZE,
           draw: () => {
             const sched = getWorldSiegeSchedule(now);
             const fx = (sc.flagX + 0.5) * tilePx;
             const fy = (sc.flagY + 0.5) * tilePx;
-            const wave = Math.sin(now / 180) * 4;
+            const flagScale = Math.min(1, Math.max(0.45, this.zoom / 2.2));
+            const wave = Math.sin(now / 180) * 2.2 * flagScale;
             const isUserOwned = sched.owner === 'user';
             const flagFill = isUserOwned ? '#2563eb' : '#dc2626';
             const flagTrim = isUserOwned ? '#93c5fd' : '#fca5a5';
+            const poleTop = fy - 14 * flagScale;
+            const poleBot = fy + 9 * flagScale;
+            const flagW = 20 * flagScale;
+            const flagH = 12 * flagScale;
             ctx.save();
-            // Tall Castle Flagpole
+            // Compact Castle Flagpole
             ctx.strokeStyle = '#1c1917';
-            ctx.lineWidth = 4;
+            ctx.lineWidth = Math.max(1.6, 2.4 * flagScale);
             ctx.beginPath();
-            ctx.moveTo(fx, fy + 26);
-            ctx.lineTo(fx, fy - 24);
+            ctx.moveTo(fx, poleBot);
+            ctx.lineTo(fx, poleTop);
             ctx.stroke();
-            // Large Royal Banner Flag
+            // Compact Royal Banner Flag
             ctx.fillStyle = flagFill;
             ctx.beginPath();
-            ctx.moveTo(fx + 2, fy - 22);
-            ctx.lineTo(fx + 40, fy - 16 + wave);
-            ctx.lineTo(fx + 33, fy - 7 + wave * 0.7);
-            ctx.lineTo(fx + 40, fy + 2 + wave);
-            ctx.lineTo(fx + 2, fy + 4);
+            ctx.moveTo(fx + 1, poleTop + 1);
+            ctx.lineTo(fx + flagW, poleTop + 3.5 * flagScale + wave);
+            ctx.lineTo(fx + flagW * 0.82, poleTop + flagH * 0.55 + wave * 0.7);
+            ctx.lineTo(fx + flagW, poleTop + flagH + wave);
+            ctx.lineTo(fx + 1, poleTop + flagH + 1);
             ctx.closePath();
             ctx.fill();
             ctx.strokeStyle = flagTrim;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = Math.max(1, 1.4 * flagScale);
             ctx.stroke();
             // Name & Countdown Banner
             const title = this.lang === 'ko'
@@ -9823,7 +9865,7 @@ export class BrowserQuestEngine {
             ctx.font = `900 ${Math.max(11, Math.round(5.0 * this.zoom))}px ui-monospace, monospace`;
             const bw = Math.max(ctx.measureText(title).width, ctx.measureText(timerText).width) + 24;
             const bx = fx - bw / 2;
-            const by = fy - 62;
+            const by = poleTop - 40;
             ctx.fillStyle = 'rgba(221, 215, 194, 0.96)';
             ctx.fillRect(bx, by, bw, 34);
             ctx.strokeStyle = '#231e19';

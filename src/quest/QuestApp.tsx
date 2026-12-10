@@ -47,6 +47,7 @@ import { QuestSupplyShopModal } from './components/QuestSupplyShopModal';
 import { QuestSiegeOverlay } from './components/QuestSiegeOverlay';
 import { CharacterOthelloModal } from './components/CharacterOthelloModal';
 import { RedModalCloseButton } from './components/RedModalCloseButton';
+import { BoatFishingModal } from './components/BoatFishingModal';
 import {
   ScarecrowTutorialOverlay,
   isTutorialDone,
@@ -145,6 +146,13 @@ export const QuestApp: React.FC = () => {
   const [fieldShakeSeq, setFieldShakeSeq] = useState<number>(0);
   const [fieldShakeActive, setFieldShakeActive] = useState<boolean>(false);
   const [siegeOpen, setSiegeOpen] = useState<boolean>(false);
+  const [fishingGameOpen, setFishingGameOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (hud?.activeVehicle !== 'ship' || activeArenaReq || siegeOpen) {
+      setFishingGameOpen(false);
+    }
+  }, [hud?.activeVehicle, activeArenaReq, siegeOpen]);
   const [othelloOpen, setOthelloOpen] = useState<boolean>(false);
   const [ownedChestCount, setOwnedChestCount] = useState<number>(() => ensureStarterQuestChests().length);
   const fieldShakeTimerRef = useRef<number | null>(null);
@@ -1461,18 +1469,32 @@ export const QuestApp: React.FC = () => {
           {/* Episode Webtoon Story Intro Card removed for uninterrupted gameplay */}
 
           {/* Boat Fishing Button — activated whenever riding a Ship on the ocean! */}
-          {hud.worldMode === 'field' && hud.activeVehicle === 'ship' && !activeArenaReq && !siegeOpen && (
-            <div className="pointer-events-none fixed inset-x-0 bottom-[112px] z-30 flex justify-center px-3 sm:bottom-[120px]">
+          {hud.worldMode === 'field' && hud.activeVehicle === 'ship' && !activeArenaReq && !siegeOpen && !fishingGameOpen && (
+            <div className="pointer-events-none fixed inset-x-0 bottom-[154px] z-40 flex justify-center px-3 sm:bottom-[166px]">
               <button
                 type="button"
                 data-testid="quest-boat-fish-btn"
-                onClick={() => engineRef.current?.castBoatFishing()}
+                onClick={() => setFishingGameOpen(true)}
                 className="bq-parchment-sheet pointer-events-auto flex min-h-[48px] cursor-pointer items-center gap-2 rounded-sm px-5 py-2 font-mono text-sm font-black text-[#231f1a] shadow-2xl transition hover:brightness-95 active:scale-95"
               >
                 <span className="text-lg">🎣</span>
-                <span>{lang === 'ko' ? '낚시하기 (물고기 · 보물 인양)' : 'Go Fishing (Fish & Treasure)'}</span>
+                <span>{lang === 'ko' ? '낚시하기 (타이밍 캐치)' : 'Go Fishing (Timing Catch)'}</span>
               </button>
             </div>
+          )}
+
+          {hud.worldMode === 'field' && hud.activeVehicle === 'ship' && !activeArenaReq && !siegeOpen && fishingGameOpen && (
+            <BoatFishingModal
+              lang={lang}
+              onAttempt={(quality) =>
+                engineRef.current?.castBoatFishing(quality) ?? {
+                  quality: 'miss',
+                  labelKo: '낚시 실패',
+                  labelEn: 'Missed',
+                }
+              }
+              onClose={() => setFishingGameOpen(false)}
+            />
           )}
 
           {/* Subtle bottom cinema narration subtitle while no dialogue overlay is active */}
@@ -2363,7 +2385,11 @@ export const QuestApp: React.FC = () => {
             }
           }}
           onDefeat={(hpLost: number, progress) => {
+            const failedMode = activeArenaReq?.mode;
             setActiveArenaReq(null);
+            if (failedMode === 'siege') {
+              engineRef.current?.recordSiegeDefeat();
+            }
             engineRef.current?.failArenaBattle(hpLost, progress);
           }}
           onRetreat={(progress) => {

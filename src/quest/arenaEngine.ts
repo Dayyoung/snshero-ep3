@@ -14,7 +14,11 @@ import {
   rollRuneDrop,
 } from './rpgData';
 import type { ChoiceOption, QuestEquipItem, QuestLang, QuestRuneId, QuestSaveData } from './types';
-import { getWorldSiegeSchedule } from './worldSiege';
+import {
+  getWorldSiegeSchedule,
+  markSiegeCapturedByUser,
+  markSiegeDefendedByAi,
+} from './worldSiege';
 
 export type TowerSlotOutcomeId =
   | 'silia_wind'
@@ -2473,6 +2477,10 @@ export class QuestArenaEngine {
       }
 
       this.status = 'victory';
+      if (this.config.mode === 'siege') {
+        // Persist user capture immediately on boss kill so ownership never reverts on fast close/refresh
+        markSiegeCapturedByUser(getWorldSiegeSchedule(Date.now()).siegeId);
+      }
       this.audio.play('achievement');
       const payload: ArenaResultPayload = {
         mode: this.config.mode,
@@ -2881,6 +2889,9 @@ export class QuestArenaEngine {
       }
 
       this.status = 'defeat';
+      if (this.config.mode === 'siege') {
+        markSiegeDefendedByAi();
+      }
       this.shakeTime = 0;
       this.shakeDuration = 0;
       this.shakeIntensity = 0;

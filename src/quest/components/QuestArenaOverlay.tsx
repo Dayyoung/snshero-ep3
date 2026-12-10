@@ -555,7 +555,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             <button
               type="button"
               data-testid="arena-retreat-btn"
-              onClick={() => onRetreat(engineRef.current?.getProgressSnapshot())}
+              onClick={() => {
+                if (victorySummary) {
+                  engineRef.current?.confirmVictoryReturn();
+                  return;
+                }
+                onRetreat(engineRef.current?.getProgressSnapshot());
+              }}
               className={`${overlaySecondary} grid h-11 w-11 place-items-center px-0`}
               title={isKo ? '아레나 퇴각' : 'Retreat'}
               aria-label={isKo ? '아레나 퇴각' : 'Retreat'}
