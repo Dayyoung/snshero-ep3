@@ -1808,7 +1808,7 @@ export function getArenaThemeForEpisode(episode: number, fallbackZone?: string):
 }
 
 export interface ArenaBattleConfig {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege';
   episode: number;
   towerFloor: number;
   mobId?: string;
@@ -1959,6 +1959,51 @@ export function getInfiniteTowerConfig(floor: number, reincarnation = 0): ArenaB
     dropLevel: 40 + safeFloor * 2,
     goldMult: 2.5 + safeFloor * 0.45,
     theme: ZONE_ARENA_THEMES.boss,
+  };
+}
+
+export function getSiegeArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBattleConfig {
+  const safeLv = Math.max(1, Math.floor(playerLevel || 1));
+  const reinc = Math.max(0, Math.floor(reincarnation || 0));
+  const refEp = Math.max(1, Math.min(40, safeLv));
+  const base = getArenaConfigForEpisode(refEp, reinc);
+  const scale = 1 + Math.min(2.5, (safeLv - 1) * 0.08);
+  return {
+    ...base,
+    mode: 'siege',
+    episode: refEp,
+    towerFloor: 0,
+    titleKo: '⚔️ 중앙 성채 공성전 · 성 탈환',
+    titleEn: '⚔️ Central Citadel Siege · Castle Recapture',
+    durationSec: 28,
+    mobHpBase: Math.round(Math.max(48, base.mobHpBase * 0.85 * scale)),
+    mobDmgBase: Math.round(Math.max(10, base.mobDmgBase * 0.78)),
+    mobSpeedBase: Math.min(162, 102 + safeLv * 1.4),
+    spawnIntervalSec: 0.34,
+    bossNameKo: '성채 총사령관 발리안',
+    bossNameEn: 'Citadel Warlord Balian',
+    bossTitleKo: 'WAVE 3 · 성채 최종 보스',
+    bossTitleEn: 'WAVE 3 · Citadel Boss',
+    bossQuoteKo: '성채 뜰을 넘으려 하느냐! 전 공병대, 침입자들을 짓밟아라!',
+    bossQuoteEn: 'You dare storm the Citadel Courtyard? All sappers, crush the invaders!',
+    bossDefeatQuoteKo: '성채가… 함락되었다! 이제 이 성의 주인은 너희다!',
+    bossDefeatQuoteEn: 'The Citadel… has fallen! This fortress belongs to you now!',
+    bossCutoutUrl: PORTRAITS.abyssLucian,
+    bossSpriteId: 'deathknight',
+    bossHp: Math.round(Math.max(420, base.bossHp * 1.35)),
+    bossDmg: Math.round(Math.max(18, base.bossDmg * 0.9)),
+    dropLevel: Math.max(4, safeLv + 3 + reinc * 30),
+    goldMult: 3.0 + reinc * 1.5,
+    theme: {
+      floorDark: '#1b1a23',
+      floorLight: '#2a2836',
+      accent: '#f59e0b',
+      trim: '#b45309',
+      fog: 'rgba(245, 158, 11, 0.10)',
+      nameKo: '중앙 성채 뜰',
+      nameEn: 'Citadel Courtyard',
+    },
+    mobPool: ['skeleton', 'skeleton2', 'goblin', 'ogre', 'spectre', 'deathknight'],
   };
 }
 

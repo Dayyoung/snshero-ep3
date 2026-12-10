@@ -428,6 +428,8 @@ export class BrowserQuestEngine {
   private pendingSiegeLaunch = false;
   private pendingHubFacilityWalkId: ElwinFacilityId | null = null;
   private pendingSiegeWalk = false;
+  private siegeCastleImg: HTMLImageElement | null = null;
+  private siegeCastleImgLoaded = false;
   private lastBoatFishAt = 0;
 
   constructor(
@@ -9093,9 +9095,27 @@ export class BrowserQuestEngine {
     };
 
     // Pass 1: Base ground tiles, palace cells, and animated water foam
+    const siegeBox = world.siegeCastle;
     for (let gy = minY; gy <= maxY; gy++) {
       for (let gx = minX; gx <= maxX; gx++) {
         const cellIdx = gy * this.width + gx;
+        if (
+          siegeBox &&
+          gx >= siegeBox.x &&
+          gx < siegeBox.x + siegeBox.w &&
+          gy >= siegeBox.y &&
+          gy < siegeBox.y + siegeBox.h
+        ) {
+          // Render clean stone courtyard paving beneath the exterior Castle image instead of tile walls
+          const px = gx * tilePx;
+          const py = gy * tilePx;
+          ctx.fillStyle = (gx + gy) % 2 === 0 ? '#5b564e' : '#524d46';
+          ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+          ctx.strokeStyle = 'rgba(28, 25, 23, 0.25)';
+          ctx.lineWidth = Math.max(0.5, this.zoom * 0.4);
+          ctx.strokeRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+          continue;
+        }
         const palaceKind = world.palaceCells?.[String(cellIdx)];
         if (palaceKind && world.palaceCells) {
           this.drawPalaceOrCastleTile(ctx, palaceKind, gx, gy, tilePx, sceneTime, world.palaceCells);
@@ -9706,12 +9726,58 @@ export class BrowserQuestEngine {
       });
     }
 
-    // Central Siege Castle Flag (Red = AI Owned, Blue = User Owned) + Countdown Timer
+    // Central Siege Castle Exterior Building Sprite + Ownership Flag (Red = AI, Blue = User) + Countdown Timer
     if (world.siegeCastle) {
       const sc = world.siegeCastle;
+      if (!this.siegeCastleImg && typeof Image !== 'undefined') {
+        const img = new Image();
+        img.onload = () => {
+          this.siegeCastleImgLoaded = true;
+        };
+        img.src = '/quest-assets/buildings/siege_castle.webp';
+        this.siegeCastleImg = img;
+      }
       if (sc.x + sc.w + 4 >= minX && sc.x - 4 <= maxX && sc.y + sc.h + 4 >= minY && sc.y - 4 <= maxY) {
+        // 1) Exterior Castle Building Illustration
         drawQueue.push({
-          sortY: (sc.flagY + 4) * TILE_SIZE,
+          sortY: (sc.y + sc.h - 0.2) * TILE_SIZE,
+          draw: () => {
+            const leftPx = sc.x * tilePx;
+            const topPx = sc.y * tilePx;
+            const boxW = sc.w * tilePx;
+            const boxH = sc.h * tilePx;
+            const drawW = boxW * 1.14;
+            const drawH =
+              this.siegeCastleImg && this.siegeCastleImg.naturalWidth > 0
+                ? drawW * (this.siegeCastleImg.naturalHeight / this.siegeCastleImg.naturalWidth)
+                : boxH * 1.18;
+            const drawX = leftPx + (boxW - drawW) / 2;
+            const drawY = topPx + boxH - drawH + tilePx * 0.45;
+            ctx.save();
+            // Soft grounded shadow under the fortress exterior
+            ctx.fillStyle = 'rgba(10, 8, 12, 0.36)';
+            ctx.beginPath();
+            ctx.ellipse(
+              leftPx + boxW / 2,
+              topPx + boxH - tilePx * 0.2,
+              boxW * 0.56,
+              tilePx * 1.2,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill();
+            if (this.siegeCastleImg && this.siegeCastleImgLoaded) {
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(this.siegeCastleImg, drawX, drawY, drawW, drawH);
+            }
+            ctx.restore();
+          },
+        });
+
+        // 2) Tall Castle Flag & Status Banner above the fortress roof
+        drawQueue.push({
+          sortY: (sc.y + sc.h + 1) * TILE_SIZE,
           draw: () => {
             const sched = getWorldSiegeSchedule(now);
             const fx = (sc.flagX + 0.5) * tilePx;

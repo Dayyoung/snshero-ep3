@@ -504,10 +504,13 @@ export const QuestApp: React.FC = () => {
     [lang],
   );
 
-  // Watch pending Siege Castle entry trigger from engine
+  // Watch pending Siege Castle entry trigger from engine -> Launch full-screen Tower-style Siege Arena!
   useEffect(() => {
     if (engineRef.current?.consumePendingSiegeLaunch()) {
-      setSiegeOpen(true);
+      setActiveArenaReq({
+        mode: 'siege',
+        episode: hud?.currentStage || 1,
+      });
     }
   }, [hud]);
 
@@ -2589,6 +2592,7 @@ export const QuestApp: React.FC = () => {
           lang={lang}
           autoPlay={autoPlay}
           activeCompanionIds={hud?.activeCompanions}
+          onlinePeers={hud?.onlinePeers}
           inventoryOpen={activeModal === 'inventory'}
           onOpenInventory={() => setActiveModal('inventory')}
           onToggleAutoPlay={toggleAutoPlay}
@@ -2599,7 +2603,11 @@ export const QuestApp: React.FC = () => {
           }}
           onVictory={(payload: ArenaResultPayload) => {
             setActiveArenaReq(null);
-            engineRef.current?.completeArenaBattle(payload);
+            if (payload.mode === 'siege') {
+              engineRef.current?.completeSiegeVictory(payload.itemsEarned, payload.goldEarned);
+            } else {
+              engineRef.current?.completeArenaBattle(payload);
+            }
           }}
           onDefeat={(hpLost: number, progress) => {
             setActiveArenaReq(null);

@@ -15,6 +15,7 @@ import {
   getArenaConfigForEpisode,
   getFieldSkirmishArenaConfig,
   getInfiniteTowerConfig,
+  getSiegeArenaConfig,
 } from '../rpgData';
 import type { ArenaLaunchRequest, ChoiceOption, QuestLang, QuestSaveData } from '../types';
 import { FloatingJoystick } from './FloatingJoystick';
@@ -37,6 +38,7 @@ interface QuestArenaOverlayProps {
   lang: QuestLang;
   autoPlay: boolean;
   activeCompanionIds?: string[];
+  onlinePeers?: Array<{ id: string; name: string }>;
   inventoryOpen?: boolean;
   onOpenInventory?: () => void;
   onToggleAutoPlay: () => void;
@@ -86,6 +88,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   lang,
   autoPlay,
   activeCompanionIds,
+  onlinePeers,
   inventoryOpen = false,
   onOpenInventory,
   onToggleAutoPlay,
@@ -99,6 +102,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const engineRef = useRef<QuestArenaEngine | null>(null);
 
   const config = useMemo(() => {
+    if (request.mode === 'siege') {
+      return getSiegeArenaConfig(save.level || 1, save.reincarnation || 0);
+    }
     if (request.mode === 'infinite_tower') {
       return getInfiniteTowerConfig(request.towerFloor || 1, save.reincarnation || 0);
     }
@@ -156,6 +162,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       lang,
       autoPlay,
       activeCompanionIds,
+      onlinePeers,
       onHudUpdate: (s) => setArenaHud(s),
       onVictory,
       onDefeat,
@@ -470,17 +477,34 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           {/* Center Countdown / Boss Alert / Cleared Status */}
           <div
             data-testid="arena-center-status"
+            data-arena-mode={request.mode}
             className="border border-amber-300/65 bg-[#14100d]/95 px-3.5 py-1.5 text-center shadow-xl"
           >
             {arenaHud?.status === 'victory' ? (
               <div className="flex items-center gap-1.5 text-xs font-black text-emerald-300">
                 <Sparkles className="h-4 w-4 text-emerald-300" />
-                <span>{isKo ? '타워 클리어!' : 'TOWER CLEARED!'}</span>
+                <span>
+                  {request.mode === 'siege'
+                    ? isKo
+                      ? '성 탈환 성공!'
+                      : 'CASTLE RECAPTURED!'
+                    : isKo
+                      ? '타워 클리어!'
+                      : 'TOWER CLEARED!'}
+                </span>
               </div>
             ) : arenaHud?.bossActive ? (
               <div className="flex items-center gap-1.5 text-xs font-black text-rose-300">
                 <Skull className="h-4 w-4 text-rose-400" />
-                <span>{isKo ? '보스 출현!' : 'BOSS ENGAGED!'}</span>
+                <span>
+                  {request.mode === 'siege'
+                    ? isKo
+                      ? 'WAVE 3/3 · 성주 보스 출현!'
+                      : 'WAVE 3/3 · CITADEL BOSS!'
+                    : isKo
+                      ? '보스 출현!'
+                      : 'BOSS ENGAGED!'}
+                </span>
               </div>
             ) : (arenaHud?.timeRemainingSec ?? config.durationSec) <= 0 ? (
               <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
@@ -491,8 +515,11 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               <div className="flex items-center gap-1.5 text-xs font-black text-amber-200 tabular-nums">
                 <Clock className="h-3.5 w-3.5 text-amber-300" />
                 <span>
-                  {isKo ? '보스 등장까지 ' : 'Boss in '}
-                  {arenaHud?.timeRemainingSec ?? config.durationSec}s
+                  {request.mode === 'siege'
+                    ? isKo
+                      ? `공성전 WAVE ${arenaHud?.siegeWave || 1}/3 · 보스까지 ${arenaHud?.timeRemainingSec ?? config.durationSec}s`
+                      : `SIEGE WAVE ${arenaHud?.siegeWave || 1}/3 · Boss in ${arenaHud?.timeRemainingSec ?? config.durationSec}s`
+                    : `${isKo ? '보스 등장까지 ' : 'Boss in '}${arenaHud?.timeRemainingSec ?? config.durationSec}s`}
                 </span>
               </div>
             )}

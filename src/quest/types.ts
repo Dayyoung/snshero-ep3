@@ -127,7 +127,7 @@ export interface WorldAmbientNpcDef {
 }
 
 export interface ArenaLaunchRequest {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege';
   episode: number;
   towerFloor?: number;
   regionId?: number;

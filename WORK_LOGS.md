@@ -4607,3 +4607,15 @@
 - **검증 결과**:
   - `npm run build` 성공 (`30.76s`, 경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 `/test event2` 입력 즉시 `quest-siege-overlay` 및 `siege-battle-canvas` 활성화, 에러 0건, `overflowX: false`)
+
+### 2026-12-10 (KST) — 공성전 타워모드(3웨이브·AI/실시간 합류) 전면 재구성 및 지도 위 실제 캐슬 외부 건물 이미지 적용
+- **신규 에셋**:
+  - `public/quest-assets/buildings/siege_castle.webp` (`465×512`, 83KB 투명 WebP — AI 생성 판타지 중세 성채 외부 건물 일러스트, 크로마키 녹색 배경 제거)
+- **코드 변경**:
+  - `src/quest/types.ts` & `src/quest/rpgData.ts`: `ArenaLaunchRequest`/`ArenaBattleConfig`에 `'siege'` 모드 추가, 성채 뜰 테마 및 3웨이브 공성전 설정(`getSiegeArenaConfig`) 구현
+  - `src/quest/arenaEngine.ts` & `src/quest/components/QuestArenaOverlay.tsx`: 타워 엔진에 `mode: 'siege'` 통합 — 사방에서 쏟아지는 AI 공병대 + 카단·핵심 AI 동료 3인(그림리·셀리아·이그니스)·실시간 접속 플레이어(`onlinePeers` 최대 4명, 미접속 시 공성 결사대 AI 2인) 합류 + `WAVE 1/3 → WAVE 2/3 → WAVE 3/3 (성채 총사령관 발리안 보스)` 진행 구현
+  - `src/quest/QuestApp.tsx`: 고장난 구 `QuestSiegeOverlay` 대신 타워모드 풀스크린 공성전(`mode: 'siege'`) 실행 및 승리 시 `completeSiegeVictory` 성 탈환 연동
+  - `src/quest/engine.ts`: 지도 위 `world.siegeCastle` 영역의 기존 타일 성벽 대신 석조 광장 바닥 + 생성된 `siege_castle.webp` 외부 건물 스프라이트 렌더링 및 소유권 깃발(빨강/파랑)·카운트다운 배너 유지
+- **검증 결과**:
+  - `npm run build` 성공 (`29.10s`, 경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 `/test event2` 시 `data-arena-mode="siege"`, `WAVE 1/3` 표시, `siege_castle.webp` HTTP 200 로드, 에러 0건, `overflowX: false`)

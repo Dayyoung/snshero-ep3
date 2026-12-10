@@ -110,7 +110,7 @@ interface ArenaDrop {
 }
 
 interface ArenaCompanion {
-  id: 'celia' | 'ignis' | 'grimli';
+  id: string;
   spriteId: string;
   nameKo: string;
   nameEn: string;
@@ -180,6 +180,7 @@ export interface ArenaHudState {
   animState: 'idle' | 'walk' | 'atk';
   playerSpriteId: string;
   slotAtkBuffSec: number;
+  siegeWave?: 1 | 2 | 3;
   companions: Array<{ id: string; nameKo: string; nameEn: string; color: string }>;
 }
 
@@ -191,7 +192,7 @@ export interface ArenaProgressSnapshot {
 }
 
 export interface ArenaResultPayload {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege';
   episode: number;
   towerFloor?: number;
   mobId?: string;
@@ -379,6 +380,7 @@ export class QuestArenaEngine {
   private spawnTimer = 0;
   private surgeTimer = 11.5;
   private bossSpawned = false;
+  private siegeWave: 1 | 2 | 3 = 1;
   private bossAliveSec = 0;
   private arenaRunLevel = 1;
   private pendingLevelUpPicks = 0;
@@ -416,6 +418,7 @@ export class QuestArenaEngine {
     lang: QuestLang;
     autoPlay: boolean;
     activeCompanionIds?: string[];
+    onlinePeers?: Array<{ id: string; name: string }>;
     onHudUpdate: (state: ArenaHudState) => void;
     onVictory: (payload: ArenaResultPayload) => void;
     onDefeat: (hpLost: number, progress?: ArenaProgressSnapshot) => void;
@@ -462,7 +465,7 @@ export class QuestArenaEngine {
     this.mp = stats.maxMp;
     this.timeRemainingSec = this.config.durationSec;
 
-    this.initCompanions(params.activeCompanionIds);
+    this.initCompanions(params.activeCompanionIds, params.onlinePeers);
 
     // Seed an immediate 360-degree opening pack of monsters on frame 1 (like /tower)
     const initialCount = 14;
@@ -473,7 +476,7 @@ export class QuestArenaEngine {
     }
   }
 
-  private initCompanions(explicitIds?: string[]): void {
+  private initCompanions(explicitIds?: string[], onlinePeers?: Array<{ id: string; name: string }>): void {
     const selectedHero = this.saveSnapshot.selectedHero || 'kadan';
     const highestStage = Math.max(
       this.config.episode || 1,
@@ -495,7 +498,12 @@ export class QuestArenaEngine {
     ];
 
     const chosen = new Set<'celia' | 'ignis' | 'grimli'>();
-    if (explicitIds && explicitIds.length > 0) {
+    if (this.config.mode === 'siege') {
+      // In Siege mode, all core AI heroes rally alongside Kadan!
+      for (const c of catalog) {
+        if (c.id !== selectedHero) chosen.add(c.id);
+      }
+    } else if (explicitIds && explicitIds.length > 0) {
       for (const raw of explicitIds) {
         if (raw === 'celia' || raw === 'ignis' || raw === 'grimli') {
           if (raw !== selectedHero) chosen.add(raw);
@@ -509,11 +517,9 @@ export class QuestArenaEngine {
           chosen.add(c.id);
         }
       }
-      // On very early stages before EP4, bring Grimli/Celia preview squad if already unlocked in save or keep progression faithful;
-      // If user explicitly switched hero or has companions in field, they appear automatically.
     }
 
-    this.companions = catalog
+    const list: ArenaCompanion[] = catalog
       .filter((c) => chosen.has(c.id))
       .map((c, idx) => ({
         id: c.id,
@@ -529,12 +535,64 @@ export class QuestArenaEngine {
         cdTimer: 0.4 + idx * 0.45,
         followAngle: c.angle,
       }));
+
+    // In Siege mode, also rally live online players (up to 4) or AI Siege Vanguard allies!
+    if (this.config.mode === 'siege') {
+      const peers = (onlinePeers || []).slice(0, 4);
+      const peerAngles = [-Math.PI * 0.25, Math.PI * 0.5, -Math.PI * 0.5, Math.PI];
+      const peerSprites = ['goldenarmor', 'platearmor', 'redarmor', 'mailarmor'];
+      if (peers.length > 0) {
+        peers.forEach((peer, idx) => {
+          const ang = peerAngles[idx % peerAngles.length];
+          list.push({
+            id: `peer:${peer.id}`,
+            spriteId: peerSprites[idx % peerSprites.length],
+            nameKo: `🟢 ${peer.name}`,
+            nameEn: `🟢 ${peer.name}`,
+            color: '#38bdf8',
+            x: Math.cos(ang) * 92,
+            y: Math.sin(ang) * 92,
+            facingLeft: false,
+            isMoving: false,
+            atkUntil: 0,
+            cdTimer: 0.35 + idx * 0.3,
+            followAngle: ang,
+          });
+        });
+      } else {
+        const aiAllies = [
+          { id: 'siege_ally_1', spriteId: 'goldenarmor', nameKo: '엘윈 결사대', nameEn: 'Elwin Vanguard', angle: -Math.PI * 0.28 },
+          { id: 'siege_ally_2', spriteId: 'platearmor', nameKo: '성진 기사단', nameEn: 'Starlight Knight', angle: Math.PI * 0.48 },
+        ];
+        aiAllies.forEach((ally, idx) => {
+          list.push({
+            id: ally.id,
+            spriteId: ally.spriteId,
+            nameKo: ally.nameKo,
+            nameEn: ally.nameEn,
+            color: '#60a5fa',
+            x: Math.cos(ally.angle) * 88,
+            y: Math.sin(ally.angle) * 88,
+            facingLeft: false,
+            isMoving: false,
+            atkUntil: 0,
+            cdTimer: 0.4 + idx * 0.35,
+            followAngle: ally.angle,
+          });
+        });
+      }
+    }
+
+    this.companions = list;
   }
 
   private getPlayerSpriteId(): string {
     const heroId = this.saveSnapshot.selectedHero || 'kadan';
     if (heroId === 'kadan' && getEquippedKadanSkin() === 'alexander') {
       return 'aleksandar';
+    }
+    if (this.config.mode === 'siege') {
+      return this.saveSnapshot.armor || 'goldenarmor';
     }
     const activeEp =
       this.config.mode === 'infinite_tower'
@@ -1050,6 +1108,7 @@ export class QuestArenaEngine {
       animState: this.getPlayerAnimState(Date.now()),
       playerSpriteId: this.getPlayerSpriteId(),
       slotAtkBuffSec: Math.max(0, Math.ceil(this.slotAtkBuffTimer)),
+      siegeWave: this.config.mode === 'siege' ? this.siegeWave : undefined,
       companions: this.companions.map((c) => ({
         id: c.id,
         nameKo: c.nameKo,
@@ -1597,6 +1656,22 @@ export class QuestArenaEngine {
     if (!this.bossSpawned) {
       this.timeRemainingSec = Math.max(0, this.timeRemainingSec - dt);
       const progress = Math.min(1, this.elapsedSec / Math.max(10, this.config.durationSec));
+      // Siege Mode 3-Wave progression: Wave 1 (0..50%) -> Wave 2 (50..100%) -> Wave 3 (Boss!)
+      if (this.config.mode === 'siege' && this.siegeWave === 1 && progress >= 0.5) {
+        this.siegeWave = 2;
+        this.floatingNums.push({
+          x: this.playerX,
+          y: this.playerY - 72,
+          text: this.lang === 'ko' ? '⚔️ WAVE 2 · 내성 공병대 총공격!' : '⚔️ WAVE 2 · INNER SAPPER SURGE!',
+          color: '#fbbf24',
+          life: 2.0,
+          isCrit: true,
+        });
+        for (let i = 0; i < 12; i++) {
+          const ang = (i * Math.PI * 2) / 12;
+          this.spawnWaveMob(310, ang);
+        }
+      }
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
         const batch = 3 + Math.floor(progress * 4);
@@ -1627,6 +1702,17 @@ export class QuestArenaEngine {
       }
 
       if (this.timeRemainingSec <= 0) {
+        if (this.config.mode === 'siege') {
+          this.siegeWave = 3;
+          this.floatingNums.push({
+            x: this.playerX,
+            y: this.playerY - 72,
+            text: this.lang === 'ko' ? '👑 WAVE 3 · 성채 총사령관 출현!' : '👑 WAVE 3 · CITADEL WARLORD!',
+            color: '#f43f5e',
+            life: 2.2,
+            isCrit: true,
+          });
+        }
         this.spawnBoss();
       }
     } else {
