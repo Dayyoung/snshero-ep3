@@ -26,8 +26,8 @@ export const RedModalCloseButton: React.FC<RedModalCloseButtonProps> = ({
     onClick={onClick}
     aria-label={ariaLabel}
     title={title}
-    className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700 ${className}`}
+    className={`bq-close-btn flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center ${className}`}
   >
-    <X className="h-5 w-5 stroke-[2.75]" />
+    <X className="h-5 w-5 stroke-[3]" />
   </button>
 );

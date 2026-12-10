@@ -414,6 +414,56 @@ export interface WebtoonSheetMeta {
   aiForged?: boolean;
 }
 
+export interface WorldSiegeCastleDef {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  gateX: number;
+  gateY: number;
+  flagX: number;
+  flagY: number;
+  nameKo: string;
+  nameEn: string;
+}
+
+export interface WorldHubZoneSignDef {
+  id: 'basic' | 'combat' | 'entertainment';
+  x: number;
+  y: number;
+  labelKo: string;
+  labelEn: string;
+  subKo: string;
+  subEn: string;
+  color: string;
+}
+
+export interface WorldHubFacilityMapDef {
+  id: ElwinFacilityId;
+  zoneId: 'basic' | 'combat' | 'entertainment';
+  style: 'red' | 'blue_side' | 'blue_gable';
+  x: number;
+  y: number;
+  doorX: number;
+  doorY: number;
+  flagColor: string;
+  labelKo: string;
+  labelEn: string;
+}
+
+export interface WorldSiegeHudSummary {
+  siegeId: string;
+  active: boolean;
+  owner: 'ai' | 'user';
+  remainingSec: number;
+  nextStartSec: number;
+  castleGateX: number;
+  castleGateY: number;
+  castleFlagX: number;
+  castleFlagY: number;
+  nearCastle: boolean;
+}
+
 export interface OpenWorldMapData {
   width: number;
   height: number;
@@ -433,6 +483,11 @@ export interface OpenWorldMapData {
   roamingMobs?: RoamingMobDef[];
   landmarks?: WorldLandmarkDef[];
   props?: WorldPropDef[];
+  siegeCastle?: WorldSiegeCastleDef;
+  hubSpawn?: { x: number; y: number };
+  hubZoneSigns?: WorldHubZoneSignDef[];
+  hubFacilities?: WorldHubFacilityMapDef[];
+  riverBridges?: Array<{ x: number; y: number }>;
 }
 
 export interface SpriteAnimationMeta {
@@ -661,6 +716,7 @@ export interface QuestSaveData {
   passiveSkills?: Record<string, number>;
   highestInfiniteFloor?: number;
   droppedGoldPile?: { x: number; y: number; amount: number; regionId?: number } | null;
+  siegeBuffUntil?: number;
   updatedAt: number;
 }
 
@@ -854,6 +910,13 @@ export interface HudSnapshot {
   worldRaid: WorldRaidHudSummary | null;
   nextWorldRaidSec: number;
   raidAutoRespawnMs?: number;
+  // 30-min World Siege Event & 3-Zone Base Village
+  worldSiege?: WorldSiegeHudSummary | null;
+  siegeBuffRemainingSec?: number;
+  inBaseVillage?: boolean;
+  hubFacilities?: WorldHubFacilityMapDef[];
+  hubZoneSigns?: WorldHubZoneSignDef[];
+  riverBridges?: Array<{ x: number; y: number }>;
 }
 
 export interface OnlinePeerSummary {
@@ -881,6 +944,10 @@ export interface ActivePkDuel {
   opponentName: string;
   opponentHp: number;
   opponentMaxHp: number;
+  myScore: number;
+  opponentScore: number;
+  originX: number;
+  originY: number;
   startedAt: number;
   expiresAt: number;
 }

@@ -22,6 +22,7 @@ import {
   getStoryStage,
 } from '../storyCampaign';
 import { getStorybookEntries } from '../storyNarrative';
+import { formatSiegeCountdown } from '../worldSiege';
 import type { ChoicePrompt, HudSnapshot, QuestLang, StageClearBanner, StoryChronicleDef } from '../types';
 import {
   UNIFIED_OCEAN_COLOR,
@@ -667,6 +668,8 @@ interface CampaignMapModalProps {
   hud: HudSnapshot;
   onSelectStage: (episode: number) => void;
   onFastTravelRegion?: (regionId: number) => void;
+  onEnterSiegeCastle?: () => void;
+  onEnterBaseVillage?: () => void;
   onClose: () => void;
 }
 
@@ -676,6 +679,8 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
   hud,
   onSelectStage,
   onFastTravelRegion,
+  onEnterSiegeCastle,
+  onEnterBaseVillage,
   onClose,
 }) => {
   // -2: World Map (default), -1: Past Chronicles, -3: Storybook, 0: Unified All Quests (EP 0..40)
@@ -912,7 +917,15 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                       )}
                     </g>
 
-                    {/* 7 Geographical Continents & Archipelagos (Seamless Open World) */}
+                    {/* Unified WoW-Style Single Continent Landmass Silhouette */}
+                    <path
+                      d="M 24 14 Q 140 6 256 14 Q 272 52 268 100 Q 272 152 254 192 Q 140 198 26 192 Q 8 152 12 100 Q 8 52 24 14 Z"
+                      fill="#2d3b2d"
+                      stroke="#d6c79c"
+                      strokeWidth="2.2"
+                    />
+
+                    {/* 7 Seamless Continent Regions (Unified Landmass) */}
                     {hud.worldRegions.map((reg) => {
                       const isCurrent = reg.id === hud.currentRegionId;
                       const label = lang === 'ko' ? reg.nameKo : reg.nameEn;
@@ -940,17 +953,18 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             y={reg.y}
                             width={reg.w}
                             height={reg.h}
-                            rx={8}
+                            rx={6}
                             fill={reg.color}
-                            fillOpacity={isCurrent ? 0.42 : 0.28}
-                            stroke={isCurrent ? '#facc15' : '#e2e8f0'}
-                            strokeWidth={isCurrent ? 2.2 : 1.1}
+                            fillOpacity={isCurrent ? 0.42 : 0.24}
+                            stroke={isCurrent ? '#facc15' : 'rgba(255,255,255,0.28)'}
+                            strokeWidth={isCurrent ? 2 : 0.8}
+                            strokeDasharray={isCurrent ? undefined : '3 2'}
                           />
                           <text
                             x={reg.x + reg.w / 2}
                             y={reg.y + reg.h / 2 - 2}
                             textAnchor="middle"
-                            fontSize="5.4"
+                            fontSize="5.2"
                             fontWeight="900"
                             fill="#f8fafc"
                             stroke="#0f172a"
@@ -962,9 +976,9 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                           {epBadge && (
                             <text
                               x={reg.x + reg.w / 2}
-                              y={reg.y + reg.h / 2 + 5.5}
+                              y={reg.y + reg.h / 2 + 5.2}
                               textAnchor="middle"
-                              fontSize="4.2"
+                              fontSize="4.1"
                               fontWeight="800"
                               fill="#fde047"
                               stroke="#0f172a"
@@ -977,6 +991,172 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                         </g>
                       );
                     })}
+
+                    {/* Central Han-Style Great River flowing West <-> East + 4 Wooden Bridges */}
+                    <path
+                      d="M 4 100 Q 46 105 90 99 T 175 101 T 276 100"
+                      fill="none"
+                      stroke="#1d6fa5"
+                      strokeWidth="7.5"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 4 100 Q 46 105 90 99 T 175 101 T 276 100"
+                      fill="none"
+                      stroke="#7dd3fc"
+                      strokeWidth="1.4"
+                      strokeDasharray="6 6"
+                      opacity="0.7"
+                    />
+                    {(hud.riverBridges || [
+                      { x: 46, y: 102 },
+                      { x: 112, y: 99 },
+                      { x: 166, y: 101 },
+                      { x: 226, y: 100 },
+                    ]).map((br, idx) => (
+                      <rect
+                        key={`bridge-${idx}`}
+                        x={br.x - 2.5}
+                        y={br.y - 5.2}
+                        width={5}
+                        height={10.4}
+                        rx={1}
+                        fill="#b45309"
+                        stroke="#fef3c7"
+                        strokeWidth="0.7"
+                      />
+                    ))}
+
+                    {/* Bottom 3-Zone BrowserQuest Base Village Banner */}
+                    <g
+                      data-testid="quest-map-base-village"
+                      className={onEnterBaseVillage ? 'cursor-pointer' : ''}
+                      onClick={() => {
+                        if (onEnterBaseVillage) {
+                          onEnterBaseVillage();
+                          onClose();
+                        }
+                      }}
+                    >
+                      <rect
+                        x={34}
+                        y={160}
+                        width={212}
+                        height={31}
+                        rx={5}
+                        fill="#3f6212"
+                        fillOpacity={hud.inBaseVillage ? 0.65 : 0.45}
+                        stroke={hud.inBaseVillage ? '#facc15' : '#bef264'}
+                        strokeWidth={hud.inBaseVillage ? 2 : 1.2}
+                      />
+                      <text
+                        x={76}
+                        y={173}
+                        textAnchor="middle"
+                        fontSize="4.6"
+                        fontWeight="900"
+                        fill="#fde047"
+                        stroke="#0f172a"
+                        strokeWidth="0.5"
+                        paintOrder="stroke"
+                      >
+                        {lang === 'ko' ? '기본구역' : 'BASIC ZONE'}
+                      </text>
+                      <text
+                        x={144}
+                        y={173}
+                        textAnchor="middle"
+                        fontSize="4.6"
+                        fontWeight="900"
+                        fill="#fca5a5"
+                        stroke="#0f172a"
+                        strokeWidth="0.5"
+                        paintOrder="stroke"
+                      >
+                        {lang === 'ko' ? '전투구역' : 'COMBAT ZONE'}
+                      </text>
+                      <text
+                        x={208}
+                        y={173}
+                        textAnchor="middle"
+                        fontSize="4.6"
+                        fontWeight="900"
+                        fill="#7dd3fc"
+                        stroke="#0f172a"
+                        strokeWidth="0.5"
+                        paintOrder="stroke"
+                      >
+                        {lang === 'ko' ? '오락구역' : 'ARCADE ZONE'}
+                      </text>
+                      <text
+                        x={140}
+                        y={184}
+                        textAnchor="middle"
+                        fontSize="4.3"
+                        fontWeight="800"
+                        fill="#f8fafc"
+                        stroke="#0f172a"
+                        strokeWidth="0.45"
+                        paintOrder="stroke"
+                      >
+                        {lang === 'ko'
+                          ? '🏠 3구역 엘윈 기지마을 (클릭 이동)'
+                          : '🏠 3-Zone Elwin Base Village (Click to Travel)'}
+                      </text>
+                    </g>
+
+                    {/* Central Siege Castle Marker (Red = AI Owned / Blue = User Owned + Countdown) */}
+                    {hud.worldSiege && (
+                      <g
+                        data-testid="quest-map-siege-castle"
+                        className={onEnterSiegeCastle ? 'cursor-pointer' : ''}
+                        onClick={() => {
+                          if (onEnterSiegeCastle) {
+                            onEnterSiegeCastle();
+                            onClose();
+                          }
+                        }}
+                      >
+                        <rect
+                          x={124}
+                          y={70}
+                          width={28}
+                          height={21}
+                          rx={3}
+                          fill="#1c1917"
+                          fillOpacity="0.88"
+                          stroke={hud.worldSiege.owner === 'user' ? '#3b82f6' : '#ef4444'}
+                          strokeWidth="1.8"
+                        />
+                        <line x1={138} y1={79} x2={138} y2={67} stroke="#f8fafc" strokeWidth="1.2" />
+                        <polygon
+                          points="138,67 148,70 138,74"
+                          fill={hud.worldSiege.owner === 'user' ? '#2563eb' : '#dc2626'}
+                        />
+                        <text
+                          x={138}
+                          y={83}
+                          textAnchor="middle"
+                          fontSize="4.1"
+                          fontWeight="900"
+                          fill="#fef08a"
+                        >
+                          {lang === 'ko' ? '공성전 성채' : 'SIEGE'}
+                        </text>
+                        <text
+                          x={138}
+                          y={88.5}
+                          textAnchor="middle"
+                          fontSize="3.6"
+                          fontWeight="800"
+                          fill={hud.worldSiege.active ? '#fca5a5' : '#cbd5e1'}
+                        >
+                          {hud.worldSiege.active
+                            ? `LIVE ${formatSiegeCountdown(hud.worldSiege.remainingSec)}`
+                            : formatSiegeCountdown(hud.worldSiege.nextStartSec)}
+                        </text>
+                      </g>
+                    )}
 
                     {/* 39 Sequential Continent Gates / Bridges */}
                     {hud.worldGates.map((g) => (

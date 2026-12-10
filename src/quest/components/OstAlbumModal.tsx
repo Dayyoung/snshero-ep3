@@ -95,32 +95,32 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col border border-amber-400/65 bg-[#090d16] shadow-2xl">
+      <div className="bq-parchment-sheet relative flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-sm text-[#231f1a]">
+        <button
+          type="button"
+          data-testid="ost-close-btn"
+          onClick={onClose}
+          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
+        >
+          <X className="h-5 w-5 stroke-[3]" />
+        </button>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 bg-[#111622] px-4 py-3">
+        <div className="flex items-center justify-between border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
           <div className="flex items-center gap-2.5">
-            <Disc3 className={`h-6 w-6 text-amber-300 ${playingId ? 'animate-spin' : ''}`} />
+            <Disc3 className={`h-6 w-6 text-[#8c6b22] ${playingId ? 'animate-spin' : ''}`} />
             <div>
-              <h2 className="text-sm font-black text-amber-200">
+              <h2 className="bq-text-gold text-base font-extrabold">
                 {isKo
-                  ? 'SNSHero 공식 오리지널 사운드트랙 (10 Tracks · Instrumental)'
-                  : 'SNSHero Official Original Soundtrack (10 Instrumental Tracks)'}
+                  ? 'SNSHero 공식 오리지널 사운드트랙 (10 Tracks)'
+                  : 'SNSHero Official Original Soundtrack (10 Tracks)'}
               </h2>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[11px] font-bold text-[#524b3e]">
                 {isKo
-                  ? '가사 없는 게임 BGM + 메인/엔딩 MR · 사전 검토용 로컬 앨범 (유튜브 업로드 미실행)'
-                  : 'Instrumental Game BGM + Main/Ending MRs · Local Review Album'}
+                  ? '가사 없는 게임 BGM + 메인/엔딩 MR · 로컬 앨범'
+                  : 'Instrumental Game BGM + Main/Ending MRs'}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            data-testid="ost-close-btn"
-            onClick={onClose}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
-          >
-            <X className="h-5 w-5 stroke-[2.75]" />
-          </button>
         </div>
 
         {/* Review Notice + Active Bar */}

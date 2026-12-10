@@ -457,8 +457,27 @@ const PAYAPP_SHOPNAME = 'Applet Store';
 const PAYPAL_BUSINESS = 'dryudryu@gmail.com';
 
 const QUEST_PENDING_CHESTS_KEY = 'snshero_quest_pending_chests_v1';
+const QUEST_STARTER_CHESTS_GRANTED_KEY = 'snshero_quest_starter_chests_v1';
 
 export type PaidQuestChestTier = 'bronze' | 'silver' | 'gold';
+
+/** First-time players automatically receive 3 free Bronze Chests to experience chest opening immediately. */
+export function ensureStarterQuestChests(): PaidQuestChestTier[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    if (!localStorage.getItem(QUEST_STARTER_CHESTS_GRANTED_KEY)) {
+      localStorage.setItem(QUEST_STARTER_CHESTS_GRANTED_KEY, '1');
+      const cur = getPendingQuestChests();
+      const next: PaidQuestChestTier[] = [...cur, 'bronze', 'bronze', 'bronze'];
+      localStorage.setItem(QUEST_PENDING_CHESTS_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event('snshero_supply_updated'));
+      return next;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return getPendingQuestChests();
+}
 
 export function getPendingQuestChests(): PaidQuestChestTier[] {
   if (typeof window === 'undefined') return [];

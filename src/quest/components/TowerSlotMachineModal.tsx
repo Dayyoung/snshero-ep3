@@ -376,14 +376,10 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
         .tower-slot-shake { animation: towerSlotShake 0.38s ease-in-out; }
       `}</style>
 
-      {/* Ornate Royal 3-Reel Arcade Cabinet */}
+      {/* Unified Parchment Royal 3-Reel Arcade Cabinet */}
       <div
-        className={`relative w-full max-w-[404px] overflow-hidden rounded-[8px] border-[3px] p-3.5 shadow-[0_24px_75px_rgba(0,0,0,0.92)] ${
+        className={`bq-parchment-sheet relative w-full max-w-[404px] rounded-sm p-3.5 text-[#231f1a] ${
           cabinetShake ? 'tower-slot-shake' : ''
-        } ${
-          isWin
-            ? 'border-yellow-300 bg-gradient-to-b from-[#3b1c0c] via-[#1c1026] to-[#0f0818] shadow-[0_0_50px_rgba(250,204,21,0.45)]'
-            : 'border-amber-400/85 bg-gradient-to-b from-[#331d0f] via-[#181024] to-[#0d0815]'
         }`}
       >
         {/* Subtle royal hall background sheen */}

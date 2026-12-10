@@ -55,6 +55,12 @@ import {
   randomInt,
 } from './gameData';
 import { getQuestStrings } from './i18n';
+import {
+  SIEGE_BUFF_DURATION_MS,
+  formatSiegeCountdown,
+  getWorldSiegeSchedule,
+  markSiegeCapturedByUser,
+} from './worldSiege';
 import { findGridPath } from './pathfinding';
 import { computeArenaScore, recordEpisodeRankEntry } from './rankingStore';
 import {
@@ -276,6 +282,10 @@ export class BrowserQuestEngine {
     duelId: string;
     opponentPeerId: string;
     opponentName: string;
+    myScore: number;
+    opponentScore: number;
+    originX: number;
+    originY: number;
     startedAt: number;
     expiresAt: number;
   } | null = null;
@@ -412,6 +422,9 @@ export class BrowserQuestEngine {
   }> = [];
   private raidAutoRespawnAt = 0;
   private lastRaidPlayerAttackAt = 0;
+  private pendingSiegeLaunch = false;
+  private pendingHubFacilityWalkId: ElwinFacilityId | null = null;
+  private pendingSiegeWalk = false;
 
   constructor(
     assets: LoadedQuestAssets,
@@ -1544,11 +1557,9 @@ export class BrowserQuestEngine {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
-      this.coop.disconnect();
-      this.peers.clear();
+      // Keep coop WebSocket connected during Tower/Arena mode so incoming PK challenges still arrive!
       this.emitHud();
     } else {
-      this.coop.connect();
       if (this.started) {
         this.coop.joinStage(this.currentStageDef.episode);
         this.broadcastSelfState(true);
@@ -1721,14 +1732,17 @@ export class BrowserQuestEngine {
     this.updateCurrentRegion();
     this.centerCameraImmediate();
 
-    this.setAutoPlay(true);
-    this.followAllyId = target.id;
+    // Purely move to the selected realtime user without triggering AUTO or starting any episode!
+    this.setAutoPlay(false);
+    this.followAllyId = null;
+    this.activeChoice = null;
+    this.pendingArenaRequest = null;
     this.broadcastSelfState(true);
     this.audio.playPlink('gate_open', 0.55);
     this.showToast(
       this.lang === 'ko'
-        ? `${target.name}님 위치로 오픈월드 합류! 함께 탐험 시작!`
-        : `Joined ${target.name} in the seamless open world!`,
+        ? `${target.name}님 위치로 이동했습니다.`
+        : `Moved to ${target.name}'s location.`,
     );
     this.persistSave(true);
     this.emitHud();
@@ -1816,10 +1830,15 @@ export class BrowserQuestEngine {
       duelId: req.duelId,
       opponentPeerId: req.challengerPeerId,
       opponentName: req.challengerName,
+      myScore: 0,
+      opponentScore: 0,
+      originX: this.player.gridX,
+      originY: this.player.gridY,
       startedAt: now,
-      expiresAt: now + 90_000,
+      expiresAt: now + 600_000,
     };
-    this.setAutoPlay(true);
+    // Manual combat mode on PK duel acceptance (NEVER auto-switch to AUTO!)
+    this.setAutoPlay(false);
 
     const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
     this.coop.sendPkAccept(req.duelId, req.challengerPeerId, myDisplayName, this.player.x, this.player.y);
@@ -2566,7 +2585,15 @@ export class BrowserQuestEngine {
 
   private scoreEquipItem(item: QuestEquipItem): number {
     const rarityScore =
-      item.rarity === 'legendary' ? 400 : item.rarity === 'rare' ? 250 : item.rarity === 'magic' ? 120 : 40;
+      item.rarity === 'mythic'
+        ? 700
+        : item.rarity === 'legendary'
+          ? 400
+          : item.rarity === 'rare'
+            ? 250
+            : item.rarity === 'magic'
+              ? 120
+              : 40;
     const affixScore = item.affixes.reduce((s, a) => s + a.value * 4, 0);
     const runeScore = (item.socketedRunes?.length || 0) * 45;
     return rarityScore + item.level * 12 + item.enhanceLevel * 28 + item.baseStat.value * 3 + affixScore + runeScore;
@@ -3316,6 +3343,44 @@ export class BrowserQuestEngine {
       return;
     }
 
+    // 1d. 3-Zone Base Village Buildings (on bottom of unified continent)
+    const clickedHubFac = (this.assets.world.hubFacilities || []).find(
+      (f) =>
+        (worldX >= f.x - 1 && worldX <= f.x + 8 && worldY >= f.y - 1 && worldY <= f.y + 10) ||
+        manhattan(worldX, worldY, f.doorX, f.doorY) <= 2,
+    );
+    if (clickedHubFac) {
+      this.tapMarker = { x: clickedHubFac.doorX, y: clickedHubFac.doorY, expiresAt: now + 900 };
+      this.player.targetId = null;
+      if (manhattan(this.player.gridX, this.player.gridY, clickedHubFac.doorX, clickedHubFac.doorY) <= 4) {
+        this.openFacility(clickedHubFac.id);
+      } else {
+        this.pendingHubFacilityWalkId = clickedHubFac.id;
+        this.player.path = this.findLongPath(clickedHubFac.doorX, clickedHubFac.doorY);
+      }
+      return;
+    }
+
+    // 1e. Central Siege Castle Gate click -> walk or enter Siege Instance
+    const siegeCastle = this.assets.world.siegeCastle;
+    if (
+      siegeCastle &&
+      worldX >= siegeCastle.x - 1 &&
+      worldX <= siegeCastle.x + siegeCastle.w + 1 &&
+      worldY >= siegeCastle.y - 1 &&
+      worldY <= siegeCastle.y + siegeCastle.h + 2
+    ) {
+      this.tapMarker = { x: siegeCastle.gateX, y: siegeCastle.gateY, expiresAt: now + 900 };
+      this.player.targetId = null;
+      if (manhattan(this.player.gridX, this.player.gridY, siegeCastle.gateX, siegeCastle.gateY) <= 8) {
+        this.requestEnterSiegeCastle();
+      } else {
+        this.pendingSiegeWalk = true;
+        this.player.path = this.findLongPath(siegeCastle.gateX, siegeCastle.gateY);
+      }
+      return;
+    }
+
     // 1c. Giant World Raid Boss click-to-attack & Raid Ground Loot click-to-pickup
     if (this.worldRaid && this.worldRaid.status === 'active') {
       const distBoss = Math.hypot(worldX - this.worldRaid.gridX, worldY - this.worldRaid.gridY);
@@ -3926,8 +3991,8 @@ export class BrowserQuestEngine {
     this.save.gold = (this.save.gold || 0) + goldGain;
     this.pushFloatingText(victim.x + 8, victim.y - 16, `+${goldGain}G`, '#fde047', now);
 
-    // Roll SNSHero RPG equipment drop fairly across normal/roaming/elite mobs
-    const dropChance = victim.isFieldElite ? 1.0 : victim.isRoamingMob ? 0.34 : 0.45;
+    // Roll SNSHero RPG equipment drop with balanced rarity scarcity
+    const dropChance = victim.isFieldElite ? 0.55 : victim.isRoamingMob ? 0.14 : 0.18;
     if (Math.random() < dropChance) {
       const dropLv = Math.max(1, this.currentStageDef.episode + (victim.regionId || 0));
       const eq = rollEquipmentDrop(dropLv, Boolean(victim.isFieldElite), stats.magicFind);
@@ -4117,15 +4182,28 @@ export class BrowserQuestEngine {
   public enterElwinHub(): void {
     this.started = true;
     this.raidAutoHuntLocked = false;
-    this.worldMode = 'elwin_hub';
-    this.width = ELWIN_HUB_SIZE.width;
-    this.height = ELWIN_HUB_SIZE.height;
+    // Clear any active PK duel & score when returning to the Base Village safe zone
+    if (this.activePkDuel) {
+      this.coop.sendPkFinish(this.activePkDuel.duelId, this.activePkDuel.opponentPeerId, this.activePkDuel.opponentPeerId);
+      this.activePkDuel = null;
+      this.showToast(
+        this.lang === 'ko'
+          ? '기지마을로 귀환하여 PvP 전투 스코어가 초기화되었습니다.'
+          : 'Returned to Base Village. PvP duel score has been reset.',
+      );
+    }
+    const hubSpawn = this.assets.world.hubSpawn || { x: 140, y: 176 };
+    this.worldMode = 'field';
+    this.width = this.worldWidth;
+    this.height = this.worldHeight;
     this.autoPlay = false;
     this.activeNpcId = null;
-    this.player.gridX = ELWIN_HUB_SIZE.spawnX;
-    this.player.gridY = ELWIN_HUB_SIZE.spawnY;
-    this.player.x = ELWIN_HUB_SIZE.spawnX * TILE_SIZE;
-    this.player.y = ELWIN_HUB_SIZE.spawnY * TILE_SIZE;
+    this.followAllyId = null;
+    const pt = this.findNearestWalkableTile(hubSpawn.x, hubSpawn.y);
+    this.player.gridX = pt.x;
+    this.player.gridY = pt.y;
+    this.player.x = pt.x * TILE_SIZE;
+    this.player.y = pt.y * TILE_SIZE;
     this.player.path = [];
     this.player.targetId = null;
     this.player.animState = 'idle';
@@ -4136,10 +4214,89 @@ export class BrowserQuestEngine {
     this.broadcastSelfState(true);
     this.showToast(
       this.lang === 'ko'
-        ? '엘윈 기지마을에 도착했습니다! 건물이나 NPC를 터치하세요.'
-        : 'Welcome to Elwin Base Village! Tap any building or NPC.',
+        ? '3구역 엘윈 기지마을(기본·전투·오락구역)에 도착했습니다! 건물 간판을 터치하세요.'
+        : 'Welcome to the 3-Zone Elwin Base Village! Tap any building sign.',
     );
     this.emitHud();
+  }
+
+  public jumpToSiegeCastle(): void {
+    const castle = this.assets.world.siegeCastle;
+    if (!castle) return;
+    this.started = true;
+    this.worldMode = 'field';
+    this.width = this.worldWidth;
+    this.height = this.worldHeight;
+    this.autoPlay = false;
+    const pt = this.findNearestWalkableTile(castle.gateX, castle.gateY + 2);
+    this.player.gridX = pt.x;
+    this.player.gridY = pt.y;
+    this.player.x = pt.x * TILE_SIZE;
+    this.player.y = pt.y * TILE_SIZE;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.resetTrailAroundPlayer();
+    this.centerCameraImmediate();
+    this.broadcastSelfState(true);
+    this.emitHud();
+  }
+
+  public requestEnterSiegeCastle(): boolean {
+    this.pendingSiegeLaunch = true;
+    this.autoPlay = false;
+    this.player.path = [];
+    this.emitHud();
+    return true;
+  }
+
+  public consumePendingSiegeLaunch(): boolean {
+    if (!this.pendingSiegeLaunch) return false;
+    this.pendingSiegeLaunch = false;
+    return true;
+  }
+
+  public hasPendingSiegeLaunch(): boolean {
+    return this.pendingSiegeLaunch;
+  }
+
+  public completeSiegeVictory(items: QuestEquipItem[], gold: number): void {
+    const schedule = getWorldSiegeSchedule(Date.now());
+    markSiegeCapturedByUser(schedule.siegeId);
+    this.save.gold = (this.save.gold || 0) + Math.max(0, Math.floor(gold));
+    if (!this.save.inventory) this.save.inventory = [];
+    for (const item of items) {
+      if (this.save.inventory.length < 120) {
+        this.save.inventory.push(item);
+      }
+    }
+    this.save.siegeBuffUntil = Date.now() + SIEGE_BUFF_DURATION_MS;
+    this.audio.play('achievement');
+    this.persistSave(true);
+    this.showToast(
+      this.lang === 'ko'
+        ? `공성전 승리! 성이 파란 깃발(유저 소유)로 전환되었으며 20분 전투 버프와 전리품을 획득했습니다!`
+        : `Siege Victory! Blue Flag raised (Player Owned) — 20m Combat Buff & loot granted!`,
+    );
+    this.emitHud();
+  }
+
+  public getWorldSiegeHudSummary() {
+    const castle = this.assets.world.siegeCastle;
+    if (!castle) return null;
+    const sched = getWorldSiegeSchedule(Date.now());
+    const dist = Math.hypot(this.player.gridX - castle.gateX, this.player.gridY - castle.gateY);
+    return {
+      siegeId: sched.siegeId,
+      active: sched.active,
+      owner: sched.owner,
+      remainingSec: sched.remainingSec,
+      nextStartSec: sched.nextStartSec,
+      castleGateX: castle.gateX,
+      castleGateY: castle.gateY,
+      castleFlagX: castle.flagX,
+      castleFlagY: castle.flagY,
+      nearCastle: this.worldMode === 'field' && dist <= 16,
+    };
   }
 
   public enterTavernInterior(): void {
@@ -4171,7 +4328,7 @@ export class BrowserQuestEngine {
   public exitTavernToHub(): void {
     this.audio.play('npc-end');
     this.enterElwinHub();
-    const tavernFac = ELWIN_HUB_FACILITIES.find((f) => f.id === 'tavern');
+    const tavernFac = (this.assets.world.hubFacilities || []).find((f) => f.id === 'tavern');
     if (tavernFac) {
       this.player.gridX = tavernFac.doorX;
       this.player.gridY = tavernFac.doorY + 1;
@@ -5853,10 +6010,15 @@ export class BrowserQuestEngine {
       duelId,
       opponentPeerId: acceptorPeerId,
       opponentName: formattedName,
+      myScore: 0,
+      opponentScore: 0,
+      originX: this.player.gridX,
+      originY: this.player.gridY,
       startedAt: now,
-      expiresAt: now + 90_000,
+      expiresAt: now + 600_000,
     };
-    this.setAutoPlay(true);
+    // Manual combat mode on PK duel acceptance (NEVER auto-switch to AUTO!)
+    this.setAutoPlay(false);
     this.broadcastSelfState(true);
     this.audio.playPlink('gate_open', 0.65);
     this.showToast(
@@ -5917,6 +6079,8 @@ export class BrowserQuestEngine {
     }
 
     if (this.player.hp <= 0) {
+      // Increment opponent's duel score and respawn nearby to continue manual PvP!
+      duel.opponentScore += 1;
       const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
       const formattedWinner = this.formatRealPlayerName(attackerName, attackerPeerId);
       this.coop.sendPkFinish(
@@ -5927,14 +6091,25 @@ export class BrowserQuestEngine {
         this.coop.peerId,
         myDisplayName,
       );
-      this.activePkDuel = null;
+      const offsetX = Math.random() < 0.5 ? -4 : 4;
+      const offsetY = Math.random() < 0.5 ? -3 : 3;
+      const respawnPt = this.findNearestWalkableTile(
+        Math.max(4, Math.min(this.width - 5, this.player.gridX + offsetX)),
+        Math.max(4, Math.min(this.height - 5, this.player.gridY + offsetY)),
+      );
+      this.player.gridX = respawnPt.x;
+      this.player.gridY = respawnPt.y;
+      this.player.x = respawnPt.x * TILE_SIZE;
+      this.player.y = respawnPt.y * TILE_SIZE;
+      this.player.path = [];
       this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
       this.player.hp = this.player.maxHp;
-      this.player.targetId = null;
+      this.player.invincibleUntil = now + 2000;
+      this.centerCameraImmediate();
       this.showToast(
         this.lang === 'ko'
-          ? `💀 PK 패배... ${formattedWinner}님에게 패배했습니다.`
-          : `💀 PK Defeat... ${formattedWinner} won the duel.`,
+          ? `⚔️ 쓰러졌습니다! 근처에서 부활해 결투를 이어갑니다. (스코어 ${duel.myScore} : ${duel.opponentScore})`
+          : `⚔️ Knocked out! Respawned nearby to continue the duel. (Score ${duel.myScore} : ${duel.opponentScore})`,
       );
     }
 
@@ -5949,26 +6124,29 @@ export class BrowserQuestEngine {
     _loserPeerId: string,
     _loserName: string,
   ): void {
-    if (!this.activePkDuel || this.activePkDuel.duelId !== duelId) return;
+    const duel = this.activePkDuel;
+    if (!duel || duel.duelId !== duelId) return;
     const won = winnerPeerId === this.coop.peerId;
-    this.activePkDuel = null;
-    this.player.targetId = null;
-    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
-    this.player.hp = this.player.maxHp;
     if (won) {
+      duel.myScore += 1;
       this.audio.play('achievement');
-      this.grantXp(45, Date.now());
+      this.grantXp(30, Date.now());
+      this.showToast(
+        this.lang === 'ko'
+          ? `🏆 1승 획득! 현재 스코어 ${duel.myScore} : ${duel.opponentScore} (+30 XP)`
+          : `🏆 Point Scored! Duel Score ${duel.myScore} : ${duel.opponentScore} (+30 XP)`,
+      );
+    } else {
+      // Opponent forfeited or left
+      this.activePkDuel = null;
+      this.player.targetId = null;
+      this.showToast(
+        this.lang === 'ko'
+          ? `⚔️ PK 결투 종료 (${winnerName})`
+          : `⚔️ PK Duel Ended (${winnerName})`,
+      );
     }
     this.broadcastSelfState(true);
-    this.showToast(
-      won
-        ? this.lang === 'ko'
-          ? `🏆 PK 승리! ${winnerName}님 완승! (+45 XP)`
-          : `🏆 PK Victory! (+45 XP)`
-        : this.lang === 'ko'
-          ? `💀 PK 종료: ${winnerName}님 승리`
-          : `💀 PK Duel Ended: ${winnerName} won`,
-    );
     this.emitHud();
   }
 
@@ -6033,12 +6211,30 @@ export class BrowserQuestEngine {
       );
       this.emitHud();
     }
-    if (this.activePkDuel && now >= this.activePkDuel.expiresAt) {
-      this.activePkDuel = null;
-      this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
-      this.player.hp = this.player.maxHp;
-      this.showToast(this.lang === 'ko' ? 'PK 시간 종료로 무승부 처리되었습니다.' : 'PK duel timed out (draw).');
-      this.emitHud();
+    if (this.activePkDuel) {
+      const opp = this.peers.get(this.activePkDuel.opponentPeerId);
+      const inBaseVillageSafe =
+        this.worldMode !== 'field' ||
+        (this.player.gridY >= 156 && this.player.gridX >= 32 && this.player.gridX <= 248);
+      const distFromOpp = opp
+        ? Math.hypot(this.player.gridX - opp.gridX, this.player.gridY - opp.gridY)
+        : Math.hypot(this.player.gridX - this.activePkDuel.originX, this.player.gridY - this.activePkDuel.originY);
+      if (inBaseVillageSafe || distFromOpp > 22 || now >= this.activePkDuel.expiresAt) {
+        this.activePkDuel = null;
+        this.player.targetId = null;
+        this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+        this.player.hp = this.player.maxHp;
+        this.showToast(
+          this.lang === 'ko'
+            ? inBaseVillageSafe
+              ? '기지마을에 귀환하여 전투 스코어가 초기화되었습니다.'
+              : '결투 구역에서 멀리 이탈하여 전투 스코어가 초기화되었습니다.'
+            : inBaseVillageSafe
+              ? 'Entered Base Village — PvP score reset.'
+              : 'Fled beyond duel range — PvP score reset.',
+        );
+        this.emitHud();
+      }
     }
     if (this.started && this.pendingStageClearAt > 0 && now >= this.pendingStageClearAt && !this.stageCleared) {
       this.pendingStageClearAt = 0;
@@ -6421,6 +6617,8 @@ export class BrowserQuestEngine {
           return;
         }
       }
+      // Stay with followed ally — NEVER fall through to episode boss or story trigger!
+      return;
     }
 
     // 1. Approach Episode Boss `!` first to start dialogue -> Tower Mode
@@ -6745,6 +6943,16 @@ export class BrowserQuestEngine {
     const item = this.items.find((it) => it.gridX === this.player.gridX && it.gridY === this.player.gridY);
     if (item) {
       this.pickupItem(item, now);
+    }
+    // Complete walking to a 3-Zone Base Village building or Central Siege Castle
+    if (this.pendingHubFacilityWalkId && this.player.path.length === 0) {
+      const facId = this.pendingHubFacilityWalkId;
+      this.pendingHubFacilityWalkId = null;
+      this.openFacility(facId);
+    }
+    if (this.pendingSiegeWalk && this.player.path.length === 0) {
+      this.pendingSiegeWalk = false;
+      this.requestEnterSiegeCastle();
     }
   }
 
@@ -8057,18 +8265,24 @@ export class BrowserQuestEngine {
     const px = gx * tilePx;
     const py = gy * tilePx;
     const u = tilePx / 16;
-    const drift = Math.sin(time / 340 + gx * 0.55 + gy * 0.8);
-    ctx.fillStyle = '#09070f';
+    const drift = Math.sin(time / 290 + gx * 0.62 + gy * 0.85);
+    const pulse = 0.5 + 0.5 * Math.sin(time / 480 + gx * 0.4 - gy * 0.5);
+    // Deep volcanic poison mire base
+    ctx.fillStyle = '#0d0618';
     ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
-    ctx.fillStyle = drift > 0 ? 'rgba(139, 92, 246, 0.52)' : 'rgba(190, 18, 60, 0.45)';
-    ctx.fillRect(px + (2 + drift * 2) * u, py + 4 * u, 10 * u, 2 * u);
-    ctx.fillStyle = 'rgba(168, 85, 247, 0.42)';
-    ctx.fillRect(px + (4 - drift * 1.5) * u, py + 11 * u, 8 * u, 2 * u);
-    if ((gx + gy) % 3 === 0) {
-      const r = (1.6 + 0.9 * Math.abs(drift)) * u;
-      ctx.fillStyle = 'rgba(216, 180, 254, 0.55)';
+    // Flowing glowing toxic venom-lava streams (purple + toxic lime + crimson magma)
+    ctx.fillStyle = drift > 0
+      ? `rgba(163, 230, 53, ${0.42 + pulse * 0.25})`
+      : `rgba(192, 38, 211, ${0.48 + pulse * 0.25})`;
+    ctx.fillRect(px + (1.5 + drift * 2.2) * u, py + 3.5 * u, 11 * u, 2.5 * u);
+    ctx.fillStyle = `rgba(225, 29, 72, ${0.38 + (1 - pulse) * 0.24})`;
+    ctx.fillRect(px + (3.5 - drift * 1.8) * u, py + 10.5 * u, 9.5 * u, 2.4 * u);
+    // Bubbling toxic sulfur blisters
+    if ((gx * 3 + gy * 5) % 4 === 0) {
+      const r = (1.8 + 1.2 * Math.abs(drift)) * u;
+      ctx.fillStyle = pulse > 0.5 ? 'rgba(190, 242, 100, 0.72)' : 'rgba(232, 121, 249, 0.68)';
       ctx.beginPath();
-      ctx.arc(px + 8 * u, py + 8 * u, r, 0, Math.PI * 2);
+      ctx.arc(px + 8 * u, py + 7.5 * u, r, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -9084,6 +9298,170 @@ export class BrowserQuestEngine {
           ctx.restore();
         },
       });
+    }
+
+    // 3-Zone Base Village Zone Signs (기본구역 / 전투구역 / 오락구역)
+    for (const zs of world.hubZoneSigns || []) {
+      if (zs.x + 8 < minX || zs.x - 8 > maxX || zs.y + 4 < minY || zs.y - 4 > maxY) continue;
+      drawQueue.push({
+        sortY: (zs.y + 1.5) * TILE_SIZE,
+        draw: () => {
+          const sx = (zs.x + 0.5) * tilePx;
+          const sy = (zs.y + 0.5) * tilePx;
+          ctx.save();
+          // Wooden post
+          ctx.fillStyle = '#5c3a1e';
+          ctx.fillRect(sx - 3, sy - 6, 6, 18);
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(sx - 3, sy - 6, 6, 18);
+          // Signboard
+          const title = this.lang === 'ko' ? `◆ ${zs.labelKo} ◆` : `◆ ${zs.labelEn} ◆`;
+          const sub = this.lang === 'ko' ? zs.subKo : zs.subEn;
+          ctx.font = `900 ${Math.max(12, Math.round(5.6 * this.zoom))}px ui-monospace, monospace`;
+          const tw = Math.max(ctx.measureText(title).width + 24, 128);
+          const bh = 32;
+          const bx = sx - tw / 2;
+          const by = sy - 34;
+          ctx.fillStyle = '#ddd7c2';
+          ctx.fillRect(bx, by, tw, bh);
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 2.2;
+          ctx.strokeRect(bx, by, tw, bh);
+          ctx.fillStyle = zs.color;
+          ctx.fillRect(bx + 2, by + 2, tw - 4, 4);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#231f1a';
+          ctx.fillText(title, sx, by + 17);
+          ctx.font = `700 ${Math.max(9, Math.round(3.8 * this.zoom))}px ui-monospace, monospace`;
+          ctx.fillStyle = '#524b3e';
+          ctx.fillText(sub, sx, by + 28);
+          ctx.restore();
+        },
+      });
+    }
+
+    // 3-Zone Base Village Building Signs & Fluttering Flags
+    for (const fac of world.hubFacilities || []) {
+      if (fac.x + 10 < minX || fac.x - 4 > maxX || fac.y + 12 < minY || fac.y - 4 > maxY) continue;
+      drawQueue.push({
+        sortY: (fac.y + 9.5) * TILE_SIZE,
+        draw: () => {
+          const cx = (fac.x + 3.4) * tilePx;
+          const topY = (fac.y + 0.6) * tilePx;
+          const wave = Math.sin(now / 220 + fac.x * 0.4) * 3;
+          ctx.save();
+          // Flagpole + fluttering flag on roof
+          const fx = cx + 18;
+          const fy = topY - 12;
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(fx, fy + 22);
+          ctx.lineTo(fx, fy - 4);
+          ctx.stroke();
+          ctx.fillStyle = fac.flagColor;
+          ctx.beginPath();
+          ctx.moveTo(fx + 1, fy - 3);
+          ctx.lineTo(fx + 18, fy + 1 + wave * 0.45);
+          ctx.lineTo(fx + 15, fy + 6 + wave * 0.35);
+          ctx.lineTo(fx + 18, fy + 10 + wave * 0.45);
+          ctx.lineTo(fx + 1, fy + 11);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // Parchment Hanging Signboard above door
+          const label = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
+          ctx.font = `900 ${Math.max(10, Math.round(4.6 * this.zoom))}px ui-monospace, monospace`;
+          const sw = Math.max(ctx.measureText(label).width + 16, 56);
+          const sh = 20;
+          const sx = cx - sw / 2;
+          const sy = (fac.doorY - 2.4) * tilePx;
+          ctx.fillStyle = '#ddd7c2';
+          ctx.fillRect(sx, sy, sw, sh);
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx, sy, sw, sh);
+          ctx.fillStyle = fac.flagColor;
+          ctx.fillRect(sx + 2, sy + 2, 4, sh - 4);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#231f1a';
+          ctx.fillText(label, cx + 2, sy + 14);
+          ctx.restore();
+        },
+      });
+    }
+
+    // Central Siege Castle Flag (Red = AI Owned, Blue = User Owned) + Countdown Timer
+    if (world.siegeCastle) {
+      const sc = world.siegeCastle;
+      if (sc.x + sc.w + 4 >= minX && sc.x - 4 <= maxX && sc.y + sc.h + 4 >= minY && sc.y - 4 <= maxY) {
+        drawQueue.push({
+          sortY: (sc.flagY + 4) * TILE_SIZE,
+          draw: () => {
+            const sched = getWorldSiegeSchedule(now);
+            const fx = (sc.flagX + 0.5) * tilePx;
+            const fy = (sc.flagY + 0.5) * tilePx;
+            const wave = Math.sin(now / 180) * 4;
+            const isUserOwned = sched.owner === 'user';
+            const flagFill = isUserOwned ? '#2563eb' : '#dc2626';
+            const flagTrim = isUserOwned ? '#93c5fd' : '#fca5a5';
+            ctx.save();
+            // Tall Castle Flagpole
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(fx, fy + 26);
+            ctx.lineTo(fx, fy - 24);
+            ctx.stroke();
+            // Large Royal Banner Flag
+            ctx.fillStyle = flagFill;
+            ctx.beginPath();
+            ctx.moveTo(fx + 2, fy - 22);
+            ctx.lineTo(fx + 40, fy - 16 + wave);
+            ctx.lineTo(fx + 33, fy - 7 + wave * 0.7);
+            ctx.lineTo(fx + 40, fy + 2 + wave);
+            ctx.lineTo(fx + 2, fy + 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = flagTrim;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            // Name & Countdown Banner
+            const title = this.lang === 'ko'
+              ? `🏰 공성전 성채 (${isUserOwned ? '유저 소유' : 'AI 소유'})`
+              : `🏰 Siege Citadel (${isUserOwned ? 'Player' : 'AI Owned'})`;
+            const timerText = sched.active
+              ? (this.lang === 'ko'
+                  ? `⚔️ 공성전 진행중! 남은시간 ${formatSiegeCountdown(sched.remainingSec)} (클릭 입장)`
+                  : `⚔️ SIEGE LIVE! ${formatSiegeCountdown(sched.remainingSec)} left (Click to Enter)`)
+              : (this.lang === 'ko'
+                  ? `⏳ 다음 공성전까지 ${formatSiegeCountdown(sched.nextStartSec)} (클릭 연습/입장)`
+                  : `⏳ Next Siege in ${formatSiegeCountdown(sched.nextStartSec)} (Click to Enter)`);
+            ctx.font = `900 ${Math.max(11, Math.round(5.0 * this.zoom))}px ui-monospace, monospace`;
+            const bw = Math.max(ctx.measureText(title).width, ctx.measureText(timerText).width) + 24;
+            const bx = fx - bw / 2;
+            const by = fy - 62;
+            ctx.fillStyle = 'rgba(221, 215, 194, 0.96)';
+            ctx.fillRect(bx, by, bw, 34);
+            ctx.strokeStyle = '#231e19';
+            ctx.lineWidth = 2.2;
+            ctx.strokeRect(bx, by, bw, 34);
+            ctx.fillStyle = flagFill;
+            ctx.fillRect(bx + 2, by + 2, bw - 4, 4);
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#231f1a';
+            ctx.fillText(title, fx, by + 18);
+            ctx.font = `800 ${Math.max(9.5, Math.round(4.1 * this.zoom))}px ui-monospace, monospace`;
+            ctx.fillStyle = sched.active ? '#b91c1c' : '#44403c';
+            ctx.fillText(timerText, fx, by + 30);
+            ctx.restore();
+          },
+        });
+      }
     }
 
     for (const spot of WORLD_VEHICLE_SPOTS) {
@@ -11230,6 +11608,19 @@ export class BrowserQuestEngine {
         this.player.isDead && this.raidAutoRespawnAt > now
           ? Math.max(0, this.raidAutoRespawnAt - now)
           : 0,
+      worldSiege: this.getWorldSiegeHudSummary(),
+      siegeBuffRemainingSec:
+        this.save.siegeBuffUntil && this.save.siegeBuffUntil > now
+          ? Math.ceil((this.save.siegeBuffUntil - now) / 1000)
+          : 0,
+      inBaseVillage:
+        this.worldMode === 'field' &&
+        this.player.gridY >= 156 &&
+        this.player.gridX >= 32 &&
+        this.player.gridX <= 248,
+      hubFacilities: this.assets.world.hubFacilities || [],
+      hubZoneSigns: this.assets.world.hubZoneSigns || [],
+      riverBridges: this.assets.world.riverBridges || [],
     };
   }
 

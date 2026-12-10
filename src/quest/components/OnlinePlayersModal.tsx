@@ -28,30 +28,30 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bq-parchment-sheet relative flex max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-sm">
-        <div className="flex items-center justify-between border-b-2 border-[#231e19] bg-[#24211e] px-4 py-2.5">
+      <div className="bq-parchment-sheet relative flex max-h-[84dvh] w-full max-w-md flex-col rounded-sm font-mono text-[#231f1a]">
+        <button
+          type="button"
+          data-testid="quest-online-modal-close"
+          onClick={onClose}
+          aria-label={isKo ? '닫기' : 'Close'}
+          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
+        >
+          <X className="h-5 w-5 stroke-[3]" />
+        </button>
+        <div className="flex items-center justify-between border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-sky-300" />
-            <span className="bq-text-gold text-sm font-black">
+            <Users className="h-4 w-4 text-[#8c6b22]" />
+            <span className="bq-text-gold text-base font-extrabold">
               {isKo ? `실시간 접속 모험가 (${coopCount}명)` : `Online Adventurers (${coopCount})`}
             </span>
           </div>
-          <button
-            type="button"
-            data-testid="quest-online-modal-close"
-            onClick={onClose}
-            aria-label={isKo ? '닫기' : 'Close'}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
-          >
-            <X className="h-5 w-5 stroke-[2.75]" />
-          </button>
         </div>
 
         <div className="flex-1 space-y-2.5 overflow-y-auto p-4 text-[#231f1a]">
           <p className="text-[11px] font-bold text-[#524635]">
             {isKo
-              ? '이동 버튼을 누르면 해당 모험가 옆으로 워프해 함께 자동 사냥하고, 전투(빨강) 버튼을 누르면 PK 선전포고를 보냅니다.'
-              : 'Tap Move to hunt alongside a player in AUTO mode, or Battle (Red) to declare a PK duel.'}
+              ? '이동 버튼을 누르면 해당 모험가 위치로 즉시 이동하고, 전투(빨강) 버튼을 누르면 수동 PvP 결투를 신청합니다.'
+              : 'Tap Move to travel to the adventurer, or Battle (Red) to send a manual PvP duel request.'}
           </p>
 
           {peers.length === 0 ? (
@@ -142,17 +142,17 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
   return (
     <div
       data-testid="quest-pk-challenge-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 font-mono"
     >
-      <div className="bq-parchment-sheet relative w-full max-w-sm rounded-sm border-2 border-red-700/80 p-5 text-center shadow-2xl">
+      <div className="bq-parchment-sheet relative w-full max-w-sm rounded-sm p-5 text-center text-[#231f1a]">
         <button
           type="button"
           data-testid="quest-pk-challenge-close"
           onClick={onDecline}
           aria-label={isKo ? '닫기' : 'Close'}
-          className="absolute top-2.5 right-2.5 flex h-11 w-11 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
+          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
         >
-          <X className="h-5 w-5 stroke-[2.75]" />
+          <X className="h-5 w-5 stroke-[3]" />
         </button>
         <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-900/15 text-red-700 ring-2 ring-red-600/50">
           <Swords className="h-6 w-6 animate-pulse" />

@@ -145,40 +145,40 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border-2 border-[#dfc07b] bg-gradient-to-b from-[#2e1c10] via-[#1c110a] to-[#110a06] text-amber-100 shadow-[0_24px_80px_rgba(0,0,0,0.92)]">
-        {/* Tavern Brass Header (/card Supply Shop Style) */}
-        <div className="flex items-center justify-between gap-3 border-b-2 border-[#c8a158]/50 bg-gradient-to-r from-[#3a2313] via-[#29180d] to-[#3a2313] px-4 py-3.5 sm:px-5">
+      <div className="bq-parchment-sheet relative flex max-h-[92dvh] w-full max-w-3xl flex-col rounded-sm text-[#231f1a]">
+        <button
+          type="button"
+          data-testid="facility-modal-close"
+          onClick={onClose}
+          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
+          aria-label={isKo ? '닫기' : 'Close'}
+        >
+          <X className="h-5 w-5 stroke-[3]" />
+        </button>
+        {/* Unified Parchment Header */}
+        <div className="flex items-center justify-between gap-3 border-b-2 border-[#b5ad94] px-4 py-3 pr-10 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <img
               src={meta.portrait}
               alt={isKo ? meta.npcKo : meta.npcEn}
-              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#dfc07b] object-cover object-top shadow-[0_0_14px_rgba(250,204,21,0.35)]"
+              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#231e19] object-cover object-top"
             />
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-base font-black text-amber-100 sm:text-lg">
+              <div className="bq-text-gold flex items-center gap-1.5 text-base font-extrabold sm:text-lg">
                 {meta.icon}
                 <span className="truncate">{isKo ? meta.titleKo : meta.titleEn}</span>
               </div>
-              <div className="mt-0.5 flex items-center gap-3 text-[11px] font-bold text-amber-200/85">
+              <div className="mt-0.5 flex items-center gap-3 text-[11px] font-bold text-[#4b4337]">
                 <span>
                   {isKo ? `담당: ${meta.npcKo}` : `Keeper: ${meta.npcEn}`}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-yellow-400/40 bg-black/45 px-2 py-0.5 text-yellow-300">
+                <span className="bq-row inline-flex items-center gap-1 px-2 py-0.5 text-amber-900">
                   <Coins className="h-3 w-3" />
                   {hud.gold.toLocaleString()}G
                 </span>
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            data-testid="facility-modal-close"
-            onClick={onClose}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-red-300/90 bg-gradient-to-b from-red-500 to-red-700 text-white shadow-lg transition hover:brightness-110 active:scale-95"
-            aria-label={isKo ? '닫기' : 'Close'}
-          >
-            <X className="h-5 w-5 stroke-[2.75]" />
-          </button>
         </div>
 
         {/* Body */}

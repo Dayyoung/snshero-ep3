@@ -154,26 +154,26 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-2 border-[#dfc07b] bg-gradient-to-b from-[#2c1b10] via-[#1b110a] to-[#110a06] text-[#f3efe2] shadow-[0_24px_80px_rgba(0,0,0,0.92)]">
+      <div className="bq-parchment-sheet relative flex max-h-[92dvh] w-full max-w-4xl flex-col rounded-sm text-[#231f1a]">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#c8a158]/50 bg-gradient-to-r from-[#3a2313] via-[#29180d] to-[#3a2313] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#b5ad94] px-4 py-3 pr-12">
           <div className="flex items-center gap-3">
             <img
               src={heroDef.portraitUrl}
               alt={hud.activeHeroName}
-              className="h-10 w-10 border border-amber-400/60 object-cover object-top"
+              className="h-10 w-10 rounded-sm border-2 border-[#231e19] object-cover object-top"
             />
             <div>
-              <div className="flex items-center gap-2 text-sm font-black text-amber-200 sm:text-base">
-                <Package className="h-4 w-4 text-amber-300" />
+              <div className="bq-text-gold flex items-center gap-2 text-sm font-extrabold sm:text-base">
+                <Package className="h-4 w-4 text-[#8c6b22]" />
                 <span>{isKo ? '모험가 인벤토리 · 장비 & 룬' : 'Adventurer Inventory · Gear & Runes'}</span>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[11px] font-bold text-stone-300">
-                <span className="text-yellow-300">{hud.gold.toLocaleString()}G</span>
-                <span className="text-sky-300">
+              <div className="mt-0.5 flex flex-wrap items-center gap-3 text-[11px] font-bold text-[#4b4337]">
+                <span className="text-amber-800">{hud.gold.toLocaleString()}G</span>
+                <span className="text-sky-800">
                   {isKo ? `마력 가루 ${hud.dust}` : `Dust ${hud.dust}`}
                 </span>
-                <span className="text-stone-400">
+                <span className="text-[#5c5345]">
                   {isKo ? `가방 ${hud.inventory.length}/120` : `Bag ${hud.inventory.length}/120`}
                 </span>
               </div>

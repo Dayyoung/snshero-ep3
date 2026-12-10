@@ -1,5 +1,6 @@
 import { rollEquipmentDrop, rollRuneDrop } from './rpgData';
 import type { ArmorKind, ItemRarity, QuestEquipItem, QuestRuneId, WeaponKind } from './types';
+import { isWorldSiegeActiveWindow } from './worldSiege';
 
 export type WorldRaidBossKind = 'flame_dragon' | 'iron_golem' | 'cyclops_giant';
 
@@ -57,8 +58,8 @@ export const WORLD_RAID_BOSS_DEFS: Record<WorldRaidBossKind, WorldRaidBossDef> =
     regionId: 1,
     regionNameKo: '붉은 사막',
     regionNameEn: 'Red Desert',
-    spawnX: 142,
-    spawnY: 156,
+    spawnX: 138,
+    spawnY: 134,
     sprites: {
       idle: 'raid-flame_dragon-idle',
       move: 'raid-flame_dragon-move',
@@ -87,8 +88,8 @@ export const WORLD_RAID_BOSS_DEFS: Record<WorldRaidBossKind, WorldRaidBossDef> =
     regionId: 4,
     regionNameKo: '태양철문 평원',
     regionNameEn: 'Sun-Gate Volcanic Plain',
-    spawnX: 224,
-    spawnY: 90,
+    spawnX: 222,
+    spawnY: 82,
     sprites: {
       idle: 'raid-iron_golem-idle',
       move: 'raid-iron_golem-move',
@@ -118,7 +119,7 @@ export const WORLD_RAID_BOSS_DEFS: Record<WorldRaidBossKind, WorldRaidBossDef> =
     regionNameKo: '에메랄드 숲',
     regionNameEn: 'Emerald Forest',
     spawnX: 224,
-    spawnY: 154,
+    spawnY: 134,
     sprites: {
       idle: 'raid-cyclops_giant-idle',
       move: 'raid-cyclops_giant-move',
@@ -163,9 +164,14 @@ export function getWorldRaidSchedule(nowMs = Date.now()): WorldRaidScheduleSlot 
   const endsAt = startsAt + WORLD_RAID_DURATION_MS;
   const bossKind = WORLD_RAID_BOSS_ORDER[((slotIndex % 3) + 3) % 3];
   const bossDef = WORLD_RAID_BOSS_DEFS[bossKind];
-  const isActive = nowMs >= startsAt && nowMs < endsAt;
+  const siegeActive = isWorldSiegeActiveWindow(nowMs);
+  const isActive = !siegeActive && nowMs >= startsAt && nowMs < endsAt;
   const remainingMs = isActive ? Math.max(0, endsAt - nowMs) : 0;
-  const nextSlotIndex = slotIndex + 1;
+  let nextSlotIndex = slotIndex + 1;
+  // Skip any upcoming slot that falls inside a 30-min siege window (:00 / :30)
+  while (isWorldSiegeActiveWindow(nextSlotIndex * WORLD_RAID_CYCLE_MS)) {
+    nextSlotIndex += 1;
+  }
   const nextStartsAt = nextSlotIndex * WORLD_RAID_CYCLE_MS;
   const nextBossKind = WORLD_RAID_BOSS_ORDER[((nextSlotIndex % 3) + 3) % 3];
   return {
@@ -222,30 +228,29 @@ export function rollWorldRaidLootBundle(
   playerLevel: number,
   magicFindPct = 0,
 ): WorldRaidLootBundle {
-  const dropCount = 5 + Math.floor(Math.random() * 4); // 5..8 items
-  const mfMult = 1 + Math.max(0, magicFindPct) / 100;
-  const lv = Math.max(5, Math.round(playerLevel + 4));
+  const dropCount = 3 + Math.floor(Math.random() * 2); // 3..4 items
+  const mfMult = 1 + Math.max(0, magicFindPct) / 140;
+  const lv = Math.max(5, Math.round(playerLevel + 3));
   const items: QuestEquipItem[] = [];
 
   for (let i = 0; i < dropCount; i++) {
     const r = Math.random();
     let rarity: ItemRarity;
-    // Guarantee at least 1 Legendary+ on first item, and dramatically higher Mythic/Legendary overall
-    if (i === 0) {
-      rarity = r < Math.min(0.40, 0.24 * mfMult) ? 'mythic' : 'legendary';
-    } else if (r < Math.min(0.35, 0.20 * mfMult)) {
+    if (r < Math.min(0.05, 0.022 * mfMult)) {
       rarity = 'mythic';
-    } else if (r < Math.min(0.84, 0.70 * mfMult)) {
+    } else if (r < Math.min(0.26, 0.16 * mfMult)) {
       rarity = 'legendary';
-    } else {
+    } else if (r < 0.68) {
       rarity = 'rare';
+    } else {
+      rarity = 'magic';
     }
     items.push(rollEquipmentDrop(lv, true, magicFindPct, undefined, rarity));
   }
 
-  const gold = Math.round((750 + lv * 35) * (0.9 + Math.random() * 0.3));
+  const gold = Math.round((650 + lv * 30) * (0.9 + Math.random() * 0.25));
   const runes: QuestRuneId[] = [];
-  const runeRolls = 2 + Math.floor(Math.random() * 2); // 2..3 runes
+  const runeRolls = 1 + Math.floor(Math.random() * 2); // 1..2 runes
   for (let i = 0; i < runeRolls; i++) {
     const rune = rollRuneDrop(true);
     if (rune) runes.push(rune);

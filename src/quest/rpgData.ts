@@ -874,20 +874,21 @@ export function rollEquipmentDrop(
   forcedRarity?: ItemRarity,
 ): QuestEquipItem {
   const lv = Math.max(1, Math.min(240, Math.round(level)));
-  const mfMult = 1 + Math.max(0, magicFindPct) / 100;
+  const mfMult = 1 + Math.max(0, magicFindPct) / 140;
   const roll = Math.random();
   let rarity: ItemRarity = forcedRarity || 'common';
   if (!forcedRarity) {
     if (isBoss) {
-      if (roll < Math.min(0.025, 0.012 * mfMult)) rarity = 'mythic';
-      else if (roll < Math.min(0.45, 0.22 * mfMult)) rarity = 'legendary';
-      else if (roll < Math.min(0.85, 0.65 * mfMult)) rarity = 'rare';
-      else rarity = 'magic';
+      if (roll < Math.min(0.008, 0.003 * mfMult)) rarity = 'mythic';
+      else if (roll < Math.min(0.11, 0.05 * mfMult)) rarity = 'legendary';
+      else if (roll < Math.min(0.50, 0.34 * mfMult)) rarity = 'rare';
+      else if (roll < 0.86) rarity = 'magic';
+      else rarity = 'common';
     } else {
-      if (roll < Math.min(0.006, 0.0025 * mfMult)) rarity = 'mythic';
-      else if (roll < Math.min(0.14, 0.04 * mfMult)) rarity = 'legendary';
-      else if (roll < Math.min(0.36, 0.16 * mfMult)) rarity = 'rare';
-      else if (roll < Math.min(0.72, 0.45 * mfMult)) rarity = 'magic';
+      if (roll < Math.min(0.0012, 0.0004 * mfMult)) rarity = 'mythic';
+      else if (roll < Math.min(0.022, 0.008 * mfMult)) rarity = 'legendary';
+      else if (roll < Math.min(0.16, 0.08 * mfMult)) rarity = 'rare';
+      else if (roll < Math.min(0.52, 0.36 * mfMult)) rarity = 'magic';
     }
   }
 
@@ -1126,12 +1127,12 @@ export function bulkDismantleEquipment(
 
 export function generateShopStock(stageLevel: number): QuestEquipItem[] {
   return [
-    rollEquipmentDrop(stageLevel, false, 30, 'weapon'),
-    rollEquipmentDrop(stageLevel, false, 30, 'armor'),
-    rollEquipmentDrop(stageLevel + 1, true, 20, 'offhand'),
-    rollEquipmentDrop(stageLevel + 1, false, 35, 'ring'),
-    rollEquipmentDrop(stageLevel + 2, true, 30, 'amulet'),
-    rollEquipmentDrop(stageLevel, false, 25, 'boots'),
+    rollEquipmentDrop(stageLevel, false, 10, 'weapon'),
+    rollEquipmentDrop(stageLevel, false, 10, 'armor'),
+    rollEquipmentDrop(stageLevel + 1, false, 12, 'offhand'),
+    rollEquipmentDrop(stageLevel + 1, false, 12, 'ring'),
+    rollEquipmentDrop(stageLevel + 2, false, 15, 'amulet'),
+    rollEquipmentDrop(stageLevel, false, 10, 'boots'),
   ];
 }
 
@@ -1731,6 +1732,13 @@ export function computeHeroTotalStats(save: QuestSaveData): ComputedHeroStats {
         }
       }
     }
+  }
+
+  // Active Siege Victory temporary combat buff (20 min: ATK +25%, DEF +15%, MoveSpeed +12)
+  if (save.siegeBuffUntil && save.siegeBuffUntil > Date.now()) {
+    stats.attackPower *= 1.25;
+    stats.armor *= 1.15;
+    stats.moveSpeed += 12;
   }
 
   stats.maxHp = Math.round(stats.maxHp);

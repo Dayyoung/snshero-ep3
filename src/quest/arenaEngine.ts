@@ -2387,7 +2387,7 @@ export class QuestArenaEngine {
     if (Math.random() < (mob.isElite ? 0.25 : 0.035)) {
       this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.08) });
     }
-    if (Math.random() < (mob.isElite ? 0.65 : 0.2)) {
+    if (Math.random() < (mob.isElite ? 0.28 : 0.06)) {
       const droppedEq = rollEquipmentDrop(this.config.dropLevel, false, stats.magicFind);
       this.drops.push({
         x: mob.x - 12,

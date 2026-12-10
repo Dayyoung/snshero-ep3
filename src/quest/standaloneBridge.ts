@@ -5,11 +5,11 @@ import type { QuestLang, WorldMode } from './types';
 export type QuestStandaloneSlug = 'library' | 'cinema' | 'slot' | 'lastwar' | 'slime-race';
 
 export const QUEST_STANDALONE_URLS: Record<QuestStandaloneSlug, string> = {
-  library: '/game/library',
-  cinema: '/game/cinema',
-  slot: '/game/slot',
-  lastwar: '/game/lastwar',
-  'slime-race': '/game/slime-race',
+  library: '/game/library/',
+  cinema: '/game/cinema/',
+  slot: '/game/slot/',
+  lastwar: '/game/lastwar/',
+  'slime-race': '/game/slime-race/',
 };
 
 export const QUEST_RETURN_SNAPSHOT_KEY = 'quest_return_snapshot_v1';

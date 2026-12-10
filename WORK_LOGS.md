@@ -2,6 +2,32 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 11:32 KST] [의도서 전수 구현: 통합 대륙 · 3구역 BrowserQuest 기지마을 · 매 30분 공성전 · 실시간 PvP/오락실/오델로 · 팝업 전수 통일 · 드랍율/동상자3개/보급소 퍼널]
+- **의도서 기준**: `docs/intent/world-overhaul-siege-ui-funnel.md` (12개 세부 성공 기준 100% 구현)
+- **주요 구현 내역**:
+  1. **통합 대륙 + 중앙 강/다리 + 웹툰 지역 표현 + BrowserQuest 3구역 기지마을 (`scripts/build-quest-openworld-map.py`, `public/quest-assets/maps/snshero_world.json`, `src/quest/episodeWorldSpots.ts`, `src/quest/engine.ts`, `src/quest/components/QuestModals.tsx`)**:
+     - 인공섬 7개 구조를 와우형 단일 통합 대륙(`unifiedLand=40343`)으로 재구성하고, 중앙을 가로지르는 한강형 대강과 4개 다리, 대륙 정중앙 공성전 성채(`138, 90`)를 배치.
+     - 검은 늪에 웹툰 컨셉 독용암(`poisonLava=445`, 보라/라임/진홍 기포 애니메이션)을 대폭 확장하고 7개 지역 지형·분위기를 강화.
+     - 대륙 하단에 BrowserQuest 타일셋 기반 3구역 기지마을(기본구역: 금고/무기고/제단/보상메일함/대장간/보급소, 전투구역: 실시간 랭킹탑/무한의탑, 오락구역: 도서관/영화관/연주장/오락실/선술집)을 구역 표지판 3개 + 건물별 간판·깃발로 유기적 연결 및 전체지도 SVG 개편.
+  2. **매 30분 공성전 월드이벤트 인스턴스 (`src/quest/worldSiege.ts`, `src/quest/worldRaidBoss.ts`, `src/quest/components/QuestSiegeOverlay.tsx`)**:
+     - 매 30분 주기(10분 진행) 공성전 스케줄러 및 공성전 시간 중 기존 보스 레이드 스킵 연동.
+     - 월드맵·전체지도 성채에 소유권 깃발(빨강=AI / 파랑=유저, LocalStorage 저장)과 시작/진행 남은 시간 표시.
+     - 성채 입장 시 3중 성벽(외/중/내성벽), 수비 AI(공병/궁수/호위대), 공격 측(플레이어+카단 AI+실시간 유저), **무한 물약 ∞ + 붉은 에너지 폭발 이펙트**, 10분 내 승리 시 전리품 + 20분 전투 버프(ATK+25%, DEF+15%, SPD+12) 구현.
+  3. **실시간 PvP 버그 3건 수정 및 오락실 수정 + 캐릭터 AI 오델로 (`src/quest/engine.ts`, `src/quest/components/OnlinePlayersModal.tsx`, `src/quest/standaloneBridge.ts`, `scripts/post-build.js`, `src/quest/components/CharacterOthelloModal.tsx`)**:
+     - 실시간 유저 이동 시 AUTO 전환/에피소드 자동 시작 버그 제거(`followAlly` fall-through 차단, 순수 이동만 수행).
+     - 타워모드 중 `coop.disconnect()` 제거 및 `PkChallengeModal` z-index `z-[80]` 상향으로 타워모드 중에도 전투 신청 알림 수신·수락 가능.
+     - PK 수락 시 수동 전투 강제, 나 vs 상대 실시간 전투 스코어 HUD 표시, 사망 시 근처 리스폰으로 결투 지속, 기지마을 귀환 또는 22타일 이상 이탈 시 스코어 초기화.
+     - 오락실 독립 URL 트레일링 슬래시(`/game/slot/` 등) 및 `404.html` 폴백 라우트 수정, 캐릭터 이미지를 돌로 쓰는 8×8 AI 오델로(`CharacterOthelloModal`) 추가.
+  4. **팝업 디자인 전수 통일 · 드랍율 하향 · 무료 동상자 3개 · 햄버거 상자수 · 보급소 `/card`급 개봉 연출 & 단계별 결제 (`src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/hearthstone/paymentGateway.ts`, `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/InventoryModal.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/TowerSlotMachineModal.tsx`, `src/quest/components/RedModalCloseButton.tsx`, `src/quest/QuestApp.tsx`)**:
+     - 모든 팝업과 햄버거 드로어·닫기 버튼을 기본 양피지 디자인 가이드(`.bq-parchment-sheet`, `.bq-close-btn`, `.bq-text-gold`)로 전수 통일.
+     - 전설/신화 드랍율 및 필드·아레나·레이드·상점 드랍 빈도 합리적 하향(`scoreEquipItem` 신화 누락 버그도 함께 수정).
+     - 첫 방문 유저 동상자 3개 자동 지급(`ensureStarterQuestChests`) 및 햄버거 버튼/드로어에 총 보유 상자 수 배지 표시.
+     - 보급소 진입 시 결제창 비노출(보유 상자 수 + `[사용]`/`[구매]`), `[사용]` 시 `/card`급 5단계 개봉 연출(`QuestChestOpeningStage`), `[구매]` 시 상품 선택 → `나라 선택 팝업` → `구매 방식 팝업` → 기존 현금결제(`openGameCheckoutPopup`) 연결.
+- **검증 결과**:
+  - `python3 scripts/build-quest-openworld-map.py` BFS 전수 도달성 검증 통과.
+  - `npm run build` 종료 코드 `0` 통과.
+  - Playwright E2E (`Desktop-KO 1280×800` & `Mobile-EN 390×844`): 무료 동상자 3개 배지(`3→2`), 전체지도 통합 대륙/공성전 성채/3구역 기지마을, 공성전 인스턴스·무한 물약, 보급소 `/card`급 상자 개봉 및 나라→결제방식 단계별 흐름, `/game/slot/` 정상 로드, 가로 스크롤 0 및 페이지 에러 0건 `[ALL_E2E_CHECKS_PASSED]`.
+
 ## [2026-12-10 08:08 KST] [/card?mode=story&from=game 로비 복귀 오류 수정 및 기지마을·선술집 헤르쿨 전용 스프라이트 적용]
 - **원인 및 수정 내용**:
   1. **카드전투 종료 후 로비 복귀 오류(`TypeError: Cannot read properties of undefined (reading 'add')`) 및 복귀 경로 수정 (`src/hearthstone/pwaFullscreen.ts`, `src/hearthstone/HearthstoneApp.tsx`, `src/quest/QuestApp.tsx`)**:
