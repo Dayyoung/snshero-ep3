@@ -4501,6 +4501,8 @@ export class BrowserQuestEngine {
       siegeId: sched.siegeId,
       active: sched.active,
       owner: sched.owner,
+      phase: sched.phase,
+      phaseRemainingSec: sched.phaseRemainingSec,
       remainingSec: sched.remainingSec,
       nextStartSec: sched.nextStartSec,
       castleGateX: castle.gateX,

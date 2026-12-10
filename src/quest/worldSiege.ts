@@ -1,18 +1,24 @@
 /**
- * 30-Minute Periodic World Siege Event (공성전)
- * - Runs every 30 minutes (:00 / :30), lasting 10 minutes.
- * - During the 10-minute siege window, normal World Raid Boss spawns are skipped.
+ * Hourly Synchronized World Siege Event (공성전)
+ * - Starts every hour at :30 and runs for 9 minutes (:30 ~ :39), synchronized across all live players:
+ *   - Phase 1 (:30 ~ :33, 0~3 min): Outer Courtyard Vanguard Assault
+ *   - Phase 2 (:33 ~ :36, 3~6 min): Inner Citadel Sapper Surge
+ *   - Phase 3 (:36 ~ :39, 6~9 min): Citadel Warlord Boss Battle
+ * - During the 9-minute siege window, normal World Raid Boss spawns are skipped.
  * - Tracks castle ownership ('ai' = Red Flag, 'user' = Blue Flag) in LocalStorage.
- * - Victory within 10 minutes grants rare equipment loot + a 20-minute temporary combat buff.
+ * - Victory within the window grants rare equipment loot + a 20-minute temporary combat buff.
  */
 
-export const SIEGE_CYCLE_MS = 30 * 60 * 1000;     // Every 30 minutes
-export const SIEGE_DURATION_MS = 10 * 60 * 1000;  // 10-minute siege battle window
+export const SIEGE_CYCLE_MS = 60 * 60 * 1000;        // Every 1 hour (at :30)
+export const SIEGE_START_OFFSET_MS = 30 * 60 * 1000; // Starts at :30 of every hour
+export const SIEGE_PHASE_DURATION_MS = 3 * 60 * 1000; // 3 minutes per phase (:30->:33->:36->:39)
+export const SIEGE_DURATION_MS = 9 * 60 * 1000;       // 9-minute total siege battle window (:30 ~ :39)
 export const SIEGE_BUFF_DURATION_MS = 20 * 60 * 1000; // 20-minute victory combat buff
 
 const SIEGE_STATE_KEY = 'snshero_world_siege_state_v1';
 
 export type SiegeOwner = 'ai' | 'user';
+export type SiegePhase = 1 | 2 | 3;
 
 export interface SiegePersistentState {
   owner: SiegeOwner;
@@ -26,6 +32,10 @@ export interface WorldSiegeSchedule {
   slotIndex: number;
   active: boolean;
   owner: SiegeOwner;
+  phase: SiegePhase;
+  elapsedSec: number;
+  phaseRemainingMs: number;
+  phaseRemainingSec: number;
   remainingMs: number;
   remainingSec: number;
   nextStartMs: number;
@@ -88,7 +98,28 @@ let testSiegeOverrideStartedAt = 0;
 let testSiegeOverrideEndsAt = 0;
 
 /**
- * Forces the 10-minute World Siege event window active immediately for testing (`/test event2`).
+ * Computes synchronized phase (1: 0..3m, 2: 3..6m, 3: 6..9m) from elapsed ms since siege start.
+ */
+export function computeSiegePhaseFromElapsed(elapsedMs: number): {
+  phase: SiegePhase;
+  phaseRemainingMs: number;
+  phaseRemainingSec: number;
+} {
+  const clamped = Math.max(0, Math.min(SIEGE_DURATION_MS, elapsedMs));
+  if (clamped < SIEGE_PHASE_DURATION_MS) {
+    const rem = SIEGE_PHASE_DURATION_MS - clamped;
+    return { phase: 1, phaseRemainingMs: rem, phaseRemainingSec: Math.ceil(rem / 1000) };
+  }
+  if (clamped < SIEGE_PHASE_DURATION_MS * 2) {
+    const rem = SIEGE_PHASE_DURATION_MS * 2 - clamped;
+    return { phase: 2, phaseRemainingMs: rem, phaseRemainingSec: Math.ceil(rem / 1000) };
+  }
+  const rem = Math.max(0, SIEGE_DURATION_MS - clamped);
+  return { phase: 3, phaseRemainingMs: rem, phaseRemainingSec: Math.ceil(rem / 1000) };
+}
+
+/**
+ * Forces the 9-minute synchronized World Siege event window active immediately for testing (`/test event2`).
  */
 export function forceStartTestSiegeEvent(durationMs: number = SIEGE_DURATION_MS): WorldSiegeSchedule {
   const now = Date.now();
@@ -97,21 +128,35 @@ export function forceStartTestSiegeEvent(durationMs: number = SIEGE_DURATION_MS)
   return getWorldSiegeSchedule(now);
 }
 
+function getLatestHourlyHalfStartMs(nowMs: number): { slotIndex: number; startsAt: number } {
+  const shifted = nowMs - SIEGE_START_OFFSET_MS;
+  const slotIndex = Math.floor(shifted / SIEGE_CYCLE_MS);
+  const startsAt = slotIndex * SIEGE_CYCLE_MS + SIEGE_START_OFFSET_MS;
+  return { slotIndex, startsAt };
+}
+
 export function isWorldSiegeActiveWindow(nowMs: number = Date.now()): boolean {
   if (testSiegeOverrideEndsAt > nowMs) return true;
-  const slotStart = Math.floor(nowMs / SIEGE_CYCLE_MS) * SIEGE_CYCLE_MS;
-  return nowMs - slotStart < SIEGE_DURATION_MS;
+  const { startsAt } = getLatestHourlyHalfStartMs(nowMs);
+  const elapsed = nowMs - startsAt;
+  return elapsed >= 0 && elapsed < SIEGE_DURATION_MS;
 }
 
 export function getWorldSiegeSchedule(nowMs: number = Date.now()): WorldSiegeSchedule {
   if (testSiegeOverrideEndsAt > nowMs) {
+    const elapsedMs = Math.max(0, nowMs - testSiegeOverrideStartedAt);
     const remainingMs = Math.max(0, testSiegeOverrideEndsAt - nowMs);
+    const phaseInfo = computeSiegePhaseFromElapsed(elapsedMs);
     const persisted = loadSiegePersistentState();
     return {
       siegeId: `wsiege_test_${Math.floor(testSiegeOverrideStartedAt / 1000)}`,
       slotIndex: Math.floor(nowMs / SIEGE_CYCLE_MS),
       active: true,
       owner: persisted.owner,
+      phase: phaseInfo.phase,
+      elapsedSec: Math.floor(elapsedMs / 1000),
+      phaseRemainingMs: phaseInfo.phaseRemainingMs,
+      phaseRemainingSec: phaseInfo.phaseRemainingSec,
       remainingMs,
       remainingSec: Math.ceil(remainingMs / 1000),
       nextStartMs: 0,
@@ -120,11 +165,13 @@ export function getWorldSiegeSchedule(nowMs: number = Date.now()): WorldSiegeSch
       endsAt: testSiegeOverrideEndsAt,
     };
   }
-  const slotIndex = Math.floor(nowMs / SIEGE_CYCLE_MS);
-  const startsAt = slotIndex * SIEGE_CYCLE_MS;
+  const { slotIndex, startsAt } = getLatestHourlyHalfStartMs(nowMs);
   const endsAt = startsAt + SIEGE_DURATION_MS;
-  const elapsed = nowMs - startsAt;
-  const active = elapsed < SIEGE_DURATION_MS;
+  const elapsedMs = Math.max(0, nowMs - startsAt);
+  const active = elapsedMs < SIEGE_DURATION_MS;
+  const phaseInfo = active
+    ? computeSiegePhaseFromElapsed(elapsedMs)
+    : { phase: 1 as SiegePhase, phaseRemainingMs: 0, phaseRemainingSec: 0 };
   const remainingMs = active ? Math.max(0, endsAt - nowMs) : 0;
   const nextStartMs = active ? 0 : Math.max(0, startsAt + SIEGE_CYCLE_MS - nowMs);
   const siegeId = `wsiege_${slotIndex}`;
@@ -135,6 +182,10 @@ export function getWorldSiegeSchedule(nowMs: number = Date.now()): WorldSiegeSch
     slotIndex,
     active,
     owner: persisted.owner,
+    phase: phaseInfo.phase,
+    elapsedSec: active ? Math.floor(elapsedMs / 1000) : 0,
+    phaseRemainingMs: phaseInfo.phaseRemainingMs,
+    phaseRemainingSec: phaseInfo.phaseRemainingSec,
     remainingMs,
     remainingSec: Math.ceil(remainingMs / 1000),
     nextStartMs,

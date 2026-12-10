@@ -14,6 +14,7 @@ import {
   rollRuneDrop,
 } from './rpgData';
 import type { ChoiceOption, QuestEquipItem, QuestLang, QuestRuneId, QuestSaveData } from './types';
+import { getWorldSiegeSchedule } from './worldSiege';
 
 export type TowerSlotOutcomeId =
   | 'silia_wind'
@@ -499,6 +500,17 @@ export class QuestArenaEngine {
           ? 210 + (i % 4) * 65
           : 250 + (i % 3) * 55;
       this.spawnWaveMob(dist, ang);
+    }
+
+    // Synchronize initial Siege phase directly from the global :30/:33/:36/:39 schedule
+    // so every live player joining at any minute experiences the exact same phase!
+    if (this.config.mode === 'siege') {
+      const sched = getWorldSiegeSchedule(Date.now());
+      this.siegeWave = sched.phase;
+      this.timeRemainingSec = sched.active ? sched.phaseRemainingSec : 0;
+      if (sched.phase === 3) {
+        this.spawnBoss();
+      }
     }
   }
 
@@ -1656,18 +1668,21 @@ export class QuestArenaEngine {
     // Build Spatial Hash Grid once per frame for O(1) collision & neighbor checks
     this.rebuildMobGrid();
 
-    if (!this.bossSpawned) {
-      this.timeRemainingSec = Math.max(0, this.timeRemainingSec - dt);
-      const progress = Math.min(1, this.elapsedSec / Math.max(10, this.config.durationSec));
-      // Siege Mode 3-Wave progression: Wave 1 (0..50%) -> Wave 2 (50..100%) -> Wave 3 (Boss!)
-      if (isSiege && this.siegeWave === 1 && progress >= 0.5) {
+    if (isSiege) {
+      // Global clock-synchronized Siege Phases (:30~:33 Phase 1, :33~:36 Phase 2, :36~:39 Phase 3 Boss)
+      const sched = getWorldSiegeSchedule(Date.now());
+      const targetPhase = sched.active ? sched.phase : 3;
+      this.timeRemainingSec = sched.active ? sched.phaseRemainingSec : 0;
+      const progress = Math.min(1, sched.elapsedSec / (6 * 60));
+
+      if (targetPhase >= 2 && this.siegeWave < 2) {
         this.siegeWave = 2;
         this.floatingNums.push({
           x: this.playerX,
           y: this.playerY - 72,
-          text: this.lang === 'ko' ? '⚔️ WAVE 2 · 내성 공병대 총공격!' : '⚔️ WAVE 2 · INNER SAPPER SURGE!',
+          text: this.lang === 'ko' ? '⚔️ 2페이즈 · 내성 공병대 총공격!' : '⚔️ PHASE 2 · INNER SAPPER SURGE!',
           color: '#fbbf24',
-          life: 2.0,
+          life: 2.2,
           isCrit: true,
         });
         const wave2Burst = isCompact ? 24 : 36;
@@ -1676,21 +1691,72 @@ export class QuestArenaEngine {
           this.spawnWaveMob(310 + (i % 3) * 45, ang);
         }
       }
+
+      if (targetPhase === 3 && !this.bossSpawned) {
+        this.siegeWave = 3;
+        this.floatingNums.push({
+          x: this.playerX,
+          y: this.playerY - 72,
+          text: this.lang === 'ko' ? '👑 3페이즈 · 성채 총사령관 출현!' : '👑 PHASE 3 · CITADEL WARLORD!',
+          color: '#f43f5e',
+          life: 2.4,
+          isCrit: true,
+        });
+        this.spawnBoss();
+      } else if (this.bossSpawned && !this.mobs.some((m) => m.isBoss && m.hp > 0)) {
+        this.spawnBoss();
+      }
+
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
-        const batch = isSiege ? 7 + Math.floor(progress * 6) : 3 + Math.floor(progress * 4);
+        const batch = this.bossSpawned
+          ? (isCompact ? 5 : 7)
+          : 7 + Math.floor(progress * 6);
         for (let i = 0; i < batch && this.mobs.length < maxMobs; i++) {
           this.spawnWaveMob();
         }
-        this.spawnTimer = isSiege
-          ? Math.max(0.14, this.config.spawnIntervalSec * (1 - progress * 0.35))
-          : Math.max(0.26, this.config.spawnIntervalSec * (1 - progress * 0.45));
+        this.spawnTimer = this.bossSpawned
+          ? 0.45
+          : Math.max(0.14, this.config.spawnIntervalSec * (1 - progress * 0.35));
+      }
+
+      if (!this.bossSpawned) {
+        this.surgeTimer -= dt;
+        if (this.surgeTimer <= 0) {
+          this.surgeTimer = 8.5;
+          const surgeCount = isCompact ? 26 : 38;
+          const room = Math.max(4, maxMobs - this.mobs.length + 4);
+          const count = Math.min(surgeCount, room);
+          for (let i = 0; i < count; i++) {
+            const ang = (i * Math.PI * 2) / count + (Math.random() - 0.5) * 0.16;
+            this.spawnWaveMob(320 + (i % 2) * 45, ang);
+          }
+          this.floatingNums.push({
+            x: this.playerX,
+            y: this.playerY - 64,
+            text: this.lang === 'ko' ? '⚠ 적 대군 습격!' : '⚠ HORDE SURGE!',
+            color: '#fb7185',
+            life: 1.5,
+            isCrit: true,
+          });
+        }
+      }
+    } else if (!this.bossSpawned) {
+      this.timeRemainingSec = Math.max(0, this.timeRemainingSec - dt);
+      const progress = Math.min(1, this.elapsedSec / Math.max(10, this.config.durationSec));
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
+        const batch = 3 + Math.floor(progress * 4);
+        for (let i = 0; i < batch && this.mobs.length < maxMobs; i++) {
+          this.spawnWaveMob();
+        }
+        this.spawnTimer = Math.max(0.26, this.config.spawnIntervalSec * (1 - progress * 0.45));
       }
 
       this.surgeTimer -= dt;
       if (this.surgeTimer <= 0) {
-        this.surgeTimer = isSiege ? 8.5 : 13.5;
-        const surgeCount = isSiege ? (isCompact ? 26 : 38) : isCompact ? 11 : 16;
+        this.surgeTimer = 13.5;
+        const surgeCount = isCompact ? 11 : 16;
         const room = Math.max(4, maxMobs - this.mobs.length + 4);
         const count = Math.min(surgeCount, room);
         for (let i = 0; i < count; i++) {
@@ -1708,17 +1774,6 @@ export class QuestArenaEngine {
       }
 
       if (this.timeRemainingSec <= 0) {
-        if (isSiege) {
-          this.siegeWave = 3;
-          this.floatingNums.push({
-            x: this.playerX,
-            y: this.playerY - 72,
-            text: this.lang === 'ko' ? '👑 WAVE 3 · 성채 총사령관 출현!' : '👑 WAVE 3 · CITADEL WARLORD!',
-            color: '#f43f5e',
-            life: 2.2,
-            isCrit: true,
-          });
-        }
         this.spawnBoss();
       }
     } else {
@@ -1727,11 +1782,11 @@ export class QuestArenaEngine {
       }
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.mobs.length < maxMobs) {
-        const batch = isSiege ? (isCompact ? 5 : 7) : isCompact ? 2 : 3;
+        const batch = isCompact ? 2 : 3;
         for (let i = 0; i < batch && this.mobs.length < maxMobs; i++) {
           this.spawnWaveMob();
         }
-        this.spawnTimer = isSiege ? 0.45 : 1.25;
+        this.spawnTimer = 1.25;
       }
     }
 

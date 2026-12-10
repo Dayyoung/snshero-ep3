@@ -455,6 +455,8 @@ export interface WorldSiegeHudSummary {
   siegeId: string;
   active: boolean;
   owner: 'ai' | 'user';
+  phase: 1 | 2 | 3;
+  phaseRemainingSec: number;
   remainingSec: number;
   nextStartSec: number;
   castleGateX: number;

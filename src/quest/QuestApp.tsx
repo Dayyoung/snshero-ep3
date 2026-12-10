@@ -94,6 +94,7 @@ import { getUnclaimedMailCount } from './mailboxStore';
 import { getTimeOfDayLighting, getWeatherMeta } from './openWorldData';
 import {
   EQUIP_BASE_TEMPLATES,
+  QUEST_ACTIVE_SKILLS,
   QUEST_RUNES,
   getArenaConfigForEpisode,
   getFieldSkirmishArenaConfig,
@@ -577,6 +578,7 @@ export const QuestApp: React.FC = () => {
   }, [activeArenaReq]);
 
   const spaceUiStateRef = useRef({
+    activeArenaReq,
     whirlwindReq,
     storyIntroEpisode,
     hud,
@@ -586,6 +588,7 @@ export const QuestApp: React.FC = () => {
     menuOpen,
   });
   spaceUiStateRef.current = {
+    activeArenaReq,
     whirlwindReq,
     storyIntroEpisode,
     hud,
@@ -597,7 +600,7 @@ export const QuestApp: React.FC = () => {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (activeArenaReq) return;
+      if (spaceUiStateRef.current.activeArenaReq) return;
       if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
         return;
       }
@@ -667,6 +670,36 @@ export const QuestApp: React.FC = () => {
           return;
         }
         engineRef.current?.triggerDash();
+        return;
+      }
+      if (
+        e.code === 'Digit1' ||
+        e.code === 'Digit2' ||
+        e.code === 'Digit3' ||
+        e.code === 'Digit4' ||
+        e.code === 'Numpad1' ||
+        e.code === 'Numpad2' ||
+        e.code === 'Numpad3' ||
+        e.code === 'Numpad4'
+      ) {
+        const st = spaceUiStateRef.current;
+        if (
+          st.activeModal !== null ||
+          st.menuOpen ||
+          st.hud?.worldMapOverview ||
+          st.hud?.activeChoice ||
+          st.hud?.isDead
+        ) {
+          return;
+        }
+        const slotIdx = Number(e.code.slice(-1)) - 1;
+        const activeMap = st.hud?.activeSkills || {};
+        const learned = QUEST_ACTIVE_SKILLS.filter((sk) => (activeMap[sk.id] || 0) > 0).slice(0, 4);
+        const targetSkill = learned[slotIdx];
+        if (targetSkill) {
+          e.preventDefault();
+          engineRef.current?.castFieldSkill(targetSkill.id);
+        }
         return;
       }
       if (e.code === 'KeyQ') {
@@ -1278,8 +1311,8 @@ export const QuestApp: React.FC = () => {
                     />
                     <span>
                       {lang === 'ko'
-                        ? `🏰 공성전 진행중! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — 클릭 입장`
-                        : `🏰 SIEGE LIVE! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — Click to Enter`}
+                        ? `🏰 공성전 ${hud.worldSiege.phase}페이즈 진행중! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — 클릭 입장`
+                        : `🏰 SIEGE PHASE ${hud.worldSiege.phase}/3 LIVE! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — Click to Enter`}
                     </span>
                   </button>
                 )}
@@ -1622,10 +1655,7 @@ export const QuestApp: React.FC = () => {
               onUseMpPotion={() => engineRef.current?.useMpPotion()}
               onTriggerDash={() => engineRef.current?.triggerDash()}
               onCastSkill={(id) => {
-                const fired = engineRef.current?.castFieldSkill(id);
-                if (fired) {
-                  fireFieldUltimateCutIn(mapSkillIdToUltimateKind(id));
-                }
+                engineRef.current?.castFieldSkill(id);
               }}
             />
           )}

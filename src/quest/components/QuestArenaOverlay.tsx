@@ -497,13 +497,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 </span>
               </div>
             ) : arenaHud?.bossActive ? (
-              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#852229]">
+              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#852229] tabular-nums">
                 <Skull className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {request.mode === 'siege'
                     ? isKo
-                      ? 'WAVE 3/3 · 성주 보스 출현!'
-                      : 'WAVE 3/3 · CITADEL BOSS!'
+                      ? `공성전 3페이즈 (3/3) · 성주 보스전 (${Math.floor((arenaHud?.timeRemainingSec ?? 0) / 60)}:${String((arenaHud?.timeRemainingSec ?? 0) % 60).padStart(2, '0')})`
+                      : `SIEGE PHASE 3/3 · CITADEL BOSS (${Math.floor((arenaHud?.timeRemainingSec ?? 0) / 60)}:${String((arenaHud?.timeRemainingSec ?? 0) % 60).padStart(2, '0')})`
                     : isKo
                       ? '보스 출현!'
                       : 'BOSS ENGAGED!'}
@@ -519,9 +519,19 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   {request.mode === 'siege'
-                    ? isKo
-                      ? `공성전 WAVE ${arenaHud?.siegeWave || 1}/3 · 보스까지 ${arenaHud?.timeRemainingSec ?? config.durationSec}s`
-                      : `SIEGE WAVE ${arenaHud?.siegeWave || 1}/3 · Boss in ${arenaHud?.timeRemainingSec ?? config.durationSec}s`
+                    ? (() => {
+                        const sec = Math.max(0, arenaHud?.timeRemainingSec ?? 0);
+                        const mmss = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+                        const ph = arenaHud?.siegeWave || 1;
+                        if (isKo) {
+                          return ph === 1
+                            ? `공성전 1페이즈 (1/3) · 2페이즈까지 ${mmss}`
+                            : `공성전 2페이즈 (2/3) · 3페이즈 보스까지 ${mmss}`;
+                        }
+                        return ph === 1
+                          ? `SIEGE PHASE 1/3 · Phase 2 in ${mmss}`
+                          : `SIEGE PHASE 2/3 · Phase 3 Boss in ${mmss}`;
+                      })()
                     : `${isKo ? '보스 등장까지 ' : 'Boss in '}${arenaHud?.timeRemainingSec ?? config.durationSec}s`}
                 </span>
               </div>

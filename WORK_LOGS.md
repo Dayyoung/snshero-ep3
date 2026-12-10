@@ -4725,3 +4725,14 @@
   - 고정 4열 그리드(`grid-cols-4`)로 인해 아이템 1~3개 개봉 시 좌측으로 쏠리던 문제를 `flex flex-wrap justify-center` 레이아웃과 중앙 헤더로 개선(데스크톱·모바일 모두 중앙 오차 `0px`).
   - 개봉 카드에서 공속/흡혈 옵션 장비 등장 시 `formatStatLabel` 인자 순서 오류로 `toFixed is not a function` 크래시가 발생하던 버그 수정 및 숫자 방어 처리 보강.
 - **검증**: `npm run build` 성공 및 Python Playwright 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 검증 통과 (에러 0건, 가로 스크롤 없음, 3종 상자 이미지 로드 100%, 전리품 카드 중앙 오차 `0px`).
+
+### 2026-12-10 (KST) — 필드 1~4 스킬 단축키·필살기 오작동 수정 + 공성전 30~39분 3페이즈 글로벌 시계 동기화
+- **필드모드 1~4 스킬 단축키 및 필살기 오작동 수정 (`src/quest/QuestApp.tsx`)**:
+  - `onKeyDown`에 `Digit1~4` / `Numpad1~4` 키 바인딩을 추가해 하단 HUD의 습득 스킬 슬롯(`learnedSkills[0..3]`)을 즉시 시전(`castFieldSkill`)하도록 수정.
+  - `spaceUiStateRef`에 `activeArenaReq` 최신 상태를 포함해 아레나/타워 진행 중 필드 키 입력 간섭을 차단.
+  - 하단 `QuestBottomHud`의 `onCastSkill`에서 일반 스킬 클릭 시 불필요하게 호출되던 `fireFieldUltimateCutIn`을 제거해 일반 스킬만 깔끔하게 시전되도록 수정.
+- **공성전 30~39분 3페이즈 글로벌 시계 동기화 (`src/quest/worldSiege.ts`, `src/quest/types.ts`, `src/quest/engine.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`)**:
+  - 공성전 스케줄을 매시 `:30` 시작, 총 9분(`:30~:39`) 3페이즈 구조로 개편: `:30~:33` 1페이즈, `:33~:36` 2페이즈, `:36~:39` 3페이즈(성주 보스전).
+  - `arenaEngine.ts`의 공성전(`mode === 'siege'`) 초기화 및 매 프레임 루프가 로컬 경과 시간이 아닌 `getWorldSiegeSchedule(Date.now())` 글로벌 페이즈를 따르도록 동기화해 서로 다른 시각에 접속한 실시간 사용자도 동일한 페이즈와 남은 시간을 공유하도록 개선.
+  - 상단 공성전 HUD 및 필드 배너에 현재 페이즈(`1페이즈`/`2페이즈`/`3페이즈`)와 `MM:SS` 카운트다운을 한·영 동시 표기.
+- **검증**: `npm run build` 성공 및 Python Playwright 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 검증 통과 (에러 0건, 가로 스크롤 없음, `Digit1` MP 소모 `90→82`, 필살기 컷인 미발동, 공성전 1페이즈 `3:00` 카운트다운 정상 표시).
