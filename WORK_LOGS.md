@@ -4779,3 +4779,16 @@
   - `src/quest/components/QuestStartScreen.tsx`: 리디자인 시작 화면 컴포넌트 추가 커밋.
   - `src/quest/quest.css`: 시작 화면·오버레이 팔레트 및 `.quest-entry`, `.quest-load-progress` 등 스타일 반영 커밋.
 - **검증**: `npm run build` 성공 (`✓ built in 12.63s`).
+
+## 2026-12-10 17:04 (KST) — 영문 인게임 프로모션 동영상(16:9 본편 + 9:16 쇼츠) 제작 및 YouTube 전체 공개 업로드 완료
+- **의도서 기준 (`docs/intent/promo-gameplay-video-en.md`)**: `?lang=en` 영문 인게임 실제 움직이는 플레이 화면 녹화 + 기존 카단(`041_Kadan.webp`)·실리아(`062_Celia.webp`) 투명 상반신 모션 및 영문 말풍선 합성 + `SNSHero - Catchy Vibe.mp3` 저볼륨 BGM 적용.
+- **제작 스크립트**:
+  - `scripts/promo_video/record_gameplay.py`: Playwright로 11개 기능(`openworld`, `village`, `tower`, `party`, `story`, `mounts`, `fishing`, `worldboss`, `siege`, `arcade`, `card`) 16:9 및 핵심 8종 9:16 세로 실플레이 영상 녹화 및 `-g 30` 30fps MP4 트리밍.
+  - `scripts/promo_video/build_hyperframes.py`: HyperFrames 기반 16:9 본편(80.0s, 13개 씬, 1920×1080) 및 9:16 쇼츠(54.0s, 7개 씬, 1080×1920) 프로젝트 생성.
+  - `scripts/promo_video/make_thumbnails.py`: 16:9(`1280×720`) 및 9:16(`1080×1920`) 전용 영문 썸네일 생성.
+- **렌더링 및 검증**:
+  - `output/promo_video_en/snshero_promo_en_16x9.mp4`: `1920×1080`, 30fps, 80.0s, H.264 + AAC 저볼륨 BGM, 120.9 MB (`hyperframes check` 및 디코딩 프레임 검수 통과).
+  - `output/promo_video_en/snshero_promo_en_shorts_9x16.mp4`: `1080×1920`, 30fps, 54.0s, H.264 + AAC 저볼륨 BGM, 65.5 MB (`hyperframes check` 0에러 및 디코딩 프레임 검수 통과).
+- **YouTube 업로드 (`youtube-snshero-mcp`, 전체 공개 `public`)**:
+  - 16:9 본편: `Q9k6xlLmN4U` (`https://youtu.be/Q9k6xlLmN4U`) + `thumb_16x9.jpg`
+  - 9:16 쇼츠: `YFT3Yva-bqg` (`https://www.youtube.com/shorts/YFT3Yva-bqg`) + `thumb_9x16.jpg`
