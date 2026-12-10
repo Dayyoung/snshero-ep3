@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 11:53 KST] [기지마을↔마지막 전장 귀환 버그 수정 · 바다 직결 부둣가 5곳 재배치 · 배 탑승 시 낚시 버튼 및 물고기/보물 인양 구현]
+- **수정 및 구현 내용**:
+  1. **기지마을 귀환 후 전투귀환(마지막 전장 복귀) 버그 수정 (`src/quest/engine.ts`)**:
+     - `isPlayerInBaseVillage()` 기준으로 `portalActive` 및 `toggleTownPortal()`을 양방향 판정하도록 교정하고, 기지마을 이동 시 직전 전장 좌표(`savedFieldReturn`)를 보존해 `[전투귀환]` 클릭 시 정확히 **마지막 전장 위치**로 복귀하도록 수정.
+  2. **바다 직결 해안 부둣가 5곳 재배치 (`src/quest/openWorldData.ts`)**:
+     - 통합 대륙 해안선 실측을 거쳐 외해로 즉시 출항 가능한 5곳(기지마을 남부 `(140, 195)`, 엘윈 서해안 `(8, 140)`, 에메랄드 동해안 `(269, 137)`, 안개 서북해안 `(16, 71)`, 붉은궁정 동북해안 `(261, 68)`)에 부둣가(`ship`)를 정확히 배치.
+  3. **배 탑승 시 낚시 버튼 활성화 및 물고기 7종 + 희귀 보물 인양 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - `activeVehicle === 'ship'`일 때 하단 `[🎣 낚시하기]` 버튼(`quest-boat-fish-btn`, 48px+ 터치 타깃, 한·영 지원)이 활성화되며, 클릭 시 7종 물고기(은빛 빙어·황금 잉어·에메랄드 연어·안개 복어·심해 황금참치·별빛 대왕고래·전설의 심연 용어, 크기/골드 보상) 및 18% 확률로 희귀/전설/신화 장비 인양(`castBoatFishing`)을 구현.
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과.
+
 ## [2026-12-10 11:42 KST] [팝업 글자 대비 전면 교정 · 필살기급 풀스크린 상자 개봉 + 실제 아이템 아트 · 콤팩트 3구역 기지마을 및 클릭 즉시 이동]
 - **사용자 피드백 반영 내역**:
   1. **양피지 팝업 내부 글자 대비 전면 교정 (`src/quest/quest.css`, `src/quest/components/InventoryModal.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/TowerSlotMachineModal.tsx`)**:

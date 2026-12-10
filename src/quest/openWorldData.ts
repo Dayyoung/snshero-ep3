@@ -30,15 +30,12 @@ export const WORLD_VEHICLE_SPOTS: WorldVehicleSpot[] = [
   { id: 'veh-carriage-palace', kind: 'carriage', regionId: 4, x: 244, y: 88, nameKo: '태양철문 마차 정류장', nameEn: 'Sun-Gate Carriage Stop' },
   { id: 'veh-carriage-dawn', kind: 'carriage', regionId: 6, x: 248, y: 28, nameKo: '새벽 언덕 왕실 마차역', nameEn: 'Dawn Hills Royal Coach Stop' },
 
-  // Ships & Harbors (snapped directly onto walkable coastal land tiles bordering navigable ocean!)
-  { id: 'veh-ship-elwin', kind: 'ship', regionId: 0, x: 36, y: 180, nameKo: '엘윈 남부 항구 (별빛 범선)', nameEn: 'Elwin South Harbor (Starlight Ship)' },
-  { id: 'veh-ship-desert', kind: 'ship', regionId: 1, x: 140, y: 177, nameKo: '붉은 사막 남항 (범선)', nameEn: 'Red Desert South Harbor' },
-  { id: 'veh-ship-emerald', kind: 'ship', regionId: 2, x: 220, y: 174, nameKo: '에메랄드 해안 선착장', nameEn: 'Emerald Coast Harbor Pier' },
-  { id: 'veh-ship-mist', kind: 'ship', regionId: 3, x: 36, y: 107, nameKo: '안개 마을 항구 선착장', nameEn: 'Mist Village Harbor Pier' },
-  { id: 'veh-ship-wind', kind: 'ship', regionId: 3, x: 96, y: 111, nameKo: '바람섬 여객 항구', nameEn: 'Wind Isle Ferry Dock' },
-  { id: 'veh-ship-sevenbridge', kind: 'ship', regionId: 3, x: 150, y: 107, nameKo: '칠교항구 대형 선착장', nameEn: 'Sevenbridge Grand Harbor' },
-  { id: 'veh-ship-marsh', kind: 'ship', regionId: 5, x: 35, y: 53, nameKo: '사수문 늪지 나루터', nameEn: 'Four Sluices Ferry Wharf' },
-  { id: 'veh-ship-dawn', kind: 'ship', regionId: 6, x: 242, y: 45, nameKo: '새벽의 바다 항구', nameEn: 'Dawn Sea Harbor' },
+  // Ships & Harbors (verified ocean-facing coastal docks with direct open-sea navigation!)
+  { id: 'veh-ship-hub', kind: 'ship', regionId: 1, x: 140, y: 195, nameKo: '기지마을 남부 부둣가 (출항)', nameEn: 'Base Village South Dock (Sail)' },
+  { id: 'veh-ship-elwin', kind: 'ship', regionId: 0, x: 8, y: 140, nameKo: '엘윈 서해안 부둣가', nameEn: 'Elwin West Coast Dock' },
+  { id: 'veh-ship-emerald', kind: 'ship', regionId: 2, x: 269, y: 137, nameKo: '에메랄드 동해안 부둣가', nameEn: 'Emerald East Coast Dock' },
+  { id: 'veh-ship-mist', kind: 'ship', regionId: 3, x: 16, y: 71, nameKo: '안개 서북해안 부둣가', nameEn: 'Mist NW Coast Dock' },
+  { id: 'veh-ship-dawn', kind: 'ship', regionId: 4, x: 261, y: 68, nameKo: '붉은궁정 동북해안 부둣가', nameEn: 'Red Palace NE Coast Dock' },
 
   // Paraglider Cliff / Watchtower Launch Pads
   { id: 'veh-glider-elwin', kind: 'paraglider', regionId: 0, x: 54, y: 154, nameKo: '엘윈 언덕 활공 발사대', nameEn: 'Elwin Ridge Glider Pad' },

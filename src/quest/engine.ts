@@ -425,6 +425,7 @@ export class BrowserQuestEngine {
   private pendingSiegeLaunch = false;
   private pendingHubFacilityWalkId: ElwinFacilityId | null = null;
   private pendingSiegeWalk = false;
+  private lastBoatFishAt = 0;
 
   constructor(
     assets: LoadedQuestAssets,
@@ -4142,6 +4143,11 @@ export class BrowserQuestEngine {
     };
   }
 
+  private isPlayerInBaseVillage(): boolean {
+    if (this.worldMode !== 'field') return true;
+    return this.player.gridY >= 156 && this.player.gridX >= 90 && this.player.gridX <= 194;
+  }
+
   public toggleTownPortal(): void {
     if (!this.started || this.player.isDead) return;
     this.audio.unlock();
@@ -4155,7 +4161,7 @@ export class BrowserQuestEngine {
       return;
     }
     const now = Date.now();
-    if (this.worldMode === 'field') {
+    if (!this.isPlayerInBaseVillage()) {
       const nearActiveRaid = Boolean(
         this.worldRaid &&
           this.worldRaid.status === 'active' &&
@@ -4190,6 +4196,20 @@ export class BrowserQuestEngine {
   public enterElwinHub(): void {
     this.started = true;
     this.raidAutoHuntLocked = false;
+    // Save last battlefield coordinates if currently outside the base village
+    if (!this.isPlayerInBaseVillage()) {
+      const nearActiveRaid = Boolean(
+        this.worldRaid &&
+          this.worldRaid.status === 'active' &&
+          Math.hypot(this.player.gridX - this.worldRaid.gridX, this.player.gridY - this.worldRaid.gridY) <= 16,
+      );
+      this.savedFieldReturn = {
+        x: this.player.gridX,
+        y: this.player.gridY,
+        stage: this.currentStageDef.episode,
+        inRaid: nearActiveRaid,
+      };
+    }
     // Clear any active PK duel & score when returning to the Base Village safe zone
     if (this.activePkDuel) {
       this.coop.sendPkFinish(this.activePkDuel.duelId, this.activePkDuel.opponentPeerId, this.activePkDuel.opponentPeerId);
@@ -4246,6 +4266,95 @@ export class BrowserQuestEngine {
     this.resetTrailAroundPlayer();
     this.centerCameraImmediate();
     this.broadcastSelfState(true);
+    this.emitHud();
+  }
+
+  public castBoatFishing(): void {
+    const now = Date.now();
+    if (this.activeVehicle !== 'ship') {
+      this.showToast(
+        this.lang === 'ko'
+          ? '부둣가에서 배를 타야 낚시를 할 수 있습니다!'
+          : 'Board a ship at a coastal dock to fish!',
+      );
+      this.emitHud();
+      return;
+    }
+    if (now - this.lastBoatFishAt < 1800) {
+      return;
+    }
+    this.lastBoatFishAt = now;
+    this.audio.unlock();
+
+    const FISH_TABLE = [
+      { ko: '은빛 빙어', en: 'Silver Smelt', minCm: 18, maxCm: 32, gold: 28, weight: 30 },
+      { ko: '황금 잉어', en: 'Golden Carp', minCm: 35, maxCm: 58, gold: 55, weight: 24 },
+      { ko: '에메랄드 연어', en: 'Emerald Salmon', minCm: 48, maxCm: 76, gold: 85, weight: 18 },
+      { ko: '안개 복어', en: 'Mist Pufferfish', minCm: 25, maxCm: 44, gold: 110, weight: 12 },
+      { ko: '심해 황금참치', en: 'Abyssal Golden Tuna', minCm: 110, maxCm: 175, gold: 195, weight: 9 },
+      { ko: '별빛 대왕고래', en: 'Starlight Whale', minCm: 320, maxCm: 540, gold: 380, weight: 5 },
+      { ko: '전설의 심연 용어', en: 'Legendary Abyssal Dragonfish', minCm: 190, maxCm: 290, gold: 650, weight: 2 },
+    ];
+
+    // 18% chance to reel in a sunken treasure equipment item (Rare / Legendary / Mythic chance!)
+    if (Math.random() < 0.18) {
+      const stats = computeHeroTotalStats(this.save);
+      const dropLv = Math.max(2, (this.save.level || 1) + 2);
+      const item = rollEquipmentDrop(dropLv, true, stats.magicFind + 15);
+      if (!this.save.inventory) this.save.inventory = [];
+      if (this.save.inventory.length < 120) {
+        this.save.inventory.push(item);
+      }
+      if (item.rarity === 'mythic' || item.rarity === 'legendary') {
+        this.audio.playDiabloDrop(item.rarity);
+      } else {
+        this.audio.play('loot');
+      }
+      this.pushFloatingText(
+        this.player.x + 8,
+        this.player.y - 18,
+        this.lang === 'ko' ? `🎣 보물 인양! [${item.nameKo}]` : `🎣 Treasure! [${item.nameEn}]`,
+        item.rarity === 'mythic' ? '#f43f5e' : item.rarity === 'legendary' ? '#fb923c' : '#38bdf8',
+        now,
+      );
+      this.showToast(
+        this.lang === 'ko'
+          ? `🎣 바다에서 희귀 보물 [${item.nameKo}]을(를) 낚아 올렸습니다! (인벤토리 지급)`
+          : `🎣 Fished up sunken treasure [${item.nameEn}]! (Added to Inventory)`,
+      );
+      this.persistSave(true);
+      this.emitHud();
+      return;
+    }
+
+    // Weighted fish roll
+    const totalW = FISH_TABLE.reduce((s, f) => s + f.weight, 0);
+    let r = Math.random() * totalW;
+    let caught = FISH_TABLE[0];
+    for (const f of FISH_TABLE) {
+      r -= f.weight;
+      if (r <= 0) {
+        caught = f;
+        break;
+      }
+    }
+    const sizeCm = Math.round(caught.minCm + Math.random() * (caught.maxCm - caught.minCm));
+    const goldGain = Math.round(caught.gold * (0.9 + Math.random() * 0.3));
+    this.save.gold = (this.save.gold || 0) + goldGain;
+    this.audio.play('loot');
+    this.pushFloatingText(
+      this.player.x + 8,
+      this.player.y - 18,
+      this.lang === 'ko' ? `🎣 ${caught.ko} ${sizeCm}cm +${goldGain}G` : `🎣 ${caught.en} ${sizeCm}cm +${goldGain}G`,
+      caught.gold >= 195 ? '#facc15' : '#7dd3fc',
+      now,
+    );
+    this.showToast(
+      this.lang === 'ko'
+        ? `🎣 [${caught.ko}] (${sizeCm}cm) 낚시 성공! (+${goldGain}G)`
+        : `🎣 Caught [${caught.en}] (${sizeCm}cm)! (+${goldGain}G)`,
+    );
+    this.persistSave(true);
     this.emitHud();
   }
 
@@ -4361,7 +4470,33 @@ export class BrowserQuestEngine {
       return;
     }
 
-    // Otherwise, immediately move to the player's currently ongoing story episode spot
+    // Return to exact last battlefield coordinates if saved before entering Base Village!
+    if (
+      this.savedFieldReturn &&
+      !(this.savedFieldReturn.y >= 156 && this.savedFieldReturn.x >= 90 && this.savedFieldReturn.x <= 194)
+    ) {
+      const targetReturn = this.savedFieldReturn;
+      const pt = this.findNearestWalkableTile(targetReturn.x, targetReturn.y);
+      this.player.gridX = pt.x;
+      this.player.gridY = pt.y;
+      this.player.x = pt.x * TILE_SIZE;
+      this.player.y = pt.y * TILE_SIZE;
+      this.player.path = [];
+      this.player.targetId = null;
+      this.resetTrailAroundPlayer();
+      this.updateCurrentRegion();
+      this.centerCameraImmediate();
+      this.broadcastSelfState(true);
+      this.showToast(
+        this.lang === 'ko'
+          ? '마지막 전장 위치로 귀환했습니다!'
+          : 'Returned to your last battlefield position!',
+      );
+      this.emitHud();
+      return;
+    }
+
+    // Otherwise, move to the player's currently ongoing story episode spot
     const ongoingEp = Math.max(
       0,
       Math.min(40, this.save.currentStage || this.save.highestUnlockedStage || 1),
@@ -11557,7 +11692,7 @@ export class BrowserQuestEngine {
       chatMessages: [...this.chatMessages],
       worldMode: this.worldMode,
       elwinHubUnlocked: this.isElwinHubUnlocked(),
-      portalActive: this.worldMode !== 'field',
+      portalActive: this.isPlayerInBaseVillage(),
       activeHeroId: this.save.selectedHero || 'kadan',
       activeHeroName: this.getActiveHeroDisplayName(),
       mp: Math.round(this.mp),
@@ -11621,11 +11756,7 @@ export class BrowserQuestEngine {
         this.save.siegeBuffUntil && this.save.siegeBuffUntil > now
           ? Math.ceil((this.save.siegeBuffUntil - now) / 1000)
           : 0,
-      inBaseVillage:
-        this.worldMode === 'field' &&
-        this.player.gridY >= 156 &&
-        this.player.gridX >= 32 &&
-        this.player.gridX <= 248,
+      inBaseVillage: this.isPlayerInBaseVillage(),
       hubFacilities: this.assets.world.hubFacilities || [],
       hubZoneSigns: this.assets.world.hubZoneSigns || [],
       riverBridges: this.assets.world.riverBridges || [],

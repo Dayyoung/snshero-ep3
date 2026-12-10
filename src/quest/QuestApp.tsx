@@ -1647,6 +1647,21 @@ export const QuestApp: React.FC = () => {
             />
           )}
 
+          {/* Boat Fishing Button — activated whenever riding a Ship on the ocean! */}
+          {hud.worldMode === 'field' && hud.activeVehicle === 'ship' && !activeArenaReq && !siegeOpen && (
+            <div className="pointer-events-none fixed inset-x-0 bottom-[112px] z-30 flex justify-center px-3 sm:bottom-[120px]">
+              <button
+                type="button"
+                data-testid="quest-boat-fish-btn"
+                onClick={() => engineRef.current?.castBoatFishing()}
+                className="bq-parchment-sheet pointer-events-auto flex min-h-[48px] cursor-pointer items-center gap-2 rounded-sm px-5 py-2 font-mono text-sm font-black text-[#231f1a] shadow-2xl transition hover:brightness-95 active:scale-95"
+              >
+                <span className="text-lg">🎣</span>
+                <span>{lang === 'ko' ? '낚시하기 (물고기 · 보물 인양)' : 'Go Fishing (Fish & Treasure)'}</span>
+              </button>
+            </div>
+          )}
+
           {/* Subtle bottom cinema narration subtitle while no dialogue overlay is active */}
           {hud.worldMode === 'field' && !hud.activeChoice && !hud.bossCutin && !hud.stageClearBanner && (
             <StoryNarrationBar lang={lang} episode={hud.currentStage} />
