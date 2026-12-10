@@ -97,6 +97,14 @@ function splitSynopsisChunks(text: string): string[] {
   return raw.slice(0, 4);
 }
 
+const HANGUL_RE = /[\u3131-\u318e\uac00-\ud7a3]/;
+
+/** EN mode must never surface untranslated Korean text: fall back to the given English text. */
+function enSafe(text: string | undefined, lang: QuestLang, fallback: string): string {
+  if (lang === 'ko') return text || fallback;
+  return text && !HANGUL_RE.test(text) ? text : fallback;
+}
+
 function getLocalizedJourneyDef(episode: number, lang: QuestLang): KadanJourneyEpisodeDef {
   const base = getJourneyEpisodeDef(episode);
   return lang === 'en' ? applyEnEpisodeLocalization(base) : base;
@@ -106,7 +114,11 @@ export function getEpisodeStoryBrief(episode: number, lang: QuestLang): EpisodeS
   const isKo = lang === 'ko';
   const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
   const epDef = getLocalizedJourneyDef(safeEp, lang);
-  const synopsisLines = splitSynopsisChunks(epDef.synopsisKo);
+  const oneLine = epDef.oneLineKo;
+  const synopsis = enSafe(epDef.synopsisKo, lang, oneLine);
+  const synopsisLines = splitSynopsisChunks(synopsis).filter(
+    (line) => isKo || !HANGUL_RE.test(line),
+  );
   return {
     episode: epDef.episode,
     actNumber: epDef.actNumber,
@@ -114,10 +126,10 @@ export function getEpisodeStoryBrief(episode: number, lang: QuestLang): EpisodeS
     isActStart: ACT_START_EPISODES.has(epDef.episode),
     title: isKo ? epDef.titleKo : epDef.titleEn || epDef.titleKo,
     location: epDef.locationKo,
-    prevContext: epDef.prevContextKo,
-    oneLine: epDef.oneLineKo,
-    synopsis: epDef.synopsisKo,
-    synopsisLines: synopsisLines.length > 0 ? synopsisLines : [epDef.oneLineKo],
+    prevContext: enSafe(epDef.prevContextKo, lang, ''),
+    oneLine,
+    synopsis,
+    synopsisLines: synopsisLines.length > 0 ? synopsisLines : [oneLine],
     coverUrl: webtoonV2CoverUrl(safeEp, lang),
     novelUrl: epDef.novelEpisodeUrl || `/book?ep=${safeEp}`,
     webtoonUrl: epDef.webtoonEpisodeUrl || `/webtoon?ep=${safeEp}`,
@@ -131,7 +143,7 @@ export function getPrologueRecapSlides(lang: QuestLang): PrologueRecapSlide[] {
       episode: ep,
       title: lang === 'ko' ? def.titleKo : def.titleEn || def.titleKo,
       location: def.locationKo,
-      summary: `${def.prevContextKo} ${def.oneLineKo}`.trim(),
+      summary: `${enSafe(def.prevContextKo, lang, '')} ${def.oneLineKo}`.trim(),
       coverUrl: webtoonV2CoverUrl(ep, lang, 'slice_02.webp'),
     };
   });

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
+  ChevronLeft,
   ChevronRight,
   ExternalLink,
   Github,
@@ -294,6 +295,123 @@ const PrimaryCta: React.FC<{ href: string; label: string; onClick?: () => void; 
   </a>
 );
 
+
+/* ----------------------- Hero: tower-mode gameplay slider ----------------------- */
+
+const TOWER_SLIDES: { key: string; en: string; ko: string }[] = [
+  { key: 'hero_tower_1', en: 'Wave Battle', ko: '웨이브 전투' },
+  { key: 'hero_tower_2', en: 'Hero Ultimate', ko: '영웅 필살기' },
+  { key: 'hero_tower_3', en: 'Story Boss Fight', ko: '스토리 보스전' },
+  { key: 'hero_tower_4', en: 'Free Ultimate Slot', ko: '무료 필살기 슬롯' },
+];
+const SLIDE_INTERVAL_MS = 4500;
+
+const TowerHeroSlider: React.FC<{ lang: PromoLang }> = ({ lang }) => {
+  const isKo = lang === 'ko';
+  const [idx, setIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef<number | null>(null);
+  const count = TOWER_SLIDES.length;
+  const go = useCallback((next: number) => setIdx(((next % count) + count) % count), [count]);
+
+  useEffect(() => {
+    if (paused) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setIdx((i) => (i + 1) % count);
+    }, SLIDE_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [paused, count]);
+
+  const active = TOWER_SLIDES[idx];
+  return (
+    <div
+      className="promo-shot-frame relative rounded-sm border-2 border-[#231e19] bg-[#ddd7c2] p-1.5 shadow-[6px_6px_0_#231e19]"
+      data-testid="promo-hero-slider"
+      aria-roledescription="carousel"
+      aria-label={isKo ? '타워모드 플레이 화면' : 'Tower mode gameplay'}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={(e) => {
+        touchX.current = e.touches[0]?.clientX ?? null;
+        setPaused(true);
+      }}
+      onTouchEnd={(e) => {
+        const start = touchX.current;
+        const end = e.changedTouches[0]?.clientX;
+        touchX.current = null;
+        setPaused(false);
+        if (start == null || end == null) return;
+        if (Math.abs(end - start) > 40) go(idx + (end < start ? 1 : -1));
+      }}
+    >
+      <div className="relative aspect-video w-full overflow-hidden rounded-[2px] border border-[#231e19]/60 bg-[#231e19]">
+        {TOWER_SLIDES.map((sl, i) => (
+          <img
+            key={sl.key}
+            src={shot(sl.key, lang)}
+            alt={`${isKo ? '타워모드' : 'Tower mode'} — ${isKo ? sl.ko : sl.en}`}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+            width={1600}
+            height={900}
+            aria-hidden={i !== idx}
+            data-testid={i === 0 ? 'promo-shot-hero' : `promo-shot-hero-${i + 1}`}
+            className={`promo-shot absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+              i === idx ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        ))}
+        <span className="pointer-events-none absolute left-2 top-2 rounded-sm border-2 border-[#231e19] bg-[#f5d27a] px-2 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-[#231e19] sm:text-[11px]">
+          {isKo ? '타워모드' : 'Tower Mode'} · <span data-testid="promo-hero-slide-caption">{isKo ? active.ko : active.en}</span>
+        </span>
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => go(idx - 1)}
+          aria-label={isKo ? '이전 화면' : 'Previous slide'}
+          data-testid="promo-hero-prev"
+          className="flex h-11 w-11 items-center justify-center rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] text-[#231e19] hover:bg-[#f5d27a]"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <div className="flex items-center" role="tablist" aria-label={isKo ? '슬라이드 선택' : 'Choose slide'}>
+          {TOWER_SLIDES.map((sl, i) => (
+            <button
+              key={sl.key}
+              type="button"
+              role="tab"
+              aria-selected={i === idx}
+              aria-label={isKo ? sl.ko : sl.en}
+              data-testid={`promo-hero-dot-${i + 1}`}
+              onClick={() => go(i)}
+              className="flex h-11 w-11 items-center justify-center"
+            >
+              <span
+                className={`block h-2.5 rounded-sm border border-[#231e19] transition-all ${
+                  i === idx ? 'w-6 bg-[#9f1d20]' : 'w-2.5 bg-[#fdfcfc]'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => go(idx + 1)}
+          aria-label={isKo ? '다음 화면' : 'Next slide'}
+          data-testid="promo-hero-next"
+          className="flex h-11 w-11 items-center justify-center rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] text-[#231e19] hover:bg-[#f5d27a]"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
 /* --------------------------------- Page --------------------------------- */
 
 export const PromoApp: React.FC = () => {
@@ -491,13 +609,7 @@ export const PromoApp: React.FC = () => {
               </ul>
             </div>
             <div className="min-w-0">
-              <ShotFrame
-                src={shot('hero', lang)}
-                alt={L('SNSHero open-world gameplay', '눈히어로 오픈월드 플레이 화면')}
-                eager
-                testId="promo-shot-hero"
-                className="shadow-[6px_6px_0_#231e19]"
-              />
+              <TowerHeroSlider lang={lang} />
             </div>
           </div>
         </section>

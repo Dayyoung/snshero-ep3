@@ -2782,8 +2782,9 @@ export const GameOptionsModal: React.FC<{
   }, []);
 
   useEffect(() => {
-    return snsheroLiveNetwork.subscribe((snap) => {
-      setCurrentNickname(snap.nickname);
+    // Listeners receive no payload (useSyncExternalStore contract) — read the fresh snapshot.
+    return snsheroLiveNetwork.subscribe(() => {
+      setCurrentNickname(snsheroLiveNetwork.getSnapshot().nickname);
     });
   }, []);
 

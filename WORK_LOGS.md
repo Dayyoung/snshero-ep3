@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 13:00 KST] [`/` 랜딩 히어로를 타워모드 플레이 슬라이드로 교체 · 영문 스토리 자막 한글 노출 수정 · `/card` nickname 오류 수정]
+- **수정 및 구현 내용**:
+  1. **메인 히어로 = 타워모드 플레이 화면 슬라이드 (`src/promo/PromoApp.tsx`)**: 첫 화면 대형 스크린샷을 `TowerHeroSlider`로 교체. 타워모드 실측 캡처 4장(웨이브 전투 · 영웅 필살기 컷인 · 스토리 보스전 · 무료 필살기 슬롯)을 한·영 분리(`public/promo-assets/screenshots/hero_tower_{1..4}_{en|ko}.webp`, 1600×900)로 신규 캡처해 4.5초 자동 전환 + 이전/다음(44px) · 도트(44px) · 모바일 스와이프 · 호버/포커스 일시정지 · `prefers-reduced-motion` 시 자동재생 중지 지원. 기존 `hero_{en|ko}.webp` 삭제, OG/Twitter 이미지를 `hero_tower_1_ko.webp`로 교체.
+  2. **영문 모드 스토리 자막 한글 노출 수정 (`src/quest/storyNarrative.ts`)**: 영문 현지화 데이터에 시놉시스/이전 줄거리 번역이 없어 `StoryNarrationBar`·서장 요약에 한국어 원문이 그대로 노출되던 문제를, EN 모드에서 한글 포함 텍스트를 영문 한 줄 요약(`oneLine`)으로 폴백하는 `enSafe()`로 해결 (KO 모드는 기존 원문 유지).
+  3. **`/card` 로비 `Cannot read properties of undefined (reading 'nickname')` 수정 (`src/hearthstone/screens/BoxHubScreen.tsx`, `src/hearthstone/components/Modals.tsx`)**: `snsheroLiveNetwork.subscribe()` 리스너는 인자 없이 호출(`useSyncExternalStore` 규약)되는데 `snap.nickname`을 읽던 두 구독부를 `getSnapshot().nickname` 조회로 교정.
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과.
+  - `scripts/promo_landing/verify_landing.py` (프로덕션 번들, 데스크톱 `1280×800` · 모바일 `390×844` × 기본/en/ko): 스크린샷 15장(슬라이드 4 + 기능 11) 전수 로드·언어 일치, 슬라이더 다음/도트 이동 및 자동 전환(`WAVE BATTLE → HERO ULTIMATE`), 한↔영 전환, 가로 스크롤 0, 콘솔 에러 0, 영문 한글 0, 44px 미만 터치 타깃 0 → `ALL CHECKS PASSED`.
+  - `scripts/promo_landing/verify_game_fixes.py`: EN 1~40화 스토리 브리프·서장 요약 한글 0건(KO 원문 유지 확인), `/card` en/ko 진입 시 pageerror 0건 → `GAME FIX CHECKS PASSED`.
+
 ## [2026-12-10 12:40 KST] [`/` 상용 게임 소개 랜딩페이지 전면 개편 (의도서 `docs/intent/commercial-landing-overhaul.md`)]
 - **구현 내용**:
   1. **`src/promo/PromoApp.tsx` 전면 재작성 (1,554줄 → 약 700줄)**: 다크 네온 · 장문 텍스트 · 영웅 탭 · 유튜브 임베드 위젯을 폐기하고, 밝은 웜크림(`#faf7f0`/`#fdfcfc`) 바탕 + 양피지(`#ddd7c2`) · `2px solid #231e19` 잉크 테두리 · 골드/크림슨(`#9f1d20`) 포인트의 하이브리드 상용 랜딩으로 재구축.

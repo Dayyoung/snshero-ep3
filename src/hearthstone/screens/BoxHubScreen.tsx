@@ -82,7 +82,9 @@ export const BoxHubScreen: React.FC<BoxHubScreenProps> = ({
     }
     hsAudio.playBgm('tavern_hub');
     const unsub = subscribePwaFullscreen(() => setPwaTick((n) => n + 1));
-    const unsubNet = snsheroLiveNetwork.subscribe((snap) => setPlayerNickname(snap.nickname));
+    const unsubNet = snsheroLiveNetwork.subscribe(() =>
+      setPlayerNickname(snsheroLiveNetwork.getSnapshot().nickname),
+    );
     const onSettingsChanged = () => setPwaTick((n) => n + 1);
     window.addEventListener('snshero:settings-changed', onSettingsChanged);
     if (!hubBoxOpenedInSession) {

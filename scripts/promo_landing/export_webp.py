@@ -11,7 +11,11 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "..", "public", "promo-asset
 os.makedirs(OUT, exist_ok=True)
 
 SINGLE = {
-    "hero": ("hero", (1600, 900)),
+    # Hero slider: tower-mode gameplay moments
+    "hero_tower_1": ("tower_1", (1600, 900)),
+    "hero_tower_2": ("tower_2", (1600, 900)),
+    "hero_tower_3": ("tower_3", (1600, 900)),
+    "hero_tower_4": ("tower_4", (1600, 900)),
     "openworld": ("openworld", (1280, 720)),
     "village": ("village", (1280, 720)),
     "tower": ("tower", (1280, 720)),

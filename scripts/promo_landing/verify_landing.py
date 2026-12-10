@@ -56,7 +56,8 @@ async def run():
         for vname, vp in VIEWPORTS.items():
             for lang in ("default", "en", "ko"):
                 ctx = await b.new_context(viewport=vp, is_mobile=(vname == "mobile"), has_touch=(vname == "mobile"),
-                                          locale="ko-KR" if lang == "ko" else "en-US")
+                                          locale="ko-KR" if lang == "ko" else "en-US",
+                                          reduced_motion="reduce")  # freeze slider autoplay for deterministic nav checks
                 pg = await ctx.new_page()
                 errors = []
                 pg.on("console", lambda m: errors.append(m.text[:200]) if m.type == "error" else None)
@@ -68,13 +69,26 @@ async def run():
                 await pg.screenshot(path=f"{OUT}/{vname}_{lang}.png", full_page=True)
                 tag = f"{vname}/{lang}"
                 if r["scrollW"] > r["clientW"]: failures.append(f"{tag}: horizontal scroll {r['scrollW']}>{r['clientW']}")
-                if any(not s["ok"] for s in r["shots"]) or len(r["shots"]) < 12: failures.append(f"{tag}: screenshots not loaded {r['shots']}")
+                if any(not s["ok"] for s in r["shots"]) or len(r["shots"]) < 15: failures.append(f"{tag}: screenshots not loaded {r['shots']}")
                 if r["brokenImgs"]: failures.append(f"{tag}: broken images {r['brokenImgs']}")
                 if r["wrongLangShots"]: failures.append(f"{tag}: wrong-language shots {r['wrongLangShots']}")
                 if expect == "en" and r["hangul"]: failures.append(f"{tag}: Hangul on EN page {r['hangul']}")
                 if r["smallTargets"]: failures.append(f"{tag}: small touch targets {r['smallTargets']}")
                 if not (r["playHref"] or "").startswith("/game"): failures.append(f"{tag}: bad Play href {r['playHref']}")
                 if errors: failures.append(f"{tag}: console errors {errors[:5]}")
+                # hero tower slider: next button + dot change the visible slide
+                await pg.evaluate("window.scrollTo(0,0)")
+                await pg.hover('[data-testid="promo-hero-slider"]')  # hover pauses autoplay
+                await pg.wait_for_timeout(200)
+                cap0 = await pg.inner_text('[data-testid="promo-hero-slide-caption"]')
+                await pg.click('[data-testid="promo-hero-next"]')
+                await pg.wait_for_timeout(300)
+                cap1 = await pg.inner_text('[data-testid="promo-hero-slide-caption"]')
+                await pg.click('[data-testid="promo-hero-dot-1"]')
+                await pg.wait_for_timeout(300)
+                cap2 = await pg.inner_text('[data-testid="promo-hero-slide-caption"]')
+                if cap0 == cap1 or cap2 != cap0:
+                    failures.append(f"{tag}: hero slider not navigating {cap0!r} {cap1!r} {cap2!r}")
                 # language toggle round-trip
                 other = "ko" if expect == "en" else "en"
                 await pg.evaluate("window.scrollTo(0,0)")
@@ -86,6 +100,18 @@ async def run():
                 results.append({"case": tag, "h1": r["h1"], "htmlLang": r["htmlLang"], "shots": len(r["shots"]),
                                 "scroll": f"{r['scrollW']}/{r['clientW']}", "errors": len(errors), "toggle": t})
                 await ctx.close()
+        # slider autoplay (normal motion): caption must advance by itself within ~5s
+        ctx = await b.new_context(viewport=VIEWPORTS["desktop"])
+        pg = await ctx.new_page()
+        await pg.goto(f"{BASE}/?lang=en", wait_until="networkidle")
+        a = await pg.inner_text('[data-testid="promo-hero-slide-caption"]')
+        await pg.mouse.move(5, 790)
+        await pg.wait_for_timeout(5200)
+        z = await pg.inner_text('[data-testid="promo-hero-slide-caption"]')
+        print("slider autoplay:", a, "->", z)
+        if a == z:
+            failures.append(f"hero slider autoplay did not advance ({a})")
+        await ctx.close()
         await b.close()
     print(json.dumps(results, ensure_ascii=False, indent=1))
     print("FAILURES:" if failures else "ALL CHECKS PASSED", *failures, sep="\n")

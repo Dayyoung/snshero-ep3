@@ -34,3 +34,18 @@ SCENES = {
     "lastwar": ("/game/lastwar", [("wait", 3000)]),
     "slime": ("/game/slime-race", [("wait", 3000)]),
 }
+
+# ---- Hero slider: tower-mode gameplay moments ----
+PRELOAD = "['/hs-assets/bosses/kadan_upper.webp','/hs-assets/upper-hd/062_Celia.webp','/hs-assets/upper-hd/011_Ignis.webp','/hs-assets/upper-hd/074_Grimli.webp'].forEach(u=>{const i=new Image(); i.src=u;}); "
+ENTER_TOWER = GOD + PRELOAD + "return new Promise(r=>{const t=Date.now();const f=()=>{if(E.activeChoice||Date.now()-t>9000){E.resolveChoice('close');r('entered');}else setTimeout(f,200);};f();});"
+WAIT_CUTIN = "return new Promise(r=>{const t=Date.now();let seen=0;const f=()=>{const im=document.querySelector('[data-testid=quest-ultimate-fx-overlay] [data-testid=quest-ultimate-portrait]');if(im&&im.complete&&im.naturalWidth>0){seen=seen||Date.now();}if((seen&&Date.now()-seen>450)||Date.now()-t>12000){r(seen?'cutin':'none');}else setTimeout(f,50);};f();});"
+WAIT_SLOT = "return new Promise(r=>{const t=Date.now();const f=()=>{const m=document.querySelector('[data-testid=tower-slot-modal]');if(m||Date.now()-t>5000){r(!!m);}else setTimeout(f,80);};f();});"
+TOWER_START = [("js", ENTER_TOWER), ("wait", 7000)]
+PICKS = lambda n, gap: [("js", PICK_SKILL), ("wait", gap)] * n
+LEVER = [("js", PICK_SKILL), ("wait", 300), ("click", "[data-testid=tower-slot-lever-btn]")]
+SCENES.update({
+    "tower_1": ("/game", TOWER_START + PICKS(4, 1300) + [("js", PICK_SKILL), ("wait", 450)]),
+    "tower_2": ("/game", TOWER_START + PICKS(3, 1200) + LEVER + [("js", WAIT_CUTIN), ("js", "const n=[...document.querySelectorAll('button')].filter(b=>/NEW (PASSIVE|TIER)|TIER \\d|신규|패시브|티어/.test(b.innerText)).length; return 'levelup=' + n;")]),
+    "tower_3": ("/game", TOWER_START + PICKS(15, 1600) + [("js", PICK_SKILL), ("wait", 450)]),
+    "tower_4": ("/game", TOWER_START + PICKS(3, 1200) + LEVER + [("js", WAIT_SLOT), ("wait", 250)]),
+})
