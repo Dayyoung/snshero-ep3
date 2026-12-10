@@ -26,6 +26,23 @@
 - 필드·아레나 HUD, 채팅, 지도·가방·설정, 튜토리얼, 대화 및 공통 오버레이 스킨과 마을 시설 5개 헤더를 정리. 별도 카드 게임, 엔진, 저장 형식 변경 없음. 기준 문서: [docs/Design.md](docs/Design.md).
 - 검증: 프로덕션용 `vite build`, `git diff --check` 통과. 로컬 Chrome에서 한·영 × `1280×800` / `390×844` / `360×740` 합계 6개 환경, 시설 5개 복귀, 저장 이어하기 및 초기화 취소, 주요 터치 타깃과 광고 슬롯 안전 간격 확인. 외부 광고/네트워크 서비스는 이 테스트에서 차단. 저장소 전체 `tsc --noEmit`은 기존 타입 오류로 미통과.
 
+## [2026-12-10 15:35 KST] [웹툰·웹소설·라이센스 화면 메인(`/`) 디자인 통일 · 4대 화면(`/`, `/webtoon`, `/book`, `/license`) 게임 동일 비율 Google AdSense 적용]
+- **구현 내용**:
+  1. **게임(`/game`)과 동일한 비율 기반 구글 광고 쉘 구축 (`src/components/SiteAdSenseShell.tsx`, `src/reader/ReaderChrome.ts`)**:
+     - `window.innerWidth > window.innerHeight`(가로 > 세로)이면 좌우 광고 윙(`#adsense-desktop-left`, `#adsense-desktop-right`, `176px` if `w>=1024` else `124px`), `width <= height`(세로 >= 가로)이면 상단 52px 고정 배너(`#adsense-mobile-top`) + 32px 오클릭 방지 세이프존(`site-ad-top-safezone`)을 표시.
+     - 웜크림/양피지(`#f1ecdf`, `#fdfcfc`, `2px solid #231e19`, `shadow-[3px_3px_0_#231e19]`) 테마로 통일하고 `isHsGameAdRemoved()` 연동으로 광고 제거 구매 시 즉시 숨김.
+     - `license.html`에 누락되어 있던 Google AdSense 스크립트 및 containment CSS 추가.
+  2. **공통 헤더·푸터·버튼 디자인 시스템 통일 (`src/components/SiteChrome.tsx`, `src/reader/ReaderChrome.ts`, `src/reader/styles.css`, `src/license/license.css`)**:
+     - 메인(`/`)의 밝은 웜크림(`#faf7f0`/`#fdfcfc`) 바탕 + 양피지(`#ddd7c2`) · `2px solid #231e19` 잉크 테두리 · 크림슨 주 버튼(`#9f1d20`, `shadow-[3px_3px_0_#231e19]`) · 골드 배지(`#f5d27a`) · `EN | 한국어` 언어 스위처 · 44px+ 터치 타깃을 4개 페이지 전체에 일관 적용.
+  3. **개별 페이지 개편**:
+     - **홈 (`/`, `src/promo/PromoApp.tsx`)**: `SiteAdSenseShell` + `SiteHeader` + `SiteFooter` 적용, Hero CTA 버튼 `whitespace-nowrap` 보강.
+     - **웹툰 (`/webtoon`, `src/reader/WebtoonSection.tsx`, `webtoonMain.ts`, `webtoon.html`)**: 다크 브라운/보라색 버튼을 전면 제거하고 웜크림·양피지·크림슨 버튼·잉크 테두리로 개편 (라이트박스 컨트롤 포함).
+     - **웹소설 (`/book`, `/novel`, `src/reader/BookSection.tsx`, `bookMain.ts`, `book.html`, `novel.html`)**: 서브 컨트롤 바, 40화 목차 모달, 성우/보스 패널, 아이보리 소설 본문 카드, CYOA·보스 브릿지·외부 연재처 버튼 전부 메인 디자인 가이드로 통일.
+     - **라이센스 (`/license`, `src/license/LicenseApp.tsx`, `license.css`, `license.html`)**: 다크 터미널 테마를 밝은 웜크림·양피지·크림슨 CTA 테마로 전면 개편하고 `SiteAdSenseShell` + 공통 헤더/푸터 적용.
+- **검증 결과**:
+  - `npm run build` 종료 코드 `0` 통과.
+  - Playwright 통합 E2E (`scripts/promo_landing/verify_all_pages.py`, 4개 페이지 × 데스크톱 `1280×800` · 소형 가로 `900×600` · 모바일 세로 `390×844` × EN/KO): 모든 가로 뷰포트 `data-ad-mode="landscape-wings"`(좌우 윙 표시, 상단 숨김), 모든 세로 뷰포트 `data-ad-mode="portrait-top"`(상단 배너 + 32px 세이프존 표시, 좌우 숨김), 가로 스크롤 0, 웜크림 배경(`rgb(250, 247, 240)`), 헤더/푸터/언어 스위처 100% 일치, 앱 코드 에러 0건 확인.
+
 ## [2026-12-10 13:00 KST] [`/` 랜딩 히어로를 타워모드 플레이 슬라이드로 교체 · 영문 스토리 자막 한글 노출 수정 · `/card` nickname 오류 수정]
 - **수정 및 구현 내용**:
   1. **메인 히어로 = 타워모드 플레이 화면 슬라이드 (`src/promo/PromoApp.tsx`)**: 첫 화면 대형 스크린샷을 `TowerHeroSlider`로 교체. 타워모드 실측 캡처 4장(웨이브 전투 · 영웅 필살기 컷인 · 스토리 보스전 · 무료 필살기 슬롯)을 한·영 분리(`public/promo-assets/screenshots/hero_tower_{1..4}_{en|ko}.webp`, 1600×900)로 신규 캡처해 4.5초 자동 전환 + 이전/다음(44px) · 도트(44px) · 모바일 스와이프 · 호버/포커스 일시정지 · `prefers-reduced-motion` 시 자동재생 중지 지원. 기존 `hero_{en|ko}.webp` 삭제, OG/Twitter 이미지를 `hero_tower_1_ko.webp`로 교체.

@@ -11,7 +11,8 @@ import {
   PlayCircle,
   Youtube,
 } from 'lucide-react';
-import { getSnsLogoUrl } from '../hearthstone/components/SnsHeroArtKit';
+import { SiteAdSenseShell } from '../components/SiteAdSenseShell';
+import { SiteFooter, SiteHeader } from '../components/SiteChrome';
 import { appendAttributionToGameUrl, trackHeroEvent } from '../hearthstone/services/analyticsEvents';
 import { SNSHERO_OST_ALBUM, type OstTrackId } from '../quest/ostCatalog';
 import { setLanguage } from '../i18n/heroLang';
@@ -286,7 +287,7 @@ const PrimaryCta: React.FC<{ href: string; label: string; onClick?: () => void; 
     href={href}
     onClick={onClick}
     data-testid={testId}
-    className={`inline-flex items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#9f1d20] font-black text-[#fdfcfc] shadow-[3px_3px_0_#231e19] transition hover:-translate-y-0.5 hover:bg-[#b4252a] active:translate-y-0 active:shadow-[1px_1px_0_#231e19] ${
+    className={`inline-flex whitespace-nowrap items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#9f1d20] font-black text-[#fdfcfc] shadow-[3px_3px_0_#231e19] transition hover:-translate-y-0.5 hover:bg-[#b4252a] active:translate-y-0 active:shadow-[1px_1px_0_#231e19] ${
       size === 'lg' ? 'min-h-[52px] px-6 text-base' : 'min-h-[44px] px-4 text-sm'
     }`}
   >
@@ -478,8 +479,6 @@ export const PromoApp: React.FC = () => {
   const cardHref = appendAttributionToGameUrl(`/card?lang=${lang}`);
   const bookHref = isKo ? '/book?lang=ko' : '/en/book/';
   const webtoonHref = isKo ? '/webtoon?lang=ko' : '/en/webtoon/';
-  const communityHref = isKo ? '/community' : '/en/community/?lang=en';
-  const licenseHref = `/license?lang=${lang}`;
 
   const trackCta = (id: string) => () => trackHeroEvent('hero_promo_cta_click', { cta_id: id, lang });
 
@@ -499,52 +498,16 @@ export const PromoApp: React.FC = () => {
   ];
 
   return (
-    <div className="promo-landing min-h-screen w-full overflow-x-clip bg-[#faf7f0] text-[#231e19]">
-      {/* ============================ HEADER ============================ */}
-      <header className="sticky top-0 z-40 border-b-2 border-[#231e19] bg-[#fdfcfc]/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <a href="#top" className="flex min-h-[44px] shrink-0 items-center" aria-label="SNSHero">
-            <img src={getSnsLogoUrl(lang)} alt="SNSHero" className="h-9 w-auto sm:h-10" width={140} height={40} />
-          </a>
-          <nav aria-label={L('Main', '메인')} className="hidden items-center gap-1 md:flex">
-            {navItems.map((n) => (
-              <a
-                key={n.href}
-                href={n.href}
-                className="inline-flex min-h-[44px] items-center rounded-sm px-3 text-sm font-bold text-[#3d342b] hover:bg-[#ddd7c2]/60 hover:text-[#231e19]"
-              >
-                {n.label}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <div
-              role="group"
-              aria-label="Language"
-              data-testid="promo-lang-switch"
-              className="flex overflow-hidden rounded-sm border-2 border-[#231e19] bg-[#fdfcfc]"
-            >
-              {(['en', 'ko'] as PromoLang[]).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => changeLang(code)}
-                  aria-pressed={lang === code}
-                  data-testid={`promo-lang-${code}`}
-                  className={`min-h-[44px] min-w-[44px] px-2.5 font-mono text-xs font-black transition ${
-                    lang === code ? 'bg-[#231e19] text-[#f5d27a]' : 'text-[#231e19] hover:bg-[#ddd7c2]'
-                  }`}
-                >
-                  {code === 'en' ? 'EN' : '한국어'}
-                </button>
-              ))}
-            </div>
-            <div className="hidden sm:block">
-              <PrimaryCta href={gameHref} label={L('Play Now', '지금 플레이')} size="md" onClick={trackCta('header_play_now')} testId="promo-header-play" />
-            </div>
-          </div>
-        </div>
-      </header>
+    <SiteAdSenseShell pageKey="promo">
+      <div className="promo-landing min-h-screen w-full overflow-x-clip bg-[#faf7f0] text-[#231e19]">
+        {/* ============================ HEADER ============================ */}
+        <SiteHeader
+          lang={lang}
+          activePage="home"
+          onChangeLang={changeLang}
+          onPlayClick={trackCta('header_play_now')}
+          navItems={navItems}
+        />
 
       <main id="top">
         {/* ============================= HERO ============================= */}
@@ -586,13 +549,13 @@ export const PromoApp: React.FC = () => {
                   '웹툰·애니메이션의 이야기가 이어지는 오픈월드 RPG, 지금 브라우저에서 바로.',
                 )}
               </p>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
                 <PrimaryCta href={gameHref} label={L('Play Now', '지금 플레이')} onClick={trackCta('hero_primary_play')} testId="promo-hero-play" />
                 <a
                   href="#media"
                   onClick={trackCta('hero_watch_media')}
                   data-testid="promo-hero-watch"
-                  className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] px-5 text-base font-black text-[#231e19] transition hover:bg-[#ddd7c2]"
+                  className="inline-flex min-h-[52px] whitespace-nowrap items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] px-5 text-base font-black text-[#231e19] transition hover:bg-[#ddd7c2]"
                 >
                   <PlayCircle className="h-5 w-5 text-[#9f1d20]" />
                   <span>{L('Watch Anime / Webtoon', '애니메이션 / 웹툰 보기')}</span>
@@ -840,29 +803,7 @@ export const PromoApp: React.FC = () => {
       </main>
 
       {/* ============================= FOOTER ============================= */}
-      <footer className="border-t-2 border-[#231e19] bg-[#fdfcfc] px-4 py-8 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <img src={getSnsLogoUrl(lang)} alt="SNSHero" className="h-8 w-auto" width={112} height={32} loading="lazy" />
-            <span className="font-mono text-[11px] text-[#5b5146]">© SNSHero.com</span>
-          </div>
-          <nav aria-label={L('Footer', '하단')} className="flex flex-wrap gap-x-1 text-sm font-bold text-[#3d342b]">
-            {[
-              { href: gameHref, label: L('Play', '플레이') },
-              { href: cardHref, label: L('Card Game', '카드게임') },
-              { href: webtoonHref, label: L('Webtoon', '웹툰') },
-              { href: bookHref, label: L('Web Novel', '웹소설') },
-              { href: communityHref, label: L('Community', '커뮤니티') },
-              { href: licenseHref, label: L('License', '라이선스') },
-              { href: LINKS.github, label: 'GitHub' },
-            ].map((n) => (
-              <a key={n.label} href={n.href} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 hover:text-[#9f1d20]">
-                {n.label}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter lang={lang} />
 
       {/* Mobile sticky Play CTA (keeps the primary action one tap away) */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 p-3 sm:hidden">
@@ -877,7 +818,8 @@ export const PromoApp: React.FC = () => {
         </a>
       </div>
       <div aria-hidden="true" className="h-20 sm:hidden" />
-    </div>
+      </div>
+    </SiteAdSenseShell>
   );
 };
 

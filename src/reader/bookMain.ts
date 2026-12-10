@@ -36,7 +36,7 @@ function renderApp(): void {
   const root = ensureReaderContentMount('book');
   if (!root) return;
   root.innerHTML = `
-    <div class="min-h-screen flex flex-col bg-[#120b06] text-[#f8ebd2]">
+    <div class="min-h-screen flex flex-col bg-[#faf7f0] text-[#231e19]">
       ${renderReaderHeader('book')}
       <div class="flex-1 w-full">
         ${renderBookSection()}

@@ -281,29 +281,29 @@ export function renderBookSection(): string {
       : 'text-[15px] sm:text-[17px] leading-[1.9]';
 
   return `
-    <div class="w-full flex flex-col text-[#f8ebd2] select-none bg-[#120b06]">
-      <!-- 1. Tavern Wood Sub-Navigation Bar -->
-      <section class="w-full bg-[#1b1008]/95 border-b border-amber-700/40 backdrop-blur-md sticky top-16 sm:top-[70px] z-30 shadow-[0_8px_24px_rgba(0,0,0,0.65)]">
+    <div class="w-full flex flex-col text-[#231e19] select-none bg-[#faf7f0]">
+      <!-- 1. Sub-Navigation Bar -->
+      <section class="w-full bg-[#f1ecdf]/95 border-b-2 border-[#231e19] backdrop-blur-md sticky top-16 z-30">
         <div class="w-full max-w-5xl mx-auto px-4 py-3 sm:px-6">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <!-- Left: Title & Episode Badge -->
             <div class="flex items-center gap-2.5">
-              <span class="px-2.5 py-0.5 bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold rounded-full tracking-wider uppercase">
+              <span class="promo-badge-gold px-2.5 py-0.5 text-[11px]">
                 EP.${String(ep).padStart(2, '0')}
               </span>
-              <span class="text-xs sm:text-sm font-extrabold text-amber-100 truncate max-w-[200px] sm:max-w-md hs-outline-sm">
+              <span class="text-xs sm:text-sm font-black text-[#231e19] truncate max-w-[200px] sm:max-w-md">
                 ${epTitle}
               </span>
             </div>
 
             <!-- Right: Font Sizing & Index Drawer Toggle -->
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <!-- Font Size Buttons -->
-              <div class="flex items-center border border-amber-600/40 rounded-full overflow-hidden bg-black/40 p-0.5">
+              <div class="flex items-center border-2 border-[#231e19] rounded-sm overflow-hidden bg-[#fdfcfc]">
                 <button
                   type="button"
                   data-action="book-font-normal"
-                  class="px-2.5 py-1 text-xs font-extrabold rounded-full transition ${bookFontSize === 'normal' ? 'bg-amber-400 text-[#1b120b]' : 'text-amber-200/80 hover:text-amber-100'} cursor-pointer"
+                  class="min-h-[44px] min-w-[44px] px-2.5 text-xs font-black transition ${bookFontSize === 'normal' ? 'bg-[#231e19] text-[#f5d27a]' : 'text-[#231e19] hover:bg-[#ddd7c2]'} cursor-pointer"
                   title="${tr('보통 글자', 'Normal Font', '標準文字')}"
                 >
                   ${tr('기본', 'A', '標準')}
@@ -311,7 +311,7 @@ export function renderBookSection(): string {
                 <button
                   type="button"
                   data-action="book-font-large"
-                  class="px-2.5 py-1 text-xs font-extrabold rounded-full transition ${bookFontSize === 'large' ? 'bg-amber-400 text-[#1b120b]' : 'text-amber-200/80 hover:text-amber-100'} cursor-pointer"
+                  class="min-h-[44px] min-w-[44px] px-2.5 text-xs font-black border-x border-[#231e19]/25 transition ${bookFontSize === 'large' ? 'bg-[#231e19] text-[#f5d27a]' : 'text-[#231e19] hover:bg-[#ddd7c2]'} cursor-pointer"
                   title="${tr('큰 글자', 'Large Font', '大きく')}"
                 >
                   ${tr('크게', 'A+', '大')}
@@ -319,7 +319,7 @@ export function renderBookSection(): string {
                 <button
                   type="button"
                   data-action="book-font-xlarge"
-                  class="px-2.5 py-1 text-xs font-extrabold rounded-full transition ${bookFontSize === 'xlarge' ? 'bg-amber-400 text-[#1b120b]' : 'text-amber-200/80 hover:text-amber-100'} cursor-pointer"
+                  class="min-h-[44px] min-w-[44px] px-2.5 text-xs font-black transition ${bookFontSize === 'xlarge' ? 'bg-[#231e19] text-[#f5d27a]' : 'text-[#231e19] hover:bg-[#ddd7c2]'} cursor-pointer"
                   title="${tr('아주 큰 글자', 'Extra Large Font', '特大')}"
                 >
                   ${tr('더크게', 'A++', '特大')}
@@ -329,7 +329,7 @@ export function renderBookSection(): string {
               <button
                 type="button"
                 data-action="book-toggle-voice"
-                class="px-3 py-1.5 bg-sky-950/70 text-sky-200 hover:bg-sky-900/90 border border-sky-400/40 text-xs font-extrabold rounded-full min-h-[36px] flex items-center gap-1 cursor-pointer transition"
+                class="${isVoicePreviewOpen ? 'promo-btn-parchment' : 'promo-btn-secondary'} px-3 text-xs"
               >
                 <span>🔊 ${tr('성우 보이스', 'Voice')}</span>
               </button>
@@ -337,7 +337,7 @@ export function renderBookSection(): string {
               <button
                 type="button"
                 data-action="book-toggle-boss"
-                class="px-3 py-1.5 bg-rose-950/70 text-rose-200 hover:bg-rose-900/90 border border-rose-400/40 text-xs font-extrabold rounded-full min-h-[36px] flex items-center gap-1 cursor-pointer transition"
+                class="${isBossStatsOpen ? 'promo-btn-parchment' : 'promo-btn-secondary'} px-3 text-xs"
               >
                 <span>⚔ ${tr('등장 보스', 'Boss')}</span>
               </button>
@@ -346,7 +346,7 @@ export function renderBookSection(): string {
               <button
                 type="button"
                 data-action="book-toggle-index"
-                class="px-3.5 py-1.5 bg-amber-950/60 text-amber-200 hover:bg-amber-900/80 border border-amber-500/40 text-xs font-extrabold rounded-full min-h-[36px] flex items-center gap-1 cursor-pointer transition"
+                class="promo-btn-parchment px-3.5 text-xs"
                 title="${tr('전체 40화 목차 보기', 'View All 40 Episodes', '全40話の目次を表示')}"
               >
                 <span>${isEpisodeListOpen ? tr('목차 닫기 ▲', 'Close Index ▲', '目次を閉じる ▲') : tr('전체 목차 ▼', 'All Episodes ▼', '全話目次 ▼')}</span>
@@ -357,18 +357,18 @@ export function renderBookSection(): string {
           <!-- Quick Episode Controls Bar -->
           ${
             savedResumeEpisodeNotice && savedResumeEpisodeNotice === ep
-              ? `<div data-testid="book-resume-banner" class="mt-2 rounded-xl border border-emerald-400/45 bg-emerald-950/60 px-3 py-1.5 text-center text-[11px] font-extrabold text-emerald-200">
+              ? `<div data-testid="book-resume-banner" class="mt-2 rounded-sm border-2 border-[#231e19] bg-[#f5d27a] px-3 py-1.5 text-center text-[11px] font-black text-[#231e19]">
                   📖 ${tr(`마지막 읽던 제${ep}화 이어읽기로 자동 복원되었습니다.`, `Resumed from your last read Chapter (EP.${ep}).`)}
                 </div>`
               : ''
           }
-          <div class="flex items-center justify-between gap-2 pt-3 border-t border-amber-700/30 mt-2.5">
+          <div class="flex items-center justify-between gap-2 pt-3 border-t border-[#231e19]/20 mt-2.5">
             <!-- Prev Episode Button -->
             <button
               type="button"
               data-action="book-prev-episode"
               ${ep <= 1 ? 'disabled' : ''}
-              class="px-3.5 py-2 bg-[#2a180c] text-amber-100 hover:bg-[#3a2211] border border-amber-500/40 disabled:opacity-30 text-xs font-extrabold rounded-full min-h-[42px] flex items-center gap-1 cursor-pointer transition"
+              class="promo-btn-secondary px-3.5 text-xs"
               aria-label="${tr('이전 화', 'Previous Episode', '前の話')}"
             >
               ◀ ${tr('이전화', 'Prev', '前話')}
@@ -379,7 +379,7 @@ export function renderBookSection(): string {
               <select
                 id="book-episode-select"
                 data-action="book-select-episode"
-                class="w-full px-3 py-2 bg-[#120b06] text-[#f8ebd2] border border-amber-600/50 text-xs font-extrabold rounded-full min-h-[42px] cursor-pointer focus:outline-none focus:border-amber-400 text-center"
+                class="w-full px-3 py-2 bg-[#fdfcfc] text-[#231e19] border-2 border-[#231e19] text-xs font-black rounded-sm min-h-[44px] cursor-pointer focus:outline-none text-center"
               >
                 ${Array.from({ length: 40 }, (_, idx) => {
                   const num = idx + 1;
@@ -401,7 +401,7 @@ export function renderBookSection(): string {
               type="button"
               data-action="book-next-episode"
               ${ep >= 40 ? 'disabled' : ''}
-              class="hs-promo-cta-purple px-4 py-2 disabled:opacity-30 text-xs font-extrabold rounded-full min-h-[42px] flex items-center gap-1 cursor-pointer"
+              class="promo-btn-primary px-4 text-xs"
               aria-label="${tr('다음 화', 'Next Episode', '次の話')}"
             >
               ${tr('다음화', 'Next', '次話')} ▶
@@ -409,8 +409,8 @@ export function renderBookSection(): string {
           </div>
 
           <!-- MKT-064(3): Climax Highlight Episode Quick-Jump Bar -->
-          <div data-testid="book-climax-jump-bar" class="mt-2 pt-2 border-t border-amber-700/25 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
-            <span class="text-amber-300/80 font-extrabold mr-1">★ ${tr('명장면 바로가기:', 'Climax Jump:')}</span>
+          <div data-testid="book-climax-jump-bar" class="mt-2 pt-2 border-t border-[#231e19]/15 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+            <span class="font-mono text-[#a06d12] font-black mr-1">★ ${tr('명장면 바로가기:', 'Climax Jump:')}</span>
             ${[
               { n: 10, ko: '10화 이그니스', en: 'EP.10 Ignis' },
               { n: 18, ko: '18화 말라카이', en: 'EP.18 Malakai' },
@@ -422,10 +422,10 @@ export function renderBookSection(): string {
               type="button"
               data-action="book-jump-episode"
               data-episode="${cl.n}"
-              class="min-h-[32px] px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold cursor-pointer transition ${
+              class="min-h-[44px] px-2.5 py-1 rounded-sm border-2 border-[#231e19] text-[11px] font-black cursor-pointer transition ${
                 ep === cl.n
-                  ? 'bg-amber-400 text-[#1b0f05] border-yellow-200'
-                  : 'bg-black/45 text-amber-200 border-amber-500/35 hover:border-amber-300'
+                  ? 'bg-[#231e19] text-[#f5d27a]'
+                  : 'bg-[#fdfcfc] text-[#231e19] hover:bg-[#ddd7c2]'
               }"
             >${isKo ? cl.ko : cl.en}</button>`,
               )
@@ -440,14 +440,14 @@ export function renderBookSection(): string {
           <div
             data-testid="book-toc-backdrop"
             data-action="book-close-index"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-sm"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[#231e19]/75 p-3 sm:p-6 backdrop-blur-sm"
           >
             <div
               data-action="book-toc-panel"
-              class="w-full max-w-4xl rounded-2xl border-2 border-[#c8a158]/80 bg-[#140c06] p-4 sm:p-6 shadow-2xl max-h-[85dvh] flex flex-col"
+              class="w-full max-w-4xl rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] p-4 sm:p-6 shadow-[6px_6px_0_#231e19] max-h-[85dvh] flex flex-col"
             >
-              <div class="flex items-center justify-between pb-2 mb-3 border-b border-amber-700/30">
-                <span class="text-xs sm:text-sm font-extrabold text-amber-200">
+              <div class="flex items-center justify-between pb-2 mb-3 border-b-2 border-[#231e19]/20">
+                <span class="text-xs sm:text-sm font-black text-[#231e19]">
                   ${tr(
                     '카단의 여정 40화 전편 목차 (원하는 화를 클릭하면 즉시 이동합니다)',
                     "Kadan's Journey — All 40 Episodes Index (Click any episode to jump)",
@@ -458,7 +458,7 @@ export function renderBookSection(): string {
                   type="button"
                   data-testid="book-toc-close-btn"
                   data-action="book-close-index"
-                  class="text-xs text-amber-300/80 hover:text-amber-100 font-extrabold px-2.5 py-1.5 rounded-lg border border-amber-700/40 bg-black/40 cursor-pointer"
+                  class="promo-btn-secondary px-3 text-xs"
                 >
                   [${tr('닫기', 'Close', '閉じる')} ✕]
                 </button>
@@ -471,10 +471,10 @@ export function renderBookSection(): string {
                       type="button"
                       data-action="book-select-toc-act"
                       data-act="${act}"
-                      class="px-3 py-1.5 rounded-full text-[11px] font-extrabold border cursor-pointer transition ${
+                      class="min-h-[44px] px-3 py-1.5 rounded-sm text-[11px] font-black border-2 border-[#231e19] cursor-pointer transition ${
                         selectedTocAct === act
-                          ? 'bg-amber-500 text-[#1b0f05] border-amber-300'
-                          : 'bg-[#1f1209] text-amber-200/80 border-amber-700/40 hover:border-amber-400'
+                          ? 'bg-[#231e19] text-[#f5d27a]'
+                          : 'bg-[#faf7f0] text-[#231e19] hover:bg-[#ddd7c2]'
                       }"
                     >
                       ${getActLabel(act)}
@@ -503,14 +503,14 @@ export function renderBookSection(): string {
                       type="button"
                       data-action="book-jump-episode"
                       data-episode="${num}"
-                      class="px-2.5 py-2 text-left text-xs rounded-lg border transition truncate min-h-[40px] cursor-pointer ${
+                      class="px-2.5 py-2 text-left text-xs rounded-sm border-2 transition truncate min-h-[44px] cursor-pointer ${
                         isCurrent
-                          ? 'bg-amber-500/25 text-amber-200 border-amber-400 font-extrabold'
-                          : 'bg-[#1f1209] text-amber-100/80 border-amber-800/40 hover:border-amber-500/60 hover:bg-[#2a180c]'
+                          ? 'bg-[#231e19] text-[#f5d27a] border-[#231e19] font-black'
+                          : 'bg-[#faf7f0] text-[#231e19] border-[#231e19]/35 hover:border-[#231e19] hover:bg-[#ddd7c2]'
                       }"
                       title="${epBadge} ${title}"
                     >
-                      <span class="font-extrabold text-amber-300 mr-1">${epBadge}</span>
+                      <span class="font-mono font-black ${isCurrent ? 'text-[#f5d27a]' : 'text-[#9f1d20]'} mr-1">${epBadge}</span>
                       <span class="truncate">${title}</span>
                     </button>
                   `;
@@ -520,13 +520,13 @@ export function renderBookSection(): string {
               ${
                 selectedTocAct > 0
                   ? `
-                <div class="mt-3 pt-2.5 border-t border-amber-700/30 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span class="font-extrabold text-amber-200">
+                <div class="mt-3 pt-2.5 border-t-2 border-[#231e19]/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span class="font-black text-[#231e19]">
                     ⚔ ${tr(`제${selectedTocAct}막 최종 보스 (${selectedTocAct * 10}화) 인게임 직접 도전`, `Battle Act ${selectedTocAct} Final Boss (EP.${selectedTocAct * 10})`)}
                   </span>
                   <a
                     href="/game?mode=story&ep=${selectedTocAct * 10}&rhythm=on&utm_source=book_toc_act"
-                    class="hs-promo-cta-purple px-4 py-1.5 rounded-full text-[11px] font-extrabold no-underline"
+                    class="promo-btn-primary text-xs"
                   >
                     ${tr(`제${selectedTocAct * 10}화 보스 레이드 →`, `Play EP.${selectedTocAct * 10} Boss →`)}
                   </a>
@@ -543,12 +543,12 @@ export function renderBookSection(): string {
         ${
           isVoicePreviewOpen
             ? `
-          <div class="w-full max-w-5xl mx-auto px-4 py-3 sm:px-6 bg-[#140c06] border-t border-sky-500/30">
+          <div class="w-full max-w-5xl mx-auto px-4 py-3 sm:px-6 bg-[#ddd7c2] border-t-2 border-[#231e19]">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="text-xs font-extrabold text-sky-200">
+              <div class="text-xs font-black text-[#231e19]">
                 🔊 ${tr(`제${ep}화 스튜디오 성우 풀보이스 미리듣기`, `EP.${ep} Studio Full-Voice Narration Preview`)}
               </div>
-              <audio controls preload="none" src="${bridge.voiceAudioUrl}" class="w-full sm:max-w-md h-9"></audio>
+              <audio controls preload="none" src="${bridge.voiceAudioUrl}" class="w-full sm:max-w-md h-10"></audio>
             </div>
           </div>
         `
@@ -558,24 +558,24 @@ export function renderBookSection(): string {
         ${
           isBossStatsOpen
             ? `
-          <div class="w-full max-w-5xl mx-auto px-4 py-3 sm:px-6 bg-[#140c06] border-t border-rose-500/30">
+          <div class="w-full max-w-5xl mx-auto px-4 py-3 sm:px-6 bg-[#ddd7c2] border-t-2 border-[#231e19]">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <img src="${bridge.bossImageUrl}" alt="${escapeHtml(isKo ? bridge.bossNameKo : bridge.bossNameEn)}" class="h-12 w-12 rounded-xl object-cover border border-rose-400/60 bg-black" />
+                <img src="${bridge.bossImageUrl}" alt="${escapeHtml(isKo ? bridge.bossNameKo : bridge.bossNameEn)}" class="h-12 w-12 rounded-sm object-cover border-2 border-[#231e19] bg-[#231e19]" />
                 <div>
-                  <div class="text-xs font-extrabold text-rose-300">
+                  <div class="text-xs font-black text-[#9f1d20]">
                     ${isKo ? bridge.bossNameKo : bridge.bossNameEn} · HP ${bridge.bossHp}
                   </div>
-                  <div class="text-[11px] font-bold text-amber-200/80">
+                  <div class="text-[11px] font-bold text-[#3d342b]">
                     ${isKo ? bridge.bossRoleKo : bridge.bossRoleEn}
                   </div>
                 </div>
               </div>
               <a
                 href="/game?mode=story&ep=${ep}&rhythm=on&utm_source=book_header_boss"
-                class="hs-promo-cta-purple px-4 py-2 rounded-full text-xs font-extrabold no-underline"
+                class="promo-btn-primary text-xs"
               >
-                ⚔ ${tr(`제${ep}화 보스전 직접 격파하기 (무료 3팩)`, `Challenge EP.${ep} Boss (3 Free Packs)`)}
+                ⚔ ${tr(`제${ep}화 보스전 직접 격파하기`, `Challenge EP.${ep} Boss`)}
               </a>
             </div>
           </div>
@@ -584,29 +584,28 @@ export function renderBookSection(): string {
         }
       </section>
 
-      <!-- 2. Parchment Novel Content Body (matches promo.html parchment theme) -->
-      <main class="hs-promo-tavern w-full py-8 sm:py-12 px-3 sm:px-6 md:px-8">
-        <article class="hs-promo-parchment hs-promo-gold-frame rounded-2xl w-full max-w-3xl mx-auto p-5 sm:p-10 md:p-12 space-y-8 select-text">
-          
+      <!-- 2. Novel Content Body (Warm Ivory Paper + Ink Frame) -->
+      <main class="w-full bg-[#faf7f0] py-8 sm:py-12 px-3 sm:px-6 md:px-8">
+        <article class="rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] shadow-[5px_5px_0_#231e19] w-full max-w-3xl mx-auto p-5 sm:p-10 md:p-12 space-y-8 select-text">
           <!-- Novel Title Header -->
-          <header class="space-y-3 pb-6 border-b-2 border-[#b88a44]/40 text-center sm:text-left">
+          <header class="space-y-3 pb-6 border-b-2 border-[#231e19]/20 text-center sm:text-left">
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <span class="px-2.5 py-0.5 bg-[#2f1b0c] text-[#f8ebd2] text-[10px] font-extrabold rounded-full tracking-widest uppercase">
+              <span class="promo-badge-gold px-2.5 py-0.5 text-[10px]">
                 CANONICAL NOVEL
               </span>
-              <span class="text-xs font-extrabold text-amber-900">
+              <span class="font-mono text-xs font-black text-[#5b5146]">
                 ${tr(`제 ${ep}화 / 총 40화 완결`, `Episode ${ep} / 40 Complete`, `第${ep}話 / 全40話完結`)}
               </span>
             </div>
 
-            <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#2f1b0c] tracking-tight m-0 leading-snug">
+            <h1 class="break-keep text-xl sm:text-2xl md:text-3xl font-black text-[#231e19] tracking-tight m-0 leading-snug">
               ${escapeHtml(canonicalH1)}
             </h1>
 
             ${
               parsed.sourceScope
                 ? `
-              <div class="inline-block px-3 py-1.5 bg-[#2f1b0c]/10 border-l-4 border-[#8b5a2b] text-xs font-bold text-[#4a2e16] rounded-r-md">
+              <div class="inline-block px-3 py-1.5 bg-[#ddd7c2]/70 border-l-4 border-[#9f1d20] text-xs font-bold text-[#3d342b] rounded-r-sm">
                 ${parsed.sourceScope}
               </div>
             `
@@ -614,8 +613,8 @@ export function renderBookSection(): string {
             }
           </header>
 
-          <!-- Novel Paragraphs (Warm Parchment Ink) -->
-          <div class="space-y-6 sm:space-y-7 ${fontClass} text-[#2f1b0c] font-normal">
+          <!-- Novel Paragraphs -->
+          <div class="space-y-6 sm:space-y-7 ${fontClass} text-[#231e19] font-normal">
             ${parsed.paragraphs
               .map((para) => {
                 const isDialogue =
@@ -627,14 +626,14 @@ export function renderBookSection(): string {
 
                 if (isDialogue) {
                   return `
-                    <p class="m-0 font-bold text-[#1f1005] pl-3 sm:pl-4 border-l-4 border-amber-700/70 bg-amber-950/5 py-1.5 pr-2 rounded-r-lg">
+                    <p class="m-0 font-bold text-[#231e19] pl-3 sm:pl-4 border-l-4 border-[#9f1d20] bg-[#f1ecdf] py-2 pr-3 rounded-r-sm">
                       ${escapeHtml(para)}
                     </p>
                   `;
                 }
 
                 return `
-                  <p class="m-0 text-[#2f1b0c] text-justify">
+                  <p class="m-0 text-[#231e19] text-justify">
                     ${escapeHtml(para)}
                   </p>
                 `;
@@ -642,10 +641,10 @@ export function renderBookSection(): string {
               .join('')}
           </div>
 
-          <!-- Episode Completion Endmark & In-Game Boss Bridge (MKT-010, MKT-016, MKT-022, MKT-028) -->
-          <div class="pt-10 pb-4 text-center border-t-2 border-[#b88a44]/40 space-y-4">
+          <!-- Episode Completion Endmark & In-Game Boss Bridge -->
+          <div class="pt-10 pb-4 text-center border-t-2 border-[#231e19]/20 space-y-4">
             <div class="space-y-1">
-              <span class="text-xs font-extrabold text-[#6e4621] tracking-widest uppercase">
+              <span class="font-mono text-xs font-black text-[#9f1d20] tracking-widest uppercase">
                 ${
                   ep === 40
                     ? tr(
@@ -660,7 +659,7 @@ export function renderBookSection(): string {
                       )
                 }
               </span>
-              <p class="text-xs text-[#5c3c1e] font-bold m-0">
+              <p class="text-xs text-[#5b5146] font-bold m-0">
                 ${
                   ep === 40
                     ? tr(
@@ -677,9 +676,9 @@ export function renderBookSection(): string {
               </p>
             </div>
 
-            <div class="p-4 sm:p-5 rounded-2xl bg-[#1b1008] text-[#f8ebd2] border-2 border-[#c8a158]/70 text-left space-y-3 shadow-xl">
+            <div class="p-4 sm:p-5 rounded-sm bg-[#ddd7c2] text-[#231e19] border-2 border-[#231e19] text-left space-y-3 shadow-[4px_4px_0_#231e19]">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold">
+                <span class="promo-badge-gold px-2.5 py-0.5 text-[11px]">
                   ${
                     ep % 10 === 0
                       ? tr(`🔥 제${bridge.actNumber}막 완독 · 막 최종 보스전`, `🔥 Act ${bridge.actNumber} Finale Boss Raid`)
@@ -688,7 +687,7 @@ export function renderBookSection(): string {
                         : tr(`⚔ 제${ep}화 보스 체험 브릿지`, `⚔ EP.${ep} Boss Bridge`)
                   }
                 </span>
-                <span data-testid="book-media-reward-badge" class="text-[11px] font-bold text-emerald-300">
+                <span data-testid="book-media-reward-badge" class="text-[11px] font-bold text-[#9f1d20]">
                   ${(() => {
                     recordMediaEpisodeRead(ep);
                     const sum = getMediaReadProgressSummary();
@@ -699,23 +698,23 @@ export function renderBookSection(): string {
                 </span>
               </div>
 
-              <!-- MKT-070(1): Interactive 2-Option CYOA Tactical Branch Choice -->
-              <div data-testid="book-cyoa-choice-box" class="p-3.5 rounded-xl bg-black/55 border border-amber-500/40 space-y-2.5">
-                <div class="text-xs font-extrabold text-amber-200">
+              <!-- Interactive 2-Option CYOA Tactical Branch Choice -->
+              <div data-testid="book-cyoa-choice-box" class="p-3.5 rounded-sm bg-[#fdfcfc] border-2 border-[#231e19] space-y-2.5">
+                <div class="text-xs font-black text-[#231e19]">
                   ⚔ ${tr('전술 선택 분기점 — 당신이 카단이라면 이 순간 어떤 카드를 내겠습니까?', 'Tactical Choice — If you were Kadan right now, which strategy would you play?')}
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <a
                     href="/game?mode=story&ep=${ep}&style=defense&rhythm=on&utm_source=novel_cyoa"
                     data-testid="book-cyoa-option-a"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl bg-sky-950/80 hover:bg-sky-900 border border-sky-400/60 text-sky-100 text-xs font-extrabold flex items-center justify-center text-center no-underline transition"
+                    class="promo-btn-secondary text-xs text-center"
                   >
                     🛡 ${tr('선택 A: 아케 헤르쿨 생포 · 철벽 수비 전술', 'Option A: Iron Defense & Capture Preset')}
                   </a>
                   <a
                     href="/game?mode=story&ep=${ep}&style=awakening&rhythm=on&utm_source=novel_cyoa"
                     data-testid="book-cyoa-option-b"
-                    class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-400/70 text-yellow-200 text-xs font-extrabold flex items-center justify-center text-center no-underline transition"
+                    class="promo-btn-parchment text-xs text-center"
                   >
                     ⚡ ${tr('선택 B: 3장=3배 각성 괴수 · 정면 격파 전술', 'Option B: 3-Copy = 3x Awakening Crush')}
                   </a>
@@ -724,55 +723,52 @@ export function renderBookSection(): string {
 
               ${
                 ep === 31
-                  ? `<div data-testid="book-ep31-bogart-bridge" class="p-3 rounded-xl bg-amber-950/75 border border-yellow-300/65 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span class="font-extrabold text-yellow-200">🎲 ${tr("제31화 '모든 것을 건 손' 특별 연동 — 100% 랜덤 30장 덱 보가트 도박장!", "EP.31 Special — Play Bogart's 100% Random-Deck Gambling Hall!")}</span>
-                      <a href="/game?mode=bogart&stake=250&utm_source=novel_ep31" class="hs-promo-cta-purple px-3.5 py-1.5 rounded-full text-[11px] font-extrabold no-underline">${tr('250G 걸고 도박장 입장 →', "Enter Bogart's Hall (250G) →")}</a>
+                  ? `<div data-testid="book-ep31-bogart-bridge" class="p-3 rounded-sm bg-[#f5d27a] border-2 border-[#231e19] flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span class="font-black text-[#231e19]">🎲 ${tr("제31화 '모든 것을 건 손' 특별 연동 — 100% 랜덤 30장 덱 보가트 도박장!", "EP.31 Special — Play Bogart's 100% Random-Deck Gambling Hall!")}</span>
+                      <a href="/game?mode=bogart&stake=250&utm_source=novel_ep31" class="promo-btn-primary text-xs">${tr('250G 걸고 도박장 입장 →', "Enter Bogart's Hall (250G) →")}</a>
                     </div>`
                   : ep === 40
-                    ? `<div data-testid="book-ep40-reincarnation-bridge" class="p-3 rounded-xl bg-purple-950/75 border border-purple-300/65 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span class="font-extrabold text-purple-200">👑 ${tr('40화 완독 엔드게임 초대장 — 루시안 토벌 시 +300G·3팩 & 무한 환생 개방!', 'EP.40 Endgame — Defeat Lucian for +300G, 3 Packs & Infinite Reincarnation!')}</span>
-                        <a href="/game?mode=story&ep=40&rhythm=on&utm_source=novel_ep40" class="hs-promo-cta-purple px-3.5 py-1.5 rounded-full text-[11px] font-extrabold no-underline">${tr('최종 보스 루시안 토벌 →', 'Challenge Final Boss Lucian →')}</a>
+                    ? `<div data-testid="book-ep40-reincarnation-bridge" class="p-3 rounded-sm bg-[#f5d27a] border-2 border-[#231e19] flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="font-black text-[#231e19]">👑 ${tr('40화 완독 엔드게임 초대장 — 루시안 토벌 시 +300G·3팩 & 무한 환생 개방!', 'EP.40 Endgame — Defeat Lucian for +300G, 3 Packs & Infinite Reincarnation!')}</span>
+                        <a href="/game?mode=story&ep=40&rhythm=on&utm_source=novel_ep40" class="promo-btn-primary text-xs">${tr('최종 보스 루시안 토벌 →', 'Challenge Final Boss Lucian →')}</a>
                       </div>`
                     : ''
               }
 
-              <!-- DEV-038 & DEV-054(2): Simplified 1-Primary (Next Ep) + 1-Sub (Play Boss Rhythm Auto) Action Bar -->
               <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                 ${
                   ep < 40
                     ? `<button
                   type="button"
                   data-action="book-next-episode"
-                  class="hs-promo-cta-purple flex-1 min-h-[48px] py-3 px-5 rounded-full text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                  class="promo-btn-primary flex-1 min-h-[48px] text-xs sm:text-sm"
                 >
                   <span>📖 ${tr(`다음 화 읽기 (제${ep + 1}화) ▶`, `Read Next Episode (EP.${ep + 1}) ▶`)}</span>
                 </button>`
                     : `<a
                   href="/webtoon?ep=${ep}"
-                  class="hs-promo-cta-purple flex-1 min-h-[48px] py-3 px-5 rounded-full text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 no-underline"
+                  class="promo-btn-primary flex-1 min-h-[48px] text-xs sm:text-sm"
                 >
                   <span>🎨 ${tr('제40화 웹툰으로 감상하기 ▶', 'Read EP.40 Webtoon ▶')}</span>
                 </a>`
                 }
                 <a
                   href="/game?mode=story&ep=${ep}&rhythm=on&utm_source=book_card_widget"
-                  class="min-h-[48px] px-5 py-3 rounded-full bg-[#2f1b0c] hover:bg-[#462913] border border-[#c8a158]/70 text-amber-200 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 no-underline transition"
+                  class="promo-btn-secondary min-h-[48px] text-xs sm:text-sm"
                 >
-                  <span>
-                    ⚔ ${tr(`이번 화 보스 리듬 대전`, `Play EP.${ep} Rhythm Boss`)}
-                  </span>
+                  <span>⚔ ${tr(`이번 화 보스 대전`, `Play EP.${ep} Boss`)}</span>
                 </a>
               </div>
             </div>
           </div>
 
           <!-- Bottom Big Navigation Buttons -->
-          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 pt-4 border-t border-[#b88a44]/35">
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 pt-4 border-t-2 border-[#231e19]/20">
             <button
               type="button"
               data-action="book-prev-episode"
               ${ep <= 1 ? 'disabled' : ''}
-              class="flex-1 py-3.5 px-4 bg-[#2f1b0c] text-[#f8ebd2] hover:bg-[#462913] border border-[#b88a44] disabled:opacity-30 text-xs sm:text-sm font-extrabold rounded-full min-h-[48px] flex items-center justify-center gap-2 cursor-pointer transition"
+              class="promo-btn-secondary flex-1 min-h-[48px] text-xs sm:text-sm"
             >
               <span>◀ ${tr(`이전화 (제${Math.max(1, ep - 1)}화)`, `Prev (EP.${Math.max(1, ep - 1)})`, `前話 (第${Math.max(1, ep - 1)}話)`)}</span>
             </button>
@@ -780,7 +776,7 @@ export function renderBookSection(): string {
             <button
               type="button"
               data-action="book-scroll-top"
-              class="px-5 py-3.5 bg-[#f8ebd2]/70 text-[#2f1b0c] hover:bg-[#f8ebd2] border-2 border-[#8b5a2b]/60 text-xs font-extrabold rounded-full min-h-[48px] flex items-center justify-center gap-1 cursor-pointer transition"
+              class="promo-btn-parchment min-h-[48px] px-5 text-xs"
               title="${tr('맨 위로', 'Back to Top', 'ページ上部へ')}"
             >
               <span>${tr('맨 위로 ↑', 'Top ↑', '上へ ↑')}</span>
@@ -793,14 +789,14 @@ export function renderBookSection(): string {
               data-testid="book-ep40-restart-btn"
               data-action="book-jump-episode"
               data-episode="1"
-              class="hs-promo-cta-purple flex-1 py-3.5 px-4 text-xs sm:text-sm font-extrabold rounded-full min-h-[48px] flex items-center justify-center gap-2 cursor-pointer"
+              class="promo-btn-primary flex-1 min-h-[48px] text-xs sm:text-sm"
             >
               <span>🔄 ${tr('대단원 완결 · 제1화부터 다시 읽기', 'Finale · Read Again from EP.1', '完結 · 第1話から読み直す')}</span>
             </button>`
                 : `<button
               type="button"
               data-action="book-next-episode"
-              class="hs-promo-cta-purple flex-1 py-3.5 px-4 text-xs sm:text-sm font-extrabold rounded-full min-h-[48px] flex items-center justify-center gap-2 cursor-pointer"
+              class="promo-btn-primary flex-1 min-h-[48px] text-xs sm:text-sm"
             >
               <span>${tr(`다음화 (제${ep + 1}화)`, `Next (EP.${ep + 1})`, `次話 (第${ep + 1}話)`)} ▶</span>
             </button>`
@@ -808,14 +804,14 @@ export function renderBookSection(): string {
           </div>
 
           <!-- External Official Serialization Links -->
-          <div class="mt-8 p-4 bg-[#2f1b0c]/10 border border-[#8b5a2b]/40 rounded-xl space-y-3">
-            <span class="text-xs font-extrabold text-[#4a2e16] block">${tr('공식 연재처 바로가기:', 'Official Serialization Links:', '公式連載プラットフォーム:')}</span>
+          <div class="mt-8 p-4 bg-[#f1ecdf] border-2 border-[#231e19] rounded-sm space-y-3">
+            <span class="font-mono text-xs font-black text-[#a06d12] uppercase tracking-wider block">${tr('공식 연재처 바로가기', 'Official Serialization Links', '公式連載プラットフォーム')}</span>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <a
                 href="${EXTERNAL_LINKS.naverNovel}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="px-4 py-2.5 bg-[#f8ebd2]/80 text-[#2f1b0c] hover:bg-[#fff6e3] border border-[#8b5a2b]/50 text-xs font-extrabold rounded-full min-h-[44px] flex items-center justify-center text-center no-underline transition"
+                class="promo-btn-secondary text-xs"
               >
                 ${tr('네이버 시리즈 ↗', 'Naver Series ↗', 'NAVERシリーズ ↗')}
               </a>
@@ -823,7 +819,7 @@ export function renderBookSection(): string {
                 href="${EXTERNAL_LINKS.munpiaNovel}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="px-4 py-2.5 bg-[#f8ebd2]/80 text-[#2f1b0c] hover:bg-[#fff6e3] border border-[#8b5a2b]/50 text-xs font-extrabold rounded-full min-h-[44px] flex items-center justify-center text-center no-underline transition"
+                class="promo-btn-secondary text-xs"
               >
                 ${tr('문피아 소설 ↗', 'Munpia Novel ↗', 'Munpiaウェブ小説 ↗')}
               </a>
