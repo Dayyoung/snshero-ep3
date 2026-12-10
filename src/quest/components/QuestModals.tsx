@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Award, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, MessageCircle, Music, Pencil, Play, RotateCcw, Settings, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import type { QuestUIStrings } from '../i18n';
@@ -32,6 +32,7 @@ import {
   buildWorldMapWaveSpots,
 } from '../oceanTheme';
 import { QuestNpcBust, QuestSpriteIcon } from './QuestSpriteIcon';
+import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
 
 const AUTO_CHOICE_MS = 2200;
 const AUTO_NPC_LINE_MS = 1400;
@@ -90,6 +91,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
   const portrait = choice.portraitImageUrl || choice.portraitSprite;
   const autoSec = Math.max(1, Math.ceil(remainMs / 1000));
   const autoPct = Math.max(0, Math.min(100, (remainMs / AUTO_CHOICE_MS) * 100));
+  const recommendedOption = choice.options.find((option) => option.recommended);
 
   return (
     <div
@@ -685,6 +687,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
 }) => {
   // -2: World Map (default), -1: Past Chronicles, -3: Storybook, 0: Unified All Quests (EP 0..40)
   const [selectedChapter, setSelectedChapter] = useState<number>(-2);
+  const titleId = useId();
   const [readingChronicle, setReadingChronicle] = useState<StoryChronicleDef | null>(null);
   const clearedSet = new Set(hud.clearedStages);
   const unlockedChroniclesSet = new Set(hud.unlockedChronicles || []);
@@ -728,40 +731,32 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
   }, [hud.gridX, hud.gridY, hud.questTargetPos, hud.currentRegionId, hud.currentChapter, hud.worldRegions, hud.worldGates]);
 
   const routePathAttr = routePoints.map((p) => `${p.x},${p.y}`).join(' ');
+  const travel = (action: () => void) => {
+    action();
+    onClose();
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-2.5 sm:p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       data-testid="quest-campaign-modal"
     >
-      <div
-        className="bq-scroll-modal max-h-[88dvh] w-full max-w-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="bq-scroll-cylinder" />
-        <div className="bq-scroll-body flex max-h-[88dvh] flex-col">
-          <button
-            type="button"
-            onClick={onClose}
-            data-testid="quest-campaign-close"
-            aria-label={strings.close}
-            className="bq-close-btn absolute -top-3.5 -right-2 z-10"
-          >
-            <X className="h-5 w-5 stroke-[3]" />
-          </button>
+      <QuestOverlayPanel labelledBy={titleId} onDismiss={onClose} className="flex max-w-2xl flex-col">
+        <div className="flex min-h-0 flex-col">
+          <QuestOverlayClose onClick={onClose} label={strings.close} testId="quest-campaign-close" />
 
-          <div className="border-b-2 border-[#b5ad94] px-3 py-2.5 pr-11 sm:px-4">
-            <h2 className="text-sm font-extrabold text-[#231f1a] sm:text-base">
+          <div className="border-b border-[#ded3c7] px-4 py-3 pr-16">
+            <h2 id={titleId} className="text-base font-extrabold sm:text-lg">
               {strings.campaignTitle}
             </h2>
-            <p className="mt-0.5 text-[11px] font-semibold text-[#4a4337]">
+            <p className="mt-1 text-xs text-[#574b42]">
               {strings.campaignSub} ({clearedSet.size}/{playableTotalCount})
             </p>
           </div>
 
           {/* Unified Tabs: World Map + All Quests (EP 1–40) + Past Chronicles + Storybook */}
-          <div className="flex gap-1.5 overflow-x-auto border-b-2 border-[#b5ad94] bg-[#cec7b0]/70 px-3 py-2">
+          <div role="group" aria-label={strings.campaignTitle} className="grid grid-cols-2 gap-2 border-b border-[#ded3c7] px-3 py-2.5 sm:grid-cols-4">
             <button
               type="button"
               data-testid="quest-chapter-tab-worldmap"
@@ -769,11 +764,10 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 setSelectedChapter(-2);
                 setReadingChronicle(null);
               }}
-              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-extrabold ${
-                selectedChapter === -2 ? 'bq-btn-emerald' : 'bq-btn-stone'
-              }`}
+              aria-pressed={selectedChapter === -2}
+              className={`${selectedChapter === -2 ? overlaySelected : overlaySecondary} flex items-center gap-1.5 py-1 text-left`}
             >
-              <MapIcon className="h-4 w-4 text-amber-300" />
+              <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{strings.worldMapTab}</span>
             </button>
             <button
@@ -783,11 +777,10 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 setSelectedChapter(0);
                 setReadingChronicle(null);
               }}
-              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-extrabold ${
-                selectedChapter === 0 ? 'bq-btn-emerald' : 'bq-btn-stone'
-              }`}
+              aria-pressed={selectedChapter === 0}
+              className={`${selectedChapter === 0 ? overlaySelected : overlaySecondary} flex items-center gap-1.5 py-1 text-left`}
             >
-              <Compass className="h-4 w-4 text-amber-300" />
+              <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{lang === 'ko' ? '전체 퀘스트 (1~40화)' : 'All Quests (EP 1–40)'}</span>
             </button>
             <button
@@ -797,11 +790,10 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 setSelectedChapter(-1);
                 setReadingChronicle(null);
               }}
-              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-extrabold ${
-                selectedChapter === -1 ? 'bq-btn-emerald' : 'bq-btn-stone'
-              }`}
+              aria-pressed={selectedChapter === -1}
+              className={`${selectedChapter === -1 ? overlaySelected : overlaySecondary} flex items-center gap-1.5 py-1 text-left`}
             >
-              <BookOpen className="h-4 w-4 text-amber-300" />
+              <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{strings.chroniclesTab}</span>
             </button>
             <button
@@ -811,20 +803,19 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 setSelectedChapter(-3);
                 setReadingChronicle(null);
               }}
-              className={`flex min-h-[44px] shrink-0 items-center gap-1.5 px-2.5 py-1 text-xs font-extrabold ${
-                selectedChapter === -3 ? 'bq-btn-emerald' : 'bq-btn-stone'
-              }`}
+              aria-pressed={selectedChapter === -3}
+              className={`${selectedChapter === -3 ? overlaySelected : overlaySecondary} flex items-center gap-1.5 py-1 text-left`}
             >
-              <Sparkles className="h-4 w-4 text-amber-300" />
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{lang === 'ko' ? '여정 스토리북' : 'Storybook'}</span>
             </button>
           </div>
 
           {/* Content Area: World Map (-2), Storybook (-3), Past Chronicles (-1), OR Unified All Quests (0) */}
-          <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
+          <div key={selectedChapter} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4">
             {selectedChapter === -2 ? (
               <div data-testid="quest-world-map-view" className="space-y-2.5">
-                <div className="bq-row flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px]">
+                <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs`}>
                   <div className="flex items-center gap-1.5 font-extrabold text-[#231f1a]">
                     <Compass className="h-4 w-4 text-[#b6841c]" />
                     <span>
@@ -849,11 +840,13 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 </div>
 
                 {/* Interactive Seamless Open-World SVG Map */}
-                <div className="relative overflow-hidden rounded border-2 border-[#231e19] bg-[#111827] p-1">
+                <div className="relative overflow-hidden border border-[#95877a] bg-[#241c17] p-1">
                   <svg
-                    viewBox={`0 0 ${hud.mapWidth || 280} ${hud.mapHeight || 200}`}
+                    viewBox={`0 0 ${hud.mapWidth || 280} ${hud.mapHeight || 228}`}
                     className="block h-auto w-full select-none"
                     style={{ backgroundColor: UNIFIED_OCEAN_COLOR }}
+                    role="img"
+                    aria-label={strings.worldMapTab}
                     data-testid="quest-world-map-svg"
                   >
                     <defs>
@@ -872,12 +865,12 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                         <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
                       </marker>
                     </defs>
-                    <rect width={hud.mapWidth || 280} height={hud.mapHeight || 200} fill={UNIFIED_OCEAN_COLOR} />
-                    <rect width={hud.mapWidth || 280} height={hud.mapHeight || 200} fill="url(#quest-ocean-grid)" />
+                    <rect width={hud.mapWidth || 280} height={hud.mapHeight || 228} fill={UNIFIED_OCEAN_COLOR} />
+                    <rect width={hud.mapWidth || 280} height={hud.mapHeight || 228} fill="url(#quest-ocean-grid)" />
 
                     {/* Intermittent Generated Ocean Wave Tiles across open sea */}
                     <g pointerEvents="none" data-testid="quest-world-map-waves">
-                      {buildWorldMapWaveSpots(hud.mapWidth || 280, hud.mapHeight || 200, hud.worldRegions).map(
+                      {buildWorldMapWaveSpots(hud.mapWidth || 280, hud.mapHeight || 228, hud.worldRegions).map(
                         (spot, idx) => (
                           <g
                             key={idx}
@@ -917,9 +910,9 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                       )}
                     </g>
 
-                    {/* Unified WoW-Style Single Continent Landmass Silhouette */}
+                    {/* Unified Molar-Tooth Continent Landmass Silhouette (Crown + 3 Organic Roots) */}
                     <path
-                      d="M 24 14 Q 140 6 256 14 Q 272 52 268 100 Q 272 152 254 192 Q 140 198 26 192 Q 8 152 12 100 Q 8 52 24 14 Z"
+                      d="M 28 24 Q 84 6 140 16 Q 196 6 252 24 Q 268 58 260 100 Q 268 140 256 186 Q 248 212 232 204 Q 214 192 202 158 Q 192 178 184 196 Q 168 218 140 218 Q 112 218 96 196 Q 88 178 78 158 Q 66 192 48 204 Q 32 212 24 186 Q 12 140 20 100 Q 12 58 28 24 Z"
                       fill="#2d3b2d"
                       stroke="#d6c79c"
                       strokeWidth="2.2"
@@ -1261,7 +1254,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                 </div>
 
                 {/* Map Legend & Quest Action */}
-                <div className="bq-row flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[10px] font-bold">
+                <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px] font-bold`}>
                   <div className="flex flex-wrap items-center gap-2.5 text-[#231f1a]">
                     <span className="inline-flex items-center gap-1">
                       <span className="inline-block h-2.5 w-2.5 rounded-full border border-white bg-[#38bdf8]" />
@@ -1292,22 +1285,46 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-[11px] font-semibold text-[#4a4337]">
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs leading-relaxed text-[#574b42]">
                     {strings.worldMapFastTravelHint}
                   </p>
                   <button
                     type="button"
                     data-testid="quest-worldmap-goto-quest"
                     onClick={() => onSelectStage(hud.currentStage)}
-                    className="bq-btn-red flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 px-3 text-xs font-black"
+                    className={`${overlayPrimary} flex h-auto min-h-12 items-center justify-center gap-2 py-2`}
                   >
-                    <Play className="h-3.5 w-3.5" />
+                    <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>
                       EP {hud.currentStage} · {lang === 'ko' ? hud.stageTitleKo : hud.stageTitleEn}
                     </span>
                   </button>
                 </div>
+                {(onFastTravelRegion || onEnterBaseVillage || (hud.worldSiege && onEnterSiegeCastle)) && (
+                  <details className={overlaySection}>
+                    <summary className={`min-h-11 cursor-pointer px-3 py-3 text-xs font-bold ${overlayFocus}`}>
+                      {lang === 'ko' ? '빠른 이동 목적지' : 'Fast travel destinations'}
+                    </summary>
+                    <div className="grid gap-2 p-3 pt-0 sm:grid-cols-2">
+                      {onFastTravelRegion && hud.worldRegions.map((region) => (
+                        <button key={region.id} type="button" className={overlaySecondary} onClick={() => travel(() => onFastTravelRegion(region.id))}>
+                          {lang === 'ko' ? region.nameKo : region.nameEn}
+                        </button>
+                      ))}
+                      {onEnterBaseVillage && (
+                        <button type="button" className={overlaySecondary} onClick={() => travel(onEnterBaseVillage)}>
+                          {lang === 'ko' ? '엘윈 기지마을' : 'Elwin Base Village'}
+                        </button>
+                      )}
+                      {hud.worldSiege && onEnterSiegeCastle && (
+                        <button type="button" className={overlaySecondary} onClick={() => travel(onEnterSiegeCastle)}>
+                          {lang === 'ko' ? '공성전 성채' : 'Siege Castle'}
+                        </button>
+                      )}
+                    </div>
+                  </details>
+                )}
               </div>
             ) : selectedChapter === -3 ? (
               <div data-testid="quest-storybook-view" className="space-y-2.5">
@@ -1363,7 +1380,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                           href={entry.novelUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded border border-[#8f8468] bg-[#ebe5d2] px-2 py-1 text-[10px] font-extrabold text-[#231f1a] hover:bg-[#ded6be]"
+                          className={`${overlaySecondary} inline-flex items-center gap-1`}
                         >
                           <ExternalLink className="h-3 w-3" />
                           <span>{lang === 'ko' ? '원작 소설 보기' : 'Read Novel'}</span>
@@ -1372,7 +1389,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                           href={entry.webtoonUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded border border-[#8f8468] bg-[#ebe5d2] px-2 py-1 text-[10px] font-extrabold text-[#231f1a] hover:bg-[#ded6be]"
+                          className={`${overlaySecondary} inline-flex items-center gap-1`}
                         >
                           <ExternalLink className="h-3 w-3" />
                           <span>{lang === 'ko' ? '웹툰 보기' : 'View Webtoon'}</span>
@@ -1500,9 +1517,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                           disabled={!isUnlocked}
                           data-testid={`quest-chronicle-read-${chron.episode}`}
                           onClick={() => setReadingChronicle(chron)}
-                          className={`flex min-h-[44px] min-w-[78px] shrink-0 items-center justify-center gap-1 px-2.5 text-xs font-black ${
-                            isUnlocked ? 'bq-btn-red' : 'bq-btn-stone cursor-not-allowed opacity-50'
-                          }`}
+                          className={`${overlaySecondary} flex shrink-0 items-center justify-center gap-1`}
                         >
                           {isUnlocked ? (
                             <>
@@ -1609,13 +1624,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                               disabled={!isUnlocked}
                               data-testid={`quest-stage-play-${ep}`}
                               onClick={() => onSelectStage(ep)}
-                              className={`flex min-h-[44px] min-w-[74px] shrink-0 items-center justify-center gap-1 px-2.5 text-xs font-black ${
-                                !isUnlocked
-                                  ? 'bq-btn-stone cursor-not-allowed opacity-50'
-                                  : isCleared
-                                    ? 'bq-btn-stone'
-                                    : 'bq-btn-red'
-                              }`}
+                              className={`${isCurrent && isUnlocked ? overlayPrimary : overlaySecondary} flex shrink-0 items-center justify-center gap-1`}
                             >
                               {!isUnlocked ? (
                                 <>
@@ -1639,8 +1648,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
             )}
           </div>
         </div>
-        <div className="bq-scroll-cylinder" />
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };
@@ -1934,10 +1942,21 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
   const [nicknameDraft, setNicknameDraft] = useState(playerName);
   const [confirmReset, setConfirmReset] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(false);
+  const titleId = useId();
+  const infoId = useId();
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreResetFocus = useRef(false);
 
   useEffect(() => {
     setNicknameDraft(playerName);
   }, [playerName]);
+
+  useEffect(() => {
+    if (!confirmReset && restoreResetFocus.current) {
+      restoreResetFocus.current = false;
+      resetButtonRef.current?.focus();
+    }
+  }, [confirmReset]);
 
   const handleSubmitNickname = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1948,53 +1967,39 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-5"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       data-testid="quest-settings-modal"
     >
-      <div
-        className="bq-parchment-sheet relative flex max-h-[88dvh] w-full max-w-md flex-col rounded-sm font-mono"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          data-testid="quest-settings-close"
-          aria-label={strings.close}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10"
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
+      <QuestOverlayPanel labelledBy={titleId} onDismiss={onClose} className="flex max-w-md flex-col">
+        <QuestOverlayClose onClick={onClose} label={strings.close} testId="quest-settings-close" />
 
         {/* Header */}
-        <div className="flex items-center gap-2 border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
-          <Settings className="h-5 w-5 text-[#7a5b1e]" />
-          <h2 className="bq-text-gold text-base font-extrabold sm:text-lg">
+        <div className="flex min-h-[60px] items-center gap-2 border-b border-[#ded3c7] px-4 py-3 pr-16">
+          <Settings className="h-5 w-5" aria-hidden="true" />
+          <h2 id={titleId} className="text-base font-extrabold sm:text-lg">
             {isKo ? '게임 설정' : 'Game Settings'}
           </h2>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 space-y-3 overflow-y-auto p-3.5 text-xs text-[#231f1a] sm:p-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain touch-pan-y p-3.5 text-xs sm:p-4">
           {/* 1. Audio: 효과음 / 배경음 */}
-          <div className="bq-row space-y-2 p-3">
-            <div className="text-[11px] font-black tracking-wide text-[#5a4a2d]">
+          <div className={`${overlaySection} space-y-2 p-3`}>
+            <h3 className="text-xs font-bold">
               {isKo ? '사운드 설정' : 'Audio'}
-            </div>
+            </h3>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 data-testid="settings-sfx-toggle"
                 onClick={onToggleSfx}
                 aria-pressed={!sfxMuted}
-                className={`flex min-h-[44px] items-center justify-between border px-3 text-xs font-extrabold transition ${
-                  !sfxMuted
-                    ? 'border-emerald-700 bg-emerald-900/90 text-emerald-100 hover:bg-emerald-800'
-                    : 'border-stone-600 bg-stone-800/90 text-stone-300 hover:bg-stone-700'
-                }`}
+                aria-label={isKo ? '효과음' : 'SFX'}
+                className={`${sfxMuted ? overlaySecondary : overlaySelected} flex items-center justify-between gap-1`}
               >
                 <span className="flex items-center gap-1.5">
-                  {sfxMuted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
+                  {sfxMuted ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
                   <span>{isKo ? '효과음' : 'SFX'}</span>
                 </span>
                 <span className="text-[10px] font-black">{sfxMuted ? 'OFF' : 'ON'}</span>
@@ -2005,14 +2010,11 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
                 data-testid="settings-bgm-toggle"
                 onClick={onToggleBgm}
                 aria-pressed={!bgmMuted}
-                className={`flex min-h-[44px] items-center justify-between border px-3 text-xs font-extrabold transition ${
-                  !bgmMuted
-                    ? 'border-emerald-700 bg-emerald-900/90 text-emerald-100 hover:bg-emerald-800'
-                    : 'border-stone-600 bg-stone-800/90 text-stone-300 hover:bg-stone-700'
-                }`}
+                aria-label={isKo ? '배경음' : 'BGM'}
+                className={`${bgmMuted ? overlaySecondary : overlaySelected} flex items-center justify-between gap-1`}
               >
                 <span className="flex items-center gap-1.5">
-                  <Music className={`h-4 w-4 ${bgmMuted ? 'text-rose-300' : 'text-amber-300'}`} />
+                  <Music className="h-4 w-4" aria-hidden="true" />
                   <span>{isKo ? '배경음' : 'BGM'}</span>
                 </span>
                 <span className="text-[10px] font-black">{bgmMuted ? 'OFF' : 'ON'}</span>
@@ -2021,21 +2023,18 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
           </div>
 
           {/* 2. 언어 설정 */}
-          <div className="bq-row space-y-2 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-black tracking-wide text-[#5a4a2d]">
+          <div className={`${overlaySection} space-y-2 p-3`}>
+            <h3 className="flex items-center gap-1.5 text-xs font-bold">
               <Globe className="h-3.5 w-3.5" />
               <span>{isKo ? '언어 설정' : 'Language'}</span>
-            </div>
+            </h3>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 data-testid="settings-lang-ko"
                 onClick={() => onSelectLang('ko')}
-                className={`flex min-h-[44px] items-center justify-center border text-xs font-extrabold transition ${
-                  lang === 'ko'
-                    ? 'border-amber-700 bg-[#3b2d18] text-amber-200'
-                    : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
-                }`}
+                aria-pressed={lang === 'ko'}
+                className={lang === 'ko' ? overlaySelected : overlaySecondary}
               >
                 한국어 (KO)
               </button>
@@ -2043,11 +2042,8 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
                 type="button"
                 data-testid="settings-lang-en"
                 onClick={() => onSelectLang('en')}
-                className={`flex min-h-[44px] items-center justify-center border text-xs font-extrabold transition ${
-                  lang === 'en'
-                    ? 'border-amber-700 bg-[#3b2d18] text-amber-200'
-                    : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
-                }`}
+                aria-pressed={lang === 'en'}
+                className={lang === 'en' ? overlaySelected : overlaySecondary}
               >
                 English (EN)
               </button>
@@ -2058,19 +2054,19 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
           <form
             onSubmit={handleSubmitNickname}
             data-testid="settings-nickname-section"
-            className="bq-row space-y-2 p-3"
+            className={`${overlaySection} space-y-2 p-3`}
           >
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="settings-nickname-input"
-                className="flex items-center gap-1.5 text-[11px] font-black tracking-wide text-[#5a4a2d]"
+                className="flex items-center gap-1.5 text-xs font-bold"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 <span>{isKo ? '닉네임 설정' : 'Nickname'}</span>
               </label>
               <span
                 data-testid="settings-nickname-current"
-                className="max-w-[140px] truncate rounded border border-[#8f8468] bg-[#241e17] px-2 py-0.5 text-[10px] font-bold text-amber-300"
+                className="max-w-[140px] truncate text-xs text-[#574b42]"
               >
                 {playerName}
               </span>
@@ -2084,13 +2080,13 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
                 onChange={(e) => setNicknameDraft(e.target.value)}
                 maxLength={16}
                 placeholder={isKo ? '카단' : 'Kadan'}
-                className="min-h-[44px] min-w-0 flex-1 border border-[#7c725c] bg-[#1b1712] px-2.5 text-xs font-bold text-amber-50 placeholder:text-stone-500 focus:border-amber-400 focus:outline-none"
+                className={`min-h-11 min-w-0 flex-1 rounded-sm border border-[#95877a] bg-[#faf7f0] px-2.5 text-base placeholder:text-[#66574c] sm:text-sm ${overlayFocus}`}
               />
               <button
                 type="submit"
                 data-testid="settings-nickname-save-btn"
                 disabled={!nicknameDraft.trim() || nicknameDraft.trim() === playerName}
-                className="min-h-[44px] shrink-0 border border-amber-500/80 bg-amber-600 px-3.5 text-xs font-black text-stone-950 hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-45"
+                className={`${overlayPrimary} min-h-12 shrink-0`}
               >
                 {isKo ? '변경' : 'Save'}
               </button>
@@ -2098,24 +2094,25 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
           </form>
 
           {/* 4. 데이터 초기화 */}
-          <div className="bq-row space-y-2 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-black tracking-wide text-[#7c2d12]">
+          <div className={`${overlaySection} space-y-2 p-3`}>
+            <h3 className="flex items-center gap-1.5 text-xs font-bold">
               <Trash2 className="h-3.5 w-3.5" />
               <span>{isKo ? '데이터 초기화' : 'Reset Data'}</span>
-            </div>
+            </h3>
             {!confirmReset ? (
               <button
                 type="button"
                 data-testid="settings-reset-btn"
+                ref={resetButtonRef}
                 onClick={() => setConfirmReset(true)}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 border border-rose-700/80 bg-rose-950/90 px-3 text-xs font-extrabold text-rose-100 hover:bg-rose-900"
+                className={`${overlaySecondary} flex w-full items-center justify-center gap-2`}
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{strings.resetSave}</span>
               </button>
             ) : (
-              <div className="space-y-2 border border-rose-600/70 bg-rose-950/85 p-2.5 text-rose-100">
-                <p className="text-[11px] font-bold leading-snug">
+              <div className="space-y-2 border border-[#d7a9a6] bg-[#f8ebe7] p-3">
+                <p role="alert" className="text-xs leading-relaxed">
                   {isKo
                     ? '모든 레벨, 장비, 골드, 연대기 기록이 초기화됩니다. 정말 진행할까요?'
                     : 'All levels, gear, gold, and chronicle progress will be erased. Continue?'}
@@ -2129,15 +2126,19 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
                       onResetSave();
                       onClose();
                     }}
-                    className="min-h-[44px] border border-rose-400 bg-rose-700 text-xs font-black text-white hover:bg-rose-600"
+                    className={overlayPrimary}
                   >
                     {isKo ? '초기화 확인' : 'Confirm Reset'}
                   </button>
                   <button
                     type="button"
                     data-testid="settings-reset-cancel-btn"
-                    onClick={() => setConfirmReset(false)}
-                    className="min-h-[44px] border border-stone-500 bg-stone-800 text-xs font-bold text-stone-200 hover:bg-stone-700"
+                    autoFocus
+                    onClick={() => {
+                      restoreResetFocus.current = true;
+                      setConfirmReset(false);
+                    }}
+                    className={overlaySecondary}
                   >
                     {isKo ? '취소' : 'Cancel'}
                   </button>
@@ -2147,21 +2148,22 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
           </div>
 
           {/* 5. 인포메이션 (게임 정보 / 조작 / 라이선스) */}
-          <div className="bq-row overflow-hidden" data-testid="settings-info-section">
+          <div className={overlaySection} data-testid="settings-info-section">
             <button
               type="button"
               data-testid="settings-info-toggle"
               onClick={() => setInfoExpanded((prev) => !prev)}
-              className="flex min-h-[44px] w-full items-center justify-between px-3 text-xs font-extrabold text-[#231f1a] hover:bg-[#e5dcc0]"
+              aria-expanded={infoExpanded}
+              aria-controls={infoId}
+              className={`flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-xs font-bold hover:bg-[#efe5d8] ${overlayFocus}`}
             >
               <span className="flex items-center gap-1.5">
-                <Info className="h-4 w-4 text-[#1d4ed8]" />
+                <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{isKo ? '인포메이션 (게임 정보 · 라이선스)' : 'Information & License'}</span>
               </span>
               {infoExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </button>
-            {infoExpanded && (
-              <div className="space-y-2 border-t border-[#b5ad94] bg-[#f4eedc] p-3 text-[11px] leading-relaxed text-[#2f2a22]">
+              <div id={infoId} hidden={!infoExpanded} className="space-y-2 border-t border-[#ded3c7] bg-[#faf7f0] p-3 text-xs leading-relaxed">
                 <div className="font-extrabold text-[#231f1a]">{strings.licenseTitle}</div>
                 <p>{strings.licenseIntro}</p>
                 <div className="space-y-1 border border-[#c9bfa3] bg-[#ebe4cd] p-2">
@@ -2174,10 +2176,9 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
                   <p className="mt-0.5 text-[#4a4337]">{strings.controlsHintDesktop}</p>
                 </div>
               </div>
-            )}
           </div>
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };

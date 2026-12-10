@@ -39,7 +39,7 @@ BQ_WORLD = Path("/Users/dayyoung/project/browserquest/client/maps/world_client.j
 FALLBACK_WORLD = ROOT / "public" / "quest-assets" / "maps" / "world_client.json"
 
 W = 280
-H = 200
+H = 228
 WATER_TILE = 1820
 
 # Ground 2x2 tile palettes directly from BrowserQuest tilesheet.png
@@ -271,6 +271,99 @@ def river_center_y(x: int) -> float:
     return 100.0 + 3.2 * math.sin(x * 0.042) + 1.4 * math.cos(x * 0.095)
 
 
+def smin(a: float, b: float, k: float) -> float:
+    """Polynomial smooth minimum for organic coastline blending."""
+    h = max(k - abs(a - b), 0.0) / k
+    return min(a, b) - h * h * k * 0.25
+
+
+def sd_capsule(
+    px: float, py: float, ax: float, ay: float, bx: float, by: float, ra: float, rb: float
+) -> float:
+    """Tapered capsule signed distance from (ax, ay, ra) to (bx, by, rb)."""
+    pax, pay = px - ax, py - ay
+    bax, bay = bx - ax, by - ay
+    denom = bax * bax + bay * bay
+    h = max(0.0, min(1.0, (pax * bax + pay * bay) / denom)) if denom > 0 else 0.0
+    dx = pax - bax * h
+    dy = pay - bay * h
+    r = ra + (rb - ra) * h
+    return math.hypot(dx, dy) - r
+
+
+def tooth_island_sdf(x: float, y: float) -> float:
+    """
+    Natural Asymmetric Fantasy Continent Signed Distance Field (<= 0 is land, > 0 is ocean):
+      - Upper continent: shifted northern bay/cusp, broader NW Black Marsh shoulder,
+        sweeping NE Dawn Hills peninsula, deeper west-mid Mist Bay, convex east Red Palace bluff.
+      - Lower peninsulas: asymmetric West Elwin cape (shorter, curved westward),
+        Broad Central Base-Village peninsula (preserving x=98..184, y=160..192 with angled south tip),
+        and longer SE Emerald peninsula + two small scenic coastal islets to break mirror symmetry.
+    """
+    # Subtle coordinate skew so the upper landmass leans naturally rather than mirroring x=140
+    sx = x + 6.0 * math.sin((y - 84.0) * 0.028) - 4.0 * math.cos(y * 0.019)
+    sy = y + 4.5 * math.sin((x - 120.0) * 0.022)
+
+    cx0, cy0 = 138.0, 84.0
+    rx0, ry0 = 126.0, 75.0
+    nx = (sx - cx0) / rx0
+    ny = (sy - cy0) / ry0
+
+    # Offset northern bay toward west-center (x ~ 112) instead of center (140)
+    north_bay = 0.095 * math.exp(-((x - 112.0) / 28.0) ** 2) if y < cy0 else 0.0
+    # Secondary smaller cove in NE near x ~ 206
+    ne_cove = 0.045 * math.exp(-((x - 208.0) / 18.0) ** 2) if y < 56.0 else 0.0
+    # Deeper western Mist Bay pinch vs gentler eastern Red Palace indentation
+    west_bay = 0.095 * math.exp(-((y - 104.0) / 20.0) ** 2) if x < cx0 else 0.0
+    east_pinch = 0.042 * math.exp(-((y - 112.0) / 18.0) ** 2) if x >= cx0 else 0.0
+    # Protruding headlands (NW Marsh headland, NE Dawn cape, East Palace bluff)
+    nw_headland = 0.055 * math.exp(-(((x - 56.0) / 36.0) ** 2 + ((y - 34.0) / 26.0) ** 2))
+    ne_cape = 0.068 * math.exp(-(((x - 246.0) / 30.0) ** 2 + ((y - 32.0) / 24.0) ** 2))
+    east_bluff = 0.048 * math.exp(-(((x - 252.0) / 28.0) ** 2 + ((y - 86.0) / 22.0) ** 2))
+
+    ang = math.atan2(ny, nx)
+    wob = (
+        1.0
+        - north_bay
+        - ne_cove
+        - (west_bay + east_pinch) * (abs(nx) ** 1.8)
+        + nw_headland
+        + ne_cape
+        + east_bluff
+        + 0.034 * math.sin(ang * 3.0 + 0.45)
+        + 0.026 * math.cos(ang * 5.0 - 0.95)
+        + 0.018 * math.sin(ang * 7.0 + 1.85)
+        + 0.011 * math.cos(ang * 11.0 - 2.3)
+    )
+    dist = (abs(nx) ** 3.1 + abs(ny) ** 3.1) ** (1.0 / 3.1)
+    d_crown = (dist - wob) * 90.0
+
+    # Three distinctly asymmetric southern peninsulas:
+    # 1) West Elwin cape: slightly shorter, sweeping westward
+    d_root_l = sd_capsule(x, y, 48.0, 144.0, 29.0, 184.0, 31.0, 14.0)
+    # 2) East Emerald peninsula: longer, curving southeast
+    d_root_r = sd_capsule(x, y, 228.0, 145.0, 249.0, 203.0, 32.0, 11.0)
+    # 3) Central Base-Village peninsula: safely wraps HUB_BUILDINGS (x=98..184, y=160..192)
+    #    with an asymmetric southern coastline leaning slightly east
+    d_root_cl = sd_capsule(x, y, 113.0, 152.0, 116.0, 187.0, 32.0, 27.0)
+    d_root_cr = sd_capsule(x, y, 168.0, 152.0, 166.0, 190.0, 32.0, 28.0)
+    d_root_ctip = sd_capsule(x, y, 143.0, 168.0, 147.0, 202.0, 50.0, 18.0)
+    d_root_c = smin(smin(d_root_cl, d_root_cr, 20.0), d_root_ctip, 18.0)
+
+    root_wob = (
+        2.1 * math.sin(x * 0.12 + y * 0.08 + 0.6)
+        + 1.4 * math.cos(y * 0.15 - x * 0.07 - 0.9)
+    )
+    d_roots = min(d_root_l, d_root_r, d_root_c) + root_wob
+    d_main = smin(d_crown, d_roots, 14.0)
+
+    # Small natural offshore islets (southwest & far northeast) to reinforce organic asymmetry
+    d_islet_sw = math.hypot((x - 74.0) / 1.25, (y - 203.0) / 0.85) - 7.5 + 0.8 * math.sin(x * 0.35 + y * 0.25)
+    d_islet_ne = math.hypot((x - 266.0) / 0.9, (y - 18.0) / 1.1) - 5.5 + 0.6 * math.cos(x * 0.4 - y * 0.3)
+
+    return min(d_main, d_islet_sw, d_islet_ne)
+
+
 def main() -> None:
     src_wc = BQ_WORLD if BQ_WORLD.exists() else FALLBACK_WORLD
     wc = json.loads(src_wc.read_text("utf-8"))
@@ -341,27 +434,13 @@ def main() -> None:
             return CAVE_FLOOR          # Black Citadel
         return GRASS_2X2               # Dawn Hills sunlit meadow
 
-    cx0, cy0 = 140.0, 102.0
-    rx0, ry0 = 128.0, 91.0
-    for y in range(6, H - 4):
+    for y in range(4, H - 8):
         for x in range(6, W - 6):
-            # Rounded superellipse + organic coastal wobble -> single unified continent!
-            nx = (x - cx0) / rx0
-            ny = (y - cy0) / ry0
-            ang = math.atan2(ny, nx)
-            wob = (
-                1.0
-                + 0.045 * math.sin(ang * 5.0 + 0.8)
-                + 0.032 * math.cos(ang * 9.0 - 1.3)
-                + 0.02 * math.sin(ang * 13.0 + 2.1)
-            )
-            # Superellipse exponent 4 gives a bold WoW-like continent silhouette
-            dist = (abs(nx) ** 4.0 + abs(ny) ** 4.0) ** 0.25
-            # Ensure the southern 3-Zone Hub (x=32..248, y=156..193) is solidly inside land
-            in_hub_footprint = (30 <= x <= 250) and (154 <= y <= 194)
-            if dist <= wob or in_hub_footprint:
+            d = tooth_island_sdf(float(x), float(y))
+            if d <= 0.0:
                 pal = region_palette_at(x, y)
-                if not in_hub_footprint and dist > wob * 0.945:
+                if d > -4.2:
+                    # Continuous, uniform sandy beach along the ENTIRE island & root coastline
                     set_ground(x, y, pat_tile(SAND_2X2, x, y), solid=False)
                 else:
                     t = pat_tile(pal, x, y)
@@ -426,9 +505,13 @@ def main() -> None:
         (112, 134, 112, 177),   # Basic Zone connector
         (140, 134, 140, 182),   # Combat Zone & Hub Plaza connector
         (167, 134, 167, 177),   # Entertainment Zone connector
-        # Compact Base Village horizontal main avenue & lower avenue
+        # Compact Base Village horizontal main avenue & lower avenue + south dock trail
         (98, 176, 180, 176),
         (98, 190, 176, 190),
+        (140, 190, 140, 212),
+        # Scenic trails down into the West & East southern tooth roots
+        (46, 134, 42, 186),
+        (224, 134, 236, 186),
         # Connectors up to the 4 Great River Bridges
         (46, 64, 46, 134),
         (112, 64, 112, 134),
@@ -514,14 +597,14 @@ def main() -> None:
         palace_cells[str(idx(px, py))] = "r6_pillar"
         collisions_set.add(idx(px, py))
 
-    # Black Citadel Gothic Hall (Region 6 West: x=144..196, y=14..38)
-    for y in range(14, 39):
+    # Black Citadel Gothic Hall (Region 6 West: x=144..196, y=16..38)
+    for y in range(16, 39):
         for x in range(144, 197):
             k = str(idx(x, y))
-            on_edge = (x in (144, 196) or y in (14, 38))
+            on_edge = (x in (144, 196) or y in (16, 38))
             is_gate = (167 <= x <= 173) or (26 <= y <= 32)
             if on_edge and not is_gate:
-                is_win = (y in (14, 38)) and (x % 5 == 0)
+                is_win = (y in (16, 38)) and (x % 5 == 0)
                 palace_cells[k] = "r8_window" if is_win else "r8_wall"
                 collisions_set.add(idx(x, y))
             elif (168 <= x <= 172) or (28 <= y <= 30):
@@ -828,6 +911,18 @@ def main() -> None:
                     stamp_boulder(tx, ty)
             elif theme == "black_citadel":
                 stamp_oak(tx, ty) if rng.random() < 0.82 else stamp_boulder(tx, ty)
+
+    # Southern Tooth-Root coastal flora (West Elwin root & East Emerald root)
+    for _ in range(42):
+        tx = rng.randint(24, 68)
+        ty = rng.randint(156, 196)
+        if land_mask[idx(tx, ty)]:
+            stamp_oak(tx, ty) if rng.random() < 0.72 else stamp_boulder(tx, ty)
+    for _ in range(42):
+        tx = rng.randint(212, 256)
+        ty = rng.randint(156, 196)
+        if land_mask[idx(tx, ty)]:
+            stamp_oak(tx, ty) if rng.random() < 0.78 else stamp_boulder(tx, ty)
 
     # ── 6. Animated Shoreline Wave Border ─────────────────────────────────────
     for y in range(2, H - 2):

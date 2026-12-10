@@ -28,14 +28,14 @@ export const WORLD_VEHICLE_SPOTS: WorldVehicleSpot[] = [
   { id: 'veh-carriage-desert', kind: 'carriage', regionId: 1, x: 146, y: 156, nameKo: '붉은 사막 상단 마차역', nameEn: 'Red Desert Caravan Coach Stop' },
   { id: 'veh-carriage-emerald', kind: 'carriage', regionId: 2, x: 232, y: 154, nameKo: '에메랄드 숲 마차 정류장', nameEn: 'Emerald Forest Coach Stop' },
   { id: 'veh-carriage-palace', kind: 'carriage', regionId: 4, x: 244, y: 88, nameKo: '태양철문 마차 정류장', nameEn: 'Sun-Gate Carriage Stop' },
-  { id: 'veh-carriage-dawn', kind: 'carriage', regionId: 6, x: 248, y: 28, nameKo: '새벽 언덕 왕실 마차역', nameEn: 'Dawn Hills Royal Coach Stop' },
+  { id: 'veh-carriage-dawn', kind: 'carriage', regionId: 6, x: 242, y: 30, nameKo: '새벽 언덕 왕실 마차역', nameEn: 'Dawn Hills Royal Coach Stop' },
 
   // Ships & Harbors (verified ocean-facing coastal docks with direct open-sea navigation!)
-  { id: 'veh-ship-hub', kind: 'ship', regionId: 1, x: 140, y: 195, nameKo: '기지마을 남부 부둣가 (출항)', nameEn: 'Base Village South Dock (Sail)' },
-  { id: 'veh-ship-elwin', kind: 'ship', regionId: 0, x: 8, y: 140, nameKo: '엘윈 서해안 부둣가', nameEn: 'Elwin West Coast Dock' },
-  { id: 'veh-ship-emerald', kind: 'ship', regionId: 2, x: 269, y: 137, nameKo: '에메랄드 동해안 부둣가', nameEn: 'Emerald East Coast Dock' },
-  { id: 'veh-ship-mist', kind: 'ship', regionId: 3, x: 16, y: 71, nameKo: '안개 서북해안 부둣가', nameEn: 'Mist NW Coast Dock' },
-  { id: 'veh-ship-dawn', kind: 'ship', regionId: 4, x: 261, y: 68, nameKo: '붉은궁정 동북해안 부둣가', nameEn: 'Red Palace NE Coast Dock' },
+  { id: 'veh-ship-hub', kind: 'ship', regionId: 1, x: 140, y: 217, nameKo: '기지마을 남부 부둣가 (출항)', nameEn: 'Base Village South Dock (Sail)' },
+  { id: 'veh-ship-elwin', kind: 'ship', regionId: 0, x: 17, y: 140, nameKo: '엘윈 서해안 부둣가', nameEn: 'Elwin West Coast Dock' },
+  { id: 'veh-ship-emerald', kind: 'ship', regionId: 2, x: 263, y: 137, nameKo: '에메랄드 동해안 부둣가', nameEn: 'Emerald East Coast Dock' },
+  { id: 'veh-ship-mist', kind: 'ship', regionId: 3, x: 19, y: 71, nameKo: '안개 서북해안 부둣가', nameEn: 'Mist NW Coast Dock' },
+  { id: 'veh-ship-dawn', kind: 'ship', regionId: 4, x: 260, y: 68, nameKo: '붉은궁정 동북해안 부둣가', nameEn: 'Red Palace NE Coast Dock' },
 
   // Paraglider Cliff / Watchtower Launch Pads
   { id: 'veh-glider-elwin', kind: 'paraglider', regionId: 0, x: 54, y: 154, nameKo: '엘윈 언덕 활공 발사대', nameEn: 'Elwin Ridge Glider Pad' },
@@ -228,7 +228,7 @@ export const WORLD_AMBIENT_NPCS: WorldAmbientNpcDef[] = [
     id: 'amb-sungate-sentinel',
     regionId: 4,
     x: 224,
-    y: 96,
+    y: 92,
     spriteId: 'lavanpc',
     nameKo: '태양철문 수비대장 이그니스',
     nameEn: 'Sun-Gate Captain Ignis',
