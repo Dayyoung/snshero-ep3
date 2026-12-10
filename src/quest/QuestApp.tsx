@@ -38,6 +38,7 @@ import { InventoryModal } from './components/InventoryModal';
 import { LiveChatPanel } from './components/LiveChatPanel';
 import { OnlinePlayersModal, PkChallengeModal } from './components/OnlinePlayersModal';
 import { QuestArenaOverlay } from './components/QuestArenaOverlay';
+import { overlaySecondary, overlaySelected } from './components/QuestOverlayPanel';
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestStartScreen } from './components/QuestStartScreen';
 import { QuestBottomHud } from './components/QuestBottomHud';
@@ -931,7 +932,7 @@ export const QuestApp: React.FC = () => {
               </div>
 
               {/* Top Center Online Adventurers Counter & List Trigger Button */}
-              <div className="pointer-events-none order-3 flex w-full justify-between gap-1.5 sm:order-2 sm:w-auto sm:shrink-0">
+              <div className="pointer-events-none order-3 flex w-full justify-start gap-1.5 sm:order-2 sm:w-auto sm:shrink-0 sm:justify-center">
                 <button
                   type="button"
                   data-testid="quest-online-warp-btn"
@@ -966,17 +967,6 @@ export const QuestApp: React.FC = () => {
                       {lang === 'ko' ? '· 목록' : '· List'}
                     </span>
                   )}
-                </button>
-                <button
-                  type="button"
-                  data-testid="quest-auto-toggle"
-                  aria-pressed={autoPlay}
-                  aria-label={autoPlay ? strings.autoOn : strings.autoOff}
-                  onClick={toggleAutoPlay}
-                  className={`pointer-events-auto flex min-h-11 items-center justify-center gap-1.5 px-2.5 text-[11px] font-bold tracking-wide ${autoPlay ? 'bq-btn-emerald' : 'bq-btn-stone'}`}
-                >
-                  <Bot className="size-4" aria-hidden="true" />
-                  AUTO <span aria-hidden="true">{autoPlay ? 'ON' : 'OFF'}</span>
                 </button>
               </div>
 
@@ -1526,6 +1516,21 @@ export const QuestApp: React.FC = () => {
                 </button>
               </div>
             )}
+
+          {/* Keep the field AUTO control at the left-center edge of the playfield, matching Tower Mode */}
+          {!hud.worldMapOverview && !activeArenaReq && (
+            <button
+              type="button"
+              data-testid="quest-auto-toggle"
+              aria-pressed={autoPlay}
+              aria-label={autoPlay ? strings.autoOn : strings.autoOff}
+              onClick={toggleAutoPlay}
+              className={`${autoPlay ? overlaySelected : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
+            >
+              <Bot className="h-4 w-4" aria-hidden="true" />
+              <span className="text-[10px] leading-none">{autoPlay ? 'AUTO ✓' : 'AUTO'}</span>
+            </button>
+          )}
 
           {/* In-Game 100% Full World Map Overview Banner */}
           {hud.worldMapOverview && (

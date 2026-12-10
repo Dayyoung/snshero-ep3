@@ -2,6 +2,14 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-10 15:28 KST] [`/game` 필드 자동진행(AUTO) 버튼을 타워모드와 동일한 좌측 중앙 위치·디자인으로 통일]
+- **수정 내용 (`src/quest/QuestApp.tsx`)**:
+  - 상단 헤더에 있던 `quest-auto-toggle` 버튼을 제거하고, 타워모드(`QuestArenaOverlay.tsx`의 `arena-auto-btn`)와 완전히 동일한 좌측 중앙 플로팅 위치(`fixed left-2 top-1/2 z-30 -translate-y-1/2 sm:left-3`, `48×48px`) 및 디자인(`overlaySecondary` / `overlaySelected`, `<Bot />` + `AUTO` / `AUTO ✓`)으로 배치.
+  - 기존 `data-testid="quest-auto-toggle"`을 유지해 허수아비 튜토리얼 하이라이트와 호환되며, 전체 지도 오버뷰 및 타워모드 진입 시 자동 숨김 처리.
+- **검증 결과**:
+  - `npm run build` 정상 통과.
+  - Playwright 실측 검증(데스크톱 `1280×800` 한/영, 모바일 `390×844` 한국어): 좌측 중앙 `48×48px` 배치, `AUTO` ↔ `AUTO ✓` 토글 및 `aria-pressed` 전환 정상, 콘솔/페이지 에러 `0건`.
+
 ## [2026-12-10 15:25 KST] [`/game` 오픈월드 전체지도 치아(어금니) 형태 대륙 경계 및 3개 유기적 뿌리 재구축]
 - **원인 및 개선 목표**: 기존 `scripts/build-quest-openworld-map.py`에서 남단 3구역 기지마을을 강제 직사각형(`in_hub_footprint`)으로 이어 붙여 섬 하단 경계선과 모래 해변이 직각으로 잘려 보이던 문제를 해결.
 - **수정 내용**:
