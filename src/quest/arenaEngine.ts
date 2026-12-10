@@ -382,6 +382,28 @@ export class QuestArenaEngine {
   private surgeTimer = 11.5;
   private bossSpawned = false;
   private siegeWave: 1 | 2 | 3 = 1;
+  private siegeArrowTimer = 0.25;
+  private siegeCannonTimer = 1.2;
+  private siegeArrows: Array<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    angle: number;
+    life: number;
+    maxLife: number;
+    stuck: boolean;
+    flaming: boolean;
+  }> = [];
+  private siegeCannonballs: Array<{
+    startX: number;
+    startY: number;
+    targetX: number;
+    targetY: number;
+    progress: number;
+    duration: number;
+    radius: number;
+  }> = [];
   private bossAliveSec = 0;
   private arenaRunLevel = 1;
   private pendingLevelUpPicks = 0;
@@ -1359,7 +1381,8 @@ export class QuestArenaEngine {
       }
     }
 
-    if (this.status === 'running' && !this.levelUpChoices && !this.slotPaused) {
+    const isRealtimeSiege = this.config.mode === 'siege';
+    if (this.status === 'running' && (isRealtimeSiege || (!this.levelUpChoices && !this.slotPaused))) {
       this.evaluatePerfTier(nowMs, rawFrameMs);
       this.update(dt, Date.now());
     } else if (this.status === 'victory') {
@@ -1811,6 +1834,9 @@ export class QuestArenaEngine {
 
     // Companion Co-op AI: follow formation & strike nearby enemies alongside the hero
     this.updateCompanions(dt, now, stats);
+    if (this.config.mode === 'siege') {
+      this.updateSiegeBattlefieldFx(dt, now, stats);
+    }
     if (this.status !== 'running') return;
 
     // Spatial Hash O(N) mob-to-mob separation + distant straggler recycling
@@ -3087,30 +3113,34 @@ export class QuestArenaEngine {
     ctx.scale(zoomScale, zoomScale);
     ctx.translate(-camX, -camY);
 
-    // 1. Single-Pass Opaque Baked Floor Pattern (eliminates double full-screen overdraw)
-    const bakedPat = this.getBakedFloorPattern(ctx, theme.floorTextureKey, theme.floorBg);
-    if (bakedPat) {
-      ctx.fillStyle = bakedPat;
-      ctx.fillRect(camX, camY, viewW, viewH);
+    // 1. Single-Pass Opaque Baked Floor Pattern (or bright Stone Castle Courtyard for Siege!)
+    if (this.config.mode === 'siege') {
+      this.drawSiegeCourtyardBackground(ctx, camX, camY, viewW, viewH, now);
     } else {
-      ctx.fillStyle = theme.floorBg;
-      ctx.fillRect(camX, camY, viewW, viewH);
-      const step = 64;
-      const startX = Math.floor(camX / step) * step;
-      const startY = Math.floor(camY / step) * step;
-      ctx.strokeStyle = theme.tileLine;
-      ctx.lineWidth = 1.2;
-      for (let x = startX; x < camX + viewW + step; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, camY);
-        ctx.lineTo(x, camY + viewH);
-        ctx.stroke();
-      }
-      for (let y = startY; y < camY + viewH + step; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(camX, y);
-        ctx.lineTo(camX + viewW, y);
-        ctx.stroke();
+      const bakedPat = this.getBakedFloorPattern(ctx, theme.floorTextureKey, theme.floorBg);
+      if (bakedPat) {
+        ctx.fillStyle = bakedPat;
+        ctx.fillRect(camX, camY, viewW, viewH);
+      } else {
+        ctx.fillStyle = theme.floorBg;
+        ctx.fillRect(camX, camY, viewW, viewH);
+        const step = 64;
+        const startX = Math.floor(camX / step) * step;
+        const startY = Math.floor(camY / step) * step;
+        ctx.strokeStyle = theme.tileLine;
+        ctx.lineWidth = 1.2;
+        for (let x = startX; x < camX + viewW + step; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, camY);
+          ctx.lineTo(x, camY + viewH);
+          ctx.stroke();
+        }
+        for (let y = startY; y < camY + viewH + step; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(camX, y);
+          ctx.lineTo(camX + viewW, y);
+          ctx.stroke();
+        }
       }
     }
 
@@ -3755,8 +3785,385 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
+    if (this.config.mode === 'siege') {
+      this.renderSiegeBattlefieldFx(ctx, now);
+    }
+
     ctx.restore();
 
+    ctx.restore();
+  }
+
+  private updateSiegeBattlefieldFx(
+    dt: number,
+    now: number,
+    stats: ReturnType<typeof computeHeroTotalStats>,
+  ): void {
+    // 1. Incoming Siege Arrow Volleys from all 4 castle walls
+    this.siegeArrowTimer -= dt;
+    if (this.siegeArrowTimer <= 0 && this.siegeArrows.length < 48) {
+      this.siegeArrowTimer = 0.34 + Math.random() * 0.22;
+      const volleyCount = this.perfTier === 'low' ? 3 : 5;
+      for (let i = 0; i < volleyCount; i++) {
+        const side = Math.floor(Math.random() * 4);
+        let sx = this.playerX;
+        let sy = this.playerY;
+        const spread = (Math.random() - 0.5) * 560;
+        if (side === 0) {
+          sx = this.playerX + spread;
+          sy = this.playerY - 360;
+        } else if (side === 1) {
+          sx = this.playerX + spread;
+          sy = this.playerY + 360;
+        } else if (side === 2) {
+          sx = this.playerX - 480;
+          sy = this.playerY + spread * 0.7;
+        } else {
+          sx = this.playerX + 480;
+          sy = this.playerY + spread * 0.7;
+        }
+        const tx = this.playerX + (Math.random() - 0.5) * 440;
+        const ty = this.playerY + (Math.random() - 0.5) * 320;
+        const ang = Math.atan2(ty - sy, tx - sx);
+        const speed = 520 + Math.random() * 180;
+        const flightTime = Math.max(0.35, Math.min(0.85, Math.hypot(tx - sx, ty - sy) / speed));
+        this.siegeArrows.push({
+          x: sx,
+          y: sy,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          angle: ang,
+          life: flightTime + 0.9,
+          maxLife: flightTime,
+          stuck: false,
+          flaming: Math.random() < 0.48,
+        });
+      }
+    }
+
+    for (let i = this.siegeArrows.length - 1; i >= 0; i--) {
+      const a = this.siegeArrows[i];
+      a.life -= dt;
+      if (!a.stuck) {
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.maxLife -= dt;
+        if (a.maxLife <= 0) {
+          a.stuck = true;
+          if (a.flaming) {
+            this.spawnParticles(a.x, a.y, '#fb923c', 3);
+          }
+        }
+      }
+      if (a.life <= 0) {
+        this.siegeArrows.splice(i, 1);
+      }
+    }
+
+    // 2. Incoming Siege Cannonball Bombardments with ground warning rings & fiery explosions
+    this.siegeCannonTimer -= dt;
+    if (this.siegeCannonTimer <= 0 && this.siegeCannonballs.length < 5) {
+      this.siegeCannonTimer = 1.45 + Math.random() * 0.95;
+      // Bias cannonballs toward dense enemy clusters or courtyard positions
+      const sampleMob =
+        this.mobs.length > 0 ? this.mobs[Math.floor(Math.random() * this.mobs.length)] : null;
+      const tx = sampleMob
+        ? sampleMob.x + (Math.random() - 0.5) * 60
+        : this.playerX + (Math.random() - 0.5) * 380;
+      const ty = sampleMob
+        ? sampleMob.y + (Math.random() - 0.5) * 60
+        : this.playerY + (Math.random() - 0.5) * 260;
+      this.siegeCannonballs.push({
+        startX: tx - 140 + (Math.random() - 0.5) * 120,
+        startY: ty - 340,
+        targetX: tx,
+        targetY: ty,
+        progress: 0,
+        duration: 0.95,
+        radius: 68,
+      });
+    }
+
+    for (let i = this.siegeCannonballs.length - 1; i >= 0; i--) {
+      const cb = this.siegeCannonballs[i];
+      cb.progress += dt / cb.duration;
+      if (cb.progress >= 1) {
+        // Cannonball detonation: fiery blast ring, smoke/fire particles, camera shake & splash damage on enemy sappers!
+        this.effects.push({
+          x: cb.targetX,
+          y: cb.targetY,
+          radius: cb.radius * 1.35,
+          color: '#fb923c',
+          life: 0.42,
+          maxLife: 0.42,
+          kind: 'ring',
+        });
+        this.effects.push({
+          x: cb.targetX,
+          y: cb.targetY,
+          radius: cb.radius * 0.85,
+          color: '#fde047',
+          life: 0.28,
+          maxLife: 0.28,
+          kind: 'nova',
+        });
+        this.spawnParticles(cb.targetX, cb.targetY, '#f97316', 10);
+        this.spawnParticles(cb.targetX, cb.targetY, '#fef08a', 6);
+        this.triggerShake(4.2, 0.18);
+        const splashTargets = this.queryMobsInRadius(cb.targetX, cb.targetY, cb.radius, this.queryBuf);
+        const blastDmg = Math.max(18, Math.round(stats.attackPower * 0.9));
+        for (let j = 0; j < splashTargets.length; j++) {
+          const foe = splashTargets[j];
+          if (foe.hp > 0 && !foe.isBoss) {
+            this.damageMob(foe, blastDmg, false, now);
+          }
+        }
+        this.siegeCannonballs.splice(i, 1);
+      }
+    }
+  }
+
+  private drawSiegeCourtyardBackground(
+    ctx: CanvasRenderingContext2D,
+    camX: number,
+    camY: number,
+    viewW: number,
+    viewH: number,
+    now: number,
+  ): void {
+    // 1. Bright Medieval Stone Castle Flagstone Tiles (eliminates dark dungeon/labyrinth look)
+    const tile = 56;
+    const startX = Math.floor(camX / tile) * tile;
+    const startY = Math.floor(camY / tile) * tile;
+    const endX = camX + viewW + tile;
+    const endY = camY + viewH + tile;
+
+    ctx.fillStyle = '#736d63';
+    ctx.fillRect(camX, camY, viewW, viewH);
+
+    for (let y = startY; y < endY; y += tile) {
+      const rowIdx = Math.floor(y / tile);
+      for (let x = startX; x < endX; x += tile) {
+        const colIdx = Math.floor(x / tile);
+        const hash = ((colIdx * 73856093) ^ (rowIdx * 19349663)) >>> 0;
+        // Natural castle flagstone variation (warm limestone & granite tones)
+        const palette = ['#7b756b', '#726c62', '#6a645b', '#817b70'];
+        ctx.fillStyle = palette[hash % palette.length];
+        ctx.fillRect(x, y, tile, tile);
+        // Subtle bevel highlight on top-left stone edge & mortar seam
+        ctx.fillStyle = 'rgba(255, 248, 232, 0.08)';
+        ctx.fillRect(x + 1, y + 1, tile - 2, 2);
+        ctx.strokeStyle = 'rgba(34, 30, 25, 0.34)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(x, y, tile, tile);
+      }
+    }
+
+    // 2. Royal Crimson & Gold Castle Courtyard Cross-Carpet Leading to the North Keep Gate
+    ctx.save();
+    ctx.fillStyle = 'rgba(127, 29, 29, 0.72)';
+    ctx.fillRect(-52, -420, 104, 840);
+    ctx.fillRect(-540, -44, 1080, 88);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-48, -420, 96, 840);
+    ctx.strokeRect(-540, -40, 1080, 80);
+
+    // Central Royal Sunburst Crest Emblem on the Courtyard Floor
+    ctx.beginPath();
+    ctx.arc(0, 0, 74, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(120, 53, 15, 0.35)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 54, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 3. Perimeter Medieval Castle Stone Walls, Battlements & Glowing War Braziers
+    const wallL = -560;
+    const wallR = 560;
+    const wallT = -420;
+    const wallB = 420;
+    const wallThick = 46;
+
+    const drawWallStrip = (wx: number, wy: number, ww: number, wh: number) => {
+      ctx.fillStyle = '#4f4a43';
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.strokeStyle = '#26221e';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(wx, wy, ww, wh);
+      // Crenellations / battlements
+      ctx.fillStyle = '#8b8479';
+      if (ww > wh) {
+        for (let bx = wx + 8; bx < wx + ww - 22; bx += 36) {
+          ctx.fillRect(bx, wy + 5, 22, wh - 10);
+          ctx.strokeRect(bx, wy + 5, 22, wh - 10);
+        }
+      } else {
+        for (let by = wy + 8; by < wy + wh - 22; by += 36) {
+          ctx.fillRect(wx + 5, by, ww - 10, 22);
+          ctx.strokeRect(wx + 5, by, ww - 10, 22);
+        }
+      }
+    };
+
+    drawWallStrip(wallL - wallThick, wallT - wallThick, wallR - wallL + wallThick * 2, wallThick);
+    drawWallStrip(wallL - wallThick, wallB, wallR - wallL + wallThick * 2, wallThick);
+    drawWallStrip(wallL - wallThick, wallT, wallThick, wallB - wallT);
+    drawWallStrip(wallR, wallT, wallThick, wallB - wallT);
+
+    // North Castle Grand Arched Iron Gate
+    ctx.fillStyle = '#29221d';
+    ctx.fillRect(-66, wallT - wallThick + 4, 132, wallThick);
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-66, wallT - wallThick + 4, 132, wallThick);
+
+    // Flickering Courtyard War Braziers around the arena
+    const flicker = 0.85 + Math.sin(now * 0.015) * 0.15;
+    const braziers: Array<[number, number]> = [
+      [-120, -350], [120, -350],
+      [-480, -180], [480, -180],
+      [-480, 180], [480, 180],
+      [-120, 350], [120, 350],
+    ];
+    for (const [bx, by] of braziers) {
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.arc(bx, by, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(251, 146, 60, ${(0.32 * flicker).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(bx, by, 34 * flicker, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(bx, by - 2, 8 * flicker, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(bx, by - 4, 4.5 * flicker, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  private renderSiegeBattlefieldFx(ctx: CanvasRenderingContext2D, now: number): void {
+    ctx.save();
+    // 1. Render Incoming & Stuck Siege Arrows
+    for (let i = 0; i < this.siegeArrows.length; i++) {
+      const a = this.siegeArrows[i];
+      const alpha = a.stuck ? Math.min(1, a.life * 1.1) : 1;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.angle);
+
+      // Motion streak while flying
+      if (!a.stuck) {
+        ctx.strokeStyle = a.flaming ? 'rgba(251, 146, 60, 0.72)' : 'rgba(241, 245, 249, 0.55)';
+        ctx.lineWidth = a.flaming ? 2.4 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-36, 0);
+        ctx.lineTo(-10, 0);
+        ctx.stroke();
+      }
+      // Wooden arrow shaft
+      ctx.strokeStyle = '#d6b384';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(10, 0);
+      ctx.stroke();
+      // Crimson fletching feathers
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(-16, -3.5);
+      ctx.moveTo(-12, 0);
+      ctx.lineTo(-16, 3.5);
+      ctx.stroke();
+      // Steel or Flaming arrowhead
+      ctx.fillStyle = a.flaming ? '#fde047' : '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(13, 0);
+      ctx.lineTo(7, -3);
+      ctx.lineTo(7, 3);
+      ctx.closePath();
+      ctx.fill();
+      if (a.flaming) {
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.8)';
+        ctx.beginPath();
+        ctx.arc(10, 0, 4.2 + Math.sin(now * 0.04 + i) * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 2. Render Falling Siege Cannonballs + Impact Warning Rings
+    for (let i = 0; i < this.siegeCannonballs.length; i++) {
+      const cb = this.siegeCannonballs[i];
+      const t = Math.max(0, Math.min(1, cb.progress));
+      // Ground red impact telegraph ring
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cb.targetX, cb.targetY, cb.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(220, 38, 38, ${(0.12 + t * 0.22).toFixed(2)})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(248, 113, 113, ${(0.55 + t * 0.45).toFixed(2)})`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Expanding inner detonation timer fill
+      ctx.beginPath();
+      ctx.arc(cb.targetX, cb.targetY, cb.radius * t, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Ground shadow growing as cannonball nears impact
+      ctx.beginPath();
+      ctx.ellipse(cb.targetX, cb.targetY, 6 + t * 14, 4 + t * 9, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fill();
+
+      // Parabolic falling iron cannonball with fiery smoke trail
+      const arcLift = Math.sin(t * Math.PI) * 120;
+      const cx = cb.startX + (cb.targetX - cb.startX) * t;
+      const cy = cb.startY + (cb.targetY - cb.startY) * t - arcLift;
+
+      // Smoke & fire trail behind cannonball
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.78)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx - (cb.targetX - cb.startX) * 0.12, cy - 28);
+      ctx.stroke();
+
+      // Heavy iron cannonball sphere
+      ctx.beginPath();
+      ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+      ctx.fillStyle = '#1c1917';
+      ctx.fill();
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx - 3.5, cy - 3.5, 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
   }
 

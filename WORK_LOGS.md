@@ -4658,3 +4658,15 @@
 - **검증 결과**:
   - `npm run build` 성공 (`56.80s`, 경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 3D 정원형 구체·10분할 EXP 바·컴팩트 전리품 팝업 `413~429px` 확인, 에러 0건, `overflowX: false`)
+
+### 2026-12-10 (KST) — 공성전 배너 신버전 연결, 밝은 성채 타일·화살비·대포알 폭발 연출 및 공성전 완전 실시간 무중단 전투 구현
+- **코드 변경**:
+  - `src/quest/QuestApp.tsx`: `quest-siege-banner-btn` 및 `onEnterSiegeCastle`의 구 `setSiegeOpen(true)` 호출과 구 `QuestSiegeOverlay` 렌더링을 제거하고 모두 타워모드 풀스크린 공성전(`mode: 'siege'`)으로 연결
+  - `src/quest/rpgData.ts`: `getSiegeArenaConfig` 테마를 유효한 `floorBg`/`tileLine`/`border`/`accent` 필드로 수정해 암흑 바닥 문제 해결
+  - `src/quest/arenaEngine.ts` & `src/quest/components/QuestArenaOverlay.tsx`:
+    - `drawSiegeCourtyardBackground()`: 화강암 석판 성채 타일, 중앙 왕실 붉은·황금 십자 융단, 사방 성벽 흉벽, 북쪽 아치 대성문, 타오르는 화로 불꽃 렌더링
+    - `updateSiegeBattlefieldFx()` & `renderSiegeBattlefieldFx()`: 사방 성벽에서 날아오는 화살·불화살 비(`siegeArrows`) 및 하늘에서 포물선으로 떨어져 착탄 예고원·화염 폭발·화면 진동·주변 적 광역 피해를 일으키는 대포알 포격(`siegeCannonballs`) 구현
+    - 공성전 실시간 무중단 진행: `mode === 'siege'`일 때 스킬 선택 모달(`levelUpChoices`)·필살기·튜토리얼 중에도 전투 루프가 멈추지 않고 실시간으로 계속 진행되도록 변경
+- **검증 결과**:
+  - `npm run build` 성공 (경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 공성전 배너 클릭 → 신버전 공성전 진입, `avgLuma: 94~98` 밝은 성채 타일 확인, 스킬 선택 모달 표시 중에도 `31s → 28s` 실시간 진행 확인, 에러 0건, `overflowX: false`)

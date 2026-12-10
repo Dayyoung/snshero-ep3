@@ -1995,13 +1995,11 @@ export function getSiegeArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBa
     dropLevel: Math.max(4, safeLv + 3 + reinc * 30),
     goldMult: 3.0 + reinc * 1.5,
     theme: {
-      floorDark: '#1b1a23',
-      floorLight: '#2a2836',
+      ...base.theme,
+      floorBg: '#736d63',
+      tileLine: 'rgba(30, 26, 22, 0.32)',
+      border: 'rgba(245, 158, 11, 0.55)',
       accent: '#f59e0b',
-      trim: '#b45309',
-      fog: 'rgba(245, 158, 11, 0.10)',
-      nameKo: '중앙 성채 뜰',
-      nameEn: 'Citadel Courtyard',
     },
     mobPool: ['skeleton', 'skeleton2', 'goblin', 'ogre', 'spectre', 'deathknight'],
   };

@@ -1274,7 +1274,10 @@ export const QuestApp: React.FC = () => {
                     data-testid="quest-siege-banner-btn"
                     onClick={() => {
                       engineRef.current?.jumpToSiegeCastle();
-                      setSiegeOpen(true);
+                      setActiveArenaReq({
+                        mode: 'siege',
+                        episode: hud?.currentStage || 1,
+                      });
                     }}
                     className="bq-parchment-sheet flex min-h-[38px] cursor-pointer items-center gap-2 rounded-sm px-3 py-1 text-xs font-black text-[#231f1a] hover:brightness-95"
                   >
@@ -1782,7 +1785,10 @@ export const QuestApp: React.FC = () => {
           onFastTravelRegion={handleFastTravelRegion}
           onEnterSiegeCastle={() => {
             engineRef.current?.jumpToSiegeCastle();
-            setSiegeOpen(true);
+            setActiveArenaReq({
+              mode: 'siege',
+              episode: hud?.currentStage || 1,
+            });
           }}
           onEnterBaseVillage={() => {
             engineRef.current?.enterElwinHub();
@@ -2175,22 +2181,7 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {/* Central Citadel Siege Instance Overlay */}
-      {siegeOpen && hud && (
-        <QuestSiegeOverlay
-          lang={lang}
-          playerName={hud.playerName}
-          playerLevel={hud.level}
-          playerAtk={Math.max(45, 35 + hud.level * 8)}
-          playerMaxHp={hud.maxHp}
-          onlinePeers={hud.onlinePeers}
-          initialRemainingSec={hud.worldSiege?.remainingSec || 600}
-          onVictory={(items, gold) => {
-            engineRef.current?.completeSiegeVictory(items, gold);
-          }}
-          onClose={() => setSiegeOpen(false)}
-        />
-      )}
+      {/* Old QuestSiegeOverlay removed: all siege triggers now launch the full-screen Tower-style Siege Arena */}
 
       {hud && hud.pendingFacilityModal === 'mailbox' && (
         <ElwinMailboxModal

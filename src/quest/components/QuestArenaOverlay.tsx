@@ -132,7 +132,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const [slotOpen, setSlotOpen] = useState(false);
   const [slotCooldownUntil, setSlotCooldownUntil] = useState(0);
   const [slotCooldownLeftSec, setSlotCooldownLeftSec] = useState(0);
-  const [arenaTutorialOpen, setArenaTutorialOpen] = useState<boolean>(() => !isTutorialDone('tower'));
+  const [arenaTutorialOpen, setArenaTutorialOpen] = useState<boolean>(
+    () => request.mode !== 'siege' && !isTutorialDone('tower'),
+  );
   const [ultFx, setUltFx] = useState<QuestUltimateEvent | null>(null);
   const [shakeSeq, setShakeSeq] = useState(0);
   const [shakeActive, setShakeActive] = useState(false);
