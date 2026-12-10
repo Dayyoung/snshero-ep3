@@ -1652,7 +1652,7 @@ export const QuestApp: React.FC = () => {
             !hud.isDead && (
               <div
                 data-testid="quest-vehicle-bar"
-                className="pointer-events-auto fixed right-2.5 bottom-[102px] z-20 flex flex-row items-center gap-1 border border-amber-400/50 bg-[#14100d]/92 p-1 shadow-xl sm:right-4 sm:bottom-[112px] sm:gap-1.5"
+                className="pointer-events-auto fixed bottom-[84px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1 border border-amber-400/60 bg-[#14100d]/95 p-1 shadow-2xl sm:bottom-[94px] sm:gap-1.5"
               >
                 {(
                   [
@@ -1718,10 +1718,10 @@ export const QuestApp: React.FC = () => {
                     data-testid="quest-vehicle-dismount-btn"
                     onClick={() => engineRef.current?.mountVehicle('none')}
                     title={strings.vehicleDismount}
-                    className="flex h-11 min-w-[48px] flex-col items-center justify-center border border-rose-400/80 bg-rose-900/95 px-2 text-rose-100 shadow-sm transition hover:bg-rose-800 active:scale-[0.97]"
+                    className="flex h-11 min-w-[56px] flex-col items-center justify-center border-2 border-rose-300 bg-rose-700 px-2.5 text-white shadow-[0_0_12px_rgba(244,63,94,0.55)] transition hover:bg-rose-600 active:scale-[0.97]"
                   >
                     <span className="text-xs font-black leading-none">✕</span>
-                    <span className="mt-0.5 text-[9px] font-black leading-none">
+                    <span className="mt-0.5 text-[10px] font-black leading-none">
                       {hud.activeVehicle === 'ship'
                         ? lang === 'ko'
                           ? '하선'

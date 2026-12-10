@@ -4500,3 +4500,11 @@
 - **검증 결과**:
   - `npm run build` 성공 (경고/에러 0건)
   - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN, 콘솔/페이지 에러 0건, `overflowX: false`, 설정 팝업 6대 기능 및 연대기 47종 필터·% 표시 정상 동작 확인)
+
+### 2026-12-10 (KST) — 탈것 탑승 시 내리기/하선 버튼 가림 버그 수정
+- **원인**: `quest-vehicle-bar`가 우측 하단(`right-2.5 bottom-[102px] z-20`)에 배치되어 실시간 채팅창(`quest-live-chat`, `right-2 bottom-14 z-25`) 아래에 가려져 탑승 후 내리기 버튼이 보이지 않던 문제
+- **코드 변경**:
+  - `src/quest/QuestApp.tsx`: `quest-vehicle-bar`를 하단 중앙 스킬바 바로 위(`bottom-[84px] left-1/2 -translate-x-1/2 z-30 sm:bottom-[94px]`)로 이동해 채팅창·광고 사이드바와의 겹침을 원천 차단하고, 탑승 중 `✕ 내리기` / `✕ 하선` 버튼(`quest-vehicle-dismount-btn`)을 고대비 로즈 강조 스타일(`min-w-[56px] h-11`)로 보강
+- **검증 결과**:
+  - `npm run build` 성공 (경고/에러 0건)
+  - Playwright E2E 검증 통과 (Desktop `1280×800` KO & Mobile `390×844` EN 모두 말 탑승 시 `notOccluded: true`, 클릭 시 즉시 하차 `dismounted_ok: true`, 에러 0건, `overflowX: false`)
