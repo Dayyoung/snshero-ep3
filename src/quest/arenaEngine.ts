@@ -2685,7 +2685,7 @@ export class QuestArenaEngine {
       // Companion auto-combat skills
       comp.cdTimer = Math.max(0, comp.cdTimer - dt);
       if (comp.cdTimer <= 0 && nearest && nearestD <= 390) {
-        comp.atkUntil = now + 280;
+        comp.atkUntil = now + 416;
         comp.facingLeft = nearest.x < comp.x;
         const ang = Math.atan2(nearest.y - comp.y, nearest.x - comp.x);
 

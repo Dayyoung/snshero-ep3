@@ -2,6 +2,19 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-12 08:04 KST] [실리아·이그니스·그림리 3인 나노바나나3 젤다 풍 3등신 치비 8×3 스프라이트 생성 및 적용]
+- **수정 및 구현 내용**:
+  1. **실리아(`celia_8x3.webp`), 이그니스(`ignis_8x3.webp`), 그림리(`grimli_8x3.webp`) 젤다 풍 3등신 치비 8×3 스프라이트 시트 생성 (`public/quest-assets/snshero/hd-sprites/`)**:
+     - 원안 컷아웃(`062_Celia.webp`, `011_Ignis.webp`, `074_Grimli.webp`)을 Google Flow `Nano Banana 3` (`8:1`, `2K`, `높음`)로 *젤다의 전설* 계열의 아기자기한 ~2.8등신 미니어처 치비 화풍으로 재구성.
+     - 각 영웅마다 먼저 걷기 8프레임(`3200×400`) 스트립을 생성한 뒤 이를 기준 스타일 레퍼런스로 첨부해 공격 8프레임·대기 호흡 8프레임까지 영웅별 전 24프레임 화풍·체형 일관성 유지.
+     - 실리아 민트/에메랄드 헤어·지팡이 손실 방지용 외곽선 기준 플러드필 크로마키 및 이그니스·그림리 황금 검격/충격파 녹색 잔광 디스필 적용 후 `2048×768` (`256×256`/셀) WebP로 정규화 병합.
+  2. **에셋 로더 및 타워모드 동료 공격 연출 연동 (`src/quest/assets.ts`, `src/quest/arenaEngine.ts`)**:
+     - `HERO_NB3_8X3_META`와 `NANO_BANANA_HD_HERO_SHEETS`에 `companion_celia` (`celia_8x3.webp`), `companion_ignis` (`ignis_8x3.webp`), `companion_grimli` (`grimli_8x3.webp`) 일괄 등록(플레이어 선택 영웅 및 동료 AI 양쪽 자동 적용).
+     - `arenaEngine.ts`에서 동료 공격 유지 시간(`comp.atkUntil`)을 `280ms → 416ms` (`8프레임 × 52ms`)로 보정해 타워모드에서도 8프레임 공격 모션이 끊김 없이 재생되도록 개선.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`) 종료 코드 `0` 정상 빌드 확인.
+  - Python Playwright E2E 검증 (`http://localhost:3000/game` EP 14, 데스크톱 한국어 `1280×800` & 모바일 영문 `?lang=en` `390×844`): 4종 스프라이트(`kadan_8x3.webp`, `celia_8x3.webp`, `ignis_8x3.webp`, `grimli_8x3.webp`) 모두 HTTP `200`, 페이지 에러 `0`건 및 4인 파티 필드·타워모드 실플레이 시각 검수 완료.
+
 ## [2026-12-12 07:46 KST] [나노바나나3 젤다의 전설 풍 아기자기한 3등신 꼬마 카단 8×3 스프라이트 교체 및 검증]
 - **수정 및 구현 내용**:
   1. **Google Flow `Nano Banana 3` (`8:1`, `2K`, `높음`) 아기자기한 젤다 풍 3등신 꼬마 카단 생성 (`public/quest-assets/snshero/hd-sprites/kadan_8x3.webp`)**:

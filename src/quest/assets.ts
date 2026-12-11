@@ -144,9 +144,9 @@ const WORLD_RAID_BOSS_ASSETS: Record<string, string> = {
   'raid-cyclops_giant-attack': '/quest-assets/raid-bosses/cyclops_giant_attack.webp',
 };
 
-// High-craft Nano Banana 3 8x3 Kadan Sprite Sheet (2048x768, 256x256/cell):
-// Row 0: 8-frame run cycle | Row 1: 8-frame sword slash combo | Row 2: 8-frame breathing idle loop
-const KADAN_NB3_8X3_META: WebtoonSheetMeta = {
+// High-craft Nano Banana 3 8x3 Zelda-Chibi Hero Sprite Sheets (2048x768, 256x256/cell):
+// Row 0: 8-frame run cycle | Row 1: 8-frame attack combo | Row 2: 8-frame breathing idle loop
+const HERO_NB3_8X3_META: WebtoonSheetMeta = {
   cols: 8,
   rows: 3,
   frameW: 256,
@@ -166,7 +166,22 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   {
     url: '/quest-assets/snshero/hd-sprites/kadan_8x3.webp',
     keys: ['clotharmor', 'leatherarmor', 'mailarmor', 'platearmor', 'redarmor', 'goldenarmor', 'firefox'],
-    meta: KADAN_NB3_8X3_META,
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/celia_8x3.webp',
+    keys: ['companion_celia'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/ignis_8x3.webp',
+    keys: ['companion_ignis'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/grimli_8x3.webp',
+    keys: ['companion_grimli'],
+    meta: HERO_NB3_8X3_META,
   },
 ];
 
