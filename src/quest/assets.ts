@@ -144,9 +144,31 @@ const WORLD_RAID_BOSS_ASSETS: Record<string, string> = {
   'raid-cyclops_giant-attack': '/quest-assets/raid-bosses/cyclops_giant_attack.webp',
 };
 
-// High-craft Nano Banana 3 4x2 Hero Sprite Sheets (1024x512, 256x256/cell):
-// Kept disabled until full-cast Nano Banana 3 migration to preserve visual consistency across all actors.
-const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[] }> = [];
+// High-craft Nano Banana 3 8x3 Kadan Sprite Sheet (2048x768, 256x256/cell):
+// Row 0: 8-frame run cycle | Row 1: 8-frame sword slash combo | Row 2: 8-frame breathing idle loop
+const KADAN_NB3_8X3_META: WebtoonSheetMeta = {
+  cols: 8,
+  rows: 3,
+  frameW: 256,
+  frameH: 256,
+  walkRow: 0,
+  walkFrames: 8,
+  atkRow: 1,
+  atkStart: 0,
+  atkFrames: 8,
+  idleRow: 2,
+  idleStart: 0,
+  idleFrames: 8,
+  aiForged: true,
+};
+
+const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: WebtoonSheetMeta }> = [
+  {
+    url: '/quest-assets/snshero/hd-sprites/kadan_8x3.webp',
+    keys: ['clotharmor', 'leatherarmor', 'mailarmor', 'platearmor', 'redarmor', 'goldenarmor', 'firefox'],
+    meta: KADAN_NB3_8X3_META,
+  },
+];
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -245,29 +267,14 @@ export async function loadQuestAssets(
     }),
   ]);
 
-  // Override core hero/companion sprite sheets with Nano Banana 3 HD 4x2 sprites when present
-  const hdHeroMeta: WebtoonSheetMeta = {
-    cols: 4,
-    rows: 2,
-    frameW: 256,
-    frameH: 256,
-    walkRow: 0,
-    walkFrames: 4,
-    atkRow: 1,
-    atkStart: 0,
-    atkFrames: 3,
-    idleRow: 1,
-    idleStart: 3,
-    idleFrames: 1,
-    aiForged: true,
-  };
+  // Override hero sprite sheets with Nano Banana 3 HD multi-frame sprites when present
   await Promise.all(
-    NANO_BANANA_HD_HERO_SHEETS.map(async ({ url, keys }) => {
+    NANO_BANANA_HD_HERO_SHEETS.map(async ({ url, keys, meta }) => {
       try {
         const hdImg = await loadImage(url);
         for (const k of keys) {
           sheets.set(k, hdImg);
-          sheetsMeta[k] = { ...hdHeroMeta };
+          sheetsMeta[k] = { ...meta };
         }
       } catch {
         // Non-fatal fallback to existing webtoon sheet if optional HD sheet not yet generated

@@ -310,6 +310,7 @@ export class QuestArenaEngine {
   private playerFacingLeft = false;
   private playerMoving = false;
   private playerAtkUntil = 0;
+  private playerAtkStartedAt = 0;
   private hp = 180;
   private maxHp = 180;
   private mp = 90;
@@ -670,6 +671,13 @@ export class QuestArenaEngine {
     if (activeEp === 3) return 'gawain';
     const heroDef = getQuestHeroDef(heroId);
     return heroDef.spriteOverride || this.saveSnapshot.armor || 'clotharmor';
+  }
+
+  private triggerPlayerAtkAnim(now: number, baseDurationMs: number): void {
+    const smeta = this.assets.sheetsMeta[this.getPlayerSpriteId()];
+    const dur = smeta && smeta.atkFrames >= 6 ? Math.max(baseDurationMs, 416) : baseDurationMs;
+    this.playerAtkStartedAt = now;
+    this.playerAtkUntil = now + dur;
   }
 
   private getPlayerAnimState(now: number): 'idle' | 'walk' | 'atk' {
@@ -1807,7 +1815,7 @@ export class QuestArenaEngine {
         const atkAng = Math.atan2(dy, dx);
 
         if (heroDef.primaryAttack.projectile) {
-          this.playerAtkUntil = now + 220;
+          this.triggerPlayerAtkAnim(now, 220);
           this.projectiles.push({
             x: this.playerX,
             y: this.playerY,
@@ -1826,7 +1834,7 @@ export class QuestArenaEngine {
                   : 'lance',
           });
         } else if (d <= heroDef.primaryAttack.range + 48) {
-          this.playerAtkUntil = now + 240;
+          this.triggerPlayerAtkAnim(now, 240);
           this.effects.push({
             x: this.playerX,
             y: this.playerY,
@@ -2208,7 +2216,7 @@ export class QuestArenaEngine {
     this.mp = Math.max(0, this.mp - sk.mpCost);
     const dmg = Math.round((sk.baseDamage + stats.attackPower * 0.8) * (1 + (lv - 1) * 0.22));
     const now = Date.now();
-    this.playerAtkUntil = now + 240;
+    this.triggerPlayerAtkAnim(now, 240);
 
     if (sk.pattern === 'wind_volley') {
       const target = this.findNearestMob();
@@ -3439,6 +3447,7 @@ export class QuestArenaEngine {
 
     const playerSprite = this.getPlayerSpriteId();
     const playerAnim = this.getPlayerAnimState(now);
+    const playerAtkElapsed = Math.max(0, now - this.playerAtkStartedAt);
     for (let i = 0; i < this.renderQueue.length; i++) {
       const ent = this.renderQueue[i];
       if (ent.kind === 0 && ent.mob) {
@@ -3520,6 +3529,8 @@ export class QuestArenaEngine {
           this.playerFacingLeft,
           false,
           playerAnim,
+          undefined,
+          playerAtkElapsed,
         );
         if ((this.saveSnapshot.selectedHero || 'kadan') === 'kadan') {
           const skin = getEquippedKadanSkin();
@@ -4243,6 +4254,7 @@ export class QuestArenaEngine {
     hitFlash: boolean,
     animState: 'idle' | 'walk' | 'atk',
     auraColor?: string,
+    atkElapsedMs?: number,
   ): void {
     const img = this.assets.images.get(spriteId) || this.assets.images.get('clotharmor');
     const sheet = this.assets.sheets.get(spriteId);
@@ -4258,14 +4270,21 @@ export class QuestArenaEngine {
 
     if (sheet && smeta) {
       if (animState === 'walk') {
+        const walkStep = smeta.walkFrames >= 6 ? 75 : 110;
         srcRow = smeta.walkRow;
-        srcCol = Math.floor(ms / 110) % Math.max(1, smeta.walkFrames);
+        srcCol = Math.floor(ms / walkStep) % Math.max(1, smeta.walkFrames);
       } else if (animState === 'atk') {
+        const atkStep = smeta.atkFrames >= 6 ? 52 : 95;
         srcRow = smeta.atkRow;
-        srcCol = smeta.atkStart + (Math.floor(ms / 95) % Math.max(1, smeta.atkFrames));
+        const rawFrame =
+          atkElapsedMs !== undefined
+            ? Math.min(Math.max(0, smeta.atkFrames - 1), Math.floor(atkElapsedMs / atkStep))
+            : Math.floor(ms / atkStep) % Math.max(1, smeta.atkFrames);
+        srcCol = smeta.atkStart + rawFrame;
       } else {
+        const idleStep = smeta.idleFrames >= 6 ? 165 : 400;
         srcRow = smeta.idleRow;
-        srcCol = smeta.idleStart + (Math.floor(ms / 400) % Math.max(1, smeta.idleFrames));
+        srcCol = smeta.idleStart + (Math.floor(ms / idleStep) % Math.max(1, smeta.idleFrames));
       }
       const targetFrameSize = size >= 70 ? 128 : 96;
       const scaled = this.getScaledSpriteSheet(spriteId, sheet, smeta.frameW, smeta.frameH, targetFrameSize);

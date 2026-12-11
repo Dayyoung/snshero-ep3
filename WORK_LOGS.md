@@ -4792,3 +4792,15 @@
 - **YouTube 업로드 (`youtube-snshero-mcp`, 전체 공개 `public`)**:
   - 16:9 본편: `Q9k6xlLmN4U` (`https://youtu.be/Q9k6xlLmN4U`) + `thumb_16x9.jpg`
   - 9:16 쇼츠: `YFT3Yva-bqg` (`https://www.youtube.com/shorts/YFT3Yva-bqg`) + `thumb_9x16.jpg`
+
+## 2026-12-12 07:30 (KST) — Google Flow `🍌 Nano Banana 3` 기반 카단 8×3 풀 애니메이션 스프라이트 시트 생성 및 적용
+- **생성 방식 (Google Flow `cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8` · `🍌 Nano Banana 3`, `8:1`, `2K`, 사고 수준 높음)**:
+  - 공식 카단 컷아웃(`public/hs-assets/characters/cutouts/041_Kadan.webp`)을 레퍼런스로 첨부해 **걷기/달리기 8프레임 풀 사이클**, **서리 검기 8프레임 공격 콤보**, **호흡·스카프 나부낌 8프레임 대기 루프**를 순수 `#00FF00` 크로마키로 각각 생성(`3200×400`).
+  - Python 후처리로 알파 투명 추출·그린스필 제거·머리~발바닥 공통 스케일 정규화·수평 중심/발바닥 기준선(`y=248`) 정렬을 수행해 `public/quest-assets/snshero/hd-sprites/kadan_8x3.webp`(`2048×768`, `256×256` × 8열 3행, 약 320KB)로 통합.
+- **코드 반영**:
+  - `src/quest/assets.ts`: `NANO_BANANA_HD_HERO_SHEETS`에 `kadan_8x3.webp` 및 `KADAN_NB3_8X3_META` (`8×3`, `walkFrames: 8, atkFrames: 8, idleFrames: 8`)를 등록해 카단 전 갑옷 티어(`clotharmor`~`goldenarmor`, `firefox`)에 일괄 적용.
+  - `src/quest/engine.ts`: `updateAnimations`에서 8프레임 시트 전용 고속 프레임 간격(`atk: 58ms`, `walk: 75ms`, `idle: 165ms`)을 적용하고, 렌더링 시 `sceneTime` 대신 `actor.animFrame`을 사용하도록 수정해 공격/걷기/대기 전환 시 프레임 끊김을 해소.
+  - `src/quest/arenaEngine.ts`: `triggerPlayerAtkAnim`으로 8프레임 공격 지속시간(`416ms`, `52ms/frame`) 및 `playerAtkStartedAt` 기준 순차 재생과 8프레임 걷기(`75ms`)/대기(`165ms`) 간격을 반영.
+- **검증**:
+  - `npm run build` 성공 (`✓ built in 13.18s`).
+  - Playwright E2E 검증 통과: `kadan_8x3.webp` HTTP 200 로드, EP4 카단 필드 대기/이동 및 타워 아레나 공격 콤보 렌더링 정상·0 pageerror 확인.

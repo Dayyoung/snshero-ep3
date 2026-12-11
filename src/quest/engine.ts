@@ -8352,7 +8352,19 @@ export class BrowserQuestEngine {
             : Math.max(1, smeta.idleFrames)
         : animMeta?.length ?? 2;
 
-      const speedMs = actor.animState === 'atk' ? 160 : actor.animState === 'walk' ? 120 : 320;
+      const highFps = Boolean(smeta && (smeta.walkFrames >= 6 || smeta.atkFrames >= 6 || smeta.idleFrames >= 6));
+      const speedMs =
+        actor.animState === 'atk'
+          ? highFps
+            ? 58
+            : 160
+          : actor.animState === 'walk'
+            ? highFps
+              ? 75
+              : 120
+            : highFps
+              ? 165
+              : 320;
       actor.animTimer += dt * 1000;
       if (actor.animTimer >= speedMs) {
         actor.animTimer = 0;
@@ -10155,13 +10167,13 @@ export class BrowserQuestEngine {
             if (sceneTime > 0) {
               if (!isMounted && actor.animState === 'walk') {
                 row = smeta.walkRow;
-                col = Math.floor(sceneTime / 120) % Math.max(1, smeta.walkFrames);
+                col = actor.animFrame % Math.max(1, smeta.walkFrames);
               } else if (actor.animState === 'atk') {
                 row = smeta.atkRow;
-                col = smeta.atkStart + (Math.floor(sceneTime / 115) % Math.max(1, smeta.atkFrames));
+                col = smeta.atkStart + (actor.animFrame % Math.max(1, smeta.atkFrames));
               } else {
                 row = smeta.idleRow;
-                col = smeta.idleStart + (Math.floor(sceneTime / 420) % Math.max(1, smeta.idleFrames));
+                col = smeta.idleStart + (actor.animFrame % Math.max(1, smeta.idleFrames));
               }
             }
             const drawSize = artH * (256 / 232);
@@ -10916,10 +10928,12 @@ export class BrowserQuestEngine {
           }
           if (sheetImg && smeta) {
             const row = act.animState === 'walk' ? smeta.walkRow : smeta.idleRow;
+            const walkStep = smeta.walkFrames >= 6 ? 75 : 120;
+            const idleStep = smeta.idleFrames >= 6 ? 165 : 420;
             const col =
               act.animState === 'walk'
-                ? Math.floor(sceneTime / 120) % Math.max(1, smeta.walkFrames)
-                : smeta.idleStart + (Math.floor(sceneTime / 420) % Math.max(1, smeta.idleFrames));
+                ? Math.floor(sceneTime / walkStep) % Math.max(1, smeta.walkFrames)
+                : smeta.idleStart + (Math.floor(sceneTime / idleStep) % Math.max(1, smeta.idleFrames));
             const drawSize = artH * (256 / 232);
             const footPad = drawSize * (8 / 256);
             ctx.imageSmoothingEnabled = true;
