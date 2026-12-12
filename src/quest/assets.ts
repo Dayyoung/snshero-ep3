@@ -340,9 +340,6 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
 
 const TIER1_HD_SHEET_URLS = new Set<string>([
   '/quest-assets/snshero/hd-sprites/kadan_8x3.webp',
-  '/quest-assets/snshero/hd-sprites/celia_8x3.webp',
-  '/quest-assets/snshero/hd-sprites/ignis_8x3.webp',
-  '/quest-assets/snshero/hd-sprites/grimli_8x3.webp',
   '/quest-assets/snshero/hd-sprites/aleksandar_8x3.webp',
   '/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp',
   '/quest-assets/snshero/hd-sprites/boss_artus_8x3.webp',
@@ -615,9 +612,14 @@ export async function ensureQuestSpriteSheets(
 /**
  * Lazily hydrates companion/hero PixelFX sprite sheets on first active skill/interaction.
  */
-export async function ensurePixelFxLoaded(assets: LoadedQuestAssets): Promise<void> {
+export async function ensurePixelFxLoaded(
+  assets: LoadedQuestAssets,
+  vfxIds?: Iterable<string>,
+): Promise<void> {
+  const targetIds = vfxIds ? Array.from(new Set(vfxIds)) : VENDOR_PIXELFX;
   const tasks: Array<() => Promise<void>> = [];
-  for (const id of VENDOR_PIXELFX) {
+  for (const id of targetIds) {
+    if (!VENDOR_PIXELFX.includes(id)) continue;
     const key = `pfx-${id}`;
     if (assets.images.has(key)) continue;
     tasks.push(() =>

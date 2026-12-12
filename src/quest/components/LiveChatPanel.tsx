@@ -36,26 +36,28 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
     setDraft('');
   };
 
+  if (dialogueActive) {
+    return null;
+  }
+
   return (
     <>
-      {/* Always-accessible bottom-right Chat ON/OFF Toggle */}
-      <div className="pointer-events-auto fixed bottom-2 right-2 z-30 sm:bottom-3 sm:right-3">
+      {/* On narrow screens the toggle sits above the combat and vehicle bars. */}
+      <div className="pointer-events-auto fixed right-2 bottom-36 z-30 min-[480px]:bottom-2 sm:right-3 sm:bottom-3">
         <button
           type="button"
           data-testid="quest-chat-toggle-btn"
           aria-pressed={open}
           aria-label={isKo ? (open ? '채팅 끄기' : '채팅 켜기') : open ? 'Hide Chat' : 'Show Chat'}
           onClick={onToggleOpen}
-          className={`flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2.5 text-xs font-extrabold transition ${
-            open ? 'bq-btn-emerald' : 'bq-btn-stone'
-          }`}
+          className="bq-btn-stone flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2.5 font-mono text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d1ae79] aria-pressed:text-[#bcc9b2]"
         >
           {open ? (
-            <MessageSquare className="h-4 w-4 text-emerald-100" />
+            <MessageSquare className="h-4 w-4" aria-hidden="true" />
           ) : (
-            <MessageSquareOff className="h-4 w-4 text-stone-300" />
+            <MessageSquareOff className="h-4 w-4" aria-hidden="true" />
           )}
-          <span className="bq-text-white hidden sm:inline">
+          <span className="hidden sm:inline">
             {isKo ? (open ? '채팅 ON' : '채팅 OFF') : open ? 'Chat ON' : 'Chat OFF'}
           </span>
         </button>
@@ -65,17 +67,17 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
       {open && !dialogueActive && (
         <div
           data-testid="quest-live-chat"
-          className="bq-stone-hud pointer-events-auto fixed bottom-14 right-2 z-25 flex w-[min(320px,calc(100vw-16px))] flex-col overflow-hidden rounded-sm border border-amber-500/35 bg-[#121116]/90 shadow-2xl backdrop-blur-sm sm:bottom-16 sm:right-3 sm:w-80"
+          className="bq-stone-hud pointer-events-auto fixed right-2 bottom-49 z-31 flex max-h-[calc(100dvh-13rem)] w-80 max-w-[calc(100vw-16px)] flex-col overflow-hidden font-mono min-[480px]:bottom-21 min-[480px]:max-h-[calc(100dvh-6rem)] sm:right-3"
         >
-          <div className="flex items-center justify-between border-b border-white/10 px-2.5 py-1 text-[10px] font-black text-amber-200">
-            <span className="inline-flex items-center gap-1">
-              <MessageSquare className="h-3 w-3 text-sky-300" />
+          <div className="flex shrink-0 items-center justify-between gap-1 pr-1 pl-3 text-xs font-semibold text-[#faf7f0]">
+            <span className="inline-flex items-center gap-1.5">
+              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#bcc9b2]" aria-hidden="true" />
               {isKo ? '실시간 모험가 채팅' : 'Live Adventurer Chat'}
             </span>
             <button
               type="button"
               onClick={onToggleOpen}
-              className="rounded px-1.5 py-0.5 text-[10px] font-bold text-stone-300 hover:bg-white/10 hover:text-white"
+              className="min-h-[44px] min-w-[44px] shrink-0 rounded-sm px-2 text-[11px] text-[#d5c7b8] transition-colors hover:bg-[#faf7f0]/10 hover:text-[#faf7f0] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#d1ae79]"
             >
               {isKo ? '닫기' : 'Hide'}
             </button>
@@ -83,20 +85,20 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
 
           <div
             ref={listRef}
-            className="max-h-24 min-h-[54px] space-y-1 overflow-y-auto px-2.5 py-1.5 text-[11px] leading-snug sm:max-h-28"
+            className="max-h-28 min-h-0 space-y-1.5 overflow-y-auto overscroll-contain border-y border-[#241c17]/15 bg-[#faf7f0] px-3 py-2 text-xs leading-snug text-[#241c17]"
           >
             {messages.length === 0 ? (
-              <div className="text-[10px] font-medium text-stone-400">
+              <div className="text-[#66574a]">
                 {isKo
                   ? '대사가 없을 때 실시간 접속자들과 대화를 나눠보세요!'
                   : 'Chat live with online adventurers whenever no story dialogue is playing!'}
               </div>
             ) : (
               messages.slice(-15).map((m) => (
-                <div key={m.id} className="break-words text-stone-100">
+                <div key={m.id} className="break-words">
                   <span
-                    className={`mr-1 font-extrabold ${
-                      m.isSelf ? 'text-amber-300' : 'text-sky-300'
+                    className={`mr-1.5 font-semibold ${
+                      m.isSelf ? 'text-[#74572f]' : 'text-[#4e654f]'
                     }`}
                   >
                     {m.senderName}:
@@ -109,7 +111,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
 
           <form
             onSubmit={handleSubmit}
-            className="flex items-center gap-1 border-t border-white/10 bg-black/30 p-1.5"
+            className="flex shrink-0 items-center gap-1.5 bg-[#f1eadf] p-1.5"
           >
             <input
               type="text"
@@ -118,15 +120,16 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder={isKo ? '채팅 입력...' : 'Type chat...'}
-              className="min-w-0 flex-1 rounded border border-white/15 bg-black/45 px-2 py-1 text-xs text-white placeholder:text-stone-400 focus:border-amber-400 focus:outline-none"
+              aria-label={isKo ? '채팅 입력...' : 'Type chat...'}
+              className="min-h-[44px] min-w-0 flex-1 rounded-sm border border-[#241c17]/20 bg-[#faf7f0] px-2 text-base text-[#241c17] placeholder:text-[#66574a] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#9a7849] sm:text-xs"
             />
             <button
               type="submit"
               data-testid="quest-chat-send-btn"
               aria-label={isKo ? '전송' : 'Send'}
-              className="bq-btn-emerald flex h-8 shrink-0 items-center justify-center px-2.5 text-[11px] font-black"
+              className="flex size-[44px] shrink-0 items-center justify-center rounded-sm border border-[#241c17]/15 bg-[#a12f35] text-[#faf7f0] transition-colors hover:bg-[#86272c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#a12f35]"
             >
-              <Send className="h-3.5 w-3.5" />
+              <Send className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
         </div>

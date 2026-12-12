@@ -150,6 +150,18 @@ export const QuestApp: React.FC = () => {
   const [fishingGameOpen, setFishingGameOpen] = useState<boolean>(false);
 
   useEffect(() => {
+    if (
+      menuOpen &&
+      (activeModal !== null ||
+        Boolean(hud?.pendingFacilityModal) ||
+        Boolean(libraryNpcModal) ||
+        Boolean(tavernNpcConfirm))
+    ) {
+      setMenuOpen(false);
+    }
+  }, [menuOpen, activeModal, hud?.pendingFacilityModal, libraryNpcModal, tavernNpcConfirm]);
+
+  useEffect(() => {
     if (hud?.activeVehicle !== 'ship' || activeArenaReq || siegeOpen) {
       setFishingGameOpen(false);
     }
@@ -624,10 +636,23 @@ export const QuestApp: React.FC = () => {
       if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
         return;
       }
-      if (e.code === 'Escape' && engineRef.current?.isWorldMapOverview()) {
-        e.preventDefault();
-        engineRef.current.exitWorldMapOverview(computeDefaultZoom());
-        return;
+      if (e.code === 'Escape') {
+        if (engineRef.current?.isWorldMapOverview()) {
+          e.preventDefault();
+          engineRef.current.exitWorldMapOverview(computeDefaultZoom());
+          return;
+        }
+        const st = spaceUiStateRef.current;
+        if (st.menuOpen) {
+          e.preventDefault();
+          setMenuOpen(false);
+          return;
+        }
+        if (st.activeModal !== null) {
+          e.preventDefault();
+          setActiveModal(null);
+          return;
+        }
       }
       if (e.code === 'Space') {
         e.preventDefault();
@@ -978,8 +1003,15 @@ export const QuestApp: React.FC = () => {
       {/* In-Game Carved Stone HUD */}
       {hud && hud.started && !activeArenaReq && (
         <>
+          {menuOpen && !activeModal && !hud.pendingFacilityModal && (
+            <div
+              className="fixed inset-0 z-[105]"
+              aria-hidden="true"
+              onClick={() => setMenuOpen(false)}
+            />
+          )}
           <header
-            className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
+            className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen && !activeModal && !hud.pendingFacilityModal ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
             data-testid="quest-hud"
           >
             <div className="relative">
@@ -1003,7 +1035,10 @@ export const QuestApp: React.FC = () => {
                         : strings.companionGrimli,
                   )}
                   gold={hud.gold}
-                  onClickInventory={() => setActiveModal('inventory')}
+                  onClickInventory={() => {
+                    setMenuOpen(false);
+                    setActiveModal('inventory');
+                  }}
                 />
                 {hud.invincibleRemainingMs > 0 && (
                   <div className="border border-orange-400/50 bg-[#1a1009]/90 px-2 py-0.5 text-[10px] font-extrabold text-orange-300">
@@ -1017,7 +1052,10 @@ export const QuestApp: React.FC = () => {
                 <button
                   type="button"
                   data-testid="quest-online-warp-btn"
-                  onClick={() => setActiveModal('online')}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('online');
+                  }}
                   title={
                     lang === 'ko'
                       ? '클릭 시 접속 중인 모험가 목록을 열고 함께 사냥(이동) 또는 PK(전투)를 신청할 수 있습니다'

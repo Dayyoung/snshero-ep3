@@ -577,8 +577,11 @@
 .bq-play-crest { padding: 0; border: 0; background: none; box-shadow: none; }
 .bq-text-gold, .bq-text-white { text-shadow: 0 1px 2px #241c17; }
 .bq-parchment-sheet .bq-text-gold { color: #704c24; text-shadow: none; }
+.bq-parchment-sheet .bq-text-white { color: #241c17; text-shadow: none; }
 .bq-parchment-sheet .bq-stone-hud .bq-text-gold,
 .bq-parchment-sheet .bq-text-gold.quest-on-dark { color: #f3d194; }
+.bq-parchment-sheet .bq-stone-hud .bq-text-white,
+.bq-parchment-sheet .bq-text-white.quest-on-dark { color: #ffffff; text-shadow: 0 1px 2px #241c17; }
 
 .quest-entry {
   background-image: radial-gradient(#a18a663d 1px, transparent 1px);

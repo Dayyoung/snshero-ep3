@@ -5059,3 +5059,25 @@
     - 초기 로딩 전송량: Desktop KO `21,744KB → 11,921KB (-45.2%)`, Desktop EN `21,768KB → 11,947KB (-45.1%)`, Mobile KO `21,742KB → 11,922KB (-45.2%)`, Mobile EN `21,767KB → 11,828KB (-45.7%)`, 리소스 요청 수 `218~219건 → 175~176건 (-43건)`.
     - 타워 배틀 모바일(`390×844`) `smallTargets` `4건 → 0건`, FPS `119` (`dropped 0`), `overflow-x: false`, 영문 모드 미번역 한글 `0건`, `console.error`/`pageerror`/4xx·5xx 실패 `0건`, 스크린샷 육안 검수 통과.
   - 이번 작업에서 수정한 7개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-13 01:05 (KST) — `/game.html` 디자인·성능 1시간 주기 자동 점검 및 모달 Z-Index·연대기 가독성·온디맨드 지연 로딩 추가 개선
+- **계측 범위**: 로컬 프리뷰(`http://127.0.0.1:3000/game.html`) 데스크톱(`1280×800`)·모바일(`390×844`) × 한국어(`?lang=ko`)·영문(`?lang=en`) 초기 진입, 오픈월드 HUD, 메뉴 드로어 및 5대 모달(접속자 목록·보급소·연대기·설정·인벤토리) 실측.
+- **개선 내역**:
+  1. **모달 Z-Index 충돌 및 메뉴 자동 닫힘 수정 (`src/quest/QuestApp.tsx`)**:
+     - 상단 HUD 카드(`QuestTopLeftHudCard`) 및 접속자 버튼(`quest-online-warp-btn`) 클릭 시 열린 메뉴(`menuOpen`)가 닫히지 않아 `header`(`z-[110]`)가 `InventoryModal`(`z-[75]`)·`OnlinePlayersModal`(`z-[80]`) 위로 덮여 닫기(`[X]`) 및 최적화 버튼을 가리고 포인터 이벤트를 가로채던 결함 수정.
+     - 모달·시설 팝업 오픈 시 `menuOpen` 자동 해제, `header` z-index 조건부 제한(`menuOpen && !activeModal && !hud.pendingFacilityModal`), 메뉴 외부 클릭 백드롭 및 `Escape` 닫기 보강.
+  2. **모바일 채팅 토글과 NPC 대사창 겹침 해소 (`src/quest/components/LiveChatPanel.tsx`)**:
+     - `dialogueActive` 상태에서 채팅창만 숨기고 플로팅 채팅 버튼(`fixed right-2 bottom-36`)을 그대로 남겨 모바일(`390×844`)에서 하단 NPC 대사창 `[X]` 닫기 버튼과 겹치던(`29×33px`) 현상 해소(`dialogueActive` 시 토글 버튼 함께 숨김).
+  3. **연대기(`RelicsModal`) 양피지 텍스트 대비 및 44px+ 터치 타깃 보정 (`src/quest/quest.css`, `src/quest/components/QuestModals.tsx`)**:
+     - `.bq-parchment-sheet .bq-text-white`가 밝은 크림 양피지(`#faf7f0`) 위에서 흰색(`#ffffff`)으로 렌더링되어 미획득 도감 아이템명·카운터가 거의 보이지 않던 저대비 결함을 다크 잉크(`#241c17`, 어두운 HUD 내부 제외)로 수정.
+     - 연대기 모달 5개 필터·토글 버튼(`전체`, `장비`, `룬`, `성물`, `미획득만` / 영문)의 높이를 `min-h-[36px] → min-h-[44px]`로 확장해 모든 모달 터치 타깃 44px 이상 기준 충족(`smallTargets 5건 → 0건`).
+  4. **미사용 동료 HD 시트·PixelFX·타 지역 월드 레이드 에셋 온디맨드 지연 로딩 (`src/quest/assets.ts`, `src/quest/engine.ts`)**:
+     - EP 1 솔로 시작 시 미보유 동료 HD 시트(`celia_8x3.webp`, `ignis_8x3.webp`, `grimli_8x3.webp`)를 `TIER1_HD_SHEET_URLS`에서 제외하고 `syncCompanions` 합류 시점에 로드하도록 전환.
+     - `startGame()` 내 일괄 `ensurePixelFxLoaded` 호출을 제거해 `pushPixelFx` 발동 시 필요한 `vfxId`만 로드하고, `spawnWorldRaidFromSlot`은 플레이어가 해당 레이드 지역에 있거나 합류(`jumpToWorldRaid` / `updateCurrentRegion`)할 때만 레이드 에셋을 다운로드하도록 지연.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 4개 조합 재검증:
+    - 초기 로딩 전송량(Transfer Size): Desktop KO `11,944KB (177 reqs) → 8,921KB (166 reqs, -25.3%)`, Desktop EN `12,396KB (176 reqs) → 9,375KB (166 reqs, -24.4%)`, Mobile KO `11,943KB (176 reqs) → 8,919KB (166 reqs, -25.3%)`, Mobile EN `11,965KB (175 reqs) → 8,944KB (165 reqs, -25.2%)`.
+    - 오픈월드 AUTO FPS `119.6~120.4` (`longFrames 0`), 모바일 HUD 버튼 겹침 `1건 → 0건`, 연대기 모달 `smallTargets 5건 → 0건`, `overflow-x: 0`, `console.error`/`pageerror`/4xx·5xx 실패 `0건`, 수정 후 데스크톱·모바일 스크린샷 육안 검수 완료.
+  - 이번 작업에서 직접 수정한 7개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).

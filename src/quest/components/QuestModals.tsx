@@ -564,7 +564,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                   type="button"
                   data-testid={`chronicle-tab-${tab.id}`}
                   onClick={() => setCategory(tab.id)}
-                  className={`min-h-[36px] rounded-sm border px-2.5 text-[11px] font-extrabold transition ${
+                  className={`min-h-[44px] rounded-sm border px-3 py-1.5 text-xs font-extrabold transition ${
                     category === tab.id
                       ? 'border-[#5c4820] bg-[#3b2d18] text-amber-200'
                       : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
@@ -578,7 +578,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
               type="button"
               data-testid="chronicle-uncollected-toggle"
               onClick={() => setUncollectedOnly((prev) => !prev)}
-              className={`min-h-[36px] rounded-sm border px-2.5 text-[11px] font-bold transition ${
+              className={`min-h-[44px] rounded-sm border px-3 py-1.5 text-xs font-bold transition ${
                 uncollectedOnly
                   ? 'border-amber-700 bg-amber-800 text-amber-100'
                   : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'

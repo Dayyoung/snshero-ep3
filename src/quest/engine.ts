@@ -800,6 +800,9 @@ export class BrowserQuestEngine {
           void ensureQuestSpriteSheets(this.assets, regionKeys);
         }
       }
+      if (this.worldRaid && this.worldRaid.status === 'active' && this.worldRaid.def.regionId === reg.id) {
+        void ensureWorldRaidAssetsLoaded(this.assets, this.worldRaid.bossKind);
+      }
       if (this.started) {
         const name = this.lang === 'ko' ? reg.nameKo : reg.nameEn;
         this.showToast(name);
@@ -1108,6 +1111,12 @@ export class BrowserQuestEngine {
     }
 
     this.companions = nextList;
+    if (nextList.length > 0) {
+      void ensureQuestSpriteSheets(
+        this.assets,
+        nextList.map((c) => c.spriteId),
+      );
+    }
     const changed =
       prevOrder.length !== nextList.length || nextList.some((c, idx) => c.id !== prevOrder[idx]);
     if (changed && announceNew) {
@@ -1254,14 +1263,7 @@ export class BrowserQuestEngine {
       comp.animTimer = 0;
 
       // Spawn patch-gg/pixelfx skill VFX + CC0 plinkfx sound
-      this.activeVfxs.push({
-        id: this.nextId('vfx'),
-        vfxId: comp.skillVfx,
-        x: primaryTarget.x + 8,
-        y: primaryTarget.y + 8,
-        createdAt: now,
-        durationMs: 480,
-      });
+      this.pushPixelFx(comp.skillVfx, primaryTarget.x + 8, primaryTarget.y + 8, 480, 'vfx', now);
       this.audio.playPlink(comp.skillVfx, 0.55);
 
       const baseDmg = Math.max(
@@ -1646,7 +1648,6 @@ export class BrowserQuestEngine {
 
   public startGame(playerName?: string, targetStage?: number): void {
     this.audio.unlock();
-    void ensurePixelFxLoaded(this.assets);
     if (playerName && playerName.trim().length > 0) {
       const cleanName = playerName.trim().slice(0, 16);
       this.save.playerName = cleanName;
@@ -4063,14 +4064,7 @@ export class BrowserQuestEngine {
       this.playerInCombatUntil = now + 4000;
       this.audio.play(Math.random() < 0.5 ? 'hit1' : 'hit2');
       this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#fef08a', now);
-      this.activeVfxs.push({
-        id: this.nextId('kadan-vfx'),
-        vfxId: 'kadan_slash',
-        x: target.x + 8,
-        y: target.y + 8,
-        createdAt: now,
-        durationMs: 320,
-      });
+      this.pushPixelFx('kadan_slash', target.x + 8, target.y + 8, 320, 'kadan-vfx', now);
       if (target.kind === 'mob') {
         if (!target.targetId) target.targetId = attacker.id;
         if (target.mobSlotKey && this.peers.size > 0) {
@@ -5558,14 +5552,7 @@ export class BrowserQuestEngine {
           : sk.element === 'iron'
             ? 'grimli_axe'
             : 'kadan_slash';
-    this.activeVfxs.push({
-      id: this.nextId('sk-vfx'),
-      vfxId,
-      x: this.player.x + 8,
-      y: this.player.y + 8,
-      createdAt: now,
-      durationMs: 420,
-    });
+    this.pushPixelFx(vfxId, this.player.x + 8, this.player.y + 8, 420, 'sk-vfx', now);
 
     // Field mobs and stage bosses have no field HP (defeated only inside Arena encounters),
     // EXCEPT the live Giant World Raid Boss fought directly on the open-world field!
@@ -6631,14 +6618,7 @@ export class BrowserQuestEngine {
     opponent.hp = Math.max(0, opponent.hp - dmg);
     opponent.hitFlashUntil = now + 180;
     this.audio.play('hit1');
-    this.activeVfxs.push({
-      id: this.nextId('pk-vfx'),
-      vfxId: 'kadan_slash',
-      x: opponent.x + 8,
-      y: opponent.y + 8,
-      createdAt: now,
-      durationMs: 320,
-    });
+    this.pushPixelFx('kadan_slash', opponent.x + 8, opponent.y + 8, 320, 'pk-vfx', now);
     this.pushFloatingText(opponent.x + 8, opponent.y - 8, `-${dmg}`, '#f87171', now);
     const myDisplayName = this.formatRealPlayerName(this.player.name, this.coop.peerId);
     this.coop.sendPkHit(duel.duelId, duel.opponentPeerId, dmg, myDisplayName);
@@ -7623,9 +7603,30 @@ export class BrowserQuestEngine {
   // Periodic Giant World Raid Boss (10-min cycle, 3 giant bosses, 10 AI allies)
   // =========================================================================
 
+  private pushPixelFx(
+    vfxId: ActiveSkillVfx['vfxId'],
+    x: number,
+    y: number,
+    durationMs: number,
+    prefix = 'vfx',
+    now = Date.now(),
+  ): void {
+    void ensurePixelFxLoaded(this.assets, [vfxId]);
+    this.activeVfxs.push({
+      id: this.nextId(prefix),
+      vfxId,
+      x,
+      y,
+      createdAt: now,
+      durationMs,
+    });
+  }
+
   private spawnWorldRaidFromSlot(slot: WorldRaidScheduleSlot, now: number, forcedOverride = false): void {
-    void ensureWorldRaidAssetsLoaded(this.assets, slot.bossKind);
     const def = slot.bossDef;
+    if (this.currentRegionId === def.regionId) {
+      void ensureWorldRaidAssetsLoaded(this.assets, slot.bossKind);
+    }
     const pt = this.findNearestWalkableTile(def.spawnX, def.spawnY, [], def.regionId);
     this.worldRaid = {
       raidId: slot.raidId,
@@ -7888,14 +7889,14 @@ export class BrowserQuestEngine {
       raid.animState = 'attack';
       raid.animUntil = now + 700;
       this.audio.play('firefox');
-      this.activeVfxs.push({
-        id: this.nextId('raid-aoe'),
-        vfxId: raid.bossKind === 'flame_dragon' ? 'ignis_flame' : raid.bossKind === 'iron_golem' ? 'grimli_axe' : 'kadan_slash',
-        x: raid.x + 8,
-        y: raid.y + 8,
-        createdAt: now,
-        durationMs: 650,
-      });
+      this.pushPixelFx(
+        raid.bossKind === 'flame_dragon' ? 'ignis_flame' : raid.bossKind === 'iron_golem' ? 'grimli_axe' : 'kadan_slash',
+        raid.x + 8,
+        raid.y + 8,
+        650,
+        'raid-aoe',
+        now,
+      );
 
       const aoeRad = raid.def.aoeRadiusTiles + 0.5;
       for (const t of aliveTargets) {
@@ -8200,6 +8201,7 @@ export class BrowserQuestEngine {
   public jumpToWorldRaid(): boolean {
     const raid = this.worldRaid;
     if (!raid || raid.status !== 'active') return false;
+    void ensureWorldRaidAssetsLoaded(this.assets, raid.bossKind);
     const now = Date.now();
     this.started = true;
     this.worldMode = 'field';
