@@ -2,6 +2,26 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-13 06:08 KST] [`/game.html` 매시간 자동 점검 — `storyEncounterData` 초기 부트 청크 분리(-493.81 kB), 전체 지도/EP1 스폰 겹침 해소 및 모바일 인벤토리·연대기 모달 레이아웃 개선]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**: `engine.ts` 및 `StoryCinematicOverlay.tsx`의 `storyNarrative.ts` 정적 임포트로 인해 보스 페이즈 대사·소설 전체 데이터를 담은 `storyEncounterData-3DhCNWz--v2.js`(`493.81 kB` / 전송 `111~114 KB`)가 초기 부트 시 선행 로드됨 (초기 리소스 `79~80 reqs / 6,811~6,834 KB`, `DCL 52~69ms`, `Load 740~857ms`, `LCP 96~308ms`, self Long Task `123~149ms`).
+  - **디자인/UX**: (1) 전체 지도(`worldMapOverview`)에서 플레이어 위치 마커(`★ 나` / `★ YOU`)가 `엘윈 설원`(`Elwin Snowfield`) 지역 라벨 박스와 겹쳐 가독성 저하. (2) EP 1 시작 광장에서 `EP0 허수아비 교관`(`player.gridX + 2`)이 보스 `토벌대장 아르투스` 전방과 겹쳐 이름표·스프라이트 중첩. (3) 모바일(`390×844`) `InventoryModal`에서 8부위 장착 슬롯(`min-h-[60px]`)과 일괄 분해 버튼 3줄 래핑으로 인해 가방 영역이 스크롤 하단으로 밀려 `≤Magic` 버튼이 하단 경계에 걸림. (4) 모바일 `RelicsModal` 상단 필터 버튼이 3줄로 래핑되어 항목 목록 가시 영역 축소.
+- **수정 및 구현 내용**:
+  1. **초기 부트 `storyEncounterData` 번들 분리 (`src/quest/engine.ts`, `src/quest/components/StoryCinematicOverlay.tsx`)**:
+     - `engine.ts`의 `getBossPhaseDialogue` 및 `StoryCinematicOverlay.tsx`의 `getEpisodeStoryBrief`·`getPrologueRecapSlides`를 비동기 동적 `import('./storyNarrative')`로 전환해 초기 `dist/game.html` 프리로드에서 `storyEncounterData` 청크(`493.81 kB`) 완전 제거.
+  2. **전체 지도 마커 및 EP 1 스폰 위치 겹침 해소 (`src/quest/engine.ts`)**:
+     - `drawInGameWorldMapOverlay`에서 플레이어 위치 원 주변(`dotPad = 14px`)에 지역 라벨이 놓일 경우 라벨 Y 좌표를 자동 회피 배치하고, `★ 나` / `★ YOU` 배지 후보 위치를 모든 `labelRects`와 비교해 비충돌 위치로 정렬.
+     - EP 1 `ep0_scarecrow_npc` 스폰 좌표를 `(player.gridX - 2, player.gridY + 1)`로 이동해 카단 좌측에 배치하고 우측 보스(`아르투스`)와의 스프라이트·이름표 겹침 제거.
+  3. **모바일 인벤토리(`InventoryModal`) 및 아이템 연대기(`RelicsModal`) 공간 효율화 (`src/quest/components/InventoryModal.tsx`, `src/quest/components/QuestModals.tsx`)**:
+     - `InventoryModal`: 모바일 헤더 패딩·스탯 행 압축, 장착 슬롯 모바일 최소 높이 `44px`(`min-h-[44px] sm:min-h-[60px]`) 적용, 일괄 분해 3버튼을 1행 `grid-cols-3`으로 정렬해 가방 영역과 자동최적화 버튼이 한 화면에 온전히 노출되도록 개선.
+     - `RelicsModal`: 통계 요약 우측에 `미획득만`(`Missing`) 토글을 배치하고 4종 카테고리 탭을 `grid-cols-4` 단일 행(`flex-col` 카운트)으로 정리해 모바일에서도 텍스트 잘림(`clipped: 0`) 없이 목록 가시 영역 확장.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,961 modules`) 통과 및 `dist/game.html` 프리로드에서 `storyEncounterData-*.js` 제거 확인.
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 × 7개 화면(`openworld_hud`, `inventory`, `menu_drawer`, `supply_shop`, `relics`, `settings`, `world_map`) 재검증:
+    - 초기 전송량: `desktop_ko` `6,811 KB → 6,698 KB` (`-113 KB`), `mobile_ko` `6,809 KB → 6,696 KB` (`-113 KB`), `DCL 46~67ms`, `Load 744~810ms`, `LCP 92~280ms`, `CLS 0.0003~0.0304`, `console.error`/`pageerror` `0건`.
+    - 전 화면 `overflowX: false`, `smallTargets: 0`, `clipped: 0`, 영문 모드 미번역 한글 `0건`(언어 선택기 `한국어 (KO)` 버튼 1건 제외) 및 스크린샷 시각 검수 통과.
+  - 이번 작업에서 직접 수정한 파일(`src/quest/engine.ts`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/components/InventoryModal.tsx`, `src/quest/components/QuestModals.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-13 05:05 KST] [`/game.html` 매시간 자동 점검 — 모달·전체지도 HUD/자막/채팅 레이어 겹침 해소, 튜토리얼·모달 종료 직후 기습 어그로 유예 및 대형 모달 코드 분할]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **디자인/UX**: (1) `activeModal`(설정·보급소·성물도감·인벤토리·접속자) 및 `worldMapOverview`(전체 지도) 활성 시에도 하단 액션바(`QuestBottomHud`), 스토리 자막(`StoryNarrationBar`), 보스 대사창(`BossBottomDialogueBox`), 실시간 채팅 버튼(`LiveChatPanel`)이 그대로 남아 모바일 설정 모달 하단 `인포메이션`·`Information & License` 항목과 겹침(`overlapsCount: 2`) 및 전체 지도 하단 자막/채팅 버튼 노출 유발. (2) `StoryNarrationBar`(`bottom-8`)가 `QuestBottomHud` 뒤로 파묻혀 모바일 HP/MP 오브 뒤로 글자가 삐져나오며 `truncate`로 문장이 중간 절단됨. (3) 모바일 잠금 상태 기지마을 포털 버튼(`quest-portal-btn`)의 아이콘이 어두운 배경 위 `opacity-75 grayscale`로 저대비 시인성 저하. (4) `uiOverlayPaused` 중에도 `runAutoCombatProximity`와 `updateMobs`가 백그라운드 어그로를 허용해 튜토리얼/모달 닫기 직후 보스(아르투스)에게 즉시 아레나로 납치되는 현상 확인.

@@ -492,7 +492,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
         <QuestOverlayClose onClick={onClose} label={strings.close} testId="quest-relics-close" />
 
         {/* Diablo 2-style Chronicle Header & Total Completion % */}
-        <div className="border-b border-[#ded3c7] px-4 py-3 pr-16">
+        <div className="border-b border-[#ded3c7] px-3 py-2.5 pr-14 sm:px-4 sm:py-3 sm:pr-16">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Award className="h-5 w-5 text-[#8c6b22]" aria-hidden="true" />
@@ -512,72 +512,70 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
           </div>
 
           {/* Progress Bar */}
-          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-sm border border-[#6e644c] bg-[#2a241b]">
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-sm border border-[#6e644c] bg-[#2a241b] sm:h-2.5">
             <div
               className="h-full bg-gradient-to-r from-amber-600 via-yellow-400 to-amber-300 transition-all duration-300"
               style={{ width: `${pctNum}%` }}
             />
           </div>
 
-          {/* Per-category completion breakdown & Relic Passive summary */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold text-[#3d372d]">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                {isKo ? '장비' : 'Equip'} {equipFound}/{EQUIP_BASE_TEMPLATES.length} (
-                {Math.round((equipFound / EQUIP_BASE_TEMPLATES.length) * 100)}%)
-              </span>
-              <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                {isKo ? '룬' : 'Runes'} {runeFound}/{QUEST_RUNES.length} (
-                {Math.round((runeFound / QUEST_RUNES.length) * 100)}%)
-              </span>
-              <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                {isKo ? '성물' : 'Relics'} {relicFound}/{STORY_RELICS.length} (
-                {Math.round((relicFound / STORY_RELICS.length) * 100)}%)
-              </span>
-            </div>
-            <span className="text-[10px] font-extrabold text-[#5b4d32]">
-              ATK +{bonuses.atkBonus} · HP +{bonuses.hpBonus} · SPD +{Math.round(bonuses.speedBonus * 100)}% · DEF +{bonuses.defBonusPct}%
-            </span>
-          </div>
-
-          {/* Category Filter Tabs */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex flex-wrap items-center gap-1">
-              {(
-                [
-                  { id: 'all', label: isKo ? `전체 (${totalItems})` : `All (${totalItems})` },
-                  { id: 'equip', label: isKo ? `장비 (${EQUIP_BASE_TEMPLATES.length})` : `Equip (${EQUIP_BASE_TEMPLATES.length})` },
-                  { id: 'rune', label: isKo ? `룬 (${QUEST_RUNES.length})` : `Runes (${QUEST_RUNES.length})` },
-                  { id: 'relic', label: isKo ? `성물 (${STORY_RELICS.length})` : `Relics (${STORY_RELICS.length})` },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  data-testid={`chronicle-tab-${tab.id}`}
-                  onClick={() => setCategory(tab.id)}
-                  className={`min-h-[44px] rounded-sm border px-3 py-1.5 text-xs font-extrabold transition ${
-                    category === tab.id
-                      ? 'border-[#5c4820] bg-[#3b2d18] text-amber-200'
-                      : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+          {/* Per-category completion breakdown & Relic Passive + Missing filter */}
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-bold text-[#3d372d] sm:mt-2 sm:text-[11px]">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                  {isKo ? '장비' : 'Equip'} {equipFound}/{EQUIP_BASE_TEMPLATES.length}
+                </span>
+                <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                  {isKo ? '룬' : 'Runes'} {runeFound}/{QUEST_RUNES.length}
+                </span>
+                <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                  {isKo ? '성물' : 'Relics'} {relicFound}/{STORY_RELICS.length}
+                </span>
+              </div>
+              <div className="truncate text-[10px] font-extrabold text-[#5b4d32]">
+                ATK +{bonuses.atkBonus} · HP +{bonuses.hpBonus} · SPD +{Math.round(bonuses.speedBonus * 100)}% · DEF +{bonuses.defBonusPct}%
+              </div>
             </div>
             <button
               type="button"
               data-testid="chronicle-uncollected-toggle"
               onClick={() => setUncollectedOnly((prev) => !prev)}
-              className={`min-h-[44px] rounded-sm border px-3 py-1.5 text-xs font-bold transition ${
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-sm border px-2.5 py-1 text-[11px] font-bold transition sm:px-3 sm:py-1.5 sm:text-xs ${
                 uncollectedOnly
                   ? 'border-amber-700 bg-amber-800 text-amber-100'
                   : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
               }`}
             >
-              {isKo ? '미획득만' : 'Missing Only'}
+              {isKo ? '미획득만' : 'Missing'}
             </button>
+          </div>
+
+          {/* Category Filter Tabs (4-column single row on mobile, zero truncation) */}
+          <div className="mt-2 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+            {(
+              [
+                { id: 'all', label: isKo ? '전체' : 'All', count: totalItems },
+                { id: 'equip', label: isKo ? '장비' : 'Equip', count: EQUIP_BASE_TEMPLATES.length },
+                { id: 'rune', label: isKo ? '룬' : 'Runes', count: QUEST_RUNES.length },
+                { id: 'relic', label: isKo ? '성물' : 'Relics', count: STORY_RELICS.length },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                data-testid={`chronicle-tab-${tab.id}`}
+                onClick={() => setCategory(tab.id)}
+                className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-sm border px-1.5 py-1 text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1 sm:px-3 sm:py-1.5 sm:text-xs ${
+                  category === tab.id
+                    ? 'border-[#5c4820] bg-[#3b2d18] text-amber-200'
+                    : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="text-[10px] opacity-80 sm:text-xs">({tab.count})</span>
+              </button>
+            ))}
           </div>
         </div>
 

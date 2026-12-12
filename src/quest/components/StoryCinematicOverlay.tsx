@@ -1,10 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, FastForward, Sparkles, X } from 'lucide-react';
-import {
-  getEpisodeStoryBrief,
-  getPrologueRecapSlides,
-} from '../storyNarrative';
+import type { EpisodeStoryBrief, PrologueRecapSlide } from '../storyNarrative';
 import type { BossCutinBanner, QuestLang } from '../types';
+
+let narrativeModPromise: Promise<typeof import('../storyNarrative')> | null = null;
+function loadNarrativeModule(): Promise<typeof import('../storyNarrative')> {
+  if (!narrativeModPromise) {
+    narrativeModPromise = import('../storyNarrative');
+  }
+  return narrativeModPromise;
+}
 
 export interface EpisodeStoryIntroCardProps {
   lang: QuestLang;
@@ -18,15 +23,28 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
   onClose,
 }) => {
   const isKo = lang === 'ko';
-  const brief = getEpisodeStoryBrief(episode, lang);
+  const [brief, setBrief] = useState<EpisodeStoryBrief | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
+    let cancelled = false;
+    void loadNarrativeModule().then((mod) => {
+      if (!cancelled) setBrief(mod.getEpisodeStoryBrief(episode, lang));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [episode, lang]);
+
+  useEffect(() => {
+    if (!brief) return;
     const duration = brief.isActStart ? 3800 : 2800;
     const t = window.setTimeout(() => onCloseRef.current(), duration);
     return () => window.clearTimeout(t);
-  }, [brief.isActStart, episode]);
+  }, [brief]);
+
+  if (!brief) return null;
 
   return (
     <div
@@ -91,10 +109,20 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
   onComplete,
 }) => {
   const isKo = lang === 'ko';
-  const slides = getPrologueRecapSlides(lang);
+  const [slides, setSlides] = useState<PrologueRecapSlide[]>([]);
   const [idx, setIdx] = useState(0);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadNarrativeModule().then((mod) => {
+      if (!cancelled) setSlides(mod.getPrologueRecapSlides(lang));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
 
   const slideMs = React.useMemo(() => {
     if (typeof window === 'undefined') return 2200;
@@ -105,6 +133,7 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
   }, []);
 
   useEffect(() => {
+    if (slides.length === 0) return;
     const id = window.setInterval(() => {
       setIdx((prev) => {
         if (prev + 1 >= slides.length) {
@@ -119,6 +148,7 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
   }, [slideMs, slides.length]);
 
   const active = slides[idx] || slides[0];
+  if (!active) return null;
 
   return (
     <div
@@ -252,9 +282,21 @@ export interface StoryNarrationBarProps {
 }
 
 export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = ({ lang, episode }) => {
-  const brief = getEpisodeStoryBrief(episode, lang);
-  const lines = brief.synopsisLines;
+  const [brief, setBrief] = useState<EpisodeStoryBrief | null>(null);
   const [lineIdx, setLineIdx] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLineIdx(0);
+    void loadNarrativeModule().then((mod) => {
+      if (!cancelled) setBrief(mod.getEpisodeStoryBrief(episode, lang));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [episode, lang]);
+
+  const lines = brief?.synopsisLines ?? [];
 
   useEffect(() => {
     setLineIdx(0);
@@ -265,6 +307,7 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = ({ lang, epis
     return () => window.clearInterval(id);
   }, [episode, lines.length]);
 
+  if (!brief) return null;
   const currentLine = lines[lineIdx] || brief.oneLine;
 
   return (

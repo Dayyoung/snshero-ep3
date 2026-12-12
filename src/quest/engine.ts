@@ -100,7 +100,13 @@ import {
   getStageTitle,
   getStoryStage,
 } from './storyCampaign';
-import { getBossPhaseDialogue } from './storyNarrative';
+let storyNarrativePromise: Promise<typeof import('./storyNarrative')> | null = null;
+function loadStoryNarrative(): Promise<typeof import('./storyNarrative')> {
+  if (!storyNarrativePromise) {
+    storyNarrativePromise = import('./storyNarrative');
+  }
+  return storyNarrativePromise;
+}
 import {
   RAID_AI_ALLY_PROFILES,
   WORLD_RAID_BOSS_DEFS,
@@ -1419,11 +1425,11 @@ export class BrowserQuestEngine {
       this.centerCameraImmediate();
     }
 
-    // Spawn Episode 0 Scarecrow Instructor NPC right next to the EP 1 starting area
+    // Spawn Episode 0 Scarecrow Instructor NPC cleanly to the left-south of EP 1 starting area (avoid overlapping Boss Artus)
     if (safeEp === 1) {
       const scPos = this.findNearestWalkableTile(
-        this.player.gridX + 2,
-        this.player.gridY,
+        this.player.gridX - 2,
+        this.player.gridY + 1,
         [{ x: this.player.gridX, y: this.player.gridY }],
         stage.regionId,
       );
@@ -6291,23 +6297,39 @@ export class BrowserQuestEngine {
     if (!phase) return;
     this.bossTriggeredPhases.add(phase);
 
-    const line = getBossPhaseDialogue(this.currentStageDef.episode, phase, this.lang);
-    if (!line) return;
-    this.bossCutin = {
-      name: line.speaker,
-      title: line.title,
-      quote: line.quote,
-      cutoutUrl: mob.bossCutoutUrl || line.cutoutUrl,
-      variant: 'phase',
-      speakerSide: line.speakerSide,
-    };
-    this.bossCutinTimer = 3400;
-    if (line.speakerSide === 'hero') {
-      this.pushBubble(this.player.id, line.quote, now, 2800);
-    } else {
-      this.pushBubble(mob.id, line.quote, now, 2800);
-    }
-    this.emitHud();
+    const phaseEpoch = this.currentStageDef.episode;
+    void loadStoryNarrative()
+      .then((mod) => {
+        if (
+          !this.canvas ||
+          this.currentStageDef.episode !== phaseEpoch ||
+          mob.isDead ||
+          mob.hp <= 0 ||
+          this.pendingStageClearAt > 0
+        ) {
+          return;
+        }
+        const line = mod.getBossPhaseDialogue(this.currentStageDef.episode, phase, this.lang);
+        if (!line) return;
+        this.bossCutin = {
+          name: line.speaker,
+          title: line.title,
+          quote: line.quote,
+          cutoutUrl: mob.bossCutoutUrl || line.cutoutUrl,
+          variant: 'phase',
+          speakerSide: line.speakerSide,
+        };
+        this.bossCutinTimer = 3400;
+        if (line.speakerSide === 'hero') {
+          this.pushBubble(this.player.id, line.quote, performance.now(), 2800);
+        } else {
+          this.pushBubble(mob.id, line.quote, performance.now(), 2800);
+        }
+        this.emitHud();
+      })
+      .catch(() => {
+        // Ignore lazy-load failures
+      });
   }
 
   public startTestSiegeEvent(): void {
@@ -10903,6 +10925,8 @@ export class BrowserQuestEngine {
       a.y < b.y + b.h + 2 &&
       a.y + a.h + 2 > b.y;
 
+    const px = (this.player.x / TILE_SIZE + 0.5) * tilePx - camPxX;
+    const py = (this.player.y / TILE_SIZE + 0.5) * tilePx - camPxY;
     ctx.save();
     // 1. Region boundaries & crisp region name labels directly over the real in-game terrain
     for (const reg of regions) {
@@ -10937,7 +10961,20 @@ export class BrowserQuestEngine {
       const cx = rx + rw / 2;
       const cy = ry + rh / 2;
       const bx = cx - boxW / 2;
-      const by = cy - boxH / 2;
+      let by = cy - boxH / 2;
+
+      // Avoid covering the player pulsing marker when player stands near region center
+      const dotPad = 14;
+      if (
+        px >= bx - dotPad &&
+        px <= bx + boxW + dotPad &&
+        py >= by - dotPad &&
+        py <= by + boxH + dotPad
+      ) {
+        const upY = py - boxH - 16;
+        const downY = py + 16;
+        by = upY >= ry + 4 ? upY : Math.min(ry + rh - boxH - 4, downY);
+      }
 
       ctx.fillStyle = isCurrent ? 'rgba(42, 26, 8, 0.90)' : 'rgba(15, 23, 42, 0.82)';
       ctx.fillRect(bx, by, boxW, boxH);
@@ -10983,8 +11020,6 @@ export class BrowserQuestEngine {
     }
 
     // 2. Player live location pulsing marker
-    const px = (this.player.x / TILE_SIZE + 0.5) * tilePx - camPxX;
-    const py = (this.player.y / TILE_SIZE + 0.5) * tilePx - camPxY;
     ctx.beginPath();
     ctx.arc(px, py, 9 + pulse * 6, 0, Math.PI * 2);
     ctx.strokeStyle = `rgba(74, 222, 128, ${(0.85 - pulse * 0.45).toFixed(2)})`;
@@ -11003,14 +11038,16 @@ export class BrowserQuestEngine {
     ctx.font = '900 11px ui-monospace, monospace';
     const meW = ctx.measureText(meLabel).width + 10;
     const meH = 16;
-    const aboveRect = { x: px - meW / 2, y: py - 24, w: meW, h: meH };
-    const belowRect = { x: px - meW / 2, y: py + 11, w: meW, h: meH };
-    const collidesAbove = labelRects.some((r) => rectsOverlap(aboveRect, r));
-    const meRect = collidesAbove && !labelRects.some((r) => rectsOverlap(belowRect, r))
-      ? belowRect
-      : collidesAbove
-        ? { x: px - meW / 2, y: py + 18, w: meW, h: meH }
-        : aboveRect;
+    const candidates: Array<{ x: number; y: number; w: number; h: number }> = [
+      { x: px - meW / 2, y: py + 12, w: meW, h: meH },
+      { x: px - meW / 2, y: py - meH - 12, w: meW, h: meH },
+    ];
+    for (const r of labelRects) {
+      candidates.push({ x: px - meW / 2, y: r.y + r.h + 4, w: meW, h: meH });
+      candidates.push({ x: px - meW / 2, y: r.y - meH - 4, w: meW, h: meH });
+    }
+    const meRect =
+      candidates.find((c) => !labelRects.some((r) => rectsOverlap(c, r))) || candidates[0];
     ctx.fillStyle = 'rgba(20, 83, 45, 0.94)';
     ctx.fillRect(meRect.x, meRect.y, meRect.w, meRect.h);
     ctx.strokeStyle = '#86efac';
