@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, Play, X } from 'lucide-react';
-import { getSiteLogoUrl } from '../i18n/heroLang';
+import { getSnsLogoUrl } from '../hearthstone/components/SnsHeroArtKit';
 import { appendAttributionToGameUrl } from '../hearthstone/services/analyticsEvents';
 
 export type SiteLang = 'en' | 'ko';
@@ -39,9 +39,11 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <a href={homeHref} className="flex min-h-[44px] shrink-0 items-center no-underline" aria-label="SNSHero">
           <img
-            src={getSiteLogoUrl(lang)}
+            src={getSnsLogoUrl(lang)}
             alt="SNSHero"
-            className="h-11 w-auto sm:h-12"
+            className="h-9 w-auto sm:h-10"
+            width={140}
+            height={40}
           />
         </a>
 
@@ -205,9 +207,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ lang }) => {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <img
-            src={getSiteLogoUrl(lang)}
+            src={getSnsLogoUrl(lang)}
             alt="SNSHero"
-            className="h-10 w-auto"
+            className="h-8 w-auto"
+            width={112}
+            height={32}
             loading="lazy"
           />
           <span className="font-mono text-[11px] text-[#5b5146]">© SNSHero.com</span>

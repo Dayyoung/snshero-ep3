@@ -4914,3 +4914,15 @@
   - `src/promo/PromoApp.tsx`(`PROMO_ASSET_VER = '20261212c'`), `src/i18n/heroLang.ts`(`?v=20261212c`), `public/sw.js`(`snshero-media-v26-20261212-fairytale-logo`) 적용.
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 9개 매트릭스(`/?lang=ko`, `/?lang=en`, `/en/`, `/game?lang=ko`, `/card?lang=ko`): 전 구간 `HTTP 200`, `scrollX: false`, 지연 로딩 포함 전체 이미지(`38/38`) `brokenCount: 0`, 자사 콘솔/페이지 에러 0건 및 데스크톱·모바일 스크린샷 육안 검수 완료.
+
+## 2026-12-12 16:02 (KST) — 오늘 이전 로고·파비콘 원복 및 에피소드 4 카단(Kadan) 기준 프로모션 스크린샷 28종 재캡처
+- **오늘 이전 로고·파비콘 원복 (`93be2f9`)**:
+  - `src/community/CommunityApp.tsx`, `src/components/SiteChrome.tsx`, `src/i18n/heroLang.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestStartScreen.tsx`, `src/reader/ReaderChrome.ts`, `public/favicon-{48x48,96x96,192x192}.png`, `public/favicon.ico`, `public/quest-assets/img/common/favicon.png`을 `93be2f9` 상태(`getSnsLogoUrl`, `/hs-assets/brand/logo-{ko,en}.webp`)로 복원.
+  - 금일 신규 생성했던 `public/brand/logo-ko.webp`, `public/brand/logo-en.webp` 삭제 및 잔여 참조(`/brand/logo-`, `getSiteLogoUrl`, `SITE_LOGO_`) 0건 확인.
+- **에피소드 4 이후 카단(Kadan) 기준 프로모션 스크린샷 28종 재캡처**:
+  - `scripts/promo_landing/capture.py`: `quest_story_save_v2`에 `currentStage: 4`, `highestUnlockedStage: 4`, `clearedStages: [1, 2, 3]`, `level: 15`, 축복 보정, `selectedHero: 'kadan'` 시드를 주입해 알렉산다르(EP 1) 대신 본편 주인공 **카단(EP 4+)** 기준으로 캡처.
+  - `scripts/promo_landing/scenes.py`: `tower_2`(필살기 컷인 `triggerUltimate()` 폴백 포함)와 `tower_3`(스토리 보스 `skipToBoss()` 진입) 연출 타이밍을 보강해 한/영 17씬씩 모바일 확대 모드로 재캡처 및 `export_webp.py`로 `public/promo-assets/screenshots/*_{ko,en}.webp` 28종 갱신 (`card_{ko,en}.webp` 유지).
+- **캐시 버스터·빌드·Playwright 검증 및 커밋**:
+  - `src/promo/PromoApp.tsx`(`PROMO_ASSET_VER = '20261212d'`), `public/sw.js`(`snshero-media-v27-20261212-ep4-kadan`) 갱신.
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 9개 매트릭스(`/?lang=ko`, `/?lang=en`, `/en/`, `/game?lang=ko`, `/card?lang=ko`): 전 구간 `HTTP 200`, `scrollX: false`, 지연 로딩 포함 38개 이미지 `brokenCount: 0`, 자사 콘솔/페이지 에러 0건, 기존 `/hs-assets/brand/logo-{ko,en}.webp` 원복 및 카단(EP 4) 스크린샷 육안 확인 완료.

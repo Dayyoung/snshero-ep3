@@ -429,11 +429,3 @@ export function useHeroLanguage(): {
     tr: (ko: string, en: string, ja?: string) => lookupLocalizedText(en, ko, lang, ja),
   };
 }
-
-export const SITE_LOGO_KO_URL = '/brand/logo-ko.webp?v=20261212c';
-export const SITE_LOGO_EN_URL = '/brand/logo-en.webp?v=20261212c';
-
-export function getSiteLogoUrl(lang?: string): string {
-  if (lang) return lang === 'ko' ? SITE_LOGO_KO_URL : SITE_LOGO_EN_URL;
-  return isKoreanLanguage() ? SITE_LOGO_KO_URL : SITE_LOGO_EN_URL;
-}

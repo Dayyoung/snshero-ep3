@@ -23,6 +23,23 @@ INIT = """
     localStorage.setItem('snshero_quest_tut_village_v1', 'done');
     localStorage.setItem('hero_language', lang);
     localStorage.setItem('snshero_lang', lang);
+    localStorage.setItem('quest_story_save_v2', JSON.stringify({
+      version: 2,
+      playerName: lang === 'ko' ? '카단' : 'Kadan',
+      currentStage: 4,
+      highestUnlockedStage: 4,
+      clearedStages: [1, 2, 3],
+      level: 15,
+      gold: 1200,
+      blessingLevel: 5,
+      blessings: {
+        atkSpeedBonus: 20,
+        moveSpeedBonus: 15,
+        bonusMaxHp: 800,
+        dmgReductionPct: 25,
+      },
+      selectedHero: 'kadan',
+    }));
   } catch (e) {}
 }
 """

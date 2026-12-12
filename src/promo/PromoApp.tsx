@@ -37,7 +37,7 @@ const LINKS = {
   github: 'https://github.com/Dayyoung/snshero',
 } as const;
 
-const PROMO_ASSET_VER = '20261212c';
+const PROMO_ASSET_VER = '20261212d';
 const SHOT_BASE = '/promo-assets/screenshots';
 const DECOR_BASE = '/promo-assets/decor';
 const shot = (key: string, lang: PromoLang) => `${SHOT_BASE}/${key}_${lang}.webp?v=${PROMO_ASSET_VER}`;

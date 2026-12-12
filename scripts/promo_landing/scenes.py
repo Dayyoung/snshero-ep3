@@ -47,7 +47,7 @@ PICKS = lambda n, gap: [("js", ARENA_ZOOM + PICK_SKILL), ("wait", gap)] * n
 LEVER = [("js", PICK_SKILL), ("wait", 300), ("click", "[data-testid=tower-slot-lever-btn]")]
 SCENES.update({
     "tower_1": ("/game", TOWER_START + PICKS(4, 1300) + [("js", PICK_SKILL), ("wait", 450)]),
-    "tower_2": ("/game", TOWER_START + PICKS(3, 1200) + LEVER + [("js", WAIT_CUTIN), ("js", PICK_SKILL), ("wait", 120)]),
-    "tower_3": ("/game", TOWER_START + PICKS(15, 1600) + [("js", PICK_SKILL), ("wait", 450)]),
+    "tower_2": ("/game", TOWER_START + PICKS(3, 1200) + [("wait", 3500)] + LEVER + [("js", WAIT_CUTIN), ("js", "if(!document.querySelector('[data-testid=quest-ultimate-fx-overlay]')){ window.__QUEST_ARENA_DEBUG__?.setSlotPaused?.(false); window.__QUEST_ARENA_DEBUG__?.triggerUltimate?.(); }"), ("wait", 450)]),
+    "tower_3": ("/game", TOWER_START + PICKS(3, 1200) + [("js", "window.__QUEST_ARENA_DEBUG__?.skipToBoss?.();"), ("wait", 1200), ("js", ARENA_ZOOM + PICK_SKILL), ("wait", 500)]),
     "tower_4": ("/game", TOWER_START + PICKS(3, 1200) + LEVER + [("js", WAIT_SLOT), ("wait", 250)]),
 })

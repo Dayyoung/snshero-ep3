@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, BookOpen, Info, RotateCcw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { getSiteLogoUrl } from '../../i18n/heroLang';
+import { getSnsLogoUrl } from '../../hearthstone/components/SnsHeroArtKit';
 import type { QuestUIStrings } from '../i18n';
 import type { HudSnapshot, QuestLang } from '../types';
 import { QuestSpriteIcon } from './QuestSpriteIcon';
@@ -61,7 +61,7 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
           </div>
 
           <form onSubmit={onStart} className="flex min-w-0 flex-col justify-center px-4 py-5 sm:px-7 md:px-8 md:py-8">
-            <img src={getSiteLogoUrl(lang)} alt="SNSHero" className="mb-2 h-24 w-auto max-w-full object-contain object-left md:mb-3 md:h-28" />
+            <img src={getSnsLogoUrl(lang)} alt="SNSHero" className="mb-2 w-36 max-w-full object-contain object-left md:mb-4 md:w-44" />
             <p className="text-[10px] font-bold tracking-[.16em] text-[#805531]">{ko ? '오픈월드 액션 RPG' : 'OPEN-WORLD ACTION RPG'}</p>
             <h1 id="quest-start-heading" className="mt-1 text-[clamp(1.25rem,4vw,1.9rem)] leading-tight font-black">
               {ko ? '엘윈마을과 카단의 여정' : 'Kadan’s Journey'}
