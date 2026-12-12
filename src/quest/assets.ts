@@ -101,6 +101,10 @@ const STORY_UI: Record<string, string> = {
 // Only the Red Palace exterior facade (crafted in 16x16 BrowserQuest pixel art) is loaded as a custom landmark.
 const CUSTOM_PIXEL_LANDMARKS: Record<string, string> = {
   'bldg-red_palace_facade': '/quest-assets/palace/red_palace_facade.png',
+  'elwin-house-red': '/quest-assets/buildings/elwin_house_red.webp',
+  'elwin-house-blue': '/quest-assets/buildings/elwin_house_blue.webp',
+  'elwin-house-gold': '/quest-assets/buildings/elwin_house_gold.webp',
+  'elwin-oak-tree': '/quest-assets/buildings/elwin_oak_tree.webp',
 };
 
 const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
@@ -124,12 +128,12 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
 };
 
 const VEHICLE_ASSETS: Record<string, string> = {
-  'veh-horse': '/quest-assets/vehicles/horse.webp?v=2',
-  'veh-carriage': '/quest-assets/vehicles/carriage.webp?v=2',
-  'veh-ship': '/quest-assets/vehicles/ship.webp?v=2',
-  'veh-paraglider': '/quest-assets/vehicles/paraglider.webp?v=2',
-  'veh-harbor_dock': '/quest-assets/vehicles/harbor_dock.webp?v=2',
-  'veh-cliff_launch': '/quest-assets/vehicles/cliff_launch.webp?v=2',
+  'veh-horse': '/quest-assets/vehicles/horse.webp?v=3',
+  'veh-carriage': '/quest-assets/vehicles/carriage.webp?v=3',
+  'veh-ship': '/quest-assets/vehicles/ship.webp?v=3',
+  'veh-paraglider': '/quest-assets/vehicles/paraglider.webp?v=3',
+  'veh-harbor_dock': '/quest-assets/vehicles/harbor_dock.webp?v=3',
+  'veh-cliff_launch': '/quest-assets/vehicles/cliff_launch.webp?v=3',
 };
 
 const WORLD_RAID_BOSS_ASSETS: Record<string, string> = {

@@ -9111,12 +9111,11 @@ export class BrowserQuestEngine {
     const maxY = Math.min(this.height - 1, Math.ceil(this.cameraY + this.viewportH / tilePx) + 1);
 
     const tilesheet = this.assets.tilesheet;
-    const artTile = TILE_SIZE * QUEST_ART_SCALE;
+    const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
     const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
     const drawFrame = (img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number,
       x: number, y: number, w: number, h: number) => {
-      ctx.drawImage(img, sx * QUEST_ART_SCALE, sy * QUEST_ART_SCALE,
-        sw * QUEST_ART_SCALE, sh * QUEST_ART_SCALE, x, y, w, h);
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
     };
     const world = this.assets.world;
     const sceneTime = this.reducedMotion.matches ? 0 : now;
@@ -9425,7 +9424,9 @@ export class BrowserQuestEngine {
       if (chest.opened) continue;
       if (chest.gridX < minX || chest.gridX > maxX || chest.gridY < minY || chest.gridY > maxY) continue;
       if (chestImg) {
-        drawFrame(chestImg, 0, 0, 16, 16, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
+        const cw = chestImg.naturalWidth || 16;
+        const ch = chestImg.naturalHeight || 16;
+        drawFrame(chestImg, 0, 0, cw, ch, chest.gridX * tilePx, chest.gridY * tilePx, tilePx, tilePx);
       }
     }
 
@@ -9473,7 +9474,9 @@ export class BrowserQuestEngine {
       const dx = item.gridX * tilePx + ox;
       const dy = item.gridY * tilePx + oy + bob;
       if (itemImg) {
-        drawFrame(itemImg, 0, 0, w, h, dx, dy, w * this.zoom, h * this.zoom);
+        const ih = itemImg.naturalHeight || h;
+        const iw = itemImg.naturalWidth >= ih * 2 ? ih : itemImg.naturalWidth || w;
+        drawFrame(itemImg, 0, 0, iw, ih, dx, dy, w * this.zoom, h * this.zoom);
       }
       if (sparksImg) {
         drawFrame(
@@ -9726,7 +9729,7 @@ export class BrowserQuestEngine {
         sortY: (lm.y + lm.hTiles * 0.72) * TILE_SIZE,
         draw: () => {
           ctx.save();
-          ctx.imageSmoothingEnabled = false;
+          ctx.imageSmoothingEnabled = true;
           ctx.drawImage(
             bImg,
             0,
@@ -9972,7 +9975,7 @@ export class BrowserQuestEngine {
         sortY: spot.y * TILE_SIZE,
         draw: () => {
           ctx.save();
-          ctx.imageSmoothingEnabled = false;
+          ctx.imageSmoothingEnabled = true;
           const sx = (spot.x - 0.8) * tilePx;
           const sy = (spot.y - 0.9) * tilePx;
           if (spot.kind === 'paraglider') {
@@ -10172,7 +10175,7 @@ export class BrowserQuestEngine {
           // Horse, Carriage, and Ship render beneath the rider so Kadan's upper body is NEVER covered or sliced!
           if ((actorVehicle === 'horse' || actorVehicle === 'carriage' || actorVehicle === 'ship') && vImg) {
             ctx.save();
-            ctx.imageSmoothingEnabled = false;
+            ctx.imageSmoothingEnabled = true;
             const vw = (actorVehicle === 'ship' ? 3.2 : actorVehicle === 'carriage' ? 3.1 : 2.75) * tilePx;
             const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
             ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.84 + vehBob, vw, vh);
@@ -10260,7 +10263,7 @@ export class BrowserQuestEngine {
             const gh = gw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
             const sway = Math.sin(sceneTime * 0.004) * 0.06;
             ctx.save();
-            ctx.imageSmoothingEnabled = false;
+            ctx.imageSmoothingEnabled = true;
             ctx.translate(tilePx / 2, foot - artH * 0.88);
             ctx.rotate(sway);
             ctx.drawImage(vImg, -gw / 2, -gh * 0.78, gw, gh);
@@ -10342,15 +10345,19 @@ export class BrowserQuestEngine {
             const markY = py + oy - 14 * this.zoom - Math.round(Math.sin(now / 260) * 2 * this.zoom);
             const talked = actor.kind === 'mob' ? this.storyNpcTalked : Boolean(actor.storyNpcTalked);
             if (!talked && questMarkImg) {
-              const mf = Math.floor(now / 360) % 2;
+              const qh = questMarkImg.naturalHeight || 16;
+              const isMulti = (questMarkImg.naturalWidth || 16) >= qh * 2;
+              const mf = isMulti ? Math.floor(now / 360) % 2 : 0;
+              const qw = isMulti ? qh : questMarkImg.naturalWidth || 16;
+              const bobQ = isMulti ? 0 : Math.sin(now / 260) * 1.6 * this.zoom;
               drawFrame(
                 questMarkImg,
-                mf * 16,
+                mf * qw,
                 0,
-                16,
-                16,
+                qw,
+                qh,
                 px + tilePx / 2 - 8 * this.zoom,
-                markY - 12 * this.zoom,
+                markY - 12 * this.zoom + bobQ,
                 16 * this.zoom,
                 16 * this.zoom,
               );
@@ -10359,8 +10366,8 @@ export class BrowserQuestEngine {
                 questDoneImg,
                 0,
                 0,
-                16,
-                16,
+                questDoneImg.naturalWidth || 16,
+                questDoneImg.naturalHeight || 16,
                 px + tilePx / 2 - 7 * this.zoom,
                 markY - 10 * this.zoom,
                 14 * this.zoom,
@@ -10891,20 +10898,21 @@ export class BrowserQuestEngine {
     const w = this.width;
     const h = this.height;
     const tilesheet = this.assets.tilesheet;
-    const tilesetCols = tilesheet ? Math.max(1, Math.floor(tilesheet.width / 16)) : 20;
+    const hubTileSrc = tilesheet ? Math.max(16, Math.round(tilesheet.width / 20)) : 16;
+    const tilesetCols = tilesheet ? Math.max(1, Math.floor(tilesheet.width / hubTileSrc)) : 20;
 
     const drawBqTile = (tid: number, gx: number, gy: number) => {
       if (!tilesheet || tilesheet.width <= 0) return;
       const idx = Math.max(0, tid - 1);
-      const sx = (idx % tilesetCols) * 16;
-      const sy = Math.floor(idx / tilesetCols) * 16;
-      ctx.imageSmoothingEnabled = false;
+      const sx = (idx % tilesetCols) * hubTileSrc;
+      const sy = Math.floor(idx / tilesetCols) * hubTileSrc;
+      ctx.imageSmoothingEnabled = hubTileSrc > 16;
       ctx.drawImage(
         tilesheet,
         sx,
         sy,
-        16,
-        16,
+        hubTileSrc,
+        hubTileSrc,
         gx * tilePx,
         gy * tilePx,
         Math.ceil(tilePx),
@@ -11722,9 +11730,10 @@ export class BrowserQuestEngine {
         Math.max(10, Math.round(5.4 * this.zoom)),
       );
 
-      // 5. Queue BrowserQuest tilesheet.png Oak Trees & Village Houses for Y-Sorting (NO external vendor buildings/trees!)
+      // 5. Queue Zelda-style Elwin Oak Trees & Village Houses for Y-Sorting (fallback to tilesheet blocks)
       const bqTs = this.assets.tilesheet;
-      const bqCols = Math.max(1, Math.floor(bqTs.width / 16));
+      const bqTileSrc = Math.max(16, Math.round(bqTs.width / 20));
+      const bqCols = Math.max(1, Math.floor(bqTs.width / bqTileSrc));
       const drawBqBlock = (
         baseTid: number,
         cols: number,
@@ -11734,19 +11743,20 @@ export class BrowserQuestEngine {
         dw: number,
         dh: number,
       ) => {
-        ctx.imageSmoothingEnabled = false;
+        ctx.imageSmoothingEnabled = bqTileSrc > 16;
         const cw = dw / cols;
         const ch = dh / rows;
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
             const tid = baseTid + r * 20 + c - 1;
-            const sx = (tid % bqCols) * 16;
-            const sy = Math.floor(tid / bqCols) * 16;
-            ctx.drawImage(bqTs, sx, sy, 16, 16, dx + c * cw, dy + r * ch, Math.ceil(cw), Math.ceil(ch));
+            const sx = (tid % bqCols) * bqTileSrc;
+            const sy = Math.floor(tid / bqCols) * bqTileSrc;
+            ctx.drawImage(bqTs, sx, sy, bqTileSrc, bqTileSrc, dx + c * cw, dy + r * ch, Math.ceil(cw), Math.ceil(ch));
           }
         }
       };
 
+      const elwinTreeImg = this.assets.images.get('elwin-oak-tree');
       for (const prop of ELWIN_HUB_DECOR_TREES) {
         if (prop.kind === 'lamp') continue; // Skip non-BQ street lamps
         const treeW = tilePx * 2.6 * (prop.scale ?? 1);
@@ -11758,22 +11768,27 @@ export class BrowserQuestEngine {
             const xPx = prop.x * tilePx;
             const yPx = prop.y * tilePx;
             ctx.save();
-            // BrowserQuest original 4x5 Oak Tree (base tile 213)
-            drawBqBlock(213, 4, 5, xPx, yPx, treeW, treeH);
+            if (elwinTreeImg && elwinTreeImg.naturalWidth > 0) {
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(elwinTreeImg, xPx - treeW * 0.08, yPx - treeH * 0.06, treeW * 1.16, treeH * 1.12);
+            } else {
+              drawBqBlock(213, 4, 5, xPx, yPx, treeW, treeH);
+            }
             ctx.restore();
           },
         });
       }
 
-      const bqHouseVariants: Array<{ base: number; cols: number; rows: number }> = [
-        { base: 204, cols: 7, rows: 9 },  // Red-roofed gable house
-        { base: 45, cols: 6, rows: 8 },   // Blue-roofed side-gable house
-        { base: 1453, cols: 7, rows: 10 }, // Blue-roofed gable house
+      const bqHouseVariants: Array<{ base: number; cols: number; rows: number; imgKey: string }> = [
+        { base: 204, cols: 7, rows: 9, imgKey: 'elwin-house-red' },
+        { base: 45, cols: 6, rows: 8, imgKey: 'elwin-house-blue' },
+        { base: 1453, cols: 7, rows: 10, imgKey: 'elwin-house-gold' },
       ];
 
       ELWIN_HUB_FACILITIES.forEach((fac, idx) => {
         const footTileY = fac.y + fac.hTiles - 0.35;
         const variant = bqHouseVariants[idx % bqHouseVariants.length];
+        const houseImg = this.assets.images.get(variant.imgKey);
         drawQueue.push({
           sortY: footTileY * TILE_SIZE,
           draw: () => {
@@ -11783,8 +11798,12 @@ export class BrowserQuestEngine {
             const bh = fac.hTiles * tilePx;
 
             ctx.save();
-            // Authentic BrowserQuest village house directly from tilesheet.png
-            drawBqBlock(variant.base, variant.cols, variant.rows, bx, by, bw, bh);
+            if (houseImg && houseImg.naturalWidth > 0) {
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(houseImg, bx - bw * 0.04, by - bh * 0.05, bw * 1.08, bh * 1.06);
+            } else {
+              drawBqBlock(variant.base, variant.cols, variant.rows, bx, by, bw, bh);
+            }
 
             // Animated chimney smoke wisps on Bank, Forge & Tavern
             if (fac.id === 'bank' || fac.id === 'shop' || fac.id === 'tavern') {

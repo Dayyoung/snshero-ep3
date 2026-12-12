@@ -783,31 +783,31 @@ export interface EquipBaseTemplate {
 }
 
 export const EQUIP_BASE_TEMPLATES: EquipBaseTemplate[] = [
-  { baseId: 'elwin_blade', slot: 'weapon', nameKo: '엘윈 장검', nameEn: 'Elwin Longsword', iconUrl: '/quest-assets/items/elwin_blade.svg', baseStat: 'attackPower', baseVal: 14 },
-  { baseId: 'star_greatsword', slot: 'weapon', nameKo: '성진 대검', nameEn: 'Starlight Greatsword', iconUrl: '/quest-assets/items/star_greatsword.svg', baseStat: 'attackPower', baseVal: 20 },
-  { baseId: 'crimson_fang', slot: 'weapon', nameKo: '홍련의 마검', nameEn: 'Crimson Fang', iconUrl: '/quest-assets/items/crimson_fang.svg', baseStat: 'attackPower', baseVal: 24 },
-  { baseId: 'golden_oath', slot: 'weapon', nameKo: '황금 서약검', nameEn: 'Golden Oathblade', iconUrl: '/quest-assets/items/golden_oath.svg', baseStat: 'attackPower', baseVal: 28 },
-  { baseId: 'grimli_axe', slot: 'weapon', nameKo: '드워프 전투도끼', nameEn: 'Dwarven Battleaxe', iconUrl: '/quest-assets/items/grimli_axe.svg', baseStat: 'attackPower', baseVal: 22 },
-  { baseId: 'silver_dagger', slot: 'offhand', nameKo: '은빛 단검', nameEn: 'Silver Dagger', iconUrl: '/quest-assets/items/silver_dagger.svg', baseStat: 'critChance', baseVal: 5 },
-  { baseId: 'arcane_tome', slot: 'offhand', nameKo: '비전 룬서', nameEn: 'Arcane Tome', iconUrl: '/quest-assets/items/arcane_tome.svg', baseStat: 'maxMp', baseVal: 24 },
-  { baseId: 'silver_buckler', slot: 'offhand', nameKo: '백은 방패', nameEn: 'Silver Buckler', iconUrl: '/quest-assets/items/silver_buckler.svg', baseStat: 'armor', baseVal: 12 },
-  { baseId: 'scout_hood', slot: 'helmet', nameKo: '정찰자 두건', nameEn: 'Scout Hood', iconUrl: '/quest-assets/items/scout_hood.svg', baseStat: 'maxHp', baseVal: 26 },
-  { baseId: 'paladin_helm', slot: 'helmet', nameKo: '백은 기사 투구', nameEn: 'Paladin Helm', iconUrl: '/quest-assets/items/paladin_helm.svg', baseStat: 'armor', baseVal: 14 },
-  { baseId: 'leather_brigandine', slot: 'armor', nameKo: '엘윈 가죽 갑옷', nameEn: 'Elwin Brigandine', iconUrl: '/quest-assets/items/leather_brigandine.svg', baseStat: 'armor', baseVal: 12 },
-  { baseId: 'mail_hauberk', slot: 'armor', nameKo: '사슬 갑옷', nameEn: 'Mail Hauberk', iconUrl: '/quest-assets/items/mail_hauberk.svg', baseStat: 'armor', baseVal: 18 },
-  { baseId: 'plate_cuirass', slot: 'armor', nameKo: '성기사 판금갑옷', nameEn: 'Paladin Plate', iconUrl: '/quest-assets/items/plate_cuirass.svg', baseStat: 'maxHp', baseVal: 55 },
-  { baseId: 'crimson_mail', slot: 'armor', nameKo: '홍련의 갑주', nameEn: 'Crimson Armor', iconUrl: '/quest-assets/items/crimson_mail.svg', baseStat: 'maxHp', baseVal: 70 },
-  { baseId: 'royal_golden', slot: 'armor', nameKo: '태양왕 황금갑옷', nameEn: 'Golden Valor Plate', iconUrl: '/quest-assets/items/royal_golden.svg', baseStat: 'armor', baseVal: 32 },
-  { baseId: 'wind_gloves', slot: 'gloves', nameKo: '질풍 장갑', nameEn: 'Gale Gauntlets', iconUrl: '/quest-assets/items/wind_gloves.svg', baseStat: 'attackSpeed', baseVal: 0.1 },
-  { baseId: 'forge_gauntlets', slot: 'gloves', nameKo: '강철 건틀릿', nameEn: 'Forge Gauntlets', iconUrl: '/quest-assets/items/forge_gauntlets.svg', baseStat: 'critDamage', baseVal: 20 },
-  { baseId: 'stride_boots', slot: 'boots', nameKo: '순풍의 장화', nameEn: 'Windstrider Boots', iconUrl: '/quest-assets/items/stride_boots.svg', baseStat: 'moveSpeed', baseVal: 18 },
-  { baseId: 'oath_ring', slot: 'ring', nameKo: '맹세의 반지', nameEn: 'Oath Signet', iconUrl: '/quest-assets/items/oath_ring.svg', baseStat: 'critChance', baseVal: 6 },
-  { baseId: 'star_amulet', slot: 'amulet', nameKo: '성진의 목걸이', nameEn: 'Starlight Amulet', iconUrl: '/quest-assets/items/star_amulet.svg', baseStat: 'cooldownReduction', baseVal: 6 },
+  { baseId: 'elwin_blade', slot: 'weapon', nameKo: '엘윈 장검', nameEn: 'Elwin Longsword', iconUrl: '/quest-assets/items/elwin_blade.webp', baseStat: 'attackPower', baseVal: 14 },
+  { baseId: 'star_greatsword', slot: 'weapon', nameKo: '성진 대검', nameEn: 'Starlight Greatsword', iconUrl: '/quest-assets/items/star_greatsword.webp', baseStat: 'attackPower', baseVal: 20 },
+  { baseId: 'crimson_fang', slot: 'weapon', nameKo: '홍련의 마검', nameEn: 'Crimson Fang', iconUrl: '/quest-assets/items/crimson_fang.webp', baseStat: 'attackPower', baseVal: 24 },
+  { baseId: 'golden_oath', slot: 'weapon', nameKo: '황금 서약검', nameEn: 'Golden Oathblade', iconUrl: '/quest-assets/items/golden_oath.webp', baseStat: 'attackPower', baseVal: 28 },
+  { baseId: 'grimli_axe', slot: 'weapon', nameKo: '드워프 전투도끼', nameEn: 'Dwarven Battleaxe', iconUrl: '/quest-assets/items/grimli_axe.webp', baseStat: 'attackPower', baseVal: 22 },
+  { baseId: 'silver_dagger', slot: 'offhand', nameKo: '은빛 단검', nameEn: 'Silver Dagger', iconUrl: '/quest-assets/items/silver_dagger.webp', baseStat: 'critChance', baseVal: 5 },
+  { baseId: 'arcane_tome', slot: 'offhand', nameKo: '비전 룬서', nameEn: 'Arcane Tome', iconUrl: '/quest-assets/items/arcane_tome.webp', baseStat: 'maxMp', baseVal: 24 },
+  { baseId: 'silver_buckler', slot: 'offhand', nameKo: '백은 방패', nameEn: 'Silver Buckler', iconUrl: '/quest-assets/items/silver_buckler.webp', baseStat: 'armor', baseVal: 12 },
+  { baseId: 'scout_hood', slot: 'helmet', nameKo: '정찰자 두건', nameEn: 'Scout Hood', iconUrl: '/quest-assets/items/scout_hood.webp', baseStat: 'maxHp', baseVal: 26 },
+  { baseId: 'paladin_helm', slot: 'helmet', nameKo: '백은 기사 투구', nameEn: 'Paladin Helm', iconUrl: '/quest-assets/items/paladin_helm.webp', baseStat: 'armor', baseVal: 14 },
+  { baseId: 'leather_brigandine', slot: 'armor', nameKo: '엘윈 가죽 갑옷', nameEn: 'Elwin Brigandine', iconUrl: '/quest-assets/items/leather_brigandine.webp', baseStat: 'armor', baseVal: 12 },
+  { baseId: 'mail_hauberk', slot: 'armor', nameKo: '사슬 갑옷', nameEn: 'Mail Hauberk', iconUrl: '/quest-assets/items/mail_hauberk.webp', baseStat: 'armor', baseVal: 18 },
+  { baseId: 'plate_cuirass', slot: 'armor', nameKo: '성기사 판금갑옷', nameEn: 'Paladin Plate', iconUrl: '/quest-assets/items/plate_cuirass.webp', baseStat: 'maxHp', baseVal: 55 },
+  { baseId: 'crimson_mail', slot: 'armor', nameKo: '홍련의 갑주', nameEn: 'Crimson Armor', iconUrl: '/quest-assets/items/crimson_mail.webp', baseStat: 'maxHp', baseVal: 70 },
+  { baseId: 'royal_golden', slot: 'armor', nameKo: '태양왕 황금갑옷', nameEn: 'Golden Valor Plate', iconUrl: '/quest-assets/items/royal_golden.webp', baseStat: 'armor', baseVal: 32 },
+  { baseId: 'wind_gloves', slot: 'gloves', nameKo: '질풍 장갑', nameEn: 'Gale Gauntlets', iconUrl: '/quest-assets/items/wind_gloves.webp', baseStat: 'attackSpeed', baseVal: 0.1 },
+  { baseId: 'forge_gauntlets', slot: 'gloves', nameKo: '강철 건틀릿', nameEn: 'Forge Gauntlets', iconUrl: '/quest-assets/items/forge_gauntlets.webp', baseStat: 'critDamage', baseVal: 20 },
+  { baseId: 'stride_boots', slot: 'boots', nameKo: '순풍의 장화', nameEn: 'Windstrider Boots', iconUrl: '/quest-assets/items/stride_boots.webp', baseStat: 'moveSpeed', baseVal: 18 },
+  { baseId: 'oath_ring', slot: 'ring', nameKo: '맹세의 반지', nameEn: 'Oath Signet', iconUrl: '/quest-assets/items/oath_ring.webp', baseStat: 'critChance', baseVal: 6 },
+  { baseId: 'star_amulet', slot: 'amulet', nameKo: '성진의 목걸이', nameEn: 'Starlight Amulet', iconUrl: '/quest-assets/items/star_amulet.webp', baseStat: 'cooldownReduction', baseVal: 6 },
 ];
 
 export function getEquipIconUrlByBaseId(baseId: string): string {
   const found = EQUIP_BASE_TEMPLATES.find((t) => t.baseId === baseId);
-  return found ? found.iconUrl : '/quest-assets/items/elwin_blade.svg';
+  return found ? found.iconUrl : '/quest-assets/items/elwin_blade.webp';
 }
 
 /**

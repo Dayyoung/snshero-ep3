@@ -33,7 +33,7 @@ import {
   getTranslateUiLabels,
   useAutoTranslatedText,
 } from '../lib/autoTranslate';
-import { getSnsLogoUrl } from '../hearthstone/components/SnsHeroArtKit';
+import { getSiteLogoUrl } from '../i18n/heroLang';
 import {
   SUPABASE_STATUS_EVENT,
   SupabaseCircuitStatus,
@@ -993,7 +993,7 @@ export const CommunityApp: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-4">
             <a href={isKo ? '/' : `/en/?lang=${lang}`} className="flex items-center gap-2 shrink-0">
               <img
-                src={getSnsLogoUrl(lang)}
+                src={getSiteLogoUrl(lang)}
                 alt={tr('눈히어로', 'SNSHero')}
                 className="h-9 w-auto object-contain sm:h-11"
               />

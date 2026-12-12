@@ -8,8 +8,8 @@ import { isHsGameAdRemoved } from '../hearthstone/paymentGateway';
 
 export type ReaderMode = 'book' | 'webtoon';
 
-const SNS_LOGO_KO_URL = '/hs-assets/brand/logo-ko.webp';
-const SNS_LOGO_EN_URL = '/hs-assets/brand/logo-en.webp';
+const SNS_LOGO_KO_URL = '/brand/logo-ko.webp';
+const SNS_LOGO_EN_URL = '/brand/logo-en.webp';
 const GITHUB_URL = 'https://github.com/Dayyoung/snshero';
 
 const getLogoUrl = (lang: SupportedLanguage) =>

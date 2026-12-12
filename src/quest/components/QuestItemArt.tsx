@@ -255,7 +255,19 @@ export const QuestItemArt: React.FC<QuestItemArtProps> = ({ item, size = 'md', c
         />
       )}
 
-      {renderSlotSvg(item.slot, item.baseId, item.rarity, `${uidSafe}_${size}`)}
+      {item.baseId ? (
+        <img
+          src={`/quest-assets/items/${item.baseId}.webp`}
+          alt={item.nameEn || item.baseId}
+          draggable={false}
+          className="relative z-10 h-[82%] w-[82%] object-contain drop-shadow"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}
+        />
+      ) : (
+        renderSlotSvg(item.slot, item.baseId, item.rarity, `${uidSafe}_${size}`)
+      )}
 
       {/* Enhancement Level Badge */}
       {item.enhanceLevel > 0 && (

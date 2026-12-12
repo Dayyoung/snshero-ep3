@@ -4863,3 +4863,22 @@
 - **검증**:
   - `npm run build` 성공 (`✓ built in 13.18s`).
   - Playwright E2E 검증 통과: `kadan_8x3.webp` HTTP 200 로드, EP4 카단 필드 대기/이동 및 타워 아레나 공격 콤보 렌더링 정상·0 pageerror 확인.
+
+## 2026-12-12 11:02 (KST) — `/game` 미사용 리소스 정리 · 비캐릭터 리소스 젤다 풍 리뉴얼 · 한/영 로고 및 프로모션 스크린샷 갱신 완료
+- **의도서 기준**: [`docs/intent/zelda-world-assets-overhaul.md`](docs/intent/zelda-world-assets-overhaul.md)
+- **사전 동기화**: `git pull --rebase --autostash origin main` 실행 완료.
+- **미사용 리소스 감사 및 정리 (`docs/asset_renewal_manifest.md`)**:
+  - `public/quest-assets/**` 총 705개 파일을 코드·메타JSON·`snshero_world.json` 기준으로 전수 감사해 보존(220개)·리뉴얼(150개)·미사용 레거시 삭제(335개 + 빈 디렉터리 15개)로 분류·정리 완료.
+- **한/영 젤다 풍 게임 로고 & 사이트 전체 적용 (`/card`·`/game.html`·`/stone.html` 제외)**:
+  - Google Flow(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3`, `2K`)로 `#00FF00` 크로마키 배경의 한국어(`눈히어로`)·영문(`SNSHERO`) 젤다 풍 엠블럼 로고 2종을 생성하고, `scripts/forge_zelda_world_assets.py`로 배경 완전 투과·정규화해 `public/brand/logo-ko.webp`, `public/brand/logo-en.webp` 및 파비콘 4종(`favicon-{48x48,96x96,192x192}.png`, `favicon.ico`, `quest-assets/img/common/favicon.png`) 생성.
+  - `src/i18n/heroLang.ts`에 `getSiteLogoUrl(lang)`를 추가하고 `SiteChrome.tsx`, `QuestApp.tsx`, `QuestStartScreen.tsx`, `CommunityApp.tsx`, `ReaderChrome.ts`에 일괄 적용 (`hs-assets/brand/logo-*.webp` 및 카드게임 `/card`·`/game.html`·`/stone.html`은 무변경 보존).
+- **비캐릭터 `/game` 리소스 150개 젤다 풍 리뉴얼 (`scripts/apply_zelda_world_assets.py`)**:
+  - **지도·건물·바닥**: 아레나 바닥 9종(`arena/floor_*.webp`), 공성 성채(`buildings/siege_castle.webp`), 붉은 궁전(`palace/red_palace_facade.png`), 엘윈 허브 건물/나무(`buildings/elwin_{house_red,house_blue,house_gold,oak_tree}.webp`, `webtoon/buildings/elwin_library.webp`), 오픈월드 타일셋 `img/1/tilesheet.png` HD(`640×3136`, `32px/tile`, `20×98` 인덱스·알파 100% 보존) & `img/1/wood.png` 리마스터.
+  - **탈것·상자·유물·장비·필드 아이템**: 탈것 6종(`vehicles/*.webp`, `?v=3`), 상자 3티어(`chests/chest_*.webp`) + 필드 상자(`img/1/chest.png`), 유물 20종(`img/story/relics/prop-001..020.png`), 장비 아이콘 20종(`items/*.webp`, 기존 `.svg` 20종 제거 및 `rpgData.ts`·`QuestItemArt.tsx` 연동), 필드 드롭 16종(`img/1/item-*.png`, `snshero/items/item-firefox.png` 6프레임 스트립).
+  - **스킬·VFX·배지·미니게임 3종**: 스킬/패시브 아이콘 15종(`arena/icon_*.webp`), 전투 VFX 4종(`arena/vfx_*.webp` 검정 배경 휘도 알파 변환), 포털 2종(`webtoon/vfx/d2_portal_*.webp`), 퀘스트 마커 2종(`img/story/ui/npc-quest-*.png`), 챕터 8종(`webtoon/chapters/ch-1..8.webp`), 배지 5종(`webtoon/badges/type-*.webp`), PixelFX 4종 및 `sparks`/`death`/`target`/`shadow16` 리마스터, 슬롯(10종)·슬라임 레이스(8종)·라스트워(7종) 리소스 전면 교체.
+  - **코드 호환 보정**: `src/quest/assets.ts`에 엘윈 허브 건물/나무 로딩 및 탈것 `?v=3` 반영; `src/quest/engine.ts`에서 `tilesheet` 소스 타일 크기(`Math.round(tilesheet.width / 20)`) 및 아이템/상자/마커 프레임 크기 동적 처리.
+- **프로모션 홈페이지 최신 스크린샷 갱신**:
+  - `scripts/promo_landing/capture.py` (en/ko 17씬씩, `card` 제외) 및 `export_webp.py`로 `public/promo-assets/screenshots/*_{en,ko}.webp` 28장 갱신(`card_{en,ko}.webp` 기존 유지).
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 9개 경로(18개 매트릭스) 실측: 전 구간 `HTTP 200`, `scrollX: false`, 깨진 이미지(`naturalWidth === 0`) 0건, 자사 이미지/앱 `pageerror` 0건 및 시각 검수 통과(외부 `googlesyndication.com`/`nostr.chaima.info` 서드파티 로그 제외).
