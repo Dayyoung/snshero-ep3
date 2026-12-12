@@ -443,7 +443,17 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 <div className="flex items-center justify-between rounded-2xl border-2 border-rose-400/50 bg-gradient-to-r from-[#34141b] to-[#1d0f12] p-3 shadow-lg">
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-400/60 bg-rose-950/80">
-                      <img src="/quest-assets/img/1/item-flask.png" alt="HP" className="h-8 w-8 object-contain" />
+                      <span
+                        role="img"
+                        aria-label="HP"
+                        className="h-8 w-8 shrink-0 bg-no-repeat"
+                        style={{
+                          backgroundImage: "url('/quest-assets/img/1/item-flask.png')",
+                          backgroundSize: '600% 100%',
+                          backgroundPosition: '0% 0%',
+                          imageRendering: 'pixelated',
+                        }}
+                      />
                     </div>
                     <div>
                       <div className="text-xs font-black text-rose-200">
@@ -466,7 +476,17 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 <div className="flex items-center justify-between rounded-2xl border-2 border-sky-400/50 bg-gradient-to-r from-[#12263a] to-[#0d1724] p-3 shadow-lg">
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/60 bg-sky-950/80">
-                      <img src="/quest-assets/img/1/item-firepotion.png" alt="MP" className="h-8 w-8 object-contain" />
+                      <span
+                        role="img"
+                        aria-label="MP"
+                        className="h-8 w-8 shrink-0 bg-no-repeat"
+                        style={{
+                          backgroundImage: "url('/quest-assets/img/1/item-firepotion.png')",
+                          backgroundSize: '600% 100%',
+                          backgroundPosition: '0% 0%',
+                          imageRendering: 'pixelated',
+                        }}
+                      />
                     </div>
                     <div>
                       <div className="text-xs font-black text-sky-200">

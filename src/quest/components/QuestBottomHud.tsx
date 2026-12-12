@@ -174,7 +174,17 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 aria-label={isKo ? '생명력 물약 (Q)' : 'HP Potion (Q)'}
                 className="relative flex h-11 min-w-[44px] flex-1 flex-col items-center justify-center border border-rose-500/75 bg-rose-950/85 hover:bg-rose-900/85 sm:w-11 sm:flex-none"
               >
-                <img src="/quest-assets/img/1/item-flask.png" alt="HP" className="h-5 w-5 object-contain" />
+                <span
+                  role="img"
+                  aria-label="HP"
+                  className="h-5 w-5 shrink-0 bg-no-repeat"
+                  style={{
+                    backgroundImage: "url('/quest-assets/img/1/item-flask.png')",
+                    backgroundSize: '600% 100%',
+                    backgroundPosition: '0% 0%',
+                    imageRendering: 'pixelated',
+                  }}
+                />
                 <span className="text-[9px] font-black leading-none text-rose-200 tabular-nums">{hpPotions}</span>
                 <span className="absolute top-0 left-0.5 text-[8px] font-black text-rose-200/80">Q</span>
               </button>
@@ -188,7 +198,17 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 aria-label={isKo ? '마나 물약 (E)' : 'MP Potion (E)'}
                 className="relative flex h-11 min-w-[44px] flex-1 flex-col items-center justify-center border border-sky-500/75 bg-sky-950/85 hover:bg-sky-900/85 sm:w-11 sm:flex-none"
               >
-                <img src="/quest-assets/img/1/item-firepotion.png" alt="MP" className="h-5 w-5 object-contain" />
+                <span
+                  role="img"
+                  aria-label="MP"
+                  className="h-5 w-5 shrink-0 bg-no-repeat"
+                  style={{
+                    backgroundImage: "url('/quest-assets/img/1/item-firepotion.png')",
+                    backgroundSize: '600% 100%',
+                    backgroundPosition: '0% 0%',
+                    imageRendering: 'pixelated',
+                  }}
+                />
                 <span className="text-[9px] font-black leading-none text-sky-200 tabular-nums">{mpPotions}</span>
                 <span className="absolute top-0 left-0.5 text-[8px] font-black text-sky-200/80">E</span>
               </button>

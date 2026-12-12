@@ -5127,3 +5127,27 @@
     - 프레임률: 오픈월드 `120.4~120.7 FPS` (`longFrames 0`), 타워 아레나 `120.6~120.9 FPS` (`longFrames 0`).
     - UI/UX 계측: 전체 검사 구간(시작·오픈월드·튜토리얼·메뉴·인벤토리·보급소 사용/구매·연대기·설정·접속자 목록·전체 지도·타워 아레나·기지마을) `overflowX: false`, `smallTargets: 0`, `overlaps: 0`(기존 인벤토리 4건·연대기 2건·아레나 3~5건·기지마을 4~12건 → 전수 `0건`), `clipped: 0`(기존 모바일 EN 아레나 `1건` → `0건`), 영문 모드 미번역 한글 `0건`(설정 언어 선택 버튼 `한국어 (KO)` 제외), `console.error`/`pageerror`/로컬 리소스 4xx·5xx 실패 `0건`, 수정 후 데스크톱·모바일 스크린샷 육안 검수 통과.
   - 이번 작업에서 직접 수정한 7개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-13 04:08 (KST) — `/game.html` 아레나 타일 이음새·물약 스프라이트·보스 대사 겹침 해소 및 모달 중 강제 전투 차단·번들/랜드마크 지연 로딩
+- **계측 범위**: 로컬 프리뷰(`http://127.0.0.1:3000/game.html`) 데스크톱(`1280×800`)·모바일(`390×844`) × 한국어(`?lang=ko`)·영문(`?lang=en`) 초기 진입, 오픈월드 HUD, 메뉴 드로어, 인벤토리·월드맵·보급소·연대기·설정 모달 및 타워 아레나 실측.
+- **실측 진단 결과 (개선 전)**:
+  - **디자인/UX**: (1) 타워 아레나(`arenaEngine.ts`) `getBakedFloorPattern`이 비심리스 `512×512` 바닥 텍스처(`floor_snow.webp` 등)를 그대로 반복 타일링하여 화면 중앙에 십자(+) 격자 이음새가 뚜렷하게 노출됨. (2) 하단 HUD(`QuestBottomHud.tsx`) `[Q]`/`[E]` 물약 버튼, 상점(`ElwinFacilityModals.tsx`), 아레나 바닥 드롭(`arenaEngine.ts`)이 6프레임 가로 스프라이트 시트(`384×64`, `item-flask.png`/`item-firepotion.png`)를 통째로 `object-contain` 축소 렌더링하여 물약 아이콘 대신 `......` 점 6개로 표시됨. (3) `BossBottomDialogueBox`(`bottom-27`)가 모바일 2줄 `QuestBottomHud` 상단 스킬 슬롯(`[1]~[4]`)과 겹침. (4) 메뉴/모달/튜토리얼 열람 중에도 오픈월드 보스·몬스터 어그로가 차단되지 않아(`uiOverlayPaused` 부재) 모달 탐색 도중 회오리 전투 전환(`whirlwind-transition-overlay`)에 강제 납치되는 현상 발생(자동 점검 중 타임아웃 유발).
+  - **성능**: 초기 부팅 시 `97~98`개 리소스(`7,597~7,621 KB` 전송 / `9,881~9,906 KB` 디코드)를 일괄 로드하며, 비초기 랜드마크(`CUSTOM_PIXEL_LANDMARKS` 5종, 약 `378 KB`) 및 14종 비시동 아이템 이미지가 Tier-1 차단에 포함됨. 또한 미사용 `QuestSiegeOverlay`를 포함한 11종 대형 모달·아레나 오버레이가 `QuestApp.tsx` 메인 엔트리(`game-CxxxU7Lb-v2.js` `213 KB` 전송 / `723 KB` 디코드)에 정적 번들링됨.
+- **개선 내역**:
+  1. **아레나 심리스 미러 타일링·6프레임 물약 단일 크롭·보스 대사 HUD 겹침 해소 (`src/quest/arenaEngine.ts`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`)**:
+     - `getBakedFloorPattern`에서 `2×2` 상하좌우 대칭 미러링 캔버스(`w*2 × h*2`)를 1회 베이크하여 전 바이옴 아레나 바닥의 십자 격자 이음새를 100% 제거.
+     - `QuestBottomHud`와 `ElwinFacilityModals`의 HP/MP 물약 아이콘을 `backgroundSize: '600% 100%'` 1프레임 픽셀 크롭으로 교정하고, `arenaEngine.ts` 바닥 드롭도 단일 `frameSize×frameSize` 프레임으로 크롭 렌더링.
+     - `BossBottomDialogueBox` 위치를 `bottom-[124px] sm:bottom-[104px]`로 상향하여 모바일 2줄 액션바와 겹침 제거.
+  2. **모달·메뉴·튜토리얼 열람 중 강제 인카운터 유예 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - `engine.ts`에 `setUiOverlayPaused(paused)`를 추가해 모달/메뉴/튜토리얼 활성 시 `pendingArenaRequest` 및 보스 대화 자동 트리거를 일시 유예하고, `retreatFromArena` 재조우 쿨다운을 `4.5s → 8.0s`로 완화.
+  3. **모달 코드 분할 및 비초기 랜드마크·아이템 지연 로딩 (`src/quest/QuestApp.tsx`, `src/quest/assets.ts`, `src/quest/engine.ts`)**:
+     - `QuestApp.tsx`에서 미사용 `QuestSiegeOverlay` 정적 임포트를 제거하고, `QuestArenaOverlay`, `InventoryModal`, `ElwinFacilityModal`, `ElwinMailboxModal`, `OstAlbumModal`, `OnlinePlayersModal`, `PkChallengeModal`, `QuestSupplyShopModal`, `CharacterOthelloModal`, `BoatFishingModal`, `QuestEndingCreditsOverlay`를 `React.lazy` + `<Suspense fallback={null}>`로 분할.
+     - `assets.ts`에서 `CUSTOM_PIXEL_LANDMARKS` 5종을 `ensureLandmarkAssetsLoaded`로 분리하고 비시동 `BQ_ITEMS` 14종을 `ensureArenaAssetsLoaded` 단계로 지연 로딩(`engine.ts` 기지마을·외곽 진입 시 수화).
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `game-Ckig_1nB-v2.js` `518.29 kB` / gzip `153.19 kB`, 에러 0건).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재측정:
+    - 초기 로딩 리소스: `98 reqs / 7,597KB` → **`80 reqs / 6,825KB`**(`desktop_ko`, `-18 reqs`, `-772KB`), `97 reqs / 7,619KB` → **`80 reqs / 6,850KB`**(`mobile_en`, `-17 reqs`, `-769KB`), 메인 엔트리 JS `game-*.js` `213KB(723KB decoded)` → **`150KB(506KB decoded)`** (`-30%`).
+    - 성능: `desktop_ko` `DCL 79ms / Load 907ms / LCP 196ms / CLS 0.0002`, `mobile_en` `DCL 56ms / Load 717ms / LCP 100ms / CLS 0`, 오픈월드 실측 `120 FPS` (`droppedFrames: 0`, `maxFrameMs: 10ms`).
+    - UI/UX 및 스크린샷 검수: 오픈월드·메뉴·인벤토리·월드맵·보급소·연대기·설정 전 구간 `overflowX: false`, `smallTargets: 0`, `textClipped: 0`, 영문 모드 미번역 한글 `0건`(설정 언어 버튼 `한국어 (KO)` 제외), `console.error`/`pageerror`/4xx·5xx 실패 `0건`, 모달 탐색 중 회오리 강제 중단 `0건`, 아레나 심리스 바닥·물약 아이콘·보스 대사창 비중복 육안 확인 완료.
+  - 이번 작업에서 직접 수정한 8개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).

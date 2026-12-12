@@ -196,13 +196,13 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = ({
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-8 z-35 flex justify-center px-2.5 pt-10 sm:bottom-10 sm:px-6"
+      className="pointer-events-none fixed inset-x-0 bottom-[124px] z-35 flex justify-center px-2.5 sm:bottom-[104px] sm:px-6"
       data-testid="quest-boss-cutin"
       data-variant={variant}
     >
       <div className="relative w-full max-w-xl">
         <div
-          className={`bq-npc-bust-frame bq-npc-bob absolute -top-[42px] left-3 z-10 h-[76px] w-[76px] overflow-hidden sm:-top-[56px] sm:left-4 sm:h-[96px] sm:w-[96px] ${
+          className={`bq-npc-bust-frame absolute -top-8 left-3 z-10 size-16 overflow-hidden sm:-top-10 sm:left-4 sm:size-20 ${
             variant === 'defeat' ? 'grayscale-[45%] brightness-90' : ''
           }`}
         >
@@ -214,7 +214,7 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = ({
         </div>
 
         <div
-          className={`bq-parchment-sheet relative rounded-sm border-2 p-3 sm:p-3.5 ${
+          className={`bq-parchment-sheet relative p-3 sm:p-3.5 ${
             variant === 'defeat'
               ? 'border-amber-700/80'
               : variant === 'phase'
@@ -222,15 +222,10 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = ({
                 : 'border-red-800/85'
           }`}
         >
-          <div className="flex items-center justify-between gap-2 pl-[82px] sm:pl-[106px]">
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="bq-stone-hud flex items-center gap-1.5 px-2.5 py-0.5">
-                <span className="bq-text-gold max-w-[150px] truncate text-xs font-extrabold sm:max-w-none sm:text-sm">
-                  {bossCutin.name}
-                </span>
-              </div>
+          <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 pl-[72px] sm:pl-[88px]">
+              <span className="min-w-0 text-xs font-extrabold break-words sm:text-sm">{bossCutin.name}</span>
               <span
-                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${
+                className={`max-w-full rounded-sm px-1.5 py-0.5 text-[10px] font-bold break-words uppercase ${
                   variant === 'defeat'
                     ? 'bg-amber-800 text-amber-100'
                     : variant === 'phase'
@@ -240,10 +235,9 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = ({
               >
                 {badgeText}
               </span>
-            </div>
           </div>
 
-          <div className="mt-2 rounded border border-[#afa487] bg-[#ebe5d2] px-3 py-2 text-xs font-bold leading-relaxed text-[#231f1a] sm:text-sm">
+          <div className="mt-2 border-t border-[#cfc3b5] pt-2 text-xs font-bold leading-relaxed text-[#241c17] sm:text-sm">
             “{bossCutin.quote}”
           </div>
         </div>

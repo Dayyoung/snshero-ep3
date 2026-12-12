@@ -348,6 +348,13 @@ const TIER1_HD_SHEET_URLS = new Set<string>([
   '/quest-assets/snshero/hd-sprites/villager_8x3.webp',
 ]);
 
+const TIER1_BQ_ITEM_IDS = new Set<string>([
+  'item-flask',
+  'item-firepotion',
+  'item-sword2',
+  'item-leatherarmor',
+]);
+
 const TIER1_LEGACY_SHEET_IDS = new Set<string>(['scarecrow']);
 
 const TIER1_ARENA_TEXTURE_IDS = new Set<string>(['vfx-d2-portal-blue', 'vfx-d2-portal-red']);
@@ -491,10 +498,9 @@ export async function loadQuestAssets(
 
   const tier1ImageEntries: Array<[string, string]> = [
     ...tier1ActorIds.map((id): [string, string] => [id, `${WEBTOON_ROOT}/actors/${id}.webp`]),
-    ...Object.entries(BQ_ITEMS),
+    ...Object.entries(BQ_ITEMS).filter(([id]) => TIER1_BQ_ITEM_IDS.has(id)),
     ...BQ_VFX.map((id): [string, string] => [id, `/quest-assets/img/1/${id}.png`]),
     ...Object.entries(STORY_UI),
-    ...Object.entries(CUSTOM_PIXEL_LANDMARKS),
   ];
 
   const tier1HdSheets = NANO_BANANA_HD_HERO_SHEETS.filter((s) => TIER1_HD_SHEET_URLS.has(s.url));
@@ -717,7 +723,30 @@ export async function ensurePixelFxLoaded(
 }
 
 /**
- * Lazily hydrates Tower/Arena floor and spell textures when entering battle mode.
+ * Lazily hydrates Elwin Base Village buildings, oak trees, and Palace facades on hub/outer-region entry.
+ */
+export async function ensureLandmarkAssetsLoaded(assets: LoadedQuestAssets): Promise<void> {
+  const tasks: Array<() => Promise<void>> = [];
+  for (const [id, url] of Object.entries(CUSTOM_PIXEL_LANDMARKS)) {
+    if (assets.images.has(id)) continue;
+    tasks.push(() =>
+      runDeduped(assets, `landmark:${id}`, async () => {
+        if (assets.images.has(id)) return;
+        try {
+          assets.images.set(id, await loadImage(url));
+        } catch {
+          // Non-fatal fallback to BQ tilesheet block
+        }
+      }),
+    );
+  }
+  if (tasks.length > 0) {
+    await runInThrottledBatches(tasks, 3);
+  }
+}
+
+/**
+ * Lazily hydrates Tower/Arena floor, gear drop icons, and spell textures when entering battle mode.
  */
 export async function ensureArenaAssetsLoaded(assets: LoadedQuestAssets): Promise<void> {
   const tasks: Array<() => Promise<void>> = [];
@@ -725,6 +754,19 @@ export async function ensureArenaAssetsLoaded(assets: LoadedQuestAssets): Promis
     if (TIER1_ARENA_TEXTURE_IDS.has(id) || assets.images.has(id)) continue;
     tasks.push(() =>
       runDeduped(assets, `arena:${id}`, async () => {
+        if (assets.images.has(id)) return;
+        try {
+          assets.images.set(id, await loadImage(url));
+        } catch {
+          // Non-fatal fallback
+        }
+      }),
+    );
+  }
+  for (const [id, url] of Object.entries(BQ_ITEMS)) {
+    if (TIER1_BQ_ITEM_IDS.has(id) || assets.images.has(id)) continue;
+    tasks.push(() =>
+      runDeduped(assets, `item:${id}`, async () => {
         if (assets.images.has(id)) return;
         try {
           assets.images.set(id, await loadImage(url));

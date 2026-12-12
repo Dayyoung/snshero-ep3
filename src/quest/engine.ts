@@ -1,5 +1,6 @@
 import {
   QUEST_ART_SCALE,
+  ensureLandmarkAssetsLoaded,
   ensurePixelFxLoaded,
   ensureQuestSpriteSheets,
   ensureVehicleAssetsLoaded,
@@ -375,6 +376,7 @@ export class BrowserQuestEngine {
 
   private rafId: number | null = null;
   private arenaSuspended = false;
+  private uiOverlayPaused = false;
   private lastFrameMs = 0;
   private hudSyncAccumulator = 0;
   private lastPeerHelloReplyAt = 0;
@@ -802,6 +804,7 @@ export class BrowserQuestEngine {
         }
         if (reg.id !== 0) {
           void ensureVehicleAssetsLoaded(this.assets);
+          void ensureLandmarkAssetsLoaded(this.assets);
         }
       }
       if (this.worldRaid && this.worldRaid.status === 'active' && this.worldRaid.def.regionId === reg.id) {
@@ -1603,6 +1606,10 @@ export class BrowserQuestEngine {
       this.rafId = requestAnimationFrame(this.loop);
     }
     this.emitHud();
+  }
+
+  public setUiOverlayPaused(paused: boolean): void {
+    this.uiOverlayPaused = paused;
   }
 
   public setArenaSuspended(suspended: boolean): void {
@@ -3928,6 +3935,7 @@ export class BrowserQuestEngine {
           : null;
     if (bossActor && this.worldMode === 'field') {
       if (
+        !this.uiOverlayPaused &&
         !this.pendingArenaRequest &&
         !this.player.isDead &&
         !this.stageCleared &&
@@ -3968,6 +3976,7 @@ export class BrowserQuestEngine {
         return;
       }
       if (
+        !this.uiOverlayPaused &&
         !this.pendingArenaRequest &&
         !this.player.isDead &&
         now >= this.player.invincibleUntil &&
@@ -4335,6 +4344,7 @@ export class BrowserQuestEngine {
 
   public enterElwinHub(): void {
     this.started = true;
+    void ensureLandmarkAssetsLoaded(this.assets);
     void ensureQuestSpriteSheets(this.assets, [
       'king',
       'palaceguard',
@@ -5434,7 +5444,7 @@ export class BrowserQuestEngine {
     const now = Date.now();
     this.pendingArenaRequest = null;
     this.lastArenaTriggerAt = now;
-    this.fieldEncounterCooldownUntil = now + 4500;
+    this.fieldEncounterCooldownUntil = now + 8000;
     this.autoPlay = false;
     this.player.path = [];
     this.player.targetId = null;

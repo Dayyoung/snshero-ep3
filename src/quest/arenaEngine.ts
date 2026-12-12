@@ -3123,15 +3123,37 @@ export class QuestArenaEngine {
     if (!floorImg || floorImg.width <= 0 || typeof document === 'undefined') {
       return null;
     }
+    const w = floorImg.width;
+    const h = floorImg.height;
     const off = document.createElement('canvas');
-    off.width = floorImg.width;
-    off.height = floorImg.height;
+    // Bake a 2x2 mirrored tile so non-seamless textures wrap with zero cross-grid seams
+    off.width = w * 2;
+    off.height = h * 2;
     const octx = off.getContext('2d');
     if (octx) {
       octx.fillStyle = floorBg;
       octx.fillRect(0, 0, off.width, off.height);
       octx.globalAlpha = 0.85;
+      // Top-left: normal
       octx.drawImage(floorImg, 0, 0);
+      // Top-right: mirror X
+      octx.save();
+      octx.translate(w * 2, 0);
+      octx.scale(-1, 1);
+      octx.drawImage(floorImg, 0, 0);
+      octx.restore();
+      // Bottom-left: mirror Y
+      octx.save();
+      octx.translate(0, h * 2);
+      octx.scale(1, -1);
+      octx.drawImage(floorImg, 0, 0);
+      octx.restore();
+      // Bottom-right: mirror X & Y
+      octx.save();
+      octx.translate(w * 2, h * 2);
+      octx.scale(-1, -1);
+      octx.drawImage(floorImg, 0, 0);
+      octx.restore();
       octx.globalAlpha = 1;
     }
     const pat = ctx.createPattern(off, 'repeat');
@@ -3403,8 +3425,22 @@ export class QuestArenaEngine {
       if (dr.kind === 'hp') {
         if (hpStamp) ctx.drawImage(hpStamp, dr.x - 15, dr.y - 18 + bob, 30, 30);
         const flaskImg = this.assets.images.get('item-flask');
-        if (flaskImg && flaskImg.width > 0) {
-          ctx.drawImage(flaskImg, dr.x - 10, dr.y - 13 + bob, 20, 20);
+        if (flaskImg && flaskImg.width > 0 && flaskImg.height > 0) {
+          // item-flask.png is a 6-frame horizontal spritesheet (384x64); crop a single square frame
+          const frameCount = flaskImg.width > flaskImg.height * 1.5 ? Math.max(1, Math.floor(flaskImg.width / flaskImg.height)) : 1;
+          const frameSize = frameCount > 1 ? flaskImg.height : flaskImg.width;
+          const frameIdx = frameCount > 1 ? Math.floor(this.elapsedSec * 5) % frameCount : 0;
+          ctx.drawImage(
+            flaskImg,
+            frameIdx * frameSize,
+            0,
+            frameSize,
+            flaskImg.height,
+            dr.x - 10,
+            dr.y - 13 + bob,
+            20,
+            20,
+          );
         } else {
           ctx.fillStyle = '#4ade80';
           ctx.beginPath();

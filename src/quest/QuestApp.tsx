@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -25,9 +25,6 @@ import {
 import { type LoadedQuestAssets, loadQuestAssets } from './assets';
 import { QuestAudioManager } from './audio';
 import type { ArenaResultPayload } from './arenaEngine';
-import { ElwinFacilityModal } from './components/ElwinFacilityModals';
-import { ElwinMailboxModal } from './components/ElwinMailboxModal';
-import { OstAlbumModal } from './components/OstAlbumModal';
 import {
   consumeQuestReturnSnapshot,
   navigateToStandalone,
@@ -35,20 +32,49 @@ import {
   type QuestStandaloneSlug,
 } from './standaloneBridge';
 import { FloatingJoystick } from './components/FloatingJoystick';
-import { InventoryModal } from './components/InventoryModal';
 import { LiveChatPanel } from './components/LiveChatPanel';
-import { OnlinePlayersModal, PkChallengeModal } from './components/OnlinePlayersModal';
-import { QuestArenaOverlay } from './components/QuestArenaOverlay';
 import { overlaySecondary, overlaySelected } from './components/QuestOverlayPanel';
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestStartScreen } from './components/QuestStartScreen';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
-import { QuestSupplyShopModal } from './components/QuestSupplyShopModal';
-import { QuestSiegeOverlay } from './components/QuestSiegeOverlay';
-import { CharacterOthelloModal } from './components/CharacterOthelloModal';
 import { RedModalCloseButton } from './components/RedModalCloseButton';
-import { BoatFishingModal } from './components/BoatFishingModal';
+
+const ElwinFacilityModal = lazy(() =>
+  import('./components/ElwinFacilityModals').then((m) => ({ default: m.ElwinFacilityModal })),
+);
+const ElwinMailboxModal = lazy(() =>
+  import('./components/ElwinMailboxModal').then((m) => ({ default: m.ElwinMailboxModal })),
+);
+const OstAlbumModal = lazy(() =>
+  import('./components/OstAlbumModal').then((m) => ({ default: m.OstAlbumModal })),
+);
+const InventoryModal = lazy(() =>
+  import('./components/InventoryModal').then((m) => ({ default: m.InventoryModal })),
+);
+const OnlinePlayersModal = lazy(() =>
+  import('./components/OnlinePlayersModal').then((m) => ({ default: m.OnlinePlayersModal })),
+);
+const PkChallengeModal = lazy(() =>
+  import('./components/OnlinePlayersModal').then((m) => ({ default: m.PkChallengeModal })),
+);
+const QuestArenaOverlay = lazy(() =>
+  import('./components/QuestArenaOverlay').then((m) => ({ default: m.QuestArenaOverlay })),
+);
+const QuestSupplyShopModal = lazy(() =>
+  import('./components/QuestSupplyShopModal').then((m) => ({ default: m.QuestSupplyShopModal })),
+);
+const CharacterOthelloModal = lazy(() =>
+  import('./components/CharacterOthelloModal').then((m) => ({ default: m.CharacterOthelloModal })),
+);
+const BoatFishingModal = lazy(() =>
+  import('./components/BoatFishingModal').then((m) => ({ default: m.BoatFishingModal })),
+);
+const QuestEndingCreditsOverlay = lazy(() =>
+  import('./components/QuestEndingCreditsOverlay').then((m) => ({
+    default: m.QuestEndingCreditsOverlay,
+  })),
+);
 import {
   ScarecrowTutorialOverlay,
   isTutorialDone,
@@ -63,7 +89,6 @@ import {
   launchPayAppCheckoutInCurrentWindow,
 } from '../hearthstone/paymentGateway';
 import { formatSiegeCountdown } from './worldSiege';
-import { QuestEndingCreditsOverlay } from './components/QuestEndingCreditsOverlay';
 import {
   QuestUltimateFxOverlay,
   mapSkillIdToUltimateKind,
@@ -909,6 +934,25 @@ export const QuestApp: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [autoPlay, hud?.isDead, hud?.consecutiveAutoDeaths]);
 
+  const uiOverlayPaused = Boolean(
+    hud?.started &&
+      (Boolean(hud?.pendingFacilityModal) ||
+        Boolean(tavernNpcConfirm) ||
+        Boolean(libraryNpcModal) ||
+        Boolean(hud?.activeChoice) ||
+        Boolean(hud?.stageClearBanner) ||
+        menuOpen ||
+        activeModal !== null ||
+        tutorialMode !== null ||
+        siegeOpen ||
+        fishingGameOpen ||
+        othelloOpen),
+  );
+
+  useEffect(() => {
+    engineRef.current?.setUiOverlayPaused(uiOverlayPaused);
+  }, [uiOverlayPaused]);
+
   const hpPct = hud && hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 100;
   const playfieldDisabled =
     !hud?.started ||
@@ -936,6 +980,7 @@ export const QuestApp: React.FC = () => {
       lang={lang}
       onOpenSupplyShop={() => setActiveModal('supply')}
     >
+    <Suspense fallback={null}>
     <div
       data-testid="quest-root-viewport"
       data-screen-shaking={fieldShakeActive ? 'true' : 'false'}
@@ -2551,6 +2596,7 @@ export const QuestApp: React.FC = () => {
         onDone={() => setFieldUltFx(null)}
       />
     </div>
+    </Suspense>
     </QuestAdSenseShell>
   );
 };
