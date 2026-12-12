@@ -5203,3 +5203,14 @@
 - **검증**:
   - `npm run build` 통과 (`1,961 modules`, `14.41s`, 에러 0건).
   - Playwright 데스크톱(`1280×800`, `/game?lang=ko`)·모바일(`390×844`, `/game?lang=en`) 실측: 필드 12단계·타워 8단계 스포트라이트 정상 순회, EP 0 중 필드/타워 `AUTO` 클릭 시 해제 차단(`true` 유지), EP 1 클리어 → EP 2 진입 후 `AUTO` 자유 해제 확인, `scrollX: false`, 콘솔/페이지 에러 0건 및 스크린샷 육안 확인.
+
+## 2026-12-13 06:36 (KST) — 홈페이지 본문 중간 AdSense 자동 광고 차단 및 1~2개 슬롯 정책 강제
+- **`cleanupUncontainedAds()` 대상 확장 (`src/hearthstone/services/adsenseManager.ts`)**:
+  - `intrusiveSelectors`에 `ins.adsbygoogle` 및 `div.ap_container`를 추가해 지정 컨테이너(`#adsense-desktop-left`, `#adsense-desktop-right`, `#adsense-mobile-top`, `.adsense-container`) 외부 어디에 삽입되는 자동 광고든 일괄 제거하도록 강화(지정 슬롯·H5 보상형 광고 상태는 `el.closest(...)` 및 `snshero-h5-ad-active` 가드로 100% 보존).
+- **비동기 자동 광고 `MutationObserver` 상시 감시 추가 (`src/components/SiteAdSenseShell.tsx`)**:
+  - 마운트 직후 1회만 호출하던 `cleanupUncontainedAds()`를 `500ms`/`1500ms`/`3500ms` 후속 스윕 + `document.body` `MutationObserver`(`requestAnimationFrame` 디바운스)로 보강해 `adsbygoogle.js`가 뒤늦게 본문(`main`/`section`)에 `.google-auto-placed`, `.ap_container`, `ins.adsbygoogle`, `aswift_*` 등을 삽입해도 즉시 제거하고 데스크톱 좌·우 2개 / 모바일 상단 1개 정책만 유지.
+- **엔트리 및 다국어 쇼케이스 CSS 선차단 (`index.html`, `book.html`, `webtoon.html`, `scripts/generate-seo-pages.mjs`)**:
+  - 기존 `body > .google-auto-placed` 직계 선택자를 DOM 전역(`.google-auto-placed`, `.ap_container`, `.adsbygoogle-noab-wrap`, `#promo-root main ins.adsbygoogle`, `#reader-root main ins.adsbygoogle`) 높이 0px 축소 규칙으로 강화하고 `/en/` 및 다국어 쇼케이스 페이지에도 동일 CSS 적용.
+- **검증**:
+  - `npm run build` 통과 (`1,961 modules`, `12.49s`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`, `/`)·모바일(`390×844`, `/en/`) 실측: 데스크톱 2슬롯(`#adsense-desktop-left`/`right`), 모바일 1슬롯(`#adsense-mobile-top`, 52px) 유지 및 `<main>`/`<body>` 내 `.google-auto-placed.ap_container`·`ins.adsbygoogle`·고정 `aswift_*` 주입 시 즉시 제거(`allIns === allDesignatedIns`), `scrollX: false`, 에러 0건 확인.

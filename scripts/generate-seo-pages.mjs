@@ -683,6 +683,9 @@ ${FAVICON_HEAD_SNIPPET}
     ],
   })}</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6937094123258335" crossorigin="anonymous"></script>
+  <style>
+    ins.adsbygoogle[data-anchor-status],ins.adsbygoogle[data-ad-status="unfilled"],body:not(.snshero-h5-ad-active) > ins.adsbygoogle,.google-auto-placed,.ap_container,.adsbygoogle-noab-wrap,#promo-root main ins.adsbygoogle,body:not(.snshero-h5-ad-active) > div[id^="aswift_"],body:not(.snshero-h5-ad-active) > iframe[id^="aswift_"],.grippy-host{display:none!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;pointer-events:none!important;}
+  </style>
   ${indexAssets.links}
 </head>
 <body style="margin:0;background:#090604;color:#f8ebd2;">
@@ -753,6 +756,9 @@ ${FAVICON_HEAD_SNIPPET}
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   })}</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6937094123258335" crossorigin="anonymous"></script>
+  <style>
+    ins.adsbygoogle[data-anchor-status],ins.adsbygoogle[data-ad-status="unfilled"],body:not(.snshero-h5-ad-active) > ins.adsbygoogle,.google-auto-placed,.ap_container,.adsbygoogle-noab-wrap,#promo-root main ins.adsbygoogle,body:not(.snshero-h5-ad-active) > div[id^="aswift_"],body:not(.snshero-h5-ad-active) > iframe[id^="aswift_"],.grippy-host{display:none!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;pointer-events:none!important;}
+  </style>
   ${indexAssets.links}
 </head>
 <body style="margin:0;background:#090604;color:#f8ebd2;">

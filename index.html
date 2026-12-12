@@ -169,11 +169,20 @@
     ins.adsbygoogle[data-anchor-status],
     ins.adsbygoogle[data-ad-status="unfilled"],
     body:not(.snshero-h5-ad-active) > ins.adsbygoogle,
-    body > .google-auto-placed,
+    .google-auto-placed,
+    .ap_container,
+    .adsbygoogle-noab-wrap,
+    #promo-root main ins.adsbygoogle,
     body:not(.snshero-h5-ad-active) > div[id^="aswift_"],
     body:not(.snshero-h5-ad-active) > iframe[id^="aswift_"],
     .grippy-host {
       display: none !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      max-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
       pointer-events: none !important;
     }
     #adsense-mobile-top {

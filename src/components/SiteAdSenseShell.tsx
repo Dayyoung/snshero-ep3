@@ -130,6 +130,54 @@ export const SiteAdSenseShell: React.FC<SiteAdSenseShellProps> = ({
     return () => window.clearTimeout(timer);
   }, [pageKey, adRemoved, vp.isLandscape, vp.isWide]);
 
+  // Continuously strip mid-page Google Auto Ads (.google-auto-placed, stray ins.adsbygoogle)
+  // injected asynchronously outside our 1-2 designated containers.
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.body) return;
+    cleanupUncontainedAds();
+    const timers = [500, 1500, 3500].map((ms) =>
+      window.setTimeout(() => cleanupUncontainedAds(), ms),
+    );
+    let rafId: number | null = null;
+    const scheduleCleanup = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        cleanupUncontainedAds();
+      });
+    };
+    const isStrayAutoAdNode = (node: Node): boolean => {
+      if (!(node instanceof HTMLElement)) return false;
+      if (node.closest('#adsense-desktop-left, #adsense-desktop-right, #adsense-mobile-top, .adsense-container')) {
+        return false;
+      }
+      if (
+        node.matches('.google-auto-placed, .ap_container, .adsbygoogle-noab-wrap, .grippy-host, ins.adsbygoogle') ||
+        node.id.startsWith('aswift_') ||
+        node.id.startsWith('google_ads_')
+      ) {
+        return true;
+      }
+      return Boolean(node.querySelector('.google-auto-placed, .ap_container, .adsbygoogle-noab-wrap, ins.adsbygoogle, iframe[id^="aswift_"]'));
+    };
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (isStrayAutoAdNode(node)) {
+            scheduleCleanup();
+            return;
+          }
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      timers.forEach((t) => window.clearTimeout(t));
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [pageKey, adRemoved]);
+
   const showWings = !adRemoved && vp.isLandscape;
   const showTopBanner = !adRemoved && !vp.isLandscape;
   const wingWidthClass = vp.isWide ? 'w-[176px]' : 'w-[124px]';

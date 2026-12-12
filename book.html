@@ -27,11 +27,15 @@
     <style>
       ins.adsbygoogle[data-anchor-status],
       ins.adsbygoogle[data-ad-status="unfilled"],
-      body > ins.adsbygoogle,
+      body:not(.snshero-h5-ad-active) > ins.adsbygoogle,
+      .google-auto-placed,
+      .ap_container,
+      .adsbygoogle-noab-wrap,
+      #reader-root main ins.adsbygoogle,
       body > .google-auto-placed,
       body > div[id^="aswift_"],
       body > iframe[id^="aswift_"],
-      .grippy-host { display: none !important; pointer-events: none !important; }
+      .grippy-host { display: none !important; height: 0 !important; min-height: 0 !important; max-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; pointer-events: none !important; }
       #adsense-mobile-top { height: 52px !important; min-height: 52px !important; max-height: 52px !important; position: relative !important; z-index: 1 !important; overflow: hidden !important; contain: layout paint !important; transform: translateZ(0); }
       #adsense-desktop-left, #adsense-desktop-right { width: 176px !important; min-width: 176px !important; position: relative !important; z-index: 1 !important; overflow: hidden !important; contain: layout paint !important; transform: translateZ(0); }
       #adsense-mobile-top ins.adsbygoogle, #adsense-mobile-top div[id^="aswift_"], #adsense-mobile-top iframe { max-height: 50px !important; position: relative !important; }

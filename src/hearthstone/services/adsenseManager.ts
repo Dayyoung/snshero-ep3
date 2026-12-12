@@ -224,6 +224,8 @@ export function cleanupUncontainedAds(): void {
       'iframe[name*="google_ads_top_frame"]',
       'iframe[name*="google_ads_bottom_frame"]',
       'ins.adsbygoogle[data-anchor-status]',
+      'ins.adsbygoogle',
+      'div.ap_container',
       '.adsbygoogle-noab-wrap',
       '.google-auto-placed',
       '.grippy-host',
