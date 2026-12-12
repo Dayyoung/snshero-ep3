@@ -12,6 +12,7 @@ export interface LoadedQuestAssets {
   sheets: Map<string, HTMLImageElement>;
   sheetsMeta: Record<string, WebtoonSheetMeta>;
   actorPortraits: Record<string, string>;
+  hdSheetKeys: Set<string>;
 }
 
 const CORE_SPRITES = [
@@ -354,6 +355,42 @@ const TIER1_LEGACY_SHEET_IDS = new Set<string>(['scarecrow']);
 
 const TIER1_ARENA_TEXTURE_IDS = new Set<string>(['vfx-d2-portal-blue', 'vfx-d2-portal-red']);
 
+const HD_SHEET_BY_KEY = new Map<
+  string,
+  { url: string; keys: string[]; meta: WebtoonSheetMeta }
+>();
+for (const entry of NANO_BANANA_HD_HERO_SHEETS) {
+  for (const key of entry.keys) {
+    HD_SHEET_BY_KEY.set(key, entry);
+  }
+}
+
+const inflightRegistry = new WeakMap<LoadedQuestAssets, Map<string, Promise<void>>>();
+
+function getInflightMap(assets: LoadedQuestAssets): Map<string, Promise<void>> {
+  let map = inflightRegistry.get(assets);
+  if (!map) {
+    map = new Map<string, Promise<void>>();
+    inflightRegistry.set(assets, map);
+  }
+  return map;
+}
+
+function runDeduped(
+  assets: LoadedQuestAssets,
+  taskKey: string,
+  loader: () => Promise<void>,
+): Promise<void> {
+  const map = getInflightMap(assets);
+  const existing = map.get(taskKey);
+  if (existing) return existing;
+  const p = loader().finally(() => {
+    map.delete(taskKey);
+  });
+  map.set(taskKey, p);
+  return p;
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -421,6 +458,7 @@ export async function loadQuestAssets(
   const actorIds = Array.from(new Set([...CORE_SPRITES, ...Object.values(actorPortraits)]));
   const sheetIds = Object.keys(sheetsMeta);
   const hdCoveredKeys = new Set(NANO_BANANA_HD_HERO_SHEETS.flatMap((entry) => entry.keys));
+  const hdSheetKeys = new Set<string>([...hdCoveredKeys, ...sheetIds]);
   const legacyOnlySheetIds = sheetIds.filter((id) => !hdCoveredKeys.has(id));
 
   const tier1ImageEntries: Array<[string, string]> = [
@@ -432,14 +470,9 @@ export async function loadQuestAssets(
   ];
 
   const tier1HdSheets = NANO_BANANA_HD_HERO_SHEETS.filter((s) => TIER1_HD_SHEET_URLS.has(s.url));
-  const tier2HdSheets = NANO_BANANA_HD_HERO_SHEETS.filter((s) => !TIER1_HD_SHEET_URLS.has(s.url));
   const tier1LegacySheets = legacyOnlySheetIds.filter((id) => TIER1_LEGACY_SHEET_IDS.has(id));
-  const tier2LegacySheets = legacyOnlySheetIds.filter((id) => !TIER1_LEGACY_SHEET_IDS.has(id));
   const tier1ArenaEntries = Object.entries(ARENA_CUSTOM_TEXTURES).filter(([id]) =>
     TIER1_ARENA_TEXTURE_IDS.has(id),
-  );
-  const tier2ArenaEntries = Object.entries(ARENA_CUSTOM_TEXTURES).filter(
-    ([id]) => !TIER1_ARENA_TEXTURE_IDS.has(id),
   );
 
   const totalCount =
@@ -456,37 +489,12 @@ export async function loadQuestAssets(
     onProgress?.(Math.min(100, pct));
   };
 
-  const loadHdSheetEntry = async ({
-    url,
-    keys,
-    meta,
-  }: {
-    url: string;
-    keys: string[];
-    meta: WebtoonSheetMeta;
-  }) => {
-    try {
-      const hdImg = await loadImage(url);
-      for (const k of keys) {
-        sheets.set(k, hdImg);
-        sheetsMeta[k] = { ...meta };
-      }
-    } catch {
-      await Promise.all(
-        keys
-          .filter((k) => Boolean(sheetsMeta[k]))
-          .map(async (k) => {
-            try {
-              sheets.set(k, await loadImage(`${WEBTOON_ROOT}/sheets/${k}.webp`));
-            } catch {
-              // Non-fatal fallback to static actor still
-            }
-          }),
-      );
-    }
-  };
-
   // Tier 1: Critical startup assets only (fast boot, zero missing actors)
+  const partialAssets = {
+    sheets,
+    sheetsMeta,
+  } as Pick<LoadedQuestAssets, 'sheets' | 'sheetsMeta'> as LoadedQuestAssets;
+
   await Promise.all([
     ...tier1ImageEntries.map(async ([id, url]) => {
       images.set(id, await loadImage(url));
@@ -520,62 +528,10 @@ export async function loadQuestAssets(
       }
     }),
     ...tier1HdSheets.map(async (entry) => {
-      await loadHdSheetEntry(entry);
+      await loadHdSheetIntoAssets(partialAssets, entry);
       bump();
     }),
   ]);
-
-  // Tier 2: Progressive non-blocking background hydration in throttled batches
-  const tier2Tasks: Array<() => Promise<void>> = [
-    ...tier2ArenaEntries.map(([id, url]) => async () => {
-      if (images.has(id)) return;
-      try {
-        images.set(id, await loadImage(url));
-      } catch {
-        // Non-fatal fallback
-      }
-    }),
-    ...VENDOR_PIXELFX.map((id) => async () => {
-      const key = `pfx-${id}`;
-      if (images.has(key)) return;
-      try {
-        images.set(
-          key,
-          await loadImage(`/quest-assets/vendor/pixelfx/${id}.webp`).catch(() =>
-            loadImage(`/quest-assets/vendor/pixelfx/${id}.png`),
-          ),
-        );
-      } catch {
-        // Non-fatal fallback
-      }
-    }),
-    ...Object.entries(WORLD_RAID_BOSS_ASSETS).map(([id, url]) => async () => {
-      if (images.has(id)) return;
-      try {
-        images.set(id, await loadImage(url));
-      } catch {
-        // Non-fatal fallback
-      }
-    }),
-    ...tier2LegacySheets.map((id) => async () => {
-      if (sheets.has(id)) return;
-      try {
-        sheets.set(id, await loadImage(`${WEBTOON_ROOT}/sheets/${id}.webp`));
-      } catch {
-        // Non-fatal fallback
-      }
-    }),
-    ...tier2HdSheets.map((entry) => async () => {
-      await loadHdSheetEntry(entry);
-    }),
-  ];
-
-  // Start Tier 2 shortly after first frame renders so startup Long Tasks stay minimal
-  if (typeof window !== 'undefined') {
-    setTimeout(() => {
-      void runInThrottledBatches(tier2Tasks, 3);
-    }, 120);
-  }
 
   return {
     world,
@@ -586,5 +542,156 @@ export async function loadQuestAssets(
     sheets,
     sheetsMeta,
     actorPortraits,
+    hdSheetKeys,
   };
+}
+
+async function loadHdSheetIntoAssets(
+  assets: LoadedQuestAssets,
+  entry: { url: string; keys: string[]; meta: WebtoonSheetMeta },
+): Promise<void> {
+  try {
+    const hdImg = await loadImage(entry.url);
+    for (const k of entry.keys) {
+      assets.sheets.set(k, hdImg);
+      assets.sheetsMeta[k] = { ...entry.meta };
+    }
+  } catch {
+    await Promise.all(
+      entry.keys
+        .filter((k) => Boolean(assets.sheetsMeta[k]))
+        .map(async (k) => {
+          if (assets.sheets.has(k)) return;
+          try {
+            assets.sheets.set(k, await loadImage(`${WEBTOON_ROOT}/sheets/${k}.webp`));
+          } catch {
+            // Non-fatal fallback to static actor still
+          }
+        }),
+    );
+  }
+}
+
+/**
+ * Lazily hydrates only the HD or legacy sprite sheets needed for the active stage, region, or battle.
+ */
+export async function ensureQuestSpriteSheets(
+  assets: LoadedQuestAssets,
+  keys: Iterable<string>,
+): Promise<void> {
+  const tasks: Array<() => Promise<void>> = [];
+  const queuedUrls = new Set<string>();
+  const queuedLegacy = new Set<string>();
+
+  for (const rawKey of keys) {
+    if (!rawKey || assets.sheets.has(rawKey)) continue;
+    const hdEntry = HD_SHEET_BY_KEY.get(rawKey);
+    if (hdEntry) {
+      if (queuedUrls.has(hdEntry.url)) continue;
+      queuedUrls.add(hdEntry.url);
+      tasks.push(() =>
+        runDeduped(assets, `sheet:${hdEntry.url}`, () => loadHdSheetIntoAssets(assets, hdEntry)),
+      );
+    } else if (assets.sheetsMeta[rawKey] && !queuedLegacy.has(rawKey)) {
+      queuedLegacy.add(rawKey);
+      tasks.push(() =>
+        runDeduped(assets, `legacy:${rawKey}`, async () => {
+          if (assets.sheets.has(rawKey)) return;
+          try {
+            assets.sheets.set(rawKey, await loadImage(`${WEBTOON_ROOT}/sheets/${rawKey}.webp`));
+          } catch {
+            // Non-fatal fallback to static actor still
+          }
+        }),
+      );
+    }
+  }
+
+  if (tasks.length > 0) {
+    await runInThrottledBatches(tasks, 3);
+  }
+}
+
+/**
+ * Lazily hydrates companion/hero PixelFX sprite sheets on first active skill/interaction.
+ */
+export async function ensurePixelFxLoaded(assets: LoadedQuestAssets): Promise<void> {
+  const tasks: Array<() => Promise<void>> = [];
+  for (const id of VENDOR_PIXELFX) {
+    const key = `pfx-${id}`;
+    if (assets.images.has(key)) continue;
+    tasks.push(() =>
+      runDeduped(assets, key, async () => {
+        if (assets.images.has(key)) return;
+        try {
+          assets.images.set(
+            key,
+            await loadImage(`/quest-assets/vendor/pixelfx/${id}.webp`).catch(() =>
+              loadImage(`/quest-assets/vendor/pixelfx/${id}.png`),
+            ),
+          );
+        } catch {
+          // Non-fatal fallback
+        }
+      }),
+    );
+  }
+  if (tasks.length > 0) {
+    await runInThrottledBatches(tasks, 2);
+  }
+}
+
+/**
+ * Lazily hydrates Tower/Arena floor and spell textures when entering battle mode.
+ */
+export async function ensureArenaAssetsLoaded(assets: LoadedQuestAssets): Promise<void> {
+  const tasks: Array<() => Promise<void>> = [];
+  for (const [id, url] of Object.entries(ARENA_CUSTOM_TEXTURES)) {
+    if (TIER1_ARENA_TEXTURE_IDS.has(id) || assets.images.has(id)) continue;
+    tasks.push(() =>
+      runDeduped(assets, `arena:${id}`, async () => {
+        if (assets.images.has(id)) return;
+        try {
+          assets.images.set(id, await loadImage(url));
+        } catch {
+          // Non-fatal fallback
+        }
+      }),
+    );
+  }
+  await Promise.all([
+    tasks.length > 0 ? runInThrottledBatches(tasks, 4) : Promise.resolve(),
+    ensurePixelFxLoaded(assets),
+  ]);
+}
+
+/**
+ * Lazily hydrates World Raid Boss sprites only when that raid spawns or is joined.
+ */
+export async function ensureWorldRaidAssetsLoaded(
+  assets: LoadedQuestAssets,
+  bossKind?: string,
+): Promise<void> {
+  const prefix = bossKind ? `raid-${bossKind}-` : 'raid-';
+  const tasks: Array<() => Promise<void>> = [];
+  for (const [id, url] of Object.entries(WORLD_RAID_BOSS_ASSETS)) {
+    if (!id.startsWith(prefix) || assets.images.has(id)) continue;
+    tasks.push(() =>
+      runDeduped(assets, `raid:${id}`, async () => {
+        if (assets.images.has(id)) return;
+        try {
+          assets.images.set(id, await loadImage(url));
+        } catch {
+          // Non-fatal fallback
+        }
+      }),
+    );
+  }
+  const sheetKeys = bossKind
+    ? [`raid_${bossKind}`]
+    : ['raid_flame_dragon', 'raid_iron_golem', 'raid_cyclops_giant'];
+  await Promise.all([
+    tasks.length > 0 ? runInThrottledBatches(tasks, 3) : Promise.resolve(),
+    ensureQuestSpriteSheets(assets, sheetKeys),
+  ]);
 }

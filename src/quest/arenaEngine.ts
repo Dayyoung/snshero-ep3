@@ -1,4 +1,8 @@
-import type { LoadedQuestAssets } from './assets';
+import {
+  ensureArenaAssetsLoaded,
+  ensureQuestSpriteSheets,
+  type LoadedQuestAssets,
+} from './assets';
 import type { QuestAudioManager } from './audio';
 import { getEquippedKadanSkin } from '../hearthstone/paymentGateway';
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
@@ -453,6 +457,11 @@ export class QuestArenaEngine {
     onDefeat: (hpLost: number, progress?: ArenaProgressSnapshot) => void;
   }) {
     this.assets = params.assets;
+    void ensureArenaAssetsLoaded(this.assets);
+    void ensureQuestSpriteSheets(this.assets, [
+      params.config.bossSpriteId,
+      ...(params.config.mobPool || []),
+    ]);
     this.audio = params.audio;
     this.config = params.config;
     this.saveSnapshot = JSON.parse(JSON.stringify(params.save)) as QuestSaveData;

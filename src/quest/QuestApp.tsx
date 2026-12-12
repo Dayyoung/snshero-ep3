@@ -1577,7 +1577,7 @@ export const QuestApp: React.FC = () => {
             !whirlwindReq &&
             !hud.stageClearBanner &&
             !hud.isDead && (
-              <div className="pointer-events-none fixed inset-x-0 bottom-[56px] z-30 flex justify-center px-2.5 sm:bottom-[62px]">
+              <div className="pointer-events-none fixed inset-x-0 bottom-[138px] z-30 flex justify-center px-2.5 sm:bottom-[104px]">
                 <button
                   type="button"
                   data-testid="quest-world-raid-banner"
@@ -1677,7 +1677,7 @@ export const QuestApp: React.FC = () => {
             !hud.isDead && (
               <div
                 data-testid="quest-vehicle-bar"
-                className="pointer-events-auto fixed bottom-[84px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1.5 border border-amber-400/60 bg-[#14100d]/95 p-1 shadow-2xl sm:bottom-[94px]"
+                className="pointer-events-auto fixed bottom-[138px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1.5 border border-amber-400/60 bg-[#14100d]/95 p-1 shadow-2xl sm:bottom-[104px]"
               >
                 {hud.activeVehicle === 'paraglider' && (hud.gliderRemainingSec ?? 0) > 0 && (
                   <span

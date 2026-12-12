@@ -1,4 +1,10 @@
-import { QUEST_ART_SCALE, type LoadedQuestAssets } from './assets';
+import {
+  QUEST_ART_SCALE,
+  ensurePixelFxLoaded,
+  ensureQuestSpriteSheets,
+  ensureWorldRaidAssetsLoaded,
+  type LoadedQuestAssets,
+} from './assets';
 import {
   UNIFIED_OCEAN_COLOR,
   UNIFIED_OCEAN_FOAM,
@@ -784,6 +790,16 @@ export class BrowserQuestEngine {
       this.audio.setZone(reg.zone);
       this.player.spawnX = reg.x + Math.floor(reg.w / 2);
       this.player.spawnY = reg.y + Math.floor(reg.h / 2);
+      if (this.started || reg.id !== 0) {
+        const regionKeys = [
+          ...this.ambientNpcs.filter((a) => a.regionId === reg.id).map((a) => a.spriteId),
+          ...this.roamingMobs.filter((m) => m.regionId === reg.id).map((m) => m.spriteId),
+          ...this.eliteMobs.filter((m) => m.regionId === reg.id).map((m) => m.spriteId),
+        ];
+        if (regionKeys.length > 0) {
+          void ensureQuestSpriteSheets(this.assets, regionKeys);
+        }
+      }
       if (this.started) {
         const name = this.lang === 'ko' ? reg.nameKo : reg.nameEn;
         this.showToast(name);
@@ -992,11 +1008,13 @@ export class BrowserQuestEngine {
         isAmbientNpc: true,
         ambientNpcId: amb.id,
         ambientNpcDef: amb,
-        artId: this.assets.sheets.has(amb.spriteOverride ?? amb.spriteId)
-          ? undefined
-          : amb.portraitUrl
-            ? this.assets.actorPortraits[amb.portraitUrl]
-            : undefined,
+        artId:
+          this.assets.sheets.has(amb.spriteOverride ?? amb.spriteId) ||
+          this.assets.hdSheetKeys.has(amb.spriteOverride ?? amb.spriteId)
+            ? undefined
+            : amb.portraitUrl
+              ? this.assets.actorPortraits[amb.portraitUrl]
+              : undefined,
         regionId: amb.regionId,
       });
     }
@@ -1321,12 +1339,26 @@ export class BrowserQuestEngine {
     return this.player.name;
   }
 
+  private collectStageSpriteKeys(stage: StoryStageDef): string[] {
+    const keys = new Set<string>();
+    if (stage.npc) {
+      keys.add(stage.npc.spriteOverride ?? stage.npc.spriteId);
+    }
+    for (const wave of stage.waves) {
+      for (const m of wave.mobs) {
+        keys.add(m.spriteOverride ?? m.kind);
+      }
+    }
+    return Array.from(keys);
+  }
+
   public loadStage(episode: number, persist = true, teleportPlayer = true): void {
     const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
     this.worldMode = 'field';
     this.width = this.worldWidth;
     this.height = this.worldHeight;
     const stage = getStoryStage(safeEp);
+    void ensureQuestSpriteSheets(this.assets, this.collectStageSpriteKeys(stage));
     this.currentStageDef = stage;
     this.save.currentStage = safeEp;
     this.player.name = this.getPlayerDisplayNameForStage(safeEp);
@@ -1509,11 +1541,13 @@ export class BrowserQuestEngine {
           regionId: stage.regionId,
           mobSlotKey: `ep${stage.episode}_w${waveIdx}_m${slotCounter}`,
           bossCutoutUrl: spec.bossCutoutUrl,
-          artId: this.assets.sheets.has(spec.spriteOverride ?? spec.kind)
-            ? undefined
-            : spec.isBoss && spec.bossCutoutUrl
-              ? this.assets.actorPortraits[spec.bossCutoutUrl]
-              : undefined,
+          artId:
+            this.assets.sheets.has(spec.spriteOverride ?? spec.kind) ||
+            this.assets.hdSheetKeys.has(spec.spriteOverride ?? spec.kind)
+              ? undefined
+              : spec.isBoss && spec.bossCutoutUrl
+                ? this.assets.actorPortraits[spec.bossCutoutUrl]
+                : undefined,
           spawnGraceUntil: Date.now() + 400,
         };
         this.questMobs.push(actor);
@@ -1612,6 +1646,7 @@ export class BrowserQuestEngine {
 
   public startGame(playerName?: string, targetStage?: number): void {
     this.audio.unlock();
+    void ensurePixelFxLoaded(this.assets);
     if (playerName && playerName.trim().length > 0) {
       const cleanName = playerName.trim().slice(0, 16);
       this.save.playerName = cleanName;
@@ -4302,6 +4337,15 @@ export class BrowserQuestEngine {
 
   public enterElwinHub(): void {
     this.started = true;
+    void ensureQuestSpriteSheets(this.assets, [
+      'king',
+      'palaceguard',
+      'gawain',
+      'ysela',
+      'hercul_spar',
+      'kaze',
+      'sorcerer',
+    ]);
     this.raidAutoHuntLocked = false;
     this.pendingAutoReturnToEpisodeAfterWorldEvent = false;
     // Save last battlefield coordinates if currently outside the base village
@@ -7580,6 +7624,7 @@ export class BrowserQuestEngine {
   // =========================================================================
 
   private spawnWorldRaidFromSlot(slot: WorldRaidScheduleSlot, now: number, forcedOverride = false): void {
+    void ensureWorldRaidAssetsLoaded(this.assets, slot.bossKind);
     const def = slot.bossDef;
     const pt = this.findNearestWalkableTile(def.spawnX, def.spawnY, [], def.regionId);
     this.worldRaid = {
@@ -9636,7 +9681,17 @@ export class BrowserQuestEngine {
       sortY: number;
       draw: () => void;
     }
+    interface QueuedNameplate {
+      x: number;
+      y: number;
+      text: string;
+      color: string;
+      borderColor: string;
+      fontSize: number;
+      priority: number;
+    }
     const drawQueue: YDrawEntry[] = [];
+    const queuedNameplates: QueuedNameplate[] = [];
 
     // Giant Periodic World Raid Boss (colossal multi-motion sprite + AoE telegraph + overhead bar)
     if (this.worldRaid && this.worldRaid.status === 'active') {
@@ -10364,10 +10419,7 @@ export class BrowserQuestEngine {
           const showName =
             actor.kind !== 'companion' && (actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite);
           if (showName) {
-            ctx.save();
             const fontSize = Math.max(10, Math.round(6.2 * this.zoom));
-            ctx.font = `700 ${fontSize}px ui-monospace, monospace`;
-            ctx.textAlign = 'center';
             const labelX = px + tilePx / 2;
             const labelY = py + oy - (actor.kind === 'mob' ? 10 : 6);
             const labelText =
@@ -10378,10 +10430,7 @@ export class BrowserQuestEngine {
                   : actor.isFieldElite
                     ? `★ ${actor.name}`
                     : actor.name;
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-            ctx.strokeText(labelText, labelX, labelY);
-            ctx.fillStyle =
+            const fillColor =
               actor.kind === 'player'
                 ? '#fcda5c'
                 : actor.kind === 'peer'
@@ -10395,8 +10444,22 @@ export class BrowserQuestEngine {
                     : actor.isFieldElite
                       ? '#e879f9'
                       : '#a7f3d0';
-            ctx.fillText(labelText, labelX, labelY);
-            ctx.restore();
+            const borderColor =
+              actor.kind === 'player'
+                ? 'rgba(252, 218, 92, 0.45)'
+                : actor.isStageBoss
+                  ? 'rgba(248, 113, 113, 0.5)'
+                  : 'rgba(255, 255, 255, 0.22)';
+            const priority = actor.kind === 'player' ? 3 : actor.isStageBoss ? 2 : 1;
+            queuedNameplates.push({
+              x: labelX,
+              y: labelY,
+              text: labelText,
+              color: fillColor,
+              borderColor,
+              fontSize,
+              priority,
+            });
           }
 
           if (
@@ -10443,6 +10506,48 @@ export class BrowserQuestEngine {
     drawQueue.sort((a, b2) => a.sortY - b2.sortY);
     for (const entry of drawQueue) {
       entry.draw();
+    }
+
+    // Draw actor nameplates after sprites with vertical collision staggering + subtle ink pill
+    if (queuedNameplates.length > 0) {
+      queuedNameplates.sort((a, b2) => b2.priority - a.priority || b2.y - a.y);
+      const placedBoxes: Array<{ l: number; r: number; t: number; b: number }> = [];
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const np of queuedNameplates) {
+        ctx.font = `700 ${np.fontSize}px ui-monospace, monospace`;
+        const tw = ctx.measureText(np.text).width;
+        const padX = 5;
+        const pillW = tw + padX * 2;
+        const pillH = np.fontSize + 6;
+        let centerY = np.y - pillH * 0.5;
+        const left = np.x - pillW * 0.5;
+        const right = np.x + pillW * 0.5;
+
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const top = centerY - pillH * 0.5;
+          const bottom = centerY + pillH * 0.5;
+          const collides = placedBoxes.some(
+            (box) => left < box.r + 3 && right > box.l - 3 && top < box.b + 2 && bottom > box.t - 2,
+          );
+          if (!collides) break;
+          centerY -= pillH + 3;
+        }
+
+        const top = centerY - pillH * 0.5;
+        const bottom = centerY + pillH * 0.5;
+        placedBoxes.push({ l: left, r: right, t: top, b: bottom });
+
+        ctx.fillStyle = 'rgba(14, 11, 8, 0.78)';
+        ctx.fillRect(left, top, pillW, pillH);
+        ctx.strokeStyle = np.borderColor;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(left, top, pillW, pillH);
+        ctx.fillStyle = np.color;
+        ctx.fillText(np.text, np.x, centerY + 0.5);
+      }
+      ctx.restore();
     }
 
     // High foreground tiles (tree tops, pillars) with cached snow/black swamp foliage tints

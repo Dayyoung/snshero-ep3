@@ -5041,3 +5041,21 @@
   - Playwright 4개 조합 재검증: `console.error` 0건, `pageerror` 0건, 4xx/5xx 실패 0건, `overflow-x` 0건, `smallTargets` 0건(`quest-ad-remove-shortcut-top` `77×44`, `-left`/`-right` `73×44`), 초기 리소스 요청 수 `250+(버퍼 상한 초과) → 226~229건` 감소 및 LCP 개선(Desktop KO `536ms→524ms`, Desktop EN `392ms→372ms`, Mobile EN `384ms→352ms`).
   - 수정 5개 파일만 선택 스테이징해 로컬 `git commit` 완료 (`git push` 미실행).
 
+
+## 2026-12-13 00:05 (KST) — `/game.html` 디자인·성능 1시간 주기 자동 점검 및 온디맨드 지연 로딩·모바일 HUD 터치 타깃·이름표 가독성 개선
+- **계측 범위**: 로컬 프리뷰(`http://127.0.0.1:3000/game.html`) 데스크톱(`1280×800`)·모바일(`390×844`) × 한국어(`?lang=ko`)·영문(`?lang=en`) 초기 진입 및 타워 배틀 실측.
+- **개선 내역**:
+  1. **후반 에피소드·아레나·레이드 에셋 온디맨드 지연 로딩 (`src/quest/assets.ts`, `src/quest/engine.ts`, `src/quest/arenaEngine.ts`)**:
+     - 기존 부팅 120ms 후 미사용 후반 보스·NPC HD 시트 23종(`~8.5MB`) 및 아레나/레이드/PixelFX 텍스처를 일괄 선다운로드하던 Tier 2 폭주 로직을 제거하고, `ensureQuestSpriteSheets`, `ensureArenaAssetsLoaded`, `ensureWorldRaidAssetsLoaded`, `ensurePixelFxLoaded` 기반 수요 시점 지연 로딩(중복 요청 디듀프 포함)으로 전환.
+     - `LoadedQuestAssets.hdSheetKeys`를 통해 스테이지/지역 진입(`loadStage`, `updateCurrentRegion`, `enterElwinHub`), 월드 레이드(`spawnWorldRaidFromSlot`), 타워 아레나(`QuestArenaEngine`) 시점에 필요한 시트만 즉시 로드해 초기 네트워크 전송량을 **~45% 절감(`21.7MB / 218~219건 → 11.8~11.9MB / 175~176건`)**.
+  2. **타워 배틀 모바일 하단 HUD 44px+ 터치 타깃 확보 (`src/quest/components/QuestBottomHud.tsx`, `src/quest/QuestApp.tsx`)**:
+     - 모바일(`<640px`)에서 `32×36px`~`34×36px`로 44px 기준에 미달하던 스킬 슬롯(`hud-skill-slot-0..3`), HP/MP 물약(`hud-hp-potion-btn`, `hud-mp-potion-btn`), `DASH` 버튼(`hud-dash-btn`)을 2단 컴팩트 액션바로 재배치하여 모두 `44px×44px` 이상(`44×44`, `57×44`, `65×44`)으로 확장하고, 하단 레이드 배너·탈것 내리기 바(`bottom-[138px] sm:bottom-[104px]`)가 하단 HUD와 겹치지 않도록 여백 조정.
+  3. **오픈월드 이름표 중첩 방지 및 한글 어절 줄바꿈 개선 (`src/quest/engine.ts`, `src/quest/quest.css`)**:
+     - `render()` 내 액터 이름표(`카단`, `EP0 허수아비 교관`, 보스/엘리트 등)를 스프라이트 패스 이후 별도 큐(`queuedNameplates`)로 렌더링하고 바운딩 박스 충돌 시 수직 스태거링 + 반투명 다크 필(`rgba(14, 11, 8, 0.78)`)을 적용해 겹침 해소 및 시인성 강화.
+     - `#quest-root`에 `word-break: keep-all; overflow-wrap: break-word;`를 적용해 튜토리얼·레이드 토스트에서 한글 2음절 단어가 중간 절단(`모\n든`, `거\n대`)되던 현상 해소.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 4개 조합 재검증:
+    - 초기 로딩 전송량: Desktop KO `21,744KB → 11,921KB (-45.2%)`, Desktop EN `21,768KB → 11,947KB (-45.1%)`, Mobile KO `21,742KB → 11,922KB (-45.2%)`, Mobile EN `21,767KB → 11,828KB (-45.7%)`, 리소스 요청 수 `218~219건 → 175~176건 (-43건)`.
+    - 타워 배틀 모바일(`390×844`) `smallTargets` `4건 → 0건`, FPS `119` (`dropped 0`), `overflow-x: false`, 영문 모드 미번역 한글 `0건`, `console.error`/`pageerror`/4xx·5xx 실패 `0건`, 스크린샷 육안 검수 통과.
+  - 이번 작업에서 수정한 7개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
