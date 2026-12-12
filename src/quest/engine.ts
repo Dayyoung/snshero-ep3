@@ -1609,7 +1609,19 @@ export class BrowserQuestEngine {
   }
 
   public setUiOverlayPaused(paused: boolean): void {
+    const wasPaused = this.uiOverlayPaused;
     this.uiOverlayPaused = paused;
+    if (paused || (wasPaused && !paused)) {
+      if (wasPaused && !paused) {
+        this.fieldEncounterCooldownUntil = Math.max(this.fieldEncounterCooldownUntil, Date.now() + 2500);
+      }
+      for (const mob of this.allMobs) {
+        if (mob.targetId === this.player.id) {
+          mob.targetId = null;
+          mob.path = [];
+        }
+      }
+    }
   }
 
   public setArenaSuspended(suspended: boolean): void {
@@ -2096,7 +2108,9 @@ export class BrowserQuestEngine {
     this.audio.unlock();
     const changed = this.autoPlay !== enabled;
     this.autoPlay = enabled;
-    if (!enabled) {
+    if (enabled) {
+      this.fieldEncounterCooldownUntil = 0;
+    } else {
       this.consecutiveAutoDeaths = 0;
       this.consecutiveAutoDeathStage = -1;
       this.stopAllAutoMovement();
@@ -6834,8 +6848,14 @@ export class BrowserQuestEngine {
   }
 
   private runAutoCombatProximity(now: number): void {
-    // While fighting an active World Raid Boss or during post-raid invincibility/looting, never interrupt with normal field/arena encounters
-    if (this.isInWorldRaidCombat() || this.player.invincibleUntil > now || this.hasPendingRaidGroundDrops()) {
+    // While reading a tutorial, modal, dialogue, or world map, or fighting a World Raid Boss, never interrupt with encounters
+    if (
+      this.uiOverlayPaused ||
+      this.worldMapOverview ||
+      this.isInWorldRaidCombat() ||
+      this.player.invincibleUntil > now ||
+      this.hasPendingRaidGroundDrops()
+    ) {
       return;
     }
 
@@ -7447,6 +7467,14 @@ export class BrowserQuestEngine {
       if (mob.isStageBoss && !this.storyNpcTalked) {
         mob.targetId = null;
         mob.path = [];
+        if (mob.animState === 'walk') mob.animState = 'idle';
+        continue;
+      }
+      if (this.uiOverlayPaused || this.worldMapOverview || this.activeChoice || this.pendingArenaRequest) {
+        if (mob.targetId === this.player.id) {
+          mob.targetId = null;
+          mob.path = [];
+        }
         if (mob.animState === 'walk') mob.animState = 'idle';
         continue;
       }

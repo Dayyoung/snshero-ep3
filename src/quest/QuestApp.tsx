@@ -35,7 +35,6 @@ import { FloatingJoystick } from './components/FloatingJoystick';
 import { LiveChatPanel } from './components/LiveChatPanel';
 import { overlaySecondary, overlaySelected } from './components/QuestOverlayPanel';
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
-import { QuestStartScreen } from './components/QuestStartScreen';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
 import { RedModalCloseButton } from './components/RedModalCloseButton';
@@ -97,18 +96,29 @@ import {
 } from './components/QuestUltimateFxOverlay';
 import {
   BossBottomDialogueBox,
-  EpisodeStoryIntroCard,
   StoryNarrationBar,
 } from './components/StoryCinematicOverlay';
-import {
-  CampaignMapModal,
-  ChoicePopupModal,
-  LicenseModal,
-  NpcDialogueOverlay,
-  QuestSettingsModal,
-  RelicsModal,
-  StageClearModal,
-} from './components/QuestModals';
+const CampaignMapModal = lazy(() =>
+  import('./components/QuestModals').then((m) => ({ default: m.CampaignMapModal })),
+);
+const ChoicePopupModal = lazy(() =>
+  import('./components/QuestModals').then((m) => ({ default: m.ChoicePopupModal })),
+);
+const LicenseModal = lazy(() =>
+  import('./components/QuestModals').then((m) => ({ default: m.LicenseModal })),
+);
+const NpcDialogueOverlay = lazy(() =>
+  import('./components/QuestModals').then((m) => ({ default: m.NpcDialogueOverlay })),
+);
+const QuestSettingsModal = lazy(() =>
+  import('./components/QuestModals').then((m) => ({ default: m.QuestSettingsModal })),
+);
+const RelicsModal = lazy(() =>
+  import('./components/QuestModals').then((m) => ({ default: m.RelicsModal })),
+);
+const StageClearModal = lazy(() =>
+  import('./components/QuestModals').then((m) => ({ default: m.StageClearModal })),
+);
 import { QuestSpriteIcon } from './components/QuestSpriteIcon';
 import { WhirlwindTransitionOverlay } from './components/WhirlwindTransitionOverlay';
 import type { LibraryLibrarianDef, TavernNpcDef } from './elwinHubData';
@@ -937,6 +947,7 @@ export const QuestApp: React.FC = () => {
   const uiOverlayPaused = Boolean(
     hud?.started &&
       (Boolean(hud?.pendingFacilityModal) ||
+        Boolean(hud?.worldMapOverview) ||
         Boolean(tavernNpcConfirm) ||
         Boolean(libraryNpcModal) ||
         Boolean(hud?.activeChoice) ||
@@ -1200,7 +1211,7 @@ export const QuestApp: React.FC = () => {
                         : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
                     }
                     alt=""
-                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? '' : 'opacity-75 grayscale'}`}
+                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? '' : 'opacity-90 brightness-125 contrast-110 grayscale-[45%]'}`}
                   />
                   {!hud.elwinHubUnlocked && (
                     <Lock className="h-3 w-3 shrink-0 text-amber-300/90" aria-hidden="true" />
@@ -1628,27 +1639,54 @@ export const QuestApp: React.FC = () => {
             />
           )}
 
-          {/* Subtle bottom cinema narration subtitle while no dialogue overlay is active */}
-          {hud.worldMode === 'field' && !hud.activeChoice && !hud.bossCutin && !hud.stageClearBanner && (
-            <StoryNarrationBar lang={lang} episode={hud.currentStage} />
-          )}
+          {/* Subtle bottom cinema narration subtitle while no dialogue, modal, world map, or bottom alert banner is active */}
+          {hud.worldMode === 'field' &&
+            !hud.worldMapOverview &&
+            !activeModal &&
+            !hud.pendingFacilityModal &&
+            !menuOpen &&
+            !tutorialMode &&
+            !hud.activeChoice &&
+            !hud.bossCutin &&
+            !hud.stageClearBanner &&
+            !hud.isDead &&
+            hud.activeVehicle === 'none' &&
+            !(
+              hud.worldRaid &&
+              hud.worldRaid.status === 'active' &&
+              !(hud.worldRaid.playerNearBoss || hud.currentRegionId === hud.worldRaid.regionId)
+            ) && <StoryNarrationBar lang={lang} episode={hud.currentStage} />}
 
           {/* Unified Bottom Boss Dialogue Box (Intro / Phase 70%·35% / Defeat) */}
-          {hud.worldMode === 'field' && hud.bossCutin && !hud.activeChoice && (
-            <BossBottomDialogueBox lang={lang} bossCutin={hud.bossCutin} />
-          )}
+          {hud.worldMode === 'field' &&
+            hud.bossCutin &&
+            !hud.worldMapOverview &&
+            !activeModal &&
+            !hud.pendingFacilityModal &&
+            !menuOpen &&
+            !tutorialMode &&
+            !hud.activeChoice && (
+              <BossBottomDialogueBox lang={lang} bossCutin={hud.bossCutin} />
+            )}
 
-          {/* Toggleable Live WebSocket Chat Panel (auto-hidden when any bottom dialogue is open) */}
-          <LiveChatPanel
-            lang={lang}
-            open={chatOpen}
-            dialogueActive={Boolean(hud.activeChoice || hud.bossCutin || hud.stageClearBanner)}
-            messages={hud.chatMessages || []}
-            onToggleOpen={() => setChatOpen((prev) => !prev)}
-            onSendMessage={(txt) => {
-              engineRef.current?.sendLiveChat(txt);
-            }}
-          />
+          {/* Toggleable Live WebSocket Chat Panel (hidden when modals, world map, menu, tutorial, or bottom dialogue is open) */}
+          {!hud.worldMapOverview &&
+            !activeModal &&
+            !hud.pendingFacilityModal &&
+            !menuOpen &&
+            !tutorialMode &&
+            !hud.isDead && (
+              <LiveChatPanel
+                lang={lang}
+                open={chatOpen}
+                dialogueActive={Boolean(hud.activeChoice || hud.bossCutin || hud.stageClearBanner)}
+                messages={hud.chatMessages || []}
+                onToggleOpen={() => setChatOpen((prev) => !prev)}
+                onSendMessage={(txt) => {
+                  engineRef.current?.sendLiveChat(txt);
+                }}
+              />
+            )}
 
           {/* Bottom World Raid Boss Alert Banner (10-min cycle — click to teleport straight to raid field!) */}
           {hud.worldRaid &&
@@ -1800,7 +1838,12 @@ export const QuestApp: React.FC = () => {
             )}
 
           {/* Combat meters, skills, and consumables. */}
-          {!hud.worldMapOverview && !hud.activeChoice && !activeArenaReq && (
+          {!hud.worldMapOverview &&
+            !hud.activeChoice &&
+            !activeArenaReq &&
+            !activeModal &&
+            !hud.pendingFacilityModal &&
+            !hud.isDead && (
             <QuestBottomHud
               lang={lang}
               hp={hud.hp}

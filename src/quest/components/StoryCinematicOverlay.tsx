@@ -270,11 +270,11 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = ({ lang, epis
   return (
     <div
       data-testid="quest-story-narration"
-      className="pointer-events-none fixed inset-x-0 bottom-8 z-15 flex justify-center px-3 sm:bottom-9"
+      className="pointer-events-none fixed inset-x-0 bottom-[134px] z-15 flex justify-center px-3 sm:bottom-[102px]"
     >
-      <div className="flex max-w-xl items-center gap-1.5 rounded-full border border-amber-500/35 bg-[#12101a]/80 px-3 py-1 text-[11px] font-semibold text-amber-100/95 shadow-lg backdrop-blur-xs">
+      <div className="flex max-w-[calc(100vw-116px)] items-center gap-1.5 rounded-sm border border-amber-500/35 bg-[#12101a]/85 px-2.5 py-1 text-[11px] font-semibold text-amber-100/95 shadow-lg backdrop-blur-xs sm:max-w-lg sm:px-3">
         <Sparkles className="h-3 w-3 shrink-0 text-amber-400" />
-        <span className="truncate sm:whitespace-normal sm:text-center">{currentLine}</span>
+        <span className="line-clamp-2 text-center leading-snug">{currentLine}</span>
       </div>
     </div>
   );

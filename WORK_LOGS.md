@@ -2,6 +2,26 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-13 05:05 KST] [`/game.html` 매시간 자동 점검 — 모달·전체지도 HUD/자막/채팅 레이어 겹침 해소, 튜토리얼·모달 종료 직후 기습 어그로 유예 및 대형 모달 코드 분할]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **디자인/UX**: (1) `activeModal`(설정·보급소·성물도감·인벤토리·접속자) 및 `worldMapOverview`(전체 지도) 활성 시에도 하단 액션바(`QuestBottomHud`), 스토리 자막(`StoryNarrationBar`), 보스 대사창(`BossBottomDialogueBox`), 실시간 채팅 버튼(`LiveChatPanel`)이 그대로 남아 모바일 설정 모달 하단 `인포메이션`·`Information & License` 항목과 겹침(`overlapsCount: 2`) 및 전체 지도 하단 자막/채팅 버튼 노출 유발. (2) `StoryNarrationBar`(`bottom-8`)가 `QuestBottomHud` 뒤로 파묻혀 모바일 HP/MP 오브 뒤로 글자가 삐져나오며 `truncate`로 문장이 중간 절단됨. (3) 모바일 잠금 상태 기지마을 포털 버튼(`quest-portal-btn`)의 아이콘이 어두운 배경 위 `opacity-75 grayscale`로 저대비 시인성 저하. (4) `uiOverlayPaused` 중에도 `runAutoCombatProximity`와 `updateMobs`가 백그라운드 어그로를 허용해 튜토리얼/모달 닫기 직후 보스(아르투스)에게 즉시 아레나로 납치되는 현상 확인.
+  - **성능**: 초기 엔트리 번들 `game-*.js`(`518.29 kB`)에 미사용 `QuestStartScreen`·`EpisodeStoryIntroCard` 및 2,176줄 규모 `QuestModals.tsx` 7종 모달이 정적 번들링됨 (`DCL 47~74ms`, `Load 714~886ms`, `LCP 88~292ms`, `80 reqs / 6,823~6,848 KB`, `120 FPS`).
+- **수정 및 구현 내용**:
+  1. **모달·전체 지도·튜토리얼 레이어 격리 및 스토리 자막·포털 대비 개선 (`src/quest/QuestApp.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`)**:
+     - `activeModal`, `pendingFacilityModal`, `worldMapOverview`, `menuOpen` 활성 시 `StoryNarrationBar`, `BossBottomDialogueBox`, `LiveChatPanel`, `QuestBottomHud`(단 `tutorialMode === 'field'` 스포트라이트 시 유지)가 모달/지도 위로 비치거나 겹치지 않도록 조건부 가드 적용.
+     - `StoryNarrationBar`를 `bottom-[134px] sm:bottom-[102px]`(월드 레이드 배너/탈것 바 비활성 시에만 노출), `max-w-[calc(100vw-116px)] sm:max-w-lg`, `rounded-sm`, `line-clamp-2`로 교정해 `QuestBottomHud`·좌우 버튼과의 겹침 및 문장 절단 제거.
+     - `quest-portal-btn` 잠금 상태 아이콘에 `opacity-90 brightness-125 contrast-110 grayscale-[45%]`를 적용해 모바일 시인성 개선.
+  2. **튜토리얼/모달 열람 중 및 종료 직후 기습 어그로 유예 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - `uiOverlayPaused`에 `hud?.worldMapOverview`를 포함하고, `runAutoCombatProximity` 및 `updateMobs`가 `uiOverlayPaused || worldMapOverview` 중 어그로 획득/대화 예약을 하지 않도록 가드.
+     - `setUiOverlayPaused(true → false)` 전환 시 `fieldEncounterCooldownUntil`을 `2.5s` 유예하고 추적 중인 몹 어그로를 해제(단 `setAutoPlay(true)` 명시 전환 시 즉시 `0`으로 해제)해 조작 여유 확보.
+  3. **대형 모달 7종 코드 분할 및 미사용 정적 임포트 제거 (`src/quest/QuestApp.tsx`)**:
+     - 미사용 `QuestStartScreen`, `EpisodeStoryIntroCard` 임포트 제거 및 `QuestModals.tsx` 7개 컴포넌트(`CampaignMapModal`, `ChoicePopupModal`, `LicenseModal`, `NpcDialogueOverlay`, `QuestSettingsModal`, `RelicsModal`, `StageClearModal`)를 `React.lazy`로 분리.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `game-B9TT8RCs-v2.js` `518.29 kB → 467.28 kB` `-51.01 kB`, `QuestModals-DPnlVtlc-v2.js` `54.24 kB` 청크 분리, 에러 0건).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) × 10개 화면(`openworld_clean`, `menu_drawer`, `inventory`, `arena_tutorial`, `arena`, `supply_shop`, `relics`, `settings`, `world_map`, `online_players`) 전수 재검증:
+    - 전 화면 `overflowX: false`, `smallTargets: 0`, `clippedEls: 0`, `overlaps: 0`(모바일 설정 `2건 → 0건`), 영문 모드 미번역 한글 `0건`, `pageerror`/`http_errors(4xx/5xx)` `0건`, 오픈월드 실측 `120 FPS` (`droppedFrames: 0`, `maxFrameMs: 10.1~10.4ms`), `desktop_ko` 초기 전송량 `6,823KB → 6,811KB`.
+  - 이번 작업에서 직접 수정한 4개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-12 23:03 KST] [`/game.html` 매시간 자동 점검 — 햄버거 메뉴 레이아웃 시프트·튜토리얼 z-index·중복 말풍선 해소 및 지역 필터 뷰포트 컬링·무손실 WebP 경량화]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**: `tilesheet.png`(`3,295 KB`) 및 `vendor/pixelfx/*.png`(`celia_gust.png` `923 KB` 등 `1,504 KB`) 전송 부담으로 초기 전송량 `23,363~23,391 KB`, 데스크톱 한국어 `LCP 264ms`, `DCL 122ms`, `Load 1,477ms`, Long Task 4회(최대 `649ms`). CDP CPU 프로파일링에서 EP 1 설원 플레이 중 `drawRegionGroundFilters`가 화면 밖 `black_marsh` 영역 및 `blackLavaSet`까지 매 프레임 순회해 `drawBlackLavaCell`에 `83ms` 소비 확인.
