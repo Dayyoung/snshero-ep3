@@ -1,7 +1,13 @@
 import React, { useEffect, useId, useState } from 'react';
-import { Navigation, Swords, Users, X } from 'lucide-react';
+import { Navigation, Swords, Users } from 'lucide-react';
 import type { IncomingPkChallenge, OnlinePeerSummary, QuestLang } from '../types';
-import { QuestOverlayClose, QuestOverlayPanel, overlaySection } from './QuestOverlayPanel';
+import {
+  QuestOverlayClose,
+  QuestOverlayPanel,
+  overlayPrimary,
+  overlaySecondary,
+  overlaySection,
+} from './QuestOverlayPanel';
 
 export interface OnlinePlayersModalProps {
   lang: QuestLang;
@@ -25,7 +31,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
   return (
     <div
       data-testid="quest-online-list-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -127,6 +133,7 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
   onDecline,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [remainingMs, setRemainingMs] = useState(() =>
     Math.max(0, challenge.expiresAt - Date.now()),
   );
@@ -144,38 +151,38 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
   return (
     <div
       data-testid="quest-pk-challenge-modal"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 font-mono"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
     >
-      <div className="bq-parchment-sheet relative w-full max-w-sm rounded-sm p-5 text-center text-[#231f1a]">
-        <button
-          type="button"
-          data-testid="quest-pk-challenge-close"
+      <QuestOverlayPanel
+        labelledBy={titleId}
+        onDismiss={onDecline}
+        className="max-w-sm p-5 text-center"
+      >
+        <QuestOverlayClose
+          testId="quest-pk-challenge-close"
           onClick={onDecline}
-          aria-label={isKo ? '닫기' : 'Close'}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
-        <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-900/15 text-red-700 ring-2 ring-red-600/50">
-          <Swords className="h-6 w-6 animate-pulse" />
+          label={isKo ? '닫기' : 'Close'}
+        />
+        <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center border border-[#d7a9a6] bg-[#f8ebe7] text-[#a12f35]">
+          <Swords className="h-6 w-6" aria-hidden="true" />
         </div>
-        <div className="text-[11px] font-black tracking-widest text-red-700 uppercase">
+        <div className="text-[11px] font-bold tracking-widest text-[#a12f35] uppercase">
           {isKo ? '결투 선전포고' : 'PK DECLARATION'}
         </div>
-        <h2 className="bq-text-gold mt-1 text-lg font-extrabold">
+        <h2 id={titleId} className="mt-1 text-lg font-extrabold text-[#241c17]">
           {isKo
             ? `${challenge.challengerName}님의 PK 도전!`
             : `Challenge from ${challenge.challengerName}!`}
         </h2>
-        <p className="mt-1.5 text-xs font-bold text-[#3f382d]">
+        <p className="mt-1.5 text-xs leading-relaxed text-[#574b42]">
           {isKo
             ? `수락 시 즉시 두 캐릭터가 대결합니다. (${(remainingMs / 1000).toFixed(1)}초 후 자동 거절)`
             : `Accept to start real-time PK combat. Auto-declines in ${(remainingMs / 1000).toFixed(1)}s.`}
         </p>
 
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#3f382d]/25">
+        <div className="mt-3 h-2 w-full overflow-hidden border border-[#ded3c7] bg-[#f5eee3]">
           <div
-            className="h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all duration-75"
+            className="h-full bg-[#a12f35] transition-all duration-75 motion-reduce:transition-none"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -185,21 +192,21 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
             type="button"
             data-testid="quest-pk-accept-btn"
             onClick={onAccept}
-            className="bq-btn-red flex min-h-[48px] items-center justify-center gap-1.5 text-sm font-black uppercase"
+            className={`${overlayPrimary} flex min-h-[48px] items-center justify-center gap-1.5 text-sm uppercase`}
           >
-            <Swords className="h-4 w-4" />
+            <Swords className="h-4 w-4" aria-hidden="true" />
             <span>{isKo ? '수락' : 'Accept'}</span>
           </button>
           <button
             type="button"
             data-testid="quest-pk-decline-btn"
             onClick={onDecline}
-            className="bq-btn-stone flex min-h-[48px] items-center justify-center text-sm font-black text-[#f3efe2] uppercase"
+            className={`${overlaySecondary} flex min-h-[48px] items-center justify-center text-sm uppercase`}
           >
             <span>{isKo ? '거절' : 'Decline'}</span>
           </button>
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };

@@ -1,7 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Disc3, Music2, Pause, Play, ShieldCheck, Volume2, X } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Disc3, Music2, Pause, Play, ShieldCheck, Volume2 } from 'lucide-react';
 import { type OstTrackMeta, SNSHERO_OST_ALBUM } from '../ostCatalog';
 import type { QuestLang } from '../types';
+import {
+  QuestOverlayClose,
+  QuestOverlayPanel,
+  overlayPrimary,
+  overlaySecondary,
+  overlaySection,
+} from './QuestOverlayPanel';
 
 interface OstAlbumModalProps {
   lang: QuestLang;
@@ -21,6 +28,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
   onPreviewActiveChange,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -90,31 +98,35 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
   return (
     <div
       data-testid="ost-album-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 font-mono text-[#fdfcfc]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bq-parchment-sheet relative flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-sm text-[#231f1a]">
-        <button
-          type="button"
-          data-testid="ost-close-btn"
+      <QuestOverlayPanel
+        labelledBy={titleId}
+        onDismiss={onClose}
+        className="flex max-h-[90dvh] max-w-2xl flex-col"
+      >
+        <QuestOverlayClose
+          testId="ost-close-btn"
           onClick={onClose}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
+          label={isKo ? '닫기' : 'Close'}
+        />
         {/* Header */}
-        <div className="flex items-center justify-between border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
-          <div className="flex items-center gap-2.5">
-            <Disc3 className={`h-6 w-6 text-[#8c6b22] ${playingId ? 'animate-spin' : ''}`} />
-            <div>
-              <h2 className="bq-text-gold text-base font-extrabold">
+        <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-3 pr-14 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Disc3
+              className={`h-6 w-6 shrink-0 text-[#704c24] ${playingId ? 'animate-spin motion-reduce:animate-none' : ''}`}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <h2 id={titleId} className="truncate text-base font-extrabold text-[#241c17]">
                 {isKo
                   ? 'SNSHero 공식 오리지널 사운드트랙 (10 Tracks)'
                   : 'SNSHero Official Original Soundtrack (10 Tracks)'}
               </h2>
-              <p className="text-[11px] font-bold text-[#524b3e]">
+              <p className="text-[11px] text-[#574b42]">
                 {isKo
                   ? '가사 없는 게임 BGM + 메인/엔딩 MR · 로컬 앨범'
                   : 'Instrumental Game BGM + Main/Ending MRs'}
@@ -123,32 +135,33 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
           </div>
         </div>
 
-        {/* Review Notice + Active Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0d121d] px-4 py-2 text-[11px]">
-          <span className="inline-flex items-center gap-1.5 font-bold text-emerald-300">
-            <ShieldCheck className="h-4 w-4" />
+        {/* Review Notice + Volume Control */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ded3c7] bg-[#f5eee3] px-4 py-2 text-[11px] sm:px-5">
+          <span className="inline-flex items-center gap-1.5 font-bold text-[#286044]">
+            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {isKo
-                ? '전 곡 게임 내 BGM 전면 적용 완료 (유튜브 비공개/업로드 금지 준수)'
-                : 'Applied across all zones & bosses (Local review only, not on YouTube)'}
+                ? '전 곡 게임 내 BGM 전면 적용 완료 (로컬 감상 전용)'
+                : 'Applied across all zones & bosses (Local preview)'}
             </span>
           </span>
-          <label className="flex items-center gap-2 text-slate-300">
-            <Volume2 className="h-3.5 w-3.5 text-amber-300" />
+          <label className="flex min-h-[44px] items-center gap-2 text-[#574b42]">
+            <Volume2 className="h-4 w-4 text-[#704c24]" aria-hidden="true" />
             <input
               type="range"
+              aria-label={isKo ? '음량 조절' : 'Volume'}
               min={0}
               max={1}
               step={0.05}
               value={volume}
               onChange={(e) => setVolume(Number(e.target.value))}
-              className="w-20 accent-amber-400"
+              className="w-24 accent-[#a12f35]"
             />
           </label>
         </div>
 
         {/* Tracklist */}
-        <div className="bq-parchment-ink-body flex-1 overflow-y-auto p-3 sm:p-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
           <div className="flex flex-col gap-2">
             {SNSHERO_OST_ALBUM.map((t) => {
               const isPlaying = playingId === t.id;
@@ -156,37 +169,33 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                 <div
                   key={t.id}
                   data-testid={`ost-track-${t.trackNo}`}
-                  className={`flex items-center justify-between gap-3 border p-2.5 transition ${
+                  className={`flex items-center justify-between gap-3 border p-2.5 transition-colors ${
                     isPlaying
-                      ? 'border-amber-400 bg-[#1a1811]'
-                      : 'border-white/10 bg-[#111622] hover:border-white/25'
+                      ? 'border-[#a12f35] bg-[#f8ebe7]'
+                      : `${overlaySection} hover:bg-[#efe5d8]`
                   }`}
                 >
                   <button
                     type="button"
                     data-testid={`ost-play-${t.trackNo}`}
                     onClick={() => handleToggleTrack(t)}
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border ${
-                      isPlaying
-                        ? 'border-amber-300 bg-amber-600 text-white'
-                        : 'border-white/20 bg-[#090d16] text-amber-200 hover:bg-[#192132]'
-                    }`}
-                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                    className={`${isPlaying ? overlayPrimary : overlaySecondary} grid h-11 w-11 shrink-0 place-items-center px-0`}
+                    aria-label={isPlaying ? (isKo ? '일시정지' : 'Pause') : isKo ? '재생' : 'Play'}
                   >
-                    {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                    {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
                   </button>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-black text-amber-300">#{t.trackNo}</span>
-                      <span className="truncate text-xs font-black text-white">
+                      <span className="text-[10px] font-bold text-[#704c24] tabular-nums">#{t.trackNo}</span>
+                      <span className="truncate text-xs font-extrabold text-[#241c17]">
                         {isKo ? t.titleKo : t.titleEn}
                       </span>
                       <span
                         className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-bold ${
                           t.source === 'vocal_removed_mr'
-                            ? 'border-sky-400/50 bg-sky-950 text-sky-200'
-                            : 'border-violet-400/50 bg-violet-950 text-violet-200'
+                            ? 'border-[#365f4d] bg-[#eaf3ee] text-[#286044]'
+                            : 'border-[#cfc3b5] bg-[#faf7f0] text-[#704c24]'
                         }`}
                       >
                         {t.source === 'vocal_removed_mr'
@@ -196,8 +205,8 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                           : 'FLOW MUSIC (Inst.)'}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
-                      <span className="font-bold text-slate-300">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-[#574b42]">
+                      <span className="font-bold text-[#241c17]">
                         {isKo ? `${t.characterKo} (${t.roleKo})` : `${t.characterEn} (${t.roleEn})`}
                       </span>
                       <span>·</span>
@@ -205,7 +214,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                     </div>
                   </div>
 
-                  <div className="shrink-0 text-right text-[11px] font-bold tabular-nums text-slate-300">
+                  <div className="shrink-0 text-right text-[11px] font-bold text-[#574b42] tabular-nums">
                     {fmtSec(t.durationSec)}
                   </div>
                 </div>
@@ -215,10 +224,10 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
         </div>
 
         {/* Bottom Now Playing Footer */}
-        <div className="flex items-center justify-between border-t border-white/10 bg-[#111622] px-4 py-2 text-[11px] text-slate-300">
-          <div className="flex items-center gap-2 truncate">
-            <Music2 className="h-4 w-4 shrink-0 text-amber-300" />
-            <span className="truncate">
+        <div className="flex items-center justify-between gap-2 border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-2.5 text-[11px] text-[#574b42] sm:px-5">
+          <div className="flex min-w-0 items-center gap-2 truncate">
+            <Music2 className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />
+            <span className="truncate font-bold text-[#241c17]">
               {activeMeta
                 ? `${isKo ? activeMeta.titleKo : activeMeta.titleEn} (${fmtSec(currentTime)} / ${fmtSec(duration || activeMeta.durationSec)})`
                 : isKo
@@ -226,9 +235,9 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                   : 'Select any of the 10 tracks to preview'}
             </span>
           </div>
-          <span className="text-[10px] text-slate-400">docs/ost-album</span>
+          <span className="shrink-0 text-[10px] text-[#574b42]">OST · 10</span>
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };

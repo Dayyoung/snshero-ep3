@@ -1855,48 +1855,45 @@ interface LicenseModalProps {
 }
 
 export const LicenseModal: React.FC<LicenseModalProps> = ({ strings, onClose }) => {
+  const titleId = useId();
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       data-testid="quest-license-modal"
     >
-      <div
-        className="bq-scroll-modal max-h-[85dvh] w-full max-w-lg"
-        onClick={(e) => e.stopPropagation()}
+      <QuestOverlayPanel
+        labelledBy={titleId}
+        onDismiss={onClose}
+        className="flex max-h-[85dvh] max-w-lg flex-col"
       >
-        <div className="bq-scroll-cylinder" />
-        <div className="bq-scroll-body flex max-h-[85dvh] flex-col">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={strings.close}
-            className="bq-close-btn absolute -top-3.5 -right-2 z-10"
-          >
-            <X className="h-5 w-5 stroke-[3]" />
-          </button>
+        <QuestOverlayClose
+          testId="quest-license-close"
+          onClick={onClose}
+          label={strings.close}
+        />
 
-          <div className="overflow-y-auto p-5 text-center text-xs leading-relaxed text-[#231f1a] sm:p-6">
-            <h2 className="text-base font-extrabold tracking-tight text-[#231f1a] sm:text-lg">
-              {strings.licenseTitle}
-            </h2>
-            <p className="mt-3 font-medium">{strings.licenseIntro}</p>
+        <div className="overflow-y-auto overscroll-contain p-5 pt-6 text-center text-xs leading-relaxed text-[#241c17] sm:p-6">
+          <h2 id={titleId} className="pr-8 pl-8 text-base font-extrabold tracking-tight text-[#241c17] sm:text-lg">
+            {strings.licenseTitle}
+          </h2>
+          <p className="mt-3 text-[#574b42]">{strings.licenseIntro}</p>
 
-            <div className="bq-row mt-4 space-y-2 p-3 text-left">
-              <p className="font-bold text-[#7c2d12]">{strings.licenseCode}</p>
-              <p className="font-bold text-[#1d4ed8]">{strings.licenseContent}</p>
-            </div>
+          <div className={`${overlaySection} mt-4 space-y-2 p-3 text-left`}>
+            <p className="font-bold text-[#704c24]">{strings.licenseCode}</p>
+            <p className="font-bold text-[#286044]">{strings.licenseContent}</p>
+          </div>
 
-            <p className="mt-3 text-[11px] font-medium text-[#4a4337]">{strings.licensePortNote}</p>
+          <p className="mt-3 text-[11px] text-[#574b42]">{strings.licensePortNote}</p>
 
-            <div className="bq-row mt-3 p-3 text-left text-[11px]">
-              <div className="font-bold text-[#231f1a]">Controls</div>
-              <p className="mt-1 text-[#4a4337]">{strings.controlsHintDesktop}</p>
-            </div>
+          <div className={`${overlaySection} mt-3 p-3 text-left text-[11px]`}>
+            <div className="font-extrabold text-[#241c17]">Controls</div>
+            <p className="mt-1 text-[#574b42]">{strings.controlsHintDesktop}</p>
           </div>
         </div>
-        <div className="bq-scroll-cylinder" />
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };

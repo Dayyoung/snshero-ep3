@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, HelpCircle, Skull, Sparkles, X } from 'lucide-react';
+import { Bot, Clock, HelpCircle, Lock, Skull, Sparkles, X } from 'lucide-react';
 import {
   type ArenaHudState,
   type ArenaProgressSnapshot,
@@ -471,13 +471,18 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           <span
             data-testid="arena-auto-spin-ring"
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin"
+            className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin motion-reduce:animate-none"
             style={{ animationDuration: '2.2s' }}
           />
         )}
-        <Bot className="h-4 w-4" aria-hidden="true" />
-        <span className="text-[10px] leading-none">
-          {autoLocked ? 'AUTO 🔒' : autoPlay ? 'AUTO ✓' : 'AUTO'}
+        <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[9px] leading-none">
+          <span>AUTO</span>
+          {autoLocked ? (
+            <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+          ) : autoPlay ? (
+            <span>✓</span>
+          ) : null}
         </span>
       </button>
 

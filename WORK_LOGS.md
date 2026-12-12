@@ -5271,3 +5271,21 @@
     - **월드맵 성능**: 전 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) **`120 FPS`**(`avgMs 8.3ms`, `maxMs 9.1~10.4ms`, `drops32: 0`), **월드맵 개방 중 Long Task `0건`**(개선 전 106~120ms 연속 14건 → **0건**) 달성.
     - **아레나·필드·UI/UX**: 아레나 전 조합 `120 FPS`(`avgMs 8.3~8.4ms`, `drops32: 0`), 전 화면 `overflowX: 0`, `smallTargetCount: 0`(모든 버튼 `44px+`), `offscreenCount: 0`, 영문 모드 미번역 한글 `0건`, 콘솔·페이지 에러 및 네트워크 실패 `0건`, 스크린샷 육안 검수로 월드맵 라벨 비중복 및 아레나 좌우 대칭 확인.
   - 이번 작업에서 직접 수정한 5개 파일(`src/quest/engine.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 08:47 (KST) — 전체 화면 PC·모바일 UX/UI 겹침 해소 및 `docs/Design.md` 디자인 가이드 일괄 준수 정비
+- **점검 범위**: 공개 페이지(`/`, `/en/`, `/book`, `/webtoon`, `/community`, `/license`), `/game` 오픈월드 필드 HUD(탈것·낚시·월드 레이드·공성전·실시간 채팅·전체 지도·EP 0 AUTO 잠금·사망), 엘윈 기지마을 시설 모달 6종(`bank`, `armory`, `altar`, `shop`, `infinite_tower`, `ranking_tower`), 우편함(`ElwinMailboxModal`), OST 앨범(`OstAlbumModal`), 오락실 런처·캐릭터 AI 오델로(`CharacterOthelloModal`), 음악연주장·도서관·선술집 인라인 모달, 실시간 접속자·PK 도전(`OnlinePlayersModal`), 라이선스(`LicenseModal`), 타워 아레나 및 스탠드얼론 시설 5종.
+- **주요 수정 내역**:
+  1. **필드 하단 플로팅 HUD 겹침 제거 및 밝은 여행 일지 바 통일 (`src/quest/QuestApp.tsx`, `src/quest/components/BoatFishingModal.tsx`)**:
+     - 선박 탑승 시 `quest-boat-fish-btn`·`BoatFishingModal`(`bottom-[198px] sm:bottom-[164px]`)을 `quest-vehicle-bar`(`bottom-[136px] sm:bottom-[102px]`) 위로 재배치하고, 사망·전체 지도·모달 개방 시 낚시 버튼/모달이 잔존하지 않도록 가드 추가.
+     - `quest-world-raid-banner`가 `quest-vehicle-bar`·`quest-boat-fish-btn`·모바일 우측 하단 채팅 버튼(`quest-chat-toggle-btn`, `bottom-36`)과 충돌하지 않도록 동적 스태킹(`bottom-[258px]`/`bottom-[198px]`/`bottom-[194px]`) 적용 및 합류 CTA `44px+` 확보.
+     - 어두운 다크 바(`quest-pk-hud-bar`, `quest-world-raid-hp-bar`, `quest-glider-flight-bar`, `quest-world-raid-banner`, `quest-world-map-overview-bar`, `quest-vehicle-bar`)를 `docs/Design.md` 밝은 종이 토큰(`#faf7f0`/`#f5eee3`/`#241c17`/`#cfc3b5`/`#a12f35`/`#365f4d`/`#704c24`)으로 통일하고, PK 기권(`quest-pk-forfeit-btn`)·공성전 배너(`quest-siege-banner-btn`) 최소 터치 높이 `44px` 이상 보장.
+  2. **EP 0 AUTO 잠금 버튼 줄바꿈 해소 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+     - `48×48px` 원형 `AUTO` 버튼 내부 `'AUTO 🔒'` 2줄 깨짐을 `whitespace-nowrap` 단일 행 + `lucide-react` `<Lock className="h-2.5 w-2.5" />` 아이콘으로 교체.
+  3. **전 모달 `QuestOverlayPanel`·`QuestOverlayClose`·`docs/Design.md` 밝은 여행 일지 디자인 통일 (`ElwinFacilityModals.tsx`, `OstAlbumModal.tsx`, `ElwinMailboxModal.tsx`, `OnlinePlayersModal.tsx`, `QuestModals.tsx`, `CharacterOthelloModal.tsx`, `QuestApp.tsx`)**:
+     - `360px` 모바일에서 잘리던 돌출 닫기 버튼(`-top-3.5 -right-3.5`)을 모두 모달 내부 `right-2 top-2` `44×44px` `QuestOverlayClose` + `Escape` 닫기·포커스 트랩(`aria-modal="true"`)으로 일괄 교체.
+     - 엘윈 시설 6종·우편함·OST 앨범의 다크 슬랩(`#0d121d`, `#111622`, `#221d18` 등), 금지된 `rounded-xl`/`rounded-2xl`, 다중 그라데이션을 제거하고 밝은 Paper/Inset/Ink/Hairline/Crimson/Sage/Gold Ink 토큰 및 `44px+` 터치 타깃(`진열 새로고침`, 장비 판매, 랭킹 에피소드 선택, 우편 `모두 수령`, 오델로 난이도·캐릭터 돌 선택) 적용.
+     - `CharacterOthelloModal` 모바일 세로 압축으로 8×8 칸·캐릭터 돌이 타원형으로 찌그러지던 현상을 스크롤 영역 내부 `shrink-0 aspect-square grid-rows-8`로 고정해 정사각형(`340×340`, 칸 `39.5×39.5`) 비율 유지.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `22.28s`, 에러 0건).
+  - Playwright 3개 뷰포트(`1280×800`, `390×844`, `360×740`) × 한국어/영문 전 화면 자동 검증 통과(실패 0건, HTTP 200, `pageerror` 0건, 가로 스크롤 0건, 필드 동시 HUD 겹침 0건, 44px 미만 버튼 0건, 다크 슬랩·돌출 닫기 0건) 및 스크린샷 육안 검수 완료.
+  - 수정한 10개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).

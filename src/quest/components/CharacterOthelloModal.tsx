@@ -1,6 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { RotateCcw, Sparkles, Trophy, X } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import { RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import type { QuestLang } from '../types';
+import {
+  QuestOverlayClose,
+  QuestOverlayPanel,
+  overlaySecondary,
+  overlaySection,
+  overlaySelected,
+} from './QuestOverlayPanel';
 
 type Disc = 0 | 1 | 2; // 0 = empty, 1 = Player (Hero), 2 = AI (Lucian)
 type Difficulty = 'easy' | 'normal' | 'hard';
@@ -136,6 +143,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
   onClose,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [board, setBoard] = useState<Disc[][]>(createInitialBoard);
   const [turn, setTurn] = useState<Disc>(1);
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
@@ -246,39 +254,44 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[75] flex items-center justify-center bg-black/70 p-2 sm:p-4 font-mono"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-[#241c17]/55 p-2.5 font-mono sm:p-4"
       data-testid="character-othello-modal"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="bq-parchment-sheet relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-sm p-3.5 sm:p-4 text-[#231f1a]">
-        <button
-          type="button"
+      <QuestOverlayPanel
+        labelledBy={titleId}
+        onDismiss={onClose}
+        className="flex max-h-[92dvh] max-w-lg flex-col p-3.5 sm:p-4"
+      >
+        <QuestOverlayClose
+          testId="othello-close-btn"
           onClick={onClose}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
-          aria-label="Close Othello"
-          data-testid="othello-close-btn"
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
+          label={isKo ? '오델로 닫기' : 'Close Othello'}
+        />
 
         {/* Header */}
-        <div className="border-b-2 border-[#b5ad94] pb-2.5 pr-8">
-          <h2 className="bq-text-gold text-base font-extrabold sm:text-lg flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-amber-700" />
+        <div className="shrink-0 border-b border-[#ded3c7] pb-2.5 pr-12">
+          <h2 id={titleId} className="flex items-center gap-1.5 text-base font-extrabold text-[#241c17] sm:text-lg">
+            <Sparkles className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
             {isKo ? '캐릭터 AI 오델로 (Othello)' : 'Character AI Othello'}
           </h2>
-          <p className="mt-0.5 text-[11px] font-bold text-[#524b3e]">{statusMsg}</p>
+          <p className="mt-0.5 text-[11px] text-[#574b42]">{statusMsg}</p>
         </div>
 
+        {/* Scrollable Body keeps 8x8 board strictly square on compact mobile heights */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2.5">
         {/* Hero Piece Picker + Difficulty + Scoreboard */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="bq-row flex items-center gap-2 px-2.5 py-1.5">
-            <img src={hero.img} alt={hero.nameEn} className="h-7 w-7 rounded-full border-2 border-blue-700 object-cover" />
-            <span className="text-xs font-black text-blue-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className={`${overlaySection} flex items-center gap-2 px-2.5 py-1.5`}>
+            <img src={hero.img} alt={hero.nameEn} className="h-7 w-7 rounded-full border border-[#365f4d] object-cover" />
+            <span className="text-xs font-bold text-[#286044] tabular-nums">
               {isKo ? hero.nameKo : hero.nameEn}: {counts.player}
             </span>
-            <span className="text-xs font-black text-[#6b6252]">vs</span>
-            <img src={AI_PIECE_IMG} alt="Lucian" className="h-7 w-7 rounded-full border-2 border-red-700 object-cover" />
-            <span className="text-xs font-black text-red-800">
+            <span className="text-xs font-bold text-[#574b42]">vs</span>
+            <img src={AI_PIECE_IMG} alt="Lucian" className="h-7 w-7 rounded-full border border-[#a12f35] object-cover" />
+            <span className="text-xs font-bold text-[#852229] tabular-nums">
               AI: {counts.ai}
             </span>
           </div>
@@ -288,12 +301,9 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
               <button
                 key={d}
                 type="button"
+                aria-pressed={difficulty === d}
                 onClick={() => setDifficulty(d)}
-                className={`min-h-[36px] rounded-sm border px-2 py-1 text-[10px] font-black transition ${
-                  difficulty === d
-                    ? 'border-[#231e19] bg-[#231e19] text-[#f5d042]'
-                    : 'border-[#b5ad94] bg-[#cec7b0] text-[#3a332a]'
-                }`}
+                className={`${difficulty === d ? overlaySelected : overlaySecondary} px-2.5 text-[11px]`}
               >
                 {d === 'easy' ? (isKo ? '초급' : 'Easy') : d === 'normal' ? (isKo ? '중급' : 'Mid') : (isKo ? '고급' : 'Hard')}
               </button>
@@ -303,19 +313,16 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
 
         {/* Hero Disc Selector */}
         <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1">
-          <span className="text-[10px] font-black text-[#524b3e] shrink-0">
+          <span className="shrink-0 text-[11px] font-bold text-[#574b42]">
             {isKo ? '내 캐릭터 돌:' : 'My Piece:'}
           </span>
           {HERO_PIECES.map((h, idx) => (
             <button
               key={h.id}
               type="button"
+              aria-pressed={heroIdx === idx}
               onClick={() => setHeroIdx(idx)}
-              className={`flex min-h-[36px] shrink-0 items-center gap-1 rounded-sm border px-2 py-1 text-[10px] font-black ${
-                heroIdx === idx
-                  ? 'bq-row-active text-[#231f1a]'
-                  : 'border-[#b5ad94] bg-[#cec7b0] text-[#524b3e]'
-              }`}
+              className={`${heroIdx === idx ? overlaySelected : overlaySecondary} flex shrink-0 items-center gap-1.5 px-2.5 text-[11px]`}
             >
               <img src={h.img} alt={h.nameEn} className="h-5 w-5 rounded-full object-cover" />
               {isKo ? h.nameKo : h.nameEn}
@@ -325,7 +332,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
 
         {/* 8x8 Othello Board */}
         <div
-          className="mx-auto mt-2 grid w-full max-w-[380px] aspect-square grid-cols-8 gap-0.5 rounded-sm border-2 border-[#231e19] bg-[#1b4332] p-1"
+          className="mx-auto mt-2 grid w-full max-w-[344px] shrink-0 aspect-square grid-cols-8 grid-rows-8 gap-0.5 rounded-sm border border-[#241c17] bg-[#1b4332] p-1"
           data-testid="othello-board"
         >
           {board.map((row, r) =>
@@ -339,7 +346,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
                   type="button"
                   onClick={() => handleCellClick(r, c)}
                   data-testid={`othello-cell-${r}-${c}`}
-                  className={`relative flex items-center justify-center rounded-[2px] border border-[#143326] transition ${
+                  className={`relative flex aspect-square items-center justify-center rounded-[2px] border border-[#143326] transition ${
                     isValid ? 'bg-[#2d6a4f] hover:bg-[#40916c] cursor-pointer' : 'bg-[#24553f]'
                   }`}
                 >
@@ -347,7 +354,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
                     <img
                       src={hero.img}
                       alt="Player"
-                      className={`h-[86%] w-[86%] rounded-full border-2 object-cover shadow-md transition-transform duration-300 ${
+                      className={`h-[86%] w-[86%] aspect-square rounded-full border-2 object-cover transition-transform duration-300 motion-reduce:transition-none ${
                         isFresh ? 'scale-110' : 'scale-100'
                       }`}
                       style={{ borderColor: hero.ring }}
@@ -357,7 +364,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
                     <img
                       src={AI_PIECE_IMG}
                       alt="AI"
-                      className={`h-[86%] w-[86%] rounded-full border-2 border-red-600 object-cover shadow-md transition-transform duration-300 ${
+                      className={`h-[86%] w-[86%] aspect-square rounded-full border-2 border-[#a12f35] object-cover transition-transform duration-300 motion-reduce:transition-none ${
                         isFresh ? 'scale-110' : 'scale-100'
                       }`}
                     />
@@ -370,26 +377,27 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
             }),
           )}
         </div>
+        </div>
 
         {/* Footer Actions */}
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-3 flex shrink-0 items-center justify-between gap-2">
           <button
             type="button"
             onClick={resetGame}
-            className="bq-btn-stone flex min-h-[44px] flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs font-black text-white"
+            className={`${overlaySecondary} flex flex-1 items-center justify-center gap-1.5`}
             data-testid="othello-reset-btn"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             {isKo ? '새 게임' : 'New Game'}
           </button>
           {gameOver && counts.player > counts.ai && (
-            <div className="bq-row-active flex min-h-[44px] items-center gap-1 px-3 py-2 text-xs font-black text-amber-900">
-              <Trophy className="h-4 w-4 text-amber-700" />
+            <div className="flex min-h-11 items-center gap-1 border border-[#365f4d] bg-[#eaf3ee] px-3 py-2 text-xs font-bold text-[#286044]">
+              <Trophy className="h-4 w-4 shrink-0" aria-hidden="true" />
               {isKo ? '승리 보상 지급됨' : 'Reward Claimed'}
             </div>
           )}
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };

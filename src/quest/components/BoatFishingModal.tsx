@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RedModalCloseButton } from './RedModalCloseButton';
+import { X } from 'lucide-react';
 import type { QuestLang } from '../types';
+import { overlayPrimary, overlaySecondary, overlaySurface } from './QuestOverlayPanel';
 
 export type FishingCatchQuality = 'perfect' | 'good' | 'miss';
 
@@ -237,37 +238,41 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
     <div
       data-testid="quest-boat-fishing-modal"
       data-tier={spec.tier}
-      className="pointer-events-auto fixed inset-x-0 bottom-[154px] z-50 flex justify-center px-3 sm:bottom-[166px]"
+      className="pointer-events-auto fixed inset-x-0 bottom-[198px] z-50 flex justify-center px-3 sm:bottom-[164px]"
     >
-      <div className="bq-parchment-sheet relative w-full max-w-md rounded-sm border-2 border-[#231e19] bg-[#ddd7c2] p-4 font-mono text-[#231e19] shadow-[6px_6px_0_#231e19]">
+      <div className={`${overlaySurface} relative w-full max-w-md p-4 font-mono`}>
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b-2 border-[#231e19]/25 pb-2.5">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">🎣</span>
-            <div>
+        <div className="flex items-center justify-between gap-2 border-b border-[#ded3c7] pb-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <span aria-hidden="true" className="text-lg">🎣</span>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-black tracking-tight text-[#231e19]">
+                <span className="text-sm font-extrabold tracking-tight text-[#241c17]">
                   {isKo ? '바다 낚시 타이밍 캐치' : 'Ocean Fishing Timing Catch'}
                 </span>
                 <span
                   data-testid="fishing-tier-badge"
-                  className="rounded-sm border border-[#231e19] bg-[#f5d27a] px-1.5 py-0.5 text-[10px] font-black text-[#231e19]"
+                  className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold text-[#704c24]"
                 >
                   {isKo ? spec.nameKo : spec.nameEn} · {isKo ? `보상 ${spec.rewardMultLabel}` : `Loot ${spec.rewardMultLabel}`}
                 </span>
               </div>
-              <div className="mt-0.5 text-[11px] font-bold text-[#5b5146]">
+              <div className="mt-0.5 text-[11px] text-[#574b42]">
                 {isKo
                   ? '연속 성공할수록 어려워지고 보상이 커집니다!'
                   : 'Consecutive catches raise difficulty & rewards up to ×10!'}
               </div>
             </div>
           </div>
-          <RedModalCloseButton
+          <button
+            type="button"
+            data-testid="fishing-modal-close-btn"
+            aria-label={isKo ? '낚시 닫기' : 'Close Fishing'}
             onClick={onClose}
-            testId="fishing-modal-close-btn"
-            ariaLabel={isKo ? '낚시 닫기' : 'Close Fishing'}
-          />
+            className={`${overlaySecondary} grid h-11 w-11 shrink-0 place-items-center px-0`}
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
         </div>
 
         {/* NBA Free-Throw Style Horizontal Timing Bar */}
@@ -275,30 +280,30 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
           <div
             data-testid="fishing-timing-track"
             onClick={phase === 'sliding' ? handleCatch : undefined}
-            className="relative h-12 w-full cursor-pointer overflow-hidden rounded-sm border-2 border-[#231e19] bg-[#231e19] select-none"
+            className="relative h-12 w-full cursor-pointer overflow-hidden rounded-sm border border-[#241c17] bg-[#241c17] select-none"
           >
             {/* Miss danger stripes */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#5c1618] via-[#2b2520] to-[#5c1618] opacity-90" />
+            <div className="absolute inset-0 bg-[#5c1c20]" />
 
-            {/* Good Catch Zone (Green) */}
+            {/* Good Catch Zone (Sage Green) */}
             <div
               data-testid="fishing-good-zone"
               data-width-pct={goodWidth.toFixed(1)}
               style={{ left: `${goodLeft}%`, width: `${goodWidth}%` }}
-              className="absolute inset-y-0 border-x border-[#14532d] bg-[#16a34a]"
+              className="absolute inset-y-0 border-x border-[#1f4d36] bg-[#365f4d]"
             />
 
             {/* Perfect Sweet Spot (Gold) */}
             <div
               data-testid="fishing-perfect-zone"
               style={{ left: `${perfLeft}%`, width: `${perfWidth}%` }}
-              className="absolute inset-y-0 border-x border-[#713f12] bg-[#facc15]"
+              className="absolute inset-y-0 border-x border-[#704c24] bg-[#d9a441]"
             />
 
             {/* Target Center Tick */}
             <div
               style={{ left: `${round.targetCenter}%` }}
-              className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-[#231e19]/80"
+              className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-[#241c17]/80"
             />
 
             {/* Sliding Needle Marker */}
@@ -306,14 +311,14 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
               data-testid="fishing-cursor-needle"
               data-pct={cursorPct.toFixed(1)}
               style={{ left: `${cursorPct}%` }}
-              className="pointer-events-none absolute inset-y-0 w-2 -translate-x-1/2 border border-[#231e19] bg-[#fdfcfc] shadow-[0_0_8px_rgba(255,255,255,0.95)]"
+              className="pointer-events-none absolute inset-y-0 w-2 -translate-x-1/2 border border-[#241c17] bg-[#faf7f0]"
             />
           </div>
 
-          <div className="mt-1.5 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-[#5b5146]">
+          <div className="mt-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#574b42]">
             <span>MISS</span>
-            <span className="text-[#15803d]">{isKo ? '■ 캐치 구간' : '■ CATCH'}</span>
-            <span className="text-[#a16207]">{isKo ? '■ 퍼펙트' : '■ PERFECT'}</span>
+            <span className="text-[#286044]">{isKo ? '■ 캐치 구간' : '■ CATCH'}</span>
+            <span className="text-[#704c24]">{isKo ? '■ 퍼펙트' : '■ PERFECT'}</span>
             <span>MISS</span>
           </div>
         </div>
@@ -323,12 +328,12 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
           <div
             data-testid="fishing-result-banner"
             data-quality={lastResult.quality}
-            className={`mt-3 rounded-sm border-2 border-[#231e19] px-3 py-2 text-center text-xs font-black ${
+            className={`mt-3 border px-3 py-2 text-center text-xs font-bold ${
               lastResult.quality === 'perfect'
-                ? 'bg-[#f5d27a] text-[#231e19]'
+                ? 'border-[#cfc3b5] bg-[#f5eee3] text-[#704c24]'
                 : lastResult.quality === 'good'
-                  ? 'bg-[#bbf7d0] text-[#14532d]'
-                  : 'bg-[#fecaca] text-[#7f1d1d]'
+                  ? 'border-[#365f4d] bg-[#eaf3ee] text-[#286044]'
+                  : 'border-[#d7a9a6] bg-[#f8ebe7] text-[#852229]'
             }`}
           >
             {lastResult.label}
@@ -342,9 +347,9 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
               type="button"
               data-testid="fishing-catch-btn"
               onClick={handleCatch}
-              className="flex min-h-[52px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#9f1d20] px-4 text-sm font-black text-[#fdfcfc] shadow-[3px_3px_0_#231e19] transition hover:bg-[#b4252a] active:translate-y-0.5 active:shadow-[1px_1px_0_#231e19]"
+              className={`${overlayPrimary} flex min-h-[50px] flex-1 cursor-pointer items-center justify-center gap-2 text-sm`}
             >
-              <span>🎣</span>
+              <span aria-hidden="true">🎣</span>
               <span>{isKo ? '지금 캐치! (SPACE)' : 'CATCH NOW! (SPACE)'}</span>
             </button>
           ) : (
@@ -353,9 +358,9 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
                 type="button"
                 data-testid="fishing-recast-btn"
                 onClick={handleCastAgain}
-                className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-sm border-2 border-[#231e19] bg-[#9f1d20] px-4 text-xs font-black text-[#fdfcfc] shadow-[3px_3px_0_#231e19] transition hover:bg-[#b4252a]"
+                className={`${overlayPrimary} flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-1.5 text-xs`}
               >
-                <span>🎣</span>
+                <span aria-hidden="true">🎣</span>
                 <span>
                   {isKo
                     ? `다음 단계 도전 (${nextSpec.tier}단계 · ${nextSpec.rewardMultLabel})`
@@ -365,7 +370,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex min-h-[48px] cursor-pointer items-center justify-center rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] px-4 text-xs font-black text-[#231e19] hover:bg-[#f1ecdf]"
+                className={`${overlaySecondary} flex min-h-[48px] cursor-pointer items-center justify-center px-4 text-xs`}
               >
                 {isKo ? '닫기' : 'Close'}
               </button>

@@ -33,11 +33,18 @@ import {
 } from './standaloneBridge';
 import { FloatingJoystick } from './components/FloatingJoystick';
 import { LiveChatPanel } from './components/LiveChatPanel';
-import { overlaySecondary, overlaySelected } from './components/QuestOverlayPanel';
+import {
+  QuestOverlayClose,
+  QuestOverlayPanel,
+  overlayPrimary,
+  overlaySecondary,
+  overlaySection,
+  overlaySelected,
+  overlaySurface,
+} from './components/QuestOverlayPanel';
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
-import { RedModalCloseButton } from './components/RedModalCloseButton';
 
 const ElwinFacilityModal = lazy(() =>
   import('./components/ElwinFacilityModals').then((m) => ({ default: m.ElwinFacilityModal })),
@@ -1435,24 +1442,24 @@ export const QuestApp: React.FC = () => {
             {hud.activePkDuel && (
               <div
                 data-testid="quest-pk-hud-bar"
-                className="bq-stone-hud pointer-events-auto mx-auto flex w-full max-w-md items-center gap-2 border border-red-500/70 px-2.5 py-1.5"
+                className={`${overlaySurface} pointer-events-auto mx-auto flex w-full max-w-md items-center gap-2 border-[#a12f35] px-2.5 py-1.5 font-mono`}
               >
-                <span className="inline-flex items-center gap-1 rounded bg-red-700 px-1.5 py-0.5 text-[10px] font-black text-white">
-                  <Swords className="h-3 w-3" />
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] font-bold text-[#faf7f0]">
+                  <Swords className="h-3 w-3" aria-hidden="true" />
                   PK
                 </span>
                 <span
                   data-testid="quest-pk-score"
-                  className="shrink-0 rounded bg-amber-400 px-1.5 py-0.5 text-[11px] font-black text-[#231f1a] tabular-nums"
+                  className="shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[11px] font-black text-[#704c24] tabular-nums"
                 >
                   {hud.activePkDuel.myScore} : {hud.activePkDuel.opponentScore}
                 </span>
-                <span className="max-w-[92px] truncate text-[11px] font-extrabold text-rose-300">
+                <span className="max-w-[92px] truncate text-[11px] font-bold text-[#852229]">
                   {hud.activePkDuel.opponentName}
                 </span>
-                <div className="bq-hp-track h-2.5 flex-1 overflow-hidden">
+                <div className="h-2.5 flex-1 overflow-hidden border border-[#cfc3b5] bg-[#f5eee3]">
                   <div
-                    className="bq-hp-fill h-full transition-all duration-150"
+                    className="h-full bg-[#a12f35] transition-all duration-150 motion-reduce:transition-none"
                     style={{
                       width: `${Math.max(
                         0,
@@ -1464,14 +1471,14 @@ export const QuestApp: React.FC = () => {
                     }}
                   />
                 </div>
-                <span className="bq-text-white shrink-0 text-[10px] font-extrabold tabular-nums">
+                <span className="shrink-0 text-[10px] font-bold text-[#241c17] tabular-nums">
                   {hud.activePkDuel.opponentHp}
                 </span>
                 <button
                   type="button"
                   data-testid="quest-pk-forfeit-btn"
                   onClick={() => engineRef.current?.forfeitPkDuel()}
-                  className="bq-btn-stone flex min-h-[28px] items-center px-2 text-[10px] font-bold text-stone-200"
+                  className={`${overlaySecondary} flex shrink-0 items-center justify-center px-2.5 text-[11px]`}
                 >
                   {lang === 'ko' ? '기권' : 'Forfeit'}
                 </button>
@@ -1480,7 +1487,7 @@ export const QuestApp: React.FC = () => {
 
             {/* World Siege Banner (Live 30-min Siege Event or Active Victory Buff) */}
             {hud.worldSiege && (hud.worldSiege.active || (hud.siegeBuffRemainingSec || 0) > 0) && (
-              <div className="pointer-events-auto mx-auto flex flex-wrap items-center justify-center gap-2">
+              <div className="pointer-events-auto mx-auto flex flex-wrap items-center justify-center gap-2 font-mono">
                 {hud.worldSiege.active && (
                   <button
                     type="button"
@@ -1492,11 +1499,11 @@ export const QuestApp: React.FC = () => {
                         episode: hud?.currentStage || 1,
                       });
                     }}
-                    className="bq-parchment-sheet flex min-h-[38px] cursor-pointer items-center gap-2 rounded-sm px-3 py-1 text-xs font-black text-[#231f1a] hover:brightness-95"
+                    className={`${overlaySurface} flex min-h-[44px] cursor-pointer items-center gap-2 rounded-sm border-[#a12f35] px-3 py-1.5 text-xs font-bold text-[#241c17] transition-colors hover:bg-[#f5eee3]`}
                   >
                     <span
-                      className={`h-3 w-3 rounded-full ${
-                        hud.worldSiege.owner === 'user' ? 'bg-blue-600' : 'bg-red-600'
+                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                        hud.worldSiege.owner === 'user' ? 'bg-[#365f4d]' : 'bg-[#a12f35]'
                       }`}
                     />
                     <span>
@@ -1509,7 +1516,7 @@ export const QuestApp: React.FC = () => {
                 {(hud.siegeBuffRemainingSec || 0) > 0 && (
                   <span
                     data-testid="quest-siege-buff-badge"
-                    className="bq-row-active px-2.5 py-1 text-[11px] font-black text-blue-900"
+                    className="border border-[#365f4d] bg-[#faf7f0] px-2.5 py-1.5 text-[11px] font-bold text-[#286044]"
                   >
                     {lang === 'ko'
                       ? `⚔️ 공성 승리 버프 ATK+25% (${formatSiegeCountdown(hud.siegeBuffRemainingSec || 0)})`
@@ -1523,30 +1530,30 @@ export const QuestApp: React.FC = () => {
             {hud.worldMode === 'field' && hud.worldRaid && hud.worldRaid.playerNearBoss && (
               <div
                 data-testid="quest-world-raid-hp-bar"
-                className="bq-stone-hud mx-auto flex w-full max-w-md flex-col gap-1 border border-amber-400/80 bg-[#1a0b0b]/95 px-2.5 py-1.5 shadow-xl"
+                className={`${overlaySurface} mx-auto flex w-full max-w-md flex-col gap-1 border-[#a12f35] px-2.5 py-1.5 font-mono`}
               >
-                <div className="flex items-center justify-between gap-2 text-[10px] font-black">
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="shrink-0 rounded-sm bg-rose-700 px-1.5 py-0.5 text-[10px] text-white">
+                    <span className="shrink-0 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] text-[#faf7f0]">
                       {strings.worldRaidBadge}
                     </span>
-                    <span className="truncate text-amber-200">
+                    <span className="truncate font-extrabold text-[#241c17]">
                       {lang === 'ko' ? hud.worldRaid.nameKo : hud.worldRaid.nameEn}
                     </span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] tabular-nums">
-                    <span className="text-sky-300">
+                  <div className="flex shrink-0 items-center gap-2 text-[10px] tabular-nums">
+                    <span className="text-[#365f4d]">
                       👥 {hud.worldRaid.participantCount}
                     </span>
-                    <span className="text-amber-300">
+                    <span className="text-[#704c24]">
                       ⏱ {String(Math.floor(hud.worldRaid.remainingSec / 60)).padStart(2, '0')}:
                       {String(hud.worldRaid.remainingSec % 60).padStart(2, '0')}
                     </span>
                   </div>
                 </div>
-                <div className="relative h-3 w-full overflow-hidden border border-amber-500/40 bg-black/85">
+                <div className="relative h-3.5 w-full overflow-hidden border border-[#cfc3b5] bg-[#241c17]">
                   <div
-                    className="h-full bg-red-600 transition-all duration-150"
+                    className="h-full bg-[#a12f35] transition-all duration-150 motion-reduce:transition-none"
                     style={{
                       width: `${Math.max(
                         0,
@@ -1554,12 +1561,12 @@ export const QuestApp: React.FC = () => {
                       )}%`,
                     }}
                   />
-                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-black text-white tabular-nums drop-shadow">
+                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-bold text-[#faf7f0] tabular-nums">
                     {hud.worldRaid.hp.toLocaleString()} / {hud.worldRaid.maxHp.toLocaleString()}
                   </span>
                 </div>
                 {hud.worldRaid.isAoeCharging && (
-                  <div className="animate-pulse bg-rose-900/90 px-2 py-0.5 text-center font-mono text-[10px] font-black text-amber-200">
+                  <div className="border border-[#d7a9a6] bg-[#f8ebe7] px-2 py-0.5 text-center font-mono text-[10px] font-bold text-[#852229]">
                     ⚠️ {strings.worldRaidAoeWarning}{' '}
                     {lang === 'ko' ? hud.worldRaid.aoeNameKo : hud.worldRaid.aoeNameEn}
                   </div>
@@ -1600,13 +1607,11 @@ export const QuestApp: React.FC = () => {
             {hud.worldMode === 'field' && hud.activeVehicle === 'paraglider' && (
               <div
                 data-testid="quest-glider-flight-bar"
-                className="bq-stone-hud mx-auto flex w-full max-w-sm items-center gap-2 border border-sky-400/70 bg-[#0c1420]/95 px-2.5 py-1.5 shadow-xl"
+                className={`${overlaySurface} mx-auto flex w-full max-w-sm items-center gap-2 px-2.5 py-1.5 font-mono`}
               >
                 <span
-                  className={`shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-black text-white ${
-                    (hud.gliderRemainingMs ?? 10000) <= 3000
-                      ? 'animate-pulse bg-rose-600'
-                      : 'bg-sky-600'
+                  className={`shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-bold text-[#faf7f0] ${
+                    (hud.gliderRemainingMs ?? 10000) <= 3000 ? 'bg-[#a12f35]' : 'bg-[#365f4d]'
                   }`}
                 >
                   {(hud.gliderRemainingMs ?? 10000) <= 3000
@@ -1617,15 +1622,15 @@ export const QuestApp: React.FC = () => {
                       ? '활공'
                       : 'GLIDE'}
                 </span>
-                <div className="h-3 flex-1 overflow-hidden border border-white/20 bg-slate-950/90">
+                <div className="h-3 flex-1 overflow-hidden border border-[#cfc3b5] bg-[#f5eee3]">
                   <div
                     data-testid="quest-glider-flight-fill"
-                    className={`h-full transition-all duration-100 ${
+                    className={`h-full transition-all duration-100 motion-reduce:transition-none ${
                       (hud.gliderRemainingMs ?? 10000) <= 3000
-                        ? 'bg-rose-500'
+                        ? 'bg-[#a12f35]'
                         : (hud.gliderRemainingMs ?? 10000) <= 5500
-                          ? 'bg-amber-400'
-                          : 'bg-sky-400'
+                          ? 'bg-[#704c24]'
+                          : 'bg-[#365f4d]'
                     }`}
                     style={{
                       width: `${Math.max(
@@ -1635,14 +1640,14 @@ export const QuestApp: React.FC = () => {
                     }}
                   />
                 </div>
-                <span className="shrink-0 font-mono text-[11px] font-black text-sky-100 tabular-nums">
+                <span className="shrink-0 font-mono text-[11px] font-bold text-[#241c17] tabular-nums">
                   {((hud.gliderRemainingMs ?? 0) / 1000).toFixed(1)}s
                 </span>
               </div>
             )}
 
             {hud.toastMessage && (
-              <div className="bq-parchment-sheet pointer-events-none mx-auto max-w-xs rounded-sm px-3 py-1.5 text-center text-xs font-bold text-[#231f1a]">
+              <div className={`${overlaySurface} pointer-events-none mx-auto max-w-xs px-3 py-1.5 text-center font-mono text-xs font-bold`}>
                 {hud.toastMessage}
               </div>
             )}
@@ -1651,22 +1656,38 @@ export const QuestApp: React.FC = () => {
 
           {/* Episode Webtoon Story Intro Card removed for uninterrupted gameplay */}
 
-          {/* Boat Fishing Button — activated whenever riding a Ship on the ocean! */}
-          {hud.worldMode === 'field' && hud.activeVehicle === 'ship' && !activeArenaReq && !siegeOpen && !fishingGameOpen && (
-            <div className="pointer-events-none fixed inset-x-0 bottom-[154px] z-40 flex justify-center px-3 sm:bottom-[166px]">
+          {/* Boat Fishing Button — positioned cleanly above quest-vehicle-bar on both mobile and desktop */}
+          {hud.worldMode === 'field' &&
+            hud.activeVehicle === 'ship' &&
+            !hud.worldMapOverview &&
+            !activeModal &&
+            !hud.pendingFacilityModal &&
+            !hud.isDead &&
+            !activeArenaReq &&
+            !siegeOpen &&
+            !fishingGameOpen && (
+            <div className="pointer-events-none fixed inset-x-0 bottom-[198px] z-30 flex justify-center px-3 sm:bottom-[164px]">
               <button
                 type="button"
                 data-testid="quest-boat-fish-btn"
                 onClick={() => setFishingGameOpen(true)}
-                className="bq-parchment-sheet pointer-events-auto flex min-h-[48px] cursor-pointer items-center gap-2 rounded-sm px-5 py-2 font-mono text-sm font-black text-[#231f1a] shadow-2xl transition hover:brightness-95 active:scale-95"
+                className={`${overlaySurface} pointer-events-auto flex min-h-[48px] cursor-pointer items-center gap-2 rounded-sm border-[#95877a] px-5 py-2 font-mono text-sm font-bold text-[#241c17] transition-colors hover:bg-[#efe5d8]`}
               >
-                <span className="text-lg">🎣</span>
+                <span aria-hidden="true" className="text-base">🎣</span>
                 <span>{lang === 'ko' ? '낚시하기 (타이밍 캐치)' : 'Go Fishing (Timing Catch)'}</span>
               </button>
             </div>
           )}
 
-          {hud.worldMode === 'field' && hud.activeVehicle === 'ship' && !activeArenaReq && !siegeOpen && fishingGameOpen && (
+          {hud.worldMode === 'field' &&
+            hud.activeVehicle === 'ship' &&
+            !hud.worldMapOverview &&
+            !activeModal &&
+            !hud.pendingFacilityModal &&
+            !hud.isDead &&
+            !activeArenaReq &&
+            !siegeOpen &&
+            fishingGameOpen && (
             <BoatFishingModal
               lang={lang}
               onAttempt={(quality, streak) =>
@@ -1729,7 +1750,7 @@ export const QuestApp: React.FC = () => {
               />
             )}
 
-          {/* Bottom World Raid Boss Alert Banner (10-min cycle — click to teleport straight to raid field!) */}
+          {/* Bottom World Raid Boss Alert Banner (stacked cleanly above chat toggle, vehicle bar, and boat fishing) */}
           {hud.worldRaid &&
             hud.worldRaid.status === 'active' &&
             !(
@@ -1747,41 +1768,49 @@ export const QuestApp: React.FC = () => {
             !whirlwindReq &&
             !hud.stageClearBanner &&
             !hud.isDead && (
-              <div className="pointer-events-none fixed inset-x-0 bottom-[140px] z-30 flex justify-center px-2.5 sm:bottom-[104px]">
+              <div
+                className={`pointer-events-none fixed inset-x-0 z-30 flex justify-center px-2.5 ${
+                  hud.activeVehicle === 'ship'
+                    ? 'bottom-[258px] sm:bottom-[224px]'
+                    : hud.activeVehicle !== 'none'
+                      ? 'bottom-[198px] sm:bottom-[164px]'
+                      : 'bottom-[194px] min-[480px]:bottom-[136px] sm:bottom-[104px]'
+                }`}
+              >
                 <button
                   type="button"
                   data-testid="quest-world-raid-banner"
                   onClick={() => engineRef.current?.jumpToWorldRaid()}
-                  className="pointer-events-auto flex min-h-[48px] w-full max-w-md items-center gap-2 border border-amber-400 bg-[#1e0b0b]/95 px-2.5 py-1.5 text-left shadow-2xl transition hover:border-amber-200 hover:bg-[#2c1010]"
+                  className={`${overlaySurface} pointer-events-auto flex min-h-[52px] w-full max-w-md items-center gap-2 rounded-sm border-[#a12f35] px-2.5 py-1.5 text-left font-mono transition-colors hover:bg-[#f5eee3]`}
                 >
                   <img
                     src={`/quest-assets/raid-bosses/${hud.worldRaid.bossKind}_idle.webp`}
                     alt=""
-                    className="h-10 w-10 shrink-0 border border-amber-400/50 bg-black/50 object-contain p-0.5"
+                    className="h-10 w-10 shrink-0 border border-[#ded3c7] bg-[#f5eee3] object-contain p-0.5"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="shrink-0 rounded-sm bg-rose-600 px-1 py-0.5 font-mono text-[9px] font-black text-white">
+                      <span className="shrink-0 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[9px] font-bold text-[#faf7f0]">
                         {strings.worldRaidBadge}
                       </span>
-                      <span className="truncate font-mono text-[11px] font-black text-amber-200">
+                      <span className="truncate text-[11px] font-extrabold text-[#241c17]">
                         {lang === 'ko' ? hud.worldRaid.nameKo : hud.worldRaid.nameEn}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 font-mono text-[10px] text-stone-200 tabular-nums">
-                      <span className="truncate text-stone-300">
+                    <div className="mt-0.5 flex items-center gap-2 text-[10px] text-[#574b42] tabular-nums">
+                      <span className="truncate">
                         📍 {lang === 'ko' ? hud.worldRaid.regionNameKo : hud.worldRaid.regionNameEn}
                       </span>
-                      <span className="shrink-0 font-black text-amber-300" data-testid="quest-world-raid-timer">
+                      <span className="shrink-0 font-bold text-[#704c24]" data-testid="quest-world-raid-timer">
                         ⏱ {String(Math.floor(hud.worldRaid.remainingSec / 60)).padStart(2, '0')}:
                         {String(hud.worldRaid.remainingSec % 60).padStart(2, '0')}
                       </span>
-                      <span className="shrink-0 text-sky-300">
+                      <span className="shrink-0 font-bold text-[#365f4d]">
                         👥 {hud.worldRaid.participantCount}
                       </span>
                     </div>
                   </div>
-                  <span className="flex min-h-[36px] shrink-0 items-center justify-center rounded-sm border border-amber-300 bg-rose-700 px-2.5 font-mono text-[10px] font-black text-white">
+                  <span className="flex min-h-[44px] shrink-0 items-center justify-center rounded-sm border border-[#a12f35] bg-[#a12f35] px-3 text-[11px] font-bold text-[#faf7f0]">
                     {strings.worldRaidJoinBtn}
                   </span>
                 </button>
@@ -1803,13 +1832,18 @@ export const QuestApp: React.FC = () => {
                 <span
                   data-testid="quest-auto-spin-ring"
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin"
+                  className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin motion-reduce:animate-none"
                   style={{ animationDuration: '2.2s' }}
                 />
               )}
-              <Bot className="h-4 w-4" aria-hidden="true" />
-              <span className="text-[10px] leading-none">
-                {isEpisode0AutoForced ? 'AUTO 🔒' : autoPlay ? 'AUTO ✓' : 'AUTO'}
+              <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[9px] leading-none">
+                <span>AUTO</span>
+                {isEpisode0AutoForced ? (
+                  <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                ) : autoPlay ? (
+                  <span>✓</span>
+                ) : null}
               </span>
             </button>
           )}
@@ -1820,8 +1854,8 @@ export const QuestApp: React.FC = () => {
               data-testid="quest-world-map-overview-bar"
               className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3 sm:top-3"
             >
-              <div className="pointer-events-auto flex items-center gap-2 border-2 border-amber-400/90 bg-[#14100d]/95 px-3 py-1.5 font-mono text-xs text-amber-100 shadow-2xl">
-                <span className="font-extrabold">
+              <div className={`${overlaySurface} pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 font-mono text-xs`}>
+                <span className="font-bold text-[#241c17]">
                   {lang === 'ko'
                     ? '🗺️ 전체 지도 — 이동할 지역을 클릭하세요'
                     : '🗺️ World Map — Tap any region to travel'}
@@ -1830,9 +1864,9 @@ export const QuestApp: React.FC = () => {
                   type="button"
                   data-testid="quest-world-map-close-btn"
                   onClick={() => engineRef.current?.exitWorldMapOverview(computeDefaultZoom())}
-                  className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 border border-rose-400/80 bg-rose-800 px-2.5 text-xs font-black text-white hover:bg-rose-700"
+                  className={`${overlayPrimary} flex shrink-0 items-center justify-center gap-1`}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{lang === 'ko' ? '닫기' : 'Close'}</span>
                 </button>
               </div>
@@ -1843,7 +1877,6 @@ export const QuestApp: React.FC = () => {
           {hud.worldMode === 'field' &&
             hud.activeVehicle !== 'none' &&
             !hud.worldMapOverview &&
-            !hud.worldMapOverview &&
             !activeModal &&
             !hud.activeChoice &&
             !activeArenaReq &&
@@ -1852,13 +1885,13 @@ export const QuestApp: React.FC = () => {
             !hud.isDead && (
               <div
                 data-testid="quest-vehicle-bar"
-                className="pointer-events-auto fixed bottom-[138px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1.5 border border-amber-400/60 bg-[#14100d]/95 p-1 shadow-2xl sm:bottom-[104px]"
+                className={`${overlaySurface} pointer-events-auto fixed bottom-[136px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1.5 p-1 font-mono sm:bottom-[102px]`}
               >
                 {hud.activeVehicle === 'paraglider' && (hud.gliderRemainingSec ?? 0) > 0 && (
                   <span
                     data-testid="quest-glider-countdown"
-                    className={`flex h-11 min-w-[44px] items-center justify-center rounded-sm px-2 text-xs font-black text-white tabular-nums ${
-                      (hud.gliderRemainingSec ?? 10) <= 3 ? 'bg-rose-600' : 'bg-amber-600'
+                    className={`flex h-11 min-w-[44px] items-center justify-center rounded-sm px-2 text-xs font-bold text-[#faf7f0] tabular-nums ${
+                      (hud.gliderRemainingSec ?? 10) <= 3 ? 'bg-[#a12f35]' : 'bg-[#704c24]'
                     }`}
                   >
                     🪂 {hud.gliderRemainingSec}s{hud.gliderWindBoost ? ' ⚡' : ''}
@@ -1869,10 +1902,10 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-vehicle-dismount-btn"
                   onClick={() => engineRef.current?.mountVehicle('none')}
                   title={strings.vehicleDismount}
-                  className="flex h-11 min-w-[68px] flex-row items-center justify-center gap-1.5 border-2 border-rose-300 bg-rose-700 px-3 text-white shadow-[0_0_12px_rgba(244,63,94,0.55)] transition hover:bg-rose-600 active:scale-[0.97]"
+                  className={`${overlayPrimary} flex min-w-[76px] flex-row items-center justify-center gap-1.5`}
                 >
-                  <span className="text-xs font-black leading-none">✕</span>
-                  <span className="text-xs font-black leading-none">
+                  <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="leading-none">
                     {hud.activeVehicle === 'ship'
                       ? lang === 'ko'
                         ? '하선'
@@ -1942,27 +1975,34 @@ export const QuestApp: React.FC = () => {
       {/* Death / Respawn Modal (Dynamic Character Name + Dropped Gold Notice) */}
       {hud && hud.isDead && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
           data-testid="quest-death-modal"
         >
-          <div className="bq-parchment-sheet relative w-full max-w-sm rounded-sm p-5 text-center">
-            <RedModalCloseButton
+          <QuestOverlayPanel
+            labelledBy="quest-death-modal-heading"
+            onDismiss={() => engineRef.current?.respawnAndUpgradeInHub(true)}
+            className="max-w-sm overflow-y-auto p-5 text-center"
+          >
+            <QuestOverlayClose
               testId="quest-death-close"
               onClick={() => engineRef.current?.respawnAndUpgradeInHub(true)}
-              ariaLabel={lang === 'ko' ? '닫기 및 부활' : 'Close & Respawn'}
-              className="absolute top-2.5 right-2.5"
+              label={lang === 'ko' ? '닫기 및 부활' : 'Close & Respawn'}
             />
-            <Skull className="mx-auto h-10 w-10 text-[#991b1b]" />
-            <h2 className="bq-text-gold mt-2 text-lg font-extrabold" data-testid="quest-death-title">
+            <Skull className="mx-auto h-10 w-10 text-[#a12f35]" aria-hidden="true" />
+            <h2
+              id="quest-death-modal-heading"
+              className="mt-2 text-lg font-extrabold text-[#241c17]"
+              data-testid="quest-death-title"
+            >
               {strings.deathTitle}
             </h2>
-            <p className="mt-2 text-xs font-medium leading-relaxed text-[#231f1a]">
+            <p className="mt-2 text-xs leading-relaxed text-[#574b42]">
               {strings.deathDesc}
             </p>
             {hud.droppedGoldOnDeath > 0 && (
               <div
                 data-testid="quest-death-dropped-gold"
-                className="mt-2.5 border border-[#991b1b]/50 bg-[#fee2e2] px-3 py-1.5 text-xs font-black text-[#991b1b]"
+                className="mt-2.5 border border-[#d7a9a6] bg-[#f8ebe7] px-3 py-1.5 text-xs font-bold text-[#852229]"
               >
                 {lang === 'ko'
                   ? `미예치 골드 ${hud.droppedGoldOnDeath.toLocaleString()}G를 바닥에 떨어뜨렸습니다!`
@@ -1972,7 +2012,7 @@ export const QuestApp: React.FC = () => {
             {(autoPlay || (hud.consecutiveAutoDeaths || 0) >= 2) && (
               <div
                 data-testid="quest-death-auto-notice"
-                className="mt-2.5 border border-amber-700/60 bg-amber-100/90 px-3 py-1.5 text-[11px] font-bold leading-snug text-amber-950"
+                className={`${overlaySection} mt-2.5 px-3 py-1.5 text-[11px] font-bold leading-snug text-[#704c24]`}
               >
                 {(hud.consecutiveAutoDeaths || 0) >= 2
                   ? lang === 'ko'
@@ -1986,7 +2026,7 @@ export const QuestApp: React.FC = () => {
             {(hud.raidAutoRespawnMs ?? 0) > 0 && (
               <div
                 data-testid="quest-raid-respawn-notice"
-                className="mt-2.5 border border-rose-500/70 bg-rose-950/90 px-3 py-2 font-mono text-xs font-black text-amber-200"
+                className="mt-2.5 border border-[#d7a9a6] bg-[#f8ebe7] px-3 py-2 text-xs font-bold text-[#852229]"
               >
                 {strings.worldRaidRespawnSoon.replace(
                   '{s}',
@@ -2000,7 +2040,7 @@ export const QuestApp: React.FC = () => {
                   type="button"
                   data-testid="quest-raid-respawn-now-btn"
                   onClick={() => engineRef.current?.respawnPlayerInRaid()}
-                  className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black uppercase"
+                  className={`${overlayPrimary} flex min-h-[48px] w-full items-center justify-center text-sm uppercase`}
                 >
                   {lang === 'ko' ? '레이드 전장 즉시 부활' : 'Instant Raid Respawn'}
                 </button>
@@ -2011,7 +2051,7 @@ export const QuestApp: React.FC = () => {
                       type="button"
                       data-testid="quest-death-hub-btn"
                       onClick={() => engineRef.current?.respawnAndUpgradeInHub(false)}
-                      className="min-h-[48px] w-full border border-amber-400 bg-amber-800 px-4 text-xs font-black text-amber-100 hover:bg-amber-700"
+                      className={`${overlaySecondary} flex min-h-[48px] w-full items-center justify-center`}
                     >
                       {lang === 'ko'
                         ? '엘윈 마을 이동 · 최신 장비/제단 자동 강화'
@@ -2022,14 +2062,14 @@ export const QuestApp: React.FC = () => {
                     type="button"
                     data-testid="quest-respawn-btn"
                     onClick={() => engineRef.current?.respawnAndUpgradeInHub(true)}
-                    className="bq-btn-red flex min-h-[48px] w-full items-center justify-center px-4 text-sm font-black uppercase"
+                    className={`${overlayPrimary} flex min-h-[48px] w-full items-center justify-center text-sm uppercase`}
                   >
                     {strings.respawn}
                   </button>
                 </>
               )}
             </div>
-          </div>
+          </QuestOverlayPanel>
         </div>
       )}
 
@@ -2203,29 +2243,33 @@ export const QuestApp: React.FC = () => {
           />
         )}
 
-      {/* Elwin Concert Hall NPC Song Picker Popup -> Unified Parchment Design */}
+      {/* Elwin Concert Hall NPC Song Picker Popup */}
       {hud && hud.pendingFacilityModal === 'concert_hall' && (
         <div
           data-testid="quest-concert-picker-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 font-mono"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
           onClick={(e) => {
             if (e.target === e.currentTarget) engineRef.current?.clearPendingFacilityModal();
           }}
         >
-          <div className="bq-parchment-sheet relative flex max-h-[86dvh] w-full max-w-xl flex-col rounded-sm p-4 text-[#231f1a] sm:p-5">
-            <RedModalCloseButton
+          <QuestOverlayPanel
+            labelledBy="quest-concert-picker-heading"
+            onDismiss={() => engineRef.current?.clearPendingFacilityModal()}
+            className="flex max-h-[86dvh] max-w-xl flex-col"
+          >
+            <QuestOverlayClose
               testId="concert-picker-close"
               onClick={() => engineRef.current?.clearPendingFacilityModal()}
-              className="absolute -top-3.5 -right-3.5 z-10"
+              label={strings.close}
             />
-            <div className="flex shrink-0 items-center justify-between border-b-2 border-[#b5ad94] pb-3 pr-8">
-              <div className="flex items-center gap-2.5">
-                <Disc3 className="h-5 w-5 text-[#8c6b22] animate-spin" style={{ animationDuration: '4s' }} />
-                <div>
-                  <h2 className="bq-text-gold text-base font-extrabold">
+            <div className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] px-4 py-3 pr-14 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Disc3 className="h-5 w-5 shrink-0 text-[#704c24]" aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2 id="quest-concert-picker-heading" className="truncate text-base font-extrabold text-[#241c17]">
                     {lang === 'ko' ? '엘윈 음악연주장 · 음유시인 릭 선곡' : 'Elwin Concert Hall · Bard Rick'}
                   </h2>
-                  <p className="text-[11px] font-bold text-[#524b3e]">
+                  <p className="text-[11px] text-[#574b42]">
                     {lang === 'ko'
                       ? '연주할 카단 OST 곡을 선택하면 3D 음악연주장에서 감상합니다'
                       : 'Select a Kadan OST track to enjoy inside the 3D Concert Hall'}
@@ -2233,7 +2277,7 @@ export const QuestApp: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div className="mt-3 grid flex-1 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
+            <div className="grid flex-1 grid-cols-1 gap-2 overflow-y-auto overscroll-contain p-4 sm:grid-cols-2 sm:p-5">
               {QUEST_OST_TRACKS.map((tr, idx) => (
                 <button
                   key={tr.id}
@@ -2243,55 +2287,59 @@ export const QuestApp: React.FC = () => {
                     engineRef.current?.clearPendingFacilityModal();
                     openStandaloneContent('cinema', { mode: 'concert', track: tr.id });
                   }}
-                  className="bq-row flex min-h-[58px] cursor-pointer flex-col justify-between p-2.5 text-left transition hover:brightness-95"
+                  className={`${overlaySection} flex min-h-[58px] cursor-pointer flex-col justify-between rounded-sm p-2.5 text-left transition-colors hover:bg-[#efe5d8]`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-black text-[#231f1a]">
+                    <span className="truncate text-xs font-bold text-[#241c17]">
                       {String(idx + 1).padStart(2, '0')}. {lang === 'ko' ? tr.titleKo : tr.titleEn}
                     </span>
-                    <span className="shrink-0 text-[10px] font-black text-amber-800">
+                    <span className="shrink-0 text-[10px] font-bold text-[#704c24] tabular-nums">
                       {`${Math.floor(tr.durationSec / 60)}:${String(tr.durationSec % 60).padStart(2, '0')}`}
                     </span>
                   </div>
-                  <div className="mt-1 truncate text-[10px] font-bold text-[#524b3e]">
+                  <div className="mt-1 truncate text-[10px] text-[#574b42]">
                     {lang === 'ko' ? tr.cueKo : tr.cueEn}
                   </div>
                 </button>
               ))}
             </div>
-          </div>
+          </QuestOverlayPanel>
         </div>
       )}
 
-      {/* Elwin Library Librarian Episode Picker Popup -> Unified Parchment Design */}
+      {/* Elwin Library Librarian Episode Picker Popup */}
       {libraryNpcModal && (
         <div
           data-testid="library-episode-picker-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 font-mono"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
           onClick={(e) => {
             if (e.target === e.currentTarget) setLibraryNpcModal(null);
           }}
         >
-          <div className="bq-parchment-sheet relative flex max-h-[86dvh] w-full max-w-2xl flex-col rounded-sm p-4 text-[#231f1a] sm:p-5">
-            <RedModalCloseButton
+          <QuestOverlayPanel
+            labelledBy="library-picker-heading"
+            onDismiss={() => setLibraryNpcModal(null)}
+            className="flex max-h-[86dvh] max-w-2xl flex-col"
+          >
+            <QuestOverlayClose
               testId="library-picker-close"
               onClick={() => setLibraryNpcModal(null)}
-              className="absolute -top-3.5 -right-3.5 z-10"
+              label={strings.close}
             />
-            <div className="flex shrink-0 items-center justify-between border-b-2 border-[#b5ad94] pb-3 pr-8">
-              <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] px-4 py-3 pr-14 sm:px-5">
+              <div className="flex min-w-0 items-center gap-3">
                 <img
                   src={libraryNpcModal.portraitUrl}
                   alt={lang === 'ko' ? libraryNpcModal.nameKo : libraryNpcModal.nameEn}
-                  className="h-12 w-12 rounded-sm border-2 border-[#231e19] object-cover object-top"
+                  className="h-12 w-12 shrink-0 rounded-sm border border-[#95877a] object-cover object-top"
                 />
-                <div>
-                  <h2 className="bq-text-gold text-base font-extrabold">
+                <div className="min-w-0">
+                  <h2 id="library-picker-heading" className="truncate text-base font-extrabold text-[#241c17]">
                     {lang === 'ko'
                       ? `${libraryNpcModal.nameKo} · ${libraryNpcModal.roleKo}`
                       : `${libraryNpcModal.nameEn} · ${libraryNpcModal.roleEn}`}
                   </h2>
-                  <p className="text-[11px] font-bold text-[#524b3e]">
+                  <p className="text-[11px] text-[#574b42]">
                     {lang === 'ko'
                       ? '읽을 회차를 클릭하면 3D 하드커버 도서관으로 바로 펼쳐집니다'
                       : 'Click any episode to open it in the 3D Hardcover Library'}
@@ -2299,7 +2347,7 @@ export const QuestApp: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div className="mt-3 grid flex-1 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-4">
+            <div className="grid flex-1 grid-cols-2 gap-1.5 overflow-y-auto overscroll-contain p-4 sm:grid-cols-4 sm:p-5">
               {STORY_STAGES.map((st) => (
                 <button
                   key={st.episode}
@@ -2310,42 +2358,46 @@ export const QuestApp: React.FC = () => {
                     setLibraryNpcModal(null);
                     openStandaloneContent('library', { shelf, ep: String(st.episode) });
                   }}
-                  className="bq-row flex min-h-[54px] cursor-pointer flex-col justify-between p-2 text-left transition hover:brightness-95"
+                  className={`${overlaySection} flex min-h-[54px] cursor-pointer flex-col justify-between rounded-sm p-2 text-left transition-colors hover:bg-[#efe5d8]`}
                 >
-                  <span className="text-[10px] font-black text-amber-800">EP {st.episode}</span>
-                  <span className="line-clamp-2 text-[10px] font-bold leading-tight text-[#231f1a]">
+                  <span className="text-[10px] font-bold text-[#704c24]">EP {st.episode}</span>
+                  <span className="line-clamp-2 text-[10px] font-bold leading-tight text-[#241c17]">
                     {lang === 'ko' ? st.titleKo : st.titleEn}
                   </span>
                 </button>
               ))}
             </div>
-          </div>
+          </QuestOverlayPanel>
         </div>
       )}
 
-      {/* Elwin Arcade Launcher (Unified Parchment + Character AI Othello + 3 Fixed Games) */}
+      {/* Elwin Arcade Launcher */}
       {hud && hud.pendingFacilityModal === 'arcade' && (
         <div
           data-testid="elwin-arcade-launcher"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 font-mono"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
           onClick={(e) => {
             if (e.target === e.currentTarget) engineRef.current?.clearPendingFacilityModal();
           }}
         >
-          <div className="bq-parchment-sheet relative flex max-h-[88dvh] w-full max-w-lg flex-col rounded-sm p-4 text-[#231f1a] sm:p-5">
-            <RedModalCloseButton
+          <QuestOverlayPanel
+            labelledBy="elwin-arcade-launcher-heading"
+            onDismiss={() => engineRef.current?.clearPendingFacilityModal()}
+            className="flex max-h-[88dvh] max-w-lg flex-col"
+          >
+            <QuestOverlayClose
               testId="arcade-launcher-close"
               onClick={() => engineRef.current?.clearPendingFacilityModal()}
-              className="absolute -top-3.5 -right-3.5 z-10"
+              label={strings.close}
             />
-            <div className="flex items-center justify-between border-b-2 border-[#b5ad94] pb-3 pr-8">
-              <div className="flex items-center gap-2">
-                <Gamepad2 className="h-5 w-5 text-[#8c6b22]" />
-                <div>
-                  <h2 className="bq-text-gold text-base font-extrabold">
+            <div className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] px-4 py-3 pr-14 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2">
+                <Gamepad2 className="h-5 w-5 shrink-0 text-[#704c24]" aria-hidden="true" />
+                <div className="min-w-0">
+                  <h2 id="elwin-arcade-launcher-heading" className="truncate text-base font-extrabold text-[#241c17]">
                     {lang === 'ko' ? '엘윈 오락실 · 아케이드 4종' : 'Elwin Arcade · 4 Mini-Games'}
                   </h2>
-                  <p className="text-[11px] font-bold text-[#524b3e]">
+                  <p className="text-[11px] text-[#574b42]">
                     {lang === 'ko'
                       ? '캐릭터 AI 오델로 및 3종 아케이드 — 골드 실시간 연동'
                       : 'Character AI Othello & 3 Arcade Games — Gold synced live'}
@@ -2354,7 +2406,7 @@ export const QuestApp: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-3 grid flex-1 grid-cols-1 gap-2.5 overflow-y-auto">
+            <div className="grid flex-1 grid-cols-1 gap-2.5 overflow-y-auto overscroll-contain p-4 sm:p-5">
               {/* NEW: Character AI Othello */}
               <button
                 type="button"
@@ -2363,19 +2415,19 @@ export const QuestApp: React.FC = () => {
                   engineRef.current?.clearPendingFacilityModal();
                   setOthelloOpen(true);
                 }}
-                className="bq-row-active flex min-h-[76px] cursor-pointer items-center gap-3 p-2.5 text-left transition hover:brightness-95"
+                className="flex min-h-[76px] cursor-pointer items-center gap-3 rounded-sm border border-[#a12f35] bg-[#f8ebe7] p-2.5 text-left transition-colors hover:bg-[#efe5d8]"
               >
                 <img
                   src="/quest-assets/minigames/slot/sym_kadan.webp"
                   alt="Character Othello"
-                  className="h-14 w-14 shrink-0 rounded-full border-2 border-[#231e19] object-cover"
+                  className="h-14 w-14 shrink-0 rounded-full border border-[#95877a] bg-[#faf7f0] object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-xs font-black text-[#231f1a]">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#241c17]">
                     <span>{lang === 'ko' ? '캐릭터 AI 오델로 (Othello)' : 'Character AI Othello'}</span>
-                    <span className="rounded-sm bg-red-700 px-1.5 py-0.5 text-[9px] text-white">NEW</span>
+                    <span className="rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[9px] font-bold text-[#faf7f0]">NEW</span>
                   </div>
-                  <div className="mt-0.5 text-[11px] font-bold text-[#524b3e]">
+                  <div className="mt-0.5 text-[11px] text-[#574b42]">
                     {lang === 'ko'
                       ? '카단·실리아·이그니스·그림리 캐릭터 돌로 AI 루시안과 8×8 전략 대전!'
                       : 'Battle AI Lucian on an 8×8 board using Kadan, Celia, Ignis & Grimli discs!'}
@@ -2390,18 +2442,18 @@ export const QuestApp: React.FC = () => {
                   engineRef.current?.clearPendingFacilityModal();
                   openStandaloneContent('slot');
                 }}
-                className="bq-row flex min-h-[76px] cursor-pointer items-center gap-3 p-2.5 text-left transition hover:brightness-95"
+                className={`${overlaySection} flex min-h-[76px] cursor-pointer items-center gap-3 rounded-sm p-2.5 text-left transition-colors hover:bg-[#efe5d8]`}
               >
                 <img
                   src="/quest-assets/minigames/slot/sym_wild.webp"
                   alt="Royal Slots"
-                  className="h-14 w-14 shrink-0 rounded-sm border-2 border-[#231e19] object-cover"
+                  className="h-14 w-14 shrink-0 rounded-sm border border-[#95877a] bg-[#faf7f0] object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-black text-[#231f1a]">
+                  <div className="text-xs font-extrabold text-[#241c17]">
                     {lang === 'ko' ? '로열 5릴 슬롯머신' : 'Royal 5-Reel Slots'}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-bold text-[#524b3e]">
+                  <div className="mt-0.5 text-[11px] text-[#574b42]">
                     {lang === 'ko'
                       ? '물리 릴 드럼 · 9 페이라인 · 티징 슬로우다운 · 피버 잭팟'
                       : 'Physics Reel Drums · 9 Paylines · Tease Tension · Fever Jackpot'}
@@ -2416,18 +2468,18 @@ export const QuestApp: React.FC = () => {
                   engineRef.current?.clearPendingFacilityModal();
                   openStandaloneContent('lastwar');
                 }}
-                className="bq-row flex min-h-[76px] cursor-pointer items-center gap-3 p-2.5 text-left transition hover:brightness-95"
+                className={`${overlaySection} flex min-h-[76px] cursor-pointer items-center gap-3 rounded-sm p-2.5 text-left transition-colors hover:bg-[#efe5d8]`}
               >
                 <img
                   src="/quest-assets/minigames/lastwar/lw_soldier_blue.webp"
                   alt="Last War"
-                  className="h-14 w-14 shrink-0 rounded-sm border-2 border-[#231e19] bg-[#1e293b] object-contain p-1"
+                  className="h-14 w-14 shrink-0 rounded-sm border border-[#95877a] bg-[#faf7f0] object-contain p-1"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-black text-[#231f1a]">
+                  <div className="text-xs font-extrabold text-[#241c17]">
                     {lang === 'ko' ? '라스트 워: 서바이벌' : 'Last War: Survival'}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-bold text-[#524b3e]">
+                  <div className="mt-0.5 text-[11px] text-[#574b42]">
                     {lang === 'ko'
                       ? '2.5D 원근 도로 · 분대 증식 게이트 · 무기 진화 · 5단계 타이탄 보스전'
                       : '2.5D Highway · Math Gates · Weapon Evolution · 5-Stage Titan Boss'}
@@ -2442,18 +2494,18 @@ export const QuestApp: React.FC = () => {
                   engineRef.current?.clearPendingFacilityModal();
                   openStandaloneContent('slime-race');
                 }}
-                className="bq-row flex min-h-[76px] cursor-pointer items-center gap-3 p-2.5 text-left transition hover:brightness-95"
+                className={`${overlaySection} flex min-h-[76px] cursor-pointer items-center gap-3 rounded-sm p-2.5 text-left transition-colors hover:bg-[#efe5d8]`}
               >
                 <img
                   src="/quest-assets/minigames/slime/slime_gale.webp"
                   alt="Slime Race"
-                  className="h-14 w-14 shrink-0 rounded-sm border-2 border-[#231e19] bg-[#14532d] object-contain p-1"
+                  className="h-14 w-14 shrink-0 rounded-sm border border-[#95877a] bg-[#faf7f0] object-contain p-1"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-black text-[#231f1a]">
+                  <div className="text-xs font-extrabold text-[#241c17]">
                     {lang === 'ko' ? '슬라임 그랑프리' : 'Slime Grand Prix'}
                   </div>
-                  <div className="mt-0.5 text-[11px] font-bold text-[#524b3e]">
+                  <div className="mt-0.5 text-[11px] text-[#574b42]">
                     {lang === 'ko'
                       ? '3대 서킷 · 부스트/장애물 기믹 · 추적 카메라 · 포토피니시 역전극'
                       : '3 Circuits · Boost/Hazard Gimmicks · Tracking Cam · Photo Finish'}
@@ -2461,7 +2513,7 @@ export const QuestApp: React.FC = () => {
                 </div>
               </button>
             </div>
-          </div>
+          </QuestOverlayPanel>
         </div>
       )}
 
@@ -2488,37 +2540,41 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {/* Tavern NPC /game Sub-Game Portal Modal */}
+      {/* Tavern NPC /card Sub-Game Portal Modal */}
       {tavernNpcConfirm && (
         <div
           data-testid={`tavern-npc-modal-${tavernNpcConfirm.action}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 font-mono"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
           onClick={(e) => {
             if (e.target === e.currentTarget) setTavernNpcConfirm(null);
           }}
         >
-          <div className="bq-parchment-sheet relative w-full max-w-sm rounded-sm p-5 text-[#231f1a]">
-            <RedModalCloseButton
+          <QuestOverlayPanel
+            labelledBy="tavern-npc-modal-heading"
+            onDismiss={() => setTavernNpcConfirm(null)}
+            className="max-w-sm p-5"
+          >
+            <QuestOverlayClose
               testId="tavern-npc-close"
               onClick={() => setTavernNpcConfirm(null)}
-              className="absolute -top-3.5 -right-3.5 z-10"
+              label={strings.close}
             />
-            <div className="flex items-center gap-3 pr-8">
+            <div className="flex items-center gap-3 pr-12">
               <img
                 src={tavernNpcConfirm.portraitUrl}
                 alt={lang === 'ko' ? tavernNpcConfirm.nameKo : tavernNpcConfirm.nameEn}
-                className="h-14 w-14 rounded-sm border-2 border-[#231e19] object-cover object-top"
+                className="h-14 w-14 shrink-0 rounded-sm border border-[#95877a] object-cover object-top"
               />
-              <div>
-                <div className="bq-text-gold text-base font-extrabold">
+              <div className="min-w-0">
+                <h2 id="tavern-npc-modal-heading" className="truncate text-base font-extrabold text-[#241c17]">
                   {lang === 'ko' ? tavernNpcConfirm.nameKo : tavernNpcConfirm.nameEn}
-                </div>
-                <div className="text-xs font-black text-emerald-800">
+                </h2>
+                <div className="text-xs font-bold text-[#365f4d]">
                   {lang === 'ko' ? tavernNpcConfirm.roleKo : tavernNpcConfirm.roleEn}
                 </div>
               </div>
             </div>
-            <p className="mt-3 text-xs font-bold leading-relaxed text-[#44403c]">
+            <p className="mt-3 text-xs leading-relaxed text-[#574b42]">
               {lang === 'ko' ? tavernNpcConfirm.descKo : tavernNpcConfirm.descEn}
             </p>
             <div className="mt-4 flex gap-2">
@@ -2533,7 +2589,7 @@ export const QuestApp: React.FC = () => {
                   }
                   window.location.href = tavernNpcConfirm.gameUrl;
                 }}
-                className="bq-btn-red min-h-[44px] flex-1 px-3 text-xs font-black text-white"
+                className={`${overlayPrimary} flex-1`}
               >
                 {lang === 'ko' ? '입장하기 (/card)' : 'Enter (/card)'}
               </button>
@@ -2541,12 +2597,12 @@ export const QuestApp: React.FC = () => {
                 type="button"
                 data-testid="tavern-npc-cancel-btn"
                 onClick={() => setTavernNpcConfirm(null)}
-                className="bq-btn-stone min-h-[44px] px-4 text-xs font-black text-white"
+                className={`${overlaySecondary} px-4`}
               >
                 {strings.close}
               </button>
             </div>
-          </div>
+          </QuestOverlayPanel>
         </div>
       )}
 

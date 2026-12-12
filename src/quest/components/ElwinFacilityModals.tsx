@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   Coins,
   Crown,
@@ -7,13 +7,19 @@ import {
   Landmark,
   Lock,
   RefreshCw,
-  Shield,
   Sparkles,
   Swords,
   Trophy,
-  X,
 } from 'lucide-react';
 import { QuestItemArt } from './QuestItemArt';
+import {
+  QuestOverlayClose,
+  QuestOverlayPanel,
+  overlayFocus,
+  overlayPrimary,
+  overlaySecondary,
+  overlaySection,
+} from './QuestOverlayPanel';
 import { getEpisodeRankings } from '../rankingStore';
 import {
   ELWIN_ALTAR_UPGRADES,
@@ -27,10 +33,29 @@ import { PORTRAITS } from '../storyCampaign';
 import type {
   ElwinFacilityId,
   HudSnapshot,
+  ItemRarity,
   QuestEquipItem,
   QuestHeroId,
   QuestLang,
 } from '../types';
+
+const PAPER_RARITY_BADGE: Record<ItemRarity, string> = {
+  common: 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42]',
+  magic: 'border-[#4a7490] bg-[#eaf2f7] text-[#224c66]',
+  rare: 'border-[#704c24] bg-[#f7efe0] text-[#704c24]',
+  legendary: 'border-[#b25b1d] bg-[#faf0e6] text-[#8c410d]',
+  mythic: 'border-[#a12f35] bg-[#f8ebe7] text-[#852229]',
+};
+
+const PAPER_RARITY_CARD: Record<ItemRarity, string> = {
+  common: 'border-[#ded3c7] bg-[#f5eee3]',
+  magic: 'border-[#a9c0cf] bg-[#f5eee3]',
+  rare: 'border-[#c5a882] bg-[#f5eee3]',
+  legendary: 'border-[#d3a47a] bg-[#f7efe4]',
+  mythic: 'border-[#d7a9a6] bg-[#f8ebe7]',
+};
+
+const SAGE_CTA = `min-h-11 min-w-11 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-xs font-bold text-[#faf7f0] enabled:hover:bg-[#284b3c] disabled:cursor-not-allowed disabled:opacity-50 ${overlayFocus}`;
 
 interface ElwinFacilityModalProps {
   facility: Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox' | 'library' | 'cinema'>;
@@ -64,6 +89,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   onLaunchInfiniteTower,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [customBankAmount, setCustomBankAmount] = useState<string>('100');
   const [shopRefreshTick, setShopRefreshTick] = useState(0);
   const [rankEpisode, setRankEpisode] = useState<number>(hud.currentStage || 1);
@@ -91,7 +117,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '엘윈',
       npcEn: 'Elwin',
       portrait: PORTRAITS.elwin,
-      icon: <Landmark className="h-4 w-4 text-amber-300" />,
+      icon: <Landmark className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />,
     },
     armory: {
       titleKo: '기사단 무기고 · 영웅 & 특성',
@@ -99,7 +125,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '가웨인',
       npcEn: 'Gawain',
       portrait: PORTRAITS.gawain,
-      icon: <Swords className="h-4 w-4 text-amber-300" />,
+      icon: <Swords className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />,
     },
     altar: {
       titleKo: '성진의 제단 · 영구 축복',
@@ -107,7 +133,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '티타니아',
       npcEn: 'Titania',
       portrait: PORTRAITS.titania,
-      icon: <Sparkles className="h-4 w-4 text-sky-300" />,
+      icon: <Sparkles className="h-4 w-4 shrink-0 text-[#365f4d]" aria-hidden="true" />,
     },
     shop: {
       titleKo: '대장간 · 상점',
@@ -115,7 +141,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '아이언포지',
       npcEn: 'Ironforge',
       portrait: PORTRAITS.ironforge,
-      icon: <Hammer className="h-4 w-4 text-rose-300" />,
+      icon: <Hammer className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />,
     },
     infinite_tower: {
       titleKo: '무한의 탑 (카오스 심연)',
@@ -123,7 +149,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '간다르',
       npcEn: 'Gandar',
       portrait: PORTRAITS.gandar,
-      icon: <Flame className="h-4 w-4 text-purple-300" />,
+      icon: <Flame className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />,
     },
     ranking_tower: {
       titleKo: '실시간 랭킹탑 (EP 1~40)',
@@ -131,7 +157,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '아이올로스',
       npcEn: 'Aeolus',
       portrait: PORTRAITS.aeolus,
-      icon: <Trophy className="h-4 w-4 text-yellow-300" />,
+      icon: <Trophy className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />,
     },
   };
 
@@ -140,40 +166,40 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   return (
     <div
       data-testid={`facility-modal-${facility}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 font-mono backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bq-parchment-sheet relative flex max-h-[92dvh] w-full max-w-3xl flex-col rounded-sm text-[#231f1a]">
-        <button
-          type="button"
-          data-testid="facility-modal-close"
+      <QuestOverlayPanel
+        labelledBy={titleId}
+        onDismiss={onClose}
+        className="flex max-h-[90dvh] max-w-3xl flex-col"
+      >
+        <QuestOverlayClose
+          testId="facility-modal-close"
           onClick={onClose}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
-          aria-label={isKo ? '닫기' : 'Close'}
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
-        {/* Unified Parchment Header */}
-        <div className="flex items-center justify-between gap-3 border-b-2 border-[#b5ad94] px-4 py-3 pr-10 sm:px-5">
+          label={isKo ? '닫기' : 'Close'}
+        />
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 border-b border-[#ded3c7] px-4 py-3 pr-14 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <img
               src={meta.portrait}
               alt={isKo ? meta.npcKo : meta.npcEn}
-              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#231e19] object-cover object-top"
+              className="h-11 w-11 shrink-0 rounded-full border border-[#95877a] object-cover object-top sm:h-12 sm:w-12"
             />
             <div className="min-w-0">
-              <div className="bq-text-gold flex items-center gap-1.5 text-base font-extrabold sm:text-lg">
+              <h2 id={titleId} className="flex items-center gap-1.5 text-base font-extrabold text-[#241c17] sm:text-lg">
                 {meta.icon}
                 <span className="truncate">{isKo ? meta.titleKo : meta.titleEn}</span>
-              </div>
-              <div className="mt-0.5 flex items-center gap-3 text-[11px] font-bold text-[#4b4337]">
+              </h2>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#574b42]">
                 <span>
                   {isKo ? `담당: ${meta.npcKo}` : `Keeper: ${meta.npcEn}`}
                 </span>
-                <span className="bq-row inline-flex items-center gap-1 px-2 py-0.5 text-amber-900">
-                  <Coins className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded-sm border border-[#ded3c7] bg-[#f5eee3] px-2 py-0.5 text-[#704c24] tabular-nums">
+                  <Coins className="h-3 w-3" aria-hidden="true" />
                   {hud.gold.toLocaleString()}G
                 </span>
               </div>
@@ -182,48 +208,49 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="bq-parchment-ink-body flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {/* 1. BANK */}
           {facility === 'bank' && (
             <div className="space-y-4">
-              <div className="border border-rose-500/40 bg-rose-950/35 p-3 text-xs leading-relaxed text-rose-200">
+              <div className="border border-[#d7a9a6] bg-[#f8ebe7] p-3 text-xs leading-relaxed text-[#852229]">
                 {isKo
                   ? '전투 중 사망하면 인벤토리에 소지한 미예치 골드가 바닥에 떨어집니다. 엘윈 금고에 예치한 골드는 100% 안전하게 보호됩니다.'
                   : 'Unbanked pocket gold drops onto the ground if you fall in battle. Gold stored in the Elwin Vault is 100% protected.'}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="border border-stone-700 bg-[#221d18] p-3">
-                  <div className="text-[11px] text-stone-400">{isKo ? '소지 골드 (위험)' : 'Pocket Gold (At Risk)'}</div>
-                  <div data-testid="bank-pocket-gold" className="mt-1 text-lg font-black text-yellow-300">
+                <div className={`${overlaySection} p-3`}>
+                  <div className="text-[11px] font-bold text-[#574b42]">{isKo ? '소지 골드 (위험)' : 'Pocket Gold (At Risk)'}</div>
+                  <div data-testid="bank-pocket-gold" className="mt-1 text-lg font-extrabold text-[#704c24] tabular-nums">
                     {hud.gold.toLocaleString()} G
                   </div>
                 </div>
-                <div className="border border-emerald-500/40 bg-emerald-950/25 p-3">
-                  <div className="text-[11px] text-emerald-300">{isKo ? '금고 예치금 (안전)' : 'Banked Gold (Safe)'}</div>
-                  <div data-testid="bank-vault-gold" className="mt-1 text-lg font-black text-emerald-300">
+                <div className="border border-[#365f4d] bg-[#eaf3ee] p-3">
+                  <div className="text-[11px] font-bold text-[#286044]">{isKo ? '금고 예치금 (안전)' : 'Banked Gold (Safe)'}</div>
+                  <div data-testid="bank-vault-gold" className="mt-1 text-lg font-extrabold text-[#286044] tabular-nums">
                     {hud.bankGold.toLocaleString()} G
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-2 border border-stone-700 bg-[#221d18] p-3">
-                <label className="block text-xs font-bold text-stone-300">
+              <div className={`${overlaySection} space-y-2.5 p-3.5`}>
+                <label htmlFor="elwin-bank-custom-amount" className="block text-xs font-extrabold text-[#241c17]">
                   {isKo ? '금액 직접 입력' : 'Custom Amount'}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   <input
+                    id="elwin-bank-custom-amount"
                     type="number"
                     min={1}
                     value={customBankAmount}
                     onChange={(e) => setCustomBankAmount(e.target.value)}
-                    className="h-11 min-w-[110px] flex-1 border border-stone-600 bg-stone-900 px-3 text-sm font-bold text-amber-200 outline-none"
+                    className={`min-h-11 min-w-[110px] flex-1 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base font-bold text-[#241c17] sm:text-sm ${overlayFocus}`}
                   />
                   <button
                     type="button"
                     data-testid="bank-deposit-custom"
                     onClick={() => onDepositGold(Number(customBankAmount) || 0)}
-                    className="min-h-[44px] border border-emerald-500 bg-emerald-800 px-4 text-xs font-black text-white hover:bg-emerald-700"
+                    className={`${SAGE_CTA} px-4`}
                   >
                     {isKo ? '예치' : 'Deposit'}
                   </button>
@@ -231,17 +258,17 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="bank-withdraw-custom"
                     onClick={() => onWithdrawGold(Number(customBankAmount) || 0)}
-                    className="min-h-[44px] border border-amber-500 bg-amber-800 px-4 text-xs font-black text-white hover:bg-amber-700"
+                    className={`${overlayPrimary} px-4`}
                   >
                     {isKo ? '출금' : 'Withdraw'}
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
                   <button
                     type="button"
                     data-testid="bank-deposit-half"
                     onClick={() => onDepositGold(Math.floor(hud.gold / 2))}
-                    className="min-h-[44px] border border-stone-600 bg-stone-800 px-2 text-xs font-bold text-stone-100 hover:bg-stone-700"
+                    className={overlaySecondary}
                   >
                     {isKo ? '절반 예치' : 'Deposit 50%'}
                   </button>
@@ -249,7 +276,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="bank-deposit-all"
                     onClick={() => onDepositGold(hud.gold)}
-                    className="min-h-[44px] border border-emerald-500/70 bg-emerald-950 px-2 text-xs font-bold text-emerald-200 hover:bg-emerald-900"
+                    className={SAGE_CTA}
                   >
                     {isKo ? '전액 예치' : 'Deposit All'}
                   </button>
@@ -257,7 +284,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="bank-withdraw-half"
                     onClick={() => onWithdrawGold(Math.floor(hud.bankGold / 2))}
-                    className="min-h-[44px] border border-stone-600 bg-stone-800 px-2 text-xs font-bold text-stone-100 hover:bg-stone-700"
+                    className={overlaySecondary}
                   >
                     {isKo ? '절반 출금' : 'Withdraw 50%'}
                   </button>
@@ -265,7 +292,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     type="button"
                     data-testid="bank-withdraw-all"
                     onClick={() => onWithdrawGold(hud.bankGold)}
-                    className="min-h-[44px] border border-amber-500/70 bg-amber-950 px-2 text-xs font-bold text-amber-200 hover:bg-amber-900"
+                    className={overlayPrimary}
                   >
                     {isKo ? '전액 출금' : 'Withdraw All'}
                   </button>
@@ -278,7 +305,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
           {facility === 'armory' && (
             <div className="space-y-4">
               <div>
-                <div className="mb-2 text-xs font-black text-amber-200">
+                <div className="mb-2 text-xs font-extrabold text-[#241c17]">
                   {isKo ? '1. 조작 캐릭터 전환 (SNSHero 4대 영웅)' : '1. Switch Playable Hero'}
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -289,33 +316,34 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                         key={hero.id}
                         type="button"
                         data-testid={`armory-hero-${hero.id}`}
+                        aria-pressed={active}
                         onClick={() => onSelectHero(hero.id)}
-                        className={`flex items-center gap-3 border p-2.5 text-left transition ${
+                        className={`flex min-h-[68px] items-center gap-3 rounded-sm border p-2.5 text-left transition-colors ${overlayFocus} ${
                           active
-                            ? 'border-amber-400 bg-amber-950/50'
-                            : 'border-stone-700 bg-[#221d18] hover:border-stone-500'
+                            ? 'border-[#a12f35] bg-[#f8ebe7]'
+                            : 'border-[#ded3c7] bg-[#f5eee3] hover:bg-[#efe5d8]'
                         }`}
                       >
                         <img
                           src={hero.portraitUrl}
                           alt={isKo ? hero.nameKo : hero.nameEn}
-                          className="h-12 w-12 shrink-0 border border-stone-600 object-cover object-top"
+                          className="h-12 w-12 shrink-0 rounded-sm border border-[#95877a] object-cover object-top"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-black text-amber-200">
+                            <span className="text-xs font-extrabold text-[#241c17]">
                               {isKo ? hero.nameKo : hero.nameEn}
                             </span>
                             {active && (
-                              <span className="border border-emerald-400/60 bg-emerald-950 px-1.5 py-0.5 text-[9px] font-black text-emerald-300">
+                              <span className="rounded-sm border border-[#365f4d] bg-[#eaf3ee] px-1.5 py-0.5 text-[10px] font-bold text-[#286044]">
                                 {isKo ? '출전중' : 'ACTIVE'}
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] font-bold text-stone-300">
+                          <div className="text-[11px] font-bold text-[#704c24]">
                             {isKo ? hero.titleKo : hero.titleEn}
                           </div>
-                          <div className="mt-0.5 truncate text-[10px] text-stone-400">
+                          <div className="mt-0.5 truncate text-[10px] text-[#574b42]">
                             {isKo ? hero.primaryAttack.nameKo : hero.primaryAttack.nameEn} · HP {hero.baseStats.maxHp}
                           </div>
                         </div>
@@ -326,7 +354,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
               </div>
 
               <div>
-                <div className="mb-2 text-xs font-black text-amber-200">
+                <div className="mb-2 text-xs font-extrabold text-[#241c17]">
                   {isKo
                     ? `2. ${selectedHeroDef.nameKo} 직업 특성 강화`
                     : `2. ${selectedHeroDef.nameEn} Class Traits`}
@@ -341,16 +369,16 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     return (
                       <div
                         key={tr.id}
-                        className="flex flex-wrap items-center justify-between gap-2 border border-stone-700 bg-[#221d18] p-2.5"
+                        className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 p-2.5`}
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 text-xs font-black text-stone-100">
+                          <div className="flex items-center gap-2 text-xs font-extrabold text-[#241c17]">
                             <span>{isKo ? tr.nameKo : tr.nameEn}</span>
-                            <span className="text-amber-300">
+                            <span className="font-bold text-[#704c24] tabular-nums">
                               Lv.{lv}/{tr.maxLevel}
                             </span>
                           </div>
-                          <div className="text-[11px] text-stone-400">
+                          <div className="mt-0.5 text-[11px] text-[#574b42]">
                             {isKo ? tr.descKo : tr.descEn} ({formatStatLabel(tr.stat, tr.valuePerLevel, lang)})
                           </div>
                         </div>
@@ -359,14 +387,12 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                           data-testid={`armory-trait-${tr.id}`}
                           disabled={maxed || locked || !canAfford}
                           onClick={() => onUpgradeTrait(tr.id)}
-                          className={`min-h-[44px] min-w-[100px] border px-3 text-xs font-black ${
+                          className={`min-w-[100px] ${
                             maxed
-                              ? 'border-emerald-700 bg-emerald-950/60 text-emerald-300'
-                              : locked
-                                ? 'border-stone-700 bg-stone-900 text-stone-500'
-                                : canAfford
-                                  ? 'border-amber-400 bg-amber-700 text-white hover:bg-amber-600'
-                                  : 'border-stone-700 bg-stone-800 text-stone-400'
+                              ? SAGE_CTA
+                              : locked || !canAfford
+                                ? overlaySecondary
+                                : overlayPrimary
                           }`}
                         >
                           {maxed
@@ -388,7 +414,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
           {/* 3. ALTAR */}
           {facility === 'altar' && (
             <div className="space-y-2.5">
-              <div className="border border-sky-500/35 bg-sky-950/30 p-3 text-xs text-sky-200">
+              <div className="border border-[#365f4d] bg-[#eaf3ee] p-3 text-xs leading-relaxed text-[#286044]">
                 {isKo
                   ? '성진의 제단에 골드를 봉헌해 모든 영웅에게 공유되는 영구 축복을 해금하세요.'
                   : 'Offer Gold at the Star Altar for permanent account-wide blessings shared across all heroes.'}
@@ -401,16 +427,16 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 return (
                   <div
                     key={alt.id}
-                    className="flex flex-wrap items-center justify-between gap-2 border border-stone-700 bg-[#221d18] p-2.5"
+                    className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 p-2.5`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-xs font-black text-sky-200">
+                      <div className="flex items-center gap-2 text-xs font-extrabold text-[#241c17]">
                         <span>{isKo ? alt.nameKo : alt.nameEn}</span>
-                        <span className="text-amber-300">
+                        <span className="font-bold text-[#704c24] tabular-nums">
                           Lv.{lv}/{alt.maxLevel}
                         </span>
                       </div>
-                      <div className="text-[11px] text-stone-400">
+                      <div className="mt-0.5 text-[11px] text-[#574b42]">
                         {isKo ? alt.descKo : alt.descEn}
                       </div>
                     </div>
@@ -419,12 +445,12 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                       data-testid={`altar-upgrade-${alt.id}`}
                       disabled={maxed || !canAfford}
                       onClick={() => onUpgradeAltar(alt.id)}
-                      className={`min-h-[44px] min-w-[96px] border px-3 text-xs font-black ${
+                      className={`min-w-[96px] ${
                         maxed
-                          ? 'border-emerald-700 bg-emerald-950/60 text-emerald-300'
+                          ? SAGE_CTA
                           : canAfford
-                            ? 'border-sky-400 bg-sky-700 text-white hover:bg-sky-600'
-                            : 'border-stone-700 bg-stone-800 text-stone-400'
+                            ? overlayPrimary
+                            : overlaySecondary
                       }`}
                     >
                       {maxed ? 'MAX' : `${cost}G`}
@@ -440,9 +466,9 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
             <div className="space-y-4">
               {/* Potions */}
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="flex items-center justify-between rounded-2xl border-2 border-rose-400/50 bg-gradient-to-r from-[#34141b] to-[#1d0f12] p-3 shadow-lg">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-rose-400/60 bg-rose-950/80">
+                <div className="flex items-center justify-between gap-2 border border-[#d7a9a6] bg-[#f8ebe7] p-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#d7a9a6] bg-[#faf7f0]">
                       <span
                         role="img"
                         aria-label="HP"
@@ -455,11 +481,11 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                         }}
                       />
                     </div>
-                    <div>
-                      <div className="text-xs font-black text-rose-200">
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-[#852229]">
                         {isKo ? '생명력 물약' : 'HP Potion'} ({hud.hpPotions})
                       </div>
-                      <div className="text-[10px] text-rose-200/75">25G / {isKo ? '1개 즉시 보충' : '1ea instant'}</div>
+                      <div className="text-[11px] text-[#574b42]">25G / {isKo ? '1개 즉시 보충' : '1ea instant'}</div>
                     </div>
                   </div>
                   <button
@@ -467,15 +493,15 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     data-testid="shop-buy-hp-potion"
                     disabled={hud.gold < 25}
                     onClick={() => onBuyPotion('hp', 1)}
-                    className="min-h-[44px] rounded-xl border-2 border-rose-300 bg-gradient-to-b from-rose-500 to-rose-800 px-3.5 text-xs font-black text-white shadow transition hover:brightness-110 disabled:opacity-40"
+                    className={`${overlayPrimary} shrink-0`}
                   >
                     {isKo ? '구매 25G' : 'Buy 25G'}
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between rounded-2xl border-2 border-sky-400/50 bg-gradient-to-r from-[#12263a] to-[#0d1724] p-3 shadow-lg">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/60 bg-sky-950/80">
+                <div className={`${overlaySection} flex items-center justify-between gap-2 p-3`}>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0]">
                       <span
                         role="img"
                         aria-label="MP"
@@ -488,11 +514,11 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                         }}
                       />
                     </div>
-                    <div>
-                      <div className="text-xs font-black text-sky-200">
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-[#241c17]">
                         {isKo ? '마나 물약' : 'MP Potion'} ({hud.mpPotions})
                       </div>
-                      <div className="text-[10px] text-sky-200/75">25G / {isKo ? '1개 즉시 보충' : '1ea instant'}</div>
+                      <div className="text-[11px] text-[#574b42]">25G / {isKo ? '1개 즉시 보충' : '1ea instant'}</div>
                     </div>
                   </div>
                   <button
@@ -500,7 +526,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     data-testid="shop-buy-mp-potion"
                     disabled={hud.gold < 25}
                     onClick={() => onBuyPotion('mp', 1)}
-                    className="min-h-[44px] rounded-xl border-2 border-sky-300 bg-gradient-to-b from-sky-500 to-blue-800 px-3.5 text-xs font-black text-white shadow transition hover:brightness-110 disabled:opacity-40"
+                    className={`${SAGE_CTA} shrink-0`}
                   >
                     {isKo ? '구매 25G' : 'Buy 25G'}
                   </button>
@@ -509,16 +535,17 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
 
               {/* Shop Gear Stock */}
               <div>
-                <div className="mb-2.5 flex items-center justify-between">
-                  <span className="text-xs font-black text-amber-200 sm:text-sm">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[#241c17] sm:text-sm">
                     ⚔️ {isKo ? '대장간 특선 판매 장비' : 'Master Smithy Featured Gear'}
                   </span>
                   <button
                     type="button"
+                    data-testid="shop-refresh-btn"
                     onClick={() => setShopRefreshTick((t) => t + 1)}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#c8a158]/60 bg-stone-900/90 px-3 text-[11px] font-bold text-amber-200 hover:bg-stone-800"
+                    className={`${overlaySecondary} inline-flex items-center gap-1.5`}
                   >
-                    <RefreshCw className="h-3.5 w-3.5" />
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isKo ? '진열 새로고침' : 'Refresh Stock'}</span>
                   </button>
                 </div>
@@ -529,18 +556,18 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     return (
                       <div
                         key={item.uid}
-                        className={`flex items-center justify-between gap-2.5 rounded-2xl border-2 p-2.5 ${rc.border} ${rc.bg} ${rc.glow}`}
+                        className={`flex items-center justify-between gap-2.5 border p-2.5 ${PAPER_RARITY_CARD[item.rarity]}`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
                           <QuestItemArt item={item} size="md" />
                           <div className="min-w-0">
-                            <span className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-black ${item.rarity === 'mythic' ? 'bg-rose-600 text-white' : item.rarity === 'legendary' ? 'bg-orange-600 text-white' : 'bg-black/55 text-amber-200'}`}>
+                            <span className={`inline-block rounded-sm border px-1.5 py-0.5 text-[10px] font-bold ${PAPER_RARITY_BADGE[item.rarity]}`}>
                               {rc[lang]} · Lv.{item.level}
                             </span>
-                            <div className={`mt-0.5 truncate text-xs font-black ${rc.text}`}>
+                            <div className="mt-0.5 truncate text-xs font-extrabold text-[#241c17]">
                               {isKo ? item.nameKo : item.nameEn}
                             </div>
-                            <div className="text-[10px] text-stone-300">
+                            <div className="text-[11px] text-[#574b42]">
                               {formatStatLabel(item.baseStat.stat, item.baseStat.value, lang)}
                             </div>
                           </div>
@@ -549,7 +576,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                           type="button"
                           disabled={hud.gold < price}
                           onClick={() => onBuyShopItem(item, price)}
-                          className="min-h-[44px] shrink-0 rounded-xl border-2 border-yellow-300 bg-gradient-to-b from-amber-400 to-amber-700 px-3 text-xs font-black text-stone-950 shadow transition hover:brightness-110 disabled:opacity-40"
+                          className={`${overlayPrimary} shrink-0 tabular-nums`}
                         >
                           {price}G
                         </button>
@@ -561,40 +588,37 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
 
               {/* Sell from Inventory */}
               <div>
-                <div className="mb-2 text-xs font-black text-amber-200/90">
+                <div className="mb-2 text-xs font-extrabold text-[#241c17]">
                   {isKo
                     ? `보유 장비 판매 (${hud.inventory.length}개)`
                     : `Sell Inventory Gear (${hud.inventory.length})`}
                 </div>
                 {hud.inventory.length === 0 ? (
-                  <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-3 text-center text-xs text-stone-500">
+                  <div className={`${overlaySection} p-3 text-center text-xs text-[#574b42]`}>
                     {isKo ? '판매할 장비가 없습니다.' : 'No gear in bag to sell.'}
                   </div>
                 ) : (
-                  <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
-                    {hud.inventory.slice(0, 20).map((item) => {
-                      const rc = RARITY_COLORS[item.rarity];
-                      return (
-                        <div
-                          key={item.uid}
-                          className={`flex items-center justify-between gap-2 rounded-xl border p-2 ${rc.border} ${rc.bg}`}
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <QuestItemArt item={item} size="sm" />
-                            <span className={`truncate text-[11px] font-bold ${rc.text}`}>
-                              {isKo ? item.nameKo : item.nameEn}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onSellItem(item.uid)}
-                            className="min-h-[38px] shrink-0 border border-emerald-500/60 bg-emerald-950 px-2 text-[11px] font-black text-emerald-200 hover:bg-emerald-900"
-                          >
-                            +{item.sellValue}G
-                          </button>
+                  <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
+                    {hud.inventory.slice(0, 20).map((item) => (
+                      <div
+                        key={item.uid}
+                        className={`flex items-center justify-between gap-2 border p-2 ${PAPER_RARITY_CARD[item.rarity]}`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <QuestItemArt item={item} size="sm" />
+                          <span className="truncate text-xs font-bold text-[#241c17]">
+                            {isKo ? item.nameKo : item.nameEn}
+                          </span>
                         </div>
-                      );
-                    })}
+                        <button
+                          type="button"
+                          onClick={() => onSellItem(item.uid)}
+                          className={`${SAGE_CTA} shrink-0 tabular-nums`}
+                        >
+                          +{item.sellValue}G
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
@@ -607,45 +631,46 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
               {!infiniteUnlocked ? (
                 <div
                   data-testid="infinite-tower-locked"
-                  className="border border-purple-500/40 bg-purple-950/30 p-5 text-center"
+                  className={`${overlaySection} p-5 text-center`}
                 >
-                  <Lock className="mx-auto h-10 w-10 text-purple-300" />
-                  <div className="mt-2 text-sm font-black text-purple-200">
+                  <Lock className="mx-auto h-10 w-10 text-[#a12f35]" aria-hidden="true" />
+                  <div className="mt-2 text-sm font-extrabold text-[#241c17]">
                     {isKo ? '40화 완주 시 무한의 탑 해금' : 'Clear Episode 40 to Unlock'}
                   </div>
-                  <p className="mt-1.5 text-xs text-stone-300">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#574b42]">
                     {isKo
                       ? `스토리 1회(40화) 클리어 후 끝없는 심연 카오스 도전이 열립니다. (현재 클리어: ${hud.clearedStages.length}/40화)`
                       : `Complete the 40-Episode Story once to enter the endless Chaos Tower. (Cleared: ${hud.clearedStages.length}/40)`}
                   </p>
                 </div>
               ) : (
-                <div className="space-y-3 border border-purple-500/50 bg-purple-950/25 p-4">
+                <div className={`${overlaySection} space-y-3 p-4`}>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-purple-200">
+                    <span className="text-xs font-bold text-[#574b42]">
                       {isKo ? '최고 정복 층수' : 'Highest Cleared Floor'}
                     </span>
-                    <span className="text-base font-black text-yellow-300">
+                    <span className="text-base font-extrabold text-[#704c24] tabular-nums">
                       {hud.highestInfiniteFloor}F
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="text-xs text-stone-300">
+                    <label htmlFor="infinite-tower-floor-input" className="text-xs font-bold text-[#241c17]">
                       {isKo ? '도전 층 선택:' : 'Select Floor:'}
                     </label>
                     <input
+                      id="infinite-tower-floor-input"
                       type="number"
                       min={1}
                       max={Math.max(1, hud.highestInfiniteFloor + 1)}
                       value={selectedTowerFloor}
                       onChange={(e) => setSelectedTowerFloor(Math.max(1, Number(e.target.value) || 1))}
-                      className="h-11 w-24 border border-purple-500/50 bg-stone-900 px-3 text-sm font-black text-purple-200"
+                      className={`min-h-11 w-24 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base font-bold text-[#241c17] sm:text-sm ${overlayFocus}`}
                     />
                     <button
                       type="button"
                       data-testid="infinite-tower-enter-btn"
                       onClick={() => onLaunchInfiniteTower(selectedTowerFloor)}
-                      className="min-h-[44px] flex-1 border border-purple-400 bg-purple-700 px-4 text-xs font-black text-white hover:bg-purple-600"
+                      className={`${overlayPrimary} flex-1 px-4`}
                     >
                       {isKo
                         ? `무한의 탑 ${selectedTowerFloor}층 도전`
@@ -660,21 +685,22 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
           {/* 6. LIVE RANKING TOWER */}
           {facility === 'ranking_tower' && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border border-yellow-500/35 bg-yellow-950/20 p-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-yellow-200">
-                  <Crown className="h-4 w-4" />
+              <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 p-2.5`}>
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#241c17]">
+                  <Crown className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
                   <span>
                     {isKo ? 'WebSocket 실시간 랭킹 동기화' : 'WebSocket Live Ranking Sync'}
                   </span>
-                  <span className="border border-emerald-400/50 bg-emerald-950 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                  <span className="rounded-sm border border-[#365f4d] bg-[#eaf3ee] px-1.5 py-0.5 text-[10px] font-bold text-[#286044]">
                     {hud.coopTransport}
                   </span>
                 </div>
                 <select
                   data-testid="ranking-episode-select"
+                  aria-label={isKo ? '에피소드 선택' : 'Select Episode'}
                   value={rankEpisode}
                   onChange={(e) => setRankEpisode(Number(e.target.value))}
-                  className="h-10 border border-stone-600 bg-stone-900 px-2.5 text-xs font-black text-amber-200"
+                  className={`min-h-11 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-xs font-bold text-[#241c17] ${overlayFocus}`}
                 >
                   {Array.from({ length: 40 }, (_, i) => i + 1).map((ep) => (
                     <option key={ep} value={ep}>
@@ -684,9 +710,9 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 </select>
               </div>
 
-              <div className="overflow-x-auto border border-stone-700 bg-[#201b16]">
+              <div className="overflow-x-auto border border-[#cfc3b5] bg-[#faf7f0]">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-stone-700 bg-[#2a231c] text-[11px] text-stone-300">
+                  <thead className="border-b border-[#ded3c7] bg-[#f5eee3] text-[11px] font-bold text-[#574b42]">
                     <tr>
                       <th className="px-3 py-2">#</th>
                       <th className="px-3 py-2">{isKo ? '모험가' : 'Adventurer'}</th>
@@ -700,23 +726,23 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                       return (
                         <tr
                           key={entry.id}
-                          className={`border-b border-stone-800 ${
-                            entry.isSelf ? 'bg-amber-950/35 font-black text-amber-200' : 'text-stone-200'
+                          className={`border-b border-[#ded3c7] ${
+                            entry.isSelf ? 'bg-[#f8ebe7] font-extrabold text-[#241c17]' : 'text-[#241c17]'
                           }`}
                         >
-                          <td className="px-3 py-2 font-black text-yellow-300">{idx + 1}</td>
+                          <td className="px-3 py-2 font-extrabold text-[#704c24] tabular-nums">{idx + 1}</td>
                           <td className="px-3 py-2">
                             {entry.playerName}
                             {entry.isSelf && (
-                              <span className="ml-1.5 border border-amber-400/50 bg-amber-900/70 px-1 text-[9px]">
+                              <span className="ml-1.5 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[9px] font-bold text-[#faf7f0]">
                                 ME
                               </span>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-[11px] text-stone-300">
+                          <td className="px-3 py-2 text-[11px] text-[#574b42]">
                             {isKo ? hDef.nameKo : hDef.nameEn} (Lv.{entry.level})
                           </td>
-                          <td className="px-3 py-2 text-right font-black tabular-nums text-emerald-300">
+                          <td className="px-3 py-2 text-right font-extrabold text-[#286044] tabular-nums">
                             {entry.score.toLocaleString()}
                           </td>
                         </tr>
@@ -728,7 +754,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };

@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Bell, CheckCircle2, Gift, Inbox, Mail, Send, Sparkles, X } from 'lucide-react';
+import React, { useId, useMemo, useState } from 'react';
+import { Bell, CheckCircle2, Gift, Inbox, Mail, Send, Sparkles } from 'lucide-react';
 import {
   claimAllMailRewards,
   claimMailReward,
@@ -10,6 +10,15 @@ import {
   upsertSubscriber,
 } from '../mailboxStore';
 import type { HudSnapshot, QuestLang } from '../types';
+import {
+  QuestOverlayClose,
+  QuestOverlayPanel,
+  overlayFocus,
+  overlayPrimary,
+  overlaySecondary,
+  overlaySection,
+  overlaySelected,
+} from './QuestOverlayPanel';
 
 interface ElwinMailboxModalProps {
   lang: QuestLang;
@@ -25,6 +34,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
   onClaimRewards,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [tab, setTab] = useState<'inbox' | 'notify'>('inbox');
   const [refreshTick, setRefreshTick] = useState(0);
   const [emailInput, setEmailInput] = useState('');
@@ -122,29 +132,30 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
   return (
     <div
       data-testid="elwin-mailbox-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 font-mono text-[#fdfcfc]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 font-mono sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bq-parchment-sheet relative flex max-h-[90dvh] w-full max-w-lg flex-col rounded-sm text-[#231f1a]">
-        <button
-          type="button"
-          data-testid="mailbox-close-btn"
+      <QuestOverlayPanel
+        labelledBy={titleId}
+        onDismiss={onClose}
+        className="flex max-h-[90dvh] max-w-lg flex-col"
+      >
+        <QuestOverlayClose
+          testId="mailbox-close-btn"
           onClick={onClose}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
+          label={isKo ? '닫기' : 'Close'}
+        />
         {/* Header */}
-        <div className="flex items-center justify-between border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
-          <div className="flex items-center gap-2">
-            <Mail className="h-5 w-5 text-[#8c6b22]" />
-            <div>
-              <h2 className="bq-text-gold text-base font-extrabold">
+        <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-3 pr-14 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <Mail className="h-5 w-5 shrink-0 text-[#704c24]" aria-hidden="true" />
+            <div className="min-w-0">
+              <h2 id={titleId} className="truncate text-base font-extrabold text-[#241c17]">
                 {isKo ? '엘윈 마을 보상 메일함' : 'Elwin Village Mailbox'}
               </h2>
-              <p className="text-[11px] font-bold text-[#524b3e]">
+              <p className="text-[11px] text-[#574b42]">
                 {isKo
                   ? `미수령 보상메일 ${unclaimedCount}통 · 구글 시트 구독 연동`
                   : `${unclaimedCount} unclaimed mails · Google Sheets opt-in`}
@@ -154,41 +165,35 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="grid grid-cols-2 border-b border-white/10 bg-[#0d121d]">
+        <div className="grid grid-cols-2 gap-1.5 border-b border-[#ded3c7] bg-[#f5eee3] p-2">
           <button
             type="button"
             data-testid="mailbox-tab-inbox"
+            aria-pressed={tab === 'inbox'}
             onClick={() => setTab('inbox')}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 border-b-2 text-xs font-black ${
-              tab === 'inbox'
-                ? 'border-sky-400 bg-[#131b2b] text-sky-200'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
+            className={`${tab === 'inbox' ? overlaySelected : overlaySecondary} flex items-center justify-center gap-1.5`}
           >
-            <Inbox className="h-4 w-4" />
+            <Inbox className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{isKo ? `우편함 (${unclaimedCount})` : `Inbox (${unclaimedCount})`}</span>
           </button>
           <button
             type="button"
             data-testid="mailbox-tab-notify"
+            aria-pressed={tab === 'notify'}
             onClick={() => setTab('notify')}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 border-b-2 text-xs font-black ${
-              tab === 'notify'
-                ? 'border-amber-400 bg-[#18150f] text-amber-200'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
+            className={`${tab === 'notify' ? overlaySelected : overlaySecondary} flex items-center justify-center gap-1.5`}
           >
-            <Bell className="h-4 w-4" />
+            <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{isKo ? '이메일 · 푸시 알림' : 'Email · Push Alerts'}</span>
           </button>
         </div>
 
         {/* Body */}
-        <div className="bq-parchment-ink-body flex-1 overflow-y-auto p-3 sm:p-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
           {tab === 'inbox' ? (
             <div className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between border border-white/10 bg-[#111622] px-3 py-2">
-                <span className="text-[11px] text-slate-300">
+              <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 px-3 py-2`}>
+                <span className="text-[11px] font-bold text-[#574b42]">
                   {isKo ? '운영자 /admin 공지 및 길드 보상' : 'Guild & /admin reward broadcasts'}
                 </span>
                 <button
@@ -196,7 +201,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                   data-testid="mailbox-claim-all-btn"
                   disabled={unclaimedCount === 0}
                   onClick={handleClaimAll}
-                  className="min-h-[38px] rounded-sm border border-amber-400/70 bg-amber-900/80 px-3 text-[11px] font-black text-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  className={overlayPrimary}
                 >
                   {isKo ? '모두 수령' : 'Claim All'}
                 </button>
@@ -208,29 +213,29 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                   data-testid={`mailbox-item-${m.id}`}
                   className={`border p-3 ${
                     m.claimed
-                      ? 'border-white/10 bg-[#0d111a] opacity-65'
-                      : 'border-sky-400/45 bg-[#11192a]'
+                      ? 'border-[#ded3c7] bg-[#f5eee3]/70 opacity-75'
+                      : 'border-[#95877a] bg-[#faf7f0]'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2.5">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-sm border border-white/15 bg-black/40 px-1.5 py-0.5 text-[9px] font-bold text-sky-300">
+                        <span className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold text-[#704c24]">
                           {isKo ? m.senderKo : m.senderEn}
                         </span>
                         {m.fromAdmin && (
-                          <span className="rounded-sm border border-amber-400/50 bg-amber-950 px-1.5 py-0.5 text-[9px] font-black text-amber-300">
+                          <span className="rounded-sm border border-[#a12f35] bg-[#f8ebe7] px-1.5 py-0.5 text-[10px] font-bold text-[#852229]">
                             ADMIN
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-1 text-xs font-black text-white">
+                      <h3 className="mt-1 text-xs font-extrabold text-[#241c17]">
                         {isKo ? m.titleKo : m.titleEn}
                       </h3>
-                      <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#574b42]">
                         {isKo ? m.bodyKo : m.bodyEn}
                       </p>
-                      <div className="mt-2 flex flex-wrap gap-2 text-[10px] font-bold text-amber-300">
+                      <div className="mt-2 flex flex-wrap gap-2 text-[11px] font-bold text-[#704c24] tabular-nums">
                         {m.gold > 0 && <span>+{m.gold.toLocaleString()} G</span>}
                         {m.hpPotions > 0 && <span>+{m.hpPotions} HP {isKo ? '물약' : 'Pot'}</span>}
                         {m.mpPotions > 0 && <span>+{m.mpPotions} MP {isKo ? '물약' : 'Pot'}</span>}
@@ -241,20 +246,20 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                       data-testid={`mailbox-claim-${m.id}`}
                       disabled={m.claimed}
                       onClick={() => handleClaimOne(m.id)}
-                      className={`min-h-[44px] shrink-0 rounded-sm border px-3 text-[11px] font-black ${
+                      className={
                         m.claimed
-                          ? 'border-slate-700 bg-slate-900 text-slate-500'
-                          : 'border-emerald-400/80 bg-emerald-800 text-white hover:bg-emerald-700'
-                      }`}
+                          ? `${overlaySecondary} shrink-0`
+                          : `min-h-11 min-w-11 shrink-0 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-xs font-bold text-[#faf7f0] hover:bg-[#284b3c] ${overlayFocus}`
+                      }
                     >
                       {m.claimed ? (
                         <span className="inline-flex items-center gap-1">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           {isKo ? '수령완료' : 'Claimed'}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1">
-                          <Gift className="h-3.5 w-3.5" />
+                          <Gift className="h-3.5 w-3.5" aria-hidden="true" />
                           {isKo ? '수령' : 'Claim'}
                         </span>
                       )}
@@ -265,21 +270,21 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              <div className="border border-amber-400/40 bg-[#14120c] p-3 text-[11px] leading-relaxed text-amber-100">
-                <div className="flex items-center gap-1.5 font-black text-amber-300">
-                  <Sparkles className="h-4 w-4" />
+              <div className={`${overlaySection} p-3 text-[11px] leading-relaxed text-[#241c17]`}>
+                <div className="flex items-center gap-1.5 font-extrabold text-[#704c24]">
+                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     {isKo
                       ? '신규 보상메일 도착 시 이메일 · 푸시 알림 받기'
                       : 'Get Email & Push Alerts for New Reward Mails'}
                   </span>
                 </div>
-                <p className="mt-1 text-slate-300">
+                <p className="mt-1 text-[#574b42]">
                   {isKo
                     ? '로컬 게임 세이브를 유지한 채, 허용하신 이메일과 푸시 토큰을 구글 시트 목록에 등록하여 /admin 에서 전체 보상 알림을 받을 수 있습니다.'
                     : 'While keeping 100% local game data, opted-in emails and push tokens are registered for batch /admin & Google Sheets announcements.'}
                 </p>
-                <div className="mt-1.5 text-[10px] text-slate-400">
+                <div className="mt-1.5 text-[10px] font-bold text-[#574b42]">
                   {isKo
                     ? `구글 시트 웹훅 상태: ${hasWebhook ? '연결됨' : '미연결 (로컬 등록 후 /admin에서 웹훅 설정 가능)'}`
                     : `Google Sheet Webhook: ${hasWebhook ? 'Connected' : 'Local Queue (/admin configurable)'}`}
@@ -289,9 +294,9 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
               {/* Email Opt-in Form */}
               <form
                 onSubmit={handleRegisterEmail}
-                className="border border-white/15 bg-[#111622] p-3"
+                className={`${overlaySection} p-3`}
               >
-                <label className="block text-xs font-black text-sky-200">
+                <label className="block text-xs font-extrabold text-[#241c17]">
                   {isKo ? '이메일 받기 등록' : 'Email Reward Subscription'}
                 </label>
                 <div className="mt-2 flex flex-col gap-2 sm:flex-row">
@@ -301,28 +306,28 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="adventurer@snshero.com"
-                    className="min-h-[44px] flex-1 rounded-sm border border-white/20 bg-[#090d16] px-3 text-xs text-white outline-none focus:border-sky-400"
+                    className={`min-h-11 flex-1 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base text-[#241c17] placeholder:text-[#574b42] sm:text-xs ${overlayFocus}`}
                   />
                   <button
                     type="submit"
                     data-testid="mailbox-email-submit"
                     disabled={submitting}
-                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border border-sky-400/75 bg-sky-800 px-4 text-xs font-black text-white hover:bg-sky-700"
+                    className={`${overlayPrimary} flex items-center justify-center gap-1.5 px-4`}
                   >
-                    <Send className="h-3.5 w-3.5" />
+                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isKo ? '이메일 등록' : 'Register Email'}</span>
                   </button>
                 </div>
               </form>
 
               {/* Push Opt-in Button */}
-              <div className="border border-white/15 bg-[#111622] p-3">
+              <div className={`${overlaySection} p-3`}>
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
-                    <div className="text-xs font-black text-amber-200">
+                    <div className="text-xs font-extrabold text-[#241c17]">
                       {isKo ? '브라우저 푸시 알림 허용 & 토큰 등록' : 'Browser Push Token Opt-In'}
                     </div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">
+                    <div className="mt-0.5 text-[11px] text-[#574b42]">
                       {isKo
                         ? '새 보상메일 발송 시 푸시 알림 토큰을 구글 시트에 기록합니다.'
                         : 'Registers your push token so /admin broadcasts notify you.'}
@@ -333,9 +338,9 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                     data-testid="mailbox-push-btn"
                     disabled={submitting}
                     onClick={handleEnablePush}
-                    className="flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-sm border border-amber-400/75 bg-amber-800 px-4 text-xs font-black text-white hover:bg-amber-700"
+                    className={`${overlaySecondary} flex shrink-0 items-center justify-center gap-1.5 px-4`}
                   >
-                    <Bell className="h-3.5 w-3.5" />
+                    <Bell className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isKo ? '푸시 알림 받기' : 'Enable Push'}</span>
                   </button>
                 </div>
@@ -344,18 +349,18 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
               {statusNote && (
                 <div
                   data-testid="mailbox-status-note"
-                  className="border border-emerald-400/60 bg-emerald-950/70 px-3 py-2 text-[11px] font-bold text-emerald-200"
+                  className="border border-[#365f4d] bg-[#eaf3ee] px-3 py-2 text-[11px] font-bold text-[#286044]"
                 >
                   {statusNote}
                 </div>
               )}
 
               {currentSub && (
-                <div className="border border-white/10 bg-[#0d121d] p-3 text-[10px] text-slate-300">
-                  <div className="font-black text-slate-200">
+                <div className="border border-[#cfc3b5] bg-[#faf7f0] p-3 text-[11px] text-[#574b42]">
+                  <div className="font-extrabold text-[#241c17]">
                     {isKo ? '현재 등록된 알림 정보' : 'Registered Alert Profile'}
                   </div>
-                  <div className="mt-1 space-y-0.5">
+                  <div className="mt-1 space-y-0.5 break-all">
                     <div>Email: {currentSub.email || '-'}</div>
                     <div>Push Token: {currentSub.pushToken || '-'}</div>
                   </div>
@@ -364,7 +369,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };
