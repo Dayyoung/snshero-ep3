@@ -37,10 +37,11 @@ const LINKS = {
   github: 'https://github.com/Dayyoung/snshero',
 } as const;
 
+const PROMO_ASSET_VER = '20261212b';
 const SHOT_BASE = '/promo-assets/screenshots';
 const DECOR_BASE = '/promo-assets/decor';
-const shot = (key: string, lang: PromoLang) => `${SHOT_BASE}/${key}_${lang}.webp`;
-const decor = (key: string) => `${DECOR_BASE}/${key}.webp`;
+const shot = (key: string, lang: PromoLang) => `${SHOT_BASE}/${key}_${lang}.webp?v=${PROMO_ASSET_VER}`;
+const decor = (key: string) => `${DECOR_BASE}/${key}.webp?v=${PROMO_ASSET_VER}`;
 
 function resolveInitialLang(): PromoLang {
   if (typeof window === 'undefined') return 'en';
@@ -154,8 +155,8 @@ const ACTIVITY_FEATURES: Feature[] = [
     tagKo: '공성전',
     titleEn: 'Siege Every 30 Minutes',
     titleKo: '30분마다 열리는 공성전',
-    lineEn: 'Breach three castle walls and capture the red and blue flags.',
-    lineKo: '3중 성벽을 돌파하고 빨강·파랑 깃발을 점령하세요.',
+    lineEn: 'Fight through 3 siege waves and defeat the Citadel Warlord.',
+    lineKo: '3페이즈 웨이브를 돌파하고 성채 총사령관 보스를 토벌하세요.',
   },
 ];
 

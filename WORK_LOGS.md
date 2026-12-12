@@ -4893,3 +4893,13 @@
 - **검증**:
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 실측(`/?lang=ko`, `/?lang=en`, `/en/`, `/game?lang=ko`, `/card?lang=ko`): 전 구간 `HTTP 200`, `scrollX: false`, 지연 로딩 포함 전체 이미지(`38/38` 등) `brokenCount: 0`, 자사 `console`·`pageerror` 0건 및 시각 검수 통과.
+
+## 2026-12-12 11:15 (KST) — 홈페이지 공성전 스크린샷·문구 타워 공성전 동기화 및 서비스 워커 캐시 무효화
+- **원인 분석**: `public/promo-assets/screenshots/siege_{ko,en}.webp` 파일 자체는 이미 타워형 공성전(`QuestArenaOverlay` `mode: 'siege'`) 스크린샷으로 교체되어 있었으나, `public/sw.js`에서 `/promo-assets/`, `/brand/`, `/favicon` 경로가 Cache-First로 고정되어 있고 URL 쿼리 버전(`?v=`)이 없어 구버전 캐시가 노출될 수 있었으며, `PromoApp.tsx`의 공성전 설명 문구도 구버전(3중 성벽/깃발 점령)으로 남아 있었음.
+- **수정 내역**:
+  - `public/sw.js`: `MEDIA_CACHE_NAME`을 `snshero-media-v25-20261212-zelda-assets`로 상향하고 `/promo-assets/`, `/brand/`, `/favicon` 경로를 Network-First 전략으로 전환.
+  - `src/promo/PromoApp.tsx`: `PROMO_ASSET_VER = '20261212b'` 캐시 버스터를 `shot()`/`decor()`에 적용하고 `ACTIVITY_FEATURES`의 `siege` 설명을 타워 공성전(`3페이즈 웨이브를 돌파하고 성채 총사령관 보스를 토벌하세요.` / `Fight through 3 siege waves and defeat the Citadel Warlord.`)으로 현행화.
+  - `src/i18n/heroLang.ts`: `SITE_LOGO_KO_URL`, `SITE_LOGO_EN_URL`에 `?v=20261212b` 캐시 버스터 추가.
+- **검증**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) `/?lang=ko`, `/?lang=en` 실측: `siege_{ko,en}.webp?v=20261212b` 및 `logo-{ko,en}.webp?v=20261212b` HTTP 200·`naturalWidth > 0`, `brokenCount: 0`, `scrollX: false`, 자사 콘솔/페이지 에러 0건, 타워 공성전 카드·문구 시각 확인 완료.
