@@ -118,6 +118,8 @@ export type NpcSpriteOverrideKind =
   | 'ysela'
   | 'kaze'
   | 'king'
+  | 'sorcerer'
+  | 'raid_iron_golem'
   | 'companion_celia'
   | 'companion_ignis'
   | 'companion_grimli';
@@ -255,6 +257,7 @@ export interface StoryRelicDef {
 }
 
 export interface StoryNpcDialogueLine {
+  side?: 'L' | 'R';
   speakerKo: string;
   speakerEn: string;
   portraitUrl: string;

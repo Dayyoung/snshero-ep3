@@ -1847,6 +1847,7 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   const safeEp = Math.max(1, Math.min(40, Math.floor(episode || 1)));
   const stage = getStoryStage(safeEp);
   const lastWave = stage.waves[stage.waves.length - 1];
+  const dialogueOpponent = stage.npc.lines.find((line) => line.side === 'R');
   const bossSpec =
     lastWave?.mobs.find((m) => m.isBoss) ||
     lastWave?.mobs[0] || {
@@ -1897,8 +1898,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     mobDmgBase: Math.round(12.5 * dmgCurve),
     mobSpeedBase: Math.min(176, 84 + (safeEp - 1) * 2.3),
     spawnIntervalSec: Math.max(0.28, 0.68 - (safeEp - 1) * 0.01),
-    bossNameKo: bossSpec.nameKo || `제${safeEp}화 수호자`,
-    bossNameEn: bossSpec.nameEn || `EP ${safeEp} Guardian`,
+    bossNameKo: dialogueOpponent?.speakerKo || bossSpec.nameKo || `제${safeEp}화 수호자`,
+    bossNameEn: dialogueOpponent?.speakerEn || bossSpec.nameEn || `EP ${safeEp} Guardian`,
     bossTitleKo: bossSpec.bossTitleKo || '스토리 보스',
     bossTitleEn: bossSpec.bossTitleEn || 'Story Boss',
     bossQuoteKo:
@@ -1917,7 +1918,11 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
       novelQuote.trigger === 'boss_defeat'
         ? novelQuote.quoteEn
         : stage.victoryMentEn || 'Ugh… I yield. Your starlight blade is the real deal!',
-    bossCutoutUrl: bossSpec.bossCutoutUrl || stage.victoryPortraitUrl || PORTRAITS.abyssLucian,
+    bossCutoutUrl:
+      dialogueOpponent?.portraitUrl ||
+      bossSpec.bossCutoutUrl ||
+      stage.victoryPortraitUrl ||
+      PORTRAITS.abyssLucian,
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
     bossHp: Math.round(60 * hpCurve * bossTierMult * (bossSpec.hpMult || 1)),
     bossDmg: Math.round(22 * dmgCurve),

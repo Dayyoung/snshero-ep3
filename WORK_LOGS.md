@@ -2,6 +2,21 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-12 10:11 KST] [`/game` 에피소드별 타워모드 최종보스·대화 적 상대(`side: 'R'`) 1:1 일치 정렬]
+- **수정 및 구현 내용**:
+  1. **대화 우측 적 화자 메타데이터 보존 (`src/quest/types.ts`, `src/quest/storyCampaign.ts`)**:
+     - `StoryNpcDialogueLine`에 선택적 `side?: 'L' | 'R'` 필드를 추가하고 `STORY_STAGES` 변환 시 `side: l.side`를 보존.
+     - `NpcSpriteOverrideKind`에 `'sorcerer' | 'raid_iron_golem'`을 추가.
+  2. **에피소드 타워 보스 스프라이트 불일치 4화 보정 (`src/quest/storyCampaign.ts`)**:
+     - **EP06 (성진의 환영, `PORTRAITS.malfuon`)**: `bossSpriteOverride: 'sorcerer'` 추가 (`wizard` → 대현자 말퓨온 `sorcerer_8x3.webp`).
+     - **EP12 (공성거신 아이언포지, `PORTRAITS.ironforge`)**, **EP18 (흑요석 거신, `PORTRAITS.colossus`)**, **EP24 (아다만티움 수호거신, `PORTRAITS.colossus`)**: `bossSpriteOverride: 'raid_iron_golem'` 추가 (`managolem` → 거신 전용 `raid_iron_golem_8x3.webp`).
+  3. **타워모드 최종보스 생성기 1순위 정렬 (`src/quest/rpgData.ts`)**:
+     - `getArenaConfigForEpisode`에서 `stage.npc.lines.find((line) => line.side === 'R')`를 우선 참조해 `bossNameKo`, `bossNameEn`, `bossCutoutUrl`을 해당 에피소드 대화 적 상대와 100% 일치시키고, `bossSpriteId`에 `bossSpec.spriteOverride`를 반영 (`getInfiniteTowerConfig` 등 타 모드는 기존 유지).
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`): 종료 코드 `0`.
+  - 1~40화 전수 검사 스크립트: 전 40화 `bossNameKo`, `bossNameEn`, `bossCutoutUrl`과 대화 `side: 'R'` 적 상대 불일치 `0`건, 40/40 `bossSpriteId` 8×3 시트 등록 및 컷아웃 파일 존재 확인.
+  - Python Playwright E2E (`vite preview --port 4177`, 데스크톱 `1280×800` 한국어 및 모바일 `390×844` `?lang=en`): EP01·EP06·EP12·EP18·EP24 타워모드 진입/퇴각 전수 통과, `scrollX: false`, HTTP 400+ `0`건, 콘솔·페이지 에러 `0`건 확인.
+
 ## [2026-12-12 09:55 KST] [`/game` 전 캐릭터·몬스터·보스·NPC 세계관 통폐합 및 젤다 풍 3등신 치비 8×3 스프라이트 29종 전면 생성·적용]
 - **수정 및 구현 내용**:
   1. **전 세계관 ~33종 로스터 통폐합 명세 작성 (`docs/episode_monster_roster.md`)**:

@@ -673,6 +673,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossNameEn: 'Astral Projection',
     bossPortrait: PORTRAITS.malfuon,
     bossMob: 'wizard',
+    bossSpriteOverride: 'sorcerer',
     gruntMob: 'managolem',
     eliteMob: 'spectre',
     bossTitleKo: '별빛 수련의 시련',
@@ -837,6 +838,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossNameEn: 'Siege Colossus Ironforge',
     bossPortrait: PORTRAITS.ironforge,
     bossMob: 'managolem',
+    bossSpriteOverride: 'raid_iron_golem',
     gruntMob: 'managolem',
     eliteMob: 'palaceguard',
     bossTitleKo: '제국의 강철 파괴 병기',
@@ -1001,6 +1003,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossNameEn: 'Obsidian Colossus',
     bossPortrait: PORTRAITS.colossus,
     bossMob: 'managolem',
+    bossSpriteOverride: 'raid_iron_golem',
     gruntMob: 'managolem',
     eliteMob: 'wizard',
     bossTitleKo: '검은 성전의 고대 파수꾼',
@@ -1167,6 +1170,7 @@ const EPISODE_BLUEPRINTS: RawEpisodeBlueprint[] = [
     bossNameEn: 'Adamantium Guardian',
     bossPortrait: PORTRAITS.colossus,
     bossMob: 'managolem',
+    bossSpriteOverride: 'raid_iron_golem',
     gruntMob: 'managolem',
     eliteMob: 'palaceguard',
     bossTitleKo: '봉인된 석실의 시험자',
@@ -1689,6 +1693,7 @@ export const STORY_STAGES: StoryStageDef[] = EPISODE_BLUEPRINTS.map((bp) => {
   const lines: StoryNpcDialogueLine[] = bp.lines.map((l) => {
     const isRight = l.side === 'R';
     return {
+      side: l.side,
       speakerKo: l.speakerKo || (isRight ? bp.bossNameKo : bp.npcNameKo),
       speakerEn: l.speakerEn || (isRight ? bp.bossNameEn : bp.npcNameEn),
       portraitUrl: l.portrait || (isRight ? bp.bossPortrait : bp.npcPortrait),
