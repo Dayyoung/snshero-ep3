@@ -643,11 +643,11 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t-2 border-[#b5ad94] px-4 py-2.5 text-xs">
-          <span className="font-semibold text-[#4a4337]">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t-2 border-[#b5ad94] px-4 py-2.5 text-[11px] sm:text-xs">
+          <span className="whitespace-nowrap font-semibold text-[#4a4337]">
             {strings.statsKills}: {hud.totalKills} · {strings.statsRevives}: {hud.totalRevives}
           </span>
-          <span className="text-sm font-extrabold tracking-wide text-[#241c17]">
+          <span className="whitespace-nowrap text-xs font-extrabold tracking-wide text-[#241c17] sm:text-sm">
             {isKo ? '연대기' : 'Chronicle'} {totalFound}/{totalItems} ({totalPct}%)
           </span>
         </div>

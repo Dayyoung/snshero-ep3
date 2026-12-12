@@ -5104,3 +5104,26 @@
     - CLS: Mobile EN `0.018 → 0`, Desktop KO `0.0029 → 0.0002`, 초기 벽시계 로딩 Desktop KO `4,760ms → 3,973ms`.
     - 데스크톱·모바일 한/영 전체 화면 `overflow-x: false`, `smallTargets: 0`, `console.error`/`pageerror`/4xx·5xx 실패 `0건`, 타워 아레나 모바일 버튼 겹침 `1 → 0`, 데스크톱 EN 아레나 텍스트 잘림 `1 → 0`, 전체 지도·보급소·연대기 스크린샷 육안 검수 통과.
   - 이번 작업에서 직접 수정한 9개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-13 03:07 (KST) — `/game.html` 디자인·성능 1시간 주기 자동 점검 및 타워 아레나 Z-Index·월드맵 라벨·모달 UX 개선
+- **계측 범위**: 로컬 프리뷰(`http://127.0.0.1:3000/game.html`) 데스크톱(`1280×800`)·모바일(`390×844`) × 한국어(`?lang=ko`)·영문(`?lang=en`) 초기 진입, 오픈월드, 인게임 전체 지도(`worldMapOverview`), 타워 아레나(`QuestArenaOverlay`), 엘윈 기지마을, 주요 모달(인벤토리·보급소 구매/사용·연대기·설정·접속 모험가 목록) 실측.
+- **개선 내역**:
+  1. **타워 아레나 튜토리얼 일시정지 복구 및 레이어 Z-Index 충돌 해소 (`src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestTopLeftHudCard.tsx`)**:
+     - `QuestArenaOverlay` 마운트 직후 `useEffect([slotOpen, inventoryOpen])`가 `arenaTutorialOpen` 상태를 누락해 `setSlotPaused(false)`로 즉시 해제하던 결함을 `setSlotPaused(slotOpen || inventoryOpen || arenaTutorialOpen)`으로 수정해, 타워 가이드 진행 중 조기 레벨업 모달이 겹쳐 뜨는 현상 제거.
+     - 아레나 `tower-slot-lever-btn`(필살기/ULT)과 `arena-auto-btn`(AUTO)의 `z-[100]`을 `z-20`으로 낮춰 레벨업 3스킬 선택 모달(`z-30`), 승리 모달(`z-40`), 허수아비 튜토리얼(`z-[70]`), 슬롯머신(`z-[80]`) 위로 뚫고 나오지 않도록 수정.
+     - `QuestApp.tsx`에서 `activeArenaReq` 또는 `activeModal` 활성 시 오픈월드 상단 HUD(`<header data-testid="quest-hud">`)를 숨기고 `activeArenaReq` 중 `<NpcDialogueOverlay>`·`<ChoicePopupModal>`을 차단해 뒷배경 레이어 비침 및 숨은 DOM 버튼 겹침 제거.
+     - `QuestTopLeftHudCard`의 `[data-testid="quest-hud-stage"]`를 `line-clamp-2 sm:truncate`로 변경해 모바일(`390px`) 아레나 영문 에피소드 제목(`EP 1 · Two Vows Beneath the Blizzard`) 말줄임 잘림(`scrollW 245 > clientW 181`) 해소.
+  2. **인게임 전체 지도(`worldMapOverview`) 건물 간판 억제 및 지역·내 위치 라벨 충돌 해소 (`src/quest/engine.ts`)**:
+     - 전체 지도 줌아웃 중 과도한 고정 픽셀 크기로 겹치던 기지마을 3대 구역 표지판(`hubZoneSigns`), 15종 시설 간판·깃발(`hubFacilities`), 거대 공성성채 배너(`siegeCastle`)를 숨기고, 중앙 간극에 컴팩트 핀(`🏰 공성성채` / `🏰 Siege`)만 표시하도록 정돈.
+     - `drawInGameWorldMapOverlay`에 `splitMapLabelLines` 2줄 줄바꿈 및 `rw - 6` 폭 적응형 폰트 보정을 적용해 모바일(`390px`) 세로 뷰포트에서도 7개 지역 라벨 간 충돌 제거, 또한 `★ 나` / `★ YOU` 마커가 현재 지역 라벨 박스와 겹칠 경우 플레이어 핀 하단(`py + 11`)으로 자동 회피 배치.
+  3. **연대기 하단 통계 바 줄바꿈 및 접속 모험가 모달 디자인 통일 (`src/quest/components/QuestModals.tsx`, `src/quest/components/OnlinePlayersModal.tsx`)**:
+     - `RelicsModal` 하단 푸터를 `flex-wrap gap-x-3 gap-y-1` + `whitespace-nowrap`으로 보정해 모바일(`390px`)에서 `Kills: 0 · Revives: 0`과 `Chronicle 0/47 (0.0%)`이 한 줄에 깔끔히 정렬되도록 개선.
+     - `OnlinePlayersModal`의 외곽 돌출 닫기 버튼(`-top-3.5 -right-3.5`)을 `QuestOverlayPanel` + `QuestOverlayClose`(헤더 내부 `44×44px`, `Escape` 닫기·포커스 트랩)로 통일.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `game-CxxxU7Lb-v2.js`, 에러 0건).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재검증:
+    - 초기 로딩 성능: Desktop KO `DCL 83ms / FCP 168ms / LCP 184ms / CLS 0.0029 / 98 reqs (7,593KB)`, Desktop EN `DCL 66ms / FCP 100ms / LCP 340ms / CLS 0.0033 / 98 reqs (7,618KB)`, Mobile KO `DCL 61ms / FCP 148ms / LCP 300ms / CLS 0.018 / 97 reqs (7,592KB)`, Mobile EN `DCL 72ms / FCP 104ms / LCP 120ms / CLS 0.0304 / 97 reqs (7,615KB)`.
+    - 프레임률: 오픈월드 `120.4~120.7 FPS` (`longFrames 0`), 타워 아레나 `120.6~120.9 FPS` (`longFrames 0`).
+    - UI/UX 계측: 전체 검사 구간(시작·오픈월드·튜토리얼·메뉴·인벤토리·보급소 사용/구매·연대기·설정·접속자 목록·전체 지도·타워 아레나·기지마을) `overflowX: false`, `smallTargets: 0`, `overlaps: 0`(기존 인벤토리 4건·연대기 2건·아레나 3~5건·기지마을 4~12건 → 전수 `0건`), `clipped: 0`(기존 모바일 EN 아레나 `1건` → `0건`), 영문 모드 미번역 한글 `0건`(설정 언어 선택 버튼 `한국어 (KO)` 제외), `console.error`/`pageerror`/로컬 리소스 4xx·5xx 실패 `0건`, 수정 후 데스크톱·모바일 스크린샷 육안 검수 통과.
+  - 이번 작업에서 직접 수정한 7개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).

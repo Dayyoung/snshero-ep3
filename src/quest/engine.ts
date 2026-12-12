@@ -9871,8 +9871,9 @@ export class BrowserQuestEngine {
       });
     }
 
-    // 3-Zone Base Village Zone Signs (기본구역 / 전투구역 / 오락구역)
-    for (const zs of world.hubZoneSigns || []) {
+    // 3-Zone Base Village Zone Signs & Building Signs (hidden in zoomed-out World Map Overview)
+    if (!this.worldMapOverview) {
+      for (const zs of world.hubZoneSigns || []) {
       if (zs.x + 8 < minX || zs.x - 8 > maxX || zs.y + 4 < minY || zs.y - 4 > maxY) continue;
       drawQueue.push({
         sortY: (zs.y + 1.5) * TILE_SIZE,
@@ -9965,6 +9966,7 @@ export class BrowserQuestEngine {
         },
       });
     }
+    }
 
     // Central Siege Castle Exterior Building Sprite + Ownership Flag (Red = AI, Blue = User) + Countdown Timer
     if (world.siegeCastle) {
@@ -10015,7 +10017,8 @@ export class BrowserQuestEngine {
           },
         });
 
-        // 2) Compact Castle Flag & Status Banner above the fortress roof
+        // 2) Compact Castle Flag & Status Banner above the fortress roof (hidden in World Map Overview)
+        if (!this.worldMapOverview) {
         drawQueue.push({
           sortY: (sc.y + sc.h + 1) * TILE_SIZE,
           draw: () => {
@@ -10083,6 +10086,7 @@ export class BrowserQuestEngine {
             ctx.restore();
           },
         });
+        }
       }
     }
 
@@ -10820,6 +10824,28 @@ export class BrowserQuestEngine {
     ctx.restore();
   }
 
+  private splitMapLabelLines(
+    ctx: CanvasRenderingContext2D,
+    label: string,
+    maxTextW: number,
+  ): string[] {
+    if (ctx.measureText(label).width <= maxTextW) return [label];
+    for (const sep of [' · ', ' & ']) {
+      const idx = label.indexOf(sep);
+      if (idx > 0) {
+        const left = label.slice(0, idx).trim();
+        const right = label.slice(idx + sep.length).trim();
+        if (left && right) return [left, right];
+      }
+    }
+    const words = label.split(' ');
+    if (words.length >= 2) {
+      const mid = Math.ceil(words.length / 2);
+      return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+    }
+    return [label];
+  }
+
   private drawInGameWorldMapOverlay(
     ctx: CanvasRenderingContext2D,
     tilePx: number,
@@ -10829,6 +10855,15 @@ export class BrowserQuestEngine {
   ): void {
     const regions = this.assets.world.regions || [];
     const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
+    const labelRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+    const rectsOverlap = (
+      a: { x: number; y: number; w: number; h: number },
+      b: { x: number; y: number; w: number; h: number },
+    ): boolean =>
+      a.x < b.x + b.w + 2 &&
+      a.x + a.w + 2 > b.x &&
+      a.y < b.y + b.h + 2 &&
+      a.y + a.h + 2 > b.y;
 
     ctx.save();
     // 1. Region boundaries & crisp region name labels directly over the real in-game terrain
@@ -10846,25 +10881,67 @@ export class BrowserQuestEngine {
       ctx.setLineDash([]);
 
       const label = this.lang === 'ko' ? reg.nameKo : reg.nameEn;
-      const fontSize = Math.max(10, Math.min(13, Math.round(this.viewportW / 95)));
+      let fontSize = Math.max(9, Math.min(13, Math.round(this.viewportW / 95)));
+      const padX = fontSize <= 10 ? 5 : 7;
+      const maxBoxW = Math.max(48, rw - 6);
       ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
-      const textW = ctx.measureText(label).width;
-      const padX = 7;
-      const boxW = textW + padX * 2;
-      const boxH = fontSize + 10;
+      let lines = this.splitMapLabelLines(ctx, label, maxBoxW - padX * 2);
+      let longestW = Math.max(...lines.map((ln) => ctx.measureText(ln).width));
+      while (longestW + padX * 2 > maxBoxW && fontSize > 8) {
+        fontSize -= 1;
+        ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
+        lines = this.splitMapLabelLines(ctx, label, maxBoxW - padX * 2);
+        longestW = Math.max(...lines.map((ln) => ctx.measureText(ln).width));
+      }
+      const lineH = fontSize + 3;
+      const boxW = Math.min(maxBoxW, longestW + padX * 2);
+      const boxH = lines.length * lineH + 7;
       const cx = rx + rw / 2;
       const cy = ry + rh / 2;
+      const bx = cx - boxW / 2;
+      const by = cy - boxH / 2;
 
-      ctx.fillStyle = isCurrent ? 'rgba(42, 26, 8, 0.88)' : 'rgba(15, 23, 42, 0.80)';
-      ctx.fillRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+      ctx.fillStyle = isCurrent ? 'rgba(42, 26, 8, 0.90)' : 'rgba(15, 23, 42, 0.82)';
+      ctx.fillRect(bx, by, boxW, boxH);
       ctx.strokeStyle = isCurrent ? '#facc15' : 'rgba(148, 163, 184, 0.65)';
       ctx.lineWidth = 1.2;
-      ctx.strokeRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH);
+      ctx.strokeRect(bx, by, boxW, boxH);
 
       ctx.fillStyle = isCurrent ? '#fde047' : '#f8fafc';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, cx, cy + 0.5);
+      lines.forEach((ln, idx) => {
+        const ly = by + 4 + lineH * (idx + 0.5);
+        ctx.fillText(ln, cx, ly, boxW - padX);
+      });
+      labelRects.push({ x: bx, y: by, w: boxW, h: boxH });
+    }
+
+    // 1b. Compact Siege Citadel pin in the central gap (never overlapping region labels)
+    const sc = this.assets.world.siegeCastle;
+    if (sc) {
+      const sched = getWorldSiegeSchedule(now);
+      const isUserOwned = sched.owner === 'user';
+      const scx = (sc.x + sc.w / 2) * tilePx - camPxX;
+      const scy = sc.y * tilePx - camPxY;
+      const castleLabel = this.lang === 'ko'
+        ? (sched.active ? '⚔️ 공성전!' : '🏰 공성성채')
+        : (sched.active ? '⚔️ SIEGE!' : '🏰 Siege');
+      ctx.font = `900 ${this.viewportW < 520 ? 9 : 11}px ui-monospace, monospace`;
+      const cw = ctx.measureText(castleLabel).width + 12;
+      const ch = 16;
+      const cbx = scx - cw / 2;
+      const cby = scy - ch - 3;
+      ctx.fillStyle = isUserOwned ? 'rgba(30, 64, 175, 0.92)' : 'rgba(153, 27, 27, 0.92)';
+      ctx.fillRect(cbx, cby, cw, ch);
+      ctx.strokeStyle = isUserOwned ? '#93c5fd' : '#fca5a5';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(cbx, cby, cw, ch);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(castleLabel, scx, cby + ch / 2 + 0.5);
+      labelRects.push({ x: cbx, y: cby, w: cw, h: ch });
     }
 
     // 2. Player live location pulsing marker
@@ -10887,15 +10964,24 @@ export class BrowserQuestEngine {
     const meLabel = this.lang === 'ko' ? '★ 나' : '★ YOU';
     ctx.font = '900 11px ui-monospace, monospace';
     const meW = ctx.measureText(meLabel).width + 10;
-    ctx.fillStyle = 'rgba(20, 83, 45, 0.92)';
-    ctx.fillRect(px - meW / 2, py - 24, meW, 16);
+    const meH = 16;
+    const aboveRect = { x: px - meW / 2, y: py - 24, w: meW, h: meH };
+    const belowRect = { x: px - meW / 2, y: py + 11, w: meW, h: meH };
+    const collidesAbove = labelRects.some((r) => rectsOverlap(aboveRect, r));
+    const meRect = collidesAbove && !labelRects.some((r) => rectsOverlap(belowRect, r))
+      ? belowRect
+      : collidesAbove
+        ? { x: px - meW / 2, y: py + 18, w: meW, h: meH }
+        : aboveRect;
+    ctx.fillStyle = 'rgba(20, 83, 45, 0.94)';
+    ctx.fillRect(meRect.x, meRect.y, meRect.w, meRect.h);
     ctx.strokeStyle = '#86efac';
     ctx.lineWidth = 1;
-    ctx.strokeRect(px - meW / 2, py - 24, meW, 16);
+    ctx.strokeRect(meRect.x, meRect.y, meRect.w, meRect.h);
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(meLabel, px, py - 16);
+    ctx.fillText(meLabel, px, meRect.y + meRect.h / 2 + 0.5);
 
     // 3. Active World Raid Boss pin if spawned
     if (this.worldRaid && this.worldRaid.status === 'active') {

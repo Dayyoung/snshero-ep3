@@ -52,7 +52,7 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = ({
         </span>
         <span
           data-testid="quest-hud-stage"
-          className="min-w-0 flex-1 truncate text-[11px] font-bold leading-tight sm:text-xs"
+          className="min-w-0 flex-1 line-clamp-2 text-[11px] font-bold leading-tight sm:truncate sm:text-xs"
         >
           {episodeLabel}
         </span>

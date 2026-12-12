@@ -1010,7 +1010,7 @@ export const QuestApp: React.FC = () => {
               onClick={() => setMenuOpen(false)}
             />
           )}
-          {!hud.worldMapOverview && (
+          {!hud.worldMapOverview && !activeArenaReq && !activeModal && (
           <header
             className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen && !activeModal && !hud.pendingFacilityModal ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
             data-testid="quest-hud"
@@ -1782,8 +1782,8 @@ export const QuestApp: React.FC = () => {
         </>
       )}
 
-      {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (suppressed while Scarecrow Tutorial, modal, or World Map Overview is active) */}
-      {!tutorialMode && !activeModal && !hud?.worldMapOverview && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
+      {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (suppressed while Scarecrow Tutorial, modal, Arena, or World Map Overview is active) */}
+      {!tutorialMode && !activeModal && !activeArenaReq && !hud?.worldMapOverview && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
         hud.activeChoice.kind === 'npc' ? (
           <NpcDialogueOverlay
             lang={lang}

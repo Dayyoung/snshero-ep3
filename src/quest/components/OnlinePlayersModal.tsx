@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Navigation, Swords, Users, X } from 'lucide-react';
 import type { IncomingPkChallenge, OnlinePeerSummary, QuestLang } from '../types';
+import { QuestOverlayClose, QuestOverlayPanel, overlaySection } from './QuestOverlayPanel';
 
 export interface OnlinePlayersModalProps {
   lang: QuestLang;
@@ -20,42 +21,43 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
   onClose,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   return (
     <div
       data-testid="quest-online-list-modal"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bq-parchment-sheet relative flex max-h-[84dvh] w-full max-w-md flex-col rounded-sm font-mono text-[#231f1a]">
-        <button
-          type="button"
-          data-testid="quest-online-modal-close"
+      <QuestOverlayPanel
+        labelledBy={titleId}
+        onDismiss={onClose}
+        className="flex max-h-[84dvh] max-w-md flex-col"
+      >
+        <QuestOverlayClose
+          testId="quest-online-modal-close"
           onClick={onClose}
-          aria-label={isKo ? '닫기' : 'Close'}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
-        <div className="flex items-center justify-between border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
+          label={isKo ? '닫기' : 'Close'}
+        />
+        <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-3 pr-14">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#8c6b22]" />
-            <span className="bq-text-gold text-base font-extrabold">
+            <Users className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
+            <h2 id={titleId} className="text-base font-extrabold text-[#241c17]">
               {isKo ? `실시간 접속 모험가 (${coopCount}명)` : `Online Adventurers (${coopCount})`}
-            </span>
+            </h2>
           </div>
         </div>
 
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-4 text-[#231f1a]">
-          <p className="text-[11px] font-bold text-[#524635]">
+        <div className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4 text-[#231f1a]">
+          <p className="text-[11px] font-bold leading-relaxed text-[#574b42]">
             {isKo
               ? '이동 버튼을 누르면 해당 모험가 위치로 즉시 이동하고, 전투(빨강) 버튼을 누르면 수동 PvP 결투를 신청합니다.'
               : 'Tap Move to travel to the adventurer, or Battle (Red) to send a manual PvP duel request.'}
           </p>
 
           {peers.length === 0 ? (
-            <div className="bq-row rounded-sm px-3 py-6 text-center text-xs font-bold text-[#5c5140]">
+            <div className={`${overlaySection} rounded-sm px-3 py-6 text-center text-xs font-bold text-[#5c5140]`}>
               {isKo
                 ? '현재 통합 월드에 접속 중인 다른 모험가가 없습니다.'
                 : 'No other adventurers online in the unified world right now.'}
@@ -66,7 +68,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                 <div
                   key={peer.peerId}
                   data-testid={`quest-online-peer-row-${peer.peerId}`}
-                  className="bq-row flex items-center justify-between gap-2 rounded-sm px-3 py-2"
+                  className={`${overlaySection} flex items-center justify-between gap-2 rounded-sm px-3 py-2`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-black text-[#1f1912]">
@@ -86,18 +88,18 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                       type="button"
                       data-testid={`quest-peer-move-${peer.peerId}`}
                       onClick={() => onMoveToPeer(peer.peerId)}
-                      className="bq-btn-emerald flex min-h-[44px] min-w-[60px] items-center justify-center gap-1 px-2.5 text-xs font-black"
+                      className="flex min-h-[44px] min-w-[60px] items-center justify-center gap-1 rounded-sm border border-[#286044] bg-[#286044] px-2.5 text-xs font-black text-[#faf7f0] hover:bg-[#1f4d36]"
                     >
-                      <Navigation className="h-3.5 w-3.5" />
+                      <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isKo ? '이동' : 'Move'}</span>
                     </button>
                     <button
                       type="button"
                       data-testid={`quest-peer-pk-${peer.peerId}`}
                       onClick={() => onChallengePeer(peer.peerId)}
-                      className="bq-btn-red flex min-h-[44px] min-w-[60px] items-center justify-center gap-1 px-2.5 text-xs font-black"
+                      className="flex min-h-[44px] min-w-[60px] items-center justify-center gap-1 rounded-sm border border-[#a12f35] bg-[#a12f35] px-2.5 text-xs font-black text-[#faf7f0] hover:bg-[#852229]"
                     >
-                      <Swords className="h-3.5 w-3.5" />
+                      <Swords className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isKo ? '전투' : 'Battle'}</span>
                     </button>
                   </div>
@@ -106,7 +108,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };
