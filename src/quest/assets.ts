@@ -337,6 +337,23 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   },
 ];
 
+const TIER1_HD_SHEET_URLS = new Set<string>([
+  '/quest-assets/snshero/hd-sprites/kadan_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/celia_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/ignis_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/grimli_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/aleksandar_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/boss_artus_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/villagegirl_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/villager_8x3.webp',
+]);
+
+const TIER1_LEGACY_SHEET_IDS = new Set<string>(['scarecrow']);
+
+const TIER1_ARENA_TEXTURE_IDS = new Set<string>(['vfx-d2-portal-blue', 'vfx-d2-portal-red']);
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -344,6 +361,29 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
     img.src = src;
   });
+}
+
+function yieldBetweenBatches(ms = 35): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => resolve(), { timeout: ms + 45 });
+    } else {
+      setTimeout(resolve, ms);
+    }
+  });
+}
+
+async function runInThrottledBatches(
+  tasks: Array<() => Promise<void>>,
+  batchSize = 3,
+): Promise<void> {
+  for (let i = 0; i < tasks.length; i += batchSize) {
+    const batch = tasks.slice(i, i + batchSize);
+    await Promise.all(batch.map((fn) => fn()));
+    if (i + batchSize < tasks.length) {
+      await yieldBetweenBatches();
+    }
+  }
 }
 
 export async function loadQuestAssets(
@@ -381,34 +421,82 @@ export async function loadQuestAssets(
   const hdCoveredKeys = new Set(NANO_BANANA_HD_HERO_SHEETS.flatMap((entry) => entry.keys));
   const legacyOnlySheetIds = sheetIds.filter((id) => !hdCoveredKeys.has(id));
 
-  const imageEntries: Array<[string, string]> = [
+  const tier1ImageEntries: Array<[string, string]> = [
     ...actorIds.map((id): [string, string] => [id, `${WEBTOON_ROOT}/actors/${id}.webp`]),
     ...Object.entries(BQ_ITEMS),
     ...BQ_VFX.map((id): [string, string] => [id, `/quest-assets/img/1/${id}.png`]),
     ...Object.entries(STORY_UI),
     ...Object.entries(CUSTOM_PIXEL_LANDMARKS),
-    ...VENDOR_PIXELFX.map((id): [string, string] => [`pfx-${id}`, `/quest-assets/vendor/pixelfx/${id}.png`]),
   ];
 
-  const totalCount = imageEntries.length + legacyOnlySheetIds.length + NANO_BANANA_HD_HERO_SHEETS.length;
+  const tier1HdSheets = NANO_BANANA_HD_HERO_SHEETS.filter((s) => TIER1_HD_SHEET_URLS.has(s.url));
+  const tier2HdSheets = NANO_BANANA_HD_HERO_SHEETS.filter((s) => !TIER1_HD_SHEET_URLS.has(s.url));
+  const tier1LegacySheets = legacyOnlySheetIds.filter((id) => TIER1_LEGACY_SHEET_IDS.has(id));
+  const tier2LegacySheets = legacyOnlySheetIds.filter((id) => !TIER1_LEGACY_SHEET_IDS.has(id));
+  const tier1ArenaEntries = Object.entries(ARENA_CUSTOM_TEXTURES).filter(([id]) =>
+    TIER1_ARENA_TEXTURE_IDS.has(id),
+  );
+  const tier2ArenaEntries = Object.entries(ARENA_CUSTOM_TEXTURES).filter(
+    ([id]) => !TIER1_ARENA_TEXTURE_IDS.has(id),
+  );
+
+  const totalCount =
+    tier1ImageEntries.length +
+    tier1LegacySheets.length +
+    tier1HdSheets.length +
+    Object.keys(VEHICLE_ASSETS).length +
+    tier1ArenaEntries.length;
   let loadedCount = 0;
 
   const bump = () => {
     loadedCount += 1;
     const pct = 35 + Math.round((loadedCount / Math.max(1, totalCount)) * 65);
-    onProgress?.(pct);
+    onProgress?.(Math.min(100, pct));
   };
 
+  const loadHdSheetEntry = async ({
+    url,
+    keys,
+    meta,
+  }: {
+    url: string;
+    keys: string[];
+    meta: WebtoonSheetMeta;
+  }) => {
+    try {
+      const hdImg = await loadImage(url);
+      for (const k of keys) {
+        sheets.set(k, hdImg);
+        sheetsMeta[k] = { ...meta };
+      }
+    } catch {
+      await Promise.all(
+        keys
+          .filter((k) => Boolean(sheetsMeta[k]))
+          .map(async (k) => {
+            try {
+              sheets.set(k, await loadImage(`${WEBTOON_ROOT}/sheets/${k}.webp`));
+            } catch {
+              // Non-fatal fallback to static actor still
+            }
+          }),
+      );
+    }
+  };
+
+  // Tier 1: Critical startup assets only (fast boot, zero missing actors)
   await Promise.all([
-    ...imageEntries.map(async ([id, url]) => {
+    ...tier1ImageEntries.map(async ([id, url]) => {
       images.set(id, await loadImage(url));
       bump();
     }),
-    ...Object.entries(ARENA_CUSTOM_TEXTURES).map(async ([id, url]) => {
+    ...tier1ArenaEntries.map(async ([id, url]) => {
       try {
         images.set(id, await loadImage(url));
       } catch {
-        // Non-fatal fallback to procedural Canvas floor/VFX if optional texture absent
+        // Non-fatal fallback
+      } finally {
+        bump();
       }
     }),
     ...Object.entries(VEHICLE_ASSETS).map(async ([id, url]) => {
@@ -416,16 +504,11 @@ export async function loadQuestAssets(
         images.set(id, await loadImage(url));
       } catch {
         // Non-fatal fallback to Canvas vector vehicles if optional asset absent
+      } finally {
+        bump();
       }
     }),
-    ...Object.entries(WORLD_RAID_BOSS_ASSETS).map(async ([id, url]) => {
-      try {
-        images.set(id, await loadImage(url));
-      } catch {
-        // Non-fatal fallback if raid boss sprite absent
-      }
-    }),
-    ...legacyOnlySheetIds.map(async (id) => {
+    ...tier1LegacySheets.map(async (id) => {
       try {
         sheets.set(id, await loadImage(`${WEBTOON_ROOT}/sheets/${id}.webp`));
       } catch {
@@ -434,31 +517,58 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    // Load Nano Banana 3 HD multi-frame sheets in parallel; fall back to legacy sheets only on failure
-    ...NANO_BANANA_HD_HERO_SHEETS.map(async ({ url, keys, meta }) => {
-      try {
-        const hdImg = await loadImage(url);
-        for (const k of keys) {
-          sheets.set(k, hdImg);
-          sheetsMeta[k] = { ...meta };
-        }
-      } catch {
-        await Promise.all(
-          keys
-            .filter((k) => Boolean(sheetsMeta[k]))
-            .map(async (k) => {
-              try {
-                sheets.set(k, await loadImage(`${WEBTOON_ROOT}/sheets/${k}.webp`));
-              } catch {
-                // Non-fatal fallback to static actor still
-              }
-            }),
-        );
-      } finally {
-        bump();
-      }
+    ...tier1HdSheets.map(async (entry) => {
+      await loadHdSheetEntry(entry);
+      bump();
     }),
   ]);
+
+  // Tier 2: Progressive non-blocking background hydration in throttled batches
+  const tier2Tasks: Array<() => Promise<void>> = [
+    ...tier2ArenaEntries.map(([id, url]) => async () => {
+      if (images.has(id)) return;
+      try {
+        images.set(id, await loadImage(url));
+      } catch {
+        // Non-fatal fallback
+      }
+    }),
+    ...VENDOR_PIXELFX.map((id) => async () => {
+      const key = `pfx-${id}`;
+      if (images.has(key)) return;
+      try {
+        images.set(key, await loadImage(`/quest-assets/vendor/pixelfx/${id}.png`));
+      } catch {
+        // Non-fatal fallback
+      }
+    }),
+    ...Object.entries(WORLD_RAID_BOSS_ASSETS).map(([id, url]) => async () => {
+      if (images.has(id)) return;
+      try {
+        images.set(id, await loadImage(url));
+      } catch {
+        // Non-fatal fallback
+      }
+    }),
+    ...tier2LegacySheets.map((id) => async () => {
+      if (sheets.has(id)) return;
+      try {
+        sheets.set(id, await loadImage(`${WEBTOON_ROOT}/sheets/${id}.webp`));
+      } catch {
+        // Non-fatal fallback
+      }
+    }),
+    ...tier2HdSheets.map((entry) => async () => {
+      await loadHdSheetEntry(entry);
+    }),
+  ];
+
+  // Start Tier 2 shortly after first frame renders so startup Long Tasks stay minimal
+  if (typeof window !== 'undefined') {
+    setTimeout(() => {
+      void runInThrottledBatches(tier2Tasks, 3);
+    }, 120);
+  }
 
   return {
     world,

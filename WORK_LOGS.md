@@ -2,6 +2,26 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-12 22:02 KST] [`/game.html` 초기 2단계 점진적 에셋 로딩 · 오디오 가드 · 모바일 HUD 잘림 해소 · 튜토리얼/대사 모달 중복 방지]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - 초기 진입 시 `227`개 리소스(`23,445 KB` / 디코드 `25,736 KB`)를 일괄 차단 로드하며 Long Task 3회(최대 `412ms`), `06_kaze_elwin_village.mp3` `net::ERR_ABORTED` 발생.
+  - 모바일(`390×844`, `?lang=en`) 상단 좌측 HUD(`QuestTopLeftHudCard`)에서 `EP 1 · Elwin Snowfield`가 잘림(`scrollWidth: 163 > clientWidth: 120`), 잠금 상태 기지마을 포털 버튼의 저대비 시인성 저하, 초회 진입 시 `ScarecrowTutorialOverlay` 아래 `NpcDialogueOverlay`가 동시에 겹쳐 노출되는 현상 확인.
+- **수정 및 구현 내용**:
+  1. **2단계 점진적 에셋 로딩 및 백그라운드 스로틀 수화 (`src/quest/assets.ts`)**:
+     - `loadQuestAssets`의 차단(Tier 1) 대상을 필수 코어·에피소드 1 시동 HD 시트(`TIER1_HD_SHEET_URLS` 10종 + `scarecrow`)·아이템·랜드마크·탈것·HUD 포털 아이콘·경량 `actors/*.webp` 폴백으로 축소해 즉시 플레이 가능 상태로 진입.
+     - 나머지 21종 HD 8×3 시트·레거시 시트·아레나 바닥/VFX(`ARENA_CUSTOM_TEXTURES`)·월드 레이드 보스 스프라이트·`VENDOR_PIXELFX`는 `runInThrottledBatches(..., 3)` + `yieldBetweenBatches`로 게임 시작 후 백그라운드 점진 로딩 처리.
+  2. **사용자 제스처 이전 오디오 선요청 차단 (`src/quest/audio.ts`)**:
+     - `QuestAudioManager.unlock()`에서 `hasUserGesture()`(`navigator.userActivation.hasBeenActive`) 및 `!this.sfxMuted` 확인 후 버퍼/BGM을 동기화하고, `playCustomTrack()`에 `this.unlocked && !this.bgmMuted` 가드를 추가해 초기 부팅 시 `06_kaze_elwin_village.mp3` 조기 요청 및 `net::ERR_ABORTED` 해소.
+  3. **모바일 상단 HUD 잘림 해소 · 기지마을 포털 대비 개선 · 모달 중첩 방지 (`src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `QuestTopLeftHudCard`의 모바일 `max-w-[235px]` 제한을 해제(`max-w-none sm:max-w-[330px]`)하고 `text-[11px] sm:text-xs` 적용, 모바일 상단 바(`grid-cols-[minmax(0,1fr)_auto]`)에서 시간/날씨 배지를 2행(`quest-online-warp-btn` 우측)으로 재배치해 1행 HUD 가로 폭 확보.
+     - 미해금 기지마을 포털 버튼(`quest-portal-btn`)에 고대비 배경/텍스트(`bg-[#2a231d]/95 text-stone-200`)와 `Lock` 아이콘을 추가하고, `tutorialMode` 활성 시 `NpcDialogueOverlay`/`ChoicePopupModal`을 유예(`!tutorialMode && ...`)해 튜토리얼·대사 창 동시 겹침 제거.
+- **재검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`): 종료 코드 `0` 통과.
+  - Python Playwright 재측정 (`1280×800` & `390×844`, `?lang=ko` & `?lang=en`):
+    - 초기 HUD 준비(`quest-hud` 표시) 시점 리소스: `227 reqs / 23,445 KB` → **`165 reqs / 11,451 KB`** (`-51.2%`, `664ms` 시동).
+    - LCP: `desktop_ko` `644ms → 136ms`, `mobile_en` `532ms → 112ms`; Long Task `3회 → 2회`(데스크톱 한/모바일 한·영 최대 `247ms`, `412ms` 스파이크 해소).
+    - `06_kaze_elwin_village.mp3` `net::ERR_ABORTED` `0건`, 콘솔/페이지 에러 `0건`, HTTP 400+ `0건`, 가로 스크롤(`overflowX`) `false`, `44px` 미만 터치 타깃 `0건`, 텍스트 잘림(`clipped`) `1건 → 0건`, 영문 모드 미번역 한글 `0건`, 튜토리얼·NPC 대사 모달 동시 중첩 `false` 확인.
+
 ## [2026-12-12 10:11 KST] [`/game` 에피소드별 타워모드 최종보스·대화 적 상대(`side: 'R'`) 1:1 일치 정렬]
 - **수정 및 구현 내용**:
   1. **대화 우측 적 화자 메타데이터 보존 (`src/quest/types.ts`, `src/quest/storyCampaign.ts`)**:

@@ -8,6 +8,7 @@ import {
   Gamepad2,
   Heart,
   HelpCircle,
+  Lock,
   Mail,
   Menu,
   Package,
@@ -981,9 +982,9 @@ export const QuestApp: React.FC = () => {
             className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
             data-testid="quest-hud"
           >
-            <div className="flex flex-wrap items-start justify-between gap-1.5 sm:flex-nowrap">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5 sm:flex sm:flex-nowrap sm:items-start sm:justify-between">
               {/* Unified Top-Left Status Panel (Reincarnation / Episode / Level / Companions / Gold -> Click to open Inventory) */}
-              <div className="order-1 flex min-w-0 flex-1 flex-col items-start gap-1">
+              <div className="order-1 flex min-w-0 flex-col items-start gap-1 sm:flex-1">
                 <QuestTopLeftHudCard
                   lang={lang}
                   reincarnation={hud.reincarnation}
@@ -1010,8 +1011,8 @@ export const QuestApp: React.FC = () => {
                 )}
               </div>
 
-              {/* Top Center Online Adventurers Counter & List Trigger Button */}
-              <div className="pointer-events-none order-3 flex w-full justify-start gap-1.5 sm:order-2 sm:w-auto sm:shrink-0 sm:justify-center">
+              {/* Row 2 on Mobile (Online + Weather) -> Unboxed to Center + Right on Desktop */}
+              <div className="pointer-events-none order-3 col-span-2 flex w-full items-center justify-between gap-1.5 sm:contents">
                 <button
                   type="button"
                   data-testid="quest-online-warp-btn"
@@ -1026,7 +1027,7 @@ export const QuestApp: React.FC = () => {
                       ? `현재 접속 ${hud.coopCount}명 · 클릭해 모험가 목록 열기`
                       : `${hud.coopCount} online · click to open adventurers list`
                   }
-                  className="bq-btn-stone pointer-events-auto flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-extrabold"
+                  className="bq-btn-stone pointer-events-auto flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap px-3 py-1 text-xs font-extrabold sm:order-2 sm:shrink-0"
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${
@@ -1047,12 +1048,9 @@ export const QuestApp: React.FC = () => {
                     </span>
                   )}
                 </button>
-              </div>
 
-              {/* Right Carved Stone Utility Buttons: Time/Weather + AUTO + Diablo Portal + Hamburger Menu */}
-              <div className="pointer-events-auto order-2 flex shrink-0 items-center justify-end gap-1.5 sm:order-3">
                 <div
-                  className="bq-stone-hud flex h-11 items-center gap-1 px-2 text-[11px] font-bold"
+                  className="bq-stone-hud pointer-events-auto flex h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-bold sm:order-3 sm:ml-auto"
                   title={lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}
                   data-testid="quest-time-weather-badge"
                 >
@@ -1081,7 +1079,10 @@ export const QuestApp: React.FC = () => {
                     </>
                   )}
                 </div>
+              </div>
 
+              {/* Right Carved Stone Utility Buttons: Diablo Portal + Hamburger Menu */}
+              <div className="pointer-events-auto order-2 flex shrink-0 items-center justify-end gap-1.5 sm:order-4">
                 <button
                   type="button"
                   data-testid="quest-portal-btn"
@@ -1099,9 +1100,9 @@ export const QuestApp: React.FC = () => {
                           ? '푸른 포털로 엘윈 기지마을 이동'
                           : 'Portal to Elwin Base Village'
                   }
-                  className={`flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-2.5 text-xs font-black transition ${
+                  className={`relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-2.5 text-xs font-black transition ${
                     !hud.elwinHubUnlocked
-                      ? 'border-stone-600 bg-stone-800/80 text-stone-400'
+                      ? 'border-stone-500/80 bg-[#2a231d]/95 text-stone-200 hover:bg-[#352c25]'
                       : hud.portalActive
                          ? 'border-rose-400 bg-rose-950/90 text-rose-100 hover:bg-rose-900'
                          : 'border-sky-400 bg-sky-950/90 text-sky-100 hover:bg-sky-900'
@@ -1114,8 +1115,11 @@ export const QuestApp: React.FC = () => {
                         : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
                     }
                     alt=""
-                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? '' : 'opacity-45 grayscale'}`}
+                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? '' : 'opacity-75 grayscale'}`}
                   />
+                  {!hud.elwinHubUnlocked && (
+                    <Lock className="h-3 w-3 shrink-0 text-amber-300/90" aria-hidden="true" />
+                  )}
                   <span className="hidden sm:inline">
                     {hud.portalActive
                       ? strings.worldRaidReturnBtn
@@ -1730,8 +1734,8 @@ export const QuestApp: React.FC = () => {
         </>
       )}
 
-      {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (Field Blessing Popup Removed) */}
-      {hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
+      {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (suppressed while Scarecrow Tutorial is active so modals never stack) */}
+      {!tutorialMode && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
         hud.activeChoice.kind === 'npc' ? (
           <NpcDialogueOverlay
             lang={lang}

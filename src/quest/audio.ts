@@ -145,16 +145,24 @@ export class QuestAudioManager {
     }
   }
 
+  private hasUserGesture(): boolean {
+    if (typeof navigator === 'undefined') return false;
+    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    return !ua || ua.hasBeenActive;
+  }
+
   public unlock(): void {
-    if (!this.unlocked) {
+    const canPlay = this.hasUserGesture();
+    if (!this.unlocked && canPlay) {
       this.unlocked = true;
       try {
         plinkVolume(PLINK_MASTER_VOLUME);
         plinkUnlock();
       } catch {}
     }
+    if (!canPlay) return;
     this.ensureAudioContext();
-    if (this.audioCtx) {
+    if (this.audioCtx && !this.sfxMuted) {
       this.preloadWebAudioBuffers(['achievement', 'firefox', 'chest', 'heal', 'teleport', 'npc']);
     }
     if (!this.bgmMuted) {
@@ -256,7 +264,7 @@ export class QuestAudioManager {
 
   public playCustomTrack(trackUrl: string | null): void {
     this.customBgmTrack = trackUrl;
-    if (!this.bgmMuted) {
+    if (this.unlocked && !this.bgmMuted) {
       this.syncBgmTrack();
     }
   }
