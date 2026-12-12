@@ -160,7 +160,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = ({
                 data-testid="quest-ad-remove-shortcut-top"
                 onClick={onOpenSupplyShop}
                 title={isKo ? '보급소에서 광고 영구 제거' : 'Remove Ads in Supply Shop'}
-                className="shrink-0 cursor-pointer rounded-sm border border-amber-400/50 bg-amber-950/90 px-1.5 py-1 text-[9px] font-extrabold text-amber-200 hover:bg-amber-900"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/90 px-2.5 text-[11px] font-extrabold text-amber-200 transition-colors hover:bg-amber-900"
               >
                 {isKo ? '✨AD제거' : '✨No Ads'}
               </button>
@@ -187,14 +187,14 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = ({
             aria-label="Google AdSense Left Wing"
           >
             <div className="w-full max-w-[160px] overflow-hidden border border-amber-500/25 bg-black/55 p-1.5">
-              <div className="mb-1 flex items-center justify-between border-b border-amber-500/20 pb-1 text-[9px] font-bold tracking-wider text-amber-200/70 uppercase">
+              <div className="mb-1 flex items-center justify-between gap-1 border-b border-amber-500/20 pb-1 text-[10px] font-bold tracking-wider text-amber-200/70 uppercase">
                 <span>AD</span>
                 {onOpenSupplyShop ? (
                   <button
                     type="button"
                     data-testid="quest-ad-remove-shortcut-left"
                     onClick={onOpenSupplyShop}
-                    className="cursor-pointer rounded-sm bg-amber-950/85 px-1.5 py-0.5 text-[8.5px] font-extrabold text-amber-300 hover:text-yellow-200"
+                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-sm border border-amber-400/40 bg-amber-950/85 px-2 text-[11px] font-extrabold text-amber-300 transition-colors hover:bg-amber-900 hover:text-yellow-200"
                   >
                     {isKo ? '✨광고제거' : '✨No Ads'}
                   </button>
@@ -227,14 +227,14 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = ({
             aria-label="Google AdSense Right Wing"
           >
             <div className="w-full max-w-[160px] overflow-hidden border border-amber-500/25 bg-black/55 p-1.5">
-              <div className="mb-1 flex items-center justify-between border-b border-amber-500/20 pb-1 text-[9px] font-bold tracking-wider text-amber-200/70 uppercase">
+              <div className="mb-1 flex items-center justify-between gap-1 border-b border-amber-500/20 pb-1 text-[10px] font-bold tracking-wider text-amber-200/70 uppercase">
                 <span>AD</span>
                 {onOpenSupplyShop ? (
                   <button
                     type="button"
                     data-testid="quest-ad-remove-shortcut-right"
                     onClick={onOpenSupplyShop}
-                    className="cursor-pointer rounded-sm bg-amber-950/85 px-1.5 py-0.5 text-[8.5px] font-extrabold text-amber-300 hover:text-yellow-200"
+                    className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-sm border border-amber-400/40 bg-amber-950/85 px-2 text-[11px] font-extrabold text-amber-300 transition-colors hover:bg-amber-900 hover:text-yellow-200"
                   >
                     {isKo ? '✨광고제거' : '✨No Ads'}
                   </button>

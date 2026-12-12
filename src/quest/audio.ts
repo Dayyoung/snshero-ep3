@@ -106,17 +106,23 @@ export class QuestAudioManager {
   private activeBgmTrack: string | null = null;
   private bgmAudio: HTMLAudioElement | null = null;
 
+  private sfxPreloaded = false;
+
   constructor(initialSfxMuted = false, initialBgmMuted = initialSfxMuted) {
     this.sfxMuted = initialSfxMuted;
     this.bgmMuted = initialBgmMuted;
     plinkVolume(PLINK_MASTER_VOLUME);
     plinkMuted(initialSfxMuted);
-    this.preloadSounds();
+    if (!initialSfxMuted) {
+      this.preloadSounds();
+    }
   }
 
   private preloadSounds(): void {
-    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+    if (this.sfxPreloaded || typeof window === 'undefined' || typeof Audio === 'undefined') return;
+    this.sfxPreloaded = true;
     for (const name of SOUND_NAMES) {
+      if (SUPPRESSED_REPETITIVE_SFX.has(name)) continue;
       try {
         const audio = new Audio(`/quest-assets/audio/sounds/${name}.mp3`);
         audio.preload = 'auto';
@@ -126,11 +132,16 @@ export class QuestAudioManager {
         // Ignore in restricted environments
       }
     }
-    try {
-      plinkUnlock();
-      void plinkPreload(Object.values(PLINK_PRESETS), 2).catch(() => {});
-    } catch {
-      // Ignore in headless/non-AudioContext environments
+    const activePlinkPresets = Object.entries(PLINK_PRESETS)
+      .filter(([key]) => !SUPPRESSED_REPETITIVE_PLINKS.has(key as PlinkEffectName))
+      .map(([, preset]) => preset);
+    if (activePlinkPresets.length > 0) {
+      try {
+        plinkUnlock();
+        void plinkPreload(activePlinkPresets, 2).catch(() => {});
+      } catch {
+        // Ignore in headless/non-AudioContext environments
+      }
     }
   }
 
@@ -200,7 +211,9 @@ export class QuestAudioManager {
   public setSfxMuted(muted: boolean): void {
     this.sfxMuted = muted;
     plinkMuted(muted);
-    if (muted) {
+    if (!muted) {
+      this.preloadSounds();
+    } else {
       try {
         plinkStopAll();
       } catch {}

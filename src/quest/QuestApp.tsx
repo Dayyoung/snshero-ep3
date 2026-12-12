@@ -1427,15 +1427,15 @@ export const QuestApp: React.FC = () => {
             {hud.worldMode === 'field' && hud.activeBoss && (
               <div
                 data-testid="quest-boss-hp-bar"
-                className="bq-stone-hud mx-auto flex w-full max-w-sm items-center gap-2 px-2.5 py-1"
+                className="bq-stone-hud mx-auto flex w-full max-w-md items-center gap-2 px-2.5 py-1"
               >
-                <span className="rounded bg-[#991b1b] px-1.5 py-0.5 text-[9px] font-black text-white">
+                <span className="shrink-0 rounded bg-[#991b1b] px-1.5 py-0.5 text-[9px] font-black text-white">
                   {strings.bossLabel}
                 </span>
-                <span className="bq-text-gold max-w-[110px] truncate text-[11px] font-extrabold">
+                <span className="bq-text-gold min-w-0 max-w-[175px] truncate text-[11px] font-extrabold sm:max-w-[210px]">
                   {hud.activeBoss.name}
                 </span>
-                <div className="bq-hp-track h-2.5 flex-1 overflow-hidden">
+                <div className="bq-hp-track h-2.5 min-w-[64px] flex-1 overflow-hidden">
                   <div
                     className="bq-hp-fill h-full transition-all duration-150"
                     style={{

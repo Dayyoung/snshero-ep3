@@ -378,6 +378,8 @@ export async function loadQuestAssets(
   const sheets = new Map<string, HTMLImageElement>();
   const actorIds = Array.from(new Set([...CORE_SPRITES, ...Object.values(actorPortraits)]));
   const sheetIds = Object.keys(sheetsMeta);
+  const hdCoveredKeys = new Set(NANO_BANANA_HD_HERO_SHEETS.flatMap((entry) => entry.keys));
+  const legacyOnlySheetIds = sheetIds.filter((id) => !hdCoveredKeys.has(id));
 
   const imageEntries: Array<[string, string]> = [
     ...actorIds.map((id): [string, string] => [id, `${WEBTOON_ROOT}/actors/${id}.webp`]),
@@ -388,7 +390,7 @@ export async function loadQuestAssets(
     ...VENDOR_PIXELFX.map((id): [string, string] => [`pfx-${id}`, `/quest-assets/vendor/pixelfx/${id}.png`]),
   ];
 
-  const totalCount = imageEntries.length + sheetIds.length;
+  const totalCount = imageEntries.length + legacyOnlySheetIds.length + NANO_BANANA_HD_HERO_SHEETS.length;
   let loadedCount = 0;
 
   const bump = () => {
@@ -423,7 +425,7 @@ export async function loadQuestAssets(
         // Non-fatal fallback if raid boss sprite absent
       }
     }),
-    ...sheetIds.map(async (id) => {
+    ...legacyOnlySheetIds.map(async (id) => {
       try {
         sheets.set(id, await loadImage(`${WEBTOON_ROOT}/sheets/${id}.webp`));
       } catch {
@@ -432,11 +434,8 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-  ]);
-
-  // Override hero sprite sheets with Nano Banana 3 HD multi-frame sprites when present
-  await Promise.all(
-    NANO_BANANA_HD_HERO_SHEETS.map(async ({ url, keys, meta }) => {
+    // Load Nano Banana 3 HD multi-frame sheets in parallel; fall back to legacy sheets only on failure
+    ...NANO_BANANA_HD_HERO_SHEETS.map(async ({ url, keys, meta }) => {
       try {
         const hdImg = await loadImage(url);
         for (const k of keys) {
@@ -444,10 +443,22 @@ export async function loadQuestAssets(
           sheetsMeta[k] = { ...meta };
         }
       } catch {
-        // Non-fatal fallback to existing webtoon sheet if optional HD sheet not yet generated
+        await Promise.all(
+          keys
+            .filter((k) => Boolean(sheetsMeta[k]))
+            .map(async (k) => {
+              try {
+                sheets.set(k, await loadImage(`${WEBTOON_ROOT}/sheets/${k}.webp`));
+              } catch {
+                // Non-fatal fallback to static actor still
+              }
+            }),
+        );
+      } finally {
+        bump();
       }
     }),
-  );
+  ]);
 
   return {
     world,

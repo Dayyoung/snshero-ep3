@@ -4989,3 +4989,15 @@
   - `npm run build` 통과 (`1,961 modules`, `190 canonical multilingual SEO pages`), 17개 HTML JSON-LD 파싱 및 구 키워드 잔존 0건 확인.
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 실측(`/`, `/en/`, `/game`, `/free-browser-action-rpg/`, `/en/wiki/guide/`): 모두 `HTTP 200`, `scrollX: false`, `pageerror` 0건.
   - `/git-push` 스킬 절차에 따라 `git commit` 후 `git push origin main` 수행 및 GSC(`sc-domain:snshero.com`) 사이트맵 재제출·핵심 URL 색인 업데이트 요청 완료.
+
+## 2026-12-12 20:16 (KST) — `/game.html` 디자인·성능 1시간 주기 자동 점검 1회 테스트 실행 및 개선
+- **계측 범위**: 로컬 프리뷰(`http://127.0.0.1:3000/game.html`) 데스크톱(`1280×800`)·모바일(`390×844`) × 한국어(`?lang=ko`)·영문(`?lang=en`) 4개 조합 실측.
+- **개선 내역**:
+  1. **터치 타깃 및 가독성 준수 (`src/quest/components/QuestAdSenseShell.tsx`)**: 모바일 상단 `✨AD제거`/`✨No Ads` 버튼(`52×24`/`58×24`) 및 데스크톱 좌우 윙 `✨광고제거`/`✨No Ads` 버튼(`55×17`/`58×17`, `8.5px`)을 `min-h-[44px] min-w-[44px]` 및 `11px`로 개선해 44px+ 터치 타깃 미달 건수를 4개 뷰포트 모두 `0건`으로 해소.
+  2. **영문 보스 이름 잘림 해소 (`src/quest/QuestApp.tsx`)**: 필드 보스 HP 바(`quest-boss-hp-bar`) 컨테이너를 `max-w-md`로 확장하고 보스명 최대 폭을 `max-w-[175px] sm:max-w-[210px]`로 조정해 `Vanguard Commander Artus` 등 영문 보스명 잘림 해소(`clippedTexts` Desktop EN `1→0`, Mobile EN `2→1`).
+  3. **초기 에셋·오디오 로딩 워터폴 및 중복 요청 제거 (`src/quest/assets.ts`, `src/quest/audio.ts`)**: `NANO_BANANA_HD_HERO_SHEETS`로 덮어쓰여 폐기되던 레거시 웹툰 시트 중복 다운로드를 제거하고 HD 시트를 메인 `Promise.all`에 병렬화(실패 시에만 레거시 폴백). `QuestAudioManager`에서 영구 음소거(`SUPPRESSED_REPETITIVE_SFX` 7종, `SUPPRESSED_REPETITIVE_PLINKS` 4종) 사운드 프리로드 제외 및 `sfxMuted` 상태 시 언뮤트 전까지 프리로드 지연 적용.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 4개 조합 재검증: `console.error` 0건, `pageerror` 0건, 4xx/5xx 실패 0건, `overflow-x` 0건, `smallTargets` 0건(`quest-ad-remove-shortcut-top` `77×44`, `-left`/`-right` `73×44`), 초기 리소스 요청 수 `250+(버퍼 상한 초과) → 226~229건` 감소 및 LCP 개선(Desktop KO `536ms→524ms`, Desktop EN `392ms→372ms`, Mobile EN `384ms→352ms`).
+  - 수정 5개 파일만 선택 스테이징해 로컬 `git commit` 완료 (`git push` 미실행).
+
