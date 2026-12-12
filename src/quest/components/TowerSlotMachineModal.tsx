@@ -3,7 +3,12 @@ import { Crown, Flame, Heart, ShieldAlert, Snowflake, Sparkles, Swords, Wind } f
 import type { TowerSlotOutcomeId } from '../arenaEngine';
 import type { QuestLang } from '../types';
 import { arcadeAudio } from '../standalone/arcadeAudio';
-import { RedModalCloseButton } from './RedModalCloseButton';
+import {
+  QuestOverlayClose,
+  QuestOverlayPanel,
+  overlayPrimary,
+  overlaySection,
+} from './QuestOverlayPanel';
 
 type SymbolId = 'silia' | 'kadan' | 'ignis' | 'heal' | 'atk' | 'miss';
 
@@ -33,49 +38,49 @@ const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
     img: '/quest-assets/minigames/slot/sym_celia.webp',
     labelKo: '실리아',
     labelEn: 'SILIA',
-    border: 'border-cyan-300/80',
-    text: 'text-cyan-200',
-    glow: 'rgba(34,211,238,0.65)',
+    border: 'border-[#365f4d]',
+    text: 'text-[#244c3c]',
+    glow: 'rgba(54,95,77,0.18)',
   },
   kadan: {
     img: '/quest-assets/minigames/slot/sym_kadan.webp',
     labelKo: '카단',
     labelEn: 'KADAN',
-    border: 'border-sky-300/85',
-    text: 'text-sky-200',
-    glow: 'rgba(56,189,248,0.65)',
+    border: 'border-[#255d87]',
+    text: 'text-[#1e4d73]',
+    glow: 'rgba(30,77,115,0.18)',
   },
   ignis: {
     img: '/quest-assets/minigames/slot/sym_ignis.webp',
     labelKo: '이그니스',
     labelEn: 'IGNIS',
-    border: 'border-amber-300/85',
-    text: 'text-amber-200',
-    glow: 'rgba(251,146,60,0.7)',
+    border: 'border-[#a12f35]',
+    text: 'text-[#8e282d]',
+    glow: 'rgba(161,47,53,0.18)',
   },
   heal: {
     img: '/quest-assets/minigames/slot/sym_potion.webp',
     labelKo: '생명비약',
     labelEn: 'ELIXIR',
-    border: 'border-emerald-300/80',
-    text: 'text-emerald-200',
-    glow: 'rgba(52,211,153,0.65)',
+    border: 'border-[#365f4d]',
+    text: 'text-[#2b5742]',
+    glow: 'rgba(46,107,78,0.18)',
   },
   atk: {
     img: '/quest-assets/minigames/slot/sym_sword.webp',
     labelKo: '공격+45%',
     labelEn: 'ATK+45%',
-    border: 'border-yellow-300/85',
-    text: 'text-yellow-200',
-    glow: 'rgba(250,204,21,0.7)',
+    border: 'border-[#704c24]',
+    text: 'text-[#704c24]',
+    glow: 'rgba(112,76,36,0.18)',
   },
   miss: {
     img: null,
     labelKo: '꽝',
     labelEn: 'MISS',
-    border: 'border-slate-500/60',
-    text: 'text-slate-400',
-    glow: 'rgba(148,163,184,0.2)',
+    border: 'border-[#b8aa98]',
+    text: 'text-[#6c5e50]',
+    glow: 'rgba(108,94,80,0.12)',
   },
 };
 
@@ -88,7 +93,7 @@ const OUTCOMES: OutcomeSpec[] = [
     titleEn: 'Silia Triple! Emerald Gale Ultimate',
     descKo: '화면 전체를 가르는 폭풍 바람 필살기로 모든 적을 휩씁니다!',
     descEn: 'Unleashes full-screen Emerald Gale Ultimate across every enemy!',
-    accent: '#22d3ee',
+    accent: '#285947',
     isUltimate: true,
   },
   {
@@ -99,7 +104,7 @@ const OUTCOMES: OutcomeSpec[] = [
     titleEn: 'Kadan Triple! Glacial Blizzard Ultimate',
     descKo: '화면 전체가 얼어붙는 절대영도 필살기 + 모든 적 6초간 55% 둔화!',
     descEn: 'Full-screen Glacial Blizzard freezes & chills all foes (-55% SPD, 6s)!',
-    accent: '#38bdf8',
+    accent: '#1e4d73',
     isUltimate: true,
   },
   {
@@ -110,7 +115,7 @@ const OUTCOMES: OutcomeSpec[] = [
     titleEn: 'Ignis Triple! White Flame Judgment',
     descKo: '하늘을 불태우는 백색화염 필살기 + 모든 적 6초간 화상 도트!',
     descEn: 'Ignites the battlefield with White Flame Ultimate + 6s burn DoT!',
-    accent: '#fb923c',
+    accent: '#a12f35',
     isUltimate: true,
   },
   {
@@ -121,7 +126,7 @@ const OUTCOMES: OutcomeSpec[] = [
     titleEn: 'Vitality Elixir Triple!',
     descKo: '최대 체력의 35%를 즉시 회복합니다.',
     descEn: 'Immediately restores 35% of your Max HP.',
-    accent: '#4ade80',
+    accent: '#2e6b4e',
   },
   {
     id: 'atk_surge',
@@ -131,7 +136,7 @@ const OUTCOMES: OutcomeSpec[] = [
     titleEn: 'Starblade Surge! ATK +45% (10s)',
     descKo: '10초 동안 모든 공격과 동료 피해가 45% 증가합니다!',
     descEn: 'Boosts all hero & companion damage by +45% for 10 seconds!',
-    accent: '#facc15',
+    accent: '#704c24',
   },
   {
     id: 'miss',
@@ -141,7 +146,7 @@ const OUTCOMES: OutcomeSpec[] = [
     titleEn: 'Near Miss! Try Again',
     descKo: '이번 회전은 아깝게 빗나갔습니다. 10초 후 무료 재도전!',
     descEn: 'Missed by a hair! Free retry unlocks in 10 seconds!',
-    accent: '#94a3b8',
+    accent: '#6c5e50',
   },
 ];
 
@@ -194,23 +199,22 @@ function renderMedallionCell(sym: SymbolId, isKo: boolean, isHighlighted: boolea
   const vis = SYMBOL_VISUALS[sym];
   return (
     <div
-      className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[6px] border px-1 py-0.5 transition-transform duration-200 ${
+      className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-sm border px-1 py-0.5 transition-transform duration-200 ${
         isHighlighted
-          ? `scale-[1.04] border-2 ${vis.border} bg-amber-500/20`
-          : 'border-white/10 bg-[#140e24]/90'
+          ? `scale-[1.03] border-2 ${vis.border} bg-[#f6ecd6]`
+          : 'border-[#ded3c7] bg-[#faf7f0]'
       }`}
-      style={isHighlighted ? { boxShadow: `0 0 18px ${vis.glow}` } : undefined}
     >
       {vis.img ? (
         <img
           src={vis.img}
           alt={isKo ? vis.labelKo : vis.labelEn}
-          className="h-[52px] w-[52px] object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)] sm:h-[58px] sm:w-[58px]"
+          className="h-[52px] w-[52px] object-contain sm:h-[58px] sm:w-[58px]"
           draggable={false}
         />
       ) : (
-        <div className="flex h-[48px] w-[48px] items-center justify-center rounded-md border border-slate-600/70 bg-slate-900/90">
-          <ShieldAlert className="h-6 w-6 text-slate-400" />
+        <div className="flex h-[48px] w-[48px] items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#efe7da]">
+          <ShieldAlert className="h-6 w-6 text-[#6c5e50]" />
         </div>
       )}
       <span
@@ -363,7 +367,7 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
   return (
     <div
       data-testid="tower-slot-modal"
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/82 p-3 font-mono text-[#fdfcfc] backdrop-blur-[2px]"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-[#241c17]/55 p-3 font-mono"
     >
       <style>{`
         @keyframes towerSlotShake {
@@ -374,220 +378,186 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
           80% { transform: translate(4px, 3px); }
         }
         .tower-slot-shake { animation: towerSlotShake 0.38s ease-in-out; }
+        @media (prefers-reduced-motion: reduce) {
+          .tower-slot-shake { animation: none; }
+        }
       `}</style>
 
-      {/* Unified Parchment Royal 3-Reel Arcade Cabinet */}
-      <div
-        className={`bq-parchment-sheet relative w-full max-w-[404px] rounded-sm p-3.5 text-[#231f1a] ${
-          cabinetShake ? 'tower-slot-shake' : ''
-        }`}
+      <QuestOverlayPanel
+        labelledBy="tower-slot-title"
+        onDismiss={() => onComplete(outcome.id)}
+        className={`max-w-[404px] p-4 ${cabinetShake ? 'tower-slot-shake' : ''}`}
       >
-        {/* Subtle royal hall background sheen */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage: 'url(/quest-assets/minigames/slot/slot_bg.webp)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
+        <QuestOverlayClose
+          onClick={() => onComplete(outcome.id)}
+          label={isKo ? '닫기' : 'Close'}
+          testId="tower-slot-close-btn"
         />
 
-        <div className="relative z-10">
-          <RedModalCloseButton
-            testId="tower-slot-close-btn"
-            onClick={() => onComplete(outcome.id)}
-            ariaLabel={isKo ? '닫기' : 'Close'}
-            className="absolute -top-1 -right-1 z-20"
+        {/* Light Paper Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#cfc3b5] pb-2.5 pr-12">
+          <div className="flex min-w-0 items-center gap-2">
+            <Crown className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
+            <h3 id="tower-slot-title" className="text-xs font-black tracking-wide text-[#241c17] sm:text-sm">
+              {isKo ? '타워 로열 3×3 필살기 슬롯' : 'ROYAL TOWER 3×3 ULTIMATE SLOT'}
+            </h3>
+          </div>
+          <span className="rounded-sm border border-[#365f4d] bg-[#365f4d] px-2 py-0.5 text-[10px] font-bold text-[#faf7f0]">
+            {isKo ? '무료 · 10초 쿨' : 'FREE · 10s'}
+          </span>
+        </div>
+
+        {/* 3-Reel Drum Viewport (Light Inset Paper) */}
+        <div
+          data-testid="tower-slot-reels-viewport"
+          className="relative mt-3 overflow-hidden border border-[#cfc3b5] bg-[#f5eee3] p-2"
+        >
+          {/* Center Payline Highlight & Side Pointer Triangles */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-[82px] -translate-y-1/2 border-y-2 transition-colors duration-200"
+            style={{
+              borderColor: isWin ? outcome.accent : '#a12f35',
+              backgroundColor: isWin ? 'rgba(112, 76, 36, 0.12)' : 'rgba(161, 47, 53, 0.06)',
+            }}
           />
-          {/* Top LED Chaser Dots */}
-          <div className="mb-2 flex items-center justify-between px-1.5">
-            {Array.from({ length: 9 }, (_, i) => (
-              <span
-                key={i}
-                className={`h-2 w-2 rounded-full ${
-                  !spinDone
-                    ? i % 2 === 0
-                      ? 'bg-amber-300 shadow-[0_0_8px_#fde047]'
-                      : 'bg-cyan-300 shadow-[0_0_8px_#67e8f9]'
-                    : isWin
-                      ? 'bg-yellow-300 shadow-[0_0_10px_#fde047]'
-                      : 'bg-amber-500/60'
-                }`}
-              />
-            ))}
-          </div>
-
-          {/* Cabinet Header */}
-          <div className="flex items-center justify-between border-b-2 border-[#b5ad94] pb-2 pr-10">
-            <div className="flex items-center gap-2">
-              <Crown className="h-4 w-4 text-[#8c6b22]" />
-              <h3 className="bq-text-gold text-xs font-extrabold tracking-wider sm:text-sm">
-                {isKo ? '타워 로열 3×3 필살기 슬롯' : 'ROYAL TOWER 3×3 ULTIMATE SLOT'}
-              </h3>
-            </div>
-            <span className="rounded-sm border border-emerald-700 bg-emerald-800 px-2 py-0.5 text-[10px] font-black text-white">
-              {isKo ? '무료 · 10초 쿨' : 'FREE · 10s'}
-            </span>
-          </div>
-
-          {/* 3-Reel Curved Physics Drum Viewport */}
           <div
-            data-testid="tower-slot-reels-viewport"
-            className="relative mt-3 overflow-hidden rounded-[6px] border-2 border-amber-400/60 bg-[#07040e] p-2 shadow-[inset_0_0_24px_rgba(0,0,0,0.9)]"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-0.5 z-30 -translate-y-1/2 text-[11px] font-black text-[#a12f35]"
           >
-            {/* Glowing Center Payline Laser & Side Pointer Triangles */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/2 z-20 h-[82px] -translate-y-1/2 border-y-2 transition-all duration-200"
-              style={{
-                borderColor: isWin ? outcome.accent : 'rgba(250, 204, 21, 0.55)',
-                backgroundColor: isWin ? `${outcome.accent}1f` : 'rgba(250, 204, 21, 0.04)',
-                boxShadow: isWin ? `0 0 22px ${outcome.accent}66` : undefined,
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-0.5 z-30 -translate-y-1/2 text-[11px] font-black text-amber-300"
-            >
-              ▶
-            </div>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 right-0.5 z-30 -translate-y-1/2 text-[11px] font-black text-amber-300"
-            >
-              ◀
-            </div>
+            ▶
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-0.5 z-30 -translate-y-1/2 text-[11px] font-black text-[#a12f35]"
+          >
+            ◀
+          </div>
 
-            <div className="relative z-10 grid grid-cols-3 gap-2">
-              {[0, 1, 2].map((col) => {
-                const isTease = col === 2 && teasingCol2;
-                const offset = reelOffsets[col];
-                const blurPx = reelBlurs[col];
-                return (
+          <div className="relative z-10 grid grid-cols-3 gap-2">
+            {[0, 1, 2].map((col) => {
+              const isTease = col === 2 && teasingCol2;
+              const offset = reelOffsets[col];
+              const blurPx = reelBlurs[col];
+              return (
+                <div
+                  key={col}
+                  data-testid={`tower-slot-reel-${col}`}
+                  className={`relative h-[240px] overflow-hidden border ${
+                    isTease
+                      ? 'border-2 border-[#a12f35] bg-[#fdf4ea]'
+                      : stoppedCols[col]
+                        ? 'border-[#95877a] bg-[#faf7f0]'
+                        : 'border-[#ded3c7] bg-[#faf7f0]'
+                  }`}
+                >
+                  {/* Moving physics strip (exact STRIP_LENGTH percent shift!) */}
                   <div
-                    key={col}
-                    data-testid={`tower-slot-reel-${col}`}
-                    className={`relative h-[240px] overflow-hidden rounded-[5px] border bg-[#100a1d] transition-shadow ${
-                      isTease
-                        ? 'border-2 border-yellow-300 shadow-[0_0_26px_rgba(250,204,21,0.85)]'
-                        : stoppedCols[col]
-                          ? 'border-amber-400/55'
-                          : 'border-white/15'
-                    }`}
+                    className="absolute inset-x-0 top-0 flex flex-col will-change-transform"
+                    style={{
+                      transform: `translate3d(0, -${(offset / STRIP_LENGTH) * 100}%, 0)`,
+                      height: `${(STRIP_LENGTH / VISIBLE_ROWS) * 100}%`,
+                      filter: blurPx > 0.35 ? `blur(${blurPx.toFixed(1)}px)` : undefined,
+                    }}
                   >
-                    {isTease && (
-                      <div className="pointer-events-none absolute inset-0 z-20 animate-pulse bg-gradient-to-b from-amber-300/35 via-transparent to-amber-300/35" />
-                    )}
-
-                    {/* Moving physics strip (exact STRIP_LENGTH percent shift!) */}
-                    <div
-                      className="absolute inset-x-0 top-0 flex flex-col will-change-transform"
-                      style={{
-                        transform: `translate3d(0, -${(offset / STRIP_LENGTH) * 100}%, 0)`,
-                        height: `${(STRIP_LENGTH / VISIBLE_ROWS) * 100}%`,
-                        filter: blurPx > 0.35 ? `blur(${blurPx.toFixed(1)}px)` : undefined,
-                      }}
-                    >
-                      {strips[col].map((sym, rowIdx) => {
-                        const isFinalPaylineRow =
-                          spinDone && rowIdx === STRIP_LENGTH - VISIBLE_ROWS + 1;
-                        return (
-                          <div
-                            key={`${col}-${rowIdx}`}
-                            className="p-1"
-                            style={{ height: `${100 / STRIP_LENGTH}%` }}
-                          >
-                            {renderMedallionCell(sym, isKo, isWin && isFinalPaylineRow)}
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Curved drum top & bottom shading */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 top-0 z-10 h-10 bg-gradient-to-b from-black/80 to-transparent"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-10 bg-gradient-to-t from-black/80 to-transparent"
-                    />
+                    {strips[col].map((sym, rowIdx) => {
+                      const isFinalPaylineRow =
+                        spinDone && rowIdx === STRIP_LENGTH - VISIBLE_ROWS + 1;
+                      return (
+                        <div
+                          key={`${col}-${rowIdx}`}
+                          className="p-1"
+                          style={{ height: `${100 / STRIP_LENGTH}%` }}
+                        >
+                          {renderMedallionCell(sym, isKo, isWin && isFinalPaylineRow)}
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
-          </div>
 
-          {/* Outcome Marquee Box */}
-          <div
-            data-testid="tower-slot-result-banner"
-            className="mt-3 min-h-[62px] rounded-sm border border-amber-400/35 bg-[#0b0716]/92 px-3 py-2 text-center"
-          >
-            {!spinDone ? (
-              <div className="flex h-full flex-col items-center justify-center">
-                <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
-                  <Sparkles className="h-3.5 w-3.5 animate-spin" />
-                  <span>
-                    {teasingCol2
-                      ? isKo
-                        ? '🔥 3연속 필살기 찬스!! 마지막 릴 감속 중...'
-                        : '🔥 TRIPLE ULTIMATE CHANCE!! FINAL REEL...'
-                      : isKo
-                        ? '로열 3릴 물리 드럼 고속 회전 중...'
-                        : 'SPINNING ROYAL PHYSICS DRUMS...'}
-                  </span>
+                  {/* Subtle top & bottom paper drum fades */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 z-10 h-8 bg-gradient-to-b from-[#f5eee3]/90 to-transparent"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-8 bg-gradient-to-t from-[#f5eee3]/90 to-transparent"
+                  />
                 </div>
-                <div className="mt-0.5 text-[10px] text-slate-400">
-                  {isKo ? '전투가 잠시 일시정지되었습니다' : 'Tower battle paused while spinning'}
-                </div>
-              </div>
-            ) : (
-              <div>
-                <div className="text-xs font-black sm:text-sm" style={{ color: outcome.accent }}>
-                  {isKo ? outcome.titleKo : outcome.titleEn}
-                </div>
-                <div className="mt-0.5 text-[10.5px] leading-snug text-slate-200">
-                  {isKo ? outcome.descKo : outcome.descEn}
-                </div>
-              </div>
-            )}
+              );
+            })}
           </div>
+        </div>
 
-          {/* Auto-Activate Footer (No button press required when reels match!) */}
-          {spinDone ? (
-            <div
-              data-testid="tower-slot-auto-activating"
-              className={`mt-3 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-sm border px-4 text-xs font-black ${
-                isWin
-                  ? 'border-yellow-300/80 bg-amber-500/20 text-yellow-200 animate-pulse'
-                  : 'border-white/15 bg-[#171124] text-slate-300'
-              }`}
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>
-                {isWin
-                  ? isKo
-                    ? '⚡ 당첨! 버튼 없이 자동 발동 중...'
-                    : '⚡ MATCHED! AUTO-ACTIVATING...'
-                  : isKo
-                    ? '전투로 자동 복귀 중...'
-                    : 'RETURNING TO BATTLE...'}
-              </span>
+        {/* Outcome Marquee Box */}
+        <div
+          data-testid="tower-slot-result-banner"
+          className={`${overlaySection} mt-3 min-h-[62px] px-3 py-2 text-center`}
+        >
+          {!spinDone ? (
+            <div className="flex h-full flex-col items-center justify-center">
+              <div className="flex items-center gap-1.5 text-xs font-black text-[#704c24]">
+                <Sparkles className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                <span>
+                  {teasingCol2
+                    ? isKo
+                      ? '3연속 필살기 찬스! 마지막 릴 감속 중...'
+                      : 'TRIPLE ULTIMATE CHANCE! FINAL REEL...'
+                    : isKo
+                      ? '로열 3릴 물리 드럼 고속 회전 중...'
+                      : 'SPINNING ROYAL PHYSICS DRUMS...'}
+                </span>
+              </div>
+              <div className="mt-0.5 text-[10px] text-[#6c5e50]">
+                {isKo ? '전투가 잠시 일시정지되었습니다' : 'Tower battle paused while spinning'}
+              </div>
             </div>
           ) : (
-            <button
-              type="button"
-              data-testid="tower-slot-resume-btn"
-              onClick={triggerFinish}
-              className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm border border-amber-400/50 bg-[#1a1326] px-4 text-[11px] font-bold text-amber-200/85 hover:bg-[#261c38]"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>{isKo ? '회전 건너뛰기 (즉시 발동)' : 'SKIP SPIN (INSTANT APPLY)'}</span>
-            </button>
+            <div>
+              <div className="text-xs font-black sm:text-sm" style={{ color: outcome.accent }}>
+                {isKo ? outcome.titleKo : outcome.titleEn}
+              </div>
+              <div className="mt-0.5 text-[10.5px] leading-snug text-[#241c17]">
+                {isKo ? outcome.descKo : outcome.descEn}
+              </div>
+            </div>
           )}
         </div>
-      </div>
+
+        {/* Auto-Activate Footer (44px+ touch targets) */}
+        {spinDone ? (
+          <div
+            data-testid="tower-slot-auto-activating"
+            className={`mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-sm border px-4 text-xs font-black ${
+              isWin
+                ? 'border-[#365f4d] bg-[#e7f1eb] text-[#244335]'
+                : 'border-[#cfc3b5] bg-[#f5eee3] text-[#5b4f43]'
+            }`}
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {isWin
+                ? isKo
+                  ? '당첨! 버튼 없이 자동 발동 중...'
+                  : 'MATCHED! AUTO-ACTIVATING...'
+                : isKo
+                  ? '전투로 자동 복귀 중...'
+                  : 'RETURNING TO BATTLE...'}
+            </span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            data-testid="tower-slot-resume-btn"
+            onClick={triggerFinish}
+            className={`${overlayPrimary} mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5`}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isKo ? '회전 건너뛰기 (즉시 발동)' : 'SKIP SPIN (INSTANT APPLY)'}</span>
+          </button>
+        )}
+      </QuestOverlayPanel>
     </div>
   );
 };

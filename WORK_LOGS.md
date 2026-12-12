@@ -4949,3 +4949,12 @@
   - `src/quest/assets.ts` `'arena-floor-lake'`에 `?v=2` 추가, `public/sw.js` `MEDIA_CACHE_NAME`을 `'snshero-media-v28-20261212-seamless-lake'`로 상향.
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) EP 14 타워모드(`EP 14 · 안개 호수의 손님들`) 진입 실측: `floor_lake.webp?v=2` `HTTP 200` 로드, `scrollX: false`, `pageerror` 0건 및 연속 타일링 육안 검수 완료.
+
+## 2026-12-12 16:33 (KST) — 필살기 슬롯 팝업 밝은 디자인 가이드 적용 및 원격 저장소 푸시
+- **필살기 슬롯 팝업 밝은 테마 전면 리디자인 (`src/quest/components/TowerSlotMachineModal.tsx`)**:
+  - `docs/Design.md`("엘윈마을의 여행 일지") 및 `QuestOverlayPanel` 규격을 준수해 기존 어두운 슬롯 배경(`#07040e`, `#100a1d`, `bg-black/82`, 네온 LED 점멸, `slot_bg.webp` 暗톤 오버레이)을 제거하고 밝은 크림 페이퍼(`#faf7f0`)·인셋 페이퍼(`#f5eee3`)·잉크(`#241c17`)·1px 헤어라인(`#cfc3b5`)·크림슨 CTA(`#a12f35`)·세이지(`#365f4d`)·골드 잉크(`#704c24`) 팔레트로 전면 재설계.
+  - `QuestOverlayPanel`(직각 `0px` 프레임, Esc/포커스 트랩) + `QuestOverlayClose`(`44×44px`) 통합, 밝은 배경 대비 심볼/당첨 문구 색상 보정, `44px+` 터치 타깃 및 `prefers-reduced-motion` 준수.
+- **검증 및 푸시**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 타워 슬롯 실측: `rgb(250, 247, 240)`/`rgb(245, 238, 227)`/`rgb(161, 47, 53)` 팔레트, `resumeH: 44`, `closeH: 44`, `scrollX: false`, `pageerror` 0건 및 스크린샷 육안 검수 통과.
+  - `/git-push` 스킬 절차에 따라 `git push origin main` 완료.
