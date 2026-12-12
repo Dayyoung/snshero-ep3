@@ -33,7 +33,13 @@ SCENES = {
 }
 
 async def run_scene(b, lang, name, path, steps, vp):
-    ctx = await b.new_context(viewport=vp, device_scale_factor=1.5, locale="ko-KR" if lang == "ko" else "en-US")
+    ctx = await b.new_context(
+        viewport=vp,
+        device_scale_factor=2,
+        is_mobile=True,
+        has_touch=True,
+        locale="ko-KR" if lang == "ko" else "en-US",
+    )
     await ctx.add_init_script(f"({INIT})({json.dumps(lang)})")
     pg = await ctx.new_page()
     errs = []
@@ -76,7 +82,7 @@ async def main():
         b = await p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required", "--mute-audio"])
         for n in names:
             path, steps, *rest = SCENES[n]
-            vp = rest[0] if rest else {"width": 1280, "height": 720}
+            vp = rest[0] if rest else {"width": 800, "height": 450}
             await run_scene(b, lang, n, path, steps, vp)
         await b.close()
 

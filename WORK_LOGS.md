@@ -4903,3 +4903,14 @@
 - **검증**:
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) `/?lang=ko`, `/?lang=en` 실측: `siege_{ko,en}.webp?v=20261212b` 및 `logo-{ko,en}.webp?v=20261212b` HTTP 200·`naturalWidth > 0`, `brokenCount: 0`, `scrollX: false`, 자사 콘솔/페이지 에러 0건, 타워 공성전 카드·문구 시각 확인 완료.
+
+## 2026-12-12 11:55 (KST) — 동글동글 동화풍 한/영 로고 재생성 및 프로모션 모바일 확대 스크린샷 28종 리뉴얼
+- **동글동글 동화풍 한/영 로고 & 파비콘 재생성 (`public/brand/logo-{ko,en}.webp`)**:
+  - 기존 무거운 메탈 검/방패 형태를 제거하고 Google Flow(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3`, `2K`)로 둥글고 포근한 동화책 버블 세리프 + 몽글몽글 흰 눈·새싹 포인트가 적용된 `눈히어로`(`1200×436`) 및 `SNSHERO`(`1200×391`) 엠블럼 2종 재생성, `scripts/forge_zelda_world_assets.py logo --favicon`으로 크로마키 투과 및 파비콘 4종(`favicon-{48x48,96x96,192x192}.png`, `favicon.ico`, `quest-assets/img/common/favicon.png`) 일괄 갱신 (`/card`·`/game.html`·`/stone.html` 및 `hs-assets/brand/logo-*.webp` 무변경 보존).
+- **모바일 모드 + 인게임 카메라 줌 확대 스크린샷 28종 재캡처**:
+  - `scripts/promo_landing/capture.py`: `is_mobile=True`, `has_touch=True`, `800×450`, `device_scale_factor=2` (16:9 `1600×900` 출력, `othello`는 모달 전체 노출용 `1024×576`)로 전환해 캐릭터·몬스터·UI 시인성 대폭 강화.
+  - `scripts/promo_landing/scenes.py`: 필드 씬 줌 `×1.55`(월드보스 `×1.05`, 마을 `×0.95`), 타워·공성전 아레나 씬 `__QUEST_ARENA_DEBUG__.setZoom(Math.min(2.2, getZoom()*1.45))` 적용 후 한/영 17씬씩 재캡처 및 `export_webp.py`로 `public/promo-assets/screenshots/*_{ko,en}.webp` 28종 갱신 (`card_{ko,en}.webp` 기존 유지).
+- **캐시 버스터 상향 및 빌드·Playwright 검증**:
+  - `src/promo/PromoApp.tsx`(`PROMO_ASSET_VER = '20261212c'`), `src/i18n/heroLang.ts`(`?v=20261212c`), `public/sw.js`(`snshero-media-v26-20261212-fairytale-logo`) 적용.
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 9개 매트릭스(`/?lang=ko`, `/?lang=en`, `/en/`, `/game?lang=ko`, `/card?lang=ko`): 전 구간 `HTTP 200`, `scrollX: false`, 지연 로딩 포함 전체 이미지(`38/38`) `brokenCount: 0`, 자사 콘솔/페이지 에러 0건 및 데스크톱·모바일 스크린샷 육안 검수 완료.
