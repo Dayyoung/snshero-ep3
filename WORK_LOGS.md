@@ -5191,3 +5191,15 @@
     - 성능: `desktop_ko` `DCL 79ms / Load 907ms / LCP 196ms / CLS 0.0002`, `mobile_en` `DCL 56ms / Load 717ms / LCP 100ms / CLS 0`, 오픈월드 실측 `120 FPS` (`droppedFrames: 0`, `maxFrameMs: 10ms`).
     - UI/UX 및 스크린샷 검수: 오픈월드·메뉴·인벤토리·월드맵·보급소·연대기·설정 전 구간 `overflowX: false`, `smallTargets: 0`, `textClipped: 0`, 영문 모드 미번역 한글 `0건`(설정 언어 버튼 `한국어 (KO)` 제외), `console.error`/`pageerror`/4xx·5xx 실패 `0건`, 모달 탐색 중 회오리 강제 중단 `0건`, 아레나 심리스 바닥·물약 아이콘·보스 대사창 비중복 육안 확인 완료.
   - 이번 작업에서 직접 수정한 8개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 06:32 (KST) — 에피소드 0 초반 튜토리얼 보강 및 AUTO 모드 자동 고정
+- **초반 설명 튜토리얼 단계 확장 (`src/quest/components/ScarecrowTutorialOverlay.tsx`)**:
+  - **필드 튜토리얼(9단계 → 12단계)**: 3단계 핵심 성장 루프·EP 0 AUTO 고정 안내(`field_intro`), 황금 화살표/`[!]` 스토리 진행·유물 해금(`field_quest_flow`), 무기고·대장간·성진의 제단 강화 및 안전 부활 안내(`field_growth_loop`), 30분 주기 월드 레이드/공성전 종료 후 자동 복귀 안내(`field_world_events`), EP 1 클리어 후 AUTO 수동 전환 해금(`field_auto`)을 한·영 이중 언어로 추가.
+  - **타워 튜토리얼(7단계 → 8단계)**: 경험치 보석 수집·레벨업 3종 스킬 카드 각성·4인 동료 합동 전투 안내(`tower_levelup_skills`) 추가 및 EP 0 AUTO 고정 안내(`tower_auto`) 보강.
+  - 모바일 소형 화면 스크롤 보호(`max-h-[75dvh] overflow-y-auto`) 및 필드/타워 튜토리얼 스킵 시에도 `enableAuto: true` 유지.
+- **에피소드 0 구간 AUTO 모드 강제 고정 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+  - `isEpisode0AutoForced`를 도입해 `field`/`tower` 튜토리얼 진행·미완료 상태 및 `EP 1` 첫 클리어 완료 전까지 필드(`quest-auto-toggle`)·타워(`arena-auto-btn`) AUTO 모드를 `true`로 강제 고정(`data-auto-locked="true"`, `AUTO 🔒` 표기).
+  - 에피소드 0 특훈 중 AUTO 버튼 클릭 시 해제되지 않고 안내 토스트(`에피소드 0 특훈 중에는 AUTO 모드가 자동 고정됩니다! (EP 1 클리어 후 자유 전환)`)를 표시하며, EP 1 클리어 후 EP 2 진입 시 즉시 `data-auto-locked="false"`로 전환되어 자유롭게 ON/OFF 가능.
+- **검증**:
+  - `npm run build` 통과 (`1,961 modules`, `14.41s`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`, `/game?lang=ko`)·모바일(`390×844`, `/game?lang=en`) 실측: 필드 12단계·타워 8단계 스포트라이트 정상 순회, EP 0 중 필드/타워 `AUTO` 클릭 시 해제 차단(`true` 유지), EP 1 클리어 → EP 2 진입 후 `AUTO` 자유 해제 확인, `scrollX: false`, 콘솔/페이지 에러 0건 및 스크린샷 육안 확인.

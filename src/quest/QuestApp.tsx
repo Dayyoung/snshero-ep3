@@ -170,6 +170,16 @@ export const QuestApp: React.FC = () => {
   const [tutorialMode, setTutorialMode] = useState<TutorialMode | null>(null);
   const autoTutFieldFiredRef = useRef(false);
   const autoTutVillageFiredRef = useRef(false);
+  // Episode 0 training (field/tower tutorial or prior to clearing EP 1) forces AUTO mode ON
+  const isEpisode0AutoForced = Boolean(
+    hud?.started &&
+      (tutorialMode === 'field' ||
+        !isTutorialDone('field') ||
+        !isTutorialDone('tower') ||
+        ((hud.currentStage || 1) === 1 && (hud.clearedStages?.length ?? 0) === 0)),
+  );
+  const isEpisode0AutoForcedRef = useRef<boolean>(isEpisode0AutoForced);
+  isEpisode0AutoForcedRef.current = isEpisode0AutoForced;
   const [ostPreviewing, setOstPreviewing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
@@ -281,6 +291,16 @@ export const QuestApp: React.FC = () => {
             : computeDefaultZoom();
         const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlayRef.current, (snapshot) => {
           setHud(snapshot);
+          if (isEpisode0AutoForcedRef.current) {
+            if (!autoPlayRef.current) {
+              autoPlayRef.current = true;
+              setAutoPlay(true);
+            }
+            if (!snapshot.autoPlay) {
+              engine.setAutoPlay(true);
+            }
+            return;
+          }
           if (autoPlayRef.current !== snapshot.autoPlay) {
             autoPlayRef.current = snapshot.autoPlay;
             setAutoPlay(snapshot.autoPlay);
@@ -587,6 +607,14 @@ export const QuestApp: React.FC = () => {
   }, [hud?.pendingFacilityModal, openStandaloneContent]);
 
   useEffect(() => {
+    if (isEpisode0AutoForced && !autoPlayRef.current) {
+      autoPlayRef.current = true;
+      setAutoPlay(true);
+      engineRef.current?.setAutoPlay(true);
+    }
+  }, [isEpisode0AutoForced, autoPlay]);
+
+  useEffect(() => {
     engineRef.current?.setAutoPlay(autoPlay);
   }, [autoPlay]);
 
@@ -851,11 +879,24 @@ export const QuestApp: React.FC = () => {
   };
 
   const toggleAutoPlay = useCallback(() => {
+    if (isEpisode0AutoForcedRef.current) {
+      if (!autoPlayRef.current) {
+        autoPlayRef.current = true;
+        setAutoPlay(true);
+        engineRef.current?.setAutoPlay(true);
+      }
+      engineRef.current?.showToast(
+        lang === 'ko'
+          ? '에피소드 0 특훈 중에는 AUTO 모드가 자동 고정됩니다! (EP 1 클리어 후 자유 전환)'
+          : 'AUTO mode is locked ON during Episode 0 training! (Unlocks after EP 1)',
+      );
+      return;
+    }
     const next = !autoPlayRef.current;
     autoPlayRef.current = next;
     engineRef.current?.setAutoPlay(next);
     setAutoPlay(next);
-  }, []);
+  }, [lang]);
 
   const handleZoomChange = (nextZoom: number) => {
     const engine = engineRef.current;
@@ -1748,6 +1789,7 @@ export const QuestApp: React.FC = () => {
             <button
               type="button"
               data-testid="quest-auto-toggle"
+              data-auto-locked={isEpisode0AutoForced ? 'true' : 'false'}
               aria-pressed={autoPlay}
               aria-label={autoPlay ? strings.autoOn : strings.autoOff}
               onClick={toggleAutoPlay}
@@ -1762,7 +1804,9 @@ export const QuestApp: React.FC = () => {
                 />
               )}
               <Bot className="h-4 w-4" aria-hidden="true" />
-              <span className="text-[10px] leading-none">{autoPlay ? 'AUTO ✓' : 'AUTO'}</span>
+              <span className="text-[10px] leading-none">
+                {isEpisode0AutoForced ? 'AUTO 🔒' : autoPlay ? 'AUTO ✓' : 'AUTO'}
+              </span>
             </button>
           )}
 
@@ -2554,6 +2598,7 @@ export const QuestApp: React.FC = () => {
           save={arenaInitialSave}
           lang={lang}
           autoPlay={autoPlay}
+          autoLocked={isEpisode0AutoForced}
           activeCompanionIds={hud?.activeCompanions}
           onlinePeers={hud?.onlinePeers}
           inventoryOpen={activeModal === 'inventory'}

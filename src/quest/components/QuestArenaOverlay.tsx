@@ -39,6 +39,7 @@ interface QuestArenaOverlayProps {
   save: QuestSaveData;
   lang: QuestLang;
   autoPlay: boolean;
+  autoLocked?: boolean;
   activeCompanionIds?: string[];
   onlinePeers?: Array<{ id: string; name: string }>;
   inventoryOpen?: boolean;
@@ -89,6 +90,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   save,
   lang,
   autoPlay,
+  autoLocked = false,
   activeCompanionIds,
   onlinePeers,
   inventoryOpen = false,
@@ -459,6 +461,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       <button
         type="button"
         data-testid="arena-auto-btn"
+        data-auto-locked={autoLocked ? 'true' : 'false'}
         aria-pressed={autoPlay}
         aria-label={isKo ? '자동 플레이 토글' : 'Toggle Auto-Play'}
         onClick={onToggleAutoPlay}
@@ -473,7 +476,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           />
         )}
         <Bot className="h-4 w-4" aria-hidden="true" />
-        <span className="text-[10px] leading-none">{autoPlay ? 'AUTO ✓' : 'AUTO'}</span>
+        <span className="text-[10px] leading-none">
+          {autoLocked ? 'AUTO 🔒' : autoPlay ? 'AUTO ✓' : 'AUTO'}
+        </span>
       </button>
 
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
