@@ -252,6 +252,13 @@ export class BrowserQuestEngine {
   private highSet: Set<number>;
   private blackLavaSet: Set<number>;
   private tintedCache = new Map<string, HTMLCanvasElement>();
+  private worldMapCacheCanvas: HTMLCanvasElement | null = null;
+  private worldMapCacheKey = '';
+
+  private clearWorldMapCache(): void {
+    this.worldMapCacheCanvas = null;
+    this.worldMapCacheKey = '';
+  }
 
   // Elwin Hub, Tavern Interior, Portal, RPG Stats & Arena State
   private worldMode: WorldMode = 'field';
@@ -2315,6 +2322,7 @@ export class BrowserQuestEngine {
   public exitWorldMapOverview(restoreZoom?: number): void {
     if (!this.worldMapOverview) return;
     this.worldMapOverview = false;
+    this.clearWorldMapCache();
     const targetZoom = typeof restoreZoom === 'number' ? restoreZoom : this.preOverviewZoom;
     this.zoom = Math.max(0.07, Math.min(4.5, Number(targetZoom.toFixed(3))));
     this.centerCameraImmediate();
@@ -3328,6 +3336,7 @@ export class BrowserQuestEngine {
         }
       }
       this.worldMapOverview = false;
+      this.clearWorldMapCache();
       this.zoom = Math.max(0.07, Math.min(4.5, Number(this.preOverviewZoom.toFixed(3))));
       this.teleportTo(dest.x, dest.y);
       this.audio.play('teleport');
@@ -6345,6 +6354,7 @@ export class BrowserQuestEngine {
     this.activeChoice = null;
     this.pendingFacilityModal = null;
     this.worldMapOverview = false;
+    this.clearWorldMapCache();
     this.jumpToSiegeCastle();
     this.requestEnterSiegeCastle();
     const msgText =
@@ -9273,45 +9283,21 @@ export class BrowserQuestEngine {
     }
   }
 
-  private render(now: number): void {
-    if (!this.ctx || !this.canvas) return;
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-
-    ctx.fillStyle = this.worldMode === 'field' ? UNIFIED_OCEAN_COLOR : '#0c0e14';
-    ctx.fillRect(0, 0, this.viewportW, this.viewportH);
-
-    const tilePx = TILE_SIZE * this.zoom;
-    const camPxX = Math.floor(this.cameraX * tilePx);
-    const camPxY = Math.floor(this.cameraY * tilePx);
-
-    const minX = Math.max(0, Math.floor(this.cameraX) - 1);
-    const minY = Math.max(0, Math.floor(this.cameraY) - 1);
-    const maxX = Math.min(this.width - 1, Math.ceil(this.cameraX + this.viewportW / tilePx) + 1);
-    const maxY = Math.min(this.height - 1, Math.ceil(this.cameraY + this.viewportH / tilePx) + 1);
-
+  private renderFieldTerrainPass(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    sceneTime: number,
+    now: number,
+    isOverview: boolean,
+  ): Array<{ tileId: number; gx: number; gy: number }> {
     const tilesheet = this.assets.tilesheet;
     const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
     const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
-    const drawFrame = (img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number,
-      x: number, y: number, w: number, h: number) => {
-      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-    };
     const world = this.assets.world;
-    const sceneTime = this.reducedMotion.matches ? 0 : now;
-
-    ctx.save();
-    ctx.translate(-camPxX, -camPxY);
-
-    if (this.worldMode !== 'field') {
-      this.renderHubOrTavernScene(ctx, tilePx, now, sceneTime, drawFrame);
-      ctx.restore();
-      this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
-      ctx.restore();
-      return;
-    }
 
     const highDraws: Array<{ tileId: number; gx: number; gy: number }> = [];
     const overlayDraws: Array<{ tid: number; gx: number; gy: number }> = [];
@@ -9326,11 +9312,13 @@ export class BrowserQuestEngine {
         return;
       }
 
-      const animDef = world.animated[String(tid)];
-      if (animDef && animDef.l > 1) {
-        const delay = animDef.d || 160;
-        const offset = Math.floor(sceneTime / delay + (gx * 2 + gy) / 3) % animDef.l;
-        tileId += offset;
+      if (!isOverview) {
+        const animDef = world.animated[String(tid)];
+        if (animDef && animDef.l > 1) {
+          const delay = animDef.d || 160;
+          const offset = Math.floor(sceneTime / delay + (gx * 2 + gy) / 3) % animDef.l;
+          tileId += offset;
+        }
       }
 
       const sx = (tileId % tilesetCols) * artTile;
@@ -9360,7 +9348,6 @@ export class BrowserQuestEngine {
           gy >= siegeBox.y &&
           gy < siegeBox.y + siegeBox.h
         ) {
-          // Render clean stone courtyard paving beneath the exterior Castle image instead of tile walls
           const px = gx * tilePx;
           const py = gy * tilePx;
           ctx.fillStyle = (gx + gy) % 2 === 0 ? '#5b564e' : '#524d46';
@@ -9403,14 +9390,12 @@ export class BrowserQuestEngine {
         const py = gy * tilePx;
         const u = tilePx / 16;
         if (scenery === 'glass' && !this.collisionGrid[cellIdx]) {
-          // Oblique stained-glass bands continue across neighboring floor tiles.
           const stripe = (gx * 2 + gy + 10) % 18;
           if (stripe < 4) {
             ctx.fillStyle = stripe < 2 ? 'rgba(235, 65, 98, 0.21)' : 'rgba(254, 153, 127, 0.13)';
             ctx.fillRect(px, py, tilePx, tilePx);
           }
         } else if (scenery !== 'glass' && gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width]) {
-          // The south-facing cut gets a lit lip and a cast shadow on the floor.
           ctx.fillStyle = scenery === 'caveWall' ? '#504b71' : '#6b475d';
           ctx.fillRect(px, py + 11 * u, tilePx, u);
           ctx.fillStyle = 'rgba(7, 6, 16, 0.68)';
@@ -9423,50 +9408,47 @@ export class BrowserQuestEngine {
     this.drawRegionGroundFilters(ctx, tilePx, sceneTime, minX, minY, maxX, maxY);
 
     // Pass 2.5: Unified Ocean Color + Coastal Foam + Intermittent Wave Tiles
-    // Rendered AFTER region ground filters so every sea across all continents shares the exact same color as the World Map.
     if (waterCells.length > 0) {
-      const waveFrames = getOceanWaveTileFrames();
+      const waveFrames = isOverview ? [] : getOceanWaveTileFrames();
       const ceilTile = Math.ceil(tilePx) + (this.zoom < 0.5 ? 0.6 : 0);
       const u = tilePx / 16;
       const showCoastFoam = this.zoom >= 0.28;
 
-      // 1) Solid unified ocean base color across all visible sea tiles
       ctx.fillStyle = UNIFIED_OCEAN_COLOR;
       for (const wc of waterCells) {
         ctx.fillRect(wc.gx * tilePx, wc.gy * tilePx, ceilTile, ceilTile);
       }
 
-      // 2) Subtle coastal shoreline foam + occasional animated wave tile sprites
-      for (const wc of waterCells) {
-        const { gx, gy, cellIdx } = wc;
-        const px = gx * tilePx;
-        const py = gy * tilePx;
+      if (showCoastFoam || waveFrames.length > 0) {
+        for (const wc of waterCells) {
+          const { gx, gy, cellIdx } = wc;
+          const px = gx * tilePx;
+          const py = gy * tilePx;
 
-        // Shoreline foam where water borders walkable coast
-        const hasNorthCoast = showCoastFoam && gy > 0 && !this.collisionGrid[cellIdx - this.width];
-        const hasSouthCoast = showCoastFoam && gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width];
-        const hasWestCoast = showCoastFoam && gx > 0 && !this.collisionGrid[cellIdx - 1];
-        const hasEastCoast = showCoastFoam && gx < this.width - 1 && !this.collisionGrid[cellIdx + 1];
+          const hasNorthCoast = showCoastFoam && gy > 0 && !this.collisionGrid[cellIdx - this.width];
+          const hasSouthCoast = showCoastFoam && gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width];
+          const hasWestCoast = showCoastFoam && gx > 0 && !this.collisionGrid[cellIdx - 1];
+          const hasEastCoast = showCoastFoam && gx < this.width - 1 && !this.collisionGrid[cellIdx + 1];
 
-        if (hasNorthCoast || hasSouthCoast || hasWestCoast || hasEastCoast) {
-          const wave = (sceneTime / 240 + gx * 0.31 + gy * 0.43) % 6;
-          const inset = (1 + Math.floor(wave / 2)) * u;
-          const span = (6 + ((gx + gy) % 6)) * u;
-          ctx.fillStyle = wave < 3.5 ? UNIFIED_OCEAN_FOAM : UNIFIED_OCEAN_WAVE_MID;
-          if (hasNorthCoast) ctx.fillRect(px + 2 * u, py + inset, span, u);
-          if (hasSouthCoast) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
-          if (hasWestCoast) ctx.fillRect(px + inset, py + 3 * u, u, span);
-          if (hasEastCoast) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
-        } else if (waveFrames.length > 0 && tilePx >= 2.2) {
-          // Open ocean: intermittently draw a generated wave tile for a calm rolling-sea effect
-          const waveState = getOceanWaveState(gx, gy, sceneTime);
-          if (waveState) {
-            const frameCanvas = waveFrames[waveState.frame];
-            if (frameCanvas) {
-              ctx.save();
-              ctx.globalAlpha = waveState.alpha;
-              ctx.drawImage(frameCanvas, px, py, ceilTile, ceilTile);
-              ctx.restore();
+          if (hasNorthCoast || hasSouthCoast || hasWestCoast || hasEastCoast) {
+            const wave = (sceneTime / 240 + gx * 0.31 + gy * 0.43) % 6;
+            const inset = (1 + Math.floor(wave / 2)) * u;
+            const span = (6 + ((gx + gy) % 6)) * u;
+            ctx.fillStyle = wave < 3.5 ? UNIFIED_OCEAN_FOAM : UNIFIED_OCEAN_WAVE_MID;
+            if (hasNorthCoast) ctx.fillRect(px + 2 * u, py + inset, span, u);
+            if (hasSouthCoast) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
+            if (hasWestCoast) ctx.fillRect(px + inset, py + 3 * u, u, span);
+            if (hasEastCoast) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
+          } else if (waveFrames.length > 0 && tilePx >= 2.2) {
+            const waveState = getOceanWaveState(gx, gy, sceneTime);
+            if (waveState) {
+              const frameCanvas = waveFrames[waveState.frame];
+              if (frameCanvas) {
+                ctx.save();
+                ctx.globalAlpha = waveState.alpha;
+                ctx.drawImage(frameCanvas, px, py, ceilTile, ceilTile);
+                ctx.restore();
+              }
             }
           }
         }
@@ -9479,7 +9461,7 @@ export class BrowserQuestEngine {
     }
 
     // Draw Sealed Gates (pulsing crimson/gold rune barrier)
-    const gatePulse = 0.45 + Math.sin(now / 190) * 0.18;
+    const gatePulse = isOverview ? 0.5 : 0.45 + Math.sin(now / 190) * 0.18;
     for (const gate of world.gates) {
       if (this.isGateUnlocked(gate)) continue;
       for (const [gx, gy] of gate.tiles) {
@@ -9508,6 +9490,315 @@ export class BrowserQuestEngine {
         ctx.restore();
       }
     }
+
+    return highDraws;
+  }
+
+  private renderHighTiles(
+    ctx: CanvasRenderingContext2D,
+    highDraws: Array<{ tileId: number; gx: number; gy: number }>,
+    tilePx: number,
+  ): void {
+    const tilesheet = this.assets.tilesheet;
+    const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
+    const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
+    for (const h of highDraws) {
+      const sx = (h.tileId % tilesetCols) * artTile;
+      const sy = Math.floor(h.tileId / tilesetCols) * artTile;
+      const inR0 = h.gx >= 2 && h.gx < 62 && h.gy >= 98;
+      const inR7 = h.gx >= 66 && h.gx < 126 && h.gy >= 2 && h.gy < 46;
+      if (inR0 || inR7) {
+        const mode = inR0 ? 'snow' : 'swamp';
+        const src = this.getTintedTileOrImg(`ht-${h.tileId}`, tilesheet, sx, sy, artTile, artTile, mode);
+        ctx.drawImage(
+          src,
+          0,
+          0,
+          artTile,
+          artTile,
+          h.gx * tilePx,
+          h.gy * tilePx,
+          Math.ceil(tilePx),
+          Math.ceil(tilePx),
+        );
+      } else {
+        ctx.drawImage(
+          tilesheet,
+          sx,
+          sy,
+          artTile,
+          artTile,
+          h.gx * tilePx,
+          h.gy * tilePx,
+          Math.ceil(tilePx),
+          Math.ceil(tilePx),
+        );
+      }
+    }
+  }
+
+  private drawSiegeCastleBuilding(
+    ctx: CanvasRenderingContext2D,
+    sc: NonNullable<OpenWorldMapData['siegeCastle']>,
+    tilePx: number,
+  ): void {
+    const leftPx = sc.x * tilePx;
+    const topPx = sc.y * tilePx;
+    const boxW = sc.w * tilePx;
+    const boxH = sc.h * tilePx;
+    const drawW = boxW * 0.57;
+    const drawH =
+      this.siegeCastleImg && this.siegeCastleImg.naturalWidth > 0
+        ? drawW * (this.siegeCastleImg.naturalHeight / this.siegeCastleImg.naturalWidth)
+        : boxH * 0.59;
+    const drawX = leftPx + (boxW - drawW) / 2;
+    const drawY = topPx + (boxH - drawH) / 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 8, 12, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(
+      leftPx + boxW / 2,
+      drawY + drawH - tilePx * 0.35,
+      drawW * 0.46,
+      tilePx * 0.7,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+    if (this.siegeCastleImg && this.siegeCastleImgLoaded) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(this.siegeCastleImg, drawX, drawY, drawW, drawH);
+    }
+    ctx.restore();
+  }
+
+  private drawWorldVehicleSpot(
+    ctx: CanvasRenderingContext2D,
+    spot: (typeof WORLD_VEHICLE_SPOTS)[number],
+    vImg: HTMLImageElement,
+    tilePx: number,
+    sceneTime: number,
+  ): void {
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    const sx = (spot.x - 0.8) * tilePx;
+    const sy = (spot.y - 0.9) * tilePx;
+    if (spot.kind === 'paraglider') {
+      const towerBaseX = spot.x * tilePx;
+      const towerBaseY = (spot.y + 0.85) * tilePx;
+      const towerH = 2.65 * tilePx;
+      const deckW = 2.6 * tilePx;
+      const deckY = towerBaseY - towerH;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(towerBaseX + 0.5 * tilePx, towerBaseY + 0.1 * tilePx, deckW * 0.62, 0.42 * tilePx, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#57534e';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = Math.max(1.5, 1.5 * this.zoom);
+      ctx.fillRect(towerBaseX - 0.72 * tilePx, towerBaseY - 0.55 * tilePx, 2.44 * tilePx, 0.58 * tilePx);
+      ctx.strokeRect(towerBaseX - 0.72 * tilePx, towerBaseY - 0.55 * tilePx, 2.44 * tilePx, 0.58 * tilePx);
+
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(towerBaseX - 0.58 * tilePx, deckY + 0.25 * tilePx, 0.26 * tilePx, towerH - 0.75 * tilePx);
+      ctx.fillRect(towerBaseX + 1.32 * tilePx, deckY + 0.25 * tilePx, 0.26 * tilePx, towerH - 0.75 * tilePx);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = Math.max(2, 2.2 * this.zoom);
+      ctx.beginPath();
+      ctx.moveTo(towerBaseX - 0.45 * tilePx, towerBaseY - 0.55 * tilePx);
+      ctx.lineTo(towerBaseX + 1.45 * tilePx, deckY + 0.35 * tilePx);
+      ctx.moveTo(towerBaseX + 1.45 * tilePx, towerBaseY - 0.55 * tilePx);
+      ctx.lineTo(towerBaseX - 0.45 * tilePx, deckY + 0.35 * tilePx);
+      ctx.stroke();
+
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(towerBaseX + 0.22 * tilePx, deckY + 0.25 * tilePx, 0.1 * tilePx, towerH - 0.75 * tilePx);
+      ctx.fillRect(towerBaseX + 0.68 * tilePx, deckY + 0.25 * tilePx, 0.1 * tilePx, towerH - 0.75 * tilePx);
+      for (let rungY = deckY + 0.55 * tilePx; rungY < towerBaseY - 0.6 * tilePx; rungY += 0.34 * tilePx) {
+        ctx.fillRect(towerBaseX + 0.22 * tilePx, rungY, 0.56 * tilePx, 0.09 * tilePx);
+      }
+
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = Math.max(1.5, 1.5 * this.zoom);
+      ctx.fillRect(towerBaseX - 0.8 * tilePx, deckY, deckW, 0.36 * tilePx);
+      ctx.strokeRect(towerBaseX - 0.8 * tilePx, deckY, deckW, 0.36 * tilePx);
+
+      const wave = Math.sin(sceneTime * 0.008 + spot.x) * (0.16 * tilePx);
+      ctx.fillStyle = '#e7e5e4';
+      ctx.fillRect(towerBaseX + 1.52 * tilePx, deckY - 1.15 * tilePx, 0.1 * tilePx, 1.15 * tilePx);
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(towerBaseX + 1.62 * tilePx, deckY - 1.12 * tilePx);
+      ctx.lineTo(towerBaseX + 2.38 * tilePx, deckY - 0.96 * tilePx + wave);
+      ctx.lineTo(towerBaseX + 2.32 * tilePx, deckY - 0.72 * tilePx + wave);
+      ctx.lineTo(towerBaseX + 1.62 * tilePx, deckY - 0.82 * tilePx);
+      ctx.closePath();
+      ctx.fill();
+
+      const sw = 2.4 * tilePx;
+      const sh = sw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+      ctx.drawImage(vImg, towerBaseX - 0.7 * tilePx, deckY - sh * 0.72, sw, sh);
+    } else {
+      if (spot.kind === 'ship') {
+        ctx.fillStyle = '#78350f';
+        ctx.strokeStyle = '#291509';
+        ctx.lineWidth = Math.max(1.5, 1.4 * this.zoom);
+        ctx.fillRect((spot.x - 0.35) * tilePx, (spot.y - 0.4) * tilePx, 1.7 * tilePx, 2.5 * tilePx);
+        ctx.strokeRect((spot.x - 0.35) * tilePx, (spot.y - 0.4) * tilePx, 1.7 * tilePx, 2.5 * tilePx);
+        for (let py = 0; py < 5; py++) {
+          ctx.fillStyle = py % 2 === 0 ? '#92400e' : '#b45309';
+          ctx.fillRect((spot.x - 0.25) * tilePx, (spot.y - 0.25 + py * 0.46) * tilePx, 1.5 * tilePx, 0.32 * tilePx);
+        }
+      }
+      const sw = (spot.kind === 'ship' || spot.kind === 'carriage' ? 2.8 : 2.3) * tilePx;
+      const sh = sw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
+      ctx.drawImage(vImg, sx, sy, sw, sh);
+      if (spot.kind === 'ship') {
+        const shipImg = this.assets.images.get('veh-ship');
+        if (shipImg) {
+          const bob = Math.sin(sceneTime * 0.003 + spot.x) * (1.2 * this.zoom);
+          ctx.drawImage(shipImg, sx + 0.35 * tilePx, sy + 0.75 * tilePx + bob, 2.5 * tilePx, 2.5 * tilePx);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  private ensureWorldMapStaticCache(
+    tilePx: number,
+    camPxX: number,
+    camPxY: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    now: number,
+  ): HTMLCanvasElement | null {
+    if (typeof document === 'undefined') return null;
+    const world = this.assets.world;
+    if (world.siegeCastle && !this.siegeCastleImg && typeof Image !== 'undefined') {
+      const img = new Image();
+      img.onload = () => {
+        this.siegeCastleImgLoaded = true;
+      };
+      img.src = '/quest-assets/buildings/siege_castle.webp';
+      this.siegeCastleImg = img;
+    }
+    const unlockedCount = world.gates.filter((g) => this.isGateUnlocked(g)).length;
+    const cacheKey = `${this.width}x${this.height}:${this.viewportW}x${this.viewportH}:${this.dpr}:${this.zoom}:${camPxX},${camPxY}:${this.siegeCastleImgLoaded ? 1 : 0}:${this.assets.images.size}:${unlockedCount}`;
+    if (this.worldMapCacheCanvas && this.worldMapCacheKey === cacheKey) {
+      return this.worldMapCacheCanvas;
+    }
+    const canvas = this.worldMapCacheCanvas || document.createElement('canvas');
+    const targetW = Math.max(1, Math.round(this.viewportW * this.dpr));
+    const targetH = Math.max(1, Math.round(this.viewportH * this.dpr));
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
+    const cctx = canvas.getContext('2d');
+    if (!cctx) return null;
+
+    cctx.save();
+    cctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    cctx.imageSmoothingEnabled = false;
+    cctx.fillStyle = UNIFIED_OCEAN_COLOR;
+    cctx.fillRect(0, 0, this.viewportW, this.viewportH);
+    cctx.translate(-camPxX, -camPxY);
+
+    const highDraws = this.renderFieldTerrainPass(cctx, tilePx, minX, minY, maxX, maxY, 0, now, true);
+
+    for (const lm of world.landmarks || []) {
+      if (lm.x + lm.wTiles < minX || lm.x > maxX || lm.y + lm.hTiles < minY || lm.y > maxY) continue;
+      const bImg = this.assets.images.get(`bldg-${lm.key}`);
+      if (!bImg) continue;
+      cctx.save();
+      cctx.imageSmoothingEnabled = true;
+      cctx.drawImage(bImg, 0, 0, bImg.width, bImg.height, lm.x * tilePx, lm.y * tilePx, lm.wTiles * tilePx, lm.hTiles * tilePx);
+      cctx.restore();
+    }
+    if (world.siegeCastle) {
+      const sc = world.siegeCastle;
+      if (sc.x + sc.w + 4 >= minX && sc.x - 4 <= maxX && sc.y + sc.h + 4 >= minY && sc.y - 4 <= maxY) {
+        this.drawSiegeCastleBuilding(cctx, sc, tilePx);
+      }
+    }
+    for (const spot of WORLD_VEHICLE_SPOTS) {
+      if (spot.x + 3 < minX || spot.x - 3 > maxX || spot.y + 3 < minY || spot.y - 3 > maxY) continue;
+      const key =
+        spot.kind === 'ship'
+          ? 'veh-harbor_dock'
+          : spot.kind === 'paraglider'
+            ? 'veh-cliff_launch'
+            : `veh-${spot.kind}`;
+      const vImg = this.assets.images.get(key);
+      if (!vImg) continue;
+      this.drawWorldVehicleSpot(cctx, spot, vImg, tilePx, 0);
+    }
+
+    this.renderHighTiles(cctx, highDraws, tilePx);
+    cctx.restore();
+
+    this.worldMapCacheCanvas = canvas;
+    this.worldMapCacheKey = cacheKey;
+    return canvas;
+  }
+
+  private render(now: number): void {
+    if (!this.ctx || !this.canvas) return;
+    if (!this.worldMapOverview && this.worldMapCacheCanvas) {
+      this.clearWorldMapCache();
+    }
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+
+    ctx.fillStyle = this.worldMode === 'field' ? UNIFIED_OCEAN_COLOR : '#0c0e14';
+    ctx.fillRect(0, 0, this.viewportW, this.viewportH);
+
+    const tilePx = TILE_SIZE * this.zoom;
+    const camPxX = Math.floor(this.cameraX * tilePx);
+    const camPxY = Math.floor(this.cameraY * tilePx);
+
+    const minX = Math.max(0, Math.floor(this.cameraX) - 1);
+    const minY = Math.max(0, Math.floor(this.cameraY) - 1);
+    const maxX = Math.min(this.width - 1, Math.ceil(this.cameraX + this.viewportW / tilePx) + 1);
+    const maxY = Math.min(this.height - 1, Math.ceil(this.cameraY + this.viewportH / tilePx) + 1);
+
+    const drawFrame = (img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number,
+      x: number, y: number, w: number, h: number) => {
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    };
+    const world = this.assets.world;
+    const sceneTime = this.reducedMotion.matches ? 0 : now;
+
+    if (this.worldMode === 'field' && this.worldMapOverview) {
+      const cachedMap = this.ensureWorldMapStaticCache(tilePx, camPxX, camPxY, minX, minY, maxX, maxY, now);
+      if (cachedMap) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(cachedMap, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    ctx.save();
+    ctx.translate(-camPxX, -camPxY);
+
+    if (this.worldMode !== 'field') {
+      this.renderHubOrTavernScene(ctx, tilePx, now, sceneTime, drawFrame);
+      ctx.restore();
+      this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
+      ctx.restore();
+      return;
+    }
+
+    const highDraws = this.worldMapOverview
+      ? []
+      : this.renderFieldTerrainPass(ctx, tilePx, minX, minY, maxX, maxY, sceneTime, now, false);
 
     // Draw subtle gold Quest Route Dots from player toward Main Quest (!) goal
     const obj = this.getStageObjective();
@@ -9685,18 +9976,26 @@ export class BrowserQuestEngine {
         visiblePeers.push(p);
       }
     }
-    const visibleActors: RenderableActor[] = [
-      this.player,
-      ...(this.activeVehicle === 'none'
-        ? this.companions.map((c) => ({ ...c, kind: 'companion' as const }))
-        : []),
-      ...visiblePeers,
-      ...this.aiPlayers,
-      ...this.raidAiAllies,
-      ...this.npcs,
-      ...this.ambientNpcs,
-      ...this.allMobs,
-    ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim));
+    const visibleActors: RenderableActor[] = this.worldMapOverview
+      ? [
+          this.player,
+          ...(this.activeVehicle === 'none'
+            ? this.companions.map((c) => ({ ...c, kind: 'companion' as const }))
+            : []),
+          ...visiblePeers,
+        ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim))
+      : [
+          this.player,
+          ...(this.activeVehicle === 'none'
+            ? this.companions.map((c) => ({ ...c, kind: 'companion' as const }))
+            : []),
+          ...visiblePeers,
+          ...this.aiPlayers,
+          ...this.raidAiAllies,
+          ...this.npcs,
+          ...this.ambientNpcs,
+          ...this.allMobs,
+        ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim));
 
     // Render Diablo-style Raid Ground Loot Drops (towering Mythic / Legendary / Rare light beams!)
     for (const drop of this.raidGroundDrops) {
@@ -9881,61 +10180,65 @@ export class BrowserQuestEngine {
             }
             ctx.restore();
 
-            // 4. Overhead Giant Boss Nameplate & HP Bar
-            const barW = Math.max(120, drawW * 0.88);
-            const barH = Math.max(8, 4.5 * this.zoom);
-            const barX = cx - barW / 2;
-            const barY = cy - drawW * 0.86;
-            const hpPct = Math.max(0, Math.min(1, raid.hp / Math.max(1, raid.maxHp)));
+            // 4. Overhead Giant Boss Nameplate & HP Bar (hidden on World Map Overview to prevent region label overlap)
+            if (!this.worldMapOverview) {
+              const barW = Math.max(120, drawW * 0.88);
+              const barH = Math.max(8, 4.5 * this.zoom);
+              const barX = cx - barW / 2;
+              const barY = cy - drawW * 0.86;
+              const hpPct = Math.max(0, Math.min(1, raid.hp / Math.max(1, raid.maxHp)));
 
-            ctx.fillStyle = 'rgba(12, 8, 8, 0.88)';
-            ctx.fillRect(barX - 2, barY - 2, barW + 4, barH + 4);
-            ctx.fillStyle = '#7f1d1d';
-            ctx.fillRect(barX, barY, barW, barH);
-            ctx.fillStyle = '#ef4444';
-            ctx.fillRect(barX, barY, barW * hpPct, barH);
-            ctx.strokeStyle = '#fbbf24';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(barX - 2, barY - 2, barW + 4, barH + 4);
+              ctx.fillStyle = 'rgba(12, 8, 8, 0.88)';
+              ctx.fillRect(barX - 2, barY - 2, barW + 4, barH + 4);
+              ctx.fillStyle = '#7f1d1d';
+              ctx.fillRect(barX, barY, barW, barH);
+              ctx.fillStyle = '#ef4444';
+              ctx.fillRect(barX, barY, barW * hpPct, barH);
+              ctx.strokeStyle = '#fbbf24';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(barX - 2, barY - 2, barW + 4, barH + 4);
 
-            const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
-            ctx.font = `900 ${Math.max(11, Math.round(6 * this.zoom))}px ui-monospace, monospace`;
-            ctx.textAlign = 'center';
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
-            ctx.strokeText(`👑 ${bossName}`, cx, barY - 6);
-            ctx.fillStyle = '#fde047';
-            ctx.fillText(`👑 ${bossName}`, cx, barY - 6);
+              const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
+              ctx.font = `900 ${Math.max(11, Math.round(6 * this.zoom))}px ui-monospace, monospace`;
+              ctx.textAlign = 'center';
+              ctx.lineWidth = 3;
+              ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+              ctx.strokeText(`👑 ${bossName}`, cx, barY - 6);
+              ctx.fillStyle = '#fde047';
+              ctx.fillText(`👑 ${bossName}`, cx, barY - 6);
+            }
             ctx.restore();
           },
         });
       }
     }
 
-    // Only custom BrowserQuest-style 16x16 pixel landmark (Red Palace exterior facade)
-    for (const lm of world.landmarks || []) {
-      if (lm.x + lm.wTiles < minX || lm.x > maxX || lm.y + lm.hTiles < minY || lm.y > maxY) continue;
-      const bImg = this.assets.images.get(`bldg-${lm.key}`);
-      if (!bImg) continue;
-      drawQueue.push({
-        sortY: (lm.y + lm.hTiles * 0.72) * TILE_SIZE,
-        draw: () => {
-          ctx.save();
-          ctx.imageSmoothingEnabled = true;
-          ctx.drawImage(
-            bImg,
-            0,
-            0,
-            bImg.width,
-            bImg.height,
-            lm.x * tilePx,
-            lm.y * tilePx,
-            lm.wTiles * tilePx,
-            lm.hTiles * tilePx,
-          );
-          ctx.restore();
-        },
-      });
+    // Only custom BrowserQuest-style 16x16 pixel landmark (baked into World Map cache when overview active)
+    if (!this.worldMapOverview) {
+      for (const lm of world.landmarks || []) {
+        if (lm.x + lm.wTiles < minX || lm.x > maxX || lm.y + lm.hTiles < minY || lm.y > maxY) continue;
+        const bImg = this.assets.images.get(`bldg-${lm.key}`);
+        if (!bImg) continue;
+        drawQueue.push({
+          sortY: (lm.y + lm.hTiles * 0.72) * TILE_SIZE,
+          draw: () => {
+            ctx.save();
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(
+              bImg,
+              0,
+              0,
+              bImg.width,
+              bImg.height,
+              lm.x * tilePx,
+              lm.y * tilePx,
+              lm.wTiles * tilePx,
+              lm.hTiles * tilePx,
+            );
+            ctx.restore();
+          },
+        });
+      }
     }
 
     // 3-Zone Base Village Zone Signs & Building Signs (hidden in zoomed-out World Map Overview)
@@ -10035,8 +10338,8 @@ export class BrowserQuestEngine {
     }
     }
 
-    // Central Siege Castle Exterior Building Sprite + Ownership Flag (Red = AI, Blue = User) + Countdown Timer
-    if (world.siegeCastle) {
+    // Central Siege Castle Exterior Building Sprite + Ownership Flag (baked into World Map cache when overview active)
+    if (!this.worldMapOverview && world.siegeCastle) {
       const sc = world.siegeCastle;
       if (!this.siegeCastleImg && typeof Image !== 'undefined') {
         const img = new Image();
@@ -10051,36 +10354,7 @@ export class BrowserQuestEngine {
         drawQueue.push({
           sortY: (sc.y + sc.h - 0.2) * TILE_SIZE,
           draw: () => {
-            const leftPx = sc.x * tilePx;
-            const topPx = sc.y * tilePx;
-            const boxW = sc.w * tilePx;
-            const boxH = sc.h * tilePx;
-            const drawW = boxW * 0.57;
-            const drawH =
-              this.siegeCastleImg && this.siegeCastleImg.naturalWidth > 0
-                ? drawW * (this.siegeCastleImg.naturalHeight / this.siegeCastleImg.naturalWidth)
-                : boxH * 0.59;
-            const drawX = leftPx + (boxW - drawW) / 2;
-            const drawY = topPx + (boxH - drawH) / 2;
-            ctx.save();
-            // Soft grounded shadow under the fortress exterior
-            ctx.fillStyle = 'rgba(10, 8, 12, 0.34)';
-            ctx.beginPath();
-            ctx.ellipse(
-              leftPx + boxW / 2,
-              drawY + drawH - tilePx * 0.35,
-              drawW * 0.46,
-              tilePx * 0.7,
-              0,
-              0,
-              Math.PI * 2,
-            );
-            ctx.fill();
-            if (this.siegeCastleImg && this.siegeCastleImgLoaded) {
-              ctx.imageSmoothingEnabled = true;
-              ctx.drawImage(this.siegeCastleImg, drawX, drawY, drawW, drawH);
-            }
-            ctx.restore();
+            this.drawSiegeCastleBuilding(ctx, sc, tilePx);
           },
         });
 
@@ -10157,116 +10431,24 @@ export class BrowserQuestEngine {
       }
     }
 
-    for (const spot of WORLD_VEHICLE_SPOTS) {
-      if (spot.x + 3 < minX || spot.x - 3 > maxX || spot.y + 3 < minY || spot.y - 3 > maxY) continue;
-      const key =
-        spot.kind === 'ship'
-          ? 'veh-harbor_dock'
-          : spot.kind === 'paraglider'
-            ? 'veh-cliff_launch'
-            : `veh-${spot.kind}`;
-      const vImg = this.assets.images.get(key);
-      if (!vImg) continue;
-      drawQueue.push({
-        sortY: spot.y * TILE_SIZE,
-        draw: () => {
-          ctx.save();
-          ctx.imageSmoothingEnabled = true;
-          const sx = (spot.x - 0.8) * tilePx;
-          const sy = (spot.y - 0.9) * tilePx;
-          if (spot.kind === 'paraglider') {
-            // Tall Elevated Cliff Watchtower & High Paraglider Launch Platform
-            const towerBaseX = spot.x * tilePx;
-            const towerBaseY = (spot.y + 0.85) * tilePx;
-            const towerH = 2.65 * tilePx;
-            const deckW = 2.6 * tilePx;
-            const deckY = towerBaseY - towerH;
-
-            // Ground shadow
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-            ctx.beginPath();
-            ctx.ellipse(towerBaseX + 0.5 * tilePx, towerBaseY + 0.1 * tilePx, deckW * 0.62, 0.42 * tilePx, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Stone cliff footing
-            ctx.fillStyle = '#57534e';
-            ctx.strokeStyle = '#1c1917';
-            ctx.lineWidth = Math.max(1.5, 1.5 * this.zoom);
-            ctx.fillRect(towerBaseX - 0.72 * tilePx, towerBaseY - 0.55 * tilePx, 2.44 * tilePx, 0.58 * tilePx);
-            ctx.strokeRect(towerBaseX - 0.72 * tilePx, towerBaseY - 0.55 * tilePx, 2.44 * tilePx, 0.58 * tilePx);
-
-            // Tall timber support stilts & diagonal X-bracing
-            ctx.fillStyle = '#78350f';
-            ctx.fillRect(towerBaseX - 0.58 * tilePx, deckY + 0.25 * tilePx, 0.26 * tilePx, towerH - 0.75 * tilePx);
-            ctx.fillRect(towerBaseX + 1.32 * tilePx, deckY + 0.25 * tilePx, 0.26 * tilePx, towerH - 0.75 * tilePx);
-            ctx.strokeStyle = '#92400e';
-            ctx.lineWidth = Math.max(2, 2.2 * this.zoom);
-            ctx.beginPath();
-            ctx.moveTo(towerBaseX - 0.45 * tilePx, towerBaseY - 0.55 * tilePx);
-            ctx.lineTo(towerBaseX + 1.45 * tilePx, deckY + 0.35 * tilePx);
-            ctx.moveTo(towerBaseX + 1.45 * tilePx, towerBaseY - 0.55 * tilePx);
-            ctx.lineTo(towerBaseX - 0.45 * tilePx, deckY + 0.35 * tilePx);
-            ctx.stroke();
-
-            // Climbable wooden ladder up the center
-            ctx.fillStyle = '#b45309';
-            ctx.fillRect(towerBaseX + 0.22 * tilePx, deckY + 0.25 * tilePx, 0.1 * tilePx, towerH - 0.75 * tilePx);
-            ctx.fillRect(towerBaseX + 0.68 * tilePx, deckY + 0.25 * tilePx, 0.1 * tilePx, towerH - 0.75 * tilePx);
-            for (let rungY = deckY + 0.55 * tilePx; rungY < towerBaseY - 0.6 * tilePx; rungY += 0.34 * tilePx) {
-              ctx.fillRect(towerBaseX + 0.22 * tilePx, rungY, 0.56 * tilePx, 0.09 * tilePx);
-            }
-
-            // Elevated wooden jump deck & railing
-            ctx.fillStyle = '#92400e';
-            ctx.strokeStyle = '#1c1917';
-            ctx.lineWidth = Math.max(1.5, 1.5 * this.zoom);
-            ctx.fillRect(towerBaseX - 0.8 * tilePx, deckY, deckW, 0.36 * tilePx);
-            ctx.strokeRect(towerBaseX - 0.8 * tilePx, deckY, deckW, 0.36 * tilePx);
-
-            // Fluttering sky-gold windsock pole on top of launch deck
-            const wave = Math.sin(sceneTime * 0.008 + spot.x) * (0.16 * tilePx);
-            ctx.fillStyle = '#e7e5e4';
-            ctx.fillRect(towerBaseX + 1.52 * tilePx, deckY - 1.15 * tilePx, 0.1 * tilePx, 1.15 * tilePx);
-            ctx.fillStyle = '#f97316';
-            ctx.beginPath();
-            ctx.moveTo(towerBaseX + 1.62 * tilePx, deckY - 1.12 * tilePx);
-            ctx.lineTo(towerBaseX + 2.38 * tilePx, deckY - 0.96 * tilePx + wave);
-            ctx.lineTo(towerBaseX + 2.32 * tilePx, deckY - 0.72 * tilePx + wave);
-            ctx.lineTo(towerBaseX + 1.62 * tilePx, deckY - 0.82 * tilePx);
-            ctx.closePath();
-            ctx.fill();
-
-            // Elevated launch pad sprite perched on the high deck
-            const sw = 2.4 * tilePx;
-            const sh = sw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
-            ctx.drawImage(vImg, towerBaseX - 0.7 * tilePx, deckY - sh * 0.72, sw, sh);
-          } else {
-            // Wooden gangplank connecting harbor dock firmly onto coastal land
-            if (spot.kind === 'ship') {
-              ctx.fillStyle = '#78350f';
-              ctx.strokeStyle = '#291509';
-              ctx.lineWidth = Math.max(1.5, 1.4 * this.zoom);
-              ctx.fillRect((spot.x - 0.35) * tilePx, (spot.y - 0.4) * tilePx, 1.7 * tilePx, 2.5 * tilePx);
-              ctx.strokeRect((spot.x - 0.35) * tilePx, (spot.y - 0.4) * tilePx, 1.7 * tilePx, 2.5 * tilePx);
-              for (let py = 0; py < 5; py++) {
-                ctx.fillStyle = py % 2 === 0 ? '#92400e' : '#b45309';
-                ctx.fillRect((spot.x - 0.25) * tilePx, (spot.y - 0.25 + py * 0.46) * tilePx, 1.5 * tilePx, 0.32 * tilePx);
-              }
-            }
-            const sw = (spot.kind === 'ship' || spot.kind === 'carriage' ? 2.8 : 2.3) * tilePx;
-            const sh = sw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
-            ctx.drawImage(vImg, sx, sy, sw, sh);
-            if (spot.kind === 'ship') {
-              const shipImg = this.assets.images.get('veh-ship');
-              if (shipImg) {
-                const bob = Math.sin(sceneTime * 0.003 + spot.x) * (1.2 * this.zoom);
-                ctx.drawImage(shipImg, sx + 0.35 * tilePx, sy + 0.75 * tilePx + bob, 2.5 * tilePx, 2.5 * tilePx);
-              }
-            }
-          }
-          ctx.restore();
-        },
-      });
+    if (!this.worldMapOverview) {
+      for (const spot of WORLD_VEHICLE_SPOTS) {
+        if (spot.x + 3 < minX || spot.x - 3 > maxX || spot.y + 3 < minY || spot.y - 3 > maxY) continue;
+        const key =
+          spot.kind === 'ship'
+            ? 'veh-harbor_dock'
+            : spot.kind === 'paraglider'
+              ? 'veh-cliff_launch'
+              : `veh-${spot.kind}`;
+        const vImg = this.assets.images.get(key);
+        if (!vImg) continue;
+        drawQueue.push({
+          sortY: spot.y * TILE_SIZE,
+          draw: () => {
+            this.drawWorldVehicleSpot(ctx, spot, vImg, tilePx, sceneTime);
+          },
+        });
+      }
     }
 
     const shadowImg = this.assets.images.get('shadow16');
@@ -10634,38 +10816,8 @@ export class BrowserQuestEngine {
     }
 
     // High foreground tiles (tree tops, pillars) with cached snow/black swamp foliage tints
-    for (const h of highDraws) {
-      const sx = (h.tileId % tilesetCols) * artTile;
-      const sy = Math.floor(h.tileId / tilesetCols) * artTile;
-      const inR0 = h.gx >= 2 && h.gx < 62 && h.gy >= 98;
-      const inR7 = h.gx >= 66 && h.gx < 126 && h.gy >= 2 && h.gy < 46;
-      if (inR0 || inR7) {
-        const mode = inR0 ? 'snow' : 'swamp';
-        const src = this.getTintedTileOrImg(`ht-${h.tileId}`, tilesheet, sx, sy, artTile, artTile, mode);
-        ctx.drawImage(
-          src,
-          0,
-          0,
-          artTile,
-          artTile,
-          h.gx * tilePx,
-          h.gy * tilePx,
-          Math.ceil(tilePx),
-          Math.ceil(tilePx),
-        );
-      } else {
-        ctx.drawImage(
-          tilesheet,
-          sx,
-          sy,
-          artTile,
-          artTile,
-          h.gx * tilePx,
-          h.gy * tilePx,
-          Math.ceil(tilePx),
-          Math.ceil(tilePx),
-        );
-      }
+    if (highDraws.length > 0) {
+      this.renderHighTiles(ctx, highDraws, tilePx);
     }
 
     // Foreground biome weather, mist clouds, night streetlamp glows, stained-glass beams & Gothic darkness

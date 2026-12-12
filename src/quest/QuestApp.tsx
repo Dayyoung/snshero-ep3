@@ -1437,7 +1437,7 @@ export const QuestApp: React.FC = () => {
                 data-testid="quest-pk-hud-bar"
                 className="bq-stone-hud pointer-events-auto mx-auto flex w-full max-w-md items-center gap-2 border border-red-500/70 px-2.5 py-1.5"
               >
-                <span className="inline-flex items-center gap-1 rounded bg-red-700 px-1.5 py-0.5 text-[9px] font-black text-white">
+                <span className="inline-flex items-center gap-1 rounded bg-red-700 px-1.5 py-0.5 text-[10px] font-black text-white">
                   <Swords className="h-3 w-3" />
                   PK
                 </span>
@@ -1527,7 +1527,7 @@ export const QuestApp: React.FC = () => {
               >
                 <div className="flex items-center justify-between gap-2 text-[10px] font-black">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="shrink-0 rounded-sm bg-rose-700 px-1.5 py-0.5 text-[9px] text-white">
+                    <span className="shrink-0 rounded-sm bg-rose-700 px-1.5 py-0.5 text-[10px] text-white">
                       {strings.worldRaidBadge}
                     </span>
                     <span className="truncate text-amber-200">
@@ -1554,7 +1554,7 @@ export const QuestApp: React.FC = () => {
                       )}%`,
                     }}
                   />
-                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[9px] font-black text-white tabular-nums drop-shadow">
+                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-black text-white tabular-nums drop-shadow">
                     {hud.worldRaid.hp.toLocaleString()} / {hud.worldRaid.maxHp.toLocaleString()}
                   </span>
                 </div>
@@ -1573,7 +1573,7 @@ export const QuestApp: React.FC = () => {
                 data-testid="quest-boss-hp-bar"
                 className="bq-stone-hud mx-auto flex w-full max-w-md items-center gap-2 px-2.5 py-1"
               >
-                <span className="shrink-0 rounded bg-[#991b1b] px-1.5 py-0.5 text-[9px] font-black text-white">
+                <span className="shrink-0 rounded bg-[#991b1b] px-1.5 py-0.5 text-[10px] font-black text-white">
                   {strings.bossLabel}
                 </span>
                 <span className="bq-text-gold min-w-0 max-w-[175px] truncate text-[11px] font-extrabold sm:max-w-[210px]">
@@ -1603,7 +1603,7 @@ export const QuestApp: React.FC = () => {
                 className="bq-stone-hud mx-auto flex w-full max-w-sm items-center gap-2 border border-sky-400/70 bg-[#0c1420]/95 px-2.5 py-1.5 shadow-xl"
               >
                 <span
-                  className={`shrink-0 rounded-sm px-1.5 py-0.5 text-[9px] font-black text-white ${
+                  className={`shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-black text-white ${
                     (hud.gliderRemainingMs ?? 10000) <= 3000
                       ? 'animate-pulse bg-rose-600'
                       : 'bg-sky-600'

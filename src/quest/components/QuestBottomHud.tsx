@@ -107,7 +107,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
             {/* Crisp Value Overlay */}
             <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
-              <span className="text-[8px] font-black tracking-wider text-rose-100/90 sm:text-[9px]">HP</span>
+              <span className="text-[10px] font-black tracking-wider text-rose-100/95">HP</span>
               <span className="text-[11px] font-black tabular-nums text-white sm:text-xs">
                 {Math.round(hp)}
               </span>
@@ -185,8 +185,8 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     imageRendering: 'pixelated',
                   }}
                 />
-                <span className="text-[9px] font-black leading-none text-rose-200 tabular-nums">{hpPotions}</span>
-                <span className="absolute top-0 left-0.5 text-[8px] font-black text-rose-200/80">Q</span>
+                <span className="text-[10px] font-black leading-none text-rose-200 tabular-nums">{hpPotions}</span>
+                <span className="absolute top-0 left-0.5 text-[9px] font-black text-rose-200/85">Q</span>
               </button>
 
               {/* MP Potion (E) */}
@@ -209,8 +209,8 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     imageRendering: 'pixelated',
                   }}
                 />
-                <span className="text-[9px] font-black leading-none text-sky-200 tabular-nums">{mpPotions}</span>
-                <span className="absolute top-0 left-0.5 text-[8px] font-black text-sky-200/80">E</span>
+                <span className="text-[10px] font-black leading-none text-sky-200 tabular-nums">{mpPotions}</span>
+                <span className="absolute top-0 left-0.5 text-[9px] font-black text-sky-200/85">E</span>
               </button>
 
               {/* Dash (Space / Shift) */}
@@ -220,7 +220,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 onClick={onTriggerDash}
                 title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
                 aria-label={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
-                className="relative flex h-11 min-w-[54px] flex-1 flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/85 px-1 text-[9px] font-black text-emerald-200 hover:bg-emerald-900/85 sm:w-11 sm:min-w-[44px] sm:flex-none sm:px-0"
+                className="relative flex h-11 min-w-[54px] flex-1 flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/85 px-1 text-[10px] font-black text-emerald-200 hover:bg-emerald-900/85 sm:w-11 sm:min-w-[44px] sm:flex-none sm:px-0"
               >
                 <span>DASH</span>
                 {dashCooldownPct > 0.05 && (
@@ -311,7 +311,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
             {/* Crisp Value Overlay */}
             <div className="relative z-10 flex h-full w-full flex-col items-center justify-center text-center leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
-              <span className="text-[8px] font-black tracking-wider text-sky-100/90 sm:text-[9px]">MP</span>
+              <span className="text-[10px] font-black tracking-wider text-sky-100/95">MP</span>
               <span className="text-[11px] font-black tabular-nums text-white sm:text-xs">
                 {Math.round(mp)}
               </span>

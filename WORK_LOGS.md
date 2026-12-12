@@ -5247,3 +5247,27 @@
   - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) × 4개 화면(`field`, `menu`, `hub`, `arena`) 재측정:
     - 전 조합 `overflowX: false`, `smallTargetsCount: 0`(모든 버튼 `44px+`), `offscreenCount: 0`(`autoRingLeft: 4~13px`), 영문 모드 UI 미번역 한글 `0건`(설정 언어 전환 버튼 `한국어 (KO)` 제외), 콘솔/페이지 에러 `0건`, 필드·아레나 `121 FPS`(`avgMs 8.2~8.3ms`, `drops32: 0`) 확인.
     - 메뉴 개방 시 `npcDialogVisible: false`, `raidBannerVisible: false` 및 기지마을 진입 시 `bossCutinVisible: false` 확인 (`LongTask`: `desktop_en` `150ms`, `mobile_ko` `127ms`, `mobile_en` `126ms`, `desktop_ko` 초기 1회 `152~167ms` + `494~615ms`).
+
+## 2026-12-13 08:04 (KST) — `/game.html` 월드맵 정적 지형 오프스크린 캐싱(9→120 FPS), 레이드 이름표 겹침 제거 및 아레나·HUD 시인성 개선
+- **계측 범위**: 로컬 프리뷰(`http://127.0.0.1:3000/game.html`) 데스크톱(`1280×800`)·모바일(`390×844`) × 한국어(`?lang=ko`)·영문(`?lang=en`) 초기 진입, 튜토리얼, 오픈월드 필드, 메뉴 드로어, 가방, 전체 지도(월드맵), 보급소, 연대기, 설정 및 타워 아레나 전 구간 실측.
+- **실측 진단 결과 (개선 전)**:
+  - **성능**:
+    - 초기 로딩(`desktop_ko`/`mobile_en`): `DCL 58~103ms`, `Load 748~931ms`, `FCP 92~188ms`, `LCP 528~688ms`, 리소스 `77~79`건(`6,698~6,725 KB` 전송 / `8,416~8,446 KB` 디코딩), 콘솔·페이지 에러 `0`건.
+    - **월드맵 전체보기(`worldMapOverview`) 병목 발견**: CDP CPU 프로파일링(`1.5s` 구간) 결과 월드맵 개방 시 매 프레임 전 대륙 타일·바다·오버레이·전경(`~20,000+` 타일)을 반복 렌더링해 `drawImage` **814ms** + `fillRect` **78ms** 소모, 매 프레임 **106~120ms Long Task 14건 연속 발생(< 9 FPS)** 확인.
+  - **디자인/UX**:
+    - 데스크톱 월드맵에서 활성 월드 레이드 보스의 상단 이름표·HP 바(`👑 고대 외눈 거대거인`)가 `에메랄드 숲 · 성소` 지역 라벨과 정면으로 겹쳐 가독성 저하.
+    - 타워 아레나 우측 `tower-slot-lever-btn`이 모바일에서 `right-2`로 좌측 `arena-auto-btn`(`left-3`)과 비대칭이며 데스크톱 단축키 `5` 표기가 레버 아이콘과 근접. 필드·하단 HUD 일부 배지(`보스`, `PK`, `WORLD RAID`, `HP`/`MP` 구체, 물약 카운트, `DASH`)가 `8~9px` 초소형 폰트로 모바일 대비가 약함.
+- **개선 내역**:
+  1. **월드맵 정적 지형 오프스크린 캔버스 캐싱 (`src/quest/engine.ts`)**:
+     - `renderFieldTerrainPass()`, `renderHighTiles()`, `drawSiegeCastleBuilding()`, `drawWorldVehicleSpot()`, `ensureWorldMapStaticCache()`를 도입해 `worldMapOverview` 활성 시 정적 대륙 지형·해안선·성채·랜드마크·고지대 전경을 오프스크린 캔버스(`worldMapCacheCanvas`)에 1회만 베이킹하고 매 프레임 단일 `drawImage`로 블릿(월드맵 내 대륙 전역 2px 일반 몹·배경 NPC 렌더링 생략, 월드맵 종료 시 캐시 즉시 해제).
+  2. **월드맵 월드 레이드 보스 이름표·지역 라벨 중복 제거 (`src/quest/engine.ts`)**:
+     - `this.worldMapOverview` 활성 시 월드 레이드 보스 상단 이름표 및 HP 바 렌더링을 생략(`drawInGameWorldMapOverlay`의 전용 붉은 핀만 유지)해 `에메랄드 숲 · 성소` 라벨 겹침 해소.
+  3. **아레나 필살기 버튼 대칭 정렬 및 HUD 초소형 배지 시인성 상향 (`src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `tower-slot-lever-btn`을 `right-3`으로 대칭 정렬하고 `sm:pt-3` 여백 및 `text-[10px]` 쿨타임/무료 라벨 적용.
+     - `QuestBottomHud`의 `HP`/`MP`·물약 수량·`DASH` 및 `QuestApp`의 `PK`/`보스`/`WORLD RAID`/`GLIDE` 배지 최소 글꼴을 `text-[10px]`(`Q`/`E` 단축키는 `text-[9px]`)으로 상향해 모바일 시인성 개선.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `20.63s`, 에러 0건).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재측정:
+    - **월드맵 성능**: 전 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) **`120 FPS`**(`avgMs 8.3ms`, `maxMs 9.1~10.4ms`, `drops32: 0`), **월드맵 개방 중 Long Task `0건`**(개선 전 106~120ms 연속 14건 → **0건**) 달성.
+    - **아레나·필드·UI/UX**: 아레나 전 조합 `120 FPS`(`avgMs 8.3~8.4ms`, `drops32: 0`), 전 화면 `overflowX: 0`, `smallTargetCount: 0`(모든 버튼 `44px+`), `offscreenCount: 0`, 영문 모드 미번역 한글 `0건`, 콘솔·페이지 에러 및 네트워크 실패 `0건`, 스크린샷 육안 검수로 월드맵 라벨 비중복 및 아레나 좌우 대칭 확인.
+  - 이번 작업에서 직접 수정한 5개 파일(`src/quest/engine.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).

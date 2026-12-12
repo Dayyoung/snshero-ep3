@@ -436,9 +436,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           onClick={handleOpenSlotLever}
           title={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
           aria-label={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
-          className={`${overlayControl} fixed right-2 top-1/2 z-20 flex min-h-14 -translate-y-1/2 flex-col items-center justify-center gap-0.5 border-[#95877a] bg-[#241c17] px-1.5 py-1.5 text-[#faf7f0] enabled:hover:bg-[#42352c] disabled:bg-[#40362e] disabled:opacity-100 sm:right-3`}
+          className={`${overlayControl} fixed right-3 top-1/2 z-20 flex min-h-14 -translate-y-1/2 flex-col items-center justify-center gap-0.5 border-[#95877a] bg-[#241c17] px-1.5 py-1.5 text-[#faf7f0] enabled:hover:bg-[#42352c] disabled:bg-[#40362e] disabled:opacity-100 sm:pt-3`}
         >
-          <span className="absolute right-1 top-0.5 hidden text-[9px] font-bold sm:inline" aria-hidden="true">5</span>
+          <span className="absolute right-1 top-0.5 hidden text-[10px] font-bold leading-none sm:inline" aria-hidden="true">5</span>
           <svg viewBox="0 0 28 32" className="h-5 w-5" aria-hidden="true">
             <rect x="4" y="14" width="12" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
             <text x="10" y="24" textAnchor="middle" fontSize="8" fontWeight="900" fill="currentColor">7</text>
@@ -450,7 +450,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           </span>
           <span
             data-testid="tower-slot-cooldown"
-            className="text-[9px] font-bold tabular-nums leading-none"
+            className="text-[10px] font-bold tabular-nums leading-none"
           >
             {slotCooldownLeftSec > 0 ? `${slotCooldownLeftSec}s` : isKo ? '무료' : 'FREE'}
           </span>
