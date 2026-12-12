@@ -2,6 +2,25 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-12 09:55 KST] [`/game` 전 캐릭터·몬스터·보스·NPC 세계관 통폐합 및 젤다 풍 3등신 치비 8×3 스프라이트 29종 전면 생성·적용]
+- **수정 및 구현 내용**:
+  1. **전 세계관 ~33종 로스터 통폐합 명세 작성 (`docs/episode_monster_roster.md`)**:
+     - 기존 주역 4종(`kadan`, `celia`, `ignis`, `grimli`) 유지 + 일반/정예 8종 + 주요 보스 9종 + 월드 레이드 3종 + 스토리 조연·NPC 9종 총 **33종 통합 로스터** 확정 및 1~40화 에피소드별(`Before → After`), 공성전, 월드 레이드, 엘윈 기지마을·선술집·도서관, 오픈월드 NPC 전체 매핑표 수립.
+     - 구버전 비세계관 키(`nyan`, `octocat`, `rick`, `coder`, `scientist`, `agent`, `rat`, `crab`, `bat`, `goblin`, `skeleton`, `skeleton2`, `ogre`, `snake`, `eye`, `swampcolossus`, `beachnpc`, `forestnpc`, `desertnpc`, `lavanpc`, `priest`, `guard`) 인게임 배치 100% 제거(세이브/타입 폴백 호환성만 보존).
+  2. **Google Flow `Nano Banana 3` (`8:1`, `2K`, `높음`) 신규 29종 × 3모션(87개 스트립) 생성 및 `2048×768` 8×3 합성 (`scripts/forge_zelda_8x3_sprites.py`)**:
+     - Batch 1 (일반·정예 8종): `crimsonraider`, `palaceguard`, `frostwolf`, `managolem`, `mistassassin`, `corsair`, `wizard`, `spectre`
+     - Batch 2 (보스 9종 + 월드 레이드 3종): `boss_artus`, `deathknight`, `boss_gorgo`, `boss_arachne`, `boss_belphegor`, `boss_leviathan`, `boss_morgana`, `boss_gandar`, `abyssal_lucian`, `raid_flame_dragon`, `raid_iron_golem`, `raid_cyclops_giant` (레이드 포트레이트 3종 `public/quest-assets/raid-bosses/*_idle.webp` 동시 재생성)
+     - Batch 3 (조연·NPC 9종): `aleksandar`, `hercul_spar`, `gawain`, `ysela`, `villagegirl`, `villager`, `sorcerer`, `kaze`, `king`
+     - 외곽선 기준 `#00FF00` 플러드필 + 순수 네온/시안 포켓 시드 정제(고르고 옥색 피부 및 아라크네·사자/마법 이펙트 보호) + DP/블롭 기반 8~9프레임 비클리핑 슬라이싱 적용.
+  3. **전체 데이터·렌더러 통합 (`src/quest/**`)**:
+     - `src/quest/types.ts`, `src/quest/gameData.ts`: 신규 보스 7종(`boss_artus`~`boss_gandar`) 및 NPC 5종(`kaze`, `aleksandar`, `hercul_spar`, `gawain`, `ysela`) 타입·능력치·한영 레이블(`MOB_LABELS`, `NPC_LABELS`) 추가.
+     - `src/quest/assets.ts`: 33종 전체 `*_8x3.webp` 및 구버전 키/포트레이트 폴백 매핑 `NANO_BANANA_HD_HERO_SHEETS` 완비.
+     - `src/quest/engine.ts`: 월드 레이드 보스 3종 렌더링을 정적 이미지 대신 `raid_<kind>` `8×3` 스프라이트 시트(`move` Row 0 · `attack` Row 1 · `idle` Row 2, 110ms/프레임, 8f 애니메이션 + 좌우 반전) 우선 구동으로 업그레이드.
+     - `src/quest/storyCampaign.ts`, `src/quest/openWorldData.ts`, `src/quest/elwinHubData.ts`, `src/quest/rpgData.ts`, `src/quest/components/QuestModals.tsx`: 1~40화 스토리 보스·일반·정예·NPC, 공성전 풀, 엘윈 허브/주점/도서관, 오픈월드 12명 NPC를 신규 로스터로 전면 전환(대사 및 전투 밸런스 무변경).
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`): 종료 코드 `0`, `dist/quest-assets/snshero/hd-sprites/*_8x3.webp` 33종 및 `dist/quest-assets/raid-bosses/*_idle.webp` 3종 누락 없이 포함 확인.
+  - Python Playwright E2E (`http://localhost:3031/game` 데스크톱 `1280×800` 한국어 및 `/game?lang=en` 모바일 `390×844` 영문): 33종 `*_8x3.webp` 전수 HTTP `200`, 콘솔·페이지 에러 `0`건, 가로 스크롤(`scrollX`) `false`, 데스크톱/모바일 실플레이 화면 스크린샷 검수 완료.
+
 ## [2026-12-12 08:04 KST] [실리아·이그니스·그림리 3인 나노바나나3 젤다 풍 3등신 치비 8×3 스프라이트 생성 및 적용]
 - **수정 및 구현 내용**:
   1. **실리아(`celia_8x3.webp`), 이그니스(`ignis_8x3.webp`), 그림리(`grimli_8x3.webp`) 젤다 풍 3등신 치비 8×3 스프라이트 시트 생성 (`public/quest-assets/snshero/hd-sprites/`)**:

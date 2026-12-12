@@ -249,6 +249,69 @@ export const MOB_PROPERTIES: Record<MobKind, MobProperty> = {
     moveSpeedTilesPerSec: 3.1,
     drops: { goldensword: 100 },
   },
+  boss_artus: {
+    hp: 420,
+    armor: 4,
+    weapon: 5,
+    aggroRange: 10,
+    attackCooldownMs: 900,
+    moveSpeedTilesPerSec: 3.5,
+    drops: { burger: 50, goldenarmor: 30, redsword: 20 },
+  },
+  boss_gorgo: {
+    hp: 460,
+    armor: 4,
+    weapon: 5,
+    aggroRange: 10,
+    attackCooldownMs: 850,
+    moveSpeedTilesPerSec: 3.6,
+    drops: { burger: 50, firepotion: 30, bluesword: 20 },
+  },
+  boss_arachne: {
+    hp: 520,
+    armor: 4,
+    weapon: 6,
+    aggroRange: 11,
+    attackCooldownMs: 820,
+    moveSpeedTilesPerSec: 3.7,
+    drops: { burger: 50, redarmor: 25, firepotion: 25 },
+  },
+  boss_belphegor: {
+    hp: 680,
+    armor: 5,
+    weapon: 6,
+    aggroRange: 11,
+    attackCooldownMs: 920,
+    moveSpeedTilesPerSec: 3.2,
+    drops: { burger: 50, redsword: 30, redarmor: 20 },
+  },
+  boss_leviathan: {
+    hp: 720,
+    armor: 5,
+    weapon: 6,
+    aggroRange: 11,
+    attackCooldownMs: 940,
+    moveSpeedTilesPerSec: 3.3,
+    drops: { burger: 50, bluesword: 30, goldenarmor: 20 },
+  },
+  boss_morgana: {
+    hp: 650,
+    armor: 4,
+    weapon: 7,
+    aggroRange: 12,
+    attackCooldownMs: 880,
+    moveSpeedTilesPerSec: 3.4,
+    drops: { burger: 40, firepotion: 35, redsword: 25 },
+  },
+  boss_gandar: {
+    hp: 690,
+    armor: 5,
+    weapon: 7,
+    aggroRange: 12,
+    attackCooldownMs: 900,
+    moveSpeedTilesPerSec: 3.1,
+    drops: { burger: 45, firepotion: 35, goldensword: 20 },
+  },
 };
 
 export function getWeaponLevel(weapon: WeaponKind): number {
@@ -356,6 +419,13 @@ export const MOB_LABELS: Record<MobKind, { en: string; ko: string }> = {
   palaceguard: { en: 'Palace Guard', ko: '황궁 친위병' },
   swampcolossus: { en: 'Swamp Colossus', ko: '검은 늪 거신' },
   abyssal_lucian: { en: 'Abyss Avatar Lucian', ko: '심연화신 루시안' },
+  boss_artus: { en: 'Commander Artus', ko: '토벌대장 아르투스' },
+  boss_gorgo: { en: 'Medusa Gorgo', ko: '메두사 고르고' },
+  boss_arachne: { en: 'Venom Queen Arachne', ko: '독거미 여왕 아라크네' },
+  boss_belphegor: { en: 'Demon Lord Belphegor', ko: '마신 벨페고르' },
+  boss_leviathan: { en: 'Abyssal Dragon Leviathan', ko: '심연용 리바이어던' },
+  boss_morgana: { en: 'Illusion Witch Morgana', ko: '환각마녀 모르가나' },
+  boss_gandar: { en: 'Necromancer Gandar', ko: '사령술사 간다르' },
 };
 
 export const NPC_LABELS: Record<NpcKind, { en: string; ko: string }> = {
@@ -375,6 +445,11 @@ export const NPC_LABELS: Record<NpcKind, { en: string; ko: string }> = {
   forestnpc: { en: 'Seven Pursuers Scout', ko: '추적자 대원' },
   desertnpc: { en: 'Nomad Elder', ko: '유랑민 장로' },
   lavanpc: { en: 'Sanctuary Watcher', ko: '성소 감시자' },
+  kaze: { en: 'Scout Kaze', ko: '밀정 카제' },
+  aleksandar: { en: 'Paladin Aleksandar', ko: '성기사 알렉산다르' },
+  hercul_spar: { en: 'Grandmaster Hercul', ko: '대스승 헤르쿨' },
+  gawain: { en: 'Blind Swordsman Gawain', ko: '맹인 검사 가웨인' },
+  ysela: { en: 'Ysela', ko: '이셀라' },
 };
 
 export const ZONE_LABELS: Record<ZoneId, { en: string; ko: string }> = {

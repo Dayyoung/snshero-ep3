@@ -258,7 +258,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
           className="bq-npc-bust-frame bq-npc-bob absolute -top-[56px] left-3 z-10 h-[92px] w-[92px] overflow-hidden sm:-top-[74px] sm:left-5 sm:h-[118px] sm:w-[118px]"
         >
           <QuestNpcBust
-            sprite={choice.portraitSprite || 'priest'}
+            sprite={choice.portraitSprite || 'sorcerer'}
             imageUrl={choice.portraitImageUrl}
             title={speaker}
           />

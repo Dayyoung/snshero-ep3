@@ -180,7 +180,155 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   },
   {
     url: '/quest-assets/snshero/hd-sprites/grimli_8x3.webp',
-    keys: ['companion_grimli'],
+    keys: ['companion_grimli', 'portrait_ironforge'],
+    meta: HERO_NB3_8X3_META,
+  },
+  // Batch 1 — 8 World-Unified Combat / Elite Monsters (with legacy mob & portrait fallbacks)
+  {
+    url: '/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp',
+    keys: ['crimsonraider', 'rat', 'portrait_karg', 'portrait_bolton'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/palaceguard_8x3.webp',
+    keys: ['palaceguard', 'goblin', 'skeleton2', 'ogre', 'portrait_balthazar', 'portrait_malakai'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp',
+    keys: ['frostwolf', 'skeleton', 'portrait_fenrir'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/managolem_8x3.webp',
+    keys: ['managolem', 'bat', 'swampcolossus'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/mistassassin_8x3.webp',
+    keys: ['mistassassin', 'snake'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/corsair_8x3.webp',
+    keys: ['corsair', 'crab', 'portrait_zephyr'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/wizard_8x3.webp',
+    keys: ['wizard'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/spectre_8x3.webp',
+    keys: ['spectre', 'eye'],
+    meta: HERO_NB3_8X3_META,
+  },
+  // Batch 2 — 9 Major Bosses + 3 World Raid Bosses (with boss/portrait fallbacks)
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_artus_8x3.webp',
+    keys: ['boss_artus'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/deathknight_8x3.webp',
+    keys: ['deathknight'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_gorgo_8x3.webp',
+    keys: ['boss_gorgo'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_arachne_8x3.webp',
+    keys: ['boss_arachne', 'portrait_arachne'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_belphegor_8x3.webp',
+    keys: ['boss_belphegor', 'portrait_belphegor'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_leviathan_8x3.webp',
+    keys: ['boss_leviathan', 'portrait_leviathan'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_morgana_8x3.webp',
+    keys: ['boss_morgana', 'portrait_morgana'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_gandar_8x3.webp',
+    keys: ['boss_gandar', 'portrait_gandar'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/abyssal_lucian_8x3.webp',
+    keys: ['abyssal_lucian', 'boss', 'portrait_lucian'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/raid_flame_dragon_8x3.webp',
+    keys: ['raid_flame_dragon'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/raid_iron_golem_8x3.webp',
+    keys: ['raid_iron_golem'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/raid_cyclops_giant_8x3.webp',
+    keys: ['raid_cyclops_giant'],
+    meta: HERO_NB3_8X3_META,
+  },
+  // Batch 3 — 9 Supporting Heroes & Village/Field NPCs (with legacy NPC & portrait fallbacks)
+  {
+    url: '/quest-assets/snshero/hd-sprites/aleksandar_8x3.webp',
+    keys: ['aleksandar'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/hercul_spar_8x3.webp',
+    keys: ['hercul_spar'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/gawain_8x3.webp',
+    keys: ['gawain'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/ysela_8x3.webp',
+    keys: ['ysela', 'portrait_aila'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/villagegirl_8x3.webp',
+    keys: ['villagegirl', 'portrait_titania', 'portrait_eliana'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/villager_8x3.webp',
+    keys: ['villager', 'portrait_walker', 'portrait_rondol', 'rick', 'coder', 'scientist'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/sorcerer_8x3.webp',
+    keys: ['sorcerer', 'priest', 'beachnpc'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/kaze_8x3.webp',
+    keys: ['kaze', 'agent', 'forestnpc', 'desertnpc', 'lavanpc', 'nyan', 'octocat'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/king_8x3.webp',
+    keys: ['king', 'guard', 'portrait_leonar'],
     meta: HERO_NB3_8X3_META,
   },
 ];

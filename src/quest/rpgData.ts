@@ -1791,11 +1791,16 @@ const EPISODE_ARENA_THEME_KEY: Record<number, keyof typeof ZONE_ARENA_THEMES> = 
 
 const OFF_THEME_MOB_REPLACEMENT: Partial<Record<MobKind, MobKind>> = {
   crab: 'corsair',
-  frostwolf: 'crimsonraider',
   rat: 'crimsonraider',
   bat: 'managolem',
   snake: 'mistassassin',
   goblin: 'palaceguard',
+  skeleton: 'frostwolf',
+  skeleton2: 'palaceguard',
+  ogre: 'palaceguard',
+  eye: 'spectre',
+  swampcolossus: 'managolem',
+  boss: 'abyssal_lucian',
 };
 
 function sanitizeArenaMobKind(kind: MobKind): MobKind {
@@ -2001,7 +2006,7 @@ export function getSiegeArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBa
       border: 'rgba(245, 158, 11, 0.55)',
       accent: '#f59e0b',
     },
-    mobPool: ['skeleton', 'skeleton2', 'goblin', 'ogre', 'spectre', 'deathknight'],
+    mobPool: ['crimsonraider', 'palaceguard', 'managolem', 'mistassassin', 'wizard', 'spectre', 'deathknight'],
   };
 }
 

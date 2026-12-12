@@ -991,7 +991,11 @@ export class BrowserQuestEngine {
         isAmbientNpc: true,
         ambientNpcId: amb.id,
         ambientNpcDef: amb,
-        artId: amb.portraitUrl ? this.assets.actorPortraits[amb.portraitUrl] : undefined,
+        artId: this.assets.sheets.has(amb.spriteOverride ?? amb.spriteId)
+          ? undefined
+          : amb.portraitUrl
+            ? this.assets.actorPortraits[amb.portraitUrl]
+            : undefined,
         regionId: amb.regionId,
       });
     }
@@ -1504,7 +1508,11 @@ export class BrowserQuestEngine {
           regionId: stage.regionId,
           mobSlotKey: `ep${stage.episode}_w${waveIdx}_m${slotCounter}`,
           bossCutoutUrl: spec.bossCutoutUrl,
-          artId: spec.isBoss && spec.bossCutoutUrl ? this.assets.actorPortraits[spec.bossCutoutUrl] : undefined,
+          artId: this.assets.sheets.has(spec.spriteOverride ?? spec.kind)
+            ? undefined
+            : spec.isBoss && spec.bossCutoutUrl
+              ? this.assets.actorPortraits[spec.bossCutoutUrl]
+              : undefined,
           spawnGraceUntil: Date.now() + 400,
         };
         this.questMobs.push(actor);
@@ -9606,7 +9614,10 @@ export class BrowserQuestEngine {
             ctx.ellipse(cx, cy + tilePx * 0.55, drawW * 0.42, drawW * 0.16, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 3. Multi-motion boss sprite with subtle motion transform
+            // 3. Multi-motion boss sprite (prefer 8x3 Zelda chibi sprite sheet, fallback to static pose)
+            const raidSheetKey = `raid_${raid.def.kind}`;
+            const raidSheet = this.assets.sheets.get(raidSheetKey);
+            const raidMeta = this.assets.sheetsMeta[raidSheetKey];
             const bob =
               raid.animState === 'move'
                 ? Math.abs(Math.sin(now * 0.012)) * (-tilePx * 0.25)
@@ -9617,15 +9628,51 @@ export class BrowserQuestEngine {
 
             ctx.save();
             ctx.translate(cx, cy + tilePx * 0.55 + bob);
-            if (raid.orientation === 'right') {
-              ctx.scale(-scaleBoost, scaleBoost);
-            } else {
-              ctx.scale(scaleBoost, scaleBoost);
-            }
-            if (raid.hitFlashUntil > now) {
-              ctx.filter = 'brightness(1.45) contrast(1.1)';
-            }
-            if (bossImg && bossImg.naturalWidth > 0) {
+            if (raidSheet && raidMeta && raidSheet.naturalWidth > 0) {
+              // 8x3 sprites naturally face RIGHT; mirror horizontally when facing LEFT
+              if (raid.orientation === 'left') {
+                ctx.scale(-scaleBoost, scaleBoost);
+              } else {
+                ctx.scale(scaleBoost, scaleBoost);
+              }
+              if (raid.hitFlashUntil > now) {
+                ctx.filter = 'brightness(1.45) contrast(1.1)';
+              }
+              const row =
+                raid.animState === 'attack'
+                  ? raidMeta.atkRow
+                  : raid.animState === 'move'
+                    ? raidMeta.walkRow
+                    : raidMeta.idleRow;
+              const frames =
+                raid.animState === 'attack'
+                  ? raidMeta.atkFrames
+                  : raid.animState === 'move'
+                    ? raidMeta.walkFrames
+                    : raidMeta.idleFrames;
+              const col = Math.floor(now / 110) % Math.max(1, frames);
+              const sx = col * raidMeta.frameW;
+              const sy = row * raidMeta.frameH;
+              ctx.drawImage(
+                raidSheet,
+                sx,
+                sy,
+                raidMeta.frameW,
+                raidMeta.frameH,
+                -drawW / 2,
+                -drawW * 0.92,
+                drawW,
+                drawW,
+              );
+            } else if (bossImg && bossImg.naturalWidth > 0) {
+              if (raid.orientation === 'right') {
+                ctx.scale(-scaleBoost, scaleBoost);
+              } else {
+                ctx.scale(scaleBoost, scaleBoost);
+              }
+              if (raid.hitFlashUntil > now) {
+                ctx.filter = 'brightness(1.45) contrast(1.1)';
+              }
               const aspect = bossImg.naturalWidth / Math.max(1, bossImg.naturalHeight);
               const w = drawW;
               const h = w / Math.max(0.5, aspect);

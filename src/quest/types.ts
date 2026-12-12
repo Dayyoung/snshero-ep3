@@ -111,13 +111,24 @@ export interface WorldVehicleSpot {
   nameEn: string;
 }
 
+export type NpcSpriteOverrideKind =
+  | 'aleksandar'
+  | 'hercul_spar'
+  | 'gawain'
+  | 'ysela'
+  | 'kaze'
+  | 'king'
+  | 'companion_celia'
+  | 'companion_ignis'
+  | 'companion_grimli';
+
 export interface WorldAmbientNpcDef {
   id: string;
   regionId: number;
   x: number;
   y: number;
   spriteId: NpcKind;
-  spriteOverride?: 'ysela' | 'gawain' | 'hercul_spar';
+  spriteOverride?: NpcSpriteOverrideKind;
   nameKo: string;
   nameEn: string;
   roleKo: string;
@@ -193,7 +204,14 @@ export type MobKind =
   | 'corsair'
   | 'palaceguard'
   | 'swampcolossus'
-  | 'abyssal_lucian';
+  | 'abyssal_lucian'
+  | 'boss_artus'
+  | 'boss_gorgo'
+  | 'boss_arachne'
+  | 'boss_belphegor'
+  | 'boss_leviathan'
+  | 'boss_morgana'
+  | 'boss_gandar';
 
 export type NpcKind =
   | 'guard'
@@ -211,7 +229,12 @@ export type NpcKind =
   | 'beachnpc'
   | 'forestnpc'
   | 'desertnpc'
-  | 'lavanpc';
+  | 'lavanpc'
+  | 'kaze'
+  | 'aleksandar'
+  | 'hercul_spar'
+  | 'gawain'
+  | 'ysela';
 
 export type StageType = 'prologue' | 'intro' | 'elite' | 'midboss' | 'trial' | 'boss';
 
@@ -241,7 +264,7 @@ export interface StoryNpcDialogueLine {
 
 export interface StoryNpcDef {
   spriteId: NpcKind;
-  spriteOverride?: 'ysela' | 'gawain' | 'hercul_spar';
+  spriteOverride?: NpcSpriteOverrideKind;
   nameKo: string;
   nameEn: string;
   portraitUrl: string;
@@ -250,7 +273,7 @@ export interface StoryNpcDef {
 
 export interface StageWaveMobSpec {
   kind: MobKind;
-  spriteOverride?: 'hercul_spar';
+  spriteOverride?: NpcSpriteOverrideKind;
   count: number;
   isBoss?: boolean;
   nameKo?: string;
