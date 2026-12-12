@@ -367,15 +367,15 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
     onFinish({ skipped: true, enableAuto: mode === 'tower' });
   };
 
-  // Move card to top when spotlighting middle/lower village buildings so it never covers the target
+  // Move card to top when spotlighting middle/lower targets (village buildings or mobile bottom HUD) so it never overlaps the target
   const placeCardTop =
-    mode === 'village' &&
+    (mode === 'village' || mode === 'tower') &&
     Boolean(rect) &&
     typeof window !== 'undefined' &&
     (rect!.top + rect!.height > window.innerHeight * 0.50);
   const cardPositionClass = placeCardTop
     ? 'top-[68px] sm:top-[76px]'
-    : 'bottom-[92px] sm:bottom-[104px]';
+    : 'bottom-[136px] sm:bottom-[104px]';
 
   return (
     <div
@@ -401,7 +401,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
           }}
           className="pointer-events-none fixed z-[71] rounded-sm border-2 border-amber-300 transition-all duration-200"
         >
-          <div className="absolute -inset-1.5 animate-pulse rounded-sm border-2 border-yellow-300/75" />
+          <div className="absolute -inset-1.5 rounded-sm border border-yellow-300/75" />
           <div
             className={`absolute left-1/2 -translate-x-1/2 rounded-sm border border-amber-300 bg-[#1a1209] px-2 py-0.5 text-[10px] font-black text-amber-200 whitespace-nowrap shadow-lg ${
               rect.top > 44 ? '-top-8' : '-bottom-8'
@@ -416,11 +416,11 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
       {/* Scarecrow Speech Bubble Card */}
       <div
         data-testid="scarecrow-tutorial-card"
-        className={`fixed inset-x-3 ${cardPositionClass} z-[75] mx-auto w-auto max-w-md border-2 border-amber-400/90 bg-[#17120d]/96 p-3.5 text-[#fdfcfc] shadow-2xl sm:inset-x-4 sm:p-4`}
+        className={`fixed inset-x-3 ${cardPositionClass} z-[75] mx-auto w-auto max-w-md border border-[#a58c69] bg-[#faf7f0] p-3.5 text-[#241c17] sm:inset-x-4 sm:p-4`}
       >
         <div className="flex items-start gap-3">
           {/* Scarecrow NPC Portrait */}
-          <div className="relative h-14 w-14 shrink-0 overflow-hidden border-2 border-amber-400/80 bg-[#261c12] sm:h-16 sm:w-16">
+          <div className="relative h-14 w-14 shrink-0 overflow-hidden border border-[#a58c69] bg-[#eee3ce] sm:h-16 sm:w-16">
             <img
               src="/quest-assets/webtoon/actors/scarecrow.webp"
               alt={isKo ? '허수아비 교관' : 'Scarecrow Instructor'}
@@ -433,7 +433,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[10px] font-black text-amber-300">
+              <div className="flex items-center gap-1.5 text-[10px] font-black text-[#805531]">
                 <HelpCircle className="h-3.5 w-3.5" />
                 <span>
                   {isKo ? '허수아비 교관' : 'Scarecrow Guide'} · {stepIdx + 1}/{steps.length}
@@ -449,19 +449,19 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
 
             <h3
               data-testid="scarecrow-tutorial-title"
-              className="mt-1 text-xs font-black text-amber-100 sm:text-sm"
+              className="mt-1 text-xs font-black sm:text-sm"
             >
               {isKo ? currentStep.titleKo : currentStep.titleEn}
             </h3>
             <p
               data-testid="scarecrow-tutorial-body"
-              className="mt-1 text-[11px] leading-relaxed text-stone-200 sm:text-xs"
+              className="mt-1 text-[11px] leading-relaxed text-[#635340] sm:text-xs"
             >
               {isKo ? currentStep.bodyKo : currentStep.bodyEn}
             </p>
 
             {(currentStep.highlightNoteKo || currentStep.highlightNoteEn) && (
-              <div className="mt-2 border border-emerald-400/60 bg-emerald-950/75 px-2.5 py-1.5 text-[11px] font-black text-emerald-200">
+              <div className="mt-2 border border-[#a6b194] bg-[#e5ebdb] px-2.5 py-1.5 text-[11px] font-bold text-[#365f4d]">
                 {isKo ? currentStep.highlightNoteKo : currentStep.highlightNoteEn}
               </div>
             )}
@@ -469,12 +469,12 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
         </div>
 
         {/* Footer Controls */}
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#d5c8b0] pt-2.5">
           <button
             type="button"
             disabled={stepIdx === 0}
             onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-            className="flex min-h-[44px] items-center gap-1 rounded-sm border border-stone-700 bg-stone-900 px-3 text-xs font-bold text-stone-300 disabled:opacity-35 hover:bg-stone-800"
+            className="bq-row flex min-h-11 items-center gap-1 px-3 text-xs font-bold disabled:opacity-45"
           >
             <ChevronLeft className="h-4 w-4" />
             <span>{isKo ? '이전' : 'Back'}</span>
@@ -484,7 +484,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
             type="button"
             data-testid="scarecrow-tutorial-next"
             onClick={handleNext}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-sm border border-amber-300 bg-amber-700 px-4 text-xs font-black text-white shadow-md transition hover:bg-amber-600 active:scale-[0.99]"
+            className="bq-btn-red flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 text-xs font-bold"
           >
             {isLast ? (
               mode === 'field' ? (

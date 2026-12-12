@@ -5081,3 +5081,26 @@
     - 초기 로딩 전송량(Transfer Size): Desktop KO `11,944KB (177 reqs) → 8,921KB (166 reqs, -25.3%)`, Desktop EN `12,396KB (176 reqs) → 9,375KB (166 reqs, -24.4%)`, Mobile KO `11,943KB (176 reqs) → 8,919KB (166 reqs, -25.3%)`, Mobile EN `11,965KB (175 reqs) → 8,944KB (165 reqs, -25.2%)`.
     - 오픈월드 AUTO FPS `119.6~120.4` (`longFrames 0`), 모바일 HUD 버튼 겹침 `1건 → 0건`, 연대기 모달 `smallTargets 5건 → 0건`, `overflow-x: 0`, `console.error`/`pageerror`/4xx·5xx 실패 `0건`, 수정 후 데스크톱·모바일 스크린샷 육안 검수 완료.
   - 이번 작업에서 직접 수정한 7개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-13 02:08 (KST) — `/game.html` 디자인·성능 1시간 주기 자동 점검 및 지연 로딩·전체 지도·모달 UX 개선
+- **계측 범위**: 로컬 프리뷰(`http://127.0.0.1:3000/game.html`) 데스크톱(`1280×800`)·모바일(`390×844`) × 한국어(`?lang=ko`)·영문(`?lang=en`) 초기 진입, 오픈월드, 전체 지도(`worldMapOverview`), 5대 모달(인벤토리·전체 지도·보급소·연대기·설정), 타워 아레나 배틀 실측.
+- **개선 내역**:
+  1. **초기 오디오 및 비필수 액터·탈것 에셋 온디맨드 지연 로딩 (`src/quest/audio.ts`, `src/quest/assets.ts`, `src/quest/engine.ts`)**:
+     - `QuestAudioManager` 생성자 및 초기 `setSfxMuted(false)` 동기화 시 10종 SFX MP3(`115KB`)와 WebAudio 버퍼를 즉시 선다운로드하던 처리를 사용자 첫 입력(`unlock()`) 시점으로 지연.
+     - `loadQuestAssets` Tier 1에서 EP 1 시작 화면에 등장하지 않는 후반 에피소드 액터 스틸 이미지(약 50종)와 후반 탈것(`ship`, `carriage`, `paraglider`, `harbor_dock`, `cliff_launch`)을 분리하고, 지역 이동·전투 진입(`ensureQuestSpriteSheets`) 및 탈것 탑승/타 지역 이동(`ensureVehicleAssetsLoaded`) 시점에만 온디맨드 로드하도록 전환.
+  2. **인게임 전체 지도(`worldMapOverview`) 시인성 및 HUD 정돈 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - 전체 지도 줌아웃 상태에서 20개 이상의 필드 몬스터·NPC 이름표(`queuedNameplates`) 및 말풍선(`bubbles`)이 지역명 라벨 위로 겹쳐 판독이 어렵던 현상을 해소(전체 지도 모드 중 이름표·말풍선 숨김).
+     - 전체 지도 활성 시 상단 HUD(`<header>`), 월드 레이드 토스트, 하단 NPC 대사창을 숨기고 안내 배너(`quest-world-map-overview-bar`)를 `top-2 sm:top-3`에 배치해 모바일에서도 지도 전 영역과 상단 닫기 버튼이 겹침 없이 노출되도록 개선.
+  3. **보급소·연대기 모달 닫기 버튼 정렬, 튜토리얼·대사창 겹침 및 영문 타이틀 잘림 해소 (`src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `QuestSupplyShopModal`과 `RelicsModal`(연대기)의 모달 외곽 돌출 닫기 버튼(`-top-3.5 -right-3.5`)을 `QuestOverlayPanel` + `QuestOverlayClose`(`z-[75]`, 헤더 내부 우측 상단 44×44px, `Escape` 닫기·포커스 트랩 포함)로 통일하고, 연대기 미획득 아이템명 대비를 `text-[#241c17]`/`text-[#704c24]`로 보정해 크림 배경 위 가독성 확보.
+     - `activeModal` 오픈 시 `AUTO` 토글과 하단 NPC 대사창이 모달 뒤로 비치거나 겹치지 않도록 숨김 처리.
+     - `ScarecrowTutorialOverlay` 모바일 하단 여백을 `bottom-[136px]`로 상향하고 `tower` 모드에서 하단 타깃 포커스 시 상단으로 플립해 모바일 타워 아레나 스킬 슬롯(`1`)과 `다음`/`Next` 버튼 겹침(`1건 → 0건`) 해소.
+     - `QuestTopLeftHudCard` 데스크톱 최대 폭을 `sm:max-w-[330px] → sm:max-w-[380px]`로 확장해 영문 아레나 제목(`EP 1 · Two Vows Beneath the Blizzard`) 잘림(`clippedCount 1 → 0`) 해소.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 4개 조합 재검증:
+    - 초기 로딩 리소스: Desktop KO `166 reqs / 8,921KB → 98 reqs / 7,591KB (-68 reqs, -14.9%)`, Desktop EN `166 reqs / 8,945KB → 98 reqs / 7,617KB`, Mobile KO `165 reqs / 8,920KB → 98 reqs / 7,590KB`, Mobile EN `164 reqs / 8,943KB → 97 reqs / 7,615KB` (오디오 초기 요청 `10 → 0`, 이미지 초기 요청 `123 → 65`).
+    - CLS: Mobile EN `0.018 → 0`, Desktop KO `0.0029 → 0.0002`, 초기 벽시계 로딩 Desktop KO `4,760ms → 3,973ms`.
+    - 데스크톱·모바일 한/영 전체 화면 `overflow-x: false`, `smallTargets: 0`, `console.error`/`pageerror`/4xx·5xx 실패 `0건`, 타워 아레나 모바일 버튼 겹침 `1 → 0`, 데스크톱 EN 아레나 텍스트 잘림 `1 → 0`, 전체 지도·보급소·연대기 스크린샷 육안 검수 통과.
+  - 이번 작업에서 직접 수정한 9개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).

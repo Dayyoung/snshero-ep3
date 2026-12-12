@@ -1010,6 +1010,7 @@ export const QuestApp: React.FC = () => {
               onClick={() => setMenuOpen(false)}
             />
           )}
+          {!hud.worldMapOverview && (
           <header
             className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen && !activeModal && !hud.pendingFacilityModal ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
             data-testid="quest-hud"
@@ -1549,6 +1550,7 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
           </header>
+          )}
 
           {/* Episode Webtoon Story Intro Card removed for uninterrupted gameplay */}
 
@@ -1610,6 +1612,8 @@ export const QuestApp: React.FC = () => {
               hud.worldMode === 'field' &&
               (hud.worldRaid.playerNearBoss || hud.currentRegionId === hud.worldRaid.regionId)
             ) &&
+            !hud.worldMapOverview &&
+            !activeModal &&
             !hud.activeChoice &&
             !activeArenaReq &&
             !whirlwindReq &&
@@ -1657,7 +1661,7 @@ export const QuestApp: React.FC = () => {
             )}
 
           {/* Keep the field AUTO control at the left-center edge of the playfield, matching Tower Mode */}
-          {!hud.worldMapOverview && !activeArenaReq && (
+          {!hud.worldMapOverview && !activeArenaReq && !activeModal && (
             <button
               type="button"
               data-testid="quest-auto-toggle"
@@ -1683,7 +1687,7 @@ export const QuestApp: React.FC = () => {
           {hud.worldMapOverview && (
             <div
               data-testid="quest-world-map-overview-bar"
-              className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-3 sm:top-16"
+              className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3 sm:top-3"
             >
               <div className="pointer-events-auto flex items-center gap-2 border-2 border-amber-400/90 bg-[#14100d]/95 px-3 py-1.5 font-mono text-xs text-amber-100 shadow-2xl">
                 <span className="font-extrabold">
@@ -1708,6 +1712,8 @@ export const QuestApp: React.FC = () => {
           {hud.worldMode === 'field' &&
             hud.activeVehicle !== 'none' &&
             !hud.worldMapOverview &&
+            !hud.worldMapOverview &&
+            !activeModal &&
             !hud.activeChoice &&
             !activeArenaReq &&
             !whirlwindReq &&
@@ -1776,8 +1782,8 @@ export const QuestApp: React.FC = () => {
         </>
       )}
 
-      {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (suppressed while Scarecrow Tutorial is active so modals never stack) */}
-      {!tutorialMode && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
+      {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (suppressed while Scarecrow Tutorial, modal, or World Map Overview is active) */}
+      {!tutorialMode && !activeModal && !hud?.worldMapOverview && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
         hud.activeChoice.kind === 'npc' ? (
           <NpcDialogueOverlay
             lang={lang}

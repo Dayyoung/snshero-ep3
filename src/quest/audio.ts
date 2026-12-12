@@ -113,9 +113,8 @@ export class QuestAudioManager {
     this.bgmMuted = initialBgmMuted;
     plinkVolume(PLINK_MASTER_VOLUME);
     plinkMuted(initialSfxMuted);
-    if (!initialSfxMuted) {
-      this.preloadSounds();
-    }
+    // Defer SFX audio fetching and WebAudio preload until unlock() on first user gesture
+    // so initial page load avoids 10+ speculative audio HTTP requests.
   }
 
   private preloadSounds(): void {
@@ -161,6 +160,9 @@ export class QuestAudioManager {
       } catch {}
     }
     if (!canPlay) return;
+    if (!this.sfxMuted && !this.sfxPreloaded) {
+      this.preloadSounds();
+    }
     this.ensureAudioContext();
     if (this.audioCtx && !this.sfxMuted) {
       this.preloadWebAudioBuffers(['achievement', 'firefox', 'chest', 'heal', 'teleport', 'npc']);
@@ -220,7 +222,9 @@ export class QuestAudioManager {
     this.sfxMuted = muted;
     plinkMuted(muted);
     if (!muted) {
-      this.preloadSounds();
+      if (this.unlocked) {
+        this.preloadSounds();
+      }
     } else {
       try {
         plinkStopAll();

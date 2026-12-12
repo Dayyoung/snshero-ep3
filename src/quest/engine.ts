@@ -2,6 +2,7 @@ import {
   QUEST_ART_SCALE,
   ensurePixelFxLoaded,
   ensureQuestSpriteSheets,
+  ensureVehicleAssetsLoaded,
   ensureWorldRaidAssetsLoaded,
   type LoadedQuestAssets,
 } from './assets';
@@ -798,6 +799,9 @@ export class BrowserQuestEngine {
         ];
         if (regionKeys.length > 0) {
           void ensureQuestSpriteSheets(this.assets, regionKeys);
+        }
+        if (reg.id !== 0) {
+          void ensureVehicleAssetsLoaded(this.assets);
         }
       }
       if (this.worldRaid && this.worldRaid.status === 'active' && this.worldRaid.def.regionId === reg.id) {
@@ -5005,6 +5009,9 @@ export class BrowserQuestEngine {
 
   public mountVehicle(kind: VehicleKind, spot?: WorldVehicleSpot): void {
     if (!this.started) this.startGame();
+    if (kind !== 'none') {
+      void ensureVehicleAssetsLoaded(this.assets);
+    }
     if (this.worldMode !== 'field' && kind !== 'none') {
       this.showToast(
         this.lang === 'ko' ? '오픈월드 필드에서만 탈것을 이용할 수 있습니다.' : 'Vehicles are available on the open-world field.',
@@ -10418,8 +10425,11 @@ export class BrowserQuestEngine {
           }
 
           // Field bosses & monsters do not display HP bars on the open-world map (HP exists only inside Arena battles)
+          // Suppress actor nameplates while full World Map Overview is open so region labels stay legible.
           const showName =
-            actor.kind !== 'companion' && (actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite);
+            !this.worldMapOverview &&
+            actor.kind !== 'companion' &&
+            (actor.kind !== 'mob' || actor.isStageBoss || actor.isFieldElite);
           if (showName) {
             const fontSize = Math.max(10, Math.round(6.2 * this.zoom));
             const labelX = px + tilePx / 2;
@@ -10640,8 +10650,8 @@ export class BrowserQuestEngine {
     }
 
     // Speech Bubbles (NPC, Peers & Field Elites shouting novel quotes!)
-    // Suppressed while a modal dialogue/choice overlay is active to prevent duplicate floating text over gameplay.
-    if (!this.activeChoice || this.activeChoice.kind === 'blessing') {
+    // Suppressed while World Map Overview or a modal dialogue/choice overlay is active.
+    if (!this.worldMapOverview && (!this.activeChoice || this.activeChoice.kind === 'blessing')) {
     for (const b2 of this.bubbles) {
       const owner =
         b2.entityId === this.player.id

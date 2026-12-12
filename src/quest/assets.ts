@@ -352,6 +352,32 @@ const TIER1_LEGACY_SHEET_IDS = new Set<string>(['scarecrow']);
 
 const TIER1_ARENA_TEXTURE_IDS = new Set<string>(['vfx-d2-portal-blue', 'vfx-d2-portal-red']);
 
+const TIER1_ACTOR_STILL_IDS = new Set<string>([
+  'clotharmor',
+  'leatherarmor',
+  'mailarmor',
+  'platearmor',
+  'redarmor',
+  'goldenarmor',
+  'firefox',
+  'kadan',
+  'companion_celia',
+  'companion_ignis',
+  'companion_grimli',
+  'aleksandar',
+  'crimsonraider',
+  'rat',
+  'frostwolf',
+  'skeleton',
+  'boss_artus',
+  'villagegirl',
+  'villager',
+  'scarecrow',
+  'elwin',
+]);
+
+const TIER1_VEHICLE_IDS = new Set<string>(['veh-horse']);
+
 const HD_SHEET_BY_KEY = new Map<
   string,
   { url: string; keys: string[]; meta: WebtoonSheetMeta }
@@ -458,8 +484,13 @@ export async function loadQuestAssets(
   const hdSheetKeys = new Set<string>([...hdCoveredKeys, ...sheetIds]);
   const legacyOnlySheetIds = sheetIds.filter((id) => !hdCoveredKeys.has(id));
 
+  const tier1ActorIds = actorIds.filter((id) => TIER1_ACTOR_STILL_IDS.has(id));
+  const tier1VehicleEntries = Object.entries(VEHICLE_ASSETS).filter(([id]) =>
+    TIER1_VEHICLE_IDS.has(id),
+  );
+
   const tier1ImageEntries: Array<[string, string]> = [
-    ...actorIds.map((id): [string, string] => [id, `${WEBTOON_ROOT}/actors/${id}.webp`]),
+    ...tier1ActorIds.map((id): [string, string] => [id, `${WEBTOON_ROOT}/actors/${id}.webp`]),
     ...Object.entries(BQ_ITEMS),
     ...BQ_VFX.map((id): [string, string] => [id, `/quest-assets/img/1/${id}.png`]),
     ...Object.entries(STORY_UI),
@@ -476,7 +507,7 @@ export async function loadQuestAssets(
     tier1ImageEntries.length +
     tier1LegacySheets.length +
     tier1HdSheets.length +
-    Object.keys(VEHICLE_ASSETS).length +
+    tier1VehicleEntries.length +
     tier1ArenaEntries.length;
   let loadedCount = 0;
 
@@ -506,7 +537,7 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...Object.entries(VEHICLE_ASSETS).map(async ([id, url]) => {
+    ...tier1VehicleEntries.map(async ([id, url]) => {
       try {
         images.set(id, await loadImage(url));
       } catch {
@@ -579,9 +610,28 @@ export async function ensureQuestSpriteSheets(
   const tasks: Array<() => Promise<void>> = [];
   const queuedUrls = new Set<string>();
   const queuedLegacy = new Set<string>();
+  const queuedStills = new Set<string>();
+  const validStillIds = new Set<string>([
+    ...CORE_SPRITES,
+    ...Object.values(assets.actorPortraits || {}),
+  ]);
 
   for (const rawKey of keys) {
-    if (!rawKey || assets.sheets.has(rawKey)) continue;
+    if (!rawKey) continue;
+    if (!assets.images.has(rawKey) && validStillIds.has(rawKey) && !queuedStills.has(rawKey)) {
+      queuedStills.add(rawKey);
+      tasks.push(() =>
+        runDeduped(assets, `still:${rawKey}`, async () => {
+          if (assets.images.has(rawKey)) return;
+          try {
+            assets.images.set(rawKey, await loadImage(`${WEBTOON_ROOT}/actors/${rawKey}.webp`));
+          } catch {
+            // Non-fatal fallback
+          }
+        }),
+      );
+    }
+    if (assets.sheets.has(rawKey)) continue;
     const hdEntry = HD_SHEET_BY_KEY.get(rawKey);
     if (hdEntry) {
       if (queuedUrls.has(hdEntry.url)) continue;
@@ -604,6 +654,29 @@ export async function ensureQuestSpriteSheets(
     }
   }
 
+  if (tasks.length > 0) {
+    await runInThrottledBatches(tasks, 3);
+  }
+}
+
+/**
+ * Lazily hydrates non-EP1 vehicles (carriage, ship, paraglider, docks) when entering outer regions or mounting.
+ */
+export async function ensureVehicleAssetsLoaded(assets: LoadedQuestAssets): Promise<void> {
+  const tasks: Array<() => Promise<void>> = [];
+  for (const [id, url] of Object.entries(VEHICLE_ASSETS)) {
+    if (assets.images.has(id)) continue;
+    tasks.push(() =>
+      runDeduped(assets, `vehicle:${id}`, async () => {
+        if (assets.images.has(id)) return;
+        try {
+          assets.images.set(id, await loadImage(url));
+        } catch {
+          // Non-fatal fallback
+        }
+      }),
+    );
+  }
   if (tasks.length > 0) {
     await runInThrottledBatches(tasks, 3);
   }

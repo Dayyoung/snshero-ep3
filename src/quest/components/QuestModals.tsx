@@ -368,6 +368,7 @@ type ChronicleCategory = 'all' | 'equip' | 'rune' | 'relic';
 
 export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, onClose }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [category, setCategory] = useState<ChronicleCategory>('all');
   const [uncollectedOnly, setUncollectedOnly] = useState(false);
 
@@ -481,30 +482,21 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-5"
-      onClick={onClose}
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       data-testid="quest-relics-modal"
     >
-      <div
-        className="bq-parchment-sheet flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-sm"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          data-testid="quest-relics-close"
-          aria-label={strings.close}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10"
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
+      <QuestOverlayPanel labelledBy={titleId} onDismiss={onClose} className="flex max-w-2xl flex-col">
+        <QuestOverlayClose onClick={onClose} label={strings.close} testId="quest-relics-close" />
 
         {/* Diablo 2-style Chronicle Header & Total Completion % */}
-        <div className="border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
+        <div className="border-b border-[#ded3c7] px-4 py-3 pr-16">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-[#b6841c]" />
-              <h2 className="bq-text-gold text-base font-extrabold sm:text-lg">
+              <Award className="h-5 w-5 text-[#8c6b22]" aria-hidden="true" />
+              <h2 id={titleId} className="text-base font-extrabold sm:text-lg">
                 {strings.relicCodexTitle}
               </h2>
             </div>
@@ -634,7 +626,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                         {entry.subBadge}
                       </span>
                     )}
-                    <span className={`text-sm font-extrabold ${entry.found ? 'bq-text-gold' : 'bq-text-white'}`}>
+                    <span className={`text-sm font-extrabold ${entry.found ? 'text-[#704c24]' : 'text-[#241c17]'}`}>
                       {entry.title}
                     </span>
                     {entry.found && (
@@ -655,11 +647,11 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
           <span className="font-semibold text-[#4a4337]">
             {strings.statsKills}: {hud.totalKills} · {strings.statsRevives}: {hud.totalRevives}
           </span>
-          <span className="bq-text-white text-sm font-extrabold tracking-wide">
+          <span className="text-sm font-extrabold tracking-wide text-[#241c17]">
             {isKo ? '연대기' : 'Chronicle'} {totalFound}/{totalItems} ({totalPct}%)
           </span>
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };
@@ -1967,7 +1959,7 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       data-testid="quest-settings-modal"
     >

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -8,10 +8,10 @@ import {
   ShoppingBag,
   Sparkles,
   Store,
-  X,
 } from 'lucide-react';
 import { QuestChestArt } from './QuestItemArt';
 import { QuestChestOpeningStage } from './QuestChestOpeningStage';
+import { QuestOverlayClose, QuestOverlayPanel, overlaySecondary } from './QuestOverlayPanel';
 import {
   CHECKOUT_COUNTRIES,
   KADAN_SKIN_PACKAGES,
@@ -51,6 +51,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   onGrantChestItems,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [step, setStep] = useState<SupplyViewStep>('HOME');
   const [catalogTab, setCatalogTab] = useState<'CHESTS' | 'SKINS'>('CHESTS');
   const [pendingChests, setPendingChests] = useState<PaidQuestChestTier[]>(() => ensureStarterQuestChests());
@@ -157,30 +158,25 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2.5 sm:p-5 font-mono"
+      className="fixed inset-0 z-[75] flex items-center justify-center bg-[#241c17]/60 p-2.5 sm:p-5 font-mono"
       data-testid="quest-supply-shop-modal"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bq-parchment-sheet relative flex max-h-[90dvh] w-full max-w-2xl flex-col rounded-sm text-[#231f1a]">
-        {/* Standard Circular Crimson Close Button */}
-        <button
-          type="button"
+      <QuestOverlayPanel labelledBy={titleId} onDismiss={onClose} className="flex max-w-2xl flex-col">
+        <QuestOverlayClose
           onClick={onClose}
-          data-testid="supply-shop-close-btn"
-          aria-label={isKo ? '닫기' : 'Close'}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
-        >
-          <X className="h-5 w-5 stroke-[3]" />
-        </button>
+          label={isKo ? '닫기' : 'Close'}
+          testId="supply-shop-close-btn"
+        />
 
         {/* Parchment Header */}
-        <div className="flex items-center justify-between border-b-2 border-[#b5ad94] px-4 py-3 pr-10">
-          <div className="flex items-center gap-2">
-            <Store className="h-5 w-5 text-[#8c6b22]" />
-            <div>
-              <h2 className="bq-text-gold text-base font-extrabold sm:text-lg">
+        <div className="flex items-center justify-between gap-2 border-b border-[#ded3c7] px-4 py-3 pr-16">
+          <div className="flex min-w-0 items-center gap-2">
+            <Store className="h-5 w-5 shrink-0 text-[#8c6b22]" aria-hidden="true" />
+            <div className="min-w-0">
+              <h2 id={titleId} className="text-base font-extrabold sm:text-lg">
                 {isKo ? '눈히어로 보급소' : 'SNSHero Supply Depot'}
               </h2>
               <p className="text-[11px] font-bold text-[#524b3e]">
@@ -204,9 +200,9 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                 else if (step === 'BUY_COUNTRY') setStep('BUY_CATALOG');
                 else setStep('HOME');
               }}
-              className="bq-btn-stone flex min-h-[38px] items-center gap-1 px-3 py-1 text-xs font-black text-white"
+              className={`${overlaySecondary} flex shrink-0 items-center gap-1`}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               {isKo ? '이전' : 'Back'}
             </button>
           )}
@@ -536,7 +532,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </QuestOverlayPanel>
     </div>
   );
 };
