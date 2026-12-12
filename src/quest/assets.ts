@@ -115,7 +115,7 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
   'arena-floor-desert': '/quest-assets/arena/floor_desert.webp',
   'arena-floor-palace': '/quest-assets/arena/floor_palace.webp',
   'arena-floor-cave': '/quest-assets/arena/floor_cave.webp',
-  'arena-floor-lake': '/quest-assets/arena/floor_lake.webp',
+  'arena-floor-lake': '/quest-assets/arena/floor_lake.webp?v=2',
   'arena-floor-swamp': '/quest-assets/arena/floor_swamp.webp',
   'arena-floor-lava': '/quest-assets/arena/floor_lava.webp',
   'arena-floor-abyss': '/quest-assets/arena/floor_abyss.webp',

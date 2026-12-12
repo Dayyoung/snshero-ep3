@@ -4939,3 +4939,13 @@
 - **검증**:
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) `/game?lang=ko` 실측: `quest-auto-toggle`/`arena-auto-btn`/`tower-slot-lever-btn` `zIndex === '100'`, `#quest-game-menu` 및 상단 HUD `zIndex === '110'`, 활성화 시 원형 전환·`spin` 애니메이션 동작, 새로고침 후 `autoPlay === false` 초기화 및 `sfxMuted`/`bgmMuted`/`lang`/`zoom` 유지, `scrollX: false` 및 `pageerror` 0건 확인.
+
+## 2026-12-12 16:28 (KST) — 타워모드 강가·호수 조약돌 바닥(`floor_lake.webp`) 심리스 타일 재생성 및 적용
+- **원인 및 개선**:
+  - 기존 `public/quest-assets/arena/floor_lake.webp`(`arena-floor-lake`, EP 14~22)가 모서리 모래사장과 대각선 물가·원형 물결을 포함해 `arenaEngine.ts`의 `ctx.createPattern(..., 'repeat')` 반복 시 512px마다 바둑판 경계가 두드러지던 문제를 해결.
+  - `image-generator`로 모래사장/대각선 경계/비네팅 없이 맑은 청록빛 여울물 아래 둥근 조약돌이 균일하게 분포된 젤다 풍 탑다운 1:1 텍스처를 생성한 뒤, Python(NumPy/PIL) **토로이달 심리스 블렌딩(half-shift + 2D 코사인 18% 크로스-심 페더)**을 적용해 `512×512` RGB WebP(`public/quest-assets/arena/floor_lake.webp`, `121 KB`)로 정규화.
+- **캐시 버스터·빌드·실게임 검증**:
+  - `3×3` 반복 프리뷰(`960×960`) 육안 검수로 격자·명암 경계 0건 확인.
+  - `src/quest/assets.ts` `'arena-floor-lake'`에 `?v=2` 추가, `public/sw.js` `MEDIA_CACHE_NAME`을 `'snshero-media-v28-20261212-seamless-lake'`로 상향.
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) EP 14 타워모드(`EP 14 · 안개 호수의 손님들`) 진입 실측: `floor_lake.webp?v=2` `HTTP 200` 로드, `scrollX: false`, `pageerror` 0건 및 연속 타일링 육안 검수 완료.
