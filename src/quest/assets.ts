@@ -399,7 +399,9 @@ export async function loadQuestAssets(
       if (!r.ok) throw new Error(`HTTP ${r.status} loading sprites_bundle.json`);
       return r.json() as Promise<SpriteBundle>;
     }),
-    loadImage('/quest-assets/img/1/tilesheet.png'),
+    loadImage('/quest-assets/img/1/tilesheet.webp').catch(() =>
+      loadImage('/quest-assets/img/1/tilesheet.png'),
+    ),
     fetch('/quest-assets/vendor/pixelfx/pixelfx_meta.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading pixelfx_meta.json`);
       return r.json() as Promise<Record<string, PixelFxSheetMeta>>;
@@ -537,7 +539,12 @@ export async function loadQuestAssets(
       const key = `pfx-${id}`;
       if (images.has(key)) return;
       try {
-        images.set(key, await loadImage(`/quest-assets/vendor/pixelfx/${id}.png`));
+        images.set(
+          key,
+          await loadImage(`/quest-assets/vendor/pixelfx/${id}.webp`).catch(() =>
+            loadImage(`/quest-assets/vendor/pixelfx/${id}.png`),
+          ),
+        );
       } catch {
         // Non-fatal fallback
       }

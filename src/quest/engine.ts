@@ -8728,12 +8728,22 @@ export class BrowserQuestEngine {
     ctx: CanvasRenderingContext2D,
     tilePx: number,
     time: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
   ): void {
     for (const reg of this.assets.world.regions) {
-      const rx = reg.x * tilePx;
-      const ry = reg.y * tilePx;
-      const rw = reg.w * tilePx;
-      const rh = reg.h * tilePx;
+      const ix0 = Math.max(reg.x, minX);
+      const iy0 = Math.max(reg.y, minY);
+      const ix1 = Math.min(reg.x + reg.w, maxX + 1);
+      const iy1 = Math.min(reg.y + reg.h, maxY + 1);
+      if (ix0 >= ix1 || iy0 >= iy1) continue;
+
+      const rx = ix0 * tilePx;
+      const ry = iy0 * tilePx;
+      const rw = (ix1 - ix0) * tilePx;
+      const rh = (iy1 - iy0) * tilePx;
       const theme = reg.biomeTheme || '';
       if (theme === 'snow_village' || theme === 'northern_tundra') {
         // Elwin Village & Northern Tundra: gentle winter snow frosting over grass & earth
@@ -8781,7 +8791,7 @@ export class BrowserQuestEngine {
           for (const ci of this.blackLavaSet) {
             const gx = ci % this.width;
             const gy = Math.floor(ci / this.width);
-            if (gx >= reg.x && gx < reg.x + reg.w && gy >= reg.y && gy < reg.y + reg.h) {
+            if (gx >= ix0 && gx < ix1 && gy >= iy0 && gy < iy1) {
               this.drawBlackLavaCell(ctx, gx, gy, tilePx, time);
             }
           }
@@ -9289,7 +9299,7 @@ export class BrowserQuestEngine {
     }
 
     // Pass 2: Region ground filters (applies ONLY to terrain ground so multi-tile objects never split in color/shadow!)
-    this.drawRegionGroundFilters(ctx, tilePx, sceneTime);
+    this.drawRegionGroundFilters(ctx, tilePx, sceneTime, minX, minY, maxX, maxY);
 
     // Pass 2.5: Unified Ocean Color + Coastal Foam + Intermittent Wave Tiles
     // Rendered AFTER region ground filters so every sea across all continents shares the exact same color as the World Map.
@@ -10523,6 +10533,8 @@ export class BrowserQuestEngine {
     }
 
     // Speech Bubbles (NPC, Peers & Field Elites shouting novel quotes!)
+    // Suppressed while a modal dialogue/choice overlay is active to prevent duplicate floating text over gameplay.
+    if (!this.activeChoice || this.activeChoice.kind === 'blessing') {
     for (const b2 of this.bubbles) {
       const owner =
         b2.entityId === this.player.id
@@ -10633,6 +10645,7 @@ export class BrowserQuestEngine {
         ctx.fillText(lines[i], boxX + boxW / 2, boxY + padY + lineH * (i + 0.5));
       }
       ctx.restore();
+    }
     }
 
     ctx.restore();

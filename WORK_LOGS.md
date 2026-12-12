@@ -2,6 +2,26 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-12 23:03 KST] [`/game.html` 매시간 자동 점검 — 햄버거 메뉴 레이아웃 시프트·튜토리얼 z-index·중복 말풍선 해소 및 지역 필터 뷰포트 컬링·무손실 WebP 경량화]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**: `tilesheet.png`(`3,295 KB`) 및 `vendor/pixelfx/*.png`(`celia_gust.png` `923 KB` 등 `1,504 KB`) 전송 부담으로 초기 전송량 `23,363~23,391 KB`, 데스크톱 한국어 `LCP 264ms`, `DCL 122ms`, `Load 1,477ms`, Long Task 4회(최대 `649ms`). CDP CPU 프로파일링에서 EP 1 설원 플레이 중 `drawRegionGroundFilters`가 화면 밖 `black_marsh` 영역 및 `blackLavaSet`까지 매 프레임 순회해 `drawBlackLavaCell`에 `83ms` 소비 확인.
+  - **디자인/UX**: (1) 모바일(`390×844`) 햄버거 메뉴 개방 시 `.bq-parchment-sheet`의 `position: relative` 캐스케이드로 드로어가 flex 흐름에 남아 보스 HP 바·월드 레이드 알림을 화면 중앙으로 밀어내림. (2) `quest-auto-toggle` 버튼(`z-[100]`)이 에피소드 0 허수아비 튜토리얼 딤드 배경(`z-[70]`) 위로 돌출됨. (3) 하단 `NpcDialogueOverlay`가 열려 있을 때도 캔버스 `this.bubbles` 말풍선이 동일 대사를 화면 중앙에 이중 표시해 캐릭터·`AUTO` 버튼과 겹침.
+- **수정 및 구현 내용**:
+  1. **햄버거 드로어 레이아웃 밀림 제거 및 `AUTO` z-index 계층 정상화 (`src/quest/QuestApp.tsx`)**:
+     - `<header>` 상단 바를 `relative` 래퍼로 감싸고 `<nav id="quest-game-menu">`를 `pointer-events-auto absolute right-0 top-full z-[110] mt-1.5` 래퍼에 배치하여 메뉴 개방 시 보스 HP 바·배너 위치 고정.
+     - `quest-auto-toggle`의 `z-[100]`을 `z-30`으로 조정해 튜토리얼 비대상 스텝에서 딤드 배경 아래로 자연스럽게 가려지고 AUTO 스텝에서만 `z-[71]` 스포트라이트로 강조되도록 개선.
+  2. **모달 대사 활성 시 캔버스 중복 말풍선 억제 (`src/quest/engine.ts`)**:
+     - `render()` 내 `this.bubbles` 루프를 `!this.activeChoice || this.activeChoice.kind === 'blessing'` 조건으로 가드하여 `NpcDialogueOverlay`/`ChoicePopupModal` 표시 중 화면 중앙 이중 말풍선 겹침 제거.
+  3. **지역 그라운드 필터 뷰포트 컬링 및 무손실 WebP 타일·VFX 경량화 (`src/quest/engine.ts`, `src/quest/assets.ts`, `public/quest-assets/img/1/tilesheet.webp`, `public/quest-assets/vendor/pixelfx/*.webp`)**:
+     - `drawRegionGroundFilters`에 가시 타일 경계(`minX, minY, maxX, maxY`)를 전달해 비가시 지역 및 화면 밖 `blackLavaSet` 셀 렌더링을 100% 생략(`drawBlackLavaCell` EP 1 CPU `83ms → 0ms`).
+     - `cwebp -lossless -q 100 -m 6`로 `tilesheet.webp`(`2,116 KB`, `-1,179 KB`) 및 `vendor/pixelfx/*.webp`(`1,062 KB`, `-442 KB`) 생성 후 `.webp` 우선 로드(`.png` 폴백 유지)로 총 `-1,621 KB` 절감.
+- **재검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,961 modules`): 종료 코드 `0` 통과.
+  - Python Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재측정:
+    - 초기 전송량: `23,363~23,391 KB` → **`21,742~21,770 KB`** (`-1.62 MB`).
+    - `desktop_ko`: `DCL 122ms→81ms`, `Load 1,477ms→1,169ms`, `LCP 264ms→156ms`, Long Task `4회(최대 649ms)→3회(최대 439ms)`; `desktop_en` `LCP 472ms→396ms`; `mobile_en` `LCP 112ms→92ms`, `CLS 0.0304→0.018`.
+    - 실게임플레이·메뉴 개방 FPS `120~121 FPS`(maxFrameGap `10ms`), `console.error`/`pageerror`/HTTP `4xx·5xx`/`overflowX`/`44px 미만 터치 타깃`/텍스트 잘림/영문 모드 한글 잔존 모두 **`0건`** 및 햄버거 메뉴 무밀림·말풍선 비중복 시각 검증 완료.
+
 ## [2026-12-12 22:02 KST] [`/game.html` 초기 2단계 점진적 에셋 로딩 · 오디오 가드 · 모바일 HUD 잘림 해소 · 튜토리얼/대사 모달 중복 방지]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - 초기 진입 시 `227`개 리소스(`23,445 KB` / 디코드 `25,736 KB`)를 일괄 차단 로드하며 Long Task 3회(최대 `412ms`), `06_kaze_elwin_village.mp3` `net::ERR_ABORTED` 발생.

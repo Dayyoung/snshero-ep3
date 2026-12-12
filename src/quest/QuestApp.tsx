@@ -982,6 +982,7 @@ export const QuestApp: React.FC = () => {
             className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
             data-testid="quest-hud"
           >
+            <div className="relative">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5 sm:flex sm:flex-nowrap sm:items-start sm:justify-between">
               {/* Unified Top-Left Status Panel (Reincarnation / Episode / Level / Companions / Gold -> Click to open Inventory) */}
               <div className="order-1 flex min-w-0 flex-col items-start gap-1 sm:flex-1">
@@ -1162,11 +1163,12 @@ export const QuestApp: React.FC = () => {
                   ? ((Math.min(discoveredCount, totalChronicleItems) / totalChronicleItems) * 100).toFixed(1)
                   : '0.0';
               return (
+              <div className="pointer-events-auto absolute right-0 top-full z-[110] mt-1.5">
               <nav
                 id="quest-game-menu"
                 aria-label={lang === 'ko' ? '게임 메뉴' : 'Game menu'}
                 data-testid="quest-hamburger-drawer"
-                className="bq-parchment-sheet pointer-events-auto relative z-[110] ml-auto mt-1 flex max-h-[calc(100dvh-200px)] w-64 max-w-full touch-pan-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2 font-mono text-[#231f1a] [&>button]:shrink-0"
+                className="bq-parchment-sheet flex max-h-[calc(100dvh-180px)] w-64 max-w-[calc(100vw-16px)] touch-pan-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2 font-mono text-[#231f1a] [&>button]:shrink-0"
               >
                 <button
                   type="button"
@@ -1288,8 +1290,10 @@ export const QuestApp: React.FC = () => {
                   <span>{lang === 'ko' ? '튜토리얼 다시 보기' : 'Replay Tutorial'}</span>
                 </button>
               </nav>
+              </div>
               );
             })()}
+            </div>
 
             {/* Active PK Duel Banner with Live Manual PvP Score */}
             {hud.activePkDuel && (
@@ -1622,7 +1626,7 @@ export const QuestApp: React.FC = () => {
               aria-pressed={autoPlay}
               aria-label={autoPlay ? strings.autoOn : strings.autoOff}
               onClick={toggleAutoPlay}
-              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-[100] flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
+              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
             >
               {autoPlay && (
                 <span
