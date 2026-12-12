@@ -4973,3 +4973,19 @@
 - **검증**:
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`, `/game?lang=ko`)·모바일(`390×844`, `/game?lang=en`) 실측: 에피소드 클리어 → 전체지도 → 닫기/Space 시 다음 에피소드 즉시 전환(직접 EP 1 선택 시 덮어쓰기 없음), 타워 슬롯 `sym_{kadan,celia,ignis}.webp?v=2` `256×256` 정상 로드 및 육안 검수, `scrollX: false` 및 콘솔/페이지 에러 0건 확인.
+
+## 2026-12-12 19:35 (KST) — 액션 RPG 기준 SEO · GEO · AEO 전면 개편, `/git-push` 및 Google Search Console 색인 요청
+- **GEO / AEO 지식베이스·크롤러 문서 전면 개편 (`public/llms.txt`, `public/llms-full.txt`, `public/robots.txt`)**:
+  - 기존 카드 배틀·웹 TCG 설명을 전면 제거하고 『눈히어로 : 카단의 여정 — 40화 무설치 정통 액션 RPG』(필드 오픈월드·탈것·월드 레이드/공성전 · 4인 파티 타워 웨이브·10초 무료 슬롯 필살기 · 엘윈 기지마을 3D 도서관/영화관/10곡 OST) 기준의 한·영 AEO FAQ 및 Canonical URL 안내로 재작성.
+  - `public/robots.txt`에서 `/`, `/en/`, `/game`, `/book`, `/webtoon`, `/community`, 다국어 허브(`/ja/`, `/zh-cn/`, `/zh-tw/`, `/es/`, `/fr/`, `/de/`, `/pt/`, `/ru/`), 신규 액션 RPG 가이드(`/free-browser-action-rpg/`, `/no-download-pixel-rpg/`, `/wiki/guide/`), Googlebot 및 주요 AI 크롤러(`GPTBot`, `OAI-SearchBot`, `Google-Extended`, `PerplexityBot`, `ClaudeBot` 등) 허용 명시.
+- **엔트리 HTML 메타 · JSON-LD · hreflang 보강 (`index.html`, `game.html`, `book.html`, `webtoon.html`, `community.html`, `public/wiki/tip/index.html`)**:
+  - `index.html`: 11개 `hreflang` 링크(`ko`, `en`, `ja`, `zh-Hans`, `zh-Hant`, `es`, `fr`, `de`, `pt`, `ru`, `x-default`) 및 `Organization` JSON-LD 추가.
+  - `game.html`: 액션 RPG 전용 title/description, `robots`, `llms.txt`, OG/Twitter(`/promo-assets/screenshots/openworld_ko.webp`), `VideoGame` + `FAQPage` JSON-LD, `<noscript>` 시드 추가.
+  - `book.html`, `webtoon.html`, `community.html`, `public/wiki/tip/index.html`: 구 카드게임(`382종`, `무료 3팩`, `웹 TCG`, `3배 각성`) 문구를 40화 정통 액션 RPG 안내로 전면 교체.
+- **프로그래매틱 SEO & 사이트맵 개편 (`scripts/generate-seo-pages.mjs`, `scripts/post-build.js`, `public/sitemap.xml`)**:
+  - 구 카드게임 랜딩(`/free-browser-card-game/`, `/games-like-hearthstone-browser/`, `/free-deckbuilder-game/`, `/wiki/cards/`, `/wiki/faction-*`)을 `sitemap.xml`에서 제외하고 `noindex, follow` 리다이렉트 처리해 404 없이 구 색인을 자연 정리.
+  - 신규 액션 RPG 검색 의도 페이지(`/free-browser-action-rpg/`, `/no-download-pixel-rpg/`, `/wiki/guide/` 및 `/en/*`)와 `/wiki/tip/`·160개 웹소설/웹툰 회차 페이지·`/en/community/`·`/en/`·다국어 허브를 액션 RPG 메타·OG 스크린샷·`FAQPage` JSON-LD로 갱신(총 190개 Canonical URL).
+- **검증 및 푸시**:
+  - `npm run build` 통과 (`1,961 modules`, `190 canonical multilingual SEO pages`), 17개 HTML JSON-LD 파싱 및 구 키워드 잔존 0건 확인.
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 실측(`/`, `/en/`, `/game`, `/free-browser-action-rpg/`, `/en/wiki/guide/`): 모두 `HTTP 200`, `scrollX: false`, `pageerror` 0건.
+  - `/git-push` 스킬 절차에 따라 `git commit` 후 `git push origin main` 수행 및 GSC(`sc-domain:snshero.com`) 사이트맵 재제출·핵심 URL 색인 업데이트 요청 완료.

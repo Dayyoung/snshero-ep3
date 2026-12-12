@@ -1,17 +1,35 @@
 # ==========================================
 # SNSHero.com Robots.txt
-# Canonical Search Exposure: /, /game, /book, /webtoon, /sns
-# Optimized for SEO + AEO + GEO (AI Search Engines)
+# 40-Episode Original Story Browser Action RPG
+# Canonical Search Exposure: /, /en/, /game, /en/game/, /book, /webtoon, /community, /free-browser-action-rpg/, /no-download-pixel-rpg/
+# Optimized for SEO + AEO + GEO (Search & AI Engines)
 # ==========================================
 
 User-agent: *
 Allow: /
-Allow: /en
+Allow: /en/
+Allow: /ja/
+Allow: /zh-cn/
+Allow: /zh-tw/
+Allow: /es/
+Allow: /fr/
+Allow: /de/
+Allow: /pt/
+Allow: /ru/
 Allow: /game
+Allow: /en/game/
 Allow: /book
+Allow: /en/book/
 Allow: /webtoon
-Allow: /sns
+Allow: /en/webtoon/
+Allow: /community
+Allow: /en/community/
+Allow: /free-browser-action-rpg/
+Allow: /en/free-browser-action-rpg/
+Allow: /no-download-pixel-rpg/
+Allow: /en/no-download-pixel-rpg/
 Allow: /wiki/
+Allow: /en/wiki/
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /game.html
@@ -30,12 +48,31 @@ Disallow: /test/
 
 User-agent: Googlebot
 Allow: /
-Allow: /en
+Allow: /en/
+Allow: /ja/
+Allow: /zh-cn/
+Allow: /zh-tw/
+Allow: /es/
+Allow: /fr/
+Allow: /de/
+Allow: /pt/
+Allow: /ru/
 Allow: /game
+Allow: /en/game/
 Allow: /book
+Allow: /en/book/
 Allow: /webtoon
-Allow: /sns
+Allow: /en/webtoon/
+Allow: /community
+Allow: /en/community/
+Allow: /free-browser-action-rpg/
+Allow: /en/free-browser-action-rpg/
+Allow: /no-download-pixel-rpg/
+Allow: /en/no-download-pixel-rpg/
 Allow: /wiki/
+Allow: /en/wiki/
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /game.html
 Disallow: /stone
 Disallow: /stone.html
@@ -52,7 +89,7 @@ Allow: /
 User-agent: AdsBot-Google
 Allow: /
 
-# AI / LLM Crawlers (GEO Optimization)
+# AI / LLM Crawlers (GEO & AEO Optimization)
 User-agent: GPTBot
 Allow: /
 

@@ -245,11 +245,11 @@ fs.writeFileSync(
 <body style="background:#090d16;color:#fdfcfc;font-family:ui-monospace,monospace;padding:32px;">
   <p>요청하신 경로를 찾을 수 없습니다. 주요 페이지로 이동하세요:</p>
   <ul>
-    <li><a href="/" style="color:#fcd34d;">/ — 눈히어로 공식 게임 소개</a></li>
-    <li><a href="/game" style="color:#38bdf8;">/game — 눈히어로 메인 카드 배틀 게임</a></li>
-    <li><a href="/sns" style="color:#34d399;">/sns — AI 1,000판 벤치마크 &amp; 100점 평가 허브</a></li>
-    <li><a href="/book" style="color:#a78bfa;">/book — 카단의 여정 웹소설</a></li>
-    <li><a href="/webtoon" style="color:#fb7185;">/webtoon — 공식 웹툰</a></li>
+    <li><a href="/" style="color:#fcd34d;">/ — 눈히어로 공식 게임 소개 (액션 RPG)</a></li>
+    <li><a href="/game" style="color:#38bdf8;">/game — 눈히어로 40화 무설치 정통 액션 RPG</a></li>
+    <li><a href="/book" style="color:#a78bfa;">/book — 카단의 여정 웹소설 40화</a></li>
+    <li><a href="/webtoon" style="color:#fb7185;">/webtoon — 공식 보이스 웹툰 40화</a></li>
+    <li><a href="/community" style="color:#34d399;">/community — 공식 커뮤니티 &amp; 공략</a></li>
   </ul>
 </body>
 </html>`,

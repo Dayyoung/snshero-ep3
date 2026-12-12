@@ -530,8 +530,8 @@ ${FAVICON_HEAD_SNIPPET}
     <nav class="topbar" aria-label="SNSHero Navigation">
       <div class="nav-links">
         <a class="btn" href="${isKo ? '/' : '/en/'}">${isKo ? '공식 소개' : 'Showcase'}</a>
-        <a class="btn btn-cta" href="${isKo ? '/game' : '/en/game/'}">${isKo ? '⚡ 무료 3팩 + 250G 즉시 게임 시작' : '⚡ Play Free Now (+3 Packs & 250G)'}</a>
-        <a class="btn" href="${isKo ? '/wiki/cards/' : '/en/wiki/cards/'}">${isKo ? '382종 카드 도감' : '382-Card Codex'}</a>
+        <a class="btn btn-cta" href="${isKo ? '/game' : '/en/game/'}">${isKo ? '⚔️ 무설치 액션 RPG 바로 시작' : '⚔️ Play Action RPG Free Now'}</a>
+        <a class="btn" href="${isKo ? '/wiki/guide/' : '/en/wiki/guide/'}">${isKo ? '액션 RPG 공략' : 'Action RPG Guide'}</a>
         <a class="btn" href="${isKo ? '/book' : '/en/book/'}">${isKo ? '웹소설 40화' : 'Web Novel'}</a>
         <a class="btn" href="${isKo ? '/webtoon' : '/en/webtoon/'}">${isKo ? '보이스 웹툰' : 'Webtoon'}</a>
       </div>
@@ -539,8 +539,8 @@ ${FAVICON_HEAD_SNIPPET}
     </nav>
     ${bodyHtml}
     <footer>
-      <p>${isKo ? '추천 검색 가이드: ' : 'Popular Non-Install Guides: '}<a href="${isKo ? '/free-browser-card-game/' : '/en/free-browser-card-game/'}" style="color:#fcd34d;">${isKo ? '무설치 웹 카드게임' : 'Free Browser Card Game'}</a> · <a href="${isKo ? '/games-like-hearthstone-browser/' : '/en/games-like-hearthstone-browser/'}" style="color:#fcd34d;">${isKo ? '하스스톤 같은 웹게임' : 'Games Like Hearthstone'}</a> · <a href="${isKo ? '/free-deckbuilder-game/' : '/en/free-deckbuilder-game/'}" style="color:#fcd34d;">${isKo ? '무료 덱빌딩 게임' : 'Free Deckbuilder Game'}</a></p>
-      <p>${isKo ? '눈히어로 : 카단의 여정 (SNSHero.com) — 무설치 382종 판타지 전략 웹 TCG 공식 아카이브' : "SNSHero : Kadan's Journey (SNSHero.com) — Free 382-Card Browser Strategy TCG Archive"}</p>
+      <p>${isKo ? '추천 검색 가이드: ' : 'Action RPG Guides: '}<a href="${isKo ? '/free-browser-action-rpg/' : '/en/free-browser-action-rpg/'}" style="color:#fcd34d;">${isKo ? '무설치 웹 액션 RPG' : 'Free Browser Action RPG'}</a> · <a href="${isKo ? '/no-download-pixel-rpg/' : '/en/no-download-pixel-rpg/'}" style="color:#fcd34d;">${isKo ? '무설치 오픈월드·타워 RPG' : 'No-Download Pixel Action RPG'}</a> · <a href="${isKo ? '/wiki/guide/' : '/en/wiki/guide/'}" style="color:#fcd34d;">${isKo ? '실전 공략 가이드' : 'Complete RPG Guide'}</a></p>
+      <p>${isKo ? '눈히어로 : 카단의 여정 (SNSHero.com) — 오리지널 작품 기반 40화 무설치 정통 액션 RPG 공식 아카이브' : "SNSHero : Kadan's Journey (SNSHero.com) — 40-Episode Original Browser Action RPG Archive"}</p>
       <p>${isKo ? '본 게임·웹소설·웹툰은 저작권 및 라이선스가 적용된 눈히어로 독자 저작물입니다.' : 'This game, web novel, and webtoon are original works protected by SNSHero copyright & license.'} <a href="${isKo ? '/license' : '/en/license/'}" style="color:#fcd34d;">${isKo ? '자세히 보기' : 'Learn More'}</a></p>
     </footer>
   </div>
@@ -632,23 +632,55 @@ ${FAVICON_HEAD_SNIPPET}
   <meta property="og:url" content="${SITE_ORIGIN}/en/" />
   <meta property="og:title" content="SNSHero : Kadan's Journey — Original Story Free Browser Action RPG" />
   <meta property="og:description" content="40-Episode Open-World Action RPG, Full-Color Official Webtoon, 40-EP Anime & Full Movie, Tower Wave Combat, and Elwin Base Village — Play Free Instantly on Desktop & Mobile." />
-  <meta property="og:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
+  <meta property="og:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="SNSHero : Kadan's Journey — Free Browser Action RPG (No Install)" />
   <meta name="twitter:description" content="Walk the 40-episode original saga as Kadan! Enjoy the open-world RPG alongside our free Full-Color Webtoon, 40-EP Official Anime & Full Movie." />
-  <meta name="twitter:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
+  <meta name="twitter:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp" />
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
-    '@type': 'VideoGame',
-    name: "SNSHero : Kadan's Journey Action RPG",
-    url: `${SITE_ORIGIN}/en/`,
-    genre: ['Action RPG', 'Open World RPG', 'Browser Game'],
-    gamePlatform: ['Web Browser', 'Mobile Web', 'Desktop Web'],
-    applicationCategory: 'Game',
-    operatingSystem: 'Any',
-    inLanguage: 'en',
-    isAccessibleForFree: true,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'SNSHero Studio',
+        alternateName: ['SNSHero.com', "SNSHero : Kadan's Journey"],
+        url: `${SITE_ORIGIN}/en/`,
+        logo: `${SITE_ORIGIN}/hs-assets/brand/logo-en.webp`,
+      },
+      {
+        '@type': 'VideoGame',
+        name: "SNSHero : Kadan's Journey Action RPG",
+        url: `${SITE_ORIGIN}/en/`,
+        genre: ['Action RPG', 'Open World RPG', 'Browser Game'],
+        gamePlatform: ['Web Browser', 'Mobile Web', 'Desktop Web', 'PWA'],
+        applicationCategory: 'Game',
+        operatingSystem: 'Any',
+        inLanguage: 'en',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: "What is SNSHero : Kadan's Journey and how can I play for free?",
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: "SNSHero is a free zero-install, zero-signup 40-episode browser Action RPG. Visit https://snshero.com/en/game/ on desktop or mobile to explore the open-world field with mounts, fight Tower wave battles with Kadan, Silia, Ignis, and Grimli, and visit Elwin Base Village.",
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'What are the 3 core play modes in SNSHero Action RPG?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Field Play (40-chapter open world, mounts, world raids, real-time co-op/PK, one-handed AUTO mode), Tower Play (4-hero wave combat, level-up awakenings, free 10s ultimate slot roulette), and Elwin Base Village (Bank, Blacksmith, 3D Library, 3D Cinema, 10-track OST Concert Hall, Arcade, and Tavern).',
+            },
+          },
+        ],
+      },
+    ],
   })}</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6937094123258335" crossorigin="anonymous"></script>
   ${indexAssets.links}
@@ -702,11 +734,11 @@ ${FAVICON_HEAD_SNIPPET}
   <meta property="og:url" content="${SITE_ORIGIN}${loc.path}" />
   <meta property="og:title" content="${escHtml(loc.title)}" />
   <meta property="og:description" content="${escHtml(loc.description)}" />
-  <meta property="og:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
+  <meta property="og:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${escHtml(loc.title)}" />
   <meta name="twitter:description" content="${escHtml(loc.description)}" />
-  <meta name="twitter:image" content="${SITE_ORIGIN}/hs-assets/screenshots/rpg_field_en.webp" />
+  <meta name="twitter:image" content="${SITE_ORIGIN}/promo-assets/screenshots/hero_tower_1_en.webp" />
   <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
@@ -767,36 +799,34 @@ ${FAVICON_HEAD_SNIPPET}
     <header style="padding:16px 24px;border-bottom:1px solid #9c7432;background:#0b152d;">
       <nav aria-label="Primary Navigation">
         <a href="/en/">SNSHero Home</a> ·
-        <a href="/en/game/">Play Game</a> ·
-        <a href="/en/community/">Community &amp; 6 Official Guides</a> ·
+        <a href="/en/game/">Play Action RPG</a> ·
+        <a href="/en/community/">Community &amp; Action RPG Guides</a> ·
         <a href="/en/book/">40-Ep Novel</a> ·
         <a href="/en/webtoon/">40-Ep Webtoon</a>
       </nav>
     </header>
     <main style="max-width:960px;margin:0 auto;padding:24px;line-height:1.7;">
-      <h1>SNSHero Official Community · 6 Strategy Guides · Global Rankings &amp; Guilds</h1>
-      <p>Zero-install, zero-signup 382-card browser strategy TCG community, decklists, global leaderboard, and guilds.</p>
+      <h1>SNSHero Official Action RPG Community · Guides · Global Rankings &amp; Guilds</h1>
+      <p>Zero-install, zero-signup 40-episode browser Action RPG community, field &amp; tower strategy guides, global leaderboard, and guilds.</p>
       <section>
-        <h2>6 Official Strategy Guides</h2>
-        <article><h3>1. Beginner's Start Guide</h3><p>Claim 3 Free Packs + 250G + 160 Dust, guaranteed Legendary within 10 packs, mulligan, and 3x Awakening.</p></article>
-        <article><h3>2. Intermediate Strategy Guide</h3><p>Value minion trades, 382-card Dust crafting, Kadan + Silia Dual Ultimates, and Ocarina BeatSync Rhythm.</p></article>
-        <article><h3>3. Advanced Mastery Guide</h3><p>Aggro vs Midrange vs Control matchups, lethal math, 40-Episode Endless Reincarnation, and Gold Prestige economy.</p></article>
-        <article><h3>4. 9 Factions Strategy Guide</h3><p>Water, Fire, Wind, Earth, Human, Undead, Elf, Dwarf, and Beast hero powers and winning synergies.</p></article>
-        <article><h3>5. Bogart's Den Strategy Guide</h3><p>Normal (100–1,200G) and Master (1,000–12,000G) dice stakes with 100% random 30-card decks and +2 Packs clear bonus.</p></article>
-        <article><h3>6. LIVE Ranked &amp; Real-Time PvP Guide</h3><p>Fair 1x rules, +25G &amp; ★+1 per win, 3-win streak ★+2 bonus, guild sparring, and mind games.</p></article>
+        <h2>Core Action RPG Strategy Guides</h2>
+        <article><h3>1. Action RPG Quick Start &amp; AUTO Growth</h3><p>Learn one-handed movement, Scarecrow Tutorial, and 1-tap AUTO progression across 40 open-world chapters.</p></article>
+        <article><h3>2. Open-World Field, Mounts &amp; World Events</h3><p>Unlock horses, carriages, ships, and paragliders, and conquer 30-minute World Raids and Siege Castle events.</p></article>
+        <article><h3>3. Tower Wave Combat &amp; Free Slot Ultimates</h3><p>Command Kadan, Silia, Ignis, and Grimli through Tower boss waves and spin the free 10s Ultimate Slot Roulette.</p></article>
+        <article><h3>4. Elwin Base Village &amp; 10-Track OST</h3><p>Upgrade gear at the Blacksmith &amp; Armory, read in the 3D Library, watch in the 3D Cinema, and relax at the Tavern &amp; Arcade.</p></article>
       </section>
     </main>
   </div>`;
   const enCommHtml = commDistHtml
     .replace('<html lang="ko">', '<html lang="en">')
-    .replace(/<title>[\s\S]*?<\/title>/i, '<title>SNSHero Community · 6 Official Strategy Guides · Rankings &amp; Guilds (/en/community)</title>')
-    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Official SNSHero community hub with 6 screenshot-illustrated strategy guides (Beginner, Intermediate, Advanced, 9 Factions, Bogart Den, Real-Time PvP), player decklists, Global Top 100 Rankings, and Guilds." />')
+    .replace(/<title>[\s\S]*?<\/title>/i, '<title>SNSHero Action RPG Community · Official Strategy Guides · Rankings &amp; Guilds (/en/community)</title>')
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Official SNSHero Action RPG community hub with Field, Tower Wave, Boss, and Elwin Base Village guides, player posts, Global Top 100 Rankings, and Guilds." />')
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${SITE_ORIGIN}/en/community/" />`)
     .replace(/<meta property="og:locale" content="ko_KR"\s*\/>/i, '<meta property="og:locale" content="en_US" />')
     .replace(/<meta property="og:url" content="[^"]*"\s*\/>/i, `<meta property="og:url" content="${SITE_ORIGIN}/en/community/" />`)
-    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, '<meta property="og:title" content="SNSHero Official Community · 6 Strategy Guides · Rankings &amp; Guilds" />')
-    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, '<meta property="og:description" content="Explore 6 official strategy guides with real English in-game screenshots, share decks without registration, and check Global Rankings &amp; Guilds." />')
-    .replace(/guide_01_start_ko\.webp/g, 'guide_01_start_en.webp')
+    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, '<meta property="og:title" content="SNSHero Official Action RPG Community · Guides · Rankings &amp; Guilds" />')
+    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, '<meta property="og:description" content="Explore official 40-episode Action RPG guides, share screenshots without registration, and check Global Rankings &amp; Guilds." />')
+    .replace(/hero_tower_1_ko\.webp/g, 'hero_tower_1_en.webp')
     .replace(/<div id="community-root">[\s\S]*?<\/div>\s*(?=<script type="module")/i, `${enCommSeed}\n  `);
   writeHtmlFile(distDir, '/en/community', enCommHtml);
 
@@ -809,52 +839,62 @@ ${FAVICON_HEAD_SNIPPET}
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${SITE_ORIGIN}/en/license/" />`);
   writeHtmlFile(distDir, '/en/license', enLicenseHtml);
 
-  // Build /en/wiki/tip English Strategy Guide
-  writeHtmlFile(
-    distDir,
-    '/en/wiki/tip',
-    renderWikiShell({
-      lang: 'en',
-      title: "SNSHero Official Strategy Guide — Deck Building, 3x Awakening & Boss Tips | SNSHero.com",
-      description:
-        "Complete beginner-to-master strategy guide for SNSHero: 9 Factions, 382 Collectible Cards, 3-Copy = 3x Story Awakening rule, Kadan Spirit X10 Ultimate combos, and Bogart's Den.",
-      koPath: '/wiki/tip/',
-      enPath: '/en/wiki/tip/',
-      ogImage: '/hs-assets/screenshots/ingame_pack_altar.png',
-      jsonLdObj: {
-        '@context': 'https://schema.org',
-        '@type': 'Article',
-        headline: 'SNSHero Official Strategy & Mechanics Guide (382 Cards · 9 Factions)',
-        inLanguage: 'en',
-        url: `${SITE_ORIGIN}/en/wiki/tip/`,
-      },
-      bodyHtml: `
-      <span class="eyebrow">Official Tactical Manual · 382 Collectible Cards</span>
-      <h1>SNSHero : Kadan's Journey — Complete Browser TCG Strategy Guide</h1>
-      <div class="panel">
-        <p><strong>Instant Free Start:</strong> Every new adventurer receives <strong>3 Free Card Packs + 250 Gold + 160 Dust</strong> with zero sign-up, plus a <strong>100% guaranteed Legendary card within your first 10 packs</strong>.</p>
-        <p><a class="btn btn-cta" href="/en/game/">⚡ Launch Game &amp; Open 3 Free Packs</a></p>
-      </div>
-      <h2>1. Core Combat &amp; 30-Card Deck Building</h2>
-      <p>Choose 1 of the 9 Faction Guardians and construct a 30-card deck (up to 2 copies per card, 1 copy per Legendary). Maximum Mana grows by +1 each turn up to 10 Mana—curve out cleanly with 6–8 early 1–2 Mana minions, mid-game Taunt/Removal tools, and high-impact late-game finishers.</p>
-      <h2>2. Story Mode Exclusive: 3 Copies = 3x Awakened Stats</h2>
-      <p>Across the 40 fully voiced chapters of <em>Kadan's Journey</em>, owning <strong>3 or more copies</strong> of any card in your collection triples its Attack and Health (<strong>3x Awakening</strong>) during Story Boss battles! Clearing every 5th boss awards bonus Card Packs and Gold.</p>
-      <h2>3. Auto-Play &amp; Kadan Spirit (X10 Joint Ultimate)</h2>
-      <p>Toggle Kadan Tactical Auto-Play anytime during battle and tap the bottom-center rhythm ring while it turns <strong>Green (TAP!)</strong>. Every 10 stacks (<code>X10</code>, <code>X20</code>, <code>X30</code>...) unleashes Kadan's <em>Blizzard Ultimate</em> chained immediately with Silia's <em>Windstorm Ultimate</em>!</p>
-      <h2>4. Ranked Arena &amp; Bogart's Den (100% Random 30-Card Wager)</h2>
-      <p>Compete on fair 1x stats in Ranked Arena, or wager 1–1,000 Gold in Bogart's Den where both duelists battle with completely randomized 30-card decks for pure tactical mastery.</p>
-      <h2>5. Explore All 9 Faction Deck Guides</h2>
-      <div class="faction-nav">
-        ${FACTIONS.map((f) => `<a class="btn" href="/en/wiki/${f.slug}/">${escHtml(f.nameEn)}</a>`).join('')}
-      </div>
-      <h2>6. Browser TCG &amp; Deckbuilder Comparisons</h2>
-      <div class="faction-nav">
-        <a class="btn" href="/en/free-browser-card-game/">Free Browser Card Game (No Download)</a>
-        <a class="btn" href="/en/games-like-hearthstone-browser/">Free Games Like Hearthstone in Browser</a>
-        <a class="btn" href="/en/free-deckbuilder-game/">Free Online Deckbuilder Card Game</a>
-      </div>`,
-    }),
-  );
+  // Build /wiki/tip/ and /en/wiki/tip/ Action RPG Official Strategy Guide
+  for (const tipLang of ['ko', 'en']) {
+    const isKoTip = tipLang === 'ko';
+    writeHtmlFile(
+      distDir,
+      isKoTip ? '/wiki/tip' : '/en/wiki/tip',
+      renderWikiShell({
+        lang: tipLang,
+        title: isKoTip
+          ? '눈히어로 액션 RPG 공식 공략 가이드 — 오픈월드 · 타워 웨이브 · 엘윈 기지마을 | SNSHero.com'
+          : "SNSHero Action RPG Official Strategy Guide — Open World, Tower Waves & Base Village | SNSHero.com",
+        description: isKoTip
+          ? '설치·가입 없는 40화 정통 액션 RPG 눈히어로(SNSHero.com) 완벽 공략! 오픈월드 필드·탈것·월드 레이드, 카단·실리아·이그니스·그림리 4인 파티 타워 웨이브 & 10초 무료 필살기 슬롯, 엘윈 기지마을 공략집.'
+          : "Complete beginner-to-master guide for SNSHero's 40-episode browser Action RPG: Open-World Field & Mounts, 4-Hero Tower Wave Combat, Free 10s Ultimate Roulette, and Elwin Base Village.",
+        koPath: '/wiki/tip/',
+        enPath: '/en/wiki/tip/',
+        ogImage: isKoTip ? '/promo-assets/screenshots/openworld_ko.webp' : '/promo-assets/screenshots/openworld_en.webp',
+        jsonLdObj: {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          headline: isKoTip
+            ? '눈히어로 : 카단의 여정 — 40화 무설치 액션 RPG 공식 공략 가이드'
+            : 'SNSHero Official 40-Episode Browser Action RPG Guide',
+          inLanguage: tipLang,
+          url: `${SITE_ORIGIN}${isKoTip ? '/wiki/tip/' : '/en/wiki/tip/'}`,
+        },
+        bodyHtml: isKoTip
+          ? `
+        <span class="eyebrow">공식 액션 RPG 가이드 · 40화 대서사시</span>
+        <h1>눈히어로 : 카단의 여정 — 무설치 정통 액션 RPG 공략집</h1>
+        <div class="panel">
+          <p><strong>0초 무설치 즉시 실행:</strong> 별도 다운로드나 로그인 없이 <a href="/game" style="color:#fcd34d;">/game</a> 에 접속하면 바로 주인공 카단이 되어 모험을 시작할 수 있습니다. 원핸드 조작과 1터치 AUTO 자동 성장도 완벽 지원합니다.</p>
+          <p><a class="btn btn-cta" href="/game">⚔️ 무설치 액션 RPG 바로 시작하기 (/game)</a></p>
+        </div>
+        <h2>1. 필드 플레이 · 40화 오픈월드 &amp; 탈것</h2>
+        <p>엘윈 마을과 제국 전역 40개 에피소드 필드를 자유롭게 누비며 말·마차·선박·패러글라이더 탈것을 해금하고, 30분 주기 월드 레이드와 성체 공성전, 실시간 접속 유저 협동/PK에 참여하세요. AUTO 사냥 중 월드 이벤트가 끝나면 원래 에피소드 맵으로 자동 복귀합니다.</p>
+        <h2>2. 타워 플레이 · 4인 파티 웨이브 &amp; 10초 무료 필살기 슬롯</h2>
+        <p>카단(눈보라)·실리아(녹풍)·이그니스(백색화염)·그림리 4인 파티가 힘을 합쳐 웨이브와 보스를 돌파합니다. 10초마다 무료로 돌릴 수 있는 로열 3×3 필살기 슬롯으로 전체 화면 궁극기를 발동해 전세를 뒤집으세요.</p>
+        <h2>3. 엘윈 기지마을 · 장비 성장 &amp; 미디어 허브</h2>
+        <p>은행·무기고·성진의 제단·대장간·보급소로 전투력을 키우고, 인게임 3D 도서관(웹소설), 3D 영화관(애니메이션), 10곡 OST 음악연주장, 오락실 미니게임을 자유롭게 이용하세요.</p>`
+          : `
+        <span class="eyebrow">Official Action RPG Manual · 40 Episodes</span>
+        <h1>SNSHero : Kadan's Journey — Complete Browser Action RPG Guide</h1>
+        <div class="panel">
+          <p><strong>Zero-Install Free Play:</strong> Launch directly in any desktop or mobile browser with zero download and zero sign-up. One-handed controls and 1-tap AUTO growth are built in.</p>
+          <p><a class="btn btn-cta" href="/en/game/">⚔️ Launch Browser Action RPG Now</a></p>
+        </div>
+        <h2>1. Field Play — 40-Episode Open World &amp; Mounts</h2>
+        <p>Explore 40 seamless chapters across Lighthaven, unlock Horses, Carriages, Ships, and Paragliders, and join 30-minute World Raids, Siege Castle battles, and real-time WebSocket co-op/PK.</p>
+        <h2>2. Tower Play — 4-Hero Party Waves &amp; Free 10s Slot Ultimates</h2>
+        <p>Fight alongside Kadan, Silia, Ignis, and Grimli through Tower boss waves. Spin the free 10-second Royal 3×3 Slot Roulette to unleash Glacial Blizzard, Emerald Gale, or White Flame Judgment Ultimates.</p>
+        <h2>3. Elwin Base Village — Gear, 3D Library, 3D Cinema &amp; 10-Track OST</h2>
+        <p>Upgrade gear at the Blacksmith &amp; Armory, read the 40-episode web novel inside the 3D Library, watch the official anime in the 3D Cinema, and play arcade minigames.</p>`,
+      }),
+    );
+  }
 
   // ── STEP 2B: Generate 80 Web Novel + 80 Webtoon Episode Pages (KO & EN) ──
   const episodes = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/content/episodes.json'), 'utf8'));
@@ -878,8 +918,8 @@ ${FAVICON_HEAD_SNIPPET}
       ? "Kadan's Journey — Free 40-Episode Dark Fantasy Web Novel | SNSHero.com"
       : "Kadan's Journey — Free 40-Episode Full-Color Voice Webtoon (840+ Panels) | SNSHero.com";
     const desc = isBook
-      ? "Read all 40 chapters of SNSHero's dark fantasy web novel Kadan's Journey free with no sign-up, then command the novel's 382 cards in the browser TCG!"
-      : "Read all 40 episodes (840+ full-color panels & 200 voiced scenes) of SNSHero's official fantasy webtoon free online, and battle every chapter boss in-game!";
+      ? "Read all 40 chapters of SNSHero's dark fantasy web novel Kadan's Journey free with no sign-up, then explore all 40 episodes in the zero-install browser Action RPG (/en/game/)!"
+      : "Read all 40 episodes (840+ full-color panels & 200 voiced scenes) of SNSHero's official fantasy webtoon free online, and play the 40-episode browser Action RPG!";
     const ogImg = isBook ? '/novel-assets/kadan_novel_cover.webp' : '/webtoon-assets/episode_01/scene_00.webp';
     const epLinks = episodes
       .map(
@@ -953,11 +993,11 @@ ${FAVICON_HEAD_SNIPPET}
       const paras = isKo ? koParas : enParas;
       const snippetDesc = (paras[0] || '').slice(0, 150);
       const desc = isKo
-        ? `《카단의 여정》 제${ep}화 「${epTitle}」 무료 감상: ${snippetDesc}... 소설 속 영웅과 보스를 382종 무설치 웹 TCG에서 무료 3팩 받고 직접 플레이하세요!`
-        : `Read Kadan's Journey Episode ${ep} "${epTitle}" free online: ${snippetDesc}... Battle this chapter's boss in the free 382-card browser TCG!`;
+        ? `《카단의 여정》 제${ep}화 「${epTitle}」 무료 감상: ${snippetDesc}... 소설 속 카단과 동료들이 활약하는 40화 무설치 정통 액션 RPG(/game)를 지금 바로 플레이하세요!`
+        : `Read Kadan's Journey Episode ${ep} "${epTitle}" free online: ${snippetDesc}... Play this chapter directly in our zero-install 40-episode browser Action RPG!`;
       const prevHref = prevEp ? (isKo ? `/book/ep-${prevEp}/` : `/en/book/ep-${prevEp}/`) : null;
       const nextHref = nextEp ? (isKo ? `/book/ep-${nextEp}/` : `/en/book/ep-${nextEp}/`) : null;
-      const gameBossHref = isKo ? `/game?mode=story&ep=${ep}` : `/en/game/?mode=story&ep=${ep}`;
+      const gameBossHref = isKo ? `/game?ep=${ep}` : `/en/game/?ep=${ep}`;
 
       writeHtmlFile(
         distDir,
@@ -1005,7 +1045,7 @@ ${FAVICON_HEAD_SNIPPET}
     <article style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;line-height:1.75;">
       <h1>${escHtml(isKo ? `제${ep}화: ${epTitle} — 눈히어로 공식 웹소설 카단의 여정` : `Episode ${ep}: ${epTitle} — Kadan's Journey Web Novel`)}</h1>
       ${paras.map((p) => `<p>${escHtml(p)}</p>`).join('\n      ')}
-      <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `⚔️ 제${ep}화 스토리 보스전 무설치 플레이 (무료 3팩 + 250G 지급)` : `⚔️ Battle Episode ${ep} Boss Now in Browser (+3 Free Card Packs)`}</a></p>
+      <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `⚔️ 제${ep}화 무설치 액션 RPG 바로 플레이하기 (/game)` : `⚔️ Play Episode ${ep} Free in Browser Action RPG`}</a></p>
       <nav aria-label="Episode Navigation">
         ${prevHref ? `<a href="${prevHref}" style="color:#93c5fd;">← ${isKo ? `제${prevEp}화` : `Episode ${prevEp}`}</a> · ` : ''}
         <a href="${isKo ? '/book' : '/en/book/'}" style="color:#fcd34d;">${isKo ? '전 40화 목록' : 'All 40 Episodes'}</a>
@@ -1047,11 +1087,11 @@ ${FAVICON_HEAD_SNIPPET}
       const lines = (isKo ? sampleLinesKo : sampleLinesEn).slice(0, 4);
       const previewStr = (lines[0] || (isKo ? koParas[0] : enParas[0]) || '').slice(0, 140);
       const desc = isKo
-        ? `눈히어로 공식 풀컬러 보이스 웹툰 《카단의 여정》 제${ep}화 「${epTitle}」 (${panelCount}컷 무로그인 무료 공개). ${previewStr}... 웹툰 속 보스를 웹 TCG에서 직접 격파하세요!`
-        : `Read SNSHero's full-color voiced fantasy webtoon Episode ${ep} "${epTitle}" (${panelCount} panels, free no sign-up). ${previewStr}... Fight the chapter boss in-game!`;
+        ? `눈히어로 공식 풀컬러 보이스 웹툰 《카단의 여정》 제${ep}화 「${epTitle}」 (${panelCount}컷 무로그인 무료 공개). ${previewStr}... 웹툰 속 카단·실리아·이그니스와 함께 무설치 액션 RPG(/game)에서 보스를 격파하세요!`
+        : `Read SNSHero's full-color voiced fantasy webtoon Episode ${ep} "${epTitle}" (${panelCount} panels, free no sign-up). ${previewStr}... Play this episode in our free browser Action RPG!`;
       const prevHref = prevEp ? (isKo ? `/webtoon/ep-${prevEp}/` : `/en/webtoon/ep-${prevEp}/`) : null;
       const nextHref = nextEp ? (isKo ? `/webtoon/ep-${nextEp}/` : `/en/webtoon/ep-${nextEp}/`) : null;
-      const gameBossHref = isKo ? `/game?mode=story&ep=${ep}` : `/en/game/?mode=story&ep=${ep}`;
+      const gameBossHref = isKo ? `/game?ep=${ep}` : `/en/game/?ep=${ep}`;
       const coverImg = `/webtoon-assets/episode_${pad}/scene_00.webp`;
 
       writeHtmlFile(
@@ -1103,7 +1143,7 @@ ${FAVICON_HEAD_SNIPPET}
       <h1>${escHtml(isKo ? `제${ep}화: ${epTitle} — 눈히어로 공식 보이스 웹툰` : `Episode ${ep}: ${epTitle} — SNSHero Official Voice Webtoon`)}</h1>
       <img src="${coverImg}" alt="${escHtml(epTitle)}" style="max-width:100%;height:auto;border-radius:4px;" loading="eager" />
       ${lines.map((l) => `<p>${escHtml(l)}</p>`).join('\n      ')}
-      <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `⚔️ 제${ep}화 보스 직접 격파하러 가기 (무설치 · 무료 3팩 지급)` : `⚔️ Fight Episode ${ep} Boss in Browser TCG (+3 Free Packs)`}</a></p>
+      <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `⚔️ 제${ep}화 보스 무설치 액션 RPG에서 직접 격파하기 (/game)` : `⚔️ Fight Episode ${ep} Boss in Free Browser Action RPG`}</a></p>
       <nav aria-label="Webtoon Episode Navigation">
         ${prevHref ? `<a href="${prevHref}" style="color:#93c5fd;">← ${isKo ? `제${prevEp}화` : `Episode ${prevEp}`}</a> · ` : ''}
         <a href="${isKo ? '/webtoon' : '/en/webtoon/'}" style="color:#fcd34d;">${isKo ? '전 40화 웹툰 목록' : 'All 40 Webtoon Episodes'}</a> ·
@@ -1119,353 +1159,215 @@ ${FAVICON_HEAD_SNIPPET}
     }
   }
 
-  // ── STEP 2C: Generate 382-Card Encyclopedia Hub + 9 Faction Deck Guides (KO & EN = 20 URLs) ──
-  const cardsData = JSON.parse(
-    fs.readFileSync(path.join(publicDir, 'hs-assets/data/classic-cards.json'), 'utf8'),
-  );
-  const allCards = (cardsData.cards || []).slice().sort((a, b) => (a.cost || 0) - (b.cost || 0));
-  const neutralCards = allCards.filter((c) => c.cardClass === 'NEUTRAL');
-
-  // 1) /wiki/cards/ & /en/wiki/cards/ (382-Card Master Codex + 157 Neutral Cards)
-  addSitemapPair('/wiki/cards/', '/en/wiki/cards/', '0.88', 'weekly');
-  for (const lang of ['ko', 'en']) {
-    const isKo = lang === 'ko';
-    const factionCardsHtml = FACTIONS.map(
-      (f) => `
-      <div class="card-box">
-        <img src="${f.portrait}" alt="${escHtml(isKo ? f.heroKo : f.heroEn)}" loading="lazy" />
-        <div>
-          <div><strong><a href="${isKo ? `/wiki/${f.slug}/` : `/en/wiki/${f.slug}/`}" style="color:#fcd34d;">${escHtml(isKo ? f.nameKo : f.nameEn)}</a></strong></div>
-          <div style="font-size:12px;color:#d6d3d1;">${escHtml(isKo ? `수호자: ${f.heroKo} · 고유 25장` : `Guardian: ${f.heroEn} · 25 Class Cards`)}</div>
-          <div style="font-size:12px;color:#94a3b8;margin-top:4px;">${escHtml(isKo ? f.powerKo : f.powerEn)}</div>
-        </div>
-      </div>`,
-    ).join('');
-
-    const neutralGridHtml = neutralCards
-      .map((c) => {
-        const cName = isKo ? c.name : c.nameEn || c.name;
-        const cText = cleanCardText(isKo ? c.text : c.textEn || c.text);
-        const stats = c.type === 'MINION' ? `${c.attack ?? 0}/${c.health ?? 0}` : c.type;
-        return `<div class="card-box">
-          <img src="${c.artUrl || '/favicon.png'}" alt="${escHtml(cName)}" loading="lazy" />
-          <div>
-            <div><span class="badge">${c.cost}M</span><span class="badge">${escHtml(stats)}</span><strong>${escHtml(cName)}</strong></div>
-            <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">${escHtml(cText || (isKo ? '일반 전투 하수인' : 'Standard combat minion'))}</div>
-          </div>
-        </div>`;
-      })
-      .join('');
-
+  // ── STEP 2C: De-index Legacy Card-Game Slugs Cleanly (noindex redirect, excluded from sitemap) ──
+  const legacyCardPaths = [
+    { from: '/wiki/cards/', to: '/', title: '눈히어로 : 카단의 여정 공식 사이트로 이동 중...' },
+    { from: '/en/wiki/cards/', to: '/en/', title: 'Redirecting to SNSHero Official Action RPG Showcase...' },
+    { from: '/free-browser-card-game/', to: '/free-browser-action-rpg/', title: '눈히어로 무설치 액션 RPG 가이드로 이동 중...' },
+    { from: '/en/free-browser-card-game/', to: '/en/free-browser-action-rpg/', title: 'Redirecting to SNSHero Browser Action RPG Guide...' },
+    { from: '/games-like-hearthstone-browser/', to: '/', title: '눈히어로 공식 홈페이지로 이동 중...' },
+    { from: '/en/games-like-hearthstone-browser/', to: '/en/', title: 'Redirecting to SNSHero Official Action RPG...' },
+    { from: '/free-deckbuilder-game/', to: '/no-download-pixel-rpg/', title: '눈히어로 오픈월드 · 타워 RPG 가이드로 이동 중...' },
+    { from: '/en/free-deckbuilder-game/', to: '/en/no-download-pixel-rpg/', title: 'Redirecting to SNSHero Pixel Action RPG Guide...' },
+    ...FACTIONS.flatMap((f) => [
+      { from: `/wiki/${f.slug}/`, to: '/wiki/guide/', title: '눈히어로 액션 RPG 가이드로 이동 중...' },
+      { from: `/en/wiki/${f.slug}/`, to: '/en/wiki/guide/', title: 'Redirecting to SNSHero Action RPG Guide...' },
+    ]),
+  ];
+  for (const item of legacyCardPaths) {
     writeHtmlFile(
       distDir,
-      isKo ? '/wiki/cards' : '/en/wiki/cards',
-      renderWikiShell({
-        lang,
-        title: isKo
-          ? '눈히어로 382종 전체 카드 도감 & 9대 종족 덱 공략 (무설치 웹 TCG) | SNSHero.com'
-          : 'SNSHero Complete 382-Card Codex & 9-Faction Deck Encyclopedia | SNSHero.com',
-        description: isKo
-          ? '눈히어로(SNSHero.com) 9대 종족 고유 카드 225종(종족별 25장) + 중립 카드 157종 총 382종 전체 카드 능력치·효과·일러스트 도감. 접속 즉시 무료 3팩 + 250G 지급!'
-          : 'Browse all 382 collectible cards in SNSHero (225 Class Cards across 9 Factions + 157 Neutral Cards) with Mana costs, stats, effects, and deck building tips.',
-        koPath: '/wiki/cards/',
-        enPath: '/en/wiki/cards/',
-        ogImage: '/hs-assets/screenshots/ingame_pack_altar.png',
-        jsonLdObj: {
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: isKo ? '눈히어로 382종 공식 카드 도감' : 'SNSHero 382-Card Official Encyclopedia',
-          url: `${SITE_ORIGIN}${isKo ? '/wiki/cards/' : '/en/wiki/cards/'}`,
-        },
-        bodyHtml: `
-        <span class="eyebrow">${isKo ? '공식 아카이브 · 9대 종족 225장 + 중립 157장 = 382장' : 'Official Codex · 225 Faction Cards + 157 Neutral = 382 Cards'}</span>
-        <h1>${isKo ? '눈히어로 (SNSHero) 382종 전체 카드 도감 & 종족별 덱 가이드' : 'SNSHero Complete 382-Card Encyclopedia & Faction Guides'}</h1>
-        <div class="panel">
-          <p>${isKo ? '설치·가입 없이 브라우저에서 바로 382종의 카드로 30장 전략 덱을 구성해 보세요. 첫 방문 시 무료 카드팩 3개 + 250골드 + 160가루가 즉시 지급되며 첫 10팩 내 전설 카드가 100% 확정 등장합니다!' : 'Build custom 30-card decks with 382 collectible cards right in your browser—no download or sign-up required. Claim 3 Free Packs + 250 Gold + 160 Dust immediately and get a guaranteed Legendary within your first 10 packs!'}</p>
-          <p><a class="btn btn-cta" href="${isKo ? '/game?open=collection' : '/en/game/?open=collection'}">${isKo ? '🃏 인게임 도감 열기 & 무료 3팩 개봉하기' : '🃏 Open In-Game Collection & Claim 3 Free Packs'}</a></p>
-        </div>
-        <h2>${isKo ? '9대 종족 수호자 도감 (종족별 25장 · 합계 225장)' : '9 Faction Guardians (25 Class Cards Each · 225 Total)'}</h2>
-        <div class="grid">${factionCardsHtml}</div>
-        <h2>${isKo ? `중립 공용 카드 전수 목록 (${neutralCards.length}장)` : `All Neutral Collectible Cards (${neutralCards.length} Cards)`}</h2>
-        <div class="grid">${neutralGridHtml}</div>`,
-      }),
+      item.from,
+      buildRedirectHtml({ targetPath: item.to, canonicalPath: item.to, title: item.title }),
     );
   }
 
-  // 2) 9 Individual Faction Strategy & 25-Card Codex Pages
-  for (const faction of FACTIONS) {
-    const koPath = `/wiki/${faction.slug}/`;
-    const enPath = `/en/wiki/${faction.slug}/`;
-    addSitemapPair(koPath, enPath, '0.84', 'weekly');
-    const fCards = allCards.filter((c) => c.cardClass === faction.cardClass);
-
-    for (const lang of ['ko', 'en']) {
-      const isKo = lang === 'ko';
-      const cardsGrid = fCards
-        .map((c) => {
-          const cName = isKo ? c.name : c.nameEn || c.name;
-          const cText = cleanCardText(isKo ? c.text : c.textEn || c.text);
-          const stats =
-            c.type === 'MINION'
-              ? `${c.attack ?? 0}/${c.health ?? 0}`
-              : c.type === 'WEAPON'
-                ? `${c.attack ?? 0}/${c.durability ?? 0} WPN`
-                : 'SPELL';
-          return `<div class="card-box">
-            <img src="${c.artUrl || faction.portrait}" alt="${escHtml(cName)}" loading="lazy" />
-            <div>
-              <div><span class="badge">${c.cost}M</span><span class="badge">${escHtml(stats)}</span><span class="badge">${escHtml(c.rarity)}</span></div>
-              <div style="margin-top:3px;"><strong>${escHtml(cName)}</strong></div>
-              <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">${escHtml(cText)}</div>
-            </div>
-          </div>`;
-        })
-        .join('');
-
-      writeHtmlFile(
-        distDir,
-        isKo ? koPath : enPath,
-        renderWikiShell({
-          lang,
-          title: `${isKo ? faction.titleKo : faction.titleEn} | SNSHero.com`,
-          description: isKo
-            ? `${faction.nameKo} 수호자 ${faction.heroKo}(${faction.powerKo})의 전용 카드 ${fCards.length}장 전체 목록과 30장 추천 덱 운용법·스토리 3장=3배 각성 공략.`
-            : `${faction.nameEn} Guardian ${faction.heroEn} (${faction.powerEn}): full ${fCards.length}-card list, mana curve tips, and 3x Story Awakening deck strategy in SNSHero.`,
-          koPath,
-          enPath,
-          ogImage: faction.portrait,
-          jsonLdObj: {
-            '@context': 'https://schema.org',
-            '@type': 'Article',
-            headline: isKo ? faction.titleKo : faction.titleEn,
-            inLanguage: lang,
-            image: `${SITE_ORIGIN}${faction.portrait}`,
-            url: `${SITE_ORIGIN}${isKo ? koPath : enPath}`,
-          },
-          bodyHtml: `
-          <span class="eyebrow">${escHtml(isKo ? `눈히어로 9대 종족 공략 · ${faction.nameKo}` : `SNSHero Faction Codex · ${faction.nameEn}`)}</span>
-          <h1>${escHtml(isKo ? faction.titleKo : faction.titleEn)}</h1>
-          <div class="panel hero-banner">
-            <img src="${faction.portrait}" alt="${escHtml(isKo ? faction.heroKo : faction.heroEn)}" />
-            <div style="flex:1;min-width:220px;">
-              <div><strong>${escHtml(isKo ? `수호자 영웅: ${faction.heroKo}` : `Guardian Hero: ${faction.heroEn}`)}</strong> · <span style="color:#fcd34d;">${escHtml(isKo ? faction.powerKo : faction.powerEn)}</span></div>
-              <p style="margin:8px 0 12px;color:#e2e8f0;font-size:14px;">${escHtml(isKo ? faction.strategyKo : faction.strategyEn)}</p>
-              <a class="btn btn-cta" href="${isKo ? '/game' : '/en/game/'}">${isKo ? `⚔️ ${faction.heroKo} 덱으로 무료 3팩 받고 바로 플레이` : `⚔️ Play ${faction.heroEn} Free Now (+3 Packs)`}</a>
-            </div>
-          </div>
-          <h2>${escHtml(isKo ? `${faction.nameKo} 전용 수집 카드 (${fCards.length}종 전수 목록)` : `${faction.nameEn} Collectible Class Cards (${fCards.length} Cards)`)}</h2>
-          <div class="grid">${cardsGrid}</div>
-          <h2>${isKo ? '다른 종족 도감 바로가기' : 'Explore Other Factions'}</h2>
-          <div class="faction-nav">
-            ${FACTIONS.map((f) => `<a class="btn" href="${isKo ? `/wiki/${f.slug}/` : `/en/wiki/${f.slug}/`}">${escHtml(isKo ? f.nameKo : f.nameEn)}</a>`).join('')}
-          </div>`,
-        }),
-      );
-    }
-  }
-
-  // ── STEP 2C-2: Non-Brand Search Intent SEO Landing Pages (KO & EN = 6 URLs) ──
-  const NON_BRAND_LANDINGS = [
+  // ── STEP 2C-2: Action RPG SEO / GEO / AEO Landing Guides (KO & EN = 6 Canonical URLs) ──
+  const ACTION_RPG_LANDINGS = [
     {
-      koPath: '/free-browser-card-game/',
-      enPath: '/en/free-browser-card-game/',
-      eyebrowKo: '무설치 · 무가입 웹 카드게임 가이드',
-      eyebrowEn: 'Zero-Install Browser Card Game Guide',
-      titleKo: '무설치 웹 카드게임 무료 추천 — 가입·다운로드 0초 382종 정통 TCG',
-      titleEn: 'Free Browser Card Game (No Download, No Signup) — 382-Card Web TCG',
+      koPath: '/free-browser-action-rpg/',
+      enPath: '/en/free-browser-action-rpg/',
+      eyebrowKo: '무설치 · 무가입 정통 웹 액션 RPG 가이드',
+      eyebrowEn: 'Zero-Install Browser Action RPG Guide',
+      titleKo: '무설치 웹 액션 RPG 추천 — 다운로드·가입 0초 40화 오픈월드 눈히어로',
+      titleEn: 'Free Browser Action RPG (No Download, No Signup) — 40-Episode SNSHero',
       descKo:
-        '다운로드·회원가입 없이 PC와 모바일 브라우저에서 3초 만에 시작하는 무료 웹 카드게임 눈히어로(SNSHero). 382종 카드, 첫 방문 무료 3팩+250G, 10팩 내 전설 확정.',
+        '다운로드·회원가입 없이 PC와 모바일 브라우저에서 3초 만에 시작하는 40화 무설치 정통 액션 RPG 눈히어로(SNSHero). 오픈월드 필드, 4인 파티 타워 웨이브, 엘윈 기지마을 무료 플레이.',
       descEn:
-        'Play a full 382-card tactical trading card game right in your desktop or mobile browser with zero download and zero sign-up. Claim 3 Free Packs + 250 Gold on first visit.',
+        "Play SNSHero: Kadan's Journey — a 40-episode open-world & Tower wave Action RPG directly in your desktop or mobile browser with zero download and zero sign-up.",
       leadKo:
-        '10GB 클라이언트 설치나 복잡한 이메일 회원가입 없이, 웹 브라우저 탭을 열자마자 3초 만에 무료 카드팩 3개(10팩 내 전설 확정)를 뜯고 30장 전략 덱 대결을 시작할 수 있습니다.',
+        '대용량 게임 클라이언트 설치나 번거로운 회원가입 없이, 웹 브라우저 탭을 열자마자 직접 성기사 카단이 되어 40화 오픈월드 필드·4인 파티 타워 웨이브·엘윈 기지마을을 무료로 탐험하세요.',
       leadEn:
-        'Skip 10GB installers and forced account registration. Launch SNSHero directly in Chrome, Safari, or mobile browsers to open 3 Free Card Packs immediately (Guaranteed Legendary within 10 packs) and duel with custom 30-card decks.',
-      h2CompareKo: '기존 설치형 카드게임 vs SNSHero 무설치 웹 TCG 비교',
-      h2CompareEn: 'Traditional Client Card Games vs SNSHero Zero-Install Web TCG',
+        'Skip multi-gigabyte installers and mandatory sign-ups. Launch SNSHero in Chrome or Safari to explore a 40-episode open-world field, conquer Tower wave bosses with 4 heroes, and visit Elwin Base Village.',
+      h2CompareKo: '일반 설치형 RPG vs 눈히어로 무설치 정통 액션 RPG 비교',
+      h2CompareEn: 'Client Action RPGs vs SNSHero Zero-Install Browser Action RPG',
       rowsKo: [
         ['설치 · 용량', '10GB 이상 클라이언트 설치 필요', '0MB — 클릭 즉시 브라우저 실행 (PWA 지원)'],
-        ['회원가입', '계정 생성 · 이메일 · 본인인증 필수', '가입 0초 — LocalStorage 자동 저장 및 백업 코드'],
-        ['카드 풀 규모', '초반 스타터 덱 제한', '9대 종족 225장 + 중립 157장 = 총 382종 카드'],
-        ['초기 무료 보상', '튜토리얼 완료 후 소량 지급', '첫 방문 무료 3팩 + 250골드 + 160가루 즉시 지급'],
-        ['모바일 최적화', '앱 별도 다운로드 필요', 'iOS / Android 모바일 웹 세로·원핸드 터치 최적화'],
+        ['회원가입', '계정 생성 · 이메일 · 본인인증 필수', '가입 0초 — LocalStorage 자동 저장 및 JSON/QR 백업'],
+        ['핵심 3대 모드', '단일 던전 또는 자동사냥 위주', '40화 오픈월드 필드 + 4인 파티 타워 웨이브 + 엘윈 기지마을'],
+        ['무료 필살기 & 성장', '유료 뽑기·과금 허들', '10초 무료 타워 슬롯 필살기 + 원핸드 AUTO 자동 성장'],
+        ['원작 세계관 연동', '짧은 단편 텍스트', '공식 40화 웹소설·풀컬러 웹툰·애니메이션 & 10곡 OST 연동'],
       ],
       rowsEn: [
-        ['Install & Storage', '10GB+ desktop or mobile client', '0 MB — Instant play in any modern browser'],
-        ['Account & Login', 'Mandatory account & email verification', 'Zero signup — Instant local browser save & export code'],
-        ['Card Collection', 'Limited starter card pool', '382 Cards (225 across 9 Factions + 157 Neutral)'],
-        ['Day-1 Free Rewards', 'Gradual drip unlock', '3 Free Packs + 250 Gold + 160 Dust on entry (Legendary in 10)'],
-        ['Mobile Browser', 'Separate app store download', 'Responsive touch controls for mobile & desktop browsers'],
+        ['Install & Storage', '10GB+ desktop or app download', '0 MB — Instant play in Chrome, Safari & mobile browsers'],
+        ['Account & Login', 'Mandatory email registration', 'Zero signup — Instant LocalStorage save with JSON/QR backup'],
+        ['Core Gameplay', 'Single repetitive loop', '40-EP Open World Field + 4-Hero Tower Waves + Elwin Base Village'],
+        ['Ultimates & Growth', 'Heavy paywall gating', 'Free 10s Royal Slot Ultimates + one-handed AUTO progression'],
+        ['Story Universe', 'Minimal flavor text', 'Linked to 40-EP Web Novel, Full-Color Webtoon, Anime & 10-Track OST'],
       ],
       faqsKo: [
         [
-          '정말 회원가입이나 다운로드 없이 바로 카드게임이 실행되나요?',
-          '네. https://snshero.com/game 으로 접속하면 별도 앱 설치나 로그인 없이 바로 튜토리얼·카드팩 개봉·30장 덱 배틀을 플레이할 수 있으며 진행도는 브라우저 LocalStorage에 안전하게 저장됩니다.',
+          '정말 다운로드나 회원가입 없이 무료 액션 RPG가 실행되나요?',
+          '네. https://snshero.com/game 에 접속하면 별도 설치나 로그인 없이 바로 카단으로 오픈월드 탐험, 타워 웨이브 전투, 엘윈 기지마을을 즐길 수 있습니다.',
         ],
         [
-          '회사·학교 저사양 PC나 아이폰/안드로이드 사파리·크롬에서도 돌아가나요?',
-          '네. React + 경량 WebP 에셋 기반으로 제작되어 일반 노트북·태블릿·스마트폰 웹 브라우저에서 설치 없이 쾌적하게 실행됩니다.',
+          '아이폰·안드로이드 모바일에서도 한 손으로 조작할 수 있나요?',
+          '네. 모바일 세로 화면에 맞춘 가상 조이스틱·원터치 스킬과 1터치 AUTO 모드를 지원해 한 손으로도 쾌적하게 플레이할 수 있습니다.',
         ],
         [
-          '무과금으로도 전설 카드와 30장 덱을 맞출 수 있나요?',
-          '첫 방문 시 무료 3팩과 250골드(추가 2팩 상당)가 지급되며, 첫 10팩 이내 전설 카드가 100% 확정 등장합니다. 또한 9대 종족 숙련 AI 격파 및 스토리 보스 클리어로 추가 팩과 골드를 계속 얻을 수 있습니다.',
+          '저장된 내 캐릭터 레벨과 장비는 사라지지 않나요?',
+          '모든 진행도는 브라우저 로컬스토리지에 자동 영구 저장되며, 언제든 설정에서 JSON 파일이나 QR 코드로 백업·복원할 수 있습니다.',
         ],
       ],
       faqsEn: [
         [
-          'Can I really play without downloading a launcher or creating an account?',
-          'Yes. Visiting /en/game/ drops you straight into the browser game with zero download and zero sign-up. Your cards, decks, and gold are saved locally in your browser with optional one-click backup codes.',
+          'Can I play this Action RPG without installing anything or making an account?',
+          'Yes! Opening /en/game/ drops you straight into Kadan’s 40-episode open world and Tower combat with 0 MB download and 0 sign-up. Progress saves locally in your browser.',
         ],
         [
-          'Does this browser card game work on mobile phones and Chromebooks?',
-          'Yes. SNSHero runs natively in desktop and mobile browsers (Chrome, Safari, Firefox, Edge) with 44px+ touch-friendly controls and lightweight WebP assets.',
+          'Does it support one-handed mobile play and AUTO combat?',
+          'Yes. Both desktop (WASD/mouse) and mobile vertical touchscreens are supported, including a 1-tap AUTO mode that hunts, loots, and returns to your episode map after world events.',
         ],
         [
-          'How generous is the free-to-play progression?',
-          'New players receive 3 Free Packs + 250 Gold + 160 Arcane Dust immediately, a 100% guaranteed Legendary card within the first 10 packs, and bonus packs for defeating Expert AI across all 9 factions.',
+          'Who are the playable heroes and companions?',
+          'You play as Paladin Kadan alongside wind mage Silia, flame prince Ignis, and iron warrior Grimli—each unleashing signature ultimates.',
         ],
       ],
     },
     {
-      koPath: '/games-like-hearthstone-browser/',
-      enPath: '/en/games-like-hearthstone-browser/',
-      eyebrowKo: '하스스톤 스타일 무설치 웹 TCG 비교 가이드',
-      eyebrowEn: 'Hearthstone-Like Browser TCG Guide',
-      titleKo: '하스스톤 같은 무설치 웹게임 — 10마나·30장 덱빌딩 무료 브라우저 TCG',
-      titleEn: 'Free Games Like Hearthstone in Browser (Zero Install, 382 Cards)',
+      koPath: '/no-download-pixel-rpg/',
+      enPath: '/en/no-download-pixel-rpg/',
+      eyebrowKo: '무설치 오픈월드 · 타워 디펜스 액션 RPG',
+      eyebrowEn: 'No-Download Open-World & Tower Wave RPG',
+      titleKo: '설치 없는 도트·웹툰풍 오픈월드 액션 RPG — 필드·타워·기지마을 눈히어로',
+      titleEn: 'No-Download 2D Pixel Action RPG in Browser — Open World & Tower Waves',
       descKo:
-        '하스스톤 같은 10마나 커브와 30장 덱빌딩, 영웅 능력의 전략성을 설치 없이 브라우저에서 무료로 즐기세요. 9대 종족 382장 카드와 스토리 3장=3배 각성 규칙 지원.',
+        '모바일·PC 웹에서 즉시 즐기는 오픈월드 탈것 모험, 30분 주기 월드 레이드·성체 공성전, 4인 파티 타워 웨이브 액션 RPG 눈히어로(SNSHero.com).',
       descEn:
-        'Love the 10-Mana curve, 30-card decks, and Hero Powers of Hearthstone, but want a zero-install browser alternative? Discover SNSHero with 382 cards, 9 factions, and 3x Story Awakening.',
+        'Explore a 40-chapter browser open world with horses, ships, and paragliders, join 30-min World Raids and Siege Castle events, and fight Tower waves with 4 heroes.',
       leadKo:
-        '익숙한 1~10마나 크리스탈 성장, 30장 덱 구축, 도발·속공·전투의 함성·비밀 메커니즘을 웹 브라우저에 그대로 구현하고, 여기에 스토리 전용 [3장=3배 각성]과 100% 랜덤 미러덱을 더했습니다.',
+        '말·마차·선박·패러글라이더를 타고 40화 대륙을 횡단하는 오픈월드 필드, 실시간 접속 모험가와 함께 싸우는 월드 레이드와 성체 공성전, 그리고 카단·실리아·이그니스·그림리 4인 타워 웨이브를 한 게임에서 즐기세요.',
       leadEn:
-        'Experience classic 1-to-10 Mana crystal progression, Hero Powers, Taunt, Charge, Secrets, and 30-card deckbuilding directly in your browser—enhanced by Story Mode 3x Awakening and 100% Fair Random-Deck duels.',
-      h2CompareKo: '하스스톤형 핵심 규칙 + SNSHero만의 독창적 차별점',
-      h2CompareEn: 'Familiar Tactical Rules + Unique SNSHero Innovations',
+        'Ride horses, carriages, ships, and paragliders across 40 open-world chapters, fight alongside online adventurers in World Raids & Siege Castles, and clear Tower wave bosses.',
+      h2CompareKo: '눈히어로 필드 · 타워 · 엘윈 기지마을 3대 핵심 콘텐츠',
+      h2CompareEn: 'Field, Tower & Elwin Base Village Highlights',
       rowsKo: [
-        ['기본 마나 · 덱 규칙', '매 턴 +1 최대 마나(최대 10), 30장 덱', '동일한 1~10마나 곡선 & 영웅 30체력 정통 규칙'],
-        ['종족 · 영웅 능력', '9대 진영 수호자(2마나 고유 영웅 능력)', '인간(치유)·물(수압탄)·불(방어도)·바람(직격 2) 등 9대 종족'],
-        ['스토리 3장=3배 각성', '일반 카드 2장 제한', '스토리모드에서 3장 보유 시 공/체 3배~N배 폭발 각성'],
-        ['공정 랜덤 대결', '사전 제작 덱 위주', '보가트의 도박장: 양측 100% 랜덤 30장 미러/드래프트 대전'],
-        ['접근성 · 용량', '배틀넷 + 대용량 패치 필요', 'URL 클릭 즉시 실행(0MB), 40부작 성우 풀보이스 캠페인'],
+        ['필드 오픈월드', '40개 에피소드 대륙 탐험 & 탈것 4종', '말·마차·선박·패러글라이더로 대륙·해양 횡단'],
+        ['월드 이벤트', '30분 주기 월드 레이드 & 성체 공성전', 'AUTO 사냥 중 참여 후 완료 시 원래 에피소드 맵 자동 복귀'],
+        ['타워 웨이브', '4인 파티 + 10초 무료 필살기 슬롯', '눈보라·녹풍·백색화염 필살기와 레벨업 스킬 각성'],
+        ['엘윈 기지마을', '정비 시설 + 3D 문화 공간 & 오락실', '대장간·무기고·은행·3D 도서관·3D 영화관·10곡 OST 연주장'],
+        ['실시간 멀티', 'WebSocket 동시 접속 협동 & PK', '다른 모험가와 보스 협동 사냥 및 명예 결투 가능'],
       ],
       rowsEn: [
-        ['Core Mana & Deck', '+1 Max Mana per turn (up to 10), 30-card deck', 'Classic 1–10 Mana tempo curve & 30 Hero HP'],
-        ['Factions & Hero Powers', '9 distinct Guardians with 2-Mana Hero Powers', 'Human, Water, Fire, Wind, Earth, Undead, Elf, Dwarf, Beast'],
-        ['3x Awakening Twist', 'Standard 1x card stats', 'Collecting 3+ copies in Story Mode triples card stats (3x, 4x...)'],
-        ['Fair Random Arena', 'Constructed collection advantage', "Bogart's Den: wager 1–1,000 Gold with 100% random 30-card decks"],
-        ['Client Size', 'Heavy desktop/mobile launcher', '0 MB Instant Web Play + 40-Episode Voiced Campaign'],
+        ['Open-World Field', '40 chapters & 4 mount types', 'Traverse land, seas & skies via horse, carriage, ship & paraglider'],
+        ['World Events', '30-min World Raids & Siege Castle', 'Seamless entry with automatic return to your episode after completion'],
+        ['Tower Wave Mode', '4-Hero Party & Free 10s Slot Ultimates', 'Blizzard, Emerald Gale & Flame ultimates plus skill awakenings'],
+        ['Elwin Base Village', 'Gear Hub + 3D Cinema/Library + OST Hall', 'Bank, Blacksmith, Armory, 3D Novel/Anime theaters & 10-track OST'],
+        ['Live Co-op & PvP', 'Real-time WebSocket multiplayer', 'Cooperate in field hunts or challenge nearby online players'],
       ],
       faqsKo: [
         [
-          '하스스톤을 해봤다면 바로 적응할 수 있나요?',
-          '네. 1마나부터 시작해 매 턴 1씩 증가하는 마나, 도발·천상의 보호막·돌진·전투의 함성·죽음의 메아리 키워드 등 정통 규칙을 따르므로 첫 판부터 바로 전략을 펼칠 수 있습니다.',
+          '필드에서 자동전투(AUTO) 중 월드 레이드나 공성전을 돌면 어떻게 되나요?',
+          '월드 레이드나 성체 공성전이 끝나면 자동으로 직전 에피소드 맵으로 복귀해 AUTO 성장을 중단 없이 이어갑니다.',
         ],
         [
-          '무과금 유저가 과금 유저에게 무조건 밀리지 않나요?',
-          '보가트의 도박장 모드에서는 보유 카드와 무관하게 양측이 무작위 30장 덱으로 공정하게 승부하며, 랭킹전은 1배수 밸런스 기반으로 실력 중심 대결이 진행됩니다.',
-        ],
-        [
-          'AI 대전 연습 모드도 있나요?',
-          '네. 9대 종족 숙련 AI 대전과 카단 AI 자동전투·코치 모드를 통해 언제든 덱을 테스트하고 9종족 올클리어(+2팩) 보상을 획득할 수 있습니다.',
+          '타워 플레이의 10초 필살기 룰렛은 유료인가요?',
+          '아니요. 10초 쿨타임마다 100% 무료로 회전할 수 있으며 카단·실리아·이그니스 필살기나 체력 회복/공격력 버프를 발동합니다.',
         ],
       ],
       faqsEn: [
         [
-          'If I already know Hearthstone, how fast can I learn SNSHero?',
-          'Immediately. Mana crystals, Hero Powers, 7-slot boards, Taunt, Divine Shield, Charge, Battlecry, and Deathrattle follow intuitive tactical TCG conventions—you can win your first match within 3 minutes.',
+          'Do I lose my episode progress if I join a World Raid during AUTO play?',
+          'No! When a World Raid or Siege event finishes during AUTO mode, the game automatically returns you to your active episode map to continue.',
         ],
         [
-          'Is there a fair mode where new players are not out-geared by big collections?',
-          "Yes. Bogart's Den generates fresh, 100% randomized 30-card decks for both players on every match, testing pure drafting adaptation and tactical play.",
-        ],
-        [
-          'Can I test decks solo against AI before entering Ranked Arena?',
-          'Yes! Challenge Expert AI across all 9 factions (clearing all 9 grants +2 bonus packs) or battle through the 40-chapter voiced Story Boss Campaign.',
+          'Does the Royal 3x3 Tower Ultimate Slot cost money or gems?',
+          'No, it is 100% free with a 10-second cooldown and features Kadan, Silia, and Ignis in-game hero sprites.',
         ],
       ],
     },
     {
-      koPath: '/free-deckbuilder-game/',
-      enPath: '/en/free-deckbuilder-game/',
-      eyebrowKo: '무료 온라인 덱빌딩 · 스토리 보스 RPG 가이드',
-      eyebrowEn: 'Free Online Deckbuilder & Story Campaign Guide',
-      titleKo: '무료 덱빌딩 전략 카드게임 — 40화 풀보이스 스토리 & AI 대전 웹 TCG',
-      titleEn: 'Free Online Deckbuilder Card Game — 40-EP Voiced Story & AI Arena',
+      koPath: '/wiki/guide/',
+      enPath: '/en/wiki/guide/',
+      eyebrowKo: '공식 40화 액션 RPG 완벽 공략 위키',
+      eyebrowEn: 'Official 40-Episode Action RPG Strategy Wiki',
+      titleKo: '눈히어로 액션 RPG 공략 가이드 — 초반 육성 · 타워 보스 · 엘윈 기지마을',
+      titleEn: 'SNSHero Action RPG Complete Guide — Leveling, Tower Bosses & Elwin Village',
       descKo:
-        '382종 카드로 나만의 30장 덱을 짜고 40화 성우 풀보이스 판타지 스토리 보스를 공략하세요. 같은 카드 3장 수집 시 3배 각성, 9대 종족 시너지 지원.',
+        '눈히어로(SNSHero.com) 초보자부터 40화 클리어·무한 환생까지: 허수아비 튜토리얼, 무기·방어구 강화, 성진의 제단, 타워 필살기 타이밍, 엘윈 기지마을 활용법.',
       descEn:
-        'Craft 30-card strategies from 382 collectible cards, trigger 3x Awakening synergies, and conquer a 40-episode fully voiced dark-fantasy boss campaign free in your browser.',
+        'Master SNSHero from Episode 1 to Episode 40 & Endless Reincarnation: Scarecrow Tutorial, Blacksmith & Armory upgrades, Star Altar, Tower Ultimate timing, and Elwin Village.',
       leadKo:
-        '단순한 1회성 카드 배틀을 넘어, 40부작 판타지 웹소설·840컷 보이스 웹툰과 직접 연결되는 덱빌딩 캠페인! 카드팩에서 같은 카드를 3장 모을수록 스토리 보스전에서 능력이 3배·4배로 각성합니다.',
+        '에피소드 1 엘윈 마을 허수아비 튜토리얼부터 제40화 심연화신 루시안 토벌과 무한 환생까지, 빠르게 강해지는 실전 성장 루트를 한눈에 확인하세요.',
       leadEn:
-        'More than quick skirmishes: build 30-card synergy decks connected directly to a 40-chapter voiced web novel and 840+ panel webtoon. Duplicate pulls power up your Story Mode cards into 3x Awakened bosses-slayers.',
-      h2CompareKo: '덱빌더 핵심 재미 요소 & 모드별 공략 포인트',
-      h2CompareEn: 'Core Deckbuilding Depth & Game Modes',
+        'From the Episode 1 Scarecrow Tutorial in Elwin Village to defeating Abyss Incarnate Lucian at Episode 40 and unlocking Reincarnation, follow this clear progression roadmap.',
+      h2CompareKo: '에피소드별 성장 루틴 & 핵심 기능 요약',
+      h2CompareEn: 'Progression Roadmap & Core System Breakdown',
       rowsKo: [
-        ['카드 컬렉션 & 제작', '중복 카드 자동 각성 + 신비한 가루 제작', '382종 카드 중 원하는 전설/영웅 카드를 가루로 직접 제작 가능'],
-        ['40화 스토리 보스전', '카단의 여정 40개 에피소드 보스 기믹', '5화 단위 보스 격파 시 대량 골드 + 무료 카드팩 연속 보상'],
-        ['카단 스피릿 X10 필살기', '리듬 탭 연계 카단·실리아 합동 오의', '전투 중 타이밍 탭으로 10스택 도달 시 광역 폭풍 합동기 발동'],
-        ['다채로운 9대 종족 아키타입', '어그로 · 컨트롤 · 무기격노 · 비밀함정', '바람(토람) 어그로, 물(포세이돈) 빙결, 언데드(아르투스) 흑마법 등'],
-        ['유튜브·구글 AI 벤치마크 연동', '동일 엔진 기반 /sns 1,000판 AI 아레나', '종족별 승률 데이터를 참고해 최적 30장 마나 커브 설계'],
+        ['EP 1~3 입문', '허수아비 튜토리얼 + 기본 장비 착용', '기초 조작 습득 후 원핸드 AUTO로 골드와 경험치 확보'],
+        ['EP 4~15 중반', '카단 각성 + 엘윈 기지마을 대장간·제단', '성진의 제단과 무기고 업그레이드로 공격력·체력 대폭 상승'],
+        ['타워 모드 공략', '10초 필살기 슬롯 & 레벨업 스킬 각성', '보스 웨이브 진입 직전 필살기 슬롯을 돌려 광역 제압'],
+        ['월드 이벤트', '월드 레이드 & 중앙 성체 공성전', '고효율 전리품 획득 후 현재 에피소드로 자동 복귀'],
+        ['EP 40 이후', '엔딩 크레딧 & 무한 환생', '더 강력한 적과 보상으로 끝없는 성장 도전'],
       ],
       rowsEn: [
-        ['Crafting & Upgrades', 'Arcane Dust crafting + duplicate power', 'Craft any missing Epic or Legendary card with Arcane Dust'],
-        ['40-EP Story Campaign', "40 voiced chapters of Kadan's Journey", 'Boss mechanics every chapter + bonus packs every 5th clear'],
-        ['Kadan Spirit X10 Combo', 'Interactive rhythm-ring ultimate chain', 'Tap on Green beats to stack X10 and unleash dual Ultimates'],
-        ['9 Distinct Archetypes', 'Aggro, Freeze Control, Weapon Enrage, Tokens', 'Swap freely between 9 Faction Guardians and 157 Neutral cards'],
-        ['Live Meta Telemetry', 'Backed by /en/sns/ 1,000-match AI data', 'Inspect live faction win rates to optimize your 30-card curve'],
+        ['EP 1–3 Basics', 'Scarecrow Tutorial + Starter Gear', 'Learn movement & skills, then use AUTO mode to farm early gold'],
+        ['EP 4–15 Midgame', 'Kadan Awakening + Elwin Blacksmith/Altar', 'Upgrade weapons, armor & Star Altar inside Elwin Base Village'],
+        ['Tower Bosses', '10s Free Slot Roulette + Skill Perks', 'Spin Royal 3x3 Slot right as elite waves or bosses spawn'],
+        ['World Events', 'World Raid & Central Castle Siege', 'Earn bonus loot & buffs, then auto-return to your episode'],
+        ['Post EP 40', 'Ending Credits & Infinite Reincarnation', 'Start a higher-tier Reincarnation cycle for stronger challenges'],
       ],
       faqsKo: [
         [
-          '덱빌딩 초보자도 쉽게 30장 덱을 짤 수 있나요?',
-          '네. 내 카드첩의 1클릭 추천 덱 자동 완성 기능과 카단 AI 코치 힌트 기능을 켜면 마나 커브에 맞춘 30장 덱을 즉시 완성할 수 있습니다.',
+          '초반에 막힐 때 가장 먼저 확인해야 할 곳은 어디인가요?',
+          '엘윈 기지마을의 무기고·대장간·성진의 제단에서 골드로 장비를 업그레이드하고, 유물 보너스를 확인하면 바로 돌파할 수 있습니다.',
         ],
         [
-          '스토리 모드 [3장=3배 각성]은 정확히 어떻게 동작하나요?',
-          '인벤토리에 같은 카드를 3장 보유하면 스토리 보스전에서 해당 카드의 공격력과 체력이 3배로 강화됩니다(4장·5장은 N배 확장, 전설은 2장부터 2배 각성).',
-        ],
-        [
-          '40화 스토리 보스를 모두 깨면 그 다음엔 무엇을 할 수 있나요?',
-          '40화 클리어 후 무한 환생 모드(+300G & 3팩 보상), 보가트의 도박장, 랭킹 아레나, 24K 황금 호일 컬렉션 완성을 계속 즐길 수 있습니다.',
+          '공식 웹소설·웹툰·OST도 게임 안에서 볼 수 있나요?',
+          '네. 엘윈 기지마을의 3D 도서관에서 웹소설을, 3D 영화관에서 애니메이션을, 음악연주장에서 10곡 오리지널 OST를 바로 감상할 수 있습니다.',
         ],
       ],
       faqsEn: [
         [
-          'I am new to deckbuilders—does the game help me build a 30-card deck?',
-          'Yes! Use the 1-click Auto-Fill Deck Builder inside your Collection or enable Kadan AI Coach during matches for mana-curve and trade recommendations.',
+          'What should I upgrade first if I hit a tough boss wall?',
+          'Visit Elwin Base Village to upgrade weapons and armor at the Blacksmith & Armory, empower stats at the Star Altar, and check collected Story Relics.',
         ],
         [
-          'How does the 3-Card = 3x Awakening rule work in Story Mode?',
-          'Owning 3 copies of a regular minion or weapon triples its Attack and Health inside Story Mode boss encounters (scaling up with extra copies, and Legendaries awaken starting at 2 copies).',
-        ],
-        [
-          'What happens after clearing Episode 40?',
-          'Unlock Infinite Rebirth bonuses (+300 Gold & 3 Packs), climb the Ranked Arena ladder, chase 24K Golden Foils, or test your drafting in Bogart’s Den.',
+          'Can I read the story and listen to the 10-track OST inside the game?',
+          'Yes! Step inside Elwin Base Village to visit the 3D Library, 3D Cinema, and Original OST Concert Hall at any time.',
         ],
       ],
     },
   ];
 
-  for (const item of NON_BRAND_LANDINGS) {
+  for (const item of ACTION_RPG_LANDINGS) {
     addSitemapPair(item.koPath, item.enPath, '0.92', 'weekly');
     for (const lang of ['ko', 'en']) {
       const isKo = lang === 'ko';
       const pageTitle = `${isKo ? item.titleKo : item.titleEn} | SNSHero.com`;
       const pageDesc = isKo ? item.descKo : item.descEn;
       const selfPath = isKo ? item.koPath : item.enPath;
-      const gameCtaHref = isKo ? '/game?open=pack3&lang=ko' : '/en/game/?open=pack3&lang=en';
+      const gameCtaHref = isKo ? '/game' : '/en/game/';
       const shots = isKo
         ? [
-            { src: '/hs-assets/guide/guide_01_hub.webp', alt: '눈히어로 무설치 웹 카드게임 메인 로비 화면' },
-            { src: '/hs-assets/guide/guide_03_battle_mana.webp', alt: '눈히어로 10마나 전술 카드 배틀 화면' },
-            { src: '/hs-assets/guide/guide_05_packs.webp', alt: '눈히어로 무료 3팩 카드 개봉 제단 화면' },
+            { src: '/promo-assets/screenshots/openworld_ko.webp', alt: '눈히어로 40화 오픈월드 필드 액션 RPG 화면' },
+            { src: '/promo-assets/screenshots/tower_ko.webp', alt: '눈히어로 4인 파티 타워 웨이브 전투 화면' },
+            { src: '/promo-assets/screenshots/village_ko.webp', alt: '눈히어로 엘윈 기지마을 탐험 화면' },
           ]
         : [
-            { src: '/hs-assets/guide/guide_en_01_hub.webp', alt: 'SNSHero free browser card game main sanctuary hub' },
-            { src: '/hs-assets/guide/guide_en_03_battle_mana.webp', alt: 'SNSHero 10-mana tactical card battle screen' },
-            { src: '/hs-assets/guide/guide_en_05_packs.webp', alt: 'SNSHero 3 free starter card packs opening altar' },
+            { src: '/promo-assets/screenshots/openworld_en.webp', alt: 'SNSHero 40-episode open-world Action RPG screen' },
+            { src: '/promo-assets/screenshots/tower_en.webp', alt: 'SNSHero 4-hero party Tower wave combat screen' },
+            { src: '/promo-assets/screenshots/village_en.webp', alt: 'SNSHero Elwin Base Village exploration screen' },
           ];
       const rows = isKo ? item.rowsKo : item.rowsEn;
       const faqs = isKo ? item.faqsKo : item.faqsEn;
@@ -1485,12 +1387,13 @@ ${FAVICON_HEAD_SNIPPET}
             '@graph': [
               {
                 '@type': 'VideoGame',
-                name: isKo ? '눈히어로 : 카단의 여정 (SNSHero)' : "SNSHero: Heroes of Elwin Village",
+                name: isKo ? '눈히어로 : 카단의 여정 (SNSHero Action RPG)' : "SNSHero : Kadan's Journey Action RPG",
                 url: `${SITE_ORIGIN}${selfPath}`,
                 applicationCategory: 'Game',
                 operatingSystem: 'Web Browser (Desktop, iOS, Android)',
-                genre: ['Trading Card Game', 'Strategy', 'Deckbuilder'],
+                genre: ['Action RPG', 'Open World RPG', 'Browser Game'],
                 inLanguage: isKo ? 'ko' : 'en',
+                isAccessibleForFree: true,
                 offers: {
                   '@type': 'Offer',
                   price: '0',
@@ -1514,8 +1417,8 @@ ${FAVICON_HEAD_SNIPPET}
           <div class="panel">
             <p style="margin-top:0;font-size:15px;color:#f1f5f9;">${escHtml(isKo ? item.leadKo : item.leadEn)}</p>
             <div class="nav-links" style="margin-top:14px;">
-              <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '⚡ 설치 없이 바로 플레이 (무료 3팩 + 250G)' : '⚡ Play Free in Browser Now (+3 Packs & 250G)'}</a>
-              <a class="btn" href="${isKo ? '/wiki/cards/' : '/en/wiki/cards/'}">${isKo ? '🃏 382종 카드 도감 보기' : '🃏 Browse All 382 Cards'}</a>
+              <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '⚔️ 설치 없이 바로 액션 RPG 시작 (/game)' : '⚔️ Play Browser Action RPG Free Now'}</a>
+              <a class="btn" href="${isKo ? '/book' : '/en/book/'}">${isKo ? '📖 40화 공식 웹소설' : '📖 40-EP Official Web Novel'}</a>
             </div>
           </div>
 
@@ -1525,7 +1428,7 @@ ${FAVICON_HEAD_SNIPPET}
               <thead>
                 <tr>
                   <th>${isKo ? '항목' : 'Feature'}</th>
-                  <th>${isKo ? '일반 클라이언트 게임' : 'Typical Client TCG'}</th>
+                  <th>${isKo ? '기존 / 일반 게임' : 'Typical Comparison'}</th>
                   <th>SNSHero.com</th>
                 </tr>
               </thead>
@@ -1555,17 +1458,12 @@ ${FAVICON_HEAD_SNIPPET}
               .join('')}
           </div>
 
-          <h2>${isKo ? '9대 종족 공략 및 관련 아카이브' : '9 Faction Guides & Official Portals'}</h2>
+          <h2>${isKo ? '공식 허브 & 액션 RPG 가이드' : 'Official Hubs & Action RPG Guides'}</h2>
           <div class="faction-nav">
-            ${FACTIONS.map((f) => `<a class="btn" href="${isKo ? `/wiki/${f.slug}/` : `/en/wiki/${f.slug}/`}">${escHtml(isKo ? f.nameKo : f.nameEn)}</a>`).join('')}
-          </div>
-          <div class="panel" style="font-size:13px;color:#cbd5e1;">
-            <strong>${isKo ? '공식 배포 포털 & 백링크:' : 'Official Web Portals & Community Pages:'}</strong>
-            <div class="nav-links" style="margin-top:10px;">
-              <a class="btn" href="https://snshero.itch.io/heroes-of-elwin" target="_blank" rel="noopener noreferrer">itch.io (Web Build)</a>
-              <a class="btn" href="https://www.indiedb.com/games/snshero-heroes-of-elwin-village/" target="_blank" rel="noopener noreferrer">IndieDB Official Page</a>
-              <a class="btn" href="https://github.com/Dayyoung/snshero" target="_blank" rel="noopener noreferrer">GitHub Showcase</a>
-            </div>
+            <a class="btn" href="${isKo ? '/free-browser-action-rpg/' : '/en/free-browser-action-rpg/'}">${isKo ? '무설치 웹 액션 RPG' : 'Free Browser Action RPG'}</a>
+            <a class="btn" href="${isKo ? '/no-download-pixel-rpg/' : '/en/no-download-pixel-rpg/'}">${isKo ? '오픈월드 · 타워 RPG' : 'Open-World & Tower RPG'}</a>
+            <a class="btn" href="${isKo ? '/wiki/guide/' : '/en/wiki/guide/'}">${isKo ? '액션 RPG 완벽 공략' : 'Complete Strategy Guide'}</a>
+            <a class="btn" href="${isKo ? '/webtoon' : '/en/webtoon/'}">${isKo ? '풀컬러 보이스 웹툰' : 'Full-Color Webtoon'}</a>
           </div>
 
           <h2>${isKo ? '자주 묻는 질문 (FAQ)' : 'Frequently Asked Questions (FAQ)'}</h2>
@@ -1578,8 +1476,8 @@ ${FAVICON_HEAD_SNIPPET}
             )
             .join('')}
           <div class="panel" style="text-align:center;">
-            <p style="margin-top:0;">${isKo ? '지금 브라우저에서 바로 무료 3팩 + 250골드를 받고 첫 대전을 시작하세요.' : 'Ready to build your first 30-card deck? Jump straight in with 3 Free Packs & 250 Gold.'}</p>
-            <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '🎮 지금 바로 SNSHero 무료 시작하기' : '🎮 Launch SNSHero Free in Browser'}</a>
+            <p style="margin-top:0;">${isKo ? '지금 브라우저에서 설치·로그인 없이 카단과 4인 파티의 모험을 시작하세요.' : 'Jump straight into Kadan’s 40-episode open world and Tower battles right in your browser.'}</p>
+            <a class="btn btn-cta" href="${gameCtaHref}">${isKo ? '⚔️ 지금 바로 SNSHero 액션 RPG 시작하기' : '⚔️ Launch SNSHero Action RPG Free'}</a>
           </div>`,
         }),
       );
