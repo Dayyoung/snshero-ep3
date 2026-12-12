@@ -615,8 +615,8 @@ export class QuestArenaEngine {
         '#4ade80',
         '#e879f9',
       ];
-      for (let i = 0; i < 10; i++) {
-        const ang = (i * Math.PI * 2) / 10;
+      for (let i = 0; i < 5; i++) {
+        const ang = (i * Math.PI * 2) / 5;
         const radius = 135 + (i % 3) * 48;
         siegeList.push({
           id: `siege_kadan_${i + 1}`,
@@ -2526,6 +2526,29 @@ export class QuestArenaEngine {
       return;
     }
 
+    if (this.config.mode === 'siege') {
+      if (mob.isElite || Math.random() < 0.25) {
+        this.drops.push({
+          x: mob.x,
+          y: mob.y,
+          kind: 'xp',
+          value: Math.max(2, Math.round((14 + this.config.episode * 2) * 0.22 * (mob.isElite ? 2.5 : 1))),
+        });
+      }
+      if (mob.isElite || Math.random() < 0.55) {
+        this.drops.push({
+          x: mob.x + 14,
+          y: mob.y,
+          kind: 'gold',
+          value: Math.round(10 * this.config.goldMult * (mob.isElite ? 3.0 : 1)),
+        });
+      }
+      if (Math.random() < (mob.isElite ? 0.12 : 0.015)) {
+        this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.08) });
+      }
+      return;
+    }
+
     this.drops.push({ x: mob.x, y: mob.y, kind: 'xp', value: Math.round((14 + this.config.episode * 2) * (mob.isElite ? 3.2 : 1)) });
     if (mob.isElite || Math.random() < 0.55) {
       this.drops.push({
@@ -2699,18 +2722,18 @@ export class QuestArenaEngine {
         const ang = Math.atan2(nearest.y - comp.y, nearest.x - comp.x);
 
         if (comp.independent) {
-          // Independent Kadan AI / Live Peer Siege Sword Slash + Starlight Blade Wave
-          comp.cdTimer = 1.05 + (comp.followAngle % 0.35);
+          // Independent Kadan AI / Live Peer Siege Sword Slash + Starlight Blade Wave (nerfed so AI won't solo-carry Siege)
+          comp.cdTimer = 1.85 + (comp.followAngle % 0.45);
           this.projectiles.push({
             x: comp.x,
             y: comp.y,
             vx: Math.cos(ang) * 430,
             vy: Math.sin(ang) * 430,
-            dmg: Math.max(8, Math.round(stats.attackPower * 0.65)),
+            dmg: Math.max(4, Math.round(stats.attackPower * 0.28)),
             radius: 13,
             color: comp.color || '#38bdf8',
             life: 0.9,
-            pierce: 3,
+            pierce: 1,
             shape: 'blade',
           });
           this.effects.push({
@@ -2922,12 +2945,24 @@ export class QuestArenaEngine {
     const dist = customDist ?? (340 + Math.random() * 140);
     const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'crimsonraider';
     const ep = this.config.episode;
+    const isSiege = this.config.mode === 'siege';
     const elapsedHpScale = 1 + this.elapsedSec / 55;
     const elapsedDmgScale = 1 + this.elapsedSec / 80;
-    const isElite = ep >= 3 && !this.bossSpawned && this.elapsedSec > 4 && Math.random() < (ep >= 10 ? 0.09 : 0.05);
-    const isRanged = (ep >= 3 || isElite) && Math.random() < (ep >= 10 ? 0.22 : 0.14);
-    const hp = Math.round(this.config.mobHpBase * elapsedHpScale * (isElite ? 4.2 : 1));
-    const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * (isElite ? 1.55 : 1));
+    const siegePhaseMult = isSiege
+      ? this.siegeWave === 3
+        ? 1.45
+        : this.siegeWave === 2
+          ? 1.22
+          : 1.0
+      : 1.0;
+    const isElite = isSiege
+      ? !this.bossSpawned && this.elapsedSec > 2 && Math.random() < (this.siegeWave >= 2 ? 0.24 : 0.16)
+      : ep >= 3 && !this.bossSpawned && this.elapsedSec > 4 && Math.random() < (ep >= 10 ? 0.09 : 0.05);
+    const isRanged = isSiege
+      ? Math.random() < (this.siegeWave >= 2 ? 0.36 : 0.28)
+      : (ep >= 3 || isElite) && Math.random() < (ep >= 10 ? 0.22 : 0.14);
+    const hp = Math.round(this.config.mobHpBase * elapsedHpScale * siegePhaseMult * (isElite ? 4.2 : 1));
+    const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * siegePhaseMult * (isElite ? 1.55 : 1));
     this.mobs.push({
       id: `am_${this.idCounter++}`,
       spriteId,
@@ -3986,22 +4021,29 @@ export class QuestArenaEngine {
     this.siegeCannonTimer -= dt;
     if (this.siegeCannonTimer <= 0 && this.siegeCannonballs.length < 5) {
       this.siegeCannonTimer = 1.45 + Math.random() * 0.95;
-      // Bias cannonballs toward dense enemy clusters or courtyard positions
+      // Bias 45% of incoming cannonballs near player position as a real hazard; rest hit courtyard clusters
+      const targetPlayer = Math.random() < 0.45;
       const sampleMob =
-        this.mobs.length > 0 ? this.mobs[Math.floor(Math.random() * this.mobs.length)] : null;
-      const tx = sampleMob
-        ? sampleMob.x + (Math.random() - 0.5) * 60
-        : this.playerX + (Math.random() - 0.5) * 380;
-      const ty = sampleMob
-        ? sampleMob.y + (Math.random() - 0.5) * 60
-        : this.playerY + (Math.random() - 0.5) * 260;
+        !targetPlayer && this.mobs.length > 0
+          ? this.mobs[Math.floor(Math.random() * this.mobs.length)]
+          : null;
+      const tx = targetPlayer
+        ? this.playerX + (Math.random() - 0.5) * 140
+        : sampleMob
+          ? sampleMob.x + (Math.random() - 0.5) * 60
+          : this.playerX + (Math.random() - 0.5) * 380;
+      const ty = targetPlayer
+        ? this.playerY + (Math.random() - 0.5) * 140
+        : sampleMob
+          ? sampleMob.y + (Math.random() - 0.5) * 60
+          : this.playerY + (Math.random() - 0.5) * 260;
       this.siegeCannonballs.push({
         startX: tx - 140 + (Math.random() - 0.5) * 120,
         startY: ty - 340,
         targetX: tx,
         targetY: ty,
         progress: 0,
-        duration: 0.95,
+        duration: 1.1,
         radius: 68,
       });
     }
@@ -4010,7 +4052,7 @@ export class QuestArenaEngine {
       const cb = this.siegeCannonballs[i];
       cb.progress += dt / cb.duration;
       if (cb.progress >= 1) {
-        // Cannonball detonation: fiery blast ring, smoke/fire particles, camera shake & splash damage on enemy sappers!
+        // Cannonball detonation: fiery blast ring, damage player if caught inside blast, minor collateral on non-boss mobs
         this.effects.push({
           x: cb.targetX,
           y: cb.targetY,
@@ -4032,12 +4074,19 @@ export class QuestArenaEngine {
         this.spawnParticles(cb.targetX, cb.targetY, '#f97316', 10);
         this.spawnParticles(cb.targetX, cb.targetY, '#fef08a', 6);
         this.triggerShake(4.2, 0.18);
+        if (
+          this.status === 'running' &&
+          this.invincibleTimer <= 0 &&
+          Math.hypot(this.playerX - cb.targetX, this.playerY - cb.targetY) <= cb.radius * 0.85
+        ) {
+          this.applyDamageToPlayer(Math.round(this.config.mobDmgBase * 1.45), stats.armor);
+        }
         const splashTargets = this.queryMobsInRadius(cb.targetX, cb.targetY, cb.radius, this.queryBuf);
-        const blastDmg = Math.max(18, Math.round(stats.attackPower * 0.9));
+        const blastDmg = Math.max(6, Math.round(stats.attackPower * 0.2));
         for (let j = 0; j < splashTargets.length; j++) {
           const foe = splashTargets[j];
           if (foe.hp > 0 && !foe.isBoss) {
-            this.damageMob(foe, blastDmg, false, now);
+            this.damageMob(foe, blastDmg, stats, now);
           }
         }
         this.siegeCannonballs.splice(i, 1);
