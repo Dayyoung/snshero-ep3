@@ -192,6 +192,17 @@ export const QuestApp: React.FC = () => {
       lang === 'ko'
         ? 'SNSHero 퀘스트 — 카단의 여정 40화 스토리 액션 RPG'
         : 'SNSHero Quest — 40-Episode Story Action RPG';
+    try {
+      window.localStorage.setItem('hero_language', lang);
+      window.localStorage.setItem('snshero_lang', lang);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('lang')) {
+        url.searchParams.set('lang', lang);
+        window.history.replaceState(null, '', url.toString());
+      }
+    } catch {
+      // ignore storage / history errors
+    }
   }, [lang]);
 
   useEffect(() => {
@@ -780,7 +791,7 @@ export const QuestApp: React.FC = () => {
     const engine = engineRef.current;
     if (!engine) return;
     engine.setZoom(nextZoom);
-    writeQuestSettings({ lang, muted, sfxMuted, bgmMuted, autoPlay, zoom: engine.getZoom() });
+    writeQuestSettings({ lang, muted, sfxMuted, bgmMuted, autoPlay: false, zoom: engine.getZoom() });
   };
 
   const handleStart = (e: React.FormEvent) => {
@@ -940,7 +951,7 @@ export const QuestApp: React.FC = () => {
       {hud && hud.started && !activeArenaReq && (
         <>
           <header
-            className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3"
+            className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
             data-testid="quest-hud"
           >
             <div className="flex flex-wrap items-start justify-between gap-1.5 sm:flex-nowrap">
@@ -1124,7 +1135,7 @@ export const QuestApp: React.FC = () => {
                 id="quest-game-menu"
                 aria-label={lang === 'ko' ? '게임 메뉴' : 'Game menu'}
                 data-testid="quest-hamburger-drawer"
-                className="bq-parchment-sheet pointer-events-auto ml-auto mt-1 flex max-h-[calc(100dvh-200px)] w-64 max-w-full touch-pan-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2 font-mono text-[#231f1a] [&>button]:shrink-0"
+                className="bq-parchment-sheet pointer-events-auto relative z-[110] ml-auto mt-1 flex max-h-[calc(100dvh-200px)] w-64 max-w-full touch-pan-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2 font-mono text-[#231f1a] [&>button]:shrink-0"
               >
                 <button
                   type="button"
@@ -1580,8 +1591,16 @@ export const QuestApp: React.FC = () => {
               aria-pressed={autoPlay}
               aria-label={autoPlay ? strings.autoOn : strings.autoOff}
               onClick={toggleAutoPlay}
-              className={`${autoPlay ? overlaySelected : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
+              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-[100] flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
             >
+              {autoPlay && (
+                <span
+                  data-testid="quest-auto-spin-ring"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-1 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin"
+                  style={{ animationDuration: '2.2s' }}
+                />
+              )}
               <Bot className="h-4 w-4" aria-hidden="true" />
               <span className="text-[10px] leading-none">{autoPlay ? 'AUTO ✓' : 'AUTO'}</span>
             </button>

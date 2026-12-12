@@ -434,7 +434,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           onClick={handleOpenSlotLever}
           title={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
           aria-label={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
-          className={`${overlayControl} fixed right-2 top-1/2 z-30 flex min-h-14 -translate-y-1/2 flex-col items-center justify-center gap-0.5 border-[#95877a] bg-[#241c17] px-1.5 py-1.5 text-[#faf7f0] enabled:hover:bg-[#42352c] disabled:bg-[#40362e] disabled:opacity-100 sm:right-3`}
+          className={`${overlayControl} fixed right-2 top-1/2 z-[100] flex min-h-14 -translate-y-1/2 flex-col items-center justify-center gap-0.5 border-[#95877a] bg-[#241c17] px-1.5 py-1.5 text-[#faf7f0] enabled:hover:bg-[#42352c] disabled:bg-[#40362e] disabled:opacity-100 sm:right-3`}
         >
           <span className="absolute right-1 top-0.5 hidden text-[9px] font-bold sm:inline" aria-hidden="true">5</span>
           <svg viewBox="0 0 28 32" className="h-5 w-5" aria-hidden="true">
@@ -454,6 +454,27 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           </span>
         </button>
       )}
+
+      {/* Keep the arena AUTO control directly under overlay root so it stays above all modals/cut-ins */}
+      <button
+        type="button"
+        data-testid="arena-auto-btn"
+        aria-pressed={autoPlay}
+        aria-label={isKo ? '자동 플레이 토글' : 'Toggle Auto-Play'}
+        onClick={onToggleAutoPlay}
+        className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-[100] flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
+      >
+        {autoPlay && (
+          <span
+            data-testid="arena-auto-spin-ring"
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-1 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin"
+            style={{ animationDuration: '2.2s' }}
+          />
+        )}
+        <Bot className="h-4 w-4" aria-hidden="true" />
+        <span className="text-[10px] leading-none">{autoPlay ? 'AUTO ✓' : 'AUTO'}</span>
+      </button>
 
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 sm:p-4">
@@ -570,19 +591,6 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Keep the arena AUTO control at the edge of the playfield. */}
-        <button
-          type="button"
-          data-testid="arena-auto-btn"
-          aria-pressed={autoPlay}
-          aria-label={isKo ? '자동 플레이 토글' : 'Toggle Auto-Play'}
-          onClick={onToggleAutoPlay}
-          className={`${autoPlay ? overlaySelected : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
-        >
-          <Bot className="h-4 w-4" aria-hidden="true" />
-          <span className="text-[10px] leading-none">{autoPlay ? 'AUTO ✓' : 'AUTO'}</span>
-        </button>
 
         {/* Boss HP Bar */}
         {arenaHud?.bossActive && (

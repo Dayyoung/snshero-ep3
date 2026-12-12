@@ -4926,3 +4926,16 @@
   - `src/promo/PromoApp.tsx`(`PROMO_ASSET_VER = '20261212d'`), `public/sw.js`(`snshero-media-v27-20261212-ep4-kadan`) 갱신.
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 9개 매트릭스(`/?lang=ko`, `/?lang=en`, `/en/`, `/game?lang=ko`, `/card?lang=ko`): 전 구간 `HTTP 200`, `scrollX: false`, 지연 로딩 포함 38개 이미지 `brokenCount: 0`, 자사 콘솔/페이지 에러 0건, 기존 `/hs-assets/brand/logo-{ko,en}.webp` 원복 및 카단(EP 4) 스크린샷 육안 확인 완료.
+
+## 2026-12-12 16:15 (KST) — 자동·필살기·메뉴 최우선 z-index 계층화, 오토 원형 회전 연출 및 설정 영구 유지
+- **최우선 z-index 스태킹 계층 정비 (`z-[100]` / `z-[110]`)**:
+  - `src/quest/QuestApp.tsx`: 메뉴 오픈 시 상단 HUD `<header>` 래퍼를 `z-[110]`으로 상향하고 `#quest-game-menu`에 `relative z-[110]` 적용, 필드 자동 버튼(`data-testid="quest-auto-toggle"`)을 `z-[100]`으로 상향.
+  - `src/quest/components/QuestArenaOverlay.tsx`: 타워/공성전 필살기 버튼(`data-testid="tower-slot-lever-btn"`)을 `z-[100]`으로 상향하고, 기존 `z-20` 상단 헤더 내부 스태킹 컨텍스트에 갇혀 있던 아레나 자동 버튼(`data-testid="arena-auto-btn"`)을 오버레이 루트 직속으로 이동해 `z-[100]` 적용.
+- **오토 버튼 활성화 시 원형 회전 연출 + 새로고침 시 OFF 보장**:
+  - `autoPlay === true`일 때 필드(`quest-auto-toggle`)와 아레나(`arena-auto-btn`) 버튼 모두 `!rounded-full shadow-lg` 원형으로 전환되며 외곽 회전 링(`quest-auto-spin-ring`, `arena-auto-spin-ring`, `animate-spin`, `2.2s`)이 회전하도록 구현.
+  - `handleZoomChange` 포함 모든 `writeQuestSettings` 호출에서 `autoPlay: false`를 기록해 새로고침 시 항상 OFF 상태로 시작하도록 보장.
+- **사운드·배경음·언어·줌 설정 새로고침 영구 유지**:
+  - `src/quest/QuestApp.tsx`의 `lang` 변경 `useEffect`에서 `localStorage['hero_language']`, `localStorage['snshero_lang']`과 URL `?lang=` 쿼리(`window.history.replaceState`)를 함께 동기화해 `/game?lang=ko|en`에서 언어 변경 후 새로고침해도 마지막 선택 언어가 유지되도록 개선 (`sfxMuted`, `bgmMuted`, `zoom`은 `quest_story_settings_v2`로 유지).
+- **검증**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) `/game?lang=ko` 실측: `quest-auto-toggle`/`arena-auto-btn`/`tower-slot-lever-btn` `zIndex === '100'`, `#quest-game-menu` 및 상단 HUD `zIndex === '110'`, 활성화 시 원형 전환·`spin` 애니메이션 동작, 새로고침 후 `autoPlay === false` 초기화 및 `sfxMuted`/`bgmMuted`/`lang`/`zoom` 유지, `scrollX: false` 및 `pageerror` 0건 확인.
