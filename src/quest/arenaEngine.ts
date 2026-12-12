@@ -4358,17 +4358,6 @@ export class QuestArenaEngine {
       ctx.fill();
     }
 
-    if (hitFlash) {
-      if (this.perfTier !== 'low') {
-        ctx.globalCompositeOperation = 'lighter';
-      }
-      ctx.globalAlpha = 0.42;
-      ctx.fillStyle = '#fef3c7';
-      ctx.beginPath();
-      ctx.ellipse(0, -size * 0.12, size * 0.3, size * 0.38, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
     ctx.restore();
   }
 }

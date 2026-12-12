@@ -4958,3 +4958,18 @@
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`, KO)·모바일(`390×844`, EN) 타워 슬롯 실측: `rgb(250, 247, 240)`/`rgb(245, 238, 227)`/`rgb(161, 47, 53)` 팔레트, `resumeH: 44`, `closeH: 44`, `scrollX: false`, `pageerror` 0건 및 스크린샷 육안 검수 통과.
   - `/git-push` 스킬 절차에 따라 `git push origin main` 완료.
+
+## 2026-12-12 17:15 (KST) — 자동전투 월드이벤트 복귀, 타워모드 쉴드 제거, 에피소드 종료 전체지도 복귀 및 필살기 룰렛 캐릭터 외형 통일
+- **자동전투 월드이벤트 종료 후 현재 에피소드 맵 자동 복귀 (`src/quest/engine.ts`)**:
+  - `pendingAutoReturnToEpisodeAfterWorldEvent` 플래그를 도입해 `jumpToWorldRaid()`, `jumpToSiegeCastle()`, `requestEnterSiegeCastle()` 진입 시 자동전투 복귀 대상을 기록하고, 수동 이동(`enterElwinHub`, `selectAndPlayStage`, `advanceToStageSeamless`) 시 초기화.
+  - `returnToCurrentEpisodeAfterWorldEvent()`를 구현해 월드 레이드 Ground Loot 수거 완료 시(`updateAutoPlay`) 및 공성전 승리/패배 정산 후(`completeSiegeVictory`, `recordSiegeDefeat`) `autoPlay`를 유지한 채 현재 에피소드 맵(`loadStage(ep, false, true)`)으로 즉시 복귀하고 한·영 토스트 안내.
+- **타워모드 적·보스 쉴드(둥근 거품) 그래픽 제거 (`src/quest/arenaEngine.ts`)**:
+  - `drawArenaSprite()` 피격(`hitFlash`) 분기의 반투명 타원 쉴드 오버레이(`ctx.ellipse`, `#fef3c7`)를 제거해 캐릭터·보스 도트가 둥근 막에 가리지 않고 선명히 보이도록 수정(`scale(1.06)` 타격 반동 및 데미지/HP바는 유지).
+- **에피소드 종료 팝업 → 전체 지도 열기·닫기 시 다음 에피소드 진행 연결 (`src/quest/QuestApp.tsx`)**:
+  - `StageClearModal`에서 전체 지도(`quest-clear-chapters-btn`)를 열 때 `pendingNextStageAfterCampaignRef`에 `nextStage`를 저장하고, 다른 스테이지/지역을 직접 선택하지 않고 `CampaignMapModal`을 닫으면(`handleCloseCampaignModal` 또는 Space) `advanceToStageSeamless(nextStage)`로 다음 에피소드를 즉시 안내·전환하도록 수정.
+  - Space 키 핸들러의 `StageClearModal` 분기 오탈자(`nextEpisode` → `nextStage`)도 함께 수정.
+- **필살기 룰렛(타워 슬롯) 카단·실리아·이그니스 인게임 외형 통일 (`public/quest-assets/minigames/slot/sym_{kadan,celia,ignis}.webp`, `src/quest/components/TowerSlotMachineModal.tsx`, `public/sw.js`)**:
+  - `public/quest-assets/snshero/hd-sprites/{kadan,celia,ignis}_8x3.webp`의 기본 스탠딩 포즈(Row 2, Col 0)를 투명 RGBA `256×256` WebP로 추출·교체하고 `?v=2` 및 `MEDIA_CACHE_NAME`(`snshero-media-v29-20261212-slot-heroes`) 갱신.
+- **검증**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`, `/game?lang=ko`)·모바일(`390×844`, `/game?lang=en`) 실측: 에피소드 클리어 → 전체지도 → 닫기/Space 시 다음 에피소드 즉시 전환(직접 EP 1 선택 시 덮어쓰기 없음), 타워 슬롯 `sym_{kadan,celia,ignis}.webp?v=2` `256×256` 정상 로드 및 육안 검수, `scrollX: false` 및 콘솔/페이지 에러 0건 확인.

@@ -35,7 +35,7 @@ interface SymVisual {
 
 const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
   silia: {
-    img: '/quest-assets/minigames/slot/sym_celia.webp',
+    img: '/quest-assets/minigames/slot/sym_celia.webp?v=2',
     labelKo: '실리아',
     labelEn: 'SILIA',
     border: 'border-[#365f4d]',
@@ -43,7 +43,7 @@ const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
     glow: 'rgba(54,95,77,0.18)',
   },
   kadan: {
-    img: '/quest-assets/minigames/slot/sym_kadan.webp',
+    img: '/quest-assets/minigames/slot/sym_kadan.webp?v=2',
     labelKo: '카단',
     labelEn: 'KADAN',
     border: 'border-[#255d87]',
@@ -51,7 +51,7 @@ const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
     glow: 'rgba(30,77,115,0.18)',
   },
   ignis: {
-    img: '/quest-assets/minigames/slot/sym_ignis.webp',
+    img: '/quest-assets/minigames/slot/sym_ignis.webp?v=2',
     labelKo: '이그니스',
     labelEn: 'IGNIS',
     border: 'border-[#a12f35]',

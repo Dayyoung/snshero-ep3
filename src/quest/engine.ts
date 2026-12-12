@@ -364,6 +364,7 @@ export class BrowserQuestEngine {
   private fieldMythicStealthUntil = 0;
   private fieldMythicStealthCdUntil = 0;
   private raidAutoHuntLocked = false;
+  private pendingAutoReturnToEpisodeAfterWorldEvent = false;
 
   private rafId: number | null = null;
   private arenaSuspended = false;
@@ -1654,6 +1655,7 @@ export class BrowserQuestEngine {
     }
     this.audio.unlock();
     this.started = true;
+    this.pendingAutoReturnToEpisodeAfterWorldEvent = false;
     this.consecutiveAutoDeaths = 0;
     this.consecutiveAutoDeathStage = -1;
     this.loadStage(safeEp, true, true);
@@ -1662,6 +1664,7 @@ export class BrowserQuestEngine {
   public advanceToStageSeamless(episode: number): void {
     this.audio.unlock();
     this.started = true;
+    this.pendingAutoReturnToEpisodeAfterWorldEvent = false;
     this.consecutiveAutoDeaths = 0;
     this.consecutiveAutoDeathStage = -1;
     this.loadStage(episode, true, false);
@@ -4300,6 +4303,7 @@ export class BrowserQuestEngine {
   public enterElwinHub(): void {
     this.started = true;
     this.raidAutoHuntLocked = false;
+    this.pendingAutoReturnToEpisodeAfterWorldEvent = false;
     // Save last battlefield coordinates if currently outside the base village
     if (!this.isPlayerInBaseVillage()) {
       const nearActiveRaid = Boolean(
@@ -4356,6 +4360,8 @@ export class BrowserQuestEngine {
     const castle = this.assets.world.siegeCastle;
     if (!castle) return;
     this.started = true;
+    this.pendingAutoReturnToEpisodeAfterWorldEvent =
+      this.autoPlay || this.pendingAutoReturnToEpisodeAfterWorldEvent;
     this.worldMode = 'field';
     this.width = this.worldWidth;
     this.height = this.worldHeight;
@@ -4504,6 +4510,8 @@ export class BrowserQuestEngine {
 
   public requestEnterSiegeCastle(): boolean {
     this.pendingSiegeLaunch = true;
+    this.pendingAutoReturnToEpisodeAfterWorldEvent =
+      this.autoPlay || this.pendingAutoReturnToEpisodeAfterWorldEvent;
     this.autoPlay = false;
     this.player.path = [];
     this.emitHud();
@@ -4518,6 +4526,23 @@ export class BrowserQuestEngine {
 
   public hasPendingSiegeLaunch(): boolean {
     return this.pendingSiegeLaunch;
+  }
+
+  private returnToCurrentEpisodeAfterWorldEvent(): boolean {
+    this.pendingAutoReturnToEpisodeAfterWorldEvent = false;
+    if (this.worldMode !== 'field' || this.player.isDead) return false;
+    const ep = this.currentStageDef.episode;
+    this.loadStage(ep, false, true);
+    this.audio.play('teleport');
+    this.centerCameraImmediate();
+    this.broadcastSelfState(true);
+    this.showToast(
+      this.lang === 'ko'
+        ? `⚔️ 월드 이벤트 완료! EP ${ep} 맵으로 복귀해 에피소드를 이어갑니다.`
+        : `⚔️ World Event finished! Returning to EP ${ep} map to continue.`,
+    );
+    this.emitHud();
+    return true;
   }
 
   public completeSiegeVictory(items: QuestEquipItem[], gold: number): void {
@@ -4538,6 +4563,14 @@ export class BrowserQuestEngine {
         ? `공성전 승리! 성이 파란 깃발(유저 소유)로 전환되었으며 20분 전투 버프와 전리품을 획득했습니다!`
         : `Siege Victory! Blue Flag raised (Player Owned) — 20m Combat Buff & loot granted!`,
     );
+    if (
+      this.pendingAutoReturnToEpisodeAfterWorldEvent ||
+      (this.autoPlay && this.currentRegionId !== this.currentStageDef.regionId)
+    ) {
+      this.autoPlay = true;
+      this.returnToCurrentEpisodeAfterWorldEvent();
+      return;
+    }
     this.emitHud();
   }
 
@@ -4548,6 +4581,14 @@ export class BrowserQuestEngine {
         ? '공성전 패배! 성채가 빨간 깃발(AI 소유)로 유지됩니다.'
         : 'Siege Defeat! Red Flag remains (AI Owned).',
     );
+    if (
+      this.pendingAutoReturnToEpisodeAfterWorldEvent ||
+      (this.autoPlay && this.currentRegionId !== this.currentStageDef.regionId)
+    ) {
+      this.autoPlay = true;
+      this.returnToCurrentEpisodeAfterWorldEvent();
+      return;
+    }
     this.emitHud();
   }
 
@@ -6950,6 +6991,15 @@ export class BrowserQuestEngine {
       return;
     }
 
+    // Return to current episode map once AUTO finishes a World Event (raid defeated/escaped & loot collected)
+    if (
+      this.pendingAutoReturnToEpisodeAfterWorldEvent &&
+      this.worldMode === 'field' &&
+      (!this.worldRaid || this.worldRaid.status !== 'active')
+    ) {
+      if (this.returnToCurrentEpisodeAfterWorldEvent()) return;
+    }
+
     // During post-raid invincibility window, stay on field instead of rushing into Tower Mode
     if (this.player.invincibleUntil > now) {
       return;
@@ -8131,6 +8181,7 @@ export class BrowserQuestEngine {
     this.player.path = [];
     this.player.targetId = raid.raidId;
     this.raidAutoHuntLocked = true;
+    this.pendingAutoReturnToEpisodeAfterWorldEvent = true;
     this.player.invincibleUntil = now + 2600;
     this.resetTrailAroundPlayer();
     this.updateCurrentRegion();

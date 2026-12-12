@@ -638,7 +638,16 @@ export const QuestApp: React.FC = () => {
           return;
         }
         if (st.activeModal !== null) {
-          setActiveModal(null);
+          if (st.activeModal === 'campaign') {
+            setActiveModal(null);
+            const pendingNextEp = pendingNextStageAfterCampaignRef.current;
+            pendingNextStageAfterCampaignRef.current = null;
+            if (pendingNextEp && pendingNextEp > 0) {
+              engineRef.current?.advanceToStageSeamless(pendingNextEp);
+            }
+          } else {
+            setActiveModal(null);
+          }
           return;
         }
         if (st.hud?.pendingFacilityModal) {
@@ -666,8 +675,8 @@ export const QuestApp: React.FC = () => {
           return;
         }
         if (st.hud?.stageClearBanner && !st.hud.stageClearBanner.isFinaleEnding) {
-          if (st.hud.stageClearBanner.nextEpisode) {
-            engineRef.current?.advanceToStageSeamless(st.hud.stageClearBanner.nextEpisode);
+          if (st.hud.stageClearBanner.nextStage) {
+            engineRef.current?.advanceToStageSeamless(st.hud.stageClearBanner.nextStage);
           } else {
             engineRef.current?.dismissStageClearBanner();
           }
@@ -808,27 +817,45 @@ export const QuestApp: React.FC = () => {
     engineRef.current?.resolveChoice(optId);
   }, []);
 
+  const pendingNextStageAfterCampaignRef = useRef<number | null>(null);
+
   const handleSelectStage = useCallback((ep: number) => {
+    pendingNextStageAfterCampaignRef.current = null;
     engineRef.current?.selectAndPlayStage(ep);
     setActiveModal(null);
   }, []);
 
   const handleFastTravelRegion = useCallback((regionId: number) => {
+    pendingNextStageAfterCampaignRef.current = null;
     engineRef.current?.fastTravelToRegion(regionId);
     setActiveModal(null);
   }, []);
 
   const handleNextStage = useCallback((nextEp: number) => {
+    pendingNextStageAfterCampaignRef.current = null;
     engineRef.current?.advanceToStageSeamless(nextEp);
   }, []);
 
   const handleReplayStage = useCallback((ep: number) => {
+    pendingNextStageAfterCampaignRef.current = null;
     engineRef.current?.selectAndPlayStage(ep);
   }, []);
 
   const handleOpenChaptersFromClear = useCallback(() => {
+    const banner = spaceUiStateRef.current.hud?.stageClearBanner;
+    const nextEp = banner && !banner.isFinaleEnding ? banner.nextStage : null;
+    pendingNextStageAfterCampaignRef.current = typeof nextEp === 'number' && nextEp > 0 ? nextEp : null;
     engineRef.current?.dismissStageClearBanner();
     setActiveModal('campaign');
+  }, []);
+
+  const handleCloseCampaignModal = useCallback(() => {
+    setActiveModal(null);
+    const pendingNextEp = pendingNextStageAfterCampaignRef.current;
+    pendingNextStageAfterCampaignRef.current = null;
+    if (pendingNextEp && pendingNextEp > 0) {
+      engineRef.current?.advanceToStageSeamless(pendingNextEp);
+    }
   }, []);
 
   const handleMoveToPeer = useCallback((peerId: string) => {
@@ -1860,6 +1887,7 @@ export const QuestApp: React.FC = () => {
           onSelectStage={handleSelectStage}
           onFastTravelRegion={handleFastTravelRegion}
           onEnterSiegeCastle={() => {
+            pendingNextStageAfterCampaignRef.current = null;
             engineRef.current?.jumpToSiegeCastle();
             setActiveArenaReq({
               mode: 'siege',
@@ -1867,9 +1895,10 @@ export const QuestApp: React.FC = () => {
             });
           }}
           onEnterBaseVillage={() => {
+            pendingNextStageAfterCampaignRef.current = null;
             engineRef.current?.enterElwinHub();
           }}
-          onClose={() => setActiveModal(null)}
+          onClose={handleCloseCampaignModal}
         />
       )}
 
