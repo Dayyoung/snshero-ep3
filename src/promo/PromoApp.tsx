@@ -38,7 +38,9 @@ const LINKS = {
 } as const;
 
 const SHOT_BASE = '/promo-assets/screenshots';
+const DECOR_BASE = '/promo-assets/decor';
 const shot = (key: string, lang: PromoLang) => `${SHOT_BASE}/${key}_${lang}.webp`;
+const decor = (key: string) => `${DECOR_BASE}/${key}.webp`;
 
 function resolveInitialLang(): PromoLang {
   if (typeof window === 'undefined') return 'en';
@@ -190,8 +192,16 @@ const ShotFrame: React.FC<{
   className?: string;
 }> = ({ src, alt, eager, testId, className = '' }) => (
   <div
-    className={`promo-shot-frame rounded-sm border-2 border-[#231e19] bg-[#ddd7c2] p-1.5 shadow-[4px_4px_0_#231e19] ${className}`}
+    className={`promo-shot-frame relative rounded-sm border-2 border-[#231e19] bg-[#ddd7c2] p-1.5 shadow-[4px_4px_0_#231e19] ${className}`}
   >
+    <img
+      src={decor('snow_cap_bar')}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      className="pointer-events-none absolute -top-2.5 left-1 right-1 z-10 h-4 w-[calc(100%-0.5rem)] select-none object-fill opacity-90 sm:-top-3 sm:h-5"
+    />
     <div className="relative aspect-video w-full overflow-hidden rounded-[2px] border border-[#231e19]/60 bg-[#231e19]">
       <img
         src={src}
@@ -348,6 +358,21 @@ const TowerHeroSlider: React.FC<{ lang: PromoLang }> = ({ lang }) => {
         if (Math.abs(end - start) > 40) go(idx + (end < start ? 1 : -1));
       }}
     >
+      {/* Zelda-style fallen snowdrift cap & hanging ivy vine along the top frame edge */}
+      <img
+        src={decor('snow_cap_bar')}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        className="pointer-events-none absolute -top-3.5 left-1 right-1 z-20 h-6 w-[calc(100%-0.5rem)] select-none object-fill drop-shadow-sm sm:-top-4 sm:h-7"
+      />
+      <img
+        src={decor('vine_corner_tl')}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        className="pointer-events-none absolute -top-2.5 -right-2.5 z-20 h-16 w-16 -scale-x-100 select-none object-contain opacity-95 sm:-top-3 sm:-right-3 sm:h-24 sm:w-24"
+      />
       <div className="relative aspect-video w-full overflow-hidden rounded-[2px] border border-[#231e19]/60 bg-[#231e19]">
         {TOWER_SLIDES.map((sl, i) => (
           <img
@@ -506,11 +531,26 @@ export const PromoApp: React.FC = () => {
         <section className="relative overflow-hidden border-b-2 border-[#231e19]/10" aria-labelledby="promo-hero-title">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.35]"
+            className="pointer-events-none absolute inset-0 opacity-[0.42]"
             style={{
               backgroundImage:
-                'radial-gradient(circle at 85% 10%, rgba(200,161,88,0.28), transparent 45%), radial-gradient(circle at 5% 90%, rgba(159,29,32,0.10), transparent 40%)',
+                'radial-gradient(circle at 85% 10%, rgba(186,230,253,0.42), transparent 46%), radial-gradient(circle at 12% 85%, rgba(200,161,88,0.20), transparent 44%), radial-gradient(circle at 50% 0%, rgba(255,255,255,0.65), transparent 40%)',
             }}
+          />
+          {/* Zelda-RPG corner ivy vines & winter snow atmosphere */}
+          <img
+            src={decor('vine_corner_tl')}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            className="pointer-events-none absolute top-0 left-0 z-10 h-28 w-28 select-none object-contain opacity-75 sm:h-44 sm:w-44 lg:h-52 lg:w-52 lg:opacity-85"
+          />
+          <img
+            src={decor('vine_corner_tl')}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            className="pointer-events-none absolute top-0 right-0 z-10 h-24 w-24 -scale-x-100 select-none object-contain opacity-65 sm:h-40 sm:w-40 lg:h-48 lg:w-48 lg:opacity-80"
           />
           <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20">
             <div className="flex min-w-0 flex-col gap-5">
@@ -570,7 +610,15 @@ export const PromoApp: React.FC = () => {
         </section>
 
         {/* ========================= CORE GAMEPLAY ========================= */}
-        <section id="features" className="scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20" aria-labelledby="sec-core">
+        <section id="features" className="relative scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20" aria-labelledby="sec-core">
+          <img
+            src={decor('vine_snow_garland')}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="pointer-events-none absolute -top-3.5 left-1/2 z-10 h-7 w-[92%] max-w-4xl -translate-x-1/2 select-none object-contain opacity-90 sm:-top-5 sm:h-10"
+          />
           <div className="mx-auto max-w-6xl">
             <SectionHeader
               id="sec-core"
@@ -593,9 +641,17 @@ export const PromoApp: React.FC = () => {
         {/* ======================= OPEN-WORLD ACTIVITIES ======================= */}
         <section
           id="activities"
-          className="scroll-mt-20 border-y-2 border-[#231e19] bg-[#f1ecdf] px-4 py-14 sm:px-6 sm:py-20"
+          className="relative scroll-mt-20 border-y-2 border-[#231e19] bg-[#f1ecdf] px-4 py-14 sm:px-6 sm:py-20"
           aria-labelledby="sec-activities"
         >
+          <img
+            src={decor('snow_cap_bar')}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="pointer-events-none absolute -top-3.5 left-1/2 z-10 h-7 w-[96%] max-w-5xl -translate-x-1/2 select-none object-fill opacity-95 sm:-top-4 sm:h-8"
+          />
           <div className="mx-auto max-w-6xl">
             <SectionHeader
               id="sec-activities"
@@ -637,9 +693,17 @@ export const PromoApp: React.FC = () => {
         {/* ========================= MEDIA UNIVERSE ========================= */}
         <section
           id="media"
-          className="scroll-mt-20 border-t-2 border-[#231e19] bg-[#231e19] px-4 py-14 text-[#f6efe0] sm:px-6 sm:py-20"
+          className="relative scroll-mt-20 border-t-2 border-[#231e19] bg-[#231e19] px-4 py-14 text-[#f6efe0] sm:px-6 sm:py-20"
           aria-labelledby="sec-media"
         >
+          <img
+            src={decor('vine_snow_garland')}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="pointer-events-none absolute -top-4 left-1/2 z-10 h-8 w-[94%] max-w-5xl -translate-x-1/2 select-none object-contain opacity-95 sm:-top-5 sm:h-10"
+          />
           <div className="mx-auto max-w-6xl">
             <div className="mb-8 flex flex-col gap-3 sm:mb-10">
               <span className="inline-flex w-fit items-center gap-2 rounded-sm border-2 border-[#ddd7c2] bg-[#ddd7c2] px-2.5 py-1 font-mono text-[11px] font-black uppercase tracking-[0.14em] text-[#231e19]">

@@ -4882,3 +4882,14 @@
 - **검증 및 커밋**:
   - `npm run build` 통과 (`1,961 modules`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 9개 경로(18개 매트릭스) 실측: 전 구간 `HTTP 200`, `scrollX: false`, 깨진 이미지(`naturalWidth === 0`) 0건, 자사 이미지/앱 `pageerror` 0건 및 시각 검수 통과(외부 `googlesyndication.com`/`nostr.chaima.info` 서드파티 로그 제외).
+
+## 2026-12-12 11:10 (KST) — 눈 쌓인 젤다 엠블럼 로고 리뉴얼 및 프로모션 젤다 RPG 덩굴·눈 데코 적용
+- **쌓인 눈(Snow Cap) 한/영 로고 & 파비콘 재제작**:
+  - Google Flow(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3`, `2K`)로 금·아이보리 입체 타이틀, 사파이어 방패, 브로드소드 위에 **두툼한 흰 눈(snowdrifts)과 고드름**이 쌓인 `눈히어로`(`public/brand/logo-ko.webp`, `1200×1236`) 및 `SNSHERO`(`public/brand/logo-en.webp`, `1200×1058`) 엠블럼 재생성 및 크로마키 투과 처리.
+  - 연동 파비콘(`public/favicon-48x48.png`, `public/favicon-96x96.png`, `public/favicon-192x192.png`, `public/favicon.ico`, `public/quest-assets/img/common/favicon.png`) 일괄 갱신 (`/card`·`/game.html`·`/stone.html` 및 `public/hs-assets/brand/logo-*.webp` 무변경 보존).
+- **프로모션 랜딩 젤다 RPG 덩굴·쌓인 눈 데코 에셋 및 오버레이 적용**:
+  - 젤다 RPG 스타일 장식 에셋 3종 생성 및 내부 포켓 크로마키 정밀 제거·디스필(`public/promo-assets/decor/vine_corner_tl.webp`, `snow_cap_bar.webp`, `vine_snow_garland.webp`).
+  - `src/promo/PromoApp.tsx`의 히어로 코너 덩굴·겨울 하늘 틴트, 타워 히어로 슬라이더 및 기능 카드 `ShotFrame` 상단 눈 캡, 섹션 경계선 덩굴·눈 갈란드 오버레이 추가(`aria-hidden="true" pointer-events-none select-none`, 본문·버튼·카피 구조 유지 및 가로 스크롤 방지).
+- **검증**:
+  - `npm run build` 통과 (`1,961 modules`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 실측(`/?lang=ko`, `/?lang=en`, `/en/`, `/game?lang=ko`, `/card?lang=ko`): 전 구간 `HTTP 200`, `scrollX: false`, 지연 로딩 포함 전체 이미지(`38/38` 등) `brokenCount: 0`, 자사 `console`·`pageerror` 0건 및 시각 검수 통과.
