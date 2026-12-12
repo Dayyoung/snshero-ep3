@@ -5227,3 +5227,23 @@
 - **검증**:
   - `npm run build` 통과 (`1,961 modules`, `16.64s`, 에러 0건).
   - Playwright 데스크톱(`1280×800`, `/game?lang=ko`)·모바일(`390×844`, `/game?lang=en`) 공성전(`testEvent2()`) 실전투 실측: `EP 8` 성채 수비대 스폰, `카단 AI` 5명 출진, 전투 중 `Lv.1` 유지(무분별 레벨업 없음), `scrollX: false`, 콘솔/페이지 에러 0건 확인.
+
+## 2026-12-13 07:05 (KST) — `/game.html` 비동기 이미지 디코딩, 모바일 HUD·대화창·메뉴 겹침 및 오프스크린 클리핑 해소
+- **계측 범위**: 로컬 프리뷰(`http://127.0.0.1:3000/game.html`) 데스크톱(`1280×800`)·모바일(`390×844`) × 한국어(`?lang=ko`)·영문(`?lang=en`) 초기 진입, 오픈월드 필드, 메뉴 드로어, 인벤토리, 월드맵, 보급소, 연대기, 설정, 엘윈 기지마을 및 타워 아레나 실측.
+- **실측 진단 결과 (개선 전)**:
+  - **성능**: 초기 부팅 시 `78~80`개 리소스(`6,699~6,725 KB` 전송) 로드 후 첫 프레임 `draw` 단계에서 `tilesheet.webp`(`640×3136`) 및 Tier-1 `2048×768` HD 스프라이트 시트 디코딩이 메인 스레드에서 동기 실행되며 `desktop_ko` 기준 `503~578ms` Long Task(`draw` 누적 `1,080ms`) 발생(이후 안정 구간은 `121 FPS`, `avgMs 8.2~8.3ms`, `drops32: 0`). 콘솔·페이지 에러는 0건.
+  - **디자인/UX**: (1) 모바일(`390×844`)에서 `AUTO` 버튼(`left-2`)의 회전 링(`-inset-1`)이 뷰포트 좌측 바깥(`left: -5px ~ -6px`, `offscreenCount: 1`)으로 벗어남. (2) 모바일 2줄 `QuestBottomHud`(높이 약 `130px`) 상단과 `BossBottomDialogueBox`(`bottom-[124px]`)가 `6px` 맞닿아 겹치고, `quest-world-raid-banner`가 `menuOpen`·`tutorialMode`·`bossCutin` 시에도 가려지지 않아 겹침 발생. (3) 메뉴 드로어(`≡`) 개방 중 하단 `NpcDialogueOverlay`가 닫히지 않고 겹쳐 노출되며, `enterElwinHub()` / `jumpToSiegeCastle()` 진입 시 이전 필드의 `bossCutin`과 `activeChoice`가 잔존해 기지마을 화면에 보스 대사창이 그대로 남는 현상 확인.
+- **개선 내역**:
+  1. **비동기 이미지 디코딩 전환 (`src/quest/assets.ts`)**:
+     - `loadImage()`에 `img.decoding = 'async'` 및 `img.decode()` 사전 디코딩 대기(`catch` 폴백 포함)를 적용해 스프라이트 시트·타일시트 비트맵 디코딩을 백그라운드 이미지 디코더 스레드로 분산.
+  2. **모바일 `AUTO` 회전 링 오프스크린 클리핑 제거 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+     - 필드 `quest-auto-toggle`과 아레나 `arena-auto-btn`의 모바일 좌측 여백을 `left-2 → left-3`으로 조정하고, 회전 링 클래스(`-inset-1 → inset-0`)를 버튼 외곽 안쪽으로 정합시켜 45° 회전 시에도 뷰포트 이탈(`left < 0`)이 없도록 수정.
+  3. **대화창·월드 레이드 배너·메뉴 드로어·기지마을 오버레이 격리 및 수직 간격 확보 (`src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/QuestApp.tsx`, `src/quest/engine.ts`)**:
+     - `BossBottomDialogueBox` 모바일 하단 오프셋을 `bottom-[124px] → bottom-[138px] sm:bottom-[104px]`로 상향해 `QuestBottomHud`와의 겹침 해소.
+     - `quest-world-raid-banner`에 `!hud.pendingFacilityModal && !menuOpen && !tutorialMode && !hud.bossCutin && !hud.activeChoice` 가드를 추가하고, `NpcDialogueOverlay`/`ChoiceModal`에도 `!menuOpen && !hud.pendingFacilityModal` 가드를 추가해 메뉴 개방 시 하단 대화창 노출 차단.
+     - `engine.ts`의 `enterElwinHub()` 및 `jumpToSiegeCastle()` 호출 시 `this.activeChoice = null`, `this.bossCutin = null`, `this.bossCutinTimer = 0`을 즉시 초기화해 기지마을·공성전 이동 후 필드 보스 대사가 잔존하지 않도록 수정.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `18.86s`, 에러 0건).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) × 4개 화면(`field`, `menu`, `hub`, `arena`) 재측정:
+    - 전 조합 `overflowX: false`, `smallTargetsCount: 0`(모든 버튼 `44px+`), `offscreenCount: 0`(`autoRingLeft: 4~13px`), 영문 모드 UI 미번역 한글 `0건`(설정 언어 전환 버튼 `한국어 (KO)` 제외), 콘솔/페이지 에러 `0건`, 필드·아레나 `121 FPS`(`avgMs 8.2~8.3ms`, `drops32: 0`) 확인.
+    - 메뉴 개방 시 `npcDialogVisible: false`, `raidBannerVisible: false` 및 기지마을 진입 시 `bossCutinVisible: false` 확인 (`LongTask`: `desktop_en` `150ms`, `mobile_ko` `127ms`, `mobile_en` `126ms`, `desktop_ko` 초기 1회 `152~167ms` + `494~615ms`).

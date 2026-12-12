@@ -465,13 +465,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         aria-pressed={autoPlay}
         aria-label={isKo ? '자동 플레이 토글' : 'Toggle Auto-Play'}
         onClick={onToggleAutoPlay}
-        className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
+        className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
       >
         {autoPlay && (
           <span
             data-testid="arena-auto-spin-ring"
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-1 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin"
+            className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin"
             style={{ animationDuration: '2.2s' }}
           />
         )}

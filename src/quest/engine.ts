@@ -4406,6 +4406,9 @@ export class BrowserQuestEngine {
     this.height = this.worldHeight;
     this.autoPlay = false;
     this.activeNpcId = null;
+    this.activeChoice = null;
+    this.bossCutin = null;
+    this.bossCutinTimer = 0;
     this.followAllyId = null;
     const pt = this.findNearestWalkableTile(hubSpawn.x, hubSpawn.y);
     this.player.gridX = pt.x;
@@ -4438,6 +4441,10 @@ export class BrowserQuestEngine {
     this.width = this.worldWidth;
     this.height = this.worldHeight;
     this.autoPlay = false;
+    this.activeNpcId = null;
+    this.activeChoice = null;
+    this.bossCutin = null;
+    this.bossCutinTimer = 0;
     const pt = this.findNearestWalkableTile(castle.gateX, castle.gateY + 2);
     this.player.gridX = pt.x;
     this.player.gridY = pt.y;

@@ -226,7 +226,7 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = ({
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-[124px] z-35 flex justify-center px-2.5 sm:bottom-[104px] sm:px-6"
+      className="pointer-events-none fixed inset-x-0 bottom-[138px] z-35 flex justify-center px-2.5 sm:bottom-[104px] sm:px-6"
       data-testid="quest-boss-cutin"
       data-variant={variant}
     >

@@ -1738,12 +1738,16 @@ export const QuestApp: React.FC = () => {
             ) &&
             !hud.worldMapOverview &&
             !activeModal &&
+            !hud.pendingFacilityModal &&
+            !menuOpen &&
+            !tutorialMode &&
+            !hud.bossCutin &&
             !hud.activeChoice &&
             !activeArenaReq &&
             !whirlwindReq &&
             !hud.stageClearBanner &&
             !hud.isDead && (
-              <div className="pointer-events-none fixed inset-x-0 bottom-[138px] z-30 flex justify-center px-2.5 sm:bottom-[104px]">
+              <div className="pointer-events-none fixed inset-x-0 bottom-[140px] z-30 flex justify-center px-2.5 sm:bottom-[104px]">
                 <button
                   type="button"
                   data-testid="quest-world-raid-banner"
@@ -1793,13 +1797,13 @@ export const QuestApp: React.FC = () => {
               aria-pressed={autoPlay}
               aria-label={autoPlay ? strings.autoOn : strings.autoOff}
               onClick={toggleAutoPlay}
-              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-2 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
+              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
             >
               {autoPlay && (
                 <span
                   data-testid="quest-auto-spin-ring"
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-1 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin"
+                  className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin"
                   style={{ animationDuration: '2.2s' }}
                 />
               )}
@@ -1915,7 +1919,7 @@ export const QuestApp: React.FC = () => {
       )}
 
       {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (suppressed while Scarecrow Tutorial, modal, Arena, or World Map Overview is active) */}
-      {!tutorialMode && !activeModal && !activeArenaReq && !hud?.worldMapOverview && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
+      {!tutorialMode && !menuOpen && !activeModal && !hud?.pendingFacilityModal && !activeArenaReq && !hud?.worldMapOverview && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
         hud.activeChoice.kind === 'npc' ? (
           <NpcDialogueOverlay
             lang={lang}
