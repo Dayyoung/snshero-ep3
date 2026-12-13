@@ -5419,3 +5419,21 @@
   - `npm run build` 통과 (`1,961 modules`, `22.97s`, 에러 0건).
   - Playwright 모바일(`390×844` 한국어)·데스크톱(`1280×800` 영문) 실측 통과: 준비 네모(`radius: 4px`, `무료`/`FREE` 미표시) → 클릭·쿨타임 원형 회전(`tower-slot-spin-ring`, `10s`) → 10초 후 네모 복귀(`radius: 4px`) 전 사이클 통과, `pageerror` 0건, 스크린샷 육안 검수 완료.
   - 수정한 2개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 12:10 (KST) — 도서관 웹툰 뷰어 원본 컷씬 기준 책 페이지 재구성 (잘림 완전 해소)
+- **요청 사항**:
+  - 도서관 웹툰 보기에서 기존 1280px 기계적 슬라이스로 인해 컷씬·인물·말풍선이 페이지 경계에서 잘리는 문제를 해결하기 위해, 원본 컷씬 기준으로 책에 다시 배치하여 잘리지 않도록 개선.
+- **수정 내역**:
+  1. **원본 컷씬 기반 책 페이지 빌더 작성 및 전 40화(한·영) 재구성 (`scripts/studio_anime/build_webtoon_book_pages.py`)**:
+     - EP01~EP40 한·영(80세트)의 렌더링 DOM(`#webtoon-canvas`) 직계 블록(`title`, `panel`, `split-2col`, `beat`, `snow-fade`, `ending`) 좌표를 Playwright로 정밀 계측해 각 컷씬을 원자적 블록으로 추출(블록 내부 분할 금지).
+     - `beat`·`snow-fade` 구분선 고아 배치 방지 규칙을 적용해 `800×1200` WebP(`#0b0e14` 배경, 상하 여백 `20px`, 블록 간격 `18px`, 수직 중앙 정렬) 책 페이지 총 `750`장 생성(`public/webtoon-v2/book/{ko,en}/ep01..40/page_*.webp`, 총 `90MB`, `fallback_captures=0`).
+     - 책 전용 매니페스트 `src/content/webtoonBookManifest.json` 생성 (기존 세로 스크롤 웹툰 `src/reader/WebtoonSection.tsx` 및 `webtoonV2Manifest.json`·`slice_*.webp`는 그대로 유지).
+  2. **도서관 책 뷰어 매니페스트 및 맞춤 레이아웃 연동 (`src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/components/ElwinLibrary3DModal.tsx`)**:
+     - 두 뷰어의 웹툰 매니페스트 import를 `webtoonBookManifest.json`으로 전환.
+     - 웹툰 모드에서 좌/우 페이지 및 단독 확대 시 `800×1200` 이미지가 `max-h-full max-w-full object-contain` + `overflow-hidden`으로 책 면 안에 잘림·스크롤 없이 온전히 들어가도록 수정.
+- **검증 및 커밋**:
+  - EP01·EP02 컨택트 시트(`verify_book_ep01_ko.jpg`, `verify_book_ep02_ko.jpg`) 및 40화 전수 무결성 검사(`750`장 모두 `800×1200`, 누락 0건) 통과.
+  - `npm run build` 통과 (`1,962 modules`, `27.18s`, 에러 0건).
+  - Playwright 실측(`/quest-library.html`, 데스크톱 `1280×800` 한/영 + 모바일 `390×844` 한국어, EP01·EP02): 모든 페이지 이미지 `800×1200` 로드·책장 넘기기·단독 확대·가로 스크롤 0건·콘솔/페이지 에러 0건 및 스크린샷 육안 확인 완료.
+  - 이번 작업 파일(`scripts/studio_anime/build_webtoon_book_pages.py`, `src/content/webtoonBookManifest.json`, `public/webtoon-v2/book/`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/components/ElwinLibrary3DModal.tsx`, `WORK_LOGS.md`)만 명시적으로 스테이징하여 로컬 `git commit` 수행 (`git push` 미실행).
+

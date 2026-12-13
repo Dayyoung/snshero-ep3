@@ -6,21 +6,18 @@ import {
   ChevronRight,
   Eye,
   Glasses,
-  Globe,
   Maximize2,
   Minus,
   Plus,
   RotateCcw,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import type { QuestLang } from '../types';
 import {
   getStandaloneLang,
   persistStandaloneLang,
-  returnToQuestFromStandalone,
 } from '../standaloneBridge';
+import { FacilityHeader, FacilityShell, facilityControl, facilityPanel, facilitySelected } from './FacilityShell';
 import { arcadeAudio } from './arcadeAudio';
 
 interface WebtoonManifestEntry {
@@ -202,7 +199,7 @@ export const QuestLibraryPage: React.FC = () => {
   // Load 40-episode metadata manifest once
   useEffect(() => {
     let active = true;
-    import('../../content/webtoonV2Manifest.json')
+    import('../../content/webtoonBookManifest.json')
       .then((mod) => {
         if (active) setManifest((mod.default || mod) as Record<string, WebtoonManifestEntry>);
       })
@@ -729,7 +726,7 @@ export const QuestLibraryPage: React.FC = () => {
           className={
             compact
               ? 'max-h-full max-w-full rounded-[2px] border border-[#b49c74]/60 object-contain shadow-md'
-              : 'max-h-[78dvh] w-auto max-w-full rounded-[2px] border border-[#b49c74]/70 object-contain shadow-xl'
+              : 'max-h-full max-w-full rounded-[2px] border border-[#b49c74]/70 object-contain shadow-xl'
           }
         />
       </div>
@@ -748,10 +745,7 @@ export const QuestLibraryPage: React.FC = () => {
     flipState?.dir === 'next' ? flipState.toSpread * 2 : (flipState?.toSpread ?? 0) * 2 + 1;
 
   return (
-    <div
-      data-testid="standalone-library-page"
-      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#0c0914] font-mono text-[#fdfcfc]"
-    >
+    <FacilityShell slug="library">
       {/* 3D Book Flip Keyframes & Real Paper Styling */}
       <style>{`
         @keyframes bookFlipNext {
@@ -793,91 +787,50 @@ export const QuestLibraryPage: React.FC = () => {
         }
       `}</style>
 
-      {/* Top Full-Screen Navigation Header */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-400/20 bg-[#130e1c]/95 px-2.5 py-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          {stage !== 'lobby' && (
-            <button
-              type="button"
-              data-testid="library-back-btn"
-              onClick={() => {
-                setZoomedPage(null);
-                setFlipState(null);
-                if (stage === 'reading' || stage === 'opening') setStage('shelf');
-                else setStage('lobby');
-              }}
-              className="flex h-11 min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-sm border border-amber-400/45 bg-[#221931] px-2.5 text-xs font-black text-amber-200 hover:bg-[#312346]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">{isKo ? '서재로' : 'Shelf'}</span>
-            </button>
-          )}
-          <BookOpen className="h-5 w-5 shrink-0 text-amber-300" />
-          <div className="min-w-0">
-            <h1 className="truncate text-xs font-black text-amber-200 sm:text-sm">
-              {isKo ? '엘윈 대도서관 · 실물 양장본 뷰어' : 'Elwin Grand Library · Hardcover Edition'}
-            </h1>
-            <p className="truncate text-[10px] text-slate-400">
-              {stage === 'lobby'
-                ? isKo
-                  ? '좌측(웹소설 40권) 또는 우측(웹툰 40권) 서재를 선택하세요'
-                  : 'Choose Left (40 Novels) or Right (40 Webtoons) Shelf'
-                : stage === 'shelf'
-                  ? isKo
-                    ? `${shelfKind === 'novel' ? '웹소설' : '웹툰'} 서재 · ${slideStart + 1}~${slideStart + 10}권`
-                    : `${shelfKind === 'novel' ? 'Novel' : 'Webtoon'} Shelf · Vol. ${slideStart + 1}–${slideStart + 10}`
-                  : `${isKo ? selectedEpMeta.titleKo : selectedEpMeta.titleEn} · ${spreadIndex + 1}/${totalSpreads}`}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
+      <FacilityHeader
+        slug="library"
+        lang={lang}
+        onLanguageChange={setLang}
+        icon={BookOpen}
+        title={isKo ? '엘윈 대도서관' : 'Elwin Grand Library'}
+        detail={stage === 'lobby'
+          ? (isKo ? '웹소설 40권 또는 웹툰 40권을 골라보세요' : 'Choose from 40 novels or 40 webtoons')
+          : stage === 'shelf'
+            ? (isKo
+              ? `${shelfKind === 'novel' ? '웹소설' : '웹툰'} 서재 · ${slideStart + 1}~${slideStart + 10}권`
+              : `${shelfKind === 'novel' ? 'Novel' : 'Webtoon'} Shelf · Vol. ${slideStart + 1}–${slideStart + 10}`)
+            : `${isKo ? selectedEpMeta.titleKo : selectedEpMeta.titleEn} · ${spreadIndex + 1}/${totalSpreads}`}
+        sound={{ muted, toggle: () => setMuted((m) => !m) }}
+      >
+        {stage !== 'lobby' && (
           <button
             type="button"
-            data-testid="standalone-lang-toggle"
-            onClick={() => setLang((prev) => (prev === 'ko' ? 'en' : 'ko'))}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-white/15 bg-[#1b1629] px-2 text-[11px] font-black text-amber-200 hover:bg-[#2a223f]"
-            aria-label="Toggle Language"
+            data-testid="library-back-btn"
+            onClick={() => {
+              setZoomedPage(null);
+              setFlipState(null);
+              if (stage === 'reading' || stage === 'opening') setStage('shelf');
+              else setStage('lobby');
+            }}
+            className={facilityControl}
           >
-            <Globe className="h-3.5 w-3.5" />
-            <span>{lang.toUpperCase()}</span>
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            {stage === 'shelf' ? (isKo ? '로비' : 'Lobby') : (isKo ? '서재' : 'Shelf')}
           </button>
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#1b1629] text-slate-200 hover:bg-[#2a223f]"
-            aria-label={muted ? 'Unmute' : 'Mute'}
-          >
-            {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
-          </button>
-          <button
-            type="button"
-            data-testid="library-vr-toggle"
-            onClick={handleToggleVr}
-            className={`hidden h-11 items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black sm:flex ${
-              vrMode
-                ? 'border-emerald-400 bg-emerald-900 text-emerald-100'
-                : 'border-white/15 bg-[#1b1629] text-slate-300 hover:bg-[#2a223f]'
-            }`}
-          >
-            <Glasses className="h-4 w-4" />
-            <span>{vrMode ? 'VR ON' : 'VR'}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="standalone-close-btn"
-            onClick={() => returnToQuestFromStandalone('library', lang)}
-            aria-label={isKo ? '닫고 /quest로 돌아가기' : 'Close and return to /quest'}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-rose-400/60 bg-rose-950/85 px-2.5 text-xs font-black text-rose-100 hover:bg-rose-800"
-          >
-            <X className="h-5 w-5" />
-            <span className="hidden sm:inline">{isKo ? '닫기' : 'Close'}</span>
-          </button>
-        </div>
-      </header>
+        )}
+        <button
+          type="button"
+          data-testid="library-vr-toggle"
+          onClick={handleToggleVr}
+          aria-pressed={vrMode}
+          className={`${facilityControl} ${vrMode ? facilitySelected : ''}`}
+        >
+          <Glasses aria-hidden="true" className="h-4 w-4" /> VR
+        </button>
+      </FacilityHeader>
 
       {/* Main Full-Screen Stage */}
-      <div className="relative flex-1 overflow-hidden">
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-[#241c17] text-[#faf7f0]">
         {stage !== 'reading' ? (
           <React.Fragment key="three-library-view">
             <div
@@ -898,12 +851,12 @@ export const QuestLibraryPage: React.FC = () => {
             />
 
             {!webglReady && (
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1a1428] via-[#100d1b] to-[#08060c]" />
+              <div className="pointer-events-none absolute inset-0 bg-[#241c17]" />
             )}
 
             {/* Lobby: Select Novel vs Webtoon Shelf */}
             {stage === 'lobby' && (
-              <div className="relative z-10 flex h-full items-center justify-center p-4">
+              <div className="relative z-10 flex h-full items-center-safe justify-center overflow-y-auto p-4">
                 <div className="grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-8">
                   <button
                     type="button"
@@ -915,13 +868,13 @@ export const QuestLibraryPage: React.FC = () => {
                       setSelectedEp(1);
                       setStage('shelf');
                     }}
-                    className="flex min-h-[168px] flex-col items-center justify-center gap-2.5 border-2 border-amber-400/75 bg-[#121628]/90 p-5 text-center shadow-2xl transition hover:border-amber-300 hover:bg-[#19203a]/95"
+                    className={`${facilityPanel} flex min-h-[132px] flex-col items-center justify-center gap-2.5 p-5 text-center hover:border-[#a12f35]! sm:min-h-[168px]`}
                   >
-                    <BookOpen className="h-11 w-11 text-amber-300" />
-                    <span className="text-base font-black text-amber-100">
+                    <BookOpen className="h-8 w-8 text-[#a12f35]" />
+                    <span className="text-base font-black">
                       {isKo ? '좌측 서재 · 웹소설 양장본' : 'Left Shelf · Hardcover Novels'}
                     </span>
-                    <span className="text-xs text-slate-300">
+                    <span className="text-xs text-[#665345]">
                       {isKo ? '카단의 여정 전 40권 (실물 책 펼침)' : "Kadan's Journey 40 Volumes"}
                     </span>
                   </button>
@@ -936,13 +889,13 @@ export const QuestLibraryPage: React.FC = () => {
                       setSelectedEp(1);
                       setStage('shelf');
                     }}
-                    className="flex min-h-[168px] flex-col items-center justify-center gap-2.5 border-2 border-violet-400/75 bg-[#191129]/90 p-5 text-center shadow-2xl transition hover:border-violet-300 hover:bg-[#24183b]/95"
+                    className={`${facilityPanel} flex min-h-[132px] flex-col items-center justify-center gap-2.5 p-5 text-center hover:border-[#a12f35]! sm:min-h-[168px]`}
                   >
-                    <Eye className="h-11 w-11 text-violet-300" />
-                    <span className="text-base font-black text-violet-100">
+                    <Eye className="h-8 w-8 text-[#a12f35]" />
+                    <span className="text-base font-black">
                       {isKo ? '우측 서재 · 웹툰 컬러 화보집' : 'Right Shelf · Color Webtoons'}
                     </span>
-                    <span className="text-xs text-slate-300">
+                    <span className="text-xs text-[#665345]">
                       {isKo ? '전 40권 컬러 화보 · 클릭 확대 지원' : '40 Illustrated Volumes · Click to Zoom'}
                     </span>
                   </button>
@@ -953,20 +906,20 @@ export const QuestLibraryPage: React.FC = () => {
             {/* Bookshelf: 10 Volumes per Slide */}
             {stage === 'shelf' && (
               <div className="pointer-events-none relative z-10 flex h-full flex-col justify-end p-3 sm:p-5">
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl border border-amber-400/45 bg-[#0c0a14]/92 p-3 shadow-2xl sm:p-4">
+                <div className={`${facilityPanel} pointer-events-auto mx-auto w-full max-w-5xl overflow-y-auto p-3 sm:p-4`}>
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <button
                       type="button"
                       data-testid="library-slide-prev"
                       disabled={slideStart === 0}
                       onClick={() => setSlideStart((s) => Math.max(0, s - 10))}
-                      className="flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-400/60 bg-[#1a1524] px-3 text-xs font-black text-amber-200 disabled:opacity-35"
+                      className={facilityControl}
                     >
                       <ChevronLeft className="h-4 w-4" />
                       <span>{isKo ? '이전 10권' : 'Prev 10'}</span>
                     </button>
 
-                    <div className="text-center text-xs font-black text-amber-200">
+                    <div className="text-center text-xs font-black">
                       {isKo
                         ? `${slideStart + 1}권 ~ ${slideStart + 10}권 / 총 40권`
                         : `Volumes ${slideStart + 1}–${slideStart + 10} / 40`}
@@ -977,7 +930,7 @@ export const QuestLibraryPage: React.FC = () => {
                       data-testid="library-slide-next"
                       disabled={slideStart >= 30}
                       onClick={() => setSlideStart((s) => Math.min(30, s + 10))}
-                      className="flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-400/60 bg-[#1a1524] px-3 text-xs font-black text-amber-200 disabled:opacity-35"
+                      className={facilityControl}
                     >
                       <span>{isKo ? '다음 10권' : 'Next 10'}</span>
                       <ChevronRight className="h-4 w-4" />
@@ -994,11 +947,11 @@ export const QuestLibraryPage: React.FC = () => {
                         onMouseEnter={() => setSelectedEp(b.ep)}
                         className={`flex min-h-[56px] flex-col justify-center rounded-sm border px-2.5 py-2 text-left transition ${
                           selectedEp === b.ep
-                            ? 'border-amber-300 bg-amber-950/70 text-amber-100'
-                            : 'border-white/15 bg-[#151221] text-slate-200 hover:border-amber-400/70'
+                            ? facilitySelected
+                            : 'border-[#d5c9bb] hover:border-[#a12f35]'
                         }`}
                       >
-                        <span className="text-[10px] font-black text-amber-300">
+                        <span className="text-[10px] font-black text-[#805b24]">
                           VOL.{String(b.ep).padStart(2, '0')}
                         </span>
                         <span className="truncate text-[11px] font-bold">
@@ -1024,7 +977,7 @@ export const QuestLibraryPage: React.FC = () => {
           <div
             key="real-book-reader"
             data-testid="library-book-reader"
-            className="relative flex h-full w-full flex-col items-center justify-between overflow-hidden bg-[radial-gradient(ellipse_at_center,#2d1f16_0%,#17100c_58%,#0b0806_100%)] px-2 py-2 sm:px-6 sm:py-3"
+            className="relative flex h-full w-full flex-col items-center justify-between overflow-hidden px-2 py-2 sm:px-6 sm:py-3"
             onPointerMove={(e) => {
               if (!vrMode) return;
               const rect = e.currentTarget.getBoundingClientRect();
@@ -1153,7 +1106,11 @@ export const QuestLibraryPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="my-2 min-h-0 flex-1 overflow-y-auto pr-1">
+                        <div
+                          className={`my-2 min-h-0 flex-1 ${
+                            shelfKind === 'webtoon' ? 'overflow-hidden' : 'overflow-y-auto pr-1'
+                          }`}
+                        >
                           {renderPageContent(activeLeftIdx, true)}
                         </div>
 
@@ -1193,7 +1150,11 @@ export const QuestLibraryPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="my-2 min-h-0 flex-1 overflow-y-auto pr-1">
+                        <div
+                          className={`my-2 min-h-0 flex-1 ${
+                            shelfKind === 'webtoon' ? 'overflow-hidden' : 'overflow-y-auto pr-1'
+                          }`}
+                        >
                           {renderPageContent(activeRightIdx, true)}
                         </div>
 
@@ -1461,7 +1422,13 @@ export const QuestLibraryPage: React.FC = () => {
                       <span className="shrink-0">p.{zoomedPage.pageIndex + 1} / {totalPages}</span>
                     </div>
 
-                    <div className="min-h-0 flex-1 overflow-y-auto">{renderPageContent(zoomedPage.pageIndex, false)}</div>
+                    <div
+                      className={`min-h-0 flex-1 ${
+                        shelfKind === 'webtoon' ? 'overflow-hidden' : 'overflow-y-auto'
+                      }`}
+                    >
+                      {renderPageContent(zoomedPage.pageIndex, false)}
+                    </div>
                   </article>
 
                   <button
@@ -1480,6 +1447,6 @@ export const QuestLibraryPage: React.FC = () => {
           </div>
         )}
       </div>
-    </div>
+    </FacilityShell>
   );
 };

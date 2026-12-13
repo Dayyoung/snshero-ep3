@@ -136,7 +136,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
   // Load 40-episode metadata manifest once
   useEffect(() => {
     let active = true;
-    import('../../content/webtoonV2Manifest.json')
+    import('../../content/webtoonBookManifest.json')
       .then((mod) => {
         if (active) setManifest((mod.default || mod) as Record<string, WebtoonManifestEntry>);
       })
@@ -774,7 +774,13 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                   <div className="text-[10px] font-bold text-[#786549]">
                     {isKo ? selectedEpMeta.titleKo : selectedEpMeta.titleEn}
                   </div>
-                  <div className="my-2 flex-1 overflow-y-auto text-xs leading-relaxed">
+                  <div
+                    className={`my-2 flex-1 text-xs leading-relaxed ${
+                      shelfKind === 'webtoon'
+                        ? 'flex min-h-0 items-center justify-center overflow-hidden'
+                        : 'overflow-y-auto'
+                    }`}
+                  >
                     {loadingContent ? (
                       <p className="text-[#6b5a3e]">{isKo ? '불러오는 중...' : 'Loading...'}</p>
                     ) : shelfKind === 'novel' ? (
@@ -783,7 +789,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       <img
                         src={webtoonPanels[spreadIndex * 2]}
                         alt={`EP ${selectedEp} Panel`}
-                        className="mx-auto max-h-[340px] w-auto object-contain"
+                        className="max-h-full max-w-full object-contain"
                       />
                     ) : (
                       <p className="text-[#6b5a3e]">{isKo ? '끝 페이지입니다.' : 'End of episode.'}</p>
@@ -804,7 +810,13 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                   <div className="text-right text-[10px] font-bold text-[#786549]">
                     {shelfKind === 'novel' ? 'NOVEL' : 'WEBTOON'} · EP.{selectedEp}
                   </div>
-                  <div className="my-2 flex-1 overflow-y-auto text-xs leading-relaxed">
+                  <div
+                    className={`my-2 flex-1 text-xs leading-relaxed ${
+                      shelfKind === 'webtoon'
+                        ? 'flex min-h-0 items-center justify-center overflow-hidden'
+                        : 'overflow-y-auto'
+                    }`}
+                  >
                     {loadingContent ? (
                       <p className="text-[#6b5a3e]">{isKo ? '불러오는 중...' : 'Loading...'}</p>
                     ) : shelfKind === 'novel' ? (
@@ -815,7 +827,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       <img
                         src={webtoonPanels[spreadIndex * 2 + 1]}
                         alt={`EP ${selectedEp} Panel`}
-                        className="mx-auto max-h-[340px] w-auto object-contain"
+                        className="max-h-full max-w-full object-contain"
                       />
                     ) : (
                       <p className="text-[#6b5a3e]">{isKo ? '— 회차 끝 —' : '— End of Episode —'}</p>
