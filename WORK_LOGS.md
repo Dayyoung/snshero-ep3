@@ -5550,3 +5550,22 @@
   - `npm run build` 통과 (`1,962 modules`, `30.86s`, 에러 0건).
   - Playwright 데스크톱(`1280×800` 한국어/영문)·모바일(`390×844` 한국어) 실측 통과: 13개 건물 이름표 캔버스 렌더링 및 비중복 육안 확인, 캔버스 도서관 이름표 직접 클릭 → 도서관 이동, 하단 바로가기 대장간 클릭 → 대장간 이동, `pageerror` 0건, 가로 스크롤 0건.
   - 수정한 3개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 16:14 (KST) — `/game.html` 하단 스킬 쿨다운 가독성·피어 배지 겹침 제거·인벤토리 크래시 방어 및 필드 타일 캐시 최적화
+- **점검 범위 및 사전 실측 (`/game.html`, 데스크톱 `1280×800` · 모바일 `390×844` × 한국어 `?lang=ko` · 영문 `?lang=en`)**:
+  - Playwright 기본(튜토리얼·오픈월드·온라인 모달·메뉴·인벤토리·전체지도·보급소·연대기·설정·기지마을·타워 아레나) 및 심층(6대 시설·축복·월드 레이드·아레나·장비/룬 인벤토리·보급소 구매·사망 모달) 실측 수행.
+  - **발견된 개선점**:
+    1. **하단 액션 바 스킬 쿨다운 혼동 (`src/quest/components/QuestBottomHud.tsx`)**: 쿨다운 중인 스킬 슬롯이 아이콘 위에 흰 숫자(`2`)만 표시해 옆 빈 슬롯 키 번호(`2`, `3`, `4`)와 시각적으로 구분되지 않음.
+    2. **인벤토리 레거시/부분 데이터 크래시 (`src/quest/components/InventoryModal.tsx`, `src/quest/rpgData.ts`)**: 비표준 `rarity`/`slot` 또는 `affixes`/`socketedRunes` 누락 장비 존재 시 `RARITY_COLORS[item.rarity][lang]`·`EQUIP_SLOT_LABELS[item.slot][lang]`·`socketedRunes.length` 참조에서 `TypeError`가 발생해 React 트리가 블랙 스크린으로 중단됨(`pageerror` 4/4 조합 검출).
+    3. **실시간 피어 외곽 배지 겹침 및 필드 초기 오프스크린 타일 버퍼 과잉 (`src/quest/engine.ts`)**: `drawLivePeerEdgeIndicators`가 동일 방향의 화면 밖 피어를 같은 가장자리 좌표에 겹쳐 그리며(`219m m` 텍스트 겹침) 차단 모달 뒤에도 표시되었고, `ensureFieldTerrainCache`의 과도한 `PAD`(4/6)로 첫 프레임 `drawImage`가 1,837회 호출됨.
+- **주요 개선 내역**:
+  1. **하단 스킬 쿨다운 상태 시인성 개선 (`src/quest/components/QuestBottomHud.tsx`)**: 쿨다운 중 스킬 아이콘을 감광 처리(`opacity-45 grayscale-[35%]`)하고 `{cdSec}s` 초 단위 앰버 표기(`text-amber-300`, `data-testid="hud-skill-cd-${idx}"`)를 적용해 빈 슬롯 번호(`1~4`)와 즉각 구분.
+  2. **인벤토리·장비 파워 계산 방어적 폴백 (`src/quest/components/InventoryModal.tsx`, `src/quest/rpgData.ts`)**: `getRarityInfo`, `getSlotLabel`, `MYTHIC_EFFECT_DEFS` 가드 및 `baseStat`·`affixes`·`socketedRunes` 널 가드를 적용해 부분/레거시 아이템 렌더링 시 0크래시 보장.
+  3. **피어 외곽 배지 스태거링·모달 격리 및 필드 캐시 패딩 경량화 (`src/quest/engine.ts`)**: `drawLivePeerEdgeIndicators`를 `worldMode === 'field'` 및 비차단 상태에서만 최대 4개까지 수직 스태거링(`24px`)으로 배치해 배지 겹침 제거, `ensureFieldTerrainCache`의 `PAD`를 `2/3`으로 최적화해 첫 프레임 `drawImage` 호출 `1,837회 → 1,308회`(-28.8%)·초기 누적 드로우 `4,411회 → 3,396회`(-23.0%) 절감.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `16.16s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 기본·심층 전수 재검증 통과:
+    - `pageerror` **`1건/조합 → 0건`** 완전 해소, `console.error` 0건, 네트워크 4xx/5xx 0건, 가로 스크롤(`overflowX`) 0건, 44px 미만 터치 타깃 0건, 버튼 겹침 0건, 영문 모드 의도치 않은 미번역 한글 0건.
+    - 전 화면(튜토리얼·필드·기지마을·월드 레이드·타워 아레나) `118.8~120.9 FPS` (`drops32: 0`) 및 스크린샷 육안 검수 완료.
+  - 이번 작업에서 직접 수정한 잔여 파일(`src/quest/components/QuestBottomHud.tsx`, `src/quest/components/InventoryModal.tsx`, `src/quest/rpgData.ts`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`src/quest/engine.ts` 변경분은 직전 커밋 `1224f932`에 반영됨, `git push` 미실행).
+

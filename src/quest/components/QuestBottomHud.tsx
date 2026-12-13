@@ -184,7 +184,11 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   title={`${isKo ? sk.nameKo : sk.nameEn} (MP ${sk.mpCost})`}
                   className="relative flex h-11 w-full min-w-[44px] items-center justify-center overflow-hidden border border-amber-400/75 bg-[#1c1510] hover:border-amber-200 sm:h-12"
                 >
-                  <img src={sk.iconUrl} alt={isKo ? sk.nameKo : sk.nameEn} className="h-full w-full object-cover" />
+                  <img
+                    src={sk.iconUrl}
+                    alt={isKo ? sk.nameKo : sk.nameEn}
+                    className={`h-full w-full object-cover transition-opacity ${onCd ? 'opacity-45 grayscale-[35%]' : ''}`}
+                  />
                   <span className="absolute right-0 bottom-0 bg-black/80 px-0.5 text-[9px] font-black text-amber-200">
                     {activeSkills[sk.id]}
                   </span>
@@ -192,8 +196,11 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     {idx + 1}
                   </span>
                   {onCd && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-xs font-black text-white tabular-nums">
-                      {cdSec}
+                    <div
+                      data-testid={`hud-skill-cd-${idx}`}
+                      className="absolute inset-0 flex items-center justify-center bg-black/70 text-[11px] font-black text-amber-300 tabular-nums"
+                    >
+                      {cdSec}s
                     </div>
                   )}
                 </button>

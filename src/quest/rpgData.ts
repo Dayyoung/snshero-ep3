@@ -1047,8 +1047,8 @@ export function rollRuneDrop(isBoss = false): QuestRuneId | null {
 }
 
 export function computeEquipmentPower(item: QuestEquipItem): number {
-  const enhMult = 1 + item.enhanceLevel * 0.12;
-  const rarityScore = RARITY_ORDER[item.rarity] * 18 + (item.rarity === 'mythic' ? 220 : 0);
+  const enhMult = 1 + (item.enhanceLevel || 0) * 0.12;
+  const rarityScore = (RARITY_ORDER[item.rarity] ?? 1) * 18 + (item.rarity === 'mythic' ? 220 : 0);
   const statWeight = (s: QuestStatKey, v: number): number => {
     switch (s) {
       case 'attackPower':
@@ -1071,11 +1071,11 @@ export function computeEquipmentPower(item: QuestEquipItem): number {
         return v * 1.2;
     }
   };
-  let score = rarityScore + statWeight(item.baseStat.stat, item.baseStat.value * enhMult);
-  for (const af of item.affixes) {
+  let score = rarityScore + (item.baseStat ? statWeight(item.baseStat.stat, item.baseStat.value * enhMult) : 0);
+  for (const af of item.affixes ?? []) {
     score += statWeight(af.stat, af.value);
   }
-  for (const rId of item.socketedRunes) {
+  for (const rId of item.socketedRunes ?? []) {
     const rDef = getQuestRuneDef(rId);
     score += statWeight(rDef.stat, rDef.value);
   }

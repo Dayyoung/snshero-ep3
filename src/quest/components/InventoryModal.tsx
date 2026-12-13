@@ -38,6 +38,12 @@ interface InventoryModalProps {
   };
 }
 
+const getRarityInfo = (rarity: QuestEquipItem['rarity']) =>
+  RARITY_COLORS[rarity] ?? RARITY_COLORS.common;
+
+const getSlotLabel = (slot: EquipSlot, lang: QuestLang): string =>
+  (EQUIP_SLOT_LABELS[slot] ?? EQUIP_SLOT_LABELS.weapon)[lang];
+
 export const InventoryModal: React.FC<InventoryModalProps> = ({
   lang,
   hud,
@@ -252,13 +258,13 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                                   {isKo ? eq.nameKo : eq.nameEn}
                                 </div>
                                 <div className="text-[11px] text-[#574b42]">
-                                  {EQUIP_SLOT_LABELS[slot][lang]} · ⚡{computeEquipmentPower(eq)}
+                                  {getSlotLabel(slot, lang)} · ⚡{computeEquipmentPower(eq)}
                                 </div>
                               </div>
                             </>
                           ) : (
                             <div className="flex w-full flex-wrap items-center justify-between gap-x-1.5 text-[11px]">
-                              <span>{EQUIP_SLOT_LABELS[slot][lang]}</span>
+                              <span>{getSlotLabel(slot, lang)}</span>
                               <span>{isKo ? '비어있음' : 'Empty'}</span>
                             </div>
                           )}
@@ -291,8 +297,8 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                             {isKo ? inspectedItem.nameKo : inspectedItem.nameEn}
                           </h3>
                           <div className="mt-1 text-[11px] text-[#574b42]">
-                            {RARITY_COLORS[inspectedItem.rarity][lang]} · Lv.{inspectedItem.level} ·{' '}
-                            {EQUIP_SLOT_LABELS[inspectedItem.slot][lang]}
+                            {getRarityInfo(inspectedItem.rarity)[lang]} · Lv.{inspectedItem.level} ·{' '}
+                            {getSlotLabel(inspectedItem.slot, lang)}
                           </div>
                         </div>
                       </div>
@@ -301,7 +307,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       </span>
                     </div>
 
-                    {inspectedItem.rarity === 'mythic' && inspectedItem.mythicEffect && (
+                    {inspectedItem.rarity === 'mythic' && inspectedItem.mythicEffect && MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect] && (
                       <div
                         data-testid="inspector-mythic-effect"
                         className="mt-3 border border-[#d7a9a6] bg-[#f8ebe7] px-3 py-2"
@@ -316,19 +322,21 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                     )}
 
                     <div className="mt-3 space-y-1 text-xs">
-                      <div className="font-bold">
-                        • {formatStatLabel(inspectedItem.baseStat.stat, inspectedItem.baseStat.value * (1 + inspectedItem.enhanceLevel * 0.12), lang)}
-                      </div>
-                      {inspectedItem.affixes.map((af, idx) => (
+                      {inspectedItem.baseStat && (
+                        <div className="font-bold">
+                          • {formatStatLabel(inspectedItem.baseStat.stat, inspectedItem.baseStat.value * (1 + (inspectedItem.enhanceLevel || 0) * 0.12), lang)}
+                        </div>
+                      )}
+                      {(inspectedItem.affixes ?? []).map((af, idx) => (
                         <div key={idx}>
                           • {formatStatLabel(af.stat, af.value, lang)}
                         </div>
                       ))}
-                      {inspectedItem.sockets > 0 && (
+                      {(inspectedItem.sockets || 0) > 0 && (
                         <div className="pt-1 text-[11px] text-[#574b42]">
                           {isKo ? '룬 소켓:' : 'Rune Sockets:'}{' '}
-                          {inspectedItem.socketedRunes.map((r) => (isKo ? getQuestRuneDef(r).nameKo : getQuestRuneDef(r).nameEn)).join(', ') ||
-                            `${inspectedItem.socketedRunes.length}/${inspectedItem.sockets}`}
+                          {(inspectedItem.socketedRunes ?? []).map((r) => (isKo ? getQuestRuneDef(r).nameKo : getQuestRuneDef(r).nameEn)).join(', ') ||
+                            `${(inspectedItem.socketedRunes ?? []).length}/${inspectedItem.sockets}`}
                         </div>
                       )}
                     </div>
@@ -451,7 +459,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                 ) : (
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {hud.inventory.map((item) => {
-                      const rc = RARITY_COLORS[item.rarity];
+                      const rc = getRarityInfo(item.rarity);
                       const selected = selectedItemUid === item.uid;
                       return (
                         <button
@@ -483,7 +491,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                               {isKo ? item.nameKo : item.nameEn}
                             </div>
                             <div className="text-[11px] text-[#574b42]">
-                              {EQUIP_SLOT_LABELS[item.slot][lang]} · Lv.{item.level}
+                              {getSlotLabel(item.slot, lang)} · Lv.{item.level}
                             </div>
                           </div>
                         </button>
@@ -534,7 +542,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                   <Sparkles className="h-4 w-4" />
                   <span>{isKo ? '소켓 장비에 룬 장착' : 'Socket Runes into Gear'}</span>
                 </h3>
-                {allItems.filter((i) => i.sockets > i.socketedRunes.length).length === 0 ? (
+                {allItems.filter((i) => (i.sockets || 0) > (i.socketedRunes?.length ?? 0)).length === 0 ? (
                   <div className="text-xs text-[#574b42]">
                     {isKo
                       ? '빈 룬 소켓이 있는 희귀/전설 장비가 없습니다.'
@@ -543,7 +551,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                 ) : (
                   <div className="space-y-2">
                     {allItems
-                      .filter((i) => i.sockets > i.socketedRunes.length)
+                      .filter((i) => (i.sockets || 0) > (i.socketedRunes?.length ?? 0))
                       .slice(0, 6)
                       .map((eq) => (
                         <div
@@ -551,7 +559,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           className="flex flex-wrap items-center justify-between gap-2 border border-[#ded3c7] bg-[#faf7f0] p-2"
                         >
                           <span className="text-xs font-bold">
-                            {isKo ? eq.nameKo : eq.nameEn} ({eq.socketedRunes.length}/{eq.sockets})
+                            {isKo ? eq.nameKo : eq.nameEn} ({eq.socketedRunes?.length ?? 0}/{eq.sockets || 0})
                           </span>
                           <div className="flex flex-wrap gap-1">
                             {QUEST_RUNES.filter((r) => (hud.runes[r.id] || 0) > 0).map((r) => (
