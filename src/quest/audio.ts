@@ -1,4 +1,5 @@
 import {
+  context as plinkContext,
   muted as plinkMuted,
   play as plinkPlay,
   preload as plinkPreload,
@@ -97,6 +98,9 @@ export class QuestAudioManager {
   private unlocked = false;
   private pools = new Map<QuestSoundName, HTMLAudioElement[]>();
   private audioCtx: AudioContext | null = null;
+  private ownsAudioCtx = false;
+  private unlockTimerId: number | null = null;
+  private disposed = false;
   private sfxBuffers = new Map<QuestSoundName, AudioBuffer>();
   private sfxLoading = new Set<QuestSoundName>();
   private lastPlayedAt = new Map<QuestSoundName, number>();
@@ -124,7 +128,7 @@ export class QuestAudioManager {
       if (SUPPRESSED_REPETITIVE_SFX.has(name)) continue;
       try {
         const audio = new Audio(`/quest-assets/audio/sounds/${name}.mp3`);
-        audio.preload = 'auto';
+        audio.preload = 'none';
         audio.volume = SFX_MP3_VOLUME;
         this.pools.set(name, [audio]);
       } catch {
@@ -159,30 +163,50 @@ export class QuestAudioManager {
         plinkUnlock();
       } catch {}
     }
-    if (!canPlay) return;
-    if (!this.sfxMuted && !this.sfxPreloaded) {
-      this.preloadSounds();
+    if (!canPlay || this.disposed) return;
+    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch(() => {});
     }
-    this.ensureAudioContext();
-    if (this.audioCtx && !this.sfxMuted) {
-      this.preloadWebAudioBuffers(['achievement', 'firefox', 'chest', 'heal', 'teleport', 'npc']);
-    }
-    if (!this.bgmMuted) {
-      this.syncBgmTrack();
+    if (!this.sfxPreloaded || !this.bgmAudio) {
+      if (this.unlockTimerId !== null) {
+        window.clearTimeout(this.unlockTimerId);
+      }
+      // Defer AudioContext creation and asset preloading off the user-gesture frame to avoid 200ms+ Long Tasks.
+      this.unlockTimerId = window.setTimeout(() => {
+        this.unlockTimerId = null;
+        if (this.disposed) return;
+        if (!this.sfxMuted && !this.sfxPreloaded) {
+          this.preloadSounds();
+        }
+        this.ensureAudioContext();
+        if (this.audioCtx && !this.sfxMuted) {
+          this.preloadWebAudioBuffers(['achievement', 'firefox', 'chest', 'heal', 'teleport', 'npc']);
+        }
+        if (!this.bgmMuted) {
+          this.syncBgmTrack();
+        }
+      }, 32);
     }
   }
 
   private ensureAudioContext(): void {
     if (typeof window === 'undefined') return;
     if (!this.audioCtx) {
-      const Ctor =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (Ctor) {
-        try {
-          this.audioCtx = new Ctor();
-        } catch {
-          this.audioCtx = null;
+      try {
+        this.audioCtx = plinkContext();
+        this.ownsAudioCtx = false;
+      } catch {
+        const Ctor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (Ctor) {
+          try {
+            this.audioCtx = new Ctor();
+            this.ownsAudioCtx = true;
+          } catch {
+            this.audioCtx = null;
+            this.ownsAudioCtx = false;
+          }
         }
       }
     }
@@ -433,13 +457,19 @@ export class QuestAudioManager {
   }
 
   public dispose(): void {
+    this.disposed = true;
+    if (this.unlockTimerId !== null) {
+      window.clearTimeout(this.unlockTimerId);
+      this.unlockTimerId = null;
+    }
     this.stopBgm();
-    if (this.audioCtx && this.audioCtx.state !== 'closed') {
+    if (this.ownsAudioCtx && this.audioCtx && this.audioCtx.state !== 'closed') {
       try {
         void this.audioCtx.close().catch(() => {});
       } catch {}
-      this.audioCtx = null;
     }
+    this.audioCtx = null;
+    this.ownsAudioCtx = false;
     this.sfxBuffers.clear();
     try {
       plinkStopAll();

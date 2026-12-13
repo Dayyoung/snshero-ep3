@@ -193,9 +193,9 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
               className="h-11 w-11 shrink-0 rounded-full border border-[#95877a] object-cover object-top sm:h-12 sm:w-12"
             />
             <div className="min-w-0">
-              <h2 id={titleId} className="flex items-start gap-1.5 text-sm leading-snug font-extrabold text-[#241c17] sm:items-center sm:text-lg">
-                {meta.icon}
-                <span className="break-words">{isKo ? meta.titleKo : meta.titleEn}</span>
+              <h2 id={titleId} className="flex items-start gap-1.5 text-[13px] leading-snug font-extrabold text-[#241c17] sm:items-center sm:text-lg">
+                <span className="mt-0.5 shrink-0 sm:mt-0">{meta.icon}</span>
+                <span className="break-words text-balance">{isKo ? meta.titleKo : meta.titleEn}</span>
               </h2>
               <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#574b42]">
                 <span>

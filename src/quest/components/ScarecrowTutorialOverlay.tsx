@@ -449,7 +449,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
     rect!.top + rect!.height > window.innerHeight * 0.45;
   const cardPositionClass = placeCardTop
     ? 'top-[68px] sm:top-[76px]'
-    : 'bottom-[88px] sm:bottom-[104px]';
+    : 'bottom-[96px] sm:bottom-[104px]';
   const badgeAlignClass =
     rect && rect.top <= 44
       ? typeof window !== 'undefined' && rect.left > window.innerWidth * 0.5
@@ -491,17 +491,19 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
         </div>
       )}
 
-      {/* Scarecrow Speech Bubble Card */}
+      {/* Scarecrow Speech Bubble Card — fixed box height prevents CLS on 5s auto-advance */}
       <div
         data-testid="scarecrow-tutorial-card"
-        className={`fixed inset-x-3 ${cardPositionClass} z-[75] mx-auto max-h-[75dvh] w-auto max-w-md overflow-y-auto border border-[#a58c69] bg-[#faf7f0] p-3.5 text-[#241c17] sm:inset-x-4 sm:p-4`}
+        className={`fixed inset-x-3 ${cardPositionClass} z-[75] mx-auto flex h-[348px] max-h-[66dvh] w-auto max-w-md flex-col overflow-hidden border border-[#a58c69] bg-[#faf7f0] p-3 text-[#241c17] sm:inset-x-4 sm:h-[312px] sm:p-4`}
       >
-        <div className="flex items-start gap-3">
+        <div className="flex min-h-0 flex-1 items-start gap-3">
           {/* Scarecrow NPC Portrait */}
           <div className="relative h-14 w-14 shrink-0 overflow-hidden border border-[#a58c69] bg-[#eee3ce] sm:h-16 sm:w-16">
             <img
               src="/quest-assets/webtoon/actors/scarecrow.webp"
               alt={isKo ? '허수아비 교관' : 'Scarecrow Instructor'}
+              width={64}
+              height={64}
               className="h-full w-full object-cover object-top"
             />
             <span className="absolute right-0 bottom-0 bg-amber-500 px-1 text-[8px] font-black text-black">
@@ -509,8 +511,8 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
             </span>
           </div>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
+          <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+            <div className="flex shrink-0 items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[10px] font-black text-[#805531]">
                 <HelpCircle className="h-3.5 w-3.5" />
                 <span>
@@ -525,24 +527,26 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
               />
             </div>
 
-            <h3
-              data-testid="scarecrow-tutorial-title"
-              className="mt-1 text-xs font-black sm:text-sm"
-            >
-              {isKo ? currentStep.titleKo : currentStep.titleEn}
-            </h3>
-            <p
-              data-testid="scarecrow-tutorial-body"
-              className="mt-1 text-[11px] leading-relaxed text-[#635340] sm:text-xs"
-            >
-              {isKo ? currentStep.bodyKo : currentStep.bodyEn}
-            </p>
+            <div className="mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
+              <h3
+                data-testid="scarecrow-tutorial-title"
+                className="text-xs font-black sm:text-sm"
+              >
+                {isKo ? currentStep.titleKo : currentStep.titleEn}
+              </h3>
+              <p
+                data-testid="scarecrow-tutorial-body"
+                className="mt-1 text-[11px] leading-snug text-[#635340] sm:text-xs sm:leading-relaxed"
+              >
+                {isKo ? currentStep.bodyKo : currentStep.bodyEn}
+              </p>
 
-            {(currentStep.highlightNoteKo || currentStep.highlightNoteEn) && (
-              <div className="mt-2 border border-[#a6b194] bg-[#e5ebdb] px-2.5 py-1.5 text-[11px] font-bold text-[#365f4d]">
-                {isKo ? currentStep.highlightNoteKo : currentStep.highlightNoteEn}
-              </div>
-            )}
+              {(currentStep.highlightNoteKo || currentStep.highlightNoteEn) && (
+                <div className="mt-2 border border-[#a6b194] bg-[#e5ebdb] px-2.5 py-1.5 text-[11px] font-bold text-[#365f4d]">
+                  {isKo ? currentStep.highlightNoteKo : currentStep.highlightNoteEn}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -550,7 +554,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
         <div
           data-testid="scarecrow-tutorial-timer"
           data-remain-sec={remainSec}
-          className="mt-3 space-y-1 border-t border-[#d5c8b0] pt-2.5"
+          className="mt-2.5 shrink-0 space-y-1 border-t border-[#d5c8b0] pt-2"
         >
           <div className="flex items-center justify-between text-[11px] font-bold text-[#704c24] tabular-nums">
             <span className="inline-flex items-center gap-1">

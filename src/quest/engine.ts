@@ -9306,13 +9306,11 @@ export class BrowserQuestEngine {
     const tilePx = TILE_SIZE * this.zoom;
 
     if (theme === 'snow_village' || theme === 'northern_tundra') {
-      // Winter snowstorm with driving diagonal frost streaks (gentle winter veil)
+      // Winter snowstorm with driving diagonal frost streaks (no full-screen overdraw fillRect)
       ctx.save();
-      ctx.fillStyle = 'rgba(225, 242, 255, 0.04)';
-      ctx.fillRect(camX, camY, w, h);
       const t = time > 0 ? time : 0;
       const u = Math.max(1.5, Math.round(this.zoom * 0.9));
-      const count = 88;
+      const count = 48;
       for (let pass = 0; pass < 2; pass++) {
         const near = pass === 1;
         const speedX = near ? 0.42 : 0.24;

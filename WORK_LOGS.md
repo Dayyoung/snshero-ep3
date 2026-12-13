@@ -2,6 +2,35 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-13 21:06 KST] [`/game.html` 매시간 자동 점검 — 튜토리얼 자동전환 CLS(`0.0575→0.0019`) 제거, 오디오 첫 클릭 Long Task 분리·공유 AudioContext 재사용, 설원 풀스크린 오버드로우 제거 및 모바일 전체지도·시설 헤더 UX 개선]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**:
+    - 5초 이상 관측(`networkidle` / 6.5초) 시 초기 `ScarecrowTutorialOverlay`가 1/12단계(강조 노트 포함: 모바일 영문 `414px` / 국문 `346px`)에서 2/12단계(`309px` / `273px`)로 자동 전환될 때 하단 고정 카드 높이가 `73~105px` 축소되며 **`CLS` 발생** (`mobile_en 0.0575`, `mobile_ko 0.0332`, `desktop_en 0.0103`, `desktop_ko 0.0064`). 또한 로딩률 텍스트(`quest-loading-pct`) 폭 변동(`15px→23px`) 확인.
+    - CDP CPU 프로파일링에서 `drawRegionOverlayAtmosphere`가 `227.8ms`(`1,139` 샘플)로 JS 프레임 CPU 1위를 차지함(설원 지역 매 프레임 `ctx.fillRect` 풀스크린 오버드로우 + 88회 대각선 `stroke()`).
+    - 첫 클릭(`unlock()`) 시 `plinkUnlock()`과 별개로 `QuestAudioManager.ensureAudioContext()`가 두 번째 `new AudioContext()`를 동기 생성(`124.0ms`, `620` 샘플)하고 `preloadSounds()`(10개 `Audio` `preload="auto"`)·`preloadWebAudioBuffers()`·`syncBgmTrack()`을 동시 실행해 클릭 프레임에 `199~249ms` Long Task 유발.
+    - 초기 로딩 DCL `57~82ms`, LCP `468~560ms`, 리소스 `61~62건` (`5,730~5,755 KB`), 필드/전체지도/기지마을/아레나 `118.3~120.2 FPS`, 콘솔/페이지 에러 및 4xx/5xx 실패 `0건`, 44px 미만 타깃 `0건`.
+  - **디자인/UX**:
+    1. 모바일(`390×844`) 전체지도 하단 `엘윈 마을` 13개 시설 퀵점프 바(`quest-world-map-village-bar`) 우측 끝 4번째 버튼(`보상메...`/`Mailbo...`)이 가로 스크롤 힌트 없이 잘려 나머지 9개 시설 탐색성이 떨어짐.
+    2. 모바일 영문 시설 모달(`ElwinFacilityModals`) 헤더에서 `Live Ranking Tower (EP 1–40)`·`Infinite Tower (Chaos Abyss)` 제목 끝 단어가 2번째 줄로 어색하게 개행됨.
+    3. 모바일 타워 튜토리얼 카드가 `bottom-[88px]` 및 가변 높이(`414px`)로 하단 HUD와 근접(`~2px`)함.
+- **수정 및 구현 내용**:
+  1. **튜토리얼 고정 카드 높이·세이프존 확보 및 로딩 퍼센트 폭 고정 (`src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `scarecrow-tutorial-card`를 고정 높이 플렉스 레이아웃(`flex h-[348px] max-h-[66dvh] flex-col sm:h-[312px]`)으로 전환하고 본문 영역만 `min-h-0 flex-1 overflow-y-auto` 스크롤 처리해 1~12단계 전환 시 카드 외곽·하단 버튼 좌표 불변화, 비타깃 배치를 `bottom-[96px] sm:bottom-[104px]`로 상향해 하단 HUD와 여백 확보.
+     - `quest-loading-pct`에 `min-w-[3.4ch] text-right`를 적용해 숫자 자릿수 증가 시 폭 흔들림 제거.
+  2. **오디오 컨텍스트 통합·지연 프리로드 및 설원 대기 오버드로우 제거 (`src/quest/audio.ts`, `src/quest/engine.ts`)**:
+     - `audio.ts`에서 `plinkContext()`를 공유 재사용해 중복 `AudioContext` 생성(`124ms`)을 제거(`ownsAudioCtx` 추적으로 `dispose()` 안전 처리)하고, `unlock()`의 `preloadSounds()`/`preloadWebAudioBuffers()`/`syncBgmTrack()`을 `setTimeout(..., 32)`으로 분리하며 폴백 `<audio>` 요소를 `preload = 'none'`으로 경량화.
+     - `engine.ts` `drawRegionOverlayAtmosphere`(`snow_village`·`northern_tundra`)에서 매 프레임 풀스크린 알파 `fillRect(camX, camY, w, h)`를 제거하고 눈보라 스트릭을 `48`개로 정돈(`227.8ms → 209.2ms`, `-8.2%` CPU 샘플 절감).
+  3. **모바일 전체지도 시설 스크롤 버튼 & 시설 모달 제목 밸런스 (`src/quest/QuestApp.tsx`, `src/quest/components/ElwinFacilityModals.tsx`)**:
+     - `quest-world-map-village-bar` 우측에 `< sm` 전용 `44×44px` `world-map-village-scroll-next`(`[›]`) 버튼을 추가해 13개 엘윈 시설 퀵점프 탐색성 개선.
+     - `ElwinFacilityModals` 헤더 제목에 `text-[13px] sm:text-lg` 및 `text-balance`를 적용해 모바일 영문 긴 제목 개행 균형 확보.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-CzWXKRf--v2.js`, `17.80s`) 통과 (에러 `0건`, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 4개 조합 재검증 결과:
+    - **CLS 대폭 감소**: `mobile_en` **`0.0575 → 0.0019`**(`-96.7%`), `mobile_ko` **`0.0332 → 0`**, `desktop_en` **`0.0103 → 0.0006`**, `desktop_ko` **`0.0064 → 0`**.
+    - **성능·안정성**: DCL `59~72ms`, LCP `456~496ms`, `LongTasks` `desktop_en`/`mobile_en` `5 → 4건`, 필드/전체지도/기지마을/아레나 `118.3~120.2 FPS` (`drops32: 0`), `consoleErrors`/`pageErrors`/4xx·5xx 실패 `0건`.
+    - **디자인/UX**: 전 조합 `overflowX: false`, `smallTargets: 0` (`44px+`), `brokenImgs: 0`, 영문 모드 미번역 한글 `0건`, 모바일 전체지도 `[›]` 스크롤 버튼 및 시설 모달 헤더·튜토리얼 카드 레이아웃 스크린샷 확인 완료.
+  - 이번 작업에서 직접 수정한 6개 파일(`src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/QuestApp.tsx`, `src/quest/audio.ts`, `src/quest/engine.ts`, `src/quest/components/ElwinFacilityModals.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-13 14:06 KST] [`/game.html` 매시간 자동 점검 — Canvas2D 불투명 백킹·`ctx.restore` 상태 스래싱 및 비네팅 캐시 최적화, 보스 컷인 중 말풍선 겹침 차단, 모바일 채팅·월드 레이드 배너·내레이션 레이아웃 개선]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**: `desktop_ko` (`DCL 56ms`, `Load 1,258ms`, `FCP 100ms`, `LCP 544ms`, `CLS 0.0029`, `75 reqs / 5,972 KB`, `120 FPS`), `desktop_en` (`DCL 50ms`, `Load 926ms`, `LCP 528ms`, `75 reqs / 5,996 KB`, `120 FPS`), `mobile_ko` (`DCL 49ms`, `Load 844ms`, `LCP 504ms`, `73 reqs / 5,969 KB`, `119 FPS`), `mobile_en` (`DCL 50ms`, `Load 1,147ms`, `LCP 508ms`, `77 reqs / 6,023 KB`, `119 FPS`). CDP CPU 프로파일링에서 정상 상태 오픈월드 렌더링 중 `ctx.restore()`가 `desktop_ko 400`, `desktop_en 417`, `mobile_ko 702`, `mobile_en 730` 샘플(활성 CPU의 절반 이상)을 소비함을 확인 (`alpha: true` 캔버스에서 매 프레임 액터·길안내 점·플로팅 텍스트·지역 비네팅 그라데이션마다 반복되는 `ctx.save()`/`ctx.restore()` 및 `imageSmoothingEnabled` 토글 원인).
