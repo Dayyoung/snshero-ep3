@@ -511,6 +511,8 @@ export class BrowserQuestEngine {
   private cachedHudChestsLen = -1;
   private cachedHudElites: Array<{ id: string; x: number; y: number; defeated: boolean; nameKo: string; nameEn: string }> | null = null;
   private cachedHudElitesLen = -1;
+  private hubTileKindsCache: ReturnType<typeof getElwinHubTileKind>[][] | null = null;
+  private hubTileKindsCacheKey = '';
 
   constructor(
     assets: LoadedQuestAssets,
@@ -1782,6 +1784,8 @@ export class BrowserQuestEngine {
     this.warmGlowStampCanvas = null;
     this.citadelBrazierStampCanvas = null;
     this.citadelDaisStampCanvas = null;
+    this.hubTileKindsCache = null;
+    this.hubTileKindsCacheKey = '';
     this.coop.dispose();
     this.canvas = null;
     this.ctx = null;
@@ -13031,13 +13035,19 @@ export class BrowserQuestEngine {
       }
     } else {
       // === ELWIN BASE VILLAGE (BrowserQuest-Style Dimensional Open Village) ===
-      const tileKinds: ReturnType<typeof getElwinHubTileKind>[][] = [];
-      for (let gy = 0; gy < h; gy++) {
-        tileKinds[gy] = [];
-        for (let gx = 0; gx < w; gx++) {
-          tileKinds[gy][gx] = getElwinHubTileKind(gx, gy);
+      const hubKey = `${w}x${h}`;
+      if (!this.hubTileKindsCache || this.hubTileKindsCacheKey !== hubKey) {
+        const nextKinds: ReturnType<typeof getElwinHubTileKind>[][] = [];
+        for (let gy = 0; gy < h; gy++) {
+          nextKinds[gy] = [];
+          for (let gx = 0; gx < w; gx++) {
+            nextKinds[gy][gx] = getElwinHubTileKind(gx, gy);
+          }
         }
+        this.hubTileKindsCache = nextKinds;
+        this.hubTileKindsCacheKey = hubKey;
       }
+      const tileKinds = this.hubTileKindsCache;
 
       // 1. Ground Terrain Pass using authentic BrowserQuest tilesheet.png
       const grass2x2 = [155, 156, 175, 176];

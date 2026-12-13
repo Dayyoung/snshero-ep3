@@ -1147,7 +1147,14 @@ export const QuestApp: React.FC = () => {
           className="quest-entry fixed inset-0 z-40 grid place-items-center bg-[#e9dfc9] px-4 py-6 text-[#241c17]"
         >
           <div className="w-full max-w-sm border border-[#9b886d] bg-[#faf7f0] p-6 sm:p-8">
-            <img data-testid="quest-loading-logo" src={getQuestLogoUrl(lang)} alt={strings.gameTitle} className="mx-auto mb-5 w-44" />
+            <img
+              data-testid="quest-loading-logo"
+              src={getQuestLogoUrl(lang)}
+              alt={strings.gameTitle}
+              width={lang === 'ko' ? 1154 : 1194}
+              height={lang === 'ko' ? 581 : 646}
+              className="mx-auto mb-5 h-auto w-44"
+            />
             <div className="flex items-center justify-between gap-2 text-xs font-bold">
               <label htmlFor="quest-load-progress">{strings.loadingAssets}</label>
               <span data-testid="quest-loading-pct" className="tabular-nums text-[#8b3836]">{loadPct}%</span>
@@ -1587,8 +1594,8 @@ export const QuestApp: React.FC = () => {
 
             {/* World Raid Boss HP is rendered directly overhead on the boss sprite in engine.ts */}
 
-            {/* Active Boss HP Bar */}
-            {hud.worldMode === 'field' && hud.activeBoss && (
+            {/* Active Boss HP Bar (hidden while hamburger drawer is open so it doesn't poke behind the menu) */}
+            {hud.worldMode === 'field' && hud.activeBoss && !menuOpen && (
               <div
                 data-testid="quest-boss-hp-bar"
                 className="bq-stone-hud mx-auto flex w-full max-w-md items-center gap-2 px-2.5 py-1"

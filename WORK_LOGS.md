@@ -5674,3 +5674,32 @@
   - `npm run build` 통과 (`1,962 modules`, `17.25s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
   - Playwright 4개 조합 재검증 결과: `desktop_ko` DCL `82ms` / `120 FPS` (max `10ms`), `desktop_en` DCL `74ms` / `120 FPS` (max `10ms`), `mobile_ko` DCL `63ms` / `120 FPS` (max `10ms`), `mobile_en` DCL `66ms` / `120 FPS` (max `15ms`), 4개 조합 모두 `CLS 0` · Long Task `0` · 콘솔/페이지 에러 `0` · `overflowX: false` · `44px` 미만 타깃 `0` · 영문 모드 미번역 한글 `0` · 모바일 전체지도 배너 `16px` 1줄화 및 간판/안내선 겹침·넘침 해소 스크린샷 확인 완료.
   - 수정한 3개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 20:10 (KST) — `/game.html` 매시간 자동 실측 테스트 및 디자인·성능 개선
+- **실측 환경 및 결과 (개선 전)**:
+  - `http://127.0.0.1:3000/game.html` 데스크톱(`1280×800`)·모바일(`390×844`) 한·영(`?lang=ko`, `?lang=en`) 4개 조합 및 주요 화면(튜토리얼, 필드 HUD, 패러글라이더 HUD, 햄버거 메뉴 드로어, 인벤토리, 보급소, 연대기, 설정, 전체 지도, 접속자 목록, 엘윈 기지마을 및 시설 6종, 아레나 타워 전투) Playwright 실측:
+    - 초기 로딩/런타임: DCL `54~60ms`, LCP `452~504ms`, 로컬 리소스 `47건` (`5,444~5,468 KB`), 콘솔/페이지 에러 `0`, 로컬 4xx/5xx `0`, 필드·기지마을·아레나 `120.1~120.8 FPS` (`dropped32: 0`), `overflowX: false`, `44px` 미만 터치 타깃 `0`건.
+    - 발견된 개선점 3건:
+      1. **초기 로딩 로고 이미지 크기 미지정 CLS (`src/quest/QuestApp.tsx`)**: `quest-loading-logo`에 명시적 `width`/`height`가 없어 로고 이미지 디코딩 시 로딩 카드 높이가 `106px → 194.6px`로 변동되며 모바일 **`CLS 0.0111~0.0124`**, 데스크톱 **`CLS 0.0029~0.0033`** 발생.
+      2. **햄버거 메뉴 열림 시 보스 HP 바 겹침 (`src/quest/QuestApp.tsx`)**: `menuOpen` 상태에서 상단 보스 체력 바(`quest-boss-hp-bar`)가 숨겨지지 않아 모바일 드로어 왼쪽 뒤로 절반 잘려 겹쳐 보임(`menu-inventory-btn`과 모바일 `238×20px`, 데스크톱 `23×20px` 겹침).
+      3. **대장간/상점 영문 장비명 말줄임 잘림 & 랭킹탑 원시 상태코드 노출 & 기지마을 타일 그리드 프레임 할당 (`src/quest/components/ElwinFacilityModals.tsx`, `src/quest/engine.ts`)**:
+         - 모바일 영문(`mobile_en`) 대장간·상점에서 긴 장비명(`Sturdy Starlight Greatsword`)이 `truncate`로 잘림(`scrollW: 200 > clientW: 194`).
+         - 실시간 랭킹탑(`ranking_tower`)에서 `hud.coopTransport`의 원시 문자열(`LIVE_GLOBAL`)이 그대로 노출됨.
+         - `ElwinFacilityModal` 헤더(`py-3 pr-14`) 대비 `QuestOverlayClose` 하단 여백 보강 필요.
+         - `renderElwinHub`가 매 프레임 `w×h` 2차원 `tileKinds` 배열을 새로 생성하고 `getElwinHubTileKind()`를 반복 호출함.
+- **수정 및 구현 내역**:
+  1. **로딩 로고 치수 명시로 CLS 0화 & 메뉴 드로어 오픈 시 보스 HP 바 숨김 (`src/quest/QuestApp.tsx`)**:
+     - `quest-loading-logo`에 언어별 실제 해상도 `width={lang === 'ko' ? 1154 : 1194} height={lang === 'ko' ? 581 : 646}` 및 `h-auto` 명시.
+     - `quest-boss-hp-bar` 렌더링 조건에 `!menuOpen` 추가.
+  2. **대장간·랭킹탑 모달 모바일 가독성 및 i18n 개선 (`src/quest/components/ElwinFacilityModals.tsx`)**:
+     - 헤더를 `min-h-[60px] py-3.5 pr-16`으로 보정해 닫기 버튼과 하단 구분선 간격 확보.
+     - 상점·판매 장비 목록의 `truncate`를 `break-words leading-snug`로 전환해 모바일에서 장비명 잘림 해소.
+     - `getQuestStrings(lang)`을 재사용해 `ranking_tower` 동기화 배지를 현지화(`LIVE`/`실시간`, `LOCAL`/`로컬`, `SOLO`/`솔로`)로 표시.
+  3. **기지마을 정적 타일 그리드 캐싱 (`src/quest/engine.ts`)**:
+     - `hubTileKindsCache` 및 `hubTileKindsCacheKey`를 도입해 기지마을 렌더링 시 `getElwinHubTileKind` 결과 그리드를 1회만 계산해 재사용(`detach()` 시 정리).
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `15.49s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재검증 결과:
+    - 전 조합 **CLS `0.0111~0.0124` / `0.0029~0.0033` → `0`**, DCL `58~85ms`, LCP `460~608ms`, 콘솔·페이지 에러 `0`건, 로컬 4xx/5xx `0`건.
+    - `[drawer]` 보스 HP 바 겹침 `0px`, `[fac_shop]` 영문 장비명 잘림 `0`건, `[fac_ranking_tower]` 배지 `LIVE`/`실시간` 정상 표기, 기지마을 `119.5~120.7 FPS` · 아레나 `120.2~120.4 FPS` (`dropped32: 0`), `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 의도치 않은 한글 `0`건(설정 화면 언어 선택 버튼 `한국어` 제외).
+  - 수정한 4개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).

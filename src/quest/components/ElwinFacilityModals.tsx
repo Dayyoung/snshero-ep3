@@ -21,6 +21,7 @@ import {
   overlaySection,
 } from './QuestOverlayPanel';
 import { getEpisodeRankings } from '../rankingStore';
+import { getQuestStrings } from '../i18n';
 import {
   ELWIN_ALTAR_UPGRADES,
   QUEST_HEROES,
@@ -89,6 +90,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   onLaunchInfiniteTower,
 }) => {
   const isKo = lang === 'ko';
+  const strings = getQuestStrings(lang);
   const titleId = useId();
   const [customBankAmount, setCustomBankAmount] = useState<string>('100');
   const [shopRefreshTick, setShopRefreshTick] = useState(0);
@@ -183,7 +185,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
           label={isKo ? '닫기' : 'Close'}
         />
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#ded3c7] px-4 py-3 pr-14 sm:px-5">
+        <div className="flex min-h-[60px] items-center justify-between gap-3 border-b border-[#ded3c7] px-4 py-3.5 pr-16 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <img
               src={meta.portrait}
@@ -565,7 +567,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                             <span className={`inline-block rounded-sm border px-1.5 py-0.5 text-[10px] font-bold ${PAPER_RARITY_BADGE[item.rarity]}`}>
                               {rc[lang]} · Lv.{item.level}
                             </span>
-                            <div className="mt-0.5 truncate text-xs font-extrabold text-[#241c17]">
+                            <div className="mt-0.5 break-words text-xs leading-snug font-extrabold text-[#241c17]">
                               {isKo ? item.nameKo : item.nameEn}
                             </div>
                             <div className="text-[11px] text-[#574b42]">
@@ -607,7 +609,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                       >
                         <div className="flex min-w-0 items-center gap-2">
                           <QuestItemArt item={item} size="sm" />
-                          <span className="truncate text-xs font-bold text-[#241c17]">
+                          <span className="break-words text-xs leading-snug font-bold text-[#241c17]">
                             {isKo ? item.nameKo : item.nameEn}
                           </span>
                         </div>
@@ -695,7 +697,11 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     {isKo ? 'WebSocket 실시간 랭킹 동기화' : 'WebSocket Live Ranking Sync'}
                   </span>
                   <span className="rounded-sm border border-[#365f4d] bg-[#eaf3ee] px-1.5 py-0.5 text-[10px] font-bold text-[#286044]">
-                    {hud.coopTransport}
+                    {hud.coopTransport === 'LIVE_GLOBAL'
+                      ? strings.coopLiveGlobal
+                      : hud.coopTransport === 'LIVE_LOCAL'
+                        ? strings.coopLiveLocal
+                        : strings.coopSolo}
                   </span>
                 </div>
                 <select
