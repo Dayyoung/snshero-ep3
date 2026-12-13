@@ -5876,3 +5876,29 @@
     - 전 뷰포트 콘솔·페이지 에러 `0`건, 로컬 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건.
     - 기지마을 은행 워프 후 `quest-boss-cutin` `0`건 해소 및 `360px`/`390px` 모바일 `quest-portal-btn`(`마을`/`Hub`, `73~74×44px`, `aria-label` 정상) 잘림 없이 렌더링 확인.
   - 수정한 3개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-14 03:15 (KST) — `/game.html` 매시간 자동 점검: 모바일 공성전 파티·아이템 연대기 텍스트 잘림 해소, 아레나 피격 스파크 시인성 개선 및 필드 렌더 무할당 버퍼 최적화
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · `360×740`, 한/영)**:
+  - **성능**: DCL `57~71ms`, Load `890~1,196ms`, FCP `100~108ms`, LCP `480~520ms`, CLS `0.00001~0.00030`, 필드 `119.6~120.0 FPS` (`dropped34: 0`), 아레나 `119.4~120.0 FPS` (`dropped34: 0`), 기지마을 `119.3~120.1 FPS` (`dropped34: 0`), 로컬 4xx/5xx 및 페이지 에러 `0`건. 단, `mobile_ko` 2초 CDP CPU 프로파일에서 `save` `957`샘플 · `render` `155`샘플 · `(garbage collector)` `12`샘플이 관측되었으며, `engine.ts` `render()`가 매 프레임(120Hz) 다중 스프레드 배열(`visibleActors`)·`companions.map(...)`·`drawQueue`/`queuedNameplates`/`placedBoxes` 및 말풍선 `Array.from(this.peers.values()).find(...)`를 매번 새로 할당하고 액터 타깃 링마다 불필요한 `ctx.save()`/`restore()`를 호출함.
+  - **디자인/UX**:
+    1. 공성전 HUD(`QuestTopLeftHudCard`)에서 동료 2명 이름(`카단 AI #1·카단 AI #2`, `Kadan AI #1·Kadan AI #2`)에 `truncate`가 적용되어 `390×844` 영문(`cw: 125 < sw: 142`) 및 `360×740` 한·영(`cw: 95 < sw: 115~142`)에서 말줄임 잘림 발생.
+    2. 아이템 연대기 모달(`QuestModals`)의 유물 보너스 합계 줄(`ATK +0 · HP +0 · SPD +0% · DEF +0%`)에 `truncate`가 적용되어 `360×740` 한·영(`cw: 188~198 < sw: 210`)에서 `DEF +0%` 끝부분이 잘림.
+    3. 아레나(`QuestArenaOverlay`/`arenaEngine.ts`) 피격 시 `spawnParticles`가 몬스터 정중앙 `(mob.x, mob.y)`에 `size * 1.7` 사각형을 겹쳐 생성해 피격 적 흉부 위에 각진 흰색 사각 뭉침이 노출됨.
+- **수정 내역**:
+  1. **모바일 공성전·파티 HUD 동료 라벨 줄바꿈 허용 (`src/quest/components/QuestTopLeftHudCard.tsx`)**:
+     - `truncate`를 제거하고 `whitespace-normal break-keep leading-tight` 및 `flex-wrap` 배치를 적용해 `+N` 배지를 유지한 채 `360px`/`390px`에서도 잘림 없이 전체 표시되도록 개선.
+  2. **소형 모바일 아이템 연대기 보너스 줄바꿈 처리 (`src/quest/components/QuestModals.tsx`)**:
+     - 유물 패시브 합계 행의 `truncate`를 `flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug`로 전환해 `360×740`에서도 4종 능력치가 잘림 없이 노출되도록 수정.
+  3. **아레나 피격 스파크 방사형 분산 및 테이퍼링 (`src/quest/arenaEngine.ts`)**:
+     - `spawnParticles`에서 반경 `5~11px` 방사 오프셋을 적용하고 렌더 루프에서 수명 비율(`lifeRatio`)에 따라 입자 크기를 축소해 적 스프라이트를 가리는 사각 뭉침 제거.
+  4. **필드 렌더 루프 무할당 버퍼 재사용 및 상태 저장 절감 (`src/quest/engine.ts`)**:
+     - `renderVisibleActorsBuf`, `renderCompanionProxiesBuf`, `renderDrawQueueBuf`, `renderNameplatesBuf`, `renderPlacedBoxesBuf` 인스턴스 버퍼를 도입해 매 프레임 배열·프록시 객체 재생성 제거, 말풍선 `Array.from(this.peers.values())` 제거, 타깃/PK/동료 링의 중복 `ctx.save()`/`restore()` 3건 제거.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-CG22x9Vj-v2.js`, `18.38s`) 통과 (에러 0건, `/stone.html` 및 382장 카드 DB 무변경).
+  - Playwright 6개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`, `mobile360_ko`, `mobile360_en`) 재검증 통과:
+    - DCL `58~82ms`, Load `869~1,282ms`, FCP `92~180ms`, LCP `488~600ms`, CLS `0.00001~0.00030`.
+    - 필드 `119.4~120.0 FPS` (`dropped34: 0`), 아레나 `119.9~120.1 FPS` (`dropped34: 0`).
+    - `mobile_ko` 2초 CDP CPU 프로파일에서 `save` `957 → 743`(-22.4%), `render` `155 → 100`(-35.5%) 감소 및 `(garbage collector)` 상위 핫스팟 이탈 확인.
+    - 전 뷰포트(필드·아이템 연대기·아레나·공성전) 콘솔·페이지 에러 `0`건, 로컬 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 버튼 겹침 `0`건, 영문 모드 미번역 한글 `0`건 확인.
+  - 수정한 5개 파일(`src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).

@@ -533,8 +533,14 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                   {isKo ? '성물' : 'Relics'} {relicFound}/{STORY_RELICS.length}
                 </span>
               </div>
-              <div className="truncate text-[10px] font-extrabold text-[#5b4d32]">
-                ATK +{bonuses.atkBonus} · HP +{bonuses.hpBonus} · SPD +{Math.round(bonuses.speedBonus * 100)}% · DEF +{bonuses.defBonusPct}%
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-extrabold leading-snug text-[#5b4d32]">
+                <span>ATK +{bonuses.atkBonus}</span>
+                <span aria-hidden="true">·</span>
+                <span>HP +{bonuses.hpBonus}</span>
+                <span aria-hidden="true">·</span>
+                <span>SPD +{Math.round(bonuses.speedBonus * 100)}%</span>
+                <span aria-hidden="true">·</span>
+                <span>DEF +{bonuses.defBonusPct}%</span>
               </div>
             </div>
             <button

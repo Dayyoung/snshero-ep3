@@ -79,10 +79,10 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
         <span
           data-testid="quest-hud-companions"
           title={fullPartyText}
-          className="inline-flex min-w-0 flex-1 items-center gap-1 text-[#4e654f]"
+          className="inline-flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-0.5 text-[#4e654f]"
         >
           <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 truncate">{primaryPartyText}</span>
+          <span className="min-w-0 whitespace-normal break-keep leading-tight">{primaryPartyText}</span>
           {overflowCount > 0 && (
             <span
               data-testid="quest-hud-companions-overflow"

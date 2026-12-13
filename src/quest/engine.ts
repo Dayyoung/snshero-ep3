@@ -537,6 +537,19 @@ export class BrowserQuestEngine {
   private cachedHudElitesLen = -1;
   private hubTileKindsCache: ReturnType<typeof getElwinHubTileKind>[][] | null = null;
   private hubTileKindsCacheKey = '';
+  private renderVisibleActorsBuf: Array<CharacterActor | (CompanionActor & { kind: 'companion' })> = [];
+  private renderCompanionProxiesBuf: Array<CompanionActor & { kind: 'companion' }> = [];
+  private renderDrawQueueBuf: Array<{ sortY: number; draw: () => void }> = [];
+  private renderNameplatesBuf: Array<{
+    x: number;
+    y: number;
+    text: string;
+    color: string;
+    borderColor: string;
+    fontSize: number;
+    priority: number;
+  }> = [];
+  private renderPlacedBoxesBuf: Array<{ l: number; r: number; t: number; b: number }> = [];
 
   constructor(
     assets: LoadedQuestAssets,
@@ -10825,36 +10838,44 @@ export class BrowserQuestEngine {
       }
     }
 
-    // Collect Y-sorted landmarks, props, and actors.
-    type CompanionRenderable = CompanionActor & { kind: 'companion' };
-    type RenderableActor = CharacterActor | CompanionRenderable;
-    const visiblePeers: CharacterActor[] = [];
-    for (const p of this.peers.values()) {
-      if ((p.worldMode || 'field') !== 'field') continue;
-      if (p.gridX >= minX - 2 && p.gridX <= maxX + 2 && p.gridY >= minY - 2 && p.gridY <= maxY + 2) {
-        visiblePeers.push(p);
+    // Collect Y-sorted landmarks, props, and actors into reusable zero-allocation frame buffers.
+    const visibleActors = this.renderVisibleActorsBuf;
+    visibleActors.length = 0;
+    const pushVisibleActor = (a: CharacterActor | (CompanionActor & { kind: 'companion' })) => {
+      if ('isDead' in a && a.isDead && !a.isDyingAnim) return;
+      if (a.gridX < minX - 3 || a.gridX > maxX + 3 || a.gridY < minY - 1 || a.gridY > maxY + 4) return;
+      visibleActors.push(a);
+    };
+    pushVisibleActor(this.player);
+    if (this.activeVehicle === 'none') {
+      const cLen = this.companions.length;
+      for (let ci = 0; ci < cLen; ci++) {
+        const c = this.companions[ci];
+        let proxy = this.renderCompanionProxiesBuf[ci];
+        if (!proxy) {
+          proxy = { ...c, kind: 'companion' as const };
+          this.renderCompanionProxiesBuf[ci] = proxy;
+        } else {
+          Object.assign(proxy, c);
+          proxy.kind = 'companion';
+        }
+        pushVisibleActor(proxy);
+      }
+      if (this.renderCompanionProxiesBuf.length > cLen) {
+        this.renderCompanionProxiesBuf.length = cLen;
       }
     }
-    const visibleActors: RenderableActor[] = this.worldMapOverview
-      ? [
-          this.player,
-          ...(this.activeVehicle === 'none'
-            ? this.companions.map((c) => ({ ...c, kind: 'companion' as const }))
-            : []),
-          ...visiblePeers,
-        ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim))
-      : [
-          this.player,
-          ...(this.activeVehicle === 'none'
-            ? this.companions.map((c) => ({ ...c, kind: 'companion' as const }))
-            : []),
-          ...visiblePeers,
-          ...this.aiPlayers,
-          ...this.raidAiAllies,
-          ...this.npcs,
-          ...this.ambientNpcs,
-          ...this.allMobs,
-        ].filter((a) => !('isDead' in a && a.isDead && !a.isDyingAnim));
+    for (const p of this.peers.values()) {
+      if ((p.worldMode || 'field') !== 'field') continue;
+      pushVisibleActor(p);
+    }
+    if (!this.worldMapOverview) {
+      for (let i = 0; i < this.aiPlayers.length; i++) pushVisibleActor(this.aiPlayers[i]);
+      for (let i = 0; i < this.raidAiAllies.length; i++) pushVisibleActor(this.raidAiAllies[i]);
+      for (let i = 0; i < this.npcs.length; i++) pushVisibleActor(this.npcs[i]);
+      for (let i = 0; i < this.ambientNpcs.length; i++) pushVisibleActor(this.ambientNpcs[i]);
+      for (let i = 0; i < this.allMobs.length; i++) pushVisibleActor(this.allMobs[i]);
+    }
 
     // Render Diablo-style Raid Ground Loot Drops (towering Mythic / Legendary / Rare light beams!)
     for (const drop of this.raidGroundDrops) {
@@ -10911,21 +10932,10 @@ export class BrowserQuestEngine {
       ctx.restore();
     }
 
-    interface YDrawEntry {
-      sortY: number;
-      draw: () => void;
-    }
-    interface QueuedNameplate {
-      x: number;
-      y: number;
-      text: string;
-      color: string;
-      borderColor: string;
-      fontSize: number;
-      priority: number;
-    }
-    const drawQueue: YDrawEntry[] = [];
-    const queuedNameplates: QueuedNameplate[] = [];
+    const drawQueue = this.renderDrawQueueBuf;
+    drawQueue.length = 0;
+    const queuedNameplates = this.renderNameplatesBuf;
+    queuedNameplates.length = 0;
 
     // Giant Periodic World Raid Boss (colossal multi-motion sprite + AoE telegraph + overhead bar)
     if (this.worldRaid && this.worldRaid.status === 'active') {
@@ -11609,31 +11619,25 @@ export class BrowserQuestEngine {
           }
 
           if (actor.kind !== 'companion' && this.player.targetId === actor.id) {
-            ctx.save();
             ctx.strokeStyle = '#ef4444';
             ctx.lineWidth = Math.max(1.5, this.zoom * 0.9);
             ctx.beginPath();
             ctx.ellipse(px + tilePx / 2, py + tilePx * 0.85, tilePx * 0.48, tilePx * 0.24, 0, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.restore();
           }
 
           if (actor.kind === 'peer' && this.activePkDuel?.opponentPeerId === actor.peerId) {
-            ctx.save();
             ctx.strokeStyle = '#ef4444';
             ctx.lineWidth = Math.max(2.2, this.zoom * 1.15);
             ctx.beginPath();
             ctx.ellipse(px + tilePx / 2, py + tilePx * 0.85, tilePx * 0.56, tilePx * 0.28, 0, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.restore();
           } else if (actor.kind === 'peer' && this.followAllyId === actor.id) {
-            ctx.save();
             ctx.strokeStyle = actor.isAiPlayer ? '#c4b5fd' : '#38bdf8';
             ctx.lineWidth = Math.max(1.8, this.zoom * 0.95);
             ctx.beginPath();
             ctx.ellipse(px + tilePx / 2, py + tilePx * 0.85, tilePx * 0.5, tilePx * 0.25, 0, 0, Math.PI * 2);
             ctx.stroke();
-            ctx.restore();
           }
 
           // Field bosses & monsters do not display HP bars on the open-world map (HP exists only inside Arena battles)
@@ -11735,7 +11739,8 @@ export class BrowserQuestEngine {
     // Draw actor nameplates after sprites with vertical collision staggering + subtle ink pill
     if (queuedNameplates.length > 0) {
       queuedNameplates.sort((a, b2) => b2.priority - a.priority || b2.y - a.y);
-      const placedBoxes: Array<{ l: number; r: number; t: number; b: number }> = [];
+      const placedBoxes = this.renderPlacedBoxesBuf;
+      placedBoxes.length = 0;
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -11854,13 +11859,21 @@ export class BrowserQuestEngine {
     // Suppressed while World Map Overview, Boss Cut-in Box, or a modal dialogue/choice overlay is active.
     if (!this.worldMapOverview && !this.bossCutin && (!this.activeChoice || this.activeChoice.kind === 'blessing')) {
     for (const b2 of this.bubbles) {
-      const owner =
-        b2.entityId === this.player.id
-          ? this.player
-          : Array.from(this.peers.values()).find((x) => x.id === b2.entityId) ||
-            this.aiPlayers.find((x) => x.id === b2.entityId) ||
-            this.npcs.find((x) => x.id === b2.entityId) ||
-            this.allMobs.find((x) => x.id === b2.entityId);
+      let owner: CharacterActor | undefined = b2.entityId === this.player.id ? this.player : undefined;
+      if (!owner) {
+        for (const p of this.peers.values()) {
+          if (p.id === b2.entityId) {
+            owner = p;
+            break;
+          }
+        }
+      }
+      if (!owner) {
+        owner =
+          this.aiPlayers.find((x) => x.id === b2.entityId) ||
+          this.npcs.find((x) => x.id === b2.entityId) ||
+          this.allMobs.find((x) => x.id === b2.entityId);
+      }
       if (!owner) continue;
       const cleanText = b2.text.replace(/<[^>]+>/g, '').trim();
       if (!cleanText) continue;

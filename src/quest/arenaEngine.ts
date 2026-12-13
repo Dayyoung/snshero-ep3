@@ -1281,15 +1281,16 @@ export class QuestArenaEngine {
     const scaled = this.perfTier === 'low' ? Math.max(2, Math.ceil(count * 0.45)) : count;
     const room = Math.min(scaled, cap - this.particles.length);
     for (let i = 0; i < room; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const spd = 60 + Math.random() * 140;
-      const life = 0.28 + Math.random() * 0.28;
+      const ang = (i * Math.PI * 2) / Math.max(1, room) + (Math.random() - 0.5) * 0.7;
+      const spd = 75 + Math.random() * 145;
+      const offset = 5 + Math.random() * 6;
+      const life = 0.24 + Math.random() * 0.24;
       this.particles.push({
-        x,
-        y,
+        x: x + Math.cos(ang) * offset,
+        y: y + Math.sin(ang) * offset,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        size: 2.2 + Math.random() * 2.5,
+        size: 1.8 + Math.random() * 1.9,
         color,
         life,
         maxLife: life,
@@ -3925,15 +3926,16 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
-    // Batched Hit Particles (single save/restore outside loop + fillRect sparks)
+    // Batched Hit Particles (single save/restore outside loop + tapered sparks)
     if (this.particles.length > 0) {
       ctx.save();
       for (let i = 0; i < this.particles.length; i++) {
         const pt = this.particles[i];
         if (pt.x < viewMinX || pt.x > viewMaxX || pt.y < viewMinY || pt.y > viewMaxY) continue;
-        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        const lifeRatio = Math.max(0, pt.life / pt.maxLife);
+        ctx.globalAlpha = lifeRatio;
         ctx.fillStyle = pt.color;
-        const sz = pt.size * 1.7;
+        const sz = pt.size * (0.65 + 0.85 * lifeRatio);
         ctx.fillRect(pt.x - sz * 0.5, pt.y - sz * 0.5, sz, sz);
       }
       ctx.restore();
