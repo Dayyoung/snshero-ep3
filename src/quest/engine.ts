@@ -8782,67 +8782,67 @@ export class BrowserQuestEngine {
     }
   }
 
-  private updateAnimations(dt: number): void {
-    const allActors: Array<CharacterActor | CompanionActor> = [
-      this.player,
-      ...this.companions,
-      ...Array.from(this.peers.values()),
-      ...this.aiPlayers,
-      ...this.npcs,
-      ...this.allMobs,
-    ];
-    for (const actor of allActors) {
-      if ('isDead' in actor && actor.isDead && !actor.isDyingAnim) continue;
-      if ('isDyingAnim' in actor && actor.isDyingAnim) {
-        actor.dyingAnimTimer = (actor.dyingAnimTimer || 0) + dt * 1000;
-        if (actor.dyingAnimTimer >= 600) {
-          actor.isDyingAnim = false;
-        }
-        continue;
+  private advanceActorAnimation(actor: CharacterActor | CompanionActor, dtMs: number): void {
+    if ('isDead' in actor && actor.isDead && !actor.isDyingAnim) return;
+    if ('isDyingAnim' in actor && actor.isDyingAnim) {
+      actor.dyingAnimTimer = (actor.dyingAnimTimer || 0) + dtMs;
+      if (actor.dyingAnimTimer >= 600) {
+        actor.isDyingAnim = false;
       }
+      return;
+    }
 
-      const artId = 'artId' in actor ? actor.artId : undefined;
-      const artKey = artId ?? actor.spriteId;
-      const smeta = this.assets.sheetsMeta[artKey];
-      const spriteMeta = this.assets.sprites[actor.spriteId];
-      if (!spriteMeta && !smeta) continue;
-      const animName = this.getAnimName(actor);
-      const animMeta = spriteMeta
-        ? spriteMeta.animations[animName] || spriteMeta.animations.idle_down
-        : undefined;
-      const animLength = smeta
-        ? actor.animState === 'atk'
-          ? Math.max(1, smeta.atkFrames)
-          : actor.animState === 'walk'
-            ? Math.max(1, smeta.walkFrames)
-            : Math.max(1, smeta.idleFrames)
-        : animMeta?.length ?? 2;
+    const artId = 'artId' in actor ? actor.artId : undefined;
+    const artKey = artId ?? actor.spriteId;
+    const smeta = this.assets.sheetsMeta[artKey];
+    const spriteMeta = this.assets.sprites[actor.spriteId];
+    if (!spriteMeta && !smeta) return;
+    const animName = this.getAnimName(actor);
+    const animMeta = spriteMeta
+      ? spriteMeta.animations[animName] || spriteMeta.animations.idle_down
+      : undefined;
+    const animLength = smeta
+      ? actor.animState === 'atk'
+        ? Math.max(1, smeta.atkFrames)
+        : actor.animState === 'walk'
+          ? Math.max(1, smeta.walkFrames)
+          : Math.max(1, smeta.idleFrames)
+      : animMeta?.length ?? 2;
 
-      const highFps = Boolean(smeta && (smeta.walkFrames >= 6 || smeta.atkFrames >= 6 || smeta.idleFrames >= 6));
-      const speedMs =
-        actor.animState === 'atk'
+    const highFps = Boolean(smeta && (smeta.walkFrames >= 6 || smeta.atkFrames >= 6 || smeta.idleFrames >= 6));
+    const speedMs =
+      actor.animState === 'atk'
+        ? highFps
+          ? 58
+          : 160
+        : actor.animState === 'walk'
           ? highFps
-            ? 58
-            : 160
-          : actor.animState === 'walk'
-            ? highFps
-              ? 75
-              : 120
-            : highFps
-              ? 165
-              : 320;
-      actor.animTimer += dt * 1000;
-      if (actor.animTimer >= speedMs) {
-        actor.animTimer = 0;
-        actor.animFrame += 1;
-        if (actor.animFrame >= animLength) {
-          actor.animFrame = 0;
-          if (actor.animState === 'atk') {
-            actor.animState = 'idle';
-          }
+            ? 75
+            : 120
+          : highFps
+            ? 165
+            : 320;
+    actor.animTimer += dtMs;
+    if (actor.animTimer >= speedMs) {
+      actor.animTimer = 0;
+      actor.animFrame += 1;
+      if (actor.animFrame >= animLength) {
+        actor.animFrame = 0;
+        if (actor.animState === 'atk') {
+          actor.animState = 'idle';
         }
       }
     }
+  }
+
+  private updateAnimations(dt: number): void {
+    const dtMs = dt * 1000;
+    this.advanceActorAnimation(this.player, dtMs);
+    for (const actor of this.companions) this.advanceActorAnimation(actor, dtMs);
+    for (const actor of this.peers.values()) this.advanceActorAnimation(actor, dtMs);
+    for (const actor of this.aiPlayers) this.advanceActorAnimation(actor, dtMs);
+    for (const actor of this.npcs) this.advanceActorAnimation(actor, dtMs);
+    for (const actor of this.allMobs) this.advanceActorAnimation(actor, dtMs);
   }
 
   private getAnimName(actor: { orientation: Orientation; animState: string; spriteId: string }): string {
@@ -10141,7 +10141,7 @@ export class BrowserQuestEngine {
       return meta;
     }
 
-    const PAD = this.viewportW < 640 ? 3 : 4;
+    const PAD = this.viewportW < 640 ? 5 : 6;
     const cMinX = Math.max(0, minX - PAD);
     const cMinY = Math.max(0, minY - PAD);
     const cMaxX = Math.min(this.width - 1, maxX + PAD);

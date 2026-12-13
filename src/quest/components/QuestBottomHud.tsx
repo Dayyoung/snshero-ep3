@@ -78,7 +78,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
           {/* HP Potion Count Badge Floating Above HP Orb */}
           <span
             data-testid="hud-hp-potion-count"
-            className={`relative z-20 -mb-2 inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-md ${
+            className={`relative z-20 -mb-1.5 inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-md ring-1 ring-black/75 ${
               hpPotions > 0
                 ? 'border-rose-300/90 bg-[#2a080e]/95 text-rose-100'
                 : 'border-stone-500/75 bg-[#1c1917]/95 text-stone-400'
@@ -101,7 +101,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
           <div
             data-testid="hud-hp-orb"
-            className="relative flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#120406] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(220,38,38,0.35)] transition group-hover:border-rose-200 sm:h-[74px] sm:w-[74px]"
+            className="relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#120406] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(220,38,38,0.35)] transition group-hover:border-rose-200 sm:h-[74px] sm:w-[74px]"
           >
             {/* Inner Recessed Glass Sphere */}
             <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#2d0a10_0%,#140407_65%,#070102_100%)]">
@@ -231,7 +231,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
             <span className="shrink-0 font-black text-amber-300 tabular-nums">Lv.{level}</span>
             <div
               data-testid="hud-exp-bar"
-              className="relative h-2 flex-1 overflow-hidden border border-amber-700/70 bg-[#080605]"
+              className="relative h-2 min-w-[56px] flex-1 overflow-hidden border border-amber-700/70 bg-[#080605]"
             >
               <div
                 className="h-full bg-gradient-to-r from-amber-700 via-amber-400 to-yellow-200 shadow-[0_0_8px_rgba(251,191,36,0.6)] transition-[width] duration-150 motion-reduce:transition-none"
@@ -277,7 +277,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
           {/* MP Potion Count Badge Floating Above MP Orb */}
           <span
             data-testid="hud-mp-potion-count"
-            className={`relative z-20 -mb-2 inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-md ${
+            className={`relative z-20 -mb-1.5 inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-md ring-1 ring-black/75 ${
               mpPotions > 0
                 ? 'border-sky-300/90 bg-[#07162e]/95 text-sky-100'
                 : 'border-stone-500/75 bg-[#1c1917]/95 text-stone-400'
@@ -300,7 +300,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
           <div
             data-testid="hud-mp-orb"
-            className="relative flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#040a18] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(37,99,235,0.35)] transition group-hover:border-sky-200 sm:h-[74px] sm:w-[74px]"
+            className="relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#040a18] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(37,99,235,0.35)] transition group-hover:border-sky-200 sm:h-[74px] sm:w-[74px]"
           >
             {/* Inner Recessed Glass Sphere */}
             <div className="relative h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_35%_30%,#0c1f44_0%,#050d20_65%,#02050d_100%)]">

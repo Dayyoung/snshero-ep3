@@ -3,6 +3,7 @@ import {
   Award,
   BookOpen,
   Bot,
+  ChevronLeft,
   ChevronRight,
   Disc3,
   Film,
@@ -1906,45 +1907,69 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-world-map-village-bar"
                   className="pointer-events-none fixed inset-x-0 bottom-2 z-40 flex justify-center px-2 sm:bottom-3 sm:px-4"
                 >
-                  <div className={`${overlaySurface} pointer-events-auto relative flex w-full max-w-5xl items-center font-mono`}>
-                    <div
-                      ref={worldMapStripRef}
-                      className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-2 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible"
-                    >
-                      <span className="shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24]">
-                        {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
-                      </span>
-                      {(hud.hubFacilities || []).map((fac) => (
-                        <button
-                          key={fac.id}
-                          type="button"
-                          data-testid={`world-map-fac-${fac.id}`}
-                          onClick={() => engineRef.current?.travelToHubFacility(fac.id)}
-                          className={`${overlaySecondary} flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-[11px]`}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#241c17]"
-                            style={{ backgroundColor: fac.flagColor }}
-                          />
-                          <span>{lang === 'ko' ? fac.labelKo : fac.labelEn}</span>
-                        </button>
-                      ))}
+                  <div className={`${overlaySurface} pointer-events-auto relative flex w-full max-w-5xl items-center overflow-hidden font-mono`}>
+                    <span className="flex h-11 shrink-0 items-center border-r border-[#ded3c7] bg-[#f5eee3] px-2.5 text-[10px] font-extrabold text-[#704c24] sm:hidden">
+                      {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
+                    </span>
+                    <div className="relative min-w-0 flex-1">
+                      <div
+                        ref={worldMapStripRef}
+                        className="flex items-center gap-1.5 overflow-x-auto scroll-px-2 px-2.5 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-2"
+                      >
+                        <span className="hidden shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24] sm:inline">
+                          {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
+                        </span>
+                        {(hud.hubFacilities || []).map((fac) => (
+                          <button
+                            key={fac.id}
+                            type="button"
+                            data-testid={`world-map-fac-${fac.id}`}
+                            onClick={() => engineRef.current?.travelToHubFacility(fac.id)}
+                            className={`${overlaySecondary} flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-[11px]`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#241c17]"
+                              style={{ backgroundColor: fac.flagColor }}
+                            />
+                            <span>{lang === 'ko' ? fac.labelKo : fac.labelEn}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-[#faf7f0] to-transparent sm:hidden"
+                      />
                     </div>
-                    <button
-                      type="button"
-                      data-testid="world-map-village-scroll-next"
-                      aria-label={lang === 'ko' ? '마을 건물 목록 더 보기' : 'Scroll more village buildings'}
-                      onClick={() => {
-                        const el = worldMapStripRef.current;
-                        if (!el) return;
-                        const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
-                        el.scrollBy({ left: atEnd ? -el.scrollWidth : 200, behavior: 'smooth' });
-                      }}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center border-l border-[#ded3c7] bg-[#f5eee3] text-[#704c24] hover:bg-[#efe5d8] sm:hidden"
-                    >
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    <div className="flex shrink-0 items-center border-l border-[#ded3c7] bg-[#f5eee3] sm:hidden">
+                      <button
+                        type="button"
+                        data-testid="world-map-village-scroll-prev"
+                        aria-label={lang === 'ko' ? '이전 마을 건물 보기' : 'Scroll previous village buildings'}
+                        onClick={() => {
+                          const el = worldMapStripRef.current;
+                          if (!el) return;
+                          el.scrollBy({ left: -200, behavior: 'smooth' });
+                        }}
+                        className="flex h-11 w-11 items-center justify-center border-r border-[#ded3c7] text-[#704c24] hover:bg-[#efe5d8]"
+                      >
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="world-map-village-scroll-next"
+                        aria-label={lang === 'ko' ? '다음 마을 건물 보기' : 'Scroll next village buildings'}
+                        onClick={() => {
+                          const el = worldMapStripRef.current;
+                          if (!el) return;
+                          const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+                          el.scrollBy({ left: atEnd ? -el.scrollWidth : 200, behavior: 'smooth' });
+                        }}
+                        className="flex h-11 w-11 items-center justify-center text-[#704c24] hover:bg-[#efe5d8]"
+                      >
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

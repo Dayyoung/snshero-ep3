@@ -5775,3 +5775,26 @@
     - 필드(`119.9~120.0 FPS`), 아레나(`120.0 FPS`), 공성전(`119.3~120.1 FPS`), `dropped32: 0`, 콘솔·페이지 에러 `0`건, 로컬 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건.
     - 데스크톱·모바일 1/12 튜토리얼 내부 스크롤 `0`건, `AUTO` 버튼 좌우 패딩 `0px` 및 `54x54` 규격 통일, 데스크톱 공성전 상단 HUD 제목·아군 요약 잘림 `0`건 확인.
   - 수정한 5개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 23:06 (KST) — `/game.html` 매시간 자동 점검: 전체 지도 모바일 시설 바 스크롤 개선, 360px 소형 모바일 하단 HUD 여백·가독성 보강 및 필드 지형 캐시·애니메이션 무할당 최적화
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · `360×740`, 한/영)**:
+  - **성능**: DCL `51~58ms`, Load `788~1,220ms`, LCP `456~496ms`, CLS `0~0.0005`, 필드·아레나·기지마을 `120~121 FPS` (`longFrames: 0`, `maxFrameMs: 10~17ms`), 콘솔/페이지 에러 및 로컬 4xx/5xx `0`건. 단, `engine.ts` `ensureFieldTerrainCache`의 좁은 패딩(`PAD = 3/4`)으로 이동 시 오프스크린 지형·상층 타일 캐시가 빈번히 재빌드되고(`renderHighTiles` `25ms`), `updateAnimations(dt)`가 매 프레임 다중 스프레드+`Array.from(this.peers.values())` 새 배열을 생성해 GC 할당이 누적됨.
+  - **디자인/UX**:
+    1. 모바일(`390×844`) 전체 지도 하단 엘윈 마을 13개 시설 퀵점프 바(`quest-world-map-village-bar`)에서 `엘윈 마을`/`Elwin` 라벨이 스크롤 영역 안에 포함되어 함께 밀려나고, 좌측 `<` 스크롤 버튼이 없으며 우측 `>` 버튼 경계에서 4번째 시설명(`보상메일함`)이 글자 중간에서 어색하게 잘려 노출됨(`보상마...`).
+    2. `360×740` 소형 모바일 아레나/필드 하단 `QuestBottomHud`에서 양측 HP/MP 오브(`54×54px`) + `min-w-[44px]` 5슬롯 스킬바(`236px`)가 `360px` 폭을 꽉 채워 여유 간격이 부족하고, 물약 배지(`-mb-2`)와 고액 골드 표시 시 EXP 바 폭 축소 우려가 있음.
+- **수정 내역**:
+  1. **모바일 전체 지도 마을 시설 퀵점프 바 탐색성·경계 개선 (`src/quest/QuestApp.tsx`)**:
+     - `엘윈 마을`/`Elwin` 라벨을 `< sm` 모바일 스크롤 영역 좌측에 고정 배치해 스크롤 시에도 컨텍스트를 유지하도록 개선.
+     - 좌/우 `44×44px` 탐색 버튼(`world-map-village-scroll-prev`, `world-map-village-scroll-next`)을 모두 제공하고, 우측 스크롤 경계에 그라데이션 페이드 마스크(`bg-gradient-to-l from-[#faf7f0] to-transparent`) 및 `scroll-px-2`를 추가해 중간 글자 잘림 이질감 완화.
+  2. **`360px` 소형 모바일 하단 HUD 간격·배지·EXP 바 가독성 개선 (`src/quest/components/QuestBottomHud.tsx`)**:
+     - HP/MP 오브를 `360px` 구간 `50×50px` / `390px+` `54×54px` / `sm+` `74×74px`로 조정(44px+ 터치 타깃 유지)해 소형 화면 가로 여유(`+8px`) 확보.
+     - 물약 수량 배지를 `-mb-1.5 ring-1 ring-black/75`로 보정하고 `hud-exp-bar`에 `min-w-[56px]`를 지정해 골드 자리수가 커져도 경험치 바 시인성 유지.
+  3. **필드 지형 캐시 패딩 확장 및 애니메이션 루프 무할당화 (`src/quest/engine.ts`)**:
+     - `ensureFieldTerrainCache`의 오프스크린 버퍼 패딩을 `PAD = this.viewportW < 640 ? 5 : 6`으로 확장해 이동 중 오프스크린 지형/상층 타일 재빌드 빈도 절감.
+     - `updateAnimations`를 `advanceActorAnimation(actor, dtMs)` 헬퍼 기반 직접 순회로 리팩터링해 매 프레임 발생하던 스프레드/배열 생성 제거.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-CyivILhi-v2.js`, `16.63s`) 통과 (에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 5개 조합(`desktop_ko`, `desktop_en`, `mobile_ko_390`, `mobile_en_390`, `mobile_ko_360`) 재검증 통과:
+    - DCL `54~81ms`, Load `858~1,421ms`, LCP `456~616ms`, 필드/아레나 `120 FPS` (`longFrames: 0`, `maxFrameMs: 10~17ms`), 콘솔/페이지 에러·4xx/5xx 실패 `0`건.
+    - 전 뷰포트(`360px` 포함) `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건, `360px` 아레나 `skillRow` 가로 폭 `236px → 244px` 여유 확보, 모바일 전체지도 좌/우 `<`·`>` 스크롤 버튼(`prevVisible: true`, `nextVisible: true`) 및 고정 라벨·우측 페이드 시각 검수 완료.
+  - 수정한 4개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
