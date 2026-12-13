@@ -2,6 +2,32 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-14 01:09 KST] [`/game.html` 매시간 자동 점검 — 렌더 루프 스킨 `localStorage`·말풍선 레이아웃·지역 맵 캐싱 최적화, 기지마을 토스트-엣지 배지 겹침 해소 및 모바일 전체지도·아레나 HUD UX 개선]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**:
+    - `desktop_ko` (`DCL 98ms`, `FCP 168ms`, `LCP 584ms`, `CLS 0.0002`, `Long Tasks 2건 [170ms, 566ms]`, `62 reqs / 5,732 KB`, `120 FPS`), `desktop_en` (`DCL 52ms`, `FCP 92ms`, `LCP 464ms`, `CLS 0.0003`, `Long Task 1건 [159ms]`, `63 reqs / 5,758 KB`, `120 FPS`), `mobile_ko` (`DCL 55ms`, `FCP 88ms`, `LCP 468ms`, `CLS 0.0`, `Long Task 1건 [152ms]`, `60 reqs / 5,730 KB`, `120 FPS`), `mobile_en` (`DCL 57ms`, `FCP 88ms`, `LCP 476ms`, `CLS 0.0`, `Long Task 1건 [147ms]`, `61 reqs / 5,756 KB`, `120 FPS`). 콘솔 에러·페이지 예외·네트워크 4xx/5xx 실패 `0건`, 44px 미만 터치 타깃 `0건`, `overflowX: false`.
+    - `BrowserQuestEngine.render()`와 `QuestArenaEngine.render()`가 매 프레임(120fps) `getEquippedKadanSkin()`을 호출해 동기 `localStorage.getItem` + `JSON.parse`를 반복 실행하고, 말풍선 `wrapText()`가 매 프레임 `ctx.measureText`를 재계산하며, `drawRegionOverlayAtmosphere()`가 매 프레임 지역 배열 `.find()`를 수행함을 확인.
+  - **디자인/UX**:
+    1. 모바일(`390×844`) 기지마을 진입 시 상단 토스트(`hud.toastMessage`)와 캔버스 아군 엣지 배지(`● 카단_... 168m`)가 상단 우측 경계에서 서로 겹침.
+    2. 모바일 전체지도 상단 배너(`sm:hidden`)에 드래그 탐색 안내가 없고, 하단 엘윈 마을 퀵 점프 바(`quest-world-map-village-bar`) 우측 스크롤 버튼 앞 칩(`Altar` 등)이 좁은 페이드(`w-5`)와 스냅 부재로 글자 중간이 걸림.
+    3. 모바일 아레나 상단 상태 카드 아래 `Boss in 19s` 배지(`arena-center-status`)가 상단 카드와 여백이 좁아 시각적 분리가 약함.
+- **수정 및 구현 내용**:
+  1. **렌더 루프 `localStorage` 조회·말풍선 줄바꿈·지역 조회 캐싱 (`src/quest/engine.ts`, `src/quest/arenaEngine.ts`)**:
+     - `BrowserQuestEngine`과 `QuestArenaEngine`에 `cachedKadanSkin` 캐시를 도입해 초기화·`refreshKadanSkin()`·`snshero_supply_updated`/`storage` 이벤트 시에만 갱신하고 `detach()`에서 리스너를 정리하도록 개선(프레임당 동기 스토리지 I/O 제거).
+     - `BrowserQuestEngine`에 `bubbleLayoutCache`(`Map`, 상한 256)와 `regionById`(`Map`)를 추가해 말풍선 줄바꿈 `measureText` 반복 및 지역 배열 선형 탐색 제거.
+  2. **기지마을·필드 상단 토스트와 엣지 배지 겹침 해소 및 아레나 모바일 타이머 여백 정돈 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+     - `drawLivePeerEdgeIndicators()`에서 `worldMapOverview` 활성 시 배지를 숨기고, `toastMessage` 활성 상태에 따라 `padTop` 세이프존(`isCompact ? (hasToast ? 228 : 184) : (hasToast ? 148 : 108)`)을 동적으로 확보해 토스트와의 겹침 원천 차단.
+     - `QuestApp.tsx` 상단 토스트 폭·줄간격(`max-w-[calc(100%-1rem)] sm:max-w-sm leading-snug shadow-sm`)과 `QuestArenaOverlay.tsx` 모바일 보스 타이머 배지(`mt-0.5 px-3 py-1.5 shadow-sm`) 간격 개선.
+  3. **모바일 전체지도 제스처 안내 및 퀵 점프 바 스냅·페이드 개선 (`src/quest/QuestApp.tsx`)**:
+     - 모바일 전체지도 배너 문구를 `🗺️ 전체 지도 · 드래그/터치` / `🗺️ World Map · Drag/Tap`으로 보강.
+     - `quest-world-map-village-bar` 스크롤 스트립에 `snap-x snap-mandatory`, 각 시설 칩 `snap-start`, 우측 페이드 마스크 확장(`w-8`, `pr-9`)을 적용해 칩 걸림 완화.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-Cx97xJa0-v2.js`, `15.39s`) 통과 (에러 `0건`, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 4개 조합 재검증 결과:
+    - **성능**: `desktop_ko` (`DCL 84ms`, `FCP 156ms`, `LCP 564ms`, `CLS 0.0002`, 월드/아레나 `120 FPS`, `longFrames: 0`), `desktop_en` (`DCL 67ms`, `FCP 108ms`, `LCP 524ms`, `CLS 0.0003`, `120 FPS`), `mobile_ko` (`DCL 52ms`, `FCP 88ms`, `LCP 472ms`, `CLS 0.00001`, 월드 `119 FPS`/아레나 `120 FPS`), `mobile_en` (`DCL 53ms`, `FCP 96ms`, `LCP 452ms`, `CLS 0.00001`, 월드 `119 FPS`/아레나 `120 FPS`). 아레나 2초간 렌더 루프 내 `localStorage.getItem` 호출 **`0건`**, 콘솔/페이지/네트워크 오류 `0건`.
+    - **디자인/UX**: 전 조합·전 화면(전체지도, 기지마을, 아레나 전투) `overflowX: false`, `smallTargets: 0` (`44px+`), `clipped: 0`, 영문 모드 미번역 한글 `0건` 및 스크린샷 시각 검수(토스트-엣지 배지 분리, 월드맵 스냅/페이드, 아레나 상단 여백) 통과.
+  - 이번 작업에서 직접 수정한 5개 파일(`src/quest/engine.ts`, `src/quest/arenaEngine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-13 21:06 KST] [`/game.html` 매시간 자동 점검 — 튜토리얼 자동전환 CLS(`0.0575→0.0019`) 제거, 오디오 첫 클릭 Long Task 분리·공유 AudioContext 재사용, 설원 풀스크린 오버드로우 제거 및 모바일 전체지도·시설 헤더 UX 개선]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**:

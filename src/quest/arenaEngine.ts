@@ -4,7 +4,7 @@ import {
   type LoadedQuestAssets,
 } from './assets';
 import type { QuestAudioManager } from './audio';
-import { getEquippedKadanSkin } from '../hearthstone/paymentGateway';
+import { getEquippedKadanSkin, type KadanSkinId } from '../hearthstone/paymentGateway';
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import {
   type ArenaBattleConfig,
@@ -439,6 +439,8 @@ export class QuestArenaEngine {
   private lastFrameMs = 0;
   private hudAcc = 0;
   private idCounter = 1;
+  private cachedKadanSkin: KadanSkinId = 'default';
+  private skinUpdateListener: (() => void) | null = null;
 
   private onHudUpdate: (state: ArenaHudState) => void;
   private onVictory: (payload: ArenaResultPayload) => void;
@@ -465,6 +467,15 @@ export class QuestArenaEngine {
     ]);
     this.audio = params.audio;
     this.config = params.config;
+    this.cachedKadanSkin = getEquippedKadanSkin();
+    if (typeof window !== 'undefined') {
+      const onSkinUpdate = () => {
+        this.cachedKadanSkin = getEquippedKadanSkin();
+      };
+      this.skinUpdateListener = onSkinUpdate;
+      window.addEventListener('snshero_supply_updated', onSkinUpdate);
+      window.addEventListener('storage', onSkinUpdate);
+    }
     this.saveSnapshot = JSON.parse(JSON.stringify(params.save)) as QuestSaveData;
     this.lang = params.lang;
     this.autoPlay = params.autoPlay;
@@ -666,7 +677,7 @@ export class QuestArenaEngine {
 
   private getPlayerSpriteId(): string {
     const heroId = this.saveSnapshot.selectedHero || 'kadan';
-    if (heroId === 'kadan' && getEquippedKadanSkin() === 'alexander') {
+    if (heroId === 'kadan' && this.cachedKadanSkin === 'alexander') {
       return 'aleksandar';
     }
     if (this.config.mode === 'siege') {
@@ -721,6 +732,11 @@ export class QuestArenaEngine {
     this.siegeCourtyardCacheCanvas = null;
     this.mobGrid.clear();
     this.renderQueue.length = 0;
+    if (typeof window !== 'undefined' && this.skinUpdateListener) {
+      window.removeEventListener('snshero_supply_updated', this.skinUpdateListener);
+      window.removeEventListener('storage', this.skinUpdateListener);
+      this.skinUpdateListener = null;
+    }
     this.canvas = null;
     this.ctx = null;
   }
@@ -3616,7 +3632,7 @@ export class QuestArenaEngine {
           playerAtkElapsed,
         );
         if ((this.saveSnapshot.selectedHero || 'kadan') === 'kadan') {
-          const skin = getEquippedKadanSkin();
+          const skin = this.cachedKadanSkin;
           if (skin !== 'default') {
             ctx.save();
             ctx.translate(this.playerX, this.playerY + 18);

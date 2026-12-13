@@ -1689,7 +1689,7 @@ export const QuestApp: React.FC = () => {
             )}
 
             {!tutorialMode && !activeModal && !menuOpen && hud.toastMessage && (
-              <div className={`${overlaySurface} pointer-events-none mx-auto max-w-xs px-3 py-1.5 text-center font-mono text-xs font-bold`}>
+              <div className={`${overlaySurface} pointer-events-none mx-auto max-w-[calc(100%-1rem)] px-3 py-1.5 text-center font-mono text-[11px] font-bold leading-snug shadow-sm sm:max-w-sm sm:text-xs`}>
                 {hud.toastMessage}
               </div>
             )}
@@ -1901,7 +1901,7 @@ export const QuestApp: React.FC = () => {
                 <div className={`${overlaySurface} pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 font-mono text-xs`}>
                   <span className="font-bold text-[#241c17]">
                     <span className="sm:hidden">
-                      {lang === 'ko' ? '🗺️ 전체 지도 · 터치 이동' : '🗺️ World Map · Tap to go'}
+                      {lang === 'ko' ? '🗺️ 전체 지도 · 드래그/터치' : '🗺️ World Map · Drag/Tap'}
                     </span>
                     <span className="hidden sm:inline">
                       {lang === 'ko'
@@ -1933,7 +1933,7 @@ export const QuestApp: React.FC = () => {
                     <div className="relative min-w-0 flex-1">
                       <div
                         ref={worldMapStripRef}
-                        className="flex items-center gap-1.5 overflow-x-auto scroll-px-2 pl-2.5 pr-6 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-2"
+                        className="flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto scroll-px-2.5 pl-2.5 pr-9 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-2"
                       >
                         <span className="hidden shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24] sm:inline">
                           {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
@@ -1944,7 +1944,7 @@ export const QuestApp: React.FC = () => {
                             type="button"
                             data-testid={`world-map-fac-${fac.id}`}
                             onClick={() => engineRef.current?.travelToHubFacility(fac.id)}
-                            className={`${overlaySecondary} flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-[11px]`}
+                            className={`${overlaySecondary} flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap px-2.5 text-[11px]`}
                           >
                             <span
                               aria-hidden="true"
@@ -1957,7 +1957,7 @@ export const QuestApp: React.FC = () => {
                       </div>
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-[#faf7f0] to-transparent sm:hidden"
+                        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#faf7f0] via-[#faf7f0]/75 to-transparent sm:hidden"
                       />
                     </div>
                     <div className="flex shrink-0 items-center border-l border-[#ded3c7] bg-[#f5eee3] sm:hidden">

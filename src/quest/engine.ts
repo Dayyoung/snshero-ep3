@@ -15,7 +15,7 @@ import {
   getOceanWaveTileFrames,
 } from './oceanTheme';
 import { QuestAudioManager } from './audio';
-import { getEquippedKadanSkin } from '../hearthstone/paymentGateway';
+import { getEquippedKadanSkin, type KadanSkinId } from '../hearthstone/paymentGateway';
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import {
@@ -259,6 +259,10 @@ export class BrowserQuestEngine {
   private tintedCache = new Map<string, HTMLCanvasElement>();
   private peerBadgeWidthCache = new Map<string, number>();
   private nameplateWidthCache = new Map<string, number>();
+  private bubbleLayoutCache = new Map<string, { lines: string[]; actualTextW: number }>();
+  private regionById = new Map<number, OpenWorldMapData['regions'][number]>();
+  private cachedKadanSkin: KadanSkinId = 'default';
+  private skinUpdateListener: (() => void) | null = null;
   private worldMapCacheCanvas: HTMLCanvasElement | null = null;
   private worldMapCacheKey = '';
   private fieldBgCacheCanvas: HTMLCanvasElement | null = null;
@@ -533,6 +537,22 @@ export class BrowserQuestEngine {
     this.onHudUpdate = onHudUpdate;
 
     const w = assets.world;
+    for (const region of w.regions) {
+      this.regionById.set(region.id, region);
+    }
+    this.cachedKadanSkin = getEquippedKadanSkin();
+    if (typeof window !== 'undefined') {
+      const onSkinUpdate = () => {
+        const nextSkin = getEquippedKadanSkin();
+        if (nextSkin !== this.cachedKadanSkin) {
+          this.cachedKadanSkin = nextSkin;
+          this.refreshKadanSkin();
+        }
+      };
+      this.skinUpdateListener = onSkinUpdate;
+      window.addEventListener('snshero_supply_updated', onSkinUpdate);
+      window.addEventListener('storage', onSkinUpdate);
+    }
     this.worldWidth = w.width;
     this.worldHeight = w.height;
     this.width = w.width;
@@ -1436,7 +1456,7 @@ export class BrowserQuestEngine {
 
   private getPlayerArtForStage(episode: number): string | undefined {
     const heroId = this.save.selectedHero || 'kadan';
-    if (heroId === 'kadan' && getEquippedKadanSkin() === 'alexander') {
+    if (heroId === 'kadan' && this.cachedKadanSkin === 'alexander') {
       return 'aleksandar';
     }
     if (episode === 1) return 'aleksandar';
@@ -1447,6 +1467,7 @@ export class BrowserQuestEngine {
   }
 
   public refreshKadanSkin(): void {
+    this.cachedKadanSkin = getEquippedKadanSkin();
     this.player.artId = this.getPlayerArtForStage(this.currentStageDef.episode);
     this.emitHud();
   }
@@ -1783,6 +1804,12 @@ export class BrowserQuestEngine {
     this.regionVignetteCache.clear();
     this.peerBadgeWidthCache.clear();
     this.nameplateWidthCache.clear();
+    this.bubbleLayoutCache.clear();
+    if (typeof window !== 'undefined' && this.skinUpdateListener) {
+      window.removeEventListener('snshero_supply_updated', this.skinUpdateListener);
+      window.removeEventListener('storage', this.skinUpdateListener);
+      this.skinUpdateListener = null;
+    }
     this.mistPuffCanvas = null;
     this.snowStreakFarCanvas = null;
     this.snowStreakNearCanvas = null;
@@ -9303,7 +9330,7 @@ export class BrowserQuestEngine {
   ): void {
     if (!this.started) return;
     const region = this.currentRegionId;
-    const curRegion = this.assets.world.regions.find((r) => r.id === region) || this.assets.world.regions[region];
+    const curRegion = this.regionById.get(region) || this.assets.world.regions[region];
     const theme = curRegion?.biomeTheme || '';
     const w = this.viewportW;
     const h = this.viewportH;
@@ -11463,7 +11490,7 @@ export class BrowserQuestEngine {
                 drawSize,
               );
               if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
-                drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
+                drawKadanSkinOverlay(ctx, this.cachedKadanSkin, artH, sceneTime);
               }
             } else {
               const centerX = baseOx + tilePx / 2;
@@ -11480,7 +11507,7 @@ export class BrowserQuestEngine {
                 drawSize,
               );
               if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
-                const skin = getEquippedKadanSkin();
+                const skin = this.cachedKadanSkin;
                 if (skin !== 'default') {
                   ctx.save();
                   ctx.translate(centerX, feetY);
@@ -11506,7 +11533,7 @@ export class BrowserQuestEngine {
               if (lean) ctx.rotate(lean);
               ctx.drawImage(img, -width / 2, -artH, width, artH);
               if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
-                drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
+                drawKadanSkinOverlay(ctx, this.cachedKadanSkin, artH, sceneTime);
               }
               if (!needsActorSave) {
                 ctx.restore();
@@ -11516,7 +11543,7 @@ export class BrowserQuestEngine {
               const feetY = baseOy + foot - hop;
               ctx.drawImage(img, centerX - width / 2, feetY - artH, width, artH);
               if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
-                const skin = getEquippedKadanSkin();
+                const skin = this.cachedKadanSkin;
                 if (skin !== 'default') {
                   ctx.save();
                   ctx.translate(centerX, feetY);
@@ -11864,8 +11891,16 @@ export class BrowserQuestEngine {
         return capped;
       };
 
-      const lines = wrapText(cleanText);
-      const actualTextW = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+      const bubbleCacheKey = `${fontSize}:${maxTextW}:${cleanText}`;
+      let cachedBubble = this.bubbleLayoutCache.get(bubbleCacheKey);
+      if (!cachedBubble) {
+        const lines = wrapText(cleanText);
+        const actualTextW = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+        if (this.bubbleLayoutCache.size >= 256) this.bubbleLayoutCache.clear();
+        cachedBubble = { lines, actualTextW };
+        this.bubbleLayoutCache.set(bubbleCacheKey, cachedBubble);
+      }
+      const { lines, actualTextW } = cachedBubble;
       const boxW = Math.ceil(actualTextW + padX * 2);
       const boxH = Math.ceil(lines.length * lineH + padY * 2);
       const minX = camPxX + 8;
@@ -12299,6 +12334,7 @@ export class BrowserQuestEngine {
     if (
       !this.started ||
       this.worldMode !== 'field' ||
+      this.worldMapOverview ||
       this.peers.size === 0 ||
       this.pendingFacilityModal ||
       this.activeChoice ||
@@ -12307,7 +12343,8 @@ export class BrowserQuestEngine {
       return;
     }
     const isCompact = this.viewportW < 640;
-    const padTop = isCompact ? 168 : 104;
+    const hasToast = Boolean(this.toastMessage && this.toastTimer > 0);
+    const padTop = isCompact ? (hasToast ? 228 : 184) : (hasToast ? 148 : 108);
     const padBottom = isCompact ? 148 : 96;
     const cx = this.viewportW * 0.5;
     const cy = this.viewportH * 0.5;
@@ -12603,7 +12640,7 @@ export class BrowserQuestEngine {
             ctx.drawImage(img, -width / 2, -artH, width, artH);
           }
           if (act.isPlayer && (this.save.selectedHero || 'kadan') === 'kadan') {
-            drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
+            drawKadanSkinOverlay(ctx, this.cachedKadanSkin, artH, sceneTime);
           }
           ctx.restore();
 

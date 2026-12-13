@@ -551,7 +551,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           <div
             data-testid="arena-center-status"
             data-arena-mode={request.mode}
-            className={`${overlaySurface} col-span-2 row-start-2 justify-self-center px-2.5 py-1 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1`}
+            className={`${overlaySurface} col-span-2 row-start-2 mt-0.5 justify-self-center px-3 py-1.5 text-center shadow-sm sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:px-2.5 sm:py-1`}
           >
             {arenaHud?.status === 'victory' ? (
               <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#286044]">
