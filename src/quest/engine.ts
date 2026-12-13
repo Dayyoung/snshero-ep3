@@ -370,6 +370,7 @@ export class BrowserQuestEngine {
   private coopTransport: CoopTransportState = 'OFFLINE';
   private lastCoopHeartbeatAt = 0;
   private mistPuffCanvas: HTMLCanvasElement | null = null;
+  private regionVignetteCache = new Map<string, HTMLCanvasElement>();
 
   private toastMessage: string | null = null;
   private toastTimer = 0;
@@ -1649,7 +1650,9 @@ export class BrowserQuestEngine {
 
   public attachCanvas(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx =
+      canvas.getContext('2d', { alpha: false }) ||
+      canvas.getContext('2d');
     this.resize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight);
     this.centerCameraImmediate();
     if (!this.arenaSuspended && this.rafId === null) {
@@ -9021,6 +9024,32 @@ export class BrowserQuestEngine {
     }
   }
 
+  private drawCachedRegionVignette(
+    ctx: CanvasRenderingContext2D,
+    themeKey: string,
+    camX: number,
+    camY: number,
+    w: number,
+    h: number,
+    paint: (vctx: CanvasRenderingContext2D, vw: number, vh: number) => void,
+  ): void {
+    if (typeof document === 'undefined' || w <= 0 || h <= 0) return;
+    const key = `${themeKey}:${w}x${h}`;
+    let cached = this.regionVignetteCache.get(key);
+    if (!cached) {
+      if (this.regionVignetteCache.size >= 6) {
+        this.regionVignetteCache.clear();
+      }
+      cached = document.createElement('canvas');
+      cached.width = w;
+      cached.height = h;
+      const vctx = cached.getContext('2d');
+      if (vctx) paint(vctx, w, h);
+      this.regionVignetteCache.set(key, cached);
+    }
+    ctx.drawImage(cached, camX, camY);
+  }
+
   private drawRegionOverlayAtmosphere(
     ctx: CanvasRenderingContext2D,
     time: number,
@@ -9066,14 +9095,14 @@ export class BrowserQuestEngine {
     }
 
     if (theme === 'crimson_cliff') {
-      // Mistfall Cliff & Pegasus Valley: subtle drifting red canyon mist
-      ctx.save();
-      const grad = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.25, camX + w / 2, camY + h / 2, w * 0.72);
-      grad.addColorStop(0, 'rgba(185, 28, 28, 0.04)');
-      grad.addColorStop(1, 'rgba(127, 29, 29, 0.24)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(camX, camY, w, h);
-      ctx.restore();
+      // Mistfall Cliff & Pegasus Valley: subtle drifting red canyon mist (cached screen vignette)
+      this.drawCachedRegionVignette(ctx, 'crimson_cliff', camX, camY, w, h, (vctx, vw, vh) => {
+        const grad = vctx.createRadialGradient(vw / 2, vh / 2, vw * 0.25, vw / 2, vh / 2, vw * 0.72);
+        grad.addColorStop(0, 'rgba(185, 28, 28, 0.04)');
+        grad.addColorStop(1, 'rgba(127, 29, 29, 0.24)');
+        vctx.fillStyle = grad;
+        vctx.fillRect(0, 0, vw, vh);
+      });
       return;
     }
 
@@ -9101,14 +9130,14 @@ export class BrowserQuestEngine {
     }
 
     if (theme === 'oak_sanctuary' || theme === 'dawn_peace') {
-      // Ancient Oak Sanctuary & Dawn Woods: Warm golden morning sunlight haze
-      ctx.save();
-      const g = ctx.createRadialGradient(camX + w * 0.35, camY + h * 0.25, w * 0.1, camX + w * 0.35, camY + h * 0.25, w * 0.8);
-      g.addColorStop(0, 'rgba(253, 230, 138, 0.11)');
-      g.addColorStop(1, 'rgba(253, 230, 138, 0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(camX, camY, w, h);
-      ctx.restore();
+      // Ancient Oak Sanctuary & Dawn Woods: Warm golden morning sunlight haze (cached)
+      this.drawCachedRegionVignette(ctx, 'oak_dawn', camX, camY, w, h, (vctx, vw, vh) => {
+        const g = vctx.createRadialGradient(vw * 0.35, vh * 0.25, vw * 0.1, vw * 0.35, vh * 0.25, vw * 0.8);
+        g.addColorStop(0, 'rgba(253, 230, 138, 0.11)');
+        g.addColorStop(1, 'rgba(253, 230, 138, 0)');
+        vctx.fillStyle = g;
+        vctx.fillRect(0, 0, vw, vh);
+      });
       return;
     }
 
@@ -9131,56 +9160,55 @@ export class BrowserQuestEngine {
       }
       const puff = this.mistPuffCanvas;
       if (puff) {
-        ctx.save();
-        ctx.globalAlpha = 0.42;
         const t = time > 0 ? time : 0;
         const puffs = 8;
         const scale = Math.max(0.85, this.zoom * 0.55);
+        ctx.globalAlpha = 0.42;
         for (let i = 0; i < puffs; i++) {
           const cx = camX + ((i * 293.7 + t * (0.018 + (i % 3) * 0.008)) % (w + 340)) - 170;
           const cy = camY + ((i * 191.3) % (h + 140)) - 70 + Math.sin(t / 2200 + i) * 12;
           const r = (95 + (i % 3) * 28) * scale;
           ctx.drawImage(puff, cx - r, cy - r, r * 2, r * 2);
         }
-        ctx.restore();
+        ctx.globalAlpha = 1;
       }
       return;
     }
 
     if (theme === 'harbor_isle') {
-      // Sevenbridge & Harbor Isle: Crisp ocean coastal sea-breeze tint
-      ctx.save();
-      const grad = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.28, camX + w / 2, camY + h / 2, w * 0.78);
-      grad.addColorStop(0, 'rgba(14, 116, 144, 0.02)');
-      grad.addColorStop(1, 'rgba(15, 23, 42, 0.16)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(camX, camY, w, h);
-      ctx.restore();
+      // Sevenbridge & Harbor Isle: Crisp ocean coastal sea-breeze tint (cached)
+      this.drawCachedRegionVignette(ctx, 'harbor_isle', camX, camY, w, h, (vctx, vw, vh) => {
+        const grad = vctx.createRadialGradient(vw / 2, vh / 2, vw * 0.28, vw / 2, vh / 2, vw * 0.78);
+        grad.addColorStop(0, 'rgba(14, 116, 144, 0.02)');
+        grad.addColorStop(1, 'rgba(15, 23, 42, 0.16)');
+        vctx.fillStyle = grad;
+        vctx.fillRect(0, 0, vw, vh);
+      });
       return;
     }
 
     if (theme === 'black_marsh') {
-      // Black Marsh: Moody dark swamp dusk vignette & floating ash
-      ctx.save();
-      const g = ctx.createRadialGradient(camX + w / 2, camY + h / 2, w * 0.2, camX + w / 2, camY + h / 2, w * 0.72);
-      g.addColorStop(0, 'rgba(10, 12, 18, 0.10)');
-      g.addColorStop(1, 'rgba(4, 6, 12, 0.52)');
-      ctx.fillStyle = g;
-      ctx.fillRect(camX, camY, w, h);
-      ctx.restore();
+      // Black Marsh: Moody dark swamp dusk vignette (cached)
+      this.drawCachedRegionVignette(ctx, 'black_marsh', camX, camY, w, h, (vctx, vw, vh) => {
+        const g = vctx.createRadialGradient(vw / 2, vh / 2, vw * 0.2, vw / 2, vh / 2, vw * 0.72);
+        g.addColorStop(0, 'rgba(10, 12, 18, 0.10)');
+        g.addColorStop(1, 'rgba(4, 6, 12, 0.52)');
+        vctx.fillStyle = g;
+        vctx.fillRect(0, 0, vw, vh);
+      });
       return;
     }
 
     if (theme === 'lava_prison' || theme === 'dragon_cavern' || theme === 'black_citadel') {
       // Eastern side of Continent 6 (x >= 216) is sunlit Dawn Hills Village — warm golden dawn instead of dark citadel!
       if (theme === 'black_citadel' && this.player.gridX >= 216) {
-        ctx.save();
-        const g = ctx.createRadialGradient(camX + w * 0.35, camY + h * 0.25, w * 0.1, camX + w * 0.35, camY + h * 0.25, w * 0.8);
-        g.addColorStop(0, 'rgba(253, 230, 138, 0.14)');
-        g.addColorStop(1, 'rgba(253, 230, 138, 0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(camX, camY, w, h);
-        ctx.restore();
+        this.drawCachedRegionVignette(ctx, 'citadel_dawn', camX, camY, w, h, (vctx, vw, vh) => {
+          const g = vctx.createRadialGradient(vw * 0.35, vh * 0.25, vw * 0.1, vw * 0.35, vh * 0.25, vw * 0.8);
+          g.addColorStop(0, 'rgba(253, 230, 138, 0.14)');
+          g.addColorStop(1, 'rgba(253, 230, 138, 0)');
+          vctx.fillStyle = g;
+          vctx.fillRect(0, 0, vw, vh);
+        });
         return;
       }
       const isCitadel = theme === 'black_citadel';
@@ -10322,16 +10350,15 @@ export class BrowserQuestEngine {
       const dx = obj.goalX - this.player.gridX;
       const dy = obj.goalY - this.player.gridY;
       const len = Math.max(1, Math.hypot(dx, dy));
-      ctx.save();
+      const dotR = Math.max(2, this.zoom * 1.4);
       for (let s = 1; s <= steps; s++) {
         const px = (this.player.gridX + (dx / len) * (s * 1.4) + 0.5) * tilePx;
         const py = (this.player.gridY + (dy / len) * (s * 1.4) + 0.5) * tilePx;
         ctx.fillStyle = `rgba(250, 204, 21, ${0.7 - s * 0.06})`;
         ctx.beginPath();
-        ctx.arc(px, py, Math.max(2, this.zoom * 1.4), 0, Math.PI * 2);
+        ctx.arc(px, py, dotR, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
     }
 
     if (this.tapMarker && this.tapMarker.expiresAt > now) {
@@ -11042,17 +11069,33 @@ export class BrowserQuestEngine {
                 ? 14 * this.zoom
                 : 0;
 
-          ctx.save();
-          if ('invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0) {
-            ctx.globalAlpha = 0.75;
+          const isInvincibleBlink =
+            'invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0;
+          const isHitFlashing = 'hitFlashUntil' in actor && actor.hitFlashUntil > now;
+          const isMounted = actorVehicle !== 'none';
+          const needsActorSave =
+            actor.orientation === 'left' ||
+            liftPx > 0 ||
+            isMounted ||
+            isGliding ||
+            isInvincibleBlink ||
+            isHitFlashing;
+
+          if (needsActorSave) {
+            ctx.save();
+            if (isInvincibleBlink) {
+              ctx.globalAlpha = 0.75;
+            }
+            if (actor.orientation === 'left') {
+              ctx.translate(px + tilePx, py);
+              ctx.scale(-1, 1);
+            } else {
+              ctx.translate(px, py);
+            }
           }
 
-          if (actor.orientation === 'left') {
-            ctx.translate(px + tilePx, py);
-            ctx.scale(-1, 1);
-          } else {
-            ctx.translate(px, py);
-          }
+          const baseOx = needsActorSave ? 0 : px;
+          const baseOy = needsActorSave ? 0 : py;
 
           if (shadowImg) {
             const shadowScale = isGliding ? 0.72 : 1;
@@ -11062,18 +11105,17 @@ export class BrowserQuestEngine {
               0,
               16,
               16,
-              (tilePx - width * shadowScale) / 2,
-              foot - tilePx * 0.43,
+              baseOx + (tilePx - width * shadowScale) / 2,
+              baseOy + foot - tilePx * 0.43,
               width * shadowScale,
               tilePx * 0.78 * shadowScale,
             );
           }
 
-          if (liftPx > 0) {
+          if (needsActorSave && liftPx > 0) {
             ctx.translate(0, -liftPx);
           }
 
-          const isMounted = actorVehicle !== 'none';
           const vImg = isMounted ? this.assets.images.get(`veh-${actorVehicle}`) : undefined;
           const vehBob =
             actorVehicle === 'ship'
@@ -11084,15 +11126,12 @@ export class BrowserQuestEngine {
 
           // Horse, Carriage, and Ship render beneath the rider so Kadan's upper body is NEVER covered or sliced!
           if ((actorVehicle === 'horse' || actorVehicle === 'carriage' || actorVehicle === 'ship') && vImg) {
-            ctx.save();
             ctx.imageSmoothingEnabled = true;
             const vw = (actorVehicle === 'ship' ? 3.2 : actorVehicle === 'carriage' ? 3.1 : 2.75) * tilePx;
             const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
             ctx.drawImage(vImg, (tilePx - vw) / 2, foot - vh * 0.84 + vehBob, vw, vh);
-            ctx.restore();
           }
 
-          const isHitFlashing = 'hitFlashUntil' in actor && actor.hitFlashUntil > now;
           if (isHitFlashing) {
             ctx.globalAlpha = Math.min(ctx.globalAlpha, 0.72);
           }
@@ -11140,18 +11179,46 @@ export class BrowserQuestEngine {
             const drawSize = artH * (256 / 232);
             const footPad = drawSize * (8 / 256);
             ctx.imageSmoothingEnabled = true;
-            ctx.translate(tilePx / 2, foot + footPad);
-            ctx.drawImage(
-              sheetImg,
-              col * smeta.frameW,
-              row * smeta.frameH,
-              smeta.frameW,
-              smeta.frameH,
-              -drawSize / 2,
-              -drawSize,
-              drawSize,
-              drawSize,
-            );
+            if (needsActorSave) {
+              ctx.translate(tilePx / 2, foot + footPad);
+              ctx.drawImage(
+                sheetImg,
+                col * smeta.frameW,
+                row * smeta.frameH,
+                smeta.frameW,
+                smeta.frameH,
+                -drawSize / 2,
+                -drawSize,
+                drawSize,
+                drawSize,
+              );
+              if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
+                drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
+              }
+            } else {
+              const centerX = baseOx + tilePx / 2;
+              const feetY = baseOy + foot + footPad;
+              ctx.drawImage(
+                sheetImg,
+                col * smeta.frameW,
+                row * smeta.frameH,
+                smeta.frameW,
+                smeta.frameH,
+                centerX - drawSize / 2,
+                feetY - drawSize,
+                drawSize,
+                drawSize,
+              );
+              if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
+                const skin = getEquippedKadanSkin();
+                if (skin !== 'default') {
+                  ctx.save();
+                  ctx.translate(centerX, feetY);
+                  drawKadanSkinOverlay(ctx, skin, artH, sceneTime);
+                  ctx.restore();
+                }
+              }
+            }
           } else if (img) {
             const walk = !isMounted && sceneTime > 0 && actor.animState === 'walk';
             const attacking = actor.animState === 'atk';
@@ -11159,12 +11226,35 @@ export class BrowserQuestEngine {
             const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.08 : 0;
             const lean = sceneTime > 0 ? attacking ? 0.13 : walk ? Math.sin(phase) * 0.045 : 0 : 0;
             ctx.imageSmoothingEnabled = true;
-            ctx.translate(tilePx / 2, foot - hop);
-            if (lean) ctx.rotate(lean);
-            ctx.drawImage(img, -width / 2, -artH, width, artH);
-          }
-          if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
-            drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
+            if (needsActorSave || lean) {
+              if (!needsActorSave) {
+                ctx.save();
+                ctx.translate(baseOx + tilePx / 2, baseOy + foot - hop);
+              } else {
+                ctx.translate(tilePx / 2, foot - hop);
+              }
+              if (lean) ctx.rotate(lean);
+              ctx.drawImage(img, -width / 2, -artH, width, artH);
+              if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
+                drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
+              }
+              if (!needsActorSave) {
+                ctx.restore();
+              }
+            } else {
+              const centerX = baseOx + tilePx / 2;
+              const feetY = baseOy + foot - hop;
+              ctx.drawImage(img, centerX - width / 2, feetY - artH, width, artH);
+              if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
+                const skin = getEquippedKadanSkin();
+                if (skin !== 'default') {
+                  ctx.save();
+                  ctx.translate(centerX, feetY);
+                  drawKadanSkinOverlay(ctx, skin, artH, sceneTime);
+                  ctx.restore();
+                }
+              }
+            }
           }
           if (isHitFlashing) {
             ctx.fillStyle = 'rgba(255, 240, 200, 0.34)';
@@ -11188,7 +11278,11 @@ export class BrowserQuestEngine {
             ctx.drawImage(vImg, -gw / 2, -gh * 0.78, gw, gh);
             ctx.restore();
           }
-          ctx.restore();
+          if (needsActorSave) {
+            ctx.restore();
+          } else {
+            ctx.imageSmoothingEnabled = false;
+          }
 
           if (actor.kind !== 'companion' && this.player.targetId === actor.id) {
             ctx.save();
@@ -11405,28 +11499,30 @@ export class BrowserQuestEngine {
       );
     }
 
-    // Floating Damage / Heal Texts
-    for (const ft of this.floatingTexts) {
-      const progress = (now - ft.createdAt) / ft.duration;
-      const alpha = Math.max(0, 1 - progress);
-      const fy = (ft.y - progress * 14) * this.zoom;
-      const fx = ft.x * this.zoom;
+    // Floating Damage / Heal Texts (single state save/restore for batch)
+    if (this.floatingTexts.length > 0) {
       ctx.save();
-      ctx.globalAlpha = alpha;
       const fontSize = Math.max(12, Math.round(7.5 * this.zoom));
       ctx.font = `800 ${fontSize}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#111827';
-      ctx.strokeText(ft.text, fx, fy);
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, fx, fy);
+      for (const ft of this.floatingTexts) {
+        const progress = (now - ft.createdAt) / ft.duration;
+        const alpha = Math.max(0, 1 - progress);
+        const fy = (ft.y - progress * 14) * this.zoom;
+        const fx = ft.x * this.zoom;
+        ctx.globalAlpha = alpha;
+        ctx.strokeText(ft.text, fx, fy);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, fx, fy);
+      }
       ctx.restore();
     }
 
     // Speech Bubbles (NPC, Peers & Field Elites shouting novel quotes!)
-    // Suppressed while World Map Overview or a modal dialogue/choice overlay is active.
-    if (!this.worldMapOverview && (!this.activeChoice || this.activeChoice.kind === 'blessing')) {
+    // Suppressed while World Map Overview, Boss Cut-in Box, or a modal dialogue/choice overlay is active.
+    if (!this.worldMapOverview && !this.bossCutin && (!this.activeChoice || this.activeChoice.kind === 'blessing')) {
     for (const b2 of this.bubbles) {
       const owner =
         b2.entityId === this.player.id

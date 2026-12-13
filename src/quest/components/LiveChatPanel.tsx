@@ -42,8 +42,12 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
 
   return (
     <>
-      {/* On narrow screens the toggle sits above the combat, vehicle, and narration bars. */}
-      <div className="pointer-events-auto fixed right-2 bottom-[152px] z-30 min-[480px]:bottom-2 sm:right-3 sm:bottom-3">
+      {/* On narrow screens (<480px) the toggle sits above the narration bar and hides while chat is open (the header Hide button closes it). */}
+      <div
+        className={`pointer-events-auto fixed right-2 bottom-[152px] z-30 min-[480px]:bottom-2 sm:right-3 sm:bottom-3 ${
+          open ? 'hidden min-[480px]:block' : ''
+        }`}
+      >
         <button
           type="button"
           data-testid="quest-chat-toggle-btn"
@@ -67,7 +71,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
       {open && !dialogueActive && (
         <div
           data-testid="quest-live-chat"
-          className="bq-stone-hud pointer-events-auto fixed right-2 bottom-[204px] z-31 flex max-h-[calc(100dvh-14rem)] w-80 max-w-[calc(100vw-16px)] flex-col overflow-hidden font-mono min-[480px]:bottom-21 min-[480px]:max-h-[calc(100dvh-6rem)] sm:right-3"
+          className="bq-stone-hud pointer-events-auto fixed right-2 bottom-[152px] z-31 flex max-h-[calc(100dvh-14rem)] w-80 max-w-[calc(100vw-16px)] flex-col overflow-hidden font-mono min-[480px]:bottom-21 min-[480px]:max-h-[calc(100dvh-6rem)] sm:right-3"
         >
           <div className="flex shrink-0 items-center justify-between gap-1 pr-1 pl-3 text-xs font-semibold text-[#faf7f0]">
             <span className="inline-flex items-center gap-1.5">

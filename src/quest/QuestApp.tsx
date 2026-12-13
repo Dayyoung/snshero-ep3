@@ -1793,7 +1793,8 @@ export const QuestApp: React.FC = () => {
             !activeArenaReq &&
             !whirlwindReq &&
             !hud.stageClearBanner &&
-            !hud.isDead && (
+            !hud.isDead &&
+            !chatOpen && (
               <div
                 className={`pointer-events-none fixed inset-x-0 z-30 flex justify-center px-2.5 ${
                   hud.activeVehicle === 'ship'
@@ -1819,7 +1820,7 @@ export const QuestApp: React.FC = () => {
                       <span className="shrink-0 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[9px] font-bold text-[#faf7f0]">
                         {strings.worldRaidBadge}
                       </span>
-                      <span className="truncate text-[11px] font-extrabold text-[#241c17]">
+                      <span className="text-[11px] font-extrabold leading-tight text-[#241c17]">
                         {lang === 'ko' ? hud.worldRaid.nameKo : hud.worldRaid.nameEn}
                       </span>
                     </div>
@@ -1908,7 +1909,8 @@ export const QuestApp: React.FC = () => {
             !activeArenaReq &&
             !whirlwindReq &&
             !hud.stageClearBanner &&
-            !hud.isDead && (
+            !hud.isDead &&
+            !chatOpen && (
               <div
                 data-testid="quest-vehicle-bar"
                 className={`${overlaySurface} pointer-events-auto fixed bottom-[136px] left-1/2 z-30 flex -translate-x-1/2 flex-row items-center gap-1.5 p-1 font-mono sm:bottom-[102px]`}

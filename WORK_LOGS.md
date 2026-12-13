@@ -2,6 +2,31 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-13 14:06 KST] [`/game.html` 매시간 자동 점검 — Canvas2D 불투명 백킹·`ctx.restore` 상태 스래싱 및 비네팅 캐시 최적화, 보스 컷인 중 말풍선 겹침 차단, 모바일 채팅·월드 레이드 배너·내레이션 레이아웃 개선]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**: `desktop_ko` (`DCL 56ms`, `Load 1,258ms`, `FCP 100ms`, `LCP 544ms`, `CLS 0.0029`, `75 reqs / 5,972 KB`, `120 FPS`), `desktop_en` (`DCL 50ms`, `Load 926ms`, `LCP 528ms`, `75 reqs / 5,996 KB`, `120 FPS`), `mobile_ko` (`DCL 49ms`, `Load 844ms`, `LCP 504ms`, `73 reqs / 5,969 KB`, `119 FPS`), `mobile_en` (`DCL 50ms`, `Load 1,147ms`, `LCP 508ms`, `77 reqs / 6,023 KB`, `119 FPS`). CDP CPU 프로파일링에서 정상 상태 오픈월드 렌더링 중 `ctx.restore()`가 `desktop_ko 400`, `desktop_en 417`, `mobile_ko 702`, `mobile_en 730` 샘플(활성 CPU의 절반 이상)을 소비함을 확인 (`alpha: true` 캔버스에서 매 프레임 액터·길안내 점·플로팅 텍스트·지역 비네팅 그라데이션마다 반복되는 `ctx.save()`/`ctx.restore()` 및 `imageSmoothingEnabled` 토글 원인).
+  - **디자인/UX**:
+    1. 모바일(`390×844`)에서 `LiveChatPanel`이 열린 상태에서 우측 하단 `[💬]` 토글 버튼이 중복 노출되어 필드 시야를 가리고, 채팅창(`bottom-[204px]`) 및 데스크톱/모바일 채팅창이 하단 `WorldRaidBanner`와 겹침(`overlaps: 1~2건`, 영문 보스명 `Ancient Flame Dragon Ignion` `truncate`로 잘림 `scrollW 184`).
+    2. 모바일 `StoryNarrationBar`가 `max-w-[calc(100vw-128px)]` 및 `line-clamp-2`로 제한되어 영문/한글 문장이 중간에 `...` 절단됨 (`so your...`).
+    3. 보스 하단 대사 컷인(`BossBottomDialogueBox`) 출력 중에도 캔버스 필드 말풍선(`this.bubbles`)이 함께 그려져 캐릭터·보스 이름표 중앙을 가림.
+- **수정 및 구현 내용**:
+  1. **Canvas2D 불투명 컨텍스트 및 `ctx.save/restore`·그라데이션 캐시 최적화 (`src/quest/engine.ts`)**:
+     - `attachCanvas`에서 `canvas.getContext('2d', { alpha: false })`를 우선 사용해 불필요한 알파 합성 및 Skia 상태 복원 오버헤드 절감.
+     - `drawCachedRegionVignette` 오프스크린 캐시(`regionVignetteCache`, 최대 6개)를 도입해 `crimson_cliff`, `oak_sanctuary`, `dawn_peace`, `harbor_isle`, `black_marsh`, `black_citadel`(동쪽 새벽 마을)의 매 프레임 `createRadialGradient` 생성 제거.
+     - 길안내 점 `save/restore` 제거, 플로팅 텍스트 루프 단일 `save/restore` 배치 처리, 우향 비탑승 기본 액터 경로에서 `save/restore` 및 불필요한 `imageSmoothingEnabled` 왕복 제거.
+  2. **보스 컷인 중 필드 말풍선 억제 (`src/quest/engine.ts`)**:
+     - `render()`의 말풍선 렌더링 조건에 `!this.bossCutin`을 추가해 `BossBottomDialogueBox` 표시 중 캐릭터·보스 이름표 가림 해소.
+  3. **모바일 채팅창·월드 레이드 배너·스토리 내레이션 레이아웃 개선 (`src/quest/components/LiveChatPanel.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `LiveChatPanel`: `<480px` 모바일에서 채팅창 열림(`open`) 시 헤더 `[닫기]`/`[Hide]` 버튼이 있으므로 중복 플로팅 토글 버튼을 숨기고, 열린 채팅창 위치를 `bottom-[152px]`로 정돈.
+     - `QuestApp.tsx`: `chatOpen` 활성 시 하단 `WorldRaidBanner`를 숨겨(`!chatOpen`) 채팅창 뒤 겹침을 방지하고, 보스명 `truncate`를 제거해 영문 긴 보스명(`Ancient Flame Dragon Ignion`) 잘림 해소.
+     - `StoryCinematicOverlay.tsx`: `StoryNarrationBar` 모바일 폭을 `max-w-[calc(100vw-24px)]`로 확장하고 `line-clamp-3`를 적용해 문장 절단 방지.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-Tl3LmtHi-v2.js`) 통과 (에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 × 10개 화면(`tutorial`, `openworld`, `online_players`, `menu_drawer`, `inventory`, `relics`, `supply_shop`, `world_map`, `settings`, `live_chat`) 및 타워/아레나 전투 재검증:
+    - 성능: `desktop_ko` (`DCL 82ms`, `Load 988ms`, `FCP 160ms`, `LCP 600ms`, `CLS 0.0002`, `120 FPS / max 10.4ms`), `desktop_en` (`DCL 49ms`, `Load 1,247ms`, `LCP 508ms`, `120 FPS / max 10.4ms`), `mobile_ko` (`DCL 48ms`, `Load 1,110ms`, `LCP 500ms`, `119 FPS / max 17.1ms`), `mobile_en` (`DCL 56ms`, `Load 886ms`, `LCP 516ms`, `119 FPS / max 16.6ms`), 드롭 프레임 `0`. CDP 정상 상태 프로파일에서 `ctx.restore()` 샘플이 `desktop_ko 400→0(상위 15 제외)`, `desktop_en 417→0`, `mobile_ko 702→0`으로 제거되었고 `render@engine.ts`는 `desktop_ko 100→91`, `desktop_en 102→113`, `mobile_ko 116→110`으로 유지됨.
+    - UX/레이아웃: 전 조합·전 화면 `overflowX: false`, `smallTargetsCount: 0` (`44px+`), `overlapsCount: 0` (`live_chat` 포함), `clippedTextsCount: 0`, 영문 모드 미번역 한글 `0건`, `consoleErrors`/`pageErrors`/`failedRequests` `0건` 및 스크린샷 시각 검수 통과.
+  - 이번 작업에서 직접 수정한 5개 파일(`src/quest/engine.ts`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-13 13:05 KST] [`/game.html` 매시간 자동 점검 — 캔버스 날씨/분위기 드로우 콜 배치화 및 오프스크린 타일 캐시 경량화, 모바일 타워 튜토리얼 HUD 겹침·튜토리얼 중 레이드 토스트 노출 해소]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**: `desktop_ko` (`DCL 89ms`, `Load 1,254ms`, `FCP 148ms`, `LCP 664ms`, `CLS 0.0093`, `Long Tasks 2건/701ms`, `74 reqs / 6,379 KB`, `121 FPS`), `desktop_en` (`DCL 59ms`, `Load 1,140ms`, `LCP 536ms`, `75 reqs / 5,996 KB`), `mobile_ko` (`DCL 60ms`, `Load 1,139ms`, `LCP 496ms`, `73 reqs / 5,969 KB`), `mobile_en` (`DCL 63ms`, `Load 1,226ms`, `LCP 484ms`, `76 reqs / 5,995 KB`). CDP CPU 프로파일링 및 Tracing에서 `BrowserQuestEngine.loop` 첫 프레임(`129.0ms`) 및 매 프레임 `drawRegionOverlayAtmosphere`(설원 눈보라 88회 개별 `beginPath/stroke`), `drawDayNightAndWeatherOverlay`(비 90회·바람 24~42회·눈 68회 개별 패스 플러시), `drawLivePeerEdgeIndicators`(매 프레임 `measureText` 호출), `ensureFieldTerrainCache`(`PAD = 8` 과다 오프스크린 타일 버퍼링)로 인한 렌더링 부하 확인 (`render` `861` samples, `renderCachedFieldTerrain` `163` samples).
