@@ -1279,6 +1279,19 @@ export const QuestApp: React.FC = () => {
                 <div
                   className="bq-stone-hud pointer-events-auto flex h-11 shrink-0 items-center gap-1 px-2 text-[11px] font-bold sm:order-3 sm:ml-auto"
                   title={lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}
+                  aria-label={`${lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}: ${
+                    lang === 'ko'
+                      ? getTimeOfDayLighting(hud.worldClockHour).labelKo
+                      : getTimeOfDayLighting(hud.worldClockHour).labelEn
+                  } · ${
+                    hud.isIndoor
+                      ? lang === 'ko'
+                        ? '실내'
+                        : 'Indoor'
+                      : lang === 'ko'
+                        ? getWeatherMeta(hud.weather).labelKo
+                        : getWeatherMeta(hud.weather).labelEn
+                  }`}
                   data-testid="quest-time-weather-badge"
                 >
                   <span>{getTimeOfDayLighting(hud.worldClockHour).icon}</span>
@@ -1314,6 +1327,19 @@ export const QuestApp: React.FC = () => {
                   type="button"
                   data-testid="quest-portal-btn"
                   onClick={() => engineRef.current?.toggleTownPortal()}
+                  aria-label={
+                    !hud.elwinHubUnlocked
+                      ? lang === 'ko'
+                        ? 'EP 1 클리어 후 엘윈 기지마을 포털 개방'
+                        : 'Clear EP 1 to unlock Elwin Hub Portal'
+                      : hud.portalActive
+                        ? lang === 'ko'
+                          ? '붉은 포털로 전장 귀환'
+                          : 'Return to Battle Field'
+                        : lang === 'ko'
+                          ? '푸른 포털로 엘윈 기지마을 이동'
+                          : 'Portal to Elwin Base Village'
+                  }
                   title={
                     !hud.elwinHubUnlocked
                       ? lang === 'ko'
@@ -1327,7 +1353,7 @@ export const QuestApp: React.FC = () => {
                           ? '푸른 포털로 엘윈 기지마을 이동'
                           : 'Portal to Elwin Base Village'
                   }
-                  className={`relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-2.5 text-xs font-black transition ${
+                  className={`relative flex h-11 min-w-[44px] items-center justify-center gap-1 border px-2 text-[11px] font-black transition sm:gap-1.5 sm:px-2.5 sm:text-xs ${
                     !hud.elwinHubUnlocked
                       ? 'border-[#8c7b6b] bg-[#2a231d]/95 text-[#f5eee3] hover:bg-[#382f27]'
                       : hud.portalActive
@@ -1342,11 +1368,20 @@ export const QuestApp: React.FC = () => {
                         : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
                     }
                     alt=""
-                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? '' : 'opacity-80 brightness-125 contrast-110 grayscale-[35%]'}`}
+                    className={`h-6 w-4 object-contain sm:h-7 sm:w-5 ${hud.elwinHubUnlocked ? '' : 'opacity-80 brightness-125 contrast-110 grayscale-[35%]'}`}
                   />
                   {!hud.elwinHubUnlocked && (
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                    <Lock className="h-3 w-3 shrink-0 text-amber-300 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   )}
+                  <span className="whitespace-nowrap sm:hidden">
+                    {hud.portalActive
+                      ? lang === 'ko'
+                        ? '복귀'
+                        : 'Back'
+                      : lang === 'ko'
+                        ? '마을'
+                        : 'Hub'}
+                  </span>
                   <span className="hidden sm:inline">
                     {hud.portalActive
                       ? strings.worldRaidReturnBtn

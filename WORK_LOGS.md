@@ -5850,3 +5850,29 @@
     - 전 뷰포트 콘솔·페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건, 튜토리얼 중 메뉴 오픈 차단(`menuWhileTutorialBlocked: true`), 모바일 한/영 공성전 HUD `+2` 배지 상시 노출(`visible: true, text: "+2"`) 시각 확인 완료.
   - 수정한 5개 파일(`src/quest/QuestApp.tsx`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
 
+
+## 2026-12-14 02:06 (KST) — `/game.html` 매시간 자동 점검: 워프 시 보스 컷인 잔류 해소, 모바일 포털·시간날씨 HUD 접근성/라벨 보강 및 프레임 내 GC/캐시 최적화
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · `360×740`, 한/영)**:
+  - **성능**: DCL `53~67ms`, Load `825~1,012ms`, FCP `88~116ms`, CLS `0`, Long Task `0`건, 필드·아레나 `120.2~120.6 FPS` (`dropped34: 0`), 콘솔/페이지 에러 및 로컬 4xx/5xx `0`건. 단, CDP CPU 프로파일에서 2초간 `garbage collector` `39`샘플·`loop` `38`샘플·`localizePeerBaseName` `8`샘플이 관측되었고, `engine.ts` `update()`가 매 프레임(120Hz) 4개의 `.filter()` 배열을 무조건 새로 할당하며 `render()`가 매 프레임 `formatRealPlayerName` 정규식 치환을 수행하고, `getHudSnapshot()`(250ms 주기)마다 `collectDiscoveredItemIds(this.save)`가 새 `Set`/배열을 재구축함.
+  - **디자인/UX**:
+    1. 전체 지도에서 기지마을 시설(은행·도서관 등)이나 타 지역으로 워프(`teleportTo` / `teleportToPeer`)할 때 직전 필드의 `bossCutin`·`activeChoice`·`activeNpcId`가 초기화되지 않아, 마을 도착 후에도 `토벌대장 아르투스` 보스 대사 박스가 화면 하단에 잔류함. 또한 `bossCutinTimer` 만료 시 `emitHud()` 호출이 누락됨.
+    2. 모바일(`390×844`·`360×740`) 상단 `quest-portal-btn`에 텍스트 라벨(`text: ""`)과 `aria-label`(`aria: ""`)이 모두 비어 있어 아이콘·자물쇠만으로 용도를 직관적으로 알기 어렵고, `quest-time-weather-badge`에도 모바일용 `aria-label`이 누락됨.
+- **수정 내역**:
+  1. **워프/텔레포트 시 보스 컷인·대화 상태 정리 및 타이머 만료 즉시 반영 (`src/quest/engine.ts`)**:
+     - `teleportTo()`에 `bossCutin = null`, `bossCutinTimer = 0`, `activeChoice = null`, `activeNpcId = null` 초기화 추가, `teleportToPeer()`에 `bossCutin` 정리 추가.
+     - `update()`에서 `bossCutinTimer <= 0` 도달 시 `this.emitHud()`를 즉시 호출해 대사 박스 잔류 방지.
+  2. **모바일 포털·시간/날씨 HUD 라벨 및 접근성 보강 (`src/quest/QuestApp.tsx`)**:
+     - `quest-portal-btn`에 한/영 상태별 `aria-label` 추가 및 모바일 전용 단축 라벨(`마을`/`Hub`, 마을 내부에서는 `복귀`/`Back`) 표시로 `360px`·`390px` 뷰포트에서도 `44px+` 터치 타깃과 가독성 확보.
+     - `quest-time-weather-badge`에 현재 시간대·날씨(또는 실내)를 포함한 한/영 `aria-label` 추가.
+  3. **프레임 루프 무할당 컴팩션 및 이름/도감 스냅샷 캐싱 (`src/quest/engine.ts`)**:
+     - `compactInPlace()` 헬퍼를 도입해 `update()`의 `items`·`activeVfxs`·`floatingTexts`·`bubbles` 만료 정리를 매 프레임 배열 재할당 없이 제자리에서 처리.
+     - `getCachedPlayerDisplayName()` 및 `getCachedDiscoveredItemIds()` 캐시를 추가해 `render()` 내 120Hz 정규식 호출과 `getHudSnapshot()`의 불필요한 `Set` 재생성 절감.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-DeDHq5uL-v2.js`, `18.39s`) 통과 (에러 0건, `/stone.html` 및 382장 카드 DB 무변경).
+  - Playwright 6개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`, `mobile_360_ko`, `mobile_360_en`) 재검증 통과:
+    - DCL `55~88ms`, Load `937~1,220ms`, FCP `88~192ms`, CLS `0`, Long Task `0`건.
+    - 필드 `119.5~120.5 FPS` (`dropped34: 0`), 아레나 `120.5~120.7 FPS` (`dropped34: 0`).
+    - 2초 CDP CPU 프로파일에서 `garbage collector` `39 → 29`(-25.6%), `loop` `38 → 22`(-42.1%) 감소 및 `localizePeerBaseName` 상위 핫패스 제거 확인.
+    - 전 뷰포트 콘솔·페이지 에러 `0`건, 로컬 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건.
+    - 기지마을 은행 워프 후 `quest-boss-cutin` `0`건 해소 및 `360px`/`390px` 모바일 `quest-portal-btn`(`마을`/`Hub`, `73~74×44px`, `aria-label` 정상) 잘림 없이 렌더링 확인.
+  - 수정한 3개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).

@@ -239,6 +239,19 @@ const COMPANION_ORDER: Array<{
   },
 ];
 
+function compactInPlace<T>(arr: T[], keep: (item: T) => boolean): void {
+  if (arr.length === 0) return;
+  let write = 0;
+  for (let i = 0; i < arr.length; i++) {
+    const item = arr[i];
+    if (keep(item)) {
+      if (write !== i) arr[write] = item;
+      write++;
+    }
+  }
+  if (write !== arr.length) arr.length = write;
+}
+
 export class BrowserQuestEngine {
   private assets: LoadedQuestAssets;
   private audio: QuestAudioManager;
@@ -262,6 +275,10 @@ export class BrowserQuestEngine {
   private bubbleLayoutCache = new Map<string, { lines: string[]; actualTextW: number }>();
   private regionById = new Map<number, OpenWorldMapData['regions'][number]>();
   private cachedKadanSkin: KadanSkinId = 'default';
+  private cachedPlayerDisplayNameKey = '';
+  private cachedPlayerDisplayName = '';
+  private cachedDiscoveredKey = '';
+  private cachedDiscoveredIds: string[] = [];
   private skinUpdateListener: (() => void) | null = null;
   private worldMapCacheCanvas: HTMLCanvasElement | null = null;
   private worldMapCacheKey = '';
@@ -1924,6 +1941,10 @@ export class BrowserQuestEngine {
     this.player.y = pt.y * TILE_SIZE;
     this.player.path = [];
     this.player.targetId = null;
+    this.bossCutin = null;
+    this.bossCutinTimer = 0;
+    this.activeChoice = null;
+    this.activeNpcId = null;
     this.resetTrailAroundPlayer();
     this.updateCurrentRegion();
     this.centerCameraImmediate();
@@ -1980,6 +2001,8 @@ export class BrowserQuestEngine {
     this.setAutoPlay(false);
     this.followAllyId = null;
     this.activeChoice = null;
+    this.bossCutin = null;
+    this.bossCutinTimer = 0;
     this.pendingArenaRequest = null;
     this.broadcastSelfState(true);
     this.audio.playPlink('gate_open', 0.55);
@@ -7069,7 +7092,11 @@ export class BrowserQuestEngine {
     }
     if (this.bossCutinTimer > 0) {
       this.bossCutinTimer -= dt * 1000;
-      if (this.bossCutinTimer <= 0) this.bossCutin = null;
+      if (this.bossCutinTimer <= 0) {
+        this.bossCutin = null;
+        this.bossCutinTimer = 0;
+        this.emitHud();
+      }
     }
     if (this.pendingStageClearAt > 0 && now >= this.pendingStageClearAt && !this.stageCleared) {
       this.pendingStageClearAt = 0;
@@ -7094,10 +7121,10 @@ export class BrowserQuestEngine {
       }
     }
 
-    this.items = this.items.filter((it) => it.expiresAt === null || it.expiresAt > now);
-    this.activeVfxs = this.activeVfxs.filter((v) => now - v.createdAt < v.durationMs);
-    this.floatingTexts = this.floatingTexts.filter((ft) => now - ft.createdAt < ft.duration);
-    this.bubbles = this.bubbles.filter((b) => now - b.createdAt < b.duration);
+    compactInPlace(this.items, (it) => it.expiresAt === null || it.expiresAt > now);
+    compactInPlace(this.activeVfxs, (v) => now - v.createdAt < v.durationMs);
+    compactInPlace(this.floatingTexts, (ft) => now - ft.createdAt < ft.duration);
+    compactInPlace(this.bubbles, (b) => now - b.createdAt < b.duration);
 
     if (!this.player.isDead) {
       this.updatePlayerMovement(dt, now);
@@ -11621,7 +11648,7 @@ export class BrowserQuestEngine {
             const labelY = py + oy - (actor.kind === 'mob' ? 10 : 6);
             const labelText =
               actor.kind === 'player'
-                ? this.formatRealPlayerName(actor.name, this.coop.peerId)
+                ? this.getCachedPlayerDisplayName(actor.name)
                 : actor.kind === 'peer' && this.activePkDuel?.opponentPeerId === actor.peerId
                   ? `⚔️ ${actor.name}`
                   : actor.isFieldElite
@@ -13802,7 +13829,7 @@ export class BrowserQuestEngine {
       bossCutin: this.bossCutin,
       stageClearBanner: this.stageClearBanner,
       collectedRelics: [...this.save.collectedRelics],
-      discoveredItemIds: (this.save.discoveredItemIds = collectDiscoveredItemIds(this.save)),
+      discoveredItemIds: (this.save.discoveredItemIds = this.getCachedDiscoveredItemIds()),
       clearedStages: [...this.save.clearedStages],
       unlockedChronicles: [...this.save.unlockedChronicles],
       highestUnlockedStage: this.save.highestUnlockedStage,
@@ -14036,6 +14063,41 @@ export class BrowserQuestEngine {
       ambientNpcCount: this.ambientNpcs.length,
       vehicleSpotCount: WORLD_VEHICLE_SPOTS.length,
     };
+  }
+
+  private getCachedPlayerDisplayName(rawName: string): string {
+    const key = `${rawName}|${this.coop.peerId}|${this.lang}`;
+    if (key !== this.cachedPlayerDisplayNameKey) {
+      this.cachedPlayerDisplayNameKey = key;
+      this.cachedPlayerDisplayName = this.formatRealPlayerName(rawName, this.coop.peerId);
+    }
+    return this.cachedPlayerDisplayName;
+  }
+
+  private getCachedDiscoveredItemIds(): string[] {
+    const inv = this.save.inventory || [];
+    const eq = this.save.equipped || {};
+    const runes = this.save.runes || {};
+    const relics = this.save.collectedRelics || [];
+    const baseDisc = this.save.discoveredItemIds || [];
+    let runeKey = '';
+    for (const k in runes) {
+      const v = runes[k as keyof typeof runes];
+      if (v) runeKey += `${k}:${v},`;
+    }
+    let eqKey = '';
+    for (const slot in eq) {
+      const item = eq[slot as keyof typeof eq];
+      if (item && item.baseId) eqKey += `${slot}:${item.baseId},`;
+    }
+    const firstInv = inv.length > 0 ? inv[0]?.id || '' : '';
+    const lastInv = inv.length > 0 ? inv[inv.length - 1]?.id || '' : '';
+    const key = `${baseDisc.length}|${inv.length}|${firstInv}|${lastInv}|${relics.length}|${eqKey}|${runeKey}`;
+    if (key !== this.cachedDiscoveredKey) {
+      this.cachedDiscoveredIds = collectDiscoveredItemIds(this.save);
+      this.cachedDiscoveredKey = `${this.cachedDiscoveredIds.length}|${inv.length}|${firstInv}|${lastInv}|${relics.length}|${eqKey}|${runeKey}`;
+    }
+    return this.cachedDiscoveredIds;
   }
 
   private emitHud(): void {
