@@ -494,7 +494,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
       {/* Scarecrow Speech Bubble Card — fixed box height prevents CLS on 5s auto-advance */}
       <div
         data-testid="scarecrow-tutorial-card"
-        className={`fixed inset-x-3 ${cardPositionClass} z-[75] mx-auto flex h-[348px] max-h-[66dvh] w-auto max-w-md flex-col overflow-hidden border border-[#a58c69] bg-[#faf7f0] p-3 text-[#241c17] sm:inset-x-4 sm:h-[312px] sm:p-4`}
+        className={`fixed inset-x-3 ${cardPositionClass} z-[75] mx-auto flex h-[388px] max-h-[72dvh] w-auto max-w-md flex-col overflow-hidden border border-[#a58c69] bg-[#faf7f0] p-3 text-[#241c17] sm:inset-x-4 sm:h-[396px] sm:p-4`}
       >
         <div className="flex min-h-0 flex-1 items-start gap-3">
           {/* Scarecrow NPC Portrait */}

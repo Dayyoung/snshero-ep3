@@ -1849,7 +1849,7 @@ export const QuestApp: React.FC = () => {
               aria-pressed={autoPlay}
               aria-label={autoPlay ? strings.autoOn : strings.autoOff}
               onClick={toggleAutoPlay}
-              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-30 flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden px-0 sm:left-3`}
+              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-30 flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden !px-0 sm:left-3`}
             >
               {autoPlay && (
                 <span
@@ -1860,7 +1860,7 @@ export const QuestApp: React.FC = () => {
                 />
               )}
               <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[8.5px] font-bold tracking-tighter leading-none">
+              <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[9px] font-bold tracking-tighter leading-none">
                 <span>AUTO</span>
                 {isEpisode0AutoForced ? (
                   <Lock className="h-2 w-2 shrink-0" aria-hidden="true" />

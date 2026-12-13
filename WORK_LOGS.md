@@ -5751,3 +5751,27 @@
   - `npm run build` 통과 (`1,962 modules`, `16.48s`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 실전 공성전 진입 검증 통과 (HTTP 200, `enteredSiege: true`, 가로 스크롤 없음, 콘솔/페이지 에러 0건).
   - 수정한 3개 파일(`src/quest/arenaEngine.ts`, `src/quest/rpgData.ts`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 22:06 (KST) — `/game.html` 디자인·성능 실측 감사 및 HUD·튜토리얼·AUTO 버튼 UX 개선
+- **초기 실측 점검 (`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`)**:
+  - 성능: DCL `57~60ms`, LCP `456~500ms`, CLS `0~0.0003`, 오픈월드/아레나/공성전 평균 `119.9~120.0 FPS` (`dropped32: 0`), 콘솔/페이지 에러 `0`건, 로컬 4xx/5xx `0`건.
+  - 발견된 디자인/UX 개선점 3건:
+    1. 필드·아레나 좌측 원형 `AUTO` 버튼(`quest-auto-toggle`, `arena-auto-btn`)에 `overlayControl`의 `px-3`가 `px-0`을 덮어써 좌우 `12px` 여백이 남고 아레나 버튼 크기도 `48px`로 더 좁아 내부 `"AUTO 🔒"` 텍스트가 테두리에 바짝 밀착되는 현상 확인.
+    2. 초회 진입 `ScarecrowTutorialOverlay` 1/12 스텝 카드 고정 높이(`h-[348px] sm:h-[312px]`)가 부족해 데스크톱·모바일 모두 하단 초록색 핵심 안내 박스(`★ 에피소드 0 특훈 구간...` / `★ AUTO mode is locked ON...`)가 세로 스크롤 영역 아래로 잘리는 현상 확인.
+    3. 공성전/아레나 상단 좌측 HUD 카드(`QuestTopLeftHudCard`)와 `QuestArenaOverlay` 상단 그리드(`1fr auto 1fr`)에서 우측 2개 아이콘 버튼 열에 `1fr`을 할당해 데스크톱에서도 `EP 16 · ⚔️ Central Citadel Siege · Castle Recapture`(`scrollW: 378 > clientW: 206`)와 다인 아군 목록이 잘리는 현상 확인.
+- **수정 내역**:
+  1. **필드·아레나 `AUTO` 및 아레나 상단 아이콘 버튼 패딩·규격 통일 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+     - `quest-auto-toggle`, `arena-auto-btn`, `arena-tutorial-help-btn`, `arena-retreat-btn`에 `!px-0`을 적용해 `overlayControl`의 `px-3` 침범을 차단(`paddingLeft/Right: 0px` 확인).
+     - `arena-auto-btn` 크기를 필드와 동일한 `h-[54px] w-[54px] overflow-hidden`으로 통일하고 `AUTO` 라벨 폰트 최소 규격(`9px`)으로 정렬.
+  2. **허수아비 튜토리얼 카드 높이 보정 (`src/quest/components/ScarecrowTutorialOverlay.tsx`)**:
+     - 고정 카드 높이를 `h-[388px] max-h-[72dvh] sm:h-[396px]`로 조정해 CLS `0`을 유지하면서도 데스크톱·모바일 1/12 스텝 본문 및 초록색 핵심 안내 박스가 내부 스크롤 없이 온전히 노출되도록 개선.
+  3. **상단 좌측 HUD 카드 및 아레나 헤더 비율 개선 (`src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+     - `QuestArenaOverlay` 데스크톱 상단 그리드를 `sm:grid-cols-[minmax(0,1.4fr)_auto_minmax(96px,0.6fr)]`로 재분배.
+     - `QuestTopLeftHudCard` 최대 너비를 `sm:max-w-[420px]`로 확장하고 제목에 데스크톱·모바일 공통 `line-clamp-2`를 적용해 긴 공성전·에피소드 제목 잘림 해소, 3인 이상 파티/아군은 `A·B +N` 요약 표기(`title` 툴팁으로 전체 목록 제공)로 개선.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `21.30s`, 에러 0건, `/stone.html` 및 382장 카드 DB 무변경).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재검증 통과:
+    - DCL `52~85ms`, FCP `84~152ms`, LCP `448~560ms`, CLS `0~0.0003`.
+    - 필드(`119.9~120.0 FPS`), 아레나(`120.0 FPS`), 공성전(`119.3~120.1 FPS`), `dropped32: 0`, 콘솔·페이지 에러 `0`건, 로컬 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건.
+    - 데스크톱·모바일 1/12 튜토리얼 내부 스크롤 `0`건, `AUTO` 버튼 좌우 패딩 `0px` 및 `54x54` 규격 통일, 데스크톱 공성전 상단 HUD 제목·아군 요약 잘림 `0`건 확인.
+  - 수정한 5개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).

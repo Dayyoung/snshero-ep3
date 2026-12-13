@@ -512,7 +512,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         aria-pressed={autoPlay}
         aria-label={isKo ? '자동 플레이 토글' : 'Toggle Auto-Play'}
         onClick={onToggleAutoPlay}
-        className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
+        className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-20 flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden !px-0 sm:left-3`}
       >
         {autoPlay && (
           <span
@@ -535,7 +535,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 sm:p-4">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:grid-cols-[minmax(0,1.4fr)_auto_minmax(96px,0.6fr)]">
           <QuestTopLeftHudCard
             lang={lang}
             reincarnation={save.reincarnation || 0}
@@ -616,7 +616,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 engineRef.current?.setSlotPaused(true);
                 setArenaTutorialOpen(true);
               }}
-              className={`${overlaySecondary} grid h-11 w-11 place-items-center px-0`}
+              className={`${overlaySecondary} grid h-11 w-11 place-items-center !px-0`}
               title={isKo ? '허수아비 타워 튜토리얼 다시 보기' : 'Replay Scarecrow Tower Tutorial'}
               aria-label={isKo ? '타워 튜토리얼 도움말' : 'Tower Tutorial Help'}
             >
@@ -632,7 +632,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 }
                 onRetreat(engineRef.current?.getProgressSnapshot());
               }}
-              className={`${overlaySecondary} grid h-11 w-11 place-items-center px-0`}
+              className={`${overlaySecondary} grid h-11 w-11 place-items-center !px-0`}
               title={isKo ? '아레나 퇴각' : 'Retreat'}
               aria-label={isKo ? '아레나 퇴각' : 'Retreat'}
             >

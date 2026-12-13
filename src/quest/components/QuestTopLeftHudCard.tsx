@@ -26,12 +26,16 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
   testId = 'quest-unified-topleft-hud',
 }) => {
   const isKo = lang === 'ko';
-  const partyText =
+  const fullPartyText =
     companionNames.length > 0
       ? companionNames.join('·')
       : isKo
         ? '단독'
         : 'Solo';
+  const partyText =
+    companionNames.length > 2
+      ? `${companionNames.slice(0, 2).join('·')} +${companionNames.length - 2}`
+      : fullPartyText;
 
   return (
     <button
@@ -40,7 +44,7 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
       onClick={onClickInventory}
       title={isKo ? '클릭하여 인벤토리 열기' : 'Click to open Inventory'}
       aria-label={isKo ? '영웅 상태 요약 · 클릭하여 인벤토리 열기' : 'Hero Status · Click to open Inventory'}
-      className="pointer-events-auto flex min-h-[48px] w-full max-w-none flex-col justify-center gap-1.5 rounded-sm border border-[#241c17]/20 bg-[#faf7f0] px-2.5 py-1.5 text-left font-mono text-[#241c17] transition-colors hover:bg-[#f1eadf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849] sm:max-w-[380px] sm:px-3"
+      className="pointer-events-auto flex min-h-[48px] w-full max-w-none flex-col justify-center gap-1.5 rounded-sm border border-[#241c17]/20 bg-[#faf7f0] px-2.5 py-1.5 text-left font-mono text-[#241c17] transition-colors hover:bg-[#f1eadf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849] sm:max-w-[420px] sm:px-3"
     >
       {/* Row 1: Reincarnation + Episode + Inventory indicator */}
       <div className="flex w-full items-center gap-1.5">
@@ -52,7 +56,7 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
         </span>
         <span
           data-testid="quest-hud-stage"
-          className="min-w-0 flex-1 line-clamp-2 text-[11px] font-bold leading-tight sm:truncate sm:text-xs"
+          className="min-w-0 flex-1 line-clamp-2 text-[11px] font-bold leading-tight sm:text-xs"
         >
           {episodeLabel}
         </span>
@@ -69,6 +73,7 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
         </span>
         <span
           data-testid="quest-hud-companions"
+          title={fullPartyText}
           className="inline-flex min-w-0 flex-1 items-center gap-1 text-[#4e654f]"
         >
           <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
