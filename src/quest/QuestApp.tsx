@@ -1059,6 +1059,42 @@ export const QuestApp: React.FC = () => {
         ? strings.coopLiveLocal
         : strings.coopSolo;
 
+  // Hide background field HUD/AUTO/vehicle controls whenever a blocking facility, NPC, or system modal is open
+  // (tutorialMode stays excluded so Scarecrow spotlight coachmarks can highlight header/AUTO buttons).
+  const hasBlockingOverlay =
+    activeModal !== null ||
+    Boolean(hud?.pendingFacilityModal) ||
+    othelloOpen ||
+    Boolean(libraryNpcModal) ||
+    Boolean(tavernNpcConfirm) ||
+    Boolean(hud?.isDead) ||
+    Boolean(hud?.stageClearBanner) ||
+    Boolean(whirlwindReq) ||
+    Boolean(hud?.incomingPkChallenge);
+
+  const companionKey = (hud?.activeCompanions || []).join(',');
+  const hudCompanionNames = useMemo(() => {
+    const ids = companionKey ? companionKey.split(',') : [];
+    return ids.map((cid) =>
+      cid === 'celia'
+        ? strings.companionCelia
+        : cid === 'ignis'
+          ? strings.companionIgnis
+          : strings.companionGrimli,
+    );
+  }, [companionKey, strings.companionCelia, strings.companionIgnis, strings.companionGrimli]);
+
+  const handleOpenInventoryFromHud = useCallback(() => {
+    setMenuOpen(false);
+    setActiveModal('inventory');
+  }, []);
+  const handleUseHpPotion = useCallback(() => engineRef.current?.useHpPotion(), []);
+  const handleUseMpPotion = useCallback(() => engineRef.current?.useMpPotion(), []);
+  const handleTriggerDash = useCallback(() => engineRef.current?.triggerDash(), []);
+  const handleCastFieldSkill = useCallback((id: string) => {
+    engineRef.current?.castFieldSkill(id);
+  }, []);
+
   return (
     <QuestAdSenseShell
       pageKey="quest"
@@ -1133,16 +1169,16 @@ export const QuestApp: React.FC = () => {
       {/* In-Game Carved Stone HUD */}
       {hud && hud.started && !activeArenaReq && (
         <>
-          {menuOpen && !activeModal && !hud.pendingFacilityModal && (
+          {menuOpen && !hasBlockingOverlay && (
             <div
               className="fixed inset-0 z-[105]"
               aria-hidden="true"
               onClick={() => setMenuOpen(false)}
             />
           )}
-          {!hud.worldMapOverview && !activeArenaReq && !activeModal && (
+          {!hud.worldMapOverview && !activeArenaReq && !hasBlockingOverlay && (
           <header
-            className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen && !activeModal && !hud.pendingFacilityModal ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
+            className={`pointer-events-none fixed inset-x-0 top-0 ${menuOpen && !hasBlockingOverlay ? 'z-[110]' : 'z-30'} flex flex-col gap-1.5 px-2 pt-2 sm:px-4 sm:pt-3`}
             data-testid="quest-hud"
           >
             <div className="relative">
@@ -1158,18 +1194,9 @@ export const QuestApp: React.FC = () => {
                       : `EP ${hud.currentStage} · ${hud.currentRegionNameEn}`
                   }
                   level={hud.level}
-                  companionNames={hud.activeCompanions.map((cid) =>
-                    cid === 'celia'
-                      ? strings.companionCelia
-                      : cid === 'ignis'
-                        ? strings.companionIgnis
-                        : strings.companionGrimli,
-                  )}
+                  companionNames={hudCompanionNames}
                   gold={hud.gold}
-                  onClickInventory={() => {
-                    setMenuOpen(false);
-                    setActiveModal('inventory');
-                  }}
+                  onClickInventory={handleOpenInventoryFromHud}
                 />
                 {hud.invincibleRemainingMs > 0 && (
                   <div className="border border-orange-400/50 bg-[#1a1009]/90 px-2 py-0.5 text-[10px] font-extrabold text-orange-300">
@@ -1845,7 +1872,7 @@ export const QuestApp: React.FC = () => {
             )}
 
           {/* Keep the field AUTO control at the left-center edge of the playfield, matching Tower Mode */}
-          {!hud.worldMapOverview && !activeArenaReq && !activeModal && (
+          {!hud.worldMapOverview && !activeArenaReq && !hasBlockingOverlay && (
             <button
               type="button"
               data-testid="quest-auto-toggle"
@@ -1904,12 +1931,9 @@ export const QuestApp: React.FC = () => {
           {hud.worldMode === 'field' &&
             hud.activeVehicle !== 'none' &&
             !hud.worldMapOverview &&
-            !activeModal &&
+            !hasBlockingOverlay &&
             !hud.activeChoice &&
             !activeArenaReq &&
-            !whirlwindReq &&
-            !hud.stageClearBanner &&
-            !hud.isDead &&
             !chatOpen && (
               <div
                 data-testid="quest-vehicle-bar"
@@ -1950,9 +1974,7 @@ export const QuestApp: React.FC = () => {
           {!hud.worldMapOverview &&
             !hud.activeChoice &&
             !activeArenaReq &&
-            !activeModal &&
-            !hud.pendingFacilityModal &&
-            !hud.isDead && (
+            !hasBlockingOverlay && (
             <QuestBottomHud
               lang={lang}
               hp={hud.hp}
@@ -1968,12 +1990,10 @@ export const QuestApp: React.FC = () => {
               dashCooldownPct={hud.dashCooldownPct}
               activeSkills={hud.activeSkills}
               skillCooldowns={hud.skillCooldowns}
-              onUseHpPotion={() => engineRef.current?.useHpPotion()}
-              onUseMpPotion={() => engineRef.current?.useMpPotion()}
-              onTriggerDash={() => engineRef.current?.triggerDash()}
-              onCastSkill={(id) => {
-                engineRef.current?.castFieldSkill(id);
-              }}
+              onUseHpPotion={handleUseHpPotion}
+              onUseMpPotion={handleUseMpPotion}
+              onTriggerDash={handleTriggerDash}
+              onCastSkill={handleCastFieldSkill}
             />
           )}
         </>
@@ -2690,7 +2710,7 @@ export const QuestApp: React.FC = () => {
           activeCompanionIds={hud?.activeCompanions}
           onlinePeers={hud?.onlinePeers}
           inventoryOpen={activeModal === 'inventory'}
-          onOpenInventory={() => setActiveModal('inventory')}
+          onOpenInventory={handleOpenInventoryFromHud}
           onToggleAutoPlay={toggleAutoPlay}
           onEnableAutoPlay={() => {
             autoPlayRef.current = true;

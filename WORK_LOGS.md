@@ -5511,3 +5511,28 @@
   - Playwright 실측(`/quest-library.html`, 데스크톱 `1280×800` 한/영 + 모바일 `390×844` 한국어, EP01·EP02): 모든 페이지 이미지 `800×1200` 로드·책장 넘기기·단독 확대·가로 스크롤 0건·콘솔/페이지 에러 0건 및 스크린샷 육안 확인 완료.
   - 이번 작업 파일(`scripts/studio_anime/build_webtoon_book_pages.py`, `src/content/webtoonBookManifest.json`, `public/webtoon-v2/book/`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/components/ElwinLibrary3DModal.tsx`, `WORK_LOGS.md`)만 명시적으로 스테이징하여 로컬 `git commit` 수행 (`git push` 미실행).
 
+## 2026-12-13 15:08 (KST) — `/game.html` 시설 모달 배경 HUD 겹침 제거 및 야간·고딕/홍염궁전 Canvas 캐싱·HUD 메모이제이션 개선
+- **점검 범위 및 사전 실측 (`/game.html`, 데스크톱 `1280×800` · 모바일 `390×844` × 한국어 `?lang=ko` · 영문 `?lang=en`)**:
+  - Playwright 4개 조합 × 초기 로딩(DOMContentLoaded `51~73ms`, FCP `88~124ms`, LCP `472~560ms`, CLS `0.0033~0.018`), 오픈월드 필드(`120~121 FPS`), 메뉴·가방·전체 지도(`120~121 FPS`)·보급소·연대기·설정·접속자 목록·라이브 채팅·월드 레이드(`120~121 FPS`)·축복 선택·엘윈 기지마을(`119~120 FPS`)·6대 시설(`bank`, `armory`, `altar`, `shop`, `infinite_tower`, `ranking_tower`)·타워 아레나(`120~121 FPS`) 계측 및 스크린샷 육안 검수.
+  - **디자인/UX 결함 발견**:
+    - `QuestApp.tsx`에서 `activeModal`과 달리 `hud.pendingFacilityModal`(무기고·성진의 제단·대장간 상점·은행·무한의 탑 등), `othelloOpen`, `libraryNpcModal`, `tavernNpcConfirm`, `isDead`, `stageClearBanner`, `whirlwindReq`, `incomingPkChallenge` 개방 시 상단 HUD(`<header>`), `AUTO` 토글, 탑승 해제 바(`quest-vehicle-bar`)가 숨겨지지 않아 배경에 잔존하고, 모달 닫기(`✕`) 버튼이 HUD 메뉴(`3`) 배지(`31×35px` 겹침) 및 데스크톱 `전투귀환` 버튼(`44×7px` 겹침)과 충돌하며 `AUTO` 버튼이 `armory` 영웅 카드와 겹치는 현상 총 14건 확인.
+  - **성능 개선점 발견**:
+    - `engine.ts`의 야간/저녁 조명(`drawDayNightAndWeatherOverlay`) 및 `red_palace`·`black_citadel` 지역 대기 효과(`drawRegionOverlayAtmosphere`)가 매 프레임 `createRadialGradient`/`createLinearGradient`, `[...this.npcs, ...this.ambientNpcs]` 임시 배열, `Object.entries(palaceCells)` 전체 순회를 반복.
+    - `QuestApp.tsx`·`QuestArenaOverlay.tsx`에서 `QuestBottomHud`에 인라인 화살표 함수를, `QuestTopLeftHudCard`에 매 렌더 새 배열을 전달하고 `QuestTopLeftHudCard`에 `React.memo`가 미적용되어 불필요한 리렌더링 유발.
+- **주요 개선 내역**:
+  1. **차단 모달 개방 시 배경 HUD/AUTO/탈것 바 일괄 격리 (`src/quest/QuestApp.tsx`)**:
+     - `hasBlockingOverlay` 상태를 도입해 시설·NPC·사망·클리어·아레나 전환·PK 수락 모달 개방 시 `<header data-testid="quest-hud">`, `quest-auto-toggle`, `quest-vehicle-bar`를 깔끔히 숨기도록 수정(허수아비 스포트라이트 튜토리얼 `tutorialMode`는 가이드 하이라이트를 위해 예외 유지).
+  2. **야간 조명·성채 빛줄기·화로 오프스크린 스탬프 및 비네팅 캐싱 (`src/quest/engine.ts`)**:
+     - 생성자에서 `streetLampProps`, `citadelBrazierTiles`, `harborBeacons` 좌표를 1회 사전 추출.
+     - `getCachedRadialStamp()`(`warm`, `brazier`, `dais`)와 `drawCachedRegionVignette()`(`red_palace_beams`, `black_citadel_beams`)를 도입해 매 프레임 그라데이션·배열 생성을 오프스크린 캔버스 블릿으로 대체하고 `detach()` 시 캐시 해제.
+  3. **HUD 컴포넌트 메모이제이션 및 콜백 안정화 (`QuestTopLeftHudCard.tsx`, `QuestApp.tsx`, `QuestArenaOverlay.tsx`)**:
+     - `QuestTopLeftHudCard`에 `React.memo` 적용, `QuestApp`·`QuestArenaOverlay`의 동료명 배열(`useMemo`)과 물약/대시/스킬/인벤토리 핸들러(`useCallback`) 안정화.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `15.30s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재측정:
+    - 튜토리얼 모드에서 `headerVisible: true`, `autoVisible: true` 정상 유지 확인.
+    - 기지마을 6대 시설·허브·아레나 전 화면 버튼 겹침 **`14건 → 0건`** 완전 해소, `overflowX: false`, `smallTargetsCount: 0`(44px 미만 0건), `clippedTextCount: 0`, 영문 모드 미번역 한글 `0건`, 콘솔/페이지 에러 및 4xx/5xx 실패 `0건`, 스크린샷 육안 검수 완료.
+    - 야간 필드(`120~121 FPS`), 홍염 궁전 야간(`119~121 FPS`), 검은 성채 야간(`118~119 FPS`), 아레나(`120~121 FPS`) 모두 `drops32: 0` 달성.
+  - 이번 작업에서 직접 수정한 5개 파일(`src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `WORK_LOGS.md`)만 명시적으로 `git add`하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+

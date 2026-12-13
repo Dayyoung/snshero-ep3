@@ -370,6 +370,12 @@ export class BrowserQuestEngine {
   private coopTransport: CoopTransportState = 'OFFLINE';
   private lastCoopHeartbeatAt = 0;
   private mistPuffCanvas: HTMLCanvasElement | null = null;
+  private warmGlowStampCanvas: HTMLCanvasElement | null = null;
+  private citadelBrazierStampCanvas: HTMLCanvasElement | null = null;
+  private citadelDaisStampCanvas: HTMLCanvasElement | null = null;
+  private readonly streetLampProps: Array<{ x: number; y: number }>;
+  private readonly citadelBrazierTiles: Array<{ gx: number; gy: number }>;
+  private readonly harborBeacons: Array<{ x: number; y: number }>;
   private regionVignetteCache = new Map<string, HTMLCanvasElement>();
 
   private toastMessage: string | null = null;
@@ -521,6 +527,22 @@ export class BrowserQuestEngine {
       }
       this.blackLavaBounds = { minX, minY, maxX, maxY };
     }
+
+    // Pre-extract static light source coordinates once so per-frame lighting/atmosphere skips scanning full props/palace maps.
+    this.streetLampProps = (w.props || [])
+      .filter((pr) => pr.key === 'street_lamp')
+      .map((pr) => ({ x: pr.x, y: pr.y }));
+    const palaceEntries = Object.entries(w.palaceCells || {});
+    const braziers: Array<{ gx: number; gy: number }> = [];
+    for (const [kStr, pKind] of palaceEntries) {
+      if (pKind !== 'r8_brazier') continue;
+      const ci = Number(kStr);
+      braziers.push({ gx: ci % this.width, gy: Math.floor(ci / this.width) });
+    }
+    this.citadelBrazierTiles = braziers;
+    this.harborBeacons = WORLD_VEHICLE_SPOTS
+      .filter((spot) => spot.kind === 'ship' || spot.kind === 'carriage')
+      .map((spot) => ({ x: spot.x, y: spot.y }));
 
     for (const idx of w.collisions) {
       if (idx >= 0 && idx < this.collisionGrid.length) {
@@ -1708,6 +1730,11 @@ export class BrowserQuestEngine {
     }
     this.clearWorldMapCache();
     this.clearFieldTerrainCache();
+    this.regionVignetteCache.clear();
+    this.mistPuffCanvas = null;
+    this.warmGlowStampCanvas = null;
+    this.citadelBrazierStampCanvas = null;
+    this.citadelDaisStampCanvas = null;
     this.coop.dispose();
     this.canvas = null;
     this.ctx = null;
@@ -9024,6 +9051,61 @@ export class BrowserQuestEngine {
     }
   }
 
+  private getCachedRadialStamp(
+    kind: 'warm' | 'brazier' | 'dais',
+  ): HTMLCanvasElement | null {
+    if (typeof document === 'undefined') return null;
+    if (kind === 'warm') {
+      if (this.warmGlowStampCanvas) return this.warmGlowStampCanvas;
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const gctx = c.getContext('2d');
+      if (gctx) {
+        const g = gctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+        g.addColorStop(0, 'rgba(253, 224, 71, 1)');
+        g.addColorStop(0.5, 'rgba(253, 224, 71, 0.32)');
+        g.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, 128, 128);
+      }
+      this.warmGlowStampCanvas = c;
+      return c;
+    }
+    if (kind === 'brazier') {
+      if (this.citadelBrazierStampCanvas) return this.citadelBrazierStampCanvas;
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const gctx = c.getContext('2d');
+      if (gctx) {
+        const bg = gctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+        bg.addColorStop(0, 'rgba(225, 29, 72, 0.22)');
+        bg.addColorStop(0.5, 'rgba(126, 34, 206, 0.09)');
+        bg.addColorStop(1, 'rgba(126, 34, 206, 0)');
+        gctx.fillStyle = bg;
+        gctx.fillRect(0, 0, 128, 128);
+      }
+      this.citadelBrazierStampCanvas = c;
+      return c;
+    }
+    if (this.citadelDaisStampCanvas) return this.citadelDaisStampCanvas;
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 160;
+    const gctx = c.getContext('2d');
+    if (gctx) {
+      const tg = gctx.createRadialGradient(80, 80, 4, 80, 80, 80);
+      tg.addColorStop(0, 'rgba(190, 18, 60, 0.18)');
+      tg.addColorStop(0.5, 'rgba(107, 33, 168, 0.08)');
+      tg.addColorStop(1, 'rgba(107, 33, 168, 0)');
+      gctx.fillStyle = tg;
+      gctx.fillRect(0, 0, 160, 160);
+    }
+    this.citadelDaisStampCanvas = c;
+    return c;
+  }
+
   private drawCachedRegionVignette(
     ctx: CanvasRenderingContext2D,
     themeKey: string,
@@ -9107,24 +9189,26 @@ export class BrowserQuestEngine {
     }
 
     if (theme === 'red_palace') {
-      // Lighthaven & Red Glass Palace: Stained-glass diagonal ruby light shafts + warm glow
+      // Lighthaven & Red Glass Palace: Stained-glass diagonal ruby light shafts (cached offscreen)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 4; i++) {
-        const sx = camX + ((w / 4) * i + 40);
-        const beam = ctx.createLinearGradient(sx, camY, sx + 140, camY + h);
-        beam.addColorStop(0, 'rgba(244, 63, 94, 0.17)');
-        beam.addColorStop(0.5, 'rgba(251, 191, 36, 0.08)');
-        beam.addColorStop(1, 'rgba(244, 63, 94, 0)');
-        ctx.fillStyle = beam;
-        ctx.beginPath();
-        ctx.moveTo(sx, camY);
-        ctx.lineTo(sx + 95, camY);
-        ctx.lineTo(sx + 250, camY + h);
-        ctx.lineTo(sx + 135, camY + h);
-        ctx.closePath();
-        ctx.fill();
-      }
+      this.drawCachedRegionVignette(ctx, 'red_palace_beams', camX, camY, w, h, (vctx, vw, vh) => {
+        for (let i = 0; i < 4; i++) {
+          const sx = (vw / 4) * i + 40;
+          const beam = vctx.createLinearGradient(sx, 0, sx + 140, vh);
+          beam.addColorStop(0, 'rgba(244, 63, 94, 0.17)');
+          beam.addColorStop(0.5, 'rgba(251, 191, 36, 0.08)');
+          beam.addColorStop(1, 'rgba(244, 63, 94, 0)');
+          vctx.fillStyle = beam;
+          vctx.beginPath();
+          vctx.moveTo(sx, 0);
+          vctx.lineTo(sx + 95, 0);
+          vctx.lineTo(sx + 250, vh);
+          vctx.lineTo(sx + 135, vh);
+          vctx.closePath();
+          vctx.fill();
+        }
+      });
       ctx.restore();
       return;
     }
@@ -9228,55 +9312,47 @@ export class BrowserQuestEngine {
       ctx.fillRect(camX, camY, w, h);
 
       if (isCitadel) {
-        // Dracula Castle: subtle violet-crimson gothic rose-window shafts & candelabra glow pools
+        // Dracula Castle: cached gothic rose-window shafts & offscreen-stamped candelabra glow pools
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 3; i++) {
-          const sx = camX + ((w / 3) * i + 50);
-          const beam = ctx.createLinearGradient(sx, camY, sx + 120, camY + h);
-          beam.addColorStop(0, 'rgba(139, 92, 246, 0.09)');
-          beam.addColorStop(0.5, 'rgba(190, 18, 60, 0.04)');
-          beam.addColorStop(1, 'rgba(139, 92, 246, 0)');
-          ctx.fillStyle = beam;
-          ctx.beginPath();
-          ctx.moveTo(sx, camY);
-          ctx.lineTo(sx + 80, camY);
-          ctx.lineTo(sx + 210, camY + h);
-          ctx.lineTo(sx + 115, camY + h);
-          ctx.closePath();
-          ctx.fill();
-        }
-        const palaceCells = this.assets.world.palaceCells || {};
-        for (const [kStr, pKind] of Object.entries(palaceCells)) {
-          if (pKind !== 'r8_brazier') continue;
-          const ci = Number(kStr);
-          const bx = (ci % this.width + 0.5) * tilePx;
-          const by = (Math.floor(ci / this.width) + 0.5) * tilePx;
-          if (bx < camX - 150 || bx > camX + w + 150 || by < camY - 150 || by > camY + h + 150) continue;
+        this.drawCachedRegionVignette(ctx, 'black_citadel_beams', camX, camY, w, h, (vctx, vw, vh) => {
+          for (let i = 0; i < 3; i++) {
+            const sx = (vw / 3) * i + 50;
+            const beam = vctx.createLinearGradient(sx, 0, sx + 120, vh);
+            beam.addColorStop(0, 'rgba(139, 92, 246, 0.09)');
+            beam.addColorStop(0.5, 'rgba(190, 18, 60, 0.04)');
+            beam.addColorStop(1, 'rgba(139, 92, 246, 0)');
+            vctx.fillStyle = beam;
+            vctx.beginPath();
+            vctx.moveTo(sx, 0);
+            vctx.lineTo(sx + 80, 0);
+            vctx.lineTo(sx + 210, vh);
+            vctx.lineTo(sx + 115, vh);
+            vctx.closePath();
+            vctx.fill();
+          }
+        });
+        const brazierStamp = this.getCachedRadialStamp('brazier');
+        if (brazierStamp) {
           const r = 3.8 * tilePx;
-          const bg = ctx.createRadialGradient(bx, by, 2, bx, by, r);
-          bg.addColorStop(0, 'rgba(225, 29, 72, 0.22)');
-          bg.addColorStop(0.5, 'rgba(126, 34, 206, 0.09)');
-          bg.addColorStop(1, 'rgba(126, 34, 206, 0)');
-          ctx.fillStyle = bg;
-          ctx.beginPath();
-          ctx.arc(bx, by, r, 0, Math.PI * 2);
-          ctx.fill();
+          for (let i = 0; i < this.citadelBrazierTiles.length; i++) {
+            const b = this.citadelBrazierTiles[i];
+            const bx = (b.gx + 0.5) * tilePx;
+            const by = (b.gy + 0.5) * tilePx;
+            if (bx < camX - 150 || bx > camX + w + 150 || by < camY - 150 || by > camY + h + 150) continue;
+            ctx.drawImage(brazierStamp, bx - r, by - r, r * 2, r * 2);
+          }
         }
         // Eerie abyssal aura centered over the stage citadel dais
         if (curRegion) {
           const tx = (curRegion.x + curRegion.w / 2) * tilePx;
           const ty = (curRegion.y + curRegion.h / 2) * tilePx;
           if (tx >= camX - 240 && tx <= camX + w + 240 && ty >= camY - 240 && ty <= camY + h + 240) {
-            const tr = 6.0 * tilePx;
-            const tg = ctx.createRadialGradient(tx, ty, 6, tx, ty, tr);
-            tg.addColorStop(0, 'rgba(190, 18, 60, 0.18)');
-            tg.addColorStop(0.5, 'rgba(107, 33, 168, 0.08)');
-            tg.addColorStop(1, 'rgba(107, 33, 168, 0)');
-            ctx.fillStyle = tg;
-            ctx.beginPath();
-            ctx.arc(tx, ty, tr, 0, Math.PI * 2);
-            ctx.fill();
+            const daisStamp = this.getCachedRadialStamp('dais');
+            if (daisStamp) {
+              const tr = 6.0 * tilePx;
+              ctx.drawImage(daisStamp, tx - tr, ty - tr, tr * 2, tr * 2);
+            }
           }
         }
         ctx.restore();
@@ -9306,46 +9382,50 @@ export class BrowserQuestEngine {
       ctx.restore();
     }
 
-    // 2. Evening / Night warm lantern & torch radial light pools
+    // 2. Evening / Night warm lantern & torch radial light pools (offscreen stamp blitting)
     if (lighting.lampGlowAlpha > 0) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      const drawGlow = (wx: number, wy: number, radiusPx: number, innerColor: string) => {
-        if (wx < camX - radiusPx || wx > camX + w + radiusPx || wy < camY - radiusPx || wy > camY + h + radiusPx) {
-          return;
+      const warmStamp = this.getCachedRadialStamp('warm');
+      if (warmStamp) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const drawGlow = (wx: number, wy: number, radiusPx: number, alpha: number) => {
+          if (wx < camX - radiusPx || wx > camX + w + radiusPx || wy < camY - radiusPx || wy > camY + h + radiusPx) {
+            return;
+          }
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(warmStamp, wx - radiusPx, wy - radiusPx, radiusPx * 2, radiusPx * 2);
+        };
+
+        const flicker = 0.92 + Math.sin(now * 0.008) * 0.08;
+        const playerGlowR = (this.activeVehicle === 'carriage' ? 5.6 : 4.2) * tilePx;
+        drawGlow((this.player.x + 8) * this.zoom, (this.player.y + 8) * this.zoom, playerGlowR, 0.34 * lighting.lampGlowAlpha * flicker);
+
+        const npcAlpha = 0.24 * lighting.lampGlowAlpha;
+        const npcR = 3.2 * tilePx;
+        for (let i = 0; i < this.npcs.length; i++) {
+          const npc = this.npcs[i];
+          drawGlow((npc.x + 8) * this.zoom, (npc.y + 6) * this.zoom, npcR, npcAlpha);
         }
-        const grad = ctx.createRadialGradient(wx, wy, 2, wx, wy, radiusPx);
-        grad.addColorStop(0, innerColor);
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(wx, wy, radiusPx, 0, Math.PI * 2);
-        ctx.fill();
-      };
+        for (let i = 0; i < this.ambientNpcs.length; i++) {
+          const npc = this.ambientNpcs[i];
+          drawGlow((npc.x + 8) * this.zoom, (npc.y + 6) * this.zoom, npcR, npcAlpha);
+        }
 
-      const flicker = 0.92 + Math.sin(now * 0.008) * 0.08;
-      const a = (0.34 * lighting.lampGlowAlpha * flicker).toFixed(2);
-      // Player torch / carriage lantern glow
-      const playerGlowR = (this.activeVehicle === 'carriage' ? 5.6 : 4.2) * tilePx;
-      drawGlow((this.player.x + 8) * this.zoom, (this.player.y + 8) * this.zoom, playerGlowR, `rgba(253, 224, 71, ${a})`);
+        const harborAlpha = 0.28 * lighting.lampGlowAlpha;
+        const harborR = 3.6 * tilePx;
+        for (let i = 0; i < this.harborBeacons.length; i++) {
+          const spot = this.harborBeacons[i];
+          drawGlow((spot.x + 0.5) * tilePx, (spot.y + 0.2) * tilePx, harborR, harborAlpha);
+        }
 
-      // Story NPCs & Ambient NPCs lanterns
-      for (const npc of [...this.npcs, ...this.ambientNpcs]) {
-        drawGlow((npc.x + 8) * this.zoom, (npc.y + 6) * this.zoom, 3.2 * tilePx, `rgba(251, 191, 36, ${(0.24 * lighting.lampGlowAlpha).toFixed(2)})`);
+        const lampAlpha = 0.30 * lighting.lampGlowAlpha;
+        const lampR = 3.5 * tilePx;
+        for (let i = 0; i < this.streetLampProps.length; i++) {
+          const pr = this.streetLampProps[i];
+          drawGlow((pr.x + 0.5) * tilePx, (pr.y - 0.5) * tilePx, lampR, lampAlpha);
+        }
+        ctx.restore();
       }
-
-      // Harbor dock beacons
-      for (const spot of WORLD_VEHICLE_SPOTS) {
-        if (spot.kind !== 'ship' && spot.kind !== 'carriage') continue;
-        drawGlow((spot.x + 0.5) * tilePx, (spot.y + 0.2) * tilePx, 3.6 * tilePx, `rgba(253, 224, 71, ${(0.28 * lighting.lampGlowAlpha).toFixed(2)})`);
-      }
-
-      // Street lamp props
-      for (const pr of this.assets.world.props || []) {
-        if (pr.key !== 'street_lamp') continue;
-        drawGlow((pr.x + 0.5) * tilePx, (pr.y - 0.5) * tilePx, 3.5 * tilePx, `rgba(254, 240, 138, ${(0.30 * lighting.lampGlowAlpha).toFixed(2)})`);
-      }
-      ctx.restore();
     }
 
     // 3. Real-time Weather Particles (OUTDOOR ONLY — never render rain/wind/snow inside indoor palaces or caves!)

@@ -402,6 +402,30 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     }
   };
 
+  const arenaEpisodeLabel = useMemo(
+    () =>
+      config.mode === 'infinite_tower'
+        ? isKo
+          ? `무한의 탑 ${config.towerFloor}층`
+          : `Tower F${config.towerFloor}`
+        : isKo
+          ? `EP ${config.episode} · ${config.titleKo.replace(/^\[[^\]]+\]\s*EP\s*\d+\s*·\s*/i, '')}`
+          : `EP ${config.episode} · ${config.titleEn.replace(/^\[[^\]]+\]\s*EP\s*\d+\s*·\s*/i, '')}`,
+    [config.mode, config.towerFloor, config.episode, config.titleKo, config.titleEn, isKo],
+  );
+  const arenaCompanionKey = (arenaHud?.companions || [])
+    .map((c) => (isKo ? c.nameKo : c.nameEn))
+    .join('\u0001');
+  const arenaCompanionNames = useMemo(
+    () => (arenaCompanionKey ? arenaCompanionKey.split('\u0001') : []),
+    [arenaCompanionKey],
+  );
+  const handleArenaOpenInventory = useCallback(() => onOpenInventory?.(), [onOpenInventory]);
+  const handleArenaHpPotion = useCallback(() => engineRef.current?.useHpPotion(), []);
+  const handleArenaMpPotion = useCallback(() => engineRef.current?.useMpPotion(), []);
+  const handleArenaDash = useCallback(() => engineRef.current?.triggerDash(), []);
+  const handleArenaCastSkill = useCallback((id: string) => engineRef.current?.castSkillManual(id), []);
+
   return (
     <div
       data-testid="quest-arena-overlay"
@@ -515,20 +539,12 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           <QuestTopLeftHudCard
             lang={lang}
             reincarnation={save.reincarnation || 0}
-            episodeLabel={
-              config.mode === 'infinite_tower'
-                ? isKo
-                  ? `무한의 탑 ${config.towerFloor}층`
-                  : `Tower F${config.towerFloor}`
-                : isKo
-                  ? `EP ${config.episode} · ${config.titleKo.replace(/^\[[^\]]+\]\s*EP\s*\d+\s*·\s*/i, '')}`
-                  : `EP ${config.episode} · ${config.titleEn.replace(/^\[[^\]]+\]\s*EP\s*\d+\s*·\s*/i, '')}`
-            }
+            episodeLabel={arenaEpisodeLabel}
             level={arenaHud?.level || save.level || 1}
-            companionNames={(arenaHud?.companions || []).map((c) => (isKo ? c.nameKo : c.nameEn))}
+            companionNames={arenaCompanionNames}
             gold={(save.gold || 0) + (arenaHud?.goldEarned || 0)}
             slotAtkBuffSec={arenaHud?.slotAtkBuffSec || 0}
-            onClickInventory={() => onOpenInventory?.()}
+            onClickInventory={handleArenaOpenInventory}
           />
 
           {/* Center Countdown / Boss Alert / Cleared Status */}
@@ -669,10 +685,10 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           dashCooldownPct={arenaHud.dashCooldownPct}
           activeSkills={arenaHud.activeSkills}
           skillCooldowns={arenaHud.skillCooldowns}
-          onUseHpPotion={() => engineRef.current?.useHpPotion()}
-          onUseMpPotion={() => engineRef.current?.useMpPotion()}
-          onTriggerDash={() => engineRef.current?.triggerDash()}
-          onCastSkill={(id) => engineRef.current?.castSkillManual(id)}
+          onUseHpPotion={handleArenaHpPotion}
+          onUseMpPotion={handleArenaMpPotion}
+          onTriggerDash={handleArenaDash}
+          onCastSkill={handleArenaCastSkill}
         />
       )}
 

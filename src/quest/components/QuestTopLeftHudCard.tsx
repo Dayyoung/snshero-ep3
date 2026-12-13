@@ -14,7 +14,7 @@ export interface QuestTopLeftHudCardProps {
   testId?: string;
 }
 
-export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = ({
+export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.memo(({
   lang,
   reincarnation,
   episodeLabel,
@@ -92,4 +92,4 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = ({
       </div>
     </button>
   );
-};
+});
