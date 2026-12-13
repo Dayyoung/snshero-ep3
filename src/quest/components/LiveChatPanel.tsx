@@ -42,9 +42,9 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
 
   return (
     <>
-      {/* On narrow screens (<480px) the toggle sits above the narration bar and hides while chat is open (the header Hide button closes it). */}
+      {/* On narrow screens (<480px) the toggle sits cleanly above the 2-line narration bar with safe clearance and hides while chat is open. */}
       <div
-        className={`pointer-events-auto fixed right-2 bottom-[152px] z-30 min-[480px]:bottom-2 sm:right-3 sm:bottom-3 ${
+        className={`pointer-events-auto fixed right-2 bottom-[160px] z-30 min-[480px]:bottom-2 sm:right-3 sm:bottom-3 ${
           open ? 'hidden min-[480px]:block' : ''
         }`}
       >

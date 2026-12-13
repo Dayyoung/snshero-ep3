@@ -255,6 +255,7 @@ export class BrowserQuestEngine {
   private blackLavaBounds: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
   private tintedCache = new Map<string, HTMLCanvasElement>();
   private peerBadgeWidthCache = new Map<string, number>();
+  private nameplateWidthCache = new Map<string, number>();
   private worldMapCacheCanvas: HTMLCanvasElement | null = null;
   private worldMapCacheKey = '';
   private fieldBgCacheCanvas: HTMLCanvasElement | null = null;
@@ -895,7 +896,7 @@ export class BrowserQuestEngine {
       if (this.worldRaid && this.worldRaid.status === 'active' && this.worldRaid.def.regionId === reg.id) {
         void ensureWorldRaidAssetsLoaded(this.assets, this.worldRaid.bossKind);
       }
-      if (this.started) {
+      if (this.started && !this.isPlayerInBaseVillage()) {
         const name = this.lang === 'ko' ? reg.nameKo : reg.nameEn;
         this.showToast(name);
       }
@@ -1739,6 +1740,8 @@ export class BrowserQuestEngine {
     this.clearWorldMapCache();
     this.clearFieldTerrainCache();
     this.regionVignetteCache.clear();
+    this.peerBadgeWidthCache.clear();
+    this.nameplateWidthCache.clear();
     this.mistPuffCanvas = null;
     this.warmGlowStampCanvas = null;
     this.citadelBrazierStampCanvas = null;
@@ -9203,6 +9206,8 @@ export class BrowserQuestEngine {
     if (!cached) {
       if (this.regionVignetteCache.size >= 6) {
         this.regionVignetteCache.clear();
+    this.peerBadgeWidthCache.clear();
+    this.nameplateWidthCache.clear();
       }
       cached = document.createElement('canvas');
       cached.width = w;
@@ -10044,7 +10049,10 @@ export class BrowserQuestEngine {
   ): NonNullable<BrowserQuestEngine['fieldCacheMeta']> | null {
     if (typeof document === 'undefined') return null;
     const world = this.assets.world;
-    const unlockedGates = world.gates.filter((g) => this.isGateUnlocked(g)).length;
+    let unlockedGates = 0;
+    for (const g of world.gates) {
+      if (this.isGateUnlocked(g)) unlockedGates++;
+    }
     const meta = this.fieldCacheMeta;
     if (
       meta &&
@@ -10060,7 +10068,7 @@ export class BrowserQuestEngine {
       return meta;
     }
 
-    const PAD = this.viewportW < 640 ? 2 : 3;
+    const PAD = this.viewportW < 640 ? 3 : 4;
     const cMinX = Math.max(0, minX - PAD);
     const cMinY = Math.max(0, minY - PAD);
     const cMaxX = Math.min(this.width - 1, maxX + PAD);
@@ -11579,7 +11587,13 @@ export class BrowserQuestEngine {
       ctx.textBaseline = 'middle';
       for (const np of queuedNameplates) {
         ctx.font = `700 ${np.fontSize}px ui-monospace, monospace`;
-        const tw = ctx.measureText(np.text).width;
+        const cacheKey = `${np.fontSize}:${np.text}`;
+        let tw = this.nameplateWidthCache.get(cacheKey);
+        if (tw === undefined) {
+          tw = ctx.measureText(np.text).width;
+          if (this.nameplateWidthCache.size >= 512) this.nameplateWidthCache.clear();
+          this.nameplateWidthCache.set(cacheKey, tw);
+        }
         const padX = 5;
         const pillW = tw + padX * 2;
         const pillH = np.fontSize + 6;
@@ -13477,6 +13491,24 @@ export class BrowserQuestEngine {
       };
     });
 
+    const inBaseVillage = this.isPlayerInBaseVillage();
+    const displayRegionNameKo =
+      this.worldMode === 'tavern_interior'
+        ? '엘윈 선술집'
+        : this.worldMode === 'library_interior'
+          ? '엘윈 도서관'
+          : inBaseVillage
+            ? '엘윈 기지마을'
+            : curRegion.nameKo;
+    const displayRegionNameEn =
+      this.worldMode === 'tavern_interior'
+        ? 'Elwin Tavern'
+        : this.worldMode === 'library_interior'
+          ? 'Elwin Library'
+          : inBaseVillage
+            ? 'Elwin Base Village'
+            : curRegion.nameEn;
+
     return {
       ready: true,
       started: this.started,
@@ -13517,8 +13549,8 @@ export class BrowserQuestEngine {
       currentStage: stage.episode,
       currentChapter: stage.chapter,
       currentRegionId: curRegion.id,
-      currentRegionNameKo: curRegion.nameKo,
-      currentRegionNameEn: curRegion.nameEn,
+      currentRegionNameKo: displayRegionNameKo,
+      currentRegionNameEn: displayRegionNameEn,
       activeCompanions: this.companions.map((c) => c.id),
       questTargetPos: { x: obj.goalX, y: obj.goalY },
       unlockedGateCount: worldGates.filter((g) => g.unlocked).length,

@@ -46,7 +46,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
           onClick={onClose}
           label={isKo ? '닫기' : 'Close'}
         />
-        <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-3 pr-14">
+        <div className="flex min-h-[60px] items-center justify-between border-b border-[#ded3c7] px-4 py-3.5 pr-16">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
             <h2 id={titleId} className="text-base font-extrabold text-[#241c17]">

@@ -5569,3 +5569,33 @@
     - 전 화면(튜토리얼·필드·기지마을·월드 레이드·타워 아레나) `118.8~120.9 FPS` (`drops32: 0`) 및 스크린샷 육안 검수 완료.
   - 이번 작업에서 직접 수정한 잔여 파일(`src/quest/components/QuestBottomHud.tsx`, `src/quest/components/InventoryModal.tsx`, `src/quest/rpgData.ts`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`src/quest/engine.ts` 변경분은 직전 커밋 `1224f932`에 반영됨, `git push` 미실행).
 
+
+## 2026-12-13 17:08 (KST) — `/game.html` 모달 헤더·전체지도 바로가기·모바일 내레이션/채팅 겹침 해소 및 기지마을 지역명·초기 에셋/렌더 캐시 최적화
+- **점검 범위 및 사전 실측 (`/game.html`, 데스크톱 `1280×800` · 모바일 `390×844` × 한국어 `?lang=ko` · 영문 `?lang=en`)**:
+  - Playwright 4개 조합 × 초기 로딩(DOMContentLoaded `53~82ms`, FCP `84~140ms`, LCP `472~580ms`, CLS `0.0029~0.018`, 로컬 리소스 `62~63건` / `5,687.4~5,713.3 KB`), 필드(`120.3~120.7 FPS`), 온라인 모험가 모달, 라이브 채팅, 햄버거 메뉴, 인벤토리(장비/룬), 전체지도, 보급소(상자/구매), 연대기, 설정, 엘윈 기지마을, 타워 아레나(`120.1~120.5 FPS`) 계측 및 스크린샷 육안 검수.
+  - **발견된 개선점**:
+    1. **모달 헤더 닫기 버튼 경계선 침범 (`OnlinePlayersModal.tsx`, `QuestSupplyShopModal.tsx`)**: `QuestOverlayClose`(`top-2`, `h-11` → 하단 `52px`) 대비 헤더 높이가 `py-3` (`~48px`)이라 헤더 `border-b` 구분선이 닫기 버튼 하단 4px 위를 관통함.
+    2. **모바일 하단 내레이션·채팅 버튼 겹침 & 전체지도 데스크톱 잘림 (`StoryCinematicOverlay.tsx`, `LiveChatPanel.tsx`, `QuestApp.tsx`)**:
+       - `390×844` 모바일 기지마을/필드에서 3줄 내레이션(`bottom-[98px]`) 우측 상단과 채팅 토글(`bottom-[152px] right-2`)이 ~8px 맞물려 겹침.
+       - 전체지도 하단 엘윈 마을 바로가기(`quest-world-map-village-bar`)가 데스크톱(`1280×800`)에서도 `overflow-x-auto` 단일 행이라 우측 4개 시설이 화면 밖으로 잘림(`offscreenControls: 1`).
+       - 기지마을 포탈 진입 시 `updateCurrentRegion()`이 인접 사냥터(`붉은 사막 · 적갈기 협곡`) 토스트로 기지마을 환영 토스트를 덮어쓰고 HUD에도 외곽 사냥터명이 표기됨.
+    3. **초기 Tier-1 중복 스틸 에셋 로딩 & 렌더 루프 핫패스 (`assets.ts`, `engine.ts`)**:
+       - 초기 `TIER1_ACTOR_STILL_IDS`가 HD 시트(`kadan_8x3`, `aleksandar_8x3`, `crimsonraider_8x3`, `frostwolf_8x3`, `boss_artus_8x3`)와 중복되는 스틸 및 후속 스테이지 스틸까지 함께 블로킹 로드(`62~63건`, `~5.7MB`).
+       - 120FPS 렌더 루프 내 `queuedNameplates`가 매 프레임 `ctx.measureText`를 반복 호출하고 `ensureFieldTerrainCache`가 `world.gates.filter` 임시 배열 할당 및 좁은 패딩(`2/3`)으로 잦은 지형 캐시 재생성을 유발.
+- **주요 개선 내역**:
+  1. **모달 헤더 높이 정규화 & 전체지도 마을 바로가기 데스크톱 줄바꿈 (`OnlinePlayersModal.tsx`, `QuestSupplyShopModal.tsx`, `QuestApp.tsx`)**:
+     - 헤더에 `min-h-[60px] py-3.5 pr-16`을 적용해 `QuestOverlayClose`와 헤더 `border-b` 사이 `8px+` 안전 여백 확보.
+     - `quest-world-map-village-bar`에 `sm:flex-wrap sm:justify-center sm:overflow-visible`를 적용해 데스크톱에서 13개 엘윈 마을 건물 전체를 2줄로 한눈에 노출.
+  2. **모바일 내레이션·채팅 토글 분리 및 기지마을 지역명/토스트 보호 (`StoryCinematicOverlay.tsx`, `LiveChatPanel.tsx`, `engine.ts`)**:
+     - 모바일 내레이션 최대 2줄(`line-clamp-2 sm:line-clamp-3`) 및 채팅 토글 `bottom-[160px]` 상향으로 수직 `22px` 여백 확보(`overlapY: 0px`).
+     - `isPlayerInBaseVillage()` 시 `updateCurrentRegion()`의 사냥터 토스트 덮어쓰기를 차단하고 `getHudState()`에서 `엘윈 기지마을` / `Elwin Base Village`(선술집/도서관 내부는 해당 시설명)를 정확히 표기.
+  3. **초기 Tier-1 중복 에셋 축소 & 이름표 텍스트 너비·지형 캐시 최적화 (`assets.ts`, `engine.ts`)**:
+     - HD 시트가 이미 커버하거나 후속 등장하는 스틸 16종을 초기 `TIER1_ACTOR_STILL_IDS`에서 분리해 필요 시 `ensureQuestSpriteSheets` / `loadHdSheetIntoAssets` fallback으로 지연 로딩.
+     - `engine.ts`에 `nameplateWidthCache`(`Map`, 상한 512) 도입, `ensureFieldTerrainCache`의 `unlockedGates` 0-allocation 카운트 및 `PAD = 3/4` 균형 조정, `detach()` 시 캐시 정리 보강.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `15.48s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재검증 결과:
+    - 초기 로딩 로컬 리소스 **`63 → 50건`(-20.6%, 데스크톱)** / **`62 → 49건`(-21.0%, 모바일)**, 초기 전송량 **`5,688.8 → 5,445.6 KB`** (`-243.2 KB`), 데스크톱 CLS **`0.0029~0.0033 → 0.0002~0.0003`**, 모바일 LCP `500/472ms → 464/448ms`.
+    - `online_modal` 헤더-닫기 버튼 간격 `-4px → +8px`, 모바일 내레이션-채팅 토글 수직 간격 `+22px`(`overlapY: 0`), 데스크톱 전체지도 `offscreenControls: 1 → 0`, 기지마을 HUD `EP 2 · 엘윈 기지마을` / `EP 2 · Elwin Base Village` 정상 표기.
+    - 전 조합 `console.error` 0건, `pageerror` 0건, 4xx/5xx 실패 0건, `overflowX: false`, 44px 미만 터치 타깃 0건, 영문 모드 의도치 않은 한글 0건, 필드/기지마을 `119.5~120.7 FPS` (`drops32: 0`).
+  - 이번 작업에서 직접 수정한 8개 파일(`src/quest/QuestApp.tsx`, `src/quest/assets.ts`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/OnlinePlayersModal.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 명시적으로 `git add`하여 로컬 `git commit` 수행 (`git push` 미실행).

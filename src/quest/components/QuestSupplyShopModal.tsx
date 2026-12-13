@@ -172,7 +172,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
         />
 
         {/* Parchment Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-[#ded3c7] px-4 py-3 pr-16">
+        <div className="flex min-h-[60px] items-center justify-between gap-2 border-b border-[#ded3c7] px-4 py-3.5 pr-16">
           <div className="flex min-w-0 items-center gap-2">
             <Store className="h-5 w-5 shrink-0 text-[#8c6b22]" aria-hidden="true" />
             <div className="min-w-0">

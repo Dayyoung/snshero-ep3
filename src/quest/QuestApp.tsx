@@ -1934,7 +1934,7 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-world-map-village-bar"
                   className="pointer-events-none fixed inset-x-0 bottom-2 z-40 flex justify-center px-2 sm:bottom-3 sm:px-4"
                 >
-                  <div className={`${overlaySurface} pointer-events-auto flex w-full max-w-4xl items-center gap-1.5 overflow-x-auto px-2 py-1.5 font-mono`}>
+                  <div className={`${overlaySurface} pointer-events-auto flex w-full max-w-5xl items-center gap-1.5 overflow-x-auto px-2 py-1.5 font-mono sm:flex-wrap sm:justify-center sm:overflow-visible`}>
                     <span className="shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24]">
                       {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
                     </span>

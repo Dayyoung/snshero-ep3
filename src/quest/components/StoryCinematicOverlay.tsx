@@ -317,7 +317,7 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = ({ lang, epis
         className="flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-sm border border-amber-500/35 bg-[#12101a]/85 px-2.5 py-1 text-[11px] font-semibold text-amber-100/95 shadow-lg backdrop-blur-xs sm:max-w-lg sm:px-3"
       >
         <Sparkles className="h-3 w-3 shrink-0 text-amber-400" />
-        <span className="line-clamp-3 text-center leading-snug">{currentLine}</span>
+        <span className="line-clamp-2 text-center leading-snug sm:line-clamp-3">{currentLine}</span>
       </div>
     </div>
   );

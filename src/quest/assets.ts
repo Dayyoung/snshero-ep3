@@ -359,22 +359,6 @@ const TIER1_ARENA_TEXTURE_IDS = new Set<string>(['vfx-d2-portal-blue', 'vfx-d2-p
 
 const TIER1_ACTOR_STILL_IDS = new Set<string>([
   'clotharmor',
-  'leatherarmor',
-  'mailarmor',
-  'platearmor',
-  'redarmor',
-  'goldenarmor',
-  'firefox',
-  'kadan',
-  'companion_celia',
-  'companion_ignis',
-  'companion_grimli',
-  'aleksandar',
-  'crimsonraider',
-  'rat',
-  'frostwolf',
-  'skeleton',
-  'boss_artus',
   'villagegirl',
   'villager',
   'scarecrow',
@@ -530,9 +514,10 @@ export async function loadQuestAssets(
 
   // Tier 1: Critical startup assets only (fast boot, zero missing actors)
   const partialAssets = {
+    images,
     sheets,
     sheetsMeta,
-  } as Pick<LoadedQuestAssets, 'sheets' | 'sheetsMeta'> as LoadedQuestAssets;
+  } as Pick<LoadedQuestAssets, 'images' | 'sheets' | 'sheetsMeta'> as LoadedQuestAssets;
 
   await Promise.all([
     ...tier1ImageEntries.map(async ([id, url]) => {
@@ -597,16 +582,22 @@ async function loadHdSheetIntoAssets(
     }
   } catch {
     await Promise.all(
-      entry.keys
-        .filter((k) => Boolean(assets.sheetsMeta[k]))
-        .map(async (k) => {
-          if (assets.sheets.has(k)) return;
+      entry.keys.map(async (k) => {
+        if (assets.sheetsMeta[k] && !assets.sheets.has(k)) {
           try {
             assets.sheets.set(k, await loadImage(`${WEBTOON_ROOT}/sheets/${k}.webp`));
           } catch {
             // Non-fatal fallback to static actor still
           }
-        }),
+        }
+        if (assets.images && !assets.images.has(k)) {
+          try {
+            assets.images.set(k, await loadImage(`${WEBTOON_ROOT}/actors/${k}.webp`));
+          } catch {
+            // Non-fatal fallback
+          }
+        }
+      }),
     );
   }
 }
