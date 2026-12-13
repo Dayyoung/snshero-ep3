@@ -2439,7 +2439,6 @@ export class BrowserQuestEngine {
     if (!this.worldMapOverview) return;
     this.worldMapOverview = false;
     this.worldMapFacilityHitRects = [];
-    this.clearWorldMapCache();
     const targetZoom = typeof restoreZoom === 'number' ? restoreZoom : this.preOverviewZoom;
     this.zoom = Math.max(0.07, Math.min(4.5, Number(targetZoom.toFixed(3))));
     this.centerCameraImmediate();
@@ -2487,7 +2486,6 @@ export class BrowserQuestEngine {
     }
     this.worldMapOverview = false;
     this.worldMapFacilityHitRects = [];
-    this.clearWorldMapCache();
     const restoreZoom = this.preOverviewZoom >= 0.8 ? this.preOverviewZoom : 2.0;
     this.zoom = Math.max(0.07, Math.min(4.5, Number(restoreZoom.toFixed(3))));
     const doorPt = this.findNearestWalkableTile(fac.doorX, fac.doorY);
@@ -3535,7 +3533,6 @@ export class BrowserQuestEngine {
         }
       }
       this.worldMapOverview = false;
-      this.clearWorldMapCache();
       this.zoom = Math.max(0.07, Math.min(4.5, Number(this.preOverviewZoom.toFixed(3))));
       this.teleportTo(dest.x, dest.y);
       this.audio.play('teleport');
@@ -6553,7 +6550,6 @@ export class BrowserQuestEngine {
     this.activeChoice = null;
     this.pendingFacilityModal = null;
     this.worldMapOverview = false;
-    this.clearWorldMapCache();
     this.jumpToSiegeCastle();
     this.requestEnterSiegeCastle();
     const msgText =
@@ -9982,7 +9978,10 @@ export class BrowserQuestEngine {
       img.src = '/quest-assets/buildings/siege_castle.webp';
       this.siegeCastleImg = img;
     }
-    const unlockedCount = world.gates.filter((g) => this.isGateUnlocked(g)).length;
+    let unlockedCount = 0;
+    for (const g of world.gates) {
+      if (this.isGateUnlocked(g)) unlockedCount++;
+    }
     const cacheKey = `${this.width}x${this.height}:${this.viewportW}x${this.viewportH}:${this.dpr}:${this.zoom}:${camPxX},${camPxY}:${this.siegeCastleImgLoaded ? 1 : 0}:${this.assets.images.size}:${unlockedCount}`;
     if (this.worldMapCacheCanvas && this.worldMapCacheKey === cacheKey) {
       return this.worldMapCacheCanvas;
@@ -10451,9 +10450,6 @@ export class BrowserQuestEngine {
 
   private render(now: number): void {
     if (!this.ctx || !this.canvas) return;
-    if (!this.worldMapOverview && this.worldMapCacheCanvas) {
-      this.clearWorldMapCache();
-    }
     const ctx = this.ctx;
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -12025,37 +12021,60 @@ export class BrowserQuestEngine {
 
       const baseX = Math.max(4, Math.min(this.viewportW - sw - 4, anchorX - sw / 2));
       const facCandidates: Array<{ x: number; y: number; w: number; h: number }> = [];
+      const rowStep = sh + 3;
       const yOffsets = isTopRow
         ? [
             -(sh + 4),
-            -(sh + 4) - (sh + 2),
-            -(sh + 4) - (sh + 2) * 2,
-            -(sh + 4) - (sh + 2) * 3,
+            -(sh + 4) - rowStep,
+            -(sh + 4) - rowStep * 2,
+            -(sh + 4) - rowStep * 3,
             5,
-            5 + (sh + 2),
+            5 + rowStep,
+            5 + rowStep * 2,
+            5 + rowStep * 3,
           ]
         : [
             5,
-            5 + (sh + 2),
-            5 + (sh + 2) * 2,
-            5 + (sh + 2) * 3,
+            5 + rowStep,
+            5 + rowStep * 2,
+            5 + rowStep * 3,
+            5 + rowStep * 4,
+            5 + rowStep * 5,
             -(sh + 4),
-            -(sh + 4) - (sh + 2),
+            -(sh + 4) - rowStep,
           ];
+      const maxCy = this.viewportH - sh - (isCompactMap ? 74 : 68);
       for (const dy of yOffsets) {
-        const cy = Math.max(52, Math.min(this.viewportH - sh - 68, anchorY + dy));
+        const cy = Math.max(54, Math.min(maxCy, anchorY + dy));
         facCandidates.push({ x: baseX, y: cy, w: sw, h: sh });
       }
-      // Also try slight horizontal nudges if tightly packed on compact screens
-      for (const dx of [-sw * 0.65, sw * 0.65, -sw * 1.15, sw * 1.15]) {
-        const nx = Math.max(4, Math.min(this.viewportW - sw - 4, baseX + dx));
-        for (const dy of yOffsets.slice(0, 3)) {
-          const cy = Math.max(52, Math.min(this.viewportH - sh - 68, anchorY + dy));
+      const dxMults = isCompactMap
+        ? [-0.7, 0.7, -1.4, 1.4, -2.1, 2.1, -2.8, 2.8]
+        : [-0.65, 0.65, -1.15, 1.15];
+      for (const mult of dxMults) {
+        const nx = Math.max(4, Math.min(this.viewportW - sw - 4, baseX + sw * mult));
+        for (const dy of yOffsets.slice(0, isCompactMap ? 6 : 3)) {
+          const cy = Math.max(54, Math.min(maxCy, anchorY + dy));
           facCandidates.push({ x: nx, y: cy, w: sw, h: sh });
         }
       }
-      const chosen =
-        facCandidates.find((c) => !labelRects.some((r) => rectsOverlap(c, r))) || facCandidates[0];
+      let chosen = facCandidates.find((c) => !labelRects.some((r) => rectsOverlap(c, r)));
+      if (!chosen) {
+        let bestScore = Infinity;
+        chosen = facCandidates[0];
+        for (const c of facCandidates) {
+          let overlapArea = 0;
+          for (const r of labelRects) {
+            const ox = Math.max(0, Math.min(c.x + c.w + 2, r.x + r.w + 2) - Math.max(c.x, r.x));
+            const oy = Math.max(0, Math.min(c.y + c.h + 2, r.y + r.h + 2) - Math.max(c.y, r.y));
+            overlapArea += ox * oy;
+          }
+          if (overlapArea < bestScore) {
+            bestScore = overlapArea;
+            chosen = c;
+          }
+        }
+      }
 
       // Building location dot + subtle leader line to signboard
       ctx.strokeStyle = 'rgba(36, 28, 23, 0.78)';

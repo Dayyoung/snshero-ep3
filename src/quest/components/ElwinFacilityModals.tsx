@@ -162,6 +162,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   };
 
   const meta = headerMeta[facility];
+  if (!meta) return null;
 
   return (
     <div

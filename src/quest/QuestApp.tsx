@@ -1328,26 +1328,28 @@ export const QuestApp: React.FC = () => {
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  data-testid="quest-hamburger-btn"
-                  aria-label={menuOpen ? (lang === 'ko' ? '메뉴 닫기' : 'Close Menu') : (lang === 'ko' ? '메뉴 열기' : 'Open Menu')}
-                  aria-expanded={menuOpen}
-                  aria-controls={menuOpen ? 'quest-game-menu' : undefined}
-                  onClick={() => setMenuOpen((p) => !p)}
-                  className="bq-btn-stone relative flex h-11 w-11 items-center justify-center text-amber-200"
-                >
-                  {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                <div className="relative shrink-0">
+                  <button
+                    type="button"
+                    data-testid="quest-hamburger-btn"
+                    aria-label={menuOpen ? (lang === 'ko' ? '메뉴 닫기' : 'Close Menu') : (lang === 'ko' ? '메뉴 열기' : 'Open Menu')}
+                    aria-expanded={menuOpen}
+                    aria-controls={menuOpen ? 'quest-game-menu' : undefined}
+                    onClick={() => setMenuOpen((p) => !p)}
+                    className="bq-btn-stone flex h-11 w-11 items-center justify-center text-amber-200"
+                  >
+                    {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                  </button>
                   {ownedChestCount > 0 && (
                     <span
                       data-testid="hamburger-chest-badge"
-                      className="absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-[#231e19] bg-amber-400 px-1 text-[10px] font-black text-[#231f1a] shadow"
+                      className="pointer-events-none absolute -top-1.5 -right-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-[#231e19] bg-amber-400 px-1 text-[10px] font-black text-[#231f1a] shadow"
                       title={lang === 'ko' ? `보유 상자 ${ownedChestCount}개` : `${ownedChestCount} Chests Owned`}
                     >
                       {ownedChestCount}
                     </span>
                   )}
-                </button>
+                </div>
               </div>
             </div>
 
@@ -1829,8 +1831,8 @@ export const QuestApp: React.FC = () => {
                   hud.activeVehicle === 'ship'
                     ? 'bottom-[258px] sm:bottom-[224px]'
                     : hud.activeVehicle !== 'none'
-                      ? 'bottom-[198px] sm:bottom-[164px]'
-                      : 'bottom-[194px] min-[480px]:bottom-[136px] sm:bottom-[104px]'
+                      ? 'bottom-[212px] min-[480px]:bottom-[198px] sm:bottom-[164px]'
+                      : 'bottom-[212px] min-[480px]:bottom-[136px] sm:bottom-[104px]'
                 }`}
               >
                 <button
@@ -1882,7 +1884,7 @@ export const QuestApp: React.FC = () => {
               aria-pressed={autoPlay}
               aria-label={autoPlay ? strings.autoOn : strings.autoOff}
               onClick={toggleAutoPlay}
-              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-30 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 sm:left-3`}
+              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-30 flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden px-0 sm:left-3`}
             >
               {autoPlay && (
                 <span
@@ -1893,10 +1895,10 @@ export const QuestApp: React.FC = () => {
                 />
               )}
               <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[9px] leading-none">
+              <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[8.5px] font-bold tracking-tighter leading-none">
                 <span>AUTO</span>
                 {isEpisode0AutoForced ? (
-                  <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                  <Lock className="h-2 w-2 shrink-0" aria-hidden="true" />
                 ) : autoPlay ? (
                   <span>✓</span>
                 ) : null}

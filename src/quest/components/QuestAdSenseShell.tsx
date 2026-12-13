@@ -118,6 +118,47 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = ({
     cleanupUncontainedAds();
     if (adRemoved) return;
 
+    const enforceShellGeometry = () => {
+      const rootEl = rootRef.current;
+      if (rootEl && rootEl.style.height && rootEl.style.height !== '100dvh') {
+        rootEl.style.setProperty('height', '100dvh', 'important');
+      }
+      const topEl = topBannerRef.current;
+      if (topEl) {
+        if (
+          topEl.style.height !== '52px' ||
+          topEl.style.minHeight !== '52px' ||
+          topEl.style.maxHeight !== '52px'
+        ) {
+          topEl.style.setProperty('height', '52px', 'important');
+          topEl.style.setProperty('min-height', '52px', 'important');
+          topEl.style.setProperty('max-height', '52px', 'important');
+        }
+        const insEl = topEl.querySelector<HTMLElement>('ins.adsbygoogle');
+        if (insEl && insEl.style.maxHeight !== '50px') {
+          insEl.style.setProperty('height', '50px', 'important');
+          insEl.style.setProperty('min-height', '50px', 'important');
+          insEl.style.setProperty('max-height', '50px', 'important');
+        }
+      }
+    };
+
+    enforceShellGeometry();
+    let observer: MutationObserver | null = null;
+    if (typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver(() => enforceShellGeometry());
+      if (rootRef.current) {
+        observer.observe(rootRef.current, { attributes: true, attributeFilter: ['style'] });
+      }
+      if (topBannerRef.current) {
+        observer.observe(topBannerRef.current, {
+          attributes: true,
+          attributeFilter: ['style'],
+          subtree: true,
+        });
+      }
+    }
+
     const timer = window.setTimeout(() => {
       if (vp.isLandscape) {
         safePushVisibleSlot(leftWingRef.current, 'vertical');
@@ -125,9 +166,13 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = ({
       } else {
         safePushVisibleSlot(topBannerRef.current, 'horizontal');
       }
+      enforceShellGeometry();
     }, 120);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
   }, [pageKey, adRemoved, vp.isLandscape, vp.isWide]);
 
   const showWings = !adRemoved && vp.isLandscape;

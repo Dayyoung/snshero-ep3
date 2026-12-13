@@ -5599,3 +5599,29 @@
     - `online_modal` 헤더-닫기 버튼 간격 `-4px → +8px`, 모바일 내레이션-채팅 토글 수직 간격 `+22px`(`overlapY: 0`), 데스크톱 전체지도 `offscreenControls: 1 → 0`, 기지마을 HUD `EP 2 · 엘윈 기지마을` / `EP 2 · Elwin Base Village` 정상 표기.
     - 전 조합 `console.error` 0건, `pageerror` 0건, 4xx/5xx 실패 0건, `overflowX: false`, 44px 미만 터치 타깃 0건, 영문 모드 의도치 않은 한글 0건, 필드/기지마을 `119.5~120.7 FPS` (`drops32: 0`).
   - 이번 작업에서 직접 수정한 8개 파일(`src/quest/QuestApp.tsx`, `src/quest/assets.ts`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/OnlinePlayersModal.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 명시적으로 `git add`하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 18:24 (KST) — `/game.html` 매시간 자동 점검 — 모바일 레이드·채팅 겹침 제거, 전체지도 간판·HUD 클리핑 개선, 광고 셸 CLS 차단 및 전체지도 캐시 유지 최적화
+- **점검 범위 및 사전 실측 (`http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` · 모바일 `390×844` × 한국어 `?lang=ko` · 영문 `?lang=en`)**:
+  - 기본 흐름(튜토리얼·오픈월드·온라인 목록·메뉴·인벤토리·전체지도·보급소·연대기·설정·기지마을) 및 해금 세이브 심층 흐름(기지마을·7대 시설 금고/무기고/제단/보상메일함/대장간/무한의탑/랭킹탑·타워 아레나) 실측.
+  - **사전 수치**: `desktop_ko` (`DCL 65ms`, `FCP 104ms`, `LCP 748ms`, `CLS 0.0037`, `LT 9건`), `desktop_en` (`DCL 61ms`, `FCP 112ms`, `LCP 732ms`, `CLS 0.0016`, `LT 9건`), `mobile_ko` (`DCL 61ms`, `FCP 96ms`, `LCP 724ms`, `CLS 0.0196`, `LT 9건`), `mobile_en` (`DCL 55ms`, `FCP 88ms`, `LCP 716ms`, `CLS 0.1056`, `LT 9건`).
+  - **발견된 개선점**:
+    1. **모바일 기지마을/필드 월드 레이드 배너 ↔ 채팅 토글 겹침 & HUD 클리핑 (`QuestApp.tsx`)**: `<480px` 모바일에서 `quest-world-raid-banner`(`bottom-[194px]` / 탑승 시 `bottom-[198px]`)가 우측 `quest-chat-toggle-btn`(`bottom-[160px]`, 높이 `44px`)과 `42×10px` 겹쳤고, `quest-auto-toggle`(`48×48px`) 내부 `AUTO 🔒` 아이콘이 원형 경계에 닿으며, `quest-hamburger-btn`의 보급상자 배지(`-top-1.5 -right-1.5`)가 버튼 내부 폭을 넘어 `scrollW > clientW`로 검출됨.
+    2. **모바일 전체지도 기지마을 13개 건물 간판 겹침 (`src/quest/engine.ts`)**: `390×844` 모바일 전체지도에서 기지마을 13개 건물 간판 후보 범위가 좁아 `Bank`/`Armory`/`Ranking`/`Library`/`Arcade`/`Cinema`/`Concert` 간판이 서로 겹쳐 표시됨.
+    3. **모바일 상단 광고 셸 CLS(`0.1056`) · 전체지도 재오픈 Long Task(`~115ms`) · 시설 모달 방어 (`QuestAdSenseShell.tsx`, `quest.css`, `engine.ts`, `ElwinFacilityModals.tsx`)**: 비동기 AdSense 스크립트 주입 시 `#adsense-mobile-top` 인라인 스타일이 변조되어 뷰포트가 `16px` 아래로 밀렸으며(`CLS 0.1056`), 전체지도 닫기·이동 시 매번 `clearWorldMapCache()`가 호출되어 재오픈마다 40,000타일 오프스크린 캔버스를 재생성(`113~126ms` Long Task 4회)했고, `ElwinFacilityModals`에 미등록 시설 ID 가드가 없었음.
+- **수정 및 구현 내역**:
+  1. **모바일 레이드 배너·채팅 토글 분리 & HUD 버튼 정돈 (`src/quest/QuestApp.tsx`)**:
+     - `quest-world-raid-banner`의 `<480px` 하단 오프셋을 `bottom-[212px]`로 상향해 `quest-chat-toggle-btn`(상단 `204px`)과 `8px` 안전 여백 확보(`overlaps: 0`).
+     - `quest-auto-toggle` 크기를 `h-[54px] w-[54px]` + `overflow-hidden` 및 `text-[8.5px] tracking-tighter`로 조정해 `AUTO 🔒`/`AUTO ✓` 가독성 확보, `quest-hamburger-btn`과 `hamburger-chest-badge`를 `<div className="relative shrink-0">` 래퍼로 분리해 버튼 오버플로우 제거.
+  2. **모바일 전체지도 건물 간판 배치 개선 (`src/quest/engine.ts`)**:
+     - `drawInGameWorldMapOverlay`에서 `isCompactMap` 시 상하좌우 해양 여백 방향 후보 오프셋을 확장하고 최소 겹침 면적 폴백을 적용해 13개 건물 간판을 겹침 없이 분리 배치.
+  3. **모바일 상단 광고 셸 52px 고정(CLS 차단) · 전체지도 캐시 재사용 · 시설 모달 가드 (`src/quest/components/QuestAdSenseShell.tsx`, `src/quest/quest.css`, `src/quest/engine.ts`, `src/quest/components/ElwinFacilityModals.tsx`)**:
+     - `QuestAdSenseShell`에 `MutationObserver` 기반 지오메트리 고정(`#adsense-mobile-top` `52px !important`, `rootRef` `100dvh !important`) 및 `quest.css` 클램프를 적용해 비동기 AdSense 리플로우 차단.
+     - `engine.ts`의 전체지도 닫기/이동 경로에서 불필요한 `clearWorldMapCache()` 호출을 제거하고 `detach()` 시에만 해제하며 `ensureWorldMapCache` 게이트 카운트를 zero-allocation 루프로 개선.
+     - `ElwinFacilityModals.tsx`에 `if (!meta) return null;` 방어 가드 추가.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `17.58s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재검증 결과:
+    - **CLS 개선**: `mobile_ko` **`0.0196 → 0.0017`**, `mobile_en` **`0.1056 → 0.0876`**, `desktop_ko` `0.0035`, `desktop_en` `0.0046`.
+    - **Long Task 감소**: 총 Long Task **`9건 → 5~6건`**(전체지도 재오픈 `~115ms` Long Task 제거), 필드/기지마을/타워 아레나 `118.7~120.4 FPS` (`drops50: 0`).
+    - **디자인/UX**: 모바일 기지마을 레이드 배너-채팅 토글 겹침 `1 → 0`, 모바일 전체지도 13개 건물 간판 겹침 해소, `console.error` 0건, `pageerror` 0건, 4xx/5xx 실패 0건, 가로 스크롤(`overflowX`) 0건, 44px 미만 터치 타깃 0건, 영문 모드 의도치 않은 한글 0건.
+  - 이번 작업에서 직접 수정한 6개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/QuestAdSenseShell.tsx`, `src/quest/engine.ts`, `src/quest/quest.css`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).

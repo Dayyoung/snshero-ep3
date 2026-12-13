@@ -611,6 +611,23 @@
   outline-offset: 2px;
 }
 
+/* Lock mobile top ad container height against async AdSense script reflow (prevents CLS) */
+#adsense-mobile-top {
+  height: 52px !important;
+  min-height: 52px !important;
+  max-height: 52px !important;
+  overflow: hidden !important;
+}
+
+#adsense-mobile-top .adsense-banner-inner,
+#adsense-mobile-top .adsense-slot-wrapper,
+#adsense-mobile-top ins.adsbygoogle {
+  height: 50px !important;
+  min-height: 50px !important;
+  max-height: 50px !important;
+  overflow: hidden !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bq-npc-bob, .quest-ult-shake-a, .quest-ult-shake-b, .quest-chest-float, .quest-rays-spin, .quest-chest-ember {
     animation: none;
