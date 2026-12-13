@@ -615,8 +615,8 @@ export class QuestArenaEngine {
         '#4ade80',
         '#e879f9',
       ];
-      for (let i = 0; i < 5; i++) {
-        const ang = (i * Math.PI * 2) / 5;
+      for (let i = 0; i < 3; i++) {
+        const ang = (i * Math.PI * 2) / 3;
         const radius = 135 + (i % 3) * 48;
         siegeList.push({
           id: `siege_kadan_${i + 1}`,
@@ -629,13 +629,13 @@ export class QuestArenaEngine {
           facingLeft: Math.cos(ang) < 0,
           isMoving: false,
           atkUntil: 0,
-          cdTimer: 0.25 + (i % 5) * 0.16,
+          cdTimer: 0.4 + (i % 3) * 0.25,
           followAngle: ang,
           independent: true,
         });
       }
 
-      const peers = (onlinePeers || []).slice(0, 4);
+      const peers = (onlinePeers || []).slice(0, 2);
       const peerSprites = ['goldenarmor', 'platearmor', 'redarmor', 'mailarmor'];
       peers.forEach((peer, idx) => {
         const ang = (idx * Math.PI * 2) / Math.max(1, peers.length) + 0.35;
@@ -2527,23 +2527,24 @@ export class QuestArenaEngine {
     }
 
     if (this.config.mode === 'siege') {
-      if (mob.isElite || Math.random() < 0.25) {
+      // Balance Siege XP/Gold/HP drops with Tower mode so high mob density doesn't cause runaway leveling
+      if (Math.random() < (mob.isElite ? 0.45 : 0.09)) {
         this.drops.push({
           x: mob.x,
           y: mob.y,
           kind: 'xp',
-          value: Math.max(2, Math.round((14 + this.config.episode * 2) * 0.22 * (mob.isElite ? 2.5 : 1))),
+          value: Math.max(1, Math.round((10 + this.config.episode * 1.2) * 0.11 * (mob.isElite ? 1.6 : 1))),
         });
       }
-      if (mob.isElite || Math.random() < 0.55) {
+      if (Math.random() < (mob.isElite ? 0.65 : 0.22)) {
         this.drops.push({
           x: mob.x + 14,
           y: mob.y,
           kind: 'gold',
-          value: Math.round(10 * this.config.goldMult * (mob.isElite ? 3.0 : 1)),
+          value: Math.round(10 * this.config.goldMult * (mob.isElite ? 2.4 : 1)),
         });
       }
-      if (Math.random() < (mob.isElite ? 0.12 : 0.015)) {
+      if (Math.random() < (mob.isElite ? 0.06 : 0.008)) {
         this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.08) });
       }
       return;
@@ -2722,14 +2723,14 @@ export class QuestArenaEngine {
         const ang = Math.atan2(nearest.y - comp.y, nearest.x - comp.x);
 
         if (comp.independent) {
-          // Independent Kadan AI / Live Peer Siege Sword Slash + Starlight Blade Wave (nerfed so AI won't solo-carry Siege)
-          comp.cdTimer = 1.85 + (comp.followAngle % 0.45);
+          // Independent Kadan AI / Live Peer Siege support attack (kept light so player must actively carry Siege)
+          comp.cdTimer = 2.65 + (comp.followAngle % 0.55);
           this.projectiles.push({
             x: comp.x,
             y: comp.y,
             vx: Math.cos(ang) * 430,
             vy: Math.sin(ang) * 430,
-            dmg: Math.max(4, Math.round(stats.attackPower * 0.28)),
+            dmg: Math.max(3, Math.round(stats.attackPower * 0.14)),
             radius: 13,
             color: comp.color || '#38bdf8',
             life: 0.9,
@@ -2884,7 +2885,7 @@ export class QuestArenaEngine {
     const maxPerHit = Math.max(5, Math.round(this.maxHp * 0.3));
     const mitigated = Math.min(rawMitigated, maxPerHit);
     this.hp = Math.max(0, this.hp - mitigated);
-    this.invincibleTimer = 0.42;
+    this.invincibleTimer = this.config.mode === 'siege' ? 0.30 : 0.42;
     this.triggerShake(1.6, 0.09);
     this.audio.play('hurt');
     this.pushFloatingNum({ x: this.playerX, y: this.playerY - 26, text: `-${mitigated}`, color: '#ef4444', life: 0.75 });
@@ -2950,10 +2951,10 @@ export class QuestArenaEngine {
     const elapsedDmgScale = 1 + this.elapsedSec / 80;
     const siegePhaseMult = isSiege
       ? this.siegeWave === 3
-        ? 1.45
+        ? 2.0
         : this.siegeWave === 2
-          ? 1.22
-          : 1.0
+          ? 1.55
+          : 1.15
       : 1.0;
     const isElite = isSiege
       ? !this.bossSpawned && this.elapsedSec > 2 && Math.random() < (this.siegeWave >= 2 ? 0.24 : 0.16)
@@ -3563,7 +3564,7 @@ export class QuestArenaEngine {
           ctx.stroke();
           ctx.restore();
         }
-        if (!mob.isBoss && mob.hp < mob.maxHp) {
+        if (this.config.mode !== 'siege' && !mob.isBoss && mob.hp < mob.maxHp) {
           ctx.fillStyle = 'rgba(0,0,0,0.8)';
           ctx.fillRect(mob.x - 20, mob.y - 34, 40, 5);
           ctx.fillStyle = mob.chillUntil > now || (mob.slowTimer || 0) > 0 ? '#38bdf8' : '#ef4444';
@@ -4079,15 +4080,11 @@ export class QuestArenaEngine {
           this.invincibleTimer <= 0 &&
           Math.hypot(this.playerX - cb.targetX, this.playerY - cb.targetY) <= cb.radius * 0.85
         ) {
-          this.applyDamageToPlayer(Math.round(this.config.mobDmgBase * 1.45), stats.armor);
-        }
-        const splashTargets = this.queryMobsInRadius(cb.targetX, cb.targetY, cb.radius, this.queryBuf);
-        const blastDmg = Math.max(6, Math.round(stats.attackPower * 0.2));
-        for (let j = 0; j < splashTargets.length; j++) {
-          const foe = splashTargets[j];
-          if (foe.hp > 0 && !foe.isBoss) {
-            this.damageMob(foe, blastDmg, stats, now);
-          }
+          const cannonDmg = Math.max(
+            Math.round(this.maxHp * 0.16),
+            Math.round(this.config.mobDmgBase * 2.15),
+          );
+          this.applyDamageToPlayer(cannonDmg, stats.armor);
         }
         this.siegeCannonballs.splice(i, 1);
       }

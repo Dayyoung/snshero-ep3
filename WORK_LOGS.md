@@ -5732,3 +5732,22 @@
     - 전 조합 **CLS `0.0111~0.0124` / `0.0029~0.0033` → `0`**, DCL `58~85ms`, LCP `460~608ms`, 콘솔·페이지 에러 `0`건, 로컬 4xx/5xx `0`건.
     - `[drawer]` 보스 HP 바 겹침 `0px`, `[fac_shop]` 영문 장비명 잘림 `0`건, `[fac_ranking_tower]` 배지 `LIVE`/`실시간` 정상 표기, 기지마을 `119.5~120.7 FPS` · 아레나 `120.2~120.4 FPS` (`dropped32: 0`), `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 의도치 않은 한글 `0`건(설정 화면 언어 선택 버튼 `한국어` 제외).
   - 수정한 4개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 21:43 (KST) — 공성전 일반 유닛 피통 제거 및 타워모드 형평성 밸런스 조정
+- **요청 사항**:
+  - 공성전에서 아군/적군 일반 유닛 피통(HP 바)을 표시하지 않도록 정리하고, 타워모드 대비 너무 쉽고 레벨업이 과도하게 빠르던 공성전 난이도와 경험치·골드 획득 속도를 형평성에 맞게 재조정.
+- **수정 내역**:
+  1. **공성전 일반 유닛 피통 제거 (`src/quest/arenaEngine.ts`)**:
+     - 일반 적군 머리 위 HP 바 렌더링 조건을 `this.config.mode !== 'siege' && !mob.isBoss && mob.hp < mob.maxHp`로 제한해 공성전에서는 일반 아군·적군 피통을 표시하지 않도록 정리.
+  2. **공성전 경험치·골드·회복 구슬 형평성 조정 (`src/quest/arenaEngine.ts`, `src/quest/rpgData.ts`)**:
+     - 대량 몹 밀도·장시간 진행에 따른 XP 폭주를 막기 위해 공성전 몹 XP 드랍률(`0.09` / 엘리트 `0.45`) 및 XP 계수(`0.11`, 엘리트 `1.6x`)로 대폭 하향 조정.
+     - 공성전 골드 드랍률(`0.22` / 엘리트 `0.65`), `goldMult`(`1.6 + reinc * 1.2`), HP 회복 구슬 드랍률(`0.008` / 엘리트 `0.06`)도 타워모드 형평성에 맞게 하향.
+  3. **공성전 난이도 상향 (`src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`)**:
+     - `getSiegeArenaConfig`: 누락되어 있던 레벨 공격력 스케일(`dmgScale`)을 `mobDmgBase`(`base * 2.35 * dmgScale`) 및 `bossDmg`(`base * 2.55 * dmgScale`)에 적용하고, `mobHpBase`(`base * 2.6 * scale`)와 `bossHp`(`base * 10.5 * bossScale`) 상향.
+     - 페이즈 배율(`siegePhaseMult`)을 `1.0 / 1.22 / 1.45 → 1.15 / 1.55 / 2.0`으로 강화.
+     - 공성전 아군 AI 수를 5명→3명(피어 최대 2명)으로 줄이고 공격 쿨다운 `1.85s → 2.65s`, 데미지 `0.28x → 0.14x`로 낮춰 AI 대리 사냥 방지.
+     - 공성전 피격 무적 시간 `0.42s → 0.30s`, 성채 대포 폭격 데미지 상향(`max(16% maxHp, mobDmgBase * 2.15)`) 및 적군 오사 제거.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `16.48s`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 실전 공성전 진입 검증 통과 (HTTP 200, `enteredSiege: true`, 가로 스크롤 없음, 콘솔/페이지 에러 0건).
+  - 수정한 3개 파일(`src/quest/arenaEngine.ts`, `src/quest/rpgData.ts`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).

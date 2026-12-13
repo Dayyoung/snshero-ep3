@@ -1977,7 +1977,9 @@ export function getSiegeArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBa
   const reinc = Math.max(0, Math.floor(reincarnation || 0));
   const refEp = Math.max(8, Math.min(40, safeLv + 4));
   const base = getArenaConfigForEpisode(refEp, reinc);
-  const scale = 1 + Math.min(3.0, (safeLv - 1) * 0.1);
+  const scale = 1 + Math.min(3.2, (safeLv - 1) * 0.11);
+  const dmgScale = 1 + Math.min(2.2, (safeLv - 1) * 0.08);
+  const bossScale = 1 + Math.min(1.6, (safeLv - 1) * 0.055);
   return {
     ...base,
     mode: 'siege',
@@ -1986,9 +1988,9 @@ export function getSiegeArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBa
     titleKo: '⚔️ 중앙 성채 공성전 · 성 탈환',
     titleEn: '⚔️ Central Citadel Siege · Castle Recapture',
     durationSec: 32,
-    mobHpBase: Math.round(Math.max(140, base.mobHpBase * 1.95 * scale)),
-    mobDmgBase: Math.round(Math.max(24, base.mobDmgBase * 1.65)),
-    mobSpeedBase: Math.min(196, 128 + safeLv * 1.8),
+    mobHpBase: Math.round(Math.max(180, base.mobHpBase * 2.6 * scale)),
+    mobDmgBase: Math.round(Math.max(32, base.mobDmgBase * 2.35 * dmgScale)),
+    mobSpeedBase: Math.min(202, 134 + safeLv * 1.9),
     spawnIntervalSec: 0.16,
     bossNameKo: '성채 총사령관 발리안',
     bossNameEn: 'Citadel Warlord Balian',
@@ -2000,10 +2002,10 @@ export function getSiegeArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBa
     bossDefeatQuoteEn: 'The Citadel… has fallen! This fortress belongs to you now!',
     bossCutoutUrl: PORTRAITS.abyssLucian,
     bossSpriteId: 'deathknight',
-    bossHp: Math.round(Math.max(4800, base.bossHp * 7.5)),
-    bossDmg: Math.round(Math.max(42, base.bossDmg * 1.75)),
+    bossHp: Math.round(Math.max(7200, base.bossHp * 10.5 * bossScale)),
+    bossDmg: Math.round(Math.max(58, base.bossDmg * 2.55 * dmgScale)),
     dropLevel: Math.max(4, safeLv + 3 + reinc * 30),
-    goldMult: 3.0 + reinc * 1.5,
+    goldMult: 1.6 + reinc * 1.2,
     theme: {
       ...base.theme,
       floorBg: '#736d63',
