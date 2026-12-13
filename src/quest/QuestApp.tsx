@@ -1585,53 +1585,7 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
-            {/* Active World Raid Boss Top HP Bar (when fighting near the Giant Boss) */}
-            {hud.worldMode === 'field' && hud.worldRaid && hud.worldRaid.playerNearBoss && (
-              <div
-                data-testid="quest-world-raid-hp-bar"
-                className={`${overlaySurface} mx-auto flex w-full max-w-md flex-col gap-1 border-[#a12f35] px-2.5 py-1.5 font-mono`}
-              >
-                <div className="flex items-center justify-between gap-2 text-[10px] font-bold">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="shrink-0 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] text-[#faf7f0]">
-                      {strings.worldRaidBadge}
-                    </span>
-                    <span className="truncate font-extrabold text-[#241c17]">
-                      {lang === 'ko' ? hud.worldRaid.nameKo : hud.worldRaid.nameEn}
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2 text-[10px] tabular-nums">
-                    <span className="text-[#365f4d]">
-                      👥 {hud.worldRaid.participantCount}
-                    </span>
-                    <span className="text-[#704c24]">
-                      ⏱ {String(Math.floor(hud.worldRaid.remainingSec / 60)).padStart(2, '0')}:
-                      {String(hud.worldRaid.remainingSec % 60).padStart(2, '0')}
-                    </span>
-                  </div>
-                </div>
-                <div className="relative h-3.5 w-full overflow-hidden border border-[#cfc3b5] bg-[#241c17]">
-                  <div
-                    className="h-full bg-[#a12f35] transition-all duration-150 motion-reduce:transition-none"
-                    style={{
-                      width: `${Math.max(
-                        0,
-                        Math.min(100, (hud.worldRaid.hp / Math.max(1, hud.worldRaid.maxHp)) * 100),
-                      )}%`,
-                    }}
-                  />
-                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] font-bold text-[#faf7f0] tabular-nums">
-                    {hud.worldRaid.hp.toLocaleString()} / {hud.worldRaid.maxHp.toLocaleString()}
-                  </span>
-                </div>
-                {hud.worldRaid.isAoeCharging && (
-                  <div className="border border-[#d7a9a6] bg-[#f8ebe7] px-2 py-0.5 text-center font-mono text-[10px] font-bold text-[#852229]">
-                    ⚠️ {strings.worldRaidAoeWarning}{' '}
-                    {lang === 'ko' ? hud.worldRaid.aoeNameKo : hud.worldRaid.aoeNameEn}
-                  </div>
-                )}
-              </div>
-            )}
+            {/* World Raid Boss HP is rendered directly overhead on the boss sprite in engine.ts */}
 
             {/* Active Boss HP Bar */}
             {hud.worldMode === 'field' && hud.activeBoss && (
@@ -1917,9 +1871,14 @@ export const QuestApp: React.FC = () => {
               >
                 <div className={`${overlaySurface} pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 font-mono text-xs`}>
                   <span className="font-bold text-[#241c17]">
-                    {lang === 'ko'
-                      ? '🗺️ 전체 지도 — 드래그로 이동 · 클릭 시 바로 이동'
-                      : '🗺️ World Map — Drag to pan · Tap to travel'}
+                    <span className="sm:hidden">
+                      {lang === 'ko' ? '🗺️ 전체 지도 · 터치 이동' : '🗺️ World Map · Tap to go'}
+                    </span>
+                    <span className="hidden sm:inline">
+                      {lang === 'ko'
+                        ? '🗺️ 전체 지도 — 드래그로 이동 · 클릭 시 바로 이동'
+                        : '🗺️ World Map — Drag to pan · Tap to travel'}
+                    </span>
                   </span>
                   <button
                     type="button"

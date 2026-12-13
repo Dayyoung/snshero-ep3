@@ -5640,3 +5640,15 @@
   - `npm run build` 통과 (`1,962 modules`, `20.14s`, 에러 0건).
   - Playwright 데스크톱(`1280×800` 한국어)·모바일(`390×844` 한국어/영문) 실측 통과: 1.50× 줌 확인, 드래그 시 조이스틱 0건·지도 열림 유지·카메라 28.5~43.8타일 정상 팬 이동, 클릭 시 지도 닫기 및 목표 지역 이동, `pageerror` 0건 및 스크린샷 육안 확인 완료.
   - 수정한 4개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 19:05 (KST) — 월드 레이드 보스 상단 피통 팝업 제거
+- **요청 사항**:
+  - 월드 레이드 보스 머리 위에 이미 HP 바가 표시되고 있으므로, 보스 근접 시 화면 상단에 중복으로 뜨던 레이드보스 피통 팝업(`quest-world-raid-hp-bar`)을 제거.
+- **수정 내역**:
+  1. **`src/quest/QuestApp.tsx`**:
+     - `hud.worldMode === 'field' && hud.worldRaid && hud.worldRaid.playerNearBoss` 조건으로 렌더링되던 상단 월드 레이드 보스 피통 팝업(`data-testid="quest-world-raid-hp-bar"`) 블록 제거.
+     - 보스 머리 위 오버헤드 이름표·HP 바(`src/quest/engine.ts`)와 원거리 레이드 합류 알림 배너(`quest-world-raid-banner`)는 기존대로 유지.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `20.05s`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 실측 통과 (HTTP 200, `quest-world-raid-hp-bar` 0건, 가로 스크롤 없음, 콘솔/페이지 에러 0건).
+  - 수정한 2개 파일(`src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
