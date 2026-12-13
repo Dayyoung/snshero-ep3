@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Award, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, MessageCircle, Music, Pencil, Play, RotateCcw, Settings, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import type { QuestUIStrings } from '../i18n';
@@ -166,7 +166,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
               >
                 <div className="bq-stone-slot flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden p-1">
                   {skillIconUrl ? (
-                    <img src={skillIconUrl} alt={optTitle} className="h-full w-full object-cover" />
+                    <img src={skillIconUrl} alt={optTitle} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                   ) : opt.sprite ? (
                     <QuestSpriteIcon sprite={opt.sprite} className="h-8 w-8" />
                   ) : (
@@ -372,29 +372,40 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
   const [category, setCategory] = useState<ChronicleCategory>('all');
   const [uncollectedOnly, setUncollectedOnly] = useState(false);
 
-  const discoveredSet = new Set<string>(hud.discoveredItemIds || []);
-  for (const code of hud.collectedRelics || []) {
-    discoveredSet.add(`relic:${code}`);
-  }
-  for (const eq of hud.inventory || []) {
-    if (eq?.baseId) discoveredSet.add(`equip:${eq.baseId}`);
-  }
-  if (hud.equipped) {
-    for (const eq of Object.values(hud.equipped)) {
-      if (eq?.baseId) discoveredSet.add(`equip:${eq.baseId}`);
+  const discoveredSet = useMemo(() => {
+    const set = new Set<string>(hud.discoveredItemIds || []);
+    for (const code of hud.collectedRelics || []) {
+      set.add(`relic:${code}`);
     }
-  }
-  if (hud.runes) {
-    for (const [rk, cnt] of Object.entries(hud.runes)) {
-      if (cnt > 0) discoveredSet.add(`rune:${rk}`);
+    for (const eq of hud.inventory || []) {
+      if (eq?.baseId) set.add(`equip:${eq.baseId}`);
     }
-  }
+    if (hud.equipped) {
+      for (const eq of Object.values(hud.equipped)) {
+        if (eq?.baseId) set.add(`equip:${eq.baseId}`);
+      }
+    }
+    if (hud.runes) {
+      for (const [rk, cnt] of Object.entries(hud.runes)) {
+        if (cnt > 0) set.add(`rune:${rk}`);
+      }
+    }
+    return set;
+  }, [hud.discoveredItemIds, hud.collectedRelics, hud.inventory, hud.equipped, hud.runes]);
 
-  const bonuses = computeRelicBonuses(hud.collectedRelics);
+  const bonuses = useMemo(
+    () => computeRelicBonuses(hud.collectedRelics),
+    [hud.collectedRelics],
+  );
 
-  const equipFound = EQUIP_BASE_TEMPLATES.filter((t) => discoveredSet.has(`equip:${t.baseId}`)).length;
-  const runeFound = QUEST_RUNES.filter((r) => discoveredSet.has(`rune:${r.id}`)).length;
-  const relicFound = STORY_RELICS.filter((r) => discoveredSet.has(`relic:${r.code}`)).length;
+  const { equipFound, runeFound, relicFound } = useMemo(
+    () => ({
+      equipFound: EQUIP_BASE_TEMPLATES.filter((t) => discoveredSet.has(`equip:${t.baseId}`)).length,
+      runeFound: QUEST_RUNES.filter((r) => discoveredSet.has(`rune:${r.id}`)).length,
+      relicFound: STORY_RELICS.filter((r) => discoveredSet.has(`relic:${r.code}`)).length,
+    }),
+    [discoveredSet],
+  );
 
   const totalItems = EQUIP_BASE_TEMPLATES.length + QUEST_RUNES.length + STORY_RELICS.length;
   const totalFound = equipFound + runeFound + relicFound;
@@ -413,70 +424,77 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
     runeSymbol?: string;
   };
 
-  const allEntries: ChronicleEntry[] = [
-    ...EQUIP_BASE_TEMPLATES.map((tpl): ChronicleEntry => {
-      const found = discoveredSet.has(`equip:${tpl.baseId}`);
-      const slotLabel = isKo ? EQUIP_SLOT_LABELS[tpl.slot].ko : EQUIP_SLOT_LABELS[tpl.slot].en;
-      const statStr = formatStatLabel(tpl.baseStat, tpl.baseVal, lang);
-      return {
-        key: `equip:${tpl.baseId}`,
-        category: 'equip',
-        found,
-        title: isKo ? tpl.nameKo : tpl.nameEn,
-        badge: isKo ? `장비 · ${slotLabel}` : `Equip · ${slotLabel}`,
-        subBadge: statStr,
-        desc: found
-          ? isKo
-            ? `기본 옵션 ${statStr} · 연대기에 영구 등재됨`
-            : `Base stat ${statStr} · Recorded in Chronicle`
-          : isKo
-            ? '필드 몬스터·보스 처치, 타워 보상, 보급상자에서 획득 가능'
-            : 'Dropped by field mobs, bosses, tower rewards, or supply chests.',
-        iconUrl: tpl.iconUrl,
-      };
-    }),
-    ...QUEST_RUNES.map((rune): ChronicleEntry => {
-      const found = discoveredSet.has(`rune:${rune.id}`);
-      const statStr = formatStatLabel(rune.stat, rune.value, lang);
-      return {
-        key: `rune:${rune.id}`,
-        category: 'rune',
-        found,
-        title: isKo ? rune.nameKo : rune.nameEn,
-        badge: isKo ? '고대 룬' : 'Ancient Rune',
-        subBadge: statStr,
-        desc: found
-          ? isKo
-            ? `각인 효과 ${statStr} · 연대기에 영구 등재됨`
-            : `Socket bonus ${statStr} · Recorded in Chronicle`
-          : isKo
-            ? '정예 몬스터·보스 처치 및 아레나 전리품에서 획득 가능'
-            : 'Dropped by elite monsters, bosses, and arena loot.',
-        runeColor: rune.color,
-        runeSymbol: rune.symbol,
-      };
-    }),
-    ...STORY_RELICS.map((relic): ChronicleEntry => {
-      const found = discoveredSet.has(`relic:${relic.code}`);
-      const bonusLabel = isKo ? relic.bonusLabelKo : relic.bonusLabelEn;
-      return {
-        key: `relic:${relic.code}`,
-        category: 'relic',
-        found,
-        title: isKo ? relic.nameKo : relic.nameEn,
-        badge: strings.relicEpisodeTag.replace('{ep}', String(relic.episode)),
-        subBadge: bonusLabel,
-        desc: found ? (isKo ? relic.descKo : relic.descEn) : strings.relicLockedDesc,
-        iconUrl: relic.pixelIconUrl,
-      };
-    }),
-  ];
+  const allEntries: ChronicleEntry[] = useMemo(
+    () => [
+      ...EQUIP_BASE_TEMPLATES.map((tpl): ChronicleEntry => {
+        const found = discoveredSet.has(`equip:${tpl.baseId}`);
+        const slotLabel = isKo ? EQUIP_SLOT_LABELS[tpl.slot].ko : EQUIP_SLOT_LABELS[tpl.slot].en;
+        const statStr = formatStatLabel(tpl.baseStat, tpl.baseVal, lang);
+        return {
+          key: `equip:${tpl.baseId}`,
+          category: 'equip',
+          found,
+          title: isKo ? tpl.nameKo : tpl.nameEn,
+          badge: isKo ? `장비 · ${slotLabel}` : `Equip · ${slotLabel}`,
+          subBadge: statStr,
+          desc: found
+            ? isKo
+              ? `기본 옵션 ${statStr} · 연대기에 영구 등재됨`
+              : `Base stat ${statStr} · Recorded in Chronicle`
+            : isKo
+              ? '필드 몬스터·보스 처치, 타워 보상, 보급상자에서 획득 가능'
+              : 'Dropped by field mobs, bosses, tower rewards, or supply chests.',
+          iconUrl: tpl.iconUrl,
+        };
+      }),
+      ...QUEST_RUNES.map((rune): ChronicleEntry => {
+        const found = discoveredSet.has(`rune:${rune.id}`);
+        const statStr = formatStatLabel(rune.stat, rune.value, lang);
+        return {
+          key: `rune:${rune.id}`,
+          category: 'rune',
+          found,
+          title: isKo ? rune.nameKo : rune.nameEn,
+          badge: isKo ? '고대 룬' : 'Ancient Rune',
+          subBadge: statStr,
+          desc: found
+            ? isKo
+              ? `각인 효과 ${statStr} · 연대기에 영구 등재됨`
+              : `Socket bonus ${statStr} · Recorded in Chronicle`
+            : isKo
+              ? '정예 몬스터·보스 처치 및 아레나 전리품에서 획득 가능'
+              : 'Dropped by elite monsters, bosses, and arena loot.',
+          runeColor: rune.color,
+          runeSymbol: rune.symbol,
+        };
+      }),
+      ...STORY_RELICS.map((relic): ChronicleEntry => {
+        const found = discoveredSet.has(`relic:${relic.code}`);
+        const bonusLabel = isKo ? relic.bonusLabelKo : relic.bonusLabelEn;
+        return {
+          key: `relic:${relic.code}`,
+          category: 'relic',
+          found,
+          title: isKo ? relic.nameKo : relic.nameEn,
+          badge: strings.relicEpisodeTag.replace('{ep}', String(relic.episode)),
+          subBadge: bonusLabel,
+          desc: found ? (isKo ? relic.descKo : relic.descEn) : strings.relicLockedDesc,
+          iconUrl: relic.pixelIconUrl,
+        };
+      }),
+    ],
+    [discoveredSet, isKo, lang, strings.relicEpisodeTag, strings.relicLockedDesc],
+  );
 
-  const visibleEntries = allEntries.filter((entry) => {
-    if (category !== 'all' && entry.category !== category) return false;
-    if (uncollectedOnly && entry.found) return false;
-    return true;
-  });
+  const visibleEntries = useMemo(
+    () =>
+      allEntries.filter((entry) => {
+        if (category !== 'all' && entry.category !== category) return false;
+        if (uncollectedOnly && entry.found) return false;
+        return true;
+      }),
+    [allEntries, category, uncollectedOnly],
+  );
 
   const pctNum = Math.min(100, Math.max(0, (totalFound / Math.max(1, totalItems)) * 100));
 

@@ -657,7 +657,7 @@ export async function ensureQuestSpriteSheets(
   }
 
   if (tasks.length > 0) {
-    await runInThrottledBatches(tasks, 3);
+    await runInThrottledBatches(tasks, 2);
   }
 }
 
@@ -737,7 +737,7 @@ export async function ensureLandmarkAssetsLoaded(assets: LoadedQuestAssets): Pro
     );
   }
   if (tasks.length > 0) {
-    await runInThrottledBatches(tasks, 3);
+    await runInThrottledBatches(tasks, 2);
   }
 }
 

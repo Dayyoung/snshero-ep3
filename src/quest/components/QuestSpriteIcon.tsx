@@ -22,6 +22,8 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
         src={sprite}
         alt={title ?? ''}
         title={title}
+        loading="lazy"
+        decoding="async"
         data-testid={`quest-img-${sprite.split('/').pop()}`}
         className={`quest-pixel shrink-0 object-contain ${className}`}
       />
@@ -34,6 +36,8 @@ export const QuestSpriteIcon: React.FC<QuestSpriteIconProps> = ({
         src={`${ILLUSTRATED}/actors/${sprite}.webp`}
         alt={title || sprite}
         title={title}
+        loading="lazy"
+        decoding="async"
         data-testid={`quest-sprite-${sprite}`}
         className={`shrink-0 object-contain ${className}`}
       />
@@ -77,6 +81,7 @@ export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, ti
       src={imageUrl || `${ILLUSTRATED}/actors/${sprite}.webp`}
       alt={title || sprite}
       title={title}
+      decoding="async"
       data-testid={imageUrl ? 'quest-npc-bust-cutout' : `quest-npc-bust-sprite-${sprite}`}
       className={`pointer-events-none w-full object-top ${imageUrl ? 'h-full object-cover' : 'h-[145%] object-contain'}`}
     />

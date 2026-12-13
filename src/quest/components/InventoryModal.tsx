@@ -178,6 +178,8 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
             <img
               src={heroDef.portraitUrl}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="h-9 w-9 shrink-0 border border-[#95877a] object-cover object-top sm:h-10 sm:w-10"
             />
             <div>

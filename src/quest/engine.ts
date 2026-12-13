@@ -4699,16 +4699,24 @@ export class BrowserQuestEngine {
 
   public enterElwinHub(): void {
     this.started = true;
-    void ensureLandmarkAssetsLoaded(this.assets);
-    void ensureQuestSpriteSheets(this.assets, [
-      'king',
-      'palaceguard',
-      'gawain',
-      'ysela',
-      'hercul_spar',
-      'kaze',
-      'sorcerer',
-    ]);
+    const hydrateHubAssets = () => {
+      void ensureLandmarkAssetsLoaded(this.assets).then(() =>
+        ensureQuestSpriteSheets(this.assets, [
+          'king',
+          'palaceguard',
+          'gawain',
+          'ysela',
+          'hercul_spar',
+          'kaze',
+          'sorcerer',
+        ]),
+      );
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => hydrateHubAssets());
+    } else {
+      hydrateHubAssets();
+    }
     this.raidAutoHuntLocked = false;
     this.pendingAutoReturnToEpisodeAfterWorldEvent = false;
     // Save last battlefield coordinates if currently outside the base village

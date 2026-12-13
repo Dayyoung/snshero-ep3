@@ -14,7 +14,6 @@ import { QuestChestOpeningStage } from './QuestChestOpeningStage';
 import { QuestOverlayClose, QuestOverlayPanel, overlaySecondary } from './QuestOverlayPanel';
 import {
   CHECKOUT_COUNTRIES,
-  KADAN_SKIN_PACKAGES,
   QUEST_CHEST_PACKAGES,
   QUEST_SUPPLY_PACKAGES,
   consumePendingQuestChest,
@@ -42,6 +41,17 @@ export interface QuestSupplyShopModalProps {
 }
 
 type SupplyViewStep = 'HOME' | 'OPENING' | 'BUY_CATALOG' | 'BUY_COUNTRY' | 'BUY_METHOD';
+
+const getPkgTitle = (pkg: GameShopPackage, isKo: boolean): string =>
+  isKo ? pkg.name : pkg.nameEn || pkg.name;
+
+const getPkgDesc = (pkg: GameShopPackage, isKo: boolean): string =>
+  isKo
+    ? pkg.shortSpec || pkg.description
+    : pkg.shortSpecEn || pkg.descriptionEn || pkg.shortSpec;
+
+const getPkgBadge = (pkg: GameShopPackage, isKo: boolean): string =>
+  isKo ? pkg.badge : pkg.badgeEn || pkg.badge;
 
 export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   lang,
@@ -354,11 +364,14 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         }`}
                       >
                         <QuestChestArt tier={tier} size={52} />
-                        <div className="mt-1.5 text-sm font-black text-[#231f1a]">
-                          {isKo ? pkg.nameKo : pkg.nameEn}
+                        <span className="mt-1.5 rounded-sm border border-[#c7b89c] bg-[#f4ecdd] px-1.5 py-0.5 text-[10px] font-extrabold text-[#704c24]">
+                          {getPkgBadge(pkg, isKo)}
+                        </span>
+                        <div className="mt-1 text-sm font-black leading-snug text-[#231f1a]">
+                          {getPkgTitle(pkg, isKo)}
                         </div>
-                        <div className="mt-0.5 text-[11px] font-bold text-[#524b3e]">
-                          {isKo ? pkg.descKo : pkg.descEn}
+                        <div className="mt-0.5 text-[11px] font-bold leading-snug text-[#524b3e]">
+                          {getPkgDesc(pkg, isKo)}
                         </div>
                         <div className="mt-2 rounded-sm bg-[#231e19] px-2.5 py-1 text-xs font-black text-[#f5d042]">
                           {isKo ? `₩${pkg.priceKrw.toLocaleString()}` : `$${pkg.priceUsd.toFixed(2)}`}
@@ -369,24 +382,24 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {[...QUEST_SUPPLY_PACKAGES, ...KADAN_SKIN_PACKAGES].map((pkg) => {
+                  {QUEST_SUPPLY_PACKAGES.filter((pkg) => !pkg.questChestTier).map((pkg) => {
                     const isAdPkg = pkg.id === 'ad_removal';
                     const skinId = pkg.id.replace('skin_', '') as KadanSkinId;
                     const owned = isAdPkg ? adRemoved : ownedSkins.includes(skinId);
                     const equipped = !isAdPkg && equippedSkin === skinId;
                     return (
                       <div key={pkg.id} className="bq-row flex items-center justify-between gap-2 p-3">
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="text-xs font-black text-[#231f1a]">
-                            {isKo ? pkg.nameKo : pkg.nameEn}
+                            {getPkgTitle(pkg, isKo)}
                           </div>
-                          <div className="text-[11px] font-bold text-[#524b3e]">
-                            {isKo ? pkg.descKo : pkg.descEn}
+                          <div className="mt-0.5 text-[11px] font-bold leading-snug text-[#524b3e]">
+                            {getPkgDesc(pkg, isKo)}
                           </div>
                         </div>
                         {owned ? (
                           isAdPkg ? (
-                            <span className="flex items-center gap-1 rounded-sm bg-emerald-800 px-2.5 py-1 text-[11px] font-black text-white">
+                            <span className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-sm bg-emerald-800 px-2.5 py-1 text-[11px] font-black text-white">
                               <Check className="h-3.5 w-3.5" />
                               {isKo ? '적용됨' : 'Active'}
                             </span>
@@ -394,7 +407,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleSelectSkinEquip(equipped ? 'default' : skinId)}
-                              className="bq-btn-stone min-h-[40px] px-3 py-1 text-xs font-black text-white"
+                              className="bq-btn-stone min-h-[44px] shrink-0 px-3 py-1 text-xs font-black text-white"
                             >
                               {equipped ? (isKo ? '장착중' : 'Equipped') : (isKo ? '장착' : 'Equip')}
                             </button>
@@ -406,7 +419,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                               setSelectedPkg(pkg);
                               setStep('BUY_COUNTRY');
                             }}
-                            className="bq-btn-red min-h-[40px] shrink-0 px-3 py-1 text-xs font-black text-white"
+                            className="bq-btn-red min-h-[44px] shrink-0 px-3 py-1 text-xs font-black text-white"
                           >
                             {isKo ? `₩${pkg.priceKrw.toLocaleString()}` : `$${pkg.priceUsd.toFixed(2)}`}
                           </button>
@@ -427,7 +440,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   {isKo ? '선택한 상품' : 'Selected Package'}
                 </div>
                 <div className="mt-0.5 text-sm font-black text-[#231f1a]">
-                  {isKo ? selectedPkg.nameKo : selectedPkg.nameEn}
+                  {getPkgTitle(selectedPkg, isKo)}
                 </div>
               </div>
 
@@ -471,7 +484,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
               <div className="bq-row-active flex items-center justify-between p-3">
                 <div>
                   <div className="text-xs font-black text-[#231f1a]">
-                    {isKo ? selectedPkg.nameKo : selectedPkg.nameEn}
+                    {getPkgTitle(selectedPkg, isKo)}
                   </div>
                   <div className="text-[11px] font-bold text-[#524b3e]">
                     {isKrw ? '대한민국 (KRW)' : 'Global (USD)'}

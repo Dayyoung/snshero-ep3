@@ -2,6 +2,31 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-14 04:09 KST] [`/game.html` 매시간 자동 점검 — 보급소 상품명·설명 누락/스킨 중복 버그 수정, 연대기·인벤토리 지연 디코딩 및 메모이제이션 최적화, 엘윈 기지마을 에셋 스태거링 적용]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**:
+    - 초기 로딩 지표: `desktop_ko` (`DCL 89ms`, `Load 935ms`, `LCP 580ms`, `CLS 0.0002`, `Long Tasks 2건 [157ms self, 531ms AdSense]`, `60 reqs / 5,710 KB`), `mobile_ko` (`DCL 56ms`, `Load 838ms`, `LCP 524ms`, `CLS 0.0`, `Long Task 1건 [154ms self]`, `61 reqs / 5,732 KB`), `desktop_en` (`DCL 57ms`, `Load 1,090ms`, `LCP 492ms`, `CLS 0.0003`, `Long Task 1건 [164ms self]`, `62 reqs / 5,759 KB`), `mobile_en` (`DCL 56ms`, `Load 1,197ms`, `LCP 492ms`, `CLS 0.0`, `Long Task 1건 [153ms self]`, `61 reqs / 5,757 KB`). 콘솔 에러·페이지 예외 `0건`.
+    - `ChronicleModal`(연대기) 오픈 시 `QuestSpriteIcon` 40개 이미지가 `loading="lazy"` 없이 일제히 즉시 디코딩(`nonLazy: 40`)되고, 10Hz HUD 스냅샷 갱신마다 47개 항목 배열(`allEntries`)과 필터 목록을 매번 재할당함(`InventoryModal` 초상화 `nonLazy: 1`).
+    - `enterElwinHub()` 호출 프레임에 `ensureLandmarkAssetsLoaded()`와 `ensureQuestSpriteSheets()`(7종)가 동시(배치 3+3) 실행되며 지형 캐시 재구축과 경합해 모바일에서 단일 프레임 스파이크 발생 (`mobile_ko maxF=200.0ms`, `mobile_en maxF=191.8ms`, `desktop_en maxF=41.8ms`).
+  - **디자인/UX**:
+    1. `QuestSupplyShopModal` 구매 카탈로그(`CHESTS`·`SKINS`) 및 결제 요약 단계(`BUY_COUNTRY`·`BUY_METHOD`)에서 `GameShopPackage`에 존재하지 않는 `pkg.nameKo`/`pkg.descKo`/`pkg.descEn` 필드를 참조해 **한국어 모드에서 상자·스킨 이름과 설명이 모두 공백(가격 `₩1,900` 등만 노출)**으로 렌더링되고, **영문 모드에서도 상품 설명이 전면 누락**되는 치명적 UX/i18n 결함 확인.
+    2. `QuestSupplyShopModal` `SKINS`(`스킨 · 광고제거`) 탭이 `[...QUEST_SUPPLY_PACKAGES, ...KADAN_SKIN_PACKAGES]`를 결합해 상자 3종이 혼입되고 카단 스킨 3종이 중복 렌더링되며, 장착/구매 버튼 높이가 `min-h-[40px]`로 모바일 `44px+` 터치 타깃 기준에 미달함.
+- **수정 및 구현 내용**:
+  1. **보급소 카탈로그 한·영 데이터 매핑·중복 제거 및 44px 터치 타깃 보정 (`src/quest/components/QuestSupplyShopModal.tsx`)**:
+     - `getPkgTitle` (`pkg.name` / `pkg.nameEn`), `getPkgDesc` (`pkg.shortSpec`·`description` / `shortSpecEn`·`descriptionEn`), `getPkgBadge` (`pkg.badge` / `pkg.badgeEn`) 헬퍼를 적용해 한·영 상자·스킨·광고제거 카드와 결제 요약 헤더의 제목·배지·설명을 누락 없이 복원.
+     - `SKINS` 탭에서 중복 결합(`...KADAN_SKIN_PACKAGES`) 및 상자 항목을 제거(`QUEST_SUPPLY_PACKAGES.filter((pkg) => !pkg.questChestTier)`)하고, 장착/구매 버튼을 `min-h-[44px]`로 상향.
+  2. **연대기·인벤토리 지연 이미지 디코딩 및 메모이제이션 (`src/quest/components/QuestSpriteIcon.tsx`, `src/quest/components/InventoryModal.tsx`, `src/quest/components/QuestModals.tsx`)**:
+     - `QuestSpriteIcon`, `QuestNpcBust`, `InventoryModal` 초상화 및 `QuestModals` 선택 아이콘에 `loading="lazy"` 및 `decoding="async"` 적용 (`chronicle nonLazy 40→0`, `inventory nonLazy 1→0`).
+     - `RelicsModal`(연대기)의 `discoveredSet`, `bonuses`, 카운트, `allEntries`, `visibleEntries`를 `useMemo`로 메모이제이션해 HUD 틱마다 47개 항목 재계산 제거.
+  3. **엘윈 기지마을 에셋 하이드레이션 프레임 분리·동시성 완화 (`src/quest/engine.ts`, `src/quest/assets.ts`)**:
+     - `enterElwinHub()`에서 `ensureLandmarkAssetsLoaded` → `ensureQuestSpriteSheets` 순차 체인을 `requestAnimationFrame` 이후로 지연 실행하고 `batchSize`를 `3 → 2`로 낮춰 텔레포트/지형 캐시 프레임과의 디코딩 경합 완화.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-DjiacySD-v2.js`, `17.32s`) 통과 (에러 `0건`, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 4개 조합 재검증 결과:
+    - **성능**: 엘윈 기지마을 진입 프레임 지연 `mobile_ko maxF 200.0ms → 24.9ms` (`drops 1 → 0`), `mobile_en maxF 191.8ms → 41.7ms` (`drops 2 → 1`), `desktop_ko maxF 25.1ms`로 개선, 아레나 전투 전 조합 `avgF 8.3ms / maxF 10.3~10.4ms (drops 0)`, `chronicle`/`inventory` `nonLazy: 0` 달성, 콘솔/페이지 에러 `0건`.
+    - **디자인/UX**: 전 조합·전 화면 `ovX: 0`, `smallTargets: 0` (`44px+`), `offscreen: 0`, `overlaps: 0`, 영문 모드 미번역 한글 `0건`. 보급소 상자 탭 한·영 제목/배지/설명 정상 노출 및 `스킨 · 광고제거` 탭 4종(광고제거 VIP + 스킨 3종) 중복 제거 스크린샷 검증 완료.
+  - 이번 작업에서 직접 수정한 7개 파일(`src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/QuestSpriteIcon.tsx`, `src/quest/components/InventoryModal.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/assets.ts`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-14 01:09 KST] [`/game.html` 매시간 자동 점검 — 렌더 루프 스킨 `localStorage`·말풍선 레이아웃·지역 맵 캐싱 최적화, 기지마을 토스트-엣지 배지 겹침 해소 및 모바일 전체지도·아레나 HUD UX 개선]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**:
