@@ -2,6 +2,30 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-13 11:16 KST] [`/game.html` 매시간 자동 점검 — 모바일 튜토리얼·레이더 HUD 겹침 해소, 영문 모드 실시간 접속자 닉네임 현지화 및 초기 HD 시트 지연 로딩]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**: 초기 부트 시 `TIER1_HD_SHEET_URLS`에 7종의 `2048×768` HD 시트(`~2.35 MB`)가 포함되어 `totalTransferKB`가 `6,703~6,728 KB`(`decoded 8,425~8,452 KB`, `78~80 reqs`)에 달하며, `DCL 53~82ms`, `Load 925~1,294ms`, `LCP 532~684ms`, 오픈월드·타워 `120 FPS (avg 8.3ms, max 10.3~10.4ms)`. `ensureFieldTerrainCache`의 5타일 패딩(`PAD = 5`) 및 `blackLavaSet` 무조건 순회로 걷기 이동 시 지형 캐시 재구축 부하 발생.
+  - **디자인/UX (모바일 & 영문 모드)**:
+    1. 모바일(`390×844`) 타워 튜토리얼(`ScarecrowTutorialOverlay`)에서 카드 위치(`bottom-[136px]`)가 화면 중앙 우측 `7 필살기 무료` (`tower-slot-lever-btn`) 버튼과 겹침(`overlaps: 1`, `ix=36, iy=35~44`), 상단 HUD 스포트라이트 시 `▲ 여기를 확인! / ▲ LOOK HERE!` 배지가 중앙 `보스 등장까지 21s` / `Boss in 21s` 라벨을 가림, 필드 모드에서는 `placeCardTop` 가드가 빠져 하단 HUD 스포트라이트 시 상단 이동 미작동.
+    2. 모바일 오픈월드 캔버스 외곽 접속자 방향 레이더 배지(`drawLivePeerEdgeIndicators`, `padTop=98`)가 2단으로 줄바꿈된 상단 우측 날씨 배지(`[🌅 · ✨]`) 뒤로 겹침.
+    3. 영문 모드(`?lang=en`)에서도 Supabase 실시간 접속자 닉네임(`카단_q1v3hr`, `알렉산다르_via...`)이 캔버스 레이더 및 온라인 목록에서 한국어로 노출됨.
+- **수정 및 구현 내용**:
+  1. **모바일 튜토리얼 카드·스포트라이트 배지 겹침 해소 (`src/quest/components/ScarecrowTutorialOverlay.tsx`)**:
+     - `placeCardTop`을 `field`/`tower`/`village` 전 모드에서 대상 하단이 뷰포트 `45%` 초과 시 상단(`top-[68px] sm:top-[76px]`) 배치하도록 통일하고, 하단 배치 시 `bottom-4 sm:bottom-[104px]`로 조정해 모바일 중앙 `AUTO`/`7 필살기` 버튼과 완전 분리.
+     - `rect.top <= 44`인 상단 HUD 스포트라이트 시 `LOOK HERE!` 배지를 `left-2 -bottom-7`(우측 상단 대상은 `right-1 -bottom-7`)로 정렬해 중앙 보스 타이머(`Boss in 21s`) 침범 제거.
+  2. **모바일 레이더 세이프존 확보 및 영문 모드 접속자 닉네임 현지화 (`src/quest/engine.ts`)**:
+     - `drawLivePeerEdgeIndicators`에 모바일(`viewportW < 640`) 전용 세이프존(`padTop=168`, `padBottom=148`) 및 배지 너비 기반 동적 `padX`를 적용해 날씨 배지·하단 HUD·뷰포트 경계 겹침/잘림 해소.
+     - `localizePeerBaseName` 헬퍼를 추가해 알려진 스토리 영웅·기본 닉네임(`카단`↔`Kadan`, `알렉산다르`↔`Aleksandar`, `헤르쿨`↔`Hercul`, `가웨인`↔`Gawain`, `실리아`↔`Celia`, `이그니스`↔`Ignis`, `모험가`↔`Hero` 등, `_tag` 접미사 보존)을 `formatRealPlayerName`과 `setLanguage`에서 실시간 언어에 맞춰 자동 변환.
+  3. **초기 차단 HD 시트 지연 로딩 및 지형 캐시 경량화 (`src/quest/assets.ts`, `src/quest/engine.ts`)**:
+     - `TIER1_HD_SHEET_URLS`에서 `villagegirl_8x3.webp`·`villager_8x3.webp`를 분리해 스테이지 백그라운드 `ensureQuestSpriteSheets`로 이관(1단계 정지 스틸은 `TIER1_ACTOR_STILL_IDS`로 즉시 표시).
+     - `ensureFieldTerrainCache` 패딩을 `PAD = 8`로 확대해 이동 중 지형 캐시 재구축 빈도 감소 및 생성자에서 `blackLavaBounds`를 사전 계산해 타 구역 캐시 시 `blackLavaSet` 순회 생략.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,961 modules`) 통과 (`game-DjTmjc-f-v2.js`, 에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 재검증:
+    - 초기 전송량: `desktop_ko` `6,703.0 KB → 6,415.5 KB` (`-287.5 KB`), `mobile_ko` `6,702.0 KB → 6,414.1 KB` (`-287.9 KB`), `DCL 56~83ms`, `Load 1,026~1,340ms`, `LCP 516~660ms`, `CLS 0.0029~0.0304`, `120 FPS (avg 8.3ms, max 10.4ms, >50ms=0)`, `console.error`/`pageerror`/`4xx·5xx` `0건`.
+    - 전 뷰포트 `overflowX: 0`, `smallTargets: 0` (`44px+` 준수), `clipped: 0`, 데스크톱 `overlaps: 0`, 영문 모드 DOM 한글 `0건` 및 캔버스 접속자 레이더(`● Aleksanda… 85m`, `● Kadan_q1v… 214m`) 현지화·모바일 날씨 배지/중앙 `ULT`·보스 타이머 비겹침 스크린샷 확인.
+  - 이번 작업에서 직접 수정한 파일(`src/quest/assets.ts`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-13 06:08 KST] [`/game.html` 매시간 자동 점검 — `storyEncounterData` 초기 부트 청크 분리(-493.81 kB), 전체 지도/EP1 스폰 겹침 해소 및 모바일 인벤토리·연대기 모달 레이아웃 개선]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**: `engine.ts` 및 `StoryCinematicOverlay.tsx`의 `storyNarrative.ts` 정적 임포트로 인해 보스 페이즈 대사·소설 전체 데이터를 담은 `storyEncounterData-3DhCNWz--v2.js`(`493.81 kB` / 전송 `111~114 KB`)가 초기 부트 시 선행 로드됨 (초기 리소스 `79~80 reqs / 6,811~6,834 KB`, `DCL 52~69ms`, `Load 740~857ms`, `LCP 96~308ms`, self Long Task `123~149ms`).

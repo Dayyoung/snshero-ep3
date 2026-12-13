@@ -251,6 +251,7 @@ export class BrowserQuestEngine {
   private gateBlockedSet = new Set<number>();
   private highSet: Set<number>;
   private blackLavaSet: Set<number>;
+  private blackLavaBounds: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
   private tintedCache = new Map<string, HTMLCanvasElement>();
   private worldMapCacheCanvas: HTMLCanvasElement | null = null;
   private worldMapCacheKey = '';
@@ -503,6 +504,21 @@ export class BrowserQuestEngine {
     this.collisionGrid = new Uint8Array(this.worldWidth * this.worldHeight);
     this.highSet = new Set(w.high);
     this.blackLavaSet = new Set(w.blackLavaCells || []);
+    if (this.blackLavaSet.size > 0) {
+      let minX = this.worldWidth;
+      let minY = this.worldHeight;
+      let maxX = -1;
+      let maxY = -1;
+      for (const ci of this.blackLavaSet) {
+        const gx = ci % this.width;
+        const gy = Math.floor(ci / this.width);
+        if (gx < minX) minX = gx;
+        if (gx > maxX) maxX = gx;
+        if (gy < minY) minY = gy;
+        if (gy > maxY) maxY = gy;
+      }
+      this.blackLavaBounds = { minX, minY, maxX, maxY };
+    }
 
     for (const idx of w.collisions) {
       if (idx >= 0 && idx < this.collisionGrid.length) {
@@ -2017,11 +2033,43 @@ export class BrowserQuestEngine {
     return (clean || 'live').slice(0, 8);
   }
 
+  private localizePeerBaseName(rawName: string, lang: QuestLang): string {
+    const trimmed = (rawName || '').trim();
+    if (!trimmed) return lang === 'ko' ? '모험가' : 'Hero';
+    const knownPairs: ReadonlyArray<readonly [string, string]> = [
+      ['카단', 'Kadan'],
+      ['알렉산다르', 'Aleksandar'],
+      ['헤르쿨', 'Hercul'],
+      ['가웨인', 'Gawain'],
+      ['실리아', 'Celia'],
+      ['이그니스', 'Ignis'],
+      ['그림리', 'Grimli'],
+      ['엘윈', 'Elwin'],
+      ['모험가', 'Hero'],
+      ['수호기사', 'Paladin'],
+      ['아케전사', 'Ache Knight'],
+      ['호위기사', 'Escort'],
+      ['수련기사', 'Squire'],
+      ['사막척후', 'Desert Scout'],
+      ['순례자', 'Pilgrim'],
+    ];
+    const tagMatch = /^(.+?)(_[a-zA-Z0-9-]{2,12})$/.exec(trimmed);
+    const base = tagMatch ? tagMatch[1] : trimmed;
+    const tag = tagMatch ? tagMatch[2] : '';
+    const baseLower = base.toLowerCase();
+    for (const [koName, enName] of knownPairs) {
+      if (base === koName || baseLower === enName.toLowerCase()) {
+        return `${lang === 'ko' ? koName : enName}${tag}`;
+      }
+    }
+    return trimmed;
+  }
+
   private formatRealPlayerName(rawName: string, peerId: string): string {
     const tag = this.formatSessionTag(peerId);
-    const trimmed = (rawName || (this.lang === 'ko' ? '모험가' : 'Hero')).trim();
+    const localized = this.localizePeerBaseName(rawName, this.lang);
     const suffix = `_${tag}`;
-    return trimmed.endsWith(suffix) ? trimmed : `${trimmed}${suffix}`;
+    return localized.endsWith(suffix) ? localized : `${localized}${suffix}`;
   }
 
   private buildAiPlayerName(episode: number, slotIdx: number, lang: QuestLang): string {
@@ -2310,6 +2358,9 @@ export class BrowserQuestEngine {
     for (let i = 0; i < this.aiPlayers.length; i++) {
       const slotIdx = typeof this.aiPlayers[i].roamWaitUntil === 'number' ? this.aiPlayers[i].roamWaitUntil! : i;
       this.aiPlayers[i].name = this.buildAiPlayerName(this.currentStageDef.episode, slotIdx, lang);
+    }
+    for (const peer of this.peers.values()) {
+      peer.name = this.localizePeerBaseName(peer.name, lang);
     }
     this.emitHud();
   }
@@ -9798,7 +9849,7 @@ export class BrowserQuestEngine {
       return meta;
     }
 
-    const PAD = 5;
+    const PAD = 8;
     const cMinX = Math.max(0, minX - PAD);
     const cMinY = Math.max(0, minY - PAD);
     const cMaxX = Math.min(this.width - 1, maxX + PAD);
@@ -9953,7 +10004,14 @@ export class BrowserQuestEngine {
 
     this.drawRegionGroundFilters(bctx, tilePx, 0, cMinX, cMinY, cMaxX, cMaxY, true);
 
-    if (this.blackLavaSet.size > 0) {
+    if (
+      this.blackLavaSet.size > 0 &&
+      this.blackLavaBounds &&
+      cMaxX >= this.blackLavaBounds.minX &&
+      cMinX <= this.blackLavaBounds.maxX &&
+      cMaxY >= this.blackLavaBounds.minY &&
+      cMinY <= this.blackLavaBounds.maxY
+    ) {
       for (const ci of this.blackLavaSet) {
         const gx = ci % this.width;
         const gy = Math.floor(ci / this.width);
@@ -11716,9 +11774,9 @@ export class BrowserQuestEngine {
     now: number,
   ): void {
     if (!this.started || this.peers.size === 0) return;
-    const padX = 56;
-    const padTop = 98;
-    const padBottom = 84;
+    const isCompact = this.viewportW < 640;
+    const padTop = isCompact ? 168 : 104;
+    const padBottom = isCompact ? 148 : 96;
     const cx = this.viewportW * 0.5;
     const cy = this.viewportH * 0.5;
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.008);
@@ -11733,18 +11791,19 @@ export class BrowserQuestEngine {
       if (onScreen) continue;
 
       const ang = Math.atan2(sy - cy, sx - cx);
-      const ex = Math.max(padX, Math.min(this.viewportW - padX, sx));
-      const ey = Math.max(padTop, Math.min(this.viewportH - padBottom, sy));
       const distTiles = Math.max(1, Math.round(manhattan(peer.gridX, peer.gridY, this.player.gridX, this.player.gridY)));
       const shortName = peer.name.length > 10 ? `${peer.name.slice(0, 9)}…` : peer.name;
       const label = `● ${shortName} ${distTiles}m`;
 
       ctx.save();
-      ctx.translate(ex, ey);
       ctx.font = '800 10px ui-monospace, monospace';
       const tw = ctx.measureText(label).width;
       const pillW = tw + 16;
       const pillH = 20;
+      const padX = Math.max(58, Math.ceil(pillW * 0.5 + 10));
+      const ex = Math.max(padX, Math.min(this.viewportW - padX, sx));
+      const ey = Math.max(padTop, Math.min(this.viewportH - padBottom, sy));
+      ctx.translate(ex, ey);
 
       // Directional pointer triangle
       ctx.save();

@@ -442,15 +442,20 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
     onFinish({ skipped: true, enableAuto: mode === 'field' || mode === 'tower' });
   };
 
-  // Move card to top when spotlighting middle/lower targets (village buildings or mobile bottom HUD) so it never overlaps the target
+  // Move card to top when spotlighting middle/lower targets (village buildings, mid-screen controls, or bottom HUD) so it never overlaps the target or mid-screen floating buttons
   const placeCardTop =
-    (mode === 'village' || mode === 'tower') &&
     Boolean(rect) &&
     typeof window !== 'undefined' &&
-    (rect!.top + rect!.height > window.innerHeight * 0.50);
+    rect!.top + rect!.height > window.innerHeight * 0.45;
   const cardPositionClass = placeCardTop
     ? 'top-[68px] sm:top-[76px]'
-    : 'bottom-[136px] sm:bottom-[104px]';
+    : 'bottom-4 sm:bottom-[104px]';
+  const badgeAlignClass =
+    rect && rect.top <= 44
+      ? typeof window !== 'undefined' && rect.left > window.innerWidth * 0.5
+        ? 'right-1 -bottom-7'
+        : 'left-2 -bottom-7'
+      : 'left-1/2 -translate-x-1/2 -top-8';
 
   return (
     <div
@@ -478,9 +483,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
         >
           <div className="absolute -inset-1.5 rounded-sm border border-yellow-300/75" />
           <div
-            className={`absolute left-1/2 -translate-x-1/2 rounded-sm border border-amber-300 bg-[#1a1209] px-2 py-0.5 text-[10px] font-black text-amber-200 whitespace-nowrap shadow-lg ${
-              rect.top > 44 ? '-top-8' : '-bottom-8'
-            }`}
+            className={`absolute rounded-sm border border-amber-300 bg-[#1a1209] px-2 py-0.5 text-[10px] font-black text-amber-200 whitespace-nowrap shadow-lg ${badgeAlignClass}`}
           >
             {rect.top > 44 ? '▼ ' : '▲ '}
             {isKo ? '여기를 확인!' : 'LOOK HERE!'}

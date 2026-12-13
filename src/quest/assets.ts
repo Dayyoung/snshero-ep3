@@ -344,8 +344,6 @@ const TIER1_HD_SHEET_URLS = new Set<string>([
   '/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp',
   '/quest-assets/snshero/hd-sprites/boss_artus_8x3.webp',
   '/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp',
-  '/quest-assets/snshero/hd-sprites/villagegirl_8x3.webp',
-  '/quest-assets/snshero/hd-sprites/villager_8x3.webp',
 ]);
 
 const TIER1_BQ_ITEM_IDS = new Set<string>([
