@@ -74,6 +74,7 @@ import {
 import { findGridPath } from './pathfinding';
 import { computeArenaScore, recordEpisodeRankEntry } from './rankingStore';
 import {
+  type ComputedHeroStats,
   ELWIN_ALTAR_UPGRADES,
   type EquipSortMode,
   QUEST_ACTIVE_SKILLS,
@@ -134,6 +135,8 @@ import type {
   EquipSlot,
   FloatingText,
   GroundItem,
+  HudGateSummary,
+  HudRegionSummary,
   HudSnapshot,
   IncomingPkChallenge,
   ItemKind,
@@ -497,6 +500,17 @@ export class BrowserQuestEngine {
   private siegeCastleImg: HTMLImageElement | null = null;
   private siegeCastleImgLoaded = false;
   private lastBoatFishAt = 0;
+  private cachedHeroStats: ComputedHeroStats | null = null;
+  private cachedHeroStatsAt = 0;
+  private cachedHeroStatsSiegeActive = false;
+  private heroStatsDirty = true;
+  private cachedHudRegions: HudRegionSummary[] | null = null;
+  private cachedHudGates: HudGateSummary[] | null = null;
+  private cachedHudGatesUnlockKey = -1;
+  private cachedHudChests: Array<{ id: string; x: number; y: number; opened: boolean }> | null = null;
+  private cachedHudChestsLen = -1;
+  private cachedHudElites: Array<{ id: string; x: number; y: number; defeated: boolean; nameKo: string; nameEn: string }> | null = null;
+  private cachedHudElitesLen = -1;
 
   constructor(
     assets: LoadedQuestAssets,
@@ -707,22 +721,43 @@ export class BrowserQuestEngine {
     };
   }
 
+  private invalidateHeroStatsCache(): void {
+    this.heroStatsDirty = true;
+  }
+
+  private getHeroTotalStats(now = Date.now()): ComputedHeroStats {
+    const siegeActive = Boolean(this.save.siegeBuffUntil && this.save.siegeBuffUntil > now);
+    if (
+      !this.heroStatsDirty &&
+      this.cachedHeroStats &&
+      siegeActive === this.cachedHeroStatsSiegeActive &&
+      now - this.cachedHeroStatsAt < 500
+    ) {
+      return this.cachedHeroStats;
+    }
+    this.cachedHeroStats = computeHeroTotalStats(this.save);
+    this.cachedHeroStatsAt = now;
+    this.cachedHeroStatsSiegeActive = siegeActive;
+    this.heroStatsDirty = false;
+    return this.cachedHeroStats;
+  }
+
   private computePlayerAttackBonus(): number {
-    const stats = computeHeroTotalStats(this.save);
+    const stats = this.getHeroTotalStats();
     const lvlBonus = Math.floor((Math.max(1, this.save.level || 1) - 1) * 1.5);
     const gearAtkBonus = Math.max(0, Math.round((stats.attackPower - 24) * 0.45));
     return this.relicBonuses.atkBonus + lvlBonus + gearAtkBonus;
   }
 
   private computePlayerMaxHp(armorLevel: number): number {
-    const stats = computeHeroTotalStats(this.save);
+    const stats = this.getHeroTotalStats();
     this.maxMp = stats.maxMp;
     this.mp = Math.min(this.maxMp, this.mp);
     return Math.max(80, Math.round(stats.maxHp + armorLevel * 12));
   }
 
   private grantXp(amount: number, now: number): void {
-    const stats = computeHeroTotalStats(this.save);
+    const stats = this.getHeroTotalStats(now);
     const expMult = 1 + stats.expGain / 100;
     const gain = Math.max(1, Math.round(amount * expMult));
     this.save.xp = (this.save.xp || 0) + gain;
@@ -734,6 +769,7 @@ export class BrowserQuestEngine {
       leveledUp = true;
     }
     if (leveledUp) {
+      this.invalidateHeroStatsCache();
       this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + Math.round(this.player.maxHp * 0.35));
       this.mp = Math.min(this.maxMp, this.mp + Math.round(this.maxMp * 0.4));
@@ -2964,7 +3000,8 @@ export class BrowserQuestEngine {
 
   public autoOptimizeInventoryEquipment(): { equippedUpgrades: number; runesSocketed: number } {
     const res = this.optimizeInventoryEquipment();
-    const stats = computeHeroTotalStats(this.save);
+    this.invalidateHeroStatsCache();
+    const stats = this.getHeroTotalStats();
     this.maxMp = stats.maxMp;
     this.mp = Math.min(this.mp, this.maxMp);
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
@@ -3144,7 +3181,8 @@ export class BrowserQuestEngine {
       }
     }
 
-    const stats = computeHeroTotalStats(this.save);
+    this.invalidateHeroStatsCache();
+    const stats = this.getHeroTotalStats();
     this.maxMp = stats.maxMp;
     this.mp = this.maxMp;
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
@@ -3282,7 +3320,8 @@ export class BrowserQuestEngine {
       }
     }
 
-    const stats = computeHeroTotalStats(this.save);
+    this.invalidateHeroStatsCache();
+    const stats = this.getHeroTotalStats();
     this.maxMp = stats.maxMp;
     this.mp = this.maxMp;
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
@@ -4381,7 +4420,7 @@ export class BrowserQuestEngine {
   }
 
   private grantFieldMobDrops(victim: CharacterActor, now: number): void {
-    const stats = computeHeroTotalStats(this.save);
+    const stats = this.getHeroTotalStats(now);
     const goldMult = 1 + stats.goldGain / 100;
     const baseGold = victim.isFieldElite
       ? 45 + (victim.regionId || 0) * 12
@@ -4735,7 +4774,7 @@ export class BrowserQuestEngine {
 
     const treasureChance = TIER_TREASURE_CHANCE * (quality === 'perfect' ? 1.5 : 1.0);
     if (Math.random() < treasureChance) {
-      const stats = computeHeroTotalStats(this.save);
+      const stats = this.getHeroTotalStats();
       const dropLv = Math.max(2, (this.save.level || 1) + tier);
       const item = rollEquipmentDrop(dropLv, tier >= 3, stats.magicFind + tier * 6 + (quality === 'perfect' ? 10 : 0));
       if (!this.save.inventory) this.save.inventory = [];
@@ -5805,7 +5844,7 @@ export class BrowserQuestEngine {
     const readyAt = this.skillCooldowns[skillId] || 0;
     if (now < readyAt || this.mp < sk.mpCost) return false;
 
-    const stats = computeHeroTotalStats(this.save);
+    const stats = this.getHeroTotalStats(now);
     const cdMs = Math.max(600, Math.round(sk.baseCooldown * 1000 * (1 - stats.cooldownReduction / 100)));
     this.mp -= sk.mpCost;
     this.skillCooldowns[skillId] = now + cdMs;
@@ -5840,6 +5879,7 @@ export class BrowserQuestEngine {
 
   public setSelectedHero(heroId: QuestHeroId): void {
     this.save.selectedHero = heroId;
+    this.invalidateHeroStatsCache();
     this.player.name = this.getActiveHeroDisplayName();
     this.player.artId = this.getPlayerArtForStage(this.currentStageDef.episode);
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
@@ -7030,7 +7070,7 @@ export class BrowserQuestEngine {
         this.runAutoCombatProximity(now);
       }
 
-      const stats = computeHeroTotalStats(this.save);
+      const stats = this.getHeroTotalStats(now);
       if (this.mp < this.maxMp) {
         this.mp = Math.min(this.maxMp, this.mp + stats.mpRegen * dt);
       }
@@ -8280,7 +8320,7 @@ export class BrowserQuestEngine {
   private performPlayerAttackOnWorldRaid(now: number): void {
     const raid = this.worldRaid;
     if (!raid || raid.status !== 'active' || this.player.isDead) return;
-    const stats = computeHeroTotalStats(this.save);
+    const stats = this.getHeroTotalStats(now);
     const intervalMs = Math.max(460, Math.round(780 / Math.max(0.7, stats.attackSpeed)));
     if (now - this.lastRaidPlayerAttackAt < intervalMs) return;
     this.lastRaidPlayerAttackAt = now;
@@ -8436,7 +8476,7 @@ export class BrowserQuestEngine {
 
     // Reward any player who landed at least 1 hit with Diablo-style massive Mythic/Legendary drop burst!
     if (raid.playerContributed) {
-      const stats = computeHeroTotalStats(this.save);
+      const stats = this.getHeroTotalStats(now);
       const bundle = rollWorldRaidLootBundle(this.save.level || 1, stats.magicFind);
       this.save.gold = (this.save.gold || 0) + bundle.gold;
       if (!this.save.runes) {
@@ -11014,11 +11054,16 @@ export class BrowserQuestEngine {
           ctx.strokeStyle = '#231e19';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(sx - 3, sy - 6, 6, 18);
-          // Signboard
+          // Signboard: measure both title and subtitle so long English subtitles never overflow the board
           const title = this.lang === 'ko' ? `◆ ${zs.labelKo} ◆` : `◆ ${zs.labelEn} ◆`;
           const sub = this.lang === 'ko' ? zs.subKo : zs.subEn;
-          ctx.font = `900 ${Math.max(12, Math.round(5.6 * this.zoom))}px ui-monospace, monospace`;
-          const tw = Math.max(ctx.measureText(title).width + 24, 128);
+          const titleFont = `900 ${Math.max(12, Math.round(5.6 * this.zoom))}px ui-monospace, monospace`;
+          const subFont = `700 ${Math.max(9, Math.round(3.8 * this.zoom))}px ui-monospace, monospace`;
+          ctx.font = titleFont;
+          const titleW = ctx.measureText(title).width;
+          ctx.font = subFont;
+          const subW = ctx.measureText(sub).width;
+          const tw = Math.max(titleW + 24, subW + 24, 128);
           const bh = 32;
           const bx = sx - tw / 2;
           const by = sy - 34;
@@ -11030,9 +11075,10 @@ export class BrowserQuestEngine {
           ctx.fillStyle = zs.color;
           ctx.fillRect(bx + 2, by + 2, tw - 4, 4);
           ctx.textAlign = 'center';
+          ctx.font = titleFont;
           ctx.fillStyle = '#231f1a';
           ctx.fillText(title, sx, by + 17);
-          ctx.font = `700 ${Math.max(9, Math.round(3.8 * this.zoom))}px ui-monospace, monospace`;
+          ctx.font = subFont;
           ctx.fillStyle = '#524b3e';
           ctx.fillText(sub, sx, by + 28);
           ctx.restore();
@@ -12030,7 +12076,7 @@ export class BrowserQuestEngine {
       labelRects.push({ x: cbx, y: cby, w: cw, h: ch });
     }
 
-    // 1c. Elwin Base Village Building Name Signboards (Field-style parchment tags + clickable hitboxes)
+    // 1c. Elwin Base Village Building Name Signboards (2-pass draw so leader lines never cross signboards)
     this.worldMapFacilityHitRects = [];
     const hubFacilities = [...(this.assets.world.hubFacilities || [])].sort(
       (a, b) => a.y - b.y || a.x - b.x,
@@ -12039,6 +12085,13 @@ export class BrowserQuestEngine {
     const facFontSize = isCompactMap ? 8 : 10;
     const facBoxH = isCompactMap ? 13 : 16;
     ctx.font = `900 ${facFontSize}px ui-monospace, monospace`;
+    const placedSignboards: Array<{
+      fac: (typeof hubFacilities)[number];
+      label: string;
+      anchorX: number;
+      anchorY: number;
+      chosen: { x: number; y: number; w: number; h: number };
+    }> = [];
     for (const fac of hubFacilities) {
       const rawLabel = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
       const label = isCompactMap
@@ -12108,12 +12161,24 @@ export class BrowserQuestEngine {
         }
       }
 
-      // Building location dot + subtle leader line to signboard
-      ctx.strokeStyle = 'rgba(36, 28, 23, 0.78)';
+      labelRects.push(chosen);
+      this.worldMapFacilityHitRects.push({ fac, ...chosen });
+      placedSignboards.push({ fac, label, anchorX, anchorY, chosen });
+    }
+
+    // Pass 1: Leader lines + anchor dots underneath all signboards
+    for (const { fac, anchorX, anchorY, chosen } of placedSignboards) {
+      const targetEdgeY =
+        anchorY < chosen.y
+          ? chosen.y
+          : anchorY > chosen.y + chosen.h
+            ? chosen.y + chosen.h
+            : chosen.y + chosen.h / 2;
+      ctx.strokeStyle = 'rgba(36, 28, 23, 0.68)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(anchorX, anchorY);
-      ctx.lineTo(chosen.x + chosen.w / 2, isTopRow ? chosen.y + chosen.h : chosen.y);
+      ctx.lineTo(chosen.x + chosen.w / 2, targetEdgeY);
       ctx.stroke();
 
       ctx.beginPath();
@@ -12123,8 +12188,11 @@ export class BrowserQuestEngine {
       ctx.strokeStyle = '#241c17';
       ctx.lineWidth = 1;
       ctx.stroke();
+    }
 
-      // Field-style parchment hanging signboard with flagColor accent stripe
+    // Pass 2: Parchment signboards cleanly layered on top
+    ctx.font = `900 ${facFontSize}px ui-monospace, monospace`;
+    for (const { fac, label, chosen } of placedSignboards) {
       ctx.fillStyle = '#faf7f0';
       ctx.fillRect(chosen.x, chosen.y, chosen.w, chosen.h);
       ctx.strokeStyle = '#241c17';
@@ -12136,9 +12204,6 @@ export class BrowserQuestEngine {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, chosen.x + chosen.w / 2 + 1.5, chosen.y + chosen.h / 2 + 0.5);
-
-      labelRects.push(chosen);
-      this.worldMapFacilityHitRects.push({ fac, ...chosen });
     }
 
     // 2. Player live location pulsing marker
@@ -13467,6 +13532,9 @@ export class BrowserQuestEngine {
   private persistSave(force: boolean): void {
     const now = Date.now();
     if (!force && now - this.lastSaveAt < 4500) return;
+    if (force) {
+      this.invalidateHeroStatsCache();
+    }
     this.lastSaveAt = now;
     this.save.hp = this.player.hp;
     if (this.worldMode === 'field') {
@@ -13507,11 +13575,11 @@ export class BrowserQuestEngine {
     const obj = this.getStageObjective();
     const peersArr = Array.from(this.peers.values());
     const curRegion = this.getRegionAt(this.player.gridX, this.player.gridY);
-    const openedSet = new Set(this.save.openedChests || []);
-    const defeatedSet = new Set(this.save.defeatedElites || []);
+    const openedLen = (this.save.openedChests || []).length;
+    const defeatedLen = (this.save.defeatedElites || []).length;
 
-    const worldRegions = this.assets.world.regions.map((r) => {
-      return {
+    if (!this.cachedHudRegions) {
+      this.cachedHudRegions = this.assets.world.regions.map((r) => ({
         id: r.id,
         biomeTheme: r.biomeTheme,
         nameKo: r.nameKo,
@@ -13523,24 +13591,53 @@ export class BrowserQuestEngine {
         color: r.color,
         episodes: r.episodes,
         unlocked: true,
-      };
-    });
+      }));
+    }
+    const worldRegions = this.cachedHudRegions;
 
-    const worldGates = this.assets.world.gates.map((g) => {
-      const avgX = Math.round(g.tiles.reduce((s, t) => s + t[0], 0) / Math.max(1, g.tiles.length));
-      const avgY = Math.round(g.tiles.reduce((s, t) => s + t[1], 0) / Math.max(1, g.tiles.length));
-      return {
-        id: g.id,
-        fromRegion: g.fromRegion,
-        toRegion: g.toRegion,
-        unlockAtEpisode: g.unlockAtEpisode,
-        nameKo: g.nameKo,
-        nameEn: g.nameEn,
-        x: avgX,
-        y: avgY,
-        unlocked: this.isGateUnlocked(g),
-      };
-    });
+    const unlockKey = this.save.highestUnlockedStage || 1;
+    if (!this.cachedHudGates || this.cachedHudGatesUnlockKey !== unlockKey) {
+      this.cachedHudGatesUnlockKey = unlockKey;
+      this.cachedHudGates = this.assets.world.gates.map((g) => {
+        const avgX = Math.round(g.tiles.reduce((s, t) => s + t[0], 0) / Math.max(1, g.tiles.length));
+        const avgY = Math.round(g.tiles.reduce((s, t) => s + t[1], 0) / Math.max(1, g.tiles.length));
+        return {
+          id: g.id,
+          fromRegion: g.fromRegion,
+          toRegion: g.toRegion,
+          unlockAtEpisode: g.unlockAtEpisode,
+          nameKo: g.nameKo,
+          nameEn: g.nameEn,
+          x: avgX,
+          y: avgY,
+          unlocked: this.isGateUnlocked(g),
+        };
+      });
+    }
+    const worldGates = this.cachedHudGates;
+
+    if (!this.cachedHudChests || this.cachedHudChestsLen !== openedLen) {
+      this.cachedHudChestsLen = openedLen;
+      const openedSet = new Set(this.save.openedChests || []);
+      this.cachedHudChests = this.assets.world.worldChests.map((c) => ({
+        id: c.id,
+        x: c.x,
+        y: c.y,
+        opened: openedSet.has(c.id),
+      }));
+    }
+    if (!this.cachedHudElites || this.cachedHudElitesLen !== defeatedLen) {
+      this.cachedHudElitesLen = defeatedLen;
+      const defeatedSet = new Set(this.save.defeatedElites || []);
+      this.cachedHudElites = this.assets.world.fieldElites.map((fe) => ({
+        id: fe.id,
+        x: fe.x,
+        y: fe.y,
+        defeated: defeatedSet.has(fe.id),
+        nameKo: fe.nameKo,
+        nameEn: fe.nameEn,
+      }));
+    }
 
     const inBaseVillage = this.isPlayerInBaseVillage();
     const displayRegionNameKo =
@@ -13606,26 +13703,14 @@ export class BrowserQuestEngine {
       questTargetPos: { x: obj.goalX, y: obj.goalY },
       unlockedGateCount: worldGates.filter((g) => g.unlocked).length,
       totalGateCount: worldGates.length,
-      openedChestCount: openedSet.size,
+      openedChestCount: openedLen,
       totalChestCount: this.assets.world.worldChests.length,
-      defeatedEliteCount: defeatedSet.size,
+      defeatedEliteCount: defeatedLen,
       totalEliteCount: this.assets.world.fieldElites.length,
       worldRegions,
       worldGates,
-      worldChestsSummary: this.assets.world.worldChests.map((c) => ({
-        id: c.id,
-        x: c.x,
-        y: c.y,
-        opened: openedSet.has(c.id),
-      })),
-      worldElitesSummary: this.assets.world.fieldElites.map((fe) => ({
-        id: fe.id,
-        x: fe.x,
-        y: fe.y,
-        defeated: defeatedSet.has(fe.id),
-        nameKo: fe.nameKo,
-        nameEn: fe.nameEn,
-      })),
+      worldChestsSummary: this.cachedHudChests,
+      worldElitesSummary: this.cachedHudElites,
       stageTitleKo: getStageTitle(stage.episode, true),
       stageTitleEn: getStageTitle(stage.episode, false),
       stageType: stage.stageType,

@@ -5652,3 +5652,25 @@
   - `npm run build` 통과 (`1,962 modules`, `20.05s`, 에러 0건).
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 실측 통과 (HTTP 200, `quest-world-raid-hp-bar` 0건, 가로 스크롤 없음, 콘솔/페이지 에러 0건).
   - 수정한 2개 파일(`src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 19:10 (KST) — /game.html 시간별 자동 실측 테스트 및 디자인·성능 개선
+- **실측 환경 및 결과 (개선 전)**:
+  - `http://127.0.0.1:3000/game.html` 데스크톱(`1280×800`)·모바일(`390×844`) 한·영(`?lang=ko`, `?lang=en`) 4개 조합 및 주요 화면(필드 HUD, 메뉴, 인벤토리, 전체지도, 보급소, 연대기, 설정, 실시간 채팅, 아레나 타워, 대장간/오락실/제단) Playwright 실측:
+    - 초기 로딩/런타임: DCL `53~78ms`, CLS `0`, Long Task `0`, 콘솔/페이지 에러 `0`, 로컬 4xx/5xx `0`, 필드/전투 `120 FPS` (최대 프레임 간격 `10~19ms`), `overflowX: false`, `44px` 미만 터치 타깃 `0`건.
+    - 발견된 개선점 3건:
+      1. **영문 구역 목재 간판 텍스트 넘침 (`src/quest/engine.ts`)**: 엘윈 기지마을 구역 간판 너비(`tw`)가 제목(`◆ COMBAT ZONE ◆`)만 측정해 영문 부제(`Ranking Tower · Infinite Tower`)가 간판 좌우 테두리 밖으로 넘치는 현상.
+      2. **전체지도 시설 안내선 관통 및 모바일 상단 배너 줄바꿈 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**: 전체지도에서 시설 안내선과 양피지 간판이 단일 루프로 그려져 후행 안내선(`제단`·`무기고`·`Library` 등)이 선행 간판(`금고`·`Inf. Tower`·`Cinema`)을 가로지르고 폴백 배치 시 자기 간판을 관통함. 또한 `390px` 모바일 전체지도 상단 안내 바가 2줄로 줄바꿈됨.
+      3. **엔진 프레임 루프 스탯 재계산 및 HUD 스냅샷 할당 (`src/quest/engine.ts`)**: `tick()`이 매 프레임 `computeHeroTotalStats(this.save)`를 호출하고, `getHudSnapshot()`이 매 100ms 동기화마다 `worldRegions`/`worldGates`(타일 `reduce` 포함)/`worldChestsSummary`/`worldElitesSummary` 배열을 새로 할당함.
+- **수정 및 구현 내역**:
+  1. **구역 간판 폭 이중 측정 및 전체지도 2패스 레이어링 (`src/quest/engine.ts`)**:
+     - 구역 간판 너비를 제목 폰트와 부제 폰트 모두 측정한 `Math.max(titleW + 24, subW + 24, 128)`로 보정해 영문 부제 넘침 해소.
+     - 전체지도(`drawInGameWorldMapOverlay`) 시설 간판을 1패스(안내선·위치 점, `anchorY` 기준 가장 가까운 상/하 테두리 연결)와 2패스(양피지 간판)로 분리해 안내선이 간판을 가로지르지 않도록 개선.
+  2. **모바일 전체지도 상단 안내 바 1줄화 (`src/quest/QuestApp.tsx`)**:
+     - `quest-world-map-overview-bar`에 `sm:hidden` 간결 문구(`🗺️ 전체 지도 · 터치 이동` / `🗺️ World Map · Tap to go`)를 분기 적용해 모바일 1줄(`16px`) 유지.
+  3. **히어로 스탯 및 월드 HUD 요약 캐싱 (`src/quest/engine.ts`)**:
+     - `getHeroTotalStats()`(500ms TTL + `siegeActive` 상태 검사 + 세이브/레벨업/장비최적화/영웅선택 시 `invalidateHeroStatsCache()`)를 도입해 프레임당 반복 스탯 연산 제거.
+     - `getHudSnapshot()` 내 `cachedHudRegions`, `cachedHudGates`, `cachedHudChests`, `cachedHudElites` 캐싱 적용.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `17.25s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 4개 조합 재검증 결과: `desktop_ko` DCL `82ms` / `120 FPS` (max `10ms`), `desktop_en` DCL `74ms` / `120 FPS` (max `10ms`), `mobile_ko` DCL `63ms` / `120 FPS` (max `10ms`), `mobile_en` DCL `66ms` / `120 FPS` (max `15ms`), 4개 조합 모두 `CLS 0` · Long Task `0` · 콘솔/페이지 에러 `0` · `overflowX: false` · `44px` 미만 타깃 `0` · 영문 모드 미번역 한글 `0` · 모바일 전체지도 배너 `16px` 1줄화 및 간판/안내선 겹침·넘침 해소 스크린샷 확인 완료.
+  - 수정한 3개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
