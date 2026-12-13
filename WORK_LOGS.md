@@ -5976,3 +5976,36 @@
     - `390×844 ko` CDP CPU 프로파일(`500μs` 기준): `restore <- draw <- render` `152 → 0` 샘플, `save <- drawRegionOverlayAtmosphere` `23 → 0` 샘플, `render` 셀프 타임 `55 → 38` 샘플(-30.9%) 감소; `1ms` 기준 `save`(`107` 샘플) 및 `(garbage collector)`(`5` 샘플) 모두 상위 15 핫스팟에서 완전 이탈.
     - 전 뷰포트·모달 콘솔/페이지 에러 `0`건, 로컬 4xx/5xx `0`건, `overflowX: 0`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건(설정 화면 언어 전환 버튼 `한국어 (KO)` 제외) 및 모바일 전체 지도 `Altar` 버튼 선명도 개선 확인.
   - 수정한 3개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-14 07:10 (KST) — `/game.html` 매시간 자동 점검: `createImageBitmap` 오프스레드 디코딩·`allMobs` 핫루프 배열 할당 제거·모바일 HUD 날씨 라벨·설정 비활성 버튼 대비 개선
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, `game-nZ-zKfm2-v2.js`, Playwright `1280×800` / `390×844`, 한/영)**:
+  - **로딩 및 런타임**:
+    - `1280×800 [ko]`: DCL `88ms`, Load `1,199ms`, FCP `148ms`, LCP `572ms`, CLS `0.0002`, LongTask `2`건(`686ms`, max `511ms`), 리소스 `62`건(`5,734 KB` 전송 / `7,468 KB` 디코드).
+    - `1280×800 [en]`: DCL `59ms`, Load `862ms`, FCP `96ms`, LCP `504ms`, CLS `0.0003`, LongTask `1`건(`163ms`, max `163ms`), 리소스 `62`건(`5,759 KB` 전송 / `7,493 KB` 디코드).
+    - `390×844 [ko]`: DCL `53ms`, Load `1,071ms`, FCP `92ms`, LCP `452ms`, CLS `0`, LongTask `1`건(`137ms`, max `137ms`), 리소스 `61`건(`5,732 KB` 전송 / `7,463 KB` 디코드).
+    - `390×844 [en]`: DCL `58ms`, Load `1,040ms`, FCP `96ms`, LCP `460ms`, CLS `0`, LongTask `1`건(`134ms`, max `134ms`), 리소스 `61`건(`5,757 KB` 전송 / `7,490 KB` 디코드).
+    - 콘솔/페이지 에러 및 네트워크 4xx/5xx `0`건.
+  - **CDP CPU/Tracing 병목 분석**:
+    - 첫 애니메이션 프레임(`FireAnimationFrame -> Nn.loop -> render`)에서 `tilesheet.webp`(640×3136, `2,115 KB`)와 Tier-1 8×3 HD 스프라이트 시트 5종(각 2048×768)의 동기 `ImageDecodeTask`/`Decode LazyPixelRef`(41.5+41.2+40.0+36.0+35.5ms)가 발생해 매 부팅 `134~175ms`의 메인 스레드 Long Task 유발. (외부 AdSense `requestIdleCallback.timeout` `519.8ms` 별도)
+    - 오픈월드 `render()` 내 `for (let i = 0; i < this.allMobs.length; i++)`·`updateAnimations()`·`updateMobs()` 등에서 `allMobs` getter(`[...questMobs, ...eliteMobs, ...roamingMobs]`)가 매 반복/프레임마다 임시 배열을 재생성(`get allMobs` `9.2ms` self-time).
+  - **디자인/UX 진단**:
+    - `390×844` 모바일 오픈월드 HUD 2행 우측 시간·날씨 배지(`quest-time-weather-badge`)의 텍스트 라벨(`아침 · 맑음` / `Morning · Clear`)이 `hidden sm:inline`으로 숨겨져 우측 여유 공간(`148~200px`)이 있음에도 아이콘(`🌅 · ✨`)만 표시됨.
+    - `QuestSettingsModal` 닉네임 `[변경]` / `[Save]` 버튼이 비활성 상태일 때 `overlayPrimary`에 `disabled:opacity-50`이 적용되어 웜크림 배경 위 탁한 분홍색에 흰 글씨(약 `2.1:1` 저대비)로 노출됨.
+- **수정 내역**:
+  1. **`tilesheet` 및 HD/레거시 스프라이트 시트 `createImageBitmap` 오프스레드 디코딩 (`src/quest/assets.ts`, `src/quest/engine.ts`, `src/quest/arenaEngine.ts`)**:
+     - `QuestImageSource = HTMLImageElement | ImageBitmap` 타입 도입 및 `loadSheetBitmap()`(Fetch Blob + `createImageBitmap`, 미지원 시 `loadImage` 폴백)을 `tilesheet.webp`/HD 8×3 시트/레거시 시트에 적용하여 첫 `requestAnimationFrame`의 동기 이미지 디코드 스톨 제거.
+  2. **프레임당 `allMobs` getter 임시 배열 할당 제거 (`src/quest/engine.ts`)**:
+     - `forEachMob()` 무할당 순회 헬퍼 추가 및 `render()` 액터 수집 루프(`this.allMobs.length` 반복 호출), `updateAnimations()`, `updateMobs()`, `setUiOverlayPaused()`, `respawn()` 등 핫패스에서 스프레드 배열 생성 제거.
+  3. **모바일 시간·날씨 HUD 라벨 노출 및 설정 비활성 버튼 WCAG 대비 개선 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestOverlayPanel.tsx`)**:
+     - `quest-time-weather-badge` 라벨 가시성 분기를 `hidden sm:inline` → `hidden min-[375px]:inline`으로 개선해 `390×844` 모바일에서 한·영 시간·날씨 텍스트(`🌅 아침 · ✨ 맑음` / `🌅 Morning · ✨ Clear`)가 즉시 표시되도록 수정.
+     - `overlayControl`의 `disabled:opacity-50`을 제거하고 `overlayPrimary`·`overlaySecondary`에 고대비 비활성 토큰(`disabled:border-[#c9bdb0] disabled:bg-[#e8dfd4] disabled:text-[#6a5e52]` 등) 적용.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-B2dSygw9-v2.js`, `18.83s`) 통과 (에러 `0`건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 재검증 결과:
+    - `1280×800 [ko]`: DCL `83ms`, Load `916ms`, FCP `180ms`, **LCP `412ms` (`572→412ms`, -28.0%)**, CLS `0.0002`, LongTask `2`건(`64ms`+외부 AdSense `543ms`).
+    - `1280×800 [en]`: DCL `54ms`, Load `903ms`, FCP `96ms`, **LCP `272ms` (`504→272ms`, -46.0%)**, CLS `0.0003`, **LongTask `0`건 (`163→0ms`)**.
+    - `390×844 [ko]`: DCL `63ms`, Load `990ms`, FCP `104ms`, **LCP `256ms` (`452→256ms`, -43.4%)**, CLS `0`, **LongTask `0`건 (`137→0ms`)**.
+    - `390×844 [en]`: DCL `55ms`, Load `910ms`, FCP `84ms`, **LCP `260ms` (`460→260ms`, -43.5%)**, CLS `0`, **LongTask `0`건 (`134→0ms`)**.
+    - 전 뷰포트·모달(오픈월드·전체 지도·설정) 콘솔/페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: 0`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건(설정 언어 전환 버튼 `한국어 (KO)` 제외), 모바일 시간·날씨 라벨(`아침 · 맑음`/`Morning · Clear`) 및 설정 비활성 버튼 대비 개선 실측 확인.
+  - 직접 수정한 6개 파일(`src/quest/assets.ts`, `src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `src/quest/components/QuestOverlayPanel.tsx`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).

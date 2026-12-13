@@ -3,13 +3,15 @@ import type { OpenWorldMapData, PixelFxSheetMeta, SpriteBundle, WebtoonSheetMeta
 export const QUEST_ART_SCALE = 1;
 const WEBTOON_ROOT = '/quest-assets/webtoon';
 
+export type QuestImageSource = HTMLImageElement | ImageBitmap;
+
 export interface LoadedQuestAssets {
   world: OpenWorldMapData;
   sprites: SpriteBundle;
-  tilesheet: HTMLImageElement;
+  tilesheet: QuestImageSource;
   pixelfxMeta: Record<string, PixelFxSheetMeta>;
   images: Map<string, HTMLImageElement>;
-  sheets: Map<string, HTMLImageElement>;
+  sheets: Map<string, QuestImageSource>;
   sheetsMeta: Record<string, WebtoonSheetMeta>;
   actorPortraits: Record<string, string>;
   hdSheetKeys: Set<string>;
@@ -419,6 +421,21 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+async function loadSheetBitmap(src: string): Promise<QuestImageSource> {
+  if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
+    try {
+      const res = await fetch(src);
+      if (res.ok) {
+        const blob = await res.blob();
+        return await createImageBitmap(blob);
+      }
+    } catch {
+      // Fallback to HTMLImageElement decoding
+    }
+  }
+  return loadImage(src);
+}
+
 function yieldBetweenBatches(ms = 35): Promise<void> {
   return new Promise((resolve) => {
     if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
@@ -455,8 +472,8 @@ export async function loadQuestAssets(
       if (!r.ok) throw new Error(`HTTP ${r.status} loading sprites_bundle.json`);
       return r.json() as Promise<SpriteBundle>;
     }),
-    loadImage('/quest-assets/img/1/tilesheet.webp').catch(() =>
-      loadImage('/quest-assets/img/1/tilesheet.png'),
+    loadSheetBitmap('/quest-assets/img/1/tilesheet.webp').catch(() =>
+      loadSheetBitmap('/quest-assets/img/1/tilesheet.png'),
     ),
     fetch('/quest-assets/vendor/pixelfx/pixelfx_meta.json').then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status} loading pixelfx_meta.json`);
@@ -473,7 +490,7 @@ export async function loadQuestAssets(
 
   onProgress?.(35);
   const images = new Map<string, HTMLImageElement>();
-  const sheets = new Map<string, HTMLImageElement>();
+  const sheets = new Map<string, QuestImageSource>();
   const actorIds = Array.from(new Set([...CORE_SPRITES, ...Object.values(actorPortraits)]));
   const sheetIds = Object.keys(sheetsMeta);
   const hdCoveredKeys = new Set(NANO_BANANA_HD_HERO_SHEETS.flatMap((entry) => entry.keys));
@@ -544,7 +561,7 @@ export async function loadQuestAssets(
     }),
     ...tier1LegacySheets.map(async (id) => {
       try {
-        sheets.set(id, await loadImage(`${WEBTOON_ROOT}/sheets/${id}.webp`));
+        sheets.set(id, await loadSheetBitmap(`${WEBTOON_ROOT}/sheets/${id}.webp`));
       } catch {
         // Non-fatal fallback to static actor still
       } finally {
@@ -575,7 +592,7 @@ async function loadHdSheetIntoAssets(
   entry: { url: string; keys: string[]; meta: WebtoonSheetMeta },
 ): Promise<void> {
   try {
-    const hdImg = await loadImage(entry.url);
+    const hdImg = await loadSheetBitmap(entry.url);
     for (const k of entry.keys) {
       assets.sheets.set(k, hdImg);
       assets.sheetsMeta[k] = { ...entry.meta };
@@ -585,7 +602,7 @@ async function loadHdSheetIntoAssets(
       entry.keys.map(async (k) => {
         if (assets.sheetsMeta[k] && !assets.sheets.has(k)) {
           try {
-            assets.sheets.set(k, await loadImage(`${WEBTOON_ROOT}/sheets/${k}.webp`));
+            assets.sheets.set(k, await loadSheetBitmap(`${WEBTOON_ROOT}/sheets/${k}.webp`));
           } catch {
             // Non-fatal fallback to static actor still
           }
@@ -647,7 +664,7 @@ export async function ensureQuestSpriteSheets(
         runDeduped(assets, `legacy:${rawKey}`, async () => {
           if (assets.sheets.has(rawKey)) return;
           try {
-            assets.sheets.set(rawKey, await loadImage(`${WEBTOON_ROOT}/sheets/${rawKey}.webp`));
+            assets.sheets.set(rawKey, await loadSheetBitmap(`${WEBTOON_ROOT}/sheets/${rawKey}.webp`));
           } catch {
             // Non-fatal fallback to static actor still
           }

@@ -6,6 +6,7 @@ import {
   ensureVehicleAssetsLoaded,
   ensureWorldRaidAssetsLoaded,
   type LoadedQuestAssets,
+  type QuestImageSource,
 } from './assets';
 import {
   UNIFIED_OCEAN_COLOR,
@@ -750,6 +751,12 @@ export class BrowserQuestEngine {
 
   private get allMobs(): CharacterActor[] {
     return [...this.questMobs, ...this.eliteMobs, ...this.roamingMobs];
+  }
+
+  private forEachMob(fn: (mob: CharacterActor) => void): void {
+    for (let i = 0; i < this.questMobs.length; i++) fn(this.questMobs[i]);
+    for (let i = 0; i < this.eliteMobs.length; i++) fn(this.eliteMobs[i]);
+    for (let i = 0; i < this.roamingMobs.length; i++) fn(this.roamingMobs[i]);
   }
 
   private getXpToNextLevel(lvl: number): number {
@@ -1789,12 +1796,12 @@ export class BrowserQuestEngine {
       if (wasPaused && !paused) {
         this.fieldEncounterCooldownUntil = Math.max(this.fieldEncounterCooldownUntil, Date.now() + 2500);
       }
-      for (const mob of this.allMobs) {
+      this.forEachMob((mob) => {
         if (mob.targetId === this.player.id) {
           mob.targetId = null;
           mob.path = [];
         }
-      }
+      });
     }
   }
 
@@ -2726,14 +2733,14 @@ export class BrowserQuestEngine {
 
     let targetMob: CharacterActor | null = null;
     let bestDist = 12;
-    for (const m of this.allMobs) {
-      if (m.isDead) continue;
+    this.forEachMob((m) => {
+      if (m.isDead) return;
       const d = manhattan(m.gridX, m.gridY, this.player.gridX, this.player.gridY);
       if (d < bestDist) {
         bestDist = d;
         targetMob = m;
       }
-    }
+    });
 
     if (targetMob) {
       const dist = manhattan(targetMob.gridX, targetMob.gridY, this.player.gridX, this.player.gridY);
@@ -3524,12 +3531,12 @@ export class BrowserQuestEngine {
     this.fieldEncounterCooldownUntil = now + 4500;
     this.lastArenaTriggerAt = now;
     // Clear aggro from any mobs that were chasing the player so combat does not restart immediately on respawn
-    for (const mob of this.allMobs) {
+    this.forEachMob((mob) => {
       if (mob.targetId === this.player.id) {
         mob.targetId = null;
         mob.path = [];
       }
-    }
+    });
     this.save.totalRevives += 1;
     this.save.hp = this.player.hp;
     this.resetTrailAroundPlayer();
@@ -7830,7 +7837,7 @@ export class BrowserQuestEngine {
     const px = this.player.gridX;
     const py = this.player.gridY;
 
-    for (const mob of this.allMobs) {
+    this.forEachMob((mob) => {
       if (mob.isDead) {
         if (mob.isRoamingMob && mob.respawnAt > 0 && now >= mob.respawnAt) {
           mob.isDead = false;
@@ -7845,7 +7852,7 @@ export class BrowserQuestEngine {
           mob.respawnAt = 0;
           mob.roamWaitUntil = now + randomInt(1500, 4500);
         }
-        continue;
+        return;
       }
 
       const props = MOB_PROPERTIES[mob.mobKind || 'crimsonraider'];
@@ -7853,7 +7860,7 @@ export class BrowserQuestEngine {
         mob.targetId = null;
         mob.path = [];
         if (mob.animState === 'walk') mob.animState = 'idle';
-        continue;
+        return;
       }
       if (this.uiOverlayPaused || this.worldMapOverview || this.activeChoice || this.pendingArenaRequest) {
         if (mob.targetId === this.player.id) {
@@ -7861,7 +7868,7 @@ export class BrowserQuestEngine {
           mob.path = [];
         }
         if (mob.animState === 'walk') mob.animState = 'idle';
-        continue;
+        return;
       }
       const distPlayer = manhattan(mob.gridX, mob.gridY, px, py);
       const aggroRange = mob.aggroRange || 6;
@@ -7890,10 +7897,10 @@ export class BrowserQuestEngine {
         if (distPlayer <= 1) {
           mob.path = [];
           this.performAttack(mob, this.player, now);
-          continue;
+          return;
         } else if (distPlayer <= leashDist) {
           this.stepActorToward(mob, px, py, props.moveSpeedTilesPerSec, dt);
-          continue;
+          return;
         } else {
           // Player escaped past leash distance -> drop aggro and walk boss/mob back to spawn post
           mob.targetId = null;
@@ -7938,7 +7945,7 @@ export class BrowserQuestEngine {
           }
         }
       }
-    }
+    });
   }
 
   private updatePeers(dt: number, now: number): void {
@@ -8917,7 +8924,9 @@ export class BrowserQuestEngine {
     for (const actor of this.peers.values()) this.advanceActorAnimation(actor, dtMs);
     for (const actor of this.aiPlayers) this.advanceActorAnimation(actor, dtMs);
     for (const actor of this.npcs) this.advanceActorAnimation(actor, dtMs);
-    for (const actor of this.allMobs) this.advanceActorAnimation(actor, dtMs);
+    for (let i = 0; i < this.questMobs.length; i++) this.advanceActorAnimation(this.questMobs[i], dtMs);
+    for (let i = 0; i < this.eliteMobs.length; i++) this.advanceActorAnimation(this.eliteMobs[i], dtMs);
+    for (let i = 0; i < this.roamingMobs.length; i++) this.advanceActorAnimation(this.roamingMobs[i], dtMs);
   }
 
   private getAnimName(actor: { orientation: Orientation; animState: string; spriteId: string }): string {
@@ -8936,7 +8945,7 @@ export class BrowserQuestEngine {
 
   private getTintedTileOrImg(
     cacheKey: string,
-    img: HTMLImageElement,
+    img: QuestImageSource,
     sx: number,
     sy: number,
     sw: number,
@@ -10875,7 +10884,9 @@ export class BrowserQuestEngine {
       for (let i = 0; i < this.raidAiAllies.length; i++) pushVisibleActor(this.raidAiAllies[i]);
       for (let i = 0; i < this.npcs.length; i++) pushVisibleActor(this.npcs[i]);
       for (let i = 0; i < this.ambientNpcs.length; i++) pushVisibleActor(this.ambientNpcs[i]);
-      for (let i = 0; i < this.allMobs.length; i++) pushVisibleActor(this.allMobs[i]);
+      for (let i = 0; i < this.questMobs.length; i++) pushVisibleActor(this.questMobs[i]);
+      for (let i = 0; i < this.eliteMobs.length; i++) pushVisibleActor(this.eliteMobs[i]);
+      for (let i = 0; i < this.roamingMobs.length; i++) pushVisibleActor(this.roamingMobs[i]);
     }
 
     // Render Diablo-style Raid Ground Loot Drops (towering Mythic / Legendary / Rare light beams!)
@@ -10992,7 +11003,11 @@ export class BrowserQuestEngine {
 
             ctx.save();
             ctx.translate(cx, cy + tilePx * 0.55 + bob);
-            if (raidSheet && raidMeta && raidSheet.naturalWidth > 0) {
+            if (
+              raidSheet &&
+              raidMeta &&
+              ('naturalWidth' in raidSheet ? raidSheet.naturalWidth : raidSheet.width) > 0
+            ) {
               // 8x3 sprites naturally face RIGHT; mirror horizontally when facing LEFT
               if (raid.orientation === 'left') {
                 ctx.scale(-scaleBoost, scaleBoost);

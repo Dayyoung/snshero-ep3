@@ -1295,7 +1295,7 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-time-weather-badge"
                 >
                   <span>{getTimeOfDayLighting(hud.worldClockHour).icon}</span>
-                  <span className="hidden sm:inline">
+                  <span className="hidden min-[375px]:inline">
                     {lang === 'ko'
                       ? getTimeOfDayLighting(hud.worldClockHour).labelKo
                       : getTimeOfDayLighting(hud.worldClockHour).labelEn}
@@ -1304,14 +1304,14 @@ export const QuestApp: React.FC = () => {
                   {hud.isIndoor ? (
                     <>
                       <span>🏛️</span>
-                      <span className="hidden sm:inline">
+                      <span className="hidden min-[375px]:inline">
                         {lang === 'ko' ? '실내' : 'Indoor'}
                       </span>
                     </>
                   ) : (
                     <>
                       <span>{getWeatherMeta(hud.weather).icon}</span>
-                      <span className="hidden sm:inline">
+                      <span className="hidden min-[375px]:inline">
                         {lang === 'ko'
                           ? getWeatherMeta(hud.weather).labelKo
                           : getWeatherMeta(hud.weather).labelEn}

@@ -2,6 +2,7 @@ import {
   ensureArenaAssetsLoaded,
   ensureQuestSpriteSheets,
   type LoadedQuestAssets,
+  type QuestImageSource,
 } from './assets';
 import type { QuestAudioManager } from './audio';
 import { getEquippedKadanSkin, type KadanSkinId } from '../hearthstone/paymentGateway';
@@ -3126,11 +3127,11 @@ export class QuestArenaEngine {
 
   private getScaledSpriteSheet(
     spriteId: string,
-    sheet: HTMLImageElement,
+    sheet: QuestImageSource,
     frameW: number,
     frameH: number,
     targetFrameSize: number,
-  ): { img: HTMLImageElement | HTMLCanvasElement; fw: number; fh: number } {
+  ): { img: QuestImageSource | HTMLCanvasElement; fw: number; fh: number } {
     if (typeof document === 'undefined' || frameW <= targetFrameSize) {
       return { img: sheet, fw: frameW, fh: frameH };
     }
@@ -4471,7 +4472,7 @@ export class QuestArenaEngine {
     const ms = this.elapsedSec * 1000;
     const shadow = this.getShadowStamp();
 
-    let srcImg: HTMLImageElement | HTMLCanvasElement | undefined;
+    let srcImg: QuestImageSource | HTMLCanvasElement | undefined;
     let srcCol = 0;
     let srcRow = 0;
     let srcFw = 0;

@@ -4,10 +4,10 @@ import { X } from 'lucide-react';
 export const overlaySurface = 'border border-[#cfc3b5] bg-[#faf7f0] text-[#241c17]';
 export const overlaySection = 'border border-[#ded3c7] bg-[#f5eee3]';
 export const overlayFocus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]';
-export const overlayControl = `min-h-11 min-w-11 rounded-sm border px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${overlayFocus}`;
-export const overlaySecondary = `${overlayControl} border-[#95877a] bg-[#faf7f0] text-[#241c17] enabled:hover:bg-[#efe5d8]`;
-export const overlayPrimary = `${overlayControl} border-[#a12f35] bg-[#a12f35] text-[#faf7f0] enabled:hover:bg-[#852229]`;
-export const overlaySelected = `${overlayControl} border-[#241c17] bg-[#241c17] text-[#faf7f0]`;
+export const overlayControl = `min-h-11 min-w-11 rounded-sm border px-3 text-xs font-bold disabled:cursor-not-allowed ${overlayFocus}`;
+export const overlaySecondary = `${overlayControl} border-[#95877a] bg-[#faf7f0] text-[#241c17] enabled:hover:bg-[#efe5d8] disabled:border-[#cfc3b5] disabled:bg-[#efe8df] disabled:text-[#6e6256]`;
+export const overlayPrimary = `${overlayControl} border-[#a12f35] bg-[#a12f35] text-[#faf7f0] enabled:hover:bg-[#852229] disabled:border-[#c9bdb0] disabled:bg-[#e8dfd4] disabled:text-[#6a5e52]`;
+export const overlaySelected = `${overlayControl} border-[#241c17] bg-[#241c17] text-[#faf7f0] disabled:opacity-75`;
 
 interface QuestOverlayPanelProps {
   children: React.ReactNode;
