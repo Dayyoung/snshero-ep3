@@ -396,9 +396,6 @@ export class BrowserQuestEngine {
   private coopTransport: CoopTransportState = 'OFFLINE';
   private lastCoopHeartbeatAt = 0;
   private mistPuffCanvas: HTMLCanvasElement | null = null;
-  private snowStreakFarCanvas: HTMLCanvasElement | null = null;
-  private snowStreakNearCanvas: HTMLCanvasElement | null = null;
-  private snowStreakZoomKey = 0;
   private warmGlowStampCanvas: HTMLCanvasElement | null = null;
   private citadelBrazierStampCanvas: HTMLCanvasElement | null = null;
   private citadelDaisStampCanvas: HTMLCanvasElement | null = null;
@@ -1841,9 +1838,6 @@ export class BrowserQuestEngine {
       this.skinUpdateListener = null;
     }
     this.mistPuffCanvas = null;
-    this.snowStreakFarCanvas = null;
-    this.snowStreakNearCanvas = null;
-    this.snowStreakZoomKey = 0;
     this.warmGlowStampCanvas = null;
     this.citadelBrazierStampCanvas = null;
     this.citadelDaisStampCanvas = null;
@@ -9385,50 +9379,44 @@ export class BrowserQuestEngine {
     const tilePx = TILE_SIZE * this.zoom;
 
     if (theme === 'snow_village' || theme === 'northern_tundra') {
-      // Pre-bake diagonal frost streak stamps once per zoom level to eliminate per-frame path tessellation
+      // Batch diagonal frost streaks into 2 vector stroke passes (far + near) to avoid 48 per-frame offscreen bitmap blits
       const t = time > 0 ? time : 0;
       const u = Math.max(1.5, Math.round(this.zoom * 0.9));
-      if (
-        typeof document !== 'undefined' &&
-        (this.snowStreakZoomKey !== u || !this.snowStreakFarCanvas || !this.snowStreakNearCanvas)
-      ) {
-        const makeStreakStamp = (len: number, lineW: number, strokeStyle: string): HTMLCanvasElement => {
-          const dy = len * 0.48;
-          const pad = Math.ceil(lineW) + 2;
-          const c = document.createElement('canvas');
-          c.width = Math.max(4, Math.ceil(len + pad * 2));
-          c.height = Math.max(4, Math.ceil(dy + pad * 2));
-          const sctx = c.getContext('2d');
-          if (sctx) {
-            sctx.strokeStyle = strokeStyle;
-            sctx.lineWidth = lineW;
-            sctx.lineCap = 'round';
-            sctx.beginPath();
-            sctx.moveTo(pad, pad);
-            sctx.lineTo(pad + len, pad + dy);
-            sctx.stroke();
-          }
-          return c;
-        };
-        this.snowStreakFarCanvas = makeStreakStamp(5 * u, 1.4, 'rgba(224, 242, 254, 0.62)');
-        this.snowStreakNearCanvas = makeStreakStamp(8 * u, 2.2, 'rgba(255, 255, 255, 0.85)');
-        this.snowStreakZoomKey = u;
+      const count = 48;
+      const wrapW = w + 40;
+      const wrapH = h + 30;
+      const farLen = 5 * u;
+      const farDy = farLen * 0.48;
+      const nearLen = 8 * u;
+      const nearDy = nearLen * 0.48;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.62)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        if (i % 3 === 0) continue;
+        const x = camX + ((i * 197.3 + t * 0.24) % wrapW) - 20;
+        const y = camY + ((i * 113.7 + t * 0.13) % wrapH) - 15;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + farLen, y + farDy);
       }
-      const farStamp = this.snowStreakFarCanvas;
-      const nearStamp = this.snowStreakNearCanvas;
-      if (farStamp && nearStamp) {
-        const count = 48;
-        const wrapW = w + 40;
-        const wrapH = h + 30;
-        for (let i = 0; i < count; i++) {
-          const near = i % 3 === 0;
-          const speedX = near ? 0.42 : 0.24;
-          const speedY = near ? 0.22 : 0.13;
-          const x = camX + ((i * 197.3 + t * speedX) % wrapW) - 20;
-          const y = camY + ((i * 113.7 + t * speedY) % wrapH) - 15;
-          ctx.drawImage(near ? nearStamp : farStamp, x, y);
-        }
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let i = 0; i < count; i += 3) {
+        const x = camX + ((i * 197.3 + t * 0.42) % wrapW) - 20;
+        const y = camY + ((i * 113.7 + t * 0.22) % wrapH) - 15;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + nearLen, y + nearDy);
       }
+      ctx.stroke();
+
+      ctx.restore();
       return;
     }
 
@@ -9961,10 +9949,46 @@ export class BrowserQuestEngine {
     ctx: CanvasRenderingContext2D,
     highDraws: Array<{ tileId: number; gx: number; gy: number }>,
     tilePx: number,
+    batchRegionTint = false,
   ): void {
     const tilesheet = this.assets.tilesheet;
     const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
     const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
+    const ceilTile = Math.ceil(tilePx);
+
+    // Fast path for cleared offscreen high-tile canvas: when all visible high tiles share one tint region,
+    // draw straight from tilesheet and apply a single source-atop fill instead of allocating per-tile canvases.
+    let singleTintMode: 'snow' | 'swamp' | null = null;
+    if (batchRegionTint && highDraws.length > 0) {
+      let hasR0 = false;
+      let hasR7 = false;
+      let hasUntinted = false;
+      for (let i = 0; i < highDraws.length; i++) {
+        const h = highDraws[i];
+        if (h.gx >= 2 && h.gx < 62 && h.gy >= 98) hasR0 = true;
+        else if (h.gx >= 66 && h.gx < 126 && h.gy >= 2 && h.gy < 46) hasR7 = true;
+        else hasUntinted = true;
+      }
+      if (hasR0 && !hasR7 && !hasUntinted) singleTintMode = 'snow';
+      else if (hasR7 && !hasR0 && !hasUntinted) singleTintMode = 'swamp';
+    }
+
+    if (singleTintMode) {
+      for (let i = 0; i < highDraws.length; i++) {
+        const h = highDraws[i];
+        const sx = (h.tileId % tilesetCols) * artTile;
+        const sy = Math.floor(h.tileId / tilesetCols) * artTile;
+        ctx.drawImage(tilesheet, sx, sy, artTile, artTile, h.gx * tilePx, h.gy * tilePx, ceilTile, ceilTile);
+      }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = singleTintMode === 'snow' ? 'rgba(235, 247, 255, 0.24)' : 'rgba(10, 12, 20, 0.78)';
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.restore();
+      return;
+    }
+
     for (const h of highDraws) {
       const sx = (h.tileId % tilesetCols) * artTile;
       const sy = Math.floor(h.tileId / tilesetCols) * artTile;
@@ -9973,29 +9997,9 @@ export class BrowserQuestEngine {
       if (inR0 || inR7) {
         const mode = inR0 ? 'snow' : 'swamp';
         const src = this.getTintedTileOrImg(`ht-${h.tileId}`, tilesheet, sx, sy, artTile, artTile, mode);
-        ctx.drawImage(
-          src,
-          0,
-          0,
-          artTile,
-          artTile,
-          h.gx * tilePx,
-          h.gy * tilePx,
-          Math.ceil(tilePx),
-          Math.ceil(tilePx),
-        );
+        ctx.drawImage(src, 0, 0, artTile, artTile, h.gx * tilePx, h.gy * tilePx, ceilTile, ceilTile);
       } else {
-        ctx.drawImage(
-          tilesheet,
-          sx,
-          sy,
-          artTile,
-          artTile,
-          h.gx * tilePx,
-          h.gy * tilePx,
-          Math.ceil(tilePx),
-          Math.ceil(tilePx),
-        );
+        ctx.drawImage(tilesheet, sx, sy, artTile, artTile, h.gx * tilePx, h.gy * tilePx, ceilTile, ceilTile);
       }
     }
   }
@@ -10450,7 +10454,7 @@ export class BrowserQuestEngine {
         hctx.clearRect(0, 0, texW, texH);
         hctx.setTransform(cacheDpr, 0, 0, cacheDpr, -cMinX * tilePx * cacheDpr, -cMinY * tilePx * cacheDpr);
         hctx.imageSmoothingEnabled = false;
-        this.renderHighTiles(hctx, highDraws, tilePx);
+        this.renderHighTiles(hctx, highDraws, tilePx, true);
         hctx.restore();
       }
       this.fieldHighCacheCanvas = highCanvas;

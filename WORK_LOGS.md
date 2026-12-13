@@ -5927,3 +5927,29 @@
     - `mobile_ko` 2초 CDP CPU 프로파일에서 `save` `957 → 743`(-22.4%), `render` `155 → 100`(-35.5%) 감소 및 `(garbage collector)` 상위 핫스팟 이탈 확인.
     - 전 뷰포트(필드·아이템 연대기·아레나·공성전) 콘솔·페이지 에러 `0`건, 로컬 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 버튼 겹침 `0`건, 영문 모드 미번역 한글 `0`건 확인.
   - 수정한 5개 파일(`src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-14 05:06 (KST) — `/game.html` 매시간 자동 점검: 설원 서리 스트릭 2패스 배칭, 고지형 타일 일괄 틴트 캐싱 및 아레나 플로팅 텍스트 스프라이트 캐시 최적화
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, `game-DjiacySD-v2.js`, Playwright `1280×800` / `390×844` / `360×740`, 한/영)**:
+  - **로딩 및 런타임**: DCL `56~144ms`, Load `847~1,096ms`, LCP `480~664ms`, CLS `0~0.0003`, 리소스 `61~62`건(`5,733~5,757 KB` 전송 / `7,464~7,488 KB` 디코드), 필드 `119.6 FPS` (`dropped34: 0`), 아레나 `119.8~121.0 FPS` (`dropped34: 0`), 콘솔/페이지 에러 및 4xx/5xx `0`건.
+  - **CDP CPU 프로파일 병목**:
+    1. 필드 스타트업(`390×844 ko`)에서 `drawRegionOverlayAtmosphere`가 `3,390` 샘플(EP1 `snow_village`/`northern_tundra` 대각선 서리 스트릭 48개를 매 프레임 개별 `HTMLCanvasElement` `ctx.drawImage`로 블릿)로 압도적 최상위 CPU 핫스팟을 차지함.
+    2. 초기 지형 캐시 빌드(`250~500ms` 구간 `150ms` Long Task) 중 `renderHighTiles`가 `233` 샘플을 소모하며, `inR0`/`inR7` 고지형 타일마다 개별 오프스크린 캔버스 할당·`source-atop` 합성을 반복함.
+    3. 아레나 1.5초 CDP CPU 프로파일(`390×844 ko`)에서 `render` `99` 샘플·`loop` `57` 샘플·`strokeText` `17` 샘플이 관측되어 매 프레임 플로팅 데미지/루팅 텍스트의 외곽선 벡터 래스터화 비용이 발생함.
+  - **디자인/UX**: 튜토리얼·오픈월드·메뉴·인벤토리·전체 지도·보급소·연대기·설정·접속자 목록·기지마을·시설 13종·아레나·스테이지 클리어 전수 점검 결과 `overflowX: 0`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건.
+- **수정 내역**:
+  1. **설원/툰드라 서리 스트릭 2패스 벡터 배칭 (`src/quest/engine.ts`)**:
+     - `drawRegionOverlayAtmosphere`의 `snow_village`/`northern_tundra` 분기에서 48회 개별 `ctx.drawImage` 스탬프 블릿과 `snowStreakFarCanvas`/`snowStreakNearCanvas` 오프스크린 캔버스 할당을 제거하고, 단일 `ctx.save()`/`restore()` 내 원경(32개)·근경(16개) 2회 `beginPath()+stroke()` 배칭 렌더링으로 전환.
+  2. **고지형 타일 단일 지역 일괄 틴트 패스 (`src/quest/engine.ts`)**:
+     - `renderHighTiles(..., batchRegionTint)`에 `ensureFieldTerrainCache` 전용 빠른 경로를 추가해, 뷰포트 내 모든 고지형 타일이 단일 틴트 구역(`inR0` 또는 `inR7`)에 속할 때 `getTintedTileOrImg` 개별 캔버스 생성을 건너뛰고 타일시트 직결 드로우 후 단일 `source-atop` 채우기 1회로 일괄 적용(경계 혼합 구간은 기존 정밀 경로 유지).
+  3. **아레나 플로팅 데미지/루팅 텍스트 스프라이트 캐시 (`src/quest/arenaEngine.ts`)**:
+     - `floatingTextCache`(최대 160개 LRU 유지, `detach()` 시 해제)와 `getFloatingTextSprite()`를 신설해 `(scale, isCrit, color, text)`별 외곽선 텍스트를 DPR 배율 오프스크린 캔버스에 1회만 래스터화하고 매 프레임 `ctx.drawImage`로 블릿하도록 개선.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-BdSdrITc-v2.js`, `20.76s`) 통과 (에러 `0`건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 6개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`, `mobile360_ko`, `mobile360_en`) 재검증 통과:
+    - DCL `52~60ms`, Load `847~1,256ms`, LCP `448~496ms`, CLS `0~0.0003`.
+    - 필드 `119.4~120.7 FPS` (`dropped34: 0`), 아레나 `120.3~121.0 FPS` (`dropped34: 0`).
+    - 필드 스타트업 CDP CPU 프로파일(`390×844 ko`): `drawRegionOverlayAtmosphere` `3,390 → 1,790` 샘플(-47.2%), `render` `737 → 412` 샘플(-44.1%), `renderHighTiles` 상위 15 핫스팟에서 완전 이탈.
+    - 아레나 CDP CPU 프로파일(`390×844 ko`): `render` `99 → 46` 샘플(-53.5%), `loop` `57 → 42` 샘플(-26.3%), `strokeText`(`17` 샘플) 완전 제거.
+    - 전 뷰포트·언어 콘솔/페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: 0`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건 확인.
+  - 수정한 3개 파일(`src/quest/engine.ts`, `src/quest/arenaEngine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).

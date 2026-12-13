@@ -365,6 +365,10 @@ export class QuestArenaEngine {
   private arenaSheetCache = new Map<string, { canvas: HTMLCanvasElement; fw: number; fh: number }>();
   private itemIconCache = new Map<string, HTMLImageElement>();
   private glowStampCache = new Map<string, HTMLCanvasElement>();
+  private floatingTextCache = new Map<
+    string,
+    { canvas: HTMLCanvasElement; w: number; h: number; hw: number; hh: number }
+  >();
   private shadowStamp: HTMLCanvasElement | null = null;
   private siegeCourtyardCacheCanvas: HTMLCanvasElement | null = null;
   private slotPaused = false;
@@ -728,6 +732,7 @@ export class QuestArenaEngine {
     this.bakedFloorCache.clear();
     this.arenaSheetCache.clear();
     this.glowStampCache.clear();
+    this.floatingTextCache.clear();
     this.shadowStamp = null;
     this.siegeCourtyardCacheCanvas = null;
     this.mobGrid.clear();
@@ -3941,24 +3946,29 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
-    // 9. Floating Damage / Loot Text (Crisp pixel-snapped outlined numbers for dense NG+ readability)
+    // 9. Floating Damage / Loot Text (Pre-rendered outlined text stamps to eliminate per-frame strokeText rasterization)
     if (this.floatingNums.length > 0) {
       ctx.save();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
       for (let i = 0; i < this.floatingNums.length; i++) {
         const f = this.floatingNums[i];
         if (f.x < viewMinX || f.x > viewMaxX || f.y < viewMinY || f.y > viewMaxY) continue;
         const fx = Math.round(f.x);
         const fy = Math.round(f.y);
         ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
-        ctx.font = f.isCrit ? '900 18px ui-monospace, monospace' : '800 14px ui-monospace, monospace';
-        ctx.lineWidth = f.isCrit ? 4.2 : 3.2;
-        ctx.strokeStyle = 'rgba(6, 10, 18, 0.94)';
-        ctx.strokeText(f.text, fx, fy);
-        ctx.fillStyle = f.color;
-        ctx.fillText(f.text, fx, fy);
+        const stamp = this.getFloatingTextSprite(ctx, f.text, f.color, Boolean(f.isCrit));
+        if (stamp) {
+          ctx.drawImage(stamp.canvas, fx - stamp.hw, fy - stamp.hh, stamp.w, stamp.h);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.font = f.isCrit ? '900 18px ui-monospace, monospace' : '800 14px ui-monospace, monospace';
+          ctx.lineWidth = f.isCrit ? 4.2 : 3.2;
+          ctx.strokeStyle = 'rgba(6, 10, 18, 0.94)';
+          ctx.strokeText(f.text, fx, fy);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, fx, fy);
+        }
       }
       ctx.restore();
     }
@@ -3970,6 +3980,60 @@ export class QuestArenaEngine {
     ctx.restore();
 
     ctx.restore();
+  }
+
+  private getFloatingTextSprite(
+    measureCtx: CanvasRenderingContext2D,
+    text: string,
+    color: string,
+    isCrit: boolean,
+  ): { canvas: HTMLCanvasElement; w: number; h: number; hw: number; hh: number } | null {
+    if (typeof document === 'undefined') return null;
+    const scale = Math.min(2, Math.max(1, this.dpr || 1));
+    const key = `${scale}|${isCrit ? 1 : 0}|${color}|${text}`;
+    const existing = this.floatingTextCache.get(key);
+    if (existing) {
+      // Refresh LRU insertion order
+      this.floatingTextCache.delete(key);
+      this.floatingTextCache.set(key, existing);
+      return existing;
+    }
+
+    const font = isCrit ? '900 18px ui-monospace, monospace' : '800 14px ui-monospace, monospace';
+    const lineWidth = isCrit ? 4.2 : 3.2;
+    measureCtx.font = font;
+    const textW = measureCtx.measureText(text).width;
+    const fontH = isCrit ? 22 : 18;
+    const pad = Math.ceil(lineWidth) + 2;
+    const w = Math.max(8, Math.ceil(textW + pad * 2));
+    const h = Math.max(8, Math.ceil(fontH + pad * 2));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(w * scale);
+    canvas.height = Math.ceil(h * scale);
+    const sctx = canvas.getContext('2d');
+    if (!sctx) return null;
+
+    sctx.scale(scale, scale);
+    sctx.font = font;
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+    sctx.lineJoin = 'round';
+    sctx.lineWidth = lineWidth;
+    sctx.strokeStyle = 'rgba(6, 10, 18, 0.94)';
+    sctx.strokeText(text, w * 0.5, h * 0.5);
+    sctx.fillStyle = color;
+    sctx.fillText(text, w * 0.5, h * 0.5);
+
+    if (this.floatingTextCache.size >= 160) {
+      const oldestKey = this.floatingTextCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.floatingTextCache.delete(oldestKey);
+      }
+    }
+    const entry = { canvas, w, h, hw: Math.round(w * 0.5), hh: Math.round(h * 0.5) };
+    this.floatingTextCache.set(key, entry);
+    return entry;
   }
 
   private updateSiegeBattlefieldFx(
