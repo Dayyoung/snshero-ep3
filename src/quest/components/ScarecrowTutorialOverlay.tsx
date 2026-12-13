@@ -449,7 +449,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
     rect!.top + rect!.height > window.innerHeight * 0.45;
   const cardPositionClass = placeCardTop
     ? 'top-[68px] sm:top-[76px]'
-    : 'bottom-4 sm:bottom-[104px]';
+    : 'bottom-[88px] sm:bottom-[104px]';
   const badgeAlignClass =
     rect && rect.top <= 44
       ? typeof window !== 'undefined' && rect.left > window.innerWidth * 0.5

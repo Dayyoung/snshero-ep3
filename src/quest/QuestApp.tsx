@@ -1672,7 +1672,7 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
-            {hud.toastMessage && (
+            {!tutorialMode && !activeModal && !menuOpen && hud.toastMessage && (
               <div className={`${overlaySurface} pointer-events-none mx-auto max-w-xs px-3 py-1.5 text-center font-mono text-xs font-bold`}>
                 {hud.toastMessage}
               </div>

@@ -2,6 +2,30 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-13 13:05 KST] [`/game.html` 매시간 자동 점검 — 캔버스 날씨/분위기 드로우 콜 배치화 및 오프스크린 타일 캐시 경량화, 모바일 타워 튜토리얼 HUD 겹침·튜토리얼 중 레이드 토스트 노출 해소]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**: `desktop_ko` (`DCL 89ms`, `Load 1,254ms`, `FCP 148ms`, `LCP 664ms`, `CLS 0.0093`, `Long Tasks 2건/701ms`, `74 reqs / 6,379 KB`, `121 FPS`), `desktop_en` (`DCL 59ms`, `Load 1,140ms`, `LCP 536ms`, `75 reqs / 5,996 KB`), `mobile_ko` (`DCL 60ms`, `Load 1,139ms`, `LCP 496ms`, `73 reqs / 5,969 KB`), `mobile_en` (`DCL 63ms`, `Load 1,226ms`, `LCP 484ms`, `76 reqs / 5,995 KB`). CDP CPU 프로파일링 및 Tracing에서 `BrowserQuestEngine.loop` 첫 프레임(`129.0ms`) 및 매 프레임 `drawRegionOverlayAtmosphere`(설원 눈보라 88회 개별 `beginPath/stroke`), `drawDayNightAndWeatherOverlay`(비 90회·바람 24~42회·눈 68회 개별 패스 플러시), `drawLivePeerEdgeIndicators`(매 프레임 `measureText` 호출), `ensureFieldTerrainCache`(`PAD = 8` 과다 오프스크린 타일 버퍼링)로 인한 렌더링 부하 확인 (`render` `861` samples, `renderCachedFieldTerrain` `163` samples).
+  - **디자인/UX (모바일 & 온보딩)**:
+    1. 모바일(`390×844`) 타워 모드 진입 시 `ScarecrowTutorialOverlay` 카드가 `bottom-4`로 배치되어 하단 `QuestBottomHud`(HP/MP 오브·스킬 슬롯, `y=763..844`)와 약 `65px` 겹치며 하단 UI가 카드 뒤로 잘려 노출됨.
+    2. 초기 진입 시 `ScarecrowTutorialOverlay`(`z-[70]`)가 화면을 덮고 하단 월드 레이드 배너가 숨겨진 상태에서도, 상단 `<header>`의 `hud.toastMessage`에 `"하단 배너를 눌러 합류하세요!"` 토스트가 어둡게 겹쳐 보스 HP 바 및 오프스크린 아군 배지 시야를 방해하고 모순된 안내를 노출함.
+- **수정 및 구현 내용**:
+  1. **캔버스 날씨/분위기 배치 드로잉 및 지형 캐시·텍스트 측정 최적화 (`src/quest/engine.ts`)**:
+     - `drawRegionOverlayAtmosphere`의 설원 눈보라 88개 스트릭을 근/원거리 2개 패스(`beginPath()`+`stroke()` 2회)로 배치 통합.
+     - `drawDayNightAndWeatherOverlay`의 비(90개→1회 `stroke()`), 바람(24~42개→1회 `stroke()`), 눈(68개→2회 `fill()`)을 단일 경로 배치로 통합.
+     - `drawLivePeerEdgeIndicators`에 `peerBadgeWidthCache`(`Map<string, number>`, 상한 128)를 도입해 매 프레임 반복되던 `measureText` 제거.
+     - `ensureFieldTerrainCache` 패딩을 모바일 `PAD = 4` / 데스크톱 `PAD = 6`으로 최적화해 초기 오프스크린 타일 캐시 드로우 수 절감.
+  2. **모바일 튜토리얼 카드 하단 전투 HUD 세이프존 확보 (`src/quest/components/ScarecrowTutorialOverlay.tsx`)**:
+     - `cardPositionClass`의 하단 기준을 `bottom-4 sm:bottom-[104px]`에서 `bottom-[88px] sm:bottom-[104px]`로 상향해 모바일에서도 `QuestBottomHud` 위로 안전하게 분리 배치.
+  3. **튜토리얼·모달 중 토스트 오버레이 겹침 및 모순 레이드 토스트 방지 (`src/quest/QuestApp.tsx`, `src/quest/engine.ts`)**:
+     - `QuestApp.tsx`에서 `tutorialMode`, `activeModal`, `menuOpen` 활성 시 `hud.toastMessage`를 숨겨 오버레이 뒤 겹침 제거.
+     - `engine.ts` `spawnWorldRaidFromSlot`에서 초기 필드 튜토리얼 미완료·대화(`activeChoice`) 중·EP 0 진행 중에는 성급한 `"하단 배너를 눌러 합류하세요!"` 토스트를 생략하고 채팅 로그만 기록하도록 개선.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-B6bKIDBo-v2.js`) 통과 (에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 재검증:
+    - 성능: `desktop_ko` (`DCL 55ms`, `Load 1,041ms`, `FCP 96ms`, `LCP 560ms`, `CLS 0.0029`, `121 FPS`, `maxFrameMs 10ms`), `desktop_en` (`DCL 54ms`, `Load 1,157ms`, `LCP 528ms`, `120 FPS`), `mobile_ko` (`DCL 75ms`, `Load 905ms`, `LCP 568ms`, `120 FPS`), `mobile_en` (`DCL 56ms`, `Load 1,004ms`, `LCP 500ms`, `121 FPS`). CPU 프로파일 기준 `render` 샘플 `861 → 530~622`(`-28~38%`), `desktop_ko` `drawRegionOverlayAtmosphere` `115 → 59`(`-48.7%`), `renderCachedFieldTerrain` `163 → 94~109`(`-33~42%`).
+    - UX/레이아웃: 전 조합 `overflowX: false`, `smallTargetsCount: 0` (`44px+`), `consoleErrors`/`pageErrors` `0건`, 튜토리얼 중 레이드 토스트 노출 `0건`, 모바일 타워 튜토리얼 카드(`y=483..756`)와 `QuestBottomHud`(`y=763..844`) 간 여백 `+7px` 확보 스크린샷 확인.
+  - 이번 작업에서 직접 수정한 4개 파일(`src/quest/engine.ts`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-13 12:10 KST] [`/game.html` 매시간 자동 점검 — 초기 미사용 에셋(`445+ KB`)·번들 의존 제거, 보스 대화 닫기/튜토리얼 직후 강제 아레나 납치 해소 및 모바일 내레이션·채팅·접속목록 레이아웃 개선]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**: 초기 부트 시 `totalTransferKB` `6,415.1~6,439.9 KB`(`decoded 8,139.0~8,163.5 KB`, `77~78 reqs`, `DCL 50~84ms`, `Load 860~1,217ms`, `CLS 0`, `120 FPS`). 계측 결과 EP 1 오픈월드 필드에 스폰되지 않는 `stage.npc`의 HD 시트 `villagegirl_8x3.webp`(`263.8 KB`)와, 튜토리얼 오버레이가 마운트되기 직전 초기 1프레임 동안 `BossBottomDialogueBox`가 잠깐 렌더되며 불러오는 `060_Death_Knight_Artus.webp`(`175.1 KB`)가 초기 로딩에 포함됨. 또한 `QuestApp.tsx`가 로고 URL 1개(`getSnsLogoUrl`)를 위해 890줄 규모 `SnsHeroArtKit.tsx`(`19.14 kB`)를 정적 임포트 중이었음.

@@ -253,6 +253,7 @@ export class BrowserQuestEngine {
   private blackLavaSet: Set<number>;
   private blackLavaBounds: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
   private tintedCache = new Map<string, HTMLCanvasElement>();
+  private peerBadgeWidthCache = new Map<string, number>();
   private worldMapCacheCanvas: HTMLCanvasElement | null = null;
   private worldMapCacheKey = '';
   private fieldBgCacheCanvas: HTMLCanvasElement | null = null;
@@ -7830,7 +7831,12 @@ export class BrowserQuestEngine {
       this.lang === 'ko'
         ? `🔥 [월드 레이드 출현!] ${regionName}에 거대 보스 [${bossName}] 등장! 하단 배너를 눌러 합류하세요!`
         : `🔥 [WORLD RAID!] Giant Boss [${bossName}] appeared in ${regionName}! Tap the bottom banner to join!`;
-    this.showToast(notice);
+    const fieldTutDone =
+      typeof window !== 'undefined' &&
+      window.localStorage?.getItem('snshero_quest_tut_field_v1') === 'done';
+    if (!this.activeChoice && fieldTutDone && this.currentStage >= 1) {
+      this.showToast(notice);
+    }
     this.chatMessages.push({
       id: this.nextId('raid-chat'),
       senderId: 'system_raid',
@@ -9037,18 +9043,22 @@ export class BrowserQuestEngine {
       const t = time > 0 ? time : 0;
       const u = Math.max(1.5, Math.round(this.zoom * 0.9));
       const count = 88;
-      for (let i = 0; i < count; i++) {
-        const near = i % 3 === 0;
+      for (let pass = 0; pass < 2; pass++) {
+        const near = pass === 1;
         const speedX = near ? 0.42 : 0.24;
         const speedY = near ? 0.22 : 0.13;
-        const x = camX + ((i * 197.3 + t * speedX) % (w + 40)) - 20;
-        const y = camY + ((i * 113.7 + t * speedY) % (h + 30)) - 15;
         const len = (near ? 8 : 5) * u;
+        const dy = len * 0.48;
         ctx.strokeStyle = near ? 'rgba(255, 255, 255, 0.85)' : 'rgba(224, 242, 254, 0.62)';
         ctx.lineWidth = near ? 2.2 : 1.4;
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + len, y + len * 0.48);
+        for (let i = 0; i < count; i++) {
+          if ((i % 3 === 0) !== near) continue;
+          const x = camX + ((i * 197.3 + t * speedX) % (w + 40)) - 20;
+          const y = camY + ((i * 113.7 + t * speedY) % (h + 30)) - 15;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + len, y + dy);
+        }
         ctx.stroke();
       }
       ctx.restore();
@@ -9327,40 +9337,45 @@ export class BrowserQuestEngine {
       ctx.strokeStyle = 'rgba(186, 230, 253, 0.62)';
       ctx.lineWidth = 1.4;
       const drops = 90;
+      ctx.beginPath();
       for (let i = 0; i < drops; i++) {
         const rx = camX + ((i * 173.1 + t * 0.28) % (w + 40)) - 20;
         const ry = camY + ((i * 97.7 + t * 0.68) % (h + 40)) - 20;
-        ctx.beginPath();
         ctx.moveTo(rx, ry);
         ctx.lineTo(rx - 7, ry + 16);
-        ctx.stroke();
       }
+      ctx.stroke();
       ctx.restore();
     } else if (this.weather === 'wind') {
       ctx.save();
       const boostActive = this.activeVehicle === 'paraglider';
       const streaks = boostActive ? 42 : 24;
+      const speed = boostActive ? 0.58 : 0.36;
+      const len = boostActive ? 42 : 26;
+      ctx.strokeStyle = boostActive ? 'rgba(56, 189, 248, 0.55)' : 'rgba(167, 243, 208, 0.42)';
+      ctx.lineWidth = boostActive ? 2.2 : 1.5;
+      ctx.beginPath();
       for (let i = 0; i < streaks; i++) {
-        const wx = camX + ((i * 211.3 + t * (boostActive ? 0.58 : 0.36)) % (w + 80)) - 40;
+        const wx = camX + ((i * 211.3 + t * speed) % (w + 80)) - 40;
         const wy = camY + ((i * 127.9 + Math.sin(t * 0.002 + i) * 24) % h);
-        ctx.strokeStyle = boostActive ? 'rgba(56, 189, 248, 0.55)' : 'rgba(167, 243, 208, 0.42)';
-        ctx.lineWidth = boostActive ? 2.2 : 1.5;
-        ctx.beginPath();
         ctx.moveTo(wx, wy);
-        ctx.lineTo(wx + (boostActive ? 42 : 26), wy + 3);
-        ctx.stroke();
+        ctx.lineTo(wx + len, wy + 3);
       }
+      ctx.stroke();
       ctx.restore();
     } else if (this.weather === 'snow') {
       ctx.save();
       const flakes = 68;
-      for (let i = 0; i < flakes; i++) {
-        const sx = camX + ((i * 157.3 + Math.sin(t * 0.0015 + i) * 22 + t * 0.06) % (w + 30)) - 15;
-        const sy = camY + ((i * 109.1 + t * 0.14) % (h + 30)) - 15;
-        const r = (i % 3) + 1.5;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(224, 242, 254, 0.65)';
+      for (let parity = 0; parity < 2; parity++) {
+        ctx.fillStyle = parity === 0 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(224, 242, 254, 0.65)';
         ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        for (let i = parity; i < flakes; i += 2) {
+          const sx = camX + ((i * 157.3 + Math.sin(t * 0.0015 + i) * 22 + t * 0.06) % (w + 30)) - 15;
+          const sy = camY + ((i * 109.1 + t * 0.14) % (h + 30)) - 15;
+          const r = (i % 3) + 1.5;
+          ctx.moveTo(sx + r, sy);
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        }
         ctx.fill();
       }
       ctx.restore();
@@ -9855,7 +9870,7 @@ export class BrowserQuestEngine {
       return meta;
     }
 
-    const PAD = 8;
+    const PAD = this.viewportW < 640 ? 4 : 6;
     const cMinX = Math.max(0, minX - PAD);
     const cMinY = Math.max(0, minY - PAD);
     const cMaxX = Math.min(this.width - 1, maxX + PAD);
@@ -11803,7 +11818,12 @@ export class BrowserQuestEngine {
 
       ctx.save();
       ctx.font = '800 10px ui-monospace, monospace';
-      const tw = ctx.measureText(label).width;
+      let tw = this.peerBadgeWidthCache.get(label);
+      if (tw === undefined) {
+        tw = ctx.measureText(label).width;
+        if (this.peerBadgeWidthCache.size >= 128) this.peerBadgeWidthCache.clear();
+        this.peerBadgeWidthCache.set(label, tw);
+      }
       const pillW = tw + 16;
       const pillH = 20;
       const padX = Math.max(58, Math.ceil(pillW * 0.5 + 10));
