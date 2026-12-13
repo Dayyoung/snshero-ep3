@@ -2101,8 +2101,8 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
               <div className="space-y-2 border border-[#d7a9a6] bg-[#f8ebe7] p-3">
                 <p role="alert" className="text-xs leading-relaxed">
                   {isKo
-                    ? '모든 레벨, 장비, 골드, 연대기 기록이 초기화됩니다. 정말 진행할까요?'
-                    : 'All levels, gear, gold, and chronicle progress will be erased. Continue?'}
+                    ? '모든 레벨, 장비, 골드, 연대기, 튜토리얼 기록이 초기화됩니다. 정말 진행할까요?'
+                    : 'All levels, gear, gold, chronicles, and tutorial progress will be erased. Continue?'}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <button

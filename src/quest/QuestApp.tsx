@@ -84,6 +84,7 @@ const QuestEndingCreditsOverlay = lazy(() =>
 import {
   ScarecrowTutorialOverlay,
   isTutorialDone,
+  resetAllTutorials,
   type TutorialMode,
 } from './components/ScarecrowTutorialOverlay';
 import { getSnsLogoUrl } from '../hearthstone/components/SnsHeroArtKit';
@@ -919,7 +920,21 @@ export const QuestApp: React.FC = () => {
 
   const handleResetSave = () => {
     clearQuestSave();
+    resetAllTutorials();
+    autoTutFieldFiredRef.current = false;
+    autoTutVillageFiredRef.current = false;
+    setActiveArenaReq(null);
+    setWhirlwindReq(null);
     engineRef.current?.resetProgress();
+    autoPlayRef.current = true;
+    setAutoPlay(true);
+    engineRef.current?.setAutoPlay(true);
+    if (hud?.started) {
+      autoTutFieldFiredRef.current = true;
+      setTutorialMode('field');
+    } else {
+      setTutorialMode(null);
+    }
   };
 
   const handleResolveChoice = useCallback((optId: string) => {

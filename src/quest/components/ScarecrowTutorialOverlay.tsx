@@ -1,10 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronLeft, HelpCircle, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronLeft, Clock, HelpCircle, Sparkles } from 'lucide-react';
 import { RedModalCloseButton } from './RedModalCloseButton';
 import { ELWIN_HUB_FACILITIES, ELWIN_HUB_STORY_NPC } from '../elwinHubData';
 import type { ElwinFacilityId, QuestLang } from '../types';
 
 export type TutorialMode = 'field' | 'tower' | 'village';
+
+export const TUTORIAL_STEP_AUTO_MS = 5000;
 
 export const TUTORIAL_DONE_KEYS: Record<TutorialMode, string> = {
   field: 'snshero_quest_tut_field_v1',
@@ -25,6 +27,17 @@ export function markTutorialDone(mode: TutorialMode): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(TUTORIAL_DONE_KEYS[mode], 'done');
+  } catch {
+    // ignore
+  }
+}
+
+export function resetAllTutorials(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const key of Object.values(TUTORIAL_DONE_KEYS)) {
+      window.localStorage.removeItem(key);
+    }
   } catch {
     // ignore
   }
@@ -312,6 +325,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
   );
   const [stepIdx, setStepIdx] = useState(0);
   const [rect, setRect] = useState<SpotlightRect | null>(null);
+  const [remainMs, setRemainMs] = useState<number>(TUTORIAL_STEP_AUTO_MS);
 
   const currentStep = steps[Math.min(stepIdx, steps.length - 1)];
   const isLast = stepIdx >= steps.length - 1;
@@ -399,6 +413,29 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
       onFinish({ skipped: false });
     }
   };
+
+  const handleNextRef = useRef(handleNext);
+  handleNextRef.current = handleNext;
+
+  // 5-second auto-advance timer on every tutorial step (advances to next step or finishes on last step)
+  useEffect(() => {
+    let fired = false;
+    const startedAt = Date.now();
+    setRemainMs(TUTORIAL_STEP_AUTO_MS);
+    const id = window.setInterval(() => {
+      const left = Math.max(0, TUTORIAL_STEP_AUTO_MS - (Date.now() - startedAt));
+      setRemainMs(left);
+      if (left <= 0 && !fired) {
+        fired = true;
+        window.clearInterval(id);
+        handleNextRef.current();
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [mode, stepIdx]);
+
+  const remainSec = Math.max(1, Math.ceil(remainMs / 1000));
+  const remainPct = Math.max(0, Math.min(100, (remainMs / TUTORIAL_STEP_AUTO_MS) * 100));
 
   const handleSkip = () => {
     markTutorialDone(mode);
@@ -506,8 +543,37 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
           </div>
         </div>
 
+        {/* 5-Second Auto-Advance Countdown Bar */}
+        <div
+          data-testid="scarecrow-tutorial-timer"
+          data-remain-sec={remainSec}
+          className="mt-3 space-y-1 border-t border-[#d5c8b0] pt-2.5"
+        >
+          <div className="flex items-center justify-between text-[11px] font-bold text-[#704c24] tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#a12f35]" aria-hidden="true" />
+              <span>
+                {isLast
+                  ? isKo
+                    ? `${remainSec}초 후 튜토리얼 자동 완료`
+                    : `Auto-completing in ${remainSec}s`
+                  : isKo
+                    ? `${remainSec}초 후 다음으로 자동 이동`
+                    : `Auto-advancing in ${remainSec}s`}
+              </span>
+            </span>
+            <span className="text-[#a12f35]">{remainSec}s</span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden border border-[#cfc3b5] bg-[#f5eee3]">
+            <div
+              className="h-full bg-[#a12f35] transition-[width] duration-100 motion-reduce:transition-none"
+              style={{ width: `${remainPct}%` }}
+            />
+          </div>
+        </div>
+
         {/* Footer Controls */}
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#d5c8b0] pt-2.5">
+        <div className="mt-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             disabled={stepIdx === 0}
@@ -522,29 +588,29 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
             type="button"
             data-testid="scarecrow-tutorial-next"
             onClick={handleNext}
-            className="bq-btn-red flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 text-xs font-bold"
+            className="bq-btn-red flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 text-xs font-bold tabular-nums"
           >
             {isLast ? (
               mode === 'field' ? (
                 <>
-                  <Sparkles className="h-4 w-4" />
-                  <span>{isKo ? 'AUTO 켜고 타워 튜토리얼로!' : 'Enable AUTO & Go to Tower!'}</span>
+                  <Sparkles className="h-4 w-4 shrink-0" />
+                  <span>{isKo ? `AUTO 켜고 타워 튜토리얼로! (${remainSec}s)` : `Enable AUTO & Go to Tower! (${remainSec}s)`}</span>
                 </>
               ) : mode === 'tower' ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{isKo ? '완료 · AUTO로 전투 계속!' : 'Done · Fight in AUTO!'}</span>
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{isKo ? `완료 · AUTO로 전투 계속! (${remainSec}s)` : `Done · Fight in AUTO! (${remainSec}s)`}</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{isKo ? '마을 안내 완료!' : 'Village Tour Complete!'}</span>
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>{isKo ? `마을 안내 완료! (${remainSec}s)` : `Village Tour Complete! (${remainSec}s)`}</span>
                 </>
               )
             ) : (
               <>
-                <span>{isKo ? '다음' : 'Next'}</span>
-                <ArrowRight className="h-4 w-4" />
+                <span>{isKo ? `다음 (${remainSec}s)` : `Next (${remainSec}s)`}</span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </>
             )}
           </button>

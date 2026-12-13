@@ -5352,3 +5352,21 @@
   - `src/promo/PromoApp.tsx`, `src/license/LicenseApp.tsx`에 `isKoreanBrowser()`(`navigator.languages[0]` 또는 `navigator.language`가 `ko`로 시작하는지 판별) 추가.
   - `resolveInitialLang()` 우선순위를 `?lang=` 쿼리 → `localStorage['hero_language']` 저장값(사용자의 명시적 EN/KO 선택 유지) → 브라우저 언어(`ko*`면 `'ko'`, 그 외 전 세계 언어는 `'en'`) 순으로 수정.
 - **검증**: `npm run build` 성공 및 Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 검증 전 항목 통과 (`ko-KR /` → `ko`, `en-US /` → `en`, `ja-JP /` → `en`, `ko-KR /?lang=en` → `en`, `/license` `ko-KR`/`en-US` 분기, `ko-KR`에서 EN 버튼 전환 후 재방문 시 `en` 유지, 가로 스크롤·콘솔 오류·잘못된 언어 스크린샷 0건).
+
+## 2026-12-13 10:16 (KST) — 모든 튜토리얼 화면 5초 자동 진행 타이머 적용 및 데이터 초기화 시 튜토리얼 동시 리셋
+- **요청 사항**:
+  1. 모든 튜토리얼 화면(`field`, `tower`, `village`)에서 사용자가 '다음'을 누르지 않아도 5초 후 다음 단계로 자동 넘김(마지막 단계는 자동 완료)되도록 타이머 추가.
+  2. 데이터 초기화 시 튜토리얼 완료 기록도 함께 초기화되어 처음부터 다시 튜토리얼이 진행되도록 연동.
+- **수정 내역**:
+  1. **전 튜토리얼 5초 자동 진행/완료 타이머 (`src/quest/components/ScarecrowTutorialOverlay.tsx`)**:
+     - `TUTORIAL_STEP_AUTO_MS = 5000` 기반 카운트다운 타이머를 모든 튜토리얼 모드(`field` 12단계 · `tower` 8단계 · `village` 전체 건물 안내)의 매 단계에 적용(0초 도달 시 다음 단계로 자동 전환, 마지막 단계에서는 `markTutorialDone` 및 `onFinish` 자동 실행).
+     - 한/영 카운트다운 텍스트(`{n}초 후 다음으로 자동 이동` / `Auto-advancing in {n}s`, 마지막 단계 `{n}초 후 튜토리얼 자동 완료` / `Auto-completing in {n}s`), 크림슨 진행 바(`#a12f35`), 버튼 내 남은 초 표기(`다음 (5s)` / `Next (5s)`) 추가 및 `resetAllTutorials()` 헬퍼 내보내기.
+  2. **데이터 초기화 시 튜토리얼 기록·상태 동시 리셋 (`src/quest/storage.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`)**:
+     - `clearQuestSave()`에서 `snshero_quest_tut_field_v1`, `snshero_quest_tut_tower_v1`, `snshero_quest_tut_village_v1` 3개 키를 함께 삭제하도록 확장.
+     - `QuestApp.tsx`의 `handleResetSave()`에서 `resetAllTutorials()` 호출, `autoTutFieldFiredRef`/`autoTutVillageFiredRef` 리셋, EP 0 AUTO 재고정 및 게임 진행 중 초기화 시 즉시 `field` 튜토리얼 재시작 연동.
+     - 설정 모달 데이터 초기화 확인 문구에 튜토리얼 초기화 안내(한/영) 반영.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `21.12s`, 에러 0건).
+  - Playwright 모바일(`390×844`, 한국어)·데스크톱(`1280×800`, 영문) 실측 통과:
+    - Step 1 → Step 2 무조작 5초 자동 전환, 마지막 필드 단계 5초 자동 완료, 타워 튜토리얼 5초 자동 전환, 설정 → 데이터 초기화 시 3개 튜토리얼 로컬스토리지 키 삭제 및 즉시 `field_intro` 재실행, `pageerror` 0건, 가로 스크롤 0건 및 스크린샷 육안 확인 완료.
+  - 수정한 5개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
