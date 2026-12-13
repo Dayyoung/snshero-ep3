@@ -87,11 +87,24 @@ function splitSynopsisChunks(text: string): string[] {
     .split(/(?<=[.!?…])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  if (raw.length <= 1 && clean.length > 90) {
+  if (raw.length <= 1 && clean.length > 135) {
     const mid = Math.floor(clean.length / 2);
-    const spaceIdx = clean.indexOf(' ', mid);
-    if (spaceIdx > 20) {
-      return [clean.slice(0, spaceIdx).trim(), clean.slice(spaceIdx + 1).trim()];
+    const clauseRe = /[,;—–]\s+/g;
+    let bestBreak = -1;
+    let bestDist = Infinity;
+    let m: RegExpExecArray | null;
+    while ((m = clauseRe.exec(clean)) !== null) {
+      const idx = m.index + m[0].length;
+      if (idx > 24 && idx < clean.length - 24) {
+        const dist = Math.abs(idx - mid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestBreak = idx;
+        }
+      }
+    }
+    if (bestBreak > 0) {
+      return [clean.slice(0, bestBreak).trim(), clean.slice(bestBreak).trim()];
     }
   }
   return raw.slice(0, 4);

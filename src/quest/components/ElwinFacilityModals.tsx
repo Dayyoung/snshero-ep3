@@ -653,24 +653,26 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                       {hud.highestInfiniteFloor}F
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label htmlFor="infinite-tower-floor-input" className="text-xs font-bold text-[#241c17]">
-                      {isKo ? '도전 층 선택:' : 'Select Floor:'}
-                    </label>
-                    <input
-                      id="infinite-tower-floor-input"
-                      type="number"
-                      min={1}
-                      max={Math.max(1, hud.highestInfiniteFloor + 1)}
-                      value={selectedTowerFloor}
-                      onChange={(e) => setSelectedTowerFloor(Math.max(1, Number(e.target.value) || 1))}
-                      className={`min-h-11 w-24 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base font-bold text-[#241c17] sm:text-sm ${overlayFocus}`}
-                    />
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2">
+                    <div className="flex items-center justify-between gap-2 sm:justify-start">
+                      <label htmlFor="infinite-tower-floor-input" className="text-xs font-bold text-[#241c17]">
+                        {isKo ? '도전 층 선택:' : 'Select Floor:'}
+                      </label>
+                      <input
+                        id="infinite-tower-floor-input"
+                        type="number"
+                        min={1}
+                        max={Math.max(1, hud.highestInfiniteFloor + 1)}
+                        value={selectedTowerFloor}
+                        onChange={(e) => setSelectedTowerFloor(Math.max(1, Number(e.target.value) || 1))}
+                        className={`min-h-11 w-24 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base font-bold text-[#241c17] sm:text-sm ${overlayFocus}`}
+                      />
+                    </div>
                     <button
                       type="button"
                       data-testid="infinite-tower-enter-btn"
                       onClick={() => onLaunchInfiniteTower(selectedTowerFloor)}
-                      className={`${overlayPrimary} flex-1 px-4`}
+                      className={`${overlayPrimary} w-full px-4 sm:w-auto sm:flex-1`}
                     >
                       {isKo
                         ? `무한의 탑 ${selectedTowerFloor}층 도전`

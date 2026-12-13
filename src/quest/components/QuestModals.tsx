@@ -268,10 +268,10 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
         <div className="bq-parchment-sheet relative rounded-sm p-3 sm:p-4">
           <div className="flex min-h-[44px] items-center justify-between gap-2 pl-[98px] sm:pl-[132px]">
             <div className="flex min-w-0 items-center gap-2">
-              <div className="bq-stone-hud flex items-center gap-1.5 px-2.5 py-1">
+              <div className="bq-stone-hud flex min-w-0 items-center gap-1.5 px-2.5 py-1">
                 <span
                   data-testid="quest-npc-speaker"
-                  className="bq-text-gold max-w-[140px] truncate text-xs font-extrabold sm:max-w-none sm:text-sm"
+                  className="bq-text-gold text-xs font-extrabold leading-tight break-words sm:text-sm"
                 >
                   {speaker}
                 </span>

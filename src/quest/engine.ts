@@ -10564,8 +10564,9 @@ export class BrowserQuestEngine {
               } else {
                 ctx.scale(scaleBoost, scaleBoost);
               }
-              if (raid.hitFlashUntil > now) {
-                ctx.filter = 'brightness(1.45) contrast(1.1)';
+              const isRaidHitFlashing = raid.hitFlashUntil > now;
+              if (isRaidHitFlashing) {
+                ctx.globalAlpha = 0.74;
               }
               const row =
                 raid.animState === 'attack'
@@ -10593,19 +10594,36 @@ export class BrowserQuestEngine {
                 drawW,
                 drawW,
               );
+              if (isRaidHitFlashing) {
+                ctx.globalAlpha = 0.42;
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = Math.max(2, this.zoom * 2.2);
+                ctx.beginPath();
+                ctx.arc(0, -drawW * 0.44, drawW * 0.42, 0, Math.PI * 2);
+                ctx.stroke();
+              }
             } else if (bossImg && bossImg.naturalWidth > 0) {
               if (raid.orientation === 'right') {
                 ctx.scale(-scaleBoost, scaleBoost);
               } else {
                 ctx.scale(scaleBoost, scaleBoost);
               }
-              if (raid.hitFlashUntil > now) {
-                ctx.filter = 'brightness(1.45) contrast(1.1)';
+              const isRaidHitFlashing = raid.hitFlashUntil > now;
+              if (isRaidHitFlashing) {
+                ctx.globalAlpha = 0.74;
               }
               const aspect = bossImg.naturalWidth / Math.max(1, bossImg.naturalHeight);
               const w = drawW;
               const h = w / Math.max(0.5, aspect);
               ctx.drawImage(bossImg, -w / 2, -h * 0.88, w, h);
+              if (isRaidHitFlashing) {
+                ctx.globalAlpha = 0.42;
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = Math.max(2, this.zoom * 2.2);
+                ctx.beginPath();
+                ctx.arc(0, -h * 0.44, w * 0.42, 0, Math.PI * 2);
+                ctx.stroke();
+              }
             } else {
               // Fallback colossal silhouette if image not loaded yet
               ctx.fillStyle = '#dc2626';

@@ -69,7 +69,7 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = ({
         </span>
         <span
           data-testid="quest-hud-companions"
-          className="inline-flex min-w-0 max-w-[110px] flex-1 items-center gap-1 text-[#4e654f] sm:max-w-[160px]"
+          className="inline-flex min-w-0 flex-1 items-center gap-1 text-[#4e654f]"
         >
           <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span className="truncate">{partyText}</span>

@@ -2266,7 +2266,7 @@ export const QuestApp: React.FC = () => {
               <div className="flex min-w-0 items-center gap-2.5">
                 <Disc3 className="h-5 w-5 shrink-0 text-[#704c24]" aria-hidden="true" />
                 <div className="min-w-0">
-                  <h2 id="quest-concert-picker-heading" className="truncate text-base font-extrabold text-[#241c17]">
+                  <h2 id="quest-concert-picker-heading" className="text-sm font-extrabold leading-snug break-words text-[#241c17] sm:text-base">
                     {lang === 'ko' ? '엘윈 음악연주장 · 음유시인 릭 선곡' : 'Elwin Concert Hall · Bard Rick'}
                   </h2>
                   <p className="text-[11px] text-[#574b42]">
@@ -2289,15 +2289,15 @@ export const QuestApp: React.FC = () => {
                   }}
                   className={`${overlaySection} flex min-h-[58px] cursor-pointer flex-col justify-between rounded-sm p-2.5 text-left transition-colors hover:bg-[#efe5d8]`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-bold text-[#241c17]">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 flex-1 text-xs font-bold leading-snug break-words text-[#241c17]">
                       {String(idx + 1).padStart(2, '0')}. {lang === 'ko' ? tr.titleKo : tr.titleEn}
                     </span>
                     <span className="shrink-0 text-[10px] font-bold text-[#704c24] tabular-nums">
                       {`${Math.floor(tr.durationSec / 60)}:${String(tr.durationSec % 60).padStart(2, '0')}`}
                     </span>
                   </div>
-                  <div className="mt-1 truncate text-[10px] text-[#574b42]">
+                  <div className="mt-1 line-clamp-2 text-[10px] leading-snug text-[#574b42]">
                     {lang === 'ko' ? tr.cueKo : tr.cueEn}
                   </div>
                 </button>
@@ -2334,7 +2334,7 @@ export const QuestApp: React.FC = () => {
                   className="h-12 w-12 shrink-0 rounded-sm border border-[#95877a] object-cover object-top"
                 />
                 <div className="min-w-0">
-                  <h2 id="library-picker-heading" className="truncate text-base font-extrabold text-[#241c17]">
+                  <h2 id="library-picker-heading" className="text-sm font-extrabold leading-snug break-words text-[#241c17] sm:text-base">
                     {lang === 'ko'
                       ? `${libraryNpcModal.nameKo} · ${libraryNpcModal.roleKo}`
                       : `${libraryNpcModal.nameEn} · ${libraryNpcModal.roleEn}`}
@@ -2394,7 +2394,7 @@ export const QuestApp: React.FC = () => {
               <div className="flex min-w-0 items-center gap-2">
                 <Gamepad2 className="h-5 w-5 shrink-0 text-[#704c24]" aria-hidden="true" />
                 <div className="min-w-0">
-                  <h2 id="elwin-arcade-launcher-heading" className="truncate text-base font-extrabold text-[#241c17]">
+                  <h2 id="elwin-arcade-launcher-heading" className="text-sm font-extrabold leading-snug break-words text-[#241c17] sm:text-base">
                     {lang === 'ko' ? '엘윈 오락실 · 아케이드 4종' : 'Elwin Arcade · 4 Mini-Games'}
                   </h2>
                   <p className="text-[11px] text-[#574b42]">

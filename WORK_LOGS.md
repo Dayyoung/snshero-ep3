@@ -5317,3 +5317,31 @@
     - 모바일 영문 시설 모달 4종(`fac_armory`, `fac_altar`, `fac_infinite_tower`, `fac_ranking_tower`) `CLIPPED` **`0건`** 해소 및 스크린샷 육안 확인.
     - 전 조합 `console.error` `0건`, `pageerror` `0건`, 네트워크 4xx/5xx `0건`, `overflowX` `false`, 44px 미만 터치 타깃 `0건`, 영문 모드 미번역 한글 `0건`(설정 내 언어 전환 버튼 `'한국어 (KO)'` 고유 명칭 제외).
 - **로컬 커밋**: 이번 작업에서 직접 수정한 6개 파일(`src/quest/engine.ts`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 완료 (`git push` 미실행).
+
+
+## 2026-12-13 10:08 (KST) — `/game.html` 월드 레이드 보스 피격 필터 제거 및 모바일 한/영 텍스트 잘림·레이아웃 개선
+- **점검 범위 및 사전 실측 (`/game.html`, 데스크톱 `1280×800` · 모바일 `390×844` × 한국어 `?lang=ko` · 영문 `?lang=en`)**:
+  - Playwright 4개 조합 × 필드(튜토리얼·대사·EP 5 나레이션·월드 레이드), 메뉴·가방·보급소·전체 지도·유물·설정·접속자, 엘윈 기지마을·시설 모달 8종(`bank`, `armory`, `altar`, `shop`, `infinite_tower`, `ranking_tower`, `mailbox`, `arcade`, `concert_hall`), 타워 아레나 전투 실측.
+  - **사전 발견 항목**:
+    - **[성능] 월드 레이드 보스 피격 플래시(`src/quest/engine.ts`)**: `raid.hitFlashUntil > now` 분기 2곳에 소프트웨어 `ctx.filter = 'brightness(1.45) contrast(1.1)'` 호출이 잔존.
+    - **[디자인/UX] 모바일(`390×844`) 텍스트 잘림 및 문장 절단**:
+      - `QuestTopLeftHudCard`(`quest-hud-companions`): `max-w-[110px]` 캡으로 인해 `Celia·Ignis·Grimli`(`scrollW 111 > clientW 94`), `셀리아·이그니스·그림리`(`scrollW 99 > clientW 94`)가 여백이 있음에도 강제 말줄임(`...`) 처리됨.
+      - `QuestModals`(`quest-npc-speaker`): `max-w-[140px] truncate`로 인해 `Vanguard Commander Artus`(`scrollW 178 > clientW 140`) 등이 모바일 대화창에서 잘림.
+      - `QuestApp`(`concert_hall`·`library`·`arcade`): 모달 헤더(`Elwin Concert Hall · Bard Rick` `scrollW 297 > clientW 262`) 및 OST 5개 트랙 제목(`01`·`02`·`05`·`09`·`10`) `truncate` 잘림.
+      - `ElwinFacilityModals`(`infinite_tower`): 모바일에서 `Select Floor` 입력칸과 같은 줄에 놓인 `Enter Tower Floor 1` 버튼이 좁은 폭에서 3줄로 찌그러짐.
+      - `storyNarrative.ts`(`splitSynopsisChunks`): 90자 초과 단문을 쉼표/구절 구분 없이 중간 공백에서 무조건 분할해 EP 5 영문 나레이션이 `"..., read"` 상태로 끊김.
+- **주요 개선 내역**:
+  1. **월드 레이드 보스 소프트웨어 `ctx.filter` 제거 (`src/quest/engine.ts`)**:
+     - `raid.hitFlashUntil > now` 시 `ctx.filter` 대신 경량 `ctx.globalAlpha = 0.74` + `#fef08a` 방사형 타격 임팩트 링 오버레이로 교체해 레이드 교전 프레임 안정성 확보.
+  2. **모바일 한/영 텍스트 잘림 해소 및 반응형 버튼 정비 (`QuestTopLeftHudCard.tsx`, `QuestModals.tsx`, `QuestApp.tsx`, `ElwinFacilityModals.tsx`, `storyNarrative.ts`)**:
+     - `QuestTopLeftHudCard`: `quest-hud-companions`의 인위적 `max-w-[110px]`/`sm:max-w-[160px]` 제한을 제거해 3인 동료명 전체 표시.
+     - `QuestModals`: `quest-npc-speaker`의 `max-w-[140px] truncate` 제거 및 `leading-tight break-words` 줄바꿈 적용.
+     - `QuestApp`: 음악연주장(`quest-concert-picker-heading`·트랙 제목/설명), 도서관(`library-picker-heading`), 오락실(`elwin-arcade-launcher-heading`) 제목 `truncate` 제거 및 줄바꿈·2줄 클램프 적용.
+     - `ElwinFacilityModals`: 무한의 탑 층 선택 행을 `flex-col sm:flex-row`로 분리해 모바일 `Enter Tower Floor N` 버튼이 전체 너비 단일 행으로 깔끔히 배치되도록 개선.
+     - `storyNarrative.ts`: `splitSynopsisChunks`가 `135자` 초과 시에만 절 구분자(`, `; ` — `) 기준으로 분할하도록 개선해 중간 절단 제거.
+- **재검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `18.43s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재검증:
+    - **FPS**: `field` `120~121 FPS (avgMs 8.3ms, drops32: 0)`, `world_raid` `120~121 FPS (avgMs 8.3ms, drops32: 0)`, `arena` `120 FPS (avgMs 8.3~8.4ms, drops32: 0)`.
+    - **UI/UX**: 전 조합·전 화면 `CLIPPED 0건`, `overflowX: false`, 44px 미만 터치 타깃 `0건`, 가로 화면 이탈 `0건`, 영문 모드 미번역 한글 `0건`, 앱 콘솔 에러·페이지 에러·네트워크 4xx/5xx `0건`, 스크린샷 육안 확인 완료.
+  - 이번 작업에서 직접 수정한 7개 파일(`src/quest/engine.ts`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/storyNarrative.ts`, `WORK_LOGS.md`)만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
