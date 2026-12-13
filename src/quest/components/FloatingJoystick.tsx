@@ -1,17 +1,21 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface FloatingJoystickProps {
   disabled: boolean;
+  mapPanMode?: boolean;
   getZoom: () => number;
   onJoystickMove: (dx: number, dy: number) => void;
+  onMapPan?: (deltaClientX: number, deltaClientY: number) => void;
   onTap: (clientX: number, clientY: number) => void;
   onZoomChange: (nextZoom: number) => void;
 }
 
 export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
   disabled,
+  mapPanMode = false,
   getZoom,
   onJoystickMove,
+  onMapPan,
   onTap,
   onZoomChange,
 }) => {
@@ -20,6 +24,8 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
     pointerId: number;
     ox: number;
     oy: number;
+    lastX: number;
+    lastY: number;
     dragging: boolean;
   } | null>(null);
   const pinchStartDistRef = useRef<number | null>(null);
@@ -39,6 +45,14 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
     onJoystickMove(0, 0);
   };
 
+  useEffect(() => {
+    if (mapPanMode) {
+      setKnob({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
+      onJoystickMove(0, 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapPanMode]);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled) return;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -48,6 +62,8 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
         pointerId: e.pointerId,
         ox: e.clientX,
         oy: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
         dragging: false,
       };
       pinchStartDistRef.current = null;
@@ -82,6 +98,18 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
     const rawDx = e.clientX - p.ox;
     const rawDy = e.clientY - p.oy;
     const dist = Math.hypot(rawDx, rawDy);
+
+    if (mapPanMode) {
+      if (!p.dragging && dist < 8) return;
+      const stepDx = e.clientX - p.lastX;
+      const stepDy = e.clientY - p.lastY;
+      p.lastX = e.clientX;
+      p.lastY = e.clientY;
+      p.dragging = true;
+      onMapPan?.(stepDx, stepDy);
+      return;
+    }
+
     if (!p.dragging && dist < 10) return;
 
     p.dragging = true;
@@ -127,16 +155,19 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
     <>
       <div
         data-testid="quest-playfield-pad"
+        data-map-pan-mode={mapPanMode ? 'true' : 'false'}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUpOrCancel}
         onPointerCancel={handlePointerUpOrCancel}
         onLostPointerCapture={handlePointerUpOrCancel}
         onWheel={handleWheel}
-        className="fixed inset-x-0 top-16 bottom-0 z-10 touch-none"
+        className={`fixed inset-x-0 bottom-0 z-10 touch-none ${
+          mapPanMode ? 'top-0 cursor-grab active:cursor-grabbing' : 'top-16'
+        }`}
       />
 
-      {knob.active && (
+      {!mapPanMode && knob.active && (
         <div
           data-testid="floating-joystick"
           className="pointer-events-none fixed z-20 -ml-12 -mt-12 h-24 w-24 rounded-full border-2 border-amber-400/70 bg-slate-950/45 shadow-[0_0_16px_rgba(0,0,0,0.65)]"

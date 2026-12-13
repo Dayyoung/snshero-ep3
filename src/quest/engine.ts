@@ -2429,10 +2429,28 @@ export class BrowserQuestEngine {
         : this.zoom >= 0.8
           ? this.zoom
           : 2.0;
+    this.joystickVec = { x: 0, y: 0 };
     this.worldMapOverview = true;
-    this.zoom = this.getFitWorldZoom();
+    this.zoom = Math.max(0.07, Math.min(4.5, Number((this.getFitWorldZoom() * 1.5).toFixed(3))));
     this.centerCameraImmediate();
     this.emitHud();
+  }
+
+  public panWorldMap(deltaPxX: number, deltaPxY: number): void {
+    if (!this.worldMapOverview) return;
+    const tilePx = Math.max(0.001, TILE_SIZE * this.zoom);
+    const visibleTilesW = this.viewportW / tilePx;
+    const visibleTilesH = this.viewportH / tilePx;
+    if (visibleTilesW >= this.width) {
+      this.cameraX = -(visibleTilesW - this.width) / 2;
+    } else {
+      this.cameraX = Math.max(0, Math.min(this.width - visibleTilesW, this.cameraX - deltaPxX / tilePx));
+    }
+    if (visibleTilesH >= this.height) {
+      this.cameraY = -(visibleTilesH - this.height) / 2;
+    } else {
+      this.cameraY = Math.max(0, Math.min(this.height - visibleTilesH, this.cameraY - deltaPxY / tilePx));
+    }
   }
 
   public exitWorldMapOverview(restoreZoom?: number): void {
@@ -7039,29 +7057,43 @@ export class BrowserQuestEngine {
       this.broadcastSelfState(false);
     }
 
-    const focusX =
-      this.worldMode === 'elwin_hub' && this.tutorialFocusTile
-        ? this.tutorialFocusTile.x
-        : this.player.x / TILE_SIZE + 0.5;
-    const focusY =
-      this.worldMode === 'elwin_hub' && this.tutorialFocusTile
-        ? this.tutorialFocusTile.y
-        : this.player.y / TILE_SIZE + 0.5;
-    const visibleTilesW = this.viewportW / (TILE_SIZE * this.zoom);
-    const visibleTilesH = this.viewportH / (TILE_SIZE * this.zoom);
-    const targetCamX = focusX - visibleTilesW / 2;
-    const targetCamY = focusY - visibleTilesH / 2;
-    const clampedX =
-      visibleTilesW >= this.width
-        ? -(visibleTilesW - this.width) / 2
-        : Math.max(0, Math.min(this.width - visibleTilesW, targetCamX));
-    const clampedY =
-      visibleTilesH >= this.height
-        ? -(visibleTilesH - this.height) / 2
-        : Math.max(0, Math.min(this.height - visibleTilesH, targetCamY));
-    const lerp = 1 - Math.exp(-10 * dt);
-    this.cameraX += (clampedX - this.cameraX) * lerp;
-    this.cameraY += (clampedY - this.cameraY) * lerp;
+    if (this.worldMapOverview) {
+      // Keep user-panned World Map camera clamped to bounds without snapping back to player
+      const visibleTilesW = this.viewportW / (TILE_SIZE * this.zoom);
+      const visibleTilesH = this.viewportH / (TILE_SIZE * this.zoom);
+      this.cameraX =
+        visibleTilesW >= this.width
+          ? -(visibleTilesW - this.width) / 2
+          : Math.max(0, Math.min(this.width - visibleTilesW, this.cameraX));
+      this.cameraY =
+        visibleTilesH >= this.height
+          ? -(visibleTilesH - this.height) / 2
+          : Math.max(0, Math.min(this.height - visibleTilesH, this.cameraY));
+    } else {
+      const focusX =
+        this.worldMode === 'elwin_hub' && this.tutorialFocusTile
+          ? this.tutorialFocusTile.x
+          : this.player.x / TILE_SIZE + 0.5;
+      const focusY =
+        this.worldMode === 'elwin_hub' && this.tutorialFocusTile
+          ? this.tutorialFocusTile.y
+          : this.player.y / TILE_SIZE + 0.5;
+      const visibleTilesW = this.viewportW / (TILE_SIZE * this.zoom);
+      const visibleTilesH = this.viewportH / (TILE_SIZE * this.zoom);
+      const targetCamX = focusX - visibleTilesW / 2;
+      const targetCamY = focusY - visibleTilesH / 2;
+      const clampedX =
+        visibleTilesW >= this.width
+          ? -(visibleTilesW - this.width) / 2
+          : Math.max(0, Math.min(this.width - visibleTilesW, targetCamX));
+      const clampedY =
+        visibleTilesH >= this.height
+          ? -(visibleTilesH - this.height) / 2
+          : Math.max(0, Math.min(this.height - visibleTilesH, targetCamY));
+      const lerp = 1 - Math.exp(-10 * dt);
+      this.cameraX += (clampedX - this.cameraX) * lerp;
+      this.cameraY += (clampedY - this.cameraY) * lerp;
+    }
 
     if (now - this.lastSaveAt > 5000) {
       this.persistSave(false);

@@ -5625,3 +5625,18 @@
     - **Long Task 감소**: 총 Long Task **`9건 → 5~6건`**(전체지도 재오픈 `~115ms` Long Task 제거), 필드/기지마을/타워 아레나 `118.7~120.4 FPS` (`drops50: 0`).
     - **디자인/UX**: 모바일 기지마을 레이드 배너-채팅 토글 겹침 `1 → 0`, 모바일 전체지도 13개 건물 간판 겹침 해소, `console.error` 0건, `pageerror` 0건, 4xx/5xx 실패 0건, 가로 스크롤(`overflowX`) 0건, 44px 미만 터치 타깃 0건, 영문 모드 의도치 않은 한글 0건.
   - 이번 작업에서 직접 수정한 6개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/QuestAdSenseShell.tsx`, `src/quest/engine.ts`, `src/quest/quest.css`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 18:43 (KST) — 전체지도 조이스틱 비활성화 · 1.5배 확대 · 드래그 팬 이동 및 클릭 즉시 이동
+- **요청 사항**:
+  - 전체지도(`worldMapOverview`)에서는 가상 조이스틱을 비활성화하고, 1.5배 확대한 상태로 드래그하여 지도를 이동하며, 클릭(탭) 시 지도를 닫고 해당 위치/건물로 이동하도록 개선.
+- **수정 내역**:
+  1. **전체지도 1.5배 확대 및 드래그 팬 카메라 (`src/quest/engine.ts`)**:
+     - `enterWorldMapOverview()`에서 초기 줌을 `getFitWorldZoom() * 1.5`로 설정하고 조이스틱 입력 벡터(`joystickVec`) 초기화.
+     - `panWorldMap(deltaPxX, deltaPxY)` 추가 및 `update()` 루프에서 `worldMapOverview` 활성 시 플레이어 추적 보간을 중단해 드래그한 지도 카메라 위치가 월드 경계 내에서 안정적으로 유지되도록 처리.
+  2. **조이스틱 비활성화 및 드래그/탭 분기 (`src/quest/components/FloatingJoystick.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `FloatingJoystick`에 `mapPanMode` 및 `onMapPan` 추가: 전체지도 중에는 가상 조이스틱(`floating-joystick`) 렌더링·입력을 완전 비활성화하고, 8px 이상 드래그 시 지도 팬(`onMapPan`), 8px 미만 클릭/탭 시 `onTap`으로 지도 닫기 및 즉시 이동 실행(`cursor-grab` / `cursor-grabbing` 적용).
+     - 전체지도 상단 안내 문구를 한/영으로 `드래그로 이동 · 클릭 시 바로 이동` / `Drag to pan · Tap to travel`로 갱신.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `20.14s`, 에러 0건).
+  - Playwright 데스크톱(`1280×800` 한국어)·모바일(`390×844` 한국어/영문) 실측 통과: 1.50× 줌 확인, 드래그 시 조이스틱 0건·지도 열림 유지·카메라 28.5~43.8타일 정상 팬 이동, 클릭 시 지도 닫기 및 목표 지역 이동, `pageerror` 0건 및 스크린샷 육안 확인 완료.
+  - 수정한 4개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).

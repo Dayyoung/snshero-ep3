@@ -1128,12 +1128,14 @@ export const QuestApp: React.FC = () => {
         }
       />
 
-      {/* One-Handed Floating Joystick + Tap + Pinch Zoom */}
+      {/* One-Handed Floating Joystick (disabled during World Map; switches to drag-to-pan + tap-to-travel) */}
       {hud && hud.started && !activeArenaReq && (
         <FloatingJoystick
           disabled={playfieldDisabled}
+          mapPanMode={Boolean(hud.worldMapOverview)}
           getZoom={() => engineRef.current?.getZoom() ?? 2.0}
           onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
+          onMapPan={(dx, dy) => engineRef.current?.panWorldMap(dx, dy)}
           onTap={(cx, cy) => engineRef.current?.handleCanvasTap(cx, cy)}
           onZoomChange={handleZoomChange}
         />
@@ -1916,8 +1918,8 @@ export const QuestApp: React.FC = () => {
                 <div className={`${overlaySurface} pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 font-mono text-xs`}>
                   <span className="font-bold text-[#241c17]">
                     {lang === 'ko'
-                      ? '🗺️ 전체 지도 — 지역이나 마을 건물을 클릭하세요'
-                      : '🗺️ World Map — Tap any region or village building'}
+                      ? '🗺️ 전체 지도 — 드래그로 이동 · 클릭 시 바로 이동'
+                      : '🗺️ World Map — Drag to pan · Tap to travel'}
                   </span>
                   <button
                     type="button"
