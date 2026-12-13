@@ -43,17 +43,26 @@ const DECOR_BASE = '/promo-assets/decor';
 const shot = (key: string, lang: PromoLang) => `${SHOT_BASE}/${key}_${lang}.webp?v=${PROMO_ASSET_VER}`;
 const decor = (key: string) => `${DECOR_BASE}/${key}.webp?v=${PROMO_ASSET_VER}`;
 
+function isKoreanBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const primary =
+    Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages[0]
+      : navigator.language || '';
+  return primary.toLowerCase().startsWith('ko');
+}
+
 function resolveInitialLang(): PromoLang {
   if (typeof window === 'undefined') return 'en';
   try {
     const q = new URLSearchParams(window.location.search).get('lang');
     if (q) return q.toLowerCase().startsWith('ko') ? 'ko' : 'en';
     const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
-    if (stored === 'ko') return 'ko';
+    if (stored) return stored.toLowerCase().startsWith('ko') ? 'ko' : 'en';
   } catch {
     // ignore storage / URL errors
   }
-  return 'en';
+  return isKoreanBrowser() ? 'ko' : 'en';
 }
 
 function formatDuration(sec: number): string {
@@ -461,7 +470,7 @@ export const PromoApp: React.FC = () => {
     );
   }, [lang, isKo, L]);
 
-  // Persist default (English) so every sub-page opened from here follows the landing language.
+  // Persist resolved language so every sub-page opened from here follows the landing language.
   useEffect(() => {
     try {
       const url = new URL(window.location.href);

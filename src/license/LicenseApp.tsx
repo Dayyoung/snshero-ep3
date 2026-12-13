@@ -17,17 +17,26 @@ const CONTACT_EMAIL = 'dryudryu@gmail.com';
 const EFFECTIVE_DATE = '2026-11-23';
 const LANG_STORAGE_KEY = 'hero_language';
 
+function isKoreanBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const primary =
+    Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages[0]
+      : navigator.language || '';
+  return primary.toLowerCase().startsWith('ko');
+}
+
 function resolveInitialLang(): SiteLang {
   if (typeof window === 'undefined') return 'en';
   try {
     const q = new URLSearchParams(window.location.search).get('lang');
     if (q) return q.toLowerCase().startsWith('ko') ? 'ko' : 'en';
     const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
-    if (stored === 'ko') return 'ko';
+    if (stored) return stored.toLowerCase().startsWith('ko') ? 'ko' : 'en';
   } catch {
     // ignore storage / URL errors
   }
-  return 'en';
+  return isKoreanBrowser() ? 'ko' : 'en';
 }
 
 export const LicenseApp: React.FC = () => {

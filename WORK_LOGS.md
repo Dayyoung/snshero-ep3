@@ -5345,3 +5345,10 @@
     - **FPS**: `field` `120~121 FPS (avgMs 8.3ms, drops32: 0)`, `world_raid` `120~121 FPS (avgMs 8.3ms, drops32: 0)`, `arena` `120 FPS (avgMs 8.3~8.4ms, drops32: 0)`.
     - **UI/UX**: 전 조합·전 화면 `CLIPPED 0건`, `overflowX: false`, 44px 미만 터치 타깃 `0건`, 가로 화면 이탈 `0건`, 영문 모드 미번역 한글 `0건`, 앱 콘솔 에러·페이지 에러·네트워크 4xx/5xx `0건`, 스크린샷 육안 확인 완료.
   - 이번 작업에서 직접 수정한 7개 파일(`src/quest/engine.ts`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/storyNarrative.ts`, `WORK_LOGS.md`)만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 10:09 (KST) — 한국어 브라우저 접속 시 기본 한국어 표시 수정 (`PromoApp.tsx`, `LicenseApp.tsx`)
+- **원인**: `src/promo/PromoApp.tsx` 및 `src/license/LicenseApp.tsx`의 `resolveInitialLang()`이 `?lang=` 및 `localStorage['hero_language'] === 'ko'`만 확인한 뒤 무조건 `'en'`으로 폴백하고 `PromoApp`이 해당 `'en'` 값을 `localStorage`와 `?lang=en`에 즉시 저장해, 한국어 브라우저(`ko`/`ko-KR`) 첫 방문자도 영어로 표시되는 문제가 있었음.
+- **수정 내역**:
+  - `src/promo/PromoApp.tsx`, `src/license/LicenseApp.tsx`에 `isKoreanBrowser()`(`navigator.languages[0]` 또는 `navigator.language`가 `ko`로 시작하는지 판별) 추가.
+  - `resolveInitialLang()` 우선순위를 `?lang=` 쿼리 → `localStorage['hero_language']` 저장값(사용자의 명시적 EN/KO 선택 유지) → 브라우저 언어(`ko*`면 `'ko'`, 그 외 전 세계 언어는 `'en'`) 순으로 수정.
+- **검증**: `npm run build` 성공 및 Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 검증 전 항목 통과 (`ko-KR /` → `ko`, `en-US /` → `en`, `ja-JP /` → `en`, `ko-KR /?lang=en` → `en`, `/license` `ko-KR`/`en-US` 분기, `ko-KR`에서 EN 버튼 전환 후 재방문 시 `en` 유지, 가로 스크롤·콘솔 오류·잘못된 언어 스크린샷 0건).
