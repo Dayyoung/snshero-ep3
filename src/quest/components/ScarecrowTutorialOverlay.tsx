@@ -157,12 +157,12 @@ const FIELD_TUTORIAL_STEPS: TutorialStepDef[] = [
   {
     id: 'field_bottom',
     selector: '[data-testid="quest-bottom-hud"]',
-    titleKo: 'HP/MP 오브 · 스킬 · 물약 · 대시',
-    titleEn: 'HP/MP Orbs · Skills · Potions · Dash',
+    titleKo: '1줄 스킬창(4스킬+대시) · HP/MP 오브 물약',
+    titleEn: 'Single-Row Skill Bar (4 Skills + Dash) · Orb Potions',
     bodyKo:
-      '하단 바에서 체력/마나 상태를 보고 스킬(1~4), 물약(Q/E), 회피 대시(Space/Shift)를 즉시 발동할 수 있어. 마우스 클릭·드래그나 가상 조이스틱으로도 직접 조종할 수 있지.',
+      '하단 중앙 1줄 바에 4개 스킬(1~4)과 회피 대시(Space/Shift) 5개가 나란히 배치돼 있어. 양쪽 HP·MP 오브 위에 보유 물약 개수가 표시되며, HP 오브(Q)나 MP 오브(E)를 직접 누르면 즉시 물약을 마실 수 있어!',
     bodyEn:
-      'Monitor HP & MP orbs and cast active skills (1–4), potions (Q/E), and evasive Dash (Space/Shift) from the bottom bar, or move directly with touch joystick/clicks.',
+      'The center bar puts 4 active skills (1–4) and Dash (Space/Shift) in one clean row. Potion counts appear above the HP & MP orbs—tap the HP Orb (Q) or MP Orb (E) directly to drink a potion!',
   },
   {
     id: 'field_auto',
@@ -240,12 +240,12 @@ const TOWER_TUTORIAL_STEPS: TutorialStepDef[] = [
   {
     id: 'tower_bottom',
     selector: '[data-testid="quest-bottom-hud"]',
-    titleKo: '전투 스킬 · 물약 · 대시',
-    titleEn: 'Combat Skills · Potions · Dash',
+    titleKo: '1줄 스킬·대시 바 & HP/MP 오브 물약',
+    titleEn: '1-Row Skills & Dash · Clickable Orb Potions',
     bodyKo:
-      '위급할 때 물약(Q/E)으로 회복하고 대시(Space/Shift)로 보스 공격을 피해봐!',
+      '중앙 1줄 바에서 4스킬(1~4)과 대시(Space/Shift)로 보스 공격을 피하고, 위급할 땐 양쪽 HP 오브(Q)·MP 오브(E)를 직접 클릭해 물약을 마셔 회복해 봐!',
     bodyEn:
-      'Use HP/MP potions (Q/E) and Dash (Space/Shift) to dodge heavy boss attacks!',
+      'Cast 4 skills (1–4) and Dash (Space/Shift) from the single center row, and tap the HP Orb (Q) or MP Orb (E) directly whenever you need an instant potion!',
   },
   {
     id: 'tower_slot',
