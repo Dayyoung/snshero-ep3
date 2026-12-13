@@ -154,6 +154,7 @@ import type {
   WeaponKind,
   WeatherKind,
   WorldGateDef,
+  WorldHubFacilityMapDef,
   WorldMode,
   WorldRegionDef,
   WorldVehicleSpot,
@@ -390,6 +391,13 @@ export class BrowserQuestEngine {
   private zoom = 2.0;
   private worldMapOverview = false;
   private preOverviewZoom = 2.0;
+  private worldMapFacilityHitRects: Array<{
+    fac: WorldHubFacilityMapDef;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }> = [];
   private cameraX = 0;
   private cameraY = 0;
   private tutorialFocusTile: { x: number; y: number } | null = null;
@@ -2427,6 +2435,7 @@ export class BrowserQuestEngine {
   public exitWorldMapOverview(restoreZoom?: number): void {
     if (!this.worldMapOverview) return;
     this.worldMapOverview = false;
+    this.worldMapFacilityHitRects = [];
     this.clearWorldMapCache();
     const targetZoom = typeof restoreZoom === 'number' ? restoreZoom : this.preOverviewZoom;
     this.zoom = Math.max(0.07, Math.min(4.5, Number(targetZoom.toFixed(3))));
@@ -2436,6 +2445,56 @@ export class BrowserQuestEngine {
 
   public isWorldMapOverview(): boolean {
     return this.worldMapOverview;
+  }
+
+  public getWorldMapFacilityHitRects(): Array<{
+    id: ElwinFacilityId;
+    labelKo: string;
+    labelEn: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }> {
+    return this.worldMapFacilityHitRects.map(({ fac, x, y, w, h }) => ({
+      id: fac.id,
+      labelKo: fac.labelKo,
+      labelEn: fac.labelEn,
+      x,
+      y,
+      w,
+      h,
+    }));
+  }
+
+  public travelToHubFacility(facilityId: ElwinFacilityId): boolean {
+    const fac = (this.assets.world.hubFacilities || []).find((f) => f.id === facilityId);
+    if (!fac) return false;
+    this.audio.unlock();
+    if (this.worldMode !== 'field') {
+      this.worldMode = 'field';
+      this.width = this.worldWidth;
+      this.height = this.worldHeight;
+    }
+    this.raidAutoHuntLocked = false;
+    this.autoPlay = false;
+    if (this.activeVehicle === 'ship') {
+      this.activeVehicle = 'none';
+      this.player.vehicle = 'none';
+    }
+    this.worldMapOverview = false;
+    this.worldMapFacilityHitRects = [];
+    this.clearWorldMapCache();
+    const restoreZoom = this.preOverviewZoom >= 0.8 ? this.preOverviewZoom : 2.0;
+    this.zoom = Math.max(0.07, Math.min(4.5, Number(restoreZoom.toFixed(3))));
+    const doorPt = this.findNearestWalkableTile(fac.doorX, fac.doorY);
+    this.teleportTo(doorPt.x, doorPt.y);
+    this.audio.play('teleport');
+    const name = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
+    this.showToast(
+      this.lang === 'ko' ? `${name}(으)로 이동했습니다.` : `Moved to ${name}.`,
+    );
+    return true;
   }
 
   public confirmReincarnation(): void {
@@ -3410,10 +3469,33 @@ export class BrowserQuestEngine {
     const worldX = Math.floor((px + this.cameraX * tilePx) / tilePx);
     const worldY = Math.floor((py + this.cameraY * tilePx) / tilePx);
 
-    // In-game 100% Full World Map Overview: click any region/location to travel & restore default zoom
+    // In-game 100% Full World Map Overview: click any village building signboard/footprint OR region to travel & restore default zoom
     if (this.worldMapOverview) {
       const clampedX = Math.max(0, Math.min(this.width - 1, worldX));
       const clampedY = Math.max(0, Math.min(this.height - 1, worldY));
+
+      // Priority 1: Check Elwin Base Village building signboards & footprints on the World Map
+      const hitPad = 4;
+      const clickedSign = this.worldMapFacilityHitRects.find(
+        (r) =>
+          px >= r.x - hitPad &&
+          px <= r.x + r.w + hitPad &&
+          py >= r.y - hitPad &&
+          py <= r.y + r.h + hitPad,
+      );
+      const clickedFootprint = !clickedSign
+        ? (this.assets.world.hubFacilities || []).find(
+            (f) =>
+              (clampedX >= f.x - 1 && clampedX <= f.x + 7 && clampedY >= f.y - 1 && clampedY <= f.y + 10) ||
+              manhattan(clampedX, clampedY, f.doorX, f.doorY) <= 2,
+          )
+        : undefined;
+      const targetFac = clickedSign?.fac || clickedFootprint;
+      if (targetFac) {
+        this.travelToHubFacility(targetFac.id);
+        return;
+      }
+
       const regions = this.assets.world.regions || [];
       const clickedReg = regions.find(
         (r) => clampedX >= r.x && clampedX <= r.x + r.w && clampedY >= r.y && clampedY <= r.y + r.h,
@@ -9978,7 +10060,7 @@ export class BrowserQuestEngine {
       return meta;
     }
 
-    const PAD = this.viewportW < 640 ? 4 : 6;
+    const PAD = this.viewportW < 640 ? 2 : 3;
     const cMinX = Math.max(0, minX - PAD);
     const cMinY = Math.max(0, minY - PAD);
     const cMaxX = Math.min(this.width - 1, maxX + PAD);
@@ -11906,6 +11988,94 @@ export class BrowserQuestEngine {
       labelRects.push({ x: cbx, y: cby, w: cw, h: ch });
     }
 
+    // 1c. Elwin Base Village Building Name Signboards (Field-style parchment tags + clickable hitboxes)
+    this.worldMapFacilityHitRects = [];
+    const hubFacilities = [...(this.assets.world.hubFacilities || [])].sort(
+      (a, b) => a.y - b.y || a.x - b.x,
+    );
+    const isCompactMap = this.viewportW < 640;
+    const facFontSize = isCompactMap ? 8 : 10;
+    const facBoxH = isCompactMap ? 13 : 16;
+    ctx.font = `900 ${facFontSize}px ui-monospace, monospace`;
+    for (const fac of hubFacilities) {
+      const rawLabel = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
+      const label = isCompactMap
+        ? rawLabel.replace(/^실시간\s+/, '').replace(/^보상/, '')
+        : rawLabel;
+      const textW = ctx.measureText(label).width;
+      const sw = Math.max(textW + 11, isCompactMap ? 32 : 44);
+      const sh = facBoxH;
+      const anchorX = (fac.x + 3.4) * tilePx - camPxX;
+      const anchorY = (fac.doorY - 1.5) * tilePx - camPxY;
+      const isTopRow = fac.y < 172;
+
+      const baseX = Math.max(4, Math.min(this.viewportW - sw - 4, anchorX - sw / 2));
+      const facCandidates: Array<{ x: number; y: number; w: number; h: number }> = [];
+      const yOffsets = isTopRow
+        ? [
+            -(sh + 4),
+            -(sh + 4) - (sh + 2),
+            -(sh + 4) - (sh + 2) * 2,
+            -(sh + 4) - (sh + 2) * 3,
+            5,
+            5 + (sh + 2),
+          ]
+        : [
+            5,
+            5 + (sh + 2),
+            5 + (sh + 2) * 2,
+            5 + (sh + 2) * 3,
+            -(sh + 4),
+            -(sh + 4) - (sh + 2),
+          ];
+      for (const dy of yOffsets) {
+        const cy = Math.max(52, Math.min(this.viewportH - sh - 68, anchorY + dy));
+        facCandidates.push({ x: baseX, y: cy, w: sw, h: sh });
+      }
+      // Also try slight horizontal nudges if tightly packed on compact screens
+      for (const dx of [-sw * 0.65, sw * 0.65, -sw * 1.15, sw * 1.15]) {
+        const nx = Math.max(4, Math.min(this.viewportW - sw - 4, baseX + dx));
+        for (const dy of yOffsets.slice(0, 3)) {
+          const cy = Math.max(52, Math.min(this.viewportH - sh - 68, anchorY + dy));
+          facCandidates.push({ x: nx, y: cy, w: sw, h: sh });
+        }
+      }
+      const chosen =
+        facCandidates.find((c) => !labelRects.some((r) => rectsOverlap(c, r))) || facCandidates[0];
+
+      // Building location dot + subtle leader line to signboard
+      ctx.strokeStyle = 'rgba(36, 28, 23, 0.78)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(anchorX, anchorY);
+      ctx.lineTo(chosen.x + chosen.w / 2, isTopRow ? chosen.y + chosen.h : chosen.y);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(anchorX, anchorY, 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = fac.flagColor;
+      ctx.fill();
+      ctx.strokeStyle = '#241c17';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Field-style parchment hanging signboard with flagColor accent stripe
+      ctx.fillStyle = '#faf7f0';
+      ctx.fillRect(chosen.x, chosen.y, chosen.w, chosen.h);
+      ctx.strokeStyle = '#241c17';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(chosen.x, chosen.y, chosen.w, chosen.h);
+      ctx.fillStyle = fac.flagColor;
+      ctx.fillRect(chosen.x + 1.5, chosen.y + 1.5, 3, chosen.h - 3);
+      ctx.fillStyle = '#241c17';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, chosen.x + chosen.w / 2 + 1.5, chosen.y + chosen.h / 2 + 0.5);
+
+      labelRects.push(chosen);
+      this.worldMapFacilityHitRects.push({ fac, ...chosen });
+    }
+
     // 2. Player live location pulsing marker
     ctx.beginPath();
     ctx.arc(px, py, 9 + pulse * 6, 0, Math.PI * 2);
@@ -11970,15 +12140,27 @@ export class BrowserQuestEngine {
     camPxY: number,
     now: number,
   ): void {
-    if (!this.started || this.peers.size === 0) return;
+    if (
+      !this.started ||
+      this.worldMode !== 'field' ||
+      this.peers.size === 0 ||
+      this.pendingFacilityModal ||
+      this.activeChoice ||
+      this.stageClearBanner
+    ) {
+      return;
+    }
     const isCompact = this.viewportW < 640;
     const padTop = isCompact ? 168 : 104;
     const padBottom = isCompact ? 148 : 96;
     const cx = this.viewportW * 0.5;
     const cy = this.viewportH * 0.5;
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.008);
+    const placedBoxes: Array<{ l: number; t: number; r: number; b: number }> = [];
+    let drawn = 0;
 
     for (const peer of this.peers.values()) {
+      if (drawn >= 4) break;
       const peerMode = peer.worldMode || 'field';
       if (peerMode !== this.worldMode) continue;
       const sx = (peer.x / TILE_SIZE + 0.5) * tilePx - camPxX;
@@ -12004,7 +12186,27 @@ export class BrowserQuestEngine {
       const pillH = 20;
       const padX = Math.max(58, Math.ceil(pillW * 0.5 + 10));
       const ex = Math.max(padX, Math.min(this.viewportW - padX, sx));
-      const ey = Math.max(padTop, Math.min(this.viewportH - padBottom, sy));
+      let ey = Math.max(padTop, Math.min(this.viewportH - padBottom, sy));
+
+      // Stagger vertically when two offscreen peers clamp onto the same edge slot
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const l = ex - pillW * 0.5 - 4;
+        const r = ex + pillW * 0.5 + 4;
+        const t = ey - pillH * 0.5 - 2;
+        const b = ey + pillH * 0.5 + 2;
+        const collides = placedBoxes.some((p) => l < p.r && r > p.l && t < p.b && b > p.t);
+        if (!collides) break;
+        const nextDown = ey + 24;
+        ey = nextDown <= this.viewportH - padBottom ? nextDown : Math.max(padTop, ey - 24);
+      }
+      placedBoxes.push({
+        l: ex - pillW * 0.5 - 4,
+        r: ex + pillW * 0.5 + 4,
+        t: ey - pillH * 0.5 - 2,
+        b: ey + pillH * 0.5 + 2,
+      });
+      drawn += 1;
+
       ctx.translate(ex, ey);
 
       // Directional pointer triangle

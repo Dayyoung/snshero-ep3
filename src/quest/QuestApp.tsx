@@ -407,6 +407,8 @@ export const QuestApp: React.FC = () => {
           getFitWorldZoom: () => engine.getFitWorldZoom(),
           enterWorldMapOverview: () => engine.enterWorldMapOverview(computeDefaultZoom()),
           exitWorldMapOverview: () => engine.exitWorldMapOverview(computeDefaultZoom()),
+          getWorldMapFacilityHitRects: () => engine.getWorldMapFacilityHitRects(),
+          travelToHubFacility: (id: ElwinFacilityId) => engine.travelToHubFacility(id),
           testEvent2: () => engine.startTestSiegeEvent(),
           loadStage: (ep: number) => engine.selectAndPlayStage(ep),
           advanceSeamless: (ep: number) => engine.advanceToStageSeamless(ep),
@@ -1902,29 +1904,60 @@ export const QuestApp: React.FC = () => {
             </button>
           )}
 
-          {/* In-Game 100% Full World Map Overview Banner */}
-          {hud.worldMapOverview && (
-            <div
-              data-testid="quest-world-map-overview-bar"
-              className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3 sm:top-3"
-            >
-              <div className={`${overlaySurface} pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 font-mono text-xs`}>
-                <span className="font-bold text-[#241c17]">
-                  {lang === 'ko'
-                    ? '🗺️ 전체 지도 — 이동할 지역을 클릭하세요'
-                    : '🗺️ World Map — Tap any region to travel'}
-                </span>
-                <button
-                  type="button"
-                  data-testid="quest-world-map-close-btn"
-                  onClick={() => engineRef.current?.exitWorldMapOverview(computeDefaultZoom())}
-                  className={`${overlayPrimary} flex shrink-0 items-center justify-center gap-1`}
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{lang === 'ko' ? '닫기' : 'Close'}</span>
-                </button>
+          {/* In-Game 100% Full World Map Overview Banner + Village Buildings Quick-Jump Strip */}
+          {hud.worldMapOverview && !hud.isDead && (
+            <>
+              <div
+                data-testid="quest-world-map-overview-bar"
+                className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3 sm:top-3"
+              >
+                <div className={`${overlaySurface} pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 font-mono text-xs`}>
+                  <span className="font-bold text-[#241c17]">
+                    {lang === 'ko'
+                      ? '🗺️ 전체 지도 — 지역이나 마을 건물을 클릭하세요'
+                      : '🗺️ World Map — Tap any region or village building'}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="quest-world-map-close-btn"
+                    onClick={() => engineRef.current?.exitWorldMapOverview(computeDefaultZoom())}
+                    className={`${overlayPrimary} flex shrink-0 items-center justify-center gap-1`}
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{lang === 'ko' ? '닫기' : 'Close'}</span>
+                  </button>
+                </div>
               </div>
-            </div>
+
+              {(hud.hubFacilities || []).length > 0 && (
+                <div
+                  data-testid="quest-world-map-village-bar"
+                  className="pointer-events-none fixed inset-x-0 bottom-2 z-40 flex justify-center px-2 sm:bottom-3 sm:px-4"
+                >
+                  <div className={`${overlaySurface} pointer-events-auto flex w-full max-w-4xl items-center gap-1.5 overflow-x-auto px-2 py-1.5 font-mono`}>
+                    <span className="shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24]">
+                      {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
+                    </span>
+                    {(hud.hubFacilities || []).map((fac) => (
+                      <button
+                        key={fac.id}
+                        type="button"
+                        data-testid={`world-map-fac-${fac.id}`}
+                        onClick={() => engineRef.current?.travelToHubFacility(fac.id)}
+                        className={`${overlaySecondary} flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-[11px]`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#241c17]"
+                          style={{ backgroundColor: fac.flagColor }}
+                        />
+                        <span>{lang === 'ko' ? fac.labelKo : fac.labelEn}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           {/* Dismount-Only Vehicle Control (shown ONLY while mounted; mount by approaching vehicle spots on the map) */}

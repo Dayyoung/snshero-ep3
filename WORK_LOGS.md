@@ -5536,3 +5536,17 @@
   - 이번 작업에서 직접 수정한 5개 파일(`src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `WORK_LOGS.md`)만 명시적으로 `git add`하여 로컬 `git commit` 수행 (`git push` 미실행).
 
 
+
+## 2026-12-13 16:12 (KST) — 전체지도 마을 건물 13종 이름표 표시 및 클릭 시 해당 건물 즉시 이동 기능 구현
+- **요청 사항**:
+  - 전체지도(`worldMapOverview`)에서도 필드처럼 엘윈 기지마을 건물들의 이름이 표시되고, 클릭하면 해당 건물로 바로 이동하도록 구현.
+- **수정 내역**:
+  1. **전체지도 마을 건물 양피지 이름표 렌더링 & 캔버스 직접 클릭 이동 (`src/quest/engine.ts`)**:
+     - `drawInGameWorldMapOverlay()`에 엘윈 마을 13종 건물(`금고`, `무기고`, `제단`, `보상메일함`, `대장간`, `보급소`, `실시간 랭킹탑`, `무한의탑`, `도서관`, `영화관`, `연주장`, `오락실`, `선술집`)의 필드형 양피지 이름표(`#faf7f0`, `#241c17` 테두리, 건물 깃발 색상 좌측 띠, 위치 도트·연결선, 겹침 회피 배치)와 클릭 히트박스(`worldMapFacilityHitRects`) 추가.
+     - `handleCanvasPointer()`의 `worldMapOverview` 분기에서 건물 이름표 또는 건물 영역 클릭을 최우선 판정해 `travelToHubFacility(facilityId)`로 전체지도를 닫고 해당 건물 문 앞(`doorX, doorY`)으로 즉시 이동·줌 복원·토스트 안내(한/영).
+  2. **전체지도 하단 엘윈 마을 건물 바로가기 바 (`src/quest/QuestApp.tsx`)**:
+     - 전체지도 상단 안내 문구를 지역·마을 건물 클릭 안내로 갱신하고, 하단에 `docs/Design.md` 밝은 여행 일지 스타일의 13종 마을 건물 퀵이동 바(`quest-world-map-village-bar`, 최소 `44px` 터치 규격, 한/영) 추가.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `30.86s`, 에러 0건).
+  - Playwright 데스크톱(`1280×800` 한국어/영문)·모바일(`390×844` 한국어) 실측 통과: 13개 건물 이름표 캔버스 렌더링 및 비중복 육안 확인, 캔버스 도서관 이름표 직접 클릭 → 도서관 이동, 하단 바로가기 대장간 클릭 → 대장간 이동, `pageerror` 0건, 가로 스크롤 0건.
+  - 수정한 3개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
