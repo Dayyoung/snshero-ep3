@@ -87,7 +87,9 @@ import {
   resetAllTutorials,
   type TutorialMode,
 } from './components/ScarecrowTutorialOverlay';
-import { getSnsLogoUrl } from '../hearthstone/components/SnsHeroArtKit';
+function getQuestLogoUrl(lang: QuestLang): string {
+  return lang === 'ko' ? '/hs-assets/brand/logo-ko.webp' : '/hs-assets/brand/logo-en.webp';
+}
 import {
   checkAndProcessGamePaymentReturn,
   ensureStarterQuestChests,
@@ -377,6 +379,15 @@ export const QuestApp: React.FC = () => {
 
         const snap = engine.getHudSnapshot();
         setHeroName(snap.playerName || (lang === 'ko' ? '카단' : 'Kadan'));
+        if (
+          snap.started &&
+          snap.worldMode === 'field' &&
+          !autoTutFieldFiredRef.current &&
+          !isTutorialDone('field')
+        ) {
+          autoTutFieldFiredRef.current = true;
+          setTutorialMode('field');
+        }
         setHud(snap);
 
         if (canvasRef.current) {
@@ -1096,7 +1107,7 @@ export const QuestApp: React.FC = () => {
           className="quest-entry fixed inset-0 z-40 grid place-items-center bg-[#e9dfc9] px-4 py-6 text-[#241c17]"
         >
           <div className="w-full max-w-sm border border-[#9b886d] bg-[#faf7f0] p-6 sm:p-8">
-            <img data-testid="quest-loading-logo" src={getSnsLogoUrl(lang)} alt={strings.gameTitle} className="mx-auto mb-5 w-44" />
+            <img data-testid="quest-loading-logo" src={getQuestLogoUrl(lang)} alt={strings.gameTitle} className="mx-auto mb-5 w-44" />
             <div className="flex items-center justify-between gap-2 text-xs font-bold">
               <label htmlFor="quest-load-progress">{strings.loadingAssets}</label>
               <span data-testid="quest-loading-pct" className="tabular-nums text-[#8b3836]">{loadPct}%</span>

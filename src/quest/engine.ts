@@ -1403,9 +1403,6 @@ export class BrowserQuestEngine {
 
   private collectStageSpriteKeys(stage: StoryStageDef): string[] {
     const keys = new Set<string>();
-    if (stage.npc) {
-      keys.add(stage.npc.spriteOverride ?? stage.npc.spriteId);
-    }
     for (const wave of stage.waves) {
       for (const m of wave.mobs) {
         keys.add(m.spriteOverride ?? m.kind);
@@ -2195,9 +2192,9 @@ export class BrowserQuestEngine {
     this.audio.unlock();
     const changed = this.autoPlay !== enabled;
     this.autoPlay = enabled;
-    if (enabled) {
+    if (changed && enabled) {
       this.fieldEncounterCooldownUntil = 0;
-    } else {
+    } else if (!enabled) {
       this.consecutiveAutoDeaths = 0;
       this.consecutiveAutoDeathStage = -1;
       this.stopAllAutoMovement();
@@ -2614,6 +2611,15 @@ export class BrowserQuestEngine {
           this.activeNpcId = null;
         }
         this.triggerWave();
+        this.emitHud();
+        return;
+      }
+      if (optionId === 'close' && npc?.isStageBoss) {
+        this.activeChoice = null;
+        this.activeNpcId = null;
+        this.player.path = [];
+        this.player.targetId = null;
+        this.fieldEncounterCooldownUntil = Math.max(this.fieldEncounterCooldownUntil, now + 4000);
         this.emitHud();
         return;
       }
@@ -7224,7 +7230,7 @@ export class BrowserQuestEngine {
 
     // 1. Approach Episode Boss `!` first to start dialogue -> Tower Mode
     const stageBoss = this.questMobs.find((m) => !m.isDead && m.isStageBoss);
-    if (stageBoss && !this.storyNpcTalked) {
+    if (stageBoss && !this.storyNpcTalked && now >= this.fieldEncounterCooldownUntil) {
       const d = manhattan(stageBoss.gridX, stageBoss.gridY, this.player.gridX, this.player.gridY);
       if (d <= 3) {
         this.openNpcChoicePopup(stageBoss, now);

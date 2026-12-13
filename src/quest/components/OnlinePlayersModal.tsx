@@ -74,10 +74,10 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                 <div
                   key={peer.peerId}
                   data-testid={`quest-online-peer-row-${peer.peerId}`}
-                  className={`${overlaySection} flex items-center justify-between gap-2 rounded-sm px-3 py-2`}
+                  className={`${overlaySection} flex items-center justify-between gap-2 rounded-sm px-2.5 py-2 sm:px-3`}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-black text-[#1f1912]">
+                    <div className="truncate text-xs font-black text-[#1f1912] sm:text-sm">
                       {peer.name}
                     </div>
                     <div className="mt-0.5 flex items-center gap-2 text-[11px] font-bold text-[#5c5140]">
@@ -94,7 +94,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                       type="button"
                       data-testid={`quest-peer-move-${peer.peerId}`}
                       onClick={() => onMoveToPeer(peer.peerId)}
-                      className="flex min-h-[44px] min-w-[60px] items-center justify-center gap-1 rounded-sm border border-[#286044] bg-[#286044] px-2.5 text-xs font-black text-[#faf7f0] hover:bg-[#1f4d36]"
+                      className="flex min-h-[44px] min-w-[54px] items-center justify-center gap-1 rounded-sm border border-[#286044] bg-[#286044] px-2 text-xs font-black text-[#faf7f0] hover:bg-[#1f4d36] sm:min-w-[60px] sm:px-2.5"
                     >
                       <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isKo ? '이동' : 'Move'}</span>
@@ -103,7 +103,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                       type="button"
                       data-testid={`quest-peer-pk-${peer.peerId}`}
                       onClick={() => onChallengePeer(peer.peerId)}
-                      className="flex min-h-[44px] min-w-[60px] items-center justify-center gap-1 rounded-sm border border-[#a12f35] bg-[#a12f35] px-2.5 text-xs font-black text-[#faf7f0] hover:bg-[#852229]"
+                      className="flex min-h-[44px] min-w-[54px] items-center justify-center gap-1 rounded-sm border border-[#a12f35] bg-[#a12f35] px-2 text-xs font-black text-[#faf7f0] hover:bg-[#852229] sm:min-w-[60px] sm:px-2.5"
                     >
                       <Swords className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isKo ? '전투' : 'Battle'}</span>

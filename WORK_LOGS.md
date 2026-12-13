@@ -2,6 +2,31 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-13 12:10 KST] [`/game.html` 매시간 자동 점검 — 초기 미사용 에셋(`445+ KB`)·번들 의존 제거, 보스 대화 닫기/튜토리얼 직후 강제 아레나 납치 해소 및 모바일 내레이션·채팅·접속목록 레이아웃 개선]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**: 초기 부트 시 `totalTransferKB` `6,415.1~6,439.9 KB`(`decoded 8,139.0~8,163.5 KB`, `77~78 reqs`, `DCL 50~84ms`, `Load 860~1,217ms`, `CLS 0`, `120 FPS`). 계측 결과 EP 1 오픈월드 필드에 스폰되지 않는 `stage.npc`의 HD 시트 `villagegirl_8x3.webp`(`263.8 KB`)와, 튜토리얼 오버레이가 마운트되기 직전 초기 1프레임 동안 `BossBottomDialogueBox`가 잠깐 렌더되며 불러오는 `060_Death_Knight_Artus.webp`(`175.1 KB`)가 초기 로딩에 포함됨. 또한 `QuestApp.tsx`가 로고 URL 1개(`getSnsLogoUrl`)를 위해 890줄 규모 `SnsHeroArtKit.tsx`(`19.14 kB`)를 정적 임포트 중이었음.
+  - **디자인/UX (모바일 & 조작 흐름)**:
+    1. 초회 튜토리얼(`ScarecrowTutorialOverlay`) 종료/닫기 시 `onFinish`가 `setAutoPlay(true)`를 호출해 이미 `autoPlay === true`인 상태에서도 `fieldEncounterCooldownUntil = 0`으로 초기화하고, `thinkAutoPlay`가 `fieldEncounterCooldownUntil`을 확인하지 않아 유예 시간 없이 보스 대화가 즉시 팝업됨. 또한 보스 전 대사창(`NpcDialogueOverlay`)에서 `[×]`/`[닫기]`(`optionId === 'close'`)를 눌러도 `finishStoryNpcDialogue`가 즉시 `pendingArenaRequest`를 발동해 소용돌이 보스 아레나로 강제 전환됨.
+    2. 모바일(`390×844`) 오픈월드·엘윈 기지마을에서 `StoryNarrationBar`(`bottom-[134px]`, 전체 폭 래퍼에 `data-testid`)가 우측 하단 채팅 토글(`LiveChatPanel`, `bottom-36`)과 겹침(`overlaps: ix=44, iy=30`).
+    3. 모바일(`390×844`) 영문 모드 `OnlinePlayersModal`에서 긴 영문 닉네임(`Aleksandar_viazwk`)이 잘림(`scrollW: 147 > clientW: 138`, `clipped: 1`).
+- **수정 및 구현 내용**:
+  1. **초기 부트 미사용 에셋(`villagegirl_8x3.webp`·`060_Death_Knight_Artus.webp`) 및 `SnsHeroArtKit` 의존 제거 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - `collectStageSpriteKeys`에서 필드 액터로 스폰되지 않는 `stage.npc` 키 수집을 제거해 `villagegirl_8x3.webp`(`263.8 KB`) 초기 선행 로드 차단.
+     - `QuestApp.tsx`에서 `engine.startGame()` 직후 `!isTutorialDone('field')`이면 `setHud(snap)` 이전에 `setTutorialMode('field')`를 동기 반영해 초기 1프레임 `BossBottomDialogueBox` 마운트 및 `060_Death_Knight_Artus.webp`(`175.1 KB`) 선행 요청 제거.
+     - `SnsHeroArtKit` 정적 임포트를 경량 `getQuestLogoUrl(lang)` 인라인 헬퍼로 대체해 `dist/game.html` 프리로드에서 `SnsHeroArtKit` 청크(`19.14 kB`) 제거.
+  2. **튜토리얼 종료 유예 보존 및 보스 대화 `[×]`/`[닫기]` 강제 전투 진입 방지 (`src/quest/engine.ts`)**:
+     - `setAutoPlay(enabled)`에서 `changed && enabled`(OFF→ON 명시 전환)일 때만 `fieldEncounterCooldownUntil = 0`을 초기화하도록 제한하고, `thinkAutoPlay`의 `stageBoss` 자동 조우에 `now >= this.fieldEncounterCooldownUntil` 가드 추가.
+     - `resolveChoice`에서 `optionId === 'close'`이고 `npc?.isStageBoss`인 경우 `pendingArenaRequest`를 발동하지 않고 대화창만 닫은 뒤 `4,000ms` 조우 유예 쿨다운을 부여.
+  3. **모바일 내레이션·채팅 토글 분리 및 접속 모험가 목록 닉네임 가독성 개선 (`src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/OnlinePlayersModal.tsx`)**:
+     - `StoryNarrationBar`의 `data-testid="quest-story-narration"`을 실제 배너 카드(`max-w-[calc(100vw-128px)]`, `bottom-[98px] sm:bottom-[102px]`)로 옮기고 `LiveChatPanel` 모바일 토글을 `bottom-[152px]`(열림 패널 `bottom-[204px]`)로 상향 배치해 겹침 완전 해소.
+     - `OnlinePlayersModal`의 모바일 행 패딩·닉네임 크기(`text-xs sm:text-sm`) 및 버튼 가로 폭(`min-w-[54px] sm:min-w-[60px]`, `min-h-[44px]` 유지)을 조정해 긴 영문 닉네임 잘림 해소.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-DnzNVe3P-v2.js`) 통과 (에러 0건).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 4개 조합 재검증:
+    - 초기 전송량: `desktop_ko` `6,416.3 KB → 5,971.1 KB` (`-445.2 KB`), `desktop_en` `6,439.9 KB → 5,996.3 KB` (`-443.6 KB`), `mobile_ko` `6,415.1 KB → 5,969.4 KB` (`-445.7 KB`), `mobile_en` `6,439.6 KB → 5,994.7 KB` (`-444.9 KB`), `villagegirl_8x3.webp`·`060_Death_Knight_Artus.webp` 초기 요청 `0건`, `CLS 0`, `Long Tasks 0`, `120 FPS (avg 8.3ms, max 10.3~10.4ms, dropped 0)`, `console.error`/`pageerror`/`4xx·5xx` `0건`.
+    - UX 흐름·레이아웃: 4개 조합 모두 보스 대화 `[×]` 클릭 후 오픈월드 안전 복귀(`stayedInOpenworldAfterClose: True`), `elwin_hub`·`menu_drawer`·`inventory`·`supply_shop`·`relics`·`world_map`·`settings`·`online_players`·`arena` 전 화면 `overflowX: false`, `smallTargets: 0` (`44px+`), `clipped: 0`, `overlaps: 0`, 영문 모드 미번역 한글 `0건` 확인.
+  - 이번 작업에서 직접 수정한 6개 파일(`src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/OnlinePlayersModal.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-13 11:16 KST] [`/game.html` 매시간 자동 점검 — 모바일 튜토리얼·레이더 HUD 겹침 해소, 영문 모드 실시간 접속자 닉네임 현지화 및 초기 HD 시트 지연 로딩]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**: 초기 부트 시 `TIER1_HD_SHEET_URLS`에 7종의 `2048×768` HD 시트(`~2.35 MB`)가 포함되어 `totalTransferKB`가 `6,703~6,728 KB`(`decoded 8,425~8,452 KB`, `78~80 reqs`)에 달하며, `DCL 53~82ms`, `Load 925~1,294ms`, `LCP 532~684ms`, 오픈월드·타워 `120 FPS (avg 8.3ms, max 10.3~10.4ms)`. `ensureFieldTerrainCache`의 5타일 패딩(`PAD = 5`) 및 `blackLavaSet` 무조건 순회로 걷기 이동 시 지형 캐시 재구축 부하 발생.
