@@ -5798,3 +5798,29 @@
     - DCL `54~81ms`, Load `858~1,421ms`, LCP `456~616ms`, 필드/아레나 `120 FPS` (`longFrames: 0`, `maxFrameMs: 10~17ms`), 콘솔/페이지 에러·4xx/5xx 실패 `0`건.
     - 전 뷰포트(`360px` 포함) `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건, `360px` 아레나 `skillRow` 가로 폭 `236px → 244px` 여유 확보, 모바일 전체지도 좌/우 `<`·`>` 스크롤 버튼(`prevVisible: true`, `nextVisible: true`) 및 고정 라벨·우측 페이드 시각 검수 완료.
   - 수정한 4개 파일(`src/quest/QuestApp.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-14 00:13 (KST) — `/game.html` 매시간 자동 점검: 공성전 정적 성채 배경 오프스크린 캐싱, 눈보라 스탬프 배칭, 모바일 공성전 아군 `+N` 배지·튜토리얼 메뉴 중첩 차단 개선
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844`, 한/영)**:
+  - **성능**:
+    - 초기 로딩: DCL `53~56ms`, Load `1,053~1,161ms`, LCP `448~504ms`, CLS `0~0.0003`, 리소스 `60~64`건(`5,731~5,761 KB`), 스타트업 self Long Task `134~169ms`, 콘솔/페이지 에러·4xx/5xx `0`건.
+    - CDP CPU 프로파일링 결과, 공성전(`QuestArenaEngine`)에서 `drawSiegeCourtyardBackground`가 매 프레임 56px 석재 타일·십자 카펫·태양 문장·4면 성벽 성가퀴(~80개)를 반복 렌더링해 `render` `17.04ms`/`loop` `13.64ms` 및 공성전 진입 시 `218ms` Long Task 유발; 필드 눈보라 지역(`drawRegionOverlayAtmosphere`)도 매 프레임 48개 대각선 `ctx.stroke()` 테셀레이션을 수행하며, `drawCachedRegionVignette` 캐시 정리 시 이름표/피어 배지 폭 캐시까지 함께 초기화되는 문제 발견.
+  - **디자인/UX**:
+    1. 모바일(`390×844`) 공성전/다인 파티 상태에서 `QuestTopLeftHudCard`의 아군 요약(`Kadan AI #1·Kadan AI #2 +2`)이 단일 `truncate` 스팬 안에 묶여 `+2` 추가 인원 수가 잘려 숨겨짐(`clientW: 149 < scrollW: 161`).
+    2. `QuestApp.tsx`의 햄버거 드로어 자동 닫힘 `useEffect`에 `tutorialMode`, `worldMapOverview`, `siegeOpen`, `fishingGameOpen`, `othelloOpen`이 누락되어 `z-[110]` 드로어와 `z-[70]` 허수아비 튜토리얼 오버레이가 중첩될 여지가 존재하며, 모바일 전체 지도 하단 마을 시설 스트립 우측 여백이 좁아 마지막 칩이 페이드 마스크와 겹침.
+- **수정 내역**:
+  1. **공성전 정적 성채 안뜰 오프스크린 캐싱 (`src/quest/arenaEngine.ts`)**:
+     - `ensureSiegeCourtyardCache()`를 신설해 `1344×1008` 논리 좌표(`[-672..672, -504..504]`)의 석재 타일·붉은 십자 카펫·황금 문장·외벽 성가퀴·북문·화로 받침을 최초 1회만 오프스크린 캔버스에 베이크하고, 매 프레임 단일 `ctx.drawImage` + 8개 화로 불꽃 애니메이션만 배칭 렌더링(`detach()` 시 캐시 해제).
+  2. **필드 눈보라 스탬프 사전 렌더링 및 캐시 보존 (`src/quest/engine.ts`)**:
+     - `snow_village`/`northern_tundra` 대각선 눈보라 스트릭 2종(`snowStreakFarCanvas`, `snowStreakNearCanvas`)을 줌 레벨별로 오프스크린 스탬프로 캐싱(`detach()` 시 해제)해 매 프레임 `ctx.save()/beginPath()/stroke()/restore()` 제거.
+     - `drawCachedRegionVignette`의 비네트 캐시 만료 시 `peerBadgeWidthCache`·`nameplateWidthCache`를 불필요하게 초기화하던 코드 제거.
+  3. **공성전 아군 `+N` 배지 분리·한국어 어절 줄바꿈 및 튜토리얼/메뉴 중첩 차단 (`src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `QuestTopLeftHudCard`에서 아군 이름(`min-w-0 truncate`)과 `+N` 배지(`data-testid="quest-hud-companions-overflow"`, `shrink-0`)를 분리해 `390px` 모바일에서도 `+2` 인원 배지가 항상 노출되도록 개선, 스테이지 라벨에 `break-keep` 적용.
+     - `QuestApp.tsx`에서 `othelloOpen` 선언을 `useEffect` 상단으로 정렬해 TDZ를 방지하고, `tutorialMode`/`worldMapOverview`/`siegeOpen`/`fishingGameOpen`/`othelloOpen` 활성 시 메뉴 드로어 자동 닫힘 및 튜토리얼 중 메뉴 토글 가드 추가. 모바일 전체 지도 하단 시설 스트립 우측 패딩(`pr-6 sm:px-2`) 보강.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-DXXh5N0J-v2.js`, `21.64s`) 통과 (에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재검증 통과:
+    - 초기 Load `860~1,063ms` (데스크톱 한 `1,129ms → 860ms`, 데스크톱 영 `1,161ms → 937ms`, 모바일 영 `1,068ms → 950ms`), DCL `48~61ms`, LCP `444~484ms`, CLS `0~0.0003`.
+    - 공성전 CDP CPU 프로파일에서 `render` `17.04ms → 9.24ms`(-45.8%), `loop` `13.64ms → 8.79ms`(-35.6%) 단축 및 공성전 `121 frames / drops34: 0 / maxGapMs: 10ms` 달성.
+    - 전 뷰포트 콘솔·페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건, 튜토리얼 중 메뉴 오픈 차단(`menuWhileTutorialBlocked: true`), 모바일 한/영 공성전 HUD `+2` 배지 상시 노출(`visible: true, text: "+2"`) 시각 확인 완료.
+  - 수정한 5개 파일(`src/quest/QuestApp.tsx`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/engine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+

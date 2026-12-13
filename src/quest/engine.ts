@@ -375,6 +375,9 @@ export class BrowserQuestEngine {
   private coopTransport: CoopTransportState = 'OFFLINE';
   private lastCoopHeartbeatAt = 0;
   private mistPuffCanvas: HTMLCanvasElement | null = null;
+  private snowStreakFarCanvas: HTMLCanvasElement | null = null;
+  private snowStreakNearCanvas: HTMLCanvasElement | null = null;
+  private snowStreakZoomKey = 0;
   private warmGlowStampCanvas: HTMLCanvasElement | null = null;
   private citadelBrazierStampCanvas: HTMLCanvasElement | null = null;
   private citadelDaisStampCanvas: HTMLCanvasElement | null = null;
@@ -1781,6 +1784,9 @@ export class BrowserQuestEngine {
     this.peerBadgeWidthCache.clear();
     this.nameplateWidthCache.clear();
     this.mistPuffCanvas = null;
+    this.snowStreakFarCanvas = null;
+    this.snowStreakNearCanvas = null;
+    this.snowStreakZoomKey = 0;
     this.warmGlowStampCanvas = null;
     this.citadelBrazierStampCanvas = null;
     this.citadelDaisStampCanvas = null;
@@ -9278,8 +9284,6 @@ export class BrowserQuestEngine {
     if (!cached) {
       if (this.regionVignetteCache.size >= 6) {
         this.regionVignetteCache.clear();
-    this.peerBadgeWidthCache.clear();
-    this.nameplateWidthCache.clear();
       }
       cached = document.createElement('canvas');
       cached.width = w;
@@ -9306,30 +9310,50 @@ export class BrowserQuestEngine {
     const tilePx = TILE_SIZE * this.zoom;
 
     if (theme === 'snow_village' || theme === 'northern_tundra') {
-      // Winter snowstorm with driving diagonal frost streaks (no full-screen overdraw fillRect)
-      ctx.save();
+      // Pre-bake diagonal frost streak stamps once per zoom level to eliminate per-frame path tessellation
       const t = time > 0 ? time : 0;
       const u = Math.max(1.5, Math.round(this.zoom * 0.9));
-      const count = 48;
-      for (let pass = 0; pass < 2; pass++) {
-        const near = pass === 1;
-        const speedX = near ? 0.42 : 0.24;
-        const speedY = near ? 0.22 : 0.13;
-        const len = (near ? 8 : 5) * u;
-        const dy = len * 0.48;
-        ctx.strokeStyle = near ? 'rgba(255, 255, 255, 0.85)' : 'rgba(224, 242, 254, 0.62)';
-        ctx.lineWidth = near ? 2.2 : 1.4;
-        ctx.beginPath();
-        for (let i = 0; i < count; i++) {
-          if ((i % 3 === 0) !== near) continue;
-          const x = camX + ((i * 197.3 + t * speedX) % (w + 40)) - 20;
-          const y = camY + ((i * 113.7 + t * speedY) % (h + 30)) - 15;
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + len, y + dy);
-        }
-        ctx.stroke();
+      if (
+        typeof document !== 'undefined' &&
+        (this.snowStreakZoomKey !== u || !this.snowStreakFarCanvas || !this.snowStreakNearCanvas)
+      ) {
+        const makeStreakStamp = (len: number, lineW: number, strokeStyle: string): HTMLCanvasElement => {
+          const dy = len * 0.48;
+          const pad = Math.ceil(lineW) + 2;
+          const c = document.createElement('canvas');
+          c.width = Math.max(4, Math.ceil(len + pad * 2));
+          c.height = Math.max(4, Math.ceil(dy + pad * 2));
+          const sctx = c.getContext('2d');
+          if (sctx) {
+            sctx.strokeStyle = strokeStyle;
+            sctx.lineWidth = lineW;
+            sctx.lineCap = 'round';
+            sctx.beginPath();
+            sctx.moveTo(pad, pad);
+            sctx.lineTo(pad + len, pad + dy);
+            sctx.stroke();
+          }
+          return c;
+        };
+        this.snowStreakFarCanvas = makeStreakStamp(5 * u, 1.4, 'rgba(224, 242, 254, 0.62)');
+        this.snowStreakNearCanvas = makeStreakStamp(8 * u, 2.2, 'rgba(255, 255, 255, 0.85)');
+        this.snowStreakZoomKey = u;
       }
-      ctx.restore();
+      const farStamp = this.snowStreakFarCanvas;
+      const nearStamp = this.snowStreakNearCanvas;
+      if (farStamp && nearStamp) {
+        const count = 48;
+        const wrapW = w + 40;
+        const wrapH = h + 30;
+        for (let i = 0; i < count; i++) {
+          const near = i % 3 === 0;
+          const speedX = near ? 0.42 : 0.24;
+          const speedY = near ? 0.22 : 0.13;
+          const x = camX + ((i * 197.3 + t * speedX) % wrapW) - 20;
+          const y = camY + ((i * 113.7 + t * speedY) % wrapH) - 15;
+          ctx.drawImage(near ? nearStamp : farStamp, x, y);
+        }
+      }
       return;
     }
 

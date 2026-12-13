@@ -32,10 +32,15 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
       : isKo
         ? '단독'
         : 'Solo';
-  const partyText =
-    companionNames.length > 2
-      ? `${companionNames.slice(0, 2).join('·')} +${companionNames.length - 2}`
-      : fullPartyText;
+  const shownCompanions =
+    companionNames.length > 2 ? companionNames.slice(0, 2) : companionNames;
+  const overflowCount = Math.max(0, companionNames.length - 2);
+  const primaryPartyText =
+    shownCompanions.length > 0
+      ? shownCompanions.join('·')
+      : isKo
+        ? '단독'
+        : 'Solo';
 
   return (
     <button
@@ -56,7 +61,7 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
         </span>
         <span
           data-testid="quest-hud-stage"
-          className="min-w-0 flex-1 line-clamp-2 text-[11px] font-bold leading-tight sm:text-xs"
+          className="min-w-0 flex-1 line-clamp-2 break-keep text-[11px] font-bold leading-tight sm:text-xs"
         >
           {episodeLabel}
         </span>
@@ -77,7 +82,15 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
           className="inline-flex min-w-0 flex-1 items-center gap-1 text-[#4e654f]"
         >
           <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span className="truncate">{partyText}</span>
+          <span className="min-w-0 truncate">{primaryPartyText}</span>
+          {overflowCount > 0 && (
+            <span
+              data-testid="quest-hud-companions-overflow"
+              className="shrink-0 rounded-sm bg-[#e7e2d6] px-1 py-px text-[9px] font-extrabold text-[#3f5540] tabular-nums"
+            >
+              +{overflowCount}
+            </span>
+          )}
         </span>
         <span
           data-testid="quest-hud-gold"

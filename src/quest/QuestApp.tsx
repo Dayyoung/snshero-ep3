@@ -206,25 +206,41 @@ export const QuestApp: React.FC = () => {
   const [fieldShakeActive, setFieldShakeActive] = useState<boolean>(false);
   const [siegeOpen, setSiegeOpen] = useState<boolean>(false);
   const [fishingGameOpen, setFishingGameOpen] = useState<boolean>(false);
+  const [othelloOpen, setOthelloOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (
       menuOpen &&
       (activeModal !== null ||
+        tutorialMode !== null ||
+        Boolean(hud?.worldMapOverview) ||
         Boolean(hud?.pendingFacilityModal) ||
         Boolean(libraryNpcModal) ||
-        Boolean(tavernNpcConfirm))
+        Boolean(tavernNpcConfirm) ||
+        siegeOpen ||
+        fishingGameOpen ||
+        othelloOpen)
     ) {
       setMenuOpen(false);
     }
-  }, [menuOpen, activeModal, hud?.pendingFacilityModal, libraryNpcModal, tavernNpcConfirm]);
+  }, [
+    menuOpen,
+    activeModal,
+    tutorialMode,
+    hud?.worldMapOverview,
+    hud?.pendingFacilityModal,
+    libraryNpcModal,
+    tavernNpcConfirm,
+    siegeOpen,
+    fishingGameOpen,
+    othelloOpen,
+  ]);
 
   useEffect(() => {
     if (hud?.activeVehicle !== 'ship' || activeArenaReq || siegeOpen) {
       setFishingGameOpen(false);
     }
   }, [hud?.activeVehicle, activeArenaReq, siegeOpen]);
-  const [othelloOpen, setOthelloOpen] = useState<boolean>(false);
   const [ownedChestCount, setOwnedChestCount] = useState<number>(() => ensureStarterQuestChests().length);
   const fieldShakeTimerRef = useRef<number | null>(null);
   const fieldUltSeqRef = useRef<number>(0);
@@ -1347,7 +1363,10 @@ export const QuestApp: React.FC = () => {
                     aria-label={menuOpen ? (lang === 'ko' ? '메뉴 닫기' : 'Close Menu') : (lang === 'ko' ? '메뉴 열기' : 'Open Menu')}
                     aria-expanded={menuOpen}
                     aria-controls={menuOpen ? 'quest-game-menu' : undefined}
-                    onClick={() => setMenuOpen((p) => !p)}
+                    onClick={() => {
+                      if (tutorialMode !== null) return;
+                      setMenuOpen((p) => !p);
+                    }}
                     className="bq-btn-stone flex h-11 w-11 items-center justify-center text-amber-200"
                   >
                     {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -1914,7 +1933,7 @@ export const QuestApp: React.FC = () => {
                     <div className="relative min-w-0 flex-1">
                       <div
                         ref={worldMapStripRef}
-                        className="flex items-center gap-1.5 overflow-x-auto scroll-px-2 px-2.5 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-2"
+                        className="flex items-center gap-1.5 overflow-x-auto scroll-px-2 pl-2.5 pr-6 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-2"
                       >
                         <span className="hidden shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24] sm:inline">
                           {lang === 'ko' ? '엘윈 마을' : 'Elwin'}

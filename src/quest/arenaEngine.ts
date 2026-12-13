@@ -366,6 +366,7 @@ export class QuestArenaEngine {
   private itemIconCache = new Map<string, HTMLImageElement>();
   private glowStampCache = new Map<string, HTMLCanvasElement>();
   private shadowStamp: HTMLCanvasElement | null = null;
+  private siegeCourtyardCacheCanvas: HTMLCanvasElement | null = null;
   private slotPaused = false;
   private slotAtkBuffTimer = 0;
 
@@ -717,6 +718,7 @@ export class QuestArenaEngine {
     this.arenaSheetCache.clear();
     this.glowStampCache.clear();
     this.shadowStamp = null;
+    this.siegeCourtyardCacheCanvas = null;
     this.mobGrid.clear();
     this.renderQueue.length = 0;
     this.canvas = null;
@@ -4091,90 +4093,88 @@ export class QuestArenaEngine {
     }
   }
 
-  private drawSiegeCourtyardBackground(
-    ctx: CanvasRenderingContext2D,
-    camX: number,
-    camY: number,
-    viewW: number,
-    viewH: number,
-    now: number,
-  ): void {
-    // 1. Bright Medieval Stone Castle Flagstone Tiles (eliminates dark dungeon/labyrinth look)
+  private ensureSiegeCourtyardCache(): HTMLCanvasElement | null {
+    if (this.siegeCourtyardCacheCanvas) return this.siegeCourtyardCacheCanvas;
+    if (typeof document === 'undefined') return null;
+
     const tile = 56;
-    const startX = Math.floor(camX / tile) * tile;
-    const startY = Math.floor(camY / tile) * tile;
-    const endX = camX + viewW + tile;
-    const endY = camY + viewH + tile;
+    const minX = -672;
+    const minY = -504;
+    const width = 1344;
+    const height = 1008;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const cctx = canvas.getContext('2d');
+    if (!cctx) return null;
 
-    ctx.fillStyle = '#736d63';
-    ctx.fillRect(camX, camY, viewW, viewH);
+    cctx.save();
+    cctx.translate(-minX, -minY);
 
-    for (let y = startY; y < endY; y += tile) {
+    cctx.fillStyle = '#736d63';
+    cctx.fillRect(minX, minY, width, height);
+
+    const palette = ['#7b756b', '#726c62', '#6a645b', '#817b70'];
+    for (let y = minY; y < minY + height; y += tile) {
       const rowIdx = Math.floor(y / tile);
-      for (let x = startX; x < endX; x += tile) {
+      for (let x = minX; x < minX + width; x += tile) {
         const colIdx = Math.floor(x / tile);
         const hash = ((colIdx * 73856093) ^ (rowIdx * 19349663)) >>> 0;
-        // Natural castle flagstone variation (warm limestone & granite tones)
-        const palette = ['#7b756b', '#726c62', '#6a645b', '#817b70'];
-        ctx.fillStyle = palette[hash % palette.length];
-        ctx.fillRect(x, y, tile, tile);
-        // Subtle bevel highlight on top-left stone edge & mortar seam
-        ctx.fillStyle = 'rgba(255, 248, 232, 0.08)';
-        ctx.fillRect(x + 1, y + 1, tile - 2, 2);
-        ctx.strokeStyle = 'rgba(34, 30, 25, 0.34)';
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(x, y, tile, tile);
+        cctx.fillStyle = palette[hash % palette.length];
+        cctx.fillRect(x, y, tile, tile);
+        cctx.fillStyle = 'rgba(255, 248, 232, 0.08)';
+        cctx.fillRect(x + 1, y + 1, tile - 2, 2);
+        cctx.strokeStyle = 'rgba(34, 30, 25, 0.34)';
+        cctx.lineWidth = 1.2;
+        cctx.strokeRect(x, y, tile, tile);
       }
     }
 
-    // 2. Royal Crimson & Gold Castle Courtyard Cross-Carpet Leading to the North Keep Gate
-    ctx.save();
-    ctx.fillStyle = 'rgba(127, 29, 29, 0.72)';
-    ctx.fillRect(-52, -420, 104, 840);
-    ctx.fillRect(-540, -44, 1080, 88);
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(-48, -420, 96, 840);
-    ctx.strokeRect(-540, -40, 1080, 80);
+    // Royal Crimson & Gold Castle Courtyard Cross-Carpet
+    cctx.fillStyle = 'rgba(127, 29, 29, 0.72)';
+    cctx.fillRect(-52, -420, 104, 840);
+    cctx.fillRect(-540, -44, 1080, 88);
+    cctx.strokeStyle = '#f59e0b';
+    cctx.lineWidth = 3;
+    cctx.strokeRect(-48, -420, 96, 840);
+    cctx.strokeRect(-540, -40, 1080, 80);
 
-    // Central Royal Sunburst Crest Emblem on the Courtyard Floor
-    ctx.beginPath();
-    ctx.arc(0, 0, 74, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(120, 53, 15, 0.35)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 0, 54, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    // Central Royal Sunburst Crest Emblem
+    cctx.beginPath();
+    cctx.arc(0, 0, 74, 0, Math.PI * 2);
+    cctx.fillStyle = 'rgba(120, 53, 15, 0.35)';
+    cctx.fill();
+    cctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+    cctx.lineWidth = 3;
+    cctx.stroke();
+    cctx.beginPath();
+    cctx.arc(0, 0, 54, 0, Math.PI * 2);
+    cctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+    cctx.lineWidth = 1.5;
+    cctx.stroke();
 
-    // 3. Perimeter Medieval Castle Stone Walls, Battlements & Glowing War Braziers
+    // Perimeter Medieval Castle Stone Walls & Battlements
     const wallL = -560;
     const wallR = 560;
     const wallT = -420;
     const wallB = 420;
     const wallThick = 46;
-
     const drawWallStrip = (wx: number, wy: number, ww: number, wh: number) => {
-      ctx.fillStyle = '#4f4a43';
-      ctx.fillRect(wx, wy, ww, wh);
-      ctx.strokeStyle = '#26221e';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(wx, wy, ww, wh);
-      // Crenellations / battlements
-      ctx.fillStyle = '#8b8479';
+      cctx.fillStyle = '#4f4a43';
+      cctx.fillRect(wx, wy, ww, wh);
+      cctx.strokeStyle = '#26221e';
+      cctx.lineWidth = 2.5;
+      cctx.strokeRect(wx, wy, ww, wh);
+      cctx.fillStyle = '#8b8479';
       if (ww > wh) {
         for (let bx = wx + 8; bx < wx + ww - 22; bx += 36) {
-          ctx.fillRect(bx, wy + 5, 22, wh - 10);
-          ctx.strokeRect(bx, wy + 5, 22, wh - 10);
+          cctx.fillRect(bx, wy + 5, 22, wh - 10);
+          cctx.strokeRect(bx, wy + 5, 22, wh - 10);
         }
       } else {
         for (let by = wy + 8; by < wy + wh - 22; by += 36) {
-          ctx.fillRect(wx + 5, by, ww - 10, 22);
-          ctx.strokeRect(wx + 5, by, ww - 10, 22);
+          cctx.fillRect(wx + 5, by, ww - 10, 22);
+          cctx.strokeRect(wx + 5, by, ww - 10, 22);
         }
       }
     };
@@ -4185,14 +4185,13 @@ export class QuestArenaEngine {
     drawWallStrip(wallR, wallT, wallThick, wallB - wallT);
 
     // North Castle Grand Arched Iron Gate
-    ctx.fillStyle = '#29221d';
-    ctx.fillRect(-66, wallT - wallThick + 4, 132, wallThick);
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(-66, wallT - wallThick + 4, 132, wallThick);
+    cctx.fillStyle = '#29221d';
+    cctx.fillRect(-66, wallT - wallThick + 4, 132, wallThick);
+    cctx.strokeStyle = '#d97706';
+    cctx.lineWidth = 3;
+    cctx.strokeRect(-66, wallT - wallThick + 4, 132, wallThick);
 
-    // Flickering Courtyard War Braziers around the arena
-    const flicker = 0.85 + Math.sin(now * 0.015) * 0.15;
+    // Static Brazier Stone Bowls
     const braziers: Array<[number, number]> = [
       [-120, -350], [120, -350],
       [-480, -180], [480, -180],
@@ -4200,29 +4199,66 @@ export class QuestArenaEngine {
       [-120, 350], [120, 350],
     ];
     for (const [bx, by] of braziers) {
-      ctx.fillStyle = '#292524';
-      ctx.beginPath();
-      ctx.arc(bx, by, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#a16207';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = `rgba(251, 146, 60, ${(0.32 * flicker).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(bx, by, 34 * flicker, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#f97316';
-      ctx.beginPath();
-      ctx.arc(bx, by - 2, 8 * flicker, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(bx, by - 4, 4.5 * flicker, 0, Math.PI * 2);
-      ctx.fill();
+      cctx.fillStyle = '#292524';
+      cctx.beginPath();
+      cctx.arc(bx, by, 14, 0, Math.PI * 2);
+      cctx.fill();
+      cctx.strokeStyle = '#a16207';
+      cctx.lineWidth = 2;
+      cctx.stroke();
     }
-    ctx.restore();
+
+    cctx.restore();
+    this.siegeCourtyardCacheCanvas = canvas;
+    return canvas;
+  }
+
+  private drawSiegeCourtyardBackground(
+    ctx: CanvasRenderingContext2D,
+    camX: number,
+    camY: number,
+    viewW: number,
+    viewH: number,
+    now: number,
+  ): void {
+    const cached = this.ensureSiegeCourtyardCache();
+    ctx.fillStyle = '#5c564e';
+    ctx.fillRect(camX, camY, viewW, viewH);
+    if (cached) {
+      ctx.drawImage(cached, -672, -504);
+    }
+
+    // Flickering Courtyard War Brazier Flames (animated layer only)
+    const flicker = 0.85 + Math.sin(now * 0.015) * 0.15;
+    const braziers: Array<[number, number]> = [
+      [-120, -350], [120, -350],
+      [-480, -180], [480, -180],
+      [-480, 180], [480, 180],
+      [-120, 350], [120, 350],
+    ];
+    ctx.fillStyle = `rgba(251, 146, 60, ${(0.32 * flicker).toFixed(2)})`;
+    ctx.beginPath();
+    for (const [bx, by] of braziers) {
+      ctx.moveTo(bx + 34 * flicker, by);
+      ctx.arc(bx, by, 34 * flicker, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    for (const [bx, by] of braziers) {
+      ctx.moveTo(bx + 8 * flicker, by - 2);
+      ctx.arc(bx, by - 2, 8 * flicker, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    for (const [bx, by] of braziers) {
+      ctx.moveTo(bx + 4.5 * flicker, by - 4);
+      ctx.arc(bx, by - 4, 4.5 * flicker, 0, Math.PI * 2);
+    }
+    ctx.fill();
   }
 
   private renderSiegeBattlefieldFx(ctx: CanvasRenderingContext2D, now: number): void {
