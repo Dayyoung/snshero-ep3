@@ -427,35 +427,58 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         onZoomChange={(nextZoom) => engineRef.current?.setZoom(nextZoom)}
       />
 
-      {/* Right-Middle Royal Tower Slot Lever (Free · 10s Cooldown · Auto-Activates on Match) */}
-      {!victorySummary && arenaHud?.status === 'running' && (
-        <button
-          type="button"
-          data-testid="tower-slot-lever-btn"
-          disabled={slotCooldownLeftSec > 0 || slotOpen}
-          onClick={handleOpenSlotLever}
-          title={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
-          aria-label={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
-          className={`${overlayControl} fixed right-3 top-1/2 z-20 flex min-h-14 -translate-y-1/2 flex-col items-center justify-center gap-0.5 border-[#95877a] bg-[#241c17] px-1.5 py-1.5 text-[#faf7f0] enabled:hover:bg-[#42352c] disabled:bg-[#40362e] disabled:opacity-100 sm:pt-3`}
-        >
-          <span className="absolute right-1 top-0.5 hidden text-[10px] font-bold leading-none sm:inline" aria-hidden="true">5</span>
-          <svg viewBox="0 0 28 32" className="h-5 w-5" aria-hidden="true">
-            <rect x="4" y="14" width="12" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <text x="10" y="24" textAnchor="middle" fontSize="8" fontWeight="900" fill="currentColor">7</text>
-            <path d="M16 22 H22 V10" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="22" cy="7.5" r="3.5" fill={slotCooldownLeftSec > 0 ? '#95877a' : '#a12f35'} stroke="currentColor" strokeWidth="1.2" />
-          </svg>
-          <span className="text-[10px] font-black leading-none tracking-tight">
-            {isKo ? '필살기' : 'ULT'}
-          </span>
-          <span
-            data-testid="tower-slot-cooldown"
-            className="text-[10px] font-bold tabular-nums leading-none"
+      {/* Right-Middle Royal Tower Slot Lever (Square when Ready · Circular Spinning while Active/Cooldown) */}
+      {!victorySummary && arenaHud?.status === 'running' && (() => {
+        const isSlotCircular = slotCooldownLeftSec > 0 || slotOpen;
+        return (
+          <button
+            type="button"
+            data-testid="tower-slot-lever-btn"
+            data-slot-ready={isSlotCircular ? 'false' : 'true'}
+            disabled={isSlotCircular}
+            onClick={handleOpenSlotLever}
+            title={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
+            aria-label={isKo ? '타워 필살기 발동 (5)' : 'Activate Tower Ultimate (5)'}
+            className={`${overlayControl} fixed right-3 top-1/2 z-20 flex h-12 w-12 -translate-y-1/2 flex-col items-center justify-center gap-0.5 px-0 transition-colors ${
+              isSlotCircular
+                ? '!rounded-full border-[#241c17] bg-[#241c17] text-[#faf7f0] shadow-lg disabled:opacity-100'
+                : 'rounded-sm border-[#95877a] bg-[#241c17] text-[#faf7f0] enabled:hover:bg-[#42352c]'
+            }`}
           >
-            {slotCooldownLeftSec > 0 ? `${slotCooldownLeftSec}s` : isKo ? '무료' : 'FREE'}
-          </span>
-        </button>
-      )}
+            {isSlotCircular && (
+              <span
+                data-testid="tower-slot-spin-ring"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin motion-reduce:animate-none"
+                style={{ animationDuration: '2.2s' }}
+              />
+            )}
+            {!isSlotCircular && (
+              <span className="absolute right-1 top-0.5 hidden text-[9px] font-bold leading-none text-amber-200/85 sm:inline" aria-hidden="true">
+                5
+              </span>
+            )}
+            <svg viewBox="0 0 28 32" className={isSlotCircular ? 'h-4 w-4 shrink-0' : 'h-5 w-5 shrink-0'} aria-hidden="true">
+              <rect x="4" y="14" width="12" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <text x="10" y="24" textAnchor="middle" fontSize="8" fontWeight="900" fill="currentColor">7</text>
+              <path d="M16 22 H22 V10" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="22" cy="7.5" r="3.5" fill={isSlotCircular ? '#95877a' : '#a12f35'} stroke="currentColor" strokeWidth="1.2" />
+            </svg>
+            {slotCooldownLeftSec > 0 ? (
+              <span
+                data-testid="tower-slot-cooldown"
+                className="text-[10px] font-bold tabular-nums leading-none"
+              >
+                {slotCooldownLeftSec}s
+              </span>
+            ) : (
+              <span className="text-[10px] font-black leading-none tracking-tight">
+                {isKo ? '필살기' : 'ULT'}
+              </span>
+            )}
+          </button>
+        );
+      })()}
 
       {/* Keep the arena AUTO control at HUD z-20 so modals and Scarecrow Tutorial render cleanly above it */}
       <button

@@ -5385,3 +5385,13 @@
   - Playwright 3개 뷰포트(`360×740`, `390×844`, `1280×800`) 한/영 실측 통과:
     - 5슬롯 1줄 정렬(동일 Y좌표)·크기(`360px`: `44.4×44`, `390px`: `50.4×44`, `1280px`: `50.8×48`), HP/MP 물약 수량 배지 오브 상단 배치, 오브 클릭 동작, `field_bottom` 튜토리얼 문구, 가로 스크롤 0건, `pageerror` 0건 및 스크린샷 육안 확인 완료.
   - 수정한 3개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-13 11:12 (KST) — 타워 필살기 버튼 `무료`/`FREE` 제거 및 클릭·쿨타임 원형 회전 ↔ 준비 완료 네모 전환
+- **수정 파일**: `src/quest/components/QuestArenaOverlay.tsx`
+- **변경 내용**:
+  - 준비 상태(`slotCooldownLeftSec <= 0 && !slotOpen`): `무료`/`FREE` 문구를 제거하고 좌측 `AUTO` 버튼과 동일한 `48×48px` 네모 버튼(`rounded-sm`)에 아이콘 + `필살기`/`ULT`만 표시.
+  - 클릭·발동 및 쿨타임 중(`slotOpen || slotCooldownLeftSec > 0`): 자동 버튼과 동일한 원형 버튼(`!rounded-full`) + 점선 회전 링(`tower-slot-spin-ring`, `animate-spin motion-reduce:animate-none`) + 남은 초(`10s..1s`)로 전환되며, 준비 완료 시 즉시 네모 버튼으로 복귀.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,961 modules`, `22.97s`, 에러 0건).
+  - Playwright 모바일(`390×844` 한국어)·데스크톱(`1280×800` 영문) 실측 통과: 준비 네모(`radius: 4px`, `무료`/`FREE` 미표시) → 클릭·쿨타임 원형 회전(`tower-slot-spin-ring`, `10s`) → 10초 후 네모 복귀(`radius: 4px`) 전 사이클 통과, `pageerror` 0건, 스크린샷 육안 검수 완료.
+  - 수정한 2개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
