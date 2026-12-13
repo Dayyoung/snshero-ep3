@@ -9390,7 +9390,6 @@ export class BrowserQuestEngine {
       const nearLen = 8 * u;
       const nearDy = nearLen * 0.48;
 
-      ctx.save();
       ctx.lineCap = 'round';
 
       ctx.strokeStyle = 'rgba(224, 242, 254, 0.62)';
@@ -9416,7 +9415,7 @@ export class BrowserQuestEngine {
       }
       ctx.stroke();
 
-      ctx.restore();
+      ctx.lineCap = 'butt';
       return;
     }
 
@@ -9620,10 +9619,8 @@ export class BrowserQuestEngine {
 
     // 1. Time-of-day ambient color tint (Outdoor only — indoor palaces keep warm interior lighting)
     if (!isIndoor && lighting.tintAlpha > 0) {
-      ctx.save();
       ctx.fillStyle = lighting.tintColor;
       ctx.fillRect(camX, camY, w, h);
-      ctx.restore();
     }
 
     // 2. Evening / Night warm lantern & torch radial light pools (offscreen stamp blitting)
@@ -9676,7 +9673,6 @@ export class BrowserQuestEngine {
     if (isIndoor) return;
     const t = time > 0 ? time : now;
     if (this.weather === 'rain') {
-      ctx.save();
       ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
       ctx.fillRect(camX, camY, w, h);
       if (now - this.lastLightningFlashAt > 9500) {
@@ -9697,9 +9693,7 @@ export class BrowserQuestEngine {
         ctx.lineTo(rx - 7, ry + 16);
       }
       ctx.stroke();
-      ctx.restore();
     } else if (this.weather === 'wind') {
-      ctx.save();
       const boostActive = this.activeVehicle === 'paraglider';
       const streaks = boostActive ? 42 : 24;
       const speed = boostActive ? 0.58 : 0.36;
@@ -9714,9 +9708,7 @@ export class BrowserQuestEngine {
         ctx.lineTo(wx + len, wy + 3);
       }
       ctx.stroke();
-      ctx.restore();
     } else if (this.weather === 'snow') {
-      ctx.save();
       const flakes = 68;
       for (let parity = 0; parity < 2; parity++) {
         ctx.fillStyle = parity === 0 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(224, 242, 254, 0.65)';
@@ -9730,7 +9722,6 @@ export class BrowserQuestEngine {
         }
         ctx.fill();
       }
-      ctx.restore();
     }
   }
 
@@ -10814,7 +10805,6 @@ export class BrowserQuestEngine {
               ? 'rgba(56, 189, 248, 0.36)'
               : 'rgba(167, 243, 208, 0.25)';
 
-      ctx.save();
       if (isGearDrop) {
         const lGrad = ctx.createLinearGradient(cx, cy - tilePx * 1.9, cx, cy + tilePx * 0.25);
         lGrad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -10826,7 +10816,6 @@ export class BrowserQuestEngine {
       ctx.beginPath();
       ctx.ellipse(cx, cy + tilePx * 0.28, tilePx * 0.3, tilePx * 0.12, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
 
       const dx = item.gridX * tilePx + ox;
       const dy = item.gridY * tilePx + oy + bob;
@@ -11121,7 +11110,6 @@ export class BrowserQuestEngine {
         drawQueue.push({
           sortY: (lm.y + lm.hTiles * 0.72) * TILE_SIZE,
           draw: () => {
-            ctx.save();
             ctx.imageSmoothingEnabled = true;
             ctx.drawImage(
               bImg,
@@ -11134,7 +11122,7 @@ export class BrowserQuestEngine {
               lm.wTiles * tilePx,
               lm.hTiles * tilePx,
             );
-            ctx.restore();
+            ctx.imageSmoothingEnabled = false;
           },
         });
       }
@@ -11149,22 +11137,33 @@ export class BrowserQuestEngine {
         draw: () => {
           const sx = (zs.x + 0.5) * tilePx;
           const sy = (zs.y + 0.5) * tilePx;
-          ctx.save();
           // Wooden post
           ctx.fillStyle = '#5c3a1e';
           ctx.fillRect(sx - 3, sy - 6, 6, 18);
           ctx.strokeStyle = '#231e19';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(sx - 3, sy - 6, 6, 18);
-          // Signboard: measure both title and subtitle so long English subtitles never overflow the board
+          // Signboard: measure both title and subtitle once and cache in nameplateWidthCache
           const title = this.lang === 'ko' ? `◆ ${zs.labelKo} ◆` : `◆ ${zs.labelEn} ◆`;
           const sub = this.lang === 'ko' ? zs.subKo : zs.subEn;
           const titleFont = `900 ${Math.max(12, Math.round(5.6 * this.zoom))}px ui-monospace, monospace`;
           const subFont = `700 ${Math.max(9, Math.round(3.8 * this.zoom))}px ui-monospace, monospace`;
-          ctx.font = titleFont;
-          const titleW = ctx.measureText(title).width;
-          ctx.font = subFont;
-          const subW = ctx.measureText(sub).width;
+          const titleCacheKey = `${titleFont}:${title}`;
+          let titleW = this.nameplateWidthCache.get(titleCacheKey);
+          if (titleW === undefined) {
+            ctx.font = titleFont;
+            titleW = ctx.measureText(title).width;
+            if (this.nameplateWidthCache.size >= 512) this.nameplateWidthCache.clear();
+            this.nameplateWidthCache.set(titleCacheKey, titleW);
+          }
+          const subCacheKey = `${subFont}:${sub}`;
+          let subW = this.nameplateWidthCache.get(subCacheKey);
+          if (subW === undefined) {
+            ctx.font = subFont;
+            subW = ctx.measureText(sub).width;
+            if (this.nameplateWidthCache.size >= 512) this.nameplateWidthCache.clear();
+            this.nameplateWidthCache.set(subCacheKey, subW);
+          }
           const tw = Math.max(titleW + 24, subW + 24, 128);
           const bh = 32;
           const bx = sx - tw / 2;
@@ -11183,7 +11182,7 @@ export class BrowserQuestEngine {
           ctx.font = subFont;
           ctx.fillStyle = '#524b3e';
           ctx.fillText(sub, sx, by + 28);
-          ctx.restore();
+          ctx.textAlign = 'left';
         },
       });
     }
@@ -11197,7 +11196,6 @@ export class BrowserQuestEngine {
           const cx = (fac.x + 3.4) * tilePx;
           const topY = (fac.y + 0.6) * tilePx;
           const wave = Math.sin(now / 220 + fac.x * 0.4) * 3;
-          ctx.save();
           // Flagpole + fluttering flag on roof
           const fx = cx + 18;
           const fy = topY - 12;
@@ -11222,8 +11220,16 @@ export class BrowserQuestEngine {
 
           // Parchment Hanging Signboard above door
           const label = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
-          ctx.font = `900 ${Math.max(10, Math.round(4.6 * this.zoom))}px ui-monospace, monospace`;
-          const sw = Math.max(ctx.measureText(label).width + 16, 56);
+          const signFont = `900 ${Math.max(10, Math.round(4.6 * this.zoom))}px ui-monospace, monospace`;
+          ctx.font = signFont;
+          const signCacheKey = `${signFont}:${label}`;
+          let labelW = this.nameplateWidthCache.get(signCacheKey);
+          if (labelW === undefined) {
+            labelW = ctx.measureText(label).width;
+            if (this.nameplateWidthCache.size >= 512) this.nameplateWidthCache.clear();
+            this.nameplateWidthCache.set(signCacheKey, labelW);
+          }
+          const sw = Math.max(labelW + 16, 56);
           const sh = 20;
           const sx = cx - sw / 2;
           const sy = (fac.doorY - 2.4) * tilePx;
@@ -11237,7 +11243,7 @@ export class BrowserQuestEngine {
           ctx.textAlign = 'center';
           ctx.fillStyle = '#231f1a';
           ctx.fillText(label, cx + 2, sy + 14);
-          ctx.restore();
+          ctx.textAlign = 'left';
         },
       });
     }
@@ -11420,12 +11426,12 @@ export class BrowserQuestEngine {
           const isHitFlashing = 'hitFlashUntil' in actor && actor.hitFlashUntil > now;
           const isMounted = actorVehicle !== 'none';
           const needsActorSave =
-            actor.orientation === 'left' ||
             liftPx > 0 ||
             isMounted ||
             isGliding ||
             isInvincibleBlink ||
             isHitFlashing;
+          const isSimpleFlip = !needsActorSave && actor.orientation === 'left';
 
           if (needsActorSave) {
             ctx.save();
@@ -11440,21 +11446,34 @@ export class BrowserQuestEngine {
             }
           }
 
-          const baseOx = needsActorSave ? 0 : px;
-          const baseOy = needsActorSave ? 0 : py;
+          const baseOx = needsActorSave || isSimpleFlip ? 0 : px;
+          const baseOy = needsActorSave || isSimpleFlip ? 0 : py;
 
           if (shadowImg) {
             const shadowScale = isGliding ? 0.72 : 1;
+            const shadowOx = isSimpleFlip ? px : baseOx;
+            const shadowOy = isSimpleFlip ? py : baseOy;
             drawFrame(
               shadowImg,
               0,
               0,
               16,
               16,
-              baseOx + (tilePx - width * shadowScale) / 2,
-              baseOy + foot - tilePx * 0.43,
+              shadowOx + (tilePx - width * shadowScale) / 2,
+              shadowOy + foot - tilePx * 0.43,
               width * shadowScale,
               tilePx * 0.78 * shadowScale,
+            );
+          }
+
+          if (isSimpleFlip) {
+            ctx.setTransform(
+              -this.dpr,
+              0,
+              0,
+              this.dpr,
+              (px + tilePx - camPxX) * this.dpr,
+              (py - camPxY) * this.dpr,
             );
           }
 
@@ -11627,6 +11646,9 @@ export class BrowserQuestEngine {
           if (needsActorSave) {
             ctx.restore();
           } else {
+            if (isSimpleFlip) {
+              ctx.setTransform(this.dpr, 0, 0, this.dpr, -camPxX * this.dpr, -camPxY * this.dpr);
+            }
             ctx.imageSmoothingEnabled = false;
           }
 
@@ -11869,38 +11891,19 @@ export class BrowserQuestEngine {
 
     // Speech Bubbles (NPC, Peers & Field Elites shouting novel quotes!)
     // Suppressed while World Map Overview, Boss Cut-in Box, or a modal dialogue/choice overlay is active.
-    if (!this.worldMapOverview && !this.bossCutin && (!this.activeChoice || this.activeChoice.kind === 'blessing')) {
-    for (const b2 of this.bubbles) {
-      let owner: CharacterActor | undefined = b2.entityId === this.player.id ? this.player : undefined;
-      if (!owner) {
-        for (const p of this.peers.values()) {
-          if (p.id === b2.entityId) {
-            owner = p;
-            break;
-          }
-        }
-      }
-      if (!owner) {
-        owner =
-          this.aiPlayers.find((x) => x.id === b2.entityId) ||
-          this.npcs.find((x) => x.id === b2.entityId) ||
-          this.allMobs.find((x) => x.id === b2.entityId);
-      }
-      if (!owner) continue;
-      const cleanText = b2.text.replace(/<[^>]+>/g, '').trim();
-      if (!cleanText) continue;
-
-      const bx = owner.x * this.zoom + tilePx / 2;
-      const by = owner.y * this.zoom - 24 * this.zoom;
+    if (!this.worldMapOverview && !this.bossCutin && (!this.activeChoice || this.activeChoice.kind === 'blessing') && this.bubbles.length > 0) {
       ctx.save();
       const fontSize = Math.max(11, Math.min(15, Math.round(6.2 * this.zoom)));
       ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
-
+      ctx.lineWidth = 1.5;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       const padX = 12;
       const padY = 6;
       const lineH = Math.round(fontSize * 1.35);
       const maxBubbleW = Math.max(160, Math.min(360, Math.floor(this.viewportW - 28)));
       const maxTextW = maxBubbleW - padX * 2;
+      const minBubbleX = camPxX + 8;
 
       const wrapText = (text: string): string[] => {
         if (ctx.measureText(text).width <= maxTextW) return [text];
@@ -11943,60 +11946,79 @@ export class BrowserQuestEngine {
         return capped;
       };
 
-      const bubbleCacheKey = `${fontSize}:${maxTextW}:${cleanText}`;
-      let cachedBubble = this.bubbleLayoutCache.get(bubbleCacheKey);
-      if (!cachedBubble) {
-        const lines = wrapText(cleanText);
-        const actualTextW = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
-        if (this.bubbleLayoutCache.size >= 256) this.bubbleLayoutCache.clear();
-        cachedBubble = { lines, actualTextW };
-        this.bubbleLayoutCache.set(bubbleCacheKey, cachedBubble);
-      }
-      const { lines, actualTextW } = cachedBubble;
-      const boxW = Math.ceil(actualTextW + padX * 2);
-      const boxH = Math.ceil(lines.length * lineH + padY * 2);
-      const minX = camPxX + 8;
-      const maxX = Math.max(minX, camPxX + this.viewportW - boxW - 8);
-      const boxX = Math.max(minX, Math.min(maxX, bx - boxW / 2));
-      const boxY = by - boxH;
-      const strokeCol = owner.isFieldElite ? '#e879f9' : 'rgba(248, 250, 252, 0.42)';
+      for (const b2 of this.bubbles) {
+        let owner: CharacterActor | undefined = b2.entityId === this.player.id ? this.player : undefined;
+        if (!owner) {
+          for (const p of this.peers.values()) {
+            if (p.id === b2.entityId) {
+              owner = p;
+              break;
+            }
+          }
+        }
+        if (!owner) {
+          owner =
+            this.aiPlayers.find((x) => x.id === b2.entityId) ||
+            this.npcs.find((x) => x.id === b2.entityId) ||
+            this.allMobs.find((x) => x.id === b2.entityId);
+        }
+        if (!owner) continue;
+        const cleanText = b2.text.replace(/<[^>]+>/g, '').trim();
+        if (!cleanText) continue;
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-      ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(boxX, boxY, boxW, boxH, 6);
-      } else {
-        ctx.rect(boxX, boxY, boxW, boxH);
-      }
-      ctx.fill();
-      ctx.stroke();
+        const bx = owner.x * this.zoom + tilePx / 2;
+        const by = owner.y * this.zoom - 24 * this.zoom;
 
-      // Downward pointer triangle anchored safely inside the bubble width
-      const tipX = Math.max(boxX + 10, Math.min(boxX + boxW - 10, bx));
-      ctx.beginPath();
-      ctx.moveTo(tipX - 5, boxY + boxH - 0.5);
-      ctx.lineTo(tipX, boxY + boxH + 5);
-      ctx.lineTo(tipX + 5, boxY + boxH - 0.5);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(tipX - 5, boxY + boxH);
-      ctx.lineTo(tipX, boxY + boxH + 5);
-      ctx.lineTo(tipX + 5, boxY + boxH);
-      ctx.strokeStyle = strokeCol;
-      ctx.stroke();
+        const bubbleCacheKey = `${fontSize}:${maxTextW}:${cleanText}`;
+        let cachedBubble = this.bubbleLayoutCache.get(bubbleCacheKey);
+        if (!cachedBubble) {
+          const lines = wrapText(cleanText);
+          const actualTextW = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+          if (this.bubbleLayoutCache.size >= 256) this.bubbleLayoutCache.clear();
+          cachedBubble = { lines, actualTextW };
+          this.bubbleLayoutCache.set(bubbleCacheKey, cachedBubble);
+        }
+        const { lines, actualTextW } = cachedBubble;
+        const boxW = Math.ceil(actualTextW + padX * 2);
+        const boxH = Math.ceil(lines.length * lineH + padY * 2);
+        const maxBubbleX = Math.max(minBubbleX, camPxX + this.viewportW - boxW - 8);
+        const boxX = Math.max(minBubbleX, Math.min(maxBubbleX, bx - boxW / 2));
+        const boxY = by - boxH;
+        const strokeCol = owner.isFieldElite ? '#e879f9' : 'rgba(248, 250, 252, 0.42)';
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      for (let i = 0; i < lines.length; i++) {
-        ctx.fillText(lines[i], boxX + boxW / 2, boxY + padY + lineH * (i + 0.5));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+        ctx.strokeStyle = strokeCol;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+        } else {
+          ctx.rect(boxX, boxY, boxW, boxH);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // Downward pointer triangle anchored safely inside the bubble width
+        const tipX = Math.max(boxX + 10, Math.min(boxX + boxW - 10, bx));
+        ctx.beginPath();
+        ctx.moveTo(tipX - 5, boxY + boxH - 0.5);
+        ctx.lineTo(tipX, boxY + boxH + 5);
+        ctx.lineTo(tipX + 5, boxY + boxH - 0.5);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(tipX - 5, boxY + boxH);
+        ctx.lineTo(tipX, boxY + boxH + 5);
+        ctx.lineTo(tipX + 5, boxY + boxH);
+        ctx.strokeStyle = strokeCol;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        for (let i = 0; i < lines.length; i++) {
+          ctx.fillText(lines[i], boxX + boxW / 2, boxY + padY + lineH * (i + 0.5));
+        }
       }
       ctx.restore();
-    }
     }
 
     ctx.restore();

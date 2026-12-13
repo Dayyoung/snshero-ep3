@@ -5953,3 +5953,26 @@
     - 아레나 CDP CPU 프로파일(`390×844 ko`): `render` `99 → 46` 샘플(-53.5%), `loop` `57 → 42` 샘플(-26.3%), `strokeText`(`17` 샘플) 완전 제거.
     - 전 뷰포트·언어 콘솔/페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: 0`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건 확인.
   - 수정한 3개 파일(`src/quest/engine.ts`, `src/quest/arenaEngine.ts`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-14 06:07 (KST) — `/game.html` 매시간 자동 점검: 오픈월드 캔버스 상태 스택(`ctx.save/restore`) 제거, 표지판 텍스트 폭 캐싱 및 모바일 전체 지도 하단 마을 바 클리핑·페이드 개선
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, `game-BdSdrITc-v2.js`, Playwright `1280×800` / `390×844` / `360×740`, 한/영)**:
+  - **로딩 및 런타임**: DCL `49~55ms`, Load `807~1,110ms`, CLS `0`, 리소스 `61~62`건(`5,732~5,758 KB` 전송 / `7,462~7,490 KB` 디코드), 필드 `120.0 FPS` (`dropped34: 0`), 아레나 `119.3~120.0 FPS` (`dropped34: 0`), 콘솔·페이지 에러 및 로컬 4xx/5xx `0`건.
+  - **CDP CPU 프로파일 병목 (`390×844 ko` 필드)**:
+    - `500μs` 정밀 샘플링 기준 `restore <- draw <- render` `152` 샘플, `save <- render` `86` 샘플, `render` `55` 샘플, `save <- drawRegionOverlayAtmosphere` `23` 샘플로, 매 프레임 액터 좌우 반전(`actor.orientation === 'left'`)·랜드마크·드롭 아이템·말풍선·기지 표지판·날씨 오버레이에서 반복 호출되는 `ctx.save()`/`ctx.restore()`가 전체 활성 JS/Canvas CPU 샘플의 과반을 점유함.
+    - `1ms` 샘플링 기준 `save` `107` 샘플, `(garbage collector)` `5` 샘플.
+  - **디자인/UX (`390×844 en` 전체 지도)**:
+    - 전체 지도 하단 엘윈 마을 시설 스크롤 바에서 우측 그라데이션 페이드(`w-8`)가 우측 끝 버튼(`Altar` 등) 라벨 절반을 가려 흐리게 만들고, 래퍼에 `overflow-hidden`이 누락되어 있음.
+- **수정 내역**:
+  1. **오픈월드 `render()` `ctx.save()`/`ctx.restore()` 스택 제거 및 텍스트 측정 캐싱 (`src/quest/engine.ts`)**:
+     - `visibleActors`에서 단순 좌우 반전(`!needsActorSave && actor.orientation === 'left'`) 경로를 분리해 그림자를 먼저 그린 뒤 `ctx.setTransform(-this.dpr, ...)`로 반전·렌더링하고 단일 `ctx.setTransform(this.dpr, ...)`로 복원(스택 push/pop 제거).
+     - `drawRegionOverlayAtmosphere`(설원 서리 스트릭), `drawDayNightAndWeatherOverlay`(시간대 틴트·비/바람/눈), `this.items`(필드 드롭 빔/그림자), `world.landmarks`(스무딩 토글), `world.hubZoneSigns`·`world.hubFacilities`(텍스트 폭 `nameplateWidthCache` 캐싱 포함)의 불필요한 `ctx.save()`/`ctx.restore()` 제거 및 `this.bubbles` 말풍선 루프 외부로 `ctx.save()`/`ctx.restore()`·공통 폰트/선 스타일 호이스팅.
+  2. **모바일 전체 지도 하단 마을 바 클리핑 및 페이드 개선 (`src/quest/QuestApp.tsx`)**:
+     - `relative min-w-0 flex-1 overflow-hidden` 적용 및 `pr-9 → pr-3`, 우측 엣지 페이드 폭 `w-8 → w-3` 축소로 모바일(`390×844` 등)에서 시설 버튼 라벨 가독성 확보.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-nZ-zKfm2-v2.js`, `14.25s`) 통과 (에러 `0`건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 재검증 통과:
+    - DCL `52~56ms`, Load `1,006~1,391ms`, CLS `0`, Long Task `0`건, 필드 `119.9~120.1 FPS` (`dropped34: 0`, `maxDt: 10.3~10.4ms`).
+    - `390×844 ko` CDP CPU 프로파일(`500μs` 기준): `restore <- draw <- render` `152 → 0` 샘플, `save <- drawRegionOverlayAtmosphere` `23 → 0` 샘플, `render` 셀프 타임 `55 → 38` 샘플(-30.9%) 감소; `1ms` 기준 `save`(`107` 샘플) 및 `(garbage collector)`(`5` 샘플) 모두 상위 15 핫스팟에서 완전 이탈.
+    - 전 뷰포트·모달 콘솔/페이지 에러 `0`건, 로컬 4xx/5xx `0`건, `overflowX: 0`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건(설정 화면 언어 전환 버튼 `한국어 (KO)` 제외) 및 모바일 전체 지도 `Altar` 버튼 선명도 개선 확인.
+  - 수정한 3개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
