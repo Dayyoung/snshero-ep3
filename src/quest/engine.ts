@@ -397,6 +397,9 @@ export class BrowserQuestEngine {
   private coopTransport: CoopTransportState = 'OFFLINE';
   private lastCoopHeartbeatAt = 0;
   private mistPuffCanvas: HTMLCanvasElement | null = null;
+  private snowStreakFarTileCanvas: HTMLCanvasElement | null = null;
+  private snowStreakNearTileCanvas: HTMLCanvasElement | null = null;
+  private snowStreakTileZoomKey = 0;
   private warmGlowStampCanvas: HTMLCanvasElement | null = null;
   private citadelBrazierStampCanvas: HTMLCanvasElement | null = null;
   private citadelDaisStampCanvas: HTMLCanvasElement | null = null;
@@ -1845,6 +1848,9 @@ export class BrowserQuestEngine {
       this.skinUpdateListener = null;
     }
     this.mistPuffCanvas = null;
+    this.snowStreakFarTileCanvas = null;
+    this.snowStreakNearTileCanvas = null;
+    this.snowStreakTileZoomKey = 0;
     this.warmGlowStampCanvas = null;
     this.citadelBrazierStampCanvas = null;
     this.citadelDaisStampCanvas = null;
@@ -9379,7 +9385,7 @@ export class BrowserQuestEngine {
     camX: number,
     camY: number,
   ): void {
-    if (!this.started) return;
+    if (!this.started || this.worldMapOverview) return;
     const region = this.currentRegionId;
     const curRegion = this.regionById.get(region) || this.assets.world.regions[region];
     const theme = curRegion?.biomeTheme || '';
@@ -9388,43 +9394,70 @@ export class BrowserQuestEngine {
     const tilePx = TILE_SIZE * this.zoom;
 
     if (theme === 'snow_village' || theme === 'northern_tundra') {
-      // Batch diagonal frost streaks into 2 vector stroke passes (far + near) to avoid 48 per-frame offscreen bitmap blits
+      // Pre-bake 2 seamless tileable frost-streak canvases once per zoom level to replace 48 per-frame round-cap strokes
       const t = time > 0 ? time : 0;
       const u = Math.max(1.5, Math.round(this.zoom * 0.9));
-      const count = 48;
-      const wrapW = w + 40;
-      const wrapH = h + 30;
-      const farLen = 5 * u;
-      const farDy = farLen * 0.48;
-      const nearLen = 8 * u;
-      const nearDy = nearLen * 0.48;
-
-      ctx.lineCap = 'round';
-
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.62)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      for (let i = 0; i < count; i++) {
-        if (i % 3 === 0) continue;
-        const x = camX + ((i * 197.3 + t * 0.24) % wrapW) - 20;
-        const y = camY + ((i * 113.7 + t * 0.13) % wrapH) - 15;
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + farLen, y + farDy);
+      const tileSize = 448;
+      if (
+        typeof document !== 'undefined' &&
+        (this.snowStreakTileZoomKey !== u || !this.snowStreakFarTileCanvas || !this.snowStreakNearTileCanvas)
+      ) {
+        const buildTile = (
+          len: number,
+          lineW: number,
+          strokeStyle: string,
+          totalStreaks: number,
+          stepOffset: number,
+        ): HTMLCanvasElement => {
+          const dy = len * 0.48;
+          const c = document.createElement('canvas');
+          c.width = tileSize;
+          c.height = tileSize;
+          const sctx = c.getContext('2d');
+          if (sctx) {
+            sctx.strokeStyle = strokeStyle;
+            sctx.lineWidth = lineW;
+            sctx.lineCap = 'round';
+            sctx.beginPath();
+            for (let i = 0; i < totalStreaks; i++) {
+              const seed = i * 3 + stepOffset;
+              const bx = (seed * 197.3) % tileSize;
+              const by = (seed * 113.7) % tileSize;
+              const oxList = bx + len > tileSize - 4 ? [0, -tileSize] : bx < 4 ? [0, tileSize] : [0];
+              const oyList = by + dy > tileSize - 4 ? [0, -tileSize] : by < 4 ? [0, tileSize] : [0];
+              for (const ox of oxList) {
+                for (const oy of oyList) {
+                  sctx.moveTo(bx + ox, by + oy);
+                  sctx.lineTo(bx + ox + len, by + oy + dy);
+                }
+              }
+            }
+            sctx.stroke();
+          }
+          return c;
+        };
+        this.snowStreakFarTileCanvas = buildTile(5 * u, 1.4, 'rgba(224, 242, 254, 0.62)', 16, 1);
+        this.snowStreakNearTileCanvas = buildTile(8 * u, 2.2, 'rgba(255, 255, 255, 0.85)', 8, 0);
+        this.snowStreakTileZoomKey = u;
       }
-      ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      for (let i = 0; i < count; i += 3) {
-        const x = camX + ((i * 197.3 + t * 0.42) % wrapW) - 20;
-        const y = camY + ((i * 113.7 + t * 0.22) % wrapH) - 15;
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + nearLen, y + nearDy);
-      }
-      ctx.stroke();
+      const drawTiledLayer = (tile: HTMLCanvasElement | null, speedX: number, speedY: number) => {
+        if (!tile) return;
+        const ox = ((t * speedX) % tileSize + tileSize) % tileSize;
+        const oy = ((t * speedY) % tileSize + tileSize) % tileSize;
+        const startX = camX - tileSize + ox;
+        const startY = camY - tileSize + oy;
+        const endX = camX + w;
+        const endY = camY + h;
+        for (let y = startY; y < endY; y += tileSize) {
+          for (let x = startX; x < endX; x += tileSize) {
+            ctx.drawImage(tile, x, y);
+          }
+        }
+      };
 
-      ctx.lineCap = 'butt';
+      drawTiledLayer(this.snowStreakFarTileCanvas, 0.24, 0.13);
+      drawTiledLayer(this.snowStreakNearTileCanvas, 0.42, 0.22);
       return;
     }
 

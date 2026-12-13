@@ -6009,3 +6009,38 @@
     - `390×844 [en]`: DCL `55ms`, Load `910ms`, FCP `84ms`, **LCP `260ms` (`460→260ms`, -43.5%)**, CLS `0`, **LongTask `0`건 (`134→0ms`)**.
     - 전 뷰포트·모달(오픈월드·전체 지도·설정) 콘솔/페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: 0`, `44px` 미만 터치 타깃 `0`건, 영문 모드 미번역 한글 `0`건(설정 언어 전환 버튼 `한국어 (KO)` 제외), 모바일 시간·날씨 라벨(`아침 · 맑음`/`Morning · Clear`) 및 설정 비활성 버튼 대비 개선 실측 확인.
   - 직접 수정한 6개 파일(`src/quest/assets.ts`, `src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `src/quest/components/QuestOverlayPanel.tsx`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-14 07:53 (KST) — `/game.html` 매시간 자동 점검: 설원 서리 스트릭 심리스 타일 캐싱, 전체 지도 오버뷰 격리 및 모바일 하단 HUD·포털 시인성 개선
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, `game-B2dSygw9-v2.js`, Playwright `1280×800` / `390×844`, 한/영)**:
+  - **로딩 및 런타임**:
+    - `1280×800 [ko]`: DCL `76ms`, Load `905ms`, FCP `164ms`, LCP `400ms`, CLS `0`, LongTask `3`건(`54ms`, `50ms` + 외부 AdSense `603ms`), 리소스 `61`건(`5,735 KB` 전송 / `7,470 KB` 디코드), 필드 `120.2 FPS` (`dropped34: 0`).
+    - `1280×800 [en]`: DCL `53ms`, Load `831ms`, FCP `92ms`, LCP `260ms`, CLS `0.0003`, LongTask `0`건, 리소스 `62`건(`5,758 KB` 전송 / `7,491 KB` 디코드), 필드 `120.4 FPS` (`dropped34: 0`).
+    - `390×844 [ko]`: DCL `59ms`, Load `763ms`, FCP `96ms`, LCP `264ms`, CLS `0`, LongTask `0`건, 리소스 `60`건(`5,732 KB` 전송 / `7,465 KB` 디코드), 필드 `120.3 FPS` (`dropped34: 0`).
+    - `390×844 [en]`: DCL `61ms`, Load `810ms`, FCP `96ms`, LCP `300ms`, CLS `0`, LongTask `0`건, 리소스 `61`건(`5,758 KB` 전송 / `7,492 KB` 디코드), 필드 `120.7 FPS` (`dropped34: 0`).
+    - 전 뷰포트 콘솔·페이지 에러 및 로컬 4xx/5xx `0`건.
+  - **CDP CPU 프로파일 병목 (`390×844 ko` 실전 필드 플레이, `500μs` 샘플링)**:
+    - `stroke <- drawRegionOverlayAtmosphere <- render <- loop`가 `275` 샘플(전체 활성 JS/Canvas CPU 샘플 `390`건 중 **70.5%**)을 점유함. `snow_village`·`northern_tundra`에서 매 프레임 `ctx.lineCap = 'round'`로 48개 대각선 스트릭 경로를 벡터 테셀레이션/스트로크하는 것이 원인.
+  - **디자인/UX 진단 (`390×844` · `1280×800` 한/영 스크린샷 검수)**:
+    - 전체 지도(`worldMapOverview`) 활성화 상태에서도 지역 줌 기준 설원 서리 스트릭이 전체 대륙·바다·시설 핀 위로 그대로 그려져 시인성을 해침.
+    - 모바일(`390×844`) 전체 지도 하단 엘윈 마을 시설 스크롤 바에서 우측 끝 버튼(`Altar` 등)이 `<` 스크롤 버튼 경계선 바로 앞에서 좁은 페이드(`w-3`, `pr-3`)로 인해 글자 중간이 급격히 잘려 보임.
+    - 엘윈 기지마을 활성 포털(`[복귀]`/`[전투귀환]`) 버튼의 붉은 포털 아이콘(`d2_portal_red.webp`)이 어두운 `bg-rose-950/90` 배경에 묻혀 시인성이 낮고, `390×844` 모바일 하단 액션 바에서 HP/MP 오브와 5슬롯 스킬 바 사이 간격(`gap-1`)이 좁아 시각적으로 밀착됨.
+- **수정 내역**:
+  1. **설원 서리 스트릭 심리스 타일 캐싱 및 전체 지도 오버뷰 격리 (`src/quest/engine.ts`)**:
+     - `drawRegionOverlayAtmosphere()` 초입에 `if (!this.started || this.worldMapOverview) return;` 가드를 추가해 전체 지도 오버뷰 중 지역 줌 대기 효과 중첩 제거.
+     - 매 프레임 48개 `lineCap = 'round'` 벡터 스트로크를 줌 레벨별 1회 베이크되는 심리스 래핑 `448×448` 오프스크린 타일 2종(`snowStreakFarTileCanvas`, `snowStreakNearTileCanvas`)의 뷰포트 타일 `drawImage` 블릿으로 대체(및 `detach()` 정리 추가).
+  2. **모바일 전체 지도 하단 시설 바 우측 페이드·패딩 확장 (`src/quest/QuestApp.tsx`)**:
+     - `worldMapStripRef` 우측 여백을 `pr-3 → pr-6`, 그라데이션 페이드 마스크를 `w-3 → w-6` (`from-[#faf7f0] via-[#faf7f0]/80 to-transparent`)으로 확장해 스크롤 경계 텍스트 잘림 인상 완화.
+  3. **활성 포털 아이콘 대비 강화 및 모바일 하단 액션 바 여백 개선 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestBottomHud.tsx`)**:
+     - 활성 붉은/푸른 포털 아이콘에 `brightness-135 contrast-115 drop-shadow(...)`를 적용해 어두운 버튼 배경에서도 포털 실루엣이 선명히 구분되도록 개선.
+     - `QuestBottomHud` 모바일 좌우 패딩(`px-1.5 min-[390px]:px-2`)과 오브-스킬바 간격(`gap-1.5 min-[390px]:gap-2`)을 조정해 `44px+` 터치 타깃을 유지하면서 오브·스킬 바 분리감 확보.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-Blz4PAMx-v2.js`, `18.91s`) 통과 (에러 `0`건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 재검증 결과:
+    - `1280×800 [ko]`: DCL `90ms`, Load `946ms`, FCP `184ms`, LCP `396ms`, CLS `0`, 필드 `120.5 FPS` (`dropped34: 0`).
+    - `1280×800 [en]`: DCL `53ms`, Load `877ms`, FCP `88ms`, LCP `284ms`, CLS `0.0003`, LongTask `0`건, 필드 `120.4 FPS` (`dropped34: 0`).
+    - `390×844 [ko]`: DCL `60ms`, Load `793ms`, FCP `108ms`, LCP `276ms`, CLS `0`, LongTask `0`건, 필드 `120.6 FPS` (`dropped34: 0`).
+    - `390×844 [en]`: DCL `55ms`, Load `869ms`, FCP `88ms`, LCP `260ms`, CLS `0`, LongTask `0`건, 필드 `120.3 FPS` (`dropped34: 0`).
+    - **CDP CPU 프로파일(`390×844 ko` 필드)**: `drawRegionOverlayAtmosphere` 점유 샘플 **`275 → 4` 샘플(-98.5%)**로 급감, `render <- loop` 자체 샘플 `41 → 29`(-29.3%), `1280×800 ko` `render <- loop` `51 → 36`(-29.4%) 감소 확인.
+    - 전 뷰포트·모드(오픈월드·전체 지도·기지마을) 콘솔/페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건(설정 내 `한국어 (KO)` 버튼 제외) 및 전체 지도·포털·하단 HUD 시각적 개선 실측 확인.
+  - 직접 수정한 4개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestBottomHud.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).

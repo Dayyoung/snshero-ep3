@@ -55,9 +55,9 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
   return (
     <div
       data-testid="quest-bottom-hud"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-1 pb-1.5 font-mono sm:px-3 sm:pb-2.5"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex flex-col items-center px-1.5 pb-1.5 font-mono min-[390px]:px-2 sm:px-3 sm:pb-2.5"
     >
-      <div className="pointer-events-auto flex w-full max-w-[470px] items-end justify-center gap-1 sm:gap-2.5">
+      <div className="pointer-events-auto flex w-full max-w-[470px] items-end justify-center gap-1.5 min-[390px]:gap-2 sm:gap-2.5">
         {/* Left Diablo-Style Clickable Blood-Red Glass HP Orb (Tap or Q to Drink HP Potion) */}
         <button
           type="button"

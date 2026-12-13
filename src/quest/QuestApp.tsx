@@ -1368,7 +1368,13 @@ export const QuestApp: React.FC = () => {
                         : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
                     }
                     alt=""
-                    className={`h-6 w-4 object-contain sm:h-7 sm:w-5 ${hud.elwinHubUnlocked ? '' : 'opacity-80 brightness-125 contrast-110 grayscale-[35%]'}`}
+                    className={`h-6 w-4 object-contain sm:h-7 sm:w-5 ${
+                      !hud.elwinHubUnlocked
+                        ? 'opacity-80 brightness-125 contrast-110 grayscale-[35%]'
+                        : hud.portalActive
+                          ? 'brightness-135 contrast-115 drop-shadow-[0_0_5px_rgba(251,113,133,0.75)]'
+                          : 'brightness-125 contrast-110 drop-shadow-[0_0_5px_rgba(56,189,248,0.65)]'
+                    }`}
                   />
                   {!hud.elwinHubUnlocked && (
                     <Lock className="h-3 w-3 shrink-0 text-amber-300 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
@@ -1968,7 +1974,7 @@ export const QuestApp: React.FC = () => {
                     <div className="relative min-w-0 flex-1 overflow-hidden">
                       <div
                         ref={worldMapStripRef}
-                        className="flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto scroll-px-2.5 pl-2.5 pr-3 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-2"
+                        className="flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto scroll-px-2.5 pl-2.5 pr-6 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-2"
                       >
                         <span className="hidden shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24] sm:inline">
                           {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
@@ -1992,7 +1998,7 @@ export const QuestApp: React.FC = () => {
                       </div>
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 right-0 w-3 bg-gradient-to-l from-[#faf7f0]/90 to-transparent sm:hidden"
+                        className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#faf7f0] via-[#faf7f0]/80 to-transparent sm:hidden"
                       />
                     </div>
                     <div className="flex shrink-0 items-center border-l border-[#ded3c7] bg-[#f5eee3] sm:hidden">
