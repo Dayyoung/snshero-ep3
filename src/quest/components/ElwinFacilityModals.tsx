@@ -117,7 +117,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '엘윈',
       npcEn: 'Elwin',
       portrait: PORTRAITS.elwin,
-      icon: <Landmark className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />,
+      icon: <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-[#704c24] sm:mt-0" aria-hidden="true" />,
     },
     armory: {
       titleKo: '기사단 무기고 · 영웅 & 특성',
@@ -125,7 +125,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '가웨인',
       npcEn: 'Gawain',
       portrait: PORTRAITS.gawain,
-      icon: <Swords className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />,
+      icon: <Swords className="mt-0.5 h-4 w-4 shrink-0 text-[#704c24] sm:mt-0" aria-hidden="true" />,
     },
     altar: {
       titleKo: '성진의 제단 · 영구 축복',
@@ -133,7 +133,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '티타니아',
       npcEn: 'Titania',
       portrait: PORTRAITS.titania,
-      icon: <Sparkles className="h-4 w-4 shrink-0 text-[#365f4d]" aria-hidden="true" />,
+      icon: <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#365f4d] sm:mt-0" aria-hidden="true" />,
     },
     shop: {
       titleKo: '대장간 · 상점',
@@ -141,7 +141,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '아이언포지',
       npcEn: 'Ironforge',
       portrait: PORTRAITS.ironforge,
-      icon: <Hammer className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />,
+      icon: <Hammer className="mt-0.5 h-4 w-4 shrink-0 text-[#a12f35] sm:mt-0" aria-hidden="true" />,
     },
     infinite_tower: {
       titleKo: '무한의 탑 (카오스 심연)',
@@ -149,7 +149,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '간다르',
       npcEn: 'Gandar',
       portrait: PORTRAITS.gandar,
-      icon: <Flame className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />,
+      icon: <Flame className="mt-0.5 h-4 w-4 shrink-0 text-[#a12f35] sm:mt-0" aria-hidden="true" />,
     },
     ranking_tower: {
       titleKo: '실시간 랭킹탑 (EP 1~40)',
@@ -157,7 +157,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
       npcKo: '아이올로스',
       npcEn: 'Aeolus',
       portrait: PORTRAITS.aeolus,
-      icon: <Trophy className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />,
+      icon: <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-[#704c24] sm:mt-0" aria-hidden="true" />,
     },
   };
 
@@ -190,9 +190,9 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
               className="h-11 w-11 shrink-0 rounded-full border border-[#95877a] object-cover object-top sm:h-12 sm:w-12"
             />
             <div className="min-w-0">
-              <h2 id={titleId} className="flex items-center gap-1.5 text-base font-extrabold text-[#241c17] sm:text-lg">
+              <h2 id={titleId} className="flex items-start gap-1.5 text-sm leading-snug font-extrabold text-[#241c17] sm:items-center sm:text-lg">
                 {meta.icon}
-                <span className="truncate">{isKo ? meta.titleKo : meta.titleEn}</span>
+                <span className="break-words">{isKo ? meta.titleKo : meta.titleEn}</span>
               </h2>
               <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#574b42]">
                 <span>

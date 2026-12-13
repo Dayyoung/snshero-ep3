@@ -152,7 +152,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
           <div className="flex min-w-0 items-center gap-2">
             <Mail className="h-5 w-5 shrink-0 text-[#704c24]" aria-hidden="true" />
             <div className="min-w-0">
-              <h2 id={titleId} className="truncate text-base font-extrabold text-[#241c17]">
+              <h2 id={titleId} className="text-sm leading-snug font-extrabold text-[#241c17] sm:text-base">
                 {isKo ? '엘윈 마을 보상 메일함' : 'Elwin Village Mailbox'}
               </h2>
               <p className="text-[11px] text-[#574b42]">

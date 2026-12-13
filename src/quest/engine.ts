@@ -254,10 +254,34 @@ export class BrowserQuestEngine {
   private tintedCache = new Map<string, HTMLCanvasElement>();
   private worldMapCacheCanvas: HTMLCanvasElement | null = null;
   private worldMapCacheKey = '';
+  private fieldBgCacheCanvas: HTMLCanvasElement | null = null;
+  private fieldHighCacheCanvas: HTMLCanvasElement | null = null;
+  private fieldCacheMeta: {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+    tilePx: number;
+    zoom: number;
+    dpr: number;
+    unlockedGates: number;
+    hasHighTiles: boolean;
+    animTiles: Array<{ tid: number; gx: number; gy: number }>;
+    coastCells: Array<{ gx: number; gy: number; n: boolean; s: boolean; w: boolean; e: boolean }>;
+    waveCells: Array<{ gx: number; gy: number }>;
+    animPalace: Array<{ kind: string; gx: number; gy: number }>;
+    blackLava: Array<{ gx: number; gy: number }>;
+  } | null = null;
 
   private clearWorldMapCache(): void {
     this.worldMapCacheCanvas = null;
     this.worldMapCacheKey = '';
+  }
+
+  private clearFieldTerrainCache(): void {
+    this.fieldBgCacheCanvas = null;
+    this.fieldHighCacheCanvas = null;
+    this.fieldCacheMeta = null;
   }
 
   // Elwin Hub, Tavern Interior, Portal, RPG Stats & Arena State
@@ -1665,6 +1689,8 @@ export class BrowserQuestEngine {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.clearWorldMapCache();
+    this.clearFieldTerrainCache();
     this.coop.dispose();
     this.canvas = null;
     this.ctx = null;
@@ -8863,6 +8889,7 @@ export class BrowserQuestEngine {
     minY: number,
     maxX: number,
     maxY: number,
+    skipBlackLava = false,
   ): void {
     for (const reg of this.assets.world.regions) {
       const ix0 = Math.max(reg.x, minX);
@@ -8918,7 +8945,7 @@ export class BrowserQuestEngine {
         ctx.fillRect(rx, ry, rw, rh);
         ctx.restore();
 
-        if (this.blackLavaSet.size > 0) {
+        if (!skipBlackLava && this.blackLavaSet.size > 0) {
           for (const ci of this.blackLavaSet) {
             const gx = ci % this.width;
             const gy = Math.floor(ci / this.width);
@@ -9746,6 +9773,405 @@ export class BrowserQuestEngine {
     return canvas;
   }
 
+  private ensureFieldTerrainCache(
+    tilePx: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+  ): NonNullable<BrowserQuestEngine['fieldCacheMeta']> | null {
+    if (typeof document === 'undefined') return null;
+    const world = this.assets.world;
+    const unlockedGates = world.gates.filter((g) => this.isGateUnlocked(g)).length;
+    const meta = this.fieldCacheMeta;
+    if (
+      meta &&
+      this.fieldBgCacheCanvas &&
+      meta.zoom === this.zoom &&
+      meta.dpr === this.dpr &&
+      meta.unlockedGates === unlockedGates &&
+      minX >= meta.minX &&
+      maxX <= meta.maxX &&
+      minY >= meta.minY &&
+      maxY <= meta.maxY
+    ) {
+      return meta;
+    }
+
+    const PAD = 5;
+    const cMinX = Math.max(0, minX - PAD);
+    const cMinY = Math.max(0, minY - PAD);
+    const cMaxX = Math.min(this.width - 1, maxX + PAD);
+    const cMaxY = Math.min(this.height - 1, maxY + PAD);
+
+    const cacheDpr = Math.min(2, Math.max(1, this.dpr));
+    const logicalW = (cMaxX - cMinX + 1) * tilePx;
+    const logicalH = (cMaxY - cMinY + 1) * tilePx;
+    const texW = Math.max(1, Math.ceil(logicalW * cacheDpr));
+    const texH = Math.max(1, Math.ceil(logicalH * cacheDpr));
+
+    const bgCanvas = this.fieldBgCacheCanvas || document.createElement('canvas');
+    if (bgCanvas.width !== texW) bgCanvas.width = texW;
+    if (bgCanvas.height !== texH) bgCanvas.height = texH;
+    const bctx = bgCanvas.getContext('2d');
+    if (!bctx) return null;
+
+    bctx.save();
+    bctx.setTransform(cacheDpr, 0, 0, cacheDpr, -cMinX * tilePx * cacheDpr, -cMinY * tilePx * cacheDpr);
+    bctx.imageSmoothingEnabled = false;
+    bctx.fillStyle = UNIFIED_OCEAN_COLOR;
+    bctx.fillRect(cMinX * tilePx, cMinY * tilePx, logicalW, logicalH);
+
+    const tilesheet = this.assets.tilesheet;
+    const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
+    const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
+
+    const highDraws: Array<{ tileId: number; gx: number; gy: number }> = [];
+    const staticOverlays: Array<{ tid: number; gx: number; gy: number }> = [];
+    const waterCells: Array<{ gx: number; gy: number; cellIdx: number }> = [];
+    const animTiles: Array<{ tid: number; gx: number; gy: number }> = [];
+    const animPalace: Array<{ kind: string; gx: number; gy: number }> = [];
+    const blackLava: Array<{ gx: number; gy: number }> = [];
+
+    const drawStaticTile = (tid: number, gx: number, gy: number) => {
+      const tileId = tid - 1;
+      if (tileId < 0) return;
+      if (this.highSet.has(tid)) {
+        highDraws.push({ tileId, gx, gy });
+        return;
+      }
+      const sx = (tileId % tilesetCols) * artTile;
+      const sy = Math.floor(tileId / tilesetCols) * artTile;
+      bctx.drawImage(
+        tilesheet,
+        sx,
+        sy,
+        artTile,
+        artTile,
+        gx * tilePx,
+        gy * tilePx,
+        Math.ceil(tilePx),
+        Math.ceil(tilePx),
+      );
+    };
+
+    const siegeBox = world.siegeCastle;
+    const isAnimPalaceKind = (k: string) =>
+      k === 'r6_window' || k === 'r6_brazier' || k === 'r8_window' || k === 'r8_moat' || k === 'r8_brazier';
+
+    for (let gy = cMinY; gy <= cMaxY; gy++) {
+      for (let gx = cMinX; gx <= cMaxX; gx++) {
+        const cellIdx = gy * this.width + gx;
+        if (
+          siegeBox &&
+          gx >= siegeBox.x &&
+          gx < siegeBox.x + siegeBox.w &&
+          gy >= siegeBox.y &&
+          gy < siegeBox.y + siegeBox.h
+        ) {
+          const px = gx * tilePx;
+          const py = gy * tilePx;
+          bctx.fillStyle = (gx + gy) % 2 === 0 ? '#5b564e' : '#524d46';
+          bctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+          bctx.strokeStyle = 'rgba(28, 25, 23, 0.25)';
+          bctx.lineWidth = Math.max(0.5, this.zoom * 0.4);
+          bctx.strokeRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+          continue;
+        }
+        const palaceKind = world.palaceCells?.[String(cellIdx)];
+        if (palaceKind && world.palaceCells) {
+          if (isAnimPalaceKind(palaceKind)) {
+            animPalace.push({ kind: palaceKind, gx, gy });
+          } else {
+            this.drawPalaceOrCastleTile(bctx, palaceKind, gx, gy, tilePx, 0, world.palaceCells);
+          }
+          continue;
+        }
+
+        const raw = world.data[cellIdx];
+        if (raw === undefined || raw === null) continue;
+
+        const baseTid = typeof raw === 'number' ? raw : raw[0];
+        const scenery = world.sceneryTiles?.[baseTid];
+
+        if (Array.isArray(raw)) {
+          let hasStaticOverlay = false;
+          for (let oi = 1; oi < raw.length; oi++) {
+            const otid = raw[oi];
+            if (otid <= 0) continue;
+            if (this.highSet.has(otid)) {
+              highDraws.push({ tileId: otid - 1, gx, gy });
+            } else {
+              const oAnim = world.animated[String(otid)];
+              if (oAnim && oAnim.l > 1) {
+                animTiles.push({ tid: otid, gx, gy });
+              } else {
+                hasStaticOverlay = true;
+                staticOverlays.push({ tid: otid, gx, gy });
+              }
+            }
+          }
+          if (scenery === 'water') {
+            waterCells.push({ gx, gy, cellIdx });
+          } else if (raw.length > 0 && raw[0] > 0) {
+            drawStaticTile(raw[0], gx, gy);
+            const bAnim = world.animated[String(raw[0])];
+            if (!hasStaticOverlay && !this.highSet.has(raw[0]) && bAnim && bAnim.l > 1) {
+              animTiles.push({ tid: raw[0], gx, gy });
+            }
+          }
+        } else if (typeof raw === 'number' && raw > 0) {
+          if (scenery === 'water') {
+            waterCells.push({ gx, gy, cellIdx });
+          } else {
+            drawStaticTile(raw, gx, gy);
+            const bAnim = world.animated[String(raw)];
+            if (!this.highSet.has(raw) && bAnim && bAnim.l > 1) {
+              animTiles.push({ tid: raw, gx, gy });
+            }
+          }
+        }
+
+        if (!scenery || scenery === 'water') continue;
+        const px = gx * tilePx;
+        const py = gy * tilePx;
+        const u = tilePx / 16;
+        if (scenery === 'glass' && !this.collisionGrid[cellIdx]) {
+          const stripe = (gx * 2 + gy + 10) % 18;
+          if (stripe < 4) {
+            bctx.fillStyle = stripe < 2 ? 'rgba(235, 65, 98, 0.21)' : 'rgba(254, 153, 127, 0.13)';
+            bctx.fillRect(px, py, tilePx, tilePx);
+          }
+        } else if (scenery !== 'glass' && gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width]) {
+          bctx.fillStyle = scenery === 'caveWall' ? '#504b71' : '#6b475d';
+          bctx.fillRect(px, py + 11 * u, tilePx, u);
+          bctx.fillStyle = 'rgba(7, 6, 16, 0.68)';
+          bctx.fillRect(px, py + 12 * u, tilePx, 4 * u);
+        }
+      }
+    }
+
+    this.drawRegionGroundFilters(bctx, tilePx, 0, cMinX, cMinY, cMaxX, cMaxY, true);
+
+    if (this.blackLavaSet.size > 0) {
+      for (const ci of this.blackLavaSet) {
+        const gx = ci % this.width;
+        const gy = Math.floor(ci / this.width);
+        if (gx >= cMinX && gx <= cMaxX && gy >= cMinY && gy <= cMaxY) {
+          blackLava.push({ gx, gy });
+        }
+      }
+    }
+
+    const coastCells: Array<{ gx: number; gy: number; n: boolean; s: boolean; w: boolean; e: boolean }> = [];
+    const waveCells: Array<{ gx: number; gy: number }> = [];
+    if (waterCells.length > 0) {
+      const ceilTile = Math.ceil(tilePx) + (this.zoom < 0.5 ? 0.6 : 0);
+      bctx.fillStyle = UNIFIED_OCEAN_COLOR;
+      for (const wc of waterCells) {
+        bctx.fillRect(wc.gx * tilePx, wc.gy * tilePx, ceilTile, ceilTile);
+        const { gx, gy, cellIdx } = wc;
+        const n = gy > 0 && !this.collisionGrid[cellIdx - this.width];
+        const s = gy < this.height - 1 && !this.collisionGrid[cellIdx + this.width];
+        const w = gx > 0 && !this.collisionGrid[cellIdx - 1];
+        const e = gx < this.width - 1 && !this.collisionGrid[cellIdx + 1];
+        if (n || s || w || e) {
+          coastCells.push({ gx, gy, n, s, w, e });
+        } else {
+          waveCells.push({ gx, gy });
+        }
+      }
+    }
+
+    for (const ov of staticOverlays) {
+      drawStaticTile(ov.tid, ov.gx, ov.gy);
+    }
+    bctx.restore();
+
+    const hasHighTiles = highDraws.length > 0;
+    let highCanvas = this.fieldHighCacheCanvas;
+    if (hasHighTiles) {
+      highCanvas = highCanvas || document.createElement('canvas');
+      if (highCanvas.width !== texW) highCanvas.width = texW;
+      if (highCanvas.height !== texH) highCanvas.height = texH;
+      const hctx = highCanvas.getContext('2d');
+      if (hctx) {
+        hctx.save();
+        hctx.setTransform(1, 0, 0, 1, 0, 0);
+        hctx.clearRect(0, 0, texW, texH);
+        hctx.setTransform(cacheDpr, 0, 0, cacheDpr, -cMinX * tilePx * cacheDpr, -cMinY * tilePx * cacheDpr);
+        hctx.imageSmoothingEnabled = false;
+        this.renderHighTiles(hctx, highDraws, tilePx);
+        hctx.restore();
+      }
+      this.fieldHighCacheCanvas = highCanvas;
+    }
+
+    this.fieldBgCacheCanvas = bgCanvas;
+    const nextMeta = {
+      minX: cMinX,
+      minY: cMinY,
+      maxX: cMaxX,
+      maxY: cMaxY,
+      tilePx,
+      zoom: this.zoom,
+      dpr: this.dpr,
+      unlockedGates,
+      hasHighTiles,
+      animTiles,
+      coastCells,
+      waveCells,
+      animPalace,
+      blackLava,
+    };
+    this.fieldCacheMeta = nextMeta;
+    return nextMeta;
+  }
+
+  private renderCachedFieldTerrain(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    minX: number,
+    minY: number,
+    maxX: number,
+    maxY: number,
+    sceneTime: number,
+    now: number,
+  ): { highCacheCanvas: HTMLCanvasElement | null; hasHighTiles: boolean; minX: number; minY: number } {
+    const world = this.assets.world;
+    const meta = this.ensureFieldTerrainCache(tilePx, minX, minY, maxX, maxY);
+    if (!meta || !this.fieldBgCacheCanvas) {
+      return { highCacheCanvas: null, hasHighTiles: false, minX, minY };
+    }
+
+    const cacheDpr = Math.min(2, Math.max(1, meta.dpr));
+    ctx.drawImage(
+      this.fieldBgCacheCanvas,
+      0,
+      0,
+      this.fieldBgCacheCanvas.width,
+      this.fieldBgCacheCanvas.height,
+      meta.minX * tilePx,
+      meta.minY * tilePx,
+      this.fieldBgCacheCanvas.width / cacheDpr,
+      this.fieldBgCacheCanvas.height / cacheDpr,
+    );
+
+    if (meta.animPalace.length > 0 && world.palaceCells) {
+      for (const ap of meta.animPalace) {
+        if (ap.gx < minX || ap.gx > maxX || ap.gy < minY || ap.gy > maxY) continue;
+        this.drawPalaceOrCastleTile(ctx, ap.kind, ap.gx, ap.gy, tilePx, sceneTime, world.palaceCells);
+      }
+    }
+
+    if (meta.blackLava.length > 0) {
+      for (const bl of meta.blackLava) {
+        if (bl.gx < minX || bl.gx > maxX || bl.gy < minY || bl.gy > maxY) continue;
+        this.drawBlackLavaCell(ctx, bl.gx, bl.gy, tilePx, sceneTime);
+      }
+    }
+
+    if (meta.animTiles.length > 0) {
+      const tilesheet = this.assets.tilesheet;
+      const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
+      const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
+      for (const at of meta.animTiles) {
+        if (at.gx < minX || at.gx > maxX || at.gy < minY || at.gy > maxY) continue;
+        const animDef = world.animated[String(at.tid)];
+        if (!animDef || animDef.l <= 1) continue;
+        const delay = animDef.d || 160;
+        const offset = Math.floor(sceneTime / delay + (at.gx * 2 + at.gy) / 3) % animDef.l;
+        const tileId = at.tid - 1 + offset;
+        const sx = (tileId % tilesetCols) * artTile;
+        const sy = Math.floor(tileId / tilesetCols) * artTile;
+        ctx.drawImage(
+          tilesheet,
+          sx,
+          sy,
+          artTile,
+          artTile,
+          at.gx * tilePx,
+          at.gy * tilePx,
+          Math.ceil(tilePx),
+          Math.ceil(tilePx),
+        );
+      }
+    }
+
+    const u = tilePx / 16;
+    const showCoastFoam = this.zoom >= 0.28;
+    if (showCoastFoam && meta.coastCells.length > 0) {
+      for (const wc of meta.coastCells) {
+        if (wc.gx < minX || wc.gx > maxX || wc.gy < minY || wc.gy > maxY) continue;
+        const px = wc.gx * tilePx;
+        const py = wc.gy * tilePx;
+        const wave = (sceneTime / 240 + wc.gx * 0.31 + wc.gy * 0.43) % 6;
+        const inset = (1 + Math.floor(wave / 2)) * u;
+        const span = (6 + ((wc.gx + wc.gy) % 6)) * u;
+        ctx.fillStyle = wave < 3.5 ? UNIFIED_OCEAN_FOAM : UNIFIED_OCEAN_WAVE_MID;
+        if (wc.n) ctx.fillRect(px + 2 * u, py + inset, span, u);
+        if (wc.s) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
+        if (wc.w) ctx.fillRect(px + inset, py + 3 * u, u, span);
+        if (wc.e) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
+      }
+    }
+
+    const waveFrames = getOceanWaveTileFrames();
+    if (waveFrames.length > 0 && tilePx >= 2.2 && meta.waveCells.length > 0) {
+      const ceilTile = Math.ceil(tilePx) + (this.zoom < 0.5 ? 0.6 : 0);
+      for (const wc of meta.waveCells) {
+        if (wc.gx < minX || wc.gx > maxX || wc.gy < minY || wc.gy > maxY) continue;
+        const waveState = getOceanWaveState(wc.gx, wc.gy, sceneTime);
+        if (!waveState) continue;
+        const frameCanvas = waveFrames[waveState.frame];
+        if (!frameCanvas) continue;
+        ctx.globalAlpha = waveState.alpha;
+        ctx.drawImage(frameCanvas, wc.gx * tilePx, wc.gy * tilePx, ceilTile, ceilTile);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const gatePulse = 0.45 + Math.sin(now / 190) * 0.18;
+    for (const gate of world.gates) {
+      if (this.isGateUnlocked(gate)) continue;
+      let anyVisible = false;
+      for (const [gx, gy] of gate.tiles) {
+        if (gx < minX || gx > maxX || gy < minY || gy > maxY) continue;
+        anyVisible = true;
+        const px = gx * tilePx;
+        const py = gy * tilePx;
+        ctx.fillStyle = `rgba(185, 28, 28, ${gatePulse.toFixed(2)})`;
+        ctx.fillRect(px, py, Math.ceil(tilePx), Math.ceil(tilePx));
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+        ctx.lineWidth = Math.max(1, this.zoom * 0.7);
+        ctx.strokeRect(px + 1, py + 1, Math.ceil(tilePx) - 2, Math.ceil(tilePx) - 2);
+      }
+      if (!anyVisible) continue;
+      const centerTile = gate.tiles[Math.floor(gate.tiles.length / 2)];
+      if (centerTile && centerTile[0] >= minX && centerTile[0] <= maxX && centerTile[1] >= minY && centerTile[1] <= maxY) {
+        ctx.save();
+        ctx.font = `900 ${Math.max(10, Math.round(6 * this.zoom))}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#111827';
+        const lbl = `EP ${gate.unlockAtEpisode}`;
+        const lx = (centerTile[0] + 0.5) * tilePx;
+        const ly = (centerTile[1] + 0.5) * tilePx;
+        ctx.strokeText(lbl, lx, ly);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(lbl, lx, ly);
+        ctx.restore();
+      }
+    }
+
+    return {
+      highCacheCanvas: this.fieldHighCacheCanvas,
+      hasHighTiles: meta.hasHighTiles,
+      minX: meta.minX,
+      minY: meta.minY,
+    };
+  }
+
   private render(now: number): void {
     if (!this.ctx || !this.canvas) return;
     if (!this.worldMapOverview && this.worldMapCacheCanvas) {
@@ -9789,6 +10215,7 @@ export class BrowserQuestEngine {
     ctx.translate(-camPxX, -camPxY);
 
     if (this.worldMode !== 'field') {
+      if (this.fieldBgCacheCanvas) this.clearFieldTerrainCache();
       this.renderHubOrTavernScene(ctx, tilePx, now, sceneTime, drawFrame);
       ctx.restore();
       this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
@@ -9796,9 +10223,17 @@ export class BrowserQuestEngine {
       return;
     }
 
-    const highDraws = this.worldMapOverview
-      ? []
-      : this.renderFieldTerrainPass(ctx, tilePx, minX, minY, maxX, maxY, sceneTime, now, false);
+    let cachedHighInfo: {
+      highCacheCanvas: HTMLCanvasElement | null;
+      hasHighTiles: boolean;
+      minX: number;
+      minY: number;
+    } | null = null;
+    if (!this.worldMapOverview) {
+      cachedHighInfo = this.renderCachedFieldTerrain(ctx, tilePx, minX, minY, maxX, maxY, sceneTime, now);
+    } else if (this.fieldBgCacheCanvas) {
+      this.clearFieldTerrainCache();
+    }
 
     // Draw subtle gold Quest Route Dots from player toward Main Quest (!) goal
     const obj = this.getStageObjective();
@@ -10560,8 +10995,9 @@ export class BrowserQuestEngine {
             ctx.restore();
           }
 
-          if ('hitFlashUntil' in actor && actor.hitFlashUntil > now) {
-            ctx.filter = 'brightness(2.2) saturate(1.4)';
+          const isHitFlashing = 'hitFlashUntil' in actor && actor.hitFlashUntil > now;
+          if (isHitFlashing) {
+            ctx.globalAlpha = Math.min(ctx.globalAlpha, 0.72);
           }
 
           // Lift rider cleanly into saddle/cabin/deck/harness while keeping FULL head + upper torso visible (never clip chest/shoulders!)
@@ -10576,8 +11012,8 @@ export class BrowserQuestEngine {
                     ? -tilePx * 0.06
                     : 0;
 
-          ctx.save();
           if (isMounted) {
+            ctx.save();
             ctx.translate(0, riderSeatOffsetY);
             // Paraglider shows full hanging body; Horse/Carriage/Ship show full head + upper body down to waist (bottom ~30% tucked inside saddle/cabin/deck)
             if (actorVehicle !== 'paraglider') {
@@ -10633,7 +11069,15 @@ export class BrowserQuestEngine {
           if (actor.kind === 'player' && (this.save.selectedHero || 'kadan') === 'kadan') {
             drawKadanSkinOverlay(ctx, getEquippedKadanSkin(), artH, sceneTime);
           }
-          ctx.restore();
+          if (isHitFlashing) {
+            ctx.fillStyle = 'rgba(255, 240, 200, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(0, -artH * 0.48, width * 0.34, artH * 0.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          if (isMounted) {
+            ctx.restore();
+          }
 
           // Paraglider canopy renders ABOVE the rider's head
           if (isGliding && vImg) {
@@ -10816,8 +11260,19 @@ export class BrowserQuestEngine {
     }
 
     // High foreground tiles (tree tops, pillars) with cached snow/black swamp foliage tints
-    if (highDraws.length > 0) {
-      this.renderHighTiles(ctx, highDraws, tilePx);
+    if (cachedHighInfo && cachedHighInfo.hasHighTiles && cachedHighInfo.highCacheCanvas) {
+      const cacheDpr = Math.min(2, Math.max(1, this.dpr));
+      ctx.drawImage(
+        cachedHighInfo.highCacheCanvas,
+        0,
+        0,
+        cachedHighInfo.highCacheCanvas.width,
+        cachedHighInfo.highCacheCanvas.height,
+        cachedHighInfo.minX * tilePx,
+        cachedHighInfo.minY * tilePx,
+        cachedHighInfo.highCacheCanvas.width / cacheDpr,
+        cachedHighInfo.highCacheCanvas.height / cacheDpr,
+      );
     }
 
     // Foreground biome weather, mist clouds, night streetlamp glows, stained-glass beams & Gothic darkness

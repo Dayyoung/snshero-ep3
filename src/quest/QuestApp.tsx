@@ -1246,7 +1246,7 @@ export const QuestApp: React.FC = () => {
                   }
                   className={`relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 border px-2.5 text-xs font-black transition ${
                     !hud.elwinHubUnlocked
-                      ? 'border-stone-500/80 bg-[#2a231d]/95 text-stone-200 hover:bg-[#352c25]'
+                      ? 'border-[#8c7b6b] bg-[#2a231d]/95 text-[#f5eee3] hover:bg-[#382f27]'
                       : hud.portalActive
                          ? 'border-rose-400 bg-rose-950/90 text-rose-100 hover:bg-rose-900'
                          : 'border-sky-400 bg-sky-950/90 text-sky-100 hover:bg-sky-900'
@@ -1259,10 +1259,10 @@ export const QuestApp: React.FC = () => {
                         : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
                     }
                     alt=""
-                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? '' : 'opacity-90 brightness-125 contrast-110 grayscale-[45%]'}`}
+                    className={`h-7 w-5 object-contain ${hud.elwinHubUnlocked ? '' : 'opacity-80 brightness-125 contrast-110 grayscale-[35%]'}`}
                   />
                   {!hud.elwinHubUnlocked && (
-                    <Lock className="h-3 w-3 shrink-0 text-amber-300/90" aria-hidden="true" />
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                   )}
                   <span className="hidden sm:inline">
                     {hud.portalActive

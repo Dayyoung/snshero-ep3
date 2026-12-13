@@ -121,7 +121,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <h2 id={titleId} className="truncate text-base font-extrabold text-[#241c17]">
+              <h2 id={titleId} className="text-sm leading-snug font-extrabold text-[#241c17] sm:text-base">
                 {isKo
                   ? 'SNSHero 공식 오리지널 사운드트랙 (10 Tracks)'
                   : 'SNSHero Official Original Soundtrack (10 Tracks)'}

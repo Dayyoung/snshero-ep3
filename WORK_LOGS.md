@@ -5289,3 +5289,31 @@
   - `npm run build` 통과 (`1,961 modules`, `22.28s`, 에러 0건).
   - Playwright 3개 뷰포트(`1280×800`, `390×844`, `360×740`) × 한국어/영문 전 화면 자동 검증 통과(실패 0건, HTTP 200, `pageerror` 0건, 가로 스크롤 0건, 필드 동시 HUD 겹침 0건, 44px 미만 버튼 0건, 다크 슬랩·돌출 닫기 0건) 및 스크린샷 육안 검수 완료.
   - 수정한 10개 파일만 지정하여 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-13 09:12 (KST) — `/game.html` 필드 지형 오프스크린 캐싱 및 모바일 영문 모달 헤더 잘림 개선
+- **점검 범위 및 사전 실측 (`/game.html`, 데스크톱 `1280×800` · 모바일 `390×844` × 한국어 `?lang=ko` · 영문 `?lang=en`)**:
+  - Playwright 4개 조합 × 15개 뷰(`field`, `menu`, `shop`, `worldmap`, `bag`, `online`, `settings`, `hub`, `arena`, 엘윈 시설 6종) 및 CDP CPU/Canvas2D 계측 수행.
+  - **성능 병목 발견**:
+    - 오픈월드 필드(`!worldMapOverview`)에서 매 프레임(120fps) 정적 지형·성채 바닥·지역 필터·오버레이·상단 타일을 매번 개별 `drawImage(tilesheet)`로 재드로우해 초당 **`103,560`회 `drawImage`**(`52.1 ms/s`) 및 **`2,400`회 `ctx.restore()`**(`394.2 ms/s`, 초기 프레임 단일 `restore()` `132ms` 스톨)가 발생하며 `[field]` 측정 FPS가 `75~91 FPS`(`maxMs 216.6~241.7ms`)로 저하됨.
+  - **디자인/UX 결함 발견**:
+    - 모바일 영문(`390×844`, `?lang=en`) 환경에서 엘윈 시설 모달 4종(`armory`, `altar`, `infinite_tower`, `ranking_tower`)의 `<h2>` 제목이 `truncate`로 인해 `Order Armory · Heroe...` 등으로 우측 잘림(`scrollW 277~317 > clientW 214`) 발생.
+    - EP 1 미해금 상태의 상단 `기지마을` 포털 잠금 버튼(`quest-portal-btn`) 테두리·잠금 아이콘 시인성 보강 여지 확인.
+- **주요 개선 내역**:
+  1. **오픈월드 필드 패딩 뷰포트 정적 지형 캐싱 & 액터 드로우 최적화 (`src/quest/engine.ts`)**:
+     - `ensureFieldTerrainCache()` / `renderCachedFieldTerrain()` / `clearFieldTerrainCache()`를 도입해 현재 뷰포트 상하좌우 `PAD = 5` 타일 영역의 정적 지형·공성전 바닥·고지대 전경(`fieldBgCacheCanvas`, `fieldHighCacheCanvas`)을 오프스크린 캔버스에 캐싱하고, 매 프레임 단일 `drawImage` 블릿 + 가시 범위 내 동적 요소(애니메이션 타일, 화로/창문, 해안 거품/파도, 검은 늪 용암, 봉인 게이트)만 최소 렌더링(카메라 패드 이탈·줌·DPR·게이트 해금 시에만 재베이킹, 필드 이탈/월드맵 전환/해제 시 즉시 캐시 해제).
+     - `renderCachedFieldTerrain()` 파도 타일에 불필요한 매 타일 `ctx.save()`/`ctx.restore()` 제거(단일 `globalAlpha` 일괄 복원).
+     - 액터 `draw()`에서 `!isMounted`일 때 중복 내측 `ctx.save()`/`ctx.restore()` 생략 및 피격 플래시의 소프트웨어 `ctx.filter` 호출을 경량 알파+글로우 오버레이로 대체.
+  2. **모바일 모달 제목 잘림 해소 및 포털 잠금 버튼 대비 개선 (`ElwinFacilityModals.tsx`, `OstAlbumModal.tsx`, `ElwinMailboxModal.tsx`, `QuestApp.tsx`)**:
+     - 시설 모달 6종(`ElwinFacilityModals`), OST 앨범(`OstAlbumModal`), 메일함(`ElwinMailboxModal`) 헤더 `<h2>`의 `truncate`를 제거하고 `text-sm leading-snug break-words sm:text-lg` 줄바꿈 레이아웃으로 전환해 `390px` 이하 모바일에서도 제목 전체가 온전히 표시되도록 개선.
+     - `QuestApp.tsx`의 미해금 `quest-portal-btn` 테두리(`border-[#8c7b6b]`), 텍스트(`text-[#f5eee3]`), 잠금 아이콘(`h-3.5 w-3.5 text-amber-300`) 시인성 보강.
+- **재검증 결과**:
+  - `npm run build` 통과 (`1,961 modules`, `18.43s`, 에러 0건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Canvas2D 1초 계측(`1280×800`, 120fps):
+    - `drawImage` 호출: **`103,560회/초` → `1,920회/초` (-98.1%)**, `drawMs`: **`52.1 ms/초` → `6.4 ms/초` (-87.7%)**.
+    - `ctx.restore()` 호출: **`2,400회/초` → `1,560회/초` (-35.0%)**, `restoreMs`: **`394.2 ms/초` → `85.1 ms/초` (-78.4%)**.
+  - Playwright 4개 조합(`desktop_ko`, `desktop_en`, `mobile_ko`, `mobile_en`) 재측정:
+    - `[field]` FPS: `desktop_ko` `87→120 FPS (maxMs 225→10.4ms)`, `desktop_en` `75→120 FPS (maxMs 218.3→10.3ms)`, `mobile_ko` `86→120 FPS (maxMs 241.7→10.4ms)`, 전 조합 `drops32: 0` 달성(`mobile_en`은 5.2s 주기 백그라운드 이벤트 1건 제외 전 화면 `119~120 FPS`).
+    - 모바일 영문 시설 모달 4종(`fac_armory`, `fac_altar`, `fac_infinite_tower`, `fac_ranking_tower`) `CLIPPED` **`0건`** 해소 및 스크린샷 육안 확인.
+    - 전 조합 `console.error` `0건`, `pageerror` `0건`, 네트워크 4xx/5xx `0건`, `overflowX` `false`, 44px 미만 터치 타깃 `0건`, 영문 모드 미번역 한글 `0건`(설정 내 언어 전환 버튼 `'한국어 (KO)'` 고유 명칭 제외).
+- **로컬 커밋**: 이번 작업에서 직접 수정한 6개 파일(`src/quest/engine.ts`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/QuestApp.tsx`, `WORK_LOGS.md`)만 지정해 로컬 `git commit` 완료 (`git push` 미실행).
