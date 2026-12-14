@@ -6242,3 +6242,15 @@
   - **1화**: `SNSHero_3D_Movie_EP01_Two_Vows_Beneath_the_Blizzard_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` 48kHz stereo, `130.133333s`, `184,181,153 bytes`, `decode_errs_lines=0`, `mean_volume: -19.1 dB`, `max_volume: -1.0 dB`) + `.srt` (19큐)
   - **2화**: `SNSHero_3D_Movie_EP02_Oath_of_the_Seven_Pursuers_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` 48kHz stereo, `130.900000s`, `203,142,792 bytes`, `decode_errs_lines=0`, `mean_volume: -19.4 dB`, `max_volume: -1.0 dB`) + `.srt` (19큐)
   - **시각 검수 (`verify_frames_nosub/*.jpg` 6장 `read_file` 확인)**: 1·2화 모두 오프닝 타이틀·엔딩 카드는 정상 노출, 본편 대사 구간(`t=25s`) 번인 자막 0건(완전 클린 화면) 확인. (`git push` 및 YouTube 업로드 미실행)
+
+
+## 2026-12-14 17:51 (KST) — 『SNSHero』 3D CGI 영화 1·2화 유튜브 키즈(`Made for Kids`) 업로드 및 영어 자막(CC)·썸네일 등록 완료
+- **채널**: `눈히어로 SNSHero` (`@snshero`, `UCA6QmKiPstbiyBUHtnSMxyA`)
+- **업로드 스크립트**: `scripts/upload_movie_3d_kids.py` (카테고리 `1` Film & Animation, `privacyStatus: public`, `selfDeclaredMadeForKids: true`, `defaultLanguage/defaultAudioLanguage: en`, 맞춤 1280×720 JPEG 썸네일 및 `.srt` 영어 자막 트랙 등록·API 검증)
+- **업로드 결과 및 YouTube Data API v3 검증**:
+  - **1화 (`EJT_V5HSxk0`)**: `https://www.youtube.com/watch?v=EJT_V5HSxk0`
+    - 제목: `SNSHero 3D Animated Adventure | Episode 1: Two Vows Beneath the Blizzard (Kids Fantasy Story)`
+    - 상태: `public` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep01_kids.jpg`, 330KB) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep01_en/youtube_kids_upload.json`
+  - **2화 (`uQn4zPz0ADk`)**: `https://www.youtube.com/watch?v=uQn4zPz0ADk`
+    - 제목: `SNSHero 3D Animated Adventure | Episode 2: Oath of the Seven Pursuers (Kids Fantasy Story)`
+    - 상태: `public` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep02_kids.jpg`, 308KB) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep02_en/youtube_kids_upload.json` (`git push` 미실행)
