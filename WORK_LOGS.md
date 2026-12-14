@@ -6465,3 +6465,24 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 13: Master of the Jade Staff (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep13_kids.jpg`, `228,442 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep13_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+## 2026-12-15 07:26 (KST) — 『SNSHero』 14화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_14.md` (카단의 여정 14화 *안개 호수의 손님들* → 만 12세 YouTube Kids 안전 각색 *Episode 14: Guests of Mist Lake*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep14_en/` (기존 1~13화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & Flow 안전 각색 (`script_ep14_3d_en.md`, `project.json`)**:
+     - 원작의 부식액·참수·검은 피·막걸리 등 자극적 요소를 배제하고, 안개 호수 72개 현무암 석주와 수몰 도시 아쿠아리아 유적, 실리아의 갈대 피리로 안개 속에서 나타난 론돌과 바람 룬 의족 이야기, 수상 요새 구름돌아오는장원의 따뜻한 대지-물 완충 마법진 벽화, 심연의 수룡 세 마리 습격에 맞선 카단의 얼음 다리 피난 유도와 론돌(소용돌이)·실리아(질풍 화살)·이그니스(순백 화염) 4원소 합동 격퇴, 비에 젖은 이그니스에게 건넨 따뜻한 잉어 수프와 수건, 별빛 아래 모닥불 화해를 가족 친화적으로 각색(20컷, `134.27s` 타임라인 / 최종 출력 `135.83s`).
+  2. **3D CGI 에셋(`refs/` 15종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 10종(`char_kadan_youth`, `char_silia`, `char_leonar`, `char_ignis`, `char_rondol`, `loc_mist_lake_dawn`, `prop_ep06_relics`, `prop_ep07_relics`, `prop_ep13_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana Pro`(`1376×768`, `16:9` — `Nano Banana 3` 계정 사용량 한도 도달 대체) 신규 5종(`char_abyssal_serpents`, `loc_mist_lake_pier`, `loc_cloudreturn_manor`, `loc_manor_mural_hall`, `prop_ep14_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `1376×768`, MD5 20/20 고유) 생성 및 `keyframes_contact_sheet.jpg` 육안 검수 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20/20 고유) 생성·다운로드 완료.
+     - `verify_sync_clips.py --language en` 검수 중 후반부가 피리 소리에 가려졌던 `sync05.mp4`를 프롬프트 보완 후 재합성·교체하여 전 19개 발화 컷 Whisper 영어 전사 일치(`mean_db`: `-17.3 dB`~`-23.2 dB`, `sync_meta.json`), `sync_frames_contact_sheet.jpg` 육안 검수 통과, `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/04_silia_gale.mp3` (`bgm_volume: 0.07`), `show_subtitles: false`, `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP14_Guests_of_Mist_Lake_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` `48000 Hz` 2ch, `duration: 135.833333s`, `152,546,533 bytes`, `bit_rate: 8,984,335`) + `.srt` (`19` 큐).
+     - **4대 QA**: `decode_errors_lines=0`, `volumedetect` (`mean_volume: -19.1 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`RUQxBSafhSo`)**: `https://www.youtube.com/watch?v=RUQxBSafhSo`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 14: Guests of Mist Lake (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep14_kids.jpg`, `222,184 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep14_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
