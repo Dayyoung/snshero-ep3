@@ -6318,3 +6318,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 5: The Phantom in the Storm (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep05_kids.jpg`, `253,408 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep05_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-14 21:44 (KST) — 『SNSHero』 6화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_06.md` (카단의 여정 6화 *별을 호흡하는 법* → 만 12세 YouTube Kids 안전 각색 *Episode 6: How to Breathe the Stars*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep06_en/` (기존 1~5화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & Flow 안전 각색 (`script_ep06_3d_en.md`, `project.json`)**:
+     - 원작의 유혈·고통·폭력 요소를 배제하고, 와일드랜드 겨울 숙영지 6대 스승 수련 충돌, 눈밭 빙벽 위 북방 아기 매 둥지, 맨발 은둔자 말퓨온의 푸른 이끼 빙벽 기적, 보름달 정상에서의 별빛·눈송이 '성진호흡법' 깨달음과 개암 열매 화두, 새벽 아침 가웨인의 놀라움과 6대 스승의 환호로 가족 친화적 각색(20컷, `132.30s`).
+  2. **3D CGI 에셋(`refs/` 14종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 캐릭터·소품 레퍼런스 9종(`char_kadan_child/grimli/kaze/ayla/rondol/eliana/gawain`, `prop_ep03_relics`, `prop_silver_daggers`) 재사용 + 신규 5종(`char_malfuon.png`, `loc_wildlands_forge_camp.png`, `loc_ice_cliff_wall.png`, `loc_starlight_summit.png`, `prop_ep06_relics.png`) `refs_contact_sheet.jpg` 육안 검수 통과.
+     - Google Flow `Nano Banana 3`(`2K`, `16:9`)로 20개 키프레임(`2720×1530` PNG, MD5 20개 고유) 생성 및 `keyframes_contact_sheet.jpg` 육안 검수 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20개 고유) 생성·다운로드 및 엔딩 컷 중복 방패 현상 감지 후 `SYNC19_V2` 단일 방패 버전으로 재생성·교체 완료.
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-17.5 dB`~`-23.8 dB`, 19개 발화 컷 Whisper 영어 전사 일치, `sync_meta.json`), `render_overlays.py` 오프닝/엔딩 카드 렌더링(`21`종) 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.07`), `show_subtitles: false`, `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP06_How_to_Breathe_the_Stars_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` `48000 Hz` stereo, `duration: 132.300000s`, `190,321,796 bytes`, `bit_rate: 11,508,498`) + `.srt` (`19` 큐).
+     - **4대 QA**: `decode_errs_lines=0`, `volumedetect` (`mean_volume: -19.0 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`OZh8gPsSbGI`)**: `https://www.youtube.com/watch?v=OZh8gPsSbGI`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 6: How to Breathe the Stars (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep06_kids.jpg`, `251,059 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep06_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
