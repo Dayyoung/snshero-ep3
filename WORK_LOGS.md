@@ -6230,3 +6230,15 @@
   - `ffmpeg -v error -i <mp4> -f null -`: `decode_errs_lines=0`
   - `volumedetect`: `mean_volume: -19.4 dB`, `max_volume: -1.0 dB`
   - 프레임 시각 검수 (`verify_frames/vf_01_intro.jpg`~`vf_06_ending.jpg` 7장 `read_file` 직접 확인): 타이틀·자막·색감·인물 일관성·엔딩 카드(`To Be Continued · snshero.com`) 정상 확인 (YouTube 업로드 및 3~40화 미실행, `git push` 미실행).
+
+
+## 2026-12-14 17:48 (KST) — 『SNSHero』 3D CGI 영화 1·2화 번인 자막 제거 · 영문 SRT 분리 생성 · 게임 OST 배경음악 적용
+- **요청 내용**: 동영상 내 대사 번인 자막을 제거하고 별도 영어 자막 파일(`.srt`)을 함께 생성하며, 배경음악을 게임 OST(`/quest-assets/ost/`) 중 회차별 분위기에 맞는 트랙으로 선정·적용.
+- **파이프라인/설정 변경**:
+  - 전용 조립 스크립트 생성: `scripts/assemble_movie_3d.py` (`show_subtitles: false` 기본값 적용 시 오프닝/엔딩 타이틀 카드만 유지하고 대사 PNG 오버레이는 제외하며, 타임라인과 동일한 시각의 영문 `.srt` 자동 생성 및 `-stream_loop -1` OST BGM 사이드체인 덕킹 합성)
+  - 1화(`output/movie_3d/ep01_en/project.json`): `show_subtitles: false`, `bgm_path: public/quest-assets/ost/01_main_theme_mr.mp3` (`bgm_volume: 0.07`), `output_srt` 추가
+  - 2화(`output/movie_3d/ep02_en/project.json`): `show_subtitles: false`, `bgm_path: public/quest-assets/ost/07_hercul_iron_vanguard.mp3` (`bgm_volume: 0.07`), `output_srt` 추가
+- **최종 산출물 및 4대 QA 검증 결과**:
+  - **1화**: `SNSHero_3D_Movie_EP01_Two_Vows_Beneath_the_Blizzard_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` 48kHz stereo, `130.133333s`, `184,181,153 bytes`, `decode_errs_lines=0`, `mean_volume: -19.1 dB`, `max_volume: -1.0 dB`) + `.srt` (19큐)
+  - **2화**: `SNSHero_3D_Movie_EP02_Oath_of_the_Seven_Pursuers_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` 48kHz stereo, `130.900000s`, `203,142,792 bytes`, `decode_errs_lines=0`, `mean_volume: -19.4 dB`, `max_volume: -1.0 dB`) + `.srt` (19큐)
+  - **시각 검수 (`verify_frames_nosub/*.jpg` 6장 `read_file` 확인)**: 1·2화 모두 오프닝 타이틀·엔딩 카드는 정상 노출, 본편 대사 구간(`t=25s`) 번인 자막 0건(완전 클린 화면) 확인. (`git push` 및 YouTube 업로드 미실행)
