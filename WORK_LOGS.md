@@ -6275,3 +6275,24 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 3: Shadows of Mistfall Cliffs (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep03_kids.jpg`, 300KB) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep03_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-14 20:00 (KST) — 『SNSHero』 4화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_04.md` (카단의 여정 4화 *황야에서 자란 아이* → 만 12세 YouTube Kids 안전 각색 *Episode 4: Child of the Northern Wildlands*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep04_en/` (기존 1~3화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & Flow 안전 각색 (`script_ep04_3d_en.md`, `project.json`)**:
+     - 살인·유혈 폭력을 전면 배제하고, 눈 속 늑대 강아지 구조, 얼음 협곡 추격전에서 길가메시 왕자를 등에 업고 얼음판 슬라이드로 구출하는 장면, 펜리르 국왕의 늑대 기병대 등장과 브론즈 늑대 팬던트 의형제 맹세, 은단검 룬 공명을 통한 6대 스승과의 재회로 상징적·가족 친화적 각색(20컷, `131.80s`).
+  2. **3D CGI 에셋(`refs/` 15종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스(`char_gawain/grimli/ayla/eliana/kaze/rondol`, `prop_silver_daggers`, `prop_ep03_relics`) 재사용 + 신규 캐릭터·소품·배경(`char_kadan_child.png`, `char_elwin_nomad.png`, `char_gilgamesh_child.png`, `char_fenrir.png`, `prop_ep04_relics.png`, `loc_wildlands_yurt_camp.png`, `loc_wildlands_yurt_interior.png`, `loc_frozen_river_gorge.png`) `refs_contact_sheet.jpg`·`keyframes_contact_sheet.jpg` 육안 검수.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 다운로드 및 배치 완료.
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-17.7 dB`~`-23.0 dB`, 19개 발화 컷 Whisper 영어 전사 일치, `sync_meta.json`), `render_overlays.py` 오프닝/엔딩 카드 렌더링(`21`종) 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.07`), `show_subtitles: false`, `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP04_Child_of_the_Northern_Wildlands_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` `48000 Hz` stereo, `duration: 131.800000s`, `225,485,417 bytes`, `bit_rate: 13,686,520`) + `.srt` (`19` 큐).
+     - **4대 QA**: `decode_errs_lines=0`, `volumedetect` (`mean_volume: -19.1 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`Vem-twRGQRI`)**: `https://www.youtube.com/watch?v=Vem-twRGQRI`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 4: Child of the Northern Wildlands (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep04_kids.jpg`, `305,533 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep04_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
