@@ -6195,3 +6195,23 @@
   - `npm run build` 통과 (`1,962 modules`, `16.25s`, 에러 0건).
   - Playwright 4종 필살기 개별 발동 스크린샷 육안 검수(카단 방패 보호막 원, 실리아 초록 순풍, 이그니스 운석·화염 크레이터, 그림리 지진 균열·둔화) 및 모바일 영문(`390×844`) 검증 통과 (HTTP 200, 가로 스크롤 없음, 콘솔/페이지 에러 0건).
   - 수정한 6개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-14 17:12 (KST) — 『SNSHero』 1화 드림웍스풍 3D CGI 애니메이션 영화 파일럿(영문 · 만 12세 YouTube Kids 대응) 제작 및 검증 완료
+- **의도서**: `docs/intent/snshero-3d-movie-ep01-en.md`
+- **전용 출력 디렉토리**: `output/movie_3d/ep01_en/` (기존 2D 산출물 `output/studio_anime/**` 미변경·무손상 확인)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & Flow 안전 각색 영문 영화 스크립트 (`output/movie_3d/ep01_en/script_ep01_3d_en.md`, `project.json`)**:
+     - 원작 1화(*눈보라 아래 두 서약*)의 핵심 줄거리와 감정선을 보존하면서 살인·인신매매·아동학대·유혈 폭력을 전면 배제하고, 두 아버지의 희생을 외나무다리 서리 검집·절벽 푸른 결계 등 상징적·시네마틱 연출로 각색한 20컷(약 2분 10초) 영문 대본 작성.
+     - 향후 게임 프랜차이즈용 6대 캐릭터 시그니처 무기·소품·악세사리·의상 IP 설계(Aleksandar의 *Frostbite Twinblades* & *Frosted Scabbard*, Valian의 *Ake Arcane Halberd-Spear*, Hercul의 *Runed Iron Gauntlets* & *Broken Seal of Ake*, Lucian의 *Emerald-Flame Rapier* & *Silver Serpent Crest Brooch*, Elwin의 *Golden Wheat Seed Pouch*, Ysela의 *Silver Crescent Hairpin*).
+  2. **Google Flow `Nano Banana 3` (`2K`, `16:9`) 준비물 14종 & 키프레임 20종 전수 생성 및 육안 검수**:
+     - 등장인물 6인(`refs/characters/*.png`), 소품 3종(`refs/props/*.png`), 장소 배경 5종(`refs/locations/*.png`) 총 14종(`2048x1152`) 생성 후 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 14종 준비물을 레퍼런스로 첨부해 20개 컷 시작 키프레임(`keyframes/kf00.png`~`kf19.png`, `2048x1152`) 생성 후 `keyframes_contact_sheet.jpg` 육안 검수 통과.
+  3. **Google Flow `Veo 3.1 - Lite` (`16:9`, `720p`, `8초`) 클립 20개 생성 · Whisper 영문 검수 · 최종 MP4 합성**:
+     - 20개 클립(`clips_sync/sync00.mp4`~`sync19.mp4`) 생성·다운로드 및 `verify_sync_clips.py --language en` 전수 통과 (`-17.1dB`~`-23.5dB`).
+     - `render_overlays.py` 및 `assemble_drama.py`로 `1920x1080`, `30fps`, 사이드체인 덕킹 BGM(`bgm_volume: 0.05`) 최종 MP4(`output/movie_3d/ep01_en/SNSHero_3D_Movie_EP01_Two_Vows_Beneath_the_Blizzard_EN_16x9.mp4`) 제작.
+- **최종 4종 QA 검증 결과**:
+  - `ffprobe`: `1920x1080`, `30/1` fps, `h264` + `aac` (`48000 Hz`, `stereo`), `duration=130.13s`, `175.7 MB`.
+  - 디코드 에러 검증(`ffmpeg -v error -i <mp4> -f null -`): `decode_errs_lines=0`.
+  - `volumedetect`: `mean_volume: -19.1 dB`, `max_volume: -1.0 dB` (클리핑 없음).
+  - 핵심 프레임 7장(`verify_frames/vf_01_intro.jpg`~`vf_06c_ending.jpg`) `read_file` 육안 검수 통과.
+- **커밋**: `WORK_LOGS.md`, `docs/intent/snshero-3d-movie-ep01-en.md`만 지정해 로컬 `git commit` 수행 (`git push` 미실행, YouTube 업로드 및 2~40화 미진행).
