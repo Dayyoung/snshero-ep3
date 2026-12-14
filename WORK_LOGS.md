@@ -6254,3 +6254,24 @@
   - **2화 (`uQn4zPz0ADk`)**: `https://www.youtube.com/watch?v=uQn4zPz0ADk`
     - 제목: `SNSHero 3D Animated Adventure | Episode 2: Oath of the Seven Pursuers (Kids Fantasy Story)`
     - 상태: `public` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep02_kids.jpg`, 308KB) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep02_en/youtube_kids_upload.json` (`git push` 미실행)
+
+
+## 2026-12-14 18:43 (KST) — 『SNSHero』 3화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_03.md` (카단의 여정 3화 *안개 절벽의 피* → 만 12세 YouTube Kids 안전 각색 *Episode 3: Shadows of Mistfall Cliffs*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep03_en/` (기존 1·2화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & Flow 안전 각색 (`script_ep03_3d_en.md`, `project.json`)**:
+     - 살인·인신매매·아동학대·유혈 폭력을 전면 배제하고, 로비냐드의 숭고한 희생을 그림자 족쇄 절단·비단 스카프 제압·금빛 성광(星光) 이별 및 정상 돌무덤과 그리믈리의 은방울 맹세로 상징적·시네마틱하게 각색(20컷, `135.20s`).
+  2. **3D CGI 에셋(`refs/` 13종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 2화 공용 추적자 7인(`char_gawain/grimli/ayla/eliana/kaze/rondol/robinyard.png`) 재사용 + 신규 6종(`char_belphegor.png`, `char_gorgo.png`, `prop_ep03_relics.png`, `loc_mistfall_cliffs.png`, `loc_titan_ruin_temple.png`, `loc_cliff_memorial_cairn.png`) Google Flow `Nano Banana 3`(`2K`, `16:9`) 생성 및 `refs_contact_sheet.jpg` 육안 검수.
+     - 20개 키프레임(`Nano Banana 3`, `2K`) 생성 및 `keyframes_contact_sheet.jpg` 육안 검수 후 `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`) 20개 클립 생성·다운로드(MD5 중복 0건).
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-17.5 dB`~`-23.4 dB`, `sync_meta.json`), `render_overlays.py` 오프닝/엔딩 카드 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/08_balian_crimson_order.mp3` (`bgm_volume: 0.07`), `show_subtitles: false`, `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP03_Shadows_of_Mistfall_Cliffs_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` `48000 Hz` stereo, `duration: 135.200000s`, `217,707,644 bytes`, `bit_rate: 12,882,109`) + `.srt` (`19` 큐).
+     - **4대 QA**: `decode_errs_lines=0`, `volumedetect` (`mean_volume: -19.3 dB`, `max_volume: -0.9 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`4m5zDT7TF2U`)**: `https://www.youtube.com/watch?v=4m5zDT7TF2U`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 3: Shadows of Mistfall Cliffs (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep03_kids.jpg`, 300KB) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep03_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
