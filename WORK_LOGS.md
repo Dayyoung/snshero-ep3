@@ -6215,3 +6215,18 @@
   - `volumedetect`: `mean_volume: -19.1 dB`, `max_volume: -1.0 dB` (클리핑 없음).
   - 핵심 프레임 7장(`verify_frames/vf_01_intro.jpg`~`vf_06c_ending.jpg`) `read_file` 육안 검수 통과.
 - **커밋**: `WORK_LOGS.md`, `docs/intent/snshero-3d-movie-ep01-en.md`만 지정해 로컬 `git commit` 수행 (`git push` 미실행, YouTube 업로드 및 2~40화 미진행).
+
+
+## 2026-12-14 17:42 (KST) — 『SNSHero』 2화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작 및 검증 완료
+- **요청/근거**: 1화 완료 후 후속 요청("1화 끝나면 2화도 생성해봐.")에 따라 1화 의도서([docs/intent/snshero-3d-movie-ep01-en.md](file:///Users/dayyoung/project/snshero/docs/intent/snshero-3d-movie-ep01-en.md)) 동일 기준(드림웍스풍 3D CGI, 만 12세 YouTube Kids 및 Google Flow 안전 가이드 준수, 프랜차이즈 전용 시그니처 장비, 신규 전용 폴더 격리, 로컬 완성 MP4 및 4대 품질 검증)을 2화(*Oath of the Seven Pursuers*)에 적용해 제작 완료함.
+- **산출물 (전용 디렉토리 `output/movie_3d/ep02_en/` 격리, 기존 1화 및 2D `output/studio_anime/**` 무손상)**:
+  - 대사 스크립트 및 타임라인: `output/movie_3d/ep02_en/script_ep02_3d_en.md` (20컷 `cut00_intro`–`cut19_paths_part`, `cut10`/`cut17` Whisper 발화 맞춤 자막 싱크), `output/movie_3d/ep02_en/project.json`
+  - 준비물(3D 레퍼런스 15종, `2048x1152`): `output/movie_3d/ep02_en/refs/` (`refs_contact_sheet.jpg` 육안 검수 완료 — 1화 공용 3종 승계 + 신규 캐릭터·소품·배경 12종 Google Flow `Nano Banana 3` 생성, 중복 감지된 `char_robinyard.png` 재생성 교정 포함)
+  - 컷별 키프레임 20장 (`2048x1152`): `output/movie_3d/ep02_en/keyframes/kf00.png`~`kf19.png` (`keyframes_contact_sheet.jpg` 육안 검수 완료)
+  - 립싱크 3D 클립 20개 (`Veo 3.1 - Lite`, 8.00s): `output/movie_3d/ep02_en/clips_sync/sync00.mp4`~`sync19.mp4` (중복 저장된 `sync00.mp4` 원본 URL 재수신 교체 및 MD5 고유성 확인, Whisper `verify_sync_clips.py --language en` 전수 통과: `-16.9 dB`~`-24.0 dB`, `sync_meta.json`)
+  - **최종 완성 MP4**: `output/movie_3d/ep02_en/SNSHero_3D_Movie_EP02_Oath_of_the_Seven_Pursuers_EN_16x9.mp4`
+- **최종 검증 결과 (4대 QA 전수 통과)**:
+  - `ffprobe`: `1920x1080`, `30/1` fps (`h264` + `aac` `48000 Hz` stereo), `duration: 130.900000s`, `size: 192,727,035 bytes` (~`192.7 MB`), `bit_rate: 11,778,581`
+  - `ffmpeg -v error -i <mp4> -f null -`: `decode_errs_lines=0`
+  - `volumedetect`: `mean_volume: -19.4 dB`, `max_volume: -1.0 dB`
+  - 프레임 시각 검수 (`verify_frames/vf_01_intro.jpg`~`vf_06_ending.jpg` 7장 `read_file` 직접 확인): 타이틀·자막·색감·인물 일관성·엔딩 카드(`To Be Continued · snshero.com`) 정상 확인 (YouTube 업로드 및 3~40화 미실행, `git push` 미실행).
