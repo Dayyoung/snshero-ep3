@@ -187,18 +187,18 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   },
   {
     url: '/quest-assets/snshero/hd-sprites/grimli_8x3.webp',
-    keys: ['companion_grimli', 'portrait_ironforge'],
+    keys: ['companion_grimli'],
     meta: HERO_NB3_8X3_META,
   },
-  // Batch 1 — 8 World-Unified Combat / Elite Monsters (with legacy mob & portrait fallbacks)
+  // Batch 1 — 8 World-Unified Combat / Elite Monsters (with legacy mob fallbacks)
   {
     url: '/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp',
-    keys: ['crimsonraider', 'rat', 'portrait_karg', 'portrait_bolton'],
+    keys: ['crimsonraider', 'rat'],
     meta: HERO_NB3_8X3_META,
   },
   {
     url: '/quest-assets/snshero/hd-sprites/palaceguard_8x3.webp',
-    keys: ['palaceguard', 'goblin', 'skeleton2', 'ogre', 'portrait_balthazar', 'portrait_malakai'],
+    keys: ['palaceguard', 'goblin', 'skeleton2', 'ogre'],
     meta: HERO_NB3_8X3_META,
   },
   {
@@ -218,7 +218,7 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   },
   {
     url: '/quest-assets/snshero/hd-sprites/corsair_8x3.webp',
-    keys: ['corsair', 'crab', 'portrait_zephyr'],
+    keys: ['corsair', 'crab'],
     meta: HERO_NB3_8X3_META,
   },
   {
@@ -249,7 +249,7 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
     meta: HERO_NB3_8X3_META,
   },
   {
-    url: '/quest-assets/snshero/hd-sprites/boss_belphegor_8x3.webp?v=2',
+    url: '/quest-assets/snshero/hd-sprites/boss_belphegor_8x3.webp?v=3',
     keys: ['boss_belphegor', 'portrait_belphegor'],
     meta: HERO_NB3_8X3_META,
   },
@@ -264,8 +264,69 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
     meta: HERO_NB3_8X3_META,
   },
   {
-    url: '/quest-assets/snshero/hd-sprites/boss_gandar_8x3.webp?v=2',
+    url: '/quest-assets/snshero/hd-sprites/boss_gandar_8x3.webp?v=3',
     keys: ['boss_gandar', 'portrait_gandar'],
+    meta: HERO_NB3_8X3_META,
+  },
+  // Batch 2b — Dedicated Flow Nano Banana 3 Zelda-Chibi Boss & Story NPC Sheets (100% Portrait-Matched)
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_balthazar_8x3.webp',
+    keys: ['boss_balthazar', 'portrait_balthazar'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_karg_8x3.webp',
+    keys: ['boss_karg', 'portrait_karg'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_bolton_8x3.webp',
+    keys: ['boss_bolton', 'portrait_bolton'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_ironforge_8x3.webp',
+    keys: ['boss_ironforge', 'portrait_ironforge'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_aqualord_8x3.webp',
+    keys: ['boss_aqualord'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_krakenlord_8x3.webp',
+    keys: ['boss_krakenlord'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_zephyr_8x3.webp',
+    keys: ['boss_zephyr', 'portrait_zephyr'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_aeolus_8x3.webp',
+    keys: ['boss_aeolus'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_malakai_8x3.webp',
+    keys: ['boss_malakai', 'portrait_malakai'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_gilgamesh_8x3.webp',
+    keys: ['npc_gilgamesh'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_balian_8x3.webp',
+    keys: ['npc_balian'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_sylphid_8x3.webp',
+    keys: ['npc_sylphid'],
     meta: HERO_NB3_8X3_META,
   },
   {

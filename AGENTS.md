@@ -6,6 +6,14 @@
    - 충돌(conflict)이 발생하면 임의로 덮어쓰지 않고 최신 원격 변경사항을 보존한 상태로 안전하게 병합·해결한 뒤 작업을 진행한다.
    - 작업 완료 후에는 기존 커밋/푸시 정책에 따라 로컬 `git commit`만 수행하고, 원격 푸시(`git push`)는 사용자가 `/git-push` 또는 명시적으로 푸시를 요청할 때만 실행한다.
 
+## 이미지 생성 시 Google Flow + Nano Banana 3 의무 사용 원칙 (Mandatory Google Flow Nano Banana 3 Image Generation)
+1. **모든 게임 이미지·스프라이트·에셋 생성은 Google Flow `Nano Banana 3` 전담**:
+   - 캐릭터 8×3 스프라이트 시트, 보스·NPC·몬스터 시트, 스킬/아이템/오브젝트/타일/로고 등 **모든 게임 이미지 생성·재생성은 내장 `image-generator` 대신 반드시 Google Flow 프로젝트(`https://flow.google.com/project/cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`)에서 `Nano Banana 3` (`2K`, 사고 수준 `높음`) 모델로 생성**한다.
+   - **화풍 통일 기준**: 모든 인게임 캐릭터·보스·NPC·몬스터·오브젝트는 **젤다의 전설 계열의 아기자기한 ~2.8~3등신 미니어처 치비(Zelda-chibi) 2D RPG 화풍**(선명한 외곽선, 밝고 생동감 있는 채색, 귀여운 비율)으로 통일한다.
+   - 8×3 캐릭터/보스 스프라이트 시트는 상반신 원안 초상화(`PORTRAITS`, `public/hs-assets/upper-hd/**` 또는 `public/hs-assets/bosses/cutouts/**`)를 기준 이미지로 삼아 **`8:1` 비율 3모션 스트립(walk / atk / idle, `#00FF00` 순수 크로마키 배경)**으로 생성한 뒤 `scripts/forge_zelda_8x3_sprites.py`로 크로마키 제거 및 `2048×768` (`256×256` 셀) 8×3 투명 WebP로 합성한다.
+2. **상반신 초상화↔게임 캐릭터 100% 시각적 일치 원칙**:
+   - 모든 보스·영웅·NPC의 인게임 스프라이트는 해당 캐릭터의 상반신 초상화(복장·색상·무기·체형·머리색·장식)와 육안으로 일치해야 하며, 공용 몹 시트 임시 대체로 인해 외형이 전혀 다르게 노출되는 경우 반드시 전용 `Nano Banana 3` 시트를 생성해 교체한다.
+
 ## 작업 착수 전 요구사항 인터뷰 원칙 (`interview-me`)
 - 오타 수정, 단순 조회, 지시가 명확한 작업은 질문 없이 바로 수행한다.
 - 요청에 상위 목표(Why), 대상(Who), 완료 기준(Success), 제약 조건(Constraint) 중 하나라도 빠져 있어서 방향이 달라질 수 있다면, 계획·코드 작성 전에 반드시 `interview-me` 스킬을 먼저 실행한다.

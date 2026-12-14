@@ -122,7 +122,19 @@ export type NpcSpriteOverrideKind =
   | 'raid_iron_golem'
   | 'companion_celia'
   | 'companion_ignis'
-  | 'companion_grimli';
+  | 'companion_grimli'
+  | 'boss_balthazar'
+  | 'boss_karg'
+  | 'boss_bolton'
+  | 'boss_ironforge'
+  | 'boss_aqualord'
+  | 'boss_krakenlord'
+  | 'boss_zephyr'
+  | 'boss_aeolus'
+  | 'boss_malakai'
+  | 'npc_gilgamesh'
+  | 'npc_balian'
+  | 'npc_sylphid';
 
 export interface WorldAmbientNpcDef {
   id: string;

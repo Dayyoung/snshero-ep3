@@ -6128,3 +6128,21 @@
   - `npm run build` 통과 (`1,962 modules`, `13.69s`, 에러 0건).
   - Playwright 실플레이 검증 및 스크린샷 육안 검수 완료: EP 2 필드·타워 헤르쿨 정상 표시, EP 3 필드·타워 가웨인 정상 표시, EP 3 보스 벨페고르 신규 흑요석 결정체 스프라이트 정상 표시, 모바일 영문 HTTP 200·가로 스크롤 없음·콘솔/페이지 에러 0건.
   - 수정한 6개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-14 13:41 (KST) — AGENTS.md Flow Nano Banana 3 젤다 스타일 이미지 규칙 추가 및 불일치 보스·NPC 14종 8×3 전면 생성·교체
+- **요청 사항**:
+  - 모든 게임 이미지 생성 시 Google Flow `Nano Banana 3` 젤다 스타일(아기자기한 ~2.8~3등신 치비) 사용 규칙을 `AGENTS.md`에 명시.
+  - 발타자르를 포함한 기존 전체 캐릭터·보스·NPC 이미지를 전수조사해 상반신과 다르거나 나노바나나3 젤다 스타일이 아닌 경우 Flow `Nano Banana 3`로 재생성 및 교체.
+- **수정 내역**:
+  1. **`AGENTS.md`**:
+     - `이미지 생성 시 Google Flow + Nano Banana 3 의무 사용 원칙` 섹션 신설 (`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3`, `8:1`, `2K`, 사고 수준 `높음`, 젤다의 전설 계열 아기자기한 ~2.8~3등신 치비 화풍, 상반신 초상화 100% 시각적 일치 원칙).
+  2. **Google Flow `Nano Banana 3` (`8:1`, `2K`, `높음`) 14종 × 3모션(42스트립) 생성 & `scripts/forge_zelda_8x3_sprites.py` `2048×768` 8×3 투명 WebP 합성 및 육안 검수**:
+     - 보스 11종: `boss_balthazar_8x3.webp`(발타자르), `boss_belphegor_8x3.webp`(벨페고르 Flow 재제작), `boss_gandar_8x3.webp`(간다르 Flow 재제작), `boss_karg_8x3.webp`(카르그), `boss_bolton_8x3.webp`(볼튼), `boss_ironforge_8x3.webp`(아이언포지), `boss_aqualord_8x3.webp`(아쿠아로드), `boss_krakenlord_8x3.webp`(크라켄로드), `boss_zephyr_8x3.webp`(제피르), `boss_aeolus_8x3.webp`(아이올로스), `boss_malakai_8x3.webp`(말라카이).
+     - 스토리 NPC 3종: `npc_gilgamesh_8x3.webp`(길가메시), `npc_balian_8x3.webp`(발리안), `npc_sylphid_8x3.webp`(실피드).
+  3. **코드 매핑 (`src/quest/types.ts`, `src/quest/assets.ts`, `src/quest/storyCampaign.ts`, `src/quest/elwinHubData.ts`, `src/quest/openWorldData.ts`)**:
+     - `NpcSpriteOverrideKind`에 신규 12개 전용 키 추가 및 `assets.ts` `NANO_BANANA_HD_HERO_SHEETS` 등록(`boss_belphegor_8x3.webp?v=3`, `boss_gandar_8x3.webp?v=3` 캐시 버스트 포함).
+     - `storyCampaign.ts` 40개 에피소드 중 보스 12건·NPC 11건에 전용 `bossSpriteOverride`/`npcSpriteOverride` 연결, 기지마을(`elwinHubData.ts`) 아이언포지·발리안·아이올로스·길가메시 및 오픈월드(`openWorldData.ts`) 아이언포지·실피드까지 일괄 연결.
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `10.56s`, 에러 0건).
+  - 14종 8×3 시트 전원 육안 검수 + Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 검증 통과 (HTTP 200, 가로 스크롤 없음, 콘솔/페이지 에러 0건).
+  - 수정·생성한 파일들만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
