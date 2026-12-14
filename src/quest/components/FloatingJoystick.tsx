@@ -10,7 +10,7 @@ interface FloatingJoystickProps {
   onZoomChange: (nextZoom: number) => void;
 }
 
-export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
+export const FloatingJoystick: React.FC<FloatingJoystickProps> = React.memo(({
   disabled,
   mapPanMode = false,
   getZoom,
@@ -182,4 +182,4 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = ({
       )}
     </>
   );
-};
+});

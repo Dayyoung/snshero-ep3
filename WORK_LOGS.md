@@ -6075,3 +6075,36 @@
     - **CDP CPU 프로파일(`390×844 ko` 필드)**: `drawRegionOverlayAtmosphere` 점유 샘플 **`275 → 4` 샘플(-98.5%)**로 급감, `render <- loop` 자체 샘플 `41 → 29`(-29.3%), `1280×800 ko` `render <- loop` `51 → 36`(-29.4%) 감소 확인.
     - 전 뷰포트·모드(오픈월드·전체 지도·기지마을) 콘솔/페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건(설정 내 `한국어 (KO)` 버튼 제외) 및 전체 지도·포털·하단 HUD 시각적 개선 실측 확인.
   - 직접 수정한 4개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestBottomHud.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-14 10:12 (KST) — `/game.html` 매시간 자동 점검: 아레나 AUTO 카운트다운 리렌더링 격리, 조이스틱 메모이제이션 및 HUD 정렬·슬롯 가독성 개선
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, `game-C0EZd7cp-v2.js` / `QuestArenaOverlay-kA3G0-ge-v2.js`, Playwright `1280×800` · `390×844`, 한/영)**:
+  - **로딩 및 필드 성능**:
+    - `1280×800 [ko]`: DCL `85ms`, Load `1091ms`, FCP `192ms`, LCP `412ms`, CLS `0`, LongTask `3`건, 리소스 `62`건(`5,736 KB` 전송 / `7,474 KB` 디코드), 필드 `117.4 FPS` (`dropped34: 1`, `maxDeltaMs: 34.9ms`).
+    - `1280×800 [en]`: DCL `52ms`, Load `960ms`, FCP `92ms`, LCP `248ms`, CLS `0`, LongTask `1`건, 리소스 `63`건(`5,760 KB` 전송 / `7,498 KB` 디코드), 필드 `120.4 FPS` (`dropped34: 0`).
+    - `390×844 [ko]`: DCL `58ms`, Load `911ms`, FCP `88ms`, LCP `256ms`, CLS `0`, LongTask `1`건, 리소스 `61`건(`5,733 KB` 전송 / `7,468 KB` 디코드), 필드 `120.2 FPS` (`dropped34: 0`).
+    - `390×844 [en]`: DCL `57ms`, Load `1081ms`, FCP `88ms`, LCP `252ms`, CLS `0`, LongTask `1`건, 리소스 `61`건(`5,759 KB` 전송 / `7,495 KB` 디코드), 필드 `120.4 FPS` (`dropped34: 0`).
+    - 콘솔·페이지 에러 및 4xx/5xx `0`건.
+  - **타워 아레나 실전 전투 병목 (`390×844 ko`, CDP `500μs` CPU 프로파일)**:
+    - `mobile_ko` 아레나 전투 중 프레임률 `105 FPS` (`dropped34: 3`, `maxDeltaMs: 75.6ms`), 활성 CPU `109/2494` 샘플에서 React 재조정(`kv -> zt`: `238` 누적 샘플)과 `focus`(`14` 자체 샘플)이 아레나 캔버스 루프(`62` 샘플)보다 큰 부하를 유발함.
+    - 원인: `QuestArenaOverlay` 최상위 상태(`autoPickRemainMs`, `autoReturnRemainMs`)가 `60ms` 주기로 갱신되며 `FloatingJoystick`·`QuestTopLeftHudCard`·`QuestBottomHud`·스킬 카드 전체를 반복 리렌더링하고, `FloatingJoystick`에 인라인 콜백이 매 200ms HUD 스냅샷마다 재생성됨.
+  - **디자인/UX 진단 (`1280×800` · `390×844` 한/영 스크린샷 검수)**:
+    - 아레나 상단 중앙 타이머 배지(`arena-center-status`)가 밝은 설원 타일 위에서 대비가 약하고 데스크톱 우측 `[?]`/`[X]` 버튼(`h-11`)과 수직 높이 정렬이 어긋남.
+    - `AutoCountdownBar` 영문 문구(`AUTO selecting in (1.3s)`)가 전치사 `in` 뒤에 괄호가 붙어 어색하고, `QuestBottomHud` 스킬 슬롯 모서리 숫자(`px-0.5`) 및 `DASH` 버튼 여백이 `390px` 모바일에서 테두리에 밀착됨.
+- **수정 내역**:
+  1. **아레나 AUTO 카운트다운 격리 및 콜백/조이스틱 메모이제이션 (`src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/FloatingJoystick.tsx`)**:
+     - `AutoCountdownBar`를 `React.memo` 독립 컴포넌트로 분리해 자체 `100ms` 타이머로 진행 바만 국소 갱신하고 부모 `QuestArenaOverlay`·`QuestBottomHud` 전체 리렌더링 제거.
+     - `FloatingJoystick`을 `React.memo`로 감싸고 `getArenaZoom`, `handleJoystickMove`, `handleJoystickTap`, `handleJoystickZoomChange`를 `useCallback`으로 고정.
+     - 영문 카운트다운 접두사를 `AUTO selecting` / `AUTO returning`으로 정제(`AUTO selecting (0.7s)`).
+  2. **아레나 상단 중앙 타이머 및 하단 스킬 슬롯 가독성 개선 (`src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`)**:
+     - `arena-center-status`에 `rounded-sm border-[#241c17]/30 shadow-md sm:min-h-11 sm:flex sm:items-center sm:px-3`을 적용해 데스크톱 우측 버튼과 높이를 맞추고 설원 배경 대비 시인성 강화.
+     - `QuestBottomHud` 스킬 슬롯 인덱스·레벨 배지에 `px-1 py-0.5 leading-none tabular-nums`와 `DASH` 버튼 `px-1 tracking-tight`를 적용해 모바일 가독성 보강.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-BrlbmZ9j-v2.js` · `QuestArenaOverlay-5YSmKtUb-v2.js`, `24.64s`) 통과 (에러 `0`건, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 재검증 결과 (`game-BrlbmZ9j-v2.js`):
+    - `1280×800 [ko]`: DCL `80ms`, Load `1063ms`, FCP `180ms`, LCP `396ms`, CLS `0`, 필드 `120.5 FPS`(`drop34: 0`, `maxDt: 9.4ms`), 아레나 `120.4 FPS`(`drop34: 0`, `maxDt: 9.4ms`, `activeCPU: 84/2626`).
+    - `1280×800 [en]`: DCL `48ms`, Load `1101ms`, FCP `80ms`, LCP `264ms`, CLS `0`, 필드 `120.5 FPS`(`drop34: 0`, `maxDt: 9.4ms`), 아레나 `120.7 FPS`(`drop34: 0`, `maxDt: 9.4ms`, `activeCPU: 72/2928`).
+    - `390×844 [ko]`: DCL `55ms`, Load `1051ms`, FCP `84ms`, LCP `244ms`, CLS `0`, 필드 `120.1 FPS`(`drop34: 0`, `maxDt: 9.3ms`), 아레나 **`120.2 FPS`(`drop34: 0`, `maxDt: 9.4ms`, `activeCPU: 74/2945`)** — 개선 전(`105 FPS`, `drop34: 3`, `maxDt: 75.6ms`, `activeCPU: 109`, React `238` 샘플) 대비 프레임 드롭 `0`건 해소 및 `maxDeltaMs` **87.6% 감소**, React 재조정 샘플 `238 → 112`(**-52.9%**) 단축 확인.
+    - `390×844 [en]`: DCL `57ms`, Load `913ms`, FCP `84ms`, LCP `256ms`, CLS `0`, 필드 `120.1 FPS`(`drop34: 0`, `maxDt: 9.4ms`), 아레나 `120.5 FPS`(`drop34: 0`, `maxDt: 9.4ms`, `activeCPU: 65/2829`).
+    - 전 뷰포트·모드 콘솔/페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 깨진 이미지 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건 확인.
+  - 직접 수정한 4개 파일(`src/quest/components/FloatingJoystick.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).

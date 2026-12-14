@@ -192,10 +192,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                     alt={isKo ? sk.nameKo : sk.nameEn}
                     className={`h-full w-full object-cover transition-opacity ${onCd ? 'opacity-45 grayscale-[35%]' : ''}`}
                   />
-                  <span className="absolute right-0 bottom-0 bg-black/80 px-0.5 text-[9px] font-black text-amber-200">
+                  <span className="absolute right-0 bottom-0 bg-black/85 px-1 py-0.5 text-[9px] font-black leading-none text-amber-200 tabular-nums">
                     {activeSkills[sk.id]}
                   </span>
-                  <span className="absolute top-0 left-0 bg-black/65 px-0.5 text-[9px] font-black text-stone-200">
+                  <span className="absolute top-0 left-0 bg-black/75 px-1 py-0.5 text-[9px] font-black leading-none text-stone-200 tabular-nums">
                     {idx + 1}
                   </span>
                   {onCd && (
@@ -217,7 +217,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               onClick={onTriggerDash}
               title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
               aria-label={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
-              className="relative flex h-11 w-full min-w-[44px] flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/90 px-0.5 text-[10px] font-black text-emerald-200 hover:bg-emerald-900/90 sm:h-12"
+              className="relative flex h-11 w-full min-w-[44px] flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/90 px-1 text-[10px] font-black tracking-tight text-emerald-200 hover:bg-emerald-900/90 sm:h-12"
             >
               <span>DASH</span>
               {dashCooldownPct > 0.05 && (

@@ -83,6 +83,64 @@ function getChoiceIconMeta(opt: ChoiceOption): { iconUrl?: string; color: string
   return { color: '#fbbf24' };
 }
 
+interface AutoCountdownBarProps {
+  testId: string;
+  durationMs: number;
+  labelPrefix: string;
+  trailingLabel: string;
+  onExpire: () => void;
+}
+
+const AutoCountdownBar: React.FC<AutoCountdownBarProps> = React.memo(({
+  testId,
+  durationMs,
+  labelPrefix,
+  trailingLabel,
+  onExpire,
+}) => {
+  const [remainMs, setRemainMs] = useState(durationMs);
+  const expiredRef = useRef(false);
+  const onExpireRef = useRef(onExpire);
+  onExpireRef.current = onExpire;
+
+  useEffect(() => {
+    expiredRef.current = false;
+    setRemainMs(durationMs);
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, durationMs - (Date.now() - startedAt));
+      setRemainMs(left);
+      if (left <= 0 && !expiredRef.current) {
+        expiredRef.current = true;
+        window.clearInterval(timer);
+        onExpireRef.current();
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [durationMs]);
+
+  return (
+    <div
+      data-testid={testId}
+      className={`${overlaySection} mt-3 px-3 py-2`}
+    >
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-[#286044]">
+        <span className="flex items-center gap-1.5 tabular-nums">
+          <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {`${labelPrefix} (${(remainMs / 1000).toFixed(1)}s)`}
+        </span>
+        <span className="text-[#574b42]">{trailingLabel}</span>
+      </div>
+      <div className="h-1.5 overflow-hidden bg-[#e8d9ce]" aria-hidden="true">
+        <div
+          className="h-full bg-[#286044] transition-[width] duration-100 motion-reduce:transition-none"
+          style={{ width: `${Math.max(0, Math.min(100, (remainMs / Math.max(1, durationMs)) * 100))}%` }}
+        />
+      </div>
+    </div>
+  );
+});
+
 export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   request,
   assets,
@@ -157,9 +215,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
     };
   }, []);
-  const [autoPickRemainMs, setAutoPickRemainMs] = useState(AUTO_SKILL_COUNTDOWN_MS);
   const autoPickedRef = useRef(false);
-  const [autoReturnRemainMs, setAutoReturnRemainMs] = useState(AUTO_LOOT_RETURN_MS);
   const autoReturnedRef = useRef(false);
 
   useEffect(() => {
@@ -300,48 +356,29 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     [choices, activeCount],
   );
 
-  // AUTO Mode: Automatically pick the highest-priority level-up skill after a brief 2.0s countdown
+  // AUTO Mode: Reset one-shot guard when level-up choices change (timer runs inside AutoCountdownBar)
   useEffect(() => {
     autoPickedRef.current = false;
-    setAutoPickRemainMs(AUTO_SKILL_COUNTDOWN_MS);
-    if (!autoPlay || !choices || choices.length === 0 || !bestAutoChoice) return;
-
-    const targetId = bestAutoChoice.id;
-    const startedAt = Date.now();
-    const timer = window.setInterval(() => {
-      const left = Math.max(0, AUTO_SKILL_COUNTDOWN_MS - (Date.now() - startedAt));
-      setAutoPickRemainMs(left);
-      if (left <= 0 && !autoPickedRef.current) {
-        autoPickedRef.current = true;
-        window.clearInterval(timer);
-        engineRef.current?.resolveLevelUpChoice(targetId);
-      }
-    }, 60);
-
-    return () => window.clearInterval(timer);
   }, [autoPlay, choices, bestAutoChoice]);
 
   const victorySummary = arenaHud?.victorySummary || null;
 
-  // AUTO Mode: Automatically claim loot and return to the open world after 2.5s
+  // AUTO Mode: Reset one-shot guard when victory summary changes (timer runs inside AutoCountdownBar)
   useEffect(() => {
     autoReturnedRef.current = false;
-    setAutoReturnRemainMs(AUTO_LOOT_RETURN_MS);
-    if (!autoPlay || !victorySummary) return;
-
-    const startedAt = Date.now();
-    const timer = window.setInterval(() => {
-      const left = Math.max(0, AUTO_LOOT_RETURN_MS - (Date.now() - startedAt));
-      setAutoReturnRemainMs(left);
-      if (left <= 0 && !autoReturnedRef.current) {
-        autoReturnedRef.current = true;
-        window.clearInterval(timer);
-        engineRef.current?.confirmVictoryReturn();
-      }
-    }, 60);
-
-    return () => window.clearInterval(timer);
   }, [autoPlay, victorySummary]);
+
+  const handleAutoPickExpire = useCallback(() => {
+    if (autoPickedRef.current || !bestAutoChoice) return;
+    autoPickedRef.current = true;
+    engineRef.current?.resolveLevelUpChoice(bestAutoChoice.id);
+  }, [bestAutoChoice]);
+
+  const handleAutoReturnExpire = useCallback(() => {
+    if (autoReturnedRef.current) return;
+    autoReturnedRef.current = true;
+    engineRef.current?.confirmVictoryReturn();
+  }, []);
 
   // 10s free Tower Slot cooldown countdown
   useEffect(() => {
@@ -425,6 +462,10 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const handleArenaMpPotion = useCallback(() => engineRef.current?.useMpPotion(), []);
   const handleArenaDash = useCallback(() => engineRef.current?.triggerDash(), []);
   const handleArenaCastSkill = useCallback((id: string) => engineRef.current?.castSkillManual(id), []);
+  const getArenaZoom = useCallback(() => engineRef.current?.getZoom() ?? 1.1, []);
+  const handleJoystickMove = useCallback((dx: number, dy: number) => engineRef.current?.setJoystickVector(dx, dy), []);
+  const handleJoystickTap = useCallback(() => {}, []);
+  const handleJoystickZoomChange = useCallback((nextZoom: number) => engineRef.current?.setZoom(nextZoom), []);
 
   return (
     <div
@@ -445,10 +486,10 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
 
       <FloatingJoystick
         disabled={Boolean(choices || slotOpen)}
-        getZoom={() => engineRef.current?.getZoom() ?? 1.1}
-        onJoystickMove={(dx, dy) => engineRef.current?.setJoystickVector(dx, dy)}
-        onTap={() => {}}
-        onZoomChange={(nextZoom) => engineRef.current?.setZoom(nextZoom)}
+        getZoom={getArenaZoom}
+        onJoystickMove={handleJoystickMove}
+        onTap={handleJoystickTap}
+        onZoomChange={handleJoystickZoomChange}
       />
 
       {/* Right-Middle Royal Tower Slot Lever (Square when Ready · Circular Spinning while Active/Cooldown) */}
@@ -551,7 +592,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           <div
             data-testid="arena-center-status"
             data-arena-mode={request.mode}
-            className={`${overlaySurface} col-span-2 row-start-2 mt-0.5 justify-self-center px-3 py-1.5 text-center shadow-sm sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:px-2.5 sm:py-1`}
+            className={`${overlaySurface} col-span-2 row-start-2 mt-0.5 justify-self-center rounded-sm border-[#241c17]/30 px-3 py-1.5 text-center shadow-md sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:flex sm:min-h-11 sm:items-center sm:px-3 sm:py-1`}
           >
             {arenaHud?.status === 'victory' ? (
               <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#286044]">
@@ -825,26 +866,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             </div>
 
             {autoPlay && (
-              <div
-                data-testid="arena-auto-return-bar"
-                className={`${overlaySection} mt-3 px-3 py-2`}
-              >
-                <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-[#286044]">
-                  <span className="flex items-center gap-1.5">
-                    <Bot className="h-3.5 w-3.5" />
-                    {isKo
-                      ? `AUTO 자동 복귀 (${(autoReturnRemainMs / 1000).toFixed(1)}s)`
-                      : `AUTO returning in ${(autoReturnRemainMs / 1000).toFixed(1)}s`}
-                  </span>
-                  <span className="text-[#574b42]">{isKo ? '필드로 이동' : 'To Field'}</span>
-                </div>
-                <div className="h-1.5 overflow-hidden bg-[#e8d9ce]" aria-hidden="true">
-                  <div
-                    className="h-full bg-[#286044] transition-[width] duration-75 motion-reduce:transition-none"
-                    style={{ width: `${Math.max(0, Math.min(100, (autoReturnRemainMs / AUTO_LOOT_RETURN_MS) * 100))}%` }}
-                  />
-                </div>
-              </div>
+              <AutoCountdownBar
+                testId="arena-auto-return-bar"
+                durationMs={AUTO_LOOT_RETURN_MS}
+                labelPrefix={isKo ? 'AUTO 자동 복귀' : 'AUTO returning'}
+                trailingLabel={isKo ? '필드로 이동' : 'To Field'}
+                onExpire={handleAutoReturnExpire}
+              />
             )}
 
             <button
@@ -888,26 +916,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             </div>
 
             {autoPlay && bestAutoChoice && (
-              <div
-                data-testid="arena-auto-pick-bar"
-                className={`${overlaySection} mt-3 px-3 py-2`}
-              >
-                <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-[#286044]">
-                  <span className="flex items-center gap-1.5">
-                    <Bot className="h-3.5 w-3.5" />
-                    {isKo
-                      ? `AUTO 자동 선택 (${(autoPickRemainMs / 1000).toFixed(1)}s)`
-                      : `AUTO selecting in ${(autoPickRemainMs / 1000).toFixed(1)}s`}
-                  </span>
-                  <span className="text-[#574b42]">{isKo ? bestAutoChoice.titleKo : bestAutoChoice.titleEn}</span>
-                </div>
-                <div className="h-1.5 overflow-hidden bg-[#e8d9ce]" aria-hidden="true">
-                  <div
-                    className="h-full bg-[#286044] transition-[width] duration-75 motion-reduce:transition-none"
-                    style={{ width: `${Math.max(0, Math.min(100, (autoPickRemainMs / AUTO_SKILL_COUNTDOWN_MS) * 100))}%` }}
-                  />
-                </div>
-              </div>
+              <AutoCountdownBar
+                testId="arena-auto-pick-bar"
+                durationMs={AUTO_SKILL_COUNTDOWN_MS}
+                labelPrefix={isKo ? 'AUTO 자동 선택' : 'AUTO selecting'}
+                trailingLabel={isKo ? bestAutoChoice.titleKo : bestAutoChoice.titleEn}
+                onExpire={handleAutoPickExpire}
+              />
             )}
 
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
