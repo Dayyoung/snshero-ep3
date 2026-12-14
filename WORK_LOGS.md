@@ -6486,3 +6486,15 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 14: Guests of Mist Lake (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep14_kids.jpg`, `222,184 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep14_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-15 07:49 (KST) — 『SNSHero』 3D CGI 영화 피드백 4종 반영(로고 고클릭률 썸네일 · BGM 하향 및 EP01 OST 교체 · 음성 끊김 해소 · 웹툰용 컷신 추출)
+- **파이프라인 업그레이드**:
+  - `scripts/assemble_movie_3d.py`: 대사 배속 `1.0x` 기본화(`atempo` 제거), 꼬리 버퍼(+`0.90s`) 확대, 단일 패스 `loudnorm` 대신 클립별 일정 게인 + `alimiter=limit=0.90:level=disabled` / 최종 `[aout]` `alimiter=limit=0.88:level=disabled` 적용, BGM `0.025` 기본값 및 강한 사이드체인 덕킹(`threshold=0.015:ratio=8`), 향후 웹툰 제작용 `<episode_dir>/cutscenes/` (`{ep}_cut{NN}_2k.png` 20장 + `1080p` 액션 JPG 20장 + `webtoon_manifest.json`) 자동 추출 추가.
+  - `scripts/upload_movie_3d_kids.py`: 공식 `SNSHero` 엠블럼 로고(`public/hs-assets/brand/logo-en.webp`) 좌상단 고정 합성, 우상단 황금 에피소드 배지, 고대비 외곽선 제목·선명도 보정을 적용한 고클릭률 썸네일 생성 및 `--update-thumb-only` / `--unlist-video-id` 지원.
+- **1화 재합성·검증 및 재업로드**:
+  - OST 교체(`06_kaze_elwin_village.mp3`, `bgm_volume: 0.025`), `speech_speed: 1.0` 재합성 -> `1920x1080`, `30/1` fps, `152.70s`, `205,506,849 bytes`, `decode_errs_lines=0`, `mean_volume: -18.7 dB`, `max_volume: -1.0 dB`
+  - 신규 유튜브 키즈 업로드: `5k5UIWnoJWI` (`https://www.youtube.com/watch?v=5k5UIWnoJWI`, `public` · `madeForKids: true` · `thumbnailSet: true` · `thumbLogoIncluded: true` · 영어 자막 `serving`), 기존 `EJT_V5HSxk0` `unlisted` 전환 완료.
+- **2~14화 일괄 보강 & 자동화 규칙 갱신**:
+  - `EP01`~`EP14` 전 회차 웹툰용 `cutscenes/`(회차별 20컷) 추출 완료, `EP02`~`EP14` 라이브 유튜브 썸네일(13개) 공식 `SNSHero` 로고+액션 키프레임으로 교체 완료.
+  - 자동화 `snshero-3d-movie-kids-15m` 프롬프트에 4대 규칙(대사 10~14단어 제한+`1.0x`, `bgm_volume: 0.025`, `cutscenes/` 추출, `SNSHero` 로고+핵심 인물 썸네일) 반영 및 JSON 검증 완료 (`git push` 미실행).
