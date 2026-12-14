@@ -29,9 +29,9 @@ export type TowerSlotOutcomeId =
   | 'silia_wind'
   | 'kadan_ice'
   | 'ignis_flame'
+  | 'grimli_whirl'
   | 'heal_potion'
-  | 'atk_surge'
-  | 'miss';
+  | 'atk_surge';
 
 interface ArenaMob {
   id: string;
@@ -81,11 +81,21 @@ interface ArenaZone {
   x: number;
   y: number;
   radius: number;
-  kind: 'star_circle' | 'meteor_crater' | 'frost_nova' | 'abyss_vortex' | 'boss_telegraph';
+  kind:
+    | 'star_circle'
+    | 'meteor_crater'
+    | 'frost_nova'
+    | 'abyss_vortex'
+    | 'boss_telegraph'
+    | 'dragon_shield'
+    | 'wind_song'
+    | 'meteor_burn'
+    | 'quake_slam';
   life: number;
   maxLife: number;
   dmg?: number;
   detonated?: boolean;
+  tickAcc?: number;
 }
 
 interface ArenaEffect {
@@ -346,6 +356,17 @@ export class QuestArenaEngine {
   private mobs: ArenaMob[] = [];
   private projectiles: ArenaProjectile[] = [];
   private zones: ArenaZone[] = [];
+  private ultMeteorRainTimer = 0;
+  private ultMeteorSpawnAcc = 0;
+  private ultMeteors: Array<{
+    startX: number;
+    startY: number;
+    targetX: number;
+    targetY: number;
+    progress: number;
+    duration: number;
+    radius: number;
+  }> = [];
   private effects: ArenaEffect[] = [];
   private particles: ArenaParticle[] = [];
   private drops: ArenaDrop[] = [];
@@ -816,86 +837,153 @@ export class QuestArenaEngine {
     return Math.max(minDmg, atkScaled, hpScaled);
   }
 
+  private isPlayerInsideDragonShield(): boolean {
+    for (let i = 0; i < this.zones.length; i++) {
+      const z = this.zones[i];
+      if (z.kind !== 'dragon_shield' || z.life <= 0) continue;
+      const dx = this.playerX - z.x;
+      const dy = this.playerY - z.y;
+      if (dx * dx + dy * dy <= z.radius * z.radius) return true;
+    }
+    return false;
+  }
+
   public applySlotOutcome(outcome: TowerSlotOutcomeId): void {
     if (this.status !== 'running') return;
     const stats = this.cachedStats;
     const now = Date.now();
     const alive = this.mobs.filter((m) => m.hp > 0);
 
-    if (outcome === 'silia_wind') {
+    if (outcome === 'kadan_ice') {
+      // Kadan — Dragon's Breath: Plants shield in the ground -> 3s Barrier Circle granting invulnerability inside!
       this.audio.play('achievement');
-      this.triggerShake(15.0, 0.65, true);
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#22d3ee', life: 0.65, maxLife: 0.65, kind: 'ring' });
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 260, color: '#a5f3fc', life: 0.5, maxLife: 0.5, kind: 'ring' });
-      this.spawnParticles(this.playerX, this.playerY, '#22d3ee', 34);
+      this.triggerShake(6.5, 0.32, true);
+      const shieldRadius = 185;
+      this.zones.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: shieldRadius,
+        kind: 'dragon_shield',
+        life: 3.0,
+        maxLife: 3.0,
+        tickAcc: 0,
+      });
+      this.spawnParticles(this.playerX, this.playerY, '#38bdf8', 22);
+      this.spawnParticles(this.playerX, this.playerY, '#fde047', 14);
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
-        text: this.lang === 'ko' ? '실리아 · 폭풍 바람 필살기!' : 'SILIA · GALE STORM!',
-        color: '#22d3ee',
-        life: 1.4,
+        text: this.lang === 'ko' ? '🛡️ 카단 · 용의 숨결 (3초 무적 보호막)' : "🛡️ KADAN · DRAGON'S BREATH (3s IMMUNE)",
+        color: '#7dd3fc',
+        life: 1.5,
         isCrit: true,
       });
+      // Initial shield-plant shockwave knocks back nearby enemies
       for (const m of alive) {
-        const dmg = this.getUltimateDamage(m, 4.8, 0.78, 0.24, 120);
-        this.effects.push({
-          x: m.x,
-          y: m.y,
-          radius: 52,
-          color: '#38bdf8',
-          life: 0.3,
-          maxLife: 0.3,
-          kind: 'slash',
-          angle: Math.atan2(m.y - this.playerY, m.x - this.playerX),
-        });
-        this.damageMob(m, dmg, stats, now);
-        if (this.status !== 'running') break;
+        const dx = m.x - this.playerX;
+        const dy = m.y - this.playerY;
+        const d = Math.hypot(dx, dy);
+        if (d <= shieldRadius + 40) {
+          const push = m.isBoss ? 22 : 68;
+          if (d > 1) {
+            m.x += (dx / d) * push;
+            m.y += (dy / d) * push;
+          }
+          const dmg = this.getUltimateDamage(m, 2.2, 0.35, 0.10, 60);
+          this.damageMob(m, dmg, stats, now);
+          if (this.status !== 'running') break;
+        }
       }
-    } else if (outcome === 'kadan_ice') {
-      this.audio.play('achievement');
-      this.triggerShake(14.5, 0.65, true);
-      this.zones.push({ x: this.playerX, y: this.playerY, radius: 420, kind: 'frost_nova', life: 0.85, maxLife: 0.85 });
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#60a5fa', life: 0.65, maxLife: 0.65, kind: 'ring' });
-      this.spawnParticles(this.playerX, this.playerY, '#93c5fd', 36);
+    } else if (outcome === 'silia_wind') {
+      // Silia — Song of the Wind: Summons a 3s Emerald Tailwind circle that regenerates HP inside!
+      this.audio.play('heal');
+      this.triggerShake(4.0, 0.22, true);
+      const windRadius = 205;
+      this.zones.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: windRadius,
+        kind: 'wind_song',
+        life: 3.0,
+        maxLife: 3.0,
+        tickAcc: 0.25, // trigger first heal tick quickly
+      });
+      this.spawnParticles(this.playerX, this.playerY, '#4ade80', 26);
+      this.spawnParticles(this.playerX, this.playerY, '#a7f3d0', 14);
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
-        text: this.lang === 'ko' ? '카단 · 절대영도 얼음기!' : 'KADAN · FROST PRISON!',
-        color: '#93c5fd',
-        life: 1.4,
+        text: this.lang === 'ko' ? '🍃 실리아 · 바람의 노래 (3초 체력재생)' : '🍃 SILIA · SONG OF THE WIND (3s REGEN)',
+        color: '#4ade80',
+        life: 1.5,
         isCrit: true,
       });
+      // Gentle gale pushes nearby foes slightly back
       for (const m of alive) {
-        const dmg = this.getUltimateDamage(m, 3.2, 0.65, 0.18, 90);
-        m.slowTimer = 6.0;
-        m.chillUntil = Math.max(m.chillUntil, now + 6000);
-        this.spawnParticles(m.x, m.y, '#bfdbfe', 6);
-        this.damageMob(m, dmg, stats, now);
-        if (this.status !== 'running') break;
+        const dx = m.x - this.playerX;
+        const dy = m.y - this.playerY;
+        const d = Math.hypot(dx, dy);
+        if (d <= windRadius + 30) {
+          const push = m.isBoss ? 14 : 44;
+          if (d > 1) {
+            m.x += (dx / d) * push;
+            m.y += (dy / d) * push;
+          }
+          const dmg = this.getUltimateDamage(m, 1.8, 0.28, 0.08, 45);
+          this.damageMob(m, dmg, stats, now);
+          if (this.status !== 'running') break;
+        }
       }
     } else if (outcome === 'ignis_flame') {
+      // Ignis — Meteor Summon: Calls random meteors for 3s; each crater burns enemies for 3s!
       this.audio.play('achievement');
-      this.triggerShake(15.5, 0.68, true);
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#fef9c3', life: 0.65, maxLife: 0.65, kind: 'ring' });
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 280, color: '#fb923c', life: 0.52, maxLife: 0.52, kind: 'ring' });
-      this.spawnParticles(this.playerX, this.playerY, '#f8fafc', 36);
+      this.triggerShake(7.5, 0.35, true);
+      this.ultMeteorRainTimer = 3.0;
+      this.ultMeteorSpawnAcc = 0.28; // spawn first meteor immediately
+      this.spawnParticles(this.playerX, this.playerY, '#fb923c', 22);
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
-        text: this.lang === 'ko' ? '이그니스 · 백색화염 작렬!' : 'IGNIS · WHITE FLAME DOT!',
-        color: '#fef08a',
-        life: 1.4,
+        text: this.lang === 'ko' ? '☄️ 이그니스 · 운석 소환 (3초 화염 운석)' : '☄️ IGNIS · METEOR SUMMON (3s BURN)',
+        color: '#fb923c',
+        life: 1.5,
+        isCrit: true,
+      });
+    } else if (outcome === 'grimli_whirl') {
+      // Grimli — Earthquake Slam: Hammer slams ground -> 3s Earthquake zone slowing enemies for 3s!
+      this.audio.play('achievement');
+      this.triggerShake(10.5, 0.45, true);
+      const quakeRadius = 230;
+      this.zones.push({
+        x: this.playerX,
+        y: this.playerY,
+        radius: quakeRadius,
+        kind: 'quake_slam',
+        life: 3.0,
+        maxLife: 3.0,
+        tickAcc: 0.25,
+      });
+      this.spawnParticles(this.playerX, this.playerY, '#f59e0b', 28);
+      this.spawnParticles(this.playerX, this.playerY, '#d6d3d1', 16);
+      this.floatingNums.push({
+        x: this.playerX,
+        y: this.playerY - 46,
+        text: this.lang === 'ko' ? '🔨 그림리 · 지면강타 (3초 지진 & 둔화)' : '🔨 GRIMLI · EARTHQUAKE SLAM (3s SLOW)',
+        color: '#fbbf24',
+        life: 1.5,
         isCrit: true,
       });
       for (const m of alive) {
-        const burstDmg = this.getUltimateDamage(m, 2.4, 0.50, 0.14, 80);
-        const burnDps = this.getUltimateDamage(m, 1.45, 0.12, 0.032, 35);
-        m.burnTimer = 6.0;
-        m.burnDps = burnDps;
-        m.burnTickAcc = 0;
-        this.spawnParticles(m.x, m.y, '#fef08a', 7);
-        this.damageMob(m, burstDmg, stats, now);
-        if (this.status !== 'running') break;
+        const dx = m.x - this.playerX;
+        const dy = m.y - this.playerY;
+        if (dx * dx + dy * dy <= (quakeRadius + 24) * (quakeRadius + 24)) {
+          const dmg = this.getUltimateDamage(m, 3.2, 0.52, 0.16, 95);
+          m.slowTimer = Math.max(m.slowTimer || 0, 3.0);
+          m.chillUntil = Math.max(m.chillUntil, now + 3000);
+          this.spawnParticles(m.x, m.y, '#fbbf24', 5);
+          this.damageMob(m, dmg, stats, now);
+          if (this.status !== 'running') break;
+        }
       }
     } else if (outcome === 'heal_potion') {
       const heal = Math.max(40, Math.round(this.maxHp * 0.35));
@@ -907,9 +995,9 @@ export class QuestArenaEngine {
     } else if (outcome === 'atk_surge') {
       this.slotAtkBuffTimer = 10;
       this.audio.play('achievement');
-      this.triggerShake(11.0, 0.45, true);
-      this.spawnParticles(this.playerX, this.playerY, '#facc15', 26);
-      this.effects.push({ x: this.playerX, y: this.playerY, radius: 180, color: '#facc15', life: 0.55, maxLife: 0.55, kind: 'ring' });
+      this.triggerShake(8.0, 0.35, true);
+      this.spawnParticles(this.playerX, this.playerY, '#facc15', 22);
+      this.effects.push({ x: this.playerX, y: this.playerY, radius: 160, color: '#facc15', life: 0.5, maxLife: 0.5, kind: 'ring' });
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 38,
@@ -917,15 +1005,6 @@ export class QuestArenaEngine {
         color: '#fde047',
         life: 1.25,
         isCrit: true,
-      });
-    } else {
-      this.audio.play('hurt');
-      this.floatingNums.push({
-        x: this.playerX,
-        y: this.playerY - 34,
-        text: this.lang === 'ko' ? '꽝! (MISS)' : 'MISS!',
-        color: '#94a3b8',
-        life: 1.0,
       });
     }
     this.emitHud();
@@ -942,36 +1021,7 @@ export class QuestArenaEngine {
             ? 'grimli_whirl'
             : 'kadan_ice';
     if (this.status !== 'running') return { ok: false, kind };
-
-    if (kind === 'silia_wind' || kind === 'kadan_ice' || kind === 'ignis_flame') {
-      this.applySlotOutcome(kind);
-      return { ok: true, kind };
-    }
-
-    // Grimli Iron Thunder Cleave Ultimate
-    const stats = this.cachedStats;
-    const now = Date.now();
-    this.audio.play('achievement');
-    this.triggerShake(16.0, 0.7, true);
-    this.effects.push({ x: this.playerX, y: this.playerY, radius: 420, color: '#c084fc', life: 0.65, maxLife: 0.65, kind: 'ring' });
-    this.effects.push({ x: this.playerX, y: this.playerY, radius: 260, color: '#fde047', life: 0.5, maxLife: 0.5, kind: 'ring' });
-    this.spawnParticles(this.playerX, this.playerY, '#fde047', 38);
-    this.floatingNums.push({
-      x: this.playerX,
-      y: this.playerY - 46,
-      text: this.lang === 'ko' ? '그림리 · 흑철 대지분쇄!' : 'GRIMLI · IRON THUNDER!',
-      color: '#fde047',
-      life: 1.4,
-      isCrit: true,
-    });
-    for (const m of this.mobs.filter((mob) => mob.hp > 0)) {
-      const dmg = this.getUltimateDamage(m, 5.0, 0.85, 0.26, 135);
-      m.slowTimer = Math.max(m.slowTimer, 4.0);
-      this.spawnParticles(m.x, m.y, '#c084fc', 8);
-      this.damageMob(m, dmg, stats, now);
-      if (this.status !== 'running') break;
-    }
-    this.emitHud();
+    this.applySlotOutcome(kind);
     return { ok: true, kind };
   }
 
@@ -2087,7 +2137,65 @@ export class QuestArenaEngine {
       }
     }
 
-    // Update Zones in-place (zero array allocation; includes Boss Telegraph detonations)
+    // Update Ignis Ultimate Meteor Summon spawner & falling meteors (3s random barrage -> 3s burning craters)
+    if (this.ultMeteorRainTimer > 0) {
+      this.ultMeteorRainTimer = Math.max(0, this.ultMeteorRainTimer - dt);
+      this.ultMeteorSpawnAcc += dt;
+      while (this.ultMeteorSpawnAcc >= 0.28 && this.ultMeteors.length < 14) {
+        this.ultMeteorSpawnAcc -= 0.28;
+        const aliveMobs = this.mobs.filter((m) => m.hp > 0);
+        const pickMob =
+          aliveMobs.length > 0 && Math.random() < 0.65
+            ? aliveMobs[Math.floor(Math.random() * aliveMobs.length)]
+            : null;
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 50 + Math.random() * 210;
+        const tx = pickMob
+          ? pickMob.x + (Math.random() - 0.5) * 44
+          : this.playerX + Math.cos(ang) * dist;
+        const ty = pickMob
+          ? pickMob.y + (Math.random() - 0.5) * 44
+          : this.playerY + Math.sin(ang) * dist;
+        this.ultMeteors.push({
+          startX: tx - 140 - Math.random() * 50,
+          startY: ty - 300 - Math.random() * 60,
+          targetX: tx,
+          targetY: ty,
+          progress: 0,
+          duration: 0.42,
+          radius: 88,
+        });
+      }
+    }
+    for (let i = this.ultMeteors.length - 1; i >= 0; i--) {
+      const mt = this.ultMeteors[i];
+      mt.progress += dt / mt.duration;
+      if (mt.progress >= 1) {
+        this.triggerShake(3.2, 0.14);
+        this.spawnParticles(mt.targetX, mt.targetY, '#fb923c', 12);
+        this.spawnParticles(mt.targetX, mt.targetY, '#fde047', 6);
+        this.zones.push({
+          x: mt.targetX,
+          y: mt.targetY,
+          radius: mt.radius,
+          kind: 'meteor_burn',
+          life: 3.0,
+          maxLife: 3.0,
+          tickAcc: 0.35,
+        });
+        const hitMobs = this.queryMobsInRadius(mt.targetX, mt.targetY, mt.radius + 16, this.queryBuf);
+        for (let k = 0; k < hitMobs.length; k++) {
+          const foe = hitMobs[k];
+          if (foe.hp <= 0) continue;
+          const impactDmg = this.getUltimateDamage(foe, 1.9, 0.32, 0.08, 55);
+          this.damageMob(foe, impactDmg, stats, now);
+          if (this.status !== 'running') break;
+        }
+        this.ultMeteors.splice(i, 1);
+      }
+    }
+
+    // Update Zones in-place (zero array allocation; includes Boss Telegraph + 4 Hero Ultimate zones)
     let zWrite = 0;
     for (let i = 0; i < this.zones.length; i++) {
       const z = this.zones[i];
@@ -2102,6 +2210,55 @@ export class QuestArenaEngine {
           const zr = z.radius + 10;
           if (zdx * zdx + zdy * zdy <= zr * zr) {
             this.applyDamageToPlayer(z.dmg || 22, stats.armor);
+          }
+        }
+      } else if (z.kind === 'wind_song' && z.life > 0) {
+        // Silia Song of the Wind: Regenerates player HP continuously while inside the emerald tailwind circle
+        z.tickAcc = (z.tickAcc || 0) + dt;
+        if (z.tickAcc >= 0.3) {
+          z.tickAcc -= 0.3;
+          const dx = this.playerX - z.x;
+          const dy = this.playerY - z.y;
+          if (dx * dx + dy * dy <= z.radius * z.radius && this.hp > 0 && this.hp < this.maxHp) {
+            const heal = Math.max(8, Math.round(this.maxHp * 0.06));
+            this.hp = Math.min(this.maxHp, this.hp + heal);
+            this.spawnParticles(this.playerX, this.playerY, '#4ade80', 4);
+            this.pushFloatingNum({
+              x: this.playerX + (Math.random() - 0.5) * 18,
+              y: this.playerY - 26,
+              text: `+${heal}`,
+              color: '#4ade80',
+              life: 0.75,
+            });
+          }
+        }
+      } else if (z.kind === 'meteor_burn' && z.life > 0) {
+        // Ignis Meteor Crater: Deals ongoing fire damage for 3s to enemies standing in the burning crater
+        z.tickAcc = (z.tickAcc || 0) + dt;
+        if (z.tickAcc >= 0.4) {
+          z.tickAcc -= 0.4;
+          const burned = this.queryMobsInRadius(z.x, z.y, z.radius + 12, this.queryBuf);
+          for (let k = 0; k < burned.length; k++) {
+            const foe = burned[k];
+            if (foe.hp <= 0) continue;
+            const burnDmg = this.getUltimateDamage(foe, 0.85, 0.14, 0.032, 24);
+            foe.burnTimer = Math.max(foe.burnTimer || 0, 3.0);
+            foe.burnDps = Math.max(foe.burnDps || 0, burnDmg);
+            this.damageMob(foe, burnDmg, stats, now);
+            if (this.status !== 'running') break;
+          }
+        }
+      } else if (z.kind === 'quake_slam' && z.life > 0) {
+        // Grimli Earthquake Slam: Slows all enemies inside the quake zone for 3s continuously
+        z.tickAcc = (z.tickAcc || 0) + dt;
+        if (z.tickAcc >= 0.25) {
+          z.tickAcc -= 0.25;
+          const quaked = this.queryMobsInRadius(z.x, z.y, z.radius + 14, this.queryBuf);
+          for (let k = 0; k < quaked.length; k++) {
+            const foe = quaked[k];
+            if (foe.hp <= 0) continue;
+            foe.slowTimer = Math.max(foe.slowTimer || 0, 3.0);
+            foe.chillUntil = Math.max(foe.chillUntil, now + 3000);
           }
         }
       }
@@ -2877,6 +3034,20 @@ export class QuestArenaEngine {
   }
 
   private applyDamageToPlayer(rawDmg: number, armor: number): void {
+    // Kadan Dragon's Breath: Complete invulnerability while inside the 3s Shield Barrier Circle
+    if (this.isPlayerInsideDragonShield()) {
+      this.invincibleTimer = Math.max(this.invincibleTimer, 0.25);
+      this.spawnParticles(this.playerX, this.playerY, '#7dd3fc', 6);
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 28,
+        text: this.lang === 'ko' ? '🛡️ 무적!' : '🛡️ IMMUNE!',
+        color: '#7dd3fc',
+        life: 0.65,
+      });
+      return;
+    }
+
     const mythicEffects = getEquippedMythicEffects(this.saveSnapshot);
 
     // Mythic Effect 3: 5s Shadow Stealth (active) -> complete dodge
@@ -3347,6 +3518,214 @@ export class QuestArenaEngine {
       if (z.x + z.radius < camX || z.x - z.radius > camX + viewW || z.y + z.radius < camY || z.y - z.radius > camY + viewH) {
         continue;
       }
+      if (z.kind === 'dragon_shield') {
+        // Kadan — Dragon's Breath: Shield planted in the ground + Golden/Cyan Barrier Dome Circle
+        const fade = Math.min(1, z.life / 0.35);
+        const pulse = 0.96 + Math.sin(this.elapsedSec * 7.5) * 0.04;
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        // Translucent protective barrier fill
+        ctx.fillStyle = `rgba(56, 189, 248, ${(0.14 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        // Outer golden-cyan barrier ring
+        ctx.strokeStyle = `rgba(125, 211, 252, ${(0.92 * fade).toFixed(3)})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        // Rotating dragon-rune dashed inner ring
+        ctx.save();
+        ctx.rotate(this.elapsedSec * 1.1);
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.78 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([16, 12]);
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * 0.86, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        // Planted Kadan Shield in the center ground!
+        ctx.save();
+        ctx.globalAlpha = fade;
+        // Ground impact crack under shield
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 14, 18, 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Shield body (cobalt-blue crest with gold rim & snowflake/dragon emblem)
+        ctx.fillStyle = '#1d4ed8';
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-13, -16);
+        ctx.lineTo(13, -16);
+        ctx.lineTo(14, 1);
+        ctx.lineTo(0, 15);
+        ctx.lineTo(-14, 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(5, -1);
+        ctx.lineTo(0, 8);
+        ctx.lineTo(-5, -1);
+        ctx.closePath();
+        ctx.fill();
+        // Remaining timer tag
+        ctx.font = '900 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        const label = `🛡️ ${z.life.toFixed(1)}s`;
+        ctx.strokeText(label, 0, -22);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText(label, 0, -22);
+        ctx.restore();
+        ctx.restore();
+        continue;
+      }
+
+      if (z.kind === 'wind_song') {
+        // Silia — Song of the Wind: Emerald Green Swirling Tailwind & Healing Leaves
+        const fade = Math.min(1, z.life / 0.35);
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        ctx.fillStyle = `rgba(34, 197, 94, ${(0.14 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(74, 222, 128, ${(0.88 * fade).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        // 3 swirling green wind-stream arcs
+        for (let w = 0; w < 3; w++) {
+          const baseAng = this.elapsedSec * (2.2 + w * 0.45) + (w * Math.PI * 2) / 3;
+          const r = z.radius * (0.42 + w * 0.22);
+          ctx.strokeStyle = w % 2 === 0
+            ? `rgba(74, 222, 128, ${(0.85 * fade).toFixed(3)})`
+            : `rgba(167, 243, 208, ${(0.80 * fade).toFixed(3)})`;
+          ctx.lineWidth = 4 - w * 0.7;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, baseAng, baseAng + Math.PI * 0.85);
+          ctx.stroke();
+          // Orbiting green leaf / wind petal at the leading tip
+          const lx = Math.cos(baseAng + Math.PI * 0.85) * r;
+          const ly = Math.sin(baseAng + Math.PI * 0.85) * r;
+          ctx.fillStyle = `rgba(134, 239, 172, ${(0.95 * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(lx, ly, 7, 3.5, baseAng + Math.PI * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = '900 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        const label = `🍃 +HP ${z.life.toFixed(1)}s`;
+        ctx.strokeText(label, 0, -z.radius * 0.18);
+        ctx.fillStyle = '#bbf7d0';
+        ctx.fillText(label, 0, -z.radius * 0.18);
+        ctx.restore();
+        continue;
+      }
+
+      if (z.kind === 'meteor_burn') {
+        // Ignis — Burning Meteor Crater: Scorched magma pool with flickering flame tongues
+        const fade = Math.min(1, z.life / 0.4);
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        ctx.fillStyle = `rgba(124, 45, 18, ${(0.34 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(249, 115, 22, ${(0.28 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(251, 146, 60, ${(0.88 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        // Flickering flame tongues inside crater
+        for (let f = 0; f < 6; f++) {
+          const fa = (f * Math.PI * 2) / 6 + Math.sin(this.elapsedSec * 5 + f) * 0.15;
+          const fr = z.radius * (0.28 + (f % 2) * 0.28);
+          const fx = Math.cos(fa) * fr;
+          const fy = Math.sin(fa) * fr;
+          const fh = 12 + Math.sin(this.elapsedSec * 14 + f * 2.1) * 5;
+          ctx.fillStyle = f % 2 === 0
+            ? `rgba(251, 146, 60, ${(0.9 * fade).toFixed(3)})`
+            : `rgba(254, 240, 138, ${(0.9 * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(fx - 6, fy + 4);
+          ctx.lineTo(fx, fy - fh);
+          ctx.lineTo(fx + 6, fy + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        continue;
+      }
+
+      if (z.kind === 'quake_slam') {
+        // Grimli — Earthquake Slam: Jagged Earth Cracks + Seismic Shockwave Rings + Debris
+        const fade = Math.min(1, z.life / 0.35);
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        ctx.fillStyle = `rgba(120, 53, 15, ${(0.18 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+        // 8 radial jagged earthquake fissures
+        ctx.strokeStyle = `rgba(28, 25, 23, ${(0.88 * fade).toFixed(3)})`;
+        ctx.lineWidth = 3.2;
+        for (let c = 0; c < 8; c++) {
+          const ang = (c * Math.PI * 2) / 8 + 0.18;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          for (let seg = 1; seg <= 4; seg++) {
+            const dist = (z.radius * seg) / 4.1;
+            const jag = (seg % 2 === 0 ? 1 : -1) * 10;
+            const px = Math.cos(ang) * dist - Math.sin(ang) * jag;
+            const py = Math.sin(ang) * dist + Math.cos(ang) * jag;
+            ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        // Pulsing seismic shockwave ring
+        const wavePct = (this.elapsedSec * 1.65) % 1;
+        ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wavePct) * 0.9 * fade).toFixed(3)})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * (0.2 + wavePct * 0.8), 0, Math.PI * 2);
+        ctx.stroke();
+        // Outer slow-zone boundary
+        ctx.strokeStyle = `rgba(217, 119, 6, ${(0.85 * fade).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '900 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        const label = `🔨 SLOW ${z.life.toFixed(1)}s`;
+        ctx.strokeText(label, 0, -18);
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(label, 0, -18);
+        ctx.restore();
+        continue;
+      }
+
       if (z.kind === 'boss_telegraph') {
         const pct = 1 - Math.max(0, z.life / z.maxLife);
         ctx.save();
@@ -3389,6 +3768,48 @@ export class QuestArenaEngine {
         ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
         ctx.stroke();
       }
+      ctx.restore();
+    }
+
+    // 3b. Ignis Falling Ultimate Meteors (diagonal fiery rocks with target rings)
+    for (let i = 0; i < this.ultMeteors.length; i++) {
+      const mt = this.ultMeteors[i];
+      const t = Math.max(0, Math.min(1, mt.progress));
+      const mx = mt.startX + (mt.targetX - mt.startX) * t;
+      const my = mt.startY + (mt.targetY - mt.startY) * t;
+      ctx.save();
+      // Target impact warning ring on ground
+      ctx.fillStyle = `rgba(239, 68, 68, ${(0.12 + t * 0.22).toFixed(3)})`;
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(mt.targetX, mt.targetY, mt.radius * (0.35 + t * 0.65), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Blazing comet tail
+      const tailX = mx - (mt.targetX - mt.startX) * 0.22;
+      const tailY = my - (mt.targetY - mt.startY) * 0.22;
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.95)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo((tailX + mx) * 0.5, (tailY + my) * 0.5);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+      // Molten meteor rock body
+      ctx.fillStyle = '#7c2d12';
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(mx, my, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
 

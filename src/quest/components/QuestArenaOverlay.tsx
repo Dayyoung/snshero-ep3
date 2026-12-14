@@ -432,7 +432,12 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     setSlotCooldownLeftSec(10);
     engineRef.current?.setSlotPaused(false);
     engineRef.current?.applySlotOutcome(outcome);
-    if (outcome === 'silia_wind' || outcome === 'kadan_ice' || outcome === 'ignis_flame') {
+    if (
+      outcome === 'silia_wind' ||
+      outcome === 'kadan_ice' ||
+      outcome === 'ignis_flame' ||
+      outcome === 'grimli_whirl'
+    ) {
       fireUltimateCutIn(outcome);
     } else if (outcome === 'atk_surge') {
       fireUltimateCutIn('star_surge');

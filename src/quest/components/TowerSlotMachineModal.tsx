@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Crown, Flame, Heart, ShieldAlert, Snowflake, Sparkles, Swords, Wind } from 'lucide-react';
+import { Crown, Flame, Hammer, Shield, Sparkles, Wind } from 'lucide-react';
 import type { TowerSlotOutcomeId } from '../arenaEngine';
 import type { QuestLang } from '../types';
 import { arcadeAudio } from '../standalone/arcadeAudio';
@@ -10,7 +10,7 @@ import {
   overlaySection,
 } from './QuestOverlayPanel';
 
-type SymbolId = 'silia' | 'kadan' | 'ignis' | 'heal' | 'atk' | 'miss';
+type SymbolId = 'kadan' | 'silia' | 'ignis' | 'grimli';
 
 interface OutcomeSpec {
   id: TowerSlotOutcomeId;
@@ -25,7 +25,7 @@ interface OutcomeSpec {
 }
 
 interface SymVisual {
-  img: string | null;
+  img: string;
   labelKo: string;
   labelEn: string;
   border: string;
@@ -34,14 +34,6 @@ interface SymVisual {
 }
 
 const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
-  silia: {
-    img: '/quest-assets/minigames/slot/sym_celia.webp?v=2',
-    labelKo: '실리아',
-    labelEn: 'SILIA',
-    border: 'border-[#365f4d]',
-    text: 'text-[#244c3c]',
-    glow: 'rgba(54,95,77,0.18)',
-  },
   kadan: {
     img: '/quest-assets/minigames/slot/sym_kadan.webp?v=2',
     labelKo: '카단',
@@ -49,6 +41,14 @@ const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
     border: 'border-[#255d87]',
     text: 'text-[#1e4d73]',
     glow: 'rgba(30,77,115,0.18)',
+  },
+  silia: {
+    img: '/quest-assets/minigames/slot/sym_celia.webp?v=2',
+    labelKo: '실리아',
+    labelEn: 'SILIA',
+    border: 'border-[#2e6b4e]',
+    text: 'text-[#244c3c]',
+    glow: 'rgba(46,107,78,0.18)',
   },
   ignis: {
     img: '/quest-assets/minigames/slot/sym_ignis.webp?v=2',
@@ -58,99 +58,65 @@ const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
     text: 'text-[#8e282d]',
     glow: 'rgba(161,47,53,0.18)',
   },
-  heal: {
-    img: '/quest-assets/minigames/slot/sym_potion.webp',
-    labelKo: '생명비약',
-    labelEn: 'ELIXIR',
-    border: 'border-[#365f4d]',
-    text: 'text-[#2b5742]',
-    glow: 'rgba(46,107,78,0.18)',
-  },
-  atk: {
-    img: '/quest-assets/minigames/slot/sym_sword.webp',
-    labelKo: '공격+45%',
-    labelEn: 'ATK+45%',
+  grimli: {
+    img: '/quest-assets/minigames/slot/sym_grimli.webp',
+    labelKo: '그림리',
+    labelEn: 'GRIMLI',
     border: 'border-[#704c24]',
     text: 'text-[#704c24]',
     glow: 'rgba(112,76,36,0.18)',
   },
-  miss: {
-    img: null,
-    labelKo: '꽝',
-    labelEn: 'MISS',
-    border: 'border-[#b8aa98]',
-    text: 'text-[#6c5e50]',
-    glow: 'rgba(108,94,80,0.12)',
-  },
 };
 
+// 100% guaranteed Ultimate activation — zero MISS / failure outcomes!
 const OUTCOMES: OutcomeSpec[] = [
-  {
-    id: 'silia_wind',
-    symbol: 'silia',
-    weight: 18,
-    titleKo: '실리아 3연속! 녹풍 대폭풍 필살기',
-    titleEn: 'Silia Triple! Emerald Gale Ultimate',
-    descKo: '화면 전체를 가르는 폭풍 바람 필살기로 모든 적을 휩씁니다!',
-    descEn: 'Unleashes full-screen Emerald Gale Ultimate across every enemy!',
-    accent: '#285947',
-    isUltimate: true,
-  },
   {
     id: 'kadan_ice',
     symbol: 'kadan',
-    weight: 18,
-    titleKo: '카단 3연속! 절대영도 눈보라 필살기',
-    titleEn: 'Kadan Triple! Glacial Blizzard Ultimate',
-    descKo: '화면 전체가 얼어붙는 절대영도 필살기 + 모든 적 6초간 55% 둔화!',
-    descEn: 'Full-screen Glacial Blizzard freezes & chills all foes (-55% SPD, 6s)!',
+    weight: 25,
+    titleKo: '카단 · 용의 숨결',
+    titleEn: "Kadan · Dragon's Breath",
+    descKo: '땅에 방패를 꽂아 보호막 원을 생성! 주변 아군 3초간 무적!',
+    descEn: 'Plants shield to form a Barrier Circle — 3s Invulnerability inside!',
     accent: '#1e4d73',
+    isUltimate: true,
+  },
+  {
+    id: 'silia_wind',
+    symbol: 'silia',
+    weight: 25,
+    titleKo: '실리아 · 바람의 노래',
+    titleEn: 'Silia · Song of the Wind',
+    descKo: '초록색 순풍을 3초간 일으켜 바람 영역에서 체력을 지속 재생합니다!',
+    descEn: 'Summons a 3s Emerald Tailwind that continuously regenerates HP!',
+    accent: '#285947',
     isUltimate: true,
   },
   {
     id: 'ignis_flame',
     symbol: 'ignis',
-    weight: 18,
-    titleKo: '이그니스 3연속! 백색화염 심판 필살기',
-    titleEn: 'Ignis Triple! White Flame Judgment',
-    descKo: '하늘을 불태우는 백색화염 필살기 + 모든 적 6초간 화상 도트!',
-    descEn: 'Ignites the battlefield with White Flame Ultimate + 6s burn DoT!',
+    weight: 25,
+    titleKo: '이그니스 · 운석 소환',
+    titleEn: 'Ignis · Meteor Summon',
+    descKo: '3초간 주변에 무작위 운석 낙하! 착탄 지점 적 3초 화염 데미지!',
+    descEn: 'Calls random meteors for 3s, scorching enemies on craters for 3s!',
     accent: '#a12f35',
     isUltimate: true,
   },
   {
-    id: 'heal_potion',
-    symbol: 'heal',
-    weight: 16,
-    titleKo: '생명의 비약 3연속 당첨!',
-    titleEn: 'Vitality Elixir Triple!',
-    descKo: '최대 체력의 35%를 즉시 회복합니다.',
-    descEn: 'Immediately restores 35% of your Max HP.',
-    accent: '#2e6b4e',
-  },
-  {
-    id: 'atk_surge',
-    symbol: 'atk',
-    weight: 16,
-    titleKo: '성검 각성! 공격력 +45% (10초)',
-    titleEn: 'Starblade Surge! ATK +45% (10s)',
-    descKo: '10초 동안 모든 공격과 동료 피해가 45% 증가합니다!',
-    descEn: 'Boosts all hero & companion damage by +45% for 10 seconds!',
+    id: 'grimli_whirl',
+    symbol: 'grimli',
+    weight: 25,
+    titleKo: '그림리 · 지면강타',
+    titleEn: 'Grimli · Earthquake Slam',
+    descKo: '망치로 지면을 강타해 3초간 지진 발생! 범위 내 적 3초간 둔화!',
+    descEn: 'Hammer slam triggers a 3s Quake that slows enemies inside for 3s!',
     accent: '#704c24',
-  },
-  {
-    id: 'miss',
-    symbol: 'miss',
-    weight: 14,
-    titleKo: '아쉽다! 꽝 (MISS)',
-    titleEn: 'Near Miss! Try Again',
-    descKo: '이번 회전은 아깝게 빗나갔습니다. 10초 후 무료 재도전!',
-    descEn: 'Missed by a hair! Free retry unlocks in 10 seconds!',
-    accent: '#6c5e50',
+    isUltimate: true,
   },
 ];
 
-const ALL_SYMBOLS: SymbolId[] = ['silia', 'kadan', 'ignis', 'heal', 'atk', 'miss'];
+const ALL_SYMBOLS: SymbolId[] = ['kadan', 'silia', 'ignis', 'grimli'];
 const STRIP_LENGTH = 20;
 const VISIBLE_ROWS = 3;
 
@@ -166,21 +132,11 @@ function rollWeightedOutcome(): OutcomeSpec {
 
 function randomSymbolExcept(excluded?: SymbolId[]): SymbolId {
   const pool = ALL_SYMBOLS.filter((s) => !excluded?.includes(s));
-  return pool[Math.floor(Math.random() * pool.length)] || 'silia';
+  return pool[Math.floor(Math.random() * pool.length)] || 'kadan';
 }
 
 function buildFinalGrid(outcome: OutcomeSpec): SymbolId[][] {
-  const midRow: [SymbolId, SymbolId, SymbolId] =
-    outcome.id === 'miss'
-      ? (() => {
-          const hero = (['silia', 'kadan', 'ignis'] as SymbolId[])[Math.floor(Math.random() * 3)];
-          // 50% near-miss tension on 2 matching hero symbols before reel 2 lands on miss!
-          return Math.random() < 0.55
-            ? [hero, hero, 'miss']
-            : [hero, randomSymbolExcept([hero, 'miss']), 'miss'];
-        })()
-      : [outcome.symbol, outcome.symbol, outcome.symbol];
-
+  const midRow: [SymbolId, SymbolId, SymbolId] = [outcome.symbol, outcome.symbol, outcome.symbol];
   return [0, 1, 2].map((col) => [
     randomSymbolExcept([midRow[col]]),
     midRow[col],
@@ -190,7 +146,7 @@ function buildFinalGrid(outcome: OutcomeSpec): SymbolId[][] {
 
 function buildReelStrips(finalGrid: SymbolId[][]): SymbolId[][] {
   return [0, 1, 2].map((col) => {
-    const filler = Array.from({ length: STRIP_LENGTH - VISIBLE_ROWS }, () => randomSymbolExcept(['miss']));
+    const filler = Array.from({ length: STRIP_LENGTH - VISIBLE_ROWS }, () => randomSymbolExcept());
     return [...filler, ...finalGrid[col]];
   });
 }
@@ -205,26 +161,19 @@ function renderMedallionCell(sym: SymbolId, isKo: boolean, isHighlighted: boolea
           : 'border-[#ded3c7] bg-[#faf7f0]'
       }`}
     >
-      {vis.img ? (
-        <img
-          src={vis.img}
-          alt={isKo ? vis.labelKo : vis.labelEn}
-          className="h-[52px] w-[52px] object-contain sm:h-[58px] sm:w-[58px]"
-          draggable={false}
-        />
-      ) : (
-        <div className="flex h-[48px] w-[48px] items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#efe7da]">
-          <ShieldAlert className="h-6 w-6 text-[#6c5e50]" />
-        </div>
-      )}
+      <img
+        src={vis.img}
+        alt={isKo ? vis.labelKo : vis.labelEn}
+        className="h-[52px] w-[52px] object-contain sm:h-[58px] sm:w-[58px]"
+        draggable={false}
+      />
       <span
         className={`mt-0.5 inline-flex items-center gap-0.5 text-[9px] font-black leading-none tracking-tight ${vis.text}`}
       >
+        {sym === 'kadan' && <Shield className="h-2.5 w-2.5" />}
         {sym === 'silia' && <Wind className="h-2.5 w-2.5" />}
-        {sym === 'kadan' && <Snowflake className="h-2.5 w-2.5" />}
         {sym === 'ignis' && <Flame className="h-2.5 w-2.5" />}
-        {sym === 'heal' && <Heart className="h-2.5 w-2.5" />}
-        {sym === 'atk' && <Swords className="h-2.5 w-2.5" />}
+        {sym === 'grimli' && <Hammer className="h-2.5 w-2.5" />}
         <span>{isKo ? vis.labelKo : vis.labelEn}</span>
       </span>
     </div>
@@ -264,8 +213,8 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
     arcadeAudio.playSlotLever();
 
     const targetShift = STRIP_LENGTH - VISIBLE_ROWS;
-    const isNearMissOrMatch = finalGrid[0][1] === finalGrid[1][1] && finalGrid[0][1] !== 'miss';
-    const stopTimes = [580, 940, isNearMissOrMatch ? 1680 : 1280];
+    const isNearMissOrMatch = finalGrid[0][1] === finalGrid[1][1];
+    const stopTimes = [480, 780, isNearMissOrMatch ? 1180 : 1020];
     const bounceDur = 200;
     const stopped: [boolean, boolean, boolean] = [false, false, false];
     let teaseFired = false;
@@ -309,7 +258,7 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
           if (!stopped[col]) {
             stopped[col] = true;
             setStoppedCols([stopped[0], stopped[1], stopped[2]]);
-            arcadeAudio.playReelStop(col, finalGrid[col][1] !== 'miss');
+            arcadeAudio.playReelStop(col, true);
             if (col === 2) setTeasingCol2(false);
           }
           const bp = (elapsed - stopAt) / bounceDur;
@@ -320,7 +269,7 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
           if (!stopped[col]) {
             stopped[col] = true;
             setStoppedCols([stopped[0], stopped[1], stopped[2]]);
-            arcadeAudio.playReelStop(col, finalGrid[col][1] !== 'miss');
+            arcadeAudio.playReelStop(col, true);
             if (col === 2) setTeasingCol2(false);
           }
           nextOffsets[col] = targetShift;
@@ -339,11 +288,9 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
       rafRef.current = null;
       setTeasingCol2(false);
       setSpinDone(true);
-      if (outcome.id !== 'miss') {
-        arcadeAudio.playSlotWin(outcome.isUltimate ? 'mega' : 'big');
-        setCabinetShake(true);
-        window.setTimeout(() => setCabinetShake(false), 420);
-      }
+      arcadeAudio.playSlotWin(outcome.isUltimate ? 'mega' : 'big');
+      setCabinetShake(true);
+      window.setTimeout(() => setCabinetShake(false), 380);
     };
 
     rafRef.current = requestAnimationFrame(animate);
@@ -357,12 +304,12 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
     if (!spinDone) return;
     const autoResume = window.setTimeout(() => {
       triggerFinish();
-    }, outcome.id !== 'miss' ? 420 : 560);
+    }, 380);
     return () => window.clearTimeout(autoResume);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spinDone, outcome.id]);
 
-  const isWin = spinDone && outcome.id !== 'miss';
+  const isWin = spinDone;
 
   return (
     <div
@@ -403,7 +350,7 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
             </h3>
           </div>
           <span className="rounded-sm border border-[#365f4d] bg-[#365f4d] px-2 py-0.5 text-[10px] font-bold text-[#faf7f0]">
-            {isKo ? '무료 · 10초 쿨' : 'FREE · 10s'}
+            {isKo ? '100% 발동 · 10초 쿨' : '100% · 10s CD'}
           </span>
         </div>
 
