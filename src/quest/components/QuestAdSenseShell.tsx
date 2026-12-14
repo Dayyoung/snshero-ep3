@@ -72,7 +72,7 @@ function safePushVisibleSlot(container: HTMLElement | null, format: 'vertical' |
  * - Uses transform: translateZ(0) on the inner viewport so fixed HUD/modals stay strictly bounded
  *   inside the playable area and never overlap ad slots.
  */
-export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = ({
+export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
   pageKey,
   lang = 'ko',
   onOpenSupplyShop,
@@ -294,4 +294,4 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = ({
       </div>
     </div>
   );
-};
+});

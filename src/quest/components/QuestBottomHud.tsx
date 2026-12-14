@@ -24,6 +24,9 @@ interface QuestBottomHudProps {
   onCastSkill: (skillId: string) => void;
 }
 
+const SKILL_SLOT_INDICES = [0, 1, 2, 3] as const;
+const EXP_SEGMENTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
 export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
   lang,
   hp,
@@ -160,7 +163,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
             className="grid w-full max-w-[292px] grid-cols-5 items-center gap-0.5 border border-amber-500/55 bg-[#15110d]/95 p-0.5 shadow-[0_6px_16px_rgba(0,0,0,0.8)] sm:gap-1.5 sm:p-1.5"
           >
             {/* 4 Active Skill Slots */}
-            {[0, 1, 2, 3].map((idx) => {
+            {SKILL_SLOT_INDICES.map((idx) => {
               const sk = learnedSkills[idx];
               if (!sk) {
                 return (
@@ -239,7 +242,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               />
               {/* 10-Segment Tick Dividers */}
               <div className="pointer-events-none absolute inset-0 grid grid-cols-10">
-                {Array.from({ length: 10 }).map((_, idx) => (
+                {EXP_SEGMENTS.map((idx) => (
                   <div
                     key={idx}
                     className={idx < 9 ? 'border-r border-black/60' : ''}

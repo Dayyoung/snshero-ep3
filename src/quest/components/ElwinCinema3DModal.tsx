@@ -517,7 +517,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-look-left"
                 onClick={() => setYaw((v) => Math.max(-42, v - 6))}
-                className="flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Look Left"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -526,7 +526,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-look-up"
                 onClick={() => setPitch((v) => Math.min(28, v + 5))}
-                className="flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Look Up"
               >
                 <ArrowUp className="h-4 w-4" />
@@ -535,7 +535,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-look-down"
                 onClick={() => setPitch((v) => Math.max(-22, v - 5))}
-                className="flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Look Down"
               >
                 <ArrowDown className="h-4 w-4" />
@@ -544,7 +544,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-look-right"
                 onClick={() => setYaw((v) => Math.min(42, v + 6))}
-                className="flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Look Right"
               >
                 <ArrowRight className="h-4 w-4" />
@@ -556,7 +556,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
-                className="flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Zoom Out"
               >
                 <Minus className="h-4 w-4" />
@@ -567,7 +567,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(2.4, Number((z + 0.15).toFixed(2))))}
-                className="flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
+                className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
                 aria-label="Zoom In"
               >
                 <Plus className="h-4 w-4" />
@@ -576,7 +576,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 data-testid="cinema-recenter-btn"
                 onClick={resetView}
-                className="flex h-10 items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-2.5 text-[11px] font-bold text-emerald-200"
+                className="flex h-11 items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-2.5 text-[11px] font-bold text-emerald-200"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>{isKo ? '정면' : 'Reset'}</span>

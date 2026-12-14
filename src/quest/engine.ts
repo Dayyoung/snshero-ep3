@@ -280,6 +280,14 @@ export class BrowserQuestEngine {
   private cachedPlayerDisplayName = '';
   private cachedDiscoveredKey = '';
   private cachedDiscoveredIds: string[] = [];
+  private cachedChatMessagesKey = '';
+  private cachedChatMessages: QuestChatMessage[] = [];
+  private cachedActiveSkillsKey = '';
+  private cachedActiveSkills: Record<string, number> = { skill_star_slash: 1 };
+  private cachedSkillCooldownsKey = '';
+  private cachedSkillCooldowns: Record<string, number> = {};
+  private cachedInventoryKey = '';
+  private cachedInventory: QuestEquipItem[] = [];
   private skinUpdateListener: (() => void) | null = null;
   private worldMapCacheCanvas: HTMLCanvasElement | null = null;
   private worldMapCacheKey = '';
@@ -1798,6 +1806,8 @@ export class BrowserQuestEngine {
     if (paused || (wasPaused && !paused)) {
       if (wasPaused && !paused) {
         this.fieldEncounterCooldownUntil = Math.max(this.fieldEncounterCooldownUntil, Date.now() + 2500);
+        this.hudSyncAccumulator = 0;
+        this.emitHud();
       }
       this.forEachMob((mob) => {
         if (mob.targetId === this.player.id) {
@@ -7104,10 +7114,12 @@ export class BrowserQuestEngine {
     }
     this.render(now);
 
-    this.hudSyncAccumulator += dt;
-    if (this.hudSyncAccumulator >= 0.25) {
-      this.hudSyncAccumulator = 0;
-      this.emitHud();
+    if (!this.uiOverlayPaused) {
+      this.hudSyncAccumulator += dt;
+      if (this.hudSyncAccumulator >= 0.25) {
+        this.hudSyncAccumulator = 0;
+        this.emitHud();
+      }
     }
 
     this.rafId = requestAnimationFrame(this.loop);
@@ -13957,7 +13969,7 @@ export class BrowserQuestEngine {
             };
           })()
         : null,
-      chatMessages: [...this.chatMessages],
+      chatMessages: this.getCachedChatMessages(),
       worldMode: this.worldMode,
       elwinHubUnlocked: this.isElwinHubUnlocked(),
       portalActive: this.isPlayerInBaseVillage(),
@@ -13971,11 +13983,11 @@ export class BrowserQuestEngine {
       hpPotions: Math.max(0, Math.floor(this.save.hpPotions ?? 0)),
       mpPotions: Math.max(0, Math.floor(this.save.mpPotions ?? 0)),
       dashCooldownPct: Math.max(0, Math.min(1, 1 - (now - this.lastDashAt) / 2600)),
-      activeSkills: { ...(this.save.activeSkills || { skill_star_slash: 1 }) },
+      activeSkills: this.getCachedActiveSkills(),
       passiveSkills: { ...(this.save.passiveSkills || {}) },
-      skillCooldowns: { ...this.skillCooldowns },
+      skillCooldowns: this.getCachedSkillCooldowns(),
       equipped: { ...(this.save.equipped || {}) },
-      inventory: [...(this.save.inventory || [])],
+      inventory: this.getCachedInventory(),
       runes: {
         ember: 0,
         frost: 0,
@@ -14167,6 +14179,56 @@ export class BrowserQuestEngine {
       this.cachedPlayerDisplayName = this.formatRealPlayerName(rawName, this.coop.peerId);
     }
     return this.cachedPlayerDisplayName;
+  }
+
+  private getCachedChatMessages(): QuestChatMessage[] {
+    const len = this.chatMessages.length;
+    const lastId = len > 0 ? this.chatMessages[len - 1]?.id || '' : '';
+    const key = `${len}|${lastId}`;
+    if (key !== this.cachedChatMessagesKey) {
+      this.cachedChatMessagesKey = key;
+      this.cachedChatMessages = [...this.chatMessages];
+    }
+    return this.cachedChatMessages;
+  }
+
+  private getCachedActiveSkills(): Record<string, number> {
+    const src = this.save.activeSkills || { skill_star_slash: 1 };
+    let key = '';
+    for (const k in src) {
+      key += `${k}:${src[k]},`;
+    }
+    if (key !== this.cachedActiveSkillsKey) {
+      this.cachedActiveSkillsKey = key;
+      this.cachedActiveSkills = { ...src };
+    }
+    return this.cachedActiveSkills;
+  }
+
+  private getCachedSkillCooldowns(): Record<string, number> {
+    let key = '';
+    for (const k in this.skillCooldowns) {
+      key += `${k}:${this.skillCooldowns[k]},`;
+    }
+    if (key !== this.cachedSkillCooldownsKey) {
+      this.cachedSkillCooldownsKey = key;
+      this.cachedSkillCooldowns = { ...this.skillCooldowns };
+    }
+    return this.cachedSkillCooldowns;
+  }
+
+  private getCachedInventory(): QuestEquipItem[] {
+    const inv = this.save.inventory || [];
+    let key = `${inv.length}|`;
+    for (let i = 0; i < inv.length; i++) {
+      const it = inv[i];
+      key += `${it.uid}:${it.enhanceLevel}:${it.socketedRunes?.length || 0},`;
+    }
+    if (key !== this.cachedInventoryKey) {
+      this.cachedInventoryKey = key;
+      this.cachedInventory = [...inv];
+    }
+    return this.cachedInventory;
   }
 
   private getCachedDiscoveredItemIds(): string[] {

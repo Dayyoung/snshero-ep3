@@ -205,7 +205,7 @@ export interface BossBottomDialogueBoxProps {
   bossCutin: BossCutinBanner;
 }
 
-export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = ({
+export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React.memo(({
   lang,
   bossCutin,
 }) => {
@@ -274,14 +274,14 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export interface StoryNarrationBarProps {
   lang: QuestLang;
   episode: number;
 }
 
-export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = ({ lang, episode }) => {
+export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = React.memo(({ lang, episode }) => {
   const [brief, setBrief] = useState<EpisodeStoryBrief | null>(null);
   const [lineIdx, setLineIdx] = useState(0);
 
@@ -321,4 +321,4 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = ({ lang, epis
       </div>
     </div>
   );
-};
+});

@@ -2,6 +2,37 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-14 09:07 KST] [`/game.html` 매시간 자동 점검 — 모달 일시정지 중 4Hz HUD 리렌더·할당 차단 및 React 메모이제이션, 3D 도서관·영화관 44px+ 터치 타깃 보정, 실내 레이드 배너 출구 가림 해소]
+- **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
+  - **성능**:
+    - `1280×800 [ko]`: DCL `78ms`, Load `872ms`, LCP `304ms`, CLS `0.0002`, LongTask `1건 (486ms cross-origin-descendant)`, 리소스 `62건 (5,735 KB 전송 / 7,472 KB 디코드)`, `121 FPS (droppedFrames 0)`.
+    - `1280×800 [en]`: DCL `48ms`, Load `873ms`, LCP `236ms`, CLS `0.0003`, LongTask `0건`, 리소스 `62건 (5,759 KB 전송 / 7,494 KB 디코드)`, `121 FPS (droppedFrames 0)`.
+    - `390×844 [ko]`: DCL `44ms`, Load `753ms`, LCP `224ms`, CLS `0`, LongTask `0건`, 리소스 `61건 (5,734 KB 전송 / 7,469 KB 디코드)`, `121 FPS (droppedFrames 0)`.
+    - `390×844 [en]`: DCL `43ms`, Load `769ms`, LCP `208ms`, CLS `0`, LongTask `0건`, 리소스 `61건 (5,759 KB 전송 / 7,494 KB 디코드)`, `122 FPS (droppedFrames 0)`.
+    - 콘솔/페이지 에러 및 네트워크 4xx/5xx `0건`.
+    - `BrowserQuestEngine.loop()`가 `uiOverlayPaused` 상태(인벤토리·설정·보급소·연대기·전체지도 등 오픈 중)에도 `hudSyncAccumulator`로 4Hz(`0.25s`)마다 `emitHud()`를 호출해 `chatMessages`·`activeSkills`·`skillCooldowns`·`inventory` 새 배열/객체 클론 및 `QuestApp` React 리렌더를 반복 유발함. 또한 `QuestAdSenseShell`·`LiveChatPanel`·`StoryNarrationBar`·`BossBottomDialogueBox`에 `React.memo` 및 안정 콜백이 미적용 상태였고, `QuestBottomHud`가 매 렌더마다 `Array.from({ length: 10 })` 임시 배열을 생성함.
+  - **디자인/UX**:
+    1. `ElwinLibrary3DModal.tsx` 열람실 줌/시야 재정렬 버튼(`min-h-[38px] min-w-[38px]`)과 `ElwinCinema3DModal.tsx` 카메라 방향·줌·정면 버튼 7종(`h-10 w-10`)이 모바일 `44px×44px` 최소 터치 타깃 기준에 미달함.
+    2. 엘윈 도서관(`library_interior`) 및 선술집(`tavern_interior`) 실내 진입 시에도 야외 월드 레이드 합류 배너(`quest-world-raid-banner`)가 하단에 표시되어 실내 출구 안내(`▼ 엘윈 광장(나가기)`)를 가림(`mobile_ko_library.png` 실측 확인).
+- **수정 내역**:
+  1. **오버레이 일시정지 중 HUD 폴링 차단·스냅샷 참조 캐싱·컴포넌트 메모이제이션 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestAdSenseShell.tsx`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`)**:
+     - `uiOverlayPaused` 동안 주기적 `hudSyncAccumulator` `emitHud()`를 중단하고 일시정지 해제 시 즉시 1회 동기화.
+     - `getHudSnapshot()` 내 `chatMessages`·`activeSkills`·`skillCooldowns`·`inventory`를 키 기반 캐시로 재사용해 미변경 틱에서의 참조 변경·할당 제거.
+     - `QuestAdSenseShell`, `LiveChatPanel`, `BossBottomDialogueBox`, `StoryNarrationBar`에 `React.memo` 적용 및 `QuestApp` 핸들러(`handleOpenSupplyShop`, `handleToggleChatOpen`, `handleSendChatMessage`) `useCallback` 메모이제이션, `QuestBottomHud` 상수 배열 호이스팅.
+  2. **3D 도서관·영화관 모바일 터치 타깃 44px+ 규격 보정 (`src/quest/components/ElwinLibrary3DModal.tsx`, `src/quest/components/ElwinCinema3DModal.tsx`)**:
+     - 도서관 줌 아웃/인·시야 재정렬 버튼(`min-h-[44px] min-w-[44px]`) 및 영화관 시점 이동·줌·정면 리셋 버튼 7종(`h-11 w-11` / `min-h-[44px]`)을 `44px+` 터치 타깃으로 상향.
+  3. **실내 맵(도서관·선술집) 월드 레이드 합류 배너 격리 (`src/quest/QuestApp.tsx`)**:
+     - `quest-world-raid-banner` 조건에 `hud.worldMode !== 'library_interior' && hud.worldMode !== 'tavern_interior'`를 추가해 실내 출구 포털 가림 해소.
+- **재검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `game-JMv88wPu-v2.js`, `15.47s`) 통과 (에러 `0건`, `/stone.html` 및 382장 카드 데이터 무변경).
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한·영 재검증 결과:
+    - `1280×800 [ko]`: DCL `117ms`, Load `1,111ms`, LCP `416ms`, CLS `0`, LongTask `2건 (67ms + AdSense 574ms)`, `122 FPS (droppedFrames 0)`, 모달 일시정지 2초 DOM 변이 `0건`, 도서관 내 레이드 배너 `0건`.
+    - `1280×800 [en]`: DCL `51ms`, Load `841ms`, LCP `256ms`, CLS `0`, LongTask `0건`, `122 FPS (droppedFrames 0)`, 모달 일시정지 2초 DOM 변이 `0건`, 도서관 내 레이드 배너 `0건`, 미번역 한글 `0건`.
+    - `390×844 [ko]`: DCL `48ms`, Load `960ms`, LCP `236ms`, CLS `0`, LongTask `0건`, `120 FPS (droppedFrames 0)`, 모달 일시정지 2초 DOM 변이 `2건`, 도서관 내 레이드 배너 `0건`.
+    - `390×844 [en]`: DCL `57ms`, Load `922ms`, LCP `240ms`, CLS `0`, LongTask `0건`, `122 FPS (droppedFrames 0)`, 모달 일시정지 2초 DOM 변이 `0건`, 도서관 내 레이드 배너 `0건`, 미번역 한글 `0건`.
+    - 전 뷰포트 콘솔/페이지 에러 및 4xx/5xx `0건`, `overflowX: false`, `44px` 미만 터치 타깃 `0건`, 도서관 실내 출구(`▼ 엘윈 광장(나가기)` / `▼ EXIT TO ELWIN`) 정상 노출 스크린샷 확인.
+  - 직접 수정한 9개 파일(`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestAdSenseShell.tsx`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/components/ElwinLibrary3DModal.tsx`, `src/quest/components/ElwinCinema3DModal.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-14 04:09 KST] [`/game.html` 매시간 자동 점검 — 보급소 상품명·설명 누락/스킨 중복 버그 수정, 연대기·인벤토리 지연 디코딩 및 메모이제이션 최적화, 엘윈 기지마을 에셋 스태거링 적용]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**:

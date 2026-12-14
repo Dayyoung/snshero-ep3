@@ -1109,6 +1109,15 @@ export const QuestApp: React.FC = () => {
     setMenuOpen(false);
     setActiveModal('inventory');
   }, []);
+  const handleOpenSupplyShop = useCallback(() => {
+    setActiveModal('supply');
+  }, []);
+  const handleToggleChatOpen = useCallback(() => {
+    setChatOpen((prev) => !prev);
+  }, []);
+  const handleSendChatMessage = useCallback((txt: string) => {
+    engineRef.current?.sendLiveChat(txt);
+  }, []);
   const handleUseHpPotion = useCallback(() => engineRef.current?.useHpPotion(), []);
   const handleUseMpPotion = useCallback(() => engineRef.current?.useMpPotion(), []);
   const handleTriggerDash = useCallback(() => engineRef.current?.triggerDash(), []);
@@ -1120,7 +1129,7 @@ export const QuestApp: React.FC = () => {
     <QuestAdSenseShell
       pageKey="quest"
       lang={lang}
-      onOpenSupplyShop={() => setActiveModal('supply')}
+      onOpenSupplyShop={handleOpenSupplyShop}
     >
     <Suspense fallback={null}>
     <div
@@ -1826,16 +1835,16 @@ export const QuestApp: React.FC = () => {
                 open={chatOpen}
                 dialogueActive={Boolean(hud.activeChoice || hud.bossCutin || hud.stageClearBanner)}
                 messages={hud.chatMessages || []}
-                onToggleOpen={() => setChatOpen((prev) => !prev)}
-                onSendMessage={(txt) => {
-                  engineRef.current?.sendLiveChat(txt);
-                }}
+                onToggleOpen={handleToggleChatOpen}
+                onSendMessage={handleSendChatMessage}
               />
             )}
 
-          {/* Bottom World Raid Boss Alert Banner (stacked cleanly above chat toggle, vehicle bar, and boat fishing) */}
+          {/* Bottom World Raid Boss Alert Banner (stacked cleanly above chat toggle, vehicle bar, and boat fishing; hidden indoors) */}
           {hud.worldRaid &&
             hud.worldRaid.status === 'active' &&
+            hud.worldMode !== 'library_interior' &&
+            hud.worldMode !== 'tavern_interior' &&
             !(
               hud.worldMode === 'field' &&
               (hud.worldRaid.playerNearBoss || hud.currentRegionId === hud.worldRaid.regionId)

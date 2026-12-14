@@ -11,7 +11,7 @@ export interface LiveChatPanelProps {
   onSendMessage: (text: string) => void;
 }
 
-export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
+export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
   lang,
   open,
   dialogueActive,
@@ -140,4 +140,4 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = ({
       )}
     </>
   );
-};
+});

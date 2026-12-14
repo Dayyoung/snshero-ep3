@@ -717,7 +717,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.8, Number((z - 0.2).toFixed(2))))}
-                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-sm border border-white/15 bg-[#1b1728]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/15 bg-[#1b1728]"
                   aria-label="Zoom Out"
                 >
                   <Minus className="h-4 w-4" />
@@ -728,7 +728,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(2.6, Number((z + 0.2).toFixed(2))))}
-                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-sm border border-white/15 bg-[#1b1728]"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/15 bg-[#1b1728]"
                   aria-label="Zoom In"
                 >
                   <Plus className="h-4 w-4" />
@@ -740,7 +740,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       vrBaselineRef.current = null;
                       setVrTilt({ rx: 0, ry: 0 });
                     }}
-                    className="flex min-h-[38px] items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-2.5 text-[11px] font-bold text-emerald-200"
+                    className="flex min-h-[44px] items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-2.5 text-[11px] font-bold text-emerald-200"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>{isKo ? '시야 재정렬' : 'Recenter'}</span>
