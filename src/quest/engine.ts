@@ -9442,8 +9442,8 @@ export class BrowserQuestEngine {
     const h = this.viewportH;
     const tilePx = TILE_SIZE * this.zoom;
 
-    if (theme === 'snow_village' || theme === 'northern_tundra') {
-      // Pre-bake 2 seamless tileable frost-streak canvases once per zoom level to replace 48 per-frame round-cap strokes
+    if ((theme === 'snow_village' || theme === 'northern_tundra') && this.weather !== 'rain') {
+      // Pre-bake 2 seamless tileable soft snowflake canvases once per zoom level (gentle snowfall, no harsh diagonal streaks)
       const t = time > 0 ? time : 0;
       const u = Math.max(1.5, Math.round(this.zoom * 0.9));
       const tileSize = 448;
@@ -9452,47 +9452,45 @@ export class BrowserQuestEngine {
         (this.snowStreakTileZoomKey !== u || !this.snowStreakFarTileCanvas || !this.snowStreakNearTileCanvas)
       ) {
         const buildTile = (
-          len: number,
-          lineW: number,
-          strokeStyle: string,
-          totalStreaks: number,
+          radius: number,
+          fillStyle: string,
+          totalFlakes: number,
           stepOffset: number,
         ): HTMLCanvasElement => {
-          const dy = len * 0.48;
           const c = document.createElement('canvas');
           c.width = tileSize;
           c.height = tileSize;
           const sctx = c.getContext('2d');
           if (sctx) {
-            sctx.strokeStyle = strokeStyle;
-            sctx.lineWidth = lineW;
-            sctx.lineCap = 'round';
+            sctx.fillStyle = fillStyle;
             sctx.beginPath();
-            for (let i = 0; i < totalStreaks; i++) {
+            for (let i = 0; i < totalFlakes; i++) {
               const seed = i * 3 + stepOffset;
               const bx = (seed * 197.3) % tileSize;
               const by = (seed * 113.7) % tileSize;
-              const oxList = bx + len > tileSize - 4 ? [0, -tileSize] : bx < 4 ? [0, tileSize] : [0];
-              const oyList = by + dy > tileSize - 4 ? [0, -tileSize] : by < 4 ? [0, tileSize] : [0];
+              const r = radius * (0.75 + (i % 3) * 0.22);
+              const oxList = bx + r > tileSize - 2 ? [0, -tileSize] : bx - r < 2 ? [0, tileSize] : [0];
+              const oyList = by + r > tileSize - 2 ? [0, -tileSize] : by - r < 2 ? [0, tileSize] : [0];
               for (const ox of oxList) {
                 for (const oy of oyList) {
-                  sctx.moveTo(bx + ox, by + oy);
-                  sctx.lineTo(bx + ox + len, by + oy + dy);
+                  sctx.moveTo(bx + ox + r, by + oy);
+                  sctx.arc(bx + ox, by + oy, r, 0, Math.PI * 2);
                 }
               }
             }
-            sctx.stroke();
+            sctx.fill();
           }
           return c;
         };
-        this.snowStreakFarTileCanvas = buildTile(5 * u, 1.4, 'rgba(224, 242, 254, 0.62)', 16, 1);
-        this.snowStreakNearTileCanvas = buildTile(8 * u, 2.2, 'rgba(255, 255, 255, 0.85)', 8, 0);
+        this.snowStreakFarTileCanvas = buildTile(Math.max(1.4, u * 0.65), 'rgba(224, 242, 254, 0.55)', 22, 1);
+        this.snowStreakNearTileCanvas = buildTile(Math.max(2.1, u * 0.95), 'rgba(255, 255, 255, 0.78)', 12, 0);
         this.snowStreakTileZoomKey = u;
       }
 
-      const drawTiledLayer = (tile: HTMLCanvasElement | null, speedX: number, speedY: number) => {
+      const drawTiledLayer = (tile: HTMLCanvasElement | null, speedX: number, speedY: number, swayAmp: number) => {
         if (!tile) return;
-        const ox = ((t * speedX) % tileSize + tileSize) % tileSize;
+        const sway = Math.sin(t * 0.0012 + swayAmp) * swayAmp;
+        const ox = (((t * speedX + sway) % tileSize) + tileSize) % tileSize;
         const oy = ((t * speedY) % tileSize + tileSize) % tileSize;
         const startX = camX - tileSize + ox;
         const startY = camY - tileSize + oy;
@@ -9505,8 +9503,8 @@ export class BrowserQuestEngine {
         }
       };
 
-      drawTiledLayer(this.snowStreakFarTileCanvas, 0.24, 0.13);
-      drawTiledLayer(this.snowStreakNearTileCanvas, 0.42, 0.22);
+      drawTiledLayer(this.snowStreakFarTileCanvas, 0.025, 0.075, 14);
+      drawTiledLayer(this.snowStreakNearTileCanvas, 0.04, 0.125, 22);
       return;
     }
 
@@ -9764,26 +9762,74 @@ export class BrowserQuestEngine {
     if (isIndoor) return;
     const t = time > 0 ? time : now;
     if (this.weather === 'rain') {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.13)';
       ctx.fillRect(camX, camY, w, h);
       if (now - this.lastLightningFlashAt > 9500) {
         this.lastLightningFlashAt = now;
       }
       if (now - this.lastLightningFlashAt < 140) {
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.18)';
         ctx.fillRect(camX, camY, w, h);
       }
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.62)';
-      ctx.lineWidth = 1.4;
-      const drops = 90;
+
+      const spanW = w + 32;
+      const spanH = h + 32;
+      const wrap = (v: number, m: number) => ((v % m) + m) % m;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+
+      // Far layer: fine, soft, nearly vertical rain streaks (velocity matches stroke angle)
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.30)';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      for (let i = 0; i < drops; i++) {
-        const rx = camX + ((i * 173.1 + t * 0.28) % (w + 40)) - 20;
-        const ry = camY + ((i * 97.7 + t * 0.68) % (h + 40)) - 20;
+      const farDrops = 54;
+      for (let i = 0; i < farDrops; i++) {
+        const spd = 0.56 + (i % 5) * 0.045;
+        const wind = -0.045;
+        const len = 10 + (i % 4) * 1.4;
+        const rx = camX + wrap(i * 193.7 + t * wind, spanW) - 16;
+        const ry = camY + wrap(i * 117.3 + t * spd, spanH) - 16;
+        const dx = (wind / spd) * len;
         ctx.moveTo(rx, ry);
-        ctx.lineTo(rx - 7, ry + 16);
+        ctx.lineTo(rx + dx, ry + len);
       }
       ctx.stroke();
+
+      // Near layer: crisp, slightly faster vertical rain streaks with gentle breeze drift
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.54)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      const nearDrops = 38;
+      for (let i = 0; i < nearDrops; i++) {
+        const spd = 0.88 + (i % 4) * 0.075;
+        const wind = -0.06;
+        const len = 15 + (i % 3) * 2.5;
+        const rx = camX + wrap(i * 251.9 + 47 + t * wind, spanW) - 16;
+        const ry = camY + wrap(i * 149.3 + 29 + t * spd, spanH) - 16;
+        const dx = (wind / spd) * len;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + dx, ry + len);
+      }
+      ctx.stroke();
+
+      // Subtle ground raindrop ripples (perspective oval splashes)
+      const splashes = 18;
+      ctx.lineWidth = 1;
+      for (let i = 0; i < splashes; i++) {
+        const period = 520 + (i % 5) * 95;
+        const phase = ((t + i * 173) % period) / period;
+        const cycle = Math.floor((t + i * 173) / period);
+        const sx = camX + wrap((i * 137.5 + cycle * 91.3) * 1.7, w - 24) + 12;
+        const sy = camY + wrap((i * 89.1 + cycle * 67.7) * 1.9, h - 24) + 12;
+        const radius = 1.8 + phase * 6.2;
+        const alpha = (1 - phase) * 0.36;
+        ctx.strokeStyle = `rgba(224, 242, 254, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, radius, radius * 0.44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
     } else if (this.weather === 'wind') {
       const boostActive = this.activeVehicle === 'paraglider';
       const streaks = boostActive ? 42 : 24;
