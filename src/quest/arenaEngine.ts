@@ -3519,39 +3519,39 @@ export class QuestArenaEngine {
         continue;
       }
       if (z.kind === 'dragon_shield') {
-        // Kadan — Dragon's Breath: Nano Banana 3 Dragon Shield planted in ground + Golden/Cyan Barrier Dome
+        // Kadan — Dragon's Breath: SNSHero Logo Shield planted in ground + Translucent Cyan/Gold Barrier Dome
         const fade = Math.min(1, z.life / 0.35);
         const pulse = 0.97 + Math.sin(this.elapsedSec * 7.0) * 0.03;
         const shieldImg = this.assets.images.get('arena-ult-kadan_shield');
         ctx.save();
         ctx.translate(z.x, z.y);
         // Translucent protective barrier fill
-        ctx.fillStyle = `rgba(56, 189, 248, ${(0.13 * fade).toFixed(3)})`;
+        ctx.fillStyle = `rgba(56, 189, 248, ${(0.09 * fade).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(0, 0, z.radius * pulse, 0, Math.PI * 2);
         ctx.fill();
-        // Outer golden-cyan barrier ring
-        ctx.strokeStyle = `rgba(125, 211, 252, ${(0.92 * fade).toFixed(3)})`;
-        ctx.lineWidth = 3.5;
+        // Outer translucent golden-cyan barrier ring
+        ctx.strokeStyle = `rgba(125, 211, 252, ${(0.62 * fade).toFixed(3)})`;
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(0, 0, z.radius * pulse, 0, Math.PI * 2);
         ctx.stroke();
         // Rotating dragon-rune dashed inner ring
         ctx.save();
         ctx.rotate(this.elapsedSec * 1.0);
-        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.78 * fade).toFixed(3)})`;
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.52 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2;
         ctx.setLineDash([16, 12]);
         ctx.beginPath();
         ctx.arc(0, 0, z.radius * 0.88, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
-        // Planted Kadan Dragon Shield (Nano Banana 3 HD asset)
+        // Planted SNSHero Logo Shield (translucent)
         ctx.save();
-        ctx.globalAlpha = fade;
+        ctx.globalAlpha = 0.72 * fade;
         const plantPop = Math.min(1, (z.maxLife - z.life) * 8);
-        const shieldSize = 78 * (0.85 + 0.15 * plantPop);
+        const shieldSize = 74 * (0.85 + 0.15 * plantPop);
         if (shieldImg && shieldImg.naturalWidth > 0) {
           ctx.drawImage(shieldImg, -shieldSize * 0.5, -shieldSize * 0.62, shieldSize, shieldSize);
         } else {
@@ -3563,10 +3563,11 @@ export class QuestArenaEngine {
           ctx.fill();
           ctx.stroke();
         }
+        ctx.globalAlpha = 0.88 * fade;
         ctx.font = '900 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.82)';
         const label = `🛡️ ${z.life.toFixed(1)}s`;
         ctx.strokeText(label, 0, -shieldSize * 0.66);
         ctx.fillStyle = '#e0f2fe';
@@ -3577,7 +3578,7 @@ export class QuestArenaEngine {
       }
 
       if (z.kind === 'wind_song') {
-        // Silia — Song of the Wind: Nano Banana 3 Swirling Emerald Tailwind Vortex
+        // Silia — Song of the Wind: Translucent Swirling Emerald Tailwind Vortex
         const fade = Math.min(1, z.life / 0.35);
         const windImg = this.assets.images.get('arena-ult-silia_wind');
         const pulse = 0.97 + Math.sin(this.elapsedSec * 5.2) * 0.03;
@@ -3585,24 +3586,25 @@ export class QuestArenaEngine {
         ctx.translate(z.x, z.y);
         if (windImg && windImg.naturalWidth > 0) {
           ctx.save();
-          ctx.globalAlpha = 0.88 * fade;
+          ctx.globalAlpha = 0.54 * fade;
           ctx.rotate(this.elapsedSec * 1.45);
           const drawR = z.radius * 1.08 * pulse;
           ctx.drawImage(windImg, -drawR, -drawR, drawR * 2, drawR * 2);
           ctx.restore();
         } else {
-          ctx.fillStyle = `rgba(34, 197, 94, ${(0.16 * fade).toFixed(3)})`;
-          ctx.strokeStyle = `rgba(74, 222, 128, ${(0.88 * fade).toFixed(3)})`;
+          ctx.fillStyle = `rgba(34, 197, 94, ${(0.12 * fade).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(74, 222, 128, ${(0.58 * fade).toFixed(3)})`;
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
+        ctx.globalAlpha = 0.88 * fade;
         ctx.font = '900 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.82)';
         const label = `🍃 +HP ${z.life.toFixed(1)}s`;
         ctx.strokeText(label, 0, -z.radius * 0.16);
         ctx.fillStyle = '#bbf7d0';
@@ -3612,19 +3614,19 @@ export class QuestArenaEngine {
       }
 
       if (z.kind === 'meteor_burn') {
-        // Ignis — Burning Meteor Crater: Nano Banana 3 Volcanic Lava Fire Crater
+        // Ignis — Burning Meteor Crater: Translucent Soft-Feathered Volcanic Lava Fire Crater
         const fade = Math.min(1, z.life / 0.45);
         const craterImg = this.assets.images.get('arena-ult-ignis_crater');
         const flicker = 0.96 + Math.sin(this.elapsedSec * 11 + z.x * 0.1) * 0.04;
         ctx.save();
         ctx.translate(z.x, z.y);
         if (craterImg && craterImg.naturalWidth > 0) {
-          ctx.globalAlpha = 0.92 * fade;
+          ctx.globalAlpha = 0.48 * fade;
           const drawR = z.radius * 1.12 * flicker;
           ctx.drawImage(craterImg, -drawR, -drawR, drawR * 2, drawR * 2);
         } else {
-          ctx.fillStyle = `rgba(249, 115, 22, ${(0.32 * fade).toFixed(3)})`;
-          ctx.strokeStyle = `rgba(251, 146, 60, ${(0.88 * fade).toFixed(3)})`;
+          ctx.fillStyle = `rgba(249, 115, 22, ${(0.22 * fade).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(251, 146, 60, ${(0.55 * fade).toFixed(3)})`;
           ctx.lineWidth = 2.5;
           ctx.beginPath();
           ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
@@ -3636,32 +3638,33 @@ export class QuestArenaEngine {
       }
 
       if (z.kind === 'quake_slam') {
-        // Grimli — Earthquake Slam: Nano Banana 3 Dwarven Rune Fissure Crater + Seismic Shockwave
+        // Grimli — Earthquake Slam: Translucent Dwarven Rune Fissure Crater + Seismic Shockwave
         const fade = Math.min(1, z.life / 0.35);
         const quakeImg = this.assets.images.get('arena-ult-grimli_quake');
         ctx.save();
         ctx.translate(z.x, z.y);
         if (quakeImg && quakeImg.naturalWidth > 0) {
-          ctx.globalAlpha = 0.90 * fade;
+          ctx.globalAlpha = 0.52 * fade;
           const drawR = z.radius * 1.05;
           ctx.drawImage(quakeImg, -drawR, -drawR, drawR * 2, drawR * 2);
         } else {
-          ctx.fillStyle = `rgba(120, 53, 15, ${(0.22 * fade).toFixed(3)})`;
+          ctx.fillStyle = `rgba(120, 53, 15, ${(0.18 * fade).toFixed(3)})`;
           ctx.beginPath();
           ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
           ctx.fill();
         }
         // Subtle pulsing amber seismic wave ring
         const wavePct = (this.elapsedSec * 1.6) % 1;
-        ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wavePct) * 0.85 * fade).toFixed(3)})`;
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wavePct) * 0.58 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(0, 0, z.radius * (0.25 + wavePct * 0.75), 0, Math.PI * 2);
         ctx.stroke();
+        ctx.globalAlpha = 0.88 * fade;
         ctx.font = '900 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.82)';
         const label = `🔨 SLOW ${z.life.toFixed(1)}s`;
         ctx.strokeText(label, 0, -18);
         ctx.fillStyle = '#fde68a';
@@ -3723,15 +3726,16 @@ export class QuestArenaEngine {
       const mx = mt.startX + (mt.targetX - mt.startX) * t;
       const my = mt.startY + (mt.targetY - mt.startY) * t;
       ctx.save();
-      // Target impact warning ring on ground
-      ctx.fillStyle = `rgba(239, 68, 68, ${(0.10 + t * 0.20).toFixed(3)})`;
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
-      ctx.lineWidth = 2;
+      // Target impact warning ring on ground (translucent)
+      ctx.fillStyle = `rgba(239, 68, 68, ${(0.07 + t * 0.12).toFixed(3)})`;
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.58)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(mt.targetX, mt.targetY, mt.radius * (0.35 + t * 0.65), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       if (meteorImg && meteorImg.naturalWidth > 0) {
+        ctx.globalAlpha = 0.74;
         const mSize = 112 + t * 24;
         // Offset so the fiery boulder head (bottom-right of sprite) leads into (mx, my)
         ctx.drawImage(meteorImg, mx - mSize * 0.72, my - mSize * 0.72, mSize, mSize);

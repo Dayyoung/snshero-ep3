@@ -59,7 +59,7 @@ const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
     glow: 'rgba(161,47,53,0.18)',
   },
   grimli: {
-    img: '/quest-assets/minigames/slot/sym_grimli.webp',
+    img: '/quest-assets/minigames/slot/sym_grimli.webp?v=2',
     labelKo: '그림리',
     labelEn: 'GRIMLI',
     border: 'border-[#704c24]',

@@ -75,7 +75,7 @@ const ULTIMATE_PRESETS: Record<QuestUltimateKind, UltimatePreset> = {
     titleEn: 'EARTHQUAKE SLAM',
     effectKo: '망치 지진 3초 · 범위 내 적 3초 둔화',
     effectEn: '3s Hammer Quake · 3s Enemy Slow',
-    portraitUrl: '/quest-assets/minigames/slot/sym_grimli.webp',
+    portraitUrl: '/quest-assets/minigames/slot/sym_grimli.webp?v=2',
     element: 'iron',
     accentHex: '#704c24',
     icon: '🔨',

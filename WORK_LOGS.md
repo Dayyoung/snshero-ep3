@@ -2,6 +2,19 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-14 16:18 KST] [카단 필살기 눈히어로 로고 방패 교체 · 4대 필살기 반투명/용암 크레이터 페더링 · 그림리 슬롯머신 전신 캐릭터 통일]
+- **작업 내용**:
+  1. **카단 필살기 로고 방패 교체 (`public/quest-assets/arena/ult_kadan_shield.webp`)**: 눈히어로 눈꽃 로고 방패(`public/icon.png`)를 `384×384` 투명 WebP로 최적화 적용.
+  2. **4대 필살기 스킬 반투명 처리 및 용암 크레이터 이질감 해소 (`public/quest-assets/arena/ult_ignis_crater.webp`, `src/quest/arenaEngine.ts`)**:
+     - `ult_ignis_crater.webp` 외곽에 부드러운 방사형(radial smoothstep) 알파 페더링을 적용해 바닥 타일과 자연스럽게 어우러지도록 개선.
+     - `dragon_shield`(방패 `0.72`/보호막 링 `0.62`), `wind_song`(`0.54`), `meteor_burn`(`0.48`), `ultMeteors`(`0.74`), `quake_slam`(`0.52`) 등 모든 필살기 VFX를 반투명으로 조정해 캐릭터·전장 가독성 확보.
+  3. **그림리 슬롯머신 심볼 전신 캐릭터 통일 (`public/quest-assets/minigames/slot/sym_grimli.webp`, `src/quest/components/TowerSlotMachineModal.tsx`, `src/quest/components/QuestUltimateFxOverlay.tsx`)**:
+     - 기존 액자 얼굴 이미지를 `grimli_8x3.webp` Idle 첫 프레임(`256×256` 투명 전신 치비)으로 교체하고 `?v=2` 캐시버스터를 통일 적용.
+- **검증 및 커밋**:
+  - `npm run build` (`1,962 modules`, `15.76s`) 0에러 통과.
+  - Playwright 데스크톱(`1280×800`, `ko`) 검증 통과: 콘솔/페이지 에러 0건, 슬롯머신 4영웅 전신 통일·카단 로고 방패·반투명 용암/지진/바람 실렌더링 스크린샷 육안 확인 완료.
+  - 변경 7개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-14 16:12 KST] [4대 영웅 필살기 Google Flow Nano Banana 3 전용 VFX 에셋 교체 및 월드 레이드 보스 Lv.10+ 참가 제한]
 - **작업 내용**:
   1. **Google Flow `Nano Banana 3` (`1:1`, `2K`, 사고 수준 `높음`) 젤다 풍 필살기 전용 VFX 투명 WebP 5종 생성·적용 (`public/quest-assets/arena/ult_*.webp`, `src/quest/assets.ts`, `src/quest/arenaEngine.ts`)**:
