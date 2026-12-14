@@ -6444,3 +6444,24 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 12: Spring Between Two Graves (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep12_kids.jpg`, `240,980 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep12_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+## 2026-12-15 06:50 (KST) — 『SNSHero』 13화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_13.md` (카단의 여정 13화 *녹옥 지팡이의 주인* → 만 12세 YouTube Kids 안전 각색 *Episode 13: Master of the Jade Staff*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep13_en/` (기존 1~12화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & Flow 안전 각색 (`script_ep13_3d_en.md`, `project.json`)**:
+     - 원작의 피·출혈·절단 묘사 등 가혹 표현을 배제하고, 이른 봄비 내린 해안 삼나무 숲길에서 바다 바람의 이상을 감지하는 카단과 실리아, 숲속 빈터에서 모닥불 곁에 녹옥 지팡이를 베고 낮잠 자던 퇴역 노장 레오나르와 노간주·백리향 바람 마법으로 통구이 저녁을 살려내는 실리아의 유쾌한 첫 만남, 대지 파쇄격·천공 낙하격 시험을 별 호흡과 45도 무쇠 방패로 흘려내는 카단, 덤불 뒤 배고픈 이그니스에게 육포를 던져주며 지난 과오가 아닌 진실과 맹세의 회복을 일깨우는 모닥불 대화, 나인섀도우 코덱스 반란 속 바람섬 결계탑을 지킨 론돌의 충정과 구름돌아오는장원을 향한 희망찬 동행을 가족 친화적으로 각색(20컷, `134.04s` 타임라인 / 최종 출력 `135.70s`).
+  2. **3D CGI 에셋(`refs/` 12종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 7종(`char_kadan_youth`, `char_silia`, `char_ignis`, `char_rondol`, `prop_ep06_relics`, `prop_ep07_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana Pro`(`1376×768`, `16:9` — `Nano Banana 3` 계정 사용량 한도 도달 대체) 신규 5종(`char_leonar` [`086_Leonar.webp` 원화 기반], `loc_coastal_cedar_trail`, `loc_leonar_campfire_clearing`, `loc_mist_lake_dawn`, `prop_ep13_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `1376×768`) 생성 후 `keyframes_contact_sheet.jpg` 육안 검수에서 인물 외모/화풍 일관성 보완이 필요한 3컷(`kf03`, `kf12`, `kf14`)을 정밀 재생성·교체해 20/20 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20/20 고유) 생성·다운로드 완료.
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-17.5 dB`~`-23.8 dB`, 19개 발화 컷 Whisper 영어 전사 일치, `sync_meta.json`), `sync_frames_contact_sheet.jpg` 육안 검수 통과, `render_overlays.py` 오프닝/엔딩 카드 등 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/09_leonar_sky_grandmaster.mp3` (`bgm_volume: 0.07`), `show_subtitles: false`, `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP13_Master_of_the_Jade_Staff_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` `48000 Hz` 2ch, `duration: 135.700000s`, `137,601,420 bytes`, `bit_rate: 8,112,095`) + `.srt` (`19` 큐).
+     - **4대 QA**: `decode_errors_lines=0`, `volumedetect` (`mean_volume: -19.1 dB`, `max_volume: -1.1 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`hW0c1NhoPzs`)**: `https://www.youtube.com/watch?v=hW0c1NhoPzs`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 13: Master of the Jade Staff (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep13_kids.jpg`, `228,442 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep13_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
