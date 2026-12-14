@@ -6108,3 +6108,23 @@
     - `390×844 [en]`: DCL `57ms`, Load `913ms`, FCP `84ms`, LCP `256ms`, CLS `0`, 필드 `120.1 FPS`(`drop34: 0`, `maxDt: 9.4ms`), 아레나 `120.5 FPS`(`drop34: 0`, `maxDt: 9.4ms`, `activeCPU: 65/2829`).
     - 전 뷰포트·모드 콘솔/페이지 에러 `0`건, 4xx/5xx `0`건, `overflowX: false`, `44px` 미만 터치 타깃 `0`건, 깨진 이미지 `0`건, 텍스트 잘림 `0`건, 영문 모드 미번역 한글 `0`건 확인.
   - 직접 수정한 4개 파일(`src/quest/components/FloatingJoystick.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`, `WORK_LOGS.md`)만 지정해 `git add` 후 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-14 12:26 (KST) — EP 2 헤르쿨·EP 3 가웨인 누락 수정 및 전체 캐릭터·보스 스프라이트 전수조사/교체
+- **요청 사항**:
+  - EP 2 필드에서 헤르쿨 미표시·타워에서 카단 표시, EP 3 필드에서 가웨인 미표시·타워에서 카단 표시 버그 수정.
+  - 벨페고르 게임 스프라이트가 상반신 이미지와 다른 문제 수정 및 미발견 누락·불일치 문제 전수조사.
+- **전수조사 발견 사항 & 수정 내역**:
+  1. **지연 로딩 누락 및 미로드 시 투명 실종 / 카단 폴백 버그 (`src/quest/assets.ts`, `src/quest/engine.ts`, `src/quest/arenaEngine.ts`)**:
+     - `engine.ts` `collectStageSpriteKeys`에 플레이어(`getPlayerArtForStage` — EP2 `hercul_spar`, EP3 `gawain`, 선택 영웅 등)·스테이지 NPC(`stage.npc`)·동료 스프라이트 프리로드 추가, `refreshKadanSkin()`/`setSelectedHero()` 시에도 `ensureQuestSpriteSheets` 호출.
+     - `engine.ts` 필드/실내 렌더링 및 `arenaEngine.ts` `drawArenaSprite`에서 미로드 키 감지 시 즉시 `ensureQuestSpriteSheets`를 트리거하는 온디맨드 안전망 추가, `arenaEngine.ts` 생성자에서 `this.getPlayerSpriteId()` 및 `this.companions` 프리로드 포함.
+     - `assets.ts` `TIER1_HD_SHEET_URLS`에 `hercul_spar_8x3.webp`, `gawain_8x3.webp`, `deathknight_8x3.webp` 포함.
+  2. **[전수조사 발견] EP 1 보스 아르투스(`boss_artus_8x3.webp`) 잘못된 인간 소년 기사 스프라이트 (`src/quest/assets.ts`)**:
+     - `boss_artus` 키를 검은 뿔 투구 데스나이트 시트(`deathknight_8x3.webp`)로 통합 매핑해 EP 1~39 아르투스가 초상화(`060_Death_Knight_Artus.webp`)와 일치하도록 통일.
+  3. **마신 벨페고르(`boss_belphegor_8x3.webp`) 초상화 일치 8×3 시트 전면 재생성**:
+     - 붉은 날개/도끼 악마 시트를 `013_Belphegor.webp` 기반 **흑요석 검보라 결정체 근육 + 결정 가시 + 붉은 눈 + 검은 그림자 불꽃** 8×3 투명 WebP(`2048×768`)로 교체(`?v=2` 캐시 버스트).
+  4. **[전수조사 발견] 엘프 궁수 간다르(`boss_gandar_8x3.webp`, EP 23/31/36) 초상화 일치 8×3 시트 전면 재생성**:
+     - 은발/자주색 로브 해골 지팡이 네크로맨서로 잘못 들어가 있던 시트를 `069_Gandar.webp` 기반 **갈색 땋은 머리 + 황금 서클릿 + 녹색 엘프 갑옷 + 녹색 룬 활** 8×3 투명 WebP(`2048×768`)로 교체(`?v=2` 캐시 버스트).
+- **검증 및 커밋**:
+  - `npm run build` 통과 (`1,962 modules`, `13.69s`, 에러 0건).
+  - Playwright 실플레이 검증 및 스크린샷 육안 검수 완료: EP 2 필드·타워 헤르쿨 정상 표시, EP 3 필드·타워 가웨인 정상 표시, EP 3 보스 벨페고르 신규 흑요석 결정체 스프라이트 정상 표시, 모바일 영문 HTTP 200·가로 스크롤 없음·콘솔/페이지 에러 0건.
+  - 수정한 6개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).

@@ -1514,6 +1514,9 @@ export class BrowserQuestEngine {
   public refreshKadanSkin(): void {
     this.cachedKadanSkin = getEquippedKadanSkin();
     this.player.artId = this.getPlayerArtForStage(this.currentStageDef.episode);
+    if (this.player.artId) {
+      void ensureQuestSpriteSheets(this.assets, [this.player.artId]);
+    }
     this.emitHud();
   }
 
@@ -1543,6 +1546,14 @@ export class BrowserQuestEngine {
 
   private collectStageSpriteKeys(stage: StoryStageDef): string[] {
     const keys = new Set<string>();
+    const playerArt = this.getPlayerArtForStage(stage.episode);
+    if (playerArt) keys.add(playerArt);
+    if (stage.npc) {
+      keys.add(stage.npc.spriteOverride ?? stage.npc.sprite);
+    }
+    for (const c of this.companions) {
+      keys.add(c.spriteId);
+    }
     for (const wave of stage.waves) {
       for (const m of wave.mobs) {
         keys.add(m.spriteOverride ?? m.kind);
@@ -5980,6 +5991,9 @@ export class BrowserQuestEngine {
     this.invalidateHeroStatsCache();
     this.player.name = this.getActiveHeroDisplayName();
     this.player.artId = this.getPlayerArtForStage(this.currentStageDef.episode);
+    if (this.player.artId) {
+      void ensureQuestSpriteSheets(this.assets, [this.player.artId]);
+    }
     this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
     this.player.hp = Math.min(this.player.maxHp, this.player.hp);
     this.mp = Math.min(this.maxMp, this.mp);
@@ -11456,6 +11470,9 @@ export class BrowserQuestEngine {
           const img = this.assets.images.get(artKey);
           const sheetImg = this.assets.sheets.get(artKey);
           const smeta = this.assets.sheetsMeta[artKey];
+          if (!sheetImg && artKey) {
+            void ensureQuestSpriteSheets(this.assets, [artKey]);
+          }
           if (!img && !sheetImg) return;
 
           const boss = actor.kind === 'mob' && actor.isStageBoss;
@@ -12718,6 +12735,9 @@ export class BrowserQuestEngine {
           const img = this.assets.images.get(act.artKey);
           const sheetImg = this.assets.sheets.get(act.artKey);
           const smeta = this.assets.sheetsMeta[act.artKey];
+          if (!sheetImg && act.artKey) {
+            void ensureQuestSpriteSheets(this.assets, [act.artKey]);
+          }
           const aspect = img ? img.naturalWidth / Math.max(1, img.naturalHeight) : 1;
           const height = tilePx * 1.92;
           const width = Math.min(height * aspect, tilePx * 2.55);

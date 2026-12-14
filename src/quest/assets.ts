@@ -231,15 +231,11 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
     keys: ['spectre', 'eye'],
     meta: HERO_NB3_8X3_META,
   },
-  // Batch 2 — 9 Major Bosses + 3 World Raid Bosses (with boss/portrait fallbacks)
-  {
-    url: '/quest-assets/snshero/hd-sprites/boss_artus_8x3.webp',
-    keys: ['boss_artus'],
-    meta: HERO_NB3_8X3_META,
-  },
+  // Batch 2 — Major Bosses + 3 World Raid Bosses (with boss/portrait fallbacks)
+  // Note: boss_artus shares the unified dark-horned Death Knight sheet so EP 1 matches EP 7+ and 060_Death_Knight_Artus.webp
   {
     url: '/quest-assets/snshero/hd-sprites/deathknight_8x3.webp',
-    keys: ['deathknight'],
+    keys: ['deathknight', 'boss_artus'],
     meta: HERO_NB3_8X3_META,
   },
   {
@@ -253,7 +249,7 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
     meta: HERO_NB3_8X3_META,
   },
   {
-    url: '/quest-assets/snshero/hd-sprites/boss_belphegor_8x3.webp',
+    url: '/quest-assets/snshero/hd-sprites/boss_belphegor_8x3.webp?v=2',
     keys: ['boss_belphegor', 'portrait_belphegor'],
     meta: HERO_NB3_8X3_META,
   },
@@ -268,7 +264,7 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
     meta: HERO_NB3_8X3_META,
   },
   {
-    url: '/quest-assets/snshero/hd-sprites/boss_gandar_8x3.webp',
+    url: '/quest-assets/snshero/hd-sprites/boss_gandar_8x3.webp?v=2',
     keys: ['boss_gandar', 'portrait_gandar'],
     meta: HERO_NB3_8X3_META,
   },
@@ -343,8 +339,10 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
 const TIER1_HD_SHEET_URLS = new Set<string>([
   '/quest-assets/snshero/hd-sprites/kadan_8x3.webp',
   '/quest-assets/snshero/hd-sprites/aleksandar_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/hercul_spar_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/gawain_8x3.webp',
   '/quest-assets/snshero/hd-sprites/crimsonraider_8x3.webp',
-  '/quest-assets/snshero/hd-sprites/boss_artus_8x3.webp',
+  '/quest-assets/snshero/hd-sprites/deathknight_8x3.webp',
   '/quest-assets/snshero/hd-sprites/frostwolf_8x3.webp',
 ]);
 

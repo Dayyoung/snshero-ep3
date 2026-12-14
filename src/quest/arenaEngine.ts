@@ -466,10 +466,6 @@ export class QuestArenaEngine {
   }) {
     this.assets = params.assets;
     void ensureArenaAssetsLoaded(this.assets);
-    void ensureQuestSpriteSheets(this.assets, [
-      params.config.bossSpriteId,
-      ...(params.config.mobPool || []),
-    ]);
     this.audio = params.audio;
     this.config = params.config;
     this.cachedKadanSkin = getEquippedKadanSkin();
@@ -521,6 +517,12 @@ export class QuestArenaEngine {
     this.timeRemainingSec = this.config.durationSec;
 
     this.initCompanions(params.activeCompanionIds, params.onlinePeers);
+    void ensureQuestSpriteSheets(this.assets, [
+      this.getPlayerSpriteId(),
+      this.config.bossSpriteId,
+      ...(this.config.mobPool || []),
+      ...this.companions.map((c) => c.spriteId),
+    ]);
 
     // Seed an immediate 360-degree opening pack of monsters on frame 1 (massive horde for Siege!)
     const initialCount = this.config.mode === 'siege' ? 44 : 14;
@@ -4469,6 +4471,9 @@ export class QuestArenaEngine {
     const img = this.assets.images.get(spriteId) || this.assets.images.get('clotharmor');
     const sheet = this.assets.sheets.get(spriteId);
     const smeta = this.assets.sheetsMeta[spriteId];
+    if (!sheet && spriteId) {
+      void ensureQuestSpriteSheets(this.assets, [spriteId]);
+    }
     const ms = this.elapsedSec * 1000;
     const shadow = this.getShadowStamp();
 
