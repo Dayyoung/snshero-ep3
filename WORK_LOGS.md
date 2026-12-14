@@ -6361,3 +6361,24 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 7: The Traitors' Tent (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep07_kids.jpg`, `300,204 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep07_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+## 2026-12-15 01:51 (KST) — 『SNSHero』 9화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_09.md` (카단의 여정 9화 *거지 옷의 바람* → 만 12세 YouTube Kids 안전 각색 *Episode 9: The Wind in Ragged Robes*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep09_en/` (기존 1~8화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & Flow 안전 각색 (`script_ep09_3d_en.md`, `project.json`)**:
+     - 원작의 유혈·피·생체 마나 추출·살상 위협 요소를 배제하고, 라이트헤븐 내성 결투장에서 이그니스의 백색 화염을 별 호흡과 무쇠 방패로 막아낸 카단, 암흑 룬 저주(무유혈 서리 결정 연출)에 맞서 벽옥 지팡이로 개입한 성기사 워커, 돌풍 장벽 탈출 후 버려진 풍차 방앗간에서 누더기 망토를 벗고 드러난 바람 속삭임 섬의 왕녀 실리아, 18년 전 엘윈 마을에서 알렉산다르와 발리안이 맺은 서약의 진실, 은빛 단검의 서리 마나로 황궁 비밀 약초원의 달빛잎을 확보하고 붉은 밀랍 문서에서 발리안 숙부의 생존을 확인하는 가족 친화적 각색(20컷, `135.13s`).
+  2. **3D CGI 에셋(`refs/` 15종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 9종(`char_kadan_youth`, `char_ignis`, `char_silia`, `char_aleksandar`, `char_valian`, `loc_elwin_village`, `prop_ep06_relics`, `prop_ep07_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`2K`, `16:9`) 신규 6종(`char_walker`, `char_ep09_court`, `loc_lighthaven_arena`, `loc_abandoned_windmill`, `loc_royal_herb_conservatory`, `prop_ep09_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장 생성(`kf00`~`kf03`: `Nano Banana 3` `2K`, 이후 `Nano Banana 3`·`2.1` Google Flow 계정 사용량 한도 도달로 동일 프로젝트 내 `kf04`: `Nano Banana 2 Lite` `1376×768`, `kf05`~`kf19`: `Nano Banana Pro` `1376×768` 생성) 및 `keyframes_contact_sheet.jpg` 육안 검수 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20/20 고유) 생성·다운로드 완료.
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-16.6 dB`~`-22.3 dB`, 19개 발화 컷 Whisper 영어 전사 일치, `sync_meta.json`), `sync_frames_contact_sheet.jpg` 육안 검수 통과, `render_overlays.py` 오프닝/엔딩 카드 렌더링(`21`종) 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/05_ignis_white_flame.mp3` (`bgm_volume: 0.07`), `show_subtitles: false`, `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP09_The_Wind_in_Ragged_Robes_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` `48000 Hz` 2ch, `duration: 135.133333s`, `191,835,814 bytes`, `bit_rate: 11,356,831`) + `.srt` (`19` 큐).
+     - **4대 QA**: `decode_errors_lines=0`, `volumedetect` (`mean_volume: -19.0 dB`, `max_volume: -0.7 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`TtJsFDLke1o`)**: `https://www.youtube.com/watch?v=TtJsFDLke1o`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 9: The Wind in Ragged Robes (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumb_ep09_kids.jpg`, `284,221 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep09_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
