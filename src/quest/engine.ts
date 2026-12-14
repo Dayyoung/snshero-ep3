@@ -3931,6 +3931,15 @@ export class BrowserQuestEngine {
     if (this.worldRaid && this.worldRaid.status === 'active') {
       const distBoss = Math.hypot(worldX - this.worldRaid.gridX, worldY - this.worldRaid.gridY);
       if (distBoss <= 3.0) {
+        const curLv = Math.max(1, this.save.level || 1);
+        if (curLv < 10) {
+          this.showToast(
+            this.lang === 'ko'
+              ? `🔒 월드 레이드는 레벨 10부터 참가할 수 있습니다! (현재 Lv.${curLv})`
+              : `🔒 World Raid unlocks at Lv.10! (Current: Lv.${curLv})`,
+          );
+          return;
+        }
         this.raidAutoHuntLocked = true;
         this.player.targetId = this.worldRaid.raidId;
         this.tapMarker = { x: this.worldRaid.gridX, y: this.worldRaid.gridY, expiresAt: now + 900 };
@@ -7419,9 +7428,14 @@ export class BrowserQuestEngine {
       }
     }
 
-    // -0.5. Field World Raid Boss AUTO Hunt Lock-On:
+    // -0.5. Field World Raid Boss AUTO Hunt Lock-On (Lv.10+ only):
     // Once player moves to or approaches an active World Raid Boss in AUTO mode, keep hunting it until defeated!
-    if (this.worldMode === 'field' && this.worldRaid && this.worldRaid.status === 'active') {
+    if (
+      this.worldMode === 'field' &&
+      this.worldRaid &&
+      this.worldRaid.status === 'active' &&
+      (this.save.level || 1) >= 10
+    ) {
       const raid = this.worldRaid;
       const pDist = Math.hypot(this.player.gridX - raid.gridX, this.player.gridY - raid.gridY);
       if (this.raidAutoHuntLocked || pDist <= 18 || this.player.targetId === raid.raidId) {
@@ -8675,6 +8689,15 @@ export class BrowserQuestEngine {
   public jumpToWorldRaid(): boolean {
     const raid = this.worldRaid;
     if (!raid || raid.status !== 'active') return false;
+    const curLv = Math.max(1, this.save.level || 1);
+    if (curLv < 10) {
+      this.showToast(
+        this.lang === 'ko'
+          ? `🔒 월드 레이드는 레벨 10부터 참가할 수 있습니다! (현재 Lv.${curLv})`
+          : `🔒 World Raid unlocks at Lv.10! (Current: Lv.${curLv})`,
+      );
+      return false;
+    }
     void ensureWorldRaidAssetsLoaded(this.assets, raid.bossKind);
     const now = Date.now();
     this.started = true;

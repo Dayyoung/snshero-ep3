@@ -1903,8 +1903,19 @@ export const QuestApp: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <span className="flex min-h-[44px] shrink-0 items-center justify-center rounded-sm border border-[#a12f35] bg-[#a12f35] px-3 text-[11px] font-bold text-[#faf7f0]">
-                    {strings.worldRaidJoinBtn}
+                  <span
+                    data-testid="quest-world-raid-join-label"
+                    className={`flex min-h-[44px] shrink-0 items-center justify-center rounded-sm border px-3 text-[11px] font-bold ${
+                      (hud.level || 1) < 10
+                        ? 'border-[#cfc3b5] bg-[#efe7da] text-[#6c5e50]'
+                        : 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                    }`}
+                  >
+                    {(hud.level || 1) < 10
+                      ? lang === 'ko'
+                        ? '🔒 Lv.10+'
+                        : '🔒 Lv.10+'
+                      : strings.worldRaidJoinBtn}
                   </span>
                 </button>
               </div>

@@ -3519,205 +3519,149 @@ export class QuestArenaEngine {
         continue;
       }
       if (z.kind === 'dragon_shield') {
-        // Kadan — Dragon's Breath: Shield planted in the ground + Golden/Cyan Barrier Dome Circle
+        // Kadan — Dragon's Breath: Nano Banana 3 Dragon Shield planted in ground + Golden/Cyan Barrier Dome
         const fade = Math.min(1, z.life / 0.35);
-        const pulse = 0.96 + Math.sin(this.elapsedSec * 7.5) * 0.04;
+        const pulse = 0.97 + Math.sin(this.elapsedSec * 7.0) * 0.03;
+        const shieldImg = this.assets.images.get('arena-ult-kadan_shield');
         ctx.save();
         ctx.translate(z.x, z.y);
         // Translucent protective barrier fill
-        ctx.fillStyle = `rgba(56, 189, 248, ${(0.14 * fade).toFixed(3)})`;
+        ctx.fillStyle = `rgba(56, 189, 248, ${(0.13 * fade).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(0, 0, z.radius * pulse, 0, Math.PI * 2);
         ctx.fill();
         // Outer golden-cyan barrier ring
         ctx.strokeStyle = `rgba(125, 211, 252, ${(0.92 * fade).toFixed(3)})`;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(0, 0, z.radius * pulse, 0, Math.PI * 2);
         ctx.stroke();
         // Rotating dragon-rune dashed inner ring
         ctx.save();
-        ctx.rotate(this.elapsedSec * 1.1);
+        ctx.rotate(this.elapsedSec * 1.0);
         ctx.strokeStyle = `rgba(253, 224, 71, ${(0.78 * fade).toFixed(3)})`;
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2.2;
         ctx.setLineDash([16, 12]);
         ctx.beginPath();
-        ctx.arc(0, 0, z.radius * 0.86, 0, Math.PI * 2);
+        ctx.arc(0, 0, z.radius * 0.88, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
-        // Planted Kadan Shield in the center ground!
+        // Planted Kadan Dragon Shield (Nano Banana 3 HD asset)
         ctx.save();
         ctx.globalAlpha = fade;
-        // Ground impact crack under shield
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, 14, 18, 6, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        // Shield body (cobalt-blue crest with gold rim & snowflake/dragon emblem)
-        ctx.fillStyle = '#1d4ed8';
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-13, -16);
-        ctx.lineTo(13, -16);
-        ctx.lineTo(14, 1);
-        ctx.lineTo(0, 15);
-        ctx.lineTo(-14, 1);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#e0f2fe';
-        ctx.beginPath();
-        ctx.moveTo(0, -10);
-        ctx.lineTo(5, -1);
-        ctx.lineTo(0, 8);
-        ctx.lineTo(-5, -1);
-        ctx.closePath();
-        ctx.fill();
-        // Remaining timer tag
+        const plantPop = Math.min(1, (z.maxLife - z.life) * 8);
+        const shieldSize = 78 * (0.85 + 0.15 * plantPop);
+        if (shieldImg && shieldImg.naturalWidth > 0) {
+          ctx.drawImage(shieldImg, -shieldSize * 0.5, -shieldSize * 0.62, shieldSize, shieldSize);
+        } else {
+          ctx.fillStyle = '#1d4ed8';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
         ctx.font = '900 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
         const label = `🛡️ ${z.life.toFixed(1)}s`;
-        ctx.strokeText(label, 0, -22);
+        ctx.strokeText(label, 0, -shieldSize * 0.66);
         ctx.fillStyle = '#e0f2fe';
-        ctx.fillText(label, 0, -22);
+        ctx.fillText(label, 0, -shieldSize * 0.66);
         ctx.restore();
         ctx.restore();
         continue;
       }
 
       if (z.kind === 'wind_song') {
-        // Silia — Song of the Wind: Emerald Green Swirling Tailwind & Healing Leaves
+        // Silia — Song of the Wind: Nano Banana 3 Swirling Emerald Tailwind Vortex
         const fade = Math.min(1, z.life / 0.35);
+        const windImg = this.assets.images.get('arena-ult-silia_wind');
+        const pulse = 0.97 + Math.sin(this.elapsedSec * 5.2) * 0.03;
         ctx.save();
         ctx.translate(z.x, z.y);
-        ctx.fillStyle = `rgba(34, 197, 94, ${(0.14 * fade).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(74, 222, 128, ${(0.88 * fade).toFixed(3)})`;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
-        ctx.stroke();
-        // 3 swirling green wind-stream arcs
-        for (let w = 0; w < 3; w++) {
-          const baseAng = this.elapsedSec * (2.2 + w * 0.45) + (w * Math.PI * 2) / 3;
-          const r = z.radius * (0.42 + w * 0.22);
-          ctx.strokeStyle = w % 2 === 0
-            ? `rgba(74, 222, 128, ${(0.85 * fade).toFixed(3)})`
-            : `rgba(167, 243, 208, ${(0.80 * fade).toFixed(3)})`;
-          ctx.lineWidth = 4 - w * 0.7;
+        if (windImg && windImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.globalAlpha = 0.88 * fade;
+          ctx.rotate(this.elapsedSec * 1.45);
+          const drawR = z.radius * 1.08 * pulse;
+          ctx.drawImage(windImg, -drawR, -drawR, drawR * 2, drawR * 2);
+          ctx.restore();
+        } else {
+          ctx.fillStyle = `rgba(34, 197, 94, ${(0.16 * fade).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(74, 222, 128, ${(0.88 * fade).toFixed(3)})`;
+          ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(0, 0, r, baseAng, baseAng + Math.PI * 0.85);
-          ctx.stroke();
-          // Orbiting green leaf / wind petal at the leading tip
-          const lx = Math.cos(baseAng + Math.PI * 0.85) * r;
-          const ly = Math.sin(baseAng + Math.PI * 0.85) * r;
-          ctx.fillStyle = `rgba(134, 239, 172, ${(0.95 * fade).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.ellipse(lx, ly, 7, 3.5, baseAng + Math.PI * 0.85, 0, Math.PI * 2);
+          ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
         }
         ctx.font = '900 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
         const label = `🍃 +HP ${z.life.toFixed(1)}s`;
-        ctx.strokeText(label, 0, -z.radius * 0.18);
+        ctx.strokeText(label, 0, -z.radius * 0.16);
         ctx.fillStyle = '#bbf7d0';
-        ctx.fillText(label, 0, -z.radius * 0.18);
+        ctx.fillText(label, 0, -z.radius * 0.16);
         ctx.restore();
         continue;
       }
 
       if (z.kind === 'meteor_burn') {
-        // Ignis — Burning Meteor Crater: Scorched magma pool with flickering flame tongues
-        const fade = Math.min(1, z.life / 0.4);
+        // Ignis — Burning Meteor Crater: Nano Banana 3 Volcanic Lava Fire Crater
+        const fade = Math.min(1, z.life / 0.45);
+        const craterImg = this.assets.images.get('arena-ult-ignis_crater');
+        const flicker = 0.96 + Math.sin(this.elapsedSec * 11 + z.x * 0.1) * 0.04;
         ctx.save();
         ctx.translate(z.x, z.y);
-        ctx.fillStyle = `rgba(124, 45, 18, ${(0.34 * fade).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = `rgba(249, 115, 22, ${(0.28 * fade).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(0, 0, z.radius * 0.68, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(251, 146, 60, ${(0.88 * fade).toFixed(3)})`;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
-        ctx.stroke();
-        // Flickering flame tongues inside crater
-        for (let f = 0; f < 6; f++) {
-          const fa = (f * Math.PI * 2) / 6 + Math.sin(this.elapsedSec * 5 + f) * 0.15;
-          const fr = z.radius * (0.28 + (f % 2) * 0.28);
-          const fx = Math.cos(fa) * fr;
-          const fy = Math.sin(fa) * fr;
-          const fh = 12 + Math.sin(this.elapsedSec * 14 + f * 2.1) * 5;
-          ctx.fillStyle = f % 2 === 0
-            ? `rgba(251, 146, 60, ${(0.9 * fade).toFixed(3)})`
-            : `rgba(254, 240, 138, ${(0.9 * fade).toFixed(3)})`;
+        if (craterImg && craterImg.naturalWidth > 0) {
+          ctx.globalAlpha = 0.92 * fade;
+          const drawR = z.radius * 1.12 * flicker;
+          ctx.drawImage(craterImg, -drawR, -drawR, drawR * 2, drawR * 2);
+        } else {
+          ctx.fillStyle = `rgba(249, 115, 22, ${(0.32 * fade).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(251, 146, 60, ${(0.88 * fade).toFixed(3)})`;
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.moveTo(fx - 6, fy + 4);
-          ctx.lineTo(fx, fy - fh);
-          ctx.lineTo(fx + 6, fy + 4);
-          ctx.closePath();
+          ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
         }
         ctx.restore();
         continue;
       }
 
       if (z.kind === 'quake_slam') {
-        // Grimli — Earthquake Slam: Jagged Earth Cracks + Seismic Shockwave Rings + Debris
+        // Grimli — Earthquake Slam: Nano Banana 3 Dwarven Rune Fissure Crater + Seismic Shockwave
         const fade = Math.min(1, z.life / 0.35);
+        const quakeImg = this.assets.images.get('arena-ult-grimli_quake');
         ctx.save();
         ctx.translate(z.x, z.y);
-        ctx.fillStyle = `rgba(120, 53, 15, ${(0.18 * fade).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
-        ctx.fill();
-        // 8 radial jagged earthquake fissures
-        ctx.strokeStyle = `rgba(28, 25, 23, ${(0.88 * fade).toFixed(3)})`;
-        ctx.lineWidth = 3.2;
-        for (let c = 0; c < 8; c++) {
-          const ang = (c * Math.PI * 2) / 8 + 0.18;
+        if (quakeImg && quakeImg.naturalWidth > 0) {
+          ctx.globalAlpha = 0.90 * fade;
+          const drawR = z.radius * 1.05;
+          ctx.drawImage(quakeImg, -drawR, -drawR, drawR * 2, drawR * 2);
+        } else {
+          ctx.fillStyle = `rgba(120, 53, 15, ${(0.22 * fade).toFixed(3)})`;
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          for (let seg = 1; seg <= 4; seg++) {
-            const dist = (z.radius * seg) / 4.1;
-            const jag = (seg % 2 === 0 ? 1 : -1) * 10;
-            const px = Math.cos(ang) * dist - Math.sin(ang) * jag;
-            const py = Math.sin(ang) * dist + Math.cos(ang) * jag;
-            ctx.lineTo(px, py);
-          }
-          ctx.stroke();
+          ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+          ctx.fill();
         }
-        // Pulsing seismic shockwave ring
-        const wavePct = (this.elapsedSec * 1.65) % 1;
-        ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wavePct) * 0.9 * fade).toFixed(3)})`;
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, z.radius * (0.2 + wavePct * 0.8), 0, Math.PI * 2);
-        ctx.stroke();
-        // Outer slow-zone boundary
-        ctx.strokeStyle = `rgba(217, 119, 6, ${(0.85 * fade).toFixed(3)})`;
+        // Subtle pulsing amber seismic wave ring
+        const wavePct = (this.elapsedSec * 1.6) % 1;
+        ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wavePct) * 0.85 * fade).toFixed(3)})`;
         ctx.lineWidth = 3;
-        ctx.setLineDash([12, 8]);
         ctx.beginPath();
-        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.arc(0, 0, z.radius * (0.25 + wavePct * 0.75), 0, Math.PI * 2);
         ctx.stroke();
-        ctx.setLineDash([]);
         ctx.font = '900 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
         const label = `🔨 SLOW ${z.life.toFixed(1)}s`;
         ctx.strokeText(label, 0, -18);
         ctx.fillStyle = '#fde68a';
@@ -3771,7 +3715,8 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
-    // 3b. Ignis Falling Ultimate Meteors (diagonal fiery rocks with target rings)
+    // 3b. Ignis Falling Ultimate Meteors (Nano Banana 3 blazing meteor sprite + target impact ring)
+    const meteorImg = this.assets.images.get('arena-ult-ignis_meteor');
     for (let i = 0; i < this.ultMeteors.length; i++) {
       const mt = this.ultMeteors[i];
       const t = Math.max(0, Math.min(1, mt.progress));
@@ -3779,37 +3724,26 @@ export class QuestArenaEngine {
       const my = mt.startY + (mt.targetY - mt.startY) * t;
       ctx.save();
       // Target impact warning ring on ground
-      ctx.fillStyle = `rgba(239, 68, 68, ${(0.12 + t * 0.22).toFixed(3)})`;
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.9)';
+      ctx.fillStyle = `rgba(239, 68, 68, ${(0.10 + t * 0.20).toFixed(3)})`;
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(mt.targetX, mt.targetY, mt.radius * (0.35 + t * 0.65), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Blazing comet tail
-      const tailX = mx - (mt.targetX - mt.startX) * 0.22;
-      const tailY = my - (mt.targetY - mt.startY) * 0.22;
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
-      ctx.lineWidth = 14;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(tailX, tailY);
-      ctx.lineTo(mx, my);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.95)';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo((tailX + mx) * 0.5, (tailY + my) * 0.5);
-      ctx.lineTo(mx, my);
-      ctx.stroke();
-      // Molten meteor rock body
-      ctx.fillStyle = '#7c2d12';
-      ctx.strokeStyle = '#fb923c';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(mx, my, 15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      if (meteorImg && meteorImg.naturalWidth > 0) {
+        const mSize = 112 + t * 24;
+        // Offset so the fiery boulder head (bottom-right of sprite) leads into (mx, my)
+        ctx.drawImage(meteorImg, mx - mSize * 0.72, my - mSize * 0.72, mSize, mSize);
+      } else {
+        ctx.fillStyle = '#7c2d12';
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(mx, my, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
 

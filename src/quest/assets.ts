@@ -126,6 +126,11 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
   'arena-vfx-meteor_crater': '/quest-assets/arena/vfx_meteor_crater.webp',
   'arena-vfx-frost_nova': '/quest-assets/arena/vfx_frost_nova.webp',
   'arena-vfx-abyss_vortex': '/quest-assets/arena/vfx_abyss_vortex.webp',
+  'arena-ult-kadan_shield': '/quest-assets/arena/ult_kadan_shield.webp',
+  'arena-ult-silia_wind': '/quest-assets/arena/ult_silia_wind.webp',
+  'arena-ult-ignis_meteor': '/quest-assets/arena/ult_ignis_meteor.webp',
+  'arena-ult-ignis_crater': '/quest-assets/arena/ult_ignis_crater.webp',
+  'arena-ult-grimli_quake': '/quest-assets/arena/ult_grimli_quake.webp',
   'vfx-d2-portal-blue': '/quest-assets/webtoon/vfx/d2_portal_blue.webp',
   'vfx-d2-portal-red': '/quest-assets/webtoon/vfx/d2_portal_red.webp',
 };

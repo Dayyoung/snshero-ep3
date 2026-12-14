@@ -2,6 +2,22 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-14 16:12 KST] [4대 영웅 필살기 Google Flow Nano Banana 3 전용 VFX 에셋 교체 및 월드 레이드 보스 Lv.10+ 참가 제한]
+- **작업 내용**:
+  1. **Google Flow `Nano Banana 3` (`1:1`, `2K`, 사고 수준 `높음`) 젤다 풍 필살기 전용 VFX 투명 WebP 5종 생성·적용 (`public/quest-assets/arena/ult_*.webp`, `src/quest/assets.ts`, `src/quest/arenaEngine.ts`)**:
+     - `ult_kadan_shield.webp` (`384×384`): 카단 '용의 숨결' 지면에 꽂힌 청금색 용문양 방패 & 시안 오라.
+     - `ult_silia_wind.webp` (`512×512`): 실리아 '바람의 노래' 회전하는 에메랄드 순풍·나뭇잎·치유 반짝임 소용돌이.
+     - `ult_ignis_meteor.webp` (`384×384`) + `ult_ignis_crater.webp` (`512×512`): 이그니스 '운석 소환' 낙하 화염 운석 및 3초 지속 용암 불꽃 크레이터.
+     - `ult_grimli_quake.webp` (`512×512`): 그림리 '지면강타' 3초 지속 드워프 룬 지진 균열 크레이터.
+     - 기존 캔버스 단순 도형 렌더링을 5종 `arena-ult-*` 이미지(회전·펄스·팝인 연출 + 폴백 안전장치)로 전면 교체.
+  2. **월드 레이드 보스 `Lv.10+` 참가 제한 적용 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - 수동 합류(`jumpToWorldRaid`), 필드 보스 클릭 공격(`handleCanvasTap`), 자동 사냥(AUTO) 월드 레이드 락온 3개 진입로에 `level >= 10` 가드 및 한/영 안내 토스트 적용.
+     - 월드 레이드 배너 CTA(`data-testid="quest-world-raid-join-label"`)를 Lv.10 미만일 때 잠금 스타일(`🔒 Lv.10+`)로 분기 표시.
+- **검증 및 커밋**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, `1,962 modules`, `18.20s`) 통과 (에러 0건).
+  - Playwright 데스크톱(`1280×800`, `ko`)·모바일(`390×844`, `en`) E2E 검증 통과: HTTP 200, 콘솔/페이지 에러 0건, 모바일 가로 스크롤 `false`, 5종 `ult_*.webp` 전수 HTTP 200 로드 및 타워 아레나 4종 필살기 실렌더링 스크린샷 육안 검수 완료, `Lv.1` 상태에서 `jumpToWorldRaid() === false` 차단 확인.
+  - 작업 관련 10개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-14 09:07 KST] [`/game.html` 매시간 자동 점검 — 모달 일시정지 중 4Hz HUD 리렌더·할당 차단 및 React 메모이제이션, 3D 도서관·영화관 44px+ 터치 타깃 보정, 실내 레이드 배너 출구 가림 해소]
 - **실측 진단 결과 (개선 전, `http://127.0.0.1:3000/game.html`, Playwright 데스크톱 `1280×800` / 모바일 `390×844` · 한/영)**:
   - **성능**:
