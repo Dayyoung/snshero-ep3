@@ -6841,3 +6841,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 27: Between Two Promises (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf14.png` 기반 `thumb_ep27_kids.jpg`, `290,761 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep27_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 02:38 (KST) — 『SNSHero』 28화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_28.md` (카단의 여정 28화 *비취 평의회의 반란* → 만 12세 YouTube Kids 안전 각색 *Episode 28: Rebellion of the Jade Council*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep28_en/` (기존 1~27화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep28_3d_en.md`, `project.json`)**:
+     - 원작의 피의 제물·손바닥 자해·피를 토하는 묘사 등 유혈·폭력 요소를 전면 배제하고, 자정 비취 평의회 대전각에서 어둠의 쇠사슬에 묶인 늙은 황제를 구하기 위해 천장 유리돔을 깨고 강하한 카단·실리아·이그니스가 황금빛 충격파와 바람 결계로 황제를 구출하고 아르투스·루시안과 맞선 뒤, 폭주한 심연의 핵을 이그니스가 순백의 성화 기둥으로 정화해 수도 백성들을 지켜내고 작은 붉은 나무 말과 유리 불씨를 남긴 채 빛 속으로 승화하는 희망찬 가족 서사로 20컷 각색(전 발화 10~12단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 16종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 13종(`char_kadan_youth`, `char_silia`, `char_ignis`, `char_lucian`, `char_knight_artus`, `char_ep09_court`, `char_ep08_townsfolk`, `loc_cathedral_aqueduct_tunnel`, `loc_palace_sun_gate_courtyard`, `prop_ep24_dragon_breaker`, `prop_ep19_relics`, `prop_silver_daggers`, `prop_ep27_promise_relics`) 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 3종(`char_emperor`, `loc_jade_council_hall`, `prop_ep28_abyss_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2720×1530`, MD5 20/20 고유) 생성 및 `keyframes_contact_sheet.jpg` 육안 검수 통과 (`KF05` 서드파티 콘텐츠 제공업체 차단 오류 1차 재시도 치환 및 `KF16`·`KF18`·`KF19` 안전 간격 재제출로 20/20 완성).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료.
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`mean_db`: `-23.4 dB`~`-20.4 dB`, 19개 발화 컷 영어 전사 일치, 전 컷 마지막 단어 종료 `4.90s`~`7.06s`로 `<= 7.06s`·끝 음절 잘림 0건 확인, `sync_meta.json` `speech_end` 정밀 반영, `sync_frames_contact_sheet.jpg` 육안 검수 통과), `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/05_ignis_white_flame.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP28_Rebellion_of_the_Jade_Council_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4257` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 141.900000s`, `231,404,816 bytes`, `bit_rate: 13,046,078`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -0.3 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`CE4Oxq_nSsY`)**: `https://www.youtube.com/watch?v=CE4Oxq_nSsY`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 28: Rebellion of the Jade Council (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf03.png` 기반 `thumb_ep28_kids.jpg`, `385,218 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep28_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
