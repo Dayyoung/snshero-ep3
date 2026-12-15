@@ -6665,28 +6665,6 @@
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
 
 
-## 2026-12-15 17:16 (KST) — 『SNSHero』 22화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
-- **원작/대상**: `public/novel-assets/episode_22.md` (카단의 여정 22화 *무인도의 투석기* → 만 12세 YouTube Kids 안전 각색 *Episode 22: Catapult of Seagull Rock Island*)
-- **전용 출력 디렉토리**: `output/movie_3d/ep22_en/` (기존 1~21화 및 2D `output/studio_anime/**` 무손상 격리)
-- **수행 내역**:
-  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep22_3d_en.md`, `project.json`)**:
-     - 원작의 포격 살상·유혈 표현을 배제하고, 세이렌 해협 절벽 포대와 철갑선 봉쇄망을 돌파하기 위해 갈매기바위섬 절벽 사각지대에 숨은 고대 참나무 투석기를 발견한 카단·론돌·실리아·헤르쿨 선장 일행이 천재 드워프 공학자 그림리의 룬 대장간 망치질과 실리아의 서리 수정 마법을 결합해 거대한 '룬 서리 바위탄'을 빚어 쏘아 올려 철갑선 외륜과 해수면을 얼려(무출혈·파괴 없는 평화적 무력화 봉쇄 돌파) 항로를 여는 20컷 구성(전 발화 10~12단어 이내, `speech_speed: 1.0`, 타임라인 `136.04s` / 최종 출력 `136.50s`).
-  2. **3D CGI 에셋(`refs/` 15종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
-     - 기존 공용 레퍼런스 12종(`ep21_en`/`ep12_en` 승계) 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 3종(`loc_siren_strait_blockade.png`, `loc_seagull_rock_island.png`, `prop_ep22_relics.png`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
-     - 키프레임 20장(`kf00.png`~`kf19.png`, `2720×1530`, `16:9`) 생성(`KF03`, `KF11`, `KF18` 서드파티 오탐 3단계 재시도 규칙 적용) 및 `keyframes_contact_sheet.jpg` 육안 검수 20/20 통과.
-     - Google Flow `Veo 3.1 - Lite`(`720p`, `8.00s`, `16:9`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20/20 고유; `SYNC09`, `SYNC05` 3단계 재시도 적용) 생성·다운로드 완료.
-     - `verify_sync_clips.py --language en` 19개 발화 컷 전수 통과(`mean_db`: `-18.4 dB`~`-26.7 dB`, 최대 `speech_end` `7.64s` < `7.7s`, Whisper 영어 전사 일치, `sync_meta.json`), `sync_frames_contact_sheet.jpg` 육안 검수 통과, `render_overlays.py` 오버레이 21종 렌더링 완료.
-  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
-     - `bgm_path`: `public/quest-assets/ost/07_hercul_iron_vanguard.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 단독 실행.
-     - **최종 산출물**: `SNSHero_3D_Movie_EP22_Catapult_of_Seagull_Rock_Island_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4095` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 136.500000s`, `233,265,839 bytes`, `bit_rate: 13,671,257`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
-     - **4대 QA**: `decode_error_lines=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
-  4. **유튜브 키즈(`@snshero`) 업로드 및 검증**:
-     - **영상 ID (`9Oujhr6EyWw`)**: `https://www.youtube.com/watch?v=9Oujhr6EyWw`
-     - **제목**: `SNSHero 3D Animated Adventure | Episode 22: Catapult of Seagull Rock Island (Kids Fantasy Story)`
-     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf15.png` 기반 `thumb_ep22_kids.jpg`, `321,223 bytes`) · 영문 `.srt` 19큐 게시 완료 · 영수증 `output/movie_3d/ep22_en/youtube_kids_upload.json` (참고: YouTube Data API v3 일일 `quotaExceeded`로 인해 YouTube Studio `@snshero` 웹 업로더에서 MP4, 로고 포함 썸네일, 아동용/공개/영화·애니메이션 메타데이터, 및 19큐 영문 `.srt` 자막을 직접 업로드·게시 완료).
-- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
-
-
 ## 2026-12-15 17:17 (KST) — 『SNSHero』 22화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
 - **원작/대상**: `public/novel-assets/episode_22.md` (카단의 여정 22화 *무인도의 투석기* → 만 12세 YouTube Kids 안전 각색 *Episode 22: Catapult of Seagull Rock Island*)
 - **전용 출력 디렉토리**: `output/movie_3d/ep22_en/` (기존 1~21화 및 2D `output/studio_anime/**` 무손상 격리)
