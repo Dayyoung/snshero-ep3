@@ -6951,3 +6951,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 32: Echoes of First Love (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf13.png` 기반 `thumb_ep32_kids.jpg`, `350,698 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep32_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 08:28 (KST) — 『SNSHero』 33화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_33.md` (카단의 여정 33화 *검은 늪지대* → 만 12세 YouTube Kids 안전 각색 *Episode 33: The Black Marsh*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep33_en/` (기존 1~32화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep33_3d_en.md`, `project.json`)**:
+     - 원작 65~66장(검은 늪지와 루시안의 검은 성채 도착·돌다리 앞 용암 해자 대치·실리아의 대지 지맥 붕괴 감지·여섯 스승과 카단의 돌격·불덩이 투석기 방어 및 흑요석 골렘 결박·고대 본 드래곤 2기 습격·드래곤 브레이커 방패 방어·론돌의 늪 진흙 기둥과 실리아/가웨인 합동 격파·루시안의 흑요석 대문 레버 함정·이그니스 순백 불씨로 대문 개방 및 나선형 계단 돌입)의 줄거리·감정선을 유지하되 유혈·살상·사체 묘사를 전면 배제(무장 해제·빙결 제압·함정 낙석 회피 등 PG 판타지 연출)하고 20컷 가족 서사로 각색(19개 발화 컷 9~10단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 19종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 14종(`char_kadan_youth`, `char_silia`, `char_grimli`, `char_rondol`, `char_gawain`, `char_ayla`, `char_eliana`, `char_lucian`, `char_obsidian_golem`, `loc_black_citadel_horizon`, `prop_ep24_dragon_breaker`, `prop_ep27_promise_relics`, `prop_ep32_willow_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`1K` 생성 후 `2K` 업스케일 `2688×1512`, `16:9`) 신규 5종(`char_ancient_bone_dragon`, `loc_black_marsh_citadel_approach`, `loc_black_citadel_obsidian_gate`, `loc_citadel_spiral_stair_hall`, `prop_ep33_siege_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `Nano Banana 3` + `2K` 업스케일 `2688×1512`, MD5 20/20 고유) 생성 완료(`KF02`/`KF06`/`KF16` 서드파티 필터 감지 시 1·2단계 재시도 규칙으로 우회 생성 완료 및 `keyframes_contact_sheet.jpg` 검수 시 실내 배경이 나온 `kf03`을 실외 검은 늪지 배경 `KF03_V2`로 재생성·교체 후 전수 육안 검수 통과).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료(전 20컷 첫 프레임 MAE `3.82`~`5.58` 1:1 매칭 완료).
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`dur=8.00s`, `mean_db` `-24.3 dB`~`-18.6 dB`, 19개 발화 컷 영어 전사 100% 일치; SFX로 인해 segment 종료가 길게 잡힌 `sync04`·`sync14`의 실제 마지막 단어 종료 시각 각각 `6.32s` `"bridge."` / `4.58s` `"down."`, 나머지 발화 컷 `5.00s`~`7.00s`로 전 컷 `< 7.7s`·끝 음절 잘림 0건 확인 및 `sync_meta.json` 정밀 반영), `sync_frames_contact_sheet.jpg` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/10_abyss_lucian_finale.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP33_The_Black_Marsh_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4095` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 136.500000s`, `215,825,528 bytes`, `bit_rate: 12,649,115`) + `.srt` (`19` 큐, 종료 `133.49s`) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`fRvz2nXmBAU`)**: `https://www.youtube.com/watch?v=fRvz2nXmBAU`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 33: The Black Marsh (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf09.png` 기반 `thumb_ep33_kids.jpg`, `325,336 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep33_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
