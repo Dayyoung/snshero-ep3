@@ -337,6 +337,37 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
     keys: ['whimsy_boss_king'],
     meta: HERO_NB3_8X3_META,
   },
+  // Peaceful Unarmed Elwin Base Village Civilians (Flow Nano Banana 3 Zelda-Chibi 8x3 Sheets)
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_villager_baker_8x3.webp',
+    keys: ['npc_villager_baker'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_villager_farmer_8x3.webp',
+    keys: ['npc_villager_farmer'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_villager_florist_8x3.webp',
+    keys: ['npc_villager_florist'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_villager_elder_8x3.webp',
+    keys: ['npc_villager_elder'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_villager_merchant_8x3.webp',
+    keys: ['npc_villager_merchant'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/npc_villager_scholar_8x3.webp',
+    keys: ['npc_villager_scholar'],
+    meta: HERO_NB3_8X3_META,
+  },
   {
     url: '/quest-assets/snshero/hd-sprites/boss_malakai_8x3.webp',
     keys: ['boss_malakai', 'portrait_malakai'],

@@ -967,6 +967,21 @@ export class BrowserQuestEngine {
     this.gateBlockedSet.clear();
   }
 
+  private isBlockedByHubBuilding(x: number, y: number): boolean {
+    const facs = this.assets.world.hubFacilities;
+    if (!facs || facs.length === 0) return false;
+    for (let i = 0; i < facs.length; i++) {
+      const f = facs[i];
+      // Allow standing directly on the doorway entry tile
+      if (x === f.doorX && y === f.doorY) continue;
+      // Block entire roof & wall footprint (width ~7 tiles, top y to doorY - 1)
+      if (x >= f.x && x <= f.x + 6 && y >= f.y && y <= f.doorY - 1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   public isWalkable(x: number, y: number): boolean {
     if (this.worldMode === 'elwin_hub') return isElwinHubTileWalkable(x, y);
     if (this.worldMode === 'tavern_interior') return isTavernTileWalkable(x, y);
@@ -979,7 +994,7 @@ export class BrowserQuestEngine {
       return isShipNavigableTile(this.assets.world, this.collisionGrid, x, y);
     }
     const idx = y * this.worldWidth + x;
-    return this.collisionGrid[idx] === 0 && !this.gateBlockedSet.has(idx);
+    return this.collisionGrid[idx] === 0 && !this.gateBlockedSet.has(idx) && !this.isBlockedByHubBuilding(x, y);
   }
 
   private findNearestWalkableTile(
@@ -8399,44 +8414,68 @@ export class BrowserQuestEngine {
     const pickPool = filtered.length > 0 ? filtered : pool;
     const dest = pickPool[Math.floor(Math.random() * pickPool.length)];
     const rawPath = this.findLongPathFrom(gx, gy, dest.x, dest.y);
+    if (rawPath.length === 0) {
+      // Never walk straight through roofs if no clean detour path exists — stay idle briefly and retry
+      r.state = 'idle_look';
+      r.stateStartedAt = now;
+      r.stateUntil = now + 1800 + Math.floor(Math.random() * 1800);
+      r.path = [];
+      r.animState = 'idle';
+      return;
+    }
     r.targetPoi = dest;
-    r.path = rawPath.length > 0 ? rawPath : [{ x: dest.x, y: dest.y }];
+    r.path = rawPath;
     r.state = 'walking';
     r.stateStartedAt = now;
-    r.stateUntil = now + 18000;
+    r.stateUntil = now + 22000;
     r.animState = 'move';
   }
 
   private findLongPathFrom(startX: number, startY: number, goalX: number, goalY: number): Array<{ x: number; y: number }> {
-    // Lightweight greedy + corner-aware path builder for ambient villagers (zero heavy A* spikes)
-    const path: Array<{ x: number; y: number }> = [];
-    let cx = startX;
-    let cy = startY;
-    const visited = new Set<string>([`${cx},${cy}`]);
-    for (let step = 0; step < 48; step++) {
-      if (cx === goalX && cy === goalY) break;
-      const dirs: Array<[number, number]> = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ];
-      let best: { x: number; y: number; d: number } | null = null;
-      for (const [dx, dy] of dirs) {
-        const nx = cx + dx;
-        const ny = cy + dy;
-        const k = `${nx},${ny}`;
-        if (visited.has(k) || !this.isWalkable(nx, ny)) continue;
-        const d = Math.hypot(goalX - nx, goalY - ny) + Math.random() * 0.35;
-        if (!best || d < best.d) best = { x: nx, y: ny, d };
+    // True BFS shortest detour path around all buildings/roofs & obstacles (never walks over houses!)
+    if (startX === goalX && startY === goalY) return [];
+    const maxNodes = 650;
+    const queue: Array<{ x: number; y: number }> = [{ x: startX, y: startY }];
+    const parent = new Map<string, string | null>();
+    const startKey = `${startX},${startY}`;
+    const goalKey = `${goalX},${goalY}`;
+    parent.set(startKey, null);
+
+    let head = 0;
+    let found = false;
+    const dirs: Array<[number, number]> = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    while (head < queue.length && head < maxNodes) {
+      const cur = queue[head++];
+      const curKey = `${cur.x},${cur.y}`;
+      if (curKey === goalKey) {
+        found = true;
+        break;
       }
-      if (!best) break;
-      cx = best.x;
-      cy = best.y;
-      visited.add(`${cx},${cy}`);
-      path.push({ x: cx, y: cy });
+      for (let d = 0; d < 4; d++) {
+        const nx = cur.x + dirs[d][0];
+        const ny = cur.y + dirs[d][1];
+        const nk = `${nx},${ny}`;
+        if (parent.has(nk)) continue;
+        if (!this.isWalkable(nx, ny)) continue;
+        parent.set(nk, curKey);
+        queue.push({ x: nx, y: ny });
+      }
     }
-    return path;
+    if (!found) return [];
+    const rev: Array<{ x: number; y: number }> = [];
+    let k: string | null = goalKey;
+    while (k && k !== startKey) {
+      const [xs, ys] = k.split(',');
+      rev.push({ x: Number(xs), y: Number(ys) });
+      k = parent.get(k) ?? null;
+    }
+    rev.reverse();
+    return rev;
   }
 
   private ensureFieldBaseVillageRoamers(now: number): void {
@@ -8481,7 +8520,14 @@ export class BrowserQuestEngine {
       }
       return r;
     });
-    void ensureQuestSpriteSheets(this.assets, ['guard', 'villager', 'villagegirl', 'grimli', 'npc_balian', 'npc_sylphid']);
+    void ensureQuestSpriteSheets(this.assets, [
+      'npc_villager_baker',
+      'npc_villager_farmer',
+      'npc_villager_florist',
+      'npc_villager_elder',
+      'npc_villager_merchant',
+      'npc_villager_scholar',
+    ]);
   }
 
   private updateFieldBaseVillageRoamers(dt: number, now: number): void {

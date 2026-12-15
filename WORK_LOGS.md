@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-16 00:30 KST] [신규 비무장 평화 마을 주민 NPC 6종(Flow 나노바나나3) 제작·교체 및 기지마을 건물 지붕 통과 완전 차단]
+- **작업 내용**:
+  1. **Google Flow `Nano Banana 3` (`8:1`, `2K`, 사고 수준 `높음`) 신규 비무장 평화 마을 주민 NPC 6종 8×3 투명 WebP(`2048×768`) 제작·적용 (`public/quest-assets/snshero/hd-sprites/npc_villager_*_8x3.webp`, `src/quest/assets.ts`, `src/quest/elwinHubData.ts`)**:
+     - 기존 카단과 유사하거나 무장한 스프라이트 대신 100% 비무장·평화 복장의 6종으로 전면 교체: 제빵사 브루노(`npc_villager_baker`), 농부 토마스(`npc_villager_farmer`), 꽃집 아가씨 리나(`npc_villager_florist`), 마을 어르신 오스틴(`npc_villager_elder`), 무역상 클라라(`npc_villager_merchant`), 견습 학자 에린(`npc_villager_scholar`).
+  2. **기지마을 건물 지붕 통과 원천 차단 및 BFS 최단 우회 경로 적용 (`src/quest/engine.ts`)**:
+     - `isBlockedByHubBuilding(x, y)` 충돌 검사 추가 및 `isWalkable(x, y)` 통합: 3구역 기지마을 모든 건물 본체·지붕(`x..x+6, y..doorY-1`)을 완전 통과 불가 처리하고 출입구(`doorX, doorY`)만 개방.
+     - 주민 길찾기(`findLongPathFrom`)를 탐욕 직진에서 BFS 최단 우회 경로 탐색으로 교체해 건물 외곽 도로·광장만 따라 자연스럽게 이동하도록 개선.
+- **검증 및 배포**:
+  - `npm run build` (`1,964 modules`, `15.20s`) 0에러 통과.
+  - Playwright 데스크톱(`1280×800`, `ko`) 검증 통과: 신규 6종 `npc_villager_*_8x3.webp` 전수 HTTP 200 로드, 콘솔/페이지 에러 0건, 비무장 마을 주민 및 도로 우회 이동 스크린샷 육안 확인.
+  - 변경·생성 10개 파일 커밋 후 사용자 `/git-push` 요청에 따라 `git push origin main` 완료.
+
 ## [2026-12-15 20:21 KST] [엘윈 기지마을 주민 독립 생활 AI 고도화 — 건물 출입·실내 체류·자유 경로 산책·2인 대면 대화]
 - **작업 내용 (`src/quest/engine.ts`)**:
   - 기존 고정 사각형 순찰 루프를 전면 교체해, 실제 3구역 엘윈 기지마을 건물 문(`hubFacilities`)과 광장·우물·산책로 POI 기반의 6상태 독립 생활 상태 머신(`walking`, `idle_look`, `entering_house`, `inside_house`, `exiting_house`, `chatting_pair`)을 구현.
