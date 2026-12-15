@@ -6741,3 +6741,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 23: Records of the Sea Cavern (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf15.png` 기반 `thumb_ep23_kids.jpg`, `328,345 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep23_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-15 20:36 (KST) — 『SNSHero』 24화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_24.md` (카단의 여정 24화 *봉인된 석실* → 만 12세 YouTube Kids 안전 각색 *Episode 24: The Sealed Vault*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep24_en/` (기존 1~23화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep24_3d_en.md`, `project.json`)**:
+     - 원작의 피·유혈·신체 훼손 묘사를 배제하고, 사파이어 눈의 드래곤 석상 두 마리가 호위하는 삼위일체 아다만티움 문을 카단(별빛)·실리아(바람)·이그니스(순백 화염)가 합동 마나로 열어 열두 성기사 황금 부조가 새겨진 영원의 신전에 진입하고, 제단 위 전설의 방패 보강판 '드래곤 브레이커(Dragon Breaker)'를 융합해 각성한 뒤, 난입한 감찰대장 바르토와 철견대(Iron Hounds)의 강철 둔기를 별빛 충격파로 무출혈·상징적 광휘 소멸로 산산조각 내어 물리치고 제단 뒤 비밀 지하 수로를 통해 황궁 대성당 '거짓된 혼례식' 저지를 향해 전진하는 20컷 구성(전 발화 11~13단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 12종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 7종(`char_kadan_youth`, `char_ignis`, `char_silia`, `loc_dragon_cavern_sanctum`, `prop_ep06_relics`, `prop_ep19_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 5종(`char_barto_iron_hounds`, `loc_trinity_adamantium_gate`, `loc_sealed_paladin_vault`, `loc_cathedral_aqueduct_tunnel`, `prop_ep24_dragon_breaker`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2720×1530`, MD5 20/20 고유; `keyframes_contact_sheet.jpg` 검수 시 머리색/의상 일관성이 흔들린 `kf09`, `kf14`, `kf15`, `kf17` 4컷을 기준 시트 재첨부로 즉시 재생성하여 20/20 통과).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20/20 고유) 생성·다운로드 완료(서드파티 차단/오류 0건).
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-23.6 dB`~`-17.7 dB`, 19개 발화 컷 Whisper 영어 전사 일치, `word_timestamps` 정밀 확인 기준 최대 `7.28s`(`sync05.mp4`)로 전 컷 `< 7.7s` 완결 및 끝 음절 잘림 0건, `sync_meta.json` 정밀 보정 및 `sync_frames_contact_sheet.jpg` 육안 검수 통과), `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/07_hercul_iron_vanguard.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP24_The_Sealed_Vault_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4446` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 148.200000s`, `221,783,721 bytes`, `bit_rate: 11,972,130`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `decode_error_lines=0`, `volumedetect` (`mean_volume: -18.8 dB`, `max_volume: -0.9 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`Gv1-TkU31m4`)**: `https://www.youtube.com/watch?v=Gv1-TkU31m4`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 24: The Sealed Vault (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf15.png` 기반 `thumb_ep24_kids.jpg`, `336,311 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep24_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
