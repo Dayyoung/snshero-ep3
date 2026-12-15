@@ -6929,3 +6929,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 31: The Wager at Quicksand River (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf14.png` 기반 `thumb_ep31_kids.jpg`, `244,396 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep31_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 07:17 (KST) — 『SNSHero』 32화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_32.md` (카단의 여정 32화 *첫사랑의 메아리* → 만 12세 YouTube Kids 안전 각색 *Episode 32: Echoes of First Love*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep32_en/` (기존 1~31화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep32_3d_en.md`, `project.json`)**:
+     - 원작 63~64장(속삭이는 버드나무 숲 입장·실리아의 부모님 추억·이그니스 유리 불씨 경고 및 가웨인의 환각 안개 주의·에메랄드 궁전 환영 속 실피드 여왕 유혹·카단의 드래곤 브레이커 방패 일격 및 봄날 북방 보리밭 약속 상기·릴리스 정체 폭로·실리아의 갈대 피리 '정화의 메아리'로 환각 결계 파훼·은빛 버드나무 잎 회오리 정화·여섯 스승과의 재회·은하수 아래 검은 성채 조망)의 줄거리·감정선을 유지하되 피 묻은 가시덤불·사령 해골·살상 묘사를 전면 배제(자수정 환각 단검·보랏빛 크리스탈 가시·안개 소멸 등 PG 판타지 연출로 순화)하고 20컷 가족 서사로 각색(19개 발화 컷 10~11단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 17종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 12종(`char_kadan_youth`, `char_silia`, `char_grimli`, `char_rondol`, `char_gawain`, `char_ayla`, `char_eliana`, `char_kaze`, `char_queen_sylphid`, `prop_ep24_dragon_breaker`, `prop_ep27_promise_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`1K` 생성 후 `2K` 업스케일 `2688×1512`, `16:9`) 신규 5종(`char_lilith`, `loc_whispering_willow_grove`, `loc_emerald_mirage_palace`, `loc_black_citadel_horizon`, `prop_ep32_willow_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `Nano Banana 3` + `2K` 업스케일 `2688×1512`, MD5 20/20 고유) 생성 완료(`keyframes_contact_sheet.jpg` 검수 시 왼쪽 인물 중복이 확인된 `kf08`을 `char_silia` 레퍼런스 추가한 `KF08_V2`로 즉시 재생성·교체 후 20컷 전수 육안 검수 통과).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료(`sync11` 1·2차 안전/서드파티 필터 감지 시 3단계 재시도 규칙 2단계 동화풍 묘사 단순화 적용으로 `SYNC11_R2` 정상 생성, 전 20컷 첫 프레임 MSE `26.43`~`48.50` 1:1 매칭 완료).
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`dur=8.00s`, `mean_db` `-24.0 dB`~`-17.8 dB`, 19개 발화 컷 영어 전사 100% 일치, 전 컷 마지막 단어 종료 `5.00s`~`7.32s`로 `< 7.7s`·끝 음절 잘림 0건 확인, `sync_meta.json` `speech_end` 정밀 반영 및 `cut11` SRT 대사 동기화), `sync_frames_contact_sheet.jpg` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/04_silia_gale.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP32_Echoes_of_First_Love_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4301` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 143.366667s`, `210,913,784 bytes`, `bit_rate: 11,769,195`) + `.srt` (`19` 큐, 종료 `140.39s`) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -0.9 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`N7T20G3xiTg`)**: `https://www.youtube.com/watch?v=N7T20G3xiTg`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 32: Echoes of First Love (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf13.png` 기반 `thumb_ep32_kids.jpg`, `350,698 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep32_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
