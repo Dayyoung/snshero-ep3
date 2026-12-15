@@ -6531,3 +6531,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 15: Night of Vipers and the Lion (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `thumb_ep15_kids.jpg`, `283,861 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep15_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-15 09:50 (KST) — 『SNSHero』 16화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_16.md` (카단의 여정 16화 *폐허 앞의 형제* → 만 12세 YouTube Kids 안전 각색 *Episode 16: Brothers at the Pier*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep16_en/` (기존 1~15화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep16_3d_en.md`, `project.json`)**:
+     - 원작의 살상·독화살·방화 등 자극적 요소를 배제하고, 상현달과 은하수가 비치는 안개 호수 부두에서 황실 은장 검을 호수에 내려놓는 이그니스, 발리안 숙부의 마지막 편지를 건네는 카단과 눈물의 화해, 알렉산다르 스승의 '지붕' 가르침과 형제의 맹세, 따뜻한 찻잔을 건네는 실리아, 홍련의 이빨 척후대 습격을 방패로 막는 카단과 쇠파이프 순백 화염 일격으로 정찰병들을 호수로 시원하게 쫓아내는 이그니스(무출혈 가족 액션), 여명 속에 론돌·실리아와 함께 미풍의날개호를 타고 바람 속삭임 섬을 향해 출항하는 형제를 가족 친화적으로 각색(20컷, 모든 발화 컷 11~14단어 이내, `speech_speed: 1.0`, `147.96s` 타임라인 / 최종 출력 `148.40s`).
+  2. **3D CGI 에셋(`refs/` 14종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 10종(`char_kadan_youth`, `char_ignis`, `char_silia`, `char_rondol`, `loc_cloudreturn_manor`, `loc_mist_lake_dawn`, `loc_mist_lake_pier`, `prop_ep06_relics`, `prop_ep07_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana Pro`(`1376×768`, `16:9` — `Nano Banana 3` 계정 사용량 한도 도달 대체) 신규 4종(`char_crimson_scouts`, `loc_moonlit_lake_pier`, `loc_breezewing_galleon`, `prop_ep16_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, MD5 20/20 고유) 생성 후 `keyframes_contact_sheet.jpg` 육안 검수에서 연속성·구도·오탐 보완(`kf02`, `kf04`, `kf06`, `kf09`, `kf13`)을 정밀 재생성·교체해 20/20 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20/20 고유) 생성·다운로드 완료(하단 자막 오생성이 감지된 `sync08.mp4` 무자막 재생성 교체 포함).
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-18.4 dB`~`-25.2 dB`, 19개 발화 컷 Whisper 영어 전사 일치, word timestamps 기준 전 컷 7.24s 이하 완결로 `speech_end < 7.7s` 충족, `sync_meta.json`), `sync_frames_contact_sheet.jpg` 육안 검수 통과, `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP16_Brothers_at_the_Pier_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4452` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 148.400000s`, `166,069,440 bytes`, `bit_rate: 8,952,530`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`).
+     - **4대 QA**: `decode_errors_lines=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`qxjL1A2fSNs`)**: `https://www.youtube.com/watch?v=qxjL1A2fSNs`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 16: Brothers at the Pier (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf14.png` 기반 `thumb_ep16_kids.jpg`, `281,948 bytes`) · 영어 자막(`en`, `English`, `serving`) · 영수증 `output/movie_3d/ep16_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
