@@ -6863,3 +6863,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 28: Rebellion of the Jade Council (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf03.png` 기반 `thumb_ep28_kids.jpg`, `385,218 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep28_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 03:33 (KST) — 『SNSHero』 29화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_29.md` (카단의 여정 29화 *바람의 여왕* → 만 12세 YouTube Kids 안전 각색 *Episode 29: The Wind Queen*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep29_en/` (기존 1~28화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep29_3d_en.md`, `project.json`)**:
+     - 원작의 전후 참상·살상·유혈 묘사를 배제하고, 빛의 안식처 성당 분수 광장에서 백합꽃 추모와 이그니스의 유리 불씨로 친구를 기린 카단·실리아가 원로원의 '바람의 여왕' 즉위 칙령을 겸손히 사양하고 모두의 친구로 남겠다고 선포한 뒤, 론돌·그림리·가웨인과 작전 회의실에서 불씨 나침반으로 약점 룬을 찾아 북부 운하 4수문 요새의 아라크네 마법 결계·보랏빛 안개를 정화하고 맑은 강물과 희망의 내일을 여는 20컷 가족 서사로 각색(19개 발화 컷 10~11단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 18종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 13종 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 5종(`char_arachne`, `loc_lighthaven_fountain_plaza`, `loc_war_council_room`, `loc_north_sluice_fortress`, `prop_ep29_sluice_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2720×1530`, MD5 20/20 고유) 생성 및 오프모델 6컷(`KF03`, `KF08`, `KF11`, `KF15`, `KF17`, `KF18`) 재생성 후 `keyframes_contact_sheet.jpg` 육안 검수 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료(`sync04~06` 순서 회전 정규화로 전 20컷 첫 프레임-키프레임 MSE `5.5`~`11.2` 1:1 일치 확인).
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`mean_db`: `-24.6 dB`~`-17.9 dB`, 19개 발화 컷 영어 전사 100% 일치, 전 컷 마지막 단어 종료 `3.72s`~`7.40s`로 `< 7.7s`·끝 음절 잘림 0건 확인, `sync_meta.json` `speech_end` 정밀 반영, `sync_frames_contact_sheet.jpg` 육안 검수 통과), `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/04_silia_gale.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP29_The_Wind_Queen_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4159` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 138.633333s`, `218,434,987 bytes`, `bit_rate: 12,605,048`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.4 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`AN5MPzXT640`)**: `https://www.youtube.com/watch?v=AN5MPzXT640`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 29: The Wind Queen (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf16.png` 기반 `thumb_ep29_kids.jpg`, `346,927 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep29_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
