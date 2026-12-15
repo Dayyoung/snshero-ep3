@@ -6708,3 +6708,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 22: Catapult of Seagull Rock Island (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf08.png` 기반 `thumb_ep22_kids.jpg`, `339,214 bytes`) · 영문 `.srt` 19큐 게시 완료 · 영수증 `output/movie_3d/ep22_en/youtube_kids_upload.json` (참고: YouTube Data API v3 일일 `quotaExceeded`로 `thumbnails.set`·`captions.insert` API 403 발생 → YouTube Studio 웹에서 `thumb_ep22_kids.jpg`와 19큐 영문 `.srt`를 직접 업로드·저장·게시 완료; 동시 실행 잔여 중복 업로드 `9Oujhr6EyWw`는 `일부 공개`로 전환 완료).
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-15 19:01 (KST) — 『SNSHero』 23화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_23.md` (카단의 여정 23화 *석굴의 기록* → 만 12세 YouTube Kids 안전 각색 *Episode 23: Records of the Sea Cavern*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep23_en/` (기존 1~22화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep23_3d_en.md`, `project.json`)**:
+     - 원작의 피·유혈·수용소 고문·살상 묘사를 배제하고, 썰물 때 용의 뿔 산맥 해식 동굴 '용의 석굴' 입구에 도달해 론돌·카단·실리아·이그니스가 20년 전 발리안·알렉산다르의 성기사단 결계와 백색 화염 문장을 확인하고, 열두 돌의자와 원형 석탁의 철제 보관함에서 스승 알렉산다르의 원정 일지·어머니 이셀라의 북방 에델바이스 꽃잎·발리안의 황궁 지하 수로 비밀 약도를 발견해 결의를 다진 뒤, 메두사 고르고의 보랏빛 사령 망령들을 카단의 별빛 방패(Starlight Shield)·이그니스의 순백 성화·실리아의 에메랄드 바람 빛 정화(무출혈·상징적 광휘 소멸)로 정화하고 비취 열쇠를 찾아 깊은 아다만티움 무기고 문 앞으로 나아가는 20컷 구성(전 발화 11~12단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 11종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 8종(`char_kadan_youth`, `char_ignis`, `char_silia`, `char_rondol`, `char_spectral_vipers`, `prop_ep06_relics`, `prop_ep19_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 3종(`loc_dragonhorn_sea_cliff`, `loc_dragon_cavern_sanctum`, `prop_ep23_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2720×1530`, MD5 20/20 고유; `kf03` 서드파티 오탐 발생으로 3단계 재시도 규칙에 따라 오탐 유발 소품 레퍼런스 제외 및 동화풍 시각 묘사로 재생성 통과) 생성 후 `keyframes_contact_sheet.jpg` 육안 검수 20/20 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20/20 고유) 생성·다운로드 완료(오류 0건).
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-24.7 dB`~`-18.0 dB`, 19개 발화 컷 Whisper 영어 전사 일치, `word_timestamps` 정밀 확인 기준 최대 `7.28s`(`sync16.mp4`)로 전 컷 `< 7.7s` 완결 및 끝 음절 잘림 0건, `sync_meta.json` 정밀 보정 및 `sync_frames_contact_sheet.jpg` 육안 검수 통과), `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP23_Records_of_the_Sea_Cavern_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4326` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 144.200000s`, `209,992,496 bytes`, `bit_rate: 11,650,069`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `decode_error_lines=0`, `volumedetect` (`mean_volume: -18.5 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`7J1euhigke8`)**: `https://www.youtube.com/watch?v=7J1euhigke8`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 23: Records of the Sea Cavern (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf15.png` 기반 `thumb_ep23_kids.jpg`, `328,345 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep23_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
