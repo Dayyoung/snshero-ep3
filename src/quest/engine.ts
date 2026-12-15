@@ -520,14 +520,23 @@ export class BrowserQuestEngine {
     def: ElwinRoamingNpcDef;
     x: number;
     y: number;
-    waypoints: Array<{ x: number; y: number }>;
-    wpIdx: number;
-    waitUntil: number;
+    path: Array<{ x: number; y: number }>;
+    state: 'walking' | 'idle_look' | 'entering_house' | 'inside_house' | 'exiting_house' | 'chatting_pair';
+    stateStartedAt: number;
+    stateUntil: number;
+    targetPoi: { kind: 'door' | 'spot'; x: number; y: number; labelKo?: string; labelEn?: string } | null;
+    homeDoor: { x: number; y: number; labelKo: string; labelEn: string } | null;
+    personalSpeed: number;
+    alpha: number;
     orientation: 'left' | 'right';
     animState: 'idle' | 'move';
     chatText: string | null;
     chatUntil: number;
+    pendingReplyText: string | null;
+    pendingReplyAt: number;
     nextChatAt: number;
+    nextLookAt: number;
+    pairCooldownUntil: number;
     lineIdx: number;
   }> = [];
 
@@ -4045,7 +4054,10 @@ export class BrowserQuestEngine {
     // 1b-4. Field 3-Zone Base Village roaming villager click -> friendly chat bubble!
     if (this.fieldVillageRoamers.length > 0) {
       const clickedVillager = this.fieldVillageRoamers.find(
-        (r) => manhattan(worldX, worldY, Math.round(r.x / TILE_SIZE), Math.round(r.y / TILE_SIZE)) <= 1,
+        (r) =>
+          r.state !== 'inside_house' &&
+          r.alpha > 0.3 &&
+          manhattan(worldX, worldY, Math.round(r.x / TILE_SIZE), Math.round(r.y / TILE_SIZE)) <= 1,
       );
       if (clickedVillager) {
         const lines = this.lang === 'ko' ? clickedVillager.def.linesKo : clickedVillager.def.linesEn;
@@ -4053,8 +4065,13 @@ export class BrowserQuestEngine {
         clickedVillager.lineIdx += 1;
         clickedVillager.chatText = line;
         clickedVillager.chatUntil = now + 4800;
-        clickedVillager.nextChatAt = now + 9000;
-        clickedVillager.waitUntil = Math.max(clickedVillager.waitUntil, now + 2600);
+        clickedVillager.nextChatAt = now + 9500;
+        if (clickedVillager.state === 'walking') {
+          clickedVillager.state = 'idle_look';
+          clickedVillager.stateStartedAt = now;
+          clickedVillager.stateUntil = now + 2800;
+          clickedVillager.path = [];
+        }
         clickedVillager.animState = 'idle';
         const nm = this.lang === 'ko' ? clickedVillager.def.nameKo : clickedVillager.def.nameEn;
         this.showToast(`${nm}: "${line}"`, 3200);
@@ -8335,74 +8352,310 @@ export class BrowserQuestEngine {
     return this.whimsyPortalImg;
   }
 
+  private getBaseVillagePois(): Array<{ kind: 'door' | 'spot'; x: number; y: number; labelKo: string; labelEn: string }> {
+    const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
+    const pois: Array<{ kind: 'door' | 'spot'; x: number; y: number; labelKo: string; labelEn: string }> = [];
+    for (const fac of this.assets.world.hubFacilities || []) {
+      const pt = this.findNearestWalkableTile(fac.doorX, fac.doorY);
+      pois.push({
+        kind: 'door',
+        x: pt.x,
+        y: pt.y,
+        labelKo: fac.labelKo || '건물',
+        labelEn: fac.labelEn || 'Building',
+      });
+    }
+    const spotOffsets: Array<[number, number, string, string]> = [
+      [-10, -3, '서쪽 산책로', 'West Lane'],
+      [-5, 2, '중앙 광장', 'Central Plaza'],
+      [3, 1, '분수 광장', 'Plaza'],
+      [11, -2, '동쪽 길목', 'East Road'],
+      [8, 6, '남쪽 장터', 'South Market'],
+      [-8, 6, '우물가', 'Village Well'],
+      [0, -6, '북쪽 테라스', 'North Terrace'],
+      [14, 4, '마을 외곽', 'Town Edge'],
+    ];
+    for (const [dx, dy, labelKo, labelEn] of spotOffsets) {
+      const pt = this.findNearestWalkableTile(hub.x + dx, hub.y + dy);
+      pois.push({ kind: 'spot', x: pt.x, y: pt.y, labelKo, labelEn });
+    }
+    return pois;
+  }
+
+  private pickNextVillagerDestination(
+    r: (typeof this.fieldVillageRoamers)[number],
+    pois: Array<{ kind: 'door' | 'spot'; x: number; y: number; labelKo: string; labelEn: string }>,
+    now: number,
+  ): void {
+    if (pois.length === 0) return;
+    const gx = Math.round(r.x / TILE_SIZE);
+    const gy = Math.round(r.y / TILE_SIZE);
+    // Prefer a point at least 4 tiles away so villagers travel meaningfully across town
+    const candidates = pois.filter((p) => Math.hypot(p.x - gx, p.y - gy) >= 4);
+    const pool = candidates.length > 0 ? candidates : pois;
+    // 55% chance to visit a house/building door, 45% chance to stroll to an open spot
+    const wantDoor = Math.random() < 0.55;
+    const filtered = pool.filter((p) => (wantDoor ? p.kind === 'door' : p.kind === 'spot'));
+    const pickPool = filtered.length > 0 ? filtered : pool;
+    const dest = pickPool[Math.floor(Math.random() * pickPool.length)];
+    const rawPath = this.findLongPathFrom(gx, gy, dest.x, dest.y);
+    r.targetPoi = dest;
+    r.path = rawPath.length > 0 ? rawPath : [{ x: dest.x, y: dest.y }];
+    r.state = 'walking';
+    r.stateStartedAt = now;
+    r.stateUntil = now + 18000;
+    r.animState = 'move';
+  }
+
+  private findLongPathFrom(startX: number, startY: number, goalX: number, goalY: number): Array<{ x: number; y: number }> {
+    // Lightweight greedy + corner-aware path builder for ambient villagers (zero heavy A* spikes)
+    const path: Array<{ x: number; y: number }> = [];
+    let cx = startX;
+    let cy = startY;
+    const visited = new Set<string>([`${cx},${cy}`]);
+    for (let step = 0; step < 48; step++) {
+      if (cx === goalX && cy === goalY) break;
+      const dirs: Array<[number, number]> = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+      let best: { x: number; y: number; d: number } | null = null;
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        const k = `${nx},${ny}`;
+        if (visited.has(k) || !this.isWalkable(nx, ny)) continue;
+        const d = Math.hypot(goalX - nx, goalY - ny) + Math.random() * 0.35;
+        if (!best || d < best.d) best = { x: nx, y: ny, d };
+      }
+      if (!best) break;
+      cx = best.x;
+      cy = best.y;
+      visited.add(`${cx},${cy}`);
+      path.push({ x: cx, y: cy });
+    }
+    return path;
+  }
+
   private ensureFieldBaseVillageRoamers(now: number): void {
     if (this.fieldVillageRoamersReady) return;
     this.fieldVillageRoamersReady = true;
-    const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
-    const offsets: Array<Array<[number, number]>> = [
-      [[-4, 1], [4, 1], [4, 5], [-4, 5]],
-      [[-7, 2], [-2, 2], [-2, 6], [-7, 6]],
-      [[3, 1], [9, 1], [9, 5], [3, 5]],
-      [[-5, -2], [3, -2], [3, 2], [-5, 2]],
-      [[-2, 4], [5, 4], [5, 8], [-2, 8]],
-      [[-8, 0], [-3, 0], [-3, 4], [-8, 4]],
-    ];
+    const pois = this.getBaseVillagePois();
+    const doors = pois.filter((p) => p.kind === 'door');
+    const spots = pois.filter((p) => p.kind === 'spot');
+
     this.fieldVillageRoamers = ELWIN_ROAMING_NPCS.map((def, idx) => {
-      const pts = offsets[idx % offsets.length].map(([dx, dy]) =>
-        this.findNearestWalkableTile(hub.x + dx, hub.y + dy),
-      );
-      const firstLines = this.lang === 'ko' ? def.linesKo : def.linesEn;
-      return {
+      const homeDoor = doors.length > 0 ? doors[idx % doors.length] : null;
+      const startSpot = spots.length > 0 ? spots[(idx * 2) % spots.length] : pois[0];
+      const personalSpeed = Number((def.speed * (0.78 + (idx % 4) * 0.14)).toFixed(2));
+      // Staggered organic initial states: some inside houses coming out soon, some strolling, some browsing!
+      const startInside = homeDoor && (idx === 1 || idx === 4);
+      const startPos = startInside && homeDoor ? homeDoor : startSpot || { x: 140, y: 176 };
+      const r: (typeof this.fieldVillageRoamers)[number] = {
         def,
-        x: pts[0].x * TILE_SIZE,
-        y: pts[0].y * TILE_SIZE,
-        waypoints: pts,
-        wpIdx: 1 % pts.length,
-        waitUntil: 0,
+        x: startPos.x * TILE_SIZE,
+        y: startPos.y * TILE_SIZE,
+        path: [],
+        state: startInside ? 'inside_house' : idx % 2 === 0 ? 'walking' : 'idle_look',
+        stateStartedAt: now,
+        stateUntil: startInside ? now + 2600 + idx * 1400 : now + 1800 + idx * 1100,
+        targetPoi: null,
+        homeDoor: homeDoor ? { x: homeDoor.x, y: homeDoor.y, labelKo: homeDoor.labelKo, labelEn: homeDoor.labelEn } : null,
+        personalSpeed,
+        alpha: startInside ? 0 : 1,
         orientation: idx % 2 === 0 ? 'right' : 'left',
-        animState: 'move',
-        chatText: idx < 3 ? firstLines[0] : null,
-        chatUntil: idx < 3 ? now + 6000 : 0,
-        nextChatAt: now + 3500 + idx * 1400,
-        lineIdx: idx < 3 ? 1 : 0,
+        animState: 'idle',
+        chatText: null,
+        chatUntil: 0,
+        pendingReplyText: null,
+        pendingReplyAt: 0,
+        nextChatAt: now + 2800 + idx * 2300 + Math.floor(Math.random() * 2500),
+        nextLookAt: now + 1400 + idx * 900,
+        pairCooldownUntil: now + 4000 + idx * 1500,
+        lineIdx: idx % Math.max(1, def.linesKo.length),
       };
+      if (r.state === 'walking') {
+        this.pickNextVillagerDestination(r, pois, now);
+      }
+      return r;
     });
     void ensureQuestSpriteSheets(this.assets, ['guard', 'villager', 'villagegirl', 'grimli', 'npc_balian', 'npc_sylphid']);
   }
 
   private updateFieldBaseVillageRoamers(dt: number, now: number): void {
     const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
-    if (Math.hypot(this.player.gridX - hub.x, this.player.gridY - hub.y) > 28) return;
+    if (Math.hypot(this.player.gridX - hub.x, this.player.gridY - hub.y) > 36) return;
     this.ensureFieldBaseVillageRoamers(now);
+    const pois = this.getBaseVillagePois();
+
     for (let i = 0; i < this.fieldVillageRoamers.length; i++) {
       const r = this.fieldVillageRoamers[i];
       if (r.chatText && now > r.chatUntil) r.chatText = null;
+      if (r.pendingReplyText && now >= r.pendingReplyAt) {
+        r.chatText = r.pendingReplyText;
+        r.chatUntil = now + 3200;
+        r.pendingReplyText = null;
+      }
+
+      // 1. Inside House — hidden indoors until ready to step back outside
+      if (r.state === 'inside_house') {
+        r.alpha = 0;
+        r.animState = 'idle';
+        if (now >= r.stateUntil) {
+          r.state = 'exiting_house';
+          r.stateStartedAt = now;
+          r.stateUntil = now + 620;
+          r.animState = 'move';
+          const exitLinesKo = ['후~ 잠깐 쉬었더니 개운하네!', '이제 볼일 보러 나가볼까?', '바깥 공기가 좋구나~'];
+          const exitLinesEn = ['Ah, nice little break indoors!', 'Time to head back out!', 'Fresh Elwin air feels great~'];
+          const arr = this.lang === 'ko' ? exitLinesKo : exitLinesEn;
+          r.chatText = arr[Math.floor(Math.random() * arr.length)];
+          r.chatUntil = now + 3200;
+        }
+        continue;
+      }
+
+      // 2. Exiting House — fade in while stepping out from the doorway
+      if (r.state === 'exiting_house') {
+        const pct = Math.min(1, (now - r.stateStartedAt) / 620);
+        r.alpha = pct;
+        r.animState = 'move';
+        if (pct >= 1) {
+          r.alpha = 1;
+          this.pickNextVillagerDestination(r, pois, now);
+        }
+        continue;
+      }
+
+      // 3. Entering House — fade out into the doorway, then rest indoors for 5–13s
+      if (r.state === 'entering_house') {
+        const pct = Math.min(1, (now - r.stateStartedAt) / 620);
+        r.alpha = Math.max(0, 1 - pct);
+        r.animState = 'move';
+        if (pct >= 1) {
+          r.alpha = 0;
+          r.state = 'inside_house';
+          r.stateStartedAt = now;
+          r.stateUntil = now + 5500 + Math.floor(Math.random() * 8500);
+          r.chatText = null;
+        }
+        continue;
+      }
+
+      // 4. Pair Chatting — facing another villager for natural back-and-forth banter
+      if (r.state === 'chatting_pair') {
+        r.alpha = 1;
+        r.animState = 'idle';
+        if (now >= r.stateUntil) {
+          this.pickNextVillagerDestination(r, pois, now);
+        }
+        continue;
+      }
+
+      // 5. Idle / Looking Around — occasionally turns head & mutters ambient chatter
+      if (r.state === 'idle_look') {
+        r.alpha = 1;
+        r.animState = 'idle';
+        if (now >= r.nextLookAt) {
+          r.orientation = r.orientation === 'left' ? 'right' : 'left';
+          r.nextLookAt = now + 1400 + Math.floor(Math.random() * 2000);
+        }
+        if (now >= r.nextChatAt && !r.chatText) {
+          const lines = this.lang === 'ko' ? r.def.linesKo : r.def.linesEn;
+          r.chatText = lines[r.lineIdx % lines.length];
+          r.lineIdx += 1;
+          r.chatUntil = now + 3800;
+          r.nextChatAt = now + 11000 + Math.floor(Math.random() * 7000);
+        }
+        if (now >= r.stateUntil) {
+          this.pickNextVillagerDestination(r, pois, now);
+        }
+        continue;
+      }
+
+      // 6. Walking — follow organic tile path with unique speed & spontaneous encounters
+      r.alpha = 1;
       if (now >= r.nextChatAt && !r.chatText) {
         const lines = this.lang === 'ko' ? r.def.linesKo : r.def.linesEn;
         r.chatText = lines[r.lineIdx % lines.length];
         r.lineIdx += 1;
-        r.chatUntil = now + 4500;
-        r.nextChatAt = now + 8500 + ((i * 1610) % 4200);
+        r.chatUntil = now + 3600;
+        r.nextChatAt = now + 12000 + Math.floor(Math.random() * 8000);
       }
-      if (now < r.waitUntil) {
-        r.animState = 'idle';
+
+      // Spontaneous 2-villager greeting & reply when crossing paths!
+      if (now >= r.pairCooldownUntil) {
+        for (let j = i + 1; j < this.fieldVillageRoamers.length; j++) {
+          const other = this.fieldVillageRoamers[j];
+          if (other.state !== 'walking' && other.state !== 'idle_look') continue;
+          if (now < other.pairCooldownUntil) continue;
+          const distTiles = Math.hypot(other.x - r.x, other.y - r.y) / TILE_SIZE;
+          if (distTiles <= 2.4 && Math.random() < 0.35) {
+            r.state = 'chatting_pair';
+            other.state = 'chatting_pair';
+            r.stateStartedAt = now;
+            other.stateStartedAt = now;
+            r.stateUntil = now + 3900;
+            other.stateUntil = now + 4100;
+            r.path = [];
+            other.path = [];
+            r.animState = 'idle';
+            other.animState = 'idle';
+            r.orientation = other.x < r.x ? 'left' : 'right';
+            other.orientation = r.x < other.x ? 'left' : 'right';
+            r.pairCooldownUntil = now + 24000;
+            other.pairCooldownUntil = now + 24000;
+            const pairDialogues: Array<[string, string, string, string]> = [
+              ['오늘 장사 잘 돼?', '덕분에 바빠! 이따 봐~', 'How is business today?', 'Busy as ever! See you soon~'],
+              ['무지개 고블린 봤어?', '응! 필드에서 반짝이던데!', 'Spot the Rainbow Goblin?', 'Yeah! Sparkled right in the field!'],
+              ['수확물 좀 들어왔어?', '농부들이 열심히 일하고 있어!', 'Crops coming in well?', 'Our farmers are doing great!'],
+              ['날씨 참 좋지?', '산책하기 딱 좋은 날이야~', 'Lovely weather, huh?', 'Perfect day for a stroll~'],
+            ];
+            const dlg = pairDialogues[Math.floor(Math.random() * pairDialogues.length)];
+            r.chatText = this.lang === 'ko' ? dlg[0] : dlg[2];
+            r.chatUntil = now + 2900;
+            other.pendingReplyText = this.lang === 'ko' ? dlg[1] : dlg[3];
+            other.pendingReplyAt = now + 1450;
+            break;
+          }
+        }
+        if (r.state === 'chatting_pair') continue;
+      }
+
+      if (r.path.length === 0 || now >= r.stateUntil) {
+        // Arrived at destination! If it's a building door, step inside (~70% chance)
+        if (r.targetPoi && r.targetPoi.kind === 'door' && Math.random() < 0.72) {
+          r.state = 'entering_house';
+          r.stateStartedAt = now;
+          r.stateUntil = now + 620;
+          const place = this.lang === 'ko' ? r.targetPoi.labelKo || '집' : r.targetPoi.labelEn || 'house';
+          r.chatText = this.lang === 'ko' ? `${place}에 잠깐 들어갔다 올게!` : `Popping into ${place}!`;
+          r.chatUntil = now + 2400;
+        } else {
+          r.state = 'idle_look';
+          r.stateStartedAt = now;
+          r.stateUntil = now + 2400 + Math.floor(Math.random() * 4400);
+          r.nextLookAt = now + 1100 + Math.floor(Math.random() * 1400);
+          r.animState = 'idle';
+        }
         continue;
       }
-      const target = r.waypoints[r.wpIdx];
-      const tx = target.x * TILE_SIZE;
-      const ty = target.y * TILE_SIZE;
+
+      const nextNode = r.path[0];
+      const tx = nextNode.x * TILE_SIZE;
+      const ty = nextNode.y * TILE_SIZE;
       const dx = tx - r.x;
       const dy = ty - r.y;
       const dist = Math.hypot(dx, dy);
-      if (dist <= 2.0) {
+      if (dist <= 2.2) {
         r.x = tx;
         r.y = ty;
-        r.wpIdx = (r.wpIdx + 1) % r.waypoints.length;
-        r.waitUntil = now + 1800 + ((i * 740) % 2200);
-        r.animState = 'idle';
+        r.path.shift();
         continue;
       }
-      const step = Math.min(dist, r.def.speed * TILE_SIZE * dt);
+      const step = Math.min(dist, r.personalSpeed * TILE_SIZE * dt);
       r.x += (dx / dist) * step;
       r.y += (dy / dist) * step;
       if (Math.abs(dx) > 0.25) {
@@ -8420,16 +8673,30 @@ export class BrowserQuestEngine {
   ): void {
     if (this.fieldVillageRoamers.length === 0) return;
     const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
-    if (Math.hypot(this.player.gridX - hub.x, this.player.gridY - hub.y) > 28) return;
+    if (Math.hypot(this.player.gridX - hub.x, this.player.gridY - hub.y) > 36) return;
 
     const size = tilePx * 2.05;
     const nameFont = Math.max(10, Math.round(4.6 * this.zoom));
     const bubbleFont = Math.max(10, Math.min(13, Math.round(4.5 * this.zoom)));
 
+    // Y-sort villagers for natural depth overlap
+    const visibleRoamers = this.fieldVillageRoamers
+      .filter((r) => r.state !== 'inside_house' && r.alpha > 0.02)
+      .sort((a, b) => a.y - b.y);
+
     ctx.save();
-    for (const r of this.fieldVillageRoamers) {
+    for (const r of visibleRoamers) {
+      const doorLift =
+        r.state === 'entering_house'
+          ? -(1 - r.alpha) * tilePx * 0.65
+          : r.state === 'exiting_house'
+            ? -(1 - r.alpha) * tilePx * 0.65
+            : 0;
       const cx = r.x * this.zoom + tilePx * 0.5;
-      const cy = r.y * this.zoom + tilePx * 0.5;
+      const cy = r.y * this.zoom + tilePx * 0.5 + doorLift;
+
+      ctx.save();
+      ctx.globalAlpha = r.alpha;
       // Soft ground shadow
       ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
       ctx.beginPath();
@@ -8442,7 +8709,7 @@ export class BrowserQuestEngine {
         const row = r.animState === 'move' ? smeta.walkRow : smeta.idleRow;
         const frames = r.animState === 'move' ? smeta.walkFrames : smeta.idleFrames;
         const start = r.animState === 'move' ? 0 : smeta.idleStart;
-        const col = start + (Math.floor(sceneTime / (r.animState === 'move' ? 110 : 210)) % Math.max(1, frames));
+        const col = start + (Math.floor(sceneTime / (r.animState === 'move' ? 115 : 220)) % Math.max(1, frames));
         ctx.save();
         ctx.translate(cx, cy);
         if (r.orientation === 'left') ctx.scale(-1, 1);
@@ -8467,25 +8734,26 @@ export class BrowserQuestEngine {
       ctx.fillStyle = r.def.color;
       ctx.fillText(nm, cx, cy - size * 0.66);
 
-      // Ambient speech bubble
+      // Ambient / Pair-Chat / House-Entry Speech Bubble
       if (r.chatText && now < r.chatUntil) {
-        const alpha = Math.min(1, (r.chatUntil - now) / 500);
+        const bAlpha = Math.min(1, (r.chatUntil - now) / 500) * r.alpha;
         ctx.save();
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = bAlpha;
         ctx.font = `700 ${bubbleFont}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
-        const tw = Math.min(210, ctx.measureText(r.chatText).width);
+        const tw = Math.min(220, ctx.measureText(r.chatText).width);
         const boxW = tw + 14;
         const boxH = bubbleFont + 10;
         const by = cy - size * 0.82;
         ctx.fillStyle = 'rgba(253, 250, 240, 0.96)';
         ctx.fillRect(cx - boxW * 0.5, by - boxH, boxW, boxH);
-        ctx.strokeStyle = '#5c4b37';
+        ctx.strokeStyle = r.state === 'chatting_pair' ? '#10b981' : '#5c4b37';
         ctx.lineWidth = 1.4;
         ctx.strokeRect(cx - boxW * 0.5, by - boxH, boxW, boxH);
         ctx.fillStyle = '#231f1a';
         ctx.fillText(r.chatText, cx, by - boxH * 0.5 + 0.5, tw);
         ctx.restore();
       }
+      ctx.restore();
     }
     ctx.restore();
   }
