@@ -6907,3 +6907,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 30: Purifying the Four Sluices (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf07.png` 기반 `thumb_ep30_kids.jpg`, `367,075 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep30_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 06:21 (KST) — 『SNSHero』 31화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_31.md` (카단의 여정 31화 *내기에 건 손* → 만 12세 YouTube Kids 안전 각색 *Episode 31: The Wager at Quicksand River*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep31_en/` (기존 1~30화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep31_3d_en.md`, `project.json`)**:
+     - 원작 61~62장(흐르는 모래강·론돌의 갈대나룻배 안내·고블린 왕 보가트의 지하 도박장·황금 주사위 내기·이그니스의 유리 불씨로 자석 트릭 간파 및 주사위 양분 `6+6+1=13` 승리·그림리/가웨인의 사기 자석 폭로 및 무장 해제·갈대나룻배 200척 도하)의 줄거리·감정선을 유지하되 왼팔 절단/참수 위협·배뇨 묘사 등 부적절 요소를 전면 배제(황금 드래곤 브레이커 방패를 내기에 걸고 비폭력 무장 해제 및 코믹 항복으로 순화)하고 20컷 가족 서사로 각색(19개 발화 컷 9~11단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 13종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 9종(`char_kadan_youth`, `char_silia`, `char_grimli`, `char_rondol`, `char_gawain`, `char_ep08_townsfolk`, `prop_ep24_dragon_breaker`, `prop_ep27_promise_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`1K` 생성 후 `2K 업스케일` `2688×1512`, `16:9`) 신규 4종(`char_goblin_king_boggart`, `loc_quicksand_river_marsh`, `loc_goblin_underground_den`, `prop_ep31_wager_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `Nano Banana 3` + `2K` 업스케일 `2688×1512`, MD5 20/20 고유) 생성 완료(`keyframes_contact_sheet.jpg` 1차 검수 시 의상·외형 드리프트가 확인된 6컷 `kf03`, `kf08`, `kf10`, `kf11`, `kf17`, `kf19` 즉시 V2 재생성·교체 후 20컷 전수 육안 검수 통과).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료.
+     - `verify_sync_clips.py --language en` 1차 검수에서 `speech_end >= 7.7s`로 잡힌 `sync05`(`8.00s`), `sync11`(`7.80s`) 및 고유명사 발음 보완 대상 `sync17`을 9~10단어로 단축 재생성·교체 후 재검수 완료(전 19개 발화 컷 `dur=8.00s`, `speech_end` `5.00s`~`7.00s`, `mean_db` `-27.2 dB`~`-18.3 dB`, 끝 음절 잘림 0건 확인), `sync_frames_contact_sheet.jpg` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP31_The_Wager_at_Quicksand_River_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4316` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 143.866667s`, `179,599,542 bytes`, `bit_rate: 9,986,999`) + `.srt` (`19` 큐, 종료 `140.81s`) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.7 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`ypihy8fuLqY`)**: `https://www.youtube.com/watch?v=ypihy8fuLqY`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 31: The Wager at Quicksand River (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf14.png` 기반 `thumb_ep31_kids.jpg`, `244,396 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep31_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
