@@ -706,9 +706,50 @@ export const MYTHIC_EFFECT_DEFS: Record<MythicEffectId, MythicEffectDef> = {
     descEn: 'Triggers 5s Stealth on hit: untargetable +35% Move Speed & +50% ambush damage (20s CD)',
     accent: 'text-violet-200',
   },
+  enigma_dash_1s: {
+    id: 'enigma_dash_1s',
+    badgeKo: '초전설 · 수수께끼',
+    badgeEn: 'MYTHIC · ENIGMA',
+    titleKo: '수수께끼의 순간이동 (대시 쿨 1초)',
+    titleEn: 'Enigma Blink (1s Dash Cooldown)',
+    descKo: '디아2 수수께끼 오마주! 모든 필드·타워 대시(Space/Shift) 쿨다운을 1.0초로 단축합니다.',
+    descEn: 'Enigma Homage! Reduces Dash (Space/Shift) cooldown to 1.0s in Field & Tower combat.',
+    accent: 'text-amber-200',
+  },
 };
 
-export const MYTHIC_EFFECT_LIST: MythicEffectId[] = ['death_prevent', 'evasion_50', 'stealth_5s'];
+export const MYTHIC_EFFECT_LIST: MythicEffectId[] = ['death_prevent', 'evasion_50', 'stealth_5s', 'enigma_dash_1s'];
+
+export function createEnigmaMythicArmor(level: number): QuestEquipItem {
+  const lv = Math.max(1, Math.min(99, Math.round(level)));
+  const armorTpl = EQUIP_BASE_TEMPLATES.find((t) => t.slot === 'armor') || EQUIP_BASE_TEMPLATES[0];
+  return {
+    uid: `enigma_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+    baseId: armorTpl.baseId,
+    slot: 'armor',
+    rarity: 'mythic',
+    level: lv,
+    enhanceLevel: 0,
+    nameKo: '수수께끼의 성진 갑옷',
+    nameEn: 'Enigma of Starlight',
+    iconUrl: armorTpl.iconUrl,
+    baseStat: {
+      stat: 'armor',
+      value: Math.round((armorTpl.baseVal + lv * armorTpl.perLevel) * 2.4),
+      isPercent: false,
+    },
+    affixes: [
+      { stat: 'moveSpeed', value: 25, isPercent: true },
+      { stat: 'cooldownReduction', value: 18, isPercent: true },
+      { stat: 'magicFind', value: 45, isPercent: true },
+      { stat: 'maxHp', value: Math.round(90 + lv * 18), isPercent: false },
+    ],
+    sockets: 3,
+    socketedRunes: [],
+    sellValue: Math.round(650 + lv * 45),
+    mythicEffect: 'enigma_dash_1s',
+  };
+}
 
 export function getEquippedMythicEffects(save: Pick<QuestSaveData, 'equipped'> | null | undefined): Set<MythicEffectId> {
   const effects = new Set<MythicEffectId>();
@@ -1813,7 +1854,7 @@ export function getArenaThemeForEpisode(episode: number, fallbackZone?: string):
 }
 
 export interface ArenaBattleConfig {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale';
   episode: number;
   towerFloor: number;
   mobId?: string;
@@ -2014,6 +2055,49 @@ export function getSiegeArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBa
       accent: '#f59e0b',
     },
     mobPool: ['crimsonraider', 'palaceguard', 'managolem', 'mistassassin', 'wizard', 'spectre', 'deathknight'],
+  };
+}
+
+export function getWhimsydaleArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBattleConfig {
+  const safeLv = Math.max(1, Math.floor(playerLevel || 1));
+  const reinc = Math.max(0, Math.floor(reincarnation || 0));
+  const refEp = Math.max(2, Math.min(40, safeLv + 1));
+  const base = getArenaConfigForEpisode(refEp, reinc);
+  return {
+    ...base,
+    mode: 'whimsydale',
+    episode: refEp,
+    towerFloor: 0,
+    titleKo: '🌈 비밀의 무지개 동산 (Whimsydale)',
+    titleEn: '🌈 Secret Whimsydale',
+    durationSec: 26,
+    mobHpBase: Math.round(Math.max(55, base.mobHpBase * 1.15)),
+    mobDmgBase: Math.round(Math.max(10, base.mobDmgBase * 0.95)),
+    mobSpeedBase: Math.min(188, 128 + safeLv * 1.4),
+    spawnIntervalSec: 0.24,
+    bossNameKo: '무지개 군주 알리콘 킹',
+    bossNameEn: 'Rainbow King Alicorn',
+    bossTitleKo: '🌈 무지개 동산 수호 군주',
+    bossTitleEn: '🌈 Sovereign of Whimsydale',
+    bossQuoteKo: '히히힝~! 반짝이는 보물과 무지개 축복을 감당할 수 있겠느냐!',
+    bossQuoteEn: 'Neigh~! Can you handle the dazzling rainbow loot of Whimsydale?!',
+    bossDefeatQuoteKo: '찬란한 무지개 보물이 쏟아진다! 축복이 함께하길!',
+    bossDefeatQuoteEn: 'A shower of rainbow treasures erupts! May fortune shine on you!',
+    bossCutoutUrl: '/quest-assets/arena/whimsy_portal.webp',
+    bossSpriteId: 'whimsy_boss_king',
+    bossHp: Math.round(Math.max(1800, base.bossHp * 2.2)),
+    bossDmg: Math.round(Math.max(22, base.bossDmg * 1.1)),
+    dropLevel: Math.max(3, safeLv + 4 + reinc * 30),
+    goldMult: 3.8 + reinc * 1.8,
+    theme: {
+      ...base.theme,
+      floorTextureKey: 'arena-floor-whimsydale',
+      floorBg: '#9be29b',
+      tileLine: 'rgba(255, 255, 255, 0.14)',
+      border: 'rgba(244, 114, 182, 0.78)',
+      accent: '#ec4899',
+    },
+    mobPool: ['whimsy_unicorn', 'whimsy_teddy'],
   };
 }
 

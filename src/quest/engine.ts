@@ -26,6 +26,8 @@ import {
   ELWIN_HUB_FLOWERS,
   ELWIN_HUB_SIZE,
   ELWIN_HUB_STORY_NPC,
+  ELWIN_ROAMING_NPCS,
+  type ElwinRoamingNpcDef,
   TAVERN_INTERIOR_SIZE,
   TAVERN_NPCS,
   type TavernNpcDef,
@@ -82,6 +84,7 @@ import {
   QUEST_PASSIVE_SKILLS,
   bulkDismantleEquipment,
   computeHeroTotalStats,
+  createEnigmaMythicArmor,
   getEquippedMythicEffects,
   getQuestHeroDef,
   getQuestXpToNextLevel,
@@ -485,6 +488,75 @@ export class BrowserQuestEngine {
   private lastWeatherShiftAt = Date.now();
   private lastLightningFlashAt = 0;
   private fieldEncounterCooldownUntil = 0;
+
+  // Field Rainbow Treasure Goblin & Secret Whimsydale Portal
+  private rainbowGoblin: {
+    x: number;
+    y: number;
+    gridX: number;
+    gridY: number;
+    hp: number;
+    maxHp: number;
+    orientation: 'left' | 'right';
+    fleeUntil: number;
+    hitFlashUntil: number;
+    chatText: string | null;
+    chatUntil: number;
+    dirX: number;
+    dirY: number;
+    nextDirAt: number;
+  } | null = null;
+  private rainbowGoblinRespawnAt = 0;
+  private whimsyPortal: {
+    x: number;
+    y: number;
+    gridX: number;
+    gridY: number;
+    expiresAt: number;
+  } | null = null;
+  private whimsyPortalImg: HTMLImageElement | null = null;
+  private fieldVillageRoamersReady = false;
+  private fieldVillageRoamers: Array<{
+    def: ElwinRoamingNpcDef;
+    x: number;
+    y: number;
+    waypoints: Array<{ x: number; y: number }>;
+    wpIdx: number;
+    waitUntil: number;
+    orientation: 'left' | 'right';
+    animState: 'idle' | 'move';
+    chatText: string | null;
+    chatUntil: number;
+    nextChatAt: number;
+    lineIdx: number;
+  }> = [];
+
+  // Roaming Elwin Base Village NPCs with waypoint patrol & ambient speech bubbles
+  private elwinRoamingNpcs: Array<{
+    def: ElwinRoamingNpcDef;
+    x: number;
+    y: number;
+    wpIdx: number;
+    waitUntil: number;
+    orientation: 'left' | 'right';
+    animState: 'idle' | 'move';
+    chatText: string | null;
+    chatUntil: number;
+    nextChatAt: number;
+    lineIdx: number;
+  }> = ELWIN_ROAMING_NPCS.map((def, idx) => ({
+    def,
+    x: def.waypoints[0].x * TILE_SIZE,
+    y: def.waypoints[0].y * TILE_SIZE,
+    wpIdx: 1 % def.waypoints.length,
+    waitUntil: 0,
+    orientation: idx % 2 === 0 ? 'right' : 'left',
+    animState: 'move',
+    chatText: null,
+    chatUntil: 0,
+    nextChatAt: Date.now() + 1800 + idx * 1400,
+    lineIdx: 0,
+  }));
 
   // Periodic Giant World Raid Boss (10-min cycle, 3 giant bosses, 10 AI allies, Diablo loot)
   private worldRaid: {
@@ -3731,6 +3803,25 @@ export class BrowserQuestEngine {
         this.activateTavernNpc(ELWIN_HUB_STORY_NPC);
         return;
       }
+      // Check clicking any roaming Elwin villager NPC -> immediate friendly chat bubble!
+      const clickedRoamer = this.elwinRoamingNpcs.find((r) => {
+        const gx = Math.round(r.x / TILE_SIZE);
+        const gy = Math.round(r.y / TILE_SIZE);
+        return manhattan(worldX, worldY, gx, gy) <= 1;
+      });
+      if (clickedRoamer) {
+        const lines = this.lang === 'ko' ? clickedRoamer.def.linesKo : clickedRoamer.def.linesEn;
+        const line = lines[clickedRoamer.lineIdx % lines.length];
+        clickedRoamer.lineIdx += 1;
+        clickedRoamer.chatText = line;
+        clickedRoamer.chatUntil = now + 4800;
+        clickedRoamer.nextChatAt = now + 9000;
+        clickedRoamer.waitUntil = Math.max(clickedRoamer.waitUntil, now + 2600);
+        clickedRoamer.animState = 'idle';
+        const nm = this.lang === 'ko' ? clickedRoamer.def.nameKo : clickedRoamer.def.nameEn;
+        this.showToast(`${nm}: "${line}"`, 3200);
+        return;
+      }
       // Check clicking any of the 7 facility buildings or NPCs
       const clickedFac = ELWIN_HUB_FACILITIES.find(
         (f) =>
@@ -3925,6 +4016,50 @@ export class BrowserQuestEngine {
         this.player.path = this.findLongPath(siegeCastle.gateX, siegeCastle.gateY);
       }
       return;
+    }
+
+    // 1b-2. Whimsydale Rainbow Portal click -> enter Secret Whimsydale Tower Dungeon!
+    if (this.whimsyPortal && now < this.whimsyPortal.expiresAt) {
+      if (Math.hypot(worldX - this.whimsyPortal.gridX, worldY - this.whimsyPortal.gridY) <= 2.4) {
+        this.tapMarker = { x: this.whimsyPortal.gridX, y: this.whimsyPortal.gridY, expiresAt: now + 900 };
+        this.enterWhimsydale();
+        return;
+      }
+    }
+
+    // 1b-3. Field Rainbow Goblin click -> chase & hit (kill opens Whimsydale Portal!)
+    if (this.rainbowGoblin && this.rainbowGoblin.hp > 0) {
+      if (Math.hypot(worldX - this.rainbowGoblin.gridX, worldY - this.rainbowGoblin.gridY) <= 2.4) {
+        this.tapMarker = { x: this.rainbowGoblin.gridX, y: this.rainbowGoblin.gridY, expiresAt: now + 900 };
+        const pDist = Math.hypot(this.player.gridX - this.rainbowGoblin.gridX, this.player.gridY - this.rainbowGoblin.gridY);
+        if (pDist <= 4.2) {
+          this.hitRainbowGoblin(now);
+        } else {
+          const standPt = this.findNearestWalkableTile(this.rainbowGoblin.gridX, this.rainbowGoblin.gridY);
+          this.player.path = this.findLongPath(standPt.x, standPt.y);
+        }
+        return;
+      }
+    }
+
+    // 1b-4. Field 3-Zone Base Village roaming villager click -> friendly chat bubble!
+    if (this.fieldVillageRoamers.length > 0) {
+      const clickedVillager = this.fieldVillageRoamers.find(
+        (r) => manhattan(worldX, worldY, Math.round(r.x / TILE_SIZE), Math.round(r.y / TILE_SIZE)) <= 1,
+      );
+      if (clickedVillager) {
+        const lines = this.lang === 'ko' ? clickedVillager.def.linesKo : clickedVillager.def.linesEn;
+        const line = lines[clickedVillager.lineIdx % lines.length];
+        clickedVillager.lineIdx += 1;
+        clickedVillager.chatText = line;
+        clickedVillager.chatUntil = now + 4800;
+        clickedVillager.nextChatAt = now + 9000;
+        clickedVillager.waitUntil = Math.max(clickedVillager.waitUntil, now + 2600);
+        clickedVillager.animState = 'idle';
+        const nm = this.lang === 'ko' ? clickedVillager.def.nameKo : clickedVillager.def.nameEn;
+        this.showToast(`${nm}: "${line}"`, 3200);
+        return;
+      }
     }
 
     // 1c. Giant World Raid Boss click-to-attack & Raid Ground Loot click-to-pickup
@@ -5923,10 +6058,32 @@ export class BrowserQuestEngine {
     return true;
   }
 
+  private getFieldDashCooldownMs(): number {
+    return getEquippedMythicEffects(this.save).has('enigma_dash_1s') ? 1000 : 2600;
+  }
+
+  public spendGold(amount: number): boolean {
+    const cost = Math.max(0, Math.round(amount));
+    if (cost <= 0) return true;
+    if ((this.save.gold || 0) < cost) return false;
+    this.save.gold = Math.max(0, (this.save.gold || 0) - cost);
+    this.persistSave(true);
+    this.emitHud();
+    return true;
+  }
+
+  public grantGold(amount: number): void {
+    const gain = Math.max(0, Math.round(amount));
+    if (gain <= 0) return;
+    this.save.gold = (this.save.gold || 0) + gain;
+    this.persistSave(true);
+    this.emitHud();
+  }
+
   public triggerDash(): boolean {
     if (!this.started || this.player.isDead) return false;
     const now = Date.now();
-    if (now - this.lastDashAt < 2600) return false;
+    if (now - this.lastDashAt < this.getFieldDashCooldownMs()) return false;
     this.lastDashAt = now;
     const dirMap: Record<Orientation, [number, number]> = {
       up: [0, -1],
@@ -7195,6 +7352,10 @@ export class BrowserQuestEngine {
       if (this.worldMode === 'field') {
         this.updateCurrentRegion();
         this.runAutoCombatProximity(now);
+        this.updateRainbowGoblinAndPortal(dt, now);
+        this.updateFieldBaseVillageRoamers(dt, now);
+      } else if (this.worldMode === 'elwin_hub') {
+        this.updateElwinRoamingNpcs(dt, now);
       }
 
       const stats = this.getHeroTotalStats(now);
@@ -7801,6 +7962,532 @@ export class BrowserQuestEngine {
 
     actor.gridX = Math.floor((actor.x + TILE_SIZE * 0.5) / TILE_SIZE);
     actor.gridY = Math.floor((actor.y + TILE_SIZE * 0.5) / TILE_SIZE);
+  }
+
+  private updateElwinRoamingNpcs(dt: number, now: number): void {
+    for (let i = 0; i < this.elwinRoamingNpcs.length; i++) {
+      const r = this.elwinRoamingNpcs[i];
+      if (r.chatText && now > r.chatUntil) {
+        r.chatText = null;
+      }
+      if (now >= r.nextChatAt && !r.chatText) {
+        const lines = this.lang === 'ko' ? r.def.linesKo : r.def.linesEn;
+        r.chatText = lines[r.lineIdx % lines.length];
+        r.lineIdx += 1;
+        r.chatUntil = now + 4200;
+        r.nextChatAt = now + 9500 + ((i * 1730) % 4500);
+      }
+      if (now < r.waitUntil) {
+        r.animState = 'idle';
+        continue;
+      }
+      const target = r.def.waypoints[r.wpIdx];
+      const tx = target.x * TILE_SIZE;
+      const ty = target.y * TILE_SIZE;
+      const dx = tx - r.x;
+      const dy = ty - r.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= 2.0) {
+        r.x = tx;
+        r.y = ty;
+        r.wpIdx = (r.wpIdx + 1) % r.def.waypoints.length;
+        r.waitUntil = now + 2200 + ((i * 890) % 2400);
+        r.animState = 'idle';
+        continue;
+      }
+      const step = Math.min(dist, r.def.speed * TILE_SIZE * dt);
+      r.x += (dx / dist) * step;
+      r.y += (dy / dist) * step;
+      if (Math.abs(dx) > 0.25) {
+        r.orientation = dx < 0 ? 'left' : 'right';
+      }
+      r.animState = 'move';
+    }
+  }
+
+  public spawnRainbowGoblinNearPlayer(): void {
+    const now = Date.now();
+    void ensureQuestSpriteSheets(this.assets, [
+      'rainbow_goblin',
+      'whimsy_unicorn',
+      'whimsy_teddy',
+      'whimsy_boss_king',
+    ]);
+    const px = this.player.gridX;
+    const py = this.player.gridY;
+    let spawnPt = this.findNearestWalkableTile(px + 6, py + 2);
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const ang = (attempt / 18) * Math.PI * 2 + Math.random() * 0.4;
+      const dist = 6 + (attempt % 4) * 3;
+      const cx = Math.round(px + Math.cos(ang) * dist);
+      const cy = Math.round(py + Math.sin(ang) * dist);
+      if (this.isWalkable(cx, cy)) {
+        spawnPt = { x: cx, y: cy };
+        break;
+      }
+    }
+    const maxHp = 4; // 4 brisk hits so chasing & catching feels fun and rewarding
+    this.rainbowGoblin = {
+      x: spawnPt.x * TILE_SIZE,
+      y: spawnPt.y * TILE_SIZE,
+      gridX: spawnPt.x,
+      gridY: spawnPt.y,
+      hp: maxHp,
+      maxHp,
+      orientation: 'right',
+      fleeUntil: 0,
+      hitFlashUntil: 0,
+      chatText: this.lang === 'ko' ? '🌈 히히! 보물자루 탐나지?!' : '🌈 Hehe! Catch my rainbow sack!',
+      chatUntil: now + 4000,
+      dirX: 1,
+      dirY: 0,
+      nextDirAt: now + 2200,
+    };
+    this.showToast(
+      this.lang === 'ko'
+        ? '🌈 필드 근처에 무지개 고블린이 나타났습니다! 잡으면 무지개 동산 입구가 열립니다!'
+        : '🌈 A Rainbow Goblin appeared nearby! Slay it to open the Whimsydale Portal!',
+      4200,
+    );
+  }
+
+  public openWhimsyPortalNearPlayer(): void {
+    const now = Date.now();
+    const pt = this.findNearestWalkableTile(this.player.gridX + 2, this.player.gridY);
+    this.whimsyPortal = {
+      x: pt.x * TILE_SIZE,
+      y: pt.y * TILE_SIZE,
+      gridX: pt.x,
+      gridY: pt.y,
+      expiresAt: now + 90000,
+    };
+    this.showToast(
+      this.lang === 'ko'
+        ? '🌈 무지개 동산 포탈이 열렸습니다! 포탈을 클릭해 입장하세요!'
+        : '🌈 Whimsydale Rainbow Portal opened! Click the portal to enter!',
+      4500,
+    );
+  }
+
+  public enterWhimsydale(): void {
+    if (this.pendingArenaRequest) return;
+    void ensureQuestSpriteSheets(this.assets, ['whimsy_unicorn', 'whimsy_teddy', 'whimsy_boss_king']);
+    this.whimsyPortal = null;
+    this.audio.play('teleport');
+    this.pendingArenaRequest = {
+      mode: 'whimsydale',
+      episode: Math.max(1, this.currentStageDef.episode || 1),
+    };
+    this.emitHud();
+  }
+
+  public grantEnigmaArmorForTest(): void {
+    const item = createEnigmaMythicArmor(Math.max(1, this.save.level || 1));
+    this.save.equipped = { ...(this.save.equipped || {}), armor: item };
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  private hitRainbowGoblin(now: number): void {
+    const g = this.rainbowGoblin;
+    if (!g || g.hp <= 0) return;
+    if (now < g.hitFlashUntil + 220) return;
+    g.hp -= 1;
+    g.hitFlashUntil = now + 220;
+    g.fleeUntil = now + 2600;
+    this.audio.play('hit1');
+    const bonusGold = Math.round(35 * (1 + (this.save.level || 1) * 0.12));
+    this.grantGold(bonusGold);
+    this.floatingTexts.push({
+      x: g.x + TILE_SIZE * 0.5,
+      y: g.y - 8,
+      text: `+${bonusGold}G!`,
+      color: '#fde047',
+      createdAt: now,
+      duration: 950,
+    });
+    if (g.hp <= 0) {
+      const killGold = Math.round(320 * (1 + (this.save.level || 1) * 0.18));
+      this.grantGold(killGold);
+      this.whimsyPortal = {
+        x: g.x,
+        y: g.y,
+        gridX: g.gridX,
+        gridY: g.gridY,
+        expiresAt: now + 90000,
+      };
+      this.rainbowGoblin = null;
+      this.rainbowGoblinRespawnAt = now + 60000;
+      this.audio.play('teleport');
+      this.showToast(
+        this.lang === 'ko'
+          ? `🌈 무지개 고블린 처치 (+${killGold.toLocaleString()}G)! 무지개 동산 입구가 열렸습니다!`
+          : `🌈 Rainbow Goblin slain (+${killGold.toLocaleString()}G)! Whimsydale Portal opened!`,
+        5200,
+      );
+      this.emitHud();
+      return;
+    }
+    // Flee away from player
+    const dx = g.x - this.player.x;
+    const dy = g.y - this.player.y;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    g.dirX = dx / len;
+    g.dirY = dy / len;
+    g.chatText = this.lang === 'ko' ? '🌈 앗! 내 보물!!' : '🌈 Hey! My shiny loot!!';
+    g.chatUntil = now + 2200;
+  }
+
+  private updateRainbowGoblinAndPortal(dt: number, now: number): void {
+    // Expire portal if timed out
+    if (this.whimsyPortal && now >= this.whimsyPortal.expiresAt) {
+      this.whimsyPortal = null;
+    }
+    // Auto-enter portal if player walked directly onto it
+    if (this.whimsyPortal) {
+      const pDist = Math.hypot(this.player.gridX - this.whimsyPortal.gridX, this.player.gridY - this.whimsyPortal.gridY);
+      if (pDist <= 1.35 && this.player.path.length === 0) {
+        this.enterWhimsydale();
+        return;
+      }
+    }
+    // Spawn Rainbow Goblin automatically on field if absent and cooldown elapsed
+    if (!this.rainbowGoblin && !this.whimsyPortal && now >= this.rainbowGoblinRespawnAt) {
+      this.spawnRainbowGoblinNearPlayer();
+      return;
+    }
+    const g = this.rainbowGoblin;
+    if (!g) return;
+    if (g.chatText && now > g.chatUntil) g.chatText = null;
+
+    // Proximity auto-hit if player gets within melee reach
+    const distToPlayer = Math.hypot(this.player.gridX - g.gridX, this.player.gridY - g.gridY);
+    if (distToPlayer <= 1.9 && !this.player.isDead) {
+      this.hitRainbowGoblin(now);
+      if (!this.rainbowGoblin) return;
+    }
+
+    // Relocate goblin if player moved far away (>34 tiles)
+    if (distToPlayer > 34) {
+      this.rainbowGoblin = null;
+      this.rainbowGoblinRespawnAt = now + 4000;
+      return;
+    }
+
+    if (now >= g.nextDirAt && now >= g.fleeUntil) {
+      const ang = Math.random() * Math.PI * 2;
+      g.dirX = Math.cos(ang);
+      g.dirY = Math.sin(ang);
+      g.nextDirAt = now + 2200 + Math.random() * 1800;
+    }
+
+    const speedTiles = now < g.fleeUntil ? 3.2 : 1.55;
+    const nx = g.x + g.dirX * speedTiles * TILE_SIZE * dt;
+    const ny = g.y + g.dirY * speedTiles * TILE_SIZE * dt;
+    const ngx = Math.round(nx / TILE_SIZE);
+    const ngy = Math.round(ny / TILE_SIZE);
+    if (this.isWalkable(ngx, ngy)) {
+      g.x = nx;
+      g.y = ny;
+      g.gridX = ngx;
+      g.gridY = ngy;
+    } else {
+      g.dirX = -g.dirX;
+      g.dirY = -g.dirY;
+      g.nextDirAt = now + 900;
+    }
+    if (Math.abs(g.dirX) > 0.15) {
+      g.orientation = g.dirX < 0 ? 'left' : 'right';
+    }
+  }
+
+  private renderRainbowGoblinAndPortal(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    sceneTime: number,
+    now: number,
+  ): void {
+    // 1. Render Secret Whimsydale Rainbow Portal
+    if (this.whimsyPortal && now < this.whimsyPortal.expiresAt) {
+      const pt = this.whimsyPortal;
+      const cx = pt.x * this.zoom + tilePx * 0.5;
+      const cy = pt.y * this.zoom + tilePx * 0.5;
+      const portalImg = this.assets.images.get('arena-whimsy-portal') || this.getWhimsyPortalImg();
+      const bob = Math.sin(sceneTime * 0.005) * 3.5;
+      const size = tilePx * 3.1;
+      ctx.save();
+      // Rainbow pulsing ground aura
+      const hue = (sceneTime * 0.18) % 360;
+      ctx.strokeStyle = `hsla(${hue}, 92%, 65%, 0.85)`;
+      ctx.lineWidth = Math.max(2, this.zoom * 1.1);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + tilePx * 0.55, tilePx * 1.15, tilePx * 0.52, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (portalImg && portalImg.naturalWidth > 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(portalImg, cx - size * 0.5, cy - size * 0.68 + bob, size, size);
+      }
+      // Label
+      const remain = Math.max(0, Math.ceil((pt.expiresAt - now) / 1000));
+      const lbl =
+        this.lang === 'ko'
+          ? `🌈 무지개 동산 입장 (${remain}s)`
+          : `🌈 Enter Whimsydale (${remain}s)`;
+      const fSize = Math.max(10, Math.round(5.0 * this.zoom));
+      ctx.font = `900 ${fSize}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(lbl).width + 14;
+      const bh = fSize + 8;
+      ctx.fillStyle = 'rgba(20, 12, 34, 0.9)';
+      ctx.fillRect(cx - tw * 0.5, cy - size * 0.72 - bh, tw, bh);
+      ctx.strokeStyle = `hsl(${hue}, 95%, 70%)`;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - tw * 0.5, cy - size * 0.72 - bh, tw, bh);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(lbl, cx, cy - size * 0.72 - bh * 0.5 + 0.5);
+      ctx.restore();
+    }
+
+    // 2. Render Field Rainbow Treasure Goblin
+    const g = this.rainbowGoblin;
+    if (!g || g.hp <= 0) return;
+    const cx = g.x * this.zoom + tilePx * 0.5;
+    const cy = g.y * this.zoom + tilePx * 0.5;
+    const hue = (sceneTime * 0.24) % 360;
+    const size = tilePx * 2.15;
+
+    ctx.save();
+    // Sparkling rainbow aura ring
+    ctx.strokeStyle = `hsla(${hue}, 95%, 64%, 0.88)`;
+    ctx.lineWidth = Math.max(2, this.zoom);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + tilePx * 0.42, tilePx * 0.72, tilePx * 0.34, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const sheet = this.assets.sheets.get('rainbow_goblin');
+    const smeta = this.assets.sheetsMeta['rainbow_goblin'];
+    if (sheet && smeta) {
+      const col = Math.floor(sceneTime / 85) % Math.max(1, smeta.walkFrames);
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (g.orientation === 'left') ctx.scale(-1, 1);
+      if (now < g.hitFlashUntil) ctx.filter = 'brightness(1.8)';
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(
+        sheet,
+        col * smeta.frameW,
+        0,
+        smeta.frameW,
+        smeta.frameH,
+        -size * 0.5,
+        -size * 0.65,
+        size,
+        size,
+      );
+      ctx.restore();
+    } else {
+      void ensureQuestSpriteSheets(this.assets, ['rainbow_goblin']);
+    }
+
+    // Nameplate + HP pips
+    const lbl = this.lang === 'ko' ? '🌈 무지개 고블린' : '🌈 Rainbow Goblin';
+    const fSize = Math.max(10, Math.round(4.8 * this.zoom));
+    ctx.font = `900 ${fSize}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+    ctx.strokeText(lbl, cx, cy - size * 0.68);
+    ctx.fillStyle = `hsl(${hue}, 95%, 78%)`;
+    ctx.fillText(lbl, cx, cy - size * 0.68);
+
+    // Compact HP bar
+    const bw = tilePx * 1.6;
+    const bh = Math.max(4, this.zoom * 2.2);
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(cx - bw * 0.5, cy - size * 0.58, bw, bh);
+    ctx.fillStyle = `hsl(${hue}, 92%, 62%)`;
+    ctx.fillRect(cx - bw * 0.5 + 1, cy - size * 0.58 + 1, Math.max(0, (bw - 2) * (g.hp / g.maxHp)), bh - 2);
+
+    // Chat bubble
+    if (g.chatText && now < g.chatUntil) {
+      const tw = Math.min(200, ctx.measureText(g.chatText).width + 14);
+      const ch = fSize + 8;
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.95)';
+      ctx.fillRect(cx - tw * 0.5, cy - size * 0.85 - ch, tw, ch);
+      ctx.strokeStyle = '#db2777';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(cx - tw * 0.5, cy - size * 0.85 - ch, tw, ch);
+      ctx.fillStyle = '#231f1a';
+      ctx.fillText(g.chatText, cx, cy - size * 0.85 - ch * 0.35);
+    }
+    ctx.restore();
+  }
+
+  private getWhimsyPortalImg(): HTMLImageElement | null {
+    if (typeof Image === 'undefined') return null;
+    if (!this.whimsyPortalImg) {
+      const img = new Image();
+      img.src = '/quest-assets/arena/whimsy_portal.webp';
+      this.whimsyPortalImg = img;
+    }
+    return this.whimsyPortalImg;
+  }
+
+  private ensureFieldBaseVillageRoamers(now: number): void {
+    if (this.fieldVillageRoamersReady) return;
+    this.fieldVillageRoamersReady = true;
+    const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
+    const offsets: Array<Array<[number, number]>> = [
+      [[-4, 1], [4, 1], [4, 5], [-4, 5]],
+      [[-7, 2], [-2, 2], [-2, 6], [-7, 6]],
+      [[3, 1], [9, 1], [9, 5], [3, 5]],
+      [[-5, -2], [3, -2], [3, 2], [-5, 2]],
+      [[-2, 4], [5, 4], [5, 8], [-2, 8]],
+      [[-8, 0], [-3, 0], [-3, 4], [-8, 4]],
+    ];
+    this.fieldVillageRoamers = ELWIN_ROAMING_NPCS.map((def, idx) => {
+      const pts = offsets[idx % offsets.length].map(([dx, dy]) =>
+        this.findNearestWalkableTile(hub.x + dx, hub.y + dy),
+      );
+      const firstLines = this.lang === 'ko' ? def.linesKo : def.linesEn;
+      return {
+        def,
+        x: pts[0].x * TILE_SIZE,
+        y: pts[0].y * TILE_SIZE,
+        waypoints: pts,
+        wpIdx: 1 % pts.length,
+        waitUntil: 0,
+        orientation: idx % 2 === 0 ? 'right' : 'left',
+        animState: 'move',
+        chatText: idx < 3 ? firstLines[0] : null,
+        chatUntil: idx < 3 ? now + 6000 : 0,
+        nextChatAt: now + 3500 + idx * 1400,
+        lineIdx: idx < 3 ? 1 : 0,
+      };
+    });
+    void ensureQuestSpriteSheets(this.assets, ['guard', 'villager', 'villagegirl', 'grimli', 'npc_balian', 'npc_sylphid']);
+  }
+
+  private updateFieldBaseVillageRoamers(dt: number, now: number): void {
+    const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
+    if (Math.hypot(this.player.gridX - hub.x, this.player.gridY - hub.y) > 28) return;
+    this.ensureFieldBaseVillageRoamers(now);
+    for (let i = 0; i < this.fieldVillageRoamers.length; i++) {
+      const r = this.fieldVillageRoamers[i];
+      if (r.chatText && now > r.chatUntil) r.chatText = null;
+      if (now >= r.nextChatAt && !r.chatText) {
+        const lines = this.lang === 'ko' ? r.def.linesKo : r.def.linesEn;
+        r.chatText = lines[r.lineIdx % lines.length];
+        r.lineIdx += 1;
+        r.chatUntil = now + 4500;
+        r.nextChatAt = now + 8500 + ((i * 1610) % 4200);
+      }
+      if (now < r.waitUntil) {
+        r.animState = 'idle';
+        continue;
+      }
+      const target = r.waypoints[r.wpIdx];
+      const tx = target.x * TILE_SIZE;
+      const ty = target.y * TILE_SIZE;
+      const dx = tx - r.x;
+      const dy = ty - r.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= 2.0) {
+        r.x = tx;
+        r.y = ty;
+        r.wpIdx = (r.wpIdx + 1) % r.waypoints.length;
+        r.waitUntil = now + 1800 + ((i * 740) % 2200);
+        r.animState = 'idle';
+        continue;
+      }
+      const step = Math.min(dist, r.def.speed * TILE_SIZE * dt);
+      r.x += (dx / dist) * step;
+      r.y += (dy / dist) * step;
+      if (Math.abs(dx) > 0.25) {
+        r.orientation = dx < 0 ? 'left' : 'right';
+      }
+      r.animState = 'move';
+    }
+  }
+
+  private renderFieldBaseVillageRoamers(
+    ctx: CanvasRenderingContext2D,
+    tilePx: number,
+    sceneTime: number,
+    now: number,
+  ): void {
+    if (this.fieldVillageRoamers.length === 0) return;
+    const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
+    if (Math.hypot(this.player.gridX - hub.x, this.player.gridY - hub.y) > 28) return;
+
+    const size = tilePx * 2.05;
+    const nameFont = Math.max(10, Math.round(4.6 * this.zoom));
+    const bubbleFont = Math.max(10, Math.min(13, Math.round(4.5 * this.zoom)));
+
+    ctx.save();
+    for (const r of this.fieldVillageRoamers) {
+      const cx = r.x * this.zoom + tilePx * 0.5;
+      const cy = r.y * this.zoom + tilePx * 0.5;
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + tilePx * 0.42, tilePx * 0.45, tilePx * 0.18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const sheet = this.assets.sheets.get(r.def.spriteId) || this.assets.sheets.get('villager');
+      const smeta = this.assets.sheetsMeta[r.def.spriteId] || this.assets.sheetsMeta['villager'];
+      if (sheet && smeta) {
+        const row = r.animState === 'move' ? smeta.walkRow : smeta.idleRow;
+        const frames = r.animState === 'move' ? smeta.walkFrames : smeta.idleFrames;
+        const start = r.animState === 'move' ? 0 : smeta.idleStart;
+        const col = start + (Math.floor(sceneTime / (r.animState === 'move' ? 110 : 210)) % Math.max(1, frames));
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (r.orientation === 'left') ctx.scale(-1, 1);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(sheet, col * smeta.frameW, row * smeta.frameH, smeta.frameW, smeta.frameH, -size * 0.5, -size * 0.65, size, size);
+        ctx.restore();
+      } else {
+        const img = this.assets.images.get(r.def.spriteId);
+        if (img && img.naturalWidth > 0) {
+          ctx.drawImage(img, cx - size * 0.4, cy - size * 0.6, size * 0.8, size * 0.8);
+        }
+      }
+
+      // Nameplate
+      const nm = this.lang === 'ko' ? r.def.nameKo : r.def.nameEn;
+      ctx.font = `800 ${nameFont}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText(nm, cx, cy - size * 0.66);
+      ctx.fillStyle = r.def.color;
+      ctx.fillText(nm, cx, cy - size * 0.66);
+
+      // Ambient speech bubble
+      if (r.chatText && now < r.chatUntil) {
+        const alpha = Math.min(1, (r.chatUntil - now) / 500);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = `700 ${bubbleFont}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+        const tw = Math.min(210, ctx.measureText(r.chatText).width);
+        const boxW = tw + 14;
+        const boxH = bubbleFont + 10;
+        const by = cy - size * 0.82;
+        ctx.fillStyle = 'rgba(253, 250, 240, 0.96)';
+        ctx.fillRect(cx - boxW * 0.5, by - boxH, boxW, boxH);
+        ctx.strokeStyle = '#5c4b37';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(cx - boxW * 0.5, by - boxH, boxW, boxH);
+        ctx.fillStyle = '#231f1a';
+        ctx.fillText(r.chatText, cx, by - boxH * 0.5 + 0.5, tw);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
   }
 
   private autoPickupAtPlayer(now: number): void {
@@ -11981,6 +12668,12 @@ export class BrowserQuestEngine {
       );
     }
 
+    // Field Rainbow Treasure Goblin, Whimsydale Portal & Base Village Roaming Villagers
+    if (!this.worldMapOverview) {
+      this.renderFieldBaseVillageRoamers(ctx, tilePx, sceneTime, now);
+      this.renderRainbowGoblinAndPortal(ctx, tilePx, sceneTime, now);
+    }
+
     // Foreground biome weather, mist clouds, night streetlamp glows, stained-glass beams & Gothic darkness
     this.drawRegionOverlayAtmosphere(ctx, sceneTime, camPxX, camPxY);
 
@@ -12666,9 +13359,9 @@ export class BrowserQuestEngine {
     this.bubbles.push({ entityId, text, isHtml, createdAt: now, duration });
   }
 
-  private showToast(msg: string): void {
+  public showToast(msg: string, durationMs = 2800): void {
     this.toastMessage = msg;
-    this.toastTimer = 2800;
+    this.toastTimer = durationMs;
   }
 
   private drawDiabloPortal(
@@ -13712,6 +14405,19 @@ export class BrowserQuestEngine {
           color: fac.accentColor,
         });
       }
+      // Queue lively roaming Elwin villagers patrolling roads & chatting!
+      for (const r of this.elwinRoamingNpcs) {
+        queueActor({
+          x: r.x,
+          y: r.y,
+          artKey: r.def.spriteId,
+          name: this.lang === 'ko' ? r.def.nameKo : r.def.nameEn,
+          sub: this.lang === 'ko' ? r.def.roleKo : r.def.roleEn,
+          color: r.def.color,
+          orientation: r.orientation,
+          animState: r.animState,
+        });
+      }
       queueActor({
         x: ELWIN_HUB_STORY_NPC.x * TILE_SIZE,
         y: ELWIN_HUB_STORY_NPC.y * TILE_SIZE,
@@ -13750,6 +14456,34 @@ export class BrowserQuestEngine {
 
     drawQueue.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawQueue) item.draw();
+
+    // Render ambient speech bubbles above roaming Elwin villagers
+    if (this.worldMode === 'elwin_hub') {
+      ctx.save();
+      const bFont = Math.max(10, Math.min(13, Math.round(4.6 * this.zoom)));
+      ctx.font = `700 ${bFont}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const r of this.elwinRoamingNpcs) {
+        if (!r.chatText || now > r.chatUntil) continue;
+        const alpha = Math.min(1, (r.chatUntil - now) / 600);
+        const bx = r.x * this.zoom + tilePx * 0.5;
+        const by = r.y * this.zoom - tilePx * 1.42;
+        const tw = Math.min(220, ctx.measureText(r.chatText).width);
+        const padX = 8;
+        const boxW = tw + padX * 2;
+        const boxH = bFont + 10;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = 'rgba(253, 250, 240, 0.96)';
+        ctx.fillRect(bx - boxW * 0.5, by - boxH, boxW, boxH);
+        ctx.strokeStyle = '#5c4b37';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(bx - boxW * 0.5, by - boxH, boxW, boxH);
+        ctx.fillStyle = '#231f1a';
+        ctx.fillText(r.chatText, bx, by - boxH * 0.5 + 0.5, tw);
+      }
+      ctx.restore();
+    }
 
     // Tap destination marker
     if (this.tapMarker && this.tapMarker.expiresAt > now) {
@@ -14071,7 +14805,7 @@ export class BrowserQuestEngine {
       dust: Math.max(0, Math.floor(this.save.dust || 0)),
       hpPotions: Math.max(0, Math.floor(this.save.hpPotions ?? 0)),
       mpPotions: Math.max(0, Math.floor(this.save.mpPotions ?? 0)),
-      dashCooldownPct: Math.max(0, Math.min(1, 1 - (now - this.lastDashAt) / 2600)),
+      dashCooldownPct: Math.max(0, Math.min(1, 1 - (now - this.lastDashAt) / this.getFieldDashCooldownMs())),
       activeSkills: this.getCachedActiveSkills(),
       passiveSkills: { ...(this.save.passiveSkills || {}) },
       skillCooldowns: this.getCachedSkillCooldowns(),

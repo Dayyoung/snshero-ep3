@@ -122,6 +122,8 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
   'arena-floor-swamp': '/quest-assets/arena/floor_swamp.webp',
   'arena-floor-lava': '/quest-assets/arena/floor_lava.webp',
   'arena-floor-abyss': '/quest-assets/arena/floor_abyss.webp',
+  'arena-floor-whimsydale': '/quest-assets/arena/whimsy_floor_tile.webp',
+  'arena-whimsy-portal': '/quest-assets/arena/whimsy_portal.webp',
   'arena-vfx-star_circle': '/quest-assets/arena/vfx_star_circle.webp',
   'arena-vfx-meteor_crater': '/quest-assets/arena/vfx_meteor_crater.webp',
   'arena-vfx-frost_nova': '/quest-assets/arena/vfx_frost_nova.webp',
@@ -312,6 +314,27 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   {
     url: '/quest-assets/snshero/hd-sprites/boss_aeolus_8x3.webp',
     keys: ['boss_aeolus'],
+    meta: HERO_NB3_8X3_META,
+  },
+  // Whimsydale Secret Dungeon & Field Rainbow Goblin (Flow Nano Banana 3 Zelda-Chibi 8x3 Sheets)
+  {
+    url: '/quest-assets/snshero/hd-sprites/rainbow_goblin_8x3.webp',
+    keys: ['rainbow_goblin'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/whimsy_unicorn_8x3.webp',
+    keys: ['whimsy_unicorn'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/whimsy_teddy_8x3.webp',
+    keys: ['whimsy_teddy'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/whimsy_boss_king_8x3.webp',
+    keys: ['whimsy_boss_king'],
     meta: HERO_NB3_8X3_META,
   },
   {

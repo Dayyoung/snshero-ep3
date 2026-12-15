@@ -38,6 +38,8 @@ function safePushVisibleSlot(container: HTMLElement | null, format: 'vertical' |
     ins.className = 'adsbygoogle';
     ins.setAttribute('data-ad-client', ADSENSE_CONFIG.client);
     ins.setAttribute('data-ad-slot', ADSENSE_CONFIG.slots[format]);
+    // 12+ Family-Safe Ad Rating: block adult/mature/gambling ads
+    ins.setAttribute('data-ad-max-content-rating', 'PG');
     if (format === 'vertical') {
       ins.style.cssText = 'display:block; width:100%; max-width:160px; min-height:600px; margin:0 auto;';
       ins.setAttribute('data-ad-format', 'vertical');
@@ -58,7 +60,7 @@ function safePushVisibleSlot(container: HTMLElement | null, format: 'vertical' |
     const win = window as unknown as { adsbygoogle?: unknown[] };
     win.adsbygoogle = win.adsbygoogle || [];
     ins.setAttribute('data-adsbygoogle-status', 'pending');
-    win.adsbygoogle.push({});
+    win.adsbygoogle.push({ params: { google_max_ad_content_rating: 'PG' } });
   } catch {
     ins.removeAttribute('data-adsbygoogle-status');
   }

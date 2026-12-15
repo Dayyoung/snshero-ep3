@@ -35,6 +35,8 @@ import type { QuestEquipItem, QuestLang } from '../types';
 export interface QuestSupplyShopModalProps {
   lang: QuestLang;
   heroLevel?: number;
+  initialStep?: 'HOME' | 'BUY_CATALOG';
+  initialCatalogTab?: 'CHESTS' | 'SKINS';
   onClose: () => void;
   onSkinOrPurchaseChanged?: () => void;
   onGrantChestItems?: (items: QuestEquipItem[]) => void;
@@ -56,14 +58,16 @@ const getPkgBadge = (pkg: GameShopPackage, isKo: boolean): string =>
 export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   lang,
   heroLevel = 1,
+  initialStep = 'HOME',
+  initialCatalogTab = 'CHESTS',
   onClose,
   onSkinOrPurchaseChanged,
   onGrantChestItems,
 }) => {
   const isKo = lang === 'ko';
   const titleId = useId();
-  const [step, setStep] = useState<SupplyViewStep>('HOME');
-  const [catalogTab, setCatalogTab] = useState<'CHESTS' | 'SKINS'>('CHESTS');
+  const [step, setStep] = useState<SupplyViewStep>(initialStep);
+  const [catalogTab, setCatalogTab] = useState<'CHESTS' | 'SKINS'>(initialCatalogTab);
   const [pendingChests, setPendingChests] = useState<PaidQuestChestTier[]>(() => ensureStarterQuestChests());
   const [openingSession, setOpeningSession] = useState<{ tier: PaidQuestChestTier; items: QuestEquipItem[] } | null>(null);
 
@@ -461,12 +465,23 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         setStep('BUY_METHOD');
                       }}
                       data-testid={`supply-country-${c.code}`}
-                      className={`flex min-h-[46px] cursor-pointer items-center justify-between rounded-sm px-3.5 py-2.5 text-left text-xs font-black transition ${
-                        active ? 'bq-row-active' : 'bq-row hover:brightness-95'
+                      className={`flex min-h-[52px] cursor-pointer items-center justify-between gap-2 rounded-sm border px-3.5 py-2.5 text-left text-xs font-black text-[#231f1a] transition ${
+                        active
+                          ? 'bq-row-active border-[#8c6b22] bg-[#efe3c6]'
+                          : 'bq-row border-[#c7b89c] bg-[#faf4e8] hover:bg-[#f2e8d2]'
                       }`}
                     >
-                      <span>{isKo ? c.labelKo : c.labelEn}</span>
-                      <span className="rounded-sm bg-[#231e19] px-2 py-0.5 text-[10px] text-[#f5d042]">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-black text-[#231f1a]">
+                          {c.flag ? `${c.flag} ` : ''}{c.name || c.code.toUpperCase()}
+                        </div>
+                        {c.subLabel && (
+                          <div className="mt-0.5 truncate text-[10px] font-bold text-[#524b3e]">
+                            {c.subLabel}
+                          </div>
+                        )}
+                      </div>
+                      <span className="shrink-0 rounded-sm bg-[#231e19] px-2 py-0.5 text-[10px] font-black text-[#f5d042]">
                         {c.code === 'ko'
                           ? `₩${selectedPkg.priceKrw.toLocaleString()}`
                           : `$${selectedPkg.priceUsd.toFixed(2)}`}

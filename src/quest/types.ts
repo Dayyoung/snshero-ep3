@@ -29,7 +29,7 @@ export type EquipSlot =
 
 export type ItemRarity = 'common' | 'magic' | 'rare' | 'legendary' | 'mythic';
 
-export type MythicEffectId = 'death_prevent' | 'evasion_50' | 'stealth_5s';
+export type MythicEffectId = 'death_prevent' | 'evasion_50' | 'stealth_5s' | 'enigma_dash_1s';
 
 export type QuestChestTier = 'bronze' | 'silver' | 'gold';
 
@@ -91,7 +91,8 @@ export type ElwinFacilityId =
   | 'mailbox'
   | 'library'
   | 'cinema'
-  | 'concert_hall';
+  | 'concert_hall'
+  | 'kingsmarch';
 
 export type TavernNpcAction = 'story' | 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
 
@@ -152,7 +153,7 @@ export interface WorldAmbientNpcDef {
 }
 
 export interface ArenaLaunchRequest {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale';
   episode: number;
   towerFloor?: number;
   regionId?: number;

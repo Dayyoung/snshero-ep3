@@ -418,6 +418,27 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
     descEn: 'Pick a Kadan OST track with Bard Rick and enjoy it inside the 3D Concert Hall.',
     accentColor: '#f59e0b',
   },
+  {
+    id: 'kingsmarch',
+    buildingKey: 'elwin_kingsmarch',
+    x: 24,
+    y: 11,
+    wTiles: 4.5,
+    hTiles: 3.6,
+    doorX: 26,
+    doorY: 15,
+    npcX: 25,
+    npcY: 15,
+    npcSpriteId: 'npc_gilgamesh',
+    npcPortraitUrl: PORTRAITS.gilgamesh,
+    npcNameKo: '경영관 요한',
+    npcNameEn: 'Steward Johan',
+    labelKo: '엘윈 경영소 (킹스마치)',
+    labelEn: 'Town Hall (Kingsmarch)',
+    descKo: '주민을 고용해 농사·채광 자원을 모으고 항구 무역선으로 골드와 초전설 장비를 획득합니다.',
+    descEn: 'Hire villagers to farm & mine, then dispatch trade ships for Gold and Mythic gear.',
+    accentColor: '#10b981',
+  },
 ];
 
 export const ELWIN_HUB_DECOR_TREES: ElwinHubDecorProp[] = [
@@ -692,6 +713,180 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
     descEn: 'Visit the Tavern shop for Gold & bundle supplies.',
     gameUrl: '/card?open=shop&category=gold&from=game',
     accentColor: '#fb923c',
+  },
+];
+
+export interface ElwinRoamingNpcDef {
+  id: string;
+  spriteId: string;
+  nameKo: string;
+  nameEn: string;
+  roleKo: string;
+  roleEn: string;
+  color: string;
+  speed: number;
+  waypoints: Array<{ x: number; y: number }>;
+  linesKo: string[];
+  linesEn: string[];
+}
+
+export const ELWIN_ROAMING_NPCS: ElwinRoamingNpcDef[] = [
+  {
+    id: 'roam_guard_1',
+    spriteId: 'guard',
+    nameKo: '경비병 마르코',
+    nameEn: 'Guard Marco',
+    roleKo: '마을 순찰대',
+    roleEn: 'Town Watch',
+    color: '#93c5fd',
+    speed: 1.55,
+    waypoints: [
+      { x: 16, y: 15 },
+      { x: 24, y: 15 },
+      { x: 24, y: 12 },
+      { x: 16, y: 12 },
+    ],
+    linesKo: [
+      '오늘도 엘윈 광장은 평화롭군!',
+      '필드에 무지개 고블린이 나타났다는 소문이 있네!',
+      '방패를 단단히 챙기게, 모험가여.',
+    ],
+    linesEn: [
+      'Elwin Plaza is peaceful today!',
+      'Rumor says a Rainbow Goblin was spotted in the field!',
+      'Keep your shield ready, adventurer.',
+    ],
+  },
+  {
+    id: 'roam_farmer',
+    spriteId: 'villager',
+    nameKo: '농부 토마스',
+    nameEn: 'Farmer Thomas',
+    roleKo: '킹스마치 농부',
+    roleEn: 'Town Farmer',
+    color: '#86efac',
+    speed: 1.35,
+    waypoints: [
+      { x: 9, y: 15 },
+      { x: 15, y: 15 },
+      { x: 15, y: 22 },
+      { x: 9, y: 22 },
+    ],
+    linesKo: [
+      '올해 서리베리 풍작이야! 마을 경영소에서 수확해 가!',
+      '주민을 더 고용하면 농산물이 쑥쑥 쌓이지.',
+      '황금사과는 무역선에 실으면 엄청난 값이 나가!',
+    ],
+    linesEn: [
+      'Frostberries are thriving! Harvest them at the Town Hall!',
+      'Hire more workers to grow crops even faster.',
+      'Golden Apples fetch a fortune on trade ships!',
+    ],
+  },
+  {
+    id: 'roam_miner',
+    spriteId: 'grimli',
+    nameKo: '광부 브론',
+    nameEn: 'Miner Bron',
+    roleKo: '엘윈 광맥지기',
+    roleEn: 'Elwin Miner',
+    color: '#fdba74',
+    speed: 1.3,
+    waypoints: [
+      { x: 20, y: 9 },
+      { x: 31, y: 9 },
+      { x: 31, y: 15 },
+      { x: 22, y: 15 },
+    ],
+    linesKo: [
+      '성진 원석이 번쩍인다! 채광 팀을 늘려보게!',
+      '대장간 강화석도 광산에서 캐낼 수 있지.',
+      '전설의 "수수께끼 갑옷"은 1초마다 대시한다더군!',
+    ],
+    linesEn: [
+      'Starlight Ore is gleaming! Expand the mining crew!',
+      'You can mine ore and ship it out for rare gear.',
+      'They say the Mythic Enigma Armor grants a 1s Dash!',
+    ],
+  },
+  {
+    id: 'roam_merchant',
+    spriteId: 'npc_balian',
+    nameKo: '무역상 클라라',
+    nameEn: 'Trader Clara',
+    roleKo: '항구 무역 길드',
+    roleEn: 'Trade Guild',
+    color: '#fde047',
+    speed: 1.65,
+    waypoints: [
+      { x: 19, y: 23 },
+      { x: 26, y: 23 },
+      { x: 26, y: 16 },
+      { x: 19, y: 16 },
+    ],
+    linesKo: [
+      '아발론행 무역선이 곧 출항합니다!',
+      '농작물과 광석을 함께 보내면 전설 장비가 돌아와요.',
+      '보급소에서 스킨과 광고제거도 확인해 보세요!',
+    ],
+    linesEn: [
+      'Trade ship to Avalon departing soon!',
+      'Ship crops and ore together for Mythic loot crates!',
+      'Check out Skins & Ad-Free in the Supply Depot!',
+    ],
+  },
+  {
+    id: 'roam_girl',
+    spriteId: 'villagegirl',
+    nameKo: '마을 소녀 리나',
+    nameEn: 'Villager Lina',
+    roleKo: '엘윈 주민',
+    roleEn: 'Elwin Villager',
+    color: '#f9a8d4',
+    speed: 1.5,
+    waypoints: [
+      { x: 17, y: 16 },
+      { x: 17, y: 13 },
+      { x: 23, y: 13 },
+      { x: 23, y: 16 },
+    ],
+    linesKo: [
+      '카단님! 무지개 동산에 핑크 곰이랑 유니콘이 산대요!',
+      '오늘 바람이 참 시원하네요~',
+      '선술집 미니게임도 한 판 해보세요!',
+    ],
+    linesEn: [
+      'Kadan! I heard Pink Bears & Unicorns live in Whimsydale!',
+      'The breeze in Elwin Plaza feels lovely today~',
+      'Try the minigames inside the Tavern too!',
+    ],
+  },
+  {
+    id: 'roam_mage',
+    spriteId: 'npc_sylphid',
+    nameKo: '견습마법사 에린',
+    nameEn: 'Apprentice Erin',
+    roleKo: '성진 학도',
+    roleEn: 'Starlight Scholar',
+    color: '#c4b5fd',
+    speed: 1.45,
+    waypoints: [
+      { x: 8, y: 9 },
+      { x: 18, y: 9 },
+      { x: 20, y: 12 },
+      { x: 12, y: 15 },
+      { x: 8, y: 15 },
+    ],
+    linesKo: [
+      '성진의 제단에서 축복을 올리면 전투력이 쑥쑥 올라가요!',
+      '무지개 포탈이 열리면 꼭 들어가 보세요!',
+      '도서관 3D 서재에서 소설 연대기도 읽을 수 있어요.',
+    ],
+    linesEn: [
+      'Blessings at the Star Altar boost your combat power!',
+      'Never miss a Rainbow Portal when one opens!',
+      'Visit the 3D Library to read the SNSHero chronicles.',
+    ],
   },
 ];
 

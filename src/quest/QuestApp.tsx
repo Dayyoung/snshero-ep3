@@ -72,6 +72,9 @@ const QuestArenaOverlay = lazy(() =>
 const QuestSupplyShopModal = lazy(() =>
   import('./components/QuestSupplyShopModal').then((m) => ({ default: m.QuestSupplyShopModal })),
 );
+const ElwinKingsmarchModal = lazy(() =>
+  import('./components/ElwinKingsmarchModal').then((m) => ({ default: m.ElwinKingsmarchModal })),
+);
 const CharacterOthelloModal = lazy(() =>
   import('./components/CharacterOthelloModal').then((m) => ({ default: m.CharacterOthelloModal })),
 );
@@ -148,6 +151,7 @@ import {
   getArenaConfigForEpisode,
   getFieldSkirmishArenaConfig,
   getInfiniteTowerConfig,
+  getWhimsydaleArenaConfig,
 } from './rpgData';
 import { clearQuestSave, loadQuestSave, loadQuestSettings, writeQuestSettings } from './storage';
 import { STORY_RELICS } from './storyCampaign';
@@ -177,8 +181,9 @@ export const QuestApp: React.FC = () => {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [activeModal, setActiveModal] = useState<
-    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | 'supply' | 'settings' | null
+    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | 'supply' | 'settings' | 'kingsmarch' | null
   >(null);
+  const [supplyOpenTarget, setSupplyOpenTarget] = useState<'default' | 'ad_removal'>('default');
   const [tutorialMode, setTutorialMode] = useState<TutorialMode | null>(null);
   const autoTutFieldFiredRef = useRef(false);
   const autoTutVillageFiredRef = useRef(false);
@@ -485,6 +490,11 @@ export const QuestApp: React.FC = () => {
           debugExpireWorldRaid: () => engine.debugExpireWorldRaid(),
           debugKillPlayerInRaid: () => engine.debugKillPlayerInRaid(),
           collectAllPendingRaidDrops: () => engine.collectAllPendingRaidDrops(),
+          spawnRainbowGoblin: () => engine.spawnRainbowGoblinNearPlayer(),
+          openWhimsyPortal: () => engine.openWhimsyPortalNearPlayer(),
+          enterWhimsydale: () => engine.enterWhimsydale(),
+          grantEnigmaArmor: () => engine.grantEnigmaArmorForTest(),
+          openKingsmarch: () => setActiveModal('kingsmarch'),
         };
       })
       .catch((err: unknown) => {
@@ -1110,6 +1120,7 @@ export const QuestApp: React.FC = () => {
     setActiveModal('inventory');
   }, []);
   const handleOpenSupplyShop = useCallback(() => {
+    setSupplyOpenTarget('ad_removal');
     setActiveModal('supply');
   }, []);
   const handleToggleChatOpen = useCallback(() => {
@@ -1480,9 +1491,27 @@ export const QuestApp: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  data-testid="menu-kingsmarch-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('kingsmarch');
+                  }}
+                  className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
+                >
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true">⛵</span>
+                    <span>{lang === 'ko' ? '마을 경영 (농사·채광·무역)' : 'Town Hall (Farm/Mine/Trade)'}</span>
+                  </span>
+                  <span className="rounded-sm bg-emerald-800 px-1.5 py-0.5 text-[10px] font-black text-white">
+                    NEW
+                  </span>
+                </button>
+                <button
+                  type="button"
                   data-testid="menu-supply-shop-btn"
                   onClick={() => {
                     setMenuOpen(false);
+                    setSupplyOpenTarget('default');
                     setActiveModal('supply');
                   }}
                   className="bq-row-active flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
@@ -2788,7 +2817,11 @@ export const QuestApp: React.FC = () => {
         <WhirlwindTransitionOverlay
           lang={lang}
           title={
-            whirlwindReq.mode === 'infinite_tower'
+            whirlwindReq.mode === 'whimsydale'
+              ? lang === 'ko'
+                ? getWhimsydaleArenaConfig(hud?.level || 1, hud?.reincarnation || 0).titleKo
+                : getWhimsydaleArenaConfig(hud?.level || 1, hud?.reincarnation || 0).titleEn
+              : whirlwindReq.mode === 'infinite_tower'
               ? lang === 'ko'
                 ? getInfiniteTowerConfig(whirlwindReq.towerFloor || 1, hud?.reincarnation || 0).titleKo
                 : getInfiniteTowerConfig(whirlwindReq.towerFloor || 1, hud?.reincarnation || 0).titleEn
@@ -2872,13 +2905,36 @@ export const QuestApp: React.FC = () => {
           }}
         />
       )}
+      {/* Elwin Town Management Modal (PoE Kingsmarch style: Workers · Farming · Mining · Trade) */}
+      {(activeModal === 'kingsmarch' || hud?.pendingFacilityModal === 'kingsmarch') && (
+        <ElwinKingsmarchModal
+          lang={lang}
+          heroGold={hud?.gold || 0}
+          heroLevel={hud?.level || 1}
+          onSpendGold={(amt) => engineRef.current?.spendGold(amt) ?? false}
+          onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
+          onGrantItems={(items) => engineRef.current?.grantSupplyChestItems(items)}
+          onNotify={(msg) => engineRef.current?.showToast(msg, 3200)}
+          onClose={() => {
+            if (activeModal === 'kingsmarch') setActiveModal(null);
+            if (hud?.pendingFacilityModal === 'kingsmarch') {
+              engineRef.current?.clearPendingFacilityModal();
+            }
+          }}
+        />
+      )}
+
       {/* Supply Shop Modal (from Hamburger Menu, Ad-Removal Shortcut, or Base Village Building) */}
       {(activeModal === 'supply' || hud?.pendingFacilityModal === 'supply_shop') && (
         <QuestSupplyShopModal
+          key={supplyOpenTarget}
           lang={lang}
           heroLevel={hud?.level || 1}
+          initialStep={supplyOpenTarget === 'ad_removal' ? 'BUY_CATALOG' : 'HOME'}
+          initialCatalogTab={supplyOpenTarget === 'ad_removal' ? 'SKINS' : 'CHESTS'}
           onClose={() => {
             if (activeModal === 'supply') setActiveModal(null);
+            setSupplyOpenTarget('default');
             if (hud?.pendingFacilityModal === 'supply_shop') {
               engineRef.current?.clearPendingFacilityModal();
             }

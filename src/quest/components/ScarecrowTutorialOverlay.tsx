@@ -58,239 +58,105 @@ export interface TutorialStepDef {
 const FIELD_TUTORIAL_STEPS: TutorialStepDef[] = [
   {
     id: 'field_intro',
-    titleKo: '에피소드 0 · 허수아비 교관의 특훈 (AUTO 강제)',
-    titleEn: 'Episode 0 · Scarecrow Basic Training (AUTO Locked)',
+    selector: '[data-testid="quest-auto-toggle"]',
+    titleKo: '에피소드 0 특훈 · AUTO 자동 진행',
+    titleEn: 'Episode 0 Training · AUTO Mode',
     bodyKo:
-      '반가워, 카단! 눈히어로는 ① 오픈월드 탐험 → ② 에피소드 보스/타워 전투 → ③ 엘윈 기지마을 장비 강화 3단계로 성장해. 에피소드 0 특훈 중에는 원활한 적응을 위해 AUTO 모드가 자동 고정되니, 화면 버튼들을 하나씩 편하게 익혀봐!',
+      '눈히어로는 ① 필드 탐험 → ② 타워 보스전 → ③ 엘윈 기지마을 성장 3단계로 진행돼. EP 1 클리어 전까지는 AUTO 모드가 고정돼 이동·사냥·보스전까지 알아서 이어가!',
     bodyEn:
-      'Welcome, Kadan! SNSHero flows through 3 steps: (1) Open-World Exploration → (2) Boss/Tower Battles → (3) Elwin Village Gear Upgrades. During Episode 0 training, AUTO mode stays locked ON so you can comfortably learn every control!',
-    highlightNoteKo: '★ 에피소드 0 특훈 구간(EP 1 클리어 전)에는 AUTO 모드가 자동 고정됩니다!',
-    highlightNoteEn: '★ AUTO mode is locked ON throughout Episode 0 training (until EP 1 clear)!',
-  },
-  {
-    id: 'field_quest_flow',
-    titleKo: '스토리 진행 & 보스전 진입 방법',
-    titleEn: 'Story Progression & Boss Battles',
-    bodyKo:
-      '필드의 황금 화살표와 보스 머리 위 [!] 표식을 따라가 대화를 마치고 타워 전투로 들어가면 다음 에피소드와 20종 스토리 유물이 열려. AUTO 상태에서는 길 찾기·대화·전투 진입까지 카단이 알아서 이어가!',
-    bodyEn:
-      'Follow golden arrows and [!] NPC/Boss markers on the field to trigger story dialogue, enter Tower boss combat, and unlock the next episode plus 20 Story Relics. In AUTO mode, Kadan handles navigation and battle entry for you!',
-  },
-  {
-    id: 'field_status',
-    selector: '[data-testid="quest-unified-topleft-hud"]',
-    titleKo: '영웅 상태 · 장비 · 유물',
-    titleEn: 'Hero Status · Gear · Relics',
-    bodyKo:
-      '현재 환생 횟수, 진행 중인 에피소드, 레벨, 동료, 보유 골드가 표시돼. 이 카드를 누르면 언제든 인벤토리에서 골드로 무기와 방어구를 업그레이드할 수 있어!',
-    bodyEn:
-      'Shows your reincarnation, episode, level, companions, and Gold. Tap this card anytime to open Inventory and upgrade Weapons & Armor with Gold!',
-  },
-  {
-    id: 'field_online',
-    selector: '[data-testid="quest-online-warp-btn"]',
-    titleKo: '실시간 접속 모험가 목록',
-    titleEn: 'Live Online Adventurers',
-    bodyKo:
-      '지금 함께 모험 중인 다른 플레이어들을 확인할 수 있어. 클릭해서 함께 사냥하거나 1:1 PK 결투를 신청해 봐!',
-    bodyEn:
-      'See other adventurers currently online. Tap to warp and hunt together or challenge them to a live PK duel!',
-  },
-  {
-    id: 'field_weather',
-    selector: '[data-testid="quest-time-weather-badge"]',
-    titleKo: '월드 시간대 · 날씨 표시',
-    titleEn: 'World Time & Weather',
-    bodyKo:
-      '엘윈 대륙의 낮과 밤, 눈·비·안개 같은 실시간 날씨 변화를 한눈에 확인할 수 있어.',
-    bodyEn:
-      'Tracks Elwin Continent day/night cycles and dynamic weather effects in real time.',
-  },
-  {
-    id: 'field_portal',
-    selector: '[data-testid="quest-portal-btn"]',
-    titleKo: '엘윈 기지마을 포털',
-    titleEn: 'Elwin Base Village Portal',
-    bodyKo:
-      '푸른 포털을 누르면 언제든 엘윈 기지마을로 이동해 은행, 무기고, 대장간, 성진의 제단, 보급소, 3D 도서관, 3D 영화관, 오락실 등 모든 시설을 이용할 수 있어!',
-    bodyEn:
-      'Tap the portal to travel to Elwin Base Village for the Bank, Armory, Blacksmith, Star Altar, Supply Shop, 3D Library, 3D Cinema, Arcade, and more!',
-  },
-  {
-    id: 'field_growth_loop',
-    titleKo: '적이 강할 때? 장비 강화 & 안전 부활!',
-    titleEn: 'Tough Foes? Upgrade Gear & Safe Respawn!',
-    bodyKo:
-      '보스가 버거울 땐 무기고·대장간·성진의 제단에서 골드로 능력치를 올려봐. 설령 전투 중 쓰러져도 패널티 없이 엘윈 기지마을로 안전 복귀해 자동 강화 후 다시 도전하니 걱정 마!',
-    bodyEn:
-      'When a boss feels tough, spend Gold at the Armory, Blacksmith, or Star Altar. Even if defeated, you safely respawn in Elwin Base Village, auto-upgrade gear, and never lose progress!',
-  },
-  {
-    id: 'field_menu',
-    selector: '[data-testid="quest-hamburger-btn"]',
-    titleKo: '메뉴 · 보급소 · 도움말(?)',
-    titleEn: 'Menu · Supply Shop · Help (?)',
-    bodyKo:
-      '인벤토리, 전체 지도, 성물 도감, 보급소(광고제거·스킨), 소리/언어 설정이 모여 있어. 메뉴 안의 ? 버튼으로 이 튜토리얼을 언제든 다시 볼 수 있지!',
-    bodyEn:
-      'Opens Inventory, World Map, Relics, Supply Shop (No Ads & Skins), Sound/Language, and the ? button to replay this tutorial anytime!',
-  },
-  {
-    id: 'field_vehicle',
-    selector: '[data-testid="quest-vehicle-bar"]',
-    titleKo: '4종 탈것 퀵바',
-    titleEn: '4-Vehicle Quick-Mount Bar',
-    bodyKo:
-      '말, 마차, 선박, 패러글라이더를 원탭으로 타고 내리며 넓은 오픈월드를 빠르게 탐험할 수 있어.',
-    bodyEn:
-      'Mount or dismount Horse, Carriage, Ship, and Paraglider with one tap to traverse the open world faster.',
-  },
-  {
-    id: 'field_world_events',
-    titleKo: '30분 주기 월드 레이드 & 성체 공성전',
-    titleEn: 'World Raids & Central Castle Siege',
-    bodyKo:
-      '상단에 월드 레이드나 성체 공성전 알림이 뜨면 터치해 즉시 참전할 수 있어. AUTO 상태에서는 이벤트 종료 후 자동으로 원래 에피소드 맵으로 돌아와 모험을 이어가!',
-    bodyEn:
-      'When World Raid or Castle Siege banners appear at the top, tap to join immediately. With AUTO ON, finishing a World Event automatically returns you to your active episode!',
+      'SNSHero flows through Field Exploration → Tower Boss Battles → Elwin Village Growth. Until EP 1 is cleared, AUTO stays ON to handle movement, combat, and bosses automatically!',
+    highlightNoteKo: '★ EP 1 클리어 후 언제든 수동/AUTO 자유 전환!',
+    highlightNoteEn: '★ Free manual/AUTO toggle unlocks after EP 1!',
   },
   {
     id: 'field_bottom',
     selector: '[data-testid="quest-bottom-hud"]',
-    titleKo: '1줄 스킬창(4스킬+대시) · HP/MP 오브 물약',
-    titleEn: 'Single-Row Skill Bar (4 Skills + Dash) · Orb Potions',
+    titleKo: '1줄 스킬·대시 & 클릭 물약 오브',
+    titleEn: '1-Row Skills & Dash · Orb Potions',
     bodyKo:
-      '하단 중앙 1줄 바에 4개 스킬(1~4)과 회피 대시(Space/Shift) 5개가 나란히 배치돼 있어. 양쪽 HP·MP 오브 위에 보유 물약 개수가 표시되며, HP 오브(Q)나 MP 오브(E)를 직접 누르면 즉시 물약을 마실 수 있어!',
+      '하단 중앙에서 4개 스킬(1~4)과 회피 대시(Space/Shift)를 쓰고, 양쪽 HP(Q)·MP(E) 오브를 직접 누르면 즉시 물약을 마실 수 있어!',
     bodyEn:
-      'The center bar puts 4 active skills (1–4) and Dash (Space/Shift) in one clean row. Potion counts appear above the HP & MP orbs—tap the HP Orb (Q) or MP Orb (E) directly to drink a potion!',
+      'Use 4 skills (1–4) and Dash (Space/Shift) in the center row, and tap the HP (Q) or MP (E) orb directly to drink potions anytime!',
   },
   {
-    id: 'field_auto',
-    selector: '[data-testid="quest-auto-toggle"]',
-    titleKo: '에피소드 0 특훈 · AUTO 모드 자동 고정!',
-    titleEn: 'Episode 0 Training · AUTO Mode Locked ON!',
+    id: 'field_portal',
+    selector: '[data-testid="quest-portal-btn"]',
+    titleKo: '기지마을 · 장비 강화 · 전체 지도',
+    titleEn: 'Base Village · Upgrades · World Map',
     bodyKo:
-      '가장 중요한 규칙이야! 에피소드 0 특훈(EP 1 클리어 전) 동안에는 AUTO 모드가 강제로 고정돼 이동, 사냥, 보스전, 레벨업까지 스스로 진행해. EP 1을 클리어하면 그때부터 자유롭게 끄고 켤 수 있어!',
+      '푸른 포털로 엘윈 기지마을에 들어가 장비 강화·마을 경영(농사/채광/무역)을 할 수 있고, 우상단 메뉴에서 지도·인벤토리·보급소(광고제거)를 열 수 있어!',
     bodyEn:
-      'Most important rule: During Episode 0 training (until EP 1 is cleared), AUTO mode stays locked ON to handle movement, hunting, bosses, and leveling. After clearing EP 1, you can toggle AUTO freely!',
-    highlightNoteKo: '★ EP 0 특훈 중 AUTO 자동 고정 · EP 1 클리어 후 수동 전환 해금!',
-    highlightNoteEn: '★ AUTO stays locked ON in EP 0 · Free toggle unlocks after EP 1!',
+      'Use the portal to visit Elwin Village for Gear Upgrades & Town Management (Farming/Mining/Trade), and open the top-right menu for Map, Inventory, and Supply Shop!',
   },
 ];
 
 const TOWER_TUTORIAL_STEPS: TutorialStepDef[] = [
   {
     id: 'tower_intro',
-    titleKo: '허수아비의 타워 모드 가이드',
-    titleEn: 'Scarecrow Tower Mode Guide',
-    bodyKo:
-      '타워 전투에 온 걸 환영해! 여기서는 몰려오는 적 웨이브를 막아내고 보스를 격파해야 해. 에피소드 0 특훈 중에는 타워 전투도 AUTO 모드로 안전하게 진행되며, 핵심 버튼들을 하나씩 알려줄게!',
-    bodyEn:
-      'Welcome to Tower Mode! Survive enemy waves and defeat the stage boss. During Episode 0 training, Tower battles also run in locked AUTO mode—let me spotlight every key UI element!',
-  },
-  {
-    id: 'tower_status',
-    selector: '[data-testid="quest-unified-topleft-hud"]',
-    titleKo: '전투 현황 & 인벤토리',
-    titleEn: 'Battle Status & Inventory',
-    bodyKo:
-      '현재 층수/에피소드, 레벨, 참전 동료, 획득 골드를 확인하고 클릭해 장비를 즉시 점검할 수 있어.',
-    bodyEn:
-      'Check current floor/episode, level, active companions, and Gold. Tap to inspect your gear anytime.',
-  },
-  {
-    id: 'tower_timer',
     selector: '[data-testid="arena-center-status"]',
-    titleKo: '보스 등장 카운트다운',
-    titleEn: 'Boss Countdown Timer',
+    titleKo: '타워 웨이브 격파 & 보스전',
+    titleEn: 'Tower Waves & Stage Boss',
     bodyKo:
-      '남은 시간이 0초가 되면 스테이지 보스가 출현해! 보스를 쓰러뜨리면 타워 클리어 보상과 전리품을 획득해.',
+      '몰려오는 적을 처치해 경험치 보석으로 스킬을 각성하고, 타이머 종료 시 등장하는 보스를 쓰러뜨리면 클리어! EP 0 특훈 중에는 AUTO가 안전하게 진행해 줘.',
     bodyEn:
-      'When the timer hits 0s, the Stage Boss appears! Defeat the boss to claim victory loot and clear the floor.',
-  },
-  {
-    id: 'tower_levelup_skills',
-    titleKo: '경험치 보석 · 레벨업 스킬 각성 & 4인 파티',
-    titleEn: 'EXP Gems · Skill Awakening & 4-Hero Party',
-    bodyKo:
-      '적을 쓰러뜨려 경험치 보석을 모으면 레벨업과 함께 3가지 스킬 카드 중 하나를 선택해 강해져! 카단·실리아·이그니스·그림리 동료들이 함께 싸우며, AUTO 중엔 추천 스킬을 자동 선택해.',
-    bodyEn:
-      'Collect EXP gems to level up and pick 1 of 3 Skill Awakening cards! Fight alongside Silia, Ignis, and Grimli—AUTO mode automatically picks optimal skills for you.',
-  },
-  {
-    id: 'tower_retreat',
-    selector: '[data-testid="arena-retreat-btn"]',
-    titleKo: '전장 퇴각 버튼',
-    titleEn: 'Retreat Button',
-    bodyKo:
-      '정비가 필요할 때 X 버튼을 누르면 즉시 필드나 마을로 안전하게 복귀할 수 있어.',
-    bodyEn:
-      'Tap X anytime if you want to safely retreat back to the open world or village.',
-  },
-  {
-    id: 'tower_auto',
-    selector: '[data-testid="arena-auto-btn"]',
-    titleKo: '타워 AUTO 자동 전투 (EP 0 고정)',
-    titleEn: 'Tower AUTO Battle (Locked in EP 0)',
-    bodyKo:
-      '에피소드 0 특훈 중에는 타워 AUTO도 자동으로 고정돼 회피, 공격, 레벨업 스킬 선택까지 알아서 진행해! 튜토리얼이 끝나면 즉시 AUTO 전투가 시작돼.',
-    bodyEn:
-      'During Episode 0 training, Tower AUTO stays locked ON to handle movement, dodging, and skill picks! Battle resumes in AUTO right after this guide.',
+      'Defeat waves, collect EXP gems to awaken skills, and beat the boss when the countdown hits 0s! AUTO guides you safely during EP 0.',
   },
   {
     id: 'tower_bottom',
     selector: '[data-testid="quest-bottom-hud"]',
-    titleKo: '1줄 스킬·대시 바 & HP/MP 오브 물약',
-    titleEn: '1-Row Skills & Dash · Clickable Orb Potions',
+    titleKo: '스킬·대시 & HP/MP 물약 오브',
+    titleEn: 'Skills, Dash & Clickable Orb Potions',
     bodyKo:
-      '중앙 1줄 바에서 4스킬(1~4)과 대시(Space/Shift)로 보스 공격을 피하고, 위급할 땐 양쪽 HP 오브(Q)·MP 오브(E)를 직접 클릭해 물약을 마셔 회복해 봐!',
+      '1~4 스킬과 대시(Space/Shift)로 보스 공격을 피하고, 체력·마나가 부족할 땐 양쪽 HP(Q)·MP(E) 오브를 직접 클릭해 회복해!',
     bodyEn:
-      'Cast 4 skills (1–4) and Dash (Space/Shift) from the single center row, and tap the HP Orb (Q) or MP Orb (E) directly whenever you need an instant potion!',
+      'Dodge boss attacks with Dash (Space/Shift), cast 1–4 skills, and tap the HP (Q) or MP (E) orb directly for instant potions!',
   },
   {
     id: 'tower_slot',
     selector: '[data-testid="tower-slot-lever-btn"]',
-    titleKo: '필살기 레버 (단축키 5)',
-    titleEn: 'Ultimate Lever (Key 5)',
+    titleKo: '100% 발동 4대 영웅 필살기 (단축키 5)',
+    titleEn: '100% Hero Ultimate Lever (Key 5)',
     bodyKo:
-      '마지막 핵심! 10초마다 필살기 버튼을 누르면 실패 없이 카단(용의 숨결 · 3초 무적 보호막), 실리아(바람의 노래 · 3초 체력재생), 이그니스(운석 소환 · 3초 화염), 그림리(지면강타 · 3초 지진 둔화) 중 하나가 100% 발동돼! 자, 이제 AUTO 모드로 멋지게 싸워보자!',
+      '10초마다 필살기를 누르면 카단(3초 무적 방패)·실리아(3초 회복 순풍)·이그니스(3초 화염 운석)·그림리(3초 지진 둔화) 중 하나가 실패 없이 즉시 발동돼!',
     bodyEn:
-      'Final key button! Press Ultimate every 10s with 0% failure to trigger Kadan (Dragon’s Breath · 3s Invulnerable Barrier), Silia (Song of the Wind · 3s HP Regen), Ignis (Meteor Summon · 3s Burn), or Grimli (Earthquake Slam · 3s Slow)! Now let us fight in AUTO mode!',
-    highlightNoteKo: '★ 완료 시 AUTO 모드로 자동 전투가 바로 이어집니다!',
-    highlightNoteEn: '★ AUTO mode will activate automatically when you finish!',
+      'Every 10s, trigger Kadan (3s Shield), Silia (3s Heal Wind), Ignis (3s Meteors), or Grimli (3s Quake Slow) with 0% failure!',
+    highlightNoteKo: '★ 완료 시 AUTO 전투가 바로 이어집니다!',
+    highlightNoteEn: '★ AUTO combat resumes right away!',
   },
 ];
 
 function buildVillageSteps(): TutorialStepDef[] {
-  const intro: TutorialStepDef = {
-    id: 'village_intro',
-    titleKo: '엘윈 기지마을 건물 안내',
-    titleEn: 'Elwin Base Village Tour',
-    bodyKo:
-      '엘윈 기지마을에 처음 왔구나! 허수아비 교관이 마을의 모든 건물을 하나씩 비춰주며 소개해 줄게.',
-    bodyEn:
-      'Welcome to Elwin Base Village! Let me spotlight and introduce every building in town for you.',
-  };
-
-  const facilitySteps: TutorialStepDef[] = ELWIN_HUB_FACILITIES.map((fac) => ({
-    id: `village_${fac.id}`,
-    facilityId: fac.id,
-    titleKo: `${fac.labelKo} (${fac.npcNameKo})`,
-    titleEn: `${fac.labelEn} (${fac.npcNameEn})`,
-    bodyKo: fac.descKo,
-    bodyEn: fac.descEn,
-  }));
-
-  const storyStep: TutorialStepDef = {
-    id: 'village_story_npc',
-    facilityId: 'story_npc',
-    titleKo: `${ELWIN_HUB_STORY_NPC.roleKo} (${ELWIN_HUB_STORY_NPC.nameKo})`,
-    titleEn: `${ELWIN_HUB_STORY_NPC.roleEn} (${ELWIN_HUB_STORY_NPC.nameEn})`,
-    bodyKo: ELWIN_HUB_STORY_NPC.descKo,
-    bodyEn: ELWIN_HUB_STORY_NPC.descEn,
-  };
-
-  return [intro, ...facilitySteps, storyStep];
+  return [
+    {
+      id: 'village_intro',
+      titleKo: '엘윈 기지마을에 오신 것을 환영합니다!',
+      titleEn: 'Welcome to Elwin Base Village!',
+      bodyKo:
+        '이곳은 모험을 정비하는 거점이야. 대장간·무기고·성진의 제단에서 장비를 강화하고, 마을 경영(주민 고용·농사·채광·무역)으로 골드와 전설 장비를 얻을 수 있어!',
+      bodyEn:
+        'Your adventure hub! Upgrade gear at the Blacksmith, Armory, and Star Altar, and manage your town (Hire Workers · Farming · Mining · Trade) for Gold and legendary loot!',
+    },
+    {
+      id: 'village_blacksmith',
+      facilityId: 'blacksmith',
+      titleKo: '장비 강화 & 성진의 제단',
+      titleEn: 'Blacksmith & Star Altar',
+      bodyKo:
+        '전투에서 모은 골드로 대장간·무기고·성진의 제단에서 공격력과 방어력을 영구 강화해 보스에 도전해 봐!',
+      bodyEn:
+        'Spend Gold at the Blacksmith, Armory, and Star Altar to permanently boost Attack and Defense before boss fights!',
+    },
+    {
+      id: 'village_story_npc',
+      facilityId: 'story_npc',
+      titleKo: '연대기 · 마을 경영 · 미니게임',
+      titleEn: 'Chronicles · Town Management · Minigames',
+      bodyKo:
+        '마을 곳곳을 거니는 NPC들과 대화하고, 기지마을 경영소에서 주민을 고용해 농사·채광·무역을 시작해 봐!',
+      bodyEn:
+        'Chat with strolling villagers and visit the Town Hall to hire workers for Farming, Mining, and Trade!',
+    },
+  ];
 }
 
 export interface ScarecrowTutorialOverlayProps {

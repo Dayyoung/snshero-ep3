@@ -38,6 +38,7 @@ function safePushVisibleSlot(
     ins.className = 'adsbygoogle';
     ins.setAttribute('data-ad-client', ADSENSE_CONFIG.client);
     ins.setAttribute('data-ad-slot', ADSENSE_CONFIG.slots[format]);
+    ins.setAttribute('data-ad-max-content-rating', 'PG');
     if (format === 'vertical') {
       ins.style.cssText =
         'display:block; width:100%; max-width:160px; min-height:600px; margin:0 auto;';
@@ -60,7 +61,7 @@ function safePushVisibleSlot(
     const win = window as unknown as { adsbygoogle?: unknown[] };
     win.adsbygoogle = win.adsbygoogle || [];
     ins.setAttribute('data-snshero-pushed', '1');
-    win.adsbygoogle.push({});
+    win.adsbygoogle.push({ params: { google_max_ad_content_rating: 'PG' } });
   } catch {
     ins.removeAttribute('data-snshero-pushed');
   }

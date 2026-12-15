@@ -215,6 +215,7 @@ const MYTHIC_ICON_SYMBOL: Record<MythicEffectId, string> = {
   death_prevent: '⚜',
   evasion_50: '✦',
   stealth_5s: '☽',
+  enigma_dash_1s: '⚡',
 };
 
 export const QuestItemArt: React.FC<QuestItemArtProps> = ({ item, size = 'md', className = '' }) => {

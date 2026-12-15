@@ -18,6 +18,7 @@ import {
   getFieldSkirmishArenaConfig,
   getInfiniteTowerConfig,
   getSiegeArenaConfig,
+  getWhimsydaleArenaConfig,
 } from '../rpgData';
 import type { ArenaLaunchRequest, ChoiceOption, QuestLang, QuestSaveData } from '../types';
 import { FloatingJoystick } from './FloatingJoystick';
@@ -167,6 +168,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const engineRef = useRef<QuestArenaEngine | null>(null);
 
   const config = useMemo(() => {
+    if (request.mode === 'whimsydale') {
+      return getWhimsydaleArenaConfig(save.level || 1, save.reincarnation || 0);
+    }
     if (request.mode === 'siege') {
       return getSiegeArenaConfig(save.level || 1, save.reincarnation || 0);
     }

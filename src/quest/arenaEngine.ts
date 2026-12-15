@@ -11,6 +11,7 @@ import {
   type ArenaBattleConfig,
   QUEST_ACTIVE_SKILLS,
   computeHeroTotalStats,
+  createEnigmaMythicArmor,
   getEquippedMythicEffects,
   getQuestHeroDef,
   getQuestXpToNextLevel,
@@ -1062,9 +1063,13 @@ export class QuestArenaEngine {
     this.emitHud();
   }
 
+  private getDashCooldownDuration(): number {
+    return getEquippedMythicEffects(this.saveSnapshot).has('enigma_dash_1s') ? 1.0 : 2.4;
+  }
+
   public triggerDash(): void {
     if (this.status !== 'running' || this.dashCooldown > 0) return;
-    this.dashCooldown = 2.4;
+    this.dashCooldown = this.getDashCooldownDuration();
     this.invincibleTimer = Math.max(this.invincibleTimer, 0.45);
     const dir = this.playerFacingLeft ? -1 : 1;
     this.playerX += dir * 105;
@@ -1260,7 +1265,7 @@ export class QuestArenaEngine {
       victorySummary: this.victorySummary,
       hpPotions: this.hpPotions,
       mpPotions: this.mpPotions,
-      dashCooldownPct: Math.max(0, Math.min(1, this.dashCooldown / 2.4)),
+      dashCooldownPct: Math.max(0, Math.min(1, this.dashCooldown / this.getDashCooldownDuration())),
       activeSkills: { ...this.activeSkills },
       skillCooldowns: { ...this.skillCooldowns },
       levelUpChoices: this.levelUpChoices,
@@ -2609,6 +2614,17 @@ export class QuestArenaEngine {
       this.goldEarned += Math.round(120 * this.config.goldMult);
       const bossEq = rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind);
       this.itemsEarned.push(bossEq);
+      if (this.config.mode === 'whimsydale') {
+        // Whimsydale Secret Dungeon Jackpot: massive rainbow gold + 3 extra high-tier drops (with Enigma Armor chance!)
+        this.goldEarned += Math.round(420 * this.config.goldMult);
+        for (let b = 0; b < 3; b++) {
+          const bonusEq =
+            b === 0 && Math.random() < 0.35
+              ? createEnigmaMythicArmor(this.config.dropLevel + 2)
+              : rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind + 120);
+          this.itemsEarned.push(bonusEq);
+        }
+      }
       if (bossEq.rarity === 'mythic' || bossEq.rarity === 'legendary') {
         this.audio.playDiabloDrop(bossEq.rarity);
         this.pushFloatingNum({
@@ -2735,19 +2751,20 @@ export class QuestArenaEngine {
     }
 
     this.drops.push({ x: mob.x, y: mob.y, kind: 'xp', value: Math.round((14 + this.config.episode * 2) * (mob.isElite ? 3.2 : 1)) });
-    if (mob.isElite || Math.random() < 0.55) {
+    const isWhimsy = this.config.mode === 'whimsydale';
+    if (isWhimsy || mob.isElite || Math.random() < 0.55) {
       this.drops.push({
         x: mob.x + 14,
         y: mob.y,
         kind: 'gold',
-        value: Math.round(10 * this.config.goldMult * (mob.isElite ? 3.0 : 1)),
+        value: Math.round((isWhimsy ? 22 : 10) * this.config.goldMult * (mob.isElite ? 3.0 : 1)),
       });
     }
     if (Math.random() < (mob.isElite ? 0.25 : 0.035)) {
       this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.08) });
     }
-    if (Math.random() < (mob.isElite ? 0.28 : 0.06)) {
-      const droppedEq = rollEquipmentDrop(this.config.dropLevel, false, stats.magicFind);
+    if (Math.random() < (isWhimsy ? 0.24 : mob.isElite ? 0.28 : 0.06)) {
+      const droppedEq = rollEquipmentDrop(this.config.dropLevel, isWhimsy, stats.magicFind + (isWhimsy ? 80 : 0));
       this.drops.push({
         x: mob.x - 12,
         y: mob.y + 8,

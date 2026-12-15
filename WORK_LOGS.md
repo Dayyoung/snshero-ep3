@@ -2,6 +2,29 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-15 16:22 KST] [엘윈 마을 NPC 배회·대화 · 튜토리얼 3단계 축약 · Flow 나노바나나3 무지개 고블린/무지개 동산 던전 · 12세 PG 광고 등급 · 광고제거 직행/국가 선택 수정 · PoE 킹스마치 마을 경영 · 초전설 수수께끼 갑옷(대시 1초)]
+- **작업 내용**:
+  1. **엘윈 기지마을 배회 NPC & 말풍선 대화 (`src/quest/elwinHubData.ts`, `src/quest/engine.ts`)**:
+     - 경비병 마르코·농부 토마스·광부 브론·무역상 클라라·마을 소녀 리나·견습마법사 에린 6명이 엘윈 기지마을 광장·도로를 순찰 배회하며 한/영 말풍선 대화를 주고받고, 클릭 시 즉시 응답하도록 구현.
+  2. **초반 튜토리얼 3단계 핵심 축약 (`src/quest/components/ScarecrowTutorialOverlay.tsx`)**:
+     - 기존 필드 12단계·타워 8단계·마을 10+단계를 각각 필수 기능 3단계로 압축해 초반 피로도 해소.
+  3. **필드 무지개 고블린 & 비밀의 무지개 동산(Whimsydale) 히든 던전 (`public/quest-assets/arena/whimsy_{portal,floor_tile}.webp`, `public/quest-assets/snshero/hd-sprites/{rainbow_goblin,whimsy_unicorn,whimsy_teddy,whimsy_boss_king}_8x3.webp`, `src/quest/assets.ts`, `src/quest/rpgData.ts`, `src/quest/engine.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`)**:
+     - Google Flow `Nano Banana 3` (`2K`, 사고 수준 `높음`, 젤다 치비 화풍)로 무지개 고블린·무지개 유니콘·핑크 테디베어·무지개 군주 알리콘 킹 8×3 스프라이트 시트 4종 + 무지개 포탈 + 심리스 꽃밭 초원 타일을 정성 제작·적용.
+     - 필드에서 무지개 고블린을 추적·처치하면 90초간 유지되는 무지개 동산 포탈이 열리며, 입장 시 전용 타워 모드(골드 3.8배·고등급/초전설 장비 폭발 드랍) 진행.
+  4. **12세 이용가 구글 애드센스 성인광고 차단 (`data-ad-max-content-rating="PG"`, `google_max_ad_content_rating: 'PG'`)**:
+     - `QuestAdSenseShell.tsx`, `SiteAdSenseShell.tsx`, `ReaderChrome.ts`, `adsenseManager.ts` 및 주요 13개 HTML 파일(`stone.html` 제외)에 `PG` 등급 적용.
+  5. **'광고제거' 스킨·광고제거 탭 직행 & 결제 국가명 가독성 수정 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`)**:
+     - 광고제거 버튼 클릭 시 보물상자가 아닌 `스킨 · 광고제거` 탭으로 즉시 직행하도록 `initialStep`/`initialCatalogTab` 연결.
+     - `CHECKOUT_COUNTRIES`의 잘못된 속성 참조(`labelKo`/`labelEn` → `flag`/`name`/`subLabel`)와 텍스트 대비(`text-[#231f1a]`)를 수정해 5개 국가명·결제수단·가격을 선명하게 표시.
+  6. **PoE 킹스마치 스타일 엘윈 마을 경영소 (`src/quest/townManagement.ts`, `src/quest/components/ElwinKingsmarchModal.tsx`, `src/quest/elwinHubData.ts`, `src/quest/QuestApp.tsx`)**:
+     - `localStorage` 영구 저장 기반 주민 고용(농부·광부·무역상 각 5명), 실시간 자동 농사·채광, 3개 항구 무역선 파견(골드 + 전설~초전설 장비 보상) 구현.
+  7. **초전설 '수수께끼의 성진 갑옷' 추가 (`src/quest/types.ts`, `src/quest/rpgData.ts`, `src/quest/components/QuestItemArt.tsx`, `src/quest/engine.ts`, `src/quest/arenaEngine.ts`)**:
+     - `enigma_dash_1s` 신화 옵션 추가: 장착 시 필드·타워 대시(Space/Shift) 쿨다운을 **1.0초**로 단축. 무지개 동산 보스·킹스마치 무역·신화 드랍으로 획득 가능.
+- **검증 및 커밋**:
+  - `npm run build` (`1,964 modules`, `18.65s`) 0에러 통과.
+  - Playwright 데스크톱(`1280×800`, `ko`)·모바일(`390×844`, `en`) 종합 E2E 검증 통과: HTTP 200, 콘솔/페이지 에러 0건, 모바일 가로 스크롤 `false`, `PG` 광고 속성·3단계 튜토리얼·광고제거 직행·국가명 가독성·배회 NPC 6명·킹스마치 모달·수수께끼 갑옷·무지개 고블린/무지개 동산 실렌더링 스크린샷 육안 검수 완료.
+  - 변경·생성 파일만 선택 스테이징하여 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-15 08:41 KST] [비오는 날씨 효과 사선 낙하 버그 수정 및 2단 수직 빗줄기·바닥 파문 / 설원 눈송이 자연화]
 - **작업 내용 (`src/quest/engine.ts`)**:
   1. **비오는 날씨(`this.weather === 'rain'`) 자연스러운 수직 낙하 리뉴얼**:
