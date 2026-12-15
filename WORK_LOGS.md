@@ -6819,3 +6819,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 26: Open Gate, Closed Hearts (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf11.png` 기반 `thumb_ep26_kids.jpg`, `308,071 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep26_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 01:24 (KST) — 『SNSHero』 27화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_27.md` (카단의 여정 27화 *두 개의 약속 사이에서* → 만 12세 YouTube Kids 안전 각색 *Episode 27: Between Two Promises*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep27_en/` (기존 1~26화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep27_3d_en.md`, `project.json`)**:
+     - 원작의 수용소·화약·죄업·목숨을 던지는 희생 묘사를 배제하고, 결전 전날 밤 북극성 아래 황궁 내궁 테라스에서 카단이 알렉산다르 스승과의 약속·실리아와의 봄날 보리밭 약속을 되새기고, 이그니스가 아버지 발리안의 나무 말 유품과 순백의 유리 불씨를 건네며 "셋이 함께 살아 돌아가자"고 맹세한 뒤 여명의 종소리와 함께 새벽을 향해 나아가는 희망찬 가족 서사로 20컷 각색(전 발화 9~12단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 14종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 12종(`char_kadan_youth`, `char_silia`, `char_ignis`, `char_aleksandar`, `char_valian`, `char_kadan_child`, `loc_northern_tundra`, `loc_elwin_village`, `loc_palace_sun_gate_courtyard`, `prop_ep24_dragon_breaker`, `prop_silver_daggers`, `prop_ep19_relics`) 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 2종(`loc_inner_palace_terrace`, `prop_ep27_promise_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2720×1530`) 생성 및 `keyframes_contact_sheet.jpg` 육안 검수 통과 (`KF06`에서 서드파티 콘텐츠 제공업체 차단 오류가 발생해 3단계 재시도 규칙에 따라 오탐 유발 레퍼런스를 제외한 동일 3D CGI 화풍 텍스트 묘사로 20/20 완성).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료 (`SYNC15` 일시 경고 발생으로 단독 재제출해 20/20 완료).
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`mean_db`: `-25.7 dB`~`-18.5 dB`, 19개 발화 컷 영어 전사 일치, 전 컷 마지막 단어 종료 `4.92s`~`7.28s`로 `<= 7.28s`·끝 음절 잘림 0건 확인, `sync_meta.json` `speech_end` 정밀 반영, `sync_frames_contact_sheet.jpg` 육안 검수 통과), `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP27_Between_Two_Promises_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4315` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 143.833333s`, `175,760,237 bytes`, `bit_rate: 9,775,772`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -0.7 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`E5rnVxycOrU`)**: `https://www.youtube.com/watch?v=E5rnVxycOrU`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 27: Between Two Promises (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf14.png` 기반 `thumb_ep27_kids.jpg`, `290,761 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep27_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
