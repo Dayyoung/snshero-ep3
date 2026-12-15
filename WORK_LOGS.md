@@ -6619,3 +6619,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 19: The Three Trials (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf15.png` 기반 `thumb_ep19_kids.jpg`, `240,802 bytes`) · 영수증 `output/movie_3d/ep19_en/youtube_kids_upload.json` (참고: YouTube Data API v3 일일 `quotaExceeded`로 `captions.insert` API 호출 403 발생, 영어 `.srt` 19큐 로컬 보존 완료 및 YouTube Studio 수동 자막 업로드 대기).
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-15 14:26 (KST) — 『SNSHero』 20화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_20.md` (카단의 여정 20화 *꽃배를 삼킨 파도* → 만 12세 YouTube Kids 안전 각색 *Episode 20: Waves Over the Flower Boats*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep20_en/` (기존 1~19화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep20_3d_en.md`, `project.json`)**:
+     - 원작의 제물·수장·출혈·눈 꿰뚫기 등 자극적 표현을 배제하고, 비취 결계탑 심장부에서 나인섀도우 코덱스로 마나 폭주를 일으킨 뒤 공간 전이진으로 도주하는 제피르 대장로, 연꽃·수선화·백합으로 장식된 봄축제 꽃배로 주민들을 집결시키는 실리아(여왕의 푸른 깃털 망토 착용), 부두에서 아이들과 노약자를 태우는 론돌·이그니스·카단, 어둠의 해일 위 마수 리바이어던에 맞서 *미풍의날개호* 뱃머리에서 카단이 펼치고 실리아·에올루스 국왕이 보탠 '별빛의 절대 방벽'(무출혈·금빛 스파크 연출로 해일 양분), 순백의 성화 검격으로 어둠의 안개를 정화해 마수를 바다로 돌려보낸 이그니스, 꽃잎 융단이 수놓인 새벽 바다에서 가라앉는 고향 탑을 배웅한 실리아를 위로하고 대륙 서쪽으로 출항하는 20컷 구성(모든 발화 11~12단어 이내, `speech_speed: 1.0`, `144.62s` 타임라인 / 최종 출력 `145.10s`).
+  2. **3D CGI 에셋(`refs/` 15종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 11종(`char_kadan_youth`, `char_ignis`, `char_silia`, `char_king_aeolus`, `char_elder_zephyr`, `char_rondol`, `loc_whisperwind_jade_tower`, `loc_breezewing_galleon`, `prop_ep06_relics`, `prop_ep19_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 4종(`char_abyss_leviathan`, `loc_jade_tower_core`, `loc_whisperwind_flower_harbor`, `prop_ep20_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2720×1530`, MD5 20/20 고유) 생성(서드파티 오탐이 발생한 `kf09`·`kf11`·`kf12`는 3단계 재시도 규칙에 따라 1~2차 외형·동화풍 묘사 치환으로 전수 생성 완료) 후 `keyframes_contact_sheet.jpg` 육안 검수 20/20 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`) 20개 클립(`sync00.mp4`~`sync19.mp4`, MD5 20/20 고유) 생성·다운로드 완료(오류·서드파티 차단 0건).
+     - `verify_sync_clips.py --language en` 전수 통과 (`mean_db`: `-17.4 dB`~`-23.0 dB`, 19개 발화 컷 Whisper 영어 전사 일치, `word_timestamps` 정밀 확인 기준 `sync01` `7.50s`·`sync15` `7.44s`·`sync18` `6.46s` 포함 전 컷 `< 7.7s` 완결로 끝 음절 잘림 0건, `sync_meta.json`), `sync_frames_contact_sheet.jpg` 육안 검수 통과, `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP20_Waves_Over_the_Flower_Boats_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4353` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 145.100000s`, `232,391,618 bytes`, `bit_rate: 12,812,770`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`).
+     - **4대 QA**: `decode_error_lines=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -0.9 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 검증**:
+     - **영상 ID (`M6ViWaj1PHE`)**: `https://www.youtube.com/watch?v=M6ViWaj1PHE`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 20: Waves Over the Flower Boats (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf14.png` 기반 `thumb_ep20_kids.jpg`, `339,078 bytes`) · 영문 `.srt` 19큐 게시 완료 · 영수증 `output/movie_3d/ep20_en/youtube_kids_upload.json` (참고: YouTube Data API v3 일일 `quotaExceeded`로 `thumbnails.set` 및 `captions.insert` API 호출 403 발생 → YouTube Studio 웹에서 `thumb_ep20_kids.jpg`와 19큐 영문 `.srt`를 직접 업로드·저장·게시 완료).
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
