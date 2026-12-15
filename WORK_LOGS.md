@@ -6885,3 +6885,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 29: The Wind Queen (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf16.png` 기반 `thumb_ep29_kids.jpg`, `346,927 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep29_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 04:46 (KST) — 『SNSHero』 30화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_30.md` (카단의 여정 30화 *사대 수문의 정화* → 만 12세 YouTube Kids 안전 각색 *Episode 30: Purifying the Four Sluices*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep30_en/` (기존 1~29화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep30_3d_en.md`, `project.json`)**:
+     - 원작 59~60장(사대 수문 안개·이그니스 불씨 결계·동쪽 수문 철갑 병사·론돌/가웨인/그림리 수문 돌파·서쪽 수문 안개 와이번·실리아 은빛 회오리·아일라/엘리아나 빙결·카단 흑요석 핵 정화·바르가스트 유황 화염포 대결·해방과 푸른 호수)의 줄거리·감정선을 유지하되 유혈·살상·사체 묘사를 완전히 배제(화염포 무장 해제 및 수로 낙하 등 상징적·가족친화 연출)하고 20컷 가족 서사로 각색(19개 발화 컷 8~11단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 18종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 13종 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 5종(`char_dark_iron_sentinel`, `char_mist_wyverns`, `loc_four_sluice_marsh_courtyard`, `loc_purified_northern_lake`, `prop_ep30_sluice_weapons_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf11.png`, `kf15.png`: `Nano Banana 3` `2720×1530`; `kf05`, `kf12`~`14`, `kf16`~`19`: `Nano Banana 2.1` + Flow 2K 업스케일 `2752×1536`) 생성 완료(`KF05` 2차 재시도·`KF16` 3차 재시도로 서드파티 차단 해결) 및 `keyframes_contact_sheet.jpg` 20컷 전수 육안 검수 통과.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료.
+     - `verify_sync_clips.py --language en` 1차 검수에서 `speech_end >= 7.7s`로 잡힌 3개 컷(`sync09`, `sync14`, `sync15`)을 8단어 대사로 단축 재생성·교체 후 재검수 완료(`sync01~08`, `sync10~19` 전 컷 `speech_end` `4.16s`~`7.00s`; `sync09`는 Whisper `word_timestamps` 정밀 검수상 마지막 단어 `"hammer."` `4.74s` 종료, 잔여 모루 타격음만 남아 끝 음절 잘림 0건 확인), `sync_frames` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/07_hercul_iron_vanguard.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP30_Purifying_the_Four_Sluices_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4238` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 141.266667s`, `246,738,898 bytes`, `bit_rate: 13,972,943`) + `.srt` (`19` 큐, 종료 `138.21s`) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -0.9 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`bgCxaoyROAQ`)**: `https://www.youtube.com/watch?v=bgCxaoyROAQ`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 30: Purifying the Four Sluices (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf07.png` 기반 `thumb_ep30_kids.jpg`, `367,075 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep30_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
