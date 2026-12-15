@@ -6785,3 +6785,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 25: The False Wedding (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf10.png` 기반 `thumb_ep25_kids.jpg`, `353,561 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep25_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-15 23:52 (KST) — 『SNSHero』 26화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_26.md` (카단의 여정 26화 *열린 문, 닫힌 마음* → 만 12세 YouTube Kids 안전 각색 *Episode 26: Open Gate, Closed Hearts*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep26_en/` (기존 1~25화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep26_3d_en.md`, `project.json`)**:
+     - 원작의 영혼 제물·피를 토하는 묘사·사망 장면을 배제하고, 태양의 철문을 통과한 카단·실리아·이그니스가 황궁 외궁 안뜰에서 12개 별빛 거울의 어둠 마법에 최면된 발타자르 백작과 철갑 키메라 구조물 3기를 무출혈 상징 연출(드래곤 브레이커 방패 충격파 + 순백 정화 화염의 하얀 눈송이 정화 + 청록 회오리 바람 축복)로 해방시켜, 론돌의 의용 궁수대와 그림리의 대장장이 팀이 합류해 새벽 결전을 맹세하는 20컷 구성(전 발화 9~12단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 15종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 10종(`char_kadan_youth`, `char_silia`, `char_ignis`, `char_rondol`, `char_grimli`, `char_ep08_townsfolk`, `char_ep09_court`, `prop_ep24_dragon_breaker`, `prop_silver_daggers`, `prop_ep19_relics`) 재사용 + Google Flow `Nano Banana 3`(`2K` `2720×1530`, `16:9`) 신규 5종(`char_count_balthazar`, `char_iron_chimera`, `loc_palace_sun_gate_courtyard`, `loc_palace_mirror_balcony`, `prop_ep26_palace_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2720×1530`; `keyframes_contact_sheet.jpg` 검수 시 외형·야간 조명 일관성이 흔들린 `kf10`, `kf11`, `kf13`, `kf14`, `kf15`, `kf19` 6컷을 즉시 재생성해 20/20 통과).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료 (`SYNC18`에서 서드파티 콘텐츠 제공업체 오류가 발생해 시각 묘사의 고유명사만 외형·역할 묘사로 치환한 1차 재시도로 즉시 해결).
+     - `verify_sync_clips.py --language en` 1차 검수 시 `speech_end >= 7.7s` 또는 발음 보완이 필요했던 5컷(`sync05`, `sync10`, `sync11`, `sync12`, `sync17`)을 9단어 이내로 단축·재생성해 전 컷 통과(`mean_db`: `-23.7 dB`~`-18.1 dB`, 19개 발화 컷 Whisper 영어 전사 일치, `word_timestamps` 정밀 확인 기준 전 컷 마지막 단어 종료 `<= 7.60s`, `sync_frames_contact_sheet.jpg` 육안 검수 통과), `render_overlays.py` 오버레이 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/05_ignis_white_flame.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행(초회 검수에서 `cut19` `ov_file` 중복 지정으로 인한 `ov_ending.png` 덮어쓰기 발견 후 즉시 수정·재합성).
+     - **최종 산출물**: `SNSHero_3D_Movie_EP26_Open_Gate_Closed_Hearts_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4233` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 141.100000s`, `207,238,673 bytes`, `bit_rate: 11,749,889`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -0.9 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`SPQyVhzry4k`)**: `https://www.youtube.com/watch?v=SPQyVhzry4k`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 26: Open Gate, Closed Hearts (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf11.png` 기반 `thumb_ep26_kids.jpg`, `308,071 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep26_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
