@@ -8,7 +8,9 @@ export type OstTrackId =
   | 'hercul'
   | 'balian'
   | 'leonar'
-  | 'abyss_lucian';
+  | 'abyss_lucian'
+  | 'elwin_winter_carol'
+  | 'snowy_hearth_jazz';
 
 export interface OstTrackMeta {
   trackNo: string;
@@ -21,9 +23,11 @@ export interface OstTrackMeta {
   roleEn: string;
   durationSec: number;
   url: string;
-  source: 'vocal_removed_mr' | 'flow_music_instrumental';
+  source: 'vocal_removed_mr' | 'flow_music_instrumental' | 'flow_music_vocal';
   cueKo: string;
   cueEn: string;
+  lyricsKo?: string;
+  lyricsEn?: string;
 }
 
 export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
@@ -176,6 +180,44 @@ export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
     source: 'flow_music_instrumental',
     cueKo: '심연 보스 타워모드 · 무한의 탑 최종 결전',
     cueEn: 'Final Boss Tower Mode & Chaos Abyss Battles',
+  },
+  {
+    trackNo: '11',
+    id: 'elwin_winter_carol',
+    titleKo: '엘윈의 겨울 축제 (Elwin Winter Carol)',
+    titleEn: 'Elwin Winter Carol — Festive Starlight',
+    characterKo: '카단 · 실리아 · 이그니스 · 그림리',
+    characterEn: 'Kadan · Silia · Ignis · Grimli',
+    roleKo: '신나는 겨울 캐롤',
+    roleEn: 'Upbeat Winter Carol',
+    durationSec: 139,
+    url: '/quest-assets/ost/11_elwin_winter_carol.mp3',
+    source: 'flow_music_vocal',
+    cueKo: '엘윈 기지마을 겨울 축제 · 무지개 동산 보너스 OST (Flow Music 보컬)',
+    cueEn: 'Elwin Village Winter Festival & Whimsydale Special Carol (Flow Music Vocal)',
+    lyricsKo:
+      '[Verse 1] 하얀 눈이 소복이 쌓인 엘윈 광장 위로 / 따뜻한 빵 냄새가 바람 타고 번져가네 / 카단의 별빛 방패에 반짝이는 종소리 / 오늘 밤은 모험을 멈추고 다 함께 노래해\n[Chorus] 징글벨 울려라 엘윈의 겨울 축제야 / 실리아의 순풍 타고 눈꽃이 춤을 춰 / 이그니스의 따뜻한 불꽃 그림리의 종소리 / 우리 모두 손을 잡고 메리 눈히어로 크리스마스\n[Verse 2] 무지개 동산 너머로 반짝이는 별빛 선물 / 항구에는 황금빛 무역선이 돌아오네 / 어둠은 멀리 사라지고 웃음꽃 피어나는 밤 / 너와 나의 서약이 하얀 눈 위에 빛나네',
+    lyricsEn:
+      '[Verse 1] Soft white snow falls upon Elwin Plaza, warm bread drifts on the breeze, bells chime on Kadan’s starlight shield—tonight we pause our quest and sing.\n[Chorus] Ring the jingle bells for Elwin’s Winter Festival! Snowflakes dance on Silia’s tailwind, Ignis’s warm flame and Grimli’s chimes—Merry SNSHero Christmas!\n[Verse 2] Starlight gifts sparkle beyond Whimsydale, golden trade ships return to harbor, darkness fades as our vow shines bright upon the snow.',
+  },
+  {
+    trackNo: '12',
+    id: 'snowy_hearth_jazz',
+    titleKo: '눈 내리는 밤의 성진 (Snowy Hearth Jazz Carol)',
+    titleEn: 'Snowy Hearth — Romantic Starlight Jazz Carol',
+    characterKo: '엘윈 선술집 화롯가',
+    characterEn: 'Elwin Tavern Hearth',
+    roleKo: '낭만 재즈 캐롤',
+    roleEn: 'Romantic Jazz Carol',
+    durationSec: 224,
+    url: '/quest-assets/ost/12_snowy_hearth_jazz_carol.mp3',
+    source: 'flow_music_vocal',
+    cueKo: '엘윈 선술집 화롯가 · 겨울밤 감성 스페셜 OST (Flow Music 재즈 보컬)',
+    cueEn: 'Elwin Tavern Cozy Fireplace & Snowy Night Special (Flow Music Jazz Vocal)',
+    lyricsKo:
+      '[Verse 1] 창밖에 소리 없이 하얀 눈이 내리면 / 엘윈 선술집 작은 화롯가에 모여 앉아 / 긴 여정의 먼지를 털어내고 잔을 부딪혀 / 은은한 별빛이 우리 두 뺨을 감싸네\n[Chorus] 눈 내리는 밤의 성진 너와 나의 겨울 노래 / 차가운 바람도 여기선 포근한 선율이 돼 / 별빛 아래 속삭인 그날의 서약처럼 / 이 겨울이 지나도 우린 함께 빛날 거야\n[Verse 2] 살랑이는 은빛 눈꽃 위로 피아노가 흐르고 / 멀리 들려오는 성당의 고요한 종소리 / 실리아의 미소처럼 부드러운 밤공기 속에 / 내일의 모험을 꿈꾸며 천천히 눈을 감아',
+    lyricsEn:
+      '[Verse 1] As silent snow falls outside, we gather by Elwin Tavern’s glowing hearth, brushing off the dust of our journey under gentle starlight.\n[Chorus] Starlight on a snowy night, our winter jazz melody—even the cold wind turns warm here, shining together beyond this winter like our whispered vow.\n[Verse 2] Piano notes drift over silver snowflakes as distant chimes ring softly; in the tender night air we close our eyes and dream of tomorrow’s quest.',
   },
 ];
 

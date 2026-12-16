@@ -123,13 +123,13 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
             <div className="min-w-0">
               <h2 id={titleId} className="text-sm leading-snug font-extrabold text-[#241c17] sm:text-base">
                 {isKo
-                  ? 'SNSHero 공식 오리지널 사운드트랙 (10 Tracks)'
-                  : 'SNSHero Official Original Soundtrack (10 Tracks)'}
+                  ? `SNSHero 공식 오리지널 사운드트랙 (${SNSHERO_OST_ALBUM.length} Tracks)`
+                  : `SNSHero Official Original Soundtrack (${SNSHERO_OST_ALBUM.length} Tracks)`}
               </h2>
               <p className="text-[11px] text-[#574b42]">
                 {isKo
-                  ? '가사 없는 게임 BGM + 메인/엔딩 MR · 로컬 앨범'
-                  : 'Instrumental Game BGM + Main/Ending MRs'}
+                  ? '게임 BGM + 메인/엔딩 MR + 겨울 스페셜 보컬 캐롤 2곡 · 로컬 앨범'
+                  : 'Game BGM + Main/Ending MRs + 2 Winter Special Vocal Carols'}
               </p>
             </div>
           </div>
@@ -193,16 +193,22 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                       </span>
                       <span
                         className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-bold ${
-                          t.source === 'vocal_removed_mr'
-                            ? 'border-[#365f4d] bg-[#eaf3ee] text-[#286044]'
-                            : 'border-[#cfc3b5] bg-[#faf7f0] text-[#704c24]'
+                          t.source === 'flow_music_vocal'
+                            ? 'border-[#a12f35] bg-[#fceae9] text-[#8e282d]'
+                            : t.source === 'vocal_removed_mr'
+                              ? 'border-[#365f4d] bg-[#eaf3ee] text-[#286044]'
+                              : 'border-[#cfc3b5] bg-[#faf7f0] text-[#704c24]'
                         }`}
                       >
-                        {t.source === 'vocal_removed_mr'
+                        {t.source === 'flow_music_vocal'
                           ? isKo
-                            ? '보컬 제거 MR'
-                            : 'Vocal Removed MR'
-                          : 'FLOW MUSIC (Inst.)'}
+                            ? '🎄 FLOW MUSIC (캐롤 보컬)'
+                            : '🎄 FLOW MUSIC (Vocal Carol)'
+                          : t.source === 'vocal_removed_mr'
+                            ? isKo
+                              ? '보컬 제거 MR'
+                              : 'Vocal Removed MR'
+                            : 'FLOW MUSIC (Inst.)'}
                       </span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-[#574b42]">
@@ -212,6 +218,11 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                       <span>·</span>
                       <span>{isKo ? t.cueKo : t.cueEn}</span>
                     </div>
+                    {(t.lyricsKo || t.lyricsEn) && isPlaying && (
+                      <div className="mt-2 whitespace-pre-line rounded-sm border border-[#ded3c7] bg-[#fdfaf2] p-2 text-[10px] leading-relaxed text-[#3a3128]">
+                        {isKo ? t.lyricsKo : t.lyricsEn}
+                      </div>
+                    )}
                   </div>
 
                   <div className="shrink-0 text-right text-[11px] font-bold text-[#574b42] tabular-nums">
@@ -231,11 +242,11 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
               {activeMeta
                 ? `${isKo ? activeMeta.titleKo : activeMeta.titleEn} (${fmtSec(currentTime)} / ${fmtSec(duration || activeMeta.durationSec)})`
                 : isKo
-                  ? '트랙을 선택해 사전 청취하세요 (10곡 수록)'
-                  : 'Select any of the 10 tracks to preview'}
+                  ? `트랙을 선택해 사전 청취하세요 (${SNSHERO_OST_ALBUM.length}곡 수록)`
+                  : `Select any of the ${SNSHERO_OST_ALBUM.length} tracks to preview`}
             </span>
           </div>
-          <span className="shrink-0 text-[10px] text-[#574b42]">OST · 10</span>
+          <span className="shrink-0 text-[10px] text-[#574b42]">OST · {SNSHERO_OST_ALBUM.length}</span>
         </div>
       </QuestOverlayPanel>
     </div>

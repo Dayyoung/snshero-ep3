@@ -2,6 +2,19 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-16 12:28 KST] [Google Flow Music SNSHero 겨울 캐롤 OST 2곡(신나는 캐롤 · 낭만 재즈캐롤) 제작 및 12트랙 OST 앨범·가사·메뉴 연동]
+- **작업 내용**:
+  1. **Google Flow Music으로 SNSHero 세계관 한국어 보컬 캐롤 2곡 생성·인코딩 (`public/quest-assets/ost/`)**:
+     - Track #11 `11_elwin_winter_carol.mp3` (`2.1MB`, `2:19`, 128kbps MP3): **《엘윈의 겨울 축제 (Elwin Winter Carol)》** — 신나는 오케스트라 팝 캐롤(132 BPM, 슬레이벨·브라스·밝은 여성 보컬, 엘윈 광장·카단·실리아·이그니스·그림리·무지개 동산 가사).
+     - Track #12 `12_snowy_hearth_jazz_carol.mp3` (`3.4MB`, `3:44`, 128kbps MP3): **《눈 내리는 밤의 성진 (Snowy Hearth Jazz Carol)》** — 낭만적인 윈터 재즈 캐롤 발라드(82 BPM, 피아노·브러시 드럼·콘트라베이스·뮤트 트럼펫·벨벳 재즈 보컬, 엘윈 선술집 화롯가·겨울밤 서약 가사).
+  2. **OST 카탈로그·앨범 모달·햄버거 메뉴 연동 (`src/quest/ostCatalog.ts`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `SNSHERO_OST_ALBUM`을 12곡으로 확장하고 `flow_music_vocal` 배지(`🎄 FLOW MUSIC (캐롤 보컬)`) 및 재생 중 한/영 가사 카드 표시 추가.
+     - 햄버거 메뉴에 `🎄 OST 앨범 (12곡 · 캐롤)` 1클릭 바로가기 버튼 추가(3D 음악연주장에도 자동 동기화).
+- **검증 및 커밋**:
+  - `npm run build` (`1,964 modules`, `22.09s`) 0에러 통과.
+  - 포트 3000 Playwright 실측 검증 통과: 2곡 MP3 모두 HTTP 200, OST 모달 Track #11·#12 노출 및 재생·가사 카드 렌더링 육안 확인, 콘솔/페이지 에러 0건.
+  - 변경·생성 6개 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
 ## [2026-12-16 00:30 KST] [신규 비무장 평화 마을 주민 NPC 6종(Flow 나노바나나3) 제작·교체 및 기지마을 건물 지붕 통과 완전 차단]
 - **작업 내용**:
   1. **Google Flow `Nano Banana 3` (`8:1`, `2K`, 사고 수준 `높음`) 신규 비무장 평화 마을 주민 NPC 6종 8×3 투명 WebP(`2048×768`) 제작·적용 (`public/quest-assets/snshero/hd-sprites/npc_villager_*_8x3.webp`, `src/quest/assets.ts`, `src/quest/elwinHubData.ts`)**:

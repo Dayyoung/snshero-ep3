@@ -1508,6 +1508,23 @@ export const QuestApp: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  data-testid="menu-ost-album-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setActiveModal('ost');
+                  }}
+                  className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
+                >
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden="true">🎄</span>
+                    <span>{lang === 'ko' ? `OST 앨범 (${QUEST_OST_TRACKS.length}곡 · 캐롤)` : `OST Album (${QUEST_OST_TRACKS.length} Tracks)`}</span>
+                  </span>
+                  <span className="rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] font-black text-white">
+                    CAROL
+                  </span>
+                </button>
+                <button
+                  type="button"
                   data-testid="menu-supply-shop-btn"
                   onClick={() => {
                     setMenuOpen(false);
