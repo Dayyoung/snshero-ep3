@@ -7177,3 +7177,12 @@
   3. **햄버거 메뉴 및 `"킹스마치"` 표현 제거 (`src/quest/QuestApp.tsx`, `src/quest/elwinHubData.ts`, `src/quest/components/ElwinKingsmarchModal.tsx`)**: `menu-kingsmarch-btn` 삭제, `전체 지도` / `World Map` 명칭 정리, 사용자 노출 `"킹스마치"` / `"Kingsmarch"` 문자열 0건 정리(기존 로컬스토리지 세이브 키 호환 유지).
 - **검증**: `npm run build` 성공, Playwright E2E 데스크톱 한국어(`1280×800`)·모바일 영어(`390×844`) 0에러·스크린샷 육안 검증 통과.
 - **커밋 처리**: 변경 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-16 17:47 (KST) — 엘윈 마을기지 일반 필드 화면에도 4채 경영 건물 즉시 노출 및 원클릭 수령/미니 바 연동
+- **문제 원인**: 4개 경영 건물(마을 회관·서리 광산·엘윈 농장·항구 교역소)이 전체 지도 모드(`worldMapOverview`)에서만 그려져, 실제로 엘윈 마을기지 일반 필드 화면 입장 시 보이지 않던 문제.
+- **수정 내역**:
+  1. `src/quest/engine.ts`: 엘윈 마을기지 일반 필드 렌더(`!worldMapOverview`)에도 중앙 광장 바로 아래(`x=128.5/134.5/140.5/146.5, y=181`)에 4채의 목조 빔 픽셀아트 집·깃발·문 위 현판 간판(`마을 회관 Lv.1` 등)·반짝이는 초록 `✅` 보상 배지·`+XXX Gold` 상승 애니메이션을 직접 렌더링하고 `handleCanvasTap` 원클릭 히트박스를 연결.
+  2. `src/quest/QuestApp.tsx`: 전체 지도뿐 아니라 엘윈 마을기지 일반 필드에서 4채 중 하나를 클릭했을 때도 하단 모서리 반투명 미니 컨트롤 바(`업그레이드`, `일꾼 배정`)가 표시되도록 연동.
+- **검증**: `npm run build` 성공, Playwright로 엘윈 마을기지(`enterElwinHub()`) 진입 즉시 4채 노출 및 원클릭 골드 수령(`2,150G → 3,088G`)·미니 바 표시 확인.
+- **커밋 처리**: 변경 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).

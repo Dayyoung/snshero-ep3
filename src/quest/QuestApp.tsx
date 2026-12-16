@@ -535,10 +535,11 @@ export const QuestApp: React.FC = () => {
       engineRef.current?.setTownOverlayState(next, selectedTownDistrictId);
     };
     refreshTown();
-    const intervalMs = hud?.worldMapOverview ? 1000 : 5000;
+    const intervalMs =
+      hud?.worldMapOverview || hud?.inBaseVillage || selectedTownDistrictId !== null ? 1000 : 5000;
     const timer = window.setInterval(refreshTown, intervalMs);
     return () => window.clearInterval(timer);
-  }, [hud?.worldMapOverview, selectedTownDistrictId]);
+  }, [hud?.worldMapOverview, hud?.inBaseVillage, selectedTownDistrictId]);
 
   // Keep engine canvas town overlay synced with React state & wire 1-click house interaction
   useEffect(() => {
@@ -581,12 +582,12 @@ export const QuestApp: React.FC = () => {
     };
   }, [hud?.ready, hud?.worldMapOverview, townState, selectedTownDistrictId, hud?.level, lang]);
 
-  // Clear mini-bar selection when leaving World Map overview
+  // Clear mini-bar selection when leaving field mode (e.g. entering tower or indoor arena)
   useEffect(() => {
-    if (!hud?.worldMapOverview && selectedTownDistrictId !== null) {
+    if (hud?.worldMode !== 'field' && selectedTownDistrictId !== null) {
       setSelectedTownDistrictId(null);
     }
-  }, [hud?.worldMapOverview, selectedTownDistrictId]);
+  }, [hud?.worldMode, selectedTownDistrictId]);
 
   // Visiting Elwin's town hall building opens the World Map directly (no separate popup)
   useEffect(() => {
@@ -2175,26 +2176,29 @@ export const QuestApp: React.FC = () => {
                   </div>
                 </div>
               )}
-              {/* Compact Semi-Transparent Bottom-Corner Mini Control Bar (shown ONLY when a map house is clicked) */}
-              <KingsmarchMapOverlay
-                lang={lang}
-                heroGold={hud.gold || 0}
-                heroLevel={hud.level || 1}
-                variant="overview"
-                controlledTown={townState}
-                controlledSelectedId={selectedTownDistrictId}
-                onControlledSelect={setSelectedTownDistrictId}
-                onSpendGold={(amt) => engineRef.current?.spendGold(amt) ?? false}
-                onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
-                onGrantItems={(items) => engineRef.current?.grantSupplyChestItems(items)}
-                onNotify={(msg) => engineRef.current?.showToast(msg, 3200)}
-                onTownStateChange={(next) => {
-                  setTownState(next);
-                  setTownReadyCount(getReadyDistrictCount(next));
-                  engineRef.current?.setTownOverlayState(next, selectedTownDistrictId);
-                }}
-              />
             </>
+          )}
+
+          {/* Compact Semi-Transparent Bottom-Corner Mini Control Bar (shown ONLY when one of the 4 village houses is clicked in World Map OR Base Village) */}
+          {(hud.worldMapOverview || selectedTownDistrictId !== null) && !hud.isDead && (
+            <KingsmarchMapOverlay
+              lang={lang}
+              heroGold={hud.gold || 0}
+              heroLevel={hud.level || 1}
+              variant="overview"
+              controlledTown={townState}
+              controlledSelectedId={selectedTownDistrictId}
+              onControlledSelect={setSelectedTownDistrictId}
+              onSpendGold={(amt) => engineRef.current?.spendGold(amt) ?? false}
+              onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
+              onGrantItems={(items) => engineRef.current?.grantSupplyChestItems(items)}
+              onNotify={(msg) => engineRef.current?.showToast(msg, 3200)}
+              onTownStateChange={(next) => {
+                setTownState(next);
+                setTownReadyCount(getReadyDistrictCount(next));
+                engineRef.current?.setTownOverlayState(next, selectedTownDistrictId);
+              }}
+            />
           )}
 
           {/* Dismount-Only Vehicle Control (shown ONLY while mounted; mount by approaching vehicle spots on the map) */}

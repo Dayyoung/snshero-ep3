@@ -460,6 +460,17 @@ export class BrowserQuestEngine {
     ready: boolean;
     pendingGold: number;
   }> = [];
+  private fieldTownHouseHitRects: Array<{
+    id: TownDistrictId;
+    labelKo: string;
+    labelEn: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    ready: boolean;
+    pendingGold: number;
+  }> = [];
   private worldMapTownFloatingTexts: Array<{
     id: TownDistrictId;
     text: string;
@@ -2768,7 +2779,10 @@ export class BrowserQuestEngine {
     ready: boolean;
     pendingGold: number;
   }> {
-    return this.worldMapTownHouseHitRects.map((r) => ({ ...r }));
+    const src = this.worldMapOverview
+      ? this.worldMapTownHouseHitRects
+      : this.fieldTownHouseHitRects;
+    return src.map((r) => ({ ...r }));
   }
 
   public getWorldMapFacilityHitRects(): Array<{
@@ -4037,6 +4051,26 @@ export class BrowserQuestEngine {
           this.player.path = this.findLongPath(opp.gridX, opp.gridY);
         }
         return;
+      }
+    }
+
+    // 0a. Elwin Base Village 4 town-management houses (1-click reward collection & mini control bar in field view)
+    if (this.worldMode === 'field') {
+      const fPad = 6;
+      const clickedFieldHouse = this.fieldTownHouseHitRects.find(
+        (r) =>
+          px >= r.x - fPad &&
+          px <= r.x + r.w + fPad &&
+          py >= r.y - fPad &&
+          py <= r.y + r.h + fPad,
+      );
+      if (clickedFieldHouse) {
+        this.onTownDistrictClickCb?.(clickedFieldHouse.id);
+        return;
+      }
+      if (this.selectedTownDistrictId !== null) {
+        this.selectedTownDistrictId = null;
+        this.onTownDistrictClickCb?.(null);
       }
     }
 
@@ -12484,6 +12518,219 @@ export class BrowserQuestEngine {
         },
       });
     }
+
+    // 4 Elwin Base Village Town-Management Houses (회관, 광산, 농장, 교역소) rendered directly in normal field view!
+    this.fieldTownHouseHitRects = [];
+    const fieldTownState = tickTownProduction(this.townOverlayState || loadTownState(), Date.now());
+    const FIELD_TOWN_HOUSES: Array<{
+      id: TownDistrictId;
+      tileX: number;
+      tileY: number;
+      roofColor: string;
+      roofTrim: string;
+      wallColor: string;
+      flagColor: string;
+    }> = [
+      { id: 'hall', tileX: 128.5, tileY: 181, roofColor: '#b91c1c', roofTrim: '#f59e0b', wallColor: '#f5ebd6', flagColor: '#f59e0b' },
+      { id: 'mine', tileX: 134.5, tileY: 181, roofColor: '#334155', roofTrim: '#94a3b8', wallColor: '#e2e8f0', flagColor: '#60a5fa' },
+      { id: 'farm', tileX: 140.5, tileY: 181, roofColor: '#b45309', roofTrim: '#fcd34d', wallColor: '#fef3c7', flagColor: '#22c55e' },
+      { id: 'trade', tileX: 146.5, tileY: 181, roofColor: '#0369a1', roofTrim: '#38bdf8', wallColor: '#f1f5f9', flagColor: '#38bdf8' },
+    ];
+    this.worldMapTownFloatingTexts = this.worldMapTownFloatingTexts.filter(
+      (ft) => now - ft.createdAt < ft.durationMs,
+    );
+    for (let i = 0; i < FIELD_TOWN_HOUSES.length; i++) {
+      const cfg = FIELD_TOWN_HOUSES[i];
+      if (cfg.tileX + 7 < minX || cfg.tileX - 2 > maxX || cfg.tileY + 7 < minY || cfg.tileY - 3 > maxY) {
+        continue;
+      }
+      const def = TOWN_DISTRICT_DEFS[cfg.id];
+      const dist = fieldTownState.districts[cfg.id];
+      const ready = isDistrictRewardReady(fieldTownState, cfg.id);
+      const pendingGold = Math.floor(dist.pendingGold);
+      const isSelected = this.selectedTownDistrictId === cfg.id;
+
+      const houseW = 5.2 * tilePx;
+      const houseH = 4.2 * tilePx;
+      const hx = cfg.tileX * tilePx;
+      const hy = cfg.tileY * tilePx;
+      const cx = hx + houseW / 2;
+      const baseY = hy + houseH;
+
+      // Record screen-space hitbox for 1-click interaction in field view
+      this.fieldTownHouseHitRects.push({
+        id: cfg.id,
+        labelKo: def.nameKo,
+        labelEn: def.nameEn,
+        x: hx - camPxX - 4,
+        y: hy - camPxY - 26,
+        w: Math.max(48, houseW + 8),
+        h: Math.max(48, houseH + 48),
+        ready,
+        pendingGold,
+      });
+
+      drawQueue.push({
+        sortY: (cfg.tileY + 5.8) * TILE_SIZE,
+        draw: () => {
+          // Ground shadow
+          ctx.fillStyle = 'rgba(20, 42, 24, 0.32)';
+          ctx.beginPath();
+          ctx.ellipse(cx, baseY + 2, houseW * 0.52, Math.max(5, houseH * 0.14), 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Selection ring
+          if (isSelected) {
+            const selPulse = 0.65 + 0.35 * Math.sin(now * 0.008);
+            ctx.strokeStyle = `rgba(250, 204, 21, ${selPulse.toFixed(2)})`;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(hx - 4, hy - 4, houseW + 8, houseH + 8);
+          }
+
+          // Walls (timber-framed cottage matching Elwin Base Village buildings)
+          const wallTop = hy + houseH * 0.44;
+          const wallH = houseH * 0.56;
+          ctx.fillStyle = cfg.wallColor;
+          ctx.fillRect(hx + 3, wallTop, houseW - 6, wallH);
+          // Timber beams
+          ctx.strokeStyle = '#6b4423';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(hx + houseW * 0.28, wallTop);
+          ctx.lineTo(hx + houseW * 0.28, baseY);
+          ctx.moveTo(hx + houseW * 0.72, wallTop);
+          ctx.lineTo(hx + houseW * 0.72, baseY);
+          ctx.moveTo(hx + 3, wallTop + wallH * 0.35);
+          ctx.lineTo(hx + houseW - 3, wallTop + wallH * 0.35);
+          ctx.stroke();
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(hx + 3, wallTop, houseW - 6, wallH);
+
+          // Wooden Door
+          const doorW = Math.max(12, houseW * 0.22);
+          const doorH = Math.max(16, wallH * 0.64);
+          ctx.fillStyle = '#5c3a21';
+          ctx.fillRect(cx - doorW / 2, baseY - doorH, doorW, doorH);
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(cx - doorW / 2, baseY - doorH, doorW, doorH);
+
+          // Glowing windows
+          const winSize = Math.max(8, houseW * 0.13);
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(hx + 10, wallTop + 8, winSize, winSize);
+          ctx.fillRect(hx + houseW - 10 - winSize, wallTop + 8, winSize, winSize);
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(hx + 10, wallTop + 8, winSize, winSize);
+          ctx.strokeRect(hx + houseW - 10 - winSize, wallTop + 8, winSize, winSize);
+
+          // Pitched pixel-art roof
+          ctx.fillStyle = cfg.roofColor;
+          ctx.beginPath();
+          ctx.moveTo(hx - 4, wallTop + 4);
+          ctx.lineTo(cx, hy - 2);
+          ctx.lineTo(hx + houseW + 4, wallTop + 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+
+          ctx.strokeStyle = cfg.roofTrim;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(hx + 3, wallTop + 1);
+          ctx.lineTo(cx, hy + 4);
+          ctx.lineTo(hx + houseW - 3, wallTop + 1);
+          ctx.stroke();
+
+          // Fluttering rooftop flag
+          const wave = Math.sin(now / 220 + i * 1.4) * 3;
+          const fx = cx + houseW * 0.22;
+          const fy = hy - 12;
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(fx, hy + 8);
+          ctx.lineTo(fx, fy);
+          ctx.stroke();
+          ctx.fillStyle = cfg.flagColor;
+          ctx.beginPath();
+          ctx.moveTo(fx + 1, fy);
+          ctx.lineTo(fx + 16, fy + 3 + wave * 0.45);
+          ctx.lineTo(fx + 1, fy + 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#231e19';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // Parchment hanging signboard above door (matching 실시간 랭킹탑 / 무한의탑 style, always visible above skill bar)
+          const label = `${this.lang === 'ko' ? def.nameKo : def.nameEn} Lv.${dist.level}`;
+          ctx.font = `900 ${Math.max(10, Math.round(4.6 * this.zoom))}px ui-monospace, monospace`;
+          const sw = Math.max(ctx.measureText(label).width + 16, 64);
+          const sh = 20;
+          const sx = cx - sw / 2;
+          const sy = wallTop - 6;
+          ctx.fillStyle = isSelected ? '#fef9c3' : '#ddd7c2';
+          ctx.fillRect(sx, sy, sw, sh);
+          ctx.strokeStyle = isSelected ? '#ca8a04' : '#231e19';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx, sy, sw, sh);
+          ctx.fillStyle = cfg.flagColor;
+          ctx.fillRect(sx + 2, sy + 2, 4, sh - 4);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#231f1a';
+          ctx.fillText(label, cx + 2, sy + 14);
+          ctx.textAlign = 'left';
+
+          // Sparkling bouncing green ✅ reward-ready badge above roof
+          if (ready) {
+            const bob = Math.sin(now * 0.008 + i * 0.9) * 3.5;
+            const badgeText = `✅ +${pendingGold.toLocaleString()}G`;
+            ctx.font = '900 11px ui-monospace, monospace';
+            const bw = Math.max(60, ctx.measureText(badgeText).width + 12);
+            const bh = 20;
+            const bx = cx - bw / 2;
+            const by = hy - bh - 10 + bob;
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.32)';
+            ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(bx, by, bw, bh);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(badgeText, bx + bw / 2, by + bh / 2 + 0.5);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+          }
+
+          // Rising '+XXX Gold' floating text on collection
+          for (const ft of this.worldMapTownFloatingTexts) {
+            if (ft.id !== cfg.id) continue;
+            const progress = Math.min(1, (now - ft.createdAt) / ft.durationMs);
+            const alpha = progress < 0.7 ? 1 : Math.max(0, 1 - (progress - 0.7) / 0.3);
+            const fty = hy - 18 - progress * 44;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.font = '900 15px ui-monospace, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#181411';
+            ctx.strokeText(ft.text, cx, fty);
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, cx, fty);
+            ctx.restore();
+          }
+        },
+      });
+    }
     }
 
     // Central Siege Castle Exterior Building Sprite + Ownership Flag (baked into World Map cache when overview active)
@@ -13672,8 +13919,8 @@ export class BrowserQuestEngine {
     }> = [
       {
         id: 'hall',
-        tileX: 103,
-        tileY: 195,
+        tileX: 128.5,
+        tileY: 193,
         roofColor: '#b91c1c',
         roofTrim: '#f59e0b',
         wallColor: '#f5ebd6',
@@ -13681,8 +13928,8 @@ export class BrowserQuestEngine {
       },
       {
         id: 'mine',
-        tileX: 125,
-        tileY: 195,
+        tileX: 134.5,
+        tileY: 193,
         roofColor: '#334155',
         roofTrim: '#94a3b8',
         wallColor: '#e2e8f0',
@@ -13690,8 +13937,8 @@ export class BrowserQuestEngine {
       },
       {
         id: 'farm',
-        tileX: 147,
-        tileY: 195,
+        tileX: 140.5,
+        tileY: 193,
         roofColor: '#b45309',
         roofTrim: '#fcd34d',
         wallColor: '#fef3c7',
@@ -13699,8 +13946,8 @@ export class BrowserQuestEngine {
       },
       {
         id: 'trade',
-        tileX: 169,
-        tileY: 195,
+        tileX: 146.5,
+        tileY: 193,
         roofColor: '#0369a1',
         roofTrim: '#38bdf8',
         wallColor: '#f1f5f9',
