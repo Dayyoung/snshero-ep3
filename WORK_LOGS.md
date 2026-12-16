@@ -7074,3 +7074,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 37: War of the Overlord (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf10.png` 기반 `thumb_ep37_kids.jpg`, `294,996 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep37_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+
+## 2026-12-16 13:55 (KST) — 『SNSHero』 38화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_38.md` (카단의 여정 38화 *세 개의 명주 봉인* → 만 12세 YouTube Kids 안전 각색 *Episode 38: The Three Silk Seals*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep38_en/` (기존 1~37화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep38_3d_en.md`, `project.json`)**:
+     - 원작 75~76장(파멸의 제단 최정상 옥좌 홀에서 루시안이 세 개의 명주 봉인을 해방하며 벌이는 최종 결전: 첫 번째 봉인 촉수 방어 및 실리아의 비취 바람 격파, 두 번째 봉인 석화 뱀 환영에 맞선 카단의 방패 수호·알렉산다르 은빛 단검 정화 반격, 세 번째 봉인 차원 폭풍에 맞서 이그니스의 순백 유리 불씨·황금 별빛·비취 바람이 융합된 삼위일체의 빛의 창 돌진 및 하늘 해방)의 줄거리·감정선을 유지하되 유혈·독액·살상 묘사를 배제하고 20컷 가족 서사로 각색(19개 발화 컷 9~11단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 11종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 레퍼런스 11종(`char_kadan_youth`, `char_silia`, `char_lucian`, `char_lucian_overlord`, `char_gorgo_serpent_mirage`, `loc_altar_of_ruin_sanctum`, `prop_ep24_dragon_breaker`, `prop_ep27_promise_relics`, `prop_silver_daggers`, `prop_ep34_sanctum_relics`, `prop_ep38_three_silk_seals`) 및 키프레임 20장(`kf00.png`~`kf19.png`, `2688×1512`) `keyframes_contact_sheet.jpg` 검수 완료.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 확보(기존 완료 19건 + 99% 멈춤 상태이던 `SYNC15` 1건 재제출 생성 완료, 전 20컷 첫 프레임 MAE `1.86`~`2.34` 1:1 매칭).
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`dur=8.00s`, `mean` `-24.6dB`~`-18.8dB`, 19개 발화 컷 영어 전사 일치; SFX 잔향으로 segment 종료가 `8.00s`로 잡힌 `sync01`·`sync03`·`sync11`·`sync17`의 실제 마지막 단어 종료 시각 각각 `7.16s` / `6.18s` / `7.24s` / `7.16s`, 전체 발화 컷 `4.18s`~`7.24s`로 전 컷 `< 7.7s`·끝 음절 잘림 0건 확인 및 `sync_meta.json` 정밀 반영), `sync_contact_sheet.jpg` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/10_abyss_lucian_finale.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP38_The_Three_Silk_Seals_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4140` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 138.000000s`, `202,374,749 bytes`, `bit_rate: 11,731,869`) + `.srt` (`19` 큐, 종료 `135.13s`) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_DONE` (에러 0건), `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -1.1 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`iV_OerIeT4E`)**: `https://www.youtube.com/watch?v=iV_OerIeT4E`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 38: The Three Silk Seals (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf10.png` 기반 `thumb_ep38_kids.jpg`, `301,004 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep38_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
