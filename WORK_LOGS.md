@@ -7096,3 +7096,26 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 38: The Three Silk Seals (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf10.png` 기반 `thumb_ep38_kids.jpg`, `301,004 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep38_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+
+## 2026-12-16 14:58 (KST) — 『SNSHero』 39화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_39.md` (카단의 여정 39화 *지키고 싶은 세상* → 만 12세 YouTube Kids 안전 각색 *Episode 39: A World Worth Protecting*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep39_en/` (기존 1~38화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep39_3d_en.md`, `project.json`)**:
+     - 원작 77~78장(파멸의 제단 옥좌 홀에서 그림자 갑주 사슬에 묶인 아르투스 경을 실리아의 비취 바람 자장가와 카단의 성광 방패 정화로 해방시켜 빛나비로 승화시키고, 몰락한 루시안을 공정한 심판으로 인계한 뒤, 이그니스의 유리 불씨와 함께 대륙의 새아침과 펜리르 왕·연합군의 환호를 맞이하는 클라이맥스 에필로그)의 줄거리·감정선을 유지하되 유혈·폭력 묘사를 배제하고 20컷 가족 서사로 각색(19개 발화 컷 10~14단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 11종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 9종(`char_kadan_youth`, `char_silia`, `char_lucian`, `char_knight_artus`, `char_fenrir`, `loc_altar_of_ruin_sanctum`, `prop_ep24_dragon_breaker`, `prop_ep27_promise_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`1K` 생성 후 `2K` 업스케일 `2688×1512`, `16:9`) 신규 2종(`char_artus_unmasked`, `loc_altar_dawn_terrace`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2688×1512` PNG, MD5 20/20 고유) 생성 완료(`KF12` 1차 재시도·`KF16` 3차 재시도 규칙 적용, `keyframes_contact_sheet.jpg` 전수 육안 검수 통과).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 전수 생성·다운로드 및 첫 프레임 MAE(`2.09`~`2.77`) 1:1 매칭 완료.
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`dur=8.00s`, `mean` `-24.4dB`~`-18.3dB`, 19개 발화 컷 영어 전사 일치; SFX 잔향으로 segment 종료가 `9.44s`로 잡힌 `sync01`의 실제 마지막 단어 `"forward."` 종료 시각 `7.30s`, 전체 발화 컷 `4.80s`~`7.30s`로 전 컷 `< 7.7s`·끝 음절 잘림 0건 확인 및 `sync_meta.json` 정밀 반영), `sync_contact_sheet.jpg` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP39_A_World_Worth_Protecting_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` `48000 Hz` 2ch, `duration: 145.000000s`, `176,833,504 bytes`) + `.srt` (`19` 큐, 종료 `142.01s`) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `ffmpeg -v error` 에러 0건, `volumedetect` (`mean_volume: -18.7 dB`, `max_volume: -0.9 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`D9dq8E0tx-E`)**: `https://www.youtube.com/watch?v=D9dq8E0tx-E`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 39: A World Worth Protecting (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf08.png` 기반 `thumb_ep39_kids.jpg`, `302,943 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep39_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
