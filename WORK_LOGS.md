@@ -7186,3 +7186,27 @@
   2. `src/quest/QuestApp.tsx`: 전체 지도뿐 아니라 엘윈 마을기지 일반 필드에서 4채 중 하나를 클릭했을 때도 하단 모서리 반투명 미니 컨트롤 바(`업그레이드`, `일꾼 배정`)가 표시되도록 연동.
 - **검증**: `npm run build` 성공, Playwright로 엘윈 마을기지(`enterElwinHub()`) 진입 즉시 4채 노출 및 원클릭 골드 수령(`2,150G → 3,088G`)·미니 바 표시 확인.
 - **커밋 처리**: 변경 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-16 17:52 (KST) — 『SNSHero: The Movie』 풀버전(EP01~EP40 통합 극장판) 1080p MP4·통합 영문 SRT 제작, 4대 QA 및 @snshero 영문 유튜브 업로드 완료
+- **의도 확정서**: `docs/intent/snshero-the-movie-full.md` (추가 AI 생성 크레딧 `0`, 기존 `ep01_en`~`ep40_en` 무수정, 전용 출력 `output/movie_3d/the_movie_en/`).
+- **제작 및 구성 내역 (`scripts/build_the_movie_full.py`)**:
+  1. **개별 회차 오프닝·엔딩 카드 완전 제거**: `ep01_en`~`ep40_en` 전 40화의 `cut00_intro`(`ov_title.png`) 및 `is_ending` 끝부분 `gblur`·`ov_ending.png`를 제거하고 760개 본편 컷만 무자막 클린 스트림으로 추출·결합.
+  2. **시네마틱 인트로 (`00_intro.mp4`, 39.20s, `01_main_theme_mr.mp3` OST)**: 공식 `SNSHero` 영문 로고 타이틀 카드 + 주요 인물 8인(Kadan, Silia, Ignis, Aleksandar & Elwin, Valian, Hercul & The Six Masters, Grandmaster Leonar, Chancellor Lucian) 2K 레퍼런스·키프레임 Ken Burns 교차 소개 + `Presented & Produced by SNSHero.com (https://snshero.com) — Original Story & Characters Licensed by SNSHero.com` 라이선스 고지 카드.
+  3. **원작 흐름 기반 39개 에피소드 전환 3단 분류**: 장소 이동 검은 간지 26개(`LOCATION`, 3.0s), 동일 장소 시간 경과 간지 8개(`TIME_SKIP`, 2.6s), 동일 장소·연속 시간 크로스 디졸브 5쌍(`DISSOLVE`: `EP19→20`, `23→24`, `25→26`, `33→34`, `38→39`, 0.5s `xfade`/`acrossfade`).
+  4. **컷신 회상 엔딩 (`99_ending.mp4`, 45.50s, `02_ending_theme_mr.mp3` OST)**: 주인공·주변 인물 여정 2K 컷신 10장 Ken Burns 크로스 디졸브 회상 + `SNSHero.com — Produced & All Rights / Characters Licensed by https://snshero.com` 최종 라이선스 카드.
+  5. **산출물 (`output/movie_3d/the_movie_en/`)**:
+     - 풀버전 MP4: `SNSHero_The_Movie_EP01_EP40_Full_EN_1080p.mp4` (`5660.37s` / `94.34분`, `7.53 GB`, `11.42 Mbps`)
+     - 통합 영문 자막: `SNSHero_The_Movie_EP01_EP40_Full_EN_1080p.srt` (`760 cues`, `ffprobe` 실측 타임라인 누적 동기화)
+     - 챕터·매니페스트: `chapters_en.txt` (`42 chapters`), `movie_manifest.json`
+     - 영문 공식 로고 썸네일: `thumb_snshero_the_movie_en.jpg` (`1280×720`, `316,313 bytes`, `public/hs-assets/brand/logo-en.webp` 포함)
+- **4대 QA 검증 결과 (ALL PASS)**:
+  1. `ffprobe`: `h264 (yuv420p) 1920×1080 30fps` + `aac 48000Hz stereo`, `5660.37s`.
+  2. 전체 디코드 무결성: 94.34분 전 구간 `ffmpeg -v error -f null -` 디코드 에러 `0`건.
+  3. 오디오 `volumedetect`: `mean_volume: -18.7 dB`, `max_volume: -0.8 dB` (클리핑 0).
+  4. 시각 프레임 & SRT 검증: 최종 MP4 추출 8장(`verify_frames/01~08.jpg`) 육안 점검(인트로 캐릭터·라이선스, EP01 무자막 본편, 시간·장소 간지, EP40 무오버레이 종료, 엔딩 회상·라이선스) 및 SRT 첫/끝 큐(`00:00:39,280` ~ `01:33:33,713`) 정합성 통과.
+- **유튜브(`@snshero`, 일반 YouTube) 영문 업로드 및 API 검증 (`scripts/upload_the_movie_en.py`)**:
+  - **영상 ID (`J-3i_DMudrc`)**: `https://www.youtube.com/watch?v=J-3i_DMudrc`
+  - **제목**: `SNSHero: The Movie | Complete 3D Animated Fantasy Film (Episodes 1–40 Full)`
+  - **상태**: `public` · `categoryId: "1"` · `defaultLanguage: "en"` · `defaultAudioLanguage: "en"` · `madeForKids: false` · `selfDeclaredMadeForKids: false` · `thumbnailSet: true` · 영문 CC 자막(`en`, `English`, `serving`, 760큐) · 42개 영문 챕터 타임스탬프 설명 · 영수증 `output/movie_3d/the_movie_en/youtube_upload_receipt.json`.
+- **커밋 처리**: `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4/PNG 커밋 미실행).
