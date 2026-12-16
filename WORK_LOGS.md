@@ -6973,3 +6973,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 33: The Black Marsh (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf09.png` 기반 `thumb_ep33_kids.jpg`, `325,336 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep33_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 09:05 (KST) — 『SNSHero』 34화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_34.md` (카단의 여정 34화 *쓰러진 바람섬* → 만 12세 YouTube Kids 안전 각색 *Episode 34: Fallen Wind Island*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep34_en/` (기존 1~33화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep34_3d_en.md`, `project.json`)**:
+     - 원작 67~68장(무너지는 검은 성채 내부 회랑·가웨인의 경고 및 실리아의 지맥 방어·카단의 드래곤 브레이커 방패 엄호·아다만티움 지지 기둥 3개 붕괴·그림리의 강철 모루 쐐기·론돌/에일라/카제/엘리아나 등 여섯 스승의 오색 마나 방어·실리아의 눈물과 엘리아나의 따뜻한 작별·암흑 골렘 증원 및 가웨인의 궁극 마법 '폭풍의 대소용돌이'로 카단·실리아 계단 수송·여섯 스승의 빛 결계 수호·파멸의 제단 앞 루시안 대치 및 최후의 진격)의 줄거리·감정선을 유지하되 유혈·압사·참수 묘사를 전면 배제(빛의 결계 수호·무해한 불꽃/회오리 정화·PG 판타지 대결 선언)하고 20컷 가족 서사로 각색(19개 발화 컷 9~10단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 18종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 15종(`char_kadan_youth`, `char_silia`, `char_grimli`, `char_rondol`, `char_gawain`, `char_ayla`, `char_eliana`, `char_kaze`, `char_lucian`, `char_obsidian_golem`, `loc_citadel_spiral_stair_hall`, `prop_ep24_dragon_breaker`, `prop_ep27_promise_relics`, `prop_ep32_willow_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`1K` 생성 후 `2K` 업스케일 `2688×1512`, `16:9`) 신규 3종(`loc_citadel_crumbling_corridor`, `loc_altar_of_ruin_sanctum`, `prop_ep34_sanctum_relics`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `Nano Banana 3` + `2K` 업스케일 `2688×1512`, MD5 20/20 고유) 생성 완료(`KF07` 1차 재시도 고유명사 치환 우회, `KF17` 1~3차 재시도 규칙 적용으로 소품 레퍼런스 제외 후 정상 생성 완료 및 `keyframes_contact_sheet.jpg` 전수 육안 검수 통과).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료(`SYNC06` 1차 재시도에서 고유명사 외형 묘사 치환으로 정상 생성, 전 20컷 첫 프레임 MAE `3.87`~`6.41` 1:1 매칭 완료).
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`dur=8.00s`, `mean_db` `-25.0 dB`~`-18.2 dB`, 19개 발화 컷 영어 전사 100% 일치; SFX로 인해 segment 종료가 길게 잡힌 `sync01`·`sync04`·`sync08`·`sync15`의 실제 마지막 단어 종료 시각 각각 `7.26s` `"corridor."` / `6.60s` `"rune."` / `5.74s` `"Kadan!"` / `6.02s` `"forever."`, 나머지 발화 컷 `4.80s`~`7.14s`로 전 컷 `< 7.7s`·끝 음절 잘림 0건 확인 및 `sync_meta.json` 정밀 반영), `sync_frames_contact_sheet.jpg` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/03_kadan_starlight.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP34_Fallen_Wind_Island_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `4177` frames, `h264`+`aac` `48000 Hz` 2ch, `duration: 139.233333s`, `210,288,424 bytes`, `bit_rate: 12,082,648`) + `.srt` (`19` 큐, 종료 `136.31s`) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `DECODE_ERRORS=0`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -1.1 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`RrARx55D4ps`)**: `https://www.youtube.com/watch?v=RrARx55D4ps`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 34: Fallen Wind Island (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf04.png` 기반 `thumb_ep34_kids.jpg`, `315,457 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep34_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
