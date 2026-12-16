@@ -41,6 +41,11 @@
 4. **데스크톱 · 모바일 양방향 실측 E2E 검증 의무**:
    - 신규 기능 배포 전 Playwright 검증 시 데스크톱(`1280×800`)뿐 아니라 **모바일 뷰포트(예: `390×844` / `375×812`)** 에서도 터치 가능 여부, 화면 잘림 없음, 광고 오클릭 방지 간격을 반드시 확인합니다.
 
+## YouTube 글로벌 영문 업로드 필수 원칙 (English-Only YouTube Upload Governance)
+1. **유튜브(`@snshero`) 업로드 시 100% 영문(English) 의무 사용**:
+   - `@snshero` 유튜브 채널에 동영상(16:9 본편) 및 쇼츠(9:16 Shorts)를 업로드할 때는 반드시 **영어 제목(English Title), 영어 설명(English Description), 영어 텍스트 전용 썸네일(English-Only Thumbnail), 영어 쇼츠 오버레이(English-Only Shorts Header/Footer)** 로 작성·제작한다 (`lang: 'en'`).
+   - 사용자가 별도로 한국어 업로드를 명시적으로 요청하지 않는 한, 유튜브 제목·본문·썸네일·쇼츠 오버레이에 한글을 혼용하지 않는다.
+
 ## `/stone.html` 및 `/game.html` 이원화 아키텍처·업데이트 절대 원칙 (Dual-Track Card Game Governance)
 0. **카드 총수 382장 절대 동결 원칙 (Strict 382-Card Cap Freeze Until Expansion)**:
    - 현재 구현된 **수집 가능 카드 382장**(9개 종족 × 25장 = 225장 + 중립 157장)에서 **더 이상 카드를 임의로 추가해서는 절대 안 된다 (382장 엄격 동결)**.
