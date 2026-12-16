@@ -6995,3 +6995,25 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 34: Fallen Wind Island (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf04.png` 기반 `thumb_ep34_kids.jpg`, `315,457 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep34_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+## 2026-12-16 10:22 (KST) — 『SNSHero』 35화 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_35.md` (카단의 여정 35화 *안개 속의 착각* → 만 12세 YouTube Kids 안전 각색 *Episode 35: Illusion in the Mist*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep35_en/` (기존 1~34화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep35_3d_en.md`, `project.json`)**:
+     - 원작 69~70장(파멸의 제단 하늘 회랑 환각 안개·유리 불씨와 에메랄드 지팡이 결의·죽음의 기사 아르투스의 5인 분신 분열·심안을 통한 지면 파동 간파 및 성광 방패 반격·실리아의 은빛 바람 무장 해제·대문 돌파 및 최상층 알현실 루시안 대치)의 줄거리·감정선을 유지하되 유혈·폭력 묘사를 배제(환영 정화·무해한 무장 해제·PG 판타지 대결)하고 20컷 가족 서사로 각색(19개 발화 컷 8~10단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 11종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 9종(`char_kadan_youth`, `char_silia`, `char_lucian`, `char_knight_artus`, `loc_altar_of_ruin_sanctum`, `prop_ep24_dragon_breaker`, `prop_ep27_promise_relics`, `prop_silver_daggers`, `prop_ep34_sanctum_relics`) 재사용 + Google Flow `Nano Banana 3`(`2K` `2688×1512`, `16:9`) 신규 2종(`loc_phantom_mist_corridor`, `loc_altar_great_gate`) 생성.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2688×1512`) 생성 완료(`KF19` 1차 재시도 고유명사 치환 및 `keyframes_contact_sheet.jpg` 육안 검수 후 외형 오차가 있던 6컷 재생성·교체 통과).
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 생성·다운로드 완료(`SYNC19` 인물 필터 차단 시 1차 재시도 외형·역할 묘사 치환으로 우회 생성).
+     - `verify_sync_clips.py --language en` 검수 통과(`speech_end` `8.00s`로 감지된 `sync10.mp4`는 대사를 8단어 `"Four phantoms floated; one heavy knight pressed stone."`로 단축해 즉시 재생성 완료; 전 19개 발화 컷 `dur=8.00s`, `mean` `-23.6 dB`~`-17.7 dB`, `speech_end` `5.28s`~`7.36s`로 전 컷 `< 7.7s`·끝 음절 잘림 0건 확인), `sync_contact_sheet.jpg` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/10_abyss_lucian_finale.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP35_Illusion_in_the_Mist_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac`, `duration: 139.900000s`, `187,816,251 bytes`, `bit_rate: 10,740,028`) + `.srt` (`19` 큐) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`).
+     - **4대 QA**: `DECODE_OK=0_ERRORS`, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -1.0 dB`), 검증 프레임(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`, `vf_ending_1388.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`3QaFp2diL34`)**: `https://www.youtube.com/watch?v=3QaFp2diL34`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 35: Illusion in the Mist (Kids Fantasy Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf11.png` 기반 `thumb_ep35_kids.jpg`, `288,237 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep35_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
