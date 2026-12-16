@@ -72,9 +72,13 @@ const QuestArenaOverlay = lazy(() =>
 const QuestSupplyShopModal = lazy(() =>
   import('./components/QuestSupplyShopModal').then((m) => ({ default: m.QuestSupplyShopModal })),
 );
-const ElwinKingsmarchModal = lazy(() =>
-  import('./components/ElwinKingsmarchModal').then((m) => ({ default: m.ElwinKingsmarchModal })),
-);
+import { KingsmarchMapOverlay } from './components/KingsmarchMapOverlay';
+import {
+  getReadyDistrictCount,
+  loadTownState,
+  saveTownState,
+  tickTownProduction,
+} from './townManagement';
 const CharacterOthelloModal = lazy(() =>
   import('./components/CharacterOthelloModal').then((m) => ({ default: m.CharacterOthelloModal })),
 );
@@ -181,8 +185,9 @@ export const QuestApp: React.FC = () => {
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [activeModal, setActiveModal] = useState<
-    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | 'supply' | 'settings' | 'kingsmarch' | null
+    'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | 'supply' | 'settings' | null
   >(null);
+  const [townReadyCount, setTownReadyCount] = useState<number>(() => getReadyDistrictCount(loadTownState()));
   const [supplyOpenTarget, setSupplyOpenTarget] = useState<'default' | 'ad_removal'>('default');
   const [tutorialMode, setTutorialMode] = useState<TutorialMode | null>(null);
   const autoTutFieldFiredRef = useRef(false);
@@ -494,7 +499,7 @@ export const QuestApp: React.FC = () => {
           openWhimsyPortal: () => engine.openWhimsyPortalNearPlayer(),
           enterWhimsydale: () => engine.enterWhimsydale(),
           grantEnigmaArmor: () => engine.grantEnigmaArmorForTest(),
-          openKingsmarch: () => setActiveModal('kingsmarch'),
+          openKingsmarch: () => engine.enterWorldMapOverview(computeDefaultZoom()),
         };
       })
       .catch((err: unknown) => {
@@ -512,6 +517,26 @@ export const QuestApp: React.FC = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Background offline/real-time Kingsmarch tick so menu/map badges reflect ready rewards immediately on revisit
+  useEffect(() => {
+    const refreshTownBadge = () => {
+      const next = tickTownProduction(loadTownState(), Date.now());
+      saveTownState(next);
+      setTownReadyCount(getReadyDistrictCount(next));
+    };
+    refreshTownBadge();
+    const timer = window.setInterval(refreshTownBadge, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Visiting Elwin's Kingsmarch building opens the World Map directly (no separate popup)
+  useEffect(() => {
+    if (hud?.pendingFacilityModal === 'kingsmarch') {
+      engineRef.current?.clearPendingFacilityModal();
+      engineRef.current?.enterWorldMapOverview(computeDefaultZoom());
+    }
+  }, [hud?.pendingFacilityModal]);
 
   // Process PayPal / PayApp return URL or Popup Checkout Bridge on mount
   useEffect(() => {
@@ -1484,26 +1509,36 @@ export const QuestApp: React.FC = () => {
                     setMenuOpen(false);
                     engineRef.current?.enterWorldMapOverview(computeDefaultZoom());
                   }}
-                  className="bq-row flex min-h-[44px] items-center gap-2 px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
+                  className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
                 >
-                  <BookOpen className="h-4 w-4 text-[#8c6b22]" />
-                  <span>{lang === 'ko' ? '전체 지도' : 'World Map'}</span>
+                  <span className="flex items-center gap-2">
+                    <BookOpen className="h-4 w-4 text-[#8c6b22]" />
+                    <span>{lang === 'ko' ? '전체 지도 · 킹스마치' : 'World Map · Kingsmarch'}</span>
+                  </span>
+                  {townReadyCount > 0 && (
+                    <span
+                      data-testid="menu-map-ready-badge"
+                      className="rounded-sm bg-[#16a34a] px-1.5 py-0.5 text-[10px] font-black text-white"
+                    >
+                      ✅ {townReadyCount}
+                    </span>
+                  )}
                 </button>
                 <button
                   type="button"
                   data-testid="menu-kingsmarch-btn"
                   onClick={() => {
                     setMenuOpen(false);
-                    setActiveModal('kingsmarch');
+                    engineRef.current?.enterWorldMapOverview(computeDefaultZoom());
                   }}
                   className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
                 >
                   <span className="flex items-center gap-2">
-                    <span aria-hidden="true">⛵</span>
-                    <span>{lang === 'ko' ? '마을 경영 (농사·채광·무역)' : 'Town Hall (Farm/Mine/Trade)'}</span>
+                    <span aria-hidden="true">🏛️</span>
+                    <span>{lang === 'ko' ? '킹스마치 마을 (지도 하단)' : 'Kingsmarch Town (On Map)'}</span>
                   </span>
-                  <span className="rounded-sm bg-emerald-800 px-1.5 py-0.5 text-[10px] font-black text-white">
-                    NEW
+                  <span className="rounded-sm bg-emerald-700 px-1.5 py-0.5 text-[10px] font-black text-white">
+                    {townReadyCount > 0 ? `✅ ${townReadyCount}` : 'MAP'}
                   </span>
                 </button>
                 <button
@@ -2099,6 +2134,18 @@ export const QuestApp: React.FC = () => {
                   </div>
                 </div>
               )}
+              {/* Map-Embedded Kingsmarch Village District directly in lower empty map space */}
+              <KingsmarchMapOverlay
+                lang={lang}
+                heroGold={hud.gold || 0}
+                heroLevel={hud.level || 1}
+                variant="overview"
+                onSpendGold={(amt) => engineRef.current?.spendGold(amt) ?? false}
+                onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
+                onGrantItems={(items) => engineRef.current?.grantSupplyChestItems(items)}
+                onNotify={(msg) => engineRef.current?.showToast(msg, 3200)}
+                onTownStateChange={(next) => setTownReadyCount(getReadyDistrictCount(next))}
+              />
             </>
           )}
 
@@ -2349,6 +2396,11 @@ export const QuestApp: React.FC = () => {
             pendingNextStageAfterCampaignRef.current = null;
             engineRef.current?.enterElwinHub();
           }}
+          onSpendGold={(amt) => engineRef.current?.spendGold(amt) ?? false}
+          onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
+          onGrantItems={(items) => engineRef.current?.grantSupplyChestItems(items)}
+          onNotify={(msg) => engineRef.current?.showToast(msg, 3200)}
+          onTownStateChange={(next) => setTownReadyCount(getReadyDistrictCount(next))}
           onClose={handleCloseCampaignModal}
         />
       )}
@@ -2922,25 +2974,6 @@ export const QuestApp: React.FC = () => {
           }}
         />
       )}
-      {/* Elwin Town Management Modal (PoE Kingsmarch style: Workers · Farming · Mining · Trade) */}
-      {(activeModal === 'kingsmarch' || hud?.pendingFacilityModal === 'kingsmarch') && (
-        <ElwinKingsmarchModal
-          lang={lang}
-          heroGold={hud?.gold || 0}
-          heroLevel={hud?.level || 1}
-          onSpendGold={(amt) => engineRef.current?.spendGold(amt) ?? false}
-          onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
-          onGrantItems={(items) => engineRef.current?.grantSupplyChestItems(items)}
-          onNotify={(msg) => engineRef.current?.showToast(msg, 3200)}
-          onClose={() => {
-            if (activeModal === 'kingsmarch') setActiveModal(null);
-            if (hud?.pendingFacilityModal === 'kingsmarch') {
-              engineRef.current?.clearPendingFacilityModal();
-            }
-          }}
-        />
-      )}
-
       {/* Supply Shop Modal (from Hamburger Menu, Ad-Removal Shortcut, or Base Village Building) */}
       {(activeModal === 'supply' || hud?.pendingFacilityModal === 'supply_shop') && (
         <QuestSupplyShopModal

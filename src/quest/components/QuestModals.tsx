@@ -23,7 +23,9 @@ import {
 } from '../storyCampaign';
 import { getStorybookEntries } from '../storyNarrative';
 import { formatSiegeCountdown } from '../worldSiege';
-import type { ChoicePrompt, HudSnapshot, QuestLang, StageClearBanner, StoryChronicleDef } from '../types';
+import type { ChoicePrompt, HudSnapshot, QuestEquipItem, QuestLang, StageClearBanner, StoryChronicleDef } from '../types';
+import type { TownManagementState } from '../townManagement';
+import { KingsmarchMapOverlay } from './KingsmarchMapOverlay';
 import {
   UNIFIED_OCEAN_COLOR,
   UNIFIED_OCEAN_FOAM,
@@ -686,6 +688,11 @@ interface CampaignMapModalProps {
   onFastTravelRegion?: (regionId: number) => void;
   onEnterSiegeCastle?: () => void;
   onEnterBaseVillage?: () => void;
+  onSpendGold?: (amount: number) => boolean;
+  onGrantGold?: (amount: number) => void;
+  onGrantItems?: (items: QuestEquipItem[]) => void;
+  onNotify?: (msg: string) => void;
+  onTownStateChange?: (state: TownManagementState) => void;
   onClose: () => void;
 }
 
@@ -697,6 +704,11 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
   onFastTravelRegion,
   onEnterSiegeCastle,
   onEnterBaseVillage,
+  onSpendGold,
+  onGrantGold,
+  onGrantItems,
+  onNotify,
+  onTownStateChange,
   onClose,
 }) => {
   // -2: World Map (default), -1: Past Chronicles, -3: Storybook, 0: Unified All Quests (EP 0..40)
@@ -1265,6 +1277,21 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                       />
                     </g>
                   </svg>
+
+                  {/* Map-Embedded Kingsmarch Village District (4 plots directly at map bottom) */}
+                  {onSpendGold && onGrantGold && onGrantItems && (
+                    <KingsmarchMapOverlay
+                      lang={lang}
+                      heroGold={hud.gold || 0}
+                      heroLevel={hud.level || 1}
+                      variant="modal"
+                      onSpendGold={onSpendGold}
+                      onGrantGold={onGrantGold}
+                      onGrantItems={onGrantItems}
+                      onNotify={onNotify}
+                      onTownStateChange={onTownStateChange}
+                    />
+                  )}
                 </div>
 
                 {/* Map Legend & Quest Action */}

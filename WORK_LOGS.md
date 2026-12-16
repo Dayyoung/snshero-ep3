@@ -2,6 +2,20 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-16 16:35 KST] [PoE 킹스마치 스타일 마을 경영을 전체 지도(Map) 하단 직접 배치·원클릭 수령 구조로 개편]
+- **수정 및 구현 내용**:
+  1. **4개 구역 오프라인/실시간 타임스탬프 엔진 (`src/quest/townManagement.ts`)**:
+     - 회관(`hall`), 광산(`mine`), 농장(`farm`), 교역소(`trade`) 4개 구역 상태(`level`, `workers`, `pendingGold`, `lastCollectedAt`) 추가 및 최대 24시간 타임스탬프 기반 오프라인 자원 누적(`tickTownProduction`) 구현.
+     - 건물 업그레이드(`upgradeDistrictState`) 및 일꾼 배정(`assignDistrictWorkerState`) 비용을 기존 게임 골드(`engine.spendGold`)에서 직접 차감하고, 원클릭 수령(`collectDistrictReward`) 시 `engine.grantGold`로 즉시 지급(교역소 250G↑ 수령 시 보너스 장비 지급).
+  2. **지도 하단 직접 배치 UI 및 시각 피드백 (`src/quest/components/KingsmarchMapOverlay.tsx`, `src/quest/quest.css`)**:
+     - 별도 팝업(`ElwinKingsmarchModal`)을 제거하고 전체 지도 하단 빈 공간에 4개 건물(회관·광산·농장·교역소)을 직접 배치.
+     - 보상 대기 시 건물 바로 위 반짝이는 초록색 체크 배지(`✅ +XXXG`, `km-badge-bounce`), 원클릭 즉시 수령 + 위로 떠오르는 `+XXX Gold` 애니메이션(`km-float-up`), 건물 클릭 시에만 우하단/하단 모서리에 표시되는 반투명 미니 컨트롤 바(업그레이드·일꾼 배정 버튼) 구현.
+  3. **전체 지도·캠페인 SVG 지도·메뉴 알림 연동 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`)**:
+     - 햄버거 메뉴의 `전체 지도`·`킹스마치 마을` 버튼 및 기지마을 경영소 진입 시 팝업 대신 전체 지도 화면으로 직행하며, 수령 대기 보상 건수(`✅ N`)를 실시간 배지로 노출.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`) 종료 코드 `0` 정상 빌드.
+  - Python Playwright E2E 검증(데스크톱 한국어 `1280×800` & 모바일 영문 `390×844`): 오프라인 15분 경과 시 4개 구역 `✅` 배지 노출, 원클릭 수령(`1000G → 1875G`, `+875 Gold` 플로팅 애니메이션), 업그레이드(`-180G → 1695G`)·일꾼 배정(`-245G → 1450G`) 골드 연동, 겹침 없는 데스크톱/모바일 시각 검수 및 페이지 에러 `0`건 확인.
+
 ## [2026-12-16 12:28 KST] [Google Flow Music SNSHero 겨울 캐롤 OST 2곡(신나는 캐롤 · 낭만 재즈캐롤) 제작 및 12트랙 OST 앨범·가사·메뉴 연동]
 - **작업 내용**:
   1. **Google Flow Music으로 SNSHero 세계관 한국어 보컬 캐롤 2곡 생성·인코딩 (`public/quest-assets/ost/`)**:

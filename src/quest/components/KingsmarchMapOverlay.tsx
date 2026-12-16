@@ -1,0 +1,398 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowUpCircle, Check, Coins, UserPlus, X } from 'lucide-react';
+import type { QuestEquipItem, QuestLang } from '../types';
+import {
+  MAX_DISTRICT_LEVEL,
+  MAX_DISTRICT_WORKERS,
+  TOWN_DISTRICT_DEFS,
+  TOWN_DISTRICT_ORDER,
+  assignDistrictWorkerState,
+  collectDistrictReward,
+  getDistrictCap,
+  getDistrictGoldPerMin,
+  getDistrictUpgradeCost,
+  getDistrictWorkerCost,
+  isDistrictRewardReady,
+  loadTownState,
+  saveTownState,
+  tickTownProduction,
+  upgradeDistrictState,
+  type TownDistrictId,
+  type TownManagementState,
+} from '../townManagement';
+
+interface FloatingGoldPop {
+  uid: number;
+  districtId: TownDistrictId;
+  text: string;
+}
+
+interface KingsmarchMapOverlayProps {
+  lang: QuestLang;
+  heroGold: number;
+  heroLevel: number;
+  variant?: 'overview' | 'modal';
+  onSpendGold: (amount: number) => boolean;
+  onGrantGold: (amount: number) => void;
+  onGrantItems: (items: QuestEquipItem[]) => void;
+  onNotify?: (msg: string) => void;
+  onTownStateChange?: (state: TownManagementState) => void;
+}
+
+export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
+  lang,
+  heroGold,
+  heroLevel,
+  variant = 'overview',
+  onSpendGold,
+  onGrantGold,
+  onGrantItems,
+  onNotify,
+  onTownStateChange,
+}) => {
+  const isKo = lang === 'ko';
+  const [town, setTown] = useState<TownManagementState>(() => loadTownState());
+  const [selectedId, setSelectedId] = useState<TownDistrictId | null>(null);
+  const [floatingPops, setFloatingPops] = useState<FloatingGoldPop[]>([]);
+
+  // Real-time 1-second timestamp tick & persistence (supports offline accumulation on return)
+  useEffect(() => {
+    const syncNow = () => {
+      setTown((prev) => {
+        const next = tickTownProduction(prev, Date.now());
+        if (next !== prev) {
+          saveTownState(next);
+          onTownStateChange?.(next);
+        }
+        return next;
+      });
+    };
+    syncNow();
+    const timer = window.setInterval(syncNow, 1000);
+    return () => window.clearInterval(timer);
+  }, [onTownStateChange]);
+
+  const spawnFloatText = (districtId: TownDistrictId, text: string) => {
+    const uid = Date.now() + Math.floor(Math.random() * 10000);
+    setFloatingPops((prev) => [...prev, { uid, districtId, text }]);
+    window.setTimeout(() => {
+      setFloatingPops((prev) => prev.filter((p) => p.uid !== uid));
+    }, 1300);
+  };
+
+  const handleBuildingClick = (id: TownDistrictId, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const fresh = tickTownProduction(town, Date.now());
+    const ready = isDistrictRewardReady(fresh, id);
+
+    if (ready) {
+      const res = collectDistrictReward(fresh, id, heroLevel, lang, Date.now());
+      if (res.gold > 0) {
+        onGrantGold(res.gold);
+        if (res.items.length > 0) {
+          onGrantItems(res.items);
+        }
+        saveTownState(res.nextState);
+        setTown(res.nextState);
+        onTownStateChange?.(res.nextState);
+        spawnFloatText(id, `+${res.gold.toLocaleString()} Gold`);
+        if (res.items.length > 0 && res.toast) {
+          onNotify?.(res.toast);
+        }
+      }
+      setSelectedId(id);
+      return;
+    }
+
+    // No ready reward -> toggle bottom-corner mini control bar
+    setSelectedId((prev) => (prev === id ? null : id));
+  };
+
+  const handleUpgrade = (id: TownDistrictId) => {
+    const cost = getDistrictUpgradeCost(town, id);
+    if (cost === null) return;
+    if (heroGold < cost || !onSpendGold(cost)) {
+      onNotify?.(
+        isKo
+          ? `골드가 부족합니다! (필요: ${cost.toLocaleString()}G)`
+          : `Not enough Gold! (Need ${cost.toLocaleString()}G)`,
+      );
+      return;
+    }
+    const next = upgradeDistrictState(town, id);
+    saveTownState(next);
+    setTown(next);
+    onTownStateChange?.(next);
+    const def = TOWN_DISTRICT_DEFS[id];
+    spawnFloatText(id, `Lv.${next.districts[id].level} UP!`);
+    onNotify?.(
+      isKo
+        ? `${def.icon} ${def.nameKo} Lv.${next.districts[id].level} 업그레이드 완료!`
+        : `${def.icon} ${def.nameEn} upgraded to Lv.${next.districts[id].level}!`,
+    );
+  };
+
+  const handleAssignWorker = (id: TownDistrictId) => {
+    const cost = getDistrictWorkerCost(town, id);
+    if (cost === null) return;
+    if (heroGold < cost || !onSpendGold(cost)) {
+      onNotify?.(
+        isKo
+          ? `골드가 부족합니다! (필요: ${cost.toLocaleString()}G)`
+          : `Not enough Gold! (Need ${cost.toLocaleString()}G)`,
+      );
+      return;
+    }
+    const next = assignDistrictWorkerState(town, id);
+    saveTownState(next);
+    setTown(next);
+    onTownStateChange?.(next);
+    const def = TOWN_DISTRICT_DEFS[id];
+    spawnFloatText(id, isKo ? `+1 일꾼` : `+1 Worker`);
+    onNotify?.(
+      isKo
+        ? `${def.icon} ${def.nameKo} 일꾼 배정 완료 (${next.districts[id].workers}/${MAX_DISTRICT_WORKERS})`
+        : `${def.icon} Worker assigned to ${def.nameEn} (${next.districts[id].workers}/${MAX_DISTRICT_WORKERS})`,
+    );
+  };
+
+  const selectedDef = selectedId ? TOWN_DISTRICT_DEFS[selectedId] : null;
+  const selectedDist = selectedId ? town.districts[selectedId] : null;
+  const selectedUpgradeCost = selectedId ? getDistrictUpgradeCost(town, selectedId) : null;
+  const selectedWorkerCost = selectedId ? getDistrictWorkerCost(town, selectedId) : null;
+  const selectedRate = selectedId ? getDistrictGoldPerMin(town, selectedId) : 0;
+  const selectedCap = selectedId ? getDistrictCap(town, selectedId) : 0;
+
+  const isOverview = variant === 'overview';
+
+  return (
+    <>
+      {/* Map-Embedded Kingsmarch Village Plot (Placed directly in the lower empty map area) */}
+      <div
+        data-testid={isOverview ? 'kingsmarch-map-plot' : 'kingsmarch-modal-map-plot'}
+        onClick={(e) => e.stopPropagation()}
+        className={
+          isOverview
+            ? `pointer-events-none fixed inset-x-0 z-40 flex justify-center px-2 transition-[bottom] duration-200 sm:px-4 ${
+                selectedId ? 'bottom-[120px] sm:bottom-[104px]' : 'bottom-[60px] sm:bottom-[104px]'
+              }`
+            : 'relative mt-2 w-full'
+        }
+      >
+        <div
+          className={`pointer-events-auto relative w-full ${
+            isOverview ? 'max-w-2xl' : ''
+          } rounded-sm border border-[#d6c79c]/75 bg-[#232f22]/90 px-2 py-2 font-mono shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-[2px] sm:px-3`}
+        >
+          {/* Compact Plot Header */}
+          <div className="mb-4 flex items-center justify-between gap-2 text-[10px] font-extrabold text-[#f3e7c9] sm:mb-4 sm:text-[11px]">
+            <span className="flex items-center gap-1.5 truncate">
+              <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#4ade80]" aria-hidden="true" />
+              <span className="truncate">
+                {isKo ? '킹스마치 마을 구역 (원클릭 수령 · 클릭 시 관리)' : 'Kingsmarch District (1-Tap Collect · Tap to Manage)'}
+              </span>
+            </span>
+            <span
+              data-testid="kingsmarch-gold-display"
+              className="flex shrink-0 items-center gap-1 rounded-sm border border-[#eab308]/50 bg-[#1a140f]/85 px-1.5 py-0.5 text-[10px] font-black text-[#fde047]"
+            >
+              <Coins className="h-3 w-3" aria-hidden="true" />
+              {heroGold.toLocaleString()}G
+            </span>
+          </div>
+
+          {/* 4 Village Buildings Grid: 회관 · 광산 · 농장 · 교역소 */}
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+            {TOWN_DISTRICT_ORDER.map((id) => {
+              const def = TOWN_DISTRICT_DEFS[id];
+              const dist = town.districts[id];
+              const ready = isDistrictRewardReady(town, id);
+              const pending = Math.floor(dist.pendingGold);
+              const cap = getDistrictCap(town, id);
+              const pct = Math.min(100, Math.round((dist.pendingGold / Math.max(1, cap)) * 100));
+              const isSelected = selectedId === id;
+              const popsForThis = floatingPops.filter((p) => p.districtId === id);
+
+              return (
+                <div key={id} className="relative">
+                  {/* Sparkling Green Checkmark Reward Alert directly above building */}
+                  {ready && (
+                    <span
+                      data-testid={`kingsmarch-ready-badge-${id}`}
+                      aria-label={isKo ? `${def.shortKo} 보상 수령 가능` : `${def.shortEn} reward ready`}
+                      className="km-badge-bounce pointer-events-none absolute -top-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-sm border border-[#14532d] bg-[#22c55e] px-1.5 py-0.5 text-[9px] font-black text-white shadow-md sm:text-[10px]"
+                    >
+                      <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                      <span>+{pending}G</span>
+                    </span>
+                  )}
+
+                  {/* Floating '+500 Gold' Rise & Fade Animation */}
+                  {popsForThis.map((pop) => (
+                    <span
+                      key={pop.uid}
+                      data-testid={`kingsmarch-float-${id}`}
+                      className="km-float-up pointer-events-none absolute -top-2 left-1/2 z-30 whitespace-nowrap font-mono text-xs font-black text-[#fde047] sm:text-sm"
+                      style={{
+                        textShadow: '-1px -1px 0 #1c1917, 1px -1px 0 #1c1917, -1px 1px 0 #1c1917, 1px 1px 0 #1c1917, 0 2px 4px rgba(0,0,0,0.85)',
+                      }}
+                    >
+                      {pop.text}
+                    </span>
+                  ))}
+
+                  <button
+                    type="button"
+                    data-testid={`kingsmarch-building-${id}`}
+                    onClick={(e) => handleBuildingClick(id, e)}
+                    className={`group relative flex min-h-[64px] w-full flex-col items-center justify-between rounded-sm border px-1 py-1.5 text-center transition-colors sm:min-h-[70px] sm:px-2 ${
+                      isSelected
+                        ? 'border-[#fde047] bg-[#364932] ring-1 ring-[#fde047]/70'
+                        : ready
+                          ? 'border-[#4ade80] bg-[#2c3f29] hover:bg-[#344b30]'
+                          : 'border-[#8c7b60]/65 bg-[#1f291e]/95 hover:border-[#d6c79c] hover:bg-[#2a3829]'
+                    }`}
+                  >
+                    {/* Building Roof Accent Strip */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-1 rounded-t-sm"
+                      style={{ backgroundColor: def.accent }}
+                    />
+
+                    {/* Icon & Short Name */}
+                    <div className="mt-0.5 flex items-center gap-1">
+                      <span className="text-base leading-none sm:text-lg" aria-hidden="true">
+                        {def.icon}
+                      </span>
+                      <span className="text-[11px] font-black text-[#faf7f0] sm:text-xs">
+                        {isKo ? def.shortKo : def.shortEn}
+                      </span>
+                    </div>
+
+                    {/* Level & Worker Count */}
+                    <div className="flex items-center gap-1 text-[9px] font-bold text-[#d6ccb6] sm:text-[10px]">
+                      <span className="text-[#fde047]">Lv.{dist.level}</span>
+                      <span>·</span>
+                      <span>
+                        👷{dist.workers}/{MAX_DISTRICT_WORKERS}
+                      </span>
+                    </div>
+
+                    {/* Resource Progress Bar */}
+                    <div className="mt-0.5 w-full">
+                      <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[#111611]">
+                        <div
+                          className="h-full transition-all duration-500"
+                          style={{
+                            width: `${Math.max(4, pct)}%`,
+                            backgroundColor: ready ? '#4ade80' : def.accent,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Semi-Transparent Bottom-Corner Mini Control Bar (Shown ONLY when a building is clicked) */}
+      {selectedDef && selectedDist && (
+        <div
+          data-testid="kingsmarch-mini-bar"
+          onClick={(e) => e.stopPropagation()}
+          className={
+            isOverview
+              ? 'fixed bottom-2 right-2 left-2 z-50 flex justify-end sm:bottom-3 sm:left-auto sm:right-3'
+              : 'mt-2 flex justify-end'
+          }
+        >
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-sm border border-[#e5d4b3]/50 bg-[#1a1512]/90 px-2.5 py-2 font-mono text-[#faf7f0] shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-md sm:w-auto sm:flex-nowrap sm:gap-3 sm:px-3">
+            {/* Building Compact Summary */}
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="text-lg leading-none" aria-hidden="true">
+                {selectedDef.icon}
+              </span>
+              <div className="min-w-0 leading-tight">
+                <div className="flex items-center gap-1.5 text-xs font-black text-[#fef08a]">
+                  <span className="truncate">{isKo ? selectedDef.nameKo : selectedDef.nameEn}</span>
+                  <span className="rounded-sm bg-white/10 px-1 py-0.5 text-[10px] text-white">
+                    Lv.{selectedDist.level}/{MAX_DISTRICT_LEVEL}
+                  </span>
+                </div>
+                <div className="text-[10px] text-[#d6ccb6]">
+                  +{selectedRate}G/{isKo ? '분' : 'm'} · {Math.floor(selectedDist.pendingGold)}/{selectedCap}G · 👷{' '}
+                  {selectedDist.workers}/{MAX_DISTRICT_WORKERS}
+                </div>
+              </div>
+            </div>
+
+            {/* Upgrade & Assign Worker Buttons (44px+ touch targets) */}
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="kingsmarch-upgrade-btn"
+                disabled={selectedUpgradeCost === null}
+                onClick={() => handleUpgrade(selectedDef.id)}
+                className={`flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black transition-colors ${
+                  selectedUpgradeCost === null
+                    ? 'cursor-not-allowed border-white/15 bg-white/5 text-white/40'
+                    : heroGold >= selectedUpgradeCost
+                      ? 'border-[#eab308]/70 bg-[#854d0e] text-[#fef9c3] hover:bg-[#a16207]'
+                      : 'border-white/20 bg-white/10 text-white/65 hover:bg-white/15'
+                }`}
+              >
+                <ArrowUpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {selectedUpgradeCost === null
+                    ? 'MAX'
+                    : isKo
+                      ? `업그레이드 (${selectedUpgradeCost.toLocaleString()}G)`
+                      : `Upgrade (${selectedUpgradeCost.toLocaleString()}G)`}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="kingsmarch-worker-btn"
+                disabled={selectedWorkerCost === null}
+                onClick={() => handleAssignWorker(selectedDef.id)}
+                className={`flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black transition-colors ${
+                  selectedWorkerCost === null
+                    ? 'cursor-not-allowed border-white/15 bg-white/5 text-white/40'
+                    : heroGold >= selectedWorkerCost
+                      ? 'border-[#38bdf8]/70 bg-[#075985] text-[#e0f2fe] hover:bg-[#0369a1]'
+                      : 'border-white/20 bg-white/10 text-white/65 hover:bg-white/15'
+                }`}
+              >
+                <UserPlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {selectedWorkerCost === null
+                    ? isKo
+                      ? '일꾼 MAX'
+                      : 'MAX'
+                    : isKo
+                      ? `일꾼 배정 (${selectedWorkerCost.toLocaleString()}G)`
+                      : `Worker (${selectedWorkerCost.toLocaleString()}G)`}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="kingsmarch-mini-bar-close"
+                aria-label={isKo ? '미니 바 닫기' : 'Close mini bar'}
+                onClick={() => setSelectedId(null)}
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/20 bg-white/10 text-white/80 hover:bg-white/20"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

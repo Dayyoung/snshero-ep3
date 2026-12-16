@@ -628,8 +628,46 @@
   overflow: hidden !important;
 }
 
+@keyframes km-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.85);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.08);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -34px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50px) scale(0.95);
+  }
+}
+
+@keyframes km-badge-bounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.72);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.08);
+    box-shadow: 0 0 10px 3px rgba(74, 222, 128, 0.85);
+  }
+}
+
+.km-float-up {
+  animation: km-float-up 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.km-badge-bounce {
+  animation: km-badge-bounce 1.45s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bq-npc-bob, .quest-ult-shake-a, .quest-ult-shake-b, .quest-chest-float, .quest-rays-spin, .quest-chest-ember {
+  .bq-npc-bob, .quest-ult-shake-a, .quest-ult-shake-b, .quest-chest-float, .quest-rays-spin, .quest-chest-ember, .km-badge-bounce {
     animation: none;
   }
 }
