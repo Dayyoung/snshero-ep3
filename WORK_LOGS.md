@@ -7167,3 +7167,13 @@
   2. 인증된 `@snshero` YouTube Studio 세션(`studio.youtube.com`)을 통해 API 쿼터 소모 없이 잔여 회차를 회차 오름차순(`EP19~EP40`)으로 순차 등록.
   3. 라이브 재생목록 페이지(`https://www.youtube.com/playlist?list=PLbYpxr8w4nVM`)에서 `idx 1` (`EP01: 5k5UIWnoJWI`) ~ `idx 40` (`EP40: 6LapoycvFqg`) 전 40편의 고유 ID·제목·오름차순 정렬 상태를 1:1 대조 검증하고 영수증(`output/movie_3d/playlist_snshero_the_movie.json`)을 저장.
 - **커밋 처리**: `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
+
+
+## 2026-12-16 17:37 (KST) — 전체 지도 하단 엘윈 마을기지 4대 경영 건물(집) 직접 렌더링 및 햄버거 메뉴·"킹스마치" 표현 전면 제거
+- **요청 요약**: 햄버거 메뉴에서 킹스마치 마을 항목을 제거하고, 마을기지 다른 집들처럼 전체 지도 하단 초원에 4개 건물(회관·광산·농장·교역소)을 집으로 직접 표시하며 사용자 노출 `"킹스마치"`/`"Kingsmarch"` 표현 전면 제거.
+- **주요 변경 내역**:
+  1. **전체 지도 캔버스 직접 렌더링 (`src/quest/engine.ts`)**: 엘윈 마을기지 남쪽 빈 초원(`y=195`, `x=103/125/147/169`)에 4개 경영 건물(`마을 회관`, `서리 광산`, `엘윈 농장`, `항구 교역소`)을 기존 마을 건물과 동일한 픽셀아트 지붕·벽·깃발·양피지 간판 스타일로 직접 렌더링.
+  2. **보상 알림·원클릭 수령·미니 컨트롤 바 (`src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/KingsmarchMapOverlay.tsx`)**: 오프라인 누적 보상 대기 시 각 집 지붕 위 반짝이는 초록 `✅` 배지 표시, 집 원클릭 시 별도 창 없이 즉시 골드 수령 및 상승하는 `+XXX Gold` 플로팅 애니메이션 출력, 클릭한 건물에 한해 하단 모서리 반투명 미니 컨트롤 바(`업그레이드`, `일꾼 배정`, 기존 게임 골드 차감)만 표시(기존 지도 위 어두운 플로팅 패널 제거). 전체 지도 열린 상태에서 백그라운드 `activeChoice`가 지도 탭을 가로막던 입력 차단 버그도 함께 수정.
+  3. **햄버거 메뉴 및 `"킹스마치"` 표현 제거 (`src/quest/QuestApp.tsx`, `src/quest/elwinHubData.ts`, `src/quest/components/ElwinKingsmarchModal.tsx`)**: `menu-kingsmarch-btn` 삭제, `전체 지도` / `World Map` 명칭 정리, 사용자 노출 `"킹스마치"` / `"Kingsmarch"` 문자열 0건 정리(기존 로컬스토리지 세이브 키 호환 유지).
+- **검증**: `npm run build` 성공, Playwright E2E 데스크톱 한국어(`1280×800`)·모바일 영어(`390×844`) 0에러·스크린샷 육안 검증 통과.
+- **커밋 처리**: 변경 파일만 지정해 로컬 `git commit` 수행 (`git push` 미실행).

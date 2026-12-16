@@ -304,7 +304,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
             <Anchor className="h-5 w-5 shrink-0 text-[#8c6b22]" aria-hidden="true" />
             <div className="min-w-0">
               <h2 id={titleId} className="text-base font-extrabold text-[#231f1a] sm:text-lg">
-                {isKo ? '엘윈 마을 경영소 (킹스마치)' : 'Elwin Town Management (Kingsmarch)'}
+                {isKo ? '엘윈 마을 경영소' : 'Elwin Town Management'}
               </h2>
               <p className="text-[11px] font-bold text-[#524b3e]">
                 {isKo

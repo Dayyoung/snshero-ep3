@@ -74,10 +74,14 @@ const QuestSupplyShopModal = lazy(() =>
 );
 import { KingsmarchMapOverlay } from './components/KingsmarchMapOverlay';
 import {
+  collectDistrictReward,
   getReadyDistrictCount,
+  isDistrictRewardReady,
   loadTownState,
   saveTownState,
   tickTownProduction,
+  type TownDistrictId,
+  type TownManagementState,
 } from './townManagement';
 const CharacterOthelloModal = lazy(() =>
   import('./components/CharacterOthelloModal').then((m) => ({ default: m.CharacterOthelloModal })),
@@ -187,6 +191,8 @@ export const QuestApp: React.FC = () => {
   const [activeModal, setActiveModal] = useState<
     'relics' | 'campaign' | 'license' | 'online' | 'inventory' | 'ost' | 'supply' | 'settings' | null
   >(null);
+  const [townState, setTownState] = useState<TownManagementState>(() => loadTownState());
+  const [selectedTownDistrictId, setSelectedTownDistrictId] = useState<TownDistrictId | null>(null);
   const [townReadyCount, setTownReadyCount] = useState<number>(() => getReadyDistrictCount(loadTownState()));
   const [supplyOpenTarget, setSupplyOpenTarget] = useState<'default' | 'ad_removal'>('default');
   const [tutorialMode, setTutorialMode] = useState<TutorialMode | null>(null);
@@ -500,6 +506,7 @@ export const QuestApp: React.FC = () => {
           enterWhimsydale: () => engine.enterWhimsydale(),
           grantEnigmaArmor: () => engine.grantEnigmaArmorForTest(),
           openKingsmarch: () => engine.enterWorldMapOverview(computeDefaultZoom()),
+          getWorldMapTownHouseHitRects: () => engine.getWorldMapTownHouseHitRects(),
         };
       })
       .catch((err: unknown) => {
@@ -518,19 +525,70 @@ export const QuestApp: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Background offline/real-time Kingsmarch tick so menu/map badges reflect ready rewards immediately on revisit
+  // Background & live World Map offline/real-time town production tick
   useEffect(() => {
-    const refreshTownBadge = () => {
+    const refreshTown = () => {
       const next = tickTownProduction(loadTownState(), Date.now());
       saveTownState(next);
+      setTownState(next);
       setTownReadyCount(getReadyDistrictCount(next));
+      engineRef.current?.setTownOverlayState(next, selectedTownDistrictId);
     };
-    refreshTownBadge();
-    const timer = window.setInterval(refreshTownBadge, 5000);
+    refreshTown();
+    const intervalMs = hud?.worldMapOverview ? 1000 : 5000;
+    const timer = window.setInterval(refreshTown, intervalMs);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [hud?.worldMapOverview, selectedTownDistrictId]);
 
-  // Visiting Elwin's Kingsmarch building opens the World Map directly (no separate popup)
+  // Keep engine canvas town overlay synced with React state & wire 1-click house interaction
+  useEffect(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setTownOverlayState(townState, selectedTownDistrictId);
+    eng.setOnTownDistrictClick((districtId) => {
+      if (!districtId) {
+        setSelectedTownDistrictId(null);
+        return;
+      }
+      const fresh = tickTownProduction(loadTownState(), Date.now());
+      if (isDistrictRewardReady(fresh, districtId)) {
+        const res = collectDistrictReward(fresh, districtId, hud?.level || 1, lang, Date.now());
+        if (res.gold > 0) {
+          eng.grantGold(res.gold);
+          if (res.items.length > 0) {
+            eng.grantSupplyChestItems(res.items);
+          }
+          saveTownState(res.nextState);
+          setTownState(res.nextState);
+          setTownReadyCount(getReadyDistrictCount(res.nextState));
+          eng.setTownOverlayState(res.nextState, districtId);
+          eng.spawnWorldMapTownFloatingText(
+            districtId,
+            `+${res.gold.toLocaleString()} Gold`,
+            '#fde047',
+          );
+          if (res.items.length > 0 && res.toast) {
+            eng.showToast(res.toast, 3200);
+          }
+        }
+        setSelectedTownDistrictId(districtId);
+        return;
+      }
+      setSelectedTownDistrictId((prev) => (prev === districtId ? null : districtId));
+    });
+    return () => {
+      eng.setOnTownDistrictClick(null);
+    };
+  }, [hud?.ready, hud?.worldMapOverview, townState, selectedTownDistrictId, hud?.level, lang]);
+
+  // Clear mini-bar selection when leaving World Map overview
+  useEffect(() => {
+    if (!hud?.worldMapOverview && selectedTownDistrictId !== null) {
+      setSelectedTownDistrictId(null);
+    }
+  }, [hud?.worldMapOverview, selectedTownDistrictId]);
+
+  // Visiting Elwin's town hall building opens the World Map directly (no separate popup)
   useEffect(() => {
     if (hud?.pendingFacilityModal === 'kingsmarch') {
       engineRef.current?.clearPendingFacilityModal();
@@ -1098,8 +1156,8 @@ export const QuestApp: React.FC = () => {
   const playfieldDisabled =
     !hud?.started ||
     Boolean(hud?.isDead) ||
-    Boolean(hud?.activeChoice) ||
-    Boolean(hud?.stageClearBanner) ||
+    (!hud?.worldMapOverview && Boolean(hud?.activeChoice)) ||
+    (!hud?.worldMapOverview && Boolean(hud?.stageClearBanner)) ||
     Boolean(hud?.pendingFacilityModal) ||
     Boolean(whirlwindReq) ||
     Boolean(activeArenaReq) ||
@@ -1513,7 +1571,7 @@ export const QuestApp: React.FC = () => {
                 >
                   <span className="flex items-center gap-2">
                     <BookOpen className="h-4 w-4 text-[#8c6b22]" />
-                    <span>{lang === 'ko' ? '전체 지도 · 킹스마치' : 'World Map · Kingsmarch'}</span>
+                    <span>{lang === 'ko' ? '전체 지도' : 'World Map'}</span>
                   </span>
                   {townReadyCount > 0 && (
                     <span
@@ -1523,23 +1581,6 @@ export const QuestApp: React.FC = () => {
                       ✅ {townReadyCount}
                     </span>
                   )}
-                </button>
-                <button
-                  type="button"
-                  data-testid="menu-kingsmarch-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    engineRef.current?.enterWorldMapOverview(computeDefaultZoom());
-                  }}
-                  className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
-                >
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden="true">🏛️</span>
-                    <span>{lang === 'ko' ? '킹스마치 마을 (지도 하단)' : 'Kingsmarch Town (On Map)'}</span>
-                  </span>
-                  <span className="rounded-sm bg-emerald-700 px-1.5 py-0.5 text-[10px] font-black text-white">
-                    {townReadyCount > 0 ? `✅ ${townReadyCount}` : 'MAP'}
-                  </span>
                 </button>
                 <button
                   type="button"
@@ -2075,7 +2116,7 @@ export const QuestApp: React.FC = () => {
                     <div className="relative min-w-0 flex-1 overflow-hidden">
                       <div
                         ref={worldMapStripRef}
-                        className="flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto scroll-px-2.5 pl-2.5 pr-6 py-1.5 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-2"
+                        className="flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto scroll-px-2.5 pl-2.5 pr-6 py-1 sm:px-2"
                       >
                         <span className="hidden shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24] sm:inline">
                           {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
@@ -2134,17 +2175,24 @@ export const QuestApp: React.FC = () => {
                   </div>
                 </div>
               )}
-              {/* Map-Embedded Kingsmarch Village District directly in lower empty map space */}
+              {/* Compact Semi-Transparent Bottom-Corner Mini Control Bar (shown ONLY when a map house is clicked) */}
               <KingsmarchMapOverlay
                 lang={lang}
                 heroGold={hud.gold || 0}
                 heroLevel={hud.level || 1}
                 variant="overview"
+                controlledTown={townState}
+                controlledSelectedId={selectedTownDistrictId}
+                onControlledSelect={setSelectedTownDistrictId}
                 onSpendGold={(amt) => engineRef.current?.spendGold(amt) ?? false}
                 onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
                 onGrantItems={(items) => engineRef.current?.grantSupplyChestItems(items)}
                 onNotify={(msg) => engineRef.current?.showToast(msg, 3200)}
-                onTownStateChange={(next) => setTownReadyCount(getReadyDistrictCount(next))}
+                onTownStateChange={(next) => {
+                  setTownState(next);
+                  setTownReadyCount(getReadyDistrictCount(next));
+                  engineRef.current?.setTownOverlayState(next, selectedTownDistrictId);
+                }}
               />
             </>
           )}

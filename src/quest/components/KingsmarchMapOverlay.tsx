@@ -32,6 +32,9 @@ interface KingsmarchMapOverlayProps {
   heroGold: number;
   heroLevel: number;
   variant?: 'overview' | 'modal';
+  controlledTown?: TownManagementState;
+  controlledSelectedId?: TownDistrictId | null;
+  onControlledSelect?: (id: TownDistrictId | null) => void;
   onSpendGold: (amount: number) => boolean;
   onGrantGold: (amount: number) => void;
   onGrantItems: (items: QuestEquipItem[]) => void;
@@ -44,6 +47,9 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
   heroGold,
   heroLevel,
   variant = 'overview',
+  controlledTown,
+  controlledSelectedId,
+  onControlledSelect,
   onSpendGold,
   onGrantGold,
   onGrantItems,
@@ -51,14 +57,33 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
   onTownStateChange,
 }) => {
   const isKo = lang === 'ko';
-  const [town, setTown] = useState<TownManagementState>(() => loadTownState());
-  const [selectedId, setSelectedId] = useState<TownDistrictId | null>(null);
+  const [internalTown, setInternalTown] = useState<TownManagementState>(() => loadTownState());
+  const [internalSelectedId, setInternalSelectedId] = useState<TownDistrictId | null>(null);
   const [floatingPops, setFloatingPops] = useState<FloatingGoldPop[]>([]);
+
+  const town = controlledTown ?? internalTown;
+  const selectedId =
+    controlledSelectedId !== undefined ? controlledSelectedId : internalSelectedId;
+  const setSelectedId = (next: TownDistrictId | null) => {
+    if (onControlledSelect) {
+      onControlledSelect(next);
+    } else {
+      setInternalSelectedId(next);
+    }
+  };
+  const updateTown = (next: TownManagementState) => {
+    saveTownState(next);
+    if (!controlledTown) {
+      setInternalTown(next);
+    }
+    onTownStateChange?.(next);
+  };
 
   // Real-time 1-second timestamp tick & persistence (supports offline accumulation on return)
   useEffect(() => {
+    if (controlledTown) return;
     const syncNow = () => {
-      setTown((prev) => {
+      setInternalTown((prev) => {
         const next = tickTownProduction(prev, Date.now());
         if (next !== prev) {
           saveTownState(next);
@@ -70,7 +95,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
     syncNow();
     const timer = window.setInterval(syncNow, 1000);
     return () => window.clearInterval(timer);
-  }, [onTownStateChange]);
+  }, [controlledTown, onTownStateChange]);
 
   const spawnFloatText = (districtId: TownDistrictId, text: string) => {
     const uid = Date.now() + Math.floor(Math.random() * 10000);
@@ -92,9 +117,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
         if (res.items.length > 0) {
           onGrantItems(res.items);
         }
-        saveTownState(res.nextState);
-        setTown(res.nextState);
-        onTownStateChange?.(res.nextState);
+        updateTown(res.nextState);
         spawnFloatText(id, `+${res.gold.toLocaleString()} Gold`);
         if (res.items.length > 0 && res.toast) {
           onNotify?.(res.toast);
@@ -105,7 +128,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
     }
 
     // No ready reward -> toggle bottom-corner mini control bar
-    setSelectedId((prev) => (prev === id ? null : id));
+    setSelectedId(selectedId === id ? null : id);
   };
 
   const handleUpgrade = (id: TownDistrictId) => {
@@ -120,9 +143,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
       return;
     }
     const next = upgradeDistrictState(town, id);
-    saveTownState(next);
-    setTown(next);
-    onTownStateChange?.(next);
+    updateTown(next);
     const def = TOWN_DISTRICT_DEFS[id];
     spawnFloatText(id, `Lv.${next.districts[id].level} UP!`);
     onNotify?.(
@@ -144,9 +165,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
       return;
     }
     const next = assignDistrictWorkerState(town, id);
-    saveTownState(next);
-    setTown(next);
-    onTownStateChange?.(next);
+    updateTown(next);
     const def = TOWN_DISTRICT_DEFS[id];
     spawnFloatText(id, isKo ? `+1 일꾼` : `+1 Worker`);
     onNotify?.(
@@ -167,29 +186,22 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
 
   return (
     <>
-      {/* Map-Embedded Kingsmarch Village Plot (Placed directly in the lower empty map area) */}
+      {/* Modal-only embedded village plot (on Live World Map Overview, the 4 houses are drawn directly on the map canvas!) */}
+      {!isOverview && (
       <div
-        data-testid={isOverview ? 'kingsmarch-map-plot' : 'kingsmarch-modal-map-plot'}
+        data-testid="kingsmarch-modal-map-plot"
         onClick={(e) => e.stopPropagation()}
-        className={
-          isOverview
-            ? `pointer-events-none fixed inset-x-0 z-40 flex justify-center px-2 transition-[bottom] duration-200 sm:px-4 ${
-                selectedId ? 'bottom-[120px] sm:bottom-[104px]' : 'bottom-[60px] sm:bottom-[104px]'
-              }`
-            : 'relative mt-2 w-full'
-        }
+        className="relative mt-2 w-full"
       >
         <div
-          className={`pointer-events-auto relative w-full ${
-            isOverview ? 'max-w-2xl' : ''
-          } rounded-sm border border-[#d6c79c]/75 bg-[#232f22]/90 px-2 py-2 font-mono shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-[2px] sm:px-3`}
+          className="pointer-events-auto relative w-full rounded-sm border border-[#d6c79c]/75 bg-[#232f22]/90 px-2 py-2 font-mono shadow-[0_6px_20px_rgba(0,0,0,0.55)] backdrop-blur-[2px] sm:px-3"
         >
           {/* Compact Plot Header */}
           <div className="mb-4 flex items-center justify-between gap-2 text-[10px] font-extrabold text-[#f3e7c9] sm:mb-4 sm:text-[11px]">
             <span className="flex items-center gap-1.5 truncate">
               <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#4ade80]" aria-hidden="true" />
               <span className="truncate">
-                {isKo ? '킹스마치 마을 구역 (원클릭 수령 · 클릭 시 관리)' : 'Kingsmarch District (1-Tap Collect · Tap to Manage)'}
+                {isKo ? '엘윈 마을 구역 (원클릭 수령 · 클릭 시 관리)' : 'Elwin Village Plot (1-Tap Collect · Tap to Manage)'}
               </span>
             </span>
             <span
@@ -298,6 +310,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* Semi-Transparent Bottom-Corner Mini Control Bar (Shown ONLY when a building is clicked) */}
       {selectedDef && selectedDist && (
@@ -306,7 +319,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
           onClick={(e) => e.stopPropagation()}
           className={
             isOverview
-              ? 'fixed bottom-2 right-2 left-2 z-50 flex justify-end sm:bottom-3 sm:left-auto sm:right-3'
+              ? 'fixed bottom-[64px] right-2 left-2 z-50 flex justify-end sm:bottom-[68px] sm:left-auto sm:right-4'
               : 'mt-2 flex justify-end'
           }
         >
