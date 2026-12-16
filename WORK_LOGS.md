@@ -7119,3 +7119,26 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 39: A World Worth Protecting (Kids Fantasy Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf08.png` 기반 `thumb_ep39_kids.jpg`, `302,943 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep39_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+
+## 2026-12-16 15:46 (KST) — 『SNSHero』 40화(최종화) 드림웍스풍 3D CGI 애니메이션 영화(영문 · 만 12세 YouTube Kids 대응) 제작·검증 및 유튜브 키즈 업로드 완료
+- **원작/대상**: `public/novel-assets/episode_40.md` (카단의 여정 40화 *영웅이 아닌, 사람으로* → 만 12세 YouTube Kids 안전 각색 *Episode 40: A Person, Not Just a Hero (Grand Finale)*)
+- **전용 출력 디렉토리**: `output/movie_3d/ep40_en/` (기존 1~39화 및 2D `output/studio_anime/**` 무손상 격리)
+- **수행 내역**:
+  1. **만 12세 YouTube Kids & 안정적 발화 각색 (`script_ep40_3d_en.md`, `project.json`)**:
+     - 원작 79~80장(봄꽃 흩날리는 라이트헤이븐 분수 광장 승전 연회, 황제의 대원수·황후 왕관 제안 및 카단·실리아의 겸손한 고사, 펜리르·론돌과의 통나무 선술집 따뜻한 사과 사이더 잔 축배, 옐로우 들꽃을 방패 스트랩에 꽂고 북쪽으로 떠나는 여정, 봄눈 녹은 엘윈 마을 언덕 알렉산다르·발리안 위령 돌무덤과 피리 옆에 이그니스의 채색 목마 선물 안치, 따뜻한 벽난로와 홍차·빵이 있는 엘윈 통나무집에서의 평온한 대단원)의 줄거리·감정선을 유지하되 음주/폭력 묘사를 배제하고 20컷 가족 서사로 각색(19개 발화 컷 10~11단어 이내, `speech_speed: 1.0`).
+  2. **3D CGI 에셋(`refs/` 14종) & 키프레임 20장(`keyframes/kf00.png`~`kf19.png`) & 클립 20개(`clips_sync/sync00.mp4`~`sync19.mp4`)**:
+     - 기존 공용 레퍼런스 12종(`char_kadan_youth`, `char_silia`, `char_emperor`, `char_fenrir`, `char_rondol`, `loc_lighthaven_fountain_plaza`, `loc_log_tavern`, `loc_elwin_village`, `loc_cliff_memorial_cairn`, `prop_ep24_dragon_breaker`, `prop_ep27_promise_relics`, `prop_silver_daggers`) 재사용 + Google Flow `Nano Banana 3`(`1K` 생성 후 `2K` 업스케일 `2688×1512`, `16:9`) 신규 2종(`loc_elwin_spring_hilltop`, `prop_ep40_crowns_and_flute`) 생성 및 `refs_contact_sheet.jpg` 육안 검수 통과.
+     - 키프레임 20장(`kf00.png`~`kf19.png`, `2688×1512` PNG, MD5 20/20 고유) 생성 및 `keyframes_contact_sheet.jpg` 육안 검수(`kf02.png` 실리아 머리색 보정 재생성 포함) 완료.
+     - Google Flow `Veo 3.1 - Lite`(`720p`, `8s`, `16:9`, `1280×720`, `24fps`) 20개 클립(`sync00.mp4`~`sync19.mp4`) 무오류 전수 생성·다운로드 및 첫 프레임 MAE(`2.15`~`3.37`) 1:1 매칭 완료.
+     - `verify_sync_clips.py --language en` 및 Whisper `word_timestamps` 정밀 검수 통과(`dur=8.00s`, `mean` `-24.8dB`~`-18.3dB`, 19개 발화 컷 영어 전사 일치; SFX 잔향으로 segment 종료가 `8.00s`로 잡힌 `sync01`·`sync04`의 실제 마지막 단어 종료 시각 각각 `6.70s` `"began."` / `6.44s` `"walls."`, 전체 발화 컷 `5.00s`~`7.36s`로 전 컷 `< 7.7s`·끝 음절 잘림 0건 확인 및 `sync_meta.json` 정밀 반영), `sync_contact_sheet.jpg` 육안 검수 통과 및 `render_overlays.py` 21종 렌더링 완료.
+  3. **무자막 클린 1080p MP4 + 영문 SRT + 웹툰 컷신 + 게임 OST 합성 및 4대 QA 검증**:
+     - `bgm_path`: `public/quest-assets/ost/02_ending_theme_mr.mp3` (`bgm_volume: 0.025`, `speech_speed: 1.0`, `show_subtitles: false`), `assemble_movie_3d.py` 실행.
+     - **최종 산출물**: `SNSHero_3D_Movie_EP40_A_Person_Not_Just_A_Hero_EN_16x9.mp4` (`1920x1080`, `30/1` fps, `h264`+`aac` `48000 Hz` 2ch, `duration: 146.366667s`, `203,898,460 bytes`) + `.srt` (`19` 큐, 종료 `143.31s`) + 웹툰용 `cutscenes/`(2K PNG 20장 + 1080p 액션 JPG 20장 + `webtoon_manifest.json`, 총 41개 파일).
+     - **4대 QA**: `ffmpeg -v error` 에러 0건, `volumedetect` (`mean_volume: -18.6 dB`, `max_volume: -1.0 dB`), 검증 프레임 3장(`verify_frames_nosub/vf_intro.jpg`, `vf_mid_dialogue.jpg`, `vf_ending.jpg`) `read_file` 육안 검수 통과(오프닝·엔딩 카드 정상 노출 및 본편 대사 구간 번인 자막 0건).
+  4. **유튜브 키즈(`@snshero`) 업로드 및 API 검증**:
+     - **영상 ID (`6LapoycvFqg`)**: `https://www.youtube.com/watch?v=6LapoycvFqg`
+     - **제목**: `SNSHero 3D Animated Adventure | Episode 40: A Person, Not Just a Hero (Grand Finale · Kids Story)`
+     - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf13.png` 기반 `thumb_ep40_kids.jpg`, `321,794 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep40_en/youtube_kids_upload.json`.
+- **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
