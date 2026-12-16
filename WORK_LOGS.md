@@ -7142,3 +7142,14 @@
      - **제목**: `SNSHero 3D Animated Adventure | Episode 40: A Person, Not Just a Hero (Grand Finale · Kids Story)`
      - **상태**: `public` · `categoryId: "1"` · `madeForKids: true` · `selfDeclaredMadeForKids: true` · `thumbnailSet: true` (`thumbLogoIncluded: true`, `kf13.png` 기반 `thumb_ep40_kids.jpg`, `321,794 bytes`) · 영어 자막(`en`, `English`, `serving`, 19큐) · 영수증 `output/movie_3d/ep40_en/youtube_kids_upload.json`.
 - **커밋/락 처리**: `.running.lock` 삭제 완료, `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4 커밋 미실행).
+
+
+
+## 2026-12-16 15:56 (KST) — 『SNSHero』 전 40화(EP01~EP40) 통합 유튜브 재생목록 `SNSHero.com The Movie` 생성 및 회차순 정렬 등록 완료
+- **재생목록 ID**: `PLbYpxr8w4nVM` ([SNSHero.com The Movie](https://www.youtube.com/playlist?list=PLbYpxr8w4nVM))
+- **채널**: `@snshero` (`UCA6QmKiPstbiyBUHtnSMxyA`) · **공개 상태**: `public` · **총 수록 편수**: `40`개 (`동영상 40개`)
+- **수행 및 검증 내역**:
+  1. YouTube Data API v3로 공개 재생목록 `SNSHero.com The Movie`(`PLbYpxr8w4nVM`) 생성 후 `EP01~EP18`을 회차 오름차순 등록 (`EP19` 단계에서 일일 API 쿼터 초과 확인).
+  2. 인증된 `@snshero` YouTube Studio 세션(`studio.youtube.com`)을 통해 API 쿼터 소모 없이 잔여 회차를 회차 오름차순(`EP19~EP40`)으로 순차 등록.
+  3. 라이브 재생목록 페이지(`https://www.youtube.com/playlist?list=PLbYpxr8w4nVM`)에서 `idx 1` (`EP01: 5k5UIWnoJWI`) ~ `idx 40` (`EP40: 6LapoycvFqg`) 전 40편의 고유 ID·제목·오름차순 정렬 상태를 1:1 대조 검증하고 영수증(`output/movie_3d/playlist_snshero_the_movie.json`)을 저장.
+- **커밋 처리**: `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 미실행).
