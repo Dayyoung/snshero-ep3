@@ -7229,3 +7229,15 @@
   - `npm run build` (Vite + post-build) 0 에러 통과.
   - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영(`?lang=ko`, `?lang=en`) 4종 전수 확인: HTTP 200, 콘솔/페이지 에러 0건, 가로 스크롤 없음, 4개 신규 건물 WebP 전부 HTTP 200 로드, 기지마을 중앙 광장 개방 및 남쪽 빈땅 4개 건물 렌더링 육안 검수 통과.
 - **커밋 처리**: 변경된 4개 WebP 에셋 및 소스 파일(`src/quest/assets.ts`, `src/quest/engine.ts`, `src/quest/components/KingsmarchMapOverlay.tsx`, `WORK_LOGS.md`)만 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-17 — 엘윈 4대 건물 남쪽 바닷변 재배치 (항구 교역소 해안선 접경)
+- **요청**: 마을 회관·서리 광산·엘윈 농장·항구 교역소 4개 건물을 모두 남쪽 바닷변으로 더 내려 배치하고, 특히 항구 교역소가 바다에 맞닿도록 조정.
+- **변경 내역 (`src/quest/engine.ts`)**:
+  - `snshero_world.json` 남쪽 해안선(`y=220` 파도선, `y=221~227` 바다) 지형 분석 후 4개 건물 좌표(`FIELD_TOWN_HOUSES` 및 전체지도 `HOUSE_LAYOUT`)를 남쪽 해변 라인으로 이동:
+    - **마을 회관 (`town-hall`)**: `tileX: 132.5, tileY: 211.5` (서쪽 모래사장 해변)
+    - **서리 광산 (`frost-mine`)**: `tileX: 142.5, tileY: 212.5` (중앙 남쪽 해변)
+    - **엘윈 농장 (`elwin-farm`)**: `tileX: 149.5, tileY: 212.5` (남쪽 해변 초원)
+    - **항구 교역소 (`harbor-trade`)**: `tileX: 156.5, tileY: 215.2` (나무 부두·범선이 `y=220~221` 바다 해안선에 직접 맞닿도록 배치)
+  - `isBlockedByHubBuilding()` 충돌 영역을 새 해변 좌표에 맞게 갱신.
+- **검증**: `npm run build` 성공 및 Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 실측 검증(HTTP 200, 콘솔/페이지 에러 0건, 가로 스크롤 없음, 바닷변 및 항구 교역소 해안 접경 육안 검수 통과).
+- **커밋 처리**: `src/quest/engine.ts`, `WORK_LOGS.md` 로컬 `git commit` 수행 (`git push` 미실행).

@@ -1020,16 +1020,14 @@ export class BrowserQuestEngine {
         }
       }
     }
-    // Block the 4 Elwin southern meadow town-management buildings (마을 회관, 서리 광산, 엘윈 농장, 항구 교역소)
-    if (y >= 192 && y <= 196) {
-      if (
-        (x >= 127 && x <= 132) ||
-        (x >= 134 && x <= 139) ||
-        (x >= 141 && x <= 146) ||
-        (x >= 148 && x <= 153)
-      ) {
-        return true;
-      }
+    // Block the 4 Elwin southern beach town-management buildings (마을 회관, 서리 광산, 엘윈 농장, 항구 교역소)
+    if (
+      (x >= 133 && x <= 137 && y >= 212 && y <= 216) || // town-hall
+      (x >= 143 && x <= 147 && y >= 213 && y <= 217) || // frost-mine
+      (x >= 150 && x <= 154 && y >= 213 && y <= 217) || // elwin-farm
+      (x >= 157 && x <= 161 && y >= 216 && y <= 220)    // harbor-trade (waterfront)
+    ) {
+      return true;
     }
     return false;
   }
@@ -12532,7 +12530,7 @@ export class BrowserQuestEngine {
     }
 
     // 4 Elwin Base Village Town-Management Buildings (마을 회관, 서리 광산, 엘윈 농장, 항구 교역소)
-    // Placed on the open southern meadow below Elwin Village (tileY: 192) with bespoke Nano Banana 3 building sprites!
+    // Placed along the southern beach coastline (y=211.5..215.2); Harbor Trading Post meets the ocean shore (y=220..221)
     this.fieldTownHouseHitRects = [];
     const fieldTownState = tickTownProduction(this.townOverlayState || loadTownState(), Date.now());
     const FIELD_TOWN_HOUSES: Array<{
@@ -12542,10 +12540,10 @@ export class BrowserQuestEngine {
       tileY: number;
       flagColor: string;
     }> = [
-      { id: 'hall', assetKey: 'town-hall', tileX: 127.0, tileY: 192, flagColor: '#f59e0b' },
-      { id: 'mine', assetKey: 'frost-mine', tileX: 134.0, tileY: 192, flagColor: '#60a5fa' },
-      { id: 'farm', assetKey: 'elwin-farm', tileX: 141.0, tileY: 192, flagColor: '#22c55e' },
-      { id: 'trade', assetKey: 'harbor-trade', tileX: 148.0, tileY: 192, flagColor: '#38bdf8' },
+      { id: 'hall', assetKey: 'town-hall', tileX: 132.5, tileY: 211.5, flagColor: '#f59e0b' },
+      { id: 'mine', assetKey: 'frost-mine', tileX: 142.5, tileY: 212.5, flagColor: '#60a5fa' },
+      { id: 'farm', assetKey: 'elwin-farm', tileX: 149.5, tileY: 212.5, flagColor: '#22c55e' },
+      { id: 'trade', assetKey: 'harbor-trade', tileX: 156.5, tileY: 215.2, flagColor: '#38bdf8' },
     ];
     this.worldMapTownFloatingTexts = this.worldMapTownFloatingTexts.filter(
       (ft) => now - ft.createdAt < ft.durationMs,
@@ -13847,7 +13845,7 @@ export class BrowserQuestEngine {
     const townState = tickTownProduction(baseState, Date.now());
     this.worldMapTownHouseHitRects = [];
 
-    // 4 bespoke Nano Banana 3 buildings placed on the open southern meadow below Elwin Base Village (tileY=192)
+    // 4 bespoke Nano Banana 3 buildings placed along the southern beach coastline; Harbor Trading Post meets the ocean shore
     const HOUSE_LAYOUT: Array<{
       id: TownDistrictId;
       assetKey: string;
@@ -13855,10 +13853,10 @@ export class BrowserQuestEngine {
       tileY: number;
       flagColor: string;
     }> = [
-      { id: 'hall', assetKey: 'town-hall', tileX: 127.0, tileY: 192, flagColor: '#f59e0b' },
-      { id: 'mine', assetKey: 'frost-mine', tileX: 134.0, tileY: 192, flagColor: '#60a5fa' },
-      { id: 'farm', assetKey: 'elwin-farm', tileX: 141.0, tileY: 192, flagColor: '#22c55e' },
-      { id: 'trade', assetKey: 'harbor-trade', tileX: 148.0, tileY: 192, flagColor: '#38bdf8' },
+      { id: 'hall', assetKey: 'town-hall', tileX: 132.5, tileY: 211.5, flagColor: '#f59e0b' },
+      { id: 'mine', assetKey: 'frost-mine', tileX: 142.5, tileY: 212.5, flagColor: '#60a5fa' },
+      { id: 'farm', assetKey: 'elwin-farm', tileX: 149.5, tileY: 212.5, flagColor: '#22c55e' },
+      { id: 'trade', assetKey: 'harbor-trade', tileX: 156.5, tileY: 215.2, flagColor: '#38bdf8' },
     ];
 
     const houseW = Math.max(isCompact ? 34 : 46, Math.min(68, tilePx * 13));
