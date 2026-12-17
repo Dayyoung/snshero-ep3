@@ -546,7 +546,7 @@ export class BrowserQuestEngine {
     dirY: number;
     nextDirAt: number;
   } | null = null;
-  private rainbowGoblinRespawnAt = 0;
+  private rainbowGoblinRespawnAt = Date.now() + 90000 + Math.random() * 60000;
   private whimsyPortal: {
     x: number;
     y: number;
@@ -8174,8 +8174,84 @@ export class BrowserQuestEngine {
     }
   }
 
+  private isInBattlefieldRegion(gx: number, gy: number): boolean {
+    if (this.worldMode !== 'field') return false;
+    // Never allow inside Elwin Base Village / southern coastal safe zone (y >= 158)
+    if (gy >= 158) return false;
+    const regions = this.assets.world.regions || [];
+    for (let i = 0; i < regions.length; i++) {
+      const r = regions[i];
+      if (gx >= r.x && gx < r.x + r.w && gy >= r.y && gy < r.y + r.h) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private spawnRainbowGoblinInBattlefield(): boolean {
+    const now = Date.now();
+    const px = this.player.gridX;
+    const py = this.player.gridY;
+    if (!this.isInBattlefieldRegion(px, py)) return false;
+
+    void ensureQuestSpriteSheets(this.assets, [
+      'rainbow_goblin',
+      'whimsy_unicorn',
+      'whimsy_teddy',
+      'whimsy_boss_king',
+    ]);
+
+    // Pick a walkable tile further away in the battlefield (16..34 tiles) so the player explores to find it
+    let spawnPt: { x: number; y: number } | null = null;
+    for (let attempt = 0; attempt < 36; attempt++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 16 + Math.random() * 18;
+      const cx = Math.round(px + Math.cos(ang) * dist);
+      const cy = Math.round(py + Math.sin(ang) * dist);
+      if (this.isInBattlefieldRegion(cx, cy) && this.isWalkable(cx, cy)) {
+        spawnPt = { x: cx, y: cy };
+        break;
+      }
+    }
+    if (!spawnPt) return false;
+
+    const maxHp = 4; // 4 brisk hits so chasing & catching feels fun and rewarding
+    this.rainbowGoblin = {
+      x: spawnPt.x * TILE_SIZE,
+      y: spawnPt.y * TILE_SIZE,
+      gridX: spawnPt.x,
+      gridY: spawnPt.y,
+      hp: maxHp,
+      maxHp,
+      orientation: 'right',
+      fleeUntil: 0,
+      hitFlashUntil: 0,
+      chatText: this.lang === 'ko' ? '🌈 히히! 보물자루 탐나지?!' : '🌈 Hehe! Catch my rainbow sack!',
+      chatUntil: now + 4000,
+      dirX: 1,
+      dirY: 0,
+      nextDirAt: now + 2200,
+    };
+    this.showToast(
+      this.lang === 'ko'
+        ? '🌈 필드 전장 어딘가에 희귀한 무지개 고블린이 출몰했습니다! 탐색해서 찾아보세요!'
+        : '🌈 A rare Rainbow Goblin appeared somewhere in the battlefield! Explore to find it!',
+      4200,
+    );
+    return true;
+  }
+
   public spawnRainbowGoblinNearPlayer(): void {
     const now = Date.now();
+    if (!this.isInBattlefieldRegion(this.player.gridX, this.player.gridY)) {
+      this.showToast(
+        this.lang === 'ko'
+          ? '🌈 무지개 고블린은 필드 전장에서만 출현합니다.'
+          : '🌈 Rainbow Goblins only appear in the battlefield.',
+        2800,
+      );
+      return;
+    }
     void ensureQuestSpriteSheets(this.assets, [
       'rainbow_goblin',
       'whimsy_unicorn',
@@ -8190,7 +8266,7 @@ export class BrowserQuestEngine {
       const dist = 6 + (attempt % 4) * 3;
       const cx = Math.round(px + Math.cos(ang) * dist);
       const cy = Math.round(py + Math.sin(ang) * dist);
-      if (this.isWalkable(cx, cy)) {
+      if (this.isInBattlefieldRegion(cx, cy) && this.isWalkable(cx, cy)) {
         spawnPt = { x: cx, y: cy };
         break;
       }
@@ -8214,8 +8290,8 @@ export class BrowserQuestEngine {
     };
     this.showToast(
       this.lang === 'ko'
-        ? '🌈 필드 근처에 무지개 고블린이 나타났습니다! 잡으면 무지개 동산 입구가 열립니다!'
-        : '🌈 A Rainbow Goblin appeared nearby! Slay it to open the Whimsydale Portal!',
+        ? '🌈 필드 전장에 무지개 고블린이 나타났습니다! 잡으면 무지개 동산 입구가 열립니다!'
+        : '🌈 A Rainbow Goblin appeared in the battlefield! Slay it to open the Whimsydale Portal!',
       4200,
     );
   }
@@ -8286,7 +8362,8 @@ export class BrowserQuestEngine {
         expiresAt: now + 90000,
       };
       this.rainbowGoblin = null;
-      this.rainbowGoblinRespawnAt = now + 60000;
+      // Rare respawn: 4~6 minutes after slaying a Rainbow Goblin
+      this.rainbowGoblinRespawnAt = now + 240000 + Math.random() * 120000;
       this.audio.play('teleport');
       this.showToast(
         this.lang === 'ko'
@@ -8320,13 +8397,29 @@ export class BrowserQuestEngine {
         return;
       }
     }
-    // Spawn Rainbow Goblin automatically on field if absent and cooldown elapsed
-    if (!this.rainbowGoblin && !this.whimsyPortal && now >= this.rainbowGoblinRespawnAt) {
-      this.spawnRainbowGoblinNearPlayer();
+    const playerInBattlefield = this.isInBattlefieldRegion(this.player.gridX, this.player.gridY);
+
+    // Rarely spawn Rainbow Goblin ONLY in battlefield regions (never in Elwin Base Village or safe zones)
+    if (!this.rainbowGoblin && !this.whimsyPortal && playerInBattlefield && now >= this.rainbowGoblinRespawnAt) {
+      // 30% chance on each check window so encounters feel rare & exciting
+      if (Math.random() < 0.3) {
+        const spawned = this.spawnRainbowGoblinInBattlefield();
+        if (!spawned) {
+          this.rainbowGoblinRespawnAt = now + 45000;
+        }
+      } else {
+        this.rainbowGoblinRespawnAt = now + 75000 + Math.random() * 60000;
+      }
       return;
     }
     const g = this.rainbowGoblin;
     if (!g) return;
+    // Despawn immediately if goblin somehow ended up outside a battlefield region
+    if (!this.isInBattlefieldRegion(g.gridX, g.gridY)) {
+      this.rainbowGoblin = null;
+      this.rainbowGoblinRespawnAt = now + 90000 + Math.random() * 60000;
+      return;
+    }
     if (g.chatText && now > g.chatUntil) g.chatText = null;
 
     // Proximity auto-hit if player gets within melee reach
@@ -8336,10 +8429,10 @@ export class BrowserQuestEngine {
       if (!this.rainbowGoblin) return;
     }
 
-    // Relocate goblin if player moved far away (>34 tiles)
-    if (distToPlayer > 34) {
+    // Despawn goblin if player moved very far away (>48 tiles) with a 2~3 min cooldown (no instant re-delivery)
+    if (distToPlayer > 48) {
       this.rainbowGoblin = null;
-      this.rainbowGoblinRespawnAt = now + 4000;
+      this.rainbowGoblinRespawnAt = now + 120000 + Math.random() * 60000;
       return;
     }
 
@@ -8355,7 +8448,7 @@ export class BrowserQuestEngine {
     const ny = g.y + g.dirY * speedTiles * TILE_SIZE * dt;
     const ngx = Math.round(nx / TILE_SIZE);
     const ngy = Math.round(ny / TILE_SIZE);
-    if (this.isWalkable(ngx, ngy)) {
+    if (this.isInBattlefieldRegion(ngx, ngy) && this.isWalkable(ngx, ngy)) {
       g.x = nx;
       g.y = ny;
       g.gridX = ngx;
