@@ -7257,3 +7257,12 @@
 - 검증: `hyperframes check` error 0 (contrast 경고 5건은 전환 프레임), 스냅샷 8장 육안 확인, `hyperframes audio` 이상 없음
 - 사용자 요청으로 일부 공개(UNLISTED) 업로드: https://youtu.be/ofScr6ljoWU (API 검증: processed / madeForKids=false)
 - 비고: edge-tts 간헐적 NoAudioReceived → `build_tts.py` 재시도 로직 추가
+
+## 2026-12-17 — SNSHero.com 영문 3D CGI 오프닝 시네마틱(약 50초) 제작 · 4대 QA · @snshero 공개 업로드
+- **요청/의도서**: `docs/intent/snshero-opening-cinematic-en.md` (게임플레이 삽입·9:16 쇼츠·`git push` 제외).
+- **제작 파이프라인**: 기존 EP01~40 3D CGI 레퍼런스(카단·실리아·이그니스·루시안/엘윈 마을·안개호수·파멸의 제단) 재사용 → Google Flow `Nano Banana 3`(2K, 16:9, 사고 수준 높음) 키프레임 8컷(`kf00~07`) 육안 검수 → `Veo 3.1 - Lite`(8초, 시작 프레임) 클립 8컷. 영문 내레이션 컷(`SYNC01/02/04/06`)은 Whisper로 문장 정확도 검증.
+- **재생성 이력**: `SYNC02` 서드파티 IP 오류 2회 → 고유명사·무기 표현을 일반 묘사로 완화(3단계 우회) 후 성공 / `SYNC05` 일반 오류 1회 재시도 / `SYNC01` 얼굴 초록 틴트 → 피부톤·글로우 한정 문구로 2회 재생성하여 해소.
+- **조립 (`scripts/build_opening_cinematic_en.py`)**: 1920×1080 30fps h264+aac, 0.3s 크로스페이드, 게임 OST `01_main_theme_mr.mp3` + 내레이션 사이드체인 덕킹, 오프닝 타이틀 + 엔딩 공식 로고 + `Play Free Now at SNSHero.com` CTA(번인 대사 자막 없음). 영문 SRT·`cutscenes/`(2K PNG 8 + 1080p 스틸 8 + `webtoon_manifest.json`)·영문 썸네일 1280×720(298KB) 동반 생성. 산출물: `output/movie_3d/opening_cinematic_en/`.
+- **4대 QA (전부 통과)**: ① ffprobe `h264/1920x1080/30/1` + `aac`, 50.70s ② `decode_errs_lines=0` ③ volumedetect `mean -18.5 dB / max -1.8 dB`(클리핑 없음; 초기 -0.1 dB → `alimiter level=0` 수정) ④ 추출 프레임 8장·썸네일 육안 검수(번인 자막 없음, 로고·CTA 선명).
+- **유튜브 업로드 (`scripts/upload_opening_cinematic_en.py`)**: `@snshero`(`UCA6QmKiPstbiyBUHtnSMxyA`) · 영상 ID `kVOmugNuK10` · https://www.youtube.com/watch?v=kVOmugNuK10 · `public` · `categoryId 20` · `madeForKids:false`/`selfDeclaredMadeForKids:false` · 영문 제목·설명(`https://snshero.com` CTA)·태그 · 커스텀 썸네일 적용 · 영문 CC(`en`, `serving`). 영수증: `output/movie_3d/opening_cinematic_en/youtube_upload_receipt.json`.
+- **커밋 처리**: 문서·스크립트·로그만 로컬 `git commit` (MP4/PNG 미포함, `git push` 미실행).
