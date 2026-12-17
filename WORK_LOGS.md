@@ -7250,3 +7250,10 @@
   - 원거리 탐색 스폰(`spawnRainbowGoblinInBattlefield()`): 플레이어 바로 옆(`6~15`타일) 대신 전투 권역 내 **`16~34`타일 떨어진 지점**에 스폰해 필드를 돌아다니며 찾도록 변경(한/영 안내 토스트 문구 동기화).
 - **검증**: `npm run build` 성공 및 Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영 실측 검증 통과 (HTTP 200, 콘솔/페이지 에러 0건, 가로 스크롤 없음, 접속 즉시 출몰 0건, 기지마을 출몰 0건).
 - **커밋 처리**: `src/quest/engine.ts`, `WORK_LOGS.md` 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-17 17:10 (KST) — `@modooskill` 바이브코딩 시리즈 마스터 기획서 + 1화 제작
+- 마스터 기획서: `docs/youtube/vibecoding_series_master_plan.md` (시즌1 21화 편성표, 일일 제작 워크플로우)
+- 1화 MP4: `output/vibecoding_series/ep01/out/ep01_vibecoding_pipeline.mp4` (1920×1080, 30fps, h264+aac, 71.27초, 22.9MB)
+- 검증: `hyperframes check` error 0 (contrast 경고 5건은 전환 프레임), 스냅샷 8장 육안 확인, `hyperframes audio` 이상 없음
+- 사용자 요청으로 일부 공개(UNLISTED) 업로드: https://youtu.be/ofScr6ljoWU (API 검증: processed / madeForKids=false)
+- 비고: edge-tts 간헐적 NoAudioReceived → `build_tts.py` 재시도 로직 추가
