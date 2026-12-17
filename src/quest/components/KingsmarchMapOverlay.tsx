@@ -272,11 +272,22 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                       style={{ backgroundColor: def.accent }}
                     />
 
-                    {/* Icon & Short Name */}
-                    <div className="mt-0.5 flex items-center gap-1">
-                      <span className="text-base leading-none sm:text-lg" aria-hidden="true">
-                        {def.icon}
-                      </span>
+                    {/* Building Sprite & Short Name */}
+                    <div className="mt-0.5 flex flex-col items-center gap-0.5">
+                      <img
+                        src={
+                          id === 'hall'
+                            ? '/quest-assets/buildings/town_hall.webp'
+                            : id === 'mine'
+                              ? '/quest-assets/buildings/frost_mine.webp'
+                              : id === 'farm'
+                                ? '/quest-assets/buildings/elwin_farm.webp'
+                                : '/quest-assets/buildings/harbor_trade.webp'
+                        }
+                        alt={isKo ? def.nameKo : def.nameEn}
+                        className="h-10 w-10 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)] sm:h-12 sm:w-12"
+                        loading="lazy"
+                      />
                       <span className="text-[11px] font-black text-[#faf7f0] sm:text-xs">
                         {isKo ? def.shortKo : def.shortEn}
                       </span>

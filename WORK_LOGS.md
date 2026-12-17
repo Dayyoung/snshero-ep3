@@ -7210,3 +7210,22 @@
   - **제목**: `SNSHero: The Movie | Complete 3D Animated Fantasy Film (Episodes 1–40 Full)`
   - **상태**: `public` · `categoryId: "1"` · `defaultLanguage: "en"` · `defaultAudioLanguage: "en"` · `madeForKids: false` · `selfDeclaredMadeForKids: false` · `thumbnailSet: true` · 영문 CC 자막(`en`, `English`, `serving`, 760큐) · 42개 영문 챕터 타임스탬프 설명 · 영수증 `output/movie_3d/the_movie_en/youtube_upload_receipt.json`.
 - **커밋 처리**: `WORK_LOGS.md`만 지정해 로컬 `git commit` 수행 (`git push` 및 대용량 MP4/PNG 커밋 미실행).
+
+## 2026-12-17 — 엘윈 기지마을 4대 건물(마을 회관·서리 광산·엘윈 농장·항구 교역소) 나노바나나3 리뉴얼 및 남쪽 빈땅 이전
+- **목표**: 마을 한가운데(`tileY: 181`)에 단순 프로시저럴 도형으로 그려지던 4개 영지 관리 건물(마을 회관, 서리 광산, 엘윈 농장, 항구 교역소)을 Google Flow `Nano Banana 3` 기반 젤다 풍 2D RPG 건축물 아트워크로 전면 교체하고, 엘윈 기지마을 하단 빈땅(`tileY: 192`)으로 이동 배치.
+- **신규 에셋 생성 (`public/quest-assets/buildings/`)**:
+  - Google Flow (`Nano Banana 3`, `2K`, `elwin_house_red.webp` 화풍 레퍼런스) + 크로마키 외곽/내부 네온홀 제거 및 그린 디스필 적용 `512×512` 투명 WebP 4종:
+    - `town_hall.webp` (마을 회관)
+    - `frost_mine.webp` (서리 광산)
+    - `elwin_farm.webp` (엘윈 농장)
+    - `harbor_trade.webp` (항구 교역소)
+- **코드 반영**:
+  - `src/quest/assets.ts`: `CUSTOM_PIXEL_LANDMARKS`에 `town-hall`, `frost-mine`, `elwin-farm`, `harbor-trade` 4종 등록.
+  - `src/quest/engine.ts`:
+    - `FIELD_TOWN_HOUSES` 및 전체지도 `HOUSE_LAYOUT` 좌표를 `tileY: 181` → 남쪽 빈땅 **`tileY: 192`** (`tileX: 127, 134, 141, 148`, 중앙 남쪽 도로 좌우 2채씩 정렬)로 이동하고, 도형 렌더링을 전용 WebP 이미지 렌더링으로 전면 교체.
+    - `isBlockedByHubBuilding()` 충돌 박스를 남쪽 빈땅 4개 건물 좌표(`y: 192..196`)에 맞게 갱신해 건물 통과 방지.
+  - `src/quest/components/KingsmarchMapOverlay.tsx`: 영지 관리 모달 내 4개 구역 카드 아이콘을 이모지에서 신규 건물 WebP 이미지로 교체.
+- **빌드 & Playwright 실측 검증 (ALL PASS)**:
+  - `npm run build` (Vite + post-build) 0 에러 통과.
+  - Playwright 데스크톱(`1280×800`)·모바일(`390×844`) 한/영(`?lang=ko`, `?lang=en`) 4종 전수 확인: HTTP 200, 콘솔/페이지 에러 0건, 가로 스크롤 없음, 4개 신규 건물 WebP 전부 HTTP 200 로드, 기지마을 중앙 광장 개방 및 남쪽 빈땅 4개 건물 렌더링 육안 검수 통과.
+- **커밋 처리**: 변경된 4개 WebP 에셋 및 소스 파일(`src/quest/assets.ts`, `src/quest/engine.ts`, `src/quest/components/KingsmarchMapOverlay.tsx`, `WORK_LOGS.md`)만 로컬 `git commit` 수행 (`git push` 미실행).

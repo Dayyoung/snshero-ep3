@@ -108,6 +108,10 @@ const CUSTOM_PIXEL_LANDMARKS: Record<string, string> = {
   'elwin-house-blue': '/quest-assets/buildings/elwin_house_blue.webp',
   'elwin-house-gold': '/quest-assets/buildings/elwin_house_gold.webp',
   'elwin-oak-tree': '/quest-assets/buildings/elwin_oak_tree.webp',
+  'town-hall': '/quest-assets/buildings/town_hall.webp',
+  'frost-mine': '/quest-assets/buildings/frost_mine.webp',
+  'elwin-farm': '/quest-assets/buildings/elwin_farm.webp',
+  'harbor-trade': '/quest-assets/buildings/harbor_trade.webp',
 };
 
 const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];

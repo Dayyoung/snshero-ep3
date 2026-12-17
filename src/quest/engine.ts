@@ -1009,13 +1009,25 @@ export class BrowserQuestEngine {
 
   private isBlockedByHubBuilding(x: number, y: number): boolean {
     const facs = this.assets.world.hubFacilities;
-    if (!facs || facs.length === 0) return false;
-    for (let i = 0; i < facs.length; i++) {
-      const f = facs[i];
-      // Allow standing directly on the doorway entry tile
-      if (x === f.doorX && y === f.doorY) continue;
-      // Block entire roof & wall footprint (width ~7 tiles, top y to doorY - 1)
-      if (x >= f.x && x <= f.x + 6 && y >= f.y && y <= f.doorY - 1) {
+    if (facs && facs.length > 0) {
+      for (let i = 0; i < facs.length; i++) {
+        const f = facs[i];
+        // Allow standing directly on the doorway entry tile
+        if (x === f.doorX && y === f.doorY) continue;
+        // Block entire roof & wall footprint (width ~7 tiles, top y to doorY - 1)
+        if (x >= f.x && x <= f.x + 6 && y >= f.y && y <= f.doorY - 1) {
+          return true;
+        }
+      }
+    }
+    // Block the 4 Elwin southern meadow town-management buildings (마을 회관, 서리 광산, 엘윈 농장, 항구 교역소)
+    if (y >= 192 && y <= 196) {
+      if (
+        (x >= 127 && x <= 132) ||
+        (x >= 134 && x <= 139) ||
+        (x >= 141 && x <= 146) ||
+        (x >= 148 && x <= 153)
+      ) {
         return true;
       }
     }
@@ -12519,29 +12531,28 @@ export class BrowserQuestEngine {
       });
     }
 
-    // 4 Elwin Base Village Town-Management Houses (회관, 광산, 농장, 교역소) rendered directly in normal field view!
+    // 4 Elwin Base Village Town-Management Buildings (마을 회관, 서리 광산, 엘윈 농장, 항구 교역소)
+    // Placed on the open southern meadow below Elwin Village (tileY: 192) with bespoke Nano Banana 3 building sprites!
     this.fieldTownHouseHitRects = [];
     const fieldTownState = tickTownProduction(this.townOverlayState || loadTownState(), Date.now());
     const FIELD_TOWN_HOUSES: Array<{
       id: TownDistrictId;
+      assetKey: string;
       tileX: number;
       tileY: number;
-      roofColor: string;
-      roofTrim: string;
-      wallColor: string;
       flagColor: string;
     }> = [
-      { id: 'hall', tileX: 128.5, tileY: 181, roofColor: '#b91c1c', roofTrim: '#f59e0b', wallColor: '#f5ebd6', flagColor: '#f59e0b' },
-      { id: 'mine', tileX: 134.5, tileY: 181, roofColor: '#334155', roofTrim: '#94a3b8', wallColor: '#e2e8f0', flagColor: '#60a5fa' },
-      { id: 'farm', tileX: 140.5, tileY: 181, roofColor: '#b45309', roofTrim: '#fcd34d', wallColor: '#fef3c7', flagColor: '#22c55e' },
-      { id: 'trade', tileX: 146.5, tileY: 181, roofColor: '#0369a1', roofTrim: '#38bdf8', wallColor: '#f1f5f9', flagColor: '#38bdf8' },
+      { id: 'hall', assetKey: 'town-hall', tileX: 127.0, tileY: 192, flagColor: '#f59e0b' },
+      { id: 'mine', assetKey: 'frost-mine', tileX: 134.0, tileY: 192, flagColor: '#60a5fa' },
+      { id: 'farm', assetKey: 'elwin-farm', tileX: 141.0, tileY: 192, flagColor: '#22c55e' },
+      { id: 'trade', assetKey: 'harbor-trade', tileX: 148.0, tileY: 192, flagColor: '#38bdf8' },
     ];
     this.worldMapTownFloatingTexts = this.worldMapTownFloatingTexts.filter(
       (ft) => now - ft.createdAt < ft.durationMs,
     );
     for (let i = 0; i < FIELD_TOWN_HOUSES.length; i++) {
       const cfg = FIELD_TOWN_HOUSES[i];
-      if (cfg.tileX + 7 < minX || cfg.tileX - 2 > maxX || cfg.tileY + 7 < minY || cfg.tileY - 3 > maxY) {
+      if (cfg.tileX + 8 < minX || cfg.tileX - 2 > maxX || cfg.tileY + 8 < minY || cfg.tileY - 3 > maxY) {
         continue;
       }
       const def = TOWN_DISTRICT_DEFS[cfg.id];
@@ -12550,10 +12561,10 @@ export class BrowserQuestEngine {
       const pendingGold = Math.floor(dist.pendingGold);
       const isSelected = this.selectedTownDistrictId === cfg.id;
 
-      const houseW = 5.2 * tilePx;
-      const houseH = 4.2 * tilePx;
+      const houseW = 6.0 * tilePx;
+      const houseH = 6.0 * tilePx;
       const hx = cfg.tileX * tilePx;
-      const hy = cfg.tileY * tilePx;
+      const hy = (cfg.tileY - 0.8) * tilePx;
       const cx = hx + houseW / 2;
       const baseY = hy + houseH;
 
@@ -12563,117 +12574,46 @@ export class BrowserQuestEngine {
         labelKo: def.nameKo,
         labelEn: def.nameEn,
         x: hx - camPxX - 4,
-        y: hy - camPxY - 26,
-        w: Math.max(48, houseW + 8),
-        h: Math.max(48, houseH + 48),
+        y: hy - camPxY - 24,
+        w: Math.max(52, houseW + 8),
+        h: Math.max(52, houseH + 44),
         ready,
         pendingGold,
       });
 
+      const bldgImg = this.assets.images.get(cfg.assetKey);
+
       drawQueue.push({
-        sortY: (cfg.tileY + 5.8) * TILE_SIZE,
+        sortY: (cfg.tileY + 5.2) * TILE_SIZE,
         draw: () => {
-          // Ground shadow
-          ctx.fillStyle = 'rgba(20, 42, 24, 0.32)';
+          // Soft elliptical ground shadow beneath building
+          ctx.fillStyle = 'rgba(20, 42, 24, 0.34)';
           ctx.beginPath();
-          ctx.ellipse(cx, baseY + 2, houseW * 0.52, Math.max(5, houseH * 0.14), 0, 0, Math.PI * 2);
+          ctx.ellipse(cx, baseY - houseH * 0.06, houseW * 0.48, Math.max(6, houseH * 0.13), 0, 0, Math.PI * 2);
           ctx.fill();
 
-          // Selection ring
+          // Selection highlight ring
           if (isSelected) {
             const selPulse = 0.65 + 0.35 * Math.sin(now * 0.008);
             ctx.strokeStyle = `rgba(250, 204, 21, ${selPulse.toFixed(2)})`;
             ctx.lineWidth = 3;
-            ctx.strokeRect(hx - 4, hy - 4, houseW + 8, houseH + 8);
+            ctx.beginPath();
+            ctx.ellipse(cx, baseY - houseH * 0.06, houseW * 0.52, Math.max(8, houseH * 0.16), 0, 0, Math.PI * 2);
+            ctx.stroke();
           }
 
-          // Walls (timber-framed cottage matching Elwin Base Village buildings)
-          const wallTop = hy + houseH * 0.44;
-          const wallH = houseH * 0.56;
-          ctx.fillStyle = cfg.wallColor;
-          ctx.fillRect(hx + 3, wallTop, houseW - 6, wallH);
-          // Timber beams
-          ctx.strokeStyle = '#6b4423';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(hx + houseW * 0.28, wallTop);
-          ctx.lineTo(hx + houseW * 0.28, baseY);
-          ctx.moveTo(hx + houseW * 0.72, wallTop);
-          ctx.lineTo(hx + houseW * 0.72, baseY);
-          ctx.moveTo(hx + 3, wallTop + wallH * 0.35);
-          ctx.lineTo(hx + houseW - 3, wallTop + wallH * 0.35);
-          ctx.stroke();
-          ctx.strokeStyle = '#231e19';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(hx + 3, wallTop, houseW - 6, wallH);
+          // Render bespoke Nano Banana 3 Zelda-style building sprite
+          if (bldgImg && bldgImg.complete && bldgImg.naturalWidth > 0) {
+            ctx.drawImage(bldgImg, hx, hy, houseW, houseH);
+          }
 
-          // Wooden Door
-          const doorW = Math.max(12, houseW * 0.22);
-          const doorH = Math.max(16, wallH * 0.64);
-          ctx.fillStyle = '#5c3a21';
-          ctx.fillRect(cx - doorW / 2, baseY - doorH, doorW, doorH);
-          ctx.strokeStyle = '#231e19';
-          ctx.lineWidth = 1.6;
-          ctx.strokeRect(cx - doorW / 2, baseY - doorH, doorW, doorH);
-
-          // Glowing windows
-          const winSize = Math.max(8, houseW * 0.13);
-          ctx.fillStyle = '#fde68a';
-          ctx.fillRect(hx + 10, wallTop + 8, winSize, winSize);
-          ctx.fillRect(hx + houseW - 10 - winSize, wallTop + 8, winSize, winSize);
-          ctx.strokeStyle = '#231e19';
-          ctx.lineWidth = 1.2;
-          ctx.strokeRect(hx + 10, wallTop + 8, winSize, winSize);
-          ctx.strokeRect(hx + houseW - 10 - winSize, wallTop + 8, winSize, winSize);
-
-          // Pitched pixel-art roof
-          ctx.fillStyle = cfg.roofColor;
-          ctx.beginPath();
-          ctx.moveTo(hx - 4, wallTop + 4);
-          ctx.lineTo(cx, hy - 2);
-          ctx.lineTo(hx + houseW + 4, wallTop + 4);
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = '#231e19';
-          ctx.lineWidth = 2.2;
-          ctx.stroke();
-
-          ctx.strokeStyle = cfg.roofTrim;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(hx + 3, wallTop + 1);
-          ctx.lineTo(cx, hy + 4);
-          ctx.lineTo(hx + houseW - 3, wallTop + 1);
-          ctx.stroke();
-
-          // Fluttering rooftop flag
-          const wave = Math.sin(now / 220 + i * 1.4) * 3;
-          const fx = cx + houseW * 0.22;
-          const fy = hy - 12;
-          ctx.strokeStyle = '#231e19';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(fx, hy + 8);
-          ctx.lineTo(fx, fy);
-          ctx.stroke();
-          ctx.fillStyle = cfg.flagColor;
-          ctx.beginPath();
-          ctx.moveTo(fx + 1, fy);
-          ctx.lineTo(fx + 16, fy + 3 + wave * 0.45);
-          ctx.lineTo(fx + 1, fy + 10);
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = '#231e19';
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-
-          // Parchment hanging signboard above door (matching 실시간 랭킹탑 / 무한의탑 style, always visible above skill bar)
+          // Parchment signboard neatly below the building entrance
           const label = `${this.lang === 'ko' ? def.nameKo : def.nameEn} Lv.${dist.level}`;
           ctx.font = `900 ${Math.max(10, Math.round(4.6 * this.zoom))}px ui-monospace, monospace`;
-          const sw = Math.max(ctx.measureText(label).width + 16, 64);
+          const sw = Math.max(ctx.measureText(label).width + 16, 68);
           const sh = 20;
           const sx = cx - sw / 2;
-          const sy = wallTop - 6;
+          const sy = baseY + 2;
           ctx.fillStyle = isSelected ? '#fef9c3' : '#ddd7c2';
           ctx.fillRect(sx, sy, sw, sh);
           ctx.strokeStyle = isSelected ? '#ca8a04' : '#231e19';
@@ -13907,62 +13847,28 @@ export class BrowserQuestEngine {
     const townState = tickTownProduction(baseState, Date.now());
     this.worldMapTownHouseHitRects = [];
 
-    // 4 pixel-art village houses placed directly on the open southern meadow below Elwin Base Village (y=199)
+    // 4 bespoke Nano Banana 3 buildings placed on the open southern meadow below Elwin Base Village (tileY=192)
     const HOUSE_LAYOUT: Array<{
       id: TownDistrictId;
+      assetKey: string;
       tileX: number;
       tileY: number;
-      roofColor: string;
-      roofTrim: string;
-      wallColor: string;
       flagColor: string;
     }> = [
-      {
-        id: 'hall',
-        tileX: 128.5,
-        tileY: 193,
-        roofColor: '#b91c1c',
-        roofTrim: '#f59e0b',
-        wallColor: '#f5ebd6',
-        flagColor: '#f59e0b',
-      },
-      {
-        id: 'mine',
-        tileX: 134.5,
-        tileY: 193,
-        roofColor: '#334155',
-        roofTrim: '#94a3b8',
-        wallColor: '#e2e8f0',
-        flagColor: '#60a5fa',
-      },
-      {
-        id: 'farm',
-        tileX: 140.5,
-        tileY: 193,
-        roofColor: '#b45309',
-        roofTrim: '#fcd34d',
-        wallColor: '#fef3c7',
-        flagColor: '#22c55e',
-      },
-      {
-        id: 'trade',
-        tileX: 146.5,
-        tileY: 193,
-        roofColor: '#0369a1',
-        roofTrim: '#38bdf8',
-        wallColor: '#f1f5f9',
-        flagColor: '#38bdf8',
-      },
+      { id: 'hall', assetKey: 'town-hall', tileX: 127.0, tileY: 192, flagColor: '#f59e0b' },
+      { id: 'mine', assetKey: 'frost-mine', tileX: 134.0, tileY: 192, flagColor: '#60a5fa' },
+      { id: 'farm', assetKey: 'elwin-farm', tileX: 141.0, tileY: 192, flagColor: '#22c55e' },
+      { id: 'trade', assetKey: 'harbor-trade', tileX: 148.0, tileY: 192, flagColor: '#38bdf8' },
     ];
 
-    const houseW = Math.max(isCompact ? 26 : 36, Math.min(54, tilePx * 11));
-    const houseH = Math.max(isCompact ? 20 : 28, Math.min(42, tilePx * 8.5));
+    const houseW = Math.max(isCompact ? 34 : 46, Math.min(68, tilePx * 13));
+    const houseH = houseW;
     const signFontSize = isCompact ? 8 : 10;
     const signH = isCompact ? 13 : 16;
 
     // On narrow mobile screens, ensure all 4 houses have comfortable spacing without touching
-    const rawCentersX = HOUSE_LAYOUT.map((h) => (h.tileX + 4) * tilePx - camPxX);
-    const minGap = isCompact ? Math.max(houseW + 26, 62) : houseW + 24;
+    const rawCentersX = HOUSE_LAYOUT.map((h) => (h.tileX + 3) * tilePx - camPxX);
+    const minGap = isCompact ? Math.max(houseW + 22, 64) : houseW + 22;
     const midX = (rawCentersX[0] + rawCentersX[rawCentersX.length - 1]) / 2;
     const naturalGap = rawCentersX[1] - rawCentersX[0];
     const gap = Math.max(naturalGap, minGap);
@@ -13990,106 +13896,27 @@ export class BrowserQuestEngine {
       const hy = baseY - houseH;
       houseCenters.set(cfg.id, { cx, topY: hy });
 
-      // 1) Soft ground shadow + meadow base patch
-      ctx.fillStyle = 'rgba(20, 42, 24, 0.38)';
+      // 1) Soft ground shadow
+      ctx.fillStyle = 'rgba(20, 42, 24, 0.36)';
       ctx.beginPath();
-      ctx.ellipse(cx, baseY + 1, houseW * 0.54, Math.max(4, houseH * 0.16), 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, baseY - 2, houseW * 0.46, Math.max(4, houseH * 0.13), 0, 0, Math.PI * 2);
       ctx.fill();
-
-      // Domain ground accent (golden wheat patch next to Farm, stone ore next to Mine, crates next to Trade)
-      if (cfg.id === 'farm') {
-        ctx.fillStyle = '#eab308';
-        ctx.fillRect(hx - 6, baseY - 6, 7, 6);
-        ctx.strokeStyle = '#713f12';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(hx - 6, baseY - 6, 7, 6);
-      } else if (cfg.id === 'trade') {
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(hx + houseW - 1, baseY - 6, 6, 6);
-        ctx.strokeStyle = '#241c17';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(hx + houseW - 1, baseY - 6, 6, 6);
-      } else if (cfg.id === 'mine') {
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(hx - 5, baseY - 5, 6, 5);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(hx - 3, baseY - 4, 2, 2);
-      }
 
       // Selection highlight ring
       if (isSelected) {
         const selPulse = 0.65 + 0.35 * Math.sin(now * 0.008);
         ctx.strokeStyle = `rgba(250, 204, 21, ${selPulse.toFixed(2)})`;
         ctx.lineWidth = 2.5;
-        ctx.strokeRect(hx - 4, hy - 5, houseW + 8, houseH + 8);
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY - 2, houseW * 0.50, Math.max(6, houseH * 0.15), 0, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
-      // 2) House walls (timber-framed cottage matching Elwin village houses)
-      const wallTop = hy + houseH * 0.44;
-      const wallH = houseH * 0.56;
-      ctx.fillStyle = cfg.wallColor;
-      ctx.fillRect(hx + 2, wallTop, houseW - 4, wallH);
-      ctx.strokeStyle = '#241c17';
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(hx + 2, wallTop, houseW - 4, wallH);
-
-      // Door
-      const doorW = Math.max(5, Math.round(houseW * 0.22));
-      const doorH = Math.max(7, Math.round(wallH * 0.65));
-      ctx.fillStyle = '#5c3a21';
-      ctx.fillRect(cx - doorW / 2, baseY - doorH, doorW, doorH);
-      ctx.strokeStyle = '#241c17';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(cx - doorW / 2, baseY - doorH, doorW, doorH);
-
-      // Warm lit windows
-      const winSize = Math.max(3, Math.round(houseW * 0.13));
-      ctx.fillStyle = '#fde68a';
-      ctx.fillRect(hx + 5, wallTop + 3, winSize, winSize);
-      ctx.fillRect(hx + houseW - 5 - winSize, wallTop + 3, winSize, winSize);
-      ctx.strokeStyle = '#241c17';
-      ctx.lineWidth = 0.8;
-      ctx.strokeRect(hx + 5, wallTop + 3, winSize, winSize);
-      ctx.strokeRect(hx + houseW - 5 - winSize, wallTop + 3, winSize, winSize);
-
-      // 3) Pitched pixel-art gable roof
-      ctx.fillStyle = cfg.roofColor;
-      ctx.beginPath();
-      ctx.moveTo(hx - 2, wallTop + 2);
-      ctx.lineTo(cx, hy - 1);
-      ctx.lineTo(hx + houseW + 2, wallTop + 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#241c17';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Roof ridge trim accent
-      ctx.strokeStyle = cfg.roofTrim;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(hx + 2, wallTop);
-      ctx.lineTo(cx, hy + 2);
-      ctx.lineTo(hx + houseW - 2, wallTop);
-      ctx.stroke();
-
-      // 4) Fluttering rooftop flag (matching existing Elwin Base Village houses)
-      const wave = Math.sin(now / 220 + i * 1.4) * 2;
-      const fx = cx + houseW * 0.22;
-      const fy = hy - 5;
-      ctx.strokeStyle = '#241c17';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(fx, hy + 4);
-      ctx.lineTo(fx, fy);
-      ctx.stroke();
-      ctx.fillStyle = cfg.flagColor;
-      ctx.beginPath();
-      ctx.moveTo(fx + 1, fy);
-      ctx.lineTo(fx + 9, fy + 2 + wave * 0.35);
-      ctx.lineTo(fx + 1, fy + 5);
-      ctx.closePath();
-      ctx.fill();
+      // 2) Bespoke Nano Banana 3 Zelda-style building sprite
+      const bldgImg = this.assets.images.get(cfg.assetKey);
+      if (bldgImg && bldgImg.complete && bldgImg.naturalWidth > 0) {
+        ctx.drawImage(bldgImg, hx, hy, houseW, houseH);
+      }
 
       // 5) Parchment signboard below house (identical style to Elwin Base Village signboards)
       const nameStr = isCompact
