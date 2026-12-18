@@ -138,7 +138,7 @@ function buildVillageSteps(): TutorialStepDef[] {
     },
     {
       id: 'village_blacksmith',
-      facilityId: 'blacksmith',
+      facilityId: 'armory',
       titleKo: '장비 강화 & 성진의 제단',
       titleEn: 'Blacksmith & Star Altar',
       bodyKo:

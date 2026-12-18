@@ -1,4 +1,4 @@
-import type { KadanSkinId } from '../../hearthstone/paymentGateway';
+import type { KadanSkinId } from '../hearthstone/paymentGateway';
 
 /**
  * Draws Kadan's equipped Supply Shop skin overlay directly onto the Canvas
