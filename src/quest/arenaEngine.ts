@@ -75,7 +75,7 @@ interface ArenaProjectile {
   life: number;
   pierce: number;
   fromEnemy?: boolean;
-  shape?: 'arrow' | 'flame' | 'lance' | 'crescent' | 'boss_shard';
+  shape?: 'arrow' | 'flame' | 'lance' | 'crescent' | 'boss_shard' | 'blade';
 }
 
 interface ArenaZone {
@@ -106,7 +106,7 @@ interface ArenaEffect {
   color: string;
   life: number;
   maxLife: number;
-  kind: 'ring' | 'slash' | 'beam' | 'lightning';
+  kind: 'ring' | 'slash' | 'beam' | 'lightning' | 'nova';
   angle?: number;
   points?: Array<{ x: number; y: number }>;
 }
@@ -214,7 +214,7 @@ export interface ArenaProgressSnapshot {
 }
 
 export interface ArenaResultPayload {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale';
   episode: number;
   towerFloor?: number;
   mobId?: string;
