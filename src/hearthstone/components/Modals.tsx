@@ -189,6 +189,48 @@ const SHOP_PKG_EN: Record<
     description: 'Unlocks all 4 premium card backs (Silver, 24K Gold, Sanctuary, Dragon VIP) plus +2 Bonus Packs!',
     shortSpec: 'All 4 Premium Card Backs + 2 Bonus Packs',
   },
+  skin_santa: {
+    name: 'Kadan Santa Skin',
+    badge: 'Festive Skin',
+    description:
+      'Festive winter Kadan appearance with crimson Santa hat, fur trim, and snowfall aura. Applies to Kadan in Field & Tower.',
+    shortSpec: 'Field & Tower Kadan look · Synced with /game & /card',
+  },
+  skin_alexander: {
+    name: 'Kadan Alexander Skin',
+    badge: 'Legendary Commander',
+    description:
+      'Royal crimson-gold commander armor & golden crest aura inspired by Aleksandar. Applies to Kadan in Field & Tower.',
+    shortSpec: 'Field & Tower Kadan look · Synced with /game & /card',
+  },
+  skin_panda: {
+    name: 'Kadan Panda Skin',
+    badge: 'Fan Favorite',
+    description:
+      'Cozy black-and-white Panda hood with round ears and floating bamboo aura. Applies to Kadan in Field & Tower.',
+    shortSpec: 'Field & Tower Kadan look · Synced with /game & /card',
+  },
+  chest_bronze: {
+    name: 'Bronze Chest (3 Gear)',
+    badge: 'Starter Chest',
+    description:
+      'Instantly unbox 3 gear pieces: Common 45% · Magic 35% · Rare 14% · Legendary 5.5% · Mythic 0.5%.',
+    shortSpec: '3 Gear Unbox · Legendary & Mythic Chance',
+  },
+  chest_silver: {
+    name: 'Silver Chest (5 Gear · 1+ Rare)',
+    badge: 'Popular · Rare+',
+    description:
+      '1+ Rare guaranteed! Unbox 5 gear pieces: Common 15% · Magic 35% · Rare 32% · Legendary 15.5% · Mythic 2.5%.',
+    shortSpec: '5 Gear · Guaranteed Rare+ · 2.5% Mythic',
+  },
+  chest_gold: {
+    name: 'Gold Chest (8 Gear · 1+ Legendary)',
+    badge: 'BEST · 8% Mythic',
+    description:
+      '1+ Legendary guaranteed! Zero Commons: Magic 15% · Rare 35% · Legendary 42% · Mythic (Death Prevent / 50% Evade / 5s Stealth) 8.0%.',
+    shortSpec: '8 Gear · Guaranteed Legendary · 8% Mythic',
+  },
 };
 
 const COUNTRY_EN: Record<string, { name: string; subLabel: string }> = {
