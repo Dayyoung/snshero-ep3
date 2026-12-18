@@ -59,7 +59,7 @@ const PAPER_RARITY_CARD: Record<ItemRarity, string> = {
 const SAGE_CTA = `min-h-11 min-w-11 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-xs font-bold text-[#faf7f0] enabled:hover:bg-[#284b3c] disabled:cursor-not-allowed disabled:opacity-50 ${overlayFocus}`;
 
 interface ElwinFacilityModalProps {
-  facility: Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox' | 'library' | 'cinema'>;
+  facility: Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox' | 'library' | 'cinema' | 'supply_shop' | 'concert_hall' | 'kingsmarch'>;
   lang: QuestLang;
   hud: HudSnapshot;
   onClose: () => void;
@@ -110,7 +110,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   const rankings = useMemo(() => getEpisodeRankings(rankEpisode), [rankEpisode, hud.clearedStages.length]);
 
   const headerMeta: Record<
-    Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox' | 'library' | 'cinema'>,
+    Exclude<ElwinFacilityId, 'tavern' | 'arcade' | 'mailbox' | 'library' | 'cinema' | 'supply_shop' | 'concert_hall' | 'kingsmarch'>,
     { titleKo: string; titleEn: string; npcKo: string; npcEn: string; portrait: string; icon: React.ReactNode }
   > = {
     bank: {

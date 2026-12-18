@@ -384,12 +384,13 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
     }
     if (hud.equipped) {
       for (const eq of Object.values(hud.equipped)) {
-        if (eq?.baseId) set.add(`equip:${eq.baseId}`);
+        const item = eq as { baseId?: string } | null | undefined;
+        if (item?.baseId) set.add(`equip:${item.baseId}`);
       }
     }
     if (hud.runes) {
       for (const [rk, cnt] of Object.entries(hud.runes)) {
-        if (cnt > 0) set.add(`rune:${rk}`);
+        if (typeof cnt === 'number' && cnt > 0) set.add(`rune:${rk}`);
       }
     }
     return set;
@@ -467,7 +468,6 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
               ? '정예 몬스터·보스 처치 및 아레나 전리품에서 획득 가능'
               : 'Dropped by elite monsters, bosses, and arena loot.',
           runeColor: rune.color,
-          runeSymbol: rune.symbol,
         };
       }),
       ...STORY_RELICS.map((relic): ChronicleEntry => {
