@@ -153,6 +153,7 @@ import type {
   IncomingPkChallenge,
   ItemKind,
   MobKind,
+  OpenWorldMapData,
   Orientation,
   PlayerBlessings,
   QuestChatMessage,
@@ -286,6 +287,7 @@ export class BrowserQuestEngine {
   private nameplateWidthCache = new Map<string, number>();
   private bubbleLayoutCache = new Map<string, { lines: string[]; actualTextW: number }>();
   private regionById = new Map<number, OpenWorldMapData['regions'][number]>();
+  private lastHudEmitAt = 0;
   private cachedKadanSkin: KadanSkinId = 'default';
   private cachedPlayerDisplayNameKey = '';
   private cachedPlayerDisplayName = '';
@@ -1695,7 +1697,7 @@ export class BrowserQuestEngine {
     const playerArt = this.getPlayerArtForStage(stage.episode);
     if (playerArt) keys.add(playerArt);
     if (stage.npc) {
-      keys.add(stage.npc.spriteOverride ?? stage.npc.sprite);
+      keys.add(stage.npc.spriteOverride ?? stage.npc.spriteId);
     }
     for (const c of this.companions) {
       keys.add(c.spriteId);
@@ -1788,20 +1790,21 @@ export class BrowserQuestEngine {
         spawnY: scPos.y,
         hp: 999,
         maxHp: 999,
-        atk: 0,
+        armorLevel: 0,
+        weaponLevel: 0,
+        lastAttackTime: 0,
+        hitFlashUntil: 0,
+        invincibleUntil: 0,
         orientation: 'left',
         animState: 'idle',
         animFrame: 0,
         animTimer: 0,
-        moveSpeed: 0,
         path: [],
         targetId: null,
-        lastAttackAt: 0,
-        attackCooldownMs: 1000,
-        hurtUntil: 0,
         isDead: false,
+        deathTimer: 0,
+        respawnAt: 0,
         isDyingAnim: false,
-        deathAnimAt: 0,
         talkIndex: 0,
       });
     }
@@ -4774,12 +4777,6 @@ export class BrowserQuestEngine {
       this.audio.play(Math.random() < 0.5 ? 'hit1' : 'hit2');
       this.pushFloatingText(target.x + 8, target.y - 6, `-${dmg}`, '#fef08a', now);
       this.pushPixelFx('kadan_slash', target.x + 8, target.y + 8, 320, 'kadan-vfx', now);
-      if (target.kind === 'mob') {
-        if (!target.targetId) target.targetId = attacker.id;
-        if (target.mobSlotKey && this.peers.size > 0) {
-          this.coop.broadcastAttack(target.mobSlotKey, dmg, this.player.name);
-        }
-      }
     } else if (target.kind === 'player') {
       const mythicEffects = getEquippedMythicEffects(this.save);
       this.playerInCombatUntil = now + 4000;
@@ -4828,8 +4825,6 @@ export class BrowserQuestEngine {
 
     if (target.hp <= 0) {
       this.handleDeath(target, attacker.kind === 'player', now);
-    } else if (target.kind === 'mob') {
-      this.checkBossPhaseDialogue(target, now);
     }
   }
 
@@ -5076,7 +5071,16 @@ export class BrowserQuestEngine {
     }
     // Clear any active PK duel & score when returning to the Base Village safe zone
     if (this.activePkDuel) {
-      this.coop.sendPkFinish(this.activePkDuel.duelId, this.activePkDuel.opponentPeerId, this.activePkDuel.opponentPeerId);
+      const duel = this.activePkDuel;
+      const myDisplayName = this.getActiveHeroDisplayName();
+      this.coop.sendPkFinish(
+        duel.duelId,
+        duel.opponentPeerId,
+        duel.opponentPeerId,
+        duel.opponentName,
+        this.coop.peerId,
+        myDisplayName,
+      );
       this.activePkDuel = null;
       this.showToast(
         this.lang === 'ko'
@@ -8344,6 +8348,7 @@ export class BrowserQuestEngine {
     const bonusGold = Math.round(35 * (1 + (this.save.level || 1) * 0.12));
     this.grantGold(bonusGold);
     this.floatingTexts.push({
+      id: this.nextId('ft'),
       x: g.x + TILE_SIZE * 0.5,
       y: g.y - 8,
       text: `+${bonusGold}G!`,
@@ -9380,7 +9385,7 @@ export class BrowserQuestEngine {
     const fieldTutDone =
       typeof window !== 'undefined' &&
       window.localStorage?.getItem('snshero_quest_tut_field_v1') === 'done';
-    if (!this.activeChoice && fieldTutDone && this.currentStage >= 1) {
+    if (!this.activeChoice && fieldTutDone && (this.currentStageDef?.episode ?? this.save.currentStage ?? 0) >= 1) {
       this.showToast(notice);
     }
     this.chatMessages.push({
@@ -9693,7 +9698,7 @@ export class BrowserQuestEngine {
     this.player.animFrame = 0;
     this.player.animTimer = 0;
     this.playerInCombatUntil = now + 4500;
-    this.audio.play('hit');
+    this.audio.play('hit1');
 
     const isCrit = Math.random() * 100 < stats.critChance;
     const baseDmg = Math.max(110, Math.min(380, Math.round(stats.attackPower * 3.2)));
@@ -15294,7 +15299,7 @@ export class BrowserQuestEngine {
           sub: this.lang === 'ko' ? r.def.roleKo : r.def.roleEn,
           color: r.def.color,
           orientation: r.orientation,
-          animState: r.animState,
+          animState: r.animState === 'move' ? 'walk' : 'idle',
         });
       }
       queueActor({
@@ -15949,8 +15954,8 @@ export class BrowserQuestEngine {
       const item = eq[slot as keyof typeof eq];
       if (item && item.baseId) eqKey += `${slot}:${item.baseId},`;
     }
-    const firstInv = inv.length > 0 ? inv[0]?.id || '' : '';
-    const lastInv = inv.length > 0 ? inv[inv.length - 1]?.id || '' : '';
+    const firstInv = inv.length > 0 ? inv[0]?.uid || '' : '';
+    const lastInv = inv.length > 0 ? inv[inv.length - 1]?.uid || '' : '';
     const key = `${baseDisc.length}|${inv.length}|${firstInv}|${lastInv}|${relics.length}|${eqKey}|${runeKey}`;
     if (key !== this.cachedDiscoveredKey) {
       this.cachedDiscoveredIds = collectDiscoveredItemIds(this.save);
