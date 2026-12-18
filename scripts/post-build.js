@@ -164,7 +164,6 @@ fs.writeFileSync(
         '/quest.html': '/game',
         '/card': '/card',
         '/card.html': '/card',
-        '/card-play': '/card',
         '/card-play': '/game',
         '/ranking': '/game',
         '/setting': '/game',

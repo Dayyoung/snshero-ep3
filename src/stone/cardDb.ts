@@ -45,10 +45,24 @@ class ClassicCardDatabase {
 
   async init(): Promise<void> {
     if (this.loaded) return;
+    const cardsUrl = '/stone-assets/data/classic-cards.json';
+    const manifestUrl = '/stone-assets/data/rea-manifest.json';
     const [cardsRes, manifestRes] = await Promise.all([
-      fetch('/stone-assets/data/classic-cards.json'),
-      fetch('/stone-assets/data/rea-manifest.json'),
+      fetch(cardsUrl),
+      fetch(manifestUrl),
     ]);
+    for (const [url, res] of [
+      [cardsUrl, cardsRes],
+      [manifestUrl, manifestRes],
+    ] as const) {
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        const preview = (await res.text().catch(() => '')).slice(0, 120).replace(/\s+/g, ' ').trim();
+        throw new Error(
+          `Failed to load ${url} (status=${res.status}, content-type=${contentType || 'unknown'}, preview="${preview}")`,
+        );
+      }
+    }
     const cardsJson = (await cardsRes.json()) as {
       cards: ClassicCardDef[];
       tokens: ClassicCardDef[];

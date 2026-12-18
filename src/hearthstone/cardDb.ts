@@ -25,7 +25,15 @@ class ClassicCardDatabase {
 
   async init(): Promise<void> {
     if (this.loaded) return;
-    const cardsRes = await fetch('/hs-assets/data/classic-cards.json');
+    const url = '/hs-assets/data/classic-cards.json';
+    const cardsRes = await fetch(url);
+    const contentType = cardsRes.headers.get('content-type') || '';
+    if (!cardsRes.ok || !contentType.includes('application/json')) {
+      const preview = (await cardsRes.text().catch(() => '')).slice(0, 120).replace(/\s+/g, ' ').trim();
+      throw new Error(
+        `Failed to load ${url} (status=${cardsRes.status}, content-type=${contentType || 'unknown'}, preview="${preview}")`,
+      );
+    }
     const cardsJson = (await cardsRes.json()) as {
       cards: ClassicCardDef[];
       tokens: ClassicCardDef[];
