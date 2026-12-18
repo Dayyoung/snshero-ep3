@@ -7266,3 +7266,11 @@
 - **4대 QA (전부 통과)**: ① ffprobe `h264/1920x1080/30/1` + `aac`, 50.70s ② `decode_errs_lines=0` ③ volumedetect `mean -18.5 dB / max -1.8 dB`(클리핑 없음; 초기 -0.1 dB → `alimiter level=0` 수정) ④ 추출 프레임 8장·썸네일 육안 검수(번인 자막 없음, 로고·CTA 선명).
 - **유튜브 업로드 (`scripts/upload_opening_cinematic_en.py`)**: `@snshero`(`UCA6QmKiPstbiyBUHtnSMxyA`) · 영상 ID `kVOmugNuK10` · https://www.youtube.com/watch?v=kVOmugNuK10 · `public` · `categoryId 20` · `madeForKids:false`/`selfDeclaredMadeForKids:false` · 영문 제목·설명(`https://snshero.com` CTA)·태그 · 커스텀 썸네일 적용 · 영문 CC(`en`, `serving`). 영수증: `output/movie_3d/opening_cinematic_en/youtube_upload_receipt.json`.
 - **커밋 처리**: 문서·스크립트·로그만 로컬 `git commit` (MP4/PNG 미포함, `git push` 미실행).
+
+## 2026-12-18 — 구글 애드센스(AdSense) 비표준 PG 콘텐츠 등급 제한 속성 제거 및 표준 설정 원복
+- **원인 및 요청**: 이전에 추가한 비표준 `data-ad-max-content-rating="PG"` 속성 및 `adsbygoogle.push({ params: { google_max_ad_content_rating: 'PG' } })` 파라미터로 인해 구글 광고가 노출되지 않는 문제가 발생하여, 성인광고 필터링은 AdSense 콘솔/클라이언트에서 관리하고 소스 코드는 원래의 표준 AdSense 설정으로 복원.
+- **변경 내역**:
+  - **TS/TSX 4개 파일**: `src/quest/components/QuestAdSenseShell.tsx`, `src/components/SiteAdSenseShell.tsx`, `src/reader/ReaderChrome.ts`, `src/hearthstone/services/adsenseManager.ts`에서 `ins.setAttribute('data-ad-max-content-rating', 'PG')` 제거 및 `win.adsbygoogle.push({})` 표준 호출로 원복.
+  - **HTML 13개 파일**: `index.html`, `game.html`, `card.html`, `book.html`, `webtoon.html`, `novel.html`, `sns.html`, `license.html`, `quest-cinema.html`, `quest-lastwar.html`, `quest-library.html`, `quest-slime-race.html`, `quest-slot.html`의 AdSense `<script>` 태그에서 `data-ad-max-content-rating="PG"` 제거.
+- **검증**: `npm run build` 성공(0 에러) 및 Playwright 5종 뷰포트(홈·게임 데스크톱/모바일 한/영) 실측 검증 통과 (HTTP 200, 콘솔/페이지 에러 0건, 표준 AdSense 스크립트·슬롯 마운트 확인, `data-ad-max-content-rating` 0건).
+- **커밋 처리**: 수정된 17개 파일 및 `WORK_LOGS.md`만 로컬 `git commit` 수행 (`git push` 미실행).
