@@ -735,7 +735,7 @@ export function createEnigmaMythicArmor(level: number): QuestEquipItem {
     iconUrl: armorTpl.iconUrl,
     baseStat: {
       stat: 'armor',
-      value: Math.round((armorTpl.baseVal + lv * armorTpl.perLevel) * 2.4),
+      value: Math.round(armorTpl.baseVal * (1 + (lv - 1) * 0.14) * 2.4),
       isPercent: false,
     },
     affixes: [
@@ -1664,7 +1664,7 @@ export function pickLevelUpSkillChoices(
     ];
     for (const fb of fallbacks) {
       if (picked.length >= count) break;
-      picked.push(fb);
+      picked.push({ ...fb, recommended: false });
     }
   }
   return picked;

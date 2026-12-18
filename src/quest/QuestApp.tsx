@@ -146,7 +146,7 @@ import { QuestSpriteIcon } from './components/QuestSpriteIcon';
 import { WhirlwindTransitionOverlay } from './components/WhirlwindTransitionOverlay';
 import type { LibraryLibrarianDef, TavernNpcDef } from './elwinHubData';
 import { QUEST_OST_TRACKS } from './ostCatalog';
-import { STORY_STAGES } from './storyCampaign';
+import { STORY_STAGES, getStageTitle } from './storyCampaign';
 import { BrowserQuestEngine } from './engine';
 import { ITEM_LABELS } from './gameData';
 import { detectInitialQuestLang, getQuestStrings } from './i18n';
@@ -2689,7 +2689,7 @@ export const QuestApp: React.FC = () => {
                 >
                   <span className="text-[10px] font-bold text-[#704c24]">EP {st.episode}</span>
                   <span className="line-clamp-2 text-[10px] font-bold leading-tight text-[#241c17]">
-                    {lang === 'ko' ? st.titleKo : st.titleEn}
+                    {getStageTitle(st.episode, lang === 'ko')}
                   </span>
                 </button>
               ))}
