@@ -13,6 +13,8 @@ import {
   Play,
   Plus,
   RotateCcw,
+  SkipBack,
+  SkipForward,
   Volume2,
 } from 'lucide-react';
 import { getOstTrackById, QUEST_OST_TRACKS, type OstTrackId } from '../ostCatalog';
@@ -84,14 +86,27 @@ export const QuestCinemaPage: React.FC = () => {
     persistStandaloneLang(lang);
   }, [lang, isKo, isConcertMode]);
 
-  // Concert Hall OST audio sync
+  const stepConcertTrack = (delta: -1 | 1) => {
+    const idx = QUEST_OST_TRACKS.findIndex((t) => t.id === concertTrackId);
+    const base = idx >= 0 ? idx : 0;
+    const next = QUEST_OST_TRACKS[(base + delta + QUEST_OST_TRACKS.length) % QUEST_OST_TRACKS.length];
+    setConcertTrackId(next.id);
+    setConcertPlaying(true);
+  };
+
+  // Concert Hall OST audio sync (reflect browser autoplay block in UI state)
   useEffect(() => {
     if (!isConcertMode) return;
     const el = concertAudioRef.current;
     if (!el) return;
     el.volume = 0.25;
     if (concertPlaying) {
-      el.play().catch(() => {});
+      const p = el.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          setConcertPlaying(false);
+        });
+      }
     } else {
       el.pause();
     }
@@ -938,6 +953,7 @@ export const QuestCinemaPage: React.FC = () => {
             );
           }}
           onPointerDown={(e) => {
+            if ((e.target as HTMLElement | null)?.closest('button, iframe')) return;
             dragRef.current = { x: e.clientX, y: e.clientY };
           }}
           onPointerMove={(e) => {
@@ -949,6 +965,12 @@ export const QuestCinemaPage: React.FC = () => {
             setPitch((v) => Math.max(-56, Math.min(46, v + dy * 0.16)));
           }}
           onPointerUp={() => {
+            dragRef.current = null;
+          }}
+          onPointerCancel={() => {
+            dragRef.current = null;
+          }}
+          onPointerLeave={() => {
             dragRef.current = null;
           }}
           onTouchStart={(e) => {
@@ -969,6 +991,12 @@ export const QuestCinemaPage: React.FC = () => {
               pinchRef.current = d;
               setZoom((z) => Math.max(0.75, Math.min(2.4, Number((z * s).toFixed(2)))));
             }
+          }}
+          onTouchEnd={() => {
+            pinchRef.current = null;
+          }}
+          onTouchCancel={() => {
+            pinchRef.current = null;
           }}
         >
           <div ref={threeMountRef} className="absolute inset-0 h-full w-full" />
@@ -1030,7 +1058,16 @@ export const QuestCinemaPage: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                  <div className="flex w-full items-center justify-center gap-3">
+                  <div className="flex w-full items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      data-testid="concert-prev-track"
+                      onClick={() => stepConcertTrack(-1)}
+                      aria-label={isKo ? '이전 곡' : 'Previous Track'}
+                      className="flex h-10 w-10 items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/80 text-amber-100 hover:bg-amber-900"
+                    >
+                      <SkipBack className="h-4 w-4" />
+                    </button>
                     <button
                       type="button"
                       data-testid="concert-play-toggle"
@@ -1039,6 +1076,15 @@ export const QuestCinemaPage: React.FC = () => {
                     >
                       {concertPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                       <span>{concertPlaying ? (isKo ? '일시정지' : 'Pause') : isKo ? '연주 재생' : 'Play'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="concert-next-track"
+                      onClick={() => stepConcertTrack(1)}
+                      aria-label={isKo ? '다음 곡' : 'Next Track'}
+                      className="flex h-10 w-10 items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/80 text-amber-100 hover:bg-amber-900"
+                    >
+                      <SkipForward className="h-4 w-4" />
                     </button>
                     <span className="inline-flex items-center gap-1 text-[11px] text-amber-200/85">
                       <Volume2 className="h-3.5 w-3.5" />
@@ -1064,7 +1110,8 @@ export const QuestCinemaPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setConcertPickerOpen(false)}
-                          className="h-8 w-8 border border-white/20 text-xs text-slate-300"
+                          aria-label={isKo ? '곡 선택 닫기' : 'Close Song Picker'}
+                          className="flex h-9 w-9 items-center justify-center border border-white/20 text-xs text-slate-300 hover:border-amber-400/60 hover:text-amber-100"
                         >
                           ✕
                         </button>
