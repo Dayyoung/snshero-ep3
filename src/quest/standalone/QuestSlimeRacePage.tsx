@@ -161,6 +161,8 @@ export const QuestSlimeRacePage: React.FC = () => {
   const imgsRef = useRef<Record<string, HTMLImageElement>>({});
   const cameraModeRef = useRef(cameraMode);
   cameraModeRef.current = cameraMode;
+  const isKoRef = useRef(isKo);
+  isKoRef.current = isKo;
 
   const circuit = useMemo(
     () => CIRCUITS.find((c) => c.id === circuitId) || CIRCUITS[0],
@@ -426,26 +428,32 @@ export const QuestSlimeRacePage: React.FC = () => {
     if (!canvas) return;
     let raf = 0;
     const renderPreview = (now: number) => {
-      const cw = canvas.clientWidth || 720;
-      const ch = canvas.clientHeight || 360;
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
-      }
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const previewSlimes: LiveSlime[] = RACERS.map((r, i) => ({
-          id: r.id,
-          x: 24,
-          v: 0,
-          hopPhase: now * 0.0045 + i * 1.1,
-          boostTimer: 0,
-          slowTimer: 0,
-          skillUsed: false,
-          skillFlash: 0,
-          finishedAt: null,
-        }));
-        drawScene(ctx, cw, ch, previewSlimes, [], 20, circuit, selectedSlime, [], false);
+      if (!document.hidden) {
+        const cw = canvas.clientWidth || 720;
+        const ch = canvas.clientHeight || 360;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const bw = Math.round(cw * dpr);
+        const bh = Math.round(ch * dpr);
+        if (canvas.width !== bw || canvas.height !== bh) {
+          canvas.width = bw;
+          canvas.height = bh;
+        }
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const previewSlimes: LiveSlime[] = RACERS.map((r, i) => ({
+            id: r.id,
+            x: 24,
+            v: 0,
+            hopPhase: now * 0.0045 + i * 1.1,
+            boostTimer: 0,
+            slowTimer: 0,
+            skillUsed: false,
+            skillFlash: 0,
+            finishedAt: null,
+          }));
+          drawScene(ctx, cw, ch, previewSlimes, [], 20, circuit, selectedSlime, [], false);
+        }
       }
       raf = requestAnimationFrame(renderPreview);
     };
@@ -534,6 +542,7 @@ export const QuestSlimeRacePage: React.FC = () => {
 
     let prevMs = performance.now();
     let orderSyncAcc = 0;
+    let lastSlowMo = false;
 
     const tick = (now: number) => {
       const r = raceRef.current;
@@ -543,15 +552,22 @@ export const QuestSlimeRacePage: React.FC = () => {
 
       const cw = canvas.clientWidth || 720;
       const ch = canvas.clientHeight || 360;
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const bw = Math.round(cw * dpr);
+      const bh = Math.round(ch * dpr);
+      if (canvas.width !== bw || canvas.height !== bh) {
+        canvas.width = bw;
+        canvas.height = bh;
       }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // Check Photo-Finish Slow Motion when leader enters 93%..100%
       const maxM = Math.max(...r.slimes.map((s) => s.x));
       const inSlowMo = maxM >= TRACK_METERS * 0.935 && maxM < TRACK_METERS + 35;
-      setPhotoFinish(inSlowMo);
+      if (inSlowMo !== lastSlowMo) {
+        lastSlowMo = inSlowMo;
+        setPhotoFinish(inSlowMo);
+      }
       const dt = rawDt * (inSlowMo ? 0.34 : 1.0);
       r.elapsed += dt;
 
@@ -575,7 +591,7 @@ export const QuestSlimeRacePage: React.FC = () => {
           sl.boostTimer = Math.max(sl.boostTimer, 1.5);
           arcadeAudio.playSlimeSkill();
           setCommentary(
-            isKo
+            isKoRef.current
               ? `⚡ ${def.nameKo} 고유 스킬 「${def.skillKo}」 발동!!`
               : `⚡ ${def.nameEn} triggers "${def.skillEn}"!!`,
           );
@@ -589,13 +605,13 @@ export const QuestSlimeRacePage: React.FC = () => {
               sl.boostTimer = 1.15;
               arcadeAudio.playSlimeBoost();
               setCommentary(
-                isKo ? `💨 ${def.nameKo}, 부스트 패드 통과! 급가속!` : `💨 ${def.nameEn} hits a BOOST PAD!`,
+                isKoRef.current ? `💨 ${def.nameKo}, 부스트 패드 통과! 급가속!` : `💨 ${def.nameEn} hits a BOOST PAD!`,
               );
             } else {
               sl.slowTimer = 0.95;
               arcadeAudio.playSlimeMud();
               setCommentary(
-                isKo
+                isKoRef.current
                   ? `💦 ${def.nameKo}, ${r.circuit.hazardLabelKo}에 빠졌다!`
                   : `💦 ${def.nameEn} slows down in ${r.circuit.hazardLabelEn}!`,
               );
@@ -694,10 +710,10 @@ export const QuestSlimeRacePage: React.FC = () => {
         setRacePhase('finished');
         setCommentary(
           won
-            ? isKo
+            ? isKoRef.current
               ? `🏆 우승 적중!! ${RACERS[winnerId].nameKo} 1착! +${payout.toLocaleString()}G 획득!`
               : `🏆 WINNER!! ${RACERS[winnerId].nameEn} takes 1st! +${payout.toLocaleString()}G!`
-            : isKo
+            : isKoRef.current
               ? `🏁 ${RACERS[winnerId].nameKo} 우승! 아쉽지만 다음 경기에 역전하세요!`
               : `🏁 ${RACERS[winnerId].nameEn} wins! Try the next circuit!`,
         );
@@ -711,7 +727,7 @@ export const QuestSlimeRacePage: React.FC = () => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [racePhase, conditions, drawScene, isKo]);
+  }, [racePhase, conditions, drawScene]);
 
   return (
     <FacilityShell slug="slime-race">
@@ -741,7 +757,9 @@ export const QuestSlimeRacePage: React.FC = () => {
             {liveOrder.slice(0, 3).map((id, rankIdx) => (
               <span
                 key={id}
-                className="inline-flex items-center gap-1 rounded-sm border border-white/20 bg-black/75 px-2 py-0.5 text-[10px] font-black"
+                className={`inline-flex items-center gap-1 rounded-sm border bg-black/75 px-2 py-0.5 text-[10px] font-black ${
+                  id === selectedSlime ? 'border-yellow-300/90' : 'border-white/20'
+                }`}
                 style={{ color: RACERS[id].color }}
               >
                 <span>{rankIdx + 1}st</span>
@@ -754,6 +772,7 @@ export const QuestSlimeRacePage: React.FC = () => {
           <button
             type="button"
             data-testid="slime-camera-toggle"
+            aria-pressed={cameraMode === 'pick'}
             onClick={() => setCameraMode((m) => (m === 'leader' ? 'pick' : 'leader'))}
             className={`${facilityControl} absolute top-2 right-2 text-[10px]`}
           >
@@ -779,6 +798,7 @@ export const QuestSlimeRacePage: React.FC = () => {
         {/* Live Commentary Ticker */}
         <div
           data-testid="slime-commentary"
+          aria-live="polite"
           className={`${facilityHud} mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs font-bold`}
         >
           <span className="min-w-0 flex-1">
@@ -852,6 +872,7 @@ export const QuestSlimeRacePage: React.FC = () => {
                 key={c.id}
                 type="button"
                 disabled={racePhase === 'racing'}
+                aria-pressed={circuitId === c.id}
                 data-testid={`slime-circuit-${c.id}`}
                 onClick={() => setCircuitId(c.id)}
                 className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border px-2 text-xs font-black transition disabled:opacity-50 ${
@@ -877,6 +898,7 @@ export const QuestSlimeRacePage: React.FC = () => {
                   key={r.id}
                   type="button"
                   disabled={racePhase === 'racing'}
+                  aria-pressed={isPicked}
                   data-testid={`slime-pick-${r.id}`}
                   onClick={() => setSelectedSlime(r.id)}
                   className={`flex items-center gap-2.5 rounded-sm border p-2 text-left transition sm:flex-col sm:items-stretch ${
@@ -886,7 +908,7 @@ export const QuestSlimeRacePage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <img src={r.img} alt={r.nameEn} className="h-12 w-12 shrink-0 object-contain" />
+                    <img src={r.img} alt={isKo ? r.nameKo : r.nameEn} className="h-12 w-12 shrink-0 object-contain" />
                     <div className="text-right">
                        <div className="text-sm font-black text-[#805b24]">{odds}×</div>
                        <div className="text-[10px] font-bold text-[#665345]">
@@ -922,6 +944,7 @@ export const QuestSlimeRacePage: React.FC = () => {
                   key={b}
                   type="button"
                   disabled={racePhase === 'racing'}
+                  aria-pressed={bet === b}
                   onClick={() => setBet(b)}
                   className={`min-h-[44px] min-w-[48px] rounded-sm border px-2 text-xs font-black ${
                     bet === b
