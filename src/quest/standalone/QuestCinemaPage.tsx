@@ -7,7 +7,6 @@ import {
   ArrowUp,
   Film,
   Glasses,
-  Globe,
   Minus,
   Music,
   Pause,
@@ -15,15 +14,14 @@ import {
   Plus,
   RotateCcw,
   Volume2,
-  X,
 } from 'lucide-react';
 import { getOstTrackById, QUEST_OST_TRACKS, type OstTrackId } from '../ostCatalog';
 import type { QuestLang } from '../types';
 import {
   getStandaloneLang,
   persistStandaloneLang,
-  returnToQuestFromStandalone,
 } from '../standaloneBridge';
+import { FacilityHeader, FacilityShell, facilityControl, facilityHud, facilitySelected } from './FacilityShell';
 
 const SEAT_ROWS = ['A', 'B', 'C', 'D'];
 const SEAT_COLS = [1, 2, 3, 4, 5];
@@ -843,99 +841,55 @@ export const QuestCinemaPage: React.FC = () => {
   const currentSeatMeta = selectedSeat !== null ? getSeatCoords(selectedSeat) : null;
 
   return (
-    <div
-      data-testid="standalone-cinema-page"
-      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#06050a] font-mono text-[#fdfcfc]"
-    >
-      {/* Full-Screen Header */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-rose-400/20 bg-[#120d17] px-2.5 py-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          {isConcertMode ? (
-            <Music className="h-5 w-5 shrink-0 text-amber-300" />
-          ) : (
-            <Film className="h-5 w-5 shrink-0 text-rose-400" />
-          )}
-          <div className="min-w-0">
-            <h1 className="truncate text-xs font-black text-rose-200 sm:text-sm">
-              {isConcertMode
-                ? isKo
-                  ? `엘윈 3D 음악연주장 · ${activeConcertTrack.titleKo}`
-                  : `Elwin 3D Concert Hall · ${activeConcertTrack.titleEn}`
-                : isKo
-                  ? '엘윈 3D VR 극장 · 눈히어로 극장판'
-                  : 'Elwin 3D VR Cinema · SNSHero Movie'}
-            </h1>
-            <p className="truncate text-[10px] text-slate-400">
-              {currentSeatMeta
-                ? isKo
-                  ? `좌석 ${currentSeatMeta.label} 착석 · 아래 시야: 내 무릎 · 위 시야: 프로젝터 빔`
-                  : `Seat ${currentSeatMeta.label} · Look down: knees · Look up: projector beam`
-                : isKo
-                  ? '정면 대형 스크린 앞 20석 중 원하는 좌석을 선택하세요'
-                  : 'Select any of 20 stadium seats facing the main screen'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          {selectedSeat !== null && (
-            <>
-              <button
-                type="button"
-                data-testid="cinema-change-seat-btn"
-                onClick={() => {
-                  setSelectedSeat(null);
-                  resetView();
-                }}
-                className="flex h-11 items-center gap-1 rounded-sm border border-amber-400/60 bg-amber-950/75 px-2.5 text-[11px] font-black text-amber-200 hover:bg-amber-900"
-              >
-                <Armchair className="h-4 w-4" />
-                <span className="hidden sm:inline">{isKo ? '좌석 변경' : 'Seats'}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="cinema-vr-toggle"
-                onClick={handleToggleVr}
-                className={`hidden h-11 items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black sm:flex ${
-                  vrMode
-                    ? 'border-emerald-400 bg-emerald-900 text-emerald-100'
-                    : 'border-white/15 bg-[#1b1624] text-slate-300'
-                }`}
-              >
-                <Glasses className="h-4 w-4" />
-                <span>{vrMode ? 'VR ON' : 'VR'}</span>
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            data-testid="standalone-lang-toggle"
-            onClick={() => setLang((p) => (p === 'ko' ? 'en' : 'ko'))}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-white/15 bg-[#1b1624] px-2 text-[11px] font-black text-amber-200 hover:bg-[#2a2238]"
-          >
-            <Globe className="h-3.5 w-3.5" />
-            <span>{lang.toUpperCase()}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="standalone-close-btn"
-            onClick={() => returnToQuestFromStandalone('cinema', lang)}
-            aria-label={isKo ? '닫고 /quest로 돌아가기' : 'Close and return to /quest'}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-rose-400/60 bg-rose-950/85 px-2.5 text-xs font-black text-rose-100 hover:bg-rose-800"
-          >
-            <X className="h-5 w-5" />
-            <span className="hidden sm:inline">{isKo ? '닫기' : 'Close'}</span>
-          </button>
-        </div>
-      </header>
+    <FacilityShell slug="cinema">
+      <FacilityHeader
+        slug="cinema"
+        lang={lang}
+        onLanguageChange={setLang}
+        icon={isConcertMode ? Music : Film}
+        title={isConcertMode
+          ? (isKo ? '엘윈 3D 음악연주장' : 'Elwin 3D Concert Hall')
+          : (isKo ? '엘윈 3D VR 극장' : 'Elwin 3D VR Cinema')}
+        detail={currentSeatMeta
+          ? `${isKo ? '좌석' : 'Seat'} ${currentSeatMeta.label}${isConcertMode ? ` · ${isKo ? activeConcertTrack.titleKo : activeConcertTrack.titleEn}` : ''}`
+          : (isKo ? '정면 스크린 앞 20석 중 좌석을 선택하세요' : 'Choose from 20 seats facing the main screen')}
+      >
+        {selectedSeat !== null && (
+          <>
+            <button
+              type="button"
+              data-testid="cinema-change-seat-btn"
+              onClick={() => {
+                setSelectedSeat(null);
+                resetView();
+              }}
+              className={facilityControl}
+            >
+              <Armchair aria-hidden="true" className="h-4 w-4" />
+              <span>{isKo ? '좌석 변경' : 'Seats'}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="cinema-vr-toggle"
+              onClick={handleToggleVr}
+              aria-pressed={vrMode}
+              className={`${facilityControl} ${vrMode ? facilitySelected : ''}`}
+            >
+              <Glasses aria-hidden="true" className="h-4 w-4" />
+              <span>VR</span>
+            </button>
+          </>
+        )}
+      </FacilityHeader>
 
       {/* Main Content */}
       {selectedSeat === null ? (
-        <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto bg-[radial-gradient(ellipse_at_top,#250f1e_0%,#0b0811_62%,#050408_100%)] p-4">
-          {/* Glowing Front Screen Indicator */}
-          <div className="mb-7 w-full max-w-xl border-b-4 border-sky-400 bg-[#0d1729] py-3.5 text-center shadow-[0_12px_45px_rgba(56,189,248,0.28)]">
-            <div className="text-xs font-black tracking-[0.2em] text-sky-200 sm:text-sm">
-              {isKo ? '▲ 정면 대형 스크린 · 눈히어로 극장판 ▲' : '▲ FRONT GRAND SCREEN · SNSHERO MOVIE ▲'}
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto p-4">
+          <div className={`${facilityHud} mb-7 w-full max-w-xl px-3 py-3.5 text-center`}>
+            <div className="text-xs font-bold tracking-wider sm:text-sm">
+              {isConcertMode
+                ? (isKo ? '정면 무대 · 카단 OST' : 'Main Stage · Kadan OST')
+                : (isKo ? '정면 대형 스크린 · 눈히어로 극장판' : 'Main Screen · SNSHero Movie')}
             </div>
           </div>
 
@@ -953,11 +907,7 @@ export const QuestCinemaPage: React.FC = () => {
                     resetView();
                     setSelectedSeat(idx);
                   }}
-                  className={`flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-sm border p-2 transition hover:-translate-y-0.5 ${
-                    isOptimal
-                      ? 'border-amber-400/75 bg-[#2d131b] text-amber-200 hover:bg-[#441b27]'
-                      : 'border-rose-500/55 bg-[#1f0d13] text-rose-200 hover:bg-[#351520]'
-                  }`}
+                  className={`${facilityControl} min-h-[62px]! flex-col p-2 ${isOptimal ? facilitySelected : ''}`}
                 >
                   <Armchair className="h-5 w-5" />
                   <span className="text-xs font-black">{sc.label}</span>
@@ -966,13 +916,13 @@ export const QuestCinemaPage: React.FC = () => {
             })}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-300">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#665345]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 border border-amber-400 bg-[#2d131b]" />
+              <span className={`inline-block h-3 w-3 border ${facilitySelected}`} />
               {isKo ? '추천 명당 (B·C열)' : 'Prime View (Rows B–C)'}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 border border-rose-500 bg-[#1f0d13]" />
+              <span className="inline-block h-3 w-3 border border-[#d5c9bb]" />
               {isKo ? '일반석 (A·D열)' : 'Standard (Rows A, D)'}
             </span>
           </div>
@@ -980,7 +930,7 @@ export const QuestCinemaPage: React.FC = () => {
       ) : (
         <div
           data-testid="cinema-theater-stage"
-          className="relative flex-1 overflow-hidden touch-none"
+          className="relative min-h-0 flex-1 overflow-hidden bg-[#06050a] text-[#faf7f0] touch-none"
           onWheel={(e) => {
             e.preventDefault();
             setZoom((z) =>
@@ -1233,6 +1183,6 @@ export const QuestCinemaPage: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </FacilityShell>
   );
 };

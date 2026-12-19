@@ -1,5 +1,7 @@
 # BrowserQuest (`/quest.html`) Design Guide
 
+> 현재 `/game` UI의 시각 규격과 화면별 적용 기준은 [Quest UI Design](../../docs/Design.md)을 우선합니다. 아래 내용은 BrowserQuest 기반 레거시 디자인 및 구현 참고용입니다.
+
 This document defines the permanent visual design system for `/quest.html`, faithfully derived from the original Mozilla BrowserQuest client UI (`wood.png`, parchment scrolls, notched parchment popups, carved stone HUD, and beveled pixel-RPG buttons) while enforcing mobile-first (`360px~430px`, `100dvh`) usability.
 
 All future `/quest.html` screens, modals, HUD elements, and toasts **must** use the CSS classes and tokens defined here and in [quest.css](quest.css). Illustrated UI assets and in-world art follow the [SNSHero illustration guide](디자인가이드.md).

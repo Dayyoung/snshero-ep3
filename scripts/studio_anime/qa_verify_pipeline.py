@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 EXPECTED_CUTS = 24
 EXPECTED_WIDTH = 1280
@@ -29,6 +29,7 @@ MIN_CLIP_BYTES = 100 * 1024     # 100 KB
 MIN_CLIP_DURATION = 4.5
 MAX_CLIP_DURATION = 7.0
 MAX_DIALOGUE_WORDS = 15
+MAX_FRAME0_MAE = 25.0
 
 BANNED_COPYRIGHT_TERMS = [
     "Demon Slayer",
@@ -496,6 +497,23 @@ def extract_midpoint_frame(clip_path: Path, midpoint_sec: float, width: int, hei
         return None
 
 
+def compute_frame0_mae(clip_path: Path, kf_path: Path, width: int, height: int) -> tuple[float | None, str | None]:
+    if not kf_path.exists():
+        return None, f"keyframe missing: {kf_path.name}"
+    frame0 = extract_midpoint_frame(clip_path, 0.0, width, height)
+    if frame0 is None:
+        return None, "frame0 extract failed"
+    try:
+        with Image.open(kf_path) as kf_raw:
+            kf_img = kf_raw.convert("RGB").resize((width, height), Image.Resampling.BILINEAR)
+        diff = ImageChops.difference(frame0, kf_img)
+        stat = ImageStat.Stat(diff)
+        mae = sum(stat.mean) / 3.0
+        return mae, None
+    except Exception as exc:
+        return None, f"frame0 mae error: {exc}"
+
+
 def make_placeholder_tile(width: int, height: int, label: str, reason: str) -> Image.Image:
     img = Image.new("RGB", (width, height), (70, 18, 18))
     draw = ImageDraw.Draw(img)
@@ -522,6 +540,7 @@ def run_gate2(root: Path, ep: int) -> int:
     base_dir.mkdir(parents=True, exist_ok=True)
 
     clips_dir = base_dir / "clips"
+    keyframes_dir = base_dir / "keyframes"
     contact_sheet_path = base_dir / f"qa_contact_sheet_ep{ep_str}.jpg"
     report_path = base_dir / "qa_report_gate2.md"
 
@@ -537,12 +556,14 @@ def run_gate2(root: Path, ep: int) -> int:
         cut_num_str = f"{idx:02d}"
         cut_code = f"EP{ep_str}-CUT{cut_num_str}"
         clip_path = clips_dir / f"{cut_code}.mp4"
+        kf_path = keyframes_dir / f"{cut_code}_keyframe.png"
 
         errors: list[str] = []
         size_kb = 0.0
         res_str = "-"
         audio_str = "-"
         dur_val: float | None = None
+        frame0_mae: float | None = None
 
         if not clip_path.exists():
             errors.append("missing file")
@@ -594,6 +615,14 @@ def run_gate2(root: Path, ep: int) -> int:
                         f"duration {dur_val:.2f}s outside [{MIN_CLIP_DURATION}s, {MAX_CLIP_DURATION}s]"
                     )
 
+                frame0_mae, mae_err = compute_frame0_mae(clip_path, kf_path, tile_w, tile_h)
+                if mae_err:
+                    errors.append(mae_err)
+                elif frame0_mae is not None and frame0_mae > MAX_FRAME0_MAE:
+                    errors.append(
+                        f"frame0_mae {frame0_mae:.1f} > {MAX_FRAME0_MAE} (wrong Start Frame)"
+                    )
+
         ok = len(errors) == 0
         if ok:
             passed_count += 1
@@ -605,7 +634,8 @@ def run_gate2(root: Path, ep: int) -> int:
         if clip_path.exists() and dur_val and dur_val > 0.2:
             frame = extract_midpoint_frame(clip_path, dur_val / 2.0, tile_w, tile_h)
             if frame is not None:
-                badge = f"CUT{cut_num_str} | {dur_val:.1f}s | {'OK' if ok else 'ERR'}"
+                mae_badge = f"MAE:{frame0_mae:.1f}" if frame0_mae is not None else "MAE:-"
+                badge = f"CUT{cut_num_str} | {mae_badge} | {'OK' if ok else 'ERR'}"
                 tile = annotate_tile(frame, badge, ok)
         if tile is None:
             tile = make_placeholder_tile(
@@ -629,6 +659,7 @@ def run_gate2(root: Path, ep: int) -> int:
                 "res": res_str,
                 "audio": audio_str,
                 "dur": f"{dur_val:.2f}s" if dur_val is not None else "-",
+                "mae": f"{frame0_mae:.1f}" if frame0_mae is not None else "-",
                 "notes": "OK" if ok else "; ".join(errors),
             }
         )
@@ -645,6 +676,7 @@ def run_gate2(root: Path, ep: int) -> int:
         f"- **Status**: **{status_str}**",
         f"- **Checked At**: {now_iso}",
         f"- **Clips Passed**: {passed_count}/{EXPECTED_CUTS}",
+        f"- **Frame-0 Start-Frame Threshold**: `frame0_mae <= {MAX_FRAME0_MAE}` (320x180 RGB MAE)",
         f"- **Visual Contact Sheet**: `{contact_sheet_path.relative_to(root)}`",
         "",
     ]
@@ -663,13 +695,13 @@ def run_gate2(root: Path, ep: int) -> int:
         [
             "## Per-Clip Inspection Table",
             "",
-            "| Cut | Status | Size (KB) | Resolution | Audio | Duration | Notes |",
-            "| --- | --- | ---: | --- | --- | ---: | --- |",
+            "| Cut | Status | Size (KB) | Resolution | Audio | Duration | Frame0 MAE | Notes |",
+            "| --- | --- | ---: | --- | --- | ---: | ---: | --- |",
         ]
     )
     for r in clip_results:
         lines.append(
-            f"| {r['cutCode']} | {'PASS' if r['ok'] else 'FAIL'} | {r['size_kb']:.1f} | {r['res']} | `{r['audio']}` | {r['dur']} | {r['notes']} |"
+            f"| {r['cutCode']} | {'PASS' if r['ok'] else 'FAIL'} | {r['size_kb']:.1f} | {r['res']} | `{r['audio']}` | {r['dur']} | {r['mae']} | {r['notes']} |"
         )
     lines.append("")
 

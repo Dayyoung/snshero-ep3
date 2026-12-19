@@ -1,5 +1,7 @@
 # SNSHero: 엘윈마을과 카단의 여정 — 통합 디자인 & 사운드 헌장 (design.md)
 
+> 액션 RPG `/game`과 마을 시설의 현재 UI는 [Quest UI Design](docs/Design.md)을 따릅니다. 아래 문서의 카드 전투·사운드 설계는 별도로 유지합니다.
+
 > **문서 버전**: v3.2 (`DEV-030` · `DEV-036~054` · 시간의 오카리나 리듬 오토 & BeatSyncScheduler + 카피 밀도 상한선 & Progressive Disclosure 표준)
 > **적용 범위**: 프로모션 홈(`/`), 인게임 성소 로비(`BoxHubScreen`), 온라인형 랭킹대전(`RankedArena`), 보가트의 도박장(`BogartGamblingHall`), 황금 주화 교환소(`GoldPrestigeShop`), 내 카드첩(`CollectionScreen`), 배틀 화면(`BattleScreen`) 전 영역 공통 표준.
 

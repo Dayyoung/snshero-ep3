@@ -1,15 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Coins,
   Crown,
   Flame,
-  Globe,
   Info,
   Play,
   Repeat,
   Sparkles,
-  Volume2,
-  VolumeX,
   X,
   Zap,
 } from 'lucide-react';
@@ -19,8 +15,8 @@ import {
   getStandaloneLang,
   persistStandaloneLang,
   readQuestGold,
-  returnToQuestFromStandalone,
 } from '../standaloneBridge';
+import { FacilityHeader, FacilityShell, facilityAction, facilityControl, facilityHud, facilityPanel, facilitySelected } from './FacilityShell';
 import { arcadeAudio } from './arcadeAudio';
 
 type SlotSymId =
@@ -640,7 +636,7 @@ export const QuestSlotPage: React.FC = () => {
   // Spacebar spin shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !showPaytable) {
+      if (e.code === 'Space' && !showPaytable && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         spinReels();
       }
@@ -664,15 +660,7 @@ export const QuestSlotPage: React.FC = () => {
   }, [winLines, scatterHighlights]);
 
   return (
-    <div
-      data-testid="standalone-slot-page"
-      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#0a0614] font-mono text-[#fdfcfc]"
-      style={{
-        backgroundImage: 'url(/quest-assets/minigames/slot/slot_bg.webp)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
+    <FacilityShell slug="slot">
       <style>{`
         @keyframes slotShake {
           0%, 100% { transform: translate(0, 0); }
@@ -684,85 +672,44 @@ export const QuestSlotPage: React.FC = () => {
         .slot-shake { animation: slotShake 0.36s ease-in-out; }
       `}</style>
 
-      {/* Dark ambient backdrop vignette */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b0616]/85 via-[#0d081a]/65 to-[#080410]/92" />
-
       {/* Coin Cascade Canvas Overlay */}
       <canvas
         ref={coinCanvasRef}
         className="pointer-events-none fixed inset-0 z-40 h-full w-full"
       />
 
-      {/* Top Fullscreen Navigation Header */}
-      <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-amber-400/30 bg-[#120b20]/90 px-2.5 py-2 backdrop-blur-sm sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <Crown className="h-5 w-5 shrink-0 text-amber-300" />
-          <div className="min-w-0">
-            <h1 className="truncate text-xs font-black text-amber-200 sm:text-sm">
-              {isKo ? '엘윈 로열 5릴 슬롯머신' : 'ELWIN ROYAL 5-REEL SLOTS'}
-            </h1>
-            <p className="truncate text-[10px] text-amber-100/70">
-              {isKo ? '9 페이라인 · 물리 릴 드럼 · 피버 프리스핀' : '9 Paylines · Physics Drum · Fever Free Spins'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <div
-            data-testid="slot-gold-display"
-            className="flex h-11 items-center gap-1.5 rounded-sm border border-amber-400/60 bg-amber-950/75 px-2.5 text-xs font-black text-amber-200 tabular-nums"
-          >
-            <Coins className="h-4 w-4 text-amber-300" />
-            <span>{gold.toLocaleString()}G</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowPaytable((v) => !v)}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#1e1530] text-amber-200 hover:bg-[#2d2048]"
-            aria-label="Paytable"
-          >
-            <Info className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            data-testid="standalone-lang-toggle"
-            onClick={() => setLang((p) => (p === 'ko' ? 'en' : 'ko'))}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-white/15 bg-[#1e1530] px-2 text-[11px] font-black text-amber-200"
-          >
-            <Globe className="h-3.5 w-3.5" />
-            <span>{lang.toUpperCase()}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#1e1530]"
-            aria-label="Toggle Sound"
-          >
-            {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
-          </button>
-          <button
-            type="button"
-            data-testid="standalone-close-btn"
-            onClick={() => returnToQuestFromStandalone('slot', lang)}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-rose-400/70 bg-rose-950/90 px-2.5 text-xs font-black text-rose-100 hover:bg-rose-800"
-          >
-            <X className="h-5 w-5" />
-            <span className="hidden sm:inline">{isKo ? '닫기' : 'Close'}</span>
-          </button>
-        </div>
-      </header>
+      <FacilityHeader
+        slug="slot"
+        lang={lang}
+        onLanguageChange={setLang}
+        icon={Crown}
+        title={isKo ? '엘윈 로열 5릴 슬롯머신' : 'Elwin Royal 5-Reel Slots'}
+        detail={isKo ? '9 페이라인 · 물리 릴 드럼 · 피버 프리스핀' : '9 paylines · Physics reels · Fever free spins'}
+        gold={{ amount: gold, testId: 'slot-gold-display' }}
+        sound={{ muted, toggle: () => setMuted((m) => !m) }}
+      >
+        <button
+          type="button"
+          onClick={() => setShowPaytable((v) => !v)}
+          className={facilityControl}
+          aria-label={isKo ? '배당표' : 'Paytable'}
+          aria-expanded={showPaytable}
+        >
+          <Info aria-hidden="true" className="h-4 w-4" />
+        </button>
+      </FacilityHeader>
 
       {/* Main Cabinet Stage */}
       <main className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-between gap-2 overflow-y-auto px-2 py-2 sm:px-6 sm:py-3">
         {/* Top Jackpot Marquee + Fever Meter */}
         <div className="grid w-full max-w-4xl shrink-0 grid-cols-3 gap-1.5 sm:gap-3">
-          <div className="flex flex-col items-center justify-center rounded-sm border border-amber-300/60 bg-gradient-to-b from-[#3d1c0c]/90 to-[#1f0d06]/95 px-2 py-1.5 shadow-[0_0_24px_rgba(245,158,11,0.28)]">
-            <span className="text-[9px] font-black tracking-widest text-amber-300">GRAND JACKPOT</span>
+          <div className={`${facilityHud} flex flex-col items-center justify-center px-2 py-1.5 text-center`}>
+            <span className="text-[9px] font-black tracking-widest text-amber-300">{isKo ? '그랜드 잭팟' : 'GRAND JACKPOT'}</span>
             <span className="text-sm font-black tabular-nums text-yellow-200 sm:text-lg">
               {jackpotPool.toLocaleString()}G
             </span>
           </div>
-          <div className="flex flex-col items-center justify-center rounded-sm border border-purple-400/60 bg-gradient-to-b from-[#2b1045]/90 to-[#150824]/95 px-2 py-1.5">
+          <div className={`${facilityHud} flex flex-col items-center justify-center px-2 py-1.5`}>
             <span className="flex items-center gap-1 text-[9px] font-black tracking-wider text-purple-200">
               <Flame className="h-3 w-3 text-orange-400" />
               {freeSpins > 0
@@ -786,7 +733,7 @@ export const QuestSlotPage: React.FC = () => {
               </div>
             )}
           </div>
-          <div className="flex flex-col items-center justify-center rounded-sm border border-emerald-400/50 bg-gradient-to-b from-[#0b2f27]/90 to-[#061814]/95 px-2 py-1.5">
+          <div className={`${facilityHud} flex flex-col items-center justify-center px-2 py-1.5`}>
             <span className="text-[9px] font-black tracking-widest text-emerald-300">
               {isKo ? '당첨 획득' : 'LAST WIN'}
             </span>
@@ -969,9 +916,9 @@ export const QuestSlotPage: React.FC = () => {
             {/* Status Ribbon */}
             <div
               data-testid="slot-status-text"
-              className="mt-1.5 flex items-center justify-between gap-2 rounded-sm border border-white/10 bg-[#0b0716]/90 px-3 py-1.5 text-[11px] font-bold text-amber-100"
+              className={`${facilityHud} mt-1.5 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-bold`}
             >
-              <span className="truncate">
+              <span className="min-w-0 flex-1">
                 {statusText ||
                   (isKo
                     ? '스핀 버튼을 눌러 5릴 드럼을 돌려보세요! (스페이스바 지원)'
@@ -986,7 +933,7 @@ export const QuestSlotPage: React.FC = () => {
                     setGold(g);
                     setStatusText(isKo ? '🎁 무료 체험 100G 충전 완료!' : '🎁 Free 100G Arcade Refill claimed!');
                   }}
-                  className="shrink-0 rounded-sm border border-emerald-400 bg-emerald-800 px-2.5 py-1 text-[10px] font-black text-white"
+                  className={`${facilityControl} shrink-0`}
                 >
                   {isKo ? '+100G 무료충전' : '+100G Refill'}
                 </button>
@@ -996,11 +943,11 @@ export const QuestSlotPage: React.FC = () => {
         </div>
 
         {/* Bottom Arcade Control Deck (44px+ Mobile & Desktop Touch Controls) */}
-        <div className="w-full max-w-4xl shrink-0 rounded-sm border border-amber-400/35 bg-[#120b20]/95 p-2 sm:p-3">
+        <div className={`${facilityPanel} w-full max-w-4xl shrink-0 p-2 sm:p-3`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Bet Selector */}
             <div className="flex flex-wrap items-center gap-1">
-              <span className="mr-1 text-[10px] font-black text-amber-300">
+              <span className="mr-1 text-[10px] font-black">
                 {isKo ? '베팅' : 'BET'}
               </span>
               {BET_STEPS.map((b) => (
@@ -1011,8 +958,8 @@ export const QuestSlotPage: React.FC = () => {
                   onClick={() => setBet(b)}
                   className={`min-h-[44px] min-w-[44px] rounded-sm border px-2 text-xs font-black transition ${
                     bet === b
-                      ? 'border-amber-300 bg-amber-600 text-black'
-                      : 'border-white/15 bg-[#1d1430] text-amber-100 hover:bg-[#2b1e47]'
+                      ? facilitySelected
+                      : 'border-[#d5c9bb] hover:border-[#a12f35]'
                   }`}
                 >
                   {b}G
@@ -1026,38 +973,29 @@ export const QuestSlotPage: React.FC = () => {
                 type="button"
                 data-testid="slot-turbo-btn"
                 onClick={() => setTurbo((t) => !t)}
-                className={`flex min-h-[48px] items-center justify-center gap-1 rounded-sm border px-3 text-xs font-black ${
-                  turbo
-                    ? 'border-cyan-300 bg-cyan-800 text-white'
-                    : 'border-white/15 bg-[#1d1430] text-slate-300'
-                }`}
+                aria-label={isKo ? '터보' : 'Turbo'}
+                aria-pressed={turbo}
+                className={`${facilityControl} ${turbo ? facilitySelected : ''}`}
               >
                 <Zap className="h-4 w-4" />
-                <span className="hidden sm:inline">TURBO</span>
+                <span className="hidden sm:inline">{isKo ? '터보' : 'TURBO'}</span>
               </button>
               <button
                 type="button"
                 data-testid="slot-auto-btn"
                 onClick={() => setAutoSpin((a) => !a)}
-                className={`flex min-h-[48px] items-center justify-center gap-1 rounded-sm border px-3 text-xs font-black ${
-                  autoSpin
-                    ? 'border-emerald-300 bg-emerald-800 text-white'
-                    : 'border-white/15 bg-[#1d1430] text-slate-300'
-                }`}
+                aria-pressed={autoSpin}
+                className={`${facilityControl} ${autoSpin ? facilitySelected : ''}`}
               >
                 <Repeat className="h-4 w-4" />
-                <span>{autoSpin ? 'STOP' : 'AUTO'}</span>
+                <span>{autoSpin ? (isKo ? '정지' : 'STOP') : (isKo ? '자동' : 'AUTO')}</span>
               </button>
               <button
                 type="button"
                 data-testid="slot-spin-btn"
                 disabled={spinning}
                 onClick={spinReels}
-                className={`flex min-h-[50px] min-w-[126px] items-center justify-center gap-2 rounded-sm border-2 px-5 text-sm font-black shadow-lg transition active:scale-95 disabled:opacity-55 ${
-                  freeSpins > 0
-                    ? 'border-fuchsia-300 bg-gradient-to-b from-fuchsia-500 to-purple-800 text-white'
-                    : 'border-yellow-200 bg-gradient-to-b from-amber-400 to-amber-700 text-black hover:from-amber-300'
-                }`}
+                className={`${facilityAction} flex min-h-[50px] min-w-[126px] items-center justify-center gap-2 px-5 text-sm font-black`}
               >
                 {freeSpins > 0 ? <Sparkles className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current" />}
                 <span>
@@ -1087,16 +1025,16 @@ export const QuestSlotPage: React.FC = () => {
             if (e.target === e.currentTarget) setShowPaytable(false);
           }}
         >
-          <div className="max-h-[85dvh] w-full max-w-2xl overflow-y-auto border-2 border-amber-400/70 bg-[#140d22] p-4 shadow-2xl">
-            <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
-              <h2 className="text-sm font-black text-amber-200">
+          <div className={`${facilityPanel} max-h-[85dvh] w-full max-w-2xl overflow-y-auto p-4`}>
+            <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#d5c9bb] pb-2">
+              <h2 className="text-sm font-black">
                 {isKo ? '9 페이라인 심볼 배당표' : '9-Payline Symbol Payout Table'}
               </h2>
               <button
                 type="button"
                 onClick={() => setShowPaytable(false)}
                 aria-label={isKo ? '닫기' : 'Close'}
-                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95"
+                className={`${facilityAction} flex h-11 w-11 shrink-0 items-center justify-center`}
               >
                 <X className="h-5 w-5 stroke-[2.75]" />
               </button>
@@ -1105,23 +1043,23 @@ export const QuestSlotPage: React.FC = () => {
               {SYMBOLS.map((s) => (
                 <div
                   key={s.id}
-                  className="flex items-center gap-2.5 rounded-sm border border-white/10 bg-[#1c1330] p-2"
+                  className="flex items-center gap-2.5 border border-[#d5c9bb] p-2"
                 >
                   <img src={s.img} alt={s.nameEn} className="h-12 w-12 shrink-0 object-contain" />
                   <div className="min-w-0 text-[11px]">
-                    <div className="truncate font-black" style={{ color: s.accent }}>
+                    <div className="truncate font-black">
                       {isKo ? s.nameKo : s.nameEn}
                     </div>
-                    <div className="text-slate-300">
+                    <div className="text-[#665345]">
                       3×: {s.pay3}x · 4×: {s.pay4}x · 5×: {s.pay5}x
                     </div>
                     {s.isWild && (
-                      <div className="text-[10px] text-amber-300">
+                      <div className="text-[10px] text-[#805b24]">
                         {isKo ? '모든 일반 심볼 대체' : 'Substitutes any regular symbol'}
                       </div>
                     )}
                     {s.isScatter && (
-                      <div className="text-[10px] text-purple-300">
+                      <div className="text-[10px] text-[#85262c]">
                         {isKo ? '3개 이상 피버 프리스핀!' : '3+ triggers Fever Free Spins!'}
                       </div>
                     )}
@@ -1132,6 +1070,6 @@ export const QuestSlotPage: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </FacilityShell>
   );
 };

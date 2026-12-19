@@ -1,17 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
-  Coins,
   Flag,
   Flame,
-  Globe,
   Play,
   RotateCcw,
   Sparkles,
   Trophy,
-  Volume2,
-  VolumeX,
-  X,
   Zap,
 } from 'lucide-react';
 import type { QuestLang } from '../types';
@@ -20,8 +15,8 @@ import {
   getStandaloneLang,
   persistStandaloneLang,
   readQuestGold,
-  returnToQuestFromStandalone,
 } from '../standaloneBridge';
+import { FacilityHeader, FacilityShell, facilityAction, facilityControl, facilityHud, facilityPanel, facilitySelected } from './FacilityShell';
 import { arcadeAudio } from './arcadeAudio';
 
 type CircuitId = 'meadow' | 'glacier' | 'volcano';
@@ -719,65 +714,22 @@ export const QuestSlimeRacePage: React.FC = () => {
   }, [racePhase, conditions, drawScene, isKo]);
 
   return (
-    <div
-      data-testid="standalone-slime-race-page"
-      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#08120c] font-mono text-[#fdfcfc]"
-    >
-      {/* Top Bar */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-400/25 bg-[#0c1a12] px-2.5 py-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <Flag className="h-5 w-5 shrink-0 text-emerald-400" />
-          <div className="min-w-0">
-            <h1 className="truncate text-xs font-black text-emerald-200 sm:text-sm">
-              {isKo ? '엘윈 슬라임 그랑프리 · 3대 서킷' : 'ELWIN SLIME GRAND PRIX · 3 CIRCUITS'}
-            </h1>
-            <p className="truncate text-[10px] text-slate-400">
-              {isKo ? circuit.nameKo : circuit.nameEn}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <div
-            data-testid="slime-gold-display"
-            className="flex h-11 items-center gap-1.5 rounded-sm border border-amber-400/60 bg-amber-950/75 px-2.5 text-xs font-black text-amber-200 tabular-nums"
-          >
-            <Coins className="h-4 w-4 text-amber-300" />
-            <span>{gold.toLocaleString()}G</span>
-          </div>
-          <button
-            type="button"
-            data-testid="standalone-lang-toggle"
-            onClick={() => setLang((p) => (p === 'ko' ? 'en' : 'ko'))}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-white/15 bg-[#12261a] px-2 text-[11px] font-black text-amber-200"
-          >
-            <Globe className="h-3.5 w-3.5" />
-            <span>{lang.toUpperCase()}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#12261a]"
-            aria-label="Sound"
-          >
-            {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
-          </button>
-          <button
-            type="button"
-            data-testid="standalone-close-btn"
-            onClick={() => returnToQuestFromStandalone('slime-race', lang)}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-rose-400/70 bg-rose-950/90 px-2.5 text-xs font-black text-rose-100 hover:bg-rose-800"
-          >
-            <X className="h-5 w-5" />
-            <span className="hidden sm:inline">{isKo ? '닫기' : 'Close'}</span>
-          </button>
-        </div>
-      </header>
+    <FacilityShell slug="slime-race">
+      <FacilityHeader
+        slug="slime-race"
+        lang={lang}
+        onLanguageChange={setLang}
+        icon={Flag}
+        title={isKo ? '엘윈 슬라임 그랑프리' : 'Elwin Slime Grand Prix'}
+        detail={isKo ? circuit.nameKo : circuit.nameEn}
+        gold={{ amount: gold, testId: 'slime-gold-display' }}
+        sound={{ muted, toggle: () => setMuted((m) => !m) }}
+      />
 
       {/* Main Content */}
       <main className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 sm:p-3">
         {/* Top Track Canvas + Live Rank Bar + Camera Toggle */}
-        <div className="relative mx-auto w-full max-w-5xl shrink-0 overflow-hidden rounded-sm border-2 border-emerald-400/45 bg-black shadow-2xl">
+        <div className={`${facilityHud} relative mx-auto w-full max-w-5xl shrink-0 overflow-hidden`}>
           <canvas
             ref={canvasRef}
             data-testid="slime-race-canvas"
@@ -803,7 +755,7 @@ export const QuestSlimeRacePage: React.FC = () => {
             type="button"
             data-testid="slime-camera-toggle"
             onClick={() => setCameraMode((m) => (m === 'leader' ? 'pick' : 'leader'))}
-            className="absolute top-2 right-2 flex h-9 items-center gap-1 rounded-sm border border-amber-300/60 bg-black/80 px-2.5 text-[10px] font-black text-amber-200 hover:bg-black"
+            className={`${facilityControl} absolute top-2 right-2 text-[10px]`}
           >
             <Camera className="h-3.5 w-3.5" />
             <span>
@@ -827,9 +779,9 @@ export const QuestSlimeRacePage: React.FC = () => {
         {/* Live Commentary Ticker */}
         <div
           data-testid="slime-commentary"
-          className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between gap-2 rounded-sm border border-emerald-400/30 bg-[#0d1f15] px-3 py-1.5 text-xs font-bold text-emerald-100"
+          className={`${facilityHud} mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs font-bold`}
         >
-          <span className="truncate">
+          <span className="min-w-0 flex-1">
             {commentary ||
               (isKo
                 ? '코스·우승 예상 슬라임·베팅 골드를 선택한 뒤 레이스 출발을 누르세요!'
@@ -844,7 +796,7 @@ export const QuestSlimeRacePage: React.FC = () => {
                 setGold(g);
                 setCommentary(isKo ? '🎁 무료 체험 100G 충전 완료!' : '🎁 Free 100G Refill claimed!');
               }}
-              className="shrink-0 rounded-sm border border-emerald-400 bg-emerald-800 px-2.5 py-1 text-[10px] font-black text-white"
+              className={`${facilityControl} shrink-0`}
             >
               {isKo ? '+100G 충전' : '+100G Refill'}
             </button>
@@ -855,16 +807,12 @@ export const QuestSlimeRacePage: React.FC = () => {
         {racePhase === 'finished' && resultInfo && (
           <div
             data-testid="slime-result-banner"
-            className={`mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-between gap-3 rounded-sm border-2 p-3 ${
-              resultInfo.won
-                ? 'border-amber-300 bg-gradient-to-r from-amber-950/90 to-emerald-950/90'
-                : 'border-rose-400/70 bg-[#231015]'
-            }`}
+            className={`${facilityPanel} mx-auto flex w-full max-w-5xl shrink-0 flex-wrap items-center justify-between gap-3 p-3`}
           >
             <div className="flex items-center gap-3">
-              <Trophy className={`h-8 w-8 shrink-0 ${resultInfo.won ? 'text-amber-300' : 'text-slate-400'}`} />
+              <Trophy className={`h-8 w-8 shrink-0 ${resultInfo.won ? 'text-[#805b24]' : 'text-[#665345]'}`} />
               <div>
-                <div className="text-sm font-black text-white">
+                <div className="text-sm font-black">
                   {resultInfo.won
                     ? isKo
                       ? `우승 적중! ${RACERS[resultInfo.winnerId].nameKo} (+${resultInfo.payout.toLocaleString()}G)`
@@ -873,7 +821,7 @@ export const QuestSlimeRacePage: React.FC = () => {
                       ? `우승: ${RACERS[resultInfo.winnerId].nameKo} (다음 경기 도전!)`
                       : `Winner: ${RACERS[resultInfo.winnerId].nameEn} (Try Next Race!)`}
                 </div>
-                <div className="text-[11px] text-slate-300">
+                <div className="text-[11px] text-[#665345]">
                   {isKo ? '최종 순위: ' : 'Final Order: '}
                   {resultInfo.order.map((id, i) => `${i + 1}.#${id + 1}`).join(' · ')}
                 </div>
@@ -887,7 +835,7 @@ export const QuestSlimeRacePage: React.FC = () => {
                 setRacePhase('betting');
                 setResultInfo(null);
               }}
-              className="flex min-h-[44px] items-center gap-1.5 rounded-sm border border-emerald-300 bg-emerald-700 px-4 text-xs font-black text-white hover:bg-emerald-600"
+              className={`${facilityAction} flex min-h-11 items-center gap-1.5 px-4 text-xs font-black`}
             >
               <RotateCcw className="h-4 w-4" />
               <span>{isKo ? '새 경기 준비' : 'Next Race'}</span>
@@ -908,8 +856,8 @@ export const QuestSlimeRacePage: React.FC = () => {
                 onClick={() => setCircuitId(c.id)}
                 className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border px-2 text-xs font-black transition disabled:opacity-50 ${
                   circuitId === c.id
-                    ? 'border-amber-300 bg-amber-600 text-black'
-                    : 'border-white/15 bg-[#102418] text-emerald-100 hover:bg-[#173322]'
+                    ? facilitySelected
+                    : 'border-[#d5c9bb] hover:border-[#a12f35]'
                 }`}
               >
                 {c.id === 'volcano' ? <Flame className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
@@ -933,29 +881,29 @@ export const QuestSlimeRacePage: React.FC = () => {
                   onClick={() => setSelectedSlime(r.id)}
                   className={`flex items-center gap-2.5 rounded-sm border p-2 text-left transition sm:flex-col sm:items-stretch ${
                     isPicked
-                      ? 'border-2 border-amber-300 bg-amber-950/55 shadow-[0_0_20px_rgba(251,191,36,0.28)]'
-                      : 'border-white/15 bg-[#0e1f15] hover:border-emerald-400/60'
+                      ? facilitySelected
+                      : 'border-[#d5c9bb] hover:border-[#a12f35]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <img src={r.img} alt={r.nameEn} className="h-12 w-12 shrink-0 object-contain" />
                     <div className="text-right">
-                      <div className="text-sm font-black text-amber-300">{odds}×</div>
-                      <div className="text-[10px] font-bold text-slate-300">
+                       <div className="text-sm font-black text-[#805b24]">{odds}×</div>
+                       <div className="text-[10px] font-bold text-[#665345]">
                         {isKo ? cond.labelKo : cond.labelEn}
                       </div>
                     </div>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-xs font-black" style={{ color: r.color }}>
+                     <div className="truncate text-xs font-black">
                       {isKo ? r.nameKo : r.nameEn}
                     </div>
-                    <div className="mt-1 grid grid-cols-3 gap-1 text-[9px] text-slate-300">
+                     <div className="mt-1 grid grid-cols-3 gap-1 text-[9px] text-[#665345]">
                       <span>SPD {r.spd}</span>
                       <span>STA {r.sta}</span>
                       <span>REV {r.comeback}</span>
                     </div>
-                    <div className="mt-0.5 truncate text-[9px] text-amber-200/80">
+                     <div className="mt-0.5 truncate text-[9px] text-[#805b24]">
                       <Zap className="mr-0.5 inline h-2.5 w-2.5" />
                       {isKo ? r.skillKo : r.skillEn}
                     </div>
@@ -966,9 +914,9 @@ export const QuestSlimeRacePage: React.FC = () => {
           </div>
 
           {/* Bottom Bet & Race Launch Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-emerald-400/35 bg-[#0c1c13] p-2">
+          <div className={`${facilityPanel} flex flex-wrap items-center justify-between gap-2 p-2`}>
             <div className="flex flex-wrap items-center gap-1">
-              <span className="mr-1 text-[10px] font-black text-amber-300">{isKo ? '베팅' : 'WAGER'}</span>
+              <span className="mr-1 text-[10px] font-black">{isKo ? '베팅' : 'WAGER'}</span>
               {BET_STEPS.map((b) => (
                 <button
                   key={b}
@@ -977,8 +925,8 @@ export const QuestSlimeRacePage: React.FC = () => {
                   onClick={() => setBet(b)}
                   className={`min-h-[44px] min-w-[48px] rounded-sm border px-2 text-xs font-black ${
                     bet === b
-                      ? 'border-amber-300 bg-amber-600 text-black'
-                      : 'border-white/15 bg-[#12291c] text-emerald-100'
+                      ? facilitySelected
+                      : 'border-[#d5c9bb] hover:border-[#a12f35]'
                   }`}
                 >
                   {b}G
@@ -991,7 +939,7 @@ export const QuestSlimeRacePage: React.FC = () => {
               data-testid="slime-start-race-btn"
               disabled={racePhase === 'racing'}
               onClick={startRace}
-              className="flex min-h-[48px] min-w-[180px] flex-1 items-center justify-center gap-2 rounded-sm border-2 border-emerald-300 bg-gradient-to-b from-emerald-500 to-emerald-800 px-5 text-sm font-black text-white shadow-lg hover:from-emerald-400 disabled:opacity-50 sm:flex-none"
+              className={`${facilityAction} flex min-h-[48px] min-w-[180px] flex-1 items-center justify-center gap-2 px-5 text-sm font-black sm:flex-none`}
             >
               <Play className="h-5 w-5 fill-current" />
               <span>
@@ -1007,6 +955,6 @@ export const QuestSlimeRacePage: React.FC = () => {
           </div>
         </div>
       </main>
-    </div>
+    </FacilityShell>
   );
 };

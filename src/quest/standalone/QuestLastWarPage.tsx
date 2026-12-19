@@ -1,18 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Coins,
   Crosshair,
   Flame,
-  Globe,
   Play,
   RotateCcw,
   Shield,
   Skull,
   Swords,
   Trophy,
-  Volume2,
-  VolumeX,
-  X,
   Zap,
 } from 'lucide-react';
 import type { QuestLang } from '../types';
@@ -21,8 +16,8 @@ import {
   getStandaloneLang,
   persistStandaloneLang,
   readQuestGold,
-  returnToQuestFromStandalone,
 } from '../standaloneBridge';
+import { FacilityHeader, FacilityShell, facilityAction, facilityControl, facilityHud, facilityPanel, facilitySelected } from './FacilityShell';
 import { arcadeAudio } from './arcadeAudio';
 
 type HeroId = 'kadan' | 'celia';
@@ -1054,65 +1049,22 @@ export const QuestLastWarPage: React.FC = () => {
   const weaponMeta = WEAPON_NAMES[hudStats.weaponTier] || WEAPON_NAMES[0];
 
   return (
-    <div
-      data-testid="standalone-lastwar-page"
-      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#090d16] font-mono text-[#fdfcfc]"
-    >
-      {/* Top Bar */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-sky-400/25 bg-[#0e1526] px-2.5 py-2 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2">
-          <Crosshair className="h-5 w-5 shrink-0 text-sky-400" />
-          <div className="min-w-0">
-            <h1 className="truncate text-xs font-black text-sky-200 sm:text-sm">
-              {isKo ? '라스트 워: 서바이벌 · 분대 원근 슈터' : 'LAST WAR: SURVIVAL · SQUAD SHOOTER'}
-            </h1>
-            <p className="truncate text-[10px] text-slate-400">
-              {isKo ? curStage.nameKo : curStage.nameEn}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <div
-            data-testid="lastwar-gold-display"
-            className="flex h-11 items-center gap-1.5 rounded-sm border border-amber-400/60 bg-amber-950/75 px-2.5 text-xs font-black text-amber-200 tabular-nums"
-          >
-            <Coins className="h-4 w-4 text-amber-300" />
-            <span>{gold.toLocaleString()}G</span>
-          </div>
-          <button
-            type="button"
-            data-testid="standalone-lang-toggle"
-            onClick={() => setLang((p) => (p === 'ko' ? 'en' : 'ko'))}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-white/15 bg-[#162038] px-2 text-[11px] font-black text-amber-200"
-          >
-            <Globe className="h-3.5 w-3.5" />
-            <span>{lang.toUpperCase()}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMuted((m) => !m)}
-            className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#162038]"
-            aria-label="Mute"
-          >
-            {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
-          </button>
-          <button
-            type="button"
-            data-testid="standalone-close-btn"
-            onClick={() => returnToQuestFromStandalone('lastwar', lang)}
-            className="flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-sm border border-rose-400/70 bg-rose-950/90 px-2.5 text-xs font-black text-rose-100 hover:bg-rose-800"
-          >
-            <X className="h-5 w-5" />
-            <span className="hidden sm:inline">{isKo ? '닫기' : 'Close'}</span>
-          </button>
-        </div>
-      </header>
+    <FacilityShell slug="lastwar">
+      <FacilityHeader
+        slug="lastwar"
+        lang={lang}
+        onLanguageChange={setLang}
+        icon={Crosshair}
+        title={isKo ? '라스트 워: 서바이벌' : 'Last War: Survival'}
+        detail={isKo ? curStage.nameKo : curStage.nameEn}
+        gold={{ amount: gold, testId: 'lastwar-gold-display' }}
+        sound={{ muted, toggle: () => setMuted((m) => !m) }}
+      />
 
       {/* Main Playfield Container */}
-      <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#070a12]">
+      <main className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
         {/* Live Canvas (full height centered arcade viewport) */}
-        <div className="relative h-full w-full max-w-[680px] border-x border-sky-400/20 bg-[#0c1220]">
+        <div className="relative h-full w-full max-w-[680px] border-x border-[#d5c9bb] bg-[#241c17]">
           <canvas
             ref={canvasRef}
             data-testid="lastwar-canvas"
@@ -1135,7 +1087,7 @@ export const QuestLastWarPage: React.FC = () => {
           {/* In-Game Top HUD Overlay */}
           {phase === 'playing' && (
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex flex-col gap-1.5 p-2.5">
-              <div className="flex items-center justify-between gap-2 rounded-sm border border-white/15 bg-[#090f1d]/85 px-3 py-1.5 text-xs font-black">
+              <div className={`${facilityHud} flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-black`}>
                 <span className="flex items-center gap-1 text-sky-300">
                   <Shield className="h-3.5 w-3.5" />
                   {isKo ? '분대' : 'SQUAD'} ×{hudStats.squad}
@@ -1184,16 +1136,16 @@ export const QuestLastWarPage: React.FC = () => {
 
           {/* READY / BRIEFING OVERLAY */}
           {phase === 'ready' && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center overflow-y-auto bg-[#090e1a]/92 p-4">
-              <div className="w-full max-w-md border-2 border-sky-400/70 bg-[#10182b] p-4 shadow-2xl sm:p-5">
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center-safe overflow-y-auto bg-[#241c17] p-4">
+              <div className={`${facilityPanel} w-full max-w-md shrink-0 p-4 sm:p-5`}>
                 <div className="text-center">
-                  <span className="inline-block rounded-sm border border-sky-400/50 bg-sky-950 px-2.5 py-0.5 text-[10px] font-black text-sky-300">
-                    2.5D SURVIVAL ARCADE
+                  <span className="inline-block text-[10px] font-black text-[#85262c]">
+                    {isKo ? '2.5D 생존 아케이드' : '2.5D Survival Arcade'}
                   </span>
-                  <h2 className="mt-2 text-lg font-black text-white sm:text-xl">
+                  <h2 className="mt-2 text-lg font-black sm:text-xl">
                     {isKo ? '라스트 워: 엘윈 방어전' : 'LAST WAR: ELWIN DEFENSE'}
                   </h2>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                  <p className="mt-1 text-xs leading-relaxed text-[#665345]">
                     {isKo
                       ? '좌우 드래그(또는 A/D)로 분대를 조종해 붉은 게이트를 사격해 파란 게이트로 강화하고, 무기 상자를 부숴 화력을 진화시키세요!'
                       : 'Drag left/right (or A/D) to steer your squad! Shoot red gates to flip them blue, smash weapon crates to evolve firepower, and crush the Titan Boss!'}
@@ -1208,8 +1160,8 @@ export const QuestLastWarPage: React.FC = () => {
                     onClick={() => setHero('kadan')}
                     className={`flex min-h-[78px] items-center gap-2.5 rounded-sm border p-2 text-left transition ${
                       hero === 'kadan'
-                        ? 'border-sky-300 bg-sky-950/80 text-white'
-                        : 'border-white/15 bg-[#162038] text-slate-300'
+                         ? facilitySelected
+                         : 'border-[#d5c9bb] hover:border-[#a12f35]'
                     }`}
                   >
                     <img
@@ -1218,8 +1170,8 @@ export const QuestLastWarPage: React.FC = () => {
                       className="h-12 w-12 shrink-0 object-contain"
                     />
                     <div className="min-w-0 text-[11px]">
-                      <div className="font-black text-sky-200">{isKo ? '카단 특공대' : 'Kadan Squad'}</div>
-                      <div className="text-[10px] text-slate-300">
+                      <div className="font-black">{isKo ? '카단 특공대' : 'Kadan Squad'}</div>
+                      <div className="text-[10px] text-[#665345]">
                         {isKo ? '고화력 집중 라이플' : 'High-DPS Rifle'}
                       </div>
                     </div>
@@ -1231,8 +1183,8 @@ export const QuestLastWarPage: React.FC = () => {
                     onClick={() => setHero('celia')}
                     className={`flex min-h-[78px] items-center gap-2.5 rounded-sm border p-2 text-left transition ${
                       hero === 'celia'
-                        ? 'border-emerald-300 bg-emerald-950/80 text-white'
-                        : 'border-white/15 bg-[#162038] text-slate-300'
+                         ? facilitySelected
+                         : 'border-[#d5c9bb] hover:border-[#a12f35]'
                     }`}
                   >
                     <img
@@ -1241,8 +1193,8 @@ export const QuestLastWarPage: React.FC = () => {
                       className="h-12 w-12 shrink-0 object-contain"
                     />
                     <div className="min-w-0 text-[11px]">
-                      <div className="font-black text-emerald-200">{isKo ? '실리아 레인저' : 'Celia Ranger'}</div>
-                      <div className="text-[10px] text-slate-300">
+                      <div className="font-black">{isKo ? '실리아 레인저' : 'Celia Ranger'}</div>
+                      <div className="text-[10px] text-[#665345]">
                         {isKo ? '광역 3갈래 확산탄' : '3-Way Spread'}
                       </div>
                     </div>
@@ -1251,7 +1203,7 @@ export const QuestLastWarPage: React.FC = () => {
 
                 {/* Stage Select (Stages 1~5) */}
                 <div className="mt-3">
-                  <div className="mb-1.5 text-[10px] font-black text-amber-300">
+                  <div className="mb-1.5 text-[10px] font-black">
                     {isKo ? '출격 스테이지 선택 (1~5단계)' : 'SELECT STAGE (1–5)'}
                   </div>
                   <div className="grid grid-cols-5 gap-1.5">
@@ -1263,8 +1215,8 @@ export const QuestLastWarPage: React.FC = () => {
                         onClick={() => setStageIdx(idx)}
                         className={`flex min-h-[44px] flex-col items-center justify-center rounded-sm border text-[11px] font-black ${
                           stageIdx === idx
-                            ? 'border-amber-300 bg-amber-600 text-black'
-                            : 'border-white/15 bg-[#162038] text-slate-200'
+                             ? facilitySelected
+                             : 'border-[#d5c9bb] hover:border-[#a12f35]'
                         }`}
                       >
                         <span>ST.{st.stage}</span>
@@ -1278,7 +1230,7 @@ export const QuestLastWarPage: React.FC = () => {
                   type="button"
                   data-testid="lastwar-start-btn"
                   onClick={() => startStage(stageIdx, hero)}
-                  className="mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-sm border-2 border-sky-300 bg-gradient-to-b from-sky-500 to-blue-700 text-sm font-black text-white shadow-lg hover:from-sky-400"
+                  className={`${facilityAction} mt-4 flex min-h-[50px] w-full items-center justify-center gap-2 px-2 text-sm font-black`}
                 >
                   <Play className="h-5 w-5 fill-current" />
                   <span>
@@ -1297,13 +1249,13 @@ export const QuestLastWarPage: React.FC = () => {
               data-testid="lastwar-result-modal"
               className="absolute inset-0 z-20 flex items-center justify-center bg-black/82 p-4"
             >
-              <div className="w-full max-w-sm border-2 border-amber-400/80 bg-[#121829] p-5 text-center shadow-2xl">
+              <div className={`${facilityPanel} max-h-full w-full max-w-sm overflow-y-auto p-5 text-center`}>
                 {phase === 'victory' ? (
-                  <Trophy className="mx-auto h-12 w-12 text-amber-300" />
+                  <Trophy className="mx-auto h-12 w-12 text-[#805b24]" />
                 ) : (
-                  <Swords className="mx-auto h-12 w-12 text-rose-400" />
+                  <Swords className="mx-auto h-12 w-12 text-[#a12f35]" />
                 )}
-                <h2 className="mt-2 text-lg font-black text-white">
+                <h2 className="mt-2 text-lg font-black">
                   {phase === 'victory'
                     ? isKo
                       ? `STAGE ${curStage.stage} 보스 격파 승리!`
@@ -1312,7 +1264,7 @@ export const QuestLastWarPage: React.FC = () => {
                       ? '분대 전멸 — 재정비 후 재도전!'
                       : 'SQUAD FALLEN — TRY AGAIN!'}
                 </h2>
-                <div className="mt-3 grid grid-cols-2 gap-2 rounded-sm border border-white/10 bg-[#0a0f1c] p-3 text-xs">
+                <div className={`${facilityHud} mt-3 grid grid-cols-2 gap-2 p-3 text-xs`}>
                   <div>
                     <div className="text-[10px] text-slate-400">{isKo ? '격파 수' : 'KILLS'}</div>
                     <div className="font-black text-emerald-300">{hudStats.kills}</div>
@@ -1328,7 +1280,7 @@ export const QuestLastWarPage: React.FC = () => {
                       type="button"
                       data-testid="lastwar-next-stage-btn"
                       onClick={() => startStage(stageIdx + 1, hero)}
-                      className="flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-sm border border-emerald-300 bg-emerald-700 text-xs font-black text-white hover:bg-emerald-600"
+                      className={`${facilityAction} flex min-h-[48px] w-full items-center justify-center gap-1.5 px-2 text-xs font-black`}
                     >
                       <Play className="h-4 w-4 fill-current" />
                       <span>
@@ -1342,7 +1294,7 @@ export const QuestLastWarPage: React.FC = () => {
                     type="button"
                     data-testid="lastwar-retry-btn"
                     onClick={() => startStage(stageIdx, hero)}
-                    className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-sm border border-sky-400 bg-sky-800 text-xs font-black text-white hover:bg-sky-700"
+                    className={`${facilityControl} w-full`}
                   >
                     <RotateCcw className="h-4 w-4" />
                     <span>{isKo ? '다시 출격하기' : 'Play Again'}</span>
@@ -1353,6 +1305,6 @@ export const QuestLastWarPage: React.FC = () => {
           )}
         </div>
       </main>
-    </div>
+    </FacilityShell>
   );
 };
