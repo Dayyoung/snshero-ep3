@@ -1006,13 +1006,13 @@ export const QuestCinemaPage: React.FC = () => {
                   </div>
                   <div className="my-auto flex flex-col items-center">
                     <div className="text-[11px] font-bold tracking-[0.18em] text-sky-300">
-                      {isKo ? activeConcertTrack.themeKo : activeConcertTrack.themeEn}
+                      {isKo ? activeConcertTrack.roleKo : activeConcertTrack.roleEn}
                     </div>
                     <h2 className="mt-1 text-lg font-black text-amber-100 sm:text-2xl">
                       {isKo ? activeConcertTrack.titleKo : activeConcertTrack.titleEn}
                     </h2>
                     <p className="mt-1 max-w-md text-[11px] text-slate-300">
-                      {isKo ? activeConcertTrack.moodKo : activeConcertTrack.moodEn}
+                      {isKo ? activeConcertTrack.cueKo : activeConcertTrack.cueEn}
                     </p>
                     {/* Animated Stage Equalizer Bars */}
                     <div className="mt-4 flex h-12 items-end gap-1.5" aria-hidden="true">
@@ -1042,12 +1042,12 @@ export const QuestCinemaPage: React.FC = () => {
                     </button>
                     <span className="inline-flex items-center gap-1 text-[11px] text-amber-200/85">
                       <Volume2 className="h-3.5 w-3.5" />
-                      {activeConcertTrack.durationLabel}
+                      {`${Math.floor(activeConcertTrack.durationSec / 60)}:${String(activeConcertTrack.durationSec % 60).padStart(2, '0')}`}
                     </span>
                   </div>
                   <audio
                     ref={concertAudioRef}
-                    src={activeConcertTrack.src}
+                    src={activeConcertTrack.url}
                     loop
                     autoPlay
                     className="hidden"
