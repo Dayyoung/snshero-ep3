@@ -634,9 +634,10 @@ export function pushAdSenseTags(activeView?: string): void {
       win.adsbygoogle = win.adsbygoogle || [];
 
       candidateSlots.forEach((slotEl) => {
-        // Skip if already processed, pending, or has child frames
+        // Skip if already processed, pushed, or has child frames
         const status = slotEl.getAttribute('data-adsbygoogle-status');
-        if (status === 'done' || status === 'pending' || slotEl.children.length > 0) {
+        const pushed = slotEl.getAttribute('data-snshero-pushed');
+        if (status === 'done' || pushed === '1' || slotEl.children.length > 0) {
           return;
         }
 
@@ -645,15 +646,15 @@ export function pushAdSenseTags(activeView?: string): void {
           return;
         }
 
-        // Mark as pending before push so subsequent calls don't duplicate
-        slotEl.setAttribute('data-adsbygoogle-status', 'pending');
+        // Use custom marker instead of Google's data-adsbygoogle-status so adsbygoogle.js does not skip the slot
+        slotEl.setAttribute('data-snshero-pushed', '1');
 
         try {
           win.adsbygoogle.push({});
         } catch (err) {
-          // If push fails, safely catch and release status
+          // If push fails, safely catch and release marker
           console.warn('[AdSense] Push safely captured:', err);
-          slotEl.removeAttribute('data-adsbygoogle-status');
+          slotEl.removeAttribute('data-snshero-pushed');
         }
       });
     } catch (e) {

@@ -53,15 +53,16 @@ function safePushVisibleSlot(container: HTMLElement | null, format: 'vertical' |
   }
 
   const status = ins.getAttribute('data-adsbygoogle-status');
-  if (status === 'done' || status === 'pending' || ins.children.length > 0) return;
+  const pushed = ins.getAttribute('data-snshero-pushed');
+  if (status === 'done' || pushed === '1' || ins.children.length > 0) return;
 
   try {
     const win = window as unknown as { adsbygoogle?: unknown[] };
     win.adsbygoogle = win.adsbygoogle || [];
-    ins.setAttribute('data-adsbygoogle-status', 'pending');
+    ins.setAttribute('data-snshero-pushed', '1');
     win.adsbygoogle.push({});
   } catch {
-    ins.removeAttribute('data-adsbygoogle-status');
+    ins.removeAttribute('data-snshero-pushed');
   }
 }
 
