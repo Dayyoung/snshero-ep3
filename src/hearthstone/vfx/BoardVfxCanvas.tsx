@@ -1185,38 +1185,38 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
         st.life += 1;
         if (st.life >= st.maxLife) continue;
         const prog = st.life / st.maxLife;
-        const envAlpha = prog < 0.1 ? prog / 0.1 : prog > 0.74 ? (1 - prog) / 0.26 : 1;
+        const envAlpha = prog < 0.06 ? prog / 0.06 : prog > 0.78 ? (1 - prog) / 0.22 : 1;
 
         ctx.save();
         if (st.kind === 'KADAN_BLIZZARD') {
           // 1) Arctic Sub-Zero Storm Sky Contrast Veil + Snap-Freeze Flash
           const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
-          skyGrad.addColorStop(0, `rgba(4, 19, 38, ${(0.52 * envAlpha).toFixed(3)})`);
-          skyGrad.addColorStop(0.48, `rgba(12, 74, 110, ${(0.32 * envAlpha).toFixed(3)})`);
-          skyGrad.addColorStop(1, `rgba(8, 47, 73, ${(0.28 * envAlpha).toFixed(3)})`);
+          skyGrad.addColorStop(0, `rgba(4, 19, 38, ${(0.68 * envAlpha).toFixed(3)})`);
+          skyGrad.addColorStop(0.48, `rgba(12, 74, 110, ${(0.48 * envAlpha).toFixed(3)})`);
+          skyGrad.addColorStop(1, `rgba(8, 47, 73, ${(0.42 * envAlpha).toFixed(3)})`);
           ctx.fillStyle = skyGrad;
           ctx.fillRect(0, 0, width, height);
 
           if (st.life <= 8) {
-            ctx.fillStyle = `rgba(224, 242, 254, ${((1 - st.life / 8) * 0.42).toFixed(3)})`;
+            ctx.fillStyle = `rgba(224, 242, 254, ${((1 - st.life / 8) * 0.58).toFixed(3)})`;
             ctx.fillRect(0, 0, width, height);
           }
 
           // 2) Frozen Screen Rim Vignette & 4-Corner Creeping Frost Rime Spikes (`화면 사방 성에 결빙`)
           const rimH = Math.min(110, height * 0.14);
           const topFrost = ctx.createLinearGradient(0, 0, 0, rimH);
-          topFrost.addColorStop(0, `rgba(186, 230, 253, ${(0.52 * envAlpha).toFixed(3)})`);
+          topFrost.addColorStop(0, `rgba(186, 230, 253, ${(0.78 * envAlpha).toFixed(3)})`);
           topFrost.addColorStop(1, 'rgba(186, 230, 253, 0)');
           ctx.fillStyle = topFrost;
           ctx.fillRect(0, 0, width, rimH);
 
           const botFrost = ctx.createLinearGradient(0, height, 0, height - rimH);
-          botFrost.addColorStop(0, `rgba(125, 211, 252, ${(0.44 * envAlpha).toFixed(3)})`);
+          botFrost.addColorStop(0, `rgba(125, 211, 252, ${(0.68 * envAlpha).toFixed(3)})`);
           botFrost.addColorStop(1, 'rgba(125, 211, 252, 0)');
           ctx.fillStyle = botFrost;
           ctx.fillRect(0, height - rimH, width, rimH);
 
-          const rimeGrow = Math.min(1, st.life / 12) * envAlpha;
+          const rimeGrow = Math.min(1, st.life / 10) * envAlpha;
           const cornerAnchors: Array<[number, number, number]> = [
             [0, 0, 0.78],
             [width, 0, 2.36],
@@ -1226,7 +1226,7 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
           for (const [cx, cy, baseAng] of cornerAnchors) {
             ctx.save();
             ctx.translate(cx, cy);
-            ctx.globalAlpha = rimeGrow * 0.86;
+            ctx.globalAlpha = Math.min(1, rimeGrow);
             for (let k = -2; k <= 2; k++) {
               const ang = baseAng + k * 0.28;
               const spikeLen = (54 + (2 - Math.abs(k)) * 28) * rimeGrow;
@@ -1256,8 +1256,8 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
             const bandY = (b - 2.5) * (height * 0.2);
             const fogGrad = ctx.createLinearGradient(bandX - bandW, bandY, bandX + bandW, bandY + bandW * 0.85);
             fogGrad.addColorStop(0, 'rgba(186, 230, 253, 0)');
-            fogGrad.addColorStop(0.45, `rgba(186, 230, 253, ${(0.24 * envAlpha).toFixed(3)})`);
-            fogGrad.addColorStop(0.6, `rgba(255, 255, 255, ${(0.34 * envAlpha).toFixed(3)})`);
+            fogGrad.addColorStop(0.45, `rgba(186, 230, 253, ${(0.42 * envAlpha).toFixed(3)})`);
+            fogGrad.addColorStop(0.6, `rgba(255, 255, 255, ${(0.56 * envAlpha).toFixed(3)})`);
             fogGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
             ctx.fillStyle = fogGrad;
             ctx.fillRect(-diagSpan * 0.6, bandY - bandW * 0.5, diagSpan * 1.2, bandW);
@@ -1278,10 +1278,10 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
             const ty = sl.y - sleetDy * sl.len;
             const slGrad = ctx.createLinearGradient(tx, ty, sl.x, sl.y);
             slGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-            slGrad.addColorStop(0.65, `rgba(186, 230, 253, ${(sl.alpha * 0.55 * envAlpha).toFixed(3)})`);
-            slGrad.addColorStop(1, `rgba(255, 255, 255, ${(sl.alpha * envAlpha).toFixed(3)})`);
+            slGrad.addColorStop(0.65, `rgba(186, 230, 253, ${(Math.min(1, sl.alpha * 0.85) * envAlpha).toFixed(3)})`);
+            slGrad.addColorStop(1, `rgba(255, 255, 255, ${(Math.min(1, sl.alpha * 1.1) * envAlpha).toFixed(3)})`);
             ctx.strokeStyle = slGrad;
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = 2.8;
             ctx.beginPath();
             ctx.moveTo(tx, ty);
             ctx.lineTo(sl.x, sl.y);
@@ -1383,8 +1383,8 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
 
                 // Soft Freezing Snow-Mist Bloom Around Glacier Base
                 const mistGrad = ctx.createRadialGradient(0, -10, 4, 0, -10, 74);
-                mistGrad.addColorStop(0, 'rgba(224, 242, 254, 0.52)');
-                mistGrad.addColorStop(0.55, 'rgba(125, 211, 252, 0.22)');
+                mistGrad.addColorStop(0, 'rgba(224, 242, 254, 0.74)');
+                mistGrad.addColorStop(0.55, 'rgba(125, 211, 252, 0.42)');
                 mistGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
                 ctx.fillStyle = mistGrad;
                 ctx.beginPath();
@@ -1403,9 +1403,9 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
                   ctx.rotate(tilt);
 
                   const leftGrad = ctx.createLinearGradient(0, -hgt, 0, 0);
-                  leftGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-                  leftGrad.addColorStop(0.5, 'rgba(186, 230, 253, 0.72)');
-                  leftGrad.addColorStop(1, 'rgba(14, 116, 144, 0.35)');
+                  leftGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+                  leftGrad.addColorStop(0.5, 'rgba(186, 230, 253, 0.9)');
+                  leftGrad.addColorStop(1, 'rgba(14, 116, 144, 0.68)');
                   ctx.fillStyle = leftGrad;
                   ctx.beginPath();
                   ctx.moveTo(0, -hgt);
@@ -1415,9 +1415,9 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
                   ctx.fill();
 
                   const rightGrad = ctx.createLinearGradient(0, -hgt, 0, 0);
-                  rightGrad.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
-                  rightGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.62)');
-                  rightGrad.addColorStop(1, 'rgba(12, 74, 110, 0.32)');
+                  rightGrad.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+                  rightGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.84)');
+                  rightGrad.addColorStop(1, 'rgba(12, 74, 110, 0.62)');
                   ctx.fillStyle = rightGrad;
                   ctx.beginPath();
                   ctx.moveTo(0, -hgt);
@@ -1498,7 +1498,7 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
               ctx.arc(0, 0, r, 0, Math.PI * 2);
               ctx.fill();
             } else {
-              ctx.globalAlpha = envAlpha * 0.68;
+              ctx.globalAlpha = Math.min(1, envAlpha * 0.88);
               ctx.fillStyle = '#f0f9ff';
               ctx.beginPath();
               ctx.ellipse(0, 0, fl.size * 0.9, fl.size * 0.55, -0.45, 0, Math.PI * 2);
@@ -1563,14 +1563,14 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
 
           // 1) Variant-Specific Atmospheric Contrast Veil
           const windSky = ctx.createLinearGradient(0, 0, 0, height);
-          windSky.addColorStop(0, `rgba(${palette.sky0.join(',')}, ${(0.42 * envAlpha).toFixed(3)})`);
-          windSky.addColorStop(0.5, `rgba(${palette.sky1.join(',')}, ${(0.24 * envAlpha).toFixed(3)})`);
-          windSky.addColorStop(1, `rgba(${palette.sky2.join(',')}, ${(0.34 * envAlpha).toFixed(3)})`);
+          windSky.addColorStop(0, `rgba(${palette.sky0.join(',')}, ${(0.62 * envAlpha).toFixed(3)})`);
+          windSky.addColorStop(0.5, `rgba(${palette.sky1.join(',')}, ${(0.42 * envAlpha).toFixed(3)})`);
+          windSky.addColorStop(1, `rgba(${palette.sky2.join(',')}, ${(0.5 * envAlpha).toFixed(3)})`);
           ctx.fillStyle = windSky;
           ctx.fillRect(0, 0, width, height);
 
           if (st.life <= 7) {
-            ctx.fillStyle = `rgba(${palette.flash.join(',')}, ${((1 - st.life / 7) * 0.34).toFixed(3)})`;
+            ctx.fillStyle = `rgba(${palette.flash.join(',')}, ${((1 - st.life / 7) * 0.5).toFixed(3)})`;
             ctx.fillRect(0, 0, width, height);
           }
 
@@ -1586,11 +1586,11 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
 
             const jetGrad = ctx.createLinearGradient(xStart, baseY, xEnd, baseY);
             jetGrad.addColorStop(0, `rgba(${palette.jetOuter.join(',')}, 0)`);
-            jetGrad.addColorStop(0.35, `rgba(${palette.jetMid.join(',')}, ${(0.45 * envAlpha).toFixed(3)})`);
-            jetGrad.addColorStop(0.65, `rgba(${palette.jetCore.join(',')}, ${(0.85 * envAlpha).toFixed(3)})`);
+            jetGrad.addColorStop(0.35, `rgba(${palette.jetMid.join(',')}, ${(0.72 * envAlpha).toFixed(3)})`);
+            jetGrad.addColorStop(0.65, `rgba(${palette.jetCore.join(',')}, ${(0.98 * envAlpha).toFixed(3)})`);
             jetGrad.addColorStop(1, `rgba(${palette.jetOuter.join(',')}, 0)`);
 
-            ctx.strokeStyle = `rgba(${palette.jetOuter.join(',')}, ${(0.18 * envAlpha).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(${palette.jetOuter.join(',')}, ${(0.36 * envAlpha).toFixed(3)})`;
             ctx.lineWidth = 11 - (j % 3) * 2;
             ctx.beginPath();
             for (let s = 0; s <= 16; s++) {
@@ -1603,7 +1603,7 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
             ctx.stroke();
 
             ctx.strokeStyle = jetGrad;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 4.2;
             ctx.beginPath();
             for (let s = 0; s <= 16; s++) {
               const u = s / 16;
@@ -1627,9 +1627,9 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
               const rProg = Math.min(1, Math.max(0, prog * 1.25 - rIdx * 0.14));
               const radX = width * (0.18 + rProg * 0.34);
               const radY = height * (0.09 + rProg * 0.16);
-              ctx.globalAlpha = envAlpha * (1 - rProg * 0.45) * 0.85;
+              ctx.globalAlpha = Math.min(1, envAlpha * (1 - rProg * 0.3));
               ctx.strokeStyle = rIdx % 2 === 0 ? '#fde047' : '#38bdf8';
-              ctx.lineWidth = 4 - rIdx * 0.8;
+              ctx.lineWidth = 5.2 - rIdx * 0.8;
               ctx.beginPath();
               ctx.ellipse(shieldCx, shieldCy, radX, radY, 0, 0, Math.PI * 2);
               ctx.stroke();
@@ -1642,8 +1642,8 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
               const oy = height * 0.92 - ((st.life * (4.2 + (orb % 4) * 1.1) + orb * 32) % (height * 0.78));
               const rad = 5 + (orb % 3) * 3.5;
               const orbGrad = ctx.createRadialGradient(ox, oy, 0, ox, oy, rad * 2.2);
-              orbGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.9 * envAlpha).toFixed(3)})`);
-              orbGrad.addColorStop(0.45, orb % 3 === 0 ? `rgba(249, 168, 212, ${(0.65 * envAlpha).toFixed(3)})` : `rgba(74, 222, 128, ${(0.75 * envAlpha).toFixed(3)})`);
+              orbGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.98 * envAlpha).toFixed(3)})`);
+              orbGrad.addColorStop(0.45, orb % 3 === 0 ? `rgba(249, 168, 212, ${(0.88 * envAlpha).toFixed(3)})` : `rgba(74, 222, 128, ${(0.92 * envAlpha).toFixed(3)})`);
               orbGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
               ctx.fillStyle = orbGrad;
               ctx.beginPath();
@@ -1667,8 +1667,8 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
 
                 if (c % 3 === 0) {
                   const mist = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx * 1.15);
-                  mist.addColorStop(0, `rgba(${palette.mistCore.join(',')}, ${(0.24 * envAlpha).toFixed(3)})`);
-                  mist.addColorStop(0.6, `rgba(${palette.mistOuter.join(',')}, ${(0.14 * envAlpha).toFixed(3)})`);
+                  mist.addColorStop(0, `rgba(${palette.mistCore.join(',')}, ${(0.42 * envAlpha).toFixed(3)})`);
+                  mist.addColorStop(0.6, `rgba(${palette.mistOuter.join(',')}, ${(0.28 * envAlpha).toFixed(3)})`);
                   mist.addColorStop(1, `rgba(${palette.mistOuter.join(',')}, 0)`);
                   ctx.fillStyle = mist;
                   ctx.beginPath();
@@ -1680,10 +1680,10 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
                 for (let arcIdx = 0; arcIdx < 2; arcIdx++) {
                   const a0 = spinBase + arcIdx * Math.PI;
                   const a1 = a0 + Math.PI * 0.72;
-                  ctx.globalAlpha = envAlpha * (arcIdx === 0 ? 0.86 : 0.48) * (1 - frac * 0.18);
+                  ctx.globalAlpha = Math.min(1, envAlpha * (arcIdx === 0 ? 0.98 : 0.72) * (1 - frac * 0.12));
                   ctx.strokeStyle =
                     c % 3 === 0 ? '#ffffff' : arcIdx === 0 ? palette.ringMain : palette.ringSub;
-                  ctx.lineWidth = (arcIdx === 0 ? 3.4 : 2.1) * (1 - frac * 0.2);
+                  ctx.lineWidth = (arcIdx === 0 ? 4.5 : 3.0) * (1 - frac * 0.16);
                   ctx.beginPath();
                   ctx.ellipse(cx, cy, rx, ry, -0.08, a0, a1);
                   ctx.stroke();
@@ -1716,7 +1716,7 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
               const tipY = Math.sin(span) * r;
               const trailGrad = ctx.createLinearGradient(tipX - 95, 0, tipX, 0);
               trailGrad.addColorStop(0, `rgba(${palette.jetOuter.join(',')}, 0)`);
-              trailGrad.addColorStop(1, `rgba(${palette.mistCore.join(',')}, ${(0.65 * envAlpha).toFixed(3)})`);
+              trailGrad.addColorStop(1, `rgba(${palette.mistCore.join(',')}, ${(0.88 * envAlpha).toFixed(3)})`);
               ctx.strokeStyle = trailGrad;
               ctx.lineWidth = 2.2;
               ctx.beginPath();
@@ -1807,9 +1807,9 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
 
           // Translucent Hexagonal Ice Glacier Encasing the Target
           const iceGrad = ctx.createLinearGradient(0, -48, 0, 28);
-          iceGrad.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
-          iceGrad.addColorStop(0.45, 'rgba(125, 211, 252, 0.62)');
-          iceGrad.addColorStop(1, 'rgba(2, 132, 199, 0.45)');
+          iceGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+          iceGrad.addColorStop(0.45, 'rgba(125, 211, 252, 0.84)');
+          iceGrad.addColorStop(1, 'rgba(2, 132, 199, 0.72)');
           ctx.fillStyle = iceGrad;
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1.8;
@@ -1861,7 +1861,7 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
           }
         } else if (imp.kind === 'WIND_DOME') {
           // Swirling Spherical Emerald Wind Barrier Vortex Around Protected Ally
-          ctx.fillStyle = 'rgba(52, 211, 153, 0.18)';
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.34)';
           ctx.beginPath();
           ctx.arc(0, 0, 44, 0, Math.PI * 2);
           ctx.fill();
@@ -1871,7 +1871,7 @@ export const BoardVfxCanvas: React.FC<BoardVfxCanvasProps> = React.memo(({ event
             ctx.save();
             ctx.rotate(rIdx * 0.55 - 0.55);
             ctx.strokeStyle = rIdx === 0 ? '#ecfdf5' : '#34d399';
-            ctx.lineWidth = rIdx === 0 ? 3.2 : 2.4;
+            ctx.lineWidth = rIdx === 0 ? 4.2 : 3.2;
             ctx.beginPath();
             ctx.ellipse(0, 0, 48, 20, 0, spinA, spinA + Math.PI * 1.35);
             ctx.stroke();
