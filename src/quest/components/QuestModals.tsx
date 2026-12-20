@@ -55,6 +55,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
   autoPlay,
   onSelect,
 }) => {
+  const titleId = useId();
   const autoSelectable = autoPlay && choice.options.length > 0;
   const [remainMs, setRemainMs] = useState<number>(AUTO_CHOICE_MS);
   const onSelectRef = useRef(onSelect);
@@ -65,13 +66,32 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
   optionsRef.current = choice.options;
 
   useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      const opts = optionsRef.current;
+      const rec = opts.find((o) => o.recommended) || opts[0];
+      onSelectRef.current(rec?.id || 'close');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
     pickedRef.current = false;
     setRemainMs(AUTO_CHOICE_MS);
     if (!autoSelectable) return;
 
-    const startedAt = Date.now();
+    let elapsed = 0;
+    let lastTick = Date.now();
     const timer = window.setInterval(() => {
-      const elapsed = Date.now() - startedAt;
+      const now = Date.now();
+      if (document.hidden) {
+        lastTick = now;
+        return;
+      }
+      elapsed += now - lastTick;
+      lastTick = now;
       const left = Math.max(0, AUTO_CHOICE_MS - elapsed);
       setRemainMs(left);
       if (left <= 0 && !pickedRef.current) {
@@ -100,7 +120,12 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 sm:p-5"
       data-testid="quest-choice-modal"
     >
-      <div className="bq-parchment-sheet relative max-h-[86dvh] w-full max-w-2xl overflow-y-auto rounded-sm p-4 sm:p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="bq-parchment-sheet relative max-h-[86dvh] w-full max-w-2xl overflow-y-auto rounded-sm p-4 sm:p-6"
+      >
         <button
           type="button"
           data-testid="quest-choice-close"
@@ -108,7 +133,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
           aria-label={strings.close}
           className="bq-close-btn absolute top-2.5 right-2.5 z-10"
         >
-          <X className="h-5 w-5 stroke-[3]" />
+          <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
         </button>
         <div className="mb-3 border-b-2 border-[#b5ad94] pb-2.5 pr-12 text-center">
           <div className="flex items-center justify-center gap-2">
@@ -117,7 +142,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
                 <QuestSpriteIcon sprite={portrait} className="h-7 w-7" />
               </div>
             )}
-            <h2 className="bq-text-gold text-lg font-extrabold sm:text-2xl">{title}</h2>
+            <h2 id={titleId} className="bq-text-gold text-lg font-extrabold sm:text-2xl">{title}</h2>
           </div>
           <p className="mt-1 text-xs font-semibold leading-relaxed text-[#3d372d]">{subtitle}</p>
         </div>
@@ -126,7 +151,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
           <div data-testid="quest-auto-pick-timer" className="mb-3 px-1">
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
               <span className="flex items-center gap-1 text-[#15623f]">
-                <Bot className="h-3.5 w-3.5" />
+                <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                 {strings.autoPickingIn.replace('{s}', String(autoSec))}
               </span>
               <span className="tabular-nums text-[#15623f]">{(remainMs / 1000).toFixed(1)}s</span>
@@ -226,9 +251,16 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
     setRemainMs(AUTO_NPC_LINE_MS);
     if (!autoPlay) return;
 
-    const startedAt = Date.now();
+    let elapsed = 0;
+    let lastTick = Date.now();
     const timer = window.setInterval(() => {
-      const elapsed = Date.now() - startedAt;
+      const now = Date.now();
+      if (document.hidden) {
+        lastTick = now;
+        return;
+      }
+      elapsed += now - lastTick;
+      lastTick = now;
       const left = Math.max(0, AUTO_NPC_LINE_MS - elapsed);
       setRemainMs(left);
       if (left <= 0 && !pickedRef.current) {
@@ -295,7 +327,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               aria-label={strings.close}
               className="bq-close-btn shrink-0"
             >
-              <X className="h-5 w-5 stroke-[3]" />
+              <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
             </button>
           </div>
 
@@ -311,7 +343,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
             <div data-testid="quest-auto-pick-timer" className="mt-2.5 px-0.5">
               <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
                 <span className="flex items-center gap-1 text-[#15623f]">
-                  <Bot className="h-3.5 w-3.5" />
+                  <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                   {strings.autoPickingIn.replace('{s}', String(autoSec))}
                 </span>
                 <span className="tabular-nums text-[#15623f]">{(remainMs / 1000).toFixed(1)}s</span>
@@ -333,7 +365,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               className="bq-btn-red flex min-h-[44px] flex-1 items-center justify-center gap-1 px-3.5 py-2 text-xs font-extrabold sm:min-w-[140px] sm:flex-initial sm:text-sm"
             >
               <span>{nextLabel}</span>
-              <ChevronRight className="h-4 w-4 shrink-0" />
+              <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -341,7 +373,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               data-testid="quest-npc-wave"
               className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-3 py-2 text-xs font-extrabold sm:px-3.5"
             >
-              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+              <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{strings.wave}</span>
             </button>
             <button
@@ -566,6 +598,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
             <button
               type="button"
               data-testid="chronicle-uncollected-toggle"
+              aria-pressed={uncollectedOnly}
               onClick={() => setUncollectedOnly((prev) => !prev)}
               className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-sm border px-2.5 py-1 text-[11px] font-bold transition sm:px-3 sm:py-1.5 sm:text-xs ${
                 uncollectedOnly
@@ -578,7 +611,11 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
           </div>
 
           {/* Category Filter Tabs (4-column single row on mobile, zero truncation) */}
-          <div className="mt-2 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+          <div
+            role="tablist"
+            aria-label={isKo ? '연대기 카테고리' : 'Chronicle category'}
+            className="mt-2 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5"
+          >
             {(
               [
                 { id: 'all', label: isKo ? '전체' : 'All', count: totalItems },
@@ -590,6 +627,8 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
               <button
                 key={tab.id}
                 type="button"
+                role="tab"
+                aria-selected={category === tab.id}
                 data-testid={`chronicle-tab-${tab.id}`}
                 onClick={() => setCategory(tab.id)}
                 className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-sm border px-1.5 py-1 text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1 sm:px-3 sm:py-1.5 sm:text-xs ${
@@ -1713,21 +1752,54 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
   onReplay,
   onOpenChapters,
 }) => {
+  const titleId = useId();
   const [remainMs, setRemainMs] = useState<number>(AUTO_STAGE_CLEAR_MS);
   const autoNext = autoPlay && banner.nextStage !== null;
   const onNextStageRef = useRef(onNextStage);
+  const onOpenChaptersRef = useRef(onOpenChapters);
   const triggeredRef = useRef(false);
 
   onNextStageRef.current = onNextStage;
+  onOpenChaptersRef.current = onOpenChapters;
+
+  const handleDismiss = () => {
+    if (banner.nextStage !== null) {
+      onNextStage(banner.nextStage);
+    } else {
+      onOpenChapters();
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      if (banner.nextStage !== null) {
+        onNextStageRef.current(banner.nextStage);
+      } else {
+        onOpenChaptersRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [banner.nextStage]);
 
   useEffect(() => {
     triggeredRef.current = false;
     setRemainMs(AUTO_STAGE_CLEAR_MS);
     if (!autoNext || banner.nextStage === null) return;
     const targetEp = banner.nextStage;
-    const startedAt = Date.now();
+    let elapsed = 0;
+    let lastTick = Date.now();
     const timer = window.setInterval(() => {
-      const left = Math.max(0, AUTO_STAGE_CLEAR_MS - (Date.now() - startedAt));
+      const now = Date.now();
+      if (document.hidden) {
+        lastTick = now;
+        return;
+      }
+      elapsed += now - lastTick;
+      lastTick = now;
+      const left = Math.max(0, AUTO_STAGE_CLEAR_MS - elapsed);
       setRemainMs(left);
       if (left <= 0 && !triggeredRef.current) {
         triggeredRef.current = true;
@@ -1748,15 +1820,20 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 sm:p-5"
       data-testid="quest-victory-modal"
     >
-      <div className="bq-parchment-sheet relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-sm p-4 text-center sm:p-5">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="bq-parchment-sheet relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-sm p-4 text-center sm:p-5"
+      >
         <button
           type="button"
           data-testid="quest-victory-close"
-          onClick={onNextStage}
+          onClick={handleDismiss}
           aria-label={strings.close}
           className="bq-close-btn absolute top-2.5 right-2.5 z-10"
         >
-          <X className="h-5 w-5 stroke-[3]" />
+          <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
         </button>
         <div className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-md border-2 border-[#231e19] bg-[#efe8d0]">
           <img
@@ -1767,11 +1844,11 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
         </div>
 
         <div className="mt-2 inline-flex items-center gap-1 rounded bg-[#a16207] px-2 py-0.5 text-[10px] font-black text-white">
-          <Trophy className="h-3 w-3" />
+          <Trophy className="h-3 w-3" aria-hidden="true" />
           <span>EP {banner.episode} · {strings.stageClearTitle}</span>
         </div>
 
-        <h2 className="bq-text-gold mt-1.5 text-lg font-extrabold sm:text-xl">{title}</h2>
+        <h2 id={titleId} className="bq-text-gold mt-1.5 text-lg font-extrabold sm:text-xl">{title}</h2>
 
         <p className="bq-row mt-2.5 px-3 py-2 text-xs font-bold leading-relaxed text-[#231f1a]">
           “{ment}”
@@ -1782,7 +1859,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
             data-testid="quest-unlocked-gate-card"
             className="bq-row-active mt-2.5 flex items-center justify-center gap-2 px-3 py-2 text-xs font-black text-[#15623f]"
           >
-            <Compass className="h-4 w-4 shrink-0" />
+            <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               {strings.gateUnlockedBanner}:{' '}
               {lang === 'ko' ? banner.unlockedGateNameKo : banner.unlockedGateNameEn}
@@ -1795,7 +1872,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
             data-testid="quest-unlocked-chronicle-card"
             className="bq-row mt-2.5 flex items-center gap-2.5 border-[#a87922] px-3 py-2 text-left"
           >
-            <BookOpen className="h-5 w-5 shrink-0 text-[#991b1b]" />
+            <BookOpen className="h-5 w-5 shrink-0 text-[#991b1b]" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <div className="text-[10px] font-black uppercase text-[#991b1b]">
                 {strings.chronicleUnlockedBadge.replace('{ep}', String(chron.episode))}
@@ -1846,10 +1923,10 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
           <div data-testid="quest-auto-next-timer" className="mt-3 px-1 text-left">
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-[#15623f]">
               <span className="flex items-center gap-1">
-                <Bot className="h-3.5 w-3.5" />
+                <Bot className="h-3.5 w-3.5" aria-hidden="true" />
                 {strings.autoNextIn.replace('{s}', String(Math.max(1, Math.ceil(remainMs / 1000))))}
               </span>
-              <span>{(remainMs / 1000).toFixed(1)}s</span>
+              <span className="tabular-nums">{(remainMs / 1000).toFixed(1)}s</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
               <div
@@ -1870,7 +1947,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
                 className="bq-btn-red flex min-h-[48px] w-full items-center justify-center gap-1.5 px-4 text-sm font-black uppercase"
               >
                 <span>{strings.nextStageBtn} (EP {banner.nextStage})</span>
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           )}
@@ -1882,7 +1959,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
               onClick={() => onReplay(banner.episode)}
               className="bq-btn-stone flex min-h-[44px] items-center justify-center gap-1 px-3 text-xs font-extrabold"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{strings.replayStageBtn}</span>
             </button>
             <button
