@@ -112,6 +112,8 @@ interface FloatText {
 export const QuestLastWarPage: React.FC = () => {
   const [lang, setLang] = useState<QuestLang>(() => getStandaloneLang());
   const isKo = lang === 'ko';
+  const isKoRef = useRef<boolean>(isKo);
+  isKoRef.current = isKo;
   const [muted, setMuted] = useState(false);
   const [gold, setGold] = useState<number>(() => readQuestGold());
   const [hero, setHero] = useState<HeroId>('kadan');
@@ -206,11 +208,17 @@ export const QuestLastWarPage: React.FC = () => {
     const up = (e: KeyboardEvent) => {
       keysRef.current.delete(e.code);
     };
+    const clearInputs = () => {
+      keysRef.current.clear();
+      draggingRef.current = false;
+    };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    window.addEventListener('blur', clearInputs);
     return () => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', clearInputs);
     };
   }, []);
 
@@ -314,18 +322,27 @@ export const QuestLastWarPage: React.FC = () => {
     const loop = (now: number) => {
       const s = simRef.current;
       if (!s || s.finished) return;
+      if (document.hidden) {
+        lastMs = now;
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
       const dt = Math.min(0.05, (now - lastMs) / 1000);
       lastMs = now;
 
-      // Keep canvas sharp & responsive
+      // Keep canvas sharp & responsive (HiDPI up to 2x)
       const cw = canvas.clientWidth || 420;
       const ch = canvas.clientHeight || 640;
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(cw * dpr);
+      const targetH = Math.round(ch * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
       }
-      const W = canvas.width;
-      const H = canvas.height;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = cw;
+      const H = ch;
       const playerZ = 0.87;
 
       // Keyboard steering
@@ -523,7 +540,7 @@ export const QuestLastWarPage: React.FC = () => {
                 s.weaponTier = Math.min(3, s.weaponTier + 1);
                 s.squad += 2;
                 spawnParticles(bp.x, bp.y - 18, '#fde047', 18, 220);
-                addFloat(bp.x, bp.y - 30, isKo ? `무기 진화! ${WEAPON_NAMES[s.weaponTier].ko}` : `UPGRADED! ${WEAPON_NAMES[s.weaponTier].en}`, '#fde047');
+                addFloat(bp.x, bp.y - 30, isKoRef.current ? `무기 진화! ${WEAPON_NAMES[s.weaponTier].ko}` : `UPGRADED! ${WEAPON_NAMES[s.weaponTier].en}`, '#fde047');
               } else {
                 // Explosive barrel AoE blast damages nearby zombies!
                 spawnParticles(bp.x, bp.y - 18, '#f97316', 24, 260);
@@ -606,7 +623,7 @@ export const QuestLastWarPage: React.FC = () => {
             s.weaponTier = Math.min(3, s.weaponTier + 1);
             arcadeAudio.playGatePass(true);
             const pp = project(s.playerLaneX, playerZ, W, H);
-            addFloat(pp.x, pp.y - 38, isKo ? '무기 진화!' : 'WEAPON UP!', '#fde047');
+            addFloat(pp.x, pp.y - 38, isKoRef.current ? '무기 진화!' : 'WEAPON UP!', '#fde047');
           } else {
             s.squad = Math.max(0, s.squad - 3);
             s.shake = 8;
@@ -1034,7 +1051,7 @@ export const QuestLastWarPage: React.FC = () => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [phase, isKo]);
+  }, [phase]);
 
   const handlePointerToLane = (clientX: number) => {
     const canvas = canvasRef.current;
@@ -1070,6 +1087,13 @@ export const QuestLastWarPage: React.FC = () => {
             data-testid="lastwar-canvas"
             onPointerDown={(e) => {
               draggingRef.current = true;
+              if (typeof e.currentTarget.setPointerCapture === 'function') {
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // ignore synthetic pointer events without active pointerId
+                }
+              }
               handlePointerToLane(e.clientX);
             }}
             onPointerMove={(e) => {
@@ -1079,6 +1103,9 @@ export const QuestLastWarPage: React.FC = () => {
               draggingRef.current = false;
             }}
             onPointerCancel={() => {
+              draggingRef.current = false;
+            }}
+            onLostPointerCapture={() => {
               draggingRef.current = false;
             }}
             className="block h-full w-full touch-none"
@@ -1157,6 +1184,7 @@ export const QuestLastWarPage: React.FC = () => {
                   <button
                     type="button"
                     data-testid="lastwar-hero-kadan"
+                    aria-pressed={hero === 'kadan'}
                     onClick={() => setHero('kadan')}
                     className={`flex min-h-[78px] items-center gap-2.5 rounded-sm border p-2 text-left transition ${
                       hero === 'kadan'
@@ -1166,7 +1194,7 @@ export const QuestLastWarPage: React.FC = () => {
                   >
                     <img
                       src="/quest-assets/minigames/lastwar/lw_soldier_blue.webp"
-                      alt="Kadan"
+                      alt={isKo ? '카단 특공대' : 'Kadan Squad'}
                       className="h-12 w-12 shrink-0 object-contain"
                     />
                     <div className="min-w-0 text-[11px]">
@@ -1180,6 +1208,7 @@ export const QuestLastWarPage: React.FC = () => {
                   <button
                     type="button"
                     data-testid="lastwar-hero-celia"
+                    aria-pressed={hero === 'celia'}
                     onClick={() => setHero('celia')}
                     className={`flex min-h-[78px] items-center gap-2.5 rounded-sm border p-2 text-left transition ${
                       hero === 'celia'
@@ -1189,7 +1218,7 @@ export const QuestLastWarPage: React.FC = () => {
                   >
                     <img
                       src="/quest-assets/minigames/lastwar/lw_soldier_celia.webp"
-                      alt="Celia"
+                      alt={isKo ? '실리아 레인저' : 'Celia Ranger'}
                       className="h-12 w-12 shrink-0 object-contain"
                     />
                     <div className="min-w-0 text-[11px]">
@@ -1212,6 +1241,7 @@ export const QuestLastWarPage: React.FC = () => {
                         key={st.stage}
                         type="button"
                         data-testid={`lastwar-stage-${st.stage}`}
+                        aria-pressed={stageIdx === idx}
                         onClick={() => setStageIdx(idx)}
                         className={`flex min-h-[44px] flex-col items-center justify-center rounded-sm border text-[11px] font-black ${
                           stageIdx === idx
@@ -1247,6 +1277,8 @@ export const QuestLastWarPage: React.FC = () => {
           {(phase === 'victory' || phase === 'defeat') && (
             <div
               data-testid="lastwar-result-modal"
+              role="dialog"
+              aria-modal="true"
               className="absolute inset-0 z-20 flex items-center justify-center bg-black/82 p-4"
             >
               <div className={`${facilityPanel} max-h-full w-full max-w-sm overflow-y-auto p-5 text-center`}>
