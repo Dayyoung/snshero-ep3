@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import type { QuestLang } from '../types';
 import {
@@ -154,7 +154,11 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
     en: 'Your turn! Place your Hero piece.',
   });
   const [gameOver, setGameOver] = useState(false);
-  const [rewarded, setRewarded] = useState(false);
+  const rewardedRef = useRef(false);
+  const isKoRef = useRef(isKo);
+  isKoRef.current = isKo;
+  const onRewardGoldRef = useRef(onRewardGold);
+  onRewardGoldRef.current = onRewardGold;
 
   const hero = HERO_PIECES[heroIdx] || HERO_PIECES[0];
   const validMoves = useMemo(() => (gameOver || turn !== 1 ? [] : getValidMoves(board, 1)), [board, turn, gameOver]);
@@ -192,9 +196,12 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
           ko: `승리! (${p} : ${a}) +${reward}G 획득!`,
           en: `Victory! (${p} : ${a}) +${reward}G!`,
         });
-        if (!rewarded) {
-          setRewarded(true);
-          onRewardGold(reward, isKo ? `오델로 승리 보상 +${reward}G!` : `Othello Victory +${reward}G!`);
+        if (!rewardedRef.current) {
+          rewardedRef.current = true;
+          onRewardGoldRef.current(
+            reward,
+            isKoRef.current ? `오델로 승리 보상 +${reward}G!` : `Othello Victory +${reward}G!`,
+          );
         }
       } else if (p < a) {
         setStatusMsg({ ko: `AI 루시안 승리 (${p} : ${a})`, en: `AI Lucian Wins (${p} : ${a})` });
@@ -220,19 +227,22 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
     );
   };
 
+  const finalizeIfEndedRef = useRef(finalizeIfEnded);
+  finalizeIfEndedRef.current = finalizeIfEnded;
+
   // AI Turn Effect
   useEffect(() => {
     if (gameOver || turn !== 2) return;
     const timer = window.setTimeout(() => {
       const move = pickAiMove(board, difficulty);
       if (!move) {
-        finalizeIfEnded(board, 1);
+        finalizeIfEndedRef.current(board, 1);
         return;
       }
       const nextBoard = applyMove(board, move.r, move.c, 2, move.flips);
       setBoard(nextBoard);
       setLastFlipped(new Set([`${move.r},${move.c}`, ...move.flips.map(([fr, fc]) => `${fr},${fc}`)]));
-      finalizeIfEnded(nextBoard, 1);
+      finalizeIfEndedRef.current(nextBoard, 1);
     }, 420);
     return () => window.clearTimeout(timer);
   }, [board, turn, gameOver, difficulty]);
@@ -251,7 +261,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
     setBoard(createInitialBoard());
     setTurn(1);
     setGameOver(false);
-    setRewarded(false);
+    rewardedRef.current = false;
     setLastFlipped(new Set());
     setStatusMsg({ ko: '새 대국 시작! 당신의 차례입니다.', en: 'New match started! Your turn.' });
   };
@@ -281,7 +291,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
             <Sparkles className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
             {isKo ? '캐릭터 AI 오델로 (Othello)' : 'Character AI Othello'}
           </h2>
-          <p className="mt-0.5 text-[11px] text-[#574b42]" aria-live="polite">{isKo ? statusMsg.ko : statusMsg.en}</p>
+          <p role="status" className="mt-0.5 text-[11px] text-[#574b42]" aria-live="polite">{isKo ? statusMsg.ko : statusMsg.en}</p>
         </div>
 
         {/* Scrollable Body keeps 8x8 board strictly square on compact mobile heights */}
@@ -300,7 +310,11 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div
+            role="group"
+            aria-label={isKo ? 'AI 난이도 선택' : 'Select AI difficulty'}
+            className="flex items-center gap-1"
+          >
             {(['easy', 'normal', 'hard'] as Difficulty[]).map((d) => (
               <button
                 key={d}
@@ -316,7 +330,11 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
         </div>
 
         {/* Hero Disc Selector */}
-        <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div
+          role="group"
+          aria-label={isKo ? '내 캐릭터 돌 선택' : 'Select hero piece'}
+          className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1"
+        >
           <span className="shrink-0 text-[11px] font-bold text-[#574b42]">
             {isKo ? '내 캐릭터 돌:' : 'My Piece:'}
           </span>
@@ -336,6 +354,8 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
 
         {/* 8x8 Othello Board */}
         <div
+          role="grid"
+          aria-label={isKo ? '8×8 오델로 보드' : '8×8 Othello board'}
           className="mx-auto mt-2 grid w-full max-w-[344px] shrink-0 aspect-square grid-cols-8 grid-rows-8 gap-0.5 rounded-sm border border-[#241c17] bg-[#1b4332] p-1"
           data-testid="othello-board"
         >
