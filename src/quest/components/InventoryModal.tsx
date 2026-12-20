@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Gem, Hammer, Package, Shield, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Gem, Hammer, Package, Shield, Sparkles, Trash2, Zap } from 'lucide-react';
 import { QuestItemArt } from './QuestItemArt';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
 import {
@@ -60,7 +60,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
   const [tab, setTab] = useState<'gear' | 'runes'>('gear');
   const [sortMode, setSortMode] = useState<EquipSortMode>('power');
   const [selectedItemUid, setSelectedItemUid] = useState<string | null>(null);
-  const [dismantleMsg, setDismantleMsg] = useState<string | null>(null);
+  const [dismantleMsg, setDismantleMsg] = useState<{ ko: string; en: string } | null>(null);
   const titleId = useId();
   const inspectorRef = useRef<HTMLHeadingElement>(null);
   const inspectFromBag = useRef(false);
@@ -106,6 +106,11 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
     return [...equippedList, ...hud.inventory];
   }, [hud.equipped, hud.inventory]);
 
+  const socketableItems = useMemo(
+    () => allItems.filter((i) => (i.sockets || 0) > (i.socketedRunes?.length ?? 0)),
+    [allItems],
+  );
+
   const inspectedItem = allItems.find((i) => i.uid === selectedItemUid) || null;
   const isInspectedEquipped = inspectedItem
     ? hud.equipped[inspectedItem.slot]?.uid === inspectedItem.uid
@@ -135,30 +140,30 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
         partsKo.push(`룬 ${res.runesSocketed}개 각인`);
         partsEn.push(`${res.runesSocketed} rune(s) socketed`);
       }
-      setDismantleMsg(
-        isKo
-          ? `✨ 자동 최적화 장착 완료! (${partsKo.join(' · ')})`
-          : `✨ Auto-Optimize complete! (${partsEn.join(' · ')})`,
-      );
+      setDismantleMsg({
+        ko: `자동 최적화 장착 완료! (${partsKo.join(' · ')})`,
+        en: `Auto-Optimize complete! (${partsEn.join(' · ')})`,
+      });
     } else {
-      setDismantleMsg(
-        isKo
-          ? '이미 최적의 장비가 장착되어 있습니다.'
-          : 'Your best gear is already equipped.',
-      );
+      setDismantleMsg({
+        ko: '이미 최적의 장비가 장착되어 있습니다.',
+        en: 'Your best gear is already equipped.',
+      });
     }
   };
 
   const handleBulk = (maxRarity: 'common' | 'magic' | 'rare') => {
     const res = onBulkDismantle(maxRarity);
     if (res.dismantledCount > 0) {
-      setDismantleMsg(
-        isKo
-          ? `${res.dismantledCount}개 일괄 분해 완료! (+${res.goldGained}G · +${res.dustGained} 가루)`
-          : `Dismantled ${res.dismantledCount} items! (+${res.goldGained}G · +${res.dustGained} Dust)`,
-      );
+      setDismantleMsg({
+        ko: `${res.dismantledCount}개 일괄 분해 완료! (+${res.goldGained}G · +${res.dustGained} 가루)`,
+        en: `Dismantled ${res.dismantledCount} items! (+${res.goldGained}G · +${res.dustGained} Dust)`,
+      });
     } else {
-      setDismantleMsg(isKo ? '분해할 해당 등급 장비가 없습니다.' : 'No matching items to dismantle.');
+      setDismantleMsg({
+        ko: '분해할 해당 등급 장비가 없습니다.',
+        en: 'No matching items to dismantle.',
+      });
     }
   };
 
@@ -187,7 +192,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                 <Package className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
                 <span>{isKo ? '모험가 인벤토리 · 장비 & 룬' : 'Adventurer Inventory · Gear & Runes'}</span>
               </h2>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#574b42] sm:mt-1 sm:gap-x-3 sm:text-xs">
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] tabular-nums text-[#574b42] sm:mt-1 sm:gap-x-3 sm:text-xs">
                 <span>{hud.gold.toLocaleString()}G</span>
                 <span>
                   {isKo ? `마력 가루 ${hud.dust}` : `Dust ${hud.dust}`}
@@ -230,7 +235,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                 <div className={`${overlaySection} p-2.5 sm:p-3`}>
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs font-bold sm:mb-3">
                     <h3>{isKo ? `${hud.activeHeroName} 장착 장비 (8부위)` : `${hud.activeHeroName} Equipped (8)`}</h3>
-                    <span className="text-[11px] text-[#574b42]">
+                    <span className="text-[11px] tabular-nums text-[#574b42]">
                       ATK {totalStats.attackPower} · DEF {totalStats.armor}
                     </span>
                   </div>
@@ -259,8 +264,10 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                                   {eq.enhanceLevel > 0 ? `+${eq.enhanceLevel} ` : ''}
                                   {isKo ? eq.nameKo : eq.nameEn}
                                 </div>
-                                <div className="text-[11px] text-[#574b42]">
-                                  {getSlotLabel(slot, lang)} · ⚡{computeEquipmentPower(eq)}
+                                <div className="flex items-center gap-0.5 text-[11px] tabular-nums text-[#574b42]">
+                                  <span>{getSlotLabel(slot, lang)} ·</span>
+                                  <Zap className="h-3 w-3 shrink-0 text-[#8c6b22]" aria-hidden="true" />
+                                  <span>{computeEquipmentPower(eq)}</span>
                                 </div>
                               </div>
                             </>
@@ -274,7 +281,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       );
                     })}
                   </div>
-                  <div className="mt-2 grid grid-cols-3 gap-x-2 gap-y-1 border-t border-[#ded3c7] pt-2 text-[10px] text-[#574b42] sm:mt-3 sm:gap-2 sm:pt-3 sm:text-[11px]">
+                  <div className="mt-2 grid grid-cols-3 gap-x-2 gap-y-1 border-t border-[#ded3c7] pt-2 text-[10px] tabular-nums text-[#574b42] sm:mt-3 sm:gap-2 sm:pt-3 sm:text-[11px]">
                     <div>HP {totalStats.maxHp}</div>
                     <div>MP {totalStats.maxMp}</div>
                     <div>CRIT {totalStats.critChance}%</div>
@@ -304,8 +311,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           </div>
                         </div>
                       </div>
-                      <span className="shrink-0 border border-[#ded3c7] bg-[#faf7f0] px-2 py-0.5 text-xs font-bold">
-                        ⚡{computeEquipmentPower(inspectedItem)}
+                      <span className="inline-flex shrink-0 items-center gap-0.5 border border-[#ded3c7] bg-[#faf7f0] px-2 py-0.5 text-xs font-bold tabular-nums">
+                        <Zap className="h-3 w-3 text-[#8c6b22]" aria-hidden="true" />
+                        <span>{computeEquipmentPower(inspectedItem)}</span>
                       </span>
                     </div>
 
@@ -314,8 +322,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                         data-testid="inspector-mythic-effect"
                         className="mt-3 border border-[#d7a9a6] bg-[#f8ebe7] px-3 py-2"
                       >
-                        <div className="text-xs font-bold text-[#852229]">
-                          ⚜ {isKo ? MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].titleKo : MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].titleEn}
+                        <div className="flex items-center gap-1 text-xs font-bold text-[#852229]">
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{isKo ? MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].titleKo : MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].titleEn}</span>
                         </div>
                         <div className="mt-1 text-xs leading-relaxed">
                           {isKo ? MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].descKo : MYTHIC_EFFECT_DEFS[inspectedItem.mythicEffect].descEn}
@@ -366,11 +375,14 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                       <button
                         type="button"
                         data-testid="inv-enhance-btn"
-                        disabled={inspectedItem.enhanceLevel >= 10}
+                        disabled={
+                          inspectedItem.enhanceLevel >= 10 ||
+                          hud.gold < 40 + inspectedItem.enhanceLevel * 35
+                        }
                         onClick={() => onEnhanceItem(inspectedItem.uid)}
-                        className={`${isInspectedEquipped ? overlayPrimary : overlaySecondary} inline-flex items-center gap-1`}
+                        className={`${isInspectedEquipped ? overlayPrimary : overlaySecondary} inline-flex items-center gap-1 tabular-nums`}
                       >
-                        <Hammer className="h-3.5 w-3.5" />
+                        <Hammer className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>
                           {inspectedItem.enhanceLevel >= 10
                             ? 'MAX'
@@ -444,8 +456,12 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                   </div>
                 </div>
 
-                <div role="status" className="empty:hidden">
-                  {dismantleMsg && <p data-testid="inv-dismantle-toast" className={`${overlaySection} px-3 py-2 text-xs font-bold`}>{dismantleMsg}</p>}
+                <div role="status" aria-live="polite" className="empty:hidden">
+                  {dismantleMsg && (
+                    <p data-testid="inv-dismantle-toast" className={`${overlaySection} px-3 py-2 text-xs font-bold`}>
+                      {isKo ? dismantleMsg.ko : dismantleMsg.en}
+                    </p>
+                  )}
                 </div>
 
                 {/* Bag Grid */}
@@ -486,7 +502,10 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                               <span className="rounded-sm bg-[#efe5d8] px-1.5 py-0.5 text-[11px] font-bold">
                                 {rc[lang]}
                               </span>
-                              <span className="text-[11px] font-bold">⚡{computeEquipmentPower(item)}</span>
+                              <span className="inline-flex items-center gap-0.5 text-[11px] font-bold tabular-nums">
+                                <Zap className="h-3 w-3 text-[#8c6b22]" aria-hidden="true" />
+                                <span>{computeEquipmentPower(item)}</span>
+                              </span>
                             </div>
                             <div className="mt-1 text-xs font-bold wrap-break-word">
                               {item.enhanceLevel > 0 ? `+${item.enhanceLevel} ` : ''}
@@ -519,7 +538,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#241c17]"
                           style={{ color: rune.color }}
                         >
-                          <Gem className="h-5 w-5" />
+                          <Gem className="h-5 w-5" aria-hidden="true" />
                         </div>
                         <div>
                           <div className="text-xs font-bold">
@@ -530,7 +549,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           </div>
                         </div>
                       </div>
-                      <span className="border border-[#ded3c7] bg-[#faf7f0] px-2 py-0.5 text-xs font-bold">
+                      <span className="border border-[#ded3c7] bg-[#faf7f0] px-2 py-0.5 text-xs font-bold tabular-nums">
                         x{count}
                       </span>
                     </div>
@@ -541,10 +560,10 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
               {/* Socket into selected item or first socketable equipped item */}
               <div className={`${overlaySection} p-3`}>
                 <h3 className="mb-2 flex items-center gap-1.5 text-xs font-bold">
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>{isKo ? '소켓 장비에 룬 장착' : 'Socket Runes into Gear'}</span>
                 </h3>
-                {allItems.filter((i) => (i.sockets || 0) > (i.socketedRunes?.length ?? 0)).length === 0 ? (
+                {socketableItems.length === 0 ? (
                   <div className="text-xs text-[#574b42]">
                     {isKo
                       ? '빈 룬 소켓이 있는 희귀/전설 장비가 없습니다.'
@@ -552,8 +571,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {allItems
-                      .filter((i) => (i.sockets || 0) > (i.socketedRunes?.length ?? 0))
+                    {socketableItems
                       .slice(0, 6)
                       .map((eq) => (
                         <div
