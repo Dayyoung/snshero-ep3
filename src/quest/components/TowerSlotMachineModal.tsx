@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Crown, Flame, Hammer, Shield, Sparkles, Wind } from 'lucide-react';
 import type { TowerSlotOutcomeId } from '../arenaEngine';
 import type { QuestLang } from '../types';
@@ -170,10 +170,10 @@ function renderMedallionCell(sym: SymbolId, isKo: boolean, isHighlighted: boolea
       <span
         className={`mt-0.5 inline-flex items-center gap-0.5 text-[9px] font-black leading-none tracking-tight ${vis.text}`}
       >
-        {sym === 'kadan' && <Shield className="h-2.5 w-2.5" />}
-        {sym === 'silia' && <Wind className="h-2.5 w-2.5" />}
-        {sym === 'ignis' && <Flame className="h-2.5 w-2.5" />}
-        {sym === 'grimli' && <Hammer className="h-2.5 w-2.5" />}
+        {sym === 'kadan' && <Shield className="h-2.5 w-2.5" aria-hidden="true" />}
+        {sym === 'silia' && <Wind className="h-2.5 w-2.5" aria-hidden="true" />}
+        {sym === 'ignis' && <Flame className="h-2.5 w-2.5" aria-hidden="true" />}
+        {sym === 'grimli' && <Hammer className="h-2.5 w-2.5" aria-hidden="true" />}
         <span>{isKo ? vis.labelKo : vis.labelEn}</span>
       </span>
     </div>
@@ -187,6 +187,7 @@ interface TowerSlotMachineModalProps {
 
 export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ lang, onComplete }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [outcome] = useState<OutcomeSpec>(() => rollWeightedOutcome());
   const [finalGrid] = useState<SymbolId[][]>(() => buildFinalGrid(outcome));
   const strips = useMemo(() => buildReelStrips(finalGrid), [finalGrid]);
@@ -200,11 +201,19 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
 
   const completedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
 
   const triggerFinish = () => {
     if (completedRef.current) return;
     completedRef.current = true;
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (shakeTimerRef.current) {
+      window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = null;
+    }
     onComplete(outcome.id);
   };
 
@@ -290,12 +299,23 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
       setSpinDone(true);
       arcadeAudio.playSlotWin(outcome.isUltimate ? 'mega' : 'big');
       setCabinetShake(true);
-      window.setTimeout(() => setCabinetShake(false), 380);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => {
+        shakeTimerRef.current = null;
+        setCabinetShake(false);
+      }, 380);
     };
 
     rafRef.current = requestAnimationFrame(animate);
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (shakeTimerRef.current) {
+        window.clearTimeout(shakeTimerRef.current);
+        shakeTimerRef.current = null;
+      }
     };
   }, [finalGrid, outcome]);
 
@@ -331,12 +351,12 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
       `}</style>
 
       <QuestOverlayPanel
-        labelledBy="tower-slot-title"
-        onDismiss={() => onComplete(outcome.id)}
+        labelledBy={titleId}
+        onDismiss={triggerFinish}
         className={`max-w-[404px] p-4 ${cabinetShake ? 'tower-slot-shake' : ''}`}
       >
         <QuestOverlayClose
-          onClick={() => onComplete(outcome.id)}
+          onClick={triggerFinish}
           label={isKo ? '닫기' : 'Close'}
           testId="tower-slot-close-btn"
         />
@@ -345,7 +365,7 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#cfc3b5] pb-2.5 pr-12">
           <div className="flex min-w-0 items-center gap-2">
             <Crown className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
-            <h3 id="tower-slot-title" className="text-xs font-black tracking-wide text-[#241c17] sm:text-sm">
+            <h3 id={titleId} className="text-xs font-black tracking-wide text-[#241c17] sm:text-sm">
               {isKo ? '타워 로열 3×3 필살기 슬롯' : 'ROYAL TOWER 3×3 ULTIMATE SLOT'}
             </h3>
           </div>
@@ -440,6 +460,7 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
         {/* Outcome Marquee Box */}
         <div
           data-testid="tower-slot-result-banner"
+          aria-live="polite"
           className={`${overlaySection} mt-3 min-h-[62px] px-3 py-2 text-center`}
         >
           {!spinDone ? (
