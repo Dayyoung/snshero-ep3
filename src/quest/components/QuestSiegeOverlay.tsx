@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Flame, Shield, Sparkles, Swords, Trophy, X } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Clock, Flame, Shield, Sparkles, Swords, Trophy, X } from 'lucide-react';
 import { rollEquipmentDrop } from '../rpgData';
 import type { OnlinePeerSummary, QuestEquipItem, QuestLang } from '../types';
 import { SIEGE_DURATION_MS, formatSiegeCountdown } from '../worldSiege';
@@ -95,7 +95,12 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
   onVictory,
   onClose,
 }) => {
+  const headingId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const playerAtkRef = useRef(playerAtk);
+  playerAtkRef.current = playerAtk;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [phase, setPhase] = useState<'fighting' | 'victory' | 'defeat'>('fighting');
   const [hudState, setHudState] = useState({
     hp: Math.max(220, playerMaxHp),
@@ -233,7 +238,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     const st = stateRef.current;
     if (!st || st.done || st.player.atkCd > 0) return;
     st.player.atkCd = 0.28;
-    const dmg = Math.max(48, Math.round(playerAtk * 1.45));
+    const dmg = Math.max(48, Math.round(playerAtkRef.current * 1.45));
 
     // Slash ring visual
     st.rings.push({
@@ -291,17 +296,22 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     }
   };
 
-  // Keyboard controls
+  // Keyboard controls (with Escape close, e.repeat guard, and blur key release)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
       const st = stateRef.current;
       if (!st) return;
       const k = e.key.toLowerCase();
       st.keys.add(k);
-      if (k === 'q') {
+      if (k === 'q' && !e.repeat) {
         e.preventDefault();
         triggerInfinitePotion();
-      } else if (k === ' ') {
+      } else if (k === ' ' && !e.repeat) {
         e.preventDefault();
         triggerPlayerAttack();
       }
@@ -309,11 +319,16 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     const onKeyUp = (e: KeyboardEvent) => {
       stateRef.current?.keys.delete(e.key.toLowerCase());
     };
+    const onWindowBlur = () => {
+      stateRef.current?.keys.clear();
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
     };
   }, []);
 
@@ -326,6 +341,10 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
+      if (document.hidden) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
       const st = stateRef.current;
       const canvas = canvasRef.current;
       if (!st || !canvas) {
@@ -490,9 +509,17 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         if (rg.life <= 0) st.rings.splice(i, 1);
       }
 
-      // Render Siege Canvas
+      // Render Siege Canvas (HiDPI up to 2x)
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const targetW = Math.round(WORLD_W * dpr);
+      const targetH = Math.round(WORLD_H * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
       const ctx = canvas.getContext('2d');
       if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.save();
         if (st.shake > 0.2) {
           ctx.translate((Math.random() - 0.5) * st.shake, (Math.random() - 0.5) * st.shake);
@@ -662,23 +689,26 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     <div
       className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-2 sm:p-4 font-mono"
       data-testid="quest-siege-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={headingId}
     >
       <div className="bq-parchment-sheet relative flex max-h-[94dvh] w-full max-w-4xl flex-col rounded-sm p-3 sm:p-4 text-[#231f1a]">
         <button
           type="button"
           onClick={onClose}
           className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
-          aria-label="Close Siege"
+          aria-label={lang === 'ko' ? '공성전 닫기' : 'Close Siege'}
           data-testid="siege-close-btn"
         >
-          <X className="h-5 w-5 stroke-[3]" />
+          <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
         </button>
 
         {/* Top Siege Status Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#b5ad94] pb-2.5 pr-8">
           <div>
-            <h2 className="bq-text-gold text-base font-black sm:text-lg flex items-center gap-1.5">
-              <Swords className="h-4 w-4 text-red-700" />
+            <h2 id={headingId} className="bq-text-gold text-base font-black sm:text-lg flex items-center gap-1.5">
+              <Swords className="h-4 w-4 text-red-700" aria-hidden="true" />
               {lang === 'ko' ? '중앙 성채 공성전 인스턴스' : 'Central Citadel Siege Instance'}
             </h2>
             <p className="text-[11px] font-bold text-[#524b3e]">
@@ -688,10 +718,14 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="bq-row px-2.5 py-1 text-xs font-black text-red-800">
-              ⏱ {formatSiegeCountdown(hudState.remainingSec)}
+            <span
+              role="timer"
+              className="bq-row inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black text-red-800 tabular-nums"
+            >
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatSiegeCountdown(hudState.remainingSec)}
             </span>
-            <span className="bq-row px-2.5 py-1 text-xs font-black text-[#231f1a]">
+            <span className="bq-row px-2.5 py-1 text-xs font-black text-[#231f1a] tabular-nums">
               {hudState.activeWallName}: {hudState.activeWallHpPct}%
             </span>
           </div>
@@ -713,7 +747,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
             <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-4">
               <div className="bq-parchment-sheet max-w-md w-full p-4 text-center">
                 <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#231e19] bg-amber-300">
-                  {phase === 'victory' ? <Trophy className="h-6 w-6 text-amber-900" /> : <Shield className="h-6 w-6 text-red-800" />}
+                  {phase === 'victory' ? <Trophy className="h-6 w-6 text-amber-900" aria-hidden="true" /> : <Shield className="h-6 w-6 text-red-800" aria-hidden="true" />}
                 </div>
                 <h3 className="bq-text-gold text-lg font-black">
                   {phase === 'victory'
@@ -760,7 +794,14 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
                 {lang === 'ko' ? 'WASD/탭 이동 · Space 공격 · Q 무한물약' : 'WASD/Tap Move · Space Strike · Q Inf. Potion'}
               </span>
             </div>
-            <div className="mt-1 h-3 w-full overflow-hidden rounded-sm border border-[#231e19] bg-[#3f3a34]">
+            <div
+              role="progressbar"
+              aria-label={lang === 'ko' ? '공성전 체력' : 'Siege HP'}
+              aria-valuemin={0}
+              aria-valuemax={hudState.maxHp}
+              aria-valuenow={hudState.hp}
+              className="mt-1 h-3 w-full overflow-hidden rounded-sm border border-[#231e19] bg-[#3f3a34]"
+            >
               <div
                 className="h-full bg-red-600 transition-all"
                 style={{ width: `${Math.max(0, Math.min(100, (hudState.hp / Math.max(1, hudState.maxHp)) * 100))}%` }}
@@ -775,7 +816,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
               className="bq-btn-stone flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-black text-white"
               data-testid="siege-attack-btn"
             >
-              <Swords className="h-4 w-4" />
+              <Swords className="h-4 w-4" aria-hidden="true" />
               {lang === 'ko' ? '공성 공격' : 'Siege Strike'}
             </button>
             <button
@@ -784,9 +825,9 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
               className="bq-btn-red flex min-h-[44px] items-center gap-1.5 px-4 py-2 text-xs font-black text-white"
               data-testid="siege-infinite-potion-btn"
             >
-              <Flame className="h-4 w-4 text-amber-300" />
+              <Flame className="h-4 w-4 text-amber-300" aria-hidden="true" />
               {lang === 'ko' ? '무한 물약 ∞' : 'Inf. Potion ∞'}
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
