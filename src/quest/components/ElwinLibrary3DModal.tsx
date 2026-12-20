@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -105,6 +105,9 @@ function makeBookCoverTexture(
 
 export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, onClose }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [stage, setStage] = useState<LibraryStage>('lobby');
   const [shelfKind, setShelfKind] = useState<ShelfKind>('novel');
   const [slideStart, setSlideStart] = useState<number>(0); // 0, 10, 20, 30
@@ -126,7 +129,25 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
   const shelfKindRef = useRef<ShelfKind>(shelfKind);
   const pinchStartDistRef = useRef<number | null>(null);
   const swipeStartXRef = useRef<number | null>(null);
+  const openTimerRef = useRef<number | null>(null);
   const vrBaselineRef = useRef<{ alpha: number; beta: number; gamma: number } | null>(null);
+
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.repeat) {
+        e.stopPropagation();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      window.removeEventListener('keydown', onEsc);
+      if (openTimerRef.current !== null) {
+        window.clearTimeout(openTimerRef.current);
+        openTimerRef.current = null;
+      }
+    };
+  }, []);
 
   stageRef.current = stage;
   slideStartRef.current = slideStart;
@@ -335,6 +356,10 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
 
           const renderLoop = (now: number) => {
             if (cancelled || !renderer) return;
+            if (document.hidden) {
+              rafId = requestAnimationFrame(renderLoop);
+              return;
+            }
             const curStage = stageRef.current;
             if (curStage !== prevStage) {
               prevStage = curStage;
@@ -456,12 +481,21 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
       ? Math.max(1, Math.ceil(novelPages.length / 2))
       : Math.max(1, Math.ceil(webtoonPanels.length / 2));
 
+  const clearOpenTimer = () => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+  };
+
   const openBookWithAnimation = (ep: number) => {
+    clearOpenTimer();
     setSelectedEp(ep);
     setSpreadIndex(0);
     setZoom(1.0);
     setStage('opening');
-    window.setTimeout(() => {
+    openTimerRef.current = window.setTimeout(() => {
+      openTimerRef.current = null;
       setStage('reading');
     }, 760);
   };
@@ -469,6 +503,9 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
   return (
     <div
       data-testid="elwin-library-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       className="fixed inset-0 z-50 flex flex-col bg-[#09080f] font-mono text-[#fdfcfc]"
     >
       {/* Top Header */}
@@ -479,18 +516,19 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
               type="button"
               data-testid="library-back-btn"
               onClick={() => {
+                clearOpenTimer();
                 if (stage === 'reading' || stage === 'opening') setStage('shelf');
                 else setStage('lobby');
               }}
               className="flex min-h-[44px] items-center gap-1 rounded-sm border border-white/15 bg-[#1b1829] px-2.5 text-xs font-black text-slate-200"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>{isKo ? '뒤로' : 'Back'}</span>
             </button>
           )}
-          <BookOpen className="h-5 w-5 text-violet-300" />
+          <BookOpen className="h-5 w-5 text-violet-300" aria-hidden="true" />
           <div>
-            <h2 className="text-xs font-black text-violet-200 sm:text-sm">
+            <h2 id={titleId} className="text-xs font-black text-violet-200 sm:text-sm">
               {isKo ? '엘윈 Three.js 3D VR 도서관' : 'Elwin Three.js 3D VR Library'}
             </h2>
             <p className="text-[10px] text-slate-400">
@@ -511,6 +549,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
           <button
             type="button"
             data-testid="library-vr-toggle"
+            aria-pressed={vrMode}
             onClick={handleToggleVr}
             className={`flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black ${
               vrMode
@@ -518,16 +557,17 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 : 'border-white/15 bg-[#1b1829] text-slate-300'
             }`}
           >
-            <Glasses className="h-4 w-4" />
+            <Glasses className="h-4 w-4" aria-hidden="true" />
             <span>{vrMode ? (isKo ? 'VR 고정 ON' : 'VR LOCK ON') : 'VR'}</span>
           </button>
           <button
             type="button"
             data-testid="library-close-btn"
+            aria-label={isKo ? '도서관 닫기' : 'Close Library'}
             onClick={onClose}
             className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#1b1829] text-slate-200 hover:bg-slate-700"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -552,6 +592,9 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 }
                 swipeStartXRef.current = null;
               }}
+              onPointerCancel={() => {
+                swipeStartXRef.current = null;
+              }}
             />
 
             {!webglReady && (
@@ -573,7 +616,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                     }}
                     className="flex min-h-[180px] flex-col items-center justify-center gap-2 border-2 border-sky-400/75 bg-[#0f1628]/88 p-4 text-center shadow-2xl transition hover:border-sky-300 hover:bg-[#16203a]/95"
                   >
-                    <BookOpen className="h-10 w-10 text-sky-300" />
+                    <BookOpen className="h-10 w-10 text-sky-300" aria-hidden="true" />
                     <span className="text-sm font-black text-sky-200 sm:text-base">
                       {isKo ? '좌측 서재 · 웹소설' : 'Left Shelf · Web Novel'}
                     </span>
@@ -593,7 +636,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                     }}
                     className="flex min-h-[180px] flex-col items-center justify-center gap-2 border-2 border-violet-400/75 bg-[#191129]/88 p-4 text-center shadow-2xl transition hover:border-violet-300 hover:bg-[#23183b]/95"
                   >
-                    <Eye className="h-10 w-10 text-violet-300" />
+                    <Eye className="h-10 w-10 text-violet-300" aria-hidden="true" />
                     <span className="text-sm font-black text-violet-200 sm:text-base">
                       {isKo ? '우측 서재 · 웹툰' : 'Right Shelf · Webtoon'}
                     </span>
@@ -617,7 +660,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       onClick={() => setSlideStart((s) => Math.max(0, s - 10))}
                       className="flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-400/60 bg-[#1a1524] px-3 text-xs font-black text-amber-200 disabled:opacity-35"
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                       <span>{isKo ? '이전 10권' : 'Prev 10'}</span>
                     </button>
 
@@ -635,7 +678,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       className="flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-400/60 bg-[#1a1524] px-3 text-xs font-black text-amber-200 disabled:opacity-35"
                     >
                       <span>{isKo ? '다음 10권' : 'Next 10'}</span>
-                      <ChevronRight className="h-4 w-4" />
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
 
@@ -710,6 +753,12 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 setZoom((z) => Math.max(0.8, Math.min(2.6, Number((z * scale).toFixed(2)))));
               }
             }}
+            onTouchEnd={() => {
+              pinchStartDistRef.current = null;
+            }}
+            onTouchCancel={() => {
+              pinchStartDistRef.current = null;
+            }}
           >
             {/* Controls Bar */}
             <div className="flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 border border-white/10 bg-[#0d0a14] px-3 py-1.5">
@@ -718,20 +767,20 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.8, Number((z - 0.2).toFixed(2))))}
                   className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/15 bg-[#1b1728]"
-                  aria-label="Zoom Out"
+                  aria-label={isKo ? '축소' : 'Zoom Out'}
                 >
-                  <Minus className="h-4 w-4" />
+                  <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <span data-testid="library-zoom-val" className="min-w-[46px] text-center text-xs font-black text-amber-200">
+                <span data-testid="library-zoom-val" className="min-w-[46px] text-center text-xs font-black tabular-nums text-amber-200">
                   {Math.round(zoom * 100)}%
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(2.6, Number((z + 0.2).toFixed(2))))}
                   className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm border border-white/15 bg-[#1b1728]"
-                  aria-label="Zoom In"
+                  aria-label={isKo ? '확대' : 'Zoom In'}
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
                 {vrMode && (
                   <button
@@ -742,7 +791,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                     }}
                     className="flex min-h-[44px] items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-2.5 text-[11px] font-bold text-emerald-200"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{isKo ? '시야 재정렬' : 'Recenter'}</span>
                   </button>
                 )}
@@ -788,7 +837,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                     ) : webtoonPanels[spreadIndex * 2] ? (
                       <img
                         src={webtoonPanels[spreadIndex * 2]}
-                        alt={`EP ${selectedEp} Panel`}
+                        alt={isKo ? `${selectedEp}화 웹툰 패널` : `EP ${selectedEp} Panel`}
                         className="max-h-full max-w-full object-contain"
                       />
                     ) : (
@@ -826,7 +875,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                     ) : webtoonPanels[spreadIndex * 2 + 1] ? (
                       <img
                         src={webtoonPanels[spreadIndex * 2 + 1]}
-                        alt={`EP ${selectedEp} Panel`}
+                        alt={isKo ? `${selectedEp}화 웹툰 패널` : `EP ${selectedEp} Panel`}
                         className="max-h-full max-w-full object-contain"
                       />
                     ) : (
