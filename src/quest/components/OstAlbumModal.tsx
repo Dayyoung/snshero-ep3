@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Disc3, Music2, Pause, Play, ShieldCheck, Volume2 } from 'lucide-react';
+import { Disc3, Music2, Pause, Play, ShieldCheck, SkipBack, SkipForward, Volume2 } from 'lucide-react';
 import { type OstTrackMeta, SNSHERO_OST_ALBUM } from '../ostCatalog';
 import type { QuestLang } from '../types';
 import {
@@ -17,6 +17,7 @@ interface OstAlbumModalProps {
 }
 
 function fmtSec(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00';
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${m}:${String(s).padStart(2, '0')}`;
@@ -40,8 +41,16 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
     el.volume = volume;
     audioElRef.current = el;
 
-    const onTime = () => setCurrentTime(el.currentTime || 0);
-    const onDur = () => setDuration(el.duration || 0);
+    const onTime = () => setCurrentTime(Number.isFinite(el.currentTime) ? el.currentTime : 0);
+    const onDur = () => {
+      if (Number.isFinite(el.duration) && el.duration > 0) {
+        setDuration(el.duration);
+      }
+    };
+    const onError = () => {
+      setPlayingId(null);
+      onPreviewActiveChange?.(false);
+    };
     const onEnded = () => {
       setPlayingId((cur) => {
         if (!cur) return null;
@@ -49,15 +58,23 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
         const next = SNSHERO_OST_ALBUM[(idx + 1) % SNSHERO_OST_ALBUM.length];
         if (next) {
           el.src = next.url;
-          el.play().catch(() => {});
+          el.currentTime = 0;
+          setCurrentTime(0);
+          setDuration(next.durationSec);
+          el.play().catch(() => {
+            setPlayingId(null);
+            onPreviewActiveChange?.(false);
+          });
           return next.id;
         }
+        onPreviewActiveChange?.(false);
         return null;
       });
     };
 
     el.addEventListener('timeupdate', onTime);
     el.addEventListener('loadedmetadata', onDur);
+    el.addEventListener('error', onError);
     el.addEventListener('ended', onEnded);
 
     return () => {
@@ -65,6 +82,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
       el.src = '';
       el.removeEventListener('timeupdate', onTime);
       el.removeEventListener('loadedmetadata', onDur);
+      el.removeEventListener('error', onError);
       el.removeEventListener('ended', onEnded);
       onPreviewActiveChange?.(false);
     };
@@ -77,6 +95,21 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
     }
   }, [volume]);
 
+  const playTrack = (track: OstTrackMeta) => {
+    const el = audioElRef.current;
+    if (!el) return;
+    el.src = track.url;
+    el.currentTime = 0;
+    setCurrentTime(0);
+    setDuration(track.durationSec);
+    onPreviewActiveChange?.(true);
+    setPlayingId(track.id);
+    el.play().catch(() => {
+      setPlayingId(null);
+      onPreviewActiveChange?.(false);
+    });
+  };
+
   const handleToggleTrack = (track: OstTrackMeta) => {
     const el = audioElRef.current;
     if (!el) return;
@@ -86,11 +119,22 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
       onPreviewActiveChange?.(false);
       return;
     }
-    el.src = track.url;
-    el.currentTime = 0;
-    onPreviewActiveChange?.(true);
-    setPlayingId(track.id);
-    el.play().catch(() => {});
+    playTrack(track);
+  };
+
+  const handleStepTrack = (delta: -1 | 1) => {
+    if (SNSHERO_OST_ALBUM.length === 0) return;
+    const curIdx = playingId ? SNSHERO_OST_ALBUM.findIndex((t) => t.id === playingId) : -1;
+    const nextIdx = curIdx < 0 ? 0 : (curIdx + delta + SNSHERO_OST_ALBUM.length) % SNSHERO_OST_ALBUM.length;
+    const nextTrack = SNSHERO_OST_ALBUM[nextIdx];
+    if (nextTrack) playTrack(nextTrack);
+  };
+
+  const handleSeek = (sec: number) => {
+    const el = audioElRef.current;
+    if (!el || !Number.isFinite(sec)) return;
+    el.currentTime = sec;
+    setCurrentTime(sec);
   };
 
   const activeMeta = SNSHERO_OST_ALBUM.find((t) => t.id === playingId) || null;
@@ -178,6 +222,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                   <button
                     type="button"
                     data-testid={`ost-play-${t.trackNo}`}
+                    aria-pressed={isPlaying}
                     onClick={() => handleToggleTrack(t)}
                     className={`${isPlaying ? overlayPrimary : overlaySecondary} grid h-11 w-11 shrink-0 place-items-center px-0`}
                     aria-label={isPlaying ? (isKo ? '일시정지' : 'Pause') : isKo ? '재생' : 'Play'}
@@ -202,8 +247,8 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                       >
                         {t.source === 'flow_music_vocal'
                           ? isKo
-                            ? '🎄 FLOW MUSIC (캐롤 보컬)'
-                            : '🎄 FLOW MUSIC (Vocal Carol)'
+                            ? 'FLOW MUSIC (캐롤 보컬)'
+                            : 'FLOW MUSIC (Vocal Carol)'
                           : t.source === 'vocal_removed_mr'
                             ? isKo
                               ? '보컬 제거 MR'
@@ -235,18 +280,58 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
         </div>
 
         {/* Bottom Now Playing Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-2.5 text-[11px] text-[#574b42] sm:px-5">
-          <div className="flex min-w-0 items-center gap-2 truncate">
-            <Music2 className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />
-            <span className="truncate font-bold text-[#241c17]">
-              {activeMeta
-                ? `${isKo ? activeMeta.titleKo : activeMeta.titleEn} (${fmtSec(currentTime)} / ${fmtSec(duration || activeMeta.durationSec)})`
-                : isKo
-                  ? `트랙을 선택해 사전 청취하세요 (${SNSHERO_OST_ALBUM.length}곡 수록)`
-                  : `Select any of the ${SNSHERO_OST_ALBUM.length} tracks to preview`}
-            </span>
+        <div className="flex flex-col gap-2 border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-2.5 text-[11px] text-[#574b42] sm:px-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 truncate" aria-live="polite">
+              <Music2 className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />
+              <span className="truncate font-bold text-[#241c17]">
+                {activeMeta
+                  ? `${isKo ? activeMeta.titleKo : activeMeta.titleEn} (${fmtSec(currentTime)} / ${fmtSec(duration || activeMeta.durationSec)})`
+                  : isKo
+                    ? `트랙을 선택해 사전 청취하세요 (${SNSHERO_OST_ALBUM.length}곡 수록)`
+                    : `Select any of the ${SNSHERO_OST_ALBUM.length} tracks to preview`}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {activeMeta ? (
+                <>
+                  <button
+                    type="button"
+                    data-testid="ost-prev-btn"
+                    onClick={() => handleStepTrack(-1)}
+                    aria-label={isKo ? '이전 곡' : 'Previous track'}
+                    className={`${overlaySecondary} grid h-8 w-8 place-items-center px-0`}
+                  >
+                    <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="ost-next-btn"
+                    onClick={() => handleStepTrack(1)}
+                    aria-label={isKo ? '다음 곡' : 'Next track'}
+                    className={`${overlaySecondary} grid h-8 w-8 place-items-center px-0`}
+                  >
+                    <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </>
+              ) : (
+                <span className="text-[10px] text-[#574b42]">OST · {SNSHERO_OST_ALBUM.length}</span>
+              )}
+            </div>
           </div>
-          <span className="shrink-0 text-[10px] text-[#574b42]">OST · {SNSHERO_OST_ALBUM.length}</span>
+          {activeMeta && (
+            <input
+              type="range"
+              data-testid="ost-seek-slider"
+              aria-label={isKo ? '재생 위치 조절' : 'Seek position'}
+              min={0}
+              max={Math.max(1, duration || activeMeta.durationSec)}
+              step={1}
+              value={Math.min(currentTime, Math.max(1, duration || activeMeta.durationSec))}
+              onChange={(e) => handleSeek(Number(e.target.value))}
+              className="h-1.5 w-full cursor-pointer accent-[#a12f35]"
+            />
+          )}
         </div>
       </QuestOverlayPanel>
     </div>
