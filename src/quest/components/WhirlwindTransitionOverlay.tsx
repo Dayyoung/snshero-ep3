@@ -23,18 +23,25 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    let viewW = 1;
+    let viewH = 1;
     const resize = () => {
       const parent = canvas.parentElement;
-      const w = parent?.clientWidth || canvas.clientWidth || window.innerWidth;
-      const h = parent?.clientHeight || canvas.clientHeight || window.innerHeight;
-      canvas.width = Math.max(1, Math.round(w));
-      canvas.height = Math.max(1, Math.round(h));
+      const w = Math.max(1, Math.round(parent?.clientWidth || canvas.clientWidth || window.innerWidth));
+      const h = Math.max(1, Math.round(parent?.clientHeight || canvas.clientHeight || window.innerHeight));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = w;
+      viewH = h;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener('resize', resize);
 
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const start = performance.now();
-    const duration = 1050;
+    const duration = reducedMotion ? 450 : 1050;
     let raf = 0;
 
     // Seeded stardust particles streaming inward toward the dimensional rift
@@ -47,9 +54,21 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
 
     const draw = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
-      const easeOut = 1 - Math.pow(1 - p, 2.2);
-      const w = canvas.width;
-      const h = canvas.height;
+      if (p >= 1) {
+        if (!completedRef.current) {
+          completedRef.current = true;
+          onCompleteRef.current();
+        }
+        return;
+      }
+      if (document.hidden) {
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+      const motionP = reducedMotion ? 0.35 : p;
+      const easeOut = 1 - Math.pow(1 - motionP, 2.2);
+      const w = viewW;
+      const h = viewH;
       const cx = w / 2;
       const cy = h / 2;
       const maxR = Math.hypot(cx, cy) * 1.15;
@@ -86,13 +105,13 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
         ctx.restore();
       };
 
-      drawSegmentedArc(outerR, 6, p * 1.35, 'rgba(217, 170, 56, 0.42)', 2.0);
-      drawSegmentedArc(midR, 4, -p * 1.9, 'rgba(56, 189, 248, 0.45)', 2.0);
-      drawSegmentedArc(coreR, 3, p * 2.4, 'rgba(253, 224, 130, 0.48)', 2.2);
+      drawSegmentedArc(outerR, 6, motionP * 1.35, 'rgba(217, 170, 56, 0.42)', 2.0);
+      drawSegmentedArc(midR, 4, -motionP * 1.9, 'rgba(56, 189, 248, 0.45)', 2.0);
+      drawSegmentedArc(coreR, 3, motionP * 2.4, 'rgba(253, 224, 130, 0.48)', 2.2);
 
       // 3 layered tapered celestial energy ribbons curving smoothly inward (subdued alpha)
       for (let arm = 0; arm < 3; arm++) {
-        const baseA = (arm * Math.PI * 2) / 3 + p * 2.6;
+        const baseA = (arm * Math.PI * 2) / 3 + motionP * 2.6;
         for (let seg = 14; seg >= 1; seg--) {
           const t0 = seg / 14;
           const t1 = (seg - 1) / 14;
@@ -114,7 +133,7 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
 
       // Soft starlight dust converging into the center rift
       for (const em of embers) {
-        const travel = 1 - ((p * 1.15 + em.distMult) % 1);
+        const travel = 1 - ((motionP * 1.15 + em.distMult) % 1);
         const r = maxR * 0.65 * travel;
         const ang = em.angle + (1 - travel) * 0.9;
         const ex = Math.cos(ang) * r;
@@ -178,6 +197,8 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       data-testid="whirlwind-transition-overlay"
       className="fixed inset-0 z-[70] flex items-center justify-center pointer-events-auto"
     >
