@@ -93,6 +93,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                     <button
                       type="button"
                       data-testid={`quest-peer-move-${peer.peerId}`}
+                      aria-label={isKo ? `${peer.name} 위치로 이동` : `Move to ${peer.name}`}
                       onClick={() => onMoveToPeer(peer.peerId)}
                       className="flex min-h-[44px] min-w-[54px] items-center justify-center gap-1 rounded-sm border border-[#286044] bg-[#286044] px-2 text-xs font-black text-[#faf7f0] hover:bg-[#1f4d36] sm:min-w-[60px] sm:px-2.5"
                     >
@@ -102,6 +103,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                     <button
                       type="button"
                       data-testid={`quest-peer-pk-${peer.peerId}`}
+                      aria-label={isKo ? `${peer.name}에게 결투 신청` : `Challenge ${peer.name} to PvP`}
                       onClick={() => onChallengePeer(peer.peerId)}
                       className="flex min-h-[44px] min-w-[54px] items-center justify-center gap-1 rounded-sm border border-[#a12f35] bg-[#a12f35] px-2 text-xs font-black text-[#faf7f0] hover:bg-[#852229] sm:min-w-[60px] sm:px-2.5"
                     >
@@ -137,16 +139,27 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
   const [remainingMs, setRemainingMs] = useState(() =>
     Math.max(0, challenge.expiresAt - Date.now()),
   );
+  const [totalDurationMs, setTotalDurationMs] = useState(() =>
+    Math.max(3000, challenge.expiresAt - Date.now()),
+  );
 
   useEffect(() => {
-    setRemainingMs(Math.max(0, challenge.expiresAt - Date.now()));
+    const initial = Math.max(0, challenge.expiresAt - Date.now());
+    setRemainingMs(initial);
+    setTotalDurationMs(Math.max(3000, initial));
+    if (initial <= 0) return;
     const id = window.setInterval(() => {
-      setRemainingMs(Math.max(0, challenge.expiresAt - Date.now()));
+      const next = Math.max(0, challenge.expiresAt - Date.now());
+      setRemainingMs(next);
+      if (next <= 0) {
+        window.clearInterval(id);
+      }
     }, 80);
     return () => window.clearInterval(id);
   }, [challenge.duelId, challenge.expiresAt]);
 
-  const pct = Math.max(0, Math.min(100, (remainingMs / 3000) * 100));
+  const pct = Math.max(0, Math.min(100, (remainingMs / totalDurationMs) * 100));
+  const isExpired = remainingMs <= 0;
 
   return (
     <div
@@ -174,13 +187,20 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
             ? `${challenge.challengerName}님의 PK 도전!`
             : `Challenge from ${challenge.challengerName}!`}
         </h2>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#574b42]">
+        <p role="timer" className="mt-1.5 text-xs leading-relaxed text-[#574b42]">
           {isKo
             ? `수락 시 즉시 두 캐릭터가 대결합니다. (${(remainingMs / 1000).toFixed(1)}초 후 자동 거절)`
             : `Accept to start real-time PK combat. Auto-declines in ${(remainingMs / 1000).toFixed(1)}s.`}
         </p>
 
-        <div className="mt-3 h-2 w-full overflow-hidden border border-[#ded3c7] bg-[#f5eee3]">
+        <div
+          role="progressbar"
+          aria-label={isKo ? '결투 수락 남은 시간' : 'Remaining time to accept duel'}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(pct)}
+          className="mt-3 h-2 w-full overflow-hidden border border-[#ded3c7] bg-[#f5eee3]"
+        >
           <div
             className="h-full bg-[#a12f35] transition-all duration-75 motion-reduce:transition-none"
             style={{ width: `${pct}%` }}
@@ -191,8 +211,9 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
           <button
             type="button"
             data-testid="quest-pk-accept-btn"
+            disabled={isExpired}
             onClick={onAccept}
-            className={`${overlayPrimary} flex min-h-[48px] items-center justify-center gap-1.5 text-sm uppercase`}
+            className={`${overlayPrimary} flex min-h-[48px] items-center justify-center gap-1.5 text-sm uppercase disabled:cursor-not-allowed disabled:opacity-50`}
           >
             <Swords className="h-4 w-4" aria-hidden="true" />
             <span>{isKo ? '수락' : 'Accept'}</span>
