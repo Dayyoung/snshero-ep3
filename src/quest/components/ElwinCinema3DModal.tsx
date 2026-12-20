@@ -87,6 +87,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
     let cancelled = false;
     let rafId = 0;
     let renderer: import('three').WebGLRenderer | null = null;
+    let sceneRef: import('three').Scene | null = null;
     let onResize: (() => void) | null = null;
     const seatPos = getSeatCoords(selectedSeat);
 
@@ -97,6 +98,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
           const width = container.clientWidth || 800;
           const height = container.clientHeight || 480;
           const scene = new THREE.Scene();
+          sceneRef = scene;
           scene.background = new THREE.Color('#07060b');
           scene.fog = new THREE.Fog('#07060b', 10, 28);
 
@@ -287,6 +289,21 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
       cancelled = true;
       cancelAnimationFrame(rafId);
       if (onResize) window.removeEventListener('resize', onResize);
+      if (sceneRef) {
+        sceneRef.traverse((obj) => {
+          const mesh = obj as {
+            geometry?: { dispose?: () => void };
+            material?: { dispose?: () => void } | Array<{ dispose?: () => void }>;
+          };
+          mesh.geometry?.dispose?.();
+          if (Array.isArray(mesh.material)) {
+            mesh.material.forEach((m) => m?.dispose?.());
+          } else {
+            mesh.material?.dispose?.();
+          }
+        });
+        sceneRef = null;
+      }
       if (renderer) {
         if (renderer.domElement && renderer.domElement.parentNode) {
           renderer.domElement.parentNode.removeChild(renderer.domElement);
@@ -447,7 +464,11 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
           </div>
 
           {/* 20 Chairs Grid (4 rows × 5 columns) */}
-          <div className="grid w-full max-w-xl grid-cols-5 gap-2 sm:gap-3">
+          <div
+            role="group"
+            aria-label={isKo ? '상영관 좌석 선택 (20석)' : 'Select theater seat (20 seats)'}
+            className="grid w-full max-w-xl grid-cols-5 gap-2 sm:gap-3"
+          >
             {Array.from({ length: 20 }, (_, idx) => {
               const sc = getSeatCoords(idx);
               const isOptimal = sc.row === 1 || sc.row === 2;
@@ -557,6 +578,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 data-testid="cinema-youtube-iframe"
                 src="https://www.youtube.com/embed/mVP53tgfqx8?rel=0&playsinline=1"
                 title="SNSHero Movie"
+                loading="lazy"
                 className="h-full w-full"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
@@ -567,7 +589,11 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
           {/* Bottom Camera Look / Zoom / Recenter Controls */}
           <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex flex-wrap items-center justify-between gap-2 px-3">
             {/* Up / Down / Left / Right Look Pad */}
-            <div className="pointer-events-auto flex items-center gap-1 border border-white/15 bg-[#09080f]/88 p-1">
+            <div
+              role="group"
+              aria-label={isKo ? '시야 회전 조작' : 'Camera look controls'}
+              className="pointer-events-auto flex items-center gap-1 border border-white/15 bg-[#09080f]/88 p-1"
+            >
               <button
                 type="button"
                 data-testid="cinema-look-left"
