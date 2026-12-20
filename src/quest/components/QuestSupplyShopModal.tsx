@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -78,6 +78,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   const [adRemoved, setAdRemoved] = useState<boolean>(() => isHsGameAdRemoved());
   const [ownedSkins, setOwnedSkins] = useState<string[]>(() => getOwnedKadanSkins());
   const [equippedSkin, setEquippedSkin] = useState<KadanSkinId>(() => getEquippedKadanSkin());
+  const onSkinOrPurchaseChangedRef = useRef(onSkinOrPurchaseChanged);
+  onSkinOrPurchaseChangedRef.current = onSkinOrPurchaseChanged;
 
   const refreshState = () => {
     setPendingChests(getPendingQuestChests());
@@ -89,13 +91,13 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   useEffect(() => {
     const onUpdated = () => {
       refreshState();
-      onSkinOrPurchaseChanged?.();
+      onSkinOrPurchaseChangedRef.current?.();
     };
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       if (e.data && e.data.type === 'SNSHERO_GAME_PAYMENT_COMPLETE') {
         refreshState();
-        onSkinOrPurchaseChanged?.();
+        onSkinOrPurchaseChangedRef.current?.();
         setStep('HOME');
         setStatusMsg({
           ko: '구매가 완료되어 보급품이 즉시 지급되었습니다! [사용] 버튼을 눌러 개봉하세요.',
@@ -111,7 +113,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
       window.removeEventListener('storage', onUpdated);
       window.removeEventListener('message', onMsg);
     };
-  }, [isKo, onSkinOrPurchaseChanged]);
+  }, []);
 
   const counts = useMemo(() => {
     const c = { bronze: 0, silver: 0, gold: 0 };
@@ -211,6 +213,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
             <button
               type="button"
               onClick={() => {
+                setStatusMsg(null);
                 if (step === 'BUY_METHOD') setStep('BUY_COUNTRY');
                 else if (step === 'BUY_COUNTRY') setStep('BUY_CATALOG');
                 else setStep('HOME');
@@ -244,7 +247,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   {isKo ? '현재 보유한 보물상자' : 'Owned Treasure Chests'}
                 </div>
                 <div
-                  className="mt-1 text-3xl font-black text-[#231f1a]"
+                  className="mt-1 text-3xl font-black tabular-nums text-[#231f1a]"
                   data-testid="supply-total-chest-count"
                 >
                   {totalChests}
@@ -280,7 +283,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                           <QuestChestArt tier={tier} size={46} />
                         </div>
                         <div className="mt-1 text-xs font-black text-[#231f1a]">{name}</div>
-                        <div className="text-[11px] font-black text-amber-800">
+                        <div className="text-[11px] font-black tabular-nums text-amber-800">
                           x{cnt}
                         </div>
                       </button>
@@ -305,7 +308,10 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStep('BUY_CATALOG')}
+                  onClick={() => {
+                    setStatusMsg(null);
+                    setStep('BUY_CATALOG');
+                  }}
                   data-testid="supply-buy-btn"
                   className="bq-btn-stone flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-white"
                 >
@@ -332,10 +338,15 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
           {/* ── STEP 2: BUY_CATALOG (Choose Chest or Skin before Country/Method) ── */}
           {step === 'BUY_CATALOG' && (
             <div className="space-y-3" data-testid="supply-buy-catalog">
-              <div className="flex gap-2">
+              <div
+                role="tablist"
+                aria-label={isKo ? '보급품 카테고리' : 'Supply categories'}
+                className="flex gap-2"
+              >
                 <button
                   type="button"
-                  aria-pressed={catalogTab === 'CHESTS'}
+                  role="tab"
+                  aria-selected={catalogTab === 'CHESTS'}
                   onClick={() => setCatalogTab('CHESTS')}
                   className={`min-h-[44px] flex-1 rounded-sm border text-xs font-black ${
                     catalogTab === 'CHESTS' ? 'bq-row-active text-[#231f1a]' : 'bq-row text-[#524b3e]'
@@ -345,7 +356,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  aria-pressed={catalogTab === 'SKINS'}
+                  role="tab"
+                  aria-selected={catalogTab === 'SKINS'}
                   onClick={() => setCatalogTab('SKINS')}
                   className={`min-h-[44px] flex-1 rounded-sm border text-xs font-black ${
                     catalogTab === 'SKINS' ? 'bq-row-active text-[#231f1a]' : 'bq-row text-[#524b3e]'
@@ -384,7 +396,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         <div className="mt-0.5 text-[11px] font-bold leading-snug text-[#524b3e]">
                           {getPkgDesc(pkg, isKo)}
                         </div>
-                        <div className="mt-2 rounded-sm bg-[#231e19] px-2.5 py-1 text-xs font-black text-[#f5d042]">
+                        <div className="mt-2 rounded-sm bg-[#231e19] px-2.5 py-1 text-xs font-black tabular-nums text-[#f5d042]">
                           {isKo ? `₩${pkg.priceKrw.toLocaleString()}` : `$${pkg.priceUsd.toFixed(2)}`}
                         </div>
                       </button>
@@ -489,7 +501,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                           </div>
                         )}
                       </div>
-                      <span className="shrink-0 rounded-sm bg-[#231e19] px-2 py-0.5 text-[10px] font-black text-[#f5d042]">
+                      <span className="shrink-0 rounded-sm bg-[#231e19] px-2 py-0.5 text-[10px] font-black tabular-nums text-[#f5d042]">
                         {c.code === 'ko'
                           ? `₩${selectedPkg.priceKrw.toLocaleString()}`
                           : `$${selectedPkg.priceUsd.toFixed(2)}`}
@@ -513,7 +525,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                     {isKrw ? '대한민국 (KRW)' : 'Global (USD)'}
                   </div>
                 </div>
-                <div className="text-base font-black text-red-800">
+                <div className="text-base font-black tabular-nums text-red-800">
                   {isKrw
                     ? `₩${selectedPkg.priceKrw.toLocaleString()}`
                     : `$${selectedPkg.priceUsd.toFixed(2)}`}
