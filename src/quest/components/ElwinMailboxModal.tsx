@@ -35,6 +35,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
 }) => {
   const isKo = lang === 'ko';
   const titleId = useId();
+  const emailInputId = useId();
   const [tab, setTab] = useState<'inbox' | 'notify'>('inbox');
   const [refreshTick, setRefreshTick] = useState(0);
   const [emailInput, setEmailInput] = useState('');
@@ -296,15 +297,20 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                 onSubmit={handleRegisterEmail}
                 className={`${overlaySection} p-3`}
               >
-                <label className="block text-xs font-extrabold text-[#241c17]">
+                <label htmlFor={emailInputId} className="block text-xs font-extrabold text-[#241c17]">
                   {isKo ? '이메일 받기 등록' : 'Email Reward Subscription'}
                 </label>
                 <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                   <input
+                    id={emailInputId}
                     type="email"
                     data-testid="mailbox-email-input"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.key === 'Escape') return;
+                      e.stopPropagation();
+                    }}
                     placeholder="adventurer@snshero.com"
                     className={`min-h-11 flex-1 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base text-[#241c17] placeholder:text-[#574b42] sm:text-xs ${overlayFocus}`}
                   />
@@ -349,6 +355,8 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
               {statusNote && (
                 <div
                   data-testid="mailbox-status-note"
+                  role="status"
+                  aria-live="polite"
                   className="border border-[#365f4d] bg-[#eaf3ee] px-3 py-2 text-[11px] font-bold text-[#286044]"
                 >
                   {statusNote}
