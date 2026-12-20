@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Coins,
+  Crown,
   Flag,
   Flame,
   Gamepad2,
@@ -37,11 +38,11 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
       <div className="flex flex-col items-center gap-0.5">
         <img
           src="/quest-assets/arena/icon_skill_celia_gale.webp"
-          alt="Silia"
+          alt={isKo ? '실리아' : 'Silia'}
           className="h-8 w-8 rounded-sm border border-cyan-400/70 object-cover"
         />
         <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-cyan-300">
-          <Wind className="h-2.5 w-2.5" />
+          <Wind className="h-2.5 w-2.5" aria-hidden="true" />
           {isKo ? '실리아' : 'SILIA'}
         </span>
       </div>
@@ -52,11 +53,11 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
       <div className="flex flex-col items-center gap-0.5">
         <img
           src="/quest-assets/arena/icon_skill_frost_seal.webp"
-          alt="Kadan"
+          alt={isKo ? '카단' : 'Kadan'}
           className="h-8 w-8 rounded-sm border border-sky-400/70 object-cover"
         />
         <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-sky-300">
-          <Snowflake className="h-2.5 w-2.5" />
+          <Snowflake className="h-2.5 w-2.5" aria-hidden="true" />
           {isKo ? '카단' : 'KADAN'}
         </span>
       </div>
@@ -67,11 +68,11 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
       <div className="flex flex-col items-center gap-0.5">
         <img
           src="/quest-assets/arena/icon_skill_ignis_meteor.webp"
-          alt="Ignis"
+          alt={isKo ? '이그니스' : 'Ignis'}
           className="h-8 w-8 rounded-sm border border-amber-300/70 object-cover"
         />
         <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-amber-200">
-          <Flame className="h-2.5 w-2.5" />
+          <Flame className="h-2.5 w-2.5" aria-hidden="true" />
           {isKo ? '이그니스' : 'IGNIS'}
         </span>
       </div>
@@ -80,7 +81,7 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
   if (sym === 'heal') {
     return (
       <div className="flex flex-col items-center gap-0.5">
-        <Heart className="h-6 w-6 text-emerald-400" />
+        <Heart className="h-6 w-6 text-emerald-400" aria-hidden="true" />
         <span className="text-[9px] font-black text-emerald-300">{isKo ? '회복' : 'HEAL'}</span>
       </div>
     );
@@ -88,14 +89,14 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
   if (sym === 'atk') {
     return (
       <div className="flex flex-col items-center gap-0.5">
-        <Swords className="h-6 w-6 text-amber-300" />
+        <Swords className="h-6 w-6 text-amber-300" aria-hidden="true" />
         <span className="text-[9px] font-black text-amber-300">{isKo ? '공격' : 'ATK'}</span>
       </div>
     );
   }
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <ShieldAlert className="h-6 w-6 text-slate-400" />
+      <ShieldAlert className="h-6 w-6 text-slate-400" aria-hidden="true" />
       <span className="text-[9px] font-black text-slate-400">{isKo ? '꽝' : 'MISS'}</span>
     </div>
   );
@@ -127,6 +128,9 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
   onAdjustGold,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [tab, setTab] = useState<ArcadeTab>('slot');
 
   // --- 1. Slot Practice State ---
@@ -175,7 +179,15 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
   const slimeRafRef = useRef<number | null>(null);
 
   useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.repeat) {
+        e.stopPropagation();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onEsc);
     return () => {
+      window.removeEventListener('keydown', onEsc);
       if (slotTimerRef.current) window.clearInterval(slotTimerRef.current);
       if (slimeRafRef.current) cancelAnimationFrame(slimeRafRef.current);
     };
@@ -295,6 +307,15 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.round(320 * dpr);
+    const targetH = Math.round(380 * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
         st.keys.add(e.code);
@@ -303,13 +324,23 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
     const onKeyUp = (e: KeyboardEvent) => {
       st.keys.delete(e.code);
     };
+    const onBlur = () => {
+      st.keys.clear();
+      st.dragging = false;
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
 
     let rafId = 0;
     let last = performance.now();
 
     const frame = (now: number) => {
+      if (document.hidden) {
+        last = now;
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       st.timeLeft = Math.max(0, st.timeLeft - dt);
@@ -515,6 +546,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
       cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
   }, [tab, lwRunning, lwHero, isKo, onAdjustGold]);
 
@@ -533,6 +565,11 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
     const pos = [0, 0, 0, 0, 0];
     let last = performance.now();
     const tick = (now: number) => {
+      if (document.hidden) {
+        last = now;
+        slimeRafRef.current = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
       let winner: number | null = null;
@@ -573,6 +610,9 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
   return (
     <div
       data-testid="elwin-arcade-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2.5 font-mono text-[#fdfcfc]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -582,13 +622,13 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 bg-[#111622] px-4 py-3">
           <div className="flex items-center gap-2">
-            <Gamepad2 className="h-5 w-5 text-pink-300" />
+            <Gamepad2 className="h-5 w-5 text-pink-300" aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-black text-pink-200">
+              <h2 id={titleId} className="text-sm font-black text-pink-200">
                 {isKo ? '엘윈 마을 오락실' : 'Elwin Village Arcade'}
               </h2>
               <p className="text-[10px] text-amber-300 tabular-nums">
-                <Coins className="mr-1 inline h-3 w-3" />
+                <Coins className="mr-1 inline h-3 w-3" aria-hidden="true" />
                 {isKo ? '보유 골드' : 'Pocket Gold'}: {gold.toLocaleString()} G
               </p>
             </div>
@@ -596,17 +636,24 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
           <button
             type="button"
             data-testid="arcade-close-btn"
+            aria-label={isKo ? '오락실 닫기' : 'Close Arcade'}
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border-2 border-red-300/90 bg-red-600 text-white shadow-lg transition hover:bg-red-500 active:scale-95 active:bg-red-700"
           >
-            <X className="h-5 w-5 stroke-[2.75]" />
+            <X className="h-5 w-5 stroke-[2.75]" aria-hidden="true" />
           </button>
         </div>
 
         {/* 3 Game Machine Tabs */}
-        <div className="grid grid-cols-3 border-b border-white/10 bg-[#0d121d]">
+        <div
+          role="tablist"
+          aria-label={isKo ? '오락실 게임 선택' : 'Arcade game tabs'}
+          className="grid grid-cols-3 border-b border-white/10 bg-[#0d121d]"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'slot'}
             data-testid="arcade-tab-slot"
             onClick={() => setTab('slot')}
             className={`flex min-h-[44px] items-center justify-center gap-1 border-b-2 px-2 text-[11px] font-black ${
@@ -615,11 +662,13 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isKo ? '슬롯 연습' : 'Slots'}</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'lastwar'}
             data-testid="arcade-tab-lastwar"
             onClick={() => setTab('lastwar')}
             className={`flex min-h-[44px] items-center justify-center gap-1 border-b-2 px-2 text-[11px] font-black ${
@@ -628,11 +677,13 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Swords className="h-3.5 w-3.5" />
+            <Swords className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isKo ? '라스트 워' : 'Last War'}</span>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'slime'}
             data-testid="arcade-tab-slime"
             onClick={() => setTab('slime')}
             className={`flex min-h-[44px] items-center justify-center gap-1 border-b-2 px-2 text-[11px] font-black ${
@@ -641,7 +692,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Flag className="h-3.5 w-3.5" />
+            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isKo ? '슬라임 경주' : 'Slime Race'}</span>
           </button>
         </div>
@@ -676,6 +727,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                   <button
                     key={amt}
                     type="button"
+                    aria-pressed={slotBet === amt}
                     onClick={() => setSlotBet(amt)}
                     className={`min-h-[40px] rounded-sm border px-3 text-xs font-black ${
                       slotBet === amt
@@ -690,6 +742,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
 
               <div
                 data-testid="arcade-slot-message"
+                role="status"
+                aria-live="polite"
                 className="w-full max-w-[340px] border border-white/10 bg-[#111622] px-3 py-2 text-center text-xs font-bold text-amber-200"
               >
                 {slotMessage}
@@ -719,6 +773,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 <button
                   type="button"
                   data-testid="lastwar-hero-kadan"
+                  aria-pressed={lwHero === 'kadan'}
                   onClick={() => setLwHero('kadan')}
                   disabled={lwRunning}
                   className={`min-h-[44px] flex-1 rounded-sm border text-xs font-black ${
@@ -732,6 +787,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 <button
                   type="button"
                   data-testid="lastwar-hero-celia"
+                  aria-pressed={lwHero === 'celia'}
                   onClick={() => setLwHero('celia')}
                   disabled={lwRunning}
                   className={`min-h-[44px] flex-1 rounded-sm border text-xs font-black ${
@@ -749,9 +805,10 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 width={320}
                 height={380}
                 data-testid="lastwar-canvas"
-                className="touch-none border border-sky-400/50 bg-[#0f172a]"
+                className="h-[380px] w-[320px] touch-none border border-sky-400/50 bg-[#0f172a]"
                 onPointerDown={(e) => {
                   if (!lwStateRef.current) return;
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
                   lwStateRef.current.dragging = true;
                   const rect = e.currentTarget.getBoundingClientRect();
                   lwStateRef.current.playerX = ((e.clientX - rect.left) / rect.width) * 320;
@@ -764,10 +821,20 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 onPointerUp={() => {
                   if (lwStateRef.current) lwStateRef.current.dragging = false;
                 }}
+                onPointerCancel={() => {
+                  if (lwStateRef.current) lwStateRef.current.dragging = false;
+                }}
+                onLostPointerCapture={() => {
+                  if (lwStateRef.current) lwStateRef.current.dragging = false;
+                }}
               />
 
               {lwResult && (
-                <div className="w-full max-w-[320px] border border-emerald-400/60 bg-emerald-950/80 px-3 py-1.5 text-center text-xs font-black text-emerald-200">
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="w-full max-w-[320px] border border-emerald-400/60 bg-emerald-950/80 px-3 py-1.5 text-center text-xs font-black text-emerald-200"
+                >
                   {lwResult}
                 </div>
               )}
@@ -796,7 +863,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
               <div className="border border-emerald-400/45 bg-[#0c1512] p-3">
                 <div className="mb-2 flex items-center justify-between text-[10px] text-emerald-300">
                   <span>{isKo ? '리니지 클래식 슬라임 경기장' : 'Classic Slime Derby Track'}</span>
-                  <Trophy className="h-3.5 w-3.5" />
+                  <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-2">
                   {SLIME_ROSTER.map((s, idx) => (
@@ -804,6 +871,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                       key={s.id}
                       type="button"
                       data-testid={`slime-lane-${idx}`}
+                      aria-pressed={slimePick === idx}
                       disabled={slimeRacing}
                       onClick={() => setSlimePick(idx)}
                       className={`relative flex min-h-[44px] flex-col justify-center border px-2.5 py-1 text-left transition ${
@@ -813,9 +881,11 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                       }`}
                     >
                       <div className="flex items-center justify-between text-[11px] font-black">
-                        <span style={{ color: s.color }}>
+                        <span className="inline-flex items-center" style={{ color: s.color }}>
                           {isKo ? s.nameKo : s.nameEn}
-                          {slimeWinner === idx && ' 👑'}
+                          {slimeWinner === idx && (
+                            <Crown className="ml-1 inline h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                          )}
                         </span>
                         <span className="text-[10px] text-amber-300">
                           ×{s.odds.toFixed(1)} · {isKo ? s.condKo : s.condEn}
@@ -840,6 +910,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                   <button
                     key={amt}
                     type="button"
+                    aria-pressed={slimeBet === amt}
                     disabled={slimeRacing}
                     onClick={() => setSlimeBet(amt)}
                     className={`min-h-[40px] rounded-sm border px-3 text-xs font-black ${
@@ -856,6 +927,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
               {slimeMsg && (
                 <div
                   data-testid="slime-race-result"
+                  role="status"
+                  aria-live="polite"
                   className="border border-amber-400/50 bg-[#111622] px-3 py-2 text-center text-xs font-bold text-amber-200"
                 >
                   {slimeMsg}
