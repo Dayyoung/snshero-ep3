@@ -131,6 +131,8 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const onAdjustGoldRef = useRef(onAdjustGold);
+  onAdjustGoldRef.current = onAdjustGold;
   const [tab, setTab] = useState<ArcadeTab>('slot');
 
   // --- 1. Slot Practice State ---
@@ -248,9 +250,16 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
     }
 
     const finalCols: SlotSym[][] = [0, 1, 2].map((col) => [randSym(), finalMid[col], randSym()]);
-    const startedAt = Date.now();
+    let elapsed = 0;
+    let lastTick = Date.now();
     slotTimerRef.current = window.setInterval(() => {
-      const elapsed = Date.now() - startedAt;
+      const now = Date.now();
+      if (document.hidden) {
+        lastTick = now;
+        return;
+      }
+      elapsed += now - lastTick;
+      lastTick = now;
       const done0 = elapsed > 380;
       const done1 = elapsed > 680;
       const done2 = elapsed > 980;
@@ -265,7 +274,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
         setSlotSpinning(false);
         const payout = Math.round(slotBet * mult);
         if (payout > 0) {
-          onAdjustGold(payout, isKo ? `슬롯 당첨 +${payout}G!` : `Slot Win +${payout}G!`);
+          onAdjustGoldRef.current(payout, isKo ? `슬롯 당첨 +${payout}G!` : `Slot Win +${payout}G!`);
         }
         setSlotMessage(
           payout > 0
@@ -729,7 +738,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                     type="button"
                     aria-pressed={slotBet === amt}
                     onClick={() => setSlotBet(amt)}
-                    className={`min-h-[40px] rounded-sm border px-3 text-xs font-black ${
+                    className={`min-h-[44px] rounded-sm border px-3 text-xs font-black tabular-nums ${
                       slotBet === amt
                         ? 'border-amber-400 bg-amber-900 text-amber-100'
                         : 'border-white/15 bg-[#111622] text-slate-300'
@@ -805,6 +814,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                 width={320}
                 height={380}
                 data-testid="lastwar-canvas"
+                aria-label={isKo ? '라스트 워 서바이벌 게임 화면' : 'Last War survival game canvas'}
                 className="h-[380px] w-[320px] touch-none border border-sky-400/50 bg-[#0f172a]"
                 onPointerDown={(e) => {
                   if (!lwStateRef.current) return;
@@ -887,7 +897,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                             <Crown className="ml-1 inline h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                           )}
                         </span>
-                        <span className="text-[10px] text-amber-300">
+                        <span className="text-[10px] tabular-nums text-amber-300">
                           ×{s.odds.toFixed(1)} · {isKo ? s.condKo : s.condEn}
                         </span>
                       </div>
@@ -913,7 +923,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                     aria-pressed={slimeBet === amt}
                     disabled={slimeRacing}
                     onClick={() => setSlimeBet(amt)}
-                    className={`min-h-[40px] rounded-sm border px-3 text-xs font-black ${
+                    className={`min-h-[44px] rounded-sm border px-3 text-xs font-black tabular-nums ${
                       slimeBet === amt
                         ? 'border-emerald-400 bg-emerald-900 text-emerald-100'
                         : 'border-white/15 bg-[#111622] text-slate-300'
