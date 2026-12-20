@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Bell, CheckCircle2, Gift, Inbox, Mail, Send, Sparkles } from 'lucide-react';
 import {
   claimAllMailRewards,
@@ -39,8 +39,16 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
   const [tab, setTab] = useState<'inbox' | 'notify'>('inbox');
   const [refreshTick, setRefreshTick] = useState(0);
   const [emailInput, setEmailInput] = useState('');
-  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<{ ko: string; en: string; tone: 'ok' | 'err' } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const mails = useMemo(() => {
     void refreshTick;
@@ -87,47 +95,76 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
   const handleRegisterEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = emailInput.trim();
-    if (!trimmed || !trimmed.includes('@')) {
-      setStatusNote(isKo ? '올바른 이메일 주소를 입력해주세요.' : 'Please enter a valid email address.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setStatusNote({
+        ko: '올바른 이메일 주소를 입력해주세요.',
+        en: 'Please enter a valid email address.',
+        tone: 'err',
+      });
       return;
     }
     setSubmitting(true);
-    const rec = await upsertSubscriber({
-      playerName: hud.activeHeroName || hud.playerName,
-      email: trimmed,
-      lang,
-    });
-    setSubmitting(false);
-    setEmailInput('');
-    setRefreshTick((t) => t + 1);
-    setStatusNote(
-      rec.sheetSynced
-        ? isKo
-          ? `이메일(${rec.email}) 등록 및 구글 시트 동기화 완료!`
-          : `Email (${rec.email}) registered & synced to Google Sheets!`
-        : isKo
-          ? `이메일(${rec.email})이 등록되었습니다! (/admin에서 조회·일괄 발송 가능)`
-          : `Email (${rec.email}) registered! (View & broadcast via /admin)`,
-    );
+    try {
+      const rec = await upsertSubscriber({
+        playerName: hud.activeHeroName || hud.playerName,
+        email: trimmed,
+        lang,
+      });
+      if (!mountedRef.current) return;
+      setEmailInput('');
+      setRefreshTick((t) => t + 1);
+      setStatusNote(
+        rec.sheetSynced
+          ? {
+              ko: `이메일(${rec.email}) 등록 및 구글 시트 동기화 완료!`,
+              en: `Email (${rec.email}) registered & synced to Google Sheets!`,
+              tone: 'ok',
+            }
+          : {
+              ko: `이메일(${rec.email})이 등록되었습니다! (/admin에서 조회·일괄 발송 가능)`,
+              en: `Email (${rec.email}) registered! (View & broadcast via /admin)`,
+              tone: 'ok',
+            },
+      );
+    } catch {
+      if (!mountedRef.current) return;
+      setStatusNote({
+        ko: '이메일 등록 중 오류가 발생했습니다. 다시 시도해주세요.',
+        en: 'Failed to register email. Please try again.',
+        tone: 'err',
+      });
+    } finally {
+      if (mountedRef.current) setSubmitting(false);
+    }
   };
 
   const handleEnablePush = async () => {
     setSubmitting(true);
-    const { token, permission } = await requestPushTokenAndPermission();
-    const rec = await upsertSubscriber({
-      playerName: hud.activeHeroName || hud.playerName,
-      pushToken: token,
-      pushPermission: permission,
-      lang,
-    });
-    setSubmitting(false);
-    setRefreshTick((t) => t + 1);
-    setStatusNote(
-      isKo
-        ? `푸시 토큰 발급 완료 (${token.slice(0, 16)}...) · /admin 일괄 발송 대상에 등록됨`
-        : `Push token saved (${token.slice(0, 16)}...) · Registered for /admin alerts`,
-    );
-    void rec;
+    try {
+      const { token, permission } = await requestPushTokenAndPermission();
+      await upsertSubscriber({
+        playerName: hud.activeHeroName || hud.playerName,
+        pushToken: token,
+        pushPermission: permission,
+        lang,
+      });
+      if (!mountedRef.current) return;
+      setRefreshTick((t) => t + 1);
+      setStatusNote({
+        ko: `푸시 토큰 발급 완료 (${token.slice(0, 16)}...) · /admin 일괄 발송 대상에 등록됨`,
+        en: `Push token saved (${token.slice(0, 16)}...) · Registered for /admin alerts`,
+        tone: 'ok',
+      });
+    } catch {
+      if (!mountedRef.current) return;
+      setStatusNote({
+        ko: '푸시 알림 등록 중 오류가 발생했습니다. 다시 시도해주세요.',
+        en: 'Failed to enable push alerts. Please try again.',
+        tone: 'err',
+      });
+    } finally {
+      if (mountedRef.current) setSubmitting(false);
+    }
   };
 
   return (
@@ -156,7 +193,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
               <h2 id={titleId} className="text-sm leading-snug font-extrabold text-[#241c17] sm:text-base">
                 {isKo ? '엘윈 마을 보상 메일함' : 'Elwin Village Mailbox'}
               </h2>
-              <p className="text-[11px] text-[#574b42]">
+              <p className="text-[11px] tabular-nums text-[#574b42]">
                 {isKo
                   ? `미수령 보상메일 ${unclaimedCount}통 · 구글 시트 구독 연동`
                   : `${unclaimedCount} unclaimed mails · Google Sheets opt-in`}
@@ -166,21 +203,27 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="grid grid-cols-2 gap-1.5 border-b border-[#ded3c7] bg-[#f5eee3] p-2">
+        <div
+          role="tablist"
+          aria-label={isKo ? '우편함 메뉴' : 'Mailbox tabs'}
+          className="grid grid-cols-2 gap-1.5 border-b border-[#ded3c7] bg-[#f5eee3] p-2"
+        >
           <button
             type="button"
+            role="tab"
             data-testid="mailbox-tab-inbox"
-            aria-pressed={tab === 'inbox'}
+            aria-selected={tab === 'inbox'}
             onClick={() => setTab('inbox')}
             className={`${tab === 'inbox' ? overlaySelected : overlaySecondary} flex items-center justify-center gap-1.5`}
           >
             <Inbox className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{isKo ? `우편함 (${unclaimedCount})` : `Inbox (${unclaimedCount})`}</span>
+            <span className="tabular-nums">{isKo ? `우편함 (${unclaimedCount})` : `Inbox (${unclaimedCount})`}</span>
           </button>
           <button
             type="button"
+            role="tab"
             data-testid="mailbox-tab-notify"
-            aria-pressed={tab === 'notify'}
+            aria-selected={tab === 'notify'}
             onClick={() => setTab('notify')}
             className={`${tab === 'notify' ? overlaySelected : overlaySecondary} flex items-center justify-center gap-1.5`}
           >
@@ -357,9 +400,13 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                   data-testid="mailbox-status-note"
                   role="status"
                   aria-live="polite"
-                  className="border border-[#365f4d] bg-[#eaf3ee] px-3 py-2 text-[11px] font-bold text-[#286044]"
+                  className={`border px-3 py-2 text-[11px] font-bold ${
+                    statusNote.tone === 'err'
+                      ? 'border-[#d7a9a6] bg-[#f8ebe7] text-[#852229]'
+                      : 'border-[#365f4d] bg-[#eaf3ee] text-[#286044]'
+                  }`}
                 >
-                  {statusNote}
+                  {isKo ? statusNote.ko : statusNote.en}
                 </div>
               )}
 
