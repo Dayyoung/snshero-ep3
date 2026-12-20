@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Fish, X } from 'lucide-react';
 import type { QuestLang } from '../types';
 import { overlayPrimary, overlaySecondary, overlaySurface } from './QuestOverlayPanel';
 
@@ -116,13 +116,15 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
   onClose,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [streak, setStreak] = useState<number>(0);
   const [round, setRound] = useState<RoundConfig>(() => rollRoundConfig(0));
   const [phase, setPhase] = useState<'sliding' | 'resolved'>('sliding');
   const [cursorPct, setCursorPct] = useState<number>(8);
   const [lastResult, setLastResult] = useState<{
     quality: FishingCatchQuality;
-    label: string;
+    labelKo: string;
+    labelEn: string;
   } | null>(null);
 
   const cursorRef = useRef<number>(8);
@@ -200,9 +202,10 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
     setStreak(nextStreak);
     setLastResult({
       quality: outcome.quality,
-      label: isKo ? outcome.labelKo : outcome.labelEn,
+      labelKo: outcome.labelKo,
+      labelEn: outcome.labelEn,
     });
-  }, [isKo, onAttempt]);
+  }, [onAttempt]);
 
   const handleCastAgain = useCallback(() => {
     const nextCfg = rollRoundConfig(streakRef.current);
@@ -223,6 +226,17 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
         onClose();
       } else if (e.code === 'Space' || e.code === 'Enter') {
         if (e.repeat) return;
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'BUTTON' ||
+            target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
         e.preventDefault();
         if (phaseRef.current === 'sliding') {
           handleCatch();
@@ -246,7 +260,8 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
     <div
       data-testid="quest-boat-fishing-modal"
       role="dialog"
-      aria-label={isKo ? '바다 낚시 타이밍 캐치' : 'Ocean Fishing Timing Catch'}
+      aria-modal="true"
+      aria-labelledby={titleId}
       data-tier={spec.tier}
       className="pointer-events-auto fixed inset-x-0 bottom-[198px] z-50 flex justify-center px-3 sm:bottom-[164px]"
     >
@@ -254,15 +269,15 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b border-[#ded3c7] pb-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <span aria-hidden="true" className="text-lg">🎣</span>
+            <Fish className="h-5 w-5 shrink-0 text-[#1e4d73]" aria-hidden="true" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-extrabold tracking-tight text-[#241c17]">
+                <span id={titleId} className="text-sm font-extrabold tracking-tight text-[#241c17]">
                   {isKo ? '바다 낚시 타이밍 캐치' : 'Ocean Fishing Timing Catch'}
                 </span>
                 <span
                   data-testid="fishing-tier-badge"
-                  className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold text-[#704c24]"
+                  className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[#704c24]"
                 >
                   {isKo ? spec.nameKo : spec.nameEn} · {isKo ? `보상 ${spec.rewardMultLabel}` : `Loot ${spec.rewardMultLabel}`}
                 </span>
@@ -337,6 +352,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
         {lastResult && (
           <div
             data-testid="fishing-result-banner"
+            role="status"
             aria-live="polite"
             data-quality={lastResult.quality}
             className={`mt-3 border px-3 py-2 text-center text-xs font-bold ${
@@ -347,7 +363,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
                   : 'border-[#d7a9a6] bg-[#f8ebe7] text-[#852229]'
             }`}
           >
-            {lastResult.label}
+            {isKo ? lastResult.labelKo : lastResult.labelEn}
           </div>
         )}
 
@@ -360,7 +376,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
               onClick={handleCatch}
               className={`${overlayPrimary} flex min-h-[50px] flex-1 cursor-pointer items-center justify-center gap-2 text-sm`}
             >
-              <span aria-hidden="true">🎣</span>
+              <Fish className="h-4 w-4" aria-hidden="true" />
               <span>{isKo ? '지금 캐치! (SPACE)' : 'CATCH NOW! (SPACE)'}</span>
             </button>
           ) : (
@@ -371,8 +387,8 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
                 onClick={handleCastAgain}
                 className={`${overlayPrimary} flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-1.5 text-xs`}
               >
-                <span aria-hidden="true">🎣</span>
-                <span>
+                <Fish className="h-4 w-4" aria-hidden="true" />
+                <span className="tabular-nums">
                   {isKo
                     ? `다음 단계 도전 (${nextSpec.tier}단계 · ${nextSpec.rewardMultLabel})`
                     : `Next Cast (Tier ${nextSpec.tier} · ${nextSpec.rewardMultLabel})`}
