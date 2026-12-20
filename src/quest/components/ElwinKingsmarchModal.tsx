@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Anchor, Coins, Pickaxe, Plus, Ship, Sprout, Users, Wheat } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Anchor, Coins, Gift, Pickaxe, Plus, Ship, Sprout, Star, Users, Wheat } from 'lucide-react';
 import { QuestOverlayClose, QuestOverlayPanel } from './QuestOverlayPanel';
 import {
   TRADE_ROUTES,
@@ -44,20 +44,33 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
     saveTownState(loaded);
     return loaded;
   });
+  const townRef = useRef<TownManagementState>(town);
+  townRef.current = town;
   const [now, setNow] = useState<number>(() => Date.now());
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    const runTick = () => {
+      if (document.hidden) return;
       const ts = Date.now();
       setNow(ts);
-      setTown((prev) => {
-        const next = tickTownProduction(prev, ts);
-        if (next !== prev) saveTownState(next);
-        return next;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
+      const prev = townRef.current;
+      const next = tickTownProduction(prev, ts);
+      if (next !== prev) {
+        townRef.current = next;
+        saveTownState(next);
+        setTown(next);
+      }
+    };
+    const timer = window.setInterval(runTick, 1000);
+    const onVisibility = () => {
+      if (!document.hidden) runTick();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const farmRate = useMemo(() => getSectorOutputPerMin(town, 'farming'), [town]);
@@ -149,8 +162,8 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
     setTown(next);
     saveTownState(next);
     const msg = isKo
-      ? `⛵ ${route.nameKo} 무역선이 출항했습니다! (${Math.ceil(durMs / 1000)}초 소요)`
-      : `⛵ ${route.nameEn} departed! (Arrives in ${Math.ceil(durMs / 1000)}s)`;
+      ? `${route.nameKo} 무역선이 출항했습니다! (${Math.ceil(durMs / 1000)}초 소요)`
+      : `${route.nameEn} departed! (Arrives in ${Math.ceil(durMs / 1000)}s)`;
     setFeedback(msg);
     onNotify?.(msg);
   };
@@ -180,21 +193,25 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
     const title =
       sector === 'farming'
         ? isKo
-          ? '🌾 엘윈 농장 (자동 재배)'
-          : '🌾 Elwin Farms (Auto-Grow)'
+          ? '엘윈 농장 (자동 재배)'
+          : 'Elwin Farms (Auto-Grow)'
         : sector === 'mining'
           ? isKo
-            ? '⛏️ 엘윈 광산 (자동 채굴)'
-            : '⛏️ Elwin Mines (Auto-Mine)'
+            ? '엘윈 광산 (자동 채굴)'
+            : 'Elwin Mines (Auto-Mine)'
           : isKo
-            ? '⛵ 엘윈 항구 무역 길드'
-            : '⛵ Elwin Port Trade Guild';
+            ? '엘윈 항구 무역 길드'
+            : 'Elwin Port Trade Guild';
+    const SectorIcon = sector === 'farming' ? Wheat : sector === 'mining' ? Pickaxe : Ship;
 
     return (
       <div className="space-y-3">
         <div className="bq-row-active flex flex-wrap items-center justify-between gap-2 p-3">
           <div>
-            <div className="text-sm font-black text-[#231f1a]">{title}</div>
+            <div className="flex items-center gap-1.5 text-sm font-black text-[#231f1a]">
+              <SectorIcon className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
+              <span>{title}</span>
+            </div>
             <div className="text-[11px] font-bold text-[#524b3e]">
               {sector === 'trade'
                 ? isKo
@@ -225,7 +242,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
         {/* Employed Workers */}
         <div className="space-y-1.5">
           <div className="text-xs font-black text-[#231f1a] flex items-center gap-1.5">
-            <Users className="h-4 w-4 text-[#8c6b22]" />
+            <Users className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
             {isKo ? '배치된 주민' : 'Assigned Villagers'} ({workers.length}/5)
           </div>
           {workers.length === 0 ? (
@@ -260,7 +277,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
             className="bq-btn-red flex min-h-[46px] w-full cursor-pointer items-center justify-between px-3.5 py-2 text-xs font-black text-white"
           >
             <span className="flex items-center gap-1.5">
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               {isKo
                 ? `주민 고용: ${offer.nameKo} (+${offer.outputPerMin}/분)`
                 : `Hire: ${offer.nameEn} (+${offer.outputPerMin}/min)`}
@@ -270,8 +287,9 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
             </span>
           </button>
         ) : (
-          <div className="bq-row p-2.5 text-center text-xs font-black text-emerald-800">
-            {isKo ? '★ 최대 인원(5/5) 고용 완료!' : '★ Max Workers (5/5) Hired!'}
+          <div className="bq-row flex items-center justify-center gap-1.5 p-2.5 text-center text-xs font-black text-emerald-800">
+            <Star className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+            <span>{isKo ? '최대 인원(5/5) 고용 완료!' : 'Max Workers (5/5) Hired!'}</span>
           </div>
         )}
       </div>
@@ -319,30 +337,30 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
         <div className="grid grid-cols-3 gap-2 border-b border-[#ded3c7] bg-[#f4ecdd] px-4 py-2.5 text-center">
           <div className="rounded-sm border border-[#c7b89c] bg-[#fdfaf0] p-1.5">
             <div className="flex items-center justify-center gap-1 text-[10px] font-black text-emerald-800">
-              <Wheat className="h-3.5 w-3.5" />
+              <Wheat className="h-3.5 w-3.5" aria-hidden="true" />
               {isKo ? '농작물' : 'Crops'}
             </div>
-            <div className="text-xs font-black text-[#231f1a]" data-testid="kingsmarch-crops-val">
+            <div className="text-xs font-black tabular-nums text-[#231f1a]" data-testid="kingsmarch-crops-val">
               {Math.floor(town.crops)} / {town.cropsCap}
             </div>
-            <div className="text-[10px] font-bold text-[#524b3e]">+{farmRate}/{isKo ? '분' : 'm'}</div>
+            <div className="text-[10px] font-bold tabular-nums text-[#524b3e]">+{farmRate}/{isKo ? '분' : 'm'}</div>
           </div>
           <div className="rounded-sm border border-[#c7b89c] bg-[#fdfaf0] p-1.5">
             <div className="flex items-center justify-center gap-1 text-[10px] font-black text-amber-800">
-              <Pickaxe className="h-3.5 w-3.5" />
+              <Pickaxe className="h-3.5 w-3.5" aria-hidden="true" />
               {isKo ? '광석' : 'Ore'}
             </div>
-            <div className="text-xs font-black text-[#231f1a]" data-testid="kingsmarch-ore-val">
+            <div className="text-xs font-black tabular-nums text-[#231f1a]" data-testid="kingsmarch-ore-val">
               {Math.floor(town.ore)} / {town.oreCap}
             </div>
-            <div className="text-[10px] font-bold text-[#524b3e]">+{mineRate}/{isKo ? '분' : 'm'}</div>
+            <div className="text-[10px] font-bold tabular-nums text-[#524b3e]">+{mineRate}/{isKo ? '분' : 'm'}</div>
           </div>
           <div className="rounded-sm border border-[#c7b89c] bg-[#fdfaf0] p-1.5">
             <div className="flex items-center justify-center gap-1 text-[10px] font-black text-[#8c6b22]">
-              <Coins className="h-3.5 w-3.5" />
+              <Coins className="h-3.5 w-3.5" aria-hidden="true" />
               {isKo ? '보유 골드' : 'Gold'}
             </div>
-            <div className="text-xs font-black text-[#231f1a]">{heroGold.toLocaleString()}G</div>
+            <div className="text-xs font-black tabular-nums text-[#231f1a]">{heroGold.toLocaleString()}G</div>
             <div className="text-[10px] font-bold text-[#524b3e]">
               {isKo ? `무역 ${town.totalShipmentsDone}회` : `${town.totalShipmentsDone} Trips`}
             </div>
@@ -350,27 +368,34 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
         </div>
 
         {/* 4 Tabs */}
-        <div className="grid grid-cols-4 gap-1.5 border-b border-[#ded3c7] px-4 py-2">
+        <div
+          role="tablist"
+          aria-label={isKo ? '마을 경영소 탭' : 'Town management tabs'}
+          className="grid grid-cols-4 gap-1.5 border-b border-[#ded3c7] px-4 py-2"
+        >
           {(
             [
-              { id: 'overview', ko: '종합', en: 'Overview' },
-              { id: 'farming', ko: '🌾 농사', en: '🌾 Farm' },
-              { id: 'mining', ko: '⛏️ 채광', en: '⛏️ Mine' },
-              { id: 'trade', ko: '⛵ 무역', en: '⛵ Trade' },
+              { id: 'overview', ko: '종합', en: 'Overview', Icon: null },
+              { id: 'farming', ko: '농사', en: 'Farm', Icon: Wheat },
+              { id: 'mining', ko: '채광', en: 'Mine', Icon: Pickaxe },
+              { id: 'trade', ko: '무역', en: 'Trade', Icon: Ship },
             ] as const
           ).map((t) => (
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={tab === t.id}
               data-testid={`kingsmarch-tab-${t.id}`}
               onClick={() => setTab(t.id)}
-              className={`min-h-[44px] cursor-pointer rounded-sm border text-xs font-black transition ${
+              className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1 rounded-sm border text-xs font-black transition ${
                 tab === t.id
                   ? 'bq-row-active border-[#8c6b22] text-[#231f1a]'
                   : 'bq-row border-[#c7b89c] text-[#524b3e]'
               }`}
             >
-              {isKo ? t.ko : t.en}
+              {t.Icon && <t.Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              <span>{isKo ? t.ko : t.en}</span>
             </button>
           ))}
         </div>
@@ -378,23 +403,29 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {feedback && (
-            <div className="bq-row-active px-3 py-2 text-xs font-black text-[#231f1a]">{feedback}</div>
+            <div
+              role="status"
+              aria-live="polite"
+              className="bq-row-active px-3 py-2 text-xs font-black text-[#231f1a]"
+            >
+              {feedback}
+            </div>
           )}
 
           {/* Active Shipment Banner */}
           {town.activeShipment && (
             <div className="bq-row-active flex flex-wrap items-center justify-between gap-2 p-3">
               <div className="flex items-center gap-2">
-                <Ship className="h-5 w-5 text-[#1e4d73]" />
+                <Ship className="h-5 w-5 shrink-0 text-[#1e4d73]" aria-hidden="true" />
                 <div>
-                  <div className="text-xs font-black text-[#231f1a]">
+                  <div className="text-xs font-black tabular-nums text-[#231f1a]">
                     {shipReady
                       ? isKo
-                        ? '⛵ 무역선 귀환 완료! 보상을 수령하세요!'
-                        : '⛵ Trade Ship Returned! Claim your loot!'
+                        ? '무역선 귀환 완료! 보상을 수령하세요!'
+                        : 'Trade Ship Returned! Claim your loot!'
                       : isKo
-                        ? `⛵ 무역선 항해 중... (남은 시간: ${shipRemainSec}초)`
-                        : `⛵ Trade Ship at sea... (${shipRemainSec}s left)`}
+                        ? `무역선 항해 중... (남은 시간: ${shipRemainSec}초)`
+                        : `Trade Ship at sea... (${shipRemainSec}s left)`}
                   </div>
                   <div className="text-[11px] font-bold text-[#524b3e]">
                     {isKo
@@ -408,9 +439,10 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
                   type="button"
                   data-testid="kingsmarch-claim-ship-btn"
                   onClick={handleClaimShipment}
-                  className="bq-btn-red min-h-[44px] cursor-pointer px-4 py-2 text-xs font-black text-white"
+                  className="bq-btn-red inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-4 py-2 text-xs font-black text-white"
                 >
-                  {isKo ? '🎁 무역 보상 수령' : '🎁 Claim Loot'}
+                  <Gift className="h-4 w-4" aria-hidden="true" />
+                  <span>{isKo ? '무역 보상 수령' : 'Claim Loot'}</span>
                 </button>
               )}
             </div>
@@ -421,7 +453,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div className="bq-row p-3 space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-black text-emerald-800">
-                    <Sprout className="h-4 w-4" />
+                    <Sprout className="h-4 w-4" aria-hidden="true" />
                     {isKo ? '농사 현황' : 'Farming Status'}
                   </div>
                   <div className="text-[11px] font-bold text-[#524b3e]">
@@ -440,7 +472,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
 
                 <div className="bq-row p-3 space-y-2">
                   <div className="flex items-center gap-1.5 text-xs font-black text-amber-800">
-                    <Pickaxe className="h-4 w-4" />
+                    <Pickaxe className="h-4 w-4" aria-hidden="true" />
                     {isKo ? '채광 현황' : 'Mining Status'}
                   </div>
                   <div className="text-[11px] font-bold text-[#524b3e]">
@@ -461,7 +493,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
               <div className="bq-row-active p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-xs font-black text-[#1e4d73]">
-                    <Ship className="h-4 w-4" />
+                    <Ship className="h-4 w-4" aria-hidden="true" />
                     {isKo ? '항구 무역선 파견 (초전설 수수께끼 갑옷 획득처!)' : 'Port Trade Ships (Mythic Enigma Armor Drop!)'}
                   </span>
                 </div>
@@ -473,9 +505,10 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTab('trade')}
-                  className="bq-btn-red min-h-[44px] w-full cursor-pointer text-xs font-black text-white"
+                  className="bq-btn-red flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 text-xs font-black text-white"
                 >
-                  {isKo ? '⛵ 무역선 출항하러 가기' : '⛵ Go to Trade Port'}
+                  <Ship className="h-4 w-4" aria-hidden="true" />
+                  <span>{isKo ? '무역선 출항하러 가기' : 'Go to Trade Port'}</span>
                 </button>
               </div>
             </div>
@@ -499,16 +532,21 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
                       className="bq-row flex flex-col justify-between gap-2 p-3 sm:flex-row sm:items-center"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-black text-[#231f1a]">
-                          ⛵ {isKo ? r.nameKo : r.nameEn}
+                        <div className="flex items-center gap-1 text-xs font-black text-[#231f1a]">
+                          <Ship className="h-3.5 w-3.5 shrink-0 text-[#1e4d73]" aria-hidden="true" />
+                          <span>{isKo ? r.nameKo : r.nameEn}</span>
                         </div>
                         <div className="text-[11px] font-bold text-[#524b3e]">
                           {isKo ? r.descKo : r.descEn}
                         </div>
-                        <div className="mt-1 text-[10px] font-black text-[#704c24]">
-                          {isKo
-                            ? `필요: 🌾 ${r.cropCost} · ⛏️ ${r.oreCost} · 소요 ${r.durationSec}초`
-                            : `Cost: 🌾 ${r.cropCost} · ⛏️ ${r.oreCost} · ${r.durationSec}s`}
+                        <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] font-black tabular-nums text-[#704c24]">
+                          <span>{isKo ? '필요:' : 'Cost:'}</span>
+                          <Wheat className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                          <span>{r.cropCost}</span>
+                          <span>·</span>
+                          <Pickaxe className="h-3 w-3 text-amber-700" aria-hidden="true" />
+                          <span>{r.oreCost}</span>
+                          <span>· {isKo ? `소요 ${r.durationSec}초` : `${r.durationSec}s`}</span>
                         </div>
                       </div>
                       <button
