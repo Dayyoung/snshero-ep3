@@ -223,6 +223,8 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
     let cancelled = false;
     let rafId = 0;
     let renderer: import('three').WebGLRenderer | null = null;
+    let sceneRef: import('three').Scene | null = null;
+    const createdTextures: Array<{ dispose: () => void }> = [];
     let onResize: (() => void) | null = null;
 
     import('three')
@@ -232,6 +234,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
           const width = container.clientWidth || 640;
           const height = container.clientHeight || 400;
           const scene = new THREE.Scene();
+          sceneRef = scene;
           scene.background = new THREE.Color('#0c0a14');
           scene.fog = new THREE.Fog('#0c0a14', 9, 28);
 
@@ -319,6 +322,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
               isKo ? epMeta.titleKo : epMeta.titleEn,
               shelfKindRef.current,
             );
+            createdTextures.push(tex);
             const coverMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
             const edgeMat = new THREE.MeshStandardMaterial({ color: '#f3e8c8', roughness: 0.8 });
             const mesh = new THREE.Mesh(bookGeo, [edgeMat, trimMat, edgeMat, edgeMat, coverMat, coverMat]);
@@ -425,6 +429,25 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
       cancelled = true;
       cancelAnimationFrame(rafId);
       if (onResize) window.removeEventListener('resize', onResize);
+      for (const tex of createdTextures) {
+        tex.dispose();
+      }
+      createdTextures.length = 0;
+      if (sceneRef) {
+        sceneRef.traverse((obj) => {
+          const mesh = obj as {
+            geometry?: { dispose?: () => void };
+            material?: { dispose?: () => void } | Array<{ dispose?: () => void }>;
+          };
+          mesh.geometry?.dispose?.();
+          if (Array.isArray(mesh.material)) {
+            mesh.material.forEach((m) => m?.dispose?.());
+          } else {
+            mesh.material?.dispose?.();
+          }
+        });
+        sceneRef = null;
+      }
       if (renderer) {
         if (renderer.domElement && renderer.domElement.parentNode) {
           renderer.domElement.parentNode.removeChild(renderer.domElement);
@@ -480,6 +503,28 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
     shelfKind === 'novel'
       ? Math.max(1, Math.ceil(novelPages.length / 2))
       : Math.max(1, Math.ceil(webtoonPanels.length / 2));
+
+  useEffect(() => {
+    if (stage !== 'reading') return;
+    const onArrowKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setSpreadIndex((p) => Math.max(0, p - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setSpreadIndex((p) => Math.min(totalSpreads - 1, p + 1));
+      }
+    };
+    window.addEventListener('keydown', onArrowKey);
+    return () => window.removeEventListener('keydown', onArrowKey);
+  }, [stage, totalSpreads]);
 
   const clearOpenTimer = () => {
     if (openTimerRef.current !== null) {
@@ -664,7 +709,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                       <span>{isKo ? '이전 10권' : 'Prev 10'}</span>
                     </button>
 
-                    <div className="text-center text-xs font-black text-amber-200">
+                    <div className="text-center text-xs font-black tabular-nums text-amber-200">
                       {isKo
                         ? `${slideStart + 1}권 ~ ${slideStart + 10}권 / 총 40권 (좌우 슬라이드)`
                         : `Books ${slideStart + 1}–${slideStart + 10} of 40`}
@@ -713,7 +758,11 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
             {/* Opening Animation Caption */}
             {stage === 'opening' && (
               <div className="pointer-events-none relative z-10 flex h-full items-end justify-center pb-10">
-                <div className="border border-amber-400/70 bg-[#0d0a16]/90 px-5 py-2.5 text-xs font-black text-amber-200">
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="border border-amber-400/70 bg-[#0d0a16]/90 px-5 py-2.5 text-xs font-black text-amber-200"
+                >
                   {isKo ? '책을 꺼내어 펼치는 중...' : 'Pulling book from shelf & opening...'}
                 </div>
               </div>
@@ -817,6 +866,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 <button
                   type="button"
                   data-testid="library-page-prev"
+                  aria-label={isKo ? '이전 페이지' : 'Previous page'}
                   onClick={() => setSpreadIndex((p) => Math.max(0, p - 1))}
                   className="flex h-[240px] sm:h-[420px] flex-col justify-between border-r border-[#b09d78] bg-[#f5ecd9] p-3 sm:p-4 text-left hover:bg-[#faf3e4]"
                 >
@@ -853,6 +903,7 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
                 <button
                   type="button"
                   data-testid="library-page-next"
+                  aria-label={isKo ? '다음 페이지' : 'Next page'}
                   onClick={() => setSpreadIndex((p) => Math.min(totalSpreads - 1, p + 1))}
                   className="flex h-[240px] sm:h-[420px] flex-col justify-between bg-[#efe3cb] p-3 sm:p-4 text-left hover:bg-[#f7eedc]"
                 >
