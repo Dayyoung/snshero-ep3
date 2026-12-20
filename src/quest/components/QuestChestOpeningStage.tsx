@@ -43,7 +43,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
   const timersRef = useRef<Set<number>>(new Set());
   const [shakeSeq, setShakeSeq] = useState(0);
   const [flashColor, setFlashColor] = useState<string | null>(null);
-  const [bannerText, setBannerText] = useState<string | null>(null);
+  const [bannerText, setBannerText] = useState<{ ko: string; en: string } | null>(null);
   const [ringIdx, setRingIdx] = useState<number | null>(null);
 
   const schedule = (fn: () => void, ms: number) => {
@@ -268,8 +268,14 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
       fireUltimateBurst(RARITY_HEX[item.rarity], '#fef08a', item.rarity === 'mythic' ? 1.45 : 1.1);
       setBannerText(
         item.rarity === 'mythic'
-          ? (isKo ? `★ 신화 장비 강림! ${item.nameKo} ★` : `★ MYTHIC AWAKENED! ${item.nameEn} ★`)
-          : (isKo ? `✦ 전설 장비 획득! ${item.nameKo} ✦` : `✦ LEGENDARY! ${item.nameEn} ✦`),
+          ? {
+              ko: `신화 장비 강림! ${item.nameKo}`,
+              en: `MYTHIC AWAKENED! ${item.nameEn}`,
+            }
+          : {
+              ko: `전설 장비 획득! ${item.nameKo}`,
+              en: `LEGENDARY! ${item.nameEn}`,
+            },
       );
       schedule(() => setBannerText(null), 1700);
     } else if (item) {
@@ -288,19 +294,33 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     });
   };
 
+  const actionsRef = useRef({ handleOpenChest, revealAll, onDone });
+  actionsRef.current = { handleOpenChest, revealAll, onDone };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'BUTTON' ||
+            target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
         e.preventDefault();
         e.stopPropagation();
         if (e.repeat) return;
-        if (stage === 'ready') handleOpenChest();
-        else if (stage === 'dealt' && !allRevealed) revealAll();
-        else if (allRevealed) onDone();
+        if (stage === 'ready') actionsRef.current.handleOpenChest();
+        else if (stage === 'dealt' && !allRevealed) actionsRef.current.revealAll();
+        else if (allRevealed) actionsRef.current.onDone();
       } else if (e.code === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        onDone();
+        actionsRef.current.onDone();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -320,6 +340,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
       {/* Full-Screen Ultimate Canvas VFX Layer */}
       <canvas
         ref={canvasRef}
+        aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-10 h-full w-full"
       />
 
@@ -340,8 +361,9 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
           aria-live="polite"
           className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-4"
         >
-          <div className="rounded-sm border-2 border-yellow-300 bg-[#1a0b06]/95 px-6 py-2.5 text-center text-sm font-black tracking-wider text-yellow-200 shadow-[0_0_45px_rgba(250,204,21,0.9)] sm:text-lg">
-            {bannerText}
+          <div className="inline-flex items-center gap-2 rounded-sm border-2 border-yellow-300 bg-[#1a0b06]/95 px-6 py-2.5 text-center text-sm font-black tracking-wider text-yellow-200 shadow-[0_0_45px_rgba(250,204,21,0.9)] sm:text-lg">
+            <Sparkles className="h-4 w-4 shrink-0 text-yellow-300" aria-hidden="true" />
+            <span>{isKo ? bannerText.ko : bannerText.en}</span>
           </div>
         </div>
       )}
@@ -359,8 +381,9 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
       {/* STAGE 1 & 2: Full-Screen Altar Chest -> Ultimate Charge & Detonation */}
       {stage !== 'dealt' && (
         <div className="relative z-20 flex flex-col items-center justify-center text-center">
-          <div className="mb-3 rounded-sm border border-amber-300/60 bg-black/60 px-4 py-1 text-xs font-black tracking-widest uppercase text-amber-300">
-            {isKo ? `✦ ${meta.ko} 봉인 해방 제단 ✦` : `✦ ${meta.en} Awakening Altar ✦`}
+          <div className="mb-3 inline-flex items-center gap-1.5 rounded-sm border border-amber-300/60 bg-black/60 px-4 py-1 text-xs font-black tracking-widest uppercase text-amber-300">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+            <span>{isKo ? `${meta.ko} 봉인 해방 제단` : `${meta.en} Awakening Altar`}</span>
           </div>
 
           <button
@@ -451,7 +474,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                   )}
 
                   <div
-                    className="relative h-full w-full transition-transform duration-500 [transform-style:preserve-3d]"
+                    className="relative h-full w-full transition-transform duration-500 motion-reduce:transition-none [transform-style:preserve-3d]"
                     style={{
                       transform: isOpen ? 'rotateY(180deg) translateY(-6px)' : 'rotateY(0deg)',
                     }}
@@ -488,7 +511,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                           className="rounded-sm px-1.5 py-0.5 text-[9px] font-black uppercase text-white"
                           style={{ backgroundColor: hex }}
                         >
-                          {rc?.labelKo && isKo ? rc.labelKo : item.rarity}
+                          {rc?.[lang] ?? item.rarity}
                         </span>
                         <span className="text-[10px] font-black text-[#4a4134]">
                           {isKo ? EQUIP_SLOT_LABELS[item.slot].ko : EQUIP_SLOT_LABELS[item.slot].en}
