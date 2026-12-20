@@ -35,6 +35,10 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.7);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const playingIdRef = useRef<string | null>(playingId);
+  playingIdRef.current = playingId;
+  const onPreviewActiveChangeRef = useRef(onPreviewActiveChange);
+  onPreviewActiveChangeRef.current = onPreviewActiveChange;
 
   useEffect(() => {
     const el = new Audio();
@@ -48,27 +52,31 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
       }
     };
     const onError = () => {
+      playingIdRef.current = null;
       setPlayingId(null);
-      onPreviewActiveChange?.(false);
+      onPreviewActiveChangeRef.current?.(false);
     };
     const onEnded = () => {
-      setPlayingId((cur) => {
-        if (!cur) return null;
-        const idx = SNSHERO_OST_ALBUM.findIndex((t) => t.id === cur);
-        const next = SNSHERO_OST_ALBUM[(idx + 1) % SNSHERO_OST_ALBUM.length];
-        if (next) {
-          el.src = next.url;
-          el.currentTime = 0;
-          setCurrentTime(0);
-          setDuration(next.durationSec);
-          el.play().catch(() => {
-            setPlayingId(null);
-            onPreviewActiveChange?.(false);
-          });
-          return next.id;
-        }
-        onPreviewActiveChange?.(false);
-        return null;
+      const cur = playingIdRef.current;
+      if (!cur) return;
+      const idx = SNSHERO_OST_ALBUM.findIndex((t) => t.id === cur);
+      const next = SNSHERO_OST_ALBUM[(idx + 1) % SNSHERO_OST_ALBUM.length];
+      if (!next) {
+        playingIdRef.current = null;
+        setPlayingId(null);
+        onPreviewActiveChangeRef.current?.(false);
+        return;
+      }
+      playingIdRef.current = next.id;
+      setPlayingId(next.id);
+      el.src = next.url;
+      el.currentTime = 0;
+      setCurrentTime(0);
+      setDuration(next.durationSec);
+      el.play().catch(() => {
+        playingIdRef.current = null;
+        setPlayingId(null);
+        onPreviewActiveChangeRef.current?.(false);
       });
     };
 
@@ -282,9 +290,9 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
         {/* Bottom Now Playing Footer */}
         <div className="flex flex-col gap-2 border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-2.5 text-[11px] text-[#574b42] sm:px-5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2 truncate" aria-live="polite">
+            <div className="flex min-w-0 items-center gap-2 truncate" role="status" aria-live="polite">
               <Music2 className="h-4 w-4 shrink-0 text-[#a12f35]" aria-hidden="true" />
-              <span className="truncate font-bold text-[#241c17]">
+              <span className="truncate font-bold tabular-nums text-[#241c17]">
                 {activeMeta
                   ? `${isKo ? activeMeta.titleKo : activeMeta.titleEn} (${fmtSec(currentTime)} / ${fmtSec(duration || activeMeta.durationSec)})`
                   : isKo
@@ -300,22 +308,22 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                     data-testid="ost-prev-btn"
                     onClick={() => handleStepTrack(-1)}
                     aria-label={isKo ? '이전 곡' : 'Previous track'}
-                    className={`${overlaySecondary} grid h-8 w-8 place-items-center px-0`}
+                    className={`${overlaySecondary} grid h-11 w-11 place-items-center px-0`}
                   >
-                    <SkipBack className="h-3.5 w-3.5" aria-hidden="true" />
+                    <SkipBack className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     data-testid="ost-next-btn"
                     onClick={() => handleStepTrack(1)}
                     aria-label={isKo ? '다음 곡' : 'Next track'}
-                    className={`${overlaySecondary} grid h-8 w-8 place-items-center px-0`}
+                    className={`${overlaySecondary} grid h-11 w-11 place-items-center px-0`}
                   >
-                    <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                    <SkipForward className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </>
               ) : (
-                <span className="text-[10px] text-[#574b42]">OST · {SNSHERO_OST_ALBUM.length}</span>
+                <span className="text-[10px] tabular-nums text-[#574b42]">OST · {SNSHERO_OST_ALBUM.length}</span>
               )}
             </div>
           </div>
