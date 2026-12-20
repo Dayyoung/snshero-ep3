@@ -66,6 +66,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
           type="button"
           data-testid="hud-hp-potion-btn"
           onClick={onUseHpPotion}
+          aria-disabled={hpPotions <= 0 || undefined}
           title={
             isKo
               ? `생명력 물약 사용 (Q) · 보유 ${hpPotions}개 · HP ${Math.round(hp)}/${Math.round(maxHp)}`
@@ -73,8 +74,8 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
           }
           aria-label={
             isKo
-              ? `생명력 물약 사용 (Q), 보유 ${hpPotions}개`
-              : `Use HP Potion (Q), ${hpPotions} remaining`
+              ? `생명력 물약 사용 (Q), 보유 ${hpPotions}개, 현재 체력 ${Math.round(hp)}/${Math.round(maxHp)}`
+              : `Use HP Potion (Q), ${hpPotions} remaining, HP ${Math.round(hp)}/${Math.round(maxHp)}`
           }
           className="group relative flex shrink-0 cursor-pointer flex-col items-center transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35] motion-reduce:transition-none"
         >
@@ -104,11 +105,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
           <div
             data-testid="hud-hp-orb"
-            role="progressbar"
-            aria-label={isKo ? '체력' : 'HP'}
-            aria-valuemin={0}
-            aria-valuemax={Math.max(1, Math.round(maxHp))}
-            aria-valuenow={Math.max(0, Math.round(hp))}
+            aria-hidden="true"
             className="relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#120406] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(220,38,38,0.35)] transition group-hover:border-rose-200 sm:h-[74px] sm:w-[74px]"
           >
             {/* Inner Recessed Glass Sphere */}
@@ -165,6 +162,8 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
           <div
             data-testid="hud-skill-row"
+            role="group"
+            aria-label={isKo ? '액티브 스킬 및 회피 질주' : 'Active skills and dash'}
             className="grid w-full max-w-[292px] grid-cols-5 items-center gap-0.5 border border-amber-500/55 bg-[#15110d]/95 p-0.5 shadow-[0_6px_16px_rgba(0,0,0,0.8)] sm:gap-1.5 sm:p-1.5"
           >
             {/* 4 Active Skill Slots */}
@@ -174,6 +173,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 return (
                   <div
                     key={idx}
+                    aria-hidden="true"
                     className="flex h-11 w-full min-w-[44px] items-center justify-center border border-stone-700/80 bg-[#0d0a08] text-[10px] font-bold text-stone-600 sm:h-12"
                   >
                     {idx + 1}
@@ -200,8 +200,9 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 >
                   <img
                     src={sk.iconUrl}
+                    decoding="async"
                     alt={isKo ? sk.nameKo : sk.nameEn}
-                    className={`h-full w-full object-cover transition-opacity ${onCd ? 'opacity-45 grayscale-[35%]' : ''}`}
+                    className={`h-full w-full object-cover transition-opacity motion-reduce:transition-none ${onCd ? 'opacity-45 grayscale-[35%]' : ''}`}
                   />
                   <span className="absolute right-0 bottom-0 bg-black/85 px-1 py-0.5 text-[9px] font-black leading-none text-amber-200 tabular-nums">
                     {activeSkills[sk.id]}
@@ -282,6 +283,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
           type="button"
           data-testid="hud-mp-potion-btn"
           onClick={onUseMpPotion}
+          aria-disabled={mpPotions <= 0 || undefined}
           title={
             isKo
               ? `마나 물약 사용 (E) · 보유 ${mpPotions}개 · MP ${Math.round(mp)}/${Math.round(maxMp)}`
@@ -289,8 +291,8 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
           }
           aria-label={
             isKo
-              ? `마나 물약 사용 (E), 보유 ${mpPotions}개`
-              : `Use MP Potion (E), ${mpPotions} remaining`
+              ? `마나 물약 사용 (E), 보유 ${mpPotions}개, 현재 마나 ${Math.round(mp)}/${Math.round(maxMp)}`
+              : `Use MP Potion (E), ${mpPotions} remaining, MP ${Math.round(mp)}/${Math.round(maxMp)}`
           }
           className="group relative flex shrink-0 cursor-pointer flex-col items-center transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#38bdf8] motion-reduce:transition-none"
         >
@@ -320,11 +322,7 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
           <div
             data-testid="hud-mp-orb"
-            role="progressbar"
-            aria-label={isKo ? '마나' : 'MP'}
-            aria-valuemin={0}
-            aria-valuemax={Math.max(1, Math.round(maxMp))}
-            aria-valuenow={Math.max(0, Math.round(mp))}
+            aria-hidden="true"
             className="relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#040a18] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(37,99,235,0.35)] transition group-hover:border-sky-200 sm:h-[74px] sm:w-[74px]"
           >
             {/* Inner Recessed Glass Sphere */}
