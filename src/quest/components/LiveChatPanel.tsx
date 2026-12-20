@@ -71,6 +71,8 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
       {open && !dialogueActive && (
         <div
           data-testid="quest-live-chat"
+          role="region"
+          aria-label={isKo ? '실시간 모험가 채팅' : 'Live Adventurer Chat'}
           className="bq-stone-hud pointer-events-auto fixed right-2 bottom-[152px] z-31 flex max-h-[calc(100dvh-14rem)] w-80 max-w-[calc(100vw-16px)] flex-col overflow-hidden font-mono min-[480px]:bottom-21 min-[480px]:max-h-[calc(100dvh-6rem)] sm:right-3"
         >
           <div className="flex shrink-0 items-center justify-between gap-1 pr-1 pl-3 text-xs font-semibold text-[#faf7f0]">
@@ -89,6 +91,9 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
 
           <div
             ref={listRef}
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions"
             className="max-h-28 min-h-0 space-y-1.5 overflow-y-auto overscroll-contain border-y border-[#241c17]/15 bg-[#faf7f0] px-3 py-2 text-xs leading-snug text-[#241c17]"
           >
             {messages.length === 0 ? (
@@ -123,6 +128,15 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
               maxLength={120}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  onToggleOpen();
+                  return;
+                }
+                e.stopPropagation();
+              }}
               placeholder={isKo ? '채팅 입력...' : 'Type chat...'}
               aria-label={isKo ? '채팅 입력...' : 'Type chat...'}
               className="min-h-[44px] min-w-0 flex-1 rounded-sm border border-[#241c17]/20 bg-[#faf7f0] px-2 text-base text-[#241c17] placeholder:text-[#66574a] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#9a7849] sm:text-xs"
@@ -130,8 +144,9 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
             <button
               type="submit"
               data-testid="quest-chat-send-btn"
+              disabled={!draft.trim()}
               aria-label={isKo ? '전송' : 'Send'}
-              className="flex size-[44px] shrink-0 items-center justify-center rounded-sm border border-[#241c17]/15 bg-[#a12f35] text-[#faf7f0] transition-colors hover:bg-[#86272c] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#a12f35]"
+              className="flex size-[44px] shrink-0 items-center justify-center rounded-sm border border-[#241c17]/15 bg-[#a12f35] text-[#faf7f0] transition-colors hover:bg-[#86272c] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#a12f35]"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
