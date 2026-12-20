@@ -149,9 +149,10 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
   const [heroIdx, setHeroIdx] = useState(0);
   const [lastFlipped, setLastFlipped] = useState<Set<string>>(new Set());
-  const [statusMsg, setStatusMsg] = useState<string>(
-    isKo ? '당신의 차례입니다! 캐릭터 돌을 놓으세요.' : 'Your turn! Place your Hero piece.',
-  );
+  const [statusMsg, setStatusMsg] = useState<{ ko: string; en: string }>({
+    ko: '당신의 차례입니다! 캐릭터 돌을 놓으세요.',
+    en: 'Your turn! Place your Hero piece.',
+  });
   const [gameOver, setGameOver] = useState(false);
   const [rewarded, setRewarded] = useState(false);
 
@@ -187,23 +188,26 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
       }
       if (p > a) {
         const reward = difficulty === 'hard' ? 450 : difficulty === 'normal' ? 280 : 160;
-        setStatusMsg(isKo ? `승리! (${p} : ${a}) +${reward}G 획득!` : `Victory! (${p} : ${a}) +${reward}G!`);
+        setStatusMsg({
+          ko: `승리! (${p} : ${a}) +${reward}G 획득!`,
+          en: `Victory! (${p} : ${a}) +${reward}G!`,
+        });
         if (!rewarded) {
           setRewarded(true);
           onRewardGold(reward, isKo ? `오델로 승리 보상 +${reward}G!` : `Othello Victory +${reward}G!`);
         }
       } else if (p < a) {
-        setStatusMsg(isKo ? `AI 루시안 승리 (${p} : ${a})` : `AI Lucian Wins (${p} : ${a})`);
+        setStatusMsg({ ko: `AI 루시안 승리 (${p} : ${a})`, en: `AI Lucian Wins (${p} : ${a})` });
       } else {
-        setStatusMsg(isKo ? `무승부! (${p} : ${a})` : `Draw! (${p} : ${a})`);
+        setStatusMsg({ ko: `무승부! (${p} : ${a})`, en: `Draw! (${p} : ${a})` });
       }
       return;
     }
     if (mNext.length === 0) {
       setStatusMsg(
         nextTurn === 1
-          ? (isKo ? '둘 곳이 없어 AI 차례로 넘어갑니다.' : 'No valid moves — AI plays again.')
-          : (isKo ? 'AI가 둘 곳이 없어 당신의 차례입니다!' : 'AI has no moves — your turn!'),
+          ? { ko: '둘 곳이 없어 AI 차례로 넘어갑니다.', en: 'No valid moves — AI plays again.' }
+          : { ko: 'AI가 둘 곳이 없어 당신의 차례입니다!', en: 'AI has no moves — your turn!' },
       );
       setTurn(other);
       return;
@@ -211,8 +215,8 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
     setTurn(nextTurn);
     setStatusMsg(
       nextTurn === 1
-        ? (isKo ? '당신의 차례입니다!' : 'Your turn!')
-        : (isKo ? 'AI 루시안이 수를 계산 중...' : 'AI Lucian is thinking...'),
+        ? { ko: '당신의 차례입니다!', en: 'Your turn!' }
+        : { ko: 'AI 루시안이 수를 계산 중...', en: 'AI Lucian is thinking...' },
     );
   };
 
@@ -249,7 +253,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
     setGameOver(false);
     setRewarded(false);
     setLastFlipped(new Set());
-    setStatusMsg(isKo ? '새 대국 시작! 당신의 차례입니다.' : 'New match started! Your turn.');
+    setStatusMsg({ ko: '새 대국 시작! 당신의 차례입니다.', en: 'New match started! Your turn.' });
   };
 
   return (
@@ -277,7 +281,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
             <Sparkles className="h-4 w-4 shrink-0 text-[#704c24]" aria-hidden="true" />
             {isKo ? '캐릭터 AI 오델로 (Othello)' : 'Character AI Othello'}
           </h2>
-          <p className="mt-0.5 text-[11px] text-[#574b42]">{statusMsg}</p>
+          <p className="mt-0.5 text-[11px] text-[#574b42]" aria-live="polite">{isKo ? statusMsg.ko : statusMsg.en}</p>
         </div>
 
         {/* Scrollable Body keeps 8x8 board strictly square on compact mobile heights */}
@@ -285,12 +289,12 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
         {/* Hero Piece Picker + Difficulty + Scoreboard */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className={`${overlaySection} flex items-center gap-2 px-2.5 py-1.5`}>
-            <img src={hero.img} alt={hero.nameEn} className="h-7 w-7 rounded-full border border-[#365f4d] object-cover" />
+            <img src={hero.img} alt={isKo ? hero.nameKo : hero.nameEn} className="h-7 w-7 rounded-full border border-[#365f4d] object-cover" />
             <span className="text-xs font-bold text-[#286044] tabular-nums">
               {isKo ? hero.nameKo : hero.nameEn}: {counts.player}
             </span>
             <span className="text-xs font-bold text-[#574b42]">vs</span>
-            <img src={AI_PIECE_IMG} alt="Lucian" className="h-7 w-7 rounded-full border border-[#a12f35] object-cover" />
+            <img src={AI_PIECE_IMG} alt={isKo ? '루시안' : 'Lucian'} className="h-7 w-7 rounded-full border border-[#a12f35] object-cover" />
             <span className="text-xs font-bold text-[#852229] tabular-nums">
               AI: {counts.ai}
             </span>
@@ -324,7 +328,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
               onClick={() => setHeroIdx(idx)}
               className={`${heroIdx === idx ? overlaySelected : overlaySecondary} flex shrink-0 items-center gap-1.5 px-2.5 text-[11px]`}
             >
-              <img src={h.img} alt={h.nameEn} className="h-5 w-5 rounded-full object-cover" />
+              <img src={h.img} alt={isKo ? h.nameKo : h.nameEn} className="h-5 w-5 rounded-full object-cover" />
               {isKo ? h.nameKo : h.nameEn}
             </button>
           ))}
@@ -344,16 +348,22 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
                 <button
                   key={key}
                   type="button"
+                  disabled={!isValid}
                   onClick={() => handleCellClick(r, c)}
                   data-testid={`othello-cell-${r}-${c}`}
-                  className={`relative flex aspect-square items-center justify-center rounded-[2px] border border-[#143326] transition ${
+                  aria-label={
+                    isKo
+                      ? `${r + 1}행 ${c + 1}열 · ${cell === 1 ? hero.nameKo : cell === 2 ? 'AI 루시안' : isValid ? '착수 가능' : '빈 칸'}`
+                      : `Row ${r + 1}, Col ${c + 1} · ${cell === 1 ? hero.nameEn : cell === 2 ? 'AI Lucian' : isValid ? 'Valid move' : 'Empty'}`
+                  }
+                  className={`relative flex aspect-square items-center justify-center rounded-[2px] border border-[#143326] transition disabled:opacity-100 ${
                     isValid ? 'bg-[#2d6a4f] hover:bg-[#40916c] cursor-pointer' : 'bg-[#24553f]'
                   }`}
                 >
                   {cell === 1 && (
                     <img
                       src={hero.img}
-                      alt="Player"
+                      alt={isKo ? hero.nameKo : hero.nameEn}
                       className={`h-[86%] w-[86%] aspect-square rounded-full border-2 object-cover transition-transform duration-300 motion-reduce:transition-none ${
                         isFresh ? 'scale-110' : 'scale-100'
                       }`}
@@ -363,7 +373,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
                   {cell === 2 && (
                     <img
                       src={AI_PIECE_IMG}
-                      alt="AI"
+                      alt={isKo ? 'AI 루시안' : 'AI Lucian'}
                       className={`h-[86%] w-[86%] aspect-square rounded-full border-2 border-[#a12f35] object-cover transition-transform duration-300 motion-reduce:transition-none ${
                         isFresh ? 'scale-110' : 'scale-100'
                       }`}
