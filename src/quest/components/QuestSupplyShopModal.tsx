@@ -73,7 +73,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
 
   const [selectedPkg, setSelectedPkg] = useState<GameShopPackage>(QUEST_CHEST_PACKAGES[0]);
   const [countryCode, setCountryCode] = useState<string>(isKo ? 'ko' : 'en');
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ ko: string; en: string } | null>(null);
 
   const [adRemoved, setAdRemoved] = useState<boolean>(() => isHsGameAdRemoved());
   const [ownedSkins, setOwnedSkins] = useState<string[]>(() => getOwnedKadanSkins());
@@ -92,15 +92,15 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
       onSkinOrPurchaseChanged?.();
     };
     const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
       if (e.data && e.data.type === 'SNSHERO_GAME_PAYMENT_COMPLETE') {
         refreshState();
         onSkinOrPurchaseChanged?.();
         setStep('HOME');
-        setStatusMsg(
-          isKo
-            ? '구매가 완료되어 보급품이 즉시 지급되었습니다! [사용] 버튼을 눌러 개봉하세요.'
-            : 'Purchase complete! Supplies added — tap [Use] to open!',
-        );
+        setStatusMsg({
+          ko: '구매가 완료되어 보급품이 즉시 지급되었습니다! [사용] 버튼을 눌러 개봉하세요.',
+          en: 'Purchase complete! Supplies added — tap [Use] to open!',
+        });
       }
     };
     window.addEventListener('snshero_supply_updated', onUpdated);
@@ -134,7 +134,10 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
               ? 'bronze'
               : null;
     if (!tierToOpen) {
-      setStatusMsg(isKo ? '보유한 상자가 없습니다. [구매]에서 상자를 보급받을 수 있습니다.' : 'No chests owned. Tap [Buy] to acquire chests.');
+      setStatusMsg({
+        ko: '보유한 상자가 없습니다. [구매]에서 상자를 보급받을 수 있습니다.',
+        en: 'No chests owned. Tap [Buy] to acquire chests.',
+      });
       return;
     }
     const consumed = consumePendingQuestChest(tierToOpen);
@@ -150,18 +153,16 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   const handleStartCheckout = (method: CheckoutPopupMethod) => {
     const popup = openGameCheckoutPopup(selectedPkg, method);
     if (!popup) {
-      setStatusMsg(
-        isKo
-          ? '팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 시도해 주세요.'
-          : 'Popup blocked. Please allow popups and try again.',
-      );
+      setStatusMsg({
+        ko: '팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 시도해 주세요.',
+        en: 'Popup blocked. Please allow popups and try again.',
+      });
       return;
     }
-    setStatusMsg(
-      isKo
-        ? '결제 창을 열었습니다. 결제가 완료되면 자동으로 보급품이 지급됩니다.'
-        : 'Checkout window opened. Supplies will be delivered automatically once completed.',
-    );
+    setStatusMsg({
+      ko: '결제 창을 열었습니다. 결제가 완료되면 자동으로 보급품이 지급됩니다.',
+      en: 'Checkout window opened. Supplies will be delivered automatically once completed.',
+    });
   };
 
   const handleSelectSkinEquip = (skinId: KadanSkinId) => {
@@ -225,8 +226,12 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
           {statusMsg && (
-            <div className="bq-row-active px-3 py-2 text-xs font-bold text-[#231f1a]">
-              {statusMsg}
+            <div
+              role="status"
+              aria-live="polite"
+              className="bq-row-active px-3 py-2 text-xs font-bold text-[#231f1a]"
+            >
+              {isKo ? statusMsg.ko : statusMsg.en}
             </div>
           )}
 
@@ -295,7 +300,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                     totalChests > 0 ? 'bq-btn-red cursor-pointer' : 'bg-[#8d8674] cursor-not-allowed opacity-70'
                   }`}
                 >
-                  <PackageOpen className="h-5 w-5" />
+                  <PackageOpen className="h-5 w-5" aria-hidden="true" />
                   {isKo ? `사용 (${totalChests})` : `Use (${totalChests})`}
                 </button>
                 <button
@@ -304,7 +309,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   data-testid="supply-buy-btn"
                   className="bq-btn-stone flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-white"
                 >
-                  <ShoppingBag className="h-5 w-5" />
+                  <ShoppingBag className="h-5 w-5" aria-hidden="true" />
                   {isKo ? '구매' : 'Buy'}
                 </button>
               </div>
@@ -330,6 +335,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
               <div className="flex gap-2">
                 <button
                   type="button"
+                  aria-pressed={catalogTab === 'CHESTS'}
                   onClick={() => setCatalogTab('CHESTS')}
                   className={`min-h-[44px] flex-1 rounded-sm border text-xs font-black ${
                     catalogTab === 'CHESTS' ? 'bq-row-active text-[#231f1a]' : 'bq-row text-[#524b3e]'
@@ -339,6 +345,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={catalogTab === 'SKINS'}
                   onClick={() => setCatalogTab('SKINS')}
                   className={`min-h-[44px] flex-1 rounded-sm border text-xs font-black ${
                     catalogTab === 'SKINS' ? 'bq-row-active text-[#231f1a]' : 'bq-row text-[#524b3e]'
@@ -404,7 +411,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         {owned ? (
                           isAdPkg ? (
                             <span className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-sm bg-emerald-800 px-2.5 py-1 text-[11px] font-black text-white">
-                              <Check className="h-3.5 w-3.5" />
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
                               {isKo ? '적용됨' : 'Active'}
                             </span>
                           ) : (
@@ -449,7 +456,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
               </div>
 
               <div className="text-xs font-black text-[#231f1a] flex items-center gap-1.5">
-                <Globe className="h-4 w-4 text-[#8c6b22]" />
+                <Globe className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
                 {isKo ? '결제 국가를 선택하세요' : 'Select Your Country / Region'}
               </div>
 
@@ -464,6 +471,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         setCountryCode(c.code);
                         setStep('BUY_METHOD');
                       }}
+                      aria-pressed={active}
                       data-testid={`supply-country-${c.code}`}
                       className={`flex min-h-[52px] cursor-pointer items-center justify-between gap-2 rounded-sm border px-3.5 py-2.5 text-left text-xs font-black text-[#231f1a] transition ${
                         active
@@ -513,7 +521,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
               </div>
 
               <div className="text-xs font-black text-[#231f1a] flex items-center gap-1.5">
-                <CreditCard className="h-4 w-4 text-[#8c6b22]" />
+                <CreditCard className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
                 {isKo ? '구매 방식을 선택하면 최종 결제로 연결됩니다.' : 'Select a payment method to proceed to checkout.'}
               </div>
 
@@ -524,7 +532,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   data-testid="supply-pay-card-btn"
                   className="bq-btn-red flex min-h-[48px] cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-white"
                 >
-                  <CreditCard className="h-4 w-4" />
+                  <CreditCard className="h-4 w-4" aria-hidden="true" />
                   {isKo ? '신용 / 체크카드 결제' : 'Credit / Debit Card'}
                 </button>
                 <button
@@ -533,7 +541,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   data-testid="supply-pay-paypal-btn"
                   className="bq-btn-stone flex min-h-[48px] cursor-pointer items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-white"
                 >
-                  <Sparkles className="h-4 w-4 text-sky-300" />
+                  <Sparkles className="h-4 w-4 text-sky-300" aria-hidden="true" />
                   PayPal
                 </button>
                 {isKrw && (
