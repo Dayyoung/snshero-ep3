@@ -39,10 +39,13 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = React.memo(({
     dy: number;
   }>({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
 
+  const onJoystickMoveRef = useRef(onJoystickMove);
+  onJoystickMoveRef.current = onJoystickMove;
+
   const resetStick = () => {
     primaryRef.current = null;
     setKnob({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
-    onJoystickMove(0, 0);
+    onJoystickMoveRef.current(0, 0);
   };
 
   useEffect(() => {
@@ -55,13 +58,20 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = React.memo(({
   }, [mapPanMode, disabled]);
 
   useEffect(() => {
-    const handleBlur = () => {
+    const handleResetAll = () => {
       pointersRef.current.clear();
       pinchStartDistRef.current = null;
       resetStick();
     };
-    window.addEventListener('blur', handleBlur);
-    return () => window.removeEventListener('blur', handleBlur);
+    const handleVisibilityChange = () => {
+      if (document.hidden) handleResetAll();
+    };
+    window.addEventListener('blur', handleResetAll);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('blur', handleResetAll);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -182,6 +192,7 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = React.memo(({
 
       {!mapPanMode && knob.active && (
         <div
+          aria-hidden="true"
           data-testid="floating-joystick"
           className="pointer-events-none fixed z-20 -ml-12 -mt-12 h-24 w-24 rounded-full border-2 border-amber-400/70 bg-slate-950/45 shadow-[0_0_16px_rgba(0,0,0,0.65)]"
           style={{ left: knob.ox, top: knob.oy }}
