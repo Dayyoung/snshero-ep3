@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowUpCircle, Check, Coins, UserPlus, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpCircle, Check, Coins, UserPlus, Users, X } from 'lucide-react';
 import type { QuestEquipItem, QuestLang } from '../types';
 import {
   MAX_DISTRICT_LEVEL,
@@ -58,8 +58,14 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
 }) => {
   const isKo = lang === 'ko';
   const [internalTown, setInternalTown] = useState<TownManagementState>(() => loadTownState());
+  const internalTownRef = useRef<TownManagementState>(internalTown);
+  internalTownRef.current = internalTown;
+  const onTownStateChangeRef = useRef(onTownStateChange);
+  onTownStateChangeRef.current = onTownStateChange;
   const [internalSelectedId, setInternalSelectedId] = useState<TownDistrictId | null>(null);
   const [floatingPops, setFloatingPops] = useState<FloatingGoldPop[]>([]);
+  const popSeqRef = useRef<number>(0);
+  const floatTimersRef = useRef<Set<number>>(new Set());
 
   const town = controlledTown ?? internalTown;
   const selectedId =
@@ -79,30 +85,49 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
     onTownStateChange?.(next);
   };
 
-  // Real-time 1-second timestamp tick & persistence (supports offline accumulation on return)
+  // Real-time 1-second timestamp tick & persistence (supports offline accumulation on return; pauses when hidden)
   useEffect(() => {
     if (controlledTown) return;
     const syncNow = () => {
-      setInternalTown((prev) => {
-        const next = tickTownProduction(prev, Date.now());
-        if (next !== prev) {
-          saveTownState(next);
-          onTownStateChange?.(next);
-        }
-        return next;
-      });
+      if (document.hidden) return;
+      const prev = internalTownRef.current;
+      const next = tickTownProduction(prev, Date.now());
+      if (next !== prev) {
+        internalTownRef.current = next;
+        setInternalTown(next);
+        saveTownState(next);
+        onTownStateChangeRef.current?.(next);
+      }
     };
     syncNow();
     const timer = window.setInterval(syncNow, 1000);
-    return () => window.clearInterval(timer);
-  }, [controlledTown, onTownStateChange]);
+    const onVisChange = () => {
+      if (!document.hidden) syncNow();
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisChange);
+    };
+  }, [controlledTown]);
+
+  useEffect(() => {
+    const timers = floatTimersRef.current;
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+    };
+  }, []);
 
   const spawnFloatText = (districtId: TownDistrictId, text: string) => {
-    const uid = Date.now() + Math.floor(Math.random() * 10000);
+    popSeqRef.current += 1;
+    const uid = popSeqRef.current;
     setFloatingPops((prev) => [...prev, { uid, districtId, text }]);
-    window.setTimeout(() => {
+    const tid = window.setTimeout(() => {
+      floatTimersRef.current.delete(tid);
       setFloatingPops((prev) => prev.filter((p) => p.uid !== uid));
     }, 1300);
+    floatTimersRef.current.add(tid);
   };
 
   const handleBuildingClick = (id: TownDistrictId, e: React.MouseEvent) => {
@@ -256,6 +281,12 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                   <button
                     type="button"
                     data-testid={`kingsmarch-building-${id}`}
+                    aria-pressed={isSelected}
+                    aria-label={
+                      isKo
+                        ? `${def.nameKo} 레벨 ${dist.level}, 일꾼 ${dist.workers}/${MAX_DISTRICT_WORKERS}${ready ? `, 보상 +${pending}골드 수령 가능` : ''}`
+                        : `${def.nameEn} Level ${dist.level}, Workers ${dist.workers}/${MAX_DISTRICT_WORKERS}${ready ? `, +${pending}G ready to collect` : ''}`
+                    }
                     onClick={(e) => handleBuildingClick(id, e)}
                     className={`group relative flex min-h-[64px] w-full flex-col items-center justify-between rounded-sm border px-1 py-1.5 text-center transition-colors sm:min-h-[70px] sm:px-2 ${
                       isSelected
@@ -294,17 +325,25 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                     </div>
 
                     {/* Level & Worker Count */}
-                    <div className="flex items-center gap-1 text-[9px] font-bold text-[#d6ccb6] sm:text-[10px]">
+                    <div className="flex items-center gap-1 text-[9px] font-bold text-[#d6ccb6] tabular-nums sm:text-[10px]">
                       <span className="text-[#fde047]">Lv.{dist.level}</span>
                       <span>·</span>
-                      <span>
-                        👷{dist.workers}/{MAX_DISTRICT_WORKERS}
+                      <span className="inline-flex items-center gap-0.5">
+                        <Users className="h-2.5 w-2.5 text-sky-300" aria-hidden="true" />
+                        {dist.workers}/{MAX_DISTRICT_WORKERS}
                       </span>
                     </div>
 
                     {/* Resource Progress Bar */}
                     <div className="mt-0.5 w-full">
-                      <div className="h-1.5 w-full overflow-hidden rounded-sm bg-[#111611]">
+                      <div
+                        role="progressbar"
+                        aria-label={isKo ? `${def.shortKo} 생산량` : `${def.shortEn} production`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={pct}
+                        className="h-1.5 w-full overflow-hidden rounded-sm bg-[#111611]"
+                      >
                         <div
                           className="h-full transition-all duration-500"
                           style={{
@@ -327,6 +366,8 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
       {selectedDef && selectedDist && (
         <div
           data-testid="kingsmarch-mini-bar"
+          role="region"
+          aria-label={isKo ? `${selectedDef.nameKo} 관리 바` : `${selectedDef.nameEn} management bar`}
           onClick={(e) => e.stopPropagation()}
           className={
             isOverview
@@ -347,9 +388,14 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                     Lv.{selectedDist.level}/{MAX_DISTRICT_LEVEL}
                   </span>
                 </div>
-                <div className="text-[10px] text-[#d6ccb6]">
-                  +{selectedRate}G/{isKo ? '분' : 'm'} · {Math.floor(selectedDist.pendingGold)}/{selectedCap}G · 👷{' '}
-                  {selectedDist.workers}/{MAX_DISTRICT_WORKERS}
+                <div className="flex items-center gap-1 text-[10px] text-[#d6ccb6] tabular-nums">
+                  <span>
+                    +{selectedRate}G/{isKo ? '분' : 'm'} · {Math.floor(selectedDist.pendingGold)}/{selectedCap}G ·
+                  </span>
+                  <span className="inline-flex items-center gap-0.5">
+                    <Users className="h-3 w-3 text-sky-300" aria-hidden="true" />
+                    {selectedDist.workers}/{MAX_DISTRICT_WORKERS}
+                  </span>
                 </div>
               </div>
             </div>
