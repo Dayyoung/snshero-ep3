@@ -1,12 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, FastForward, Sparkles, X } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { BookOpen, Sparkles, X } from 'lucide-react';
 import type { EpisodeStoryBrief, PrologueRecapSlide } from '../storyNarrative';
 import type { BossCutinBanner, QuestLang } from '../types';
 
 let narrativeModPromise: Promise<typeof import('../storyNarrative')> | null = null;
 function loadNarrativeModule(): Promise<typeof import('../storyNarrative')> {
   if (!narrativeModPromise) {
-    narrativeModPromise = import('../storyNarrative');
+    narrativeModPromise = import('../storyNarrative').catch((err) => {
+      narrativeModPromise = null;
+      throw err;
+    });
   }
   return narrativeModPromise;
 }
@@ -29,9 +32,11 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    void loadNarrativeModule().then((mod) => {
-      if (!cancelled) setBrief(mod.getEpisodeStoryBrief(episode, lang));
-    });
+    void loadNarrativeModule()
+      .then((mod) => {
+        if (!cancelled) setBrief(mod.getEpisodeStoryBrief(episode, lang));
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -48,6 +53,8 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       data-testid="quest-story-intro"
       className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-28"
     >
@@ -92,7 +99,7 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
           aria-label={isKo ? '닫기' : 'Dismiss'}
           className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded border border-stone-500/40 bg-black/40 text-stone-300 hover:bg-stone-800 hover:text-white"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -109,20 +116,41 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
   onComplete,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [slides, setSlides] = useState<PrologueRecapSlide[]>([]);
   const [idx, setIdx] = useState(0);
+  const completedRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
+  const finishOnce = useCallback(() => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    onCompleteRef.current();
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    void loadNarrativeModule().then((mod) => {
-      if (!cancelled) setSlides(mod.getPrologueRecapSlides(lang));
-    });
+    void loadNarrativeModule()
+      .then((mod) => {
+        if (!cancelled) setSlides(mod.getPrologueRecapSlides(lang));
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [lang]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        finishOnce();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [finishOnce]);
 
   const slideMs = React.useMemo(() => {
     if (typeof window === 'undefined') return 2200;
@@ -134,31 +162,39 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
 
   useEffect(() => {
     if (slides.length === 0) return;
+    let current = 0;
+    setIdx(0);
     const id = window.setInterval(() => {
-      setIdx((prev) => {
-        if (prev + 1 >= slides.length) {
-          window.clearInterval(id);
-          window.setTimeout(() => onCompleteRef.current(), 0);
-          return prev;
-        }
-        return prev + 1;
-      });
+      if (document.hidden) return;
+      current += 1;
+      if (current >= slides.length) {
+        window.clearInterval(id);
+        finishOnce();
+        return;
+      }
+      setIdx(current);
     }, slideMs);
     return () => window.clearInterval(id);
-  }, [slideMs, slides.length]);
+  }, [slideMs, slides.length, finishOnce]);
 
   const active = slides[idx] || slides[0];
   if (!active) return null;
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       data-testid="quest-prologue-recap"
       className="fixed inset-0 z-45 flex items-center justify-center bg-[#080a14]/92 p-4 backdrop-blur-md"
     >
       <div className="relative flex w-full max-w-xl flex-col gap-3">
         <div className="flex items-center justify-between">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-950/70 px-3 py-1 text-xs font-black text-amber-200">
-            <BookOpen className="h-3.5 w-3.5" />
+          <div
+            id={titleId}
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-950/70 px-3 py-1 text-xs font-black text-amber-200"
+          >
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               {isKo ? '서장 요약 · 제1화~제3화 (비극의 시작)' : 'Prologue Recap · Episodes 1–3'}
             </span>
@@ -166,11 +202,11 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
           <button
             type="button"
             data-testid="quest-prologue-skip"
-            onClick={onComplete}
+            onClick={finishOnce}
             aria-label={isKo ? '닫기' : 'Close'}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border-2 border-red-300/90 bg-red-600 px-3.5 py-1.5 text-xs font-black text-white shadow-lg transition hover:bg-red-500 active:scale-95"
           >
-            <X className="h-4 w-4 stroke-[2.75]" />
+            <X className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
             <span>{isKo ? '닫기' : 'Close'}</span>
           </button>
         </div>
@@ -288,9 +324,11 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = React.memo(({
   useEffect(() => {
     let cancelled = false;
     setLineIdx(0);
-    void loadNarrativeModule().then((mod) => {
-      if (!cancelled) setBrief(mod.getEpisodeStoryBrief(episode, lang));
-    });
+    void loadNarrativeModule()
+      .then((mod) => {
+        if (!cancelled) setBrief(mod.getEpisodeStoryBrief(episode, lang));
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -302,6 +340,7 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = React.memo(({
     setLineIdx(0);
     if (lines.length <= 1) return;
     const id = window.setInterval(() => {
+      if (document.hidden) return;
       setLineIdx((prev) => (prev + 1) % lines.length);
     }, 5500);
     return () => window.clearInterval(id);
@@ -316,7 +355,7 @@ export const StoryNarrationBar: React.FC<StoryNarrationBarProps> = React.memo(({
         data-testid="quest-story-narration"
         className="flex max-w-[calc(100vw-24px)] items-center gap-1.5 rounded-sm border border-amber-500/35 bg-[#12101a]/85 px-2.5 py-1 text-[11px] font-semibold text-amber-100/95 shadow-lg backdrop-blur-xs sm:max-w-lg sm:px-3"
       >
-        <Sparkles className="h-3 w-3 shrink-0 text-amber-400" />
+        <Sparkles className="h-3 w-3 shrink-0 text-amber-400" aria-hidden="true" />
         <span className="line-clamp-2 text-center leading-snug sm:line-clamp-3">{currentLine}</span>
       </div>
     </div>
