@@ -45,8 +45,35 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
   useEffect(() => {
     if (!brief) return;
     const duration = brief.isActStart ? 3800 : 2800;
-    const t = window.setTimeout(() => onCloseRef.current(), duration);
-    return () => window.clearTimeout(t);
+    let remaining = duration;
+    let startedAt = 0;
+    let timer: number | undefined;
+    const start = () => {
+      if (document.hidden) return;
+      startedAt = performance.now();
+      timer = window.setTimeout(() => onCloseRef.current(), remaining);
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (timer !== undefined) {
+          window.clearTimeout(timer);
+          timer = undefined;
+          remaining = Math.max(0, remaining - (performance.now() - startedAt));
+        }
+      } else if (timer === undefined) {
+        if (remaining <= 0) {
+          onCloseRef.current();
+        } else {
+          start();
+        }
+      }
+    };
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [brief]);
 
   if (!brief) return null;
@@ -218,7 +245,7 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
             className="h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-          <div className="absolute right-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-amber-300">
+          <div className="absolute right-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
             EP {active.episode} · {idx + 1}/{slides.length}
           </div>
           <div className="absolute bottom-3 left-4 right-4 text-left">
@@ -262,6 +289,8 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       className="pointer-events-none fixed inset-x-0 bottom-[138px] z-35 flex justify-center px-2.5 sm:bottom-[104px] sm:px-6"
       data-testid="quest-boss-cutin"
       data-variant={variant}
