@@ -46,12 +46,24 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = React.memo(({
   };
 
   useEffect(() => {
-    if (mapPanMode) {
-      setKnob({ active: false, ox: 0, oy: 0, dx: 0, dy: 0 });
-      onJoystickMove(0, 0);
+    if (mapPanMode || disabled) {
+      pointersRef.current.clear();
+      pinchStartDistRef.current = null;
+      resetStick();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapPanMode]);
+  }, [mapPanMode, disabled]);
+
+  useEffect(() => {
+    const handleBlur = () => {
+      pointersRef.current.clear();
+      pinchStartDistRef.current = null;
+      resetStick();
+    };
+    window.addEventListener('blur', handleBlur);
+    return () => window.removeEventListener('blur', handleBlur);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -147,6 +159,7 @@ export const FloatingJoystick: React.FC<FloatingJoystickProps> = React.memo(({
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (disabled) return;
     const delta = e.deltaY < 0 ? 0.15 : -0.15;
     onZoomChange(getZoom() + delta);
   };
