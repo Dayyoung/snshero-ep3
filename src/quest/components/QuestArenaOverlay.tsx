@@ -126,7 +126,7 @@ const AutoCountdownBar: React.FC<AutoCountdownBarProps> = React.memo(({
       className={`${overlaySection} mt-3 px-3 py-2`}
     >
       <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-[#286044]">
-        <span className="flex items-center gap-1.5 tabular-nums">
+        <span role="timer" className="flex items-center gap-1.5 tabular-nums">
           <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {`${labelPrefix} (${(remainMs / 1000).toFixed(1)}s)`}
         </span>
@@ -163,7 +163,6 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const isKo = lang === 'ko';
   const lootTitleId = useId();
   const levelUpTitleId = useId();
-  const cutinTitleId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<QuestArenaEngine | null>(null);
 
@@ -286,18 +285,26 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         engine.setZoom(engine.getZoom() * factor);
       }
     };
+    const pressedKeys = new Set<string>();
+    const isTypingTarget = () => {
+      const el = document.activeElement as HTMLElement | null;
+      return Boolean(
+        el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable),
+      );
+    };
     const onKeyDown = (e: KeyboardEvent) => {
+      if (isTypingTarget()) return;
       if (e.code === 'KeyQ') {
-        engine.useHpPotion();
+        if (!e.repeat) engine.useHpPotion();
         return;
       }
       if (e.code === 'KeyE') {
-        engine.useMpPotion();
+        if (!e.repeat) engine.useMpPotion();
         return;
       }
       if (e.code === 'Space') {
         e.preventDefault();
-        if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (e.repeat) return;
         const st = engine.getHudState();
         if (st.bossCutin && !st.victorySummary) {
           engine.advanceBossCutin();
@@ -319,25 +326,35 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       }
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault();
-        engine.triggerDash();
+        if (!e.repeat) engine.triggerDash();
         return;
       }
+      pressedKeys.add(e.code);
       engine.setKeyDown(e.code, true);
     };
     const onKeyUp = (e: KeyboardEvent) => {
+      pressedKeys.delete(e.code);
       engine.setKeyDown(e.code, false);
+    };
+    const onWindowBlur = () => {
+      for (const code of pressedKeys) {
+        engine.setKeyDown(code, false);
+      }
+      pressedKeys.clear();
     };
 
     window.addEventListener('resize', onResize);
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onWindowBlur);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onWindowBlur);
       delete (window as unknown as { __QUEST_ARENA_DEBUG__?: unknown }).__QUEST_ARENA_DEBUG__;
       engine.detach();
       engineRef.current = null;
@@ -405,6 +422,8 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const handleOpenSlotLever = useCallback(() => {
     if (
       slotOpen ||
+      inventoryOpen ||
+      arenaTutorialOpen ||
       slotCooldownLeftSec > 0 ||
       Boolean(choices) ||
       Boolean(victorySummary) ||
@@ -414,15 +433,16 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     }
     engineRef.current?.setSlotPaused(true);
     setSlotOpen(true);
-  }, [slotOpen, slotCooldownLeftSec, choices, victorySummary, arenaHud?.status]);
+  }, [slotOpen, inventoryOpen, arenaTutorialOpen, slotCooldownLeftSec, choices, victorySummary, arenaHud?.status]);
 
   // Key 5 shortcut -> open & spin Tower Roulette / Slot Machine
   useEffect(() => {
     const onSlotKey = (e: KeyboardEvent) => {
-      if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)) return;
       if (e.code === 'Digit5' || e.code === 'Numpad5') {
         e.preventDefault();
-        handleOpenSlotLever();
+        if (!e.repeat) handleOpenSlotLever();
       }
     };
     window.addEventListener('keydown', onSlotKey);
@@ -494,7 +514,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       />
 
       <FloatingJoystick
-        disabled={Boolean(choices || slotOpen)}
+        disabled={Boolean(choices || slotOpen || victorySummary || inventoryOpen || arenaTutorialOpen)}
         getZoom={getArenaZoom}
         onJoystickMove={handleJoystickMove}
         onTap={handleJoystickTap}
@@ -670,7 +690,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               title={isKo ? '허수아비 타워 튜토리얼 다시 보기' : 'Replay Scarecrow Tower Tutorial'}
               aria-label={isKo ? '타워 튜토리얼 도움말' : 'Tower Tutorial Help'}
             >
-              <HelpCircle className="h-5 w-5" />
+              <HelpCircle className="h-5 w-5" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -686,7 +706,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               title={isKo ? '아레나 퇴각' : 'Retreat'}
               aria-label={isKo ? '아레나 퇴각' : 'Retreat'}
             >
-              <X className="h-5 w-5" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -956,7 +976,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                       {iconMeta.iconUrl ? (
                         <img src={iconMeta.iconUrl} alt="" className="h-full w-full object-cover" />
                       ) : (
-                        <Sparkles className="h-7 w-7" style={{ color: iconMeta.color }} />
+                        <Sparkles className="h-7 w-7" style={{ color: iconMeta.color }} aria-hidden="true" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
