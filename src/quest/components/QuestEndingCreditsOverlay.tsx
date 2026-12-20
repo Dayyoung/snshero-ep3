@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FastForward, RotateCcw, Sparkles } from 'lucide-react';
 import type { QuestLang, StageClearBanner } from '../types';
 
@@ -29,6 +29,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
   onConfirmReincarnation,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const [phase, setPhase] = useState<'CREDITS' | 'REINCARNATION_POPUP'>('CREDITS');
   const [slideIdx, setSlideIdx] = useState(0);
   const [remainingMs, setRemainingMs] = useState(5000);
@@ -92,19 +93,21 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
     [],
   );
 
-  // Cycle EP 40 webtoon cutscene slides automatically
+  // Cycle EP 40 webtoon cutscene slides automatically (pauses while tab is hidden)
   useEffect(() => {
     if (phase !== 'CREDITS') return;
+    let current = 0;
+    setSlideIdx(0);
     const id = window.setInterval(() => {
-      setSlideIdx((prev) => {
-        if (prev + 1 >= cutscenes.length) {
-          window.clearInterval(id);
-          setRemainingMs(5000);
-          setPhase('REINCARNATION_POPUP');
-          return prev;
-        }
-        return prev + 1;
-      });
+      if (document.hidden) return;
+      current += 1;
+      if (current >= cutscenes.length) {
+        window.clearInterval(id);
+        setRemainingMs(5000);
+        setPhase('REINCARNATION_POPUP');
+        return;
+      }
+      setSlideIdx(current);
     }, slideDurationMs);
     return () => window.clearInterval(id);
   }, [phase, slideDurationMs, cutscenes.length]);
@@ -121,13 +124,33 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
     onConfirmRef.current();
   }, []);
 
-  // Auto-reincarnate 5s countdown once REINCARNATION_POPUP opens (guarantees smooth AUTO progression too)
+  // Escape skips credits to the reincarnation popup
+  useEffect(() => {
+    if (phase !== 'CREDITS') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleSkipCredits();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [phase, handleSkipCredits]);
+
+  // Auto-reincarnate 5s countdown once REINCARNATION_POPUP opens (pauses while tab is hidden)
   useEffect(() => {
     if (phase !== 'REINCARNATION_POPUP') return;
-    const startTs = Date.now();
+    let elapsedMs = 0;
+    let lastTickAt = Date.now();
     const id = window.setInterval(() => {
-      const elapsed = Date.now() - startTs;
-      const next = Math.max(0, 5000 - elapsed);
+      const now = Date.now();
+      if (document.hidden) {
+        lastTickAt = now;
+        return;
+      }
+      elapsedMs += Math.max(0, now - lastTickAt);
+      lastTickAt = now;
+      const next = Math.max(0, 5000 - elapsedMs);
       setRemainingMs(next);
       if (next <= 0) {
         window.clearInterval(id);
@@ -148,6 +171,9 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       data-testid={
         phase === 'CREDITS' ? 'quest-ending-credits-overlay' : 'quest-reincarnation-modal'
       }
@@ -160,7 +186,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
               <img
                 key={src}
                 src={src}
-                alt={`EP 40 ending ${idx + 1}`}
+                alt={isKo ? `제40화 엔딩 컷신 ${idx + 1}` : `EP 40 ending cutscene ${idx + 1}`}
                 className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
                   idx === slideIdx ? 'scale-105 opacity-100' : 'scale-100 opacity-0'
                 }`}
@@ -177,7 +203,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
                 onClick={handleSkipCredits}
                 className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-amber-300/60 bg-black/75 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
               >
-                <FastForward className="h-3.5 w-3.5" />
+                <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKo ? '건너뛰기' : 'Skip'}</span>
               </button>
             </div>
@@ -185,9 +211,9 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
               <div className="text-[11px] font-black tracking-widest text-amber-400 uppercase">
                 {isKo ? activeCredit.labelKo : activeCredit.labelEn}
               </div>
-              <div className="text-lg font-black text-white sm:text-2xl">
+              <h2 id={titleId} className="text-lg font-black text-white sm:text-2xl">
                 {isKo ? activeCredit.titleKo : activeCredit.titleEn}
-              </div>
+              </h2>
               <div className="text-xs font-medium text-slate-200 sm:text-sm">
                 {isKo ? activeCredit.subKo : activeCredit.subEn}
               </div>
@@ -203,13 +229,13 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       ) : (
         <div className="bq-parchment-sheet relative w-full max-w-md overflow-hidden rounded-sm p-5 text-center shadow-2xl">
           <div className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-600/50 bg-amber-100 px-3 py-1 text-xs font-black text-amber-900">
-            <Sparkles className="h-3.5 w-3.5 text-amber-700" />
+            <Sparkles className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
             <span>
               {isKo ? `환생 ${nextReinc}회차 개방!` : `Reincarnation #${nextReinc} Unlocked!`}
             </span>
           </div>
 
-          <h2 className="bq-text-gold text-xl font-black">
+          <h2 id={titleId} className="bq-text-gold text-xl font-black">
             {isKo ? '제40화 대단원 완결 · 환생 안내' : 'Episode 40 Complete · Reincarnation'}
           </h2>
           <p className="mt-1.5 text-xs font-bold text-[#3f382d]">
@@ -243,7 +269,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
             </div>
           </div>
 
-          <div className="mt-3 text-[11px] font-bold text-[#615643]">
+          <div role="timer" className="mt-3 text-[11px] font-bold text-[#615643] tabular-nums">
             {isKo
               ? `${(remainingMs / 1000).toFixed(1)}초 후 ${autoPlay ? '자동(AUTO)으로 ' : ''}환생 1화부터 다시 시작합니다...`
               : `Restarting from Episode 1${autoPlay ? ' in AUTO mode' : ''} in ${(remainingMs / 1000).toFixed(1)}s...`}
@@ -255,7 +281,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
             onClick={handleConfirm}
             className="bq-btn-emerald mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 px-4 text-sm font-black uppercase"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span>
               {isKo
                 ? `환생 ${nextReinc}회차 시작하기 (1화~)`
