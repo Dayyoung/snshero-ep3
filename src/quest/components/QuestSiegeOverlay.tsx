@@ -97,8 +97,17 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
 }) => {
   const headingId = useId();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const initializedRef = useRef(false);
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const playerNameRef = useRef(playerName);
+  playerNameRef.current = playerName;
+  const playerLevelRef = useRef(playerLevel);
+  playerLevelRef.current = playerLevel;
   const playerAtkRef = useRef(playerAtk);
   playerAtkRef.current = playerAtk;
+  const onVictoryRef = useRef(onVictory);
+  onVictoryRef.current = onVictory;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const [phase, setPhase] = useState<'fighting' | 'victory' | 'defeat'>('fighting');
@@ -130,8 +139,10 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
     done: boolean;
   } | null>(null);
 
-  // Initialize Siege Instance State
+  // Initialize Siege Instance State once per mount (do not reset mid-battle on peer updates)
   useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
     const maxHp = Math.max(240, playerMaxHp);
     const scale = 1 + Math.max(0, playerLevel - 1) * 0.14;
     const walls: SiegeWall[] = [
@@ -407,7 +418,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           ally.cooldown -= dt;
           if (ally.cooldown <= 0 && activeWall) {
             ally.cooldown = ally.isKadan ? 0.65 : 0.95;
-            const allyDmg = Math.max(22, Math.round(playerAtk * (ally.isKadan ? 0.72 : 0.42)));
+            const allyDmg = Math.max(22, Math.round(playerAtkRef.current * (ally.isKadan ? 0.72 : 0.42)));
             activeWall.hp = Math.max(0, activeWall.hp - allyDmg);
             st.particles.push({
               x: activeWall.x - 6,
@@ -482,14 +493,15 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         // Check Victory (all 3 walls destroyed!)
         if (st.walls.every((w) => w.destroyed)) {
           st.done = true;
+          const lvl = playerLevelRef.current;
           const lootItems: QuestEquipItem[] = [
-            rollEquipmentDrop(playerLevel + 2, true, 15),
-            rollEquipmentDrop(playerLevel + 1, false, 15),
+            rollEquipmentDrop(lvl + 2, true, 15),
+            rollEquipmentDrop(lvl + 1, false, 15),
           ];
-          const gold = 850 + playerLevel * 45;
+          const gold = 850 + lvl * 45;
           setRewardSummary({ items: lootItems, gold });
           setPhase('victory');
-          onVictory(lootItems, gold);
+          onVictoryRef.current(lootItems, gold);
         }
       }
 
@@ -576,7 +588,8 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           ctx.font = 'bold 10px ui-monospace, monospace';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#fef08a';
-          const tag = def.role === 'engineer' ? (lang === 'ko' ? '공병' : 'ENG') : def.role === 'archer' ? (lang === 'ko' ? '궁수' : 'ARC') : (lang === 'ko' ? '호위대' : 'GRD');
+          const isKoNow = langRef.current === 'ko';
+          const tag = def.role === 'engineer' ? (isKoNow ? '공병' : 'ENG') : def.role === 'archer' ? (isKoNow ? '궁수' : 'ARC') : (isKoNow ? '호위대' : 'GRD');
           ctx.fillText(tag, def.x, def.y - 16);
         }
 
@@ -615,7 +628,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         ctx.font = 'bold 11px ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fef08a';
-        ctx.fillText(playerName, st.player.x, st.player.y - 20);
+        ctx.fillText(playerNameRef.current, st.player.x, st.player.y - 20);
 
         // Draw Projectiles
         for (const p of st.projectiles) {
@@ -659,7 +672,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           remainingSec: Math.ceil(st.remainingSec),
           wallsDestroyed: destroyedCount,
           activeWallHpPct: activeWall ? Math.round((activeWall.hp / Math.max(1, activeWall.maxHp)) * 100) : 0,
-          activeWallName: activeWall ? (lang === 'ko' ? activeWall.nameKo : activeWall.nameEn) : (lang === 'ko' ? '함락 완료!' : 'Breached!'),
+          activeWallName: activeWall ? (langRef.current === 'ko' ? activeWall.nameKo : activeWall.nameEn) : (langRef.current === 'ko' ? '함락 완료!' : 'Breached!'),
           allyCount: 1 + st.allies.length,
           defenderCount: st.defenders.filter((d) => d.hp > 0 && !st.walls[d.wallIndex]?.destroyed).length,
           potionsUsed: st.potionsUsed,
@@ -671,7 +684,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [lang, onVictory, playerAtk, playerLevel, playerName]);
+  }, []);
 
   const handleCanvasPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const st = stateRef.current;
@@ -738,6 +751,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
             width={WORLD_W}
             height={WORLD_H}
             onPointerDown={handleCanvasPointer}
+            aria-label={lang === 'ko' ? '중앙 성채 공성전 전투 화면' : 'Central Citadel Siege battlefield'}
             className="block h-auto w-full cursor-crosshair touch-none"
             data-testid="siege-battle-canvas"
           />
@@ -765,7 +779,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
                 </p>
                 {rewardSummary && (
                   <div className="bq-row mt-3 p-2 text-left text-xs">
-                    <div className="font-black text-amber-800">+{rewardSummary.gold.toLocaleString()} GOLD</div>
+                    <div className="font-black tabular-nums text-amber-800">+{rewardSummary.gold.toLocaleString()} GOLD</div>
                     {rewardSummary.items.map((it) => (
                       <div key={it.uid} className="mt-0.5 font-bold text-[#231f1a]">
                         • [{it.rarity.toUpperCase()}] {lang === 'ko' ? it.nameKo : it.nameEn}
@@ -789,7 +803,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex-1 min-w-[160px]">
             <div className="flex items-center justify-between text-[11px] font-black">
-              <span>HP {hudState.hp}/{hudState.maxHp}</span>
+              <span className="tabular-nums">HP {hudState.hp}/{hudState.maxHp}</span>
               <span className="text-[#524b3e]">
                 {lang === 'ko' ? 'WASD/탭 이동 · Space 공격 · Q 무한물약' : 'WASD/Tap Move · Space Strike · Q Inf. Potion'}
               </span>
