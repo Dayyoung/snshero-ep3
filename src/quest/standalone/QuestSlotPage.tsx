@@ -247,6 +247,8 @@ export const QuestSlotPage: React.FC = () => {
   const betRef = useRef<number>(bet);
   const turboRef = useRef<boolean>(turbo);
   const spinningRef = useRef<boolean>(spinning);
+  const isKoRef = useRef<boolean>(isKo);
+  const reelStripsRef = useRef<SlotSymId[][]>(reelStrips);
 
   autoSpinRef.current = autoSpin;
   goldRef.current = gold;
@@ -254,6 +256,8 @@ export const QuestSlotPage: React.FC = () => {
   betRef.current = bet;
   turboRef.current = turbo;
   spinningRef.current = spinning;
+  isKoRef.current = isKo;
+  reelStripsRef.current = reelStrips;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -267,22 +271,26 @@ export const QuestSlotPage: React.FC = () => {
     arcadeAudio.setMuted(muted);
   }, [muted]);
 
-  // Progressive jackpot slow ticker
+  // Progressive jackpot slow ticker (pauses when tab is hidden)
   useEffect(() => {
     const id = window.setInterval(() => {
+      if (document.hidden) return;
       setJackpotPool((v) => v + Math.floor(Math.random() * 5) + 1);
     }, 1800);
     return () => window.clearInterval(id);
   }, []);
 
-  // Coin cascade particle renderer
+  // Coin cascade particle renderer (HiDPI-aware)
   const launchCoins = useCallback((count: number) => {
     const canvas = coinCanvasRef.current;
     if (!canvas) return;
-    canvas.width = canvas.clientWidth || window.innerWidth;
-    canvas.height = canvas.clientHeight || window.innerHeight;
-    const cx = canvas.width * 0.5;
-    const cy = canvas.height * 0.44;
+    const cssW = canvas.clientWidth || window.innerWidth;
+    const cssH = canvas.clientHeight || window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    const cx = cssW * 0.5;
+    const cy = cssH * 0.44;
 
     for (let i = 0; i < count; i++) {
       const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.45;
@@ -310,7 +318,11 @@ export const QuestSlotPage: React.FC = () => {
         coinRafRef.current = null;
         return;
       }
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.width / dpr;
+      const cssH = canvas.height / dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
       const next: CoinParticle[] = [];
       for (const p of coinsRef.current) {
         p.life -= dt;
@@ -319,7 +331,7 @@ export const QuestSlotPage: React.FC = () => {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.rot += p.vRot * dt;
-        if (p.y > canvas.height + 40) continue;
+        if (p.y > cssH + 40) continue;
         next.push(p);
 
         ctx.save();
@@ -441,7 +453,7 @@ export const QuestSlotPage: React.FC = () => {
     // Build fresh vertical strips where index 0..2 are the PREVIOUS visible symbols
     // and indices (STRIP_LENGTH - 3 .. STRIP_LENGTH - 1) are the FINAL landing symbols!
     const targetShift = STRIP_LENGTH - VISIBLE_ROWS;
-    const nextStrips: SlotSymId[][] = reelStrips.map((oldStrip, colIdx) => {
+    const nextStrips: SlotSymId[][] = reelStripsRef.current.map((oldStrip, colIdx) => {
       const prevVisible = oldStrip.slice(oldStrip.length - VISIBLE_ROWS);
       const midFiller = Array.from({ length: STRIP_LENGTH - VISIBLE_ROWS * 2 }, () =>
         pickWeightedSym(isFree),
@@ -620,7 +632,7 @@ export const QuestSlotPage: React.FC = () => {
     };
 
     rafRef.current = requestAnimationFrame(animate);
-  }, [isKo, launchCoins, reelStrips]);
+  }, [isKo, launchCoins]);
 
   // Auto-Spin loop
   useEffect(() => {
@@ -633,9 +645,13 @@ export const QuestSlotPage: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [autoSpin, spinning, turbo, spinReels]);
 
-  // Spacebar spin shortcut
+  // Spacebar spin shortcut & Escape to close paytable modal
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showPaytable) {
+        setShowPaytable(false);
+        return;
+      }
       if (e.code === 'Space' && !showPaytable && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         spinReels();
@@ -916,6 +932,7 @@ export const QuestSlotPage: React.FC = () => {
             {/* Status Ribbon */}
             <div
               data-testid="slot-status-text"
+              aria-live="polite"
               className={`${facilityHud} mt-1.5 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-bold`}
             >
               <span className="min-w-0 flex-1">
@@ -955,6 +972,7 @@ export const QuestSlotPage: React.FC = () => {
                   key={b}
                   type="button"
                   disabled={spinning}
+                  aria-pressed={bet === b}
                   onClick={() => setBet(b)}
                   className={`min-h-[44px] min-w-[44px] rounded-sm border px-2 text-xs font-black transition ${
                     bet === b
@@ -1025,7 +1043,12 @@ export const QuestSlotPage: React.FC = () => {
             if (e.target === e.currentTarget) setShowPaytable(false);
           }}
         >
-          <div className={`${facilityPanel} max-h-[85dvh] w-full max-w-2xl overflow-y-auto p-4`}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={isKo ? '9 페이라인 심볼 배당표' : '9-Payline Symbol Payout Table'}
+            className={`${facilityPanel} max-h-[85dvh] w-full max-w-2xl overflow-y-auto p-4`}
+          >
             <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#d5c9bb] pb-2">
               <h2 className="text-sm font-black">
                 {isKo ? '9 페이라인 심볼 배당표' : '9-Payline Symbol Payout Table'}
@@ -1045,7 +1068,7 @@ export const QuestSlotPage: React.FC = () => {
                   key={s.id}
                   className="flex items-center gap-2.5 border border-[#d5c9bb] p-2"
                 >
-                  <img src={s.img} alt={s.nameEn} className="h-12 w-12 shrink-0 object-contain" />
+                  <img src={s.img} alt={isKo ? s.nameKo : s.nameEn} className="h-12 w-12 shrink-0 object-contain" />
                   <div className="min-w-0 text-[11px]">
                     <div className="truncate font-black">
                       {isKo ? s.nameKo : s.nameEn}
