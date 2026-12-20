@@ -186,7 +186,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
       ref={rootRef}
       data-testid={`quest-adsense-shell-${pageKey}`}
       data-ad-mode={adRemoved ? 'removed' : vp.isLandscape ? 'landscape-wings' : 'portrait-top'}
-      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#09080c] text-[#f3efe2]"
+      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#e9dfc9] text-[#241c17]"
     >
       {/* Portrait (Height >= Width): 52px Top Ad Banner */}
       {showTopBanner && (

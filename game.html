@@ -105,8 +105,8 @@
       overscroll-behavior: none;
       touch-action: none;
       -webkit-tap-highlight-color: transparent;
-      background: #0c0e14;
-      color: #f3efe2;
+      background: #e9dfc9;
+      color: #241c17;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       -webkit-font-smoothing: antialiased;
     }
@@ -120,12 +120,150 @@
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
+
+    @keyframes questBootReveal {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes questBootSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+
+    #quest-boot-shell {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background-color: #e9dfc9;
+      background-image: radial-gradient(rgba(161, 138, 102, 0.24) 1px, transparent 1px);
+      background-size: 12px 12px;
+      color: #241c17;
+    }
+
+    #quest-boot-card {
+      width: 100%;
+      max-width: 360px;
+      border: 1px solid #9b886d;
+      background: #faf7f0;
+      padding: 24px;
+      text-align: center;
+      opacity: 0;
+      animation: questBootReveal 260ms ease-out 350ms forwards;
+    }
+
+    #quest-boot-bar-track {
+      position: relative;
+      height: 8px;
+      width: 100%;
+      margin-top: 14px;
+      overflow: hidden;
+      background: #e6dac4;
+      border: 1px solid #c7b89f;
+    }
+
+    #quest-boot-bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 38%;
+      background: #a12f35;
+      animation: questBootSlide 1.25s ease-in-out infinite;
+    }
+
+    #quest-boot-retry {
+      display: none;
+      margin-top: 14px;
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1px solid #85262c;
+      border-radius: 4px;
+      background: #a12f35;
+      color: #faf7f0;
+      font: 700 13px/1 inherit;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #quest-boot-card { animation: none; opacity: 1; }
+      #quest-boot-bar-fill { animation: none; width: 60%; }
+    }
   </style>
 </head>
 <body>
-  <div id="quest-root"></div>
+  <div id="quest-root">
+    <div id="quest-boot-shell" role="status" aria-live="polite">
+      <div id="quest-boot-card">
+        <div id="quest-boot-title" style="font-size:15px;font-weight:800;letter-spacing:0.01em;color:#241c17;">눈히어로 : 카단의 여정</div>
+        <div id="quest-boot-status" style="margin-top:8px;font-size:12px;font-weight:700;color:#6c5e50;">게임 화면을 준비하고 있습니다…</div>
+        <div id="quest-boot-bar-track" aria-hidden="true"><div id="quest-boot-bar-fill"></div></div>
+        <button id="quest-boot-retry" type="button" onclick="window.location.reload()">다시 불러오기</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var isEn = /^\/en(\/|$)/i.test(location.pathname) ||
+        /[?&]lang=en\b/i.test(location.search) ||
+        (function () {
+          try {
+            var saved = localStorage.getItem('snshero_lang') || localStorage.getItem('hero_language');
+            if (saved) return saved === 'en';
+          } catch (e) {}
+          return !(navigator.language || '').toLowerCase().startsWith('ko');
+        })();
+      var titleEl = document.getElementById('quest-boot-title');
+      var statusEl = document.getElementById('quest-boot-status');
+      var retryEl = document.getElementById('quest-boot-retry');
+      if (isEn) {
+        if (titleEl) titleEl.textContent = "SNSHero : Kadan's Journey";
+        if (statusEl) statusEl.textContent = 'Preparing the game…';
+        if (retryEl) retryEl.textContent = 'Reload';
+      }
+      var slowTimer = setTimeout(function () {
+        if (window.__QUEST_MOUNTED__) return;
+        if (statusEl) {
+          statusEl.textContent = isEn
+            ? 'Loading is taking longer than usual…'
+            : '연결이 평소보다 오래 걸리고 있습니다…';
+        }
+      }, 4000);
+      function showBootRecovery() {
+        if (window.__QUEST_MOUNTED__) return;
+        try {
+          var key = 'snshero_quest_boot_retry';
+          var last = Number(sessionStorage.getItem(key) || '0');
+          if (!last || Date.now() - last > 15000) {
+            sessionStorage.setItem(key, String(Date.now()));
+            location.reload();
+            return;
+          }
+        } catch (e) {}
+        if (statusEl) {
+          statusEl.textContent = isEn
+            ? 'Loading stalled. Please tap Reload.'
+            : '로딩이 지연되고 있습니다. 아래 버튼을 눌러 다시 불러와 주세요.';
+        }
+        if (retryEl) retryEl.style.display = 'inline-block';
+      }
+      var stallTimer = setTimeout(showBootRecovery, 10000);
+      function onBootError() {
+        if (!window.__QUEST_MOUNTED__) {
+          clearTimeout(stallTimer);
+          stallTimer = setTimeout(showBootRecovery, 1200);
+        }
+      }
+      window.addEventListener('error', onBootError);
+      window.__QUEST_CLEAR_BOOT_WATCHDOG__ = function () {
+        clearTimeout(slowTimer);
+        clearTimeout(stallTimer);
+        window.removeEventListener('error', onBootError);
+      };
+    })();
+  </script>
   <noscript>
-    <main style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;color:#f3efe2;">
+    <main style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;color:#241c17;">
       <h1>눈히어로 : 카단의 여정 (SNSHero) — 40화 무설치 정통 액션 RPG</h1>
       <p>오리지널 웹소설·웹툰·애니메이션 세계관 기반 40화 오픈월드 필드, 4인 파티 타워 웨이브 전투, 엘윈 기지마을(3D 도서관·영화관·10곡 OST)을 설치와 가입 없이 바로 플레이하세요.</p>
       <nav>

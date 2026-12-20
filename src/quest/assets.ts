@@ -527,35 +527,110 @@ function runDeduped(
   return p;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+const ASSET_LOAD_TIMEOUT_MS = 10000;
+const IMAGE_DECODE_TIMEOUT_MS = 2500;
+
+function appendRetryParam(src: string, attempt: number): string {
+  if (attempt <= 0) return src;
+  const sep = src.includes('?') ? '&' : '?';
+  return `${src}${sep}_retry=${attempt}`;
+}
+
+async function fetchJsonWithTimeout<T>(
+  url: string,
+  label: string,
+  timeoutMs = ASSET_LOAD_TIMEOUT_MS,
+  retries = 1,
+): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(
+        appendRetryParam(url, attempt),
+        controller ? { signal: controller.signal } : undefined,
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading ${label}`);
+      return (await res.json()) as T;
+    } catch (err) {
+      lastError = err;
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(`Failed loading ${label}`);
+}
+
+function loadImageOnce(src: string, timeoutMs: number): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = 'async';
-    img.onload = () => {
-      if (typeof img.decode === 'function') {
-        void img.decode().catch(() => undefined).then(() => resolve(img));
-      } else {
-        resolve(img);
-      }
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      fn();
     };
-    img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+    const timer = setTimeout(() => {
+      finish(() => reject(new Error(`Timed out loading image: ${src}`)));
+    }, timeoutMs);
+    img.onload = () => {
+      finish(() => {
+        if (typeof img.decode === 'function') {
+          void Promise.race([
+            img.decode().catch(() => undefined),
+            new Promise<void>((r) => setTimeout(r, IMAGE_DECODE_TIMEOUT_MS)),
+          ]).then(() => resolve(img));
+        } else {
+          resolve(img);
+        }
+      });
+    };
+    img.onerror = () => finish(() => reject(new Error(`Failed to load image: ${src}`)));
     img.src = src;
   });
 }
 
-async function loadSheetBitmap(src: string): Promise<QuestImageSource> {
-  if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
+async function loadImage(
+  src: string,
+  timeoutMs = ASSET_LOAD_TIMEOUT_MS,
+  retries = 1,
+): Promise<HTMLImageElement> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(src);
+      return await loadImageOnce(appendRetryParam(src, attempt), timeoutMs);
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(`Failed to load image: ${src}`);
+}
+
+async function loadSheetBitmap(
+  src: string,
+  timeoutMs = ASSET_LOAD_TIMEOUT_MS,
+): Promise<QuestImageSource> {
+  if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(src, controller ? { signal: controller.signal } : undefined);
       if (res.ok) {
         const blob = await res.blob();
         return await createImageBitmap(blob);
       }
     } catch {
       // Fallback to HTMLImageElement decoding
+    } finally {
+      if (timer !== null) clearTimeout(timer);
     }
   }
-  return loadImage(src);
+  return loadImage(src, timeoutMs, 1);
 }
 
 function yieldBetweenBatches(ms = 35): Promise<void> {
@@ -586,28 +661,29 @@ export async function loadQuestAssets(
 ): Promise<LoadedQuestAssets> {
   onProgress?.(10);
   const [world, sprites, tilesheet, pixelfxMeta, actorPortraits, sheetsMeta] = await Promise.all([
-    fetch('/quest-assets/maps/snshero_world.json').then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status} loading snshero_world.json`);
-      return r.json() as Promise<OpenWorldMapData>;
-    }),
-    fetch('/quest-assets/sprites/sprites_bundle.json').then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status} loading sprites_bundle.json`);
-      return r.json() as Promise<SpriteBundle>;
-    }),
+    fetchJsonWithTimeout<OpenWorldMapData>(
+      '/quest-assets/maps/snshero_world.json',
+      'snshero_world.json',
+    ),
+    fetchJsonWithTimeout<SpriteBundle>(
+      '/quest-assets/sprites/sprites_bundle.json',
+      'sprites_bundle.json',
+    ),
     loadSheetBitmap('/quest-assets/img/1/tilesheet.webp').catch(() =>
       loadSheetBitmap('/quest-assets/img/1/tilesheet.png'),
     ),
-    fetch('/quest-assets/vendor/pixelfx/pixelfx_meta.json').then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status} loading pixelfx_meta.json`);
-      return r.json() as Promise<Record<string, PixelFxSheetMeta>>;
-    }),
-    fetch(`${WEBTOON_ROOT}/actor-portraits.json`).then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status} loading actor portraits`);
-      return r.json() as Promise<Record<string, string>>;
-    }),
-    fetch(`${WEBTOON_ROOT}/sheets-meta.json`)
-      .then((r) => (r.ok ? (r.json() as Promise<Record<string, WebtoonSheetMeta>>) : {}))
-      .catch(() => ({} as Record<string, WebtoonSheetMeta>)),
+    fetchJsonWithTimeout<Record<string, PixelFxSheetMeta>>(
+      '/quest-assets/vendor/pixelfx/pixelfx_meta.json',
+      'pixelfx_meta.json',
+    ),
+    fetchJsonWithTimeout<Record<string, string>>(
+      `${WEBTOON_ROOT}/actor-portraits.json`,
+      'actor portraits',
+    ),
+    fetchJsonWithTimeout<Record<string, WebtoonSheetMeta>>(
+      `${WEBTOON_ROOT}/sheets-meta.json`,
+      'sheets-meta.json',
+    ).catch(() => ({} as Record<string, WebtoonSheetMeta>)),
   ]);
 
   onProgress?.(35);
@@ -660,8 +736,13 @@ export async function loadQuestAssets(
 
   await Promise.all([
     ...tier1ImageEntries.map(async ([id, url]) => {
-      images.set(id, await loadImage(url));
-      bump();
+      try {
+        images.set(id, await loadImage(url));
+      } catch {
+        // Non-fatal fallback so a single stalled sprite never freezes boot
+      } finally {
+        bump();
+      }
     }),
     ...tier1ArenaEntries.map(async ([id, url]) => {
       try {

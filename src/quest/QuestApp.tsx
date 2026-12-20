@@ -186,6 +186,9 @@ export const QuestApp: React.FC = () => {
   autoPlayRef.current = autoPlay;
   const [loadPct, setLoadPct] = useState<number>(0);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadRetryKey, setLoadRetryKey] = useState<number>(0);
+  const [loadSlow, setLoadSlow] = useState<boolean>(false);
+  const [loadStalled, setLoadStalled] = useState<boolean>(false);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [heroName, setHeroName] = useState<string>(() => (lang === 'ko' ? '카단' : 'Kadan'));
   const [activeModal, setActiveModal] = useState<
@@ -320,7 +323,33 @@ export const QuestApp: React.FC = () => {
   }, [lang, sfxMuted, bgmMuted, savedSettings.zoom]);
 
   useEffect(() => {
+    if (hud || loadError) {
+      setLoadSlow(false);
+      setLoadStalled(false);
+      return;
+    }
+    setLoadSlow(false);
+    setLoadStalled(false);
+    const slowTimer = window.setTimeout(() => setLoadSlow(true), 5000);
+    const stallTimer = window.setTimeout(() => setLoadStalled(true), 12000);
+    const timeoutTimer = window.setTimeout(() => {
+      setLoadError(
+        lang === 'ko'
+          ? '네트워크 응답이 지연되어 게임 에셋을 불러오지 못했습니다. 다시 시도하거나 새로고침해 주세요.'
+          : 'Game assets took too long to load. Please retry or reload the page.',
+      );
+    }, 25000);
+    return () => {
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(stallTimer);
+      window.clearTimeout(timeoutTimer);
+    };
+  }, [hud, loadError, loadRetryKey, lang]);
+
+  useEffect(() => {
     let cancelled = false;
+    setLoadError(null);
+    setLoadPct(0);
     const audio = new QuestAudioManager(sfxMuted, bgmMuted);
     audioRef.current = audio;
 
@@ -523,7 +552,7 @@ export const QuestApp: React.FC = () => {
       audioRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadRetryKey]);
 
   // Background & live World Map offline/real-time town production tick
   useEffect(() => {
@@ -1226,11 +1255,10 @@ export const QuestApp: React.FC = () => {
       lang={lang}
       onOpenSupplyShop={handleOpenSupplyShop}
     >
-    <Suspense fallback={null}>
     <div
       data-testid="quest-root-viewport"
       data-screen-shaking={fieldShakeActive ? 'true' : 'false'}
-      className={`relative h-full w-full overflow-hidden bg-[#0c0e14] text-[#f3efe2] select-none ${
+      className={`relative h-full w-full overflow-hidden bg-[#e9dfc9] text-[#f3efe2] select-none ${
         fieldShakeActive ? (fieldShakeSeq % 2 === 0 ? 'quest-ult-shake-a' : 'quest-ult-shake-b') : ''
       }`}
       onWheel={(e) => {
@@ -1283,6 +1311,31 @@ export const QuestApp: React.FC = () => {
               <span data-testid="quest-loading-pct" className="min-w-[3.4ch] text-right tabular-nums text-[#8b3836]">{loadPct}%</span>
             </div>
             <progress id="quest-load-progress" max={100} value={loadPct} className="quest-load-progress mt-3 block h-2 w-full" />
+            {loadSlow && (
+              <p className="mt-3 text-center text-xs font-medium text-[#6f5a41]">
+                {lang === 'ko'
+                  ? '에셋을 불러오는 데 시간이 조금 더 걸리고 있습니다…'
+                  : 'Loading is taking a little longer than usual…'}
+              </p>
+            )}
+            {loadStalled && (
+              <div className="mt-4 flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  className="bq-btn-red min-h-10 px-4 text-xs font-bold"
+                  onClick={() => setLoadRetryKey((k) => k + 1)}
+                >
+                  {lang === 'ko' ? '다시 시도' : 'Retry'}
+                </button>
+                <button
+                  type="button"
+                  className="min-h-10 border border-[#9b886d] bg-[#efe6d4] px-3 text-xs font-bold text-[#241c17] hover:bg-[#e5d9c2]"
+                  onClick={() => window.location.reload()}
+                >
+                  {lang === 'ko' ? '새로고침' : 'Reload'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1293,7 +1346,22 @@ export const QuestApp: React.FC = () => {
           <div className="bq-parchment-sheet w-full max-w-sm p-5 text-center" role="alert">
             <h1 className="text-base font-extrabold text-[#991b1b]">{lang === 'ko' ? '게임을 불러오지 못했습니다' : 'Could not load the game'}</h1>
             <div className="mt-2 break-words text-xs font-medium text-[#231f1a]">{loadError}</div>
-            <button type="button" className="bq-btn-red mt-4 min-h-11 px-4 text-sm font-bold" onClick={() => window.location.reload()}>{lang === 'ko' ? '다시 시도' : 'Try again'}</button>
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                className="bq-btn-red min-h-11 px-4 text-sm font-bold"
+                onClick={() => setLoadRetryKey((k) => k + 1)}
+              >
+                {lang === 'ko' ? '다시 시도' : 'Try again'}
+              </button>
+              <button
+                type="button"
+                className="min-h-11 border border-[#9b886d] bg-[#efe6d4] px-4 text-sm font-bold text-[#241c17] hover:bg-[#e5d9c2]"
+                onClick={() => window.location.reload()}
+              >
+                {lang === 'ko' ? '새로고침' : 'Reload'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1903,17 +1971,19 @@ export const QuestApp: React.FC = () => {
             !activeArenaReq &&
             !siegeOpen &&
             fishingGameOpen && (
-            <BoatFishingModal
-              lang={lang}
-              onAttempt={(quality, streak) =>
-                engineRef.current?.castBoatFishing(quality, streak) ?? {
-                  quality: 'miss',
-                  labelKo: '낚시 실패',
-                  labelEn: 'Missed',
+            <Suspense fallback={null}>
+              <BoatFishingModal
+                lang={lang}
+                onAttempt={(quality, streak) =>
+                  engineRef.current?.castBoatFishing(quality, streak) ?? {
+                    quality: 'miss',
+                    labelKo: '낚시 실패',
+                    labelEn: 'Missed',
+                  }
                 }
-              }
-              onClose={() => setFishingGameOpen(false)}
-            />
+                onClose={() => setFishingGameOpen(false)}
+              />
+            </Suspense>
           )}
 
           {/* Subtle bottom cinema narration subtitle while no dialogue, modal, world map, or bottom alert banner is active */}
@@ -2273,6 +2343,7 @@ export const QuestApp: React.FC = () => {
         </>
       )}
 
+      <Suspense fallback={null}>
       {/* Story NPC Bust + Bottom Dialogue Box OR Loot Choice Popup (suppressed while Scarecrow Tutorial, modal, Arena, or World Map Overview is active) */}
       {!tutorialMode && !menuOpen && !activeModal && !hud?.pendingFacilityModal && !activeArenaReq && !hud?.worldMapOverview && hud && hud.activeChoice && hud.activeChoice.kind !== 'blessing' && (
         hud.activeChoice.kind === 'npc' ? (
@@ -3049,6 +3120,7 @@ export const QuestApp: React.FC = () => {
           }}
         />
       )}
+      </Suspense>
 
       {/* Episode 0 Scarecrow Spotlight Coachmark Tutorial (Field / Village) */}
       {tutorialMode && !activeArenaReq && (
@@ -3079,7 +3151,6 @@ export const QuestApp: React.FC = () => {
         onDone={() => setFieldUltFx(null)}
       />
     </div>
-    </Suspense>
     </QuestAdSenseShell>
   );
 };
