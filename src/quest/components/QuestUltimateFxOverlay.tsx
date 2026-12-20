@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { Flame, Hammer, Shield, Sparkles, Wind } from 'lucide-react';
 import type { QuestLang } from '../types';
 import { arcadeAudio } from '../standalone/arcadeAudio';
 
@@ -28,7 +29,6 @@ interface UltimatePreset {
   portraitUrl: string;
   element: 'ice' | 'wind' | 'fire' | 'iron' | 'star';
   accentHex: string;
-  icon: string;
 }
 
 const ULTIMATE_PRESETS: Record<QuestUltimateKind, UltimatePreset> = {
@@ -42,7 +42,6 @@ const ULTIMATE_PRESETS: Record<QuestUltimateKind, UltimatePreset> = {
     portraitUrl: '/quest-assets/minigames/slot/sym_kadan.webp?v=2',
     element: 'ice',
     accentHex: '#1e4d73',
-    icon: '🛡️',
   },
   silia_wind: {
     heroKo: '실리아',
@@ -54,7 +53,6 @@ const ULTIMATE_PRESETS: Record<QuestUltimateKind, UltimatePreset> = {
     portraitUrl: '/quest-assets/minigames/slot/sym_celia.webp?v=2',
     element: 'wind',
     accentHex: '#285947',
-    icon: '🍃',
   },
   ignis_flame: {
     heroKo: '이그니스',
@@ -66,7 +64,6 @@ const ULTIMATE_PRESETS: Record<QuestUltimateKind, UltimatePreset> = {
     portraitUrl: '/quest-assets/minigames/slot/sym_ignis.webp?v=2',
     element: 'fire',
     accentHex: '#a12f35',
-    icon: '☄️',
   },
   grimli_whirl: {
     heroKo: '그림리',
@@ -78,7 +75,6 @@ const ULTIMATE_PRESETS: Record<QuestUltimateKind, UltimatePreset> = {
     portraitUrl: '/quest-assets/minigames/slot/sym_grimli.webp?v=2',
     element: 'iron',
     accentHex: '#704c24',
-    icon: '🔨',
   },
   star_surge: {
     heroKo: '성진 각성',
@@ -90,7 +86,6 @@ const ULTIMATE_PRESETS: Record<QuestUltimateKind, UltimatePreset> = {
     portraitUrl: '/quest-assets/minigames/slot/sym_kadan.webp?v=2',
     element: 'star',
     accentHex: '#704c24',
-    icon: '✨',
   },
 };
 
@@ -131,7 +126,7 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
 
   useEffect(() => {
     if (!event) return;
-    const preset = ULTIMATE_PRESETS[event.kind];
+    const preset = ULTIMATE_PRESETS[event.kind] ?? ULTIMATE_PRESETS.kadan_ice;
     arcadeAudio.unlock();
     arcadeAudio.playUltimateImpact(preset.element);
 
@@ -145,7 +140,7 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
   }, [event]);
 
   if (!event) return null;
-  const preset = ULTIMATE_PRESETS[event.kind];
+  const preset = ULTIMATE_PRESETS[event.kind] ?? ULTIMATE_PRESETS.kadan_ice;
   const titleText = isKo
     ? event.customTitleKo || preset.titleKo
     : event.customTitleEn || preset.titleEn;
@@ -156,6 +151,8 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
   return (
     <div
       key={event.seq}
+      role="status"
+      aria-live="polite"
       data-testid="quest-ultimate-fx-overlay"
       data-ultimate-kind={event.kind}
       className="pointer-events-none fixed inset-x-0 top-[76px] z-[92] flex justify-center px-3 select-none sm:top-[68px]"
@@ -189,10 +186,15 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-center gap-1.5">
             <span
-              className="rounded-sm px-1.5 py-0.5 text-[10px] font-black text-[#faf7f0]"
+              className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10px] font-black text-[#faf7f0]"
               style={{ backgroundColor: preset.accentHex }}
             >
-              {preset.icon} {isKo ? preset.heroKo : preset.heroEn}
+              {preset.element === 'ice' && <Shield className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
+              {preset.element === 'wind' && <Wind className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
+              {preset.element === 'fire' && <Flame className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
+              {preset.element === 'iron' && <Hammer className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
+              {preset.element === 'star' && <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />}
+              <span>{isKo ? preset.heroKo : preset.heroEn}</span>
             </span>
             <span className="truncate text-xs font-black text-[#241c17]">
               {titleText}
