@@ -39,10 +39,27 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
 
   const [stage, setStage] = useState<'ready' | 'bursting' | 'dealt'>('ready');
   const [revealed, setRevealed] = useState<boolean[]>(() => items.map(() => false));
+  const revealedRef = useRef<boolean[]>(items.map(() => false));
+  const timersRef = useRef<Set<number>>(new Set());
   const [shakeSeq, setShakeSeq] = useState(0);
   const [flashColor, setFlashColor] = useState<string | null>(null);
   const [bannerText, setBannerText] = useState<string | null>(null);
   const [ringIdx, setRingIdx] = useState<number | null>(null);
+
+  const schedule = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current.delete(id);
+      fn();
+    }, ms);
+    timersRef.current.add(id);
+  };
+
+  useEffect(() => {
+    return () => {
+      for (const id of timersRef.current) window.clearTimeout(id);
+      timersRef.current.clear();
+    };
+  }, []);
 
   const meta = TIER_META[tier];
   const allRevealed = revealed.length > 0 && revealed.every(Boolean);
@@ -55,9 +72,15 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     if (!ctx) return;
 
     let rafId = 0;
+    let viewW = Math.max(1, window.innerWidth);
+    let viewH = Math.max(1, window.innerHeight);
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = Math.max(1, window.innerWidth);
+      viewH = Math.max(1, window.innerHeight);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener('resize', resize);
@@ -79,9 +102,9 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     }));
 
     fxTriggerRef.current = (primaryHex: string, secondaryHex: string, power: number) => {
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const maxDim = Math.hypot(canvas.width, canvas.height) * 0.68;
+      const cx = viewW / 2;
+      const cy = viewH / 2;
+      const maxDim = Math.hypot(viewW, viewH) * 0.68;
       // 3 Massive Full-Screen Shockwave Rings
       rings.push(
         { x: cx, y: cy, r: 24, maxR: maxDim, life: 0.72, maxLife: 0.72, color: primaryHex, lw: 10 * power },
@@ -119,16 +142,21 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
 
     let last = performance.now();
     const loop = (now: number) => {
+      if (document.hidden) {
+        last = now;
+        rafId = requestAnimationFrame(loop);
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, viewW, viewH);
 
       // Ambient motes
       for (const m of motes) {
         m.y -= m.vy * dt;
         if (m.y < -10) {
-          m.y = canvas.height + 10;
-          m.x = Math.random() * canvas.width;
+          m.y = viewH + 10;
+          m.x = Math.random() * viewW;
         }
         ctx.fillStyle = meta.primary;
         ctx.globalAlpha = m.alpha;
@@ -138,9 +166,9 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
       }
 
       // God-Rays
-      const cx = canvas.width / 2;
-      const cy = canvas.height / 2;
-      const rayLen = Math.hypot(canvas.width, canvas.height);
+      const cx = viewW / 2;
+      const cy = viewH / 2;
+      const rayLen = Math.hypot(viewW, viewH);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = rays.length - 1; i >= 0; i--) {
@@ -210,7 +238,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     setShakeSeq((s) => s + 1);
     setFlashColor(primary);
     fxTriggerRef.current?.(primary, secondary, power);
-    window.setTimeout(() => setFlashColor(null), 460);
+    schedule(() => setFlashColor(null), 460);
   };
 
   const handleOpenChest = () => {
@@ -220,16 +248,17 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     arcadeAudio.playUltimateImpact('star');
 
     // Ultimate-grade full-screen detonation!
-    window.setTimeout(() => {
+    schedule(() => {
       fireUltimateBurst(meta.primary, meta.secondary, 1.35);
     }, 320);
-    window.setTimeout(() => {
+    schedule(() => {
       setStage('dealt');
     }, 620);
   };
 
   const revealCardAt = (idx: number) => {
-    if (stage !== 'dealt' || revealed[idx]) return;
+    if (stage !== 'dealt' || revealedRef.current[idx]) return;
+    revealedRef.current[idx] = true;
     const item = items[idx];
     setRevealed((prev) => prev.map((v, i) => (i === idx ? true : v)));
     setRingIdx(idx);
@@ -242,17 +271,18 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
           ? (isKo ? `★ 신화 장비 강림! ${item.nameKo} ★` : `★ MYTHIC AWAKENED! ${item.nameEn} ★`)
           : (isKo ? `✦ 전설 장비 획득! ${item.nameKo} ✦` : `✦ LEGENDARY! ${item.nameEn} ✦`),
       );
-      window.setTimeout(() => setBannerText(null), 1700);
+      schedule(() => setBannerText(null), 1700);
     } else if (item) {
       fxTriggerRef.current?.(RARITY_HEX[item.rarity], '#ffffff', 0.55);
     }
-    window.setTimeout(() => setRingIdx((cur) => (cur === idx ? null : cur)), 560);
+    schedule(() => setRingIdx((cur) => (cur === idx ? null : cur)), 560);
   };
 
   const revealAll = () => {
     if (stage !== 'dealt') return;
     items.forEach((_, idx) => {
-      window.setTimeout(() => {
+      if (revealedRef.current[idx]) return;
+      schedule(() => {
         revealCardAt(idx);
       }, idx * 145);
     });
@@ -262,10 +292,14 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
         e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
         if (stage === 'ready') handleOpenChest();
         else if (stage === 'dealt' && !allRevealed) revealAll();
         else if (allRevealed) onDone();
       } else if (e.code === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         onDone();
       }
     };
@@ -277,6 +311,9 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isKo ? `${meta.ko} 개봉 의식` : `${meta.en} Opening Ritual`}
       className={`fixed inset-0 z-[95] flex flex-col items-center justify-center overflow-hidden bg-[#0b0806]/95 p-3 sm:p-6 font-mono text-white ${shakeClass}`}
       data-testid="quest-chest-opening-stage"
     >
@@ -298,7 +335,11 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
 
       {/* Legendary / Mythic Full-Screen Cut-In Banner */}
       {bannerText && (
-        <div className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-4">
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-4"
+        >
           <div className="rounded-sm border-2 border-yellow-300 bg-[#1a0b06]/95 px-6 py-2.5 text-center text-sm font-black tracking-wider text-yellow-200 shadow-[0_0_45px_rgba(250,204,21,0.9)] sm:text-lg">
             {bannerText}
           </div>
@@ -312,7 +353,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
         aria-label={isKo ? '닫기' : 'Close'}
         className="bq-close-btn fixed top-4 right-4 z-40 flex h-11 w-11 items-center justify-center"
       >
-        <X className="h-5 w-5 stroke-[3]" />
+        <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
       </button>
 
       {/* STAGE 1 & 2: Full-Screen Altar Chest -> Ultimate Charge & Detonation */}
@@ -352,7 +393,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
 
           <p className="mt-6 text-sm font-black text-amber-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
             {stage === 'bursting'
-              ? (isKo ? '⚡ 엄청난 마력이 폭발합니다!! ⚡' : '⚡ MASSIVE ARCANE ENERGY UNLEASHED!! ⚡')
+              ? (isKo ? '엄청난 마력이 폭발합니다!!' : 'MASSIVE ARCANE ENERGY UNLEASHED!!')
               : (isKo ? '상자를 클릭(또는 스페이스바)해 봉인을 폭발시키세요!' : 'Click the chest (or press Space) to unleash!')}
           </p>
         </div>
@@ -364,7 +405,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
           <div className="mb-4 flex flex-col items-center justify-center gap-2 text-center">
             <div>
               <h2 className="bq-text-gold flex items-center justify-center gap-2 text-lg font-black sm:text-2xl">
-                <Sparkles className="h-5 w-5 text-amber-300" />
+                <Sparkles className="h-5 w-5 text-amber-300" aria-hidden="true" />
                 {isKo ? `${meta.ko} 획득 전리품 (${items.length}개)` : `${meta.en} Spoils (${items.length})`}
               </h2>
               <p className="mt-0.5 text-xs font-bold text-amber-100/85">
@@ -481,7 +522,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
               data-testid="quest-chest-finish-btn"
               className="bq-btn-red flex min-h-[48px] items-center gap-2 px-8 py-2.5 text-sm font-black text-white shadow-2xl"
             >
-              <CheckCircle2 className="h-5 w-5" />
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               {isKo ? '인벤토리 수령 완료' : 'Collect to Inventory'}
             </button>
           </div>
