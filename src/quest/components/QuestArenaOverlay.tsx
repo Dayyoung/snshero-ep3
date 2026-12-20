@@ -107,9 +107,17 @@ const AutoCountdownBar: React.FC<AutoCountdownBarProps> = React.memo(({
   useEffect(() => {
     expiredRef.current = false;
     setRemainMs(durationMs);
-    const startedAt = Date.now();
+    let elapsed = 0;
+    let lastTick = Date.now();
     const timer = window.setInterval(() => {
-      const left = Math.max(0, durationMs - (Date.now() - startedAt));
+      const now = Date.now();
+      if (document.hidden) {
+        lastTick = now;
+        return;
+      }
+      elapsed += now - lastTick;
+      lastTick = now;
+      const left = Math.max(0, durationMs - elapsed);
       setRemainMs(left);
       if (left <= 0 && !expiredRef.current) {
         expiredRef.current = true;
@@ -239,7 +247,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     if (canvasRef.current) {
       engine.attachCanvas(canvasRef.current);
     }
-    if (!isTutorialDone('tower')) {
+    if (request.mode !== 'siege' && !isTutorialDone('tower')) {
       engine.setSlotPaused(true);
     }
 
@@ -295,14 +303,18 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (isTypingTarget()) return;
       if (e.code === 'KeyQ') {
-        if (!e.repeat) engine.useHpPotion();
+        if (!e.repeat && !engine.hasBlockingModal()) engine.useHpPotion();
         return;
       }
       if (e.code === 'KeyE') {
-        if (!e.repeat) engine.useMpPotion();
+        if (!e.repeat && !engine.hasBlockingModal()) engine.useMpPotion();
         return;
       }
       if (e.code === 'Space') {
+        const activeEl = document.activeElement as HTMLElement | null;
+        if (activeEl && (activeEl.tagName === 'BUTTON' || activeEl.tagName === 'A')) {
+          return;
+        }
         e.preventDefault();
         if (e.repeat) return;
         const st = engine.getHudState();
@@ -325,6 +337,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         return;
       }
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (engine.hasBlockingModal()) return;
         e.preventDefault();
         if (!e.repeat) engine.triggerDash();
         return;
@@ -504,7 +517,12 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         shakeActive ? (shakeSeq % 2 === 0 ? 'quest-ult-shake-a' : 'quest-ult-shake-b') : ''
       }`}
     >
-      <canvas ref={canvasRef} data-testid="quest-arena-canvas" className="block h-full w-full touch-none" />
+      <canvas
+        ref={canvasRef}
+        data-testid="quest-arena-canvas"
+        aria-label={isKo ? '아레나 전투 화면' : 'Arena battle canvas'}
+        className="block h-full w-full touch-none"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-[5]"
@@ -770,7 +788,14 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           data-testid="arena-loot-summary-modal"
           className="fixed inset-0 z-40 flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
         >
-          <QuestOverlayPanel labelledBy={lootTitleId} className="max-w-md overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5">
+          <QuestOverlayPanel
+            labelledBy={lootTitleId}
+            onDismiss={() => {
+              autoReturnedRef.current = true;
+              engineRef.current?.confirmVictoryReturn();
+            }}
+            className="max-w-md overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5"
+          >
             <QuestOverlayClose
               testId="arena-loot-summary-close"
               onClick={() => engineRef.current?.confirmVictoryReturn()}
@@ -925,7 +950,14 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           data-testid="arena-levelup-modal"
           className="fixed inset-0 z-30 flex items-center justify-center bg-[#241c17]/55 p-3 sm:p-5"
         >
-          <QuestOverlayPanel labelledBy={levelUpTitleId} className="max-w-xl overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5">
+          <QuestOverlayPanel
+            labelledBy={levelUpTitleId}
+            onDismiss={() => {
+              const pick = bestAutoChoice || choices[0];
+              if (pick) engineRef.current?.resolveLevelUpChoice(pick.id);
+            }}
+            className="max-w-xl overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5"
+          >
             <QuestOverlayClose
               testId="arena-levelup-close"
               onClick={() => {
