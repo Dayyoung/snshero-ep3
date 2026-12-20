@@ -93,6 +93,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   const strings = getQuestStrings(lang);
   const titleId = useId();
   const [customBankAmount, setCustomBankAmount] = useState<string>('100');
+  const parsedBankAmount = Math.max(0, Math.floor(Number(customBankAmount) || 0));
   const [shopRefreshTick, setShopRefreshTick] = useState(0);
   const [rankEpisode, setRankEpisode] = useState<number>(hud.currentStage || 1);
   const [selectedTowerFloor, setSelectedTowerFloor] = useState<number>(
@@ -252,7 +253,8 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   <button
                     type="button"
                     data-testid="bank-deposit-custom"
-                    onClick={() => onDepositGold(Number(customBankAmount) || 0)}
+                    disabled={parsedBankAmount <= 0 || hud.gold <= 0}
+                    onClick={() => onDepositGold(Math.min(hud.gold, parsedBankAmount))}
                     className={`${SAGE_CTA} px-4`}
                   >
                     {isKo ? '예치' : 'Deposit'}
@@ -260,7 +262,8 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   <button
                     type="button"
                     data-testid="bank-withdraw-custom"
-                    onClick={() => onWithdrawGold(Number(customBankAmount) || 0)}
+                    disabled={parsedBankAmount <= 0 || hud.bankGold <= 0}
+                    onClick={() => onWithdrawGold(Math.min(hud.bankGold, parsedBankAmount))}
                     className={`${overlayPrimary} px-4`}
                   >
                     {isKo ? '출금' : 'Withdraw'}
@@ -270,6 +273,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   <button
                     type="button"
                     data-testid="bank-deposit-half"
+                    disabled={hud.gold <= 0}
                     onClick={() => onDepositGold(Math.floor(hud.gold / 2))}
                     className={overlaySecondary}
                   >
@@ -278,6 +282,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   <button
                     type="button"
                     data-testid="bank-deposit-all"
+                    disabled={hud.gold <= 0}
                     onClick={() => onDepositGold(hud.gold)}
                     className={SAGE_CTA}
                   >
@@ -286,6 +291,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   <button
                     type="button"
                     data-testid="bank-withdraw-half"
+                    disabled={hud.bankGold <= 0}
                     onClick={() => onWithdrawGold(Math.floor(hud.bankGold / 2))}
                     className={overlaySecondary}
                   >
@@ -294,6 +300,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   <button
                     type="button"
                     data-testid="bank-withdraw-all"
+                    disabled={hud.bankGold <= 0}
                     onClick={() => onWithdrawGold(hud.bankGold)}
                     className={overlayPrimary}
                   >
@@ -390,7 +397,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                           data-testid={`armory-trait-${tr.id}`}
                           disabled={maxed || locked || !canAfford}
                           onClick={() => onUpgradeTrait(tr.id)}
-                          className={`min-w-[100px] ${
+                          className={`min-w-[100px] tabular-nums ${
                             maxed
                               ? SAGE_CTA
                               : locked || !canAfford
@@ -448,7 +455,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                       data-testid={`altar-upgrade-${alt.id}`}
                       disabled={maxed || !canAfford}
                       onClick={() => onUpgradeAltar(alt.id)}
-                      className={`min-w-[96px] ${
+                      className={`min-w-[96px] tabular-nums ${
                         maxed
                           ? SAGE_CTA
                           : canAfford
@@ -474,7 +481,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#d7a9a6] bg-[#faf7f0]">
                       <span
                         role="img"
-                        aria-label="HP"
+                        aria-label={isKo ? '생명력 물약' : 'HP Potion'}
                         className="h-8 w-8 shrink-0 bg-no-repeat"
                         style={{
                           backgroundImage: "url('/quest-assets/img/1/item-flask.png')",
@@ -507,7 +514,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0]">
                       <span
                         role="img"
-                        aria-label="MP"
+                        aria-label={isKo ? '마나 물약' : 'MP Potion'}
                         className="h-8 w-8 shrink-0 bg-no-repeat"
                         style={{
                           backgroundImage: "url('/quest-assets/img/1/item-firepotion.png')",
@@ -539,8 +546,9 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
               {/* Shop Gear Stock */}
               <div>
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[#241c17] sm:text-sm">
-                    ⚔️ {isKo ? '대장간 특선 판매 장비' : 'Master Smithy Featured Gear'}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#241c17] sm:text-sm">
+                    <Swords className="h-3.5 w-3.5 text-[#a12f35]" aria-hidden="true" />
+                    <span>{isKo ? '대장간 특선 판매 장비' : 'Master Smithy Featured Gear'}</span>
                   </span>
                   <button
                     type="button"
