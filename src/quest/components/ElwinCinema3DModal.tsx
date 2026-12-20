@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Armchair,
   ArrowDown,
@@ -38,6 +38,9 @@ function getSeatCoords(seatIdx: number) {
 
 export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, onClose }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   const [yaw, setYaw] = useState<number>(0); // degrees left/right
   const [pitch, setPitch] = useState<number>(0); // degrees up/down
@@ -63,6 +66,17 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
   yawRef.current = yaw;
   pitchRef.current = pitch;
   zoomRef.current = zoom;
+
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.repeat) {
+        e.stopPropagation();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, []);
 
   // Mount Three.js 3D Realistic Movie Theater when a seat is selected
   useEffect(() => {
@@ -210,8 +224,13 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
           const baseYaw = Math.atan2(defaultDir.x, -defaultDir.z);
           const basePitch = Math.asin(Math.max(-0.9, Math.min(0.9, defaultDir.y)));
 
+          let lastPos: { xPct: number; yPct: number; scale: number; rotY: number; rotX: number } | null = null;
           const renderLoop = () => {
             if (cancelled || !renderer) return;
+            if (document.hidden) {
+              rafId = requestAnimationFrame(renderLoop);
+              return;
+            }
             const curYawRad = baseYaw + (yawRef.current * Math.PI) / 180;
             const curPitchRad = Math.max(
               -0.75,
@@ -233,17 +252,25 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
 
             // Project 3D screen center into viewport % to keep YouTube screen anchored
             const proj = screenAnchor.position.clone().project(camera);
-            const xPct = (proj.x * 0.5 + 0.5) * 100;
-            const yPct = (-proj.y * 0.5 + 0.5) * 100;
-            const distScale = Math.max(0.68, Math.min(1.85, (10.5 / (seatPos.z + 5.6)) * zoomRef.current));
-
-            setScreenScreenPos({
-              xPct,
-              yPct,
-              scale: distScale,
+            const nextPos = {
+              xPct: (proj.x * 0.5 + 0.5) * 100,
+              yPct: (-proj.y * 0.5 + 0.5) * 100,
+              scale: Math.max(0.68, Math.min(1.85, (10.5 / (seatPos.z + 5.6)) * zoomRef.current)),
               rotY: -seatPos.x * 3.2 - yawRef.current * 0.45,
               rotX: pitchRef.current * 0.35,
-            });
+            };
+
+            if (
+              !lastPos ||
+              Math.abs(nextPos.xPct - lastPos.xPct) > 0.05 ||
+              Math.abs(nextPos.yPct - lastPos.yPct) > 0.05 ||
+              Math.abs(nextPos.scale - lastPos.scale) > 0.002 ||
+              Math.abs(nextPos.rotY - lastPos.rotY) > 0.05 ||
+              Math.abs(nextPos.rotX - lastPos.rotX) > 0.05
+            ) {
+              lastPos = nextPos;
+              setScreenScreenPos(nextPos);
+            }
 
             renderer.render(scene, camera);
             rafId = requestAnimationFrame(renderLoop);
@@ -273,6 +300,16 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
   useEffect(() => {
     if (selectedSeat === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') setYaw((v) => Math.max(-42, v - 4));
       if (e.code === 'ArrowRight' || e.code === 'KeyD') setYaw((v) => Math.min(42, v + 4));
       if (e.code === 'ArrowUp' || e.code === 'KeyW') setPitch((v) => Math.min(28, v + 3));
@@ -330,14 +367,17 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
   return (
     <div
       data-testid="elwin-cinema-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
       className="fixed inset-0 z-50 flex flex-col bg-[#06050a] font-mono text-[#fdfcfc]"
     >
       {/* Header */}
       <header className="flex shrink-0 items-center justify-between border-b border-white/10 bg-[#120e18] px-3 py-2.5 sm:px-4">
         <div className="flex items-center gap-2">
-          <Film className="h-5 w-5 text-rose-400" />
+          <Film className="h-5 w-5 text-rose-400" aria-hidden="true" />
           <div>
-            <h2 className="text-xs font-black text-rose-200 sm:text-sm">
+            <h2 id={titleId} className="text-xs font-black text-rose-200 sm:text-sm">
               {isKo ? '엘윈 Three.js 3D VR 영화관' : 'Elwin Three.js 3D VR Cinema'}
             </h2>
             <p className="text-[10px] text-slate-400">
@@ -364,12 +404,13 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 }}
                 className="flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-400/60 bg-amber-950/70 px-2.5 text-[11px] font-black text-amber-200"
               >
-                <Armchair className="h-4 w-4" />
+                <Armchair className="h-4 w-4" aria-hidden="true" />
                 <span>{isKo ? '좌석 변경' : 'Seats'}</span>
               </button>
               <button
                 type="button"
                 data-testid="cinema-vr-toggle"
+                aria-pressed={vrMode}
                 onClick={handleToggleVr}
                 className={`flex min-h-[44px] items-center gap-1 rounded-sm border px-2.5 text-[11px] font-black ${
                   vrMode
@@ -377,7 +418,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                     : 'border-white/15 bg-[#1b1624] text-slate-300'
                 }`}
               >
-                <Glasses className="h-4 w-4" />
+                <Glasses className="h-4 w-4" aria-hidden="true" />
                 <span>{vrMode ? (isKo ? 'VR 고정 ON' : 'VR LOCK') : 'VR'}</span>
               </button>
             </>
@@ -385,10 +426,11 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
           <button
             type="button"
             data-testid="cinema-close-btn"
+            aria-label={isKo ? '영화관 닫기' : 'Close Cinema'}
             onClick={onClose}
             className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#1b1624] text-slate-200 hover:bg-slate-700"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -424,7 +466,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                       : 'border-rose-500/55 bg-[#1f0d13] text-rose-200 hover:bg-[#33131d]'
                   }`}
                 >
-                  <Armchair className="h-5 w-5" />
+                  <Armchair className="h-5 w-5" aria-hidden="true" />
                   <span className="text-xs font-black">{sc.label}</span>
                 </button>
               );
@@ -449,6 +491,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
             );
           }}
           onPointerDown={(e) => {
+            if ((e.target as HTMLElement | null)?.closest('button, iframe')) return;
             dragRef.current = { x: e.clientX, y: e.clientY };
           }}
           onPointerMove={(e) => {
@@ -460,6 +503,12 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
             setPitch((v) => Math.max(-22, Math.min(28, v + dy * 0.14)));
           }}
           onPointerUp={() => {
+            dragRef.current = null;
+          }}
+          onPointerCancel={() => {
+            dragRef.current = null;
+          }}
+          onPointerLeave={() => {
             dragRef.current = null;
           }}
           onTouchStart={(e) => {
@@ -478,6 +527,12 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
               pinchRef.current = d;
               setZoom((z) => Math.max(0.75, Math.min(2.4, Number((z * s).toFixed(2)))));
             }
+          }}
+          onTouchEnd={() => {
+            pinchRef.current = null;
+          }}
+          onTouchCancel={() => {
+            pinchRef.current = null;
           }}
         >
           {/* Three.js 3D Theater Canvas */}
@@ -518,36 +573,36 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 data-testid="cinema-look-left"
                 onClick={() => setYaw((v) => Math.max(-42, v - 6))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
-                aria-label="Look Left"
+                aria-label={isKo ? '왼쪽 보기' : 'Look Left'}
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 data-testid="cinema-look-up"
                 onClick={() => setPitch((v) => Math.min(28, v + 5))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
-                aria-label="Look Up"
+                aria-label={isKo ? '위쪽 보기' : 'Look Up'}
               >
-                <ArrowUp className="h-4 w-4" />
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 data-testid="cinema-look-down"
                 onClick={() => setPitch((v) => Math.max(-22, v - 5))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
-                aria-label="Look Down"
+                aria-label={isKo ? '아래쪽 보기' : 'Look Down'}
               >
-                <ArrowDown className="h-4 w-4" />
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 data-testid="cinema-look-right"
                 onClick={() => setYaw((v) => Math.min(42, v + 6))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
-                aria-label="Look Right"
+                aria-label={isKo ? '오른쪽 보기' : 'Look Right'}
               >
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -557,20 +612,20 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 type="button"
                 onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
-                aria-label="Zoom Out"
+                aria-label={isKo ? '축소' : 'Zoom Out'}
               >
-                <Minus className="h-4 w-4" />
+                <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span data-testid="cinema-zoom-val" className="min-w-[44px] text-center text-xs font-black text-amber-200">
+              <span data-testid="cinema-zoom-val" className="min-w-[44px] text-center text-xs font-black tabular-nums text-amber-200">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(2.4, Number((z + 0.15).toFixed(2))))}
                 className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#191624]"
-                aria-label="Zoom In"
+                aria-label={isKo ? '확대' : 'Zoom In'}
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -578,7 +633,7 @@ export const ElwinCinema3DModal: React.FC<ElwinCinema3DModalProps> = ({ lang, on
                 onClick={resetView}
                 className="flex h-11 items-center gap-1 rounded-sm border border-emerald-400/60 bg-emerald-950 px-2.5 text-[11px] font-bold text-emerald-200"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKo ? '정면' : 'Reset'}</span>
               </button>
             </div>
