@@ -172,6 +172,7 @@ export const QuestLibraryPage: React.FC = () => {
   const pinchStartDistRef = useRef<number | null>(null);
   const vrBaselineRef = useRef<{ alpha: number; beta: number; gamma: number } | null>(null);
   const flipTimerRef = useRef<number | null>(null);
+  const openTimerRef = useRef<number | null>(null);
 
   stageRef.current = stage;
   slideStartRef.current = slideStart;
@@ -193,6 +194,7 @@ export const QuestLibraryPage: React.FC = () => {
   useEffect(() => {
     return () => {
       if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+      if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
     };
   }, []);
 
@@ -414,6 +416,10 @@ export const QuestLibraryPage: React.FC = () => {
 
           const animate = (nowMs: number) => {
             if (cancelled || !renderer) return;
+            if (document.hidden) {
+              rafId = requestAnimationFrame(animate);
+              return;
+            }
             const st = stageRef.current;
             const t = nowMs * 0.001;
 
@@ -550,7 +556,9 @@ export const QuestLibraryPage: React.FC = () => {
     setZoomedPage(null);
     setSingleZoomScale(1.0);
     setStage('opening');
-    window.setTimeout(() => {
+    if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+    openTimerRef.current = window.setTimeout(() => {
+      openTimerRef.current = null;
       setStage('reading');
     }, 520);
   };
@@ -807,6 +815,10 @@ export const QuestLibraryPage: React.FC = () => {
             type="button"
             data-testid="library-back-btn"
             onClick={() => {
+              if (openTimerRef.current) {
+                window.clearTimeout(openTimerRef.current);
+                openTimerRef.current = null;
+              }
               setZoomedPage(null);
               setFlipState(null);
               if (stage === 'reading' || stage === 'opening') setStage('shelf');
@@ -846,6 +858,9 @@ export const QuestLibraryPage: React.FC = () => {
                   if (dx > 45) setSlideStart((s) => Math.max(0, s - 10));
                   else if (dx < -45) setSlideStart((s) => Math.min(30, s + 10));
                 }
+                swipeStartXRef.current = null;
+              }}
+              onPointerCancel={() => {
                 swipeStartXRef.current = null;
               }}
             />
@@ -1045,6 +1060,9 @@ export const QuestLibraryPage: React.FC = () => {
                   if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
                     triggerPageFlip(dx < 0 ? 'next' : 'prev');
                   }
+                }}
+                onPointerCancel={() => {
+                  readerSwipeRef.current = null;
                 }}
               >
                 {/* Hardcover Outer Leather Binding Board + Gold Foil Trim */}
@@ -1290,6 +1308,8 @@ export const QuestLibraryPage: React.FC = () => {
             {zoomedPage && (
               <div
                 data-testid="library-single-page-zoom"
+                role="dialog"
+                aria-modal="true"
                 className="fixed inset-0 z-50 flex flex-col bg-black/88 backdrop-blur-sm"
                 onClick={(e) => {
                   if (e.target === e.currentTarget) setZoomedPage(null);
@@ -1320,7 +1340,7 @@ export const QuestLibraryPage: React.FC = () => {
                       type="button"
                       onClick={() => setSingleZoomScale((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))}
                       className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#251c16] text-amber-100"
-                      aria-label="Zoom Out"
+                      aria-label={isKo ? '축소' : 'Zoom Out'}
                     >
                       <Minus className="h-4 w-4" />
                     </button>
@@ -1331,7 +1351,7 @@ export const QuestLibraryPage: React.FC = () => {
                       type="button"
                       onClick={() => setSingleZoomScale((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))}
                       className="flex h-11 w-11 items-center justify-center rounded-sm border border-white/15 bg-[#251c16] text-amber-100"
-                      aria-label="Zoom In"
+                      aria-label={isKo ? '확대' : 'Zoom In'}
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -1396,6 +1416,15 @@ export const QuestLibraryPage: React.FC = () => {
                       pinchStartDistRef.current = d;
                       setSingleZoomScale((z) => Math.max(0.85, Math.min(2.2, Number((z * ratio).toFixed(2)))));
                     }
+                  }}
+                  onPointerCancel={() => {
+                    zoomSwipeRef.current = null;
+                  }}
+                  onTouchEnd={() => {
+                    pinchStartDistRef.current = null;
+                  }}
+                  onTouchCancel={() => {
+                    pinchStartDistRef.current = null;
                   }}
                 >
                   <button
