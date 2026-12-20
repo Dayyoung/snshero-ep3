@@ -104,6 +104,11 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
           <div
             data-testid="hud-hp-orb"
+            role="progressbar"
+            aria-label={isKo ? '체력' : 'HP'}
+            aria-valuemin={0}
+            aria-valuemax={Math.max(1, Math.round(maxHp))}
+            aria-valuenow={Math.max(0, Math.round(hp))}
             className="relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#120406] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(220,38,38,0.35)] transition group-hover:border-rose-200 sm:h-[74px] sm:w-[74px]"
           >
             {/* Inner Recessed Glass Sphere */}
@@ -184,8 +189,14 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                   type="button"
                   data-testid={`hud-skill-slot-${idx}`}
                   onClick={() => onCastSkill(sk.id)}
+                  aria-disabled={onCd || undefined}
+                  aria-label={
+                    isKo
+                      ? `${idx + 1}번 스킬 ${sk.nameKo} 레벨 ${activeSkills[sk.id]}, MP ${sk.mpCost}${onCd ? `, 재사용 대기 ${cdSec}초` : ''}`
+                      : `Skill ${idx + 1} ${sk.nameEn} Level ${activeSkills[sk.id]}, MP ${sk.mpCost}${onCd ? `, cooldown ${cdSec}s` : ''}`
+                  }
                   title={`${isKo ? sk.nameKo : sk.nameEn} (MP ${sk.mpCost})`}
-                  className="relative flex h-11 w-full min-w-[44px] items-center justify-center overflow-hidden border border-amber-400/75 bg-[#1c1510] hover:border-amber-200 sm:h-12"
+                  className="relative flex h-11 w-full min-w-[44px] items-center justify-center overflow-hidden border border-amber-400/75 bg-[#1c1510] hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-12"
                 >
                   <img
                     src={sk.iconUrl}
@@ -215,9 +226,10 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
               type="button"
               data-testid="hud-dash-btn"
               onClick={onTriggerDash}
+              aria-disabled={dashCooldownPct > 0.05 || undefined}
               title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
               aria-label={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
-              className="relative flex h-11 w-full min-w-[44px] flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/90 px-1 text-[10px] font-black tracking-tight text-emerald-200 hover:bg-emerald-900/90 sm:h-12"
+              className="relative flex h-11 w-full min-w-[44px] flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/90 px-1 text-[10px] font-black tracking-tight text-emerald-200 hover:bg-emerald-900/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:h-12"
             >
               <span>DASH</span>
               {dashCooldownPct > 0.05 && (
@@ -234,6 +246,11 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
             <span className="shrink-0 font-black text-amber-300 tabular-nums">Lv.{level}</span>
             <div
               data-testid="hud-exp-bar"
+              role="progressbar"
+              aria-label={isKo ? `경험치 ${Math.round(xpPct)}%` : `Experience ${Math.round(xpPct)}%`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(xpPct)}
               className="relative h-2 min-w-[56px] flex-1 overflow-hidden border border-amber-700/70 bg-[#080605]"
             >
               <div
@@ -303,6 +320,11 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
           <div
             data-testid="hud-mp-orb"
+            role="progressbar"
+            aria-label={isKo ? '마나' : 'MP'}
+            aria-valuemin={0}
+            aria-valuemax={Math.max(1, Math.round(maxMp))}
+            aria-valuenow={Math.max(0, Math.round(mp))}
             className="relative flex h-[50px] w-[50px] min-[390px]:h-[54px] min-[390px]:w-[54px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-amber-400/85 bg-[#040a18] shadow-[0_6px_18px_rgba(0,0,0,0.85),0_0_12px_rgba(37,99,235,0.35)] transition group-hover:border-sky-200 sm:h-[74px] sm:w-[74px]"
           >
             {/* Inner Recessed Glass Sphere */}
