@@ -186,28 +186,31 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
               <img
                 key={src}
                 src={src}
+                decoding="async"
+                aria-hidden={idx !== slideIdx}
                 alt={isKo ? `제40화 엔딩 컷신 ${idx + 1}` : `EP 40 ending cutscene ${idx + 1}`}
-                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
-                  idx === slideIdx ? 'scale-105 opacity-100' : 'scale-100 opacity-0'
-                }`}
+                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 motion-reduce:transition-none ${(
+                  idx === slideIdx ? 'scale-105 opacity-100 motion-reduce:scale-100' : 'scale-100 opacity-0'
+                )}`}
               />
             ))}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/40" />
             <div className="absolute right-3 top-3 flex items-center gap-2">
-              <span className="rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold text-amber-300">
+              <span className="rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
                 {slideIdx + 1} / {cutscenes.length}
               </span>
               <button
                 type="button"
                 data-testid="quest-ending-skip-btn"
                 onClick={handleSkipCredits}
+                aria-label={isKo ? '엔딩 크레딧 건너뛰기' : 'Skip ending credits'}
                 className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-amber-300/60 bg-black/75 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
               >
                 <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{isKo ? '건너뛰기' : 'Skip'}</span>
               </button>
             </div>
-            <div className="absolute bottom-3 left-4 right-4 text-left">
+            <div aria-live="polite" className="absolute bottom-3 left-4 right-4 text-left">
               <div className="text-[11px] font-black tracking-widest text-amber-400 uppercase">
                 {isKo ? activeCredit.labelKo : activeCredit.labelEn}
               </div>
