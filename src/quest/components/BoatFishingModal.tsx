@@ -150,6 +150,13 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
     let lastTs = performance.now();
 
     const tick = (now: number) => {
+      if (document.hidden) {
+        lastTs = now;
+        if (phaseRef.current === 'sliding') {
+          rafId = window.requestAnimationFrame(tick);
+        }
+        return;
+      }
       const dt = Math.min(0.03, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
       let next = cursorRef.current + dirRef.current * roundRef.current.speedPctPerSec * dt;
@@ -215,6 +222,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
         e.preventDefault();
         onClose();
       } else if (e.code === 'Space' || e.code === 'Enter') {
+        if (e.repeat) return;
         e.preventDefault();
         if (phaseRef.current === 'sliding') {
           handleCatch();
@@ -237,6 +245,8 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
   return (
     <div
       data-testid="quest-boat-fishing-modal"
+      role="dialog"
+      aria-label={isKo ? '바다 낚시 타이밍 캐치' : 'Ocean Fishing Timing Catch'}
       data-tier={spec.tier}
       className="pointer-events-auto fixed inset-x-0 bottom-[198px] z-50 flex justify-center px-3 sm:bottom-[164px]"
     >
@@ -327,6 +337,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
         {lastResult && (
           <div
             data-testid="fishing-result-banner"
+            aria-live="polite"
             data-quality={lastResult.quality}
             className={`mt-3 border px-3 py-2 text-center text-xs font-bold ${
               lastResult.quality === 'perfect'
