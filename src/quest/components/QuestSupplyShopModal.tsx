@@ -32,6 +32,7 @@ import {
   type PaidQuestChestTier,
 } from '../../hearthstone/paymentGateway';
 import { rollSupplyChestItems } from '../rpgData';
+import { loadQuestSave } from '../storage';
 import type { QuestAudioManager } from '../audio';
 import {
   getQuestRewardedAdQuotaStatus,
@@ -91,6 +92,12 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   const [ownedSkins, setOwnedSkins] = useState<string[]>(() => getOwnedKadanSkins());
   const [equippedSkin, setEquippedSkin] = useState<KadanSkinId>(() => getEquippedKadanSkin());
   const [adQuota, setAdQuota] = useState<QuestRewardedAdQuotaStatus>(() => getQuestRewardedAdQuotaStatus());
+  const [currentGold, setCurrentGold] = useState<number>(() => loadQuestSave()?.gold ?? 0);
+  const [justClaimedInfo, setJustClaimedInfo] = useState<{
+    added: number;
+    prevGold: number;
+    nextGold: number;
+  } | null>(null);
   const [rewardAdPhase, setRewardAdPhase] = useState<'IDLE' | 'CHECKING' | 'PROMPT' | 'SHOWING'>('IDLE');
   const [rewardAdActions, setRewardAdActions] = useState<{
     showAdFn: () => void;
@@ -126,6 +133,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
     setAdRemoved(isHsGameAdRemoved());
     setOwnedSkins(getOwnedKadanSkins());
     setEquippedSkin(getEquippedKadanSkin());
+    setCurrentGold(loadQuestSave()?.gold ?? 0);
   };
 
   useEffect(() => {
@@ -232,6 +240,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
     }
 
     setStatusMsg(null);
+    setJustClaimedInfo(null);
     setRewardAdPhase('CHECKING');
     setRewardAdActions(null);
 
@@ -248,14 +257,24 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
         setRewardAdPhase('SHOWING');
       },
       onRewardGranted: (goldAdded, quota) => {
-        const msgKo = `보상형 광고 시청 완료! +${goldAdded}G가 지급되었습니다.`;
-        const msgEn = `Rewarded ad completed! +${goldAdded}G granted.`;
+        const prevGold = loadQuestSave()?.gold ?? 0;
+        const msgKo = `보상형 광고 시청 완료! +${goldAdded}G가 즉시 지급되었습니다.`;
+        const msgEn = `Rewarded ad completed! +${goldAdded}G granted immediately.`;
         onRewardGoldRef.current?.(goldAdded, isKoRef.current ? msgKo : msgEn);
+        const savedAfter = loadQuestSave()?.gold;
+        const nextGold = typeof savedAfter === 'number' && savedAfter >= prevGold + goldAdded
+          ? savedAfter
+          : prevGold + goldAdded;
         if (!mountedRef.current) return;
         setRewardAdPhase('IDLE');
         setRewardAdActions(null);
         setAdQuota(quota);
-        setStatusMsg({ ko: msgKo, en: msgEn });
+        setCurrentGold(nextGold);
+        setJustClaimedInfo({ added: goldAdded, prevGold, nextGold });
+        setStatusMsg({
+          ko: `${msgKo} (보유 ${prevGold.toLocaleString()}G → ${nextGold.toLocaleString()}G)`,
+          en: `${msgEn} (Gold ${prevGold.toLocaleString()}G → ${nextGold.toLocaleString()}G)`,
+        });
       },
       onDismissed: () => {
         if (!mountedRef.current) return;
@@ -273,8 +292,12 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
         setAdQuota(getQuestRewardedAdQuotaStatus());
         if (status === 'frequencyCapped' || status === 'quota_limit') {
           setStatusMsg({
-            ko: '광고 재충전 대기 시간입니다. 잠시 후 다시 시도해 주세요.',
-            en: 'Ad frequency cooldown active. Please try again shortly.',
+            ko: status === 'frequencyCapped'
+              ? '이전 보상은 이미 지급되었습니다. 잠시 후 다음 광고를 시청할 수 있습니다.'
+              : '오늘의 보상형 광고 충전 한도를 모두 사용했습니다. 내일 다시 이용하세요.',
+            en: status === 'frequencyCapped'
+              ? 'Your previous reward is already credited. Please wait a moment for the next ad.'
+              : 'Daily rewarded ad limit reached. Please come back tomorrow.',
           });
         } else if (status === 'adblocker_timeout') {
           setStatusMsg({
@@ -463,12 +486,34 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                             ? `오늘 남은 횟수 ${adQuota.remainingToday}/${adQuota.maxDaily}`
                             : `Left Today ${adQuota.remainingToday}/${adQuota.maxDaily}`}
                         </span>
+                        <span
+                          data-testid="supply-current-gold"
+                          className="rounded-sm border border-[#c7b89c] bg-[#f4ecdd] px-1.5 py-0.5 text-[10px] font-black tabular-nums text-[#704c24]"
+                        >
+                          {isKo
+                            ? `보유 ${currentGold.toLocaleString()}G`
+                            : `Gold ${currentGold.toLocaleString()}G`}
+                        </span>
                       </div>
                       <p className="mt-0.5 text-[10.5px] font-bold leading-snug text-[#524b3e]">
                         {isKo
                           ? 'Google H5 Games 공식 Opt-In 보상형 광고 · 게임 내 골드 전용(현금 환전·양도 불가)'
                           : 'Official Google H5 Games Opt-In Ad · In-game Gold only (non-transferable)'}
                       </p>
+                      {justClaimedInfo && (
+                        <div
+                          data-testid="supply-rewarded-ad-claimed-banner"
+                          role="status"
+                          className="mt-1.5 inline-flex items-center gap-1 rounded-sm border border-[#71917a] bg-[#e6efe8] px-2 py-1 text-[11px] font-black tabular-nums text-[#1f4735]"
+                        >
+                          <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>
+                            {isKo
+                              ? `+${justClaimedInfo.added}G 즉시 수령 완료! (${justClaimedInfo.prevGold.toLocaleString()}G → ${justClaimedInfo.nextGold.toLocaleString()}G)`
+                              : `+${justClaimedInfo.added}G granted! (${justClaimedInfo.prevGold.toLocaleString()}G → ${justClaimedInfo.nextGold.toLocaleString()}G)`}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 

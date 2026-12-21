@@ -137,12 +137,25 @@ export function requestRewardedGoldAd(callbacks: RewardedGoldCallbacks): void {
   }
 
   let settled = false;
+  let rewardGranted = false;
   let audioSuspended = false;
 
   const restoreAudioIfSuspended = () => {
     if (audioSuspended) {
       audioSuspended = false;
       hsAudio.resumeAfterAd();
+    }
+  };
+
+  const tryGrantReward = () => {
+    if (rewardGranted) return;
+    rewardGranted = true;
+    settled = true;
+    const result = hsStorage.claimRewardedAdGold();
+    if (result.ok) {
+      callbacks.onRewardGranted(result.goldAdded, result.newGold, result.quota);
+    } else {
+      callbacks.onUnavailable('quota_limit');
     }
   };
 
@@ -202,20 +215,13 @@ export function requestRewardedGoldAd(callbacks: RewardedGoldCallbacks): void {
         clearSafetyTimer();
         setH5AdActive(false);
         restoreAudioIfSuspended();
-        if (settled) return;
-        settled = true;
-        const result = hsStorage.claimRewardedAdGold();
-        if (result.ok) {
-          callbacks.onRewardGranted(result.goldAdded, result.newGold, result.quota);
-        } else {
-          callbacks.onUnavailable('quota_limit');
-        }
+        tryGrantReward();
       },
       adDismissed: () => {
         clearSafetyTimer();
         setH5AdActive(false);
         restoreAudioIfSuspended();
-        if (settled) return;
+        if (settled || rewardGranted) return;
         settled = true;
         callbacks.onDismissed();
       },
@@ -223,12 +229,16 @@ export function requestRewardedGoldAd(callbacks: RewardedGoldCallbacks): void {
         clearSafetyTimer();
         setH5AdActive(false);
         restoreAudioIfSuspended();
-        if (settled) return;
-        settled = true;
         const status = placementInfo?.breakStatus || 'other';
+        if (status === 'viewed') {
+          tryGrantReward();
+          return;
+        }
+        if (settled || rewardGranted) return;
+        settled = true;
         if (status === 'dismissed' || status === 'ignored') {
           callbacks.onDismissed();
-        } else if (status !== 'viewed') {
+        } else {
           callbacks.onUnavailable(status);
         }
       },

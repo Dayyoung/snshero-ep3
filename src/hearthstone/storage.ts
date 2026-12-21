@@ -48,7 +48,7 @@ const KEYS = {
 
 export const REWARDED_AD_GOLD_AMOUNT = 50;
 export const REWARDED_AD_MAX_DAILY = 5;
-export const REWARDED_AD_COOLDOWN_MS = 45_000;
+export const REWARDED_AD_COOLDOWN_MS = 0;
 
 export interface RewardedAdQuotaStatus {
   dateKey: string;

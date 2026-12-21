@@ -7290,3 +7290,14 @@
   - Playwright 4종(`/game`·`/dia` × `1280×800 ko`, `390×844 en`) 실측 통과: 콘솔 에러 0건, 가로 스크롤 없음, 버튼 높이 `46px`, 실제 `adsbygoogle.js` 로드 확인(`isArray: false`), `noAdPreloaded` → `150G` 유지(`5/5`), `beforeReward` → `adDismissed` → `150G` 유지(`5/5`, 재생 중 `snshero-h5-ad-active=true`·종료 후 `false`), `adViewed` → `+50G` 지급(`200G`, `4/5`, `대기 45초` 비활성화). 스크린샷 4장 육안 확인 완료.
 - **커밋 처리**: 수정/신규 파일 7건 및 `WORK_LOGS.md`만 로컬 `git commit` 수행 (`git push` 미실행, 기존 dirty 파일 미접촉).
 - **안내 사항**: 실제 라이브 도메인(`snshero.com`)에 H5 보상형 광고 재고가 내려오려면 AdSense 콘솔/신청 폼을 통한 **H5 Games Ads 프로그램 승인**이 필요합니다.
+
+## 2026-12-22 — H5 보상형 광고 종료 직후 즉시 수령 보장 및 45초 대기 카운터 제거
+- **원인**:
+  1. 광고 시청 완료(`adViewed()`) 즉시 클라이언트 측 45초 쿨타임(`QUEST_REWARDED_AD_COOLDOWN_MS` / `REWARDED_AD_COOLDOWN_MS = 45_000`)이 적용되어 버튼이 **`대기 45초`** 로 바뀌었고, 보급소(`QuestSupplyShopModal`)에 보유 골드와 카드 내 수령 완료 표시가 없어 사용자가 "바로 수령되지 않고 카운터가 돈다"고 인식하는 UX 문제가 있었음.
+  2. 일부 브라우저/광고 응답에서 `adBreakDone({ breakStatus: 'viewed' })`가 `adViewed()`보다 먼저 호출될 경우 `settled = true` 가드가 `adViewed()`를 무시하여 보상이 누락될 수 있는 콜백 순서 리스크 존재.
+- **수정 내역**:
+  - `src/quest/services/h5RewardedAds.ts` & `src/hearthstone/services/h5RewardedAds.ts`: `rewardGranted` 플래그와 `tryGrantReward()` 도입으로 `adViewed()`와 `adBreakDone({ breakStatus: 'viewed' })` 중 어느 쪽이 먼저 와도 **1회 즉시 지급(중복 지급 0건)** 보장.
+  - `src/quest/services/h5RewardedAds.ts` (`QUEST_REWARDED_AD_COOLDOWN_MS = 0`) & `src/hearthstone/storage.ts` (`REWARDED_AD_COOLDOWN_MS = 0`): 자체 45초 대기 카운터 제거 (일일 5회 한도 및 Google H5 자체 `data-ad-frequency-hint="30s"` / `frequencyCapped` 제어는 유지).
+  - `src/quest/components/QuestSupplyShopModal.tsx`: 카드 내 `보유 {gold}G` 배지, `+50G 즉시 수령 완료! (이전G → 현재G)` 인라인 확인 배너, `frequencyCapped` 발생 시 "이전 보상은 이미 지급됨" 안내 문구 보강. (동시 작업 중인 `src/quest/QuestApp.tsx` 미접촉)
+- **검증**: `npx tsc --noEmit && npm run build` 성공(`EXIT=0`), Playwright 2종(`1280×800 ko` 정순 / `390×844 en` 역순 `adBreakDone('viewed')→adViewed()`) 통과 — 둘 다 `150G → 200G` 1회 즉시 지급, `대기 45초` 미표시, 콘솔 에러 0건, 스크린샷 2장 육안 확인.
+- **커밋 처리**: 수정 4개 파일 + `WORK_LOGS.md`만 로컬 `git commit` 수행 (`git push` 미실행, 기존 dirty 파일 미접촉).

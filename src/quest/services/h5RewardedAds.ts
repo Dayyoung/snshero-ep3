@@ -58,7 +58,7 @@ declare global {
 export const QUEST_REWARDED_AD_STORAGE_KEY = 'snshero_quest_rewarded_ad_log';
 export const QUEST_REWARDED_AD_GOLD_AMOUNT = 50;
 export const QUEST_REWARDED_AD_MAX_DAILY = 5;
-export const QUEST_REWARDED_AD_COOLDOWN_MS = 45_000;
+export const QUEST_REWARDED_AD_COOLDOWN_MS = 0;
 
 const H5_AD_ACTIVE_CLASS = 'snshero-h5-ad-active';
 let h5PreloadInitialized = false;
@@ -232,12 +232,25 @@ export function requestQuestRewardedGoldAd(callbacks: QuestRewardedGoldCallbacks
   }
 
   let settled = false;
+  let rewardGranted = false;
   let audioSuspended = false;
 
   const restoreAudioIfSuspended = () => {
     if (audioSuspended) {
       audioSuspended = false;
       callbacks.getAudioManager?.()?.resumeAfterAd();
+    }
+  };
+
+  const tryGrantReward = () => {
+    if (rewardGranted) return;
+    rewardGranted = true;
+    settled = true;
+    const result = recordQuestRewardedAdClaim();
+    if (result.ok) {
+      callbacks.onRewardGranted(result.goldAdded, result.quota);
+    } else {
+      callbacks.onUnavailable('quota_limit');
     }
   };
 
@@ -297,20 +310,13 @@ export function requestQuestRewardedGoldAd(callbacks: QuestRewardedGoldCallbacks
         clearSafetyTimer();
         setH5AdActive(false);
         restoreAudioIfSuspended();
-        if (settled) return;
-        settled = true;
-        const result = recordQuestRewardedAdClaim();
-        if (result.ok) {
-          callbacks.onRewardGranted(result.goldAdded, result.quota);
-        } else {
-          callbacks.onUnavailable('quota_limit');
-        }
+        tryGrantReward();
       },
       adDismissed: () => {
         clearSafetyTimer();
         setH5AdActive(false);
         restoreAudioIfSuspended();
-        if (settled) return;
+        if (settled || rewardGranted) return;
         settled = true;
         callbacks.onDismissed();
       },
@@ -318,12 +324,16 @@ export function requestQuestRewardedGoldAd(callbacks: QuestRewardedGoldCallbacks
         clearSafetyTimer();
         setH5AdActive(false);
         restoreAudioIfSuspended();
-        if (settled) return;
-        settled = true;
         const status = placementInfo?.breakStatus || 'other';
+        if (status === 'viewed') {
+          tryGrantReward();
+          return;
+        }
+        if (settled || rewardGranted) return;
+        settled = true;
         if (status === 'dismissed' || status === 'ignored') {
           callbacks.onDismissed();
-        } else if (status !== 'viewed') {
+        } else {
           callbacks.onUnavailable(status);
         }
       },
