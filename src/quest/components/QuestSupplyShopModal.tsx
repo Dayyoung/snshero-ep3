@@ -2,9 +2,11 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
+  Coins,
   CreditCard,
   Globe,
   PackageOpen,
+  PlayCircle,
   ShoppingBag,
   Sparkles,
   Store,
@@ -30,6 +32,12 @@ import {
   type PaidQuestChestTier,
 } from '../../hearthstone/paymentGateway';
 import { rollSupplyChestItems } from '../rpgData';
+import type { QuestAudioManager } from '../audio';
+import {
+  getQuestRewardedAdQuotaStatus,
+  requestQuestRewardedGoldAd,
+  type QuestRewardedAdQuotaStatus,
+} from '../services/h5RewardedAds';
 import type { QuestEquipItem, QuestLang } from '../types';
 
 export interface QuestSupplyShopModalProps {
@@ -40,6 +48,8 @@ export interface QuestSupplyShopModalProps {
   onClose: () => void;
   onSkinOrPurchaseChanged?: () => void;
   onGrantChestItems?: (items: QuestEquipItem[]) => void;
+  getAudioManager?: () => QuestAudioManager | null;
+  onRewardGold?: (amount: number, toastMsg: string) => void;
 }
 
 type SupplyViewStep = 'HOME' | 'OPENING' | 'BUY_CATALOG' | 'BUY_COUNTRY' | 'BUY_METHOD';
@@ -63,6 +73,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   onClose,
   onSkinOrPurchaseChanged,
   onGrantChestItems,
+  getAudioManager,
+  onRewardGold,
 }) => {
   const isKo = lang === 'ko';
   const titleId = useId();
@@ -78,8 +90,36 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
   const [adRemoved, setAdRemoved] = useState<boolean>(() => isHsGameAdRemoved());
   const [ownedSkins, setOwnedSkins] = useState<string[]>(() => getOwnedKadanSkins());
   const [equippedSkin, setEquippedSkin] = useState<KadanSkinId>(() => getEquippedKadanSkin());
+  const [adQuota, setAdQuota] = useState<QuestRewardedAdQuotaStatus>(() => getQuestRewardedAdQuotaStatus());
+  const [rewardAdPhase, setRewardAdPhase] = useState<'IDLE' | 'CHECKING' | 'PROMPT' | 'SHOWING'>('IDLE');
+  const [rewardAdActions, setRewardAdActions] = useState<{
+    showAdFn: () => void;
+    cancelPrompt: () => void;
+  } | null>(null);
+  const mountedRef = useRef(true);
   const onSkinOrPurchaseChangedRef = useRef(onSkinOrPurchaseChanged);
   onSkinOrPurchaseChangedRef.current = onSkinOrPurchaseChanged;
+  const onRewardGoldRef = useRef(onRewardGold);
+  onRewardGoldRef.current = onRewardGold;
+  const getAudioManagerRef = useRef(getAudioManager);
+  getAudioManagerRef.current = getAudioManager;
+  const isKoRef = useRef(isKo);
+  isKoRef.current = isKo;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (adQuota.cooldownSecondsLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setAdQuota(getQuestRewardedAdQuotaStatus());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [adQuota.cooldownSecondsLeft]);
 
   const refreshState = () => {
     setPendingChests(getPendingQuestChests());
@@ -171,6 +211,84 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
     setEquippedKadanSkin(skinId);
     setEquippedSkin(skinId);
     onSkinOrPurchaseChanged?.();
+  };
+
+  const handleStartRewardedGoldAd = () => {
+    if (rewardAdPhase !== 'IDLE') return;
+    const latestQuota = getQuestRewardedAdQuotaStatus();
+    setAdQuota(latestQuota);
+    if (latestQuota.remainingToday <= 0 || latestQuota.cooldownSecondsLeft > 0) {
+      setStatusMsg({
+        ko:
+          latestQuota.remainingToday <= 0
+            ? '오늘의 보상형 광고 충전 한도를 모두 사용했습니다. 내일 다시 이용하세요.'
+            : `광고 재충전 대기 중입니다. ${latestQuota.cooldownSecondsLeft}초 후 다시 시도해 주세요.`,
+        en:
+          latestQuota.remainingToday <= 0
+            ? 'Daily rewarded ad limit reached. Please come back tomorrow.'
+            : `Cooldown active. Please wait ${latestQuota.cooldownSecondsLeft}s before trying again.`,
+      });
+      return;
+    }
+
+    setStatusMsg(null);
+    setRewardAdPhase('CHECKING');
+    setRewardAdActions(null);
+
+    requestQuestRewardedGoldAd({
+      getAudioManager: () => getAudioManagerRef.current?.() ?? null,
+      onBeforeRewardPrompt: (showAdFn, cancelPrompt) => {
+        if (!mountedRef.current) return;
+        setRewardAdActions({ showAdFn, cancelPrompt });
+        setRewardAdPhase('PROMPT');
+      },
+      onAdShowing: () => {
+        if (!mountedRef.current) return;
+        setRewardAdActions(null);
+        setRewardAdPhase('SHOWING');
+      },
+      onRewardGranted: (goldAdded, quota) => {
+        const msgKo = `보상형 광고 시청 완료! +${goldAdded}G가 지급되었습니다.`;
+        const msgEn = `Rewarded ad completed! +${goldAdded}G granted.`;
+        onRewardGoldRef.current?.(goldAdded, isKoRef.current ? msgKo : msgEn);
+        if (!mountedRef.current) return;
+        setRewardAdPhase('IDLE');
+        setRewardAdActions(null);
+        setAdQuota(quota);
+        setStatusMsg({ ko: msgKo, en: msgEn });
+      },
+      onDismissed: () => {
+        if (!mountedRef.current) return;
+        setRewardAdPhase('IDLE');
+        setRewardAdActions(null);
+        setStatusMsg({
+          ko: '광고를 끝까지 시청하지 않아 골드가 지급되지 않았습니다.',
+          en: 'Ad was closed early — no Gold was granted.',
+        });
+      },
+      onUnavailable: (status) => {
+        if (!mountedRef.current) return;
+        setRewardAdPhase('IDLE');
+        setRewardAdActions(null);
+        setAdQuota(getQuestRewardedAdQuotaStatus());
+        if (status === 'frequencyCapped' || status === 'quota_limit') {
+          setStatusMsg({
+            ko: '광고 재충전 대기 시간입니다. 잠시 후 다시 시도해 주세요.',
+            en: 'Ad frequency cooldown active. Please try again shortly.',
+          });
+        } else if (status === 'adblocker_timeout') {
+          setStatusMsg({
+            ko: '광고 차단 설정 또는 네트워크 제한으로 보상형 광고를 불러오지 못했습니다.',
+            en: 'Rewarded ad blocked by browser settings or unavailable offline.',
+          });
+        } else {
+          setStatusMsg({
+            ko: '현재 재생 가능한 H5 보상형 광고 재고가 없습니다. 잠시 후 다시 확인해 주세요.',
+            en: 'No H5 Games rewarded ad inventory available right now. Try again shortly.',
+          });
+        }
+      },
+    });
   };
 
   return (
@@ -318,6 +436,103 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   <ShoppingBag className="h-5 w-5" aria-hidden="true" />
                   {isKo ? '구매' : 'Buy'}
                 </button>
+              </div>
+
+              {/* Official Google H5 Games Ads (`type: 'reward'`) Opt-In Gold Recharge Card */}
+              <div
+                data-testid="supply-rewarded-ad-card"
+                className="bq-row rounded-sm p-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[#71917a] bg-[#e6efe8] text-[#2f5846]">
+                      <PlayCircle className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-black text-[#231f1a] sm:text-sm">
+                          {isKo
+                            ? `보상형 광고 보고 +${adQuota.goldPerAd}G 충전`
+                            : `Watch H5 Ad for +${adQuota.goldPerAd}G`}
+                        </span>
+                        <span
+                          data-testid="supply-rewarded-ad-quota"
+                          className="rounded-sm border border-[#71917a] bg-[#e6efe8] px-1.5 py-0.5 text-[10px] font-black tabular-nums text-[#2f5846]"
+                        >
+                          {isKo
+                            ? `오늘 남은 횟수 ${adQuota.remainingToday}/${adQuota.maxDaily}`
+                            : `Left Today ${adQuota.remainingToday}/${adQuota.maxDaily}`}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[10.5px] font-bold leading-snug text-[#524b3e]">
+                        {isKo
+                          ? 'Google H5 Games 공식 Opt-In 보상형 광고 · 게임 내 골드 전용(현금 환전·양도 불가)'
+                          : 'Official Google H5 Games Opt-In Ad · In-game Gold only (non-transferable)'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {rewardAdPhase === 'PROMPT' && rewardAdActions ? (
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                      <button
+                        type="button"
+                        data-testid="supply-rewarded-ad-confirm-btn"
+                        onClick={() => rewardAdActions.showAdFn()}
+                        className={`bq-btn-emerald flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-3.5 py-2 text-xs font-black text-white sm:flex-initial ${overlayFocus}`}
+                      >
+                        <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                        <span>
+                          {isKo
+                            ? `지금 광고 재생 (+${adQuota.goldPerAd}G)`
+                            : `Watch Video (+${adQuota.goldPerAd}G)`}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="supply-rewarded-ad-cancel-btn"
+                        onClick={() => rewardAdActions.cancelPrompt()}
+                        className={`${overlaySecondary} min-h-[44px] cursor-pointer px-3 py-2 text-xs font-black`}
+                      >
+                        {isKo ? '취소' : 'Cancel'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid="supply-rewarded-ad-btn"
+                      disabled={
+                        rewardAdPhase !== 'IDLE' ||
+                        adQuota.remainingToday <= 0 ||
+                        adQuota.cooldownSecondsLeft > 0
+                      }
+                      onClick={handleStartRewardedGoldAd}
+                      className={`flex min-h-[46px] w-full shrink-0 items-center justify-center gap-1.5 rounded-sm px-4 py-2 text-xs font-black tabular-nums transition sm:w-auto ${overlayFocus} ${
+                        rewardAdPhase === 'IDLE' &&
+                        adQuota.remainingToday > 0 &&
+                        adQuota.cooldownSecondsLeft === 0
+                          ? 'bq-btn-emerald cursor-pointer text-white'
+                          : 'cursor-not-allowed border border-[#b5ad94] bg-[#d4ceba]/80 text-[#6b6252]'
+                      }`}
+                    >
+                      <Coins className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {rewardAdPhase === 'CHECKING'
+                          ? (isKo ? '광고 확인 중...' : 'Checking Ad...')
+                          : rewardAdPhase === 'SHOWING'
+                            ? (isKo ? '광고 재생 중...' : 'Playing Ad...')
+                            : adQuota.remainingToday <= 0
+                              ? (isKo ? '오늘 충전 한도 완료' : 'Daily Limit Reached')
+                              : adQuota.cooldownSecondsLeft > 0
+                                ? (isKo
+                                    ? `대기 ${adQuota.cooldownSecondsLeft}초`
+                                    : `Cooldown ${adQuota.cooldownSecondsLeft}s`)
+                                : (isKo
+                                    ? `광고 보고 +${adQuota.goldPerAd}G`
+                                    : `Watch Ad (+${adQuota.goldPerAd}G)`)}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}

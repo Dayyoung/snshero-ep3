@@ -109,6 +109,10 @@ export class QuestAudioManager {
   private customBgmTrack: string | null = null;
   private activeBgmTrack: string | null = null;
   private bgmAudio: HTMLAudioElement | null = null;
+  private adSuspended = false;
+  private adPrevSfxMuted = false;
+  private adPrevBgmMuted = false;
+  private adPrevBgmWasPlaying = false;
 
   private sfxPreloaded = false;
 
@@ -280,6 +284,52 @@ export class QuestAudioManager {
 
   public isMuted(): boolean {
     return this.sfxMuted && this.bgmMuted;
+  }
+
+  public suspendForAd(): void {
+    if (this.adSuspended) return;
+    this.adSuspended = true;
+    this.adPrevSfxMuted = this.sfxMuted;
+    this.adPrevBgmMuted = this.bgmMuted;
+    this.adPrevBgmWasPlaying = Boolean(this.bgmAudio && !this.bgmAudio.paused);
+    this.sfxMuted = true;
+    this.bgmMuted = true;
+    plinkMuted(true);
+    try {
+      plinkStopAll();
+    } catch {}
+    if (this.bgmAudio) {
+      try {
+        this.bgmAudio.pause();
+      } catch {}
+    }
+    if (this.audioCtx && this.audioCtx.state === 'running') {
+      try {
+        void this.audioCtx.suspend().catch(() => {});
+      } catch {}
+    }
+  }
+
+  public resumeAfterAd(): void {
+    if (!this.adSuspended) return;
+    this.adSuspended = false;
+    this.sfxMuted = this.adPrevSfxMuted;
+    this.bgmMuted = this.adPrevBgmMuted;
+    plinkMuted(this.sfxMuted);
+    if (this.disposed) return;
+    if (this.audioCtx && this.audioCtx.state === 'suspended' && !this.sfxMuted) {
+      try {
+        void this.audioCtx.resume().catch(() => {});
+      } catch {}
+    }
+    if (!this.bgmMuted && this.unlocked) {
+      if (this.bgmAudio && this.adPrevBgmWasPlaying) {
+        this.bgmAudio.play().catch(() => {});
+      } else if (this.adPrevBgmWasPlaying) {
+        this.syncBgmTrack();
+      }
+    }
+    this.adPrevBgmWasPlaying = false;
   }
 
   public setZone(zone: ZoneId): void {

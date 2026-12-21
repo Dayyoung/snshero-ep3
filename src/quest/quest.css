@@ -611,6 +611,18 @@
   outline-offset: 2px;
 }
 
+/* Protect Google H5 Games rewarded overlays while suppressing uncontained auto-ads */
+ins.adsbygoogle[data-anchor-status],
+ins.adsbygoogle[data-ad-status="unfilled"],
+body:not(.snshero-h5-ad-active) > ins.adsbygoogle,
+body > .google-auto-placed,
+body:not(.snshero-h5-ad-active) > div[id^="aswift_"],
+body:not(.snshero-h5-ad-active) > iframe[id^="aswift_"],
+.grippy-host {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 /* Lock mobile top ad container height against async AdSense script reflow (prevents CLS) */
 #adsense-mobile-top {
   height: 52px !important;

@@ -47,6 +47,7 @@ import {
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
+import { initQuestH5GamesAds, syncQuestH5AdSound } from './services/h5RewardedAds';
 
 const ElwinFacilityModal = lazy(() =>
   import('./components/ElwinFacilityModals').then((m) => ({ default: m.ElwinFacilityModal })),
@@ -746,6 +747,14 @@ export const QuestApp: React.FC = () => {
   useEffect(() => {
     audioRef.current?.setBgmMuted(bgmMuted);
   }, [bgmMuted]);
+
+  useEffect(() => {
+    initQuestH5GamesAds(!(sfxMuted && bgmMuted));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    syncQuestH5AdSound(!(sfxMuted && bgmMuted));
+  }, [sfxMuted, bgmMuted]);
 
   // Direct returns can enter the field before the browser has a user gesture.
   useEffect(() => {
@@ -3185,6 +3194,10 @@ export const QuestApp: React.FC = () => {
           }}
           onGrantChestItems={(items) => {
             engineRef.current?.grantSupplyChestItems(items);
+          }}
+          getAudioManager={() => audioRef.current}
+          onRewardGold={(amt, msg) => {
+            engineRef.current?.adjustGold(amt, msg);
           }}
         />
       )}

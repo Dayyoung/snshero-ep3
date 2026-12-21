@@ -7274,3 +7274,19 @@
   - **HTML 13개 파일**: `index.html`, `game.html`, `card.html`, `book.html`, `webtoon.html`, `novel.html`, `sns.html`, `license.html`, `quest-cinema.html`, `quest-lastwar.html`, `quest-library.html`, `quest-slime-race.html`, `quest-slot.html`의 AdSense `<script>` 태그에서 `data-ad-max-content-rating="PG"` 제거.
 - **검증**: `npm run build` 성공(0 에러) 및 Playwright 5종 뷰포트(홈·게임 데스크톱/모바일 한/영) 실측 검증 통과 (HTTP 200, 콘솔/페이지 에러 0건, 표준 AdSense 스크립트·슬롯 마운트 확인, `data-ad-max-content-rating` 0건).
 - **커밋 처리**: 수정된 17개 파일 및 `WORK_LOGS.md`만 로컬 `git commit` 수행 (`git push` 미실행).
+
+## 2026-12-21 — `/game` 및 `/dia` 구글 H5 게임 광고(`Ad Placement API`) 적용 및 보급소 전용 Opt-In 보상형 골드 충전(+50G) 추가
+- **요청**: `/game`과 `/dia`에 구글 H5 게임 광고(`adBreak`/`adConfig`)를 적용하고, 정책 준수 범위 내에서 **보급소(`QuestSupplyShopModal`)에만** 보상형 광고 골드 획득 기능을 추가.
+- **변경 내역**:
+  - `game.html`: 기존 AdSense `<script>` 태그에 `data-ad-frequency-hint="30s"` 및 공식 `window.adBreak` / `window.adConfig` 큐 스텁 추가.
+  - `dia.html`: 누락되어 있던 `adsbygoogle.js?client=ca-pub-6937094123258335` 로더 스크립트, `data-ad-frequency-hint="30s"`, 공식 `window.adBreak` / `window.adConfig` 큐 스텁 추가.
+  - `src/quest/quest.css`: `body:not(.snshero-h5-ad-active)` 선택자 가드 추가로 H5 보상형 오버레이 보존 및 컨테이너 외부 자동광고 억제.
+  - `src/quest/audio.ts`: `suspendForAd()` / `resumeAfterAd()` 추가 (기존 음소거 상태 보존, BGM 일시정지·복귀 및 AudioContext suspend/resume).
+  - `src/quest/services/h5RewardedAds.ts` (신규): `/game`·`/dia` 전용 H5 보상형 광고 래퍼 (`snshero_quest_rewarded_ad_log` 로컬스토리지 격리, 1회 `+50G` · 일일 최대 5회 · 45초 쿨타임, `beforeReward` 2단계 자발적 Opt-In 확인, `adViewed()` 시에만 지급, `adDismissed`/오류/타임아웃 시 0G, 전면/프리롤 광고 미사용).
+  - `src/quest/QuestApp.tsx`: 마운트 시 `initQuestH5GamesAds` 호출, `sfxMuted`/`bgmMuted` 변경 시 `syncQuestH5AdSound` 동기화, `QuestSupplyShopModal`에 `getAudioManager`·`onRewardGold` 전달.
+  - `src/quest/components/QuestSupplyShopModal.tsx`: `HOME` 화면 하단에 한/영(`ko`/`en`) Opt-In 보상형 광고 골드 충전 카드(`supply-rewarded-ad-card`) 추가 (남은 횟수 배지, 쿨타임 카운트다운, 2단계 재생 확인 버튼, 비현금성 게임 내 골드 전용 안내, 모바일 46px 터치 타깃).
+- **검증**:
+  - `npx tsc --noEmit && npm run build` 성공 (`EXIT=0`).
+  - Playwright 4종(`/game`·`/dia` × `1280×800 ko`, `390×844 en`) 실측 통과: 콘솔 에러 0건, 가로 스크롤 없음, 버튼 높이 `46px`, 실제 `adsbygoogle.js` 로드 확인(`isArray: false`), `noAdPreloaded` → `150G` 유지(`5/5`), `beforeReward` → `adDismissed` → `150G` 유지(`5/5`, 재생 중 `snshero-h5-ad-active=true`·종료 후 `false`), `adViewed` → `+50G` 지급(`200G`, `4/5`, `대기 45초` 비활성화). 스크린샷 4장 육안 확인 완료.
+- **커밋 처리**: 수정/신규 파일 7건 및 `WORK_LOGS.md`만 로컬 `git commit` 수행 (`git push` 미실행, 기존 dirty 파일 미접촉).
+- **안내 사항**: 실제 라이브 도메인(`snshero.com`)에 H5 보상형 광고 재고가 내려오려면 AdSense 콘솔/신청 폼을 통한 **H5 Games Ads 프로그램 승인**이 필요합니다.
