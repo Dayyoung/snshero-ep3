@@ -191,6 +191,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
             <img
               src={meta.portrait}
               alt={isKo ? meta.npcKo : meta.npcEn}
+              decoding="async"
               className="h-11 w-11 shrink-0 rounded-full border border-[#95877a] object-cover object-top sm:h-12 sm:w-12"
             />
             <div className="min-w-0">
@@ -248,6 +249,10 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                     min={1}
                     value={customBankAmount}
                     onChange={(e) => setCustomBankAmount(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') return;
+                      e.stopPropagation();
+                    }}
                     className={`min-h-11 min-w-[110px] flex-1 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base font-bold text-[#241c17] sm:text-sm ${overlayFocus}`}
                   />
                   <button
@@ -337,6 +342,7 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                         <img
                           src={hero.portraitUrl}
                           alt={isKo ? hero.nameKo : hero.nameEn}
+                          decoding="async"
                           className="h-12 w-12 shrink-0 rounded-sm border border-[#95877a] object-cover object-top"
                         />
                         <div className="min-w-0 flex-1">
@@ -676,6 +682,10 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                         max={Math.max(1, hud.highestInfiniteFloor + 1)}
                         value={selectedTowerFloor}
                         onChange={(e) => setSelectedTowerFloor(Math.max(1, Number(e.target.value) || 1))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') return;
+                          e.stopPropagation();
+                        }}
                         className={`min-h-11 w-24 rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 text-base font-bold text-[#241c17] sm:text-sm ${overlayFocus}`}
                       />
                     </div>
@@ -731,10 +741,10 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-[#ded3c7] bg-[#f5eee3] text-[11px] font-bold text-[#574b42]">
                     <tr>
-                      <th className="px-3 py-2">#</th>
-                      <th className="px-3 py-2">{isKo ? '모험가' : 'Adventurer'}</th>
-                      <th className="px-3 py-2">{isKo ? '영웅' : 'Hero'}</th>
-                      <th className="px-3 py-2 text-right">{isKo ? '최고 점수' : 'Score'}</th>
+                      <th scope="col" className="px-3 py-2">#</th>
+                      <th scope="col" className="px-3 py-2">{isKo ? '모험가' : 'Adventurer'}</th>
+                      <th scope="col" className="px-3 py-2">{isKo ? '영웅' : 'Hero'}</th>
+                      <th scope="col" className="px-3 py-2 text-right">{isKo ? '최고 점수' : 'Score'}</th>
                     </tr>
                   </thead>
                   <tbody>

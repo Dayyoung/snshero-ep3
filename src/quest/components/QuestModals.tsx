@@ -124,7 +124,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bq-parchment-sheet relative max-h-[86dvh] w-full max-w-2xl overflow-y-auto rounded-sm p-4 sm:p-6"
+        className="bq-parchment-sheet relative max-h-[86dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-sm p-4 sm:p-6"
       >
         <button
           type="button"
@@ -158,7 +158,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
             </div>
             <div className="h-2 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
               <div
-                className="h-full bg-[#1f8a5b] transition-all duration-100"
+                className="h-full bg-[#1f8a5b] transition-[width] duration-100 motion-reduce:transition-none"
                 style={{ width: `${autoPct}%` }}
               />
             </div>
@@ -350,7 +350,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               </div>
               <div className="h-1.5 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
                 <div
-                  className="h-full bg-[#1f8a5b] transition-all duration-100"
+                  className="h-full bg-[#1f8a5b] transition-[width] duration-100 motion-reduce:transition-none"
                   style={{ width: `${autoPct}%` }}
                 />
               </div>
@@ -554,7 +554,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
             </div>
             <div
               data-testid="chronicle-total-progress"
-              className="flex items-center gap-2 rounded border border-[#8f8468] bg-[#241e17] px-2.5 py-1 font-mono text-xs font-black text-amber-300"
+              className="flex items-center gap-2 rounded border border-[#8f8468] bg-[#241e17] px-2.5 py-1 font-mono text-xs font-black tabular-nums text-amber-300"
             >
               <span>{totalPct}%</span>
               <span className="text-stone-300">
@@ -645,7 +645,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
         </div>
 
         {/* Item Chronicle List */}
-        <div className="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
+        <div className="flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 sm:p-4">
           {visibleEntries.length === 0 ? (
             <div className="bq-row py-8 text-center text-xs font-bold text-[#4a4337]">
               {isKo ? '이 카테고리의 모든 아이템을 획득했습니다!' : 'All items in this category have been collected!'}
@@ -1824,7 +1824,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bq-parchment-sheet relative max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-sm p-4 text-center sm:p-5"
+        className="bq-parchment-sheet relative max-h-[88dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-sm p-4 text-center sm:p-5"
       >
         <button
           type="button"
@@ -1839,6 +1839,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
           <img
             src={banner.portraitUrl}
             alt={title}
+            decoding="async"
             className="h-full w-full object-cover object-top"
           />
         </div>
@@ -1930,7 +1931,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
             </div>
             <div className="h-1.5 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
               <div
-                className="h-full bg-[#1f8a5b] transition-all duration-100"
+                className="h-full bg-[#1f8a5b] transition-[width] duration-100 motion-reduce:transition-none"
                 style={{ width: `${Math.max(0, Math.min(100, (remainMs / AUTO_STAGE_CLEAR_MS) * 100))}%` }}
               />
             </div>
