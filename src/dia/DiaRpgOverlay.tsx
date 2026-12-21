@@ -1,0 +1,1126 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Backpack,
+  Check,
+  Dices,
+  GitBranch,
+  RefreshCw,
+  Shield,
+  Sparkles,
+  Swords,
+  User,
+  X,
+} from 'lucide-react';
+import {
+  DIA_CLASSES,
+  DIA_CLASS_MAP,
+  type DiaClassId,
+} from './diaSkillsData';
+import {
+  closeEp4SetupModal,
+  completeEp4Setup,
+  getDiaRpgState,
+  investDiaSkill,
+  openEp4SetupModal,
+  pickDiaSkillChoices,
+  respecClassAndFullReset,
+  respecStatsOnly,
+  subscribeDiaRpg,
+  type DiaRuntimeUiState,
+} from './diaRpgState';
+import { DiaClassEmblem } from './DiaSkillIcons';
+import { DiaSkillTreePanel } from './DiaSkillTreePanel';
+import { getDiaSkillSpriteUrl } from './diaSkillSpriteMap';
+import {
+  DiaCharacterPanel,
+  DiaInventoryPanel,
+} from './DiaCharacterAndInventory';
+
+type ActiveWindow = null | 'sheet' | 'skill_picker' | 'skills' | 'sanctuary';
+type MobileTab = 'character' | 'skills' | 'inventory';
+type Ep4Step = 'nickname' | 'class';
+type SanctuaryConfirm = null | { mode: 'stats' } | { mode: 'class'; targetClassId: DiaClassId };
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return target.isContentEditable;
+}
+
+export const DiaRpgOverlay: React.FC = () => {
+  const [state, setState] = useState<DiaRuntimeUiState>(() => getDiaRpgState());
+  const [activeWindow, setActiveWindow] = useState<ActiveWindow>(null);
+  const [mobileTab, setMobileTab] = useState<MobileTab>('character');
+
+  // Sequential Episode 4 Setup: Step 1 (Nickname) -> Step 2 (8-Class) -> Step 3 (3-Choice Skill Picker)
+  const [ep4Step, setEp4Step] = useState<Ep4Step>('nickname');
+  const [ep4Nickname, setEp4Nickname] = useState<string>(state.profile.nickname || '');
+  const [ep4ClassId, setEp4ClassId] = useState<DiaClassId>(state.profile.classId || 'paladin');
+
+  // Continuous 3-choice skill picker reroll/refresh nonce
+  const [pickerNonce, setPickerNonce] = useState<number>(1);
+  const [lastPickedSkillMsg, setLastPickedSkillMsg] = useState<string>('');
+
+  // Class Change Sanctuary local state
+  const [sanctuaryTargetClass, setSanctuaryTargetClass] = useState<DiaClassId>(
+    state.profile.classId || 'paladin',
+  );
+  const [sanctuaryConfirm, setSanctuaryConfirm] = useState<SanctuaryConfirm>(null);
+
+  useEffect(() => {
+    return subscribeDiaRpg((next) => {
+      setState(next);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (state.showEp4Modal) {
+      setEp4Step('nickname');
+      setEp4Nickname(state.profile.nickname || '');
+      setEp4ClassId(state.profile.classId || 'paladin');
+    }
+  }, [state.showEp4Modal, state.profile.nickname, state.profile.classId]);
+
+  useEffect(() => {
+    if (activeWindow === 'sanctuary') {
+      setSanctuaryTargetClass(state.profile.classId || 'paladin');
+      setSanctuaryConfirm(null);
+    }
+    if (activeWindow === 'skill_picker') {
+      setPickerNonce((n) => n + 1);
+      setLastPickedSkillMsg('');
+    }
+  }, [activeWindow, state.profile.classId]);
+
+  // Inject "스킬트리창" button directly into QuestApp's #quest-game-menu hamburger drawer
+  // without modifying any /game (src/quest/*) files!
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+
+    const injectSkillTreeMenuItem = () => {
+      const menuNav = document.getElementById('quest-game-menu');
+      if (!menuNav) return;
+
+      const existing = menuNav.querySelector('[data-testid="dia-menu-skill-tree-btn"]') as HTMLButtonElement | null;
+      const curState = getDiaRpgState();
+      const isKo = curState.lang === 'ko';
+      const pts = curState.profile.unspentSkillPoints;
+      const labelText = isKo ? '스킬트리창' : 'Skill Tree';
+      const badgeHtml =
+        pts > 0
+          ? `<span style="background:#a12f35;color:#faf7f0;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:900;">+${pts}</span>`
+          : `<span style="color:#704c24;font-size:10px;font-weight:800;">D2</span>`;
+
+      if (existing) {
+        const badgeWrap = existing.querySelector('[data-dia-badge]');
+        if (badgeWrap) badgeWrap.innerHTML = badgeHtml;
+        return;
+      }
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-testid', 'dia-menu-skill-tree-btn');
+      btn.className =
+        'bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95';
+      btn.innerHTML = `<span style="display:flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a12f35" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span>${labelText}</span></span><span data-dia-badge>${badgeHtml}</span>`;
+
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        // Close hamburger drawer cleanly
+        const toggleBtn = document.querySelector(
+          'button[data-testid="quest-hamburger-btn"]',
+        ) as HTMLButtonElement | null;
+        if (toggleBtn) toggleBtn.click();
+        setActiveWindow('skills');
+      });
+
+      // Insert near top of hamburger menu list
+      const firstChild = menuNav.firstElementChild;
+      if (firstChild && firstChild.nextSibling) {
+        menuNav.insertBefore(btn, firstChild.nextSibling);
+      } else {
+        menuNav.appendChild(btn);
+      }
+    };
+
+    injectSkillTreeMenuItem();
+    const observer = new MutationObserver(() => {
+      injectSkillTreeMenuItem();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [state.lang, state.profile.unspentSkillPoints]);
+
+  // Global keyboard shortcuts: C (Character), T (3-Choice Skill Picker), I (Inventory), J (Sanctuary), Escape (Close)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
+
+      if (e.key === 'Escape') {
+        if (sanctuaryConfirm) {
+          e.preventDefault();
+          e.stopPropagation();
+          setSanctuaryConfirm(null);
+          return;
+        }
+        if (activeWindow) {
+          e.preventDefault();
+          e.stopPropagation();
+          setActiveWindow(null);
+          return;
+        }
+        if (state.showEp4Modal && state.profile.ep4SetupCompleted) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeEp4SetupModal();
+          return;
+        }
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isEditableElement(e.target)) return;
+      if (state.showEp4Modal) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'c') {
+        e.preventDefault();
+        setMobileTab('character');
+        setActiveWindow((prev) => (prev === 'sheet' && mobileTab === 'character' ? null : 'sheet'));
+      } else if (key === 'i') {
+        e.preventDefault();
+        setMobileTab('inventory');
+        setActiveWindow((prev) => (prev === 'sheet' && mobileTab === 'inventory' ? null : 'sheet'));
+      } else if (key === 't') {
+        e.preventDefault();
+        setActiveWindow((prev) => (prev === 'skill_picker' ? null : 'skill_picker'));
+      } else if (key === 'j') {
+        e.preventDefault();
+        setActiveWindow((prev) => (prev === 'sanctuary' ? null : 'sanctuary'));
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [activeWindow, mobileTab, sanctuaryConfirm, state.showEp4Modal, state.profile.ep4SetupCompleted]);
+
+  const lang = state.lang;
+  const cls = state.profile.classId ? DIA_CLASS_MAP[state.profile.classId] : null;
+  const displayName = state.profile.nickname || (lang === 'ko' ? '카단' : 'Kadan');
+  const unspentSkills = state.profile.unspentSkillPoints;
+  const unspentStats = state.profile.unspentStatPoints;
+
+  // 3-choice cards for the continuous Tower-style skill picker
+  const skillChoices = useMemo(() => {
+    if (activeWindow !== 'skill_picker' || !cls) return [];
+    return pickDiaSkillChoices(state.profile, 3, { seedSalt: pickerNonce });
+  }, [activeWindow, cls, state.profile, pickerNonce]);
+
+  return (
+    <div className="dia-rpg-root pointer-events-none fixed inset-0 z-[60] select-none">
+      {/* Screen-reader live region */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {state.announcement}
+      </div>
+
+      {/* Compact Non-Interfering HUD Action Dock (SNSHero Paper + Ink + Crimson badges) */}
+      <div className="pointer-events-none fixed right-2 top-[58px] sm:top-[64px] flex flex-col items-end gap-1.5">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1 rounded-sm border border-[#cfc3b5] bg-[#faf7f0]/95 p-1 shadow-md backdrop-blur-xs">
+          {/* Nickname & Class Pill */}
+          <button
+            type="button"
+            onClick={() => {
+              if (!cls) {
+                openEp4SetupModal(false);
+              } else {
+                setMobileTab('character');
+                setActiveWindow('sheet');
+              }
+            }}
+            className="flex min-h-[34px] items-center gap-1.5 rounded-sm border border-[#ded3c7] bg-[#f5eee3] px-2 text-[11px] font-black text-[#241c17] hover:border-[#95877a]"
+            title={lang === 'ko' ? '캐릭터 정보 열기 (C)' : 'Open Character (C)'}
+          >
+            {cls ? (
+              <DiaClassEmblem classId={cls.id} size={14} />
+            ) : (
+              <Sparkles size={14} color="#a12f35" aria-hidden="true" />
+            )}
+            <span className="max-w-[82px] truncate">{displayName}</span>
+            <span className="hidden sm:inline text-[#704c24]">
+              {cls ? (lang === 'ko' ? cls.nameKo : cls.nameEn) : lang === 'ko' ? '미전직' : 'Novice'}
+            </span>
+          </button>
+
+          {/* Character Sheet (C) */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileTab('character');
+              setActiveWindow((prev) => (prev === 'sheet' ? null : 'sheet'));
+            }}
+            className="dia-paper-btn relative flex min-h-[34px] items-center gap-1 px-2 text-[11px] font-black"
+            aria-label={lang === 'ko' ? '캐릭터 창 (단축키 C)' : 'Character Sheet (C)'}
+          >
+            <User size={13} color="#241c17" aria-hidden="true" />
+            <span className="hidden sm:inline">{lang === 'ko' ? '캐릭터' : 'Char'}</span>
+            <span className="text-[10px] text-[#574b42]">C</span>
+            {unspentStats > 0 && (
+              <span className="dia-tabular -mr-0.5 rounded-sm bg-[#a12f35] px-1 text-[10px] font-black text-[#faf7f0]">
+                +{unspentStats}
+              </span>
+            )}
+          </button>
+
+          {/* 3-Choice Skill Picker (T) */}
+          <button
+            type="button"
+            onClick={() => setActiveWindow((prev) => (prev === 'skill_picker' ? null : 'skill_picker'))}
+            className={`relative flex min-h-[34px] items-center gap-1 px-2 text-[11px] font-black ${
+              unspentSkills > 0 ? 'dia-crimson-btn' : 'dia-paper-btn'
+            }`}
+            aria-label={lang === 'ko' ? '스킬 선택 창 (단축키 T)' : 'Skill Picker (T)'}
+          >
+            <Swords size={13} aria-hidden="true" />
+            <span className="hidden sm:inline">{lang === 'ko' ? '스킬' : 'Skills'}</span>
+            <span className="text-[10px] opacity-80">T</span>
+            {unspentSkills > 0 && (
+              <span className="dia-tabular -mr-0.5 rounded-sm bg-[#faf7f0] px-1 text-[10px] font-black text-[#a12f35]">
+                +{unspentSkills}
+              </span>
+            )}
+          </button>
+
+          {/* Inventory & 10-Slot Equipment (I) */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileTab('inventory');
+              setActiveWindow((prev) => (prev === 'sheet' ? null : 'sheet'));
+            }}
+            className="dia-paper-btn flex min-h-[34px] items-center gap-1 px-2 text-[11px] font-black"
+            aria-label={lang === 'ko' ? '인벤토리 및 장비 창 (단축키 I)' : 'Inventory & Gear (I)'}
+          >
+            <Backpack size={13} color="#704c24" aria-hidden="true" />
+            <span className="hidden sm:inline">{lang === 'ko' ? '장비' : 'Gear'}</span>
+            <span className="text-[10px] text-[#574b42]">I</span>
+          </button>
+
+          {/* Class Change Sanctuary (J) */}
+          <button
+            type="button"
+            onClick={() => setActiveWindow((prev) => (prev === 'sanctuary' ? null : 'sanctuary'))}
+            className={`dia-paper-btn flex min-h-[34px] items-center gap-1 px-2 text-[11px] font-black ${
+              state.inElwinVillage ? 'ring-1 ring-[#a12f35]' : ''
+            }`}
+            aria-label={lang === 'ko' ? '전직성소 (단축키 J)' : 'Class Sanctuary (J)'}
+          >
+            <RefreshCw size={13} color="#365f4d" aria-hidden="true" />
+            <span className="hidden md:inline">{lang === 'ko' ? '전직성소' : 'Sanctuary'}</span>
+            <span className="text-[10px] text-[#574b42]">J</span>
+          </button>
+        </div>
+      </div>
+
+      {/* =====================================================================
+       * MODAL 1: Episode 4 Entry — Step 1 (Nickname First) -> Step 2 (8-Class)
+       * Styled strictly per docs/Design.md
+       * =================================================================== */}
+      {state.showEp4Modal && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-[75] flex items-center justify-center bg-[#241c17]/55 p-3"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dia-ep4-modal-title"
+        >
+          {ep4Step === 'nickname' ? (
+            /* STEP 1: NICKNAME WINDOW FIRST */
+            <div className="dia-paper-panel flex w-full max-w-md flex-col overflow-hidden rounded-sm">
+              <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles size={16} color="#a12f35" aria-hidden="true" />
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[#704c24]">
+                      EPISODE 4 · STEP 1 / 2
+                    </p>
+                    <h2 id="dia-ep4-modal-title" className="text-base font-black text-[#241c17]">
+                      {lang === 'ko' ? '모험가 닉네임 설정' : 'Set Your Hero Nickname'}
+                    </h2>
+                  </div>
+                </div>
+                {state.profile.ep4SetupCompleted && (
+                  <button
+                    type="button"
+                    onClick={closeEp4SetupModal}
+                    aria-label={lang === 'ko' ? '닫기' : 'Close'}
+                    className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+                  >
+                    <X size={18} />
+                  </button>
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setEp4Step('class');
+                }}
+                className="p-4 space-y-4"
+              >
+                <p className="text-xs leading-relaxed text-[#574b42]">
+                  {lang === 'ko'
+                    ? '에피소드 4 카단의 여정을 함께할 닉네임을 먼저 정해 주세요. 다음 단계에서 디아블로2 8직업과 시작 스킬을 선택합니다.'
+                    : 'Enter your hero nickname for Episode 4 first. Next, you will choose one of the 8 Diablo 2 classes and pick your first skill.'}
+                </p>
+
+                <div className="dia-paper-inset rounded-sm p-3">
+                  <label
+                    htmlFor="dia-ep4-nickname"
+                    className="mb-1.5 block text-xs font-black text-[#241c17]"
+                  >
+                    {lang === 'ko' ? '닉네임 (최대 16자)' : 'Nickname (max 16 chars)'}
+                  </label>
+                  <input
+                    id="dia-ep4-nickname"
+                    type="text"
+                    autoFocus
+                    maxLength={16}
+                    data-dia-ignore-cmd="true"
+                    value={ep4Nickname}
+                    onChange={(e) => setEp4Nickname(e.target.value)}
+                    placeholder={lang === 'ko' ? '예: 카단, 성역의 기사...' : 'e.g. Kadan...'}
+                    className="w-full rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-3 py-2.5 text-sm font-black text-[#241c17] placeholder-[#95877a]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="dia-crimson-btn min-h-[48px] w-full text-sm font-black"
+                >
+                  {lang === 'ko' ? '다음: 8직업 선택 →' : 'Next: Choose Class →'}
+                </button>
+              </form>
+            </div>
+          ) : (
+            /* STEP 2: 8-CLASS SELECTION */
+            <div className="dia-paper-panel flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-sm">
+              <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEp4Step('nickname')}
+                    aria-label={lang === 'ko' ? '닉네임 단계로 돌아가기' : 'Back to nickname'}
+                    className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+                  >
+                    <ArrowLeft size={16} />
+                  </button>
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[#704c24]">
+                      EPISODE 4 · STEP 2 / 2 · {ep4Nickname.trim() || (lang === 'ko' ? '카단' : 'Kadan')}
+                    </p>
+                    <h2 id="dia-ep4-modal-title" className="text-base font-black text-[#241c17]">
+                      {lang === 'ko' ? '디아블로2 8직업 선택' : 'Select Your Diablo 2 Class'}
+                    </h2>
+                  </div>
+                </div>
+                {state.profile.ep4SetupCompleted && (
+                  <button
+                    type="button"
+                    onClick={closeEp4SetupModal}
+                    aria-label={lang === 'ko' ? '닫기' : 'Close'}
+                    className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+                  >
+                    <X size={18} />
+                  </button>
+                )}
+              </div>
+
+              <div className="overflow-y-auto p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  {DIA_CLASSES.map((c) => {
+                    const active = ep4ClassId === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setEp4ClassId(c.id)}
+                        className={`flex flex-col items-start gap-1.5 rounded-sm border p-3 text-left transition ${
+                          active
+                            ? 'border-[#a12f35] bg-[#f8ebe7] ring-1 ring-[#a12f35]'
+                            : 'border-[#ded3c7] bg-[#f5eee3] hover:border-[#95877a]'
+                        }`}
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div
+                              className="dia-marble-btn shrink-0"
+                              data-state={active ? 'invested' : 'available'}
+                              style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, padding: 3 }}
+                            >
+                              <img
+                                src={getDiaSkillSpriteUrl(c.id, c.trees[0].skills[0].id)}
+                                alt=""
+                                className="dia-marble-sprite-img"
+                              />
+                            </div>
+                            <span className="truncate text-sm font-black text-[#241c17]">
+                              {lang === 'ko' ? c.nameKo : c.nameEn}
+                            </span>
+                          </div>
+                          {active && <Check size={16} color="#a12f35" aria-hidden="true" />}
+                        </div>
+                        <div className="text-[11px] font-bold text-[#574b42]">
+                          {lang === 'ko' ? c.nameEn : c.nameKo} · {lang === 'ko' ? c.titleKo : c.titleEn}
+                        </div>
+                        <div className="dia-tabular flex flex-wrap gap-1 text-[10px] font-bold text-[#241c17]">
+                          <span className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-0.5">STR {c.baseStats.str}</span>
+                          <span className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-0.5">DEX {c.baseStats.dex}</span>
+                          <span className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-0.5">VIT {c.baseStats.vit}</span>
+                          <span className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-0.5">ENE {c.baseStats.ene}</span>
+                        </div>
+                        <div className="mt-0.5 text-[10px] font-bold leading-snug text-[#704c24]">
+                          {c.trees.map((t) => (lang === 'ko' ? t.nameKo : t.nameEn)).join(' · ')}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-3">
+                <span className="text-xs font-black text-[#241c17]">
+                  {lang === 'ko'
+                    ? `선택 직업: ${DIA_CLASS_MAP[ep4ClassId].nameKo} (${DIA_CLASS_MAP[ep4ClassId].nameEn})`
+                    : `Selected: ${DIA_CLASS_MAP[ep4ClassId].nameEn}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    completeEp4Setup(ep4Nickname, ep4ClassId);
+                    // Immediately open the Tower-style 3-choice Skill Picker!
+                    setActiveWindow('skill_picker');
+                  }}
+                  className="dia-crimson-btn min-h-[48px] px-5 text-sm font-black"
+                >
+                  {lang === 'ko'
+                    ? '확정하고 스킬 선택 (+1 스킬 포인트)'
+                    : 'Confirm & Pick Skill (+1 Skill Pt)'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =====================================================================
+       * MODAL 2: Continuous Tower-Style 3-Choice Skill Picker (Default Skill UI)
+       * Styled strictly per docs/Design.md
+       * =================================================================== */}
+      {activeWindow === 'skill_picker' && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-[72] flex items-center justify-center bg-[#241c17]/55 p-3"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dia-skill-picker-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveWindow(null);
+          }}
+        >
+          <div className="dia-paper-panel flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-sm">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                {cls && (
+                  <div
+                    className="dia-marble-btn shrink-0"
+                    data-state="invested"
+                    style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, padding: 3 }}
+                  >
+                    <img
+                      src={getDiaSkillSpriteUrl(cls.id, cls.trees[0].skills[0].id)}
+                      alt=""
+                      className="dia-marble-sprite-img"
+                    />
+                  </div>
+                )}
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-[#704c24]">
+                    {cls
+                      ? lang === 'ko'
+                        ? `${cls.nameKo} 전용 스킬 선택 · 타워/필드 연동`
+                        : `${cls.nameEn} Class Skill Choice`
+                      : 'DIABLO 2 SKILL CHOICE'}
+                  </p>
+                  <h2 id="dia-skill-picker-title" className="text-base font-black text-[#241c17]">
+                    {lang === 'ko'
+                      ? '3개 중 1개 스킬을 선택하세요'
+                      : 'Choose 1 of 3 Class Skills'}
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveWindow(null)}
+                aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
+                className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-4 space-y-3">
+              {!cls ? (
+                <div className="dia-paper-inset flex flex-col items-center gap-3 rounded-sm p-6 text-center">
+                  <Sparkles size={26} color="#a12f35" aria-hidden="true" />
+                  <p className="text-xs font-bold text-[#574b42]">
+                    {lang === 'ko'
+                      ? '먼저 닉네임과 디아블로2 직업을 선택해야 스킬을 배울 수 있습니다.'
+                      : 'Choose your nickname and Diablo 2 class first.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveWindow(null);
+                      openEp4SetupModal(false);
+                    }}
+                    className="dia-crimson-btn min-h-[46px] px-5 text-xs font-black"
+                  >
+                    {lang === 'ko' ? '닉네임 & 8직업 선택하기' : 'Open Setup'}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* Remaining skill points & build banner */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-3 py-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`dia-tabular rounded-sm px-2 py-0.5 text-xs font-black ${
+                          unspentSkills > 0
+                            ? 'bg-[#a12f35] text-[#faf7f0]'
+                            : 'bg-[#365f4d] text-[#faf7f0]'
+                        }`}
+                      >
+                        {lang === 'ko' ? `남은 포인트: ${unspentSkills}` : `Points Left: ${unspentSkills}`}
+                      </span>
+                      <span className="font-bold text-[#574b42]">
+                        {lang === 'ko' ? state.buildSummary.archetypeKo : state.buildSummary.archetypeEn}
+                      </span>
+                    </div>
+                    {unspentSkills > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setPickerNonce((n) => n + 1)}
+                        className="dia-paper-btn flex min-h-[34px] items-center gap-1 px-2.5 text-[11px] font-black"
+                      >
+                        <Dices size={13} aria-hidden="true" />
+                        <span>{lang === 'ko' ? '다른 3개 뽑기' : 'Reroll 3'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {lastPickedSkillMsg && (
+                    <div className="rounded-sm border border-[#365f4d]/40 bg-[#365f4d]/10 px-3 py-2 text-xs font-black text-[#365f4d]">
+                      {lastPickedSkillMsg}
+                    </div>
+                  )}
+
+                  {unspentSkills > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {skillChoices.map((choice, idx) => {
+                        const isRec = idx === 0;
+                        return (
+                          <button
+                            key={`${choice.skill.id}-${pickerNonce}`}
+                            type="button"
+                            onClick={() => {
+                              const ok = investDiaSkill(choice.skill.id);
+                              if (ok) {
+                                setLastPickedSkillMsg(
+                                  lang === 'ko'
+                                    ? `✓ ${choice.skill.nameKo} Lv.${choice.nextRank} 습득! ${
+                                        unspentSkills - 1 > 0
+                                          ? `남은 포인트 ${unspentSkills - 1}점 — 다음 스킬을 계속 선택하세요.`
+                                          : '모든 스킬 포인트 투자를 완료했습니다!'
+                                      }`
+                                    : `✓ Learned ${choice.skill.nameEn} Lv.${choice.nextRank}!`,
+                                );
+                                // Continuously advance to next 3 choices!
+                                setPickerNonce((n) => n + 1);
+                              }
+                            }}
+                            className={`flex min-h-[178px] flex-col justify-between rounded-sm border p-3 text-left transition active:scale-[0.99] ${
+                              isRec
+                                ? 'border-[#a12f35] bg-[#f8ebe7]'
+                                : 'border-[#cfc3b5] bg-[#f5eee3] hover:border-[#241c17]'
+                            }`}
+                          >
+                            <div className="space-y-2">
+                              {/* Top badges */}
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="truncate rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-[#704c24]">
+                                  {lang === 'ko' ? choice.treeNameKo : choice.treeNameEn}
+                                </span>
+                                <span className="dia-tabular rounded-sm bg-[#365f4d] px-1.5 py-0.5 text-[10px] font-black text-[#faf7f0]">
+                                  Lv.{choice.currentRank}→{choice.nextRank}
+                                </span>
+                              </div>
+
+                              {/* Diablo 2 Carved Marble Embossed Skill Stone Icon */}
+                              <div className="flex items-center gap-3">
+                                <div
+                                  className="dia-marble-btn dia-marble-levelup-icon shrink-0"
+                                  data-state={choice.currentRank > 0 ? 'invested' : 'available'}
+                                >
+                                  <img
+                                    src={getDiaSkillSpriteUrl(cls.id, choice.skill.id)}
+                                    alt=""
+                                    decoding="async"
+                                    className="dia-marble-sprite-img"
+                                  />
+                                  <span className="dia-rank-plate">{choice.nextRank}</span>
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="truncate text-sm font-black text-[#241c17]">
+                                    {lang === 'ko' ? choice.skill.nameKo : choice.skill.nameEn}
+                                  </div>
+                                  <div className="truncate text-[10px] font-bold text-[#574b42]">
+                                    {lang === 'ko' ? choice.skill.nameEn : choice.skill.nameKo} · Req Lv.{choice.skill.reqLevel}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <p className="text-[11px] font-semibold leading-snug text-[#574b42]">
+                                {lang === 'ko' ? choice.skill.summaryKo : choice.skill.summaryEn}
+                              </p>
+                            </div>
+
+                            <div className="mt-2 border-t border-[#ded3c7] pt-2">
+                              <div className="text-[11px] font-black text-[#a12f35] dia-tabular">
+                                {lang === 'ko' ? choice.effectKo : choice.effectEn}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="dia-paper-inset flex flex-col items-center gap-2 rounded-sm p-5 text-center">
+                      <Check size={24} color="#365f4d" aria-hidden="true" />
+                      <div className="text-sm font-black text-[#241c17]">
+                        {lang === 'ko'
+                          ? '보유한 스킬 포인트를 모두 투자했습니다!'
+                          : 'All skill points have been invested!'}
+                      </div>
+                      <p className="text-xs text-[#574b42]">
+                        {lang === 'ko'
+                          ? '레벨업할 때마다 스킬 포인트 +1이 지급되며, 타워 모드에서도 선택한 직업 스킬이 직접 발동합니다.'
+                          : 'You gain +1 skill point each level-up, and all learned skills fire in Tower mode.'}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Footer with direct link to Full Diablo 2 Skill Tree */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ded3c7] bg-[#f5eee3] px-4 py-2.5">
+              <button
+                type="button"
+                onClick={() => setActiveWindow('skills')}
+                className="dia-paper-btn flex min-h-[42px] items-center gap-1.5 px-3.5 text-xs font-black"
+              >
+                <GitBranch size={14} color="#a12f35" aria-hidden="true" />
+                <span>{lang === 'ko' ? '디아2 전체 스킬트리창 보기' : 'Open Full D2 Skill Tree'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveWindow(null)}
+                className="dia-crimson-btn min-h-[42px] px-5 text-xs font-black"
+              >
+                {lang === 'ko' ? '완료 / 닫기' : 'Done'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+       * MODAL 3: Full Diablo 2 Carved-Stone Skill Tree Window (스킬트리창)
+       * Accessible via Hamburger Menu "스킬트리창" or Skill Picker button
+       * =================================================================== */}
+      {activeWindow === 'skills' && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-[72] flex items-center justify-center bg-black/78 p-2 sm:p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'ko' ? '디아블로2 스킬트리창' : 'Diablo 2 Skill Tree'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveWindow(null);
+          }}
+        >
+          <div className="dia-d2-window flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-sm">
+            <div className="dia-d2-header flex items-center justify-between px-4 py-3">
+              <div className="flex items-center gap-2.5">
+                {cls ? (
+                  <DiaClassEmblem classId={cls.id} size={20} />
+                ) : (
+                  <Swords size={20} color="#d4af37" aria-hidden="true" />
+                )}
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400/80">
+                    SANCTUARY GRIMOIRE · DIABLO II SKILL TREE
+                  </div>
+                  <h2 className="text-sm sm:text-base font-black text-amber-200">
+                    {cls
+                      ? lang === 'ko'
+                        ? `${cls.nameKo} 스킬트리창 (${cls.nameEn})`
+                        : `${cls.nameEn} Skill Tree`
+                      : lang === 'ko'
+                        ? '디아블로2 스킬트리창'
+                        : 'Diablo 2 Skill Tree'}
+                  </h2>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {unspentSkills > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveWindow('skill_picker')}
+                    className="dia-gold-btn min-h-[38px] rounded-sm px-3 text-xs font-black"
+                  >
+                    {lang === 'ko' ? '3택 간편 선택' : '3-Choice Picker'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveWindow(null)}
+                  aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
+                  className="flex h-10 w-10 items-center justify-center rounded-sm border border-[#5c4b2c] bg-black/50 text-amber-200 hover:border-amber-400"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-y-auto p-3 sm:p-4">
+              <DiaSkillTreePanel
+                profile={state.profile}
+                buildSummary={state.buildSummary}
+                lang={lang}
+                onOpenClassModal={() => {
+                  setActiveWindow(null);
+                  openEp4SetupModal(false);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+       * MODAL 4: Character Sheet (Left) + 10-Slot Inventory (Right) Split View
+       * Styled per docs/Design.md
+       * =================================================================== */}
+      {activeWindow === 'sheet' && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-[70] flex items-center justify-center bg-[#241c17]/55 p-2 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'ko' ? '캐릭터 및 인벤토리 창' : 'Character & Inventory'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveWindow(null);
+          }}
+        >
+          <div className="dia-paper-panel flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-sm">
+            <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-2.5">
+              <div className="flex items-center gap-2">
+                <Shield size={18} color="#a12f35" aria-hidden="true" />
+                <h2 className="text-sm sm:text-base font-black text-[#241c17]">
+                  {lang === 'ko'
+                    ? '캐릭터 스탯 · 10슬롯 장비 & 가방'
+                    : 'Character Stats · 10-Slot Gear & Bag'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveWindow(null)}
+                aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
+                className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Mobile Top Tab Switcher */}
+            <div className="grid grid-cols-3 gap-1 border-b border-[#ded3c7] bg-[#f5eee3] p-2 lg:hidden" role="tablist">
+              {(
+                [
+                  { id: 'character', ko: '캐릭터', en: 'Character' },
+                  { id: 'skills', ko: '스킬트리', en: 'Skill Tree' },
+                  { id: 'inventory', ko: '장비·가방', en: 'Gear & Bag' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileTab === tab.id}
+                  onClick={() => setMobileTab(tab.id)}
+                  className={`min-h-[42px] rounded-sm border text-xs font-black ${
+                    mobileTab === tab.id
+                      ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                      : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42]'
+                  }`}
+                >
+                  {lang === 'ko' ? tab.ko : tab.en}
+                </button>
+              ))}
+            </div>
+
+            {/* Desktop Split View */}
+            <div className="hidden lg:grid lg:grid-cols-[400px_1fr] lg:gap-4 overflow-y-auto p-4">
+              <DiaCharacterPanel
+                profile={state.profile}
+                derived={state.derived}
+                liveGold={state.liveGold}
+                lang={lang}
+                onOpenSanctuary={() => setActiveWindow('sanctuary')}
+                onOpenClassModal={() => {
+                  setActiveWindow(null);
+                  openEp4SetupModal(false);
+                }}
+              />
+              <DiaInventoryPanel
+                profile={state.profile}
+                derived={state.derived}
+                lang={lang}
+              />
+            </div>
+
+            {/* Mobile Active Tab Content */}
+            <div className="overflow-y-auto p-3 lg:hidden">
+              {mobileTab === 'character' && (
+                <DiaCharacterPanel
+                  profile={state.profile}
+                  derived={state.derived}
+                  liveGold={state.liveGold}
+                  lang={lang}
+                  onOpenSanctuary={() => setActiveWindow('sanctuary')}
+                  onOpenClassModal={() => {
+                    setActiveWindow(null);
+                    openEp4SetupModal(false);
+                  }}
+                />
+              )}
+              {mobileTab === 'skills' && (
+                <div className="dia-d2-window rounded-sm p-2.5">
+                  <DiaSkillTreePanel
+                    profile={state.profile}
+                    buildSummary={state.buildSummary}
+                    lang={lang}
+                    onOpenClassModal={() => {
+                      setActiveWindow(null);
+                      openEp4SetupModal(false);
+                    }}
+                  />
+                </div>
+              )}
+              {mobileTab === 'inventory' && (
+                <DiaInventoryPanel
+                  profile={state.profile}
+                  derived={state.derived}
+                  lang={lang}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+       * MODAL 5: Class Change Sanctuary (Shortcut J / Elwin Village / Char Sheet)
+       * Styled per docs/Design.md
+       * =================================================================== */}
+      {activeWindow === 'sanctuary' && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-[72] flex items-center justify-center bg-[#241c17]/55 p-3"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dia-sanctuary-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setSanctuaryConfirm(null);
+              setActiveWindow(null);
+            }
+          }}
+        >
+          <div className="dia-paper-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-sm">
+            <div className="flex items-center justify-between border-b border-[#ded3c7] px-4 py-3">
+              <div className="flex items-center gap-2">
+                <RefreshCw size={18} color="#365f4d" aria-hidden="true" />
+                <div>
+                  <h2 id="dia-sanctuary-title" className="text-base font-black text-[#241c17]">
+                    {lang === 'ko' ? '전직성소 (Class Change Sanctuary)' : 'Class Change Sanctuary'}
+                  </h2>
+                  <p className="text-xs text-[#574b42]">
+                    {lang === 'ko'
+                      ? '레벨·골드·장비·소지품·진행도는 100% 보존되며 투자한 포인트만 전액 환급됩니다.'
+                      : 'Level, gold, equipment, bag, and story progress are 100% preserved.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSanctuaryConfirm(null);
+                  setActiveWindow(null);
+                }}
+                aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
+                className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-4 space-y-4">
+              {/* Option A: Stats-Only Reset */}
+              <div className="dia-paper-inset rounded-sm p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-black text-[#241c17]">
+                      {lang === 'ko' ? '1. 스탯만 초기화' : '1. Reset Stats Only'}
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#574b42]">
+                      {lang === 'ko'
+                        ? '현재 직업과 스킬 트리는 그대로 유지하고 힘·민첩·활력·마력에 투자한 스탯 포인트만 전액 환급합니다.'
+                        : 'Keep current class and skills. Refund all invested STR/DEX/VIT/ENE points.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSanctuaryConfirm({ mode: 'stats' })}
+                    className="dia-paper-btn min-h-[44px] px-4 text-xs font-black"
+                  >
+                    {lang === 'ko' ? '스탯 초기화 진행' : 'Reset Stats'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Option B: Full Class Change & Reset */}
+              <div className="dia-paper-inset rounded-sm p-3.5 space-y-3">
+                <div>
+                  <div className="text-sm font-black text-[#241c17]">
+                    {lang === 'ko'
+                      ? '2. 직업 변경 및 전체 초기화 (스킬 + 스탯 전액 환급)'
+                      : '2. Change Class & Full Reset (Refund All Skills + Stats)'}
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#574b42]">
+                    {lang === 'ko'
+                      ? '8개 직업 중 새로운 직업을 선택하고 투자한 스킬·스탯 포인트를 100% 환급받습니다.'
+                      : 'Pick any of the 8 classes and receive a 100% refund of all skill and stat points.'}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {DIA_CLASSES.map((c) => {
+                    const active = sanctuaryTargetClass === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSanctuaryTargetClass(c.id)}
+                        className={`flex items-center gap-2 rounded-sm border px-2.5 py-2 text-left text-xs font-black transition ${
+                          active
+                            ? 'border-[#a12f35] bg-[#f8ebe7] text-[#a12f35]'
+                            : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:border-[#95877a]'
+                        }`}
+                      >
+                        <DiaClassEmblem classId={c.id} size={16} />
+                        <span className="truncate">{lang === 'ko' ? c.nameKo : c.nameEn}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSanctuaryConfirm({ mode: 'class', targetClassId: sanctuaryTargetClass })
+                    }
+                    className="dia-crimson-btn min-h-[44px] px-4 text-xs font-black"
+                  >
+                    {lang === 'ko'
+                      ? `${DIA_CLASS_MAP[sanctuaryTargetClass].nameKo}(으)로 전직 및 전체 초기화`
+                      : `Change to ${DIA_CLASS_MAP[sanctuaryTargetClass].nameEn} & Full Reset`}
+                  </button>
+                </div>
+              </div>
+
+              {/* 2-Step Confirmation Box */}
+              {sanctuaryConfirm && (
+                <div
+                  role="alertdialog"
+                  aria-modal="false"
+                  className="rounded-sm border border-[#a12f35] bg-[#f8ebe7] p-3.5"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle size={18} color="#a12f35" className="mt-0.5 shrink-0" aria-hidden="true" />
+                    <div className="flex-1">
+                      <div className="text-sm font-black text-[#a12f35]">
+                        {sanctuaryConfirm.mode === 'stats'
+                          ? lang === 'ko'
+                            ? '스탯 포인트를 전액 환급하시겠습니까?'
+                            : 'Confirm Stat Points Reset?'
+                          : lang === 'ko'
+                            ? `${DIA_CLASS_MAP[sanctuaryConfirm.targetClassId].nameKo}(으)로 전직하고 스킬·스탯을 초기화하시겠습니까?`
+                            : `Confirm Class Change to ${DIA_CLASS_MAP[sanctuaryConfirm.targetClassId].nameEn}?`}
+                      </div>
+                      <p className="mt-1 text-xs text-[#574b42]">
+                        {lang === 'ko'
+                          ? '레벨, 골드, 장비, 소지품, 진행도는 100% 유지됩니다. 요구 스탯 미달 장비는 안전하게 가방으로 이동합니다.'
+                          : 'Level, gold, gear, bag, and progress stay intact. Items with unmet stat requirements safely move to your bag.'}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (sanctuaryConfirm.mode === 'stats') {
+                              respecStatsOnly();
+                            } else {
+                              respecClassAndFullReset(sanctuaryConfirm.targetClassId);
+                            }
+                            setSanctuaryConfirm(null);
+                          }}
+                          className="dia-crimson-btn min-h-[42px] px-4 text-xs font-black"
+                        >
+                          {lang === 'ko' ? '확인 (실행)' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSanctuaryConfirm(null)}
+                          className="dia-paper-btn min-h-[42px] px-4 text-xs font-black"
+                        >
+                          {lang === 'ko' ? '취소' : 'Cancel'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {state.announcement && (
+                <div className="rounded-sm border border-[#365f4d]/45 bg-[#365f4d]/10 px-3 py-2 text-xs font-black text-[#365f4d]">
+                  {state.announcement}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,9 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '../quest/quest.css';
+import './diaRpg.css';
 import { QuestApp } from '../quest/QuestApp';
 import { installQuarterViewMode } from './quarterViewPatch';
 import { installArenaQuarterViewMode } from './arenaQuarterViewPatch';
+import { installDiaRpgBridge } from './diaEngineBridge';
+import { installDiaArenaSkillsBridge } from './diaArenaSkillsBridge';
+import { DiaRpgOverlay } from './DiaRpgOverlay';
 
 declare global {
   interface Window {
@@ -26,9 +30,11 @@ window.addEventListener('vite:preloadError', (event) => {
   }
 });
 
-// Activate 2:1 Quarter-View Isometric mode ONLY for /dia (Field, Village & Tower/Arena)
+// Activate 2:1 Quarter-View Isometric mode & Diablo 2 RPG System ONLY for /dia
 installQuarterViewMode();
 installArenaQuarterViewMode();
+installDiaRpgBridge();
+installDiaArenaSkillsBridge();
 
 const rootEl = document.getElementById('quest-root');
 if (rootEl) {
@@ -36,7 +42,10 @@ if (rootEl) {
   window.__QUEST_CLEAR_BOOT_WATCHDOG__?.();
   ReactDOM.createRoot(rootEl).render(
     <React.StrictMode>
-      <QuestApp />
+      <>
+        <QuestApp />
+        <DiaRpgOverlay />
+      </>
     </React.StrictMode>,
   );
 }
