@@ -13,7 +13,13 @@ import {
 } from '../quest/elwinHubData';
 import { BrowserQuestEngine } from '../quest/engine';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
-import { UNIFIED_OCEAN_COLOR } from '../quest/oceanTheme';
+import {
+  UNIFIED_OCEAN_COLOR,
+  UNIFIED_OCEAN_FOAM,
+  UNIFIED_OCEAN_WAVE_MID,
+  getOceanWaveState,
+  getOceanWaveTileFrames,
+} from '../quest/oceanTheme';
 import { WORLD_VEHICLE_SPOTS, getTimeOfDayLighting } from '../quest/openWorldData';
 import { TOWN_DISTRICT_DEFS, isDistrictRewardReady, loadTownState, type TownDistrictId } from '../quest/townManagement';
 import type { VehicleKind } from '../quest/types';
@@ -50,6 +56,12 @@ interface IsoProjection {
   screenToWorld: (sx: number, sy: number) => { tx: number; ty: number };
 }
 
+interface StandingTileEntry {
+  gx: number;
+  gy: number;
+  tid: number;
+}
+
 const cameraStates = new WeakMap<object, IsoCameraState>();
 let installed = false;
 
@@ -72,7 +84,6 @@ function getIsoState(engine: any): IsoCameraState {
 function makeProjection(engine: any, state: IsoCameraState): IsoProjection {
   const zoom = Math.max(0.75, Math.min(3.5, Number(engine.zoom) || 2));
   const tilePx = TILE_SIZE * zoom;
-  // Classic 2:1 isometric diamond scaled naturally to SNSHero's existing zoom system
   const isoW = Math.round(tilePx * 1.48);
   const isoH = Math.round(isoW * 0.5);
   const halfW = isoW * 0.5;
@@ -132,7 +143,6 @@ function updateActorFacingLeft(
   const dy = y - rec.prevY;
   const dist = Math.hypot(dx, dy);
   if (dist > 0.12 && dist < 240) {
-    // Project movement into isometric screen horizontal velocity: svx = dx - dy
     const svx = dx - dy;
     if (Math.abs(svx) > 0.08) {
       rec.facingLeft = svx < 0;
@@ -168,6 +178,123 @@ function drawIsoDiamondOutline(
   ctx.strokeStyle = strokeStyle;
   ctx.lineWidth = lineWidth;
   ctx.stroke();
+}
+
+/**
+ * Draws a 3D extruded isometric wall/cliff block rising vertically above tile (sx, sy)
+ * with subtle top highlight and shaded left/right stone faces.
+ */
+function drawIsoWallBlock(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  halfW: number,
+  halfH: number,
+  wallH: number,
+  topCol: string,
+  leftCol: string,
+  rightCol: string,
+  rimCol = 'rgba(255, 255, 255, 0.12)',
+): void {
+  // Left face
+  ctx.fillStyle = leftCol;
+  ctx.beginPath();
+  ctx.moveTo(sx - halfW, sy - wallH);
+  ctx.lineTo(sx, sy + halfH - wallH);
+  ctx.lineTo(sx, sy + halfH);
+  ctx.lineTo(sx - halfW, sy);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right face (darker shadow side)
+  ctx.fillStyle = rightCol;
+  ctx.beginPath();
+  ctx.moveTo(sx + halfW, sy - wallH);
+  ctx.lineTo(sx, sy + halfH - wallH);
+  ctx.lineTo(sx, sy + halfH);
+  ctx.lineTo(sx + halfW, sy);
+  ctx.closePath();
+  ctx.fill();
+
+  // Top diamond cap
+  ctx.fillStyle = topCol;
+  ctx.beginPath();
+  ctx.moveTo(sx, sy - halfH - wallH);
+  ctx.lineTo(sx + halfW, sy - wallH);
+  ctx.lineTo(sx, sy + halfH - wallH);
+  ctx.lineTo(sx - halfW, sy - wallH);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp top edge bevel
+  ctx.strokeStyle = rimCol;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(sx - halfW, sy - wallH);
+  ctx.lineTo(sx, sy - halfH - wallH);
+  ctx.lineTo(sx + halfW, sy - wallH);
+  ctx.stroke();
+}
+
+/**
+ * Groups orthogonally adjacent standing tilemap objects (trees, houses, tents, rocks, fences, pillars)
+ * into cohesive upright 2.5D clusters capped at 5x5 so multi-tile structures stay intact while large
+ * forests split into natural groves with proper per-grove depth sorting.
+ */
+function clusterStandingTiles(
+  cellMap: Map<string, StandingTileEntry[]>,
+): Array<{ bx0: number; bx1: number; by0: number; by1: number; tiles: StandingTileEntry[] }> {
+  const visited = new Set<string>();
+  const clusters: Array<{ bx0: number; bx1: number; by0: number; by1: number; tiles: StandingTileEntry[] }> = [];
+  const dirs = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+
+  for (const [startKey, startEntries] of cellMap.entries()) {
+    if (visited.has(startKey)) continue;
+    visited.add(startKey);
+    const seed = startEntries[0];
+    let bx0 = seed.gx;
+    let bx1 = seed.gx;
+    let by0 = seed.gy;
+    let by1 = seed.gy;
+    const tiles: StandingTileEntry[] = [...startEntries];
+    const queue: Array<[number, number]> = [[seed.gx, seed.gy]];
+
+    while (queue.length > 0) {
+      const [cx, cy] = queue.shift()!;
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        const nKey = `${nx},${ny}`;
+        if (visited.has(nKey)) continue;
+        const nEntries = cellMap.get(nKey);
+        if (!nEntries) continue;
+
+        const nextBx0 = Math.min(bx0, nx);
+        const nextBx1 = Math.max(bx1, nx);
+        const nextBy0 = Math.min(by0, ny);
+        const nextBy1 = Math.max(by1, ny);
+        // Keep clusters compact (max 5x5) so long forest walls split cleanly for depth sorting
+        if (nextBx1 - nextBx0 >= 5 || nextBy1 - nextBy0 >= 5) continue;
+
+        visited.add(nKey);
+        bx0 = nextBx0;
+        bx1 = nextBx1;
+        by0 = nextBy0;
+        by1 = nextBy1;
+        for (let i = 0; i < nEntries.length; i++) tiles.push(nEntries[i]);
+        queue.push([nx, ny]);
+      }
+    }
+
+    clusters.push({ bx0, bx1, by0, by1, tiles });
+  }
+
+  return clusters;
 }
 
 function drawNameplateAndHp(
@@ -269,7 +396,6 @@ function drawSnsheroActorUpright(
     'invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0;
   const isHitFlashing = 'hitFlashUntil' in actor && actor.hitFlashUntil > now;
 
-  // Target selection highlight on ground
   if (engine.player?.targetId === actor.id) {
     ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
     ctx.lineWidth = 2;
@@ -278,7 +404,6 @@ function drawSnsheroActorUpright(
     ctx.stroke();
   }
 
-  // SNSHero Ground Shadow
   const shadowImg = engine.assets?.images?.get('shadow');
   const shadowScale = isGliding ? 0.72 : 1;
   if (shadowImg && shadowImg.complete && shadowImg.naturalWidth > 0) {
@@ -402,7 +527,6 @@ function drawSnsheroActorUpright(
     ctx.restore();
   }
 
-  // Paraglider canopy above rider
   if (isGliding && vImg) {
     const gw = 3.0 * tilePx;
     const gh = gw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
@@ -412,7 +536,6 @@ function drawSnsheroActorUpright(
 
   ctx.restore();
 
-  // Nameplate & HP bar above actor's head
   const headY = sy - liftPx - artH - 6;
   const isMob = actor.kind === 'mob';
   const isPlayer = actor.kind === 'player';
@@ -448,6 +571,225 @@ function drawSnsheroActorUpright(
           : '#3b82f6';
   const showHp = isMob || isPlayer;
   drawNameplateAndHp(ctx, sx, headY, displayName, color, borderColor, zoom, actor.hp, actor.maxHp, showHp);
+}
+
+/**
+ * Renders ONLY pure ground tiles onto the 2:1 isometric ground plane, while separating
+ * standing tilemap objects (trees, houses, rocks, tents, fences, pillars, high-layer tiles)
+ * and 3D extruded walls (caveWall, citadelWall) so they render upright in Pass 2!
+ */
+function renderFieldGroundAndCollectStanding(
+  engine: any,
+  ctx: CanvasRenderingContext2D,
+  tilePx: number,
+  minTx: number,
+  minTy: number,
+  maxTx: number,
+  maxTy: number,
+  sceneTime: number,
+): {
+  standingCells: Map<string, StandingTileEntry[]>;
+  wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }>;
+} {
+  const standingCells = new Map<string, StandingTileEntry[]>();
+  const wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
+
+  const world = engine.assets?.world;
+  const tilesheet: HTMLImageElement | undefined = engine.assets?.tilesheet;
+  if (!world || !tilesheet || tilesheet.width <= 0) {
+    return { standingCells, wallBlocks };
+  }
+
+  const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
+  const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
+  const highSet: Set<number> | undefined = engine.highSet;
+  const collisionGrid: Uint8Array | undefined = engine.collisionGrid;
+  const mapW: number = engine.width;
+  const mapH: number = engine.height;
+  const siegeBox = world.siegeCastle;
+
+  const waterCells: Array<{ gx: number; gy: number; cellIdx: number }> = [];
+  const flatOverlays: Array<{ tid: number; gx: number; gy: number }> = [];
+
+  const addStanding = (gx: number, gy: number, tid: number) => {
+    const key = `${gx},${gy}`;
+    let arr = standingCells.get(key);
+    if (!arr) {
+      arr = [];
+      standingCells.set(key, arr);
+    }
+    arr.push({ gx, gy, tid });
+  };
+
+  const drawGroundTile = (tid: number, gx: number, gy: number) => {
+    let tileId = tid - 1;
+    if (tileId < 0) return;
+    const animDef = world.animated?.[String(tid)];
+    if (animDef && animDef.l > 1) {
+      const delay = animDef.d || 160;
+      const offset = Math.floor(sceneTime / delay + (gx * 2 + gy) / 3) % animDef.l;
+      tileId += offset;
+    }
+    const sx = (tileId % tilesetCols) * artTile;
+    const sy = Math.floor(tileId / tilesetCols) * artTile;
+    ctx.drawImage(
+      tilesheet,
+      sx,
+      sy,
+      artTile,
+      artTile,
+      gx * tilePx,
+      gy * tilePx,
+      Math.ceil(tilePx) + 0.5,
+      Math.ceil(tilePx) + 0.5,
+    );
+  };
+
+  for (let gy = minTy; gy <= maxTy; gy++) {
+    for (let gx = minTx; gx <= maxTx; gx++) {
+      const cellIdx = gy * mapW + gx;
+
+      if (
+        siegeBox &&
+        gx >= siegeBox.x &&
+        gx < siegeBox.x + siegeBox.w &&
+        gy >= siegeBox.y &&
+        gy < siegeBox.y + siegeBox.h
+      ) {
+        ctx.fillStyle = (gx + gy) % 2 === 0 ? '#5b564e' : '#524d46';
+        ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx) + 0.5, Math.ceil(tilePx) + 0.5);
+        continue;
+      }
+
+      const palaceKind = world.palaceCells?.[String(cellIdx)];
+      if (palaceKind && world.palaceCells && typeof engine.drawPalaceOrCastleTile === 'function') {
+        engine.drawPalaceOrCastleTile(ctx, palaceKind, gx, gy, tilePx, sceneTime, world.palaceCells);
+        continue;
+      }
+
+      const raw = world.data[cellIdx];
+      if (raw === undefined || raw === null) continue;
+
+      const baseTid = typeof raw === 'number' ? raw : raw[0];
+      const scenery = world.sceneryTiles?.[baseTid];
+      const isBlocked = Boolean(collisionGrid && collisionGrid[cellIdx]);
+
+      if (scenery === 'water') {
+        waterCells.push({ gx, gy, cellIdx });
+        if (Array.isArray(raw)) {
+          for (let oi = 1; oi < raw.length; oi++) {
+            const ovTid = raw[oi];
+            if (ovTid > 0) {
+              if (highSet?.has(ovTid) || isBlocked) {
+                addStanding(gx, gy, ovTid);
+              } else {
+                flatOverlays.push({ tid: ovTid, gx, gy });
+              }
+            }
+          }
+        }
+        continue;
+      }
+
+      if (scenery === 'caveWall' || scenery === 'citadelWall') {
+        if (baseTid > 0) drawGroundTile(baseTid, gx, gy);
+        wallBlocks.push({ gx, gy, kind: scenery });
+        continue;
+      }
+
+      if (Array.isArray(raw)) {
+        if (raw.length > 0 && raw[0] > 0) {
+          if (highSet?.has(raw[0])) {
+            addStanding(gx, gy, raw[0]);
+          } else {
+            drawGroundTile(raw[0], gx, gy);
+          }
+        }
+        for (let oi = 1; oi < raw.length; oi++) {
+          const ovTid = raw[oi];
+          if (ovTid <= 0) continue;
+          // Separate standing objects (houses, trees, tents, rocks, wells, fences, pillars) from flat walkable overlays (roads, bridges)
+          if (highSet?.has(ovTid) || isBlocked) {
+            addStanding(gx, gy, ovTid);
+          } else {
+            flatOverlays.push({ tid: ovTid, gx, gy });
+          }
+        }
+      } else if (typeof raw === 'number' && raw > 0) {
+        if (highSet?.has(raw)) {
+          addStanding(gx, gy, raw);
+        } else {
+          drawGroundTile(raw, gx, gy);
+        }
+      }
+    }
+  }
+
+  // Region ground tint filters on pure ground layer
+  if (typeof engine.drawRegionGroundFilters === 'function') {
+    engine.drawRegionGroundFilters(ctx, tilePx, sceneTime, minTx, minTy, maxTx, maxTy);
+  }
+
+  // Black lava cells if present
+  if (Array.isArray(world.blackLavaCells) && typeof engine.drawBlackLavaCell === 'function') {
+    for (const cellIdx of world.blackLavaCells) {
+      const gx = cellIdx % mapW;
+      const gy = Math.floor(cellIdx / mapW);
+      if (gx < minTx || gx > maxTx || gy < minTy || gy > maxTy) continue;
+      engine.drawBlackLavaCell(ctx, gx, gy, tilePx, sceneTime);
+    }
+  }
+
+  // Unified Ocean + Coastal Foam + Animated Wave Tiles
+  if (waterCells.length > 0) {
+    const waveFrames = getOceanWaveTileFrames();
+    const ceilTile = Math.ceil(tilePx) + 0.5;
+    const u = tilePx / 16;
+
+    ctx.fillStyle = UNIFIED_OCEAN_COLOR;
+    for (const wc of waterCells) {
+      ctx.fillRect(wc.gx * tilePx, wc.gy * tilePx, ceilTile, ceilTile);
+    }
+
+    for (const wc of waterCells) {
+      const { gx, gy, cellIdx } = wc;
+      const px = gx * tilePx;
+      const py = gy * tilePx;
+      const hasNorth = collisionGrid && gy > 0 && !collisionGrid[cellIdx - mapW];
+      const hasSouth = collisionGrid && gy < mapH - 1 && !collisionGrid[cellIdx + mapW];
+      const hasWest = collisionGrid && gx > 0 && !collisionGrid[cellIdx - 1];
+      const hasEast = collisionGrid && gx < mapW - 1 && !collisionGrid[cellIdx + 1];
+
+      if (hasNorth || hasSouth || hasWest || hasEast) {
+        const wave = (sceneTime / 240 + gx * 0.31 + gy * 0.43) % 6;
+        const inset = (1 + Math.floor(wave / 2)) * u;
+        const span = (6 + ((gx + gy) % 6)) * u;
+        ctx.fillStyle = wave < 3.5 ? UNIFIED_OCEAN_FOAM : UNIFIED_OCEAN_WAVE_MID;
+        if (hasNorth) ctx.fillRect(px + 2 * u, py + inset, span, u);
+        if (hasSouth) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
+        if (hasWest) ctx.fillRect(px + inset, py + 3 * u, u, span);
+        if (hasEast) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
+      } else if (waveFrames.length > 0) {
+        const waveState = getOceanWaveState(gx, gy, sceneTime);
+        if (waveState) {
+          const frameCanvas = waveFrames[waveState.frame];
+          if (frameCanvas) {
+            ctx.save();
+            ctx.globalAlpha = waveState.alpha;
+            ctx.drawImage(frameCanvas, px, py, ceilTile, ceilTile);
+            ctx.restore();
+          }
+        }
+      }
+    }
+  }
+
+  // Flat walkable overlays (bridges, ground rugs, path decals) stay smoothly on the ground
+  for (const ov of flatOverlays) {
+    drawGroundTile(ov.tid, ov.gx, ov.gy);
+  }
+
+  return { standingCells, wallBlocks };
 }
 
 function renderHubOrInteriorGroundIso(
@@ -559,10 +901,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   const vh = engine.viewportH || 600;
   const dpr = engine.dpr || 1;
   const world = engine.assets?.world;
+  const tilesheet: HTMLImageElement | undefined = engine.assets?.tilesheet;
   const mapW: number = engine.width || 64;
   const mapH: number = engine.height || 64;
 
-  // Compute exact tile bounds covering screen corners
   const c0 = proj.screenToWorld(-isoW * 2, -isoH * 2);
   const c1 = proj.screenToWorld(vw + isoW * 2, -isoH * 2);
   const c2 = proj.screenToWorld(vw + isoW * 2, vh + isoH * 3);
@@ -578,7 +920,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   ctx.fillRect(0, 0, vw, vh);
 
   // =========================================================================
-  // PASS 1: 100% REAL SNSHero GROUND TERRAIN PROJECTED INTO 2:1 ISOMETRIC VIEW
+  // PASS 1: PURE SNSHero GROUND LAYER PROJECTED ONTO 2:1 ISOMETRIC PLANE
   // =========================================================================
   const sxScale = halfW / tilePx;
   const syScale = halfH / tilePx;
@@ -589,23 +931,20 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   ctx.setTransform(sxScale * dpr, syScale * dpr, -sxScale * dpr, syScale * dpr, tx0 * dpr, ty0 * dpr);
   ctx.imageSmoothingEnabled = true;
 
-  let cachedHighInfo: { highCacheCanvas: HTMLCanvasElement | null; hasHighTiles: boolean; minX: number; minY: number } | null =
-    null;
+  let standingCells = new Map<string, StandingTileEntry[]>();
+  let wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
 
   if (engine.worldMode === 'field') {
-    if (typeof engine.renderCachedFieldTerrain === 'function') {
-      cachedHighInfo = engine.renderCachedFieldTerrain(ctx, tilePx, minTx, minTy, maxTx, maxTy, sceneTime, now);
-    }
-    if (typeof engine.drawRegionGroundFilters === 'function') {
-      engine.drawRegionGroundFilters(ctx, tilePx, minTx, minTy, maxTx, maxTy);
-    }
+    const res = renderFieldGroundAndCollectStanding(engine, ctx, tilePx, minTx, minTy, maxTx, maxTy, sceneTime);
+    standingCells = res.standingCells;
+    wallBlocks = res.wallBlocks;
   } else {
     renderHubOrInteriorGroundIso(engine, ctx, tilePx, minTx, minTy, maxTx, maxTy);
   }
   ctx.restore();
 
   // =========================================================================
-  // PASS 2: UPRIGHT 2.5D SNSHero BUILDINGS, LANDMARKS, PROPS, ITEMS & ACTORS
+  // PASS 2: UPRIGHT 2.5D MAP OBJECTS, 3D WALLS, LANDMARKS, BUILDINGS & ACTORS
   // =========================================================================
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
@@ -633,7 +972,110 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   const isLibrary = engine.worldMode === 'library_interior';
 
   if (isField) {
-    // 2a. SNSHero World Landmarks (castles, ruins, towers, etc.)
+    // 2a. 3D Extruded Cave / Citadel Wall Blocks
+    const wallH = isoH * 1.15;
+    for (const wb of wallBlocks) {
+      const { sx, sy } = proj.worldToScreen(wb.gx + 0.5, wb.gy + 0.5);
+      const isCave = wb.kind === 'caveWall';
+      drawQueue.push({
+        sortKey: wb.gx + wb.gy + 0.6,
+        draw: () => {
+          drawIsoWallBlock(
+            ctx,
+            sx,
+            sy,
+            halfW,
+            halfH,
+            wallH,
+            isCave ? '#5a5578' : '#7b586d',
+            isCave ? '#3f3a59' : '#593d4e',
+            isCave ? '#2d2942' : '#422c3a',
+          );
+        },
+      });
+    }
+
+    // 2b. Cohesive Upright 2.5D Standing Tilemap Objects (trees, houses, tents, rocks, wells, fences, pillars)
+    if (standingCells.size > 0 && tilesheet && tilesheet.width > 0) {
+      const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
+      const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
+      const clusters = clusterStandingTiles(standingCells);
+      const objScale = tilePx * 1.14;
+
+      for (const cl of clusters) {
+        const cx = (cl.bx0 + cl.bx1 + 1) * 0.5;
+        const footTy = cl.by1 + 0.85;
+        const { sx, sy } = proj.worldToScreen(cx, footTy);
+        const spanW = (cl.bx1 - cl.bx0 + 1) * objScale;
+        const spanH = (cl.by1 - cl.by0 + 1) * objScale;
+
+        drawQueue.push({
+          sortKey: cx + footTy,
+          draw: () => {
+            // Soft ground contact shadow lifts the object cleanly off the isometric floor
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + 2, spanW * 0.44, Math.max(4, Math.min(spanH * 0.16, isoH * 0.6)), 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (let i = 0; i < cl.tiles.length; i++) {
+              const t = cl.tiles[i];
+              let tileId = t.tid - 1;
+              if (tileId < 0) continue;
+              const animDef = world?.animated?.[String(t.tid)];
+              if (animDef && animDef.l > 1) {
+                const delay = animDef.d || 160;
+                tileId += Math.floor(sceneTime / delay + (t.gx * 2 + t.gy) / 3) % animDef.l;
+              }
+              const srcX = (tileId % tilesetCols) * artTile;
+              const srcY = Math.floor(tileId / tilesetCols) * artTile;
+              const dx = (t.gx - cx) * objScale;
+              const dy = (t.gy - (cl.by1 + 1)) * objScale;
+              ctx.drawImage(
+                tilesheet,
+                srcX,
+                srcY,
+                artTile,
+                artTile,
+                sx + dx,
+                sy + dy,
+                Math.ceil(objScale) + 0.5,
+                Math.ceil(objScale) + 0.5,
+              );
+            }
+          },
+        });
+      }
+    }
+
+    // 2c. Sealed Gates (3D glowing crimson/gold rune barrier)
+    const gatePulse = 0.5 + Math.sin(now / 190) * 0.18;
+    for (const gate of world?.gates || []) {
+      if (typeof engine.isGateUnlocked === 'function' && engine.isGateUnlocked(gate)) continue;
+      for (const [gx, gy] of gate.tiles || []) {
+        if (gx < minTx || gx > maxTx || gy < minTy || gy > maxTy) continue;
+        const { sx, sy } = proj.worldToScreen(gx + 0.5, gy + 0.5);
+        drawQueue.push({
+          sortKey: gx + gy + 0.72,
+          draw: () => {
+            drawIsoWallBlock(
+              ctx,
+              sx,
+              sy,
+              halfW * 0.92,
+              halfH * 0.92,
+              isoH * 1.1,
+              `rgba(250, 204, 21, ${(gatePulse * 0.7).toFixed(2)})`,
+              `rgba(185, 28, 28, ${(gatePulse * 0.8).toFixed(2)})`,
+              `rgba(127, 29, 29, ${(gatePulse * 0.85).toFixed(2)})`,
+              'rgba(254, 240, 138, 0.9)',
+            );
+          },
+        });
+      }
+    }
+
+    // 2d. SNSHero World Landmarks (with grounded shadow)
     for (const lm of world?.landmarks || []) {
       if (lm.x + lm.wTiles < minTx - 2 || lm.x > maxTx + 2 || lm.y + lm.hTiles < minTy - 2 || lm.y > maxTy + 2) continue;
       const img = engine.assets?.images?.get(lm.key);
@@ -646,12 +1088,16 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       drawQueue.push({
         sortKey: cx + cy + lm.hTiles * 0.35,
         draw: () => {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 4, dw * 0.42, Math.max(8, dh * 0.14), 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.drawImage(img, sx - dw * 0.5, sy - dh * 0.82, dw, dh);
         },
       });
     }
 
-    // 2b. SNSHero World Props (trees, lamps, signposts, statues)
+    // 2e. SNSHero World Props (with grounded shadow)
     for (const pr of world?.props || []) {
       if (pr.x < minTx - 2 || pr.x > maxTx + 2 || pr.y < minTy - 2 || pr.y > maxTy + 2) continue;
       const img = engine.assets?.images?.get(pr.key);
@@ -662,14 +1108,18 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       const dw = sc * aspect;
       const dh = sc;
       drawQueue.push({
-        sortKey: pr.x + pr.y + 0.7,
+        sortKey: pr.x + pr.y + 0.78,
         draw: () => {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 2, dw * 0.38, Math.max(4, dh * 0.14), 0, 0, Math.PI * 2);
+          ctx.fill();
           ctx.drawImage(img, sx - dw * 0.5, sy - dh * 0.88, dw, dh);
         },
       });
     }
 
-    // 2c. Siege Castle Building
+    // 2f. Siege Castle Building
     if (world?.siegeCastle) {
       const sc = world.siegeCastle;
       const cx = sc.x + sc.w * 0.5;
@@ -682,6 +1132,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         drawQueue.push({
           sortKey: cx + cy + 2,
           draw: () => {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + 6, dw * 0.44, Math.max(10, dh * 0.14), 0, 0, Math.PI * 2);
+            ctx.fill();
             if (cImg && cImg.complete && cImg.naturalWidth > 0) {
               ctx.drawImage(cImg, sx - dw * 0.5, sy - dh * 0.78, dw, dh);
             }
@@ -692,7 +1146,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
-    // 2d. 4 Field Town-Management Houses (exact SNSHero Zelda-style buildings + real screen-space hitboxes!)
+    // 2g. 4 Field Town-Management Houses
     engine.fieldTownHouseHitRects = [];
     const fieldTownState = loadTownState();
     const FIELD_TOWN_HOUSES: Array<{ id: TownDistrictId; assetKey: string; tileX: number; tileY: number; flagColor: string }> = [
@@ -747,7 +1201,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.drawImage(bldgImg, sx - houseSize * 0.5, sy - houseSize * 0.88, houseSize, houseSize);
           }
 
-          // SNSHero parchment signboard
           const label = `${engine.lang === 'ko' ? def.nameKo : def.nameEn} Lv.${dist.level}${ready ? ' ★' : ''}`;
           ctx.save();
           ctx.font = `900 ${Math.max(10, Math.round(4.6 * zoom))}px ui-monospace, monospace`;
@@ -771,7 +1224,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2e. World Vehicle Spots (actual SNSHero vehicle sprites!)
+    // 2h. World Vehicle Spots
     for (const spot of WORLD_VEHICLE_SPOTS) {
       if (spot.x < minTx - 2 || spot.x > maxTx + 2 || spot.y < minTy - 2 || spot.y > maxTy + 2) continue;
       const { sx, sy } = proj.worldToScreen(spot.x + 0.5, spot.y + 0.5);
@@ -791,7 +1244,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2f. Swirling Portal Visual
+    // 2i. Swirling Portal Visual
     if (engine.portalVisual && now - engine.portalVisual.createdAt < 2500 && typeof engine.drawDiabloPortal === 'function') {
       const { sx, sy } = proj.worldToScreen(engine.portalVisual.x + 0.5, engine.portalVisual.y + 0.5);
       drawQueue.push({
@@ -800,7 +1253,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2g. Chests (exact SNSHero chest sprite)
+    // 2j. Chests
     const chestImg = engine.assets?.images?.get('chest');
     for (const chest of engine.chests || []) {
       if (chest.opened) continue;
@@ -809,6 +1262,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       drawQueue.push({
         sortKey: chest.gridX + chest.gridY + 0.65,
         draw: () => {
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 2, tilePx * 0.42, tilePx * 0.16, 0, 0, Math.PI * 2);
+          ctx.fill();
           if (chestImg && chestImg.complete && chestImg.naturalWidth > 0) {
             const sz = tilePx * 1.15;
             ctx.drawImage(chestImg, 0, 0, chestImg.naturalWidth, chestImg.naturalHeight, sx - sz * 0.5, sy - sz * 0.82, sz, sz);
@@ -817,7 +1274,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2h. Ground Items (exact SNSHero item sprites + sparks + loot beams)
+    // 2k. Ground Items
     const sparksImg = engine.assets?.images?.get('sparks');
     const sparksFrame = Math.floor(now / 120) % 6;
     for (const item of engine.items || []) {
@@ -866,7 +1323,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2i. Raid Ground Loot Drops
+    // 2l. Raid Ground Loot Drops
     for (const drop of engine.raidGroundDrops || []) {
       if (drop.collected) continue;
       if (drop.gridX < minTx - 2 || drop.gridX > maxTx + 2 || drop.gridY < minTy - 2 || drop.gridY > maxTy + 2) continue;
@@ -886,7 +1343,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2j. World Raid Boss (using SNSHero's actual raid boss image!)
+    // 2m. World Raid Boss
     const raid = engine.worldRaid;
     if (raid && raid.active && raid.hp > 0 && raid.gridX >= minTx - 6 && raid.gridX <= maxTx + 6 && raid.gridY >= minTy - 6 && raid.gridY <= maxTy + 6) {
       const { sx, sy } = proj.worldToScreen(raid.gridX + 0.5, raid.gridY + 0.5);
@@ -923,7 +1380,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2k. Rainbow Treasure Goblin & Whimsydale Portal
+    // 2n. Rainbow Treasure Goblin & Whimsydale Portal
     const rg = engine.rainbowGoblin;
     if (rg && rg.alive && rg.gridX >= minTx - 2 && rg.gridX <= maxTx + 2 && rg.gridY >= minTy - 2 && rg.gridY <= maxTy + 2) {
       const { sx, sy } = proj.worldToScreen(rg.x / TILE_SIZE + 0.5, rg.y / TILE_SIZE + 0.5);
@@ -951,8 +1408,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
   } else if (isHub) {
-    // Elwin Hub Decor Trees (exact SNSHero tilesheet tree block 213, 4×5)
-    const tilesheet = engine.assets?.tilesheet;
+    // Elwin Hub Decor Trees (with grounded contact shadow)
     const hubTileSrc = tilesheet ? Math.max(16, Math.round(tilesheet.width / 20)) : 16;
     const tilesetCols = tilesheet ? Math.max(1, Math.floor(tilesheet.width / hubTileSrc)) : 20;
     for (const t of ELWIN_HUB_DECOR_TREES) {
@@ -961,8 +1417,12 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       drawQueue.push({
         sortKey: t.x + t.y + 0.7,
         draw: () => {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 2, tilePx * 1.0, tilePx * 0.38, 0, 0, Math.PI * 2);
+          ctx.fill();
           if (tilesheet && tilesheet.width > 0) {
-            const idx = 212; // tile 213 - 1
+            const idx = 212;
             const tsx = (idx % tilesetCols) * hubTileSrc;
             const tsy = Math.floor(idx / tilesetCols) * hubTileSrc;
             const tw = tilePx * 2.4;
@@ -973,7 +1433,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // Elwin Hub 14 Facilities (actual SNSHero facility building sprites!)
+    // Elwin Hub 14 Facilities (with grounded shadow)
     for (const fac of ELWIN_HUB_FACILITIES) {
       const cx = fac.x + fac.wTiles * 0.5;
       const cy = fac.y + fac.hTiles * 0.5;
@@ -987,6 +1447,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         sortKey: cx + cy + 1.5,
         draw: () => {
           drawIsoDiamondOutline(ctx, door.sx, door.sy, halfW * 0.75, halfH * 0.75, 'rgba(250, 204, 21, 0.85)', 'rgba(250, 204, 21, 0.22)', 1.5);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 4, bw * 0.44, Math.max(8, bh * 0.14), 0, 0, Math.PI * 2);
+          ctx.fill();
           if (bImg && bImg.complete && bImg.naturalWidth > 0) {
             ctx.drawImage(bImg, sx - bw * 0.5, sy - bh * 0.86, bw, bh);
           }
@@ -996,7 +1460,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // Elwin Portal back to Open World
     const portal = proj.worldToScreen(ELWIN_HUB_SIZE.portalX + 0.5, ELWIN_HUB_SIZE.portalY + 0.5);
     drawQueue.push({
       sortKey: ELWIN_HUB_SIZE.portalX + ELWIN_HUB_SIZE.portalY + 0.8,
@@ -1016,7 +1479,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       },
     });
 
-    // Story NPC
     const sn = proj.worldToScreen(ELWIN_HUB_STORY_NPC.x + 0.5, ELWIN_HUB_STORY_NPC.y + 0.5);
     drawQueue.push({
       sortKey: ELWIN_HUB_STORY_NPC.x + ELWIN_HUB_STORY_NPC.y + 0.9,
@@ -1043,87 +1505,128 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         );
       },
     });
-  } else if (isTavern) {
-    const ex = proj.worldToScreen(TAVERN_INTERIOR_SIZE.exitX + 0.5, TAVERN_INTERIOR_SIZE.exitY + 0.5);
-    drawQueue.push({
-      sortKey: TAVERN_INTERIOR_SIZE.exitX + TAVERN_INTERIOR_SIZE.exitY + 0.7,
-      draw: () => {
-        if (typeof engine.drawDiabloPortal === 'function') {
-          engine.drawDiabloPortal(ctx, ex.sx, ex.sy, tilePx * 1.1, '#38bdf8', now);
-        }
-        drawNameplateAndHp(ctx, ex.sx, ex.sy - tilePx * 1.8, engine.lang === 'ko' ? '마을로 나가기' : 'Exit Tavern', '#bae6fd', '#38bdf8', zoom);
-      },
-    });
-    for (const n of TAVERN_NPCS) {
-      const p = proj.worldToScreen(n.x + 0.5, n.y + 0.5);
+  } else if (isTavern || isLibrary) {
+    // 3D Extruded Perimeter Back Walls (top & left walls give crisp diorama interior depth!)
+    const wallH = isoH * 1.35;
+    for (let gx = minTx; gx <= maxTx; gx++) {
+      const { sx, sy } = proj.worldToScreen(gx + 0.5, 0.5);
       drawQueue.push({
-        sortKey: n.x + n.y + 0.9,
-        draw: () => {
-          drawSnsheroActorUpright(
-            engine,
+        sortKey: gx + 0.5,
+        draw: () =>
+          drawIsoWallBlock(
             ctx,
-            {
-              id: `tavern-${n.id}`,
-              kind: 'npc',
-              name: engine.lang === 'ko' ? n.nameKo : n.nameEn,
-              spriteId: n.spriteId,
-              animState: 'idle',
-              animFrame: 0,
-              orientation: 'down',
-            },
-            p.sx,
-            p.sy,
-            tilePx,
-            zoom,
-            sceneTime,
-            now,
-            false,
-          );
-        },
+            sx,
+            sy,
+            halfW,
+            halfH,
+            wallH,
+            isTavern ? '#784e30' : '#64748b',
+            isTavern ? '#593720' : '#475569',
+            isTavern ? '#422816' : '#334155',
+          ),
       });
     }
-  } else if (isLibrary) {
-    const ex = proj.worldToScreen(LIBRARY_INTERIOR_SIZE.exitX + 0.5, LIBRARY_INTERIOR_SIZE.exitY + 0.5);
-    drawQueue.push({
-      sortKey: LIBRARY_INTERIOR_SIZE.exitX + LIBRARY_INTERIOR_SIZE.exitY + 0.7,
-      draw: () => {
-        if (typeof engine.drawDiabloPortal === 'function') {
-          engine.drawDiabloPortal(ctx, ex.sx, ex.sy, tilePx * 1.1, '#a855f7', now);
-        }
-        drawNameplateAndHp(ctx, ex.sx, ex.sy - tilePx * 1.8, engine.lang === 'ko' ? '마을로 나가기' : 'Exit Library', '#ddd6fe', '#8b5cf6', zoom);
-      },
-    });
-    for (const n of LIBRARY_LIBRARIANS) {
-      const p = proj.worldToScreen(n.x + 0.5, n.y + 0.5);
+    for (let gy = Math.max(1, minTy); gy <= maxTy; gy++) {
+      const { sx, sy } = proj.worldToScreen(0.5, gy + 0.5);
       drawQueue.push({
-        sortKey: n.x + n.y + 0.9,
-        draw: () => {
-          drawSnsheroActorUpright(
-            engine,
+        sortKey: gy + 0.5,
+        draw: () =>
+          drawIsoWallBlock(
             ctx,
-            {
-              id: `lib-${n.id}`,
-              kind: 'npc',
-              name: engine.lang === 'ko' ? n.nameKo : n.nameEn,
-              spriteId: n.spriteId,
-              animState: 'idle',
-              animFrame: 0,
-              orientation: 'down',
-            },
-            p.sx,
-            p.sy,
-            tilePx,
-            zoom,
-            sceneTime,
-            now,
-            false,
-          );
+            sx,
+            sy,
+            halfW,
+            halfH,
+            wallH,
+            isTavern ? '#784e30' : '#64748b',
+            isTavern ? '#593720' : '#475569',
+            isTavern ? '#422816' : '#334155',
+          ),
+      });
+    }
+
+    if (isTavern) {
+      const ex = proj.worldToScreen(TAVERN_INTERIOR_SIZE.exitX + 0.5, TAVERN_INTERIOR_SIZE.exitY + 0.5);
+      drawQueue.push({
+        sortKey: TAVERN_INTERIOR_SIZE.exitX + TAVERN_INTERIOR_SIZE.exitY + 0.7,
+        draw: () => {
+          if (typeof engine.drawDiabloPortal === 'function') {
+            engine.drawDiabloPortal(ctx, ex.sx, ex.sy, tilePx * 1.1, '#38bdf8', now);
+          }
+          drawNameplateAndHp(ctx, ex.sx, ex.sy - tilePx * 1.8, engine.lang === 'ko' ? '마을로 나가기' : 'Exit Tavern', '#bae6fd', '#38bdf8', zoom);
         },
       });
+      for (const n of TAVERN_NPCS) {
+        const p = proj.worldToScreen(n.x + 0.5, n.y + 0.5);
+        drawQueue.push({
+          sortKey: n.x + n.y + 0.9,
+          draw: () => {
+            drawSnsheroActorUpright(
+              engine,
+              ctx,
+              {
+                id: `tavern-${n.id}`,
+                kind: 'npc',
+                name: engine.lang === 'ko' ? n.nameKo : n.nameEn,
+                spriteId: n.spriteId,
+                animState: 'idle',
+                animFrame: 0,
+                orientation: 'down',
+              },
+              p.sx,
+              p.sy,
+              tilePx,
+              zoom,
+              sceneTime,
+              now,
+              false,
+            );
+          },
+        });
+      }
+    } else {
+      const ex = proj.worldToScreen(LIBRARY_INTERIOR_SIZE.exitX + 0.5, LIBRARY_INTERIOR_SIZE.exitY + 0.5);
+      drawQueue.push({
+        sortKey: LIBRARY_INTERIOR_SIZE.exitX + LIBRARY_INTERIOR_SIZE.exitY + 0.7,
+        draw: () => {
+          if (typeof engine.drawDiabloPortal === 'function') {
+            engine.drawDiabloPortal(ctx, ex.sx, ex.sy, tilePx * 1.1, '#a855f7', now);
+          }
+          drawNameplateAndHp(ctx, ex.sx, ex.sy - tilePx * 1.8, engine.lang === 'ko' ? '마을로 나가기' : 'Exit Library', '#ddd6fe', '#8b5cf6', zoom);
+        },
+      });
+      for (const n of LIBRARY_LIBRARIANS) {
+        const p = proj.worldToScreen(n.x + 0.5, n.y + 0.5);
+        drawQueue.push({
+          sortKey: n.x + n.y + 0.9,
+          draw: () => {
+            drawSnsheroActorUpright(
+              engine,
+              ctx,
+              {
+                id: `lib-${n.id}`,
+                kind: 'npc',
+                name: engine.lang === 'ko' ? n.nameKo : n.nameEn,
+                spriteId: n.spriteId,
+                animState: 'idle',
+                animFrame: 0,
+                orientation: 'down',
+              },
+              p.sx,
+              p.sy,
+              tilePx,
+              zoom,
+              sceneTime,
+              now,
+              false,
+            );
+          },
+        });
+      }
     }
   }
 
-  // 2l. Queue ALL Live SNSHero Actors (Player, Companions, Peers, AI, NPCs, Mobs)
+  // 2o. Queue ALL Live SNSHero Actors
   const queueActor = (actor: any, forcedKind?: string) => {
     if (!actor) return;
     if ('isDead' in actor && actor.isDead && !actor.isDyingAnim) return;
@@ -1168,31 +1671,11 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     drawQueue[i].draw();
   }
 
-  // 2m. Foreground High Tiles (projected smoothly in isometric space so tree canopies overlap!)
-  if (isField && cachedHighInfo && cachedHighInfo.hasHighTiles && cachedHighInfo.highCacheCanvas) {
-    const cacheDpr = Math.min(2, Math.max(1, dpr));
-    ctx.save();
-    ctx.setTransform(sxScale * dpr, syScale * dpr, -sxScale * dpr, syScale * dpr, tx0 * dpr, ty0 * dpr);
-    ctx.drawImage(
-      cachedHighInfo.highCacheCanvas,
-      0,
-      0,
-      cachedHighInfo.highCacheCanvas.width,
-      cachedHighInfo.highCacheCanvas.height,
-      cachedHighInfo.minX * tilePx,
-      cachedHighInfo.minY * tilePx,
-      cachedHighInfo.highCacheCanvas.width / cacheDpr,
-      cachedHighInfo.highCacheCanvas.height / cacheDpr,
-    );
-    ctx.restore();
-  }
-
   // =========================================================================
   // PASS 3: SNSHero SKILL VFX, FLOATING DAMAGE TEXTS, SPEECH BUBBLES & LIGHTING
   // =========================================================================
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  // PixelFX Skill VFX
   for (const vfx of engine.activeVfxs || []) {
     const img = engine.assets?.images?.get(`pfx-${vfx.vfxId}`);
     const pmeta = engine.assets?.pixelfxMeta?.[vfx.vfxId];
@@ -1220,7 +1703,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     );
   }
 
-  // Floating Damage / Heal Texts
   if ((engine.floatingTexts || []).length > 0) {
     ctx.save();
     const fontSize = Math.max(12, Math.round(7.5 * zoom));
@@ -1241,7 +1723,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     ctx.restore();
   }
 
-  // Speech Bubbles (SNSHero style)
   if (!engine.bossCutin && (!engine.activeChoice || engine.activeChoice.kind === 'blessing') && (engine.bubbles || []).length > 0) {
     ctx.save();
     const fontSize = Math.max(11, Math.min(15, Math.round(6.2 * zoom)));
@@ -1278,7 +1759,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     ctx.restore();
   }
 
-  // Natural SNSHero Day/Night Cycle Tint (no dark Diablo II vignette!)
   const lighting = getTimeOfDayLighting(engine.timeOfDayPhase || 'noon');
   if (lighting.tintAlpha > 0.01) {
     ctx.fillStyle = lighting.tintColor;
@@ -1300,7 +1780,6 @@ export function installQuarterViewMode(): void {
   const origSetJoystickVector = proto.setJoystickVector;
   const origUpdatePlayerMovement = proto.updatePlayerMovement;
 
-  // 1. Quarter-View Isometric Renderer using 100% existing SNSHero design
   proto.render = function patchedRender(now: number): void {
     if (this.worldMapOverview) {
       return origRender.call(this, now);
@@ -1308,7 +1787,6 @@ export function installQuarterViewMode(): void {
     renderQuarterViewSnshero(this, now);
   };
 
-  // 2. Inverse 2:1 Isometric Pointer Tap Handler
   proto.handleCanvasTap = function patchedHandleCanvasTap(clientX: number, clientY: number): void {
     if (!this.started || !this.canvas) return;
     if (this.worldMapOverview) {
@@ -1319,7 +1797,6 @@ export function installQuarterViewMode(): void {
     const px = clientX - rect.left;
     const py = clientY - rect.top;
 
-    // Check Field Town-Management Houses in real isometric screen space first
     if (this.worldMode === 'field' && Array.isArray(this.fieldTownHouseHitRects)) {
       const fPad = 6;
       const clickedFieldHouse = this.fieldTownHouseHitRects.find(
@@ -1348,7 +1825,6 @@ export function installQuarterViewMode(): void {
     }
   };
 
-  // 3. Screen-Aligned Isometric Joystick Rotation
   proto.setJoystickVector = function patchedSetJoystickVector(dx: number, dy: number): void {
     if (this.worldMapOverview || (dx === 0 && dy === 0)) {
       return origSetJoystickVector.call(this, dx, dy);
@@ -1358,7 +1834,6 @@ export function installQuarterViewMode(): void {
     return origSetJoystickVector.call(this, isoDx, isoDy);
   };
 
-  // 4. Screen-Aligned Isometric Keyboard Movement (WASD / Arrow Keys)
   if (typeof origUpdatePlayerMovement === 'function') {
     proto.updatePlayerMovement = function patchedUpdatePlayerMovement(dt: number, now: number): void {
       if (this.worldMapOverview || !this.keysDown) {
