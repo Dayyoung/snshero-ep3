@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { QuestChestArt } from './QuestItemArt';
 import { QuestChestOpeningStage } from './QuestChestOpeningStage';
-import { QuestOverlayClose, QuestOverlayPanel, overlaySecondary } from './QuestOverlayPanel';
+import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlaySecondary } from './QuestOverlayPanel';
 import {
   CHECKOUT_COUNTRIES,
   QUEST_CHEST_PACKAGES,
@@ -227,7 +227,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-3.5">
           {statusMsg && (
             <div
               role="status"
@@ -273,7 +273,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         disabled={cnt === 0}
                         onClick={() => handleUseChest(tier)}
                         data-testid={`supply-owned-tier-${tier}`}
-                        className={`flex flex-col items-center justify-center rounded-sm border p-2.5 transition ${
+                        className={`flex flex-col items-center justify-center rounded-sm border p-2.5 transition ${overlayFocus} ${
                           cnt > 0
                             ? 'bq-row-active cursor-pointer hover:brightness-95'
                             : 'border-[#b5ad94] bg-[#d4ceba]/60 opacity-60 cursor-not-allowed'
@@ -299,7 +299,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                   onClick={() => handleUseChest()}
                   disabled={totalChests === 0}
                   data-testid="supply-use-chest-btn"
-                  className={`flex min-h-[50px] items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-white transition ${
+                  className={`flex min-h-[50px] items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black tabular-nums text-white transition ${overlayFocus} ${
                     totalChests > 0 ? 'bq-btn-red cursor-pointer' : 'bg-[#8d8674] cursor-not-allowed opacity-70'
                   }`}
                 >
@@ -313,7 +313,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                     setStep('BUY_CATALOG');
                   }}
                   data-testid="supply-buy-btn"
-                  className="bq-btn-stone flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-white"
+                  className={`bq-btn-stone flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-3 text-sm font-black text-white ${overlayFocus}`}
                 >
                   <ShoppingBag className="h-5 w-5" aria-hidden="true" />
                   {isKo ? '구매' : 'Buy'}
@@ -442,7 +442,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                               setSelectedPkg(pkg);
                               setStep('BUY_COUNTRY');
                             }}
-                            className="bq-btn-red min-h-[44px] shrink-0 px-3 py-1 text-xs font-black text-white"
+                            className={`bq-btn-red min-h-[44px] shrink-0 px-3 py-1 text-xs font-black tabular-nums text-white ${overlayFocus}`}
                           >
                             {isKo ? `₩${pkg.priceKrw.toLocaleString()}` : `$${pkg.priceUsd.toFixed(2)}`}
                           </button>

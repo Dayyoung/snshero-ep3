@@ -251,7 +251,11 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                 </button>
               </div>
 
-              {mails.map((m) => (
+              {mails.length === 0 ? (
+                <div className={`${overlaySection} px-3 py-6 text-center text-xs font-bold text-[#574b42]`}>
+                  {isKo ? '현재 받은 보상메일이 없습니다.' : 'No reward mails in your inbox yet.'}
+                </div>
+              ) : mails.map((m) => (
                 <div
                   key={m.id}
                   data-testid={`mailbox-item-${m.id}`}
@@ -398,8 +402,8 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
               {statusNote && (
                 <div
                   data-testid="mailbox-status-note"
-                  role="status"
-                  aria-live="polite"
+                  role={statusNote.tone === 'err' ? 'alert' : 'status'}
+                  aria-live={statusNote.tone === 'err' ? 'assertive' : 'polite'}
                   className={`border px-3 py-2 text-[11px] font-bold ${
                     statusNote.tone === 'err'
                       ? 'border-[#d7a9a6] bg-[#f8ebe7] text-[#852229]'
