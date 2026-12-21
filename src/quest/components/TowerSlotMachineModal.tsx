@@ -164,6 +164,7 @@ function renderMedallionCell(sym: SymbolId, isKo: boolean, isHighlighted: boolea
       <img
         src={vis.img}
         alt={isKo ? vis.labelKo : vis.labelEn}
+        decoding="async"
         className="h-[52px] w-[52px] object-contain sm:h-[58px] sm:w-[58px]"
         draggable={false}
       />
@@ -202,6 +203,8 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
   const completedRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const shakeTimerRef = useRef<number | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   const triggerFinish = () => {
     if (completedRef.current) return;
@@ -214,17 +217,18 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
       window.clearTimeout(shakeTimerRef.current);
       shakeTimerRef.current = null;
     }
-    onComplete(outcome.id);
+    onCompleteRef.current(outcome.id);
   };
 
   useEffect(() => {
     arcadeAudio.unlock();
     arcadeAudio.playSlotLever();
 
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const targetShift = STRIP_LENGTH - VISIBLE_ROWS;
     const isNearMissOrMatch = finalGrid[0][1] === finalGrid[1][1];
-    const stopTimes = [480, 780, isNearMissOrMatch ? 1180 : 1020];
-    const bounceDur = 200;
+    const stopTimes = reducedMotion ? [120, 200, 280] : [480, 780, isNearMissOrMatch ? 1180 : 1020];
+    const bounceDur = reducedMotion ? 0 : 200;
     const stopped: [boolean, boolean, boolean] = [false, false, false];
     let teaseFired = false;
     let lastTick = 0;
@@ -260,7 +264,7 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
             const sp = (p - 0.08) / 0.92;
             const eased = 1 - Math.pow(1 - sp, 2.3);
             nextOffsets[col] = eased * targetShift;
-            nextBlurs[col] = Math.min(5.0, (1 - sp) * 6.0);
+            nextBlurs[col] = reducedMotion ? 0 : Math.min(5.0, (1 - sp) * 6.0);
           }
         } else if (elapsed < stopAt + bounceDur) {
           allDone = false;
@@ -369,7 +373,7 @@ export const TowerSlotMachineModal: React.FC<TowerSlotMachineModalProps> = ({ la
               {isKo ? '타워 로열 3×3 필살기 슬롯' : 'ROYAL TOWER 3×3 ULTIMATE SLOT'}
             </h3>
           </div>
-          <span className="rounded-sm border border-[#365f4d] bg-[#365f4d] px-2 py-0.5 text-[10px] font-bold text-[#faf7f0]">
+          <span className="rounded-sm border border-[#365f4d] bg-[#365f4d] px-2 py-0.5 text-[10px] font-bold text-[#faf7f0] tabular-nums">
             {isKo ? '100% 발동 · 10초 쿨' : '100% · 10s CD'}
           </span>
         </div>
