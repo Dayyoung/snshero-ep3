@@ -1,0 +1,1335 @@
+import { QuestArenaEngine } from '../quest/arenaEngine';
+import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
+
+// Beveled polygon vertex tables matching QuestArenaEngine
+const BLADE_OUTER_PTS: ReadonlyArray<[number, number]> = [
+  [13, -2.6],
+  [13, 2.6],
+  [3, 7.6],
+  [-11, 5.2],
+  [-6, 0],
+  [-11, -5.2],
+  [3, -7.6],
+];
+const BLADE_CORE_PTS: ReadonlyArray<[number, number]> = [
+  [8.5, -1.4],
+  [8.5, 1.4],
+  [2.5, 3.8],
+  [-4.5, 0],
+  [2.5, -3.8],
+];
+const SLASH_SPARK_PTS: ReadonlyArray<[number, number]> = [
+  [6, -1.5],
+  [6, 1.5],
+  [0, 4.5],
+  [-6, 1.5],
+  [-6, -1.5],
+  [0, -4.5],
+];
+const ARROW_PTS: ReadonlyArray<[number, number]> = [
+  [11.5, -1.8],
+  [11.5, 1.8],
+  [-4, 6.8],
+  [-10, 0],
+  [-4, -6.8],
+];
+const FLAME_OUTER_PTS: ReadonlyArray<[number, number]> = [
+  [10.5, -2.8],
+  [10.5, 2.8],
+  [1, 8.2],
+  [-11, 4.2],
+  [-14, 0],
+  [-11, -4.2],
+  [1, -8.2],
+];
+const FLAME_CORE_PTS: ReadonlyArray<[number, number]> = [
+  [7.2, -1.5],
+  [7.2, 1.5],
+  [1.2, 4.4],
+  [-7.5, 0],
+  [1.2, -4.4],
+];
+const LANCE_PTS: ReadonlyArray<[number, number]> = [
+  [11.5, -2.2],
+  [11.5, 2.2],
+  [2.5, 6.6],
+  [-9.5, 3.8],
+  [-6.5, 0],
+  [-9.5, -3.8],
+  [2.5, -6.6],
+];
+const LANCE_CORE_PTS: ReadonlyArray<[number, number]> = [
+  [8.5, -1.1],
+  [8.5, 1.1],
+  [2, 3.1],
+  [-5.2, 0],
+  [2, -3.1],
+];
+
+const SQRT1_2 = Math.SQRT1_2;
+const MOVE_KEY_CODES = [
+  'ArrowLeft',
+  'KeyA',
+  'ArrowRight',
+  'KeyD',
+  'ArrowUp',
+  'KeyW',
+  'ArrowDown',
+  'KeyS',
+] as const;
+
+let installed = false;
+
+interface DepthItem {
+  depth: number;
+  kind: 'mob' | 'comp' | 'player' | 'drop' | 'shield';
+  ref?: any;
+}
+
+export function installArenaQuarterViewMode(): void {
+  if (installed) return;
+  installed = true;
+
+  const proto = QuestArenaEngine.prototype as any;
+  const origSetJoystickVector = proto.setJoystickVector;
+  const origUpdate = proto.update;
+  const origTriggerDash = proto.triggerDash;
+
+  // 1. Rotate virtual joystick vector by 45° so screen-up/right/down/left match isometric axes
+  proto.setJoystickVector = function (this: any, dx: number, dy: number) {
+    if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
+      return origSetJoystickVector.call(this, 0, 0);
+    }
+    const wx = (dx + dy) * SQRT1_2;
+    const wy = (dy - dx) * SQRT1_2;
+    return origSetJoystickVector.call(this, wx, wy);
+  };
+
+  // 2. Rotate held WASD / Arrow keys by 45° during update(), leaving AUTO AI intact
+  proto.update = function (this: any, dt: number, now: number) {
+    const keys: Set<string> = this.keysDown;
+    let kx = 0;
+    let ky = 0;
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) kx -= 1;
+    if (keys.has('ArrowRight') || keys.has('KeyD')) kx += 1;
+    if (keys.has('ArrowUp') || keys.has('KeyW')) ky -= 1;
+    if (keys.has('ArrowDown') || keys.has('KeyS')) ky += 1;
+
+    const prevX = this.playerX;
+    const prevY = this.playerY;
+
+    if (kx !== 0 || ky !== 0) {
+      const len = Math.hypot(kx, ky) || 1;
+      const nx = kx / len;
+      const ny = ky / len;
+      const wx = (nx + ny) * SQRT1_2;
+      const wy = (ny - nx) * SQRT1_2;
+
+      const savedKeys: string[] = [];
+      for (let i = 0; i < MOVE_KEY_CODES.length; i++) {
+        const code = MOVE_KEY_CODES[i];
+        if (keys.has(code)) {
+          savedKeys.push(code);
+          keys.delete(code);
+        }
+      }
+      const prevJoyX = this.joystickVec.x;
+      const prevJoyY = this.joystickVec.y;
+      this.joystickVec.x = wx;
+      this.joystickVec.y = wy;
+
+      try {
+        origUpdate.call(this, dt, now);
+      } finally {
+        this.joystickVec.x = prevJoyX;
+        this.joystickVec.y = prevJoyY;
+        for (let i = 0; i < savedKeys.length; i++) {
+          keys.add(savedKeys[i]);
+        }
+      }
+    } else {
+      origUpdate.call(this, dt, now);
+    }
+
+    // Align player horizontal facing with isometric screen movement direction
+    const dScreenX = (this.playerX - prevX) - (this.playerY - prevY);
+    if (Math.abs(dScreenX) > 0.35 && now >= this.playerAtkUntil) {
+      this.playerFacingLeft = dScreenX < 0;
+    }
+  };
+
+  // 3. Make Dash move horizontally along the isometric screen axis (instead of diagonal world-X)
+  proto.triggerDash = function (this: any) {
+    if (this.status !== 'running' || this.dashCooldown > 0) return;
+    const beforeX = this.playerX;
+    const dir = this.playerFacingLeft ? -1 : 1;
+    origTriggerDash.call(this);
+    // Replace pure world-X dash offset with isometric horizontal screen dash (wx = +dir*74, wy = -dir*74)
+    if (this.playerX !== beforeX) {
+      this.playerX = beforeX + dir * 74;
+      this.playerY -= dir * 74;
+    }
+  };
+
+  // 4. 2:1 Isometric Quarter-View Renderer for all Tower & Siege Arena modes
+  proto.render = function (this: any, now: number) {
+    if (!this.ctx || !this.canvas) return;
+    const ctx: CanvasRenderingContext2D = this.ctx;
+    const dpr: number = this.dpr || 1;
+    const w: number = this.viewportW;
+    const h: number = this.viewportH;
+    const { theme } = this.config;
+    const zoomScale: number = this.zoom || 1.1;
+
+    // 2:1 Diamond Isometric Scale (matches /dia Field & Village perspective)
+    const ISO_X = 0.74 * zoomScale;
+    const ISO_Y = 0.37 * zoomScale;
+
+    const shakeFactor =
+      this.shakeTime > 0 && this.shakeDuration > 0 ? this.shakeTime / this.shakeDuration : 0;
+    const effShake = this.shakeIntensity * shakeFactor;
+    const shakeX = effShake > 0 ? (Math.random() - 0.5) * effShake * 2 * zoomScale : 0;
+    const shakeY = effShake > 0 ? (Math.random() - 0.5) * effShake * 2 * zoomScale : 0;
+
+    const camBaseX: number = this.camInitialized ? this.camX : this.playerX;
+    const camBaseY: number = this.camInitialized ? this.camY : this.playerY;
+    const cx0 = w * 0.5 + shakeX;
+    const cy0 = h * 0.5 + shakeY;
+
+    const worldToScreenX = (wx: number, wy: number) => cx0 + (wx - camBaseX - (wy - camBaseY)) * ISO_X;
+    const worldToScreenY = (wx: number, wy: number) => cy0 + (wx - camBaseX + (wy - camBaseY)) * ISO_Y;
+
+    // Compute inverse-projected world bounding box covering all 4 screen corners
+    const invCorner = (sx: number, sy: number): [number, number] => {
+      const u = (sx - cx0) / ISO_X;
+      const v = (sy - cy0) / ISO_Y;
+      return [camBaseX + 0.5 * (u + v), camBaseY + 0.5 * (v - u)];
+    };
+    const c00 = invCorner(0, 0);
+    const c10 = invCorner(w, 0);
+    const c01 = invCorner(0, h);
+    const c11 = invCorner(w, h);
+    const padW = 180;
+    const minWX = Math.min(c00[0], c10[0], c01[0], c11[0]) - padW;
+    const maxWX = Math.max(c00[0], c10[0], c01[0], c11[0]) + padW;
+    const minWY = Math.min(c00[1], c10[1], c01[1], c11[1]) - padW;
+    const maxWY = Math.max(c00[1], c10[1], c01[1], c11[1]) + padW;
+
+    const useAdditive = this.perfTier !== 'low';
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Base backdrop fill so zero blank corners ever appear
+    ctx.fillStyle = this.config.mode === 'siege' ? '#5c564e' : theme.floorBg;
+    ctx.fillRect(0, 0, w, h);
+
+    // =========================================================================
+    // PASS 1: 2:1 ISOMETRIC GROUND PLANE
+    // =========================================================================
+    const eX = cx0 - (camBaseX - camBaseY) * ISO_X;
+    const eY = cy0 - (camBaseX + camBaseY) * ISO_Y;
+    ctx.save();
+    ctx.setTransform(
+      ISO_X * dpr,
+      ISO_Y * dpr,
+      -ISO_X * dpr,
+      ISO_Y * dpr,
+      eX * dpr,
+      eY * dpr,
+    );
+
+    // 1a. Baked Floor Texture or Siege Stone Courtyard
+    if (this.config.mode === 'siege') {
+      this.drawSiegeCourtyardBackground(ctx, minWX, minWY, maxWX - minWX, maxWY - minWY, now);
+    } else {
+      const bakedPat = this.getBakedFloorPattern(ctx, theme.floorTextureKey, theme.floorBg);
+      if (bakedPat) {
+        ctx.fillStyle = bakedPat;
+        ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+      } else {
+        ctx.fillStyle = theme.floorBg;
+        ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+        const step = 64;
+        const startX = Math.floor(minWX / step) * step;
+        const startY = Math.floor(minWY / step) * step;
+        ctx.strokeStyle = theme.tileLine;
+        ctx.lineWidth = 1.2;
+        for (let x = startX; x < maxWX + step; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, minWY);
+          ctx.lineTo(x, maxWY);
+          ctx.stroke();
+        }
+        for (let y = startY; y < maxWY + step; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(minWX, y);
+          ctx.lineTo(maxWX, y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 1b. Infinite Battlefield Ambient Ground Rune Anchors
+    ctx.save();
+    const cellStep = 420;
+    const minGX = Math.floor((minWX - cellStep) / cellStep) * cellStep;
+    const maxGX = maxWX + cellStep;
+    const minGY = Math.floor((minWY - cellStep) / cellStep) * cellStep;
+    const maxGY = maxWY + cellStep;
+    const runeStamp = this.getGlowStamp(theme.accent, 0.16);
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = 1.25;
+    for (let gy = minGY; gy <= maxGY; gy += cellStep) {
+      for (let gx = minGX; gx <= maxGX; gx += cellStep) {
+        const seed = Math.sin(gx * 0.013 + gy * 0.029);
+        const rx = gx + seed * 85;
+        const ry = gy + Math.cos(gx * 0.019 - gy * 0.017) * 85;
+        if (rx < minWX || rx > maxWX || ry < minWY || ry > maxWY) continue;
+        const glowR = 46 + Math.sin(this.elapsedSec * 1.6 + gx) * 6;
+        if (runeStamp) {
+          ctx.drawImage(runeStamp, rx - glowR, ry - glowR, glowR * 2, glowR * 2);
+        }
+        ctx.globalAlpha = 0.24;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.restore();
+
+    // 1c. Ground-Flat VFX Zones & Boss Telegraphs (tilt into exact 2:1 isometric ellipses)
+    for (let i = 0; i < this.zones.length; i++) {
+      const z = this.zones[i];
+      if (z.x + z.radius < minWX || z.x - z.radius > maxWX || z.y + z.radius < minWY || z.y - z.radius > maxWY) {
+        continue;
+      }
+      if (z.kind === 'dragon_shield') {
+        const fade = Math.min(1, z.life / 0.35);
+        const pulse = 0.97 + Math.sin(this.elapsedSec * 7.0) * 0.03;
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        ctx.fillStyle = `rgba(56, 189, 248, ${(0.09 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(125, 211, 252, ${(0.62 * fade).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.rotate(this.elapsedSec * 1.0);
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(0.52 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([16, 12]);
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * 0.88, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        continue;
+      }
+
+      if (z.kind === 'wind_song') {
+        const fade = Math.min(1, z.life / 0.35);
+        const windImg = this.assets.images.get('arena-ult-silia_wind');
+        const pulse = 0.97 + Math.sin(this.elapsedSec * 5.2) * 0.03;
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        if (windImg && windImg.naturalWidth > 0) {
+          ctx.globalAlpha = 0.54 * fade;
+          ctx.rotate(this.elapsedSec * 1.45);
+          const drawR = z.radius * 1.08 * pulse;
+          ctx.drawImage(windImg, -drawR, -drawR, drawR * 2, drawR * 2);
+        } else {
+          ctx.fillStyle = `rgba(34, 197, 94, ${(0.12 * fade).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(74, 222, 128, ${(0.58 * fade).toFixed(3)})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
+
+      if (z.kind === 'meteor_burn') {
+        const fade = Math.min(1, z.life / 0.45);
+        const craterImg = this.assets.images.get('arena-ult-ignis_crater');
+        const flicker = 0.96 + Math.sin(this.elapsedSec * 11 + z.x * 0.1) * 0.04;
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        if (craterImg && craterImg.naturalWidth > 0) {
+          ctx.globalAlpha = 0.48 * fade;
+          const drawR = z.radius * 1.12 * flicker;
+          ctx.drawImage(craterImg, -drawR, -drawR, drawR * 2, drawR * 2);
+        } else {
+          ctx.fillStyle = `rgba(249, 115, 22, ${(0.22 * fade).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(251, 146, 60, ${(0.55 * fade).toFixed(3)})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+        continue;
+      }
+
+      if (z.kind === 'quake_slam') {
+        const fade = Math.min(1, z.life / 0.35);
+        const quakeImg = this.assets.images.get('arena-ult-grimli_quake');
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        if (quakeImg && quakeImg.naturalWidth > 0) {
+          ctx.globalAlpha = 0.52 * fade;
+          const drawR = z.radius * 1.05;
+          ctx.drawImage(quakeImg, -drawR, -drawR, drawR * 2, drawR * 2);
+        } else {
+          ctx.fillStyle = `rgba(120, 53, 15, ${(0.18 * fade).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const wavePct = (this.elapsedSec * 1.6) % 1;
+        ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - wavePct) * 0.58 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius * (0.25 + wavePct * 0.75), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+
+      if (z.kind === 'boss_telegraph') {
+        const pct = 1 - Math.max(0, z.life / z.maxLife);
+        ctx.save();
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
+        ctx.strokeStyle = 'rgba(248, 113, 113, 0.9)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * pct, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+
+      const vfxKey = `arena-vfx-${z.kind}`;
+      const zImg = this.assets.images.get(vfxKey);
+      const lifeRatio = Math.max(0, z.life / z.maxLife);
+      const easeIn = Math.min(1, (1 - lifeRatio) * 5 + 0.25);
+      ctx.save();
+      if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(0.82, lifeRatio * 1.15 * easeIn);
+      ctx.translate(z.x, z.y);
+      ctx.rotate(
+        z.kind === 'star_circle'
+          ? this.elapsedSec * 0.42
+          : z.kind === 'abyss_vortex'
+            ? this.elapsedSec * 0.78
+            : 0,
+      );
+      if (zImg && zImg.width > 0) {
+        ctx.drawImage(zImg, -z.radius, -z.radius, z.radius * 2, z.radius * 2);
+      } else {
+        ctx.strokeStyle = theme.accent;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 1d. Ground Target Warning Rings for Ignis Meteors & Siege Cannonballs
+    for (let i = 0; i < this.ultMeteors.length; i++) {
+      const mt = this.ultMeteors[i];
+      const t = Math.max(0, Math.min(1, mt.progress));
+      ctx.save();
+      ctx.fillStyle = `rgba(239, 68, 68, ${(0.07 + t * 0.12).toFixed(3)})`;
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.58)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(mt.targetX, mt.targetY, mt.radius * (0.35 + t * 0.65), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (this.config.mode === 'siege') {
+      for (let i = 0; i < this.siegeCannonballs.length; i++) {
+        const cb = this.siegeCannonballs[i];
+        const t = Math.max(0, Math.min(1, cb.progress));
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cb.targetX, cb.targetY, cb.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(220, 38, 38, ${(0.12 + t * 0.22).toFixed(2)})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(248, 113, 113, ${(0.55 + t * 0.45).toFixed(2)})`;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cb.targetX, cb.targetY, cb.radius * t, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cb.targetX, cb.targetY, 6 + t * 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 1e. Orbiting Starlight Track & Ground Trails
+    const orbitLv = this.activeSkills['skill_star_slash'] || 0;
+    if (orbitLv > 0) {
+      const bladeCount = Math.min(5, 1 + Math.floor((orbitLv + 1) / 2));
+      const orbitR = 68 + Math.min(22, (orbitLv - 1) * 3);
+      ctx.save();
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(this.playerX, this.playerY, orbitR, 0, Math.PI * 2);
+      ctx.stroke();
+      const segCount = this.perfTier === 'low' ? 3 : 6;
+      if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+      for (let b = 0; b < bladeCount; b++) {
+        const ang = this.orbitAngle + (b * Math.PI * 2) / bladeCount;
+        for (let seg = segCount; seg >= 1; seg--) {
+          const aStart = ang - seg * 0.11;
+          const aEnd = aStart + 0.12;
+          ctx.strokeStyle = seg <= 2 ? 'rgba(253, 224, 71, 0.50)' : 'rgba(56, 189, 248, 0.32)';
+          ctx.globalAlpha = (1 - seg / (segCount + 1)) * 0.65;
+          ctx.lineWidth = Math.max(2.5, (segCount + 1 - seg) * 1.35);
+          ctx.beginPath();
+          ctx.arc(this.playerX, this.playerY, orbitR, aStart, aEnd);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 1f. Ground-Hugging Combat Effects (slash, beam, ring, nova)
+    for (let i = 0; i < this.effects.length; i++) {
+      const ef = this.effects[i];
+      if (ef.kind === 'lightning') continue;
+      if (ef.x + ef.radius < minWX || ef.x - ef.radius > maxWX || ef.y + ef.radius < minWY || ef.y - ef.radius > maxWY) {
+        continue;
+      }
+      const alpha = Math.max(0, ef.life / ef.maxLife);
+      ctx.save();
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
+      if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha;
+      if (ef.kind === 'slash' && ef.angle !== undefined) {
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 9 * alpha + 3;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, ef.radius, ef.angle - 0.85, ef.angle + 0.85);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3 * alpha + 1;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, ef.radius * 0.88, ef.angle - 0.72, ef.angle + 0.78);
+        ctx.stroke();
+
+        const leadAng = ef.angle + 0.78;
+        const lx = ef.x + Math.cos(leadAng) * ef.radius;
+        const ly = ef.y + Math.sin(leadAng) * ef.radius;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(leadAng + Math.PI / 2);
+        ctx.fillStyle = '#ffffff';
+        this.tracePoly(ctx, SLASH_SPARK_PTS, 0.7 + alpha * 0.5);
+        ctx.fill();
+        ctx.restore();
+      } else if (ef.kind === 'beam' && ef.angle !== undefined) {
+        const len = Math.max(24, ef.radius - 6);
+        const hw = Math.max(4, 13 * alpha);
+        const hwCore = Math.max(1.8, hw * 0.42);
+        ctx.translate(ef.x, ef.y);
+        ctx.rotate(ef.angle);
+        ctx.globalAlpha = alpha * 0.52;
+        ctx.fillStyle = ef.color;
+        ctx.beginPath();
+        ctx.moveTo(8, -hw * 0.55);
+        ctx.lineTo(14, -hw);
+        ctx.lineTo(len - 6, -hw);
+        ctx.lineTo(len, -hw * 0.45);
+        ctx.lineTo(len, hw * 0.45);
+        ctx.lineTo(len - 6, hw);
+        ctx.lineTo(14, hw);
+        ctx.lineTo(8, hw * 0.55);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(10, -hwCore * 0.5);
+        ctx.lineTo(14, -hwCore);
+        ctx.lineTo(len * 0.92 - 4, -hwCore);
+        ctx.lineTo(len * 0.92, 0);
+        ctx.lineTo(len * 0.92 - 4, hwCore);
+        ctx.lineTo(14, hwCore);
+        ctx.lineTo(10, hwCore * 0.5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2;
+        for (let c = 0; c < 3; c++) {
+          const cx = 18 + (len - 24) * ((c + 1) / 3.4);
+          ctx.beginPath();
+          ctx.moveTo(cx - 6, -hw * 0.85);
+          ctx.lineTo(cx + 2, 0);
+          ctx.lineTo(cx - 6, hw * 0.85);
+          ctx.stroke();
+        }
+      } else {
+        const rCur = ef.radius * (1.1 - alpha * 0.25);
+        const rStamp = this.getGlowStamp(ef.color, 0.24);
+        if (rStamp) ctx.drawImage(rStamp, ef.x - rCur, ef.y - rCur, rCur * 2, rCur * 2);
+
+        const spin = this.elapsedSec * 2.2;
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.rotate(spin);
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 3.2;
+        for (let s = 0; s < 8; s++) {
+          const a0 = (s * Math.PI * 2) / 8;
+          const a1 = a0 + Math.PI / 6.5;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a0) * rCur, Math.sin(a0) * rCur);
+          ctx.lineTo(Math.cos(a1) * rCur, Math.sin(a1) * rCur);
+          ctx.stroke();
+        }
+        ctx.rotate(-spin * 1.6);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        this.traceRegularPoly(ctx, 8, rCur * 0.72, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore(); // End Pass 1 Isometric Ground Transform
+
+    // =========================================================================
+    // PASS 2: DEPTH-SORTED UPRIGHT 2.5D SPRITES, DROPS, PROJECTILES & VFX
+    // =========================================================================
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const depthQueue: DepthItem[] = [];
+
+    // 2a. Collect upright planted Dragon Shields
+    for (let i = 0; i < this.zones.length; i++) {
+      const z = this.zones[i];
+      if (z.kind === 'dragon_shield') {
+        depthQueue.push({ depth: z.x + z.y, kind: 'shield', ref: z });
+      }
+    }
+
+    // 2b. Collect visible Loot Drops
+    for (let i = 0; i < this.drops.length; i++) {
+      const dr = this.drops[i];
+      const dsx = worldToScreenX(dr.x, dr.y);
+      const dsy = worldToScreenY(dr.x, dr.y);
+      if (dsx < -120 || dsx > w + 120 || dsy < -120 || dsy > h + 400) continue;
+      depthQueue.push({ depth: dr.x + dr.y - 4, kind: 'drop', ref: dr });
+    }
+
+    // 2c. Collect visible Mobs
+    for (let i = 0; i < this.mobs.length; i++) {
+      const mob = this.mobs[i];
+      if (mob.hp <= 0) continue;
+      const msx = worldToScreenX(mob.x, mob.y);
+      const msy = worldToScreenY(mob.x, mob.y);
+      if (msx < -140 || msx > w + 140 || msy < -140 || msy > h + 160) continue;
+      depthQueue.push({ depth: mob.x + mob.y, kind: 'mob', ref: mob });
+    }
+
+    // 2d. Collect Companions & Player
+    for (let i = 0; i < this.companions.length; i++) {
+      const comp = this.companions[i];
+      depthQueue.push({ depth: comp.x + comp.y, kind: 'comp', ref: comp });
+    }
+    depthQueue.push({ depth: this.playerX + this.playerY, kind: 'player' });
+
+    // Sort back-to-front by isometric depth (wx + wy)
+    depthQueue.sort((a, b) => a.depth - b.depth);
+
+    const xpStamp = this.getGlowStamp('#38bdf8', 0.45);
+    const hpStamp = this.getGlowStamp('#4ade80', 0.35);
+    const playerSprite = this.getPlayerSpriteId();
+    const playerAnim = this.getPlayerAnimState(now);
+    const playerAtkElapsed = Math.max(0, now - this.playerAtkStartedAt);
+
+    for (let i = 0; i < depthQueue.length; i++) {
+      const item = depthQueue[i];
+
+      if (item.kind === 'shield') {
+        const z = item.ref;
+        const sx = worldToScreenX(z.x, z.y);
+        const sy = worldToScreenY(z.x, z.y);
+        const fade = Math.min(1, z.life / 0.35);
+        const shieldImg = this.assets.images.get('arena-ult-kadan_shield');
+        const plantPop = Math.min(1, (z.maxLife - z.life) * 8);
+        const shieldSize = 74 * zoomScale * (0.85 + 0.15 * plantPop);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.globalAlpha = 0.78 * fade;
+        if (shieldImg && shieldImg.naturalWidth > 0) {
+          ctx.drawImage(shieldImg, -shieldSize * 0.5, -shieldSize * 0.78, shieldSize, shieldSize);
+        } else {
+          ctx.fillStyle = '#1d4ed8';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2.5 * zoomScale;
+          ctx.beginPath();
+          ctx.arc(0, -shieldSize * 0.25, 18 * zoomScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 0.9 * fade;
+        ctx.font = `900 ${Math.round(11 * zoomScale)}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.82)';
+        const label = `🛡️ ${z.life.toFixed(1)}s`;
+        ctx.strokeText(label, 0, -shieldSize * 0.84);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText(label, 0, -shieldSize * 0.84);
+        ctx.restore();
+        continue;
+      }
+
+      if (item.kind === 'drop') {
+        const dr = item.ref;
+        const sx = worldToScreenX(dr.x, dr.y);
+        const sy = worldToScreenY(dr.x, dr.y);
+        const bob = Math.sin(this.elapsedSec * 4.4 + dr.x * 0.08 + dr.y * 0.05) * 3.2 * zoomScale;
+        if (dr.kind === 'equip' && dr.equip) {
+          const isMythic = dr.equip.rarity === 'mythic';
+          const isLegendary = dr.equip.rarity === 'legendary';
+          const beamCol = isMythic
+            ? '#f43f5e'
+            : isLegendary
+              ? '#fb923c'
+              : dr.equip.rarity === 'rare'
+                ? '#facc15'
+                : '#38bdf8';
+          const beamH = (isMythic ? 360 : isLegendary ? 240 : dr.equip.rarity === 'rare' ? 110 : 72) * zoomScale;
+          const beamW = (isMythic ? 34 : isLegendary ? 24 : 12) * zoomScale;
+          ctx.save();
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          const beamGrad = ctx.createLinearGradient(sx, sy + 4 * zoomScale, sx, sy - beamH);
+          beamGrad.addColorStop(0, beamCol);
+          beamGrad.addColorStop(0.45, isMythic ? 'rgba(232,121,249,0.55)' : isLegendary ? 'rgba(251,146,60,0.42)' : 'rgba(56,189,248,0.22)');
+          beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = isMythic ? 0.68 : isLegendary ? 0.54 : 0.28;
+          ctx.fillStyle = beamGrad;
+          ctx.fillRect(sx - beamW / 2, sy - beamH, beamW, beamH + 4 * zoomScale);
+          ctx.globalAlpha = isMythic ? 0.92 : isLegendary ? 0.8 : 0.65;
+          ctx.fillStyle = '#ffffff';
+          const spineW = (isMythic ? 8 : isLegendary ? 6 : 4) * zoomScale;
+          ctx.fillRect(sx - spineW * 0.5, sy - beamH * 0.72, spineW, beamH * 0.72 + 4 * zoomScale);
+          ctx.globalAlpha = 0.9;
+          const haloPulse = ((isMythic ? 26 : isLegendary ? 20 : 14) + Math.sin(this.elapsedSec * 5.5 + dr.x) * 3.5) * zoomScale;
+          ctx.strokeStyle = beamCol;
+          ctx.lineWidth = (isMythic ? 2.8 : isLegendary ? 2.2 : 1.6) * zoomScale;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse, haloPulse * 0.48, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          if (isMythic || isLegendary) {
+            ctx.strokeStyle = isMythic ? '#f0abfc' : '#fde047';
+            ctx.lineWidth = 1.6 * zoomScale;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse * 1.45, haloPulse * 0.65, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.fillStyle = 'rgba(0,0,0,0.48)';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 4 * zoomScale, 11 * zoomScale, 5 * zoomScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const eqCustomImg = this.getItemIconImage(dr.equip.iconUrl);
+          const eqSpriteKey = this.getEquipDropSpriteKey(dr.equip);
+          const eqImg = eqCustomImg || this.assets.images.get(eqSpriteKey);
+          const iconSz = 30 * zoomScale;
+          if (eqImg && (eqImg.naturalWidth > 0 || eqImg.width > 0)) {
+            ctx.drawImage(eqImg, sx - iconSz * 0.5, sy - iconSz * 0.72 + bob, iconSz, iconSz);
+          } else {
+            ctx.fillStyle = beamCol;
+            ctx.beginPath();
+            ctx.arc(sx, sy - 6 * zoomScale + bob, 9 * zoomScale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const dxp = dr.x - this.playerX;
+          const dyp = dr.y - this.playerY;
+          if (dxp * dxp + dyp * dyp < 250 * 250) {
+            const lbl = this.lang === 'ko' ? dr.equip.nameKo : dr.equip.nameEn;
+            ctx.save();
+            ctx.font = `800 ${Math.round(10 * zoomScale)}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            const tw = ctx.measureText(lbl).width + 10;
+            const bh = 15 * zoomScale;
+            ctx.fillStyle = 'rgba(8, 11, 20, 0.85)';
+            ctx.fillRect(sx - tw / 2, sy - 36 * zoomScale + bob, tw, bh);
+            ctx.strokeStyle = beamCol;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(sx - tw / 2, sy - 36 * zoomScale + bob, tw, bh);
+            ctx.fillStyle = beamCol;
+            ctx.fillText(lbl, sx, sy - 25 * zoomScale + bob);
+            ctx.restore();
+          }
+          continue;
+        }
+
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 3 * zoomScale, 7 * zoomScale, 3.2 * zoomScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (dr.kind === 'hp') {
+          const stSz = 30 * zoomScale;
+          if (hpStamp) ctx.drawImage(hpStamp, sx - stSz * 0.5, sy - stSz * 0.65 + bob, stSz, stSz);
+          const flaskImg = this.assets.images.get('item-flask');
+          const fSz = 20 * zoomScale;
+          if (flaskImg && flaskImg.width > 0 && flaskImg.height > 0) {
+            const frameCount = flaskImg.width > flaskImg.height * 1.5 ? Math.max(1, Math.floor(flaskImg.width / flaskImg.height)) : 1;
+            const frameSize = frameCount > 1 ? flaskImg.height : flaskImg.width;
+            const frameIdx = frameCount > 1 ? Math.floor(this.elapsedSec * 5) % frameCount : 0;
+            ctx.drawImage(
+              flaskImg,
+              frameIdx * frameSize,
+              0,
+              frameSize,
+              flaskImg.height,
+              sx - fSz * 0.5,
+              sy - fSz * 0.7 + bob,
+              fSz,
+              fSz,
+            );
+          } else {
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.arc(sx, sy - 4 * zoomScale + bob, 6 * zoomScale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (dr.kind === 'gold') {
+          const spinW = Math.max(0.32, Math.abs(Math.cos(this.elapsedSec * 5.2 + dr.x * 0.1))) * 6.5 * zoomScale;
+          ctx.fillStyle = '#b45309';
+          ctx.beginPath();
+          ctx.ellipse(sx + 1, sy - 4 * zoomScale + bob, spinW + 1, 7 * zoomScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.ellipse(sx, sy - 4 * zoomScale + bob, spinW, 6.2 * zoomScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(sx - spinW * 0.25, sy - 6 * zoomScale + bob, Math.max(1.2, spinW * 0.35), 2 * zoomScale);
+        } else {
+          const stSz = 24 * zoomScale;
+          if (xpStamp) ctx.drawImage(xpStamp, sx - stSz * 0.5, sy - stSz * 0.65 + bob, stSz, stSz);
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.arc(sx, sy - 4 * zoomScale + bob, 5.2 * zoomScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#bae6fd';
+          ctx.beginPath();
+          ctx.arc(sx - 1.2 * zoomScale, sy - 5.4 * zoomScale + bob, 2.3 * zoomScale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        continue;
+      }
+
+      if (item.kind === 'mob') {
+        const mob = item.ref;
+        const sx = worldToScreenX(mob.x, mob.y);
+        const sy = worldToScreenY(mob.x, mob.y);
+        const sz = (mob.isBoss ? 86 : 48) * zoomScale;
+        const anim: 'idle' | 'walk' | 'atk' =
+          now < mob.atkUntil ? 'atk' : mob.isMoving ? 'walk' : 'idle';
+        const vScreenX = mob.vx - mob.vy;
+        const isoFacingLeft = Math.abs(vScreenX) > 2 ? vScreenX < 0 : mob.facingLeft;
+        this.drawArenaSprite(
+          ctx,
+          mob.spriteId,
+          sx,
+          sy - sz * 0.22,
+          sz,
+          isoFacingLeft,
+          mob.hitFlashUntil > now,
+          anim,
+          mob.isBoss ? '#f43f5e' : undefined,
+        );
+        if ((mob.burnTimer || 0) > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+          ctx.lineWidth = 2 * zoomScale;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, (mob.isBoss ? 34 : 19) * zoomScale, (mob.isBoss ? 15 : 8.5) * zoomScale, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (mob.chillUntil > now || (mob.slowTimer || 0) > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.lineWidth = 2 * zoomScale;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + 2 * zoomScale, (mob.isBoss ? 32 : 17) * zoomScale, (mob.isBoss ? 13 : 7.5) * zoomScale, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (this.config.mode !== 'siege' && !mob.isBoss && mob.hp < mob.maxHp) {
+          const bw = 40 * zoomScale;
+          const bh = 5 * zoomScale;
+          const by = sy - sz * 0.92;
+          ctx.fillStyle = 'rgba(0,0,0,0.8)';
+          ctx.fillRect(sx - bw * 0.5, by, bw, bh);
+          ctx.fillStyle = mob.chillUntil > now || (mob.slowTimer || 0) > 0 ? '#38bdf8' : '#ef4444';
+          ctx.fillRect(sx - bw * 0.5, by, bw * Math.max(0, mob.hp / mob.maxHp), bh);
+        }
+        continue;
+      }
+
+      if (item.kind === 'comp') {
+        const comp = item.ref;
+        const sx = worldToScreenX(comp.x, comp.y);
+        const sy = worldToScreenY(comp.x, comp.y);
+        const sz = 46 * zoomScale;
+        const anim: 'idle' | 'walk' | 'atk' =
+          now < comp.atkUntil ? 'atk' : comp.isMoving ? 'walk' : 'idle';
+        this.drawArenaSprite(
+          ctx,
+          comp.spriteId,
+          sx,
+          sy - sz * 0.22,
+          sz,
+          comp.facingLeft,
+          false,
+          anim,
+          comp.color,
+        );
+        ctx.save();
+        ctx.font = `800 ${Math.round(10 * zoomScale)}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        const cName = this.lang === 'ko' ? comp.nameKo : comp.nameEn;
+        ctx.strokeText(cName, sx, sy - sz * 0.9);
+        ctx.fillStyle = comp.color;
+        ctx.fillText(cName, sx, sy - sz * 0.9);
+        ctx.restore();
+        continue;
+      }
+
+      // Player Hero
+      const psx = worldToScreenX(this.playerX, this.playerY);
+      const psy = worldToScreenY(this.playerX, this.playerY);
+      const psz = 56 * zoomScale;
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+      ctx.lineWidth = 2 * zoomScale;
+      ctx.beginPath();
+      ctx.ellipse(psx, psy + 3 * zoomScale, 22 * zoomScale, 10.5 * zoomScale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      this.drawArenaSprite(
+        ctx,
+        playerSprite,
+        psx,
+        psy - psz * 0.22,
+        psz,
+        this.playerFacingLeft,
+        false,
+        playerAnim,
+        undefined,
+        playerAtkElapsed,
+      );
+      if ((this.saveSnapshot.selectedHero || 'kadan') === 'kadan') {
+        const skin = this.cachedKadanSkin;
+        if (skin !== 'default') {
+          ctx.save();
+          ctx.translate(psx, psy + 4 * zoomScale);
+          if (this.playerFacingLeft) ctx.scale(-1, 1);
+          drawKadanSkinOverlay(ctx, skin, psz, now);
+          ctx.restore();
+        }
+      }
+    }
+
+    // 2e. Upright Orbiting Starlight Wing-Blades
+    if (orbitLv > 0) {
+      const bladeCount = Math.min(5, 1 + Math.floor((orbitLv + 1) / 2));
+      const orbitR = 68 + Math.min(22, (orbitLv - 1) * 3);
+      ctx.save();
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
+      if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+      for (let b = 0; b < bladeCount; b++) {
+        const ang = this.orbitAngle + (b * Math.PI * 2) / bladeCount;
+        const bx = this.playerX + Math.cos(ang) * orbitR;
+        const by = this.playerY + Math.sin(ang) * orbitR;
+        const bsx = worldToScreenX(bx, by);
+        const bsy = worldToScreenY(bx, by) - 10 * zoomScale;
+        const tx = (-Math.sin(ang) - Math.cos(ang)) * ISO_X;
+        const ty = (-Math.sin(ang) + Math.cos(ang)) * ISO_Y;
+        const screenAng = Math.atan2(ty, tx);
+        ctx.save();
+        ctx.translate(bsx, bsy);
+        ctx.rotate(screenAng);
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = '#38bdf8';
+        this.tracePoly(ctx, BLADE_OUTER_PTS, 1.24 * zoomScale);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#38bdf8';
+        this.tracePoly(ctx, BLADE_OUTER_PTS, zoomScale);
+        ctx.fill();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.2 * zoomScale;
+        ctx.stroke();
+        ctx.fillStyle = '#fef9c3';
+        this.tracePoly(ctx, BLADE_CORE_PTS, zoomScale);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 2f. Lightning Chain Effects (arcing between character torsos in screen space)
+    for (let i = 0; i < this.effects.length; i++) {
+      const ef = this.effects[i];
+      if (ef.kind !== 'lightning' || !ef.points || ef.points.length <= 1) continue;
+      const alpha = Math.max(0, ef.life / ef.maxLife);
+      ctx.save();
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
+      if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+      const liftY = 16 * zoomScale;
+      const traceBolt = () => {
+        ctx.beginPath();
+        ctx.moveTo(
+          worldToScreenX(ef.points[0].x, ef.points[0].y),
+          worldToScreenY(ef.points[0].x, ef.points[0].y) - liftY,
+        );
+        for (let k = 1; k < ef.points.length; k++) {
+          const p0x = worldToScreenX(ef.points[k - 1].x, ef.points[k - 1].y);
+          const p0y = worldToScreenY(ef.points[k - 1].x, ef.points[k - 1].y) - liftY;
+          const p1x = worldToScreenX(ef.points[k].x, ef.points[k].y);
+          const p1y = worldToScreenY(ef.points[k].x, ef.points[k].y) - liftY;
+          const jit = Math.sin(k * 7.3 + this.elapsedSec * 42) * 13 * zoomScale;
+          const perp = Math.cos(k * 5.1 + this.elapsedSec * 37) * 13 * zoomScale;
+          ctx.lineTo((p0x + p1x) * 0.5 + jit, (p0y + p1y) * 0.5 + perp);
+          ctx.lineTo(p1x, p1y);
+        }
+      };
+      ctx.globalAlpha = alpha * 0.48;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 7 * zoomScale;
+      traceBolt();
+      ctx.stroke();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#f0f9ff';
+      ctx.lineWidth = 2.6 * zoomScale;
+      traceBolt();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2g. Projectiles (projected with isometric screen-space velocity angle)
+    for (let i = 0; i < this.projectiles.length; i++) {
+      const p = this.projectiles[i];
+      const psx = worldToScreenX(p.x, p.y);
+      const psy = worldToScreenY(p.x, p.y) - 12 * zoomScale;
+      if (psx < -80 || psx > w + 80 || psy < -80 || psy > h + 80) continue;
+      const svx = (p.vx - p.vy) * ISO_X;
+      const svy = (p.vx + p.vy) * ISO_Y;
+      const ang = Math.atan2(svy, svx);
+      const shape = p.shape || (p.fromEnemy ? 'boss_shard' : 'lance');
+      const scale = Math.max(0.85, p.radius / 8) * zoomScale;
+
+      ctx.save();
+      ctx.translate(psx, psy);
+      ctx.rotate(ang);
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'bevel';
+      if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+
+      if (shape === 'arrow') {
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 3.2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-18 * scale, 0);
+        ctx.lineTo(-6 * scale, 0);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = p.color;
+        this.tracePoly(ctx, ARROW_PTS, scale);
+        ctx.fill();
+        ctx.strokeStyle = '#ecfdf5';
+        ctx.lineWidth = 2.4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-5 * scale, 0);
+        ctx.lineTo(9 * scale, 0);
+        ctx.stroke();
+      } else if (shape === 'flame') {
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2.6 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-19 * scale, -3.8 * scale);
+        ctx.lineTo(-7 * scale, -2.2 * scale);
+        ctx.moveTo(-19 * scale, 3.8 * scale);
+        ctx.lineTo(-7 * scale, 2.2 * scale);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ea580c';
+        this.tracePoly(ctx, FLAME_OUTER_PTS, scale);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        this.tracePoly(ctx, FLAME_CORE_PTS, scale);
+        ctx.fill();
+      } else if (shape === 'boss_shard') {
+        ctx.rotate(this.elapsedSec * 5);
+        ctx.globalAlpha = 0.45;
+        ctx.fillStyle = '#be123c';
+        this.traceRegularPoly(ctx, 6, 10 * scale, 0);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#f43f5e';
+        this.traceRegularPoly(ctx, 6, 7.6 * scale, 0);
+        ctx.fill();
+        ctx.strokeStyle = '#fda4af';
+        ctx.lineWidth = 1.2 * zoomScale;
+        ctx.stroke();
+        ctx.fillStyle = '#ffe4e6';
+        this.traceRegularPoly(ctx, 6, 3.6 * scale, Math.PI / 6);
+        ctx.fill();
+      } else {
+        ctx.globalAlpha = 0.52;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 3.5 * scale;
+        ctx.beginPath();
+        ctx.moveTo(-15 * scale, 0);
+        ctx.lineTo(-5 * scale, 0);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = p.color;
+        this.tracePoly(ctx, LANCE_PTS, scale);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        this.tracePoly(ctx, LANCE_CORE_PTS, scale);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 2h. Ignis Falling Ultimate Meteors (dropping from sky onto tilted target rings)
+    const meteorImg = this.assets.images.get('arena-ult-ignis_meteor');
+    for (let i = 0; i < this.ultMeteors.length; i++) {
+      const mt = this.ultMeteors[i];
+      const t = Math.max(0, Math.min(1, mt.progress));
+      const tsx = worldToScreenX(mt.targetX, mt.targetY);
+      const tsy = worldToScreenY(mt.targetX, mt.targetY);
+      const mx = tsx - (1 - t) * 145 * zoomScale;
+      const my = tsy - (1 - t) * 290 * zoomScale;
+      ctx.save();
+      if (meteorImg && meteorImg.naturalWidth > 0) {
+        ctx.globalAlpha = 0.78;
+        const mSize = (112 + t * 24) * zoomScale;
+        ctx.drawImage(meteorImg, mx - mSize * 0.72, my - mSize * 0.72, mSize, mSize);
+      } else {
+        ctx.fillStyle = '#7c2d12';
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 3 * zoomScale;
+        ctx.beginPath();
+        ctx.arc(mx, my, 15 * zoomScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2i. Siege Arrows & Falling Parabolic Cannonballs
+    if (this.config.mode === 'siege') {
+      ctx.save();
+      for (let i = 0; i < this.siegeArrows.length; i++) {
+        const a = this.siegeArrows[i];
+        const asx = worldToScreenX(a.x, a.y);
+        const asy = worldToScreenY(a.x, a.y) - (a.stuck ? 2 : 14) * zoomScale;
+        if (asx < -80 || asx > w + 80 || asy < -80 || asy > h + 80) continue;
+        const alpha = a.stuck ? Math.min(1, a.life * 1.1) : 1;
+        const svx = (a.vx - a.vy) * ISO_X;
+        const svy = (a.vx + a.vy) * ISO_Y;
+        const sAng = Math.atan2(svy, svx);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.translate(asx, asy);
+        ctx.rotate(sAng);
+        if (!a.stuck) {
+          ctx.strokeStyle = a.flaming ? 'rgba(251, 146, 60, 0.72)' : 'rgba(241, 245, 249, 0.55)';
+          ctx.lineWidth = (a.flaming ? 2.4 : 1.5) * zoomScale;
+          ctx.beginPath();
+          ctx.moveTo(-36 * zoomScale, 0);
+          ctx.lineTo(-10 * zoomScale, 0);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#d6b384';
+        ctx.lineWidth = 2 * zoomScale;
+        ctx.beginPath();
+        ctx.moveTo(-12 * zoomScale, 0);
+        ctx.lineTo(10 * zoomScale, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.6 * zoomScale;
+        ctx.beginPath();
+        ctx.moveTo(-12 * zoomScale, 0);
+        ctx.lineTo(-16 * zoomScale, -3.5 * zoomScale);
+        ctx.moveTo(-12 * zoomScale, 0);
+        ctx.lineTo(-16 * zoomScale, 3.5 * zoomScale);
+        ctx.stroke();
+        ctx.fillStyle = a.flaming ? '#fde047' : '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(13 * zoomScale, 0);
+        ctx.lineTo(7 * zoomScale, -3 * zoomScale);
+        ctx.lineTo(7 * zoomScale, 3 * zoomScale);
+        ctx.closePath();
+        ctx.fill();
+        if (a.flaming) {
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.8)';
+          ctx.beginPath();
+          ctx.arc(10 * zoomScale, 0, (4.2 + Math.sin(now * 0.04 + i) * 1.2) * zoomScale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      for (let i = 0; i < this.siegeCannonballs.length; i++) {
+        const cb = this.siegeCannonballs[i];
+        const t = Math.max(0, Math.min(1, cb.progress));
+        const stx = worldToScreenX(cb.startX, cb.startY);
+        const sty = worldToScreenY(cb.startX, cb.startY);
+        const ttx = worldToScreenX(cb.targetX, cb.targetY);
+        const tty = worldToScreenY(cb.targetX, cb.targetY);
+        const arcLift = Math.sin(t * Math.PI) * 140 * zoomScale + (1 - t) * 180 * zoomScale;
+        const cx = stx + (ttx - stx) * t;
+        const cy = sty + (tty - sty) * t - arcLift;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.78)';
+        ctx.lineWidth = 6 * zoomScale;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx - (ttx - stx) * 0.1, cy - 28 * zoomScale);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 11 * zoomScale, 0, Math.PI * 2);
+        ctx.fillStyle = '#1c1917';
+        ctx.fill();
+        ctx.strokeStyle = '#f97316';
+        ctx.lineWidth = 2 * zoomScale;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx - 3.5 * zoomScale, cy - 3.5 * zoomScale, 3 * zoomScale, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 2j. Upright Countdown Labels for Wind Song & Quake Slam Zones
+    for (let i = 0; i < this.zones.length; i++) {
+      const z = this.zones[i];
+      if (z.kind !== 'wind_song' && z.kind !== 'quake_slam') continue;
+      const fade = Math.min(1, z.life / 0.35);
+      const sx = worldToScreenX(z.x, z.y);
+      const sy = worldToScreenY(z.x, z.y) - 20 * zoomScale;
+      ctx.save();
+      ctx.globalAlpha = 0.88 * fade;
+      ctx.font = `900 ${Math.round(11 * zoomScale)}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.82)';
+      const label =
+        z.kind === 'wind_song'
+          ? `🍃 +HP ${z.life.toFixed(1)}s`
+          : `🔨 SLOW ${z.life.toFixed(1)}s`;
+      ctx.strokeText(label, sx, sy);
+      ctx.fillStyle = z.kind === 'wind_song' ? '#bbf7d0' : '#fde68a';
+      ctx.fillText(label, sx, sy);
+      ctx.restore();
+    }
+
+    // 2k. Hit Particles
+    if (this.particles.length > 0) {
+      ctx.save();
+      for (let i = 0; i < this.particles.length; i++) {
+        const pt = this.particles[i];
+        const sx = worldToScreenX(pt.x, pt.y);
+        const sy = worldToScreenY(pt.x, pt.y) - 12 * zoomScale;
+        if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+        const lifeRatio = Math.max(0, pt.life / pt.maxLife);
+        ctx.globalAlpha = lifeRatio;
+        ctx.fillStyle = pt.color;
+        const sz = pt.size * (0.65 + 0.85 * lifeRatio) * zoomScale;
+        ctx.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
+      }
+      ctx.restore();
+    }
+
+    // 2l. Floating Damage & Loot Numbers
+    if (this.floatingNums.length > 0) {
+      ctx.save();
+      for (let i = 0; i < this.floatingNums.length; i++) {
+        const f = this.floatingNums[i];
+        const fx = Math.round(worldToScreenX(f.x, f.y));
+        const fy = Math.round(worldToScreenY(f.x, f.y) - 22 * zoomScale);
+        if (fx < -120 || fx > w + 120 || fy < -60 || fy > h + 60) continue;
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
+        const stamp = this.getFloatingTextSprite(ctx, f.text, f.color, Boolean(f.isCrit));
+        if (stamp) {
+          ctx.drawImage(
+            stamp.canvas,
+            fx - stamp.hw * zoomScale,
+            fy - stamp.hh * zoomScale,
+            stamp.w * zoomScale,
+            stamp.h * zoomScale,
+          );
+        } else {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.font = f.isCrit
+            ? `900 ${Math.round(18 * zoomScale)}px ui-monospace, monospace`
+            : `800 ${Math.round(14 * zoomScale)}px ui-monospace, monospace`;
+          ctx.lineWidth = (f.isCrit ? 4.2 : 3.2) * zoomScale;
+          ctx.strokeStyle = 'rgba(6, 10, 18, 0.94)';
+          ctx.strokeText(f.text, fx, fy);
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, fx, fy);
+        }
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  };
+}

@@ -3,9 +3,11 @@ import ReactDOM from 'react-dom/client';
 import '../quest/quest.css';
 import { QuestApp } from '../quest/QuestApp';
 import { installQuarterViewMode } from './quarterViewPatch';
+import { installArenaQuarterViewMode } from './arenaQuarterViewPatch';
 
-// Activate 2:1 Diablo II Quarter-View Isometric mode & Nano Banana 8-directional sprites ONLY for /dia
+// Activate 2:1 Quarter-View Isometric mode ONLY for /dia (Field, Village & Tower/Arena)
 installQuarterViewMode();
+installArenaQuarterViewMode();
 
 const rootEl = document.getElementById('quest-root');
 if (rootEl) {
