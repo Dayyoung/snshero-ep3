@@ -694,7 +694,7 @@ export class BrowserQuestEngine {
     this.assets = assets;
     this.audio = audio;
     this.lang = lang;
-    this.zoom = Math.max(0.07, Math.min(4.5, Number(initialZoom.toFixed(3))));
+    this.zoom = Math.max(0.07, Math.min(6.0, Number(initialZoom.toFixed(3))));
     this.autoPlay = initialAutoPlay;
     this.onHudUpdate = onHudUpdate;
 
@@ -2691,7 +2691,7 @@ export class BrowserQuestEngine {
   }
 
   public setZoom(nextZoom: number): void {
-    this.zoom = Math.max(0.07, Math.min(4.5, Number(nextZoom.toFixed(3))));
+    this.zoom = Math.max(0.07, Math.min(6.0, Number(nextZoom.toFixed(3))));
     this.emitHud();
   }
 
@@ -2699,7 +2699,7 @@ export class BrowserQuestEngine {
     const worldPxW = Math.max(1, this.width * TILE_SIZE);
     const worldPxH = Math.max(1, this.height * TILE_SIZE);
     const fit = Math.min((this.viewportW * 0.96) / worldPxW, (this.viewportH * 0.96) / worldPxH);
-    return Math.max(0.07, Math.min(4.5, Number(fit.toFixed(3))));
+    return Math.max(0.07, Math.min(6.0, Number(fit.toFixed(3))));
   }
 
   public enterWorldMapOverview(defaultRestoreZoom?: number): void {
@@ -2717,7 +2717,7 @@ export class BrowserQuestEngine {
           : 2.0;
     this.joystickVec = { x: 0, y: 0 };
     this.worldMapOverview = true;
-    this.zoom = Math.max(0.07, Math.min(4.5, Number((this.getFitWorldZoom() * 1.5).toFixed(3))));
+    this.zoom = Math.max(0.07, Math.min(6.0, Number((this.getFitWorldZoom() * 1.5).toFixed(3))));
     this.centerCameraImmediate();
     this.emitHud();
   }
@@ -2746,7 +2746,7 @@ export class BrowserQuestEngine {
     this.worldMapTownHouseHitRects = [];
     this.selectedTownDistrictId = null;
     const targetZoom = typeof restoreZoom === 'number' ? restoreZoom : this.preOverviewZoom;
-    this.zoom = Math.max(0.07, Math.min(4.5, Number(targetZoom.toFixed(3))));
+    this.zoom = Math.max(0.07, Math.min(6.0, Number(targetZoom.toFixed(3))));
     this.centerCameraImmediate();
     this.emitHud();
   }
@@ -2838,7 +2838,7 @@ export class BrowserQuestEngine {
     this.worldMapTownHouseHitRects = [];
     this.selectedTownDistrictId = null;
     const restoreZoom = this.preOverviewZoom >= 0.8 ? this.preOverviewZoom : 2.0;
-    this.zoom = Math.max(0.07, Math.min(4.5, Number(restoreZoom.toFixed(3))));
+    this.zoom = Math.max(0.07, Math.min(6.0, Number(restoreZoom.toFixed(3))));
     const doorPt = this.findNearestWalkableTile(fac.doorX, fac.doorY);
     this.teleportTo(doorPt.x, doorPt.y);
     this.audio.play('teleport');
@@ -3907,7 +3907,7 @@ export class BrowserQuestEngine {
         }
       }
       this.worldMapOverview = false;
-      this.zoom = Math.max(0.07, Math.min(4.5, Number(this.preOverviewZoom.toFixed(3))));
+      this.zoom = Math.max(0.07, Math.min(6.0, Number(this.preOverviewZoom.toFixed(3))));
       this.teleportTo(dest.x, dest.y);
       this.audio.play('teleport');
       const arrivedReg = this.assets.world.regions.find((r) => r.id === this.currentRegionId);

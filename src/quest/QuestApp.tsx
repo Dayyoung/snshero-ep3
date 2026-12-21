@@ -165,9 +165,39 @@ import { clearQuestSave, loadQuestSave, loadQuestSettings, writeQuestSettings } 
 import { STORY_RELICS } from './storyCampaign';
 import type { ArenaLaunchRequest, ElwinFacilityId, HudSnapshot, MobKind, QuestLang, TimeOfDayPhase, VehicleKind, WeatherKind } from './types';
 
-function computeDefaultZoom(): number {
+const MAX_QUEST_ZOOM = 6.0;
+
+function computeDefaultZoom(viewportW?: number, viewportH?: number): number {
   if (typeof window === 'undefined') return 2.2;
-  return window.innerWidth <= 500 ? 2.05 : 2.48;
+  const w = viewportW && viewportW > 0 ? viewportW : window.innerWidth;
+  const h = viewportH && viewportH > 0 ? viewportH : window.innerHeight;
+
+  let base: number;
+  if (w <= 500) {
+    base = 2.05;
+  } else if (w < 768) {
+    base = 2.4;
+  } else if (w < 1024) {
+    base = 2.8;
+  } else if (w < 1280) {
+    base = 3.1;
+  } else if (w < 1600) {
+    base = 3.45;
+  } else if (w < 2200) {
+    base = 3.95;
+  } else if (w < 3000) {
+    base = 4.6;
+  } else {
+    base = 5.25;
+  }
+
+  // Keep at least ~13.5 vertical tiles visible on wide-but-short desktop windows
+  if (w > 500 && h > 0) {
+    const maxByHeight = Math.max(2.05, h / (16 * 13.5));
+    base = Math.min(base, maxByHeight);
+  }
+
+  return Number(Math.max(2.05, Math.min(MAX_QUEST_ZOOM, base)).toFixed(2));
 }
 
 export const QuestApp: React.FC = () => {
@@ -289,6 +319,12 @@ export const QuestApp: React.FC = () => {
   const assetsRef = useRef<LoadedQuestAssets | null>(null);
   const engineRef = useRef<BrowserQuestEngine | null>(null);
   const audioRef = useRef<QuestAudioManager | null>(null);
+  const zoomManualRef = useRef<boolean>(Boolean(savedSettings.zoomManual));
+
+  const getViewportDefaultZoom = useCallback(() => {
+    const parent = canvasRef.current?.parentElement;
+    return computeDefaultZoom(parent?.clientWidth, parent?.clientHeight);
+  }, []);
 
   const strings = useMemo(() => getQuestStrings(lang), [lang]);
 
@@ -318,9 +354,14 @@ export const QuestApp: React.FC = () => {
       sfxMuted,
       bgmMuted,
       autoPlay: false,
-      zoom: engineRef.current?.getZoom() ?? savedSettings.zoom ?? computeDefaultZoom(),
+      zoom:
+        engineRef.current?.getZoom() ??
+        (zoomManualRef.current && typeof savedSettings.zoom === 'number'
+          ? savedSettings.zoom
+          : getViewportDefaultZoom()),
+      zoomManual: zoomManualRef.current,
     });
-  }, [lang, sfxMuted, bgmMuted, savedSettings.zoom]);
+  }, [lang, sfxMuted, bgmMuted, savedSettings.zoom, getViewportDefaultZoom]);
 
   useEffect(() => {
     if (hud || loadError) {
@@ -360,9 +401,12 @@ export const QuestApp: React.FC = () => {
         if (cancelled) return;
         assetsRef.current = assets;
         const initialZoom =
-          typeof savedSettings.zoom === 'number' && savedSettings.zoom >= 0.07 && savedSettings.zoom <= 4.5
+          savedSettings.zoomManual === true &&
+          typeof savedSettings.zoom === 'number' &&
+          savedSettings.zoom >= 0.07 &&
+          savedSettings.zoom <= MAX_QUEST_ZOOM
             ? savedSettings.zoom
-            : computeDefaultZoom();
+            : getViewportDefaultZoom();
         const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlayRef.current, (snapshot) => {
           setHud(snapshot);
           if (isEpisode0AutoForcedRef.current) {
@@ -469,8 +513,10 @@ export const QuestApp: React.FC = () => {
           setZoom: (z: number) => engine.setZoom(z),
           getZoom: () => engine.getZoom(),
           getFitWorldZoom: () => engine.getFitWorldZoom(),
-          enterWorldMapOverview: () => engine.enterWorldMapOverview(computeDefaultZoom()),
-          exitWorldMapOverview: () => engine.exitWorldMapOverview(computeDefaultZoom()),
+          enterWorldMapOverview: () =>
+            engine.enterWorldMapOverview(zoomManualRef.current ? undefined : getViewportDefaultZoom()),
+          exitWorldMapOverview: () =>
+            engine.exitWorldMapOverview(zoomManualRef.current ? undefined : getViewportDefaultZoom()),
           getWorldMapFacilityHitRects: () => engine.getWorldMapFacilityHitRects(),
           travelToHubFacility: (id: ElwinFacilityId) => engine.travelToHubFacility(id),
           testEvent2: () => engine.startTestSiegeEvent(),
@@ -534,7 +580,8 @@ export const QuestApp: React.FC = () => {
           openWhimsyPortal: () => engine.openWhimsyPortalNearPlayer(),
           enterWhimsydale: () => engine.enterWhimsydale(),
           grantEnigmaArmor: () => engine.grantEnigmaArmorForTest(),
-          openKingsmarch: () => engine.enterWorldMapOverview(computeDefaultZoom()),
+          openKingsmarch: () =>
+            engine.enterWorldMapOverview(zoomManualRef.current ? undefined : getViewportDefaultZoom()),
           getWorldMapTownHouseHitRects: () => engine.getWorldMapTownHouseHitRects(),
         };
       })
@@ -622,7 +669,7 @@ export const QuestApp: React.FC = () => {
   useEffect(() => {
     if (hud?.pendingFacilityModal === 'kingsmarch') {
       engineRef.current?.clearPendingFacilityModal();
-      engineRef.current?.enterWorldMapOverview(computeDefaultZoom());
+      engineRef.current?.enterWorldMapOverview(zoomManualRef.current ? undefined : getViewportDefaultZoom());
     }
   }, [hud?.pendingFacilityModal]);
 
@@ -662,6 +709,12 @@ export const QuestApp: React.FC = () => {
         const w = parent?.clientWidth || window.innerWidth;
         const h = parent?.clientHeight || window.innerHeight;
         engineRef.current.resize(w, h);
+        if (!zoomManualRef.current && !engineRef.current.isWorldMapOverview()) {
+          const nextDefault = computeDefaultZoom(w, h);
+          if (Math.abs(engineRef.current.getZoom() - nextDefault) > 0.01) {
+            engineRef.current.setZoom(nextDefault);
+          }
+        }
       }
     };
     window.addEventListener('resize', syncCanvasSize);
@@ -865,7 +918,7 @@ export const QuestApp: React.FC = () => {
       if (e.code === 'Escape') {
         if (engineRef.current?.isWorldMapOverview()) {
           e.preventDefault();
-          engineRef.current.exitWorldMapOverview(computeDefaultZoom());
+          engineRef.current.exitWorldMapOverview(zoomManualRef.current ? undefined : getViewportDefaultZoom());
           return;
         }
         const st = spaceUiStateRef.current;
@@ -1064,8 +1117,17 @@ export const QuestApp: React.FC = () => {
   const handleZoomChange = (nextZoom: number) => {
     const engine = engineRef.current;
     if (!engine) return;
+    zoomManualRef.current = true;
     engine.setZoom(nextZoom);
-    writeQuestSettings({ lang, muted, sfxMuted, bgmMuted, autoPlay: false, zoom: engine.getZoom() });
+    writeQuestSettings({
+      lang,
+      muted,
+      sfxMuted,
+      bgmMuted,
+      autoPlay: false,
+      zoom: engine.getZoom(),
+      zoomManual: true,
+    });
   };
 
   const handleStart = (e: React.FormEvent) => {
@@ -1634,7 +1696,9 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-map-btn"
                   onClick={() => {
                     setMenuOpen(false);
-                    engineRef.current?.enterWorldMapOverview(computeDefaultZoom());
+                    engineRef.current?.enterWorldMapOverview(
+                      zoomManualRef.current ? undefined : getViewportDefaultZoom(),
+                    );
                   }}
                   className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
                 >
@@ -2166,7 +2230,11 @@ export const QuestApp: React.FC = () => {
                   <button
                     type="button"
                     data-testid="quest-world-map-close-btn"
-                    onClick={() => engineRef.current?.exitWorldMapOverview(computeDefaultZoom())}
+                    onClick={() =>
+                      engineRef.current?.exitWorldMapOverview(
+                        zoomManualRef.current ? undefined : getViewportDefaultZoom(),
+                      )
+                    }
                     className={`${overlayPrimary} flex shrink-0 items-center justify-center gap-1`}
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />

@@ -767,6 +767,7 @@ export interface QuestSettings {
   sfxMuted?: boolean;
   bgmMuted?: boolean;
   zoom: number;
+  zoomManual?: boolean;
   autoPlay: boolean;
 }
 
