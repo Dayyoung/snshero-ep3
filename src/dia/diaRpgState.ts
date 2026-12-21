@@ -801,19 +801,26 @@ export function completeEp4Setup(nickname: string, classId: DiaClassId): void {
   );
 }
 
-export function investDiaSkill(skillId: string): boolean {
+export function investDiaSkill(skillId: string, amount = 1): boolean {
   const p = runtimeState.profile;
   if (!p.classId) return false;
   const skill = findSkillInClass(p.classId, skillId);
   if (!skill) return false;
   const check = canUnlockOrUpgradeSkill(p, skill);
   if (!check.canInvest) return false;
-  p.skills[skillId] = (p.skills[skillId] || 0) + 1;
-  p.unspentSkillPoints -= 1;
+  const curRank = p.skills[skillId] || 0;
+  const maxSpend = Math.min(
+    Math.max(1, Math.floor(amount)),
+    skill.maxRank - curRank,
+    p.unspentSkillPoints,
+  );
+  if (maxSpend <= 0) return false;
+  p.skills[skillId] = curRank + maxSpend;
+  p.unspentSkillPoints -= maxSpend;
   notify(
     runtimeState.lang === 'ko'
-      ? `${skill.nameKo} 랭크 ${p.skills[skillId]} 달성`
-      : `${skill.nameEn} Rank ${p.skills[skillId]}`,
+      ? `${skill.nameKo} 랭크 ${p.skills[skillId]} 달성${maxSpend > 1 ? ` (+${maxSpend})` : ''}`
+      : `${skill.nameEn} Rank ${p.skills[skillId]}${maxSpend > 1 ? ` (+${maxSpend})` : ''}`,
   );
   return true;
 }

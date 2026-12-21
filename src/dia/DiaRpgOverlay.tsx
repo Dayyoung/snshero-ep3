@@ -883,6 +883,7 @@ export const DiaRpgOverlay: React.FC = () => {
               <DiaSkillTreePanel
                 profile={state.profile}
                 buildSummary={state.buildSummary}
+                allSkills={state.derived.allSkills}
                 lang={lang}
                 onOpenClassModal={() => {
                   setActiveWindow(null);
@@ -996,6 +997,7 @@ export const DiaRpgOverlay: React.FC = () => {
                   <DiaSkillTreePanel
                     profile={state.profile}
                     buildSummary={state.buildSummary}
+                    allSkills={state.derived.allSkills}
                     lang={lang}
                     onOpenClassModal={() => {
                       setActiveWindow(null);

@@ -271,6 +271,24 @@
     0 3px 8px rgba(0, 0, 0, 0.72);
 }
 
+.dia-marble-btn[data-relation="prereq"] {
+  border-color: #e06c75;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 196, 196, 0.32),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.8),
+    0 0 10px rgba(224, 108, 117, 0.42),
+    0 3px 8px rgba(0, 0, 0, 0.72);
+}
+
+.dia-marble-btn[data-relation="unlocks"] {
+  border-color: #6ee7b7;
+  box-shadow:
+    inset 2px 2px 0 rgba(167, 243, 208, 0.28),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.8),
+    0 0 10px rgba(110, 231, 183, 0.34),
+    0 3px 8px rgba(0, 0, 0, 0.72);
+}
+
 .dia-marble-btn[data-selected="true"] {
   outline: 2px solid #f5d67b;
   outline-offset: 2px;
@@ -301,6 +319,12 @@
   line-height: 14px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.dia-rank-plate[data-boosted="true"] {
+  border-color: rgba(125, 211, 252, 0.85);
+  color: #7dd3fc;
+  text-shadow: 0 0 6px rgba(56, 189, 248, 0.55);
 }
 
 .dia-marble-btn[data-state="locked"] .dia-rank-plate {

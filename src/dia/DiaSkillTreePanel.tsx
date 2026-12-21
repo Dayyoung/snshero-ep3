@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Lock, Plus, Sparkles } from 'lucide-react';
+import { Check, Lock, Plus, Sparkles } from 'lucide-react';
 import {
   DIA_CLASS_MAP,
   type DiaClassId,
@@ -17,6 +17,7 @@ import { getDiaSkillIconUrl } from './diaSkillSpriteMap';
 interface DiaSkillTreePanelProps {
   profile: DiaRpgProfile;
   buildSummary: DiaBuildSummary;
+  allSkills?: number;
   lang: 'ko' | 'en';
   onOpenClassModal: () => void;
 }
@@ -53,10 +54,23 @@ const TreeSlabColumn: React.FC<{
   tree: DiaSkillTreeDef;
   spentInTree: number;
   profile: DiaRpgProfile;
+  allSkills: number;
   selectedSkillId: string | null;
+  relatedPrereqIds: Set<string>;
+  relatedUnlockIds: Set<string>;
   onSelectSkill: (skill: DiaSkillDef) => void;
   lang: 'ko' | 'en';
-}> = ({ tree, spentInTree, profile, selectedSkillId, onSelectSkill, lang }) => {
+}> = ({
+  tree,
+  spentInTree,
+  profile,
+  allSkills,
+  selectedSkillId,
+  relatedPrereqIds,
+  relatedUnlockIds,
+  onSelectSkill,
+  lang,
+}) => {
   const skillById = useMemo(() => {
     const map = new Map<string, DiaSkillDef>();
     for (const s of tree.skills) map.set(s.id, s);
@@ -76,6 +90,7 @@ const TreeSlabColumn: React.FC<{
       x2: number;
       y2: number;
       lit: boolean;
+      highlighted: boolean;
     }> = [];
     for (const skill of tree.skills) {
       for (const preId of skill.prereqs) {
@@ -84,6 +99,8 @@ const TreeSlabColumn: React.FC<{
         const p1 = cellCenter(pre.col, pre.row);
         const p2 = cellCenter(skill.col, skill.row);
         const lit = (profile.skills[preId] || 0) > 0;
+        const highlighted =
+          selectedSkillId !== null && (skill.id === selectedSkillId || preId === selectedSkillId);
         list.push({
           id: `${preId}->${skill.id}`,
           x1: p1.x,
@@ -91,11 +108,12 @@ const TreeSlabColumn: React.FC<{
           x2: p2.x,
           y2: p2.y,
           lit,
+          highlighted,
         });
       }
     }
     return list;
-  }, [tree.skills, skillById, profile.skills]);
+  }, [tree.skills, skillById, profile.skills, selectedSkillId]);
 
   const capstoneSkill = tree.skills[tree.skills.length - 1] || tree.skills[0];
 
@@ -171,31 +189,50 @@ const TreeSlabColumn: React.FC<{
               >
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#d4af37" />
               </marker>
+              <marker
+                id={`dia-arrow-focus-${tree.id}`}
+                viewBox="0 0 10 10"
+                refX="7"
+                refY="5"
+                markerWidth="5.5"
+                markerHeight="5.5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171" />
+              </marker>
             </defs>
-            {arrows.map((a) => (
-              <g key={a.id}>
-                <line
-                  x1={a.x1}
-                  y1={a.y1}
-                  x2={a.x2}
-                  y2={a.y2}
-                  stroke="rgba(0,0,0,0.9)"
-                  strokeWidth="2.4"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <line
-                  x1={a.x1}
-                  y1={a.y1}
-                  x2={a.x2}
-                  y2={a.y2}
-                  stroke={a.lit ? '#d4af37' : '#4b4744'}
-                  strokeWidth={a.lit ? '1.5' : '1'}
-                  strokeDasharray={a.lit ? undefined : '2 2'}
-                  vectorEffect="non-scaling-stroke"
-                  markerEnd={`url(#${a.lit ? `dia-arrow-lit-${tree.id}` : `dia-arrow-locked-${tree.id}`})`}
-                />
-              </g>
-            ))}
+            {arrows.map((a) => {
+              const strokeColor = a.highlighted ? '#f87171' : a.lit ? '#d4af37' : '#4b4744';
+              const markerId = a.highlighted
+                ? `dia-arrow-focus-${tree.id}`
+                : a.lit
+                  ? `dia-arrow-lit-${tree.id}`
+                  : `dia-arrow-locked-${tree.id}`;
+              return (
+                <g key={a.id}>
+                  <line
+                    x1={a.x1}
+                    y1={a.y1}
+                    x2={a.x2}
+                    y2={a.y2}
+                    stroke="rgba(0,0,0,0.9)"
+                    strokeWidth={a.highlighted ? '3.2' : '2.4'}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <line
+                    x1={a.x1}
+                    y1={a.y1}
+                    x2={a.x2}
+                    y2={a.y2}
+                    stroke={strokeColor}
+                    strokeWidth={a.highlighted ? '2.1' : a.lit ? '1.5' : '1'}
+                    strokeDasharray={a.lit || a.highlighted ? undefined : '2 2'}
+                    vectorEffect="non-scaling-stroke"
+                    markerEnd={`url(#${markerId})`}
+                  />
+                </g>
+              );
+            })}
           </svg>
 
           <div className="relative z-10 grid grid-cols-3 grid-rows-6 gap-2 py-1">
@@ -206,11 +243,18 @@ const TreeSlabColumn: React.FC<{
               if (!skill) {
                 return <div key={cellIdx} className="min-h-[54px]" aria-hidden="true" />;
               }
-              const rank = profile.skills[skill.id] || 0;
+              const hardRank = profile.skills[skill.id] || 0;
+              const isBoosted = hardRank > 0 && allSkills > 0;
+              const effectiveRank = isBoosted ? hardRank + allSkills : hardRank;
               const status = canUnlockOrUpgradeSkill(profile, skill);
               const visualState =
-                rank > 0 ? 'invested' : status.unlocked ? 'available' : 'locked';
+                hardRank > 0 ? 'invested' : status.unlocked ? 'available' : 'locked';
               const isSelected = selectedSkillId === skill.id;
+              const relation = relatedPrereqIds.has(skill.id)
+                ? 'prereq'
+                : relatedUnlockIds.has(skill.id)
+                  ? 'unlocks'
+                  : undefined;
 
               return (
                 <div key={skill.id} className="flex flex-col items-center justify-center">
@@ -218,12 +262,20 @@ const TreeSlabColumn: React.FC<{
                     type="button"
                     data-state={visualState}
                     data-selected={isSelected ? 'true' : 'false'}
+                    data-relation={relation}
                     className="dia-marble-btn h-[54px] w-[54px] sm:h-[58px] sm:w-[58px]"
-                    title={`${skill.nameKo} (${skill.nameEn}) — Lv.${skill.reqLevel}`}
-                    aria-label={`${lang === 'ko' ? skill.nameKo : skill.nameEn}, Lv.${skill.reqLevel}, ${lang === 'ko' ? '랭크' : 'Rank'} ${rank}/${skill.maxRank}`}
-                    onClick={() => {
-                      if (isSelected && status.canInvest) {
-                        investDiaSkill(skill.id);
+                    title={`${skill.nameKo} (${skill.nameEn}) — Lv.${skill.reqLevel}${
+                      isBoosted ? ` · ${hardRank} (+${allSkills})` : ''
+                    }`}
+                    aria-label={`${lang === 'ko' ? skill.nameKo : skill.nameEn}, Lv.${skill.reqLevel}, ${
+                      lang === 'ko' ? '랭크' : 'Rank'
+                    } ${effectiveRank}${isBoosted ? ` (${hardRank}+${allSkills})` : ''}/${skill.maxRank}`}
+                    onClick={(e) => {
+                      if (e.shiftKey && status.canInvest) {
+                        onSelectSkill(skill);
+                        investDiaSkill(skill.id, 5);
+                      } else if (isSelected && status.canInvest) {
+                        investDiaSkill(skill.id, 1);
                       } else {
                         onSelectSkill(skill);
                       }
@@ -243,15 +295,22 @@ const TreeSlabColumn: React.FC<{
                         <Lock size={10} />
                       </span>
                     )}
-                    <span className="dia-rank-plate">{rank}</span>
+                    <span
+                      className="dia-rank-plate"
+                      data-boosted={isBoosted ? 'true' : 'false'}
+                    >
+                      {effectiveRank}
+                    </span>
                   </button>
                   <span
                     className={`mt-1 max-w-[74px] truncate text-center text-[10px] font-bold leading-tight ${
-                      rank > 0
-                        ? 'text-amber-200'
-                        : status.unlocked
-                          ? 'text-stone-200'
-                          : 'text-stone-500'
+                      isBoosted
+                        ? 'text-sky-300'
+                        : hardRank > 0
+                          ? 'text-amber-200'
+                          : status.unlocked
+                            ? 'text-stone-200'
+                            : 'text-stone-500'
                     }`}
                   >
                     {lang === 'ko' ? skill.nameKo : skill.nameEn}
@@ -269,6 +328,7 @@ const TreeSlabColumn: React.FC<{
 export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
   profile,
   buildSummary,
+  allSkills = 0,
   lang,
   onOpenClassModal,
 }) => {
@@ -277,6 +337,18 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
   const [selectedSkill, setSelectedSkill] = useState<DiaSkillDef | null>(
     cls ? cls.trees[0].skills[0] : null,
   );
+
+  // Map every skill in the class for fast prerequisite/downstream lookup & tree jumping
+  const classSkillIndex = useMemo(() => {
+    const map = new Map<string, { skill: DiaSkillDef; treeIdx: 0 | 1 | 2 }>();
+    if (!cls) return map;
+    cls.trees.forEach((tree, tIdx) => {
+      for (const s of tree.skills) {
+        map.set(s.id, { skill: s, treeIdx: tIdx as 0 | 1 | 2 });
+      }
+    });
+    return map;
+  }, [cls]);
 
   if (!cls) {
     return (
@@ -299,12 +371,38 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
   }
 
   const activeSkill =
-    (selectedSkill && cls.trees.some((t) => t.skills.some((s) => s.id === selectedSkill.id))
+    (selectedSkill && classSkillIndex.has(selectedSkill.id)
       ? selectedSkill
       : cls.trees[mobileTreeIdx].skills[0]) || null;
 
-  const activeRank = activeSkill ? profile.skills[activeSkill.id] || 0 : 0;
+  const activeHardRank = activeSkill ? profile.skills[activeSkill.id] || 0 : 0;
+  const activeIsBoosted = activeHardRank > 0 && allSkills > 0;
+  const activeEffectiveRank = activeIsBoosted ? activeHardRank + allSkills : activeHardRank;
   const activeCheck = activeSkill ? canUnlockOrUpgradeSkill(profile, activeSkill) : null;
+
+  const activePrereqs: DiaSkillDef[] = activeSkill
+    ? activeSkill.prereqs
+        .map((id) => classSkillIndex.get(id)?.skill)
+        .filter((s): s is DiaSkillDef => Boolean(s))
+    : [];
+
+  const activeDownstream: DiaSkillDef[] = activeSkill
+    ? cls.trees.flatMap((t) => t.skills.filter((s) => s.prereqs.includes(activeSkill.id)))
+    : [];
+
+  const relatedPrereqIds = new Set(activePrereqs.map((s) => s.id));
+  const relatedUnlockIds = new Set(activeDownstream.map((s) => s.id));
+
+  const handleJumpToSkill = (skill: DiaSkillDef) => {
+    const entry = classSkillIndex.get(skill.id);
+    if (entry) {
+      setMobileTreeIdx(entry.treeIdx);
+    }
+    setSelectedSkill(skill);
+  };
+
+  const remainingRoom = activeSkill ? Math.max(0, activeSkill.maxRank - activeHardRank) : 0;
+  const bulkAmount = Math.min(5, remainingRoom, profile.unspentSkillPoints);
 
   return (
     <div className="flex flex-col gap-3">
@@ -319,8 +417,15 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
               <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
                 {lang === 'ko' ? '남은 스킬 포인트' : 'Remaining Points'}
               </div>
-              <div className="text-xs font-black text-amber-200">
-                {lang === 'ko' ? buildSummary.archetypeKo : buildSummary.archetypeEn}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-black text-amber-200">
+                  {lang === 'ko' ? buildSummary.archetypeKo : buildSummary.archetypeEn}
+                </span>
+                {allSkills > 0 && (
+                  <span className="dia-tabular rounded-sm border border-sky-400/50 bg-sky-950/60 px-1.5 py-0.5 text-[10px] font-black text-sky-300">
+                    {lang === 'ko' ? `장비 모든 스킬 +${allSkills}` : `+${allSkills} All Skills`}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -368,7 +473,10 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
             tree={tree}
             spentInTree={buildSummary.treeTotals[idx]}
             profile={profile}
+            allSkills={allSkills}
             selectedSkillId={activeSkill?.id || null}
+            relatedPrereqIds={relatedPrereqIds}
+            relatedUnlockIds={relatedUnlockIds}
             onSelectSkill={(s) => setSelectedSkill(s)}
             lang={lang}
           />
@@ -380,7 +488,10 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
           tree={cls.trees[mobileTreeIdx]}
           spentInTree={buildSummary.treeTotals[mobileTreeIdx]}
           profile={profile}
+          allSkills={allSkills}
           selectedSkillId={activeSkill?.id || null}
+          relatedPrereqIds={relatedPrereqIds}
+          relatedUnlockIds={relatedUnlockIds}
           onSelectSkill={(s) => setSelectedSkill(s)}
           lang={lang}
         />
@@ -388,12 +499,17 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
 
       {/* Bottom Carved Stone Skill Inspector & Invest CTA */}
       {activeSkill && activeCheck && (
-        <div className="rounded-sm border-2 border-[#4c3d24] bg-[#141316]/95 p-3 shadow-inner">
+        <div
+          className="rounded-sm border-2 border-[#4c3d24] bg-[#141316]/95 p-3 shadow-inner"
+          style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
               <div
                 className="dia-marble-btn dia-marble-levelup-icon shrink-0"
-                data-state={activeRank > 0 ? 'invested' : activeCheck.unlocked ? 'available' : 'locked'}
+                data-state={
+                  activeHardRank > 0 ? 'invested' : activeCheck.unlocked ? 'available' : 'locked'
+                }
               >
                 <img
                   src={getDiaSkillIconUrl(activeSkill.id)}
@@ -401,9 +517,14 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                   decoding="async"
                   className="dia-d2-stone-tile-img"
                 />
-                <span className="dia-rank-plate">{activeRank}</span>
+                <span
+                  className="dia-rank-plate"
+                  data-boosted={activeIsBoosted ? 'true' : 'false'}
+                >
+                  {activeEffectiveRank}
+                </span>
               </div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-black text-amber-200">
                     {activeSkill.nameKo}
@@ -412,38 +533,147 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                   <span className="rounded-sm border border-stone-600 px-1.5 py-0.5 text-[10px] font-bold text-stone-300 dia-tabular">
                     Lv.{activeSkill.reqLevel}
                   </span>
-                  <span className="text-xs font-black text-amber-300 dia-tabular">
-                    {activeRank} / {activeSkill.maxRank}
+                  <span
+                    className={`text-xs font-black dia-tabular ${
+                      activeIsBoosted ? 'text-sky-300' : 'text-amber-300'
+                    }`}
+                  >
+                    {activeIsBoosted
+                      ? lang === 'ko'
+                        ? `유효 ${activeEffectiveRank} (기본 ${activeHardRank}/${activeSkill.maxRank} + 장비 +${allSkills})`
+                        : `Eff ${activeEffectiveRank} (Base ${activeHardRank}/${activeSkill.maxRank} + Gear +${allSkills})`
+                      : `${activeHardRank} / ${activeSkill.maxRank}`}
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-stone-300">
                   {lang === 'ko' ? activeSkill.summaryKo : activeSkill.summaryEn}
                 </p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {formatSkillBonuses(activeSkill, activeRank > 0 ? activeRank : 1, lang).map((line) => (
-                    <span
-                      key={line}
-                      className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-bold text-amber-200 dia-tabular"
-                    >
-                      {activeRank === 0 ? (lang === 'ko' ? '1랭크: ' : 'Rank 1: ') : ''}
-                      {line}
+
+                {/* Current Rank vs Next Rank Bonus Breakdown (Authentic D2 Tooltip Split) */}
+                <div className="mt-2 flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-stone-400">
+                      {activeHardRank > 0
+                        ? lang === 'ko'
+                          ? `현재 Lv.${activeEffectiveRank}`
+                          : `Current Lv.${activeEffectiveRank}`
+                        : lang === 'ko'
+                          ? '습득 시 (Lv.1)'
+                          : 'At Rank 1'}
                     </span>
-                  ))}
+                    {formatSkillBonuses(
+                      activeSkill,
+                      activeEffectiveRank > 0 ? activeEffectiveRank : 1,
+                      lang,
+                    ).map((line) => (
+                      <span
+                        key={line}
+                        className="rounded-sm border border-amber-500/35 bg-amber-500/12 px-2 py-0.5 text-[11px] font-bold text-amber-200 dia-tabular"
+                      >
+                        {line}
+                      </span>
+                    ))}
+                  </div>
+                  {activeHardRank > 0 && activeHardRank < activeSkill.maxRank && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                        {lang === 'ko'
+                          ? `다음 Lv.${activeEffectiveRank + 1}`
+                          : `Next Lv.${activeEffectiveRank + 1}`}
+                      </span>
+                      {formatSkillBonuses(activeSkill, activeEffectiveRank + 1, lang).map((line) => (
+                        <span
+                          key={line}
+                          className="rounded-sm border border-emerald-500/30 bg-emerald-950/50 px-2 py-0.5 text-[11px] font-bold text-emerald-200 dia-tabular"
+                        >
+                          {line}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
+                {/* Clickable Prerequisite & Downstream Unlock Pills */}
+                {(activePrereqs.length > 0 || activeDownstream.length > 0) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px]">
+                    {activePrereqs.length > 0 && (
+                      <>
+                        <span className="font-black text-rose-300/90">
+                          {lang === 'ko' ? '선행:' : 'Requires:'}
+                        </span>
+                        {activePrereqs.map((pre) => {
+                          const met = (profile.skills[pre.id] || 0) >= 1;
+                          return (
+                            <button
+                              key={pre.id}
+                              type="button"
+                              onClick={() => handleJumpToSkill(pre)}
+                              className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-bold transition hover:brightness-110 ${
+                                met
+                                  ? 'border-amber-500/45 bg-amber-950/50 text-amber-200'
+                                  : 'border-rose-400/55 bg-rose-950/60 text-rose-200'
+                              }`}
+                            >
+                              {met ? (
+                                <Check size={10} aria-hidden="true" />
+                              ) : (
+                                <Lock size={10} aria-hidden="true" />
+                              )}
+                              <span>{lang === 'ko' ? pre.nameKo : pre.nameEn}</span>
+                            </button>
+                          );
+                        })}
+                      </>
+                    )}
+                    {activeDownstream.length > 0 && (
+                      <>
+                        <span className="ml-1 font-black text-emerald-300/90">
+                          {lang === 'ko' ? '연계 해금:' : 'Unlocks:'}
+                        </span>
+                        {activeDownstream.map((nextSkill) => (
+                          <button
+                            key={nextSkill.id}
+                            type="button"
+                            onClick={() => handleJumpToSkill(nextSkill)}
+                            className="inline-flex items-center gap-1 rounded-sm border border-emerald-500/40 bg-emerald-950/45 px-1.5 py-0.5 font-bold text-emerald-200 transition hover:brightness-110"
+                          >
+                            <span>{lang === 'ko' ? nextSkill.nameKo : nextSkill.nameEn}</span>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="flex flex-col items-end gap-1">
-              <button
-                type="button"
-                disabled={!activeCheck.canInvest}
-                onClick={() => investDiaSkill(activeSkill.id)}
-                className="dia-gold-btn flex min-h-[44px] items-center gap-1.5 rounded-sm px-4 text-xs font-black"
-              >
-                <Plus size={15} aria-hidden="true" />
-                {lang === 'ko' ? '스킬 포인트 투자 (+1)' : 'Invest Skill (+1)'}
-              </button>
-              {!activeCheck.canInvest && (
+            <div className="flex flex-col items-end gap-1.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={!activeCheck.canInvest}
+                  onClick={() => investDiaSkill(activeSkill.id, 1)}
+                  className="dia-gold-btn flex min-h-[44px] items-center gap-1.5 rounded-sm px-3.5 text-xs font-black"
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  {lang === 'ko' ? '투자 (+1)' : 'Invest (+1)'}
+                </button>
+                {activeCheck.canInvest && bulkAmount >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => investDiaSkill(activeSkill.id, bulkAmount)}
+                    title={lang === 'ko' ? '석판 Shift+클릭으로도 최대 +5 투자 가능' : 'Tip: Shift+Click a tile to invest up to +5'}
+                    className="dia-gold-btn flex min-h-[44px] items-center rounded-sm px-3 text-xs font-black dia-tabular"
+                  >
+                    +{bulkAmount}
+                  </button>
+                )}
+              </div>
+              {activeCheck.canInvest ? (
+                <span className="hidden sm:inline text-[10px] text-stone-400">
+                  {lang === 'ko' ? '석판 재클릭 +1 · Shift+클릭 +5' : 'Re-click +1 · Shift+Click +5'}
+                </span>
+              ) : (
                 <span className="text-[11px] text-rose-300">
                   {lang === 'ko' ? activeCheck.reasonKo : activeCheck.reasonEn}
                 </span>
