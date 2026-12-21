@@ -79,6 +79,15 @@ const MOVE_KEY_CODES = [
 ] as const;
 
 let installed = false;
+let arenaReducedMotionMql: MediaQueryList | null = null;
+
+function isArenaReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  if (!arenaReducedMotionMql) {
+    arenaReducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
+  }
+  return arenaReducedMotionMql.matches;
+}
 
 interface DepthItem {
   depth: number;
@@ -107,18 +116,20 @@ export function installArenaQuarterViewMode(): void {
 
   // 2. Rotate held WASD / Arrow keys by 45° during update(), leaving AUTO AI intact
   proto.update = function (this: any, dt: number, now: number) {
-    const keys: Set<string> = this.keysDown;
+    const keys: Set<string> | undefined = this.keysDown;
     let kx = 0;
     let ky = 0;
-    if (keys.has('ArrowLeft') || keys.has('KeyA')) kx -= 1;
-    if (keys.has('ArrowRight') || keys.has('KeyD')) kx += 1;
-    if (keys.has('ArrowUp') || keys.has('KeyW')) ky -= 1;
-    if (keys.has('ArrowDown') || keys.has('KeyS')) ky += 1;
+    if (keys) {
+      if (keys.has('ArrowLeft') || keys.has('KeyA')) kx -= 1;
+      if (keys.has('ArrowRight') || keys.has('KeyD')) kx += 1;
+      if (keys.has('ArrowUp') || keys.has('KeyW')) ky -= 1;
+      if (keys.has('ArrowDown') || keys.has('KeyS')) ky += 1;
+    }
 
     const prevX = this.playerX;
     const prevY = this.playerY;
 
-    if (kx !== 0 || ky !== 0) {
+    if (keys && (kx !== 0 || ky !== 0)) {
       const len = Math.hypot(kx, ky) || 1;
       const nx = kx / len;
       const ny = ky / len;
@@ -185,8 +196,11 @@ export function installArenaQuarterViewMode(): void {
     const ISO_X = 0.74 * zoomScale;
     const ISO_Y = 0.37 * zoomScale;
 
+    const reduceMotion = isArenaReducedMotion();
     const shakeFactor =
-      this.shakeTime > 0 && this.shakeDuration > 0 ? this.shakeTime / this.shakeDuration : 0;
+      !reduceMotion && this.shakeTime > 0 && this.shakeDuration > 0
+        ? this.shakeTime / this.shakeDuration
+        : 0;
     const effShake = this.shakeIntensity * shakeFactor;
     const shakeX = effShake > 0 ? (Math.random() - 0.5) * effShake * 2 * zoomScale : 0;
     const shakeY = effShake > 0 ? (Math.random() - 0.5) * effShake * 2 * zoomScale : 0;

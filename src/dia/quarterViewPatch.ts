@@ -36,6 +36,7 @@ function getDiaCampfireImg(): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
   if (!diaCampfireImg) {
     const img = new Image();
+    img.decoding = 'async';
     img.src = '/dia-assets/campfire.png';
     diaCampfireImg = img;
   }
@@ -49,6 +50,7 @@ function getDiaSiegeCastleImg(engine: any): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
   if (!diaSiegeCastleImg) {
     const img = new Image();
+    img.decoding = 'async';
     img.onload = () => {
       engine.siegeCastleImg = img;
       engine.siegeCastleImgLoaded = true;
@@ -66,6 +68,7 @@ function getDiaWhimsyPortalImg(engine: any): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
   if (!diaWhimsyPortalImg) {
     const img = new Image();
+    img.decoding = 'async';
     img.src = '/quest-assets/arena/whimsy_portal.webp';
     diaWhimsyPortalImg = img;
   }
@@ -1130,6 +1133,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
   const modeChanged = state.lastWorldMode !== engine.worldMode;
   const camDist = Math.hypot(playerTx - state.camTx, playerTy - state.camTy);
+  if (modeChanged || state.facing.size > 400) {
+    state.facing.clear();
+  }
   if (!state.initialized || modeChanged || camDist > 12) {
     state.camTx = playerTx;
     state.camTy = playerTy;
@@ -1200,7 +1206,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   // Tap Marker (Isometric Gold Diamond)
   if (engine.tapMarker && engine.tapMarker.expiresAt > now) {
     const { sx, sy } = proj.worldToScreen(engine.tapMarker.x + 0.5, engine.tapMarker.y + 0.5);
-    const pulse = 0.65 + 0.35 * Math.sin(now * 0.015);
+    const pulse = sceneTime > 0 ? 0.65 + 0.35 * Math.sin(sceneTime * 0.015) : 0.85;
     drawIsoDiamondOutline(
       ctx,
       sx,
@@ -1299,7 +1305,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     }
 
     // 2c. Sealed Gates (3D glowing crimson/gold rune barrier)
-    const gatePulse = 0.5 + Math.sin(now / 190) * 0.18;
+    const gatePulse = sceneTime > 0 ? 0.5 + Math.sin(sceneTime / 190) * 0.18 : 0.58;
     for (const gate of world?.gates || []) {
       if (typeof engine.isGateUnlocked === 'function' && engine.isGateUnlocked(gate)) continue;
       for (const [gx, gy] of gate.tiles || []) {
@@ -1333,7 +1339,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         drawQueue.push({
           sortKey: cf.gx + cf.gy + 0.72,
           draw: () => {
-            const flicker = 0.94 + 0.08 * Math.sin(now * 0.011 + cf.gx * 1.7 + cf.gy * 0.9);
+            const flicker = sceneTime > 0 ? 0.94 + 0.08 * Math.sin(sceneTime * 0.011 + cf.gx * 1.7 + cf.gy * 0.9) : 0.98;
             const glowR = tilePx * 1.35 * flicker;
             const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, glowR);
             glow.addColorStop(0, 'rgba(255, 175, 64, 0.34)');
@@ -1350,8 +1356,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.fill();
 
             if (cfImg) {
-              const cw = tilePx * 1.75 * (0.98 + 0.03 * Math.sin(now * 0.014 + cf.gx));
-              const ch = cw * (cfImg.naturalHeight / Math.max(1, cfImg.naturalWidth)) * (0.97 + 0.05 * Math.sin(now * 0.017 + cf.gy));
+              const cw = tilePx * 1.75 * (sceneTime > 0 ? 0.98 + 0.03 * Math.sin(sceneTime * 0.014 + cf.gx) : 1);
+              const ch = cw * (cfImg.naturalHeight / Math.max(1, cfImg.naturalWidth)) * (sceneTime > 0 ? 0.97 + 0.05 * Math.sin(sceneTime * 0.017 + cf.gy) : 1);
               ctx.drawImage(cfImg, sx - cw * 0.5, sy - ch * 0.8 + tilePx * 0.16, cw, ch);
             }
           },
@@ -1471,7 +1477,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           ctx.fill();
 
           if (isSelected || ready) {
-            const selPulse = 0.65 + 0.35 * Math.sin(now * 0.008);
+            const selPulse = sceneTime > 0 ? 0.65 + 0.35 * Math.sin(sceneTime * 0.008) : 0.85;
             ctx.strokeStyle = isSelected
               ? `rgba(250, 204, 21, ${selPulse.toFixed(2)})`
               : `rgba(52, 211, 153, ${selPulse.toFixed(2)})`;
@@ -1555,7 +1561,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.drawImage(primaryImg, sx - vw * 0.5, sy - vh * 0.78, vw, vh);
           }
           if (isShip && shipPos && shipImg && shipImg.complete && shipImg.naturalWidth > 0) {
-            const bob = Math.sin(now * 0.003 + spot.x) * (2.2 * zoom);
+            const bob = sceneTime > 0 ? Math.sin(sceneTime * 0.003 + spot.x) * (2.2 * zoom) : 0;
             const sw = 2.75 * tilePx;
             const sh = sw * (shipImg.naturalHeight / Math.max(1, shipImg.naturalWidth));
             ctx.fillStyle = 'rgba(8, 47, 73, 0.38)';
@@ -1611,7 +1617,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       const { sx, sy } = proj.worldToScreen(item.gridX + 0.5, item.gridY + 0.5);
       const sprName = getItemSpriteName(item.kind);
       const itemImg = engine.assets?.images?.get(sprName);
-      const bob = Math.sin(now * 0.005 + item.gridX) * (1.5 * zoom);
+      const bob = sceneTime > 0 ? Math.sin(sceneTime * 0.005 + item.gridX) * (1.5 * zoom) : 0;
       const isGearDrop =
         item.droppedByPlayerKill ||
         item.fromChest ||
@@ -1722,7 +1728,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.beginPath();
             ctx.ellipse(sx, sy + tilePx * 0.18, drawW * 0.42, drawW * 0.18, 0, 0, Math.PI * 2);
             ctx.fill();
-            const pulse = 0.55 + 0.35 * Math.sin(now * 0.007);
+            const pulse = sceneTime > 0 ? 0.55 + 0.35 * Math.sin(sceneTime * 0.007) : 0.72;
             ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(2)})`;
             ctx.lineWidth = 2.6;
             ctx.beginPath();
