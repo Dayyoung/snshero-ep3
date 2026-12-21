@@ -119,6 +119,23 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
     };
   }, []);
 
+  // Close bottom-corner mini bar on Escape
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (onControlledSelect) {
+          onControlledSelect(null);
+        } else {
+          setInternalSelectedId(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedId, onControlledSelect]);
+
   const spawnFloatText = (districtId: TownDistrictId, text: string) => {
     popSeqRef.current += 1;
     const uid = popSeqRef.current;
@@ -231,7 +248,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
             </span>
             <span
               data-testid="kingsmarch-gold-display"
-              className="flex shrink-0 items-center gap-1 rounded-sm border border-[#eab308]/50 bg-[#1a140f]/85 px-1.5 py-0.5 text-[10px] font-black text-[#fde047]"
+              className="flex shrink-0 items-center gap-1 rounded-sm border border-[#eab308]/50 bg-[#1a140f]/85 px-1.5 py-0.5 text-[10px] font-black text-[#fde047] tabular-nums"
             >
               <Coins className="h-3 w-3" aria-hidden="true" />
               {heroGold.toLocaleString()}G
@@ -257,7 +274,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                     <span
                       data-testid={`kingsmarch-ready-badge-${id}`}
                       aria-label={isKo ? `${def.shortKo} 보상 수령 가능` : `${def.shortEn} reward ready`}
-                      className="km-badge-bounce pointer-events-none absolute -top-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-sm border border-[#14532d] bg-[#22c55e] px-1.5 py-0.5 text-[9px] font-black text-white shadow-md sm:text-[10px]"
+                      className="km-badge-bounce pointer-events-none absolute -top-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-sm border border-[#14532d] bg-[#22c55e] px-1.5 py-0.5 text-[9px] font-black text-white tabular-nums shadow-md sm:text-[10px]"
                     >
                       <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
                       <span>+{pending}G</span>
@@ -316,6 +333,7 @@ export const KingsmarchMapOverlay: React.FC<KingsmarchMapOverlayProps> = ({
                                 : '/quest-assets/buildings/harbor_trade.webp'
                         }
                         alt={isKo ? def.nameKo : def.nameEn}
+                        decoding="async"
                         className="h-10 w-10 object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)] sm:h-12 sm:w-12"
                         loading="lazy"
                       />
