@@ -71,6 +71,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     let rafId = 0;
     let viewW = Math.max(1, window.innerWidth);
     let viewH = Math.max(1, window.innerHeight);
@@ -122,8 +123,8 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
           color: i % 2 === 0 ? primaryHex : secondaryHex,
         });
       }
-      // 90 Explosive Full-Screen Sparks
-      const sparkCount = Math.round(75 * power);
+      // Explosive Full-Screen Sparks (scaled down for reduced-motion)
+      const sparkCount = reducedMotion ? Math.round(14 * power) : Math.round(75 * power);
       for (let i = 0; i < sparkCount; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = (180 + Math.random() * 680) * power;
@@ -235,10 +236,13 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
   }, [meta.primary]);
 
   const fireUltimateBurst = (primary: string, secondary: string, power = 1.2) => {
-    setShakeSeq((s) => s + 1);
-    setFlashColor(primary);
-    fxTriggerRef.current?.(primary, secondary, power);
-    schedule(() => setFlashColor(null), 460);
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (!reducedMotion) {
+      setShakeSeq((s) => s + 1);
+      setFlashColor(primary);
+      schedule(() => setFlashColor(null), 460);
+    }
+    fxTriggerRef.current?.(primary, secondary, reducedMotion ? Math.min(power, 0.5) : power);
   };
 
   const handleOpenChest = () => {
@@ -373,7 +377,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
         type="button"
         onClick={onDone}
         aria-label={isKo ? '닫기' : 'Close'}
-        className="bq-close-btn fixed top-4 right-4 z-40 flex h-11 w-11 items-center justify-center"
+        className="bq-close-btn fixed top-4 right-4 z-40 flex h-11 w-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
       >
         <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
       </button>
@@ -424,7 +428,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
 
       {/* STAGE 3: Full-Screen Revealed Loot Cards with REAL Item Artwork (QuestItemArt) */}
       {stage === 'dealt' && (
-        <div className="relative z-20 flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-y-auto px-1">
+        <div className="relative z-20 flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-y-auto overscroll-contain px-1">
           <div className="mb-4 flex flex-col items-center justify-center gap-2 text-center">
             <div>
               <h2 className="bq-text-gold flex items-center justify-center gap-2 text-lg font-black sm:text-2xl">
@@ -464,7 +468,15 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                   type="button"
                   onClick={() => revealCardAt(idx)}
                   data-testid={`quest-chest-card-${idx}`}
-                  className="group relative min-h-[196px] w-[calc(50%-0.375rem)] max-w-[208px] cursor-pointer text-left [perspective:1150px] sm:w-[196px] md:w-[204px]"
+                  aria-expanded={isOpen}
+                  aria-label={
+                    isOpen
+                      ? `${isKo ? item.nameKo : item.nameEn} (${rc?.[lang] ?? item.rarity}, Lv.${item.level})`
+                      : isKo
+                        ? `${idx + 1}번 전리품 카드 공개하기`
+                        : `Reveal loot card ${idx + 1}`
+                  }
+                  className="group relative min-h-[196px] w-[calc(50%-0.375rem)] max-w-[208px] cursor-pointer rounded-sm text-left [perspective:1150px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:w-[196px] md:w-[204px]"
                 >
                   {ringIdx === idx && (
                     <span
@@ -527,7 +539,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                         <div className="truncate text-xs font-black text-[#231f1a]">
                           {isKo ? item.nameKo : item.nameEn}
                         </div>
-                        <div className="mt-1 border-t border-[#b5ad94] pt-1 text-[10px] font-black text-[#4a4134]">
+                        <div className="mt-1 border-t border-[#b5ad94] pt-1 text-[10px] font-black text-[#4a4134] tabular-nums">
                           {formatStatLabel(item.baseStat.stat, item.baseStat.value, lang)} · Lv.{item.level}
                         </div>
                       </div>
@@ -543,7 +555,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
               type="button"
               onClick={onDone}
               data-testid="quest-chest-finish-btn"
-              className="bq-btn-red flex min-h-[48px] items-center gap-2 px-8 py-2.5 text-sm font-black text-white shadow-2xl"
+              className="bq-btn-red flex min-h-[48px] items-center gap-2 px-8 py-2.5 text-sm font-black text-white shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
             >
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               {isKo ? '인벤토리 수령 완료' : 'Collect to Inventory'}
