@@ -3,7 +3,7 @@
  *
  * Strictly complies with Google Ad Placement API (`type: 'reward'`) and Publisher Rewarded Policies:
  *   1. Explicitly calls `beforeReward(showAdFn)` so the user triggers an opt-in confirmation prompt before playback.
- *   2. Grants non-monetary, non-transferable in-game Gold (+50G) ONLY when `adViewed()` fires.
+ *   2. Grants non-monetary, non-transferable in-game Gold (+500G) and 1 Bronze Chest ONLY when `adViewed()` or `adBreakDone({ breakStatus: 'viewed' })` fires.
  *   3. Never grants rewards on `adDismissed()` or unavailable/error `adBreakDone()` states.
  *   4. Suspends game audio on `beforeAd` and restores it cleanly on `afterAd` / `adBreakDone`.
  *   5. Used exclusively inside the Supply Depot (`QuestSupplyShopModal`) — zero interstitial/preroll ads elsewhere.
@@ -56,7 +56,8 @@ declare global {
 }
 
 export const QUEST_REWARDED_AD_STORAGE_KEY = 'snshero_quest_rewarded_ad_log';
-export const QUEST_REWARDED_AD_GOLD_AMOUNT = 50;
+export const QUEST_REWARDED_AD_GOLD_AMOUNT = 500;
+export const QUEST_REWARDED_AD_CHEST_TIER = 'bronze' as const;
 export const QUEST_REWARDED_AD_MAX_DAILY = 5;
 export const QUEST_REWARDED_AD_COOLDOWN_MS = 0;
 

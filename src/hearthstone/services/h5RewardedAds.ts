@@ -3,7 +3,7 @@
  *
  * Strictly complies with Google Ad Placement API (`type: 'reward'`) and Publisher Rewarded Policies:
  *   1. Explicitly calls `beforeReward(showAdFn)` so the user triggers an opt-in confirmation prompt before playback.
- *   2. Grants non-monetary, non-transferable in-game Gold (+50G) ONLY when `adViewed()` fires.
+ *   2. Grants non-monetary, non-transferable in-game Gold (+150G) ONLY when `adViewed()` or `adBreakDone({ breakStatus: 'viewed' })` fires.
  *   3. Never grants rewards on `adDismissed()` or unavailable/error `adBreakDone()` states.
  *   4. Suspends game audio on `beforeAd` and restores it cleanly on `afterAd` / `adBreakDone`.
  */

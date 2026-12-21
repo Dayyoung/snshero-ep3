@@ -23,6 +23,7 @@ import {
   getEquippedKadanSkin,
   getOwnedKadanSkins,
   getPendingQuestChests,
+  grantPendingQuestChest,
   isHsGameAdRemoved,
   openGameCheckoutPopup,
   setEquippedKadanSkin,
@@ -35,6 +36,7 @@ import { rollSupplyChestItems } from '../rpgData';
 import { loadQuestSave } from '../storage';
 import type { QuestAudioManager } from '../audio';
 import {
+  QUEST_REWARDED_AD_CHEST_TIER,
   getQuestRewardedAdQuotaStatus,
   requestQuestRewardedGoldAd,
   type QuestRewardedAdQuotaStatus,
@@ -97,6 +99,7 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
     added: number;
     prevGold: number;
     nextGold: number;
+    chestTier: PaidQuestChestTier;
   } | null>(null);
   const [rewardAdPhase, setRewardAdPhase] = useState<'IDLE' | 'CHECKING' | 'PROMPT' | 'SHOWING'>('IDLE');
   const [rewardAdActions, setRewardAdActions] = useState<{
@@ -258,8 +261,9 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
       },
       onRewardGranted: (goldAdded, quota) => {
         const prevGold = loadQuestSave()?.gold ?? 0;
-        const msgKo = `보상형 광고 시청 완료! +${goldAdded}G가 즉시 지급되었습니다.`;
-        const msgEn = `Rewarded ad completed! +${goldAdded}G granted immediately.`;
+        const msgKo = `보상형 광고 시청 완료! +${goldAdded}G 및 동상자 1개가 즉시 지급되었습니다.`;
+        const msgEn = `Rewarded ad completed! +${goldAdded}G & 1 Bronze Chest granted immediately.`;
+        grantPendingQuestChest(QUEST_REWARDED_AD_CHEST_TIER);
         onRewardGoldRef.current?.(goldAdded, isKoRef.current ? msgKo : msgEn);
         const savedAfter = loadQuestSave()?.gold;
         const nextGold = typeof savedAfter === 'number' && savedAfter >= prevGold + goldAdded
@@ -269,8 +273,14 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
         setRewardAdPhase('IDLE');
         setRewardAdActions(null);
         setAdQuota(quota);
+        setPendingChests(getPendingQuestChests());
         setCurrentGold(nextGold);
-        setJustClaimedInfo({ added: goldAdded, prevGold, nextGold });
+        setJustClaimedInfo({
+          added: goldAdded,
+          prevGold,
+          nextGold,
+          chestTier: QUEST_REWARDED_AD_CHEST_TIER,
+        });
         setStatusMsg({
           ko: `${msgKo} (보유 ${prevGold.toLocaleString()}G → ${nextGold.toLocaleString()}G)`,
           en: `${msgEn} (Gold ${prevGold.toLocaleString()}G → ${nextGold.toLocaleString()}G)`,
@@ -475,8 +485,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-xs font-black text-[#231f1a] sm:text-sm">
                           {isKo
-                            ? `보상형 광고 보고 +${adQuota.goldPerAd}G 충전`
-                            : `Watch H5 Ad for +${adQuota.goldPerAd}G`}
+                            ? `보상형 광고 보고 +${adQuota.goldPerAd}G · 동상자 1개`
+                            : `Watch H5 Ad: +${adQuota.goldPerAd}G & 1 Bronze Chest`}
                         </span>
                         <span
                           data-testid="supply-rewarded-ad-quota"
@@ -497,8 +507,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                       </div>
                       <p className="mt-0.5 text-[10.5px] font-bold leading-snug text-[#524b3e]">
                         {isKo
-                          ? 'Google H5 Games 공식 Opt-In 보상형 광고 · 게임 내 골드 전용(현금 환전·양도 불가)'
-                          : 'Official Google H5 Games Opt-In Ad · In-game Gold only (non-transferable)'}
+                          ? 'Google H5 Games 공식 Opt-In 보상형 광고 · 동상자(장비 3개·신화 찬스) + 골드 전용(현금 환전 불가)'
+                          : 'Official Google H5 Games Opt-In Ad · Bronze Chest (3 Gear) & Gold only (non-transferable)'}
                       </p>
                       {justClaimedInfo && (
                         <div
@@ -509,8 +519,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                           <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>
                             {isKo
-                              ? `+${justClaimedInfo.added}G 즉시 수령 완료! (${justClaimedInfo.prevGold.toLocaleString()}G → ${justClaimedInfo.nextGold.toLocaleString()}G)`
-                              : `+${justClaimedInfo.added}G granted! (${justClaimedInfo.prevGold.toLocaleString()}G → ${justClaimedInfo.nextGold.toLocaleString()}G)`}
+                              ? `+${justClaimedInfo.added}G · 동상자 1개 수령 완료! (${justClaimedInfo.prevGold.toLocaleString()}G → ${justClaimedInfo.nextGold.toLocaleString()}G)`
+                              : `+${justClaimedInfo.added}G & 1 Bronze Chest granted! (${justClaimedInfo.prevGold.toLocaleString()}G → ${justClaimedInfo.nextGold.toLocaleString()}G)`}
                           </span>
                         </div>
                       )}
@@ -528,8 +538,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                         <PlayCircle className="h-4 w-4" aria-hidden="true" />
                         <span>
                           {isKo
-                            ? `지금 광고 재생 (+${adQuota.goldPerAd}G)`
-                            : `Watch Video (+${adQuota.goldPerAd}G)`}
+                            ? `지금 광고 재생 (+${adQuota.goldPerAd}G · 동상자)`
+                            : `Watch Video (+${adQuota.goldPerAd}G & Chest)`}
                         </span>
                       </button>
                       <button
@@ -572,8 +582,8 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                                     ? `대기 ${adQuota.cooldownSecondsLeft}초`
                                     : `Cooldown ${adQuota.cooldownSecondsLeft}s`)
                                 : (isKo
-                                    ? `광고 보고 +${adQuota.goldPerAd}G`
-                                    : `Watch Ad (+${adQuota.goldPerAd}G)`)}
+                                    ? `광고 보고 +${adQuota.goldPerAd}G · 동상자`
+                                    : `Watch Ad (+${adQuota.goldPerAd}G & Chest)`)}
                       </span>
                     </button>
                   )}

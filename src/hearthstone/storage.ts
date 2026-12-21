@@ -46,7 +46,7 @@ const KEYS = {
   REWARDED_AD: 'hero_hs_rewarded_ad_log',
 };
 
-export const REWARDED_AD_GOLD_AMOUNT = 50;
+export const REWARDED_AD_GOLD_AMOUNT = 150;
 export const REWARDED_AD_MAX_DAILY = 5;
 export const REWARDED_AD_COOLDOWN_MS = 0;
 

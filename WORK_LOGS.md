@@ -7301,3 +7301,15 @@
   - `src/quest/components/QuestSupplyShopModal.tsx`: 카드 내 `보유 {gold}G` 배지, `+50G 즉시 수령 완료! (이전G → 현재G)` 인라인 확인 배너, `frequencyCapped` 발생 시 "이전 보상은 이미 지급됨" 안내 문구 보강. (동시 작업 중인 `src/quest/QuestApp.tsx` 미접촉)
 - **검증**: `npx tsc --noEmit && npm run build` 성공(`EXIT=0`), Playwright 2종(`1280×800 ko` 정순 / `390×844 en` 역순 `adBreakDone('viewed')→adViewed()`) 통과 — 둘 다 `150G → 200G` 1회 즉시 지급, `대기 45초` 미표시, 콘솔 에러 0건, 스크린샷 2장 육안 확인.
 - **커밋 처리**: 수정 4개 파일 + `WORK_LOGS.md`만 로컬 `git commit` 수행 (`git push` 미실행, 기존 dirty 파일 미접촉).
+
+## 2026-12-22 — H5 보상형 광고 보상 상향 (`/game`·`/dia`: +500G + 동상자 1개, `/card`: +150G)
+- **근거 (실제 게임 경제 기준)**:
+  - `/game`·`/dia`: 마을 경영 수동 수입 `40~52G/분`, 오델로 승리 `160~450G`, 미니게임 스테이지 `150~750G+`, 장비 강화 `40 + lvl×35`G, 동상자(장비 3개·신화 0.5%) `₩1,900` 수준으로 기존 `+50G`가 지나치게 낮음.
+  - `/card`: 카드팩 1개 = `100G` 기준으로 기존 `+50G`(0.5팩)가 낮음.
+- **수정 내역**:
+  - `src/quest/services/h5RewardedAds.ts`: `QUEST_REWARDED_AD_GOLD_AMOUNT = 500`, `QUEST_REWARDED_AD_CHEST_TIER = 'bronze'` 상수 추가 (일일 최대 5회 유지).
+  - `src/quest/components/QuestSupplyShopModal.tsx`: 시청 완료 시 `grantPendingQuestChest('bronze')`로 **동상자 1개 + 500G 즉시 지급** 및 상자 수량/보유 골드/한·영 UI 문구/수령 완료 배너 즉시 갱신.
+  - `src/hearthstone/storage.ts`: `REWARDED_AD_GOLD_AMOUNT = 150` (카드팩 1.5개 상당).
+  - `src/quest/services/h5RewardedAds.ts` & `src/hearthstone/services/h5RewardedAds.ts`: JSDoc 주석 동기화.
+- **검증**: `npx tsc --noEmit && npm run build` 성공(`EXIT=0`), Playwright 2종(`1280×800 ko` 정순 / `390×844 en` 역순) 통과 — 둘 다 `150G → 650G`, `동상자 x3 → x4`(`3개 → 4개`, `사용 (4)`), `overflow: false`, `errors: []`, 스크린샷 2장 육안 확인.
+- **커밋 처리**: 수정 4개 파일 + `WORK_LOGS.md`만 로컬 `git commit` 수행 (`git push` 미실행, 기존 dirty 파일 미접촉).
