@@ -530,13 +530,24 @@ export function loadPayAppSdk(): Promise<boolean> {
   if ((window as unknown as { PayApp?: unknown }).PayApp) return Promise.resolve(true);
 
   return new Promise((resolve) => {
+    let settled = false;
+    const done = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(ok);
+    };
+    const timer = window.setTimeout(() => {
+      done(Boolean((window as unknown as { PayApp?: unknown }).PayApp));
+    }, 6000);
+
     let script = document.getElementById(PAYAPP_SCRIPT_ID) as HTMLScriptElement | null;
     if (script) {
       if ((window as unknown as { PayApp?: unknown }).PayApp) {
-        resolve(true);
+        done(true);
       } else {
-        script.addEventListener('load', () => resolve(true), { once: true });
-        script.addEventListener('error', () => resolve(false), { once: true });
+        script.addEventListener('load', () => done(true), { once: true });
+        script.addEventListener('error', () => done(false), { once: true });
       }
       return;
     }
@@ -545,8 +556,8 @@ export function loadPayAppSdk(): Promise<boolean> {
     script.id = PAYAPP_SCRIPT_ID;
     script.src = PAYAPP_SCRIPT_URL;
     script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    script.onload = () => done(true);
+    script.onerror = () => done(false);
     document.body.appendChild(script);
   });
 }
@@ -623,46 +634,90 @@ export function getPaymentPopupBridgeParams(): {
   return { isBridge, pkg, method };
 }
 
+function submitPayAppFormDirectly(params: Record<string, string>): boolean {
+  try {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = 'https://lite.payapp.kr/pay';
+    form.target = '_self';
+    form.style.display = 'none';
+    for (const [key, value] of Object.entries(params)) {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = value;
+      form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Called ONLY inside the popup window (`?pay_popup_bridge=1`) to invoke PayApp or PayPal.
+ * Always targets `_self` so PayApp renders directly inside the 540x740 checkout popup
+ * instead of spawning a blocked / 100x100 secondary popup (`PayAppWindow`).
  */
 export async function launchPayAppCheckoutInCurrentWindow(
   pkg: GameShopPackage,
   method: 'card' | 'kakaopay' | 'naverpay' | 'applepay',
 ): Promise<boolean> {
   if (typeof window === 'undefined') return false;
+
+  const returnUrl = buildReturnUrl(pkg.returnParam, true);
+  const payParams: Record<string, string> = {
+    userid: PAYAPP_USERID,
+    shopname: PAYAPP_SHOPNAME,
+    goodname: pkg.name,
+    price: String(Math.max(100, Math.round(pkg.priceKrw))),
+    recvphone: '01000000000',
+    smsuse: 'n',
+    redirectpay: '1',
+    skip_agree: 'y',
+    skip_cstpage: 'y',
+    openpaytype: method,
+    returnurl: returnUrl,
+  };
+
   await loadPayAppSdk();
   const win = window as unknown as {
     PayApp?: {
       setDefault: (k: string, v: string) => void;
       setParam: (k: string, v: string) => void;
+      setTarget?: (target: string) => void;
       payrequest: () => void;
     };
   };
 
   if (!win.PayApp) {
-    return false;
+    return submitPayAppFormDirectly(payParams);
   }
 
-  const returnUrl = buildReturnUrl(pkg.returnParam, true);
-
   try {
-    win.PayApp.setDefault('userid', PAYAPP_USERID);
-    win.PayApp.setDefault('shopname', PAYAPP_SHOPNAME);
-    win.PayApp.setParam('goodname', pkg.name);
-    win.PayApp.setParam('price', String(Math.max(100, Math.round(pkg.priceKrw))));
-    win.PayApp.setParam('recvphone', '01000000000');
-    win.PayApp.setParam('smsuse', 'n');
-    win.PayApp.setParam('redirectpay', '1');
-    win.PayApp.setParam('skip_agree', 'y');
-    win.PayApp.setParam('skip_cstpage', 'y');
-    win.PayApp.setParam('cashier', '1');
-    win.PayApp.setParam('method', method);
-    win.PayApp.setParam('returnurl', returnUrl);
+    win.PayApp.setDefault('userid', payParams.userid);
+    win.PayApp.setDefault('shopname', payParams.shopname);
+    win.PayApp.setParam('goodname', payParams.goodname);
+    win.PayApp.setParam('price', payParams.price);
+    win.PayApp.setParam('recvphone', payParams.recvphone);
+    win.PayApp.setParam('smsuse', payParams.smsuse);
+    win.PayApp.setParam('redirectpay', payParams.redirectpay);
+    win.PayApp.setParam('skip_agree', payParams.skip_agree);
+    win.PayApp.setParam('skip_cstpage', payParams.skip_cstpage);
+    win.PayApp.setParam('openpaytype', payParams.openpaytype);
+    win.PayApp.setParam('returnurl', payParams.returnurl);
+    // Critical: render PayApp inside this popup window itself instead of opening a nested 100x100 popup
+    if (typeof win.PayApp.setTarget === 'function') {
+      win.PayApp.setTarget('_self');
+    } else {
+      return submitPayAppFormDirectly(payParams);
+    }
     win.PayApp.payrequest();
     return true;
   } catch {
-    return false;
+    return submitPayAppFormDirectly(payParams);
   }
 }
 

@@ -105,11 +105,13 @@ function getQuestLogoUrl(lang: QuestLang): string {
   return lang === 'ko' ? '/hs-assets/brand/logo-ko.webp' : '/hs-assets/brand/logo-en.webp';
 }
 import {
+  buildPayPalCheckoutUrl,
   checkAndProcessGamePaymentReturn,
   ensureStarterQuestChests,
   getPaymentPopupBridgeParams,
   getPendingQuestChests,
   launchPayAppCheckoutInCurrentWindow,
+  type GamePaymentReturnResult,
 } from '../hearthstone/paymentGateway';
 import { formatSiegeCountdown } from './worldSiege';
 import {
@@ -203,6 +205,15 @@ function computeDefaultZoom(viewportW?: number, viewportH?: number): number {
 
 export const QuestApp: React.FC = () => {
   const savedSettings = useMemo(() => loadQuestSettings(), []);
+  const [popupBridge] = useState(() => getPaymentPopupBridgeParams());
+  const [popupBridgeStatus, setPopupBridgeStatus] = useState<'launching' | 'ready' | 'error'>('launching');
+  const [popupReturnDone, setPopupReturnDone] = useState<GamePaymentReturnResult | null>(null);
+  const isPaymentPopup =
+    popupBridge.isBridge ||
+    Boolean(popupReturnDone) ||
+    (typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('payapp_success') &&
+      new URLSearchParams(window.location.search).get('from_popup') === '1');
   const [lang, setLang] = useState<QuestLang>(() => detectInitialQuestLang(savedSettings.lang));
   const [sfxMuted, setSfxMuted] = useState<boolean>(() =>
     typeof savedSettings.sfxMuted === 'boolean' ? savedSettings.sfxMuted : Boolean(savedSettings.muted),
@@ -365,7 +376,7 @@ export const QuestApp: React.FC = () => {
   }, [lang, sfxMuted, bgmMuted, savedSettings.zoom, getViewportDefaultZoom]);
 
   useEffect(() => {
-    if (hud || loadError) {
+    if (isPaymentPopup || hud || loadError) {
       setLoadSlow(false);
       setLoadStalled(false);
       return;
@@ -386,9 +397,10 @@ export const QuestApp: React.FC = () => {
       window.clearTimeout(stallTimer);
       window.clearTimeout(timeoutTimer);
     };
-  }, [hud, loadError, loadRetryKey, lang]);
+  }, [isPaymentPopup, hud, loadError, loadRetryKey, lang]);
 
   useEffect(() => {
+    if (isPaymentPopup) return;
     let cancelled = false;
     setLoadError(null);
     setLoadPct(0);
@@ -604,6 +616,7 @@ export const QuestApp: React.FC = () => {
 
   // Background & live World Map offline/real-time town production tick
   useEffect(() => {
+    if (isPaymentPopup) return;
     const refreshTown = () => {
       const next = tickTownProduction(loadTownState(), Date.now());
       saveTownState(next);
@@ -616,7 +629,7 @@ export const QuestApp: React.FC = () => {
       hud?.worldMapOverview || hud?.inBaseVillage || selectedTownDistrictId !== null ? 1000 : 5000;
     const timer = window.setInterval(refreshTown, intervalMs);
     return () => window.clearInterval(timer);
-  }, [hud?.worldMapOverview, hud?.inBaseVillage, selectedTownDistrictId]);
+  }, [isPaymentPopup, hud?.worldMapOverview, hud?.inBaseVillage, selectedTownDistrictId]);
 
   // Keep engine canvas town overlay synced with React state & wire 1-click house interaction
   useEffect(() => {
@@ -676,16 +689,26 @@ export const QuestApp: React.FC = () => {
 
   // Process PayPal / PayApp return URL or Popup Checkout Bridge on mount
   useEffect(() => {
-    const bridge = getPaymentPopupBridgeParams();
-    if (bridge.isBridge && bridge.method !== 'paypal') {
-      void launchPayAppCheckoutInCurrentWindow(bridge.pkg, bridge.method);
+    if (popupBridge.isBridge) {
+      if (popupBridge.method === 'paypal') {
+        window.location.href = buildPayPalCheckoutUrl(popupBridge.pkg);
+        return;
+      }
+      setPopupBridgeStatus('launching');
+      void launchPayAppCheckoutInCurrentWindow(popupBridge.pkg, popupBridge.method).then((ok) => {
+        setPopupBridgeStatus(ok ? 'ready' : 'error');
+      });
       return;
     }
     const ret = checkAndProcessGamePaymentReturn();
     if (ret.handled) {
-      engineRef.current?.refreshKadanSkin();
+      if (ret.closedPopup) {
+        setPopupReturnDone(ret);
+      } else {
+        engineRef.current?.refreshKadanSkin();
+      }
     }
-  }, []);
+  }, [popupBridge]);
 
   // Auto-trigger Scarecrow Spotlight Tutorial on first Field entry & first Elwin Base Village entry
   useEffect(() => {
@@ -1319,6 +1342,106 @@ export const QuestApp: React.FC = () => {
   const handleCastFieldSkill = useCallback((id: string) => {
     engineRef.current?.castFieldSkill(id);
   }, []);
+
+  if (popupReturnDone) {
+    return (
+      <div className="min-h-screen w-full bg-[#e9dfc9] text-[#2b2218] flex items-center justify-center p-5">
+        <div className="w-full max-w-md rounded-xl border-2 border-[#9b886d] bg-[#faf7f0] p-6 shadow-xl text-center space-y-4">
+          <img
+            src={getQuestLogoUrl(lang)}
+            alt="SNSHero"
+            className="mx-auto h-10 w-auto object-contain"
+          />
+          <h1 className="text-lg font-extrabold tracking-tight text-[#2b2218]">
+            {lang === 'ko' ? '결제 완료 및 지급 확인' : 'Payment Confirmed'}
+          </h1>
+          <p className="text-sm leading-relaxed text-[#4f4232]">
+            {lang === 'ko' ? popupReturnDone.messageKo : popupReturnDone.messageEn}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.close()}
+            className="w-full rounded-lg bg-[#8a5d22] hover:bg-[#704a19] text-[#fffaf0] font-bold py-2.5 text-sm transition-colors cursor-pointer"
+          >
+            {lang === 'ko' ? '창 닫기' : 'Close Window'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (popupBridge.isBridge) {
+    const pkg = popupBridge.pkg;
+    const priceText =
+      lang === 'ko'
+        ? `${pkg.priceKrw.toLocaleString()}원 ($${pkg.priceUsd.toFixed(2)})`
+        : `$${pkg.priceUsd.toFixed(2)} (${pkg.priceKrw.toLocaleString()} KRW)`;
+    const handleRetryPayApp = () => {
+      if (popupBridge.method === 'paypal') {
+        window.location.href = buildPayPalCheckoutUrl(pkg);
+        return;
+      }
+      setPopupBridgeStatus('launching');
+      void launchPayAppCheckoutInCurrentWindow(pkg, popupBridge.method).then((ok) => {
+        setPopupBridgeStatus(ok ? 'ready' : 'error');
+      });
+    };
+    return (
+      <div className="min-h-screen w-full bg-[#e9dfc9] text-[#2b2218] flex items-center justify-center p-5">
+        <div className="w-full max-w-md rounded-xl border-2 border-[#9b886d] bg-[#faf7f0] p-6 shadow-xl text-center space-y-4">
+          <img
+            src={getQuestLogoUrl(lang)}
+            alt="SNSHero"
+            className="mx-auto h-10 w-auto object-contain"
+          />
+          <div className="space-y-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#8a5d22]">
+              {lang === 'ko' ? '보급소 안전 결제 연결' : 'Supply Depot Secure Checkout'}
+            </p>
+            <h1 className="text-lg font-extrabold text-[#2b2218]">
+              {lang === 'ko' ? pkg.titleKo : pkg.titleEn}
+            </h1>
+            <p className="text-sm font-bold text-[#6b4b22]">{priceText}</p>
+          </div>
+          <div className="rounded-lg border border-[#d6c8ae] bg-[#f3ecdd] px-4 py-3 text-xs leading-relaxed text-[#4f4232]">
+            {popupBridgeStatus === 'error' ? (
+              lang === 'ko' ? (
+                '결제창 자동 연결에 실패했습니다. 아래 버튼을 눌러 PayApp 결제창을 다시 열어 주세요.'
+              ) : (
+                'Automatic checkout redirect failed. Click below to open the PayApp checkout window again.'
+              )
+            ) : popupBridgeStatus === 'ready' ? (
+              lang === 'ko' ? (
+                'PayApp 결제 페이지로 이동 중입니다. 잠시 후에도 화면이 바뀌지 않으면 아래 버튼을 눌러 주세요.'
+              ) : (
+                'Redirecting to PayApp checkout. If the page does not open automatically, click below.'
+              )
+            ) : lang === 'ko' ? (
+              'PayApp 결제 모듈을 불러오는 중입니다. 잠시만 기다려 주세요...'
+            ) : (
+              'Loading PayApp checkout module. Please wait...'
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={handleRetryPayApp}
+              className="w-full rounded-lg bg-[#8a5d22] hover:bg-[#704a19] text-[#fffaf0] font-bold py-2.5 text-sm transition-colors cursor-pointer"
+            >
+              {lang === 'ko' ? '결제창 다시 열기' : 'Open Checkout Window'}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.close()}
+              className="w-full rounded-lg border border-[#b8a68a] bg-transparent hover:bg-[#efe6d4] text-[#5c4c38] font-semibold py-2 text-xs transition-colors cursor-pointer"
+            >
+              {lang === 'ko' ? '결제 취소 및 창 닫기' : 'Cancel & Close Window'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <QuestAdSenseShell

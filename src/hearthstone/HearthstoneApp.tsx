@@ -857,9 +857,9 @@ export const HearthstoneApp: React.FC = () => {
           </div>
           <h2 className="mt-1 text-xl font-extrabold text-white">{popupBridge.pkg.name}</h2>
           <div className="mt-1 text-lg font-black text-amber-300">
-            {popupBridge.pkg.priceUsdLabel}{' '}
+            ${popupBridge.pkg.priceUsd.toFixed(2)}{' '}
             <span className="text-xs font-bold text-amber-200/75">
-              ({popupBridge.pkg.priceKrwLabel})
+              ({popupBridge.pkg.priceKrw.toLocaleString()}원)
             </span>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-amber-100/80">
