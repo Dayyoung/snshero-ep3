@@ -596,6 +596,13 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
                           </div>
                         </div>
                       ))}
+                    {socketableItems.length > 6 && (
+                      <div className="pt-1 text-[11px] tabular-nums text-[#574b42]">
+                        {isKo
+                          ? `외 ${socketableItems.length - 6}개의 빈 소켓 장비가 더 있습니다.`
+                          : `+${socketableItems.length - 6} more item(s) with open sockets.`}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -635,3 +642,5 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({
     </div>
   );
 };
+
+InventoryModal.displayName = 'InventoryModal';

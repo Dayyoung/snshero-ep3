@@ -1229,7 +1229,8 @@ export function installArenaQuarterViewMode(): void {
         if (a.flaming) {
           ctx.fillStyle = 'rgba(249, 115, 22, 0.8)';
           ctx.beginPath();
-          ctx.arc(10 * zoomScale, 0, (4.2 + Math.sin(now * 0.04 + i) * 1.2) * zoomScale, 0, Math.PI * 2);
+          const flamePulse = reduceMotion ? 0 : Math.sin(now * 0.04 + i) * 1.2;
+          ctx.arc(10 * zoomScale, 0, (4.2 + flamePulse) * zoomScale, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();

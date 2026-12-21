@@ -304,6 +304,7 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
         <div className="mt-3.5">
           <div
             data-testid="fishing-timing-track"
+            aria-hidden="true"
             onClick={phase === 'sliding' ? handleCatch : undefined}
             className="relative h-12 w-full cursor-pointer overflow-hidden rounded-sm border border-[#241c17] bg-[#241c17] select-none"
           >
@@ -408,3 +409,5 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
     </div>
   );
 };
+
+BoatFishingModal.displayName = 'BoatFishingModal';

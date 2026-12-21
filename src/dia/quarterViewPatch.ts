@@ -573,7 +573,7 @@ function drawSnsheroActorUpright(
         ? 14 * zoom
         : 0;
   const isInvincibleBlink =
-    'invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(now / 90) % 2 === 0;
+    sceneTime > 0 && 'invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(sceneTime / 90) % 2 === 0;
   const isHitFlashing = 'hitFlashUntil' in actor && actor.hitFlashUntil > now;
 
   if (engine.player?.targetId === actor.id) {
@@ -1611,7 +1611,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
     // 2k. Ground Items
     const sparksImg = engine.assets?.images?.get('sparks');
-    const sparksFrame = Math.floor(now / 120) % 6;
+    const sparksFrame = sceneTime > 0 ? Math.floor(sceneTime / 120) % 6 : 0;
     for (const item of engine.items || []) {
       if (item.gridX < minTx - 1 || item.gridX > maxTx + 1 || item.gridY < minTy - 1 || item.gridY > maxTy + 1) continue;
       const { sx, sy } = proj.worldToScreen(item.gridX + 0.5, item.gridY + 0.5);
@@ -1737,10 +1737,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
             const bob =
               raid.animState === 'move'
-                ? Math.abs(Math.sin(now * 0.012)) * (-tilePx * 0.25)
+                ? (sceneTime > 0 ? Math.abs(Math.sin(sceneTime * 0.012)) * (-tilePx * 0.25) : 0)
                 : raid.animState === 'attack'
                   ? -tilePx * 0.18
-                  : Math.sin(now * 0.004) * (tilePx * 0.08);
+                  : (sceneTime > 0 ? Math.sin(sceneTime * 0.004) * (tilePx * 0.08) : 0);
             const scaleBoost = raid.animState === 'attack' ? 1.07 : 1.0;
             const isHitFlash = raid.hitFlashUntil > now;
 
@@ -1761,7 +1761,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                   : raid.animState === 'move'
                     ? raidMeta.walkFrames
                     : raidMeta.idleFrames;
-              const col = Math.floor(now / 110) % Math.max(1, frames);
+              const col = sceneTime > 0 ? Math.floor(sceneTime / 110) % Math.max(1, frames) : 0;
               ctx.drawImage(
                 raidSheet,
                 col * raidMeta.frameW,
