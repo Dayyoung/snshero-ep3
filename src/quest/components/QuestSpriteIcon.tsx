@@ -87,3 +87,6 @@ export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, ti
     />
   );
 };
+
+QuestSpriteIcon.displayName = 'QuestSpriteIcon';
+QuestNpcBust.displayName = 'QuestNpcBust';

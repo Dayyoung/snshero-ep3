@@ -190,7 +190,7 @@ export function installArenaQuarterViewMode(): void {
     const w: number = this.viewportW;
     const h: number = this.viewportH;
     const { theme } = this.config;
-    const zoomScale: number = this.zoom || 1.1;
+    const zoomScale: number = Math.max(0.5, Number(this.zoom) || 1.1);
 
     // 2:1 Diamond Isometric Scale (matches /dia Field & Village perspective)
     const ISO_X = 0.74 * zoomScale;

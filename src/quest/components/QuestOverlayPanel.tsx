@@ -46,7 +46,7 @@ export function QuestOverlayPanel({ children, className, labelledBy, onDismiss }
         if (event.key !== 'Tab' || !panelRef.current) return;
         const panel: HTMLDivElement = panelRef.current;
         const controls = Array.from(panel.querySelectorAll<HTMLElement | SVGElement>(
-          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), summary, [tabindex="0"]',
+          'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [contenteditable="true"], summary, [tabindex="0"]',
         )).filter((control) => control.getClientRects().length > 0);
         const first = controls[0];
         const last = controls[controls.length - 1];
@@ -72,3 +72,6 @@ export function QuestOverlayClose({ label, testId, onClick }: { label: string; t
     </button>
   );
 }
+
+QuestOverlayPanel.displayName = 'QuestOverlayPanel';
+QuestOverlayClose.displayName = 'QuestOverlayClose';

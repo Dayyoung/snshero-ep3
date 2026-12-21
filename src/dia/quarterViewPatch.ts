@@ -114,6 +114,7 @@ function getShipDockRenderAnchor(
   const shipX = waterX + (dirX === 0 && dirY === 0 ? 0.45 : dirX * 0.55) + 0.5;
   const shipY = waterY + (dirX === 0 && dirY === 0 ? 0.45 : dirY * 0.55) + 0.5;
   const result = { dockX, dockY, shipX, shipY };
+  if (shipDockAnchorCache.size > 128) shipDockAnchorCache.clear();
   shipDockAnchorCache.set(spot.id, result);
   return result;
 }
@@ -2314,7 +2315,7 @@ export function installQuarterViewMode(): void {
     const state = getIsoState(this);
     const proj = makeProjection(this, state);
     const { tx, ty } = proj.screenToWorld(px, py);
-    const tilePx = TILE_SIZE * (this.zoom || 2);
+    const tilePx = TILE_SIZE * Math.max(0.75, Math.min(3.5, Number(this.zoom) || 2));
     const fakeClientX = rect.left + (tx - this.cameraX) * tilePx;
     const fakeClientY = rect.top + (ty - this.cameraY) * tilePx;
 
