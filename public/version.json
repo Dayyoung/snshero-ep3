@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0-1797765712912",
-  "buildTime": "2026-12-20T11:21:52.912Z",
-  "buildTimestamp": 1797765712912,
+  "version": "2.1.0-1797813910038",
+  "buildTime": "2026-12-21T00:45:10.038Z",
+  "buildTimestamp": 1797813910038,
   "service": "snshero-revolution",
   "minRequiredVersion": "2.0.0",
-  "entryScript": "/assets/game-BtU53t_A-v2.js"
+  "entryScript": "/assets/game-DADMXqL8-v2.js"
 }

@@ -64,7 +64,7 @@ const ensureAbsoluteAssetPaths = (html) =>
     .replace(/(src|href)=["']\.\/novel-assets\//g, '$1="/novel-assets/')
     .replace(/(src|href)=["']\.\/webtoon-assets\//g, '$1="/webtoon-assets/');
 
-for (const page of ['game', 'card', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
+for (const page of ['game', 'dia', 'card', 'stone', 'quest', 'slot', 'promo', 'book', 'novel', 'webtoon', 'sns', 'community', 'license']) {
   const htmlPath = path.join(distDir, `${page}.html`);
   if (!fs.existsSync(htmlPath)) continue;
   const fixed = ensureAbsoluteAssetPaths(fs.readFileSync(htmlPath, 'utf8'));
@@ -175,6 +175,7 @@ fs.writeFileSync(
         '/novel': '/book',
         '/webtoon': '/webtoon',
         '/game': '/game',
+        '/dia': '/dia',
         '/game/library': '/game/library/',
         '/game/cinema': '/game/cinema/',
         '/game/slot': '/game/slot/',

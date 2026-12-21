@@ -42,6 +42,7 @@ const MPA_REWRITES: Record<string, string> = {
   '/': '/index.html',
   '/en': '/en/index.html',
   '/game': '/game.html',
+  '/dia': '/dia.html',
   '/en/game': '/en/game/index.html',
   '/card': '/card.html',
   '/en/card': '/card.html',
@@ -929,6 +930,7 @@ export default defineConfig(({mode}) => {
         input: {
           main: path.resolve(process.cwd(), 'index.html'),
           game: path.resolve(process.cwd(), 'game.html'),
+          dia: path.resolve(process.cwd(), 'dia.html'),
           card: path.resolve(process.cwd(), 'card.html'),
           promo: path.resolve(process.cwd(), 'promo.html'),
           stone: path.resolve(process.cwd(), 'stone.html'),
