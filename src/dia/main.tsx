@@ -1,13 +1,17 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { DiaApp } from './DiaApp';
-import './dia.css';
+import '../quest/quest.css';
+import { QuestApp } from '../quest/QuestApp';
+import { installQuarterViewMode } from './quarterViewPatch';
 
-const rootEl = document.getElementById('dia-root');
+// Activate 2:1 Diablo II Quarter-View Isometric mode & Nano Banana 8-directional sprites ONLY for /dia
+installQuarterViewMode();
+
+const rootEl = document.getElementById('quest-root');
 if (rootEl) {
   ReactDOM.createRoot(rootEl).render(
     <React.StrictMode>
-      <DiaApp />
+      <QuestApp />
     </React.StrictMode>,
   );
 }
