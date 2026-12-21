@@ -33,7 +33,7 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
     >
       <div className="mx-auto my-auto w-full max-w-[900px] border border-[#9b886d] bg-[#faf7f0]">
         <header className="flex min-h-14 items-center justify-between gap-1 border-b border-[#d5c8b0] px-3 sm:px-5">
-          <a href={`/?lang=${lang}`} className="flex min-h-11 items-center gap-2 px-1 text-xs font-bold hover:text-[#a12f35]">
+          <a href={`/?lang=${lang}`} className="flex min-h-11 items-center gap-2 rounded-sm px-1 text-xs font-bold hover:text-[#a12f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849]">
             <ArrowLeft aria-hidden="true" size={15} /> {ko ? '홈페이지' : 'Homepage'}
           </a>
           <span aria-hidden="true" className="hidden text-xs font-bold tracking-[.18em] text-[#6c5438] sm:inline">SNSHERO / QUEST</span>
@@ -55,9 +55,9 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
             <span className="absolute top-2.5 left-2.5 z-20 bg-[#241c17] px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-[#fff1d2] md:top-5 md:left-5">
               {ko ? '엘윈마을' : 'ELWIN VILLAGE'}
             </span>
-            <img src={`${villageArt}/buildings/elwin_library.webp`} alt="" draggable={false} className="absolute bottom-[8%] left-[20%] h-[84%] w-auto object-contain md:bottom-[16%] md:left-[4%] md:h-[65%]" />
-            <img src={`${villageArt}/actors/clotharmor.webp`} alt="" draggable={false} className="absolute right-[19%] bottom-[4%] h-[88%] w-auto object-contain md:right-[12%] md:h-[65%]" />
-            <img src={`${villageArt}/actors/rat.webp`} alt="" draggable={false} className="absolute right-[7%] bottom-[4%] h-[26%] w-auto object-contain md:right-[5%] md:bottom-[7%] md:h-[13%]" />
+            <img src={`${villageArt}/buildings/elwin_library.webp`} alt="" decoding="async" draggable={false} className="absolute bottom-[8%] left-[20%] h-[84%] w-auto object-contain md:bottom-[16%] md:left-[4%] md:h-[65%]" />
+            <img src={`${villageArt}/actors/clotharmor.webp`} alt="" decoding="async" draggable={false} className="absolute right-[19%] bottom-[4%] h-[88%] w-auto object-contain md:right-[12%] md:h-[65%]" />
+            <img src={`${villageArt}/actors/rat.webp`} alt="" decoding="async" draggable={false} className="absolute right-[7%] bottom-[4%] h-[26%] w-auto object-contain md:right-[5%] md:bottom-[7%] md:h-[13%]" />
           </div>
 
           <form onSubmit={onStart} className="flex min-w-0 flex-col justify-center px-4 py-5 sm:px-7 md:px-8 md:py-8">
@@ -73,7 +73,7 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
             <div className="mt-4 border-t border-[#d5c8b0] pt-3 md:mt-5">
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label htmlFor="quest-hero-name" className="text-xs font-bold">{strings.heroNameLabel}</label>
-                {hud.hasSave && <span className="bg-[#ebe2cd] px-2 py-1 text-[10px] font-bold text-[#684b30]">EP. {episode}</span>}
+                {hud.hasSave && <span className="bg-[#ebe2cd] px-2 py-1 text-[10px] font-bold tabular-nums text-[#684b30]">EP. {episode}</span>}
               </div>
               <div className="flex items-center gap-1.5">
                 <input id="quest-hero-name" data-testid="quest-name-input" name="hero" type="text" maxLength={16} autoComplete="off" value={heroName} onChange={(event) => onNameChange(event.target.value)} placeholder={strings.heroNamePlaceholder} className="min-h-11 min-w-0 flex-1 rounded-sm border border-[#a7977e] bg-white px-2.5 text-base font-bold md:text-sm" />
@@ -86,11 +86,11 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
               </div>
             </div>
 
-            <button type="submit" data-testid="quest-play-btn" className="bq-btn-red mt-3 flex min-h-[50px] w-full items-center justify-between gap-2 px-4 text-left text-sm font-bold">
+            <button type="submit" data-testid="quest-play-btn" className="bq-btn-red mt-3 flex min-h-[50px] w-full items-center justify-between gap-2 px-4 text-left text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]">
               {hud.hasSave ? strings.playContinue.replace('{ep}', String(hud.currentStage)) : strings.playNew}
               <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
             </button>
-            <button type="button" data-testid="quest-title-chapters-btn" onClick={onMap} className="bq-row mt-2 flex min-h-11 items-center justify-center gap-2 px-2 text-xs font-bold">
+            <button type="button" data-testid="quest-title-chapters-btn" onClick={onMap} className="bq-row mt-2 flex min-h-11 items-center justify-center gap-2 px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849]">
               <BookOpen size={15} aria-hidden="true" /> {strings.openChapters}
             </button>
 

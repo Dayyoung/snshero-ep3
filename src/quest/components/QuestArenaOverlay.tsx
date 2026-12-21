@@ -149,6 +149,7 @@ const AutoCountdownBar: React.FC<AutoCountdownBarProps> = React.memo(({
     </div>
   );
 });
+AutoCountdownBar.displayName = 'AutoCountdownBar';
 
 export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   request,
@@ -215,10 +216,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const fireUltimateCutIn = useCallback((kind: QuestUltimateKind) => {
     ultSeqRef.current += 1;
     setUltFx({ seq: ultSeqRef.current, kind });
-    setShakeSeq((s) => s + 1);
-    setShakeActive(true);
-    if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
-    shakeTimerRef.current = window.setTimeout(() => setShakeActive(false), 950);
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (!reducedMotion) {
+      setShakeSeq((s) => s + 1);
+      setShakeActive(true);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => setShakeActive(false), 950);
+    }
   }, []);
 
   useEffect(() => {
@@ -355,12 +359,16 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       }
       pressedKeys.clear();
     };
+    const onVisibilityChange = () => {
+      if (document.hidden) onWindowBlur();
+    };
 
     window.addEventListener('resize', onResize);
     window.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onWindowBlur);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', onResize);
@@ -368,6 +376,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onWindowBlur);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       delete (window as unknown as { __QUEST_ARENA_DEBUG__?: unknown }).__QUEST_ARENA_DEBUG__;
       engine.detach();
       engineRef.current = null;
@@ -738,6 +747,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             <img
               src={arenaHud.bossCutoutUrl}
               alt=""
+              decoding="async"
               className="h-7 w-7 shrink-0 border border-[#95877a] object-cover object-top"
             />
             <span className="max-w-[130px] truncate text-xs font-bold">
@@ -1006,7 +1016,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                       className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border border-[#95877a] bg-[#241c17]"
                     >
                       {iconMeta.iconUrl ? (
-                        <img src={iconMeta.iconUrl} alt="" className="h-full w-full object-cover" />
+                        <img src={iconMeta.iconUrl} alt="" decoding="async" className="h-full w-full object-cover" />
                       ) : (
                         <Sparkles className="h-7 w-7" style={{ color: iconMeta.color }} aria-hidden="true" />
                       )}
