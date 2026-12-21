@@ -237,21 +237,61 @@ function drawIsoWallBlock(
 }
 
 /**
- * Groups orthogonally adjacent standing tilemap objects (trees, houses, tents, rocks, fences, pillars)
- * into cohesive upright 2.5D clusters capped at 5x5 so multi-tile structures stay intact while large
- * forests split into natural groves with proper per-grove depth sorting.
+ * Checks whether two orthogonally adjacent map tiles come from adjacent cells in the tilesheet
+ * (same row +/-1 for horizontal neighbors, same column +/-tilesetCols for vertical neighbors).
+ */
+function isTilesheetContinuous(
+  aTid: number,
+  bTid: number,
+  dx: number,
+  dy: number,
+  tilesetCols: number,
+): boolean {
+  const aIdx = aTid - 1;
+  const bIdx = bTid - 1;
+  if (aIdx < 0 || bIdx < 0) return false;
+  const aCol = aIdx % tilesetCols;
+  const aRow = Math.floor(aIdx / tilesetCols);
+  const bCol = bIdx % tilesetCols;
+  const bRow = Math.floor(bIdx / tilesetCols);
+  return bCol - aCol === dx && bRow - aRow === dy;
+}
+
+function areCellsTilesheetContinuous(
+  aEntries: StandingTileEntry[],
+  bEntries: StandingTileEntry[],
+  dx: number,
+  dy: number,
+  tilesetCols: number,
+): boolean {
+  for (let i = 0; i < aEntries.length; i++) {
+    for (let j = 0; j < bEntries.length; j++) {
+      if (isTilesheetContinuous(aEntries[i].tid, bEntries[j].tid, dx, dy, tilesetCols)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Groups standing tilemap objects (trees, 7x9 houses, rocks, tents, fences, pillars) into cohesive
+ * upright 2.5D clusters using tilesheet continuity (+/-1, +/-tilesetCols) plus embedded doorway
+ * absorption, up to 12x12 so houses never slice while separate adjacent rocks stay crisp.
  */
 function clusterStandingTiles(
   cellMap: Map<string, StandingTileEntry[]>,
+  tilesetCols: number,
 ): Array<{ bx0: number; bx1: number; by0: number; by1: number; tiles: StandingTileEntry[] }> {
   const visited = new Set<string>();
   const clusters: Array<{ bx0: number; bx1: number; by0: number; by1: number; tiles: StandingTileEntry[] }> = [];
-  const dirs = [
+  const dirs: ReadonlyArray<[number, number]> = [
     [1, 0],
     [-1, 0],
     [0, 1],
     [0, -1],
   ];
+  const MAX_SPAN = 12;
 
   for (const [startKey, startEntries] of cellMap.entries()) {
     if (visited.has(startKey)) continue;
@@ -262,33 +302,81 @@ function clusterStandingTiles(
     let by0 = seed.gy;
     let by1 = seed.gy;
     const tiles: StandingTileEntry[] = [...startEntries];
+    const clusterKeys = new Set<string>([startKey]);
     const queue: Array<[number, number]> = [[seed.gx, seed.gy]];
 
-    while (queue.length > 0) {
-      const [cx, cy] = queue.shift()!;
-      for (const [dx, dy] of dirs) {
-        const nx = cx + dx;
-        const ny = cy + dy;
-        const nKey = `${nx},${ny}`;
-        if (visited.has(nKey)) continue;
-        const nEntries = cellMap.get(nKey);
-        if (!nEntries) continue;
+    const expandContinuous = () => {
+      while (queue.length > 0) {
+        const [cx, cy] = queue.shift()!;
+        const cEntries = cellMap.get(`${cx},${cy}`)!;
+        for (const [dx, dy] of dirs) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          const nKey = `${nx},${ny}`;
+          if (visited.has(nKey)) continue;
+          const nEntries = cellMap.get(nKey);
+          if (!nEntries) continue;
+          if (!areCellsTilesheetContinuous(cEntries, nEntries, dx, dy, tilesetCols)) continue;
 
+          const nextBx0 = Math.min(bx0, nx);
+          const nextBx1 = Math.max(bx1, nx);
+          const nextBy0 = Math.min(by0, ny);
+          const nextBy1 = Math.max(by1, ny);
+          if (nextBx1 - nextBx0 >= MAX_SPAN || nextBy1 - nextBy0 >= MAX_SPAN) continue;
+
+          visited.add(nKey);
+          clusterKeys.add(nKey);
+          bx0 = nextBx0;
+          bx1 = nextBx1;
+          by0 = nextBy0;
+          by1 = nextBy1;
+          for (let i = 0; i < nEntries.length; i++) tiles.push(nEntries[i]);
+          queue.push([nx, ny]);
+        }
+      }
+    };
+
+    expandContinuous();
+
+    // Phase 2: absorb embedded components (e.g., house doorways surrounded on >=2 sides by house walls)
+    let absorbed = true;
+    while (absorbed) {
+      absorbed = false;
+      const candidateCounts = new Map<string, number>();
+      for (const ck of clusterKeys) {
+        const sep = ck.indexOf(',');
+        const cx = Number(ck.slice(0, sep));
+        const cy = Number(ck.slice(sep + 1));
+        for (const [dx, dy] of dirs) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          const nKey = `${nx},${ny}`;
+          if (visited.has(nKey) || !cellMap.has(nKey)) continue;
+          candidateCounts.set(nKey, (candidateCounts.get(nKey) || 0) + 1);
+        }
+      }
+      for (const [nKey, count] of candidateCounts.entries()) {
+        if (count < 2 || visited.has(nKey)) continue;
+        const nEntries = cellMap.get(nKey)!;
+        const nx = nEntries[0].gx;
+        const ny = nEntries[0].gy;
         const nextBx0 = Math.min(bx0, nx);
         const nextBx1 = Math.max(bx1, nx);
         const nextBy0 = Math.min(by0, ny);
         const nextBy1 = Math.max(by1, ny);
-        // Keep clusters compact (max 5x5) so long forest walls split cleanly for depth sorting
-        if (nextBx1 - nextBx0 >= 5 || nextBy1 - nextBy0 >= 5) continue;
+        if (nextBx1 - nextBx0 >= MAX_SPAN || nextBy1 - nextBy0 >= MAX_SPAN) continue;
 
         visited.add(nKey);
+        clusterKeys.add(nKey);
         bx0 = nextBx0;
         bx1 = nextBx1;
         by0 = nextBy0;
         by1 = nextBy1;
         for (let i = 0; i < nEntries.length; i++) tiles.push(nEntries[i]);
         queue.push([nx, ny]);
+        absorbed = true;
       }
+      if (absorbed) expandContinuous();
     }
 
     clusters.push({ bx0, bx1, by0, by1, tiles });
@@ -609,7 +697,7 @@ function renderFieldGroundAndCollectStanding(
   const siegeBox = world.siegeCastle;
 
   const waterCells: Array<{ gx: number; gy: number; cellIdx: number }> = [];
-  const flatOverlays: Array<{ tid: number; gx: number; gy: number }> = [];
+  const flatMap = new Map<string, StandingTileEntry[]>();
 
   const addStanding = (gx: number, gy: number, tid: number) => {
     const key = `${gx},${gy}`;
@@ -617,6 +705,16 @@ function renderFieldGroundAndCollectStanding(
     if (!arr) {
       arr = [];
       standingCells.set(key, arr);
+    }
+    arr.push({ gx, gy, tid });
+  };
+
+  const addFlat = (gx: number, gy: number, tid: number) => {
+    const key = `${gx},${gy}`;
+    let arr = flatMap.get(key);
+    if (!arr) {
+      arr = [];
+      flatMap.set(key, arr);
     }
     arr.push({ gx, gy, tid });
   };
@@ -645,8 +743,17 @@ function renderFieldGroundAndCollectStanding(
     );
   };
 
-  for (let gy = minTy; gy <= maxTy; gy++) {
-    for (let gx = minTx; gx <= maxTx; gx++) {
+  // Scan with an 8-tile margin so partially off-screen 7x9 houses are collected intact without edge slicing
+  const scanMargin = 8;
+  const scanMinTx = Math.max(0, minTx - scanMargin);
+  const scanMaxTx = Math.min(mapW - 1, maxTx + scanMargin);
+  const scanMinTy = Math.max(0, minTy - scanMargin);
+  const scanMaxTy = Math.min(mapH - 1, maxTy + scanMargin);
+
+  for (let gy = scanMinTy; gy <= scanMaxTy; gy++) {
+    const inViewY = gy >= minTy && gy <= maxTy;
+    for (let gx = scanMinTx; gx <= scanMaxTx; gx++) {
+      const inView = inViewY && gx >= minTx && gx <= maxTx;
       const cellIdx = gy * mapW + gx;
 
       if (
@@ -656,14 +763,18 @@ function renderFieldGroundAndCollectStanding(
         gy >= siegeBox.y &&
         gy < siegeBox.y + siegeBox.h
       ) {
-        ctx.fillStyle = (gx + gy) % 2 === 0 ? '#5b564e' : '#524d46';
-        ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx) + 0.5, Math.ceil(tilePx) + 0.5);
+        if (inView) {
+          ctx.fillStyle = (gx + gy) % 2 === 0 ? '#5b564e' : '#524d46';
+          ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx) + 0.5, Math.ceil(tilePx) + 0.5);
+        }
         continue;
       }
 
       const palaceKind = world.palaceCells?.[String(cellIdx)];
       if (palaceKind && world.palaceCells && typeof engine.drawPalaceOrCastleTile === 'function') {
-        engine.drawPalaceOrCastleTile(ctx, palaceKind, gx, gy, tilePx, sceneTime, world.palaceCells);
+        if (inView) {
+          engine.drawPalaceOrCastleTile(ctx, palaceKind, gx, gy, tilePx, sceneTime, world.palaceCells);
+        }
         continue;
       }
 
@@ -675,7 +786,7 @@ function renderFieldGroundAndCollectStanding(
       const isBlocked = Boolean(collisionGrid && collisionGrid[cellIdx]);
 
       if (scenery === 'water') {
-        waterCells.push({ gx, gy, cellIdx });
+        if (inView) waterCells.push({ gx, gy, cellIdx });
         if (Array.isArray(raw)) {
           for (let oi = 1; oi < raw.length; oi++) {
             const ovTid = raw[oi];
@@ -683,7 +794,7 @@ function renderFieldGroundAndCollectStanding(
               if (highSet?.has(ovTid) || isBlocked) {
                 addStanding(gx, gy, ovTid);
               } else {
-                flatOverlays.push({ tid: ovTid, gx, gy });
+                addFlat(gx, gy, ovTid);
               }
             }
           }
@@ -692,8 +803,10 @@ function renderFieldGroundAndCollectStanding(
       }
 
       if (scenery === 'caveWall' || scenery === 'citadelWall') {
-        if (baseTid > 0) drawGroundTile(baseTid, gx, gy);
-        wallBlocks.push({ gx, gy, kind: scenery });
+        if (inView) {
+          if (baseTid > 0) drawGroundTile(baseTid, gx, gy);
+          wallBlocks.push({ gx, gy, kind: scenery });
+        }
         continue;
       }
 
@@ -701,25 +814,57 @@ function renderFieldGroundAndCollectStanding(
         if (raw.length > 0 && raw[0] > 0) {
           if (highSet?.has(raw[0])) {
             addStanding(gx, gy, raw[0]);
-          } else {
+          } else if (inView) {
             drawGroundTile(raw[0], gx, gy);
           }
         }
         for (let oi = 1; oi < raw.length; oi++) {
           const ovTid = raw[oi];
           if (ovTid <= 0) continue;
-          // Separate standing objects (houses, trees, tents, rocks, wells, fences, pillars) from flat walkable overlays (roads, bridges)
           if (highSet?.has(ovTid) || isBlocked) {
             addStanding(gx, gy, ovTid);
           } else {
-            flatOverlays.push({ tid: ovTid, gx, gy });
+            addFlat(gx, gy, ovTid);
           }
         }
       } else if (typeof raw === 'number' && raw > 0) {
         if (highSet?.has(raw)) {
           addStanding(gx, gy, raw);
-        } else {
+        } else if (inView) {
           drawGroundTile(raw, gx, gy);
+        }
+      }
+    }
+  }
+
+  // Promote tilesheet-continuous flat overlays (house roof eaves, doorways, rock bases) into standingCells
+  if (standingCells.size > 0 && flatMap.size > 0) {
+    const promoteQueue: Array<[number, number]> = [];
+    for (const entries of standingCells.values()) {
+      promoteQueue.push([entries[0].gx, entries[0].gy]);
+    }
+    const dirs: ReadonlyArray<[number, number]> = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    while (promoteQueue.length > 0) {
+      const [cx, cy] = promoteQueue.shift()!;
+      const cEntries = standingCells.get(`${cx},${cy}`);
+      if (!cEntries) continue;
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        const nKey = `${nx},${ny}`;
+        const fEntries = flatMap.get(nKey);
+        if (!fEntries) continue;
+        if (areCellsTilesheetContinuous(cEntries, fEntries, dx, dy, tilesetCols)) {
+          for (let i = 0; i < fEntries.length; i++) {
+            addStanding(nx, ny, fEntries[i].tid);
+          }
+          flatMap.delete(nKey);
+          promoteQueue.push([nx, ny]);
         }
       }
     }
@@ -784,9 +929,13 @@ function renderFieldGroundAndCollectStanding(
     }
   }
 
-  // Flat walkable overlays (bridges, ground rugs, path decals) stay smoothly on the ground
-  for (const ov of flatOverlays) {
-    drawGroundTile(ov.tid, ov.gx, ov.gy);
+  // Remaining flat walkable overlays (bridges, roads, flowers, ground decals) stay smoothly on the ground
+  for (const entries of flatMap.values()) {
+    for (let i = 0; i < entries.length; i++) {
+      const ov = entries[i];
+      if (ov.gx < minTx || ov.gx > maxTx || ov.gy < minTy || ov.gy > maxTy) continue;
+      drawGroundTile(ov.tid, ov.gx, ov.gy);
+    }
   }
 
   return { standingCells, wallBlocks };
@@ -999,14 +1148,16 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     if (standingCells.size > 0 && tilesheet && tilesheet.width > 0) {
       const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
       const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
-      const clusters = clusterStandingTiles(standingCells);
-      const objScale = tilePx * 1.14;
+      const clusters = clusterStandingTiles(standingCells, tilesetCols);
 
       for (const cl of clusters) {
+        if (cl.bx1 < minTx - 2 || cl.bx0 > maxTx + 2 || cl.by1 < minTy - 2 || cl.by0 > maxTy + 2) continue;
+        const spanTilesW = cl.bx1 - cl.bx0 + 1;
+        const objScale = spanTilesW >= 5 ? tilePx * 1.08 : tilePx * 1.14;
         const cx = (cl.bx0 + cl.bx1 + 1) * 0.5;
         const footTy = cl.by1 + 0.85;
         const { sx, sy } = proj.worldToScreen(cx, footTy);
-        const spanW = (cl.bx1 - cl.bx0 + 1) * objScale;
+        const spanW = spanTilesW * objScale;
         const spanH = (cl.by1 - cl.by0 + 1) * objScale;
 
         drawQueue.push({
