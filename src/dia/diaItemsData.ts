@@ -10,7 +10,51 @@ export type DiaEquipSlot =
   | 'ring1'
   | 'ring2';
 
-export type DiaItemRarity = 'normal' | 'magic' | 'rare' | 'unique';
+export type DiaItemRarity =
+  | 'low'
+  | 'normal'
+  | 'superior'
+  | 'socketed'
+  | 'magic'
+  | 'rare'
+  | 'set'
+  | 'unique'
+  | 'runeword';
+
+export type DiaBaseTier = 'normal' | 'exceptional' | 'elite';
+
+export type DiaBaseSubtype =
+  | 'sword'
+  | 'axe'
+  | 'mace'
+  | 'dagger'
+  | 'polearm'
+  | 'spear'
+  | 'bow'
+  | 'staff'
+  | 'wand'
+  | 'scepter'
+  | 'orb'
+  | 'claw'
+  | 'shield'
+  | 'paladin_shield'
+  | 'necro_head'
+  | 'helm'
+  | 'circlet'
+  | 'armor'
+  | 'gloves'
+  | 'belt'
+  | 'boots'
+  | 'ring'
+  | 'amulet'
+  | 'jewel'
+  | 'charm_small'
+  | 'charm_large'
+  | 'charm_grand';
+
+export type DiaItemCategory = 'equip' | 'charm' | 'jewel';
+
+export type DiaSunderElement = 'fire' | 'cold' | 'lightning' | 'poison' | 'physical' | 'magic';
 
 export interface DiaItemStats {
   atk?: number;
@@ -31,20 +75,98 @@ export interface DiaItemStats {
   coldRes?: number;
   lightRes?: number;
   poisonRes?: number;
+  // Authentic Diablo II Extended Affixes
+  edPct?: number; // +X% Enhanced Damage
+  edefPct?: number; // +X% Enhanced Defense
+  allSkills?: number; // +X to All Skills
+  iasPct?: number; // +X% Increased Attack Speed
+  fcrPct?: number; // +X% Faster Cast Rate
+  frwPct?: number; // +X% Faster Run/Walk
+  fhrPct?: number; // +X% Faster Hit Recovery
+  lifeStealPct?: number; // X% Life Stolen per Hit
+  manaStealPct?: number; // X% Mana Stolen per Hit
+  cbPct?: number; // +X% Chance of Crushing Blow
+  dsPct?: number; // +X% Deadly Strike
+  owPct?: number; // +X% Chance of Open Wounds
+  drPct?: number; // Physical Damage Reduced by X%
+  mfPct?: number; // +X% Better Chance of Getting Magic Items
+  gfPct?: number; // +X% Extra Gold from Monsters
+  reqPct?: number; // Requirements -X% (e.g. -15, -20)
+  cannotBeFrozen?: boolean;
+  indestructible?: boolean;
+  teleport?: boolean; // +1 to Teleport (Enigma)
+  convictionAura?: boolean; // Lv.12 Conviction Aura (Infinity)
+  meditationAura?: boolean; // Lv.17 Meditation Aura (Insight)
+  sunderElement?: DiaSunderElement;
+}
+
+export interface DiaSocketEntry {
+  kind: 'rune' | 'gem' | 'jewel';
+  refId: string;
+  codeLabel: string;
+  nameKo: string;
+  nameEn: string;
+  iconUrl: string;
+  appliedStats: DiaItemStats;
 }
 
 export interface DiaEquipItem {
   id: string;
   slot: DiaEquipSlot;
+  itemCategory?: DiaItemCategory;
   rarity: DiaItemRarity;
   nameKo: string;
   nameEn: string;
   baseTypeKo: string;
   baseTypeEn: string;
+  baseId?: string;
+  subtype?: DiaBaseSubtype;
+  tier?: DiaBaseTier;
+  qlvl?: number;
+  ilvl?: number;
+  iconUrl?: string;
   reqLevel: number;
   reqStr: number;
   reqDex: number;
+  baseReqStr?: number;
+  baseReqDex?: number;
+  ethereal?: boolean;
+  durability?: number;
+  maxDurability?: number;
+  maxSockets?: number;
+  socketed?: DiaSocketEntry[];
+  baseStats?: DiaItemStats;
   stats: DiaItemStats;
+  setId?: string;
+  setPieceId?: string;
+  uniqueId?: string;
+  runewordId?: string;
+  runewordFormula?: string;
+  failedQualityNote?: 'failed_unique' | 'failed_set';
+}
+
+export interface DiaD2BaseDef {
+  id: string;
+  slot: DiaEquipSlot;
+  category: DiaItemCategory;
+  subtype: DiaBaseSubtype;
+  tier: DiaBaseTier;
+  nameKo: string;
+  nameEn: string;
+  qlvl: number;
+  reqLevel: number;
+  reqStr: number;
+  reqDex: number;
+  maxSockets: number;
+  durability: number; // 0 = no durability (bows, phase blade, jewelry, charms)
+  canBeEthereal: boolean;
+  isClassSpecific?: boolean;
+  iconUrl: string;
+  baseAtk?: [number, number];
+  baseRanged?: [number, number];
+  baseSpellPct?: number;
+  baseDef?: [number, number];
+  baseBlockPct?: number;
 }
 
 export const DIA_EQUIP_SLOTS: Array<{
@@ -68,35 +190,259 @@ export const DIA_RARITY_STYLE: Record<
   DiaItemRarity,
   { color: string; border: string; bg: string; labelKo: string; labelEn: string }
 > = {
-  normal: {
-    color: '#e7e5e4',
-    border: 'rgba(168, 162, 158, 0.45)',
+  low: {
+    color: '#9ca3af',
+    border: 'rgba(156, 163, 175, 0.45)',
     bg: 'rgba(28, 25, 23, 0.72)',
+    labelKo: '저품질',
+    labelEn: 'Low Quality',
+  },
+  normal: {
+    color: '#f5f5f4',
+    border: 'rgba(214, 211, 209, 0.5)',
+    bg: 'rgba(28, 25, 23, 0.74)',
     labelKo: '일반',
     labelEn: 'Normal',
   },
+  superior: {
+    color: '#ffffff',
+    border: 'rgba(245, 245, 244, 0.65)',
+    bg: 'rgba(32, 29, 26, 0.78)',
+    labelKo: '고급',
+    labelEn: 'Superior',
+  },
+  socketed: {
+    color: '#9ca3af',
+    border: 'rgba(156, 163, 175, 0.62)',
+    bg: 'rgba(24, 24, 27, 0.82)',
+    labelKo: '홈 있음',
+    labelEn: 'Socketed',
+  },
   magic: {
     color: '#60a5fa',
-    border: 'rgba(96, 165, 250, 0.55)',
-    bg: 'rgba(15, 23, 42, 0.78)',
-    labelKo: '마법',
+    border: 'rgba(96, 165, 250, 0.65)',
+    bg: 'rgba(15, 23, 42, 0.82)',
+    labelKo: '매직',
     labelEn: 'Magic',
   },
   rare: {
     color: '#facc15',
-    border: 'rgba(250, 204, 21, 0.62)',
-    bg: 'rgba(36, 28, 12, 0.8)',
-    labelKo: '희귀',
+    border: 'rgba(250, 204, 21, 0.72)',
+    bg: 'rgba(36, 28, 12, 0.84)',
+    labelKo: '레어',
     labelEn: 'Rare',
+  },
+  set: {
+    color: '#22c55e',
+    border: 'rgba(34, 197, 94, 0.78)',
+    bg: 'rgba(12, 38, 22, 0.86)',
+    labelKo: '세트',
+    labelEn: 'Set',
   },
   unique: {
     color: '#d4af37',
-    border: 'rgba(212, 175, 55, 0.85)',
-    bg: 'rgba(42, 30, 12, 0.88)',
+    border: 'rgba(212, 175, 55, 0.88)',
+    bg: 'rgba(42, 30, 12, 0.9)',
     labelKo: '유니크',
     labelEn: 'Unique',
   },
+  runeword: {
+    color: '#f59e0b',
+    border: 'rgba(245, 158, 11, 0.92)',
+    bg: 'rgba(45, 26, 8, 0.92)',
+    labelKo: '룬어',
+    labelEn: 'Runeword',
+  },
 };
+
+/* ============================================================================
+ * 82 AUTHENTIC DIABLO II NORMAL / EXCEPTIONAL / ELITE BASE ITEMS + JEWELRY & CHARMS
+ * ========================================================================== */
+
+export const DIA_D2_BASES: DiaD2BaseDef[] = [
+  // --- WEAPONS: SWORDS ---
+  { id: 'short_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '숏 소드', nameEn: 'Short Sword', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_short_sword.png', baseAtk: [4, 9] },
+  { id: 'broad_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '브로드 소드', nameEn: 'Broad Sword', qlvl: 15, reqLevel: 8, reqStr: 48, reqDex: 0, maxSockets: 4, durability: 32, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_short_sword.png', baseAtk: [9, 16] },
+  { id: 'crystal_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '크리스탈 소드', nameEn: 'Crystal Sword', qlvl: 15, reqLevel: 9, reqStr: 43, reqDex: 0, maxSockets: 6, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_crystal_sword.png', baseAtk: [8, 18] },
+  { id: 'dimensional_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'exceptional', nameKo: '디멘셔널 블레이드', nameEn: 'Dimensional Blade', qlvl: 37, reqLevel: 25, reqStr: 85, reqDex: 60, maxSockets: 6, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_crystal_sword.png', baseAtk: [16, 36] },
+  { id: 'phase_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'elite', nameKo: '페이즈 블레이드', nameEn: 'Phase Blade', qlvl: 73, reqLevel: 54, reqStr: 25, reqDex: 136, maxSockets: 6, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_phase_blade.png', baseAtk: [34, 40] },
+  { id: 'colossus_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'elite', nameKo: '콜로서스 블레이드', nameEn: 'Colossus Blade', qlvl: 85, reqLevel: 63, reqStr: 189, reqDex: 110, maxSockets: 6, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_colossus_blade.png', baseAtk: [45, 92] },
+
+  // --- WEAPONS: DAGGERS ---
+  { id: 'dagger', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'normal', nameKo: '대거', nameEn: 'Dagger', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 1, durability: 16, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [3, 7], baseRanged: [4, 8] },
+  { id: 'kris', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'normal', nameKo: '크리스', nameEn: 'Kris', qlvl: 17, reqLevel: 10, reqStr: 0, reqDex: 45, maxSockets: 3, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [6, 15], baseRanged: [8, 17] },
+  { id: 'bone_knife', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'elite', nameKo: '본 나이프', nameEn: 'Bone Knife', qlvl: 58, reqLevel: 43, reqStr: 38, reqDex: 75, maxSockets: 1, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [26, 52], baseRanged: [28, 55] },
+
+  // --- WEAPONS: AXES ---
+  { id: 'hand_axe', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'normal', nameKo: '핸드 액스', nameEn: 'Hand Axe', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 28, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [4, 8] },
+  { id: 'naga', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'exceptional', nameKo: '나가', nameEn: 'Naga', qlvl: 48, reqLevel: 25, reqStr: 121, reqDex: 0, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [18, 45] },
+  { id: 'berserker_axe', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'elite', nameKo: '버서커 액스', nameEn: 'Berserker Axe', qlvl: 85, reqLevel: 64, reqStr: 138, reqDex: 59, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [28, 76] },
+
+  // --- WEAPONS: MACES / FLAILS / SCEPTERS ---
+  { id: 'flail', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'normal', nameKo: '프레일', nameEn: 'Flail', qlvl: 19, reqLevel: 10, reqStr: 41, reqDex: 35, maxSockets: 5, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [4, 24] },
+  { id: 'knout', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'exceptional', nameKo: '나우트', nameEn: 'Knout', qlvl: 43, reqLevel: 25, reqStr: 82, reqDex: 73, maxSockets: 5, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [13, 38] },
+  { id: 'scourge', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'elite', nameKo: '스컬지', nameEn: 'Scourge', qlvl: 76, reqLevel: 57, reqStr: 125, reqDex: 77, maxSockets: 5, durability: 65, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [12, 82] },
+  { id: 'thunder_maul', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'elite', nameKo: '썬더 마울', nameEn: 'Thunder Maul', qlvl: 85, reqLevel: 65, reqStr: 253, reqDex: 0, maxSockets: 6, durability: 60, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [36, 180] },
+  { id: 'caduceus', slot: 'weapon', category: 'equip', subtype: 'scepter', tier: 'elite', nameKo: '카두세우스', nameEn: 'Caduceus', qlvl: 85, reqLevel: 66, reqStr: 97, reqDex: 70, maxSockets: 5, durability: 70, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [38, 46] },
+
+  // --- WEAPONS: POLEARMS & SPEARS/JAVELINS ---
+  { id: 'voulge', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'normal', nameKo: '불즈', nameEn: 'Voulge', qlvl: 11, reqLevel: 6, reqStr: 50, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [6, 21] },
+  { id: 'bill', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'exceptional', nameKo: '빌', nameEn: 'Bill', qlvl: 34, reqLevel: 25, reqStr: 95, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [16, 53] },
+  { id: 'thresher', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'elite', nameKo: '쓰레셔', nameEn: 'Thresher', qlvl: 71, reqLevel: 53, reqStr: 152, reqDex: 118, maxSockets: 5, durability: 65, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [16, 141] },
+  { id: 'giant_thresher', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'elite', nameKo: '자이언트 쓰레셔', nameEn: 'Giant Thresher', qlvl: 85, reqLevel: 66, reqStr: 188, reqDex: 140, maxSockets: 6, durability: 55, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [40, 118] },
+  { id: 'ceremonial_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'exceptional', nameKo: '세러모니얼 재벌린', nameEn: 'Ceremonial Javelin', qlvl: 35, reqLevel: 26, reqStr: 25, reqDex: 109, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [18, 42], baseRanged: [22, 54] },
+  { id: 'matriarchal_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'elite', nameKo: '메이트리어컬 재벌린', nameEn: 'Matriarchal Javelin', qlvl: 65, reqLevel: 48, reqStr: 107, reqDex: 151, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [32, 62], baseRanged: [38, 72] },
+
+  // --- WEAPONS: BOWS (Never Ethereal in D2!) ---
+  { id: 'hunters_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'normal', nameKo: '헌터 보우', nameEn: "Hunter's Bow", qlvl: 5, reqLevel: 2, reqStr: 0, reqDex: 28, maxSockets: 4, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [3, 7], baseRanged: [4, 11] },
+  { id: 'cedar_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'exceptional', nameKo: '시더 보우', nameEn: 'Cedar Bow', qlvl: 37, reqLevel: 23, reqStr: 53, reqDex: 49, maxSockets: 5, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [10, 24], baseRanged: [14, 34] },
+  { id: 'hydra_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '히드라 보우', nameEn: 'Hydra Bow', qlvl: 85, reqLevel: 63, reqStr: 134, reqDex: 167, maxSockets: 6, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [16, 58], baseRanged: [20, 74] },
+  { id: 'grand_matron_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '그랜드 메이트런 보우', nameEn: 'Grand Matron Bow', qlvl: 78, reqLevel: 58, reqStr: 108, reqDex: 152, maxSockets: 5, durability: 0, canBeEthereal: false, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [18, 64], baseRanged: [22, 78] },
+
+  // --- WEAPONS: STAVES, WANDS, ORBS, CLAWS ---
+  { id: 'short_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'normal', nameKo: '숏 스태프', nameEn: 'Short Staff', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [3, 6], baseSpellPct: 12 },
+  { id: 'battle_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'normal', nameKo: '배틀 스태프', nameEn: 'Battle Staff', qlvl: 17, reqLevel: 10, reqStr: 0, reqDex: 0, maxSockets: 4, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [8, 16], baseSpellPct: 20 },
+  { id: 'archon_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'elite', nameKo: '아콘 스태프', nameEn: 'Archon Staff', qlvl: 85, reqLevel: 66, reqStr: 34, reqDex: 0, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [83, 99], baseSpellPct: 48 },
+  { id: 'bone_wand', slot: 'weapon', category: 'equip', subtype: 'wand', tier: 'normal', nameKo: '본 완드', nameEn: 'Bone Wand', qlvl: 18, reqLevel: 10, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 15, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_wand.png', baseAtk: [5, 11], baseSpellPct: 18 },
+  { id: 'unearthed_wand', slot: 'weapon', category: 'equip', subtype: 'wand', tier: 'elite', nameKo: '언어스드 완드', nameEn: 'Unearthed Wand', qlvl: 86, reqLevel: 64, reqStr: 25, reqDex: 0, maxSockets: 2, durability: 18, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_wand.png', baseAtk: [22, 28], baseSpellPct: 44 },
+  { id: 'swirling_crystal', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'exceptional', nameKo: '스월링 크리스탈', nameEn: 'Swirling Crystal', qlvl: 50, reqLevel: 37, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 40, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [18, 42], baseSpellPct: 36 },
+  { id: 'dimensional_shard', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'elite', nameKo: '디멘셔널 샤드', nameEn: 'Dimensional Shard', qlvl: 85, reqLevel: 66, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 50, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [30, 53], baseSpellPct: 54 },
+  { id: 'greater_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'exceptional', nameKo: '그레이터 탈런', nameEn: 'Greater Talons', qlvl: 50, reqLevel: 37, reqStr: 79, reqDex: 79, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [21, 35], baseRanged: [24, 38] },
+  { id: 'runic_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'elite', nameKo: '루닉 탈런', nameEn: 'Runic Talons', qlvl: 81, reqLevel: 60, reqStr: 115, reqDex: 115, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [26, 48], baseRanged: [30, 52] },
+
+  // --- OFFHAND: SHIELDS, PALADIN SHIELDS, NECRO HEADS ---
+  { id: 'buckler', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '버클러', nameEn: 'Buckler', qlvl: 1, reqLevel: 1, reqStr: 12, reqDex: 0, maxSockets: 1, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/off_buckler.png', baseDef: [4, 6], baseBlockPct: 12 },
+  { id: 'large_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '라지 실드', nameEn: 'Large Shield', qlvl: 11, reqLevel: 6, reqStr: 34, reqDex: 0, maxSockets: 3, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/off_buckler.png', baseDef: [12, 16], baseBlockPct: 17 },
+  { id: 'kite_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '카이트 실드', nameEn: 'Kite Shield', qlvl: 15, reqLevel: 8, reqStr: 47, reqDex: 0, maxSockets: 3, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [16, 20], baseBlockPct: 18 },
+  { id: 'grim_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'exceptional', nameKo: '그림 실드', nameEn: 'Grim Shield', qlvl: 48, reqLevel: 25, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [60, 145], baseBlockPct: 22 },
+  { id: 'monarch', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'elite', nameKo: '모너크', nameEn: 'Monarch', qlvl: 72, reqLevel: 54, reqStr: 156, reqDex: 0, maxSockets: 4, durability: 86, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [133, 148], baseBlockPct: 24 },
+  { id: 'heraldic_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'normal', nameKo: '헤럴딕 실드', nameEn: 'Heraldic Shield', qlvl: 16, reqLevel: 12, reqStr: 40, reqDex: 0, maxSockets: 4, durability: 40, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [18, 28], baseBlockPct: 26 },
+  { id: 'gilded_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'exceptional', nameKo: '길디드 실드', nameEn: 'Gilded Shield', qlvl: 51, reqLevel: 38, reqStr: 89, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [144, 168], baseBlockPct: 30 },
+  { id: 'sacred_targe', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '세이크리드 타지', nameEn: 'Sacred Targe', qlvl: 63, reqLevel: 47, reqStr: 86, reqDex: 0, maxSockets: 4, durability: 45, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [126, 158], baseBlockPct: 35 },
+  { id: 'vortex_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '볼텍스 실드', nameEn: 'Vortex Shield', qlvl: 85, reqLevel: 66, reqStr: 148, reqDex: 0, maxSockets: 4, durability: 90, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [182, 225], baseBlockPct: 28 },
+  { id: 'hierophant_trophy', slot: 'offhand', category: 'equip', subtype: 'necro_head', tier: 'exceptional', nameKo: '하이어로팬트 트로피', nameEn: 'Hierophant Trophy', qlvl: 54, reqLevel: 40, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_shrunken_head.png', baseDef: [58, 70], baseBlockPct: 20, baseSpellPct: 18 },
+
+  // --- HELMS & CIRCLETS ---
+  { id: 'cap', slot: 'helm', category: 'equip', subtype: 'helm', tier: 'normal', nameKo: '캡', nameEn: 'Cap', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_shako.png', baseDef: [3, 6] },
+  { id: 'skull_cap', slot: 'helm', category: 'equip', subtype: 'helm', tier: 'normal', nameKo: '스컬 캡', nameEn: 'Skull Cap', qlvl: 5, reqLevel: 3, reqStr: 15, reqDex: 0, maxSockets: 2, durability: 18, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_shako.png', baseDef: [8, 12] },
+  { id: 'great_helm', slot: 'helm', category: 'equip', subtype: 'helm', tier: 'normal', nameKo: '그레이트 헬름', nameEn: 'Great Helm', qlvl: 23, reqLevel: 15, reqStr: 63, reqDex: 0, maxSockets: 3, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_great_helm.png', baseDef: [30, 36] },
+  { id: 'death_mask', slot: 'helm', category: 'equip', subtype: 'helm', tier: 'exceptional', nameKo: '데스 마스크', nameEn: 'Death Mask', qlvl: 48, reqLevel: 25, reqStr: 55, reqDex: 0, maxSockets: 3, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_bone_visage.png', baseDef: [54, 86] },
+  { id: 'shako', slot: 'helm', category: 'equip', subtype: 'helm', tier: 'elite', nameKo: '샤코', nameEn: 'Shako', qlvl: 58, reqLevel: 43, reqStr: 50, reqDex: 0, maxSockets: 2, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_shako.png', baseDef: [98, 141] },
+  { id: 'bone_visage', slot: 'helm', category: 'equip', subtype: 'helm', tier: 'elite', nameKo: '본 비지즈', nameEn: 'Bone Visage', qlvl: 84, reqLevel: 63, reqStr: 106, reqDex: 0, maxSockets: 3, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_bone_visage.png', baseDef: [100, 157] },
+  { id: 'corona', slot: 'helm', category: 'equip', subtype: 'helm', tier: 'elite', nameKo: '코로나', nameEn: 'Corona', qlvl: 85, reqLevel: 66, reqStr: 174, reqDex: 0, maxSockets: 3, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_great_helm.png', baseDef: [111, 165] },
+  { id: 'circlet', slot: 'helm', category: 'equip', subtype: 'circlet', tier: 'normal', nameKo: '서클릿', nameEn: 'Circlet', qlvl: 24, reqLevel: 16, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 35, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_diadem.png', baseDef: [20, 30] },
+  { id: 'tiara', slot: 'helm', category: 'equip', subtype: 'circlet', tier: 'exceptional', nameKo: '티아라', nameEn: 'Tiara', qlvl: 70, reqLevel: 52, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 25, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_diadem.png', baseDef: [40, 50] },
+  { id: 'diadem', slot: 'helm', category: 'equip', subtype: 'circlet', tier: 'elite', nameKo: '다이어뎀', nameEn: 'Diadem', qlvl: 85, reqLevel: 64, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_diadem.png', baseDef: [50, 60] },
+
+  // --- BODY ARMORS ---
+  { id: 'quilted_armor', slot: 'armor', category: 'equip', subtype: 'armor', tier: 'normal', nameKo: '퀼티드 아머', nameEn: 'Quilted Armor', qlvl: 1, reqLevel: 1, reqStr: 12, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/arm_quilted.png', baseDef: [8, 12] },
+  { id: 'breast_plate', slot: 'armor', category: 'equip', subtype: 'armor', tier: 'normal', nameKo: '브레스트 플레이트', nameEn: 'Breast Plate', qlvl: 18, reqLevel: 10, reqStr: 30, reqDex: 0, maxSockets: 3, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/arm_archon_plate.png', baseDef: [65, 68] },
+  { id: 'gothic_plate', slot: 'armor', category: 'equip', subtype: 'armor', tier: 'normal', nameKo: '고딕 플레이트', nameEn: 'Gothic Plate', qlvl: 32, reqLevel: 18, reqStr: 70, reqDex: 0, maxSockets: 4, durability: 55, canBeEthereal: true, iconUrl: '/dia-assets/items/arm_archon_plate.png', baseDef: [128, 135] },
+  { id: 'serpentskin_armor', slot: 'armor', category: 'equip', subtype: 'armor', tier: 'exceptional', nameKo: '서펀트스킨 아머', nameEn: 'Serpentskin Armor', qlvl: 36, reqLevel: 24, reqStr: 43, reqDex: 0, maxSockets: 2, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/arm_vipermagi.png', baseDef: [111, 126] },
+  { id: 'mage_plate', slot: 'armor', category: 'equip', subtype: 'armor', tier: 'exceptional', nameKo: '메이지 플레이트', nameEn: 'Mage Plate', qlvl: 60, reqLevel: 25, reqStr: 55, reqDex: 0, maxSockets: 3, durability: 60, canBeEthereal: true, iconUrl: '/dia-assets/items/arm_archon_plate.png', baseDef: [225, 261] },
+  { id: 'dusk_shroud', slot: 'armor', category: 'equip', subtype: 'armor', tier: 'elite', nameKo: '더스크 슈라우드', nameEn: 'Dusk Shroud', qlvl: 65, reqLevel: 49, reqStr: 77, reqDex: 0, maxSockets: 4, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/arm_quilted.png', baseDef: [361, 467] },
+  { id: 'archon_plate', slot: 'armor', category: 'equip', subtype: 'armor', tier: 'elite', nameKo: '아콘 플레이트', nameEn: 'Archon Plate', qlvl: 84, reqLevel: 63, reqStr: 103, reqDex: 0, maxSockets: 4, durability: 60, canBeEthereal: true, iconUrl: '/dia-assets/items/arm_archon_plate.png', baseDef: [410, 524] },
+  { id: 'sacred_armor', slot: 'armor', category: 'equip', subtype: 'armor', tier: 'elite', nameKo: '세이크리드 아머', nameEn: 'Sacred Armor', qlvl: 85, reqLevel: 66, reqStr: 232, reqDex: 0, maxSockets: 4, durability: 60, canBeEthereal: true, iconUrl: '/dia-assets/items/arm_sacred_gold.png', baseDef: [487, 600] },
+
+  // --- GLOVES (0 sockets in authentic D2!) ---
+  { id: 'leather_gloves', slot: 'gloves', category: 'equip', subtype: 'gloves', tier: 'normal', nameKo: '가죽 장갑', nameEn: 'Leather Gloves', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/glv_leather.png', baseDef: [2, 4] },
+  { id: 'heavy_gloves', slot: 'gloves', category: 'equip', subtype: 'gloves', tier: 'normal', nameKo: '헤비 글러브', nameEn: 'Heavy Gloves', qlvl: 7, reqLevel: 4, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 14, canBeEthereal: true, iconUrl: '/dia-assets/items/glv_leather.png', baseDef: [5, 7] },
+  { id: 'gauntlets', slot: 'gloves', category: 'equip', subtype: 'gloves', tier: 'normal', nameKo: '건틀릿', nameEn: 'Gauntlets', qlvl: 27, reqLevel: 16, reqStr: 60, reqDex: 0, maxSockets: 0, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/glv_gauntlets.png', baseDef: [12, 16] },
+  { id: 'heavy_bracers', slot: 'gloves', category: 'equip', subtype: 'gloves', tier: 'exceptional', nameKo: '헤비 브레이서', nameEn: 'Heavy Bracers', qlvl: 43, reqLevel: 25, reqStr: 58, reqDex: 0, maxSockets: 0, durability: 16, canBeEthereal: true, iconUrl: '/dia-assets/items/glv_gauntlets.png', baseDef: [37, 44] },
+  { id: 'bramble_mitts', slot: 'gloves', category: 'equip', subtype: 'gloves', tier: 'elite', nameKo: '브램블 미트', nameEn: 'Bramble Mitts', qlvl: 57, reqLevel: 42, reqStr: 50, reqDex: 0, maxSockets: 0, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/glv_leather.png', baseDef: [54, 62] },
+  { id: 'vampirebone_gloves', slot: 'gloves', category: 'equip', subtype: 'gloves', tier: 'elite', nameKo: '뱀파이어본 글러브', nameEn: 'Vampirebone Gloves', qlvl: 63, reqLevel: 47, reqStr: 50, reqDex: 0, maxSockets: 0, durability: 14, canBeEthereal: true, iconUrl: '/dia-assets/items/glv_gauntlets.png', baseDef: [56, 65] },
+
+  // --- BELTS (0 sockets in authentic D2!) ---
+  { id: 'sash', slot: 'belt', category: 'equip', subtype: 'belt', tier: 'normal', nameKo: '새시', nameEn: 'Sash', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/blt_sash.png', baseDef: [2, 3] },
+  { id: 'plated_belt', slot: 'belt', category: 'equip', subtype: 'belt', tier: 'normal', nameKo: '플레이티드 벨트', nameEn: 'Plated Belt', qlvl: 27, reqLevel: 16, reqStr: 60, reqDex: 0, maxSockets: 0, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/blt_sash.png', baseDef: [8, 12] },
+  { id: 'war_belt', slot: 'belt', category: 'equip', subtype: 'belt', tier: 'exceptional', nameKo: '워 벨트', nameEn: 'War Belt', qlvl: 53, reqLevel: 25, reqStr: 110, reqDex: 0, maxSockets: 0, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/blt_sash.png', baseDef: [41, 52] },
+  { id: 'spiderweb_sash', slot: 'belt', category: 'equip', subtype: 'belt', tier: 'elite', nameKo: '스파이더웹 새시', nameEn: 'Spiderweb Sash', qlvl: 61, reqLevel: 46, reqStr: 50, reqDex: 0, maxSockets: 0, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/blt_arachnid.png', baseDef: [55, 62] },
+  { id: 'mithril_coil', slot: 'belt', category: 'equip', subtype: 'belt', tier: 'elite', nameKo: '미스릴 코일', nameEn: 'Mithril Coil', qlvl: 75, reqLevel: 56, reqStr: 106, reqDex: 0, maxSockets: 0, durability: 16, canBeEthereal: true, iconUrl: '/dia-assets/items/blt_arachnid.png', baseDef: [58, 65] },
+
+  // --- BOOTS (0 sockets in authentic D2!) ---
+  { id: 'boots', slot: 'boots', category: 'equip', subtype: 'boots', tier: 'normal', nameKo: '부츠', nameEn: 'Boots', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/bts_boots.png', baseDef: [2, 4] },
+  { id: 'greaves', slot: 'boots', category: 'equip', subtype: 'boots', tier: 'normal', nameKo: '그리브', nameEn: 'Greaves', qlvl: 27, reqLevel: 16, reqStr: 70, reqDex: 0, maxSockets: 0, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/bts_greaves.png', baseDef: [12, 16] },
+  { id: 'battle_boots', slot: 'boots', category: 'equip', subtype: 'boots', tier: 'exceptional', nameKo: '배틀 부츠', nameEn: 'Battle Boots', qlvl: 49, reqLevel: 25, reqStr: 95, reqDex: 0, maxSockets: 0, durability: 18, canBeEthereal: true, iconUrl: '/dia-assets/items/bts_greaves.png', baseDef: [39, 47] },
+  { id: 'war_boots', slot: 'boots', category: 'equip', subtype: 'boots', tier: 'exceptional', nameKo: '워 부츠', nameEn: 'War Boots', qlvl: 53, reqLevel: 25, reqStr: 125, reqDex: 0, maxSockets: 0, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/bts_greaves.png', baseDef: [43, 53] },
+  { id: 'scarabshell_boots', slot: 'boots', category: 'equip', subtype: 'boots', tier: 'elite', nameKo: '스캐럽쉘 부츠', nameEn: 'Scarabshell Boots', qlvl: 66, reqLevel: 49, reqStr: 91, reqDex: 0, maxSockets: 0, durability: 14, canBeEthereal: true, iconUrl: '/dia-assets/items/bts_boots.png', baseDef: [56, 65] },
+  { id: 'myrmidon_greaves', slot: 'boots', category: 'equip', subtype: 'boots', tier: 'elite', nameKo: '미르미돈 그리브', nameEn: 'Myrmidon Greaves', qlvl: 85, reqLevel: 65, reqStr: 208, reqDex: 0, maxSockets: 0, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/bts_greaves.png', baseDef: [62, 71] },
+
+  // --- JEWELRY, JEWELS & CHARMS ---
+  { id: 'ring', slot: 'ring1', category: 'equip', subtype: 'ring', tier: 'normal', nameKo: '반지', nameEn: 'Ring', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/ring_gold.png' },
+  { id: 'amulet', slot: 'amulet', category: 'equip', subtype: 'amulet', tier: 'normal', nameKo: '목걸이', nameEn: 'Amulet', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/amulet_sun.png' },
+  { id: 'jewel', slot: 'amulet', category: 'jewel', subtype: 'jewel', tier: 'normal', nameKo: '주얼', nameEn: 'Jewel', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/jewel_facet.png' },
+  { id: 'small_charm', slot: 'amulet', category: 'charm', subtype: 'charm_small', tier: 'normal', nameKo: '작은 부적', nameEn: 'Small Charm', qlvl: 28, reqLevel: 14, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/charm_small.png' },
+  { id: 'large_charm', slot: 'amulet', category: 'charm', subtype: 'charm_large', tier: 'normal', nameKo: '큰 부적', nameEn: 'Large Charm', qlvl: 14, reqLevel: 9, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/charm_large.png' },
+  { id: 'grand_charm', slot: 'amulet', category: 'charm', subtype: 'charm_grand', tier: 'normal', nameKo: '거대 부적', nameEn: 'Grand Charm', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 0, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/charm_grand.png' },
+];
+
+export const DIA_D2_BASE_MAP: Record<string, DiaD2BaseDef> = Object.fromEntries(
+  DIA_D2_BASES.map((b) => [b.id, b]),
+);
+
+/* ============================================================================
+ * STAT MERGING & SOCKET RECOMPUTATION HELPERS
+ * ========================================================================== */
+
+const NUMERIC_STAT_KEYS: Array<keyof DiaItemStats> = [
+  'atk',
+  'rangedAtk',
+  'spellPct',
+  'def',
+  'blockPct',
+  'ar',
+  'hp',
+  'mp',
+  'str',
+  'dex',
+  'vit',
+  'ene',
+  'critPct',
+  'allRes',
+  'fireRes',
+  'coldRes',
+  'lightRes',
+  'poisonRes',
+  'edPct',
+  'edefPct',
+  'allSkills',
+  'iasPct',
+  'fcrPct',
+  'frwPct',
+  'fhrPct',
+  'lifeStealPct',
+  'manaStealPct',
+  'cbPct',
+  'dsPct',
+  'owPct',
+  'drPct',
+  'mfPct',
+  'gfPct',
+  'reqPct',
+];
+
+export function mergeDiaStats(a: DiaItemStats, b?: DiaItemStats): DiaItemStats {
+  if (!b) return { ...a };
+  const out: DiaItemStats = { ...a };
+  for (const key of NUMERIC_STAT_KEYS) {
+    const va = (a[key] as number | undefined) || 0;
+    const vb = (b[key] as number | undefined) || 0;
+    if (va + vb !== 0) {
+      (out as Record<string, unknown>)[key] = va + vb;
+    }
+  }
+  if (b.cannotBeFrozen) out.cannotBeFrozen = true;
+  if (b.indestructible) out.indestructible = true;
+  if (b.teleport) out.teleport = true;
+  if (b.convictionAura) out.convictionAura = true;
+  if (b.meditationAura) out.meditationAura = true;
+  if (b.sunderElement) out.sunderElement = b.sunderElement;
+  return out;
+}
+
+/* ============================================================================
+ * STARTER GEAR & BACKWARD-COMPATIBLE generateDiaDropItem
+ * ========================================================================== */
 
 export function createStarterEquipmentAndBag(): {
   equipment: Record<DiaEquipSlot, DiaEquipItem | null>;
@@ -106,42 +452,72 @@ export function createStarterEquipmentAndBag(): {
     weapon: {
       id: 'dia-init-weapon',
       slot: 'weapon',
+      itemCategory: 'equip',
       rarity: 'normal',
-      nameKo: '수련자의 강철 검',
-      nameEn: 'Initiate Steel Blade',
-      baseTypeKo: '장검',
-      baseTypeEn: 'Long Sword',
+      nameKo: '숏 소드',
+      nameEn: 'Short Sword',
+      baseTypeKo: '숏 소드',
+      baseTypeEn: 'Short Sword',
+      baseId: 'short_sword',
+      subtype: 'sword',
+      tier: 'normal',
+      iconUrl: '/dia-assets/items/wpn_short_sword.png',
       reqLevel: 1,
-      reqStr: 10,
+      reqStr: 0,
       reqDex: 0,
-      stats: { atk: 12, ar: 25 },
+      durability: 24,
+      maxDurability: 24,
+      maxSockets: 0,
+      socketed: [],
+      baseStats: { atk: 9, ar: 25 },
+      stats: { atk: 9, ar: 25 },
     },
     offhand: {
       id: 'dia-init-offhand',
       slot: 'offhand',
+      itemCategory: 'equip',
       rarity: 'normal',
-      nameKo: '엘윈 나무 방패',
-      nameEn: 'Elwin Buckler',
-      baseTypeKo: '소형 방패',
+      nameKo: '버클러',
+      nameEn: 'Buckler',
+      baseTypeKo: '버클러',
       baseTypeEn: 'Buckler',
+      baseId: 'buckler',
+      subtype: 'shield',
+      tier: 'normal',
+      iconUrl: '/dia-assets/items/off_buckler.png',
       reqLevel: 1,
-      reqStr: 10,
+      reqStr: 12,
       reqDex: 0,
-      stats: { def: 14, blockPct: 12, allRes: 4 },
+      durability: 12,
+      maxDurability: 12,
+      maxSockets: 0,
+      socketed: [],
+      baseStats: { def: 8, blockPct: 12 },
+      stats: { def: 8, blockPct: 12 },
     },
     helm: null,
     armor: {
       id: 'dia-init-armor',
       slot: 'armor',
-      rarity: 'normal',
-      nameKo: '가죽 흉갑',
-      nameEn: 'Quilted Leather Armor',
-      baseTypeKo: '경갑',
-      baseTypeEn: 'Light Armor',
+      itemCategory: 'equip',
+      rarity: 'socketed',
+      nameKo: '홈 있는 퀼티드 아머 (2홈)',
+      nameEn: 'Socketed Quilted Armor (2os)',
+      baseTypeKo: '퀼티드 아머',
+      baseTypeEn: 'Quilted Armor',
+      baseId: 'quilted_armor',
+      subtype: 'armor',
+      tier: 'normal',
+      iconUrl: '/dia-assets/items/arm_quilted.png',
       reqLevel: 1,
-      reqStr: 10,
+      reqStr: 12,
       reqDex: 0,
-      stats: { def: 18, hp: 20 },
+      durability: 20,
+      maxDurability: 20,
+      maxSockets: 2,
+      socketed: [],
+      baseStats: { def: 12 },
+      stats: { def: 12 },
     },
     gloves: null,
     belt: null,
@@ -153,224 +529,97 @@ export function createStarterEquipmentAndBag(): {
 
   const inventory: DiaEquipItem[] = [
     {
-      id: 'dia-bag-helm-1',
-      slot: 'helm',
-      rarity: 'magic',
-      nameKo: '현자의 청동 투구',
-      nameEn: 'Bronze Helm of Clarity',
-      baseTypeKo: '투구',
-      baseTypeEn: 'Helm',
-      reqLevel: 1,
-      reqStr: 12,
+      id: 'dia-bag-crystal-4os',
+      slot: 'weapon',
+      itemCategory: 'equip',
+      rarity: 'socketed',
+      nameKo: '홈 있는 크리스탈 소드 (4홈)',
+      nameEn: 'Socketed Crystal Sword (4os)',
+      baseTypeKo: '크리스탈 소드',
+      baseTypeEn: 'Crystal Sword',
+      baseId: 'crystal_sword',
+      subtype: 'sword',
+      tier: 'normal',
+      iconUrl: '/dia-assets/items/wpn_crystal_sword.png',
+      reqLevel: 9,
+      reqStr: 43,
       reqDex: 0,
-      stats: { def: 16, mp: 18, ene: 3, coldRes: 8 },
+      durability: 20,
+      maxDurability: 20,
+      maxSockets: 4,
+      socketed: [],
+      baseStats: { atk: 15, ar: 30 },
+      stats: { atk: 15, ar: 30 },
     },
     {
-      id: 'dia-bag-boots-1',
-      slot: 'boots',
-      rarity: 'magic',
-      nameKo: '질풍의 가죽 부츠',
-      nameEn: 'Gale Leather Boots',
-      baseTypeKo: '부츠',
-      baseTypeEn: 'Boots',
-      reqLevel: 1,
-      reqStr: 0,
-      reqDex: 15,
-      stats: { def: 12, dex: 3, lightRes: 10, ar: 20 },
-    },
-    {
-      id: 'dia-bag-ring-1',
-      slot: 'ring1',
-      rarity: 'rare',
-      nameKo: '카단의 황금 반지',
-      nameEn: "Kadan's Golden Signet",
-      baseTypeKo: '반지',
-      baseTypeEn: 'Ring',
-      reqLevel: 1,
-      reqStr: 0,
-      reqDex: 0,
-      stats: { atk: 6, hp: 18, mp: 12, critPct: 3, allRes: 5 },
-    },
-    {
-      id: 'dia-bag-amulet-1',
+      id: 'dia-bag-charm-1',
       slot: 'amulet',
-      rarity: 'rare',
-      nameKo: '새벽빛 성소 목걸이',
-      nameEn: 'Dawn Sanctuary Amulet',
-      baseTypeKo: '목걸이',
-      baseTypeEn: 'Amulet',
+      itemCategory: 'charm',
+      rarity: 'magic',
+      nameKo: '생명의 작은 부적',
+      nameEn: 'Small Charm of Vita',
+      baseTypeKo: '작은 부적',
+      baseTypeEn: 'Small Charm',
+      baseId: 'small_charm',
+      subtype: 'charm_small',
+      tier: 'normal',
+      iconUrl: '/dia-assets/items/charm_small.png',
       reqLevel: 1,
       reqStr: 0,
       reqDex: 0,
-      stats: { spellPct: 8, vit: 3, ene: 3, fireRes: 10, poisonRes: 8 },
-    },
-    {
-      id: 'dia-bag-gloves-1',
-      slot: 'gloves',
-      rarity: 'magic',
-      nameKo: '사냥꾼의 사슬 장갑',
-      nameEn: "Hunter's Chain Gloves",
-      baseTypeKo: '장갑',
-      baseTypeEn: 'Gloves',
-      reqLevel: 1,
-      reqStr: 15,
-      reqDex: 15,
-      stats: { def: 14, atk: 5, rangedAtk: 8, critPct: 2 },
-    },
-    {
-      id: 'dia-bag-belt-1',
-      slot: 'belt',
-      rarity: 'magic',
-      nameKo: '강철 버클 허리띠',
-      nameEn: 'Iron Buckle Belt',
-      baseTypeKo: '벨트',
-      baseTypeEn: 'Belt',
-      reqLevel: 1,
-      reqStr: 15,
-      reqDex: 0,
-      stats: { def: 14, str: 3, vit: 4, hp: 24 },
+      baseStats: { hp: 20, mfPct: 7 },
+      stats: { hp: 20, mfPct: 7 },
     },
   ];
 
   return { equipment, inventory };
 }
 
-const SLOT_TEMPLATES: Record<
-  DiaEquipSlot,
-  Array<{ ko: string; en: string; baseKo: string; baseEn: string; strBase: number; dexBase: number }>
-> = {
-  weapon: [
-    { ko: '룬 대검', en: 'Rune Broadsword', baseKo: '검', baseEn: 'Sword', strBase: 20, dexBase: 10 },
-    { ko: '폭풍 장궁', en: 'Tempest Longbow', baseKo: '활', baseEn: 'Bow', strBase: 14, dexBase: 22 },
-    { ko: '비술 지팡이', en: 'Arcane Battle Staff', baseKo: '지팡이', baseEn: 'Staff', strBase: 10, dexBase: 0 },
-  ],
-  offhand: [
-    { ko: '성기사 문장 방패', en: 'Heraldic Tower Shield', baseKo: '방패', baseEn: 'Shield', strBase: 22, dexBase: 0 },
-    { ko: '심연의 마도서', en: 'Abyssal Grimoire', baseKo: '보조구', baseEn: 'Focus', strBase: 10, dexBase: 0 },
-  ],
-  helm: [
-    { ko: '강철 투구', en: 'Great Helm', baseKo: '투구', baseEn: 'Helm', strBase: 18, dexBase: 0 },
-    { ko: '왕관 서클릿', en: 'Royal Circlet', baseKo: '서클릿', baseEn: 'Circlet', strBase: 0, dexBase: 0 },
-  ],
-  armor: [
-    { ko: '고대 판금 갑옷', en: 'Ancient Plate Mail', baseKo: '판금갑', baseEn: 'Plate', strBase: 26, dexBase: 0 },
-    { ko: '그림자 로브', en: 'Shadow Shroud', baseKo: '로브', baseEn: 'Shroud', strBase: 12, dexBase: 14 },
-  ],
-  gloves: [
-    { ko: '전투 건틀릿', en: 'War Gauntlets', baseKo: '건틀릿', baseEn: 'Gauntlets', strBase: 18, dexBase: 12 },
-  ],
-  belt: [
-    { ko: '미스릴 코일 벨트', en: 'Mithril Coil Belt', baseKo: '벨트', baseEn: 'Belt', strBase: 16, dexBase: 0 },
-  ],
-  boots: [
-    { ko: '전쟁 그리브', en: 'War Greaves', baseKo: '부츠', baseEn: 'Boots', strBase: 16, dexBase: 14 },
-  ],
-  amulet: [
-    { ko: '별빛 부적 목걸이', en: 'Starlight Talisman', baseKo: '목걸이', baseEn: 'Amulet', strBase: 0, dexBase: 0 },
-  ],
-  ring1: [
-    { ko: '용사의 인장 반지', en: "Champion's Band", baseKo: '반지', baseEn: 'Ring', strBase: 0, dexBase: 0 },
-  ],
-  ring2: [
-    { ko: '별자리 마력 반지', en: 'Astral Loop', baseKo: '반지', baseEn: 'Ring', strBase: 0, dexBase: 0 },
-  ],
-};
-
-const PREFIXES: Record<DiaItemRarity, Array<{ ko: string; en: string }>> = {
-  normal: [{ ko: '정교한', en: 'Fine' }],
-  magic: [
-    { ko: '푸른 번개의', en: 'Shocking' },
-    { ko: '서리 서린', en: 'Glacial' },
-    { ko: '불타는', en: 'Blazing' },
-    { ko: '수호자의', en: 'Stalwart' },
-  ],
-  rare: [
-    { ko: '황금 사자의', en: 'Gilded Lion' },
-    { ko: '심연 군주의', en: 'Dreadlord' },
-    { ko: '성역 수호의', en: 'Sanctuary' },
-  ],
-  unique: [
-    { ko: '전설의', en: 'Mythic' },
-    { ko: '태양왕의', en: 'Solarius' },
-  ],
-};
-
 export function generateDiaDropItem(level: number, preferredSlot?: DiaEquipSlot): DiaEquipItem {
   const safeLv = Math.max(1, Math.floor(level || 1));
-  const allSlots: DiaEquipSlot[] = [
-    'weapon',
-    'offhand',
-    'helm',
-    'armor',
-    'gloves',
-    'belt',
-    'boots',
-    'amulet',
-    'ring1',
-    'ring2',
-  ];
-  const slot = preferredSlot || allSlots[Math.floor(Math.random() * allSlots.length)];
-  const roll = Math.random();
-  const rarity: DiaItemRarity =
-    roll > 0.92 ? 'unique' : roll > 0.65 ? 'rare' : roll > 0.2 ? 'magic' : 'normal';
-  const mult = rarity === 'unique' ? 1.85 : rarity === 'rare' ? 1.45 : rarity === 'magic' ? 1.15 : 0.9;
-
-  const tplList = SLOT_TEMPLATES[slot];
-  const tpl = tplList[Math.floor(Math.random() * tplList.length)];
-  const prefList = PREFIXES[rarity];
-  const pref = prefList[Math.floor(Math.random() * prefList.length)];
-
-  const reqLevel = Math.max(1, safeLv - 1);
-  const reqStr = tpl.strBase > 0 ? Math.round(tpl.strBase + Math.max(0, safeLv - 1) * 1.4) : 0;
-  const reqDex = tpl.dexBase > 0 ? Math.round(tpl.dexBase + Math.max(0, safeLv - 1) * 1.2) : 0;
-
+  const pool = DIA_D2_BASES.filter(
+    (b) =>
+      b.category === 'equip' &&
+      (!preferredSlot || b.slot === preferredSlot || (preferredSlot === 'ring2' && b.slot === 'ring1')) &&
+      b.reqLevel <= Math.max(6, safeLv + 6),
+  );
+  const base = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : DIA_D2_BASES[0];
   const stats: DiaItemStats = {};
-  if (slot === 'weapon') {
-    stats.atk = Math.round((10 + safeLv * 3.2) * mult);
-    stats.rangedAtk = Math.round((8 + safeLv * 2.4) * mult);
-    stats.ar = Math.round((20 + safeLv * 6) * mult);
-    if (rarity !== 'normal') stats.critPct = Math.round(2 * mult);
-    if (tpl.baseEn === 'Staff') stats.spellPct = Math.round((8 + safeLv * 1.8) * mult);
-  } else if (slot === 'offhand') {
-    stats.def = Math.round((14 + safeLv * 3) * mult);
-    stats.blockPct = Math.min(35, Math.round((10 + safeLv * 0.6) * mult));
-    stats.allRes = Math.round((4 + safeLv * 0.6) * mult);
-    if (tpl.baseEn === 'Focus') stats.spellPct = Math.round((6 + safeLv * 1.4) * mult);
-  } else if (slot === 'armor' || slot === 'helm' || slot === 'gloves' || slot === 'belt' || slot === 'boots') {
-    stats.def = Math.round((12 + safeLv * 2.8) * mult);
-    stats.hp = Math.round((14 + safeLv * 4.5) * mult);
-    if (slot === 'gloves') stats.atk = Math.round((4 + safeLv * 1.2) * mult);
-    if (slot === 'boots') stats.dex = Math.max(1, Math.round((2 + safeLv * 0.4) * mult));
-    if (slot === 'belt') stats.vit = Math.max(1, Math.round((2 + safeLv * 0.45) * mult));
-    if (rarity === 'rare' || rarity === 'unique') {
-      stats.allRes = Math.round((3 + safeLv * 0.5) * mult);
-    }
-  } else {
-    // amulet / ring1 / ring2
-    stats.hp = Math.round((12 + safeLv * 3.5) * mult);
-    stats.mp = Math.round((10 + safeLv * 3) * mult);
-    stats.allRes = Math.round((4 + safeLv * 0.6) * mult);
-    if (slot === 'amulet') {
-      stats.spellPct = Math.round((6 + safeLv * 1.5) * mult);
-      stats.ene = Math.max(1, Math.round((2 + safeLv * 0.4) * mult));
-    } else {
-      stats.atk = Math.round((4 + safeLv * 1.3) * mult);
-      stats.critPct = Math.max(1, Math.round(1.5 * mult));
-      stats.str = Math.max(1, Math.round((1 + safeLv * 0.35) * mult));
-    }
+  if (base.baseAtk) {
+    stats.atk = Math.round((base.baseAtk[0] + base.baseAtk[1]) * 0.65 + safeLv * 1.4);
   }
+  if (base.baseRanged) {
+    stats.rangedAtk = Math.round((base.baseRanged[0] + base.baseRanged[1]) * 0.65 + safeLv * 1.2);
+  }
+  if (base.baseSpellPct) stats.spellPct = base.baseSpellPct;
+  if (base.baseDef) {
+    stats.def = Math.round(base.baseDef[0] + Math.random() * (base.baseDef[1] - base.baseDef[0]));
+  }
+  if (base.baseBlockPct) stats.blockPct = base.baseBlockPct;
 
   return {
     id: `dia-drop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    slot,
-    rarity,
-    nameKo: `${pref.ko} ${tpl.ko}`,
-    nameEn: `${pref.en} ${tpl.en}`,
-    baseTypeKo: tpl.baseKo,
-    baseTypeEn: tpl.baseEn,
-    reqLevel,
-    reqStr,
-    reqDex,
+    slot: preferredSlot || base.slot,
+    itemCategory: base.category,
+    rarity: 'normal',
+    nameKo: base.nameKo,
+    nameEn: base.nameEn,
+    baseTypeKo: base.nameKo,
+    baseTypeEn: base.nameEn,
+    baseId: base.id,
+    subtype: base.subtype,
+    tier: base.tier,
+    qlvl: base.qlvl,
+    ilvl: safeLv,
+    iconUrl: base.iconUrl,
+    reqLevel: base.reqLevel,
+    reqStr: base.reqStr,
+    reqDex: base.reqDex,
+    durability: base.durability || undefined,
+    maxDurability: base.durability || undefined,
+    maxSockets: 0,
+    socketed: [],
+    baseStats: { ...stats },
     stats,
   };
 }

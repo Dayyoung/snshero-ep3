@@ -1,34 +1,211 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
+  ArrowUpCircle,
   Backpack,
-  CheckCircle2,
-  Droplets,
-  Flame,
+  BookOpen,
+  Box,
+  Check,
+  Coins,
+  FlaskConical,
+  Gem,
+  Hammer,
   Plus,
   RefreshCw,
+  Search,
   Shield,
-  Snowflake,
   Sparkles,
   Swords,
-  Zap,
+  Trash2,
+  Users,
 } from 'lucide-react';
 import { DIA_CLASS_MAP } from './diaSkillsData';
+import {
+  DIA_BAG_CAPACITY,
+  assignPotionToBelt,
+  buyDiaPotionWithGold,
+  collectDiaDropPayload,
+  cubeCraftRejuvPotion,
+  cubeSocketNormalItem,
+  cubeUpgradeGem,
+  cubeUpgradePotion,
+  cubeUpgradeRune,
+  discardOrSellDiaBagItem,
+  equipDiaItem,
+  estimateDiaItemSellGold,
+  getDiaGrantGoldHandler,
+  grantHoradricTestBundle,
+  investDiaStat,
+  setDiaPlayersCount,
+  socketIntoDiaItem,
+  unequipDiaItem,
+  unsocketDiaItemWithHel,
+  useDiaBeltSlot,
+  useDiaPotion,
+  type DiaCoreStats,
+  type DiaDerivedStats,
+  type DiaItemTargetRef,
+  type DiaRpgProfile,
+} from './diaRpgState';
 import {
   DIA_EQUIP_SLOTS,
   type DiaEquipItem,
   type DiaEquipSlot,
+  type DiaItemRarity,
+  type DiaItemStats,
 } from './diaItemsData';
 import {
-  DIA_BAG_CAPACITY,
-  equipDiaItem,
-  investDiaStat,
-  unequipDiaItem,
-  type DiaCoreStats,
-  type DiaDerivedStats,
-  type DiaRpgProfile,
-} from './diaRpgState';
-import { DiaClassEmblem, DiaSlotIcon } from './DiaSkillIcons';
+  DIA_D2_GEMS,
+  DIA_D2_GEM_MAP,
+  DIA_D2_POTIONS,
+  DIA_D2_POTION_MAP,
+  DIA_D2_RUNES,
+  DIA_D2_RUNE_MAP,
+  type DiaGemFamily,
+} from './diaD2ConsumablesAndRunes';
+import {
+  DIA_D2_RUNEWORDS,
+  DIA_D2_SET_MAP,
+} from './diaD2UniquesSetsRunewords';
+import {
+  computeD2DropOddsReport,
+  rollForcedD2CategoryDrop,
+} from './diaDropEngine';
+import { DiaClassEmblem } from './DiaSkillIcons';
+
+export type DiaInvSubTab = 'gear' | 'stash' | 'potions' | 'cube';
+
+/* ============================================================================
+ * High-Contrast Paper-Theme Rarity Palette (docs/Design.md + Authentic D2 Tiers)
+ * ========================================================================== */
+
+const PAPER_RARITY_BADGE: Record<
+  DiaItemRarity,
+  { text: string; bg: string; border: string; labelKo: string; labelEn: string }
+> = {
+  low: {
+    text: '#6b6058',
+    bg: '#efe9e0',
+    border: '#bfb4a7',
+    labelKo: '저품질',
+    labelEn: 'Low Quality',
+  },
+  normal: {
+    text: '#241c17',
+    bg: '#faf7f0',
+    border: '#c7baa9',
+    labelKo: '일반',
+    labelEn: 'Normal',
+  },
+  superior: {
+    text: '#1c1511',
+    bg: '#f4ece0',
+    border: '#8f7d6a',
+    labelKo: '고급',
+    labelEn: 'Superior',
+  },
+  socketed: {
+    text: '#475569',
+    bg: '#eef2f6',
+    border: '#94a3b8',
+    labelKo: '소켓(홈)',
+    labelEn: 'Socketed',
+  },
+  magic: {
+    text: '#1d4ed8',
+    bg: '#eff6ff',
+    border: '#60a5fa',
+    labelKo: '매직',
+    labelEn: 'Magic',
+  },
+  rare: {
+    text: '#854d0e',
+    bg: '#fef9c3',
+    border: '#eab308',
+    labelKo: '레어',
+    labelEn: 'Rare',
+  },
+  set: {
+    text: '#15803d',
+    bg: '#ecfdf3',
+    border: '#22c55e',
+    labelKo: '세트',
+    labelEn: 'Set',
+  },
+  unique: {
+    text: '#7c4a0d',
+    bg: '#fbf2dc',
+    border: '#c5942c',
+    labelKo: '유니크(전설)',
+    labelEn: 'Unique',
+  },
+  runeword: {
+    text: '#9a3412',
+    bg: '#ffedd5',
+    border: '#ea580c',
+    labelKo: '룬어(Runeword)',
+    labelEn: 'Runeword',
+  },
+};
+
+function formatD2StatLines(stats: DiaItemStats, lang: 'ko' | 'en'): string[] {
+  const ko = lang === 'ko';
+  const lines: string[] = [];
+  if (stats.allSkills) lines.push(ko ? `모든 스킬 +${stats.allSkills}` : `+${stats.allSkills} to All Skills`);
+  if (stats.teleport) lines.push(ko ? '+1 텔레포트 (직업 제한 없음)' : '+1 to Teleport');
+  if (stats.convictionAura) lines.push(ko ? '장착 시 12레벨 선고 오라 발동' : 'Lv.12 Conviction Aura When Equipped');
+  if (stats.meditationAura) lines.push(ko ? '장착 시 17레벨 명상 오라 발동' : 'Lv.17 Meditation Aura When Equipped');
+  if (stats.sunderElement) {
+    const mapKo: Record<string, string> = {
+      fire: '화염 파괴참 (적 화염 면역 95%로 파괴)',
+      cold: '냉기 파괴참 (적 냉기 면역 95%로 파괴)',
+      lightning: '번개 파괴참 (적 번개 면역 95%로 파괴)',
+      poison: '독 파괴참 (적 독 면역 95%로 파괴)',
+      physical: '물리 파괴참 (적 물리 면역 95%로 파괴)',
+      magic: '마법 파괴참 (적 마법 면역 95%로 파괴)',
+    };
+    lines.push(ko ? mapKo[stats.sunderElement] || '면역 파괴' : `Sunders ${stats.sunderElement} Immunity`);
+  }
+  if (stats.atk) lines.push(ko ? `근접 피해 +${stats.atk}` : `Melee Damage +${stats.atk}`);
+  if (stats.rangedAtk) lines.push(ko ? `원거리 피해 +${stats.rangedAtk}` : `Ranged Damage +${stats.rangedAtk}`);
+  if (stats.edPct) lines.push(ko ? `증가된 피해 +${stats.edPct}%` : `+${stats.edPct}% Enhanced Damage`);
+  if (stats.spellPct) lines.push(ko ? `주문 위력 +${stats.spellPct}%` : `+${stats.spellPct}% Spell Power`);
+  if (stats.def) lines.push(ko ? `방어력 +${stats.def}` : `Defense +${stats.def}`);
+  if (stats.edefPct) lines.push(ko ? `방어력 증가 +${stats.edefPct}%` : `+${stats.edefPct}% Enhanced Defense`);
+  if (stats.blockPct) lines.push(ko ? `막기 확률 +${stats.blockPct}%` : `+${stats.blockPct}% Chance to Block`);
+  if (stats.ar) lines.push(ko ? `명중률 +${stats.ar}` : `+${stats.ar} to Attack Rating`);
+  if (stats.iasPct) lines.push(ko ? `공격 속도 +${stats.iasPct}%` : `+${stats.iasPct}% Increased Attack Speed`);
+  if (stats.fcrPct) lines.push(ko ? `시전 속도 +${stats.fcrPct}%` : `+${stats.fcrPct}% Faster Cast Rate`);
+  if (stats.frwPct) lines.push(ko ? `달리기/걷기 속도 +${stats.frwPct}%` : `+${stats.frwPct}% Faster Run/Walk`);
+  if (stats.fhrPct) lines.push(ko ? `타격 회복 속도 +${stats.fhrPct}%` : `+${stats.fhrPct}% Faster Hit Recovery`);
+  if (stats.critPct) lines.push(ko ? `치명타 확률 +${stats.critPct}%` : `+${stats.critPct}% Critical Strike`);
+  if (stats.cbPct) lines.push(ko ? `강타 확률 ${stats.cbPct}%` : `${stats.cbPct}% Chance of Crushing Blow`);
+  if (stats.dsPct) lines.push(ko ? `치명적 공격 ${stats.dsPct}%` : `${stats.dsPct}% Deadly Strike`);
+  if (stats.owPct) lines.push(ko ? `상처 악화 ${stats.owPct}%` : `${stats.owPct}% Open Wounds`);
+  if (stats.lifeStealPct) lines.push(ko ? `적중당 생명력 ${stats.lifeStealPct}% 훔침` : `${stats.lifeStealPct}% Life Stolen per Hit`);
+  if (stats.manaStealPct) lines.push(ko ? `적중당 마나 ${stats.manaStealPct}% 훔침` : `${stats.manaStealPct}% Mana Stolen per Hit`);
+  if (stats.str) lines.push(ko ? `힘 +${stats.str}` : `+${stats.str} to Strength`);
+  if (stats.dex) lines.push(ko ? `민첩 +${stats.dex}` : `+${stats.dex} to Dexterity`);
+  if (stats.vit) lines.push(ko ? `활력 +${stats.vit}` : `+${stats.vit} to Vitality`);
+  if (stats.ene) lines.push(ko ? `마력 +${stats.ene}` : `+${stats.ene} to Energy`);
+  if (stats.hp) lines.push(ko ? `생명력 +${stats.hp}` : `+${stats.hp} to Life`);
+  if (stats.mp) lines.push(ko ? `마나 +${stats.mp}` : `+${stats.mp} to Mana`);
+  if (stats.allRes) lines.push(ko ? `모든 저항 +${stats.allRes}%` : `All Resistances +${stats.allRes}%`);
+  if (stats.fireRes) lines.push(ko ? `화염 저항 +${stats.fireRes}%` : `Fire Resist +${stats.fireRes}%`);
+  if (stats.coldRes) lines.push(ko ? `냉기 저항 +${stats.coldRes}%` : `Cold Resist +${stats.coldRes}%`);
+  if (stats.lightRes) lines.push(ko ? `번개 저항 +${stats.lightRes}%` : `Lightning Resist +${stats.lightRes}%`);
+  if (stats.poisonRes) lines.push(ko ? `독 저항 +${stats.poisonRes}%` : `Poison Resist +${stats.poisonRes}%`);
+  if (stats.drPct) lines.push(ko ? `물리 피해 감소 ${stats.drPct}%` : `Damage Reduced by ${stats.drPct}%`);
+  if (stats.cannotBeFrozen) lines.push(ko ? '빙결되지 않음' : 'Cannot Be Frozen');
+  if (stats.indestructible) lines.push(ko ? '파괴 불가' : 'Indestructible');
+  if (stats.mfPct) lines.push(ko ? `매직 아이템 발견 확률 +${stats.mfPct}%` : `+${stats.mfPct}% Better Chance of Getting Magic Items`);
+  if (stats.gfPct) lines.push(ko ? `몬스터로부터 얻는 골드 +${stats.gfPct}%` : `+${stats.gfPct}% Extra Gold from Monsters`);
+  if (stats.reqPct) lines.push(ko ? `착용 요구치 ${stats.reqPct}%` : `Requirements ${stats.reqPct}%`);
+  return lines;
+}
+
+/* ============================================================================
+ * 1. CHARACTER PANEL (Left Side of Sheet Modal / Mobile Character Tab)
+ * ========================================================================== */
 
 interface DiaCharacterPanelProps {
   profile: DiaRpgProfile;
@@ -39,83 +216,6 @@ interface DiaCharacterPanelProps {
   onOpenClassModal: () => void;
 }
 
-const CORE_STAT_META: Array<{
-  key: keyof DiaCoreStats;
-  labelKo: string;
-  labelEn: string;
-  short: string;
-  descKo: string;
-  descEn: string;
-}> = [
-  {
-    key: 'str',
-    labelKo: '힘',
-    labelEn: 'Strength',
-    short: 'STR',
-    descKo: '근접 물리 공격력 · 장비 요구치',
-    descEn: 'Melee ATK · Gear Req',
-  },
-  {
-    key: 'dex',
-    labelKo: '민첩',
-    labelEn: 'Dexterity',
-    short: 'DEX',
-    descKo: '명중률 · 방어력 · 막기 · 원거리/단검',
-    descEn: 'AR · DEF · Block · Ranged/Dagger',
-  },
-  {
-    key: 'vit',
-    labelKo: '활력',
-    labelEn: 'Vitality',
-    short: 'VIT',
-    descKo: '최대 생명력(HP) · 스태미나',
-    descEn: 'Max HP · Stamina',
-  },
-  {
-    key: 'ene',
-    labelKo: '마력',
-    labelEn: 'Energy',
-    short: 'ENE',
-    descKo: '최대 마나(MP) · 주문 위력 보너스',
-    descEn: 'Max MP · Spell Power',
-  },
-];
-
-// High-contrast ink-on-paper rarity tokens aligned with docs/Design.md
-const PAPER_RARITY_STYLE: Record<
-  DiaEquipItem['rarity'],
-  { ink: string; border: string; bg: string; labelKo: string; labelEn: string }
-> = {
-  normal: {
-    ink: '#241c17',
-    border: '#cfc3b5',
-    bg: '#faf7f0',
-    labelKo: '일반',
-    labelEn: 'Normal',
-  },
-  magic: {
-    ink: '#1d4ed8',
-    border: '#93c5fd',
-    bg: '#eff6ff',
-    labelKo: '매직',
-    labelEn: 'Magic',
-  },
-  rare: {
-    ink: '#854d0e',
-    border: '#d4af37',
-    bg: '#fefce8',
-    labelKo: '레어',
-    labelEn: 'Rare',
-  },
-  unique: {
-    ink: '#a12f35',
-    border: '#a12f35',
-    bg: '#f8ebe7',
-    labelKo: '유니크',
-    labelEn: 'Unique',
-  },
-};
-
 export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
   profile,
   derived,
@@ -124,482 +224,1552 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
   onOpenSanctuary,
   onOpenClassModal,
 }) => {
+  const ko = lang === 'ko';
   const cls = profile.classId ? DIA_CLASS_MAP[profile.classId] : null;
-  const displayName = profile.nickname || (lang === 'ko' ? '카단' : 'Kadan');
+  const unspent = profile.unspentStatPoints;
+
+  const coreRows: Array<{
+    key: keyof DiaCoreStats;
+    labelKo: string;
+    labelEn: string;
+    subKo: string;
+    subEn: string;
+    val: number;
+  }> = [
+    {
+      key: 'str',
+      labelKo: '힘 (STR)',
+      labelEn: 'Strength',
+      subKo: '근접 피해 · 중갑 착용',
+      subEn: 'Melee Dmg · Heavy Gear',
+      val: derived.str,
+    },
+    {
+      key: 'dex',
+      labelKo: '민첩 (DEX)',
+      labelEn: 'Dexterity',
+      subKo: '명중 · 방패 막기 · 원거리',
+      subEn: 'AR · Block · Ranged',
+      val: derived.dex,
+    },
+    {
+      key: 'vit',
+      labelKo: '활력 (VIT)',
+      labelEn: 'Vitality',
+      subKo: '생명력 · 물약 2배 회복율',
+      subEn: 'Life · 2x Potion Crit',
+      val: derived.vit,
+    },
+    {
+      key: 'ene',
+      labelKo: '마력 (ENE)',
+      labelEn: 'Energy',
+      subKo: '최대 마나 · 주문 위력',
+      subEn: 'Max Mana · Spell Power',
+      val: derived.ene,
+    },
+  ];
 
   return (
-    <div className="flex flex-col gap-3 text-[#241c17]">
-      {/* Identity Header */}
-      <div className="dia-paper-inset flex items-center justify-between gap-2 rounded-sm px-3 py-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#cfc3b5] bg-[#241c17]">
-            {cls ? (
-              <img
-                src={`/dia-assets/vfx/vfx_${cls.id}.png`}
-                alt=""
-                className="h-10 w-10 object-contain"
-              />
-            ) : (
-              <Sparkles size={20} color="#d4af37" aria-hidden="true" />
-            )}
+    <div className="space-y-3 text-[#241c17]">
+      {/* Hero Header Card */}
+      <div className="dia-paper-inset rounded-sm p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0]">
+              {cls ? <DiaClassEmblem classId={cls.id} size={22} /> : <Shield size={20} color="#a12f35" />}
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-black text-[#241c17]">
+                {profile.nickname || (ko ? '카단' : 'Kadan')}
+              </div>
+              <div className="text-xs font-bold text-[#704c24]">
+                Lv.{profile.level}{' '}
+                {cls ? (ko ? cls.nameKo : cls.nameEn) : ko ? '모험가 (미전직)' : 'Novice'}
+              </div>
+            </div>
           </div>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-black text-[#241c17]">{displayName}</div>
-            <div className="flex items-center gap-2 text-xs text-[#574b42]">
-              <span className="flex items-center gap-1 font-bold">
-                {cls && <DiaClassEmblem classId={cls.id} size={13} />}
-                {cls
-                  ? lang === 'ko'
-                    ? `${cls.nameKo} (${cls.nameEn})`
-                    : cls.nameEn
-                  : lang === 'ko'
-                    ? '직업 미선택'
-                    : 'No Class'}
-              </span>
-              <span className="dia-tabular rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-[#704c24]">
-                Lv.{profile.level}
-              </span>
+
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2.5 py-1 text-xs font-black text-[#704c24] dia-tabular">
+              <Coins size={13} aria-hidden="true" />
+              <span>{liveGold.toLocaleString()} G</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
           {!cls && (
             <button
               type="button"
               onClick={onOpenClassModal}
-              className="dia-crimson-btn min-h-[38px] px-2.5 text-xs font-black"
+              className="dia-crimson-btn min-h-[36px] px-3 text-xs font-black"
             >
-              {lang === 'ko' ? '직업 선택' : 'Select Class'}
+              {ko ? '직업 선택하기' : 'Choose Class'}
             </button>
           )}
           <button
             type="button"
             onClick={onOpenSanctuary}
-            title={lang === 'ko' ? '전직성소 (단축키 J)' : 'Class Sanctuary (J)'}
-            className="dia-paper-btn flex min-h-[38px] items-center gap-1 px-2.5 text-xs font-black"
+            className="dia-paper-btn flex min-h-[36px] items-center gap-1.5 px-2.5 text-xs font-black"
           >
-            <RefreshCw size={13} aria-hidden="true" />
-            <span>{lang === 'ko' ? '전직성소' : 'Sanctuary'}</span>
+            <RefreshCw size={13} color="#365f4d" aria-hidden="true" />
+            <span>{ko ? '전직성소 (초기화)' : 'Class Sanctuary'}</span>
           </button>
         </div>
       </div>
 
-      {/* Unspent Stat Points Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#cfc3b5] bg-[#f8ebe7] px-3 py-1.5 text-xs">
-        <span className="font-black text-[#a12f35] dia-tabular">
-          {lang === 'ko' ? '남은 스탯 포인트' : 'Stat Points'}: {profile.unspentStatPoints}
-        </span>
-        <span className="text-[11px] font-semibold text-[#574b42]">
-          {lang === 'ko' ? 'Shift+클릭으로 +5 일괄 투자' : 'Shift+Click for +5'}
-        </span>
+      {/* Authentic Diablo II /players 1..8 Difficulty & NoDrop Selector */}
+      <div className="dia-paper-inset rounded-sm p-2.5">
+        <div className="flex items-center justify-between text-xs font-black text-[#241c17]">
+          <span className="flex items-center gap-1.5">
+            <Users size={13} color="#a12f35" aria-hidden="true" />
+            <span>{ko ? '디아블로2 인원수 보정 (/players)' : 'D2 /players NoDrop Scaling'}</span>
+          </span>
+          <span className="text-[11px] font-black text-[#a12f35] dia-tabular">
+            /players {profile.playersCount}
+          </span>
+        </div>
+        <div className="mt-1.5 grid grid-cols-8 gap-1">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+            const active = profile.playersCount === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setDiaPlayersCount(n)}
+                className={`min-h-[32px] rounded-sm border text-xs font-black dia-tabular ${
+                  active
+                    ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                    : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42] hover:border-[#95877a]'
+                }`}
+              >
+                {n}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* 4 Core Diablo 2 Stats */}
-      <div className="grid grid-cols-1 gap-1.5">
-        {CORE_STAT_META.map((meta) => {
-          const totalVal = derived[meta.key];
-          const investedVal = profile.investedStats[meta.key];
-          const canAdd = profile.unspentStatPoints > 0;
-          return (
+      {/* Core Attributes (STR / DEX / VIT / ENE) */}
+      <div className="dia-paper-inset rounded-sm p-3 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-black text-[#241c17]">
+            {ko ? '4대 핵심 능력치' : 'Core Attributes'}
+          </span>
+          {unspent > 0 ? (
+            <span className="rounded-sm bg-[#a12f35] px-2 py-0.5 text-[11px] font-black text-[#faf7f0] dia-tabular">
+              {ko ? `남은 스탯 +${unspent}` : `+${unspent} Pts`}
+            </span>
+          ) : (
+            <span className="text-[11px] font-bold text-[#6b6058]">
+              {ko ? '레벨업 당 +5 지급' : '+5 per Level'}
+            </span>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          {coreRows.map((row) => (
             <div
-              key={meta.key}
-              className="dia-paper-inset flex items-center justify-between gap-2 rounded-sm px-3 py-2"
+              key={row.key}
+              className="flex items-center justify-between gap-2 rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2.5 py-1.5"
             >
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-black text-[#241c17]">
-                    {lang === 'ko' ? `${meta.labelKo} (${meta.short})` : `${meta.labelEn} (${meta.short})`}
-                  </span>
-                  {investedVal > 0 && (
-                    <span className="text-[10px] font-black text-[#365f4d] dia-tabular">
-                      +{investedVal}
-                    </span>
-                  )}
+                <div className="text-xs font-black text-[#241c17]">
+                  {ko ? row.labelKo : row.labelEn}
                 </div>
-                <div className="truncate text-[11px] text-[#574b42]">
-                  {lang === 'ko' ? meta.descKo : meta.descEn}
+                <div className="truncate text-[10px] text-[#6b6058]">
+                  {ko ? row.subKo : row.subEn}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="dia-tabular min-w-[34px] text-right text-base font-black text-[#241c17]">
-                  {totalVal}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="min-w-[36px] text-right text-sm font-black text-[#241c17] dia-tabular">
+                  {row.val}
                 </span>
                 <button
                   type="button"
-                  disabled={!canAdd}
-                  onClick={(e) => investDiaStat(meta.key, e.shiftKey ? 5 : 1)}
-                  aria-label={`${lang === 'ko' ? meta.labelKo : meta.labelEn} +1`}
-                  className="dia-crimson-btn flex h-9 w-9 items-center justify-center"
+                  disabled={unspent <= 0}
+                  onClick={() => investDiaStat(row.key, 1)}
+                  aria-label={`${row.key} +1`}
+                  className="dia-crimson-btn flex h-8 w-8 items-center justify-center text-xs font-black"
                 >
-                  <Plus size={16} aria-hidden="true" />
+                  <Plus size={13} />
                 </button>
+                {unspent >= 5 && (
+                  <button
+                    type="button"
+                    onClick={() => investDiaStat(row.key, 5)}
+                    className="dia-paper-btn h-8 px-1.5 text-[11px] font-black dia-tabular"
+                  >
+                    +5
+                  </button>
+                )}
               </div>
             </div>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
-      {/* Derived Combat Stats */}
-      <div className="dia-paper-inset rounded-sm p-3">
-        <div className="mb-2 flex items-center justify-between border-b border-[#ded3c7] pb-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-black text-[#241c17]">
-            <Swords size={14} color="#a12f35" aria-hidden="true" />
-            <span>{lang === 'ko' ? '파생 전투 능력치' : 'Derived Combat Stats'}</span>
+      {/* Combat, Resistance & Extended D2 Magic-Find Readout */}
+      <div className="dia-paper-inset rounded-sm p-3 space-y-2">
+        <div className="text-xs font-black text-[#241c17]">
+          {ko ? '전투 · 저항 · 디아블로2 특수 옵션' : 'Combat, Resistances & D2 Affixes'}
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5 text-xs dia-tabular">
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+            <span className="text-[#574b42]">{ko ? '생명력 / 마나' : 'Life / Mana'}</span>
+            <span className="font-black text-[#241c17]">
+              {derived.maxHp} / {derived.maxMp}
+            </span>
           </div>
-          <span className="dia-tabular text-[11px] font-black text-[#704c24]">
-            {liveGold.toLocaleString()} G
-          </span>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+            <span className="text-[#574b42]">{ko ? '근접 / 원거리' : 'Melee / Ranged'}</span>
+            <span className="font-black text-[#241c17]">
+              {derived.meleeAtk} / {derived.rangedAtk}
+            </span>
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+            <span className="text-[#574b42]">{ko ? '방어력 / 막기' : 'Def / Block'}</span>
+            <span className="font-black text-[#241c17]">
+              {derived.defense} / {derived.blockChance}%
+            </span>
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+            <span className="text-[#574b42]">{ko ? '모든 스킬 / 매찬' : '+Skills / MF'}</span>
+            <span className="font-black text-[#704c24]">
+              +{derived.allSkills} / {derived.magicFind}%
+            </span>
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+            <span className="text-[#574b42]">{ko ? '공속 / 패캐 / 달려' : 'IAS / FCR / FRW'}</span>
+            <span className="font-black text-[#241c17]">
+              {derived.iasPct}/{derived.fcrPct}/{derived.frwPct}%
+            </span>
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+            <span className="text-[#574b42]">{ko ? '강타 / 치명 / 뎀감' : 'CB / DS / DR'}</span>
+            <span className="font-black text-[#241c17]">
+              {derived.cbPct}/{derived.dsPct}/{derived.drPct}%
+            </span>
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+            <span className="text-[#574b42]">{ko ? '피흡 / 마흡' : 'LL / ML'}</span>
+            <span className="font-black text-[#a12f35]">
+              {derived.lifeStealPct}% / {derived.manaStealPct}%
+            </span>
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+            <span className="text-[#574b42]">{ko ? '부적 / 골찬' : 'Charms / GF'}</span>
+            <span className="font-black text-[#365f4d]">
+              {derived.activeCharmsCount} / +{derived.goldFind}%
+            </span>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs dia-tabular">
-          <StatRow label={lang === 'ko' ? '근접 공격력' : 'Melee ATK'} value={String(derived.meleeAtk)} />
-          <StatRow label={lang === 'ko' ? '원거리·단검' : 'Ranged/Dagger'} value={String(derived.rangedAtk)} />
-          <StatRow label={lang === 'ko' ? '주문 위력' : 'Spell Power'} value={`+${derived.spellPowerPct}%`} accent="text-[#1d4ed8]" />
-          <StatRow label={lang === 'ko' ? '명중률 (AR)' : 'Attack Rating'} value={String(derived.attackRating)} />
-          <StatRow label={lang === 'ko' ? '방어력 (DEF)' : 'Defense'} value={String(derived.defense)} />
-          <StatRow label={lang === 'ko' ? '막기 확률' : 'Block Chance'} value={`${derived.blockChance}%`} />
-          <StatRow label={lang === 'ko' ? '최대 생명력' : 'Max HP'} value={String(derived.maxHp)} accent="text-[#a12f35]" />
-          <StatRow label={lang === 'ko' ? '최대 마나' : 'Max MP'} value={String(derived.maxMp)} accent="text-[#1d4ed8]" />
-          <StatRow label={lang === 'ko' ? '스태미나' : 'Stamina'} value={String(derived.stamina)} />
-          <StatRow label={lang === 'ko' ? '치명타 확률' : 'Crit Chance'} value={`${derived.critChance}%`} accent="text-[#704c24]" />
+        {/* 4 Elemental Resistances */}
+        <div className="grid grid-cols-4 gap-1 pt-0.5 text-[11px] font-black dia-tabular">
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-1 text-center text-[#b91c1c]">
+            {ko ? '화염' : 'Fire'} {derived.fireRes}%
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-1 text-center text-[#1d4ed8]">
+            {ko ? '냉기' : 'Cold'} {derived.coldRes}%
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-1 text-center text-[#a16207]">
+            {ko ? '번개' : 'Light'} {derived.lightRes}%
+          </div>
+          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-1 text-center text-[#15803d]">
+            {ko ? '독' : 'Psn'} {derived.poisonRes}%
+          </div>
         </div>
+
+        {(derived.cannotBeFrozen || derived.teleport) && (
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
+            {derived.cannotBeFrozen && (
+              <span className="rounded-sm border border-[#60a5fa] bg-[#eff6ff] px-2 py-0.5 text-[11px] font-black text-[#1d4ed8]">
+                {ko ? '빙결되지 않음' : 'Cannot Be Frozen'}
+              </span>
+            )}
+            {derived.teleport && (
+              <span className="rounded-sm border border-[#ea580c] bg-[#ffedd5] px-2 py-0.5 text-[11px] font-black text-[#9a3412]">
+                {ko ? '수수께끼: 텔레포트 활성 (대시 0.6초)' : 'Enigma: Teleport Active (0.6s)'}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Elemental Resistances */}
-      <div className="dia-paper-inset rounded-sm p-3">
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-black text-[#241c17]">
-          <Shield size={14} color="#365f4d" aria-hidden="true" />
-          <span>{lang === 'ko' ? '원소 저항 요약' : 'Elemental Resistances'}</span>
+      {/* Active Green Set Bonuses */}
+      {derived.activeSets.length > 0 && (
+        <div className="rounded-sm border border-[#22c55e] bg-[#ecfdf3] p-2.5 space-y-1.5">
+          <div className="text-xs font-black text-[#15803d]">
+            {ko ? '활성 세트 아이템 효과' : 'Active Set Bonuses'}
+          </div>
+          {derived.activeSets.map((s) => (
+            <div key={s.setId} className="text-xs">
+              <div className="font-black text-[#166534]">
+                {ko ? s.nameKo : s.nameEn} ({s.equippedCount}/{s.totalPieces})
+              </div>
+              {(ko ? s.activeLinesKo : s.activeLinesEn).map((ln, idx) => (
+                <div key={idx} className="text-[11px] font-bold text-[#15803d]">
+                  • {ln}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
-        <div className="grid grid-cols-4 gap-1.5 text-center text-xs dia-tabular">
-          <ResistChip icon={<Flame size={13} color="#c2410c" aria-hidden="true" />} label={lang === 'ko' ? '화염' : 'Fire'} val={derived.fireRes} />
-          <ResistChip icon={<Snowflake size={13} color="#0284c7" aria-hidden="true" />} label={lang === 'ko' ? '냉기' : 'Cold'} val={derived.coldRes} />
-          <ResistChip icon={<Zap size={13} color="#a16207" aria-hidden="true" />} label={lang === 'ko' ? '번개' : 'Light'} val={derived.lightRes} />
-          <ResistChip icon={<Droplets size={13} color="#365f4d" aria-hidden="true" />} label={lang === 'ko' ? '독' : 'Poison'} val={derived.poisonRes} />
-        </div>
-      </div>
+      )}
     </div>
   );
 };
 
-const StatRow: React.FC<{ label: string; value: string; accent?: string }> = ({
-  label,
-  value,
-  accent = 'text-[#241c17]',
-}) => (
-  <div className="flex items-center justify-between border-b border-[#ded3c7] py-0.5">
-    <span className="text-[#574b42]">{label}</span>
-    <span className={`font-black ${accent}`}>{value}</span>
-  </div>
-);
-
-const ResistChip: React.FC<{ icon: React.ReactNode; label: string; val: number }> = ({
-  icon,
-  label,
-  val,
-}) => (
-  <div className="flex flex-col items-center gap-0.5 rounded-sm border border-[#ded3c7] bg-[#faf7f0] py-1.5">
-    {icon}
-    <span className="text-[10px] font-bold text-[#574b42]">{label}</span>
-    <span className="font-black text-[#241c17]">{val}%</span>
-  </div>
-);
-
 /* ============================================================================
- * 10-Slot Equipment & 24-Slot Bag Inventory Panel (docs/Design.md)
+ * 2. 4-TAB DIABLO II INVENTORY, STASH, POTION BELT & HORADRIC CUBE / CODEX
  * ========================================================================== */
 
 interface DiaInventoryPanelProps {
   profile: DiaRpgProfile;
   derived: DiaDerivedStats;
   lang: 'ko' | 'en';
+  liveGold?: number;
+  initialSubTab?: DiaInvSubTab;
 }
 
-function formatItemStatLines(item: DiaEquipItem, lang: 'ko' | 'en'): string[] {
-  const s = item.stats;
-  const out: string[] = [];
-  const add = (v: number | undefined, ko: string, en: string, suf = '') => {
-    if (!v) return;
-    out.push(`${lang === 'ko' ? ko : en} +${v}${suf}`);
-  };
-  add(s.atk, '공격력', 'ATK');
-  add(s.rangedAtk, '원거리 공격력', 'Ranged ATK');
-  add(s.spellPct, '주문 위력', 'Spell Power', '%');
-  add(s.def, '방어력', 'DEF');
-  add(s.blockPct, '막기 확률', 'Block', '%');
-  add(s.ar, '명중률', 'AR');
-  add(s.hp, '생명력', 'HP');
-  add(s.mp, '마나', 'MP');
-  add(s.str, '힘', 'STR');
-  add(s.dex, '민첩', 'DEX');
-  add(s.vit, '활력', 'VIT');
-  add(s.ene, '마력', 'ENE');
-  add(s.critPct, '치명타', 'Crit', '%');
-  add(s.allRes, '모든 저항', 'All Res', '%');
-  add(s.fireRes, '화염 저항', 'Fire Res', '%');
-  add(s.coldRes, '냉기 저항', 'Cold Res', '%');
-  add(s.lightRes, '번개 저항', 'Light Res', '%');
-  add(s.poisonRes, '독 저항', 'Poison Res', '%');
-  return out;
-}
+const GEM_FAMILIES: Array<{ id: DiaGemFamily | 'all'; ko: string; en: string }> = [
+  { id: 'all', ko: '전체 (35)', en: 'All (35)' },
+  { id: 'ruby', ko: '루비', en: 'Ruby' },
+  { id: 'sapphire', ko: '사파이어', en: 'Sapphire' },
+  { id: 'topaz', ko: '토파즈', en: 'Topaz' },
+  { id: 'emerald', ko: '에메랄드', en: 'Emerald' },
+  { id: 'diamond', ko: '다이아', en: 'Diamond' },
+  { id: 'amethyst', ko: '자수정', en: 'Amethyst' },
+  { id: 'skull', ko: '해골', en: 'Skull' },
+];
 
 export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
   profile,
   derived,
   lang,
+  liveGold = 0,
+  initialSubTab = 'gear',
 }) => {
-  const [selected, setSelected] = useState<
-    { source: 'equip'; slot: DiaEquipSlot } | { source: 'bag'; itemId: string } | null
-  >(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const ko = lang === 'ko';
+  const [subTab, setSubTab] = useState<DiaInvSubTab>(initialSubTab);
+  const [selectedTarget, setSelectedTarget] = useState<DiaItemTargetRef | null>(null);
+  const [socketDrawerOpen, setSocketDrawerOpen] = useState<boolean>(false);
+  const [gemFilter, setGemFilter] = useState<DiaGemFamily | 'all'>('all');
+  const [rwQuery, setRwQuery] = useState<string>('');
+  const [feedbackMsg, setFeedbackMsg] = useState<string>('');
 
-  const selectedItem: DiaEquipItem | null = selected
-    ? selected.source === 'equip'
-      ? profile.equipment[selected.slot]
-      : profile.inventory.find((i) => i.id === selected.itemId) || null
-    : null;
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
 
-  const handleEquip = (item: DiaEquipItem) => {
-    const res = equipDiaItem(item.id);
-    if (!res.ok) {
-      setErrorMsg(lang === 'ko' ? res.errorKo || '착용 불가' : res.errorEn || 'Cannot equip');
-    } else {
-      setErrorMsg(null);
-      setSelected(null);
+  const selectedItem: DiaEquipItem | null = useMemo(() => {
+    if (!selectedTarget) return null;
+    if (selectedTarget.source === 'equip') {
+      return profile.equipment[selectedTarget.slot] || null;
     }
-  };
+    return profile.inventory.find((x) => x.id === selectedTarget.itemId) || null;
+  }, [selectedTarget, profile.equipment, profile.inventory]);
 
-  const handleUnequip = (slot: DiaEquipSlot) => {
-    const ok = unequipDiaItem(slot);
-    if (!ok) {
-      setErrorMsg(
-        lang === 'ko' ? '가방 공간이 가득 찼습니다 (24/24).' : 'Bag is full (24/24).',
-      );
-    } else {
-      setErrorMsg(null);
-      setSelected(null);
-    }
-  };
+  const totalRuneCount = useMemo(
+    () => Object.values(profile.runes).reduce((a, b) => a + (b || 0), 0),
+    [profile.runes],
+  );
+  const totalGemCount = useMemo(
+    () => Object.values(profile.gems).reduce((a, b) => a + (b || 0), 0),
+    [profile.gems],
+  );
+  const totalPotionCount = useMemo(
+    () => Object.values(profile.potions).reduce((a, b) => a + (b || 0), 0),
+    [profile.potions],
+  );
 
-  const renderEquipSlotCard = (slot: DiaEquipSlot, labelKo: string, labelEn: string) => {
-    const item = profile.equipment[slot];
-    const rarity = item ? PAPER_RARITY_STYLE[item.rarity] : null;
-    const isSel = selected?.source === 'equip' && selected.slot === slot;
+  const ownedRunes = useMemo(
+    () => DIA_D2_RUNES.filter((r) => (profile.runes[r.id] || 0) > 0),
+    [profile.runes],
+  );
+  const ownedGems = useMemo(
+    () => DIA_D2_GEMS.filter((g) => (profile.gems[g.id] || 0) > 0),
+    [profile.gems],
+  );
+  const bagJewels = useMemo(
+    () => profile.inventory.filter((it) => it.itemCategory === 'jewel'),
+    [profile.inventory],
+  );
+  const cubeNormalSocketCandidates = useMemo(
+    () =>
+      profile.inventory.filter(
+        (it) =>
+          it.rarity === 'normal' &&
+          it.itemCategory !== 'charm' &&
+          it.itemCategory !== 'jewel' &&
+          (it.maxSockets || 0) === 0 &&
+          !['amulet', 'ring1', 'ring2', 'gloves', 'belt', 'boots'].includes(it.slot),
+      ),
+    [profile.inventory],
+  );
 
-    return (
-      <button
-        key={slot}
-        type="button"
-        onClick={() => {
-          setErrorMsg(null);
-          setSelected({ source: 'equip', slot });
-        }}
-        onDoubleClick={() => item && handleUnequip(slot)}
-        style={{
-          borderColor: isSel ? '#a12f35' : rarity ? rarity.border : '#ded3c7',
-          background: rarity ? rarity.bg : '#faf7f0',
-        }}
-        className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-sm border px-1.5 py-1.5 text-center transition hover:brightness-98"
-        title={item ? `${item.nameKo} (${item.nameEn})` : labelKo}
-      >
-        <DiaSlotIcon slot={slot} size={16} color={rarity ? rarity.ink : '#95877a'} />
-        <span className="text-[10px] font-bold text-[#574b42]">
-          {lang === 'ko' ? labelKo : labelEn}
-        </span>
-        <span
-          className="max-w-full truncate text-[10px] font-black"
-          style={{ color: rarity ? rarity.ink : '#95877a' }}
-        >
-          {item ? (lang === 'ko' ? item.nameKo : item.nameEn) : '—'}
-        </span>
-      </button>
+  const dropOdds = useMemo(
+    () => computeD2DropOddsReport(Math.max(85, profile.level), profile.playersCount, derived.magicFind),
+    [profile.level, profile.playersCount, derived.magicFind],
+  );
+
+  const filteredRunewords = useMemo(() => {
+    const q = rwQuery.trim().toLowerCase();
+    if (!q) return DIA_D2_RUNEWORDS;
+    return DIA_D2_RUNEWORDS.filter(
+      (rw) =>
+        rw.nameKo.toLowerCase().includes(q) ||
+        rw.nameEn.toLowerCase().includes(q) ||
+        rw.highlightKo.toLowerCase().includes(q) ||
+        rw.allowedSubtypes.some((st) => st.toLowerCase().includes(q)),
     );
+  }, [rwQuery]);
+
+  const showResult = (res: { msgKo: string; msgEn: string }) => {
+    setFeedbackMsg(ko ? res.msgKo : res.msgEn);
   };
 
   return (
     <div className="flex flex-col gap-3 text-[#241c17]">
-      {/* 10-Slot Equipment Paper-Doll Grid */}
-      <div className="dia-paper-inset rounded-sm p-3">
-        <div className="mb-2 flex items-center justify-between text-xs">
-          <span className="font-black text-[#241c17]">
-            {lang === 'ko' ? '장착 장비 (10슬롯)' : 'Equipped Gear (10 Slots)'}
-          </span>
-          <span className="text-[11px] text-[#574b42]">
-            {lang === 'ko' ? '클릭 선택 · 더블클릭 해제' : 'Click inspect · Double-click unequip'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-          {DIA_EQUIP_SLOTS.map((s) => renderEquipSlotCard(s.slot, s.labelKo, s.labelEn))}
-        </div>
+      {/* 4 Sub-Tab Bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="tablist">
+        {(
+          [
+            {
+              id: 'gear' as const,
+              icon: Backpack,
+              ko: `장비·부적 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+              en: `Gear & Bag (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+            },
+            {
+              id: 'stash' as const,
+              icon: Gem,
+              ko: `보석·룬 (${totalGemCount + totalRuneCount})`,
+              en: `Gems & Runes (${totalGemCount + totalRuneCount})`,
+            },
+            {
+              id: 'potions' as const,
+              icon: FlaskConical,
+              ko: `물약·상점 (${totalPotionCount})`,
+              en: `Potions (${totalPotionCount})`,
+            },
+            {
+              id: 'cube' as const,
+              icon: Box,
+              ko: '호라드림 함·도감',
+              en: 'Cube & Drop Odds',
+            },
+          ]
+        ).map((t) => {
+          const Icon = t.icon;
+          const active = subTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setSubTab(t.id)}
+              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-sm border px-2 text-xs font-black transition ${
+                active
+                  ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                  : 'border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:border-[#95877a]'
+              }`}
+            >
+              <Icon size={14} aria-hidden="true" />
+              <span className="truncate">{ko ? t.ko : t.en}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Requirement Error Alert */}
-      {errorMsg && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-sm border border-[#a12f35] bg-[#f8ebe7] px-3 py-2 text-xs font-bold text-[#a12f35]"
-        >
-          <AlertTriangle size={15} aria-hidden="true" />
-          <span>{errorMsg}</span>
+      {/* Live Feedback Banner */}
+      {feedbackMsg && (
+        <div className="flex items-center justify-between gap-2 rounded-sm border border-[#704c24] bg-[#fbf2dc] px-3 py-1.5 text-xs font-black text-[#704c24]">
+          <span className="truncate">{feedbackMsg}</span>
+          <button
+            type="button"
+            onClick={() => setFeedbackMsg('')}
+            className="text-[11px] underline shrink-0"
+          >
+            {ko ? '닫기' : 'Dismiss'}
+          </button>
         </div>
       )}
 
-      {/* Selected Item Tooltip & Action */}
-      {selectedItem ? (
-        <div
-          className="rounded-sm border p-3"
-          style={{
-            borderColor: PAPER_RARITY_STYLE[selectedItem.rarity].border,
-            background: '#faf7f0',
-          }}
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <span
-                  className="text-sm font-black"
-                  style={{ color: PAPER_RARITY_STYLE[selectedItem.rarity].ink }}
-                >
-                  {lang === 'ko' ? selectedItem.nameKo : selectedItem.nameEn}
-                </span>
-                <span className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold text-[#574b42]">
-                  {lang === 'ko'
-                    ? `${PAPER_RARITY_STYLE[selectedItem.rarity].labelKo} · ${selectedItem.baseTypeKo}`
-                    : `${PAPER_RARITY_STYLE[selectedItem.rarity].labelEn} · ${selectedItem.baseTypeEn}`}
-                </span>
+      {/* =====================================================================
+       * SUB-TAB 1: 10-SLOT PAPERDOLL + 4-SLOT BELT + INSPECTOR + 40-SLOT BAG
+       * =================================================================== */}
+      {subTab === 'gear' && (
+        <div className="space-y-3">
+          {/* 10 Equipment Slots */}
+          <div className="dia-paper-inset rounded-sm p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-black text-[#241c17]">
+                {ko ? '10슬롯 장착 장비 (클릭하여 상세·소켓 관리)' : '10 Equipped Slots (Click to Inspect / Socket)'}
+              </span>
+              <span className="text-[11px] font-bold text-[#704c24] dia-tabular">
+                {ko
+                  ? `누적 드랍 ${profile.dropStats.totalDrops} · 유니크 ${profile.dropStats.uniquesFound} · 세트 ${profile.dropStats.setsFound}`
+                  : `Drops ${profile.dropStats.totalDrops} · Uniques ${profile.dropStats.uniquesFound} · Sets ${profile.dropStats.setsFound}`}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+              {DIA_EQUIP_SLOTS.map(({ slot, labelKo, labelEn }) => {
+                const eq = profile.equipment[slot];
+                const badge = eq ? PAPER_RARITY_BADGE[eq.rarity] : null;
+                const isSelected =
+                  selectedTarget?.source === 'equip' && selectedTarget.slot === slot;
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    onClick={() => {
+                      if (eq) {
+                        setSelectedTarget({ source: 'equip', slot });
+                        setSocketDrawerOpen(false);
+                      }
+                    }}
+                    style={
+                      badge
+                        ? { backgroundColor: badge.bg, borderColor: isSelected ? '#a12f35' : badge.border }
+                        : undefined
+                    }
+                    className={`flex items-center gap-2 rounded-sm border p-2 text-left transition ${
+                      eq
+                        ? isSelected
+                          ? 'ring-2 ring-[#a12f35]'
+                          : 'hover:brightness-97'
+                        : 'border-dashed border-[#cfc3b5] bg-[#faf7f0]/70 opacity-80'
+                    }`}
+                  >
+                    <div
+                      className="dia-d2-icon-well h-10 w-10"
+                      data-ethereal={eq?.ethereal ? 'true' : 'false'}
+                    >
+                      {eq?.iconUrl ? (
+                        <img src={eq.iconUrl} alt="" className="dia-d2-icon-img" />
+                      ) : (
+                        <Shield size={16} color="#95877a" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-bold text-[#6b6058]">
+                        {ko ? labelKo : labelEn}
+                      </div>
+                      <div
+                        className="truncate text-xs font-black"
+                        style={{ color: badge ? badge.text : '#95877a' }}
+                      >
+                        {eq ? (ko ? eq.nameKo : eq.nameEn) : ko ? '비어 있음' : 'Empty'}
+                      </div>
+                      {eq && (eq.maxSockets || 0) > 0 && (
+                        <div className="text-[10px] font-black text-[#574b42] dia-tabular">
+                          {(eq.socketed || []).length}/{eq.maxSockets} {ko ? '홈' : 'os'}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 4-Slot Quick Potion Belt Strip */}
+          <div className="dia-paper-inset rounded-sm p-2.5">
+            <div className="mb-1.5 flex items-center justify-between text-xs font-black">
+              <span>{ko ? '4슬롯 허리띠 물약 (단축키 1~4 즉시 사용)' : '4-Slot Potion Belt (Hotkeys 1–4)'}</span>
+              <button
+                type="button"
+                onClick={() => setSubTab('potions')}
+                className="text-[11px] font-black text-[#a12f35] underline"
+              >
+                {ko ? '물약 교체·상점 →' : 'Manage Belt & Shop →'}
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {([0, 1, 2, 3] as const).map((idx) => {
+                const pid = profile.belt[idx];
+                const pDef = DIA_D2_POTION_MAP[pid];
+                const cnt = profile.potions[pid] || 0;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={cnt <= 0}
+                    onClick={() => {
+                      useDiaBeltSlot(idx);
+                    }}
+                    className="dia-paper-btn flex items-center gap-2 p-1.5 text-left"
+                  >
+                    <div className="dia-d2-icon-well h-8 w-8">
+                      {pDef && <img src={pDef.iconUrl} alt="" className="dia-d2-icon-img" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[11px] font-black text-[#241c17]">
+                        [{idx + 1}] {pDef ? (ko ? pDef.nameKo : pDef.nameEn) : '-'}
+                      </div>
+                      <div className="text-[10px] font-black text-[#a12f35] dia-tabular">
+                        x{cnt}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Selected Item Authentic Diablo II Detail & Live Socket Inspector */}
+          {selectedItem && selectedTarget && (
+            <div
+              className="rounded-sm border-2 p-3 space-y-2.5"
+              style={{
+                backgroundColor: PAPER_RARITY_BADGE[selectedItem.rarity].bg,
+                borderColor: PAPER_RARITY_BADGE[selectedItem.rarity].border,
+              }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="dia-d2-icon-well h-14 w-14"
+                    data-ethereal={selectedItem.ethereal ? 'true' : 'false'}
+                  >
+                    {selectedItem.iconUrl ? (
+                      <img src={selectedItem.iconUrl} alt="" className="dia-d2-icon-img" />
+                    ) : (
+                      <Swords size={22} color="#d4af37" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="rounded-sm border px-1.5 py-0.5 text-[10px] font-black"
+                        style={{
+                          color: PAPER_RARITY_BADGE[selectedItem.rarity].text,
+                          borderColor: PAPER_RARITY_BADGE[selectedItem.rarity].border,
+                          backgroundColor: '#faf7f0',
+                        }}
+                      >
+                        {ko
+                          ? PAPER_RARITY_BADGE[selectedItem.rarity].labelKo
+                          : PAPER_RARITY_BADGE[selectedItem.rarity].labelEn}
+                      </span>
+                      {selectedItem.ethereal && (
+                        <span className="rounded-sm border border-[#0284c7] bg-[#e0f2fe] px-1.5 py-0.5 text-[10px] font-black text-[#0369a1]">
+                          {ko ? '에테리얼 (무형 · 기본성능 +50%)' : 'Ethereal (+50% Base)'}
+                        </span>
+                      )}
+                      {selectedItem.itemCategory === 'charm' && (
+                        <span className="rounded-sm border border-[#365f4d] bg-[#ecfdf3] px-1.5 py-0.5 text-[10px] font-black text-[#365f4d]">
+                          {ko ? '가방 보유 시 패시브 발동 부적' : 'Active in Bag (Charm)'}
+                        </span>
+                      )}
+                      {selectedItem.itemCategory === 'jewel' && (
+                        <span className="rounded-sm border border-[#7c3aed] bg-[#f5f3ff] px-1.5 py-0.5 text-[10px] font-black text-[#6d28d9]">
+                          {ko ? '소켓 장착용 주얼' : 'Socketable Jewel'}
+                        </span>
+                      )}
+                    </div>
+                    <h3
+                      className="mt-0.5 text-sm sm:text-base font-black"
+                      style={{ color: PAPER_RARITY_BADGE[selectedItem.rarity].text }}
+                    >
+                      {ko ? selectedItem.nameKo : selectedItem.nameEn}
+                    </h3>
+                    <div className="text-xs font-bold text-[#574b42] dia-tabular">
+                      {ko ? selectedItem.baseTypeKo : selectedItem.baseTypeEn}
+                      {selectedItem.runewordFormula ? ` · '${selectedItem.runewordFormula}'` : ''}
+                      {' · '}
+                      {ko ? `요구 Lv.${selectedItem.reqLevel}` : `Req Lv.${selectedItem.reqLevel}`}
+                      {selectedItem.reqStr > 0 ? ` · STR ${selectedItem.reqStr}` : ''}
+                      {selectedItem.reqDex > 0 ? ` · DEX ${selectedItem.reqDex}` : ''}
+                      {(selectedItem.maxDurability || 0) > 0
+                        ? selectedItem.stats.indestructible
+                          ? ko
+                            ? ' · 파괴 불가'
+                            : ' · Indestructible'
+                          : ` · ${ko ? '내구도' : 'Dur'} ${selectedItem.durability}/${selectedItem.maxDurability}`
+                        : ''}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {selectedTarget.source === 'equip' ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (unequipDiaItem(selectedTarget.slot)) {
+                          setSelectedTarget(null);
+                        }
+                      }}
+                      className="dia-paper-btn min-h-[36px] px-3 text-xs font-black"
+                    >
+                      {ko ? '장착 해제' : 'Unequip'}
+                    </button>
+                  ) : (
+                    <>
+                      {selectedItem.itemCategory !== 'charm' && selectedItem.itemCategory !== 'jewel' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const targetSlot: DiaEquipSlot | undefined =
+                              selectedItem.slot === 'ring1' &&
+                              profile.equipment.ring1 &&
+                              !profile.equipment.ring2
+                                ? 'ring2'
+                                : undefined;
+                            const res = equipDiaItem(selectedItem.id, targetSlot);
+                            if (res.ok) setSelectedTarget(null);
+                            else if (res.reason) setFeedbackMsg(res.reason);
+                          }}
+                          className="dia-crimson-btn min-h-[36px] px-3 text-xs font-black"
+                        >
+                          {ko ? '장착하기' : 'Equip'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          discardOrSellDiaBagItem(selectedItem.id, getDiaGrantGoldHandler());
+                          setSelectedTarget(null);
+                        }}
+                        className="dia-paper-btn flex min-h-[36px] items-center gap-1 px-2.5 text-xs font-black text-[#a12f35]"
+                      >
+                        <Trash2 size={13} />
+                        <span>
+                          {ko ? '처분' : 'Sell'} (+{estimateDiaItemSellGold(selectedItem).toLocaleString()} G)
+                        </span>
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
-              <div className="mt-1 flex flex-wrap gap-2 text-[11px] dia-tabular">
-                <span
-                  className={
-                    profile.level >= selectedItem.reqLevel ? 'text-[#574b42]' : 'font-black text-[#a12f35]'
-                  }
-                >
-                  Lv.{selectedItem.reqLevel}
-                </span>
-                {selectedItem.reqStr > 0 && (
-                  <span
-                    className={
-                      derived.str >= selectedItem.reqStr ? 'text-[#574b42]' : 'font-black text-[#a12f35]'
-                    }
-                  >
-                    {lang === 'ko' ? `필요 힘 ${selectedItem.reqStr}` : `Req STR ${selectedItem.reqStr}`}
-                  </span>
-                )}
-                {selectedItem.reqDex > 0 && (
-                  <span
-                    className={
-                      derived.dex >= selectedItem.reqDex ? 'text-[#574b42]' : 'font-black text-[#a12f35]'
-                    }
-                  >
-                    {lang === 'ko' ? `필요 민첩 ${selectedItem.reqDex}` : `Req DEX ${selectedItem.reqDex}`}
-                  </span>
-                )}
+              {/* Stat Affixes */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 text-xs font-bold text-[#1e3a8a]">
+                {formatD2StatLines(selectedItem.stats, lang).map((ln, idx) => (
+                  <div key={idx}>• {ln}</div>
+                ))}
               </div>
 
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {formatItemStatLines(selectedItem, lang).map((line) => (
-                  <span
-                    key={line}
-                    className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-2 py-0.5 text-[11px] font-bold text-[#241c17] dia-tabular"
+              {/* Visual Socket Circles & Live Rune/Gem/Jewel Insertion Drawer */}
+              {(selectedItem.maxSockets || 0) > 0 && (
+                <div className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-black text-[#241c17]">
+                        {ko
+                          ? `소켓 (${(selectedItem.socketed || []).length}/${selectedItem.maxSockets}홈)`
+                          : `Sockets (${(selectedItem.socketed || []).length}/${selectedItem.maxSockets})`}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {Array.from({ length: selectedItem.maxSockets || 0 }).map((_, sIdx) => {
+                          const entry = selectedItem.socketed?.[sIdx];
+                          return (
+                            <span
+                              key={sIdx}
+                              className="dia-socket-ring"
+                              data-filled={entry ? 'true' : 'false'}
+                              title={entry ? (ko ? entry.nameKo : entry.nameEn) : ko ? '빈 홈' : 'Empty Socket'}
+                            >
+                              {entry && (
+                                <img
+                                  src={entry.iconUrl}
+                                  alt=""
+                                  className="h-4 w-4 object-contain"
+                                />
+                              )}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {(selectedItem.socketed?.length || 0) < (selectedItem.maxSockets || 0) && (
+                        <button
+                          type="button"
+                          onClick={() => setSocketDrawerOpen((v) => !v)}
+                          className="dia-crimson-btn min-h-[34px] px-2.5 text-xs font-black"
+                        >
+                          {ko ? '룬 · 보석 · 주얼 장착' : 'Insert Rune / Gem / Jewel'}
+                        </button>
+                      )}
+                      {(selectedItem.socketed?.length || 0) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => showResult(unsocketDiaItemWithHel(selectedTarget))}
+                          className="dia-paper-btn min-h-[34px] px-2.5 text-xs font-black"
+                        >
+                          {ko
+                            ? `헬 룬(#15) 소켓 초기화 (보유 ${profile.runes.r15 || 0})`
+                            : `Hel (#15) Unsocket (x${profile.runes.r15 || 0})`}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {selectedItem.rarity === 'socketed' && (
+                    <div className="text-[11px] font-bold text-[#9a3412]">
+                      {ko
+                        ? '회색 소켓 베이스 장비입니다! 정확한 홈 개수와 순서대로 룬을 장착하면 디아블로2 룬어(Runeword)가 즉시 각성합니다.'
+                        : 'Grey non-magic socketed base! Insert runes in exact order to awaken a Diablo II Runeword.'}
+                    </div>
+                  )}
+
+                  {socketDrawerOpen && (
+                    <div className="space-y-2 border-t border-[#ded3c7] pt-2">
+                      {/* Owned Runes */}
+                      <div>
+                        <div className="mb-1 text-[11px] font-black text-[#704c24]">
+                          {ko ? '보유 중인 룬 클릭하여 장착' : 'Click an Owned Rune to Insert'}
+                        </div>
+                        {ownedRunes.length === 0 ? (
+                          <div className="text-xs text-[#6b6058]">
+                            {ko ? '보유한 룬이 없습니다.' : 'No runes in stash.'}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap gap-1">
+                            {ownedRunes.map((r) => (
+                              <button
+                                key={r.id}
+                                type="button"
+                                onClick={() =>
+                                  showResult(
+                                    socketIntoDiaItem(selectedTarget, { kind: 'rune', refId: r.id }),
+                                  )
+                                }
+                                className="dia-paper-btn flex items-center gap-1.5 px-2 py-1 text-xs font-black"
+                              >
+                                <img src={r.iconUrl} alt="" className="h-4 w-4 object-contain" />
+                                <span>
+                                  #{r.num} {ko ? r.shortKo : r.key}
+                                </span>
+                                <span className="text-[#a12f35] dia-tabular">
+                                  x{profile.runes[r.id]}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Owned Gems */}
+                      <div>
+                        <div className="mb-1 text-[11px] font-black text-[#365f4d]">
+                          {ko ? '보유 중인 보석/해골 클릭하여 장착' : 'Click an Owned Gem/Skull to Insert'}
+                        </div>
+                        {ownedGems.length === 0 ? (
+                          <div className="text-xs text-[#6b6058]">
+                            {ko ? '보유한 보석이 없습니다.' : 'No gems in stash.'}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap gap-1">
+                            {ownedGems.map((g) => (
+                              <button
+                                key={g.id}
+                                type="button"
+                                onClick={() =>
+                                  showResult(
+                                    socketIntoDiaItem(selectedTarget, { kind: 'gem', refId: g.id }),
+                                  )
+                                }
+                                className="dia-paper-btn flex items-center gap-1.5 px-2 py-1 text-xs font-black"
+                              >
+                                <img src={g.iconUrl} alt="" className="h-4 w-4 object-contain" />
+                                <span>{ko ? g.nameKo : g.nameEn}</span>
+                                <span className="text-[#a12f35] dia-tabular">
+                                  x{profile.gems[g.id]}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bag Jewels */}
+                      {bagJewels.length > 0 && (
+                        <div>
+                          <div className="mb-1 text-[11px] font-black text-[#6d28d9]">
+                            {ko ? '가방 내 주얼 장착' : 'Insert Jewel from Bag'}
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {bagJewels.map((jw) => (
+                              <button
+                                key={jw.id}
+                                type="button"
+                                onClick={() =>
+                                  showResult(
+                                    socketIntoDiaItem(selectedTarget, {
+                                      kind: 'jewel',
+                                      bagItemId: jw.id,
+                                    }),
+                                  )
+                                }
+                                className="dia-paper-btn flex items-center gap-1.5 px-2 py-1 text-xs font-black"
+                              >
+                                <img src={jw.iconUrl} alt="" className="h-4 w-4 object-contain" />
+                                <span>{ko ? jw.nameKo : jw.nameEn}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Green Set Checklist if Set Item */}
+              {selectedItem.setId && DIA_D2_SET_MAP[selectedItem.setId] && (
+                <div className="rounded-sm border border-[#22c55e] bg-[#ecfdf3] p-2.5 text-xs">
+                  <div className="font-black text-[#15803d]">
+                    {ko
+                      ? `${DIA_D2_SET_MAP[selectedItem.setId].nameKo} 구성품`
+                      : `${DIA_D2_SET_MAP[selectedItem.setId].nameEn} Set Pieces`}
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {DIA_D2_SET_MAP[selectedItem.setId].pieces.map((pc) => {
+                      const equipped = Object.values(profile.equipment).some(
+                        (e) => e?.setPieceId === pc.pieceId,
+                      );
+                      return (
+                        <span
+                          key={pc.pieceId}
+                          className={`rounded-sm border px-2 py-0.5 text-[11px] font-black ${
+                            equipped
+                              ? 'border-[#16a34a] bg-[#dcfce7] text-[#15803d]'
+                              : 'border-[#cfc3b5] bg-[#faf7f0] text-[#6b6058]'
+                          }`}
+                        >
+                          {equipped ? '✓ ' : ''}
+                          {ko ? pc.nameKo : pc.nameEn}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 40-Slot Inventory Bag */}
+          <div className="dia-paper-inset rounded-sm p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-black text-[#241c17]">
+                {ko
+                  ? `소지품 가방 (${profile.inventory.length} / ${DIA_BAG_CAPACITY}) · 부적은 가방 보유만으로 효과 발동`
+                  : `Inventory Bag (${profile.inventory.length} / ${DIA_BAG_CAPACITY}) · Charms active in bag`}
+              </span>
+            </div>
+
+            {profile.inventory.length === 0 ? (
+              <div className="rounded-sm border border-dashed border-[#cfc3b5] bg-[#faf7f0] py-8 text-center text-xs font-bold text-[#6b6058]">
+                {ko
+                  ? '가방이 비어 있습니다. 필드·아레나 사냥 또는 호라드림의 함 탭에서 드랍을 시험해 보세요!'
+                  : 'Bag is empty. Slay monsters or test drops in the Horadric Cube tab!'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[340px] overflow-y-auto pr-0.5">
+                {profile.inventory.map((it) => {
+                  const badge = PAPER_RARITY_BADGE[it.rarity];
+                  const isSelected =
+                    selectedTarget?.source === 'bag' && selectedTarget.itemId === it.id;
+                  return (
+                    <button
+                      key={it.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTarget({ source: 'bag', itemId: it.id });
+                        setSocketDrawerOpen(false);
+                      }}
+                      style={{
+                        backgroundColor: badge.bg,
+                        borderColor: isSelected ? '#a12f35' : badge.border,
+                      }}
+                      className={`flex items-center gap-2.5 rounded-sm border p-2 text-left transition ${
+                        isSelected ? 'ring-2 ring-[#a12f35]' : 'hover:brightness-97'
+                      }`}
+                    >
+                      <div
+                        className="dia-d2-icon-well h-11 w-11"
+                        data-ethereal={it.ethereal ? 'true' : 'false'}
+                      >
+                        {it.iconUrl ? (
+                          <img src={it.iconUrl} alt="" className="dia-d2-icon-img" />
+                        ) : (
+                          <Sparkles size={16} color="#d4af37" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1">
+                          <span
+                            className="truncate text-xs font-black"
+                            style={{ color: badge.text }}
+                          >
+                            {ko ? it.nameKo : it.nameEn}
+                          </span>
+                        </div>
+                        <div className="truncate text-[11px] font-bold text-[#574b42] dia-tabular">
+                          {ko ? badge.labelKo : badge.labelEn} · {ko ? it.baseTypeKo : it.baseTypeEn}
+                          {(it.maxSockets || 0) > 0
+                            ? ` · ${(it.socketed || []).length}/${it.maxSockets}${ko ? '홈' : 'os'}`
+                            : ''}
+                          {it.itemCategory === 'charm' ? (ko ? ' · [부적 활성]' : ' · [Charm]') : ''}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+       * SUB-TAB 2: 33 RUNES (#1 El - #33 Zod) & 35 GEMS / SKULLS STASH
+       * =================================================================== */}
+      {subTab === 'stash' && (
+        <div className="space-y-3">
+          {/* 33 Authentic Runes */}
+          <div className="dia-paper-inset rounded-sm p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-black text-[#241c17]">
+                {ko
+                  ? '디아블로2 정통 33종 룬 보관함 (#1 엘 ~ #33 조드 · 호라드림 합성)'
+                  : '33 Authentic Diablo II Runes (#1 El – #33 Zod · Cube Upgrade)'}
+              </span>
+              <span className="text-[11px] font-bold text-[#704c24] dia-tabular">
+                {ko ? `총 보유 룬: ${totalRuneCount}개` : `Total Runes: ${totalRuneCount}`}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-1.5 max-h-[290px] overflow-y-auto pr-0.5">
+              {DIA_D2_RUNES.map((r) => {
+                const count = profile.runes[r.id] || 0;
+                const upg = r.cubeUpgrade;
+                const reqGem = upg?.gemId ? DIA_D2_GEM_MAP[upg.gemId] : null;
+                const canCube =
+                  Boolean(upg) &&
+                  count >= (upg?.runeCount || 99) &&
+                  (!reqGem || (profile.gems[reqGem.id] || 0) >= 1);
+                return (
+                  <div
+                    key={r.id}
+                    className={`flex items-center justify-between gap-2 rounded-sm border p-2 ${
+                      count > 0
+                        ? 'border-[#c5942c] bg-[#fbf2dc]'
+                        : 'border-[#ded3c7] bg-[#faf7f0] opacity-75'
+                    }`}
                   >
-                    {line}
-                  </span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="dia-d2-icon-well h-10 w-10">
+                        <img src={r.iconUrl} alt="" className="dia-d2-icon-img" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-black text-[#241c17] dia-tabular">
+                          <span>
+                            #{r.num} {ko ? r.nameKo : r.nameEn}
+                          </span>
+                          <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[10px] text-[#faf7f0]">
+                            x{count}
+                          </span>
+                        </div>
+                        <div className="truncate text-[10px] font-bold text-[#574b42]">
+                          {ko
+                            ? `무기: ${r.weaponDescKo} / 방어: ${r.armorDescKo}`
+                            : `Lv.${r.reqLevel} · ${r.weaponDescKo}`}
+                        </div>
+                      </div>
+                    </div>
+
+                    {upg && (
+                      <button
+                        type="button"
+                        disabled={!canCube}
+                        onClick={() => showResult(cubeUpgradeRune(r.id))}
+                        title={
+                          reqGem
+                            ? `${upg.runeCount}x + ${ko ? reqGem.nameKo : reqGem.nameEn}`
+                            : `${upg.runeCount}x -> #${r.num + 1}`
+                        }
+                        className="dia-crimson-btn shrink-0 min-h-[32px] px-2 text-[11px] font-black dia-tabular"
+                      >
+                        {upg.runeCount}→1
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 35 Authentic Gems & Skulls */}
+          <div className="dia-paper-inset rounded-sm p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-black text-[#241c17]">
+                {ko
+                  ? '35종 보석 & 해골 보관함 (7종류 × 5등급 · 3개→상위 1개 조합)'
+                  : '35 Gems & Skulls (7 Types × 5 Grades · 3-to-1 Cube Upgrade)'}
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {GEM_FAMILIES.map((gf) => (
+                  <button
+                    key={gf.id}
+                    type="button"
+                    onClick={() => setGemFilter(gf.id)}
+                    className={`rounded-sm border px-2 py-0.5 text-[11px] font-black ${
+                      gemFilter === gf.id
+                        ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                        : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42]'
+                    }`}
+                  >
+                    {ko ? gf.ko : gf.en}
+                  </button>
                 ))}
               </div>
             </div>
 
-            <div className="shrink-0">
-              {selected?.source === 'bag' ? (
-                <button
-                  type="button"
-                  onClick={() => handleEquip(selectedItem)}
-                  className="dia-crimson-btn flex min-h-[42px] items-center gap-1.5 px-3.5 text-xs font-black"
-                >
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  <span>{lang === 'ko' ? '장착하기' : 'Equip'}</span>
-                </button>
-              ) : selected?.source === 'equip' ? (
-                <button
-                  type="button"
-                  onClick={() => handleUnequip(selected.slot)}
-                  className="dia-paper-btn flex min-h-[42px] items-center gap-1.5 px-3.5 text-xs font-black"
-                >
-                  <span>{lang === 'ko' ? '장착 해제' : 'Unequip'}</span>
-                </button>
-              ) : null}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-1.5 max-h-[260px] overflow-y-auto pr-0.5">
+              {DIA_D2_GEMS.filter((g) => gemFilter === 'all' || g.family === gemFilter).map((g) => {
+                const count = profile.gems[g.id] || 0;
+                const canUpgrade = Boolean(g.cubeNextId) && count >= 3;
+                return (
+                  <div
+                    key={g.id}
+                    className={`flex items-center justify-between gap-2 rounded-sm border p-2 ${
+                      count > 0
+                        ? 'border-[#365f4d] bg-[#ecfdf3]'
+                        : 'border-[#ded3c7] bg-[#faf7f0] opacity-75'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="dia-d2-icon-well h-9 w-9">
+                        <img src={g.iconUrl} alt="" className="dia-d2-icon-img" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-black text-[#241c17] dia-tabular">
+                          <span className="truncate">{ko ? g.nameKo : g.nameEn}</span>
+                          <span className="rounded-sm bg-[#365f4d] px-1.5 py-0.5 text-[10px] text-[#faf7f0]">
+                            x{count}
+                          </span>
+                        </div>
+                        <div className="truncate text-[10px] font-bold text-[#574b42]">
+                          {g.weaponDescKo} · {g.armorDescKo}
+                        </div>
+                      </div>
+                    </div>
+
+                    {g.cubeNextId && (
+                      <button
+                        type="button"
+                        disabled={!canUpgrade}
+                        onClick={() => showResult(cubeUpgradeGem(g.id))}
+                        className="dia-crimson-btn shrink-0 min-h-[30px] px-2 text-[11px] font-black"
+                      >
+                        3→1
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
-      ) : (
-        <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-3 py-2 text-xs text-[#574b42]">
-          {lang === 'ko'
-            ? '장비 슬롯이나 가방 아이템을 클릭하면 능력치·요구치를 확인하고 장착/해제할 수 있습니다.'
-            : 'Select any equipment slot or bag item to inspect stats, requirements, and equip/unequip.'}
+      )}
+
+      {/* =====================================================================
+       * SUB-TAB 3: 21 POTIONS (DRINK / THROW / BELT [1-4] / CUBE 3->1 / SHOP)
+       * =================================================================== */}
+      {subTab === 'potions' && (
+        <div className="space-y-3">
+          <div className="dia-paper-inset rounded-sm p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-black text-[#241c17]">
+                {ko
+                  ? '디아블로2 전체 물약 21종 (치유 5 · 마나 5 · 활력 2 · 특수 3 · 투척 화염/가스 6)'
+                  : 'All 21 Diablo II Potions (Healing, Mana, Rejuv, Utility & Throwing)'}
+              </span>
+              <span className="flex items-center gap-1 text-xs font-black text-[#704c24] dia-tabular">
+                <Coins size={13} />
+                <span>{liveGold.toLocaleString()} G</span>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[500px] overflow-y-auto pr-0.5">
+              {DIA_D2_POTIONS.map((pot) => {
+                const cnt = profile.potions[pot.id] || 0;
+                const isThrow = pot.kind === 'throwing_fire' || pot.kind === 'throwing_gas';
+                return (
+                  <div
+                    key={pot.id}
+                    className="flex flex-col justify-between gap-2 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="dia-d2-icon-well h-11 w-11">
+                        <img src={pot.iconUrl} alt="" className="dia-d2-icon-img" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-xs font-black text-[#241c17]">
+                            {ko ? pot.nameKo : pot.nameEn}
+                          </span>
+                          <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[10px] font-black text-[#faf7f0] dia-tabular">
+                            x{cnt}
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-bold text-[#574b42]">
+                          {ko ? pot.descKo : pot.descEn}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#ded3c7] pt-1.5">
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={cnt <= 0}
+                          onClick={() => showResult(useDiaPotion(pot.id))}
+                          className="dia-crimson-btn min-h-[30px] px-2.5 text-[11px] font-black"
+                        >
+                          {isThrow ? (ko ? '투척' : 'Throw') : ko ? '사용' : 'Use'}
+                        </button>
+                        {pot.buyGold > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => showResult(buyDiaPotionWithGold(pot.id))}
+                            className="dia-paper-btn min-h-[30px] px-2 text-[11px] font-black text-[#704c24] dia-tabular"
+                          >
+                            +{ko ? '구매' : 'Buy'} ({pot.buyGold}G)
+                          </button>
+                        ) : (
+                          <span className="px-1.5 text-[10px] font-black text-[#6d28d9]">
+                            {ko ? '드랍·함 전용' : 'Drop/Cube Only'}
+                          </span>
+                        )}
+                        {pot.cubeNextId && (
+                          <button
+                            type="button"
+                            disabled={cnt < 3}
+                            onClick={() => showResult(cubeUpgradePotion(pot.id))}
+                            className="dia-paper-btn min-h-[30px] px-2 text-[11px] font-black"
+                          >
+                            3→1
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Belt Slot [1..4] Quick Assignment */}
+                      <div className="flex items-center gap-0.5">
+                        {([0, 1, 2, 3] as const).map((bIdx) => {
+                          const assigned = profile.belt[bIdx] === pot.id;
+                          return (
+                            <button
+                              key={bIdx}
+                              type="button"
+                              onClick={() => assignPotionToBelt(bIdx, pot.id)}
+                              title={ko ? `벨트 ${bIdx + 1}번 슬롯에 등록` : `Assign to Belt [${bIdx + 1}]`}
+                              className={`h-7 w-7 rounded-sm border text-[11px] font-black dia-tabular ${
+                                assigned
+                                  ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                                  : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42]'
+                              }`}
+                            >
+                              {bIdx + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
-      {/* 24-Slot Bag Grid */}
-      <div className="dia-paper-inset rounded-sm p-3">
-        <div className="mb-2 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1.5 font-black text-[#241c17]">
-            <Backpack size={14} color="#704c24" aria-hidden="true" />
-            <span>{lang === 'ko' ? '소지품 가방' : 'Inventory Bag'}</span>
-          </div>
-          <span className="dia-tabular text-[11px] font-bold text-[#574b42]">
-            {profile.inventory.length} / {DIA_BAG_CAPACITY}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
-          {Array.from({ length: DIA_BAG_CAPACITY }).map((_, idx) => {
-            const item = profile.inventory[idx];
-            if (!item) {
-              return (
-                <div
-                  key={`empty-${idx}`}
-                  className="min-h-[52px] rounded-sm border border-[#ded3c7] bg-[#faf7f0]/60"
-                  aria-hidden="true"
-                />
-              );
-            }
-            const rarity = PAPER_RARITY_STYLE[item.rarity];
-            const isSel = selected?.source === 'bag' && selected.itemId === item.id;
-            const unmet =
-              profile.level < item.reqLevel ||
-              derived.str < item.reqStr ||
-              derived.dex < item.reqDex;
-
-            return (
+      {/* =====================================================================
+       * SUB-TAB 4: HORADRIC CUBE, 40 RUNEWORDS CODEX & LIVE DROP PROBABILITY
+       * =================================================================== */}
+      {subTab === 'cube' && (
+        <div className="space-y-3">
+          {/* Horadric Cube Synthesis & Instant Category Drop Lab */}
+          <div className="dia-paper-inset rounded-sm p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-black text-[#241c17]">
+                <Hammer size={14} color="#a12f35" />
+                <span>{ko ? '호라드림의 함 (Horadric Cube) 정통 조합식' : 'Horadric Cube Recipes'}</span>
+              </span>
               <button
-                key={item.id}
                 type="button"
                 onClick={() => {
-                  setErrorMsg(null);
-                  setSelected({ source: 'bag', itemId: item.id });
+                  grantHoradricTestBundle();
+                  setFeedbackMsg(
+                    ko
+                      ? '[시험 꾸러미 지급] 자(Jah)+아이드(Ith)+베르(Ber) 룬 + 3홈 메이지 플레이트! 장비·부적 탭에서 수수께끼(Enigma)를 완성해 보세요.'
+                      : 'Granted Jah + Ith + Ber + 3os Mage Plate! Socket them in Gear tab to craft Enigma.',
+                  );
                 }}
-                onDoubleClick={() => handleEquip(item)}
-                style={{
-                  borderColor: isSel ? '#a12f35' : unmet ? '#a12f35' : rarity.border,
-                  background: rarity.bg,
-                }}
-                className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-sm border px-1 py-1 text-center transition hover:brightness-98"
-                title={`${item.nameKo} (${item.nameEn})`}
+                className="dia-crimson-btn min-h-[34px] px-3 text-xs font-black"
               >
-                <DiaSlotIcon slot={item.slot} size={15} color={rarity.ink} />
-                <span
-                  className="max-w-full truncate text-[10px] font-black"
-                  style={{ color: rarity.ink }}
-                >
-                  {lang === 'ko' ? item.nameKo : item.nameEn}
-                </span>
+                {ko ? '수수께끼(Enigma) 룬어 시험 재료 받기' : 'Grant Enigma Test Kit'}
               </button>
-            );
-          })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => showResult(cubeCraftRejuvPotion(false))}
+                className="dia-paper-btn flex items-center justify-between p-2.5 text-left text-xs font-black"
+              >
+                <span>
+                  {ko
+                    ? '활력 물약 조합 (치유×3 + 마나×3 + 최하급 보석)'
+                    : 'Craft Rejuv (3 HP + 3 MP + Chipped Gem)'}
+                </span>
+                <ArrowUpCircle size={15} color="#a12f35" />
+              </button>
+              <button
+                type="button"
+                onClick={() => showResult(cubeCraftRejuvPotion(true))}
+                className="dia-paper-btn flex items-center justify-between p-2.5 text-left text-xs font-black"
+              >
+                <span>
+                  {ko
+                    ? '대형 활력 물약 조합 (치유×3 + 마나×3 + 일반 보석)'
+                    : 'Craft Full Rejuv (3 HP + 3 MP + Standard Gem)'}
+                </span>
+                <ArrowUpCircle size={15} color="#6d28d9" />
+              </button>
+            </div>
+
+            {/* Cube Normal Base Socketing */}
+            <div className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 space-y-1.5">
+              <div className="text-xs font-black text-[#241c17]">
+                {ko
+                  ? `일반 베이스 소켓 뚫기: 탈(#7 보유 ${profile.runes.r07 || 0}) + 앰(#11 보유 ${profile.runes.r11 || 0}) + 최상급 보석 1개 (1~6 주사위)`
+                  : `Cube Normal Item Socketing: Tal (#7) + Amn (#11) + 1 Perfect Gem (rolls 1–6)`}
+              </div>
+              {cubeNormalSocketCandidates.length === 0 ? (
+                <div className="text-[11px] text-[#6b6058]">
+                  {ko
+                    ? '가방에 소켓 없는 [일반] 등급 무기/갑옷/투구/방패가 있을 때 활성화됩니다.'
+                    : 'Requires an unsocketed Normal weapon/armor/helm/shield in your bag.'}
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {cubeNormalSocketCandidates.map((cand) => (
+                    <button
+                      key={cand.id}
+                      type="button"
+                      onClick={() => showResult(cubeSocketNormalItem(cand.id))}
+                      className="dia-paper-btn px-2.5 py-1 text-xs font-black"
+                    >
+                      {ko ? `${cand.nameKo} 홈 뚫기` : `Socket ${cand.nameEn}`}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 12-Category Instant Drop Verification Spawner */}
+            <div className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 space-y-1.5">
+              <div className="text-xs font-black text-[#704c24]">
+                {ko
+                  ? '12대 디아블로2 카테고리 즉시 드랍 생성기 (채팅 /drop <종류> 동일)'
+                  : '12-Category Diablo II Drop Simulator (/drop <category>)'}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {(
+                  [
+                    { id: 'potion', ko: '물약', en: 'Potion' },
+                    { id: 'gem', ko: '보석', en: 'Gem' },
+                    { id: 'rune', ko: '룬(실확률)', en: 'Rune (TC)' },
+                    { id: 'highrune', ko: '고급 룬', en: 'High Rune' },
+                    { id: 'charm', ko: '부적/파괴참', en: 'Charm' },
+                    { id: 'jewel', ko: '주얼', en: 'Jewel' },
+                    { id: 'normal', ko: '일반', en: 'Normal' },
+                    { id: 'eth', ko: '에테리얼', en: 'Ethereal' },
+                    { id: 'socket', ko: '소켓베이스', en: 'Socketed' },
+                    { id: 'magic', ko: '매직', en: 'Magic' },
+                    { id: 'rare', ko: '레어', en: 'Rare' },
+                    { id: 'set', ko: '세트', en: 'Set' },
+                    { id: 'unique', ko: '유니크', en: 'Unique' },
+                    { id: 'runeword', ko: '완성 룬어', en: 'Runeword' },
+                  ] as const
+                ).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => {
+                      const d2 = rollForcedD2CategoryDrop(c.id, Math.max(85, profile.level));
+                      const ok = collectDiaDropPayload(d2, false);
+                      setFeedbackMsg(
+                        ok
+                          ? ko
+                            ? `[획득] ${d2.labelKo}`
+                            : `[Acquired] ${d2.labelEn}`
+                          : ko
+                            ? '가방이 가득 찼습니다 (40/40)!'
+                            : 'Bag is full (40/40)!',
+                      );
+                    }}
+                    className="dia-paper-btn min-h-[30px] px-2 text-[11px] font-black"
+                  >
+                    +{ko ? c.ko : c.en}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Live Authentic D2 TreasureClassEx & ItemRatio Drop Probability Calculator */}
+          <div className="dia-paper-inset rounded-sm p-3 space-y-2">
+            <div className="text-xs font-black text-[#241c17]">
+              {ko
+                ? `실시간 디아블로2 드랍 확률 계산표 (mlvl ${dropOdds.mlvl} · /players ${dropOdds.playersCount} · 매찬 ${dropOdds.rawMf}%)`
+                : `Live D2 TreasureClassEx & ItemRatio Odds (mlvl ${dropOdds.mlvl} · /players ${dropOdds.playersCount} · MF ${dropOdds.rawMf}%)`}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs dia-tabular">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] p-2">
+                <div className="text-[10px] font-bold text-[#6b6058]">
+                  {ko ? '일반몹 NoDrop 확률' : 'Normal Mob NoDrop'}
+                </div>
+                <div className="text-sm font-black text-[#241c17]">
+                  {dropOdds.normalMobNoDropPct}%
+                </div>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] p-2">
+                <div className="text-[10px] font-bold text-[#6b6058]">
+                  {ko ? '유령/레이스 Good(룬·보석)율' : 'Ghost/Wraith Good TC'}
+                </div>
+                <div className="text-sm font-black text-[#365f4d]">
+                  {dropOdds.ghostGoodDropPct}%
+                </div>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] p-2">
+                <div className="text-[10px] font-bold text-[#6b6058]">
+                  {ko ? '보스 NoDrop (7회 픽)' : 'Act Boss NoDrop (7 picks)'}
+                </div>
+                <div className="text-sm font-black text-[#a12f35]">
+                  {dropOdds.bossNoDropPct}%
+                </div>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] p-2">
+                <div className="text-[10px] font-bold text-[#6b6058]">
+                  {ko ? '유효 매찬 (유니크/세트/레어)' : 'Effective MF (U/S/R)'}
+                </div>
+                <div className="text-xs font-black text-[#704c24]">
+                  +{dropOdds.effMf.unique}% / +{dropOdds.effMf.set}% / +{dropOdds.effMf.rare}%
+                </div>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] p-2">
+                <div className="text-[10px] font-bold text-[#6b6058]">
+                  {ko ? '1킬당 룬 드랍(일반/유령)' : 'Rune / Kill (Norm / Ghost)'}
+                </div>
+                <div className="text-xs font-black text-[#241c17]">
+                  {dropOdds.runeChancePerNormalKillPct}% / {dropOdds.runeChancePerGhostKillPct}%
+                </div>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] p-2">
+                <div className="text-[10px] font-bold text-[#6b6058]">
+                  {ko ? 'Runes17 내 베르(#30)/조드(#33)' : 'Ber (#30) / Zod (#33) in R17'}
+                </div>
+                <div className="text-xs font-black text-[#9a3412]">
+                  {dropOdds.berConditionalInR17Pct}% / {dropOdds.zodConditionalInR17Pct}%
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 40 Authentic D2R Runewords Grimoire */}
+          <div className="dia-paper-inset rounded-sm p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-black text-[#241c17]">
+                <BookOpen size={14} color="#704c24" />
+                <span>
+                  {ko
+                    ? `디아블로2 룬어 도감 (${DIA_D2_RUNEWORDS.length}종 · 보유 룬 실시간 대조)`
+                    : `Diablo II Runeword Grimoire (${DIA_D2_RUNEWORDS.length})`}
+                </span>
+              </span>
+              <div className="relative">
+                <Search
+                  size={13}
+                  className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[#6b6058]"
+                />
+                <input
+                  type="text"
+                  data-dia-ignore-cmd="true"
+                  value={rwQuery}
+                  onChange={(e) => setRwQuery(e.target.value)}
+                  placeholder={ko ? '수수께끼, 통찰, 영혼, 갑옷...' : 'Search Enigma, Spirit...'}
+                  className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] py-1 pl-7 pr-2.5 text-xs font-bold text-[#241c17]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[280px] overflow-y-auto pr-0.5">
+              {filteredRunewords.map((rw) => {
+                const allOwned = rw.runes.every((rid) => (profile.runes[rid] || 0) >= 1);
+                return (
+                  <div
+                    key={rw.id}
+                    className={`rounded-sm border p-2 text-xs ${
+                      allOwned
+                        ? 'border-[#ea580c] bg-[#ffedd5]'
+                        : 'border-[#ded3c7] bg-[#faf7f0]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-black text-[#9a3412]">
+                        {ko ? `${rw.nameKo} (${rw.nameEn})` : rw.nameEn}
+                      </span>
+                      <span className="text-[10px] font-black text-[#574b42] dia-tabular">
+                        {rw.runes.length}
+                        {ko ? '홈' : 'os'} · Lv.{rw.reqLevel}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      {rw.runes.map((rid, idx) => {
+                        const rDef = DIA_D2_RUNE_MAP[rid];
+                        const have = (profile.runes[rid] || 0) > 0;
+                        return (
+                          <span
+                            key={`${rid}-${idx}`}
+                            className={`inline-flex items-center gap-0.5 rounded-sm border px-1.5 py-0.5 text-[10px] font-black ${
+                              have
+                                ? 'border-[#16a34a] bg-[#dcfce7] text-[#15803d]'
+                                : 'border-[#cfc3b5] bg-[#f5eee3] text-[#574b42]'
+                            }`}
+                          >
+                            {have && <Check size={10} />}
+                            {rDef ? (ko ? rDef.shortKo : rDef.key) : rid}
+                          </span>
+                        );
+                      })}
+                      <span className="text-[10px] font-bold text-[#6b6058]">
+                        [{rw.allowedSubtypes.join(', ')}]
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[11px] font-bold text-[#241c17]">
+                      {rw.highlightKo}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

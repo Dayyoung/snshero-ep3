@@ -737,15 +737,19 @@ export function installArenaQuarterViewMode(): void {
         const sy = worldToScreenY(dr.x, dr.y);
         const bob = reduceMotion ? 0 : Math.sin(this.elapsedSec * 4.4 + dr.x * 0.08 + dr.y * 0.05) * 3.2 * zoomScale;
         if (dr.kind === 'equip' && dr.equip) {
+          const d2 = (dr.equip as any).__diaDrop;
           const isMythic = dr.equip.rarity === 'mythic';
           const isLegendary = dr.equip.rarity === 'legendary';
-          const beamCol = isMythic
-            ? '#f43f5e'
-            : isLegendary
-              ? '#fb923c'
-              : dr.equip.rarity === 'rare'
-                ? '#facc15'
-                : '#38bdf8';
+          const beamCol = d2?.beamColor
+            ? d2.beamColor
+            : isMythic
+              ? '#f43f5e'
+              : isLegendary
+                ? '#fb923c'
+                : dr.equip.rarity === 'rare'
+                  ? '#facc15'
+                  : '#38bdf8';
+          const labelCol = d2?.groundColor || beamCol;
           const beamH = (isMythic ? 360 : isLegendary ? 240 : dr.equip.rarity === 'rare' ? 110 : 72) * zoomScale;
           const beamW = (isMythic ? 34 : isLegendary ? 24 : 12) * zoomScale;
           ctx.save();
@@ -754,7 +758,7 @@ export function installArenaQuarterViewMode(): void {
           beamGrad.addColorStop(0, beamCol);
           beamGrad.addColorStop(0.45, isMythic ? 'rgba(232,121,249,0.55)' : isLegendary ? 'rgba(251,146,60,0.42)' : 'rgba(56,189,248,0.22)');
           beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.globalAlpha = isMythic ? 0.68 : isLegendary ? 0.54 : 0.28;
+          ctx.globalAlpha = isMythic ? 0.68 : isLegendary ? 0.54 : 0.34;
           ctx.fillStyle = beamGrad;
           ctx.fillRect(sx - beamW / 2, sy - beamH, beamW, beamH + 4 * zoomScale);
           ctx.globalAlpha = isMythic ? 0.92 : isLegendary ? 0.8 : 0.65;
@@ -769,7 +773,7 @@ export function installArenaQuarterViewMode(): void {
           ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse, haloPulse * 0.48, 0, 0, Math.PI * 2);
           ctx.stroke();
           if (isMythic || isLegendary) {
-            ctx.strokeStyle = isMythic ? '#f0abfc' : '#fde047';
+            ctx.strokeStyle = d2 ? labelCol : isMythic ? '#f0abfc' : '#fde047';
             ctx.lineWidth = 1.6 * zoomScale;
             ctx.beginPath();
             ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse * 1.45, haloPulse * 0.65, 0, 0, Math.PI * 2);
@@ -782,12 +786,12 @@ export function installArenaQuarterViewMode(): void {
           ctx.ellipse(sx, sy + 4 * zoomScale, 11 * zoomScale, 5 * zoomScale, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          const eqCustomImg = this.getItemIconImage(dr.equip.iconUrl);
+          const eqCustomImg = this.getItemIconImage(d2?.iconUrl || dr.equip.iconUrl);
           const eqSpriteKey = this.getEquipDropSpriteKey(dr.equip);
           const eqImg = eqCustomImg || this.assets.images.get(eqSpriteKey);
-          const iconSz = 30 * zoomScale;
+          const iconSz = (d2 ? 34 : 30) * zoomScale;
           if (eqImg && (eqImg.naturalWidth > 0 || eqImg.width > 0)) {
-            ctx.drawImage(eqImg, sx - iconSz * 0.5, sy - iconSz * 0.72 + bob, iconSz, iconSz);
+            ctx.drawImage(eqImg, sx - iconSz * 0.5, sy - iconSz * 0.74 + bob, iconSz, iconSz);
           } else {
             ctx.fillStyle = beamCol;
             ctx.beginPath();
@@ -796,20 +800,26 @@ export function installArenaQuarterViewMode(): void {
           }
           const dxp = dr.x - this.playerX;
           const dyp = dr.y - this.playerY;
-          if (dxp * dxp + dyp * dyp < 250 * 250) {
-            const lbl = this.lang === 'ko' ? dr.equip.nameKo : dr.equip.nameEn;
+          if (d2 || dxp * dxp + dyp * dyp < 250 * 250) {
+            const lbl = d2
+              ? this.lang === 'ko'
+                ? d2.labelKo
+                : d2.labelEn
+              : this.lang === 'ko'
+                ? dr.equip.nameKo
+                : dr.equip.nameEn;
             ctx.save();
             ctx.font = `800 ${Math.round(10 * zoomScale)}px ui-monospace, monospace`;
             ctx.textAlign = 'center';
-            const tw = ctx.measureText(lbl).width + 10;
-            const bh = 15 * zoomScale;
-            ctx.fillStyle = 'rgba(8, 11, 20, 0.85)';
-            ctx.fillRect(sx - tw / 2, sy - 36 * zoomScale + bob, tw, bh);
+            const tw = ctx.measureText(lbl).width + 12;
+            const bh = 16 * zoomScale;
+            ctx.fillStyle = 'rgba(8, 11, 20, 0.88)';
+            ctx.fillRect(sx - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
             ctx.strokeStyle = beamCol;
             ctx.lineWidth = 1;
-            ctx.strokeRect(sx - tw / 2, sy - 36 * zoomScale + bob, tw, bh);
-            ctx.fillStyle = beamCol;
-            ctx.fillText(lbl, sx, sy - 25 * zoomScale + bob);
+            ctx.strokeRect(sx - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
+            ctx.fillStyle = labelCol;
+            ctx.fillText(lbl, sx, sy - 27 * zoomScale + bob);
             ctx.restore();
           }
           continue;

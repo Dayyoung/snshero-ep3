@@ -1610,21 +1610,38 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2k. Ground Items
+    // 2k. Ground Items (including Authentic Diablo II __diaDrop icons, beams & nameplates)
+    const d2ImgCache: Record<string, HTMLImageElement> =
+      (engine.__diaDropImgCache = engine.__diaDropImgCache || {});
+    const getD2DropImg = (url?: string): HTMLImageElement | null => {
+      if (!url || typeof Image === 'undefined') return null;
+      let im = d2ImgCache[url];
+      if (!im) {
+        im = new Image();
+        im.src = url;
+        d2ImgCache[url] = im;
+      }
+      return im.complete && im.naturalWidth > 0 ? im : null;
+    };
+
     const sparksImg = engine.assets?.images?.get('sparks');
     const sparksFrame = sceneTime > 0 ? Math.floor(sceneTime / 120) % 6 : 0;
     for (const item of engine.items || []) {
       if (item.gridX < minTx - 1 || item.gridX > maxTx + 1 || item.gridY < minTy - 1 || item.gridY > maxTy + 1) continue;
       const { sx, sy } = proj.worldToScreen(item.gridX + 0.5, item.gridY + 0.5);
+      const d2 = (item as any).__diaDrop;
+      const d2CustomImg = d2 ? getD2DropImg(d2.iconUrl) : null;
       const sprName = getItemSpriteName(item.kind);
-      const itemImg = engine.assets?.images?.get(sprName);
+      const itemImg = d2CustomImg || engine.assets?.images?.get(sprName);
       const bob = sceneTime > 0 ? Math.sin(sceneTime * 0.005 + item.gridX) * (1.5 * zoom) : 0;
       const isGearDrop =
+        Boolean(d2) ||
         item.droppedByPlayerKill ||
         item.fromChest ||
         (item.kind !== 'flask' && item.kind !== 'burger' && item.kind !== 'cake');
-      const beamCol =
-        item.kind === 'goldensword' || item.kind === 'goldenarmor' || item.kind === 'firefox'
+      const beamCol = d2
+        ? d2.beamColor || 'rgba(212, 175, 55, 0.58)'
+        : item.kind === 'goldensword' || item.kind === 'goldenarmor' || item.kind === 'firefox'
           ? 'rgba(251, 146, 60, 0.5)'
           : item.kind === 'redsword' || item.kind === 'redarmor' || item.kind === 'bluesword' || item.kind === 'platearmor'
             ? 'rgba(250, 204, 21, 0.44)'
@@ -1636,17 +1653,23 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         sortKey: item.gridX + item.gridY + 0.68,
         draw: () => {
           if (isGearDrop) {
-            const lGrad = ctx.createLinearGradient(sx, sy - tilePx * 2.0, sx, sy);
+            const beamHeight = d2 && (d2.kind === 'rune' || d2.item?.rarity === 'unique' || d2.item?.rarity === 'set' || d2.item?.rarity === 'runeword')
+              ? tilePx * 2.8
+              : tilePx * 2.0;
+            const lGrad = ctx.createLinearGradient(sx, sy - beamHeight, sx, sy);
             lGrad.addColorStop(0, 'rgba(0,0,0,0)');
             lGrad.addColorStop(1, beamCol);
             ctx.fillStyle = lGrad;
-            ctx.fillRect(sx - tilePx * 0.14, sy - tilePx * 2.0, tilePx * 0.28, tilePx * 2.0);
+            ctx.fillRect(sx - tilePx * 0.16, sy - beamHeight, tilePx * 0.32, beamHeight);
           }
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
           ctx.beginPath();
-          ctx.ellipse(sx, sy + 2, tilePx * 0.3, tilePx * 0.12, 0, 0, Math.PI * 2);
+          ctx.ellipse(sx, sy + 2, tilePx * 0.32, tilePx * 0.13, 0, 0, Math.PI * 2);
           ctx.fill();
-          if (itemImg && itemImg.complete && itemImg.naturalWidth > 0) {
+          if (d2CustomImg) {
+            const sz = tilePx * 1.15;
+            ctx.drawImage(d2CustomImg, sx - sz * 0.5, sy - sz * 0.88 + bob, sz, sz);
+          } else if (itemImg && itemImg.complete && itemImg.naturalWidth > 0) {
             const ih = itemImg.naturalHeight || 16;
             const iw = itemImg.naturalWidth >= ih * 2 ? ih : itemImg.naturalWidth || 16;
             const sz = tilePx * 1.05;
@@ -1654,6 +1677,18 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           }
           if (sparksImg && sparksImg.complete && sparksImg.naturalWidth > 0) {
             ctx.drawImage(sparksImg, sparksFrame * 16, 0, 16, 16, sx - tilePx * 0.5, sy - tilePx * 0.85, tilePx, tilePx);
+          }
+          if (d2) {
+            const lbl = engine.lang === 'en' ? d2.labelEn : d2.labelKo;
+            drawNameplateAndHp(
+              ctx,
+              sx,
+              sy - tilePx * 1.18 + bob,
+              lbl,
+              d2.groundColor || '#f5d67b',
+              d2.beamColor || '#d4af37',
+              zoom,
+            );
           }
         },
       });

@@ -7,10 +7,16 @@ import {
   type DiaSkillIconKind,
 } from './diaSkillsData';
 import {
+  collectDiaDropPayload,
   getDiaRpgState,
   grantAndInvestDiaSkillFromTower,
   pickDiaSkillChoices,
 } from './diaRpgState';
+import {
+  rollD2MonsterDrops,
+  type DiaDropPayload,
+  type DiaMonsterArchetype,
+} from './diaDropEngine';
 import {
   ALL_DIA_SKILL_SPRITE_KEYS,
   getDiaSkillSpriteKey,
@@ -1573,6 +1579,61 @@ function installTowerLevelUpMarbleObserver(): void {
  * 8. Main Bridge Installer
  * ========================================================================== */
 
+let activeArenaEngine: any = null;
+
+export function getActiveDiaArenaEngine(): any {
+  return activeArenaEngine;
+}
+
+function mapD2DropToArenaLegacyRarity(d2: DiaDropPayload): 'common' | 'rare' | 'legendary' | 'mythic' {
+  if (d2.kind === 'rune') {
+    const rNum = parseInt((d2.runeId || 'r01').replace('r', ''), 10) || 1;
+    return rNum >= 21 ? 'mythic' : rNum >= 11 ? 'legendary' : 'rare';
+  }
+  const r = d2.item?.rarity;
+  if (r === 'runeword' || r === 'unique') return 'mythic';
+  if (r === 'set') return 'legendary';
+  if (r === 'rare' || r === 'magic') return 'rare';
+  return 'common';
+}
+
+function makeFakeArenaEquipFromD2(d2: DiaDropPayload, mlvl: number): any {
+  return {
+    id: `dia-arena-drop-${d2.uid}`,
+    slot: d2.item?.slot === 'armor' || d2.item?.slot === 'helm' ? 'armor' : 'weapon',
+    rarity: mapD2DropToArenaLegacyRarity(d2),
+    nameKo: d2.labelKo,
+    nameEn: d2.labelEn,
+    iconUrl: d2.iconUrl,
+    level: mlvl,
+    atk: 0,
+    def: 0,
+    hp: 0,
+    __diaDrop: d2,
+  };
+}
+
+export function drainDiaArenaDropsFromEarned(arena: any): void {
+  if (!arena || !Array.isArray(arena.itemsEarned) || arena.itemsEarned.length === 0) return;
+  for (let i = arena.itemsEarned.length - 1; i >= 0; i--) {
+    const entry = arena.itemsEarned[i];
+    const d2 = entry?.__diaDrop as (DiaDropPayload & { __collected?: boolean }) | undefined;
+    if (!d2) continue;
+    if (!d2.__collected) {
+      const ok = collectDiaDropPayload(d2, false);
+      if (ok) {
+        d2.__collected = true;
+      }
+    }
+    arena.itemsEarned.splice(i, 1);
+  }
+  if (arena.pendingVictoryPayload && Array.isArray(arena.pendingVictoryPayload.itemsEarned)) {
+    arena.pendingVictoryPayload.itemsEarned = arena.pendingVictoryPayload.itemsEarned.filter(
+      (eq: any) => !eq?.__diaDrop,
+    );
+  }
+}
+
 let installed = false;
 
 export function installDiaArenaSkillsBridge(): void {
@@ -1585,8 +1646,86 @@ export function installDiaArenaSkillsBridge(): void {
   const origOpenNextLevelUpChoice = proto.openNextLevelUpChoice;
   const origTriggerLevelUpForTest = proto.triggerLevelUpForTest;
   const origResolveLevelUpChoice = proto.resolveLevelUpChoice;
+  const origHandleMobKilled = proto.handleMobKilled;
+  const origGetDashCooldownDuration = proto.getDashCooldownDuration;
+  const origDetach = proto.detach;
   const origUpdate = proto.update;
   const origRender = proto.render;
+
+  if (typeof origGetDashCooldownDuration === 'function') {
+    proto.getDashCooldownDuration = function (this: any) {
+      if (getDiaRpgState().derived.teleport) {
+        return 0.6;
+      }
+      return origGetDashCooldownDuration.call(this);
+    };
+  }
+
+  if (typeof origHandleMobKilled === 'function') {
+    proto.handleMobKilled = function (this: any, mob: any) {
+      activeArenaEngine = this;
+      const { profile, derived } = getDiaRpgState();
+      const mlvl = Math.max(
+        1,
+        profile.level || 1,
+        (this.config?.dropLevel || 1) * 3,
+        (this.config?.episode || 1) * 4,
+      );
+      const spriteStr = String(mob?.spriteId || mob?.kind || '');
+      const archetype: DiaMonsterArchetype = mob?.isBoss
+        ? 'act_boss'
+        : mob?.isElite
+          ? 'unique_elite'
+          : /wraith|ghost|specter|skeleton|lich|bat/i.test(spriteStr)
+            ? 'wraith_ghost'
+            : 'normal_h2h';
+      const d2Drops = rollD2MonsterDrops({
+        mlvl,
+        archetype,
+        playersCount: profile.playersCount,
+        magicFind: derived.magicFind,
+      });
+      if (Array.isArray(this.drops) && d2Drops.length > 0) {
+        d2Drops.forEach((d2, idx) => {
+          const angle = (idx / Math.max(1, d2Drops.length)) * Math.PI * 2 + Math.random() * 0.4;
+          const dist = mob?.isBoss ? 18 + idx * 12 : 10 + idx * 9;
+          this.drops.push({
+            x: (mob?.x || this.playerX || 0) + Math.cos(angle) * dist,
+            y: (mob?.y || this.playerY || 0) + Math.sin(angle) * dist,
+            kind: 'equip',
+            value: 1,
+            equip: makeFakeArenaEquipFromD2(d2, mlvl),
+          });
+          const rar = d2.item?.rarity;
+          if (rar === 'unique' || rar === 'runeword' || rar === 'set' || d2.kind === 'rune') {
+            this.audio?.playDiabloDrop?.(rar === 'set' ? 'legendary' : 'mythic');
+            pushFloatingTextSafe(
+              this,
+              mob?.x || this.playerX || 0,
+              (mob?.y || this.playerY || 0) - 28 - idx * 14,
+              this.lang === 'ko' ? d2.labelKo : d2.labelEn,
+              d2.groundColor,
+              1.45,
+              true,
+            );
+          }
+        });
+      }
+      const res = origHandleMobKilled.call(this, mob);
+      drainDiaArenaDropsFromEarned(this);
+      return res;
+    };
+  }
+
+  if (typeof origDetach === 'function') {
+    proto.detach = function (this: any) {
+      drainDiaArenaDropsFromEarned(this);
+      if (activeArenaEngine === this) {
+        activeArenaEngine = null;
+      }
+      return origDetach.call(this);
+    };
+  }
 
   // 1. Tower level-up 3-choice cards come strictly from the selected Diablo 2 class
   proto.openNextLevelUpChoice = function (this: any) {
@@ -1661,7 +1800,9 @@ export function installDiaArenaSkillsBridge(): void {
 
   // 3. Fire every invested Diablo 2 skill automatically in Tower combat + update summons/projectiles
   proto.update = function (this: any, dt: number, now: number) {
+    activeArenaEngine = this;
     origUpdate.call(this, dt, now);
+    drainDiaArenaDropsFromEarned(this);
     updateDiaEntities(this, dt, now);
 
     if (this.status !== 'running') return;

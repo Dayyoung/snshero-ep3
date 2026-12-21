@@ -1,16 +1,29 @@
 import { BrowserQuestEngine } from '../quest/engine';
-import type { DiaEquipSlot } from './diaItemsData';
 import {
-  addDiaLootToBag,
+  collectDiaDropPayload,
   getDiaRpgState,
+  grantHoradricTestBundle,
   openEp4SetupModal,
+  registerDiaGoldBridgeHandlers,
+  registerDiaPotionEffectHandler,
   registerDiaStatsMutatedCallback,
+  setDiaPlayersCount,
   syncDiaEngineContext,
+  useDiaBeltSlot,
 } from './diaRpgState';
+import {
+  rollD2MonsterDrops,
+  rollForcedD2CategoryDrop,
+  type DiaDropPayload,
+  type DiaMonsterArchetype,
+} from './diaDropEngine';
+import {
+  drainDiaArenaDropsFromEarned,
+  getActiveDiaArenaEngine,
+} from './diaArenaSkillsBridge';
 
 let bridgeInstalled = false;
 let activeEngine: any = null;
-let lastLootAt = 0;
 
 declare global {
   interface Window {
@@ -28,6 +41,79 @@ function applyNicknameToEngine(engine: any): void {
   const { profile } = getDiaRpgState();
   if (profile.nickname && profile.nickname.trim().length > 0) {
     engine.player.name = profile.nickname.trim();
+  }
+}
+
+function isEditableInput(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  return target.isContentEditable;
+}
+
+function spawnD2DropOnFieldOrCollect(
+  engine: any,
+  d2: DiaDropPayload,
+  originGx?: number,
+  originGy?: number,
+  fromChest = false,
+): void {
+  if (!engine || !Array.isArray(engine.items) || !engine.player) {
+    collectDiaDropPayload(d2, false);
+    return;
+  }
+  const baseGx = typeof originGx === 'number' ? originGx : Math.round(engine.player.gridX || 0);
+  const baseGy = typeof originGy === 'number' ? originGy : Math.round(engine.player.gridY || 0);
+  const offsets: Array<[number, number]> = [
+    [0, 0],
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+    [1, 1],
+    [-1, 1],
+    [1, -1],
+    [-1, -1],
+  ];
+  let chosenGx = baseGx;
+  let chosenGy = baseGy;
+  for (const [ox, oy] of offsets) {
+    const tx = baseGx + ox;
+    const ty = baseGy + oy;
+    const occupied = engine.items.some((it: any) => it.gridX === tx && it.gridY === ty);
+    const blocked = typeof engine.isBlocked === 'function' ? engine.isBlocked(tx, ty) : false;
+    if (!occupied && !blocked) {
+      chosenGx = tx;
+      chosenGy = ty;
+      break;
+    }
+  }
+
+  const rarity = d2.item?.rarity;
+  const kind =
+    rarity === 'unique' || rarity === 'runeword' || d2.kind === 'rune'
+      ? 'goldensword'
+      : rarity === 'set'
+        ? 'goldenarmor'
+        : rarity === 'rare' || rarity === 'magic'
+          ? 'bluesword'
+          : d2.kind === 'potion'
+            ? 'flask'
+            : 'sword2';
+
+  const groundItem: any = {
+    id: engine.nextEntityId ? engine.nextEntityId++ : Date.now() + Math.floor(Math.random() * 10000),
+    kind,
+    gridX: chosenGx,
+    gridY: chosenGy,
+    fromChest,
+    droppedByPlayerKill: !fromChest,
+    __diaDrop: d2,
+  };
+  engine.items.push(groundItem);
+
+  if (rarity === 'unique' || rarity === 'runeword' || rarity === 'set' || d2.kind === 'rune') {
+    engine.audio?.playDiabloDrop?.(rarity === 'set' ? 'legendary' : 'mythic');
   }
 }
 
@@ -58,55 +144,240 @@ export function jumpToEpisode4ClassTest(): boolean {
   return true;
 }
 
+const VALID_DROP_CATEGORIES = new Set([
+  'potion',
+  'gem',
+  'rune',
+  'highrune',
+  'charm',
+  'jewel',
+  'normal',
+  'eth',
+  'socket',
+  'magic',
+  'rare',
+  'set',
+  'unique',
+  'runeword',
+]);
+
 export function handleDiaSlashCommand(rawInput: string): boolean {
   const normalized = rawInput.trim().toLowerCase().replace(/\s+/g, ' ');
   if (normalized === '/test class' || normalized === '/testclass') {
     return jumpToEpisode4ClassTest();
   }
+
+  // Authentic Diablo II /players 1..8 & /p1..8
+  const playersMatch = normalized.match(/^\/(?:players\s*|p)([1-8])$/);
+  if (playersMatch) {
+    const count = parseInt(playersMatch[1], 10);
+    setDiaPlayersCount(count);
+    const isEn = activeEngine?.lang === 'en';
+    activeEngine?.showToast?.(
+      isEn
+        ? `Diablo II Monsters & NoDrop scaled to /players ${count}`
+        : `디아블로 2 난이도·드랍율 적용: /players ${count}`,
+    );
+    return true;
+  }
+
+  if (normalized === '/cube gift' || normalized === '/cubegift') {
+    grantHoradricTestBundle();
+    activeEngine?.showToast?.(
+      activeEngine?.lang === 'en'
+        ? '[Horadric Gift] Granted Jah + Ith + Ber + 3os Mage Plate!'
+        : '[호라드림 시험 꾸러미] 자·아이드·베르 룬 + 3홈 메이지 플레이트 지급!',
+    );
+    return true;
+  }
+
+  // /drop <category> (e.g. /drop unique, /drop rune, /drop highrune, /drop set, /drop runeword, /drop eth, /drop charm)
+  const dropMatch = normalized.match(/^\/drop(?:\s+([a-z]+))?$/);
+  if (dropMatch) {
+    const rawCat = dropMatch[1] || 'unique';
+    const cat = (VALID_DROP_CATEGORIES.has(rawCat) ? rawCat : 'unique') as Parameters<
+      typeof rollForcedD2CategoryDrop
+    >[0];
+    const mlvl = Math.max(85, getDiaRpgState().profile.level || 1);
+    const payload = rollForcedD2CategoryDrop(cat, mlvl);
+    const ok = collectDiaDropPayload(payload, false);
+    if (!ok && activeEngine) {
+      spawnD2DropOnFieldOrCollect(activeEngine, payload);
+    }
+    activeEngine?.showToast?.(
+      activeEngine?.lang === 'en'
+        ? `[D2 Drop] ${payload.labelEn}`
+        : `[D2 드랍] ${payload.labelKo}`,
+    );
+    return true;
+  }
+
   return false;
 }
 
-function installChatCommandInterceptor(): void {
+function installChatAndBeltHotkeys(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-  // Expose console helpers for /test class
   window.diaCmd = (cmd: string) => handleDiaSlashCommand(cmd);
   window.testClass = () => jumpToEpisode4ClassTest();
 
-  // Intercept Enter key in any in-game chat input when the user types "/test class"
   window.addEventListener(
     'keydown',
     (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-      const target = e.target as HTMLInputElement | HTMLTextAreaElement | null;
-      if (!target || (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA')) return;
-      if (target.dataset?.diaIgnoreCmd === 'true') return;
-      const val = (target.value || '').trim();
-      if (!val.startsWith('/')) return;
-      if (handleDiaSlashCommand(val)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const nativeSetter = Object.getOwnPropertyDescriptor(
-          window.HTMLInputElement.prototype,
-          'value',
-        )?.set;
-        if (nativeSetter && target.tagName === 'INPUT') {
-          nativeSetter.call(target, '');
-        } else {
-          target.value = '';
+      if (e.isComposing || e.keyCode === 229) return;
+
+      // 1) Slash command interception in chat inputs
+      if (e.key === 'Enter') {
+        const target = e.target as HTMLInputElement | HTMLTextAreaElement | null;
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+          if (target.dataset?.diaIgnoreCmd === 'true') return;
+          const val = (target.value || '').trim();
+          if (val.startsWith('/') && handleDiaSlashCommand(val)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const nativeSetter = Object.getOwnPropertyDescriptor(
+              window.HTMLInputElement.prototype,
+              'value',
+            )?.set;
+            if (nativeSetter && target.tagName === 'INPUT') {
+              nativeSetter.call(target, '');
+            } else {
+              target.value = '';
+            }
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+            return;
+          }
         }
-        target.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      // 2) Authentic Diablo II 1-4 Belt Potion Hotkeys (when not typing or picking level-up cards)
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && !isEditableInput(e.target)) {
+        if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
+          const arena = getActiveDiaArenaEngine();
+          if (arena && arena.levelUpChoices) return; // Don't steal 1/2/3 from Arena level-up modal
+          if (activeEngine && activeEngine.activeChoice) return;
+          if (getDiaRpgState().showEp4Modal) return;
+          const idx = (parseInt(e.key, 10) - 1) as 0 | 1 | 2 | 3;
+          if (useDiaBeltSlot(idx)) {
+            e.preventDefault();
+          }
+        }
       }
     },
     true,
   );
 }
 
+function wireGoldAndPotionHandlers(): void {
+  registerDiaGoldBridgeHandlers(
+    (cost: number) => {
+      if (activeEngine && typeof activeEngine.spendGold === 'function') {
+        const ok = Boolean(activeEngine.spendGold(cost));
+        if (ok) {
+          syncDiaEngineContext({ gold: activeEngine.save?.gold || 0 });
+        }
+        return ok;
+      }
+      const curGold = getDiaRpgState().liveGold;
+      if (curGold < cost) return false;
+      syncDiaEngineContext({ gold: Math.max(0, curGold - cost) });
+      return true;
+    },
+    (amount: number) => {
+      if (activeEngine && typeof activeEngine.grantGold === 'function') {
+        activeEngine.grantGold(amount);
+        syncDiaEngineContext({ gold: activeEngine.save?.gold || 0 });
+        return;
+      }
+      syncDiaEngineContext({ gold: getDiaRpgState().liveGold + amount });
+    },
+  );
+
+  registerDiaPotionEffectHandler((ev) => {
+    const now = performance.now();
+    const isThrow = Boolean(ev.throwKind);
+    const dmg =
+      isThrow && ev.throwMin !== undefined && ev.throwMax !== undefined
+        ? Math.round(ev.throwMin + Math.random() * Math.max(1, ev.throwMax - ev.throwMin))
+        : 0;
+
+    // A) Apply inside active Arena / Tower battle if running
+    const arena = getActiveDiaArenaEngine();
+    if (arena && arena.status === 'running') {
+      if (!isThrow) {
+        const addHp = Math.round(ev.hpFlat + ((arena.maxHp || 100) * ev.hpPct) / 100);
+        const addMp = Math.round(ev.mpFlat + ((arena.maxMp || 50) * ev.mpPct) / 100);
+        if (addHp > 0) {
+          arena.hp = Math.min(arena.maxHp || 100, (arena.hp || 0) + addHp);
+        }
+        if (addMp > 0) {
+          arena.mp = Math.min(arena.maxMp || 50, (arena.mp || 0) + addMp);
+        }
+        arena.audio?.play?.('heal');
+      } else if (Array.isArray(arena.mobs)) {
+        const radius = ev.throwKind === 'gas' ? 190 : 165;
+        for (const mob of [...arena.mobs]) {
+          if (!mob || mob.hp <= 0) continue;
+          const dist = Math.hypot((mob.x || 0) - (arena.playerX || 0), (mob.y || 0) - (arena.playerY || 0));
+          if (dist <= radius) {
+            if (typeof arena.damageMob === 'function') {
+              arena.damageMob(mob, dmg, ev.throwKind === 'fire');
+            } else {
+              mob.hp = Math.max(0, mob.hp - dmg);
+            }
+          }
+        }
+        arena.audio?.play?.('hit');
+      }
+      arena.emitHud?.();
+    }
+
+    // B) Also apply to Field player state
+    if (activeEngine && activeEngine.player) {
+      const p = activeEngine.player;
+      if (!isThrow) {
+        const addHp = Math.round(ev.hpFlat + ((p.maxHp || 100) * ev.hpPct) / 100);
+        const addMp = Math.round(ev.mpFlat + ((p.maxMp || 50) * ev.mpPct) / 100);
+        if (addHp > 0) {
+          p.hp = Math.min(p.maxHp || 100, (p.hp || 0) + addHp);
+          activeEngine.pushFloatingText?.(p.x + 8, p.y - 14, `+${addHp} HP`, '#f87171', now);
+        }
+        if (addMp > 0 && typeof p.mp === 'number') {
+          p.mp = Math.min(p.maxMp || 50, p.mp + addMp);
+          activeEngine.pushFloatingText?.(p.x + 8, p.y - 24, `+${addMp} MP`, '#60a5fa', now);
+        }
+        activeEngine.audio?.play?.('heal');
+      } else {
+        const fx = ev.throwKind === 'gas' ? 'celia_gust' : 'ignis_flame';
+        activeEngine.pushPixelFx?.(fx, p.x, p.y, 650, 'fx', now);
+        activeEngine.pushFloatingText?.(
+          p.x + 8,
+          p.y - 16,
+          `${activeEngine.lang === 'en' ? ev.potionNameEn : ev.potionNameKo} (${dmg})`,
+          ev.throwKind === 'gas' ? '#4ade80' : '#fb923c',
+          now,
+        );
+        if (Array.isArray(activeEngine.mobs)) {
+          for (const mob of activeEngine.mobs) {
+            if (!mob || mob.dead || mob.hp <= 0) continue;
+            const dGrid = Math.hypot((mob.gridX || 0) - (p.gridX || 0), (mob.gridY || 0) - (p.gridY || 0));
+            if (dGrid <= 3.5) {
+              mob.hp = Math.max(0, mob.hp - dmg);
+            }
+          }
+        }
+      }
+      activeEngine.emitHud?.();
+    }
+  });
+}
+
 export function installDiaRpgBridge(): void {
   if (bridgeInstalled) return;
   bridgeInstalled = true;
 
-  installChatCommandInterceptor();
+  installChatAndBeltHotkeys();
+  wireGoldAndPotionHandlers();
 
   registerDiaStatsMutatedCallback(() => {
     if (!activeEngine) return;
@@ -129,7 +400,11 @@ export function installDiaRpgBridge(): void {
   const origGrantXp = proto.grantXp;
   const origStartGame = proto.startGame;
   const origLoadStage = proto.loadStage;
+  const origOpenChest = proto.openChest;
   const origPickupItem = proto.pickupItem;
+  const origGrantFieldMobDrops = proto.grantFieldMobDrops;
+  const origCompleteArenaBattle = proto.completeArenaBattle;
+  const origGetFieldDashCooldownMs = proto.getFieldDashCooldownMs;
   const origEmitHud = proto.emitHud;
 
   if (typeof origGetHeroTotalStats === 'function') {
@@ -196,23 +471,152 @@ export function installDiaRpgBridge(): void {
     };
   }
 
+  // Enigma ('수수께끼') Teleport cooldown reduction on Field!
+  if (typeof origGetFieldDashCooldownMs === 'function') {
+    proto.getFieldDashCooldownMs = function patchedGetFieldDashCooldownMs() {
+      if (getDiaRpgState().derived.teleport) {
+        return 650;
+      }
+      return origGetFieldDashCooldownMs.call(this);
+    };
+  }
+
+  // Authentic Diablo II Chest TC Drop Hook
+  if (typeof origOpenChest === 'function') {
+    proto.openChest = function patchedOpenChest(chest: any, now: number) {
+      activeEngine = this;
+      const wasOpened = Boolean(chest?.opened);
+      this.__diaSuppressLegacyLootPopup = true;
+      let res: any;
+      try {
+        res = origOpenChest.call(this, chest, now);
+      } finally {
+        this.__diaSuppressLegacyLootPopup = false;
+      }
+      if (!wasOpened && chest?.opened) {
+        const { profile, derived } = getDiaRpgState();
+        const mlvl = Math.max(
+          1,
+          this.save?.level || 1,
+          profile.level || 1,
+          (this.currentStageDef?.episode || 1) * 4,
+        );
+        const drops = rollD2MonsterDrops({
+          mlvl,
+          archetype: 'chest',
+          playersCount: profile.playersCount,
+          magicFind: derived.magicFind,
+        });
+        drops.forEach((d2, idx) => {
+          if (idx === 0) {
+            const ok = collectDiaDropPayload(d2, false);
+            if (ok && this.player) {
+              this.pushFloatingText?.(
+                this.player.x + 8,
+                this.player.y - 14,
+                this.lang === 'en' ? d2.labelEn : d2.labelKo,
+                d2.groundColor,
+                now,
+              );
+              return;
+            }
+          }
+          spawnD2DropOnFieldOrCollect(this, d2, chest.gridX, chest.gridY, true);
+        });
+        this.emitHud?.();
+      }
+      return res;
+    };
+  }
+
+  // Authentic Diablo II Field Mob Kill Drop Hook
+  if (typeof origGrantFieldMobDrops === 'function') {
+    proto.grantFieldMobDrops = function patchedGrantFieldMobDrops(victim: any, now: number) {
+      activeEngine = this;
+      const res = origGrantFieldMobDrops.call(this, victim, now);
+      const { profile, derived } = getDiaRpgState();
+      const mlvl = Math.max(
+        1,
+        this.save?.level || 1,
+        profile.level || 1,
+        (this.currentStageDef?.episode || 1) * 4,
+      );
+      const spriteStr = String(victim?.kind || victim?.spriteName || '');
+      const archetype: DiaMonsterArchetype = victim?.isStageBoss
+        ? 'act_boss'
+        : victim?.isFieldElite
+          ? 'unique_elite'
+          : /wraith|ghost|specter|skeleton|bat|eye/i.test(spriteStr)
+            ? 'wraith_ghost'
+            : 'normal_h2h';
+      const drops = rollD2MonsterDrops({
+        mlvl,
+        archetype,
+        playersCount: profile.playersCount,
+        magicFind: derived.magicFind,
+      });
+      for (const d2 of drops) {
+        spawnD2DropOnFieldOrCollect(this, d2, victim?.gridX, victim?.gridY, false);
+      }
+      return res;
+    };
+  }
+
+  // Authentic Diablo II Ground Item Pickup Hook
   if (typeof origPickupItem === 'function') {
     proto.pickupItem = function patchedPickupItem(item: any, now: number) {
       activeEngine = this;
-      const kind = String(item?.kind || '');
-      const res = origPickupItem.call(this, item, now);
-      // Convert picked-up weapons/armor/gear drops into compatible /dia 10-slot equipment
-      if (now - lastLootAt > 600 && kind && !['flask', 'burger', 'cake', 'firepotion'].includes(kind)) {
-        lastLootAt = now;
-        let preferredSlot: DiaEquipSlot | undefined;
-        if (kind.includes('sword') || kind.includes('axe') || kind.includes('morningstar')) {
-          preferredSlot = 'weapon';
-        } else if (kind.includes('armor') || kind === 'firefox') {
-          preferredSlot = Math.random() < 0.55 ? 'armor' : 'helm';
+      const d2 = item?.__diaDrop as DiaDropPayload | undefined;
+      if (d2) {
+        const ok = collectDiaDropPayload(d2, false);
+        if (ok) {
+          if (Array.isArray(this.items)) {
+            const idx = this.items.indexOf(item);
+            if (idx >= 0) this.items.splice(idx, 1);
+          }
+          this.audio?.play?.('loot');
+          if (this.player) {
+            this.pushFloatingText?.(
+              this.player.x + 8,
+              this.player.y - 14,
+              this.lang === 'en' ? d2.labelEn : d2.labelKo,
+              d2.groundColor,
+              now,
+            );
+          }
+          this.emitHud?.();
+        } else if (typeof this.showToast === 'function') {
+          this.showToast(
+            this.lang === 'en'
+              ? 'Inventory Bag is full (40/40)! Sell or discard items first.'
+              : '가방이 가득 찼습니다 (40/40)! 장비를 먼저 처분해 주세요.',
+          );
         }
-        addDiaLootToBag(Math.max(1, this.save?.level || 1), preferredSlot);
+        return;
       }
-      return res;
+
+      // Suppress legacy chest sword1/clotharmor modal when D2 chest drop just rolled
+      if (this.__diaSuppressLegacyLootPopup) {
+        if (Array.isArray(this.items)) {
+          const idx = this.items.indexOf(item);
+          if (idx >= 0) this.items.splice(idx, 1);
+        }
+        return;
+      }
+
+      return origPickupItem.call(this, item, now);
+    };
+  }
+
+  // Ensure no __diaDrop placeholder objects leak into QuestSaveData.inventory on Arena victory
+  if (typeof origCompleteArenaBattle === 'function') {
+    proto.completeArenaBattle = function patchedCompleteArenaBattle(result: any) {
+      activeEngine = this;
+      if (result && Array.isArray(result.itemsEarned)) {
+        drainDiaArenaDropsFromEarned(result);
+        result.itemsEarned = result.itemsEarned.filter((eq: any) => !eq?.__diaDrop);
+      }
+      return origCompleteArenaBattle.call(this, result);
     };
   }
 

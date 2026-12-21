@@ -328,6 +328,70 @@
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
 }
 
+/* ============================================================================
+ * Diablo II Item Icon Wells, Socket Rings, Ethereal Frosted Badge & HUD Belt
+ * ========================================================================== */
+
+.dia-d2-icon-well {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: radial-gradient(circle at 50% 38%, #2a241e 0%, #141210 100%);
+  border: 1px solid #5c4b2c;
+  box-shadow:
+    inset 0 1px 6px rgba(0, 0, 0, 0.82),
+    0 1px 3px rgba(24, 18, 14, 0.25);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dia-d2-icon-well[data-ethereal="true"] {
+  background: radial-gradient(circle at 50% 38%, #1e2d38 0%, #0f1720 100%);
+  border-color: rgba(125, 211, 252, 0.65);
+}
+
+.dia-d2-icon-img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
+}
+
+.dia-d2-icon-well[data-ethereal="true"] .dia-d2-icon-img {
+  opacity: 0.74;
+  filter: drop-shadow(0 0 5px rgba(125, 211, 252, 0.55));
+}
+
+.dia-socket-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 38% 32%, #292524 0%, #0c0a09 100%);
+  border: 1.5px solid #95877a;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.dia-socket-ring[data-filled="true"] {
+  border-color: #d4af37;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.75),
+    0 0 6px rgba(212, 175, 55, 0.35);
+}
+
+.dia-hud-belt-bar {
+  background: rgba(24, 19, 16, 0.92);
+  border: 1.5px solid #704c24;
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(245, 214, 123, 0.25);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dia-crimson-btn,
   .dia-paper-btn,
