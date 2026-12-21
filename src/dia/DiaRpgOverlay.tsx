@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Backpack,
   Check,
   Dices,
   GitBranch,
@@ -10,7 +9,6 @@ import {
   Shield,
   Sparkles,
   Swords,
-  User,
   X,
 } from 'lucide-react';
 import {
@@ -95,65 +93,161 @@ export const DiaRpgOverlay: React.FC = () => {
     }
   }, [activeWindow, state.profile.classId]);
 
-  // Inject "스킬트리창" button directly into QuestApp's #quest-game-menu hamburger drawer
-  // without modifying any /game (src/quest/*) files!
+  // Inject all /dia RPG menu items (Character/Stats, Skill Picker, Skill Tree, Gear, Sanctuary)
+  // directly into QuestApp's #quest-game-menu hamburger drawer so mobile viewports stay uncluttered!
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
-    const injectSkillTreeMenuItem = () => {
+    const closeHamburgerDrawer = () => {
+      const toggleBtn = document.querySelector(
+        'button[data-testid="quest-hamburger-btn"]',
+      ) as HTMLButtonElement | null;
+      if (toggleBtn) toggleBtn.click();
+    };
+
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const injectDiaHamburgerSubmenu = () => {
       const menuNav = document.getElementById('quest-game-menu');
       if (!menuNav) return;
 
-      const existing = menuNav.querySelector('[data-testid="dia-menu-skill-tree-btn"]') as HTMLButtonElement | null;
       const curState = getDiaRpgState();
       const isKo = curState.lang === 'ko';
-      const pts = curState.profile.unspentSkillPoints;
-      const labelText = isKo ? '스킬트리창' : 'Skill Tree';
-      const badgeHtml =
-        pts > 0
-          ? `<span style="background:#a12f35;color:#faf7f0;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:900;">+${pts}</span>`
-          : `<span style="color:#704c24;font-size:10px;font-weight:800;">D2</span>`;
+      const curCls = curState.profile.classId ? DIA_CLASS_MAP[curState.profile.classId] : null;
+      const heroName = escapeHtml(curState.profile.nickname || (isKo ? '카단' : 'Kadan'));
+      const classLabel = curCls
+        ? isKo
+          ? curCls.nameKo
+          : curCls.nameEn
+        : isKo
+          ? '미전직'
+          : 'Novice';
+      const statPts = curState.profile.unspentStatPoints;
+      const skillPts = curState.profile.unspentSkillPoints;
 
-      if (existing) {
-        const badgeWrap = existing.querySelector('[data-dia-badge]');
-        if (badgeWrap) badgeWrap.innerHTML = badgeHtml;
-        return;
+      let container = menuNav.querySelector(
+        '[data-testid="dia-menu-rpg-group"]',
+      ) as HTMLDivElement | null;
+
+      const renderItemsHtml = () => {
+        const statBadge =
+          statPts > 0
+            ? `<span style="background:#a12f35;color:#faf7f0;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums;">+${statPts}</span>`
+            : `<span style="color:#574b42;font-size:10px;font-weight:800;">C</span>`;
+        const skillBadge =
+          skillPts > 0
+            ? `<span style="background:#a12f35;color:#faf7f0;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums;">+${skillPts}</span>`
+            : `<span style="color:#574b42;font-size:10px;font-weight:800;">T</span>`;
+        const treeBadge =
+          skillPts > 0
+            ? `<span style="background:#a12f35;color:#faf7f0;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums;">+${skillPts}</span>`
+            : `<span style="color:#704c24;font-size:10px;font-weight:800;">D2</span>`;
+
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px 2px;font-size:10px;font-weight:900;color:#704c24;letter-spacing:0.04em;">
+            <span>${heroName} · ${escapeHtml(classLabel)}</span>
+            <span>Lv.${curState.profile.level || 1}</span>
+          </div>
+          <button type="button" data-dia-action="char" data-testid="dia-menu-char-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#241c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span>${isKo ? '캐릭터 · 스탯' : 'Character & Stats'}</span>
+            </span>
+            ${statBadge}
+          </button>
+          <button type="button" data-dia-action="skill_picker" data-testid="dia-menu-skill-picker-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a12f35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" x2="19" y1="19" y2="13"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" x2="9" y1="14" y2="18"></line></svg>
+              <span>${isKo ? '스킬 선택 (3택)' : 'Skill Picker'}</span>
+            </span>
+            ${skillBadge}
+          </button>
+          <button type="button" data-dia-action="skills" data-testid="dia-menu-skill-tree-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a12f35" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+              <span>${isKo ? '스킬트리창' : 'Skill Tree'}</span>
+            </span>
+            ${treeBadge}
+          </button>
+          <button type="button" data-dia-action="inventory" data-testid="dia-menu-gear-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#704c24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path><path d="M8 10h8"></path></svg>
+              <span>${isKo ? '장비 · 가방' : 'Gear & Bag'}</span>
+            </span>
+            <span style="color:#574b42;font-size:10px;font-weight:800;">I</span>
+          </button>
+          <button type="button" data-dia-action="sanctuary" data-testid="dia-menu-sanctuary-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#365f4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+              <span>${isKo ? '전직성소' : 'Class Sanctuary'}</span>
+            </span>
+            <span style="color:#574b42;font-size:10px;font-weight:800;">J</span>
+          </button>
+        `;
+      };
+
+      const sig = `${isKo ? 'ko' : 'en'}|${heroName}|${classLabel}|${curState.profile.level}|${statPts}|${skillPts}`;
+
+      if (!container) {
+        container = document.createElement('div');
+        container.setAttribute('data-testid', 'dia-menu-rpg-group');
+        container.style.cssText =
+          'display:flex;flex-direction:column;gap:4px;padding:6px;margin:2px 0 4px;border:1px solid #cfc3b5;border-radius:4px;background:#f5eee3;';
+        container.addEventListener('click', (e) => {
+          const btn = (e.target as HTMLElement | null)?.closest('button[data-dia-action]') as HTMLButtonElement | null;
+          if (!btn) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const action = btn.getAttribute('data-dia-action');
+          closeHamburgerDrawer();
+          if (action === 'char') {
+            if (!getDiaRpgState().profile.classId) {
+              openEp4SetupModal(false);
+            } else {
+              setMobileTab('character');
+              setActiveWindow('sheet');
+            }
+          } else if (action === 'skill_picker') {
+            setActiveWindow('skill_picker');
+          } else if (action === 'skills') {
+            setActiveWindow('skills');
+          } else if (action === 'inventory') {
+            setMobileTab('inventory');
+            setActiveWindow('sheet');
+          } else if (action === 'sanctuary') {
+            setActiveWindow('sanctuary');
+          }
+        });
+
+        const firstChild = menuNav.firstElementChild;
+        if (firstChild && firstChild.nextSibling) {
+          menuNav.insertBefore(container, firstChild.nextSibling);
+        } else {
+          menuNav.appendChild(container);
+        }
       }
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('data-testid', 'dia-menu-skill-tree-btn');
-      btn.className =
-        'bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95';
-      btn.innerHTML = `<span style="display:flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a12f35" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg><span>${labelText}</span></span><span data-dia-badge>${badgeHtml}</span>`;
-
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        // Close hamburger drawer cleanly
-        const toggleBtn = document.querySelector(
-          'button[data-testid="quest-hamburger-btn"]',
-        ) as HTMLButtonElement | null;
-        if (toggleBtn) toggleBtn.click();
-        setActiveWindow('skills');
-      });
-
-      // Insert near top of hamburger menu list
-      const firstChild = menuNav.firstElementChild;
-      if (firstChild && firstChild.nextSibling) {
-        menuNav.insertBefore(btn, firstChild.nextSibling);
-      } else {
-        menuNav.appendChild(btn);
+      if (container.getAttribute('data-dia-sig') !== sig) {
+        container.setAttribute('data-dia-sig', sig);
+        container.innerHTML = renderItemsHtml();
       }
     };
 
-    injectSkillTreeMenuItem();
+    injectDiaHamburgerSubmenu();
     const observer = new MutationObserver(() => {
-      injectSkillTreeMenuItem();
+      injectDiaHamburgerSubmenu();
     });
     observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [state.lang, state.profile.unspentSkillPoints]);
+  }, [
+    state.lang,
+    state.profile.nickname,
+    state.profile.classId,
+    state.profile.level,
+    state.profile.unspentStatPoints,
+    state.profile.unspentSkillPoints,
+  ]);
 
   // Global keyboard shortcuts: C (Character), T (3-Choice Skill Picker), I (Inventory), J (Sanctuary), Escape (Close)
   useEffect(() => {
@@ -210,9 +304,7 @@ export const DiaRpgOverlay: React.FC = () => {
 
   const lang = state.lang;
   const cls = state.profile.classId ? DIA_CLASS_MAP[state.profile.classId] : null;
-  const displayName = state.profile.nickname || (lang === 'ko' ? '카단' : 'Kadan');
   const unspentSkills = state.profile.unspentSkillPoints;
-  const unspentStats = state.profile.unspentStatPoints;
 
   // 3-choice cards for the continuous Tower-style skill picker
   const skillChoices = useMemo(() => {
@@ -225,104 +317,6 @@ export const DiaRpgOverlay: React.FC = () => {
       {/* Screen-reader live region */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {state.announcement}
-      </div>
-
-      {/* Compact Non-Interfering HUD Action Dock (SNSHero Paper + Ink + Crimson badges) */}
-      <div className="pointer-events-none fixed right-2 top-[58px] sm:top-[64px] flex flex-col items-end gap-1.5">
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1 rounded-sm border border-[#cfc3b5] bg-[#faf7f0]/95 p-1 shadow-md backdrop-blur-xs">
-          {/* Nickname & Class Pill */}
-          <button
-            type="button"
-            onClick={() => {
-              if (!cls) {
-                openEp4SetupModal(false);
-              } else {
-                setMobileTab('character');
-                setActiveWindow('sheet');
-              }
-            }}
-            className="flex min-h-[34px] items-center gap-1.5 rounded-sm border border-[#ded3c7] bg-[#f5eee3] px-2 text-[11px] font-black text-[#241c17] hover:border-[#95877a]"
-            title={lang === 'ko' ? '캐릭터 정보 열기 (C)' : 'Open Character (C)'}
-          >
-            {cls ? (
-              <DiaClassEmblem classId={cls.id} size={14} />
-            ) : (
-              <Sparkles size={14} color="#a12f35" aria-hidden="true" />
-            )}
-            <span className="max-w-[82px] truncate">{displayName}</span>
-            <span className="hidden sm:inline text-[#704c24]">
-              {cls ? (lang === 'ko' ? cls.nameKo : cls.nameEn) : lang === 'ko' ? '미전직' : 'Novice'}
-            </span>
-          </button>
-
-          {/* Character Sheet (C) */}
-          <button
-            type="button"
-            onClick={() => {
-              setMobileTab('character');
-              setActiveWindow((prev) => (prev === 'sheet' ? null : 'sheet'));
-            }}
-            className="dia-paper-btn relative flex min-h-[34px] items-center gap-1 px-2 text-[11px] font-black"
-            aria-label={lang === 'ko' ? '캐릭터 창 (단축키 C)' : 'Character Sheet (C)'}
-          >
-            <User size={13} color="#241c17" aria-hidden="true" />
-            <span className="hidden sm:inline">{lang === 'ko' ? '캐릭터' : 'Char'}</span>
-            <span className="text-[10px] text-[#574b42]">C</span>
-            {unspentStats > 0 && (
-              <span className="dia-tabular -mr-0.5 rounded-sm bg-[#a12f35] px-1 text-[10px] font-black text-[#faf7f0]">
-                +{unspentStats}
-              </span>
-            )}
-          </button>
-
-          {/* 3-Choice Skill Picker (T) */}
-          <button
-            type="button"
-            onClick={() => setActiveWindow((prev) => (prev === 'skill_picker' ? null : 'skill_picker'))}
-            className={`relative flex min-h-[34px] items-center gap-1 px-2 text-[11px] font-black ${
-              unspentSkills > 0 ? 'dia-crimson-btn' : 'dia-paper-btn'
-            }`}
-            aria-label={lang === 'ko' ? '스킬 선택 창 (단축키 T)' : 'Skill Picker (T)'}
-          >
-            <Swords size={13} aria-hidden="true" />
-            <span className="hidden sm:inline">{lang === 'ko' ? '스킬' : 'Skills'}</span>
-            <span className="text-[10px] opacity-80">T</span>
-            {unspentSkills > 0 && (
-              <span className="dia-tabular -mr-0.5 rounded-sm bg-[#faf7f0] px-1 text-[10px] font-black text-[#a12f35]">
-                +{unspentSkills}
-              </span>
-            )}
-          </button>
-
-          {/* Inventory & 10-Slot Equipment (I) */}
-          <button
-            type="button"
-            onClick={() => {
-              setMobileTab('inventory');
-              setActiveWindow((prev) => (prev === 'sheet' ? null : 'sheet'));
-            }}
-            className="dia-paper-btn flex min-h-[34px] items-center gap-1 px-2 text-[11px] font-black"
-            aria-label={lang === 'ko' ? '인벤토리 및 장비 창 (단축키 I)' : 'Inventory & Gear (I)'}
-          >
-            <Backpack size={13} color="#704c24" aria-hidden="true" />
-            <span className="hidden sm:inline">{lang === 'ko' ? '장비' : 'Gear'}</span>
-            <span className="text-[10px] text-[#574b42]">I</span>
-          </button>
-
-          {/* Class Change Sanctuary (J) */}
-          <button
-            type="button"
-            onClick={() => setActiveWindow((prev) => (prev === 'sanctuary' ? null : 'sanctuary'))}
-            className={`dia-paper-btn flex min-h-[34px] items-center gap-1 px-2 text-[11px] font-black ${
-              state.inElwinVillage ? 'ring-1 ring-[#a12f35]' : ''
-            }`}
-            aria-label={lang === 'ko' ? '전직성소 (단축키 J)' : 'Class Sanctuary (J)'}
-          >
-            <RefreshCw size={13} color="#365f4d" aria-hidden="true" />
-            <span className="hidden md:inline">{lang === 'ko' ? '전직성소' : 'Sanctuary'}</span>
-            <span className="text-[10px] text-[#574b42]">J</span>
-          </button>
-        </div>
       </div>
 
       {/* =====================================================================
