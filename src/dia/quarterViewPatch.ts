@@ -1,4 +1,4 @@
-import { ensureQuestSpriteSheets } from '../quest/assets';
+import { ensureQuestSpriteSheets, ensureWorldRaidAssetsLoaded, ensureVehicleAssetsLoaded } from '../quest/assets';
 import { getItemSpriteName } from '../quest/gameData';
 import {
   ELWIN_HUB_DECOR_TREES,
@@ -20,11 +20,100 @@ import {
   getOceanWaveState,
   getOceanWaveTileFrames,
 } from '../quest/oceanTheme';
-import { WORLD_VEHICLE_SPOTS, getTimeOfDayLighting } from '../quest/openWorldData';
+import { WORLD_VEHICLE_SPOTS, getTimeOfDayLighting, isWaterTile } from '../quest/openWorldData';
 import { TOWN_DISTRICT_DEFS, isDistrictRewardReady, loadTownState, type TownDistrictId } from '../quest/townManagement';
 import type { VehicleKind } from '../quest/types';
 
 const TILE_SIZE = 16;
+const CAMPFIRE_TILE_ID = 241;
+
+let diaCampfireImg: HTMLImageElement | null = null;
+let diaSiegeCastleImg: HTMLImageElement | null = null;
+let diaWhimsyPortalImg: HTMLImageElement | null = null;
+const shipDockAnchorCache = new Map<string, { dockX: number; dockY: number; shipX: number; shipY: number }>();
+
+function getDiaCampfireImg(): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  if (!diaCampfireImg) {
+    const img = new Image();
+    img.src = '/dia-assets/campfire.png';
+    diaCampfireImg = img;
+  }
+  return diaCampfireImg.complete && diaCampfireImg.naturalWidth > 0 ? diaCampfireImg : null;
+}
+
+function getDiaSiegeCastleImg(engine: any): HTMLImageElement | null {
+  if (engine.siegeCastleImg && engine.siegeCastleImg.complete && engine.siegeCastleImg.naturalWidth > 0) {
+    return engine.siegeCastleImg;
+  }
+  if (typeof Image === 'undefined') return null;
+  if (!diaSiegeCastleImg) {
+    const img = new Image();
+    img.onload = () => {
+      engine.siegeCastleImg = img;
+      engine.siegeCastleImgLoaded = true;
+    };
+    img.src = '/quest-assets/buildings/siege_castle.webp';
+    diaSiegeCastleImg = img;
+    if (!engine.siegeCastleImg) engine.siegeCastleImg = img;
+  }
+  return diaSiegeCastleImg.complete && diaSiegeCastleImg.naturalWidth > 0 ? diaSiegeCastleImg : null;
+}
+
+function getDiaWhimsyPortalImg(engine: any): HTMLImageElement | null {
+  const cached = engine.assets?.images?.get('arena-whimsy-portal') || engine.whimsyPortalImg;
+  if (cached && cached.complete && cached.naturalWidth > 0) return cached;
+  if (typeof Image === 'undefined') return null;
+  if (!diaWhimsyPortalImg) {
+    const img = new Image();
+    img.src = '/quest-assets/arena/whimsy_portal.webp';
+    diaWhimsyPortalImg = img;
+  }
+  return diaWhimsyPortalImg.complete && diaWhimsyPortalImg.naturalWidth > 0 ? diaWhimsyPortalImg : null;
+}
+
+function getShipDockRenderAnchor(
+  world: any,
+  spot: (typeof WORLD_VEHICLE_SPOTS)[number],
+): { dockX: number; dockY: number; shipX: number; shipY: number } {
+  const cached = shipDockAnchorCache.get(spot.id);
+  if (cached) return cached;
+  const w: number = world?.width || 0;
+  const h: number = world?.height || 0;
+  if (!world || !w || !h) {
+    return { dockX: spot.x + 0.5, dockY: spot.y + 0.5, shipX: spot.x + 1.1, shipY: spot.y + 1.1 };
+  }
+
+  let waterX = spot.x;
+  let waterY = spot.y;
+  if (!isWaterTile(world, spot.x, spot.y)) {
+    let found = false;
+    for (let r = 1; r <= 12 && !found; r++) {
+      for (let dy = -r; dy <= r && !found; dy++) {
+        for (let dx = -r; dx <= r && !found; dx++) {
+          if (Math.abs(dx) + Math.abs(dy) !== r) continue;
+          const nx = spot.x + dx;
+          const ny = spot.y + dy;
+          if (isWaterTile(world, nx, ny)) {
+            waterX = nx;
+            waterY = ny;
+            found = true;
+          }
+        }
+      }
+    }
+  }
+
+  const dirX = Math.sign(waterX - spot.x);
+  const dirY = Math.sign(waterY - spot.y);
+  const dockX = waterX - dirX * 0.45 + 0.5;
+  const dockY = waterY - dirY * 0.45 + 0.5;
+  const shipX = waterX + (dirX === 0 && dirY === 0 ? 0.45 : dirX * 0.55) + 0.5;
+  const shipY = waterY + (dirX === 0 && dirY === 0 ? 0.45 : dirY * 0.55) + 0.5;
+  const result = { dockX, dockY, shipX, shipY };
+  shipDockAnchorCache.set(spot.id, result);
+  return result;
+}
 
 interface ActorFacingState {
   prevX: number;
@@ -492,7 +581,7 @@ function drawSnsheroActorUpright(
     ctx.stroke();
   }
 
-  const shadowImg = engine.assets?.images?.get('shadow');
+  const shadowImg = engine.assets?.images?.get('shadow16') || engine.assets?.images?.get('shadow');
   const shadowScale = isGliding ? 0.72 : 1;
   if (shadowImg && shadowImg.complete && shadowImg.naturalWidth > 0) {
     const sw = width * shadowScale;
@@ -678,14 +767,16 @@ function renderFieldGroundAndCollectStanding(
 ): {
   standingCells: Map<string, StandingTileEntry[]>;
   wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }>;
+  campfires: Array<{ gx: number; gy: number }>;
 } {
   const standingCells = new Map<string, StandingTileEntry[]>();
   const wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
+  const campfires: Array<{ gx: number; gy: number }> = [];
 
   const world = engine.assets?.world;
   const tilesheet: HTMLImageElement | undefined = engine.assets?.tilesheet;
   if (!world || !tilesheet || tilesheet.width <= 0) {
-    return { standingCells, wallBlocks };
+    return { standingCells, wallBlocks, campfires };
   }
 
   const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
@@ -811,7 +902,11 @@ function renderFieldGroundAndCollectStanding(
       }
 
       if (Array.isArray(raw)) {
-        if (raw.length > 0 && raw[0] > 0) {
+        const hasCampfire = raw.includes(CAMPFIRE_TILE_ID);
+        if (hasCampfire && inView) {
+          campfires.push({ gx, gy });
+        }
+        if (raw.length > 0 && raw[0] > 0 && raw[0] !== CAMPFIRE_TILE_ID) {
           if (highSet?.has(raw[0])) {
             addStanding(gx, gy, raw[0]);
           } else if (inView) {
@@ -820,15 +915,17 @@ function renderFieldGroundAndCollectStanding(
         }
         for (let oi = 1; oi < raw.length; oi++) {
           const ovTid = raw[oi];
-          if (ovTid <= 0) continue;
-          if (highSet?.has(ovTid) || isBlocked) {
+          if (ovTid <= 0 || ovTid === CAMPFIRE_TILE_ID) continue;
+          if (highSet?.has(ovTid) || (isBlocked && !hasCampfire)) {
             addStanding(gx, gy, ovTid);
           } else {
             addFlat(gx, gy, ovTid);
           }
         }
       } else if (typeof raw === 'number' && raw > 0) {
-        if (highSet?.has(raw)) {
+        if (raw === CAMPFIRE_TILE_ID) {
+          if (inView) campfires.push({ gx, gy });
+        } else if (highSet?.has(raw)) {
           addStanding(gx, gy, raw);
         } else if (inView) {
           drawGroundTile(raw, gx, gy);
@@ -938,7 +1035,7 @@ function renderFieldGroundAndCollectStanding(
     }
   }
 
-  return { standingCells, wallBlocks };
+  return { standingCells, wallBlocks, campfires };
 }
 
 function renderHubOrInteriorGroundIso(
@@ -1082,11 +1179,13 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
   let standingCells = new Map<string, StandingTileEntry[]>();
   let wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
+  let campfires: Array<{ gx: number; gy: number }> = [];
 
   if (engine.worldMode === 'field') {
     const res = renderFieldGroundAndCollectStanding(engine, ctx, tilePx, minTx, minTy, maxTx, maxTy, sceneTime);
     standingCells = res.standingCells;
     wallBlocks = res.wallBlocks;
+    campfires = res.campfires;
   } else {
     renderHubOrInteriorGroundIso(engine, ctx, tilePx, minTx, minTy, maxTx, maxTy);
   }
@@ -1226,16 +1325,50 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
+    // 2c-2. Upright 2.5D Generated Campfires (replaces flat tilesheet tid 241)
+    if (campfires.length > 0) {
+      const cfImg = getDiaCampfireImg();
+      for (const cf of campfires) {
+        const { sx, sy } = proj.worldToScreen(cf.gx + 0.5, cf.gy + 0.5);
+        drawQueue.push({
+          sortKey: cf.gx + cf.gy + 0.72,
+          draw: () => {
+            const flicker = 0.94 + 0.08 * Math.sin(now * 0.011 + cf.gx * 1.7 + cf.gy * 0.9);
+            const glowR = tilePx * 1.35 * flicker;
+            const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, glowR);
+            glow.addColorStop(0, 'rgba(255, 175, 64, 0.34)');
+            glow.addColorStop(0.55, 'rgba(249, 115, 22, 0.16)');
+            glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, glowR, glowR * 0.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + tilePx * 0.06, tilePx * 0.62, tilePx * 0.28, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (cfImg) {
+              const cw = tilePx * 1.75 * (0.98 + 0.03 * Math.sin(now * 0.014 + cf.gx));
+              const ch = cw * (cfImg.naturalHeight / Math.max(1, cfImg.naturalWidth)) * (0.97 + 0.05 * Math.sin(now * 0.017 + cf.gy));
+              ctx.drawImage(cfImg, sx - cw * 0.5, sy - ch * 0.8 + tilePx * 0.16, cw, ch);
+            }
+          },
+        });
+      }
+    }
+
     // 2d. SNSHero World Landmarks (with grounded shadow)
     for (const lm of world?.landmarks || []) {
       if (lm.x + lm.wTiles < minTx - 2 || lm.x > maxTx + 2 || lm.y + lm.hTiles < minTy - 2 || lm.y > maxTy + 2) continue;
-      const img = engine.assets?.images?.get(lm.key);
+      const img = engine.assets?.images?.get(`bldg-${lm.key}`) || engine.assets?.images?.get(lm.key);
       if (!img || !img.complete || img.naturalWidth <= 0) continue;
       const cx = lm.x + lm.wTiles * 0.5;
       const cy = lm.y + lm.hTiles * 0.5;
       const { sx, sy } = proj.worldToScreen(cx, cy);
-      const dw = lm.wTiles * tilePx * 1.15;
-      const dh = lm.hTiles * tilePx * 1.15;
+      const dw = lm.wTiles * tilePx * 1.25;
+      const dh = dw * (img.naturalHeight / Math.max(1, img.naturalWidth));
       drawQueue.push({
         sortKey: cx + cy + lm.hTiles * 0.35,
         draw: () => {
@@ -1251,7 +1384,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     // 2e. SNSHero World Props (with grounded shadow)
     for (const pr of world?.props || []) {
       if (pr.x < minTx - 2 || pr.x > maxTx + 2 || pr.y < minTy - 2 || pr.y > maxTy + 2) continue;
-      const img = engine.assets?.images?.get(pr.key);
+      const img = engine.assets?.images?.get(pr.key) || engine.assets?.images?.get(`bldg-${pr.key}`);
       if (!img || !img.complete || img.naturalWidth <= 0) continue;
       const { sx, sy } = proj.worldToScreen(pr.x + 0.5, pr.y + 0.5);
       const sc = (pr.scaleTiles || 1.6) * tilePx;
@@ -1270,28 +1403,28 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2f. Siege Castle Building
+    // 2f. Siege Castle Building (lazy-loaded /quest-assets/buildings/siege_castle.webp)
     if (world?.siegeCastle) {
       const sc = world.siegeCastle;
       const cx = sc.x + sc.w * 0.5;
       const cy = sc.y + sc.h * 0.5;
-      if (cx >= minTx - 12 && cx <= maxTx + 12 && cy >= minTy - 12 && cy <= maxTy + 12) {
-        const cImg = engine.assets?.images?.get('siege-castle');
+      if (cx >= minTx - 16 && cx <= maxTx + 16 && cy >= minTy - 16 && cy <= maxTy + 16) {
+        const cImg = getDiaSiegeCastleImg(engine);
         const { sx, sy } = proj.worldToScreen(cx, cy);
-        const dw = sc.w * tilePx * 1.15;
-        const dh = sc.h * tilePx * 1.15;
+        const dw = sc.w * tilePx * 0.82;
+        const dh = cImg ? dw * (cImg.naturalHeight / Math.max(1, cImg.naturalWidth)) : sc.h * tilePx * 0.82;
         drawQueue.push({
           sortKey: cx + cy + 2,
           draw: () => {
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+            ctx.fillStyle = 'rgba(10, 8, 12, 0.36)';
             ctx.beginPath();
-            ctx.ellipse(sx, sy + 6, dw * 0.44, Math.max(10, dh * 0.14), 0, 0, Math.PI * 2);
+            ctx.ellipse(sx, sy + tilePx * 0.35, dw * 0.45, Math.max(12, dh * 0.16), 0, 0, Math.PI * 2);
             ctx.fill();
-            if (cImg && cImg.complete && cImg.naturalWidth > 0) {
-              ctx.drawImage(cImg, sx - dw * 0.5, sy - dh * 0.78, dw, dh);
+            if (cImg) {
+              ctx.drawImage(cImg, sx - dw * 0.5, sy - dh * 0.72, dw, dh);
             }
             const label = engine.lang === 'ko' ? sc.nameKo : sc.nameEn;
-            drawNameplateAndHp(ctx, sx, sy - dh * 0.8, label, '#fef3c7', '#f59e0b', zoom);
+            drawNameplateAndHp(ctx, sx, sy - dh * 0.76, label, '#fef3c7', '#f59e0b', zoom);
           },
         });
       }
@@ -1375,24 +1508,69 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2h. World Vehicle Spots
+    // 2h. World Vehicle Spots (Harbor docks aligned to ocean edge + screen-space click hitboxes)
+    const vehicleHitRects: Array<{ spot: (typeof WORLD_VEHICLE_SPOTS)[number]; dockTx: number; dockTy: number; x: number; y: number; w: number; h: number }> = [];
+    engine.__diaVehicleSpotHitRects = vehicleHitRects;
+    let needVehicleLoad = false;
     for (const spot of WORLD_VEHICLE_SPOTS) {
-      if (spot.x < minTx - 2 || spot.x > maxTx + 2 || spot.y < minTy - 2 || spot.y > maxTy + 2) continue;
-      const { sx, sy } = proj.worldToScreen(spot.x + 0.5, spot.y + 0.5);
-      const vImg = engine.assets?.images?.get(`veh-${spot.kind}`);
+      const isShip = spot.kind === 'ship';
+      const anchor = isShip ? getShipDockRenderAnchor(world, spot) : null;
+      const refTx = anchor ? anchor.dockX : spot.x + 0.5;
+      const refTy = anchor ? anchor.dockY : spot.y + 0.5;
+      if (refTx < minTx - 5 || refTx > maxTx + 5 || refTy < minTy - 5 || refTy > maxTy + 5) continue;
+
+      const primaryKey =
+        spot.kind === 'ship'
+          ? 'veh-harbor_dock'
+          : spot.kind === 'paraglider'
+            ? 'veh-cliff_launch'
+            : `veh-${spot.kind}`;
+      const primaryImg = engine.assets?.images?.get(primaryKey) || engine.assets?.images?.get(`veh-${spot.kind}`);
+      const shipImg = isShip ? engine.assets?.images?.get('veh-ship') : undefined;
+      if (!primaryImg || (isShip && !shipImg)) needVehicleLoad = true;
+
+      const { sx, sy } = proj.worldToScreen(refTx, refTy);
+      const shipPos = anchor ? proj.worldToScreen(anchor.shipX, anchor.shipY) : null;
+      const hitLeft = Math.min(sx, shipPos ? shipPos.sx : sx) - tilePx * 1.9;
+      const hitRight = Math.max(sx, shipPos ? shipPos.sx : sx) + tilePx * 1.9;
+      const hitTop = Math.min(sy, shipPos ? shipPos.sy : sy) - tilePx * 3.1;
+      const hitBottom = Math.max(sy, shipPos ? shipPos.sy : sy) + tilePx * 0.9;
+      vehicleHitRects.push({
+        spot,
+        dockTx: Math.round(refTx),
+        dockTy: Math.round(refTy),
+        x: hitLeft,
+        y: hitTop,
+        w: hitRight - hitLeft,
+        h: hitBottom - hitTop,
+      });
+
       drawQueue.push({
-        sortKey: spot.x + spot.y + 0.75,
+        sortKey: refTx + refTy + 0.75,
         draw: () => {
-          drawIsoDiamondOutline(ctx, sx, sy, halfW * 0.85, halfH * 0.85, 'rgba(56, 189, 248, 0.78)', 'rgba(56, 189, 248, 0.16)', 1.5);
-          if (vImg && vImg.complete && vImg.naturalWidth > 0) {
-            const vw = 2.6 * tilePx;
-            const vh = vw * (vImg.naturalHeight / Math.max(1, vImg.naturalWidth));
-            ctx.drawImage(vImg, sx - vw * 0.5, sy - vh * 0.82, vw, vh);
+          drawIsoDiamondOutline(ctx, sx, sy, halfW * 0.9, halfH * 0.9, 'rgba(56, 189, 248, 0.82)', 'rgba(56, 189, 248, 0.18)', 1.6);
+          if (primaryImg && primaryImg.complete && primaryImg.naturalWidth > 0) {
+            const vw = (isShip || spot.kind === 'carriage' ? 2.9 : 2.5) * tilePx;
+            const vh = vw * (primaryImg.naturalHeight / Math.max(1, primaryImg.naturalWidth));
+            ctx.drawImage(primaryImg, sx - vw * 0.5, sy - vh * 0.78, vw, vh);
+          }
+          if (isShip && shipPos && shipImg && shipImg.complete && shipImg.naturalWidth > 0) {
+            const bob = Math.sin(now * 0.003 + spot.x) * (2.2 * zoom);
+            const sw = 2.75 * tilePx;
+            const sh = sw * (shipImg.naturalHeight / Math.max(1, shipImg.naturalWidth));
+            ctx.fillStyle = 'rgba(8, 47, 73, 0.38)';
+            ctx.beginPath();
+            ctx.ellipse(shipPos.sx, shipPos.sy + tilePx * 0.12, sw * 0.36, sh * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.drawImage(shipImg, shipPos.sx - sw * 0.5, shipPos.sy - sh * 0.8 + bob, sw, sh);
           }
           const vLabel = engine.lang === 'ko' ? spot.nameKo : spot.nameEn;
-          drawNameplateAndHp(ctx, sx, sy - tilePx * 2.1, vLabel, '#bae6fd', '#38bdf8', zoom);
+          drawNameplateAndHp(ctx, sx, sy - tilePx * 2.35, vLabel, '#bae6fd', '#38bdf8', zoom);
         },
       });
+    }
+    if (needVehicleLoad && engine.assets) {
+      void ensureVehicleAssetsLoaded(engine.assets);
     }
 
     // 2i. Swirling Portal Visual
@@ -1489,46 +1667,143 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           grad.addColorStop(1, col);
           ctx.fillStyle = grad;
           ctx.fillRect(sx - tilePx * 0.16, sy - beamH, tilePx * 0.32, beamH);
-          drawNameplateAndHp(ctx, sx, sy - tilePx * 1.1, drop.label || 'RAID LOOT', '#fed7aa', '#f97316', zoom);
+          const dropLabel = drop.label || (engine.lang === 'ko' ? drop.item?.nameKo : drop.item?.nameEn) || 'RAID LOOT';
+          drawNameplateAndHp(ctx, sx, sy - tilePx * 1.1, dropLabel, '#fed7aa', '#f97316', zoom);
         },
       });
     }
 
-    // 2m. World Raid Boss
+    // 2m. Giant Periodic World Raid Boss (8x3 animated sprite sheet + AoE telegraph + static fallback)
     const raid = engine.worldRaid;
-    if (raid && raid.active && raid.hp > 0 && raid.gridX >= minTx - 6 && raid.gridX <= maxTx + 6 && raid.gridY >= minTy - 6 && raid.gridY <= maxTy + 6) {
-      const { sx, sy } = proj.worldToScreen(raid.gridX + 0.5, raid.gridY + 0.5);
-      const bossImg =
-        engine.assets?.images?.get(raid.spriteKey || 'raid_iron_golem') ||
-        engine.assets?.images?.get('raid_iron_golem') ||
-        engine.assets?.images?.get('boss');
-      const sz = tilePx * 4.4;
-      drawQueue.push({
-        sortKey: raid.gridX + raid.gridY + 1.4,
-        draw: () => {
-          const pulse = 0.55 + 0.35 * Math.sin(now * 0.007);
-          ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(2)})`;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + 2, sz * 0.42, sz * 0.18, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          if (bossImg && bossImg.complete && bossImg.naturalWidth > 0) {
-            ctx.drawImage(bossImg, sx - sz * 0.5, sy - sz * 0.88, sz, sz);
-          }
-          drawNameplateAndHp(
-            ctx,
-            sx,
-            sy - sz * 0.92,
-            raid.nameKo || raid.nameEn || 'WORLD RAID BOSS',
-            '#fecaca',
-            '#ef4444',
-            zoom,
-            raid.hp,
-            raid.maxHp,
-            true,
-          );
-        },
-      });
+    if (raid && raid.status === 'active' && raid.hp > 0) {
+      const raidTx = (typeof raid.x === 'number' ? raid.x / TILE_SIZE : raid.gridX) + 0.5;
+      const raidTy = (typeof raid.y === 'number' ? raid.y / TILE_SIZE : raid.gridY) + 0.5;
+      if (raidTx >= minTx - 8 && raidTx <= maxTx + 8 && raidTy >= minTy - 8 && raidTy <= maxTy + 8) {
+        const raidKind = raid.def?.kind;
+        const raidSheetKey = raidKind ? `raid_${raidKind}` : '';
+        const raidSheet = raidSheetKey ? engine.assets?.sheets?.get(raidSheetKey) : undefined;
+        const raidMeta = raidSheetKey ? engine.assets?.sheetsMeta?.[raidSheetKey] : undefined;
+        const spriteKey = raid.def?.sprites?.[raid.animState] || raid.def?.sprites?.idle;
+        const bossImg =
+          (spriteKey ? engine.assets?.images?.get(spriteKey) : undefined) ||
+          (raid.def?.sprites?.idle ? engine.assets?.images?.get(raid.def.sprites.idle) : undefined) ||
+          engine.assets?.images?.get('boss');
+        if (!raidSheet && !bossImg && engine.assets && raidKind) {
+          void ensureWorldRaidAssetsLoaded(engine.assets, raidKind);
+        }
+
+        const { sx, sy } = proj.worldToScreen(raidTx, raidTy);
+        const drawW = (raid.def?.scaleTiles || 4.4) * tilePx;
+        drawQueue.push({
+          sortKey: raidTx + raidTy + 1.4,
+          draw: () => {
+            ctx.save();
+            // 1. Telegraphed AoE danger zone on isometric ground plane
+            if (raid.aoeChargingUntil > now && raid.def) {
+              const progress = Math.max(0, Math.min(1, 1 - (raid.aoeChargingUntil - now) / 1500));
+              const aoePos = proj.worldToScreen(raid.aoeCenterX + 0.5, raid.aoeCenterY + 0.5);
+              const rx = raid.def.aoeRadiusTiles * halfW * 1.4;
+              const ry = rx * 0.5;
+              ctx.fillStyle = raid.def.aoeColor || 'rgba(239, 68, 68, 0.25)';
+              ctx.beginPath();
+              ctx.ellipse(aoePos.sx, aoePos.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = raid.def.aoeBorderColor || '#ef4444';
+              ctx.lineWidth = Math.max(2.2, 2.2 * zoom);
+              ctx.setLineDash([8, 6]);
+              ctx.beginPath();
+              ctx.ellipse(aoePos.sx, aoePos.sy, rx, ry, 0, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
+            // 2. Massive grounded shadow & boss threat ring
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + tilePx * 0.18, drawW * 0.42, drawW * 0.18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            const pulse = 0.55 + 0.35 * Math.sin(now * 0.007);
+            ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(2)})`;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + tilePx * 0.18, drawW * 0.44, drawW * 0.2, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const bob =
+              raid.animState === 'move'
+                ? Math.abs(Math.sin(now * 0.012)) * (-tilePx * 0.25)
+                : raid.animState === 'attack'
+                  ? -tilePx * 0.18
+                  : Math.sin(now * 0.004) * (tilePx * 0.08);
+            const scaleBoost = raid.animState === 'attack' ? 1.07 : 1.0;
+            const isHitFlash = raid.hitFlashUntil > now;
+
+            ctx.save();
+            ctx.translate(sx, sy + tilePx * 0.18 + bob);
+            if (raidSheet && raidMeta && ('naturalWidth' in raidSheet ? raidSheet.naturalWidth : raidSheet.width) > 0) {
+              ctx.scale(raid.orientation === 'left' ? -scaleBoost : scaleBoost, scaleBoost);
+              if (isHitFlash) ctx.globalAlpha = 0.74;
+              const row =
+                raid.animState === 'attack'
+                  ? raidMeta.atkRow
+                  : raid.animState === 'move'
+                    ? raidMeta.walkRow
+                    : raidMeta.idleRow;
+              const frames =
+                raid.animState === 'attack'
+                  ? raidMeta.atkFrames
+                  : raid.animState === 'move'
+                    ? raidMeta.walkFrames
+                    : raidMeta.idleFrames;
+              const col = Math.floor(now / 110) % Math.max(1, frames);
+              ctx.drawImage(
+                raidSheet,
+                col * raidMeta.frameW,
+                row * raidMeta.frameH,
+                raidMeta.frameW,
+                raidMeta.frameH,
+                -drawW * 0.5,
+                -drawW * 0.92,
+                drawW,
+                drawW,
+              );
+              if (isHitFlash) {
+                ctx.globalAlpha = 0.42;
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = Math.max(2, zoom * 2.2);
+                ctx.beginPath();
+                ctx.arc(0, -drawW * 0.44, drawW * 0.42, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+            } else if (bossImg && bossImg.complete && bossImg.naturalWidth > 0) {
+              ctx.scale(raid.orientation === 'right' ? -scaleBoost : scaleBoost, scaleBoost);
+              if (isHitFlash) ctx.globalAlpha = 0.74;
+              const aspect = bossImg.naturalWidth / Math.max(1, bossImg.naturalHeight);
+              const h = drawW / Math.max(0.5, aspect);
+              ctx.drawImage(bossImg, -drawW * 0.5, -h * 0.88, drawW, h);
+            }
+            ctx.restore();
+
+            const bossName =
+              engine.lang === 'ko'
+                ? raid.def?.nameKo || raid.nameKo || '월드 레이드 보스'
+                : raid.def?.nameEn || raid.nameEn || 'WORLD RAID BOSS';
+            drawNameplateAndHp(
+              ctx,
+              sx,
+              sy - drawW * 0.94,
+              bossName,
+              '#fecaca',
+              '#ef4444',
+              zoom,
+              raid.hp,
+              raid.maxHp,
+              true,
+            );
+            ctx.restore();
+          },
+        });
+      }
     }
 
     // 2n. Rainbow Treasure Goblin & Whimsydale Portal
@@ -1548,18 +1823,25 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
     const wp = engine.whimsyPortal;
-    if (wp && wp.active && typeof engine.drawDiabloPortal === 'function') {
+    if (wp && (wp.active || (typeof wp.expiresAt === 'number' && now < wp.expiresAt))) {
       const { sx, sy } = proj.worldToScreen(wp.gridX + 0.5, wp.gridY + 0.5);
+      const wpImg = getDiaWhimsyPortalImg(engine);
       drawQueue.push({
         sortKey: wp.gridX + wp.gridY + 0.85,
         draw: () => {
-          engine.drawDiabloPortal(ctx, sx, sy, tilePx * 1.25, '#e879f9', now);
-          drawNameplateAndHp(ctx, sx, sy - tilePx * 2.1, '무지개 차원문', '#f0abfc', '#d946ef', zoom);
+          if (wpImg) {
+            const ps = tilePx * 2.4;
+            ctx.drawImage(wpImg, sx - ps * 0.5, sy - ps * 0.82, ps, ps);
+          } else if (typeof engine.drawDiabloPortal === 'function') {
+            engine.drawDiabloPortal(ctx, sx, sy, tilePx * 1.25, '#e879f9', now);
+          }
+          drawNameplateAndHp(ctx, sx, sy - tilePx * 2.25, '무지개 차원문', '#f0abfc', '#d946ef', zoom);
         },
       });
     }
   } else if (isHub) {
-    // Elwin Hub Decor Trees (with grounded contact shadow)
+    // Elwin Hub Decor Trees (prefer HD elwin-oak-tree, fallback to tilesheet)
+    const elwinTreeImg = engine.assets?.images?.get('elwin-oak-tree');
     const hubTileSrc = tilesheet ? Math.max(16, Math.round(tilesheet.width / 20)) : 16;
     const tilesetCols = tilesheet ? Math.max(1, Math.floor(tilesheet.width / hubTileSrc)) : 20;
     for (const t of ELWIN_HUB_DECOR_TREES) {
@@ -1572,7 +1854,11 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           ctx.beginPath();
           ctx.ellipse(sx, sy + 2, tilePx * 1.0, tilePx * 0.38, 0, 0, Math.PI * 2);
           ctx.fill();
-          if (tilesheet && tilesheet.width > 0) {
+          if (elwinTreeImg && elwinTreeImg.complete && elwinTreeImg.naturalWidth > 0) {
+            const tw = tilePx * 2.8;
+            const th = tw * (elwinTreeImg.naturalHeight / Math.max(1, elwinTreeImg.naturalWidth));
+            ctx.drawImage(elwinTreeImg, sx - tw * 0.5, sy - th * 0.88, tw, th);
+          } else if (tilesheet && tilesheet.width > 0) {
             const idx = 212;
             const tsx = (idx % tilesetCols) * hubTileSrc;
             const tsy = Math.floor(idx / tilesetCols) * hubTileSrc;
@@ -1932,6 +2218,24 @@ export function installQuarterViewMode(): void {
   const origUpdatePlayerMovement = proto.updatePlayerMovement;
 
   proto.render = function patchedRender(now: number): void {
+    if (this.__diaPendingVehicleSpot && this.worldMode === 'field' && this.player) {
+      const pend = this.__diaPendingVehicleSpot as { spot: (typeof WORLD_VEHICLE_SPOTS)[number]; dockTx: number; dockTy: number };
+      const dSpot = Math.abs(this.player.gridX - pend.spot.x) + Math.abs(this.player.gridY - pend.spot.y);
+      const dDock = Math.abs(this.player.gridX - pend.dockTx) + Math.abs(this.player.gridY - pend.dockTy);
+      if (Math.min(dSpot, dDock) <= 5 || (!this.player.path?.length && Math.min(dSpot, dDock) <= 8)) {
+        this.__diaPendingVehicleSpot = null;
+        if (pend.spot.kind === 'ship' && dSpot > 4) {
+          const nearWalk = typeof this.findNearestWalkableTile === 'function'
+            ? this.findNearestWalkableTile(pend.dockTx, pend.dockTy)
+            : { x: pend.spot.x, y: pend.spot.y };
+          this.player.gridX = nearWalk.x;
+          this.player.gridY = nearWalk.y;
+          this.player.x = nearWalk.x * TILE_SIZE;
+          this.player.y = nearWalk.y * TILE_SIZE;
+        }
+        this.mountVehicle?.(pend.spot.kind, pend.spot);
+      }
+    }
     if (this.worldMapOverview) {
       return origRender.call(this, now);
     }
@@ -1959,6 +2263,43 @@ export function installQuarterViewMode(): void {
         return;
       }
     }
+
+    if (this.worldMode === 'field' && Array.isArray(this.__diaVehicleSpotHitRects)) {
+      const vPad = 8;
+      const hit = this.__diaVehicleSpotHitRects.find(
+        (r: any) => px >= r.x - vPad && px <= r.x + r.w + vPad && py >= r.y - vPad && py <= r.y + r.h + vPad,
+      );
+      if (hit) {
+        this.audio?.unlock?.();
+        this.player.targetId = null;
+        this.tapMarker = { x: hit.dockTx, y: hit.dockTy, expiresAt: Date.now() + 900 };
+        const dSpot = Math.abs(this.player.gridX - hit.spot.x) + Math.abs(this.player.gridY - hit.spot.y);
+        const dDock = Math.abs(this.player.gridX - hit.dockTx) + Math.abs(this.player.gridY - hit.dockTy);
+        if (Math.min(dSpot, dDock) <= 8) {
+          this.__diaPendingVehicleSpot = null;
+          if (hit.spot.kind === 'ship' && dSpot > 4) {
+            const nearWalk = typeof this.findNearestWalkableTile === 'function'
+              ? this.findNearestWalkableTile(hit.dockTx, hit.dockTy)
+              : { x: hit.spot.x, y: hit.spot.y };
+            this.player.gridX = nearWalk.x;
+            this.player.gridY = nearWalk.y;
+            this.player.x = nearWalk.x * TILE_SIZE;
+            this.player.y = nearWalk.y * TILE_SIZE;
+          }
+          this.mountVehicle?.(hit.spot.kind, hit.spot);
+        } else {
+          this.__diaPendingVehicleSpot = { spot: hit.spot, dockTx: hit.dockTx, dockTy: hit.dockTy };
+          const dest = typeof this.findNearestWalkableTile === 'function'
+            ? this.findNearestWalkableTile(hit.dockTx, hit.dockTy)
+            : { x: hit.spot.x, y: hit.spot.y };
+          if (typeof this.findLongPath === 'function') {
+            this.player.path = this.findLongPath(dest.x, dest.y);
+          }
+        }
+        return;
+      }
+    }
+    this.__diaPendingVehicleSpot = null;
 
     const state = getIsoState(this);
     const proj = makeProjection(this, state);
