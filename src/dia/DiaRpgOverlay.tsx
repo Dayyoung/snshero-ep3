@@ -32,7 +32,7 @@ import {
 import { DIA_D2_POTION_MAP } from './diaD2ConsumablesAndRunes';
 import { DiaClassEmblem } from './DiaSkillIcons';
 import { DiaSkillTreePanel } from './DiaSkillTreePanel';
-import { getDiaSkillSpriteUrl } from './diaSkillSpriteMap';
+import { getDiaClassPortraitUrl, getDiaSkillIconUrl } from './diaSkillSpriteMap';
 import {
   DiaCharacterPanel,
   DiaInventoryPanel,
@@ -522,14 +522,15 @@ export const DiaRpgOverlay: React.FC = () => {
                         <div className="flex w-full items-center justify-between gap-1.5">
                           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                             <div
-                              className="dia-marble-btn shrink-0"
-                              data-state={active ? 'invested' : 'available'}
-                              style={{ width: 38, height: 38, minWidth: 38, minHeight: 38, padding: 2 }}
+                              className="dia-class-portrait-frame shrink-0"
+                              data-active={active ? 'true' : 'false'}
+                              style={{ width: 42, height: 42, minWidth: 42, minHeight: 42 }}
                             >
                               <img
-                                src={getDiaSkillSpriteUrl(c.id, c.trees[0].skills[0].id)}
+                                src={getDiaClassPortraitUrl(c.id)}
                                 alt=""
-                                className="dia-marble-sprite-img"
+                                decoding="async"
+                                className="dia-class-portrait-img"
                               />
                             </div>
                             <span className="truncate text-xs sm:text-sm font-black text-[#241c17]">
@@ -604,14 +605,15 @@ export const DiaRpgOverlay: React.FC = () => {
               <div className="flex items-center gap-2.5">
                 {cls && (
                   <div
-                    className="dia-marble-btn shrink-0"
-                    data-state="invested"
-                    style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, padding: 3 }}
+                    className="dia-class-portrait-frame shrink-0"
+                    data-active="true"
+                    style={{ width: 44, height: 44, minWidth: 44, minHeight: 44 }}
                   >
                     <img
-                      src={getDiaSkillSpriteUrl(cls.id, cls.trees[0].skills[0].id)}
+                      src={getDiaClassPortraitUrl(cls.id)}
                       alt=""
-                      className="dia-marble-sprite-img"
+                      decoding="async"
+                      className="dia-class-portrait-img"
                     />
                   </div>
                 )}
@@ -744,10 +746,10 @@ export const DiaRpgOverlay: React.FC = () => {
                                   data-state={choice.currentRank > 0 ? 'invested' : 'available'}
                                 >
                                   <img
-                                    src={getDiaSkillSpriteUrl(cls.id, choice.skill.id)}
+                                    src={getDiaSkillIconUrl(choice.skill.id)}
                                     alt=""
                                     decoding="async"
-                                    className="dia-marble-sprite-img"
+                                    className="dia-d2-stone-tile-img"
                                   />
                                   <span className="dia-rank-plate">{choice.nextRank}</span>
                                 </div>
@@ -837,7 +839,7 @@ export const DiaRpgOverlay: React.FC = () => {
             <div className="dia-d2-header flex shrink-0 items-center justify-between px-3 py-2.5 sm:px-4 sm:py-3">
               <div className="flex items-center gap-2.5">
                 {cls ? (
-                  <DiaClassEmblem classId={cls.id} size={20} />
+                  <DiaClassEmblem classId={cls.id} size={32} active />
                 ) : (
                   <Swords size={20} color="#d4af37" aria-hidden="true" />
                 )}
@@ -1114,7 +1116,7 @@ export const DiaRpgOverlay: React.FC = () => {
                             : 'border-[#cfc3b5] bg-[#faf7f0] text-[#241c17] hover:border-[#95877a]'
                         }`}
                       >
-                        <DiaClassEmblem classId={c.id} size={16} />
+                        <DiaClassEmblem classId={c.id} size={26} active={active} />
                         <span className="truncate">{lang === 'ko' ? c.nameKo : c.nameEn}</span>
                       </button>
                     );

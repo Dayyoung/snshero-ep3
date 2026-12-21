@@ -12,8 +12,7 @@ import {
   type DiaBuildSummary,
   type DiaRpgProfile,
 } from './diaRpgState';
-import { DiaSkillGlyph } from './DiaSkillIcons';
-import { getDiaSkillSpriteUrl } from './diaSkillSpriteMap';
+import { getDiaSkillIconUrl } from './diaSkillSpriteMap';
 
 interface DiaSkillTreePanelProps {
   profile: DiaRpgProfile;
@@ -57,7 +56,7 @@ const TreeSlabColumn: React.FC<{
   selectedSkillId: string | null;
   onSelectSkill: (skill: DiaSkillDef) => void;
   lang: 'ko' | 'en';
-}> = ({ classId, tree, spentInTree, profile, selectedSkillId, onSelectSkill, lang }) => {
+}> = ({ tree, spentInTree, profile, selectedSkillId, onSelectSkill, lang }) => {
   const skillById = useMemo(() => {
     const map = new Map<string, DiaSkillDef>();
     for (const s of tree.skills) map.set(s.id, s);
@@ -98,14 +97,16 @@ const TreeSlabColumn: React.FC<{
     return list;
   }, [tree.skills, skillById, profile.skills]);
 
+  const capstoneSkill = tree.skills[tree.skills.length - 1] || tree.skills[0];
+
   return (
     <div className="dia-marble-slab rounded-sm p-3 flex flex-col">
-      {/* Tree-specific bespoke Nano Banana sprite watermark behind the carved stone */}
+      {/* Subtle carved capstone watermark behind the slate-stone slab */}
       <img
-        src={getDiaSkillSpriteUrl(classId, tree.skills[0].id)}
+        src={getDiaSkillIconUrl(capstoneSkill.id)}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.16] mix-blend-screen"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full object-cover opacity-[0.08] mix-blend-screen"
       />
 
       {/* Diablo 2 Gothic Stone Tree Banner */}
@@ -123,7 +124,7 @@ const TreeSlabColumn: React.FC<{
         </span>
       </div>
 
-      {/* Tier markers + 3x6 Carved Granite Skill Grid with recessed groove arrows */}
+      {/* Tier markers + 3x6 Carved Slate-Stone Skill Grid with recessed groove arrows */}
       <div className="relative z-10 grid grid-cols-[28px_1fr] gap-1.5">
         <div className="grid grid-rows-6 gap-2 py-1 text-[10px] font-black text-stone-400 dia-tabular">
           {TIER_LEVELS.map((lv) => (
@@ -228,10 +229,15 @@ const TreeSlabColumn: React.FC<{
                       }
                     }}
                   >
-                    <DiaSkillGlyph kind={skill.icon} size={23} />
+                    <img
+                      src={getDiaSkillIconUrl(skill.id)}
+                      alt=""
+                      decoding="async"
+                      className="dia-d2-stone-tile-img"
+                    />
                     {visualState === 'locked' && (
                       <span
-                        className="absolute left-1 top-1 rounded-sm bg-black/75 p-0.5 text-stone-400"
+                        className="absolute left-1 top-1 z-[2] rounded-sm bg-black/75 p-0.5 text-stone-300"
                         aria-hidden="true"
                       >
                         <Lock size={10} />
@@ -390,10 +396,10 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                 data-state={activeRank > 0 ? 'invested' : activeCheck.unlocked ? 'available' : 'locked'}
               >
                 <img
-                  src={getDiaSkillSpriteUrl(cls.id, activeSkill.id)}
+                  src={getDiaSkillIconUrl(activeSkill.id)}
                   alt=""
                   decoding="async"
-                  className="dia-marble-sprite-img"
+                  className="dia-d2-stone-tile-img"
                 />
                 <span className="dia-rank-plate">{activeRank}</span>
               </div>

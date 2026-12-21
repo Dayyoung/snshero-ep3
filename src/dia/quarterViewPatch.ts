@@ -12,6 +12,7 @@ import {
   getElwinHubTileKind,
 } from '../quest/elwinHubData';
 import { BrowserQuestEngine } from '../quest/engine';
+import { renderDiaFieldHeroPresence } from './diaArenaSkillsBridge';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
 import {
   UNIFIED_OCEAN_COLOR,
@@ -2120,7 +2121,12 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
     drawQueue.push({
       sortKey: tx + ty + 0.95,
-      draw: () => drawSnsheroActorUpright(engine, ctx, proxy, sx, sy, tilePx, zoom, sceneTime, now, facingLeft),
+      draw: () => {
+        if (actor === engine.player) {
+          renderDiaFieldHeroPresence(ctx, sx, sy, zoom, now);
+        }
+        drawSnsheroActorUpright(engine, ctx, proxy, sx, sy, tilePx, zoom, sceneTime, now, facingLeft);
+      },
     });
   };
 

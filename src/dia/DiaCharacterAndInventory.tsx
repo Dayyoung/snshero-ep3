@@ -574,15 +574,15 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
   }, [selectedTarget, profile.equipment, profile.inventory]);
 
   const totalRuneCount = useMemo(
-    () => Object.values(profile.runes).reduce((a, b) => a + (b || 0), 0),
+    () => (Object.values(profile.runes) as Array<number | undefined>).reduce<number>((a, b) => a + (b || 0), 0),
     [profile.runes],
   );
   const totalGemCount = useMemo(
-    () => Object.values(profile.gems).reduce((a, b) => a + (b || 0), 0),
+    () => (Object.values(profile.gems) as Array<number | undefined>).reduce<number>((a, b) => a + (b || 0), 0),
     [profile.gems],
   );
   const totalPotionCount = useMemo(
-    () => Object.values(profile.potions).reduce((a, b) => a + (b || 0), 0),
+    () => (Object.values(profile.potions) as Array<number | undefined>).reduce<number>((a, b) => a + (b || 0), 0),
     [profile.potions],
   );
 
@@ -926,7 +926,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                                 : undefined;
                             const res = equipDiaItem(selectedItem.id, targetSlot);
                             if (res.ok) setSelectedTarget(null);
-                            else if (res.reason) setFeedbackMsg(res.reason);
+                            else setFeedbackMsg((ko ? res.errorKo : res.errorEn) || '');
                           }}
                           className="dia-crimson-btn min-h-[36px] px-3 text-xs font-black"
                         >
@@ -1137,7 +1137,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                   <div className="mt-1 flex flex-wrap gap-2">
                     {DIA_D2_SET_MAP[selectedItem.setId].pieces.map((pc) => {
                       const equipped = Object.values(profile.equipment).some(
-                        (e) => e?.setPieceId === pc.pieceId,
+                        (e: any) => e?.setPieceId === pc.pieceId,
                       );
                       return (
                         <span

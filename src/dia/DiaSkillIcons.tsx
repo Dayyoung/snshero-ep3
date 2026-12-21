@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Axe,
   Compass,
@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import type { DiaClassId, DiaSkillIconKind } from './diaSkillsData';
 import type { DiaEquipSlot } from './diaItemsData';
+import { getDiaClassPortraitUrl } from './diaSkillSpriteMap';
 
 export const DiaSkillGlyph: React.FC<{
   kind: DiaSkillIconKind;
@@ -95,8 +96,30 @@ export const DiaSkillGlyph: React.FC<{
 export const DiaClassEmblem: React.FC<{
   classId: DiaClassId;
   size?: number;
-}> = ({ classId, size = 20 }) => {
-  const props = { size, strokeWidth: 1.9, 'aria-hidden': true as const };
+  active?: boolean;
+}> = ({ classId, size = 22, active = false }) => {
+  const [imgErr, setImgErr] = useState(false);
+
+  if (!imgErr) {
+    return (
+      <span
+        className="dia-class-portrait-frame inline-flex shrink-0 items-center justify-center"
+        data-active={active ? 'true' : 'false'}
+        style={{ width: size, height: size, minWidth: size, minHeight: size }}
+        aria-hidden="true"
+      >
+        <img
+          src={getDiaClassPortraitUrl(classId)}
+          alt=""
+          decoding="async"
+          onError={() => setImgErr(true)}
+          className="dia-class-portrait-img"
+        />
+      </span>
+    );
+  }
+
+  const props = { size: Math.max(12, size - 4), strokeWidth: 1.9, 'aria-hidden': true as const };
   switch (classId) {
     case 'amazon':
       return <Target {...props} color="#eab308" />;
