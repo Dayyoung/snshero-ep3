@@ -184,7 +184,7 @@ export function installArenaQuarterViewMode(): void {
 
   // 4. 2:1 Isometric Quarter-View Renderer for all Tower & Siege Arena modes
   proto.render = function (this: any, now: number) {
-    if (!this.ctx || !this.canvas) return;
+    if (!this.ctx || !this.canvas || !this.assets?.images) return;
     const ctx: CanvasRenderingContext2D = this.ctx;
     const dpr: number = this.dpr || 1;
     const w: number = this.viewportW;
@@ -735,7 +735,7 @@ export function installArenaQuarterViewMode(): void {
         const dr = item.ref;
         const sx = worldToScreenX(dr.x, dr.y);
         const sy = worldToScreenY(dr.x, dr.y);
-        const bob = Math.sin(this.elapsedSec * 4.4 + dr.x * 0.08 + dr.y * 0.05) * 3.2 * zoomScale;
+        const bob = reduceMotion ? 0 : Math.sin(this.elapsedSec * 4.4 + dr.x * 0.08 + dr.y * 0.05) * 3.2 * zoomScale;
         if (dr.kind === 'equip' && dr.equip) {
           const isMythic = dr.equip.rarity === 'mythic';
           const isLegendary = dr.equip.rarity === 'legendary';
@@ -762,7 +762,7 @@ export function installArenaQuarterViewMode(): void {
           const spineW = (isMythic ? 8 : isLegendary ? 6 : 4) * zoomScale;
           ctx.fillRect(sx - spineW * 0.5, sy - beamH * 0.72, spineW, beamH * 0.72 + 4 * zoomScale);
           ctx.globalAlpha = 0.9;
-          const haloPulse = ((isMythic ? 26 : isLegendary ? 20 : 14) + Math.sin(this.elapsedSec * 5.5 + dr.x) * 3.5) * zoomScale;
+          const haloPulse = ((isMythic ? 26 : isLegendary ? 20 : 14) + (reduceMotion ? 0 : Math.sin(this.elapsedSec * 5.5 + dr.x) * 3.5)) * zoomScale;
           ctx.strokeStyle = beamCol;
           ctx.lineWidth = (isMythic ? 2.8 : isLegendary ? 2.2 : 1.6) * zoomScale;
           ctx.beginPath();

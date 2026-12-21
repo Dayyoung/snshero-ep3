@@ -92,7 +92,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
       el.removeEventListener('loadedmetadata', onDur);
       el.removeEventListener('error', onError);
       el.removeEventListener('ended', onEnded);
-      onPreviewActiveChange?.(false);
+      onPreviewActiveChangeRef.current?.(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -207,7 +207,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
               step={0.05}
               value={volume}
               onChange={(e) => setVolume(Number(e.target.value))}
-              className="w-24 accent-[#a12f35]"
+              className="w-24 accent-[#a12f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
             />
           </label>
         </div>
@@ -233,7 +233,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                     aria-pressed={isPlaying}
                     onClick={() => handleToggleTrack(t)}
                     className={`${isPlaying ? overlayPrimary : overlaySecondary} grid h-11 w-11 shrink-0 place-items-center px-0`}
-                    aria-label={isPlaying ? (isKo ? '일시정지' : 'Pause') : isKo ? '재생' : 'Play'}
+                    aria-label={isPlaying ? (isKo ? `${t.titleKo} 일시정지` : `Pause ${t.titleEn}`) : isKo ? `${t.titleKo} 재생` : `Play ${t.titleEn}`}
                   >
                     {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
                   </button>
@@ -337,7 +337,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
               step={1}
               value={Math.min(currentTime, Math.max(1, duration || activeMeta.durationSec))}
               onChange={(e) => handleSeek(Number(e.target.value))}
-              className="h-1.5 w-full cursor-pointer accent-[#a12f35]"
+              className="h-6 w-full cursor-pointer accent-[#a12f35] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
             />
           )}
         </div>
@@ -345,3 +345,5 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
     </div>
   );
 };
+
+OstAlbumModal.displayName = 'OstAlbumModal';

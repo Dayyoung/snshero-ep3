@@ -2193,7 +2193,11 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       ctx.strokeStyle = 'rgba(30, 41, 59, 0.72)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(bx - bw * 0.5, by - bh * 0.5, bw, bh, 8);
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(bx - bw * 0.5, by - bh * 0.5, bw, bh, 8);
+      } else {
+        ctx.rect(bx - bw * 0.5, by - bh * 0.5, bw, bh);
+      }
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#0f172a';
