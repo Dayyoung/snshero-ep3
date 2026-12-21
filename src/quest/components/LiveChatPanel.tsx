@@ -23,10 +23,12 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
   const [draft, setDraft] = useState('');
   const listRef = useRef<HTMLDivElement | null>(null);
 
+  const lastMessageId = messages.length > 0 ? messages[messages.length - 1].id : '';
+
   useEffect(() => {
     if (!open || dialogueActive || !listRef.current) return;
     listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [messages.length, open, dialogueActive]);
+  }, [lastMessageId, messages.length, open, dialogueActive]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +54,8 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
           type="button"
           data-testid="quest-chat-toggle-btn"
           aria-pressed={open}
+          aria-expanded={open}
+          aria-controls="quest-live-chat-panel"
           aria-label={isKo ? (open ? '채팅 끄기' : '채팅 켜기') : open ? 'Hide Chat' : 'Show Chat'}
           onClick={onToggleOpen}
           className="bq-btn-stone flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2.5 font-mono text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d1ae79] aria-pressed:text-[#bcc9b2]"
@@ -70,6 +74,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
       {/* Bottom Live Chat Window (hidden automatically while any NPC/Boss dialogue is visible) */}
       {open && !dialogueActive && (
         <div
+          id="quest-live-chat-panel"
           data-testid="quest-live-chat"
           role="region"
           aria-label={isKo ? '실시간 모험가 채팅' : 'Live Adventurer Chat'}
@@ -156,3 +161,4 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
     </>
   );
 });
+LiveChatPanel.displayName = 'LiveChatPanel';

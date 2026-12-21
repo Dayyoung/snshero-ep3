@@ -49,7 +49,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
         <div className="flex min-h-[60px] items-center justify-between border-b border-[#ded3c7] px-4 py-3.5 pr-16">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
-            <h2 id={titleId} className="text-base font-extrabold text-[#241c17]">
+            <h2 id={titleId} className="text-base font-extrabold text-[#241c17] tabular-nums">
               {isKo ? `실시간 접속 모험가 (${coopCount}명)` : `Online Adventurers (${coopCount})`}
             </h2>
           </div>
@@ -80,7 +80,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                     <div className="truncate text-xs font-black text-[#1f1912] sm:text-sm">
                       {peer.name}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-[11px] font-bold text-[#5c5140]">
+                    <div className="mt-0.5 flex items-center gap-2 text-[11px] font-bold text-[#5c5140] tabular-nums">
                       <span>EP {peer.stageId}</span>
                       <span>·</span>
                       <span>
@@ -95,7 +95,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                       data-testid={`quest-peer-move-${peer.peerId}`}
                       aria-label={isKo ? `${peer.name} 위치로 이동` : `Move to ${peer.name}`}
                       onClick={() => onMoveToPeer(peer.peerId)}
-                      className="flex min-h-[44px] min-w-[54px] items-center justify-center gap-1 rounded-sm border border-[#286044] bg-[#286044] px-2 text-xs font-black text-[#faf7f0] hover:bg-[#1f4d36] sm:min-w-[60px] sm:px-2.5"
+                      className="flex min-h-[44px] min-w-[54px] items-center justify-center gap-1 rounded-sm border border-[#286044] bg-[#286044] px-2 text-xs font-black text-[#faf7f0] hover:bg-[#1f4d36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849] sm:min-w-[60px] sm:px-2.5"
                     >
                       <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isKo ? '이동' : 'Move'}</span>
@@ -105,7 +105,7 @@ export const OnlinePlayersModal: React.FC<OnlinePlayersModalProps> = ({
                       data-testid={`quest-peer-pk-${peer.peerId}`}
                       aria-label={isKo ? `${peer.name}에게 결투 신청` : `Challenge ${peer.name} to PvP`}
                       onClick={() => onChallengePeer(peer.peerId)}
-                      className="flex min-h-[44px] min-w-[54px] items-center justify-center gap-1 rounded-sm border border-[#a12f35] bg-[#a12f35] px-2 text-xs font-black text-[#faf7f0] hover:bg-[#852229] sm:min-w-[60px] sm:px-2.5"
+                      className="flex min-h-[44px] min-w-[54px] items-center justify-center gap-1 rounded-sm border border-[#a12f35] bg-[#a12f35] px-2 text-xs font-black text-[#faf7f0] hover:bg-[#852229] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849] sm:min-w-[60px] sm:px-2.5"
                     >
                       <Swords className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isKo ? '전투' : 'Battle'}</span>
@@ -187,7 +187,7 @@ export const PkChallengeModal: React.FC<PkChallengeModalProps> = ({
             ? `${challenge.challengerName}님의 PK 도전!`
             : `Challenge from ${challenge.challengerName}!`}
         </h2>
-        <p role="timer" className="mt-1.5 text-xs leading-relaxed text-[#574b42]">
+        <p role="timer" className="mt-1.5 text-xs leading-relaxed text-[#574b42] tabular-nums">
           {isKo
             ? `수락 시 즉시 두 캐릭터가 대결합니다. (${(remainingMs / 1000).toFixed(1)}초 후 자동 거절)`
             : `Accept to start real-time PK combat. Auto-declines in ${(remainingMs / 1000).toFixed(1)}s.`}
