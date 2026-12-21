@@ -135,7 +135,7 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
           <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#cfc3b5] bg-[#241c17]">
             {cls ? (
               <img
-                src={`/assets/dia/vfx/vfx_${cls.id}.png`}
+                src={`/dia-assets/vfx/vfx_${cls.id}.png`}
                 alt=""
                 className="h-10 w-10 object-contain"
               />

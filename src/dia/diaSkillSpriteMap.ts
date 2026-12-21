@@ -158,16 +158,16 @@ export function getDiaSkillSpriteKey(classId: DiaClassId, skillId: string): DiaS
 }
 
 export function getDiaSkillSpriteUrl(classId: DiaClassId, skillId: string): string {
-  return `/assets/dia/skills/${getDiaSkillSpriteKey(classId, skillId)}.png`;
+  return `/dia-assets/skills/${getDiaSkillSpriteKey(classId, skillId)}.png`;
 }
 
 export function getDiaSkillSpriteUrlBySkillId(skillId: string, fallbackClassId: DiaClassId = 'paladin'): string {
   if (SKILL_EXACT_SPRITE[skillId]) {
-    return `/assets/dia/skills/${SKILL_EXACT_SPRITE[skillId]}.png`;
+    return `/dia-assets/skills/${SKILL_EXACT_SPRITE[skillId]}.png`;
   }
   const treeId = SKILL_TO_TREE_CACHE[skillId];
   if (treeId && TREE_DEFAULT_SPRITE[treeId]) {
-    return `/assets/dia/skills/${TREE_DEFAULT_SPRITE[treeId]}.png`;
+    return `/dia-assets/skills/${TREE_DEFAULT_SPRITE[treeId]}.png`;
   }
-  return `/assets/dia/skills/${CLASS_FALLBACK_SPRITE[fallbackClassId]}.png`;
+  return `/dia-assets/skills/${CLASS_FALLBACK_SPRITE[fallbackClassId]}.png`;
 }

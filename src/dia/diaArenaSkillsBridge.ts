@@ -29,7 +29,7 @@ function getSkillSpriteImage(key: DiaSkillSpriteKey): HTMLImageElement | null {
   let img = SKILL_SPRITE_CACHE[key];
   if (!img) {
     img = new Image();
-    img.src = `/assets/dia/skills/${key}.png`;
+    img.src = `/dia-assets/skills/${key}.png`;
     SKILL_SPRITE_CACHE[key] = img;
   }
   return img.complete && img.naturalWidth > 0 ? img : null;
