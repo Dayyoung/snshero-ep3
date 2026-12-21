@@ -124,9 +124,12 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
   onDoneRef.current = onDone;
   const isKo = lang === 'ko';
 
+  const eventSeq = event?.seq;
+  const eventKind = event?.kind;
+
   useEffect(() => {
-    if (!event) return;
-    const preset = ULTIMATE_PRESETS[event.kind] ?? ULTIMATE_PRESETS.kadan_ice;
+    if (eventSeq === undefined || !eventKind) return;
+    const preset = ULTIMATE_PRESETS[eventKind] ?? ULTIMATE_PRESETS.kadan_ice;
     arcadeAudio.unlock();
     arcadeAudio.playUltimateImpact(preset.element);
 
@@ -137,7 +140,7 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
     return () => {
       window.clearTimeout(doneTimer);
     };
-  }, [event]);
+  }, [eventSeq, eventKind]);
 
   if (!event) return null;
   const preset = ULTIMATE_PRESETS[event.kind] ?? ULTIMATE_PRESETS.kadan_ice;
@@ -180,6 +183,7 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
           data-testid="quest-ultimate-portrait"
           src={preset.portraitUrl}
           alt={isKo ? preset.heroKo : preset.heroEn}
+          decoding="async"
           className="h-9 w-9 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] object-contain"
           draggable={false}
         />

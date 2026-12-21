@@ -359,6 +359,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
       {/* Spotlight Cutout Ring + Bouncing Arrow */}
       {rect && (
         <div
+          aria-hidden="true"
           data-testid="scarecrow-spotlight-ring"
           style={{
             left: rect.left,
@@ -395,6 +396,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
               alt={isKo ? '허수아비 교관' : 'Scarecrow Instructor'}
               width={64}
               height={64}
+              decoding="async"
               className="h-full w-full object-cover object-top"
             />
             <span className="absolute right-0 bottom-0 bg-amber-500 px-1 text-[8px] font-black text-black">
@@ -404,7 +406,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
 
           <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex shrink-0 items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[10px] font-black text-[#805531]">
+              <div className="flex items-center gap-1.5 text-[10px] font-black text-[#805531] tabular-nums">
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {isKo ? '허수아비 교관' : 'Scarecrow Guide'} · {stepIdx + 1}/{steps.length}
@@ -478,7 +480,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
             type="button"
             disabled={stepIdx === 0}
             onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-            className="bq-row flex min-h-11 items-center gap-1 px-3 text-xs font-bold disabled:opacity-45"
+            className="bq-row flex min-h-11 items-center gap-1 px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849] disabled:opacity-45"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             <span>{isKo ? '이전' : 'Back'}</span>
@@ -488,7 +490,7 @@ export const ScarecrowTutorialOverlay: React.FC<ScarecrowTutorialOverlayProps> =
             type="button"
             data-testid="scarecrow-tutorial-next"
             onClick={handleNext}
-            className="bq-btn-red flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 text-xs font-bold tabular-nums"
+            className="bq-btn-red flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 text-xs font-bold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a12f35]"
           >
             {isLast ? (
               mode === 'field' ? (
