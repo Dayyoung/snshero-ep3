@@ -1,5 +1,13 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
+import {
+  getDiaZeldaPropImage,
+  getDiaZeldaTilePattern,
+  getDiaZeldaVfxImage,
+  preloadDiaZeldaWorldAssets,
+  type DiaZeldaPropKey,
+  type DiaZeldaTileKey,
+} from './diaZeldaWorldAssets';
 
 // Beveled polygon vertex tables matching QuestArenaEngine
 const BLADE_OUTER_PTS: ReadonlyArray<[number, number]> = [
@@ -91,7 +99,7 @@ function isArenaReducedMotion(): boolean {
 
 interface DepthItem {
   depth: number;
-  kind: 'mob' | 'comp' | 'player' | 'drop' | 'shield';
+  kind: 'mob' | 'comp' | 'player' | 'drop' | 'shield' | 'prop';
   ref?: any;
 }
 
@@ -185,6 +193,7 @@ export function installArenaQuarterViewMode(): void {
   // 4. 2:1 Isometric Quarter-View Renderer for all Tower & Siege Arena modes
   proto.render = function (this: any, now: number) {
     if (!this.ctx || !this.canvas || !this.assets?.images) return;
+    preloadDiaZeldaWorldAssets();
     const ctx: CanvasRenderingContext2D = this.ctx;
     const dpr: number = this.dpr || 1;
     const w: number = this.viewportW;
@@ -209,6 +218,18 @@ export function installArenaQuarterViewMode(): void {
     const camBaseY: number = this.camInitialized ? this.camY : this.playerY;
     const cx0 = w * 0.5 + shakeX;
     const cy0 = h * 0.5 + shakeY;
+
+    // Share exact current-frame 2:1 isometric projection with diaArenaSkillsBridge renderDiaEntities
+    this.__arenaIsoView = {
+      dpr,
+      zoomScale,
+      isoX: ISO_X,
+      isoY: ISO_Y,
+      camBaseX,
+      camBaseY,
+      cx0,
+      cy0,
+    };
 
     const worldToScreenX = (wx: number, wy: number) => cx0 + (wx - camBaseX - (wy - camBaseY)) * ISO_X;
     const worldToScreenY = (wx: number, wy: number) => cy0 + (wx - camBaseX + (wy - camBaseY)) * ISO_Y;
@@ -253,9 +274,37 @@ export function installArenaQuarterViewMode(): void {
       eY * dpr,
     );
 
-    // 1a. Baked Floor Texture or Siege Stone Courtyard
+    // 1a. Zelda-Chibi Hand-Painted Floor Texture + Biome Tint
+    const floorIdx = Math.max(1, Number(this.floor || 1));
+    const zeldaTileKey: DiaZeldaTileKey =
+      this.config.mode === 'siege'
+        ? 'village_cobble'
+        : theme.floorTextureKey?.includes('grass') || theme.floorTextureKey?.includes('meadow')
+          ? 'meadow_grass'
+          : theme.floorTextureKey?.includes('crystal') || theme.floorTextureKey?.includes('ice')
+            ? 'crystal_cavern'
+            : (['meadow_grass', 'village_cobble', 'sanctuary_stone', 'crystal_cavern'] as const)[
+                (floorIdx - 1) % 4
+              ];
+    const zeldaPat = getDiaZeldaTilePattern(ctx, zeldaTileKey, 0.46);
+
     if (this.config.mode === 'siege') {
       this.drawSiegeCourtyardBackground(ctx, minWX, minWY, maxWX - minWX, maxWY - minWY, now);
+      if (zeldaPat) {
+        ctx.save();
+        ctx.globalAlpha = 0.24;
+        ctx.fillStyle = zeldaPat;
+        ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+        ctx.restore();
+      }
+    } else if (zeldaPat) {
+      ctx.fillStyle = zeldaPat;
+      ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = theme.floorBg;
+      ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+      ctx.restore();
     } else {
       const bakedPat = this.getBakedFloorPattern(ctx, theme.floorTextureKey, theme.floorBg);
       if (bakedPat) {
@@ -284,7 +333,7 @@ export function installArenaQuarterViewMode(): void {
       }
     }
 
-    // 1b. Infinite Battlefield Ambient Ground Rune Anchors
+    // 1b. Infinite Battlefield Ambient Ground Rune Anchors (Zelda Sanctuary Rune Decals)
     ctx.save();
     const cellStep = 420;
     const minGX = Math.floor((minWX - cellStep) / cellStep) * cellStep;
@@ -292,6 +341,7 @@ export function installArenaQuarterViewMode(): void {
     const minGY = Math.floor((minWY - cellStep) / cellStep) * cellStep;
     const maxGY = maxWY + cellStep;
     const runeStamp = this.getGlowStamp(theme.accent, 0.16);
+    const zeldaRuneImg = getDiaZeldaVfxImage('vfx_arcane_rune');
     ctx.strokeStyle = theme.border;
     ctx.lineWidth = 1.25;
     for (let gy = minGY; gy <= maxGY; gy += cellStep) {
@@ -304,11 +354,20 @@ export function installArenaQuarterViewMode(): void {
         if (runeStamp) {
           ctx.drawImage(runeStamp, rx - glowR, ry - glowR, glowR * 2, glowR * 2);
         }
-        ctx.globalAlpha = 0.24;
-        ctx.beginPath();
-        ctx.arc(rx, ry, 22, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+        if (zeldaRuneImg) {
+          ctx.save();
+          ctx.translate(rx, ry);
+          ctx.rotate(this.elapsedSec * 0.18 + seed);
+          ctx.globalAlpha = 0.28;
+          ctx.drawImage(zeldaRuneImg, -42, -42, 84, 84);
+          ctx.restore();
+        } else {
+          ctx.globalAlpha = 0.24;
+          ctx.beginPath();
+          ctx.arc(rx, ry, 22, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
       }
     }
     ctx.restore();
@@ -677,7 +736,40 @@ export function installArenaQuarterViewMode(): void {
       depthQueue.push({ depth: mob.x + mob.y, kind: 'mob', ref: mob });
     }
 
-    // 2d. Collect Companions & Player
+    // 2d. Collect Companions, Player & Zelda-Chibi Ambient Landmarks
+    const propStep = 340;
+    const pMinGX = Math.floor((minWX - propStep) / propStep) * propStep;
+    const pMaxGX = maxWX + propStep;
+    const pMinGY = Math.floor((minWY - propStep) / propStep) * propStep;
+    const pMaxGY = maxWY + propStep;
+    const biomeProps: DiaZeldaPropKey[] =
+      zeldaTileKey === 'meadow_grass'
+        ? ['prop_oak_tree', 'prop_flower_bush', 'prop_moss_rocks', 'prop_lantern', 'prop_shrine']
+        : zeldaTileKey === 'crystal_cavern'
+          ? ['prop_mana_crystal', 'prop_pillar', 'prop_lantern', 'prop_moss_rocks']
+          : zeldaTileKey === 'village_cobble'
+            ? ['prop_lantern', 'prop_barrel_crate', 'prop_flower_bush', 'prop_signpost', 'prop_shrine']
+            : ['prop_pillar', 'prop_lantern', 'prop_shrine', 'prop_mana_crystal', 'prop_flower_bush'];
+
+    for (let gy = pMinGY; gy <= pMaxGY; gy += propStep) {
+      for (let gx = pMinGX; gx <= pMaxGX; gx += propStep) {
+        const hash = Math.abs(Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453) % 1;
+        if (hash > 0.42) continue;
+        const pxProp = gx + Math.sin(gx * 0.017 + gy * 0.031) * 105;
+        const pyProp = gy + Math.cos(gx * 0.023 - gy * 0.019) * 105;
+        if (pxProp * pxProp + pyProp * pyProp < 120 * 120) continue;
+        const sx = worldToScreenX(pxProp, pyProp);
+        const sy = worldToScreenY(pxProp, pyProp);
+        if (sx < -120 || sx > w + 120 || sy < -120 || sy > h + 160) continue;
+        const propKey = biomeProps[Math.floor(hash * 100) % biomeProps.length];
+        depthQueue.push({
+          depth: pxProp + pyProp,
+          kind: 'prop',
+          ref: { x: pxProp, y: pyProp, propKey },
+        });
+      }
+    }
+
     for (let i = 0; i < this.companions.length; i++) {
       const comp = this.companions[i];
       depthQueue.push({ depth: comp.x + comp.y, kind: 'comp', ref: comp });
@@ -695,6 +787,43 @@ export function installArenaQuarterViewMode(): void {
 
     for (let i = 0; i < depthQueue.length; i++) {
       const item = depthQueue[i];
+
+      if (item.kind === 'prop') {
+        const pr = item.ref as { x: number; y: number; propKey: DiaZeldaPropKey };
+        const pImg = getDiaZeldaPropImage(pr.propKey);
+        if (!pImg) continue;
+        const sx = worldToScreenX(pr.x, pr.y);
+        const sy = worldToScreenY(pr.x, pr.y);
+        const isLarge = pr.propKey === 'prop_oak_tree' || pr.propKey === 'prop_pine_tree' || pr.propKey === 'prop_shrine';
+        const pSz = (isLarge ? 74 : pr.propKey === 'prop_flower_bush' || pr.propKey === 'prop_moss_rocks' ? 48 : 58) * zoomScale;
+        ctx.save();
+        ctx.fillStyle = 'rgba(20, 18, 15, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 2 * zoomScale, pSz * 0.34, pSz * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (pr.propKey === 'prop_lantern' || pr.propKey === 'prop_campfire') {
+          const glowR = pSz * 0.9;
+          const gGrad = ctx.createRadialGradient(sx, sy - pSz * 0.35, 2, sx, sy - pSz * 0.35, glowR);
+          gGrad.addColorStop(0, 'rgba(253, 224, 71, 0.28)');
+          gGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = gGrad;
+          ctx.beginPath();
+          ctx.arc(sx, sy - pSz * 0.35, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pr.propKey === 'prop_mana_crystal' || pr.propKey === 'prop_shrine') {
+          const glowR = pSz * 0.85;
+          const gGrad = ctx.createRadialGradient(sx, sy - pSz * 0.35, 2, sx, sy - pSz * 0.35, glowR);
+          gGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+          gGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = gGrad;
+          ctx.beginPath();
+          ctx.arc(sx, sy - pSz * 0.35, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.drawImage(pImg, sx - pSz * 0.5, sy - pSz * 0.86, pSz, pSz);
+        ctx.restore();
+        continue;
+      }
 
       if (item.kind === 'shield') {
         const z = item.ref;
@@ -973,18 +1102,23 @@ export function installArenaQuarterViewMode(): void {
       ctx.beginPath();
       ctx.ellipse(psx, psy + 3 * zoomScale, 22 * zoomScale, 10.5 * zoomScale, 0, 0, Math.PI * 2);
       ctx.stroke();
-      this.drawArenaSprite(
-        ctx,
-        playerSprite,
-        psx,
-        psy - psz * 0.22,
-        psz,
-        this.playerFacingLeft,
-        false,
-        playerAnim,
-        undefined,
-        playerAtkElapsed,
-      );
+      this.__drawingPlayerSprite = true;
+      try {
+        this.drawArenaSprite(
+          ctx,
+          playerSprite,
+          psx,
+          psy - psz * 0.22,
+          psz,
+          this.playerFacingLeft,
+          false,
+          playerAnim,
+          undefined,
+          playerAtkElapsed,
+        );
+      } finally {
+        this.__drawingPlayerSprite = false;
+      }
       if ((this.saveSnapshot.selectedHero || 'kadan') === 'kadan') {
         const skin = this.cachedKadanSkin;
         if (skin !== 'default') {

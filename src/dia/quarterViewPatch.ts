@@ -12,7 +12,15 @@ import {
   getElwinHubTileKind,
 } from '../quest/elwinHubData';
 import { BrowserQuestEngine } from '../quest/engine';
-import { renderDiaFieldHeroPresence } from './diaArenaSkillsBridge';
+import { getDiaCombatSpriteImage, getDiaSummonSheetImage, renderDiaFieldHeroPresence } from './diaArenaSkillsBridge';
+import { DIA_SUMMON_SHEET_FRAME_COUNT } from './diaSkillSpriteMap';
+import { getActiveDiaShapeshiftForm, tickDiaShapeshiftState } from './diaRpgState';
+import {
+  getDiaZeldaPropImage,
+  getDiaZeldaTilePattern,
+  preloadDiaZeldaWorldAssets,
+  type DiaZeldaPropKey,
+} from './diaZeldaWorldAssets';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
 import {
   UNIFIED_OCEAN_COLOR,
@@ -646,7 +654,74 @@ function drawSnsheroActorUpright(
     }
   }
 
-  if (sheetImg && smeta) {
+  const playerShapeshiftForm =
+    actor.kind === 'player' && !isMounted ? getActiveDiaShapeshiftForm(undefined, now) : 'human';
+  const beastKey =
+    playerShapeshiftForm === 'werewolf'
+      ? 'hero_dru_werewolf'
+      : playerShapeshiftForm === 'werebear'
+        ? 'hero_dru_werebear'
+        : null;
+  const beastFieldSheet = beastKey ? getDiaSummonSheetImage(beastKey) : null;
+  const beastFieldImg = beastKey && !beastFieldSheet ? getDiaCombatSpriteImage(beastKey) : null;
+
+  if (beastFieldSheet || beastFieldImg) {
+    const walk = sceneTime > 0 && actor.animState === 'walk';
+    const attacking = actor.animState === 'atk';
+    const tSec = sceneTime * 0.001;
+    const hop = walk ? Math.abs(Math.sin(tSec * (playerShapeshiftForm === 'werewolf' ? 14 : 10.5))) * tilePx * 0.08 : 0;
+    const lunge = attacking ? tilePx * 0.24 : 0;
+    const lean = sceneTime > 0 ? (attacking ? 0.12 : walk ? Math.sin(tSec * 12) * 0.035 : 0) : 0;
+    const breathScaleY = !walk && !attacking && sceneTime > 0 ? 1 + Math.sin(tSec * 4.2) * 0.024 : 1;
+    const beastSize = artH * (playerShapeshiftForm === 'werebear' ? 1.34 : 1.22) * (attacking ? 1.06 : 1);
+
+    const WALK_CYCLE = [1, 0, 2, 0] as const;
+    let frameIdx = 0;
+    if (attacking) {
+      frameIdx = 3;
+    } else if (walk) {
+      const fps = playerShapeshiftForm === 'werewolf' ? 9.5 : 7.2;
+      frameIdx = WALK_CYCLE[Math.floor(tSec * fps) % 4];
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.save();
+    ctx.strokeStyle =
+      playerShapeshiftForm === 'werebear' ? 'rgba(217, 119, 6, 0.72)' : 'rgba(245, 158, 11, 0.72)';
+    ctx.lineWidth = Math.max(1.5, zoom * 1.1);
+    ctx.beginPath();
+    ctx.ellipse(0, 1, beastSize * 0.36, beastSize * 0.15, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.translate(lunge, -hop);
+    if (lean) ctx.rotate(lean);
+    if (breathScaleY !== 1) {
+      ctx.scale(1, breathScaleY);
+    }
+    if (beastFieldSheet) {
+      const fw = Math.floor(beastFieldSheet.naturalWidth / DIA_SUMMON_SHEET_FRAME_COUNT);
+      const fh = beastFieldSheet.naturalHeight;
+      ctx.drawImage(beastFieldSheet, frameIdx * fw, 0, fw, fh, -beastSize * 0.5, -beastSize * 0.94, beastSize, beastSize);
+    } else if (beastFieldImg) {
+      ctx.drawImage(beastFieldImg, -beastSize * 0.5, -beastSize * 0.94, beastSize, beastSize);
+    }
+    if (attacking && sceneTime > 0) {
+      const swipeProg = (sceneTime % 240) / 240;
+      const slashAlpha = Math.sin(swipeProg * Math.PI) * 0.9;
+      ctx.save();
+      ctx.globalAlpha = slashAlpha;
+      ctx.lineCap = 'round';
+      const clawOffsets = [-4 * zoom, 0, 4 * zoom];
+      for (let ci = 0; ci < clawOffsets.length; ci++) {
+        ctx.strokeStyle = ci === 1 ? '#fef08a' : playerShapeshiftForm === 'werebear' ? '#ea580c' : '#f59e0b';
+        ctx.lineWidth = Math.max(1.4, (ci === 1 ? 2.1 : 1.5) * zoom * 0.7);
+        ctx.beginPath();
+        ctx.arc(beastSize * 0.12, -beastSize * 0.45 + clawOffsets[ci], beastSize * 0.36, -0.75 + swipeProg * 0.45, 0.5 + swipeProg * 0.45);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (sheetImg && smeta) {
     let col = smeta.idleStart;
     let row = smeta.idleRow;
     if (sceneTime > 0) {
@@ -939,6 +1014,27 @@ function renderFieldGroundAndCollectStanding(
     }
   }
 
+  // Subtle Zelda-chibi hand-painted meadow texture overlay on walkable land tiles
+  const meadowPat = getDiaZeldaTilePattern(ctx, 'meadow_grass', 0.14);
+  if (meadowPat) {
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = meadowPat;
+    for (let gy = minTy; gy <= maxTy; gy++) {
+      for (let gx = minTx; gx <= maxTx; gx++) {
+        const cellIdx = gy * mapW + gx;
+        const raw = world.data[cellIdx];
+        if (!raw) continue;
+        const baseTid = typeof raw === 'number' ? raw : raw[0];
+        const scenery = world.sceneryTiles?.[baseTid];
+        if (scenery === 'water' || scenery === 'caveWall' || scenery === 'citadelWall') continue;
+        if (highSet?.has(baseTid)) continue;
+        ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx) + 0.5, Math.ceil(tilePx) + 0.5);
+      }
+    }
+    ctx.restore();
+  }
+
   // Promote tilesheet-continuous flat overlays (house roof eaves, doorways, rock bases) into standingCells
   if (standingCells.size > 0 && flatMap.size > 0) {
     const promoteQueue: Array<[number, number]> = [];
@@ -1082,6 +1178,8 @@ function renderHubOrInteriorGroundIso(
   const grass2x2 = [2, 3, 22, 23];
   const tuft2x2 = [4, 5, 24, 25];
   const road2x2 = [132, 133, 152, 153];
+  const hubGrassPat = isHub ? getDiaZeldaTilePattern(ctx, 'meadow_grass', 0.14) : null;
+  const hubRoadPat = isHub ? getDiaZeldaTilePattern(ctx, 'village_cobble', 0.14) : null;
 
   for (let gy = minTy; gy <= maxTy; gy++) {
     for (let gx = minTx; gx <= maxTx; gx++) {
@@ -1090,12 +1188,26 @@ function renderHubOrInteriorGroundIso(
         const patIdx = ((gy & 1) << 1) | (gx & 1);
         if (kind === 'road' || kind === 'plaza') {
           drawBqTile(road2x2[patIdx], gx, gy);
+          if (hubRoadPat) {
+            ctx.save();
+            ctx.globalAlpha = 0.42;
+            ctx.fillStyle = hubRoadPat;
+            ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx) + 0.5, Math.ceil(tilePx) + 0.5);
+            ctx.restore();
+          }
         } else if (kind === 'water') {
           ctx.fillStyle = UNIFIED_OCEAN_COLOR;
           ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx) + 0.5, Math.ceil(tilePx) + 0.5);
         } else {
           const useTuft = ((gx * 31 + gy * 17) & 7) === 0;
           drawBqTile(useTuft ? tuft2x2[patIdx] : grass2x2[patIdx], gx, gy);
+          if (hubGrassPat) {
+            ctx.save();
+            ctx.globalAlpha = 0.34;
+            ctx.fillStyle = hubGrassPat;
+            ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx) + 0.5, Math.ceil(tilePx) + 0.5);
+            ctx.restore();
+          }
         }
       } else if (isTavern) {
         const inRug = gx >= 5 && gx <= engine.width - 6 && gy >= 5 && gy <= engine.height - 6;
@@ -1124,6 +1236,8 @@ function renderHubOrInteriorGroundIso(
 
 function renderQuarterViewSnshero(engine: any, now: number): void {
   if (!engine.ctx || !engine.canvas) return;
+  preloadDiaZeldaWorldAssets();
+  tickDiaShapeshiftState(now);
   const ctx: CanvasRenderingContext2D = engine.ctx;
   const state = getIsoState(engine);
   const sceneTime = engine.reducedMotion?.matches ? 0 : now;
@@ -1333,9 +1447,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
-    // 2c-2. Upright 2.5D Generated Campfires (replaces flat tilesheet tid 241)
+    // 2c-2. Upright 2.5D Generated Campfires (upgraded to Zelda-chibi campfire)
     if (campfires.length > 0) {
-      const cfImg = getDiaCampfireImg();
+      const cfImg = getDiaZeldaPropImage('prop_campfire') || getDiaCampfireImg();
       for (const cf of campfires) {
         const { sx, sy } = proj.worldToScreen(cf.gx + 0.5, cf.gy + 0.5);
         drawQueue.push({
@@ -1409,6 +1523,47 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           ctx.drawImage(img, sx - dw * 0.5, sy - dh * 0.88, dw, dh);
         },
       });
+    }
+
+    // 2e-bis. Charming Zelda-Chibi Ambient Flora & Lanterns on open walkable tiles
+    const fieldColGrid = engine.assets?.collisionGrid;
+    const fieldPropKeys: DiaZeldaPropKey[] = ['prop_flower_bush', 'prop_moss_rocks', 'prop_lantern'];
+    for (let gy = minTy; gy <= maxTy; gy++) {
+      for (let gx = minTx; gx <= maxTx; gx++) {
+        if (((gx * 73 + gy * 137) & 31) !== 0) continue;
+        const cIdx = gy * mapW + gx;
+        if (fieldColGrid && fieldColGrid[cIdx]) continue;
+        const rawCell = world?.data?.[cIdx];
+        if (!rawCell) continue;
+        const bTid = typeof rawCell === 'number' ? rawCell : rawCell[0];
+        const sc = world?.sceneryTiles?.[bTid];
+        if (sc === 'water' || sc === 'caveWall' || sc === 'citadelWall') continue;
+        if (isWaterTile(world, gx, gy)) continue;
+        const propKey = fieldPropKeys[(gx * 7 + gy * 13) % fieldPropKeys.length];
+        const pImg = getDiaZeldaPropImage(propKey);
+        if (!pImg) continue;
+        const { sx, sy } = proj.worldToScreen(gx + 0.5, gy + 0.5);
+        const sz = (propKey === 'prop_lantern' ? 1.35 : 1.05) * tilePx;
+        drawQueue.push({
+          sortKey: gx + gy + 0.52,
+          draw: () => {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + 1, sz * 0.36, sz * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (propKey === 'prop_lantern') {
+              const g = ctx.createRadialGradient(sx, sy - sz * 0.4, 1, sx, sy - sz * 0.4, sz * 0.85);
+              g.addColorStop(0, 'rgba(253, 224, 71, 0.24)');
+              g.addColorStop(1, 'rgba(251, 146, 60, 0)');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(sx, sy - sz * 0.4, sz * 0.85, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.drawImage(pImg, sx - sz * 0.5, sy - sz * 0.86, sz, sz);
+          },
+        });
+      }
     }
 
     // 2f. Siege Castle Building (lazy-loaded /quest-assets/buildings/siege_castle.webp)
@@ -1590,7 +1745,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2j. Chests
+    // 2j. Chests (upgraded to Zelda-chibi treasure chest!)
+    const zeldaChestImg = getDiaZeldaPropImage('prop_chest');
     const chestImg = engine.assets?.images?.get('chest');
     for (const chest of engine.chests || []) {
       if (chest.opened) continue;
@@ -1603,7 +1759,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           ctx.beginPath();
           ctx.ellipse(sx, sy + 2, tilePx * 0.42, tilePx * 0.16, 0, 0, Math.PI * 2);
           ctx.fill();
-          if (chestImg && chestImg.complete && chestImg.naturalWidth > 0) {
+          if (zeldaChestImg) {
+            const sz = tilePx * 1.28;
+            ctx.drawImage(zeldaChestImg, sx - sz * 0.5, sy - sz * 0.84, sz, sz);
+          } else if (chestImg && chestImg.complete && chestImg.naturalWidth > 0) {
             const sz = tilePx * 1.15;
             ctx.drawImage(chestImg, 0, 0, chestImg.naturalWidth, chestImg.naturalHeight, sx - sz * 0.5, sy - sz * 0.82, sz, sz);
           }
