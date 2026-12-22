@@ -2,10 +2,12 @@
 """
 Uploads SNSHero Tower Battle OST Tracks 13–16 (English-only) to @snshero YouTube
 and adds them in order to the verified official OST album playlist.
+Supports --replace to delete previously uploaded Track 13–16 videos first.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import ssl
 import time
@@ -59,6 +61,23 @@ def http_json(url: str, method: str = "GET", headers: dict | None = None, body: 
     with urllib.request.urlopen(req, context=SSL_CTX, timeout=60) as resp:
         text = resp.read().decode("utf-8")
         return json.loads(text) if text else {}
+
+
+def delete_video(access_token: str, video_id: str) -> None:
+    req = urllib.request.Request(
+        f"https://www.googleapis.com/youtube/v3/videos?id={urllib.parse.quote(video_id)}",
+        headers={"Authorization": f"Bearer {access_token}"},
+        method="DELETE",
+    )
+    try:
+        with urllib.request.urlopen(req, context=SSL_CTX, timeout=30):
+            print(f"Deleted previous video: https://youtu.be/{video_id}", flush=True)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", errors="replace")
+        if e.code == 404 or "videoNotFound" in body:
+            print(f"Previous video already absent (404): {video_id}", flush=True)
+        else:
+            raise RuntimeError(f"Failed to delete video {video_id} ({e.code}): {body}") from e
 
 
 def verify_official_ost_playlist(access_token: str, expected_id: str) -> str:
@@ -183,6 +202,10 @@ def add_to_playlist(access_token: str, playlist_id: str, video_id: str) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Upload or replace Tower Battle OST Tracks 13-16 on @snshero")
+    parser.add_argument("--replace", action="store_true", help="Delete existing Track 13-16 videos before re-uploading")
+    args = parser.parse_args()
+
     metadata = json.loads(META_PATH.read_text(encoding="utf-8"))
     uploaded = json.loads(UPLOADED_PATH.read_text(encoding="utf-8"))
     tracks_map = uploaded.setdefault("tracks", {})
@@ -191,6 +214,27 @@ def main() -> None:
     playlist_id = verify_official_ost_playlist(access_token, uploaded.get("playlist_id", "PLfSr_CChNqK4"))
     uploaded["playlist_id"] = playlist_id
     uploaded["playlist_url"] = f"https://www.youtube.com/playlist?list={playlist_id}"
+
+    if args.replace:
+        old_ids = []
+        for item in metadata:
+            no = item["no"]
+            old_vid = tracks_map.get(no, {}).get("video_id")
+            if old_vid:
+                old_ids.append(old_vid)
+                delete_video(access_token, old_vid)
+            tracks_map[no] = {}
+        UPLOADED_PATH.write_text(json.dumps(uploaded, ensure_ascii=False, indent=2), encoding="utf-8")
+        if old_ids:
+            chk = http_json(
+                f"https://www.googleapis.com/youtube/v3/videos?part=id&id={urllib.parse.quote(','.join(old_ids))}",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            remaining = [it["id"] for it in chk.get("items", [])]
+            if remaining:
+                raise RuntimeError(f"Old videos still present after deletion: {remaining}")
+            print(f"Verified all {len(old_ids)} old videos deleted (0 remaining).", flush=True)
+
     existing_pl_vids = fetch_playlist_video_ids(access_token, playlist_id)
 
     for item in metadata:
@@ -228,7 +272,6 @@ def main() -> None:
             UPLOADED_PATH.write_text(json.dumps(uploaded, ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"[{no}] Added to playlist {playlist_id}", flush=True)
 
-    # Verify via YouTube Data API v3
     vids_csv = ",".join(tracks_map[m["no"]]["video_id"] for m in metadata)
     vcheck = http_json(
         f"https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id={urllib.parse.quote(vids_csv)}",

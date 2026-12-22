@@ -2,6 +2,24 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-22 15:09 KST] [타워모드 OST Track 13~16 게임 캐릭터 포함 앨범 영상 재생성 · 기존 유튜브 영상 삭제 및 재업로드]
+- **작업 내용**:
+  1. **기존 OST(Track 01~10) 스타일 통일 캐릭터 포함 커버/썸네일/1080p 영상 재생성 (`scripts/build_tower_ost_youtube.py`)**:
+     - 정사각형 바이닐 슬리브·스포트라이트·LP 디스크·20밴드 FFT 이퀄라이저·100% 영문 타이포그래피 레이아웃에 공식 SNSHero 게임 캐릭터 컷아웃 반영:
+       - Track 13 (`Starlight Blitz`): `041_Kadan.webp` + `011_Ignis.webp`
+       - Track 14 (`Gale Stride`): `062_Celia.webp` + `074_Grimli.webp`
+       - Track 15 (`Warden's Siege`): `040_Colossus.webp` + `060_Death_Knight_Artus.webp`
+       - Track 16 (`Abyssal Overdrive`): `boss_abyss_lucian.webp`
+  2. **기존 업로드 영상 4편 삭제 및 신규 캐릭터 포함 영상 4편 재업로드 (`scripts/upload_tower_ost_youtube.py`, `docs/ost-album/youtube_uploaded.json`)**:
+     - 기존 Track 13~16 유튜브 영상(`ZKSkk-ecJ0w`, `cqICGdggm4I`, `1kdfd5eX3BQ`, `fjQZAQ4qiXk`) `videos.delete` API로 완전 삭제(`Remaining old IDs: []` 확인).
+     - 신규 캐릭터 포함 1080p 영상 4편을 `@snshero` 채널에 영문 메타데이터·커스텀 썸네일(`defaultLanguage=en`, `public`)로 재업로드하고 공식 OST 플레이리스트(`PLfSr_CChNqK4`)에 순차 등록 완료:
+       - Track 13: `https://youtu.be/QFyqS02LueA`
+       - Track 14: `https://youtu.be/WkdNWuSeWMg`
+       - Track 15: `https://youtu.be/Znkp9Kkw-wE`
+       - Track 16: `https://youtu.be/zz7gtSbIIHY`
+- **검증 결과**:
+  - YouTube Data API v3 (`videos.list` & `playlistItems.list`)로 4편 모두 `status=public`, `lang=en`, `in_playlist=True` 확인.
+
 ## [2026-12-22 14:55 KST] [타워모드 전용 전투 OST 4곡(Track 13~16) 제작 · `@snshero` 유튜브 업로드 · 인게임 웨이브/보스 로테이션 연동]
 - **작업 내용**:
   1. **Google Flow Music 인스트루멘탈 전투 OST 4곡 제작 및 웹 최적화 (`public/quest-assets/ost/13..16_*.mp3`)**:
