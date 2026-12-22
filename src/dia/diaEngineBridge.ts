@@ -447,6 +447,7 @@ export function installDiaRpgBridge(): void {
   const origGrantFieldMobDrops = proto.grantFieldMobDrops;
   const origCompleteArenaBattle = proto.completeArenaBattle;
   const origPerformAttack = proto.performAttack;
+  const origApplyRaidDamageToPlayer = proto.applyRaidDamageToPlayer;
   const origSpawnRaidAiAllies = proto.spawnRaidAiAllies;
   const origGetFieldDashCooldownMs = proto.getFieldDashCooldownMs;
   const origEmitHud = proto.emitHud;
@@ -512,9 +513,62 @@ export function installDiaRpgBridge(): void {
     };
   }
 
+  if (typeof origApplyRaidDamageToPlayer === 'function') {
+    proto.applyRaidDamageToPlayer = function patchedApplyRaidDamageToPlayer(dmg: number, now: number) {
+      if (this.activeChoice || this.uiOverlayPaused || this.pendingArenaRequest) return;
+      return origApplyRaidDamageToPlayer.call(this, dmg, now);
+    };
+  }
+
   if (typeof origPerformAttack === 'function') {
     proto.performAttack = function patchedPerformAttack(attacker: any, target: any, now: number) {
       activeEngine = this;
+      // Never allow non-World-Raid field monsters (Stage Bosses, Elites, Roaming, Quest Grunts)
+      // to damage or kill the player on the field — especially during NPC/story dialogues!
+      if (
+        this.worldMode === 'field' &&
+        attacker?.kind === 'mob' &&
+        target?.kind === 'player' &&
+        !attacker.isWorldRaidBoss
+      ) {
+        if (this.activeChoice || this.uiOverlayPaused || this.pendingArenaRequest) {
+          return;
+        }
+        if (
+          !attacker.isStageBoss &&
+          !attacker.isRoamingMob &&
+          !attacker.isFieldElite
+        ) {
+          if (
+            !this.isInWorldRaidCombat?.() &&
+            !this.player?.isDead &&
+            now >= (this.player?.invincibleUntil || 0) &&
+            now >= (this.fieldEncounterCooldownUntil || 0) &&
+            !this.hasPendingRaidGroundDrops?.() &&
+            now - (this.lastArenaTriggerAt || 0) > 1200
+          ) {
+            this.lastArenaTriggerAt = now;
+            this.player.path = [];
+            this.player.targetId = null;
+            this.pendingArenaRequest = {
+              mode: 'field_skirmish',
+              episode: this.currentStageDef?.episode || 1,
+              regionId: attacker.regionId ?? this.currentRegionId,
+              mobId: attacker.id,
+              mobKind: attacker.mobKind || 'crimsonraider',
+              mobNameKo: attacker.name,
+              mobNameEn: attacker.name,
+              isElite: false,
+            };
+            this.emitHud?.();
+          }
+          return;
+        }
+        // For Stage Boss / Roaming / Elite mobs on the field, origPerformAttack only opens dialogue or Tower
+        // and never applies field melee HP damage.
+        return origPerformAttack.call(this, attacker, target, now);
+      }
+
       const questGrunt =
         attacker?.kind === 'player' &&
         target?.kind === 'mob' &&
@@ -540,6 +594,7 @@ export function installDiaRpgBridge(): void {
           return;
         }
         if (
+          !this.activeChoice &&
           !this.uiOverlayPaused &&
           !this.pendingArenaRequest &&
           !this.player?.isDead &&
