@@ -92,7 +92,8 @@ export type ElwinFacilityId =
   | 'library'
   | 'cinema'
   | 'concert_hall'
-  | 'kingsmarch';
+  | 'kingsmarch'
+  | 'class_sanctuary';
 
 export type TavernNpcAction = 'story' | 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
 

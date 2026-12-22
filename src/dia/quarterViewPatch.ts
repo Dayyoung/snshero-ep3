@@ -2103,6 +2103,66 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
+    // 2g-bis. Base Village Class Altar Building (전직 제단) & Facility Nameplates in 3D Quarter-View
+    engine.__diaFieldSanctuaryHitRect = null;
+    for (const fac of world?.hubFacilities || []) {
+      if (fac.id === 'class_sanctuary') {
+        if (fac.x + 8 < minTx || fac.x - 4 > maxTx || fac.y + 8 < minTy || fac.y - 4 > maxTy) continue;
+        const { sx, sy } = proj.worldToScreen(fac.x + 3, fac.y + 3);
+        const door = proj.worldToScreen(fac.doorX + 0.5, fac.doorY + 0.5);
+        const size = 5.4 * tilePx;
+        const bImg =
+          engine.assets?.images?.get('elwin-house-gold') ||
+          engine.assets?.images?.get('town-hall');
+        engine.__diaFieldSanctuaryHitRect = {
+          x: sx - size * 0.48,
+          y: sy - size * 0.88,
+          w: size * 0.96,
+          h: size * 0.98,
+        };
+        drawQueue.push({
+          sortKey: fac.x + fac.y + 6.0,
+          draw: () => {
+            drawIsoDiamondOutline(
+              ctx,
+              door.sx,
+              door.sy,
+              halfW * 0.85,
+              halfH * 0.85,
+              'rgba(16, 185, 129, 0.9)',
+              'rgba(16, 185, 129, 0.24)',
+              1.8,
+            );
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + size * 0.02, size * 0.44, Math.max(8, size * 0.14), 0, 0, Math.PI * 2);
+            ctx.fill();
+            const pulse = sceneTime > 0 ? 0.65 + 0.35 * Math.sin(sceneTime * 0.006) : 0.85;
+            ctx.strokeStyle = `rgba(16, 185, 129, ${pulse.toFixed(2)})`;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + size * 0.02, size * 0.48, Math.max(10, size * 0.16), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+              ctx.drawImage(bImg, sx - size * 0.5, sy - size * 0.88, size, size);
+            }
+            const label = engine.lang === 'ko' ? '전직 제단' : 'Class Altar';
+            drawNameplateAndHp(ctx, sx, sy - size * 0.92, label, '#a7f3d0', '#10b981', zoom);
+          },
+        });
+      } else {
+        if (fac.x + 8 < minTx || fac.x - 4 > maxTx || fac.y + 10 < minTy || fac.y - 4 > maxTy) continue;
+        const { sx, sy } = proj.worldToScreen(fac.x + 3.4, fac.y + 2.0);
+        const label = engine.lang === 'ko' ? fac.labelKo : fac.labelEn;
+        drawQueue.push({
+          sortKey: fac.x + fac.y + 8.5,
+          draw: () => {
+            drawNameplateAndHp(ctx, sx, sy - tilePx * 2.2, label, '#fef3c7', fac.flagColor || '#f59e0b', zoom);
+          },
+        });
+      }
+    }
+
     // 2h. World Vehicle Spots (Harbor docks aligned to ocean edge + screen-space click hitboxes)
     const vehicleHitRects: Array<{ spot: (typeof WORLD_VEHICLE_SPOTS)[number]; dockTx: number; dockTy: number; x: number; y: number; w: number; h: number }> = [];
     engine.__diaVehicleSpotHitRects = vehicleHitRects;
@@ -2679,7 +2739,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       if (cx >= minTx - 6 && cx <= maxTx + 6 && cy >= minTy - 6 && cy <= maxTy + 6) {
         const { sx, sy } = proj.worldToScreen(cx, cy);
         const door = proj.worldToScreen(13 + 0.5, 22 + 0.5);
-        const bImg = engine.assets?.images?.get('elwin_altar') || engine.assets?.images?.get('elwin_armory');
+        const bImg = engine.assets?.images?.get('elwin-house-gold') || engine.assets?.images?.get('town-hall');
         const bw = Math.max(3.6, swTiles * 0.92) * tilePx;
         const bh = Math.max(3.6, shTiles * 0.92) * tilePx;
         engine.__diaSanctuaryHitRect = { x: sx - bw * 0.5, y: sy - bh * 0.86, w: bw, h: bh };
@@ -2703,7 +2763,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             if (bImg && bImg.complete && bImg.naturalWidth > 0) {
               ctx.drawImage(bImg, sx - bw * 0.5, sy - bh * 0.86, bw, bh);
             }
-            const label = engine.lang === 'ko' ? '전직 성소' : 'Class Sanctuary';
+            const label = engine.lang === 'ko' ? '전직 제단' : 'Class Altar';
             drawNameplateAndHp(ctx, sx, sy - bh * 0.9, label, '#a7f3d0', '#10b981', zoom);
           },
         });
@@ -3187,6 +3247,41 @@ export function installQuarterViewMode(): void {
     const state = getIsoState(this);
     const proj = makeProjection(this, state);
     const { tx, ty } = proj.screenToWorld(px, py);
+
+    // Check clicking "전직 제단" (Class Altar) building inside Base Village (field worldMode)
+    if (this.worldMode === 'field') {
+      const fRect = this.__diaFieldSanctuaryHitRect;
+      const hitRect =
+        fRect &&
+        px >= fRect.x - 8 &&
+        px <= fRect.x + fRect.w + 8 &&
+        py >= fRect.y - 8 &&
+        py <= fRect.y + fRect.h + 8;
+      const hitTiles = tx >= 136.5 && tx <= 143.5 && ty >= 179.5 && ty <= 187.5;
+      if (hitRect || hitTiles) {
+        this.audio?.unlock?.();
+        this.tapMarker = { x: 140, y: 186, expiresAt: Date.now() + 900 };
+        this.player.targetId = null;
+        this.autoPlay = false;
+        this.pendingHubFacilityWalkId = null;
+        const doorPt =
+          typeof this.findNearestWalkableTile === 'function'
+            ? this.findNearestWalkableTile(140, 186)
+            : { x: 140, y: 186 };
+        this.player.gridX = doorPt.x;
+        this.player.gridY = doorPt.y;
+        this.player.x = doorPt.x * TILE_SIZE;
+        this.player.y = doorPt.y * TILE_SIZE;
+        this.player.path = [];
+        this.player.animState = 'idle';
+        this.resetTrailAroundPlayer?.();
+        this.centerCameraImmediate?.();
+        this.audio?.play?.('teleport');
+        this.broadcastSelfState?.(true);
+        this.openFacility?.('class_sanctuary');
+        return;
+      }
+    }
 
     // Check clicking "전직 성소" (Class Sanctuary) building inside Elwin Village
     if (this.worldMode === 'elwin_hub') {

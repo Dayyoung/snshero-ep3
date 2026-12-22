@@ -2629,7 +2629,8 @@ export class BrowserQuestEngine {
 
   public resetProgress(): void {
     const defaultName = this.lang === 'ko' ? '카단' : 'Kadan';
-    this.save = createDefaultSave(this.save.playerName || defaultName);
+    this.save = createDefaultSave(defaultName);
+    this.player.name = defaultName;
     this.hasSaveOnBoot = false;
     this.debugUnlockAllCompanions = false;
     this.grimliAssistUntil = 0;
@@ -2846,6 +2847,9 @@ export class BrowserQuestEngine {
     this.showToast(
       this.lang === 'ko' ? `${name}(으)로 이동했습니다.` : `Moved to ${name}.`,
     );
+    if (facilityId === 'class_sanctuary') {
+      this.openFacility('class_sanctuary');
+    }
     return true;
   }
 
@@ -5549,6 +5553,14 @@ export class BrowserQuestEngine {
       this.enterLibraryInterior();
       return;
     }
+    if (id === 'class_sanctuary') {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('snshero:dia-open-sanctuary'));
+      }
+      this.pendingFacilityModal = null;
+      this.emitHud();
+      return;
+    }
     this.pendingFacilityModal = id;
     if (id === 'altar' && this.autoPlay) {
       const autoRes = this.upgradeAltarOnceForAutoRecovery(false);
@@ -5593,6 +5605,14 @@ export class BrowserQuestEngine {
     }
     if (id === 'library') {
       this.enterLibraryInterior();
+      return;
+    }
+    if (id === 'class_sanctuary') {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('snshero:dia-open-sanctuary'));
+      }
+      this.pendingFacilityModal = null;
+      this.emitHud();
       return;
     }
     this.pendingFacilityModal = id;
@@ -12573,6 +12593,24 @@ export class BrowserQuestEngine {
         sortY: (fac.y + 9.5) * TILE_SIZE,
         draw: () => {
           const cx = (fac.x + 3.4) * tilePx;
+          if (fac.id === 'class_sanctuary') {
+            const bldgImg = this.assets.images.get('elwin-house-gold') || this.assets.images.get('town-hall');
+            const houseSize = 5.4 * tilePx;
+            const bx = cx;
+            const by = (fac.y + 4.2) * tilePx;
+            ctx.save();
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+            ctx.beginPath();
+            ctx.ellipse(bx, by + houseSize * 0.28, houseSize * 0.48, Math.max(8, houseSize * 0.16), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            if (bldgImg && bldgImg.complete && bldgImg.naturalWidth > 0) {
+              ctx.drawImage(bldgImg, bx - houseSize * 0.5, by - houseSize * 0.58, houseSize, houseSize);
+            }
+            ctx.restore();
+          }
           const topY = (fac.y + 0.6) * tilePx;
           const wave = Math.sin(now / 220 + fac.x * 0.4) * 3;
           // Flagpole + fluttering flag on roof

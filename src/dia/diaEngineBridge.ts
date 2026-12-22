@@ -52,6 +52,28 @@ function applyNicknameToEngine(engine: any): void {
   }
 }
 
+function ensureDiaSanctuaryHubFacility(engine: any): void {
+  const world = engine?.assets?.world;
+  if (!world) return;
+  if (!Array.isArray(world.hubFacilities)) {
+    world.hubFacilities = [];
+  }
+  if (!world.hubFacilities.some((f: any) => f?.id === 'class_sanctuary')) {
+    world.hubFacilities.push({
+      id: 'class_sanctuary',
+      zoneId: 'basic',
+      style: 'blue_gable',
+      x: 137,
+      y: 180,
+      doorX: 140,
+      doorY: 186,
+      flagColor: '#10b981',
+      labelKo: '전직 제단',
+      labelEn: 'Class Altar',
+    });
+  }
+}
+
 function isEditableInput(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -673,7 +695,9 @@ export function installDiaRpgBridge(): void {
   if (typeof origStartGame === 'function') {
     proto.startGame = function patchedStartGame(playerName?: string, targetStage?: number) {
       activeEngine = this;
+      ensureDiaSanctuaryHubFacility(this);
       const res = origStartGame.call(this, playerName, targetStage);
+      ensureDiaSanctuaryHubFacility(this);
       applyNicknameToEngine(this);
       syncDiaEngineContext({
         started: Boolean(this.started),
@@ -947,6 +971,7 @@ export function installDiaRpgBridge(): void {
   if (typeof origEmitHud === 'function') {
     proto.emitHud = function patchedEmitHud() {
       activeEngine = this;
+      ensureDiaSanctuaryHubFacility(this);
       applyNicknameToEngine(this);
       syncDiaEngineContext({
         started: Boolean(this.started),

@@ -7431,3 +7431,13 @@
   - `src/dia/diaRpg.css`, `src/dia/DiaSkillTreePanel.tsx`: 어두운 고딕 창/석판을 SNSHero 웜 페이퍼(`#faf7f0`/`#f5eee3`/`#241c17`/`#a12f35`/`#365f4d`/`#704c24`) 규격으로 전면 통일.
   - `src/dia/diaRpgState.ts`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`: `간편 / 전문가`(`Simple / Expert`) 1탭 스위치, `추천 자동 분배`(`autoInvestRecommendedDiaStats`), `최적 장비 자동 장착`(`autoEquipBestDiaGear`), 모바일 3택 스킬 선택 시 스킬트리 접기/펼치기 도입.
 - **검증**: `npx tsc --noEmit`, `npx tsx` 디아2 로직 어서션(240스킬·263시너지·83룬워드·큐브 조합), `npm run build` 통과 및 Playwright 데스크톱(`1280×800 ko`)·모바일(`390×844 en`) 실측 통과(`errors: []`, `failedAssets: []`, `overflowX: false`, 스크린샷 육안 확인).
+
+## 2026-12-22 — 엘윈 기지마을 '전직 제단(Class Altar)' 건물 배치 및 3D/2D/지도/메뉴 연결
+- **원인**: 클래스·스탯·스킬 초기화 모달(`activeWindow === 'sanctuary'`)이 구형 미사용 `elwin_hub` 모드에만 건물이 렌더링되고 실제 3구역 오픈월드 엘윈 기지마을(`worldMode === 'field'`, `hubSpawn: {x: 140, y: 178}`) 및 햄버거 메뉴·전체 지도 바에는 배치되어 있지 않았음.
+- **수정 내역**:
+  - `src/quest/types.ts`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/QuestApp.tsx`: `ElwinFacilityId`에 `'class_sanctuary'` 추가 및 모달 충돌 가드 적용.
+  - `src/dia/diaEngineBridge.ts`: `ensureDiaSanctuaryHubFacility`로 기지마을 중앙 광장(`x: 137, y: 180`, `doorX: 140, doorY: 186`)에 `'전직 제단' / 'Class Altar'` 시설 주입.
+  - `src/quest/engine.ts`: `openFacility('class_sanctuary')`·`travelToHubFacility('class_sanctuary')` 시 `snshero:dia-open-sanctuary` 이벤트 디스패치 및 2D 뷰 `elwin-house-gold` 건물·에메랄드 아우라 렌더링 추가.
+  - `src/dia/quarterViewPatch.ts`: 3D 쿼터뷰에서 `class_sanctuary` 건물(`elwin-house-gold`), 에메랄드 입구 마커·아우라·간판, 기존 기지마을 시설 간판 및 `patchedHandleCanvasTap` 클릭 히트박스(`__diaFieldSanctuaryHitRect`) 추가, 구형 `isHub` 미존재 이미지 키 `'elwin_altar'`를 `'elwin-house-gold'`로 보정.
+  - `src/dia/DiaRpgOverlay.tsx`: 햄버거 메뉴 D2 그룹에 `전직 제단 (초기화) / Class Altar (Respec)`(`J`) 버튼(`min-h-[44px]`) 추가 및 모달 제목 명확화.
+- **검증**: `npx tsc --noEmit` 및 `npm run build` 통과(`EXIT=0`), Playwright 데스크톱(`1280×800 ko` 3D/2D)·모바일(`390×844 en`) 실측 통과 — 3D/2D 캔버스 클릭·전체 지도 바로가기·햄버거 메뉴 모두 전직 제단 모달 정상 오픈, `overflowX: false`, `errors: []`, 스크린샷 육안 확인.

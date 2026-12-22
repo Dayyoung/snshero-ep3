@@ -361,6 +361,13 @@ export const DiaRpgOverlay: React.FC = () => {
             </span>
             ${treeBadge}
           </button>
+          <button type="button" data-dia-action="sanctuary" data-testid="dia-menu-sanctuary-btn" class="bq-row flex min-h-[44px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#365f4d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+              <span>${isKo ? '전직 제단 (초기화)' : 'Class Altar (Respec)'}</span>
+            </span>
+            <span style="color:#365f4d;font-size:10px;font-weight:800;">J</span>
+          </button>
         `;
       };
 
@@ -390,6 +397,8 @@ export const DiaRpgOverlay: React.FC = () => {
           } else if (action === 'inventory') {
             setSheetSubTab('gear');
             setActiveWindow('inventory');
+          } else if (action === 'sanctuary') {
+            setActiveWindow('sanctuary');
           }
         });
 
@@ -1226,7 +1235,7 @@ export const DiaRpgOverlay: React.FC = () => {
                 <RefreshCw size={18} color="#365f4d" aria-hidden="true" />
                 <div>
                   <h2 id="dia-sanctuary-title" className="text-base font-black text-[#241c17]">
-                    {lang === 'ko' ? '전직성소 (Class Change Sanctuary)' : 'Class Change Sanctuary'}
+                    {lang === 'ko' ? '전직 제단 (클래스 · 스탯 · 스킬 초기화)' : 'Class Altar (Respec Class, Stats & Skills)'}
                   </h2>
                   <p className="text-xs text-[#574b42]">
                     {lang === 'ko'
