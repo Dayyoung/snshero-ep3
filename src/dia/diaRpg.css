@@ -338,33 +338,27 @@
 
 
 /* ============================================================================
- * Authentic Diablo II Campfire Class Portrait Frame & Full-Bleed Stone Tiles
+ * SNSHero Warm Parchment Class Portrait Frame & Full-Bleed Stone Tiles
  * ========================================================================== */
 
 .dia-class-portrait-frame {
   position: relative;
   overflow: hidden;
-  border-radius: 3px;
-  background: #121012;
-  border: 1.5px solid #6d5732;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 224, 150, 0.22),
-    inset 0 -6px 10px rgba(0, 0, 0, 0.72),
-    0 2px 6px rgba(0, 0, 0, 0.58);
+  border-radius: 4px;
+  background: #f5eee3;
+  border: 1px solid #cfc3b5;
 }
 
 .dia-class-portrait-frame[data-active="true"] {
-  border-color: #d4af37;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 236, 175, 0.42),
-    0 0 10px rgba(212, 175, 55, 0.35),
-    0 2px 6px rgba(0, 0, 0, 0.65);
+  border-color: #a12f35;
+  box-shadow: 0 0 0 1px rgba(161, 47, 53, 0.25);
 }
 
 .dia-class-portrait-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center bottom;
   display: block;
   pointer-events: none;
 }

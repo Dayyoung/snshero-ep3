@@ -68,7 +68,10 @@ export type DiaCombatSpriteKey =
   | 'obj_bone_pillar'
   | 'obj_grim_ward'
   | 'obj_firewall_flame'
-  | 'obj_abyss_rift';
+  | 'obj_abyss_rift'
+  // 2 Druid Shapeshift Hero Transformation Sprites
+  | 'hero_dru_werewolf'
+  | 'hero_dru_werebear';
 
 export const ALL_DIA_COMBAT_SPRITE_KEYS: DiaCombatSpriteKey[] = [
   'sum_nec_skeleton',
@@ -119,6 +122,8 @@ export const ALL_DIA_COMBAT_SPRITE_KEYS: DiaCombatSpriteKey[] = [
   'obj_grim_ward',
   'obj_firewall_flame',
   'obj_abyss_rift',
+  'hero_dru_werewolf',
+  'hero_dru_werebear',
 ];
 
 // Build exact set of all 240 valid skill IDs from DIA_CLASS_MAP
@@ -134,10 +139,31 @@ for (const cls of Object.values(DIA_CLASS_MAP)) {
 export const ALL_DIA_SKILL_IDS: string[] = Array.from(VALID_SKILL_IDS);
 
 /**
- * Returns the authentic Diablo II campfire portrait icon for one of the 8 classes.
+ * Returns the 3-head-tall Zelda-chibi Kadan master full-body portrait URL for one of the 8 classes.
  */
 export function getDiaClassPortraitUrl(classId: DiaClassId): string {
-  return `/dia-assets/classes/${classId}.png`;
+  return `/dia-assets/classes/${classId}_master.webp`;
+}
+
+export const DIA_CLASS_ANIM_META = {
+  cols: 6,
+  rows: 3,
+  frameW: 256,
+  frameH: 256,
+  walkRow: 0,
+  actionRow: 1,
+  idleRow: 2,
+  walkFrames: 6,
+  actionFrames: 6,
+  idleFrames: 6,
+} as const;
+
+/**
+ * Returns the 6x3 dependent animation sprite sheet URL (Walk / Signature Action / Idle)
+ * derived 1:1 from each class's 3-head-tall Zelda-chibi Kadan master portrait.
+ */
+export function getDiaClassAnimSheetUrl(classId: DiaClassId): string {
+  return `/dia-assets/classes/${classId}_anim_6x3.webp`;
 }
 
 /**
@@ -163,9 +189,27 @@ export function getDiaSkillSpriteUrlBySkillId(
   return getDiaSkillIconUrl(skillId);
 }
 
+export const DIA_SUMMON_SHEET_FRAME_COUNT = 4;
+
+export function isDiaSummonSpriteKey(key: DiaCombatSpriteKey): boolean {
+  return key.startsWith('sum_') || key === 'hero_dru_werewolf' || key === 'hero_dru_werebear';
+}
+
+export const ALL_DIA_SUMMON_SPRITE_KEYS: DiaCombatSpriteKey[] = ALL_DIA_COMBAT_SPRITE_KEYS.filter(
+  (k) => isDiaSummonSpriteKey(k),
+);
+
 /**
  * Returns the dedicated alpha-matted isometric combat sprite URL (summon, turret, projectile, or field object).
  */
 export function getDiaCombatSpriteUrl(key: DiaCombatSpriteKey): string {
   return `/dia-assets/combat/${key}.png`;
+}
+
+/**
+ * Returns the dedicated 4-frame horizontal animation sprite sheet URL (Idle / WalkA / WalkB / Attack)
+ * for all 24 Diablo II summons and sentry turrets across every class.
+ */
+export function getDiaSummonSheetUrl(key: DiaCombatSpriteKey): string {
+  return `/dia-assets/summon-sheets/${key}.png`;
 }

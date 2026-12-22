@@ -28,6 +28,7 @@ import {
   subscribeDiaRpg,
   type DiaRuntimeUiState,
 } from './diaRpgState';
+import { DiaClassSelectStage } from './DiaClassSelectStage';
 import { DiaClassEmblem } from './DiaSkillIcons';
 import { DiaSkillTreePanel } from './DiaSkillTreePanel';
 import { getDiaClassPortraitUrl, getDiaSkillIconUrl } from './diaSkillSpriteMap';
@@ -370,12 +371,12 @@ export const DiaRpgOverlay: React.FC = () => {
 
 
       {/* =====================================================================
-       * MODAL 1: Episode 4 Entry — Step 1 (Nickname First) -> Step 2 (8-Class)
-       * Styled strictly per docs/Design.md
+       * MODAL 1: Kadan 8-Class Diablo-2 Style Campfire Select Stage
+       * Styled strictly per SNSHero Quest UI Design Guide (docs/Design.md)
        * =================================================================== */}
       {state.showEp4Modal && (
         <div
-          className="pointer-events-auto fixed inset-0 z-[75] flex h-[100dvh] items-center justify-center bg-black/85 p-1.5 sm:p-3 backdrop-blur-[2px]"
+          className="pointer-events-auto fixed inset-0 z-[75] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dia-ep4-modal-title"
@@ -385,25 +386,27 @@ export const DiaRpgOverlay: React.FC = () => {
             return (
               <div
                 data-testid="dia-campfire-select-modal"
-                className="dia-campfire-stage relative flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-sm border border-amber-500/45 shadow-[0_24px_80px_rgba(0,0,0,0.95)]"
+                className="dia-paper-panel relative flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-none font-mono"
               >
-                {/* Top Sanctuary Gothic Header */}
-                <div className="relative z-20 flex shrink-0 items-center justify-between border-b border-amber-500/25 bg-black/65 px-3 py-2 sm:px-5 sm:py-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/60">
-                      <Sparkles size={16} color="#fbbf24" aria-hidden="true" />
+                {/* Top SNSHero Paper Header */}
+                <div className="flex shrink-0 items-center justify-between border-b border-[#cfc3b5] bg-[#f5eee3] px-3 py-2.5 sm:px-5 sm:py-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0]">
+                      <Sparkles size={16} color="#a12f35" aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-[10px] font-black uppercase tracking-[0.22em] text-amber-400/85">
-                        SANCTUARY CAMPFIRE · DIABLO II
+                      <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[#704c24]">
+                        {lang === 'ko'
+                          ? '카단 성장 클래스 선택 · 엘윈 모닥불'
+                          : 'KADAN CLASS · ELWIN CAMPFIRE'}
                       </p>
                       <h2
                         id="dia-ep4-modal-title"
-                        className="truncate text-sm sm:text-lg font-black tracking-wide text-amber-100"
+                        className="truncate text-sm font-black tracking-tight text-[#241c17] sm:text-base"
                       >
                         {lang === 'ko'
-                          ? '영웅 선택 & 닉네임 설정'
-                          : 'Select Your Hero & Enter Nickname'}
+                          ? '카단이 성장할 직업을 선택하세요'
+                          : 'Choose Kadan’s Evolved Class'}
                       </h2>
                     </div>
                   </div>
@@ -412,169 +415,81 @@ export const DiaRpgOverlay: React.FC = () => {
                       type="button"
                       onClick={closeEp4SetupModal}
                       aria-label={lang === 'ko' ? '닫기' : 'Close'}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-amber-500/35 bg-black/60 text-amber-200 transition hover:border-amber-300 hover:bg-amber-950/60"
+                      className="dia-paper-btn flex h-11 w-11 shrink-0 items-center justify-center"
                     >
                       <X size={18} />
                     </button>
                   )}
                 </div>
 
-                {/* Middle Campfire Stage: 8 Heroes in 1 Row + Step-Forward Spotlight + Burning Campfire */}
-                <div className="relative flex min-h-[270px] sm:min-h-[340px] flex-1 flex-col justify-between overflow-hidden px-2 pt-4 pb-3 sm:px-5 sm:pt-6">
-                  {/* Ambient Firelight Glow & Rising Embers */}
-                  <div className="dia-campfire-glow pointer-events-none" aria-hidden="true" />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/90 via-black/45 to-transparent" aria-hidden="true" />
-
-                  {/* Selected Hero Floating Banner */}
-                  <div className="relative z-20 mb-2 text-center">
-                    <div className="inline-flex items-center gap-2 rounded-sm border border-amber-400/45 bg-black/70 px-3 py-1 shadow-[0_0_20px_rgba(245,158,11,0.22)]">
-                      <span className="text-xs sm:text-base font-black tracking-wide text-amber-200">
-                        {lang === 'ko' ? selectedCls.nameKo : selectedCls.nameEn}
-                      </span>
-                      <span className="text-[10px] sm:text-xs font-bold text-amber-400/80">
-                        {lang === 'ko' ? selectedCls.titleKo : selectedCls.titleEn}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* 1-Row 8-Hero Campfire Lineup */}
-                  <div
-                    role="radiogroup"
-                    aria-label={lang === 'ko' ? '디아블로2 8직업 선택' : 'Select Diablo 2 Class'}
-                    className="relative z-20 mx-auto flex w-full max-w-5xl items-end justify-start gap-1.5 overflow-x-auto px-2 pt-3 pb-7 sm:justify-center sm:gap-2.5 sm:overflow-visible sm:pb-9"
-                  >
-                    {DIA_CLASSES.map((c) => {
-                      const active = ep4ClassId === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          data-testid={`dia-campfire-hero-${c.id}`}
-                          data-selected={active ? 'true' : 'false'}
-                          onClick={() => setEp4ClassId(c.id)}
-                          className="dia-campfire-hero group relative flex w-[84px] shrink-0 flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:w-[104px]"
-                        >
-                          {/* Golden Spotlight Aura behind selected hero */}
-                          {active && (
-                            <span
-                              className="dia-campfire-spotlight pointer-events-none"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <div
-                            className={`relative h-[108px] w-[82px] overflow-hidden rounded-sm border-2 bg-[#120d0a] transition-all duration-300 sm:h-[144px] sm:w-[102px] ${
-                              active
-                                ? 'border-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.65),0_14px_24px_rgba(0,0,0,0.9)]'
-                                : 'border-stone-700/80 group-hover:border-amber-500/70 shadow-[0_8px_16px_rgba(0,0,0,0.8)]'
-                            }`}
-                          >
-                            <img
-                              src={getDiaClassPortraitUrl(c.id)}
-                              alt={lang === 'ko' ? c.nameKo : c.nameEn}
-                              decoding="async"
-                              className="h-full w-full object-cover object-top"
-                            />
-                            <div
-                              className={`pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t ${
-                                active
-                                  ? 'from-amber-950/90 via-black/40 to-transparent'
-                                  : 'from-black/85 via-black/35 to-transparent'
-                              }`}
-                            />
-                            <span
-                              className={`absolute inset-x-0 bottom-1 truncate px-1 text-center text-[10px] sm:text-xs font-black tracking-tight ${
-                                active ? 'text-amber-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]' : 'text-stone-300'
-                              }`}
-                            >
-                              {lang === 'ko' ? c.nameKo : c.nameEn}
-                            </span>
-                          </div>
-                          {/* Ground Shadow Pedestal */}
-                          <span
-                            className={`mt-1.5 h-2 rounded-full transition-all duration-300 ${
-                              active
-                                ? 'w-20 bg-amber-400/45 blur-[3px]'
-                                : 'w-14 bg-black/70 blur-[2px]'
-                            }`}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Center Foreground Burning Campfire */}
-                  <div className="pointer-events-none relative z-10 -mt-6 flex justify-center sm:-mt-8">
-                    <img
-                      src="/dia-assets/campfire.png"
-                      alt=""
-                      decoding="async"
-                      className="dia-campfire-flame h-16 w-16 object-contain sm:h-20 sm:w-20"
-                    />
-                  </div>
+                {/* Middle Live Campfire Stage + 8-Class 3-Head Chibi Selector */}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#faf7f0] p-2.5 sm:p-4 space-y-2.5">
+                  <DiaClassSelectStage
+                    lang={lang}
+                    selectedClassId={ep4ClassId}
+                    onSelectClass={setEp4ClassId}
+                  />
                 </div>
 
-                {/* Bottom Gothic Control Deck: Selected Hero Details + Nickname + Start */}
+                {/* Bottom SNSHero Control Deck: Selected Kadan Details + Nickname + Start CTA */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     completeEp4Setup(ep4Nickname, ep4ClassId);
                   }}
-                  className="relative z-20 shrink-0 border-t border-amber-500/30 bg-[#120e0b]/95 px-3 py-3 sm:px-5 sm:py-3.5"
+                  className="shrink-0 border-t border-[#cfc3b5] bg-[#f5eee3] px-3 py-3 sm:px-5 sm:py-3.5"
                   style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
                 >
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    {/* Selected Class Lore, Base Stats & 3 Skill Trees */}
+                    {/* Selected Class Master Portrait, Title, Trees & Stats */}
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <div
                         className="dia-class-portrait-frame shrink-0"
                         data-active="true"
-                        style={{ width: 52, height: 52, minWidth: 52, minHeight: 52 }}
+                        style={{ width: 58, height: 58, minWidth: 58, minHeight: 58 }}
                       >
                         <img
                           src={getDiaClassPortraitUrl(selectedCls.id)}
-                          alt=""
+                          alt={lang === 'ko' ? selectedCls.nameKo : selectedCls.nameEn}
                           decoding="async"
                           className="dia-class-portrait-img"
                         />
                       </div>
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-sm font-black text-amber-200">
-                            {lang === 'ko' ? selectedCls.nameKo : selectedCls.nameEn}
+                          <span className="text-sm font-black text-[#241c17]">
+                            {lang === 'ko' ? `카단 (${selectedCls.nameKo})` : `Kadan (${selectedCls.nameEn})`}
                           </span>
-                          <span className="text-[11px] font-bold text-stone-400">
-                            {lang === 'ko' ? selectedCls.nameEn : selectedCls.nameKo}
-                          </span>
-                          <span className="text-[10px] font-bold text-amber-400/85">
-                            · {selectedCls.trees.map((t) => (lang === 'ko' ? t.nameKo : t.nameEn)).join(' / ')}
+                          <span className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-bold text-[#704c24]">
+                            {lang === 'ko' ? selectedCls.titleKo : selectedCls.titleEn}
                           </span>
                         </div>
-                        <div className="dia-tabular flex flex-wrap gap-1.5 text-[10px] font-black text-amber-100/90">
-                          <span className="rounded-sm border border-amber-500/30 bg-black/60 px-1.5 py-0.5">
+                        <p className="truncate text-[10px] font-semibold text-[#574b42]">
+                          {selectedCls.trees.map((t) => (lang === 'ko' ? t.nameKo : t.nameEn)).join(' · ')}
+                        </p>
+                        <div className="dia-tabular flex flex-wrap gap-1.5 text-[10px] font-bold text-[#241c17]">
+                          <span className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5">
                             STR {selectedCls.baseStats.str}
                           </span>
-                          <span className="rounded-sm border border-amber-500/30 bg-black/60 px-1.5 py-0.5">
+                          <span className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5">
                             DEX {selectedCls.baseStats.dex}
                           </span>
-                          <span className="rounded-sm border border-amber-500/30 bg-black/60 px-1.5 py-0.5">
+                          <span className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5">
                             VIT {selectedCls.baseStats.vit}
                           </span>
-                          <span className="rounded-sm border border-amber-500/30 bg-black/60 px-1.5 py-0.5">
+                          <span className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5">
                             ENE {selectedCls.baseStats.ene}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Nickname Input + Start Adventure CTA */}
+                    {/* Nickname Input + Crimson Primary CTA (44px+ Mobile Targets) */}
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:shrink-0">
                       <div className="flex items-center gap-2">
                         <label
                           htmlFor="dia-ep4-nickname"
-                          className="shrink-0 text-[11px] font-black text-amber-200/90"
+                          className="shrink-0 text-[11px] font-bold text-[#574b42]"
                         >
                           {lang === 'ko' ? '닉네임' : 'Name'}
                         </label>
@@ -586,16 +501,16 @@ export const DiaRpgOverlay: React.FC = () => {
                           value={ep4Nickname}
                           onChange={(e) => setEp4Nickname(e.target.value)}
                           placeholder={lang === 'ko' ? '예: 카단, 성역의 기사...' : 'e.g. Kadan...'}
-                          className="min-h-[44px] w-full sm:w-44 rounded-sm border border-amber-500/45 bg-black/75 px-3 text-sm font-black text-amber-100 placeholder-stone-500 focus:border-amber-300 focus:outline-none"
+                          className="min-h-[44px] w-full rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-3 text-sm font-bold text-[#241c17] placeholder-[#8c7e70] focus:border-[#a12f35] focus:outline-none sm:w-44"
                         />
                       </div>
                       <button
                         type="submit"
                         data-testid="dia-campfire-start-btn"
-                        className="dia-crimson-btn min-h-[46px] w-full sm:w-auto px-6 text-sm font-black tracking-wide shadow-[0_0_20px_rgba(161,47,53,0.55)]"
+                        className="dia-crimson-btn min-h-[46px] w-full px-6 text-sm font-black tracking-tight sm:w-auto"
                       >
                         {lang === 'ko'
-                          ? `${selectedCls.nameKo}(으)로 시작`
+                          ? `${selectedCls.nameKo} 카단으로 시작`
                           : `Start as ${selectedCls.nameEn}`}
                       </button>
                     </div>

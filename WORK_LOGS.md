@@ -2,6 +2,19 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-22 11:30 KST] [/dia 3등신 젤다풍 카단 8직업 마스터 + 종속 6×3 애니메이션 스프라이트 제작 및 SNSHero 클래스 선택화면 개편]
+- **작업 내용**:
+  1. **3등신 젤다풍 카단 8직업 마스터 이미지 8종 & 종속 6×3 애니메이션 스프라이트 8종 생성 (`Google Flow Nano Banana 3`, `2K`, 사고 수준 `높음`)**:
+     - 공식 3등신 치비 카단 원안(`_ref_kadan_3head.png`)을 기준으로 `amazon`·`assassin`·`necromancer`·`barbarian`·`paladin`·`sorceress`·`druid`·`warlock` 8개 성장형 전신 마스터 이미지(`1:1` `#00FF00` 크로마키) 생성 후 `scripts/forge_dia_kadan_classes.py --mode master`로 `512×512` 투명 WebP(`public/dia-assets/classes/<classId>_master.webp`) 추출·검수.
+     - 각 3등신 마스터 이미지를 1:1 기준 이미지로 개별 첨부해 `16:9` 6열×3행 스프라이트 시트(`Row 0: 앞으로 전진 6f`, `Row 1: 디아2식 직업 고유 동작 6f`, `Row 2: 대기 호흡 6f`) 생성 후 `scripts/forge_dia_kadan_classes.py --mode anim`으로 `1536×768`(`256×256` 셀) 투명 WebP(`public/dia-assets/classes/<classId>_anim_6x3.webp`) 추출·검수.
+  2. **디아2 스타일 모닥불 선택 스테이지 & SNSHero 디자인 통합 (`src/dia/DiaClassSelectStage.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/diaRpg.css`, `src/dia/diaSkillSpriteMap.ts`)**:
+     - 기존 다크 고딕 스타일을 제거하고 SNSHero `docs/Design.md` 웜 양피지(`#faf7f0`, `#f5eee3`, `#241c17`, `#cfc3b5`, `#a12f35`, `font-mono`) 및 밝은 엘윈 초원 모닥불 디오라마(`meadow_grass.webp` + `prop_campfire.webp`)로 개편.
+     - 8명의 3등신 카단이 모닥불 뒤 원호에서 대기하다가 선택 시 전경 스포트라이트로 걸어나와(`walking`) → 직업 고유 동작 + 젤다 VFX 시전(`action`) → 대기 포즈(`idle_front`)로 전환(활성 캐릭터 재클릭 시 고유 동작 재시전).
+     - `getDiaClassPortraitUrl`·`.dia-class-portrait-frame`을 신규 3등신 카단 마스터 이미지 기준으로 통일.
+- **검증 결과**:
+  - `npx tsc --noEmit` 0에러, `npm run build` (1,986 modules) 정상 완료.
+  - Playwright 실브라우저(`/dia.html` 데스크톱 `1280×800` KO / `/dia.html?lang=en` 모바일 `390×844` EN) 검증: 16종(`_master.webp`, `_anim_6x3.webp`) 전수 HTTP 200 로드, `walking → action → idle_front` 상태 전이 및 스크린샷 육안 확인, 가로 오버플로우 `false`, 터치 타깃 `73px+`/`46px`, 콘솔/페이지 에러 `0`건.
+
 ## [2026-12-22 10:42 KST] [/dia 타워모드 적 깜빡임(NaN transform) 및 근거리 소환 거리 버그 수정]
 - **원인 분석**:
   1. `src/dia/arenaQuarterViewPatch.ts`의 몹 렌더링에서 문자열 `mob.id`에 `(mob.id || 1) * 0.71` 숫자 연산을 수행해 `phase === NaN`이 발생, 걷기 애니메이션(`anim === 'walk'`) 도중 `hopY`·`mScaleX`·`mScaleY`가 `NaN`이 되어 `ctx.translate`/`ctx.scale`이 무효화되며 적이 깜빡이거나 사라지는 현상 발생.
