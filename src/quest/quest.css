@@ -623,6 +623,15 @@ body:not(.snshero-h5-ad-active) > iframe[id^="aswift_"],
   pointer-events: none !important;
 }
 
+body.snshero-h5-ad-active > ins.adsbygoogle,
+body.snshero-h5-ad-active > div[id^="aswift_"],
+body.snshero-h5-ad-active > iframe[id^="aswift_"] {
+  box-sizing: border-box !important;
+  top: env(safe-area-inset-top, 0px) !important;
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+}
+
 /* Lock mobile top ad container height against async AdSense script reflow (prevents CLS) */
 #adsense-mobile-top {
   height: 52px !important;

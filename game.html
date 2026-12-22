@@ -18,13 +18,13 @@
   <meta name="background-color" content="#e9dfc9" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="눈히어로" />
-  <link rel="manifest" href="/game-manifest.json?v=20261222" />
+  <link rel="manifest" href="/game-manifest.json?v=20261223" />
   <link rel="icon" href="/favicon.ico?v=20261127" sizes="48x48" />
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=20261127" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=20261127" />
-  <link rel="apple-touch-icon" sizes="192x192" href="/hs-assets/brand/pwa-icon-192.png?v=20261127" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/hs-assets/brand/pwa-icon-192.png?v=20261223" />
   <title>눈히어로 : 카단의 여정 — 40화 무설치 정통 액션 RPG | SNSHero.com</title>
   <meta name="description" content="설치·로그인 없이 브라우저에서 바로 시작하는 오리지널 40화 정통 액션 RPG 눈히어로(SNSHero.com)! 오픈월드 필드·탈것·월드 레이드, 4인 파티 타워 웨이브 & 10초 무료 필살기 슬롯, 엘윈 기지마을(3D 도서관·영화관·10곡 OST)과 원핸드 AUTO 성장을 무료로 즐기세요." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -150,7 +150,7 @@
       inset: 0;
       display: grid;
       place-items: center;
-      padding: 16px;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
       background-color: #e9dfc9;
       background-image: radial-gradient(rgba(161, 138, 102, 0.24) 1px, transparent 1px);
       background-size: 12px 12px;

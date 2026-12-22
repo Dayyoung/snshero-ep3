@@ -20,38 +20,38 @@
       "short_name": "게임 시작",
       "description": "40화 오픈월드·타워 웨이브·엘윈 기지마을 즉시 입장",
       "url": "/game?utm_source=pwa_shortcut",
-      "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png?v=20261223", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "📖 40화 공식 웹툰",
       "short_name": "공식 웹툰",
       "description": "카단의 여정 풀컬러 40부작 웹툰 감상",
       "url": "/webtoon?utm_source=pwa_shortcut",
-      "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png?v=20261223", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "📚 40화 공식 웹소설",
       "short_name": "공식 웹소설",
       "description": "카단의 여정 40화 완결 웹소설 읽기",
       "url": "/book?utm_source=pwa_shortcut",
-      "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png?v=20261223", "sizes": "192x192", "type": "image/png" }]
     }
   ],
   "icons": [
     {
-      "src": "/hs-assets/brand/pwa-icon-192.png",
+      "src": "/hs-assets/brand/pwa-icon-192.png?v=20261223",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/hs-assets/brand/pwa-icon-512.png",
+      "src": "/hs-assets/brand/pwa-icon-512.png?v=20261223",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/hs-assets/brand/pwa-icon-512.png",
+      "src": "/hs-assets/brand/pwa-icon-512.png?v=20261223",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

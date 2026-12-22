@@ -2,6 +2,19 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 07:26 KST] [PWA 상단 안전영역 패딩 적용(구글 광고 가림/닫기 불가 해결) · 큰 방패+겨울 눈 배경 PWA 아이콘 리뉴얼]
+- **작업 내용**:
+  1. **PWA 상단 안전영역(`env(safe-area-inset-*)`) 패딩 적용 및 구글 광고 닫기 버튼 가림 해결**:
+     - `game.html`: iOS 상태바 오버레이 차단을 위해 `apple-mobile-web-app-status-bar-style`을 `black`으로 변경하고, `#quest-boot-shell`에 4방향 `env(safe-area-inset-*)` 패딩을 반영.
+     - `src/quest/components/QuestAdSenseShell.tsx` & `src/components/SiteAdSenseShell.tsx` & `src/components/SiteChrome.tsx`: 4방향 `env(safe-area-inset-*)` 패딩 및 sticky 헤더 `top: env(safe-area-inset-top, 0px)` 적용, 세로 상단 배너 시 상단 패딩 배경을 `#100d0a`로 일치시켜 노치/상태바와 `#adsense-mobile-top` 분리.
+     - `index.html` & `src/quest/quest.css`: 구글 H5/전면 광고 오버레이(`body.snshero-h5-ad-active > ins.adsbygoogle / div[id^="aswift_"] / iframe[id^="aswift_"]`)에 `top: env(safe-area-inset-top, 0px)` 및 `height`/`max-height` 안전영역 보정을 적용해 닫기(`X`) 버튼이 상태바/노치 뒤로 가리지 않도록 보호.
+  2. **PWA 아이콘 리뉴얼 (Google Flow `Nano Banana 3`, `1:1`, `2K`, 사고 수준 높음)**:
+     - Google Flow 프로젝트(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`)에서 기존 방패 레퍼런스를 바탕으로 **방패 크기를 크게 확대(~85% 높이)**하고 **밝은 겨울 하늘·눈송이·설원 배경**으로 교체한 2048×2048 원본 생성 후 `public/hs-assets/brand/pwa-icon-512.png`(512×512) 및 `pwa-icon-192.png`(192×192)로 저장·육안 검수.
+     - `public/manifest.json`, `public/game-manifest.json`, `index.html`, `game.html`, `scripts/generate-seo-pages.mjs`에 `?v=20261223` 캐시 버스팅 반영 및 `public/sw.js` 캐시 버전을 `snshero-media-v30-20261223-pwa-icon`으로 갱신.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`) 에러 없이 통과.
+  - Playwright E2E 검증(`390x844` 모바일 세로, `/` 및 `/game`): `QuestAdSenseShell`·`SiteAdSenseShell`·`SiteHeader` 안전영역 패딩 및 `apple-mobile-web-app-status-bar-style="black"`, `body.snshero-h5-ad-active` CSS 규칙, `?v=20261223` 512×512/192×192 아이콘 200 OK 및 `sw.js` v30 반영, 콘솔 에러 0 확인.
+
 ## [2026-12-22 16:19 KST] [`/` 홈페이지 및 `/game` 표준 PWA 홈 화면 앱 설치 지원 구현]
 - **작업 내용**:
   1. **Web App Manifest 정비 (`public/manifest.json`, `public/game-manifest.json`)**:

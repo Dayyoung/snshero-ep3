@@ -187,7 +187,13 @@ export const SiteAdSenseShell: React.FC<SiteAdSenseShellProps> = ({
       ref={rootRef}
       data-testid={`site-adsense-shell-${pageKey}`}
       data-ad-mode={adRemoved ? 'removed' : vp.isLandscape ? 'landscape-wings' : 'portrait-top'}
-      className="flex min-h-screen w-full flex-col bg-[#faf7f0] text-[#231e19]"
+      style={{
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
+      }}
+      className="box-border flex min-h-screen w-full flex-col bg-[#faf7f0] text-[#231e19]"
     >
       {showTopBanner && (
         <>

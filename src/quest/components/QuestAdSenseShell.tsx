@@ -186,7 +186,15 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
       ref={rootRef}
       data-testid={`quest-adsense-shell-${pageKey}`}
       data-ad-mode={adRemoved ? 'removed' : vp.isLandscape ? 'landscape-wings' : 'portrait-top'}
-      className="fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#e9dfc9] text-[#241c17]"
+      style={{
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
+      }}
+      className={`fixed inset-0 flex h-[100dvh] w-full flex-col overflow-hidden text-[#241c17] ${
+        showTopBanner ? 'bg-[#100d0a]' : 'bg-[#e9dfc9]'
+      }`}
     >
       {/* Portrait (Height >= Width): 52px Top Ad Banner */}
       {showTopBanner && (
@@ -221,7 +229,7 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
       )}
 
       {/* Main Row: Landscape Left Wing + Contained Playable Viewport + Landscape Right Wing */}
-      <div className="relative z-10 flex min-h-0 w-full flex-1 flex-row overflow-hidden">
+      <div className="relative z-10 flex min-h-0 w-full flex-1 flex-row overflow-hidden bg-[#e9dfc9]">
         {showWings && (
           <aside
             id="adsense-desktop-left"

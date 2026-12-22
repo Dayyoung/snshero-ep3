@@ -35,7 +35,10 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-[#231e19] bg-[#fdfcfc]/95 backdrop-blur">
+    <header
+      style={{ top: 'env(safe-area-inset-top, 0px)' }}
+      className="sticky top-0 z-40 border-b-2 border-[#231e19] bg-[#fdfcfc]/95 backdrop-blur"
+    >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <a href={homeHref} className="flex min-h-[44px] shrink-0 items-center no-underline" aria-label="SNSHero">
           <img

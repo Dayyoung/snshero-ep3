@@ -35,7 +35,7 @@ const FAVICON_HEAD_SNIPPET = `  <link rel="icon" href="/favicon.ico?v=${FAVICON_
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=${FAVICON_VERSION}" />
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=${FAVICON_VERSION}" />
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=${FAVICON_VERSION}" />
-  <link rel="apple-touch-icon" sizes="192x192" href="/hs-assets/brand/pwa-icon-192.png?v=${FAVICON_VERSION}" />`;
+  <link rel="apple-touch-icon" sizes="192x192" href="/hs-assets/brand/pwa-icon-192.png?v=20261223" />`;
 
 const GLOBAL_SHOWCASE_LOCALES = [
   {
@@ -624,7 +624,7 @@ ${GA_HEAD_SNIPPET}
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SNSHero" />
-  <link rel="manifest" href="/manifest.json?v=20261222" />
+  <link rel="manifest" href="/manifest.json?v=20261223" />
 ${FAVICON_HEAD_SNIPPET}
   <title>SNSHero : Kadan's Journey — Original Story Free Browser Action RPG (No Download) | Official Site</title>
   <meta name="description" content="Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up! Step into Kadan's boots across a 40-episode open-world Action RPG linked with our free Full-Color Webtoon, 40-EP Official Anime & Full Movie, Tower wave battles, Elwin Base Village, and 4 core heroes (Kadan, Silia, Ignis, Grimli)." />
@@ -748,7 +748,7 @@ ${GA_HEAD_SNIPPET}
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SNSHero" />
-  <link rel="manifest" href="/manifest.json?v=20261222" />
+  <link rel="manifest" href="/manifest.json?v=20261223" />
 ${FAVICON_HEAD_SNIPPET}
   <title>${escHtml(loc.title)}</title>
   <meta name="description" content="${escHtml(loc.description)}" />
@@ -982,7 +982,7 @@ ${GA_HEAD_SNIPPET}
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SNSHero" />
-  <link rel="manifest" href="/manifest.json?v=20261222" />
+  <link rel="manifest" href="/manifest.json?v=20261223" />
 ${FAVICON_HEAD_SNIPPET}
   <title>${escHtml(title)}</title>
   <meta name="description" content="${escHtml(desc)}" />
@@ -1062,7 +1062,7 @@ ${GA_HEAD_SNIPPET}
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SNSHero" />
-  <link rel="manifest" href="/manifest.json?v=20261222" />
+  <link rel="manifest" href="/manifest.json?v=20261223" />
 ${FAVICON_HEAD_SNIPPET}
   <title>${escHtml(fullTitle)}</title>
   <meta name="description" content="${escHtml(desc)}" />
@@ -1162,7 +1162,7 @@ ${GA_HEAD_SNIPPET}
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SNSHero" />
-  <link rel="manifest" href="/manifest.json?v=20261222" />
+  <link rel="manifest" href="/manifest.json?v=20261223" />
 ${FAVICON_HEAD_SNIPPET}
   <title>${escHtml(fullTitle)}</title>
   <meta name="description" content="${escHtml(desc)}" />
