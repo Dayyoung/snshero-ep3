@@ -57,6 +57,11 @@ export type DiaCombatSpriteKey =
   | 'proj_poison_cloud'
   | 'proj_holy_bolt'
   | 'proj_arrow'
+  | 'proj_fire_arrow'
+  | 'proj_ice_arrow'
+  | 'proj_magic_arrow'
+  | 'proj_lightning_bolt'
+  | 'proj_poison_javelin'
   | 'proj_javelin'
   | 'proj_shuriken'
   | 'proj_throwing_axe'
@@ -110,6 +115,11 @@ export const ALL_DIA_COMBAT_SPRITE_KEYS: DiaCombatSpriteKey[] = [
   'proj_poison_cloud',
   'proj_holy_bolt',
   'proj_arrow',
+  'proj_fire_arrow',
+  'proj_ice_arrow',
+  'proj_magic_arrow',
+  'proj_lightning_bolt',
+  'proj_poison_javelin',
   'proj_javelin',
   'proj_shuriken',
   'proj_throwing_axe',

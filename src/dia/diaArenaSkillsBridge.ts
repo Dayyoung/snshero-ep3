@@ -1897,11 +1897,11 @@ function execDiaSkillInTower(
       spriteKey: 'proj_bone_spear',
       x: px,
       y: py,
-      vx: Math.cos(ang) * 620,
-      vy: Math.sin(ang) * 620,
-      speed: 620,
-      size: 56,
-      hitRadius: 26,
+      vx: Math.cos(ang) * 600,
+      vy: Math.sin(ang) * 600,
+      speed: 600,
+      size: 64,
+      hitRadius: 28,
       dmg: Math.round(baseDmg * 1.48),
       pierce: 99,
       life: 1.25,
@@ -2328,14 +2328,14 @@ function execDiaSkillInTower(
     for (let i = 0; i < count; i++) {
       const a = ang + (i - (count - 1) * 0.5) * 0.17;
       pushSpriteProjectile(engine, {
-        spriteKey: 'proj_holy_bolt',
+        spriteKey: 'proj_lightning_bolt',
         x: px,
         y: py,
         vx: Math.cos(a) * 290,
         vy: Math.sin(a) * 290,
         speed: 290,
-        size: 22,
-        hitRadius: 16,
+        size: 42,
+        hitRadius: 18,
         dmg: Math.round(baseDmg * 0.58),
         pierce: 1,
         life: 1.3,
@@ -2423,6 +2423,7 @@ function execDiaSkillInTower(
     const isMulti = skill.id === 'ama_multiple_shot';
     const isStrafe = skill.id === 'ama_strafe';
     const isGuided = skill.id === 'ama_guided_arrow';
+    const isMagic = skill.id === 'ama_magic_arrow' || isGuided;
     const isCold = skill.icon === 'cold';
     const isFire = skill.icon === 'fire';
     // Exact D2R Multiple Shot count: min(24, rank + 1); Strafe arrows: min(10, 4 + floor(rank / 4))
@@ -2432,24 +2433,51 @@ function execDiaSkillInTower(
         ? Math.min(10, 4 + Math.floor(rank / 4))
         : 1;
     const spread = isMulti ? 0.11 : 0.24;
+    const arrowSpriteKey: DiaCombatSpriteKey = isFire
+      ? 'proj_fire_arrow'
+      : isCold
+        ? 'proj_ice_arrow'
+        : isMagic
+          ? 'proj_magic_arrow'
+          : 'proj_arrow';
+    const arrowColor = isFire
+      ? '#ff6b1a'
+      : isCold
+        ? '#38bdf8'
+        : isMagic
+          ? '#c084fc'
+          : '#fde047';
+
+    // Crisp bow-release flash so multi-shot and elemental arrows read clearly on fire
+    pushArcEffect(engine, {
+      kind: 'chevron_wave',
+      x: px + Math.cos(ang) * 18,
+      y: py + Math.sin(ang) * 18,
+      angle: ang,
+      radius: isMulti ? 56 : 42,
+      life: 0.2,
+      maxLife: 0.2,
+      color: arrowColor,
+      secondaryColor: '#ffffff',
+    });
 
     for (let i = 0; i < count; i++) {
       const a = isStrafe
         ? ang + (i - 2) * 0.32
         : ang + (i - (count - 1) * 0.5) * spread;
       pushSpriteProjectile(engine, {
-        spriteKey: isCold ? 'proj_ice_bolt' : isFire ? 'proj_fireball' : 'proj_arrow',
-        x: px,
-        y: py,
-        vx: Math.cos(a) * 560,
-        vy: Math.sin(a) * 560,
-        speed: 560,
-        size: 38,
-        hitRadius: 20,
+        spriteKey: arrowSpriteKey,
+        x: px + Math.cos(a) * 14,
+        y: py + Math.sin(a) * 14,
+        vx: Math.cos(a) * 500,
+        vy: Math.sin(a) * 500,
+        speed: 500,
+        size: 58,
+        hitRadius: 24,
         dmg: Math.round(baseDmg * (isMulti ? 0.76 : 1.24)),
         pierce: (profile.skills['ama_pierce'] || 0) > 0 ? 4 : 2,
-        life: 1.35,
-        maxLife: 1.35,
+        life: 1.4,
+        maxLife: 1.4,
         rot: a,
         spinSpeed: 0,
         homing: isGuided,
@@ -2461,8 +2489,8 @@ function execDiaSkillInTower(
           skill.id === 'ama_freezing_arrow'
             ? 84
             : undefined,
-        additive: isCold || isFire || skill.id === 'ama_magic_arrow',
-        color,
+        additive: isCold || isFire || isMagic,
+        color: arrowColor,
       });
     }
     if (skill.id === 'ama_immolation_arrow') {
@@ -2505,14 +2533,14 @@ function execDiaSkillInTower(
     if (skill.id === 'ama_lightning_fury' || skill.id === 'ama_lightning_bolt' || skill.id === 'ama_poison_javelin' || skill.id === 'ama_plague_javelin') {
       const isPoison = skill.icon === 'poison';
       pushSpriteProjectile(engine, {
-        spriteKey: 'proj_javelin',
+        spriteKey: isPoison ? 'proj_poison_javelin' : 'proj_javelin',
         x: px,
         y: py,
         vx: Math.cos(ang) * 540,
         vy: Math.sin(ang) * 540,
         speed: 540,
-        size: 46,
-        hitRadius: 24,
+        size: 62,
+        hitRadius: 26,
         dmg: Math.round(baseDmg * 1.32),
         pierce: 4,
         life: 1.3,
@@ -2523,7 +2551,7 @@ function execDiaSkillInTower(
         poisonTrailTimer: isPoison ? 0.08 : undefined,
         explodeRadius: skill.id === 'ama_plague_javelin' ? 95 : undefined,
         lightningFurySplit: skill.id === 'ama_lightning_fury' || skill.id === 'ama_lightning_bolt',
-        additive: false,
+        additive: !isPoison,
         color,
       });
       return;
@@ -2537,14 +2565,14 @@ function execDiaSkillInTower(
       for (let i = 0; i < 6; i++) {
         const a = ang + (i - 2.5) * 0.25;
         pushSpriteProjectile(engine, {
-          spriteKey: 'proj_holy_bolt',
+          spriteKey: 'proj_lightning_bolt',
           x: px,
           y: py,
           vx: Math.cos(a) * 320,
           vy: Math.sin(a) * 320,
           speed: 320,
-          size: 22,
-          hitRadius: 16,
+          size: 46,
+          hitRadius: 18,
           dmg: Math.round(baseDmg * 0.72),
           pierce: 1,
           life: 1.0,
@@ -3319,8 +3347,8 @@ function execDiaSkillInTower(
         vx: Math.cos(a) * 540,
         vy: Math.sin(a) * 540,
         speed: 540,
-        size: 48,
-        hitRadius: 24,
+        size: 56,
+        hitRadius: 26,
         dmg: Math.round(baseDmg * 1.15),
         pierce: 5,
         life: 1.2,
@@ -4163,7 +4191,7 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
           const mAngle = Math.atan2(dy, dx);
           if (isRangedMerc) {
             const pKey: DiaCombatSpriteKey =
-              tpl.attackType === 'bow_fire' ? 'proj_arrow' : 'proj_ice_bolt';
+              tpl.attackType === 'bow_fire' ? 'proj_fire_arrow' : 'proj_ice_arrow';
             const elem: DiaCombatElement = tpl.attackType === 'bow_fire' ? 'fire' : 'lightning';
             pushSpriteProjectile(engine, {
               spriteKey: pKey,
@@ -4172,8 +4200,8 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
               vx: Math.cos(mAngle) * 440,
               vy: Math.sin(mAngle) * 440,
               speed: 440,
-              size: 24,
-              hitRadius: 16,
+              size: 44,
+              hitRadius: 18,
               dmg: mercDmg,
               pierce: 1,
               life: 1.0,
@@ -4721,15 +4749,35 @@ function renderDiaEntities(engine: any, nowMs: number) {
     const pSz = p.size * scale;
     if (p.trail.length > 2) {
       ctx.save();
+      ctx.lineCap = 'round';
       ctx.strokeStyle = p.color;
       for (let t = 1; t < p.trail.length; t++) {
         const frac = t / p.trail.length;
-        ctx.globalAlpha = frac * 0.42;
-        ctx.lineWidth = Math.max(1.5, pSz * 0.16 * frac);
+        ctx.globalAlpha = frac * 0.68;
+        ctx.lineWidth = Math.max(2.5, pSz * 0.2 * frac);
         ctx.beginPath();
         ctx.moveTo(toScreenX(p.trail[t - 1].x, p.trail[t - 1].y), toScreenY(p.trail[t - 1].x, p.trail[t - 1].y) - projLift);
         ctx.lineTo(toScreenX(p.trail[t].x, p.trail[t].y), toScreenY(p.trail[t].x, p.trail[t].y) - projLift);
         ctx.stroke();
+      }
+      // Bright luminous white core streak for arrows & bolts
+      if (
+        p.spriteKey === 'proj_arrow' ||
+        p.spriteKey === 'proj_fire_arrow' ||
+        p.spriteKey === 'proj_ice_arrow' ||
+        p.spriteKey === 'proj_magic_arrow' ||
+        p.spriteKey === 'proj_lightning_bolt'
+      ) {
+        ctx.strokeStyle = '#ffffff';
+        for (let t = Math.max(1, p.trail.length - 3); t < p.trail.length; t++) {
+          const frac = t / p.trail.length;
+          ctx.globalAlpha = frac * 0.55;
+          ctx.lineWidth = Math.max(1.2, pSz * 0.06 * frac);
+          ctx.beginPath();
+          ctx.moveTo(toScreenX(p.trail[t - 1].x, p.trail[t - 1].y), toScreenY(p.trail[t - 1].x, p.trail[t - 1].y) - projLift);
+          ctx.lineTo(toScreenX(p.trail[t].x, p.trail[t].y), toScreenY(p.trail[t].x, p.trail[t].y) - projLift);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -5817,6 +5865,14 @@ export function installDiaArenaSkillsBridge(): void {
     activeArenaEngine = this;
     if (getDiaRpgState().showEp4Modal) {
       return;
+    }
+    if (getDiaRpgState().profile.classId) {
+      if (this.activeSkills?.skill_star_slash) {
+        delete this.activeSkills.skill_star_slash;
+      }
+      if (this.saveSnapshot?.activeSkills?.skill_star_slash) {
+        delete this.saveSnapshot.activeSkills.skill_star_slash;
+      }
     }
     origUpdate.call(this, dt, now);
     if (typeof this.level === 'number' && this.level >= 1) {

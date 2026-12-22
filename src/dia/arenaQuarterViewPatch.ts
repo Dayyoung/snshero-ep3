@@ -1,5 +1,6 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
+import { getDiaRpgState } from './diaRpgState';
 import {
   getDiaZeldaTilePattern,
   getDiaZeldaVfxImage,
@@ -696,8 +697,8 @@ export function installArenaQuarterViewMode(): void {
       }
     }
 
-    // 1e. Orbiting Starlight Track & Ground Trails
-    const orbitLv = this.activeSkills['skill_star_slash'] || 0;
+    // 1e. Orbiting Starlight Track & Ground Trails (disabled once D2 class is chosen so class skills shine)
+    const orbitLv = getDiaRpgState().profile.classId ? 0 : (this.activeSkills['skill_star_slash'] || 0);
     if (orbitLv > 0) {
       const bladeCount = Math.min(5, 1 + Math.floor((orbitLv + 1) / 2));
       const orbitR = 68 + Math.min(22, (orbitLv - 1) * 3);
