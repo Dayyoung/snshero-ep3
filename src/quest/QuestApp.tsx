@@ -1,7 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
-  Bell,
   BookOpen,
   Bot,
   ChevronLeft,
@@ -2036,29 +2035,6 @@ export const QuestApp: React.FC = () => {
                     <span>{lang === 'ko' ? '설정' : 'Settings'}</span>
                   </span>
                   <span className="text-[10px] text-[#524b3e]">{lang.toUpperCase()}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="menu-pwa-install-btn"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    handleOpenPushSetup();
-                  }}
-                  className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
-                >
-                  <span className="flex items-center gap-2">
-                    <Bell className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
-                    <span>{lang === 'ko' ? '푸시알림설정' : 'Push Notifications'}</span>
-                  </span>
-                  <span
-                    className={`rounded-sm px-1.5 py-0.5 text-[10px] font-black ${
-                      pushPermission === 'granted'
-                        ? 'bg-[#16a34a] text-white'
-                        : 'bg-[#231e19] text-[#f5d042]'
-                    }`}
-                  >
-                    {pushPermission === 'granted' ? 'ON' : 'PUSH'}
-                  </span>
                 </button>
                 {hud.worldMode === 'tavern_interior' && (
                   <button

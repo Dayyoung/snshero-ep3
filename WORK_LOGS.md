@@ -2,6 +2,13 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 07:54 KST] [`/game` 푸시알림설정 버튼을 햄버거 메뉴에서 제거하고 설정 팝업으로 일원화]
+- **작업 내용**:
+  - `src/quest/QuestApp.tsx`: 우측 햄버거 드로어(`quest-hamburger-drawer`)에서 `menu-pwa-install-btn` 및 미사용 `Bell` import를 제거하여 `QuestSettingsModal`(`settings-pwa-install-btn`)에서만 `푸시알림설정` / `Push Notification Settings` → `PwaPushSetupModal`로 진입하도록 이동.
+- **검증 결과**:
+  - `npm run build` 에러 없이 통과.
+  - Playwright E2E(`game-mobile-ko` 390×844 & `game-desktop-en` 1280×800): 햄버거 메뉴 `menu-pwa-install-btn` 0건, 설정 팝업 내 `settings-pwa-install-btn` (`푸시알림설정` / `Push Notification Settings`) 노출 및 클릭 시 `pwa-push-setup-modal` 오픈, 앱 콘솔 에러 0건 확인.
+
 ## [2026-12-23 07:49 KST] [`/` 홈페이지 버튼 라벨 `푸시알림설정` 통일 및 2단계 `PwaPushSetupModal` 연동]
 - **작업 내용**:
   - `src/promo/PromoApp.tsx`: 히어로 영역 `promo-pwa-install-btn`의 라벨·아이콘을 `푸시알림설정` / `Push Notifications`(`Bell`)로 변경하고 PWA 설치 여부와 무관하게 항상 노출. 클릭 시 `PwaPushSetupModal`(1단계 PWA 설치 안내/실행 → 2단계 알림 허용 팝업 및 W3C VAPID 토큰 등록)을 표시하도록 통일.
