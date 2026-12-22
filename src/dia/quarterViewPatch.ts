@@ -148,6 +148,8 @@ interface IsoCameraState {
   facing: Map<string, ActorFacingState>;
   dustPuffs: Array<{ x: number; y: number; life: number; maxLife: number; size: number }>;
   lastDustAt: number;
+  standingCacheKey: string;
+  cachedStandingClusters: Array<{ bx0: number; bx1: number; by0: number; by1: number; tiles: StandingTileEntry[] }>;
 }
 
 interface IsoProjection {
@@ -186,6 +188,8 @@ function getIsoState(engine: any): IsoCameraState {
       facing: new Map<string, ActorFacingState>(),
       dustPuffs: [],
       lastDustAt: 0,
+      standingCacheKey: '',
+      cachedStandingClusters: [],
     };
     cameraStates.set(engine, state);
   }
@@ -496,6 +500,8 @@ function clusterStandingTiles(
   return clusters;
 }
 
+const nameplateWidthCache = new Map<string, number>();
+
 function drawNameplateAndHp(
   ctx: CanvasRenderingContext2D,
   sx: number,
@@ -522,11 +528,17 @@ function drawNameplateAndHp(
   if (!text) return;
 
   const fontSize = Math.max(10, Math.min(13, Math.round(5.4 * zoom)));
+  const cacheKey = `${fontSize}:${text}`;
   ctx.save();
   ctx.font = `700 ${fontSize}px ui-monospace, -apple-system, BlinkMacSystemFont, "Noto Sans KR", monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(text).width;
+  let tw = nameplateWidthCache.get(cacheKey);
+  if (tw === undefined) {
+    tw = ctx.measureText(text).width;
+    if (nameplateWidthCache.size > 512) nameplateWidthCache.clear();
+    nameplateWidthCache.set(cacheKey, tw);
+  }
   const padX = 5;
   const pillW = tw + padX * 2;
   const pillH = fontSize + 6;
@@ -766,6 +778,7 @@ function drawSnsheroActorUpright(
     if (leanMot) ctx.rotate(leanMot);
     if (sxMot !== 1 || syMot !== 1) ctx.scale(sxMot, syMot);
     ctx.imageSmoothingEnabled = true;
+    if (zoom >= 2.2) ctx.imageSmoothingQuality = 'low';
     ctx.drawImage(
       activeDiaClassSheet,
       col * frameW,
@@ -811,6 +824,7 @@ function drawSnsheroActorUpright(
     if (leanMot) ctx.rotate(leanMot);
     if (sxMot !== 1 || syMot !== 1) ctx.scale(sxMot, syMot);
     ctx.imageSmoothingEnabled = true;
+    if (zoom >= 2.2) ctx.imageSmoothingQuality = 'low';
     ctx.drawImage(
       sheetImg,
       col * smeta.frameW,
@@ -839,6 +853,7 @@ function drawSnsheroActorUpright(
     const sxMot = attacking ? 1.09 : walk ? 1 + Math.cos(phase * 2) * 0.045 : sceneTime > 0 ? 1 - Math.sin(tSec * 4.1) * 0.016 : 1;
     const syMot = attacking ? 0.92 : walk ? 1 - Math.cos(phase * 2) * 0.045 : sceneTime > 0 ? 1 + Math.sin(tSec * 4.1) * 0.025 : 1;
     ctx.imageSmoothingEnabled = true;
+    if (zoom >= 2.2) ctx.imageSmoothingQuality = 'low';
     ctx.save();
     ctx.translate(attacking ? 3 * zoom : isHitFlashing ? -2.2 * zoom : 0, -hop);
     if (lean) ctx.rotate(lean);
@@ -885,8 +900,9 @@ function drawSnsheroActorUpright(
   const isPlayer = actor.kind === 'player';
   const isCompanion = actor.kind === 'companion';
   const isNpc = actor.kind === 'npc';
-  const displayName =
-    isCompanion
+  const displayName = actor.__diaHideNameplate
+    ? ''
+    : isCompanion
       ? engine.lang === 'ko'
         ? actor.nameKo || actor.name
         : actor.nameEn || actor.name
@@ -926,11 +942,13 @@ function renderFieldGroundAndCollectStanding(
   engine: any,
   ctx: CanvasRenderingContext2D,
   tilePx: number,
+  zoom: number,
   minTx: number,
   minTy: number,
   maxTx: number,
   maxTy: number,
   sceneTime: number,
+  skipStandingCollection = false,
 ): {
   standingCells: Map<string, StandingTileEntry[]>;
   wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }>;
@@ -958,6 +976,7 @@ function renderFieldGroundAndCollectStanding(
   const flatMap = new Map<string, StandingTileEntry[]>();
 
   const addStanding = (gx: number, gy: number, tid: number) => {
+    if (skipStandingCollection) return;
     const key = `${gx},${gy}`;
     let arr = standingCells.get(key);
     if (!arr) {
@@ -968,6 +987,7 @@ function renderFieldGroundAndCollectStanding(
   };
 
   const addFlat = (gx: number, gy: number, tid: number) => {
+    if (skipStandingCollection) return;
     const key = `${gx},${gy}`;
     let arr = flatMap.get(key);
     if (!arr) {
@@ -1001,8 +1021,8 @@ function renderFieldGroundAndCollectStanding(
     );
   };
 
-  // Scan with an 8-tile margin so partially off-screen 7x9 houses are collected intact without edge slicing
-  const scanMargin = 8;
+  // Scan with an 8-tile margin only when standing clusters need rebuild; otherwise tight viewport scan
+  const scanMargin = skipStandingCollection ? 0 : 8;
   const scanMinTx = Math.max(0, minTx - scanMargin);
   const scanMaxTx = Math.min(mapW - 1, maxTx + scanMargin);
   const scanMinTy = Math.max(0, minTy - scanMargin);
@@ -1101,29 +1121,25 @@ function renderFieldGroundAndCollectStanding(
     }
   }
 
-  // Subtle Zelda-chibi hand-painted meadow texture overlay on walkable land tiles
-  const meadowPat = getDiaZeldaTilePattern(ctx, 'meadow_grass', 0.14);
-  if (meadowPat) {
-    ctx.save();
-    ctx.globalAlpha = 0.18;
-    ctx.fillStyle = meadowPat;
-    for (let gy = minTy; gy <= maxTy; gy++) {
-      for (let gx = minTx; gx <= maxTx; gx++) {
-        const cellIdx = gy * mapW + gx;
-        const raw = world.data[cellIdx];
-        if (!raw) continue;
-        const baseTid = typeof raw === 'number' ? raw : raw[0];
-        const scenery = world.sceneryTiles?.[baseTid];
-        if (scenery === 'water' || scenery === 'caveWall' || scenery === 'citadelWall') continue;
-        if (highSet?.has(baseTid)) continue;
-        ctx.fillRect(gx * tilePx, gy * tilePx, Math.ceil(tilePx) + 0.5, Math.ceil(tilePx) + 0.5);
-      }
+  // Subtle Zelda-chibi hand-painted meadow texture overlay batched in 1 fillRect (skipped at high zoom >= 2.4 to prevent fillrate drop)
+  if (zoom < 2.4) {
+    const meadowPat = getDiaZeldaTilePattern(ctx, 'meadow_grass', 0.14);
+    if (meadowPat) {
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = meadowPat;
+      ctx.fillRect(
+        minTx * tilePx,
+        minTy * tilePx,
+        (maxTx - minTx + 1) * tilePx,
+        (maxTy - minTy + 1) * tilePx,
+      );
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   // Promote tilesheet-continuous flat overlays (house roof eaves, doorways, rock bases) into standingCells
-  if (standingCells.size > 0 && flatMap.size > 0) {
+  if (!skipStandingCollection && standingCells.size > 0 && flatMap.size > 0) {
     const promoteQueue: Array<[number, number]> = [];
     for (const entries of standingCells.values()) {
       promoteQueue.push([entries[0].gx, entries[0].gy]);
@@ -1390,12 +1406,30 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   let wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
   let campfires: Array<{ gx: number; gy: number }> = [];
 
+  const standingCacheKey = `${engine.worldMode || 'field'}:${minTx},${minTy},${maxTx},${maxTy}`;
+  const skipStandingCollection =
+    engine.worldMode === 'field' &&
+    state.standingCacheKey === standingCacheKey &&
+    state.cachedStandingClusters.length > 0;
+
   if (engine.worldMode === 'field') {
-    const res = renderFieldGroundAndCollectStanding(engine, ctx, tilePx, minTx, minTy, maxTx, maxTy, sceneTime);
+    const res = renderFieldGroundAndCollectStanding(
+      engine,
+      ctx,
+      tilePx,
+      zoom,
+      minTx,
+      minTy,
+      maxTx,
+      maxTy,
+      sceneTime,
+      skipStandingCollection,
+    );
     standingCells = res.standingCells;
     wallBlocks = res.wallBlocks;
     campfires = res.campfires;
   } else {
+    state.standingCacheKey = '';
     renderHubOrInteriorGroundIso(engine, ctx, tilePx, minTx, minTy, maxTx, maxTy);
   }
   ctx.restore();
@@ -1452,11 +1486,16 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2b. Cohesive Upright 2.5D Standing Tilemap Objects (trees, houses, tents, rocks, wells, fences, pillars)
-    if (standingCells.size > 0 && tilesheet && tilesheet.width > 0) {
+    // 2b. Cohesive Upright 2.5D Standing Tilemap Objects (cached per viewport tile bounds)
+    if (tilesheet && tilesheet.width > 0 && (standingCells.size > 0 || skipStandingCollection)) {
       const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
       const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
-      const clusters = clusterStandingTiles(standingCells, tilesetCols);
+      let clusters = state.cachedStandingClusters;
+      if (!skipStandingCollection) {
+        clusters = clusterStandingTiles(standingCells, tilesetCols);
+        state.cachedStandingClusters = clusters;
+        state.standingCacheKey = standingCacheKey;
+      }
 
       for (const cl of clusters) {
         if (cl.bx1 < minTx - 2 || cl.bx0 > maxTx + 2 || cl.by1 < minTy - 2 || cl.by0 > maxTy + 2) continue;
@@ -2447,7 +2486,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     }
   }
 
-  // 2o. Queue ALL Live SNSHero Actors
+  // 2o. Queue ALL Live SNSHero Actors (with AI density cap & overlapping label suppression)
+  const placedAiLabels: Array<{ sx: number; sy: number }> = [];
   const queueActor = (actor: any, forcedKind?: string) => {
     if (!actor) return;
     if ('isDead' in actor && actor.isDead && !actor.isDyingAnim) return;
@@ -2458,7 +2498,23 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     const { sx, sy } = proj.worldToScreen(tx, ty);
     const actorId = String(actor.id || `${forcedKind || actor.kind}-${Math.round(tx)}-${Math.round(ty)}`);
     const facingLeft = updateActorFacingLeft(state, actorId, actor.x ?? tx * TILE_SIZE, actor.y ?? ty * TILE_SIZE, actor.orientation);
-    const proxy = forcedKind ? { ...actor, kind: forcedKind } : actor;
+    let hideNameplate = false;
+    if (actor.isAiPlayer && zoom >= 2.2) {
+      for (let li = 0; li < placedAiLabels.length; li++) {
+        const p = placedAiLabels[li];
+        if (Math.abs(sx - p.sx) < 68 && Math.abs(sy - p.sy) < 22) {
+          hideNameplate = true;
+          break;
+        }
+      }
+      if (!hideNameplate) {
+        placedAiLabels.push({ sx, sy });
+      }
+    }
+    const proxy =
+      forcedKind || hideNameplate
+        ? { ...actor, ...(forcedKind ? { kind: forcedKind } : {}), ...(hideNameplate ? { __diaHideNameplate: true } : {}) }
+        : actor;
 
     drawQueue.push({
       sortKey: tx + ty + 0.95,
@@ -2480,8 +2536,17 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     queueActor(p);
   }
   if (isField) {
-    for (const a of engine.aiPlayers || []) queueActor(a);
-    for (const a of engine.raidAiAllies || []) queueActor(a);
+    const px = engine.player?.x ?? 0;
+    const py = engine.player?.y ?? 0;
+    const aiList: any[] = Array.isArray(engine.aiPlayers) ? [...engine.aiPlayers] : [];
+    if (aiList.length > 3) {
+      aiList.sort((a, b) => Math.hypot((a.x ?? 0) - px, (a.y ?? 0) - py) - Math.hypot((b.x ?? 0) - px, (b.y ?? 0) - py));
+    }
+    for (let i = 0; i < Math.min(3, aiList.length); i++) queueActor(aiList[i]);
+
+    const raidAllies: any[] = Array.isArray(engine.raidAiAllies) ? engine.raidAiAllies : [];
+    for (let i = 0; i < Math.min(4, raidAllies.length); i++) queueActor(raidAllies[i]);
+
     for (const n of engine.npcs || []) queueActor(n);
     for (const n of engine.ambientNpcs || []) queueActor(n);
     for (const m of engine.questMobs || []) queueActor(m);

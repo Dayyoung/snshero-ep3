@@ -422,9 +422,21 @@ export function installDiaRpgBridge(): void {
   const origGrantFieldMobDrops = proto.grantFieldMobDrops;
   const origCompleteArenaBattle = proto.completeArenaBattle;
   const origPerformAttack = proto.performAttack;
+  const origSpawnRaidAiAllies = proto.spawnRaidAiAllies;
   const origGetFieldDashCooldownMs = proto.getFieldDashCooldownMs;
   const origEmitHud = proto.emitHud;
   const origUpdate = proto.update;
+
+  if (typeof origSpawnRaidAiAllies === 'function') {
+    proto.spawnRaidAiAllies = function patchedSpawnRaidAiAllies(def: any, bossX: number, bossY: number, now: number) {
+      const res = origSpawnRaidAiAllies.call(this, def, bossX, bossY, now);
+      if (Array.isArray(this.raidAiAllies) && this.raidAiAllies.length > 4) {
+        const picks = [0, 2, 5, 7].filter((idx) => idx < this.raidAiAllies.length);
+        this.raidAiAllies = picks.map((idx) => this.raidAiAllies[idx]);
+      }
+      return res;
+    };
+  }
 
   if (typeof origUpdate === 'function') {
     proto.update = function patchedUpdatePauseForClassModal(dt: number, now: number) {
@@ -442,7 +454,36 @@ export function installDiaRpgBridge(): void {
           this.setUiOverlayPaused(false);
         }
       }
-      return origUpdate.call(this, dt, now);
+      const res = origUpdate.call(this, dt, now);
+      // Keep raidAiAllies capped at 4 and nudge overlapping bots apart so zoomed views stay crisp and fast
+      if (Array.isArray(this.raidAiAllies) && this.raidAiAllies.length > 0) {
+        if (this.raidAiAllies.length > 4) {
+          const picks = [0, 2, 5, 7].filter((idx) => idx < this.raidAiAllies.length);
+          this.raidAiAllies = picks.map((idx) => this.raidAiAllies[idx]);
+        }
+        const allies = this.raidAiAllies;
+        for (let i = 0; i < allies.length; i++) {
+          const a = allies[i];
+          if (!a || a.isDead) continue;
+          for (let j = i + 1; j < allies.length; j++) {
+            const b = allies[j];
+            if (!b || b.isDead) continue;
+            const dx = (b.x ?? 0) - (a.x ?? 0);
+            const dy = (b.y ?? 0) - (a.y ?? 0);
+            const d = Math.hypot(dx, dy);
+            if (d > 0.01 && d < 26) {
+              const push = (26 - d) * 0.25;
+              const ux = dx / d;
+              const uy = dy / d;
+              a.x -= ux * push;
+              a.y -= uy * push;
+              b.x += ux * push;
+              b.y += uy * push;
+            }
+          }
+        }
+      }
+      return res;
     };
   }
 
