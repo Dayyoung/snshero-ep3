@@ -7,10 +7,21 @@ import {
   type DiaSkillIconKind,
 } from './diaSkillsData';
 import {
+  applyDiaResistanceToDamage,
+  bankEarlyDiaSkillPoints,
+  classifyDiaSkillShapeshiftRule,
   collectDiaDropPayload,
+  computeDiaSkillSynergyBonus,
+  getActiveDiaShapeshiftForm,
+  getDefaultDiaShapeshiftForm,
   getDiaRpgState,
+  getEffectiveSkillRank,
   grantAndInvestDiaSkillFromTower,
   pickDiaSkillChoices,
+  setActiveDiaShapeshiftForm,
+  syncDiaArenaLevel,
+  tickDiaShapeshiftState,
+  triggerTemporaryDiaFormShift,
   type DiaRpgProfile,
 } from './diaRpgState';
 import {
@@ -20,17 +31,22 @@ import {
 } from './diaDropEngine';
 import {
   ALL_DIA_COMBAT_SPRITE_KEYS,
+  ALL_DIA_SUMMON_SPRITE_KEYS,
+  DIA_SUMMON_SHEET_FRAME_COUNT,
   getDiaCombatSpriteUrl,
   getDiaSkillIconUrl,
+  getDiaSummonSheetUrl,
+  isDiaSummonSpriteKey,
   type DiaCombatSpriteKey,
 } from './diaSkillSpriteMap';
 
 /* ============================================================================
- * 1. Dedicated Combat Sprite Loader (48 Alpha-Matted Summons, Projectiles, Props)
+ * 1. Dedicated Combat Sprite Loader (48 Static + 24 4-Frame Animated Summon Sheets)
  *    Completely decoupled from the 240 Carved Slate-Stone UI Skill Tiles!
  * ========================================================================== */
 
 const COMBAT_SPRITE_CACHE: Partial<Record<DiaCombatSpriteKey, HTMLImageElement>> = {};
+const SUMMON_SHEET_CACHE: Partial<Record<DiaCombatSpriteKey, HTMLImageElement>> = {};
 
 export function getDiaCombatSpriteImage(key: DiaCombatSpriteKey): HTMLImageElement | null {
   if (typeof window === 'undefined') return null;
@@ -43,10 +59,24 @@ export function getDiaCombatSpriteImage(key: DiaCombatSpriteKey): HTMLImageEleme
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
+export function getDiaSummonSheetImage(key: DiaCombatSpriteKey): HTMLImageElement | null {
+  if (typeof window === 'undefined' || !isDiaSummonSpriteKey(key)) return null;
+  let img = SUMMON_SHEET_CACHE[key];
+  if (!img) {
+    img = new Image();
+    img.src = getDiaSummonSheetUrl(key);
+    SUMMON_SHEET_CACHE[key] = img;
+  }
+  return img.complete && img.naturalWidth >= DIA_SUMMON_SHEET_FRAME_COUNT * 32 ? img : null;
+}
+
 function preloadAllCombatSprites(): void {
   if (typeof window === 'undefined') return;
   for (const key of ALL_DIA_COMBAT_SPRITE_KEYS) {
     getDiaCombatSpriteImage(key);
+  }
+  for (const key of ALL_DIA_SUMMON_SPRITE_KEYS) {
+    getDiaSummonSheetImage(key);
   }
 }
 
@@ -133,6 +163,9 @@ interface DiaSummonEntity {
   color: string;
   bobPhase: number;
   lungeTimer: number;
+  animTime: number;
+  isMoving: boolean;
+  attackAnimTimer: number;
   projSpriteKey?: DiaCombatSpriteKey;
   mageElement?: 'fire' | 'cold' | 'lightning' | 'poison';
 }
@@ -1210,6 +1243,9 @@ function spawnOrRefreshSummon(
         color,
         bobPhase: Math.random() * Math.PI * 2,
         lungeTimer: 0,
+        animTime: Math.random() * 2.5,
+        isMoving: false,
+        attackAnimTimer: 0,
         projSpriteKey: cfg.projSpriteKey,
         mageElement,
       });
@@ -1250,7 +1286,7 @@ function fireDiaSkillInTower(
   rank: number,
   now: number,
 ) {
-  const { profile } = getDiaRpgState();
+  const { profile, derived } = getDiaRpgState();
   const stats = engine.cachedStats || {
     attackPower: 24,
     critChance: 10,
@@ -1258,8 +1294,12 @@ function fireDiaSkillInTower(
     lifesteal: 0,
   };
   const baseAtk = stats.attackPower || 24;
-  const rankMult = 1 + (rank - 1) * 0.24 + (skill.reqLevel / 30) * 0.65;
-  const baseDmg = Math.max(12, Math.round(baseAtk * 1.16 * rankMult));
+  const { effectiveRank } = getEffectiveSkillRank(profile, derived, skill.id);
+  const finalRank = Math.max(rank, effectiveRank);
+  const synSummary = computeDiaSkillSynergyBonus(profile, skill.id);
+  const synergyMult = Math.min(3.5, 1 + synSummary.totalPct / 100);
+  const rankMult = 1 + (finalRank - 1) * 0.24 + (skill.reqLevel / 30) * 0.65;
+  const baseDmg = Math.max(12, Math.round(baseAtk * 1.16 * rankMult * synergyMult));
   const color = ICON_COLOR[skill.icon] || '#d4af37';
   const px = engine.playerX;
   const py = engine.playerY;
@@ -1294,6 +1334,90 @@ function fireDiaSkillInTower(
       ensureOrbitalShields(engine, skill.id, 'proj_eldritch_blade', undefined, 1, 52, 42, Math.round(baseDmg * 0.8), '#c084fc', 16);
     }
     return;
+  }
+
+  // 1.5. Authentic Diablo II (D2R 2.4+) Druid Shapeshift vs. Human-Form Switching Rules
+  if (classId === 'druid') {
+    const defaultForm = getDefaultDiaShapeshiftForm(profile);
+    const activeForm = getActiveDiaShapeshiftForm(profile, now);
+    const formRule = classifyDiaSkillShapeshiftRule(skill.id);
+    const emitShiftFx = (targetForm: 'werewolf' | 'werebear') => {
+      const changed = setActiveDiaShapeshiftForm(targetForm);
+      if (changed) {
+        pushArcEffect(engine, {
+          kind: 'ring_nova',
+          x: px,
+          y: py,
+          angle: 0,
+          radius: 82,
+          life: 0.38,
+          maxLife: 0.38,
+          color: '#f59e0b',
+          secondaryColor: '#fde68a',
+        });
+        pushFloatingTextSafe(
+          engine,
+          px,
+          py - 52,
+          targetForm === 'werewolf'
+            ? engine.lang === 'ko' ? '늑대인간 변신!' : 'Werewolf Form!'
+            : engine.lang === 'ko' ? '곰인간 변신!' : 'Werebear Form!',
+          '#fbbf24',
+          0.95,
+          true,
+        );
+      }
+    };
+
+    if (formRule === 'transform_werewolf') {
+      if (activeForm !== 'werewolf') emitShiftFx('werewolf');
+    } else if (formRule === 'transform_werebear') {
+      if (activeForm !== 'werebear') emitShiftFx('werebear');
+    } else if (formRule === 'werewolf_only' && activeForm !== 'werewolf') {
+      if ((profile.skills['dru_werewolf'] || 0) > 0) emitShiftFx('werewolf');
+      else return;
+    } else if (formRule === 'werebear_only' && activeForm !== 'werebear') {
+      if ((profile.skills['dru_werebear'] || 0) > 0) emitShiftFx('werebear');
+      else return;
+    } else if (formRule === 'any_beast' && activeForm === 'human') {
+      if (defaultForm !== 'human') emitShiftFx(defaultForm);
+      else return;
+    }
+
+    // Direct-cast elemental / human-only spells cannot be cast while shapeshifted:
+    // auto-revert to Human form to cast, then auto-shift back to Beast form after cast window!
+    if (formRule === 'human_only' && defaultForm !== 'human') {
+      const shiftedToHuman = triggerTemporaryDiaFormShift(
+        'human',
+        1150,
+        defaultForm,
+        skill.nameKo,
+        skill.nameEn,
+        now,
+      );
+      if (shiftedToHuman) {
+        pushArcEffect(engine, {
+          kind: 'ring_nova',
+          x: px,
+          y: py,
+          angle: 0,
+          radius: 76,
+          life: 0.36,
+          maxLife: 0.36,
+          color: '#f8fafc',
+          secondaryColor: '#fde68a',
+        });
+        pushFloatingTextSafe(
+          engine,
+          px,
+          py - 52,
+          engine.lang === 'ko' ? `인간 복귀 → ${skillLabel}` : `Human Form → ${skillLabel}`,
+          '#e2e8f0',
+          1.05,
+          true,
+        );
+      }
+    }
   }
 
   // 2. Autonomous Summons, Spirits, Vines & Sentry Turrets
@@ -2434,6 +2558,248 @@ function fireDiaSkillInTower(
     return;
   }
 
+  if (skill.id === 'dru_arctic_blast') {
+    for (let i = 0; i < 5; i++) {
+      const a = ang + (i - 2) * 0.1;
+      pushSpriteProjectile(engine, {
+        spriteKey: 'proj_ice_bolt',
+        x: px + Math.cos(a) * 16,
+        y: py + Math.sin(a) * 16,
+        vx: Math.cos(a) * 390,
+        vy: Math.sin(a) * 390,
+        speed: 390,
+        size: 30,
+        hitRadius: 18,
+        dmg: Math.round(baseDmg * 0.68),
+        pierce: 4,
+        life: 0.62,
+        maxLife: 0.62,
+        rot: a,
+        spinSpeed: 0,
+        homing: false,
+        chill: true,
+        additive: true,
+        color: '#7dd3fc',
+      });
+    }
+    return;
+  }
+
+  if (skill.id === 'dru_werewolf') {
+    const lycan = profile.skills['dru_lycanthropy'] || 0;
+    const wolfDmg = Math.round(baseDmg * (1.18 + lycan * 0.04));
+    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 36, py + Math.sin(ang) * 36, 98)) {
+      damageMobWithCurseMod(engine, m, wolfDmg, stats, now, false);
+      if (engine.status !== 'running') return;
+    }
+    if (engine.hp < engine.maxHp) {
+      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(2, Math.round((engine.maxHp || 100) * 0.025)));
+    }
+    pushArcEffect(engine, {
+      kind: 'slash_flurry',
+      x: px,
+      y: py,
+      angle: ang,
+      radius: 96,
+      life: 0.28,
+      maxLife: 0.28,
+      color: '#f59e0b',
+      secondaryColor: '#ef4444',
+    });
+    return;
+  }
+
+  if (skill.id === 'dru_werebear') {
+    const lycan = profile.skills['dru_lycanthropy'] || 0;
+    const bearDmg = Math.round(baseDmg * (1.35 + lycan * 0.05));
+    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 34, py + Math.sin(ang) * 34, 114)) {
+      damageMobWithCurseMod(engine, m, bearDmg, stats, now, false);
+      if (engine.status !== 'running') return;
+      m.__diaCurse = { id: 'stun', until: now + 1600 };
+      m.slowTimer = Math.max(m.slowTimer || 0, 1.4);
+    }
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: px + Math.cos(ang) * 28,
+      y: py + Math.sin(ang) * 28,
+      angle: 0,
+      radius: 108,
+      life: 0.36,
+      maxLife: 0.36,
+      color: '#d97706',
+      secondaryColor: '#fde68a',
+    });
+    return;
+  }
+
+  if (skill.id === 'dru_feral_rage') {
+    // Werewolf-only: savage strike + orbiting crimson Feral Rage life-steal orb
+    const charges = Math.min(3, ((engine.__diaFeralCharges || 0) % 3) + 1);
+    engine.__diaFeralCharges = charges;
+    ensureOrbitalShields(engine, 'dru_feral_rage', undefined, '#ef4444', charges, 38, 12, Math.round(baseDmg * 0.35), '#ef4444', 12);
+    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 36, py + Math.sin(ang) * 36, 108)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.28), stats, now, false);
+      if (engine.status !== 'running') return;
+    }
+    if (engine.hp < engine.maxHp) {
+      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(4, Math.round((engine.maxHp || 100) * (0.04 + charges * 0.015))));
+    }
+    pushArcEffect(engine, {
+      kind: 'slash_flurry',
+      x: px,
+      y: py,
+      angle: ang,
+      radius: 104,
+      life: 0.3,
+      maxLife: 0.3,
+      color: '#ef4444',
+      secondaryColor: '#fca5a5',
+    });
+    return;
+  }
+
+  if (skill.id === 'dru_rabies') {
+    // Werewolf-only: contagious venomous bite leaving an expanding poison cloud
+    for (const m of queryMobsSafe(engine, tx, ty, 96)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.15), stats, now, true);
+      if (engine.status !== 'running') return;
+      m.burnTimer = Math.max(m.burnTimer || 0, 4.0);
+    }
+    pushGroundZone(engine, {
+      kind: 'poison_cloud',
+      x: tx,
+      y: ty,
+      angle: 0,
+      radius: 92,
+      life: 3.6,
+      maxLife: 3.6,
+      tickTimer: 0.2,
+      dmg: Math.round(baseDmg * 0.62),
+      color: '#4ade80',
+    });
+    pushArcEffect(engine, {
+      kind: 'slash_flurry',
+      x: px,
+      y: py,
+      angle: ang,
+      radius: 92,
+      life: 0.32,
+      maxLife: 0.32,
+      color: '#4ade80',
+      secondaryColor: '#bbf7d0',
+    });
+    return;
+  }
+
+  if (skill.id === 'dru_fury') {
+    // Werewolf-only: rapid 5-strike multi-target claw flurry
+    const targets = queryMobsSafe(engine, px, py, 145).slice(0, 5);
+    const strikeCount = Math.min(5, 3 + Math.floor(rank / 3));
+    for (let s = 0; s < strikeCount; s++) {
+      const target = targets.length > 0 ? targets[s % targets.length] : null;
+      if (target && target.hp > 0) {
+        damageMobWithCurseMod(engine, target, Math.round(baseDmg * 0.85), stats, now, false);
+        if (engine.status !== 'running') return;
+      }
+      pushArcEffect(engine, {
+        kind: 'slash_flurry',
+        x: target ? target.x : px,
+        y: target ? target.y : py,
+        angle: ang + (s - (strikeCount - 1) * 0.5) * 0.45,
+        radius: 86,
+        life: 0.26 + s * 0.04,
+        maxLife: 0.26 + s * 0.04,
+        color: '#f59e0b',
+        secondaryColor: '#fef08a',
+      });
+    }
+    return;
+  }
+
+  if (skill.id === 'dru_maul') {
+    // Werebear-only: crushing stun slam + orbiting amber Maul charge orb
+    const charges = Math.min(3, ((engine.__diaMaulCharges || 0) % 3) + 1);
+    engine.__diaMaulCharges = charges;
+    ensureOrbitalShields(engine, 'dru_maul', undefined, '#f59e0b', charges, 42, 13, Math.round(baseDmg * 0.38), '#f59e0b', 12);
+    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 42, py + Math.sin(ang) * 42, 122)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * (1.35 + charges * 0.14)), stats, now, false);
+      if (engine.status !== 'running') return;
+      m.__diaCurse = { id: 'stun', until: now + 2600 };
+      m.slowTimer = Math.max(m.slowTimer || 0, 2.4);
+    }
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: px + Math.cos(ang) * 34,
+      y: py + Math.sin(ang) * 34,
+      angle: 0,
+      radius: 122,
+      life: 0.38,
+      maxLife: 0.38,
+      color: '#f59e0b',
+      secondaryColor: '#fef08a',
+    });
+    return;
+  }
+
+  if (skill.id === 'dru_fire_claws') {
+    // Werewolf OR Werebear: blazing fiery claw eruption
+    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 42, py + Math.sin(ang) * 42, 126)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.48), stats, now, true);
+      if (engine.status !== 'running') return;
+      m.burnTimer = Math.max(m.burnTimer || 0, 3.0);
+    }
+    pushArcEffect(engine, {
+      kind: 'slash_flurry',
+      x: px,
+      y: py,
+      angle: ang,
+      radius: 118,
+      life: 0.34,
+      maxLife: 0.34,
+      color: '#f97316',
+      secondaryColor: '#fde047',
+    });
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: px + Math.cos(ang) * 40,
+      y: py + Math.sin(ang) * 40,
+      angle: 0,
+      radius: 92,
+      life: 0.32,
+      maxLife: 0.32,
+      color: '#fde047',
+      secondaryColor: '#ea580c',
+    });
+    engine.spawnParticles?.(px + Math.cos(ang) * 40, py + Math.sin(ang) * 40, '#f97316', 10);
+    return;
+  }
+
+  if (skill.id === 'dru_hunger') {
+    // Werewolf OR Werebear: life & mana leeching feral bite
+    let hits = 0;
+    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 34, py + Math.sin(ang) * 34, 106)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.05), stats, now, false);
+      hits += 1;
+      if (engine.status !== 'running') return;
+    }
+    if (hits > 0) {
+      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(6, Math.round((engine.maxHp || 100) * 0.06)));
+      engine.mp = Math.min(engine.maxMp, engine.mp + Math.max(8, Math.round((engine.maxMp || 100) * 0.1)));
+    }
+    pushArcEffect(engine, {
+      kind: 'slash_flurry',
+      x: px,
+      y: py,
+      angle: ang,
+      radius: 98,
+      life: 0.3,
+      maxLife: 0.3,
+      color: '#dc2626',
+      secondaryColor: '#38bdf8',
+    });
+    return;
+  }
+
   if (skill.id === 'dru_shock_wave') {
     for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 80, py + Math.sin(ang) * 80, 115)) {
       damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.18), stats, now, false);
@@ -2829,9 +3195,13 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
   if (summons && summons.length > 0) {
     for (let i = summons.length - 1; i >= 0; i--) {
       const s = summons[i];
+      const prevX = s.x;
+      const prevY = s.y;
       s.life -= dt;
       s.bobPhase += dt * 7;
+      s.animTime = (s.animTime || 0) + dt;
       if (s.lungeTimer > 0) s.lungeTimer = Math.max(0, s.lungeTimer - dt);
+      if (s.attackAnimTimer > 0) s.attackAnimTimer = Math.max(0, s.attackAnimTimer - dt);
       if (s.life <= 0) {
         summons.splice(i, 1);
         continue;
@@ -2853,9 +3223,11 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
         const gy = engine.playerY + Math.sin(desiredAngle) * 42 - 14;
         s.x += (gx - s.x) * Math.min(1, dt * 4);
         s.y += (gy - s.y) * Math.min(1, dt * 4);
+        s.isMoving = true;
         s.atkTimer -= dt;
         if (s.atkTimer <= 0) {
           s.atkTimer = s.atkCd;
+          s.attackAnimTimer = 0.36;
           if (s.skillId === 'dru_oak_sage' && engine.hp < engine.maxHp) {
             engine.hp = Math.min(engine.maxHp, engine.hp + 3);
           }
@@ -2885,10 +3257,13 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
           s.y += (dy / dist) * step;
         }
 
+        s.isMoving = Math.hypot(s.x - prevX, s.y - prevY) > 0.25;
+
         s.atkTimer -= dt;
         if (s.atkTimer <= 0 && dist <= s.atkRange + 28) {
           s.atkTimer = s.atkCd;
           s.lungeTimer = 0.18;
+          s.attackAnimTimer = s.role === 'turret' ? 0.34 : 0.32;
           const a = Math.atan2(dy, dx);
 
           if (s.role === 'melee' || s.role === 'vine') {
@@ -3021,6 +3396,9 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
           s.y += (dy / d) * step;
           s.facingLeft = dx < 0;
         }
+        s.isMoving = Math.hypot(s.x - prevX, s.y - prevY) > 0.25;
+      } else {
+        s.isMoving = false;
       }
     }
   }
@@ -3315,31 +3693,62 @@ function renderDiaEntities(engine: any, nowMs: number) {
   const hasHolyShield = (engine.__diaHolyShieldUntil || 0) > nowMs || (profile.skills['pal_holy_shield'] || 0) > 0;
   const hasBarbCry = (engine.__diaBarbCryUntil || 0) > nowMs;
 
-  const dpr: number = engine.dpr || 1;
-  const zoomScale: number = engine.zoom || 1.1;
-  const viewW = engine.viewportW / zoomScale;
-  const viewH = engine.viewportH / zoomScale;
-  const camBaseX: number = engine.camInitialized ? engine.camX : engine.playerX;
-  const camBaseY: number = engine.camInitialized ? engine.camY : engine.playerY;
-  const camX = Math.round(camBaseX - viewW / 2);
-  const camY = Math.round(camBaseY - viewH / 2);
+  // Match the exact 2:1 Isometric Quarter-View projection from arenaQuarterViewPatch.ts
+  // so all ground-fixed zones (Fire Wall, Blaze, Meteor, Blizzard, Bone Wall/Prison, Fissure,
+  // Volcano, Sigils, Abyss, Grim Ward, Poison/Miasma) and turrets stay strictly pinned to world ground!
+  const iso = engine.__arenaIsoView as
+    | {
+        dpr: number;
+        zoomScale: number;
+        isoX: number;
+        isoY: number;
+        camBaseX: number;
+        camBaseY: number;
+        cx0: number;
+        cy0: number;
+      }
+    | undefined;
+
+  const dpr: number = iso ? iso.dpr : engine.dpr || 1;
+  const scale: number = iso ? iso.zoomScale : Math.max(0.5, Number(engine.zoom) || 1.1);
+  const viewW = engine.viewportW / scale;
+  const viewH = engine.viewportH / scale;
+  const camBaseX: number = iso ? iso.camBaseX : engine.camInitialized ? engine.camX : engine.playerX;
+  const camBaseY: number = iso ? iso.camBaseY : engine.camInitialized ? engine.camY : engine.playerY;
+  const orthoCamX = camBaseX - viewW / 2;
+  const orthoCamY = camBaseY - viewH / 2;
+
+  const toScreenX = (wx: number, wy: number): number =>
+    iso
+      ? iso.cx0 + (wx - iso.camBaseX - (wy - iso.camBaseY)) * iso.isoX
+      : (wx - orthoCamX) * scale;
+  const toScreenY = (wx: number, wy: number): number =>
+    iso
+      ? iso.cy0 + (wx - iso.camBaseX + (wy - iso.camBaseY)) * iso.isoY
+      : (wy - orthoCamY) * scale;
+  const toScreenAngle = (dx: number, dy: number): number =>
+    iso ? Math.atan2((dx + dy) * iso.isoY, (dx - dy) * iso.isoX) : Math.atan2(dy, dx);
+  // World circle radius r maps to a 2:1 isometric screen ellipse with rx = r*sqrt(2)*isoX, ry = r*sqrt(2)*isoY
+  const groundRx = (r: number): number => (iso ? r * Math.SQRT2 * iso.isoX : r * scale);
+  const groundRy = (r: number): number => (iso ? r * Math.SQRT2 * iso.isoY : r * 0.56 * scale);
 
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.scale(zoomScale, zoomScale);
-  ctx.translate(-camX, -camY);
+
+  const psx = toScreenX(engine.playerX, engine.playerY);
+  const psy = toScreenY(engine.playerX, engine.playerY);
 
   // Layer 0: Paladin Active Underfoot Aura & Barbarian Warcry Buff Ring
   if (activeAura) {
-    drawDiabloAuraUnderfoot(ctx, engine.playerX, engine.playerY + 14, 46, activeAura, nowMs);
+    drawDiabloAuraUnderfoot(ctx, psx, psy + 4 * scale, 46 * scale, activeAura, nowMs);
   }
   if (hasBarbCry && engine.__diaBarbCryColor) {
     ctx.save();
     ctx.strokeStyle = engine.__diaBarbCryColor;
     ctx.globalAlpha = 0.72;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * scale;
     ctx.beginPath();
-    ctx.ellipse(engine.playerX, engine.playerY + 14, 34, 17, 0, 0, Math.PI * 2);
+    ctx.ellipse(psx, psy + 4 * scale, 34 * scale, 17 * scale, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
@@ -3348,118 +3757,151 @@ function renderDiaEntities(engine: any, nowMs: number) {
   for (let i = 0; i < zones.length; i++) {
     const z = zones[i];
     const alpha = Math.min(1, z.life / Math.min(0.5, z.maxLife));
+    const zsx = toScreenX(z.x, z.y);
+    const zsy = toScreenY(z.x, z.y);
     ctx.save();
     ctx.globalAlpha = alpha;
 
     if (z.kind === 'meteor_target' || z.kind === 'apocalypse') {
       const p = 1 - z.life / z.maxLife;
+      const rx = groundRx(z.radius * (1 - p * 0.25));
+      const ry = groundRy(z.radius * (1 - p * 0.25));
       ctx.strokeStyle = z.color;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.2 * scale;
       ctx.beginPath();
-      ctx.ellipse(z.x, z.y, z.radius * (1 - p * 0.25), z.radius * 0.55 * (1 - p * 0.25), 0, 0, Math.PI * 2);
+      ctx.ellipse(zsx, zsy, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
-      // Falling meteor sprite plummeting from sky!
+      // Falling meteor sprite plummeting from sky onto fixed ground target!
       if (z.kind === 'meteor_target') {
         const mImg = getDiaCombatSpriteImage('proj_meteor');
-        const my = z.y - (1 - p) * 240;
-        const mx = z.x - (1 - p) * 65;
+        const mx = zsx - (1 - p) * 65 * scale;
+        const my = zsy - (1 - p) * 240 * scale;
+        const mSz = 56 * scale;
         if (mImg) {
-          ctx.drawImage(mImg, mx - 28, my - 28, 56, 56);
+          ctx.drawImage(mImg, mx - mSz * 0.5, my - mSz * 0.5, mSz, mSz);
         }
       }
     } else if (z.kind === 'firewall' || z.kind === 'burning_pyre' || z.kind === 'fissure' || z.kind === 'volcano') {
       const fImg = getDiaCombatSpriteImage('obj_firewall_flame');
       const cols: number = z.kind === 'firewall' ? 7 : 5;
+      const pts: Array<{ sx: number; sy: number; depth: number; c: number }> = [];
       for (let c = 0; c < cols; c++) {
         const t = cols <= 1 ? 0 : (c / (cols - 1) - 0.5) * 2;
-        const fx =
+        const wx =
           z.kind === 'firewall'
             ? z.x + Math.cos(z.angle) * t * z.radius * 0.85
             : z.x + Math.cos(c * 2.3) * z.radius * 0.48;
-        const fy =
+        const wy =
           z.kind === 'firewall'
             ? z.y + Math.sin(z.angle) * t * z.radius * 0.85
-            : z.y + Math.sin(c * 2.3) * z.radius * 0.3;
+            : z.y + Math.sin(c * 2.3) * z.radius * 0.48;
+        pts.push({ sx: toScreenX(wx, wy), sy: toScreenY(wx, wy), depth: wx + wy, c });
+      }
+      pts.sort((a, b) => a.depth - b.depth);
+      for (let k = 0; k < pts.length; k++) {
+        const pt = pts[k];
         if (fImg) {
-          const flick = 0.88 + 0.16 * Math.sin(nowMs * 0.018 + c * 1.7);
-          ctx.drawImage(fImg, fx - 22, fy - 42 * flick, 44, 52 * flick);
+          const flick = 0.88 + 0.16 * Math.sin(nowMs * 0.018 + pt.c * 1.7);
+          const fw = 44 * scale;
+          const fh = 52 * flick * scale;
+          ctx.drawImage(fImg, pt.sx - fw * 0.5, pt.sy - fh * 0.82, fw, fh);
         } else {
           ctx.fillStyle = 'rgba(249, 115, 22, 0.55)';
           ctx.beginPath();
-          ctx.arc(fx, fy, 18, 0, Math.PI * 2);
+          ctx.arc(pt.sx, pt.sy, 18 * scale, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     } else if (z.kind === 'bone_wall' || z.kind === 'bone_prison') {
       const bImg = getDiaCombatSpriteImage('obj_bone_pillar');
       const pillars = z.kind === 'bone_prison' ? 10 : 7;
+      const pts: Array<{ sx: number; sy: number; depth: number }> = [];
       for (let c = 0; c < pillars; c++) {
         const a = (c / pillars) * Math.PI * 2;
         const t = (c / (pillars - 1) - 0.5) * 2;
-        const bx =
+        const wx =
           z.kind === 'bone_prison'
             ? z.x + Math.cos(a) * z.radius
             : z.x + Math.cos(z.angle) * t * z.radius;
-        const by =
+        const wy =
           z.kind === 'bone_prison'
-            ? z.y + Math.sin(a) * z.radius * 0.62
+            ? z.y + Math.sin(a) * z.radius
             : z.y + Math.sin(z.angle) * t * z.radius;
+        pts.push({ sx: toScreenX(wx, wy), sy: toScreenY(wx, wy), depth: wx + wy });
+      }
+      pts.sort((a, b) => a.depth - b.depth);
+      for (let k = 0; k < pts.length; k++) {
+        const pt = pts[k];
         if (bImg) {
-          ctx.drawImage(bImg, bx - 18, by - 36, 36, 44);
+          const bw = 36 * scale;
+          const bh = 44 * scale;
+          ctx.drawImage(bImg, pt.sx - bw * 0.5, pt.sy - bh * 0.82, bw, bh);
         } else {
           ctx.fillStyle = '#e7e5e4';
-          ctx.fillRect(bx - 4, by - 24, 8, 26);
+          ctx.fillRect(pt.sx - 4 * scale, pt.sy - 24 * scale, 8 * scale, 26 * scale);
         }
       }
     } else if (z.kind === 'poison_cloud' || z.kind === 'miasma_cloud') {
       const pImg = getDiaCombatSpriteImage(
         z.kind === 'miasma_cloud' ? 'proj_miasma_orb' : 'proj_poison_cloud',
       );
+      const cSz = 56 * scale;
       for (let c = 0; c < 4; c++) {
         const a = nowMs * 0.001 + (c * Math.PI) / 2;
-        const cx = z.x + Math.cos(a) * z.radius * 0.35;
-        const cy = z.y + Math.sin(a) * z.radius * 0.22;
+        const wx = z.x + Math.cos(a) * z.radius * 0.35;
+        const wy = z.y + Math.sin(a) * z.radius * 0.35;
+        const csx = toScreenX(wx, wy);
+        const csy = toScreenY(wx, wy);
         if (pImg) {
           ctx.globalAlpha = alpha * 0.65;
-          ctx.drawImage(pImg, cx - 28, cy - 28, 56, 56);
+          ctx.drawImage(pImg, csx - cSz * 0.5, csy - cSz * 0.5, cSz, cSz);
         }
       }
     } else if (z.kind === 'abyss') {
       const aImg = getDiaCombatSpriteImage('obj_abyss_rift');
-      ctx.translate(z.x, z.y);
+      ctx.translate(zsx, zsy);
+      if (iso) ctx.scale(1, 0.5);
       ctx.rotate(nowMs * 0.003);
+      const aR = groundRx(z.radius * 0.65);
       if (aImg) {
-        ctx.drawImage(aImg, -z.radius * 0.65, -z.radius * 0.65, z.radius * 1.3, z.radius * 1.3);
+        ctx.drawImage(aImg, -aR, -aR, aR * 2, aR * 2);
       } else {
         ctx.strokeStyle = '#a855f7';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3 * scale;
         ctx.beginPath();
-        ctx.arc(0, 0, z.radius * 0.5, 0, Math.PI * 2);
+        ctx.arc(0, 0, aR * 0.78, 0, Math.PI * 2);
         ctx.stroke();
       }
     } else if (z.kind === 'grim_ward') {
       const gImg = getDiaCombatSpriteImage('obj_grim_ward');
-      if (gImg) {
-        ctx.drawImage(gImg, z.x - 26, z.y - 52, 52, 64);
-      }
       ctx.strokeStyle = 'rgba(134, 239, 172, 0.5)';
+      ctx.lineWidth = 1.8 * scale;
       ctx.beginPath();
-      ctx.ellipse(z.x, z.y, z.radius * 0.6, z.radius * 0.34, 0, 0, Math.PI * 2);
+      ctx.ellipse(zsx, zsy, groundRx(z.radius * 0.6), groundRy(z.radius * 0.6), 0, 0, Math.PI * 2);
       ctx.stroke();
+      if (gImg) {
+        const gw = 52 * scale;
+        const gh = 64 * scale;
+        ctx.drawImage(gImg, zsx - gw * 0.5, zsy - gh * 0.82, gw, gh);
+      }
     } else if (z.kind.startsWith('sigil_') || z.kind === 'blizzard') {
+      const rx = groundRx(z.radius);
+      const ry = groundRy(z.radius);
       ctx.strokeStyle = z.color;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2 * scale;
       ctx.beginPath();
-      ctx.ellipse(z.x, z.y, z.radius, z.radius * 0.56, 0, 0, Math.PI * 2);
+      ctx.ellipse(zsx, zsy, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
       if (z.kind.startsWith('sigil_')) {
         ctx.beginPath();
         for (let k = 0; k < 6; k++) {
           const a = nowMs * 0.001 + (k * Math.PI) / 3;
-          const px = z.x + Math.cos(a) * z.radius * 0.86;
-          const py = z.y + Math.sin(a) * z.radius * 0.48;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+          const wx = z.x + Math.cos(a) * z.radius * 0.86;
+          const wy = z.y + Math.sin(a) * z.radius * 0.86;
+          const sx = toScreenX(wx, wy);
+          const sy = toScreenY(wx, wy);
+          if (k === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
         }
         ctx.closePath();
         ctx.stroke();
@@ -3468,45 +3910,97 @@ function renderDiaEntities(engine: any, nowMs: number) {
     ctx.restore();
   }
 
-  // Layer 2: Autonomous Summons, Spirits, Vines & Sentry Turrets
+  // Layer 2: Autonomous Summons, Spirits, Vines & Sentry Turrets (4-Frame Animated Sprite Sheets)
+  const WALK_CYCLE = [1, 0, 2, 0] as const;
+  const TURRET_CYCLE = [0, 1, 2, 1] as const;
   for (let i = 0; i < summons.length; i++) {
     const s = summons[i];
-    const img = getDiaCombatSpriteImage(s.spriteKey);
-    const bob =
-      s.role === 'turret'
-        ? Math.sin(s.bobPhase * 0.4) * 1.2
-        : Math.abs(Math.sin(s.bobPhase)) * -4.2;
-    const lunge = s.lungeTimer > 0 ? (s.facingLeft ? -6 : 6) : 0;
+    const sheet = getDiaSummonSheetImage(s.spriteKey);
+    const img = sheet ? null : getDiaCombatSpriteImage(s.spriteKey);
+    const isAirborne = s.role === 'spirit' || s.skillId === 'dru_raven' || s.skillId === 'war_summon_defiler';
+    const t = s.animTime || nowMs * 0.001;
+    const isAttacking = (s.attackAnimTimer || 0) > 0;
+    const sSize = s.size * scale;
+    const bob = (isAirborne
+      ? Math.sin(t * 5.2) * 3.2
+      : s.role === 'turret'
+        ? 0
+        : s.isMoving
+          ? Math.abs(Math.sin(t * 11)) * -2.0
+          : 0) * scale;
+    const lunge = (s.lungeTimer > 0 ? (s.facingLeft ? -6 : 6) : 0) * scale;
 
+    let frameIdx = 0;
+    if (isAttacking) {
+      frameIdx = 3;
+    } else if (s.role === 'turret') {
+      frameIdx = TURRET_CYCLE[Math.floor(t * 4.5) % 4];
+    } else if (s.isMoving || isAirborne) {
+      const fps = s.speed > 195 ? 9.5 : 7.5;
+      frameIdx = WALK_CYCLE[Math.floor(t * fps) % 4];
+    } else {
+      frameIdx = 0;
+    }
+
+    const ssx = toScreenX(s.x, s.y);
+    const ssy = toScreenY(s.x, s.y);
     ctx.save();
-    ctx.translate(s.x + lunge, s.y);
+    ctx.translate(ssx + lunge, ssy);
 
     // Authentic D2 Golem & Paladin Party Underfoot Auras!
     if (s.skillId === 'nec_fire_golem') {
-      drawDiabloAuraUnderfoot(ctx, 0, s.size * 0.34, s.size * 0.56, 'pal_holy_fire', nowMs);
+      drawDiabloAuraUnderfoot(ctx, 0, sSize * 0.14, sSize * 0.56, 'pal_holy_fire', nowMs);
     } else if (s.skillId === 'nec_iron_golem') {
-      drawDiabloAuraUnderfoot(ctx, 0, s.size * 0.34, s.size * 0.52, 'pal_thorns', nowMs);
+      drawDiabloAuraUnderfoot(ctx, 0, sSize * 0.14, sSize * 0.52, 'pal_thorns', nowMs);
     } else if (activeAura && s.role !== 'turret') {
-      drawDiabloAuraUnderfoot(ctx, 0, s.size * 0.34, s.size * 0.44, activeAura, nowMs);
+      drawDiabloAuraUnderfoot(ctx, 0, sSize * 0.14, sSize * 0.44, activeAura, nowMs);
     }
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(0, s.size * 0.36, s.size * 0.36, s.size * 0.15, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, sSize * 0.14, sSize * 0.36, sSize * 0.15, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    if (img) {
+    if (sheet) {
+      const frameW = Math.floor(sheet.naturalWidth / DIA_SUMMON_SHEET_FRAME_COUNT);
+      const frameH = sheet.naturalHeight;
+      const breathScaleY = !s.isMoving && !isAttacking && s.role !== 'turret' ? 1 + Math.sin(t * 3.8) * 0.025 : 1;
+      const attackScale = isAttacking ? 1.07 : 1;
+      const drawSize = sSize * 1.18 * attackScale;
+      ctx.save();
+      if (s.facingLeft) ctx.scale(-1, 1);
+      if (breathScaleY !== 1) {
+        ctx.translate(0, sSize * 0.14);
+        ctx.scale(1, breathScaleY);
+        ctx.translate(0, -sSize * 0.14);
+      }
+      if (s.skillId === 'nec_revive' || s.skillId.startsWith('asn_shadow') || s.skillId === 'dru_spirit_wolf') {
+        ctx.globalAlpha = 0.84;
+      }
+      ctx.drawImage(
+        sheet,
+        frameIdx * frameW,
+        0,
+        frameW,
+        frameH,
+        -drawSize * 0.5,
+        -drawSize * 0.82 + bob,
+        drawSize,
+        drawSize,
+      );
+      ctx.restore();
+    } else if (img) {
       ctx.save();
       if (s.facingLeft) ctx.scale(-1, 1);
       if (s.skillId === 'nec_revive' || s.skillId.startsWith('asn_shadow') || s.skillId === 'dru_spirit_wolf') {
         ctx.globalAlpha = 0.82;
       }
-      ctx.drawImage(img, -s.size * 0.55, -s.size * 0.64 + bob, s.size * 1.1, s.size * 1.1);
+      ctx.drawImage(img, -sSize * 0.55, -sSize * 0.82 + bob, sSize * 1.1, sSize * 1.1);
       ctx.restore();
     } else {
       ctx.fillStyle = s.color;
       ctx.beginPath();
-      ctx.arc(0, bob, s.size * 0.28, 0, Math.PI * 2);
+      ctx.arc(0, bob - sSize * 0.25, sSize * 0.28, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -3522,7 +4016,7 @@ function renderDiaEntities(engine: any, nowMs: number) {
               : '#fde047';
       ctx.fillStyle = mCol;
       ctx.beginPath();
-      ctx.arc(s.facingLeft ? -10 : 10, -8 + bob, 4, 0, Math.PI * 2);
+      ctx.arc((s.facingLeft ? -10 : 10) * scale, -20 * scale + bob, 4 * scale, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -3534,21 +4028,24 @@ function renderDiaEntities(engine: any, nowMs: number) {
     if (!m || typeof m !== 'object' || m.hp <= 0) continue;
     const curse = m.__diaCurse;
     if (curse && curse.until > nowMs) {
-      drawCurseOverhead(ctx, m.x, m.y - 34, curse.id, nowMs);
+      const msx = toScreenX(m.x, m.y);
+      const msy = toScreenY(m.x, m.y) - (m.isBoss ? 72 : 44) * scale;
+      drawCurseOverhead(ctx, msx, msy, curse.id, nowMs);
     }
   }
 
   if (hasEnergyShield) {
     // Classic Diablo II Golden Energy Shield Sphere hovering above Sorceress's head!
     ctx.save();
-    const ey = engine.playerY - 46 + Math.sin(nowMs * 0.005) * 3;
-    const grad = ctx.createRadialGradient(engine.playerX - 3, ey - 3, 2, engine.playerX, ey, 11);
+    const ey = psy - 54 * scale + Math.sin(nowMs * 0.005) * 3 * scale;
+    const rEs = 11 * scale;
+    const grad = ctx.createRadialGradient(psx - 3 * scale, ey - 3 * scale, 2 * scale, psx, ey, rEs);
     grad.addColorStop(0, '#ffffff');
     grad.addColorStop(0.45, '#fde047');
     grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(engine.playerX, ey, 11, 0, Math.PI * 2);
+    ctx.arc(psx, ey, rEs, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -3556,70 +4053,81 @@ function renderDiaEntities(engine: any, nowMs: number) {
   if (hasHolyShield) {
     ctx.save();
     ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * scale;
     ctx.beginPath();
-    ctx.arc(engine.playerX + (engine.playerFacingLeft ? -14 : 14), engine.playerY - 6, 13, 0, Math.PI * 2);
+    ctx.arc(psx + (engine.playerFacingLeft ? -14 : 14) * scale, psy - 16 * scale, 13 * scale, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 
   for (let i = 0; i < orbitals.length; i++) {
     const o = orbitals[i];
-    const ox = engine.playerX + Math.cos(o.angle) * o.radius;
-    const oy = engine.playerY + Math.sin(o.angle) * o.radius * 0.62;
+    const wx = engine.playerX + Math.cos(o.angle) * o.radius;
+    const wy = engine.playerY + Math.sin(o.angle) * o.radius;
+    const osx = toScreenX(wx, wy);
+    const osy = toScreenY(wx, wy) - 14 * scale;
+    const oSz = o.size * scale;
     ctx.save();
-    ctx.translate(ox, oy);
+    ctx.translate(osx, osy);
     if (o.orbColor) {
       // Assassin Martial Arts Charge-Up Glowing Orb!
       ctx.fillStyle = o.orbColor;
       ctx.beginPath();
-      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, 5.5 * scale, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(-1.5, -1.5, 2, 0, Math.PI * 2);
+      ctx.arc(-1.5 * scale, -1.5 * scale, 2 * scale, 0, Math.PI * 2);
       ctx.fill();
     } else if (o.spriteKey) {
       const img = getDiaCombatSpriteImage(o.spriteKey);
       ctx.rotate(o.angle + Math.PI * 0.5);
       if (img) {
-        ctx.drawImage(img, -o.size * 0.5, -o.size * 0.5, o.size, o.size);
+        ctx.drawImage(img, -oSz * 0.5, -oSz * 0.5, oSz, oSz);
       }
     }
     ctx.restore();
   }
 
   // Layer 4: Projectiles with Silky Luminous Motion Ribbons (Zero Black Smudge!)
+  const projLift = 12 * scale;
   for (let i = 0; i < projs.length; i++) {
     const p = projs[i];
+    const pSz = p.size * scale;
     if (p.trail.length > 2) {
       ctx.save();
       ctx.strokeStyle = p.color;
       for (let t = 1; t < p.trail.length; t++) {
         const frac = t / p.trail.length;
         ctx.globalAlpha = frac * 0.42;
-        ctx.lineWidth = Math.max(1.5, p.size * 0.16 * frac);
+        ctx.lineWidth = Math.max(1.5, pSz * 0.16 * frac);
         ctx.beginPath();
-        ctx.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
-        ctx.lineTo(p.trail[t].x, p.trail[t].y);
+        ctx.moveTo(toScreenX(p.trail[t - 1].x, p.trail[t - 1].y), toScreenY(p.trail[t - 1].x, p.trail[t - 1].y) - projLift);
+        ctx.lineTo(toScreenX(p.trail[t].x, p.trail[t].y), toScreenY(p.trail[t].x, p.trail[t].y) - projLift);
         ctx.stroke();
       }
       ctx.restore();
     }
 
     const img = getDiaCombatSpriteImage(p.spriteKey);
+    const prx = toScreenX(p.x, p.y);
+    const pry = toScreenY(p.x, p.y) - projLift;
+    const screenRot =
+      p.spinSpeed !== 0 || p.spriteKey === 'proj_tornado'
+        ? p.rot
+        : toScreenAngle(Math.cos(p.rot), Math.sin(p.rot));
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rot);
+    ctx.translate(prx, pry);
+    ctx.rotate(screenRot);
     if (p.additive && engine.perfTier !== 'low') {
       ctx.globalCompositeOperation = 'lighter';
     }
     if (img) {
-      ctx.drawImage(img, -p.size * 0.5, -p.size * 0.5, p.size, p.size);
+      ctx.drawImage(img, -pSz * 0.5, -pSz * 0.5, pSz, pSz);
     } else {
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(0, 0, p.hitRadius * 0.45, 0, Math.PI * 2);
+      ctx.arc(0, 0, p.hitRadius * 0.45 * scale, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -3630,99 +4138,133 @@ function renderDiaEntities(engine: any, nowMs: number) {
     const fx = arcs[i];
     const progress = 1 - Math.max(0, fx.life / fx.maxLife);
     const alpha = Math.max(0, 1 - progress);
+    const fsx = toScreenX(fx.x, fx.y);
+    const fsy = toScreenY(fx.x, fx.y);
     ctx.save();
     ctx.globalAlpha = alpha;
 
     if (fx.kind === 'lightning_chain' && fx.points && fx.points.length > 1) {
+      const lift = 14 * scale;
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 4.2;
+      ctx.lineWidth = 4.2 * scale;
       for (let k = 1; k < fx.points.length; k++) {
-        drawJaggedBolt(ctx, fx.points[k - 1].x, fx.points[k - 1].y, fx.points[k].x, fx.points[k].y, fx.seed + k);
+        drawJaggedBolt(
+          ctx,
+          toScreenX(fx.points[k - 1].x, fx.points[k - 1].y),
+          toScreenY(fx.points[k - 1].x, fx.points[k - 1].y) - lift,
+          toScreenX(fx.points[k].x, fx.points[k].y),
+          toScreenY(fx.points[k].x, fx.points[k].y) - lift,
+          fx.seed + k,
+        );
       }
       ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.8 * scale;
       for (let k = 1; k < fx.points.length; k++) {
-        drawJaggedBolt(ctx, fx.points[k - 1].x, fx.points[k - 1].y, fx.points[k].x, fx.points[k].y, fx.seed + k);
+        drawJaggedBolt(
+          ctx,
+          toScreenX(fx.points[k - 1].x, fx.points[k - 1].y),
+          toScreenY(fx.points[k - 1].x, fx.points[k - 1].y) - lift,
+          toScreenX(fx.points[k].x, fx.points[k].y),
+          toScreenY(fx.points[k].x, fx.points[k].y) - lift,
+          fx.seed + k,
+        );
       }
     } else if (fx.kind === 'sky_bolt') {
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 6;
-      drawJaggedBolt(ctx, fx.x - 18, fx.y - 240, fx.x, fx.y, fx.seed);
+      ctx.lineWidth = 6 * scale;
+      drawJaggedBolt(ctx, fsx - 18 * scale, fsy - 240 * scale, fsx, fsy, fx.seed);
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5;
-      drawJaggedBolt(ctx, fx.x - 18, fx.y - 240, fx.x, fx.y, fx.seed);
+      ctx.lineWidth = 2.5 * scale;
+      drawJaggedBolt(ctx, fsx - 18 * scale, fsy - 240 * scale, fsx, fsy, fx.seed);
     } else if (fx.kind === 'lightning_nova') {
       const r = fx.radius * (0.2 + progress * 0.85);
+      const rx = groundRx(r);
+      const ry = groundRy(r);
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.2 * scale;
       for (let k = 0; k < 24; k++) {
         const a = (k / 24) * Math.PI * 2;
         drawJaggedBolt(
           ctx,
-          fx.x + Math.cos(a) * r * 0.55,
-          fx.y + Math.sin(a) * r * 0.36,
-          fx.x + Math.cos(a) * r,
-          fx.y + Math.sin(a) * r * 0.65,
+          fsx + Math.cos(a) * rx * 0.55,
+          fsy + Math.sin(a) * ry * 0.55,
+          fsx + Math.cos(a) * rx,
+          fsy + Math.sin(a) * ry,
           fx.seed + k,
         );
       }
     } else if (fx.kind === 'frost_nova') {
       const r = fx.radius * (0.2 + progress * 0.85);
+      const rx = groundRx(r);
+      const ry = groundRy(r);
       ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.4 * scale;
       for (let k = 0; k < 20; k++) {
         const a = (k / 20) * Math.PI * 2;
         ctx.beginPath();
-        ctx.moveTo(fx.x + Math.cos(a) * r * 0.65, fx.y + Math.sin(a) * r * 0.42);
-        ctx.lineTo(fx.x + Math.cos(a) * r, fx.y + Math.sin(a) * r * 0.65);
+        ctx.moveTo(fsx + Math.cos(a) * rx * 0.65, fsy + Math.sin(a) * ry * 0.65);
+        ctx.lineTo(fsx + Math.cos(a) * rx, fsy + Math.sin(a) * ry);
         ctx.stroke();
       }
     } else if (fx.kind === 'chevron_wave') {
       const dist = fx.radius * (0.25 + progress * 0.85);
-      const cx = fx.x + Math.cos(fx.angle) * dist;
-      const cy = fx.y + Math.sin(fx.angle) * dist;
+      const wcx = fx.x + Math.cos(fx.angle) * dist;
+      const wcy = fx.y + Math.sin(fx.angle) * dist;
       const perp = fx.angle + Math.PI * 0.5;
       const wing = 58 + progress * 34;
+      const w1x = wcx + Math.cos(perp) * wing - Math.cos(fx.angle) * 28;
+      const w1y = wcy + Math.sin(perp) * wing - Math.sin(fx.angle) * 28;
+      const w2x = wcx - Math.cos(perp) * wing - Math.cos(fx.angle) * 28;
+      const w2y = wcy - Math.sin(perp) * wing - Math.sin(fx.angle) * 28;
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 7 * scale;
       ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(perp) * wing - Math.cos(fx.angle) * 28, cy + Math.sin(perp) * wing - Math.sin(fx.angle) * 28);
-      ctx.lineTo(cx, cy);
-      ctx.lineTo(cx - Math.cos(perp) * wing - Math.cos(fx.angle) * 28, cy - Math.sin(perp) * wing - Math.sin(fx.angle) * 28);
+      ctx.moveTo(toScreenX(w1x, w1y), toScreenY(w1x, w1y));
+      ctx.lineTo(toScreenX(wcx, wcy), toScreenY(wcx, wcy));
+      ctx.lineTo(toScreenX(w2x, w2y), toScreenY(w2x, w2y));
       ctx.stroke();
       ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3 * scale;
       ctx.stroke();
     } else if (fx.kind === 'whirlwind_spin') {
-      ctx.translate(fx.x, fx.y);
+      ctx.translate(fsx, fsy);
       for (let k = 0; k < 3; k++) {
         ctx.strokeStyle = k === 0 ? fx.color : fx.secondaryColor;
-        ctx.lineWidth = 3 - k * 0.6;
+        ctx.lineWidth = (3 - k * 0.6) * scale;
         ctx.beginPath();
-        ctx.ellipse(0, 0, fx.radius * (0.55 + k * 0.18), fx.radius * (0.32 + k * 0.1), progress * 9 + k, 0, Math.PI * 1.45);
+        ctx.ellipse(
+          0,
+          0,
+          groundRx(fx.radius * (0.55 + k * 0.18)),
+          groundRy(fx.radius * (0.55 + k * 0.18)),
+          progress * 9 + k,
+          0,
+          Math.PI * 1.45,
+        );
         ctx.stroke();
       }
     } else if (fx.kind === 'slash_flurry') {
+      const sAng = toScreenAngle(Math.cos(fx.angle), Math.sin(fx.angle));
       ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.2 * scale;
       ctx.beginPath();
-      ctx.arc(fx.x, fx.y, fx.radius * 0.68, fx.angle - 0.85, fx.angle + 0.85);
+      ctx.arc(fsx, fsy - 12 * scale, fx.radius * 0.68 * scale, sAng - 0.85, sAng + 0.85);
       ctx.stroke();
     } else if (fx.kind === 'corpse_gore') {
       const r = fx.radius * (0.28 + progress * 0.72);
       ctx.fillStyle = 'rgba(185, 28, 28, 0.45)';
       ctx.beginPath();
-      ctx.ellipse(fx.x, fx.y, r * 0.75, r * 0.46, 0, 0, Math.PI * 2);
+      ctx.ellipse(fsx, fsy, groundRx(r * 0.75), groundRy(r * 0.75), 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3 * scale;
       ctx.stroke();
     } else {
       const r = fx.radius * (0.25 + progress * 0.75);
       ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.6 * scale;
       ctx.beginPath();
-      ctx.ellipse(fx.x, fx.y, r, r * 0.58, 0, 0, Math.PI * 2);
+      ctx.ellipse(fsx, fsy, groundRx(r), groundRy(r), 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
@@ -3793,7 +4335,7 @@ export function renderDiaFieldHeroPresence(
     }
   }
 
-  // 4. Following Diablo II Summons beside the hero on the Field!
+  // 4. Following Diablo II Summons beside the hero on the Field (4-Frame Animated!)
   const activeSummons: Array<{ key: DiaCombatSpriteKey; count: number; size: number }> = [];
   for (const [skId, rank] of Object.entries(profile.skills)) {
     if (!rank || rank <= 0) continue;
@@ -3802,25 +4344,34 @@ export function renderDiaFieldHeroPresence(
     activeSummons.push({
       key: cfg.spriteKey,
       count: Math.min(3, cfg.maxCount(rank)),
-      size: Math.min(34, cfg.size * 0.52),
+      size: Math.min(38, cfg.size * 0.58),
     });
   }
+  const fieldWalkCycle = [1, 0, 2, 0] as const;
   let slot = 0;
   for (const entry of activeSummons.slice(0, 3)) {
-    const img = getDiaCombatSpriteImage(entry.key);
-    if (!img) continue;
+    const sheet = getDiaSummonSheetImage(entry.key);
+    const img = sheet ? null : getDiaCombatSpriteImage(entry.key);
+    if (!sheet && !img) continue;
     for (let c = 0; c < entry.count && slot < 5; c++, slot++) {
       const a = (slot / 5) * Math.PI * 2 + 0.6;
       const fx = sx + Math.cos(a) * 34 * zoom;
       const fy = sy + Math.sin(a) * 18 * zoom;
-      const bob = Math.abs(Math.sin(nowMs * 0.005 + slot)) * -2.5 * zoom;
+      const bob = Math.abs(Math.sin(nowMs * 0.008 + slot)) * -1.6 * zoom;
       const sz = entry.size * zoom;
+      const fIdx = fieldWalkCycle[Math.floor(nowMs * 0.007 + slot) % 4];
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,0.36)';
       ctx.beginPath();
       ctx.ellipse(fx, fy + sz * 0.36, sz * 0.32, sz * 0.14, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.drawImage(img, fx - sz * 0.5, fy - sz * 0.62 + bob, sz, sz);
+      if (sheet) {
+        const fw = Math.floor(sheet.naturalWidth / DIA_SUMMON_SHEET_FRAME_COUNT);
+        const fh = sheet.naturalHeight;
+        ctx.drawImage(sheet, fIdx * fw, 0, fw, fh, fx - sz * 0.5, fy - sz * 0.66 + bob, sz, sz);
+      } else if (img) {
+        ctx.drawImage(img, fx - sz * 0.5, fy - sz * 0.62 + bob, sz, sz);
+      }
       ctx.restore();
     }
   }
@@ -3887,6 +4438,48 @@ let activeArenaEngine: any = null;
 
 export function getActiveDiaArenaEngine(): any {
   return activeArenaEngine;
+}
+
+export function castDiaSkillBarSlot(slotIndex: 0 | 1 | 2 | 3): boolean {
+  const { profile } = getDiaRpgState();
+  const classId: DiaClassId | null = profile.classId;
+  if (!classId) return false;
+  const skillId = profile.skillBar?.[slotIndex] || null;
+  if (!skillId) return false;
+  const rank = profile.skills[skillId] || 0;
+  if (rank <= 0) return false;
+  const skill = findSkillInClass(classId, skillId);
+  if (!skill) return false;
+
+  if (activeArenaEngine && activeArenaEngine.status === 'running') {
+    const now = Date.now();
+    const cdMap: Record<number, number> = (activeArenaEngine.__diaManualSlotCd ||= {});
+    if ((cdMap[slotIndex] || 0) > now) return false;
+    cdMap[slotIndex] = now + 260;
+    fireDiaSkillInTower(activeArenaEngine, classId, skill, rank, now);
+    if (!activeArenaEngine.__diaSkillTimers) activeArenaEngine.__diaSkillTimers = {};
+    activeArenaEngine.__diaSkillTimers[skillId] = 1.2;
+    return true;
+  }
+
+  if (classId === 'druid' && (skillId === 'dru_werewolf' || skillId === 'dru_werebear')) {
+    setActiveDiaShapeshiftForm(skillId === 'dru_werewolf' ? 'werewolf' : 'werebear');
+    return true;
+  }
+  return false;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('snshero:quest-save-cleared', () => {
+    if (activeArenaEngine) {
+      activeArenaEngine.__diaSummons = [];
+      activeArenaEngine.__diaZones = [];
+      activeArenaEngine.__diaArcs = [];
+      activeArenaEngine.__diaProjectiles = [];
+      activeArenaEngine.__diaOrbitals = [];
+      activeArenaEngine.__diaSkillTimers = {};
+    }
+  });
 }
 
 function mapD2DropToArenaLegacyRarity(d2: DiaDropPayload): 'common' | 'rare' | 'legendary' | 'mythic' {
@@ -3956,6 +4549,136 @@ export function installDiaArenaSkillsBridge(): void {
   const origDetach = proto.detach;
   const origUpdate = proto.update;
   const origRender = proto.render;
+  const origDrawArenaSprite = proto.drawArenaSprite;
+
+  if (typeof origDrawArenaSprite === 'function') {
+    proto.drawArenaSprite = function (
+      this: any,
+      ctx: CanvasRenderingContext2D,
+      spriteId: string,
+      x: number,
+      y: number,
+      size: number,
+      flipLeft: boolean,
+      isHit: boolean,
+      anim: 'idle' | 'walk' | 'atk' = 'idle',
+      animElapsedMs?: number,
+      atkElapsedMs?: number,
+    ) {
+      const isPlayerDraw =
+        Boolean(this.__drawingPlayerSprite) ||
+        (typeof this.getPlayerSpriteId === 'function' &&
+          spriteId === this.getPlayerSpriteId() &&
+          Math.abs(x - this.playerX) < 1 &&
+          Math.abs(y - this.playerY) < 1);
+      if (isPlayerDraw) {
+        const shapeForm = getActiveDiaShapeshiftForm();
+        if (shapeForm === 'werewolf' || shapeForm === 'werebear') {
+          const beastKey: DiaCombatSpriteKey =
+            shapeForm === 'werewolf' ? 'hero_dru_werewolf' : 'hero_dru_werebear';
+          const beastSheet = getDiaSummonSheetImage(beastKey);
+          const beastImg = beastSheet ? null : getDiaCombatSpriteImage(beastKey);
+          if (beastSheet || beastImg) {
+            const nowMs = Date.now();
+            const scaleMult = shapeForm === 'werebear' ? 1.38 : 1.26;
+            const drawSize = size * scaleMult;
+            const WALK_CYCLE = [1, 0, 2, 0] as const;
+            const fps = shapeForm === 'werewolf' ? 9.5 : 7.2;
+            const elapsedSec = (typeof animElapsedMs === 'number' ? animElapsedMs : nowMs) * 0.001;
+            const frameIdx =
+              anim === 'atk'
+                ? 3
+                : anim === 'walk'
+                  ? WALK_CYCLE[Math.floor(elapsedSec * fps) % 4]
+                  : 0;
+            const walkHop = anim === 'walk' ? Math.abs(Math.sin(elapsedSec * fps * Math.PI * 0.5)) * 4.2 : 0;
+            const breathY = anim === 'idle' ? 1 + Math.sin(nowMs * 0.0045) * 0.028 : 1;
+            const atkProg = anim === 'atk' && typeof atkElapsedMs === 'number' ? Math.min(1, atkElapsedMs / 240) : 0;
+            const atkLunge = anim === 'atk' ? Math.sin(atkProg * Math.PI) * 8 : 0;
+            const atkScale = anim === 'atk' ? 1.07 : 1;
+            const atkLean =
+              anim === 'atk'
+                ? Math.sin(atkProg * Math.PI) * 0.14
+                : anim === 'walk'
+                  ? Math.sin(elapsedSec * fps * Math.PI * 0.5) * 0.045
+                  : 0;
+
+            ctx.save();
+            // Ground shadow + primal amber beast-form aura ring
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + size * 0.34, drawSize * 0.34, drawSize * 0.14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = shapeForm === 'werebear' ? 'rgba(217, 119, 6, 0.72)' : 'rgba(245, 158, 11, 0.72)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.ellipse(x, y + size * 0.34, drawSize * 0.4, drawSize * 0.17, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.translate(x + (flipLeft ? -atkLunge : atkLunge), y - walkHop);
+            if (flipLeft) ctx.scale(-1, 1);
+            if (atkLean) ctx.rotate(atkLean);
+            ctx.scale(atkScale, breathY * atkScale);
+            if (isHit) ctx.globalAlpha = 0.72;
+            if (beastSheet) {
+              const frameW = Math.floor(beastSheet.naturalWidth / DIA_SUMMON_SHEET_FRAME_COUNT);
+              const frameH = beastSheet.naturalHeight;
+              ctx.drawImage(
+                beastSheet,
+                frameIdx * frameW,
+                0,
+                frameW,
+                frameH,
+                -drawSize * 0.5,
+                -drawSize * 0.68,
+                drawSize,
+                drawSize,
+              );
+            } else if (beastImg) {
+              ctx.drawImage(beastImg, -drawSize * 0.5, -drawSize * 0.68, drawSize, drawSize);
+            }
+            if (anim === 'atk') {
+              const slashAlpha = Math.max(0.2, 1 - atkProg * 0.8);
+              ctx.save();
+              ctx.globalAlpha = slashAlpha;
+              const clawColors = ['#fde047', '#f59e0b', '#ffffff'];
+              for (let c = 0; c < 3; c++) {
+                ctx.strokeStyle = clawColors[c];
+                ctx.lineWidth = 2.6 - c * 0.5;
+                ctx.beginPath();
+                ctx.arc(drawSize * 0.24, -drawSize * 0.12 + (c - 1) * 7, drawSize * 0.34, -0.85, 0.75);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+            ctx.restore();
+            return;
+          }
+        }
+      }
+      return origDrawArenaSprite.call(
+        this,
+        ctx,
+        spriteId,
+        x,
+        y,
+        size,
+        flipLeft,
+        isHit,
+        anim,
+        animElapsedMs,
+        atkElapsedMs,
+      );
+    };
+  }
+
+  const origApplyDamageToPlayer = proto.applyDamageToPlayer;
+  if (typeof origApplyDamageToPlayer === 'function') {
+    proto.applyDamageToPlayer = function (this: any, rawDmg: number, armor: number) {
+      const mitigated = applyDiaResistanceToDamage(rawDmg, 'mixed');
+      return origApplyDamageToPlayer.call(this, mitigated, armor);
+    };
+  }
 
   if (typeof origGetDashCooldownDuration === 'function') {
     proto.getDashCooldownDuration = function (this: any) {
@@ -4033,6 +4756,31 @@ export function installDiaArenaSkillsBridge(): void {
   }
 
   proto.openNextLevelUpChoice = function (this: any) {
+    const activeEp = Number(this.config?.episode) || getDiaRpgState().activeEpisode || 0;
+    if (activeEp <= 3) {
+      // Episodes 0-3: progress smoothly without skill selection popups; bank points for Episode 4 start!
+      const picks = 1 + Math.max(0, Number(this.pendingLevelUpPicks) || 0);
+      this.pendingLevelUpPicks = 0;
+      this.levelUpChoices = null;
+      const banked = bankEarlyDiaSkillPoints(picks, Number(this.level) || undefined);
+      const shown = banked.gained > 0 ? banked.gained : 0;
+      if (shown > 0) {
+        pushFloatingTextSafe(
+          this,
+          this.playerX,
+          this.playerY - 46,
+          this.lang === 'ko'
+            ? `스킬 포인트 +${shown} 저장 (보유 ${banked.total}pt · EP.4 사용)`
+            : `+${shown} Skill Pt Saved (${banked.total}pt · Use at EP.4)`,
+          '#fde047',
+          1.3,
+          true,
+        );
+      }
+      this.audio?.play?.('achievement');
+      this.emitHud?.();
+      return;
+    }
     const choices = buildTowerDiaChoices(this);
     if (choices.length > 0) {
       this.levelUpChoices = choices;
@@ -4045,6 +4793,13 @@ export function installDiaArenaSkillsBridge(): void {
 
   proto.triggerLevelUpForTest = function (this: any) {
     if (this.status !== 'running') return;
+    const activeEp = Number(this.config?.episode) || getDiaRpgState().activeEpisode || 0;
+    if (activeEp <= 3) {
+      this.level += 1;
+      this.arenaRunLevel += 1;
+      this.openNextLevelUpChoice();
+      return;
+    }
     const choices = buildTowerDiaChoices(this);
     if (choices.length > 0) {
       this.level += 1;
@@ -4062,7 +4817,10 @@ export function installDiaArenaSkillsBridge(): void {
     if (typeof optionId === 'string' && optionId.startsWith('dia:')) {
       if (!this.levelUpChoices) return;
       const skillId = optionId.slice(4);
-      const { skill, newRank } = grantAndInvestDiaSkillFromTower(skillId);
+      const { skill, newRank } = grantAndInvestDiaSkillFromTower(
+        skillId,
+        Number(this.level) || undefined,
+      );
 
       if (skill) {
         if (!this.__diaSkillTimers) this.__diaSkillTimers = {};
@@ -4109,41 +4867,118 @@ export function installDiaArenaSkillsBridge(): void {
   proto.update = function (this: any, dt: number, now: number) {
     activeArenaEngine = this;
     origUpdate.call(this, dt, now);
+    if (typeof this.level === 'number' && this.level >= 1) {
+      syncDiaArenaLevel(this.level);
+    }
     drainDiaArenaDropsFromEarned(this);
     updateDiaEntities(this, dt, now);
 
+    const reenteredForm = tickDiaShapeshiftState(now);
+    if (reenteredForm && this.status === 'running') {
+      const label =
+        reenteredForm === 'werewolf'
+          ? this.lang === 'ko' ? '늑대인간 재변신!' : 'Werewolf Form!'
+          : this.lang === 'ko' ? '곰인간 재변신!' : 'Werebear Form!';
+      pushArcEffect(this, {
+        kind: 'ring_nova',
+        x: this.playerX,
+        y: this.playerY,
+        angle: 0,
+        radius: 82,
+        life: 0.38,
+        maxLife: 0.38,
+        color: '#f59e0b',
+        secondaryColor: '#fde68a',
+      });
+      pushFloatingTextSafe(this, this.playerX, this.playerY - 50, label, '#fbbf24', 0.95, true);
+    }
+
     if (this.status !== 'running') return;
+
+    // Manual mode: do NOT auto-cast active skills; player triggers via keys 1-4 or short-clicking HUD slots
+    if (!this.autoPlay) return;
 
     const { profile } = getDiaRpgState();
     const classId: DiaClassId | null = profile.classId;
     if (!classId) return;
 
-    if (!this.__diaSkillTimers) this.__diaSkillTimers = {};
-    const timers: Record<string, number> = this.__diaSkillTimers;
-
     const hasMobs = Array.isArray(this.mobs) && this.mobs.length > 0;
-    let firedThisFrame = 0;
 
+    // Auto mode: cycle sequentially through registered skill bar slots 1 -> 2 -> 3 -> 4
+    const registeredSlots: Array<{ slotIdx: number; skillId: string; skill: DiaSkillDef; rank: number }> = [];
+    const bar = profile.skillBar || [null, null, null, null];
+    for (let i = 0; i < 4; i++) {
+      const sid = bar[i];
+      if (!sid) continue;
+      const rk = profile.skills[sid] || 0;
+      if (rk <= 0) continue;
+      const sk = findSkillInClass(classId, sid);
+      if (!sk) continue;
+      registeredSlots.push({ slotIdx: i, skillId: sid, skill: sk, rank: rk });
+    }
+
+    if (registeredSlots.length > 0) {
+      if (typeof this.__diaAutoBarCursor !== 'number') this.__diaAutoBarCursor = 0;
+      if (typeof this.__diaAutoBarTimer !== 'number') this.__diaAutoBarTimer = 0.25;
+      this.__diaAutoBarTimer -= dt;
+      if (this.__diaAutoBarTimer <= 0) {
+        const len = registeredSlots.length;
+        let chosenOffset = -1;
+        for (let step = 0; step < len; step++) {
+          const idx = (this.__diaAutoBarCursor + step) % len;
+          const candidate = registeredSlots[idx];
+          const isSummon = Boolean(SUMMON_SKILL_CONFIG[candidate.skillId]);
+          const isTransform =
+            candidate.skillId === 'dru_werewolf' || candidate.skillId === 'dru_werebear';
+          if (hasMobs || isSummon || isTransform) {
+            chosenOffset = idx;
+            break;
+          }
+        }
+        if (chosenOffset >= 0) {
+          const entry = registeredSlots[chosenOffset];
+          fireDiaSkillInTower(this, classId, entry.skill, entry.rank, now);
+          this.__diaAutoBarCursor = (chosenOffset + 1) % len;
+          this.__diaAutoBarTimer = Math.max(0.55, 0.92 - Math.min(0.28, (entry.rank - 1) * 0.02));
+        } else {
+          this.__diaAutoBarTimer = 0.35;
+        }
+      }
+      return;
+    }
+
+    // Fallback if no skills are registered on the bottom bar yet: round-robin learned skills
+    const learnedList: Array<{ skillId: string; skill: DiaSkillDef; rank: number }> = [];
     for (const [skillId, rank] of Object.entries(profile.skills)) {
       if (!rank || rank <= 0) continue;
       const skill = findSkillInClass(classId, skillId);
       if (!skill) continue;
+      learnedList.push({ skillId, skill, rank });
+    }
+    if (learnedList.length === 0) return;
 
-      const isSummon = Boolean(SUMMON_SKILL_CONFIG[skillId]);
-      if (!isSummon && !hasMobs) continue;
-
-      if (timers[skillId] === undefined) {
-        timers[skillId] = isSummon ? 0.1 : 0.3 + Math.random() * 0.45;
+    if (typeof this.__diaAutoFallbackCursor !== 'number') this.__diaAutoFallbackCursor = 0;
+    if (typeof this.__diaAutoBarTimer !== 'number') this.__diaAutoBarTimer = 0.3;
+    this.__diaAutoBarTimer -= dt;
+    if (this.__diaAutoBarTimer <= 0) {
+      const len = learnedList.length;
+      let chosenOffset = -1;
+      for (let step = 0; step < len; step++) {
+        const idx = (this.__diaAutoFallbackCursor + step) % len;
+        const candidate = learnedList[idx];
+        const isSummon = Boolean(SUMMON_SKILL_CONFIG[candidate.skillId]);
+        if (hasMobs || isSummon) {
+          chosenOffset = idx;
+          break;
+        }
       }
-      timers[skillId] -= dt;
-      if (timers[skillId] <= 0 && firedThisFrame < 3) {
-        const baseCd = isSummon
-          ? 3.2
-          : Math.max(1.28, 3.2 - rank * 0.12 - (skill.reqLevel >= 24 ? 0.18 : 0));
-        timers[skillId] = baseCd;
-        fireDiaSkillInTower(this, classId, skill, rank, now);
-        firedThisFrame += 1;
-        if (this.status !== 'running') return;
+      if (chosenOffset >= 0) {
+        const entry = learnedList[chosenOffset];
+        fireDiaSkillInTower(this, classId, entry.skill, entry.rank, now);
+        this.__diaAutoFallbackCursor = (chosenOffset + 1) % len;
+        this.__diaAutoBarTimer = 0.85;
+      } else {
+        this.__diaAutoBarTimer = 0.35;
       }
     }
   };

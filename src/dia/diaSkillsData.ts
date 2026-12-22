@@ -52,6 +52,11 @@ export interface DiaSkillCombatBonus {
   poisonRes?: number;
 }
 
+export interface DiaSkillSynergyDef {
+  skillId: string;
+  pctPerRank: number;
+}
+
 export interface DiaSkillDef {
   id: string;
   nameKo: string;
@@ -61,6 +66,7 @@ export interface DiaSkillDef {
   col: 0 | 1 | 2;
   row: 0 | 1 | 2 | 3 | 4 | 5;
   prereqs: string[];
+  synergies?: DiaSkillSynergyDef[];
   icon: DiaSkillIconKind;
   bonusPerRank: DiaSkillCombatBonus;
   summaryKo: string;
@@ -722,6 +728,168 @@ export const DIA_CLASSES: DiaClassDef[] = [
     ],
   },
 ];
+
+export const DIA_SKILL_SYNERGIES: Record<string, DiaSkillSynergyDef[]> = {
+  // === AMAZON ===
+  ama_magic_arrow: [{ skillId: 'ama_guided_arrow', pctPerRank: 8 }],
+  ama_fire_arrow: [{ skillId: 'ama_exploding_arrow', pctPerRank: 12 }],
+  ama_cold_arrow: [{ skillId: 'ama_ice_arrow', pctPerRank: 12 }],
+  ama_multiple_shot: [{ skillId: 'ama_guided_arrow', pctPerRank: 8 }],
+  ama_exploding_arrow: [{ skillId: 'ama_fire_arrow', pctPerRank: 12 }],
+  ama_ice_arrow: [{ skillId: 'ama_cold_arrow', pctPerRank: 12 }, { skillId: 'ama_freezing_arrow', pctPerRank: 8 }],
+  ama_guided_arrow: [{ skillId: 'ama_magic_arrow', pctPerRank: 8 }, { skillId: 'ama_multiple_shot', pctPerRank: 6 }],
+  ama_strafe: [{ skillId: 'ama_multiple_shot', pctPerRank: 5 }, { skillId: 'ama_guided_arrow', pctPerRank: 5 }],
+  ama_immolation_arrow: [{ skillId: 'ama_fire_arrow', pctPerRank: 10 }, { skillId: 'ama_exploding_arrow', pctPerRank: 10 }],
+  ama_freezing_arrow: [{ skillId: 'ama_cold_arrow', pctPerRank: 12 }, { skillId: 'ama_ice_arrow', pctPerRank: 8 }],
+  ama_valkyrie: [{ skillId: 'ama_decoy', pctPerRank: 12 }, { skillId: 'ama_critical_strike', pctPerRank: 6 }],
+  ama_jab: [{ skillId: 'ama_power_strike', pctPerRank: 8 }],
+  ama_power_strike: [{ skillId: 'ama_charged_strike', pctPerRank: 10 }, { skillId: 'ama_lightning_bolt', pctPerRank: 10 }],
+  ama_poison_javelin: [{ skillId: 'ama_plague_javelin', pctPerRank: 12 }],
+  ama_impale: [{ skillId: 'ama_jab', pctPerRank: 10 }],
+  ama_lightning_bolt: [{ skillId: 'ama_power_strike', pctPerRank: 10 }, { skillId: 'ama_charged_strike', pctPerRank: 10 }],
+  ama_charged_strike: [{ skillId: 'ama_power_strike', pctPerRank: 10 }, { skillId: 'ama_lightning_bolt', pctPerRank: 10 }, { skillId: 'ama_lightning_fury', pctPerRank: 10 }],
+  ama_plague_javelin: [{ skillId: 'ama_poison_javelin', pctPerRank: 12 }],
+  ama_fend: [{ skillId: 'ama_jab', pctPerRank: 10 }, { skillId: 'ama_impale', pctPerRank: 10 }],
+  ama_lightning_strike: [{ skillId: 'ama_power_strike', pctPerRank: 10 }, { skillId: 'ama_charged_strike', pctPerRank: 10 }, { skillId: 'ama_lightning_fury', pctPerRank: 10 }],
+  ama_lightning_fury: [{ skillId: 'ama_lightning_bolt', pctPerRank: 10 }, { skillId: 'ama_charged_strike', pctPerRank: 10 }, { skillId: 'ama_lightning_strike', pctPerRank: 10 }],
+
+  // === ASSASSIN ===
+  asn_tiger_strike: [{ skillId: 'asn_dragon_tail', pctPerRank: 8 }],
+  asn_fists_of_fire: [{ skillId: 'asn_phoenix_strike', pctPerRank: 12 }],
+  asn_claws_of_thunder: [{ skillId: 'asn_phoenix_strike', pctPerRank: 12 }],
+  asn_blades_of_ice: [{ skillId: 'asn_phoenix_strike', pctPerRank: 12 }],
+  asn_dragon_talon: [{ skillId: 'asn_tiger_strike', pctPerRank: 8 }],
+  asn_dragon_claw: [{ skillId: 'asn_tiger_strike', pctPerRank: 8 }, { skillId: 'asn_claw_mastery', pctPerRank: 6 }],
+  asn_dragon_tail: [{ skillId: 'asn_tiger_strike', pctPerRank: 10 }],
+  asn_dragon_flight: [{ skillId: 'asn_dragon_claw', pctPerRank: 8 }],
+  asn_phoenix_strike: [{ skillId: 'asn_fists_of_fire', pctPerRank: 10 }, { skillId: 'asn_claws_of_thunder', pctPerRank: 10 }, { skillId: 'asn_blades_of_ice', pctPerRank: 10 }],
+  asn_fire_blast: [{ skillId: 'asn_shock_web', pctPerRank: 9 }, { skillId: 'asn_wake_of_fire', pctPerRank: 9 }, { skillId: 'asn_death_sentry', pctPerRank: 9 }],
+  asn_shock_web: [{ skillId: 'asn_fire_blast', pctPerRank: 10 }, { skillId: 'asn_charged_bolt_sentry', pctPerRank: 10 }],
+  asn_charged_bolt_sentry: [{ skillId: 'asn_fire_blast', pctPerRank: 9 }, { skillId: 'asn_lightning_sentry', pctPerRank: 9 }],
+  asn_wake_of_fire: [{ skillId: 'asn_fire_blast', pctPerRank: 10 }, { skillId: 'asn_wake_of_inferno', pctPerRank: 10 }],
+  asn_blade_fury: [{ skillId: 'asn_blade_sentinel', pctPerRank: 10 }, { skillId: 'asn_blade_shield', pctPerRank: 10 }],
+  asn_lightning_sentry: [{ skillId: 'asn_shock_web', pctPerRank: 12 }, { skillId: 'asn_charged_bolt_sentry', pctPerRank: 12 }, { skillId: 'asn_death_sentry', pctPerRank: 12 }],
+  asn_wake_of_inferno: [{ skillId: 'asn_fire_blast', pctPerRank: 10 }, { skillId: 'asn_wake_of_fire', pctPerRank: 10 }],
+  asn_death_sentry: [{ skillId: 'asn_fire_blast', pctPerRank: 8 }, { skillId: 'asn_lightning_sentry', pctPerRank: 12 }],
+  asn_shadow_master: [{ skillId: 'asn_shadow_warrior', pctPerRank: 10 }, { skillId: 'asn_fade', pctPerRank: 6 }],
+
+  // === NECROMANCER ===
+  nec_raise_skeleton: [{ skillId: 'nec_skeleton_mastery', pctPerRank: 10 }, { skillId: 'nec_summon_resist', pctPerRank: 5 }],
+  nec_raise_skeletal_mage: [{ skillId: 'nec_skeleton_mastery', pctPerRank: 10 }, { skillId: 'nec_summon_resist', pctPerRank: 5 }],
+  nec_clay_golem: [{ skillId: 'nec_golem_mastery', pctPerRank: 10 }, { skillId: 'nec_blood_golem', pctPerRank: 6 }],
+  nec_blood_golem: [{ skillId: 'nec_golem_mastery', pctPerRank: 10 }, { skillId: 'nec_clay_golem', pctPerRank: 6 }, { skillId: 'nec_iron_golem', pctPerRank: 6 }],
+  nec_iron_golem: [{ skillId: 'nec_golem_mastery', pctPerRank: 10 }, { skillId: 'nec_fire_golem', pctPerRank: 6 }],
+  nec_fire_golem: [{ skillId: 'nec_golem_mastery', pctPerRank: 10 }, { skillId: 'nec_iron_golem', pctPerRank: 6 }],
+  nec_revive: [{ skillId: 'nec_skeleton_mastery', pctPerRank: 10 }],
+  nec_teeth: [{ skillId: 'nec_bone_wall', pctPerRank: 12 }, { skillId: 'nec_bone_spear', pctPerRank: 12 }, { skillId: 'nec_bone_spirit', pctPerRank: 12 }],
+  nec_bone_armor: [{ skillId: 'nec_bone_wall', pctPerRank: 12 }, { skillId: 'nec_bone_prison', pctPerRank: 12 }],
+  nec_poison_dagger: [{ skillId: 'nec_poison_explosion', pctPerRank: 14 }, { skillId: 'nec_poison_nova', pctPerRank: 14 }],
+  nec_corpse_explosion: [{ skillId: 'nec_amplify_damage', pctPerRank: 6 }],
+  nec_poison_explosion: [{ skillId: 'nec_poison_dagger', pctPerRank: 12 }, { skillId: 'nec_poison_nova', pctPerRank: 12 }],
+  nec_bone_spear: [{ skillId: 'nec_teeth', pctPerRank: 8 }, { skillId: 'nec_bone_wall', pctPerRank: 8 }, { skillId: 'nec_bone_prison', pctPerRank: 8 }, { skillId: 'nec_bone_spirit', pctPerRank: 8 }],
+  nec_poison_nova: [{ skillId: 'nec_poison_dagger', pctPerRank: 10 }, { skillId: 'nec_poison_explosion', pctPerRank: 10 }],
+  nec_bone_spirit: [{ skillId: 'nec_teeth', pctPerRank: 8 }, { skillId: 'nec_bone_wall', pctPerRank: 8 }, { skillId: 'nec_bone_spear', pctPerRank: 8 }, { skillId: 'nec_bone_prison', pctPerRank: 8 }],
+
+  // === BARBARIAN ===
+  bar_bash: [{ skillId: 'bar_stun', pctPerRank: 8 }, { skillId: 'bar_concentrate', pctPerRank: 6 }],
+  bar_double_swing: [{ skillId: 'bar_bash', pctPerRank: 10 }],
+  bar_stun: [{ skillId: 'bar_bash', pctPerRank: 8 }, { skillId: 'bar_war_cry', pctPerRank: 6 }],
+  bar_double_throw: [{ skillId: 'bar_double_swing', pctPerRank: 8 }, { skillId: 'bar_throwing_mastery', pctPerRank: 8 }],
+  bar_leap_attack: [{ skillId: 'bar_leap', pctPerRank: 10 }],
+  bar_concentrate: [{ skillId: 'bar_bash', pctPerRank: 8 }, { skillId: 'bar_battle_orders', pctPerRank: 10 }],
+  bar_frenzy: [{ skillId: 'bar_double_swing', pctPerRank: 8 }, { skillId: 'bar_taunt', pctPerRank: 8 }, { skillId: 'bar_berserk', pctPerRank: 6 }],
+  bar_whirlwind: [{ skillId: 'bar_bash', pctPerRank: 6 }, { skillId: 'bar_concentrate', pctPerRank: 6 }, { skillId: 'bar_shout', pctPerRank: 5 }],
+  bar_berserk: [{ skillId: 'bar_howl', pctPerRank: 10 }, { skillId: 'bar_shout', pctPerRank: 10 }],
+  bar_war_cry: [{ skillId: 'bar_howl', pctPerRank: 8 }, { skillId: 'bar_taunt', pctPerRank: 8 }, { skillId: 'bar_battle_cry', pctPerRank: 8 }],
+
+  // === PALADIN ===
+  pal_holy_fire: [{ skillId: 'pal_resist_fire', pctPerRank: 16 }, { skillId: 'pal_salvation', pctPerRank: 6 }],
+  pal_holy_freeze: [{ skillId: 'pal_resist_cold', pctPerRank: 15 }, { skillId: 'pal_salvation', pctPerRank: 7 }],
+  pal_holy_shock: [{ skillId: 'pal_resist_lightning', pctPerRank: 12 }, { skillId: 'pal_salvation', pctPerRank: 5 }],
+  pal_cleansing: [{ skillId: 'pal_prayer', pctPerRank: 10 }],
+  pal_meditation: [{ skillId: 'pal_prayer', pctPerRank: 10 }],
+  pal_sacrifice: [{ skillId: 'pal_redemption', pctPerRank: 12 }],
+  pal_smite: [{ skillId: 'pal_holy_shield', pctPerRank: 10 }],
+  pal_holy_bolt: [{ skillId: 'pal_prayer', pctPerRank: 10 }, { skillId: 'pal_blessed_hammer', pctPerRank: 12 }, { skillId: 'pal_fist_of_the_heavens', pctPerRank: 12 }],
+  pal_zeal: [{ skillId: 'pal_sacrifice', pctPerRank: 12 }],
+  pal_charge: [{ skillId: 'pal_vigor', pctPerRank: 15 }, { skillId: 'pal_might', pctPerRank: 15 }],
+  pal_vengeance: [{ skillId: 'pal_resist_fire', pctPerRank: 10 }, { skillId: 'pal_resist_cold', pctPerRank: 10 }, { skillId: 'pal_resist_lightning', pctPerRank: 10 }],
+  pal_blessed_hammer: [{ skillId: 'pal_blessed_aim', pctPerRank: 14 }, { skillId: 'pal_vigor', pctPerRank: 14 }],
+  pal_holy_shield: [{ skillId: 'pal_defiance', pctPerRank: 12 }],
+  pal_fist_of_the_heavens: [{ skillId: 'pal_holy_bolt', pctPerRank: 10 }, { skillId: 'pal_holy_shock', pctPerRank: 8 }],
+
+  // === SORCERESS ===
+  sor_fire_bolt: [{ skillId: 'sor_fire_ball', pctPerRank: 14 }, { skillId: 'sor_meteor', pctPerRank: 14 }],
+  sor_inferno: [{ skillId: 'sor_warmth', pctPerRank: 12 }],
+  sor_fire_ball: [{ skillId: 'sor_fire_bolt', pctPerRank: 14 }, { skillId: 'sor_meteor', pctPerRank: 14 }],
+  sor_blaze: [{ skillId: 'sor_warmth', pctPerRank: 8 }, { skillId: 'sor_fire_wall', pctPerRank: 6 }],
+  sor_fire_wall: [{ skillId: 'sor_warmth', pctPerRank: 6 }, { skillId: 'sor_inferno', pctPerRank: 5 }],
+  sor_enchant: [{ skillId: 'sor_warmth', pctPerRank: 10 }],
+  sor_meteor: [{ skillId: 'sor_fire_bolt', pctPerRank: 8 }, { skillId: 'sor_fire_ball', pctPerRank: 8 }, { skillId: 'sor_inferno', pctPerRank: 5 }],
+  sor_hydra: [{ skillId: 'sor_fire_bolt', pctPerRank: 8 }, { skillId: 'sor_fire_ball', pctPerRank: 8 }],
+  sor_charged_bolt: [{ skillId: 'sor_lightning', pctPerRank: 8 }],
+  sor_nova: [{ skillId: 'sor_static_field', pctPerRank: 8 }],
+  sor_lightning: [{ skillId: 'sor_charged_bolt', pctPerRank: 8 }, { skillId: 'sor_nova', pctPerRank: 8 }, { skillId: 'sor_chain_lightning', pctPerRank: 8 }],
+  sor_chain_lightning: [{ skillId: 'sor_charged_bolt', pctPerRank: 6 }, { skillId: 'sor_nova', pctPerRank: 6 }, { skillId: 'sor_lightning', pctPerRank: 6 }],
+  sor_thunder_storm: [{ skillId: 'sor_static_field', pctPerRank: 7 }],
+  sor_energy_shield: [{ skillId: 'sor_telekinesis', pctPerRank: 8 }],
+  sor_ice_bolt: [{ skillId: 'sor_ice_blast', pctPerRank: 12 }, { skillId: 'sor_glacial_spike', pctPerRank: 12 }, { skillId: 'sor_blizzard', pctPerRank: 12 }],
+  sor_frost_nova: [{ skillId: 'sor_blizzard', pctPerRank: 10 }, { skillId: 'sor_frozen_orb', pctPerRank: 10 }],
+  sor_ice_blast: [{ skillId: 'sor_ice_bolt', pctPerRank: 8 }, { skillId: 'sor_glacial_spike', pctPerRank: 8 }, { skillId: 'sor_blizzard', pctPerRank: 8 }],
+  sor_glacial_spike: [{ skillId: 'sor_ice_bolt', pctPerRank: 6 }, { skillId: 'sor_ice_blast', pctPerRank: 6 }, { skillId: 'sor_frozen_orb', pctPerRank: 6 }],
+  sor_blizzard: [{ skillId: 'sor_ice_bolt', pctPerRank: 6 }, { skillId: 'sor_ice_blast', pctPerRank: 6 }, { skillId: 'sor_glacial_spike', pctPerRank: 6 }],
+  sor_frozen_orb: [{ skillId: 'sor_ice_bolt', pctPerRank: 6 }, { skillId: 'sor_ice_blast', pctPerRank: 4 }],
+
+  // === DRUID ===
+  dru_firestorm: [{ skillId: 'dru_molten_boulder', pctPerRank: 14 }, { skillId: 'dru_fissure', pctPerRank: 14 }],
+  dru_molten_boulder: [{ skillId: 'dru_firestorm', pctPerRank: 10 }, { skillId: 'dru_volcano', pctPerRank: 10 }],
+  dru_arctic_blast: [{ skillId: 'dru_cyclone_armor', pctPerRank: 12 }, { skillId: 'dru_hurricane', pctPerRank: 12 }],
+  dru_fissure: [{ skillId: 'dru_firestorm', pctPerRank: 12 }, { skillId: 'dru_volcano', pctPerRank: 12 }],
+  dru_cyclone_armor: [{ skillId: 'dru_twister', pctPerRank: 10 }, { skillId: 'dru_tornado', pctPerRank: 10 }, { skillId: 'dru_hurricane', pctPerRank: 10 }],
+  dru_twister: [{ skillId: 'dru_tornado', pctPerRank: 10 }, { skillId: 'dru_hurricane', pctPerRank: 10 }],
+  dru_volcano: [{ skillId: 'dru_molten_boulder', pctPerRank: 12 }, { skillId: 'dru_fissure', pctPerRank: 12 }],
+  dru_tornado: [{ skillId: 'dru_cyclone_armor', pctPerRank: 9 }, { skillId: 'dru_twister', pctPerRank: 9 }, { skillId: 'dru_hurricane', pctPerRank: 9 }],
+  dru_armageddon: [{ skillId: 'dru_fissure', pctPerRank: 10 }, { skillId: 'dru_molten_boulder', pctPerRank: 10 }, { skillId: 'dru_volcano', pctPerRank: 10 }],
+  dru_hurricane: [{ skillId: 'dru_cyclone_armor', pctPerRank: 9 }, { skillId: 'dru_twister', pctPerRank: 9 }, { skillId: 'dru_tornado', pctPerRank: 9 }],
+  dru_feral_rage: [{ skillId: 'dru_werewolf', pctPerRank: 8 }, { skillId: 'dru_lycanthropy', pctPerRank: 8 }],
+  dru_maul: [{ skillId: 'dru_werebear', pctPerRank: 10 }, { skillId: 'dru_lycanthropy', pctPerRank: 8 }],
+  dru_rabies: [{ skillId: 'dru_poison_creeper', pctPerRank: 15 }],
+  dru_fire_claws: [{ skillId: 'dru_firestorm', pctPerRank: 12 }, { skillId: 'dru_fissure', pctPerRank: 12 }],
+  dru_shock_wave: [{ skillId: 'dru_maul', pctPerRank: 10 }, { skillId: 'dru_werebear', pctPerRank: 8 }],
+  dru_fury: [{ skillId: 'dru_feral_rage', pctPerRank: 10 }, { skillId: 'dru_werewolf', pctPerRank: 8 }],
+  dru_spirit_wolf: [{ skillId: 'dru_raven', pctPerRank: 8 }, { skillId: 'dru_dire_wolf', pctPerRank: 8 }, { skillId: 'dru_grizzly', pctPerRank: 8 }],
+  dru_dire_wolf: [{ skillId: 'dru_spirit_wolf', pctPerRank: 10 }, { skillId: 'dru_grizzly', pctPerRank: 10 }],
+  dru_grizzly: [{ skillId: 'dru_spirit_wolf', pctPerRank: 10 }, { skillId: 'dru_dire_wolf', pctPerRank: 10 }],
+
+  // === WARLOCK ===
+  war_miasma_bolt: [{ skillId: 'war_miasma_chain', pctPerRank: 12 }, { skillId: 'war_abyss', pctPerRank: 10 }],
+  war_ring_of_fire: [{ skillId: 'war_flame_wave', pctPerRank: 12 }, { skillId: 'war_apocalypse', pctPerRank: 10 }],
+  war_miasma_chain: [{ skillId: 'war_miasma_bolt', pctPerRank: 12 }, { skillId: 'war_abyss', pctPerRank: 10 }],
+  war_flame_wave: [{ skillId: 'war_ring_of_fire', pctPerRank: 12 }, { skillId: 'war_apocalypse', pctPerRank: 10 }],
+  war_apocalypse: [{ skillId: 'war_ring_of_fire', pctPerRank: 10 }, { skillId: 'war_flame_wave', pctPerRank: 10 }],
+  war_abyss: [{ skillId: 'war_miasma_bolt', pctPerRank: 10 }, { skillId: 'war_miasma_chain', pctPerRank: 10 }, { skillId: 'war_sigil_death', pctPerRank: 8 }],
+  war_cleave: [{ skillId: 'war_levitation_mastery', pctPerRank: 10 }, { skillId: 'war_echoing_strike', pctPerRank: 10 }],
+  war_echoing_strike: [{ skillId: 'war_cleave', pctPerRank: 12 }, { skillId: 'war_mirrored_blades', pctPerRank: 10 }],
+  war_blade_warp: [{ skillId: 'war_echoing_strike', pctPerRank: 10 }, { skillId: 'war_levitation_mastery', pctPerRank: 8 }],
+  war_eldritch_blast: [{ skillId: 'war_echoing_strike', pctPerRank: 10 }, { skillId: 'war_hex_bane', pctPerRank: 10 }],
+  war_mirrored_blades: [{ skillId: 'war_echoing_strike', pctPerRank: 12 }, { skillId: 'war_blade_warp', pctPerRank: 10 }],
+  war_summon_goatman: [{ skillId: 'war_demonic_mastery', pctPerRank: 10 }, { skillId: 'war_blood_oath', pctPerRank: 8 }],
+  war_summon_tainted: [{ skillId: 'war_demonic_mastery', pctPerRank: 10 }, { skillId: 'war_summon_goatman', pctPerRank: 8 }],
+  war_blood_boil: [{ skillId: 'war_blood_oath', pctPerRank: 12 }, { skillId: 'war_consume', pctPerRank: 10 }],
+  war_summon_defiler: [{ skillId: 'war_demonic_mastery', pctPerRank: 10 }, { skillId: 'war_summon_tainted', pctPerRank: 8 }],
+  war_bind_demon: [{ skillId: 'war_demonic_mastery', pctPerRank: 12 }, { skillId: 'war_engorge', pctPerRank: 10 }],
+};
+
+for (const cls of DIA_CLASSES) {
+  for (const tree of cls.trees) {
+    for (const skill of tree.skills) {
+      const syn = DIA_SKILL_SYNERGIES[skill.id];
+      if (syn && syn.length > 0) {
+        skill.synergies = syn;
+      }
+    }
+  }
+}
 
 export const DIA_CLASS_MAP: Record<DiaClassId, DiaClassDef> = DIA_CLASSES.reduce(
   (acc, cls) => {

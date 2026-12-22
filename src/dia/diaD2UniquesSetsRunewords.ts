@@ -1544,6 +1544,407 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     bonusStats: { iasPct: 60, edPct: 385, lifeStealPct: 14, str: 30, dex: 30, vit: 30, ene: 30 },
     highlightKo: '파괴 불가 · 공속 +60% · 피해 +385% · 모든 능력치 +30 · 듀얼 흡수',
   },
+  // --- ADDITIONAL CLASSIC LoD & D2R RUNEWORDS ---
+  {
+    id: 'rw_strength',
+    nameKo: '힘',
+    nameEn: 'Strength',
+    runes: ['r11', 'r03'], // Amn + Tir
+    allowedSubtypes: ALL_MELEE_SUBTYPES,
+    reqLevel: 25,
+    bonusStats: { edPct: 35, cbPct: 25, str: 20, vit: 10, lifeStealPct: 7 },
+    highlightKo: '강타 25% · 힘 +20 · 활력 +10 · 생명력 흡수 7%',
+  },
+  {
+    id: 'rw_kings_grace',
+    nameKo: '왕의 은총',
+    nameEn: "King's Grace",
+    runes: ['r11', 'r08', 'r10'], // Amn + Ral + Thul
+    allowedSubtypes: ['sword', 'scepter'],
+    reqLevel: 25,
+    bonusStats: { edPct: 100, ar: 150, lifeStealPct: 7, atk: 12 },
+    highlightKo: '피해 +100% · 악마/언데드 추가 피해 · 명중률 +150',
+  },
+  {
+    id: 'rw_radiance',
+    nameKo: '광휘',
+    nameEn: 'Radiance',
+    runes: ['r04', 'r12', 'r06'], // Nef + Sol + Ith
+    allowedSubtypes: ALL_HELM_SUBTYPES,
+    reqLevel: 27,
+    bonusStats: { edefPct: 75, ene: 10, vit: 10, mp: 33, drPct: 4 },
+    highlightKo: '방어력 +75% · 마력 +10 · 활력 +10 · 마나 +33',
+  },
+  {
+    id: 'rw_temper',
+    nameKo: '담금질',
+    nameEn: 'Temper',
+    runes: ['r13', 'r16', 'r08'], // Shael + Io + Ral
+    allowedSubtypes: ALL_HELM_SUBTYPES,
+    reqLevel: 35,
+    bonusStats: { edefPct: 95, fhrPct: 20, vit: 10, hp: 35, fireRes: 25 },
+    highlightKo: '화염 흡수 & 저항 +55% · 타격 회복 +20% · 활력 +10',
+  },
+  {
+    id: 'rw_wisdom',
+    nameKo: '지혜',
+    nameEn: 'Wisdom',
+    runes: ['r21', 'r06', 'r02'], // Pul + Ith + Eld
+    allowedSubtypes: ALL_HELM_SUBTYPES,
+    reqLevel: 45,
+    bonusStats: { ar: 180, ene: 10, manaStealPct: 6, cannotBeFrozen: true, edefPct: 30 },
+    highlightKo: '관통 공격 +33% · 빙결되지 않음 · 마나 흡수 6%',
+  },
+  {
+    id: 'rw_flickering_flame',
+    nameKo: '꺼져가는 불길',
+    nameEn: 'Flickering Flame',
+    runes: ['r04', 'r21', 'r26'], // Nef + Pul + Vex
+    allowedSubtypes: ALL_HELM_SUBTYPES,
+    reqLevel: 55,
+    bonusStats: { allSkills: 3, spellPct: 35, edefPct: 30, mp: 65, fireRes: 10 },
+    highlightKo: '화염 기술 +3 · 화염 저항 오라 · 적 화염 저항 -15%',
+  },
+  {
+    id: 'rw_metamorphosis',
+    nameKo: '탈태',
+    nameEn: 'Metamorphosis',
+    runes: ['r16', 'r32', 'r19'], // Io + Cham + Fal
+    allowedSubtypes: ALL_HELM_SUBTYPES,
+    reqLevel: 67,
+    bonusStats: { allSkills: 2, edefPct: 75, str: 10, vit: 10, cbPct: 25, drPct: 12, cannotBeFrozen: true },
+    highlightKo: '변신 기술 +5 · 강타 25% · 빙결되지 않음 · 물리 피해 감소 12%',
+  },
+  {
+    id: 'rw_lionheart',
+    nameKo: '사자심장',
+    nameEn: 'Lionheart',
+    runes: ['r15', 'r17', 'r19'], // Hel + Lum + Fal
+    allowedSubtypes: ['armor'],
+    reqLevel: 41,
+    bonusStats: { edPct: 20, str: 25, dex: 15, vit: 20, hp: 50, allRes: 30, reqPct: -15 },
+    highlightKo: '힘 +25 · 활력 +20 · 민첩 +15 · 모든 저항 +30%',
+  },
+  {
+    id: 'rw_peace',
+    nameKo: '평화',
+    nameEn: 'Peace',
+    runes: ['r13', 'r10', 'r11'], // Shael + Thul + Amn
+    allowedSubtypes: ['armor'],
+    reqLevel: 29,
+    bonusStats: { allSkills: 2, fhrPct: 20, critPct: 12, coldRes: 30 },
+    highlightKo: '아마존 기술 +2 · 치명적 공격 발동 · 타격 회복 +20%',
+  },
+  {
+    id: 'rw_myth',
+    nameKo: '신화',
+    nameEn: 'Myth',
+    runes: ['r15', 'r11', 'r04'], // Hel + Amn + Nef
+    allowedSubtypes: ['armor'],
+    reqLevel: 25,
+    bonusStats: { allSkills: 2, def: 45, reqPct: -15 },
+    highlightKo: '야만용사 기술 +2 · 타격 시 울부짖음 발동',
+  },
+  {
+    id: 'rw_rain',
+    nameKo: '비',
+    nameEn: 'Rain',
+    runes: ['r09', 'r23', 'r06'], // Ort + Mal + Ith
+    allowedSubtypes: ['armor'],
+    reqLevel: 49,
+    bonusStats: { allSkills: 2, mp: 125, lightRes: 30 },
+    highlightKo: '드루이드 기술 +2 · 마나 +125 · 회오리 갑옷 발동',
+  },
+  {
+    id: 'rw_bone',
+    nameKo: '뼈',
+    nameEn: 'Bone',
+    runes: ['r12', 'r22', 'r22'], // Sol + Um + Um
+    allowedSubtypes: ['armor'],
+    reqLevel: 47,
+    bonusStats: { allSkills: 2, mp: 120, allRes: 30, drPct: 7 },
+    highlightKo: '강령술사 기술 +2 · 모든 저항 +30% · 뼈 갑옷 발동',
+  },
+  {
+    id: 'rw_enlightenment',
+    nameKo: '깨달음',
+    nameEn: 'Enlightenment',
+    runes: ['r21', 'r08', 'r12'], // Pul + Ral + Sol
+    allowedSubtypes: ['armor'],
+    reqLevel: 45,
+    bonusStats: { allSkills: 2, spellPct: 24, edefPct: 30, fireRes: 30 },
+    highlightKo: '원소술사 기술 +2 · 온기 +1 · 주문 위력 +24%',
+  },
+  {
+    id: 'rw_principle',
+    nameKo: '원칙',
+    nameEn: 'Principle',
+    runes: ['r08', 'r25', 'r02'], // Ral + Gul + Eld
+    allowedSubtypes: ['armor'],
+    reqLevel: 53,
+    bonusStats: { allSkills: 2, hp: 125, fireRes: 30 },
+    highlightKo: '성기사 기술 +2 · 생명력 +125 · 신성한 빛줄기 발동',
+  },
+  {
+    id: 'rw_prudence',
+    nameKo: '신중',
+    nameEn: 'Prudence',
+    runes: ['r23', 'r03'], // Mal + Tir
+    allowedSubtypes: ['armor'],
+    reqLevel: 49,
+    bonusStats: { fhrPct: 25, edefPct: 160, allRes: 30, drPct: 10 },
+    highlightKo: '방어력 +160% · 모든 저항 +30% · 내구도 자동 회복',
+  },
+  {
+    id: 'rw_gloom',
+    nameKo: '어스름',
+    nameEn: 'Gloom',
+    runes: ['r19', 'r22', 'r21'], // Fal + Um + Pul
+    allowedSubtypes: ['armor'],
+    reqLevel: 47,
+    bonusStats: { fhrPct: 10, edefPct: 230, str: 10, allRes: 45 },
+    highlightKo: '방어력 +230% · 모든 저항 +45% · 피격 시 흐린 시야',
+  },
+  {
+    id: 'rw_stone',
+    nameKo: '돌',
+    nameEn: 'Stone',
+    runes: ['r13', 'r22', 'r21', 'r17'], // Shael + Um + Pul + Lum
+    allowedSubtypes: ['armor'],
+    reqLevel: 47,
+    bonusStats: { fhrPct: 60, edefPct: 270, str: 16, vit: 16, ene: 10, allRes: 15 },
+    highlightKo: '타격 회복 +60% · 방어력 +270% · 클레이 골렘 충전',
+  },
+  {
+    id: 'rw_melody',
+    nameKo: '선율',
+    nameEn: 'Melody',
+    runes: ['r13', 'r18', 'r04'], // Shael + Ko + Nef
+    allowedSubtypes: ['bow'],
+    reqLevel: 39,
+    bonusStats: { allSkills: 3, iasPct: 20, edPct: 50, dex: 10 },
+    highlightKo: '활과 쇠뇌 기술 +3 · 공속 +20% · 피해 +50%',
+  },
+  {
+    id: 'rw_harmony',
+    nameKo: '조화',
+    nameEn: 'Harmony',
+    runes: ['r03', 'r06', 'r12', 'r18'], // Tir + Ith + Sol + Ko
+    allowedSubtypes: ['bow'],
+    reqLevel: 39,
+    bonusStats: { edPct: 245, frwPct: 36, atk: 55, dex: 10 },
+    highlightKo: '원기 오라 (이동속도 +36%) · 피해 +245% · 원소 피해 추가',
+  },
+  {
+    id: 'rw_mist',
+    nameKo: '안개',
+    nameEn: 'Mist',
+    runes: ['r32', 'r13', 'r25', 'r10', 'r06'], // Cham + Shael + Gul + Thul + Ith
+    allowedSubtypes: ['bow'],
+    reqLevel: 67,
+    bonusStats: { allSkills: 3, iasPct: 20, edPct: 355, critPct: 14, vit: 24, allRes: 40 },
+    highlightKo: '집중 오라 · 모든 기술 +3 · 관통 100% · 모든 저항 +40%',
+  },
+  {
+    id: 'rw_ice',
+    nameKo: '얼음',
+    nameEn: 'Ice',
+    runes: ['r11', 'r13', 'r31', 'r28'], // Amn + Shael + Jah + Lo
+    allowedSubtypes: ['bow'],
+    reqLevel: 65,
+    bonusStats: { iasPct: 20, edPct: 195, spellPct: 30, lifeStealPct: 7, dsPct: 20 },
+    highlightKo: '신성한 빙결 오라 · 냉기 기술 피해 +30% · 서리 회오리 발동',
+  },
+  {
+    id: 'rw_wrath',
+    nameKo: '진노',
+    nameEn: 'Wrath',
+    runes: ['r21', 'r17', 'r30', 'r23'], // Pul + Lum + Ber + Mal
+    allowedSubtypes: ['bow'],
+    reqLevel: 63,
+    bonusStats: { edPct: 300, cbPct: 20, ene: 10, cannotBeFrozen: true },
+    highlightKo: '노화 저주 발동 · 악마/언데드 대량 피해 · 강타 20%',
+  },
+  {
+    id: 'rw_brand',
+    nameKo: '낙인',
+    nameEn: 'Brand',
+    runes: ['r31', 'r28', 'r23', 'r25'], // Jah + Lo + Mal + Gul
+    allowedSubtypes: ['bow'],
+    reqLevel: 65,
+    bonusStats: { edPct: 310, dsPct: 20, ar: 250 },
+    highlightKo: '타격 시 뼈 창 발동 · 피해 증폭 발동 · 피해 +310%',
+  },
+  {
+    id: 'rw_passion',
+    nameKo: '열정',
+    nameEn: 'Passion',
+    runes: ['r14', 'r09', 'r02', 'r20'], // Dol + Ort + Eld + Lem
+    allowedSubtypes: ALL_WEAPON_SUBTYPES,
+    reqLevel: 43,
+    bonusStats: { iasPct: 25, edPct: 195, ar: 120, gfPct: 75 },
+    highlightKo: '열의 +1 · 광폭화 +1 · 공속 +25% · 피해 +195%',
+  },
+  {
+    id: 'rw_oath',
+    nameKo: '서약',
+    nameEn: 'Oath',
+    runes: ['r13', 'r21', 'r23', 'r17'], // Shael + Pul + Mal + Lum
+    allowedSubtypes: ['sword', 'axe', 'mace'],
+    reqLevel: 49,
+    bonusStats: { iasPct: 50, edPct: 295, ene: 10, indestructible: true },
+    highlightKo: '파괴 불가 · 공속 +50% · 피해 +295% · 뼈 영혼 발동',
+  },
+  {
+    id: 'rw_voice_of_reason',
+    nameKo: '이성의 목소리',
+    nameEn: 'Voice of Reason',
+    runes: ['r20', 'r18', 'r01', 'r02'], // Lem + Ko + El + Eld
+    allowedSubtypes: ['sword', 'mace'],
+    reqLevel: 43,
+    bonusStats: { edPct: 240, spellPct: 24, dex: 10, cannotBeFrozen: true },
+    highlightKo: '얼음 보주 & 얼음 작렬 발동 · 적 냉기 저항 -24% · 빙결 방지',
+  },
+  {
+    id: 'rw_rift',
+    nameKo: '균열',
+    nameEn: 'Rift',
+    runes: ['r15', 'r18', 'r20', 'r25'], // Hel + Ko + Lem + Gul
+    allowedSubtypes: ['polearm', 'scepter'],
+    reqLevel: 53,
+    bonusStats: { spellPct: 35, str: 8, dex: 18, vit: 8, ene: 8, reqPct: -20 },
+    highlightKo: '타격 시 Lv.21 얼음 보주 발동 · 모든 능력치 +8 · 원소 피해',
+  },
+  {
+    id: 'rw_unbending_will',
+    nameKo: '불굴의 의지',
+    nameEn: 'Unbending Will',
+    runes: ['r19', 'r16', 'r06', 'r02', 'r01', 'r15'], // Fal + Io + Ith + Eld + El + Hel
+    allowedSubtypes: ['sword'],
+    reqLevel: 41,
+    bonusStats: { allSkills: 2, iasPct: 30, edPct: 335, lifeStealPct: 9, str: 10, vit: 10, drPct: 8 },
+    highlightKo: '전투 기술 +3 · 공속 +30% · 피해 +335% · 생명력 흡수 9%',
+  },
+  {
+    id: 'rw_obsession',
+    nameKo: '집착',
+    nameEn: 'Obsession',
+    runes: ['r33', 'r24', 'r20', 'r17', 'r16', 'r04'], // Zod + Ist + Lem + Lum + Io + Nef
+    allowedSubtypes: ['staff'],
+    reqLevel: 69,
+    bonusStats: { allSkills: 4, fcrPct: 65, fhrPct: 60, hp: 160, allRes: 65, mfPct: 30, indestructible: true },
+    highlightKo: '모든 기술 +4 · 시전 속도 +65% · 모든 저항 +65% · 파괴 불가',
+  },
+  {
+    id: 'rw_chaos',
+    nameKo: '혼돈',
+    nameEn: 'Chaos',
+    runes: ['r19', 'r27', 'r22'], // Fal + Ohm + Um
+    allowedSubtypes: ['claw'],
+    reqLevel: 57,
+    bonusStats: { iasPct: 35, edPct: 315, str: 10, atk: 55 },
+    highlightKo: '소용돌이 +1 · 공속 +35% · 피해 +315% · 상처 악화 25%',
+  },
+  {
+    id: 'rw_beast',
+    nameKo: '야수',
+    nameEn: 'Beast',
+    runes: ['r30', 'r03', 'r22', 'r23', 'r17'], // Ber + Tir + Um + Mal + Lum
+    allowedSubtypes: ['axe', 'scepter', 'mace'],
+    reqLevel: 63,
+    bonusStats: { iasPct: 40, edPct: 265, cbPct: 20, owPct: 25, str: 35, ene: 10 },
+    highlightKo: 'Lv.9 광신 오라 · 곰 변신 +3 · 강타 20% · 힘 +35',
+  },
+  {
+    id: 'rw_doom',
+    nameKo: '파멸',
+    nameEn: 'Doom',
+    runes: ['r15', 'r27', 'r22', 'r28', 'r32'], // Hel + Ohm + Um + Lo + Cham
+    allowedSubtypes: ['axe', 'polearm', 'mace'],
+    reqLevel: 67,
+    bonusStats: { allSkills: 2, iasPct: 45, edPct: 355, spellPct: 50, dsPct: 20, owPct: 25 },
+    highlightKo: 'Lv.12 신성한 빙결 오라 · 모든 기술 +2 · 적 냉기 저항 -50%',
+  },
+  {
+    id: 'rw_death',
+    nameKo: '죽음',
+    nameEn: 'Death',
+    runes: ['r15', 'r01', 'r26', 'r09', 'r25'], // Hel + El + Vex + Ort + Gul
+    allowedSubtypes: ['sword', 'axe'],
+    reqLevel: 55,
+    bonusStats: { edPct: 350, cbPct: 50, dsPct: 45, indestructible: true },
+    highlightKo: '파괴 불가 · 강타 50% · 치명적 공격 +45% · 피해 +350%',
+  },
+  {
+    id: 'rw_dream_helm',
+    nameKo: '꿈',
+    nameEn: 'Dream',
+    runes: ['r16', 'r31', 'r21'], // Io + Jah + Pul
+    allowedSubtypes: ALL_HELM_SUBTYPES,
+    reqLevel: 65,
+    bonusStats: { fhrPct: 25, edefPct: 30, def: 185, vit: 10, allRes: 18, mfPct: 22 },
+    highlightKo: 'Lv.15 신성한 충격 오라 · 혼란 시전 · 모든 저항 +18%',
+  },
+  {
+    id: 'rw_dream_shield',
+    nameKo: '꿈',
+    nameEn: 'Dream',
+    runes: ['r16', 'r31', 'r21'], // Io + Jah + Pul
+    allowedSubtypes: ALL_SHIELD_SUBTYPES,
+    reqLevel: 65,
+    bonusStats: { fhrPct: 25, edefPct: 30, def: 185, vit: 10, allRes: 18, mfPct: 22 },
+    highlightKo: 'Lv.15 신성한 충격 오라 · 타격 회복 +25% · 모든 저항 +18%',
+  },
+  {
+    id: 'rw_phoenix_weapon',
+    nameKo: '불사조',
+    nameEn: 'Phoenix',
+    runes: ['r26', 'r26', 'r28', 'r31'], // Vex + Vex + Lo + Jah
+    allowedSubtypes: ALL_WEAPON_SUBTYPES,
+    reqLevel: 65,
+    bonusStats: { edPct: 380, spellPct: 35, dsPct: 20, manaStealPct: 14 },
+    highlightKo: 'Lv.13 속죄 오라 · 피해 +380% · 적 화염 저항 -28%',
+  },
+  {
+    id: 'rw_phoenix_shield',
+    nameKo: '불사조',
+    nameEn: 'Phoenix',
+    runes: ['r26', 'r26', 'r28', 'r31'], // Vex + Vex + Lo + Jah
+    allowedSubtypes: ALL_SHIELD_SUBTYPES,
+    reqLevel: 65,
+    bonusStats: { edPct: 380, edefPct: 120, hp: 50, fireRes: 10 },
+    highlightKo: 'Lv.13 속죄 오라 · 피해 +380% · 최대 화염/번개 저항 상한',
+  },
+  {
+    id: 'rw_pride',
+    nameKo: '자긍심',
+    nameEn: 'Pride',
+    runes: ['r32', 'r29', 'r16', 'r28'], // Cham + Sur + Io + Lo
+    allowedSubtypes: ['polearm', 'spear'],
+    reqLevel: 67,
+    bonusStats: { ar: 280, edPct: 285, vit: 10, dsPct: 20, gfPct: 120 },
+    highlightKo: 'Lv.18 집중 오라 · 명중률 +280% · 치명적 공격 +20%',
+  },
+  {
+    id: 'rw_last_wish',
+    nameKo: '마지막 소원',
+    nameEn: 'Last Wish',
+    runes: ['r31', 'r23', 'r31', 'r29', 'r31', 'r30'], // Jah + Mal + Jah + Sur + Jah + Ber
+    allowedSubtypes: ['sword', 'axe', 'mace'],
+    reqLevel: 65,
+    bonusStats: { edPct: 360, cbPct: 65, mfPct: 45 },
+    highlightKo: 'Lv.17 위세 오라 · 생명력 추출 & 흐리기 발동 · 강타 65%',
+  },
+  {
+    id: 'rw_destruction',
+    nameKo: '파괴',
+    nameEn: 'Destruction',
+    runes: ['r26', 'r28', 'r30', 'r31', 'r18'], // Vex + Lo + Ber + Jah + Ko
+    allowedSubtypes: ['polearm', 'sword'],
+    reqLevel: 65,
+    bonusStats: { edPct: 350, cbPct: 20, dsPct: 20, dex: 10, atk: 140 },
+    highlightKo: '유성우·화산·회오리 연속 발동 · 피해 +350% · 강타 20%',
+  },
 ];
 
 export const DIA_D2_RUNEWORD_MAP: Record<string, DiaD2RunewordDef> = Object.fromEntries(
@@ -1766,7 +2167,7 @@ export function recomputeSocketedItem(item: DiaEquipItem): DiaEquipItem {
   const finalStr = rawStr > 0 ? Math.max(0, Math.floor(rawStr * reqMult) - ethDiscount) : 0;
   const finalDex = rawDex > 0 ? Math.max(0, Math.floor(rawDex * reqMult) - ethDiscount) : 0;
   const intrinsicReqLv =
-    item.uniqueId || item.setId || item.rarity === 'magic' || item.rarity === 'rare'
+    item.uniqueId || item.setId || item.rarity === 'magic' || item.rarity === 'rare' || item.rarity === 'crafted'
       ? item.reqLevel
       : baseDef?.reqLevel || item.reqLevel;
 

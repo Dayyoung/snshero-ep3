@@ -1,3 +1,5 @@
+import type { DiaClassId } from './diaSkillsData';
+
 export type DiaEquipSlot =
   | 'weapon'
   | 'offhand'
@@ -17,6 +19,7 @@ export type DiaItemRarity =
   | 'socketed'
   | 'magic'
   | 'rare'
+  | 'crafted'
   | 'set'
   | 'unique'
   | 'runeword';
@@ -128,6 +131,7 @@ export interface DiaEquipItem {
   reqLevel: number;
   reqStr: number;
   reqDex: number;
+  reqClass?: DiaClassId;
   baseReqStr?: number;
   baseReqDex?: number;
   ethereal?: boolean;
@@ -161,6 +165,7 @@ export interface DiaD2BaseDef {
   durability: number; // 0 = no durability (bows, phase blade, jewelry, charms)
   canBeEthereal: boolean;
   isClassSpecific?: boolean;
+  reqClass?: DiaClassId;
   iconUrl: string;
   baseAtk?: [number, number];
   baseRanged?: [number, number];
@@ -232,6 +237,13 @@ export const DIA_RARITY_STYLE: Record<
     labelKo: '레어',
     labelEn: 'Rare',
   },
+  crafted: {
+    color: '#fb923c',
+    border: 'rgba(251, 146, 60, 0.82)',
+    bg: 'rgba(46, 22, 10, 0.88)',
+    labelKo: '제작(크래프트)',
+    labelEn: 'Crafted',
+  },
   set: {
     color: '#22c55e',
     border: 'rgba(34, 197, 94, 0.78)',
@@ -290,14 +302,14 @@ export const DIA_D2_BASES: DiaD2BaseDef[] = [
   { id: 'bill', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'exceptional', nameKo: '빌', nameEn: 'Bill', qlvl: 34, reqLevel: 25, reqStr: 95, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [16, 53] },
   { id: 'thresher', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'elite', nameKo: '쓰레셔', nameEn: 'Thresher', qlvl: 71, reqLevel: 53, reqStr: 152, reqDex: 118, maxSockets: 5, durability: 65, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [16, 141] },
   { id: 'giant_thresher', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'elite', nameKo: '자이언트 쓰레셔', nameEn: 'Giant Thresher', qlvl: 85, reqLevel: 66, reqStr: 188, reqDex: 140, maxSockets: 6, durability: 55, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [40, 118] },
-  { id: 'ceremonial_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'exceptional', nameKo: '세러모니얼 재벌린', nameEn: 'Ceremonial Javelin', qlvl: 35, reqLevel: 26, reqStr: 25, reqDex: 109, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [18, 42], baseRanged: [22, 54] },
-  { id: 'matriarchal_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'elite', nameKo: '메이트리어컬 재벌린', nameEn: 'Matriarchal Javelin', qlvl: 65, reqLevel: 48, reqStr: 107, reqDex: 151, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [32, 62], baseRanged: [38, 72] },
+  { id: 'ceremonial_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'exceptional', nameKo: '세러모니얼 재벌린', nameEn: 'Ceremonial Javelin', qlvl: 35, reqLevel: 26, reqStr: 25, reqDex: 109, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [18, 42], baseRanged: [22, 54] },
+  { id: 'matriarchal_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'elite', nameKo: '메이트리어컬 재벌린', nameEn: 'Matriarchal Javelin', qlvl: 65, reqLevel: 48, reqStr: 107, reqDex: 151, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [32, 62], baseRanged: [38, 72] },
 
   // --- WEAPONS: BOWS (Never Ethereal in D2!) ---
   { id: 'hunters_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'normal', nameKo: '헌터 보우', nameEn: "Hunter's Bow", qlvl: 5, reqLevel: 2, reqStr: 0, reqDex: 28, maxSockets: 4, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [3, 7], baseRanged: [4, 11] },
   { id: 'cedar_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'exceptional', nameKo: '시더 보우', nameEn: 'Cedar Bow', qlvl: 37, reqLevel: 23, reqStr: 53, reqDex: 49, maxSockets: 5, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [10, 24], baseRanged: [14, 34] },
   { id: 'hydra_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '히드라 보우', nameEn: 'Hydra Bow', qlvl: 85, reqLevel: 63, reqStr: 134, reqDex: 167, maxSockets: 6, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [16, 58], baseRanged: [20, 74] },
-  { id: 'grand_matron_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '그랜드 메이트런 보우', nameEn: 'Grand Matron Bow', qlvl: 78, reqLevel: 58, reqStr: 108, reqDex: 152, maxSockets: 5, durability: 0, canBeEthereal: false, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [18, 64], baseRanged: [22, 78] },
+  { id: 'grand_matron_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '그랜드 메이트런 보우', nameEn: 'Grand Matron Bow', qlvl: 78, reqLevel: 58, reqStr: 108, reqDex: 152, maxSockets: 5, durability: 0, canBeEthereal: false, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [18, 64], baseRanged: [22, 78] },
 
   // --- WEAPONS: STAVES, WANDS, ORBS, CLAWS ---
   { id: 'short_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'normal', nameKo: '숏 스태프', nameEn: 'Short Staff', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [3, 6], baseSpellPct: 12 },
@@ -305,10 +317,10 @@ export const DIA_D2_BASES: DiaD2BaseDef[] = [
   { id: 'archon_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'elite', nameKo: '아콘 스태프', nameEn: 'Archon Staff', qlvl: 85, reqLevel: 66, reqStr: 34, reqDex: 0, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [83, 99], baseSpellPct: 48 },
   { id: 'bone_wand', slot: 'weapon', category: 'equip', subtype: 'wand', tier: 'normal', nameKo: '본 완드', nameEn: 'Bone Wand', qlvl: 18, reqLevel: 10, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 15, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_wand.png', baseAtk: [5, 11], baseSpellPct: 18 },
   { id: 'unearthed_wand', slot: 'weapon', category: 'equip', subtype: 'wand', tier: 'elite', nameKo: '언어스드 완드', nameEn: 'Unearthed Wand', qlvl: 86, reqLevel: 64, reqStr: 25, reqDex: 0, maxSockets: 2, durability: 18, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_wand.png', baseAtk: [22, 28], baseSpellPct: 44 },
-  { id: 'swirling_crystal', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'exceptional', nameKo: '스월링 크리스탈', nameEn: 'Swirling Crystal', qlvl: 50, reqLevel: 37, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 40, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [18, 42], baseSpellPct: 36 },
-  { id: 'dimensional_shard', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'elite', nameKo: '디멘셔널 샤드', nameEn: 'Dimensional Shard', qlvl: 85, reqLevel: 66, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 50, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [30, 53], baseSpellPct: 54 },
-  { id: 'greater_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'exceptional', nameKo: '그레이터 탈런', nameEn: 'Greater Talons', qlvl: 50, reqLevel: 37, reqStr: 79, reqDex: 79, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [21, 35], baseRanged: [24, 38] },
-  { id: 'runic_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'elite', nameKo: '루닉 탈런', nameEn: 'Runic Talons', qlvl: 81, reqLevel: 60, reqStr: 115, reqDex: 115, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [26, 48], baseRanged: [30, 52] },
+  { id: 'swirling_crystal', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'exceptional', nameKo: '스월링 크리스탈', nameEn: 'Swirling Crystal', qlvl: 50, reqLevel: 37, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 40, canBeEthereal: true, isClassSpecific: true, reqClass: 'sorceress', iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [18, 42], baseSpellPct: 36 },
+  { id: 'dimensional_shard', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'elite', nameKo: '디멘셔널 샤드', nameEn: 'Dimensional Shard', qlvl: 85, reqLevel: 66, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 50, canBeEthereal: true, isClassSpecific: true, reqClass: 'sorceress', iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [30, 53], baseSpellPct: 54 },
+  { id: 'greater_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'exceptional', nameKo: '그레이터 탈런', nameEn: 'Greater Talons', qlvl: 50, reqLevel: 37, reqStr: 79, reqDex: 79, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, reqClass: 'assassin', iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [21, 35], baseRanged: [24, 38] },
+  { id: 'runic_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'elite', nameKo: '루닉 탈런', nameEn: 'Runic Talons', qlvl: 81, reqLevel: 60, reqStr: 115, reqDex: 115, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, reqClass: 'assassin', iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [26, 48], baseRanged: [30, 52] },
 
   // --- OFFHAND: SHIELDS, PALADIN SHIELDS, NECRO HEADS ---
   { id: 'buckler', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '버클러', nameEn: 'Buckler', qlvl: 1, reqLevel: 1, reqStr: 12, reqDex: 0, maxSockets: 1, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/off_buckler.png', baseDef: [4, 6], baseBlockPct: 12 },
@@ -316,11 +328,11 @@ export const DIA_D2_BASES: DiaD2BaseDef[] = [
   { id: 'kite_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '카이트 실드', nameEn: 'Kite Shield', qlvl: 15, reqLevel: 8, reqStr: 47, reqDex: 0, maxSockets: 3, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [16, 20], baseBlockPct: 18 },
   { id: 'grim_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'exceptional', nameKo: '그림 실드', nameEn: 'Grim Shield', qlvl: 48, reqLevel: 25, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [60, 145], baseBlockPct: 22 },
   { id: 'monarch', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'elite', nameKo: '모너크', nameEn: 'Monarch', qlvl: 72, reqLevel: 54, reqStr: 156, reqDex: 0, maxSockets: 4, durability: 86, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [133, 148], baseBlockPct: 24 },
-  { id: 'heraldic_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'normal', nameKo: '헤럴딕 실드', nameEn: 'Heraldic Shield', qlvl: 16, reqLevel: 12, reqStr: 40, reqDex: 0, maxSockets: 4, durability: 40, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [18, 28], baseBlockPct: 26 },
-  { id: 'gilded_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'exceptional', nameKo: '길디드 실드', nameEn: 'Gilded Shield', qlvl: 51, reqLevel: 38, reqStr: 89, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [144, 168], baseBlockPct: 30 },
-  { id: 'sacred_targe', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '세이크리드 타지', nameEn: 'Sacred Targe', qlvl: 63, reqLevel: 47, reqStr: 86, reqDex: 0, maxSockets: 4, durability: 45, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [126, 158], baseBlockPct: 35 },
-  { id: 'vortex_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '볼텍스 실드', nameEn: 'Vortex Shield', qlvl: 85, reqLevel: 66, reqStr: 148, reqDex: 0, maxSockets: 4, durability: 90, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [182, 225], baseBlockPct: 28 },
-  { id: 'hierophant_trophy', slot: 'offhand', category: 'equip', subtype: 'necro_head', tier: 'exceptional', nameKo: '하이어로팬트 트로피', nameEn: 'Hierophant Trophy', qlvl: 54, reqLevel: 40, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, isClassSpecific: true, iconUrl: '/dia-assets/items/off_shrunken_head.png', baseDef: [58, 70], baseBlockPct: 20, baseSpellPct: 18 },
+  { id: 'heraldic_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'normal', nameKo: '헤럴딕 실드', nameEn: 'Heraldic Shield', qlvl: 16, reqLevel: 12, reqStr: 40, reqDex: 0, maxSockets: 4, durability: 40, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [18, 28], baseBlockPct: 26 },
+  { id: 'gilded_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'exceptional', nameKo: '길디드 실드', nameEn: 'Gilded Shield', qlvl: 51, reqLevel: 38, reqStr: 89, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [144, 168], baseBlockPct: 30 },
+  { id: 'sacred_targe', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '세이크리드 타지', nameEn: 'Sacred Targe', qlvl: 63, reqLevel: 47, reqStr: 86, reqDex: 0, maxSockets: 4, durability: 45, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [126, 158], baseBlockPct: 35 },
+  { id: 'vortex_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '볼텍스 실드', nameEn: 'Vortex Shield', qlvl: 85, reqLevel: 66, reqStr: 148, reqDex: 0, maxSockets: 4, durability: 90, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [182, 225], baseBlockPct: 28 },
+  { id: 'hierophant_trophy', slot: 'offhand', category: 'equip', subtype: 'necro_head', tier: 'exceptional', nameKo: '하이어로팬트 트로피', nameEn: 'Hierophant Trophy', qlvl: 54, reqLevel: 40, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, isClassSpecific: true, reqClass: 'necromancer', iconUrl: '/dia-assets/items/off_shrunken_head.png', baseDef: [58, 70], baseBlockPct: 20, baseSpellPct: 18 },
 
   // --- HELMS & CIRCLETS ---
   { id: 'cap', slot: 'helm', category: 'equip', subtype: 'helm', tier: 'normal', nameKo: '캡', nameEn: 'Cap', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/hlm_shako.png', baseDef: [3, 6] },
@@ -379,6 +391,23 @@ export const DIA_D2_BASES: DiaD2BaseDef[] = [
 export const DIA_D2_BASE_MAP: Record<string, DiaD2BaseDef> = Object.fromEntries(
   DIA_D2_BASES.map((b) => [b.id, b]),
 );
+
+/**
+ * Resolves class restriction (`reqClass`) for a Diablo II item or base.
+ */
+export function getDiaItemRequiredClass(
+  item: Pick<DiaEquipItem, 'reqClass' | 'baseId' | 'subtype'>,
+): DiaClassId | undefined {
+  if (item.reqClass) return item.reqClass;
+  if (item.baseId && DIA_D2_BASE_MAP[item.baseId]?.reqClass) {
+    return DIA_D2_BASE_MAP[item.baseId].reqClass;
+  }
+  if (item.subtype === 'paladin_shield') return 'paladin';
+  if (item.subtype === 'necro_head') return 'necromancer';
+  if (item.subtype === 'orb') return 'sorceress';
+  if (item.subtype === 'claw') return 'assassin';
+  return undefined;
+}
 
 /* ============================================================================
  * STAT MERGING & SOCKET RECOMPUTATION HELPERS
@@ -615,6 +644,7 @@ export function generateDiaDropItem(level: number, preferredSlot?: DiaEquipSlot)
     reqLevel: base.reqLevel,
     reqStr: base.reqStr,
     reqDex: base.reqDex,
+    reqClass: base.reqClass,
     durability: base.durability || undefined,
     maxDurability: base.durability || undefined,
     maxSockets: 0,

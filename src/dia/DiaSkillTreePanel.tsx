@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Lock, Plus, Sparkles } from 'lucide-react';
 import {
   DIA_CLASS_MAP,
@@ -7,7 +7,9 @@ import {
   type DiaSkillTreeDef,
 } from './diaSkillsData';
 import {
+  assignDiaSkillToBar,
   canUnlockOrUpgradeSkill,
+  computeDiaSkillSynergyBonus,
   investDiaSkill,
   type DiaBuildSummary,
   type DiaRpgProfile,
@@ -20,6 +22,20 @@ interface DiaSkillTreePanelProps {
   allSkills?: number;
   lang: 'ko' | 'en';
   onOpenClassModal: () => void;
+  /** Level-up candidate skill IDs to highlight on the skill tree */
+  offeredSkillIds?: string[];
+  /** Externally hovered/focused skill ID (e.g., from a level-up choice card) */
+  focusedSkillId?: string | null;
+  /** Compact sizing for side-by-side level-up modal embedding */
+  compact?: boolean;
+  /** Prevent direct point spending on non-offered skills (e.g., Tower level-up modal) */
+  readOnly?: boolean;
+  /** Called when the user picks an offered skill directly from the skill tree */
+  onPickOfferedSkill?: (skillId: string) => void;
+  /** Bottom skill bar slot index (0-3) targeted for direct click-to-register */
+  assignSlotIndex?: 0 | 1 | 2 | 3 | null;
+  onAssignSlotChange?: (slotIdx: 0 | 1 | 2 | 3 | null) => void;
+  onSkillAssigned?: (slotIdx: 0 | 1 | 2 | 3, skillId: string) => void;
 }
 
 const TIER_LEVELS: Array<1 | 6 | 12 | 18 | 24 | 30> = [1, 6, 12, 18, 24, 30];
@@ -56,9 +72,16 @@ const TreeSlabColumn: React.FC<{
   profile: DiaRpgProfile;
   allSkills: number;
   selectedSkillId: string | null;
+  offeredSkillSet: Set<string>;
   relatedPrereqIds: Set<string>;
   relatedUnlockIds: Set<string>;
+  compact: boolean;
+  readOnly: boolean;
+  assignSlotIndex?: 0 | 1 | 2 | 3 | null;
+  slotBySkillId: Map<string, number>;
   onSelectSkill: (skill: DiaSkillDef) => void;
+  onPickOfferedSkill?: (skillId: string) => void;
+  onSkillAssigned?: (slotIdx: 0 | 1 | 2 | 3, skillId: string) => void;
   lang: 'ko' | 'en';
 }> = ({
   tree,
@@ -66,9 +89,16 @@ const TreeSlabColumn: React.FC<{
   profile,
   allSkills,
   selectedSkillId,
+  offeredSkillSet,
   relatedPrereqIds,
   relatedUnlockIds,
+  compact,
+  readOnly,
+  assignSlotIndex,
+  slotBySkillId,
   onSelectSkill,
+  onPickOfferedSkill,
+  onSkillAssigned,
   lang,
 }) => {
   const skillById = useMemo(() => {
@@ -118,7 +148,7 @@ const TreeSlabColumn: React.FC<{
   const capstoneSkill = tree.skills[tree.skills.length - 1] || tree.skills[0];
 
   return (
-    <div className="dia-marble-slab rounded-sm p-3 flex flex-col">
+    <div className={`dia-marble-slab rounded-sm flex flex-col ${compact ? 'p-2' : 'p-3'}`}>
       {/* Subtle carved capstone watermark behind the slate-stone slab */}
       <img
         src={getDiaSkillIconUrl(capstoneSkill.id)}
@@ -128,23 +158,23 @@ const TreeSlabColumn: React.FC<{
       />
 
       {/* Diablo 2 Gothic Stone Tree Banner */}
-      <div className="relative z-10 flex items-center justify-between border-b border-amber-500/30 pb-2 mb-2.5">
-        <div>
-          <div className="text-sm font-black tracking-wide text-amber-200 uppercase">
+      <div className={`relative z-10 flex items-center justify-between border-b border-amber-500/30 ${compact ? 'pb-1.5 mb-1.5' : 'pb-2 mb-2.5'}`}>
+        <div className="min-w-0">
+          <div className={`${compact ? 'text-xs' : 'text-sm'} truncate font-black tracking-wide text-amber-200 uppercase`}>
             {lang === 'ko' ? tree.nameKo : tree.nameEn}
           </div>
-          <div className="text-[10px] tracking-wider text-stone-400">
+          <div className="truncate text-[10px] tracking-wider text-stone-400">
             {lang === 'ko' ? tree.nameEn : tree.nameKo}
           </div>
         </div>
-        <span className="dia-tabular rounded-sm border border-amber-500/45 bg-black/65 px-2 py-0.5 text-xs font-black text-amber-300 shadow-inner">
+        <span className="dia-tabular shrink-0 rounded-sm border border-amber-500/45 bg-black/65 px-1.5 py-0.5 text-[11px] font-black text-amber-300 shadow-inner">
           {spentInTree} {lang === 'ko' ? 'PT' : 'PTS'}
         </span>
       </div>
 
       {/* Tier markers + 3x6 Carved Slate-Stone Skill Grid with recessed groove arrows */}
-      <div className="relative z-10 grid grid-cols-[28px_1fr] gap-1.5">
-        <div className="grid grid-rows-6 gap-2 py-1 text-[10px] font-black text-stone-400 dia-tabular">
+      <div className={`relative z-10 grid ${compact ? 'grid-cols-[22px_1fr] gap-1' : 'grid-cols-[28px_1fr] gap-1.5'}`}>
+        <div className={`grid grid-rows-6 ${compact ? 'gap-1.5 py-0.5 text-[9px]' : 'gap-2 py-1 text-[10px]'} font-black text-stone-400 dia-tabular`}>
           {TIER_LEVELS.map((lv) => (
             <div
               key={lv}
@@ -235,26 +265,30 @@ const TreeSlabColumn: React.FC<{
             })}
           </svg>
 
-          <div className="relative z-10 grid grid-cols-3 grid-rows-6 gap-2 py-1">
+          <div className={`relative z-10 grid grid-cols-3 grid-rows-6 ${compact ? 'gap-1.5 py-0.5' : 'gap-2 py-1'}`}>
             {Array.from({ length: 18 }).map((_, cellIdx) => {
               const row = Math.floor(cellIdx / 3);
               const col = cellIdx % 3;
               const skill = tree.skills.find((s) => s.row === row && s.col === col);
               if (!skill) {
-                return <div key={cellIdx} className="min-h-[54px]" aria-hidden="true" />;
+                return <div key={cellIdx} className={compact ? 'min-h-[44px]' : 'min-h-[54px]'} aria-hidden="true" />;
               }
               const hardRank = profile.skills[skill.id] || 0;
               const isBoosted = hardRank > 0 && allSkills > 0;
               const effectiveRank = isBoosted ? hardRank + allSkills : hardRank;
               const status = canUnlockOrUpgradeSkill(profile, skill);
+              const isOffered = offeredSkillSet.has(skill.id);
               const visualState =
-                hardRank > 0 ? 'invested' : status.unlocked ? 'available' : 'locked';
+                hardRank > 0 ? 'invested' : status.unlocked || isOffered ? 'available' : 'locked';
               const isSelected = selectedSkillId === skill.id;
               const relation = relatedPrereqIds.has(skill.id)
                 ? 'prereq'
                 : relatedUnlockIds.has(skill.id)
                   ? 'unlocks'
                   : undefined;
+              const registeredSlot = slotBySkillId.get(skill.id);
+              const isAssignTargetable =
+                assignSlotIndex !== null && assignSlotIndex !== undefined && hardRank > 0;
 
               return (
                 <div key={skill.id} className="flex flex-col items-center justify-center">
@@ -262,15 +296,37 @@ const TreeSlabColumn: React.FC<{
                     type="button"
                     data-state={visualState}
                     data-selected={isSelected ? 'true' : 'false'}
+                    data-offered={isOffered ? 'true' : 'false'}
                     data-relation={relation}
-                    className="dia-marble-btn h-[54px] w-[54px] sm:h-[58px] sm:w-[58px]"
+                    className={`dia-marble-btn ${
+                      compact
+                        ? '!min-h-[44px] !min-w-[44px] h-[44px] w-[44px] sm:h-[48px] sm:w-[48px]'
+                        : 'h-[54px] w-[54px] sm:h-[58px] sm:w-[58px]'
+                    } ${isAssignTargetable ? 'ring-1 ring-emerald-400/70' : ''}`}
                     title={`${skill.nameKo} (${skill.nameEn}) — Lv.${skill.reqLevel}${
                       isBoosted ? ` · ${hardRank} (+${allSkills})` : ''
-                    }`}
+                    }${registeredSlot !== undefined ? (lang === 'ko' ? ` · [스킬창 ${registeredSlot + 1}번 등록]` : ` · [Slot ${registeredSlot + 1}]`) : ''}${
+                      isAssignTargetable ? (lang === 'ko' ? ` · 클릭하여 ${assignSlotIndex + 1}번 스킬창에 등록` : ` · Click to assign to Slot ${assignSlotIndex + 1}`) : ''
+                    }${isOffered ? (lang === 'ko' ? ' · [레벨업 선택 가능]' : ' · [Level-Up Pick]') : ''}`}
                     aria-label={`${lang === 'ko' ? skill.nameKo : skill.nameEn}, Lv.${skill.reqLevel}, ${
                       lang === 'ko' ? '랭크' : 'Rank'
                     } ${effectiveRank}${isBoosted ? ` (${hardRank}+${allSkills})` : ''}/${skill.maxRank}`}
                     onClick={(e) => {
+                      if (readOnly) {
+                        if (isSelected && isOffered && onPickOfferedSkill) {
+                          onPickOfferedSkill(skill.id);
+                        } else {
+                          onSelectSkill(skill);
+                        }
+                        return;
+                      }
+                      if (isAssignTargetable) {
+                        onSelectSkill(skill);
+                        if (assignDiaSkillToBar(assignSlotIndex, skill.id)) {
+                          onSkillAssigned?.(assignSlotIndex, skill.id);
+                        }
+                        return;
+                      }
                       if (e.shiftKey && status.canInvest) {
                         onSelectSkill(skill);
                         investDiaSkill(skill.id, 5);
@@ -287,14 +343,28 @@ const TreeSlabColumn: React.FC<{
                       decoding="async"
                       className="dia-d2-stone-tile-img"
                     />
-                    {visualState === 'locked' && (
+                    {isOffered ? (
+                      <span
+                        className="absolute left-0.5 top-0.5 z-[3] rounded-sm border border-amber-300/80 bg-[#a12f35] px-1 py-[1px] text-[8px] font-black leading-none text-amber-100 shadow"
+                        aria-hidden="true"
+                      >
+                        {lang === 'ko' ? '선택' : 'PICK'}
+                      </span>
+                    ) : registeredSlot !== undefined ? (
+                      <span
+                        className="absolute left-0.5 top-0.5 z-[3] rounded-sm border border-emerald-300/85 bg-emerald-800/95 px-1 py-[1px] text-[8px] font-black leading-none text-emerald-100 shadow dia-tabular"
+                        aria-hidden="true"
+                      >
+                        {registeredSlot + 1}
+                      </span>
+                    ) : visualState === 'locked' ? (
                       <span
                         className="absolute left-1 top-1 z-[2] rounded-sm bg-black/75 p-0.5 text-stone-300"
                         aria-hidden="true"
                       >
                         <Lock size={10} />
                       </span>
-                    )}
+                    ) : null}
                     <span
                       className="dia-rank-plate"
                       data-boosted={isBoosted ? 'true' : 'false'}
@@ -303,14 +373,16 @@ const TreeSlabColumn: React.FC<{
                     </span>
                   </button>
                   <span
-                    className={`mt-1 max-w-[74px] truncate text-center text-[10px] font-bold leading-tight ${
-                      isBoosted
-                        ? 'text-sky-300'
-                        : hardRank > 0
-                          ? 'text-amber-200'
-                          : status.unlocked
-                            ? 'text-stone-200'
-                            : 'text-stone-500'
+                    className={`mt-0.5 ${compact ? 'max-w-[60px] text-[9px]' : 'max-w-[74px] text-[10px]'} truncate text-center font-bold leading-tight ${
+                      isOffered
+                        ? 'text-amber-300'
+                        : isBoosted
+                          ? 'text-sky-300'
+                          : hardRank > 0
+                            ? 'text-amber-200'
+                            : status.unlocked
+                              ? 'text-stone-200'
+                              : 'text-stone-500'
                     }`}
                   >
                     {lang === 'ko' ? skill.nameKo : skill.nameEn}
@@ -331,12 +403,31 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
   allSkills = 0,
   lang,
   onOpenClassModal,
+  offeredSkillIds,
+  focusedSkillId,
+  compact = false,
+  readOnly = false,
+  onPickOfferedSkill,
+  assignSlotIndex = null,
+  onAssignSlotChange,
+  onSkillAssigned,
 }) => {
   const cls = profile.classId ? DIA_CLASS_MAP[profile.classId] : null;
   const [mobileTreeIdx, setMobileTreeIdx] = useState<0 | 1 | 2>(0);
   const [selectedSkill, setSelectedSkill] = useState<DiaSkillDef | null>(
     cls ? cls.trees[0].skills[0] : null,
   );
+
+  const offeredSkillSet = useMemo(() => new Set(offeredSkillIds || []), [offeredSkillIds]);
+  const slotBySkillId = useMemo(() => {
+    const map = new Map<string, number>();
+    if (Array.isArray(profile.skillBar)) {
+      profile.skillBar.forEach((sid, idx) => {
+        if (sid) map.set(sid, idx);
+      });
+    }
+    return map;
+  }, [profile.skillBar]);
 
   // Map every skill in the class for fast prerequisite/downstream lookup & tree jumping
   const classSkillIndex = useMemo(() => {
@@ -349,6 +440,16 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
     });
     return map;
   }, [cls]);
+
+  // Sync focused skill from external level-up choice cards (hover / focus)
+  useEffect(() => {
+    if (!focusedSkillId) return;
+    const entry = classSkillIndex.get(focusedSkillId);
+    if (entry) {
+      setSelectedSkill(entry.skill);
+      setMobileTreeIdx(entry.treeIdx);
+    }
+  }, [focusedSkillId, classSkillIndex]);
 
   if (!cls) {
     return (
@@ -389,6 +490,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
   const activeDownstream: DiaSkillDef[] = activeSkill
     ? cls.trees.flatMap((t) => t.skills.filter((s) => s.prereqs.includes(activeSkill.id)))
     : [];
+  const activeSynergy = activeSkill ? computeDiaSkillSynergyBonus(profile, activeSkill.id) : { totalPct: 0, breakdown: [] };
 
   const relatedPrereqIds = new Set(activePrereqs.map((s) => s.id));
   const relatedUnlockIds = new Set(activeDownstream.map((s) => s.id));
@@ -406,6 +508,47 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Bottom Skill Bar Slot Registration Banner when opened from a bottom skill slot */}
+      {assignSlotIndex !== null && assignSlotIndex !== undefined && (
+        <div
+          data-testid="dia-skill-assign-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-emerald-400/60 bg-emerald-950/75 px-3 py-2 text-xs text-emerald-100"
+        >
+          <div className="font-black">
+            {lang === 'ko'
+              ? `하단 스킬창 ${assignSlotIndex + 1}번 슬롯 등록 모드 — 습득한 스킬을 클릭하면 즉시 등록됩니다.`
+              : `Skill Bar Slot ${assignSlotIndex + 1} Assignment — Click any learned skill to register it.`}
+          </div>
+          <div className="flex items-center gap-1">
+            {([0, 1, 2, 3] as const).map((slotIdx) => (
+              <button
+                key={slotIdx}
+                type="button"
+                onClick={() => onAssignSlotChange?.(slotIdx)}
+                className={`min-h-[28px] min-w-[28px] rounded-sm border px-1.5 text-[11px] font-black dia-tabular ${
+                  assignSlotIndex === slotIdx
+                    ? 'border-emerald-300 bg-emerald-600 text-white'
+                    : 'border-stone-600 bg-black/50 text-stone-300 hover:border-amber-400'
+                }`}
+              >
+                {slotIdx + 1}
+              </button>
+            ))}
+            {profile.skillBar?.[assignSlotIndex] && (
+              <button
+                type="button"
+                onClick={() => {
+                  assignDiaSkillToBar(assignSlotIndex, null);
+                }}
+                className="ml-1 min-h-[28px] rounded-sm border border-rose-400/60 bg-rose-950/70 px-2 text-[11px] font-black text-rose-200 hover:brightness-110"
+              >
+                {lang === 'ko' ? '슬롯 비우기' : 'Clear Slot'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Diablo 2 Top Stone Summary Bar with Crimson-Gold Skill Points Medallion */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#4c3d24] bg-[#141316]/90 px-3 py-2 shadow-inner">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -465,7 +608,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
       </div>
 
       {/* Desktop 3-column simultaneous Diablo 2 layout / Mobile active tab */}
-      <div className="hidden lg:grid lg:grid-cols-3 lg:gap-3">
+      <div className={`hidden lg:grid lg:grid-cols-3 ${compact ? 'lg:gap-2' : 'lg:gap-3'}`}>
         {cls.trees.map((tree, idx) => (
           <TreeSlabColumn
             key={tree.id}
@@ -475,9 +618,16 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
             profile={profile}
             allSkills={allSkills}
             selectedSkillId={activeSkill?.id || null}
+            offeredSkillSet={offeredSkillSet}
             relatedPrereqIds={relatedPrereqIds}
             relatedUnlockIds={relatedUnlockIds}
+            compact={compact}
+            readOnly={readOnly}
+            assignSlotIndex={assignSlotIndex}
+            slotBySkillId={slotBySkillId}
             onSelectSkill={(s) => setSelectedSkill(s)}
+            onPickOfferedSkill={onPickOfferedSkill}
+            onSkillAssigned={onSkillAssigned}
             lang={lang}
           />
         ))}
@@ -490,9 +640,16 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
           profile={profile}
           allSkills={allSkills}
           selectedSkillId={activeSkill?.id || null}
+          offeredSkillSet={offeredSkillSet}
           relatedPrereqIds={relatedPrereqIds}
           relatedUnlockIds={relatedUnlockIds}
+          compact={compact}
+          readOnly={readOnly}
+          assignSlotIndex={assignSlotIndex}
+          slotBySkillId={slotBySkillId}
           onSelectSkill={(s) => setSelectedSkill(s)}
+          onPickOfferedSkill={onPickOfferedSkill}
+          onSkillAssigned={onSkillAssigned}
           lang={lang}
         />
       </div>
@@ -644,39 +801,124 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                     )}
                   </div>
                 )}
+
+                {/* Authentic Diablo II Hard-Point Synergies */}
+                {activeSynergy.breakdown.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <span className="font-black text-sky-300">
+                      {lang === 'ko'
+                        ? `시너지 (+${activeSynergy.totalPct}%):`
+                        : `Synergies (+${activeSynergy.totalPct}%):`}
+                    </span>
+                    {activeSynergy.breakdown.map((syn) => {
+                      const synEntry = classSkillIndex.get(syn.sourceSkillId);
+                      return (
+                        <button
+                          key={syn.sourceSkillId}
+                          type="button"
+                          onClick={() => synEntry && handleJumpToSkill(synEntry.skill)}
+                          className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 font-bold dia-tabular transition hover:brightness-110 ${
+                            syn.hardRank > 0
+                              ? 'border-sky-400/60 bg-sky-950/60 text-sky-200'
+                              : 'border-stone-600/70 bg-black/45 text-stone-300'
+                          }`}
+                        >
+                          <span>{lang === 'ko' ? syn.nameKo : syn.nameEn}</span>
+                          <span className="text-[9px] opacity-85">
+                            +{syn.pctPerRank}%/Lv{syn.hardRank > 0 ? ` (${syn.hardRank}→+${syn.bonusPct}%)` : ''}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
             <div className="flex flex-col items-end gap-1.5">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={!activeCheck.canInvest}
-                  onClick={() => investDiaSkill(activeSkill.id, 1)}
-                  className="dia-gold-btn flex min-h-[44px] items-center gap-1.5 rounded-sm px-3.5 text-xs font-black"
-                >
-                  <Plus size={15} aria-hidden="true" />
-                  {lang === 'ko' ? '투자 (+1)' : 'Invest (+1)'}
-                </button>
-                {activeCheck.canInvest && bulkAmount >= 2 && (
+              {readOnly ? (
+                offeredSkillSet.has(activeSkill.id) && onPickOfferedSkill ? (
                   <button
                     type="button"
-                    onClick={() => investDiaSkill(activeSkill.id, bulkAmount)}
-                    title={lang === 'ko' ? '석판 Shift+클릭으로도 최대 +5 투자 가능' : 'Tip: Shift+Click a tile to invest up to +5'}
-                    className="dia-gold-btn flex min-h-[44px] items-center rounded-sm px-3 text-xs font-black dia-tabular"
+                    onClick={() => onPickOfferedSkill(activeSkill.id)}
+                    className="dia-gold-btn flex min-h-[42px] items-center gap-1.5 rounded-sm px-3.5 text-xs font-black"
                   >
-                    +{bulkAmount}
+                    <Sparkles size={14} aria-hidden="true" />
+                    {lang === 'ko' ? '이 스킬 선택하기' : 'Pick This Skill'}
                   </button>
-                )}
-              </div>
-              {activeCheck.canInvest ? (
-                <span className="hidden sm:inline text-[10px] text-stone-400">
-                  {lang === 'ko' ? '석판 재클릭 +1 · Shift+클릭 +5' : 'Re-click +1 · Shift+Click +5'}
-                </span>
+                ) : (
+                  <span className="text-[11px] text-amber-200/80">
+                    {lang === 'ko'
+                      ? '좌측 카드 또는 강조된 후보 스킬을 선택하세요'
+                      : 'Choose a card on the left or a highlighted skill'}
+                  </span>
+                )
               ) : (
-                <span className="text-[11px] text-rose-300">
-                  {lang === 'ko' ? activeCheck.reasonKo : activeCheck.reasonEn}
-                </span>
+                <>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!activeCheck.canInvest}
+                      onClick={() => investDiaSkill(activeSkill.id, 1)}
+                      className="dia-gold-btn flex min-h-[44px] items-center gap-1.5 rounded-sm px-3.5 text-xs font-black"
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      {lang === 'ko' ? '투자 (+1)' : 'Invest (+1)'}
+                    </button>
+                    {activeCheck.canInvest && bulkAmount >= 2 && (
+                      <button
+                        type="button"
+                        onClick={() => investDiaSkill(activeSkill.id, bulkAmount)}
+                        title={lang === 'ko' ? '석판 Shift+클릭으로도 최대 +5 투자 가능' : 'Tip: Shift+Click a tile to invest up to +5'}
+                        className="dia-gold-btn flex min-h-[44px] items-center rounded-sm px-3 text-xs font-black dia-tabular"
+                      >
+                        +{bulkAmount}
+                      </button>
+                    )}
+                  </div>
+                  {activeHardRank > 0 && (
+                    <div className="flex items-center gap-1 pt-0.5">
+                      <span className="text-[10px] font-black text-emerald-300">
+                        {lang === 'ko' ? '스킬창 등록:' : 'Assign Slot:'}
+                      </span>
+                      {([0, 1, 2, 3] as const).map((slotIdx) => {
+                        const isAssignedHere = profile.skillBar?.[slotIdx] === activeSkill.id;
+                        return (
+                          <button
+                            key={slotIdx}
+                            type="button"
+                            data-testid={`dia-inspector-assign-slot-${slotIdx}`}
+                            onClick={() => {
+                              if (isAssignedHere) {
+                                assignDiaSkillToBar(slotIdx, null);
+                              } else if (assignDiaSkillToBar(slotIdx, activeSkill.id)) {
+                                if (assignSlotIndex !== null && assignSlotIndex !== undefined) {
+                                  onSkillAssigned?.(slotIdx, activeSkill.id);
+                                }
+                              }
+                            }}
+                            className={`min-h-[28px] min-w-[28px] rounded-sm border px-1.5 text-[11px] font-black dia-tabular transition ${
+                              isAssignedHere
+                                ? 'border-emerald-300 bg-emerald-700 text-white'
+                                : 'border-stone-600 bg-black/60 text-stone-200 hover:border-emerald-400'
+                            }`}
+                          >
+                            {slotIdx + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {activeCheck.canInvest ? (
+                    <span className="hidden sm:inline text-[10px] text-stone-400">
+                      {lang === 'ko' ? '석판 재클릭 +1 · Shift+클릭 +5' : 'Re-click +1 · Shift+Click +5'}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-rose-300">
+                      {lang === 'ko' ? activeCheck.reasonKo : activeCheck.reasonEn}
+                    </span>
+                  )}
+                </>
               )}
             </div>
           </div>

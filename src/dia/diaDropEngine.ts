@@ -596,6 +596,7 @@ export function buildDiaD2EquipInstance(
       reqLevel: chosenUnique.reqLevel,
       reqStr: base.reqStr,
       reqDex: base.reqDex,
+      reqClass: base.reqClass,
       baseReqStr: base.reqStr,
       baseReqDex: base.reqDex,
       ethereal,
@@ -631,6 +632,7 @@ export function buildDiaD2EquipInstance(
       reqLevel: chosenSetPiece.reqLevel,
       reqStr: base.reqStr,
       reqDex: base.reqDex,
+      reqClass: base.reqClass,
       baseReqStr: base.reqStr,
       baseReqDex: base.reqDex,
       ethereal: false,
@@ -703,6 +705,7 @@ export function buildDiaD2EquipInstance(
       reqLevel: reqLv,
       reqStr: base.reqStr,
       reqDex: base.reqDex,
+      reqClass: base.reqClass,
       baseReqStr: base.reqStr,
       baseReqDex: base.reqDex,
       ethereal,
@@ -760,6 +763,7 @@ export function buildDiaD2EquipInstance(
       reqLevel: reqLv,
       reqStr: base.reqStr,
       reqDex: base.reqDex,
+      reqClass: base.reqClass,
       baseReqStr: base.reqStr,
       baseReqDex: base.reqDex,
       ethereal,
@@ -825,6 +829,7 @@ export function buildDiaD2EquipInstance(
     reqLevel: base.reqLevel,
     reqStr: base.reqStr,
     reqDex: base.reqDex,
+    reqClass: base.reqClass,
     baseReqStr: base.reqStr,
     baseReqDex: base.reqDex,
     ethereal,
@@ -844,7 +849,7 @@ export function buildDiaD2EquipInstance(
 export function wrapEquipToDropPayload(item: DiaEquipItem): DiaDropPayload {
   const style = DIA_RARITY_STYLE[item.rarity];
   const visualTier: DiaDropPayload['visualTier'] =
-    item.rarity === 'unique' || item.rarity === 'runeword'
+    item.rarity === 'unique' || item.rarity === 'runeword' || item.rarity === 'crafted'
       ? 'unique'
       : item.rarity === 'set'
         ? 'set'
@@ -863,13 +868,15 @@ export function wrapEquipToDropPayload(item: DiaEquipItem): DiaDropPayload {
     beamColor:
       item.rarity === 'unique' || item.rarity === 'runeword'
         ? '#f59e0b'
-        : item.rarity === 'set'
-          ? '#22c55e'
-          : item.rarity === 'rare'
-            ? '#facc15'
-            : item.rarity === 'magic'
-              ? '#60a5fa'
-              : '#e7e5e4',
+        : item.rarity === 'crafted'
+          ? '#fb923c'
+          : item.rarity === 'set'
+            ? '#22c55e'
+            : item.rarity === 'rare'
+              ? '#facc15'
+              : item.rarity === 'magic'
+                ? '#60a5fa'
+                : '#e7e5e4',
     visualTier,
     item,
   };

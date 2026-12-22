@@ -5,8 +5,10 @@ import {
   type DiaSkillDef,
 } from './diaSkillsData';
 import {
+  DIA_D2_BASES,
   DIA_D2_BASE_MAP,
   createStarterEquipmentAndBag,
+  getDiaItemRequiredClass,
   mergeDiaStats,
   type DiaEquipItem,
   type DiaEquipSlot,
@@ -24,6 +26,7 @@ import {
   recomputeSocketedItem,
 } from './diaD2UniquesSetsRunewords';
 import {
+  buildDiaD2EquipInstance,
   rollD2MonsterDrops,
   wrapEquipToDropPayload,
   type DiaDropPayload,
@@ -59,10 +62,12 @@ export interface DiaRpgProfile {
   classId: DiaClassId | null;
   ep4SetupCompleted: boolean;
   level: number;
+  reincarnation?: number;
   unspentSkillPoints: number;
   unspentStatPoints: number;
   investedStats: DiaCoreStats;
   skills: Record<string, number>;
+  skillBar: [string | null, string | null, string | null, string | null];
   equipment: Record<DiaEquipSlot, DiaEquipItem | null>;
   inventory: DiaEquipItem[];
   // Authentic Diablo II Expansion Stashes & Belt
@@ -105,6 +110,18 @@ export interface DiaDerivedStats {
   coldRes: number;
   lightRes: number;
   poisonRes: number;
+  maxFireRes: number;
+  maxColdRes: number;
+  maxLightRes: number;
+  maxPoisonRes: number;
+  reincarnation: number;
+  difficultyTierKo: string;
+  difficultyTierEn: string;
+  resPenalty: number;
+  statVitResBonus: number;
+  statEneResBonus: number;
+  avgRes: number;
+  elementalDamageMult: number;
   // Extended Diablo II Combat & Loot Attributes
   allSkills: number;
   magicFind: number;
@@ -190,6 +207,106 @@ function createStarterStash(): Pick<
   };
 }
 
+export function getDiaSkillPointBudget(level: number): number {
+  return Math.max(1, Math.floor(Number(level) || 1));
+}
+
+export function getTotalSpentDiaSkillPoints(skills: Record<string, number> | undefined): number {
+  if (!skills || typeof skills !== 'object') return 0;
+  let total = 0;
+  for (const rank of Object.values(skills)) {
+    const r = Math.floor(Number(rank) || 0);
+    if (r > 0) total += r;
+  }
+  return total;
+}
+
+/**
+ * Enforces the strict Diablo II skill point invariant:
+ * total permanent skill points (spent + unspent) === Math.max(1, level).
+ * If spent exceeds budget (e.g. after level resync or stale save), trims excess
+ * ranks from leaf/highest-reqLevel skills first so spent never exceeds level.
+ */
+export function reconcileDiaSkillPoints(p: DiaRpgProfile): boolean {
+  let changed = false;
+  const budget = getDiaSkillPointBudget(p.level);
+  let spent = getTotalSpentDiaSkillPoints(p.skills);
+
+  if (spent > budget && p.skills && typeof p.skills === 'object') {
+    let excess = spent - budget;
+    const cls = p.classId ? DIA_CLASS_MAP[p.classId] : null;
+    const skillMeta = new Map<string, DiaSkillDef>();
+    if (cls) {
+      for (const tree of cls.trees) {
+        for (const sk of tree.skills) skillMeta.set(sk.id, sk);
+      }
+    }
+    while (excess > 0) {
+      const investedIds = Object.keys(p.skills).filter((id) => (p.skills[id] || 0) > 0);
+      if (investedIds.length === 0) break;
+      // Prefer trimming skills that aren't required at rank 1 by another invested skill
+      const isBlockedAtRank1 = (id: string): boolean => {
+        if ((p.skills[id] || 0) > 1) return false;
+        for (const otherId of investedIds) {
+          if (otherId === id) continue;
+          const meta = skillMeta.get(otherId);
+          if (meta && meta.prereqs.includes(id)) return true;
+        }
+        return false;
+      };
+      const trimmable = investedIds.filter((id) => !isBlockedAtRank1(id));
+      const pool = trimmable.length > 0 ? trimmable : investedIds;
+      pool.sort((a, b) => {
+        const reqDiff = (skillMeta.get(b)?.reqLevel || 0) - (skillMeta.get(a)?.reqLevel || 0);
+        if (reqDiff !== 0) return reqDiff;
+        return (p.skills[b] || 0) - (p.skills[a] || 0);
+      });
+      const targetId = pool[0];
+      const nextRank = Math.max(0, Math.floor(Number(p.skills[targetId]) || 0) - 1);
+      if (nextRank <= 0) {
+        delete p.skills[targetId];
+      } else {
+        p.skills[targetId] = nextRank;
+      }
+      excess -= 1;
+      changed = true;
+    }
+    if (Array.isArray(p.skillBar)) {
+      for (let i = 0; i < 4; i++) {
+        const sid = p.skillBar[i];
+        if (sid && (p.skills[sid] || 0) <= 0) {
+          p.skillBar[i] = null;
+          changed = true;
+        }
+      }
+    }
+    spent = getTotalSpentDiaSkillPoints(p.skills);
+  }
+
+  const expectedUnspent = Math.max(0, budget - spent);
+  if (p.unspentSkillPoints !== expectedUnspent) {
+    p.unspentSkillPoints = expectedUnspent;
+    changed = true;
+  }
+  return changed;
+}
+
+export function reconcileDiaStatPoints(p: DiaRpgProfile): boolean {
+  const lv = Math.max(1, Math.floor(Number(p.level) || 1));
+  const statBudget = Math.max(0, (lv - 1) * 5);
+  const invested =
+    Math.max(0, Math.floor(Number(p.investedStats?.str) || 0)) +
+    Math.max(0, Math.floor(Number(p.investedStats?.dex) || 0)) +
+    Math.max(0, Math.floor(Number(p.investedStats?.vit) || 0)) +
+    Math.max(0, Math.floor(Number(p.investedStats?.ene) || 0));
+  const expectedUnspent = Math.max(0, statBudget - invested);
+  if (p.unspentStatPoints !== expectedUnspent) {
+    p.unspentStatPoints = expectedUnspent;
+    return true;
+  }
+  return false;
+}
+
 function createDefaultProfile(): DiaRpgProfile {
   const { equipment, inventory } = createStarterEquipmentAndBag();
   return {
@@ -198,10 +315,11 @@ function createDefaultProfile(): DiaRpgProfile {
     classId: null,
     ep4SetupCompleted: false,
     level: 1,
-    unspentSkillPoints: 0,
+    unspentSkillPoints: 1,
     unspentStatPoints: 0,
     investedStats: { str: 0, dex: 0, vit: 0, ene: 0 },
     skills: {},
+    skillBar: [null, null, null, null],
     equipment,
     inventory,
     ...createStarterStash(),
@@ -255,22 +373,35 @@ function loadProfileFromStorage(): DiaRpgProfile {
       : base.inventory;
 
     const beltRaw = Array.isArray(parsed.belt) && parsed.belt.length === 4 ? parsed.belt : base.belt;
+    const loadedClassId = parsed.classId && DIA_CLASS_MAP[parsed.classId] ? parsed.classId : null;
+    const loadedSkills = parsed.skills && typeof parsed.skills === 'object' ? { ...parsed.skills } : {};
+    const rawSkillBar = Array.isArray(parsed.skillBar) && parsed.skillBar.length === 4 ? parsed.skillBar : base.skillBar;
+    const sanitizedSkillBar: [string | null, string | null, string | null, string | null] = [0, 1, 2, 3].map((i) => {
+      const sid = rawSkillBar[i];
+      if (typeof sid !== 'string' || !sid) return null;
+      if (loadedClassId && (!findSkillInClass(loadedClassId, sid) || (loadedSkills[sid] || 0) <= 0)) {
+        return null;
+      }
+      return sid;
+    }) as [string | null, string | null, string | null, string | null];
 
-    return {
+    const loaded: DiaRpgProfile = {
       version: 1,
       nickname: typeof parsed.nickname === 'string' ? parsed.nickname.slice(0, 16) : '',
-      classId: parsed.classId && DIA_CLASS_MAP[parsed.classId] ? parsed.classId : null,
+      classId: loadedClassId,
       ep4SetupCompleted: Boolean(parsed.ep4SetupCompleted),
-      level: Math.max(1, Number(parsed.level) || 1),
-      unspentSkillPoints: Math.max(0, Number(parsed.unspentSkillPoints) || 0),
-      unspentStatPoints: Math.max(0, Number(parsed.unspentStatPoints) || 0),
+      level: Math.max(1, Math.floor(Number(parsed.level) || 1)),
+      reincarnation: Math.max(0, Math.floor(Number(parsed.reincarnation) || 0)),
+      unspentSkillPoints: Math.max(0, Math.floor(Number(parsed.unspentSkillPoints) || 0)),
+      unspentStatPoints: Math.max(0, Math.floor(Number(parsed.unspentStatPoints) || 0)),
       investedStats: {
         str: Math.max(0, Number(parsed.investedStats?.str) || 0),
         dex: Math.max(0, Number(parsed.investedStats?.dex) || 0),
         vit: Math.max(0, Number(parsed.investedStats?.vit) || 0),
         ene: Math.max(0, Number(parsed.investedStats?.ene) || 0),
       },
-      skills: parsed.skills && typeof parsed.skills === 'object' ? { ...parsed.skills } : {},
+      skills: loadedSkills,
+      skillBar: sanitizedSkillBar,
       equipment: migratedEquip,
       inventory: migratedBag,
       runes: parsed.runes && typeof parsed.runes === 'object' ? { ...parsed.runes } : base.runes,
@@ -296,6 +427,10 @@ function loadProfileFromStorage(): DiaRpgProfile {
         setsFound: Number(parsed.dropStats?.setsFound) || 0,
       },
     };
+    if (reconcileDiaSkillPoints(loaded)) {
+      saveProfileToStorage(loaded);
+    }
+    return loaded;
   } catch {
     return createDefaultProfile();
   }
@@ -367,10 +502,30 @@ export function computeDiaBuildSummary(profile: DiaRpgProfile): DiaBuildSummary 
   };
 }
 
+export function getDiaReincarnationDifficulty(reincarnation: number): {
+  reincarnation: number;
+  resPenalty: number;
+  tierKo: string;
+  tierEn: string;
+} {
+  const r = Math.max(0, Math.floor(Number(reincarnation) || 0));
+  if (r === 0) return { reincarnation: 0, resPenalty: 0, tierKo: '노멀 (보통)', tierEn: 'Normal' };
+  if (r === 1) return { reincarnation: 1, resPenalty: -40, tierKo: '나이트메어 (악몽)', tierEn: 'Nightmare' };
+  if (r === 2) return { reincarnation: 2, resPenalty: -100, tierKo: '헬 (지옥)', tierEn: 'Hell' };
+  const extraPenalty = Math.min(60, (r - 2) * 20);
+  return {
+    reincarnation: r,
+    resPenalty: -(100 + extraPenalty),
+    tierKo: `인페르노 (${r}환생)`,
+    tierEn: `Inferno (NG+${r})`,
+  };
+}
+
 export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats {
   const cls = DIA_CLASS_MAP[profile.classId || 'paladin'];
   const lv = Math.max(1, profile.level || 1);
   const now = Date.now();
+  const diff = getDiaReincarnationDifficulty(profile.reincarnation || 0);
 
   let totalGearStats = {};
   const setPiecesEquipped = new Map<string, Set<string>>();
@@ -462,21 +617,24 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   const edPct = st.edPct || 0;
   const edefPct = st.edefPct || 0;
 
-  let fireRes = (st.allRes || 0) + (st.fireRes || 0);
-  let coldRes = (st.allRes || 0) + (st.coldRes || 0);
-  let lightRes = (st.allRes || 0) + (st.lightRes || 0);
-  let poisonRes = (st.allRes || 0) + (st.poisonRes || 0);
+  // Base resistances start with Reincarnation (Normal/Nightmare/Hell/Inferno) penalty + gear/charm/set resists
+  let fireRes = diff.resPenalty + (st.allRes || 0) + (st.fireRes || 0);
+  let coldRes = diff.resPenalty + (st.allRes || 0) + (st.coldRes || 0);
+  let lightRes = diff.resPenalty + (st.allRes || 0) + (st.lightRes || 0);
+  let poisonRes = diff.resPenalty + (st.allRes || 0) + (st.poisonRes || 0);
 
-  // 4. Active Utility Potion Buffs (Thawing +50 Cold Res, Antidote +50 Poison Res)
-  let maxColdCap = 75;
-  let maxPoisonCap = 75;
+  // 4. Max Resistance Caps (base 75%, boosted by runes/uniques & potions up to Diablo II 95% hard cap)
+  let maxFireCap = Math.min(95, 75 + ((st as any).maxFireRes || 0));
+  let maxColdCap = Math.min(95, 75 + ((st as any).maxColdRes || 0));
+  let maxLightCap = Math.min(95, 75 + ((st as any).maxLightRes || 0));
+  let maxPoisonCap = Math.min(95, 75 + ((st as any).maxPoisonRes || 0));
   if ((profile.potionBuffs?.thawingUntil || 0) > now) {
     coldRes += 50;
-    maxColdCap = 85;
+    maxColdCap = Math.min(95, maxColdCap + 10);
   }
   if ((profile.potionBuffs?.antidoteUntil || 0) > now) {
     poisonRes += 50;
-    maxPoisonCap = 85;
+    maxPoisonCap = Math.min(95, maxPoisonCap + 10);
   }
 
   // 5. Invested Class Skills (+All Skills boosts every invested skill!)
@@ -516,6 +674,14 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   const dex = cls.baseStats.dex + profile.investedStats.dex + gearDex;
   const vit = cls.baseStats.vit + profile.investedStats.vit + gearVit;
   const ene = cls.baseStats.ene + profile.investedStats.ene + gearEne;
+
+  // Stat-driven elemental fortitude: VIT fortifies Fire/Poison (+1% per 15 VIT), ENE attunes Cold/Light (+1% per 15 ENE)
+  const statVitResBonus = Math.floor(Math.max(0, vit - cls.baseStats.vit) / 15);
+  const statEneResBonus = Math.floor(Math.max(0, ene - cls.baseStats.ene) / 15);
+  fireRes += statVitResBonus;
+  poisonRes += statVitResBonus;
+  coldRes += statEneResBonus;
+  lightRes += statEneResBonus;
 
   const baseMelee = 12 + str * 1.15 + gearAtk + (lv - 1) * 2;
   const meleeAtk = Math.round(baseMelee * (1 + (skillAtkPct + edPct * 0.45) / 100));
@@ -580,10 +746,22 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
     stamina,
     maxMp,
     critChance,
-    fireRes: clampRes(fireRes, 80),
+    fireRes: clampRes(fireRes, maxFireCap),
     coldRes: clampRes(coldRes, maxColdCap),
-    lightRes: clampRes(lightRes, 80),
+    lightRes: clampRes(lightRes, maxLightCap),
     poisonRes: clampRes(poisonRes, maxPoisonCap),
+    maxFireRes: maxFireCap,
+    maxColdRes: maxColdCap,
+    maxLightRes: maxLightCap,
+    maxPoisonRes: maxPoisonCap,
+    reincarnation: diff.reincarnation,
+    difficultyTierKo: diff.tierKo,
+    difficultyTierEn: diff.tierEn,
+    resPenalty: diff.resPenalty,
+    statVitResBonus,
+    statEneResBonus,
+    avgRes: Math.round((clampRes(fireRes, maxFireCap) + clampRes(coldRes, maxColdCap) + clampRes(lightRes, maxLightCap) + clampRes(poisonRes, maxPoisonCap)) / 4),
+    elementalDamageMult: Math.round((1 - Math.round((clampRes(fireRes, maxFireCap) + clampRes(coldRes, maxColdCap) + clampRes(lightRes, maxLightCap) + clampRes(poisonRes, maxPoisonCap)) / 4) / 100) * 100) / 100,
     allSkills,
     magicFind: Math.max(0, Math.round(st.mfPct || 0)),
     goldFind: Math.max(0, Math.round(st.gfPct || 0)),
@@ -700,9 +878,37 @@ export function subscribeDiaRpg(listener: Listener): () => void {
   };
 }
 
+export function applyDiaResistanceToDamage(
+  rawDamage: number,
+  element: 'physical' | 'fire' | 'cold' | 'light' | 'poison' | 'mixed' = 'mixed',
+): number {
+  if (!Number.isFinite(rawDamage) || rawDamage <= 0) return 0;
+  const { derived } = runtimeState;
+  const physMult = 1 - Math.min(50, Math.max(0, derived.drPct || 0)) / 100;
+  if (element === 'physical') {
+    return Math.max(1, Math.round(rawDamage * physMult));
+  }
+  if (element === 'mixed') {
+    const elemMult = Math.max(0.05, 1 - (derived.avgRes || 0) / 100);
+    return Math.max(1, Math.round(rawDamage * (0.6 * physMult + 0.4 * elemMult)));
+  }
+  const resVal =
+    element === 'fire'
+      ? derived.fireRes
+      : element === 'cold'
+        ? derived.coldRes
+        : element === 'light'
+          ? derived.lightRes
+          : derived.poisonRes;
+  const mult = Math.max(0.05, 1 - resVal / 100);
+  return Math.max(1, Math.round(rawDamage * mult));
+}
+
 export function syncDiaEngineContext(ctx: {
   episode?: number;
   level?: number;
+  reincarnation?: number;
+  inArena?: boolean;
   inElwinVillage?: boolean;
   lang?: 'ko' | 'en';
   started?: boolean;
@@ -711,11 +917,24 @@ export function syncDiaEngineContext(ctx: {
   let changed = false;
   const p = runtimeState.profile;
 
-  if (typeof ctx.level === 'number' && ctx.level > p.level) {
-    const gained = ctx.level - p.level;
-    p.level = ctx.level;
-    p.unspentSkillPoints += gained;
-    p.unspentStatPoints += gained * 5;
+  if (typeof ctx.level === 'number' && Number.isFinite(ctx.level) && !ctx.inArena) {
+    const nextLevel = Math.max(1, Math.floor(ctx.level));
+    if (nextLevel !== p.level) {
+      p.level = nextLevel;
+      changed = true;
+    }
+  }
+  if (typeof ctx.reincarnation === 'number' && Number.isFinite(ctx.reincarnation)) {
+    const nextReinc = Math.max(0, Math.floor(ctx.reincarnation));
+    if ((p.reincarnation || 0) !== nextReinc) {
+      p.reincarnation = nextReinc;
+      changed = true;
+    }
+  }
+  if (reconcileDiaStatPoints(p)) {
+    changed = true;
+  }
+  if (reconcileDiaSkillPoints(p)) {
     changed = true;
   }
   if (typeof ctx.episode === 'number' && ctx.episode !== runtimeState.activeEpisode) {
@@ -777,33 +996,324 @@ export function closeEp4SetupModal(): void {
   notify();
 }
 
+/**
+ * Banks skill points earned during Episodes 0-3 (where skill selection popups are suppressed)
+ * so the player can spend all accumulated early skill points immediately upon starting Episode 4.
+ */
+export function syncDiaArenaLevel(arenaLevel: number): void {
+  if (!Number.isFinite(arenaLevel)) return;
+  const p = runtimeState.profile;
+  const nextLevel = Math.max(1, Math.floor(arenaLevel));
+  let changed = false;
+  if (nextLevel !== p.level) {
+    p.level = nextLevel;
+    changed = true;
+  }
+  if (reconcileDiaStatPoints(p)) changed = true;
+  if (reconcileDiaSkillPoints(p)) changed = true;
+  if (changed) notify();
+}
+
+export function bankEarlyDiaSkillPoints(_points: number, arenaLevel?: number): { total: number; gained: number } {
+  const p = runtimeState.profile;
+  const prevUnspent = p.unspentSkillPoints;
+  if (typeof arenaLevel === 'number' && Number.isFinite(arenaLevel)) {
+    const nextLevel = Math.max(1, Math.floor(arenaLevel));
+    if (nextLevel !== p.level) {
+      p.level = nextLevel;
+    }
+  }
+  reconcileDiaStatPoints(p);
+  reconcileDiaSkillPoints(p);
+  const gained = Math.max(0, p.unspentSkillPoints - prevUnspent);
+  notify();
+  return { total: p.unspentSkillPoints, gained };
+}
+
 export function completeEp4Setup(nickname: string, classId: DiaClassId): void {
   const cleanName = nickname.trim().slice(0, 16) || (runtimeState.lang === 'ko' ? '카단' : 'Kadan');
   const p = runtimeState.profile;
-  const wasFirstSetup = !p.ep4SetupCompleted;
   p.nickname = cleanName;
   if (p.classId && p.classId !== classId) {
-    const spent = Object.values(p.skills).reduce((s, r) => s + r, 0);
     p.skills = {};
-    p.unspentSkillPoints += spent;
+    p.skillBar = [null, null, null, null];
   }
   p.classId = classId;
   p.ep4SetupCompleted = true;
-  if (wasFirstSetup && p.unspentSkillPoints < 1 && Object.keys(p.skills).length === 0) {
-    p.unspentSkillPoints = Math.max(1, p.level);
-  }
+  reconcileDiaSkillPoints(p);
   runtimeState.showEp4Modal = false;
   const cls = DIA_CLASS_MAP[classId];
+  const availablePts = p.unspentSkillPoints;
   notify(
     runtimeState.lang === 'ko'
-      ? `${cleanName} (${cls.nameKo}) 선택 완료! 시작 스킬 포인트가 지급되었습니다.`
-      : `${cleanName} (${cls.nameEn}) selected! Starting skill point granted.`,
+      ? `${cleanName} (${cls.nameKo}) 선택 완료! 보유 스킬 포인트 ${availablePts}개를 지금 사용할 수 있습니다.`
+      : `${cleanName} (${cls.nameEn}) selected! ${availablePts} banked skill point(s) ready to spend.`,
+  );
+}
+
+export type DiaShapeshiftForm = 'human' | 'werewolf' | 'werebear';
+
+export type DiaSkillFormRule =
+  | 'transform_werewolf'
+  | 'transform_werebear'
+  | 'werewolf_only'
+  | 'werebear_only'
+  | 'any_beast'
+  | 'allowed_while_shifted'
+  | 'human_only';
+
+const DRU_ALLOWED_WHILE_SHIFTED_IDS = new Set<string>([
+  // All 10 Druid Summoning skills (D2 / D2R: usable while shapeshifted)
+  'dru_raven',
+  'dru_poison_creeper',
+  'dru_oak_sage',
+  'dru_spirit_wolf',
+  'dru_carrion_vine',
+  'dru_heart_of_wolverine',
+  'dru_dire_wolf',
+  'dru_solar_creeper',
+  'dru_spirit_of_barbs',
+  'dru_grizzly',
+  // Persistent Elemental skills (D2R 2.4+: usable/maintained while shapeshifted)
+  'dru_armageddon',
+  'dru_hurricane',
+  'dru_cyclone_armor',
+  // Shapeshift passive
+  'dru_lycanthropy',
+]);
+
+const DRU_WEREWOLF_ONLY_IDS = new Set<string>([
+  'dru_feral_rage',
+  'dru_rabies',
+  'dru_fury',
+]);
+
+const DRU_WEREBEAR_ONLY_IDS = new Set<string>([
+  'dru_maul',
+  'dru_shock_wave',
+]);
+
+const DRU_ANY_BEAST_IDS = new Set<string>([
+  'dru_fire_claws',
+  'dru_hunger',
+]);
+
+/**
+ * Authentic Diablo II (D2R 2.4+) shapeshift casting rules:
+ * - Summons & persistent elemental skills (Armageddon, Hurricane, Cyclone Armor) can be used while shifted.
+ * - Direct-cast elemental spells (Firestorm, Molten Boulder, Arctic Blast, Fissure, Twister, Volcano, Tornado)
+ *   and other non-druid direct spells require reverting to Human form first.
+ * - Beast-only attacks require matching Werewolf / Werebear form.
+ */
+export function classifyDiaSkillShapeshiftRule(skillId: string): DiaSkillFormRule {
+  if (skillId === 'dru_werewolf') return 'transform_werewolf';
+  if (skillId === 'dru_werebear') return 'transform_werebear';
+  if (DRU_WEREWOLF_ONLY_IDS.has(skillId)) return 'werewolf_only';
+  if (DRU_WEREBEAR_ONLY_IDS.has(skillId)) return 'werebear_only';
+  if (DRU_ANY_BEAST_IDS.has(skillId)) return 'any_beast';
+  if (DRU_ALLOWED_WHILE_SHIFTED_IDS.has(skillId)) return 'allowed_while_shifted';
+  return 'human_only';
+}
+
+interface DiaShapeshiftOverride {
+  form: DiaShapeshiftForm;
+  untilMs: number;
+  returnToForm: DiaShapeshiftForm;
+  reasonKo?: string;
+  reasonEn?: string;
+}
+
+let preferredShapeshiftForm: 'werewolf' | 'werebear' | null = null;
+let shapeshiftOverride: DiaShapeshiftOverride | null = null;
+
+export function getDefaultDiaShapeshiftForm(profile?: DiaRpgProfile): DiaShapeshiftForm {
+  const p = profile || runtimeState.profile;
+  if (p.classId !== 'druid') return 'human';
+  const bar = Array.isArray(p.skillBar) ? p.skillBar : [];
+  const hasWolfLearned = (p.skills['dru_werewolf'] || 0) > 0;
+  const hasBearLearned = (p.skills['dru_werebear'] || 0) > 0;
+
+  const wolfOnBar = hasWolfLearned && bar.includes('dru_werewolf');
+  const bearOnBar = hasBearLearned && bar.includes('dru_werebear');
+
+  if (wolfOnBar && bearOnBar) {
+    if (preferredShapeshiftForm === 'werebear') return 'werebear';
+    if (preferredShapeshiftForm === 'werewolf') return 'werewolf';
+    return bar.indexOf('dru_werewolf') <= bar.indexOf('dru_werebear') ? 'werewolf' : 'werebear';
+  }
+  if (wolfOnBar) return 'werewolf';
+  if (bearOnBar) return 'werebear';
+
+  // If a beast-only skill is registered on the skill bar and its transform prereq is learned, default to that form
+  for (const sid of bar) {
+    if (!sid || (p.skills[sid] || 0) <= 0) continue;
+    const rule = classifyDiaSkillShapeshiftRule(sid);
+    if (rule === 'werewolf_only' && hasWolfLearned) return 'werewolf';
+    if (rule === 'werebear_only' && hasBearLearned) return 'werebear';
+    if (rule === 'any_beast') {
+      if (preferredShapeshiftForm === 'werebear' && hasBearLearned) return 'werebear';
+      if (hasWolfLearned) return 'werewolf';
+      if (hasBearLearned) return 'werebear';
+    }
+  }
+
+  return 'human';
+}
+
+export function getActiveDiaShapeshiftForm(
+  profile?: DiaRpgProfile,
+  nowMs = Date.now(),
+): DiaShapeshiftForm {
+  const defaultForm = getDefaultDiaShapeshiftForm(profile);
+  if (defaultForm === 'human') return 'human';
+  if (shapeshiftOverride && nowMs < shapeshiftOverride.untilMs) {
+    return shapeshiftOverride.form;
+  }
+  return defaultForm;
+}
+
+export function getDiaShapeshiftStatus(
+  profile?: DiaRpgProfile,
+  nowMs = Date.now(),
+): {
+  defaultForm: DiaShapeshiftForm;
+  activeForm: DiaShapeshiftForm;
+  isTemporarilyHuman: boolean;
+  reasonKo?: string;
+  reasonEn?: string;
+} {
+  const defaultForm = getDefaultDiaShapeshiftForm(profile);
+  const overrideActive = Boolean(
+    defaultForm !== 'human' && shapeshiftOverride && nowMs < shapeshiftOverride.untilMs,
+  );
+  const activeForm = overrideActive && shapeshiftOverride ? shapeshiftOverride.form : defaultForm;
+  return {
+    defaultForm,
+    activeForm,
+    isTemporarilyHuman: overrideActive && activeForm === 'human',
+    reasonKo: overrideActive ? shapeshiftOverride?.reasonKo : undefined,
+    reasonEn: overrideActive ? shapeshiftOverride?.reasonEn : undefined,
+  };
+}
+
+export function triggerTemporaryDiaFormShift(
+  form: DiaShapeshiftForm,
+  durationMs: number,
+  returnToForm: DiaShapeshiftForm,
+  reasonKo?: string,
+  reasonEn?: string,
+  nowMs = Date.now(),
+): boolean {
+  const prevActive = getActiveDiaShapeshiftForm(undefined, nowMs);
+  shapeshiftOverride = {
+    form,
+    untilMs: nowMs + Math.max(250, durationMs),
+    returnToForm,
+    reasonKo,
+    reasonEn,
+  };
+  if (prevActive !== form) {
+    for (const fn of listeners) fn(runtimeState);
+    return true;
+  }
+  return false;
+}
+
+export function setActiveDiaShapeshiftForm(form: 'werewolf' | 'werebear'): boolean {
+  const prev = getActiveDiaShapeshiftForm();
+  preferredShapeshiftForm = form;
+  shapeshiftOverride = null;
+  if (prev !== form) {
+    for (const fn of listeners) fn(runtimeState);
+    return true;
+  }
+  return false;
+}
+
+export function clearTemporaryDiaFormShift(): void {
+  if (!shapeshiftOverride) return;
+  shapeshiftOverride = null;
+  for (const fn of listeners) fn(runtimeState);
+}
+
+/**
+ * Checks if a temporary human-form cast window has expired; if so, restores the default beast form,
+ * notifies HUD subscribers, and returns the re-entered beast form so the engine can play reshift VFX.
+ */
+export function tickDiaShapeshiftState(nowMs = Date.now()): 'werewolf' | 'werebear' | null {
+  if (!shapeshiftOverride) return null;
+  if (nowMs < shapeshiftOverride.untilMs) return null;
+  const wasHuman = shapeshiftOverride.form === 'human';
+  shapeshiftOverride = null;
+  const restored = getDefaultDiaShapeshiftForm();
+  for (const fn of listeners) fn(runtimeState);
+  if (wasHuman && (restored === 'werewolf' || restored === 'werebear')) {
+    return restored;
+  }
+  return null;
+}
+
+export function assignDiaSkillToBar(slotIndex: 0 | 1 | 2 | 3, skillId: string | null): boolean {
+  const p = runtimeState.profile;
+  if (!Array.isArray(p.skillBar) || p.skillBar.length !== 4) {
+    p.skillBar = [null, null, null, null];
+  }
+  shapeshiftOverride = null;
+  if (skillId === null) {
+    p.skillBar[slotIndex] = null;
+    notify(
+      runtimeState.lang === 'ko'
+        ? `하단 스킬창 ${slotIndex + 1}번 슬롯을 비웠습니다.`
+        : `Cleared skill bar slot ${slotIndex + 1}.`,
+    );
+    return true;
+  }
+  if (!p.classId) return false;
+  const skill = findSkillInClass(p.classId, skillId);
+  if (!skill || (p.skills[skillId] || 0) <= 0) return false;
+  for (let i = 0; i < 4; i++) {
+    if (i !== slotIndex && p.skillBar[i] === skillId) {
+      p.skillBar[i] = null;
+    }
+  }
+  p.skillBar[slotIndex] = skillId;
+  if (skillId === 'dru_werewolf') preferredShapeshiftForm = 'werewolf';
+  else if (skillId === 'dru_werebear') preferredShapeshiftForm = 'werebear';
+
+  const shiftNoteKo =
+    skillId === 'dru_werewolf'
+      ? ' — 늑대인간 변신 활성화!'
+      : skillId === 'dru_werebear'
+        ? ' — 곰인간 변신 활성화!'
+        : '';
+  const shiftNoteEn =
+    skillId === 'dru_werewolf'
+      ? ' — Werewolf form active!'
+      : skillId === 'dru_werebear'
+        ? ' — Werebear form active!'
+        : '';
+
+  notify(
+    runtimeState.lang === 'ko'
+      ? `하단 스킬창 ${slotIndex + 1}번 슬롯에 [${skill.nameKo}] 등록 완료!${shiftNoteKo}`
+      : `Assigned [${skill.nameEn}] to skill bar slot ${slotIndex + 1}!${shiftNoteEn}`,
+  );
+  return true;
+}
+
+export function openDiaSkillTreeWindow(slotIndex?: 0 | 1 | 2 | 3): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent('snshero:open-dia-skill-tree', {
+      detail: { slotIndex: typeof slotIndex === 'number' ? slotIndex : null },
+    }),
   );
 }
 
 export function investDiaSkill(skillId: string, amount = 1): boolean {
   const p = runtimeState.profile;
   if (!p.classId) return false;
+  reconcileDiaSkillPoints(p);
   const skill = findSkillInClass(p.classId, skillId);
   if (!skill) return false;
   const check = canUnlockOrUpgradeSkill(p, skill);
@@ -816,7 +1326,7 @@ export function investDiaSkill(skillId: string, amount = 1): boolean {
   );
   if (maxSpend <= 0) return false;
   p.skills[skillId] = curRank + maxSpend;
-  p.unspentSkillPoints -= maxSpend;
+  reconcileDiaSkillPoints(p);
   notify(
     runtimeState.lang === 'ko'
       ? `${skill.nameKo} 랭크 ${p.skills[skillId]} 달성${maxSpend > 1 ? ` (+${maxSpend})` : ''}`
@@ -875,6 +1385,16 @@ export function equipDiaItem(
   }
 
   const derived = computeDiaDerivedStats(p);
+
+  const reqClass = getDiaItemRequiredClass(item);
+  if (reqClass && p.classId !== reqClass) {
+    const reqCls = DIA_CLASS_MAP[reqClass];
+    return {
+      ok: false,
+      errorKo: `${reqCls.nameKo} 전용 장비입니다 (현재: ${p.classId ? DIA_CLASS_MAP[p.classId].nameKo : '미선택'})`,
+      errorEn: `${reqCls.nameEn}-only item (current: ${p.classId ? DIA_CLASS_MAP[p.classId].nameEn : 'None'})`,
+    };
+  }
 
   if (p.level < item.reqLevel) {
     return {
@@ -940,6 +1460,7 @@ export function estimateDiaItemSellGold(item: DiaEquipItem): number {
     socketed: 110,
     magic: 165,
     rare: 340,
+    crafted: 480,
     set: 620,
     unique: 950,
     runeword: 1500,
@@ -1406,6 +1927,259 @@ export function cubeSocketNormalItem(bagItemId: string): { ok: boolean; msgKo: s
   return { ok: true, msgKo, msgEn };
 }
 
+/**
+ * Convenience wrapper for Horadric Cube Hel-unsocketing on any item in bag or equipped.
+ */
+export function cubeUnsocketItem(itemId: string): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  if (p.inventory.some((x) => x.id === itemId)) {
+    return unsocketDiaItemWithHel({ source: 'bag', itemId });
+  }
+  for (const slot of Object.keys(p.equipment) as DiaEquipSlot[]) {
+    if (p.equipment[slot]?.id === itemId) {
+      return unsocketDiaItemWithHel({ source: 'equip', slot });
+    }
+  }
+  return { ok: false, msgKo: '아이템을 찾을 수 없습니다.', msgEn: 'Item not found.' };
+}
+
+/**
+ * Authentic D2 Horadric Cube Magic Item / Grand Charm Reroll Recipe:
+ * `1 Magic Item (or Charm) + 3 Any Perfect Gems` -> Rerolls affixes while preserving original `ilvl`!
+ */
+export function cubeRerollMagicItem(bagItemId: string): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  const idx = p.inventory.findIndex((x) => x.id === bagItemId);
+  if (idx < 0) return { ok: false, msgKo: '가방에서 아이템을 찾을 수 없습니다.', msgEn: 'Item not found in bag.' };
+  const item = p.inventory[idx];
+  if (item.rarity !== 'magic') {
+    return {
+      ok: false,
+      msgKo: '호라드림의 함 재연성(3 최상급 보석)은 [매직] 등급 장비 또는 부적에만 가능합니다.',
+      msgEn: '3 Perfect Gems rerolling works strictly on Magic items or Magic Charms.',
+    };
+  }
+  const base = item.baseId ? DIA_D2_BASE_MAP[item.baseId] : undefined;
+  if (!base) {
+    return { ok: false, msgKo: '지원되지 않는 베이스 아이템입니다.', msgEn: 'Unsupported base item.' };
+  }
+  const perfGems = DIA_D2_GEMS.filter((g) => g.grade === 5 && (p.gems[g.id] || 0) > 0);
+  const totalPerf = perfGems.reduce((s, g) => s + (p.gems[g.id] || 0), 0);
+  if (totalPerf < 3) {
+    return {
+      ok: false,
+      msgKo: `최상급 보석 3개가 필요합니다. (보유 총 ${totalPerf}개)`,
+      msgEn: `Requires 3 Perfect Gems (have ${totalPerf} total).`,
+    };
+  }
+
+  let need = 3;
+  for (const g of perfGems) {
+    const take = Math.min(need, p.gems[g.id] || 0);
+    p.gems[g.id] = (p.gems[g.id] || 0) - take;
+    need -= take;
+    if (need <= 0) break;
+  }
+
+  const rerolled = buildDiaD2EquipInstance(base, item.ilvl || Math.max(20, p.level), 'magic', {
+    forceEthereal: item.ethereal,
+  });
+  p.inventory[idx] = { ...rerolled, id: item.id };
+  const msgKo = `[호라드림의 함] 최상급 보석 ×3 → [${rerolled.nameKo}] 재연성 완료!`;
+  const msgEn = `[Horadric Cube] 3 Perfect Gems -> Rerolled [${rerolled.nameEn}]!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+/**
+ * Authentic D2 Horadric Cube Tier Upgrade (Normal -> Exceptional, Exceptional -> Elite)
+ * for Rare & Unique Weapons/Armor/Helms/Shields.
+ */
+export function cubeUpgradeEquipTier(bagItemId: string): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  const idx = p.inventory.findIndex((x) => x.id === bagItemId);
+  if (idx < 0) return { ok: false, msgKo: '가방에서 아이템을 찾을 수 없습니다.', msgEn: 'Item not found in bag.' };
+  const item = p.inventory[idx];
+  if (item.rarity !== 'rare' && item.rarity !== 'unique') {
+    return {
+      ok: false,
+      msgKo: '등급 업그레이드는 [레어] 또는 [유니크] 장비만 가능합니다.',
+      msgEn: 'Tier upgrading only works on Rare or Unique gear.',
+    };
+  }
+  const curBase = item.baseId ? DIA_D2_BASE_MAP[item.baseId] : undefined;
+  if (!curBase || curBase.tier === 'elite' || curBase.category !== 'equip') {
+    return {
+      ok: false,
+      msgKo: '이미 엘리트 등급이거나 업그레이드할 수 없는 슬롯입니다.',
+      msgEn: 'Already Elite tier or non-upgradeable item.',
+    };
+  }
+  const nextTier = curBase.tier === 'normal' ? 'exceptional' : 'elite';
+  const nextBase =
+    DIA_D2_BASES.find((b) => b.subtype === curBase.subtype && b.tier === nextTier) ||
+    DIA_D2_BASES.find((b) => b.slot === curBase.slot && b.tier === nextTier);
+  if (!nextBase) {
+    return { ok: false, msgKo: '상위 등급 베이스를 찾을 수 없습니다.', msgEn: 'No higher-tier base available.' };
+  }
+
+  const isWeapon = item.slot === 'weapon';
+  // Normal->Exceptional: Weapon (Tal r07 + Shael r13 + P.Diamond) / Armor (Ral r08 + Sol r12 + P.Emerald)
+  // Exceptional->Elite: Weapon (Lum r17 + Pul r21 + P.Emerald) / Armor (Ko r18 + Lem r20 + P.Diamond)
+  const reqRune1 = curBase.tier === 'normal' ? (isWeapon ? 'r07' : 'r08') : isWeapon ? 'r17' : 'r18';
+  const reqRune2 = curBase.tier === 'normal' ? (isWeapon ? 'r13' : 'r12') : isWeapon ? 'r21' : 'r20';
+  const reqGem =
+    curBase.tier === 'normal'
+      ? isWeapon
+        ? 'gem_diamond_5'
+        : 'gem_emerald_5'
+      : isWeapon
+        ? 'gem_emerald_5'
+        : 'gem_diamond_5';
+
+  const r1Def = DIA_D2_RUNE_MAP[reqRune1];
+  const r2Def = DIA_D2_RUNE_MAP[reqRune2];
+  const gDef = DIA_D2_GEM_MAP[reqGem];
+  if ((p.runes[reqRune1] || 0) < 1 || (p.runes[reqRune2] || 0) < 1 || (p.gems[reqGem] || 0) < 1) {
+    return {
+      ok: false,
+      msgKo: `필요 재료: ${r1Def.nameKo} + ${r2Def.nameKo} + ${gDef.nameKo}`,
+      msgEn: `Requires: ${r1Def.nameEn} + ${r2Def.nameEn} + ${gDef.nameEn}`,
+    };
+  }
+
+  p.runes[reqRune1] -= 1;
+  p.runes[reqRune2] -= 1;
+  p.gems[reqGem] -= 1;
+
+  const boostedBaseStats: DiaEquipItem['stats'] = { ...(item.baseStats || item.stats) };
+  if (nextBase.baseAtk) {
+    boostedBaseStats.atk = Math.max(boostedBaseStats.atk || 0, Math.round((nextBase.baseAtk[0] + nextBase.baseAtk[1]) * 0.72));
+  }
+  if (nextBase.baseRanged) {
+    boostedBaseStats.rangedAtk = Math.max(boostedBaseStats.rangedAtk || 0, Math.round((nextBase.baseRanged[0] + nextBase.baseRanged[1]) * 0.72));
+  }
+  if (nextBase.baseDef) {
+    boostedBaseStats.def = Math.max(boostedBaseStats.def || 0, nextBase.baseDef[1]);
+  }
+  const upgraded = recomputeSocketedItem({
+    ...item,
+    baseId: nextBase.id,
+    baseTypeKo: nextBase.nameKo,
+    baseTypeEn: nextBase.nameEn,
+    tier: nextBase.tier,
+    reqLevel: Math.max(item.reqLevel, nextBase.reqLevel + (nextTier === 'exceptional' ? 5 : 7)),
+    baseReqStr: nextBase.reqStr,
+    baseReqDex: nextBase.reqDex,
+    baseStats: boostedBaseStats,
+  });
+  p.inventory[idx] = upgraded;
+  unequipUnmetRequirements(p);
+
+  const msgKo = `[호라드림의 함] ${upgraded.nameKo} (${nextBase.nameKo})로 등급 업그레이드 완료!`;
+  const msgEn = `[Horadric Cube] Upgraded ${upgraded.nameEn} to ${nextBase.nameEn} (${nextTier})!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export type DiaCubeCraftRecipeId = 'blood_gloves' | 'caster_amulet' | 'blood_ring' | 'hitpower_gloves';
+
+/**
+ * Authentic D2 Horadric Cube Blood / Caster / Hit Power Crafting Recipes (Orange Crafted Rarity):
+ * - blood_gloves: Magic Gloves base (or 150G) + Nef (#4) + Perfect Ruby
+ * - caster_amulet: Magic Amulet base (or 250G) + Ral (#8) + Perfect Amethyst
+ * - blood_ring: Magic Ring base (or 200G) + Sol (#12) + Perfect Ruby
+ * - hitpower_gloves: Magic Gloves base (or 150G) + Ort (#9) + Perfect Sapphire
+ */
+export function cubeCraftItem(recipe: DiaCubeCraftRecipeId): { ok: boolean; msgKo: string; msgEn: string; item?: DiaEquipItem } {
+  const p = runtimeState.profile;
+  if (p.inventory.length >= DIA_BAG_CAPACITY) {
+    return { ok: false, msgKo: '가방이 가득 찼습니다 (40/40).', msgEn: 'Bag is full (40/40).' };
+  }
+  const spec: Record<
+    DiaCubeCraftRecipeId,
+    {
+      runeId: string;
+      gemId: string;
+      baseId: string;
+      nameKo: string;
+      nameEn: string;
+      fixedStats: DiaEquipItem['stats'];
+      reqLevel: number;
+    }
+  > = {
+    blood_gloves: {
+      runeId: 'r04',
+      gemId: 'gem_ruby_5',
+      baseId: 'vampirebone_gloves',
+      nameKo: '피의 장갑 (크래프트)',
+      nameEn: 'Blood Vampirebone Gloves',
+      fixedStats: { cbPct: 10, lifeStealPct: 3, hp: 20, iasPct: 20, str: 10 },
+      reqLevel: 49,
+    },
+    caster_amulet: {
+      runeId: 'r08',
+      gemId: 'gem_amethyst_5',
+      baseId: 'amulet',
+      nameKo: '시전자의 목걸이 (크래프트)',
+      nameEn: 'Caster Craft Amulet',
+      fixedStats: { allSkills: 2, fcrPct: 18, mp: 35, ene: 12, allRes: 14 },
+      reqLevel: 55,
+    },
+    blood_ring: {
+      runeId: 'r12',
+      gemId: 'gem_ruby_5',
+      baseId: 'ring',
+      nameKo: '피의 반지 (크래프트)',
+      nameEn: 'Blood Craft Ring',
+      fixedStats: { lifeStealPct: 4, str: 15, hp: 38, allRes: 10, ar: 80 },
+      reqLevel: 48,
+    },
+    hitpower_gloves: {
+      runeId: 'r09',
+      gemId: 'gem_sapphire_5',
+      baseId: 'heavy_bracers',
+      nameKo: '타격강화 장갑 (크래프트)',
+      nameEn: 'Hit Power Craft Gloves',
+      fixedStats: { iasPct: 20, fhrPct: 10, atk: 18, dex: 12, coldRes: 22 },
+      reqLevel: 42,
+    },
+  };
+
+  const cfg = spec[recipe];
+  const rDef = DIA_D2_RUNE_MAP[cfg.runeId];
+  const gDef = DIA_D2_GEM_MAP[cfg.gemId];
+  if ((p.runes[cfg.runeId] || 0) < 1 || (p.gems[cfg.gemId] || 0) < 1) {
+    return {
+      ok: false,
+      msgKo: `크래프트 재료 부족: ${rDef.nameKo} 1개 + ${gDef.nameKo} 1개 (주얼 포함 자동 변환)`,
+      msgEn: `Requires: 1x ${rDef.nameEn} + 1x ${gDef.nameEn}`,
+    };
+  }
+
+  p.runes[cfg.runeId] -= 1;
+  p.gems[cfg.gemId] -= 1;
+
+  const base = DIA_D2_BASE_MAP[cfg.baseId] || DIA_D2_BASES[0];
+  const magicRoll = buildDiaD2EquipInstance(base, Math.max(60, p.level), 'rare');
+  const merged = mergeDiaStats(cfg.fixedStats, magicRoll.stats);
+  const crafted: DiaEquipItem = {
+    ...magicRoll,
+    id: `dia-craft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    rarity: 'crafted',
+    nameKo: cfg.nameKo,
+    nameEn: cfg.nameEn,
+    reqLevel: Math.max(cfg.reqLevel, Math.min(82, magicRoll.reqLevel)),
+    baseStats: merged,
+    stats: merged,
+  };
+  p.inventory.push(crafted);
+  const msgKo = `[호라드림의 함] 주황색 제작 아이템 [${crafted.nameKo}] 연성 완료!`;
+  const msgEn = `[Horadric Cube] Crafted orange [${crafted.nameEn}]!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn, item: crafted };
+}
+
 /* ============================================================================
  * POTION BELT, DRINKING, THROWING & GOLD SHOP
  * ========================================================================== */
@@ -1603,7 +2377,12 @@ function unequipUnmetRequirements(p: DiaRpgProfile): number {
   for (const slot of Object.keys(p.equipment) as DiaEquipSlot[]) {
     const it = p.equipment[slot];
     if (!it) continue;
-    if (derived.str < it.reqStr || derived.dex < it.reqDex || p.level < it.reqLevel) {
+    if (
+      derived.str < it.reqStr ||
+      derived.dex < it.reqDex ||
+      p.level < it.reqLevel ||
+      (getDiaItemRequiredClass(it) && getDiaItemRequiredClass(it) !== p.classId)
+    ) {
       if (p.inventory.length < DIA_BAG_CAPACITY) {
         p.equipment[slot] = null;
         p.inventory.push(it);
@@ -1638,11 +2417,11 @@ export function respecClassAndFullReset(newClassId: DiaClassId): void {
   p.ep4SetupCompleted = true;
   p.investedStats = { str: 0, dex: 0, vit: 0, ene: 0 };
   p.skills = {};
+  p.skillBar = [null, null, null, null];
+  shapeshiftOverride = null;
+  preferredShapeshiftForm = null;
   p.unspentStatPoints += statRefund;
-  p.unspentSkillPoints += skillRefund;
-  if (p.unspentSkillPoints < 1) {
-    p.unspentSkillPoints = Math.max(1, p.level);
-  }
+  reconcileDiaSkillPoints(p);
   const unequippedCount = unequipUnmetRequirements(p);
   const cls = DIA_CLASS_MAP[newClassId];
   notify(
@@ -1660,6 +2439,127 @@ export interface DiaSkillChoiceItem {
   nextRank: number;
   effectKo: string;
   effectEn: string;
+  synergyPct: number;
+  synergyTagKo?: string;
+  synergyTagEn?: string;
+}
+
+export interface DiaSkillSynergySummary {
+  totalPct: number;
+  breakdown: Array<{
+    sourceSkillId: string;
+    nameKo: string;
+    nameEn: string;
+    hardRank: number;
+    pctPerRank: number;
+    bonusPct: number;
+  }>;
+}
+
+/**
+ * Authentic Diablo II rule: ONLY hard points invested directly into synergy skills (capped at 20)
+ * grant synergy percentage bonuses; +All Skills soft bonuses do NOT increase synergy damage!
+ */
+export function computeDiaSkillSynergyBonus(
+  profile: DiaRpgProfile,
+  skillId: string,
+): DiaSkillSynergySummary {
+  if (!profile.classId) return { totalPct: 0, breakdown: [] };
+  const skill = findSkillInClass(profile.classId, skillId);
+  if (!skill?.synergies || skill.synergies.length === 0) {
+    return { totalPct: 0, breakdown: [] };
+  }
+  const breakdown: DiaSkillSynergySummary['breakdown'] = [];
+  let totalPct = 0;
+  for (const syn of skill.synergies) {
+    const srcSkill = findSkillInClass(profile.classId, syn.skillId);
+    if (!srcSkill) continue;
+    const hardRank = Math.min(20, Math.max(0, profile.skills[syn.skillId] || 0));
+    const bonusPct = hardRank * syn.pctPerRank;
+    totalPct += bonusPct;
+    breakdown.push({
+      sourceSkillId: syn.skillId,
+      nameKo: srcSkill.nameKo,
+      nameEn: srcSkill.nameEn,
+      hardRank,
+      pctPerRank: syn.pctPerRank,
+      bonusPct,
+    });
+  }
+  return { totalPct, breakdown };
+}
+
+/**
+ * Authentic D2 rule: soft `+All Skills` bonuses apply only if hardRank >= 1.
+ */
+export function getEffectiveSkillRank(
+  profile: DiaRpgProfile,
+  derived: DiaDerivedStats,
+  skillId: string,
+): { hardRank: number; softBonus: number; effectiveRank: number } {
+  const hardRank = Math.max(0, profile.skills[skillId] || 0);
+  const softBonus = hardRank >= 1 ? Math.max(0, derived.allSkills || 0) : 0;
+  return {
+    hardRank,
+    softBonus,
+    effectiveRank: hardRank + softBonus,
+  };
+}
+
+/**
+ * Computes D2-Survivors style synergy alignment badge for level-up cards:
+ * - Current synergy % received from already-invested hard skills
+ * - How many already-invested skills this skill boosts in return!
+ */
+export function getSkillCardSynergyTag(
+  profile: DiaRpgProfile,
+  skillId: string,
+): {
+  synergyPct: number;
+  boostsInvestedCount: number;
+  tagKo?: string;
+  tagEn?: string;
+} {
+  const syn = computeDiaSkillSynergyBonus(profile, skillId);
+  let boostsInvestedCount = 0;
+  if (profile.classId) {
+    const cls = DIA_CLASS_MAP[profile.classId];
+    if (cls) {
+      for (const t of cls.trees) {
+        for (const s of t.skills) {
+          if ((profile.skills[s.id] || 0) <= 0) continue;
+          if (s.synergies?.some((ref) => ref.skillId === skillId)) {
+            boostsInvestedCount += 1;
+          }
+        }
+      }
+    }
+  }
+  if (syn.totalPct > 0 && boostsInvestedCount > 0) {
+    return {
+      synergyPct: syn.totalPct,
+      boostsInvestedCount,
+      tagKo: `시너지 +${syn.totalPct}% · 연계 +${boostsInvestedCount}`,
+      tagEn: `Synergy +${syn.totalPct}% · Boosts ${boostsInvestedCount}`,
+    };
+  }
+  if (syn.totalPct > 0) {
+    return {
+      synergyPct: syn.totalPct,
+      boostsInvestedCount,
+      tagKo: `시너지 +${syn.totalPct}%`,
+      tagEn: `Synergy +${syn.totalPct}%`,
+    };
+  }
+  if (boostsInvestedCount > 0) {
+    return {
+      synergyPct: 0,
+      boostsInvestedCount,
+      tagKo: `주력 스킬 시너지 +${boostsInvestedCount}`,
+      tagEn: `Synergizes w/ ${boostsInvestedCount}`,
+    };
+  }
+  return { synergyPct: 0, boostsInvestedCount: 0 };
 }
 
 export function formatDiaSkillEffectSummary(skill: DiaSkillDef, lang: 'ko' | 'en'): string {
@@ -1712,6 +2612,7 @@ export function pickDiaSkillChoices(
       if (effLevel < skill.reqLevel) continue;
       const prereqsMet = skill.prereqs.every((preId) => getRank(preId) >= 1);
       if (!prereqsMet) continue;
+      const synTag = getSkillCardSynergyTag(profile, skill.id);
       eligible.push({
         skill,
         treeNameKo: tree.nameKo,
@@ -1720,6 +2621,9 @@ export function pickDiaSkillChoices(
         nextRank: rank + 1,
         effectKo: formatDiaSkillEffectSummary(skill, 'ko'),
         effectEn: formatDiaSkillEffectSummary(skill, 'en'),
+        synergyPct: synTag.synergyPct,
+        synergyTagKo: synTag.tagKo,
+        synergyTagEn: synTag.tagEn,
       });
     }
   }
@@ -1729,8 +2633,9 @@ export function pickDiaSkillChoices(
   const scored = eligible.map((item, idx) => {
     const tierBoost = item.skill.reqLevel >= 12 ? 0.25 : 0;
     const activeBoost = item.currentRank > 0 ? 0.15 : 0.2;
+    const synergyBoost = item.synergyTagEn ? 0.35 : 0;
     const jitter = Math.random() + ((options?.seedSalt || 0) * 0.0001 + idx * 0.00001);
-    return { item, score: tierBoost + activeBoost + jitter };
+    return { item, score: tierBoost + activeBoost + synergyBoost + jitter };
   });
   scored.sort((a, b) => b.score - a.score);
 
@@ -1753,7 +2658,10 @@ export function pickDiaSkillChoices(
   return picked;
 }
 
-export function grantAndInvestDiaSkillFromTower(skillId: string): {
+export function grantAndInvestDiaSkillFromTower(
+  skillId: string,
+  arenaLevel?: number,
+): {
   skill: DiaSkillDef | null;
   newRank: number;
 } {
@@ -1762,15 +2670,49 @@ export function grantAndInvestDiaSkillFromTower(skillId: string): {
   if (!p.classId) {
     p.classId = classId;
   }
+  if (typeof arenaLevel === 'number' && Number.isFinite(arenaLevel)) {
+    const nextLevel = Math.max(1, Math.floor(arenaLevel));
+    if (nextLevel !== p.level) {
+      p.level = nextLevel;
+    }
+  }
+  reconcileDiaStatPoints(p);
+  reconcileDiaSkillPoints(p);
   const skill = findSkillInClass(classId, skillId);
   if (!skill) return { skill: null, newRank: 0 };
   const cur = p.skills[skillId] || 0;
-  if (cur >= skill.maxRank) return { skill, newRank: cur };
+  if (cur >= skill.maxRank || p.unspentSkillPoints <= 0) {
+    return { skill, newRank: cur };
+  }
   p.skills[skillId] = cur + 1;
+  reconcileDiaSkillPoints(p);
   notify(
     runtimeState.lang === 'ko'
       ? `[타워] ${skill.nameKo} Lv.${p.skills[skillId]} 습득!`
       : `[Tower] Learned ${skill.nameEn} Lv.${p.skills[skillId]}!`,
   );
   return { skill, newRank: p.skills[skillId] };
+}
+
+export function resetDiaRpgState(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(DIA_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  shapeshiftOverride = null;
+  preferredShapeshiftForm = null;
+  runtimeState.profile = createDefaultProfile();
+  runtimeState.activeEpisode = 0;
+  runtimeState.inElwinVillage = false;
+  runtimeState.showEp4Modal = false;
+  notify();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('snshero:quest-save-cleared', () => {
+    resetDiaRpgState();
+  });
 }

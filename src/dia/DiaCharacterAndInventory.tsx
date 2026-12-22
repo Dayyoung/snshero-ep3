@@ -24,8 +24,12 @@ import {
   assignPotionToBelt,
   buyDiaPotionWithGold,
   collectDiaDropPayload,
+  cubeCraftItem,
   cubeCraftRejuvPotion,
+  cubeRerollMagicItem,
   cubeSocketNormalItem,
+  cubeUnsocketItem,
+  cubeUpgradeEquipTier,
   cubeUpgradeGem,
   cubeUpgradePotion,
   cubeUpgradeRune,
@@ -125,6 +129,13 @@ const PAPER_RARITY_BADGE: Record<
     border: '#eab308',
     labelKo: '레어',
     labelEn: 'Rare',
+  },
+  crafted: {
+    text: '#c2410c',
+    bg: '#fff7ed',
+    border: '#fb923c',
+    labelKo: '크래프트',
+    labelEn: 'Crafted',
   },
   set: {
     text: '#15803d',
@@ -691,6 +702,25 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
           (it.maxSockets || 0) === 0 &&
           !['amulet', 'ring1', 'ring2', 'gloves', 'belt', 'boots'].includes(it.slot),
       ),
+    [profile.inventory],
+  );
+
+  const cubeMagicRerollCandidates = useMemo(
+    () => profile.inventory.filter((it) => it.rarity === 'magic' && Boolean(it.baseId)),
+    [profile.inventory],
+  );
+  const cubeTierUpgradeCandidates = useMemo(
+    () =>
+      profile.inventory.filter(
+        (it) =>
+          (it.rarity === 'rare' || it.rarity === 'unique') &&
+          (it.tier === 'normal' || it.tier === 'exceptional') &&
+          it.itemCategory === 'equip',
+      ),
+    [profile.inventory],
+  );
+  const cubeSocketedClearCandidates = useMemo(
+    () => profile.inventory.filter((it) => (it.socketed?.length || 0) > 0),
     [profile.inventory],
   );
 
@@ -1751,6 +1781,85 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* Cube Magic Reroll, Tier Upgrade, Crafted Items & Hel Unsocketing */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 space-y-1.5">
+                <div className="text-xs font-black text-[#241c17]">
+                  {ko
+                    ? '주황 크래프트 제작 (룬 + 최상급 보석)'
+                    : 'Crafted Gear Recipes (Rune + Perfect Gem)'}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {(
+                    [
+                      { id: 'blood_gloves', ko: '피의 장갑 (네프+퍼루비)', en: 'Blood Gloves (Nef+PRuby)' },
+                      { id: 'caster_amulet', ko: '시전자 목걸이 (랄+퍼자)', en: 'Caster Amulet (Ral+PAme)' },
+                      { id: 'blood_ring', ko: '피의 반지 (솔+퍼루비)', en: 'Blood Ring (Sol+PRuby)' },
+                      { id: 'hitpower_gloves', ko: '타격 장갑 (오르트+퍼사)', en: 'HitPower Gloves (Ort+PSaph)' },
+                    ] as const
+                  ).map((rec) => (
+                    <button
+                      key={rec.id}
+                      type="button"
+                      onClick={() => showResult(cubeCraftItem(rec.id))}
+                      className="dia-paper-btn px-2 py-1 text-[11px] font-black"
+                    >
+                      {ko ? rec.ko : rec.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 space-y-1.5">
+                <div className="text-xs font-black text-[#241c17]">
+                  {ko
+                    ? '매직 재연성(최상급×3) · 등급 업그레이드 · 헬 소켓제거'
+                    : 'Magic Reroll (3 P.Gems) · Tier Up · Hel Unsocket'}
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {cubeMagicRerollCandidates.slice(0, 3).map((cand) => (
+                    <button
+                      key={`reroll-${cand.id}`}
+                      type="button"
+                      onClick={() => showResult(cubeRerollMagicItem(cand.id))}
+                      className="dia-paper-btn px-2 py-1 text-[11px] font-black text-sky-900"
+                    >
+                      {ko ? `재연성: ${cand.nameKo}` : `Reroll: ${cand.nameEn}`}
+                    </button>
+                  ))}
+                  {cubeTierUpgradeCandidates.slice(0, 3).map((cand) => (
+                    <button
+                      key={`up-${cand.id}`}
+                      type="button"
+                      onClick={() => showResult(cubeUpgradeEquipTier(cand.id))}
+                      className="dia-paper-btn px-2 py-1 text-[11px] font-black text-amber-900"
+                    >
+                      {ko ? `등급업: ${cand.nameKo}` : `Upgrade: ${cand.nameEn}`}
+                    </button>
+                  ))}
+                  {cubeSocketedClearCandidates.slice(0, 3).map((cand) => (
+                    <button
+                      key={`unsock-${cand.id}`}
+                      type="button"
+                      onClick={() => showResult(cubeUnsocketItem(cand.id))}
+                      className="dia-paper-btn px-2 py-1 text-[11px] font-black text-rose-900"
+                    >
+                      {ko ? `헬 소켓비우기: ${cand.nameKo}` : `Hel Clear: ${cand.nameEn}`}
+                    </button>
+                  ))}
+                  {cubeMagicRerollCandidates.length === 0 &&
+                    cubeTierUpgradeCandidates.length === 0 &&
+                    cubeSocketedClearCandidates.length === 0 && (
+                      <span className="text-[11px] text-[#6b6058]">
+                        {ko
+                          ? '가방에 매직(재연성), 노멀/익셉 레어·유니크(등급업), 또는 소켓 장착 장비가 있으면 표시됩니다.'
+                          : 'Shows bag Magic items (reroll), Normal/Excep Rare/Unique (upgrade), or socketed items (Hel clear).'}
+                      </span>
+                    )}
+                </div>
+              </div>
             </div>
 
             {/* 12-Category Instant Drop Verification Spawner */}
