@@ -679,13 +679,9 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   const vit = cls.baseStats.vit + profile.investedStats.vit + gearVit;
   const ene = cls.baseStats.ene + profile.investedStats.ene + gearEne;
 
-  // Stat-driven elemental fortitude: VIT fortifies Fire/Poison (+1% per 15 VIT), ENE attunes Cold/Light (+1% per 15 ENE)
-  const statVitResBonus = Math.floor(Math.max(0, vit - cls.baseStats.vit) / 15);
-  const statEneResBonus = Math.floor(Math.max(0, ene - cls.baseStats.ene) / 15);
-  fireRes += statVitResBonus;
-  poisonRes += statVitResBonus;
-  coldRes += statEneResBonus;
-  lightRes += statEneResBonus;
+  // Authentic D2R: Vitality / Energy do NOT grant free elemental resistances
+  const statVitResBonus = 0;
+  const statEneResBonus = 0;
 
   const baseMelee = 12 + str * 1.15 + gearAtk + (lv - 1) * 2;
   const meleeAtk = Math.round(baseMelee * (1 + (skillAtkPct + edPct * 0.45) / 100));
@@ -695,27 +691,33 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
 
   const spellPowerPct = Math.round(ene * 1.25 + gearSpellPct + skillSpellPct + (st.fcrPct || 0) * 0.35);
 
-  const baseAr = 45 + dex * 5 + gearAr + (lv - 1) * 12;
+  // Authentic D2R Attack Rating & Defense base formulas
+  const baseAr = Math.max(15, dex * 5 - 35 + gearAr);
   const attackRating = Math.round(baseAr * (1 + skillArPct / 100));
 
-  const baseDef = Math.floor(dex * 0.6) + gearDef + (lv - 1) * 3;
+  const baseDef = Math.floor(dex / 4) + gearDef;
   const defense = Math.round(baseDef * (1 + (skillDefPct + edefPct * 0.35) / 100));
 
+  // Exact D2R Chance to Block formula: floor((TotalBlocking * (Dex - 15)) / (clvl * 2)), capped at 75%
   const hasOffhand = Boolean(profile.equipment.offhand);
-  const rawBlock = (hasOffhand ? 10 : 0) + gearBlock + Math.floor(dex * 0.22) + skillBlockPct;
-  const blockChance = Math.min(75, Math.max(0, Math.round(rawBlock)));
+  const rawBlock =
+    hasOffhand && gearBlock + skillBlockPct > 0
+      ? Math.floor(((gearBlock + skillBlockPct) * Math.max(0, dex - 15)) / Math.max(1, lv * 2))
+      : 0;
+  const blockChance = Math.min(75, Math.max(0, rawBlock));
 
+  // Exact D2R Level-Up HP & Mana formulas (without arbitrary *4 / *3 inflation)
   const maxHp = Math.max(
     40,
     Math.round(
-      cls.baseHp + (vit - cls.baseStats.vit) * cls.hpPerVit + (lv - 1) * cls.hpPerLevel * 4 + gearHp + skillHpFlat,
+      cls.baseHp + (vit - cls.baseStats.vit) * cls.hpPerVit + (lv - 1) * cls.hpPerLevel + gearHp + skillHpFlat,
     ),
   );
-  const stamina = Math.round(cls.baseStamina + (vit - cls.baseStats.vit) * cls.staminaPerVit + (lv - 1) * 2);
+  const stamina = Math.round(cls.baseStamina + (vit - cls.baseStats.vit) * cls.staminaPerVit + (lv - 1) * 1);
   const maxMp = Math.max(
-    15,
+    10,
     Math.round(
-      cls.baseMp + (ene - cls.baseStats.ene) * cls.mpPerEne + (lv - 1) * cls.mpPerLevel * 3 + gearMp + skillMpFlat,
+      cls.baseMp + (ene - cls.baseStats.ene) * cls.mpPerEne + (lv - 1) * cls.mpPerLevel + gearMp + skillMpFlat,
     ),
   );
 

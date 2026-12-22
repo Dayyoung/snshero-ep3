@@ -2,6 +2,21 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-22 11:42 KST] [/dia 디아블로2 (D2R / Maxroll D2Planner) 스킬·소환수·스탯·아이템 시스템 전수조사 및 정통 공식 1:1 교정]
+- **원인 및 전수조사 결과**:
+  1. **해골 되살리기 Lv.2에서 3마리 소환 버그 & 소환수/투사체 공식 불일치 (`src/dia/diaArenaSkillsBridge.ts`)**:
+     - 기존 `nec_raise_skeleton` 상한(`3 + Math.floor(r / 2)`) 및 첫 시전 2마리+추가 1마리 로직 때문에 Lv.2에서 3마리 소환되는 문제 확인 → D2R 정통 공식 `r <= 3 ? r : 3 + Math.floor((r - 3) / 3)`(Lv.1=1, Lv.2=2, Lv.3=3, Lv.6=4...) 및 **1회 시전당 1마리 소환**으로 교정.
+     - `nec_raise_skeletal_mage`, `nec_revive`(`min(20, r)`), `dru_raven`(`min(5, r)`), `dru_spirit_wolf`(`min(5, r)`), `dru_dire_wolf`(`min(3, r)`), 어쌔신 덫 공유 상한(`5개`), 소서리스 히드라(`6마리`) 및 드루이드 영혼/덩굴 각 1종 상호배타 규칙, 필드 동반 소환수 유효 레벨(`+All Skills`) 반영 완료.
+     - `nec_teeth`(`min(24, r+1)`), `sor_charged_bolt`(`min(24, r+2)`), `ama_multiple_shot`(`min(24, r+1)`), `ama_strafe`(`min(10, 4+floor(r/4))`), `pal_blessed_hammer`(`1개/시전`) D2R 공식 교정.
+  2. **스탯 · 방어력 · 공격등급 · 블럭 · 저항 공식 교정 (`src/dia/diaRpgState.ts`)**:
+     - VIT/ENE 기반 임의 원소 저항 보너스 제거(`0%`), 레벨업 HP/MP 임의 `*4`/`*3` 배수 제거(클래스별 정통 `hpPerLevel`/`mpPerLevel` 적용).
+     - `baseDef = floor(dex/4) + gearDef`, `baseAr = max(15, dex*5 - 35 + gearAr)`, `blockChance = floor((TotalBlock * max(0, dex - 15)) / (clvl * 2))` (최대 75%) D2R 정통 공식 반영.
+  3. **아이템 `ilvl`/`qlvl`/`alvl` & 소켓 공식 교정 (`src/dia/diaDropEngine.ts`)**:
+     - 정통 `computeD2AffixLevel(ilvl, qlvl)`(서클릿/티아라/다이어뎀 `magic_lvl` 가산 포함), 엄격 `u.qlvl <= ilvl` / `sp.qlvl <= ilvl`(미충족 시 Failed Unique 3배 내구도 레어 / Failed Set 2배 내구도 매직), `ilvl` 구간별(`1~25`, `26~40`, `41+`) 소켓 상한 일관 적용(에테리얼 `-10 STR/DEX`는 `recomputeSocketedItem` 단일 경로로 중복 차감 방지).
+- **검증 결과**:
+  - `npx tsx verify_d2r_audit.ts` 전수 단언 테스트(`ALL_D2R_AUDIT_CHECKS_PASSED`) 통과.
+  - `npx tsc --noEmit` 0에러, `npm run build` (`1,986 modules`) 정상 완료.
+
 ## [2026-12-22 11:30 KST] [/dia 3등신 젤다풍 카단 8직업 마스터 + 종속 6×3 애니메이션 스프라이트 제작 및 SNSHero 클래스 선택화면 개편]
 - **작업 내용**:
   1. **3등신 젤다풍 카단 8직업 마스터 이미지 8종 & 종속 6×3 애니메이션 스프라이트 8종 생성 (`Google Flow Nano Banana 3`, `2K`, 사고 수준 `높음`)**:

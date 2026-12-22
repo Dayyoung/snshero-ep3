@@ -272,11 +272,15 @@ interface SummonSpec {
 }
 
 export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
-  // Necromancer Summons (7 distinct authentic D2 types!)
+  // Necromancer Summons (7 distinct authentic D2R types!)
   nec_raise_skeleton: {
     spriteKey: 'sum_nec_skeleton',
     role: 'melee',
-    maxCount: (r) => Math.min(8, 3 + Math.floor(r / 2)),
+    // Exact D2R Raise Skeleton formula: Lv1=1, Lv2=2, Lv3=3, then 3 + floor((r - 3) / 3) => 4 at Lv6, 5 at Lv9, 8 at Lv18
+    maxCount: (r) => {
+      const rank = Math.max(1, Math.floor(r || 1));
+      return rank <= 3 ? rank : 3 + Math.floor((rank - 3) / 3);
+    },
     size: 48,
     speed: 185,
     atkRange: 46,
@@ -287,7 +291,11 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   nec_raise_skeletal_mage: {
     spriteKey: 'sum_nec_mage',
     role: 'ranged',
-    maxCount: (r) => Math.min(5, 2 + Math.floor(r / 2)),
+    // Exact D2R Raise Skeletal Mage formula: Lv1=1, Lv2=2, Lv3=3, then 3 + floor((r - 3) / 3)
+    maxCount: (r) => {
+      const rank = Math.max(1, Math.floor(r || 1));
+      return rank <= 3 ? rank : 3 + Math.floor((rank - 3) / 3);
+    },
     size: 48,
     speed: 145,
     atkRange: 255,
@@ -343,7 +351,8 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   nec_revive: {
     spriteKey: 'sum_nec_revive',
     role: 'melee',
-    maxCount: (r) => Math.min(5, 2 + Math.floor(r / 3)),
+    // D2R Revive: 1 per skill level (capped at 20 for arena readability)
+    maxCount: (r) => Math.min(20, Math.max(1, Math.floor(r || 1))),
     size: 58,
     speed: 185,
     atkRange: 54,
@@ -401,7 +410,8 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   asn_charged_bolt_sentry: {
     spriteKey: 'sum_asn_lightning_trap',
     role: 'turret',
-    maxCount: (r) => Math.min(4, 2 + Math.floor(r / 3)),
+    // D2R Assassin Traps share a global max cap of 5
+    maxCount: () => 5,
     size: 46,
     speed: 0,
     atkRange: 260,
@@ -412,7 +422,7 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   asn_wake_of_fire: {
     spriteKey: 'sum_asn_fire_trap',
     role: 'turret',
-    maxCount: (r) => Math.min(4, 2 + Math.floor(r / 3)),
+    maxCount: () => 5,
     size: 46,
     speed: 0,
     atkRange: 250,
@@ -423,7 +433,7 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   asn_lightning_sentry: {
     spriteKey: 'sum_asn_lightning_trap',
     role: 'turret',
-    maxCount: (r) => Math.min(5, 2 + Math.floor(r / 3)),
+    maxCount: () => 5,
     size: 50,
     speed: 0,
     atkRange: 300,
@@ -434,7 +444,7 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   asn_wake_of_inferno: {
     spriteKey: 'sum_asn_fire_trap',
     role: 'turret',
-    maxCount: (r) => Math.min(4, 2 + Math.floor(r / 3)),
+    maxCount: () => 5,
     size: 50,
     speed: 0,
     atkRange: 260,
@@ -446,7 +456,7 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   asn_death_sentry: {
     spriteKey: 'sum_asn_death_trap',
     role: 'turret',
-    maxCount: (r) => Math.min(5, 2 + Math.floor(r / 3)),
+    maxCount: () => 5,
     size: 52,
     speed: 0,
     atkRange: 310,
@@ -454,11 +464,11 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
     duration: 28,
     dmgMult: 1.35,
   },
-  // Sorceress 3-Headed Hydra
+  // Sorceress 3-Headed Hydra (D2R 2.4+ allows up to 6 active hydras)
   sor_hydra: {
     spriteKey: 'sum_sor_hydra',
     role: 'turret',
-    maxCount: (r) => Math.min(4, 2 + Math.floor(r / 3)),
+    maxCount: () => 6,
     size: 58,
     speed: 0,
     atkRange: 285,
@@ -467,11 +477,11 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
     dmgMult: 1.12,
     projSpriteKey: 'proj_fireball',
   },
-  // Druid Ravens, Wolves, Grizzly, Spirits & Vines
+  // Druid Ravens, Wolves, Grizzly, Spirits & Vines (Exact D2R caps)
   dru_raven: {
     spriteKey: 'sum_dru_raven',
     role: 'melee',
-    maxCount: (r) => Math.min(5, 2 + Math.floor(r / 2)),
+    maxCount: (r) => Math.min(5, Math.max(1, Math.floor(r || 1))),
     size: 40,
     speed: 245,
     atkRange: 42,
@@ -482,7 +492,7 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   dru_spirit_wolf: {
     spriteKey: 'sum_dru_spirit_wolf',
     role: 'melee',
-    maxCount: (r) => Math.min(5, 2 + Math.floor(r / 2)),
+    maxCount: (r) => Math.min(5, Math.max(1, Math.floor(r || 1))),
     size: 50,
     speed: 215,
     atkRange: 48,
@@ -493,7 +503,7 @@ export const SUMMON_SKILL_CONFIG: Record<string, SummonSpec> = {
   dru_dire_wolf: {
     spriteKey: 'sum_dru_dire_wolf',
     role: 'melee',
-    maxCount: (r) => Math.min(3, 2 + Math.floor(r / 3)),
+    maxCount: (r) => Math.min(3, Math.max(1, Math.floor(r || 1))),
     size: 56,
     speed: 205,
     atkRange: 52,
@@ -918,7 +928,7 @@ function drawCurseOverhead(
  * ========================================================================== */
 
 function buildTowerDiaChoices(engine: any) {
-  const { profile } = getDiaRpgState();
+  const { profile, derived } = getDiaRpgState();
   const classId: DiaClassId = profile.classId || 'paladin';
   const cls = DIA_CLASS_MAP[classId];
   const effectiveLevel = Math.max(profile.level || 1, engine.level || 1);
@@ -1274,7 +1284,8 @@ function spawnOrRefreshSummon(
   if (!engine.__diaSummons) engine.__diaSummons = [];
   const summons: DiaSummonEntity[] = engine.__diaSummons;
 
-  // In D2, Necromancer can only keep ONE Golem type active at a time (Clay, Blood, Iron, or Fire)
+  // In D2R:
+  // 1) Necromancer can only keep ONE Golem type active at a time
   if (skill.id.endsWith('_golem')) {
     for (let i = summons.length - 1; i >= 0; i--) {
       if (summons[i].skillId.endsWith('_golem') && summons[i].skillId !== skill.id) {
@@ -1282,10 +1293,34 @@ function spawnOrRefreshSummon(
       }
     }
   }
+  // 2) Druid can only keep ONE Spirit (Oak Sage / Heart of Wolverine / Spirit of Barbs) & ONE Vine active at a time
+  if (cfg.role === 'spirit' || cfg.role === 'vine') {
+    for (let i = summons.length - 1; i >= 0; i--) {
+      if (summons[i].role === cfg.role && summons[i].skillId !== skill.id) {
+        summons.splice(i, 1);
+      }
+    }
+  }
+  // 3) Assassin Sentry Traps share a hard cap of 5 active traps across all trap types
+  if (skill.id.startsWith('asn_') && cfg.role === 'turret') {
+    const activeTraps = summons.filter((s) => s.skillId.startsWith('asn_') && s.role === 'turret');
+    if (activeTraps.length >= 5) {
+      const oldestIdx = summons.findIndex((s) => s.skillId.startsWith('asn_') && s.role === 'turret');
+      if (oldestIdx >= 0) summons.splice(oldestIdx, 1);
+    }
+  }
 
   const color = ICON_COLOR[skill.icon] || '#86efac';
   const targetMax = cfg.maxCount(rank);
   const existing = summons.filter((s) => s.skillId === skill.id);
+
+  // Trim excess if effective skill rank dropped
+  while (existing.length > targetMax) {
+    const dropTarget = existing.shift();
+    if (!dropTarget) break;
+    const idx = summons.indexOf(dropTarget);
+    if (idx >= 0) summons.splice(idx, 1);
+  }
 
   for (const s of existing) {
     s.life = Math.max(s.life, cfg.duration);
@@ -1303,7 +1338,8 @@ function spawnOrRefreshSummon(
   ];
 
   if (existing.length < targetMax) {
-    const spawnCount = existing.length === 0 ? Math.min(2, targetMax) : 1;
+    // Exact D2R rule: 1 cast summons strictly 1 unit up to maxCount(rank)
+    const spawnCount = 1;
     for (let i = 0; i < spawnCount; i++) {
       const a = Math.random() * Math.PI * 2;
       const dist = cfg.role === 'turret' ? 58 + Math.random() * 34 : 44 + Math.random() * 28;
@@ -1583,7 +1619,8 @@ function fireDiaSkillInTower(
   // NECROMANCER SKILLS (Teeth, Bone Spear, Bone Spirit, Bone Armor, Wall, Prison, CE, Poison, 10 Curses)
   // =========================================================================
   if (skill.id === 'nec_teeth') {
-    const count = Math.min(11, 4 + rank);
+    // Exact D2R Teeth projectile count: rank + 1 (Lv.1=2 .. Lv.23+=24)
+    const count = Math.min(24, rank + 1);
     for (let i = 0; i < count; i++) {
       const a = ang + (i - (count - 1) * 0.5) * 0.13;
       pushSpriteProjectile(engine, {
@@ -1765,8 +1802,8 @@ function fireDiaSkillInTower(
   // PALADIN COMBAT SKILLS (Blessed Hammer, Fist of the Heavens, Holy Bolt, Zeal, Smite, Charge, Holy Shield)
   // =========================================================================
   if (skill.id === 'pal_blessed_hammer') {
-    // Verified D2 Blessed Hammer: Originates at ~9 o'clock (Math.PI) and spirals clockwise outward!
-    const count = rank >= 8 ? 2 : 1;
+    // Verified D2 Blessed Hammer: Originates at ~9 o'clock (Math.PI) and spirals clockwise outward (1 hammer per cast)
+    const count = 1;
     const concRank = profile.skills['pal_concentration'] || 0;
     const hammerDmg = Math.round(baseDmg * (1.42 + concRank * 0.06));
     for (let i = 0; i < count; i++) {
@@ -2040,7 +2077,8 @@ function fireDiaSkillInTower(
   }
 
   if (skill.id === 'sor_charged_bolt') {
-    const count = Math.min(11, 4 + rank);
+    // Exact D2R Charged Bolt count: min(24, rank + 2)
+    const count = Math.min(24, rank + 2);
     for (let i = 0; i < count; i++) {
       const a = ang + (i - (count - 1) * 0.5) * 0.17;
       pushSpriteProjectile(engine, {
@@ -2141,7 +2179,12 @@ function fireDiaSkillInTower(
     const isGuided = skill.id === 'ama_guided_arrow';
     const isCold = skill.icon === 'cold';
     const isFire = skill.icon === 'fire';
-    const count = isMulti ? Math.min(11, 5 + Math.floor(rank / 2)) : isStrafe ? 5 : 1;
+    // Exact D2R Multiple Shot count: min(24, rank + 1); Strafe arrows: min(10, 4 + floor(rank / 4))
+    const count = isMulti
+      ? Math.min(24, rank + 1)
+      : isStrafe
+        ? Math.min(10, 4 + Math.floor(rank / 4))
+        : 1;
     const spread = isMulti ? 0.11 : 0.24;
 
     for (let i = 0; i < count; i++) {
@@ -3801,7 +3844,7 @@ function renderDiaEntities(engine: any, nowMs: number) {
   const ctx: CanvasRenderingContext2D | undefined = engine.ctx;
   if (!ctx || !engine.canvas) return;
 
-  const { profile } = getDiaRpgState();
+  const { profile, derived } = getDiaRpgState();
   const activeAura = getActivePaladinAura(profile);
   const zones: DiaGroundZone[] = engine.__diaZones || [];
   const arcs: DiaArcEffect[] = engine.__diaArcs || [];
@@ -4535,7 +4578,7 @@ export function renderDiaFieldHeroPresence(
   zoom: number,
   nowMs: number,
 ): void {
-  const { profile } = getDiaRpgState();
+  const { profile, derived } = getDiaRpgState();
   if (!profile.classId) return;
 
   // 1. Paladin active underfoot aura on the 2:1 isometric field
@@ -4584,15 +4627,17 @@ export function renderDiaFieldHeroPresence(
     }
   }
 
-  // 4. Following Diablo II Summons beside the hero on the Field (4-Frame Animated!)
+  // 4. Following Diablo II Summons beside the hero on the Field (4-Frame Animated, using effective rank!)
   const activeSummons: Array<{ key: DiaCombatSpriteKey; count: number; size: number }> = [];
-  for (const [skId, rank] of Object.entries(profile.skills)) {
-    if (!rank || rank <= 0) continue;
+  const allSkillsBonus = derived.allSkills || 0;
+  for (const [skId, rawRank] of Object.entries(profile.skills)) {
+    if (!rawRank || rawRank <= 0) continue;
     const cfg = SUMMON_SKILL_CONFIG[skId];
     if (!cfg || cfg.role === 'turret') continue;
+    const effectiveRank = rawRank + allSkillsBonus;
     activeSummons.push({
       key: cfg.spriteKey,
-      count: Math.min(3, cfg.maxCount(rank)),
+      count: Math.min(8, cfg.maxCount(effectiveRank)),
       size: Math.min(38, cfg.size * 0.58),
     });
   }
@@ -4602,8 +4647,8 @@ export function renderDiaFieldHeroPresence(
     const sheet = getDiaSummonSheetImage(entry.key);
     const img = sheet ? null : getDiaCombatSpriteImage(entry.key);
     if (!sheet && !img) continue;
-    for (let c = 0; c < entry.count && slot < 5; c++, slot++) {
-      const a = (slot / 5) * Math.PI * 2 + 0.6;
+    for (let c = 0; c < entry.count && slot < 8; c++, slot++) {
+      const a = (slot / 8) * Math.PI * 2 + 0.6;
       const fx = sx + Math.cos(a) * 34 * zoom;
       const fy = sy + Math.sin(a) * 18 * zoom;
       const bob = Math.abs(Math.sin(nowMs * 0.008 + slot)) * -1.6 * zoom;
@@ -4635,7 +4680,7 @@ function enhanceTowerLevelUpMarbleIcons(): void {
   const modal = document.querySelector('[data-testid="arena-levelup-modal"]');
   if (!modal) return;
 
-  const { profile } = getDiaRpgState();
+  const { profile, derived } = getDiaRpgState();
   const buttons = modal.querySelectorAll<HTMLButtonElement>(
     'button[data-testid^="arena-skill-opt-dia:"]',
   );
@@ -4690,7 +4735,7 @@ export function getActiveDiaArenaEngine(): any {
 }
 
 export function castDiaSkillBarSlot(slotIndex: 0 | 1 | 2 | 3): boolean {
-  const { profile } = getDiaRpgState();
+  const { profile, derived } = getDiaRpgState();
   const classId: DiaClassId | null = profile.classId;
   if (!classId) return false;
   const skillId = profile.skillBar?.[slotIndex] || null;
@@ -5147,7 +5192,7 @@ export function installDiaArenaSkillsBridge(): void {
     // Manual mode: do NOT auto-cast active skills; player triggers via keys 1-4 or short-clicking HUD slots
     if (!this.autoPlay) return;
 
-    const { profile } = getDiaRpgState();
+    const { profile, derived } = getDiaRpgState();
     const classId: DiaClassId | null = profile.classId;
     if (!classId) return;
 

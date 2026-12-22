@@ -326,18 +326,44 @@ function isAffixAllowedForBase(aff: DiaAffixDef, base: DiaD2BaseDef, forRare: bo
  * ========================================================================== */
 
 /**
+ * Exact Diablo II `alvl` (Affix Level) formula including Circlet/Tiara/Diadem `magic_lvl`.
+ */
+export function computeD2AffixLevel(ilvl: number, qlvl: number, subtype?: DiaBaseSubtype): number {
+  const clampedIlvl = Math.max(1, Math.min(99, Math.floor(ilvl || 1)));
+  const clampedQlvl = Math.max(1, Math.min(99, Math.floor(qlvl || 1)));
+  const effLvl = Math.max(clampedIlvl, clampedQlvl);
+  const magicLvl =
+    subtype === 'circlet'
+      ? 3 // Note: caller bases differentiate circlet/tiara/diadem by qlvl if needed; use baseId-less safe bonus
+      : 0;
+  if (magicLvl > 0) {
+    return Math.min(99, effLvl + magicLvl);
+  }
+  const alvl =
+    effLvl < 99 - Math.floor(clampedQlvl / 2)
+      ? effLvl - Math.floor(clampedQlvl / 2)
+      : 2 * effLvl - 99;
+  return Math.max(1, Math.min(99, alvl));
+}
+
+function getBaseMagicLvlBonus(base: DiaD2BaseDef): number {
+  if (base.id === 'diadem') return 18;
+  if (base.id === 'tiara') return 13;
+  if (base.id === 'circlet') return 3;
+  return 0;
+}
+
+/**
  * Authentic Diablo II ilvl-based socket cap from `ItemTypes.txt`!
  */
 export function getMaxSocketsForBaseAtIlvl(base: DiaD2BaseDef, ilvl: number): number {
   if (base.maxSockets <= 0) return 0;
   let ilvlCap = 6;
-  if (ilvl < 26) {
-    if (base.slot === 'helm' || base.subtype === 'wand') ilvlCap = 2;
-    else if (base.slot === 'armor' || base.slot === 'offhand') ilvlCap = 3;
+  if (ilvl <= 25) {
+    if (base.slot === 'helm' || base.subtype === 'wand' || base.subtype === 'dagger') ilvlCap = 2;
     else ilvlCap = 3;
   } else if (ilvl <= 40) {
     if (base.slot === 'helm') ilvlCap = 3;
-    else if (base.slot === 'armor' || base.slot === 'offhand') ilvlCap = 4;
     else ilvlCap = 4;
   }
   return Math.min(base.maxSockets, ilvlCap);
@@ -515,12 +541,10 @@ export function buildDiaD2EquipInstance(
   let quality = requestedQuality;
   let failedNote: 'failed_unique' | 'failed_set' | undefined;
 
-  // Resolve Unique Candidate (weighted by rarityWeight, qlvl <= ilvl)
+  // Resolve Unique Candidate (strict D2R rule: u.qlvl <= ilvl)
   let chosenUnique: DiaD2UniqueDef | undefined = options?.specificUnique;
   if (quality === 'unique' && !chosenUnique) {
-    const candidates = DIA_D2_UNIQUES.filter((u) => u.baseId === base.id && u.qlvl <= Math.max(ilvl, u.qlvl <= 20 ? 20 : 0));
-    const strictCandidates = DIA_D2_UNIQUES.filter((u) => u.baseId === base.id && u.qlvl <= ilvl);
-    const pool = strictCandidates.length > 0 ? strictCandidates : candidates.length > 0 && ilvl >= 60 ? candidates : [];
+    const pool = DIA_D2_UNIQUES.filter((u) => u.baseId === base.id && u.qlvl <= ilvl);
     if (pool.length > 0) {
       const totalW = pool.reduce((s, u) => s + u.rarityWeight, 0);
       let pick = rng() * totalW;
@@ -539,10 +563,10 @@ export function buildDiaD2EquipInstance(
     }
   }
 
-  // Resolve Set Candidate
+  // Resolve Set Candidate (strict D2R rule: sp.qlvl <= ilvl)
   let chosenSetPiece: DiaD2SetPieceDef | undefined = options?.specificSetPiece;
   if (quality === 'set' && !chosenSetPiece) {
-    const pool = ALL_DIA_SET_PIECES.filter((sp) => sp.baseId === base.id && sp.qlvl <= ilvl + 8);
+    const pool = ALL_DIA_SET_PIECES.filter((sp) => sp.baseId === base.id && sp.qlvl <= ilvl);
     if (pool.length > 0) {
       chosenSetPiece = pool[Math.floor(rng() * pool.length)];
     } else {
@@ -563,6 +587,17 @@ export function buildDiaD2EquipInstance(
       ethereal = true;
     }
   }
+
+  // Note: recomputeSocketedItem() already applies the exact D2R Ethereal (-10 STR / -10 DEX) discount from baseReqStr/baseReqDex.
+  const effReqStr = base.reqStr;
+  const effReqDex = base.reqDex;
+
+  // Authentic D2R Affix Level (alvl) with Circlet/Tiara/Diadem magic_lvl bonus
+  const magicLvlBonus = getBaseMagicLvlBonus(base);
+  const maxAlvl =
+    magicLvlBonus > 0
+      ? Math.min(99, Math.max(ilvl, base.qlvl) + magicLvlBonus)
+      : computeD2AffixLevel(ilvl, base.qlvl, base.subtype);
 
   // Durability (Ethereal = floor(dur / 2) + 1; Failed Unique = 3x; Failed Set = 2x)
   let maxDur = base.durability;
@@ -594,11 +629,11 @@ export function buildDiaD2EquipInstance(
       ilvl,
       iconUrl: chosenUnique.iconUrl || base.iconUrl,
       reqLevel: chosenUnique.reqLevel,
-      reqStr: base.reqStr,
-      reqDex: base.reqDex,
+      reqStr: effReqStr,
+      reqDex: effReqDex,
       reqClass: base.reqClass,
-      baseReqStr: base.reqStr,
-      baseReqDex: base.reqDex,
+      baseReqStr: effReqStr,
+      baseReqDex: effReqDex,
       ethereal,
       durability: chosenUnique.indestructible || maxDur === 0 ? undefined : maxDur,
       maxDurability: chosenUnique.indestructible || maxDur === 0 ? undefined : maxDur,
@@ -630,11 +665,11 @@ export function buildDiaD2EquipInstance(
       ilvl,
       iconUrl: chosenSetPiece.iconUrl || base.iconUrl,
       reqLevel: chosenSetPiece.reqLevel,
-      reqStr: base.reqStr,
-      reqDex: base.reqDex,
+      reqStr: effReqStr,
+      reqDex: effReqDex,
       reqClass: base.reqClass,
-      baseReqStr: base.reqStr,
-      baseReqDex: base.reqDex,
+      baseReqStr: effReqStr,
+      baseReqDex: effReqDex,
       ethereal: false,
       durability: maxDur === 0 ? undefined : maxDur,
       maxDurability: maxDur === 0 ? undefined : maxDur,
@@ -662,7 +697,7 @@ export function buildDiaD2EquipInstance(
       const source = wantPrefix ? PREFIX_POOL : SUFFIX_POOL;
       const avail = source.filter(
         (x) =>
-          x.alvl <= ilvl + 10 &&
+          x.alvl <= maxAlvl &&
           !usedGroups.has(x.group) &&
           isAffixAllowedForBase(x, base, true),
       );
@@ -703,11 +738,11 @@ export function buildDiaD2EquipInstance(
       ilvl,
       iconUrl: base.iconUrl,
       reqLevel: reqLv,
-      reqStr: base.reqStr,
-      reqDex: base.reqDex,
+      reqStr: effReqStr,
+      reqDex: effReqDex,
       reqClass: base.reqClass,
-      baseReqStr: base.reqStr,
-      baseReqDex: base.reqDex,
+      baseReqStr: effReqStr,
+      baseReqDex: effReqDex,
       ethereal,
       durability: stats.indestructible || maxDur === 0 ? undefined : maxDur,
       maxDurability: stats.indestructible || maxDur === 0 ? undefined : maxDur,
@@ -725,8 +760,8 @@ export function buildDiaD2EquipInstance(
     const wantPre = modeRoll >= 0.5;
     const wantSuf = modeRoll < 0.75;
 
-    const prePool = PREFIX_POOL.filter((x) => x.alvl <= ilvl + 10 && isAffixAllowedForBase(x, base, false));
-    const sufPool = SUFFIX_POOL.filter((x) => x.alvl <= ilvl + 10 && isAffixAllowedForBase(x, base, false));
+    const prePool = PREFIX_POOL.filter((x) => x.alvl <= maxAlvl && isAffixAllowedForBase(x, base, false));
+    const sufPool = SUFFIX_POOL.filter((x) => x.alvl <= maxAlvl && isAffixAllowedForBase(x, base, false));
 
     const pre = wantPre && prePool.length > 0 ? prePool[Math.floor(rng() * prePool.length)] : null;
     const suf = wantSuf && sufPool.length > 0 ? sufPool[Math.floor(rng() * sufPool.length)] : !pre && sufPool.length > 0 ? sufPool[0] : null;
@@ -761,11 +796,11 @@ export function buildDiaD2EquipInstance(
       ilvl,
       iconUrl: base.iconUrl,
       reqLevel: reqLv,
-      reqStr: base.reqStr,
-      reqDex: base.reqDex,
+      reqStr: effReqStr,
+      reqDex: effReqDex,
       reqClass: base.reqClass,
-      baseReqStr: base.reqStr,
-      baseReqDex: base.reqDex,
+      baseReqStr: effReqStr,
+      baseReqDex: effReqDex,
       ethereal,
       durability: stats.indestructible || maxDur === 0 ? undefined : maxDur,
       maxDurability: stats.indestructible || maxDur === 0 ? undefined : maxDur,
@@ -795,7 +830,7 @@ export function buildDiaD2EquipInstance(
   let sockets = 0;
   const maxIlvlSockets = getMaxSocketsForBaseAtIlvl(base, ilvl);
   if (options?.forceSockets !== undefined) {
-    sockets = Math.min(base.maxSockets, Math.max(0, options.forceSockets));
+    sockets = Math.min(maxIlvlSockets, Math.max(0, options.forceSockets));
   } else if (quality !== 'low' && maxIlvlSockets > 0 && rng() < 1 / 3) {
     // Authentic D2: uniform 1..6 roll clamped by maxIlvlSockets!
     const rawRoll = 1 + Math.floor(rng() * 6);
@@ -827,11 +862,11 @@ export function buildDiaD2EquipInstance(
     ilvl,
     iconUrl: base.iconUrl,
     reqLevel: base.reqLevel,
-    reqStr: base.reqStr,
-    reqDex: base.reqDex,
+    reqStr: effReqStr,
+    reqDex: effReqDex,
     reqClass: base.reqClass,
-    baseReqStr: base.reqStr,
-    baseReqDex: base.reqDex,
+    baseReqStr: effReqStr,
+    baseReqDex: effReqDex,
     ethereal,
     durability: maxDur === 0 ? undefined : maxDur,
     maxDurability: maxDur === 0 ? undefined : maxDur,
