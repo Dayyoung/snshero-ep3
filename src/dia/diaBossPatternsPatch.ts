@@ -1,6 +1,6 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
 import { BrowserQuestEngine } from '../quest/engine';
-import { applyDiaResistanceToDamage } from './diaRpgState';
+import { applyDiaResistanceToDamage, getDiaRpgState } from './diaRpgState';
 
 export type DiaBossPatternKind = 'line_beam' | 'cross_beam' | 'blink_strike';
 
@@ -116,6 +116,7 @@ export function installDiaBossPatterns(): void {
 
   if (typeof origArenaUpdate === 'function') {
     arenaProto.update = function patchedArenaUpdateForBosses(dt: number, now: number) {
+      if (getDiaRpgState().showEp4Modal) return;
       const hadCount = Array.isArray(this.zones) ? this.zones.length : 0;
       origArenaUpdate.call(this, dt, now);
       if (this.status !== 'running') return;
@@ -499,6 +500,7 @@ export function installDiaBossPatterns(): void {
   const origFieldUpdate = questProto.update;
   if (typeof origFieldUpdate === 'function') {
     questProto.update = function patchedFieldUpdateForBosses(dt: number, now: number) {
+      if (getDiaRpgState().showEp4Modal) return;
       origFieldUpdate.call(this, dt, now);
       if (this.worldMode !== 'field' || !this.started || !this.player || this.player.isDead) return;
 

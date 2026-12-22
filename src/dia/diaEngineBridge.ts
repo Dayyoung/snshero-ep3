@@ -421,6 +421,20 @@ export function installDiaRpgBridge(): void {
   const origCompleteArenaBattle = proto.completeArenaBattle;
   const origGetFieldDashCooldownMs = proto.getFieldDashCooldownMs;
   const origEmitHud = proto.emitHud;
+  const origUpdate = proto.update;
+
+  if (typeof origUpdate === 'function') {
+    proto.update = function patchedUpdatePauseForClassModal(dt: number, now: number) {
+      activeEngine = this;
+      if (getDiaRpgState().showEp4Modal) {
+        if (typeof this.setUiOverlayPaused === 'function') {
+          this.setUiOverlayPaused(true);
+        }
+        return;
+      }
+      return origUpdate.call(this, dt, now);
+    };
+  }
 
   if (typeof origGetHeroTotalStats === 'function') {
     proto.getHeroTotalStats = function patchedGetHeroTotalStats(now?: number) {

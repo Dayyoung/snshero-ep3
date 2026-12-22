@@ -15,6 +15,7 @@ import {
   DIA_CLASS_MAP,
   type DiaClassId,
 } from './diaSkillsData';
+import { getActiveDiaEngine } from './diaEngineBridge';
 import {
   closeEp4SetupModal,
   completeEp4Setup,
@@ -108,6 +109,7 @@ export const DiaRpgOverlay: React.FC = () => {
       setEp4Nickname(state.profile.nickname || (state.lang === 'ko' ? '카단' : 'Kadan'));
       setEp4ClassId(state.profile.classId || 'paladin');
     }
+    getActiveDiaEngine()?.setUiOverlayPaused?.(Boolean(state.showEp4Modal));
   }, [state.showEp4Modal, state.profile.nickname, state.profile.classId, state.lang]);
 
   useEffect(() => {

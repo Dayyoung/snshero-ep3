@@ -1542,8 +1542,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         drawQueue.push({
           sortKey: cf.gx + cf.gy + 0.72,
           draw: () => {
-            const flicker = sceneTime > 0 ? 0.94 + 0.08 * Math.sin(sceneTime * 0.011 + cf.gx * 1.7 + cf.gy * 0.9) : 0.98;
-            const glowR = tilePx * 1.35 * flicker;
+            const glowR = tilePx * 1.35;
             const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, glowR);
             glow.addColorStop(0, 'rgba(255, 175, 64, 0.34)');
             glow.addColorStop(0.55, 'rgba(249, 115, 22, 0.16)');
@@ -1559,8 +1558,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.fill();
 
             if (cfImg) {
-              const cw = tilePx * 1.75 * (sceneTime > 0 ? 0.98 + 0.03 * Math.sin(sceneTime * 0.014 + cf.gx) : 1);
-              const ch = cw * (cfImg.naturalHeight / Math.max(1, cfImg.naturalWidth)) * (sceneTime > 0 ? 0.97 + 0.05 * Math.sin(sceneTime * 0.017 + cf.gy) : 1);
+              const cw = tilePx * 1.75;
+              const ch = cw * (cfImg.naturalHeight / Math.max(1, cfImg.naturalWidth));
               ctx.drawImage(cfImg, sx - cw * 0.5, sy - ch * 0.8 + tilePx * 0.16, cw, ch);
             }
           },

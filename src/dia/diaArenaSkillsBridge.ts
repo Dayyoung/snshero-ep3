@@ -5717,6 +5717,9 @@ export function installDiaArenaSkillsBridge(): void {
 
   proto.update = function (this: any, dt: number, now: number) {
     activeArenaEngine = this;
+    if (getDiaRpgState().showEp4Modal) {
+      return;
+    }
     origUpdate.call(this, dt, now);
     if (typeof this.level === 'number' && this.level >= 1) {
       syncDiaArenaLevel(this.level);

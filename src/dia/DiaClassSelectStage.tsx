@@ -4,7 +4,6 @@ import { DIA_CLASSES, type DiaClassId } from './diaSkillsData';
 import {
   DIA_CLASS_ANIM_META,
   getDiaClassAnimSheetUrl,
-  getDiaClassPortraitUrl,
 } from './diaSkillSpriteMap';
 import { getDiaZeldaVfxImage, preloadDiaZeldaWorldAssets, type DiaZeldaVfxKey } from './diaZeldaWorldAssets';
 
@@ -196,6 +195,39 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
       ctx.restore();
     };
 
+    const drawClassNameLabel = (
+      classId: DiaClassId,
+      cx: number,
+      footY: number,
+      compact: boolean,
+      isSelectedHero: boolean,
+    ) => {
+      const clsDef = DIA_CLASSES.find((item) => item.id === classId);
+      if (!clsDef) return;
+      const label = isKo ? clsDef.nameKo : clsDef.nameEn;
+      ctx.save();
+      const fontSize = isSelectedHero ? (compact ? 11 : 12) : compact ? 9.5 : 10.5;
+      ctx.font = `900 ${fontSize}px "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace`;
+      const textW = Math.ceil(ctx.measureText(label).width);
+      const padX = isSelectedHero ? 8 : 6;
+      const boxW = textW + padX * 2;
+      const boxH = isSelectedHero ? 20 : 17;
+      const bx = Math.round(cx - boxW * 0.5);
+      const by = Math.round(footY + 4);
+
+      ctx.fillStyle = isSelectedHero ? '#a12f35' : 'rgba(250, 247, 240, 0.94)';
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeStyle = isSelectedHero ? '#704c24' : '#bfb4a7';
+      ctx.lineWidth = isSelectedHero ? 1.5 : 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
+
+      ctx.fillStyle = isSelectedHero ? '#faf7f0' : '#241c17';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, cx, by + boxH * 0.5 + 0.5);
+      ctx.restore();
+    };
+
     const renderFrame = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
@@ -295,7 +327,7 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
           ? 0
           : Math.floor((now / 155 + i * 1.7) % DIA_CLASS_ANIM_META.idleFrames);
         const flipLeft = xNorm > 0.56;
-        nextHitBoxes.push({ id: c.id, x: hx, y: hy - bgSize * 0.45, r: bgSize * 0.48 });
+        nextHitBoxes.push({ id: c.id, x: hx, y: hy - bgSize * 0.34, r: bgSize * 0.54 });
         drawSpriteFrame(
           c.id,
           DIA_CLASS_ANIM_META.idleRow,
@@ -307,12 +339,13 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
           flipLeft,
           false,
         );
+        drawClassNameLabel(c.id, hx, hy, isCompact, false);
       }
 
-      // 3. Render warm crackling Elwin Campfire in middle-foreground
+      // 3. Render Elwin Campfire in middle-foreground (steady fixed size, zero scaling pulse)
       const fireSz = isCompact ? 54 : 76;
       const warmGlow = ctx.createRadialGradient(fireX, fireY - fireSz * 0.35, 4, fireX, fireY - fireSz * 0.35, fireSz * 1.35);
-      warmGlow.addColorStop(0, 'rgba(251, 146, 60, 0.36)');
+      warmGlow.addColorStop(0, 'rgba(251, 146, 60, 0.34)');
       warmGlow.addColorStop(0.55, 'rgba(245, 158, 11, 0.14)');
       warmGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
       ctx.fillStyle = warmGlow;
@@ -322,9 +355,7 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
 
       const cfImg = campfireImgRef.current;
       if (cfImg && cfImg.complete && cfImg.naturalWidth > 0) {
-        const pulse = reduceMotion ? 1 : 1 + Math.sin(now * 0.008) * 0.04;
-        const cW = fireSz * pulse;
-        ctx.drawImage(cfImg, fireX - cW * 0.5, fireY - fireSz * 0.82, cW, cW);
+        ctx.drawImage(cfImg, fireX - fireSz * 0.5, fireY - fireSz * 0.82, fireSz, fireSz);
       }
 
       // Gentle rising campfire embers
@@ -365,7 +396,7 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
       const startX = w * startXNorm;
       const startY = h * startYNorm + baseHeroSz * 0.45;
       const spotX = isCompact ? w * 0.56 : w * 0.55;
-      const spotY = isCompact ? h * 0.83 : h * 0.85;
+      const spotY = isCompact ? h * 0.81 : h * 0.83;
       const startSz = baseHeroSz * (isCompact ? 0.62 : 0.84);
       const spotSz = baseHeroSz * (isCompact ? 1.32 : 1.24);
 
@@ -423,7 +454,8 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
       ctx.fill();
 
       drawSpriteFrame(activeId, drawRow, drawCol, drawX, drawY, drawSz, 1, false, true);
-      nextHitBoxes.push({ id: activeId, x: drawX, y: drawY - drawSz * 0.48, r: drawSz * 0.5 });
+      drawClassNameLabel(activeId, drawX, drawY, isCompact, true);
+      nextHitBoxes.push({ id: activeId, x: drawX, y: drawY - drawSz * 0.38, r: drawSz * 0.54 });
       hitBoxesRef.current = nextHitBoxes;
 
       ctx.restore();
@@ -467,14 +499,14 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
       data-anim-phase={animPhase}
       className="flex flex-col gap-2.5"
     >
-      {/* Live Diablo 2 Style Campfire Diorama Stage (Bright Elwin Meadow + 8 Chibi Kadans) */}
+      {/* Live Diablo 2 Style Campfire Diorama Stage (Click standing characters/labels to select) */}
       <div className="relative overflow-hidden rounded-sm border border-[#cfc3b5] bg-[#f5eee3]">
         <canvas
           ref={canvasRef}
           data-testid="dia-class-select-canvas"
           onClick={handleCanvasClick}
-          className="block h-[210px] w-full cursor-pointer sm:h-[290px]"
-          aria-label={isKo ? '카단 8직업 라이브 모닥불 선택 무대' : 'Kadan 8-Class Live Campfire Stage'}
+          className="block h-[265px] w-full cursor-pointer sm:h-[360px]"
+          aria-label={isKo ? '카단 8직업 라이브 모닥불 선택 무대 (캐릭터 클릭 선택)' : 'Kadan 8-Class Live Campfire Stage (Tap Hero to Select)'}
         />
 
         {/* Subtle SNSHero Paper Phase Pill (Top-Left) */}
@@ -490,62 +522,10 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
                   ? '직업 고유 동작'
                   : 'Signature Flourish'
                 : isKo
-                  ? '캐릭터 클릭 시 동작 재시전'
-                  : 'Tap Hero to Replay Flourish'}
+                  ? '캐릭터 클릭으로 직업 선택 · 동작 재시전'
+                  : 'Tap Any Hero to Select Class'}
           </span>
         </div>
-      </div>
-
-      {/* Accessible 8-Class 3-Head Chibi Kadan Roster Strip (44px+ Mobile-Friendly Touch Targets) */}
-      <div
-        role="radiogroup"
-        aria-label={isKo ? '디아블로2 8직업 선택' : 'Select Diablo 2 Class'}
-        className="grid grid-cols-4 gap-1.5 sm:grid-cols-8 sm:gap-2"
-      >
-        {DIA_CLASSES.map((c) => {
-          const active = selectedClassId === c.id;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              data-testid={`dia-campfire-hero-${c.id}`}
-              data-selected={active ? 'true' : 'false'}
-              onClick={() => {
-                if (active) {
-                  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-                  phaseStartedAtRef.current = now - WALK_DURATION_MS;
-                  animPhaseRef.current = 'action';
-                  setAnimPhase('action');
-                } else {
-                  onSelectClass(c.id);
-                }
-              }}
-              className={`group flex min-h-[68px] flex-col items-center justify-between rounded-sm border px-1 py-1.5 font-mono transition-colors sm:min-h-[82px] ${
-                active
-                  ? 'border-[#a12f35] bg-[#faf7f0] ring-1 ring-[#a12f35]/40'
-                  : 'border-[#cfc3b5] bg-[#f5eee3] hover:border-[#704c24] hover:bg-[#faf7f0]'
-              }`}
-            >
-              <div className="relative h-11 w-11 shrink-0 sm:h-14 sm:w-14">
-                <img
-                  src={getDiaClassPortraitUrl(c.id)}
-                  alt={isKo ? c.nameKo : c.nameEn}
-                  decoding="async"
-                  className="h-full w-full object-contain object-bottom transition-transform duration-150 group-hover:scale-105 motion-reduce:transition-none"
-                />
-              </div>
-              <span
-                className={`mt-0.5 w-full truncate text-center text-[10px] font-bold leading-tight ${
-                  active ? 'text-[#a12f35]' : 'text-[#241c17]'
-                }`}
-              >
-                {isKo ? c.nameKo : c.nameEn}
-              </span>
-            </button>
-          );
-        })}
       </div>
     </div>
   );
