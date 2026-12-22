@@ -241,7 +241,7 @@ interface DiaCharacterPanelProps {
   liveGold: number;
   lang: 'ko' | 'en';
   uiMode?: DiaUiMode;
-  onOpenSanctuary: () => void;
+  onOpenSanctuary?: () => void;
   onOpenClassModal: () => void;
 }
 
@@ -251,7 +251,6 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
   liveGold,
   lang,
   uiMode = 'simple',
-  onOpenSanctuary,
   onOpenClassModal,
 }) => {
   const ko = lang === 'ko';
@@ -329,8 +328,8 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
           </div>
         </div>
 
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {!cls && (
+        {!cls && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={onOpenClassModal}
@@ -338,16 +337,8 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
             >
               {ko ? '직업 선택하기' : 'Choose Class'}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onOpenSanctuary}
-            className="dia-paper-btn flex min-h-[36px] items-center gap-1.5 px-2.5 text-xs font-black"
-          >
-            <RefreshCw size={13} color="#365f4d" aria-hidden="true" />
-            <span>{ko ? '전직성소 (초기화)' : 'Class Sanctuary'}</span>
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Authentic Diablo II /players 1..8 Difficulty & NoDrop Selector (Veteran Mode) */}
@@ -480,11 +471,6 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
               <span className="font-black text-[#704c24]">
                 +{derived.allSkills} / {derived.magicFind}%
               </span>
-            </div>
-            <div className="col-span-2 rounded-sm border border-[#ded3c7] bg-[#faf7f0]/80 px-2.5 py-1.5 text-[11px] font-bold text-[#6b6058]">
-              {ko
-                ? '상단 [전문가] 전환 시 4원소 저항 · 공속/패캐 프레임 · /players 보정을 설정할 수 있습니다.'
-                : 'Switch to [Expert] above for Elemental Resists, Breakpoints & /players scaling.'}
             </div>
           </div>
         ) : (
@@ -723,10 +709,10 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
   }, [initialSubTab]);
 
   useEffect(() => {
-    if (isSimple && (subTab === 'stash' || subTab === 'cube')) {
+    if (subTab !== 'gear' && subTab !== 'stash' && subTab !== 'potions') {
       setSubTab('gear');
     }
-  }, [isSimple, subTab]);
+  }, [subTab]);
 
   const selectedItem: DiaEquipItem | null = useMemo(() => {
     if (!selectedTarget) return null;
@@ -833,74 +819,29 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
 
   return (
     <div className="flex flex-col gap-3 text-[#241c17]">
-      {/* 4 Tabs in Simple Mode / 6 Tabs in Veteran Mode */}
-      <div className={`grid ${isSimple ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6'} gap-1.5`} role="tablist">
+      {/* Simplified 3 Tabs: Gear, Gems & Runes, Potions */}
+      <div className="grid grid-cols-3 gap-1.5" role="tablist">
         {(
-          isSimple
-            ? [
-                {
-                  id: 'gear' as const,
-                  icon: Backpack,
-                  ko: `장비 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-                  en: `Gear (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-                },
-                {
-                  id: 'merc' as const,
-                  icon: Users,
-                  ko: '용병',
-                  en: 'Merc',
-                },
-                {
-                  id: 'potions' as const,
-                  icon: FlaskConical,
-                  ko: `물약 (${totalPotionCount})`,
-                  en: `Potions (${totalPotionCount})`,
-                },
-                {
-                  id: 'town' as const,
-                  icon: Coins,
-                  ko: '마을·도박',
-                  en: 'Town',
-                },
-              ]
-            : [
-                {
-                  id: 'gear' as const,
-                  icon: Backpack,
-                  ko: `장비 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-                  en: `Gear (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-                },
-                {
-                  id: 'stash' as const,
-                  icon: Gem,
-                  ko: `창고·룬 (${(profile.equipmentStash?.length || 0)})`,
-                  en: `Stash (${(profile.equipmentStash?.length || 0)})`,
-                },
-                {
-                  id: 'merc' as const,
-                  icon: Users,
-                  ko: '용병',
-                  en: 'Merc',
-                },
-                {
-                  id: 'potions' as const,
-                  icon: FlaskConical,
-                  ko: `물약 (${totalPotionCount})`,
-                  en: `Potions (${totalPotionCount})`,
-                },
-                {
-                  id: 'cube' as const,
-                  icon: Box,
-                  ko: '함·도감',
-                  en: 'Cube',
-                },
-                {
-                  id: 'town' as const,
-                  icon: Coins,
-                  ko: '마을·우버',
-                  en: 'Town/Ubers',
-                },
-              ]
+          [
+            {
+              id: 'gear' as const,
+              icon: Backpack,
+              ko: `장비 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+              en: `Gear (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+            },
+            {
+              id: 'stash' as const,
+              icon: Gem,
+              ko: '보석 · 룬',
+              en: 'Gems & Runes',
+            },
+            {
+              id: 'potions' as const,
+              icon: FlaskConical,
+              ko: `물약 (${totalPotionCount})`,
+              en: `Potions (${totalPotionCount})`,
+            },
+          ]
         ).map((t) => {
           const Icon = t.icon;
           const active = subTab === t.id;

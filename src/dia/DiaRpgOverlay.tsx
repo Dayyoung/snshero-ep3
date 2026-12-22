@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Backpack,
   Check,
   Dices,
   GitBranch,
@@ -25,7 +26,6 @@ import {
   pickDiaSkillChoices,
   respecClassAndFullReset,
   respecStatsOnly,
-  setDiaUiMode,
   subscribeDiaRpg,
   type DiaRuntimeUiState,
 } from './diaRpgState';
@@ -39,8 +39,7 @@ import {
   type DiaInvSubTab,
 } from './DiaCharacterAndInventory';
 
-type ActiveWindow = null | 'sheet' | 'skill_picker' | 'skills' | 'sanctuary';
-type MobileTab = 'character' | 'skills' | 'inventory';
+type ActiveWindow = null | 'char' | 'inventory' | 'skill_picker' | 'skills' | 'sanctuary';
 type SanctuaryConfirm = null | { mode: 'stats' } | { mode: 'class'; targetClassId: DiaClassId };
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -54,7 +53,6 @@ export const DiaRpgOverlay: React.FC = () => {
   const [state, setState] = useState<DiaRuntimeUiState>(() => getDiaRpgState());
   const [activeWindow, setActiveWindow] = useState<ActiveWindow>(null);
   const [assignTargetSlot, setAssignTargetSlot] = useState<0 | 1 | 2 | 3 | null>(null);
-  const [mobileTab, setMobileTab] = useState<MobileTab>('character');
   const [sheetSubTab, setSheetSubTab] = useState<DiaInvSubTab>('gear');
 
   // Diablo II Campfire Character Select (Nickname + 8-Class Lineup)
@@ -95,12 +93,17 @@ export const DiaRpgOverlay: React.FC = () => {
       setAssignTargetSlot(slot === 0 || slot === 1 || slot === 2 || slot === 3 ? slot : null);
       setActiveWindow('skills');
     };
+    const onOpenSanctuary = () => {
+      setActiveWindow('sanctuary');
+    };
     window.addEventListener('snshero:quest-save-cleared', onCleared);
     window.addEventListener('snshero:open-dia-skill-tree', onOpenSkillTree);
+    window.addEventListener('snshero:dia-open-sanctuary', onOpenSanctuary);
     return () => {
       unsub();
       window.removeEventListener('snshero:quest-save-cleared', onCleared);
       window.removeEventListener('snshero:open-dia-skill-tree', onOpenSkillTree);
+      window.removeEventListener('snshero:dia-open-sanctuary', onOpenSanctuary);
     };
   }, []);
 
@@ -143,6 +146,12 @@ export const DiaRpgOverlay: React.FC = () => {
       const menuNav = document.getElementById('quest-game-menu');
       if (!menuNav) return;
 
+      const cs = window.getComputedStyle(menuNav);
+      if (cs.display !== 'flex' && cs.display !== 'grid') {
+        menuNav.style.display = 'flex';
+        menuNav.style.flexDirection = 'column';
+      }
+
       const curState = getDiaRpgState();
       const isKo = curState.lang === 'ko';
       const curCls = curState.profile.classId ? DIA_CLASS_MAP[curState.profile.classId] : null;
@@ -156,6 +165,41 @@ export const DiaRpgOverlay: React.FC = () => {
           : 'Novice';
       const statPts = curState.profile.unspentStatPoints;
       const skillPts = curState.profile.unspentSkillPoints;
+      const extrasOpen = menuNav.getAttribute('data-dia-extras-open') === '1';
+
+      // Reorder & group React-owned menu buttons via CSS order/display without reparenting DOM nodes
+      const setChildStyle = (
+        selector: string,
+        order: string,
+        opts?: { display?: string; indent?: boolean },
+      ) => {
+        const el = menuNav.querySelector(selector) as HTMLElement | null;
+        if (!el) return;
+        el.style.order = order;
+        if (opts?.display !== undefined) {
+          el.style.display = opts.display;
+        }
+        if (opts?.indent) {
+          el.style.marginLeft = '10px';
+          el.style.width = 'calc(100% - 10px)';
+        }
+      };
+
+      // Hide legacy Quest inventory button (replaced by D2 Inventory)
+      setChildStyle('[data-testid="menu-inventory-btn"]', '99', { display: 'none' });
+      // Top section: World Map + D2 Core Group (Inventory, Character Stats, Skill Tree)
+      setChildStyle('[data-testid="quest-map-btn"]', '1');
+      // Collapsible Extra Contents children (OST Album, Chronicle, Tutorial Replay)
+      const subDisplay = extrasOpen ? 'flex' : 'none';
+      setChildStyle('[data-testid="menu-ost-album-btn"]', '4', { display: subDisplay, indent: true });
+      setChildStyle('[data-testid="quest-relics-btn"]', '5', { display: subDisplay, indent: true });
+      setChildStyle('[data-testid="quest-tutorial-help-btn"]', '6', { display: subDisplay, indent: true });
+      // Conditional exit buttons
+      setChildStyle('[data-testid="menu-exit-tavern-btn"]', '7');
+      setChildStyle('[data-testid="menu-exit-library-btn"]', '7');
+      // Bottom section: Supply Shop then Settings
+      setChildStyle('[data-testid="menu-supply-shop-btn"]', '8');
+      setChildStyle('[data-testid="quest-settings-btn"]', '9');
 
       let container = menuNav.querySelector(
         '[data-testid="dia-menu-rpg-group"]',
@@ -166,75 +210,36 @@ export const DiaRpgOverlay: React.FC = () => {
           statPts > 0
             ? `<span style="background:#a12f35;color:#faf7f0;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums;">+${statPts}</span>`
             : `<span style="color:#574b42;font-size:10px;font-weight:800;">C</span>`;
-        const skillBadge =
-          skillPts > 0
-            ? `<span style="background:#a12f35;color:#faf7f0;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums;">+${skillPts}</span>`
-            : `<span style="color:#574b42;font-size:10px;font-weight:800;">T</span>`;
         const treeBadge =
           skillPts > 0
             ? `<span style="background:#a12f35;color:#faf7f0;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums;">+${skillPts}</span>`
-            : `<span style="color:#704c24;font-size:10px;font-weight:800;">D2</span>`;
+            : `<span style="color:#704c24;font-size:10px;font-weight:800;">T</span>`;
 
         return `
           <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px 2px;font-size:10px;font-weight:900;color:#704c24;letter-spacing:0.04em;">
             <span>${heroName} · ${escapeHtml(classLabel)}</span>
             <span>Lv.${curState.profile.level || 1}</span>
           </div>
-          <button type="button" data-dia-action="char" data-testid="dia-menu-char-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+          <button type="button" data-dia-action="inventory" data-testid="dia-menu-gear-btn" class="bq-row flex min-h-[44px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#704c24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path><path d="M8 10h8"></path></svg>
+              <span>${isKo ? '인벤토리' : 'Inventory'}</span>
+            </span>
+            <span style="color:#574b42;font-size:10px;font-weight:800;">I</span>
+          </button>
+          <button type="button" data-dia-action="char" data-testid="dia-menu-char-btn" class="bq-row flex min-h-[44px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
             <span style="display:flex;align-items:center;gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#241c17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-              <span>${isKo ? '캐릭터 · 스탯' : 'Character & Stats'}</span>
+              <span>${isKo ? '캐릭터 스탯' : 'Character Stats'}</span>
             </span>
             ${statBadge}
           </button>
-          <button type="button" data-dia-action="skill_picker" data-testid="dia-menu-skill-picker-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
-            <span style="display:flex;align-items:center;gap:6px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a12f35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" x2="19" y1="19" y2="13"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" x2="9" y1="14" y2="18"></line></svg>
-              <span>${isKo ? '스킬 선택 (3택)' : 'Skill Picker'}</span>
-            </span>
-            ${skillBadge}
-          </button>
-          <button type="button" data-dia-action="skills" data-testid="dia-menu-skill-tree-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+          <button type="button" data-dia-action="skills" data-testid="dia-menu-skill-tree-btn" class="bq-row flex min-h-[44px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
             <span style="display:flex;align-items:center;gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a12f35" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
               <span>${isKo ? '스킬트리창' : 'Skill Tree'}</span>
             </span>
             ${treeBadge}
-          </button>
-          <button type="button" data-dia-action="inventory" data-testid="dia-menu-gear-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
-            <span style="display:flex;align-items:center;gap:6px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#704c24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path><path d="M8 10h8"></path></svg>
-              <span>${isKo ? '장비 · 보석 · 룬 · 물약' : 'D2 Gear · Runes · Potions'}</span>
-            </span>
-            <span style="color:#574b42;font-size:10px;font-weight:800;">I</span>
-          </button>
-          <button type="button" data-dia-action="cube" data-testid="dia-menu-cube-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
-            <span style="display:flex;align-items:center;gap:6px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a12f35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
-              <span>${isKo ? '호라드림의 함 · 도감' : 'Horadric Cube & Odds'}</span>
-            </span>
-            <span style="color:#a12f35;font-size:10px;font-weight:800;">H</span>
-          </button>
-          <button type="button" data-dia-action="merc" data-testid="dia-menu-merc-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
-            <span style="display:flex;align-items:center;gap:6px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#365f4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-              <span>${isKo ? '용병 관리 (Act 1~5)' : 'Mercenary Guild'}</span>
-            </span>
-            <span style="color:#365f4d;font-size:10px;font-weight:800;">M</span>
-          </button>
-          <button type="button" data-dia-action="town" data-testid="dia-menu-town-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
-            <span style="display:flex;align-items:center;gap:6px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#704c24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path></svg>
-              <span>${isKo ? '도박 · 퀘스트 · 우버' : 'Gamble · Quests · Ubers'}</span>
-            </span>
-            <span style="color:#704c24;font-size:10px;font-weight:800;">G</span>
-          </button>
-          <button type="button" data-dia-action="sanctuary" data-testid="dia-menu-sanctuary-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
-            <span style="display:flex;align-items:center;gap:6px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#365f4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
-              <span>${isKo ? '전직성소' : 'Class Sanctuary'}</span>
-            </span>
-            <span style="color:#574b42;font-size:10px;font-weight:800;">J</span>
           </button>
         `;
       };
@@ -245,7 +250,7 @@ export const DiaRpgOverlay: React.FC = () => {
         container = document.createElement('div');
         container.setAttribute('data-testid', 'dia-menu-rpg-group');
         container.style.cssText =
-          'display:flex;flex-direction:column;gap:4px;padding:6px;margin:2px 0 4px;border:1px solid #cfc3b5;border-radius:4px;background:#f5eee3;';
+          'order:2;display:flex;flex-direction:column;gap:4px;padding:6px;margin:2px 0 4px;border:1px solid #cfc3b5;border-radius:4px;background:#f5eee3;';
         container.addEventListener('click', (e) => {
           const btn = (e.target as HTMLElement | null)?.closest('button[data-dia-action]') as HTMLButtonElement | null;
           if (!btn) return;
@@ -257,46 +262,60 @@ export const DiaRpgOverlay: React.FC = () => {
             if (!getDiaRpgState().profile.classId) {
               openEp4SetupModal(false);
             } else {
-              setMobileTab('character');
-              setActiveWindow('sheet');
+              setActiveWindow('char');
             }
-          } else if (action === 'skill_picker') {
-            setActiveWindow('skill_picker');
           } else if (action === 'skills') {
             setAssignTargetSlot(null);
             setActiveWindow('skills');
           } else if (action === 'inventory') {
             setSheetSubTab('gear');
-            setMobileTab('inventory');
-            setActiveWindow('sheet');
-          } else if (action === 'cube') {
-            setSheetSubTab('cube');
-            setMobileTab('inventory');
-            setActiveWindow('sheet');
-          } else if (action === 'merc') {
-            setSheetSubTab('merc');
-            setMobileTab('inventory');
-            setActiveWindow('sheet');
-          } else if (action === 'town') {
-            setSheetSubTab('town');
-            setMobileTab('inventory');
-            setActiveWindow('sheet');
-          } else if (action === 'sanctuary') {
-            setActiveWindow('sanctuary');
+            setActiveWindow('inventory');
           }
         });
 
-        const firstChild = menuNav.firstElementChild;
-        if (firstChild && firstChild.nextSibling) {
-          menuNav.insertBefore(container, firstChild.nextSibling);
-        } else {
-          menuNav.appendChild(container);
-        }
+        menuNav.appendChild(container);
+      } else {
+        container.style.order = '2';
       }
 
       if (container.getAttribute('data-dia-sig') !== sig) {
         container.setAttribute('data-dia-sig', sig);
         container.innerHTML = renderItemsHtml();
+      }
+
+      // Inject collapsible Extra Contents header button (`부가컨텐츠`)
+      let extrasBtn = menuNav.querySelector(
+        '[data-testid="dia-menu-extras-btn"]',
+      ) as HTMLButtonElement | null;
+      if (!extrasBtn) {
+        extrasBtn = document.createElement('button');
+        extrasBtn.type = 'button';
+        extrasBtn.setAttribute('data-testid', 'dia-menu-extras-btn');
+        extrasBtn.className =
+          'bq-row flex min-h-[44px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95';
+        extrasBtn.style.order = '3';
+        extrasBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const next = menuNav.getAttribute('data-dia-extras-open') !== '1';
+          menuNav.setAttribute('data-dia-extras-open', next ? '1' : '0');
+          injectDiaHamburgerSubmenu();
+        });
+        menuNav.appendChild(extrasBtn);
+      } else {
+        extrasBtn.style.order = '3';
+      }
+      extrasBtn.setAttribute('aria-expanded', extrasOpen ? 'true' : 'false');
+      const extrasSig = `${isKo ? 'ko' : 'en'}|${extrasOpen ? '1' : '0'}`;
+      if (extrasBtn.getAttribute('data-dia-extras-sig') !== extrasSig) {
+        extrasBtn.setAttribute('data-dia-extras-sig', extrasSig);
+        extrasBtn.innerHTML = `
+          <span style="display:flex;align-items:center;gap:6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#574b42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <span>${isKo ? '부가컨텐츠' : 'Extra Contents'}</span>
+          </span>
+          <span style="color:#574b42;font-size:11px;font-weight:900;">${extrasOpen ? '▾' : '▸'}</span>
+        `;
       }
     };
 
@@ -315,7 +334,7 @@ export const DiaRpgOverlay: React.FC = () => {
     state.profile.unspentSkillPoints,
   ]);
 
-  // Global keyboard shortcuts: C (Character), T (3-Choice Skill Picker), I (Inventory), J (Sanctuary), Escape (Close)
+  // Global keyboard shortcuts: C (Character Stats), T (Skill Tree), I (Inventory), Escape (Close)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.isComposing || e.keyCode === 229) return;
@@ -350,30 +369,21 @@ export const DiaRpgOverlay: React.FC = () => {
       const key = e.key.toLowerCase();
       if (key === 'c') {
         e.preventDefault();
-        setMobileTab('character');
-        setActiveWindow((prev) => (prev === 'sheet' && mobileTab === 'character' ? null : 'sheet'));
+        setActiveWindow((prev) => (prev === 'char' ? null : 'char'));
       } else if (key === 'i') {
         e.preventDefault();
         setSheetSubTab('gear');
-        setMobileTab('inventory');
-        setActiveWindow((prev) => (prev === 'sheet' && mobileTab === 'inventory' && sheetSubTab === 'gear' ? null : 'sheet'));
-      } else if (key === 'h') {
-        e.preventDefault();
-        setSheetSubTab('cube');
-        setMobileTab('inventory');
-        setActiveWindow((prev) => (prev === 'sheet' && sheetSubTab === 'cube' ? null : 'sheet'));
+        setActiveWindow((prev) => (prev === 'inventory' ? null : 'inventory'));
       } else if (key === 't') {
         e.preventDefault();
-        setActiveWindow((prev) => (prev === 'skill_picker' ? null : 'skill_picker'));
-      } else if (key === 'j') {
-        e.preventDefault();
-        setActiveWindow((prev) => (prev === 'sanctuary' ? null : 'sanctuary'));
+        setAssignTargetSlot(null);
+        setActiveWindow((prev) => (prev === 'skills' ? null : 'skills'));
       }
     };
 
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [activeWindow, mobileTab, sheetSubTab, sanctuaryConfirm, state.showEp4Modal, state.profile.ep4SetupCompleted]);
+  }, [activeWindow, sanctuaryConfirm, state.showEp4Modal, state.profile.ep4SetupCompleted]);
 
   const lang = state.lang;
   const cls = state.profile.classId ? DIA_CLASS_MAP[state.profile.classId] : null;
@@ -931,161 +941,95 @@ export const DiaRpgOverlay: React.FC = () => {
       )}
 
       {/* =====================================================================
-       * MODAL 4: Character Sheet (Left) + 10-Slot Inventory (Right) Split View
+       * MODAL 4A: Compact Character Stats Popup
        * Styled per docs/Design.md
        * =================================================================== */}
-      {activeWindow === 'sheet' && (
+      {activeWindow === 'char' && (
         <div
           className="pointer-events-auto fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={lang === 'ko' ? '캐릭터 및 인벤토리 창' : 'Character & Inventory'}
+          aria-label={lang === 'ko' ? '캐릭터 스탯' : 'Character Stats'}
+          data-testid="dia-char-stats-modal"
           onClick={(e) => {
             if (e.target === e.currentTarget) setActiveWindow(null);
           }}
         >
-          <div className="dia-paper-panel flex max-h-[86dvh] sm:max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-sm">
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#ded3c7] px-3 py-2.5 sm:px-4">
+          <div className="dia-paper-panel flex max-h-[86dvh] sm:max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-sm">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#ded3c7] px-3 py-2.5 sm:px-4">
               <div className="flex items-center gap-2">
                 <Shield size={18} color="#a12f35" aria-hidden="true" />
                 <h2 className="text-sm sm:text-base font-black text-[#241c17]">
-                  {lang === 'ko'
-                    ? '캐릭터 스탯 · 장비 & 가방'
-                    : 'Character Stats · Gear & Bag'}
+                  {lang === 'ko' ? '캐릭터 스탯' : 'Character Stats'}
                 </h2>
               </div>
-              <div className="flex items-center gap-2">
-                <div
-                  className="inline-flex rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-0.5"
-                  role="group"
-                  aria-label={lang === 'ko' ? '화면 복잡도 전환' : 'UI Complexity Mode'}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={state.uiMode === 'simple'}
-                    onClick={() => setDiaUiMode('simple')}
-                    className={`min-h-[34px] rounded-sm px-2.5 text-[11px] font-black transition ${
-                      state.uiMode === 'simple'
-                        ? 'bg-[#a12f35] text-[#faf7f0]'
-                        : 'text-[#574b42] hover:text-[#241c17]'
-                    }`}
-                  >
-                    {lang === 'ko' ? '간편' : 'Simple'}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={state.uiMode === 'veteran'}
-                    onClick={() => setDiaUiMode('veteran')}
-                    className={`min-h-[34px] rounded-sm px-2.5 text-[11px] font-black transition ${
-                      state.uiMode === 'veteran'
-                        ? 'bg-[#241c17] text-[#faf7f0]'
-                        : 'text-[#574b42] hover:text-[#241c17]'
-                    }`}
-                  >
-                    {lang === 'ko' ? '전문가' : 'Expert'}
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveWindow(null)}
-                  aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
-                  className="dia-paper-btn flex h-10 w-10 items-center justify-center"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setActiveWindow(null)}
+                aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
+                className="dia-paper-btn flex h-11 w-11 items-center justify-center"
+              >
+                <X size={18} />
+              </button>
             </div>
-
-            {/* Mobile Top Tab Switcher */}
-            <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-[#ded3c7] bg-[#f5eee3] p-2 lg:hidden" role="tablist">
-              {(
-                [
-                  { id: 'character', ko: '캐릭터', en: 'Character' },
-                  { id: 'skills', ko: '스킬트리', en: 'Skill Tree' },
-                  { id: 'inventory', ko: '장비·가방', en: 'Gear & Bag' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={mobileTab === tab.id}
-                  onClick={() => setMobileTab(tab.id)}
-                  className={`min-h-[42px] rounded-sm border text-xs font-black ${
-                    mobileTab === tab.id
-                      ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
-                      : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42]'
-                  }`}
-                >
-                  {lang === 'ko' ? tab.ko : tab.en}
-                </button>
-              ))}
-            </div>
-
-            {/* Desktop Split View */}
-            <div className="hidden min-h-0 flex-1 lg:grid lg:grid-cols-[400px_1fr] lg:gap-4 overflow-y-auto overscroll-contain p-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4">
               <DiaCharacterPanel
                 profile={state.profile}
                 derived={state.derived}
                 liveGold={state.liveGold}
                 lang={lang}
-                uiMode={state.uiMode}
-                onOpenSanctuary={() => setActiveWindow('sanctuary')}
+                uiMode="simple"
                 onOpenClassModal={() => {
                   setActiveWindow(null);
                   openEp4SetupModal(false);
                 }}
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+       * MODAL 4B: D2 Inventory (Gear / Gems & Runes / Potions Only)
+       * Styled per docs/Design.md
+       * =================================================================== */}
+      {activeWindow === 'inventory' && (
+        <div
+          className="pointer-events-auto fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 p-2 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'ko' ? '인벤토리' : 'Inventory'}
+          data-testid="dia-inventory-modal"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveWindow(null);
+          }}
+        >
+          <div className="dia-paper-panel flex max-h-[86dvh] sm:max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-sm">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#ded3c7] px-3 py-2.5 sm:px-4">
+              <div className="flex items-center gap-2">
+                <Backpack size={18} color="#704c24" aria-hidden="true" />
+                <h2 className="text-sm sm:text-base font-black text-[#241c17]">
+                  {lang === 'ko' ? '인벤토리' : 'Inventory'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveWindow(null)}
+                aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
+                className="dia-paper-btn flex h-11 w-11 items-center justify-center"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4">
               <DiaInventoryPanel
                 profile={state.profile}
                 derived={state.derived}
                 liveGold={state.liveGold}
                 initialSubTab={sheetSubTab}
-                uiMode={state.uiMode}
+                uiMode="simple"
                 lang={lang}
               />
-            </div>
-
-            {/* Mobile Active Tab Content */}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-3 lg:hidden">
-              {mobileTab === 'character' && (
-                <DiaCharacterPanel
-                  profile={state.profile}
-                  derived={state.derived}
-                  liveGold={state.liveGold}
-                  lang={lang}
-                  uiMode={state.uiMode}
-                  onOpenSanctuary={() => setActiveWindow('sanctuary')}
-                  onOpenClassModal={() => {
-                    setActiveWindow(null);
-                    openEp4SetupModal(false);
-                  }}
-                />
-              )}
-              {mobileTab === 'skills' && (
-                <div className="dia-d2-window rounded-sm p-2.5">
-                  <DiaSkillTreePanel
-                    profile={state.profile}
-                    buildSummary={state.buildSummary}
-                    allSkills={state.derived.allSkills}
-                    lang={lang}
-                    onOpenClassModal={() => {
-                      setActiveWindow(null);
-                      openEp4SetupModal(false);
-                    }}
-                  />
-                </div>
-              )}
-              {mobileTab === 'inventory' && (
-                <DiaInventoryPanel
-                  profile={state.profile}
-                  derived={state.derived}
-                  liveGold={state.liveGold}
-                  initialSubTab={sheetSubTab}
-                  uiMode={state.uiMode}
-                  lang={lang}
-                />
-              )}
             </div>
           </div>
         </div>

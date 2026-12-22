@@ -2320,6 +2320,50 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
+    // Diablo II Class Sanctuary Building in Elwin Village (전직 성소)
+    {
+      const sxTile = 11.2;
+      const syTile = 18.0;
+      const swTiles = 4.4;
+      const shTiles = 3.6;
+      const cx = sxTile + swTiles * 0.5;
+      const cy = syTile + shTiles * 0.5;
+      if (cx >= minTx - 6 && cx <= maxTx + 6 && cy >= minTy - 6 && cy <= maxTy + 6) {
+        const { sx, sy } = proj.worldToScreen(cx, cy);
+        const door = proj.worldToScreen(13 + 0.5, 22 + 0.5);
+        const bImg = engine.assets?.images?.get('elwin_altar') || engine.assets?.images?.get('elwin_armory');
+        const bw = Math.max(3.6, swTiles * 0.92) * tilePx;
+        const bh = Math.max(3.6, shTiles * 0.92) * tilePx;
+        engine.__diaSanctuaryHitRect = { x: sx - bw * 0.5, y: sy - bh * 0.86, w: bw, h: bh };
+        drawQueue.push({
+          sortKey: cx + cy + 1.5,
+          draw: () => {
+            drawIsoDiamondOutline(
+              ctx,
+              door.sx,
+              door.sy,
+              halfW * 0.78,
+              halfH * 0.78,
+              'rgba(16, 185, 129, 0.9)',
+              'rgba(16, 185, 129, 0.24)',
+              1.6,
+            );
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + 4, bw * 0.44, Math.max(8, bh * 0.14), 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+              ctx.drawImage(bImg, sx - bw * 0.5, sy - bh * 0.86, bw, bh);
+            }
+            const label = engine.lang === 'ko' ? '전직 성소' : 'Class Sanctuary';
+            drawNameplateAndHp(ctx, sx, sy - bh * 0.9, label, '#a7f3d0', '#10b981', zoom);
+          },
+        });
+      } else {
+        engine.__diaSanctuaryHitRect = null;
+      }
+    }
+
     const portal = proj.worldToScreen(ELWIN_HUB_SIZE.portalX + 0.5, ELWIN_HUB_SIZE.portalY + 0.5);
     drawQueue.push({
       sortKey: ELWIN_HUB_SIZE.portalX + ELWIN_HUB_SIZE.portalY + 0.8,
@@ -2795,6 +2839,27 @@ export function installQuarterViewMode(): void {
     const state = getIsoState(this);
     const proj = makeProjection(this, state);
     const { tx, ty } = proj.screenToWorld(px, py);
+
+    // Check clicking "전직 성소" (Class Sanctuary) building inside Elwin Village
+    if (this.worldMode === 'elwin_hub') {
+      const sRect = this.__diaSanctuaryHitRect;
+      const hitRect =
+        sRect &&
+        px >= sRect.x - 8 &&
+        px <= sRect.x + sRect.w + 8 &&
+        py >= sRect.y - 8 &&
+        py <= sRect.y + sRect.h + 8;
+      const hitTiles = tx >= 10.8 && tx <= 16.0 && ty >= 17.6 && ty <= 22.8;
+      if (hitRect || hitTiles) {
+        this.audio?.unlock?.();
+        this.tapMarker = { x: 13, y: 22, expiresAt: Date.now() + 900 };
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('snshero:dia-open-sanctuary'));
+        }
+        return;
+      }
+    }
+
     const tilePx = TILE_SIZE * Math.max(0.75, Math.min(3.5, Number(this.zoom) || 2));
     const fakeClientX = rect.left + (tx - this.cameraX) * tilePx;
     const fakeClientY = rect.top + (ty - this.cameraY) * tilePx;
