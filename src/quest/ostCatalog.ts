@@ -10,7 +10,11 @@ export type OstTrackId =
   | 'leonar'
   | 'abyss_lucian'
   | 'elwin_winter_carol'
-  | 'snowy_hearth_jazz';
+  | 'snowy_hearth_jazz'
+  | 'tower_wave_1'
+  | 'tower_wave_2'
+  | 'tower_boss_1'
+  | 'tower_boss_2';
 
 export interface OstTrackMeta {
   trackNo: string;
@@ -219,7 +223,70 @@ export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
     lyricsEn:
       '[Verse 1] As silent snow falls outside, we gather by Elwin Tavern’s glowing hearth, brushing off the dust of our journey under gentle starlight.\n[Chorus] Starlight on a snowy night, our winter jazz melody—even the cold wind turns warm here, shining together beyond this winter like our whispered vow.\n[Verse 2] Piano notes drift over silver snowflakes as distant chimes ring softly; in the tender night air we close our eyes and dream of tomorrow’s quest.',
   },
+  {
+    trackNo: '13',
+    id: 'tower_wave_1',
+    titleKo: '별빛의 질주 (Starlight Blitz · 타워 웨이브 I)',
+    titleEn: 'Starlight Blitz — Tower Wave Battle I',
+    characterKo: '타워모드 일반 웨이브 I',
+    characterEn: 'Tower Mode — Normal Wave I',
+    roleKo: '타워 액션 배틀 (인스트)',
+    roleEn: 'Tower Action Battle (Inst.)',
+    durationSec: 203,
+    url: '/quest-assets/ost/13_tower_rush_blade.mp3',
+    source: 'flow_music_instrumental',
+    cueKo: '무한의 탑 · 시련 아레나 일반 웨이브 로테이션 I (Flow Music 인스트)',
+    cueEn: 'Infinite Tower & Trial Arena Normal Wave Rotation I (Flow Music Inst.)',
+  },
+  {
+    trackNo: '14',
+    id: 'tower_wave_2',
+    titleKo: '질풍의 진격 (Gale Stride · 타워 웨이브 II)',
+    titleEn: 'Gale Stride — Tower Wave Battle II',
+    characterKo: '타워모드 일반 웨이브 II',
+    characterEn: 'Tower Mode — Normal Wave II',
+    roleKo: '타워 액션 배틀 (인스트)',
+    roleEn: 'Tower Action Battle (Inst.)',
+    durationSec: 210,
+    url: '/quest-assets/ost/14_tower_gale_stride.mp3',
+    source: 'flow_music_instrumental',
+    cueKo: '무한의 탑 · 시련 아레나 일반 웨이브 로테이션 II (Flow Music 인스트)',
+    cueEn: 'Infinite Tower & Trial Arena Normal Wave Rotation II (Flow Music Inst.)',
+  },
+  {
+    trackNo: '15',
+    id: 'tower_boss_1',
+    titleKo: '수호자의 포위 (Warden’s Siege · 타워 보스 I)',
+    titleEn: "Warden's Siege — Tower Boss Battle I",
+    characterKo: '타워모드 보스전 I',
+    characterEn: 'Tower Mode — Boss Battle I',
+    roleKo: '타워 보스 배틀 (인스트)',
+    roleEn: 'Tower Boss Battle (Inst.)',
+    durationSec: 239,
+    url: '/quest-assets/ost/15_tower_warden_clash.mp3',
+    source: 'flow_music_instrumental',
+    cueKo: '무한의 탑 · 시련 아레나 보스전 로테이션 I (Flow Music 인스트)',
+    cueEn: 'Infinite Tower & Trial Arena Boss Battle Rotation I (Flow Music Inst.)',
+  },
+  {
+    trackNo: '16',
+    id: 'tower_boss_2',
+    titleKo: '심연의 폭주 (Abyssal Overdrive · 타워 보스 II)',
+    titleEn: 'Abyssal Overdrive — Tower Boss Battle II',
+    characterKo: '타워모드 보스전 II',
+    characterEn: 'Tower Mode — Boss Battle II',
+    roleKo: '타워 보스 배틀 (인스트)',
+    roleEn: 'Tower Boss Battle (Inst.)',
+    durationSec: 196,
+    url: '/quest-assets/ost/16_tower_abyss_overdrive.mp3',
+    source: 'flow_music_instrumental',
+    cueKo: '무한의 탑 · 시련 아레나 보스전 로테이션 II (Flow Music 인스트)',
+    cueEn: 'Infinite Tower & Trial Arena Boss Battle Rotation II (Flow Music Inst.)',
+  },
 ];
+
+export const TOWER_WAVE_OST_IDS: readonly OstTrackId[] = ['tower_wave_1', 'tower_wave_2'];
+export const TOWER_BOSS_OST_IDS: readonly OstTrackId[] = ['tower_boss_1', 'tower_boss_2'];
 
 export const QUEST_OST_TRACKS = SNSHERO_OST_ALBUM;
 

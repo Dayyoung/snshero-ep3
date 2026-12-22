@@ -180,8 +180,8 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
               </h2>
               <p className="text-[11px] text-[#574b42]">
                 {isKo
-                  ? '게임 BGM + 메인/엔딩 MR + 겨울 스페셜 보컬 캐롤 2곡 · 로컬 앨범'
-                  : 'Game BGM + Main/Ending MRs + 2 Winter Special Vocal Carols'}
+                  ? '게임 BGM + 메인/엔딩 MR + 캐롤 2곡 + 타워 전투 OST 4곡 · 로컬 앨범'
+                  : 'Game BGM + Main/Ending MRs + 2 Carols + 4 Tower Battle OSTs'}
               </p>
             </div>
           </div>

@@ -2,6 +2,24 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-22 14:55 KST] [타워모드 전용 전투 OST 4곡(Track 13~16) 제작 · `@snshero` 유튜브 업로드 · 인게임 웨이브/보스 로테이션 연동]
+- **작업 내용**:
+  1. **Google Flow Music 인스트루멘탈 전투 OST 4곡 제작 및 웹 최적화 (`public/quest-assets/ost/13..16_*.mp3`)**:
+     - 가사 없는(`Lyrics: [Instrumental]`, Lyria 4) 타워모드 전용 전투 OST 4곡 생성 후 `ffmpeg` (`loudnorm=I=-14`, stereo 44.1kHz 128kbps MP3) 변환:
+       - Track 13 (`13_tower_rush_blade.mp3`, 203s): Starlight Blitz — 일반 웨이브 배틀 I
+       - Track 14 (`14_tower_gale_stride.mp3`, 210s): Gale Stride — 일반 웨이브 배틀 II
+       - Track 15 (`15_tower_warden_clash.mp3`, 239s): Warden's Siege — 타워 보스 배틀 I
+       - Track 16 (`16_tower_abyss_overdrive.mp3`, 196s): Abyssal Overdrive — 타워 보스 배틀 II
+  2. **Google Flow Nano Banana 3 영문 16:9 썸네일 4종 및 `@snshero` 유튜브 업로드 (`docs/ost-album/`, `scripts/build_tower_ost_youtube.py`, `scripts/upload_tower_ost_youtube.py`)**:
+     - Flow 프로젝트(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3`, `16:9`, `2K`, 사고 수준 `높음`)로 100% 영문 텍스트 썸네일 4종 생성 후 1920×1080 커버/1280×720 썸네일/1080p FFT 이퀄라이저 영상 렌더링.
+     - `@snshero` 채널(`UCA6QmKiPstbiyBUHtnSMxyA`)에 영문 제목·설명·썸네일(`defaultLanguage=en`)로 Track 13~16 공개 업로드 및 기존 공식 OST 플레이리스트(`PLfSr_CChNqK4`) 순차 등록 완료(`ZKSkk-ecJ0w`, `cqICGdggm4I`, `1kdfd5eX3BQ`, `fjQZAQ4qiXk`).
+  3. **메인 게임(`src/quest/`) 타워모드 상황별 자동 전환·로테이션 연동 (`src/quest/ostCatalog.ts`, `src/quest/audio.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/OstAlbumModal.tsx`)**:
+     - `SNSHERO_OST_ALBUM`에 Track 13~16(한·영 메타데이터) 및 `TOWER_WAVE_OST_IDS`/`TOWER_BOSS_OST_IDS` 등록.
+     - `QuestAudioManager.playOstRotation`으로 곡 종료 시 2곡 자동 순환 재생 지원, `QuestArenaOverlay`의 `bossActive` 상태 변화에 따라 일반 웨이브 2곡(13↔14) ↔ 보스전 2곡(15↔16) 즉시 전환 및 아레나 퇴장 시 기존 필드/마을 BGM 복원(필드모드 OST 및 `src/tower/` 무변경).
+- **검증 결과**:
+  - `npx tsc --noEmit` 0에러, `npm run build` (`1,990 modules`) 정상 통과.
+  - 로컬 프리뷰(`http://localhost:4173`) 브라우저 검증: MP3 4곡 HTTP 200, OST 앨범 모달 한·영(`1280×800` / `390×844`) 16곡 전수 표시 및 가로 오버플로우 0건·터치 타깃 ≥44px 확인, 타워 1·2차 웨이브(13→14) ↔ 보스(15→16) 자동 전환·로테이션 및 퇴장 시 필드 BGM(`06_kaze_elwin_village.mp3`) 복원 실측 완료.
+
 ## [2026-12-22 11:55 KST] [/dia 인게임 클래스별 카단 스프라이트 적용 + 변신수 2종·소환수/터렛 24종 3등신 젤다풍 전면 리디자인]
 - **작업 내용**:
   1. **인게임 필드 & 타워모드 클래스별 3등신 카단 스프라이트 적용 (`src/dia/diaArenaSkillsBridge.ts`, `src/dia/quarterViewPatch.ts`)**:

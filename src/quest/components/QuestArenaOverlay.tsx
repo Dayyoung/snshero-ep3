@@ -50,6 +50,7 @@ interface QuestArenaOverlayProps {
   onVictory: (payload: ArenaResultPayload) => void;
   onDefeat: (hpLost: number, progress?: ArenaProgressSnapshot) => void;
   onRetreat: (progress?: ArenaProgressSnapshot) => void;
+  onBossActiveChange?: (bossActive: boolean) => void;
 }
 
 const AUTO_SKILL_COUNTDOWN_MS = 2000;
@@ -168,6 +169,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   onVictory,
   onDefeat,
   onRetreat,
+  onBossActiveChange,
 }) => {
   const isKo = lang === 'ko';
   const lootTitleId = useId();
@@ -230,6 +232,17 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
     };
   }, []);
+
+  const isBossActive = Boolean(arenaHud?.bossActive);
+  useEffect(() => {
+    onBossActiveChange?.(isBossActive);
+  }, [isBossActive, onBossActiveChange]);
+
+  useEffect(() => {
+    return () => {
+      onBossActiveChange?.(false);
+    };
+  }, [onBossActiveChange]);
   const autoPickedRef = useRef(false);
   const autoReturnedRef = useRef(false);
 

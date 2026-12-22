@@ -107,6 +107,8 @@ export class QuestAudioManager {
   private lastAnySfxAt = 0;
   private currentZone: ZoneId = 'village';
   private customBgmTrack: string | null = null;
+  private customBgmPlaylist: string[] | null = null;
+  private customBgmPlaylistIndex = 0;
   private activeBgmTrack: string | null = null;
   private bgmAudio: HTMLAudioElement | null = null;
   private adSuspended = false;
@@ -341,6 +343,8 @@ export class QuestAudioManager {
   }
 
   public playCustomTrack(trackUrl: string | null): void {
+    this.customBgmPlaylist = null;
+    this.customBgmPlaylistIndex = 0;
     this.customBgmTrack = trackUrl;
     if (this.unlocked && !this.bgmMuted) {
       this.syncBgmTrack();
@@ -350,6 +354,22 @@ export class QuestAudioManager {
   public playOstTrack(trackId: OstTrackId): void {
     const meta = getOstTrackById(trackId);
     this.playCustomTrack(meta.url);
+  }
+
+  public playOstRotation(trackIds: readonly OstTrackId[], startIndex = 0): void {
+    const urls = trackIds.map((id) => getOstTrackById(id).url).filter(Boolean);
+    if (urls.length === 0) return;
+    const safeIdx = ((startIndex % urls.length) + urls.length) % urls.length;
+    this.customBgmPlaylist = urls;
+    this.customBgmPlaylistIndex = safeIdx;
+    this.customBgmTrack = urls[safeIdx];
+    if (this.unlocked && !this.bgmMuted) {
+      this.syncBgmTrack();
+    }
+  }
+
+  public getActiveBgmTrack(): string | null {
+    return this.activeBgmTrack;
   }
 
   /**
@@ -485,8 +505,19 @@ export class QuestAudioManager {
     this.activeBgmTrack = targetSrc;
     try {
       const bgm = new Audio(targetSrc);
-      bgm.loop = true;
+      const playlist = this.customBgmPlaylist;
+      const shouldRotate = Boolean(playlist && playlist.length > 1 && this.customBgmTrack === targetSrc);
+      bgm.loop = !shouldRotate;
       bgm.volume = BGM_VOLUME;
+      if (shouldRotate && playlist) {
+        bgm.onended = () => {
+          if (this.disposed || this.bgmMuted) return;
+          if (!this.customBgmPlaylist || this.customBgmPlaylist.length < 2) return;
+          this.customBgmPlaylistIndex = (this.customBgmPlaylistIndex + 1) % this.customBgmPlaylist.length;
+          this.customBgmTrack = this.customBgmPlaylist[this.customBgmPlaylistIndex];
+          this.syncBgmTrack();
+        };
+      }
       this.bgmAudio = bgm;
       if (!this.bgmMuted) {
         bgm.play().catch(() => {});
@@ -499,6 +530,7 @@ export class QuestAudioManager {
   private stopBgm(): void {
     if (this.bgmAudio) {
       try {
+        this.bgmAudio.onended = null;
         this.bgmAudio.pause();
         this.bgmAudio.currentTime = 0;
       } catch {}

@@ -148,7 +148,7 @@ const StageClearModal = lazy(() =>
 import { QuestSpriteIcon } from './components/QuestSpriteIcon';
 import { WhirlwindTransitionOverlay } from './components/WhirlwindTransitionOverlay';
 import type { LibraryLibrarianDef, TavernNpcDef } from './elwinHubData';
-import { QUEST_OST_TRACKS } from './ostCatalog';
+import { QUEST_OST_TRACKS, TOWER_BOSS_OST_IDS, TOWER_WAVE_OST_IDS } from './ostCatalog';
 import { STORY_STAGES, getStageTitle } from './storyCampaign';
 import { BrowserQuestEngine } from './engine';
 import { ITEM_LABELS } from './gameData';
@@ -258,6 +258,11 @@ export const QuestApp: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
+  const [arenaBossActive, setArenaBossActive] = useState<boolean>(false);
+  const arenaSessionIdRef = useRef<number>(0);
+  const towerWaveRotRef = useRef<number>(0);
+  const towerBossRotRef = useRef<number>(0);
+  const lastTowerBgmKeyRef = useRef<string | null>(null);
   const [tavernNpcConfirm, setTavernNpcConfirm] = useState<TavernNpcDef | null>(null);
   const [libraryNpcModal, setLibraryNpcModal] = useState<LibraryLibrarianDef | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -582,6 +587,7 @@ export const QuestApp: React.FC = () => {
           grantGold: (amt: number) => engine.grantGoldForTest(amt),
           triggerFieldUltimate: (kind: QuestUltimateKind) => fireFieldUltimateCutIn(kind),
           openInventory: () => setActiveModal('inventory'),
+          getActiveBgmTrack: () => audioRef.current?.getActiveBgmTrack() || null,
           forceSpawnWorldRaid: (kind?: 'flame_dragon' | 'iron_golem' | 'cyclops_giant') =>
             engine.forceSpawnWorldRaid(kind),
           jumpToWorldRaid: () => engine.jumpToWorldRaid(),
@@ -806,14 +812,19 @@ export const QuestApp: React.FC = () => {
       return;
     }
     if (activeArenaReq) {
-      if (activeArenaReq.mode === 'infinite_tower') {
-        audio.playOstTrack('abyss_lucian');
-      } else {
-        const ep = activeArenaReq.episode || 1;
-        if (ep <= 9) audio.playOstTrack('hercul');
-        else if (ep <= 21) audio.playOstTrack('balian');
-        else if (ep <= 34) audio.playOstTrack('leonar');
-        else audio.playOstTrack('abyss_lucian');
+      const phase = arenaBossActive ? 'boss' : 'wave';
+      const key = `${arenaSessionIdRef.current}:${phase}`;
+      if (lastTowerBgmKeyRef.current !== key) {
+        lastTowerBgmKeyRef.current = key;
+        if (phase === 'boss') {
+          const startIdx = towerBossRotRef.current % TOWER_BOSS_OST_IDS.length;
+          towerBossRotRef.current += 1;
+          audio.playOstRotation(TOWER_BOSS_OST_IDS, startIdx);
+        } else {
+          const startIdx = towerWaveRotRef.current % TOWER_WAVE_OST_IDS.length;
+          towerWaveRotRef.current += 1;
+          audio.playOstRotation(TOWER_WAVE_OST_IDS, startIdx);
+        }
       }
       return;
     }
@@ -822,7 +833,7 @@ export const QuestApp: React.FC = () => {
       return;
     }
     audio.playCustomTrack(null);
-  }, [hud?.started, hud?.stageClearBanner?.isFinaleEnding, activeArenaReq, ostPreviewing, bgmMuted]);
+  }, [hud?.started, hud?.stageClearBanner?.isFinaleEnding, activeArenaReq, arenaBossActive, ostPreviewing, bgmMuted]);
 
   const openStandaloneContent = useCallback(
     (slug: QuestStandaloneSlug, extraParams?: Record<string, string>) => {
@@ -3279,6 +3290,7 @@ export const QuestApp: React.FC = () => {
               engineRef.current?.completeArenaBattle(payload);
             }
           }}
+          onBossActiveChange={setArenaBossActive}
           onDefeat={(hpLost: number, progress) => {
             const failedMode = activeArenaReq?.mode;
             setActiveArenaReq(null);
