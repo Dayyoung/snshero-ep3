@@ -4,9 +4,7 @@ import {
   computeDiaScaledXp,
   getDiaRpgState,
   grantHoradricTestBundle,
-  investDiaSkill,
   openEp4SetupModal,
-  pickDiaSkillChoices,
   registerDiaGoldBridgeHandlers,
   registerDiaPotionEffectHandler,
   registerDiaStatsMutatedCallback,
@@ -662,13 +660,10 @@ export function installDiaRpgBridge(): void {
       const afterLv = Math.max(1, this.save?.level || 1);
       if (afterLv > beforeLv) {
         syncDiaEngineContext({ level: afterLv });
-        const st = getDiaRpgState();
-        const isAuto = Boolean(this.getAutoPlay?.() ?? this.autoPlay);
-        if (isAuto && st.profile.classId && st.profile.ep4SetupCompleted && !st.showEp4Modal && st.profile.unspentSkillPoints > 0) {
-          const choices = pickDiaSkillChoices(st.profile, 1, { effectiveLevel: afterLv });
-          if (choices.length > 0) {
-            investDiaSkill(choices[0].skill.id, 1);
-          }
+        if (!this.arenaSuspended && typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('snshero:dia-levelup-skill-tree', { detail: { level: afterLv } }),
+          );
         }
       }
       return res;

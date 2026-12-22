@@ -1614,6 +1614,44 @@ export function investDiaStat(stat: keyof DiaCoreStats, amount = 1): boolean {
 }
 
 /**
+ * Automatically invests unspent skill points into the active class's recommended
+ * Diablo II leveling build (and fills any empty skill bar slots via investDiaSkill).
+ */
+export function autoInvestRecommendedDiaSkills(): {
+  spent: number;
+  investedNamesKo: string[];
+  investedNamesEn: string[];
+} {
+  const investedNamesKo: string[] = [];
+  const investedNamesEn: string[] = [];
+  let spent = 0;
+
+  for (let i = 0; i < 20; i++) {
+    const p = runtimeState.profile;
+    if (!p.classId || p.unspentSkillPoints <= 0) break;
+    const choices = pickDiaSkillChoices(p, 1, { effectiveLevel: p.level });
+    if (choices.length === 0) break;
+    const target = choices[0].skill;
+    if (!investDiaSkill(target.id, 1)) break;
+    spent += 1;
+    investedNamesKo.push(target.nameKo);
+    investedNamesEn.push(target.nameEn);
+  }
+
+  if (spent > 0) {
+    const uniqueKo = Array.from(new Set(investedNamesKo)).join(', ');
+    const uniqueEn = Array.from(new Set(investedNamesEn)).join(', ');
+    notify(
+      runtimeState.lang === 'ko'
+        ? `추천 빌드 자동 투자 (${spent}P): ${uniqueKo}`
+        : `Auto-invested (${spent}P): ${uniqueEn}`,
+    );
+  }
+
+  return { spent, investedNamesKo, investedNamesEn };
+}
+
+/**
  * Beginner-friendly 1-tap stat auto-allocator tailored to the active class archetype.
  */
 export function autoInvestRecommendedDiaStats(): { spent: number; summaryKo: string; summaryEn: string } {

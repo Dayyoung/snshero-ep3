@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Backpack,
@@ -18,6 +18,7 @@ import {
 } from './diaSkillsData';
 import { getActiveDiaEngine } from './diaEngineBridge';
 import {
+  autoInvestRecommendedDiaSkills,
   closeEp4SetupModal,
   completeEp4Setup,
   getDiaRpgState,
@@ -54,6 +55,8 @@ export const DiaRpgOverlay: React.FC = () => {
   const [activeWindow, setActiveWindow] = useState<ActiveWindow>(null);
   const [assignTargetSlot, setAssignTargetSlot] = useState<0 | 1 | 2 | 3 | null>(null);
   const [sheetSubTab, setSheetSubTab] = useState<DiaInvSubTab>('gear');
+  const [skillAutoSeconds, setSkillAutoSeconds] = useState<number | null>(null);
+  const prevUnspentSkillsRef = useRef<number>(state.profile.unspentSkillPoints);
 
   // Diablo II Campfire Character Select (Nickname + 8-Class Lineup)
   const [ep4Nickname, setEp4Nickname] = useState<string>(
@@ -93,19 +96,82 @@ export const DiaRpgOverlay: React.FC = () => {
       setAssignTargetSlot(slot === 0 || slot === 1 || slot === 2 || slot === 3 ? slot : null);
       setActiveWindow('skills');
     };
+    const onLevelUpSkillTree = () => {
+      const fresh = getDiaRpgState();
+      if (
+        fresh.profile.unspentSkillPoints > 0 &&
+        fresh.profile.classId &&
+        fresh.profile.ep4SetupCompleted &&
+        !fresh.showEp4Modal &&
+        !getActiveDiaEngine()?.arenaSuspended
+      ) {
+        setAssignTargetSlot(null);
+        setActiveWindow('skills');
+        setSkillAutoSeconds((prev) => (prev === null ? 5 : prev));
+      }
+    };
     const onOpenSanctuary = () => {
       setActiveWindow('sanctuary');
     };
     window.addEventListener('snshero:quest-save-cleared', onCleared);
     window.addEventListener('snshero:open-dia-skill-tree', onOpenSkillTree);
+    window.addEventListener('snshero:dia-levelup-skill-tree', onLevelUpSkillTree);
     window.addEventListener('snshero:dia-open-sanctuary', onOpenSanctuary);
     return () => {
       unsub();
       window.removeEventListener('snshero:quest-save-cleared', onCleared);
       window.removeEventListener('snshero:open-dia-skill-tree', onOpenSkillTree);
+      window.removeEventListener('snshero:dia-levelup-skill-tree', onLevelUpSkillTree);
       window.removeEventListener('snshero:dia-open-sanctuary', onOpenSanctuary);
     };
   }, []);
+
+  // Auto-open Skill Tree with 5s countdown whenever unspent skill points increase
+  useEffect(() => {
+    const curPts = state.profile.unspentSkillPoints;
+    const prevPts = prevUnspentSkillsRef.current;
+    prevUnspentSkillsRef.current = curPts;
+
+    if (
+      curPts > prevPts &&
+      state.profile.classId &&
+      state.profile.ep4SetupCompleted &&
+      !state.showEp4Modal &&
+      !getActiveDiaEngine()?.arenaSuspended
+    ) {
+      setAssignTargetSlot(null);
+      setActiveWindow('skills');
+      setSkillAutoSeconds((prev) => (prev === null ? 5 : prev));
+    } else if (activeWindow === 'skills' && curPts < prevPts) {
+      // User manually invested a point while Skill Tree was open -> cancel countdown
+      setSkillAutoSeconds(null);
+    }
+  }, [
+    state.profile.unspentSkillPoints,
+    state.profile.classId,
+    state.profile.ep4SetupCompleted,
+    state.showEp4Modal,
+    activeWindow,
+  ]);
+
+  useEffect(() => {
+    if (activeWindow !== 'skills' || state.profile.unspentSkillPoints <= 0) {
+      if (skillAutoSeconds !== null) setSkillAutoSeconds(null);
+      return;
+    }
+    if (skillAutoSeconds === null) return;
+    if (skillAutoSeconds <= 0) {
+      autoInvestRecommendedDiaSkills();
+      setSkillAutoSeconds(null);
+      setAssignTargetSlot(null);
+      setActiveWindow(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setSkillAutoSeconds((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [activeWindow, skillAutoSeconds, state.profile.unspentSkillPoints]);
 
   useEffect(() => {
     if (state.showEp4Modal) {
@@ -918,6 +984,33 @@ export const DiaRpgOverlay: React.FC = () => {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4">
+              {skillAutoSeconds !== null && unspentSkills > 0 && (() => {
+                const topRec = cls ? pickDiaSkillChoices(state.profile, 1, { effectiveLevel: state.profile.level })[0] : null;
+                return (
+                  <div
+                    data-testid="dia-skill-auto-banner"
+                    className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#a12f35]/45 bg-[#faf3e6] px-3 py-2"
+                  >
+                    <div className="min-w-0 flex-1 text-xs font-black text-[#241c17]">
+                      {lang === 'ko'
+                        ? `⏱ ${skillAutoSeconds}초 후 추천 스킬 자동 투자: ${topRec?.skill.nameKo || '추천 빌드'} (직접 선택 시 취소)`
+                        : `⏱ Auto-investing in ${skillAutoSeconds}s: ${topRec?.skill.nameEn || 'Recommended'} (pick manually to cancel)`}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        autoInvestRecommendedDiaSkills();
+                        setSkillAutoSeconds(null);
+                        setAssignTargetSlot(null);
+                        setActiveWindow(null);
+                      }}
+                      className="dia-crimson-btn min-h-[40px] shrink-0 rounded-sm px-3 text-xs font-black"
+                    >
+                      {lang === 'ko' ? '지금 자동 투자' : 'Auto-Invest Now'}
+                    </button>
+                  </div>
+                );
+              })()}
               <DiaSkillTreePanel
                 profile={state.profile}
                 buildSummary={state.buildSummary}
