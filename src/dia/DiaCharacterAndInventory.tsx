@@ -207,6 +207,8 @@ function formatD2StatLines(stats: DiaItemStats, lang: 'ko' | 'en'): string[] {
   if (stats.owPct) lines.push(ko ? `상처 악화 ${stats.owPct}%` : `${stats.owPct}% Open Wounds`);
   if (stats.lifeStealPct) lines.push(ko ? `적중당 생명력 ${stats.lifeStealPct}% 훔침` : `${stats.lifeStealPct}% Life Stolen per Hit`);
   if (stats.manaStealPct) lines.push(ko ? `적중당 마나 ${stats.manaStealPct}% 훔침` : `${stats.manaStealPct}% Mana Stolen per Hit`);
+  if (stats.laek) lines.push(ko ? `적 처치 시 생명력 +${stats.laek}` : `+${stats.laek} Life After Each Kill`);
+  if (stats.maek) lines.push(ko ? `적 처치 시 마나 +${stats.maek}` : `+${stats.maek} Mana After Each Kill`);
   if (stats.str) lines.push(ko ? `힘 +${stats.str}` : `+${stats.str} to Strength`);
   if (stats.dex) lines.push(ko ? `민첩 +${stats.dex}` : `+${stats.dex} to Dexterity`);
   if (stats.vit) lines.push(ko ? `활력 +${stats.vit}` : `+${stats.vit} to Vitality`);
@@ -450,81 +452,123 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
         </div>
 
         {isSimple ? (
-          <div className="grid grid-cols-2 gap-1.5 text-xs dia-tabular">
-            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-              <span className="text-[#574b42]">{ko ? '생명력 / 마나' : 'Life / Mana'}</span>
-              <span className="font-black text-[#241c17]">
-                {derived.maxHp} / {derived.maxMp}
-              </span>
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-1.5 text-xs dia-tabular">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '생명력 / 마나' : 'Life / Mana'}</span>
+                <span className="font-black text-[#241c17] leading-tight">
+                  {derived.maxHp} / {derived.maxMp}
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '근접 / 원거리' : 'Melee / Ranged'}</span>
+                <span className="font-black text-[#241c17] leading-tight">
+                  {derived.meleeAtk} / {derived.rangedAtk}
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '방어(회피) / 막기' : 'Def(Evade) / Blk'}</span>
+                <span className="font-black text-[#241c17] leading-tight">
+                  {derived.defense}({derived.evasionEstimatePct}%) / {derived.blockChance}%
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '모든 스킬 / 매찬' : '+Skills / MF'}</span>
+                <span className="font-black text-[#704c24] leading-tight">
+                  +{derived.allSkills} / {derived.magicFind}%
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '피흡 / 마흡' : 'LL / ML'}</span>
+                <span className="font-black text-[#a12f35] leading-tight">
+                  {derived.lifeStealPct}% / {derived.manaStealPct}%
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '처생 / 마생' : 'LAEK / MAEK'}</span>
+                <span className="font-black text-[#166534] leading-tight">
+                  +{derived.laek} / +{derived.maek}
+                </span>
+              </div>
             </div>
-            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-              <span className="text-[#574b42]">{ko ? '근접 / 원거리' : 'Melee / Ranged'}</span>
-              <span className="font-black text-[#241c17]">
-                {derived.meleeAtk} / {derived.rangedAtk}
+            <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold">
+              <span className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-0.5 text-[#574b42]">
+                {ko ? `무기 보정: ${derived.weaponScaleRuleKo}` : `Weapon Scale: ${derived.weaponScaleRuleEn}`}
               </span>
-            </div>
-            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-              <span className="text-[#574b42]">{ko ? '방어력 / 막기' : 'Def / Block'}</span>
-              <span className="font-black text-[#241c17]">
-                {derived.defense} / {derived.blockChance}%
-              </span>
-            </div>
-            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-              <span className="text-[#574b42]">{ko ? '모든 스킬 / 매찬' : '+Skills / MF'}</span>
-              <span className="font-black text-[#704c24]">
-                +{derived.allSkills} / {derived.magicFind}%
-              </span>
+              {derived.battleOrdersPct > 0 && (
+                <span className="rounded-sm border border-[#d97706] bg-[#fffbeb] px-1.5 py-0.5 text-[#92400e]">
+                  {ko ? `전투 지시 +${derived.battleOrdersPct}%` : `BO +${derived.battleOrdersPct}%`}
+                </span>
+              )}
+              {derived.activeShoutDefPct > 0 && (
+                <span className="rounded-sm border border-[#2563eb] bg-[#eff6ff] px-1.5 py-0.5 text-[#1e40af]">
+                  {ko ? `외침 방어 +${derived.activeShoutDefPct}%` : `Shout +${derived.activeShoutDefPct}%`}
+                </span>
+              )}
+              {derived.activeHolyShieldDefPct > 0 && (
+                <span className="rounded-sm border border-[#ca8a04] bg-[#fefce8] px-1.5 py-0.5 text-[#854d0e]">
+                  {ko
+                    ? `신성한 방패 +${derived.activeHolyShieldDefPct}% / 막기+${derived.activeHolyShieldBlockPct}%`
+                    : `HS +${derived.activeHolyShieldDefPct}% / Blk+${derived.activeHolyShieldBlockPct}%`}
+                </span>
+              )}
             </div>
           </div>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-1.5 text-xs dia-tabular">
-              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-                <span className="text-[#574b42]">{ko ? '생명력 / 마나' : 'Life / Mana'}</span>
-                <span className="font-black text-[#241c17]">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '생명력 / 마나' : 'Life / Mana'}</span>
+                <span className="font-black text-[#241c17] leading-tight">
                   {derived.maxHp} / {derived.maxMp}
                 </span>
               </div>
-              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-                <span className="text-[#574b42]">{ko ? '근접 / 원거리' : 'Melee / Ranged'}</span>
-                <span className="font-black text-[#241c17]">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '근접 / 원거리' : 'Melee / Ranged'}</span>
+                <span className="font-black text-[#241c17] leading-tight">
                   {derived.meleeAtk} / {derived.rangedAtk}
                 </span>
               </div>
-              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-                <span className="text-[#574b42]">{ko ? '방어력 / 막기' : 'Def / Block'}</span>
-                <span className="font-black text-[#241c17]">
-                  {derived.defense} / {derived.blockChance}%
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '방어(회피) / 막기' : 'Def(Evade) / Blk'}</span>
+                <span className="font-black text-[#241c17] leading-tight">
+                  {derived.defense}({derived.evasionEstimatePct}%) / {derived.blockChance}%
                 </span>
               </div>
-              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-                <span className="text-[#574b42]">{ko ? '모든 스킬 / 매찬' : '+Skills / MF'}</span>
-                <span className="font-black text-[#704c24]">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '모든 스킬 / 매찬' : '+Skills / MF'}</span>
+                <span className="font-black text-[#704c24] leading-tight">
                   +{derived.allSkills} / {derived.magicFind}%
                 </span>
               </div>
-              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-                <span className="text-[#574b42]">{ko ? '공속 / 패캐 / 달려' : 'IAS / FCR / FRW'}</span>
-                <span className="font-black text-[#241c17]">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '공속 / 패캐 / 달려' : 'IAS / FCR / FRW'}</span>
+                <span className="font-black text-[#241c17] leading-tight">
                   {derived.iasPct}/{derived.fcrPct}/{derived.frwPct}%
                 </span>
               </div>
-              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-                <span className="text-[#574b42]">{ko ? '강타 / 치명 / 뎀감' : 'CB / DS / DR'}</span>
-                <span className="font-black text-[#241c17]">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '강타 / 치명 / 뎀감' : 'CB / DS / DR'}</span>
+                <span className="font-black text-[#241c17] leading-tight">
                   {derived.cbPct}/{derived.dsPct}/{derived.drPct}%
                 </span>
               </div>
-              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-                <span className="text-[#574b42]">{ko ? '피흡 / 마흡' : 'LL / ML'}</span>
-                <span className="font-black text-[#a12f35]">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '피흡 / 마흡' : 'LL / ML'}</span>
+                <span className="font-black text-[#a12f35] leading-tight">
                   {derived.lifeStealPct}% / {derived.manaStealPct}%
                 </span>
               </div>
-              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-                <span className="text-[#574b42]">{ko ? '부적 / 골찬' : 'Charms / GF'}</span>
-                <span className="font-black text-[#365f4d]">
-                  {derived.activeCharmsCount} / +{derived.goldFind}%
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '처생 / 마생' : 'LAEK / MAEK'}</span>
+                <span className="font-black text-[#166534] leading-tight">
+                  +{derived.laek} / +{derived.maek}
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between gap-1 col-span-2">
+                <span className="text-[#574b42] truncate">{ko ? '부적 / 골찬 / 무기 보정' : 'Charms / GF / Scale'}</span>
+                <span className="font-black text-[#365f4d] shrink-0">
+                  {derived.activeCharmsCount} / +{derived.goldFind}% / {ko ? derived.weaponScaleRuleKo : derived.weaponScaleRuleEn}
                 </span>
               </div>
             </div>

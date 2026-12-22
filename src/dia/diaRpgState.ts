@@ -41,6 +41,17 @@ import {
   getCurrentTerrorZone,
   type DiaMercAuraId,
 } from './diaD2MercenaryAndWorld';
+import {
+  computeD2EnemyHitChancePct,
+  computeD2MonsterAttackRating,
+  computeD2WeaponStatEdPct,
+  getD2BattleOrdersLifeManaPct,
+  getD2ConcentrateDefPct,
+  getD2DefianceDefPct,
+  getD2HolyShieldBonuses,
+  getD2IronSkinDefPct,
+  getD2ShoutDefPct,
+} from './diaD2CombatFormulas';
 
 export const DIA_STORAGE_KEY = 'dia_rpg_profile_v1';
 export const DIA_BAG_CAPACITY = 40;
@@ -159,6 +170,15 @@ export interface DiaDerivedStats {
   fhrPct: number;
   lifeStealPct: number;
   manaStealPct: number;
+  laek: number;
+  maek: number;
+  evasionEstimatePct: number;
+  battleOrdersPct: number;
+  activeShoutDefPct: number;
+  activeHolyShieldDefPct: number;
+  activeHolyShieldBlockPct: number;
+  weaponScaleRuleKo: string;
+  weaponScaleRuleEn: string;
   cbPct: number;
   dsPct: number;
   owPct: number;
@@ -638,6 +658,198 @@ export function getDiaReincarnationDifficulty(reincarnation: number): {
   };
 }
 
+export interface DiaLiveCombatBuffs {
+  shoutUntil: number;
+  shoutDefPct: number;
+  battleOrdersUntil: number;
+  battleOrdersPct: number;
+  battleCommandUntil: number;
+  holyShieldUntil: number;
+  holyShieldDefPct: number;
+  holyShieldBlockPct: number;
+  concentrateUntil: number;
+  concentrateDefPct: number;
+  frenzyUntil: number;
+  frenzyStacks: number;
+  frenzyIasPct: number;
+  frenzyFrwPct: number;
+  berserkZeroDefUntil: number;
+}
+
+export type DiaLiveBuffKind =
+  | 'shout'
+  | 'battle_orders'
+  | 'battle_command'
+  | 'holy_shield'
+  | 'concentrate'
+  | 'frenzy'
+  | 'berserk_zero_def';
+
+const liveCombatBuffs: DiaLiveCombatBuffs = {
+  shoutUntil: 0,
+  shoutDefPct: 0,
+  battleOrdersUntil: 0,
+  battleOrdersPct: 0,
+  battleCommandUntil: 0,
+  holyShieldUntil: 0,
+  holyShieldDefPct: 0,
+  holyShieldBlockPct: 0,
+  concentrateUntil: 0,
+  concentrateDefPct: 0,
+  frenzyUntil: 0,
+  frenzyStacks: 0,
+  frenzyIasPct: 0,
+  frenzyFrwPct: 0,
+  berserkZeroDefUntil: 0,
+};
+
+let diaStatsRevision = 1;
+
+export function getDiaStatsRevision(): number {
+  return diaStatsRevision;
+}
+
+export function clearDiaLiveCombatBuffs(): void {
+  liveCombatBuffs.shoutUntil = 0;
+  liveCombatBuffs.shoutDefPct = 0;
+  liveCombatBuffs.battleOrdersUntil = 0;
+  liveCombatBuffs.battleOrdersPct = 0;
+  liveCombatBuffs.battleCommandUntil = 0;
+  liveCombatBuffs.holyShieldUntil = 0;
+  liveCombatBuffs.holyShieldDefPct = 0;
+  liveCombatBuffs.holyShieldBlockPct = 0;
+  liveCombatBuffs.concentrateUntil = 0;
+  liveCombatBuffs.concentrateDefPct = 0;
+  liveCombatBuffs.frenzyUntil = 0;
+  liveCombatBuffs.frenzyStacks = 0;
+  liveCombatBuffs.frenzyIasPct = 0;
+  liveCombatBuffs.frenzyFrwPct = 0;
+  liveCombatBuffs.berserkZeroDefUntil = 0;
+  diaStatsRevision += 1;
+}
+
+export function getDiaLiveCombatBuffs(now = Date.now()): DiaLiveCombatBuffs {
+  if (liveCombatBuffs.shoutUntil && liveCombatBuffs.shoutUntil <= now) {
+    liveCombatBuffs.shoutUntil = 0;
+    liveCombatBuffs.shoutDefPct = 0;
+  }
+  if (liveCombatBuffs.battleOrdersUntil && liveCombatBuffs.battleOrdersUntil <= now) {
+    liveCombatBuffs.battleOrdersUntil = 0;
+    liveCombatBuffs.battleOrdersPct = 0;
+  }
+  if (liveCombatBuffs.battleCommandUntil && liveCombatBuffs.battleCommandUntil <= now) {
+    liveCombatBuffs.battleCommandUntil = 0;
+  }
+  if (liveCombatBuffs.holyShieldUntil && liveCombatBuffs.holyShieldUntil <= now) {
+    liveCombatBuffs.holyShieldUntil = 0;
+    liveCombatBuffs.holyShieldDefPct = 0;
+    liveCombatBuffs.holyShieldBlockPct = 0;
+  }
+  if (liveCombatBuffs.concentrateUntil && liveCombatBuffs.concentrateUntil <= now) {
+    liveCombatBuffs.concentrateUntil = 0;
+    liveCombatBuffs.concentrateDefPct = 0;
+  }
+  if (liveCombatBuffs.frenzyUntil && liveCombatBuffs.frenzyUntil <= now) {
+    liveCombatBuffs.frenzyUntil = 0;
+    liveCombatBuffs.frenzyStacks = 0;
+    liveCombatBuffs.frenzyIasPct = 0;
+    liveCombatBuffs.frenzyFrwPct = 0;
+  }
+  if (liveCombatBuffs.berserkZeroDefUntil && liveCombatBuffs.berserkZeroDefUntil <= now) {
+    liveCombatBuffs.berserkZeroDefUntil = 0;
+  }
+  return liveCombatBuffs;
+}
+
+export function setDiaLiveCombatBuff(
+  buff: DiaLiveBuffKind,
+  rank: number,
+  durationMs: number,
+  now = Date.now(),
+): void {
+  const r = Math.max(1, Math.floor(rank || 1));
+  const until = now + Math.max(500, durationMs);
+  if (buff === 'shout') {
+    liveCombatBuffs.shoutUntil = until;
+    liveCombatBuffs.shoutDefPct = getD2ShoutDefPct(r);
+  } else if (buff === 'battle_orders') {
+    liveCombatBuffs.battleOrdersUntil = until;
+    liveCombatBuffs.battleOrdersPct = getD2BattleOrdersLifeManaPct(r);
+  } else if (buff === 'battle_command') {
+    liveCombatBuffs.battleCommandUntil = until;
+  } else if (buff === 'holy_shield') {
+    const hs = getD2HolyShieldBonuses(r);
+    liveCombatBuffs.holyShieldUntil = until;
+    liveCombatBuffs.holyShieldDefPct = hs.defPct;
+    liveCombatBuffs.holyShieldBlockPct = hs.blockPct;
+  } else if (buff === 'concentrate') {
+    liveCombatBuffs.concentrateUntil = until;
+    liveCombatBuffs.concentrateDefPct = getD2ConcentrateDefPct(r);
+  } else if (buff === 'frenzy') {
+    const prevStacks = liveCombatBuffs.frenzyUntil > now ? liveCombatBuffs.frenzyStacks : 0;
+    const stacks = Math.min(5, prevStacks + 1);
+    liveCombatBuffs.frenzyUntil = until;
+    liveCombatBuffs.frenzyStacks = stacks;
+    liveCombatBuffs.frenzyIasPct = 10 + stacks * 8 + Math.min(14, r);
+    liveCombatBuffs.frenzyFrwPct = 14 + stacks * 12 + Math.min(20, r * 2);
+  } else if (buff === 'berserk_zero_def') {
+    liveCombatBuffs.berserkZeroDefUntil = until;
+  }
+  refreshDiaDerivedStateOnly();
+}
+
+export function refreshDiaDerivedStateOnly(): void {
+  diaStatsRevision += 1;
+  runtimeState = {
+    ...runtimeState,
+    derived: computeDiaDerivedStats(runtimeState.profile),
+  };
+  onStatsMutatedCb?.();
+  for (const fn of listeners) {
+    fn(runtimeState);
+  }
+}
+
+const PALADIN_AURA_PRIORITY = [
+  'pal_fanaticism',
+  'pal_conviction',
+  'pal_holy_shock',
+  'pal_holy_freeze',
+  'pal_concentration',
+  'pal_sanctuary',
+  'pal_salvation',
+  'pal_redemption',
+  'pal_meditation',
+  'pal_vigor',
+  'pal_holy_fire',
+  'pal_blessed_aim',
+  'pal_thorns',
+  'pal_cleansing',
+  'pal_defiance',
+  'pal_resist_lightning',
+  'pal_resist_cold',
+  'pal_resist_fire',
+  'pal_might',
+  'pal_prayer',
+] as const;
+
+function getInlineActivePaladinAura(profile: DiaRpgProfile): string | null {
+  if (profile.classId !== 'paladin') return null;
+  let bestId: string | null = null;
+  let bestScore = -1;
+  for (let idx = 0; idx < PALADIN_AURA_PRIORITY.length; idx++) {
+    const id = PALADIN_AURA_PRIORITY[idx];
+    const r = profile.skills[id] || 0;
+    if (r <= 0) continue;
+    const score = r * 10 + (PALADIN_AURA_PRIORITY.length - idx);
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = id;
+    }
+  }
+  return bestId;
+}
+
 export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats {
   const cls = DIA_CLASS_MAP[profile.classId || 'paladin'];
   const lv = Math.max(1, profile.level || 1);
@@ -738,7 +950,9 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   const tzBonusMf = profile.terrorZoneEnabled ? getCurrentTerrorZone().bonusMf : 0;
 
   const st = totalGearStats as DiaEquipItem['stats'];
-  const allSkills = st.allSkills || 0;
+  const liveBuffs = getDiaLiveCombatBuffs(now);
+  const bcBonus = liveBuffs.battleCommandUntil > now ? 1 : 0;
+  const allSkills = (st.allSkills || 0) + bcBonus;
   const gearStr = st.str || 0;
   const gearDex = st.dex || 0;
   const gearVit = st.vit || 0;
@@ -785,6 +999,11 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   let skillBlockPct = 0;
   let skillArPct = 0;
 
+  const hasActiveShout = liveBuffs.shoutUntil > now && liveBuffs.shoutDefPct > 0;
+  const hasActiveHolyShield = liveBuffs.holyShieldUntil > now && liveBuffs.holyShieldDefPct > 0;
+  const hasActiveBo = liveBuffs.battleOrdersUntil > now && liveBuffs.battleOrdersPct > 0;
+  const activePalAura = getInlineActivePaladinAura(profile);
+
   if (profile.classId) {
     for (const [skillId, rawRank] of Object.entries(profile.skills)) {
       if (!rawRank || rawRank <= 0) continue;
@@ -796,9 +1015,28 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
       skillSpellPct += (b.spellPct || 0) * rank;
       skillHpFlat += (b.hpFlat || 0) * rank;
       skillMpFlat += (b.mpFlat || 0) * rank;
-      skillDefPct += (b.defPct || 0) * rank;
+      // Authentic D2R Defense & Block buff skills (no double counting)
+      if (skillId === 'bar_iron_skin') {
+        skillDefPct += getD2IronSkinDefPct(rank);
+      } else if (skillId === 'bar_shout') {
+        if (!hasActiveShout) {
+          skillDefPct += Math.round(getD2ShoutDefPct(rank) * 0.25);
+        }
+      } else if (skillId === 'pal_holy_shield') {
+        if (!hasActiveHolyShield) {
+          const hs = getD2HolyShieldBonuses(rank);
+          skillDefPct += Math.round(hs.defPct * 0.25);
+          skillBlockPct += Math.round(hs.blockPct * 0.25);
+        }
+      } else if (skillId === 'pal_defiance') {
+        if (activePalAura === 'pal_defiance') {
+          skillDefPct += getD2DefianceDefPct(rank);
+        }
+      } else {
+        skillDefPct += (b.defPct || 0) * rank;
+        skillBlockPct += (b.blockPct || 0) * rank;
+      }
       skillCritPct += (b.critPct || 0) * rank;
-      skillBlockPct += (b.blockPct || 0) * rank;
       skillArPct += (b.arPct || 0) * rank;
       const allR = (b.allRes || 0) * rank;
       fireRes += allR + (b.fireRes || 0) * rank;
@@ -807,6 +1045,14 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
       poisonRes += allR + (b.poisonRes || 0) * rank;
     }
   }
+
+  // Apply full active Warcry / Holy Shield / Concentrate combat buffs
+  const activeShoutDefPct = hasActiveShout ? liveBuffs.shoutDefPct : 0;
+  const activeHolyShieldDefPct = hasActiveHolyShield ? liveBuffs.holyShieldDefPct : 0;
+  const activeHolyShieldBlockPct = hasActiveHolyShield ? liveBuffs.holyShieldBlockPct : 0;
+  const activeConcentrateDefPct = liveBuffs.concentrateUntil > now ? liveBuffs.concentrateDefPct : 0;
+  skillDefPct += activeShoutDefPct + activeHolyShieldDefPct + activeConcentrateDefPct;
+  skillBlockPct += activeHolyShieldBlockPct;
 
   const str = cls.baseStats.str + profile.investedStats.str + gearStr;
   const dex = cls.baseStats.dex + profile.investedStats.dex + gearDex;
@@ -817,20 +1063,39 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   const statVitResBonus = 0;
   const statEneResBonus = 0;
 
-  const baseMelee = 12 + str * 1.15 + gearAtk + (lv - 1) * 2;
-  const meleeAtk = Math.round(baseMelee * (1 + (skillAtkPct + edPct * 0.45) / 100));
+  // Authentic D2R weapon-subtype STR/DEX % Enhanced Damage scaling!
+  const weaponScale = computeD2WeaponStatEdPct(profile.equipment.weapon, str, dex);
+  const baseMeleeWeapon = Math.max(8, 10 + gearAtk + (lv - 1) * 1.6);
+  const meleeAtk = Math.round(
+    baseMeleeWeapon * (1 + (weaponScale.edPct + skillAtkPct + edPct * 0.75) / 100),
+  );
 
-  const baseRanged = 10 + dex * 1.1 + gearRangedAtk + Math.round(gearAtk * 0.45) + (lv - 1) * 1.8;
-  const rangedAtk = Math.round(baseRanged * (1 + (skillAtkPct + edPct * 0.45) / 100));
+  const baseRangedWeapon = Math.max(
+    8,
+    10 + gearRangedAtk + Math.round(gearAtk * 0.45) + (lv - 1) * 1.5,
+  );
+  const rangedAtk = Math.round(
+    baseRangedWeapon * (1 + (dex * 1.0 + skillAtkPct + edPct * 0.75) / 100),
+  );
 
   const spellPowerPct = Math.round(ene * 1.25 + gearSpellPct + skillSpellPct + (st.fcrPct || 0) * 0.35);
 
-  // Authentic D2R Attack Rating & Defense base formulas
+  // Authentic D2R Attack Rating & Defense base formulas (full edefPct, Berserk = 0 def)
   const baseAr = Math.max(15, dex * 5 - 35 + gearAr);
   const attackRating = Math.round(baseAr * (1 + skillArPct / 100));
 
   const baseDef = Math.floor(dex / 4) + gearDef;
-  const defense = Math.round(baseDef * (1 + (skillDefPct + edefPct * 0.35) / 100));
+  const berserkZeroDef = liveBuffs.berserkZeroDefUntil > now;
+  const defense = berserkZeroDef
+    ? 0
+    : Math.round(baseDef * (1 + (skillDefPct + edefPct) / 100));
+
+  // Same-level standing physical evasion estimate (D2R cap 95%)
+  const estMar = computeD2MonsterAttackRating(lv, false, false);
+  const evasionEstimatePct = Math.max(
+    0,
+    Math.min(95, 100 - computeD2EnemyHitChancePct(estMar, defense, lv, lv, false)),
+  );
 
   // Exact D2R Chance to Block formula: floor((TotalBlocking * (Dex - 15)) / (clvl * 2)), capped at 75%
   const hasOffhand = Boolean(profile.equipment.offhand);
@@ -840,35 +1105,44 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
       : 0;
   const blockChance = Math.min(75, Math.max(0, rawBlock));
 
-  // Exact D2R Level-Up HP & Mana formulas (without arbitrary *4 / *3 inflation)
-  const maxHp = Math.max(
+  // Exact D2R Level-Up HP & Mana formulas + Active Battle Orders +% Max Life / Max Mana
+  const battleOrdersPct = hasActiveBo ? liveBuffs.battleOrdersPct : 0;
+  const rawMaxHp = Math.max(
     40,
     Math.round(
       cls.baseHp + (vit - cls.baseStats.vit) * cls.hpPerVit + (lv - 1) * cls.hpPerLevel + gearHp + skillHpFlat + questBonus.lifeFlat,
     ),
   );
-  const stamina = Math.round(cls.baseStamina + (vit - cls.baseStats.vit) * cls.staminaPerVit + (lv - 1) * 1);
-  const maxMp = Math.max(
+  const maxHp = Math.max(40, Math.round(rawMaxHp * (1 + battleOrdersPct / 100)));
+  const stamina = Math.round(
+    (cls.baseStamina + (vit - cls.baseStats.vit) * cls.staminaPerVit + (lv - 1) * 1) *
+      (1 + battleOrdersPct / 100),
+  );
+  const rawMaxMp = Math.max(
     10,
     Math.round(
       cls.baseMp + (ene - cls.baseStats.ene) * cls.mpPerEne + (lv - 1) * cls.mpPerLevel + gearMp + skillMpFlat,
     ),
   );
+  const maxMp = Math.max(10, Math.round(rawMaxMp * (1 + battleOrdersPct / 100)));
 
   const dsBonus = (st.dsPct || 0) * 0.45;
   const critChance = Math.min(85, Math.round((5 + dex * 0.12 + gearCrit + skillCritPct + dsBonus) * 10) / 10);
 
   const clampRes = (v: number, cap = 75) => Math.max(-100, Math.min(cap, Math.round(v)));
 
-  // Live combat bridge deltas (applied cleanly to BrowserQuestEngine in /dia)
+  const totalIasPct = Math.max(0, Math.round((st.iasPct || 0) + (liveBuffs.frenzyUntil > now ? liveBuffs.frenzyIasPct : 0)));
+  const totalFrwPct = Math.max(0, Math.round((st.frwPct || 0) + (liveBuffs.frenzyUntil > now ? liveBuffs.frenzyFrwPct : 0)));
+
+  // Live combat bridge deltas (applied cleanly to BOTH Field & Tower combat!)
   const offensivePeak =
     Math.max(meleeAtk, rangedAtk) +
     Math.round(spellPowerPct * 0.38) +
-    Math.round((st.iasPct || 0) * 0.35 + (st.cbPct || 0) * 0.5);
-  const engineAtkBonus = Math.max(0, Math.round((offensivePeak - 30) * 0.55));
-  const engineHpBonus = Math.max(0, Math.round((maxHp - 55) * 0.85));
-  const engineMpBonus = Math.max(0, Math.round((maxMp - 20) * 0.9));
-  const engineDefBonus = Math.max(0, Math.round(defense * 0.45 + (st.drPct || 0) * 2));
+    Math.round(totalIasPct * 0.35 + (st.cbPct || 0) * 0.5);
+  const engineAtkBonus = Math.max(0, Math.round((offensivePeak - 22) * 0.65));
+  const engineHpBonus = Math.max(0, Math.round((maxHp - 40) * 1.0));
+  const engineMpBonus = Math.max(0, Math.round((maxMp - 15) * 1.0));
+  const engineDefBonus = Math.max(0, Math.round(defense * 0.35 + (st.drPct || 0) * 2));
   const engineCritBonus = Math.max(0, Math.round((critChance - 5) * 0.6));
 
   return {
@@ -905,12 +1179,21 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
     allSkills,
     magicFind: Math.max(0, Math.round((st.mfPct || 0) + tzBonusMf)),
     goldFind: Math.max(0, Math.round(st.gfPct || 0)),
-    iasPct: Math.max(0, Math.round(st.iasPct || 0)),
+    iasPct: totalIasPct,
     fcrPct: Math.max(0, Math.round(st.fcrPct || 0)),
-    frwPct: Math.max(0, Math.round(st.frwPct || 0)),
+    frwPct: totalFrwPct,
     fhrPct: Math.max(0, Math.round(st.fhrPct || 0)),
     lifeStealPct: Math.max(0, Math.round(st.lifeStealPct || 0)),
     manaStealPct: Math.max(0, Math.round(st.manaStealPct || 0)),
+    laek: Math.max(0, Math.round(st.laek || 0)),
+    maek: Math.max(0, Math.round(st.maek || 0)),
+    evasionEstimatePct,
+    battleOrdersPct,
+    activeShoutDefPct,
+    activeHolyShieldDefPct,
+    activeHolyShieldBlockPct,
+    weaponScaleRuleKo: weaponScale.ruleKo,
+    weaponScaleRuleEn: weaponScale.ruleEn,
     cbPct: Math.max(0, Math.round(st.cbPct || 0)),
     dsPct: Math.max(0, Math.round(st.dsPct || 0)),
     owPct: Math.max(0, Math.round(st.owPct || 0)),
@@ -1035,6 +1318,7 @@ export function registerDiaStatsMutatedCallback(cb: () => void): void {
 }
 
 function notify(announce?: string): void {
+  diaStatsRevision += 1;
   runtimeState = {
     ...runtimeState,
     derived: computeDiaDerivedStats(runtimeState.profile),
@@ -1665,32 +1949,55 @@ export function autoInvestRecommendedDiaStats(): { spent: number; summaryKo: str
     };
   }
   const cid = p.classId || 'paladin';
+  const hasDruidShift =
+    cid === 'druid' &&
+    ((p.skills['dru_werewolf'] || 0) > 0 || (p.skills['dru_werebear'] || 0) > 0);
   const weights: Record<keyof DiaCoreStats, number> =
-    cid === 'sorceress' || cid === 'necromancer' || cid === 'warlock'
-      ? { vit: 0.55, ene: 0.3, str: 0.15, dex: 0 }
-      : cid === 'amazon' || cid === 'assassin'
-        ? { vit: 0.45, dex: 0.35, str: 0.2, ene: 0 }
-        : { vit: 0.5, str: 0.35, dex: 0.15, ene: 0 };
+    cid === 'barbarian'
+      ? { vit: 0.5, str: 0.35, dex: 0.15, ene: 0 }
+      : cid === 'paladin'
+        ? { vit: 0.5, str: 0.25, dex: 0.25, ene: 0 }
+        : cid === 'amazon' || cid === 'assassin'
+          ? { vit: 0.45, dex: 0.35, str: 0.2, ene: 0 }
+          : cid === 'druid' && hasDruidShift
+            ? { vit: 0.5, str: 0.3, dex: 0.2, ene: 0 }
+            : { vit: 0.55, ene: 0.3, str: 0.15, dex: 0 };
 
+  const orderedKeys: Array<keyof DiaCoreStats> = (['vit', 'str', 'dex', 'ene'] as Array<keyof DiaCoreStats>).sort(
+    (a, b) => weights[b] - weights[a],
+  );
+  const alloc: DiaCoreStats = { str: 0, dex: 0, vit: 0, ene: 0 };
   let rem = total;
-  const addVit = Math.min(rem, Math.max(1, Math.round(total * weights.vit)));
-  rem -= addVit;
-  const addMain = Math.min(rem, Math.round(total * (weights.ene || weights.dex || weights.str)));
-  rem -= addMain;
-  const addStr = weights.ene > 0 || weights.dex > 0 ? rem : 0;
-  const leftover = weights.ene > 0 || weights.dex > 0 ? 0 : rem;
-
-  p.investedStats.vit += addVit + leftover;
-  if (weights.ene > 0) {
-    p.investedStats.ene += addMain;
-    p.investedStats.str += addStr;
-  } else if (weights.dex > 0 && (cid === 'amazon' || cid === 'assassin')) {
-    p.investedStats.dex += addMain;
-    p.investedStats.str += addStr;
-  } else {
-    p.investedStats.str += addMain;
-    p.investedStats.dex += addStr;
+  // Allocate by largest descending weights so Barbarian strictly gets STR > DEX
+  for (let i = 0; i < orderedKeys.length; i++) {
+    const key = orderedKeys[i];
+    const w = weights[key];
+    if (w <= 0 || rem <= 0) continue;
+    const isLastPositive = orderedKeys.slice(i + 1).every((k) => weights[k] <= 0);
+    if (isLastPositive) {
+      alloc[key] += rem;
+      rem = 0;
+    } else {
+      const share = Math.min(rem, Math.floor(total * w));
+      alloc[key] += share;
+      rem -= share;
+    }
   }
+  // Distribute remaining fractional points in descending weight order (remainder to highest weight, starting with vit/primary)
+  let rIdx = 0;
+  while (rem > 0) {
+    const key = orderedKeys[rIdx % orderedKeys.length];
+    if (weights[key] > 0) {
+      alloc[key] += 1;
+      rem -= 1;
+    }
+    rIdx += 1;
+  }
+
+  p.investedStats.str += alloc.str;
+  p.investedStats.dex += alloc.dex;
+  p.investedStats.vit += alloc.vit;
+  p.investedStats.ene += alloc.ene;
   p.unspentStatPoints = 0;
 
   const summaryKo = `추천 스탯 ${total}점 자동 분배 완료! (활력/주스탯 중심)`;
@@ -2847,6 +3154,7 @@ export function respecClassAndFullReset(newClassId: DiaClassId): void {
   p.investedStats = { str: 0, dex: 0, vit: 0, ene: 0 };
   p.skills = {};
   p.skillBar = [null, null, null, null];
+  clearDiaLiveCombatBuffs();
   shapeshiftOverride = null;
   preferredShapeshiftForm = null;
   p.unspentStatPoints += statRefund;
@@ -3309,6 +3617,7 @@ export function resetDiaRpgState(): void {
   } catch {
     // ignore storage errors
   }
+  clearDiaLiveCombatBuffs();
   shapeshiftOverride = null;
   preferredShapeshiftForm = null;
   runtimeState.profile = createDefaultProfile();

@@ -2139,6 +2139,8 @@ export class QuestArenaEngine {
 
       if (dist <= mob.radius + 18 && this.invincibleTimer <= 0) {
         mob.atkUntil = now + 240;
+        (this as any).__diaIncomingDmgKind = 'melee';
+        (this as any).__diaIncomingAttackerMob = mob;
         this.applyDamageToPlayer(mob.dmg, stats.armor);
       }
     }
@@ -2215,6 +2217,8 @@ export class QuestArenaEngine {
           const zdy = this.playerY - z.y;
           const zr = z.radius + 10;
           if (zdx * zdx + zdy * zdy <= zr * zr) {
+            (this as any).__diaIncomingDmgKind = 'spell';
+            (this as any).__diaIncomingAttackerMob = null;
             this.applyDamageToPlayer(z.dmg || 22, stats.armor);
           }
         }
@@ -2287,6 +2291,8 @@ export class QuestArenaEngine {
           const pdy = proj.y - this.playerY;
           const pr = proj.radius + 14;
           if (pdx * pdx + pdy * pdy <= pr * pr) {
+            (this as any).__diaIncomingDmgKind = 'projectile';
+            (this as any).__diaIncomingAttackerMob = null;
             this.applyDamageToPlayer(proj.dmg, stats.armor);
             proj.life = 0;
           }
@@ -2582,7 +2588,7 @@ export class QuestArenaEngine {
     mob.hitFlashUntil = now + 130;
     this.spawnParticles(mob.x, mob.y, isCrit ? '#fde047' : '#f8fafc', isCrit ? 7 : 4);
     if (stats.lifesteal > 0) {
-      const stealCap = Math.max(1, Math.round(this.maxHp * 0.02));
+      const stealCap = Math.max(2, Math.round(this.maxHp * 0.06));
       const stealHeal = Math.min(stealCap, Math.max(1, Math.round((dmg * stats.lifesteal) / 100)));
       this.hp = Math.min(this.maxHp, this.hp + stealHeal);
     }
@@ -4553,6 +4559,8 @@ export class QuestArenaEngine {
             Math.round(this.maxHp * 0.16),
             Math.round(this.config.mobDmgBase * 2.15),
           );
+          (this as any).__diaIncomingDmgKind = 'spell';
+          (this as any).__diaIncomingAttackerMob = null;
           this.applyDamageToPlayer(cannonDmg, stats.armor);
         }
         this.siegeCannonballs.splice(i, 1);

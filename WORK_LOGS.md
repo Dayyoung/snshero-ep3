@@ -7457,3 +7457,24 @@
   - `src/dia/diaDropEngine.ts`, `src/dia/diaEngineBridge.ts`, `src/dia/diaArenaSkillsBridge.ts`, `src/quest/arenaEngine.ts`: `snshero_santa_drop_boost_until_v1` 기반 10분간 드랍률 ×2 버프 및 `whimsydale` 모드 2배 드랍(`dropRateMult`, `adjNoDrop` 1/2 축소·`picks`/`maxDrops` ×2, 아레나 장비 드랍 확률 2배) 적용.
   - `src/quest/engine.ts`, `src/quest/types.ts`, `src/dia/quarterViewPatch.ts`: 필드 고블린을 `🎅 산타 고블린`으로 업그레이드(산타 모자 오버레이·한/영 이름표·처치 시 무지개 동산 포탈 + 2배 드랍 버프 발동), 3D 쿼터뷰 `rg.alive` → `rg.hp > 0` 렌더링 버그 수정.
 - **검증**: `npx tsc --noEmit && npm run build` 통과(`EXIT=0`), Playwright 데스크톱(`1280×800 ?lang=ko`)·모바일(`390×844 ?lang=en`) 실측 통과 — 이벤트 팝업 자동 노출, 배너(`1280×720`) 로딩, `다시 보지 않기` 미체크/체크 분기(`localStorage`), HUD `드랍 ×2` 배지, `44px` 터치 타깃, `overflowX: false`, 스크린샷 육안 확인.
+
+## 2026-12-22 — 디아블로 2: 레저렉션 정통 근접(야만용사) 구조적 이점 & 피흡/마흡/처생/마생 일괄 적용 (모바일 친화 규칙)
+- **요구사항**: 야만용사 플레이 난이도 개선 — D2R 정통 근접 이점(방어도 물리 회피율 최대 95%, 서기/교전 100% vs 달리기 0 페널티, 힘/민첩 무기군별 % 증댐, 외침/철갑 피부/신성한 방패/전투 지시/전투 명령 % 버프, 활력 HP 계수, 피흡/마흡/처생/마생)을 원본 기준으로 적용하되 모바일 자동/수동 조작을 고려해 균형 유지.
+- **수정 내역**:
+  - **LAEK(처생)·MAEK(마생) 데이터 & 아이템 정상화** (`src/dia/diaItemsData.ts`, `src/dia/diaD2ConsumablesAndRunes.ts`, `src/dia/diaD2UniquesSetsRunewords.ts`, `src/dia/diaDropEngine.ts`, `src/dia/diaSkillsData.ts`):
+    - `DiaItemStats`·`NUMERIC_STAT_KEYS`에 `laek`, `maek` 추가, 스타터 숏 소드 `maxSockets: 2` 복원.
+    - 티르 룬(`r03`) 가짜 `{ mp: 14 }` → 정통 `{ maek: 2 }` 복구, 수수께끼(`laek: 14`)·드라쿨의 손아귀(`laek: 10`)·슬픔(`laek: 12, maek: 2`)·강철/구렁텅이/잎새(`maek: 2`)·눈꺼풀 없는 벽/잘랄의 갈기(`maek: 5`) 반영.
+    - 초반 드랍 어픽스 추가: `승리의`/`개선의`(MAEK), `흡혈의`(`alvl 4, reqLv 3`, 4% 피흡), `처생의`/`포식의`/`불멸 처생의`(LAEK).
+  - **정통 D2R 전투 공식 & 런타임 버프 스토어** (`src/dia/diaD2CombatFormulas.ts`, `src/dia/diaRpgState.ts`):
+    - 몬스터 AR(`computeD2MonsterAttackRating`), 적 명중/방어도 물리 회피율(`computeD2EnemyHitChancePct`, `rollD2EnemyHitPlayer`, 최대 95% 회피, 달리기 페널티 시 95% 피격), 무기군별 % 증댐(`computeD2WeaponStatEdPct`: 일반 힘×1.0%, 망치/마울 힘×1.1%, 단검/클로 힘·민×0.75%, 활 민×1.0%).
+    - 외침(`+100% + 10%/Lv`), 철갑 피부(`+30% + 10%/Lv`), 전투 지시(`+35% + 3%/Lv` 최대 생명력·마나), 집중(`+100% + 10%/Lv`), 신성한 방패(`+25% + 15%/Lv` 방어, `+14%+` 막기), 인내 오라(`+70% + 10%/Lv`), 전투 명령(`+1 All Skills`), 광폭화(`Defense = 0`), 이중 타격(Lv.9+ 마나 0) 적용.
+    - `DiaLiveCombatBuffs` 런타임 스토어 및 `autoInvestRecommendedDiaStats()` 버그 수정(야만용사 자동 분배 시 STR > DEX 보장).
+  - **타워모드 · 필드모드 완전 연동 & 야만용사 근접 스킬 차별화** (`src/quest/arenaEngine.ts`, `src/dia/diaBossPatternsPatch.ts`, `src/dia/diaArenaSkillsBridge.ts`, `src/dia/diaEngineBridge.ts`):
+    - 타워모드 `refreshCachedStats` / `syncDiaStatsToArena`(재진입 방지 가드 포함)로 D2 활력 HP·마나·공격력·방어도·치명·공속·이속·피흡을 `QuestArenaEngine`에 실시간 동기화.
+    - 모바일 친화 교전 스탠스 판정: 제자리·근접 교전·소용돌이·짧은 회피(`0.45s` 미만)는 방어도·막기 100% 유지, 비교전 지속 질주(`>= 0.45s`) 시 방어도 0·막기 1/3 적용.
+    - `applyDamageToPlayer`에 D2R 방어도 물리 회피(`회피!/MISS!`), 방패 막기(`방패 막기!/BLOCKED!`, 무기 막기는 주문 포함), 전투의 함성 데미지 감소, DR%(50% 상한), 속성 저항 연결. 필드모드 `applyRaidDamageToPlayer`·`grantFieldMobDrops`·월드 레이드 평타에도 동등 적용.
+    - 타워 처치/필드 처치 시 LAEK/MAEK 즉시 회복, 타워 평타 마흡 및 피흡 상한 상향(기본 평타 6%, D2 스킬 7%/8%).
+    - 야만용사 스킬 개선: 이중 타격(2연타)·광분(2연타+공속/이속 5스택)·집중(방어 버프)·강타(밀쳐내기+기절)·광폭화(마법피해+방어 0)·도약/도약 공격·소용돌이(2연타+스탠스)·전투의 함성(적 공격/방어 약화)·포효(밀쳐내기+둔화)·자동전투 함성/신성한 방패 자동 유지.
+  - **캐릭터 스탯창 & 툴팁 UI** (`src/dia/DiaCharacterAndInventory.tsx`):
+    - 툴팁에 LAEK/MAEK 표시 추가, 간편/전문가 스탯창에 `방어(회피) / 막기`, `피흡 / 마흡`, `처생 / 마생`, `무기 보정` 및 활성 버프(전투 지시/외침/신성한 방패) 배지 추가. 모바일(`390px`) 말줄임 방지를 위해 `flex-col sm:flex-row` 2단 반응형 적용.
+- **검증**: `npm run build` 통과(`EXIT=0`), `tsc --noEmit` 수정 파일 0에러, `npx tsx` D2R 공식/버프/자동스탯 검증 전항목 통과, Playwright 데스크톱(`1280×800 ko`)·모바일(`390×844 ko/en`) 실측(`errors: []`, `overflowX: false`, 외침 방어 +100% / 방어 578(92%) / 피흡·마흡 16%/4% / 처생·마생 +10/+2 / 무기 보정 힘×1.1% 실측 확인).

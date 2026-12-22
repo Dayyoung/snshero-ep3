@@ -1,5 +1,6 @@
 import { BrowserQuestEngine } from '../quest/engine';
 import {
+  applyDiaResistanceToDamage,
   collectDiaDropPayload,
   computeDiaScaledXp,
   getDiaRpgState,
@@ -16,7 +17,12 @@ import {
   toggleDiaTestXpBoost,
   useDiaBeltSlot,
 } from './diaRpgState';
-import { getD2FrwSpeedMult } from './diaD2CombatFormulas';
+import {
+  computeD2MonsterAttackRating,
+  getD2DifficultyLeechMult,
+  getD2FrwSpeedMult,
+  rollD2EnemyHitPlayer,
+} from './diaD2CombatFormulas';
 import {
   isSantaDropBoostActive,
   rollD2MonsterDrops,
@@ -453,6 +459,10 @@ export function installDiaRpgBridge(): void {
         activeEngine.player.maxHp = nextMax;
         activeEngine.player.hp = Math.min(nextMax, activeEngine.player.hp || nextMax);
       }
+      const activeArena = getActiveDiaArenaEngine();
+      if (activeArena && typeof activeArena.refreshCachedStats === 'function') {
+        activeArena.refreshCachedStats();
+      }
       activeEngine.emitHud?.();
     } catch {
       // keep engine resilient
@@ -540,7 +550,52 @@ export function installDiaRpgBridge(): void {
   if (typeof origApplyRaidDamageToPlayer === 'function') {
     proto.applyRaidDamageToPlayer = function patchedApplyRaidDamageToPlayer(dmg: number, now: number) {
       if (this.activeChoice || this.uiOverlayPaused || this.pendingArenaRequest) return;
-      return origApplyRaidDamageToPlayer.call(this, dmg, now);
+      if (this.player?.isDead || (this.player?.invincibleUntil || 0) > now) return;
+      const { profile, derived } = getDiaRpgState();
+      const isRunningPenalty =
+        Array.isArray(this.player?.path) &&
+        this.player.path.length > 1 &&
+        now > (this.lastAttackAt || 0) + 900;
+      const mlvl = Math.max(1, (this.save?.level || profile.level || 1) + derived.reincarnation * 18);
+      const mAR = computeD2MonsterAttackRating(mlvl, false, true);
+      const hitRoll = rollD2EnemyHitPlayer(
+        mAR,
+        derived.defense,
+        mlvl,
+        Math.max(1, profile.level || 1),
+        isRunningPenalty,
+      );
+      if (!hitRoll.hit) {
+        this.player.invincibleUntil = Math.max(this.player.invincibleUntil || 0, now + 220);
+        this.audio?.play?.('parry');
+        this.pushFloatingText?.(
+          this.player.x + 8,
+          this.player.y - 14,
+          this.lang === 'ko' ? '회피!' : 'MISS!',
+          '#cbd5e1',
+          now,
+        );
+        return;
+      }
+      const effBlock = isRunningPenalty ? Math.floor(derived.blockChance / 3) : derived.blockChance;
+      if (effBlock > 0 && Math.random() * 100 < effBlock) {
+        this.player.invincibleUntil = Math.max(this.player.invincibleUntil || 0, now + 240);
+        this.audio?.play?.('parry');
+        this.pushFloatingText?.(
+          this.player.x + 8,
+          this.player.y - 14,
+          this.lang === 'ko' ? '방패 막기!' : 'BLOCKED!',
+          '#38bdf8',
+          now,
+        );
+        return;
+      }
+      const afterDr =
+        derived.drPct > 0
+          ? Math.max(1, Math.round(dmg * (1 - Math.min(50, derived.drPct) / 100)))
+          : dmg;
+      const mitigated = applyDiaResistanceToDamage(afterDr, 'mixed');
+      return origApplyRaidDamageToPlayer.call(this, mitigated, now);
     };
   }
 
@@ -644,7 +699,39 @@ export function installDiaRpgBridge(): void {
         }
         return;
       }
-      return origPerformAttack.call(this, attacker, target, now);
+      const res = origPerformAttack.call(this, attacker, target, now);
+      // Field World Raid boss attack: apply authentic D2 Life/Mana Steal
+      if (
+        attacker?.kind === 'player' &&
+        target?.isWorldRaidBoss &&
+        this.player &&
+        !this.player.isDead
+      ) {
+        const { derived } = getDiaRpgState();
+        const leechMult = getD2DifficultyLeechMult(derived.reincarnation);
+        const estDmg = Math.max(12, derived.meleeAtk || 24);
+        if (derived.lifeStealPct > 0 && this.player.hp < this.player.maxHp) {
+          const heal = Math.min(
+            Math.max(2, Math.round((this.player.maxHp || 100) * 0.06)),
+            Math.max(1, Math.round((estDmg * derived.lifeStealPct * leechMult) / 100)),
+          );
+          this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
+          this.save.hp = this.player.hp;
+        }
+        if (
+          derived.manaStealPct > 0 &&
+          typeof this.mp === 'number' &&
+          typeof this.maxMp === 'number' &&
+          this.mp < this.maxMp
+        ) {
+          const restore = Math.min(
+            Math.max(1, Math.round(this.maxMp * 0.08)),
+            Math.max(1, Math.round((estDmg * derived.manaStealPct * leechMult) / 100)),
+          );
+          this.mp = Math.min(this.maxMp, this.mp + restore);
+        }
+      }
+      return res;
     };
   }
 
@@ -824,6 +911,25 @@ export function installDiaRpgBridge(): void {
         }
       }
       const { profile, derived } = getDiaRpgState();
+      // Field kill LAEK (처생) & MAEK (마생)
+      if (this.player && !this.player.isDead) {
+        if (derived.laek > 0 && this.player.hp > 0 && this.player.hp < this.player.maxHp) {
+          this.player.hp = Math.min(this.player.maxHp, this.player.hp + derived.laek);
+          this.save.hp = this.player.hp;
+          if ((this.__diaLaekTxtAt || 0) < now - 500) {
+            this.__diaLaekTxtAt = now;
+            this.pushFloatingText?.(this.player.x + 8, this.player.y - 20, `+${derived.laek}`, '#4ade80', now);
+          }
+        }
+        if (
+          derived.maek > 0 &&
+          typeof this.mp === 'number' &&
+          typeof this.maxMp === 'number' &&
+          this.mp < this.maxMp
+        ) {
+          this.mp = Math.min(this.maxMp, this.mp + derived.maek);
+        }
+      }
       const mlvl = Math.max(
         1,
         this.save?.level || 1,

@@ -260,6 +260,8 @@ export function installDiaBossPatterns(): void {
               if (this.invincibleTimer <= 0) {
                 const distP = Math.hypot(this.playerX - t.destX, this.playerY - t.destY);
                 if (distP <= t.radius + 12) {
+                  this.__diaIncomingDmgKind = 'spell';
+                  this.__diaIncomingAttackerMob = null;
                   this.applyDamageToPlayer(t.dmg, stats.armor);
                 }
               }
@@ -275,6 +277,8 @@ export function installDiaBossPatterns(): void {
               if (this.invincibleTimer <= 0) {
                 const d = distPointToSegment(this.playerX, this.playerY, t.x, t.y, x2, y2);
                 if (d <= t.halfWidth + 12) {
+                  this.__diaIncomingDmgKind = 'spell';
+                  this.__diaIncomingAttackerMob = null;
                   this.applyDamageToPlayer(t.dmg, stats.armor);
                 }
               }
@@ -296,6 +300,8 @@ export function installDiaBossPatterns(): void {
                 }
               }
               if (hitPlayer) {
+                this.__diaIncomingDmgKind = 'spell';
+                this.__diaIncomingAttackerMob = null;
                 this.applyDamageToPlayer(t.dmg, stats.armor);
               }
             }

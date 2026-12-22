@@ -361,6 +361,12 @@ export function getD2SkillManaCost(skill: DiaSkillDef, rank: number): number {
     return 0;
   }
   // Curses / Summons / High-tier spells
+  if (id === 'bar_double_swing') {
+    // Authentic D2R: 2 MP at Lv.1-4, 1 MP at Lv.5-8, 0 MP at Lv.9+!
+    return Math.max(0, 2 - Math.floor((Math.max(1, rank) - 1) / 4));
+  }
+  if (id === 'bar_frenzy') return 3;
+  if (id === 'bar_concentrate' || id === 'bar_stun') return 2;
   const baseCost = Math.max(2, Math.round(2 + (skill.reqLevel / 30) * 14));
   const perRank = skill.icon === 'fire' || skill.icon === 'cold' || skill.icon === 'lightning' || skill.icon === 'chaos' || skill.icon === 'eldritch' ? 0.9 : 0.45;
   return Math.max(2, Math.round(baseCost + Math.max(0, rank - 1) * perRank));
@@ -391,4 +397,147 @@ const SKILL_CAST_DELAY_SEC: Record<string, number> = {
 
 export function getD2SkillCastDelaySec(skillId: string): number {
   return SKILL_CAST_DELAY_SEC[skillId] || 0;
+}
+
+/**
+ * Authentic Diablo II: Resurrected Monster Attack Rating vs. Player Defense formula.
+ */
+export function computeD2MonsterAttackRating(
+  monsterLevel: number,
+  isElite: boolean,
+  isBoss: boolean,
+  battleCryRedPct = 0,
+): number {
+  const mlvl = Math.max(1, Math.floor(monsterLevel || 1));
+  const base = isBoss
+    ? 110 + mlvl * 20
+    : isElite
+      ? 70 + mlvl * 16
+      : 40 + mlvl * 12;
+  if (battleCryRedPct > 0) {
+    return Math.max(20, Math.round(base * (1 - Math.min(80, battleCryRedPct) / 100)));
+  }
+  return base;
+}
+
+/**
+ * Authentic D2R Enemy Chance-to-Hit against Player Defense.
+ * Running penalty sets effective Player Defense = 0 (enemy hits at 95% cap).
+ * Standing / Walking / Combat Stance uses exact D2R formula clamped strictly [5%, 95%],
+ * giving melee players up to 95% physical evasion.
+ */
+export function computeD2EnemyHitChancePct(
+  monsterAr: number,
+  playerDef: number,
+  monsterLevel: number,
+  charLevel: number,
+  isRunningPenalty: boolean,
+): number {
+  if (isRunningPenalty) {
+    return 95;
+  }
+  const ar = Math.max(20, monsterAr);
+  const dr = Math.max(0, playerDef);
+  const ml = Math.max(1, monsterLevel);
+  const cl = Math.max(1, charLevel);
+  const raw = 200 * (ar / (ar + dr)) * (ml / (ml + cl));
+  return Math.max(5, Math.min(95, Math.round(raw)));
+}
+
+export function rollD2EnemyHitPlayer(
+  monsterAr: number,
+  playerDef: number,
+  monsterLevel: number,
+  charLevel: number,
+  isRunningPenalty: boolean,
+): { hit: boolean; hitChancePct: number; evadeChancePct: number } {
+  const hitChancePct = computeD2EnemyHitChancePct(
+    monsterAr,
+    playerDef,
+    monsterLevel,
+    charLevel,
+    isRunningPenalty,
+  );
+  return {
+    hit: Math.random() * 100 < hitChancePct,
+    hitChancePct,
+    evadeChancePct: Math.max(0, 100 - hitChancePct),
+  };
+}
+
+/**
+ * Authentic D2R weapon-subtype STR/DEX % Enhanced Damage scaling:
+ * - Hammers / Mauls: +1.1% ED per STR
+ * - Daggers & Assassin Claws: +0.75% ED per STR + 0.75% ED per DEX
+ * - Bows: +1.0% ED per DEX
+ * - Standard melee / barehand: +1.0% ED per STR
+ */
+export function computeD2WeaponStatEdPct(
+  weapon: { subtype?: string; baseId?: string; nameKo?: string; nameEn?: string } | null | undefined,
+  str: number,
+  dex: number,
+): { edPct: number; ruleKo: string; ruleEn: string } {
+  const s = Math.max(0, str || 0);
+  const d = Math.max(0, dex || 0);
+  const sub = weapon?.subtype || '';
+  const ident = `${weapon?.baseId || ''} ${weapon?.nameEn || ''}`;
+  const nameKo = weapon?.nameKo || '';
+  if (
+    (sub === 'mace' && /(maul|hammer|schaefers|crusher)/i.test(ident)) ||
+    /(마울|해머|망치|파석추)/.test(nameKo)
+  ) {
+    return {
+      edPct: s * 1.1,
+      ruleKo: '힘×1.1%',
+      ruleEn: 'STR×1.1%',
+    };
+  }
+  if (sub === 'dagger' || sub === 'claw') {
+    return {
+      edPct: s * 0.75 + d * 0.75,
+      ruleKo: '힘·민×0.75%',
+      ruleEn: 'STR·DEX×0.75%',
+    };
+  }
+  if (sub === 'bow') {
+    return {
+      edPct: d * 1.0,
+      ruleKo: '민첩×1.0%',
+      ruleEn: 'DEX×1.0%',
+    };
+  }
+  return {
+    edPct: s * 1.0,
+    ruleKo: '힘×1.0%',
+    ruleEn: 'STR×1.0%',
+  };
+}
+
+/** Authentic D2R Barbarian / Paladin Defense & Max Life/Mana Buff Formulas */
+export function getD2ShoutDefPct(effRank: number): number {
+  return effRank > 0 ? 100 + (effRank - 1) * 10 : 0;
+}
+
+export function getD2IronSkinDefPct(effRank: number): number {
+  return effRank > 0 ? 30 + (effRank - 1) * 10 : 0;
+}
+
+export function getD2BattleOrdersLifeManaPct(effRank: number): number {
+  return effRank > 0 ? 35 + (effRank - 1) * 3 : 0;
+}
+
+export function getD2ConcentrateDefPct(effRank: number): number {
+  return effRank > 0 ? 100 + (effRank - 1) * 10 : 0;
+}
+
+export function getD2HolyShieldBonuses(effRank: number): { defPct: number; blockPct: number } {
+  if (effRank <= 0) return { defPct: 0, blockPct: 0 };
+  return {
+    defPct: 25 + (effRank - 1) * 15,
+    blockPct: 14 + Math.min(24, Math.floor((effRank - 1) * 1.3)),
+  };
+}
+
+export function getD2DefianceDefPct(effRank: number): number {
+  return effRank > 0 ? 70 + (effRank - 1) * 10 : 0;
 }

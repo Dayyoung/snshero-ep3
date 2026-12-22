@@ -98,6 +98,8 @@ export interface DiaItemStats {
   fhrPct?: number; // +X% Faster Hit Recovery
   lifeStealPct?: number; // X% Life Stolen per Hit
   manaStealPct?: number; // X% Mana Stolen per Hit
+  laek?: number; // +X Life After Each Kill (처생)
+  maek?: number; // +X Mana After Each Kill (마생)
   cbPct?: number; // +X% Chance of Crushing Blow
   dsPct?: number; // +X% Deadly Strike
   owPct?: number; // +X% Chance of Open Wounds
@@ -472,6 +474,8 @@ const NUMERIC_STAT_KEYS: Array<keyof DiaItemStats> = [
   'fhrPct',
   'lifeStealPct',
   'manaStealPct',
+  'laek',
+  'maek',
   'cbPct',
   'dsPct',
   'owPct',
@@ -527,7 +531,7 @@ export function createStarterEquipmentAndBag(): {
       reqDex: 0,
       durability: 24,
       maxDurability: 24,
-      maxSockets: 0,
+      maxSockets: 2,
       socketed: [],
       baseStats: { atk: 9, ar: 25 },
       stats: { atk: 9, ar: 25 },

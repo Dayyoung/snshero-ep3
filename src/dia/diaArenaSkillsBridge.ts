@@ -15,11 +15,15 @@ import {
   computeDiaSkillSynergyBonus,
   getActiveDiaShapeshiftForm,
   getDefaultDiaShapeshiftForm,
+  getDiaLiveCombatBuffs,
   getDiaRpgState,
+  getDiaStatsRevision,
   getEffectiveSkillRank,
   grantAndInvestDiaSkillFromTower,
   pickDiaSkillChoices,
+  refreshDiaDerivedStateOnly,
   setActiveDiaShapeshiftForm,
+  setDiaLiveCombatBuff,
   syncDiaArenaLevel,
   tickDiaShapeshiftState,
   triggerTemporaryDiaFormShift,
@@ -27,13 +31,18 @@ import {
   type DiaRpgProfile,
 } from './diaRpgState';
 import {
+  computeD2MonsterAttackRating,
+  getD2BattleOrdersLifeManaPct,
   getD2DifficultyLeechMult,
   getD2FcrCastIntervalMult,
   getD2FrwSpeedMult,
+  getD2HolyShieldBonuses,
   getD2IasAttackSpeedMult,
+  getD2ShoutDefPct,
   getD2SkillCastDelaySec,
   getD2SkillManaCost,
   inferDiaSkillElement,
+  rollD2EnemyHitPlayer,
   rollD2HitChance,
   rollD2MonsterResistances,
   resolveD2ElementalResistance,
@@ -1166,7 +1175,10 @@ function damageMobWithCurseMod(
   // Authentic Diablo II Physical Chance-to-Hit (Attack Rating vs Monster Defense & Level)
   if (elem === 'physical' && !engine.__diaIgnoreHitRoll) {
     const mlvl = Math.max(1, (engine.level || 1) + derived.reincarnation * 18);
-    const mDef = Math.round(mlvl * 14 + (mob.isBoss ? 180 : mob.isElite ? 90 : 0));
+    const rawMDef = Math.round(mlvl * 14 + (mob.isBoss ? 180 : mob.isElite ? 90 : 0));
+    const cryDefRed =
+      (mob.__diaBattleCryUntil || 0) > now ? Math.min(90, Number(mob.__diaBattleCryDefRedPct) || 50) : 0;
+    const mDef = Math.max(0, Math.round(rawMDef * (1 - cryDefRed / 100)));
     const hitRoll = rollD2HitChance(derived.attackRating, mDef, Math.max(1, profile.level), mlvl);
     if (!hitRoll.hit) {
       if ((mob.__diaMissTxtAt || 0) < now - 650) {
@@ -1241,17 +1253,25 @@ function damageMobWithCurseMod(
     const leechMult = getD2DifficultyLeechMult(derived.reincarnation);
     if (derived.lifeStealPct > 0 && engine.hp < engine.maxHp) {
       const stealHp = Math.min(
-        Math.max(2, Math.round(engine.maxHp * 0.04)),
+        Math.max(2, Math.round(engine.maxHp * 0.07)),
         Math.max(1, Math.round((finalDmg * derived.lifeStealPct * leechMult) / 100)),
       );
       engine.hp = Math.min(engine.maxHp, engine.hp + stealHp);
+      if (stealHp >= 2 && (engine.__diaLeechTxtAt || 0) < now - 550) {
+        engine.__diaLeechTxtAt = now;
+        pushFloatingTextSafe(engine, engine.playerX + 10, engine.playerY - 36, `+${stealHp}`, '#4ade80', 0.65, false);
+      }
     }
     if (derived.manaStealPct > 0 && typeof engine.mp === 'number' && typeof engine.maxMp === 'number' && engine.mp < engine.maxMp) {
       const stealMp = Math.min(
-        Math.max(1, Math.round(engine.maxMp * 0.05)),
+        Math.max(1, Math.round(engine.maxMp * 0.08)),
         Math.max(1, Math.round((finalDmg * derived.manaStealPct * leechMult) / 100)),
       );
       engine.mp = Math.min(engine.maxMp, engine.mp + stealMp);
+      if (stealMp >= 2 && (engine.__diaMlTxtAt || 0) < now - 650) {
+        engine.__diaMlTxtAt = now;
+        pushFloatingTextSafe(engine, engine.playerX - 10, engine.playerY - 36, `+${stealMp}`, '#60a5fa', 0.65, false);
+      }
     }
   }
 
@@ -2150,13 +2170,27 @@ function execDiaSkillInTower(
   }
 
   if (skill.id === 'pal_holy_shield') {
-    engine.__diaHolyShieldUntil = now + 18000;
+    const hsBonus = getD2HolyShieldBonuses(finalRank);
+    engine.__diaHolyShieldUntil = now + 35000;
+    setDiaLiveCombatBuff('holy_shield', finalRank, 35000, now);
+    syncDiaStatsToArena(engine, now, true);
+    pushFloatingTextSafe(
+      engine,
+      px,
+      py - 44,
+      engine.lang === 'ko'
+        ? `신성한 방패! 방어+${hsBonus.defPct}% 막기+${hsBonus.blockPct}%`
+        : `Holy Shield! Def+${hsBonus.defPct}% Blk+${hsBonus.blockPct}%`,
+      '#fef08a',
+      1.15,
+      true,
+    );
     pushArcEffect(engine, {
       kind: 'ring_nova',
       x: px,
       y: py,
       angle: 0,
-      radius: 68,
+      radius: 74,
       life: 0.45,
       maxLife: 0.45,
       color: '#fef08a',
@@ -2633,7 +2667,7 @@ function execDiaSkillInTower(
             : skill.id === 'bar_howl'
               ? '#4ade80'
               : '#f8fafc';
-    const r = 155 + rank * 5;
+    const r = 165 + rank * 5;
     for (const m of queryMobsSafe(engine, px, py, r)) {
       if (skill.id === 'bar_war_cry' || skill.id === 'bar_battle_cry' || skill.id === 'bar_taunt') {
         damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.15), stats, now, false);
@@ -2641,14 +2675,67 @@ function execDiaSkillInTower(
         if (skill.id === 'bar_war_cry') {
           m.__diaCurse = { id: 'stun', until: now + 2600 };
           m.slowTimer = Math.max(m.slowTimer || 0, 2.4);
+        } else if (skill.id === 'bar_battle_cry') {
+          m.__diaBattleCryUntil = now + 8500;
+          m.__diaBattleCryRedPct = Math.min(50, 25 + finalRank);
+          m.__diaBattleCryDefRedPct = Math.min(90, 50 + finalRank * 2);
+          m.__diaCurse = { id: 'bar_battle_cry', until: now + 8500 };
         }
+      } else if (skill.id === 'bar_howl' && !m.isBoss) {
+        const dx = m.x - px;
+        const dy = m.y - py;
+        const d = Math.hypot(dx, dy) || 1;
+        m.x = Math.max(-520, Math.min(520, m.x + (dx / d) * 75));
+        m.y = Math.max(-520, Math.min(520, m.y + (dy / d) * 75));
+        m.slowTimer = Math.max(m.slowTimer || 0, 2.2);
       }
     }
-    if (skill.id === 'bar_battle_orders' || skill.id === 'bar_find_potion') {
+    if (skill.id === 'bar_shout') {
+      setDiaLiveCombatBuff('shout', finalRank, 35000, now);
+      syncDiaStatsToArena(engine, now, true);
+      pushFloatingTextSafe(
+        engine,
+        px,
+        py - 46,
+        engine.lang === 'ko'
+          ? `외침! 방어+${getD2ShoutDefPct(finalRank)}%`
+          : `Shout! Def+${getD2ShoutDefPct(finalRank)}%`,
+        '#60a5fa',
+        1.15,
+        true,
+      );
+    } else if (skill.id === 'bar_battle_orders') {
+      const boPct = getD2BattleOrdersLifeManaPct(finalRank);
+      setDiaLiveCombatBuff('battle_orders', finalRank, 35000, now);
+      syncDiaStatsToArena(engine, now, true);
+      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(8, Math.round(engine.maxHp * 0.08)));
+      engine.mp = Math.min(engine.maxMp, engine.mp + Math.max(8, Math.round(engine.maxMp * 0.12)));
+      pushFloatingTextSafe(
+        engine,
+        px,
+        py - 48,
+        engine.lang === 'ko' ? `전투 지시! 생명·마나+${boPct}%` : `Battle Orders! Life/Mana+${boPct}%`,
+        '#f59e0b',
+        1.25,
+        true,
+      );
+    } else if (skill.id === 'bar_battle_command') {
+      setDiaLiveCombatBuff('battle_command', finalRank, 35000, now);
+      syncDiaStatsToArena(engine, now, true);
+      pushFloatingTextSafe(
+        engine,
+        px,
+        py - 48,
+        engine.lang === 'ko' ? '전투 명령! 모든 기술 +1' : 'Battle Command! +1 All Skills',
+        '#ef4444',
+        1.2,
+        true,
+      );
+    } else if (skill.id === 'bar_find_potion') {
       engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(5, Math.round(engine.maxHp * 0.05)));
       engine.mp = Math.min(engine.maxMp, engine.mp + 8);
     }
-    engine.__diaBarbCryColor = cryColor;
+    engine.__diaBarbCryColor = skill.id === 'bar_battle_cry' ? '#c084fc' : cryColor;
     engine.__diaBarbCryUntil = now + 12000;
     pushArcEffect(engine, {
       kind: 'ring_nova',
@@ -2658,23 +2745,214 @@ function execDiaSkillInTower(
       radius: r,
       life: 0.48,
       maxLife: 0.48,
-      color: cryColor,
+      color: skill.id === 'bar_battle_cry' ? '#c084fc' : cryColor,
+      secondaryColor: '#fde68a',
+    });
+    return;
+  }
+
+  if (skill.id === 'bar_double_swing') {
+    engine.__diaMeleeCombatStanceUntil = now + 900;
+    const hitTargets = queryMobsSafe(engine, px, py, 122);
+    for (let hitIdx = 0; hitIdx < 2; hitIdx++) {
+      for (const m of hitTargets) {
+        if (m.hp <= 0) continue;
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.95), stats, now, false);
+        if (engine.status !== 'running') return;
+      }
+      pushArcEffect(engine, {
+        kind: 'slash_flurry',
+        x: px,
+        y: py,
+        angle: ang + (hitIdx === 0 ? -0.35 : 0.35),
+        radius: 108,
+        life: 0.28,
+        maxLife: 0.28,
+        color: hitIdx === 0 ? '#f97316' : '#fde047',
+        secondaryColor: '#ffffff',
+      });
+    }
+    engine.spawnParticles?.(px + Math.cos(ang) * 32, py + Math.sin(ang) * 32, '#f97316', 10);
+    return;
+  }
+
+  if (skill.id === 'bar_frenzy') {
+    engine.__diaMeleeCombatStanceUntil = now + 950;
+    const hitTargets = queryMobsSafe(engine, px, py, 124);
+    for (let hitIdx = 0; hitIdx < 2; hitIdx++) {
+      for (const m of hitTargets) {
+        if (m.hp <= 0) continue;
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.98), stats, now, false);
+        if (engine.status !== 'running') return;
+      }
+      pushArcEffect(engine, {
+        kind: 'slash_flurry',
+        x: px,
+        y: py,
+        angle: ang + (hitIdx === 0 ? -0.45 : 0.45),
+        radius: 112,
+        life: 0.26,
+        maxLife: 0.26,
+        color: '#ef4444',
+        secondaryColor: '#fde047',
+      });
+    }
+    setDiaLiveCombatBuff('frenzy', finalRank, 6500, now);
+    syncDiaStatsToArena(engine, now, true);
+    const stacks = getDiaLiveCombatBuffs(now).frenzyStacks;
+    pushFloatingTextSafe(
+      engine,
+      px,
+      py - 44,
+      engine.lang === 'ko' ? `광분 ×${stacks}!` : `Frenzy ×${stacks}!`,
+      '#fb923c',
+      0.85,
+      true,
+    );
+    return;
+  }
+
+  if (skill.id === 'bar_concentrate') {
+    engine.__diaMeleeCombatStanceUntil = now + 1200;
+    setDiaLiveCombatBuff('concentrate', finalRank, 4000, now);
+    syncDiaStatsToArena(engine, now, true);
+    for (const m of queryMobsSafe(engine, px, py, 120)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.55), stats, now, false);
+      if (engine.status !== 'running') return;
+    }
+    pushArcEffect(engine, {
+      kind: 'slash_flurry',
+      x: px,
+      y: py,
+      angle: ang,
+      radius: 108,
+      life: 0.34,
+      maxLife: 0.34,
+      color: '#60a5fa',
+      secondaryColor: '#ffffff',
+    });
+    return;
+  }
+
+  if (skill.id === 'bar_bash') {
+    engine.__diaMeleeCombatStanceUntil = now + 900;
+    for (const m of queryMobsSafe(engine, px, py, 118)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.45), stats, now, false);
+      if (engine.status !== 'running') return;
+      if (!m.isBoss) {
+        const dx = m.x - px;
+        const dy = m.y - py;
+        const d = Math.hypot(dx, dy) || 1;
+        m.x = Math.max(-520, Math.min(520, m.x + (dx / d) * 45));
+        m.y = Math.max(-520, Math.min(520, m.y + (dy / d) * 45));
+        m.__diaCurse = { id: 'stun', until: now + 700 };
+      }
+    }
+    pushArcEffect(engine, {
+      kind: 'slash_flurry',
+      x: px,
+      y: py,
+      angle: ang,
+      radius: 104,
+      life: 0.32,
+      maxLife: 0.32,
+      color: '#fbbf24',
+      secondaryColor: '#ffffff',
+    });
+    return;
+  }
+
+  if (skill.id === 'bar_berserk') {
+    engine.__diaMeleeCombatStanceUntil = now + 900;
+    setDiaLiveCombatBuff('berserk_zero_def', finalRank, 1800, now);
+    syncDiaStatsToArena(engine, now, true);
+    const savedElem = engine.__diaActiveSkillElement;
+    engine.__diaActiveSkillElement = 'magic';
+    try {
+      for (const m of queryMobsSafe(engine, px, py, 124)) {
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.85), stats, now, true);
+        if (engine.status !== 'running') return;
+      }
+    } finally {
+      engine.__diaActiveSkillElement = savedElem;
+    }
+    pushArcEffect(engine, {
+      kind: 'slash_flurry',
+      x: px,
+      y: py,
+      angle: ang,
+      radius: 118,
+      life: 0.34,
+      maxLife: 0.34,
+      color: '#f43f5e',
+      secondaryColor: '#fde047',
+    });
+    pushFloatingTextSafe(
+      engine,
+      px,
+      py - 46,
+      engine.lang === 'ko' ? '광폭화! (방어 0)' : 'Berserk! (Def 0)',
+      '#f43f5e',
+      0.85,
+      true,
+    );
+    return;
+  }
+
+  if (skill.id === 'bar_leap' || skill.id === 'bar_leap_attack') {
+    engine.__diaMeleeCombatStanceUntil = now + 1000;
+    const dx = tx - px;
+    const dy = ty - py;
+    const d = Math.hypot(dx, dy);
+    const hop = Math.min(180, Math.max(0, d - 34));
+    if (d > 10 && hop > 8) {
+      engine.playerX = Math.max(-480, Math.min(480, px + (dx / d) * hop));
+      engine.playerY = Math.max(-480, Math.min(480, py + (dy / d) * hop));
+    }
+    const lx = engine.playerX;
+    const ly = engine.playerY;
+    for (const m of queryMobsSafe(engine, lx, ly, 128)) {
+      if (skill.id === 'bar_leap_attack') {
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.75), stats, now, false);
+        if (engine.status !== 'running') return;
+      } else if (!m.isBoss) {
+        const mdx = m.x - lx;
+        const mdy = m.y - ly;
+        const md = Math.hypot(mdx, mdy) || 1;
+        m.x = Math.max(-520, Math.min(520, m.x + (mdx / md) * 60));
+        m.y = Math.max(-520, Math.min(520, m.y + (mdy / md) * 60));
+      }
+    }
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: lx,
+      y: ly,
+      angle: 0,
+      radius: 122,
+      life: 0.42,
+      maxLife: 0.42,
+      color: '#f59e0b',
       secondaryColor: '#fde68a',
     });
     return;
   }
 
   if (skill.id === 'bar_whirlwind') {
-    for (const m of queryMobsSafe(engine, px, py, 130)) {
-      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.45), stats, now, false);
-      if (engine.status !== 'running') return;
+    engine.__diaMeleeCombatStanceUntil = now + 1200;
+    const wwMobs = queryMobsSafe(engine, px, py, 135);
+    for (let spinHit = 0; spinHit < 2; spinHit++) {
+      for (const m of wwMobs) {
+        if (m.hp <= 0) continue;
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.92), stats, now, false);
+        if (engine.status !== 'running') return;
+      }
     }
     pushArcEffect(engine, {
       kind: 'whirlwind_spin',
       x: px,
       y: py,
       angle: now * 0.01,
-      radius: 118,
+      radius: 124,
       life: 0.55,
       maxLife: 0.55,
       color: '#f8fafc',
@@ -3396,8 +3674,9 @@ function execDiaSkillInTower(
   }
 
   // =========================================================================
-  // DEFAULT AUTHENTIC MELEE CLEAVE / STRIKE (Zeal, Smite, Bash, Frenzy, Berserk, Fury, Maul, Dragon Claw/Talon/Tail)
+  // DEFAULT AUTHENTIC MELEE CLEAVE / STRIKE (Zeal, Smite, Fury, Maul, Dragon Claw/Talon/Tail)
   // =========================================================================
+  engine.__diaMeleeCombatStanceUntil = now + 850;
   const cleaveR = 112 + Math.min(36, rank * 4);
   for (const m of queryMobsSafe(engine, px, py, cleaveR)) {
     damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.32), stats, now, false);
@@ -5459,6 +5738,89 @@ export function drainDiaArenaDropsFromEarned(arena: any): void {
 
 let installed = false;
 
+export function syncDiaStatsToArena(engine: any, now = Date.now(), force = false): void {
+  if (!engine || !engine.cachedStats || engine.__diaSyncingStats) return;
+  const buffs = getDiaLiveCombatBuffs(now);
+  const activeMask =
+    (buffs.shoutUntil > now ? 1 : 0) |
+    (buffs.battleOrdersUntil > now ? 2 : 0) |
+    (buffs.battleCommandUntil > now ? 4 : 0) |
+    (buffs.holyShieldUntil > now ? 8 : 0) |
+    (buffs.concentrateUntil > now ? 16 : 0) |
+    (buffs.frenzyUntil > now ? 32 : 0) |
+    (buffs.berserkZeroDefUntil > now ? 64 : 0);
+  const rev = getDiaStatsRevision();
+  if (!force && engine.__diaSyncedRev === rev && engine.__diaSyncedBuffMask === activeMask) {
+    return;
+  }
+  engine.__diaSyncingStats = true;
+  try {
+    const buffMaskChanged =
+      engine.__diaSyncedBuffMask !== undefined && engine.__diaSyncedBuffMask !== activeMask;
+    engine.__diaSyncedBuffMask = activeMask;
+    if (buffMaskChanged) {
+      // A timed buff changed/expired — recompute derived stats cleanly
+      refreshDiaDerivedStateOnly();
+    }
+    engine.__diaSyncedRev = getDiaStatsRevision();
+
+    const base = engine.__diaArenaBaseStats || (engine.__diaArenaBaseStats = {
+      maxHp: engine.cachedStats.maxHp || 100,
+      maxMp: engine.cachedStats.maxMp || 50,
+      attackPower: engine.cachedStats.attackPower || 24,
+      armor: engine.cachedStats.armor || 0,
+      critChance: engine.cachedStats.critChance || 5,
+      lifesteal: engine.cachedStats.lifesteal || 0,
+      attackSpeed: engine.cachedStats.attackSpeed || 1,
+      moveSpeed: engine.cachedStats.moveSpeed || 205,
+    });
+
+    const { derived } = getDiaRpgState();
+    const prevMaxHp = Number(engine.maxHp) || base.maxHp;
+    const prevMaxMp = Number(engine.maxMp) || base.maxMp;
+    const nextMaxHp = Math.max(40, Math.round(base.maxHp + derived.engineHpBonus));
+    const nextMaxMp = Math.max(10, Math.round(base.maxMp + derived.engineMpBonus));
+
+    engine.cachedStats.maxHp = nextMaxHp;
+    engine.cachedStats.maxMp = nextMaxMp;
+    engine.cachedStats.attackPower = Math.max(1, Math.round(base.attackPower + derived.engineAtkBonus));
+    engine.cachedStats.armor = Math.max(0, Math.round(base.armor + derived.engineDefBonus));
+    engine.cachedStats.critChance = Math.min(85, Math.round((base.critChance + derived.engineCritBonus) * 10) / 10);
+    engine.cachedStats.lifesteal = Math.max(
+      base.lifesteal,
+      Math.round(derived.lifeStealPct * getD2DifficultyLeechMult(derived.reincarnation)),
+    );
+    engine.cachedStats.attackSpeed = base.attackSpeed / getD2IasAttackSpeedMult(derived.iasPct);
+    engine.cachedStats.moveSpeed = Math.round(base.moveSpeed * getD2FrwSpeedMult(derived.frwPct));
+
+    if (!engine.__diaFirstArenaStatSyncDone) {
+      engine.__diaFirstArenaStatSyncDone = true;
+      const hpRatio = prevMaxHp > 0 ? Math.min(1, (engine.hp || prevMaxHp) / prevMaxHp) : 1;
+      const mpRatio = prevMaxMp > 0 ? Math.min(1, (engine.mp || prevMaxMp) / prevMaxMp) : 1;
+      engine.maxHp = nextMaxHp;
+      engine.hp = Math.min(nextMaxHp, Math.max(1, Math.round(nextMaxHp * hpRatio)));
+      engine.maxMp = nextMaxMp;
+      engine.mp = Math.min(nextMaxMp, Math.max(0, Math.round(nextMaxMp * mpRatio)));
+    } else {
+      if (nextMaxHp > prevMaxHp) {
+        engine.maxHp = nextMaxHp;
+        engine.hp = Math.min(nextMaxHp, (engine.hp || 0) + (nextMaxHp - prevMaxHp));
+      } else if (nextMaxHp < prevMaxHp) {
+        engine.maxHp = nextMaxHp;
+        engine.hp = Math.min(nextMaxHp, engine.hp || 0);
+      }
+      if (nextMaxMp > prevMaxMp) {
+        engine.maxMp = nextMaxMp;
+        engine.mp = Math.min(nextMaxMp, (engine.mp || 0) + (nextMaxMp - prevMaxMp));
+      } else if (nextMaxMp < prevMaxMp) {
+        engine.maxMp = nextMaxMp;
+        engine.mp = Math.min(nextMaxMp, engine.mp || 0);
+      }
+    }
+  } finally {
+    engine.__diaSyncingStats = false;
+  }
+}
 
 export function installDiaArenaSkillsBridge(): void {
   if (installed) return;
@@ -5467,6 +5829,8 @@ export function installDiaArenaSkillsBridge(): void {
   installTowerLevelUpMarbleObserver();
 
   const proto = QuestArenaEngine.prototype as any;
+  const origRefreshCachedStats = proto.refreshCachedStats;
+  const origDamageMob = proto.damageMob;
   const origOpenNextLevelUpChoice = proto.openNextLevelUpChoice;
   const origTriggerLevelUpForTest = proto.triggerLevelUpForTest;
   const origResolveLevelUpChoice = proto.resolveLevelUpChoice;
@@ -5477,6 +5841,49 @@ export function installDiaArenaSkillsBridge(): void {
   const origUpdate = proto.update;
   const origRender = proto.render;
   const origDrawArenaSprite = proto.drawArenaSprite;
+
+  if (typeof origRefreshCachedStats === 'function') {
+    proto.refreshCachedStats = function patchedDiaRefreshCachedStats(this: any) {
+      origRefreshCachedStats.call(this);
+      this.__diaArenaBaseStats = {
+        maxHp: this.cachedStats?.maxHp || 100,
+        maxMp: this.cachedStats?.maxMp || 50,
+        attackPower: this.cachedStats?.attackPower || 24,
+        armor: this.cachedStats?.armor || 0,
+        critChance: this.cachedStats?.critChance || 5,
+        lifesteal: this.cachedStats?.lifesteal || 0,
+        attackSpeed: this.cachedStats?.attackSpeed || 1,
+        moveSpeed: this.cachedStats?.moveSpeed || 205,
+      };
+      syncDiaStatsToArena(this, Date.now(), true);
+    };
+  }
+
+  if (typeof origDamageMob === 'function') {
+    proto.damageMob = function patchedDiaDamageMob(this: any, mob: any, rawDmg: number, stats: any, now: number) {
+      // Basic melee hits maintain combat stance (100% Defense) and restore Mana Steal!
+      if (this.playerAtkUntil && now <= this.playerAtkUntil + 120) {
+        this.__diaMeleeCombatStanceUntil = Math.max(this.__diaMeleeCombatStanceUntil || 0, now + 750);
+      }
+      const { derived } = getDiaRpgState();
+      if (
+        !this.__diaSkipPhysicalProcs &&
+        derived.manaStealPct > 0 &&
+        typeof this.mp === 'number' &&
+        typeof this.maxMp === 'number' &&
+        this.mp < this.maxMp &&
+        rawDmg > 0
+      ) {
+        const leechMult = getD2DifficultyLeechMult(derived.reincarnation);
+        const stealMp = Math.min(
+          Math.max(1, Math.round(this.maxMp * 0.08)),
+          Math.max(1, Math.round((rawDmg * derived.manaStealPct * leechMult) / 100)),
+        );
+        this.mp = Math.min(this.maxMp, this.mp + stealMp);
+      }
+      return origDamageMob.call(this, mob, rawDmg, stats, now);
+    };
+  }
 
   if (typeof origDrawArenaSprite === 'function') {
     proto.drawArenaSprite = function (
@@ -5658,14 +6065,64 @@ export function installDiaArenaSkillsBridge(): void {
   const origApplyDamageToPlayer = proto.applyDamageToPlayer;
   if (typeof origApplyDamageToPlayer === 'function') {
     proto.applyDamageToPlayer = function (this: any, rawDmg: number, armor: number) {
-      const { derived } = getDiaRpgState();
+      const now = Date.now();
+      const dmgKind: 'melee' | 'projectile' | 'spell' = this.__diaIncomingDmgKind || 'melee';
+      const attackerMob = this.__diaIncomingAttackerMob || null;
+      this.__diaIncomingDmgKind = undefined;
+      this.__diaIncomingAttackerMob = null;
+
+      const { profile, derived } = getDiaRpgState();
       // 1. Authentic Diablo II Cannot Be Frozen check
       if (derived.cannotBeFrozen && (this.chillUntil || this.slowTimer)) {
         this.chillUntil = 0;
         this.slowTimer = 0;
       }
-      // 2. Authentic Diablo II Shield Block Chance roll (up to 75%)
-      if (derived.blockChance > 0 && Math.random() * 100 < derived.blockChance) {
+
+      const isRunningPenalty = Boolean(this.__diaIsRunningPenalty);
+
+      // 2. Authentic D2R Defense = Physical Evasion (up to 95%, Defense = 0 while sustained running!)
+      if (dmgKind === 'melee' || dmgKind === 'projectile') {
+        const mlvl = Math.max(1, (this.level || 1) + derived.reincarnation * 18);
+        const battleCryRed =
+          attackerMob && (attackerMob.__diaBattleCryUntil || 0) > now
+            ? Math.min(50, Number(attackerMob.__diaBattleCryRedPct) || 25)
+            : 0;
+        const mAR = computeD2MonsterAttackRating(
+          mlvl,
+          Boolean(attackerMob?.isElite),
+          Boolean(attackerMob?.isBoss),
+          battleCryRed,
+        );
+        const hitRoll = rollD2EnemyHitPlayer(
+          mAR,
+          derived.defense,
+          mlvl,
+          Math.max(1, profile.level || 1),
+          isRunningPenalty,
+        );
+        if (!hitRoll.hit) {
+          this.invincibleTimer = Math.max(this.invincibleTimer || 0, 0.24);
+          this.audio?.play?.('parry');
+          this.spawnParticles?.(this.playerX, this.playerY, '#cbd5e1', 5);
+          pushFloatingTextSafe(
+            this,
+            this.playerX,
+            this.playerY - 34,
+            this.lang === 'ko' ? '회피!' : 'MISS!',
+            '#cbd5e1',
+            0.65,
+            false,
+          );
+          return;
+        }
+      }
+
+      // 3. Authentic Diablo II Shield Block Chance roll (up to 75%, 1/3 while sustained running; Weapon Block vs spells too!)
+      const hasWeaponBlock = (profile.skills['asn_weapon_block'] || 0) > 0;
+      const canBlockThis = dmgKind !== 'spell' || hasWeaponBlock;
+      const effBlock = isRunningPenalty ? Math.floor(derived.blockChance / 3) : derived.blockChance;
+      if (canBlockThis && effBlock > 0 && Math.random() * 100 < effBlock) {
+        this.invincibleTimer = Math.max(this.invincibleTimer || 0, 0.26);
         this.audio?.play?.('parry');
         pushArcEffect(this, {
           kind: 'ring_nova',
@@ -5690,12 +6147,21 @@ export function installDiaArenaSkillsBridge(): void {
         wearDiaEquippedDurability(1);
         return;
       }
-      // 3. Apply D2 Physical Damage Reduction % (cap 50%) + Elemental Resistance average
+
+      // 4. Battle Cry Enemy Damage Reduction -> D2 DR% (cap 50%) -> Elemental Resistance
+      let dmgAfterCry = rawDmg;
+      if (attackerMob && (attackerMob.__diaBattleCryUntil || 0) > now) {
+        const cryRed = Math.min(50, Number(attackerMob.__diaBattleCryRedPct) || 25);
+        dmgAfterCry = Math.max(1, Math.round(rawDmg * (1 - cryRed / 100)));
+      }
       const afterDr =
         derived.drPct > 0
-          ? Math.max(1, Math.round(rawDmg * (1 - Math.min(50, derived.drPct) / 100)))
-          : rawDmg;
-      const mitigated = applyDiaResistanceToDamage(afterDr, 'mixed');
+          ? Math.max(1, Math.round(dmgAfterCry * (1 - Math.min(50, derived.drPct) / 100)))
+          : dmgAfterCry;
+      const mitigated =
+        dmgKind === 'melee'
+          ? afterDr
+          : applyDiaResistanceToDamage(afterDr, 'mixed');
       wearDiaEquippedDurability(1);
       return origApplyDamageToPlayer.call(this, mitigated, armor);
     };
@@ -5732,6 +6198,23 @@ export function installDiaArenaSkillsBridge(): void {
     proto.handleMobKilled = function (this: any, mob: any) {
       activeArenaEngine = this;
       const { profile, derived } = getDiaRpgState();
+      // Authentic D2R LAEK (처생) & MAEK (마생) on kill!
+      const killNow = Date.now();
+      if (derived.laek > 0 && this.hp > 0 && this.hp < this.maxHp) {
+        this.hp = Math.min(this.maxHp, this.hp + derived.laek);
+        if ((this.__diaLaekTxtAt || 0) < killNow - 500) {
+          this.__diaLaekTxtAt = killNow;
+          pushFloatingTextSafe(this, this.playerX + 12, this.playerY - 40, `+${derived.laek}`, '#4ade80', 0.7, false);
+        }
+      }
+      if (
+        derived.maek > 0 &&
+        typeof this.mp === 'number' &&
+        typeof this.maxMp === 'number' &&
+        this.mp < this.maxMp
+      ) {
+        this.mp = Math.min(this.maxMp, this.mp + derived.maek);
+      }
       const mlvl = Math.max(
         1,
         profile.level || 1,
@@ -5936,13 +6419,22 @@ export function installDiaArenaSkillsBridge(): void {
     if (typeof this.level === 'number' && this.level >= 1) {
       syncDiaArenaLevel(this.level);
     }
-    // Dynamically keep Faster Run/Walk (FRW) synced to Arena movement speed
-    if (this.cachedStats && typeof this.cachedStats.moveSpeed === 'number') {
-      const curDerived = getDiaRpgState().derived;
-      const frwMult = getD2FrwSpeedMult(curDerived.frwPct);
-      const baseMs = this.__diaBaseArenaMoveSpeed || (this.__diaBaseArenaMoveSpeed = this.cachedStats.moveSpeed);
-      this.cachedStats.moveSpeed = Math.round(baseMs * frwMult);
+    // Sync authentic D2 derived stats, HP/MP, buffs, IAS, and FRW into Tower Arena engine
+    syncDiaStatsToArena(this, now, false);
+
+    // Mobile-friendly D2R combat stance vs. sustained running tracker
+    // Standing, melee attacking, Whirlwinding, or brief micro-dodges (< 0.45s) preserve 100% Defense & Block!
+    if (this.playerAtkUntil && now < this.playerAtkUntil) {
+      this.__diaMeleeCombatStanceUntil = Math.max(this.__diaMeleeCombatStanceUntil || 0, now + 800);
     }
+    if (!this.playerMoving || now < (this.__diaMeleeCombatStanceUntil || 0)) {
+      this.__diaSprintSec = 0;
+      this.__diaIsRunningPenalty = false;
+    } else {
+      this.__diaSprintSec = (this.__diaSprintSec || 0) + dt;
+      this.__diaIsRunningPenalty = this.__diaSprintSec >= 0.45;
+    }
+
     drainDiaArenaDropsFromEarned(this);
     updateDiaEntities(this, dt, now);
 
@@ -5976,6 +6468,31 @@ export function installDiaArenaSkillsBridge(): void {
     if (!classId) return;
 
     const hasMobs = Array.isArray(this.mobs) && this.mobs.length > 0;
+
+    // Auto-maintain Barbarian Warcries (BC -> BO -> Shout) & Paladin Holy Shield in Auto-Play
+    if (hasMobs && (this.__diaAutoBuffCheckAt || 0) <= now) {
+      this.__diaAutoBuffCheckAt = now + 1500;
+      const buffs = getDiaLiveCombatBuffs(now);
+      const buffCandidates: Array<{ id: string; until: number }> =
+        classId === 'barbarian'
+          ? [
+              { id: 'bar_battle_command', until: buffs.battleCommandUntil },
+              { id: 'bar_battle_orders', until: buffs.battleOrdersUntil },
+              { id: 'bar_shout', until: buffs.shoutUntil },
+            ]
+          : classId === 'paladin'
+            ? [{ id: 'pal_holy_shield', until: buffs.holyShieldUntil }]
+            : [];
+      for (const bc of buffCandidates) {
+        const rk = profile.skills[bc.id] || 0;
+        if (rk > 0 && bc.until < now + 3000) {
+          const sk = findSkillInClass(classId, bc.id);
+          if (sk && fireDiaSkillInTower(this, classId, sk, rk, now, false)) {
+            break;
+          }
+        }
+      }
+    }
 
     // Proactive Ranged Moving-Shot Kiting (Orb-Walking): preemptively glides away + strafes before mobs close in!
     if (hasMobs && isDiaSkillBarRangedDominant(profile)) {

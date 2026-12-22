@@ -211,7 +211,7 @@ export const DIA_D2_UNIQUES: DiaD2UniqueDef[] = [
     reqLevel: 41,
     rarityWeight: 1,
     iconUrl: '/dia-assets/items/off_monarch.png',
-    stats: { allSkills: 1, fcrPct: 20, edefPct: 110, def: 315, ene: 10, mp: 55 },
+    stats: { allSkills: 1, fcrPct: 20, edefPct: 110, def: 315, ene: 10, mp: 55, maek: 5 },
   },
   {
     id: 'u_mosers_circle',
@@ -430,7 +430,7 @@ export const DIA_D2_UNIQUES: DiaD2UniqueDef[] = [
     reqLevel: 76,
     rarityWeight: 1,
     iconUrl: '/dia-assets/items/glv_gauntlets.png',
-    stats: { lifeStealPct: 10, owPct: 25, str: 15, def: 138, hp: 30 },
+    stats: { lifeStealPct: 10, owPct: 25, str: 15, def: 138, hp: 30, laek: 10 },
   },
   {
     id: 'u_steelrend',
@@ -749,7 +749,7 @@ export const DIA_D2_UNIQUES: DiaD2UniqueDef[] = [
     reqLevel: 42,
     rarityWeight: 1,
     iconUrl: '/dia-assets/items/hlm_bone_visage.png',
-    stats: { allSkills: 2, def: 265, fhrPct: 30, str: 20, ene: 20, allRes: 30, spellPct: 18 },
+    stats: { allSkills: 2, def: 265, fhrPct: 30, str: 20, ene: 20, allRes: 30, spellPct: 18, maek: 5 },
   },
   {
     id: 'u_ravenlore',
@@ -1242,7 +1242,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r03', 'r08'], // Tir + Ral
     allowedSubtypes: ['staff'],
     reqLevel: 19,
-    bonusStats: { allSkills: 3, spellPct: 36, coldRes: 33, def: 40 },
+    bonusStats: { allSkills: 3, spellPct: 36, coldRes: 33, def: 40, maek: 2 },
     highlightKo: '화염 기술 +3 · 주문 위력 +36% · 냉기 저항 +33%',
   },
   {
@@ -1252,7 +1252,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r03', 'r01'], // Tir + El
     allowedSubtypes: ['sword', 'axe', 'mace'],
     reqLevel: 13,
-    bonusStats: { iasPct: 25, edPct: 20, owPct: 50, atk: 6 },
+    bonusStats: { iasPct: 25, edPct: 20, owPct: 50, atk: 6, maek: 2 },
     highlightKo: '공속 +25% · 상처 악화 50% · 명중률 +50',
   },
   {
@@ -1262,7 +1262,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r04', 'r03'], // Nef + Tir
     allowedSubtypes: ALL_HELM_SUBTYPES,
     reqLevel: 13,
-    bonusStats: { edefPct: 50, def: 10, str: 5 },
+    bonusStats: { edefPct: 50, def: 10, str: 5, maek: 2 },
     highlightKo: '방어력 +50% · 힘 +5 · 적 처치 시 마나',
   },
   {
@@ -1572,7 +1572,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r05', 'r03', 'r28', 'r23', 'r08'], // Eth + Tir + Lo + Mal + Ral
     allowedSubtypes: ['sword', 'axe'],
     reqLevel: 59,
-    bonusStats: { iasPct: 38, atk: 390, lifeStealPct: 4, ar: 200 },
+    bonusStats: { iasPct: 38, atk: 390, lifeStealPct: 4, ar: 200, laek: 12, maek: 2 },
     highlightKo: '고정 물리 피해 +390 · 공속 +38% · 치명적 공격 +20%',
   },
   {
@@ -1602,8 +1602,8 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r31', 'r06', 'r30'], // Jah + Ith + Ber
     allowedSubtypes: ['armor'],
     reqLevel: 65,
-    bonusStats: { allSkills: 2, frwPct: 45, def: 765, str: 58, mfPct: 75, teleport: true },
-    highlightKo: '순간이동 +1 · 모든 기술 +2 · 달리기 +45% · 힘 +58 · 매찬 +75%',
+    bonusStats: { allSkills: 2, frwPct: 45, def: 765, str: 58, mfPct: 75, teleport: true, laek: 14 },
+    highlightKo: '순간이동 +1 · 모든 기술 +2 · 달리기 +45% · 힘 +58 · 처생 +14 · 매찬 +75%',
   },
   {
     id: 'rw_chains_of_honor',
