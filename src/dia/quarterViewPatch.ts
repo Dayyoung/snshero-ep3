@@ -18,6 +18,7 @@ import { getActiveDiaShapeshiftForm, tickDiaShapeshiftState } from './diaRpgStat
 import {
   getDiaZeldaPropImage,
   getDiaZeldaTilePattern,
+  getDiaZeldaVfxImage,
   preloadDiaZeldaWorldAssets,
   type DiaZeldaPropKey,
 } from './diaZeldaWorldAssets';
@@ -141,6 +142,8 @@ interface IsoCameraState {
   initialized: boolean;
   lastFrameAt: number;
   facing: Map<string, ActorFacingState>;
+  dustPuffs: Array<{ x: number; y: number; life: number; maxLife: number; size: number }>;
+  lastDustAt: number;
 }
 
 interface IsoProjection {
@@ -177,6 +180,8 @@ function getIsoState(engine: any): IsoCameraState {
       initialized: false,
       lastFrameAt: performance.now(),
       facing: new Map<string, ActorFacingState>(),
+      dustPuffs: [],
+      lastDustAt: 0,
     };
     cameraStates.set(engine, state);
   }
@@ -738,6 +743,21 @@ function drawSnsheroActorUpright(
     }
     const drawSize = artH * (256 / 232);
     const footPad = drawSize * (8 / 256);
+    const tSec = sceneTime * 0.001;
+    const seedOff = ((actor.id ? String(actor.id).charCodeAt(0) : 7) % 13) * 0.53;
+    const isWalking = !isMounted && sceneTime > 0 && actor.animState === 'walk';
+    const isAtk = !isMounted && sceneTime > 0 && actor.animState === 'atk';
+    const hopY = isWalking ? -Math.abs(Math.sin(tSec * 14 + seedOff)) * (2.8 * zoom) : 0;
+    const recoilX = isHitFlashing ? -2.4 * zoom : 0;
+    const lungeX = isAtk ? 3.2 * zoom : 0;
+    const sxMot = isAtk ? 1.08 : isWalking ? 1 + Math.cos(tSec * 28 + seedOff) * 0.042 : sceneTime > 0 ? 1 - Math.sin(tSec * 4.2 + seedOff) * 0.016 : 1;
+    const syMot = isAtk ? 0.93 : isWalking ? 1 - Math.cos(tSec * 28 + seedOff) * 0.042 : sceneTime > 0 ? 1 + Math.sin(tSec * 4.2 + seedOff) * 0.026 : 1;
+    const leanMot = isAtk ? 0.08 : isWalking ? Math.sin(tSec * 14 + seedOff) * 0.04 : 0;
+
+    ctx.save();
+    ctx.translate(lungeX + recoilX, hopY);
+    if (leanMot) ctx.rotate(leanMot);
+    if (sxMot !== 1 || syMot !== 1) ctx.scale(sxMot, syMot);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(
       sheetImg,
@@ -756,16 +776,21 @@ function drawSnsheroActorUpright(
       drawKadanSkinOverlay(ctx, engine.cachedKadanSkin, artH, sceneTime);
       ctx.restore();
     }
+    ctx.restore();
   } else if (img) {
     const walk = !isMounted && sceneTime > 0 && actor.animState === 'walk';
     const attacking = actor.animState === 'atk';
+    const tSec = sceneTime * 0.001;
     const phase = sceneTime / 66;
-    const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.08 : 0;
-    const lean = sceneTime > 0 ? (attacking ? 0.13 : walk ? Math.sin(phase) * 0.045 : 0) : 0;
+    const hop = walk ? Math.abs(Math.sin(phase)) * tilePx * 0.1 : 0;
+    const lean = sceneTime > 0 ? (attacking ? 0.13 : walk ? Math.sin(phase) * 0.05 : 0) : 0;
+    const sxMot = attacking ? 1.09 : walk ? 1 + Math.cos(phase * 2) * 0.045 : sceneTime > 0 ? 1 - Math.sin(tSec * 4.1) * 0.016 : 1;
+    const syMot = attacking ? 0.92 : walk ? 1 - Math.cos(phase * 2) * 0.045 : sceneTime > 0 ? 1 + Math.sin(tSec * 4.1) * 0.025 : 1;
     ctx.imageSmoothingEnabled = true;
     ctx.save();
-    ctx.translate(0, -hop);
+    ctx.translate(attacking ? 3 * zoom : isHitFlashing ? -2.2 * zoom : 0, -hop);
     if (lean) ctx.rotate(lean);
+    ctx.scale(sxMot, syMot);
     ctx.drawImage(img, -width * 0.5, -artH, width, artH);
     if (actor.kind === 'player' && (engine.save?.selectedHero || 'kadan') === 'kadan' && engine.cachedKadanSkin !== 'default') {
       drawKadanSkinOverlay(ctx, engine.cachedKadanSkin, artH, sceneTime);
@@ -774,10 +799,20 @@ function drawSnsheroActorUpright(
   }
 
   if (isHitFlashing) {
-    ctx.fillStyle = 'rgba(255, 240, 200, 0.34)';
-    ctx.beginPath();
-    ctx.ellipse(0, -artH * 0.48, width * 0.34, artH * 0.4, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const critFlash = getDiaZeldaVfxImage('vfx_crit_flash');
+    if (critFlash) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.62;
+      const fs = Math.max(width, artH) * 0.85;
+      ctx.drawImage(critFlash, -fs * 0.5, -artH * 0.55 - fs * 0.5, fs, fs);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = 'rgba(255, 240, 200, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, -artH * 0.48, width * 0.34, artH * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   if (isMounted) {
@@ -2307,6 +2342,39 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     for (const m of engine.roamingMobs || []) queueActor(m);
   } else if (isHub) {
     for (const r of engine.elwinRoamingNpcs || []) queueActor(r, 'npc');
+  }
+
+  // Update & render Field footstep dust puffs for moving player
+  if (sceneTime > 0 && engine.player) {
+    if (engine.player.animState === 'walk' && engine.activeVehicle === 'none' && now - state.lastDustAt > 125) {
+      state.lastDustAt = now;
+      state.dustPuffs.push({
+        x: (engine.player.x ?? 0) / TILE_SIZE + 0.5 + (Math.random() - 0.5) * 0.25,
+        y: (engine.player.y ?? 0) / TILE_SIZE + 0.5 + (Math.random() - 0.5) * 0.25,
+        life: 0.36,
+        maxLife: 0.36,
+        size: 5 + Math.random() * 4,
+      });
+      if (state.dustPuffs.length > 16) state.dustPuffs.shift();
+    }
+    for (let i = state.dustPuffs.length - 1; i >= 0; i--) {
+      const df = state.dustPuffs[i];
+      df.life -= dt;
+      if (df.life <= 0) {
+        state.dustPuffs.splice(i, 1);
+        continue;
+      }
+      const pPos = proj.worldToScreen(df.x, df.y);
+      const frac = 1 - df.life / df.maxLife;
+      ctx.save();
+      ctx.globalAlpha = (1 - frac) * 0.38;
+      ctx.fillStyle = '#efe7d6';
+      const r = df.size * (0.7 + frac * 0.9) * zoom;
+      ctx.beginPath();
+      ctx.ellipse(pPos.sx, pPos.sy - frac * 5 * zoom, r, r * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // Depth sort back-to-front by isometric depth (tx + ty) and render!

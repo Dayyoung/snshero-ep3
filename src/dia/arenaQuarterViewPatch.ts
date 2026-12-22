@@ -171,22 +171,79 @@ export function installArenaQuarterViewMode(): void {
     }
 
     // Align player horizontal facing with isometric screen movement direction
+    const moveDist = Math.hypot(this.playerX - prevX, this.playerY - prevY);
     const dScreenX = (this.playerX - prevX) - (this.playerY - prevY);
     if (Math.abs(dScreenX) > 0.35 && now >= this.playerAtkUntil) {
       this.playerFacingLeft = dScreenX < 0;
     }
+
+    // Tick AAA footstep dust puffs, dash ghosts & dash swoosh
+    const reduceMotion = isArenaReducedMotion();
+    if (!reduceMotion && this.status === 'running') {
+      if (!this.__diaDustPuffs) this.__diaDustPuffs = [];
+      if (moveDist > 0.45 && now - (this.__diaLastDustAt || 0) > 105) {
+        this.__diaLastDustAt = now;
+        this.__diaDustPuffs.push({
+          x: this.playerX + (Math.random() - 0.5) * 10,
+          y: this.playerY + (Math.random() - 0.5) * 10,
+          life: 0.36,
+          maxLife: 0.36,
+          size: 6 + Math.random() * 4,
+        });
+        if (this.__diaDustPuffs.length > 20) this.__diaDustPuffs.shift();
+      }
+      for (let i = this.__diaDustPuffs.length - 1; i >= 0; i--) {
+        this.__diaDustPuffs[i].life -= dt;
+        if (this.__diaDustPuffs[i].life <= 0) this.__diaDustPuffs.splice(i, 1);
+      }
+      if (Array.isArray(this.__diaDashGhosts)) {
+        for (let i = this.__diaDashGhosts.length - 1; i >= 0; i--) {
+          this.__diaDashGhosts[i].life -= dt;
+          if (this.__diaDashGhosts[i].life <= 0) this.__diaDashGhosts.splice(i, 1);
+        }
+      }
+      if (Array.isArray(this.__diaDashSwooshes)) {
+        for (let i = this.__diaDashSwooshes.length - 1; i >= 0; i--) {
+          this.__diaDashSwooshes[i].life -= dt;
+          if (this.__diaDashSwooshes[i].life <= 0) this.__diaDashSwooshes.splice(i, 1);
+        }
+      }
+    }
   };
 
-  // 3. Make Dash move horizontally along the isometric screen axis (instead of diagonal world-X)
+  // 3. Make Dash move horizontally along the isometric screen axis (instead of diagonal world-X) + spawn AAA ghosts/swoosh
   proto.triggerDash = function (this: any) {
     if (this.status !== 'running' || this.dashCooldown > 0) return;
     const beforeX = this.playerX;
+    const beforeY = this.playerY;
     const dir = this.playerFacingLeft ? -1 : 1;
     origTriggerDash.call(this);
     // Replace pure world-X dash offset with isometric horizontal screen dash (wx = +dir*74, wy = -dir*74)
     if (this.playerX !== beforeX) {
       this.playerX = beforeX + dir * 74;
       this.playerY -= dir * 74;
+      if (!isArenaReducedMotion()) {
+        if (!this.__diaDashGhosts) this.__diaDashGhosts = [];
+        for (let g = 0; g < 3; g++) {
+          const t = g / 3;
+          this.__diaDashGhosts.push({
+            x: beforeX + (this.playerX - beforeX) * t,
+            y: beforeY + (this.playerY - beforeY) * t,
+            facingLeft: this.playerFacingLeft,
+            life: 0.24 - g * 0.04,
+            maxLife: 0.24,
+          });
+        }
+        if (this.__diaDashGhosts.length > 6) this.__diaDashGhosts.splice(0, this.__diaDashGhosts.length - 6);
+        if (!this.__diaDashSwooshes) this.__diaDashSwooshes = [];
+        this.__diaDashSwooshes.push({
+          x: (beforeX + this.playerX) * 0.5,
+          y: (beforeY + this.playerY) * 0.5,
+          dir,
+          life: 0.28,
+          maxLife: 0.28,
+        });
+      }
     }
   };
 
@@ -707,6 +764,62 @@ export function installArenaQuarterViewMode(): void {
     // =========================================================================
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    // 1.5. Footstep dust puffs & Dash Swoosh / Afterimage Ghosts
+    if (!reduceMotion) {
+      const puffs: Array<{ x: number; y: number; life: number; maxLife: number; size: number }> | undefined =
+        this.__diaDustPuffs;
+      if (puffs && puffs.length > 0) {
+        ctx.save();
+        for (let i = 0; i < puffs.length; i++) {
+          const pf = puffs[i];
+          const sx = worldToScreenX(pf.x, pf.y);
+          const sy = worldToScreenY(pf.x, pf.y);
+          const frac = 1 - Math.max(0, pf.life / pf.maxLife);
+          ctx.globalAlpha = (1 - frac) * 0.42;
+          ctx.fillStyle = '#f5efe6';
+          const r = pf.size * (0.7 + frac * 0.85) * zoomScale;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy - frac * 6 * zoomScale, r, r * 0.48, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      const swooshes: Array<{ x: number; y: number; dir: number; life: number; maxLife: number }> | undefined =
+        this.__diaDashSwooshes;
+      const swooshImg = getDiaZeldaVfxImage('vfx_dash_swoosh');
+      if (swooshes && swooshes.length > 0 && swooshImg) {
+        for (let i = 0; i < swooshes.length; i++) {
+          const sw = swooshes[i];
+          const sx = worldToScreenX(sw.x, sw.y);
+          const sy = worldToScreenY(sw.x, sw.y) - 18 * zoomScale;
+          const alpha = Math.max(0, sw.life / sw.maxLife);
+          ctx.save();
+          ctx.translate(sx, sy);
+          if (sw.dir < 0) ctx.scale(-1, 1);
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = alpha * 0.88;
+          const sz = 78 * zoomScale;
+          ctx.drawImage(swooshImg, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.restore();
+        }
+      }
+      const ghosts: Array<{ x: number; y: number; facingLeft: boolean; life: number; maxLife: number }> | undefined =
+        this.__diaDashGhosts;
+      if (ghosts && ghosts.length > 0) {
+        const gSprite = this.getPlayerSpriteId();
+        const gSz = 54 * zoomScale;
+        for (let i = 0; i < ghosts.length; i++) {
+          const gh = ghosts[i];
+          const gsx = worldToScreenX(gh.x, gh.y);
+          const gsy = worldToScreenY(gh.x, gh.y);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, (gh.life / gh.maxLife) * 0.42);
+          this.drawArenaSprite(ctx, gSprite, gsx, gsy - gSz * 0.22, gSz, gh.facingLeft, false, 'walk');
+          ctx.restore();
+        }
+      }
+    }
+
     const depthQueue: DepthItem[] = [];
 
     // 2a. Collect upright planted Dragon Shields
@@ -919,6 +1032,19 @@ export function installArenaQuarterViewMode(): void {
           const eqSpriteKey = this.getEquipDropSpriteKey(dr.equip);
           const eqImg = eqCustomImg || this.assets.images.get(eqSpriteKey);
           const iconSz = (d2 ? 34 : 30) * zoomScale;
+          if (isMythic || isLegendary || d2?.visualTier === 'unique' || d2?.visualTier === 'set' || d2?.visualTier === 'rune') {
+            const sparkleImg = getDiaZeldaVfxImage('vfx_loot_sparkle');
+            if (sparkleImg) {
+              ctx.save();
+              ctx.translate(sx, sy - 6 * zoomScale + bob);
+              if (!reduceMotion) ctx.rotate(this.elapsedSec * 1.1);
+              if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+              ctx.globalAlpha = 0.72;
+              const spSz = iconSz * 1.55;
+              ctx.drawImage(sparkleImg, -spSz * 0.5, -spSz * 0.5, spSz, spSz);
+              ctx.restore();
+            }
+          }
           if (eqImg && (eqImg.naturalWidth > 0 || eqImg.width > 0)) {
             ctx.drawImage(eqImg, sx - iconSz * 0.5, sy - iconSz * 0.74 + bob, iconSz, iconSz);
           } else {
@@ -1021,17 +1147,41 @@ export function installArenaQuarterViewMode(): void {
           now < mob.atkUntil ? 'atk' : mob.isMoving ? 'walk' : 'idle';
         const vScreenX = mob.vx - mob.vy;
         const isoFacingLeft = Math.abs(vScreenX) > 2 ? vScreenX < 0 : mob.facingLeft;
+        const hitFlashing = mob.hitFlashUntil > now;
+        const phase = (mob.id || 1) * 0.71;
+        const t = this.elapsedSec;
+        const hopY = !reduceMotion && anim === 'walk' ? -Math.abs(Math.sin(t * 14 + phase)) * 4.5 * zoomScale : 0;
+        const atkLunge = !reduceMotion && anim === 'atk' ? (isoFacingLeft ? -5 : 5) * zoomScale : 0;
+        const recoilX = !reduceMotion && hitFlashing ? (isoFacingLeft ? 4 : -4) * zoomScale : 0;
+        const mScaleX = reduceMotion ? 1 : anim === 'atk' ? 1.1 : anim === 'walk' ? 1 + Math.cos(t * 28 + phase) * 0.05 : 1 - Math.sin(t * 4.2 + phase) * 0.018;
+        const mScaleY = reduceMotion ? 1 : anim === 'atk' ? 0.91 : anim === 'walk' ? 1 - Math.cos(t * 28 + phase) * 0.05 : 1 + Math.sin(t * 4.2 + phase) * 0.028;
+
+        ctx.save();
+        ctx.translate(sx + atkLunge + recoilX, sy - sz * 0.22 + hopY);
+        ctx.scale(mScaleX, mScaleY);
         this.drawArenaSprite(
           ctx,
           mob.spriteId,
-          sx,
-          sy - sz * 0.22,
+          0,
+          0,
           sz,
           isoFacingLeft,
-          mob.hitFlashUntil > now,
+          hitFlashing,
           anim,
           mob.isBoss ? '#f43f5e' : undefined,
         );
+        if (hitFlashing) {
+          const critImg = getDiaZeldaVfxImage('vfx_crit_flash');
+          if (critImg) {
+            ctx.save();
+            if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.78;
+            const cSz = sz * 0.92;
+            ctx.drawImage(critImg, -cSz * 0.5, -cSz * 0.6, cSz, cSz);
+            ctx.restore();
+          }
+        }
+        ctx.restore();
         if ((mob.burnTimer || 0) > 0) {
           ctx.save();
           ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
@@ -1093,22 +1243,63 @@ export function installArenaQuarterViewMode(): void {
         continue;
       }
 
-      // Player Hero
+      // Player Hero (with Zelda-chibi 3-phase attack lunge, walk squash-stretch & slash arc)
       const psx = worldToScreenX(this.playerX, this.playerY);
       const psy = worldToScreenY(this.playerX, this.playerY);
       const psz = 56 * zoomScale;
+      const pFacingDir = this.playerFacingLeft ? -1 : 1;
+      const t = this.elapsedSec;
+      const pHopY = !reduceMotion && playerAnim === 'walk' ? -Math.abs(Math.sin(t * 15)) * 5.2 * zoomScale : 0;
+      let pLungeX = 0;
+      let pScaleX = 1;
+      let pScaleY = 1;
+      let pLean = 0;
+      if (!reduceMotion) {
+        if (playerAnim === 'atk') {
+          const atkFrac = Math.min(1, playerAtkElapsed / 220);
+          if (atkFrac < 0.24) {
+            const w = atkFrac / 0.24;
+            pLungeX = -pFacingDir * 4.5 * zoomScale * w;
+            pScaleX = 1 - 0.08 * w;
+            pScaleY = 1 + 0.08 * w;
+          } else if (atkFrac < 0.58) {
+            const s = (atkFrac - 0.24) / 0.34;
+            pLungeX = pFacingDir * 10 * zoomScale * Math.sin(s * Math.PI * 0.5);
+            pScaleX = 1.12;
+            pScaleY = 0.89;
+            pLean = pFacingDir * 0.11;
+          } else {
+            const r = (atkFrac - 0.58) / 0.42;
+            pLungeX = pFacingDir * 10 * zoomScale * (1 - r);
+            pScaleX = 1 + 0.05 * (1 - r);
+            pScaleY = 1 - 0.04 * (1 - r);
+          }
+        } else if (playerAnim === 'walk') {
+          pScaleX = 1 + Math.cos(t * 30) * 0.055;
+          pScaleY = 1 - Math.cos(t * 30) * 0.055;
+          pLean = pFacingDir * 0.045;
+        } else {
+          pScaleY = 1 + Math.sin(t * 4.2) * 0.028;
+          pScaleX = 1 - Math.sin(t * 4.2) * 0.018;
+        }
+      }
+
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
       ctx.lineWidth = 2 * zoomScale;
       ctx.beginPath();
       ctx.ellipse(psx, psy + 3 * zoomScale, 22 * zoomScale, 10.5 * zoomScale, 0, 0, Math.PI * 2);
       ctx.stroke();
       this.__drawingPlayerSprite = true;
+      ctx.save();
+      ctx.translate(psx + pLungeX, psy - psz * 0.22 + pHopY);
+      if (pLean) ctx.rotate(pLean);
+      ctx.scale(pScaleX, pScaleY);
       try {
         this.drawArenaSprite(
           ctx,
           playerSprite,
-          psx,
-          psy - psz * 0.22,
+          0,
+          0,
           psz,
           this.playerFacingLeft,
           false,
@@ -1117,7 +1308,22 @@ export function installArenaQuarterViewMode(): void {
           playerAtkElapsed,
         );
       } finally {
+        ctx.restore();
         this.__drawingPlayerSprite = false;
+      }
+      if (!reduceMotion && playerAnim === 'atk' && playerAtkElapsed < 175) {
+        const slashImg = getDiaZeldaVfxImage('vfx_whirlwind_arc');
+        if (slashImg) {
+          const sAlpha = Math.sin((playerAtkElapsed / 175) * Math.PI);
+          ctx.save();
+          ctx.translate(psx + pFacingDir * 24 * zoomScale, psy - psz * 0.34);
+          if (this.playerFacingLeft) ctx.scale(-1, 1);
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = sAlpha * 0.75;
+          const sSz = 64 * zoomScale;
+          ctx.drawImage(slashImg, -sSz * 0.5, -sSz * 0.5, sSz, sSz);
+          ctx.restore();
+        }
       }
       if ((this.saveSnapshot.selectedHero || 'kadan') === 'kadan') {
         const skin = this.cachedKadanSkin;

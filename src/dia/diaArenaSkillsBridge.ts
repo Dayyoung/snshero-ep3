@@ -39,6 +39,11 @@ import {
   isDiaSummonSpriteKey,
   type DiaCombatSpriteKey,
 } from './diaSkillSpriteMap';
+import {
+  getDiaZeldaVfxImage,
+  preloadDiaZeldaWorldAssets,
+  type DiaZeldaVfxKey,
+} from './diaZeldaWorldAssets';
 
 /* ============================================================================
  * 1. Dedicated Combat Sprite Loader (48 Static + 24 4-Frame Animated Summon Sheets)
@@ -968,6 +973,80 @@ function findNearestMobFrom(engine: any, x: number, y: number, maxRange = 640): 
   return best;
 }
 
+interface DiaJuiceParticle {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  life: number;
+  maxLife: number;
+  size: number;
+  color: string;
+}
+
+interface DiaImpactFlash {
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  size: number;
+  vfxKey: DiaZeldaVfxKey;
+  rot: number;
+}
+
+function spawnDiaJuiceParticles(
+  engine: any,
+  x: number,
+  y: number,
+  color: string,
+  count = 5,
+) {
+  if (!engine || engine.perfTier === 'low') return;
+  if (!engine.__diaJuiceParticles) engine.__diaJuiceParticles = [];
+  const arr: DiaJuiceParticle[] = engine.__diaJuiceParticles;
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 55 + Math.random() * 110;
+    arr.push({
+      x,
+      y,
+      z: 10 + Math.random() * 10,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      vz: 85 + Math.random() * 115,
+      life: 0.28 + Math.random() * 0.22,
+      maxLife: 0.5,
+      size: 3.2 + Math.random() * 2.8,
+      color,
+    });
+  }
+  if (arr.length > 90) arr.splice(0, arr.length - 90);
+}
+
+function pushDiaImpactFlash(
+  engine: any,
+  x: number,
+  y: number,
+  vfxKey: DiaZeldaVfxKey = 'vfx_crit_flash',
+  size = 54,
+) {
+  if (!engine) return;
+  if (!engine.__diaImpactFlashes) engine.__diaImpactFlashes = [];
+  const arr: DiaImpactFlash[] = engine.__diaImpactFlashes;
+  arr.push({
+    x,
+    y,
+    life: 0.22,
+    maxLife: 0.22,
+    size,
+    vfxKey,
+    rot: Math.random() * Math.PI * 2,
+  });
+  if (arr.length > 20) arr.splice(0, arr.length - 20);
+}
+
 function damageMobWithCurseMod(
   engine: any,
   mob: any,
@@ -988,7 +1067,18 @@ function damageMobWithCurseMod(
       engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(2, Math.round(rawDmg * 0.12)));
     }
   }
-  engine.damageMob?.(mob, Math.max(1, Math.round(rawDmg * mult)), stats, now);
+  const finalDmg = Math.max(1, Math.round(rawDmg * mult));
+  engine.damageMob?.(mob, finalDmg, stats, now);
+  if (finalDmg >= 28 || isElemental) {
+    pushDiaImpactFlash(engine, mob.x, mob.y, 'vfx_crit_flash', isElemental ? 46 : 56);
+    spawnDiaJuiceParticles(
+      engine,
+      mob.x,
+      mob.y,
+      isElemental ? '#fde047' : '#fb923c',
+      isElemental ? 3 : 4,
+    );
+  }
 }
 
 function pushFloatingTextSafe(
@@ -3021,12 +3111,41 @@ function fireDiaSkillInTower(
  * ========================================================================== */
 
 function updateDiaEntities(engine: any, dt: number, now: number) {
+  preloadDiaZeldaWorldAssets();
   const stats = engine.cachedStats || {
     attackPower: 24,
     critChance: 10,
     critDamage: 160,
     lifesteal: 0,
   };
+
+  // 0. Juice Particles & Zelda Impact Flashes
+  const juice: DiaJuiceParticle[] | undefined = engine.__diaJuiceParticles;
+  if (juice && juice.length > 0) {
+    for (let i = juice.length - 1; i >= 0; i--) {
+      const pt = juice[i];
+      pt.life -= dt;
+      if (pt.life <= 0) {
+        juice.splice(i, 1);
+        continue;
+      }
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vz -= 420 * dt;
+      pt.z += pt.vz * dt;
+      if (pt.z < 0) {
+        pt.z = 0;
+        pt.vz = Math.abs(pt.vz) * 0.42;
+      }
+    }
+  }
+  const flashes: DiaImpactFlash[] | undefined = engine.__diaImpactFlashes;
+  if (flashes && flashes.length > 0) {
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      flashes[i].life -= dt;
+      if (flashes[i].life <= 0) flashes.splice(i, 1);
+    }
+  }
 
   // 1. Visual Arc Effects
   const arcs: DiaArcEffect[] | undefined = engine.__diaArcs;
@@ -4145,6 +4264,7 @@ function renderDiaEntities(engine: any, nowMs: number) {
 
     if (fx.kind === 'lightning_chain' && fx.points && fx.points.length > 1) {
       const lift = 14 * scale;
+      const orbImg = getDiaZeldaVfxImage('vfx_lightning_orb');
       ctx.strokeStyle = fx.secondaryColor;
       ctx.lineWidth = 4.2 * scale;
       for (let k = 1; k < fx.points.length; k++) {
@@ -4168,18 +4288,45 @@ function renderDiaEntities(engine: any, nowMs: number) {
           toScreenY(fx.points[k].x, fx.points[k].y) - lift,
           fx.seed + k,
         );
+        if (orbImg) {
+          const ox = toScreenX(fx.points[k].x, fx.points[k].y);
+          const oy = toScreenY(fx.points[k].x, fx.points[k].y) - lift;
+          const osz = 44 * scale * (1 - progress * 0.25);
+          ctx.save();
+          if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(orbImg, ox - osz * 0.5, oy - osz * 0.5, osz, osz);
+          ctx.restore();
+        }
       }
     } else if (fx.kind === 'sky_bolt') {
+      const orbImg = getDiaZeldaVfxImage('vfx_lightning_orb');
       ctx.strokeStyle = fx.secondaryColor;
       ctx.lineWidth = 6 * scale;
       drawJaggedBolt(ctx, fsx - 18 * scale, fsy - 240 * scale, fsx, fsy, fx.seed);
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2.5 * scale;
       drawJaggedBolt(ctx, fsx - 18 * scale, fsy - 240 * scale, fsx, fsy, fx.seed);
+      if (orbImg) {
+        ctx.save();
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const osz = 68 * scale * (0.65 + progress * 0.45);
+        ctx.drawImage(orbImg, fsx - osz * 0.5, fsy - osz * 0.5, osz, osz);
+        ctx.restore();
+      }
     } else if (fx.kind === 'lightning_nova') {
       const r = fx.radius * (0.2 + progress * 0.85);
       const rx = groundRx(r);
       const ry = groundRy(r);
+      const orbImg = getDiaZeldaVfxImage('vfx_lightning_orb');
+      if (orbImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.54);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const sz = r * 1.48 * scale;
+        ctx.drawImage(orbImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       ctx.strokeStyle = fx.secondaryColor;
       ctx.lineWidth = 2.2 * scale;
       for (let k = 0; k < 24; k++) {
@@ -4197,6 +4344,16 @@ function renderDiaEntities(engine: any, nowMs: number) {
       const r = fx.radius * (0.2 + progress * 0.85);
       const rx = groundRx(r);
       const ry = groundRy(r);
+      const frostImg = getDiaZeldaVfxImage('vfx_frost_nova');
+      if (frostImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.54);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const sz = r * 1.56 * scale;
+        ctx.drawImage(frostImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       ctx.strokeStyle = fx.color;
       ctx.lineWidth = 2.4 * scale;
       for (let k = 0; k < 20; k++) {
@@ -4227,7 +4384,17 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.lineWidth = 3 * scale;
       ctx.stroke();
     } else if (fx.kind === 'whirlwind_spin') {
+      const wwImg = getDiaZeldaVfxImage('vfx_whirlwind_arc');
       ctx.translate(fsx, fsy);
+      if (wwImg) {
+        ctx.save();
+        ctx.scale(1, 0.56);
+        ctx.rotate(progress * 10);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const sz = fx.radius * 1.48 * scale;
+        ctx.drawImage(wwImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       for (let k = 0; k < 3; k++) {
         ctx.strokeStyle = k === 0 ? fx.color : fx.secondaryColor;
         ctx.lineWidth = (3 - k * 0.6) * scale;
@@ -4245,6 +4412,16 @@ function renderDiaEntities(engine: any, nowMs: number) {
       }
     } else if (fx.kind === 'slash_flurry') {
       const sAng = toScreenAngle(Math.cos(fx.angle), Math.sin(fx.angle));
+      const wwImg = getDiaZeldaVfxImage('vfx_whirlwind_arc');
+      if (wwImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy - 12 * scale);
+        ctx.rotate(sAng);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const sz = fx.radius * 1.25 * scale;
+        ctx.drawImage(wwImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       ctx.strokeStyle = fx.color;
       ctx.lineWidth = 3.2 * scale;
       ctx.beginPath();
@@ -4252,20 +4429,92 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.stroke();
     } else if (fx.kind === 'corpse_gore') {
       const r = fx.radius * (0.28 + progress * 0.72);
+      const fireImg = getDiaZeldaVfxImage('vfx_fire_burst');
       ctx.fillStyle = 'rgba(185, 28, 28, 0.45)';
       ctx.beginPath();
       ctx.ellipse(fsx, fsy, groundRx(r * 0.75), groundRy(r * 0.75), 0, 0, Math.PI * 2);
       ctx.fill();
+      if (fireImg) {
+        ctx.save();
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const sz = r * 1.4 * scale;
+        ctx.drawImage(fireImg, fsx - sz * 0.5, fsy - sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       ctx.strokeStyle = fx.secondaryColor;
       ctx.lineWidth = 3 * scale;
       ctx.stroke();
     } else {
-      const r = fx.radius * (0.25 + progress * 0.75);
+      const easeOut = 1 - Math.pow(1 - progress, 2);
+      const r = fx.radius * (0.25 + easeOut * 0.75);
+      const cLower = (fx.color + ' ' + fx.secondaryColor).toLowerCase();
+      const vfxKey: DiaZeldaVfxKey =
+        cLower.includes('22c55e') || cLower.includes('4ade80') || cLower.includes('84cc16')
+          ? 'vfx_poison_nova'
+          : cLower.includes('ea580c') || cLower.includes('dc2626') || cLower.includes('f97316')
+            ? fx.radius >= 95
+              ? 'vfx_meteor_ring'
+              : 'vfx_fire_burst'
+            : cLower.includes('fde047') || cLower.includes('facc15') || cLower.includes('fbbf24')
+              ? 'vfx_holy_wave'
+              : cLower.includes('f472b6') || cLower.includes('fb7185')
+                ? 'vfx_heal_aura'
+                : 'vfx_arcane_rune';
+      const vImg = getDiaZeldaVfxImage(vfxKey);
+      if (vImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.55);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const sz = r * 1.54 * scale;
+        ctx.drawImage(vImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       ctx.strokeStyle = fx.color;
       ctx.lineWidth = 2.6 * scale;
       ctx.beginPath();
       ctx.ellipse(fsx, fsy, groundRx(r), groundRy(r), 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Layer 6: Zelda Impact Starbursts & Elemental Juice Particles
+  const flashes: DiaImpactFlash[] | undefined = engine.__diaImpactFlashes;
+  if (flashes && flashes.length > 0) {
+    for (let i = 0; i < flashes.length; i++) {
+      const fl = flashes[i];
+      const vImg = getDiaZeldaVfxImage(fl.vfxKey);
+      if (!vImg) continue;
+      const frac = 1 - Math.max(0, fl.life / fl.maxLife);
+      const sx = toScreenX(fl.x, fl.y);
+      const sy = toScreenY(fl.x, fl.y) - 18 * scale;
+      const sz = fl.size * (0.6 + frac * 0.65) * scale;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(fl.rot);
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.max(0, (1 - frac) * 0.9);
+      ctx.drawImage(vImg, -sz * 0.5, -sz * 0.5, sz, sz);
+      ctx.restore();
+    }
+  }
+
+  const juice: DiaJuiceParticle[] | undefined = engine.__diaJuiceParticles;
+  if (juice && juice.length > 0) {
+    ctx.save();
+    if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < juice.length; i++) {
+      const pt = juice[i];
+      const sx = toScreenX(pt.x, pt.y);
+      const sy = toScreenY(pt.x, pt.y) - pt.z * scale;
+      const alpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = pt.color;
+      const r = pt.size * (0.6 + 0.6 * alpha) * scale;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
