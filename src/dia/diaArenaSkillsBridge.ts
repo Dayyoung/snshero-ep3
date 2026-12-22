@@ -5378,40 +5378,81 @@ function mapD2DropToArenaLegacyRarity(d2: DiaDropPayload): 'common' | 'rare' | '
   return 'common';
 }
 
-function makeFakeArenaEquipFromD2(d2: DiaDropPayload, mlvl: number): any {
+function mapD2SlotToQuestEquipSlot(d2: DiaDropPayload): 'weapon' | 'offhand' | 'helmet' | 'armor' | 'gloves' | 'boots' | 'ring' | 'amulet' {
+  if (d2.kind === 'rune' || d2.item?.itemCategory === 'charm') return 'amulet';
+  const s = d2.item?.slot;
+  if (s === 'helm') return 'helmet';
+  if (s === 'offhand') return 'offhand';
+  if (s === 'armor' || s === 'belt') return 'armor';
+  if (s === 'gloves') return 'gloves';
+  if (s === 'boots') return 'boots';
+  if (s === 'ring1' || s === 'ring2') return 'ring';
+  if (s === 'amulet') return 'amulet';
+  return 'weapon';
+}
+
+export function makeFakeArenaEquipFromD2(d2: DiaDropPayload, mlvl: number): any {
+  const atk = d2.item?.stats?.atk || d2.item?.stats?.rangedAtk || 0;
+  const def = d2.item?.stats?.def || 0;
+  const hp = d2.item?.stats?.hp || 0;
+  const mf = d2.item?.stats?.mfPct || 0;
+  const baseStat =
+    atk > 0
+      ? { stat: 'attackPower', value: atk }
+      : def > 0
+        ? { stat: 'armor', value: def }
+        : hp > 0
+          ? { stat: 'maxHp', value: hp }
+          : { stat: 'magicFind', value: Math.max(5, mf || 10) };
+
   return {
     id: `dia-arena-drop-${d2.uid}`,
-    slot: d2.item?.slot === 'armor' || d2.item?.slot === 'helm' ? 'armor' : 'weapon',
+    uid: `dia-arena-drop-${d2.uid}`,
+    baseId: d2.item?.baseId || d2.runeId || 'dia_item',
+    slot: mapD2SlotToQuestEquipSlot(d2),
     rarity: mapD2DropToArenaLegacyRarity(d2),
     nameKo: d2.labelKo,
     nameEn: d2.labelEn,
     iconUrl: d2.iconUrl,
     level: mlvl,
-    atk: 0,
-    def: 0,
-    hp: 0,
+    enhanceLevel: 0,
+    baseStat,
+    affixes: [],
+    sockets: (d2.item as any)?.maxSockets || 0,
+    socketedRunes: [],
+    sellValue: Math.max(15, mlvl * 3),
+    atk,
+    def,
+    hp,
     __diaDrop: d2,
   };
 }
 
 export function drainDiaArenaDropsFromEarned(arena: any): void {
-  if (!arena || !Array.isArray(arena.itemsEarned) || arena.itemsEarned.length === 0) return;
-  for (let i = arena.itemsEarned.length - 1; i >= 0; i--) {
-    const entry = arena.itemsEarned[i];
-    const d2 = entry?.__diaDrop as (DiaDropPayload & { __collected?: boolean }) | undefined;
-    if (!d2) continue;
-    if (!d2.__collected) {
-      const ok = collectDiaDropPayload(d2, false);
-      if (ok) {
-        d2.__collected = true;
+  if (!arena) return;
+  if (Array.isArray(arena.itemsEarned) && arena.itemsEarned.length > 0) {
+    for (let i = arena.itemsEarned.length - 1; i >= 0; i--) {
+      const entry = arena.itemsEarned[i];
+      const d2 = entry?.__diaDrop as (DiaDropPayload & { __collected?: boolean }) | undefined;
+      if (d2 && !d2.__collected) {
+        const ok = collectDiaDropPayload(d2, false);
+        if (ok) {
+          d2.__collected = true;
+        }
       }
+      // Remove both D2-processed entries AND any stray legacy Quest items so 0 legacy items leak
+      arena.itemsEarned.splice(i, 1);
     }
-    arena.itemsEarned.splice(i, 1);
   }
   if (arena.pendingVictoryPayload && Array.isArray(arena.pendingVictoryPayload.itemsEarned)) {
-    arena.pendingVictoryPayload.itemsEarned = arena.pendingVictoryPayload.itemsEarned.filter(
-      (eq: any) => !eq?.__diaDrop,
-    );
+    for (const entry of arena.pendingVictoryPayload.itemsEarned) {
+      const d2 = entry?.__diaDrop as (DiaDropPayload & { __collected?: boolean }) | undefined;
+      if (d2 && !d2.__collected) {
+        const ok = collectDiaDropPayload(d2, false);
+        if (ok) d2.__collected = true;
+      }
+    }
+    arena.pendingVictoryPayload.itemsEarned = [];
   }
 }
 
@@ -5737,6 +5778,12 @@ export function installDiaArenaSkillsBridge(): void {
         });
       }
       const res = origHandleMobKilled.call(this, mob);
+      // Enforce 100% D2-only drops in Tower mode: strip any legacy Quest equip drops/rewards spawned by origHandleMobKilled
+      if (Array.isArray(this.drops)) {
+        this.drops = this.drops.filter(
+          (d: any) => d?.kind !== 'equip' || Boolean(d?.equip?.__diaDrop),
+        );
+      }
       drainDiaArenaDropsFromEarned(this);
       return res;
     };
@@ -5875,6 +5922,14 @@ export function installDiaArenaSkillsBridge(): void {
       }
     }
     origUpdate.call(this, dt, now);
+    if (Array.isArray(this.drops)) {
+      for (let i = this.drops.length - 1; i >= 0; i--) {
+        const d = this.drops[i];
+        if (d?.kind === 'equip' && !d?.equip?.__diaDrop) {
+          this.drops.splice(i, 1);
+        }
+      }
+    }
     if (typeof this.level === 'number' && this.level >= 1) {
       syncDiaArenaLevel(this.level);
     }

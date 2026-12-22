@@ -195,7 +195,12 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
     }
     const consumed = consumePendingQuestChest(tierToOpen);
     if (!consumed) return;
-    const rolled = rollSupplyChestItems(consumed, heroLevel);
+    const diaRoller =
+      typeof window !== 'undefined' ? (window as any).__diaRollSupplyChestItems : undefined;
+    const rolled =
+      typeof diaRoller === 'function'
+        ? diaRoller(consumed, heroLevel)
+        : rollSupplyChestItems(consumed, heroLevel);
     onGrantChestItems?.(rolled);
     setPendingChests(getPendingQuestChests());
     setOpeningSession({ tier: consumed, items: rolled });

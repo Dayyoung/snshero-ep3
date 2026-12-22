@@ -28,6 +28,7 @@ import {
 import {
   drainDiaArenaDropsFromEarned,
   getActiveDiaArenaEngine,
+  makeFakeArenaEquipFromD2,
 } from './diaArenaSkillsBridge';
 
 let bridgeInstalled = false;
@@ -37,6 +38,7 @@ declare global {
   interface Window {
     diaCmd?: (cmd: string) => boolean;
     testClass?: () => boolean;
+    __diaRollSupplyChestItems?: (tier: 'bronze' | 'silver' | 'gold', heroLevel: number) => any[];
   }
 }
 
@@ -445,6 +447,7 @@ export function installDiaRpgBridge(): void {
   const origOpenChest = proto.openChest;
   const origPickupItem = proto.pickupItem;
   const origGrantFieldMobDrops = proto.grantFieldMobDrops;
+  const origGrantSupplyChestItems = proto.grantSupplyChestItems;
   const origCompleteArenaBattle = proto.completeArenaBattle;
   const origPerformAttack = proto.performAttack;
   const origApplyRaidDamageToPlayer = proto.applyRaidDamageToPlayer;
@@ -728,17 +731,26 @@ export function installDiaRpgBridge(): void {
     };
   }
 
-  // Authentic Diablo II Chest TC Drop Hook
+  // Authentic Diablo II Chest TC Drop Hook (100% D2 items, zero legacy equip drops)
   if (typeof origOpenChest === 'function') {
     proto.openChest = function patchedOpenChest(chest: any, now: number) {
       activeEngine = this;
       const wasOpened = Boolean(chest?.opened);
+      const prevLen = Array.isArray(this.items) ? this.items.length : 0;
       this.__diaSuppressLegacyLootPopup = true;
       let res: any;
       try {
         res = origOpenChest.call(this, chest, now);
       } finally {
         this.__diaSuppressLegacyLootPopup = false;
+      }
+      if (Array.isArray(this.items) && this.items.length > prevLen) {
+        for (let i = this.items.length - 1; i >= prevLen; i--) {
+          const it = this.items[i];
+          if (it && !it.__diaDrop && !/gold|coin|potion|hp|mp|elixir|herb/i.test(String(it.kind || ''))) {
+            this.items.splice(i, 1);
+          }
+        }
       }
       if (!wasOpened && chest?.opened) {
         const { profile, derived } = getDiaRpgState();
@@ -776,11 +788,20 @@ export function installDiaRpgBridge(): void {
     };
   }
 
-  // Authentic Diablo II Field Mob Kill Drop Hook
+  // Authentic Diablo II Field Mob Kill Drop Hook (100% D2 items, zero legacy equip drops)
   if (typeof origGrantFieldMobDrops === 'function') {
     proto.grantFieldMobDrops = function patchedGrantFieldMobDrops(victim: any, now: number) {
       activeEngine = this;
+      const prevLen = Array.isArray(this.items) ? this.items.length : 0;
       const res = origGrantFieldMobDrops.call(this, victim, now);
+      if (Array.isArray(this.items) && this.items.length > prevLen) {
+        for (let i = this.items.length - 1; i >= prevLen; i--) {
+          const it = this.items[i];
+          if (it && !it.__diaDrop && !/gold|coin|potion|hp|mp|elixir|herb/i.test(String(it.kind || ''))) {
+            this.items.splice(i, 1);
+          }
+        }
+      }
       const { profile, derived } = getDiaRpgState();
       const mlvl = Math.max(
         1,
@@ -855,14 +876,52 @@ export function installDiaRpgBridge(): void {
     };
   }
 
-  // Ensure no __diaDrop placeholder objects leak into QuestSaveData.inventory on Arena victory
+  // Register Supply Shop (보급품) D2-only chest roller and route chest rewards strictly into D2 bag
+  if (typeof window !== 'undefined') {
+    window.__diaRollSupplyChestItems = (tier: 'bronze' | 'silver' | 'gold', heroLevel: number) => {
+      const lv = Math.max(1, Math.floor(heroLevel || getDiaRpgState().profile.level || 1));
+      const mlvl = tier === 'gold' ? Math.max(85, lv + 20) : tier === 'silver' ? Math.max(50, lv + 12) : Math.max(25, lv + 6);
+      const cats =
+        tier === 'gold'
+          ? (['unique', 'runeword', 'set', 'highrune', 'charm'] as const)
+          : tier === 'silver'
+            ? (['set', 'unique', 'rare', 'rune'] as const)
+            : (['rare', 'set', 'rune'] as const);
+      return cats.map((cat) => makeFakeArenaEquipFromD2(rollForcedD2CategoryDrop(cat, mlvl), mlvl));
+    };
+  }
+
+  if (typeof origGrantSupplyChestItems === 'function') {
+    proto.grantSupplyChestItems = function patchedGrantSupplyChestItems(items: any[]) {
+      activeEngine = this;
+      if (!Array.isArray(items) || items.length === 0) return;
+      const mlvl = Math.max(20, (this.save?.level || getDiaRpgState().profile.level || 1) + 5);
+      for (const item of items) {
+        if (item?.__diaDrop) {
+          collectDiaDropPayload(item.__diaDrop, false);
+        } else {
+          const fallbackD2 = rollForcedD2CategoryDrop('rare', mlvl);
+          collectDiaDropPayload(fallbackD2, false);
+        }
+      }
+      this.audio?.play?.('loot');
+      this.showToast?.(
+        this.lang === 'en'
+          ? `[Supply Depot] ${items.length} Diablo II supply item(s) delivered to your D2 Bag!`
+          : `[보급품] 디아블로 II 아이템 ${items.length}종이 D2 가방에 지급되었습니다!`,
+      );
+      this.emitHud?.();
+    };
+  }
+
+  // Ensure no __diaDrop placeholder or legacy Quest items leak into QuestSaveData.inventory on Arena victory
   // Also mark defeated questMobs grunts dead on field_skirmish completion and advance wave if cleared
   if (typeof origCompleteArenaBattle === 'function') {
     proto.completeArenaBattle = function patchedCompleteArenaBattle(result: any) {
       activeEngine = this;
       if (result && Array.isArray(result.itemsEarned)) {
         drainDiaArenaDropsFromEarned(result);
-        result.itemsEarned = result.itemsEarned.filter((eq: any) => !eq?.__diaDrop);
+        result.itemsEarned = [];
       }
       const res = origCompleteArenaBattle.call(this, result);
       if (result?.mode === 'field_skirmish' && result?.mobId && Array.isArray(this.questMobs)) {
