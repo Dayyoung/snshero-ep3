@@ -257,6 +257,9 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
   const isSimple = uiMode === 'simple';
   const cls = profile.classId ? DIA_CLASS_MAP[profile.classId] : null;
   const unspent = profile.unspentStatPoints;
+  const totalRes = derived.fireRes + derived.coldRes + derived.lightRes + derived.poisonRes;
+  const maxTotalRes =
+    derived.maxFireRes + derived.maxColdRes + derived.maxLightRes + derived.maxPoisonRes;
 
   const coreRows: Array<{
     key: keyof DiaCoreStats;
@@ -525,103 +528,127 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
                 </span>
               </div>
             </div>
-
-            {/* Difficulty & Reincarnation Resistance Penalty + 4 Elemental Resistances */}
-            <div className="space-y-1.5 pt-1">
-              <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-black">
-                <span
-                  className={`rounded-sm border px-1.5 py-0.5 ${
-                    derived.resPenalty < 0
-                      ? 'border-[#dc2626]/50 bg-[#fef2f2] text-[#b91c1c]'
-                      : 'border-[#ded3c7] bg-[#faf7f0] text-[#574b42]'
-                  }`}
-                >
-                  {ko
-                    ? `${derived.reincarnation}환생 · ${derived.difficultyTierKo} (저항 패널티 ${derived.resPenalty}%)`
-                    : `NG+${derived.reincarnation} · ${derived.difficultyTierEn} (Res Penalty ${derived.resPenalty}%)`}
-                </span>
-                <span className="text-[#574b42] dia-tabular">
-                  {ko
-                    ? `원소 피격 배율 ×${derived.elementalDamageMult.toFixed(2)}`
-                    : `Elem Taken ×${derived.elementalDamageMult.toFixed(2)}`}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-1 text-[11px] font-black dia-tabular">
-                {(
-                  [
-                    {
-                      key: 'fire',
-                      label: ko ? '화염' : 'Fire',
-                      val: derived.fireRes,
-                      cap: derived.maxFireRes,
-                      baseColor: 'text-[#b91c1c]',
-                    },
-                    {
-                      key: 'cold',
-                      label: ko ? '냉기' : 'Cold',
-                      val: derived.coldRes,
-                      cap: derived.maxColdRes,
-                      baseColor: 'text-[#1d4ed8]',
-                    },
-                    {
-                      key: 'light',
-                      label: ko ? '번개' : 'Light',
-                      val: derived.lightRes,
-                      cap: derived.maxLightRes,
-                      baseColor: 'text-[#a16207]',
-                    },
-                    {
-                      key: 'poison',
-                      label: ko ? '독' : 'Psn',
-                      val: derived.poisonRes,
-                      cap: derived.maxPoisonRes,
-                      baseColor: 'text-[#15803d]',
-                    },
-                  ] as const
-                ).map((r) => {
-                  const isNeg = r.val < 0;
-                  const isMax = r.val >= r.cap;
-                  return (
-                    <div
-                      key={r.key}
-                      title={
-                        ko
-                          ? `${r.label} 저항 ${r.val}% (최대 ${r.cap}%) · 환생 패널티 ${derived.resPenalty}%`
-                          : `${r.label} Res ${r.val}% (Cap ${r.cap}%) · Penalty ${derived.resPenalty}%`
-                      }
-                      className={`rounded-sm border px-1.5 py-1 text-center ${
-                        isNeg
-                          ? 'border-[#dc2626] bg-[#fef2f2] text-[#b91c1c]'
-                          : isMax
-                            ? 'border-[#d97706] bg-[#fffbeb] text-[#92400e]'
-                            : `border-[#ded3c7] bg-[#faf7f0] ${r.baseColor}`
-                      }`}
-                    >
-                      <div>
-                        {r.label} {r.val}%
-                      </div>
-                      <div className="text-[9px] font-bold opacity-75">/{r.cap}%</div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-[#66574a] dia-tabular">
-                <span>
-                  {ko
-                    ? `스탯 보너스: 활력→화염/독 +${derived.statVitResBonus}% · 마력→냉기/번개 +${derived.statEneResBonus}%`
-                    : `Stat Bonus: VIT→Fire/Psn +${derived.statVitResBonus}% · ENE→Cold/Light +${derived.statEneResBonus}%`}
-                </span>
-                {derived.drPct > 0 && (
-                  <span className="text-[#241c17]">
-                    {ko ? `물리 피해 감소 ${derived.drPct}%` : `Phys DR ${derived.drPct}%`}
-                  </span>
-                )}
-              </div>
-            </div>
           </>
         )}
+
+        {/* Total Resistance Summary + 4 Elemental Resistances (Visible in both Simple & Expert modes) */}
+        <div className="space-y-1.5 pt-1">
+          <div
+            data-testid="dia-total-res-summary"
+            className={`rounded-sm border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1 text-xs dia-tabular ${
+              totalRes < 0
+                ? 'border-[#dc2626] bg-[#fef2f2] text-[#b91c1c]'
+                : totalRes >= maxTotalRes
+                  ? 'border-[#d97706] bg-[#fffbeb] text-[#92400e]'
+                  : 'border-[#ded3c7] bg-[#faf7f0] text-[#241c17]'
+            }`}
+          >
+            <span className="font-bold text-[#574b42]">
+              {ko ? '총 저항' : 'Total Resistance'}
+            </span>
+            <span className="font-black">
+              {ko
+                ? `${totalRes}% / ${maxTotalRes}% (평균 ${derived.avgRes}%)`
+                : `${totalRes}% / ${maxTotalRes}% (Avg ${derived.avgRes}%)`}
+            </span>
+          </div>
+
+          {!isSimple && (
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-black">
+              <span
+                className={`rounded-sm border px-1.5 py-0.5 ${
+                  derived.resPenalty < 0
+                    ? 'border-[#dc2626]/50 bg-[#fef2f2] text-[#b91c1c]'
+                    : 'border-[#ded3c7] bg-[#faf7f0] text-[#574b42]'
+                }`}
+              >
+                {ko
+                  ? `${derived.reincarnation}환생 · ${derived.difficultyTierKo} (저항 패널티 ${derived.resPenalty}%)`
+                  : `NG+${derived.reincarnation} · ${derived.difficultyTierEn} (Res Penalty ${derived.resPenalty}%)`}
+              </span>
+              <span className="text-[#574b42] dia-tabular">
+                {ko
+                  ? `원소 피격 배율 ×${derived.elementalDamageMult.toFixed(2)}`
+                  : `Elem Taken ×${derived.elementalDamageMult.toFixed(2)}`}
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-4 gap-1 text-[11px] font-black dia-tabular">
+            {(
+              [
+                {
+                  key: 'fire',
+                  label: ko ? '화염' : 'Fire',
+                  val: derived.fireRes,
+                  cap: derived.maxFireRes,
+                  baseColor: 'text-[#b91c1c]',
+                },
+                {
+                  key: 'cold',
+                  label: ko ? '냉기' : 'Cold',
+                  val: derived.coldRes,
+                  cap: derived.maxColdRes,
+                  baseColor: 'text-[#1d4ed8]',
+                },
+                {
+                  key: 'light',
+                  label: ko ? '번개' : 'Light',
+                  val: derived.lightRes,
+                  cap: derived.maxLightRes,
+                  baseColor: 'text-[#a16207]',
+                },
+                {
+                  key: 'poison',
+                  label: ko ? '독' : 'Psn',
+                  val: derived.poisonRes,
+                  cap: derived.maxPoisonRes,
+                  baseColor: 'text-[#15803d]',
+                },
+              ] as const
+            ).map((r) => {
+              const isNeg = r.val < 0;
+              const isMax = r.val >= r.cap;
+              return (
+                <div
+                  key={r.key}
+                  title={
+                    ko
+                      ? `${r.label} 저항 ${r.val}% (최대 ${r.cap}%) · 환생 패널티 ${derived.resPenalty}%`
+                      : `${r.label} Res ${r.val}% (Cap ${r.cap}%) · Penalty ${derived.resPenalty}%`
+                  }
+                  className={`rounded-sm border px-1.5 py-1 text-center ${
+                    isNeg
+                      ? 'border-[#dc2626] bg-[#fef2f2] text-[#b91c1c]'
+                      : isMax
+                        ? 'border-[#d97706] bg-[#fffbeb] text-[#92400e]'
+                        : `border-[#ded3c7] bg-[#faf7f0] ${r.baseColor}`
+                  }`}
+                >
+                  <div>
+                    {r.label} {r.val}%
+                  </div>
+                  <div className="text-[9px] font-bold opacity-75">/{r.cap}%</div>
+                </div>
+              );
+            })}
+          </div>
+
+          {!isSimple && (
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-[#66574a] dia-tabular">
+              <span>
+                {ko
+                  ? `스탯 보너스: 활력→화염/독 +${derived.statVitResBonus}% · 마력→냉기/번개 +${derived.statEneResBonus}%`
+                  : `Stat Bonus: VIT→Fire/Psn +${derived.statVitResBonus}% · ENE→Cold/Light +${derived.statEneResBonus}%`}
+              </span>
+              {derived.drPct > 0 && (
+                <span className="text-[#241c17]">
+                  {ko ? `물리 피해 감소 ${derived.drPct}%` : `Phys DR ${derived.drPct}%`}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
 
         {(derived.cannotBeFrozen || derived.teleport) && (
           <div className="flex flex-wrap gap-1.5 pt-0.5">

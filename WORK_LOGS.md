@@ -7441,3 +7441,9 @@
   - `src/dia/quarterViewPatch.ts`: 3D 쿼터뷰에서 `class_sanctuary` 건물(`elwin-house-gold`), 에메랄드 입구 마커·아우라·간판, 기존 기지마을 시설 간판 및 `patchedHandleCanvasTap` 클릭 히트박스(`__diaFieldSanctuaryHitRect`) 추가, 구형 `isHub` 미존재 이미지 키 `'elwin_altar'`를 `'elwin-house-gold'`로 보정.
   - `src/dia/DiaRpgOverlay.tsx`: 햄버거 메뉴 D2 그룹에 `전직 제단 (초기화) / Class Altar (Respec)`(`J`) 버튼(`min-h-[44px]`) 추가 및 모달 제목 명확화.
 - **검증**: `npx tsc --noEmit` 및 `npm run build` 통과(`EXIT=0`), Playwright 데스크톱(`1280×800 ko` 3D/2D)·모바일(`390×844 en`) 실측 통과 — 3D/2D 캔버스 클릭·전체 지도 바로가기·햄버거 메뉴 모두 전직 제단 모달 정상 오픈, `overflowX: false`, `errors: []`, 스크린샷 육안 확인.
+
+## 2026-12-22 — 캐릭터 스탯창 '총 저항' 및 4대 원소 저항 상시 표시
+- **원인**: `DiaRpgOverlay.tsx`가 캐릭터 스탯창(`DiaCharacterPanel`)을 `uiMode="simple"`로 호출하고 있었으나, 기존 저항 UI 전체가 `!isSimple` 조건 내부에만 있어 기본 스탯창에서 현재 총 저항 및 원소별 저항을 확인할 수 없었음.
+- **수정 내역**:
+  - `src/dia/DiaCharacterAndInventory.tsx`: `DiaCharacterPanel`에서 4대 원소 저항 합산(`totalRes = fireRes + coldRes + lightRes + poisonRes`)과 최대 합산(`maxTotalRes`)을 계산해 간편/전문가 모드 모두에서 `[data-testid="dia-total-res-summary"]` (`총 저항 {totalRes}% / {maxTotalRes}% (평균 {avgRes}%)` · 영문 `Total Resistance {totalRes}% / {maxTotalRes}% (Avg {avgRes}%)`) 및 4대 원소 저항 4칸 그리드(화염/냉기/번개/독)가 표시되도록 개선 (음수 경고·최대치 강조 포함).
+- **검증**: `npx tsc --noEmit` 및 `npm run build` 통과(`EXIT=0`), Playwright 데스크톱(`1280×800 ?lang=ko`)·모바일(`390×844 ?lang=en`) 실측 통과 — 총 저항 및 4원소 저항 정상 노출, `overflowX: false`, `errors: []`, 스크린샷 육안 확인.
