@@ -1439,6 +1439,47 @@ export function tickDiaShapeshiftState(nowMs = Date.now()): 'werewolf' | 'werebe
   return null;
 }
 
+const DIA_PURE_PASSIVE_SKILL_IDS = new Set([
+  'ama_critical_strike',
+  'ama_dodge',
+  'ama_avoid',
+  'ama_penetrate',
+  'ama_evade',
+  'ama_pierce',
+  'asn_weapon_block',
+  'nec_summon_resist',
+  'bar_increased_stamina',
+  'bar_iron_skin',
+  'bar_increased_speed',
+  'bar_natural_resistance',
+  'sor_warmth',
+  'dru_lycanthropy',
+  'war_enhanced_entropy',
+  'war_blood_oath',
+]);
+
+export function isDiaSkillPurePassive(skillId: string): boolean {
+  return skillId.endsWith('_mastery') || DIA_PURE_PASSIVE_SKILL_IDS.has(skillId);
+}
+
+/**
+ * Automatically fills the first empty slot (`null`) in the 4-slot `skillBar`
+ * when a non-passive active/aura/summon skill is learned.
+ */
+export function autoFillEmptyDiaSkillBarSlot(p: DiaRpgProfile, skillId: string): number | null {
+  if (!p.classId || isDiaSkillPurePassive(skillId)) return null;
+  if (!Array.isArray(p.skillBar) || p.skillBar.length !== 4) {
+    p.skillBar = [null, null, null, null];
+  }
+  if (p.skillBar.includes(skillId)) return null;
+  const emptyIdx = p.skillBar.findIndex((s) => !s);
+  if (emptyIdx < 0) return null;
+  p.skillBar[emptyIdx] = skillId;
+  if (skillId === 'dru_werewolf') preferredShapeshiftForm = 'werewolf';
+  else if (skillId === 'dru_werebear') preferredShapeshiftForm = 'werebear';
+  return emptyIdx;
+}
+
 export function assignDiaSkillToBar(slotIndex: 0 | 1 | 2 | 3, skillId: string | null): boolean {
   const p = runtimeState.profile;
   if (!Array.isArray(p.skillBar) || p.skillBar.length !== 4) {
@@ -1512,6 +1553,7 @@ export function investDiaSkill(skillId: string, amount = 1): boolean {
   );
   if (maxSpend <= 0) return false;
   p.skills[skillId] = curRank + maxSpend;
+  autoFillEmptyDiaSkillBarSlot(p, skillId);
   reconcileDiaSkillPoints(p);
   notify(
     runtimeState.lang === 'ko'
@@ -2898,6 +2940,169 @@ export function formatDiaSkillEffectSummary(skill: DiaSkillDef, lang: 'ko' | 'en
       : 'Enhances combat skill power';
 }
 
+export interface DiaRecommendedBuildDef {
+  early: string[];
+  late?: string[];
+  switchLevel?: number;
+  maxTarget?: Record<string, number>;
+}
+
+/**
+ * Authentic Diablo II recommended leveling builds per class:
+ * Used when auto-play or 3-choice timeout selects a skill automatically.
+ */
+export const DIA_RECOMMENDED_LEVELING_BUILDS: Record<DiaClassId, DiaRecommendedBuildDef> = {
+  sorceress: {
+    // Fire Ball Sorceress
+    early: [
+      'sor_fire_ball',
+      'sor_fire_bolt',
+      'sor_fire_mastery',
+      'sor_meteor',
+      'sor_fire_wall',
+      'sor_static_field',
+      'sor_teleport',
+      'sor_telekinesis',
+      'sor_warmth',
+    ],
+  },
+  paladin: {
+    // Holy Fire Zealadin
+    early: [
+      'pal_holy_fire',
+      'pal_zeal',
+      'pal_resist_fire',
+      'pal_sacrifice',
+      'pal_might',
+      'pal_holy_shield',
+      'pal_charge',
+      'pal_smite',
+      'pal_holy_bolt',
+    ],
+  },
+  assassin: {
+    // Wake of Fire (Fire Trap) Assassin
+    early: [
+      'asn_wake_of_fire',
+      'asn_fire_blast',
+      'asn_burst_of_speed',
+      'asn_wake_of_inferno',
+      'asn_death_sentry',
+      'asn_lightning_sentry',
+      'asn_charged_bolt_sentry',
+      'asn_shock_web',
+      'asn_fade',
+    ],
+  },
+  necromancer: {
+    // Bone Spear Necromancer (Normal-Nightmare)
+    early: [
+      'nec_bone_spear',
+      'nec_teeth',
+      'nec_bone_wall',
+      'nec_bone_prison',
+      'nec_corpse_explosion',
+      'nec_bone_spirit',
+      'nec_bone_armor',
+      'nec_amplify_damage',
+      'nec_clay_golem',
+    ],
+  },
+  amazon: {
+    // Exploding Arrow Bowazon (Normal-Early Nightmare)
+    early: [
+      'ama_exploding_arrow',
+      'ama_fire_arrow',
+      'ama_magic_arrow',
+      'ama_pierce',
+      'ama_penetrate',
+      'ama_critical_strike',
+      'ama_immolation_arrow',
+      'ama_multiple_shot',
+      'ama_valkyrie',
+    ],
+  },
+  druid: {
+    // Fire Druid -> Wind/Elemental Druid transition at Lv.24
+    switchLevel: 24,
+    early: [
+      'dru_fissure',
+      'dru_firestorm',
+      'dru_molten_boulder',
+      'dru_volcano',
+      'dru_oak_sage',
+      'dru_arctic_blast',
+      'dru_cyclone_armor',
+      'dru_twister',
+    ],
+    late: [
+      'dru_tornado',
+      'dru_hurricane',
+      'dru_cyclone_armor',
+      'dru_twister',
+      'dru_oak_sage',
+      'dru_arctic_blast',
+      'dru_fissure',
+    ],
+  },
+  barbarian: {
+    // Double Swing -> War Cry Singer Barb transition at Lv.30
+    switchLevel: 30,
+    early: [
+      'bar_double_swing',
+      'bar_bash',
+      'bar_frenzy',
+      'bar_shout',
+      'bar_battle_orders',
+      'bar_battle_cry',
+      'bar_howl',
+      'bar_taunt',
+      'bar_iron_skin',
+    ],
+    late: [
+      'bar_war_cry',
+      'bar_battle_orders',
+      'bar_battle_command',
+      'bar_battle_cry',
+      'bar_shout',
+      'bar_howl',
+      'bar_taunt',
+      'bar_double_swing',
+    ],
+  },
+  warlock: {
+    // Fire Tree Leveling Warlock (Normal-Early Nightmare)
+    early: [
+      'war_apocalypse',
+      'war_flame_wave',
+      'war_ring_of_fire',
+      'war_enhanced_entropy',
+      'war_miasma_chain',
+      'war_miasma_bolt',
+      'war_sigil_lethargy',
+      'war_sigil_death',
+    ],
+  },
+};
+
+function getDiaBuildSkillPriorityScore(
+  classId: DiaClassId,
+  skillId: string,
+  effLevel: number,
+  currentRank: number,
+): number {
+  const def = DIA_RECOMMENDED_LEVELING_BUILDS[classId];
+  if (!def) return 0;
+  const list =
+    def.late && def.switchLevel && effLevel >= def.switchLevel ? def.late : def.early;
+  const idx = list.indexOf(skillId);
+  if (idx < 0) return 0;
+  // Earlier entries get much higher priority; unlearned prereqs/core skills get a slight unlock boost so chains flow naturally
+  const rankWeight = Math.max(2, 24 - idx * 2.2);
+  const unlockBoost = currentRank === 0 ? 1.8 : 0;
+  return rankWeight + unlockBoost;
+}
+
 export function pickDiaSkillChoices(
   profile: DiaRpgProfile,
   count = 3,
@@ -2941,28 +3146,41 @@ export function pickDiaSkillChoices(
     }
   }
 
-  if (eligible.length <= count) return eligible;
+  if (eligible.length <= count) {
+    return [...eligible].sort((a, b) => {
+      const sa = getDiaBuildSkillPriorityScore(classId, a.skill.id, effLevel, a.currentRank);
+      const sb = getDiaBuildSkillPriorityScore(classId, b.skill.id, effLevel, b.currentRank);
+      return sb - sa;
+    });
+  }
 
   const scored = eligible.map((item, idx) => {
+    const buildBoost = getDiaBuildSkillPriorityScore(classId, item.skill.id, effLevel, item.currentRank);
     const tierBoost = item.skill.reqLevel >= 12 ? 0.25 : 0;
     const activeBoost = item.currentRank > 0 ? 0.15 : 0.2;
     const synergyBoost = item.synergyTagEn ? 0.35 : 0;
-    const jitter = Math.random() + ((options?.seedSalt || 0) * 0.0001 + idx * 0.00001);
-    return { item, score: tierBoost + activeBoost + synergyBoost + jitter };
+    const jitter = Math.random() * 0.4 + ((options?.seedSalt || 0) * 0.0001 + idx * 0.00001);
+    return { item, score: buildBoost + tierBoost + activeBoost + synergyBoost + jitter };
   });
   scored.sort((a, b) => b.score - a.score);
 
   const picked: DiaSkillChoiceItem[] = [];
-  const usedTrees = new Set<string>();
-  for (const entry of scored) {
+  // Strictly lock index 0 to the top recommended leveling-build skill!
+  if (scored.length > 0) {
+    picked.push(scored[0].item);
+  }
+  const usedTrees = new Set<string>(picked.map((p) => p.treeNameEn));
+  for (let i = 1; i < scored.length; i++) {
     if (picked.length >= count) break;
+    const entry = scored[i];
     if (!usedTrees.has(entry.item.treeNameEn)) {
       picked.push(entry.item);
       usedTrees.add(entry.item.treeNameEn);
     }
   }
-  for (const entry of scored) {
+  for (let i = 1; i < scored.length; i++) {
     if (picked.length >= count) break;
+    const entry = scored[i];
     if (!picked.some((p) => p.skill.id === entry.item.skill.id)) {
       picked.push(entry.item);
     }
@@ -2995,9 +3213,11 @@ export function grantAndInvestDiaSkillFromTower(
   if (!skill) return { skill: null, newRank: 0 };
   const cur = p.skills[skillId] || 0;
   if (cur >= skill.maxRank || p.unspentSkillPoints <= 0) {
+    autoFillEmptyDiaSkillBarSlot(p, skillId);
     return { skill, newRank: cur };
   }
   p.skills[skillId] = cur + 1;
+  autoFillEmptyDiaSkillBarSlot(p, skillId);
   reconcileDiaSkillPoints(p);
   notify(
     runtimeState.lang === 'ko'

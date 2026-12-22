@@ -5192,6 +5192,84 @@ function installTowerLevelUpMarbleObserver(): void {
 
 let activeArenaEngine: any = null;
 
+const RANGED_DOMINANT_ICONS = new Set<DiaSkillIconKind>([
+  'bow',
+  'fire',
+  'cold',
+  'lightning',
+  'poison',
+  'bone',
+  'trap',
+  'curse',
+  'chaos',
+  'eldritch',
+  'nature',
+  'summon',
+]);
+
+const RANGED_SPECIAL_SKILLS = new Set([
+  'pal_holy_bolt',
+  'pal_blessed_hammer',
+  'pal_fist_of_the_heavens',
+  'bar_war_cry',
+  'bar_double_throw',
+  'ama_lightning_bolt',
+  'ama_plague_javelin',
+  'ama_lightning_fury',
+]);
+
+const MELEE_OVERRIDE_SKILLS = new Set([
+  'pal_holy_fire',
+  'pal_zeal',
+  'pal_sacrifice',
+  'pal_smite',
+  'pal_charge',
+  'bar_double_swing',
+  'bar_bash',
+  'bar_frenzy',
+  'bar_whirlwind',
+  'asn_fists_of_fire',
+  'asn_tiger_strike',
+  'asn_dragon_talon',
+  'dru_werewolf',
+  'dru_werebear',
+  'dru_fury',
+  'dru_maul',
+]);
+
+function isDiaSkillBarRangedDominant(profile: DiaRpgProfile): boolean {
+  if (!profile.classId) return false;
+  const barIds = ((profile.skillBar || []) as Array<string | null>).filter(
+    (s): s is string => typeof s === 'string' && s.length > 0,
+  );
+  const checkIds =
+    barIds.length > 0
+      ? barIds
+      : Object.entries(profile.skills)
+          .filter(([, rk]) => (rk || 0) > 0)
+          .map(([id]) => id);
+  if (checkIds.length === 0) {
+    return (
+      profile.classId === 'sorceress' ||
+      profile.classId === 'amazon' ||
+      profile.classId === 'necromancer' ||
+      profile.classId === 'warlock'
+    );
+  }
+  let rangedCount = 0;
+  let checked = 0;
+  for (const sid of checkIds) {
+    const sk = findSkillInClass(profile.classId, sid);
+    if (!sk) continue;
+    checked += 1;
+    if (MELEE_OVERRIDE_SKILLS.has(sid)) continue;
+    if (RANGED_SPECIAL_SKILLS.has(sid) || RANGED_DOMINANT_ICONS.has(sk.icon)) {
+      rangedCount += 1;
+    }
+  }
+  return checked > 0 && rangedCount * 2 >= checked;
+}
+
 export function getActiveDiaArenaEngine(): any {
   return activeArenaEngine;
 }
@@ -5764,6 +5842,34 @@ export function installDiaArenaSkillsBridge(): void {
     if (!classId) return;
 
     const hasMobs = Array.isArray(this.mobs) && this.mobs.length > 0;
+
+    // Proactive Ranged Moving-Shot Kiting (Orb-Walking): preemptively glides away + strafes before mobs close in!
+    if (hasMobs && isDiaSkillBarRangedDominant(profile)) {
+      const threat = findNearestMobFrom(this, this.playerX, this.playerY, 285);
+      if (threat) {
+        const dx = this.playerX - threat.x;
+        const dy = this.playerY - threat.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const safeKeepDist = threat.isBoss ? 255 : 215;
+        if (d < safeKeepDist) {
+          const rx = dx / d;
+          const ry = dy / d;
+          // Smooth orbital strafe direction shifts slowly to keep away from arena corners
+          const strafeSign = Math.sin(now * 0.0011) >= 0 ? 1 : -1;
+          const sx = -ry * strafeSign;
+          const sy = rx * strafeSign;
+          const urgency = Math.max(0.35, Math.min(1.0, (safeKeepDist - d) / safeKeepDist + 0.35));
+          const vx = rx * 0.68 + sx * 0.72;
+          const vy = ry * 0.68 + sy * 0.72;
+          const vMag = Math.hypot(vx, vy) || 1;
+          const moveSpd = (this.cachedStats?.moveSpeed || 205) * 0.72 * urgency;
+          this.playerX = Math.max(-520, Math.min(520, this.playerX + (vx / vMag) * moveSpd * dt));
+          this.playerY = Math.max(-520, Math.min(520, this.playerY + (vy / vMag) * moveSpd * dt));
+          this.playerMoving = true;
+          this.playerFacingLeft = threat.x < this.playerX;
+        }
+      }
+    }
 
     // Auto mode: cycle sequentially through registered skill bar slots 1 -> 2 -> 3 -> 4
     const registeredSlots: Array<{ slotIdx: number; skillId: string; skill: DiaSkillDef; rank: number }> = [];
