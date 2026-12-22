@@ -31,3 +31,40 @@
 - `src/dia/DiaRpgOverlay.tsx`
 - `src/dia/diaRpg.css`
 - `docs/dia-hourly-refinement-log.md`
+
+---
+
+## DIA-002 ~ DIA-004 (영역 3·4 반영, 영역 2 보류) — 2026-12-22 (KST)
+
+### 1. 디아블로 2 원작 연구 요약
+- **영역 3 (D2R 2.6 룬어 & 소켓·룬어 조합 규칙)**:
+  - D2R 2.6에서 추가된 3홈 클로 핵심 룬어 **모자이크(Mosaic: Mal+Gul+Amn)** 와 3홈 투구 저항 특화 룬어 **난로(Hearth: Shael+Io+Thul)** · **대지(Ground: Shael+Io+Ort)** 를 반영해 43종 정통 룬어 도감을 완성.
+  - 원작 D2에서 가장 흔한 실수인 **매직·레어·세트·유니크 장비에 룬을 넣어 룬어가 발동하지 않는 함정**을 방지하고, 회색 소켓 베이스에 룬을 삽입할 때 현재 순서와 일치하는 룬어 후보 및 다음에 넣을 룬을 실시간 안내.
+- **영역 4 (`/players 1~8` NoDrop 구간표 & 실패한 유니크/세트 & 루트 필터)**:
+  - 솔로 파밍 시 `effectiveN = floor(1 + (players - 1) / 2)` 공식에 따라 **홀수 `/players 1·3·5·7`** 에서만 `NoDrop` 확률이 계단식으로 감소하며, 짝수(`/p2·4·6·8`)는 하위 홀수와 동일한 `NoDrop`을 가짐.
+  - 유니크/세트 굴림이 실패한 경우 내구도 3배 레어(`failed_unique`) 또는 내구도 2배 매직(`failed_set`)으로 생성되는 원작 메커니즘을 아이템 인스펙터 배지로 가시화.
+- **영역 2 (보류 안내)**: `diaArenaSkillsBridge.ts`, `quarterViewPatch.ts`, `arenaQuarterViewPatch.ts`, `diaEngineBridge.ts`에 사용자의 진행 중인 미커밋 수정이 존재하므로, 보호 원칙에 따라 해당 파일은 수정·스테이징하지 않고 보류함.
+
+### 2. SNSHero `/dia` 적용 내용
+- **`src/dia/diaD2UniquesSetsRunewords.ts`**:
+  - D2R 2.6 신규 룬어 3종(`rw_hearth` 난로, `rw_ground` 대지, `rw_mosaic` 모자이크) 추가(총 43종).
+  - `getRunewordSocketHints(item)` 추가: 비회색(매직/레어/세트/유니크) 또는 보석·주얼 혼입 시 명확한 경고 사유를 반환하고, 회색 소켓 베이스에는 정확한 홈 수·장비 유형·현재 삽입 룬 접두사가 일치하는 후보 룬어와 `nextRuneId`를 반환.
+- **`src/dia/diaDropEngine.ts`**:
+  - `computePlayersNoDropBreakdown(archetype)` 추가: `/players 1..8` 각 단계의 `effectiveN`, `noDropPct`, `dropPct`, 홀수 브레이크포인트(`P1·P3·P5·P7`) 여부를 계산.
+  - `DiaLootFilterMode` (`all | magic_plus | elite_only`) 및 `passesDiaLootFilter(drop, mode)` 추가.
+- **`src/dia/DiaCharacterAndInventory.tsx`**:
+  - 선택 아이템 인스펙터에 `실패한 유니크 (내구도 3배 레어)` / `실패한 세트 (내구도 2배 매직)` 배지 표시.
+  - 소켓 섹션에 룬어 불가 경고 배너, 일치 후보 룬어(진행도·다음 룬 강조) 칩, 보유 룬 드로어 내 추천 `다음` 룬 하이라이트 반영.
+  - 호라드림 함·도감 탭의 실시간 드랍 확률 계산표 하단에 클릭 전환 가능한 `/players 1~8` 일반몹 NoDrop 구간표(`P1*·P3*·P5*·P7*`) 추가.
+
+### 3. 검증 결과
+- `npx tsc --noEmit`: 통과 (오류 0건)
+- `/dia-assets/` 경로 무결성 점검: 정적 참조 99건 정상 존재, `/assets/dia/` 오참조 0건
+- `npx vite build --outDir /tmp/snshero-dia-dist`: 통과 (`dia-LGnd8RsP-v2.js` 169.59 kB, `QuestApp-BU9pU_aq-v2.js` 959.60 kB 정상 번들링; 기존 `dist/` 권한 잠금 파일 보호를 위해 임시 경로 빌드 검증)
+
+### 4. 수정 파일
+- `src/dia/diaD2UniquesSetsRunewords.ts`
+- `src/dia/diaDropEngine.ts`
+- `src/dia/DiaCharacterAndInventory.tsx`
+- `docs/dia-hourly-refinement-log.md`
+

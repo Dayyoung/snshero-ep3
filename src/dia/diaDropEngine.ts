@@ -1223,3 +1223,87 @@ export function computeD2DropOddsReport(
     zodConditionalInR17Pct: 0.0193,
   };
 }
+
+/* ============================================================================
+ * 7. /PLAYERS 1..8 NODROP BREAKPOINT TABLE & LOOT FILTER ENGINE
+ * ========================================================================== */
+
+export interface DiaPlayersNoDropRow {
+  players: number;
+  effectiveN: number;
+  noDropPct: number;
+  dropPct: number;
+  isBreakpoint: boolean;
+}
+
+/**
+ * Returns the authentic 8-step `/players 1..8` NoDrop scaling table for a given monster archetype.
+ * Highlights odd `/players 1, 3, 5, 7` solo breakpoints where `effectiveN = floor(1 + (p - 1) / 2)` steps up.
+ */
+export function computePlayersNoDropBreakdown(
+  archetype: DiaMonsterArchetype = 'normal_h2h',
+): DiaPlayersNoDropRow[] {
+  const tc = DIA_TC_ARCHETYPES[archetype];
+  const probSum = tc.gold + tc.equip + tc.junk + tc.good;
+  const rows: DiaPlayersNoDropRow[] = [];
+  for (let players = 1; players <= 8; players++) {
+    const effectiveN = Math.max(1, Math.floor(1 + (players - 1) / 2));
+    const adjNoDrop = computeAdjustedNoDrop(tc.noDrop, probSum, players);
+    const total = adjNoDrop + probSum;
+    const noDropPct = total > 0 ? Number(((adjNoDrop / total) * 100).toFixed(1)) : 0;
+    rows.push({
+      players,
+      effectiveN,
+      noDropPct,
+      dropPct: Number((100 - noDropPct).toFixed(1)),
+      isBreakpoint: players === 1 || players === 3 || players === 5 || players === 7,
+    });
+  }
+  return rows;
+}
+
+export type DiaLootFilterMode = 'all' | 'magic_plus' | 'elite_only';
+
+/**
+ * Authentic Diablo II ground loot filter:
+ * - `all`: show every drop
+ * - `magic_plus`: hide non-socketed low/normal/superior gear and minor potions
+ * - `elite_only`: highlight Uniques, Sets, Runewords, Mid/High Runes (#15+), Flawless/Perfect Gems,
+ *   Charms, Jewels, 3+ socket or Ethereal bases, and Full Rejuvenation potions
+ */
+export function passesDiaLootFilter(drop: DiaDropPayload, mode: DiaLootFilterMode): boolean {
+  if (mode === 'all') return true;
+  if (drop.kind === 'gold') return mode !== 'elite_only' || (drop.goldAmount || 0) >= 250;
+  if (drop.kind === 'rune') {
+    if (mode === 'magic_plus') return true;
+    const r = drop.runeId ? DIA_D2_RUNE_MAP[drop.runeId] : undefined;
+    return (r?.num || 0) >= 15;
+  }
+  if (drop.kind === 'gem') {
+    if (mode === 'magic_plus') return true;
+    const g = DIA_D2_GEMS.find((x) => x.id === drop.gemId);
+    return (g?.grade || 0) >= 4;
+  }
+  if (drop.kind === 'potion') {
+    if (drop.potionId === 'rvl') return true;
+    if (mode === 'elite_only') return false;
+    return drop.potionId === 'rvs' || drop.potionId === 'hp5' || drop.potionId === 'mp5';
+  }
+  const it = drop.item;
+  if (!it) return true;
+  if (it.rarity === 'unique' || it.rarity === 'set' || it.rarity === 'runeword') return true;
+  if (it.itemCategory === 'charm' || it.itemCategory === 'jewel') return true;
+  if (mode === 'magic_plus') {
+    return (
+      it.rarity === 'rare' ||
+      it.rarity === 'magic' ||
+      it.rarity === 'socketed' ||
+      Boolean(it.ethereal)
+    );
+  }
+  return (
+    it.rarity === 'rare' ||
+    (it.rarity === 'socketed' && (it.maxSockets || 0) >= 3) ||
+    Boolean(it.ethereal && (it.maxSockets || 0) >= 2)
+  );
+}

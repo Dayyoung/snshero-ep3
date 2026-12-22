@@ -1295,6 +1295,36 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     highlightKo: '정화 오라 · 독 저항 +55% · 타격 회복 +20%',
   },
   {
+    id: 'rw_hearth',
+    nameKo: '난로',
+    nameEn: 'Hearth',
+    runes: ['r13', 'r16', 'r10'], // Shael + Io + Thul
+    allowedSubtypes: ALL_HELM_SUBTYPES,
+    reqLevel: 35,
+    bonusStats: { edefPct: 85, hp: 25, coldRes: 10, cannotBeFrozen: true },
+    highlightKo: '빙결되지 않음 · 냉기 저항 +40% · 타격 회복 +20% · 활력 +10',
+  },
+  {
+    id: 'rw_ground',
+    nameKo: '대지',
+    nameEn: 'Ground',
+    runes: ['r13', 'r16', 'r09'], // Shael + Io + Ort
+    allowedSubtypes: ALL_HELM_SUBTYPES,
+    reqLevel: 35,
+    bonusStats: { edefPct: 85, hp: 25, lightRes: 25 },
+    highlightKo: '번개 저항 +55% · 타격 회복 +20% · 활력 +10 · 방어력 +85%',
+  },
+  {
+    id: 'rw_mosaic',
+    nameKo: '모자이크',
+    nameEn: 'Mosaic',
+    runes: ['r23', 'r25', 'r11'], // Mal + Gul + Amn
+    allowedSubtypes: ['claw'],
+    reqLevel: 53,
+    bonusStats: { allSkills: 2, iasPct: 20, edPct: 225, spellPct: 24, lifeStealPct: 7 },
+    highlightKo: '무술 충전 50% 비소모(쌍수 100%) · 공속 +20% · 피해 +225% · 모든 기술 +2',
+  },
+  {
     id: 'rw_white',
     nameKo: '순백',
     nameEn: 'White',
@@ -1551,6 +1581,80 @@ export function matchActiveRuneword(item: DiaEquipItem): DiaD2RunewordDef | null
     if (match) return rw;
   }
   return null;
+}
+
+export interface DiaRunewordSocketMatch {
+  rw: DiaD2RunewordDef;
+  progress: number;
+  total: number;
+  nextRuneId: string | null;
+}
+
+export interface DiaRunewordSocketHintResult {
+  eligible: boolean;
+  blockedReasonKo?: string;
+  blockedReasonEn?: string;
+  matches: DiaRunewordSocketMatch[];
+}
+
+/**
+ * Inspects a socketed item to guide authentic Diablo II Runeword crafting:
+ * - Warns explicitly when attempting to socket runes into Magic/Rare/Set/Unique items (classic D2 trap)
+ * - Warns if a Gem or Jewel has already broken the runeword sequence
+ * - For grey socketed bases, lists all matching Runewords whose exact socket count, subtype, and
+ *   already-inserted rune prefix match, identifying the exact next rune required.
+ */
+export function getRunewordSocketHints(item: DiaEquipItem): DiaRunewordSocketHintResult {
+  const maxS = item.maxSockets || 0;
+  if (maxS <= 0 || item.rarity === 'runeword') {
+    return { eligible: false, matches: [] };
+  }
+  if (item.rarity !== 'socketed') {
+    return {
+      eligible: false,
+      blockedReasonKo:
+        '매직·레어·세트·유니크 장비에는 룬어가 발동하지 않습니다 (회색 소켓 베이스만 가능 · 보석/주얼/단일 룬 효과만 적용).',
+      blockedReasonEn:
+        'Runewords do NOT activate in Magic, Rare, Set, or Unique gear (grey socketed bases only; individual rune/gem stats still apply).',
+      matches: [],
+    };
+  }
+  const entries = item.socketed || [];
+  if (!entries.every((e) => e.kind === 'rune')) {
+    return {
+      eligible: false,
+      blockedReasonKo:
+        '보석 또는 주얼이 장착되어 룬어 조합이 중단되었습니다 (헬 룬 #15로 소켓 초기화 가능).',
+      blockedReasonEn:
+        'A gem or jewel is socketed, blocking Runeword activation (use Hel #15 to unsocket).',
+      matches: [],
+    };
+  }
+  const subtype = item.subtype || (item.baseId ? DIA_D2_BASE_MAP[item.baseId]?.subtype : undefined);
+  if (!subtype) return { eligible: true, matches: [] };
+
+  const seq = entries.map((e) => e.refId);
+  const matches: DiaRunewordSocketMatch[] = [];
+  for (const rw of DIA_D2_RUNEWORDS) {
+    if (rw.runes.length !== maxS) continue;
+    if (!rw.allowedSubtypes.includes(subtype)) continue;
+    let prefixOk = true;
+    for (let i = 0; i < seq.length; i++) {
+      if (rw.runes[i] !== seq[i]) {
+        prefixOk = false;
+        break;
+      }
+    }
+    if (!prefixOk) continue;
+    matches.push({
+      rw,
+      progress: seq.length,
+      total: rw.runes.length,
+      nextRuneId: seq.length < rw.runes.length ? rw.runes[seq.length] : null,
+    });
+  }
+  matches.sort((a, b) => a.rw.reqLevel - b.rw.reqLevel);
+  return { eligible: true, matches };
 }
 
 /**

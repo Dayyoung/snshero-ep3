@@ -65,9 +65,11 @@ import {
 import {
   DIA_D2_RUNEWORDS,
   DIA_D2_SET_MAP,
+  getRunewordSocketHints,
 } from './diaD2UniquesSetsRunewords';
 import {
   computeD2DropOddsReport,
+  computePlayersNoDropBreakdown,
   rollForcedD2CategoryDrop,
 } from './diaDropEngine';
 import { DiaClassEmblem } from './DiaSkillIcons';
@@ -467,19 +469,100 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
           </div>
         </div>
 
-        {/* 4 Elemental Resistances */}
-        <div className="grid grid-cols-4 gap-1 pt-0.5 text-[11px] font-black dia-tabular">
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-1 text-center text-[#b91c1c]">
-            {ko ? '화염' : 'Fire'} {derived.fireRes}%
+        {/* Difficulty & Reincarnation Resistance Penalty + 4 Elemental Resistances */}
+        <div className="space-y-1.5 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-black">
+            <span
+              className={`rounded-sm border px-1.5 py-0.5 ${
+                derived.resPenalty < 0
+                  ? 'border-[#dc2626]/50 bg-[#fef2f2] text-[#b91c1c]'
+                  : 'border-[#ded3c7] bg-[#faf7f0] text-[#574b42]'
+              }`}
+            >
+              {ko
+                ? `${derived.reincarnation}환생 · ${derived.difficultyTierKo} (저항 패널티 ${derived.resPenalty}%)`
+                : `NG+${derived.reincarnation} · ${derived.difficultyTierEn} (Res Penalty ${derived.resPenalty}%)`}
+            </span>
+            <span className="text-[#574b42] dia-tabular">
+              {ko
+                ? `원소 피격 배율 ×${derived.elementalDamageMult.toFixed(2)}`
+                : `Elem Taken ×${derived.elementalDamageMult.toFixed(2)}`}
+            </span>
           </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-1 text-center text-[#1d4ed8]">
-            {ko ? '냉기' : 'Cold'} {derived.coldRes}%
+
+          <div className="grid grid-cols-4 gap-1 text-[11px] font-black dia-tabular">
+            {(
+              [
+                {
+                  key: 'fire',
+                  label: ko ? '화염' : 'Fire',
+                  val: derived.fireRes,
+                  cap: derived.maxFireRes,
+                  baseColor: 'text-[#b91c1c]',
+                },
+                {
+                  key: 'cold',
+                  label: ko ? '냉기' : 'Cold',
+                  val: derived.coldRes,
+                  cap: derived.maxColdRes,
+                  baseColor: 'text-[#1d4ed8]',
+                },
+                {
+                  key: 'light',
+                  label: ko ? '번개' : 'Light',
+                  val: derived.lightRes,
+                  cap: derived.maxLightRes,
+                  baseColor: 'text-[#a16207]',
+                },
+                {
+                  key: 'poison',
+                  label: ko ? '독' : 'Psn',
+                  val: derived.poisonRes,
+                  cap: derived.maxPoisonRes,
+                  baseColor: 'text-[#15803d]',
+                },
+              ] as const
+            ).map((r) => {
+              const isNeg = r.val < 0;
+              const isMax = r.val >= r.cap;
+              return (
+                <div
+                  key={r.key}
+                  title={
+                    ko
+                      ? `${r.label} 저항 ${r.val}% (최대 ${r.cap}%) · 환생 패널티 ${derived.resPenalty}%`
+                      : `${r.label} Res ${r.val}% (Cap ${r.cap}%) · Penalty ${derived.resPenalty}%`
+                  }
+                  className={`rounded-sm border px-1.5 py-1 text-center ${
+                    isNeg
+                      ? 'border-[#dc2626] bg-[#fef2f2] text-[#b91c1c]'
+                      : isMax
+                        ? 'border-[#d97706] bg-[#fffbeb] text-[#92400e]'
+                        : `border-[#ded3c7] bg-[#faf7f0] ${r.baseColor}`
+                  }`}
+                >
+                  <div>
+                    {r.label} {r.val}%
+                  </div>
+                  <div className="text-[9px] font-bold opacity-75">
+                    /{r.cap}%
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-1 text-center text-[#a16207]">
-            {ko ? '번개' : 'Light'} {derived.lightRes}%
-          </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-1.5 py-1 text-center text-[#15803d]">
-            {ko ? '독' : 'Psn'} {derived.poisonRes}%
+
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-[#66574a] dia-tabular">
+            <span>
+              {ko
+                ? `스탯 보너스: 활력→화염/독 +${derived.statVitResBonus}% · 마력→냉기/번개 +${derived.statEneResBonus}%`
+                : `Stat Bonus: VIT→Fire/Psn +${derived.statVitResBonus}% · ENE→Cold/Light +${derived.statEneResBonus}%`}
+            </span>
+            {derived.drPct > 0 && (
+              <span className="text-[#241c17]">
+                {ko ? `물리 피해 감소 ${derived.drPct}%` : `Phys DR ${derived.drPct}%`}
+              </span>
+            )}
           </div>
         </div>
 
@@ -615,6 +698,23 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
     () => computeD2DropOddsReport(Math.max(85, profile.level), profile.playersCount, derived.magicFind),
     [profile.level, profile.playersCount, derived.magicFind],
   );
+
+  const playersBreakdown = useMemo(() => computePlayersNoDropBreakdown('normal_h2h'), []);
+
+  const selectedRwHints = useMemo(
+    () => (selectedItem ? getRunewordSocketHints(selectedItem) : null),
+    [selectedItem],
+  );
+
+  const nextSuggestedRuneIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (selectedRwHints?.eligible) {
+      for (const m of selectedRwHints.matches) {
+        if (m.nextRuneId) ids.add(m.nextRuneId);
+      }
+    }
+    return ids;
+  }, [selectedRwHints]);
 
   const filteredRunewords = useMemo(() => {
     const q = rwQuery.trim().toLowerCase();
@@ -873,6 +973,16 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           {ko ? '소켓 장착용 주얼' : 'Socketable Jewel'}
                         </span>
                       )}
+                      {selectedItem.failedQualityNote === 'failed_unique' && (
+                        <span className="rounded-sm border border-[#b45309] bg-[#fef3c7] px-1.5 py-0.5 text-[10px] font-black text-[#92400e]">
+                          {ko ? '실패한 유니크 (내구도 3배 레어)' : 'Failed Unique (3x Dur Rare)'}
+                        </span>
+                      )}
+                      {selectedItem.failedQualityNote === 'failed_set' && (
+                        <span className="rounded-sm border border-[#1d4ed8] bg-[#dbeafe] px-1.5 py-0.5 text-[10px] font-black text-[#1e40af]">
+                          {ko ? '실패한 세트 (내구도 2배 매직)' : 'Failed Set (2x Dur Magic)'}
+                        </span>
+                      )}
                     </div>
                     <h3
                       className="mt-0.5 text-sm sm:text-base font-black"
@@ -1015,11 +1125,64 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     </div>
                   </div>
 
-                  {selectedItem.rarity === 'socketed' && (
-                    <div className="text-[11px] font-bold text-[#9a3412]">
-                      {ko
-                        ? '회색 소켓 베이스 장비입니다! 정확한 홈 개수와 순서대로 룬을 장착하면 디아블로2 룬어(Runeword)가 즉시 각성합니다.'
-                        : 'Grey non-magic socketed base! Insert runes in exact order to awaken a Diablo II Runeword.'}
+                  {selectedRwHints && !selectedRwHints.eligible && selectedRwHints.blockedReasonKo && (
+                    <div className="rounded-sm border border-[#dc2626]/50 bg-[#fef2f2] px-2.5 py-1.5 text-[11px] font-bold text-[#b91c1c]">
+                      {ko ? selectedRwHints.blockedReasonKo : selectedRwHints.blockedReasonEn}
+                    </div>
+                  )}
+
+                  {selectedItem.rarity === 'socketed' && selectedRwHints?.eligible && (
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-bold text-[#9a3412]">
+                        {selectedRwHints.matches.length > 0
+                          ? ko
+                            ? `회색 소켓 베이스 · 현재 순서와 일치하는 룬어 후보 ${selectedRwHints.matches.length}종 (다음 룬 강조)`
+                            : `Grey socketed base · ${selectedRwHints.matches.length} matching Runeword(s) (next rune highlighted)`
+                          : ko
+                            ? '회색 소켓 베이스이지만 현재 홈 개수·장비 유형·삽입 순서와 일치하는 룬어가 없습니다.'
+                            : 'Grey socketed base, but no Runeword matches this socket count, subtype, and rune order.'}
+                      </div>
+                      {selectedRwHints.matches.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedRwHints.matches.slice(0, 4).map(({ rw, progress, nextRuneId }) => (
+                            <div
+                              key={rw.id}
+                              className="rounded-sm border border-[#d97706]/60 bg-[#fffbeb] px-2 py-1 text-[11px]"
+                            >
+                              <div className="flex items-center gap-1.5 font-black text-[#9a3412]">
+                                <span>{ko ? rw.nameKo : rw.nameEn}</span>
+                                <span className="text-[10px] font-bold text-[#78350f] dia-tabular">
+                                  Lv.{rw.reqLevel}
+                                </span>
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                {rw.runes.map((rid, rIdx) => {
+                                  const rDef = DIA_D2_RUNE_MAP[rid];
+                                  const isDone = rIdx < progress;
+                                  const isNext = rIdx === progress && rid === nextRuneId;
+                                  const hasRune = (profile.runes[rid] || 0) > 0;
+                                  return (
+                                    <span
+                                      key={`${rw.id}-${rIdx}`}
+                                      className={`rounded-sm border px-1 py-0.5 text-[10px] font-black ${
+                                        isDone
+                                          ? 'border-[#16a34a] bg-[#dcfce7] text-[#15803d]'
+                                          : isNext
+                                            ? hasRune
+                                              ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                                              : 'border-[#ea580c] bg-[#ffedd5] text-[#9a3412]'
+                                            : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42]'
+                                      }`}
+                                    >
+                                      {rDef ? (ko ? rDef.shortKo : rDef.key) : rid}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -1036,26 +1199,36 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           </div>
                         ) : (
                           <div className="flex flex-wrap gap-1">
-                            {ownedRunes.map((r) => (
-                              <button
-                                key={r.id}
-                                type="button"
-                                onClick={() =>
-                                  showResult(
-                                    socketIntoDiaItem(selectedTarget, { kind: 'rune', refId: r.id }),
-                                  )
-                                }
-                                className="dia-paper-btn flex items-center gap-1.5 px-2 py-1 text-xs font-black"
-                              >
-                                <img src={r.iconUrl} alt="" className="h-4 w-4 object-contain" />
-                                <span>
-                                  #{r.num} {ko ? r.shortKo : r.key}
-                                </span>
-                                <span className="text-[#a12f35] dia-tabular">
-                                  x{profile.runes[r.id]}
-                                </span>
-                              </button>
-                            ))}
+                            {ownedRunes.map((r) => {
+                              const isRecommended = nextSuggestedRuneIds.has(r.id);
+                              return (
+                                <button
+                                  key={r.id}
+                                  type="button"
+                                  onClick={() =>
+                                    showResult(
+                                      socketIntoDiaItem(selectedTarget, { kind: 'rune', refId: r.id }),
+                                    )
+                                  }
+                                  className={`dia-paper-btn flex items-center gap-1.5 px-2 py-1 text-xs font-black ${
+                                    isRecommended ? 'ring-2 ring-[#a12f35] bg-[#ffedd5]' : ''
+                                  }`}
+                                >
+                                  <img src={r.iconUrl} alt="" className="h-4 w-4 object-contain" />
+                                  <span>
+                                    #{r.num} {ko ? r.shortKo : r.key}
+                                  </span>
+                                  {isRecommended && (
+                                    <span className="rounded-sm bg-[#a12f35] px-1 text-[9px] text-[#faf7f0]">
+                                      {ko ? '다음' : 'Next'}
+                                    </span>
+                                  )}
+                                  <span className="text-[#a12f35] dia-tabular">
+                                    x{profile.runes[r.id]}
+                                  </span>
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
                       </div>
@@ -1686,6 +1859,46 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 <div className="text-xs font-black text-[#9a3412]">
                   {dropOdds.berConditionalInR17Pct}% / {dropOdds.zodConditionalInR17Pct}%
                 </div>
+              </div>
+            </div>
+
+            {/* Authentic D2 /players 1..8 NoDrop Breakpoint Strip (P1/P3/P5/P7) */}
+            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] p-2 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-black text-[#241c17]">
+                <span>
+                  {ko
+                    ? '/players 1~8 일반몹 NoDrop 구간표 (홀수 P1·P3·P5·P7 핵심 파밍 구간)'
+                    : '/players 1–8 Normal Mob NoDrop Breakpoints (Odd P1·P3·P5·P7 Solo Sweet Spots)'}
+                </span>
+                <span className="text-[10px] font-bold text-[#6b6058]">
+                  {ko ? '클릭 시 즉시 적용' : 'Click to switch'}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-1 dia-tabular">
+                {playersBreakdown.map((row) => {
+                  const active = profile.playersCount === row.players;
+                  return (
+                    <button
+                      key={row.players}
+                      type="button"
+                      onClick={() => setDiaPlayersCount(row.players)}
+                      className={`rounded-sm border px-1.5 py-1 text-center transition ${
+                        active
+                          ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                          : row.isBreakpoint
+                            ? 'border-[#c5942c] bg-[#fbf2dc] text-[#241c17] hover:border-[#a12f35]'
+                            : 'border-[#ded3c7] bg-[#f5eee3] text-[#6b6058] hover:border-[#95877a]'
+                      }`}
+                    >
+                      <div className="text-[10px] font-black">
+                        P{row.players}
+                        {row.isBreakpoint ? '*' : ''}
+                      </div>
+                      <div className="text-[11px] font-black">{row.noDropPct}%</div>
+                      <div className="text-[9px] font-bold opacity-80">N={row.effectiveN}</div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
