@@ -620,6 +620,11 @@ export function generateAllSeoPages({ rootDir, distDir, publicDir }) {
 ${GA_HEAD_SNIPPET}
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1b120b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SNSHero" />
+  <link rel="manifest" href="/manifest.json?v=20261222" />
 ${FAVICON_HEAD_SNIPPET}
   <title>SNSHero : Kadan's Journey — Original Story Free Browser Action RPG (No Download) | Official Site</title>
   <meta name="description" content="Play SNSHero: Kadan's Journey instantly in your browser with zero download or sign-up! Step into Kadan's boots across a 40-episode open-world Action RPG linked with our free Full-Color Webtoon, 40-EP Official Anime & Full Movie, Tower wave battles, Elwin Base Village, and 4 core heroes (Kadan, Silia, Ignis, Grimli)." />
@@ -701,7 +706,21 @@ ${FAVICON_HEAD_SNIPPET}
       </nav>
     </main>
   </div>
+  <script>
+    window.__SNSHERO_DEFERRED_PWA_PROMPT__ = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__SNSHERO_DEFERRED_PWA_PROMPT__ = e;
+    });
+  </script>
   ${indexAssets.scripts}
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>`,
   );
@@ -725,6 +744,11 @@ ${FAVICON_HEAD_SNIPPET}
 ${GA_HEAD_SNIPPET}
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1b120b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SNSHero" />
+  <link rel="manifest" href="/manifest.json?v=20261222" />
 ${FAVICON_HEAD_SNIPPET}
   <title>${escHtml(loc.title)}</title>
   <meta name="description" content="${escHtml(loc.description)}" />
@@ -775,7 +799,21 @@ ${FAVICON_HEAD_SNIPPET}
       </nav>
     </main>
   </div>
+  <script>
+    window.__SNSHERO_DEFERRED_PWA_PROMPT__ = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__SNSHERO_DEFERRED_PWA_PROMPT__ = e;
+    });
+  </script>
   ${indexAssets.scripts}
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>`,
     );
@@ -940,6 +978,11 @@ ${FAVICON_HEAD_SNIPPET}
 ${GA_HEAD_SNIPPET}
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1b120b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SNSHero" />
+  <link rel="manifest" href="/manifest.json?v=20261222" />
 ${FAVICON_HEAD_SNIPPET}
   <title>${escHtml(title)}</title>
   <meta name="description" content="${escHtml(desc)}" />
@@ -1015,6 +1058,11 @@ ${FAVICON_HEAD_SNIPPET}
 ${GA_HEAD_SNIPPET}
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1b120b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SNSHero" />
+  <link rel="manifest" href="/manifest.json?v=20261222" />
 ${FAVICON_HEAD_SNIPPET}
   <title>${escHtml(fullTitle)}</title>
   <meta name="description" content="${escHtml(desc)}" />
@@ -1110,6 +1158,11 @@ ${FAVICON_HEAD_SNIPPET}
 ${GA_HEAD_SNIPPET}
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1b120b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SNSHero" />
+  <link rel="manifest" href="/manifest.json?v=20261222" />
 ${FAVICON_HEAD_SNIPPET}
   <title>${escHtml(fullTitle)}</title>
   <meta name="description" content="${escHtml(desc)}" />

@@ -1,39 +1,39 @@
 {
-  "name": "눈히어로: 카단의 여정 — 382종 무설치 전략 웹 TCG (SNSHero)",
+  "name": "눈히어로 : 카단의 여정 (SNSHero)",
   "short_name": "눈히어로",
-  "description": "9종족 382장 정통 30장 덱 빌딩 웹 TCG & 200트랙 성우 풀보이스 40화 스토리모드. 첫 방문 무료 3팩 + 250골드 즉시 지급!",
-  "categories": ["games", "entertainment", "card games", "strategy games"],
+  "description": "오리지널 웹소설·웹툰·애니메이션 기반 40화 오픈월드 액션 RPG, 타워 웨이브 전투, 엘윈 기지마을",
+  "categories": ["games", "entertainment", "role playing"],
   "lang": "ko",
   "dir": "ltr",
-  "id": "/game",
+  "id": "/",
   "scope": "/",
-  "start_url": "/game.html?utm_source=pwa_app",
-  "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "start_url": "/?utm_source=pwa_home",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
   "orientation": "any",
-  "background_color": "#090604",
-  "theme_color": "#1b120b",
+  "background_color": "#faf7f0",
+  "theme_color": "#faf7f0",
   "related_applications": [],
   "shortcuts": [
     {
-      "name": "⚔ 스토리모드 (3장=3배 각성)",
-      "short_name": "스토리모드",
-      "description": "40화 성우 풀보이스 스토리모드 바로 출격",
-      "url": "/game?mode=story&ep=1&theater=on&utm_source=pwa_shortcut",
+      "name": "⚔️ 액션 RPG 바로 플레이",
+      "short_name": "게임 시작",
+      "description": "40화 오픈월드·타워 웨이브·엘윈 기지마을 즉시 입장",
+      "url": "/game?utm_source=pwa_shortcut",
       "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "🏆 실시간 랭킹대전",
-      "short_name": "랭킹대전",
-      "description": "공정 1배수 공식 전적 랭크 아레나 입장",
-      "url": "/game?mode=ranked&utm_source=pwa_shortcut",
-      "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "📖 40화 공식 웹툰·소설",
+      "name": "📖 40화 공식 웹툰",
       "short_name": "공식 웹툰",
-      "description": "840컷 성우 풀보이스 40부작 웹툰 무료 감상",
+      "description": "카단의 여정 풀컬러 40부작 웹툰 감상",
       "url": "/webtoon?utm_source=pwa_shortcut",
+      "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "📚 40화 공식 웹소설",
+      "short_name": "공식 웹소설",
+      "description": "카단의 여정 40화 완결 웹소설 읽기",
+      "url": "/book?utm_source=pwa_shortcut",
       "icons": [{ "src": "/hs-assets/brand/pwa-icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ],

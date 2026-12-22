@@ -2,6 +2,22 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-22 16:19 KST] [`/` 홈페이지 및 `/game` 표준 PWA 홈 화면 앱 설치 지원 구현]
+- **작업 내용**:
+  1. **Web App Manifest 정비 (`public/manifest.json`, `public/game-manifest.json`)**:
+     - `/` 홈페이지용(`id: "/"`, `start_url: "/?utm_source=pwa_home"`, `display: "standalone"`, `background_color: "#faf7f0"`, `theme_color: "#faf7f0"`)과 `/game` 전용(`id: "/game"`, `start_url: "/game?utm_source=pwa_game"`, `display: "standalone"`, `display_override: ["fullscreen", "standalone"]`, `background_color: "#e9dfc9"`, `theme_color: "#241c17"`) 매니페스트 및 바로가기(`shortcuts`) 구성.
+  2. **HTML PWA 메타·매니페스트 연결·초기 프롬프트 캡처·Service Worker 등록 (`index.html`, `game.html`, `scripts/generate-seo-pages.mjs`)**:
+     - `index.html`, `game.html`, 다국어 SEO 랜딩(`en/`, `ja/`, `zh-cn/` 등)에 `<link rel="manifest">`, `mobile-web-app-capable`, `apple-mobile-web-app-*` 메타, React 마운트 전 `beforeinstallprompt` 선캡처 스크립트(`window.__SNSHERO_DEFERRED_PWA_PROMPT__`) 및 `/sw.js` 등록 코드 반영.
+  3. **공용 PWA 설치 유틸리티 및 가이드 모달 (`src/lib/pwaInstall.ts`, `src/components/PwaInstallModal.tsx`)**:
+     - `usePwaInstall()` 훅으로 standalone 실행 상태·플랫폼(`ios`/`android`/`desktop`)·인앱 브라우저 감지·네이티브 설치 프롬프트(`beforeinstallprompt`) 실행 통합 제공.
+     - 네이티브 프롬프트 미지원 환경(iOS Safari, 인앱 브라우저 등)에서도 한·영 OS별(iOS/Android/PC) 설치 안내 모달(`PwaInstallModal`)을 표시.
+  4. **`/` 홈페이지 및 `/game` UI 연동 (`src/promo/PromoApp.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/components/QuestStartScreen.tsx`)**:
+     - 홈페이지 히어로 CTA 영역(`promo-pwa-install-btn`)에 `홈 화면에 앱 설치` / `Install App` 버튼 추가.
+     - `/game` 우측 햄버거 메뉴(`menu-pwa-install-btn`), 설정 모달(`settings-pwa-install-btn`), 시작 화면(`quest-title-pwa-install-btn`)에 PWA 설치 버튼 및 설치 상태 배지 연동.
+- **검증 결과**:
+  - `npx tsc --noEmit && npm run build` 에러 없이 통과.
+  - Playwright E2E 검증(`1280x800` 데스크톱 KO · `390x844` 모바일 EN, `/`, `/game`, `/en/game/`): manifest 200 OK, 아이콘 200 OK, Service Worker 등록(`swCount: 1`), 설치 버튼/모달 동작, `beforeinstallprompt` 네이티브 호출, 모바일 가로 스크롤 0 및 콘솔 에러 0 확인.
+
 ## [2026-12-22 15:09 KST] [타워모드 OST Track 13~16 게임 캐릭터 포함 앨범 영상 재생성 · 기존 유튜브 영상 삭제 및 재업로드]
 - **작업 내용**:
   1. **기존 OST(Track 01~10) 스타일 통일 캐릭터 포함 커버/썸네일/1080p 영상 재생성 (`scripts/build_tower_ost_youtube.py`)**:

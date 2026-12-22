@@ -16,6 +16,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#faf7f0" />
   <meta name="background-color" content="#faf7f0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="눈히어로" />
+  <link rel="manifest" href="/manifest.json?v=20261222" />
   <link rel="icon" href="/favicon.ico?v=20261127" sizes="48x48" />
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=20261127" />
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=20261127" />
@@ -267,6 +272,13 @@
       redirectLegacyHash();
       window.addEventListener('hashchange', redirectLegacyHash);
     })();
+  </script>
+  <script>
+    window.__SNSHERO_DEFERRED_PWA_PROMPT__ = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__SNSHERO_DEFERRED_PWA_PROMPT__ = e;
+    });
   </script>
   <script type="module" src="/src/promo/main.tsx"></script>
   <script>

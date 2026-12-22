@@ -16,6 +16,7 @@ import {
   Package,
   Settings,
   Skull,
+  Smartphone,
   Store,
   Swords,
   Trophy,
@@ -50,6 +51,8 @@ import { QuestAdSenseShell } from './components/QuestAdSenseShell';
 import { castDiaSkillBarSlot } from '../dia/diaArenaSkillsBridge';
 import { isDiaRuntimeActive } from '../dia/diaViewMode';
 import { initQuestH5GamesAds, syncQuestH5AdSound } from './services/h5RewardedAds';
+import { PwaInstallModal } from '../components/PwaInstallModal';
+import { usePwaInstall } from '../lib/pwaInstall';
 
 const ElwinFacilityModal = lazy(() =>
   import('./components/ElwinFacilityModals').then((m) => ({ default: m.ElwinFacilityModal })),
@@ -258,6 +261,15 @@ export const QuestApp: React.FC = () => {
   isEpisode0AutoForcedRef.current = isEpisode0AutoForced;
   const [ostPreviewing, setOstPreviewing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const pwa = usePwaInstall();
+  const [showPwaGuide, setShowPwaGuide] = useState(false);
+  const handleInstallPwa = useCallback(async () => {
+    if (pwa.canNativePrompt) {
+      const outcome = await pwa.install();
+      if (outcome !== 'unavailable') return;
+    }
+    setShowPwaGuide(true);
+  }, [pwa]);
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
   const [arenaBossActive, setArenaBossActive] = useState<boolean>(false);
@@ -1959,6 +1971,25 @@ export const QuestApp: React.FC = () => {
                   </span>
                   <span className="text-[10px] text-[#524b3e]">{lang.toUpperCase()}</span>
                 </button>
+                {!pwa.isInstalled && (
+                  <button
+                    type="button"
+                    data-testid="menu-pwa-install-btn"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void handleInstallPwa();
+                    }}
+                    className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Smartphone className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
+                      <span>{lang === 'ko' ? '홈 화면에 앱 설치' : 'Install App'}</span>
+                    </span>
+                    <span className="rounded-sm bg-[#231e19] px-1.5 py-0.5 text-[10px] font-black text-[#f5d042]">
+                      PWA
+                    </span>
+                  </button>
+                )}
                 {hud.worldMode === 'tavern_interior' && (
                   <button
                     type="button"
@@ -2816,6 +2847,8 @@ export const QuestApp: React.FC = () => {
           onSelectLang={(nextLang) => setLang(nextLang)}
           onSaveNickname={handleSaveNickname}
           onResetSave={handleResetSave}
+          isPwaInstalled={pwa.isInstalled}
+          onInstallPwa={() => void handleInstallPwa()}
           onClose={() => setActiveModal(null)}
         />
       )}
@@ -2865,7 +2898,8 @@ export const QuestApp: React.FC = () => {
         hud.pendingFacilityModal !== 'library' &&
         hud.pendingFacilityModal !== 'cinema' &&
         hud.pendingFacilityModal !== 'concert_hall' &&
-        hud.pendingFacilityModal !== 'supply_shop' && (
+        hud.pendingFacilityModal !== 'supply_shop' &&
+        hud.pendingFacilityModal !== 'class_sanctuary' && (
           <ElwinFacilityModal
             facility={hud.pendingFacilityModal}
             lang={lang}
@@ -3397,6 +3431,14 @@ export const QuestApp: React.FC = () => {
         lang={lang}
         onDone={() => setFieldUltFx(null)}
       />
+
+      {showPwaGuide && (
+        <PwaInstallModal
+          lang={lang}
+          appName={lang === 'ko' ? '눈히어로 RPG' : 'SNSHero RPG'}
+          onClose={() => setShowPwaGuide(false)}
+        />
+      )}
     </div>
     </QuestAdSenseShell>
   );

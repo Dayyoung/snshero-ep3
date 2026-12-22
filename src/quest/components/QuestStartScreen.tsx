@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BookOpen, Info, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Info, RotateCcw, Smartphone } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { getSnsLogoUrl } from '../../hearthstone/components/SnsHeroArtKit';
 import type { QuestUIStrings } from '../i18n';
@@ -16,11 +16,13 @@ type Props = {
   onMap: () => void;
   onCredits: () => void;
   onReset: () => void;
+  canShowInstallPwa?: boolean;
+  onInstallPwa?: () => void;
 };
 
 const villageArt = '/quest-assets/webtoon';
 
-export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, onStart, onLanguage, onMap, onCredits, onReset }: Props) {
+export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, onStart, onLanguage, onMap, onCredits, onReset, canShowInstallPwa, onInstallPwa }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   const ko = lang === 'ko';
   const episode = String(hud.currentStage).padStart(2, '0');
@@ -93,6 +95,16 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
             <button type="button" data-testid="quest-title-chapters-btn" onClick={onMap} className="bq-row mt-2 flex min-h-11 items-center justify-center gap-2 px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849]">
               <BookOpen size={15} aria-hidden="true" /> {strings.openChapters}
             </button>
+            {canShowInstallPwa && onInstallPwa && (
+              <button
+                type="button"
+                data-testid="quest-title-pwa-install-btn"
+                onClick={onInstallPwa}
+                className="bq-row mt-2 flex min-h-11 items-center justify-center gap-2 border-[#9a7849] bg-[#f5e7c2] px-2 text-xs font-bold text-[#241c17] hover:bg-[#eedaa8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849]"
+              >
+                <Smartphone size={15} aria-hidden="true" /> {ko ? '홈 화면에 앱 설치' : 'Install App'}
+              </button>
+            )}
 
             {hud.hasSave && !confirmReset && (
               <button type="button" data-testid="quest-reset-btn" onClick={() => setConfirmReset(true)} className="mt-1 flex min-h-11 items-center gap-1.5 self-start text-xs font-bold text-[#8b3836] underline underline-offset-4">
