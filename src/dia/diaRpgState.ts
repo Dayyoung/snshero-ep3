@@ -154,10 +154,14 @@ export interface DiaBuildSummary {
   archetypeEn: string;
 }
 
+export type DiaUiMode = 'simple' | 'veteran';
+export const DIA_UI_MODE_STORAGE_KEY = 'dia_ui_mode_v1';
+
 export interface DiaRuntimeUiState {
   profile: DiaRpgProfile;
   derived: DiaDerivedStats;
   buildSummary: DiaBuildSummary;
+  uiMode: DiaUiMode;
   showEp4Modal: boolean;
   activeEpisode: number;
   inElwinVillage: boolean;
@@ -832,12 +836,25 @@ export function canUnlockOrUpgradeSkill(
 type Listener = (state: DiaRuntimeUiState) => void;
 const listeners = new Set<Listener>();
 
+function loadDiaUiMode(): DiaUiMode {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = window.localStorage.getItem(DIA_UI_MODE_STORAGE_KEY);
+      if (raw === 'veteran' || raw === 'simple') return raw;
+    }
+  } catch {
+    // ignore storage restriction
+  }
+  return 'simple';
+}
+
 let runtimeState: DiaRuntimeUiState = (() => {
   const profile = loadProfileFromStorage();
   return {
     profile,
     derived: computeDiaDerivedStats(profile),
     buildSummary: computeDiaBuildSummary(profile),
+    uiMode: loadDiaUiMode(),
     showEp4Modal: false,
     activeEpisode: 1,
     inElwinVillage: false,
@@ -847,6 +864,23 @@ let runtimeState: DiaRuntimeUiState = (() => {
     announcement: '',
   };
 })();
+
+export function getDiaUiMode(): DiaUiMode {
+  return runtimeState.uiMode;
+}
+
+export function setDiaUiMode(mode: DiaUiMode): void {
+  if (runtimeState.uiMode === mode) return;
+  runtimeState = { ...runtimeState, uiMode: mode };
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(DIA_UI_MODE_STORAGE_KEY, mode);
+    }
+  } catch {
+    // ignore
+  }
+  for (const fn of listeners) fn(runtimeState);
+}
 
 let onStatsMutatedCb: (() => void) | null = null;
 export function registerDiaStatsMutatedCallback(cb: () => void): void {
@@ -1347,6 +1381,133 @@ export function investDiaStat(stat: keyof DiaCoreStats, amount = 1): boolean {
       : `Invested +${spend} ${stat.toUpperCase()}`,
   );
   return true;
+}
+
+/**
+ * Beginner-friendly 1-tap stat auto-allocator tailored to the active class archetype.
+ */
+export function autoInvestRecommendedDiaStats(): { spent: number; summaryKo: string; summaryEn: string } {
+  const p = runtimeState.profile;
+  const total = p.unspentStatPoints;
+  if (total <= 0) {
+    return {
+      spent: 0,
+      summaryKo: '남은 스탯 포인트가 없습니다.',
+      summaryEn: 'No unspent stat points.',
+    };
+  }
+  const cid = p.classId || 'paladin';
+  const weights: Record<keyof DiaCoreStats, number> =
+    cid === 'sorceress' || cid === 'necromancer' || cid === 'warlock'
+      ? { vit: 0.55, ene: 0.3, str: 0.15, dex: 0 }
+      : cid === 'amazon' || cid === 'assassin'
+        ? { vit: 0.45, dex: 0.35, str: 0.2, ene: 0 }
+        : { vit: 0.5, str: 0.35, dex: 0.15, ene: 0 };
+
+  let rem = total;
+  const addVit = Math.min(rem, Math.max(1, Math.round(total * weights.vit)));
+  rem -= addVit;
+  const addMain = Math.min(rem, Math.round(total * (weights.ene || weights.dex || weights.str)));
+  rem -= addMain;
+  const addStr = weights.ene > 0 || weights.dex > 0 ? rem : 0;
+  const leftover = weights.ene > 0 || weights.dex > 0 ? 0 : rem;
+
+  p.investedStats.vit += addVit + leftover;
+  if (weights.ene > 0) {
+    p.investedStats.ene += addMain;
+    p.investedStats.str += addStr;
+  } else if (weights.dex > 0 && (cid === 'amazon' || cid === 'assassin')) {
+    p.investedStats.dex += addMain;
+    p.investedStats.str += addStr;
+  } else {
+    p.investedStats.str += addMain;
+    p.investedStats.dex += addStr;
+  }
+  p.unspentStatPoints = 0;
+
+  const summaryKo = `추천 스탯 ${total}점 자동 분배 완료! (활력/주스탯 중심)`;
+  const summaryEn = `Auto-allocated ${total} stat points for your class!`;
+  notify(runtimeState.lang === 'ko' ? summaryKo : summaryEn);
+  return { spent: total, summaryKo, summaryEn };
+}
+
+function scoreDiaEquipPower(item: DiaEquipItem | null | undefined): number {
+  if (!item) return 0;
+  const s = item.stats || {};
+  const rarityBonus: Record<DiaEquipItem['rarity'], number> = {
+    low: 0,
+    normal: 5,
+    superior: 10,
+    socketed: 12,
+    magic: 20,
+    rare: 35,
+    crafted: 50,
+    set: 58,
+    unique: 72,
+    runeword: 95,
+  };
+  return (
+    (s.atk || 0) * 1.4 +
+    (s.rangedAtk || 0) * 1.4 +
+    (s.spellPct || 0) * 1.8 +
+    (s.def || 0) * 0.45 +
+    (s.hp || 0) * 0.4 +
+    (s.mp || 0) * 0.25 +
+    (s.allSkills || 0) * 45 +
+    (s.allRes || 0) * 1.6 +
+    (s.edPct || 0) * 0.6 +
+    (s.iasPct || 0) * 1.1 +
+    (s.fcrPct || 0) * 1.1 +
+    (s.critPct || 0) * 2.2 +
+    (s.cbPct || 0) * 1.5 +
+    (s.mfPct || 0) * 0.3 +
+    (rarityBonus[item.rarity] || 0)
+  );
+}
+
+/**
+ * Beginner-friendly 1-tap auto-equip: equips strictly stronger wearable gear from the bag.
+ */
+export function autoEquipBestDiaGear(): { equippedCount: number; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  let equippedCount = 0;
+
+  // Iterate snapshot IDs since equipDiaItem mutates inventory
+  const candidates = p.inventory
+    .filter((it) => it.itemCategory !== 'charm' && it.itemCategory !== 'jewel')
+    .sort((a, b) => scoreDiaEquipPower(b) - scoreDiaEquipPower(a));
+
+  for (const cand of candidates) {
+    const derived = computeDiaDerivedStats(p);
+    const reqClass = getDiaItemRequiredClass(cand);
+    if (reqClass && p.classId !== reqClass) continue;
+    if (p.level < cand.reqLevel || derived.str < cand.reqStr || derived.dex < cand.reqDex) continue;
+    if (cand.ethereal && !cand.stats.indestructible && cand.durability !== undefined && cand.durability <= 0) continue;
+
+    let targetSlot: DiaEquipSlot = cand.slot;
+    if (cand.slot === 'ring1' || cand.slot === 'ring2') {
+      const s1 = scoreDiaEquipPower(p.equipment.ring1);
+      const s2 = scoreDiaEquipPower(p.equipment.ring2);
+      targetSlot = s1 <= s2 ? 'ring1' : 'ring2';
+    }
+    const curScore = scoreDiaEquipPower(p.equipment[targetSlot]);
+    const candScore = scoreDiaEquipPower(cand);
+    if (!p.equipment[targetSlot] || candScore > curScore + 2) {
+      const res = equipDiaItem(cand.id, targetSlot);
+      if (res.ok) equippedCount += 1;
+    }
+  }
+
+  const msgKo =
+    equippedCount > 0
+      ? `더 강력한 장비 ${equippedCount}개를 자동으로 장착했습니다!`
+      : '이미 보유 중인 최적의 장비를 모두 착용하고 있습니다.';
+  const msgEn =
+    equippedCount > 0
+      ? `Auto-equipped ${equippedCount} upgrade(s)!`
+      : 'You already have your best wearable gear equipped.';
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { equippedCount, msgKo, msgEn };
 }
 
 /* ============================================================================

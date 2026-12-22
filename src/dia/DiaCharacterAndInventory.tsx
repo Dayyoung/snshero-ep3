@@ -22,6 +22,8 @@ import { DIA_CLASS_MAP } from './diaSkillsData';
 import {
   DIA_BAG_CAPACITY,
   assignPotionToBelt,
+  autoEquipBestDiaGear,
+  autoInvestRecommendedDiaStats,
   buyDiaPotionWithGold,
   collectDiaDropPayload,
   cubeCraftItem,
@@ -49,6 +51,7 @@ import {
   type DiaDerivedStats,
   type DiaItemTargetRef,
   type DiaRpgProfile,
+  type DiaUiMode,
 } from './diaRpgState';
 import {
   DIA_EQUIP_SLOTS,
@@ -225,6 +228,7 @@ interface DiaCharacterPanelProps {
   derived: DiaDerivedStats;
   liveGold: number;
   lang: 'ko' | 'en';
+  uiMode?: DiaUiMode;
   onOpenSanctuary: () => void;
   onOpenClassModal: () => void;
 }
@@ -234,10 +238,12 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
   derived,
   liveGold,
   lang,
+  uiMode = 'simple',
   onOpenSanctuary,
   onOpenClassModal,
 }) => {
   const ko = lang === 'ko';
+  const isSimple = uiMode === 'simple';
   const cls = profile.classId ? DIA_CLASS_MAP[profile.classId] : null;
   const unspent = profile.unspentStatPoints;
 
@@ -332,53 +338,61 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
         </div>
       </div>
 
-      {/* Authentic Diablo II /players 1..8 Difficulty & NoDrop Selector */}
-      <div className="dia-paper-inset rounded-sm p-2.5">
-        <div className="flex items-center justify-between text-xs font-black text-[#241c17]">
-          <span className="flex items-center gap-1.5">
-            <Users size={13} color="#a12f35" aria-hidden="true" />
-            <span>{ko ? '디아블로2 인원수 보정 (/players)' : 'D2 /players NoDrop Scaling'}</span>
-          </span>
-          <span className="text-[11px] font-black text-[#a12f35] dia-tabular">
-            /players {profile.playersCount}
-          </span>
+      {/* Authentic Diablo II /players 1..8 Difficulty & NoDrop Selector (Veteran Mode) */}
+      {!isSimple && (
+        <div className="dia-paper-inset rounded-sm p-2.5">
+          <div className="flex items-center justify-between text-xs font-black text-[#241c17]">
+            <span className="flex items-center gap-1.5">
+              <Users size={13} color="#a12f35" aria-hidden="true" />
+              <span>{ko ? '디아블로2 인원수 보정 (/players)' : 'D2 /players NoDrop Scaling'}</span>
+            </span>
+            <span className="text-[11px] font-black text-[#a12f35] dia-tabular">
+              /players {profile.playersCount}
+            </span>
+          </div>
+          <div className="mt-1.5 grid grid-cols-8 gap-1">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
+              const active = profile.playersCount === n;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setDiaPlayersCount(n)}
+                  className={`min-h-[32px] rounded-sm border text-xs font-black dia-tabular ${
+                    active
+                      ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
+                      : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42] hover:border-[#95877a]'
+                  }`}
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className="mt-1.5 grid grid-cols-8 gap-1">
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
-            const active = profile.playersCount === n;
-            return (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setDiaPlayersCount(n)}
-                className={`min-h-[32px] rounded-sm border text-xs font-black dia-tabular ${
-                  active
-                    ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
-                    : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42] hover:border-[#95877a]'
-                }`}
-              >
-                {n}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      )}
 
       {/* Core Attributes (STR / DEX / VIT / ENE) */}
       <div className="dia-paper-inset rounded-sm p-3 space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-xs font-black text-[#241c17]">
             {ko ? '4대 핵심 능력치' : 'Core Attributes'}
           </span>
-          {unspent > 0 ? (
-            <span className="rounded-sm bg-[#a12f35] px-2 py-0.5 text-[11px] font-black text-[#faf7f0] dia-tabular">
-              {ko ? `남은 스탯 +${unspent}` : `+${unspent} Pts`}
-            </span>
-          ) : (
-            <span className="text-[11px] font-bold text-[#6b6058]">
-              {ko ? '레벨업 당 +5 지급' : '+5 per Level'}
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {unspent > 0 ? (
+              <button
+                type="button"
+                onClick={() => autoInvestRecommendedDiaStats()}
+                className="dia-crimson-btn min-h-[32px] px-2.5 text-[11px] font-black"
+              >
+                {ko ? `추천 자동 분배 (+${unspent})` : `Auto-Allocate (+${unspent})`}
+              </button>
+            ) : (
+              <span className="text-[11px] font-bold text-[#6b6058]">
+                {ko ? '레벨업 당 +5 지급' : '+5 per Level'}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="space-y-1.5">
@@ -429,153 +443,187 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
           {ko ? '전투 · 저항 · 디아블로2 특수 옵션' : 'Combat, Resistances & D2 Affixes'}
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 text-xs dia-tabular">
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-            <span className="text-[#574b42]">{ko ? '생명력 / 마나' : 'Life / Mana'}</span>
-            <span className="font-black text-[#241c17]">
-              {derived.maxHp} / {derived.maxMp}
-            </span>
-          </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-            <span className="text-[#574b42]">{ko ? '근접 / 원거리' : 'Melee / Ranged'}</span>
-            <span className="font-black text-[#241c17]">
-              {derived.meleeAtk} / {derived.rangedAtk}
-            </span>
-          </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-            <span className="text-[#574b42]">{ko ? '방어력 / 막기' : 'Def / Block'}</span>
-            <span className="font-black text-[#241c17]">
-              {derived.defense} / {derived.blockChance}%
-            </span>
-          </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-            <span className="text-[#574b42]">{ko ? '모든 스킬 / 매찬' : '+Skills / MF'}</span>
-            <span className="font-black text-[#704c24]">
-              +{derived.allSkills} / {derived.magicFind}%
-            </span>
-          </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-            <span className="text-[#574b42]">{ko ? '공속 / 패캐 / 달려' : 'IAS / FCR / FRW'}</span>
-            <span className="font-black text-[#241c17]">
-              {derived.iasPct}/{derived.fcrPct}/{derived.frwPct}%
-            </span>
-          </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-            <span className="text-[#574b42]">{ko ? '강타 / 치명 / 뎀감' : 'CB / DS / DR'}</span>
-            <span className="font-black text-[#241c17]">
-              {derived.cbPct}/{derived.dsPct}/{derived.drPct}%
-            </span>
-          </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-            <span className="text-[#574b42]">{ko ? '피흡 / 마흡' : 'LL / ML'}</span>
-            <span className="font-black text-[#a12f35]">
-              {derived.lifeStealPct}% / {derived.manaStealPct}%
-            </span>
-          </div>
-          <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
-            <span className="text-[#574b42]">{ko ? '부적 / 골찬' : 'Charms / GF'}</span>
-            <span className="font-black text-[#365f4d]">
-              {derived.activeCharmsCount} / +{derived.goldFind}%
-            </span>
-          </div>
-        </div>
-
-        {/* Difficulty & Reincarnation Resistance Penalty + 4 Elemental Resistances */}
-        <div className="space-y-1.5 pt-1">
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-black">
-            <span
-              className={`rounded-sm border px-1.5 py-0.5 ${
-                derived.resPenalty < 0
-                  ? 'border-[#dc2626]/50 bg-[#fef2f2] text-[#b91c1c]'
-                  : 'border-[#ded3c7] bg-[#faf7f0] text-[#574b42]'
-              }`}
-            >
+        {isSimple ? (
+          <div className="grid grid-cols-2 gap-1.5 text-xs dia-tabular">
+            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+              <span className="text-[#574b42]">{ko ? '생명력 / 마나' : 'Life / Mana'}</span>
+              <span className="font-black text-[#241c17]">
+                {derived.maxHp} / {derived.maxMp}
+              </span>
+            </div>
+            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+              <span className="text-[#574b42]">{ko ? '근접 / 원거리' : 'Melee / Ranged'}</span>
+              <span className="font-black text-[#241c17]">
+                {derived.meleeAtk} / {derived.rangedAtk}
+              </span>
+            </div>
+            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+              <span className="text-[#574b42]">{ko ? '방어력 / 막기' : 'Def / Block'}</span>
+              <span className="font-black text-[#241c17]">
+                {derived.defense} / {derived.blockChance}%
+              </span>
+            </div>
+            <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+              <span className="text-[#574b42]">{ko ? '모든 스킬 / 매찬' : '+Skills / MF'}</span>
+              <span className="font-black text-[#704c24]">
+                +{derived.allSkills} / {derived.magicFind}%
+              </span>
+            </div>
+            <div className="col-span-2 rounded-sm border border-[#ded3c7] bg-[#faf7f0]/80 px-2.5 py-1.5 text-[11px] font-bold text-[#6b6058]">
               {ko
-                ? `${derived.reincarnation}환생 · ${derived.difficultyTierKo} (저항 패널티 ${derived.resPenalty}%)`
-                : `NG+${derived.reincarnation} · ${derived.difficultyTierEn} (Res Penalty ${derived.resPenalty}%)`}
-            </span>
-            <span className="text-[#574b42] dia-tabular">
-              {ko
-                ? `원소 피격 배율 ×${derived.elementalDamageMult.toFixed(2)}`
-                : `Elem Taken ×${derived.elementalDamageMult.toFixed(2)}`}
-            </span>
+                ? '상단 [전문가] 전환 시 4원소 저항 · 공속/패캐 프레임 · /players 보정을 설정할 수 있습니다.'
+                : 'Switch to [Expert] above for Elemental Resists, Breakpoints & /players scaling.'}
+            </div>
           </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-1.5 text-xs dia-tabular">
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+                <span className="text-[#574b42]">{ko ? '생명력 / 마나' : 'Life / Mana'}</span>
+                <span className="font-black text-[#241c17]">
+                  {derived.maxHp} / {derived.maxMp}
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+                <span className="text-[#574b42]">{ko ? '근접 / 원거리' : 'Melee / Ranged'}</span>
+                <span className="font-black text-[#241c17]">
+                  {derived.meleeAtk} / {derived.rangedAtk}
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+                <span className="text-[#574b42]">{ko ? '방어력 / 막기' : 'Def / Block'}</span>
+                <span className="font-black text-[#241c17]">
+                  {derived.defense} / {derived.blockChance}%
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+                <span className="text-[#574b42]">{ko ? '모든 스킬 / 매찬' : '+Skills / MF'}</span>
+                <span className="font-black text-[#704c24]">
+                  +{derived.allSkills} / {derived.magicFind}%
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+                <span className="text-[#574b42]">{ko ? '공속 / 패캐 / 달려' : 'IAS / FCR / FRW'}</span>
+                <span className="font-black text-[#241c17]">
+                  {derived.iasPct}/{derived.fcrPct}/{derived.frwPct}%
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+                <span className="text-[#574b42]">{ko ? '강타 / 치명 / 뎀감' : 'CB / DS / DR'}</span>
+                <span className="font-black text-[#241c17]">
+                  {derived.cbPct}/{derived.dsPct}/{derived.drPct}%
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+                <span className="text-[#574b42]">{ko ? '피흡 / 마흡' : 'LL / ML'}</span>
+                <span className="font-black text-[#a12f35]">
+                  {derived.lifeStealPct}% / {derived.manaStealPct}%
+                </span>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex justify-between">
+                <span className="text-[#574b42]">{ko ? '부적 / 골찬' : 'Charms / GF'}</span>
+                <span className="font-black text-[#365f4d]">
+                  {derived.activeCharmsCount} / +{derived.goldFind}%
+                </span>
+              </div>
+            </div>
 
-          <div className="grid grid-cols-4 gap-1 text-[11px] font-black dia-tabular">
-            {(
-              [
-                {
-                  key: 'fire',
-                  label: ko ? '화염' : 'Fire',
-                  val: derived.fireRes,
-                  cap: derived.maxFireRes,
-                  baseColor: 'text-[#b91c1c]',
-                },
-                {
-                  key: 'cold',
-                  label: ko ? '냉기' : 'Cold',
-                  val: derived.coldRes,
-                  cap: derived.maxColdRes,
-                  baseColor: 'text-[#1d4ed8]',
-                },
-                {
-                  key: 'light',
-                  label: ko ? '번개' : 'Light',
-                  val: derived.lightRes,
-                  cap: derived.maxLightRes,
-                  baseColor: 'text-[#a16207]',
-                },
-                {
-                  key: 'poison',
-                  label: ko ? '독' : 'Psn',
-                  val: derived.poisonRes,
-                  cap: derived.maxPoisonRes,
-                  baseColor: 'text-[#15803d]',
-                },
-              ] as const
-            ).map((r) => {
-              const isNeg = r.val < 0;
-              const isMax = r.val >= r.cap;
-              return (
-                <div
-                  key={r.key}
-                  title={
-                    ko
-                      ? `${r.label} 저항 ${r.val}% (최대 ${r.cap}%) · 환생 패널티 ${derived.resPenalty}%`
-                      : `${r.label} Res ${r.val}% (Cap ${r.cap}%) · Penalty ${derived.resPenalty}%`
-                  }
-                  className={`rounded-sm border px-1.5 py-1 text-center ${
-                    isNeg
-                      ? 'border-[#dc2626] bg-[#fef2f2] text-[#b91c1c]'
-                      : isMax
-                        ? 'border-[#d97706] bg-[#fffbeb] text-[#92400e]'
-                        : `border-[#ded3c7] bg-[#faf7f0] ${r.baseColor}`
+            {/* Difficulty & Reincarnation Resistance Penalty + 4 Elemental Resistances */}
+            <div className="space-y-1.5 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-black">
+                <span
+                  className={`rounded-sm border px-1.5 py-0.5 ${
+                    derived.resPenalty < 0
+                      ? 'border-[#dc2626]/50 bg-[#fef2f2] text-[#b91c1c]'
+                      : 'border-[#ded3c7] bg-[#faf7f0] text-[#574b42]'
                   }`}
                 >
-                  <div>
-                    {r.label} {r.val}%
-                  </div>
-                  <div className="text-[9px] font-bold opacity-75">
-                    /{r.cap}%
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  {ko
+                    ? `${derived.reincarnation}환생 · ${derived.difficultyTierKo} (저항 패널티 ${derived.resPenalty}%)`
+                    : `NG+${derived.reincarnation} · ${derived.difficultyTierEn} (Res Penalty ${derived.resPenalty}%)`}
+                </span>
+                <span className="text-[#574b42] dia-tabular">
+                  {ko
+                    ? `원소 피격 배율 ×${derived.elementalDamageMult.toFixed(2)}`
+                    : `Elem Taken ×${derived.elementalDamageMult.toFixed(2)}`}
+                </span>
+              </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-[#66574a] dia-tabular">
-            <span>
-              {ko
-                ? `스탯 보너스: 활력→화염/독 +${derived.statVitResBonus}% · 마력→냉기/번개 +${derived.statEneResBonus}%`
-                : `Stat Bonus: VIT→Fire/Psn +${derived.statVitResBonus}% · ENE→Cold/Light +${derived.statEneResBonus}%`}
-            </span>
-            {derived.drPct > 0 && (
-              <span className="text-[#241c17]">
-                {ko ? `물리 피해 감소 ${derived.drPct}%` : `Phys DR ${derived.drPct}%`}
-              </span>
-            )}
-          </div>
-        </div>
+              <div className="grid grid-cols-4 gap-1 text-[11px] font-black dia-tabular">
+                {(
+                  [
+                    {
+                      key: 'fire',
+                      label: ko ? '화염' : 'Fire',
+                      val: derived.fireRes,
+                      cap: derived.maxFireRes,
+                      baseColor: 'text-[#b91c1c]',
+                    },
+                    {
+                      key: 'cold',
+                      label: ko ? '냉기' : 'Cold',
+                      val: derived.coldRes,
+                      cap: derived.maxColdRes,
+                      baseColor: 'text-[#1d4ed8]',
+                    },
+                    {
+                      key: 'light',
+                      label: ko ? '번개' : 'Light',
+                      val: derived.lightRes,
+                      cap: derived.maxLightRes,
+                      baseColor: 'text-[#a16207]',
+                    },
+                    {
+                      key: 'poison',
+                      label: ko ? '독' : 'Psn',
+                      val: derived.poisonRes,
+                      cap: derived.maxPoisonRes,
+                      baseColor: 'text-[#15803d]',
+                    },
+                  ] as const
+                ).map((r) => {
+                  const isNeg = r.val < 0;
+                  const isMax = r.val >= r.cap;
+                  return (
+                    <div
+                      key={r.key}
+                      title={
+                        ko
+                          ? `${r.label} 저항 ${r.val}% (최대 ${r.cap}%) · 환생 패널티 ${derived.resPenalty}%`
+                          : `${r.label} Res ${r.val}% (Cap ${r.cap}%) · Penalty ${derived.resPenalty}%`
+                      }
+                      className={`rounded-sm border px-1.5 py-1 text-center ${
+                        isNeg
+                          ? 'border-[#dc2626] bg-[#fef2f2] text-[#b91c1c]'
+                          : isMax
+                            ? 'border-[#d97706] bg-[#fffbeb] text-[#92400e]'
+                            : `border-[#ded3c7] bg-[#faf7f0] ${r.baseColor}`
+                      }`}
+                    >
+                      <div>
+                        {r.label} {r.val}%
+                      </div>
+                      <div className="text-[9px] font-bold opacity-75">/{r.cap}%</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-bold text-[#66574a] dia-tabular">
+                <span>
+                  {ko
+                    ? `스탯 보너스: 활력→화염/독 +${derived.statVitResBonus}% · 마력→냉기/번개 +${derived.statEneResBonus}%`
+                    : `Stat Bonus: VIT→Fire/Psn +${derived.statVitResBonus}% · ENE→Cold/Light +${derived.statEneResBonus}%`}
+                </span>
+                {derived.drPct > 0 && (
+                  <span className="text-[#241c17]">
+                    {ko ? `물리 피해 감소 ${derived.drPct}%` : `Phys DR ${derived.drPct}%`}
+                  </span>
+                )}
+              </div>
+            </div>
+          </>
+        )}
 
         {(derived.cannotBeFrozen || derived.teleport) && (
           <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -627,6 +675,7 @@ interface DiaInventoryPanelProps {
   lang: 'ko' | 'en';
   liveGold?: number;
   initialSubTab?: DiaInvSubTab;
+  uiMode?: DiaUiMode;
 }
 
 const GEM_FAMILIES: Array<{ id: DiaGemFamily | 'all'; ko: string; en: string }> = [
@@ -646,8 +695,10 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
   lang,
   liveGold = 0,
   initialSubTab = 'gear',
+  uiMode = 'simple',
 }) => {
   const ko = lang === 'ko';
+  const isSimple = uiMode === 'simple';
   const [subTab, setSubTab] = useState<DiaInvSubTab>(initialSubTab);
   const [selectedTarget, setSelectedTarget] = useState<DiaItemTargetRef | null>(null);
   const [socketDrawerOpen, setSocketDrawerOpen] = useState<boolean>(false);
@@ -658,6 +709,12 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
   useEffect(() => {
     setSubTab(initialSubTab);
   }, [initialSubTab]);
+
+  useEffect(() => {
+    if (isSimple && (subTab === 'stash' || subTab === 'cube')) {
+      setSubTab('gear');
+    }
+  }, [isSimple, subTab]);
 
   const selectedItem: DiaEquipItem | null = useMemo(() => {
     if (!selectedTarget) return null;
@@ -764,35 +821,50 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
 
   return (
     <div className="flex flex-col gap-3 text-[#241c17]">
-      {/* 4 Sub-Tab Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="tablist">
+      {/* 2 Tabs in Simple Mode / 4 Tabs in Expert Mode */}
+      <div className={`grid ${isSimple ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'} gap-1.5`} role="tablist">
         {(
-          [
-            {
-              id: 'gear' as const,
-              icon: Backpack,
-              ko: `장비·부적 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-              en: `Gear & Bag (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-            },
-            {
-              id: 'stash' as const,
-              icon: Gem,
-              ko: `보석·룬 (${totalGemCount + totalRuneCount})`,
-              en: `Gems & Runes (${totalGemCount + totalRuneCount})`,
-            },
-            {
-              id: 'potions' as const,
-              icon: FlaskConical,
-              ko: `물약·상점 (${totalPotionCount})`,
-              en: `Potions (${totalPotionCount})`,
-            },
-            {
-              id: 'cube' as const,
-              icon: Box,
-              ko: '호라드림 함·도감',
-              en: 'Cube & Drop Odds',
-            },
-          ]
+          isSimple
+            ? [
+                {
+                  id: 'gear' as const,
+                  icon: Backpack,
+                  ko: `장비·가방 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                  en: `Gear & Bag (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                },
+                {
+                  id: 'potions' as const,
+                  icon: FlaskConical,
+                  ko: `물약·상점 (${totalPotionCount})`,
+                  en: `Potions (${totalPotionCount})`,
+                },
+              ]
+            : [
+                {
+                  id: 'gear' as const,
+                  icon: Backpack,
+                  ko: `장비·부적 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                  en: `Gear & Bag (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                },
+                {
+                  id: 'stash' as const,
+                  icon: Gem,
+                  ko: `보석·룬 (${totalGemCount + totalRuneCount})`,
+                  en: `Gems & Runes (${totalGemCount + totalRuneCount})`,
+                },
+                {
+                  id: 'potions' as const,
+                  icon: FlaskConical,
+                  ko: `물약·상점 (${totalPotionCount})`,
+                  en: `Potions (${totalPotionCount})`,
+                },
+                {
+                  id: 'cube' as const,
+                  icon: Box,
+                  ko: '호라드림 함·도감',
+                  en: 'Cube & Drop Odds',
+                },
+              ]
         ).map((t) => {
           const Icon = t.icon;
           const active = subTab === t.id;
@@ -803,7 +875,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               role="tab"
               aria-selected={active}
               onClick={() => setSubTab(t.id)}
-              className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-sm border px-2 text-xs font-black transition ${
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm border px-2 text-xs font-black transition ${
                 active
                   ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
                   : 'border-[#cfc3b5] bg-[#f5eee3] text-[#241c17] hover:border-[#95877a]'
@@ -837,15 +909,26 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
         <div className="space-y-3">
           {/* 10 Equipment Slots */}
           <div className="dia-paper-inset rounded-sm p-3">
-            <div className="mb-2 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black text-[#241c17]">
                 {ko ? '10슬롯 장착 장비 (클릭하여 상세·소켓 관리)' : '10 Equipped Slots (Click to Inspect / Socket)'}
               </span>
-              <span className="text-[11px] font-bold text-[#704c24] dia-tabular">
-                {ko
-                  ? `누적 드랍 ${profile.dropStats.totalDrops} · 유니크 ${profile.dropStats.uniquesFound} · 세트 ${profile.dropStats.setsFound}`
-                  : `Drops ${profile.dropStats.totalDrops} · Uniques ${profile.dropStats.uniquesFound} · Sets ${profile.dropStats.setsFound}`}
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => showResult(autoEquipBestDiaGear())}
+                  className="dia-crimson-btn min-h-[34px] px-2.5 text-[11px] font-black"
+                >
+                  {ko ? '최적 장비 자동 장착' : 'Auto-Equip Best'}
+                </button>
+                {!isSimple && (
+                  <span className="text-[11px] font-bold text-[#704c24] dia-tabular">
+                    {ko
+                      ? `누적 드랍 ${profile.dropStats.totalDrops} · 유니크 ${profile.dropStats.uniquesFound} · 세트 ${profile.dropStats.setsFound}`
+                      : `Drops ${profile.dropStats.totalDrops} · Uniques ${profile.dropStats.uniquesFound} · Sets ${profile.dropStats.setsFound}`}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">

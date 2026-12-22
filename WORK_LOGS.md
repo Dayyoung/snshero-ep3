@@ -7313,3 +7313,18 @@
   - `src/quest/services/h5RewardedAds.ts` & `src/hearthstone/services/h5RewardedAds.ts`: JSDoc 주석 동기화.
 - **검증**: `npx tsc --noEmit && npm run build` 성공(`EXIT=0`), Playwright 2종(`1280×800 ko` 정순 / `390×844 en` 역순) 통과 — 둘 다 `150G → 650G`, `동상자 x3 → x4`(`3개 → 4개`, `사용 (4)`), `overflow: false`, `errors: []`, 스크린샷 2장 육안 확인.
 - **커밋 처리**: 수정 4개 파일 + `WORK_LOGS.md`만 로컬 `git commit` 수행 (`git push` 미실행, 기존 dirty 파일 미접촉).
+
+## 2026-12-22 — `/dia` 트리플A 리팩토링 (4단계: 스킬 시너지/룬워드·젤다 치비 그래픽·모션/VFX·SNSHero 디자인 UI/UX 통합)
+- **Phase 1 (시스템·알고리즘, 커밋 `36f27811`)**:
+  - `src/dia/diaSkillsData.ts`, `src/dia/diaRpgState.ts`, `src/dia/diaArenaSkillsBridge.ts`: 8직업 240개 스킬에 정통 디아2 하드포인트 시너지 263개(`DIA_SKILL_SYNERGIES`, `computeDiaSkillSynergyBonus`) 및 `+All Skills` 소프트 랭크(`getEffectiveSkillRank`) 적용, `d2survivors.org`식 3택 스킬 선택 시너지 배지 연동.
+  - `src/dia/diaD2UniquesSetsRunewords.ts`, `src/dia/diaItemsData.ts`, `src/dia/diaDropEngine.ts`: 룬워드 43종 → 83종 확장, 직업 전용 베이스(`reqClass`) 검증, 호라드림의 함 조합식(`cubeCraftItem`, `cubeRerollMagicItem`, `cubeUpgradeEquipTier`, `cubeUnsocketItem`) 구현.
+- **Phase 2 (Google Flow `Nano Banana 3` 2K 젤다풍 치비 월드, 커밋 `ef4cd2b0`)**:
+  - Google Flow(`Nano Banana 3`, 2K, 사고 수준 높음)로 젤다풍 치비 타일 4종·프롭 12종·VFX 12종(총 28개 WebP) 생성 및 `scripts/forge_dia_zelda_world.py` 크로마키/언프리멀티플라이 추출.
+  - `src/dia/diaZeldaWorldAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/dia/arenaQuarterViewPatch.ts`: 필드·엘윈 허브·타워 아레나 바닥 텍스처 및 깊이 정렬 프롭/조명 통합.
+- **Phase 3 (AAA 캐릭터 모션 & 다층 VFX, 커밋 `c7951deb`)**:
+  - `src/dia/quarterViewPatch.ts`, `src/dia/arenaQuarterViewPatch.ts`: 호흡·걷기 바운스/스쿼시-스트레치·3단계 공격 돌진(예비동작→돌진→회수)·대시 잔상/질풍(`vfx_dash_swoosh`)·발자국 먼지·피격 반동/섬광.
+  - `src/dia/diaArenaSkillsBridge.ts`: `world/vfx/*.webp` 12종 및 90개 원소 파티클 풀(`DiaJuiceParticle`, `DiaImpactFlash`) 적용.
+- **Phase 4 (SNSHero `docs/Design.md` UI/UX 통합 & 모바일 QA)**:
+  - `src/dia/diaRpg.css`, `src/dia/DiaSkillTreePanel.tsx`: 어두운 고딕 창/석판을 SNSHero 웜 페이퍼(`#faf7f0`/`#f5eee3`/`#241c17`/`#a12f35`/`#365f4d`/`#704c24`) 규격으로 전면 통일.
+  - `src/dia/diaRpgState.ts`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`: `간편 / 전문가`(`Simple / Expert`) 1탭 스위치, `추천 자동 분배`(`autoInvestRecommendedDiaStats`), `최적 장비 자동 장착`(`autoEquipBestDiaGear`), 모바일 3택 스킬 선택 시 스킬트리 접기/펼치기 도입.
+- **검증**: `npx tsc --noEmit`, `npx tsx` 디아2 로직 어서션(240스킬·263시너지·83룬워드·큐브 조합), `npm run build` 통과 및 Playwright 데스크톱(`1280×800 ko`)·모바일(`390×844 en`) 실측 통과(`errors: []`, `failedAssets: []`, `overflowX: false`, 스크린샷 육안 확인).

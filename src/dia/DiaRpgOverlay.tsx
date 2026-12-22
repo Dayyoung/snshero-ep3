@@ -24,6 +24,7 @@ import {
   pickDiaSkillChoices,
   respecClassAndFullReset,
   respecStatsOnly,
+  setDiaUiMode,
   subscribeDiaRpg,
   type DiaRuntimeUiState,
 } from './diaRpgState';
@@ -70,6 +71,7 @@ export const DiaRpgOverlay: React.FC = () => {
     state.profile.classId || 'paladin',
   );
   const [sanctuaryConfirm, setSanctuaryConfirm] = useState<SanctuaryConfirm>(null);
+  const [showMobilePickerTree, setShowMobilePickerTree] = useState<boolean>(false);
 
   useEffect(() => {
     const unsub = subscribeDiaRpg((next) => {
@@ -832,24 +834,43 @@ export const DiaRpgOverlay: React.FC = () => {
                     )}
                   </div>
 
-                  {/* Right (or Bottom on < xl): Live Diablo 2 Skill Tree */}
-                  <div
-                    data-testid="dia-skill-picker-tree"
-                    className="dia-d2-window rounded-sm p-2.5 sm:p-3"
-                  >
-                    <DiaSkillTreePanel
-                      profile={state.profile}
-                      buildSummary={state.buildSummary}
-                      allSkills={state.derived.allSkills}
-                      lang={lang}
-                      offeredSkillIds={unspentSkills > 0 ? skillChoices.map((c) => c.skill.id) : []}
-                      focusedSkillId={hoveredPickerSkillId || skillChoices[0]?.skill.id || null}
-                      compact
-                      onOpenClassModal={() => {
-                        setActiveWindow(null);
-                        openEp4SetupModal(false);
-                      }}
-                    />
+                  {/* Right (or Collapsible on Mobile Simple Mode): Live Skill Tree */}
+                  <div className="space-y-2">
+                    <div className="flex justify-end xl:hidden">
+                      <button
+                        type="button"
+                        onClick={() => setShowMobilePickerTree((v) => !v)}
+                        className="dia-paper-btn min-h-[40px] px-3 text-xs font-black"
+                      >
+                        {showMobilePickerTree
+                          ? lang === 'ko'
+                            ? '▲ 스킬트리 접기'
+                            : '▲ Hide Skill Tree'
+                          : lang === 'ko'
+                            ? '▼ 전체 스킬트리 함께 보기'
+                            : '▼ Show Full Skill Tree'}
+                      </button>
+                    </div>
+                    <div
+                      data-testid="dia-skill-picker-tree"
+                      className={`dia-d2-window rounded-sm p-2.5 sm:p-3 ${
+                        showMobilePickerTree ? 'block' : 'hidden xl:block'
+                      }`}
+                    >
+                      <DiaSkillTreePanel
+                        profile={state.profile}
+                        buildSummary={state.buildSummary}
+                        allSkills={state.derived.allSkills}
+                        lang={lang}
+                        offeredSkillIds={unspentSkills > 0 ? skillChoices.map((c) => c.skill.id) : []}
+                        focusedSkillId={hoveredPickerSkillId || skillChoices[0]?.skill.id || null}
+                        compact
+                        onOpenClassModal={() => {
+                          setActiveWindow(null);
+                          openEp4SetupModal(false);
+                        }}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -886,7 +907,7 @@ export const DiaRpgOverlay: React.FC = () => {
        * =================================================================== */}
       {activeWindow === 'skills' && (
         <div
-          className="pointer-events-auto fixed inset-0 z-[72] flex h-[100dvh] items-center justify-center bg-black/78 p-2 sm:p-4 backdrop-blur-xs"
+          className="pointer-events-auto fixed inset-0 z-[72] flex h-[100dvh] items-center justify-center bg-[#241c17]/60 p-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'ko' ? '디아블로2 스킬트리창' : 'Diablo 2 Skill Tree'}
@@ -903,20 +924,20 @@ export const DiaRpgOverlay: React.FC = () => {
                 {cls ? (
                   <DiaClassEmblem classId={cls.id} size={32} active />
                 ) : (
-                  <Swords size={20} color="#d4af37" aria-hidden="true" />
+                  <Swords size={20} color="#a12f35" aria-hidden="true" />
                 )}
                 <div>
-                  <div className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400/80">
-                    SANCTUARY GRIMOIRE · DIABLO II SKILL TREE
+                  <div className="text-[10px] font-black uppercase tracking-[0.16em] text-[#704c24]">
+                    SANCTUARY GRIMOIRE · SKILL TREE
                   </div>
-                  <h2 className="text-sm sm:text-base font-black text-amber-200">
+                  <h2 className="text-sm sm:text-base font-black text-[#241c17]">
                     {cls
                       ? lang === 'ko'
-                        ? `${cls.nameKo} 스킬트리창 (${cls.nameEn})`
+                        ? `${cls.nameKo} 스킬트리 (${cls.nameEn})`
                         : `${cls.nameEn} Skill Tree`
                       : lang === 'ko'
-                        ? '디아블로2 스킬트리창'
-                        : 'Diablo 2 Skill Tree'}
+                        ? '직업 스킬트리'
+                        : 'Class Skill Tree'}
                   </h2>
                 </div>
               </div>
@@ -928,7 +949,7 @@ export const DiaRpgOverlay: React.FC = () => {
                       setAssignTargetSlot(null);
                       setActiveWindow('skill_picker');
                     }}
-                    className="dia-gold-btn min-h-[38px] rounded-sm px-3 text-xs font-black"
+                    className="dia-crimson-btn min-h-[40px] rounded-sm px-3 text-xs font-black"
                   >
                     {lang === 'ko' ? '3택 간편 선택' : '3-Choice Picker'}
                   </button>
@@ -940,7 +961,7 @@ export const DiaRpgOverlay: React.FC = () => {
                     setActiveWindow(null);
                   }}
                   aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
-                  className="flex h-10 w-10 items-center justify-center rounded-sm border border-[#5c4b2c] bg-black/50 text-amber-200 hover:border-amber-400"
+                  className="dia-paper-btn flex h-10 w-10 items-center justify-center"
                 >
                   <X size={18} />
                 </button>
@@ -985,23 +1006,55 @@ export const DiaRpgOverlay: React.FC = () => {
           }}
         >
           <div className="dia-paper-panel flex max-h-[86dvh] sm:max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-sm">
-            <div className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] px-3 py-2.5 sm:px-4">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#ded3c7] px-3 py-2.5 sm:px-4">
               <div className="flex items-center gap-2">
                 <Shield size={18} color="#a12f35" aria-hidden="true" />
                 <h2 className="text-sm sm:text-base font-black text-[#241c17]">
                   {lang === 'ko'
-                    ? '캐릭터 스탯 · 10슬롯 장비 & 가방'
-                    : 'Character Stats · 10-Slot Gear & Bag'}
+                    ? '캐릭터 스탯 · 장비 & 가방'
+                    : 'Character Stats · Gear & Bag'}
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveWindow(null)}
-                aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
-                className="dia-paper-btn flex h-10 w-10 items-center justify-center"
-              >
-                <X size={18} />
-              </button>
+              <div className="flex items-center gap-2">
+                <div
+                  className="inline-flex rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-0.5"
+                  role="group"
+                  aria-label={lang === 'ko' ? '화면 복잡도 전환' : 'UI Complexity Mode'}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={state.uiMode === 'simple'}
+                    onClick={() => setDiaUiMode('simple')}
+                    className={`min-h-[34px] rounded-sm px-2.5 text-[11px] font-black transition ${
+                      state.uiMode === 'simple'
+                        ? 'bg-[#a12f35] text-[#faf7f0]'
+                        : 'text-[#574b42] hover:text-[#241c17]'
+                    }`}
+                  >
+                    {lang === 'ko' ? '간편' : 'Simple'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={state.uiMode === 'veteran'}
+                    onClick={() => setDiaUiMode('veteran')}
+                    className={`min-h-[34px] rounded-sm px-2.5 text-[11px] font-black transition ${
+                      state.uiMode === 'veteran'
+                        ? 'bg-[#241c17] text-[#faf7f0]'
+                        : 'text-[#574b42] hover:text-[#241c17]'
+                    }`}
+                  >
+                    {lang === 'ko' ? '전문가' : 'Expert'}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveWindow(null)}
+                  aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
+                  className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
 
             {/* Mobile Top Tab Switcher */}
@@ -1037,6 +1090,7 @@ export const DiaRpgOverlay: React.FC = () => {
                 derived={state.derived}
                 liveGold={state.liveGold}
                 lang={lang}
+                uiMode={state.uiMode}
                 onOpenSanctuary={() => setActiveWindow('sanctuary')}
                 onOpenClassModal={() => {
                   setActiveWindow(null);
@@ -1048,6 +1102,7 @@ export const DiaRpgOverlay: React.FC = () => {
                 derived={state.derived}
                 liveGold={state.liveGold}
                 initialSubTab={sheetSubTab}
+                uiMode={state.uiMode}
                 lang={lang}
               />
             </div>
@@ -1060,6 +1115,7 @@ export const DiaRpgOverlay: React.FC = () => {
                   derived={state.derived}
                   liveGold={state.liveGold}
                   lang={lang}
+                  uiMode={state.uiMode}
                   onOpenSanctuary={() => setActiveWindow('sanctuary')}
                   onOpenClassModal={() => {
                     setActiveWindow(null);
@@ -1087,6 +1143,7 @@ export const DiaRpgOverlay: React.FC = () => {
                   derived={state.derived}
                   liveGold={state.liveGold}
                   initialSubTab={sheetSubTab}
+                  uiMode={state.uiMode}
                   lang={lang}
                 />
               )}

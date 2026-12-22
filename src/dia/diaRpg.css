@@ -81,70 +81,46 @@
 }
 
 /* ============================================================================
- * Authentic Diablo 2 Gothic Stone Skill Tree Window (스킬트리창)
+ * SNSHero Design Guide Unified Skill Tree Window (docs/Design.md)
+ * Warm Paper #faf7f0 · Inset #f5eee3 · Ink #241c17 · Hairline #cfc3b5
+ * Crimson #a12f35 · Sage #365f4d · Gold Ink #704c24
  * ========================================================================== */
 
 .dia-d2-window {
   position: relative;
-  color: #ede4d3;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(212, 175, 55, 0.12), transparent 55%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.015) 0px,
-      rgba(255, 255, 255, 0.015) 1px,
-      transparent 1px,
-      transparent 11px
-    ),
-    linear-gradient(180deg, #272529 0%, #19181b 52%, #111013 100%);
-  border: 2px solid #5c4b2c;
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.88),
-    inset 0 0 0 2px #141316,
-    inset 0 0 0 4px rgba(212, 175, 55, 0.28),
-    inset 0 2px 18px rgba(0, 0, 0, 0.8);
+  color: #241c17;
+  background: #faf7f0;
+  border: 1px solid #cfc3b5;
+  box-shadow: 0 20px 44px rgba(24, 18, 14, 0.28);
   overscroll-behavior: contain;
 }
 
 .dia-d2-window button:focus-visible {
-  outline: 2px solid #d4af37;
+  outline: 2px solid #a12f35;
   outline-offset: 2px;
 }
 
 .dia-d2-header {
-  background:
-    linear-gradient(180deg, #2f2a24 0%, #1d1a18 65%, #141211 100%);
-  border-bottom: 2px solid #4c3d24;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 232, 170, 0.18),
-    0 4px 12px rgba(0, 0, 0, 0.55);
+  background: #f5eee3;
+  border-bottom: 1px solid #cfc3b5;
 }
 
 .dia-d2-orb {
-  background:
-    radial-gradient(circle at 35% 28%, #f87171 0%, #991b1b 52%, #450a0a 100%);
-  border: 2px solid #d4af37;
-  box-shadow:
-    inset 0 2px 6px rgba(255, 220, 220, 0.45),
-    0 0 14px rgba(185, 28, 28, 0.5);
+  background: #a12f35;
+  border: 1px solid #7d2126;
+  color: #faf7f0;
 }
 
 .dia-gold-btn {
-  background: linear-gradient(180deg, #43361c 0%, #241d10 100%);
-  border: 1px solid rgba(212, 175, 55, 0.72);
-  color: #f7e6b2;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 185, 0.32),
-    0 2px 8px rgba(0, 0, 0, 0.48);
-  transition: transform 110ms ease, box-shadow 150ms ease, border-color 150ms ease, background 150ms ease;
+  background: #a12f35;
+  border: 1px solid #7d2126;
+  border-radius: 4px;
+  color: #faf7f0;
+  transition: filter 120ms ease, transform 90ms ease;
 }
 
 .dia-gold-btn:hover:not(:disabled) {
-  border-color: #d4af37;
-  background: linear-gradient(180deg, #524223 0%, #2f2513 100%);
-  box-shadow:
-    0 0 14px rgba(212, 175, 55, 0.34),
-    inset 0 1px 0 rgba(255, 244, 200, 0.44);
+  filter: brightness(1.07);
 }
 
 .dia-gold-btn:active:not(:disabled) {
@@ -152,32 +128,19 @@
 }
 
 .dia-gold-btn:disabled {
-  opacity: 0.42;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 /* ============================================================================
- * Diablo 2 Carved Marble / Slate Embossed Skill Slab & Buttons
+ * SNSHero Parchment Skill Slab & Carved Tile Buttons
  * ========================================================================== */
 
 .dia-marble-slab {
   position: relative;
   overflow: hidden;
-  background:
-    repeating-linear-gradient(
-      128deg,
-      rgba(255, 255, 255, 0.024) 0px,
-      rgba(255, 255, 255, 0.024) 2px,
-      transparent 2px,
-      transparent 9px
-    ),
-    radial-gradient(ellipse at 50% 18%, rgba(212, 175, 55, 0.06), transparent 60%),
-    linear-gradient(170deg, #27262b 0%, #18181c 56%, #111114 100%);
-  border: 2px solid #3c352b;
-  box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.78),
-    inset 0 0 0 1px rgba(212, 175, 55, 0.16),
-    0 6px 14px rgba(0, 0, 0, 0.45);
+  background: #f5eee3;
+  border: 1px solid #cfc3b5;
 }
 
 .dia-marble-btn {
@@ -189,117 +152,67 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #202025;
-  background-image:
-    repeating-linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0.032) 0px,
-      rgba(255, 255, 255, 0.032) 1px,
-      transparent 1px,
-      transparent 6px
-    ),
-    repeating-linear-gradient(
-      32deg,
-      rgba(0, 0, 0, 0.18) 0px,
-      rgba(0, 0, 0, 0.18) 1px,
-      transparent 1px,
-      transparent 8px
-    ),
-    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.1), transparent 58%),
-    linear-gradient(150deg, #2b2b30 0%, #212126 48%, #19191c 100%);
-  border: 1px solid #0e0e11;
-  box-shadow:
-    inset 2px 2px 0 rgba(255, 255, 255, 0.16),
-    inset -2px -2px 0 rgba(0, 0, 0, 0.78),
-    inset 0 0 10px rgba(0, 0, 0, 0.45),
-    0 3px 6px rgba(0, 0, 0, 0.68);
-  transition: transform 90ms ease, box-shadow 140ms ease, border-color 140ms ease, filter 140ms ease;
+  background-color: #faf7f0;
+  border: 1px solid #cfc3b5;
+  transition: transform 90ms ease, border-color 140ms ease, filter 140ms ease;
 }
 
 .dia-marble-btn[data-state="locked"] {
-  filter: saturate(0.24) brightness(0.7);
-  background-image:
-    repeating-linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0.018) 0px,
-      rgba(255, 255, 255, 0.018) 1px,
-      transparent 1px,
-      transparent 7px
-    ),
-    linear-gradient(155deg, #1a1a1e 0%, #111114 100%);
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.06),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.8),
-    inset 0 2px 6px rgba(0, 0, 0, 0.65);
+  filter: saturate(0.28) opacity(0.65);
+  background-color: #ede6da;
+  border-color: #cfc3b5;
 }
 
 .dia-marble-btn[data-state="available"] {
-  border-color: rgba(212, 175, 55, 0.68);
-  box-shadow:
-    inset 2px 2px 0 rgba(247, 224, 152, 0.3),
-    inset -2px -2px 0 rgba(0, 0, 0, 0.8),
-    inset 0 0 0 1px rgba(212, 175, 55, 0.36),
-    0 3px 8px rgba(0, 0, 0, 0.68);
+  border: 1.5px solid #704c24;
+  background-color: #faf7f0;
 }
 
 .dia-marble-btn[data-state="available"]:hover {
-  border-color: #d4af37;
-  box-shadow:
-    inset 2px 2px 0 rgba(255, 236, 170, 0.4),
-    inset -2px -2px 0 rgba(0, 0, 0, 0.78),
-    inset 0 0 12px rgba(212, 175, 55, 0.28),
-    0 0 14px rgba(212, 175, 55, 0.36);
+  border-color: #a12f35;
 }
 
 .dia-marble-btn[data-state="invested"] {
-  background-image:
-    repeating-linear-gradient(
-      115deg,
-      rgba(255, 255, 255, 0.055) 0px,
-      rgba(255, 255, 255, 0.055) 1px,
-      transparent 1px,
-      transparent 6px
-    ),
-    radial-gradient(circle at 26% 20%, rgba(255, 236, 179, 0.18), transparent 60%),
-    linear-gradient(150deg, #3c3a42 0%, #2b2a32 50%, #1d1c22 100%);
-  border-color: #d4af37;
-  box-shadow:
-    inset 2px 2px 0 rgba(255, 240, 195, 0.38),
-    inset -2px -2px 0 rgba(0, 0, 0, 0.8),
-    inset 0 0 12px rgba(212, 175, 55, 0.2),
-    0 0 12px rgba(212, 175, 55, 0.26),
-    0 3px 8px rgba(0, 0, 0, 0.72);
+  background-color: #fffdf9;
+  border: 2px solid #365f4d;
+  box-shadow: 0 2px 6px rgba(54, 95, 77, 0.22);
 }
 
 .dia-marble-btn[data-relation="prereq"] {
-  border-color: #e06c75;
-  box-shadow:
-    inset 2px 2px 0 rgba(255, 196, 196, 0.32),
-    inset -2px -2px 0 rgba(0, 0, 0, 0.8),
-    0 0 10px rgba(224, 108, 117, 0.42),
-    0 3px 8px rgba(0, 0, 0, 0.72);
+  border: 2px solid #a12f35;
 }
 
 .dia-marble-btn[data-relation="unlocks"] {
-  border-color: #6ee7b7;
-  box-shadow:
-    inset 2px 2px 0 rgba(167, 243, 208, 0.28),
-    inset -2px -2px 0 rgba(0, 0, 0, 0.8),
-    0 0 10px rgba(110, 231, 183, 0.34),
-    0 3px 8px rgba(0, 0, 0, 0.72);
+  border: 2px solid #365f4d;
+}
+
+.dia-marble-btn[data-offered="true"] {
+  border: 2px solid #a12f35;
+  box-shadow: 0 0 0 2px rgba(161, 47, 53, 0.24);
+  animation: diaOfferedPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes diaOfferedPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(161, 47, 53, 0.24);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(161, 47, 53, 0.42);
+  }
 }
 
 .dia-marble-btn[data-selected="true"] {
-  outline: 2px solid #f5d67b;
+  outline: 2px solid #a12f35;
   outline-offset: 2px;
 }
 
+.dia-marble-btn[data-offered="true"][data-selected="true"] {
+  outline: 2px solid #704c24;
+  outline-offset: 3px;
+}
+
 .dia-marble-btn:active {
-  transform: translateY(1.5px);
-  box-shadow:
-    inset 2px 2px 4px rgba(0, 0, 0, 0.88),
-    inset -1px -1px 0 rgba(255, 255, 255, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.65);
+  transform: translateY(1px);
 }
 
 .dia-rank-plate {
@@ -309,11 +222,10 @@
   min-width: 18px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #111114 0%, #1f1e24 100%);
-  border: 1px solid rgba(212, 175, 55, 0.62);
-  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.85);
-  color: #f6e09a;
+  border-radius: 3px;
+  background: #241c17;
+  border: 1px solid #cfc3b5;
+  color: #faf7f0;
   font-size: 10px;
   font-weight: 800;
   line-height: 14px;
@@ -322,25 +234,26 @@
 }
 
 .dia-rank-plate[data-boosted="true"] {
-  border-color: rgba(125, 211, 252, 0.85);
-  color: #7dd3fc;
-  text-shadow: 0 0 6px rgba(56, 189, 248, 0.55);
+  background: #1d4ed8;
+  border-color: #93c5fd;
+  color: #ffffff;
 }
 
 .dia-marble-btn[data-state="locked"] .dia-rank-plate {
-  border-color: rgba(148, 163, 184, 0.25);
-  color: rgba(203, 213, 225, 0.52);
+  background: #6b6058;
+  border-color: #cfc3b5;
+  color: #faf7f0;
 }
 
-/* Carved Marble Skill Icon for Level-Up 3-Choice Modals (Field + Tower) */
+/* Carved Skill Icon for Level-Up 3-Choice Modals (Field + Tower) */
 .dia-marble-levelup-icon {
   width: 56px !important;
   height: 56px !important;
   min-width: 56px !important;
   min-height: 56px !important;
-  padding: 4px;
+  padding: 3px;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: 4px;
   flex-shrink: 0;
 }
 
@@ -349,11 +262,10 @@
   height: 100%;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
 }
 
 /* ============================================================================
- * Diablo II Item Icon Wells, Socket Rings, Ethereal Frosted Badge & HUD Belt
+ * SNSHero Paper Item Icon Wells, Socket Rings & Ethereal Badge
  * ========================================================================== */
 
 .dia-d2-icon-well {
@@ -362,18 +274,15 @@
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background: radial-gradient(circle at 50% 38%, #2a241e 0%, #141210 100%);
-  border: 1px solid #5c4b2c;
-  box-shadow:
-    inset 0 1px 6px rgba(0, 0, 0, 0.82),
-    0 1px 3px rgba(24, 18, 14, 0.25);
+  background: #ede6da;
+  border: 1px solid #cfc3b5;
   overflow: hidden;
   flex-shrink: 0;
 }
 
 .dia-d2-icon-well[data-ethereal="true"] {
-  background: radial-gradient(circle at 50% 38%, #1e2d38 0%, #0f1720 100%);
-  border-color: rgba(125, 211, 252, 0.65);
+  background: #e0f2fe;
+  border-color: #60a5fa;
 }
 
 .dia-d2-icon-img {
@@ -381,12 +290,10 @@
   height: 88%;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
 }
 
 .dia-d2-icon-well[data-ethereal="true"] .dia-d2-icon-img {
-  opacity: 0.74;
-  filter: drop-shadow(0 0 5px rgba(125, 211, 252, 0.55));
+  opacity: 0.78;
 }
 
 .dia-socket-ring {
@@ -396,16 +303,13 @@
   width: 24px;
   height: 24px;
   border-radius: 9999px;
-  background: radial-gradient(circle at 38% 32%, #292524 0%, #0c0a09 100%);
+  background: #f5eee3;
   border: 1.5px solid #95877a;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
 .dia-socket-ring[data-filled="true"] {
-  border-color: #d4af37;
-  box-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.75),
-    0 0 6px rgba(212, 175, 55, 0.35);
+  border-color: #704c24;
+  background: #fbf2dc;
 }
 
 .dia-hud-belt-bar {
@@ -422,6 +326,7 @@
   .dia-gold-btn,
   .dia-marble-btn {
     transition: none !important;
+    animation: none !important;
   }
   .dia-crimson-btn:active:not(:disabled),
   .dia-paper-btn:active:not(:disabled),
@@ -474,11 +379,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border-radius: 2px;
-  box-shadow:
-    inset 2px 2px 0 rgba(255, 245, 220, 0.22),
-    inset -2px -2px 0 rgba(0, 0, 0, 0.85),
-    inset 0 0 8px rgba(0, 0, 0, 0.52);
+  border-radius: 3px;
 }
 
 .dia-d2-stone-tile-img {
@@ -487,4 +388,135 @@
   object-fit: cover;
   display: block;
   pointer-events: none;
+}
+
+/* ============================================================================
+ * Diablo II Campfire Character Select Stage & Step-Forward Animation
+ * ========================================================================== */
+
+@keyframes dia-fire-flicker {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translateX(-50%) scale(1);
+  }
+  35% {
+    opacity: 0.92;
+    transform: translateX(-50%) scale(1.06);
+  }
+  70% {
+    opacity: 0.8;
+    transform: translateX(-50%) scale(0.97);
+  }
+}
+
+@keyframes dia-flame-dance {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 18px rgba(251, 146, 60, 0.85));
+  }
+  50% {
+    transform: translateY(-2px) scale(1.05);
+    filter: drop-shadow(0 0 26px rgba(253, 224, 71, 0.95));
+  }
+}
+
+@keyframes dia-hero-step-in {
+  0% {
+    transform: translateY(-4px) scale(0.94);
+  }
+  65% {
+    transform: translateY(20px) scale(1.2);
+  }
+  100% {
+    transform: translateY(16px) scale(1.16);
+  }
+}
+
+@keyframes dia-hero-idle-glow {
+  0%, 100% {
+    opacity: 0.62;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+.dia-campfire-stage {
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 78%, rgba(217, 119, 6, 0.28) 0%, rgba(120, 53, 15, 0.14) 42%, transparent 74%),
+    radial-gradient(ellipse 95% 75% at 50% 18%, rgba(42, 29, 22, 0.92) 0%, rgba(14, 10, 9, 0.98) 72%, #070505 100%);
+}
+
+.dia-campfire-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  width: min(680px, 95vw);
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(251, 146, 60, 0.42) 0%,
+    rgba(217, 119, 6, 0.2) 45%,
+    transparent 74%
+  );
+  animation: dia-fire-flicker 2.6s ease-in-out infinite;
+}
+
+.dia-campfire-flame {
+  animation: dia-flame-dance 1.9s ease-in-out infinite;
+}
+
+.dia-campfire-hero {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 280ms ease,
+    opacity 280ms ease;
+  transform: translateY(-6px) scale(0.88);
+  filter: brightness(0.62) saturate(0.75);
+  opacity: 0.84;
+  z-index: 10;
+}
+
+.dia-campfire-hero:hover {
+  transform: translateY(2px) scale(0.96);
+  filter: brightness(0.88) saturate(0.95);
+  opacity: 0.96;
+  z-index: 15;
+}
+
+.dia-campfire-hero[data-selected="true"] {
+  transform: translateY(16px) scale(1.16);
+  filter: brightness(1.1) saturate(1.12);
+  opacity: 1;
+  z-index: 30;
+  animation: dia-hero-step-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dia-campfire-spotlight {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 136%;
+  height: 122%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(251, 191, 36, 0.36) 0%,
+    rgba(245, 158, 11, 0.14) 48%,
+    transparent 74%
+  );
+  z-index: -1;
+  animation: dia-hero-idle-glow 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dia-campfire-glow,
+  .dia-campfire-flame,
+  .dia-campfire-hero[data-selected="true"],
+  .dia-campfire-spotlight {
+    animation: none;
+  }
 }
