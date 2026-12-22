@@ -21,6 +21,7 @@ import {
 import { DIA_CLASS_MAP } from './diaSkillsData';
 import {
   DIA_BAG_CAPACITY,
+  DIA_STASH_CAPACITY,
   assignPotionToBelt,
   autoEquipBestDiaGear,
   autoInvestRecommendedDiaStats,
@@ -28,6 +29,7 @@ import {
   collectDiaDropPayload,
   cubeCraftItem,
   cubeCraftRejuvPotion,
+  cubeRepairWithRune,
   cubeRerollMagicItem,
   cubeSocketNormalItem,
   cubeUnsocketItem,
@@ -38,11 +40,16 @@ import {
   discardOrSellDiaBagItem,
   equipDiaItem,
   estimateDiaItemSellGold,
+  estimateDiaTotalRepairGold,
   getDiaGrantGoldHandler,
   grantHoradricTestBundle,
   investDiaStat,
+  repairDiaEquipmentAll,
   setDiaPlayersCount,
   socketIntoDiaItem,
+  storeDiaItemInStash,
+  swapDiaWeaponSet,
+  takeDiaItemFromStash,
   unequipDiaItem,
   unsocketDiaItemWithHel,
   useDiaBeltSlot,
@@ -53,6 +60,7 @@ import {
   type DiaRpgProfile,
   type DiaUiMode,
 } from './diaRpgState';
+import { DiaMercenaryTab, DiaTownServicesTab } from './DiaTownServicesPanel';
 import {
   DIA_EQUIP_SLOTS,
   type DiaEquipItem,
@@ -81,7 +89,7 @@ import {
 } from './diaDropEngine';
 import { DiaClassEmblem } from './DiaSkillIcons';
 
-export type DiaInvSubTab = 'gear' | 'stash' | 'potions' | 'cube';
+export type DiaInvSubTab = 'gear' | 'stash' | 'merc' | 'potions' | 'cube' | 'town';
 
 /* ============================================================================
  * High-Contrast Paper-Theme Rarity Palette (docs/Design.md + Authentic D2 Tiers)
@@ -210,6 +218,10 @@ function formatD2StatLines(stats: DiaItemStats, lang: 'ko' | 'en'): string[] {
   if (stats.coldRes) lines.push(ko ? `냉기 저항 +${stats.coldRes}%` : `Cold Resist +${stats.coldRes}%`);
   if (stats.lightRes) lines.push(ko ? `번개 저항 +${stats.lightRes}%` : `Lightning Resist +${stats.lightRes}%`);
   if (stats.poisonRes) lines.push(ko ? `독 저항 +${stats.poisonRes}%` : `Poison Resist +${stats.poisonRes}%`);
+  if (stats.enemyFireRes) lines.push(ko ? `적 화염 저항 -${stats.enemyFireRes}%` : `-${stats.enemyFireRes}% to Enemy Fire Resistance`);
+  if (stats.enemyColdRes) lines.push(ko ? `적 냉기 저항 -${stats.enemyColdRes}%` : `-${stats.enemyColdRes}% to Enemy Cold Resistance`);
+  if (stats.enemyLightRes) lines.push(ko ? `적 번개 저항 -${stats.enemyLightRes}%` : `-${stats.enemyLightRes}% to Enemy Lightning Resistance`);
+  if (stats.enemyPoisonRes) lines.push(ko ? `적 독 저항 -${stats.enemyPoisonRes}%` : `-${stats.enemyPoisonRes}% to Enemy Poison Resistance`);
   if (stats.drPct) lines.push(ko ? `물리 피해 감소 ${stats.drPct}%` : `Damage Reduced by ${stats.drPct}%`);
   if (stats.cannotBeFrozen) lines.push(ko ? '빙결되지 않음' : 'Cannot Be Frozen');
   if (stats.indestructible) lines.push(ko ? '파괴 불가' : 'Indestructible');
@@ -821,48 +833,72 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
 
   return (
     <div className="flex flex-col gap-3 text-[#241c17]">
-      {/* 2 Tabs in Simple Mode / 4 Tabs in Expert Mode */}
-      <div className={`grid ${isSimple ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'} gap-1.5`} role="tablist">
+      {/* 4 Tabs in Simple Mode / 6 Tabs in Veteran Mode */}
+      <div className={`grid ${isSimple ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3 sm:grid-cols-6'} gap-1.5`} role="tablist">
         {(
           isSimple
             ? [
                 {
                   id: 'gear' as const,
                   icon: Backpack,
-                  ko: `장비·가방 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-                  en: `Gear & Bag (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                  ko: `장비 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                  en: `Gear (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                },
+                {
+                  id: 'merc' as const,
+                  icon: Users,
+                  ko: '용병',
+                  en: 'Merc',
                 },
                 {
                   id: 'potions' as const,
                   icon: FlaskConical,
-                  ko: `물약·상점 (${totalPotionCount})`,
+                  ko: `물약 (${totalPotionCount})`,
                   en: `Potions (${totalPotionCount})`,
+                },
+                {
+                  id: 'town' as const,
+                  icon: Coins,
+                  ko: '마을·도박',
+                  en: 'Town',
                 },
               ]
             : [
                 {
                   id: 'gear' as const,
                   icon: Backpack,
-                  ko: `장비·부적 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
-                  en: `Gear & Bag (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                  ko: `장비 (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
+                  en: `Gear (${profile.inventory.length}/${DIA_BAG_CAPACITY})`,
                 },
                 {
                   id: 'stash' as const,
                   icon: Gem,
-                  ko: `보석·룬 (${totalGemCount + totalRuneCount})`,
-                  en: `Gems & Runes (${totalGemCount + totalRuneCount})`,
+                  ko: `창고·룬 (${(profile.equipmentStash?.length || 0)})`,
+                  en: `Stash (${(profile.equipmentStash?.length || 0)})`,
+                },
+                {
+                  id: 'merc' as const,
+                  icon: Users,
+                  ko: '용병',
+                  en: 'Merc',
                 },
                 {
                   id: 'potions' as const,
                   icon: FlaskConical,
-                  ko: `물약·상점 (${totalPotionCount})`,
+                  ko: `물약 (${totalPotionCount})`,
                   en: `Potions (${totalPotionCount})`,
                 },
                 {
                   id: 'cube' as const,
                   icon: Box,
-                  ko: '호라드림 함·도감',
-                  en: 'Cube & Drop Odds',
+                  ko: '함·도감',
+                  en: 'Cube',
+                },
+                {
+                  id: 'town' as const,
+                  icon: Coins,
+                  ko: '마을·우버',
+                  en: 'Town/Ubers',
                 },
               ]
         ).map((t) => {
@@ -913,7 +949,36 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               <span className="text-xs font-black text-[#241c17]">
                 {ko ? '10슬롯 장착 장비 (클릭하여 상세·소켓 관리)' : '10 Equipped Slots (Click to Inspect / Socket)'}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => showResult(swapDiaWeaponSet())}
+                  className="dia-paper-btn flex min-h-[34px] items-center gap-1 px-2.5 text-[11px] font-black"
+                  title={ko ? '단축키 W: 무기 I / II 세트 전환' : 'Hotkey W: Swap Weapon Sets I / II'}
+                >
+                  <RefreshCw size={12} />
+                  <span>
+                    {ko
+                      ? `스왑 ${profile.activeWeaponSet === 2 ? 'II' : 'I'} (W)`
+                      : `Swap ${profile.activeWeaponSet === 2 ? 'II' : 'I'} (W)`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => showResult(repairDiaEquipmentAll())}
+                  className="dia-paper-btn flex min-h-[34px] items-center gap-1 px-2.5 text-[11px] font-black"
+                >
+                  <Hammer size={12} />
+                  <span>
+                    {estimateDiaTotalRepairGold(profile) > 0
+                      ? ko
+                        ? `수리 (${estimateDiaTotalRepairGold(profile)}G)`
+                        : `Repair (${estimateDiaTotalRepairGold(profile)}G)`
+                      : ko
+                        ? '수리 완료'
+                        : 'Full'}
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => showResult(autoEquipBestDiaGear())}
@@ -1156,6 +1221,20 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           {ko ? '장착하기' : 'Equip'}
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const bagIdx = profile.inventory.findIndex((x) => x.id === selectedItem.id);
+                          if (bagIdx >= 0) {
+                            showResult(storeDiaItemInStash(bagIdx));
+                            setSelectedTarget(null);
+                          }
+                        }}
+                        className="dia-paper-btn flex min-h-[36px] items-center gap-1 px-2.5 text-xs font-black"
+                      >
+                        <Box size={13} />
+                        <span>{ko ? '창고 보관' : 'Stash'}</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -1524,6 +1603,58 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
        * =================================================================== */}
       {subTab === 'stash' && (
         <div className="space-y-3">
+          {/* 60-Slot Personal Equipment Stash */}
+          <div className="dia-paper-inset rounded-sm p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-black text-[#241c17]">
+                {ko
+                  ? `장비·부적 보관 창고 (${(profile.equipmentStash || []).length} / ${DIA_STASH_CAPACITY}칸 · 가방에서 '창고 보관' 클릭)`
+                  : `Equipment & Charm Stash (${(profile.equipmentStash || []).length} / ${DIA_STASH_CAPACITY})`}
+              </span>
+            </div>
+            {(profile.equipmentStash || []).length === 0 ? (
+              <div className="rounded-sm border border-dashed border-[#cfc3b5] bg-[#faf7f0] py-4 text-center text-xs font-bold text-[#6b6058]">
+                {ko
+                  ? '장비 창고가 비어 있습니다. 장비 탭에서 아이템 선택 후 [창고 보관]을 눌러 보관하세요.'
+                  : 'Equipment Stash is empty. Select any bag item and click Stash.'}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[210px] overflow-y-auto">
+                {(profile.equipmentStash || []).map((stIt, sIdx) => {
+                  const badge = PAPER_RARITY_BADGE[stIt.rarity];
+                  return (
+                    <div
+                      key={`${stIt.id}-${sIdx}`}
+                      style={{ backgroundColor: badge.bg, borderColor: badge.border }}
+                      className="flex items-center justify-between gap-2 rounded-sm border p-2"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="dia-d2-icon-well h-9 w-9 shrink-0">
+                          {stIt.iconUrl && <img src={stIt.iconUrl} alt="" className="dia-d2-icon-img" />}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-black" style={{ color: badge.text }}>
+                            {ko ? stIt.nameKo : stIt.nameEn}
+                          </div>
+                          <div className="truncate text-[10px] font-bold text-[#574b42]">
+                            {ko ? badge.labelKo : badge.labelEn} · {ko ? stIt.baseTypeKo : stIt.baseTypeEn}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => showResult(takeDiaItemFromStash(sIdx))}
+                        className="dia-crimson-btn min-h-[34px] shrink-0 px-2.5 text-[11px] font-black"
+                      >
+                        {ko ? '가방으로' : 'Take'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {/* 33 Authentic Runes */}
           <div className="dia-paper-inset rounded-sm p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1669,6 +1800,27 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* =====================================================================
+       * SUB-TAB MERCENARY & TOWN SERVICES (Act 1-5 Merc, Gamble, Quests, Ubers)
+       * =================================================================== */}
+      {subTab === 'merc' && (
+        <DiaMercenaryTab
+          profile={profile}
+          liveGold={liveGold}
+          lang={lang}
+          onFeedback={setFeedbackMsg}
+        />
+      )}
+
+      {subTab === 'town' && (
+        <DiaTownServicesTab
+          profile={profile}
+          liveGold={liveGold}
+          lang={lang}
+          onFeedback={setFeedbackMsg}
+        />
       )}
 
       {/* =====================================================================
@@ -1902,6 +2054,27 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     : 'Magic Reroll (3 P.Gems) · Tier Up · Hel Unsocket'}
                 </div>
                 <div className="flex flex-wrap gap-1">
+                  {profile.inventory
+                    .filter(
+                      (c) =>
+                        !c.ethereal &&
+                        c.maxDurability &&
+                        c.durability !== undefined &&
+                        c.durability < c.maxDurability,
+                    )
+                    .slice(0, 3)
+                    .map((cand) => (
+                      <button
+                        key={`rep-${cand.id}`}
+                        type="button"
+                        onClick={() => showResult(cubeRepairWithRune(cand.id))}
+                        className="dia-paper-btn px-2 py-1 text-[11px] font-black text-[#15803d]"
+                      >
+                        {cand.slot === 'weapon'
+                          ? ko ? `수리(Ort): ${cand.nameKo}` : `Repair(Ort): ${cand.nameEn}`
+                          : ko ? `수리(Ral): ${cand.nameKo}` : `Repair(Ral): ${cand.nameEn}`}
+                      </button>
+                    ))}
                   {cubeMagicRerollCandidates.slice(0, 3).map((cand) => (
                     <button
                       key={`reroll-${cand.id}`}

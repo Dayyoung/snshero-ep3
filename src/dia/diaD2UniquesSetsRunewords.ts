@@ -49,7 +49,7 @@ export const DIA_D2_UNIQUES: DiaD2UniqueDef[] = [
     reqLevel: 76,
     rarityWeight: 1,
     iconUrl: '/dia-assets/items/hlm_diadem.png',
-    stats: { allSkills: 1, fcrPct: 25, spellPct: 20, def: 220, lightRes: 15 },
+    stats: { allSkills: 1, fcrPct: 25, spellPct: 20, enemyLightRes: 18, def: 220, lightRes: 15 },
   },
   {
     id: 'u_crown_of_ages',
@@ -327,7 +327,7 @@ export const DIA_D2_UNIQUES: DiaD2UniqueDef[] = [
     reqLevel: 66,
     rarityWeight: 1,
     iconUrl: '/dia-assets/items/wpn_wand.png',
-    stats: { allSkills: 2, spellPct: 65, hp: 24, mp: 24 },
+    stats: { allSkills: 2, spellPct: 65, enemyPoisonRes: 45, hp: 24, mp: 24 },
   },
   {
     id: 'u_wizardspike',
@@ -726,7 +726,74 @@ export const DIA_D2_UNIQUES: DiaD2UniqueDef[] = [
     reqLevel: 49,
     rarityWeight: 1,
     iconUrl: '/dia-assets/items/jewel_facet.png',
-    stats: { spellPct: 10, atk: 12, critPct: 5, allRes: 5 },
+    stats: { spellPct: 10, atk: 12, critPct: 5, allRes: 5, enemyFireRes: 5, enemyColdRes: 5, enemyLightRes: 5, enemyPoisonRes: 5 },
+  },
+  // --- CLASS-SPECIFIC ICONIC UNIQUES (Barbarian / Druid / Assassin / Necro / Paladin) ---
+  {
+    id: 'u_arreats_face',
+    baseId: 'slayer_guard',
+    nameKo: '아리앗의 얼굴',
+    nameEn: "Arreat's Face",
+    qlvl: 50,
+    reqLevel: 42,
+    rarityWeight: 1,
+    iconUrl: '/dia-assets/items/hlm_great_helm.png',
+    stats: { allSkills: 2, def: 320, fhrPct: 30, lifeStealPct: 6, str: 20, dex: 20, allRes: 30, atk: 45 },
+  },
+  {
+    id: 'u_jalals_mane',
+    baseId: 'totemic_mask',
+    nameKo: '잘랄의 갈기',
+    nameEn: "Jalal's Mane",
+    qlvl: 50,
+    reqLevel: 42,
+    rarityWeight: 1,
+    iconUrl: '/dia-assets/items/hlm_bone_visage.png',
+    stats: { allSkills: 2, def: 265, fhrPct: 30, str: 20, ene: 20, allRes: 30, spellPct: 18 },
+  },
+  {
+    id: 'u_ravenlore',
+    baseId: 'earth_spirit',
+    nameKo: '까마귀 전승',
+    nameEn: 'Ravenlore',
+    qlvl: 82,
+    reqLevel: 74,
+    rarityWeight: 1,
+    iconUrl: '/dia-assets/items/hlm_bone_visage.png',
+    stats: { allSkills: 3, ene: 25, allRes: 22, spellPct: 24, enemyFireRes: 15, def: 340 },
+  },
+  {
+    id: 'u_bartucs_cut_throat',
+    baseId: 'greater_talons',
+    nameKo: '바르툭의 목따개',
+    nameEn: "Bartuc's Cut-Throat",
+    qlvl: 50,
+    reqLevel: 42,
+    rarityWeight: 1,
+    iconUrl: '/dia-assets/items/wpn_claw.png',
+    stats: { allSkills: 2, edPct: 180, fhrPct: 30, str: 20, dex: 20, lifeStealPct: 8, atk: 90 },
+  },
+  {
+    id: 'u_darkforce_spawn',
+    baseId: 'bloodlord_skull',
+    nameKo: '다크포스 스폰',
+    nameEn: 'Darkforce Spawn',
+    qlvl: 72,
+    reqLevel: 64,
+    rarityWeight: 1,
+    iconUrl: '/dia-assets/items/off_shrunken_head.png',
+    stats: { allSkills: 2, fcrPct: 30, edefPct: 160, def: 380, mp: 85, spellPct: 22 },
+  },
+  {
+    id: 'u_heavenly_garb',
+    baseId: 'breast_plate',
+    nameKo: '천상의 의복',
+    nameEn: 'Heavenly Garb',
+    qlvl: 39,
+    reqLevel: 29,
+    rarityWeight: 2,
+    iconUrl: '/dia-assets/items/arm_archon_plate.png',
+    stats: { def: 216, ene: 15, allRes: 10, mp: 35, spellPct: 15 },
   },
 
   // --- UNIQUE CHARMS (GHEED'S, ANNIHILUS, HELLFIRE TORCH, 6 SUNDER CHARMS) ---
@@ -1074,6 +1141,50 @@ export const DIA_D2_SETS: DiaD2SetDef[] = [
     ],
     fullBonus: { labelKo: '완성 세트: 모든 기술 +3 · 모든 저항 +50% · 명중률 +200 · 타격 회복 +30%', labelEn: 'Full Set: +3 All Skills · +50% All Res · +200 AR · +30% FHR', stats: { allSkills: 3, allRes: 50, ar: 200, fhrPct: 30 } },
   },
+  {
+    id: 'set_cow_king',
+    nameKo: '카우 킹의 가죽',
+    nameEn: "Cow King's Leathers",
+    pieces: [
+      { pieceId: 'cow_horns', setId: 'set_cow_king', baseId: 'skull_cap', nameKo: '카우 킹의 뿔', nameEn: "Cow King's Horns", qlvl: 25, reqLevel: 25, stats: { def: 128, drPct: 10 } },
+      { pieceId: 'cow_hide', setId: 'set_cow_king', baseId: 'quilted_armor', nameKo: '카우 킹의 가죽', nameEn: "Cow King's Hide", qlvl: 25, reqLevel: 18, stats: { def: 165, hp: 30, allRes: 18 } },
+      { pieceId: 'cow_hooves', setId: 'set_cow_king', baseId: 'boots', nameKo: '카우 킹의 발굽', nameEn: "Cow King's Hooves", qlvl: 25, reqLevel: 13, stats: { frwPct: 30, dex: 20, mfPct: 25, atk: 15 } },
+    ],
+    partialBonuses: [
+      { minPieces: 2, labelKo: '2세트: 독 저항 +25% · 마법 발견 +20%', labelEn: '2pc: +25% Poison Res · +20% MF', stats: { poisonRes: 25, mfPct: 20 } },
+    ],
+    fullBonus: { labelKo: '완성 세트: 공속 +30% · 골드 +100% · 마법 발견 +25% · 힘 +20', labelEn: 'Full Set: +30% IAS · +100% GF · +25% MF · +20 STR', stats: { iasPct: 30, gfPct: 100, mfPct: 25, str: 20 } },
+  },
+  {
+    id: 'set_disciples',
+    nameKo: '제자 세트',
+    nameEn: 'The Disciple',
+    pieces: [
+      { pieceId: 'disc_gloves', setId: 'set_disciples', baseId: 'bramble_mitts', nameKo: '안수 (Laying of Hands)', nameEn: 'Laying of Hands', qlvl: 63, reqLevel: 63, stats: { iasPct: 20, edPct: 140, fireRes: 50, def: 85 } },
+      { pieceId: 'disc_belt', setId: 'set_disciples', baseId: 'mithril_coil', nameKo: '크레덴둠', nameEn: 'Credendum', qlvl: 65, reqLevel: 65, stats: { str: 10, dex: 10, allRes: 15, def: 112 } },
+      { pieceId: 'disc_boots', setId: 'set_disciples', baseId: 'battle_boots', nameKo: '죽음의 통행', nameEn: 'Rite of Passage', qlvl: 69, reqLevel: 69, stats: { frwPct: 30, hp: 25, def: 58 } },
+      { pieceId: 'disc_amulet', setId: 'set_disciples', baseId: 'amulet', nameKo: '구슬 텔링', nameEn: 'Telling of Beads', qlvl: 30, reqLevel: 30, stats: { allSkills: 1, coldRes: 18, poisonRes: 35 } },
+    ],
+    partialBonuses: [
+      { minPieces: 2, labelKo: '2세트: 방어력 +150', labelEn: '2pc: +150 Defense', stats: { def: 150 } },
+      { minPieces: 3, labelKo: '3세트: 독 저항 +50%', labelEn: '3pc: +50% Poison Res', stats: { poisonRes: 50 } },
+    ],
+    fullBonus: { labelKo: '완성 세트: 모든 기술 +2 · 모든 저항 +50% · 힘 +10 · 마나 +100', labelEn: 'Full Set: +2 All Skills · +50% All Res · +10 STR · +100 MP', stats: { allSkills: 2, allRes: 50, str: 10, mp: 100 } },
+  },
+  {
+    id: 'set_naj',
+    nameKo: '나즈의 고대 흔적',
+    nameEn: "Naj's Ancient Vestige",
+    pieces: [
+      { pieceId: 'naj_circlet', setId: 'set_naj', baseId: 'circlet', nameKo: '나즈의 서클릿', nameEn: "Naj's Circlet", qlvl: 38, reqLevel: 28, stats: { def: 105, str: 15, spellPct: 20 } },
+      { pieceId: 'naj_armor', setId: 'set_naj', baseId: 'dusk_shroud', nameKo: '나즈의 라이트 플레이트', nameEn: "Naj's Light Plate", qlvl: 71, reqLevel: 71, stats: { allSkills: 1, def: 780, hp: 65, allRes: 25 } },
+      { pieceId: 'naj_staff', setId: 'set_naj', baseId: 'archon_staff', nameKo: '나즈의 수수께끼 지팡이', nameEn: "Naj's Puzzler", qlvl: 78, reqLevel: 78, stats: { allSkills: 1, fcrPct: 30, ene: 35, mp: 70, teleport: true } },
+    ],
+    partialBonuses: [
+      { minPieces: 2, labelKo: '2세트: 생명력 +100 · 방어력 +175', labelEn: '2pc: +100 HP · +175 DEF', stats: { hp: 100, def: 175 } },
+    ],
+    fullBonus: { labelKo: '완성 세트: 모든 기술 +1 · 모든 저항 +50% · 힘 +20 · 마나 +100', labelEn: 'Full Set: +1 All Skills · +50% All Res · +20 STR · +100 MP', stats: { allSkills: 1, allRes: 50, str: 20, mp: 100 } },
+  },
 ];
 
 export const DIA_D2_SET_MAP: Record<string, DiaD2SetDef> = Object.fromEntries(
@@ -1111,7 +1222,7 @@ const ALL_MELEE_SUBTYPES: DiaBaseSubtype[] = [
 ];
 const ALL_WEAPON_SUBTYPES: DiaBaseSubtype[] = [...ALL_MELEE_SUBTYPES, 'bow', 'orb'];
 const ALL_SHIELD_SUBTYPES: DiaBaseSubtype[] = ['shield', 'paladin_shield', 'necro_head'];
-const ALL_HELM_SUBTYPES: DiaBaseSubtype[] = ['helm', 'circlet'];
+const ALL_HELM_SUBTYPES: DiaBaseSubtype[] = ['helm', 'circlet', 'barb_helm', 'druid_pelt'];
 
 export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
   {
@@ -1511,7 +1622,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r30', 'r23', 'r30', 'r24'], // Ber + Mal + Ber + Ist
     allowedSubtypes: ['polearm', 'spear'],
     reqLevel: 63,
-    bonusStats: { frwPct: 35, edPct: 305, spellPct: 50, vit: 35, convictionAura: true },
+    bonusStats: { frwPct: 35, edPct: 305, spellPct: 50, enemyLightRes: 50, vit: 35, convictionAura: true },
     highlightKo: 'Lv.12 선고 오라(적 저항 대폭 하락) · 강타 40% · 피해 +305%',
   },
   {
@@ -1602,7 +1713,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r04', 'r21', 'r26'], // Nef + Pul + Vex
     allowedSubtypes: ALL_HELM_SUBTYPES,
     reqLevel: 55,
-    bonusStats: { allSkills: 3, spellPct: 35, edefPct: 30, mp: 65, fireRes: 10 },
+    bonusStats: { allSkills: 3, spellPct: 35, enemyFireRes: 15, edefPct: 30, mp: 65, fireRes: 10 },
     highlightKo: '화염 기술 +3 · 화염 저항 오라 · 적 화염 저항 -15%',
   },
   {
@@ -1862,7 +1973,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r15', 'r27', 'r22', 'r28', 'r32'], // Hel + Ohm + Um + Lo + Cham
     allowedSubtypes: ['axe', 'polearm', 'mace'],
     reqLevel: 67,
-    bonusStats: { allSkills: 2, iasPct: 45, edPct: 355, spellPct: 50, dsPct: 20, owPct: 25 },
+    bonusStats: { allSkills: 2, iasPct: 45, edPct: 355, spellPct: 50, enemyColdRes: 50, dsPct: 20, owPct: 25 },
     highlightKo: 'Lv.12 신성한 빙결 오라 · 모든 기술 +2 · 적 냉기 저항 -50%',
   },
   {

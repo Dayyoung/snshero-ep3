@@ -7,10 +7,13 @@ import {
   registerDiaGoldBridgeHandlers,
   registerDiaPotionEffectHandler,
   registerDiaStatsMutatedCallback,
+  resetDiaRpgState,
   setDiaPlayersCount,
+  swapDiaWeaponSet,
   syncDiaEngineContext,
   useDiaBeltSlot,
 } from './diaRpgState';
+import { getD2FrwSpeedMult } from './diaD2CombatFormulas';
 import {
   rollD2MonsterDrops,
   rollForcedD2CategoryDrop,
@@ -250,16 +253,27 @@ function installChatAndBeltHotkeys(): void {
         }
       }
 
-      // 2) Authentic Diablo II 1-4 Belt Potion Hotkeys (when not typing or picking level-up cards)
+      // 2) Authentic Diablo II 1-4 Belt Potion Hotkeys & W Weapon Swap (when not typing or picking level-up cards)
       if (!e.metaKey && !e.ctrlKey && !e.altKey && !isEditableInput(e.target)) {
+        const arena = getActiveDiaArenaEngine();
         if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
-          const arena = getActiveDiaArenaEngine();
           if (arena && arena.levelUpChoices) return; // Don't steal 1/2/3 from Arena level-up modal
           if (activeEngine && activeEngine.activeChoice) return;
           if (getDiaRpgState().showEp4Modal) return;
           const idx = (parseInt(e.key, 10) - 1) as 0 | 1 | 2 | 3;
           if (useDiaBeltSlot(idx)) {
             e.preventDefault();
+          }
+        } else if (e.key === 'w' || e.key === 'W') {
+          if (arena && arena.levelUpChoices) return;
+          if (activeEngine && activeEngine.activeChoice) return;
+          if (getDiaRpgState().showEp4Modal) return;
+          const res = swapDiaWeaponSet();
+          if (res.ok) {
+            e.preventDefault();
+            activeEngine?.invalidateHeroStatsCache?.();
+            activeEngine?.showToast?.(activeEngine?.lang === 'en' ? res.msgEn : res.msgKo);
+            activeEngine?.emitHud?.();
           }
         }
       }
@@ -400,6 +414,7 @@ export function installDiaRpgBridge(): void {
   const origGrantXp = proto.grantXp;
   const origStartGame = proto.startGame;
   const origLoadStage = proto.loadStage;
+  const origResetProgress = proto.resetProgress;
   const origOpenChest = proto.openChest;
   const origPickupItem = proto.pickupItem;
   const origGrantFieldMobDrops = proto.grantFieldMobDrops;
@@ -420,6 +435,7 @@ export function installDiaRpgBridge(): void {
         maxMp: (base.maxMp || 0) + derived.engineMpBonus,
         defense: (base.defense || 0) + derived.engineDefBonus,
         critRate: Math.min(85, (base.critRate || 0) + derived.engineCritBonus),
+        moveSpeed: Math.round((base.moveSpeed || 195) * getD2FrwSpeedMult(derived.frwPct)),
       };
     };
   }
@@ -446,6 +462,8 @@ export function installDiaRpgBridge(): void {
         started: Boolean(this.started),
         episode: this.currentStageDef?.episode || 1,
         level: Math.max(1, this.save?.level || 1),
+        reincarnation: Math.max(0, this.save?.reincarnation || 0),
+        inArena: Boolean(this.arenaSuspended),
         inElwinVillage: this.worldMode === 'elwin_hub',
         lang: this.lang === 'en' ? 'en' : 'ko',
         gold: this.save?.gold || 0,
@@ -463,11 +481,21 @@ export function installDiaRpgBridge(): void {
         started: Boolean(this.started),
         episode: this.currentStageDef?.episode || episode || 1,
         level: Math.max(1, this.save?.level || 1),
+        reincarnation: Math.max(0, this.save?.reincarnation || 0),
+        inArena: Boolean(this.arenaSuspended),
         inElwinVillage: this.worldMode === 'elwin_hub',
         lang: this.lang === 'en' ? 'en' : 'ko',
         gold: this.save?.gold || 0,
       });
       return res;
+    };
+  }
+
+  if (typeof origResetProgress === 'function') {
+    proto.resetProgress = function patchedResetProgress() {
+      activeEngine = this;
+      resetDiaRpgState();
+      return origResetProgress.call(this);
     };
   }
 
@@ -628,6 +656,8 @@ export function installDiaRpgBridge(): void {
         started: Boolean(this.started),
         episode: this.currentStageDef?.episode || 1,
         level: Math.max(1, this.save?.level || 1),
+        reincarnation: Math.max(0, this.save?.reincarnation || 0),
+        inArena: Boolean(this.arenaSuspended),
         inElwinVillage: this.worldMode === 'elwin_hub',
         lang: this.lang === 'en' ? 'en' : 'ko',
         gold: this.save?.gold || 0,

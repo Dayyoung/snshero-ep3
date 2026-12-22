@@ -22,18 +22,29 @@ import {
 } from './diaD2ConsumablesAndRunes';
 import {
   DIA_D2_SETS,
+  DIA_D2_UNIQUES,
   getSocketStatsForTargetSlot,
   recomputeSocketedItem,
 } from './diaD2UniquesSetsRunewords';
 import {
   buildDiaD2EquipInstance,
+  getMaxSocketsForBaseAtIlvl,
   rollD2MonsterDrops,
   wrapEquipToDropPayload,
   type DiaDropPayload,
 } from './diaDropEngine';
+import {
+  DIA_ACT_QUESTS,
+  DIA_ENDGAME_ENCOUNTERS,
+  DIA_MERC_TEMPLATE_MAP,
+  DIA_MERCENARY_TEMPLATES,
+  getCurrentTerrorZone,
+  type DiaMercAuraId,
+} from './diaD2MercenaryAndWorld';
 
 export const DIA_STORAGE_KEY = 'dia_rpg_profile_v1';
 export const DIA_BAG_CAPACITY = 40;
+export const DIA_STASH_CAPACITY = 60;
 
 export interface DiaCoreStats {
   str: number;
@@ -56,6 +67,14 @@ export interface DiaDropLifetimeStats {
   setsFound: number;
 }
 
+export type DiaMercSlot = 'weapon' | 'helm' | 'armor';
+
+export interface DiaMercenaryState {
+  templateId: string;
+  alive: boolean;
+  equipment: Record<DiaMercSlot, DiaEquipItem | null>;
+}
+
 export interface DiaRpgProfile {
   version: 1;
   nickname: string;
@@ -70,7 +89,7 @@ export interface DiaRpgProfile {
   skillBar: [string | null, string | null, string | null, string | null];
   equipment: Record<DiaEquipSlot, DiaEquipItem | null>;
   inventory: DiaEquipItem[];
-  // Authentic Diablo II Expansion Stashes & Belt
+  // Authentic Diablo II Expansion Stashes, Belt, Weapon Swap, Mercenary & World State
   runes: Record<string, number>;
   gems: Record<string, number>;
   potions: Record<string, number>;
@@ -78,6 +97,14 @@ export interface DiaRpgProfile {
   playersCount: number; // /players 1 .. 8
   potionBuffs: DiaPotionBuffState;
   dropStats: DiaDropLifetimeStats;
+  activeWeaponSet?: 1 | 2;
+  equipmentSwap?: { weapon: DiaEquipItem | null; offhand: DiaEquipItem | null };
+  equipmentStash?: DiaEquipItem[];
+  mercenary?: DiaMercenaryState | null;
+  questsCompleted?: Record<string, number>;
+  larzukSocketsRemaining?: number;
+  charsiImbueRemaining?: number;
+  terrorZoneEnabled?: boolean;
 }
 
 export interface DiaActiveSetSummary {
@@ -134,7 +161,18 @@ export interface DiaDerivedStats {
   manaStealPct: number;
   cbPct: number;
   dsPct: number;
+  owPct: number;
   drPct: number;
+  enemyFireRes: number;
+  enemyColdRes: number;
+  enemyLightRes: number;
+  enemyPoisonRes: number;
+  sunderElements: string[];
+  hasConvictionAura: boolean;
+  hasMeditationAura: boolean;
+  mercAura: DiaMercAuraId | null;
+  questAllResBonus: number;
+  questLifeBonus: number;
   cannotBeFrozen: boolean;
   teleport: boolean;
   activeSets: DiaActiveSetSummary[];
@@ -211,8 +249,31 @@ function createStarterStash(): Pick<
   };
 }
 
-export function getDiaSkillPointBudget(level: number): number {
-  return Math.max(1, Math.floor(Number(level) || 1));
+export function getDiaQuestBonusTotals(profile?: DiaRpgProfile): {
+  skillPoints: number;
+  statPoints: number;
+  lifeFlat: number;
+  allRes: number;
+} {
+  const map = profile?.questsCompleted || {};
+  let skillPoints = 0;
+  let statPoints = 0;
+  let lifeFlat = 0;
+  let allRes = 0;
+  for (const q of DIA_ACT_QUESTS) {
+    const clears = Math.max(0, Math.min(3, Math.floor(Number(map[q.id]) || 0)));
+    if (clears <= 0) continue;
+    if (q.skillPoints) skillPoints += q.skillPoints * clears;
+    if (q.statPoints) statPoints += q.statPoints * clears;
+    if (q.lifeFlat) lifeFlat += q.lifeFlat * clears;
+    if (q.allRes) allRes += q.allRes * clears;
+  }
+  return { skillPoints, statPoints, lifeFlat, allRes };
+}
+
+export function getDiaSkillPointBudget(level: number, profile?: DiaRpgProfile): number {
+  const questBonus = profile ? getDiaQuestBonusTotals(profile).skillPoints : 0;
+  return Math.max(1, Math.floor(Number(level) || 1) + questBonus);
 }
 
 export function getTotalSpentDiaSkillPoints(skills: Record<string, number> | undefined): number {
@@ -233,7 +294,7 @@ export function getTotalSpentDiaSkillPoints(skills: Record<string, number> | und
  */
 export function reconcileDiaSkillPoints(p: DiaRpgProfile): boolean {
   let changed = false;
-  const budget = getDiaSkillPointBudget(p.level);
+  const budget = getDiaSkillPointBudget(p.level, p);
   let spent = getTotalSpentDiaSkillPoints(p.skills);
 
   if (spent > budget && p.skills && typeof p.skills === 'object') {
@@ -297,7 +358,8 @@ export function reconcileDiaSkillPoints(p: DiaRpgProfile): boolean {
 
 export function reconcileDiaStatPoints(p: DiaRpgProfile): boolean {
   const lv = Math.max(1, Math.floor(Number(p.level) || 1));
-  const statBudget = Math.max(0, (lv - 1) * 5);
+  const questStats = getDiaQuestBonusTotals(p).statPoints;
+  const statBudget = Math.max(0, (lv - 1) * 5 + questStats);
   const invested =
     Math.max(0, Math.floor(Number(p.investedStats?.str) || 0)) +
     Math.max(0, Math.floor(Number(p.investedStats?.dex) || 0)) +
@@ -327,6 +389,14 @@ function createDefaultProfile(): DiaRpgProfile {
     equipment,
     inventory,
     ...createStarterStash(),
+    activeWeaponSet: 1,
+    equipmentSwap: { weapon: null, offhand: null },
+    equipmentStash: [],
+    mercenary: null,
+    questsCompleted: {},
+    larzukSocketsRemaining: 1,
+    charsiImbueRemaining: 1,
+    terrorZoneEnabled: false,
   };
 }
 
@@ -389,6 +459,32 @@ function loadProfileFromStorage(): DiaRpgProfile {
       return sid;
     }) as [string | null, string | null, string | null, string | null];
 
+    const migratedStash = Array.isArray(parsed.equipmentStash)
+      ? (parsed.equipmentStash
+          .map((item) => migrateLegacyItem(item))
+          .filter(Boolean) as DiaEquipItem[]).slice(0, DIA_STASH_CAPACITY)
+      : [];
+
+    const parsedSwap = parsed.equipmentSwap;
+    const migratedSwap = {
+      weapon: migrateLegacyItem(parsedSwap?.weapon || null),
+      offhand: migrateLegacyItem(parsedSwap?.offhand || null),
+    };
+
+    const parsedMerc = parsed.mercenary;
+    const migratedMerc: DiaMercenaryState | null =
+      parsedMerc && typeof parsedMerc === 'object' && DIA_MERC_TEMPLATE_MAP[parsedMerc.templateId]
+        ? {
+            templateId: parsedMerc.templateId,
+            alive: parsedMerc.alive !== false,
+            equipment: {
+              weapon: migrateLegacyItem(parsedMerc.equipment?.weapon || null),
+              helm: migrateLegacyItem(parsedMerc.equipment?.helm || null),
+              armor: migrateLegacyItem(parsedMerc.equipment?.armor || null),
+            },
+          }
+        : null;
+
     const loaded: DiaRpgProfile = {
       version: 1,
       nickname: typeof parsed.nickname === 'string' ? parsed.nickname.slice(0, 16) : '',
@@ -430,6 +526,23 @@ function loadProfileFromStorage(): DiaRpgProfile {
         uniquesFound: Number(parsed.dropStats?.uniquesFound) || 0,
         setsFound: Number(parsed.dropStats?.setsFound) || 0,
       },
+      activeWeaponSet: parsed.activeWeaponSet === 2 ? 2 : 1,
+      equipmentSwap: migratedSwap,
+      equipmentStash: migratedStash,
+      mercenary: migratedMerc,
+      questsCompleted:
+        parsed.questsCompleted && typeof parsed.questsCompleted === 'object'
+          ? { ...parsed.questsCompleted }
+          : {},
+      larzukSocketsRemaining:
+        typeof parsed.larzukSocketsRemaining === 'number'
+          ? Math.max(0, Math.floor(parsed.larzukSocketsRemaining))
+          : 1,
+      charsiImbueRemaining:
+        typeof parsed.charsiImbueRemaining === 'number'
+          ? Math.max(0, Math.floor(parsed.charsiImbueRemaining))
+          : 1,
+      terrorZoneEnabled: Boolean(parsed.terrorZoneEnabled),
     };
     if (reconcileDiaSkillPoints(loaded)) {
       saveProfileToStorage(loaded);
@@ -592,6 +705,7 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   // 3. Passive Charms in Bag (Small / Large / Grand + Unique Charms honoring 1-per-uniqueId rule!)
   let activeCharmsCount = 0;
   const activeUniqueCharmIds = new Set<string>();
+  const sunderElementsSet = new Set<string>();
   for (const bagItem of profile.inventory) {
     if (bagItem.itemCategory !== 'charm') continue;
     if (lv < bagItem.reqLevel) continue;
@@ -599,9 +713,29 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
       if (activeUniqueCharmIds.has(bagItem.uniqueId)) continue;
       activeUniqueCharmIds.add(bagItem.uniqueId);
     }
+    if (bagItem.stats.sunderElement) {
+      sunderElementsSet.add(bagItem.stats.sunderElement);
+    }
     totalGearStats = mergeDiaStats(totalGearStats, bagItem.stats);
     activeCharmsCount += 1;
   }
+
+  // 3b. Active Mercenary Aura & Runeword Auras (Infinity Conviction, Insight Meditation, Act 2 Merc Aura)
+  let mercAura: DiaMercAuraId | null = null;
+  let mercConviction = false;
+  let mercMeditation = false;
+  if (profile.mercenary && profile.mercenary.alive) {
+    const tpl = DIA_MERC_TEMPLATE_MAP[profile.mercenary.templateId];
+    if (tpl?.auraId) mercAura = tpl.auraId;
+    for (const mItem of Object.values(profile.mercenary.equipment)) {
+      if (!mItem) continue;
+      if (mItem.stats.convictionAura) mercConviction = true;
+      if (mItem.stats.meditationAura) mercMeditation = true;
+    }
+  }
+
+  const questBonus = getDiaQuestBonusTotals(profile);
+  const tzBonusMf = profile.terrorZoneEnabled ? getCurrentTerrorZone().bonusMf : 0;
 
   const st = totalGearStats as DiaEquipItem['stats'];
   const allSkills = st.allSkills || 0;
@@ -618,20 +752,20 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   const gearHp = st.hp || 0;
   const gearMp = st.mp || 0;
   const gearCrit = st.critPct || 0;
-  const edPct = st.edPct || 0;
-  const edefPct = st.edefPct || 0;
+  const edPct = (st.edPct || 0) + (mercAura === 'might' ? 45 : 0);
+  const edefPct = (st.edefPct || 0) + (mercAura === 'defiance' ? 65 : 0);
 
-  // Base resistances start with Reincarnation (Normal/Nightmare/Hell/Inferno) penalty + gear/charm/set resists
-  let fireRes = diff.resPenalty + (st.allRes || 0) + (st.fireRes || 0);
-  let coldRes = diff.resPenalty + (st.allRes || 0) + (st.coldRes || 0);
-  let lightRes = diff.resPenalty + (st.allRes || 0) + (st.lightRes || 0);
-  let poisonRes = diff.resPenalty + (st.allRes || 0) + (st.poisonRes || 0);
+  // Base resistances start with Reincarnation (Normal/Nightmare/Hell/Inferno) penalty + gear/charm/set/quest resists
+  let fireRes = diff.resPenalty + questBonus.allRes + (st.allRes || 0) + (st.fireRes || 0);
+  let coldRes = diff.resPenalty + questBonus.allRes + (st.allRes || 0) + (st.coldRes || 0);
+  let lightRes = diff.resPenalty + questBonus.allRes + (st.allRes || 0) + (st.lightRes || 0);
+  let poisonRes = diff.resPenalty + questBonus.allRes + (st.allRes || 0) + (st.poisonRes || 0);
 
   // 4. Max Resistance Caps (base 75%, boosted by runes/uniques & potions up to Diablo II 95% hard cap)
-  let maxFireCap = Math.min(95, 75 + ((st as any).maxFireRes || 0));
-  let maxColdCap = Math.min(95, 75 + ((st as any).maxColdRes || 0));
-  let maxLightCap = Math.min(95, 75 + ((st as any).maxLightRes || 0));
-  let maxPoisonCap = Math.min(95, 75 + ((st as any).maxPoisonRes || 0));
+  let maxFireCap = Math.min(95, 75 + (st.maxFireRes || 0));
+  let maxColdCap = Math.min(95, 75 + (st.maxColdRes || 0));
+  let maxLightCap = Math.min(95, 75 + (st.maxLightRes || 0));
+  let maxPoisonCap = Math.min(95, 75 + (st.maxPoisonRes || 0));
   if ((profile.potionBuffs?.thawingUntil || 0) > now) {
     coldRes += 50;
     maxColdCap = Math.min(95, maxColdCap + 10);
@@ -710,7 +844,7 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   const maxHp = Math.max(
     40,
     Math.round(
-      cls.baseHp + (vit - cls.baseStats.vit) * cls.hpPerVit + (lv - 1) * cls.hpPerLevel + gearHp + skillHpFlat,
+      cls.baseHp + (vit - cls.baseStats.vit) * cls.hpPerVit + (lv - 1) * cls.hpPerLevel + gearHp + skillHpFlat + questBonus.lifeFlat,
     ),
   );
   const stamina = Math.round(cls.baseStamina + (vit - cls.baseStats.vit) * cls.staminaPerVit + (lv - 1) * 1);
@@ -769,7 +903,7 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
     avgRes: Math.round((clampRes(fireRes, maxFireCap) + clampRes(coldRes, maxColdCap) + clampRes(lightRes, maxLightCap) + clampRes(poisonRes, maxPoisonCap)) / 4),
     elementalDamageMult: Math.round((1 - Math.round((clampRes(fireRes, maxFireCap) + clampRes(coldRes, maxColdCap) + clampRes(lightRes, maxLightCap) + clampRes(poisonRes, maxPoisonCap)) / 4) / 100) * 100) / 100,
     allSkills,
-    magicFind: Math.max(0, Math.round(st.mfPct || 0)),
+    magicFind: Math.max(0, Math.round((st.mfPct || 0) + tzBonusMf)),
     goldFind: Math.max(0, Math.round(st.gfPct || 0)),
     iasPct: Math.max(0, Math.round(st.iasPct || 0)),
     fcrPct: Math.max(0, Math.round(st.fcrPct || 0)),
@@ -779,7 +913,18 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
     manaStealPct: Math.max(0, Math.round(st.manaStealPct || 0)),
     cbPct: Math.max(0, Math.round(st.cbPct || 0)),
     dsPct: Math.max(0, Math.round(st.dsPct || 0)),
+    owPct: Math.max(0, Math.round(st.owPct || 0)),
     drPct: Math.min(50, Math.max(0, Math.round(st.drPct || 0))),
+    enemyFireRes: Math.max(0, Math.round(st.enemyFireRes || 0)),
+    enemyColdRes: Math.max(0, Math.round(st.enemyColdRes || 0)),
+    enemyLightRes: Math.max(0, Math.round(st.enemyLightRes || 0)),
+    enemyPoisonRes: Math.max(0, Math.round(st.enemyPoisonRes || 0)),
+    sunderElements: Array.from(sunderElementsSet),
+    hasConvictionAura: Boolean(st.convictionAura || mercConviction),
+    hasMeditationAura: Boolean(st.meditationAura || mercMeditation),
+    mercAura,
+    questAllResBonus: questBonus.allRes,
+    questLifeBonus: questBonus.lifeFlat,
     cannotBeFrozen: Boolean(st.cannotBeFrozen),
     teleport: Boolean(st.teleport),
     activeSets,
@@ -963,6 +1108,11 @@ export function syncDiaEngineContext(ctx: {
   if (typeof ctx.reincarnation === 'number' && Number.isFinite(ctx.reincarnation)) {
     const nextReinc = Math.max(0, Math.floor(ctx.reincarnation));
     if ((p.reincarnation || 0) !== nextReinc) {
+      if (nextReinc > (p.reincarnation || 0)) {
+        const diffGain = nextReinc - (p.reincarnation || 0);
+        p.larzukSocketsRemaining = (p.larzukSocketsRemaining ?? 1) + diffGain;
+        p.charsiImbueRemaining = (p.charsiImbueRemaining ?? 1) + diffGain;
+      }
       p.reincarnation = nextReinc;
       changed = true;
     }
@@ -2878,4 +3028,563 @@ if (typeof window !== 'undefined') {
   window.addEventListener('snshero:quest-save-cleared', () => {
     resetDiaRpgState();
   });
+}
+
+/* ============================================================================
+ * STEP 2 & 3 EXTENSIONS: WEAPON SWAP, DURABILITY/REPAIR, STASH, MERC, WORLD
+ * ========================================================================== */
+
+function spendDiaGold(cost: number): boolean {
+  const safeCost = Math.max(0, Math.floor(cost));
+  if (safeCost === 0) return true;
+  if (spendEngineGoldHandler) {
+    return spendEngineGoldHandler(safeCost);
+  }
+  if (runtimeState.liveGold < safeCost) return false;
+  runtimeState.liveGold = Math.max(0, runtimeState.liveGold - safeCost);
+  return true;
+}
+
+/**
+ * Authentic Diablo II `W` Weapon Swap (`I` <-> `II`): swaps active weapon & offhand
+ * with the secondary swap set (e.g. Call to Arms + Spirit on swap).
+ */
+export function swapDiaWeaponSet(): { ok: boolean; setNum: 1 | 2; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  const swap = p.equipmentSwap || { weapon: null, offhand: null };
+  const prevWeapon = p.equipment.weapon || null;
+  const prevOffhand = p.equipment.offhand || null;
+
+  p.equipment.weapon = swap.weapon || null;
+  p.equipment.offhand = swap.offhand || null;
+  p.equipmentSwap = { weapon: prevWeapon, offhand: prevOffhand };
+  p.activeWeaponSet = p.activeWeaponSet === 2 ? 1 : 2;
+  unequipUnmetRequirements(p);
+
+  const setNum = p.activeWeaponSet;
+  const msgKo = `무기 스왑 (W): ${setNum === 1 ? 'I 세트 (주무기)' : 'II 세트 (보조무기)'} 전환!`;
+  const msgEn = `Weapon Swap (W): Switched to Set ${setNum === 1 ? 'I (Primary)' : 'II (Swap)'}!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, setNum, msgKo, msgEn };
+}
+
+let diaDurabilityTickCounter = 0;
+
+/**
+ * Gradual Diablo II durability wear during combat (~1 durability point every 40 hits).
+ * Never runs heavy UI notify on every hit; only notifies if an Ethereal item hits 0.
+ */
+export function wearDiaEquippedDurability(hitsCount = 1): void {
+  diaDurabilityTickCounter += Math.max(1, hitsCount);
+  if (diaDurabilityTickCounter < 40) return;
+  diaDurabilityTickCounter = 0;
+
+  const p = runtimeState.profile;
+  const candidates: DiaEquipItem[] = [];
+  for (const it of Object.values(p.equipment)) {
+    if (!it || it.stats.indestructible) continue;
+    if (it.durability !== undefined && it.maxDurability && it.maxDurability > 0 && it.durability > 0) {
+      candidates.push(it);
+    }
+  }
+  if (candidates.length === 0) return;
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  pick.durability = Math.max(0, (pick.durability || 0) - 1);
+  if (pick.durability === 0 && pick.ethereal) {
+    notify(
+      runtimeState.lang === 'ko'
+        ? `무형(에테리얼) [${pick.nameKo}] 내구도 0 도달! 조드 룬 없이 더 이상 적용되지 않습니다.`
+        : `Ethereal [${pick.nameEn}] broke (0 durability)! Cannot be repaired without a Zod rune.`,
+    );
+  } else {
+    saveProfileToStorage(p);
+  }
+}
+
+export function estimateDiaTotalRepairGold(profile: DiaRpgProfile = runtimeState.profile): number {
+  let gold = 0;
+  for (const it of Object.values(profile.equipment)) {
+    if (!it || it.ethereal || it.stats.indestructible) continue;
+    if (it.maxDurability && it.durability !== undefined && it.durability < it.maxDurability) {
+      const missing = it.maxDurability - it.durability;
+      const tierMult = it.tier === 'elite' ? 18 : it.tier === 'exceptional' ? 10 : 4;
+      gold += missing * tierMult;
+    }
+  }
+  return Math.max(0, gold);
+}
+
+export function repairDiaEquipmentAll(): { ok: boolean; cost: number; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  const cost = estimateDiaTotalRepairGold(p);
+  if (cost <= 0) {
+    return {
+      ok: false,
+      cost: 0,
+      msgKo: '수리할 내구도가 닳은 비-에테리얼 장비가 없습니다.',
+      msgEn: 'No non-Ethereal equipped gear needs durability repair.',
+    };
+  }
+  if (!spendDiaGold(cost)) {
+    return {
+      ok: false,
+      cost,
+      msgKo: `수리 골드가 부족합니다 (${cost.toLocaleString()} G 필요).`,
+      msgEn: `Not enough gold to repair (${cost.toLocaleString()} G needed).`,
+    };
+  }
+  for (const it of Object.values(p.equipment)) {
+    if (!it || it.ethereal || it.stats.indestructible) continue;
+    if (it.maxDurability && it.durability !== undefined) {
+      it.durability = it.maxDurability;
+    }
+  }
+  const msgKo = `장비 전체 수리 완료! (-${cost.toLocaleString()} G)`;
+  const msgEn = `Repaired all non-Ethereal gear! (-${cost.toLocaleString()} G)`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, cost, msgKo, msgEn };
+}
+
+/**
+ * Authentic D2 Cube Repair Recipes: `Ral (r08) + Armor/Helm` OR `Ort (r09) + Weapon`.
+ */
+export function cubeRepairWithRune(bagItemId: string): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  const idx = p.inventory.findIndex((x) => x.id === bagItemId);
+  if (idx < 0) {
+    return { ok: false, msgKo: '가방에서 아이템을 찾을 수 없습니다.', msgEn: 'Item not found in bag.' };
+  }
+  const item = p.inventory[idx];
+  if (item.ethereal) {
+    return {
+      ok: false,
+      msgKo: '무형(에테리얼) 아이템은 큐브로 수리할 수 없습니다.',
+      msgEn: 'Ethereal items cannot be repaired via the Horadric Cube.',
+    };
+  }
+  if (!item.maxDurability || (item.durability ?? item.maxDurability) >= item.maxDurability) {
+    return { ok: false, msgKo: '내구도가 이미 최대입니다.', msgEn: 'Item is already at full durability.' };
+  }
+  const isWeapon = item.slot === 'weapon';
+  const reqRuneId = isWeapon ? 'r09' : 'r08';
+  const runeNameKo = isWeapon ? '오르트 룬(#9)' : '랄 룬(#8)';
+  const runeNameEn = isWeapon ? 'Ort Rune (#9)' : 'Ral Rune (#8)';
+  if ((p.runes[reqRuneId] || 0) < 1) {
+    return {
+      ok: false,
+      msgKo: `${runeNameKo} 1개가 필요합니다.`,
+      msgEn: `Requires 1x ${runeNameEn}.`,
+    };
+  }
+  p.runes[reqRuneId] -= 1;
+  item.durability = item.maxDurability;
+  const msgKo = `[호라드림의 함] ${runeNameKo} 1개 소모 → ${item.nameKo} 내구도 100% 복구!`;
+  const msgEn = `[Horadric Cube] Used 1x ${runeNameEn} -> Repaired ${item.nameEn}!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+/* --- Equipment Stash (60 Slots) --- */
+
+export function storeDiaItemInStash(bagIndex: number): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  if (bagIndex < 0 || bagIndex >= p.inventory.length) {
+    return { ok: false, msgKo: '잘못된 가방 슬롯입니다.', msgEn: 'Invalid bag index.' };
+  }
+  const stash = (p.equipmentStash = p.equipmentStash || []);
+  if (stash.length >= DIA_STASH_CAPACITY) {
+    return {
+      ok: false,
+      msgKo: `장비 창고가 가득 찼습니다 (${DIA_STASH_CAPACITY}/${DIA_STASH_CAPACITY}).`,
+      msgEn: `Equipment Stash is full (${DIA_STASH_CAPACITY}/${DIA_STASH_CAPACITY}).`,
+    };
+  }
+  const [moved] = p.inventory.splice(bagIndex, 1);
+  stash.push(moved);
+  const msgKo = `[장비 창고] ${moved.nameKo} 보관 완료 (${stash.length}/${DIA_STASH_CAPACITY})`;
+  const msgEn = `[Stash] Stored ${moved.nameEn} (${stash.length}/${DIA_STASH_CAPACITY})`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function takeDiaItemFromStash(stashIndex: number): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  const stash = (p.equipmentStash = p.equipmentStash || []);
+  if (stashIndex < 0 || stashIndex >= stash.length) {
+    return { ok: false, msgKo: '잘못된 창고 슬롯입니다.', msgEn: 'Invalid stash index.' };
+  }
+  if (p.inventory.length >= DIA_BAG_CAPACITY) {
+    return {
+      ok: false,
+      msgKo: `가방이 가득 찼습니다 (${DIA_BAG_CAPACITY}/${DIA_BAG_CAPACITY}).`,
+      msgEn: `Inventory bag is full (${DIA_BAG_CAPACITY}/${DIA_BAG_CAPACITY}).`,
+    };
+  }
+  const [moved] = stash.splice(stashIndex, 1);
+  p.inventory.push(moved);
+  const msgKo = `[장비 창고] ${moved.nameKo} 회수 완료`;
+  const msgEn = `[Stash] Retrieved ${moved.nameEn}`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+/* --- Diablo II Mercenary System (Act 1 / 2 / 3 / 5 + 3-Slot Gear) --- */
+
+export function hireDiaMercenary(templateId: string): { ok: boolean; msgKo: string; msgEn: string } {
+  const tpl = DIA_MERC_TEMPLATE_MAP[templateId];
+  if (!tpl) return { ok: false, msgKo: '존재하지 않는 용병입니다.', msgEn: 'Unknown mercenary.' };
+  const p = runtimeState.profile;
+  const cost = tpl.hireGold;
+  if (!spendDiaGold(cost)) {
+    return {
+      ok: false,
+      msgKo: `고용 비용이 부족합니다 (${cost.toLocaleString()} G 필요).`,
+      msgEn: `Not enough gold to hire (${cost.toLocaleString()} G needed).`,
+    };
+  }
+  // Return previously equipped merc items to bag or stash so nothing is ever lost!
+  if (p.mercenary) {
+    const stash = (p.equipmentStash = p.equipmentStash || []);
+    for (const eq of Object.values(p.mercenary.equipment)) {
+      if (!eq) continue;
+      if (p.inventory.length < DIA_BAG_CAPACITY) p.inventory.push(eq);
+      else if (stash.length < DIA_STASH_CAPACITY) stash.push(eq);
+    }
+  }
+  p.mercenary = {
+    templateId: tpl.id,
+    alive: true,
+    equipment: { weapon: null, helm: null, armor: null },
+  };
+  const msgKo = `용병 고용 완료: ${tpl.nameKo} (-${cost.toLocaleString()} G)`;
+  const msgEn = `Hired ${tpl.nameEn} (-${cost.toLocaleString()} G)`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function reviveDiaMercenary(): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  if (!p.mercenary) return { ok: false, msgKo: '고용된 용병이 없습니다.', msgEn: 'No hired mercenary.' };
+  if (p.mercenary.alive) return { ok: false, msgKo: '용병이 이미 생존해 있습니다.', msgEn: 'Mercenary is already alive.' };
+  const cost = Math.min(50000, Math.max(500, p.level * 150));
+  if (!spendDiaGold(cost)) {
+    return {
+      ok: false,
+      msgKo: `부활 골드가 부족합니다 (${cost.toLocaleString()} G 필요).`,
+      msgEn: `Need ${cost.toLocaleString()} G to revive mercenary.`,
+    };
+  }
+  p.mercenary.alive = true;
+  const msgKo = `용병 부활 완료 (-${cost.toLocaleString()} G)`;
+  const msgEn = `Mercenary revived! (-${cost.toLocaleString()} G)`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function equipDiaMercItem(
+  bagIndex: number,
+  mercSlot: DiaMercSlot,
+): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  if (!p.mercenary) return { ok: false, msgKo: '먼저 용병을 고용해 주세요.', msgEn: 'Hire a mercenary first.' };
+  const item = p.inventory[bagIndex];
+  if (!item) return { ok: false, msgKo: '가방에서 장비를 찾을 수 없습니다.', msgEn: 'Item not found.' };
+  if (item.slot !== mercSlot) {
+    return {
+      ok: false,
+      msgKo: '용병 슬롯(무기/투구/갑옷)에 맞는 장비가 아닙니다.',
+      msgEn: 'Item does not fit this mercenary slot (weapon/helm/armor).',
+    };
+  }
+  const tpl = DIA_MERC_TEMPLATE_MAP[p.mercenary.templateId];
+  // Act 2 Desert Merc checks: Polearm or Spear only
+  if (tpl?.act === 2 && mercSlot === 'weapon' && item.subtype && !['polearm', 'spear'].includes(item.subtype)) {
+    return {
+      ok: false,
+      msgKo: 'Act 2 사막 용병은 폴암/창(스피어) 계열 무기만 장착할 수 있습니다 (통찰·무한 등).',
+      msgEn: 'Act 2 Desert Mercenary can only equip Polearms or Spears (e.g. Insight / Infinity).',
+    };
+  }
+  if (tpl?.act === 1 && mercSlot === 'weapon' && item.subtype && item.subtype !== 'bow') {
+    return {
+      ok: false,
+      msgKo: 'Act 1 로그 용병은 활(Bow)만 장착할 수 있습니다.',
+      msgEn: 'Act 1 Rogue can only equip Bows.',
+    };
+  }
+  if (p.level < item.reqLevel) {
+    return {
+      ok: false,
+      msgKo: `용병 레벨 부족 (필요 Lv.${item.reqLevel})`,
+      msgEn: `Mercenary level too low (Requires Lv.${item.reqLevel}).`,
+    };
+  }
+
+  const prev = p.mercenary.equipment[mercSlot];
+  p.inventory.splice(bagIndex, 1);
+  if (prev) p.inventory.push(prev);
+  p.mercenary.equipment[mercSlot] = item;
+  const msgKo = `용병 장착 완료: ${item.nameKo} (에테리얼 내구도 무제한!)`;
+  const msgEn = `Equipped on Mercenary: ${item.nameEn} (Ethereal items never lose durability on Mercs!)`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function unequipDiaMercItem(mercSlot: DiaMercSlot): boolean {
+  const p = runtimeState.profile;
+  if (!p.mercenary) return false;
+  const cur = p.mercenary.equipment[mercSlot];
+  if (!cur) return false;
+  if (p.inventory.length >= DIA_BAG_CAPACITY) {
+    notify(runtimeState.lang === 'ko' ? '가방이 가득 찼습니다.' : 'Bag is full.');
+    return false;
+  }
+  p.mercenary.equipment[mercSlot] = null;
+  p.inventory.push(cur);
+  notify(runtimeState.lang === 'ko' ? `용병 장비 해제: ${cur.nameKo}` : `Unequipped Mercenary item: ${cur.nameEn}`);
+  return true;
+}
+
+/* --- Gambling (Gheed / Anya) --- */
+
+export type DiaGambleCategory = 'circlet' | 'ring' | 'amulet' | 'weapon' | 'armor' | 'gloves' | 'belt' | 'boots';
+
+export function getDiaGambleCost(category: DiaGambleCategory, clvl: number): number {
+  const lv = Math.max(1, clvl);
+  if (category === 'amulet') return 3200 + lv * 120;
+  if (category === 'ring') return 2600 + lv * 100;
+  if (category === 'circlet') return 2800 + lv * 140;
+  return 1500 + lv * 85;
+}
+
+/**
+ * Authentic Diablo II Gambling (`clvl - 5` to `clvl + 4` ilvl roll, D2 odds:
+ * 1/2000 Unique (~0.5% mobile boost -> 1.5%), 1/1000 Set (3%), 1/10 Rare (15%), Magic otherwise).
+ */
+export function gambleDiaItem(
+  category: DiaGambleCategory,
+): { ok: boolean; item?: DiaEquipItem; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  if (p.inventory.length >= DIA_BAG_CAPACITY) {
+    return { ok: false, msgKo: '가방이 가득 찼습니다 (40/40).', msgEn: 'Inventory bag is full (40/40).' };
+  }
+  const cost = getDiaGambleCost(category, p.level);
+  if (!spendDiaGold(cost)) {
+    return {
+      ok: false,
+      msgKo: `도박 골드가 부족합니다 (${cost.toLocaleString()} G 필요).`,
+      msgEn: `Not enough gold for gambling (${cost.toLocaleString()} G needed).`,
+    };
+  }
+  const candidateBases = DIA_D2_BASES.filter((b) => {
+    if (b.category !== 'equip') return false;
+    if (category === 'circlet') return b.subtype === 'circlet';
+    if (category === 'ring') return b.subtype === 'ring';
+    if (category === 'amulet') return b.subtype === 'amulet';
+    if (category === 'weapon') return b.slot === 'weapon' && b.qlvl <= Math.max(20, p.level + 12);
+    return b.slot === category && b.qlvl <= Math.max(20, p.level + 12);
+  });
+  const base =
+    candidateBases[Math.floor(Math.random() * candidateBases.length)] || DIA_D2_BASES[0];
+  const rolledIlvl = Math.max(1, Math.min(99, p.level - 5 + Math.floor(Math.random() * 10)));
+  const r = Math.random();
+  const quality: 'unique' | 'set' | 'rare' | 'magic' =
+    r < 0.02 ? 'unique' : r < 0.055 ? 'set' : r < 0.22 ? 'rare' : 'magic';
+  const item = buildDiaD2EquipInstance(base, rolledIlvl, quality);
+  p.inventory.push(item);
+
+  const rarKo =
+    item.rarity === 'unique' ? '유니크' : item.rarity === 'set' ? '세트' : item.rarity === 'rare' ? '레어' : '매직';
+  const msgKo = `[기드의 도박] -${cost.toLocaleString()} G → (${rarKo}) ${item.nameKo} 획득!`;
+  const msgEn = `[Gheed Gamble] -${cost.toLocaleString()} G -> Obtained (${item.rarity}) ${item.nameEn}!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, item, msgKo, msgEn };
+}
+
+/* --- Act Quests, Larzuk Socket, Charsi Imbue, Terror Zones & Endgame --- */
+
+export function claimDiaQuestReward(questId: string): { ok: boolean; msgKo: string; msgEn: string } {
+  const q = DIA_ACT_QUESTS.find((x) => x.id === questId);
+  if (!q) return { ok: false, msgKo: '알 수 없는 퀘스트입니다.', msgEn: 'Unknown quest.' };
+  const p = runtimeState.profile;
+  const maxAllowed = Math.min(3, 1 + Math.max(0, p.reincarnation || 0));
+  const map = (p.questsCompleted = p.questsCompleted || {});
+  const curClears = Math.max(0, Math.floor(map[q.id] || 0));
+  if (curClears >= maxAllowed) {
+    return {
+      ok: false,
+      msgKo:
+        curClears >= 3
+          ? '노말·악몽·지옥 모든 난이도 보상을 이미 수령했습니다.'
+          : `현재 난이도(환생 ${p.reincarnation || 0}) 보상은 수령 완료입니다. 다음 난이도 해금 시 추가 수령 가능합니다.`,
+      msgEn:
+        curClears >= 3
+          ? 'All 3 difficulty rewards already claimed.'
+          : 'Reward already claimed for your current difficulty.',
+    };
+  }
+  if (p.level < q.reqLevel) {
+    return {
+      ok: false,
+      msgKo: `필요 레벨 Lv.${q.reqLevel} (현재 Lv.${p.level})`,
+      msgEn: `Requires Lv.${q.reqLevel} (current Lv.${p.level}).`,
+    };
+  }
+  map[q.id] = curClears + 1;
+  reconcileDiaSkillPoints(p);
+  reconcileDiaStatPoints(p);
+  const msgKo = `[퀘스트 완료] ${q.nameKo} (${q.npcKo}): ${q.rewardKo} 영구 획득!`;
+  const msgEn = `[Quest Complete] ${q.nameEn} (${q.npcEn}): Permanently gained ${q.rewardEn}!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function useLarzukSocketQuest(bagItemId: string): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  if ((p.larzukSocketsRemaining ?? 1) <= 0) {
+    return {
+      ok: false,
+      msgKo: '남은 라주크 소켓 뚫기 횟수가 없습니다. (다음 난이도 환생 시 1회 추가)',
+      msgEn: 'No Larzuk Socket Quest charges remaining (gain +1 per difficulty tier).',
+    };
+  }
+  const idx = p.inventory.findIndex((x) => x.id === bagItemId);
+  if (idx < 0) return { ok: false, msgKo: '가방에서 아이템을 찾을 수 없습니다.', msgEn: 'Item not found in bag.' };
+  const item = p.inventory[idx];
+  const base = item.baseId ? DIA_D2_BASE_MAP[item.baseId] : undefined;
+  if (!base || base.maxSockets <= 0 || (item.maxSockets || 0) > 0) {
+    return {
+      ok: false,
+      msgKo: '소켓을 뚫을 수 없는 부위이거나 이미 소켓이 있습니다.',
+      msgEn: 'This item cannot receive sockets or already has sockets.',
+    };
+  }
+  // Authentic Larzuk rules: Normal/Superior gets max sockets for ilvl; Magic gets 1 or 2; Rare/Set/Unique gets 1!
+  const isNormalLike = item.rarity === 'low' || item.rarity === 'normal' || item.rarity === 'superior';
+  const addedSockets = isNormalLike
+    ? Math.max(1, getMaxSocketsForBaseAtIlvl(base, item.ilvl || p.level))
+    : item.rarity === 'magic'
+      ? Math.min(base.maxSockets, Math.random() < 0.5 ? 2 : 1)
+      : 1;
+
+  p.larzukSocketsRemaining = Math.max(0, (p.larzukSocketsRemaining ?? 1) - 1);
+  p.inventory[idx] = recomputeSocketedItem({
+    ...item,
+    rarity: isNormalLike ? 'socketed' : item.rarity,
+    maxSockets: addedSockets,
+    socketed: [],
+  });
+  const msgKo = `[라주크 소켓 퀘스트] ${item.nameKo}에 ${addedSockets}홈 생성 완료!`;
+  const msgEn = `[Larzuk Quest] Added ${addedSockets} socket(s) to ${item.nameEn}!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function useCharsiImbueQuest(bagItemId: string): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  if ((p.charsiImbueRemaining ?? 1) <= 0) {
+    return {
+      ok: false,
+      msgKo: '남은 찰시 마법부여 횟수가 없습니다.',
+      msgEn: 'No Charsi Imbue charges remaining.',
+    };
+  }
+  const idx = p.inventory.findIndex((x) => x.id === bagItemId);
+  if (idx < 0) return { ok: false, msgKo: '가방에서 아이템을 찾을 수 없습니다.', msgEn: 'Item not found in bag.' };
+  const item = p.inventory[idx];
+  const base = item.baseId ? DIA_D2_BASE_MAP[item.baseId] : undefined;
+  const isNormal = item.rarity === 'low' || item.rarity === 'normal' || item.rarity === 'superior';
+  if (!base || base.category !== 'equip' || !isNormal) {
+    return {
+      ok: false,
+      msgKo: '찰시 마법부여는 일반(흰색/고급) 장비에만 사용할 수 있습니다.',
+      msgEn: 'Charsi Imbue only works on Normal/White equipment.',
+    };
+  }
+  p.charsiImbueRemaining = Math.max(0, (p.charsiImbueRemaining ?? 1) - 1);
+  // Authentic D2 Imbue formula: imbue ilvl = clvl + 4
+  const imbued = buildDiaD2EquipInstance(base, Math.min(99, p.level + 4), 'rare', {
+    forceEthereal: item.ethereal,
+  });
+  p.inventory[idx] = imbued;
+  const msgKo = `[찰시 마법부여] 고품격 레어 아이템 [${imbued.nameKo}] 탄생!`;
+  const msgEn = `[Charsi Imbue] Forged Rare [${imbued.nameEn}]!`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function toggleDiaTerrorZone(): { enabled: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  p.terrorZoneEnabled = !p.terrorZoneEnabled;
+  const tz = getCurrentTerrorZone();
+  const msgKo = p.terrorZoneEnabled
+    ? `[공포의 영역 활성화] ${tz.nameKo} (MF +${tz.bonusMf}%, 파괴참/TC87 해금)`
+    : '[공포의 영역 해제] 일반 사냥터 모드로 복귀합니다.';
+  const msgEn = p.terrorZoneEnabled
+    ? `[Terror Zone Active] ${tz.nameEn} (+${tz.bonusMf}% MF, Sunder/TC87 Unlocked)`
+    : '[Terror Zone Disabled] Returned to standard zones.';
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { enabled: Boolean(p.terrorZoneEnabled), msgKo, msgEn };
+}
+
+export function triggerDiaEndgameEncounter(
+  encounterId: 'cow_level' | 'diablo_clone' | 'uber_tristram',
+): { ok: boolean; msgKo: string; msgEn: string } {
+  const def = DIA_ENDGAME_ENCOUNTERS.find((e) => e.id === encounterId);
+  if (!def) return { ok: false, msgKo: '알 수 없는 도전입니다.', msgEn: 'Unknown encounter.' };
+  const p = runtimeState.profile;
+  if (p.level < def.reqLevel) {
+    return {
+      ok: false,
+      msgKo: `필요 레벨 Lv.${def.reqLevel} (현재 Lv.${p.level})`,
+      msgEn: `Requires Lv.${def.reqLevel} (current Lv.${p.level}).`,
+    };
+  }
+  if (def.rewardUniqueId && p.inventory.length >= DIA_BAG_CAPACITY) {
+    return { ok: false, msgKo: '보상을 수령할 가방 공간이 없습니다.', msgEn: 'Inventory full.' };
+  }
+  if (!spendDiaGold(def.goldCost)) {
+    return {
+      ok: false,
+      msgKo: `포탈 개방 골드가 부족합니다 (${def.goldCost.toLocaleString()} G 필요).`,
+      msgEn: `Requires ${def.goldCost.toLocaleString()} G to open portal.`,
+    };
+  }
+
+  if (def.id === 'cow_level') {
+    const runePool = ['r18', 'r19', 'r20', 'r21', 'r22', 'r24', 'r25', 'r27'];
+    const gainedKo: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const rid = runePool[Math.floor(Math.random() * runePool.length)];
+      p.runes[rid] = (p.runes[rid] || 0) + 1;
+      const rdef = DIA_D2_RUNE_MAP[rid];
+      if (rdef) gainedKo.push(rdef.nameKo);
+    }
+    const base = DIA_D2_BASE_MAP.archon_plate || DIA_D2_BASES[0];
+    if (p.inventory.length < DIA_BAG_CAPACITY) {
+      const mat = buildDiaD2EquipInstance(base, Math.max(85, p.level), 'superior', {
+        forceSockets: 3,
+      });
+      p.inventory.push(mat);
+    }
+    const msgKo = `[비밀의 젖소 방 소탕] ${gainedKo.join(', ')} 룬 + 3홈 재료 획득!`;
+    const msgEn = `[Cow Level Cleared] Gained 3 Runes + 3os Runeword Base!`;
+    notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+    return { ok: true, msgKo, msgEn };
+  }
+
+  if (def.rewardUniqueId) {
+    const uDef = DIA_D2_UNIQUES.find((u) => u.id === def.rewardUniqueId);
+    const base = uDef ? DIA_D2_BASE_MAP[uDef.baseId] : undefined;
+    if (uDef && base) {
+      const reward = buildDiaD2EquipInstance(base, 90, 'unique', { specificUnique: uDef });
+      p.inventory.push(reward);
+      const msgKo = `[${def.nameKo} 토벌 성공] 유니크 참 [${reward.nameKo}] 가방에 지급 완료!`;
+      const msgEn = `[${def.nameEn} Vanquished] Claimed Unique Charm [${reward.nameEn}]!`;
+      notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+      return { ok: true, msgKo, msgEn };
+    }
+  }
+
+  return { ok: false, msgKo: '보상 생성 실패', msgEn: 'Failed to grant reward.' };
 }

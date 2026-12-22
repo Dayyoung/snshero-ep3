@@ -213,6 +213,20 @@ export const DiaRpgOverlay: React.FC = () => {
             </span>
             <span style="color:#a12f35;font-size:10px;font-weight:800;">H</span>
           </button>
+          <button type="button" data-dia-action="merc" data-testid="dia-menu-merc-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#365f4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>${isKo ? '용병 관리 (Act 1~5)' : 'Mercenary Guild'}</span>
+            </span>
+            <span style="color:#365f4d;font-size:10px;font-weight:800;">M</span>
+          </button>
+          <button type="button" data-dia-action="town" data-testid="dia-menu-town-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#704c24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path></svg>
+              <span>${isKo ? '도박 · 퀘스트 · 우버' : 'Gamble · Quests · Ubers'}</span>
+            </span>
+            <span style="color:#704c24;font-size:10px;font-weight:800;">G</span>
+          </button>
           <button type="button" data-dia-action="sanctuary" data-testid="dia-menu-sanctuary-btn" class="bq-row flex min-h-[42px] w-full items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95">
             <span style="display:flex;align-items:center;gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#365f4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
@@ -255,6 +269,14 @@ export const DiaRpgOverlay: React.FC = () => {
             setActiveWindow('sheet');
           } else if (action === 'cube') {
             setSheetSubTab('cube');
+            setMobileTab('inventory');
+            setActiveWindow('sheet');
+          } else if (action === 'merc') {
+            setSheetSubTab('merc');
+            setMobileTab('inventory');
+            setActiveWindow('sheet');
+          } else if (action === 'town') {
+            setSheetSubTab('town');
             setMobileTab('inventory');
             setActiveWindow('sheet');
           } else if (action === 'sanctuary') {
