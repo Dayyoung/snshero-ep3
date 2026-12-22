@@ -25,7 +25,6 @@ import {
   getDiaZeldaTilePattern,
   getDiaZeldaVfxImage,
   preloadDiaZeldaWorldAssets,
-  type DiaZeldaPropKey,
 } from './diaZeldaWorldAssets';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
 import {
@@ -1611,47 +1610,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           ctx.drawImage(img, sx - dw * 0.5, sy - dh * 0.88, dw, dh);
         },
       });
-    }
-
-    // 2e-bis. Charming Zelda-Chibi Ambient Flora & Lanterns on open walkable tiles
-    const fieldColGrid = engine.assets?.collisionGrid;
-    const fieldPropKeys: DiaZeldaPropKey[] = ['prop_flower_bush', 'prop_moss_rocks', 'prop_lantern'];
-    for (let gy = minTy; gy <= maxTy; gy++) {
-      for (let gx = minTx; gx <= maxTx; gx++) {
-        if (((gx * 73 + gy * 137) & 31) !== 0) continue;
-        const cIdx = gy * mapW + gx;
-        if (fieldColGrid && fieldColGrid[cIdx]) continue;
-        const rawCell = world?.data?.[cIdx];
-        if (!rawCell) continue;
-        const bTid = typeof rawCell === 'number' ? rawCell : rawCell[0];
-        const sc = world?.sceneryTiles?.[bTid];
-        if (sc === 'water' || sc === 'caveWall' || sc === 'citadelWall') continue;
-        if (isWaterTile(world, gx, gy)) continue;
-        const propKey = fieldPropKeys[(gx * 7 + gy * 13) % fieldPropKeys.length];
-        const pImg = getDiaZeldaPropImage(propKey);
-        if (!pImg) continue;
-        const { sx, sy } = proj.worldToScreen(gx + 0.5, gy + 0.5);
-        const sz = (propKey === 'prop_lantern' ? 1.35 : 1.05) * tilePx;
-        drawQueue.push({
-          sortKey: gx + gy + 0.52,
-          draw: () => {
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
-            ctx.beginPath();
-            ctx.ellipse(sx, sy + 1, sz * 0.36, sz * 0.14, 0, 0, Math.PI * 2);
-            ctx.fill();
-            if (propKey === 'prop_lantern') {
-              const g = ctx.createRadialGradient(sx, sy - sz * 0.4, 1, sx, sy - sz * 0.4, sz * 0.85);
-              g.addColorStop(0, 'rgba(253, 224, 71, 0.24)');
-              g.addColorStop(1, 'rgba(251, 146, 60, 0)');
-              ctx.fillStyle = g;
-              ctx.beginPath();
-              ctx.arc(sx, sy - sz * 0.4, sz * 0.85, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            ctx.drawImage(pImg, sx - sz * 0.5, sy - sz * 0.86, sz, sz);
-          },
-        });
-      }
     }
 
     // 2f. Siege Castle Building (lazy-loaded /quest-assets/buildings/siege_castle.webp)

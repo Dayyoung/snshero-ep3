@@ -1,11 +1,9 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
 import {
-  getDiaZeldaPropImage,
   getDiaZeldaTilePattern,
   getDiaZeldaVfxImage,
   preloadDiaZeldaWorldAssets,
-  type DiaZeldaPropKey,
   type DiaZeldaTileKey,
 } from './diaZeldaWorldAssets';
 
@@ -99,7 +97,7 @@ function isArenaReducedMotion(): boolean {
 
 interface DepthItem {
   depth: number;
-  kind: 'mob' | 'comp' | 'player' | 'drop' | 'shield' | 'prop';
+  kind: 'mob' | 'comp' | 'player' | 'drop' | 'shield';
   ref?: any;
 }
 
@@ -929,40 +927,7 @@ export function installArenaQuarterViewMode(): void {
       depthQueue.push({ depth: mob.x + mob.y, kind: 'mob', ref: mob });
     }
 
-    // 2d. Collect Companions, Player & Zelda-Chibi Ambient Landmarks
-    const propStep = 340;
-    const pMinGX = Math.floor((minWX - propStep) / propStep) * propStep;
-    const pMaxGX = maxWX + propStep;
-    const pMinGY = Math.floor((minWY - propStep) / propStep) * propStep;
-    const pMaxGY = maxWY + propStep;
-    const biomeProps: DiaZeldaPropKey[] =
-      zeldaTileKey === 'meadow_grass'
-        ? ['prop_oak_tree', 'prop_flower_bush', 'prop_moss_rocks', 'prop_lantern', 'prop_shrine']
-        : zeldaTileKey === 'crystal_cavern'
-          ? ['prop_mana_crystal', 'prop_pillar', 'prop_lantern', 'prop_moss_rocks']
-          : zeldaTileKey === 'village_cobble'
-            ? ['prop_lantern', 'prop_barrel_crate', 'prop_flower_bush', 'prop_signpost', 'prop_shrine']
-            : ['prop_pillar', 'prop_lantern', 'prop_shrine', 'prop_mana_crystal', 'prop_flower_bush'];
-
-    for (let gy = pMinGY; gy <= pMaxGY; gy += propStep) {
-      for (let gx = pMinGX; gx <= pMaxGX; gx += propStep) {
-        const hash = Math.abs(Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453) % 1;
-        if (hash > 0.42) continue;
-        const pxProp = gx + Math.sin(gx * 0.017 + gy * 0.031) * 105;
-        const pyProp = gy + Math.cos(gx * 0.023 - gy * 0.019) * 105;
-        if (pxProp * pxProp + pyProp * pyProp < 120 * 120) continue;
-        const sx = worldToScreenX(pxProp, pyProp);
-        const sy = worldToScreenY(pxProp, pyProp);
-        if (sx < -120 || sx > w + 120 || sy < -120 || sy > h + 160) continue;
-        const propKey = biomeProps[Math.floor(hash * 100) % biomeProps.length];
-        depthQueue.push({
-          depth: pxProp + pyProp,
-          kind: 'prop',
-          ref: { x: pxProp, y: pyProp, propKey },
-        });
-      }
-    }
-
+    // 2d. Collect Companions & Player
     for (let i = 0; i < this.companions.length; i++) {
       const comp = this.companions[i];
       depthQueue.push({ depth: comp.x + comp.y, kind: 'comp', ref: comp });
@@ -980,43 +945,6 @@ export function installArenaQuarterViewMode(): void {
 
     for (let i = 0; i < depthQueue.length; i++) {
       const item = depthQueue[i];
-
-      if (item.kind === 'prop') {
-        const pr = item.ref as { x: number; y: number; propKey: DiaZeldaPropKey };
-        const pImg = getDiaZeldaPropImage(pr.propKey);
-        if (!pImg) continue;
-        const sx = worldToScreenX(pr.x, pr.y);
-        const sy = worldToScreenY(pr.x, pr.y);
-        const isLarge = pr.propKey === 'prop_oak_tree' || pr.propKey === 'prop_pine_tree' || pr.propKey === 'prop_shrine';
-        const pSz = (isLarge ? 74 : pr.propKey === 'prop_flower_bush' || pr.propKey === 'prop_moss_rocks' ? 48 : 58) * zoomScale;
-        ctx.save();
-        ctx.fillStyle = 'rgba(20, 18, 15, 0.24)';
-        ctx.beginPath();
-        ctx.ellipse(sx, sy + 2 * zoomScale, pSz * 0.34, pSz * 0.14, 0, 0, Math.PI * 2);
-        ctx.fill();
-        if (pr.propKey === 'prop_lantern' || pr.propKey === 'prop_campfire') {
-          const glowR = pSz * 0.9;
-          const gGrad = ctx.createRadialGradient(sx, sy - pSz * 0.35, 2, sx, sy - pSz * 0.35, glowR);
-          gGrad.addColorStop(0, 'rgba(253, 224, 71, 0.28)');
-          gGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
-          ctx.fillStyle = gGrad;
-          ctx.beginPath();
-          ctx.arc(sx, sy - pSz * 0.35, glowR, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (pr.propKey === 'prop_mana_crystal' || pr.propKey === 'prop_shrine') {
-          const glowR = pSz * 0.85;
-          const gGrad = ctx.createRadialGradient(sx, sy - pSz * 0.35, 2, sx, sy - pSz * 0.35, glowR);
-          gGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
-          gGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          ctx.fillStyle = gGrad;
-          ctx.beginPath();
-          ctx.arc(sx, sy - pSz * 0.35, glowR, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.drawImage(pImg, sx - pSz * 0.5, sy - pSz * 0.86, pSz, pSz);
-        ctx.restore();
-        continue;
-      }
 
       if (item.kind === 'shield') {
         const z = item.ref;
