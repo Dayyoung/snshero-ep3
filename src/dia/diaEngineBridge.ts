@@ -421,6 +421,7 @@ export function installDiaRpgBridge(): void {
   const origPickupItem = proto.pickupItem;
   const origGrantFieldMobDrops = proto.grantFieldMobDrops;
   const origCompleteArenaBattle = proto.completeArenaBattle;
+  const origPerformAttack = proto.performAttack;
   const origGetFieldDashCooldownMs = proto.getFieldDashCooldownMs;
   const origEmitHud = proto.emitHud;
   const origUpdate = proto.update;
@@ -429,12 +430,76 @@ export function installDiaRpgBridge(): void {
     proto.update = function patchedUpdatePauseForClassModal(dt: number, now: number) {
       activeEngine = this;
       if (getDiaRpgState().showEp4Modal) {
+        this.__diaPausedByEp4Modal = true;
         if (typeof this.setUiOverlayPaused === 'function') {
           this.setUiOverlayPaused(true);
         }
         return;
       }
+      if (this.__diaPausedByEp4Modal) {
+        this.__diaPausedByEp4Modal = false;
+        if (typeof this.setUiOverlayPaused === 'function') {
+          this.setUiOverlayPaused(false);
+        }
+      }
       return origUpdate.call(this, dt, now);
+    };
+  }
+
+  if (typeof origPerformAttack === 'function') {
+    proto.performAttack = function patchedPerformAttack(attacker: any, target: any, now: number) {
+      activeEngine = this;
+      const questGrunt =
+        attacker?.kind === 'player' &&
+        target?.kind === 'mob' &&
+        !target.isStageBoss &&
+        !target.isWorldRaidBoss &&
+        !target.isRoamingMob &&
+        !target.isFieldElite &&
+        Array.isArray(this.questMobs) &&
+        this.questMobs.includes(target)
+          ? target
+          : attacker?.kind === 'mob' &&
+              !attacker.isStageBoss &&
+              !attacker.isWorldRaidBoss &&
+              !attacker.isRoamingMob &&
+              !attacker.isFieldElite &&
+              target?.kind === 'player' &&
+              Array.isArray(this.questMobs) &&
+              this.questMobs.includes(attacker)
+            ? attacker
+            : null;
+      if (questGrunt && this.worldMode === 'field') {
+        if (this.isInWorldRaidCombat?.()) {
+          return;
+        }
+        if (
+          !this.uiOverlayPaused &&
+          !this.pendingArenaRequest &&
+          !this.player?.isDead &&
+          now >= (this.player?.invincibleUntil || 0) &&
+          now >= (this.fieldEncounterCooldownUntil || 0) &&
+          !this.hasPendingRaidGroundDrops?.() &&
+          now - (this.lastArenaTriggerAt || 0) > 1200
+        ) {
+          this.lastArenaTriggerAt = now;
+          this.player.path = [];
+          this.player.targetId = null;
+          this.pendingArenaRequest = {
+            mode: 'field_skirmish',
+            episode: this.currentStageDef?.episode || 1,
+            regionId: questGrunt.regionId ?? this.currentRegionId,
+            mobId: questGrunt.id,
+            mobKind: questGrunt.mobKind || 'crimsonraider',
+            mobNameKo: questGrunt.name,
+            mobNameEn: questGrunt.name,
+            isElite: false,
+          };
+          this.emitHud?.();
+        }
+        return;
+      }
+      return origPerformAttack.call(this, attacker, target, now);
     };
   }
 
@@ -661,6 +726,7 @@ export function installDiaRpgBridge(): void {
   }
 
   // Ensure no __diaDrop placeholder objects leak into QuestSaveData.inventory on Arena victory
+  // Also mark defeated questMobs grunts dead on field_skirmish completion and advance wave if cleared
   if (typeof origCompleteArenaBattle === 'function') {
     proto.completeArenaBattle = function patchedCompleteArenaBattle(result: any) {
       activeEngine = this;
@@ -668,7 +734,29 @@ export function installDiaRpgBridge(): void {
         drainDiaArenaDropsFromEarned(result);
         result.itemsEarned = result.itemsEarned.filter((eq: any) => !eq?.__diaDrop);
       }
-      return origCompleteArenaBattle.call(this, result);
+      const res = origCompleteArenaBattle.call(this, result);
+      if (result?.mode === 'field_skirmish' && result?.mobId && Array.isArray(this.questMobs)) {
+        const qMob = this.questMobs.find((m: any) => m.id === result.mobId && !m.isDead);
+        if (qMob) {
+          qMob.hp = 0;
+          qMob.isDead = true;
+          qMob.deathTimer = 0;
+          const aliveRemaining = this.questMobs.filter((m: any) => !m.isDead).length;
+          if (aliveRemaining === 0 && !this.stageCleared && this.pendingStageClearAt === 0) {
+            const nextWave = (this.currentWaveIndex ?? 0) + 1;
+            if (nextWave < (this.currentStageDef?.waves?.length || 0) && typeof this.spawnWave === 'function') {
+              this.spawnWave(nextWave);
+              this.showToast?.(
+                this.lang === 'ko'
+                  ? `웨이브 ${nextWave + 1}/${this.currentStageDef.waves.length} 시작!`
+                  : `Wave ${nextWave + 1}/${this.currentStageDef.waves.length}!`,
+              );
+            }
+          }
+          this.emitHud?.();
+        }
+      }
+      return res;
     };
   }
 
