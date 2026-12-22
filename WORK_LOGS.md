@@ -2,6 +2,18 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-22 11:55 KST] [/dia 인게임 클래스별 카단 스프라이트 적용 + 변신수 2종·소환수/터렛 24종 3등신 젤다풍 전면 리디자인]
+- **작업 내용**:
+  1. **인게임 필드 & 타워모드 클래스별 3등신 카단 스프라이트 적용 (`src/dia/diaArenaSkillsBridge.ts`, `src/dia/quarterViewPatch.ts`)**:
+     - 8직업 `*_anim_6x3.webp` 로더(`getDiaClassAnimSheetImage`) 및 사전 로드 추가.
+     - 타워모드 `proto.drawArenaSprite` 및 필드 `drawQuarterActor`에서 인간형(`human`)일 때 선택한 클래스의 3등신 카단 6×3 시트(`Row 0: walk`, `Row 1: atk`, `Row 2: idle`)가 직접 렌더링되도록 통합(드루이드 늑대/곰 변신 시에는 자동으로 변신수 시트로 전환).
+  2. **드루이드 변신수 2종 + 소환수/터렛 24종(총 26종) `Google Flow Nano Banana 3` 전면 리디자인**:
+     - Flow 프로젝트(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3`, `16:9`, `2K`, 사고 수준 `높음`)로 7장의 3등신 젤다풍 멀티-행 스프라이트 시트(`#00FF00` 크로마키) 생성 후 `scripts/forge_dia_zelda_summons.py`로 추출·정제.
+     - `public/dia-assets/summon-sheets/*.png` (`1024×256` 4프레임 `[Idle, WalkA, WalkB, Attack]`) 및 `public/dia-assets/combat/*.png` (`256×256` 정적 아이콘) 26쌍 전량 교체(`hero_dru_werewolf`, `hero_dru_werebear`, 네크 해골/마법사/골렘 4종/리바이브, 아마존 발키리/분신, 어쌔신 그림자/덫 3종, 소서리스 삼두 히드라, 드루이드 늑대 2종/그리즐리/까마귀/정령/덩굴, 워록 염소전사/테인티드/디파일러/계약 악마).
+- **검증 결과**:
+  - `npx tsc --noEmit` 0에러, `npm run build` (`1,986 modules`) 정상 완료.
+  - Playwright 인게임(`/dia.html` `1280×800`) 검증: 성기사 선택 후 오픈 필드와 타워모드 양쪽 모두 3등신 성기사 카단(은·금 판금갑옷, 눈꽃 방패, 황금검)이 정상 동작·공격하는 장면 스크린샷 육안 확인, 신규 26쌍(52개) PNG 전수 HTTP 200 로드, 콘솔/페이지 에러 `0`건.
+
 ## [2026-12-22 11:42 KST] [/dia 디아블로2 (D2R / Maxroll D2Planner) 스킬·소환수·스탯·아이템 시스템 전수조사 및 정통 공식 1:1 교정]
 - **원인 및 전수조사 결과**:
   1. **해골 되살리기 Lv.2에서 3마리 소환 버그 & 소환수/투사체 공식 불일치 (`src/dia/diaArenaSkillsBridge.ts`)**:

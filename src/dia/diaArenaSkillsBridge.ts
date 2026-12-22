@@ -30,9 +30,12 @@ import {
   type DiaMonsterArchetype,
 } from './diaDropEngine';
 import {
+  ALL_DIA_CLASS_IDS,
   ALL_DIA_COMBAT_SPRITE_KEYS,
   ALL_DIA_SUMMON_SPRITE_KEYS,
+  DIA_CLASS_ANIM_META,
   DIA_SUMMON_SHEET_FRAME_COUNT,
+  getDiaClassAnimSheetUrl,
   getDiaCombatSpriteUrl,
   getDiaSkillIconUrl,
   getDiaSummonSheetUrl,
@@ -52,6 +55,7 @@ import {
 
 const COMBAT_SPRITE_CACHE: Partial<Record<DiaCombatSpriteKey, HTMLImageElement>> = {};
 const SUMMON_SHEET_CACHE: Partial<Record<DiaCombatSpriteKey, HTMLImageElement>> = {};
+const CLASS_ANIM_SHEET_CACHE: Partial<Record<DiaClassId, HTMLImageElement>> = {};
 
 export function getDiaCombatSpriteImage(key: DiaCombatSpriteKey): HTMLImageElement | null {
   if (typeof window === 'undefined') return null;
@@ -75,6 +79,18 @@ export function getDiaSummonSheetImage(key: DiaCombatSpriteKey): HTMLImageElemen
   return img.complete && img.naturalWidth >= DIA_SUMMON_SHEET_FRAME_COUNT * 32 ? img : null;
 }
 
+export function getDiaClassAnimSheetImage(classId: DiaClassId): HTMLImageElement | null {
+  if (typeof window === 'undefined') return null;
+  let img = CLASS_ANIM_SHEET_CACHE[classId];
+  if (!img) {
+    img = new Image();
+    img.decoding = 'async';
+    img.src = getDiaClassAnimSheetUrl(classId);
+    CLASS_ANIM_SHEET_CACHE[classId] = img;
+  }
+  return img.complete && img.naturalWidth >= DIA_CLASS_ANIM_META.cols * 64 ? img : null;
+}
+
 function preloadAllCombatSprites(): void {
   if (typeof window === 'undefined') return;
   for (const key of ALL_DIA_COMBAT_SPRITE_KEYS) {
@@ -82,6 +98,9 @@ function preloadAllCombatSprites(): void {
   }
   for (const key of ALL_DIA_SUMMON_SPRITE_KEYS) {
     getDiaSummonSheetImage(key);
+  }
+  for (const cid of ALL_DIA_CLASS_IDS) {
+    getDiaClassAnimSheetImage(cid);
   }
 }
 
@@ -4945,6 +4964,62 @@ export function installDiaArenaSkillsBridge(): void {
               }
               ctx.restore();
             }
+            ctx.restore();
+            return;
+          }
+        } else {
+          // Render the active 3-head-tall Zelda-chibi Kadan class sprite sheet in Tower Mode!
+          const activeClassId = getDiaRpgState().profile.classId;
+          const classSheet = activeClassId ? getDiaClassAnimSheetImage(activeClassId) : null;
+          if (classSheet) {
+            const { frameW, frameH, walkRow, actionRow, idleRow, walkFrames, actionFrames, idleFrames } =
+              DIA_CLASS_ANIM_META;
+            const nowMs = Date.now();
+            const ms =
+              typeof this.elapsedSec === 'number' && Number.isFinite(this.elapsedSec)
+                ? this.elapsedSec * 1000
+                : nowMs;
+            let row: number = idleRow;
+            let col = Math.floor(ms / 160) % idleFrames;
+            if (anim === 'walk') {
+              row = walkRow;
+              col = Math.floor(ms / 88) % walkFrames;
+            } else if (anim === 'atk') {
+              row = actionRow;
+              col =
+                typeof atkElapsedMs === 'number'
+                  ? Math.min(actionFrames - 1, Math.floor(atkElapsedMs / 50))
+                  : Math.floor(ms / 65) % actionFrames;
+            }
+
+            const shadow = typeof this.getShadowStamp === 'function' ? this.getShadowStamp() : null;
+            if (shadow) {
+              ctx.drawImage(shadow, x - size * 0.38, y + size * 0.21, size * 0.76, size * 0.28);
+            } else {
+              ctx.fillStyle = 'rgba(0,0,0,0.44)';
+              ctx.fillRect(x - size * 0.3, y + size * 0.24, size * 0.6, size * 0.16);
+            }
+
+            ctx.save();
+            ctx.translate(x, y);
+            if (isHit) {
+              ctx.globalAlpha = 0.78;
+              ctx.scale(flipLeft ? -1.06 : 1.06, 1.06);
+            } else if (flipLeft) {
+              ctx.scale(-1, 1);
+            }
+            const drawSz = size * 1.12;
+            ctx.drawImage(
+              classSheet,
+              col * frameW,
+              row * frameH,
+              frameW,
+              frameH,
+              -drawSz * 0.5,
+              -drawSz * 0.68,
+              drawSz,
+              drawSz,
+            );
             ctx.restore();
             return;
           }

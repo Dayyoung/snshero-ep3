@@ -12,9 +12,14 @@ import {
   getElwinHubTileKind,
 } from '../quest/elwinHubData';
 import { BrowserQuestEngine } from '../quest/engine';
-import { getDiaCombatSpriteImage, getDiaSummonSheetImage, renderDiaFieldHeroPresence } from './diaArenaSkillsBridge';
-import { DIA_SUMMON_SHEET_FRAME_COUNT } from './diaSkillSpriteMap';
-import { getActiveDiaShapeshiftForm, tickDiaShapeshiftState } from './diaRpgState';
+import {
+  getDiaClassAnimSheetImage,
+  getDiaCombatSpriteImage,
+  getDiaSummonSheetImage,
+  renderDiaFieldHeroPresence,
+} from './diaArenaSkillsBridge';
+import { DIA_CLASS_ANIM_META, DIA_SUMMON_SHEET_FRAME_COUNT } from './diaSkillSpriteMap';
+import { getActiveDiaShapeshiftForm, getDiaRpgState, tickDiaShapeshiftState } from './diaRpgState';
 import {
   getDiaZeldaPropImage,
   getDiaZeldaTilePattern,
@@ -670,6 +675,12 @@ function drawSnsheroActorUpright(
   const beastFieldSheet = beastKey ? getDiaSummonSheetImage(beastKey) : null;
   const beastFieldImg = beastKey && !beastFieldSheet ? getDiaCombatSpriteImage(beastKey) : null;
 
+  const activeDiaClassId =
+    actor.kind === 'player' && playerShapeshiftForm === 'human'
+      ? getDiaRpgState().profile.classId
+      : null;
+  const activeDiaClassSheet = activeDiaClassId ? getDiaClassAnimSheetImage(activeDiaClassId) : null;
+
   if (beastFieldSheet || beastFieldImg) {
     const walk = sceneTime > 0 && actor.animState === 'walk';
     const attacking = actor.animState === 'atk';
@@ -725,6 +736,48 @@ function drawSnsheroActorUpright(
       }
       ctx.restore();
     }
+    ctx.restore();
+  } else if (activeDiaClassSheet) {
+    const { frameW, frameH, walkRow, actionRow, idleRow, walkFrames, actionFrames, idleFrames } =
+      DIA_CLASS_ANIM_META;
+    const isWalking = !isMounted && sceneTime > 0 && actor.animState === 'walk';
+    const isAtk = !isMounted && sceneTime > 0 && actor.animState === 'atk';
+    const tSec = sceneTime * 0.001;
+    let row: number = idleRow;
+    let col = sceneTime > 0 ? Math.floor(sceneTime / 160) % idleFrames : 0;
+    if (isWalking) {
+      row = walkRow;
+      col = Math.floor(sceneTime / 88) % walkFrames;
+    } else if (isAtk) {
+      row = actionRow;
+      col = Math.floor(sceneTime / 65) % actionFrames;
+    }
+
+    const drawSize = artH * (256 / 224);
+    const footPad = drawSize * (10 / 256);
+    const hopY = isWalking ? -Math.abs(Math.sin(tSec * 14)) * (2.6 * zoom) : 0;
+    const recoilX = isHitFlashing ? -2.4 * zoom : 0;
+    const lungeX = isAtk ? 3.2 * zoom : 0;
+    const sxMot = isAtk ? 1.07 : isWalking ? 1 + Math.cos(tSec * 28) * 0.04 : sceneTime > 0 ? 1 - Math.sin(tSec * 4.2) * 0.015 : 1;
+    const syMot = isAtk ? 0.93 : isWalking ? 1 - Math.cos(tSec * 28) * 0.04 : sceneTime > 0 ? 1 + Math.sin(tSec * 4.2) * 0.024 : 1;
+    const leanMot = isAtk ? 0.08 : isWalking ? Math.sin(tSec * 14) * 0.035 : 0;
+
+    ctx.save();
+    ctx.translate(lungeX + recoilX, hopY);
+    if (leanMot) ctx.rotate(leanMot);
+    if (sxMot !== 1 || syMot !== 1) ctx.scale(sxMot, syMot);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(
+      activeDiaClassSheet,
+      col * frameW,
+      row * frameH,
+      frameW,
+      frameH,
+      -drawSize * 0.5,
+      -drawSize + footPad,
+      drawSize,
+      drawSize,
+    );
     ctx.restore();
   } else if (sheetImg && smeta) {
     let col = smeta.idleStart;
