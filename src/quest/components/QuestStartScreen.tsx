@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BookOpen, Info, RotateCcw, Smartphone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bell, BookOpen, Info, RotateCcw } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { getSnsLogoUrl } from '../../hearthstone/components/SnsHeroArtKit';
 import type { QuestUIStrings } from '../i18n';
@@ -102,7 +102,7 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
                 onClick={onInstallPwa}
                 className="bq-row mt-2 flex min-h-11 items-center justify-center gap-2 border-[#9a7849] bg-[#f5e7c2] px-2 text-xs font-bold text-[#241c17] hover:bg-[#eedaa8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849]"
               >
-                <Smartphone size={15} aria-hidden="true" /> {ko ? '홈 화면에 앱 설치' : 'Install App'}
+                <Bell size={15} aria-hidden="true" /> {ko ? '푸시알림설정' : 'Push Notifications'}
               </button>
             )}
 

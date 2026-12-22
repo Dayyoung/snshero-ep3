@@ -2,6 +2,23 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 07:45 KST] [`/game` 푸시알림설정 UI 변경 · 2단계 PWA 안내→알림허용 팝업 · W3C VAPID 토큰 구글 등록 및 서버 푸시 발송 구축]
+- **작업 내용**:
+  1. **W3C Web Push VAPID 키페어 생성 및 클라이언트 설정 (`src/lib/vapidConfig.ts`, `.env`)**:
+     - `web-push` 기반 표준 P-256 VAPID 공개키/개인키 생성 후 개인키는 `.env`(gitignore 대상)에만 보관하고 공개키 및 `urlBase64ToUint8Array`만 클라이언트 번들에 포함.
+  2. **실제 VAPID PushSubscription 발급 및 서버 디스패처 연동 (`src/quest/mailboxStore.ts`)**:
+     - `requestPushTokenAndPermission()`에서 `Notification.requestPermission()` 허용 시 활성 Service Worker의 `pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`를 호출해 실제 FCM/APNs 엔드포인트가 포함된 `PushSubscription` JSON 토큰을 발급하고 `snshero_local_push_token_v1` + `hero_push_token`에 동기화 저장.
+     - `dispatchAdminBroadcast()`에서 푸시 채널 활성 시 로컬 서버(`http://localhost:3001/api/push/broadcast`) 호출 및 구글 시트 웹훅 등록/발송 연동.
+  3. **2단계 PWA+푸시알림설정 모달 및 `/game` 라벨 변경 (`src/components/PwaPushSetupModal.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/components/QuestStartScreen.tsx`)**:
+     - 햄버거 메뉴(`menu-pwa-install-btn`), 설정 모달(`settings-pwa-install-btn`), 시작 화면(`quest-title-pwa-install-btn`) 라벨을 `푸시알림설정` / `Push Notifications`로 변경하고 PWA 설치 후에도 항상 접근 가능하도록 개선.
+     - 클릭 시 `PwaPushSetupModal`을 열어 1단계(PWA 앱 설치 안내/설치 후 알림 허용 연계) → 2단계(알림 허용 팝업 호출 및 VAPID 토큰 구글 시트·구독자 등록) 순으로 진행.
+  4. **서버 토큰 푸시 발송 스크립트 및 `/admin` 콘솔 연동 (`scripts/broadcast_push.mjs`, `scripts/push_server.mjs`, `package.json`, `src/admin/AdminApp.tsx`)**:
+     - `npm run push:server`(포트 3001), `npm run push:broadcast`(구글 시트 웹훅 기반 일괄 발송) 구축 및 `/admin` 콘솔에 `실제 VAPID 기기` 카운터와 `VAPID`/`LEGACY` 토큰 배지 추가.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`) 에러 없이 통과.
+  - `node scripts/broadcast_push.mjs --dry-run` 및 `scripts/push_server.mjs` (`/health` + `/api/push/broadcast`) 정상 동작 확인.
+  - Playwright E2E(`mobile-ko` 390×844 & `desktop-en` 1280×800): `/game` 햄버거/설정 `푸시알림설정` 표기, `pwa-push-setup-modal` 1단계 PWA 설치 후 즉시 `Notification.requestPermission()` 호출, VAPID 토큰 발급·구독자 저장 및 `/admin` `VAPID Devices: 1` 확인, 콘솔 에러 0건.
+
 ## [2026-12-23 07:26 KST] [PWA 상단 안전영역 패딩 적용(구글 광고 가림/닫기 불가 해결) · 큰 방패+겨울 눈 배경 PWA 아이콘 리뉴얼]
 - **작업 내용**:
   1. **PWA 상단 안전영역(`env(safe-area-inset-*)`) 패딩 적용 및 구글 광고 닫기 버튼 가림 해결**:

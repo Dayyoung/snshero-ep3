@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
+  Bell,
   BookOpen,
   Bot,
   ChevronLeft,
@@ -51,8 +52,9 @@ import { QuestAdSenseShell } from './components/QuestAdSenseShell';
 import { castDiaSkillBarSlot } from '../dia/diaArenaSkillsBridge';
 import { isDiaRuntimeActive } from '../dia/diaViewMode';
 import { initQuestH5GamesAds, syncQuestH5AdSound } from './services/h5RewardedAds';
-import { PwaInstallModal } from '../components/PwaInstallModal';
+import { PwaPushSetupModal } from '../components/PwaPushSetupModal';
 import { usePwaInstall } from '../lib/pwaInstall';
+import { getNotificationPermissionState } from './mailboxStore';
 
 const ElwinFacilityModal = lazy(() =>
   import('./components/ElwinFacilityModals').then((m) => ({ default: m.ElwinFacilityModal })),
@@ -267,13 +269,13 @@ export const QuestApp: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const pwa = usePwaInstall();
   const [showPwaGuide, setShowPwaGuide] = useState(false);
-  const handleInstallPwa = useCallback(async () => {
-    if (pwa.canNativePrompt) {
-      const outcome = await pwa.install();
-      if (outcome !== 'unavailable') return;
-    }
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState(),
+  );
+  const handleOpenPushSetup = useCallback(() => {
+    setPushPermission(getNotificationPermissionState());
     setShowPwaGuide(true);
-  }, [pwa]);
+  }, []);
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
   const [arenaBossActive, setArenaBossActive] = useState<boolean>(false);
@@ -2035,25 +2037,29 @@ export const QuestApp: React.FC = () => {
                   </span>
                   <span className="text-[10px] text-[#524b3e]">{lang.toUpperCase()}</span>
                 </button>
-                {!pwa.isInstalled && (
-                  <button
-                    type="button"
-                    data-testid="menu-pwa-install-btn"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      void handleInstallPwa();
-                    }}
-                    className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
+                <button
+                  type="button"
+                  data-testid="menu-pwa-install-btn"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleOpenPushSetup();
+                  }}
+                  className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
+                >
+                  <span className="flex items-center gap-2">
+                    <Bell className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
+                    <span>{lang === 'ko' ? '푸시알림설정' : 'Push Notifications'}</span>
+                  </span>
+                  <span
+                    className={`rounded-sm px-1.5 py-0.5 text-[10px] font-black ${
+                      pushPermission === 'granted'
+                        ? 'bg-[#16a34a] text-white'
+                        : 'bg-[#231e19] text-[#f5d042]'
+                    }`}
                   >
-                    <span className="flex items-center gap-2">
-                      <Smartphone className="h-4 w-4 text-[#8c6b22]" aria-hidden="true" />
-                      <span>{lang === 'ko' ? '홈 화면에 앱 설치' : 'Install App'}</span>
-                    </span>
-                    <span className="rounded-sm bg-[#231e19] px-1.5 py-0.5 text-[10px] font-black text-[#f5d042]">
-                      PWA
-                    </span>
-                  </button>
-                )}
+                    {pushPermission === 'granted' ? 'ON' : 'PUSH'}
+                  </span>
+                </button>
                 {hud.worldMode === 'tavern_interior' && (
                   <button
                     type="button"
@@ -2912,7 +2918,8 @@ export const QuestApp: React.FC = () => {
           onSaveNickname={handleSaveNickname}
           onResetSave={handleResetSave}
           isPwaInstalled={pwa.isInstalled}
-          onInstallPwa={() => void handleInstallPwa()}
+          pushPermission={pushPermission}
+          onInstallPwa={handleOpenPushSetup}
           onClose={() => setActiveModal(null)}
         />
       )}
@@ -3497,10 +3504,24 @@ export const QuestApp: React.FC = () => {
       />
 
       {showPwaGuide && (
-        <PwaInstallModal
+        <PwaPushSetupModal
           lang={lang}
-          appName={lang === 'ko' ? '눈히어로 RPG' : 'SNSHero RPG'}
-          onClose={() => setShowPwaGuide(false)}
+          playerName={hud?.activeHeroName || hud?.playerName || (lang === 'ko' ? '카단' : 'Kadan')}
+          onSubscribed={({ permission, isVapid }) => {
+            setPushPermission(permission);
+            if (permission === 'granted') {
+              engineRef.current?.showToast(
+                lang === 'ko'
+                  ? `푸시 알림 등록 완료 (${isVapid ? 'VAPID' : '토큰'})`
+                  : `Push notifications enabled (${isVapid ? 'VAPID' : 'Token'})`,
+                3200,
+              );
+            }
+          }}
+          onClose={() => {
+            setPushPermission(getNotificationPermissionState());
+            setShowPwaGuide(false);
+          }}
         />
       )}
 

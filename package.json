@@ -11,6 +11,8 @@
     "watch-build": "node scripts/watch-build.js",
     "preview:live": "node scripts/watch-build.js & vite preview --host 0.0.0.0 --port 3000",
     "start-server": "bash scripts/start-server.sh",
+    "push:broadcast": "node scripts/broadcast_push.mjs",
+    "push:server": "node scripts/push_server.mjs",
     "mcp:http": "tsx scripts/mcp-server.ts --http",
     "mcp:stdio": "tsx scripts/mcp-server.ts --stdio",
     "mcp:calibrate": "tsx scripts/mcp-server.ts --calibrate",

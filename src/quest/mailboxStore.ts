@@ -1,8 +1,12 @@
+import { VAPID_PUBLIC_KEY, urlBase64ToUint8Array } from '../lib/vapidConfig';
+
 export const MAILBOX_STORAGE_KEY = 'snshero_quest_mailbox_v1';
 export const SUBSCRIBERS_STORAGE_KEY = 'snshero_quest_subscribers_v1';
 export const BROADCASTS_STORAGE_KEY = 'snshero_admin_broadcasts_v1';
 export const GSHEET_WEBHOOK_STORAGE_KEY = 'snshero_gsheet_webhook_url';
 export const LOCAL_DEVICE_PUSH_TOKEN_KEY = 'snshero_local_push_token_v1';
+export const HERO_PUSH_TOKEN_KEY = 'hero_push_token';
+export const PUSH_SERVER_BROADCAST_URL = 'http://localhost:3001/api/push/broadcast';
 
 export interface QuestMailItem {
   id: string;
@@ -233,12 +237,57 @@ export async function upsertSubscriber(input: {
   return nextRec;
 }
 
+export function isRealVapidSubscriptionToken(token: string): boolean {
+  if (!token || typeof token !== 'string') return false;
+  const trimmed = token.trim();
+  if (!trimmed.startsWith('{')) return false;
+  try {
+    const parsed = JSON.parse(trimmed) as {
+      endpoint?: unknown;
+      keys?: { p256dh?: unknown; auth?: unknown };
+    };
+    return Boolean(
+      parsed &&
+        typeof parsed.endpoint === 'string' &&
+        parsed.endpoint.startsWith('http') &&
+        parsed.keys &&
+        typeof parsed.keys.p256dh === 'string' &&
+        parsed.keys.p256dh.length > 0 &&
+        typeof parsed.keys.auth === 'string' &&
+        parsed.keys.auth.length > 0,
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function getStoredPushToken(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return (
+      window.localStorage.getItem(LOCAL_DEVICE_PUSH_TOKEN_KEY) ||
+      window.localStorage.getItem(HERO_PUSH_TOKEN_KEY) ||
+      ''
+    );
+  } catch {
+    return '';
+  }
+}
+
+export function getNotificationPermissionState(): NotificationPermission | 'unsupported' {
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return 'unsupported';
+  }
+  return window.Notification.permission;
+}
+
 export async function requestPushTokenAndPermission(): Promise<{
   token: string;
   permission: NotificationPermission | 'unsupported';
+  isVapid: boolean;
 }> {
   if (typeof window === 'undefined') {
-    return { token: '', permission: 'unsupported' };
+    return { token: '', permission: 'unsupported', isVapid: false };
   }
   let permission: NotificationPermission | 'unsupported' = 'unsupported';
   if ('Notification' in window) {
@@ -248,12 +297,73 @@ export async function requestPushTokenAndPermission(): Promise<{
       permission = window.Notification.permission;
     }
   }
-  let token = window.localStorage.getItem(LOCAL_DEVICE_PUSH_TOKEN_KEY) || '';
-  if (!token) {
-    token = `webpush_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    window.localStorage.setItem(LOCAL_DEVICE_PUSH_TOKEN_KEY, token);
+
+  let token = '';
+  let isVapid = false;
+
+  if (
+    permission === 'granted' &&
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    VAPID_PUBLIC_KEY
+  ) {
+    try {
+      let reg = await navigator.serviceWorker.getRegistration('/');
+      if (!reg) {
+        reg = await navigator.serviceWorker.register('/sw.js', {
+          scope: '/',
+          updateViaCache: 'none',
+        });
+      }
+      const readyReg = (await navigator.serviceWorker.ready) || reg;
+      if (readyReg && readyReg.pushManager) {
+        let sub = await readyReg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await readyReg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+          });
+        }
+        if (sub) {
+          const serialized = JSON.stringify(sub.toJSON());
+          if (isRealVapidSubscriptionToken(serialized)) {
+            token = serialized;
+            isVapid = true;
+          }
+        }
+      }
+    } catch {
+      // PushManager subscribe can fail in headless/private/offline environments; fall back cleanly.
+    }
   }
-  return { token, permission };
+
+  if (!token) {
+    const existing = getStoredPushToken();
+    if (existing) {
+      token = existing;
+      isVapid = isRealVapidSubscriptionToken(existing);
+    } else {
+      token = `webpush_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      isVapid = false;
+    }
+  }
+
+  try {
+    window.localStorage.setItem(LOCAL_DEVICE_PUSH_TOKEN_KEY, token);
+    window.localStorage.setItem(HERO_PUSH_TOKEN_KEY, token);
+  } catch {
+    // ignore storage quota errors
+  }
+
+  return { token, permission, isVapid };
+}
+
+export interface ServerPushBroadcastResult {
+  attempted: boolean;
+  sent: number;
+  failed: number;
+  vapidDevices: number;
+  error?: string;
 }
 
 export async function dispatchAdminBroadcast(params: {
@@ -269,7 +379,11 @@ export async function dispatchAdminBroadcast(params: {
     googleSheetEmail: boolean;
     pushAlert: boolean;
   };
-}): Promise<{ record: AdminBroadcastRecord; sheetDispatched: boolean }> {
+}): Promise<{
+  record: AdminBroadcastRecord;
+  sheetDispatched: boolean;
+  serverPushResult: ServerPushBroadcastResult;
+}> {
   const subscribers = loadSubscribers();
   const record: AdminBroadcastRecord = {
     id: `bc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -297,10 +411,56 @@ export async function dispatchAdminBroadcast(params: {
     try {
       new window.Notification(record.titleKo || record.titleEn, {
         body: `${record.bodyKo}${record.gold > 0 ? ` (+${record.gold}G)` : ''}`,
-        icon: '/favicon.png',
+        icon: '/hs-assets/brand/pwa-icon-192.png',
       });
     } catch {
       // ignore Notification constructor restrictions in headless browsers
+    }
+  }
+
+  const vapidCount = subscribers.filter((s) => isRealVapidSubscriptionToken(s.pushToken)).length;
+  let serverPushResult: ServerPushBroadcastResult = {
+    attempted: false,
+    sent: 0,
+    failed: 0,
+    vapidDevices: vapidCount,
+  };
+
+  if (params.channels.pushAlert && vapidCount > 0 && typeof fetch === 'function') {
+    serverPushResult.attempted = true;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = ctrl ? window.setTimeout(() => ctrl.abort(), 3000) : null;
+    try {
+      const pushRes = await fetch(PUSH_SERVER_BROADCAST_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: record.titleKo || record.titleEn,
+          body: `${record.bodyKo}${record.gold > 0 ? ` (+${record.gold}G)` : ''}`,
+          url: '/game',
+          subscribers,
+        }),
+        signal: ctrl?.signal,
+      });
+      if (pushRes.ok) {
+        const json = (await pushRes.json()) as {
+          sent?: number;
+          failed?: number;
+          vapidDevices?: number;
+        };
+        serverPushResult = {
+          attempted: true,
+          sent: Number(json.sent || 0),
+          failed: Number(json.failed || 0),
+          vapidDevices: Number(json.vapidDevices ?? vapidCount),
+        };
+      } else {
+        serverPushResult.error = `HTTP ${pushRes.status}`;
+      }
+    } catch {
+      serverPushResult.error = 'local_push_server_unreachable';
+    } finally {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
     }
   }
 
@@ -324,7 +484,7 @@ export async function dispatchAdminBroadcast(params: {
     }
   }
 
-  return { record, sheetDispatched };
+  return { record, sheetDispatched, serverPushResult };
 }
 
 export async function syncSubscribersFromWebhook(): Promise<{ imported: number; ok: boolean }> {

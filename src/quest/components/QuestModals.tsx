@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Award, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, MessageCircle, Music, Pencil, Play, RotateCcw, Settings, Smartphone, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Award, Bell, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, MessageCircle, Music, Pencil, Play, RotateCcw, Settings, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
 import type { QuestUIStrings } from '../i18n';
 import {
@@ -2040,6 +2040,7 @@ export interface QuestSettingsModalProps {
   onSaveNickname: (nextName: string) => void;
   onResetSave: () => void;
   isPwaInstalled?: boolean;
+  pushPermission?: NotificationPermission | 'unsupported';
   onInstallPwa?: () => void;
   onClose: () => void;
 }
@@ -2056,6 +2057,7 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
   onSaveNickname,
   onResetSave,
   isPwaInstalled = false,
+  pushPermission = 'default',
   onInstallPwa,
   onClose,
 }) => {
@@ -2249,34 +2251,29 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
             </div>
           </form>
 
-          {/* 3B. 앱 설치 (PWA) */}
+          {/* 3B. 푸시알림설정 (PWA 앱 설치 + 알림 허용) */}
           <div className={`${overlaySection} space-y-2 p-3`}>
-            <h3 className="flex items-center gap-1.5 text-xs font-bold">
-              <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isKo ? '앱 설치 (PWA)' : 'Install App (PWA)'}</span>
-            </h3>
-            {isPwaInstalled ? (
-              <div
-                data-testid="settings-pwa-installed-badge"
-                className="flex min-h-11 items-center gap-2 rounded-sm border border-[#15623f]/40 bg-[#edf8f2] px-3 text-xs font-bold text-[#15623f]"
-              >
-                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{isKo ? '설치된 앱으로 실행 중' : 'Running as Installed App'}</span>
-              </div>
-            ) : (
-              <button
-                type="button"
-                data-testid="settings-pwa-install-btn"
-                onClick={() => {
-                  onClose();
-                  onInstallPwa?.();
-                }}
-                className={`${overlaySelected} flex w-full items-center justify-center gap-2`}
-              >
-                <Smartphone className="h-4 w-4" aria-hidden="true" />
-                <span>{isKo ? '홈 화면에 앱 설치' : 'Install App to Home Screen'}</span>
-              </button>
-            )}
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold">
+                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isKo ? '푸시알림설정' : 'Push Notifications'}</span>
+              </h3>
+              <span className="text-[10px] font-black text-[#574b42]">
+                {pushPermission === 'granted' ? 'ON' : isPwaInstalled ? 'PWA' : 'OFF'}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="settings-pwa-install-btn"
+              onClick={() => {
+                onClose();
+                onInstallPwa?.();
+              }}
+              className={`${overlaySelected} flex w-full items-center justify-center gap-2`}
+            >
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              <span>{isKo ? '푸시알림설정' : 'Push Notification Settings'}</span>
+            </button>
           </div>
 
           {/* 4. 데이터 초기화 */}
