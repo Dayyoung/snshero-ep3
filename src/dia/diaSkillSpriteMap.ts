@@ -173,7 +173,7 @@ export const DIA_CLASS_ANIM_META = {
  * derived 1:1 from each class's 3-head-tall Zelda-chibi Kadan master portrait.
  */
 export function getDiaClassAnimSheetUrl(classId: DiaClassId): string {
-  return `/dia-assets/classes/${classId}_anim_6x3.webp`;
+  return `/dia-assets/classes/${classId}_anim_6x3.webp?v=2`;
 }
 
 /**

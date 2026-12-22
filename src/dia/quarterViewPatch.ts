@@ -758,7 +758,7 @@ function drawSnsheroActorUpright(
     let col = sceneTime > 0 ? Math.floor(sceneTime / 160) % idleFrames : 0;
     if (isWalking) {
       row = walkRow;
-      col = Math.floor(sceneTime / 88) % walkFrames;
+      col = Math.floor(sceneTime / 82) % walkFrames;
     } else if (isAtk) {
       row = actionRow;
       col = Math.floor(sceneTime / 65) % actionFrames;
@@ -766,7 +766,7 @@ function drawSnsheroActorUpright(
 
     const drawSize = artH * (256 / 224);
     const footPad = drawSize * (10 / 256);
-    const hopY = isWalking ? -Math.abs(Math.sin(tSec * 14)) * (2.6 * zoom) : 0;
+    const hopY = isWalking ? -Math.abs(Math.sin((sceneTime / 82) * Math.PI / 3)) * (3.2 * zoom) : 0;
     const recoilX = isHitFlashing ? -2.4 * zoom : 0;
     const lungeX = isAtk ? 3.2 * zoom : 0;
     const sxMot = isAtk ? 1.07 : isWalking ? 1 + Math.cos(tSec * 28) * 0.04 : sceneTime > 0 ? 1 - Math.sin(tSec * 4.2) * 0.015 : 1;

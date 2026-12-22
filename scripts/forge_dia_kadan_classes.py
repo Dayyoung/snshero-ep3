@@ -230,9 +230,134 @@ def forge_anim(raw_path: Path, out_path: Path, cols: int = 6, rows: int = 3, cel
     print(f"Forged anim 6x3: {out_path} ({sheet.size[0]}x{sheet.size[1]}, scale={global_scale:.3f})")
 
 
+def strip_border_fragments(sub: Image.Image) -> Image.Image:
+    """Remove tiny disconnected neighbor-frame fragments touching left/right cut edges or stray <0.6% specks."""
+    arr = np.array(sub)
+    h, w, _ = arr.shape
+    mask = arr[:, :, 3] > 24
+    visited = np.zeros((h, w), dtype=bool)
+    comps: List[Tuple[int, bool, List[Tuple[int, int]]]] = []
+    for sy in range(h):
+        for sx in range(w):
+            if not mask[sy, sx] or visited[sy, sx]:
+                continue
+            q = deque([(sy, sx)])
+            visited[sy, sx] = True
+            pts: List[Tuple[int, int]] = []
+            touches_lr = False
+            while q:
+                cy, cx = q.popleft()
+                pts.append((cy, cx))
+                if cx <= 3 or cx >= w - 4:
+                    touches_lr = True
+                for ny, nx in (
+                    (cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1),
+                    (cy - 1, cx - 1), (cy - 1, cx + 1), (cy + 1, cx - 1), (cy + 1, cx + 1),
+                ):
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not visited[ny, nx]:
+                        visited[ny, nx] = True
+                        q.append((ny, nx))
+            comps.append((len(pts), touches_lr, pts))
+    if not comps:
+        return sub
+    max_area = max(c[0] for c in comps)
+    for area, touches_lr, pts in comps:
+        drop = (area < max(18, int(max_area * 0.006))) or (touches_lr and area < int(max_area * 0.06))
+        if drop:
+            for py, px in pts:
+                arr[py, px] = (0, 0, 0, 0)
+    return Image.fromarray(arr, "RGBA")
+
+
+def patch_walk(raw_path: Path, out_path: Path, cols: int = 6, cell_size: int = 256) -> None:
+    """Replace Row 0 (walk cycle) of an existing 6x3 sprite sheet with a new 6x1 wide-stride strip."""
+    if not out_path.exists():
+        raise FileNotFoundError(f"Existing 6x3 sheet not found: {out_path}")
+
+    existing = Image.open(out_path).convert("RGBA")
+    if existing.size != (cols * cell_size, 3 * cell_size):
+        raise RuntimeError(f"Unexpected existing sheet size {existing.size} in {out_path}")
+
+    # Measure median character height in Row 2 (Idle, y = 2*cell_size .. 3*cell_size)
+    ex_arr = np.array(existing)
+    idle_heights: List[int] = []
+    for c in range(cols):
+        cell_a = ex_arr[2 * cell_size : 3 * cell_size, c * cell_size : (c + 1) * cell_size, 3] > 24
+        ys, _ = np.where(cell_a)
+        if len(ys) > 0:
+            idle_heights.append(int(ys.max()) - int(ys.min()) + 1)
+    target_h = float(np.median(idle_heights)) if idle_heights else float(cell_size - 28)
+
+    img = Image.open(raw_path)
+    clean = remove_chroma_floodfill(img)
+    arr = np.array(clean)
+    alpha = arr[:, :, 3] > 24
+
+    # Crop vertically to the main 1-row band in case of top/bottom empty margin
+    all_ys, _ = np.where(alpha)
+    if len(all_ys) == 0:
+        raise RuntimeError(f"Empty foreground in {raw_path}")
+    band_y0, band_y1 = int(all_ys.min()), int(all_ys.max()) + 1
+    clean_band = clean.crop((0, band_y0, clean.size[0], band_y1))
+    band_alpha = np.array(clean_band)[:, :, 3] > 24
+
+    col_bounds = find_split_boundaries(band_alpha, cols, axis=1)
+
+    frames: List[Tuple[int, Image.Image, int, int]] = []
+    for c in range(cols):
+        x0, x1 = col_bounds[c], col_bounds[c + 1]
+        sub = strip_border_fragments(clean_band.crop((x0, 0, x1, clean_band.size[1])))
+        s_alpha = np.array(sub)[:, :, 3] > 24
+        sys, sxs = np.where(s_alpha)
+        if len(sxs) == 0:
+            frames.append((c, Image.new("RGBA", (1, 1), (0, 0, 0, 0)), 1, 1))
+            continue
+        bx0, bx1 = int(sxs.min()), int(sxs.max()) + 1
+        by0, by1 = int(sys.min()), int(sys.max()) + 1
+        tight = sub.crop((bx0, by0, bx1, by1))
+        frames.append((c, tight, tight.size[0], tight.size[1]))
+
+    valid_heights = [fh for _, _, fw, fh in frames if fh > 1]
+    valid_widths = [fw for _, _, fw, fh in frames if fw > 1]
+    if not valid_heights:
+        raise RuntimeError(f"No valid walk frames extracted from {raw_path}")
+
+    median_raw_h = float(np.median(valid_heights))
+    max_raw_w = max(valid_widths)
+    max_raw_h = max(valid_heights)
+
+    # Match Row 2 idle height while guaranteeing all 6 wide-stride frames fit inside cell_size - 20 (236px)
+    scale_by_idle = target_h / max(1.0, median_raw_h)
+    max_usable = float(cell_size - 20)
+    scale_cap = min(max_usable / max(1, max_raw_w), max_usable / max(1, max_raw_h))
+    global_scale = min(scale_by_idle, scale_cap)
+
+    # Clear ONLY Row 0 (y = 0..cell_size) while preserving Row 1 (Action) and Row 2 (Idle)
+    clear_mask = np.array(existing)
+    clear_mask[0:cell_size, :, :] = 0
+    patched = Image.fromarray(clear_mask, "RGBA")
+
+    baseline_y = cell_size - 12
+    for c, tight, tw, th in frames:
+        if tw <= 1 and th <= 1:
+            continue
+        nw = max(1, int(round(tw * global_scale)))
+        nh = max(1, int(round(th * global_scale)))
+        resized = tight.resize((nw, nh), Image.Resampling.LANCZOS)
+        dst_x = c * cell_size + (cell_size - nw) // 2
+        dst_y = max(8, baseline_y - nh)
+        patched.paste(resized, (dst_x, dst_y), resized)
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    patched.save(out_path, "WEBP", quality=92, method=6)
+    print(
+        f"Patched walk row: {out_path} (target_h={target_h:.1f}, median_raw_h={median_raw_h:.1f}, scale={global_scale:.3f})"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["master", "anim"], required=True)
+    parser.add_argument("--mode", choices=["master", "anim", "patch-walk"], required=True)
     parser.add_argument("--raw-dir", required=True)
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--classes", nargs="*", default=CLASS_IDS)
@@ -253,6 +378,8 @@ def main() -> None:
             continue
         if args.mode == "master":
             forge_master(cand, out_dir / f"{cid}_master.webp")
+        elif args.mode == "patch-walk":
+            patch_walk(cand, out_dir / f"{cid}_anim_6x3.webp")
         else:
             forge_anim(cand, out_dir / f"{cid}_anim_6x3.webp")
 
