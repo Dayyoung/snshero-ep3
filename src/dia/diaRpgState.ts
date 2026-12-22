@@ -1182,6 +1182,42 @@ export function closeEp4SetupModal(): void {
   notify();
 }
 
+let diaTestXpMult = 1;
+
+export function getDiaTestXpMult(): number {
+  return diaTestXpMult;
+}
+
+export function setDiaTestXpMult(mult: number): number {
+  const clamped = Number.isFinite(mult) ? Math.max(1, Math.min(50, Math.round(mult))) : 1;
+  diaTestXpMult = clamped;
+  return diaTestXpMult;
+}
+
+export function toggleDiaTestXpBoost(): number {
+  diaTestXpMult = diaTestXpMult > 1 ? 1 : 10;
+  return diaTestXpMult;
+}
+
+/**
+ * Diablo II style /dia XP pacing:
+ * - Scales down vanilla Quest's fast arcade XP orbs (~5x slower) so Episode 1 finishes around Lv.2~3 instead of Lv.5.
+ * - Applies D2 level-above-zone diminishing returns when outleveling the current Episode.
+ * - When `/test level` is active (diaTestXpMult > 1), multiplies normal /dia XP by diaTestXpMult (10x) without zone penalty.
+ */
+export function computeDiaScaledXp(rawAmount: number, playerLevel: number, episode: number): number {
+  if (!Number.isFinite(rawAmount) || rawAmount <= 0) return 0;
+  if (diaTestXpMult > 1) {
+    return Math.max(0, rawAmount * 0.2 * diaTestXpMult);
+  }
+  const ep = Math.max(1, Math.floor(episode || 1));
+  const lv = Math.max(1, Math.floor(playerLevel || 1));
+  const expectedLevel = Math.max(2, ep * 2);
+  const over = Math.max(0, lv - expectedLevel);
+  const overPenalty = over > 0 ? Math.max(0.25, 1 / (1 + over * 0.55)) : 1;
+  return Math.max(0, rawAmount * 0.2 * overPenalty);
+}
+
 /**
  * Banks skill points earned during Episodes 0-3 (where skill selection popups are suppressed)
  * so the player can spend all accumulated early skill points immediately upon starting Episode 4.

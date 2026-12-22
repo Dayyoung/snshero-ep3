@@ -11,6 +11,7 @@ import {
   bankEarlyDiaSkillPoints,
   classifyDiaSkillShapeshiftRule,
   collectDiaDropPayload,
+  computeDiaScaledXp,
   computeDiaSkillSynergyBonus,
   getActiveDiaShapeshiftForm,
   getDefaultDiaShapeshiftForm,
@@ -5380,6 +5381,7 @@ export function installDiaArenaSkillsBridge(): void {
   const origTriggerLevelUpForTest = proto.triggerLevelUpForTest;
   const origResolveLevelUpChoice = proto.resolveLevelUpChoice;
   const origHandleMobKilled = proto.handleMobKilled;
+  const origGainArenaXp = proto.gainArenaXp;
   const origGetDashCooldownDuration = proto.getDashCooldownDuration;
   const origDetach = proto.detach;
   const origUpdate = proto.update;
@@ -5606,6 +5608,24 @@ export function installDiaArenaSkillsBridge(): void {
       const mitigated = applyDiaResistanceToDamage(afterDr, 'mixed');
       wearDiaEquippedDurability(1);
       return origApplyDamageToPlayer.call(this, mitigated, armor);
+    };
+  }
+
+  if (typeof origGainArenaXp === 'function') {
+    proto.gainArenaXp = function patchedDiaGainArenaXp(
+      this: any,
+      amount: number,
+      allowSkillPopup = true,
+    ) {
+      if (this.status !== 'running' || !Number.isFinite(amount) || amount <= 0) return;
+      const ep = Number(this.config?.episode) || getDiaRpgState().activeEpisode || 1;
+      const lv = Math.max(1, Number(this.level) || 1);
+      this.__diaXpFrac =
+        (Number(this.__diaXpFrac) || 0) + computeDiaScaledXp(amount, lv, ep);
+      const whole = Math.floor(this.__diaXpFrac);
+      if (whole <= 0) return;
+      this.__diaXpFrac -= whole;
+      return origGainArenaXp.call(this, whole, allowSkillPopup);
     };
   }
 

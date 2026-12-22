@@ -1,6 +1,7 @@
 import { BrowserQuestEngine } from '../quest/engine';
 import {
   collectDiaDropPayload,
+  computeDiaScaledXp,
   getDiaRpgState,
   grantHoradricTestBundle,
   investDiaSkill,
@@ -11,8 +12,10 @@ import {
   registerDiaStatsMutatedCallback,
   resetDiaRpgState,
   setDiaPlayersCount,
+  setDiaTestXpMult,
   swapDiaWeaponSet,
   syncDiaEngineContext,
+  toggleDiaTestXpBoost,
   useDiaBeltSlot,
 } from './diaRpgState';
 import { getD2FrwSpeedMult } from './diaD2CombatFormulas';
@@ -170,6 +173,28 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
   const normalized = rawInput.trim().toLowerCase().replace(/\s+/g, ' ');
   if (normalized === '/test class' || normalized === '/testclass') {
     return jumpToEpisode4ClassTest();
+  }
+
+  const testLevelMatch = normalized.match(/^\/test\s*level(?:\s+(on|off|1|10))?$/);
+  if (testLevelMatch) {
+    const arg = testLevelMatch[1];
+    const nextMult =
+      arg === 'on' || arg === '10'
+        ? setDiaTestXpMult(10)
+        : arg === 'off' || arg === '1'
+          ? setDiaTestXpMult(1)
+          : toggleDiaTestXpBoost();
+    const isEn = activeEngine?.lang === 'en';
+    activeEngine?.showToast?.(
+      nextMult > 1
+        ? isEn
+          ? `[TEST MODE] ${nextMult}x XP Gain Enabled! (Type /test level to disable)`
+          : `[테스트 모드] 경험치 획득 ${nextMult}배 활성화! (해제: /test level)`
+        : isEn
+          ? '[TEST MODE] XP Gain restored to normal (1x)'
+          : '[테스트 모드] 경험치 획득 기본(1배) 복귀',
+    );
+    return true;
   }
 
   // Authentic Diablo II /players 1..8 & /p1..8
@@ -565,8 +590,17 @@ export function installDiaRpgBridge(): void {
   if (typeof origGrantXp === 'function') {
     proto.grantXp = function patchedGrantXp(amount: number, now: number) {
       activeEngine = this;
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return origGrantXp.call(this, amount, now);
+      }
+      const ep = Number(this.currentStageDef?.episode) || getDiaRpgState().activeEpisode || 1;
       const beforeLv = Math.max(1, this.save?.level || 1);
-      const res = origGrantXp.call(this, amount, now);
+      this.__diaFieldXpFrac =
+        (Number(this.__diaFieldXpFrac) || 0) + computeDiaScaledXp(amount, beforeLv, ep);
+      const whole = Math.floor(this.__diaFieldXpFrac);
+      if (whole <= 0) return;
+      this.__diaFieldXpFrac -= whole;
+      const res = origGrantXp.call(this, whole, now);
       const afterLv = Math.max(1, this.save?.level || 1);
       if (afterLv > beforeLv) {
         syncDiaEngineContext({ level: afterLv });
