@@ -47,6 +47,8 @@ import {
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
+import { castDiaSkillBarSlot } from '../dia/diaArenaSkillsBridge';
+import { isDiaRuntimeActive } from '../dia/diaViewMode';
 import { initQuestH5GamesAds, syncQuestH5AdSound } from './services/h5RewardedAds';
 
 const ElwinFacilityModal = lazy(() =>
@@ -337,6 +339,11 @@ export const QuestApp: React.FC = () => {
   const engineRef = useRef<BrowserQuestEngine | null>(null);
   const audioRef = useRef<QuestAudioManager | null>(null);
   const zoomManualRef = useRef<boolean>(Boolean(savedSettings.zoomManual));
+  const [currentZoom, setCurrentZoom] = useState<number>(() =>
+    savedSettings.zoomManual === true && typeof savedSettings.zoom === 'number'
+      ? savedSettings.zoom
+      : computeDefaultZoom(),
+  );
 
   const getViewportDefaultZoom = useCallback(() => {
     const parent = canvasRef.current?.parentElement;
@@ -425,6 +432,7 @@ export const QuestApp: React.FC = () => {
           savedSettings.zoom <= MAX_QUEST_ZOOM
             ? savedSettings.zoom
             : getViewportDefaultZoom();
+        setCurrentZoom(initialZoom);
         const engine = new BrowserQuestEngine(assets, audio, lang, initialZoom, autoPlayRef.current, (snapshot) => {
           setHud(snapshot);
           if (isEpisode0AutoForcedRef.current) {
@@ -528,7 +536,10 @@ export const QuestApp: React.FC = () => {
             engine.setAutoPlay(enabled);
             setAutoPlay(enabled);
           },
-          setZoom: (z: number) => engine.setZoom(z),
+          setZoom: (z: number) => {
+            engine.setZoom(z);
+            setCurrentZoom(engine.getZoom());
+          },
           getZoom: () => engine.getZoom(),
           getFitWorldZoom: () => engine.getFitWorldZoom(),
           enterWorldMapOverview: () =>
@@ -743,6 +754,7 @@ export const QuestApp: React.FC = () => {
           const nextDefault = computeDefaultZoom(w, h);
           if (Math.abs(engineRef.current.getZoom() - nextDefault) > 0.01) {
             engineRef.current.setZoom(nextDefault);
+            setCurrentZoom(engineRef.current.getZoom());
           }
         }
       }
@@ -798,7 +810,17 @@ export const QuestApp: React.FC = () => {
     };
   }, []);
 
-  // Dynamic 10-Track OST BGM Routing (Title -> Zone/Village -> Character Boss -> Ending)
+  // Reset Tower Battle BGM session state cleanly on arena enter/exit
+  useEffect(() => {
+    if (activeArenaReq) {
+      arenaSessionIdRef.current += 1;
+    } else {
+      lastTowerBgmKeyRef.current = null;
+    }
+    setArenaBossActive(false);
+  }, [activeArenaReq]);
+
+  // Dynamic OST BGM Routing (Title -> Zone/Village -> Tower Wave/Boss Rotation -> Ending)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -1068,7 +1090,12 @@ export const QuestApp: React.FC = () => {
         ) {
           return;
         }
-        const slotIdx = Number(e.code.slice(-1)) - 1;
+        const slotIdx = (Number(e.code.slice(-1)) - 1) as 0 | 1 | 2 | 3;
+        if (isDiaRuntimeActive()) {
+          e.preventDefault();
+          castDiaSkillBarSlot(slotIdx);
+          return;
+        }
         const activeMap = st.hud?.activeSkills || {};
         const learned = QUEST_ACTIVE_SKILLS.filter((sk) => (activeMap[sk.id] || 0) > 0).slice(0, 4);
         const targetSkill = learned[slotIdx];
@@ -1162,13 +1189,15 @@ export const QuestApp: React.FC = () => {
     if (!engine) return;
     zoomManualRef.current = true;
     engine.setZoom(nextZoom);
+    const actualZoom = engine.getZoom();
+    setCurrentZoom(actualZoom);
     writeQuestSettings({
       lang,
       muted,
       sfxMuted,
       bgmMuted,
       autoPlay: false,
-      zoom: engine.getZoom(),
+      zoom: actualZoom,
       zoomManual: true,
     });
   };
@@ -1183,6 +1212,7 @@ export const QuestApp: React.FC = () => {
     resetAllTutorials();
     autoTutFieldFiredRef.current = false;
     autoTutVillageFiredRef.current = false;
+    setHeroName(lang === 'ko' ? '카단' : 'Kadan');
     setActiveArenaReq(null);
     setWhirlwindReq(null);
     engineRef.current?.resetProgress();
@@ -1603,6 +1633,7 @@ export const QuestApp: React.FC = () => {
                   level={hud.level}
                   companionNames={hudCompanionNames}
                   gold={hud.gold}
+                  zoom={currentZoom}
                   onClickInventory={handleOpenInventoryFromHud}
                 />
                 {hud.invincibleRemainingMs > 0 && (

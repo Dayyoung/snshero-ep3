@@ -1,6 +1,7 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
 import { getDiaRpgState } from './diaRpgState';
+import { isDiaQuarterViewEnabled } from './diaViewMode';
 import {
   getDiaZeldaTilePattern,
   getDiaZeldaVfxImage,
@@ -148,9 +149,13 @@ export function installArenaQuarterViewMode(): void {
   const origTriggerDash = proto.triggerDash;
   const origSpawnWaveMob = proto.spawnWaveMob;
   const origSpawnBoss = proto.spawnBoss;
+  const origRender = proto.render;
 
   if (typeof origSpawnWaveMob === 'function') {
     proto.spawnWaveMob = function (this: any, customDist?: number, customAngle?: number) {
+      if (!isDiaQuarterViewEnabled()) {
+        return origSpawnWaveMob.call(this, customDist, customAngle);
+      }
       const ang = customAngle ?? Math.random() * Math.PI * 2;
       const edgeDist = computeIsoPerimeterDist(this, ang, 72, 64);
       const isOpening = Number(this.elapsedSec || 0) < 0.25;
@@ -164,6 +169,9 @@ export function installArenaQuarterViewMode(): void {
 
   if (typeof origSpawnBoss === 'function') {
     proto.spawnBoss = function (this: any) {
+      if (!isDiaQuarterViewEnabled()) {
+        return origSpawnBoss.call(this);
+      }
       const res = origSpawnBoss.call(this);
       const ang = -Math.PI * 0.18;
       const bossDist = Math.max(480, Math.min(computeIsoPerimeterDist(this, ang, 10, 10) * 0.92, 760));
@@ -193,6 +201,9 @@ export function installArenaQuarterViewMode(): void {
 
   // 1. Rotate virtual joystick vector by 45° so screen-up/right/down/left match isometric axes
   proto.setJoystickVector = function (this: any, dx: number, dy: number) {
+    if (!isDiaQuarterViewEnabled()) {
+      return origSetJoystickVector.call(this, dx, dy);
+    }
     if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
       return origSetJoystickVector.call(this, 0, 0);
     }
@@ -203,6 +214,9 @@ export function installArenaQuarterViewMode(): void {
 
   // 2. Rotate held WASD / Arrow keys by 45° during update(), leaving AUTO AI intact
   proto.update = function (this: any, dt: number, now: number) {
+    if (!isDiaQuarterViewEnabled()) {
+      return origUpdate.call(this, dt, now);
+    }
     const keys: Set<string> | undefined = this.keysDown;
     let kx = 0;
     let ky = 0;
@@ -299,6 +313,9 @@ export function installArenaQuarterViewMode(): void {
 
   // 3. Make Dash move horizontally along the isometric screen axis (instead of diagonal world-X) + spawn AAA ghosts/swoosh
   proto.triggerDash = function (this: any) {
+    if (!isDiaQuarterViewEnabled()) {
+      return origTriggerDash.call(this);
+    }
     if (this.status !== 'running' || this.dashCooldown > 0) return;
     const beforeX = this.playerX;
     const beforeY = this.playerY;
@@ -335,6 +352,9 @@ export function installArenaQuarterViewMode(): void {
 
   // 4. 2:1 Isometric Quarter-View Renderer for all Tower & Siege Arena modes
   proto.render = function (this: any, now: number) {
+    if (!isDiaQuarterViewEnabled()) {
+      return origRender.call(this, now);
+    }
     if (!this.ctx || !this.canvas || !this.assets?.images) return;
     preloadDiaZeldaWorldAssets();
     const ctx: CanvasRenderingContext2D = this.ctx;

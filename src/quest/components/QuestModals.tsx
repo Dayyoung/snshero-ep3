@@ -35,6 +35,7 @@ import {
 } from '../oceanTheme';
 import { QuestNpcBust, QuestSpriteIcon } from './QuestSpriteIcon';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
+import { getDiaViewMode, setDiaViewMode, subscribeDiaViewMode, type DiaViewMode } from '../../dia/diaViewMode';
 
 const AUTO_CHOICE_MS = 2200;
 const AUTO_NPC_LINE_MS = 1400;
@@ -2058,7 +2059,10 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
   const [nicknameDraft, setNicknameDraft] = useState(playerName);
   const [confirmReset, setConfirmReset] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(false);
+  const [viewMode, setViewModeState] = useState<DiaViewMode>(() => getDiaViewMode());
   const titleId = useId();
+
+  useEffect(() => subscribeDiaViewMode(setViewModeState), []);
   const infoId = useId();
   const resetButtonRef = useRef<HTMLButtonElement>(null);
   const restoreResetFocus = useRef(false);
@@ -2136,6 +2140,38 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
                 <span className="text-[10px] font-black">{bgmMuted ? 'OFF' : 'ON'}</span>
               </button>
             </div>
+          </div>
+
+          {/* 1B. 보기 설정 (3D 쿼터뷰 / 2D 클래식) */}
+          <div className={`${overlaySection} space-y-2 p-3`}>
+            <h3 className="text-xs font-bold">
+              {isKo ? '보기 설정' : 'View Mode'}
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="settings-view-3d"
+                onClick={() => setDiaViewMode('3d')}
+                aria-pressed={viewMode === '3d'}
+                className={viewMode === '3d' ? overlaySelected : overlaySecondary}
+              >
+                {isKo ? '3D 쿼터뷰' : '3D Quarter-View'}
+              </button>
+              <button
+                type="button"
+                data-testid="settings-view-2d"
+                onClick={() => setDiaViewMode('2d')}
+                aria-pressed={viewMode === '2d'}
+                className={viewMode === '2d' ? overlaySelected : overlaySecondary}
+              >
+                {isKo ? '2D 클래식' : '2D Classic'}
+              </button>
+            </div>
+            <p className="text-[11px] leading-snug text-[#574b42]">
+              {isKo
+                ? '필드와 타워 전투 시점을 3D 쿼터뷰 또는 2D 클래식으로 즉시 전환합니다.'
+                : 'Switch Field & Tower view instantly between 3D Quarter-View and 2D Classic.'}
+            </p>
           </div>
 
           {/* 2. 언어 설정 */}

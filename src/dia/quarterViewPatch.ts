@@ -20,6 +20,7 @@ import {
 } from './diaArenaSkillsBridge';
 import { DIA_CLASS_ANIM_META, DIA_SUMMON_SHEET_FRAME_COUNT } from './diaSkillSpriteMap';
 import { getActiveDiaShapeshiftForm, getDiaRpgState, tickDiaShapeshiftState } from './diaRpgState';
+import { isDiaQuarterViewEnabled } from './diaViewMode';
 import {
   getDiaZeldaPropImage,
   getDiaZeldaTilePattern,
@@ -3118,7 +3119,7 @@ export function installQuarterViewMode(): void {
         this.mountVehicle?.(pend.spot.kind, pend.spot);
       }
     }
-    if (this.worldMapOverview) {
+    if (!isDiaQuarterViewEnabled() || this.worldMapOverview) {
       return origRender.call(this, now);
     }
     renderQuarterViewSnshero(this, now);
@@ -3126,7 +3127,7 @@ export function installQuarterViewMode(): void {
 
   proto.handleCanvasTap = function patchedHandleCanvasTap(clientX: number, clientY: number): void {
     if (!this.started || !this.canvas) return;
-    if (this.worldMapOverview) {
+    if (!isDiaQuarterViewEnabled() || this.worldMapOverview) {
       return origHandleCanvasTap.call(this, clientX, clientY);
     }
 
@@ -3221,7 +3222,7 @@ export function installQuarterViewMode(): void {
   };
 
   proto.setJoystickVector = function patchedSetJoystickVector(dx: number, dy: number): void {
-    if (this.worldMapOverview || (dx === 0 && dy === 0)) {
+    if (!isDiaQuarterViewEnabled() || this.worldMapOverview || (dx === 0 && dy === 0)) {
       return origSetJoystickVector.call(this, dx, dy);
     }
     const isoDx = (dx + dy) * Math.SQRT1_2;
@@ -3231,7 +3232,7 @@ export function installQuarterViewMode(): void {
 
   if (typeof origUpdatePlayerMovement === 'function') {
     proto.updatePlayerMovement = function patchedUpdatePlayerMovement(dt: number, now: number): void {
-      if (this.worldMapOverview || !this.keysDown) {
+      if (!isDiaQuarterViewEnabled() || this.worldMapOverview || !this.keysDown) {
         return origUpdatePlayerMovement.call(this, dt, now);
       }
 

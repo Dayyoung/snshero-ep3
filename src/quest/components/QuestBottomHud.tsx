@@ -1,7 +1,19 @@
-import React from 'react';
-import { Coins } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Coins, Plus } from 'lucide-react';
 import { QUEST_ACTIVE_SKILLS } from '../rpgData';
 import type { QuestLang } from '../types';
+import {
+  getActiveDiaShapeshiftForm,
+  getDefaultDiaShapeshiftForm,
+  getDiaRpgState,
+  openDiaSkillTreeWindow,
+  subscribeDiaRpg,
+  type DiaRuntimeUiState,
+} from '../../dia/diaRpgState';
+import { castDiaSkillBarSlot } from '../../dia/diaArenaSkillsBridge';
+import { findSkillInClass } from '../../dia/diaSkillsData';
+import { getDiaSkillIconUrl } from '../../dia/diaSkillSpriteMap';
+import { isDiaRuntimeActive } from '../../dia/diaViewMode';
 
 interface QuestBottomHudProps {
   lang: QuestLang;
@@ -48,6 +60,58 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
   onCastSkill,
 }) => {
   const isKo = lang === 'ko';
+  const isDiaMode = isDiaRuntimeActive();
+  const [diaState, setDiaState] = useState<DiaRuntimeUiState | null>(() =>
+    isDiaMode ? getDiaRpgState() : null,
+  );
+
+  const LONG_PRESS_MS = 380;
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressFiredRef = useRef(false);
+  const [pressingSlotIdx, setPressingSlotIdx] = useState<number | null>(null);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    setPressingSlotIdx(null);
+  };
+
+  const handleDiaSlotPointerDown = (idx: 0 | 1 | 2 | 3) => {
+    clearLongPress();
+    longPressFiredRef.current = false;
+    setPressingSlotIdx(idx);
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressFiredRef.current = true;
+      setPressingSlotIdx(null);
+      openDiaSkillTreeWindow(idx);
+    }, LONG_PRESS_MS);
+  };
+
+  const handleDiaSlotPointerUp = (idx: 0 | 1 | 2 | 3, canCast: boolean) => {
+    const firedLongPress = longPressFiredRef.current;
+    clearLongPress();
+    if (!firedLongPress && canCast) {
+      castDiaSkillBarSlot(idx);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isDiaMode) return;
+    setDiaState(getDiaRpgState());
+    return subscribeDiaRpg((next) => setDiaState(next));
+  }, [isDiaMode]);
+
   const hpPct = Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100));
   const mpPct = Math.max(0, Math.min(100, (mp / Math.max(1, maxMp)) * 100));
   const xpPct = Math.max(0, Math.min(100, (xp / Math.max(1, xpToNext)) * 100));
@@ -160,6 +224,37 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
 
         {/* Center Single-Row Diablo Action Bar (4 Active Skills + 1 Dash = 5 Slots in 1 Row) + 10-Segment EXP Bar */}
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          {isDiaMode && diaState && (() => {
+            const defaultForm = getDefaultDiaShapeshiftForm(diaState.profile);
+            if (defaultForm === 'human') return null;
+            const activeForm = getActiveDiaShapeshiftForm(diaState.profile);
+            const isHumanTemp = activeForm === 'human';
+            const label =
+              activeForm === 'werewolf'
+                ? isKo ? '늑대인간 변신 중' : 'WEREWOLF FORM'
+                : activeForm === 'werebear'
+                  ? isKo ? '곰인간 변신 중' : 'WEREBEAR FORM'
+                  : isKo
+                    ? `인간 복귀 (${diaState.shapeshiftRevertSkillKo || '마법 시전'})`
+                    : `HUMAN FORM (${diaState.shapeshiftRevertSkillEn || 'Casting'})`;
+            return (
+              <div
+                data-testid="hud-shapeshift-badge"
+                className={`inline-flex items-center gap-1.5 border px-2 py-0.5 text-[10px] font-black tracking-wide shadow-md ${
+                  isHumanTemp
+                    ? 'border-sky-300/80 bg-[#0c1a2e]/95 text-sky-100'
+                    : 'border-amber-400/85 bg-[#241409]/95 text-amber-200'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isHumanTemp ? 'bg-sky-300' : 'bg-amber-400 animate-pulse'
+                  }`}
+                />
+                <span>{label}</span>
+              </div>
+            );
+          })()}
           <div
             data-testid="hud-skill-row"
             role="group"
@@ -168,6 +263,87 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
           >
             {/* 4 Active Skill Slots */}
             {SKILL_SLOT_INDICES.map((idx) => {
+              if (isDiaMode && diaState) {
+                const regSkillId = diaState.profile.skillBar?.[idx] || null;
+                const diaSkill =
+                  regSkillId && diaState.profile.classId
+                    ? findSkillInClass(diaState.profile.classId, regSkillId)
+                    : null;
+                const hardRank = regSkillId ? diaState.profile.skills[regSkillId] || 0 : 0;
+                const effRank =
+                  hardRank > 0 ? hardRank + (diaState.derived.allSkills || 0) : 0;
+
+                const slotIdx = idx as 0 | 1 | 2 | 3;
+                const isPressing = pressingSlotIdx === idx;
+                if (!diaSkill || hardRank <= 0) {
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      data-testid={`hud-skill-slot-${idx}`}
+                      onPointerDown={() => handleDiaSlotPointerDown(slotIdx)}
+                      onPointerUp={() => handleDiaSlotPointerUp(slotIdx, false)}
+                      onPointerLeave={clearLongPress}
+                      onPointerCancel={clearLongPress}
+                      onContextMenu={(e) => e.preventDefault()}
+                      title={
+                        isKo
+                          ? `${idx + 1}번 스킬창 · 길게 눌러 스킬트리창에서 스킬 등록`
+                          : `Skill Slot ${idx + 1} · Hold to open Skill Tree & assign`
+                      }
+                      aria-label={
+                        isKo
+                          ? `${idx + 1}번 스킬창 비어 있음, 길게 눌러 스킬트리창 열기`
+                          : `Empty skill slot ${idx + 1}, hold to open Skill Tree`
+                      }
+                      className={`relative flex h-11 w-full min-w-[44px] select-none items-center justify-center border border-stone-600/85 bg-[#0d0a08] text-stone-400 transition hover:border-amber-400 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-12 ${isPressing ? 'scale-95 ring-2 ring-amber-300' : ''}`}
+                    >
+                      <span className="absolute top-0 left-0 bg-black/75 px-1 py-0.5 text-[9px] font-black leading-none text-stone-400 tabular-nums">
+                        {idx + 1}
+                      </span>
+                      <Plus className="h-4 w-4 opacity-70" aria-hidden="true" />
+                    </button>
+                  );
+                }
+
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    data-testid={`hud-skill-slot-${idx}`}
+                    onPointerDown={() => handleDiaSlotPointerDown(slotIdx)}
+                    onPointerUp={() => handleDiaSlotPointerUp(slotIdx, true)}
+                    onPointerLeave={clearLongPress}
+                    onPointerCancel={clearLongPress}
+                    onContextMenu={(e) => e.preventDefault()}
+                    title={
+                      isKo
+                        ? `${idx + 1}번 스킬: ${diaSkill.nameKo} (Lv.${effRank}) · 짧게 클릭: 사용 / 길게 누르기: 스킬 등록·변경`
+                        : `Slot ${idx + 1}: ${diaSkill.nameEn} (Lv.${effRank}) · Tap: Cast / Hold: Assign or change`
+                    }
+                    aria-label={
+                      isKo
+                        ? `${idx + 1}번 스킬 ${diaSkill.nameKo} 레벨 ${effRank}, 짧게 클릭하여 사용하거나 길게 눌러 변경`
+                        : `Slot ${idx + 1} ${diaSkill.nameEn} Level ${effRank}, tap to cast or hold to change`
+                    }
+                    className={`relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden border border-amber-400/80 bg-[#1c1510] transition hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-12 ${isPressing ? 'scale-95 ring-2 ring-amber-300' : ''}`}
+                  >
+                    <img
+                      src={getDiaSkillIconUrl(diaSkill.id)}
+                      decoding="async"
+                      alt={isKo ? diaSkill.nameKo : diaSkill.nameEn}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute right-0 bottom-0 bg-black/85 px-1 py-0.5 text-[9px] font-black leading-none text-amber-200 tabular-nums">
+                      {effRank}
+                    </span>
+                    <span className="absolute top-0 left-0 bg-black/75 px-1 py-0.5 text-[9px] font-black leading-none text-stone-200 tabular-nums">
+                      {idx + 1}
+                    </span>
+                  </button>
+                );
+              }
+
               const sk = learnedSkills[idx];
               if (!sk) {
                 return (

@@ -1,6 +1,10 @@
-import React from 'react';
-import { Backpack, Coins, Users } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Backpack, Coins, Users, ZoomIn } from 'lucide-react';
 import type { QuestLang } from '../types';
+import { getDiaRpgState, subscribeDiaRpg, type DiaRuntimeUiState } from '../../dia/diaRpgState';
+import { DIA_CLASS_MAP } from '../../dia/diaSkillsData';
+import { getDiaClassPortraitUrl } from '../../dia/diaSkillSpriteMap';
+import { isDiaRuntimeActive } from '../../dia/diaViewMode';
 
 export interface QuestTopLeftHudCardProps {
   lang: QuestLang;
@@ -9,6 +13,7 @@ export interface QuestTopLeftHudCardProps {
   level: number;
   companionNames: string[];
   gold: number;
+  zoom?: number;
   slotAtkBuffSec?: number;
   onClickInventory: () => void;
   testId?: string;
@@ -21,11 +26,22 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
   level,
   companionNames,
   gold,
+  zoom,
   slotAtkBuffSec = 0,
   onClickInventory,
   testId = 'quest-unified-topleft-hud',
 }) => {
   const isKo = lang === 'ko';
+  const isDiaMode = isDiaRuntimeActive();
+  const [diaState, setDiaState] = useState<DiaRuntimeUiState | null>(() =>
+    isDiaMode ? getDiaRpgState() : null,
+  );
+  useEffect(() => {
+    if (!isDiaMode) return;
+    setDiaState(getDiaRpgState());
+    return subscribeDiaRpg((next) => setDiaState(next));
+  }, [isDiaMode]);
+  const diaClass = isDiaMode && diaState?.profile.classId ? DIA_CLASS_MAP[diaState.profile.classId] : null;
   const fullPartyText =
     companionNames.length > 0
       ? companionNames.join('·')
@@ -51,6 +67,36 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
       aria-label={isKo ? '영웅 상태 요약 · 클릭하여 인벤토리 열기' : 'Hero Status · Click to open Inventory'}
       className="pointer-events-auto flex min-h-[48px] w-full max-w-none flex-col justify-center gap-1.5 rounded-sm border border-[#241c17]/20 bg-[#faf7f0] px-2.5 py-1.5 text-left font-mono text-[#241c17] transition-colors motion-reduce:transition-none hover:bg-[#f1eadf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849] sm:max-w-[420px] sm:px-3"
     >
+      {/* Row 0 (Dia Mode): Active Class Icon & Class Name Badge */}
+      {diaClass && (
+        <div
+          data-testid="quest-hud-dia-class"
+          className="flex w-full items-center gap-2 border-b border-[#241c17]/12 pb-1"
+        >
+          <div className="h-6 w-6 shrink-0 overflow-hidden rounded-sm border border-[#9a7849] bg-[#16110d] shadow-sm">
+            <img
+              src={getDiaClassPortraitUrl(diaClass.id)}
+              alt={isKo ? diaClass.nameKo : diaClass.nameEn}
+              decoding="async"
+              className="h-full w-full object-cover object-top"
+            />
+          </div>
+          <span className="truncate text-[11px] font-black text-[#704c24]">
+            {isKo ? diaClass.nameKo : diaClass.nameEn}
+          </span>
+          {diaState?.profile.nickname && (
+            <span className="truncate text-[10px] font-bold text-[#574b42]">
+              · {diaState.profile.nickname}
+            </span>
+          )}
+          {diaState && diaState.derived.resPenalty < 0 && (
+            <span className="ml-auto shrink-0 rounded-sm border border-[#dc2626]/40 bg-[#fef2f2] px-1 py-px text-[9px] font-black text-[#b91c1c] tabular-nums">
+              {isKo ? `저항 ${diaState.derived.resPenalty}%` : `Res ${diaState.derived.resPenalty}%`}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Row 1: Reincarnation + Episode + Inventory indicator */}
       <div className="flex w-full items-center gap-1.5">
         <span
@@ -65,6 +111,16 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
         >
           {episodeLabel}
         </span>
+        {typeof zoom === 'number' && Number.isFinite(zoom) && (
+          <span
+            data-testid="quest-hud-zoom"
+            title={isKo ? `현재 화면 배율 ${zoom.toFixed(2)}x` : `Current Screen Zoom ${zoom.toFixed(2)}x`}
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-sm border border-[#241c17]/15 bg-[#eee3d1] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#5d4628] tabular-nums"
+          >
+            <ZoomIn className="h-2.5 w-2.5 shrink-0 opacity-75" aria-hidden="true" />
+            {zoom.toFixed(2)}x
+          </span>
+        )}
         <Backpack className="h-4 w-4 shrink-0 text-[#66574a]" aria-hidden="true" />
       </div>
 

@@ -2,6 +2,14 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QuestApp } from './QuestApp';
 import './quest.css';
+import '../dia/diaRpg.css';
+import { installQuarterViewMode } from '../dia/quarterViewPatch';
+import { installArenaQuarterViewMode } from '../dia/arenaQuarterViewPatch';
+import { installDiaRpgBridge } from '../dia/diaEngineBridge';
+import { installDiaArenaSkillsBridge } from '../dia/diaArenaSkillsBridge';
+import { installDiaBossPatterns } from '../dia/diaBossPatternsPatch';
+import { DiaRpgOverlay } from '../dia/DiaRpgOverlay';
+import { markDiaRuntimeActive } from '../dia/diaViewMode';
 
 declare global {
   interface Window {
@@ -24,13 +32,24 @@ window.addEventListener('vite:preloadError', (event) => {
   }
 });
 
+// Activate Diablo 2 RPG System & toggleable 2D/3D Quarter-View Isometric mode for /game
+markDiaRuntimeActive();
+installQuarterViewMode();
+installArenaQuarterViewMode();
+installDiaRpgBridge();
+installDiaArenaSkillsBridge();
+installDiaBossPatterns();
+
 const rootEl = document.getElementById('quest-root');
 if (rootEl) {
   window.__QUEST_MOUNTED__ = true;
   window.__QUEST_CLEAR_BOOT_WATCHDOG__?.();
   ReactDOM.createRoot(rootEl).render(
     <React.StrictMode>
-      <QuestApp />
+      <>
+        <QuestApp />
+        <DiaRpgOverlay />
+      </>
     </React.StrictMode>,
   );
 }
