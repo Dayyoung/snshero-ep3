@@ -40,7 +40,7 @@ const LINKS = {
   github: 'https://github.com/Dayyoung/snshero',
 } as const;
 
-const PROMO_ASSET_VER = '20261212d';
+const PROMO_ASSET_VER = '20261222a';
 const SHOT_BASE = '/promo-assets/screenshots';
 const DECOR_BASE = '/promo-assets/decor';
 const shot = (key: string, lang: PromoLang) => `${SHOT_BASE}/${key}_${lang}.webp?v=${PROMO_ASSET_VER}`;
@@ -87,22 +87,49 @@ interface Feature {
 
 const CORE_FEATURES: Feature[] = [
   {
+    key: 'classes',
+    tagEn: '8 Classes',
+    tagKo: '8대 직업',
+    titleEn: 'Choose Kadan’s Evolved Class',
+    titleKo: '카단 8대 클래스 전직',
+    lineEn: 'Pick from 8 Diablo-like hero classes — Sorceress, Paladin, Necromancer, Barbarian, Amazon, Assassin, Druid & Warlock — with 3-head chibi animations.',
+    lineKo: '원소술사·성기사·강령술사·야만용사·아마존·암살자·드루이드·악마술사까지, 3등신 치비 카단의 8대 직업을 선택해 전직하세요.',
+  },
+  {
+    key: 'skilltree',
+    tagEn: 'Skill Trees',
+    tagKo: '3계통 스킬트리',
+    titleEn: '3-Branch Skill Trees & Synergies',
+    titleKo: '직업별 3계통 스킬트리와 시너지',
+    lineEn: 'Invest skill points across 3 dedicated branches per class and assign your favorite active skills to the 4-slot bar.',
+    lineKo: '직업마다 3개 계통으로 나뉜 스킬트리에 포인트를 투자하고 4슬롯 스킬바와 추천 빌드로 전투를 지배하세요.',
+  },
+  {
+    key: 'loot',
+    tagEn: 'Loot & Runewords',
+    tagKo: '장비 · 룬워드',
+    titleEn: 'Uniques, Sets, Gems & Runewords',
+    titleKo: '유니크 · 세트 장비와 룬워드 제작',
+    lineEn: 'Farm Diablo II-style Magic, Rare, Set and Unique drops, socket runes and gems into gear, and manage belt potions.',
+    lineKo: '매직·레어·세트·유니크 장비를 파밍하고 보석과 룬을 소켓에 조합해 전설적인 룬워드 아이템을 완성하세요.',
+  },
+  {
     key: 'openworld',
-    tagEn: 'Open World',
-    tagKo: '오픈월드',
-    titleEn: 'One Seamless Continent',
-    titleKo: '하나로 이어진 통합 대륙',
-    lineEn: 'Cross the central river bridges into webtoon-born regions, from snowfields to deserts.',
-    lineKo: '중앙 강과 다리를 건너 설원부터 사막까지, 웹툰 속 지역을 자유롭게 탐험하세요.',
+    tagEn: '3D Quarter-View',
+    tagKo: '3D 쿼터뷰',
+    titleEn: 'Switch 3D Quarter-View or 2D Classic',
+    titleKo: '3D 쿼터뷰 · 2D 클래식 자유 전환',
+    lineEn: 'Roam all 40 episodes in crisp isometric 3D quarter-view, or toggle back to 2D classic view anytime in Settings.',
+    lineKo: '아이소메트릭 3D 쿼터뷰로 40화 대륙을 탐험하고, 설정의 보기 설정에서 언제든 2D 클래식 뷰로 전환할 수 있습니다.',
   },
   {
     key: 'village',
     tagEn: 'Base Village',
-    tagKo: '기지마을',
-    titleEn: '3-Zone Base Village',
-    titleKo: '3구역 기지마을',
-    lineEn: 'Gear up, battle and play across Basic, Combat and Entertainment zones.',
-    lineKo: '기본·전투·오락 3구역에서 정비하고, 싸우고, 즐기세요.',
+    tagKo: '엘윈 기지마을',
+    titleEn: 'Sanctuary, Forge & 3D Base Village',
+    titleKo: '전직 성소 · 대장간 · 3D 기지마을',
+    lineEn: 'Visit the Class Sanctuary, craft runewords, check the library & cinema, and unwind in the arcade.',
+    lineKo: '엘윈 기지마을에서 전직 성소를 찾고, 보급소·도서관·영화관·오락실을 오가며 모험을 준비하세요.',
   },
   {
     key: 'tower',
@@ -110,26 +137,8 @@ const CORE_FEATURES: Feature[] = [
     tagKo: '타워모드',
     titleEn: 'Story Bosses & Infinite Tower',
     titleKo: '40화 보스전 · 무한의 탑',
-    lineEn: 'Crush enemy waves, awaken new skills and topple all 40 story bosses.',
-    lineKo: '몰려오는 웨이브를 쓸어내고 스킬을 각성해 40화 보스를 격파하세요.',
-  },
-  {
-    key: 'party',
-    tagEn: 'Live Party',
-    tagKo: '실시간 파티',
-    titleEn: 'Real-Time Party Hunting',
-    titleKo: '실시간 파티사냥',
-    lineEn: 'Team up with live adventurers, or challenge them in real-time PvP.',
-    lineKo: '접속 중인 모험가와 협동 사냥하고, 실시간 PvP로 겨뤄보세요.',
-  },
-  {
-    key: 'story',
-    tagEn: '40-EP Story',
-    tagKo: '40화 스토리',
-    titleEn: "Kadan's Journey, Playable",
-    titleKo: '직접 플레이하는 카단의 여정',
-    lineEn: 'Live the 40-episode saga of the webtoon and web novel as Kadan.',
-    lineKo: '웹툰·웹소설 40화 대서사를 카단이 되어 직접 체험하세요.',
+    lineEn: 'Crush enemy waves, dodge teleporting bosses and climb endless tower floors for high runes and uniques.',
+    lineKo: '필드 조우 웨이브를 돌파하고 순간이동·직선 브레스 보스를 공략해 희귀 룬과 유니크를 노리세요.',
   },
 ];
 
@@ -184,14 +193,14 @@ const ARCADE_FEATURES: Feature[] = [
     href: '/game',
   },
   {
-    key: 'card',
-    tagEn: 'Card Game',
-    tagKo: '카드게임',
-    titleEn: 'Strategy Card Battles',
-    titleKo: '전략 카드 대전',
-    lineEn: 'Build a deck and duel in a Hearthstone-style card battler.',
-    lineKo: '덱을 짜고 하스스톤식 전략 카드 대전으로 승부하세요.',
-    href: '/card',
+    key: 'story',
+    tagEn: '40-EP Story',
+    tagKo: '40화 스토리',
+    titleEn: "Kadan's Journey, Playable",
+    titleKo: '직접 플레이하는 카단의 여정',
+    lineEn: 'Follow the 40-episode webtoon & web novel saga through dialogue events and boss duels.',
+    lineKo: '웹툰·웹소설 40화 대서사를 3D 쿼터뷰 대화 이벤트와 보스 결투로 직접 체험하세요.',
+    href: '/game',
   },
 ];
 
@@ -323,10 +332,10 @@ const PrimaryCta: React.FC<{ href: string; label: string; onClick?: () => void; 
 /* ----------------------- Hero: tower-mode gameplay slider ----------------------- */
 
 const TOWER_SLIDES: { key: string; en: string; ko: string }[] = [
-  { key: 'hero_tower_1', en: 'Wave Battle', ko: '웨이브 전투' },
-  { key: 'hero_tower_2', en: 'Hero Ultimate', ko: '영웅 필살기' },
-  { key: 'hero_tower_3', en: 'Story Boss Fight', ko: '스토리 보스전' },
-  { key: 'hero_tower_4', en: 'Free Ultimate Slot', ko: '무료 필살기 슬롯' },
+  { key: 'hero_tower_1', en: '3D Quarter-View Battle', ko: '3D 쿼터뷰 전투' },
+  { key: 'hero_tower_2', en: '8 Evolved Classes', ko: '8직업 전직 선택' },
+  { key: 'hero_tower_3', en: '3-Branch Skill Tree', ko: '3계통 스킬트리' },
+  { key: 'hero_tower_4', en: 'Gear & Runewords', ko: '장비 · 룬워드 파밍' },
 ];
 const SLIDE_INTERVAL_MS = 4500;
 
@@ -404,7 +413,7 @@ const TowerHeroSlider: React.FC<{ lang: PromoLang }> = ({ lang }) => {
           />
         ))}
         <span className="pointer-events-none absolute left-2 top-2 rounded-sm border-2 border-[#231e19] bg-[#f5d27a] px-2 py-0.5 font-mono text-[10px] font-black uppercase tracking-[0.12em] text-[#231e19] sm:text-[11px]">
-          {isKo ? '타워모드' : 'Tower Mode'} · <span data-testid="promo-hero-slide-caption">{isKo ? active.ko : active.en}</span>
+          {isKo ? '3D 쿼터뷰' : '3D Quarter-View'} · <span data-testid="promo-hero-slide-caption">{isKo ? active.ko : active.en}</span>
         </span>
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -529,7 +538,6 @@ export const PromoApp: React.FC = () => {
   };
 
   const gameHref = appendAttributionToGameUrl(`/game?lang=${lang}`);
-  const cardHref = appendAttributionToGameUrl(`/card?lang=${lang}`);
   const bookHref = isKo ? '/book?lang=ko' : '/en/book/';
   const webtoonHref = isKo ? '/webtoon?lang=ko' : '/en/webtoon/';
 
@@ -605,8 +613,8 @@ export const PromoApp: React.FC = () => {
               </h1>
               <p className="max-w-md break-keep text-base leading-relaxed text-[#4a4037] sm:text-lg">
                 {L(
-                  'The open-world RPG that continues the webtoon & anime saga — right in your browser.',
-                  '웹툰·애니메이션의 이야기가 이어지는 오픈월드 RPG, 지금 브라우저에서 바로.',
+                  'A 3D Quarter-View action RPG with 8 Diablo-like classes, 3-branch skill trees, and runeword loot — playable free in your browser.',
+                  '8대 전직 클래스, 3계통 스킬트리, 전리품·룬워드 파밍과 3D 쿼터뷰 액션까지 — 브라우저에서 바로 즐기는 SNSHero RPG.',
                 )}
               </p>
               <div className="flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center">
@@ -633,7 +641,7 @@ export const PromoApp: React.FC = () => {
                 )}
               </div>
               <ul className="flex flex-wrap gap-2 pt-1 font-mono text-[11px] font-bold text-[#5b5146]">
-                {[L('40 Episodes', '40화 스토리'), L('Live Co-op & PvP', '실시간 협동·PvP'), L('Siege every 30 min', '30분 공성전')].map(
+                {[L('8 Classes · Skill Trees', '8대 직업 · 스킬트리'), L('3D Quarter-View / 2D', '3D 쿼터뷰 / 2D 전환'), L('Runewords & Uniques', '유니크 · 룬워드 파밍')].map(
                   (chip) => (
                     <li key={chip} className="rounded-sm border border-[#231e19]/30 bg-[#fdfcfc] px-2 py-1">
                       {chip}
@@ -662,11 +670,11 @@ export const PromoApp: React.FC = () => {
             <SectionHeader
               id="sec-core"
               index="01"
-              eyebrow={L('Core Gameplay', '핵심 기능')}
-              title={L('An open world worth exploring', '탐험할 가치가 있는 오픈월드')}
+              eyebrow={L('RPG & Quarter-View Core', '핵심 RPG 시스템')}
+              title={L('8 classes, skill trees & quarter-view combat', '전직 클래스부터 스킬트리·룬워드 파밍까지')}
               sub={L(
-                'Explore, build up your village, climb the tower and fight together in real time.',
-                '탐험하고, 마을에서 성장하고, 탑을 오르고, 실시간으로 함께 싸우세요.',
+                'Choose your class around the campfire, invest in 3-branch skill trees, farm Diablo-like uniques & runewords, and toggle 3D quarter-view or 2D classic anytime.',
+                '모닥불에서 8대 직업을 고르고, 3계통 스킬트리와 장비·룬워드를 맞추며 3D 쿼터뷰와 2D 클래식을 자유롭게 오가세요.',
               )}
             />
             <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -707,21 +715,21 @@ export const PromoApp: React.FC = () => {
           </div>
         </section>
 
-        {/* ========================= ARCADE & CARDS ========================= */}
+        {/* ========================= ARCADE & STORY ========================= */}
         <section id="arcade" className="scroll-mt-20 px-4 py-14 sm:px-6 sm:py-20" aria-labelledby="sec-arcade">
           <div className="mx-auto max-w-6xl">
             <SectionHeader
               id="sec-arcade"
               index="03"
-              eyebrow={L('Arcade & Card Game', '추가 기능')}
-              title={L('Take a break, then play some more', '잠시 쉬어가며 또 다른 재미를')}
-              sub={L('Mini-games in the village arcade and a full strategy card game.', '마을 오락실의 미니게임과 본격 전략 카드게임까지.')}
+              eyebrow={L('Arcade & Story', '추가 즐길 거리')}
+              title={L('Take a break, then dive into the saga', '오락실 미니게임부터 원작 스토리까지')}
+              sub={L('Mini-games in the village arcade and 40 episodes of playable webtoon story.', '마을 오락실의 미니게임과 웹툰에서 이어지는 40화 스토리 보스전까지.')}
             />
             <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2">
               {ARCADE_FEATURES.map((f) => (
                 <FeatureCard
                   key={f.key}
-                  feature={{ ...f, href: f.key === 'card' ? cardHref : gameHref }}
+                  feature={{ ...f, href: gameHref }}
                   lang={lang}
                 />
               ))}

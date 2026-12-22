@@ -155,13 +155,6 @@ export const SiteHeader: React.FC<SiteHeaderProps> = ({
               {L('Web Novel', '웹소설 40부작')}
             </a>
             <a
-              href={`/card?lang=${lang}`}
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex min-h-[44px] items-center justify-center rounded-sm border-2 border-[#231e19] bg-[#fdfcfc] px-3 text-[#231e19] no-underline hover:bg-[#ddd7c2]"
-            >
-              {L('Card Game', '카드게임')}
-            </a>
-            <a
               href={`/license?lang=${lang}`}
               onClick={() => setMobileMenuOpen(false)}
               className={`flex min-h-[44px] items-center justify-center rounded-sm border-2 border-[#231e19] px-3 text-[#231e19] no-underline ${
@@ -185,7 +178,6 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ lang }) => {
   const isKo = lang === 'ko';
   const L = (en: string, ko: string) => (isKo ? ko : en);
   const gameHref = appendAttributionToGameUrl(`/game?lang=${lang}`);
-  const cardHref = appendAttributionToGameUrl(`/card?lang=${lang}`);
   const webtoonHref = isKo ? '/webtoon?lang=ko' : '/webtoon?lang=en';
   const bookHref = isKo ? '/book?lang=ko' : '/book?lang=en';
   const communityHref = isKo ? '/community' : '/en/community/?lang=en';
@@ -194,7 +186,6 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ lang }) => {
   const footerLinks = [
     { href: `/?lang=${lang}`, label: L('Home', '홈') },
     { href: gameHref, label: L('Play', '플레이') },
-    { href: cardHref, label: L('Card Game', '카드게임') },
     { href: webtoonHref, label: L('Webtoon', '웹툰') },
     { href: bookHref, label: L('Web Novel', '웹소설') },
     { href: communityHref, label: L('Community', '커뮤니티') },
