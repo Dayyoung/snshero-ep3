@@ -151,6 +151,25 @@ interface IsoCameraState {
   standingCacheKey: string;
   cachedStandingClusters: Array<{ bx0: number; bx1: number; by0: number; by1: number; tiles: StandingTileEntry[] }>;
   cachedFlatOverlays: StandingTileEntry[];
+  groundCacheCanvas: HTMLCanvasElement | null;
+  groundCacheCtx: CanvasRenderingContext2D | null;
+  groundCacheCamTx: number;
+  groundCacheCamTy: number;
+  groundCacheZoom: number;
+  groundCacheDpr: number;
+  groundCacheVw: number;
+  groundCacheVh: number;
+  groundCachePad: number;
+  groundCacheTilesheetW: number;
+  groundCacheWorldMode: string;
+  groundCacheWorld: any;
+  groundCacheValid: boolean;
+  cachedWaterCells: Array<{ gx: number; gy: number; cellIdx: number }>;
+  cachedAnimatedGround: StandingTileEntry[];
+  cachedAnimPalace: Array<{ gx: number; gy: number; kind: string }>;
+  cachedWallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }>;
+  cachedCampfires: Array<{ gx: number; gy: number }>;
+  clusterSpriteCache: Map<string, HTMLCanvasElement>;
 }
 
 interface IsoProjection {
@@ -192,6 +211,25 @@ function getIsoState(engine: any): IsoCameraState {
       standingCacheKey: '',
       cachedStandingClusters: [],
       cachedFlatOverlays: [],
+      groundCacheCanvas: null,
+      groundCacheCtx: null,
+      groundCacheCamTx: 0,
+      groundCacheCamTy: 0,
+      groundCacheZoom: 0,
+      groundCacheDpr: 0,
+      groundCacheVw: 0,
+      groundCacheVh: 0,
+      groundCachePad: 0,
+      groundCacheTilesheetW: 0,
+      groundCacheWorldMode: '',
+      groundCacheWorld: null,
+      groundCacheValid: false,
+      cachedWaterCells: [],
+      cachedAnimatedGround: [],
+      cachedAnimPalace: [],
+      cachedWallBlocks: [],
+      cachedCampfires: [],
+      clusterSpriteCache: new Map<string, HTMLCanvasElement>(),
     };
     cameraStates.set(engine, state);
   }
@@ -955,23 +993,30 @@ function renderFieldGroundAndCollectStanding(
   minTy: number,
   maxTx: number,
   maxTy: number,
-  sceneTime: number,
-  skipStandingCollection = false,
-  cachedFlatOverlays: StandingTileEntry[] = [],
+  uMin: number,
+  uMax: number,
+  vMin: number,
+  vMax: number,
 ): {
   standingCells: Map<string, StandingTileEntry[]>;
   wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }>;
   campfires: Array<{ gx: number; gy: number }>;
   flatOverlays: StandingTileEntry[];
+  waterCells: Array<{ gx: number; gy: number; cellIdx: number }>;
+  animatedGround: StandingTileEntry[];
+  animPalace: Array<{ gx: number; gy: number; kind: string }>;
 } {
   const standingCells = new Map<string, StandingTileEntry[]>();
   const wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
   const campfires: Array<{ gx: number; gy: number }> = [];
+  const waterCells: Array<{ gx: number; gy: number; cellIdx: number }> = [];
+  const animatedGround: StandingTileEntry[] = [];
+  const animPalace: Array<{ gx: number; gy: number; kind: string }> = [];
 
   const world = engine.assets?.world;
   const tilesheet: HTMLImageElement | undefined = engine.assets?.tilesheet;
   if (!world || !tilesheet || tilesheet.width <= 0) {
-    return { standingCells, wallBlocks, campfires, flatOverlays: [] };
+    return { standingCells, wallBlocks, campfires, flatOverlays: [], waterCells, animatedGround, animPalace };
   }
 
   const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
@@ -982,11 +1027,9 @@ function renderFieldGroundAndCollectStanding(
   const mapH: number = engine.height;
   const siegeBox = world.siegeCastle;
 
-  const waterCells: Array<{ gx: number; gy: number; cellIdx: number }> = [];
   const flatMap = new Map<string, StandingTileEntry[]>();
 
   const addStanding = (gx: number, gy: number, tid: number) => {
-    if (skipStandingCollection) return;
     const key = `${gx},${gy}`;
     let arr = standingCells.get(key);
     if (!arr) {
@@ -997,7 +1040,6 @@ function renderFieldGroundAndCollectStanding(
   };
 
   const addFlat = (gx: number, gy: number, tid: number) => {
-    if (skipStandingCollection) return;
     const key = `${gx},${gy}`;
     let arr = flatMap.get(key);
     if (!arr) {
@@ -1007,15 +1049,9 @@ function renderFieldGroundAndCollectStanding(
     arr.push({ gx, gy, tid });
   };
 
-  const drawGroundTile = (tid: number, gx: number, gy: number) => {
-    let tileId = tid - 1;
+  const drawStaticGroundTile = (tid: number, gx: number, gy: number) => {
+    const tileId = tid - 1;
     if (tileId < 0) return;
-    const animDef = world.animated?.[String(tid)];
-    if (animDef && animDef.l > 1) {
-      const delay = animDef.d || 160;
-      const offset = Math.floor(sceneTime / delay + (gx * 2 + gy) / 3) % animDef.l;
-      tileId += offset;
-    }
     const sx = (tileId % tilesetCols) * artTile;
     const sy = Math.floor(tileId / tilesetCols) * artTile;
     ctx.drawImage(
@@ -1031,8 +1067,14 @@ function renderFieldGroundAndCollectStanding(
     );
   };
 
-  // Scan with an 8-tile margin only when standing clusters need rebuild; otherwise tight viewport scan
-  const scanMargin = skipStandingCollection ? 0 : 8;
+  const inUvFrustum = (gx: number, gy: number) => {
+    const u = gx - gy;
+    const v = gx + gy;
+    return u >= uMin && u <= uMax && v >= vMin && v <= vMax;
+  };
+
+  // Scan with a 6-tile margin for cohesive standing structures near cache edges
+  const scanMargin = 6;
   const scanMinTx = Math.max(0, minTx - scanMargin);
   const scanMaxTx = Math.min(mapW - 1, maxTx + scanMargin);
   const scanMinTy = Math.max(0, minTy - scanMargin);
@@ -1041,7 +1083,7 @@ function renderFieldGroundAndCollectStanding(
   for (let gy = scanMinTy; gy <= scanMaxTy; gy++) {
     const inViewY = gy >= minTy && gy <= maxTy;
     for (let gx = scanMinTx; gx <= scanMaxTx; gx++) {
-      const inView = inViewY && gx >= minTx && gx <= maxTx;
+      const inView = inViewY && gx >= minTx && gx <= maxTx && inUvFrustum(gx, gy);
       const cellIdx = gy * mapW + gx;
 
       if (
@@ -1061,7 +1103,11 @@ function renderFieldGroundAndCollectStanding(
       const palaceKind = world.palaceCells?.[String(cellIdx)];
       if (palaceKind && world.palaceCells && typeof engine.drawPalaceOrCastleTile === 'function') {
         if (inView) {
-          engine.drawPalaceOrCastleTile(ctx, palaceKind, gx, gy, tilePx, sceneTime, world.palaceCells);
+          if (/water|lava|fountain|torch|portal|fire|anim/i.test(String(palaceKind))) {
+            animPalace.push({ gx, gy, kind: String(palaceKind) });
+          } else {
+            engine.drawPalaceOrCastleTile(ctx, palaceKind, gx, gy, tilePx, 0, world.palaceCells);
+          }
         }
         continue;
       }
@@ -1092,7 +1138,15 @@ function renderFieldGroundAndCollectStanding(
 
       if (scenery === 'caveWall' || scenery === 'citadelWall') {
         if (inView) {
-          if (baseTid > 0) drawGroundTile(baseTid, gx, gy);
+          if (baseTid > 0) {
+            const animDef = world.animated?.[String(baseTid)];
+            if (animDef && animDef.l > 1) {
+              drawStaticGroundTile(baseTid, gx, gy);
+              animatedGround.push({ gx, gy, tid: baseTid });
+            } else {
+              drawStaticGroundTile(baseTid, gx, gy);
+            }
+          }
           wallBlocks.push({ gx, gy, kind: scenery });
         }
         continue;
@@ -1107,7 +1161,11 @@ function renderFieldGroundAndCollectStanding(
           if (highSet?.has(raw[0])) {
             addStanding(gx, gy, raw[0]);
           } else if (inView) {
-            drawGroundTile(raw[0], gx, gy);
+            const animDef = world.animated?.[String(raw[0])];
+            drawStaticGroundTile(raw[0], gx, gy);
+            if (animDef && animDef.l > 1) {
+              animatedGround.push({ gx, gy, tid: raw[0] });
+            }
           }
         }
         for (let oi = 1; oi < raw.length; oi++) {
@@ -1125,13 +1183,17 @@ function renderFieldGroundAndCollectStanding(
         } else if (highSet?.has(raw)) {
           addStanding(gx, gy, raw);
         } else if (inView) {
-          drawGroundTile(raw, gx, gy);
+          const animDef = world.animated?.[String(raw)];
+          drawStaticGroundTile(raw, gx, gy);
+          if (animDef && animDef.l > 1) {
+            animatedGround.push({ gx, gy, tid: raw });
+          }
         }
       }
     }
   }
 
-  // Subtle Zelda-chibi hand-painted meadow texture overlay batched in 1 fillRect (skipped at high zoom >= 2.4 to prevent fillrate drop)
+  // Subtle Zelda-chibi hand-painted meadow texture overlay batched in 1 fillRect (skipped at high zoom >= 2.4)
   if (zoom < 2.4) {
     const meadowPat = getDiaZeldaTilePattern(ctx, 'meadow_grass', 0.14);
     if (meadowPat) {
@@ -1149,7 +1211,7 @@ function renderFieldGroundAndCollectStanding(
   }
 
   // Promote tilesheet-continuous flat overlays (house roof eaves, doorways, rock bases) into standingCells
-  if (!skipStandingCollection && standingCells.size > 0 && flatMap.size > 0) {
+  if (standingCells.size > 0 && flatMap.size > 0) {
     const promoteQueue: Array<[number, number]> = [];
     for (const entries of standingCells.values()) {
       promoteQueue.push([entries[0].gx, entries[0].gy]);
@@ -1183,32 +1245,102 @@ function renderFieldGroundAndCollectStanding(
 
   // Region ground tint filters on pure ground layer
   if (typeof engine.drawRegionGroundFilters === 'function') {
-    engine.drawRegionGroundFilters(ctx, tilePx, sceneTime, minTx, minTy, maxTx, maxTy);
+    engine.drawRegionGroundFilters(ctx, tilePx, 0, minTx, minTy, maxTx, maxTy);
+  }
+
+  // Base ocean fill baked into static ground cache
+  if (waterCells.length > 0) {
+    const ceilTile = Math.ceil(tilePx) + 0.5;
+    ctx.fillStyle = UNIFIED_OCEAN_COLOR;
+    for (let i = 0; i < waterCells.length; i++) {
+      const wc = waterCells[i];
+      ctx.fillRect(wc.gx * tilePx, wc.gy * tilePx, ceilTile, ceilTile);
+    }
+  }
+
+  // Draw static flat walkable overlays (bridges, roads, flowers, ground decals) into ground cache
+  const flatOverlays: StandingTileEntry[] = [];
+  for (const entries of flatMap.values()) {
+    for (let i = 0; i < entries.length; i++) {
+      const ov = entries[i];
+      if (ov.gx < minTx || ov.gx > maxTx || ov.gy < minTy || ov.gy > maxTy || !inUvFrustum(ov.gx, ov.gy)) continue;
+      flatOverlays.push(ov);
+      const animDef = world.animated?.[String(ov.tid)];
+      if (animDef && animDef.l > 1) {
+        animatedGround.push(ov);
+      } else {
+        drawStaticGroundTile(ov.tid, ov.gx, ov.gy);
+      }
+    }
+  }
+
+  return { standingCells, wallBlocks, campfires, flatOverlays, waterCells, animatedGround, animPalace };
+}
+
+function renderFieldAnimatedGroundOverlays(
+  engine: any,
+  ctx: CanvasRenderingContext2D,
+  tilePx: number,
+  minTx: number,
+  minTy: number,
+  maxTx: number,
+  maxTy: number,
+  uMin: number,
+  uMax: number,
+  vMin: number,
+  vMax: number,
+  sceneTime: number,
+  waterCells: Array<{ gx: number; gy: number; cellIdx: number }>,
+  animatedGround: StandingTileEntry[],
+  animPalace: Array<{ gx: number; gy: number; kind: string }>,
+): void {
+  const world = engine.assets?.world;
+  const tilesheet: HTMLImageElement | undefined = engine.assets?.tilesheet;
+  if (!world || !tilesheet || tilesheet.width <= 0) return;
+
+  const mapW: number = engine.width;
+  const mapH: number = engine.height;
+  const collisionGrid: Uint8Array | undefined = engine.collisionGrid;
+
+  // Animated palace cells (if any)
+  if (animPalace.length > 0 && world.palaceCells && typeof engine.drawPalaceOrCastleTile === 'function') {
+    for (let i = 0; i < animPalace.length; i++) {
+      const ap = animPalace[i];
+      if (ap.gx < minTx || ap.gx > maxTx || ap.gy < minTy || ap.gy > maxTy) continue;
+      const u = ap.gx - ap.gy;
+      const v = ap.gx + ap.gy;
+      if (u < uMin || u > uMax || v < vMin || v > vMax) continue;
+      engine.drawPalaceOrCastleTile(ctx, ap.kind, ap.gx, ap.gy, tilePx, sceneTime, world.palaceCells);
+    }
   }
 
   // Black lava cells if present
   if (Array.isArray(world.blackLavaCells) && typeof engine.drawBlackLavaCell === 'function') {
-    for (const cellIdx of world.blackLavaCells) {
+    for (let i = 0; i < world.blackLavaCells.length; i++) {
+      const cellIdx = world.blackLavaCells[i];
       const gx = cellIdx % mapW;
       const gy = Math.floor(cellIdx / mapW);
       if (gx < minTx || gx > maxTx || gy < minTy || gy > maxTy) continue;
+      const u = gx - gy;
+      const v = gx + gy;
+      if (u < uMin || u > uMax || v < vMin || v > vMax) continue;
       engine.drawBlackLavaCell(ctx, gx, gy, tilePx, sceneTime);
     }
   }
 
-  // Unified Ocean + Coastal Foam + Animated Wave Tiles
+  // Coastal foam & animated ocean waves (only for in-viewport water cells)
   if (waterCells.length > 0) {
     const waveFrames = getOceanWaveTileFrames();
     const ceilTile = Math.ceil(tilePx) + 0.5;
-    const u = tilePx / 16;
+    const uPx = tilePx / 16;
 
-    ctx.fillStyle = UNIFIED_OCEAN_COLOR;
-    for (const wc of waterCells) {
-      ctx.fillRect(wc.gx * tilePx, wc.gy * tilePx, ceilTile, ceilTile);
-    }
+    for (let i = 0; i < waterCells.length; i++) {
+      const { gx, gy, cellIdx } = waterCells[i];
+      if (gx < minTx || gx > maxTx || gy < minTy || gy > maxTy) continue;
+      const u = gx - gy;
+      const v = gx + gy;
+      if (u < uMin || u > uMax || v < vMin || v > vMax) continue;
 
-    for (const wc of waterCells) {
-      const { gx, gy, cellIdx } = wc;
       const px = gx * tilePx;
       const py = gy * tilePx;
       const hasNorth = collisionGrid && gy > 0 && !collisionGrid[cellIdx - mapW];
@@ -1218,13 +1350,13 @@ function renderFieldGroundAndCollectStanding(
 
       if (hasNorth || hasSouth || hasWest || hasEast) {
         const wave = (sceneTime / 240 + gx * 0.31 + gy * 0.43) % 6;
-        const inset = (1 + Math.floor(wave / 2)) * u;
-        const span = (6 + ((gx + gy) % 6)) * u;
+        const inset = (1 + Math.floor(wave / 2)) * uPx;
+        const span = (6 + ((gx + gy) % 6)) * uPx;
         ctx.fillStyle = wave < 3.5 ? UNIFIED_OCEAN_FOAM : UNIFIED_OCEAN_WAVE_MID;
-        if (hasNorth) ctx.fillRect(px + 2 * u, py + inset, span, u);
-        if (hasSouth) ctx.fillRect(px + 3 * u, py + tilePx - inset - u, span, u);
-        if (hasWest) ctx.fillRect(px + inset, py + 3 * u, u, span);
-        if (hasEast) ctx.fillRect(px + tilePx - inset - u, py + 2 * u, u, span);
+        if (hasNorth) ctx.fillRect(px + 2 * uPx, py + inset, span, uPx);
+        if (hasSouth) ctx.fillRect(px + 3 * uPx, py + tilePx - inset - uPx, span, uPx);
+        if (hasWest) ctx.fillRect(px + inset, py + 3 * uPx, uPx, span);
+        if (hasEast) ctx.fillRect(px + tilePx - inset - uPx, py + 2 * uPx, uPx, span);
       } else if (waveFrames.length > 0) {
         const waveState = getOceanWaveState(gx, gy, sceneTime);
         if (waveState) {
@@ -1240,22 +1372,29 @@ function renderFieldGroundAndCollectStanding(
     }
   }
 
-  // Flatten remaining flat walkable overlays (bridges, roads, flowers, ground decals) or reuse cached overlays
-  const flatOverlays: StandingTileEntry[] = skipStandingCollection ? cachedFlatOverlays : [];
-  if (!skipStandingCollection) {
-    for (const entries of flatMap.values()) {
-      for (let i = 0; i < entries.length; i++) {
-        flatOverlays.push(entries[i]);
-      }
+  // Animated ground / flat overlay tiles
+  if (animatedGround.length > 0) {
+    const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
+    const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
+    const ceilTile = Math.ceil(tilePx) + 0.5;
+    for (let i = 0; i < animatedGround.length; i++) {
+      const ag = animatedGround[i];
+      if (ag.gx < minTx || ag.gx > maxTx || ag.gy < minTy || ag.gy > maxTy) continue;
+      const u = ag.gx - ag.gy;
+      const v = ag.gx + ag.gy;
+      if (u < uMin || u > uMax || v < vMin || v > vMax) continue;
+
+      const animDef = world.animated?.[String(ag.tid)];
+      if (!animDef || animDef.l <= 1) continue;
+      const delay = animDef.d || 160;
+      const offset = Math.floor(sceneTime / delay + (ag.gx * 2 + ag.gy) / 3) % animDef.l;
+      const tileId = ag.tid - 1 + offset;
+      if (tileId < 0) continue;
+      const sx = (tileId % tilesetCols) * artTile;
+      const sy = Math.floor(tileId / tilesetCols) * artTile;
+      ctx.drawImage(tilesheet, sx, sy, artTile, artTile, ag.gx * tilePx, ag.gy * tilePx, ceilTile, ceilTile);
     }
   }
-  for (let i = 0; i < flatOverlays.length; i++) {
-    const ov = flatOverlays[i];
-    if (ov.gx < minTx || ov.gx > maxTx || ov.gy < minTy || ov.gy > maxTy) continue;
-    drawGroundTile(ov.tid, ov.gx, ov.gy);
-  }
-
-  return { standingCells, wallBlocks, campfires, flatOverlays };
 }
 
 function renderHubOrInteriorGroundIso(
@@ -1408,57 +1547,185 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
 
   // =========================================================================
   // PASS 1: PURE SNSHero GROUND LAYER PROJECTED ONTO 2:1 ISOMETRIC PLANE
+  // Uses offscreen static ground cache (3-tile pad) + u/v frustum culling!
   // =========================================================================
   const sxScale = halfW / tilePx;
   const syScale = halfH / tilePx;
   const tx0 = proj.viewCenterX - (proj.camTx - proj.camTy) * halfW;
   const ty0 = proj.viewCenterY - (proj.camTx + proj.camTy) * halfH;
 
-  ctx.save();
-  ctx.setTransform(sxScale * dpr, syScale * dpr, -sxScale * dpr, syScale * dpr, tx0 * dpr, ty0 * dpr);
-  ctx.imageSmoothingEnabled = true;
-
-  let standingCells = new Map<string, StandingTileEntry[]>();
   let wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
   let campfires: Array<{ gx: number; gy: number }> = [];
 
   const tilesheetW = tilesheet?.width || 0;
-  const standingCacheKey = `${engine.worldMode || 'field'}:${tilesheetW}:${minTx},${minTy},${maxTx},${maxTy}`;
-  const skipStandingCollection =
-    engine.worldMode === 'field' && tilesheetW > 0 && state.standingCacheKey === standingCacheKey;
+  const liveUMin = Math.floor((state.camTx - state.camTy) + (-isoW - proj.viewCenterX) / halfW) - 1;
+  const liveUMax = Math.ceil((state.camTx - state.camTy) + (vw + isoW - proj.viewCenterX) / halfW) + 1;
+  const liveVMin = Math.floor((state.camTx + state.camTy) + (-isoH - proj.viewCenterY) / halfH) - 1;
+  const liveVMax = Math.ceil((state.camTx + state.camTy) + (vh + isoH - proj.viewCenterY) / halfH) + 1;
 
   if (engine.worldMode === 'field') {
-    const res = renderFieldGroundAndCollectStanding(
-      engine,
-      ctx,
-      tilePx,
-      zoom,
-      minTx,
-      minTy,
-      maxTx,
-      maxTy,
-      sceneTime,
-      skipStandingCollection,
-      state.cachedFlatOverlays,
-    );
-    standingCells = res.standingCells;
-    wallBlocks = res.wallBlocks;
-    campfires = res.campfires;
-    if (!skipStandingCollection && tilesheetW > 0) {
-      const artTile = Math.max(TILE_SIZE, Math.round(tilesheetW / 20));
-      const tilesetCols = Math.max(1, Math.floor(tilesheetW / artTile));
-      state.cachedFlatOverlays = res.flatOverlays;
-      state.cachedStandingClusters =
-        standingCells.size > 0 ? clusterStandingTiles(standingCells, tilesetCols) : [];
-      state.standingCacheKey = standingCacheKey;
+    if (tilesheetW > 0) {
+      const pad = Math.ceil(isoW * 3);
+      const dCamX = state.camTx - state.groundCacheCamTx;
+      const dCamY = state.camTy - state.groundCacheCamTy;
+      const offX = -(dCamX - dCamY) * halfW;
+      const offY = -(dCamX + dCamY) * halfH;
+
+      const cacheHit =
+        state.groundCacheValid &&
+        state.groundCacheWorldMode === 'field' &&
+        state.groundCacheWorld === world &&
+        state.groundCacheTilesheetW === tilesheetW &&
+        Math.abs(zoom - state.groundCacheZoom) < 0.001 &&
+        dpr === state.groundCacheDpr &&
+        vw === state.groundCacheVw &&
+        vh === state.groundCacheVh &&
+        state.groundCachePad === pad &&
+        Math.abs(offX) <= pad - isoW &&
+        Math.abs(offY) <= pad - isoH &&
+        state.groundCacheCanvas !== null;
+
+      if (!cacheHit) {
+        const cacheCssW = vw + pad * 2;
+        const cacheCssH = vh + pad * 2;
+        const targetW = Math.ceil(cacheCssW * dpr);
+        const targetH = Math.ceil(cacheCssH * dpr);
+
+        if (!state.groundCacheCanvas) {
+          state.groundCacheCanvas = document.createElement('canvas');
+          state.groundCacheCtx = state.groundCacheCanvas.getContext('2d');
+        }
+        const gc = state.groundCacheCanvas;
+        if (gc.width !== targetW || gc.height !== targetH) {
+          gc.width = targetW;
+          gc.height = targetH;
+        }
+        const gctx = state.groundCacheCtx;
+        if (gctx) {
+          gctx.save();
+          gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          gctx.fillStyle = UNIFIED_OCEAN_COLOR;
+          gctx.fillRect(0, 0, cacheCssW, cacheCssH);
+
+          gctx.setTransform(
+            sxScale * dpr,
+            syScale * dpr,
+            -sxScale * dpr,
+            syScale * dpr,
+            (tx0 + pad) * dpr,
+            (ty0 + pad) * dpr,
+          );
+          gctx.imageSmoothingEnabled = true;
+
+          const cacheUMin = Math.floor((state.camTx - state.camTy) + (-pad - isoW - proj.viewCenterX) / halfW) - 1;
+          const cacheUMax = Math.ceil((state.camTx - state.camTy) + (vw + pad + isoW - proj.viewCenterX) / halfW) + 1;
+          const cacheVMin = Math.floor((state.camTx + state.camTy) + (-pad - isoH - proj.viewCenterY) / halfH) - 1;
+          const cacheVMax = Math.ceil((state.camTx + state.camTy) + (vh + pad + isoH - proj.viewCenterY) / halfH) + 1;
+          const cacheMinTx = Math.max(0, Math.floor((cacheUMin + cacheVMin) * 0.5) - 1);
+          const cacheMaxTx = Math.min(mapW - 1, Math.ceil((cacheUMax + cacheVMax) * 0.5) + 1);
+          const cacheMinTy = Math.max(0, Math.floor((cacheVMin - cacheUMax) * 0.5) - 1);
+          const cacheMaxTy = Math.min(mapH - 1, Math.ceil((cacheVMax - cacheUMin) * 0.5) + 1);
+
+          const res = renderFieldGroundAndCollectStanding(
+            engine,
+            gctx,
+            tilePx,
+            zoom,
+            cacheMinTx,
+            cacheMinTy,
+            cacheMaxTx,
+            cacheMaxTy,
+            cacheUMin,
+            cacheUMax,
+            cacheVMin,
+            cacheVMax,
+          );
+          gctx.restore();
+
+          const artTile = Math.max(TILE_SIZE, Math.round(tilesheetW / 20));
+          const tilesetCols = Math.max(1, Math.floor(tilesheetW / artTile));
+          if (state.groundCacheTilesheetW !== tilesheetW || state.groundCacheWorld !== world) {
+            state.clusterSpriteCache.clear();
+          }
+          state.cachedFlatOverlays = res.flatOverlays;
+          state.cachedWaterCells = res.waterCells;
+          state.cachedAnimatedGround = res.animatedGround;
+          state.cachedAnimPalace = res.animPalace;
+          state.cachedWallBlocks = res.wallBlocks;
+          state.cachedCampfires = res.campfires;
+          state.cachedStandingClusters =
+            res.standingCells.size > 0 ? clusterStandingTiles(res.standingCells, tilesetCols) : [];
+          state.groundCacheCamTx = state.camTx;
+          state.groundCacheCamTy = state.camTy;
+          state.groundCacheZoom = zoom;
+          state.groundCacheDpr = dpr;
+          state.groundCacheVw = vw;
+          state.groundCacheVh = vh;
+          state.groundCachePad = pad;
+          state.groundCacheTilesheetW = tilesheetW;
+          state.groundCacheWorldMode = 'field';
+          state.groundCacheWorld = world;
+          state.groundCacheValid = true;
+        }
+      }
+
+      // 1-draw blit of cached static isometric ground layer
+      if (state.groundCacheValid && state.groundCacheCanvas) {
+        const drawOffX = -((state.camTx - state.groundCacheCamTx) - (state.camTy - state.groundCacheCamTy)) * halfW;
+        const drawOffY = -((state.camTx - state.groundCacheCamTx) + (state.camTy - state.groundCacheCamTy)) * halfH;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(
+          state.groundCacheCanvas,
+          -state.groundCachePad + drawOffX,
+          -state.groundCachePad + drawOffY,
+          state.groundCacheCanvas.width / dpr,
+          state.groundCacheCanvas.height / dpr,
+        );
+
+        // Overlay ONLY live animated water/lava/ground tiles in current isometric viewport
+        ctx.save();
+        ctx.setTransform(sxScale * dpr, syScale * dpr, -sxScale * dpr, syScale * dpr, tx0 * dpr, ty0 * dpr);
+        ctx.imageSmoothingEnabled = true;
+        renderFieldAnimatedGroundOverlays(
+          engine,
+          ctx,
+          tilePx,
+          minTx,
+          minTy,
+          maxTx,
+          maxTy,
+          liveUMin,
+          liveUMax,
+          liveVMin,
+          liveVMax,
+          sceneTime,
+          state.cachedWaterCells,
+          state.cachedAnimatedGround,
+          state.cachedAnimPalace,
+        );
+        ctx.restore();
+      }
+      wallBlocks = state.cachedWallBlocks;
+      campfires = state.cachedCampfires;
     }
   } else {
     state.standingCacheKey = '';
+    state.groundCacheValid = false;
     state.cachedStandingClusters = [];
     state.cachedFlatOverlays = [];
+    state.cachedWaterCells = [];
+    state.cachedAnimatedGround = [];
+    state.cachedAnimPalace = [];
+    state.cachedWallBlocks = [];
+    state.cachedCampfires = [];
+    ctx.save();
+    ctx.setTransform(sxScale * dpr, syScale * dpr, -sxScale * dpr, syScale * dpr, tx0 * dpr, ty0 * dpr);
+    ctx.imageSmoothingEnabled = true;
     renderHubOrInteriorGroundIso(engine, ctx, tilePx, minTx, minTy, maxTx, maxTy);
+    ctx.restore();
   }
-  ctx.restore();
 
   // =========================================================================
   // PASS 2: UPRIGHT 2.5D MAP OBJECTS, 3D WALLS, LANDMARKS, BUILDINGS & ACTORS
@@ -1489,10 +1756,12 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   const isLibrary = engine.worldMode === 'library_interior';
 
   if (isField) {
-    // 2a. 3D Extruded Cave / Citadel Wall Blocks
+    // 2a. 3D Extruded Cave / Citadel Wall Blocks (frustum-culled)
     const wallH = isoH * 1.15;
     for (const wb of wallBlocks) {
+      if (wb.gx < minTx - 1 || wb.gx > maxTx + 1 || wb.gy < minTy - 1 || wb.gy > maxTy + 1) continue;
       const { sx, sy } = proj.worldToScreen(wb.gx + 0.5, wb.gy + 0.5);
+      if (sx + halfW < -24 || sx - halfW > vw + 24 || sy + halfH < -24 || sy - wallH > vh + 24) continue;
       const isCave = wb.kind === 'caveWall';
       drawQueue.push({
         sortKey: wb.gx + wb.gy + 0.6,
@@ -1512,7 +1781,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // 2b. Cohesive Upright 2.5D Standing Tilemap Objects (cached per viewport tile bounds)
+    // 2b. Cohesive Upright 2.5D Standing Tilemap Objects (screen-culled & baked into 1-draw sprites)
     if (tilesheet && tilesheet.width > 0 && state.cachedStandingClusters.length > 0) {
       const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
       const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
@@ -1521,12 +1790,64 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       for (const cl of clusters) {
         if (cl.bx1 < minTx - 2 || cl.bx0 > maxTx + 2 || cl.by1 < minTy - 2 || cl.by0 > maxTy + 2) continue;
         const spanTilesW = cl.bx1 - cl.bx0 + 1;
+        const spanTilesH = cl.by1 - cl.by0 + 1;
         const objScale = spanTilesW >= 5 ? tilePx * 1.08 : tilePx * 1.14;
         const cx = (cl.bx0 + cl.bx1 + 1) * 0.5;
         const footTy = cl.by1 + 0.85;
         const { sx, sy } = proj.worldToScreen(cx, footTy);
         const spanW = spanTilesW * objScale;
-        const spanH = (cl.by1 - cl.by0 + 1) * objScale;
+        const spanH = spanTilesH * objScale;
+        if (sx + spanW * 0.6 < -48 || sx - spanW * 0.6 > vw + 48 || sy + 24 < -48 || sy - spanH > vh + 48) {
+          continue;
+        }
+
+        let hasAnimatedTile = false;
+        if (world?.animated) {
+          for (let i = 0; i < cl.tiles.length; i++) {
+            const animDef = world.animated[String(cl.tiles[i].tid)];
+            if (animDef && animDef.l > 1) {
+              hasAnimatedTile = true;
+              break;
+            }
+          }
+        }
+
+        let bakedCanvas: HTMLCanvasElement | null = null;
+        if (!hasAnimatedTile) {
+          const ck = `${tilesheetW}:${cl.bx0},${cl.by0},${cl.bx1},${cl.by1}:${cl.tiles.length}`;
+          bakedCanvas = state.clusterSpriteCache.get(ck) || null;
+          if (!bakedCanvas) {
+            if (state.clusterSpriteCache.size >= 160) {
+              state.clusterSpriteCache.clear();
+            }
+            const off = document.createElement('canvas');
+            off.width = spanTilesW * artTile;
+            off.height = spanTilesH * artTile;
+            const octx = off.getContext('2d');
+            if (octx) {
+              for (let i = 0; i < cl.tiles.length; i++) {
+                const t = cl.tiles[i];
+                const tileId = t.tid - 1;
+                if (tileId < 0) continue;
+                const srcX = (tileId % tilesetCols) * artTile;
+                const srcY = Math.floor(tileId / tilesetCols) * artTile;
+                octx.drawImage(
+                  tilesheet,
+                  srcX,
+                  srcY,
+                  artTile,
+                  artTile,
+                  (t.gx - cl.bx0) * artTile,
+                  (t.gy - cl.by0) * artTile,
+                  artTile,
+                  artTile,
+                );
+              }
+              state.clusterSpriteCache.set(ck, off);
+              bakedCanvas = off;
+            }
+          }
+        }
 
         drawQueue.push({
           sortKey: cx + footTy,
@@ -1537,30 +1858,34 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.ellipse(sx, sy + 2, spanW * 0.44, Math.max(4, Math.min(spanH * 0.16, isoH * 0.6)), 0, 0, Math.PI * 2);
             ctx.fill();
 
-            for (let i = 0; i < cl.tiles.length; i++) {
-              const t = cl.tiles[i];
-              let tileId = t.tid - 1;
-              if (tileId < 0) continue;
-              const animDef = world?.animated?.[String(t.tid)];
-              if (animDef && animDef.l > 1) {
-                const delay = animDef.d || 160;
-                tileId += Math.floor(sceneTime / delay + (t.gx * 2 + t.gy) / 3) % animDef.l;
+            if (bakedCanvas) {
+              ctx.drawImage(bakedCanvas, sx - spanW * 0.5, sy - spanH, spanW, spanH);
+            } else {
+              for (let i = 0; i < cl.tiles.length; i++) {
+                const t = cl.tiles[i];
+                let tileId = t.tid - 1;
+                if (tileId < 0) continue;
+                const animDef = world?.animated?.[String(t.tid)];
+                if (animDef && animDef.l > 1) {
+                  const delay = animDef.d || 160;
+                  tileId += Math.floor(sceneTime / delay + (t.gx * 2 + t.gy) / 3) % animDef.l;
+                }
+                const srcX = (tileId % tilesetCols) * artTile;
+                const srcY = Math.floor(tileId / tilesetCols) * artTile;
+                const dx = (t.gx - cx) * objScale;
+                const dy = (t.gy - (cl.by1 + 1)) * objScale;
+                ctx.drawImage(
+                  tilesheet,
+                  srcX,
+                  srcY,
+                  artTile,
+                  artTile,
+                  sx + dx,
+                  sy + dy,
+                  Math.ceil(objScale) + 0.5,
+                  Math.ceil(objScale) + 0.5,
+                );
               }
-              const srcX = (tileId % tilesetCols) * artTile;
-              const srcY = Math.floor(tileId / tilesetCols) * artTile;
-              const dx = (t.gx - cx) * objScale;
-              const dy = (t.gy - (cl.by1 + 1)) * objScale;
-              ctx.drawImage(
-                tilesheet,
-                srcX,
-                srcY,
-                artTile,
-                artTile,
-                sx + dx,
-                sy + dy,
-                Math.ceil(objScale) + 0.5,
-                Math.ceil(objScale) + 0.5,
-              );
             }
           },
         });
@@ -1598,6 +1923,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     if (campfires.length > 0) {
       const cfImg = getDiaZeldaPropImage('prop_campfire') || getDiaCampfireImg();
       for (const cf of campfires) {
+        if (cf.gx < minTx - 2 || cf.gx > maxTx + 2 || cf.gy < minTy - 2 || cf.gy > maxTy + 2) continue;
         const { sx, sy } = proj.worldToScreen(cf.gx + 0.5, cf.gy + 0.5);
         drawQueue.push({
           sortKey: cf.gx + cf.gy + 0.72,
