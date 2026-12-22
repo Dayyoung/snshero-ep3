@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-22 10:42 KST] [/dia 타워모드 적 깜빡임(NaN transform) 및 근거리 소환 거리 버그 수정]
+- **원인 분석**:
+  1. `src/dia/arenaQuarterViewPatch.ts`의 몹 렌더링에서 문자열 `mob.id`에 `(mob.id || 1) * 0.71` 숫자 연산을 수행해 `phase === NaN`이 발생, 걷기 애니메이션(`anim === 'walk'`) 도중 `hopY`·`mScaleX`·`mScaleY`가 `NaN`이 되어 `ctx.translate`/`ctx.scale`이 무효화되며 적이 깜빡이거나 사라지는 현상 발생.
+  2. `QuestArenaEngine.spawnWaveMob`·`spawnBoss`의 기본 거리(`210~365`)가 `/game` 2D 탑다운 기준이어서, `/dia` 타워모드 2:1 쿼터뷰 투영(`ISO_X = 0.74 * zoomScale`, `ISO_Y = 0.37 * zoomScale`)에서는 수직 방향 거리가 압축되어 플레이어 바로 앞에 적·보스가 소환됨.
+- **수정 내용 (`src/dia/arenaQuarterViewPatch.ts`)**:
+  1. `getMobAnimPhase(mob.id)` 문자열 해시 기반 유한 위상 계산 및 `Number.isFinite` 안전 가드 적용으로 걷기/공격/피격 전 구간 적 스프라이트 깜빡임·소실 원천 차단.
+  2. `computeIsoPerimeterDist(engine, ang)` 헬퍼를 추가하고 `installArenaQuarterViewMode()` 내부에서 `proto.spawnWaveMob` 및 `proto.spawnBoss`를 래핑 패치해(`/game` 2D 아레나 비간섭), 2:1 쿼터뷰 화면 외곽 여유 거리(`edgeDist`, 최소 `460`~최대 `980`) 바깥에서 적·보스가 소환되도록 보정.
+- **검증 결과**:
+  - `npx tsc --noEmit` 0에러, `npm run build` (1,985 modules) 정상 완료.
+  - Playwright 실브라우저(`/dia.html` 데스크톱 `1280×800` KO / 모바일 `390×844` EN) 타워모드 진입 및 연속 5프레임 육안 검증: 콘솔/페이지 에러 `0`건, 적 스프라이트 무깜빡임 이동·전투 및 화면 외곽 접근 정상 확인.
+
 ## [2026-12-16 16:35 KST] [PoE 킹스마치 스타일 마을 경영을 전체 지도(Map) 하단 직접 배치·원클릭 수령 구조로 개편]
 - **수정 및 구현 내용**:
   1. **4개 구역 오프라인/실시간 타임스탬프 엔진 (`src/quest/townManagement.ts`)**:

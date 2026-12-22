@@ -103,6 +103,42 @@ interface DepthItem {
   ref?: any;
 }
 
+function getMobAnimPhase(id: unknown): number {
+  if (typeof id === 'number' && Number.isFinite(id)) return id * 0.71;
+  if (typeof id === 'string' && id.length > 0) {
+    let h = 0;
+    for (let k = 0; k < id.length; k++) {
+      h = (h * 31 + id.charCodeAt(k)) | 0;
+    }
+    return ((Math.abs(h) % 997) + 1) * 0.71;
+  }
+  return 0.71;
+}
+
+function computeIsoPerimeterDist(engine: any, ang: number, marginX = 72, marginY = 64): number {
+  const w =
+    engine.viewportW > 0
+      ? engine.viewportW
+      : typeof window !== 'undefined'
+        ? window.innerWidth
+        : 960;
+  const h =
+    engine.viewportH > 0
+      ? engine.viewportH
+      : typeof window !== 'undefined'
+        ? window.innerHeight
+        : 640;
+  const zoomScale = Math.max(0.5, Number(engine.zoom) || 1.1);
+  const isoX = 0.74 * zoomScale;
+  const isoY = 0.37 * zoomScale;
+  const ux = Math.abs((Math.cos(ang) - Math.sin(ang)) * isoX);
+  const uy = Math.abs((Math.cos(ang) + Math.sin(ang)) * isoY);
+  const reqX = ux > 1e-4 ? (w * 0.5 + marginX) / ux : Infinity;
+  const reqY = uy > 1e-4 ? (h * 0.5 + marginY) / uy : Infinity;
+  const edgeDist = Math.min(reqX, reqY);
+  return Math.max(460, Math.min(edgeDist, 980));
+}
+
 export function installArenaQuarterViewMode(): void {
   if (installed) return;
   installed = true;
@@ -111,6 +147,50 @@ export function installArenaQuarterViewMode(): void {
   const origSetJoystickVector = proto.setJoystickVector;
   const origUpdate = proto.update;
   const origTriggerDash = proto.triggerDash;
+  const origSpawnWaveMob = proto.spawnWaveMob;
+  const origSpawnBoss = proto.spawnBoss;
+
+  if (typeof origSpawnWaveMob === 'function') {
+    proto.spawnWaveMob = function (this: any, customDist?: number, customAngle?: number) {
+      const ang = customAngle ?? Math.random() * Math.PI * 2;
+      const edgeDist = computeIsoPerimeterDist(this, ang, 72, 64);
+      const isOpening = Number(this.elapsedSec || 0) < 0.25;
+      const minQuarterViewDist = isOpening
+        ? edgeDist + Math.random() * 110
+        : edgeDist + 30 + Math.random() * 150;
+      const resolvedDist = Math.max(Number(customDist) || 0, minQuarterViewDist);
+      return origSpawnWaveMob.call(this, resolvedDist, ang);
+    };
+  }
+
+  if (typeof origSpawnBoss === 'function') {
+    proto.spawnBoss = function (this: any) {
+      const res = origSpawnBoss.call(this);
+      const ang = -Math.PI * 0.18;
+      const bossDist = Math.max(480, Math.min(computeIsoPerimeterDist(this, ang, 10, 10) * 0.92, 760));
+      const bx = this.playerX + Math.cos(ang) * bossDist;
+      const by = this.playerY + Math.sin(ang) * bossDist;
+      if (Array.isArray(this.mobs)) {
+        for (let i = this.mobs.length - 1; i >= 0; i--) {
+          if (this.mobs[i]?.isBoss) {
+            this.mobs[i].x = bx;
+            this.mobs[i].y = by;
+            break;
+          }
+        }
+      }
+      if (Array.isArray(this.zones)) {
+        for (let i = this.zones.length - 1; i >= 0; i--) {
+          if (this.zones[i]?.kind === 'abyss_vortex') {
+            this.zones[i].x = bx;
+            this.zones[i].y = by;
+            break;
+          }
+        }
+      }
+      return res;
+    };
+  }
 
   // 1. Rotate virtual joystick vector by 45° so screen-up/right/down/left match isometric axes
   proto.setJoystickVector = function (this: any, dx: number, dy: number) {
@@ -1148,13 +1228,16 @@ export function installArenaQuarterViewMode(): void {
         const vScreenX = mob.vx - mob.vy;
         const isoFacingLeft = Math.abs(vScreenX) > 2 ? vScreenX < 0 : mob.facingLeft;
         const hitFlashing = mob.hitFlashUntil > now;
-        const phase = (mob.id || 1) * 0.71;
+        const phase = getMobAnimPhase(mob.id);
         const t = this.elapsedSec;
-        const hopY = !reduceMotion && anim === 'walk' ? -Math.abs(Math.sin(t * 14 + phase)) * 4.5 * zoomScale : 0;
+        const rawHopY = !reduceMotion && anim === 'walk' ? -Math.abs(Math.sin(t * 14 + phase)) * 4.5 * zoomScale : 0;
+        const hopY = Number.isFinite(rawHopY) ? rawHopY : 0;
         const atkLunge = !reduceMotion && anim === 'atk' ? (isoFacingLeft ? -5 : 5) * zoomScale : 0;
         const recoilX = !reduceMotion && hitFlashing ? (isoFacingLeft ? 4 : -4) * zoomScale : 0;
-        const mScaleX = reduceMotion ? 1 : anim === 'atk' ? 1.1 : anim === 'walk' ? 1 + Math.cos(t * 28 + phase) * 0.05 : 1 - Math.sin(t * 4.2 + phase) * 0.018;
-        const mScaleY = reduceMotion ? 1 : anim === 'atk' ? 0.91 : anim === 'walk' ? 1 - Math.cos(t * 28 + phase) * 0.05 : 1 + Math.sin(t * 4.2 + phase) * 0.028;
+        const rawScaleX = reduceMotion ? 1 : anim === 'atk' ? 1.1 : anim === 'walk' ? 1 + Math.cos(t * 28 + phase) * 0.05 : 1 - Math.sin(t * 4.2 + phase) * 0.018;
+        const rawScaleY = reduceMotion ? 1 : anim === 'atk' ? 0.91 : anim === 'walk' ? 1 - Math.cos(t * 28 + phase) * 0.05 : 1 + Math.sin(t * 4.2 + phase) * 0.028;
+        const mScaleX = Number.isFinite(rawScaleX) ? rawScaleX : 1;
+        const mScaleY = Number.isFinite(rawScaleY) ? rawScaleY : 1;
 
         ctx.save();
         ctx.translate(sx + atkLunge + recoilX, sy - sz * 0.22 + hopY);
