@@ -19,6 +19,7 @@ import {
 import { getActiveDiaEngine } from './diaEngineBridge';
 import {
   autoInvestRecommendedDiaSkills,
+  autoInvestRecommendedDiaStats,
   closeEp4SetupModal,
   completeEp4Setup,
   getDiaRpgState,
@@ -57,6 +58,26 @@ export const DiaRpgOverlay: React.FC = () => {
   const [sheetSubTab, setSheetSubTab] = useState<DiaInvSubTab>('gear');
   const [skillAutoSeconds, setSkillAutoSeconds] = useState<number | null>(null);
   const prevUnspentSkillsRef = useRef<number>(state.profile.unspentSkillPoints);
+  const [statAutoSeconds, setStatAutoSeconds] = useState<number | null>(null);
+  const prevUnspentStatsRef = useRef<number>(state.profile.unspentStatPoints);
+
+  const transitionAfterSkillsInvested = () => {
+    const fresh = getDiaRpgState();
+    setSkillAutoSeconds(null);
+    setAssignTargetSlot(null);
+    if (
+      fresh.profile.unspentStatPoints > 0 &&
+      fresh.profile.classId &&
+      fresh.profile.ep4SetupCompleted &&
+      !fresh.showEp4Modal &&
+      !getActiveDiaEngine()?.arenaSuspended
+    ) {
+      setActiveWindow('char');
+      setStatAutoSeconds((prev) => (prev === null ? 5 : prev));
+    } else {
+      setActiveWindow(null);
+    }
+  };
 
   // Diablo II Campfire Character Select (Nickname + 8-Class Lineup)
   const [ep4Nickname, setEp4Nickname] = useState<string>(
@@ -89,6 +110,8 @@ export const DiaRpgOverlay: React.FC = () => {
       setEp4ClassId('paladin');
       setLastPickedSkillMsg('');
       setSanctuaryConfirm(null);
+      setSkillAutoSeconds(null);
+      setStatAutoSeconds(null);
     };
     const onOpenSkillTree = (e: Event) => {
       const custom = e as CustomEvent<{ slotIndex?: 0 | 1 | 2 | 3 | null }>;
@@ -143,8 +166,12 @@ export const DiaRpgOverlay: React.FC = () => {
       setActiveWindow('skills');
       setSkillAutoSeconds((prev) => (prev === null ? 5 : prev));
     } else if (activeWindow === 'skills' && curPts < prevPts) {
-      // User manually invested a point while Skill Tree was open -> cancel countdown
-      setSkillAutoSeconds(null);
+      if (curPts === 0 && prevPts > 0) {
+        transitionAfterSkillsInvested();
+      } else {
+        // User manually invested a point while Skill Tree still has points -> cancel countdown
+        setSkillAutoSeconds(null);
+      }
     }
   }, [
     state.profile.unspentSkillPoints,
@@ -162,9 +189,7 @@ export const DiaRpgOverlay: React.FC = () => {
     if (skillAutoSeconds === null) return;
     if (skillAutoSeconds <= 0) {
       autoInvestRecommendedDiaSkills();
-      setSkillAutoSeconds(null);
-      setAssignTargetSlot(null);
-      setActiveWindow(null);
+      transitionAfterSkillsInvested();
       return;
     }
     const timer = window.setTimeout(() => {
@@ -172,6 +197,35 @@ export const DiaRpgOverlay: React.FC = () => {
     }, 1000);
     return () => window.clearTimeout(timer);
   }, [activeWindow, skillAutoSeconds, state.profile.unspentSkillPoints]);
+
+  // Cancel 5s stat auto-allocation if user manually spends stats inside Character Stats modal
+  useEffect(() => {
+    const curStats = state.profile.unspentStatPoints;
+    const prevStats = prevUnspentStatsRef.current;
+    prevUnspentStatsRef.current = curStats;
+    if (activeWindow === 'char' && curStats < prevStats) {
+      setStatAutoSeconds(null);
+    }
+  }, [state.profile.unspentStatPoints, activeWindow]);
+
+  // 5s countdown inside Character Stats modal -> auto-allocate recommended stats if not chosen manually
+  useEffect(() => {
+    if (activeWindow !== 'char' || state.profile.unspentStatPoints <= 0) {
+      if (statAutoSeconds !== null) setStatAutoSeconds(null);
+      return;
+    }
+    if (statAutoSeconds === null) return;
+    if (statAutoSeconds <= 0) {
+      autoInvestRecommendedDiaStats();
+      setStatAutoSeconds(null);
+      setActiveWindow(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setStatAutoSeconds((prev) => (prev !== null ? prev - 1 : null));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [activeWindow, statAutoSeconds, state.profile.unspentStatPoints]);
 
   useEffect(() => {
     if (state.showEp4Modal) {
@@ -1000,9 +1054,7 @@ export const DiaRpgOverlay: React.FC = () => {
                       type="button"
                       onClick={() => {
                         autoInvestRecommendedDiaSkills();
-                        setSkillAutoSeconds(null);
-                        setAssignTargetSlot(null);
-                        setActiveWindow(null);
+                        transitionAfterSkillsInvested();
                       }}
                       className="dia-crimson-btn min-h-[40px] shrink-0 rounded-sm px-3 text-xs font-black"
                     >
@@ -1066,6 +1118,29 @@ export const DiaRpgOverlay: React.FC = () => {
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4">
+              {statAutoSeconds !== null && state.profile.unspentStatPoints > 0 && (
+                <div
+                  data-testid="dia-stat-auto-banner"
+                  className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#a12f35]/45 bg-[#faf3e6] px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1 text-xs font-black text-[#241c17]">
+                    {lang === 'ko'
+                      ? `⏱ ${statAutoSeconds}초 후 추천 스탯 자동 분배 (+${state.profile.unspentStatPoints}P, 직접 투자 시 취소)`
+                      : `⏱ Auto-allocating stats in ${statAutoSeconds}s (+${state.profile.unspentStatPoints}P, pick manually to cancel)`}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      autoInvestRecommendedDiaStats();
+                      setStatAutoSeconds(null);
+                      setActiveWindow(null);
+                    }}
+                    className="dia-crimson-btn min-h-[40px] shrink-0 rounded-sm px-3 text-xs font-black"
+                  >
+                    {lang === 'ko' ? '지금 자동 분배' : 'Auto-Allocate Now'}
+                  </button>
+                </div>
+              )}
               <DiaCharacterPanel
                 profile={state.profile}
                 derived={state.derived}
