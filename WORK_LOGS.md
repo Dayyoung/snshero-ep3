@@ -2,6 +2,13 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 07:49 KST] [`/` 홈페이지 버튼 라벨 `푸시알림설정` 통일 및 2단계 `PwaPushSetupModal` 연동]
+- **작업 내용**:
+  - `src/promo/PromoApp.tsx`: 히어로 영역 `promo-pwa-install-btn`의 라벨·아이콘을 `푸시알림설정` / `Push Notifications`(`Bell`)로 변경하고 PWA 설치 여부와 무관하게 항상 노출. 클릭 시 `PwaPushSetupModal`(1단계 PWA 설치 안내/실행 → 2단계 알림 허용 팝업 및 W3C VAPID 토큰 등록)을 표시하도록 통일.
+- **검증 결과**:
+  - `npm run build` 에러 없이 통과.
+  - Playwright E2E(`home-mobile-ko` 390×844 & `home-desktop-en` 1280×800): `푸시알림설정` / `Push Notifications` 노출, `pwa-push-setup-modal` 오픈 및 `beforeinstallprompt` → `Notification.requestPermission()` 연계 호출·VAPID 구독자 저장, 모바일 가로 스크롤 0 및 앱 콘솔 에러 0 확인.
+
 ## [2026-12-23 07:45 KST] [`/game` 푸시알림설정 UI 변경 · 2단계 PWA 안내→알림허용 팝업 · W3C VAPID 토큰 구글 등록 및 서버 푸시 발송 구축]
 - **작업 내용**:
   1. **W3C Web Push VAPID 키페어 생성 및 클라이언트 설정 (`src/lib/vapidConfig.ts`, `.env`)**:

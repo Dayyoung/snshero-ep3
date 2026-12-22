@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Bell,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -9,12 +10,11 @@ import {
   Pause,
   Play,
   PlayCircle,
-  Smartphone,
   Youtube,
 } from 'lucide-react';
 import { SiteAdSenseShell } from '../components/SiteAdSenseShell';
 import { SiteFooter, SiteHeader } from '../components/SiteChrome';
-import { PwaInstallModal } from '../components/PwaInstallModal';
+import { PwaPushSetupModal } from '../components/PwaPushSetupModal';
 import { appendAttributionToGameUrl, trackHeroEvent } from '../hearthstone/services/analyticsEvents';
 import { usePwaInstall } from '../lib/pwaInstall';
 import { SNSHERO_OST_ALBUM, type OstTrackId } from '../quest/ostCatalog';
@@ -469,18 +469,14 @@ export const PromoApp: React.FC = () => {
   const pwa = usePwaInstall();
   const [showPwaGuide, setShowPwaGuide] = useState(false);
 
-  const handleInstallPwa = useCallback(async () => {
+  const handleInstallPwa = useCallback(() => {
     trackHeroEvent('hero_pwa_install_click', {
       page: 'promo',
       lang,
       native_prompt: pwa.canNativePrompt,
     });
-    if (pwa.canNativePrompt) {
-      const outcome = await pwa.install();
-      if (outcome !== 'unavailable') return;
-    }
     setShowPwaGuide(true);
-  }, [lang, pwa]);
+  }, [lang, pwa.canNativePrompt]);
 
   const changeLang = (next: PromoLang) => {
     if (next === lang) return;
@@ -628,17 +624,15 @@ export const PromoApp: React.FC = () => {
                   <PlayCircle className="h-5 w-5 text-[#9f1d20]" />
                   <span>{L('Watch Anime / Webtoon', '애니메이션 / 웹툰 보기')}</span>
                 </a>
-                {!pwa.isInstalled && (
-                  <button
-                    type="button"
-                    onClick={handleInstallPwa}
-                    data-testid="promo-pwa-install-btn"
-                    className="inline-flex min-h-[52px] whitespace-nowrap cursor-pointer items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#f5d27a] px-5 text-base font-black text-[#231e19] shadow-[3px_3px_0_#231e19] transition hover:-translate-y-0.5 hover:bg-[#f7dc92] active:translate-y-0 active:shadow-[1px_1px_0_#231e19]"
-                  >
-                    <Smartphone className="h-5 w-5 text-[#9f1d20]" aria-hidden="true" />
-                    <span>{L('Install App', '홈 화면에 앱 설치')}</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={handleInstallPwa}
+                  data-testid="promo-pwa-install-btn"
+                  className="inline-flex min-h-[52px] whitespace-nowrap cursor-pointer items-center justify-center gap-2 rounded-sm border-2 border-[#231e19] bg-[#f5d27a] px-5 text-base font-black text-[#231e19] shadow-[3px_3px_0_#231e19] transition hover:-translate-y-0.5 hover:bg-[#f7dc92] active:translate-y-0 active:shadow-[1px_1px_0_#231e19]"
+                >
+                  <Bell className="h-5 w-5 text-[#9f1d20]" aria-hidden="true" />
+                  <span>{L('Push Notifications', '푸시알림설정')}</span>
+                </button>
               </div>
               <ul className="flex flex-wrap gap-2 pt-1 font-mono text-[11px] font-bold text-[#5b5146]">
                 {[L('8 Classes · Skill Trees', '8대 직업 · 스킬트리'), L('3D Quarter-View / 2D', '3D 쿼터뷰 / 2D 전환'), L('Runewords & Uniques', '유니크 · 룬워드 파밍')].map(
@@ -922,8 +916,9 @@ export const PromoApp: React.FC = () => {
       </div>
       <div aria-hidden="true" className="h-20 sm:hidden" />
       {showPwaGuide && (
-        <PwaInstallModal
+        <PwaPushSetupModal
           lang={lang}
+          playerName={isKo ? '카단' : 'Kadan'}
           onClose={() => setShowPwaGuide(false)}
         />
       )}
