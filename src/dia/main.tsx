@@ -7,6 +7,7 @@ import { installQuarterViewMode } from './quarterViewPatch';
 import { installArenaQuarterViewMode } from './arenaQuarterViewPatch';
 import { installDiaRpgBridge } from './diaEngineBridge';
 import { installDiaArenaSkillsBridge } from './diaArenaSkillsBridge';
+import { installDiaBossPatterns } from './diaBossPatternsPatch';
 import { DiaRpgOverlay } from './DiaRpgOverlay';
 
 declare global {
@@ -35,6 +36,7 @@ installQuarterViewMode();
 installArenaQuarterViewMode();
 installDiaRpgBridge();
 installDiaArenaSkillsBridge();
+installDiaBossPatterns();
 
 const rootEl = document.getElementById('quest-root');
 if (rootEl) {

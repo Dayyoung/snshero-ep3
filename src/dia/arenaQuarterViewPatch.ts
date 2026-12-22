@@ -835,6 +835,70 @@ export function installArenaQuarterViewMode(): void {
       ctx.restore();
     }
 
+    // 1.35 Custom Diverse Boss Pattern Telegraphs (Line Beam / Cross Beam / Blink Strike)
+    const diaBossTelegraphs: any[] | undefined = this.__diaBossTelegraphs;
+    if (diaBossTelegraphs && diaBossTelegraphs.length > 0) {
+      for (let i = 0; i < diaBossTelegraphs.length; i++) {
+        const bt = diaBossTelegraphs[i];
+        const pct = Math.max(0, Math.min(1, 1 - bt.life / Math.max(0.01, bt.maxLife)));
+        ctx.save();
+        if (bt.kind === 'line_beam') {
+          ctx.translate(bt.x, bt.y);
+          ctx.rotate(bt.angle);
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.18)';
+          ctx.fillRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
+          ctx.fillStyle = 'rgba(249, 115, 22, 0.44)';
+          ctx.fillRect(0, -bt.halfWidth, bt.length * pct, bt.halfWidth * 2);
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([10, 6]);
+          ctx.strokeRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
+          ctx.setLineDash([]);
+        } else if (bt.kind === 'cross_beam') {
+          ctx.translate(bt.x, bt.y);
+          ctx.rotate(bt.angle);
+          for (let arm = 0; arm < 4; arm++) {
+            ctx.save();
+            ctx.rotate((arm * Math.PI) / 2);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+            ctx.fillRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.42)';
+            ctx.fillRect(0, -bt.halfWidth, bt.length * pct, bt.halfWidth * 2);
+            ctx.strokeStyle = '#f87171';
+            ctx.lineWidth = 2.4;
+            ctx.setLineDash([9, 5]);
+            ctx.strokeRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+        } else if (bt.kind === 'blink_strike') {
+          // Dashed warp line from boss to target destination + glowing purple impact zone
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.8)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(bt.x, bt.y);
+          ctx.lineTo(bt.destX, bt.destY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.18)';
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.95)';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(bt.destX, bt.destY, bt.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.36)';
+          ctx.beginPath();
+          ctx.arc(bt.destX, bt.destY, bt.radius * pct, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
     ctx.restore(); // End Pass 1 Isometric Ground Transform
 
     // =========================================================================

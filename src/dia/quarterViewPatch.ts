@@ -1921,6 +1921,83 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
+    // 2l-bis. Field Stage Boss Line Blast & Blink Strike Telegraphs
+    const fieldBossTels: any[] | undefined = engine.__diaFieldBossTelegraphs;
+    if (fieldBossTels && fieldBossTels.length > 0) {
+      for (const ft of fieldBossTels) {
+        const progress = Math.max(0, Math.min(1, (now - ft.startedAt) / Math.max(1, ft.endsAt - ft.startedAt)));
+        drawQueue.push({
+          sortKey: ft.x + ft.y + 0.12,
+          draw: () => {
+            ctx.save();
+            if (ft.kind === 'line_beam') {
+              const ux = Math.cos(ft.angle);
+              const uy = Math.sin(ft.angle);
+              const nx = -uy * ft.halfWidthTiles;
+              const ny = ux * ft.halfWidthTiles;
+              const cx = ft.x + 0.5;
+              const cy = ft.y + 0.5;
+              const p0 = proj.worldToScreen(cx + nx, cy + ny);
+              const p1 = proj.worldToScreen(cx + ux * ft.lengthTiles + nx, cy + uy * ft.lengthTiles + ny);
+              const p2 = proj.worldToScreen(cx + ux * ft.lengthTiles - nx, cy + uy * ft.lengthTiles - ny);
+              const p3 = proj.worldToScreen(cx - nx, cy - ny);
+              ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+              ctx.beginPath();
+              ctx.moveTo(p0.sx, p0.sy);
+              ctx.lineTo(p1.sx, p1.sy);
+              ctx.lineTo(p2.sx, p2.sy);
+              ctx.lineTo(p3.sx, p3.sy);
+              ctx.closePath();
+              ctx.fill();
+              const f1 = proj.worldToScreen(cx + ux * ft.lengthTiles * progress + nx, cy + uy * ft.lengthTiles * progress + ny);
+              const f2 = proj.worldToScreen(cx + ux * ft.lengthTiles * progress - nx, cy + uy * ft.lengthTiles * progress - ny);
+              ctx.fillStyle = 'rgba(249, 115, 22, 0.48)';
+              ctx.beginPath();
+              ctx.moveTo(p0.sx, p0.sy);
+              ctx.lineTo(f1.sx, f1.sy);
+              ctx.lineTo(f2.sx, f2.sy);
+              ctx.lineTo(p3.sx, p3.sy);
+              ctx.closePath();
+              ctx.fill();
+              ctx.strokeStyle = '#fb923c';
+              ctx.lineWidth = Math.max(2, 2 * zoom);
+              ctx.setLineDash([7, 5]);
+              ctx.beginPath();
+              ctx.moveTo(p0.sx, p0.sy);
+              ctx.lineTo(p1.sx, p1.sy);
+              ctx.lineTo(p2.sx, p2.sy);
+              ctx.lineTo(p3.sx, p3.sy);
+              ctx.closePath();
+              ctx.stroke();
+              ctx.setLineDash([]);
+            } else {
+              const srcP = proj.worldToScreen(ft.x + 0.5, ft.y + 0.5);
+              const dstP = proj.worldToScreen(ft.destX + 0.5, ft.destY + 0.5);
+              ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)';
+              ctx.lineWidth = Math.max(2.2, 2.2 * zoom);
+              ctx.setLineDash([6, 5]);
+              ctx.beginPath();
+              ctx.moveTo(srcP.sx, srcP.sy);
+              ctx.lineTo(dstP.sx, dstP.sy);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              const rx = ft.radiusTiles * halfW * 1.4;
+              const ry = rx * 0.5;
+              ctx.fillStyle = 'rgba(168, 85, 247, 0.25)';
+              ctx.beginPath();
+              ctx.ellipse(dstP.sx, dstP.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = '#c084fc';
+              ctx.beginPath();
+              ctx.ellipse(dstP.sx, dstP.sy, rx, ry, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          },
+        });
+      }
+    }
+
     // 2m. Giant Periodic World Raid Boss (8x3 animated sprite sheet + AoE telegraph + static fallback)
     const raid = engine.worldRaid;
     if (raid && raid.status === 'active' && raid.hp > 0) {
@@ -1946,23 +2023,83 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           sortKey: raidTx + raidTy + 1.4,
           draw: () => {
             ctx.save();
-            // 1. Telegraphed AoE danger zone on isometric ground plane
+            // 1. Telegraphed Danger Zone (Line Breath / Cross Shockwave / Blink Slam / Circle)
             if (raid.aoeChargingUntil > now && raid.def) {
               const progress = Math.max(0, Math.min(1, 1 - (raid.aoeChargingUntil - now) / 1500));
-              const aoePos = proj.worldToScreen(raid.aoeCenterX + 0.5, raid.aoeCenterY + 0.5);
-              const rx = raid.def.aoeRadiusTiles * halfW * 1.4;
-              const ry = rx * 0.5;
-              ctx.fillStyle = raid.def.aoeColor || 'rgba(239, 68, 68, 0.25)';
-              ctx.beginPath();
-              ctx.ellipse(aoePos.sx, aoePos.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.strokeStyle = raid.def.aoeBorderColor || '#ef4444';
-              ctx.lineWidth = Math.max(2.2, 2.2 * zoom);
-              ctx.setLineDash([8, 6]);
-              ctx.beginPath();
-              ctx.ellipse(aoePos.sx, aoePos.sy, rx, ry, 0, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.setLineDash([]);
+              const pat = raid.__diaPattern || 'circle';
+              const ang = Number(raid.__diaAngle) || 0;
+              const drawIsoLane = (lenT: number, hwT: number, a: number, fill: string, stroke: string) => {
+                const ux = Math.cos(a);
+                const uy = Math.sin(a);
+                const nx = -uy * hwT;
+                const ny = ux * hwT;
+                const cx = raid.aoeCenterX + 0.5;
+                const cy = raid.aoeCenterY + 0.5;
+                const p0 = proj.worldToScreen(cx + nx, cy + ny);
+                const p1 = proj.worldToScreen(cx + ux * lenT + nx, cy + uy * lenT + ny);
+                const p2 = proj.worldToScreen(cx + ux * lenT - nx, cy + uy * lenT - ny);
+                const p3 = proj.worldToScreen(cx - nx, cy - ny);
+                ctx.fillStyle = fill;
+                ctx.beginPath();
+                ctx.moveTo(p0.sx, p0.sy);
+                ctx.lineTo(p1.sx, p1.sy);
+                ctx.lineTo(p2.sx, p2.sy);
+                ctx.lineTo(p3.sx, p3.sy);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = Math.max(2.2, 2.2 * zoom);
+                ctx.setLineDash([8, 6]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                const fillLen = lenT * progress;
+                const f1 = proj.worldToScreen(cx + ux * fillLen + nx, cy + uy * fillLen + ny);
+                const f2 = proj.worldToScreen(cx + ux * fillLen - nx, cy + uy * fillLen - ny);
+                ctx.globalAlpha = 0.45;
+                ctx.fillStyle = stroke;
+                ctx.beginPath();
+                ctx.moveTo(p0.sx, p0.sy);
+                ctx.lineTo(f1.sx, f1.sy);
+                ctx.lineTo(f2.sx, f2.sy);
+                ctx.lineTo(p3.sx, p3.sy);
+                ctx.closePath();
+                ctx.fill();
+                ctx.globalAlpha = 1;
+              };
+
+              if (pat === 'line_beam') {
+                drawIsoLane(9.5, 1.65, ang, raid.def.aoeColor || 'rgba(249, 115, 22, 0.25)', raid.def.aoeBorderColor || '#fb923c');
+              } else if (pat === 'cross_beam') {
+                for (let arm = 0; arm < 4; arm++) {
+                  drawIsoLane(8.5, 1.45, ang + (arm * Math.PI) / 2, 'rgba(239, 68, 68, 0.22)', '#f87171');
+                }
+              } else {
+                const aoePos = proj.worldToScreen(raid.aoeCenterX + 0.5, raid.aoeCenterY + 0.5);
+                if (pat === 'blink_slam') {
+                  ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)';
+                  ctx.lineWidth = Math.max(2.4, 2.4 * zoom);
+                  ctx.setLineDash([8, 6]);
+                  ctx.beginPath();
+                  ctx.moveTo(sx, sy);
+                  ctx.lineTo(aoePos.sx, aoePos.sy);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                }
+                const rx = raid.def.aoeRadiusTiles * halfW * 1.4;
+                const ry = rx * 0.5;
+                ctx.fillStyle = pat === 'blink_slam' ? 'rgba(168, 85, 247, 0.28)' : raid.def.aoeColor || 'rgba(239, 68, 68, 0.25)';
+                ctx.beginPath();
+                ctx.ellipse(aoePos.sx, aoePos.sy, rx * (0.25 + 0.75 * progress), ry * (0.25 + 0.75 * progress), 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = pat === 'blink_slam' ? '#c084fc' : raid.def.aoeBorderColor || '#ef4444';
+                ctx.lineWidth = Math.max(2.2, 2.2 * zoom);
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath();
+                ctx.ellipse(aoePos.sx, aoePos.sy, rx, ry, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+              }
             }
 
             // 2. Massive grounded shadow & boss threat ring
