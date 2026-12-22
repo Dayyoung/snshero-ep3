@@ -1051,6 +1051,35 @@ function rollEquipSubTc(mlvl: number, mf: number, qf: number, rng = Math.random)
   return wrapEquipToDropPayload(buildDiaD2EquipInstance(chosen, mlvl, qual, undefined, rng));
 }
 
+export const SANTA_DROP_BOOST_STORAGE_KEY = 'snshero_santa_drop_boost_until_v1';
+export const SANTA_DROP_BOOST_DEFAULT_MS = 10 * 60 * 1000;
+
+export function getSantaDropBoostUntil(): number {
+  if (typeof window === 'undefined' || !window.localStorage) return 0;
+  try {
+    const raw = Number(window.localStorage.getItem(SANTA_DROP_BOOST_STORAGE_KEY) || '0');
+    return Number.isFinite(raw) ? raw : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function isSantaDropBoostActive(now = Date.now()): boolean {
+  return getSantaDropBoostUntil() > now;
+}
+
+export function activateSantaDropBoost(durationMs = SANTA_DROP_BOOST_DEFAULT_MS): number {
+  const until = Math.max(getSantaDropBoostUntil(), Date.now() + Math.max(1000, durationMs));
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(SANTA_DROP_BOOST_STORAGE_KEY, String(until));
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return until;
+}
+
 export function rollD2MonsterDrops(params: {
   mlvl: number;
   archetype: DiaMonsterArchetype;
@@ -1058,17 +1087,21 @@ export function rollD2MonsterDrops(params: {
   magicFind: number;
   goldFind?: number;
   includeGoldDrops?: boolean;
+  dropRateMult?: number;
   rng?: () => number;
 }): DiaDropPayload[] {
   const rng = params.rng || Math.random;
   const mlvl = Math.max(1, Math.min(99, Math.floor(params.mlvl || 1)));
   const tc = DIA_TC_ARCHETYPES[params.archetype];
+  const mult = Math.max(1, params.dropRateMult || 1);
   const probSum = tc.gold + tc.equip + tc.junk + tc.good;
-  const adjNoDrop = computeAdjustedNoDrop(tc.noDrop, probSum, params.playersCount);
+  const adjNoDrop = computeAdjustedNoDrop(tc.noDrop, probSum, params.playersCount) / mult;
   const totalDenominator = adjNoDrop + probSum;
+  const picks = Math.max(1, Math.round(tc.picks * mult));
+  const maxDrops = Math.max(1, Math.round(tc.maxDrops * mult));
 
   const drops: DiaDropPayload[] = [];
-  for (let p = 0; p < tc.picks && drops.length < tc.maxDrops; p++) {
+  for (let p = 0; p < picks && drops.length < maxDrops; p++) {
     const roll = rng() * totalDenominator;
     if (roll < adjNoDrop) continue; // NoDrop!
     const sub = roll - adjNoDrop;
@@ -1099,7 +1132,7 @@ export function rollD2MonsterDrops(params: {
   }
 
   if (tc.extraPotionPicks) {
-    for (let k = 0; k < tc.extraPotionPicks && drops.length < tc.maxDrops; k++) {
+    for (let k = 0; k < tc.extraPotionPicks && drops.length < maxDrops; k++) {
       if (rng() < 0.55) {
         drops.push(rollJunkPotionSubTc(mlvl, rng));
       }

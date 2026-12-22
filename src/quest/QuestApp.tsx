@@ -101,6 +101,10 @@ const QuestEndingCreditsOverlay = lazy(() =>
   })),
 );
 import {
+  SantaGoblinEventModal,
+  SANTA_GOBLIN_EVENT_DISMISSED_KEY,
+} from './components/SantaGoblinEventModal';
+import {
   ScarecrowTutorialOverlay,
   isTutorialDone,
   resetAllTutorials,
@@ -287,6 +291,20 @@ export const QuestApp: React.FC = () => {
   const [siegeOpen, setSiegeOpen] = useState<boolean>(false);
   const [fishingGameOpen, setFishingGameOpen] = useState<boolean>(false);
   const [othelloOpen, setOthelloOpen] = useState<boolean>(false);
+  const [showSantaEventModal, setShowSantaEventModal] = useState<boolean>(false);
+  const santaEventShownThisSessionRef = useRef<boolean>(false);
+  const [ep4ModalOpen, setEp4ModalOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? Boolean((window as any).__DIA_EP4_MODAL_OPEN__) : false,
+  );
+
+  useEffect(() => {
+    const onEp4Changed = (e: Event) => {
+      const detail = (e as CustomEvent<{ open?: boolean }>).detail;
+      setEp4ModalOpen(Boolean(detail?.open));
+    };
+    window.addEventListener('snshero:dia-ep4-modal-changed', onEp4Changed);
+    return () => window.removeEventListener('snshero:dia-ep4-modal-changed', onEp4Changed);
+  }, []);
 
   useEffect(() => {
     if (
@@ -754,6 +772,41 @@ export const QuestApp: React.FC = () => {
       setTutorialMode('village');
     }
   }, [hud?.started, hud?.worldMode, activeArenaReq, whirlwindReq]);
+
+    // Auto-trigger Santa Goblin Winter Event popup once per session on game start (unless "Don't show again" is saved)
+  useEffect(() => {
+    if (!hud?.started || santaEventShownThisSessionRef.current) return;
+    if (
+      tutorialMode !== null ||
+      ep4ModalOpen ||
+      showPwaGuide ||
+      activeModal !== null ||
+      Boolean(hud.pendingFacilityModal) ||
+      Boolean(activeArenaReq) ||
+      Boolean(whirlwindReq)
+    ) {
+      return;
+    }
+    try {
+      if (window.localStorage.getItem(SANTA_GOBLIN_EVENT_DISMISSED_KEY) === '1') {
+        santaEventShownThisSessionRef.current = true;
+        return;
+      }
+    } catch {
+      // ignore storage read errors
+    }
+    santaEventShownThisSessionRef.current = true;
+    setShowSantaEventModal(true);
+  }, [
+    hud?.started,
+    hud?.pendingFacilityModal,
+    tutorialMode,
+    ep4ModalOpen,
+    showPwaGuide,
+    activeModal,
+    activeArenaReq,
+    whirlwindReq,
+  ]);
 
   useEffect(() => {
     const syncCanvasSize = () => {
@@ -1361,7 +1414,8 @@ export const QuestApp: React.FC = () => {
     Boolean(hud?.isDead) ||
     Boolean(hud?.stageClearBanner) ||
     Boolean(whirlwindReq) ||
-    Boolean(hud?.incomingPkChallenge);
+    Boolean(hud?.incomingPkChallenge) ||
+    showSantaEventModal;
 
   const companionKey = (hud?.activeCompanions || []).join(',');
   const hudCompanionNames = useMemo(() => {
@@ -1651,6 +1705,16 @@ export const QuestApp: React.FC = () => {
                 {hud.invincibleRemainingMs > 0 && (
                   <div className="border border-orange-400/50 bg-[#1a1009]/90 px-2 py-0.5 text-[10px] font-extrabold text-orange-300">
                     {strings.invincible} ({Math.ceil(hud.invincibleRemainingMs / 1000)}s)
+                  </div>
+                )}
+                {Boolean(hud.santaDropBoostUntil && hud.santaDropBoostUntil > Date.now()) && (
+                  <div
+                    data-testid="quest-santa-drop-boost-badge"
+                    className="rounded-sm border border-[#a12f35]/70 bg-[#faf7f0] px-2 py-0.5 text-[10px] font-black text-[#a12f35] tabular-nums"
+                  >
+                    {lang === 'ko'
+                      ? `🎅 산타 축복 · 드랍 ×2 (${Math.max(1, Math.ceil(((hud.santaDropBoostUntil || 0) - Date.now()) / 60000))}m)`
+                      : `🎅 Santa Blessing · 2x Drop (${Math.max(1, Math.ceil(((hud.santaDropBoostUntil || 0) - Date.now()) / 60000))}m)`}
                   </div>
                 )}
               </div>
@@ -3437,6 +3501,22 @@ export const QuestApp: React.FC = () => {
           lang={lang}
           appName={lang === 'ko' ? '눈히어로 RPG' : 'SNSHero RPG'}
           onClose={() => setShowPwaGuide(false)}
+        />
+      )}
+
+      {showSantaEventModal && (
+        <SantaGoblinEventModal
+          lang={lang}
+          onClose={(dontShowAgain) => {
+            if (dontShowAgain) {
+              try {
+                window.localStorage.setItem(SANTA_GOBLIN_EVENT_DISMISSED_KEY, '1');
+              } catch {
+                // ignore storage write errors
+              }
+            }
+            setShowSantaEventModal(false);
+          }}
         />
       )}
     </div>

@@ -27,6 +27,7 @@ import {
 import { getEquippedKadanSkin, type KadanSkinId } from '../hearthstone/paymentGateway';
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
+import { activateSantaDropBoost, getSantaDropBoostUntil } from '../dia/diaDropEngine';
 import {
   ELWIN_HUB_DECOR_TREES,
   ELWIN_HUB_FACILITIES,
@@ -8250,7 +8251,7 @@ export class BrowserQuestEngine {
       orientation: 'right',
       fleeUntil: 0,
       hitFlashUntil: 0,
-      chatText: this.lang === 'ko' ? '🌈 히히! 보물자루 탐나지?!' : '🌈 Hehe! Catch my rainbow sack!',
+      chatText: this.lang === 'ko' ? '🎅 호호호! 산타 선물자루 탐나지?!' : '🎅 Ho ho ho! Catch my Santa loot sack!',
       chatUntil: now + 4000,
       dirX: 1,
       dirY: 0,
@@ -8258,9 +8259,9 @@ export class BrowserQuestEngine {
     };
     this.showToast(
       this.lang === 'ko'
-        ? '🌈 필드 전장 어딘가에 희귀한 무지개 고블린이 출몰했습니다! 탐색해서 찾아보세요!'
-        : '🌈 A rare Rainbow Goblin appeared somewhere in the battlefield! Explore to find it!',
-      4200,
+        ? '🎅 필드 전장에 산타 고블린이 나타났습니다! 잡으면 무지개 동산 포탈 개방 + 아이템 드랍률 2배!'
+        : '🎅 A Santa Goblin appeared in the battlefield! Slay it for Whimsydale Portal + 2x Item Drop Rate!',
+      4500,
     );
     return true;
   }
@@ -8270,8 +8271,8 @@ export class BrowserQuestEngine {
     if (!this.isInBattlefieldRegion(this.player.gridX, this.player.gridY)) {
       this.showToast(
         this.lang === 'ko'
-          ? '🌈 무지개 고블린은 필드 전장에서만 출현합니다.'
-          : '🌈 Rainbow Goblins only appear in the battlefield.',
+          ? '🎅 산타 고블린은 필드 전장에서만 출현합니다.'
+          : '🎅 Santa Goblins only appear in the battlefield.',
         2800,
       );
       return;
@@ -8306,7 +8307,7 @@ export class BrowserQuestEngine {
       orientation: 'right',
       fleeUntil: 0,
       hitFlashUntil: 0,
-      chatText: this.lang === 'ko' ? '🌈 히히! 보물자루 탐나지?!' : '🌈 Hehe! Catch my rainbow sack!',
+      chatText: this.lang === 'ko' ? '🎅 호호호! 산타 선물자루 탐나지?!' : '🎅 Ho ho ho! Catch my Santa loot sack!',
       chatUntil: now + 4000,
       dirX: 1,
       dirY: 0,
@@ -8314,9 +8315,9 @@ export class BrowserQuestEngine {
     };
     this.showToast(
       this.lang === 'ko'
-        ? '🌈 필드 전장에 무지개 고블린이 나타났습니다! 잡으면 무지개 동산 입구가 열립니다!'
-        : '🌈 A Rainbow Goblin appeared in the battlefield! Slay it to open the Whimsydale Portal!',
-      4200,
+        ? '🎅 필드에 산타 고블린이 나타났습니다! 잡으면 무지개 동산 포탈 개방 + 아이템 드랍률 2배!'
+        : '🎅 A Santa Goblin appeared! Slay it for Whimsydale Portal + 2x Item Drop Rate!',
+      4500,
     );
   }
 
@@ -8379,6 +8380,7 @@ export class BrowserQuestEngine {
     if (g.hp <= 0) {
       const killGold = Math.round(320 * (1 + (this.save.level || 1) * 0.18));
       this.grantGold(killGold);
+      activateSantaDropBoost(10 * 60 * 1000);
       this.whimsyPortal = {
         x: g.x,
         y: g.y,
@@ -8387,14 +8389,14 @@ export class BrowserQuestEngine {
         expiresAt: now + 90000,
       };
       this.rainbowGoblin = null;
-      // Rare respawn: 4~6 minutes after slaying a Rainbow Goblin
+      // Rare respawn: 4~6 minutes after slaying a Santa Goblin
       this.rainbowGoblinRespawnAt = now + 240000 + Math.random() * 120000;
       this.audio.play('teleport');
       this.showToast(
         this.lang === 'ko'
-          ? `🌈 무지개 고블린 처치 (+${killGold.toLocaleString()}G)! 무지개 동산 입구가 열렸습니다!`
-          : `🌈 Rainbow Goblin slain (+${killGold.toLocaleString()}G)! Whimsydale Portal opened!`,
-        5200,
+          ? `🎅 산타 고블린 처치 (+${killGold.toLocaleString()}G)! 무지개 동산 포탈 개방 & 10분간 아이템 드랍률 2배!`
+          : `🎅 Santa Goblin slain (+${killGold.toLocaleString()}G)! Whimsydale Portal opened & 2x Drop Rate for 10m!`,
+        5500,
       );
       this.emitHud();
       return;
@@ -8405,7 +8407,7 @@ export class BrowserQuestEngine {
     const len = Math.max(1, Math.hypot(dx, dy));
     g.dirX = dx / len;
     g.dirY = dy / len;
-    g.chatText = this.lang === 'ko' ? '🌈 앗! 내 보물!!' : '🌈 Hey! My shiny loot!!';
+    g.chatText = this.lang === 'ko' ? '🎅 앗! 내 크리스마스 선물!!' : '🎅 Hey! My Christmas presents!!';
     g.chatUntil = now + 2200;
   }
 
@@ -8573,13 +8575,26 @@ export class BrowserQuestEngine {
         size,
         size,
       );
+      // Festive Red Santa Hat overlay
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.19, -size * 0.42);
+      ctx.lineTo(size * 0.19, -size * 0.42);
+      ctx.lineTo(size * 0.04, -size * 0.66);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-size * 0.21, -size * 0.44, size * 0.42, size * 0.07);
+      ctx.beginPath();
+      ctx.arc(size * 0.04, -size * 0.66, size * 0.06, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     } else {
       void ensureQuestSpriteSheets(this.assets, ['rainbow_goblin']);
     }
 
     // Nameplate + HP pips
-    const lbl = this.lang === 'ko' ? '🌈 무지개 고블린' : '🌈 Rainbow Goblin';
+    const lbl = this.lang === 'ko' ? '🎅 산타 고블린' : '🎅 Santa Goblin';
     const fSize = Math.max(10, Math.round(4.8 * this.zoom));
     ctx.font = `900 ${fSize}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
@@ -15785,6 +15800,7 @@ export class BrowserQuestEngine {
       hubFacilities: this.assets.world.hubFacilities || [],
       hubZoneSigns: this.assets.world.hubZoneSigns || [],
       riverBridges: this.assets.world.riverBridges || [],
+      santaDropBoostUntil: getSantaDropBoostUntil(),
     };
   }
 

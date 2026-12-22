@@ -20,6 +20,7 @@ import {
   rollRuneDrop,
 } from './rpgData';
 import type { ChoiceOption, QuestEquipItem, QuestLang, QuestRuneId, QuestSaveData } from './types';
+import { isSantaDropBoostActive } from '../dia/diaDropEngine';
 import {
   getWorldSiegeSchedule,
   markSiegeCapturedByUser,
@@ -2763,7 +2764,12 @@ export class QuestArenaEngine {
     if (Math.random() < (mob.isElite ? 0.25 : 0.035)) {
       this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.08) });
     }
-    if (Math.random() < (isWhimsy ? 0.24 : mob.isElite ? 0.28 : 0.06)) {
+    const baseDropChance = isWhimsy ? 0.24 : mob.isElite ? 0.28 : 0.06;
+    const dropChance =
+      isWhimsy || isSantaDropBoostActive()
+        ? Math.min(0.95, baseDropChance * 2)
+        : baseDropChance;
+    if (Math.random() < dropChance) {
       const droppedEq = rollEquipmentDrop(this.config.dropLevel, isWhimsy, stats.magicFind + (isWhimsy ? 80 : 0));
       this.drops.push({
         x: mob.x - 12,

@@ -7447,3 +7447,13 @@
 - **수정 내역**:
   - `src/dia/DiaCharacterAndInventory.tsx`: `DiaCharacterPanel`에서 4대 원소 저항 합산(`totalRes = fireRes + coldRes + lightRes + poisonRes`)과 최대 합산(`maxTotalRes`)을 계산해 간편/전문가 모드 모두에서 `[data-testid="dia-total-res-summary"]` (`총 저항 {totalRes}% / {maxTotalRes}% (평균 {avgRes}%)` · 영문 `Total Resistance {totalRes}% / {maxTotalRes}% (Avg {avgRes}%)`) 및 4대 원소 저항 4칸 그리드(화염/냉기/번개/독)가 표시되도록 개선 (음수 경고·최대치 강조 포함).
 - **검증**: `npx tsc --noEmit` 및 `npm run build` 통과(`EXIT=0`), Playwright 데스크톱(`1280×800 ?lang=ko`)·모바일(`390×844 ?lang=en`) 실측 통과 — 총 저항 및 4원소 저항 정상 노출, `overflowX: false`, `errors: []`, 스크린샷 육안 확인.
+
+## 2026-12-22 — `/game` 산타 고블린 겨울 이벤트 (Nano Banana 3 배너 팝업 · 무지개 동산 · 드랍 2배)
+- **신규 에셋 & 이벤트 팝업**:
+  - Google Flow `Nano Banana 3` (`16:9`, `2K`, 사고 수준 높음)로 순수 2D RPG 일러스트 생성 후 `cwebp -resize 1280 720 -q 88`로 [`public/quest-assets/events/santa_goblin_event_banner.webp`](file:///Users/dayyoung/project/snshero/public/quest-assets/events/santa_goblin_event_banner.webp) 저장.
+  - `src/quest/components/SantaGoblinEventModal.tsx`: 게임 시작 시 16:9 이벤트 배너·핵심 혜택(무지개 동산 타워모드 개방 + 아이템 드랍 확률 2배)·`다시 보지 않기` 체크박스(`snshero_santa_goblin_event_dismissed_v1`)를 제공하는 SNSHero 웜 페이퍼 팝업 구현.
+  - `src/quest/QuestApp.tsx`, `src/dia/DiaRpgOverlay.tsx`: EP4 직업 선택/초기 튜토리얼 종료 후 이벤트 팝업 자동 노출, `다시 보지 않기` 체크 시 영구 비노출, 활성 시 HUD `🎅 산타 축복 · 드랍 ×2` 배지 표시.
+- **드랍률 2배 및 필드 산타 고블린 업그레이드**:
+  - `src/dia/diaDropEngine.ts`, `src/dia/diaEngineBridge.ts`, `src/dia/diaArenaSkillsBridge.ts`, `src/quest/arenaEngine.ts`: `snshero_santa_drop_boost_until_v1` 기반 10분간 드랍률 ×2 버프 및 `whimsydale` 모드 2배 드랍(`dropRateMult`, `adjNoDrop` 1/2 축소·`picks`/`maxDrops` ×2, 아레나 장비 드랍 확률 2배) 적용.
+  - `src/quest/engine.ts`, `src/quest/types.ts`, `src/dia/quarterViewPatch.ts`: 필드 고블린을 `🎅 산타 고블린`으로 업그레이드(산타 모자 오버레이·한/영 이름표·처치 시 무지개 동산 포탈 + 2배 드랍 버프 발동), 3D 쿼터뷰 `rg.alive` → `rg.hp > 0` 렌더링 버그 수정.
+- **검증**: `npx tsc --noEmit && npm run build` 통과(`EXIT=0`), Playwright 데스크톱(`1280×800 ?lang=ko`)·모바일(`390×844 ?lang=en`) 실측 통과 — 이벤트 팝업 자동 노출, 배너(`1280×720`) 로딩, `다시 보지 않기` 미체크/체크 분기(`localStorage`), HUD `드랍 ×2` 배지, `44px` 터치 타깃, `overflowX: false`, 스크린샷 육안 확인.

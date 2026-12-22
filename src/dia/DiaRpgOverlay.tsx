@@ -232,6 +232,14 @@ export const DiaRpgOverlay: React.FC = () => {
       setEp4Nickname(state.profile.nickname || (state.lang === 'ko' ? '카단' : 'Kadan'));
       setEp4ClassId(state.profile.classId || 'paladin');
     }
+    if (typeof window !== 'undefined') {
+      (window as any).__DIA_EP4_MODAL_OPEN__ = Boolean(state.showEp4Modal);
+      window.dispatchEvent(
+        new CustomEvent('snshero:dia-ep4-modal-changed', {
+          detail: { open: Boolean(state.showEp4Modal) },
+        }),
+      );
+    }
     getActiveDiaEngine()?.setUiOverlayPaused?.(Boolean(state.showEp4Modal));
   }, [state.showEp4Modal, state.profile.nickname, state.profile.classId, state.lang]);
 

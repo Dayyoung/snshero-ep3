@@ -18,6 +18,7 @@ import {
 } from './diaRpgState';
 import { getD2FrwSpeedMult } from './diaD2CombatFormulas';
 import {
+  isSantaDropBoostActive,
   rollD2MonsterDrops,
   rollForcedD2CategoryDrop,
   type DiaDropPayload,
@@ -784,6 +785,7 @@ export function installDiaRpgBridge(): void {
           archetype: 'chest',
           playersCount: profile.playersCount,
           magicFind: derived.magicFind,
+          dropRateMult: isSantaDropBoostActive() ? 2 : 1,
         });
         drops.forEach((d2, idx) => {
           if (idx === 0) {
@@ -841,6 +843,7 @@ export function installDiaRpgBridge(): void {
         archetype,
         playersCount: profile.playersCount,
         magicFind: derived.magicFind,
+        dropRateMult: isSantaDropBoostActive() ? 2 : 1,
       });
       for (const d2 of drops) {
         spawnD2DropOnFieldOrCollect(this, d2, victim?.gridX, victim?.gridY, false);

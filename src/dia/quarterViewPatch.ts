@@ -2637,19 +2637,75 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
-    // 2n. Rainbow Treasure Goblin & Whimsydale Portal
+    // 2n. Santa Treasure Goblin & Whimsydale Portal
     const rg = engine.rainbowGoblin;
-    if (rg && rg.alive && rg.gridX >= minTx - 2 && rg.gridX <= maxTx + 2 && rg.gridY >= minTy - 2 && rg.gridY <= maxTy + 2) {
+    if (rg && rg.hp > 0 && rg.gridX >= minTx - 2 && rg.gridX <= maxTx + 2 && rg.gridY >= minTy - 2 && rg.gridY <= maxTy + 2) {
       const { sx, sy } = proj.worldToScreen(rg.x / TILE_SIZE + 0.5, rg.y / TILE_SIZE + 0.5);
+      const rgSheet = engine.assets?.sheets?.get('rainbow_goblin');
+      const rgMeta = engine.assets?.sheetsMeta?.['rainbow_goblin'];
+      if (!rgSheet && engine.assets) {
+        void ensureQuestSpriteSheets(engine.assets, ['rainbow_goblin']);
+      }
       const gobImg = engine.assets?.images?.get('goblin');
       drawQueue.push({
         sortKey: rg.x / TILE_SIZE + rg.y / TILE_SIZE + 0.9,
         draw: () => {
-          const sz = tilePx * 1.9;
-          if (gobImg && gobImg.complete && gobImg.naturalWidth > 0) {
-            ctx.drawImage(gobImg, sx - sz * 0.5, sy - sz * 0.88, sz, sz);
+          const sz = tilePx * 2.1;
+          const hue = sceneTime > 0 ? (sceneTime * 0.24) % 360 : 0;
+          ctx.save();
+          ctx.strokeStyle = `hsla(${hue}, 95%, 64%, 0.9)`;
+          ctx.lineWidth = Math.max(2, zoom);
+          ctx.beginPath();
+          ctx.ellipse(sx, sy + tilePx * 0.14, tilePx * 0.72, tilePx * 0.34, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(sx, sy);
+          if (rg.orientation === 'left') ctx.scale(-1, 1);
+          if (rgSheet && rgMeta) {
+            const col = sceneTime > 0 ? Math.floor(sceneTime / 85) % Math.max(1, rgMeta.walkFrames) : 0;
+            ctx.drawImage(
+              rgSheet,
+              col * rgMeta.frameW,
+              0,
+              rgMeta.frameW,
+              rgMeta.frameH,
+              -sz * 0.5,
+              -sz * 0.88,
+              sz,
+              sz,
+            );
+          } else if (gobImg && gobImg.complete && gobImg.naturalWidth > 0) {
+            ctx.drawImage(gobImg, -sz * 0.5, -sz * 0.88, sz, sz);
           }
-          drawNameplateAndHp(ctx, sx, sy - sz * 0.94, '★ 보물 고블린', '#fde047', '#f59e0b', zoom, rg.hp, rg.maxHp, true);
+          // Festive Red Santa Hat overlay
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.moveTo(-sz * 0.19, -sz * 0.65);
+          ctx.lineTo(sz * 0.19, -sz * 0.65);
+          ctx.lineTo(sz * 0.04, -sz * 0.9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-sz * 0.21, -sz * 0.67, sz * 0.42, sz * 0.07);
+          ctx.beginPath();
+          ctx.arc(sz * 0.04, -sz * 0.9, sz * 0.06, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          drawNameplateAndHp(
+            ctx,
+            sx,
+            sy - sz * 0.98,
+            engine.lang === 'ko' ? '🎅 산타 고블린' : '🎅 Santa Goblin',
+            '#fecaca',
+            '#ef4444',
+            zoom,
+            rg.hp,
+            rg.maxHp,
+            true,
+          );
+          ctx.restore();
         },
       });
     }
@@ -2666,7 +2722,15 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           } else if (typeof engine.drawDiabloPortal === 'function') {
             engine.drawDiabloPortal(ctx, sx, sy, tilePx * 1.25, '#e879f9', now);
           }
-          drawNameplateAndHp(ctx, sx, sy - tilePx * 2.25, '무지개 차원문', '#f0abfc', '#d946ef', zoom);
+          drawNameplateAndHp(
+            ctx,
+            sx,
+            sy - tilePx * 2.25,
+            engine.lang === 'ko' ? '🌈 무지개 동산 포탈' : '🌈 Whimsydale Portal',
+            '#f0abfc',
+            '#d946ef',
+            zoom,
+          );
         },
       });
     }

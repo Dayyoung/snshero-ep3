@@ -961,6 +961,7 @@ export interface HudSnapshot {
   hubFacilities?: WorldHubFacilityMapDef[];
   hubZoneSigns?: WorldHubZoneSignDef[];
   riverBridges?: Array<{ x: number; y: number }>;
+  santaDropBoostUntil?: number;
 }
 
 export interface OnlinePeerSummary {

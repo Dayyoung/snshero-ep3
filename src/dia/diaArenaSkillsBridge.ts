@@ -42,6 +42,7 @@ import {
 import { DIA_MERC_TEMPLATE_MAP } from './diaD2MercenaryAndWorld';
 import type { DiaSunderElement } from './diaItemsData';
 import {
+  isSantaDropBoostActive,
   rollD2MonsterDrops,
   type DiaDropPayload,
   type DiaMonsterArchetype,
@@ -5745,11 +5746,13 @@ export function installDiaArenaSkillsBridge(): void {
           : /wraith|ghost|specter|skeleton|lich|bat/i.test(spriteStr)
             ? 'wraith_ghost'
             : 'normal_h2h';
+      const isDoubleDrop = this.config?.mode === 'whimsydale' || isSantaDropBoostActive();
       const d2Drops = rollD2MonsterDrops({
         mlvl,
         archetype,
         playersCount: profile.playersCount,
         magicFind: derived.magicFind,
+        dropRateMult: isDoubleDrop ? 2 : 1,
       });
       if (Array.isArray(this.drops) && d2Drops.length > 0) {
         d2Drops.forEach((d2, idx) => {
