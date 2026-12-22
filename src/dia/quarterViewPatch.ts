@@ -150,6 +150,7 @@ interface IsoCameraState {
   lastDustAt: number;
   standingCacheKey: string;
   cachedStandingClusters: Array<{ bx0: number; bx1: number; by0: number; by1: number; tiles: StandingTileEntry[] }>;
+  cachedFlatOverlays: StandingTileEntry[];
 }
 
 interface IsoProjection {
@@ -190,6 +191,7 @@ function getIsoState(engine: any): IsoCameraState {
       lastDustAt: 0,
       standingCacheKey: '',
       cachedStandingClusters: [],
+      cachedFlatOverlays: [],
     };
     cameraStates.set(engine, state);
   }
@@ -949,10 +951,12 @@ function renderFieldGroundAndCollectStanding(
   maxTy: number,
   sceneTime: number,
   skipStandingCollection = false,
+  cachedFlatOverlays: StandingTileEntry[] = [],
 ): {
   standingCells: Map<string, StandingTileEntry[]>;
   wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }>;
   campfires: Array<{ gx: number; gy: number }>;
+  flatOverlays: StandingTileEntry[];
 } {
   const standingCells = new Map<string, StandingTileEntry[]>();
   const wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
@@ -961,7 +965,7 @@ function renderFieldGroundAndCollectStanding(
   const world = engine.assets?.world;
   const tilesheet: HTMLImageElement | undefined = engine.assets?.tilesheet;
   if (!world || !tilesheet || tilesheet.width <= 0) {
-    return { standingCells, wallBlocks, campfires };
+    return { standingCells, wallBlocks, campfires, flatOverlays: [] };
   }
 
   const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
@@ -1230,16 +1234,22 @@ function renderFieldGroundAndCollectStanding(
     }
   }
 
-  // Remaining flat walkable overlays (bridges, roads, flowers, ground decals) stay smoothly on the ground
-  for (const entries of flatMap.values()) {
-    for (let i = 0; i < entries.length; i++) {
-      const ov = entries[i];
-      if (ov.gx < minTx || ov.gx > maxTx || ov.gy < minTy || ov.gy > maxTy) continue;
-      drawGroundTile(ov.tid, ov.gx, ov.gy);
+  // Flatten remaining flat walkable overlays (bridges, roads, flowers, ground decals) or reuse cached overlays
+  const flatOverlays: StandingTileEntry[] = skipStandingCollection ? cachedFlatOverlays : [];
+  if (!skipStandingCollection) {
+    for (const entries of flatMap.values()) {
+      for (let i = 0; i < entries.length; i++) {
+        flatOverlays.push(entries[i]);
+      }
     }
   }
+  for (let i = 0; i < flatOverlays.length; i++) {
+    const ov = flatOverlays[i];
+    if (ov.gx < minTx || ov.gx > maxTx || ov.gy < minTy || ov.gy > maxTy) continue;
+    drawGroundTile(ov.tid, ov.gx, ov.gy);
+  }
 
-  return { standingCells, wallBlocks, campfires };
+  return { standingCells, wallBlocks, campfires, flatOverlays };
 }
 
 function renderHubOrInteriorGroundIso(
@@ -1406,11 +1416,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   let wallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }> = [];
   let campfires: Array<{ gx: number; gy: number }> = [];
 
-  const standingCacheKey = `${engine.worldMode || 'field'}:${minTx},${minTy},${maxTx},${maxTy}`;
+  const tilesheetW = tilesheet?.width || 0;
+  const standingCacheKey = `${engine.worldMode || 'field'}:${tilesheetW}:${minTx},${minTy},${maxTx},${maxTy}`;
   const skipStandingCollection =
-    engine.worldMode === 'field' &&
-    state.standingCacheKey === standingCacheKey &&
-    state.cachedStandingClusters.length > 0;
+    engine.worldMode === 'field' && tilesheetW > 0 && state.standingCacheKey === standingCacheKey;
 
   if (engine.worldMode === 'field') {
     const res = renderFieldGroundAndCollectStanding(
@@ -1424,12 +1433,23 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       maxTy,
       sceneTime,
       skipStandingCollection,
+      state.cachedFlatOverlays,
     );
     standingCells = res.standingCells;
     wallBlocks = res.wallBlocks;
     campfires = res.campfires;
+    if (!skipStandingCollection && tilesheetW > 0) {
+      const artTile = Math.max(TILE_SIZE, Math.round(tilesheetW / 20));
+      const tilesetCols = Math.max(1, Math.floor(tilesheetW / artTile));
+      state.cachedFlatOverlays = res.flatOverlays;
+      state.cachedStandingClusters =
+        standingCells.size > 0 ? clusterStandingTiles(standingCells, tilesetCols) : [];
+      state.standingCacheKey = standingCacheKey;
+    }
   } else {
     state.standingCacheKey = '';
+    state.cachedStandingClusters = [];
+    state.cachedFlatOverlays = [];
     renderHubOrInteriorGroundIso(engine, ctx, tilePx, minTx, minTy, maxTx, maxTy);
   }
   ctx.restore();
@@ -1487,15 +1507,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     }
 
     // 2b. Cohesive Upright 2.5D Standing Tilemap Objects (cached per viewport tile bounds)
-    if (tilesheet && tilesheet.width > 0 && (standingCells.size > 0 || skipStandingCollection)) {
+    if (tilesheet && tilesheet.width > 0 && state.cachedStandingClusters.length > 0) {
       const artTile = Math.max(TILE_SIZE, Math.round(tilesheet.width / 20));
       const tilesetCols = Math.max(1, Math.floor(tilesheet.width / artTile));
-      let clusters = state.cachedStandingClusters;
-      if (!skipStandingCollection) {
-        clusters = clusterStandingTiles(standingCells, tilesetCols);
-        state.cachedStandingClusters = clusters;
-        state.standingCacheKey = standingCacheKey;
-      }
+      const clusters = state.cachedStandingClusters;
 
       for (const cl of clusters) {
         if (cl.bx1 < minTx - 2 || cl.bx0 > maxTx + 2 || cl.by1 < minTy - 2 || cl.by0 > maxTy + 2) continue;
