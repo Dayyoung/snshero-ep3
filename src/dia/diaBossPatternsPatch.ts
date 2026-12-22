@@ -44,7 +44,7 @@ export interface DiaFieldBossTelegraph {
   detonated?: boolean;
 }
 
-const TILE_SIZE = 48;
+const TILE_SIZE = 16;
 let installed = false;
 let nextTelegraphId = 1;
 
@@ -318,6 +318,34 @@ export function installDiaBossPatterns(): void {
     questProto.updateWorldRaid = function patchedUpdateWorldRaid(dt: number, now: number) {
       const raid = this.worldRaid;
       if (raid && raid.status === 'active' && raid.hp > 0) {
+        if (raid.def) {
+          const sx = Number(raid.def.spawnX);
+          const sy = Number(raid.def.spawnY);
+          const outOfArena =
+            !Number.isFinite(raid.gridX) ||
+            !Number.isFinite(raid.gridY) ||
+            (Number.isFinite(sx) && Number.isFinite(sy) && Math.hypot(raid.gridX - sx, raid.gridY - sy) > 14);
+          if (outOfArena && Number.isFinite(sx) && Number.isFinite(sy)) {
+            const resetPt =
+              typeof this.findNearestWalkableTile === 'function'
+                ? this.findNearestWalkableTile(sx, sy, [], raid.def.regionId)
+                : { x: Math.round(sx), y: Math.round(sy) };
+            raid.gridX = resetPt.x;
+            raid.gridY = resetPt.y;
+            raid.x = resetPt.x * TILE_SIZE;
+            raid.y = resetPt.y * TILE_SIZE;
+            raid.aoeCenterX = resetPt.x;
+            raid.aoeCenterY = resetPt.y;
+          } else if (
+            !Number.isFinite(raid.x) ||
+            !Number.isFinite(raid.y) ||
+            Math.abs(raid.x - raid.gridX * TILE_SIZE) > TILE_SIZE * 2 ||
+            Math.abs(raid.y - raid.gridY * TILE_SIZE) > TILE_SIZE * 2
+          ) {
+            raid.x = raid.gridX * TILE_SIZE;
+            raid.y = raid.gridY * TILE_SIZE;
+          }
+        }
         // Intercept detonation of custom non-circle raid patterns right before origUpdateWorldRaid!
         if (raid.aoeChargingUntil > 0 && now >= raid.aoeChargingUntil && raid.__diaPattern && raid.__diaPattern !== 'circle') {
           const pattern: string = raid.__diaPattern;
@@ -342,11 +370,26 @@ export function installDiaBossPatterns(): void {
           }
 
           if (pattern === 'blink_slam') {
+            const spawnX = Number.isFinite(raid.def?.spawnX) ? Number(raid.def.spawnX) : raid.gridX;
+            const spawnY = Number.isFinite(raid.def?.spawnY) ? Number(raid.def.spawnY) : raid.gridY;
+            let rawDestX = Number.isFinite(destGridX) ? destGridX : spawnX;
+            let rawDestY = Number.isFinite(destGridY) ? destGridY : spawnY;
+            const ddx = rawDestX - spawnX;
+            const ddy = rawDestY - spawnY;
+            const distFromSpawn = Math.hypot(ddx, ddy);
+            if (distFromSpawn > 8) {
+              rawDestX = spawnX + (ddx / distFromSpawn) * 8;
+              rawDestY = spawnY + (ddy / distFromSpawn) * 8;
+            }
+            const safeDest =
+              typeof this.findNearestWalkableTile === 'function'
+                ? this.findNearestWalkableTile(Math.round(rawDestX), Math.round(rawDestY), [], raid.def?.regionId)
+                : { x: Math.round(rawDestX), y: Math.round(rawDestY) };
             this.pushPixelFx?.('kadan_slash', raid.x + 8, raid.y + 8, 450, 'raid-blink-src', now);
-            raid.gridX = destGridX;
-            raid.gridY = destGridY;
-            raid.x = destGridX * TILE_SIZE;
-            raid.y = destGridY * TILE_SIZE;
+            raid.gridX = safeDest.x;
+            raid.gridY = safeDest.y;
+            raid.x = safeDest.x * TILE_SIZE;
+            raid.y = safeDest.y * TILE_SIZE;
             this.pushPixelFx?.('grimli_axe', raid.x + 8, raid.y + 8, 650, 'raid-blink-dst', now);
             this.pushFloatingText?.(
               raid.x + 8,
@@ -357,7 +400,7 @@ export function installDiaBossPatterns(): void {
             );
             const slamRad = (raid.def?.aoeRadiusTiles || 4.0) + 0.4;
             for (const t of targets) {
-              const d = Math.hypot(t.actor.gridX - destGridX, t.actor.gridY - destGridY);
+              const d = Math.hypot(t.actor.gridX - safeDest.x, t.actor.gridY - safeDest.y);
               if (d > slamRad || t.actor.invincibleUntil > now) continue;
               if (t.isPlayer) {
                 const rawDmg = Math.max(25, Math.round(this.player.maxHp * 0.68));
@@ -455,17 +498,54 @@ export function installDiaBossPatterns(): void {
         const seq = (curRaid.__diaSeq = (curRaid.__diaSeq || 0) + 1);
         const pat = chooseWorldRaidPattern(curRaid.bossKind, seq);
         curRaid.__diaPattern = pat;
-        const px = this.player?.gridX ?? curRaid.gridX;
-        const py = this.player?.gridY ?? curRaid.gridY;
-        const ang = Math.atan2(py - curRaid.gridY, px - curRaid.gridX);
+        const spawnX = Number.isFinite(curRaid.def?.spawnX) ? Number(curRaid.def.spawnX) : curRaid.gridX;
+        const spawnY = Number.isFinite(curRaid.def?.spawnY) ? Number(curRaid.def.spawnY) : curRaid.gridY;
+
+        let tx = spawnX;
+        let ty = spawnY;
+        const playerNear =
+          this.worldMode === 'field' &&
+          this.player &&
+          !this.player.isDead &&
+          Math.hypot(this.player.gridX - curRaid.gridX, this.player.gridY - curRaid.gridY) <= 12;
+        if (playerNear) {
+          tx = this.player.gridX;
+          ty = this.player.gridY;
+        } else {
+          let bestDist = 14;
+          for (const ai of this.raidAiAllies || []) {
+            if (!ai || ai.isDead) continue;
+            const d = Math.hypot(ai.gridX - curRaid.gridX, ai.gridY - curRaid.gridY);
+            if (d <= bestDist) {
+              bestDist = d;
+              tx = ai.gridX;
+              ty = ai.gridY;
+            }
+          }
+        }
+
+        const ang = Math.atan2(ty - curRaid.gridY, tx - curRaid.gridX);
         curRaid.__diaAngle = ang;
         if (pat === 'blink_slam') {
-          const destX = Math.max(4, Math.round(px - Math.cos(ang) * 1.5));
-          const destY = Math.max(4, Math.round(py - Math.sin(ang) * 1.5));
-          curRaid.__diaDestX = destX;
-          curRaid.__diaDestY = destY;
-          curRaid.aoeCenterX = destX;
-          curRaid.aoeCenterY = destY;
+          let rawX = tx - Math.cos(ang) * 1.5;
+          let rawY = ty - Math.sin(ang) * 1.5;
+          const offX = rawX - spawnX;
+          const offY = rawY - spawnY;
+          const offDist = Math.hypot(offX, offY);
+          if (offDist > 7) {
+            rawX = spawnX + (offX / offDist) * 7;
+            rawY = spawnY + (offY / offDist) * 7;
+          }
+          const clampedX = Math.max(4, Math.round(rawX));
+          const clampedY = Math.max(4, Math.round(rawY));
+          const dest =
+            typeof this.findNearestWalkableTile === 'function'
+              ? this.findNearestWalkableTile(clampedX, clampedY, [], curRaid.def?.regionId)
+              : { x: clampedX, y: clampedY };
+          curRaid.__diaDestX = dest.x;
+          curRaid.__diaDestY = dest.y;
+          curRaid.aoeCenterX = dest.x;
+          curRaid.aoeCenterY = dest.y;
           this.pushFloatingText?.(
             curRaid.x + 8,
             curRaid.y - 44,

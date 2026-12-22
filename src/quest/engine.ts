@@ -9988,6 +9988,20 @@ export class BrowserQuestEngine {
       this.raidAutoRespawnAt = 0;
     }
 
+    if (
+      !Number.isFinite(raid.gridX) ||
+      !Number.isFinite(raid.gridY) ||
+      Math.hypot(raid.gridX - raid.def.spawnX, raid.gridY - raid.def.spawnY) > 14
+    ) {
+      const resetPt = this.findNearestWalkableTile(raid.def.spawnX, raid.def.spawnY, [], raid.def.regionId);
+      raid.gridX = resetPt.x;
+      raid.gridY = resetPt.y;
+      raid.x = resetPt.x * TILE_SIZE;
+      raid.y = resetPt.y * TILE_SIZE;
+      raid.aoeCenterX = resetPt.x;
+      raid.aoeCenterY = resetPt.y;
+    }
+
     const pt = this.findNearestWalkableTile(raid.gridX, raid.gridY + 5, [], raid.def.regionId);
     this.player.gridX = pt.x;
     this.player.gridY = pt.y;
@@ -12351,6 +12365,9 @@ export class BrowserQuestEngine {
     // Giant Periodic World Raid Boss (colossal multi-motion sprite + AoE telegraph + overhead bar)
     if (this.worldRaid && this.worldRaid.status === 'active') {
       const raid = this.worldRaid;
+      if (!this.assets.sheets.get(`raid_${raid.def.kind}`)) {
+        void ensureWorldRaidAssetsLoaded(this.assets, raid.def.kind);
+      }
       if (raid.gridX >= minX - 6 && raid.gridX <= maxX + 6 && raid.gridY >= minY - 6 && raid.gridY <= maxY + 6) {
         drawQueue.push({
           sortY: raid.y + 8,
@@ -13967,8 +13984,8 @@ export class BrowserQuestEngine {
 
     // 3. Active World Raid Boss pin if spawned
     if (this.worldRaid && this.worldRaid.status === 'active') {
-      const bx = (this.worldRaid.x + 0.5) * tilePx - camPxX;
-      const by = (this.worldRaid.y + 0.5) * tilePx - camPxY;
+      const bx = (this.worldRaid.gridX + 0.5) * tilePx - camPxX;
+      const by = (this.worldRaid.gridY + 0.5) * tilePx - camPxY;
       ctx.beginPath();
       ctx.arc(bx, by, 7 + pulse * 5, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(244, 63, 94, 0.9)';

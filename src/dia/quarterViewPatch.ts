@@ -2447,8 +2447,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     // 2m. Giant Periodic World Raid Boss (8x3 animated sprite sheet + AoE telegraph + static fallback)
     const raid = engine.worldRaid;
     if (raid && raid.status === 'active' && raid.hp > 0) {
-      const raidTx = (typeof raid.x === 'number' ? raid.x / TILE_SIZE : raid.gridX) + 0.5;
-      const raidTy = (typeof raid.y === 'number' ? raid.y / TILE_SIZE : raid.gridY) + 0.5;
+      const raidTx = (Number.isFinite(raid.x) ? raid.x / TILE_SIZE : raid.gridX) + 0.5;
+      const raidTy = (Number.isFinite(raid.y) ? raid.y / TILE_SIZE : raid.gridY) + 0.5;
       if (raidTx >= minTx - 8 && raidTx <= maxTx + 8 && raidTy >= minTy - 8 && raidTy <= maxTy + 8) {
         const raidKind = raid.def?.kind;
         const raidSheetKey = raidKind ? `raid_${raidKind}` : '';
@@ -2459,7 +2459,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           (spriteKey ? engine.assets?.images?.get(spriteKey) : undefined) ||
           (raid.def?.sprites?.idle ? engine.assets?.images?.get(raid.def.sprites.idle) : undefined) ||
           engine.assets?.images?.get('boss');
-        if (!raidSheet && !bossImg && engine.assets && raidKind) {
+        if (!raidSheet && engine.assets && raidKind) {
           void ensureWorldRaidAssetsLoaded(engine.assets, raidKind);
         }
 
@@ -2612,6 +2612,12 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               const aspect = bossImg.naturalWidth / Math.max(1, bossImg.naturalHeight);
               const h = drawW / Math.max(0.5, aspect);
               ctx.drawImage(bossImg, -drawW * 0.5, -h * 0.88, drawW, h);
+            } else {
+              // Fallback colossal silhouette if image not loaded yet
+              ctx.fillStyle = '#dc2626';
+              ctx.beginPath();
+              ctx.arc(0, -drawW * 0.35, drawW * 0.34, 0, Math.PI * 2);
+              ctx.fill();
             }
             ctx.restore();
 
