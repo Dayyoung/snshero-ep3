@@ -252,8 +252,15 @@ export function installArenaQuarterViewMode(): void {
     // Align player horizontal facing with isometric screen movement direction
     const moveDist = Math.hypot(this.playerX - prevX, this.playerY - prevY);
     const dScreenX = (this.playerX - prevX) - (this.playerY - prevY);
-    if (Math.abs(dScreenX) > 0.35 && now >= this.playerAtkUntil) {
+    if (Math.abs(dScreenX) > 0.08) {
       this.playerFacingLeft = dScreenX < 0;
+    } else if (now < this.playerAtkUntil) {
+      // Stationary attack: face nearest mob in isometric screen X (dx - dy) instead of world X
+      const tgt = typeof this.findNearestMob === 'function' ? this.findNearestMob() : null;
+      if (tgt) {
+        const tScreenX = (tgt.x - this.playerX) - (tgt.y - this.playerY);
+        if (Math.abs(tScreenX) > 2) this.playerFacingLeft = tScreenX < 0;
+      }
     }
 
     // Tick AAA footstep dust puffs, dash ghosts & dash swoosh

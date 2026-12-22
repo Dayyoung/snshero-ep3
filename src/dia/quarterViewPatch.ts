@@ -246,12 +246,13 @@ function updateActorFacingLeft(
   y: number,
   orientation: string | undefined,
 ): boolean {
+  const isLeftOrDown = orientation === 'left' || orientation === 'down';
   let rec = state.facing.get(actorId);
   if (!rec) {
     rec = {
       prevX: x,
       prevY: y,
-      facingLeft: orientation === 'left',
+      facingLeft: isLeftOrDown,
     };
     state.facing.set(actorId, rec);
     return rec.facingLeft;
@@ -259,16 +260,21 @@ function updateActorFacingLeft(
   const dx = x - rec.prevX;
   const dy = y - rec.prevY;
   const dist = Math.hypot(dx, dy);
-  if (dist > 0.12 && dist < 240) {
-    const svx = dx - dy;
-    if (Math.abs(svx) > 0.08) {
-      rec.facingLeft = svx < 0;
+  if (dist > 0.04) {
+    if (dist < 240) {
+      const svx = dx - dy;
+      if (Math.abs(svx) > 0.03) {
+        rec.facingLeft = svx < 0;
+      } else if (dx + dy > 0.04 && isLeftOrDown) {
+        // Pure downward isometric movement defaults left-facing cleanly
+        rec.facingLeft = true;
+      }
+    } else {
+      rec.facingLeft = isLeftOrDown;
     }
-  } else if (dist >= 240) {
-    rec.facingLeft = orientation === 'left';
+    rec.prevX = x;
+    rec.prevY = y;
   }
-  rec.prevX = x;
-  rec.prevY = y;
   return rec.facingLeft;
 }
 

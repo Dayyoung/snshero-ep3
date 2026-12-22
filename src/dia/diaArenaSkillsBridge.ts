@@ -5596,7 +5596,7 @@ export function installDiaArenaSkillsBridge(): void {
             let col = Math.floor(ms / 160) % idleFrames;
             if (anim === 'walk') {
               row = walkRow;
-              col = Math.floor(ms / 88) % walkFrames;
+              col = Math.floor(ms / 82) % walkFrames;
             } else if (anim === 'atk') {
               row = actionRow;
               col =
