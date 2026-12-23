@@ -1918,6 +1918,15 @@ export function openDiaSkillTreeWindow(slotIndex?: 0 | 1 | 2 | 3): void {
   );
 }
 
+export function openDiaInventoryWindow(subTab: 'gear' | 'gems' | 'potions' = 'gear'): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent('snshero:open-dia-inventory', {
+      detail: { subTab },
+    }),
+  );
+}
+
 export function investDiaSkill(skillId: string, amount = 1): boolean {
   const p = runtimeState.profile;
   if (!p.classId) return false;

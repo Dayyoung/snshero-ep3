@@ -136,16 +136,23 @@ export const DiaRpgOverlay: React.FC = () => {
     const onOpenSanctuary = () => {
       setActiveWindow('sanctuary');
     };
+    const onOpenInventory = (e: Event) => {
+      const custom = e as CustomEvent<{ subTab?: 'gear' | 'gems' | 'potions' }>;
+      setSheetSubTab(custom.detail?.subTab || 'gear');
+      setActiveWindow('inventory');
+    };
     window.addEventListener('snshero:quest-save-cleared', onCleared);
     window.addEventListener('snshero:open-dia-skill-tree', onOpenSkillTree);
     window.addEventListener('snshero:dia-levelup-skill-tree', onLevelUpSkillTree);
     window.addEventListener('snshero:dia-open-sanctuary', onOpenSanctuary);
+    window.addEventListener('snshero:open-dia-inventory', onOpenInventory);
     return () => {
       unsub();
       window.removeEventListener('snshero:quest-save-cleared', onCleared);
       window.removeEventListener('snshero:open-dia-skill-tree', onOpenSkillTree);
       window.removeEventListener('snshero:dia-levelup-skill-tree', onLevelUpSkillTree);
       window.removeEventListener('snshero:dia-open-sanctuary', onOpenSanctuary);
+      window.removeEventListener('snshero:open-dia-inventory', onOpenInventory);
     };
   }, []);
 

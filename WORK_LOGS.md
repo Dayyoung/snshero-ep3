@@ -7784,3 +7784,10 @@
   - `src/quest/QuestApp.tsx`의 동적 OST 라우팅(`useEffect`) 내 `activeArenaReq` 처리 최상단에 `activeArenaReq.mode === 'whimsydale'` 분기를 추가해 일반 타워 웨이브/보스 BGM 대신 신나는 겨울 캐롤 트랙 `elwin_winter_carol`(`/quest-assets/ost/11_elwin_winter_carol.mp3`, 「엘윈의 겨울 축제」)이 재생되도록 적용.
   - 타워 종료 시 기존 `audio.playCustomTrack(null)` 로직으로 이전 필드/마을 BGM 자동 복원 유지.
 - **검증**: `npm run build` 성공 및 Playwright `http://127.0.0.1:3000/game?lang=ko` E2E 검증(`window.__QUEST_DEBUG__.enterWhimsydale()` 호출 후 `11_elwin_winter_carol.mp3` HTTP 200 재생 전환 및 콘솔 에러 0건 확인).
+
+## 2026-12-23 — 좌측 상단 영웅 상태 HUD 클릭 시 디아블로2 인벤토리창 오픈 연동
+- **디아블로2 인벤토리 오픈 이벤트 및 HUD 핸들러 연동**:
+  - `src/dia/diaRpgState.ts`에 `openDiaInventoryWindow(subTab)`(`snshero:open-dia-inventory` 커스텀 이벤트) 헬퍼 추가.
+  - `src/dia/DiaRpgOverlay.tsx`에서 `snshero:open-dia-inventory` 이벤트를 수신해 `setSheetSubTab` 및 `setActiveWindow('inventory')`가 즉시 열리도록 연결.
+  - `src/quest/QuestApp.tsx`의 `handleOpenInventoryFromHud` 및 `__QUEST_DEBUG__.openInventory`가 디아블로2 런타임(`isDiaRuntimeActive()`)일 때 레거시 모달 대신 디아블로2 인벤토리창(`[data-testid="dia-inventory-modal"]`)을 열도록 수정.
+- **검증**: `npm run build` 성공 및 Playwright E2E(`1280×800` 데스크톱, `390×844` 모바일)에서 `[data-testid="quest-unified-topleft-hud"]` 클릭 시 `[data-testid="dia-inventory-modal"]` 노출, 가로 오버플로 없음, 콘솔 에러 0건 확인.

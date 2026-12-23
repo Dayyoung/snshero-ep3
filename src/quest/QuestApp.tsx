@@ -53,7 +53,7 @@ import { isDiaRuntimeActive } from '../dia/diaViewMode';
 import { initQuestH5GamesAds, requestQuestReviveAd, syncQuestH5AdSound } from './services/h5RewardedAds';
 import { ActFloralTitleBanner, ActSummaryWebtoonModal } from './components/ActSummaryTransitionModal';
 import { loadColosseumState } from './colosseumStore';
-import { getDiaChronicleDiscoveredSet } from '../dia/diaRpgState';
+import { getDiaChronicleDiscoveredSet, openDiaInventoryWindow } from '../dia/diaRpgState';
 import { DIA_D2_RUNES } from '../dia/diaD2ConsumablesAndRunes';
 import { ALL_DIA_SET_PIECES, DIA_D2_RUNEWORDS, DIA_D2_UNIQUES } from '../dia/diaD2UniquesSetsRunewords';
 import { PwaPushSetupModal } from '../components/PwaPushSetupModal';
@@ -645,7 +645,13 @@ export const QuestApp: React.FC = () => {
           unlockElwinHub: () => engine.unlockElwinHubForTest(),
           grantGold: (amt: number) => engine.grantGoldForTest(amt),
           triggerFieldUltimate: (kind: QuestUltimateKind) => fireFieldUltimateCutIn(kind),
-          openInventory: () => setActiveModal('inventory'),
+          openInventory: () => {
+            if (isDiaRuntimeActive()) {
+              openDiaInventoryWindow('gear');
+              return;
+            }
+            setActiveModal('inventory');
+          },
           getActiveBgmTrack: () => audioRef.current?.getActiveBgmTrack() || null,
           forceSpawnWorldRaid: (kind?: 'flame_dragon' | 'iron_golem' | 'cyclops_giant') =>
             engine.forceSpawnWorldRaid(kind),
@@ -1588,6 +1594,10 @@ export const QuestApp: React.FC = () => {
 
   const handleOpenInventoryFromHud = useCallback(() => {
     setMenuOpen(false);
+    if (isDiaRuntimeActive()) {
+      openDiaInventoryWindow('gear');
+      return;
+    }
     setActiveModal('inventory');
   }, []);
   const handleOpenSupplyShop = useCallback(() => {
