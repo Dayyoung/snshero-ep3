@@ -4,17 +4,27 @@
  * HTML, JS 번들, CSS, JSON, API 등 모든 코드/데이터는 실시간 네트워크에서 즉시 받아옵니다.
  */
 
-const MEDIA_CACHE_NAME = 'snshero-media-v30-20261223-pwa-icon';
+const MEDIA_CACHE_NAME = 'snshero-media-v31-20261223-anti429';
+const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v31-20261223';
 
-// 정적 이미지 에셋만 캐싱 (iOS Safari AVPlayer의 HTTP 206 Range 오디오 스트림 충돌 원천 차단!)
+// 정적 이미지 및 불변 데이터 에셋 (iOS Safari AVPlayer의 HTTP 206 Range 오디오 스트림 충돌 원천 차단!)
 const MEDIA_EXT_REGEX = /\.(png|jpg|jpeg|webp|gif|svg|ico|avif)(\?.*)?$/i;
+const HASHED_ASSET_REGEX = /^\/assets\/[^/]+\.(js|css)(\?.*)?$/i;
+const QUEST_JSON_REGEX = /^\/quest-assets\/.*\.json(\?.*)?$/i;
 
-function isValidMediaResponse(res) {
+function isValidCacheResponse(res, allowedTypes = []) {
   if (!res || res.status !== 200) return false;
   if (res.type !== 'basic' && res.type !== 'cors') return false;
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   if (ct.includes('text/html')) return false;
+  if (allowedTypes.length > 0) {
+    return allowedTypes.some((t) => ct.includes(t));
+  }
   return true;
+}
+
+function isValidMediaResponse(res) {
+  return isValidCacheResponse(res);
 }
 
 self.addEventListener('install', (event) => {
@@ -27,9 +37,9 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          // 구버전 캐시 또는 미디어 캐시가 아닌 구 캐시 정리
-          if (key !== MEDIA_CACHE_NAME) {
-            console.log('[SW] Deleting stale non-media cache:', key);
+          // 구버전 캐시 정리 (현재 MEDIA + STATIC_ASSET 캐시만 유지)
+          if (key !== MEDIA_CACHE_NAME && key !== STATIC_ASSET_CACHE_NAME) {
+            console.log('[SW] Deleting stale cache:', key);
             return caches.delete(key);
           }
         })
@@ -59,63 +69,72 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. 캐릭터 상반신(busts/upper-hd), 컷아웃, 브랜드/아이콘 및 홍보 스크린샷 에셋: Network-First 전략 (업데이트된 이미지 즉시 반영)
-  if (
-    url.pathname.includes('/hs-assets/characters/busts/') ||
-    url.pathname.includes('/hs-assets/characters/cutouts/') ||
-    url.pathname.includes('/hs-assets/upper-hd/') ||
-    url.pathname.includes('/hs-assets/bosses/') ||
-    url.pathname.includes('/hs-assets/screenshots/') ||
-    url.pathname.includes('/promo-assets/') ||
-    url.pathname.includes('/brand/') ||
-    url.pathname.includes('/favicon') ||
-    url.pathname.includes('/hs-assets/brand/') ||
-    url.pathname === '/favicon.png' ||
-    url.pathname === '/icon.png'
-  ) {
+  // 1. Vite 콘텐츠 해시 불변 번들(/assets/*.js, /assets/*.css): Cache-First 전략
+  // HTML 네비게이션이 최신 해시 URL을 가리키므로 재방문/새로고침 시 GitHub Pages 재요청 차단
+  if (HASHED_ASSET_REGEX.test(url.pathname)) {
     event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          if (isValidMediaResponse(networkResponse)) {
-            const responseClone = networkResponse.clone();
-            caches
-              .open(MEDIA_CACHE_NAME)
-              .then((cache) => cache.put(request, responseClone))
-              .catch(() => {});
+      caches.open(STATIC_ASSET_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cachedResponse) => {
+          if (isValidCacheResponse(cachedResponse)) {
+            return cachedResponse;
           }
-          return networkResponse;
-        })
-        .catch(() => {
-          return caches.match(request).then((cachedResponse) => {
-            return (isValidMediaResponse(cachedResponse) ? cachedResponse : null) || new Response(null, { status: 404 });
+          return fetch(request).then((networkResponse) => {
+            if (isValidCacheResponse(networkResponse)) {
+              cache.put(request, networkResponse.clone()).catch(() => {});
+            }
+            return networkResponse;
           });
         })
+      )
     );
     return;
   }
 
-  // 2. 그 외 정적 이미지 파일: Cache-First 전략 (200 OK 정상 이미지만 안전하게 캐싱·반환)
-  if (MEDIA_EXT_REGEX.test(url.pathname) || MEDIA_EXT_REGEX.test(url.href)) {
+  // 2. 정적 게임 데이터 JSON(/quest-assets/**/*.json): Cache-First 전략
+  if (QUEST_JSON_REGEX.test(url.pathname)) {
     event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        if (isValidMediaResponse(cachedResponse)) {
-          return cachedResponse;
-        }
-        return fetch(request)
-          .then((networkResponse) => {
-            if (isValidMediaResponse(networkResponse)) {
-              const responseClone = networkResponse.clone();
-              caches
-                .open(MEDIA_CACHE_NAME)
-                .then((cache) => cache.put(request, responseClone))
-                .catch(() => {});
+      caches.open(MEDIA_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cachedResponse) => {
+          if (isValidCacheResponse(cachedResponse)) {
+            return cachedResponse;
+          }
+          return fetch(request).then((networkResponse) => {
+            if (isValidCacheResponse(networkResponse)) {
+              cache.put(request, networkResponse.clone()).catch(() => {});
             }
             return networkResponse;
-          })
-          .catch(() => {
-            return new Response(null, { status: 404 });
           });
-      })
+        })
+      )
+    );
+    return;
+  }
+
+  // 3. 정적 이미지·캐릭터·브랜드·아이콘 파일 일괄: Cache-First 전략 (캐시 버전 갱신 시 자동 최신화, 반복 요청 429 방어)
+  if (
+    MEDIA_EXT_REGEX.test(url.pathname) ||
+    MEDIA_EXT_REGEX.test(url.href) ||
+    url.pathname === '/favicon.png' ||
+    url.pathname === '/icon.png'
+  ) {
+    event.respondWith(
+      caches.open(MEDIA_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cachedResponse) => {
+          if (isValidMediaResponse(cachedResponse)) {
+            return cachedResponse;
+          }
+          return fetch(request)
+            .then((networkResponse) => {
+              if (isValidMediaResponse(networkResponse)) {
+                cache.put(request, networkResponse.clone()).catch(() => {});
+              }
+              return networkResponse;
+            })
+            .catch(() => {
+              return new Response(null, { status: 404 });
+            });
+        })
+      )
     );
     return;
   }

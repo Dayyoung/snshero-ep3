@@ -91,11 +91,9 @@ function getOrLoadImage(url: string): HTMLImageElement | null {
 }
 
 export function preloadDiaZeldaWorldAssets(): void {
-  if (preloaded || typeof Image === 'undefined') return;
+  // No-op: tiles, props, and VFX lazy-load on demand via getOrLoadImage
+  // to avoid bursting 28+ image requests on startup (prevents HTTP 429).
   preloaded = true;
-  for (const k of TILE_KEYS) getOrLoadImage(`/dia-assets/world/tiles/${k}.webp`);
-  for (const k of PROP_KEYS) getOrLoadImage(`/dia-assets/world/props/${k}.webp`);
-  for (const k of VFX_KEYS) getOrLoadImage(`/dia-assets/world/vfx/${k}.webp`);
 }
 
 export function getDiaZeldaTileImage(key: DiaZeldaTileKey): HTMLImageElement | null {

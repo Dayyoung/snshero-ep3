@@ -120,16 +120,8 @@ export function getDiaClassAnimSheetImage(classId: DiaClassId): HTMLImageElement
 }
 
 function preloadAllCombatSprites(): void {
-  if (typeof window === 'undefined') return;
-  for (const key of ALL_DIA_COMBAT_SPRITE_KEYS) {
-    getDiaCombatSpriteImage(key);
-  }
-  for (const key of ALL_DIA_SUMMON_SPRITE_KEYS) {
-    getDiaSummonSheetImage(key);
-  }
-  for (const cid of ALL_DIA_CLASS_IDS) {
-    getDiaClassAnimSheetImage(cid);
-  }
+  // No-op: combat, summon, and class anim sprites lazy-load on demand in getters
+  // to avoid firing 87+ simultaneous HTTP requests on boot (prevents HTTP 429 bursts).
 }
 
 /* ============================================================================

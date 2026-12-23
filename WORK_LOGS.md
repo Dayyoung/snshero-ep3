@@ -7684,3 +7684,12 @@
   - `src/quest/gameData.ts`: 7종 보스 `MOB_PROPERTIES` 및 `MOB_LABELS` 정의 반영 확인 및 포함.
   - `src/quest/engine.ts`: `spawnWave` 및 전투/드랍/언어 전환/배회 몹 스폰의 모든 `MOB_PROPERTIES[...]`·`MOB_LABELS[...]` 조회 지점에 방어 폴백(`MOB_PROPERTIES.boss` / `MOB_PROPERTIES.crimsonraider` / `MOB_LABELS.crimsonraider`) 추가.
 - **검증**: `npm run build` 통과(`EXIT=0`), Playwright 모바일(`390×844 ?lang=ko`, EP7 저장 부팅) 및 데스크톱(`1280×800 ?lang=en`, 보스 스테이지 EP 7·24·30·31·32·33·37·40 전수 로딩)에서 0에러 통과 확인.
+
+## 2026-12-23 — GitHub Pages HTTP 429 방지를 위한 초기 에셋 요청 폭증 제거 및 Service Worker 불변 캐싱 강화
+- **원인**: `/game` 최초 진입 2초 이내에 동일 출처 HTTP 요청이 **183건** 동시 폭주(`preloadAllCombatSprites` 87건 + `preloadDiaZeldaWorldAssets` 28건 + `assets.ts` Tier 1 비제한 `Promise.all` 및 `?_retry=` 캐시 버스팅 + `sw.js`의 이미지 Network-First 및 `/assets/*.{js,css}`/`/quest-assets/**/*.json` 미캐싱)하여 GitHub Pages 단기 요청 한도(HTTP 429) 유발.
+- **수정 내역**:
+  - `src/dia/diaArenaSkillsBridge.ts`: `preloadAllCombatSprites()`를 no-op으로 전환하여 87종 전투·소환수·클래스 시트를 각 게터에서 실제 사용 시점 온디맨드 지연 로딩.
+  - `src/dia/diaZeldaWorldAssets.ts`: `preloadDiaZeldaWorldAssets()`를 no-op으로 전환하여 28종 타일·프롭·VFX WebP를 `getOrLoadImage` 온디맨드 로딩으로 전환.
+  - `src/quest/assets.ts`: Tier 1 스타트업 에셋을 `runInThrottledBatches(..., 6, 10)`로 동시성 6개 배치 분산 처리, `?_retry=` 쿼리 부여 중단 및 400ms/700ms 백오프 적용.
+  - `public/sw.js`: 캐시 버전 `v31` 갱신, 불변 해시 번들(`/assets/*.{js,css}`)·정적 게임 JSON(`/quest-assets/**/*.json`)·모든 정적 이미지(`/hs-assets/**` 포함) Cache-First 적용(HTML 네비게이션·Range/오디오·외부 도메인은 Pass-Through 유지).
+- **검증**: `npm run build` 통과(`EXIT=0`), Playwright 실측 결과 `/game?lang=ko` 최초 로딩 요청 **183건→76건(-58.5%)**, 재방문/새로고침 시 실제 원본 네트워크 요청 **8건(68건 SW 캐시 서빙, -95.6%)**, `/?lang=ko` 재방문 원본 요청 **1건(29/30 SW 캐시)**, 모바일(`390×844 ?lang=ko`) 및 데스크톱(`1280×800 ?lang=en` 투기장 진입) 에러 `[]`.

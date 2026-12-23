@@ -582,10 +582,9 @@ function runDeduped(
 const ASSET_LOAD_TIMEOUT_MS = 10000;
 const IMAGE_DECODE_TIMEOUT_MS = 2500;
 
-function appendRetryParam(src: string, attempt: number): string {
-  if (attempt <= 0) return src;
-  const sep = src.includes('?') ? '&' : '?';
-  return `${src}${sep}_retry=${attempt}`;
+function appendRetryParam(src: string, _attempt: number): string {
+  // Never append cache-busting query strings on retry; keep URLs identical so browser/SW cache hits reuse responses.
+  return src;
 }
 
 async function fetchJsonWithTimeout<T>(
@@ -607,6 +606,9 @@ async function fetchJsonWithTimeout<T>(
       return (await res.json()) as T;
     } catch (err) {
       lastError = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+      }
     } finally {
       if (timer !== null) clearTimeout(timer);
     }
@@ -658,6 +660,9 @@ async function loadImage(
       return await loadImageOnce(appendRetryParam(src, attempt), timeoutMs);
     } catch (err) {
       lastError = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
     }
   }
   throw lastError instanceof Error ? lastError : new Error(`Failed to load image: ${src}`);
@@ -698,12 +703,13 @@ function yieldBetweenBatches(ms = 35): Promise<void> {
 async function runInThrottledBatches(
   tasks: Array<() => Promise<void>>,
   batchSize = 3,
+  yieldMs = 35,
 ): Promise<void> {
   for (let i = 0; i < tasks.length; i += batchSize) {
     const batch = tasks.slice(i, i + batchSize);
     await Promise.all(batch.map((fn) => fn()));
     if (i + batchSize < tasks.length) {
-      await yieldBetweenBatches();
+      await yieldBetweenBatches(yieldMs);
     }
   }
 }
@@ -786,8 +792,8 @@ export async function loadQuestAssets(
     sheetsMeta,
   } as Pick<LoadedQuestAssets, 'images' | 'sheets' | 'sheetsMeta'> as LoadedQuestAssets;
 
-  await Promise.all([
-    ...tier1ImageEntries.map(async ([id, url]) => {
+  const tier1Tasks: Array<() => Promise<void>> = [
+    ...tier1ImageEntries.map(([id, url]) => async () => {
       try {
         images.set(id, await loadImage(url));
       } catch {
@@ -796,7 +802,7 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...tier1ArenaEntries.map(async ([id, url]) => {
+    ...tier1ArenaEntries.map(([id, url]) => async () => {
       try {
         images.set(id, await loadImage(url));
       } catch {
@@ -805,7 +811,7 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...tier1VehicleEntries.map(async ([id, url]) => {
+    ...tier1VehicleEntries.map(([id, url]) => async () => {
       try {
         images.set(id, await loadImage(url));
       } catch {
@@ -814,7 +820,7 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...tier1LegacySheets.map(async (id) => {
+    ...tier1LegacySheets.map((id) => async () => {
       try {
         sheets.set(id, await loadSheetBitmap(`${WEBTOON_ROOT}/sheets/${id}.webp`));
       } catch {
@@ -823,11 +829,13 @@ export async function loadQuestAssets(
         bump();
       }
     }),
-    ...tier1HdSheets.map(async (entry) => {
+    ...tier1HdSheets.map((entry) => async () => {
       await loadHdSheetIntoAssets(partialAssets, entry);
       bump();
     }),
-  ]);
+  ];
+
+  await runInThrottledBatches(tier1Tasks, 6, 10);
 
   return {
     world,
