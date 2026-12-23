@@ -21,10 +21,12 @@ import { DIA_CLASS_ANIM_META, DIA_SUMMON_SHEET_FRAME_COUNT } from './diaSkillSpr
 import { getActiveDiaShapeshiftForm, getDiaRpgState, tickDiaShapeshiftState } from './diaRpgState';
 import { isDiaQuarterViewEnabled } from './diaViewMode';
 import {
+  getDiaZeldaAssetsVersion,
   getDiaZeldaPropImage,
   getDiaZeldaTilePattern,
   getDiaZeldaVfxImage,
   preloadDiaZeldaWorldAssets,
+  type DiaZeldaTileKey,
 } from './diaZeldaWorldAssets';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
 import {
@@ -220,6 +222,7 @@ interface IsoCameraState {
   groundCacheVh: number;
   groundCachePad: number;
   groundCacheTilesheetW: number;
+  groundCacheZeldaVer: number;
   groundCacheWorldMode: string;
   groundCacheWorld: any;
   groundCacheValid: boolean;
@@ -280,6 +283,7 @@ function getIsoState(engine: any): IsoCameraState {
       groundCacheVh: 0,
       groundCachePad: 0,
       groundCacheTilesheetW: 0,
+      groundCacheZeldaVer: -1,
       groundCacheWorldMode: '',
       groundCacheWorld: null,
       groundCacheValid: false,
@@ -1133,7 +1137,60 @@ function renderFieldGroundAndCollectStanding(
     arr.push({ gx, gy, tid });
   };
 
+  const mapBqGroundTidToZeldaTile = (tid: number): DiaZeldaTileKey | null => {
+    if (tid === 179 || tid === 180 || tid === 199 || tid === 200 || tid === 159 || tid === 160) {
+      return 'meadow_grass';
+    }
+    if (
+      tid === 15 ||
+      tid === 16 ||
+      tid === 35 ||
+      tid === 36 ||
+      tid === 871 ||
+      tid === 872 ||
+      tid === 891 ||
+      tid === 892
+    ) {
+      return 'field_sand_path';
+    }
+    if (tid === 552 || tid === 572) {
+      return 'field_earth_cobble';
+    }
+    if (tid === 299 || tid === 300 || tid === 319 || tid === 320) {
+      return 'field_snow_ground';
+    }
+    if (tid === 546 || tid === 547 || tid === 566 || tid === 567) {
+      return 'field_autumn_grass';
+    }
+    if (tid === 415 || tid === 416 || tid === 435 || tid === 436) {
+      return 'village_cobble';
+    }
+    return null;
+  };
+
+  const zeldaPatMap = new Map<DiaZeldaTileKey, CanvasPattern | null>();
+  const getGroundPat = (key: DiaZeldaTileKey): CanvasPattern | null => {
+    if (!zeldaPatMap.has(key)) {
+      zeldaPatMap.set(key, getDiaZeldaTilePattern(ctx, key, 0.14));
+    }
+    return zeldaPatMap.get(key) || null;
+  };
+
   const drawStaticGroundTile = (tid: number, gx: number, gy: number) => {
+    const zeldaKey = mapBqGroundTidToZeldaTile(tid);
+    if (zeldaKey) {
+      const pat = getGroundPat(zeldaKey);
+      if (pat) {
+        ctx.fillStyle = pat;
+        ctx.fillRect(
+          gx * tilePx,
+          gy * tilePx,
+          Math.ceil(tilePx) + 0.6,
+          Math.ceil(tilePx) + 0.6,
+        );
+        return;
+      }
+    }
     const tileId = tid - 1;
     if (tileId < 0) return;
     const sx = (tileId % tilesetCols) * artTile;
@@ -1642,6 +1699,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   let campfires: Array<{ gx: number; gy: number }> = [];
 
   const tilesheetW = tilesheet?.width || 0;
+  const zeldaAssetsVer = getDiaZeldaAssetsVersion();
   const liveUMin = Math.floor((state.camTx - state.camTy) + (-isoW - proj.viewCenterX) / halfW) - 1;
   const liveUMax = Math.ceil((state.camTx - state.camTy) + (vw + isoW - proj.viewCenterX) / halfW) + 1;
   const liveVMin = Math.floor((state.camTx + state.camTy) + (-isoH - proj.viewCenterY) / halfH) - 1;
@@ -1660,6 +1718,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         state.groundCacheWorldMode === 'field' &&
         state.groundCacheWorld === world &&
         state.groundCacheTilesheetW === tilesheetW &&
+        state.groundCacheZeldaVer === zeldaAssetsVer &&
         Math.abs(zoom - state.groundCacheZoom) < 0.001 &&
         dpr === state.groundCacheDpr &&
         vw === state.groundCacheVw &&
@@ -1747,6 +1806,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           state.groundCacheVh = vh;
           state.groundCachePad = pad;
           state.groundCacheTilesheetW = tilesheetW;
+          state.groundCacheZeldaVer = zeldaAssetsVer;
           state.groundCacheWorldMode = 'field';
           state.groundCacheWorld = world;
           state.groundCacheValid = true;
@@ -1911,8 +1971,87 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           }
         }
 
+        let hdPropImg: HTMLImageElement | null = null;
+        let hdScaleW = 1.15;
+        let hdScaleH = 1.18;
+        let hdOffsetY = 0;
+
+        // Classify legacy BrowserQuest standing tile clusters and replace with crisp Nano Banana 3 Zelda-chibi HD assets
+        if (!hasAnimatedTile && cl.tiles.length > 0) {
+          let oakTreeHits = 0;
+          let pineTreeHits = 0;
+          let palmTreeHits = 0;
+          let cliffRockHits = 0;
+          let cobblePadHits = 0;
+          let houseHits = 0;
+          for (let i = 0; i < cl.tiles.length; i++) {
+            const z = cl.tiles[i].tid - 1;
+            if (z < 0) continue;
+            const c = z % tilesetCols;
+            const r = Math.floor(z / tilesetCols);
+            if (c >= 12 && c <= 15 && r >= 10 && r <= 14) {
+              oakTreeHits++;
+            } else if (c >= 12 && c <= 15 && r >= 40 && r <= 44) {
+              pineTreeHits++;
+            } else if (c >= 12 && c <= 19 && r >= 70 && r <= 79) {
+              palmTreeHits++;
+            } else if (c >= 16 && c <= 19 && r >= 0 && r <= 4) {
+              cliffRockHits++;
+            } else if (c >= 14 && c <= 15 && r >= 20 && r <= 21) {
+              cobblePadHits++;
+            } else if (c <= 11 && r >= 0 && r <= 19) {
+              houseHits++;
+            }
+          }
+          const totalT = cl.tiles.length;
+          const posHash = Math.abs((cl.bx0 * 31 + cl.by0 * 17) | 0);
+          if (oakTreeHits >= Math.max(3, totalT * 0.45)) {
+            hdPropImg =
+              getDiaZeldaPropImage('prop_oak_tree') ||
+              engine.assets?.images?.get('elwin-oak-tree') ||
+              null;
+            hdScaleW = 1.24;
+            hdScaleH = 1.22;
+            hdOffsetY = 4;
+          } else if (pineTreeHits >= Math.max(2, totalT * 0.45)) {
+            hdPropImg = getDiaZeldaPropImage('prop_pine_tree') || null;
+            hdScaleW = 1.22;
+            hdScaleH = 1.24;
+            hdOffsetY = 4;
+          } else if (palmTreeHits >= Math.max(2, totalT * 0.45)) {
+            hdPropImg = getDiaZeldaPropImage('prop_desert_palm') || null;
+            hdScaleW = 1.25;
+            hdScaleH = 1.25;
+            hdOffsetY = 4;
+          } else if (cliffRockHits >= Math.max(2, totalT * 0.4)) {
+            hdPropImg =
+              spanTilesW >= 2 || spanTilesH >= 2
+                ? getDiaZeldaPropImage('prop_cliff_rock') || getDiaZeldaPropImage('prop_moss_rocks')
+                : getDiaZeldaPropImage('prop_moss_rocks') || getDiaZeldaPropImage('prop_cliff_rock');
+            hdScaleW = 1.18;
+            hdScaleH = 1.14;
+            hdOffsetY = 6;
+          } else if (cobblePadHits >= Math.max(2, totalT * 0.6)) {
+            // Flat stone plaza tiles accidentally promoted into standing cluster: skip noisy sprite
+            continue;
+          } else if (spanTilesW >= 3 && spanTilesH >= 3 && houseHits >= Math.max(4, totalT * 0.35)) {
+            const housePool: Array<HTMLImageElement | null> = [
+              getDiaZeldaPropImage('prop_cottage_stone'),
+              getDiaZeldaPropImage('prop_cottage_wood'),
+              engine.assets?.images?.get('elwin-house-red') || null,
+              engine.assets?.images?.get('elwin-house-blue') || null,
+            ].filter(Boolean);
+            if (housePool.length > 0) {
+              hdPropImg = housePool[posHash % housePool.length];
+              hdScaleW = 1.22;
+              hdScaleH = 1.2;
+              hdOffsetY = 8;
+            }
+          }
+        }
+
         let bakedCanvas: HTMLCanvasElement | null = null;
-        if (!hasAnimatedTile) {
+        if (!hdPropImg && !hasAnimatedTile) {
           const ck = `${tilesheetW}:${cl.bx0},${cl.by0},${cl.bx1},${cl.by1}:${cl.tiles.length}`;
           bakedCanvas = state.clusterSpriteCache.get(ck) || null;
           if (!bakedCanvas) {
@@ -1957,7 +2096,11 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.ellipse(sx, sy + 2, spanW * 0.44, Math.max(4, Math.min(spanH * 0.16, isoH * 0.6)), 0, 0, Math.PI * 2);
             ctx.fill();
 
-            if (bakedCanvas) {
+            if (hdPropImg) {
+              const drawW = spanW * hdScaleW;
+              const drawH = spanH * hdScaleH;
+              ctx.drawImage(hdPropImg, sx - drawW * 0.5, sy - drawH + hdOffsetY, drawW, drawH);
+            } else if (bakedCanvas) {
               ctx.drawImage(bakedCanvas, sx - spanW * 0.5, sy - spanH, spanW, spanH);
             } else {
               for (let i = 0; i < cl.tiles.length; i++) {

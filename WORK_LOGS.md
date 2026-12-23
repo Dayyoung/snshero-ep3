@@ -8047,3 +8047,20 @@
   - `src/dia/diaArenaSkillsBridge.ts`: `renderDiaArenaPlayerUnderfootAura` export 및 `proto.__drawDiaPlayerUnderfootAura` 브리지 메서드를 추가하고, `renderDiaEntities`에서는 `__diaPlayerAuraDrawnThisFrame` 플래그로 이미 플레이어 렌더 단계에서 그려진 경우 후처리 중복 그리기를 건너뛰도록 수정.
   - `src/dia/arenaQuarterViewPatch.ts` & `src/quest/arenaEngine.ts`: 플레이어 스프라이트(`drawArenaSprite`)를 그리기 직전 바닥 발밑 레이어에서 성기사 오오라를 먼저 렌더링해 카단이 오오라 위에 선명히 표시되도록 수정.
 - **검증**: 수정 파일 TypeScript 오류 `0`건, `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko` 성기사 Lv.30 타워모드(`pal_holy_freeze`, `pal_fanaticism`) 검증에서 카단 스프라이트 뒤 발밑에 오오라가 위치하고 앱 콘솔 에러 `0`건 확인.
+
+## 2026-12-24 — 게임 필드 저해상도 브라우저퀘스트(BQ) 에셋 전수 Nano Banana 3 고해상도 젤다 치비풍 리마스터 적용
+- **신규 생성 및 교체 에셋 (Google Flow `Nano Banana 3`, `1:1`, `2K`, 사고 수준 `높음`, Zelda-chibi 2D RPG 화풍)**:
+  - **심리스 지형 타일 4종 (`public/dia-assets/world/tiles/`, `512×512` WebP)**:
+    - `field_sand_path.webp` (모래/흙길), `field_earth_cobble.webp` (산길 흙·돌길), `field_snow_ground.webp` (설원 눈밭), `field_autumn_grass.webp` (황금 초원).
+  - **필드 스탠딩 오브젝트 4종 (`public/dia-assets/world/props/`, `512×512` 투명 WebP)**:
+    - `prop_cliff_rock.webp` (대형 화강암 바위 절벽), `prop_cottage_stone.webp` (석조 마을 오두막), `prop_cottage_wood.webp` (목조 오두막), `prop_desert_palm.webp` (사막 야자수).
+  - **랜드마크 · 보물상자 · 퀘스트 마크 4종**:
+    - `public/quest-assets/palace/red_palace_facade.png` (`768×640` 붉은 유리 궁전), `public/quest-assets/img/1/chest.png` (`256×256`) & `public/dia-assets/world/props/prop_chest.webp` (`512×512` 보물상자), `public/quest-assets/img/story/ui/npc-quest-mark.png` (`256×256` 황금 `!`), `public/quest-assets/img/story/ui/npc-quest-done.png` (`256×256` 청록·황금 `?`).
+- **필드 렌더러 고해상도 자동 치환 (`src/dia/diaZeldaWorldAssets.ts`, `src/dia/quarterViewPatch.ts`)**:
+  - `getDiaZeldaAssetsVersion()` 리비전 추적 추가(비동기 이미지 로드 완료 시 `groundCache` 자동 리빌드).
+  - `drawStaticGroundTile`에서 BQ 저해상도 32px 바닥 타일(초원·모래길·산길·설원·황금초원·광장석판)을 고해상도 심리스 젤다 치비풍 타일 패턴으로 100% 치환.
+  - `cachedStandingClusters`에서 BQ 저해상도 클러스터(오크 나무·소나무·사막 야자수·바위 절벽·마을 오두막)를 자동 분류해 고해상도 `Nano Banana 3` 스프라이트로 교체 렌더링.
+- **검증 결과**:
+  - `npm run build` 통과 (`EXIT=0`, 1,926 modules).
+  - Playwright 실제 필드 화면 캡처 육안 검증: 잔디·모래길·광장석판·석조 오두막·오크 나무·화강암 바위 절벽 모두 저해상도 BQ 픽셀 0% 확인.
+  - 데스크톱(`1280×800`, `?lang=ko`) & 모바일(`390×844`, `?lang=en`) E2E 가로 스크롤 `0px`, 앱 콘솔 에러 `0`건 통과.

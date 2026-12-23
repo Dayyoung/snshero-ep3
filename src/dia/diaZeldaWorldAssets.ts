@@ -7,7 +7,11 @@ export type DiaZeldaTileKey =
   | 'meadow_grass'
   | 'village_cobble'
   | 'sanctuary_stone'
-  | 'crystal_cavern';
+  | 'crystal_cavern'
+  | 'field_sand_path'
+  | 'field_earth_cobble'
+  | 'field_snow_ground'
+  | 'field_autumn_grass';
 
 export type DiaZeldaPropKey =
   | 'prop_oak_tree'
@@ -21,7 +25,11 @@ export type DiaZeldaPropKey =
   | 'prop_pillar'
   | 'prop_mana_crystal'
   | 'prop_campfire'
-  | 'prop_chest';
+  | 'prop_chest'
+  | 'prop_cliff_rock'
+  | 'prop_cottage_stone'
+  | 'prop_cottage_wood'
+  | 'prop_desert_palm';
 
 export type DiaZeldaVfxKey =
   | 'vfx_fire_burst'
@@ -77,6 +85,11 @@ const VFX_KEYS: DiaZeldaVfxKey[] = [
 const imgCache = new Map<string, HTMLImageElement>();
 const patternCache = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasPattern>>();
 let preloaded = false;
+let assetLoadVersion = 0;
+
+export function getDiaZeldaAssetsVersion(): number {
+  return assetLoadVersion;
+}
 
 function getOrLoadImage(url: string): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
@@ -84,6 +97,9 @@ function getOrLoadImage(url: string): HTMLImageElement | null {
   if (!img) {
     img = new Image();
     img.decoding = 'async';
+    img.onload = () => {
+      assetLoadVersion += 1;
+    };
     img.src = url;
     imgCache.set(url, img);
   }
