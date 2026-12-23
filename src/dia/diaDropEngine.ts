@@ -591,12 +591,13 @@ function rollBaseIntrinsicStats(base: DiaD2BaseDef, ethereal: boolean, rng = Mat
   const st: DiaItemStats = {};
   const ethMult = ethereal ? 1.5 : 1.0; // Authentic D2 +50% Base Weapon Damage & +50% Base Armor Defense!
   if (base.baseAtk) {
-    const raw = base.baseAtk[0] + rng() * (base.baseAtk[1] - base.baseAtk[0]);
-    st.atk = Math.max(1, Math.floor(raw * ethMult));
+    // Authentic D2: weapon base min-max is fixed per base type; store deterministic midpoint in `atk` so +flat damage affixes compute cleanly.
+    const avg = (base.baseAtk[0] + base.baseAtk[1]) / 2;
+    st.atk = Math.max(1, Math.floor(avg * ethMult));
   }
   if (base.baseRanged) {
-    const raw = base.baseRanged[0] + rng() * (base.baseRanged[1] - base.baseRanged[0]);
-    st.rangedAtk = Math.max(1, Math.floor(raw * ethMult));
+    const avg = (base.baseRanged[0] + base.baseRanged[1]) / 2;
+    st.rangedAtk = Math.max(1, Math.floor(avg * ethMult));
   }
   if (base.baseSpellPct) {
     st.spellPct = base.baseSpellPct;

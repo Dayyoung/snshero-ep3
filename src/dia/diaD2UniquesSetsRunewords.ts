@@ -2282,6 +2282,22 @@ export function recomputeSocketedItem(item: DiaEquipItem): DiaEquipItem {
       ? item.reqLevel
       : baseDef?.reqLevel || item.reqLevel;
 
+  // Compute authentic D2R weapon min-max damage & WSM (e.g. Crystal Sword 5-15, WSM 0; Phase Blade 31-35, WSM -30)
+  let dmgMin = item.dmgMin;
+  let dmgMax = item.dmgMax;
+  let weaponSpeed = item.weaponSpeed ?? baseDef?.weaponSpeed;
+  if (item.slot === 'weapon' && baseDef?.baseAtk) {
+    const ethMult = item.ethereal ? 1.5 : 1.0;
+    const edMult = 1 + Math.max(0, combined.edPct || 0) / 100;
+    const baseMin = Math.floor(baseDef.baseAtk[0] * ethMult);
+    const baseMax = Math.floor(baseDef.baseAtk[1] * ethMult);
+    const baseAvg = Math.floor(((baseDef.baseAtk[0] + baseDef.baseAtk[1]) / 2) * ethMult);
+    const flatBonus = Math.max(0, (combined.atk || 0) - baseAvg);
+    dmgMin = Math.max(1, Math.floor(baseMin * edMult) + flatBonus);
+    dmgMax = Math.max(dmgMin, Math.floor(baseMax * edMult) + flatBonus);
+    weaponSpeed = baseDef.weaponSpeed ?? 0;
+  }
+
   return {
     ...item,
     rarity: nextRarity,
@@ -2292,6 +2308,9 @@ export function recomputeSocketedItem(item: DiaEquipItem): DiaEquipItem {
     reqDex: finalDex,
     baseReqStr: rawStr,
     baseReqDex: rawDex,
+    dmgMin,
+    dmgMax,
+    weaponSpeed,
     socketed,
     baseStats: cleanBaseStats,
     stats: combined,

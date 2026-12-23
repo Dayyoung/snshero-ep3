@@ -4984,6 +4984,7 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
           const wepEd = mercState.equipment.weapon?.stats?.edPct || 0;
           const iasMult = getD2IasAttackSpeedMult(
             (mercState.equipment.weapon?.stats?.iasPct || 0) + (mercState.equipment.helm?.stats?.iasPct || 0),
+            mercState.equipment.weapon?.weaponSpeed || 0,
           );
           mc.atkTimer = Math.max(0.42, (isRangedMerc ? 0.95 : 0.78) * iasMult);
           mc.attackAnimTimer = 0.28;
@@ -6633,7 +6634,7 @@ export function syncDiaStatsToArena(engine: any, now = Date.now(), force = false
       base.lifesteal,
       Math.round(derived.lifeStealPct * getD2DifficultyLeechMult(derived.reincarnation)),
     );
-    engine.cachedStats.attackSpeed = base.attackSpeed / getD2IasAttackSpeedMult(derived.iasPct);
+    engine.cachedStats.attackSpeed = base.attackSpeed / getD2IasAttackSpeedMult(derived.iasPct, derived.weaponSpeed);
     engine.cachedStats.moveSpeed = Math.round(base.moveSpeed * getD2FrwSpeedMult(derived.frwPct));
 
     if (!engine.__diaFirstArenaStatSyncDone) {
@@ -7417,7 +7418,7 @@ export function installDiaArenaSkillsBridge(): void {
             entry.skill.icon === 'claw' ||
             entry.skill.icon === 'shield';
           const speedMult = isWeaponSkill
-            ? getD2IasAttackSpeedMult(derived.iasPct)
+            ? getD2IasAttackSpeedMult(derived.iasPct, derived.weaponSpeed)
             : getD2FcrCastIntervalMult(classId, derived.fcrPct);
           this.__diaAutoBarTimer = Math.max(0.38, 0.92 * speedMult);
         } else {

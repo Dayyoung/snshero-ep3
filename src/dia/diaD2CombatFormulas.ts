@@ -114,14 +114,18 @@ export function getD2FcrCastIntervalMult(classId: DiaClassId | null, fcrPct: num
 }
 
 /**
- * Authentic D2 EIAS diminishing returns: EIAS = floor(120 * IAS / (120 + IAS))
- * Returns an attack-interval multiplier (1.0 at 0% IAS down to ~0.58).
+ * Authentic D2R EIAS + Weapon Speed Modifier (WSM) attack-interval formula:
+ * `EIAS = floor(120 * IAS / (120 + IAS)) - WSM`
+ * - Fast weapons (e.g. Phase Blade WSM -30, Flail WSM -10, Crystal Sword WSM 0)
+ *   spin/attack noticeably faster in Whirlwind & melee than slow weapons (Thunder Maul WSM +20)!
+ * Returns an attack-interval multiplier (lower = faster; ~0.42 at peak down to 1.30 for very slow weapons).
  */
-export function getD2IasAttackSpeedMult(iasPct: number): number {
+export function getD2IasAttackSpeedMult(iasPct: number, weaponSpeed = 0): number {
   const ias = Math.max(0, Math.floor(Number(iasPct) || 0));
-  if (ias <= 0) return 1.0;
-  const eias = Math.floor((120 * ias) / (120 + ias));
-  return Math.max(0.55, 1 / (1 + eias / 100));
+  const wsm = Math.max(-35, Math.min(25, Math.floor(Number(weaponSpeed) || 0)));
+  const eias = (ias > 0 ? Math.floor((120 * ias) / (120 + ias)) : 0) - wsm;
+  const effRate = Math.max(55, Math.min(220, 100 + eias));
+  return Math.max(0.45, Math.min(1.32, 100 / effRate));
 }
 
 /**

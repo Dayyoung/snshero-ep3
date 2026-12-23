@@ -2,6 +2,23 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 14:56 KST] [SNSHero(`/game.html`) 디아블로 2 무기/방어구 원작 피해 범위·WSM 공격속도·방패 막기 공식 & 등급별 아이템 외형 매력도 + Nano Banana 3 4종 리마스터]
+- **분석 근거**:
+  - D2R `3.4.95032` 원본 CASC `weapons.txt` / `armor.txt` 실측 결과, SNSHero에서 크리스탈 소드가 단일 `공격력 +15`(`baseAtk: [8, 18]`)로 표기되고 무기 기본 공격 속도(`WSM`)가 휠윈드·근접 EIAS 공식에 미반영되어 있었으며, 아이템 아이콘 프레임이 등급별 차별화 없이 단색 베이지 박스로만 표시되던 2대 핵심 갭을 해결.
+- **적용된 기능 내역**:
+  1. **무기 38종 최소~최대 피해 범위(`dmgMin`–`dmgMax`) & 무기 기본 공격 속도(`WSM`) 원작 100% 적용 (`src/dia/diaItemsData.ts`, `src/dia/diaDropEngine.ts`, `src/dia/diaD2UniquesSetsRunewords.ts`, `src/dia/diaD2CombatFormulas.ts`, `src/dia/diaRpgState.ts`, `src/dia/diaEngineBridge.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+     - `weapons.txt` 실측값 일괄 반영: 크리스탈 소드 `5–15` (`WSM 0` 보통 공격 속도), 페이즈 블레이드 `31–35` (`WSM -30` 매우 빠른 공격 속도), 콜로서스 블레이드 `25–65` (`WSM +5`), 썬더 마울 `33–180` (`WSM +20` 매우 느린 공격 속도) 등 38종 무기 + 21종 방어구/방패 `baseDef`/`baseBlockPct` 동기화.
+     - `getD2IasAttackSpeedMult(iasPct, weaponSpeed)`에 원작 EIAS-WSM 공식(`EIAS = floor(120*IAS/(120+IAS)) - WSM`)을 반영해 필드·아레나·휠윈드·용병 공격에서 크리스탈 소드/페이즈 블레이드가 느린 무기보다 확연히 빠르게 작동하도록 구현.
+     - 방패 막기 공식에 `getD2ClassShieldBlockBonus()`(성기사 `+30%`, 아마존/암살자/야만용사 `+25%`, 기타 `+20%`) 적용 및 상세 툴팁에 `한손 피해: 5–15`, `도검 계열 — 보통 공격 속도 (WSM 0)`, `막기 확률: 42% (기본 22% + 직업 20%)` 한·영 동시 표시.
+  2. **아이템 외형 매력도 업그레이드 + Google Flow `Nano Banana 3` 4종 프리미엄 아이콘 리마스터 (`src/dia/diaRpg.css`, `src/dia/DiaCharacterAndInventory.tsx`, `public/dia-assets/items/{wpn_crystal_sword,wpn_phase_blade,off_monarch,arm_archon_plate}.png`)**:
+     - `.dia-d2-icon-well[data-rarity]`로 일반/소켓/매직(딥 사파이어)/레어(앰버 골드)/크래프트(블러드 오렌지)/세트(에메랄드)/유니크·룬워드(로열 골드 이중 프레임 + 대각선 금속광 시머 `diaPrestigeSheen`) 시각적 프레스티지 전면 차별화.
+     - 에테리얼(무형) 유령빛 시안 필터 + `ETH` 코너 배지 및 장비 아이콘 하단 실시간 소켓 도트 오버레이(빈 홈 / 룬 오렌지 / 보석 퍼플 / 주얼 시안) 추가.
+     - Google Flow(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3`, `1:1`, `2K`, 사고 수준 `높음`, `#00FF00` 크로마키)로 대표 4종 아이콘(크리스탈 소드·페이즈 블레이드·모너크 방패·아콘 플레이트)을 2×2 시트로 신규 생성하고 투명 `256×256` PNG로 분리 적용.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,923 modules): 에러 없이 통과.
+  - 단위 검증 (`verify_d2_round8.mjs`): 크리스탈 소드(`5–15, WSM 0`), 페이즈 블레이드(`31–35, WSM -30`), 썬더 마울(`33–180, WSM +20`), EIAS-WSM 공격 간격 순서(`PB 0.680 < CRS 0.855 < TM 1.031`), 방패 막기(모너크 팔라 `52%` / 소서 `42%`, 세타 팔라 `60%`) 전수 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): NB3 신규 4종 PNG HTTP 200, 마운트 정상, 앱 콘솔/페이지 에러 0건, 가로 스크롤 0px 확인.
+
 ## [2026-12-23 14:35 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 7회차 — 강타(CB) 원거리·음저항 규칙 · 상처 악화(OW) 5구간 비선형 공식 · 소집(Call to Arms) 스왑 함성 자동 발동]
 - **분석 근거**:
   - 1~6회차 원본 D2R `3.4.95032` CASC 12개 테이블 0-diff 정합 완료에 이어, 실제 전투 메커니즘 중 강타(`cbPct`), 상처 악화(`owPct`), 빙결 불가(`cannotBeFrozen`, 정상 동작 확인), 룬워드 소집(`rw_cta`) 스왑 버프를 원작 D2R 전투 공식과 대조 감사.

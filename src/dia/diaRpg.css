@@ -265,8 +265,13 @@
 }
 
 /* ============================================================================
- * SNSHero Paper Item Icon Wells, Socket Rings & Ethereal Badge
+ * Authentic Diablo II Prestige Item Icon Wells, Rarity Frames, Sockets & Ethereal
  * ========================================================================== */
+
+@keyframes diaPrestigeSheen {
+  0% { transform: translateX(-140%) skewX(-22deg); }
+  45%, 100% { transform: translateX(180%) skewX(-22deg); }
+}
 
 .dia-d2-icon-well {
   position: relative;
@@ -274,15 +279,78 @@
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  background: #ede6da;
-  border: 1px solid #cfc3b5;
+  background: #221c18;
+  border: 1.5px solid #6b6058;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   flex-shrink: 0;
 }
 
-.dia-d2-icon-well[data-ethereal="true"] {
-  background: #e0f2fe;
+.dia-d2-icon-well[data-rarity="low"] {
+  background: #272220;
+  border-color: #78716c;
+}
+
+.dia-d2-icon-well[data-rarity="normal"],
+.dia-d2-icon-well[data-rarity="superior"] {
+  background: #241f1b;
+  border-color: #a8a29e;
+  box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.08);
+}
+
+.dia-d2-icon-well[data-rarity="socketed"] {
+  background: #1f2124;
+  border-color: #94a3b8;
+  box-shadow: inset 0 0 10px rgba(148, 163, 184, 0.18);
+}
+
+.dia-d2-icon-well[data-rarity="magic"] {
+  background: radial-gradient(circle at 50% 42%, #1e3a8a 0%, #0f172a 82%);
   border-color: #60a5fa;
+  box-shadow: inset 0 0 12px rgba(96, 165, 250, 0.32), 0 0 0 1px rgba(37, 99, 235, 0.25);
+}
+
+.dia-d2-icon-well[data-rarity="rare"] {
+  background: radial-gradient(circle at 50% 42%, #713f12 0%, #1c1408 82%);
+  border-color: #facc15;
+  box-shadow: inset 0 0 12px rgba(250, 204, 21, 0.32), 0 0 0 1px rgba(202, 138, 4, 0.35);
+}
+
+.dia-d2-icon-well[data-rarity="crafted"] {
+  background: radial-gradient(circle at 50% 42%, #7c2d12 0%, #1c0d06 82%);
+  border-color: #fb923c;
+  box-shadow: inset 0 0 12px rgba(251, 146, 60, 0.36), 0 0 0 1px rgba(234, 88, 12, 0.35);
+}
+
+.dia-d2-icon-well[data-rarity="set"] {
+  background: radial-gradient(circle at 50% 42%, #14532d 0%, #071b10 82%);
+  border-color: #4ade80;
+  box-shadow: inset 0 0 14px rgba(74, 222, 128, 0.34), 0 0 0 1px rgba(22, 163, 74, 0.35);
+}
+
+.dia-d2-icon-well[data-rarity="unique"],
+.dia-d2-icon-well[data-rarity="runeword"] {
+  background: radial-gradient(circle at 50% 40%, #78501c 0%, #241608 74%, #120b04 100%);
+  border: 2px solid #d4af37;
+  box-shadow:
+    inset 0 0 16px rgba(245, 208, 97, 0.42),
+    0 0 0 1px rgba(180, 130, 40, 0.55);
+}
+
+.dia-d2-icon-well[data-rarity="unique"]::after,
+.dia-d2-icon-well[data-rarity="runeword"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.32), transparent);
+  pointer-events: none;
+  animation: diaPrestigeSheen 3.6s ease-in-out infinite;
+}
+
+.dia-d2-icon-well[data-ethereal="true"] {
+  border-color: #38bdf8;
+  box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.38);
 }
 
 .dia-d2-icon-img {
@@ -290,10 +358,63 @@
   height: 88%;
   object-fit: contain;
   pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
 }
 
 .dia-d2-icon-well[data-ethereal="true"] .dia-d2-icon-img {
-  opacity: 0.78;
+  opacity: 0.72;
+  filter: saturate(0.55) hue-rotate(175deg) brightness(1.18) drop-shadow(0 0 4px rgba(56, 189, 248, 0.55));
+}
+
+.dia-eth-corner-tag {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgba(14, 116, 144, 0.92);
+  color: #e0f2fe;
+  font-size: 8px;
+  font-weight: 900;
+  line-height: 11px;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.dia-socket-dots {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(15, 11, 9, 0.78);
+  pointer-events: none;
+}
+
+.dia-socket-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #0f172a;
+}
+
+.dia-socket-dot[data-kind="rune"] {
+  border-color: #fdba74;
+  background: #f97316;
+}
+
+.dia-socket-dot[data-kind="gem"] {
+  border-color: #d8b4fe;
+  background: #a855f7;
+}
+
+.dia-socket-dot[data-kind="jewel"] {
+  border-color: #67e8f9;
+  background: #06b6d4;
 }
 
 .dia-socket-ring {

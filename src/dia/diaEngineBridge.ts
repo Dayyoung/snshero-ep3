@@ -793,7 +793,7 @@ export function installDiaRpgBridge(): void {
         critRate: Math.min(85, (base.critRate || 0) + derived.engineCritBonus),
         attackSpeed:
           typeof base.attackSpeed === 'number' && base.attackSpeed > 0
-            ? base.attackSpeed / getD2IasAttackSpeedMult(derived.iasPct)
+            ? base.attackSpeed / getD2IasAttackSpeedMult(derived.iasPct, derived.weaponSpeed)
             : base.attackSpeed,
         moveSpeed: Math.round((base.moveSpeed || 195) * getD2FrwSpeedMult(derived.frwPct)),
       };
