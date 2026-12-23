@@ -69,15 +69,33 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
   if (!Array.isArray(world.hubFacilities)) {
     world.hubFacilities = [];
   }
-  if (!world.hubFacilities.some((f: any) => f?.id === 'class_sanctuary')) {
+  // Update tavern entry to swapped central-south position + Christmas (Home) label
+  const tavernFac = world.hubFacilities.find((f: any) => f?.id === 'tavern');
+  if (tavernFac) {
+    tavernFac.x = 137;
+    tavernFac.y = 179;
+    tavernFac.doorX = 140;
+    tavernFac.doorY = 187;
+    tavernFac.labelKo = '🎄 선술집(홈)';
+    tavernFac.labelEn = '🎄 Tavern (Home)';
+  }
+  const existingSanctuary = world.hubFacilities.find((f: any) => f?.id === 'class_sanctuary');
+  if (existingSanctuary) {
+    existingSanctuary.x = 166;
+    existingSanctuary.y = 180;
+    existingSanctuary.doorX = 169;
+    existingSanctuary.doorY = 188;
+    existingSanctuary.labelKo = '전직 제단';
+    existingSanctuary.labelEn = 'Class Altar';
+  } else {
     world.hubFacilities.push({
       id: 'class_sanctuary',
       zoneId: 'basic',
       style: 'blue_gable',
-      x: 137,
+      x: 166,
       y: 180,
-      doorX: 140,
-      doorY: 186,
+      doorX: 169,
+      doorY: 188,
       flagColor: '#10b981',
       labelKo: '전직 제단',
       labelEn: 'Class Altar',

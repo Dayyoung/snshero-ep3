@@ -96,7 +96,7 @@ export type ElwinFacilityId =
   | 'colosseum'
   | 'class_sanctuary';
 
-export type TavernNpcAction = 'story' | 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
+export type TavernNpcAction = 'story' | 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold' | 'heal' | 'chat' | 'concert';
 
 export type VehicleKind = 'none' | 'horse' | 'carriage' | 'ship' | 'paraglider';
 

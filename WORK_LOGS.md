@@ -7764,3 +7764,17 @@
   - **온디맨드 지연 로더 신설** (`src/dia/diaSkillVfxAssets.ts`): 부팅 시 네트워크 폭증을 피하기 위해 `getDiaSkillVfxImage` 호출 시점에만 로드(초기 부팅 요청 0건 유지).
   - **스킬 엔진·렌더러 통합** (`src/dia/diaArenaSkillsBridge.ts`): `DiaArcEffect.vfxKey` 추가 및 8대 직업군 스킬 시전/폭발/지속 장판(`blizzard`, `sigil_*`)에 24종 전용 스프라이트를 쿼터뷰 원근 압축(`scale(1, 0.56)`)·가산 블렌딩·동적 회전·파티클 레이어와 함께 결합.
 - **검증**: `tsc --noEmit`(`NO_TSC_ERRORS`), `npm run build` 통과(`EXIT=0`), Playwright 타워모드 8대 직업군 전체(`390×844 ?lang=ko` 및 `1280×800 ?lang=en`) 실측 결과 부팅 시 `/dia-assets/skill-vfx/` 요청 `0건`, HUD 슬롯 클릭 시전 시 해당 스프라이트 `200 OK` 로드·렌더링 확인(`overflowOk: true`, `errors: []`).
+
+## 2026-12-23 — 선술집(홈)·전직 제단 위치 교체, 크리스마스 나노바나나3 장식·캐롤 OST, 전 지역 트리·함박눈 날씨 및 산타 고블린 출현 강화
+- **선술집 ↔ 전직 제단 위치 교체 및 표기 개편**:
+  - `public/quest-assets/maps/snshero_world.json`, `src/dia/diaEngineBridge.ts`, `src/quest/elwinHubData.ts`, `src/dia/quarterViewPatch.ts`에서 선술집을 왼쪽(`137, 179` / 엘윈 허브 `11, 18`), 전직 제단을 오른쪽(`166, 180` / 엘윈 허브 `17.5, 18.0`)으로 상호 교체하고 라벨을 `🎄 선술집(홈)` / `🎄 Tavern (Home)`로 변경.
+- **스토리 불일치 및 카드게임 NPC/링크 정리**:
+  - 엘윈 광장/선술집 내 `/card` 포털 및 스토리상 미등장 인물(`알렉산다르`, `헤르쿨`, `이셀라`) 제거 후 원작 선술집 정사 NPC 5인(주인 바리안, 실리아, 그림리, 제빵사 브루노, 음유시인 카제) 및 화덕 휴식(`restAtTavernHearth`), 콘서트홀/대화 액션 연결 (`src/quest/types.ts`, `src/quest/elwinHubData.ts`, `src/quest/QuestApp.tsx`, `src/quest/engine.ts`).
+- **Google Flow Nano Banana 3 (2K) 크리스마스 소품 생성 및 선술집·지도 전역 데코**:
+  - `scripts/forge_tavern_christmas_nanobanana.py`로 크로마키 2×2 시트를 `xmas_tree.webp`, `xmas_wreath.webp`, `xmas_gifts.webp`, `xmas_fireplace.webp`로 정밀 추출.
+  - 3D 쿼터뷰 및 클래식 캔버스 선술집 내부(중앙 트리 충돌 판정 포함)와 베이스 빌리지 광장·엘윈 허브·오픈월드 웨이포인트 전역에 지연 로딩 기반 크리스마스 트리 및 선물 더미 배치.
+- **선술집 크리스마스 OST, 함박눈 날씨 & 산타 고블린 출현 대폭 강화**:
+  - 선술집 입장 시 `['snowy_hearth_jazz', 'elwin_winter_carol']` 캐롤 로테이션 자동 재생 및 퇴장 시 기존 존 BGM 복원 (`src/quest/engine.ts`).
+  - 전 지역 날씨에서 `'snow'` 빈도를 상향(`src/quest/openWorldData.ts`, `32000ms` 전환 주기)하고 3단 깊이 함박눈 파티클 오버레이 구현 (`src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`).
+  - `rainbowGoblinRespawnAt` 초기 대기(`12~20초`), 100% 출현 판정, 플레이어 주변 `7~13`타일 근접 스폰 및 처치 후 `30~45초` 단축 리스폰 적용.
+- **검증**: `npx tsc --noEmit`, `npm run build` 성공 및 Playwright `http://127.0.0.1:3000/game` 데스크톱(`1280x800 ?lang=en`)·모바일(`390x844 ?lang=ko`) E2E 검증(4종 `xmas_*.webp`·`12_snowy_hearth_jazz_carol.mp3` HTTP 200, 콘솔 에러 0, 레이아웃 오버플로 없음).

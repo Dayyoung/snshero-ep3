@@ -4,7 +4,6 @@ import {
   ELWIN_HUB_DECOR_TREES,
   ELWIN_HUB_FACILITIES,
   ELWIN_HUB_SIZE,
-  ELWIN_HUB_STORY_NPC,
   LIBRARY_INTERIOR_SIZE,
   LIBRARY_LIBRARIANS,
   TAVERN_INTERIOR_SIZE,
@@ -45,7 +44,66 @@ const CAMPFIRE_TILE_ID = 241;
 let diaCampfireImg: HTMLImageElement | null = null;
 let diaSiegeCastleImg: HTMLImageElement | null = null;
 let diaWhimsyPortalImg: HTMLImageElement | null = null;
+const xmasPropImgCache = new Map<string, HTMLImageElement>();
 const shipDockAnchorCache = new Map<string, { dockX: number; dockY: number; shipX: number; shipY: number }>();
+
+type XmasPropKey = 'xmas_tree' | 'xmas_wreath' | 'xmas_gifts' | 'xmas_fireplace';
+
+function getXmasPropImg(key: XmasPropKey): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  let img = xmasPropImgCache.get(key);
+  if (!img) {
+    img = new Image();
+    img.decoding = 'async';
+    img.src = `/quest-assets/buildings/${key}.webp`;
+    xmasPropImgCache.set(key, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
+function drawXmasTreeWithGlow(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  tilePx: number,
+  now: number,
+  scaleMult = 1.0,
+): void {
+  const treeImg = getXmasPropImg('xmas_tree');
+  const tw = 3.2 * tilePx * scaleMult;
+  const th = tw;
+  ctx.save();
+  // Grounded soft shadow + warm festive golden floor aura
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(sx, sy + tilePx * 0.14, tw * 0.34, tw * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const auraGrad = ctx.createRadialGradient(sx, sy - th * 0.38, tw * 0.06, sx, sy - th * 0.38, tw * 0.62);
+  auraGrad.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+  auraGrad.addColorStop(0.6, 'rgba(249, 115, 22, 0.12)');
+  auraGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+  ctx.fillStyle = auraGrad;
+  ctx.beginPath();
+  ctx.arc(sx, sy - th * 0.38, tw * 0.62, 0, Math.PI * 2);
+  ctx.fill();
+  if (treeImg) {
+    ctx.drawImage(treeImg, sx - tw * 0.5, sy - th * 0.88, tw, th);
+  }
+  // Twinkling colored fairy sparks on tree branches
+  const bulbCols = ['#fde047', '#ef4444', '#38bdf8', '#4ade80'];
+  for (let b = 0; b < 6; b++) {
+    const pulse = Math.max(0, Math.sin(now * 0.005 + b * 1.4));
+    if (pulse < 0.25) continue;
+    const ox = sx + Math.sin(b * 2.3) * tw * 0.22;
+    const oy = sy - th * (0.24 + (b % 4) * 0.14);
+    ctx.globalAlpha = pulse * 0.85;
+    ctx.fillStyle = bulbCols[b % bulbCols.length];
+    ctx.beginPath();
+    ctx.arc(ox, oy, Math.max(1.8, tw * 0.025), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 
 function getDiaCampfireImg(): HTMLImageElement | null {
   if (typeof Image === 'undefined') return null;
@@ -2214,6 +2272,36 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
+    // 2g-ter. Map-Wide Christmas Festival Decorations (Base Village plazas, Tavern entrance & Open World Waypoints)
+    {
+      const xmasSpots: Array<{ tx: number; ty: number; scale: number; withGifts?: boolean }> = [
+        { tx: 134.8, ty: 184.8, scale: 1.05, withGifts: true }, // Right beside 🎄 선술집(홈) entrance
+        { tx: 131.5, ty: 173.5, scale: 1.15, withGifts: true }, // Central combat plaza
+        { tx: 106.0, ty: 173.5, scale: 1.0, withGifts: true },  // West district plaza
+        { tx: 162.0, ty: 173.5, scale: 1.0, withGifts: false }, // East entertainment plaza
+      ];
+      for (const wp of world?.waypoints || []) {
+        if (typeof wp.x === 'number' && typeof wp.y === 'number') {
+          xmasSpots.push({ tx: wp.x + 3.2, ty: wp.y - 1.6, scale: 0.92, withGifts: wp.regionId % 2 === 0 });
+        }
+      }
+      const giftsImg = getXmasPropImg('xmas_gifts');
+      for (const sp of xmasSpots) {
+        if (sp.tx < minTx - 4 || sp.tx > maxTx + 4 || sp.ty < minTy - 4 || sp.ty > maxTy + 4) continue;
+        const { sx, sy } = proj.worldToScreen(sp.tx + 0.5, sp.ty + 0.5);
+        drawQueue.push({
+          sortKey: sp.tx + sp.ty + 0.72,
+          draw: () => {
+            drawXmasTreeWithGlow(ctx, sx, sy, tilePx, now, sp.scale);
+            if (sp.withGifts && giftsImg) {
+              const gw = 1.45 * tilePx * sp.scale;
+              ctx.drawImage(giftsImg, sx + gw * 0.28, sy - gw * 0.62, gw, gw);
+            }
+          },
+        });
+      }
+    }
+
     // 2h. World Vehicle Spots (Harbor docks aligned to ocean edge + screen-space click hitboxes)
     const vehicleHitRects: Array<{ spot: (typeof WORLD_VEHICLE_SPOTS)[number]; dockTx: number; dockTy: number; x: number; y: number; w: number; h: number }> = [];
     engine.__diaVehicleSpotHitRects = vehicleHitRects;
@@ -2846,17 +2934,17 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       });
     }
 
-    // Diablo II Class Sanctuary Building in Elwin Village (전직 성소)
+    // Diablo II Class Sanctuary Building in Elwin Village (전직 제단 - swapped to eastern wing x:17.5, y:18)
     {
-      const sxTile = 11.2;
+      const sxTile = 17.5;
       const syTile = 18.0;
-      const swTiles = 4.4;
-      const shTiles = 3.6;
+      const swTiles = 4.8;
+      const shTiles = 3.8;
       const cx = sxTile + swTiles * 0.5;
       const cy = syTile + shTiles * 0.5;
       if (cx >= minTx - 6 && cx <= maxTx + 6 && cy >= minTy - 6 && cy <= maxTy + 6) {
         const { sx, sy } = proj.worldToScreen(cx, cy);
-        const door = proj.worldToScreen(13 + 0.5, 22 + 0.5);
+        const door = proj.worldToScreen(20 + 0.5, 23 + 0.5);
         const bImg = engine.assets?.images?.get('elwin-house-gold') || engine.assets?.images?.get('town-hall');
         const bw = Math.max(3.6, swTiles * 0.92) * tilePx;
         const bh = Math.max(3.6, shTiles * 0.92) * tilePx;
@@ -2887,6 +2975,27 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
+    // Elwin Hub Christmas Festival Trees & Gift Piles
+    const hubXmasSpots: Array<{ tx: number; ty: number; scale: number }> = [
+      { tx: 16.5, ty: 14.5, scale: 1.0 },
+      { tx: 23.5, ty: 14.5, scale: 1.0 },
+      { tx: 10.2, ty: 21.6, scale: 0.95 }, // Next to 🎄 선술집(홈)
+    ];
+    const hubGiftsImg = getXmasPropImg('xmas_gifts');
+    for (const hs of hubXmasSpots) {
+      const { sx, sy } = proj.worldToScreen(hs.tx + 0.5, hs.ty + 0.5);
+      drawQueue.push({
+        sortKey: hs.tx + hs.ty + 0.75,
+        draw: () => {
+          drawXmasTreeWithGlow(ctx, sx, sy, tilePx, now, hs.scale);
+          if (hubGiftsImg) {
+            const gw = 1.4 * tilePx * hs.scale;
+            ctx.drawImage(hubGiftsImg, sx + gw * 0.28, sy - gw * 0.6, gw, gw);
+          }
+        },
+      });
+    }
+
     const portal = proj.worldToScreen(ELWIN_HUB_SIZE.portalX + 0.5, ELWIN_HUB_SIZE.portalY + 0.5);
     drawQueue.push({
       sortKey: ELWIN_HUB_SIZE.portalX + ELWIN_HUB_SIZE.portalY + 0.8,
@@ -2902,33 +3011,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           '#bae6fd',
           '#38bdf8',
           zoom,
-        );
-      },
-    });
-
-    const sn = proj.worldToScreen(ELWIN_HUB_STORY_NPC.x + 0.5, ELWIN_HUB_STORY_NPC.y + 0.5);
-    drawQueue.push({
-      sortKey: ELWIN_HUB_STORY_NPC.x + ELWIN_HUB_STORY_NPC.y + 0.9,
-      draw: () => {
-        drawSnsheroActorUpright(
-          engine,
-          ctx,
-          {
-            id: 'elwin-story-npc',
-            kind: 'npc',
-            name: engine.lang === 'ko' ? ELWIN_HUB_STORY_NPC.nameKo : ELWIN_HUB_STORY_NPC.nameEn,
-            spriteId: ELWIN_HUB_STORY_NPC.spriteId,
-            animState: 'idle',
-            animFrame: 0,
-            orientation: 'down',
-          },
-          sn.sx,
-          sn.sy,
-          tilePx,
-          zoom,
-          sceneTime,
-          now,
-          false,
         );
       },
     });
@@ -2973,6 +3055,50 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     }
 
     if (isTavern) {
+      // Christmas Fireplace (north wall), Holly Wreaths, Grand Christmas Tree & Gift Piles in 3D Tavern
+      const fpPos = proj.worldToScreen(12.0, 1.5);
+      drawQueue.push({
+        sortKey: 13.6,
+        draw: () => {
+          const fpImg = getXmasPropImg('xmas_fireplace');
+          const fw = 3.2 * tilePx;
+          if (fpImg) {
+            ctx.drawImage(fpImg, fpPos.sx - fw * 0.5, fpPos.sy - fw * 0.85, fw, fw);
+          }
+          const wrImg = getXmasPropImg('xmas_wreath');
+          if (wrImg) {
+            for (const wx of [5.5, 18.5]) {
+              const wPos = proj.worldToScreen(wx, 1.25);
+              const ww = 1.65 * tilePx;
+              ctx.drawImage(wrImg, wPos.sx - ww * 0.5, wPos.sy - ww * 0.85, ww, ww);
+            }
+          }
+        },
+      });
+      const treePos = proj.worldToScreen(12.0, 6.2);
+      drawQueue.push({
+        sortKey: 18.2,
+        draw: () => drawXmasTreeWithGlow(ctx, treePos.sx, treePos.sy, tilePx, now, 1.28),
+      });
+      for (const [gx, gy] of [
+        [10.2, 6.6],
+        [13.4, 6.6],
+        [3.4, 9.2],
+        [20.4, 9.2],
+      ]) {
+        const gPos = proj.worldToScreen(gx, gy);
+        drawQueue.push({
+          sortKey: gx + gy + 0.4,
+          draw: () => {
+            const gImg = getXmasPropImg('xmas_gifts');
+            if (gImg) {
+              const gw = 1.75 * tilePx;
+              ctx.drawImage(gImg, gPos.sx - gw * 0.5, gPos.sy - gw * 0.82, gw, gw);
+            }
+          },
+        });
+      }
+
       const ex = proj.worldToScreen(TAVERN_INTERIOR_SIZE.exitX + 0.5, TAVERN_INTERIOR_SIZE.exitY + 0.5);
       drawQueue.push({
         sortKey: TAVERN_INTERIOR_SIZE.exitX + TAVERN_INTERIOR_SIZE.exitY + 0.7,
@@ -3262,6 +3388,36 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     ctx.globalAlpha = 1;
   }
 
+  // Heavy Christmas Snowfall across 3D Quarter-View Open World & Elwin Village whenever weather === 'snow'
+  if ((isField || isHub) && engine.weather === 'snow') {
+    const flakeCount = engine.perfTier === 'low' ? 56 : 115;
+    const tSec = now * 0.001;
+    ctx.save();
+    for (let layer = 0; layer < 3; layer++) {
+      ctx.fillStyle =
+        layer === 2
+          ? 'rgba(255, 255, 255, 0.94)'
+          : layer === 1
+            ? 'rgba(224, 242, 254, 0.8)'
+            : 'rgba(186, 230, 253, 0.58)';
+      ctx.beginPath();
+      const speedY = 48 + layer * 42;
+      const speedX = 16 + layer * 14;
+      const radiusBase = 1.8 + layer * 1.45;
+      for (let i = layer; i < flakeCount; i += 3) {
+        const fx = ((i * 173.7 + Math.sin(tSec * 1.15 + i * 0.7) * (18 + layer * 10) + tSec * speedX) % (vw + 40)) - 20;
+        const fy = ((i * 131.9 + tSec * speedY) % (vh + 40)) - 20;
+        const sx = fx < -20 ? fx + vw + 40 : fx;
+        const sy = fy < -20 ? fy + vh + 40 : fy;
+        const r = radiusBase + (i % 2) * 0.85;
+        ctx.moveTo(sx + r, sy);
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   ctx.restore();
 }
 
@@ -3363,7 +3519,7 @@ export function installQuarterViewMode(): void {
     const proj = makeProjection(this, state);
     const { tx, ty } = proj.screenToWorld(px, py);
 
-    // Check clicking "전직 제단" (Class Altar) building inside Base Village (field worldMode)
+    // Check clicking "전직 제단" (Class Altar) building inside Base Village (swapped to x:166, y:180)
     if (this.worldMode === 'field') {
       const fRect = this.__diaFieldSanctuaryHitRect;
       const hitRect =
@@ -3372,17 +3528,17 @@ export function installQuarterViewMode(): void {
         px <= fRect.x + fRect.w + 8 &&
         py >= fRect.y - 8 &&
         py <= fRect.y + fRect.h + 8;
-      const hitTiles = tx >= 136.5 && tx <= 143.5 && ty >= 179.5 && ty <= 187.5;
+      const hitTiles = tx >= 165.5 && tx <= 172.5 && ty >= 179.5 && ty <= 188.5;
       if (hitRect || hitTiles) {
         this.audio?.unlock?.();
-        this.tapMarker = { x: 140, y: 186, expiresAt: Date.now() + 900 };
+        this.tapMarker = { x: 169, y: 188, expiresAt: Date.now() + 900 };
         this.player.targetId = null;
         this.autoPlay = false;
         this.pendingHubFacilityWalkId = null;
         const doorPt =
           typeof this.findNearestWalkableTile === 'function'
-            ? this.findNearestWalkableTile(140, 186)
-            : { x: 140, y: 186 };
+            ? this.findNearestWalkableTile(169, 188)
+            : { x: 169, y: 188 };
         this.player.gridX = doorPt.x;
         this.player.gridY = doorPt.y;
         this.player.x = doorPt.x * TILE_SIZE;
@@ -3398,7 +3554,7 @@ export function installQuarterViewMode(): void {
       }
     }
 
-    // Check clicking "전직 성소" (Class Sanctuary) building inside Elwin Village
+    // Check clicking "전직 제단" (Class Altar) building inside Elwin Village (swapped to x:17.5, y:18)
     if (this.worldMode === 'elwin_hub') {
       const sRect = this.__diaSanctuaryHitRect;
       const hitRect =
@@ -3407,10 +3563,10 @@ export function installQuarterViewMode(): void {
         px <= sRect.x + sRect.w + 8 &&
         py >= sRect.y - 8 &&
         py <= sRect.y + sRect.h + 8;
-      const hitTiles = tx >= 10.8 && tx <= 16.0 && ty >= 17.6 && ty <= 22.8;
+      const hitTiles = tx >= 17.0 && tx <= 23.0 && ty >= 17.6 && ty <= 23.2;
       if (hitRect || hitTiles) {
         this.audio?.unlock?.();
-        this.tapMarker = { x: 13, y: 22, expiresAt: Date.now() + 900 };
+        this.tapMarker = { x: 20, y: 23, expiresAt: Date.now() + 900 };
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('snshero:dia-open-sanctuary'));
         }

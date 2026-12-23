@@ -40,7 +40,6 @@ import {
   ELWIN_HUB_FENCES,
   ELWIN_HUB_FLOWERS,
   ELWIN_HUB_SIZE,
-  ELWIN_HUB_STORY_NPC,
   ELWIN_ROAMING_NPCS,
   type ElwinRoamingNpcDef,
   TAVERN_INTERIOR_SIZE,
@@ -564,7 +563,8 @@ export class BrowserQuestEngine {
     dirY: number;
     nextDirAt: number;
   } | null = null;
-  private rainbowGoblinRespawnAt = Date.now() + 90000 + Math.random() * 60000;
+  private rainbowGoblinRespawnAt = Date.now() + 12000 + Math.random() * 8000;
+  private xmasPropCache = new Map<string, HTMLImageElement>();
   private whimsyPortal: {
     x: number;
     y: number;
@@ -4238,15 +4238,6 @@ export class BrowserQuestEngine {
         this.toggleTownPortal();
         return;
       }
-      // Check Story Mode Play NPC inside Elwin Base Village
-      if (
-        manhattan(worldX, worldY, ELWIN_HUB_STORY_NPC.x, ELWIN_HUB_STORY_NPC.y) <= 1 ||
-        (ELWIN_HUB_STORY_NPC.x === worldX && ELWIN_HUB_STORY_NPC.y - 1 === worldY)
-      ) {
-        this.tapMarker = { x: ELWIN_HUB_STORY_NPC.x, y: ELWIN_HUB_STORY_NPC.y, expiresAt: now + 900 };
-        this.activateTavernNpc(ELWIN_HUB_STORY_NPC);
-        return;
-      }
       // Check clicking any roaming Elwin villager NPC -> immediate friendly chat bubble!
       const clickedRoamer = this.elwinRoamingNpcs.find((r) => {
         const gx = Math.round(r.x / TILE_SIZE);
@@ -5180,17 +5171,11 @@ export class BrowserQuestEngine {
       this.tutorialFocusTile = null;
       return;
     }
-    let tileX: number;
-    let tileY: number;
-    if (facilityId === 'story_npc') {
-      tileX = ELWIN_HUB_STORY_NPC.x + 0.5;
-      tileY = ELWIN_HUB_STORY_NPC.y + 0.5;
-    } else {
-      const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === facilityId);
-      if (!fac) return;
-      tileX = fac.x + fac.wTiles * 0.5;
-      tileY = fac.y + fac.hTiles * 0.5 + 0.35;
-    }
+    const resolvedId: ElwinFacilityId = facilityId === 'story_npc' ? 'tavern' : facilityId;
+    const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === resolvedId);
+    if (!fac) return;
+    const tileX = fac.x + fac.wTiles * 0.5;
+    const tileY = fac.y + fac.hTiles * 0.5 + 0.35;
     this.tutorialFocusTile = { x: tileX, y: tileY };
     const tilePx = TILE_SIZE * this.zoom;
     const maxCamX = Math.max(0, this.width - this.viewportW / tilePx);
@@ -5209,23 +5194,13 @@ export class BrowserQuestEngine {
     const camPxX = Math.floor(this.cameraX * tilePx);
     const camPxY = Math.floor(this.cameraY * tilePx);
 
-    let minX: number;
-    let maxX: number;
-    let minY: number;
-    let maxY: number;
-    if (facilityId === 'story_npc') {
-      minX = ELWIN_HUB_STORY_NPC.x - 1.0;
-      maxX = ELWIN_HUB_STORY_NPC.x + 2.0;
-      minY = ELWIN_HUB_STORY_NPC.y - 1.6;
-      maxY = ELWIN_HUB_STORY_NPC.y + 1.2;
-    } else {
-      const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === facilityId);
-      if (!fac) return null;
-      minX = Math.min(fac.x, fac.npcX - 0.5);
-      maxX = Math.max(fac.x + fac.wTiles, fac.npcX + 1.5);
-      minY = fac.y - 0.45;
-      maxY = Math.max(fac.y + fac.hTiles, fac.npcY + 1.0);
-    }
+    const resolvedId: ElwinFacilityId = facilityId === 'story_npc' ? 'tavern' : facilityId;
+    const fac = ELWIN_HUB_FACILITIES.find((f) => f.id === resolvedId);
+    if (!fac) return null;
+    const minX = Math.min(fac.x, fac.npcX - 0.5);
+    const maxX = Math.max(fac.x + fac.wTiles, fac.npcX + 1.5);
+    const minY = fac.y - 0.45;
+    const maxY = Math.max(fac.y + fac.hTiles, fac.npcY + 1.0);
 
     const rawLeft = canvasRect.left + minX * tilePx - camPxX;
     const rawTop = canvasRect.top + minY * tilePx - camPxY;
@@ -5683,18 +5658,32 @@ export class BrowserQuestEngine {
     this.player.targetId = null;
     this.player.animState = 'idle';
     this.audio.play('npc');
+    this.audio.playOstRotation(['snowy_hearth_jazz', 'elwin_winter_carol'], 0);
     this.resetTrailAroundPlayer();
     this.centerCameraImmediate();
     this.showToast(
       this.lang === 'ko'
-        ? '엘윈 선술집에 입장했습니다! 6명의 원작 영웅 NPC와 대화하세요.'
-        : 'Entered Elwin Tavern! Talk to the 6 Webtoon Hero NPCs.',
+        ? '🎄 엘윈 선술집(홈) 크리스마스 축제에 입장했습니다! 따뜻한 캐롤 OST가 연주됩니다.'
+        : '🎄 Welcome to Elwin Tavern (Home) Christmas Festival! Festive carols are now playing.',
+    );
+    this.emitHud();
+  }
+
+  public restAtTavernHearth(): void {
+    this.player.hp = this.player.maxHp;
+    this.audio.play('heal');
+    this.showToast(
+      this.lang === 'ko'
+        ? '🎄 선술집 난로가 만찬으로 체력이 100% 회복되었습니다!'
+        : '🎄 Holiday hearth feast restored your HP to 100%!',
+      3200,
     );
     this.emitHud();
   }
 
   public exitTavernToHub(): void {
     this.audio.play('npc-end');
+    this.audio.playCustomTrack(null);
     this.enterElwinHub();
     const tavernFac = (this.assets.world.hubFacilities || []).find((f) => f.id === 'tavern');
     if (tavernFac) {
@@ -5710,6 +5699,7 @@ export class BrowserQuestEngine {
 
   public returnToFieldFromHub(): void {
     this.tutorialFocusTile = null;
+    this.audio.playCustomTrack(null);
     this.worldMode = 'field';
     this.width = this.worldWidth;
     this.height = this.worldHeight;
@@ -7809,7 +7799,7 @@ export class BrowserQuestEngine {
 
     // Real-time Day/Night Cycle (~180s per 24h day) & Dynamic Weather
     this.worldClockHour = (this.worldClockHour + dt * (24 / 180)) % 24;
-    if (now - this.lastWeatherShiftAt >= 45000) {
+    if (now - this.lastWeatherShiftAt >= 32000) {
       this.lastWeatherShiftAt = now;
       this.weather = pickNextWeather(this.lastZone, this.weather);
     }
@@ -8516,11 +8506,11 @@ export class BrowserQuestEngine {
       'whimsy_boss_king',
     ]);
 
-    // Pick a walkable tile further away in the battlefield (16..34 tiles) so the player explores to find it
+    // Pick a walkable tile nearby in the battlefield (7..13 tiles) so Santa Goblin frequently runs into view during the event
     let spawnPt: { x: number; y: number } | null = null;
     for (let attempt = 0; attempt < 36; attempt++) {
       const ang = Math.random() * Math.PI * 2;
-      const dist = 16 + Math.random() * 18;
+      const dist = 7 + Math.random() * 6;
       const cx = Math.round(px + Math.cos(ang) * dist);
       const cy = Math.round(py + Math.sin(ang) * dist);
       if (this.isInBattlefieldRegion(cx, cy) && this.isWalkable(cx, cy)) {
@@ -8679,8 +8669,8 @@ export class BrowserQuestEngine {
         expiresAt: now + 90000,
       };
       this.rainbowGoblin = null;
-      // Rare respawn: 4~6 minutes after slaying a Santa Goblin
-      this.rainbowGoblinRespawnAt = now + 240000 + Math.random() * 120000;
+      // Event active: frequent respawn (30~45s after slaying a Santa Goblin)
+      this.rainbowGoblinRespawnAt = now + 30000 + Math.random() * 15000;
       this.audio.play('teleport');
       this.showToast(
         this.lang === 'ko'
@@ -8716,16 +8706,11 @@ export class BrowserQuestEngine {
     }
     const playerInBattlefield = this.isInBattlefieldRegion(this.player.gridX, this.player.gridY);
 
-    // Rarely spawn Rainbow Goblin ONLY in battlefield regions (never in Elwin Base Village or safe zones)
+    // Frequently spawn Santa Goblin in battlefield regions during active Christmas Event
     if (!this.rainbowGoblin && !this.whimsyPortal && playerInBattlefield && now >= this.rainbowGoblinRespawnAt) {
-      // 30% chance on each check window so encounters feel rare & exciting
-      if (Math.random() < 0.3) {
-        const spawned = this.spawnRainbowGoblinInBattlefield();
-        if (!spawned) {
-          this.rainbowGoblinRespawnAt = now + 45000;
-        }
-      } else {
-        this.rainbowGoblinRespawnAt = now + 75000 + Math.random() * 60000;
+      const spawned = this.spawnRainbowGoblinInBattlefield();
+      if (!spawned) {
+        this.rainbowGoblinRespawnAt = now + 10000;
       }
       return;
     }
@@ -8734,7 +8719,7 @@ export class BrowserQuestEngine {
     // Despawn immediately if goblin somehow ended up outside a battlefield region
     if (!this.isInBattlefieldRegion(g.gridX, g.gridY)) {
       this.rainbowGoblin = null;
-      this.rainbowGoblinRespawnAt = now + 90000 + Math.random() * 60000;
+      this.rainbowGoblinRespawnAt = now + 25000 + Math.random() * 15000;
       return;
     }
     if (g.chatText && now > g.chatUntil) g.chatText = null;
@@ -8746,10 +8731,10 @@ export class BrowserQuestEngine {
       if (!this.rainbowGoblin) return;
     }
 
-    // Despawn goblin if player moved very far away (>48 tiles) with a 2~3 min cooldown (no instant re-delivery)
+    // Despawn goblin if player moved far away (>48 tiles) with quick event cooldown (25~40s)
     if (distToPlayer > 48) {
       this.rainbowGoblin = null;
-      this.rainbowGoblinRespawnAt = now + 120000 + Math.random() * 60000;
+      this.rainbowGoblinRespawnAt = now + 25000 + Math.random() * 15000;
       return;
     }
 
@@ -11431,14 +11416,22 @@ export class BrowserQuestEngine {
       }
       ctx.stroke();
     } else if (this.weather === 'snow') {
-      const flakes = 68;
-      for (let parity = 0; parity < 2; parity++) {
-        ctx.fillStyle = parity === 0 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(224, 242, 254, 0.65)';
+      const flakes = 112;
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.fillStyle =
+          layer === 2
+            ? 'rgba(255, 255, 255, 0.94)'
+            : layer === 1
+              ? 'rgba(224, 242, 254, 0.78)'
+              : 'rgba(186, 230, 253, 0.56)';
         ctx.beginPath();
-        for (let i = parity; i < flakes; i += 2) {
-          const sx = camX + ((i * 157.3 + Math.sin(t * 0.0015 + i) * 22 + t * 0.06) % (w + 30)) - 15;
-          const sy = camY + ((i * 109.1 + t * 0.14) % (h + 30)) - 15;
-          const r = (i % 3) + 1.5;
+        const speedY = 0.08 + layer * 0.055;
+        const speedX = 0.025 + layer * 0.02;
+        const rBase = 1.6 + layer * 1.35;
+        for (let i = layer; i < flakes; i += 3) {
+          const sx = camX + ((i * 157.3 + Math.sin(t * 0.0014 + i * 0.7) * (18 + layer * 8) + t * speedX) % (w + 30)) - 15;
+          const sy = camY + ((i * 109.1 + t * speedY) % (h + 30)) - 15;
+          const r = rBase + (i % 2) * 0.75;
           ctx.moveTo(sx + r, sy);
           ctx.arc(sx, sy, r, 0, Math.PI * 2);
         }
@@ -15103,7 +15096,62 @@ export class BrowserQuestEngine {
         });
       }
 
-      // Two 3D Oak Card Tables with Green Duel Felt, Scattered Cards, Candles & Stools
+      // Helper for lazy Christmas Tavern props
+      const getTavernXmasImg = (key: 'xmas_tree' | 'xmas_wreath' | 'xmas_gifts' | 'xmas_fireplace'): HTMLImageElement | null => {
+        let img = this.xmasPropCache.get(key);
+        if (!img && typeof Image !== 'undefined') {
+          img = new Image();
+          img.decoding = 'async';
+          img.src = `/quest-assets/buildings/${key}.webp`;
+          this.xmasPropCache.set(key, img);
+        }
+        return img && img.complete && img.naturalWidth > 0 ? img : null;
+      };
+
+      // Twinkling Christmas fairy-light garlands strung along top rafters
+      ctx.save();
+      const lightColors = ['#fde047', '#ef4444', '#4ade80', '#38bdf8'];
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let gx = 1; gx <= w - 2; gx++) {
+        const lx = (gx + 0.5) * tilePx;
+        const sag = Math.sin((gx % 4) * (Math.PI / 4)) * tilePx * 0.28;
+        const ly = 0.22 * tilePx + sag;
+        if (gx === 1) ctx.moveTo(lx, ly);
+        else ctx.lineTo(lx, ly);
+      }
+      ctx.stroke();
+      for (let gx = 1; gx <= w - 2; gx++) {
+        const lx = (gx + 0.5) * tilePx;
+        const sag = Math.sin((gx % 4) * (Math.PI / 4)) * tilePx * 0.28;
+        const ly = 0.24 * tilePx + sag;
+        const glow = 0.55 + 0.45 * Math.sin(now * 0.006 + gx);
+        ctx.globalAlpha = glow;
+        ctx.fillStyle = lightColors[gx % lightColors.length];
+        ctx.beginPath();
+        ctx.arc(lx, ly, Math.max(2, tilePx * 0.11), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Overlay Nano Banana 3 Holly Wreaths flanking the north hearth wall
+      const wreathImg = getTavernXmasImg('xmas_wreath');
+      if (wreathImg) {
+        for (const wx of [6.2, 17.8]) {
+          const wSz = 1.45 * tilePx;
+          ctx.drawImage(wreathImg, wx * tilePx - wSz * 0.5, 0.28 * tilePx, wSz, wSz);
+        }
+      }
+
+      // Overlay Nano Banana 3 Christmas Fireplace with stockings if loaded, else fallback stone hearth
+      const fpImg = getTavernXmasImg('xmas_fireplace');
+      if (fpImg) {
+        const fSz = 2.6 * tilePx;
+        ctx.drawImage(fpImg, 12.0 * tilePx - fSz * 0.5, 0.05 * tilePx, fSz, fSz);
+      }
+
+      // Two 3D Oak Banquet Tables with Festive Crimson/Gold Runners, Holiday Feast Plates & Candles
       for (const tblX of [7, 15]) {
         drawQueue.push({
           sortY: 8.9 * TILE_SIZE,
@@ -15133,17 +15181,22 @@ export class BrowserQuestEngine {
             ctx.fillRect(tx + 4, ty + th, tw - 4, 0.32 * tilePx);
             ctx.fillStyle = '#451a03';
             ctx.fillRect(tx + 0.15 * tilePx, ty + th * 0.72, tw - 0.3 * tilePx, 0.45 * tilePx);
-            // Table top & duel felt
+            // Table top & Crimson-Gold Christmas banquet runner
             ctx.fillStyle = '#78350f';
             ctx.fillRect(tx, ty, tw, th * 0.82);
             ctx.fillStyle = '#92400e';
             ctx.fillRect(tx + 2, ty + 2, tw - 4, th * 0.76);
-            ctx.fillStyle = '#14532d';
-            ctx.fillRect(tx + 0.22 * tilePx, ty + 0.2 * tilePx, tw - 0.44 * tilePx, th * 0.54);
-            // Scattered SNSHero cards & gold coins on table
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(tx + 0.22 * tilePx, ty + 0.22 * tilePx, tw - 0.44 * tilePx, th * 0.48);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(tx + 0.22 * tilePx, ty + 0.22 * tilePx, tw - 0.44 * tilePx, th * 0.48);
+            // Holiday feast mugs & gingerbread plates
             ctx.fillStyle = '#fef3c7';
-            ctx.fillRect(tx + 0.45 * tilePx, ty + 0.48 * tilePx, 0.22 * tilePx, 0.3 * tilePx);
-            ctx.fillRect(tx + 1.25 * tilePx, ty + 0.62 * tilePx, 0.22 * tilePx, 0.3 * tilePx);
+            ctx.beginPath();
+            ctx.arc(tx + 0.52 * tilePx, ty + 0.52 * tilePx, 0.18 * tilePx, 0, Math.PI * 2);
+            ctx.arc(tx + 1.46 * tilePx, ty + 0.58 * tilePx, 0.18 * tilePx, 0, Math.PI * 2);
+            ctx.fill();
             // Flickering table candle
             const cFlicker = 0.8 + Math.sin(now * 0.015 + tblX) * 0.2;
             ctx.fillStyle = '#fde68a';
@@ -15153,6 +15206,47 @@ export class BrowserQuestEngine {
             ctx.arc(tx + tw * 0.5, ty + 0.38 * tilePx, 3.5, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
+          },
+        });
+      }
+
+      // Grand Glowing Nano Banana 3 Christmas Tree & Gift Piles in Center Plaza of Tavern
+      drawQueue.push({
+        sortY: 6.45 * TILE_SIZE,
+        draw: () => {
+          const tImg = getTavernXmasImg('xmas_tree');
+          const gImg = getTavernXmasImg('xmas_gifts');
+          const cx = 12.0 * tilePx;
+          const cy = 6.35 * tilePx;
+          const tSz = 3.6 * tilePx;
+          ctx.save();
+          const glow = ctx.createRadialGradient(cx, cy - tSz * 0.35, tSz * 0.08, cx, cy - tSz * 0.35, tSz * 0.65);
+          glow.addColorStop(0, 'rgba(253, 224, 71, 0.36)');
+          glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(cx, cy - tSz * 0.35, tSz * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+          if (tImg) {
+            ctx.drawImage(tImg, cx - tSz * 0.5, cy - tSz * 0.9, tSz, tSz);
+          }
+          if (gImg) {
+            const gSz = 1.65 * tilePx;
+            ctx.drawImage(gImg, cx - tSz * 0.56, cy - gSz * 0.72, gSz, gSz);
+            ctx.drawImage(gImg, cx + tSz * 0.14, cy - gSz * 0.72, gSz, gSz);
+          }
+          ctx.restore();
+        },
+      });
+      for (const [gx, gy] of [[3.5, 9.2], [20.5, 9.2]]) {
+        drawQueue.push({
+          sortY: gy * TILE_SIZE,
+          draw: () => {
+            const gImg = getTavernXmasImg('xmas_gifts');
+            if (gImg) {
+              const gSz = 1.65 * tilePx;
+              ctx.drawImage(gImg, gx * tilePx - gSz * 0.5, gy * tilePx - gSz * 0.8, gSz, gSz);
+            }
           },
         });
       }
@@ -15683,14 +15777,7 @@ export class BrowserQuestEngine {
           animState: r.animState === 'move' ? 'walk' : 'idle',
         });
       }
-      queueActor({
-        x: ELWIN_HUB_STORY_NPC.x * TILE_SIZE,
-        y: ELWIN_HUB_STORY_NPC.y * TILE_SIZE,
-        artKey: ELWIN_HUB_STORY_NPC.spriteId,
-        name: this.lang === 'ko' ? '헤르쿨' : 'Hercul',
-        sub: this.lang === 'ko' ? '📖 스토리모드' : '📖 Story Mode',
-        color: ELWIN_HUB_STORY_NPC.accentColor,
-      });
+      // Active Elwin villagers only in Base Village (story-forbidden card NPCs removed)
     }
 
     // Queue real-time online peers currently inside this same Base Village / Tavern / Library!

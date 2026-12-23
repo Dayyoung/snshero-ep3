@@ -3501,7 +3501,7 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {/* Tavern NPC /card Sub-Game Portal Modal */}
+      {/* Tavern Christmas (Home) NPC Interaction Modal */}
       {tavernNpcConfirm && (
         <div
           data-testid={`tavern-npc-modal-${tavernNpcConfirm.action}`}
@@ -3539,26 +3539,41 @@ export const QuestApp: React.FC = () => {
               {lang === 'ko' ? tavernNpcConfirm.descKo : tavernNpcConfirm.descEn}
             </p>
             <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                data-testid="tavern-npc-go-game-btn"
-                onClick={() => {
-                  try {
-                    sessionStorage.setItem('snshero_quest_return_tavern', '1');
-                  } catch {
-                    // ignore
-                  }
-                  window.location.href = tavernNpcConfirm.gameUrl;
-                }}
-                className={`${overlayPrimary} flex-1`}
-              >
-                {lang === 'ko' ? '입장하기 (/card)' : 'Enter (/card)'}
-              </button>
+              {tavernNpcConfirm.action === 'heal' && (
+                <button
+                  type="button"
+                  data-testid="tavern-npc-heal-btn"
+                  onClick={() => {
+                    engineRef.current?.restAtTavernHearth?.();
+                    setTavernNpcConfirm(null);
+                  }}
+                  className={`${overlayPrimary} flex-1`}
+                >
+                  {lang === 'ko' ? '🎄 만찬 휴식 (생명·마나 100% 회복)' : '🎄 Holiday Feast (Full HP/MP)'}
+                </button>
+              )}
+              {tavernNpcConfirm.action === 'concert' && (
+                <button
+                  type="button"
+                  data-testid="tavern-npc-concert-btn"
+                  onClick={() => {
+                    setTavernNpcConfirm(null);
+                    setActiveModal('concert_hall');
+                  }}
+                  className={`${overlayPrimary} flex-1`}
+                >
+                  {lang === 'ko' ? '🎵 음악연주장 (OST 전체 듣기)' : '🎵 Open Concert Hall (OST)'}
+                </button>
+              )}
               <button
                 type="button"
                 data-testid="tavern-npc-cancel-btn"
                 onClick={() => setTavernNpcConfirm(null)}
-                className={`${overlaySecondary} px-4`}
+                className={
+                  tavernNpcConfirm.action === 'heal' || tavernNpcConfirm.action === 'concert'
+                    ? `${overlaySecondary} px-4`
+                    : `${overlayPrimary} flex-1`
+                }
               >
                 {strings.close}
               </button>

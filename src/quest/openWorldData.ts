@@ -379,24 +379,28 @@ export function getTimeOfDayLighting(clockHour: number): TimeOfDayLighting {
 }
 
 export function pickNextWeather(zone: ZoneId, prev: WeatherKind): WeatherKind {
+  // Christmas Festival: snow frequently falls across all zones (~50% chance)
+  if (prev !== 'snow' && Math.random() < 0.52) {
+    return 'snow';
+  }
   if (zone === 'village' || zone === 'cave') {
-    const pool: WeatherKind[] = zone === 'village' ? ['clear', 'snow', 'wind'] : ['clear', 'wind'];
+    const pool: WeatherKind[] = zone === 'village' ? ['clear', 'snow', 'wind', 'snow'] : ['clear', 'wind', 'snow'];
     const filtered = pool.filter((w) => w !== prev);
     return filtered[Math.floor(Math.random() * filtered.length)] || 'snow';
   }
   if (zone === 'beach' || zone === 'forest') {
-    const pool: WeatherKind[] = ['clear', 'rain', 'wind'];
+    const pool: WeatherKind[] = ['clear', 'snow', 'rain', 'wind'];
     const filtered = pool.filter((w) => w !== prev);
-    return filtered[Math.floor(Math.random() * filtered.length)] || 'rain';
+    return filtered[Math.floor(Math.random() * filtered.length)] || 'snow';
   }
   if (zone === 'desert' || zone === 'lavaland') {
-    const pool: WeatherKind[] = ['clear', 'wind', 'rain'];
+    const pool: WeatherKind[] = ['clear', 'wind', 'snow'];
     const filtered = pool.filter((w) => w !== prev);
-    return filtered[Math.floor(Math.random() * filtered.length)] || 'wind';
+    return filtered[Math.floor(Math.random() * filtered.length)] || 'snow';
   }
   const pool: WeatherKind[] = ['clear', 'rain', 'wind', 'snow'];
   const filtered = pool.filter((w) => w !== prev);
-  return filtered[Math.floor(Math.random() * filtered.length)] || 'wind';
+  return filtered[Math.floor(Math.random() * filtered.length)] || 'snow';
 }
 
 export function getWeatherMeta(weather: WeatherKind): { labelKo: string; labelEn: string; icon: string } {
