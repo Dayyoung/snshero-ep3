@@ -20,6 +20,12 @@ import {
 } from 'lucide-react';
 import { DIA_CLASS_MAP } from './diaSkillsData';
 import {
+  getD2FcrFrames,
+  getD2FhrStunReduction,
+  getD2FrwSpeedMult,
+  getD2IasAttackSpeedMult,
+} from './diaD2CombatFormulas';
+import {
   DIA_BAG_CAPACITY,
   DIA_STASH_CAPACITY,
   assignPotionToBelt,
@@ -581,9 +587,9 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
                 </span>
               </div>
               <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '강타 / 치명 / 뎀감' : 'CB / DS / DR'}</span>
+                <span className="text-[10px] sm:text-xs text-[#574b42] leading-tight">{ko ? '강타 / 치명 / 출혈 / 뎀감' : 'CB / DS / OW / DR'}</span>
                 <span className="font-black text-[#241c17] leading-tight">
-                  {derived.cbPct}/{derived.dsPct}/{derived.drPct}%
+                  {derived.cbPct}/{derived.dsPct}/{derived.owPct}/{derived.drPct}%
                 </span>
               </div>
               <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
@@ -607,6 +613,61 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
             </div>
           </>
         )}
+
+        {/* Authentic D2R Speed Breakpoints (FCR Frames / IAS+WSM / FHR / FRW) */}
+        {(() => {
+          const fcrInfo = getD2FcrFrames(profile.classId, derived.fcrPct);
+          const iasMult = getD2IasAttackSpeedMult(derived.iasPct, derived.weaponSpeed);
+          const fhrRedPct = Math.round(getD2FhrStunReduction(derived.fhrPct) * 100);
+          const frwMult = getD2FrwSpeedMult(derived.frwPct);
+          return (
+            <div
+              data-testid="dia-d2-breakpoints"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5 text-[10px] dia-tabular"
+            >
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1">
+                <div className="text-[#574b42] font-bold">{ko ? '패캐 (FCR)' : 'FCR'}</div>
+                <div className="font-black text-[#1d4ed8]">
+                  {derived.fcrPct}% · {fcrInfo.frames}f
+                </div>
+                <div className="text-[9px] text-[#6b6058]">
+                  {fcrInfo.nextBp !== null
+                    ? ko
+                      ? `다음 BP ${fcrInfo.nextBp}%`
+                      : `Next BP ${fcrInfo.nextBp}%`
+                    : 'MAX BP'}
+                </div>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1">
+                <div className="text-[#574b42] font-bold">{ko ? '공속 (IAS)' : 'IAS'}</div>
+                <div className="font-black text-[#92400e]">
+                  {derived.iasPct}% · ×{iasMult.toFixed(2)}
+                </div>
+                <div className="text-[9px] text-[#6b6058]">
+                  WSM {derived.weaponSpeed > 0 ? `+${derived.weaponSpeed}` : derived.weaponSpeed}
+                </div>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1">
+                <div className="text-[#574b42] font-bold">{ko ? '패힛 (FHR)' : 'FHR'}</div>
+                <div className="font-black text-[#365f4d]">
+                  {derived.fhrPct}% · -{fhrRedPct}%
+                </div>
+                <div className="text-[9px] text-[#6b6058]">
+                  {ko ? '경직 단축' : 'Stun Red.'}
+                </div>
+              </div>
+              <div className="rounded-sm border border-[#ded3c7] bg-[#faf7f0] px-2 py-1">
+                <div className="text-[#574b42] font-bold">{ko ? '달려 (FRW)' : 'FRW'}</div>
+                <div className="font-black text-[#7c3aed]">
+                  {derived.frwPct}% · ×{frwMult.toFixed(2)}
+                </div>
+                <div className="text-[9px] text-[#6b6058]">
+                  {ko ? '이동 배율' : 'Move Mult'}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Total Resistance Summary + 4 Elemental Resistances (Visible in both Simple & Expert modes) */}
         <div className="space-y-1.5 pt-1">

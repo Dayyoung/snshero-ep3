@@ -1373,6 +1373,18 @@ function damageMobWithCurseMod(
         isRangedWpn,
       );
       mob.__diaNoRegenUntil = now + 8000;
+      if ((mob.__diaOwTxtAt || 0) < now - 1100) {
+        mob.__diaOwTxtAt = now;
+        pushFloatingTextSafe(
+          engine,
+          mob.x + 14,
+          mob.y - (mob.radius || 18) - 30,
+          engine.lang === 'ko' ? '상처 악화!' : 'WOUNDS!',
+          '#dc2626',
+          0.7,
+          true,
+        );
+      }
     }
 
     const leechMult = getD2DifficultyLeechMult(derived.reincarnation);

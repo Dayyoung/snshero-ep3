@@ -15,6 +15,24 @@ import {
   type DiaRpgProfile,
 } from './diaRpgState';
 import { getDiaSkillIconUrl } from './diaSkillSpriteMap';
+import {
+  getD2SkillCastDelaySec,
+  getD2SkillManaCost,
+  inferDiaSkillElement,
+  type DiaCombatElement,
+} from './diaD2CombatFormulas';
+
+const ELEMENT_BADGE_META: Record<
+  DiaCombatElement,
+  { ko: string; en: string; cls: string }
+> = {
+  physical: { ko: '물리', en: 'Physical', cls: 'border-[#78716c] bg-[#f5f5f4] text-[#44403c]' },
+  fire: { ko: '화염', en: 'Fire', cls: 'border-[#ea580c]/50 bg-[#fff7ed] text-[#c2410c]' },
+  cold: { ko: '냉기', en: 'Cold', cls: 'border-[#0284c7]/50 bg-[#f0f9ff] text-[#0369a1]' },
+  lightning: { ko: '번개', en: 'Lightning', cls: 'border-[#ca8a04]/50 bg-[#fefce8] text-[#a16207]' },
+  poison: { ko: '독', en: 'Poison', cls: 'border-[#16a34a]/50 bg-[#f0fdf4] text-[#15803d]' },
+  magic: { ko: '마법', en: 'Magic', cls: 'border-[#7c3aed]/50 bg-[#f5f3ff] text-[#6d28d9]' },
+};
 
 interface DiaSkillTreePanelProps {
   profile: DiaRpgProfile;
@@ -491,6 +509,25 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
     ? cls.trees.flatMap((t) => t.skills.filter((s) => s.prereqs.includes(activeSkill.id)))
     : [];
   const activeSynergy = activeSkill ? computeDiaSkillSynergyBonus(profile, activeSkill.id) : { totalPct: 0, breakdown: [] };
+  const activeElement = activeSkill ? inferDiaSkillElement(activeSkill) : null;
+  const activeManaCost = activeSkill
+    ? getD2SkillManaCost(activeSkill, activeEffectiveRank > 0 ? activeEffectiveRank : 1)
+    : 0;
+  const activeNextManaCost =
+    activeSkill && activeHardRank > 0 && activeHardRank < activeSkill.maxRank
+      ? getD2SkillManaCost(activeSkill, activeEffectiveRank + 1)
+      : null;
+  const activeCastDelaySec = activeSkill ? getD2SkillCastDelaySec(activeSkill.id) : 0;
+  const activeSynergyTargets = activeSkill
+    ? cls.trees.flatMap((t) =>
+        t.skills
+          .map((s) => {
+            const match = s.synergies?.find((syn) => syn.sourceSkillId === activeSkill.id);
+            return match ? { skill: s, pctPerRank: match.pctPerRank } : null;
+          })
+          .filter((x): x is { skill: DiaSkillDef; pctPerRank: number } => Boolean(x)),
+      )
+    : [];
 
   const relatedPrereqIds = new Set(activePrereqs.map((s) => s.id));
   const relatedUnlockIds = new Set(activeDownstream.map((s) => s.id));
@@ -692,6 +729,37 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                   <span className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-bold text-[#574b42] dia-tabular">
                     Lv.{activeSkill.reqLevel}
                   </span>
+                  {activeElement && (
+                    <span
+                      data-testid="dia-skill-element-badge"
+                      className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-black ${ELEMENT_BADGE_META[activeElement].cls}`}
+                    >
+                      {lang === 'ko'
+                        ? ELEMENT_BADGE_META[activeElement].ko
+                        : ELEMENT_BADGE_META[activeElement].en}
+                    </span>
+                  )}
+                  {activeManaCost > 0 && (
+                    <span
+                      data-testid="dia-skill-mana-badge"
+                      className="rounded-sm border border-[#3b82f6]/45 bg-[#eff6ff] px-1.5 py-0.5 text-[10px] font-black text-[#1d4ed8] dia-tabular"
+                    >
+                      {lang === 'ko' ? `마나 ${activeManaCost}` : `Mana ${activeManaCost}`}
+                      {activeNextManaCost !== null && activeNextManaCost !== activeManaCost
+                        ? ` → ${activeNextManaCost}`
+                        : ''}
+                    </span>
+                  )}
+                  {activeCastDelaySec > 0 && (
+                    <span
+                      data-testid="dia-skill-delay-badge"
+                      className="rounded-sm border border-[#d97706]/45 bg-[#fffbeb] px-1.5 py-0.5 text-[10px] font-black text-[#92400e] dia-tabular"
+                    >
+                      {lang === 'ko'
+                        ? `시전 지연 ${activeCastDelaySec}초`
+                        : `Delay ${activeCastDelaySec}s`}
+                    </span>
+                  )}
                   <span
                     className={`text-xs font-black dia-tabular ${
                       activeIsBoosted ? 'text-[#1d4ed8]' : 'text-[#704c24]'
@@ -832,6 +900,29 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                         </button>
                       );
                     })}
+                  </div>
+                )}
+
+                {/* Reverse Synergy Targets: Which skills gain damage from hard points in this skill */}
+                {activeSynergyTargets.length > 0 && (
+                  <div
+                    data-testid="dia-skill-synergy-targets"
+                    className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]"
+                  >
+                    <span className="font-black text-[#7c3aed]">
+                      {lang === 'ko' ? '강화 대상:' : 'Boosts:'}
+                    </span>
+                    {activeSynergyTargets.map(({ skill: tgt, pctPerRank }) => (
+                      <button
+                        key={tgt.id}
+                        type="button"
+                        onClick={() => handleJumpToSkill(tgt)}
+                        className="inline-flex items-center gap-1 rounded-sm border border-[#c4b5fd] bg-[#f5f3ff] px-1.5 py-0.5 font-bold text-[#6d28d9] dia-tabular transition hover:brightness-97"
+                      >
+                        <span>{lang === 'ko' ? tgt.nameKo : tgt.nameEn}</span>
+                        <span className="text-[9px] opacity-85">+{pctPerRank}%/Lv</span>
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>

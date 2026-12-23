@@ -7896,3 +7896,18 @@
   - `npm run build` 통과 (`EXIT=0`, 1,923 modules).
   - Playwright E2E 검증: 44/44종 `HTTP 200 image/png` 서빙 확인, 데스크톱(`1280×800`, `/game.html?lang=ko`) 및 모바일(`390×844`, `/game.html?lang=en`) 모두 가로 스크롤 `0px`, 앱 콘솔/페이지 에러 `0`건.
 - **다음 과제**: 장비·장신구·참·주얼 44종 전수 리마스터 완료. 원하실 경우 룬(33종)·보석(7종+)·포션(4종) 소모품/소켓 아이콘 리마스터 또는 추가 D2R 시스템 정밀화로 이어서 진행 가능.
+
+## 2026-12-23 — D2R 포션(21)·보석/해골(35)·룬(33) 총 89종 전수 Nano Banana 3 리마스터(아이템 133/133종 100%) 및 전투·스킬·UI 고도화
+- **에셋 100% 리마스터 완료 (`public/dia-assets/items/`, 이번 회차 89종 → 누적 133/133종)**:
+  - Google Flow 프로젝트(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`) `Nano Banana 3` (`1:1`, `2K`, 사고 수준 `높음`) 3×3 그리드 10배치 생성·육안 검수 및 `256×256` RGBA 투명 PNG 분할 (독 가스 물약·에메랄드는 `#FF00FF` 마젠타 크로마키 분리로 녹색 손실 0% 달성).
+  - **포션 21종**: `pot_heal_1..5`, `pot_mana_1..5`, `pot_rejuv_1..2`, `pot_stamina`, `pot_antidote`, `pot_thawing`, `pot_oil_1..3`, `pot_gas_1..3`.
+  - **보석·해골 35종**: `gem_amethyst_1..5`, `gem_diamond_1..5`, `gem_emerald_1..5`, `gem_ruby_1..5`, `gem_sapphire_1..5`, `gem_topaz_1..5`, `gem_skull_1..5` (최하급 조각→하급→일반→상급→최상급 별빛 컷팅 5단계 진화).
+  - **룬 33종 (`rune_01.png`~`rune_33.png`)**: `El`~`Zod` 하급·중급·상급·신화급 하이룬(`Vex`~`Zod`) 단계별 고대 룬석 및 속성 문양 차별화.
+- **전투 · 스킬 · UI 고도화**:
+  - `src/dia/DiaSkillTreePanel.tsx`: 선택 스킬 상세 패널에 **원소 속성 배지**(`inferDiaSkillElement`: 물리/화염/냉기/번개/독/마법), **마나 소모량 & 다음 레벨 변화**(`getD2SkillManaCost`), **시전 지연**(`getD2SkillCastDelaySec`), **역방향 시너지("강화 대상 / Boosts")** 클릭 점프 버튼 목록 추가(한·영 동시 지원).
+  - `src/dia/DiaCharacterAndInventory.tsx`: 캐릭터 스탯창에 **D2 브레이크포인트 & 속도 분석 패널(`data-testid="dia-d2-breakpoints"`)** 추가 — FCR 현재 프레임(`Xf`) 및 다음 BP(`getD2FcrFrames`), IAS+무기 WSM 실효 공속 배율(`getD2IasAttackSpeedMult`), FHR 경직 단축(`getD2FhrStunReduction`), FRW 이동 배율(`getD2FrwSpeedMult`) 실시간 표시 및 Expert 스탯에 **상처 악화(`owPct`)** 합산 표기.
+  - `src/dia/diaArenaSkillsBridge.ts`: **상처 악화(Open Wounds)** 발동 시 D2 전투 플로팅 피드백(`상처 악화!` / `WOUNDS!`) 출력 추가.
+- **검증 결과**:
+  - `public/dia-assets/items/` 전체 **133/133종** PNG 무결성 검사(`256×256` RGBA, 4모서리 투명, 결함 `0`건).
+  - `npm run build` 통과 (`EXIT=0`, 1,923 modules).
+  - Playwright E2E 실측: 133/133종 `HTTP 200 image/png` 서빙 확인, 데스크톱(`1280×800`, `/game.html?lang=ko`) 및 모바일(`390×844`, `/game.html?lang=en`) 가로 스크롤 `0px`, 앱 콘솔/페이지 에러 `0`건.
