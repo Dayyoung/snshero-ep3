@@ -7863,3 +7863,16 @@
   - `bar_whirlwind`에 전방/적 방향 최대 `115px` 실제 관통 돌진 이동 및 짧은 회피 프레임(`0.25s`)을 부여하고 경로 위 적을 2타 타격.
   - 오토 틱에서 `bar_war_cry` 위기 기절(3마리 이상 근접 시), 근접 스킬 사거리(`165px`) 초과 시 `bar_leap_attack`/`bar_leap`/`pal_charge` 돌진 우선(또는 접근 대기), D2 허리띠 물약(HP 30% 미만 활력 우선·치유/마나) 자동 사용 연동.
 - **검증**: `npx tsc --noEmit`(타깃 파일 오류 0건), `npm run build` 성공, `getArenaConfigForEpisode(30, 0/1/2)` 수치 검증 및 Lv.47 야만용사 EP 30 타워모드 Playwright E2E 검증 완료.
+
+## 2026-12-23 — 테스트용 채팅 슬래시 명령어 4종 추가 (`/test <직업> <레벨>`, `/test itemst`, `/test item <id>`, `/test item all`)
+- **수정 내역**:
+  - `src/dia/diaDropEngine.ts`: `DIA_D2_UNIQUES`(76종)·`ALL_DIA_SET_PIECES`(69종)·`DIA_D2_RUNEWORDS`(83종) 총 **228종**에 1-based 순번(`#1~#228`)과 문자열 ID를 부여하는 `getDiaTestItemCatalog()`, 단건 생성 `buildDiaTestCatalogItem()`, 전량 생성 `buildAllDiaTestCatalogItems()` 추가.
+  - `src/dia/diaRpgState.ts`: `applyDiaClassLevelTest(classId, targetLevel)`(8개 직업·레벨 1~99 즉시 전환 및 스탯·스킬 포인트 재계산), `grantDiaTestItems(items, dedupe)`(40칸 일반 가방 제한 우회 지급 및 `loadProfileFromStorage` 복원 상한 `320` 상향), `testCatalogModalOpen` 상태 및 `openDiaTestCatalogModal()`/`closeDiaTestCatalogModal()` 추가.
+  - `src/dia/diaEngineBridge.ts`:
+    - `/test <직업> [레벨]` (한/영 및 축약어 별칭 지원, 예: `/test amazon 30`, `/test 아마존 30`): 직업·레벨 즉시 전환, 필드/타워 스탯·HUD 실시간 동기화.
+    - `/test itemst` (별칭 `/test items`, `/test itemlist`): 228종 아이템 ID 도감 모달 오픈 및 채팅창/개발자 콘솔(`console.table`) 목록 출력.
+    - `/test item <번호|코드>` (예: `/test item 30` → `#30 사신의 종소리`): 해당 번호 또는 ID의 전설·세트·룬워드 즉시 지급.
+    - `/test item all`: 228종 전체 중복 제외 일괄 지급.
+    - 모바일 채팅 `전송` 버튼 클릭 시에도 슬래시 명령어가 즉시 실행되도록 `BrowserQuestEngine.prototype.sendLiveChat` 훅 연결.
+  - `src/dia/DiaRpgOverlay.tsx`: `/test itemst` 전용 모바일 최적화 도감 브라우저 모달(`data-testid="dia-test-catalog-modal"`, 카테고리 탭·번호/이름 검색·원탭 `획득`·`전체 획득` 버튼) 추가.
+- **검증**: `npm run build` 통과(`EXIT=0`, 1,923 modules), `tsc --noEmit` 수정 파일 4건 0에러, `npx tsx` 228종 전체 생성·룬워드 매칭·`/test amazon 30`·`/test item 30`·`/test item all` 단위 검증 통과, Playwright 모바일(`390×844 ko`)·데스크톱(`1280×800 en`) 실측 통과(콘솔/페이지 에러 0건, 가로 오버플로우 없음, `localStorage` 230개 아이템 약 199KB 저장 및 아마존 Lv.30/스탯 +145/스킬 +30 UI 스크린샷 확인).

@@ -16,10 +16,12 @@ import {
   DIA_CLASS_MAP,
   type DiaClassId,
 } from './diaSkillsData';
-import { getActiveDiaEngine } from './diaEngineBridge';
+import { getActiveDiaEngine, handleDiaSlashCommand } from './diaEngineBridge';
+import { getDiaTestItemCatalog } from './diaDropEngine';
 import {
   autoInvestRecommendedDiaSkills,
   autoInvestRecommendedDiaStats,
+  closeDiaTestCatalogModal,
   closeEp4SetupModal,
   completeEp4Setup,
   getDiaRpgState,
@@ -60,6 +62,27 @@ export const DiaRpgOverlay: React.FC = () => {
   const prevUnspentSkillsRef = useRef<number>(state.profile.unspentSkillPoints);
   const [statAutoSeconds, setStatAutoSeconds] = useState<number | null>(null);
   const prevUnspentStatsRef = useRef<number>(state.profile.unspentStatPoints);
+  const [testCatTab, setTestCatTab] = useState<'all' | 'unique' | 'set' | 'runeword'>('all');
+  const [testCatQuery, setTestCatQuery] = useState<string>('');
+  const testCatalogRows = useMemo(
+    () => (state.testCatalogModalOpen ? getDiaTestItemCatalog() : []),
+    [state.testCatalogModalOpen],
+  );
+  const filteredTestCatalogRows = useMemo(() => {
+    if (!testCatalogRows.length) return [];
+    const q = testCatQuery.trim().toLowerCase();
+    return testCatalogRows.filter((row) => {
+      if (testCatTab !== 'all' && row.category !== testCatTab) return false;
+      if (!q) return true;
+      return (
+        String(row.numId) === q ||
+        `#${row.numId}` === q ||
+        row.strId.toLowerCase().includes(q) ||
+        row.nameKo.toLowerCase().includes(q) ||
+        row.nameEn.toLowerCase().includes(q)
+      );
+    });
+  }, [testCatalogRows, testCatTab, testCatQuery]);
 
   const transitionAfterSkillsInvested = () => {
     const fresh = getDiaRpgState();
@@ -1402,6 +1425,148 @@ export const DiaRpgOverlay: React.FC = () => {
               {state.announcement && (
                 <div className="rounded-sm border border-[#365f4d]/45 bg-[#365f4d]/10 px-3 py-2 text-xs font-black text-[#365f4d]">
                   {state.announcement}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+       * MODAL 6: /test itemst Catalog Browser (Unique / Set / Runeword IDs)
+       * =================================================================== */}
+      {state.testCatalogModalOpen && (
+        <div
+          data-testid="dia-test-catalog-modal"
+          className="pointer-events-auto fixed inset-0 z-[78] flex h-[100dvh] items-center justify-center bg-[#241c17]/65 p-2 sm:p-4 font-mono"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'ko' ? '테스트 아이템 도감 ID 목록' : 'Test Item Catalog IDs'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeDiaTestCatalogModal();
+          }}
+        >
+          <div className="dia-d2-window flex max-h-[86dvh] sm:max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-none border border-[#574b42]/50 bg-[#fdfcfc]">
+            <div className="dia-d2-header flex shrink-0 items-center justify-between gap-2 border-b border-[#ded3c7] bg-[#f5eee3] px-3 py-2.5 sm:px-4">
+              <div className="min-w-0">
+                <div className="text-[10px] font-black uppercase tracking-[0.14em] text-[#704c24]">
+                  /test itemst · /test item &lt;id&gt; · /test item all
+                </div>
+                <h2 className="truncate text-sm sm:text-base font-black text-[#241c17]">
+                  {lang === 'ko'
+                    ? `전설·세트·룬워드 아이템 ID 목록 (${testCatalogRows.length}종)`
+                    : `Unique · Set · Runeword Item IDs (${testCatalogRows.length})`}
+                </h2>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="dia-test-grant-all-btn"
+                  onClick={() => handleDiaSlashCommand('/test item all')}
+                  className="dia-crimson-btn min-h-[44px] rounded-sm px-3 text-xs font-black"
+                >
+                  {lang === 'ko' ? '전체 획득' : 'Get All'}
+                </button>
+                <button
+                  type="button"
+                  aria-label={lang === 'ko' ? '닫기' : 'Close'}
+                  onClick={() => closeDiaTestCatalogModal()}
+                  className="dia-paper-btn flex h-[44px] w-[44px] items-center justify-center rounded-sm"
+                >
+                  <X size={18} color="#241c17" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[#e7ddd2] bg-[#faf6f0] px-3 py-2">
+              {(['all', 'unique', 'set', 'runeword'] as const).map((tab) => {
+                const count =
+                  tab === 'all'
+                    ? testCatalogRows.length
+                    : testCatalogRows.filter((r) => r.category === tab).length;
+                const label =
+                  tab === 'all'
+                    ? lang === 'ko'
+                      ? `전체 (${count})`
+                      : `All (${count})`
+                    : tab === 'unique'
+                      ? lang === 'ko'
+                        ? `전설 (${count})`
+                        : `Unique (${count})`
+                      : tab === 'set'
+                        ? lang === 'ko'
+                          ? `세트 (${count})`
+                          : `Set (${count})`
+                        : lang === 'ko'
+                          ? `룬워드 (${count})`
+                          : `Runeword (${count})`;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setTestCatTab(tab)}
+                    className={`min-h-[38px] rounded-sm border px-2.5 text-xs font-black ${
+                      testCatTab === tab
+                        ? 'border-[#201d1d] bg-[#201d1d] text-[#fdfcfc]'
+                        : 'border-[#c6b9ab] bg-[#fdfcfc] text-[#3a3028]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+              <input
+                type="text"
+                value={testCatQuery}
+                onChange={(e) => setTestCatQuery(e.target.value)}
+                placeholder={lang === 'ko' ? '번호(#30) / 이름 검색...' : 'Filter #ID or name...'}
+                className="min-h-[38px] flex-1 min-w-[140px] rounded-sm border border-[#c6b9ab] bg-[#fdfcfc] px-2.5 text-xs font-bold text-[#241c17]"
+              />
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-1.5 bg-[#fdfcfc]">
+              {filteredTestCatalogRows.map((entry) => {
+                const catBadge =
+                  entry.category === 'unique'
+                    ? { text: lang === 'ko' ? '전설' : 'UNIQUE', cls: 'border-[#9a7325]/60 bg-[#fdf4df] text-[#7c5612]' }
+                    : entry.category === 'set'
+                      ? { text: lang === 'ko' ? '세트' : 'SET', cls: 'border-[#166534]/50 bg-[#ecfdf3] text-[#166534]' }
+                      : { text: lang === 'ko' ? '룬워드' : 'RUNEWORD', cls: 'border-[#a12f35]/50 bg-[#fdf0ed] text-[#9b2c2c]' };
+                return (
+                  <div
+                    key={entry.numId}
+                    className="flex items-center justify-between gap-2 border border-[#e7ddd2] bg-[#faf7f2] px-2.5 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-sm bg-[#201d1d] px-1.5 py-0.5 text-[11px] font-black text-[#fdfcfc]">
+                          #{entry.numId}
+                        </span>
+                        <span className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-black ${catBadge.cls}`}>
+                          {catBadge.text}
+                        </span>
+                        <span className="truncate text-xs sm:text-sm font-black text-[#241c17]">
+                          {lang === 'ko' ? entry.nameKo : entry.nameEn}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 truncate text-[11px] text-[#64574c]">
+                        {lang === 'ko' ? entry.nameEn : entry.nameKo} · ID: {entry.strId} · Req Lv.{entry.reqLevel}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid={`dia-test-get-item-${entry.numId}`}
+                      onClick={() => handleDiaSlashCommand(`/test item ${entry.numId}`)}
+                      className="min-h-[44px] shrink-0 rounded-sm border border-[#201d1d] bg-[#201d1d] px-3 text-xs font-black text-[#fdfcfc]"
+                    >
+                      {lang === 'ko' ? '획득' : 'Get'}
+                    </button>
+                  </div>
+                );
+              })}
+              {filteredTestCatalogRows.length === 0 && (
+                <div className="py-8 text-center text-xs text-[#64574c]">
+                  {lang === 'ko' ? '검색 결과 없음' : 'No matching items'}
                 </div>
               )}
             </div>

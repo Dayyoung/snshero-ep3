@@ -227,6 +227,7 @@ export interface DiaRuntimeUiState {
   buildSummary: DiaBuildSummary;
   uiMode: DiaUiMode;
   showEp4Modal: boolean;
+  testCatalogModalOpen: boolean;
   activeEpisode: number;
   inElwinVillage: boolean;
   lang: 'ko' | 'en';
@@ -513,7 +514,7 @@ function loadProfileFromStorage(): DiaRpgProfile {
     const migratedBag = Array.isArray(parsed.inventory)
       ? (parsed.inventory
           .map((item) => migrateLegacyItem(item))
-          .filter(Boolean) as DiaEquipItem[]).slice(0, DIA_BAG_CAPACITY)
+          .filter(Boolean) as DiaEquipItem[]).slice(0, 320)
       : base.inventory;
 
     const beltRaw = Array.isArray(parsed.belt) && parsed.belt.length === 4 ? parsed.belt : base.belt;
@@ -1364,6 +1365,7 @@ let runtimeState: DiaRuntimeUiState = (() => {
     buildSummary: computeDiaBuildSummary(profile),
     uiMode: loadDiaUiMode(),
     showEp4Modal: false,
+    testCatalogModalOpen: false,
     activeEpisode: 1,
     inElwinVillage: false,
     lang: 'ko',
@@ -1542,6 +1544,98 @@ export function openEp4SetupModal(forceResetSetup = false): void {
 export function closeEp4SetupModal(): void {
   runtimeState.showEp4Modal = false;
   notify();
+}
+
+export function openDiaTestCatalogModal(): void {
+  runtimeState.testCatalogModalOpen = true;
+  notify();
+}
+
+export function closeDiaTestCatalogModal(): void {
+  runtimeState.testCatalogModalOpen = false;
+  notify();
+}
+
+export function applyDiaClassLevelTest(
+  classId: DiaClassId,
+  targetLevel: number,
+): { classDef: DiaClassDef; level: number; statPoints: number; skillPoints: number } | null {
+  const cls = DIA_CLASS_MAP[classId];
+  if (!cls) return null;
+  const safeLevel = Math.max(1, Math.min(99, Math.floor(Number(targetLevel) || 1)));
+  const p = runtimeState.profile;
+  p.classId = classId;
+  p.ep4SetupCompleted = true;
+  p.level = safeLevel;
+  p.skills = {};
+  p.skillBar = [null, null, null, null];
+  p.investedStats = { str: 0, dex: 0, vit: 0, ene: 0 };
+  clearDiaLiveCombatBuffs();
+  reconcileDiaStatPoints(p);
+  reconcileDiaSkillPoints(p);
+  runtimeState.showEp4Modal = false;
+  notify(
+    runtimeState.lang === 'ko'
+      ? `[테스트 모드] ${cls.nameKo} Lv.${safeLevel} 적용 (스탯 +${p.unspentStatPoints}, 스킬 +${p.unspentSkillPoints})`
+      : `[TEST MODE] ${cls.nameEn} Lv.${safeLevel} applied (+${p.unspentStatPoints} Stats, +${p.unspentSkillPoints} Skills)`,
+  );
+  return {
+    classDef: cls,
+    level: safeLevel,
+    statPoints: p.unspentStatPoints,
+    skillPoints: p.unspentSkillPoints,
+  };
+}
+
+export function grantDiaTestItems(
+  items: DiaEquipItem[],
+  dedupe = false,
+): { added: number; totalBag: number } {
+  const p = runtimeState.profile;
+  const existingKeys = new Set<string>();
+  const keyOf = (it: DiaEquipItem | null | undefined): string | null => {
+    if (!it) return null;
+    if (it.uniqueId) return `u:${it.uniqueId}`;
+    if (it.setPieceId) return `s:${it.setPieceId}`;
+    if (it.runewordId) return `rw:${it.runewordId}`;
+    return null;
+  };
+  if (dedupe) {
+    for (const eq of Object.values(p.equipment)) {
+      const k = keyOf(eq);
+      if (k) existingKeys.add(k);
+    }
+    for (const eq of p.inventory) {
+      const k = keyOf(eq);
+      if (k) existingKeys.add(k);
+    }
+  }
+
+  let added = 0;
+  for (const item of items) {
+    const k = keyOf(item);
+    if (dedupe && k && existingKeys.has(k)) continue;
+    p.inventory.push(item);
+    recordChronicleKeysForEquip(p, item);
+    if (item.rarity === 'unique') {
+      p.dropStats.uniquesFound = (p.dropStats.uniquesFound || 0) + 1;
+    } else if (item.rarity === 'set') {
+      p.dropStats.setsFound = (p.dropStats.setsFound || 0) + 1;
+    }
+    if (k) existingKeys.add(k);
+    added += 1;
+  }
+
+  notify(
+    added === 1
+      ? runtimeState.lang === 'ko'
+        ? `[테스트 아이템] ${items[0].nameKo} 획득`
+        : `[Test Item] Acquired ${items[0].nameEn}`
+      : runtimeState.lang === 'ko'
+        ? `[테스트 아이템] ${added}종 지급 완료 (보유 ${p.inventory.length}개)`
+        : `[Test Items] Granted ${added} items (Bag: ${p.inventory.length})`,
+  );
+  return { added, totalBag: p.inventory.length };
 }
 
 let diaTestXpMult = 1;

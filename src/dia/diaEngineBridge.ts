@@ -1,10 +1,13 @@
 import { BrowserQuestEngine } from '../quest/engine';
 import {
+  applyDiaClassLevelTest,
   applyDiaResistanceToDamage,
   collectDiaDropPayload,
   computeDiaScaledXp,
   getDiaRpgState,
+  grantDiaTestItems,
   grantHoradricTestBundle,
+  openDiaTestCatalogModal,
   openEp4SetupModal,
   registerDiaGoldBridgeHandlers,
   registerDiaPotionEffectHandler,
@@ -17,6 +20,7 @@ import {
   toggleDiaTestXpBoost,
   useDiaBeltSlot,
 } from './diaRpgState';
+import type { DiaClassId } from './diaSkillsData';
 import {
   computeD2MonsterAttackRating,
   getD2DifficultyLeechMult,
@@ -26,7 +30,10 @@ import {
   rollD2EnemyHitPlayer,
 } from './diaD2CombatFormulas';
 import {
+  buildAllDiaTestCatalogItems,
+  buildDiaTestCatalogItem,
   computeAuthenticD2Mlvl,
+  getDiaTestItemCatalog,
   isSantaDropBoostActive,
   rollD2MonsterDrops,
   rollDiaSupplyChestDrops,
@@ -38,6 +45,7 @@ import {
   drainDiaArenaDropsFromEarned,
   getActiveDiaArenaEngine,
   makeFakeArenaEquipFromD2,
+  syncDiaStatsToArena,
 } from './diaArenaSkillsBridge';
 
 let bridgeInstalled = false;
@@ -234,8 +242,73 @@ const VALID_DROP_CATEGORIES = new Set([
   'runeword',
 ]);
 
+const DIA_CLASS_ALIASES: Record<string, DiaClassId> = {
+  amazon: 'amazon',
+  ama: 'amazon',
+  아마존: 'amazon',
+  assassin: 'assassin',
+  asn: 'assassin',
+  sin: 'assassin',
+  암살자: 'assassin',
+  어쌔신: 'assassin',
+  necromancer: 'necromancer',
+  nec: 'necromancer',
+  necro: 'necromancer',
+  강령술사: 'necromancer',
+  네크로맨서: 'necromancer',
+  barbarian: 'barbarian',
+  bar: 'barbarian',
+  barb: 'barbarian',
+  야만용사: 'barbarian',
+  바바리안: 'barbarian',
+  paladin: 'paladin',
+  pal: 'paladin',
+  pala: 'paladin',
+  성기사: 'paladin',
+  팔라딘: 'paladin',
+  sorceress: 'sorceress',
+  sor: 'sorceress',
+  sorc: 'sorceress',
+  원소술사: 'sorceress',
+  소서리스: 'sorceress',
+  druid: 'druid',
+  dru: 'druid',
+  드루이드: 'druid',
+  warlock: 'warlock',
+  war: 'warlock',
+  lock: 'warlock',
+  악마술사: 'warlock',
+};
+
+function pushDiaSystemChatAndToast(text: string): void {
+  const engine = activeEngine;
+  if (!engine) return;
+  try {
+    engine.showToast?.(text);
+    if (Array.isArray(engine.chatMessages)) {
+      engine.chatMessages = [
+        ...engine.chatMessages.slice(-99),
+        {
+          id: `dia-sys-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          senderId: 'system',
+          senderName: 'SYSTEM',
+          text,
+          timestamp: Date.now(),
+          isSelf: false,
+          kind: 'system',
+        },
+      ];
+      engine.emitHud?.();
+    }
+  } catch {
+    // non-fatal
+  }
+}
+
 export function handleDiaSlashCommand(rawInput: string): boolean {
   const normalized = rawInput.trim().toLowerCase().replace(/\s+/g, ' ');
+  const isEn = (activeEngine?.lang || getDiaRpgState().lang) === 'en';
+
   if (normalized === '/test class' || normalized === '/testclass') {
     return jumpToEpisode4ClassTest();
   }
@@ -249,8 +322,7 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
         : arg === 'off' || arg === '1'
           ? setDiaTestXpMult(1)
           : toggleDiaTestXpBoost();
-    const isEn = activeEngine?.lang === 'en';
-    activeEngine?.showToast?.(
+    pushDiaSystemChatAndToast(
       nextMult > 1
         ? isEn
           ? `[TEST MODE] ${nextMult}x XP Gain Enabled! (Type /test level to disable)`
@@ -260,6 +332,109 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
           : '[테스트 모드] 경험치 획득 기본(1배) 복귀',
     );
     return true;
+  }
+
+  // /test itemst (or /test items / /test itemlist) -> List Unique / Set / Runeword catalog with numeric IDs
+  if (/^\/test\s*(?:itemst|items|itemlist)$/.test(normalized)) {
+    const catalog = getDiaTestItemCatalog();
+    const uCount = catalog.filter((c) => c.category === 'unique').length;
+    const sCount = catalog.filter((c) => c.category === 'set').length;
+    const rCount = catalog.filter((c) => c.category === 'runeword').length;
+    try {
+      console.table(
+        catalog.map((c) => ({
+          id: c.numId,
+          code: c.strId,
+          type: c.category,
+          ko: c.nameKo,
+          en: c.nameEn,
+          reqLv: c.reqLevel,
+        })),
+      );
+    } catch {
+      // console.table optional
+    }
+    openDiaTestCatalogModal();
+    pushDiaSystemChatAndToast(
+      isEn
+        ? `[ITEM LIST] Unique #1~${uCount} · Set #${uCount + 1}~${uCount + sCount} · Runeword #${uCount + sCount + 1}~${catalog.length} (${rCount} RW). Use "/test item <id>" or "/test item all".`
+        : `[아이템 목록] 전설 #1~${uCount} · 세트 #${uCount + 1}~${uCount + sCount} · 룬워드 #${uCount + sCount + 1}~${catalog.length}. "/test item <번호>" 또는 "/test item all" 입력!`,
+    );
+    return true;
+  }
+
+  // /test item all -> Grant all Unique + Set + Runeword items
+  if (/^\/test\s*item\s+all$/.test(normalized)) {
+    const allItems = buildAllDiaTestCatalogItems();
+    const res = grantDiaTestItems(allItems, true);
+    pushDiaSystemChatAndToast(
+      isEn
+        ? `[TEST ITEM ALL] Granted ${res.added} new D2 items (Total Bag: ${res.totalBag})!`
+        : `[전체 아이템 지급] 신규 ${res.added}종 지급 완료! (가방 총 ${res.totalBag}개)`,
+    );
+    return true;
+  }
+
+  // /test item <numId | strId> -> Grant specific item by numeric ID or string ID
+  const testItemMatch = normalized.match(/^\/test\s*item\s+([a-z0-9_-]+)$/);
+  if (testItemMatch) {
+    const token = testItemMatch[1];
+    const catalog = getDiaTestItemCatalog();
+    const built = buildDiaTestCatalogItem(token);
+    if (!built) {
+      pushDiaSystemChatAndToast(
+        isEn
+          ? `[TEST ITEM] Unknown item ID "${token}". Valid range: 1~${catalog.length} (check /test itemst).`
+          : `[테스트 아이템] "${token}" ID를 찾을 수 없습니다. #1~#${catalog.length} 범위 (/test itemst 확인).`,
+      );
+      return true;
+    }
+    const res = grantDiaTestItems([built.item], false);
+    pushDiaSystemChatAndToast(
+      isEn
+        ? `[TEST ITEM #${built.entry.numId}] Acquired ${built.item.nameEn}! (Bag: ${res.totalBag})`
+        : `[테스트 아이템 #${built.entry.numId}] ${built.item.nameKo} 획득! (가방 ${res.totalBag}개)`,
+    );
+    return true;
+  }
+
+  // /test <class> [level] (e.g. /test amazon 30, /test 아마존 30)
+  const testClassLevelMatch = normalized.match(/^\/test\s+([a-z가-힣]+)(?:\s+(\d+))?$/);
+  if (testClassLevelMatch) {
+    const classToken = testClassLevelMatch[1];
+    const classId = DIA_CLASS_ALIASES[classToken];
+    if (classId) {
+      const targetLevel = testClassLevelMatch[2] ? parseInt(testClassLevelMatch[2], 10) : 30;
+      const applied = applyDiaClassLevelTest(classId, targetLevel);
+      if (applied) {
+        const engine = activeEngine;
+        if (engine) {
+          if (engine.save) {
+            engine.save.level = applied.level;
+            engine.save.xp = 0;
+            engine.save.highestUnlockedStage = Math.max(engine.save.highestUnlockedStage || 1, 4);
+          }
+          if (engine.player) {
+            engine.player.level = applied.level;
+          }
+          engine.syncPlayerStats?.();
+          engine.emitHud?.();
+        }
+        const arena = getActiveDiaArenaEngine();
+        if (arena) {
+          arena.level = applied.level;
+          arena.refreshCachedStats?.();
+          syncDiaStatsToArena(arena, Date.now(), true);
+          arena.emitHud?.();
+        }
+        pushDiaSystemChatAndToast(
+          isEn
+            ? `[TEST] ${applied.classDef.nameEn} Lv.${applied.level} ready! (+${applied.statPoints} Stats / +${applied.skillPoints} Skills)`
+            : `[테스트] ${applied.classDef.nameKo} Lv.${applied.level} 적용 완료! (스탯 +${applied.statPoints} / 스킬 +${applied.skillPoints})`,
+        );
+        return true;
+      }
+    }
   }
 
   // Authentic Diablo II /players 1..8 & /p1..8
@@ -521,7 +696,19 @@ export function installDiaRpgBridge(): void {
   const origSpawnRaidAiAllies = proto.spawnRaidAiAllies;
   const origGetFieldDashCooldownMs = proto.getFieldDashCooldownMs;
   const origEmitHud = proto.emitHud;
+  const origSendLiveChat = proto.sendLiveChat;
   const origUpdate = proto.update;
+
+  if (typeof origSendLiveChat === 'function') {
+    proto.sendLiveChat = function patchedSendLiveChat(rawText: string) {
+      activeEngine = this;
+      const clean = (rawText || '').trim();
+      if (clean.startsWith('/') && handleDiaSlashCommand(clean)) {
+        return true;
+      }
+      return origSendLiveChat.call(this, rawText);
+    };
+  }
 
   if (typeof origSpawnRaidAiAllies === 'function') {
     proto.spawnRaidAiAllies = function patchedSpawnRaidAiAllies(def: any, bossX: number, bossY: number, now: number) {

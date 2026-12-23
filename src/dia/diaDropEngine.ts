@@ -1607,3 +1607,158 @@ export function passesDiaLootFilter(drop: DiaDropPayload, mode: DiaLootFilterMod
     Boolean(it.ethereal && (it.maxSockets || 0) >= 2)
   );
 }
+
+/* ============================================================================
+ * 7. TEST MODE CATALOG (/test itemst, /test item <id>, /test item all)
+ * ========================================================================== */
+
+export interface DiaTestCatalogEntry {
+  numId: number; // 1-based numeric index (#1..#N)
+  strId: string; // e.g. u_harlequin_crest, sigon_helm, rw_enigma
+  category: 'unique' | 'set' | 'runeword';
+  nameKo: string;
+  nameEn: string;
+  reqLevel: number;
+  slotHint: string;
+}
+
+interface DiaTestCatalogInternalEntry {
+  entry: DiaTestCatalogEntry;
+  uniqueDef?: DiaD2UniqueDef;
+  setPieceDef?: DiaD2SetPieceDef;
+  runewordDef?: (typeof DIA_D2_RUNEWORDS)[number];
+}
+
+let cachedTestCatalog: DiaTestCatalogInternalEntry[] | null = null;
+
+function buildTestCatalogCache(): DiaTestCatalogInternalEntry[] {
+  if (cachedTestCatalog) return cachedTestCatalog;
+  const rows: DiaTestCatalogInternalEntry[] = [];
+  let idx = 1;
+
+  for (const u of DIA_D2_UNIQUES) {
+    const base = DIA_D2_BASE_MAP[u.baseId];
+    rows.push({
+      entry: {
+        numId: idx++,
+        strId: u.id,
+        category: 'unique',
+        nameKo: u.nameKo,
+        nameEn: u.nameEn,
+        reqLevel: u.reqLevel,
+        slotHint: base?.nameKo || u.baseId,
+      },
+      uniqueDef: u,
+    });
+  }
+
+  for (const sp of ALL_DIA_SET_PIECES) {
+    const base = DIA_D2_BASE_MAP[sp.baseId];
+    rows.push({
+      entry: {
+        numId: idx++,
+        strId: sp.pieceId,
+        category: 'set',
+        nameKo: sp.nameKo,
+        nameEn: sp.nameEn,
+        reqLevel: sp.reqLevel,
+        slotHint: base?.nameKo || sp.baseId,
+      },
+      setPieceDef: sp,
+    });
+  }
+
+  for (const rw of DIA_D2_RUNEWORDS) {
+    rows.push({
+      entry: {
+        numId: idx++,
+        strId: rw.id,
+        category: 'runeword',
+        nameKo: rw.nameKo,
+        nameEn: rw.nameEn,
+        reqLevel: rw.reqLevel,
+        slotHint: rw.allowedSubtypes[0] || 'equip',
+      },
+      runewordDef: rw,
+    });
+  }
+
+  cachedTestCatalog = rows;
+  return rows;
+}
+
+export function getDiaTestItemCatalog(): DiaTestCatalogEntry[] {
+  return buildTestCatalogCache().map((r) => r.entry);
+}
+
+function instantiateCatalogRow(row: DiaTestCatalogInternalEntry): DiaEquipItem | null {
+  if (row.uniqueDef) {
+    const u = row.uniqueDef;
+    const base = DIA_D2_BASE_MAP[u.baseId];
+    if (!base) return null;
+    return buildDiaD2EquipInstance(base, Math.max(87, u.qlvl), 'unique', {
+      specificUnique: u,
+      allowEthereal: false,
+    });
+  }
+  if (row.setPieceDef) {
+    const sp = row.setPieceDef;
+    const base = DIA_D2_BASE_MAP[sp.baseId];
+    if (!base) return null;
+    return buildDiaD2EquipInstance(base, Math.max(85, sp.qlvl), 'set', {
+      specificSetPiece: sp,
+      allowEthereal: false,
+    });
+  }
+  if (row.runewordDef) {
+    const rw = row.runewordDef;
+    const matchingHigh = DIA_D2_BASES.filter(
+      (b) => rw.allowedSubtypes.includes(b.subtype as DiaBaseSubtype) && b.maxSockets >= rw.runes.length,
+    ).sort((a, b) => a.reqLevel - b.reqLevel || a.maxSockets - b.maxSockets);
+    const fallbackPool = DIA_D2_BASES.filter((b) =>
+      rw.allowedSubtypes.includes(b.subtype as DiaBaseSubtype),
+    ).sort((a, b) => b.maxSockets - a.maxSockets);
+    const base =
+      matchingHigh.length > 0
+        ? matchingHigh[Math.min(matchingHigh.length - 1, Math.floor(matchingHigh.length * 0.65))]
+        : fallbackPool[0] || DIA_D2_BASE_MAP.archon_plate;
+    let inst = buildDiaD2EquipInstance(base, Math.max(85, rw.reqLevel), 'normal', {
+      forceSockets: rw.runes.length,
+      allowEthereal: false,
+    });
+    const entries = rw.runes
+      .map((rid) => getSocketStatsForTargetSlot(inst.slot, 'rune', rid)?.entry)
+      .filter(Boolean) as NonNullable<DiaEquipItem['socketed']>;
+    inst = recomputeSocketedItem({ ...inst, socketed: entries });
+    return inst;
+  }
+  return null;
+}
+
+export function buildDiaTestCatalogItem(
+  idOrNum: number | string,
+): { entry: DiaTestCatalogEntry; item: DiaEquipItem } | null {
+  const rows = buildTestCatalogCache();
+  let found: DiaTestCatalogInternalEntry | undefined;
+  const num = typeof idOrNum === 'number' ? idOrNum : /^\d+$/.test(String(idOrNum).trim()) ? parseInt(String(idOrNum).trim(), 10) : NaN;
+  if (Number.isFinite(num)) {
+    found = rows.find((r) => r.entry.numId === num);
+  } else {
+    const needle = String(idOrNum).trim().toLowerCase();
+    found = rows.find((r) => r.entry.strId.toLowerCase() === needle);
+  }
+  if (!found) return null;
+  const item = instantiateCatalogRow(found);
+  if (!item) return null;
+  return { entry: found.entry, item };
+}
+
+export function buildAllDiaTestCatalogItems(): DiaEquipItem[] {
+  const rows = buildTestCatalogCache();
+  const out: DiaEquipItem[] = [];
+  for (const row of rows) {
+    const inst = instantiateCatalogRow(row);
+    if (inst) out.push(inst);
+  }
+  return out;
+}
