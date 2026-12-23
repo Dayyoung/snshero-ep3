@@ -1402,7 +1402,7 @@ export function rollDiaSupplyChestDrops(
     return wrapEquipToDropPayload(buildDiaD2EquipInstance(chosen, safeMlvl, 'magic', undefined, rng));
   };
 
-  const count = tier === 'gold' ? 4 : tier === 'silver' ? 3 : 2;
+  const count = tier === 'gold' ? 4 : 3;
   const out: DiaDropPayload[] = [];
   for (let i = 0; i < count; i++) {
     out.push(pickSingle());

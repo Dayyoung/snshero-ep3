@@ -2,6 +2,23 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 11:04 KST] [액트 타이틀 투명/화이트 팝업 전환 & 보급상자 360° 회전+뚜껑 열림 4×2 스프라이트 가차 연출(3종+ 즉시 공개)]
+- **작업 내용**:
+  1. **액트 시작 타이틀 배너 투명화 및 흰색 폰트 적용 (`src/quest/components/ActSummaryTransitionModal.tsx`)**:
+     - `ActFloralTitleBanner`의 어두운 배경 딤(`bg-[#18120e]/72 backdrop-blur-[2px]`) 및 불투명 양피지 카드 박스를 제거해 `bg-transparent pointer-events-none` 투명 오버레이로 전환, 게임 플레이 화면이 가려지지 않도록 개선.
+     - 제목·부제·회차·꽃장식 프레임 SVG를 가독성 높은 고대비 그림자(`text-shadow`)가 적용된 순백색(`text-white`) + 화이트골드 장식으로 교체.
+  2. **보급상자 3종 4×2(8프레임) 회전+뚜껑 열림 스프라이트 시트 제작 (`public/quest-assets/chests/chest_anim_{bronze,silver,gold}.webp`)**:
+     - Google Flow `Nano Banana 3`(`16:9`, `2K`, 사고 수준 `높음`, `#00FF00` 크로마키)로 상단 4프레임(정면 3/4 → 우측 90° → 후면 180° → 좌측 270° 360° 턴테이블 회전) + 하단 4프레임(뚜껑 15°·45°·85°·110° 점진 개방 및 내부 빛 방출) 4×2 시트 3종 생성.
+     - `ffmpeg` 크로마키 제거/디스필 및 Playwright Canvas 바운딩박스 정규화(`slice_chest_sheets.mjs`)를 통해 8프레임 바닥 기준선(`y=456`)과 비율을 균일 정렬한 `2048×1024` 투명 WebP로 변환.
+  3. **상자 개봉 스프라이트 애니메이션 및 획득 아이템 3종+ 즉시 기본 표시 (`src/quest/components/QuestChestOpeningStage.tsx`, `src/dia/diaDropEngine.ts`)**:
+     - `ChestSpriteFrame` 컴포넌트를 추가하여 클릭/스페이스 시 `0→1→2→3→0` 고속 360° 회전 → `4→5→6→7` 뚜껑 개방 폭발(`fireUltimateBurst` 충격파·갓레이·70ms 플래시) 단계로 전환.
+     - `rollDiaSupplyChestDrops()`의 동/은상자 기본 드랍 수량을 3개(황금상자 4개)로 상향하고, 개봉 완료(`dealt`) 화면 상단에 활짝 열린 상자(`Frame 7`)를 유지한 채 **모든 획득 D2 아이템 카드(3개 이상)를 뒷면 가림·클릭 없이 처음부터 앞면으로 즉시 기본 표시**하도록 개편.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,922 modules): 에러 없이 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844):
+    - `quest-act-floral-banner` 외/내부 `rgba(0, 0, 0, 0)` 투명 배경 및 `rgb(255, 255, 255)` 흰색 폰트·플레이 가시성 검증(`round2_01_act_transparent_ko.png`).
+    - 동상자 제단(`round2_02`) → 360° 회전(`round2_03`) → 뚜껑 개방 폭발(`round2_04`) → 열린 상자 + D2 전리품 3종 즉시 앞면 공개(`round2_05`, `round2_06` 모바일 영문 포함), 콘솔/페이지 에러 0건 및 가로 스크롤 0px 확인.
+
 ## [2026-12-23 10:56 KST] [6대 핵심 개편 (콜로세움 무한 투기장, Nano Banana 3 AAA 보급상자·가차 연출, 100% 디아블로 II 드랍·성배 연대기, 건물 그림자 접지 정렬, 디아2 정통 드랍·고급룬 확률 정규화, 디아2 대장간·상점 개편)]
 - **작업 내용**:
   1. **콜로세움 타워형 무한 투기장 직행 개편 (`public/quest-assets/arena/floor_colosseum.webp`, `src/quest/assets.ts`, `src/quest/types.ts`, `src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`)**:

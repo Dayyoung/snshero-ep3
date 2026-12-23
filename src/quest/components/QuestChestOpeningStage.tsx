@@ -27,6 +27,41 @@ const TIER_META: Record<PaidQuestChestTier, { ko: string; en: string; primary: s
   gold: { ko: '황금상자', en: 'Golden Chest', primary: '#facc15', secondary: '#fef9c3' },
 };
 
+const ChestSpriteFrame: React.FC<{
+  tier: PaidQuestChestTier;
+  frame: number;
+  size: number;
+  spriteReady: boolean;
+  className?: string;
+}> = ({ tier, frame, size, spriteReady, className = '' }) => {
+  if (!spriteReady) {
+    return <QuestChestArt tier={tier} size={size} className={className} />;
+  }
+  const safeFrame = Math.max(0, Math.min(7, Math.floor(frame)));
+  const col = safeFrame % 4;
+  const row = Math.floor(safeFrame / 4);
+  const meta = TIER_META[tier];
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  const src = `${base}/quest-assets/chests/chest_anim_${tier}.webp?v=20261223b`;
+
+  return (
+    <div
+      role="img"
+      aria-label={`${meta.en} animation frame ${safeFrame + 1}`}
+      className={`shrink-0 select-none ${className}`}
+      style={{
+        width: size,
+        height: size,
+        backgroundImage: `url('${src}')`,
+        backgroundSize: '400% 200%',
+        backgroundRepeat: 'no-repeat',
+        backgroundPosition: `${(col * 100) / 3}% ${row * 100}%`,
+        filter: `drop-shadow(0 6px 14px rgba(0,0,0,0.68)) drop-shadow(0 0 18px ${meta.primary}88)`,
+      }}
+    />
+  );
+};
+
 export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
   lang,
   tier,
@@ -37,14 +72,13 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fxTriggerRef = useRef<((primaryHex: string, secondaryHex: string, power: number) => void) | null>(null);
 
-  const [stage, setStage] = useState<'ready' | 'bursting' | 'dealt'>('ready');
-  const [revealed, setRevealed] = useState<boolean[]>(() => items.map(() => false));
-  const revealedRef = useRef<boolean[]>(items.map(() => false));
+  const [stage, setStage] = useState<'ready' | 'spinning' | 'opening' | 'dealt'>('ready');
+  const [frameIdx, setFrameIdx] = useState<number>(0);
+  const [spriteReady, setSpriteReady] = useState<boolean>(false);
   const timersRef = useRef<Set<number>>(new Set());
   const [shakeSeq, setShakeSeq] = useState(0);
   const [flashColor, setFlashColor] = useState<string | null>(null);
   const [bannerText, setBannerText] = useState<{ ko: string; en: string } | null>(null);
-  const [ringIdx, setRingIdx] = useState<number | null>(null);
 
   const schedule = (fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -55,14 +89,20 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
   };
 
   useEffect(() => {
+    const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+    const img = new Image();
+    img.onload = () => {
+      if (img.naturalWidth > 0) setSpriteReady(true);
+    };
+    img.onerror = () => setSpriteReady(false);
+    img.src = `${base}/quest-assets/chests/chest_anim_${tier}.webp?v=20261223b`;
     return () => {
       for (const id of timersRef.current) window.clearTimeout(id);
       timersRef.current.clear();
     };
-  }, []);
+  }, [tier]);
 
   const meta = TIER_META[tier];
-  const allRevealed = revealed.length > 0 && revealed.every(Boolean);
 
   // Full-Screen Ultimate-Grade Canvas Particle / Shockwave / God-Ray Engine
   useEffect(() => {
@@ -249,59 +289,69 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
 
   const handleOpenChest = () => {
     if (stage !== 'ready') return;
-    setStage('bursting');
+    setStage('spinning');
     arcadeAudio.unlock();
     arcadeAudio.playUltimateImpact('star');
 
-    // 0.65s Implosion Charge & Detonation -> Impact Flash -> Dealt Cards!
+    // Phase A: 360-degree turntable spin frames (0 -> 1 -> 2 -> 3 -> 0 -> 1 -> 2 -> 3 -> 0)
+    const spinTimeline: Array<[number, number]> = [
+      [0, 0],
+      [115, 1],
+      [220, 2],
+      [315, 3],
+      [400, 0],
+      [475, 1],
+      [545, 2],
+      [610, 3],
+      [670, 0],
+    ];
+    for (const [delayMs, f] of spinTimeline) {
+      schedule(() => setFrameIdx(f), delayMs);
+    }
+
+    // Phase B: Lid bursts open across frames 4 -> 5 -> 6 -> 7 with explosive burst!
     schedule(() => {
-      fireUltimateBurst(meta.primary, meta.secondary, 1.45);
-    }, 650);
+      setStage('opening');
+      setFrameIdx(4);
+    }, 740);
+    schedule(() => {
+      setFrameIdx(5);
+    }, 860);
+    schedule(() => {
+      setFrameIdx(6);
+      fireUltimateBurst(meta.primary, meta.secondary, 1.55);
+    }, 980);
+    schedule(() => {
+      setFrameIdx(7);
+    }, 1110);
+
+    // Phase C: Present opened chest + ALL items immediately face-up!
     schedule(() => {
       setStage('dealt');
-    }, 1020);
+      setFrameIdx(7);
+      const topItem =
+        items.find((it) => it.rarity === 'mythic') ||
+        items.find((it) => it.rarity === 'legendary');
+      if (topItem) {
+        arcadeAudio.playUltimateImpact(topItem.rarity === 'mythic' ? 'fire' : 'star');
+        setBannerText(
+          topItem.rarity === 'mythic'
+            ? {
+                ko: `신화 장비 강림! ${topItem.nameKo}`,
+                en: `MYTHIC AWAKENED! ${topItem.nameEn}`,
+              }
+            : {
+                ko: `전설 장비 획득! ${topItem.nameKo}`,
+                en: `LEGENDARY! ${topItem.nameEn}`,
+              },
+        );
+        schedule(() => setBannerText(null), 2000);
+      }
+    }, 1280);
   };
 
-  const revealCardAt = (idx: number) => {
-    if (stage !== 'dealt' || revealedRef.current[idx]) return;
-    revealedRef.current[idx] = true;
-    const item = items[idx];
-    setRevealed((prev) => prev.map((v, i) => (i === idx ? true : v)));
-    setRingIdx(idx);
-    if (item && (item.rarity === 'legendary' || item.rarity === 'mythic')) {
-      arcadeAudio.unlock();
-      arcadeAudio.playUltimateImpact(item.rarity === 'mythic' ? 'fire' : 'star');
-      fireUltimateBurst(RARITY_HEX[item.rarity], '#fef08a', item.rarity === 'mythic' ? 1.45 : 1.1);
-      setBannerText(
-        item.rarity === 'mythic'
-          ? {
-              ko: `신화 장비 강림! ${item.nameKo}`,
-              en: `MYTHIC AWAKENED! ${item.nameEn}`,
-            }
-          : {
-              ko: `전설 장비 획득! ${item.nameKo}`,
-              en: `LEGENDARY! ${item.nameEn}`,
-            },
-      );
-      schedule(() => setBannerText(null), 1700);
-    } else if (item) {
-      fxTriggerRef.current?.(RARITY_HEX[item.rarity], '#ffffff', 0.55);
-    }
-    schedule(() => setRingIdx((cur) => (cur === idx ? null : cur)), 560);
-  };
-
-  const revealAll = () => {
-    if (stage !== 'dealt') return;
-    items.forEach((_, idx) => {
-      if (revealedRef.current[idx]) return;
-      schedule(() => {
-        revealCardAt(idx);
-      }, idx * 145);
-    });
-  };
-
-  const actionsRef = useRef({ handleOpenChest, revealAll, onDone });
-  actionsRef.current = { handleOpenChest, revealAll, onDone };
+  const actionsRef = useRef({ handleOpenChest, onDone });
+  actionsRef.current = { handleOpenChest, onDone };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -321,8 +371,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
         e.stopPropagation();
         if (e.repeat) return;
         if (stage === 'ready') actionsRef.current.handleOpenChest();
-        else if (stage === 'dealt' && !allRevealed) actionsRef.current.revealAll();
-        else if (allRevealed) actionsRef.current.onDone();
+        else if (stage === 'dealt') actionsRef.current.onDone();
       } else if (e.code === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -331,7 +380,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [stage, allRevealed]);
+  }, [stage]);
 
   const shakeClass = shakeSeq === 0 ? '' : shakeSeq % 2 === 1 ? 'quest-ult-shake-a' : 'quest-ult-shake-b';
 
@@ -384,10 +433,10 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
         <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
       </button>
 
-      {/* STAGE 1 & 2: Full-Screen Altar Chest -> Ultimate Charge & Detonation */}
+      {/* STAGE 1 & 2: Full-Screen Altar Chest -> 360° Sprite Spin & Lid-Open Detonation */}
       {stage !== 'dealt' && (
         <div className="relative z-20 flex flex-col items-center justify-center text-center">
-          <div className="mb-3 inline-flex items-center gap-1.5 rounded-sm border border-amber-300/60 bg-black/60 px-4 py-1 text-xs font-black tracking-widest uppercase text-amber-300">
+          <div className="mb-8 inline-flex items-center gap-1.5 rounded-sm border border-amber-300/60 bg-black/60 px-4 py-1 text-xs font-black tracking-widest uppercase text-amber-300">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
             <span>{isKo ? `${meta.ko} 봉인 해방 제단` : `${meta.en} Awakening Altar`}</span>
           </div>
@@ -396,14 +445,20 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
             type="button"
             onClick={handleOpenChest}
             data-testid="quest-chest-burst-trigger"
-            className={`relative flex h-48 w-48 sm:h-56 sm:w-56 cursor-pointer flex-col items-center justify-center rounded-full border-4 border-amber-300/90 bg-radial from-amber-500/35 via-[#1c130a]/90 to-black/95 transition-transform ${
-              stage === 'bursting' ? 'quest-chest-tremble' : 'quest-chest-float hover:scale-105'
+            className={`relative flex h-52 w-52 sm:h-60 sm:w-60 cursor-pointer flex-col items-center justify-center rounded-full border-4 border-amber-300/90 bg-radial from-amber-500/35 via-[#1c130a]/90 to-black/95 transition-transform ${
+              stage === 'opening'
+                ? 'quest-chest-tremble scale-105'
+                : stage === 'spinning'
+                  ? 'scale-105'
+                  : 'quest-chest-float hover:scale-105'
             }`}
             style={{
               boxShadow:
-                stage === 'bursting'
-                  ? `0 0 140px 52px ${meta.primary}`
-                  : `0 0 65px 18px rgba(250, 204, 21, 0.45)`,
+                stage === 'opening'
+                  ? `0 0 150px 58px ${meta.primary}`
+                  : stage === 'spinning'
+                    ? `0 0 100px 32px ${meta.primary}`
+                    : `0 0 65px 18px rgba(250, 204, 21, 0.45)`,
             }}
           >
             <div
@@ -417,9 +472,9 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
               viewBox="0 0 220 220"
               aria-hidden="true"
               className={`pointer-events-none absolute -inset-10 h-[calc(100%+5rem)] w-[calc(100%+5rem)] ${
-                stage === 'bursting' ? 'scale-90 animate-spin' : 'quest-rays-spin'
+                stage !== 'ready' ? 'animate-spin' : 'quest-rays-spin'
               } transition-transform duration-500`}
-              style={{ animationDuration: stage === 'bursting' ? '1.1s' : '16s' }}
+              style={{ animationDuration: stage === 'opening' ? '0.9s' : stage === 'spinning' ? '1.8s' : '16s' }}
             >
               <circle
                 cx="110"
@@ -457,46 +512,49 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
               />
             </svg>
             <div className="relative z-10">
-              <QuestChestArt tier={tier} size={142} />
+              <ChestSpriteFrame
+                tier={tier}
+                frame={frameIdx}
+                size={168}
+                spriteReady={spriteReady}
+              />
             </div>
-            <span className="relative z-10 mt-2 rounded-sm border border-amber-300 bg-[#1c1917]/95 px-3 py-0.5 text-xs font-black text-amber-200">
+            <span className="relative z-10 mt-1 rounded-sm border border-amber-300 bg-[#1c1917]/95 px-3 py-0.5 text-xs font-black text-amber-200">
               {isKo ? meta.ko : meta.en}
             </span>
           </button>
 
-          <p className="mt-6 text-sm font-black text-amber-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
-            {stage === 'bursting'
-              ? (isKo ? '엄청난 마력이 폭발합니다!!' : 'MASSIVE ARCANE ENERGY UNLEASHED!!')
-              : (isKo ? '상자를 클릭(또는 스페이스바)해 봉인을 폭발시키세요!' : 'Click the chest (or press Space) to unleash!')}
+          <p className="mt-7 text-sm font-black text-amber-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+            {stage === 'spinning'
+              ? (isKo ? '상자가 고속 회전하며 봉인을 풀고 있습니다!' : 'CHEST SPINNING — UNLOCKING SEAL!')
+              : stage === 'opening'
+                ? (isKo ? '뚜껑이 열리며 고대 보물이 폭발합니다!!' : 'TREASURE BURSTING OPEN!!')
+                : (isKo ? '상자를 클릭(또는 스페이스바)해 개봉하세요!' : 'Click the chest (or press Space) to open!')}
           </p>
         </div>
       )}
 
-      {/* STAGE 3: Full-Screen Revealed Loot Cards with REAL Item Artwork (QuestItemArt) */}
+      {/* STAGE 3: Opened Chest Sprite + ALL Items Immediately Revealed Face-Up! */}
       {stage === 'dealt' && (
-        <div className="relative z-20 flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-y-auto overscroll-contain px-1">
-          <div className="mb-4 flex flex-col items-center justify-center gap-2 text-center">
-            <div>
-              <h2 className="bq-text-gold flex items-center justify-center gap-2 text-lg font-black sm:text-2xl">
-                <Sparkles className="h-5 w-5 text-amber-300" aria-hidden="true" />
-                {isKo ? `${meta.ko} 획득 전리품 (${items.length}개)` : `${meta.en} Spoils (${items.length})`}
-              </h2>
-              <p className="mt-0.5 text-xs font-bold text-amber-100/85">
-                {allRevealed
-                  ? (isKo ? '모든 장비가 인벤토리에 안전하게 지급되었습니다!' : 'All equipment has been delivered to your inventory!')
-                  : (isKo ? '각 카드를 터치해 실제 획득한 장비 이미지를 확인하세요!' : 'Tap each card to reveal your actual acquired gear!')}
-              </p>
+        <div className="relative z-20 flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto overscroll-contain px-1">
+          <div className="mb-3 flex flex-col items-center justify-center gap-1 text-center">
+            <div className="quest-chest-float mb-1">
+              <ChestSpriteFrame
+                tier={tier}
+                frame={7}
+                size={112}
+                spriteReady={spriteReady}
+              />
             </div>
-            {!allRevealed && (
-              <button
-                type="button"
-                onClick={revealAll}
-                data-testid="quest-chest-reveal-all-btn"
-                className="bq-btn-stone mt-1 min-h-[46px] px-6 py-2 text-xs font-black text-white"
-              >
-                {isKo ? '모두 공개' : 'Reveal All'}
-              </button>
-            )}
+            <h2 className="bq-text-gold flex items-center justify-center gap-2 text-lg font-black sm:text-2xl">
+              <Sparkles className="h-5 w-5 text-amber-300" aria-hidden="true" />
+              {isKo ? `${meta.ko} 개봉! 획득 전리품 (${items.length}개)` : `${meta.en} Opened! (${items.length} Items)`}
+            </h2>
+            <p className="text-xs font-bold text-amber-100/90">
+              {isKo
+                ? '디아블로 II 전리품이 D2 가방에 즉시 지급되었습니다!'
+                : 'All Diablo II spoils have been added to your D2 Bag!'}
+            </p>
           </div>
 
           <div
@@ -504,104 +562,55 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
             data-testid="quest-chest-loot-grid"
           >
             {items.map((item, idx) => {
-              const isOpen = revealed[idx];
               const isHighRarity = item.rarity === 'legendary' || item.rarity === 'mythic';
               const hex = RARITY_HEX[item.rarity] || RARITY_HEX.common;
               const rc = RARITY_COLORS[item.rarity];
               return (
-                <button
+                <div
                   key={item.uid}
-                  type="button"
-                  onClick={() => revealCardAt(idx)}
                   data-testid={`quest-chest-card-${idx}`}
-                  aria-expanded={isOpen}
-                  aria-label={
-                    isOpen
-                      ? `${isKo ? item.nameKo : item.nameEn} (${rc?.[lang] ?? item.rarity}, Lv.${item.level})`
-                      : isKo
-                        ? `${idx + 1}번 전리품 카드 공개하기`
-                        : `Reveal loot card ${idx + 1}`
-                  }
-                  className="group relative min-h-[196px] w-[calc(50%-0.375rem)] max-w-[208px] cursor-pointer rounded-sm text-left [perspective:1150px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:w-[196px] md:w-[204px]"
+                  data-chest-item-revealed="true"
+                  aria-label={`${isKo ? item.nameKo : item.nameEn} (${rc?.[lang] ?? item.rarity}, Lv.${item.level})`}
+                  className="relative flex min-h-[192px] w-[calc(50%-0.375rem)] max-w-[208px] flex-col items-center justify-between overflow-hidden rounded-sm border-2 bg-[#ddd7c2] p-3 text-center text-[#231f1a] sm:w-[196px] md:w-[204px]"
+                  style={{
+                    borderColor: hex,
+                    boxShadow: isHighRarity ? `0 0 34px ${hex}` : `0 0 16px ${hex}66`,
+                  }}
                 >
-                  {ringIdx === idx && (
-                    <span
-                      className="quest-flip-ring pointer-events-none absolute inset-0 z-20 rounded-sm border-4"
-                      style={{ borderColor: hex }}
+                  {isHighRarity && (
+                    <div
+                      className="quest-rays-spin pointer-events-none absolute -inset-10 opacity-30"
+                      style={{
+                        background: `conic-gradient(from 0deg, transparent, ${hex}, transparent, ${hex}, transparent)`,
+                      }}
                     />
                   )}
-
-                  <div
-                    className="relative h-full w-full transition-transform duration-500 motion-reduce:transition-none [transform-style:preserve-3d]"
-                    style={{
-                      transform: isOpen ? 'rotateY(180deg) translateY(-6px)' : 'rotateY(0deg)',
-                    }}
-                  >
-                    {/* Pre-flip Rarity Light Pillar Halo */}
-                    {!isOpen && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-4 -top-4 bottom-2 rounded-sm opacity-45 blur-md"
-                        style={{
-                          background: `linear-gradient(to top, ${hex}aa 0%, transparent 90%)`,
-                        }}
-                      />
-                    )}
-                    {/* Card Back with Rarity Preview Aura */}
-                    <div
-                      className="absolute inset-0 flex flex-col items-center justify-center rounded-sm border-2 border-amber-300/80 bg-gradient-to-b from-[#2f2317] to-[#17110b] p-3 text-center [backface-visibility:hidden] transition-transform group-hover:scale-[1.03]"
-                      style={{ boxShadow: `0 0 26px ${hex}88` }}
+                  <div className="relative z-10 flex w-full items-center justify-between gap-1">
+                    <span
+                      className="rounded-sm px-1.5 py-0.5 text-[9px] font-black uppercase text-white"
+                      style={{ backgroundColor: hex }}
                     >
-                      <QuestChestArt tier={tier} size={44} />
-                      <span className="mt-2.5 text-xs font-black text-amber-200">
-                        {isKo ? '터치하여 공개' : 'TAP TO REVEAL'}
-                      </span>
+                      {rc?.[lang] ?? item.rarity}
+                    </span>
+                    <span className="text-[10px] font-black text-[#4a4134]">
+                      {isKo ? EQUIP_SLOT_LABELS[item.slot].ko : EQUIP_SLOT_LABELS[item.slot].en}
+                    </span>
+                  </div>
+
+                  {/* Actual Acquired Item Artwork */}
+                  <div className="relative z-10 my-1.5 flex items-center justify-center">
+                    <QuestItemArt item={item} size="lg" />
+                  </div>
+
+                  <div className="relative z-10 w-full">
+                    <div className="truncate text-xs font-black text-[#231f1a]">
+                      {isKo ? item.nameKo : item.nameEn}
                     </div>
-
-                    {/* Card Front: ACTUAL ACQUIRED ITEM ARTWORK (QuestItemArt) */}
-                    <div
-                      className="relative flex h-full min-h-[192px] flex-col items-center justify-between overflow-hidden rounded-sm border-2 bg-[#ddd7c2] p-3 text-center text-[#231f1a] [backface-visibility:hidden] [transform:rotateY(180deg)]"
-                      style={{
-                        borderColor: hex,
-                        boxShadow: isHighRarity ? `0 0 34px ${hex}` : `0 0 14px ${hex}55`,
-                      }}
-                    >
-                      {isHighRarity && (
-                        <div
-                          className="quest-rays-spin pointer-events-none absolute -inset-10 opacity-30"
-                          style={{
-                            background: `conic-gradient(from 0deg, transparent, ${hex}, transparent, ${hex}, transparent)`,
-                          }}
-                        />
-                      )}
-                      <div className="relative z-10 flex w-full items-center justify-between gap-1">
-                        <span
-                          className="rounded-sm px-1.5 py-0.5 text-[9px] font-black uppercase text-white"
-                          style={{ backgroundColor: hex }}
-                        >
-                          {rc?.[lang] ?? item.rarity}
-                        </span>
-                        <span className="text-[10px] font-black text-[#4a4134]">
-                          {isKo ? EQUIP_SLOT_LABELS[item.slot].ko : EQUIP_SLOT_LABELS[item.slot].en}
-                        </span>
-                      </div>
-
-                      {/* Actual Acquired Item Artwork */}
-                      <div className="relative z-10 my-1.5 flex items-center justify-center">
-                        <QuestItemArt item={item} size="lg" />
-                      </div>
-
-                      <div className="relative z-10 w-full">
-                        <div className="truncate text-xs font-black text-[#231f1a]">
-                          {isKo ? item.nameKo : item.nameEn}
-                        </div>
-                        <div className="mt-1 border-t border-[#b5ad94] pt-1 text-[10px] font-black text-[#4a4134] tabular-nums">
-                          {formatStatLabel(item.baseStat.stat, item.baseStat.value, lang)} · Lv.{item.level}
-                        </div>
-                      </div>
+                    <div className="mt-1 border-t border-[#b5ad94] pt-1 text-[10px] font-black text-[#4a4134] tabular-nums">
+                      {formatStatLabel(item.baseStat.stat, item.baseStat.value, lang)} · Lv.{item.level}
                     </div>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -614,7 +623,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
               className="bq-btn-red flex min-h-[48px] items-center gap-2 px-8 py-2.5 text-sm font-black text-white shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
             >
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              {isKo ? '인벤토리 수령 완료' : 'Collect to Inventory'}
+              {isKo ? '가방 수령 완료' : 'Collect to Bag'}
             </button>
           </div>
         </div>
