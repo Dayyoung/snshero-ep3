@@ -7778,3 +7778,9 @@
   - 전 지역 날씨에서 `'snow'` 빈도를 상향(`src/quest/openWorldData.ts`, `32000ms` 전환 주기)하고 3단 깊이 함박눈 파티클 오버레이 구현 (`src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`).
   - `rainbowGoblinRespawnAt` 초기 대기(`12~20초`), 100% 출현 판정, 플레이어 주변 `7~13`타일 근접 스폰 및 처치 후 `30~45초` 단축 리스폰 적용.
 - **검증**: `npx tsc --noEmit`, `npm run build` 성공 및 Playwright `http://127.0.0.1:3000/game` 데스크톱(`1280x800 ?lang=en`)·모바일(`390x844 ?lang=ko`) E2E 검증(4종 `xmas_*.webp`·`12_snowy_hearth_jazz_carol.mp3` HTTP 200, 콘솔 에러 0, 레이아웃 오버플로 없음).
+
+## 2026-12-23 — 무지개동산 타워모드 신나는 크리스마스 캐롤 OST 재생 적용
+- **무지개동산 타워모드 전용 OST 분기**:
+  - `src/quest/QuestApp.tsx`의 동적 OST 라우팅(`useEffect`) 내 `activeArenaReq` 처리 최상단에 `activeArenaReq.mode === 'whimsydale'` 분기를 추가해 일반 타워 웨이브/보스 BGM 대신 신나는 겨울 캐롤 트랙 `elwin_winter_carol`(`/quest-assets/ost/11_elwin_winter_carol.mp3`, 「엘윈의 겨울 축제」)이 재생되도록 적용.
+  - 타워 종료 시 기존 `audio.playCustomTrack(null)` 로직으로 이전 필드/마을 BGM 자동 복원 유지.
+- **검증**: `npm run build` 성공 및 Playwright `http://127.0.0.1:3000/game?lang=ko` E2E 검증(`window.__QUEST_DEBUG__.enterWhimsydale()` 호출 후 `11_elwin_winter_carol.mp3` HTTP 200 재생 전환 및 콘솔 에러 0건 확인).

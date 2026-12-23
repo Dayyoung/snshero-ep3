@@ -917,6 +917,14 @@ export const QuestApp: React.FC = () => {
       return;
     }
     if (activeArenaReq) {
+      if (activeArenaReq.mode === 'whimsydale') {
+        const key = `${arenaSessionIdRef.current}:whimsydale`;
+        if (lastTowerBgmKeyRef.current !== key) {
+          lastTowerBgmKeyRef.current = key;
+          audio.playOstTrack('elwin_winter_carol');
+        }
+        return;
+      }
       const phase = arenaBossActive ? 'boss' : 'wave';
       const key = `${arenaSessionIdRef.current}:${phase}`;
       if (lastTowerBgmKeyRef.current !== key) {
