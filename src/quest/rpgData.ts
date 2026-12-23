@@ -1805,41 +1805,64 @@ export interface ArenaThemePalette {
 }
 
 const ZONE_ARENA_THEMES: Record<string, ArenaThemePalette> = {
-  snow: { floorBg: '#1b2638', tileLine: '#2b3e5c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(10,18,34,0.58)', floorTextureKey: 'arena-floor-snow' },
-  village: { floorBg: '#1b2638', tileLine: '#2b3e5c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(10,18,34,0.58)', floorTextureKey: 'arena-floor-snow' },
-  desert: { floorBg: '#2b1f14', tileLine: '#423020', accent: '#fbbf24', border: '#f59e0b', fog: 'rgba(24,14,6,0.58)', floorTextureKey: 'arena-floor-desert' },
-  palace: { floorBg: '#28131d', tileLine: '#4a2033', accent: '#fb7185', border: '#e11d48', fog: 'rgba(20,6,14,0.62)', floorTextureKey: 'arena-floor-palace' },
-  cave: { floorBg: '#19222b', tileLine: '#283847', accent: '#38bdf8', border: '#0ea5e9', fog: 'rgba(8,14,22,0.64)', floorTextureKey: 'arena-floor-cave' },
-  forest: { floorBg: '#15241b', tileLine: '#213b2b', accent: '#4ade80', border: '#22c55e', fog: 'rgba(8,22,14,0.58)', floorTextureKey: 'arena-floor-forest' },
-  lake: { floorBg: '#13262e', tileLine: '#1f3f4d', accent: '#22d3ee', border: '#06b6d4', fog: 'rgba(8,22,30,0.58)', floorTextureKey: 'arena-floor-lake' },
-  beach: { floorBg: '#13262e', tileLine: '#1f3f4d', accent: '#22d3ee', border: '#06b6d4', fog: 'rgba(8,22,30,0.58)', floorTextureKey: 'arena-floor-lake' },
-  swamp: { floorBg: '#13211a', tileLine: '#1e362a', accent: '#34d399', border: '#10b981', fog: 'rgba(6,16,12,0.64)', floorTextureKey: 'arena-floor-swamp' },
-  lavaland: { floorBg: '#28131d', tileLine: '#4a2033', accent: '#fb7185', border: '#ef4444', fog: 'rgba(26,6,10,0.62)', floorTextureKey: 'arena-floor-palace' },
-  abyss: { floorBg: '#140e1a', tileLine: '#291a36', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(8,4,16,0.68)', floorTextureKey: 'arena-floor-abyss' },
-  boss: { floorBg: '#140e1a', tileLine: '#291a36', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(8,4,16,0.68)', floorTextureKey: 'arena-floor-abyss' },
+  snow_bridge: { floorBg: '#1c2a3d', tileLine: '#2d415c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(10,18,34,0.52)', floorTextureKey: 'arena-floor-snow-bridge' },
+  harbor_dock: { floorBg: '#182630', tileLine: '#294052', accent: '#38bdf8', border: '#0ea5e9', fog: 'rgba(10,18,28,0.54)', floorTextureKey: 'arena-floor-harbor-dock' },
+  ice_riverbank: { floorBg: '#162433', tileLine: '#263d54', accent: '#a5f3fc', border: '#22d3ee', fog: 'rgba(8,18,32,0.56)', floorTextureKey: 'arena-floor-ice-riverbank' },
+  starlight_shrine: { floorBg: '#152336', tileLine: '#243a57', accent: '#67e8f9', border: '#06b6d4', fog: 'rgba(8,14,28,0.56)', floorTextureKey: 'arena-floor-starlight-shrine' },
+  obsidian_cliff: { floorBg: '#1c1724', tileLine: '#322640', accent: '#c084fc', border: '#a855f7', fog: 'rgba(14,8,22,0.62)', floorTextureKey: 'arena-floor-obsidian-cliff' },
+  pegasus_valley: { floorBg: '#2b2416', tileLine: '#473b24', accent: '#fbbf24', border: '#f59e0b', fog: 'rgba(20,16,8,0.48)', floorTextureKey: 'arena-floor-pegasus-valley' },
+  red_palace: { floorBg: '#2e131b', tileLine: '#522230', accent: '#fbbf24', border: '#e11d48', fog: 'rgba(22,6,12,0.56)', floorTextureKey: 'arena-floor-red-palace' },
+  lava_prison: { floorBg: '#241411', tileLine: '#42221c', accent: '#fb923c', border: '#f97316', fog: 'rgba(24,8,4,0.62)', floorTextureKey: 'arena-floor-lava-prison' },
+  cedar_forest: { floorBg: '#142419', tileLine: '#223b2a', accent: '#4ade80', border: '#22c55e', fog: 'rgba(8,20,12,0.52)', floorTextureKey: 'arena-floor-cedar-forest' },
+  mist_lake: { floorBg: '#13282b', tileLine: '#204247', accent: '#5eead4', border: '#14b8a6', fog: 'rgba(8,22,26,0.52)', floorTextureKey: 'arena-floor-mist-lake' },
+  wind_isle: { floorBg: '#1c2b29', tileLine: '#2f4743', accent: '#6ee7b7', border: '#10b981', fog: 'rgba(10,24,22,0.48)', floorTextureKey: 'arena-floor-wind-isle' },
+  dark_sanctum: { floorBg: '#111629', tileLine: '#1f2847', accent: '#60a5fa', border: '#3b82f6', fog: 'rgba(6,10,24,0.64)', floorTextureKey: 'arena-floor-dark-sanctum' },
+  venom_marsh: { floorBg: '#132418', tileLine: '#203d29', accent: '#4ade80', border: '#10b981', fog: 'rgba(6,18,10,0.62)', floorTextureKey: 'arena-floor-venom-marsh' },
+  sand_river: { floorBg: '#2e2213', tileLine: '#4a361f', accent: '#fcd34d', border: '#f59e0b', fog: 'rgba(24,16,6,0.50)', floorTextureKey: 'arena-floor-sand-river' },
+  willow_dream: { floorBg: '#1e192e', tileLine: '#342b52', accent: '#c4b5fd', border: '#8b5cf6', fog: 'rgba(14,10,28,0.56)', floorTextureKey: 'arena-floor-willow-dream' },
+  abyss_citadel: { floorBg: '#170f1d', tileLine: '#2d1c38', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(8,4,14,0.66)', floorTextureKey: 'arena-floor-abyss-citadel' },
+  snow: { floorBg: '#1c2a3d', tileLine: '#2d415c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(10,18,34,0.52)', floorTextureKey: 'arena-floor-snow-bridge' },
+  village: { floorBg: '#1c2a3d', tileLine: '#2d415c', accent: '#7dd3fc', border: '#38bdf8', fog: 'rgba(10,18,34,0.52)', floorTextureKey: 'arena-floor-snow-bridge' },
+  desert: { floorBg: '#2e2213', tileLine: '#4a361f', accent: '#fcd34d', border: '#f59e0b', fog: 'rgba(24,16,6,0.50)', floorTextureKey: 'arena-floor-sand-river' },
+  palace: { floorBg: '#2e131b', tileLine: '#522230', accent: '#fbbf24', border: '#e11d48', fog: 'rgba(22,6,12,0.56)', floorTextureKey: 'arena-floor-red-palace' },
+  cave: { floorBg: '#111629', tileLine: '#1f2847', accent: '#60a5fa', border: '#3b82f6', fog: 'rgba(6,10,24,0.64)', floorTextureKey: 'arena-floor-dark-sanctum' },
+  forest: { floorBg: '#142419', tileLine: '#223b2a', accent: '#4ade80', border: '#22c55e', fog: 'rgba(8,20,12,0.52)', floorTextureKey: 'arena-floor-cedar-forest' },
+  lake: { floorBg: '#13282b', tileLine: '#204247', accent: '#5eead4', border: '#14b8a6', fog: 'rgba(8,22,26,0.52)', floorTextureKey: 'arena-floor-mist-lake' },
+  beach: { floorBg: '#182630', tileLine: '#294052', accent: '#38bdf8', border: '#0ea5e9', fog: 'rgba(10,18,28,0.54)', floorTextureKey: 'arena-floor-harbor-dock' },
+  swamp: { floorBg: '#132418', tileLine: '#203d29', accent: '#4ade80', border: '#10b981', fog: 'rgba(6,18,10,0.62)', floorTextureKey: 'arena-floor-venom-marsh' },
+  lavaland: { floorBg: '#241411', tileLine: '#42221c', accent: '#fb923c', border: '#f97316', fog: 'rgba(24,8,4,0.62)', floorTextureKey: 'arena-floor-lava-prison' },
+  abyss: { floorBg: '#170f1d', tileLine: '#2d1c38', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(8,4,14,0.66)', floorTextureKey: 'arena-floor-abyss-citadel' },
+  boss: { floorBg: '#170f1d', tileLine: '#2d1c38', accent: '#f43f5e', border: '#e11d48', fog: 'rgba(8,4,14,0.66)', floorTextureKey: 'arena-floor-abyss-citadel' },
 };
 
 const EPISODE_ARENA_THEME_KEY: Record<number, keyof typeof ZONE_ARENA_THEMES> = {
-  1: 'snow', 2: 'snow', 3: 'desert', 4: 'snow', 5: 'snow',
-  6: 'snow', 7: 'snow', 8: 'desert', 9: 'palace', 10: 'palace',
-  11: 'cave', 12: 'forest', 13: 'forest', 14: 'lake', 15: 'lake',
-  16: 'lake', 17: 'lake', 18: 'lake', 19: 'lake', 20: 'lake',
-  21: 'lake', 22: 'lake', 23: 'cave', 24: 'cave', 25: 'palace',
-  26: 'palace', 27: 'palace', 28: 'palace', 29: 'palace', 30: 'swamp',
-  31: 'swamp', 32: 'swamp', 33: 'swamp', 34: 'abyss', 35: 'abyss',
-  36: 'abyss', 37: 'abyss', 38: 'abyss', 39: 'abyss', 40: 'snow',
+  1: 'snow_bridge', 2: 'harbor_dock', 3: 'obsidian_cliff', 4: 'ice_riverbank', 5: 'ice_riverbank',
+  6: 'starlight_shrine', 7: 'snow_bridge', 8: 'pegasus_valley', 9: 'red_palace', 10: 'red_palace',
+  11: 'lava_prison', 12: 'starlight_shrine', 13: 'cedar_forest', 14: 'mist_lake', 15: 'mist_lake',
+  16: 'harbor_dock', 17: 'harbor_dock', 18: 'dark_sanctum', 19: 'wind_isle', 20: 'mist_lake',
+  21: 'harbor_dock', 22: 'obsidian_cliff', 23: 'dark_sanctum', 24: 'lava_prison', 25: 'red_palace',
+  26: 'red_palace', 27: 'cedar_forest', 28: 'dark_sanctum', 29: 'venom_marsh', 30: 'venom_marsh',
+  31: 'sand_river', 32: 'willow_dream', 33: 'lava_prison', 34: 'obsidian_cliff', 35: 'willow_dream',
+  36: 'abyss_citadel', 37: 'abyss_citadel', 38: 'abyss_citadel', 39: 'starlight_shrine', 40: 'pegasus_valley',
 };
 
+const INFINITE_TOWER_THEME_ROTATION: Array<keyof typeof ZONE_ARENA_THEMES> = [
+  'snow_bridge', 'harbor_dock', 'obsidian_cliff', 'ice_riverbank',
+  'starlight_shrine', 'pegasus_valley', 'red_palace', 'lava_prison',
+  'cedar_forest', 'mist_lake', 'wind_isle', 'dark_sanctum',
+  'venom_marsh', 'sand_river', 'willow_dream', 'abyss_citadel',
+];
+
 const OFF_THEME_MOB_REPLACEMENT: Partial<Record<MobKind, MobKind>> = {
-  crab: 'corsair',
-  rat: 'crimsonraider',
-  bat: 'managolem',
-  snake: 'mistassassin',
-  goblin: 'palaceguard',
-  skeleton: 'frostwolf',
-  skeleton2: 'palaceguard',
-  ogre: 'palaceguard',
-  eye: 'spectre',
+  crab: 'lake_serpent',
+  rat: 'redhorse_raider',
+  bat: 'obsidian_crystal_golem',
+  snake: 'necrotic_viper',
+  goblin: 'sand_goblin',
+  skeleton: 'bone_drake',
+  skeleton2: 'blood_knight',
+  ogre: 'iron_hound',
+  eye: 'willow_wraith',
   swampcolossus: 'managolem',
   boss: 'abyssal_lucian',
 };
@@ -2009,7 +2032,16 @@ export function getInfiniteTowerConfig(floor: number, reincarnation = 0): ArenaB
     bossDmg: Math.round(base.bossDmg * (1 + (safeFloor - 1) * 0.22)),
     dropLevel: 40 + safeFloor * 2,
     goldMult: 2.5 + safeFloor * 0.45,
-    theme: ZONE_ARENA_THEMES.boss,
+    theme: ZONE_ARENA_THEMES[INFINITE_TOWER_THEME_ROTATION[(safeFloor - 1) % INFINITE_TOWER_THEME_ROTATION.length]],
+    mobPool: [
+      ...base.mobPool,
+      'redglass_lancer',
+      'obsidian_crystal_golem',
+      'necrotic_viper',
+      'willow_wraith',
+      'bone_drake',
+      'blood_knight',
+    ],
   };
 }
 
@@ -2195,7 +2227,17 @@ export function getFieldSkirmishArenaConfig(params: {
     dropLevel: Math.max(1, refEp + reinc * 30),
     goldMult: (isElite ? 1.4 : 0.9) * (1 + (refEp - 1) * 0.12) * Math.pow(2.4, reinc),
     theme,
-    mobPool: [kind, ...(kind === 'crimsonraider' ? ['palaceguard'] : ['crimsonraider'])],
+    mobPool: [
+      kind,
+      ...Array.from(
+        new Set(
+          stage.waves
+            .flatMap((w) => w.mobs)
+            .filter((m) => !m.isBoss)
+            .map((m) => sanitizeArenaMobKind(m.kind)),
+        ),
+      ),
+    ],
     novelQuote: getEpisodeArenaQuote(refEp),
   };
 }

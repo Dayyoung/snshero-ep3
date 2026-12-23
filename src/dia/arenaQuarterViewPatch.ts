@@ -437,18 +437,16 @@ export function installArenaQuarterViewMode(): void {
       eY * dpr,
     );
 
-    // 1a. Zelda-Chibi Hand-Painted Floor Texture + Biome Tint
+    // 1a. Episode/Biome-Specific Zelda-Chibi Hand-Painted Floor Texture (3D Quarter-View Fixed!)
     const floorIdx = Math.max(1, Number(this.floor || 1));
     const zeldaTileKey: DiaZeldaTileKey =
       this.config.mode === 'siege'
         ? 'village_cobble'
-        : theme.floorTextureKey?.includes('grass') || theme.floorTextureKey?.includes('meadow')
-          ? 'meadow_grass'
-          : theme.floorTextureKey?.includes('crystal') || theme.floorTextureKey?.includes('ice')
-            ? 'crystal_cavern'
-            : (['meadow_grass', 'village_cobble', 'sanctuary_stone', 'crystal_cavern'] as const)[
-                (floorIdx - 1) % 4
-              ];
+        : theme.floorTextureKey?.includes('crystal') || theme.floorTextureKey?.includes('ice')
+          ? 'crystal_cavern'
+          : (['meadow_grass', 'village_cobble', 'sanctuary_stone', 'crystal_cavern'] as const)[
+              (floorIdx - 1) % 4
+            ];
     const zeldaPat = getDiaZeldaTilePattern(ctx, zeldaTileKey, 0.46);
 
     if (this.config.mode === 'colosseum') {
@@ -479,19 +477,22 @@ export function installArenaQuarterViewMode(): void {
         ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
         ctx.restore();
       }
-    } else if (zeldaPat) {
-      ctx.fillStyle = zeldaPat;
-      ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
-      ctx.save();
-      ctx.globalAlpha = 0.2;
-      ctx.fillStyle = theme.floorBg;
-      ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
-      ctx.restore();
     } else {
       const bakedPat = this.getBakedFloorPattern(ctx, theme.floorTextureKey, theme.floorBg);
       if (bakedPat) {
+        if (typeof bakedPat.setTransform === 'function' && typeof DOMMatrix !== 'undefined') {
+          bakedPat.setTransform(new DOMMatrix().scale(0.54, 0.54));
+        }
         ctx.fillStyle = bakedPat;
         ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+      } else if (zeldaPat) {
+        ctx.fillStyle = zeldaPat;
+        ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+        ctx.save();
+        ctx.globalAlpha = 0.42;
+        ctx.fillStyle = theme.floorBg;
+        ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+        ctx.restore();
       } else {
         ctx.fillStyle = theme.floorBg;
         ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);

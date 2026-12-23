@@ -50,6 +50,16 @@ const CORE_SPRITES = [
   'palaceguard',
   'swampcolossus',
   'abyssal_lucian',
+  'redglass_lancer',
+  'obsidian_crystal_golem',
+  'redhorse_raider',
+  'necrotic_viper',
+  'lake_serpent',
+  'sand_goblin',
+  'willow_wraith',
+  'iron_hound',
+  'bone_drake',
+  'blood_knight',
   'guard',
   'king',
   'villagegirl',
@@ -143,6 +153,22 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
   'arena-floor-abyss': '/quest-assets/arena/floor_abyss.webp',
   'arena-floor-whimsydale': '/quest-assets/arena/whimsy_floor_tile.webp',
   'arena-floor-colosseum': '/quest-assets/arena/floor_colosseum.webp',
+  'arena-floor-snow-bridge': '/quest-assets/arena/ep_tiles/ep_tile_snow_bridge.webp',
+  'arena-floor-harbor-dock': '/quest-assets/arena/ep_tiles/ep_tile_harbor_dock.webp',
+  'arena-floor-ice-riverbank': '/quest-assets/arena/ep_tiles/ep_tile_ice_riverbank.webp',
+  'arena-floor-starlight-shrine': '/quest-assets/arena/ep_tiles/ep_tile_starlight_shrine.webp',
+  'arena-floor-obsidian-cliff': '/quest-assets/arena/ep_tiles/ep_tile_obsidian_cliff.webp',
+  'arena-floor-pegasus-valley': '/quest-assets/arena/ep_tiles/ep_tile_pegasus_valley.webp',
+  'arena-floor-red-palace': '/quest-assets/arena/ep_tiles/ep_tile_red_palace.webp',
+  'arena-floor-lava-prison': '/quest-assets/arena/ep_tiles/ep_tile_lava_prison.webp',
+  'arena-floor-cedar-forest': '/quest-assets/arena/ep_tiles/ep_tile_cedar_forest.webp',
+  'arena-floor-mist-lake': '/quest-assets/arena/ep_tiles/ep_tile_mist_lake.webp',
+  'arena-floor-wind-isle': '/quest-assets/arena/ep_tiles/ep_tile_wind_isle.webp',
+  'arena-floor-dark-sanctum': '/quest-assets/arena/ep_tiles/ep_tile_dark_sanctum.webp',
+  'arena-floor-venom-marsh': '/quest-assets/arena/ep_tiles/ep_tile_venom_marsh.webp',
+  'arena-floor-sand-river': '/quest-assets/arena/ep_tiles/ep_tile_sand_river.webp',
+  'arena-floor-willow-dream': '/quest-assets/arena/ep_tiles/ep_tile_willow_dream.webp',
+  'arena-floor-abyss-citadel': '/quest-assets/arena/ep_tiles/ep_tile_abyss_citadel.webp',
   'arena-whimsy-portal': '/quest-assets/arena/whimsy_portal.webp',
   'arena-vfx-star_circle': '/quest-assets/arena/vfx_star_circle.webp',
   'arena-vfx-meteor_crater': '/quest-assets/arena/vfx_meteor_crater.webp',
@@ -225,7 +251,7 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   },
   {
     url: '/quest-assets/snshero/hd-sprites/palaceguard_8x3.webp',
-    keys: ['palaceguard', 'goblin', 'skeleton2', 'ogre'],
+    keys: ['palaceguard'],
     meta: HERO_NB3_8X3_META,
   },
   {
@@ -240,12 +266,63 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   },
   {
     url: '/quest-assets/snshero/hd-sprites/mistassassin_8x3.webp',
-    keys: ['mistassassin', 'snake'],
+    keys: ['mistassassin'],
     meta: HERO_NB3_8X3_META,
   },
   {
     url: '/quest-assets/snshero/hd-sprites/corsair_8x3.webp',
-    keys: ['corsair', 'crab'],
+    keys: ['corsair'],
+    meta: HERO_NB3_8X3_META,
+  },
+  // Novel/Webtoon Episode Monsters (Flow Nano Banana 3 Zelda-Chibi 8x3 Sheets)
+  {
+    url: '/quest-assets/snshero/hd-sprites/redglass_lancer_8x3.webp',
+    keys: ['redglass_lancer'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/obsidian_crystal_golem_8x3.webp',
+    keys: ['obsidian_crystal_golem'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/redhorse_raider_8x3.webp',
+    keys: ['redhorse_raider'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/necrotic_viper_8x3.webp',
+    keys: ['necrotic_viper', 'snake'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/lake_serpent_8x3.webp',
+    keys: ['lake_serpent', 'crab'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/sand_goblin_8x3.webp',
+    keys: ['sand_goblin', 'goblin'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/willow_wraith_8x3.webp',
+    keys: ['willow_wraith'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/iron_hound_8x3.webp',
+    keys: ['iron_hound', 'ogre'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/bone_drake_8x3.webp',
+    keys: ['bone_drake'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/blood_knight_8x3.webp',
+    keys: ['blood_knight', 'skeleton2'],
     meta: HERO_NB3_8X3_META,
   },
   {
@@ -1024,7 +1101,24 @@ export async function ensureLandmarkAssetsLoaded(assets: LoadedQuestAssets): Pro
 /**
  * Lazily hydrates Tower/Arena floor, gear drop icons, and spell textures when entering battle mode.
  */
-export async function ensureArenaAssetsLoaded(assets: LoadedQuestAssets): Promise<void> {
+export async function ensureArenaAssetsLoaded(
+  assets: LoadedQuestAssets,
+  priorityTextureKey?: string,
+): Promise<void> {
+  if (
+    priorityTextureKey &&
+    ARENA_CUSTOM_TEXTURES[priorityTextureKey] &&
+    !assets.images.has(priorityTextureKey)
+  ) {
+    void runDeduped(assets, `arena:${priorityTextureKey}`, async () => {
+      if (assets.images.has(priorityTextureKey)) return;
+      try {
+        assets.images.set(priorityTextureKey, await loadImage(ARENA_CUSTOM_TEXTURES[priorityTextureKey]));
+      } catch {
+        // Non-fatal fallback
+      }
+    });
+  }
   const tasks: Array<() => Promise<void>> = [];
   for (const [id, url] of Object.entries(ARENA_CUSTOM_TEXTURES)) {
     if (TIER1_ARENA_TEXTURE_IDS.has(id) || assets.images.has(id)) continue;

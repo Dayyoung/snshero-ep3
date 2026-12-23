@@ -506,7 +506,7 @@ export class QuestArenaEngine {
     onDefeat: (hpLost: number, progress?: ArenaProgressSnapshot) => void;
   }) {
     this.assets = params.assets;
-    void ensureArenaAssetsLoaded(this.assets);
+    void ensureArenaAssetsLoaded(this.assets, params.config?.theme?.floorTextureKey);
     this.audio = params.audio;
     this.config = params.config;
     this.cachedKadanSkin = getEquippedKadanSkin();
