@@ -31,7 +31,9 @@ import {
   type DiaRpgProfile,
 } from './diaRpgState';
 import {
+  computeD2CrushingBlowDamage,
   computeD2MonsterAttackRating,
+  computeD2OpenWoundsDps,
   getD2BattleOrdersLifeManaPct,
   getD2DifficultyLeechMult,
   getD2FcrCastIntervalMult,
@@ -1336,9 +1338,15 @@ function damageMobWithCurseMod(
     }
 
     if (derived.cbPct > 0 && Math.random() * 100 < derived.cbPct) {
-      const cbRatio = mob.isBoss || mob.isElite ? 0.125 : 0.25;
+      const isRangedWpn = profile.equipment.weapon?.subtype === 'bow';
+      const rawCb = computeD2CrushingBlowDamage(
+        mob.hp,
+        Boolean(mob.isBoss || mob.isElite),
+        isRangedWpn,
+        resOutcome.multiplier,
+      );
       const cbCap = Math.max(45, finalDmg * 4);
-      const cbDmg = Math.min(cbCap, Math.max(4, Math.round(mob.hp * cbRatio * resOutcome.multiplier)));
+      const cbDmg = Math.min(cbCap, Math.max(rawCb > 0 ? 4 : 0, rawCb));
       finalDmg += cbDmg;
       if ((mob.__diaCbTxtAt || 0) < now - 700) {
         mob.__diaCbTxtAt = now;
@@ -1355,8 +1363,13 @@ function damageMobWithCurseMod(
     }
 
     if (derived.owPct > 0 && Math.random() * 100 < derived.owPct) {
+      const isRangedWpn = profile.equipment.weapon?.subtype === 'bow';
       mob.__diaBleedUntil = now + 8000;
-      mob.__diaBleedDps = Math.max(10, Math.round(profile.level * 1.8));
+      mob.__diaBleedDps = computeD2OpenWoundsDps(
+        profile.level,
+        Boolean(mob.isBoss || mob.isElite),
+        isRangedWpn,
+      );
       mob.__diaNoRegenUntil = now + 8000;
     }
 

@@ -3969,6 +3969,22 @@ export function swapDiaWeaponSet(): { ok: boolean; setNum: 1 | 2; msgKo: string;
   unequipUnmetRequirements(p);
 
   const setNum = p.activeWeaponSet;
+  // Authentic D2R Call to Arms (`rw_cta`) Weapon Swap Warcry Oskill:
+  // Swapping to a Call to Arms weapon casts Battle Command (+1 All Skills) + Battle Orders (+% Max Life/Mana) for 120s!
+  const activeWpn = p.equipment.weapon;
+  if (activeWpn?.runewordId === 'rw_cta') {
+    const tempDerived = computeDiaDerivedStats(p);
+    const boEffRank = Math.min(20, 6 + Math.max(0, tempDerived.allSkills));
+    const boDurMs = 120_000;
+    setDiaLiveCombatBuff('battle_command', 4, boDurMs);
+    setDiaLiveCombatBuff('battle_orders', boEffRank, boDurMs);
+    const boPct = getD2BattleOrdersLifeManaPct(boEffRank);
+    const msgKo = `무기 스왑 (W) → [소집] 함성 발동! 전투 명령(+1 스킬) · 전투 지시(Lv.${boEffRank}, 생명력/마나 +${boPct}%, 120초)`;
+    const msgEn = `Weapon Swap (W) -> [Call to Arms] Warcry! Battle Command (+1 All Skills) & Battle Orders (Lv.${boEffRank}, +${boPct}% Life/Mana, 120s)`;
+    notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+    return { ok: true, setNum, msgKo, msgEn };
+  }
+
   const msgKo = `무기 스왑 (W): ${setNum === 1 ? 'I 세트 (주무기)' : 'II 세트 (보조무기)'} 전환!`;
   const msgEn = `Weapon Swap (W): Switched to Set ${setNum === 1 ? 'I (Primary)' : 'II (Swap)'}!`;
   notify(runtimeState.lang === 'ko' ? msgKo : msgEn);

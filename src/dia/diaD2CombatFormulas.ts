@@ -542,3 +542,48 @@ export function getD2HolyShieldBonuses(effRank: number): { defPct: number; block
 export function getD2DefianceDefPct(effRank: number): number {
   return effRank > 0 ? 70 + (effRank - 1) * 10 : 0;
 }
+
+/**
+ * Authentic Diablo II: Resurrected Crushing Blow (CB) current-HP damage ratio:
+ * - Melee:  Normal = 1/4 (25%), Boss/Champion/Unique = 1/8 (12.5%)
+ * - Ranged: 1/2 penalty -> Normal = 1/8 (12.5%), Boss/Unique = 1/16 (6.25%)
+ * - Physical resistance reduces CB when > 0%, but negative physical resistance NEVER amplifies CB (clamped at 1.0x).
+ */
+export function computeD2CrushingBlowDamage(
+  mobCurrentHp: number,
+  isBossOrElite: boolean,
+  isRanged: boolean,
+  physResMultiplier: number,
+): number {
+  const baseRatio = isBossOrElite ? 0.125 : 0.25;
+  const effRatio = isRanged ? baseRatio * 0.5 : baseRatio;
+  const effResMult = Math.max(0, Math.min(1.0, physResMultiplier));
+  return Math.max(0, Math.round(Math.max(0, mobCurrentHp) * effRatio * effResMult));
+}
+
+/**
+ * Authentic Diablo II: Resurrected Open Wounds (OW) 5-tier non-linear DPS formula (8 seconds total):
+ * - clvl 1..15:  (9 * clvl + 40) * 25 / 256
+ * - clvl 16..30: (18 * clvl - 95) * 25 / 256
+ * - clvl 31..45: (27 * clvl - 365) * 25 / 256
+ * - clvl 46..60: (36 * clvl - 770) * 25 / 256
+ * - clvl 61..99: (45 * clvl - 1310) * 25 / 256
+ * Boss/Unique targets and Ranged attacks each apply a 1/2 penalty.
+ */
+export function computeD2OpenWoundsDps(
+  charLevel: number,
+  isBossOrElite: boolean,
+  isRanged: boolean,
+): number {
+  const clvl = Math.max(1, Math.min(99, Math.floor(charLevel || 1)));
+  let rawPerFrame: number;
+  if (clvl <= 15) rawPerFrame = 9 * clvl + 40;
+  else if (clvl <= 30) rawPerFrame = 18 * clvl - 95;
+  else if (clvl <= 45) rawPerFrame = 27 * clvl - 365;
+  else if (clvl <= 60) rawPerFrame = 36 * clvl - 770;
+  else rawPerFrame = 45 * clvl - 1310;
+  let dps = (rawPerFrame * 25) / 256;
+  if (isBossOrElite) dps *= 0.5;
+  if (isRanged) dps *= 0.5;
+  return Math.max(4, Math.round(dps));
+}

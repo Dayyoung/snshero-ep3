@@ -2,6 +2,24 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 14:35 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 7회차 — 강타(CB) 원거리·음저항 규칙 · 상처 악화(OW) 5구간 비선형 공식 · 소집(Call to Arms) 스왑 함성 자동 발동]
+- **분석 근거**:
+  - 1~6회차 원본 D2R `3.4.95032` CASC 12개 테이블 0-diff 정합 완료에 이어, 실제 전투 메커니즘 중 강타(`cbPct`), 상처 악화(`owPct`), 빙결 불가(`cannotBeFrozen`, 정상 동작 확인), 룬워드 소집(`rw_cta`) 스왑 버프를 원작 D2R 전투 공식과 대조 감사.
+- **적용된 디아블로 2 기능 내역 (기존 기능 정밀화 · 신규 메뉴 추가 없음)**:
+  1. **강타(Crushing Blow) 원거리 1/2 패널티 & 음수 물리 저항 미증폭 규칙 적용 (`src/dia/diaD2CombatFormulas.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+     - `computeD2CrushingBlowDamage()` 도입: 근접 일반 `25%` / 보스 `12.5%`, 원거리(활) `1/2` 패널티(`12.5%` / `6.25%`) 적용 및 음수 물리 저항(예: Amplify Damage `-100%`)이 강타 피해를 증폭시키지 않도록 물리 저항 배율 상한을 `1.0x`로 클램프.
+  2. **상처 악화(Open Wounds) 원작 D2R 5구간 비선형 레벨 공식 적용 (`src/dia/diaD2CombatFormulas.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+     - `computeD2OpenWoundsDps()` 도입: `clvl` 5구간(`1..15`, `16..30`, `31..45`, `46..60`, `61..99`) 원작 프레임당 출혈 공식 + 보스/유니크 `1/2` 및 원거리 `1/2` 패널티 반영 (8초 지속 + 괴물 체력 재생 차단 유지).
+  3. **룬워드 `소집(Call to Arms, rw_cta)` 무기 스왑(`W`) 시 전투 명령·전투 지시 자동 함성 발동 (`src/dia/diaRpgState.ts`)**:
+     - `swapDiaWeaponSet()`에서 스왑 후 장착된 주무기가 `rw_cta`일 경우, 비-야만용사 클래스 포함 모든 직업에 원작 oskill 규칙대로 `Battle Command`(+1 All Skills) 및 `Battle Orders`(Lv.6 + AllSkills, `+% Max Life/Mana`, 120초)를 자동 발동하고 한·영 알림 표시.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,923 modules): 에러 없이 통과.
+  - 단위 검증 (`verify_d2_round7.mjs`): 강타(`250/125/125/63`, 음저항 `2.0x→250` 미증폭, 양저항 `0.5x→125`), 상처 악화(`Lv.10=13`, `Lv.40=70`, `Lv.80=224`, `Lv.80 보스=112`), 소집 스왑 시 `Battle Command` + `Battle Orders Lv.8 (+56% Life/Mana, 120s)` 발동 확인.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 마운트 정상, 앱 콘솔/페이지 에러 0건, 가로 스크롤 0px 확인.
+- **다음 회차 남은 과제**:
+  - 용병(`Act 1/2/3/5`, `diaD2MercenaryAndWorld.ts`) 오라 레벨 스케일링 및 통찰(Insight) + 기도(Prayer) 이중 회복 시너지 정밀 감사.
+  - 보스 패턴(`diaBossPatternsPatch.ts`) 및 액트 보스/우버 보스 원소 저항·면역·특수 패턴 원작 정밀화 감사.
+
 ## [2026-12-23 13:36 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 5회차 — D2R 3.4.95032 CASC `setitems.txt` 63종 0-diff 달성 · `MagicPrefix/Suffix` 슬롯 규칙 정밀화 · FHR 피격 회복 연동]
 - **원본 게임 데이터 전수조사 근거**:
   - 4회차에서 추출한 D2R 3.4.95032 원본 CASC `setitems.txt`, `magicprefix.txt`, `magicsuffix.txt`와 `src/dia/diaD2UniquesSetsRunewords.ts` / `src/dia/diaDropEngine.ts`를 1:1 전수 대조해 세트 아이템 `qlvl`/`reqLevel` 11건 불일치와 어픽스 슬롯 허용 규칙 6건 갭을 도출.
