@@ -2,6 +2,17 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 09:11 KST] [홈페이지 미디어 카드 버튼 보강 · 외부 플랫폼 제거 · GitHub `snshero-ep3` 변경 및 웹툰/웹소설 `/game` 스타일 로딩 화면 적용]
+- **작업 내용**:
+  1. **홈페이지 미디어 카드 버튼 보강 & 외부 플랫폼 섹션 제거 & 오픈소스 URL 변경 (`src/promo/PromoApp.tsx`, `src/components/SiteChrome.tsx`)**:
+     - `MediaCard`를 애니메이션 카드(`promo-media-anime`)와 동일한 버튼 그룹 레이아웃으로 개편하여 웹소설 카드(`바로보기` / `네이버소설` / `문피아`), 웹툰 카드(`바로보기` / `네이버웹툰`)의 `44px+` 액션 버튼을 추가하고 상단 썸네일 클릭 이동도 유지.
+     - 미디어 유니버스 하단 외부 플랫폼 & 오픈소스 블록(`promo-external-links`)을 제거하고, `LINKS.github` 및 푸터 `GITHUB_URL`을 `https://github.com/Dayyoung/snshero-ep3`로 변경.
+  2. **웹소설·웹툰 `/game` 스타일 부트 로딩 화면 적용 (`book.html`, `webtoon.html`, `scripts/generate-seo-pages.mjs`)**:
+     - `book.html`, `webtoon.html`, `/en/book/`, `/en/webtoon/` 및 회차 정적 HTML(`/book/ep-N/`, `/webtoon/ep-N/`)의 SEO `<main>`/`<article>`에 `.reader-seo-sr` 클래스를 적용해 화면 내 지저분한 초기 텍스트 노출을 제거하고, `game.html`과 동일한 양피지 도트 배경 + `#faf7f0` 카드 + `#a12f35` 진행바(`#reader-boot-shell`)를 한/영 언어에 맞춰 표시하도록 구성 (`ensureReaderContentMount` 완료 시 자동 교체).
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`) 에러 없이 통과.
+  - Playwright E2E(`mobile-ko` 390×844 & `desktop-en` 1280×800): `/` 웹소설 3버튼·웹툰 2버튼·`promo-external-links` 0개·`snshero-ep3` 링크·가로 스크롤 0 확인, `/book?lang=ko`·`/webtoon?lang=ko`·`/en/book/`·`/en/webtoon/` 초기 `#reader-boot-shell` 노출 및 `.reader-seo-sr` 1×1px 숨김·마운트 후 교체·앱 콘솔 에러 0건 확인.
+
 ## [2026-12-23 07:54 KST] [`/game` 푸시알림설정 버튼을 햄버거 메뉴에서 제거하고 설정 팝업으로 일원화]
 - **작업 내용**:
   - `src/quest/QuestApp.tsx`: 우측 햄버거 드로어(`quest-hamburger-drawer`)에서 `menu-pwa-install-btn` 및 미사용 `Bell` import를 제거하여 `QuestSettingsModal`(`settings-pwa-install-btn`)에서만 `푸시알림설정` / `Push Notification Settings` → `PwaPushSetupModal`로 진입하도록 이동.

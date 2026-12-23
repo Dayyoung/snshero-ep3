@@ -952,6 +952,25 @@ ${FAVICON_HEAD_SNIPPET}
   const webtoonAssets = extractAssetTags(webtoonDistHtml);
 
   // Also generate /en/book/ and /en/webtoon/ hubs
+  const READER_BOOT_HEAD_CSS = `<style>
+    .reader-seo-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;}
+    @keyframes readerBootReveal{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+    @keyframes readerBootSlide{0%{transform:translateX(-100%);}100%{transform:translateX(260%);}}
+    #reader-boot-shell{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));background-color:#e9dfc9;background-image:radial-gradient(rgba(161,138,102,0.24) 1px,transparent 1px);background-size:12px 12px;color:#241c17;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
+    #reader-boot-card{width:100%;max-width:360px;border:1px solid #9b886d;background:#faf7f0;padding:24px;text-align:center;animation:readerBootReveal 180ms ease-out forwards;}
+    #reader-boot-bar-track{position:relative;height:8px;width:100%;margin-top:14px;overflow:hidden;background:#e6dac4;border:1px solid #c7b89f;}
+    #reader-boot-bar-fill{position:absolute;inset:0 auto 0 0;width:38%;background:#a12f35;animation:readerBootSlide 1.25s ease-in-out infinite;}
+    @media (prefers-reduced-motion:reduce){#reader-boot-card{animation:none;opacity:1;}#reader-boot-bar-fill{animation:none;width:60%;}}
+  </style>`;
+  const renderReaderBootShellHtml = (isBook, isKo) => `
+  <div id="reader-boot-shell" role="status" aria-live="polite">
+    <div id="reader-boot-card">
+      <div id="reader-boot-title" style="font-size:15px;font-weight:800;letter-spacing:0.01em;color:#241c17;">${isKo ? '눈히어로 : 카단의 여정' : "SNSHero : Kadan's Journey"}</div>
+      <div id="reader-boot-status" style="margin-top:8px;font-size:12px;font-weight:700;color:#6c5e50;">${isKo ? (isBook ? '웹소설을 준비하고 있습니다…' : '웹툰을 준비하고 있습니다…') : isBook ? 'Preparing the web novel…' : 'Preparing the webtoon…'}</div>
+      <div id="reader-boot-bar-track" aria-hidden="true"><div id="reader-boot-bar-fill"></div></div>
+    </div>
+  </div>`;
+
   const buildReaderHubEn = (kind) => {
     const isBook = kind === 'book';
     const assets = isBook ? bookAssets : webtoonAssets;
@@ -998,11 +1017,13 @@ ${FAVICON_HEAD_SNIPPET}
   <meta property="og:image" content="${SITE_ORIGIN}${ogImg}" />
   <meta name="twitter:card" content="summary_large_image" />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6937094123258335" crossorigin="anonymous"></script>
+  ${READER_BOOT_HEAD_CSS}
   ${assets.links}
 </head>
-<body class="bg-[#120b06] text-[#f8ebd2]">
+<body class="bg-[#e9dfc9] text-[#241c17]">
   <div id="reader-root">
-    <main style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;">
+    ${renderReaderBootShellHtml(isBook, false)}
+    <main class="reader-seo-sr">
       <h1>${escHtml(title)}</h1>
       <p>${escHtml(desc)}</p>
       <ul>${epLinks}</ul>
@@ -1092,11 +1113,13 @@ ${FAVICON_HEAD_SNIPPET}
     },
   })}</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6937094123258335" crossorigin="anonymous"></script>
+  ${READER_BOOT_HEAD_CSS}
   ${bookAssets.links}
 </head>
-<body class="bg-[#120b06] text-[#f8ebd2]">
+<body class="bg-[#e9dfc9] text-[#241c17]">
   <div id="reader-root">
-    <article style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;line-height:1.75;">
+    ${renderReaderBootShellHtml(true, isKo)}
+    <article class="reader-seo-sr">
       <h1>${escHtml(isKo ? `제${ep}화: ${epTitle} — 눈히어로 공식 웹소설 카단의 여정` : `Episode ${ep}: ${epTitle} — Kadan's Journey Web Novel`)}</h1>
       ${paras.map((p) => `<p>${escHtml(p)}</p>`).join('\n      ')}
       <p><a href="${gameBossHref}" style="color:#fcd34d;font-weight:bold;">${isKo ? `⚔️ 제${ep}화 무설치 액션 RPG 바로 플레이하기 (/game)` : `⚔️ Play Episode ${ep} Free in Browser Action RPG`}</a></p>
@@ -1194,11 +1217,13 @@ ${FAVICON_HEAD_SNIPPET}
     },
   })}</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6937094123258335" crossorigin="anonymous"></script>
+  ${READER_BOOT_HEAD_CSS}
   ${webtoonAssets.links}
 </head>
-<body class="bg-[#120b06] text-[#f8ebd2]">
+<body class="bg-[#e9dfc9] text-[#241c17]">
   <div id="reader-root">
-    <article style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;line-height:1.7;">
+    ${renderReaderBootShellHtml(false, isKo)}
+    <article class="reader-seo-sr">
       <h1>${escHtml(isKo ? `제${ep}화: ${epTitle} — 눈히어로 공식 보이스 웹툰` : `Episode ${ep}: ${epTitle} — SNSHero Official Voice Webtoon`)}</h1>
       <img src="${coverImg}" alt="${escHtml(epTitle)}" style="max-width:100%;height:auto;border-radius:4px;" loading="eager" />
       ${lines.map((l) => `<p>${escHtml(l)}</p>`).join('\n      ')}

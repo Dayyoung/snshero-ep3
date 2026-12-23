@@ -6,7 +6,7 @@ import { appendAttributionToGameUrl } from '../hearthstone/services/analyticsEve
 export type SiteLang = 'en' | 'ko';
 export type SiteActivePage = 'home' | 'webtoon' | 'book' | 'license';
 
-const GITHUB_URL = 'https://github.com/Dayyoung/snshero';
+const GITHUB_URL = 'https://github.com/Dayyoung/snshero-ep3';
 
 export interface SiteHeaderProps {
   lang: SiteLang;

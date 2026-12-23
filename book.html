@@ -19,7 +19,7 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=20261127" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=20261127" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=20261127" />
-    <link rel="apple-touch-icon" sizes="192x192" href="/hs-assets/brand/pwa-icon-192.png?v=20261127" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/hs-assets/brand/pwa-icon-192.png?v=20261223" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=optional" rel="stylesheet" />
@@ -39,6 +39,67 @@
       #adsense-mobile-top { height: 52px !important; min-height: 52px !important; max-height: 52px !important; position: relative !important; z-index: 1 !important; overflow: hidden !important; contain: layout paint !important; transform: translateZ(0); }
       #adsense-desktop-left, #adsense-desktop-right { width: 176px !important; min-width: 176px !important; position: relative !important; z-index: 1 !important; overflow: hidden !important; contain: layout paint !important; transform: translateZ(0); }
       #adsense-mobile-top ins.adsbygoogle, #adsense-mobile-top div[id^="aswift_"], #adsense-mobile-top iframe { max-height: 50px !important; position: relative !important; }
+      .reader-seo-sr {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+      }
+      @keyframes readerBootReveal {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes readerBootSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(260%); }
+      }
+      #reader-boot-shell {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: grid;
+        place-items: center;
+        padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+        background-color: #e9dfc9;
+        background-image: radial-gradient(rgba(161, 138, 102, 0.24) 1px, transparent 1px);
+        background-size: 12px 12px;
+        color: #241c17;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      }
+      #reader-boot-card {
+        width: 100%;
+        max-width: 360px;
+        border: 1px solid #9b886d;
+        background: #faf7f0;
+        padding: 24px;
+        text-align: center;
+        animation: readerBootReveal 180ms ease-out forwards;
+      }
+      #reader-boot-bar-track {
+        position: relative;
+        height: 8px;
+        width: 100%;
+        margin-top: 14px;
+        overflow: hidden;
+        background: #e6dac4;
+        border: 1px solid #c7b89f;
+      }
+      #reader-boot-bar-fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 38%;
+        background: #a12f35;
+        animation: readerBootSlide 1.25s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #reader-boot-card { animation: none; opacity: 1; }
+        #reader-boot-bar-fill { animation: none; width: 60%; }
+      }
     </style>
     <title>눈히어로: 카단의 여정 — 40화 완결 판타지 웹소설 (무설치 액션 RPG 원작) | SNSHero Web Novel</title>
     <meta name="description" content="라이트헤븐 제국 변경 엘윈마을의 성기사 카단이 펼치는 15.7만 자 대서사시 《눈히어로: 카단의 여정》 1~40화 웹소설 전편을 로그인 없이 무료로 감상하고, 원작 세계관 기반 무설치 정통 액션 RPG(/game)에서 40화 오픈월드·타워 보스전·엘윈 기지마을을 직접 플레이하세요." />
@@ -93,9 +154,16 @@
     }
     </script>
   </head>
-  <body class="bg-[#faf7f0] text-[#231e19]">
+  <body class="bg-[#e9dfc9] text-[#241c17]">
     <div id="reader-root">
-      <main style="max-width:760px;margin:0 auto;padding:24px;font-family:sans-serif;">
+      <div id="reader-boot-shell" role="status" aria-live="polite">
+        <div id="reader-boot-card">
+          <div id="reader-boot-title" style="font-size:15px;font-weight:800;letter-spacing:0.01em;color:#241c17;">눈히어로 : 카단의 여정</div>
+          <div id="reader-boot-status" style="margin-top:8px;font-size:12px;font-weight:700;color:#6c5e50;">웹소설을 준비하고 있습니다…</div>
+          <div id="reader-boot-bar-track" aria-hidden="true"><div id="reader-boot-bar-fill"></div></div>
+        </div>
+      </div>
+      <main class="reader-seo-sr">
         <h1>눈히어로 공식 웹소설: 카단의 여정 (전 40화 완결)</h1>
         <p>제1화: 눈보라 아래 두 서약 — 라이트헤븐 왕국 변경 엘윈 마을에 불어닥친 검은 기운 속에서 견습 성기사 카단은 불타는 성소와 은빛 단검의 맹세를 마주합니다. 제1막(1~10화)부터 제4막(31~40화 최종 결전 심연화신 루시안)까지 전편을 로그인 없이 무료로 감상하고, 무설치 액션 RPG(/game)에서 40화 오픈월드와 타워 보스전을 직접 플레이하세요.</p>
         <nav aria-label="SNSHero Novel Links">
@@ -120,6 +188,27 @@
         </nav>
       </main>
     </div>
+    <script>
+      (function () {
+        var isEn = !/[?&]lang=ko\b/i.test(location.search) && (
+          /^\/en(\/|$)/i.test(location.pathname) ||
+          /[?&]lang=en\b/i.test(location.search) ||
+          (function () {
+            try {
+              var saved = localStorage.getItem('snshero_lang') || localStorage.getItem('hero_language');
+              if (saved) return saved === 'en';
+            } catch (e) {}
+            return !(navigator.language || '').toLowerCase().startsWith('ko');
+          })()
+        );
+        if (isEn) {
+          var t = document.getElementById('reader-boot-title');
+          var s = document.getElementById('reader-boot-status');
+          if (t) t.textContent = "SNSHero : Kadan's Journey";
+          if (s) s.textContent = 'Preparing the web novel…';
+        }
+      })();
+    </script>
     <script type="module" src="/src/reader/bookMain.ts"></script>
   </body>
 </html>

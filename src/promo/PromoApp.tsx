@@ -1,16 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
-  Github,
   Music,
   Pause,
   Play,
   PlayCircle,
-  Youtube,
 } from 'lucide-react';
 import { SiteAdSenseShell } from '../components/SiteAdSenseShell';
 import { SiteFooter, SiteHeader } from '../components/SiteChrome';
@@ -37,7 +33,7 @@ const LINKS = {
   animeFullMovie: 'https://www.youtube.com/watch?v=mVP53tgfqx8',
   animePlaylist: 'https://www.youtube.com/watch?v=tdSziYqQizs&list=PLaC0BkxD80Nk',
   animeShorts: 'https://www.youtube.com/watch?v=y8UkYlyJnOM&list=PLZY8bsYRl0sc',
-  github: 'https://github.com/Dayyoung/snshero',
+  github: 'https://github.com/Dayyoung/snshero-ep3',
 } as const;
 
 const PROMO_ASSET_VER = '20261222a';
@@ -539,14 +535,6 @@ export const PromoApp: React.FC = () => {
 
   const trackCta = (id: string) => () => trackHeroEvent('hero_promo_cta_click', { cta_id: id, lang });
 
-  const externalLinks = [
-    { href: LINKS.naverWebtoon, label: L('Naver Webtoon', '네이버웹툰'), sub: L('Webtoon', '웹툰'), icon: BookOpen },
-    { href: LINKS.naverNovel, label: L('Naver Series Novel', '네이버소설(시리즈)'), sub: L('Web Novel', '웹소설'), icon: BookOpen },
-    { href: LINKS.munpia, label: L('Munpia', '문피아'), sub: L('Web Novel', '웹소설'), icon: BookOpen },
-    { href: LINKS.animePlaylist, label: L('YouTube Official', '유튜브 공식 채널'), sub: L('Anime & Shorts', '애니메이션 · 쇼츠'), icon: Youtube },
-    { href: LINKS.github, label: L('GitHub Open Source', '오픈소스 GitHub'), sub: 'Dayyoung/snshero', icon: Github },
-  ];
-
   return (
     <SiteAdSenseShell pageKey="promo">
       <div className="promo-landing min-h-screen w-full overflow-x-clip bg-[#faf7f0] text-[#231e19]">
@@ -770,6 +758,11 @@ export const PromoApp: React.FC = () => {
                 tag={L('Web Novel', '웹소설')}
                 title={L('Read all 40 chapters', '40화 완결 웹소설')}
                 testId="promo-media-book"
+                actions={[
+                  { href: bookHref, label: L('Read Now', '바로보기') },
+                  { href: LINKS.naverNovel, label: L('Naver Novel', '네이버소설'), external: true },
+                  { href: LINKS.munpia, label: L('Munpia', '문피아'), external: true },
+                ]}
               />
               <MediaCard
                 href={webtoonHref}
@@ -777,6 +770,10 @@ export const PromoApp: React.FC = () => {
                 tag={L('Webtoon', '웹툰')}
                 title={L('Full-color webtoon', '풀컬러 공식 웹툰')}
                 testId="promo-media-webtoon"
+                actions={[
+                  { href: webtoonHref, label: L('Read Now', '바로보기') },
+                  { href: LINKS.naverWebtoon, label: L('Naver Webtoon', '네이버웹툰'), external: true },
+                ]}
               />
               <div className="flex min-w-0 flex-col rounded-sm border-2 border-[#ddd7c2] bg-[#2e2822]" data-testid="promo-media-anime">
                 <a href={LINKS.animeFullMovie} target="_blank" rel="noopener noreferrer" className="relative block aspect-video overflow-hidden border-b-2 border-[#ddd7c2] bg-black">
@@ -856,32 +853,6 @@ export const PromoApp: React.FC = () => {
                 </div>
               </div>
             </div>
-
-            {/* External platforms & open source */}
-            <div className="mt-12 border-t border-[#ddd7c2]/25 pt-10" aria-labelledby="sec-links">
-              <h3 id="sec-links" className="mb-5 font-mono text-xs font-black uppercase tracking-[0.14em] text-[#f5d27a]">
-                {L('Also on', '외부 플랫폼 & 오픈소스')}
-              </h3>
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-testid="promo-external-links">
-                {externalLinks.map(({ href, label, sub, icon: Icon }) => (
-                  <li key={href} className="min-w-0">
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex min-h-[56px] items-center gap-3 rounded-sm border-2 border-[#ddd7c2]/50 bg-[#2e2822] px-3 py-2 transition hover:border-[#f5d27a] hover:bg-[#3a332b]"
-                    >
-                      <Icon className="h-5 w-5 shrink-0 text-[#f5d27a]" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-black">{label}</span>
-                        <span className="block truncate font-mono text-[10px] text-[#d8cfbd]">{sub}</span>
-                      </span>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-60" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
           </div>
         </section>
 
@@ -927,27 +898,50 @@ export const PromoApp: React.FC = () => {
   );
 };
 
-const MediaCard: React.FC<{ href: string; img: string; tag: string; title: string; testId: string }> = ({
-  href,
-  img,
-  tag,
-  title,
-  testId,
-}) => (
-  <a
-    href={href}
+interface MediaAction {
+  href: string;
+  label: string;
+  external?: boolean;
+}
+
+const MediaCard: React.FC<{
+  href: string;
+  img: string;
+  tag: string;
+  title: string;
+  testId: string;
+  actions: MediaAction[];
+}> = ({ href, img, tag, title, testId, actions }) => (
+  <div
     data-testid={testId}
-    className="group flex min-w-0 flex-col rounded-sm border-2 border-[#ddd7c2] bg-[#2e2822] transition hover:border-[#f5d27a]"
+    className="flex min-w-0 flex-col rounded-sm border-2 border-[#ddd7c2] bg-[#2e2822]"
   >
-    <div className="aspect-video overflow-hidden border-b-2 border-[#ddd7c2] bg-black">
-      <img src={img} alt={title} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
-    </div>
+    <a
+      href={href}
+      className="group block aspect-video overflow-hidden border-b-2 border-[#ddd7c2] bg-black"
+    >
+      <img
+        src={img}
+        alt={title}
+        loading="lazy"
+        className="h-full w-full object-cover transition group-hover:scale-[1.03]"
+      />
+    </a>
     <div className="flex flex-1 flex-col gap-2 p-4">
       <span className="font-mono text-[11px] font-black uppercase tracking-[0.12em] text-[#f5d27a]">{tag}</span>
       <h3 className="font-black">{title}</h3>
-      <span className="mt-auto inline-flex min-h-[44px] items-center gap-1 text-sm font-black text-[#f5d27a]">
-        <ChevronRight className="h-4 w-4" />
-      </span>
+      <div className="mt-auto flex flex-wrap gap-2 pt-1">
+        {actions.map((act) => (
+          <a
+            key={act.label}
+            href={act.href}
+            {...(act.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            className="inline-flex min-h-[44px] items-center rounded-sm border border-[#ddd7c2]/60 px-3 text-xs font-black hover:bg-[#ddd7c2] hover:text-[#231e19]"
+          >
+            {act.label}
+          </a>
+        ))}
+      </div>
     </div>
-  </a>
+  </div>
 );
