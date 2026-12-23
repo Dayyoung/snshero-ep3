@@ -2,6 +2,26 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 11:36 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 2회차 — 하이 룬 최대저항 +5% · 물약 클래스 배율/VIT·ENE 크리티컬 · 크래프트 `ilvl`/`reqLevel`/고정 옵션 정밀화]
+- **분석 근거**:
+  - 1회차 후속 체크리스트에 따라 `diaSkillsData.ts` 7개 원작 클래스 `charstats.txt` 스탯(100% 일치 확인), `diaD2ConsumablesAndRunes.ts` 33종 룬/21종 물약, `diaRpgState.ts` 크래프트(`cubeCraftItem`) 및 물약 사용(`useDiaPotion`) 로직을 원작 D2R 공식(`misc.txt`, `Runes.txt`, `Cubemain.txt`)과 대조 분석.
+- **적용된 디아블로 2 기능 내역 (기존 기능 정밀화 · 신규 메뉴 추가 없음)**:
+  1. **Gul(#25) / Vex(#26) / Ohm(#27) / Lo(#28) 하이 룬 방어구/방패 `+5% 최대 저항(Max Res)` 및 Lo 무기 `20% DS` 원작 일치 (`src/dia/diaD2ConsumablesAndRunes.ts`)**:
+     - 기존에 일반 저항 `+15%`로 잘못 매핑되어 설명(`최대 저항 +5%`)과 불일치하던 Gul(`maxPoisonRes: 5`), Vex(`maxFireRes: 5`), Ohm(`maxColdRes: 5`), Lo(`maxLightRes: 5`) 소켓 효과를 정통 최대 저항 상한 증가로 교정하고, Lo 무기 스탯의 중복 `critPct: 12`를 제거해 순수 `{ dsPct: 20 }`으로 통일.
+  2. **치유·마나 물약 원작 1x 베이스(`30/60/100/180/320`, `20/40/80/150/250`) + 클래스별 1x/1.5x/2x 배율 + VIT/ENE 분리 2배 크리티컬 회복 공식 적용 (`src/dia/diaD2ConsumablesAndRunes.ts`, `src/dia/diaRpgState.ts`)**:
+     - `getD2PotionClassMultiplier()` 도입: 치유 물약은 야만용사 `2.0x`(최상급 640), 성기사/아마존/암살자 `1.5x`(480), 원소/강령/드루/악마 `1.0x`(320); 마나 물약은 역순으로 원소/강령/드루/악마 `2.0x`(500), 성기사/아마존/암살자 `1.5x`(375), 야만용사 `1.0x`(250) 적용.
+     - `getD2PotionCritChance()` 도입: 치유 물약은 `VIT`, 마나 물약은 `ENE`로 2배 크리티컬 확률(`<200: stat/400`, `>=200: 0.5 + (stat-200)/800`, 상한 75%)을 분리 계산.
+  3. **호라드릭 큐브 크래프트(`cubeCraftItem`) 원작 `ilvl` · `reqLevel` · 고정 옵션 범위 정밀화 (`src/dia/diaRpgState.ts`)**:
+     - `computeD2CraftedIlvl(clvl, inputIlvl)` (`floor(clvl/2) + floor(inputIlvl/2)`), `computeD2CraftedReqLevel()` (`maxAffixReqLv + 10 + 3 * affixCount`, 상한 98) 및 Blood Gloves(`5-10% CB, 1-3% LL, 10-20 HP`) / Caster Amulet(`5-10% FCR, 10-20 MP, 4-10% Regen`) / Blood Ring(`1-3% LL, 1-5 STR, 10-20 HP`) / Hit Power Gloves 원작 고정 옵션 범위 롤링 적용.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,922 modules): 에러 없이 통과.
+  - 단위 검증 (`verify_d2_round2.mjs`): Gul/Vex/Ohm/Lo `max*Res: 5` & Lo `dsPct: 20`, 물약 클래스별 회복량(`640/480/320`, `500/375/250`) & 크리티컬 커브(`0.25/0.5/0.75`), 크래프트 `ilvl(93,90)=91` & `reqLevel(47,67,4)=89` 전수 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 마운트 정상, 콘솔/페이지 에러 0건, 가로 스크롤 0px 확인.
+- **다음 회차 남은 과제**:
+  - `diaD2UniquesSetsRunewords.ts` 주요 유니크/룬워드(예: Enigma, Infinity, Grief, Spirit, CTA, Shako, Griffon's, Arachnid Mesh 등) 핵심 옵션 및 세트 부분/풀 보너스 원작 스펙 교차검증.
+  - `diaDropEngine.ts` 기드의 도박(`gambleDiaItem`) 원작 Exceptional/Elite 업그레이드 확률 공식 및 Magic/Rare 접두·접미사 풀(`alvl`, 슬롯 제한) 정밀 감사.
+  - `diaArenaSkillsBridge.ts` / `diaEngineBridge.ts`에서 스킬 시너지(`computeDiaSkillSynergyBonus`) 및 FCR/IAS/FHR 브레이크포인트가 실제 전투 틱에 누락 없이 반영되는지 감사.
+
 ## [2026-12-23 11:16 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 1회차 — 전투·저항·스탯·에테리얼·ItemRatio·호라드릭 큐브 6대 핵심 갭 수정]
 - **분석 근거**:
   - `/game.html` 진입점(`src/quest/main.tsx`)에 통합된 `src/dia/**` 모듈 전수 감사 및 원작 Diablo II: Resurrected 데이터 구조(`Data/data` CASC 확인 + 공식 `ItemRatio.txt` / `CharStats.txt` / `Cubemain.txt` / `TreasureClassEx.txt` 교차검증) 대비 갭 도출.

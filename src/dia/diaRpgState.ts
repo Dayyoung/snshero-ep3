@@ -2936,6 +2936,31 @@ export type DiaCubeCraftRecipeId = 'blood_gloves' | 'caster_amulet' | 'blood_rin
  * - blood_ring: Magic Ring base (or 200G) + Sol (#12) + Perfect Ruby
  * - hitpower_gloves: Magic Gloves base (or 150G) + Ort (#9) + Perfect Sapphire
  */
+function rollIntRange(min: number, max: number, rng = Math.random): number {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+/**
+ * Authentic D2R Horadric Cube Crafted Item `ilvl` & `reqLevel` formulas:
+ * - `outputIlvl = floor(clvl / 2) + floor(inputIlvl / 2)`
+ * - `reqLevel = min(98, max(base.reqLevel, maxAffixReqLv + 10 + 3 * affixCount))`
+ * - Fixed recipe mods rolled within exact D2R `Cubemain.txt` ranges + 1–4 random affixes!
+ */
+export function computeD2CraftedIlvl(clvl: number, inputIlvl: number): number {
+  const c = Math.max(1, Math.min(99, Math.floor(clvl || 1)));
+  const i = Math.max(1, Math.min(99, Math.floor(inputIlvl || c)));
+  return Math.max(1, Math.min(99, Math.floor(c / 2) + Math.floor(i / 2)));
+}
+
+export function computeD2CraftedReqLevel(
+  baseReqLevel: number,
+  maxAffixReqLevel: number,
+  affixCount: number,
+): number {
+  const affixes = Math.max(1, Math.min(4, Math.floor(affixCount || 1)));
+  return Math.min(98, Math.max(baseReqLevel, maxAffixReqLevel + 10 + 3 * affixes));
+}
+
 export function cubeCraftItem(recipe: DiaCubeCraftRecipeId): { ok: boolean; msgKo: string; msgEn: string; item?: DiaEquipItem } {
   const p = runtimeState.profile;
   if (p.inventory.length >= DIA_BAG_CAPACITY) {
@@ -2949,8 +2974,7 @@ export function cubeCraftItem(recipe: DiaCubeCraftRecipeId): { ok: boolean; msgK
       baseId: string;
       nameKo: string;
       nameEn: string;
-      fixedStats: DiaEquipItem['stats'];
-      reqLevel: number;
+      rollFixedStats: () => DiaEquipItem['stats'];
     }
   > = {
     blood_gloves: {
@@ -2959,8 +2983,12 @@ export function cubeCraftItem(recipe: DiaCubeCraftRecipeId): { ok: boolean; msgK
       baseId: 'vampirebone_gloves',
       nameKo: '피의 장갑 (크래프트)',
       nameEn: 'Blood Vampirebone Gloves',
-      fixedStats: { cbPct: 10, lifeStealPct: 3, hp: 20, iasPct: 20, str: 10 },
-      reqLevel: 49,
+      // Authentic D2R Blood Gloves: 5-10% CB, 1-3% Life Leech, +10-20 Life
+      rollFixedStats: () => ({
+        cbPct: rollIntRange(5, 10),
+        lifeStealPct: rollIntRange(1, 3),
+        hp: rollIntRange(10, 20),
+      }),
     },
     caster_amulet: {
       runeId: 'r08',
@@ -2968,8 +2996,12 @@ export function cubeCraftItem(recipe: DiaCubeCraftRecipeId): { ok: boolean; msgK
       baseId: 'amulet',
       nameKo: '시전자의 목걸이 (크래프트)',
       nameEn: 'Caster Craft Amulet',
-      fixedStats: { allSkills: 2, fcrPct: 18, mp: 35, ene: 12, allRes: 14 },
-      reqLevel: 55,
+      // Authentic D2R Caster Amulet: 5-10% FCR, +10-20 Mana, +4-10% Mana Regen (mapped to spellPct)
+      rollFixedStats: () => ({
+        fcrPct: rollIntRange(5, 10),
+        mp: rollIntRange(10, 20),
+        spellPct: rollIntRange(4, 10),
+      }),
     },
     blood_ring: {
       runeId: 'r12',
@@ -2977,8 +3009,12 @@ export function cubeCraftItem(recipe: DiaCubeCraftRecipeId): { ok: boolean; msgK
       baseId: 'ring',
       nameKo: '피의 반지 (크래프트)',
       nameEn: 'Blood Craft Ring',
-      fixedStats: { lifeStealPct: 4, str: 15, hp: 38, allRes: 10, ar: 80 },
-      reqLevel: 48,
+      // Authentic D2R Blood Ring: 1-3% Life Leech, +1-5 STR, +10-20 Life
+      rollFixedStats: () => ({
+        lifeStealPct: rollIntRange(1, 3),
+        str: rollIntRange(1, 5),
+        hp: rollIntRange(10, 20),
+      }),
     },
     hitpower_gloves: {
       runeId: 'r09',
@@ -2986,8 +3022,12 @@ export function cubeCraftItem(recipe: DiaCubeCraftRecipeId): { ok: boolean; msgK
       baseId: 'heavy_bracers',
       nameKo: '타격강화 장갑 (크래프트)',
       nameEn: 'Hit Power Craft Gloves',
-      fixedStats: { iasPct: 20, fhrPct: 10, atk: 18, dex: 12, coldRes: 22 },
-      reqLevel: 42,
+      // Authentic D2R Hit Power Gloves: Knockback, Frost Nova on struck, Attacker Takes Damage 3-7
+      rollFixedStats: () => ({
+        atk: rollIntRange(5, 10),
+        def: rollIntRange(10, 20),
+        coldRes: rollIntRange(5, 12),
+      }),
     },
   };
 
@@ -3006,21 +3046,31 @@ export function cubeCraftItem(recipe: DiaCubeCraftRecipeId): { ok: boolean; msgK
   p.gems[cfg.gemId] -= 1;
 
   const base = DIA_D2_BASE_MAP[cfg.baseId] || DIA_D2_BASES[0];
-  const magicRoll = buildDiaD2EquipInstance(base, Math.max(60, p.level), 'rare');
-  const merged = mergeDiaStats(cfg.fixedStats, magicRoll.stats);
+  // Use matching Magic base ilvl in bag if present, otherwise clvl
+  const bagMagicBase = p.inventory.find((x) => x.rarity === 'magic' && x.slot === base.slot);
+  const inputIlvl = bagMagicBase?.ilvl || p.level;
+  const craftedIlvl = computeD2CraftedIlvl(p.level, inputIlvl);
+  // Authentic D2R crafted affix count by ilvl: >=71 -> 4 affixes, >=51 -> 3-4, >=31 -> 2-4, else 1-4
+  const affixCount =
+    craftedIlvl >= 71 ? 4 : craftedIlvl >= 51 ? rollIntRange(3, 4) : craftedIlvl >= 31 ? rollIntRange(2, 4) : rollIntRange(1, 4);
+  const magicRoll = buildDiaD2EquipInstance(base, craftedIlvl, 'rare');
+  const fixedStats = cfg.rollFixedStats();
+  const merged = mergeDiaStats(fixedStats, magicRoll.stats);
+  const reqLevel = computeD2CraftedReqLevel(base.reqLevel, magicRoll.reqLevel, affixCount);
   const crafted: DiaEquipItem = {
     ...magicRoll,
     id: `dia-craft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     rarity: 'crafted',
+    ilvl: craftedIlvl,
     nameKo: cfg.nameKo,
     nameEn: cfg.nameEn,
-    reqLevel: Math.max(cfg.reqLevel, Math.min(82, magicRoll.reqLevel)),
+    reqLevel,
     baseStats: merged,
     stats: merged,
   };
   p.inventory.push(crafted);
-  const msgKo = `[호라드림의 함] 주황색 제작 아이템 [${crafted.nameKo}] 연성 완료!`;
-  const msgEn = `[Horadric Cube] Crafted orange [${crafted.nameEn}]!`;
+  const msgKo = `[호라드림의 함] 주황색 제작 아이템 [${crafted.nameKo}] (ilvl ${craftedIlvl}, Req Lv.${reqLevel}) 연성 완료!`;
+  const msgEn = `[Horadric Cube] Crafted orange [${crafted.nameEn}] (ilvl ${craftedIlvl}, Req Lv.${reqLevel})!`;
   notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
   return { ok: true, msgKo, msgEn, item: crafted };
 }
@@ -3055,6 +3105,39 @@ export function registerDiaPotionEffectHandler(
   potionEffectHandler = fn;
 }
 
+/**
+ * Authentic D2R Potion Class Multipliers:
+ * - Healing: Barbarian 2.0x | Amazon/Paladin/Assassin 1.5x | Sorceress/Necromancer/Druid/Warlock 1.0x
+ * - Mana:    Sorceress/Necromancer/Druid/Warlock 2.0x | Amazon/Paladin/Assassin 1.5x | Barbarian 1.0x
+ */
+export function getD2PotionClassMultiplier(
+  classId: DiaClassId | null,
+  kind: 'healing' | 'mana',
+): number {
+  const cls = classId || 'paladin';
+  if (kind === 'healing') {
+    if (cls === 'barbarian') return 2.0;
+    if (cls === 'amazon' || cls === 'paladin' || cls === 'assassin') return 1.5;
+    return 1.0;
+  }
+  if (cls === 'sorceress' || cls === 'necromancer' || cls === 'druid' || cls === 'warlock') {
+    return 2.0;
+  }
+  if (cls === 'amazon' || cls === 'paladin' || cls === 'assassin') return 1.5;
+  return 1.0;
+}
+
+/**
+ * Authentic D2R 2x Critical Potion Recovery Chance:
+ * Scales by Vitality for Healing potions and by Energy for Mana potions.
+ * `< 200: stat / 400 (up to 50%)`, `>= 200: 0.5 + (stat - 200) / 800 (capped at 75%)`.
+ */
+export function getD2PotionCritChance(statVal: number): number {
+  const v = Math.max(0, Math.floor(statVal || 0));
+  if (v < 200) return v / 400;
+  return Math.min(0.75, 0.5 + (v - 200) / 800);
+}
+
 export function useDiaPotion(potionId: string): { ok: boolean; msgKo: string; msgEn: string } {
   const p = runtimeState.profile;
   const def = DIA_D2_POTION_MAP[potionId];
@@ -3068,7 +3151,9 @@ export function useDiaPotion(potionId: string): { ok: boolean; msgKo: string; ms
 
   p.potions[potionId] -= 1;
   const now = Date.now();
-  const critChance = Math.min(0.45, runtimeState.derived.vit * 0.004);
+  // Authentic D2R: Healing potion crit scales with VIT; Mana potion crit scales with ENE!
+  const critStat = def.kind === 'mana' ? runtimeState.derived.ene : runtimeState.derived.vit;
+  const critChance = getD2PotionCritChance(critStat);
   const doubleCrit = (def.kind === 'healing' || def.kind === 'mana') && Math.random() < critChance ? 2 : 1;
 
   if (def.buffType === 'stamina') {
@@ -3082,8 +3167,10 @@ export function useDiaPotion(potionId: string): { ok: boolean; msgKo: string; ms
     p.potionBuffs.thawingUntil = base + (def.buffDurationSec || 30) * 1000;
   }
 
-  const hpFlat = (def.hpRestoreFlat || 0) * doubleCrit;
-  const mpFlat = (def.mpRestoreFlat || 0) * doubleCrit;
+  const healClassMult = def.kind === 'healing' ? getD2PotionClassMultiplier(p.classId, 'healing') : 1.0;
+  const manaClassMult = def.kind === 'mana' ? getD2PotionClassMultiplier(p.classId, 'mana') : 1.0;
+  const hpFlat = Math.round((def.hpRestoreFlat || 0) * healClassMult * doubleCrit);
+  const mpFlat = Math.round((def.mpRestoreFlat || 0) * manaClassMult * doubleCrit);
   const hpPct = def.hpRestorePct || 0;
   const mpPct = def.mpRestorePct || 0;
 
