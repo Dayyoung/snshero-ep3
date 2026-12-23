@@ -19,6 +19,7 @@ import {
   getDiaRpgState,
   getDiaStatsRevision,
   getEffectiveSkillRank,
+  grantAndInvestDiaBuildFromTower,
   grantAndInvestDiaSkillFromTower,
   pickDiaSkillChoices,
   refreshDiaDerivedStateOnly,
@@ -7242,6 +7243,55 @@ export function installDiaArenaSkillsBridge(): void {
   };
 
   proto.resolveLevelUpChoice = function (this: any, optionId: string) {
+    if (typeof optionId === 'string' && optionId.startsWith('dia_build:')) {
+      if (!this.levelUpChoices) return;
+      const buildId = optionId.slice('dia_build:'.length);
+      const { preset, skill, newRank } = grantAndInvestDiaBuildFromTower(
+        buildId,
+        Number(this.level) || undefined,
+      );
+
+      if (skill) {
+        if (!this.__diaSkillTimers) this.__diaSkillTimers = {};
+        this.__diaSkillTimers[skill.id] = 0.05;
+
+        const color = ICON_COLOR[skill.icon] || '#d4af37';
+        pushArcEffect(this, {
+          kind: 'ring_nova',
+          x: this.playerX,
+          y: this.playerY,
+          angle: 0,
+          radius: 92,
+          life: 0.55,
+          maxLife: 0.55,
+          color,
+          secondaryColor: '#fde047',
+        });
+        pushFloatingTextSafe(
+          this,
+          this.playerX,
+          this.playerY - 40,
+          `${preset ? `[${this.lang === 'ko' ? preset.nameKo : preset.nameEn}] ` : ''}${
+            this.lang === 'ko' ? skill.nameKo : skill.nameEn
+          } Lv.${newRank}`,
+          '#fde047',
+          1.2,
+          true,
+        );
+        this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.12));
+        this.mp = Math.min(this.maxMp, this.mp + Math.round(this.maxMp * 0.18));
+      }
+
+      this.audio?.play?.('heal');
+      this.levelUpChoices = null;
+      if (this.pendingLevelUpPicks > 0 && this.status === 'running') {
+        this.pendingLevelUpPicks -= 1;
+        this.openNextLevelUpChoice();
+        return;
+      }
+      this.emitHud?.();
+      return;
+    }
     if (typeof optionId === 'string' && optionId.startsWith('dia:')) {
       if (!this.levelUpChoices) return;
       const skillId = optionId.slice(4);

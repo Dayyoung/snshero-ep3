@@ -8016,3 +8016,14 @@
 - **에셋 연결 및 오버레이 제거 (`src/quest/assets.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`)**:
   - `rainbow_goblin` 키의 URL을 `/quest-assets/snshero/hd-sprites/santa_goblin_8x3.webp`로 교체하고 양쪽 렌더러의 `Festive Red Santa Hat overlay` 캔버스 도형 코드를 제거.
 - **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko` `spawnRainbowGoblin()` 검증에서 `santa_goblin_8x3.webp` HTTP `200`, `rainbow_goblin_8x3.webp` 미호출, 앱 에러 `0`건 확인.
+
+## 2026-12-24 — 타워모드 레벨업 3택 빌드 AI 선택 전환 및 스킬트리 빼기(`-1`) 버튼 추가
+- **타워모드 레벨업 모달 간소화 (`src/quest/components/QuestArenaOverlay.tsx`, `src/dia/diaArenaSkillsBridge.ts`, `src/dia/diaRpgState.ts`)**:
+  - 타워모드 레벨업 시 노출되던 개별 스킬 3택 + 우측 전체 스킬트리 복합 레이아웃을 제거하고, **3택 추천 빌드 카드(`data-testid="arena-levelup-build-picker"`, `arena-build-opt-<buildId>`)** 로 통일.
+  - 빌드 카드 선택(또는 AUTO 카운트다운/닫기) 시 `resolveLevelUpChoice('dia_build:<buildId>')` → `grantAndInvestDiaBuildFromTower()`가 호출되어 선택한 빌드를 저장하고 AI가 선행→핵심→시너지 순으로 스킬 1점을 자동 투자 + 4슬롯 스킬바 동기화.
+- **스킬트리 창 스킬 빼기(`-1`) 기능 (`src/dia/diaRpgState.ts`, `src/dia/DiaSkillTreePanel.tsx`)**:
+  - `canUninvestDiaSkill()` 및 `uninvestDiaSkill(skillId, amount)` 추가: 투자한 스킬 포인트를 자유롭게 회수해 `unspentSkillPoints`로 100% 환급(하위 습득 스킬의 선행 조건 보호 및 랭크 0 시 스킬바 자동 해제 포함).
+  - 스킬트리 상세 패널에 **`[빼기 (-1)]` / `[Refund (-1)]` 버튼(`data-testid="dia-skill-uninvest-btn"`)** 추가 (`44px+` 터치 타깃, 한·영 동시 지원).
+- **검증 결과**:
+  - 단위 검증(`npx tsx`): `grantAndInvestDiaBuildFromTower` AI 자동 투자 및 `uninvestDiaSkill` 선행 스킬 보호·환급 검증 통과.
+  - `npm run build` 통과 (`EXIT=0`, 1,926 modules) 및 Playwright E2E(`1280×800 ?lang=ko`, `390×844 ?lang=en`) 통과.

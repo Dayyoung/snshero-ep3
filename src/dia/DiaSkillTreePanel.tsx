@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Lock, Plus, Sparkles } from 'lucide-react';
+import { Check, Lock, Minus, Plus, Sparkles } from 'lucide-react';
 import {
   DIA_CLASS_MAP,
   type DiaClassId,
@@ -8,9 +8,11 @@ import {
 } from './diaSkillsData';
 import {
   assignDiaSkillToBar,
+  canUninvestDiaSkill,
   canUnlockOrUpgradeSkill,
   computeDiaSkillSynergyBonus,
   investDiaSkill,
+  uninvestDiaSkill,
   type DiaBuildSummary,
   type DiaRpgProfile,
 } from './diaRpgState';
@@ -498,6 +500,9 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
   const activeIsBoosted = activeHardRank > 0 && allSkills > 0;
   const activeEffectiveRank = activeIsBoosted ? activeHardRank + allSkills : activeHardRank;
   const activeCheck = activeSkill ? canUnlockOrUpgradeSkill(profile, activeSkill) : null;
+  const activeUninvestCheck = activeSkill
+    ? canUninvestDiaSkill(profile, activeSkill.id)
+    : { canUninvest: false };
 
   const activePrereqs: DiaSkillDef[] = activeSkill
     ? activeSkill.prereqs
@@ -948,7 +953,28 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                 )
               ) : (
                 <>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {activeHardRank > 0 && (
+                      <button
+                        type="button"
+                        data-testid="dia-skill-uninvest-btn"
+                        disabled={!activeUninvestCheck.canUninvest}
+                        title={
+                          activeUninvestCheck.canUninvest
+                            ? lang === 'ko'
+                              ? '스킬 포인트 1점 회수'
+                              : 'Refund 1 skill point'
+                            : lang === 'ko'
+                              ? activeUninvestCheck.reasonKo
+                              : activeUninvestCheck.reasonEn
+                        }
+                        onClick={() => uninvestDiaSkill(activeSkill.id, 1)}
+                        className="dia-paper-btn flex min-h-[44px] items-center gap-1 rounded-sm px-3 text-xs font-black disabled:opacity-45"
+                      >
+                        <Minus size={14} aria-hidden="true" />
+                        {lang === 'ko' ? '빼기 (-1)' : 'Refund (-1)'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={!activeCheck.canInvest}

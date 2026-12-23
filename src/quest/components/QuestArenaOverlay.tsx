@@ -34,7 +34,11 @@ import { TowerSlotMachineModal } from './TowerSlotMachineModal';
 import { QuestTopLeftHudCard } from './QuestTopLeftHudCard';
 import { QuestOverlayClose, QuestOverlayPanel, overlayControl, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected, overlaySurface } from './QuestOverlayPanel';
 import { ScarecrowTutorialOverlay, isTutorialDone } from './ScarecrowTutorialOverlay';
-import { DiaSkillTreePanel } from '../../dia/DiaSkillTreePanel';
+import {
+  getDiaBuildPresetById,
+  getDiaBuildPresetsForClass,
+} from '../../dia/diaBuildPresets';
+import { getDiaSkillIconUrl } from '../../dia/diaSkillSpriteMap';
 import {
   getDiaRpgState,
   subscribeDiaRpg,
@@ -497,10 +501,22 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   }, [autoPlay, victorySummary]);
 
   const handleAutoPickExpire = useCallback(() => {
-    if (autoPickedRef.current || !bestAutoChoice) return;
+    if (autoPickedRef.current) return;
+    if (isDiaLevelUp && diaRpgState.profile.classId) {
+      const activeBuild = getDiaBuildPresetById(
+        diaRpgState.profile.classId,
+        diaRpgState.profile.activeBuildId,
+      );
+      if (activeBuild) {
+        autoPickedRef.current = true;
+        engineRef.current?.resolveLevelUpChoice(`dia_build:${activeBuild.id}`);
+        return;
+      }
+    }
+    if (!bestAutoChoice) return;
     autoPickedRef.current = true;
     engineRef.current?.resolveLevelUpChoice(bestAutoChoice.id);
-  }, [bestAutoChoice]);
+  }, [bestAutoChoice, isDiaLevelUp, diaRpgState.profile.classId, diaRpgState.profile.activeBuildId]);
 
   const handleAutoReturnExpire = useCallback(() => {
     if (autoReturnedRef.current) return;
@@ -1223,9 +1239,23 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         </div>
       )}
 
-      {/* /tower-Grade Level-Up 3-Skill Choice Modal (with D2 Survivors-style Skill Tree in /dia mode) */}
+      {/* /tower-Grade Level-Up Modal (3-Build AI Selector in /dia mode, 3-Skill Picker in early episodes) */}
       {choices && arenaHud?.status === 'running' && !arenaHud?.victorySummary && (() => {
-        const showCombinedDiaTree = isDiaLevelUp && Boolean(diaRpgState.profile.classId);
+        const showDiaBuildPicker = isDiaLevelUp && Boolean(diaRpgState.profile.classId);
+        const diaBuildPresets = showDiaBuildPicker
+          ? getDiaBuildPresetsForClass(diaRpgState.profile.classId)
+          : [];
+        const activeDiaBuild = showDiaBuildPicker
+          ? getDiaBuildPresetById(diaRpgState.profile.classId, diaRpgState.profile.activeBuildId)
+          : null;
+        const resolveDefaultChoice = () => {
+          if (showDiaBuildPicker && activeDiaBuild) {
+            engineRef.current?.resolveLevelUpChoice(`dia_build:${activeDiaBuild.id}`);
+            return;
+          }
+          const pick = bestAutoChoice || choices[0];
+          if (pick) engineRef.current?.resolveLevelUpChoice(pick.id);
+        };
         return (
           <div
             data-testid="arena-levelup-modal"
@@ -1233,23 +1263,25 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           >
             <QuestOverlayPanel
               labelledBy={levelUpTitleId}
-              onDismiss={() => {
-                const pick = bestAutoChoice || choices[0];
-                if (pick) engineRef.current?.resolveLevelUpChoice(pick.id);
-              }}
+              onDismiss={resolveDefaultChoice}
               className={
-                showCombinedDiaTree
-                  ? 'flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden p-3 sm:p-4'
+                showDiaBuildPicker
+                  ? 'flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden p-3 sm:p-4'
                   : 'max-w-xl overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5'
               }
             >
               <QuestOverlayClose
                 testId="arena-levelup-close"
-                onClick={() => {
-                  const pick = bestAutoChoice || choices[0];
-                  if (pick) engineRef.current?.resolveLevelUpChoice(pick.id);
-                }}
-                label={isKo ? '추천 스킬 선택' : 'Choose suggested skill'}
+                onClick={resolveDefaultChoice}
+                label={
+                  showDiaBuildPicker
+                    ? isKo
+                      ? '현재 빌드로 AI 자동 투자'
+                      : 'Auto-invest active build'
+                    : isKo
+                      ? '추천 스킬 선택'
+                      : 'Choose suggested skill'
+                }
               />
               <div className="shrink-0 border-b border-[#ded3c7] pb-2.5 pr-12">
                 <h2 id={levelUpTitleId} className="flex items-center gap-1.5 text-base font-bold">
@@ -1257,107 +1289,104 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   <span>{isKo ? `레벨 업! Lv.${arenaHud?.level || 1}` : `LEVEL UP! Lv.${arenaHud?.level || 1}`}</span>
                 </h2>
                 <p className="mt-0.5 text-xs text-[#574b42]">
-                  {showCombinedDiaTree
+                  {showDiaBuildPicker
                     ? isKo
-                      ? '스킬트리를 확인하며 각성할 디아블로2 스킬을 선택하세요 (후보 스킬은 트리에 강조 표시됩니다)'
-                      : 'Inspect your skill tree and choose a Diablo 2 skill to empower (offered skills are highlighted)'
+                      ? '원하는 빌드를 선택하면 AI가 알아서 스킬을 투자합니다 (세부 수정은 햄버거 메뉴 → 스킬트리)'
+                      : 'Choose a build and AI will auto-invest your skill point (fine-tune anytime in Skill Tree)'
                     : isKo
                       ? '각성할 SNSHero 스킬을 선택하세요'
                       : 'Choose an SNSHero Skill to Empower'}
                 </p>
               </div>
 
-              {autoPlay && bestAutoChoice && (
+              {autoPlay && (showDiaBuildPicker ? activeDiaBuild : bestAutoChoice) && (
                 <div className="shrink-0">
                   <AutoCountdownBar
                     testId="arena-auto-pick-bar"
                     durationMs={AUTO_SKILL_COUNTDOWN_MS}
-                    labelPrefix={isKo ? 'AUTO 자동 선택' : 'AUTO selecting'}
-                    trailingLabel={isKo ? bestAutoChoice.titleKo : bestAutoChoice.titleEn}
+                    labelPrefix={isKo ? 'AUTO 자동 투자' : 'AUTO investing'}
+                    trailingLabel={
+                      showDiaBuildPicker && activeDiaBuild
+                        ? isKo
+                          ? activeDiaBuild.nameKo
+                          : activeDiaBuild.nameEn
+                        : isKo
+                          ? bestAutoChoice!.titleKo
+                          : bestAutoChoice!.titleEn
+                    }
                     onExpire={handleAutoPickExpire}
                   />
                 </div>
               )}
 
-              {showCombinedDiaTree ? (
-                <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y">
-                  <div className="grid grid-cols-1 gap-3 xl:grid-cols-[330px_1fr] xl:items-start">
-                    {/* Left (or Top on smaller screens): 3 Level-Up Skill Choice Cards */}
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-1">
-                      {choices.map((opt) => {
-                        const iconMeta = getChoiceIconMeta(opt);
-                        const isBestAuto = autoPlay && bestAutoChoice?.id === opt.id;
-                        const diaSkillId = opt.id.startsWith('dia:') ? opt.id.slice('dia:'.length) : null;
-                        const isHovered = diaSkillId !== null && hoveredDiaSkillId === diaSkillId;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            data-testid={`arena-skill-opt-${opt.id}`}
-                            onMouseEnter={() => diaSkillId && setHoveredDiaSkillId(diaSkillId)}
-                            onFocus={() => diaSkillId && setHoveredDiaSkillId(diaSkillId)}
-                            onClick={() => engineRef.current?.resolveLevelUpChoice(opt.id)}
-                            className={`flex min-h-[76px] min-w-0 flex-row items-center gap-3 rounded-sm border p-2.5 text-left transition ${overlayFocus} ${
-                              isBestAuto
-                                ? 'border-[#a12f35] bg-[#f8ebe7] hover:bg-[#f2d9d6]'
-                                : isHovered
-                                  ? 'border-[#a12f35] bg-[#f6ece4] ring-1 ring-[#a12f35]/40'
-                                  : 'border-[#95877a] bg-[#faf7f0] hover:bg-[#efe5d8]'
-                            }`}
-                          >
-                            <div
-                              className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border border-[#95877a] bg-[#241c17]"
-                            >
-                              {iconMeta.iconUrl ? (
-                                <img src={iconMeta.iconUrl} alt="" decoding="async" className="h-full w-full object-cover" />
-                              ) : (
-                                <Sparkles className="h-7 w-7" style={{ color: iconMeta.color }} aria-hidden="true" />
+              {showDiaBuildPicker ? (
+                <div
+                  data-testid="arena-levelup-build-picker"
+                  className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y space-y-2.5"
+                >
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    {diaBuildPresets.map((preset) => {
+                      const isCurrent = activeDiaBuild?.id === preset.id;
+                      const isBestAuto = autoPlay && isCurrent;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          data-testid={`arena-build-opt-${preset.id}`}
+                          onClick={() =>
+                            engineRef.current?.resolveLevelUpChoice(`dia_build:${preset.id}`)
+                          }
+                          className={`flex min-h-[156px] min-w-0 flex-col justify-between rounded-sm border p-3 text-left transition ${overlayFocus} ${
+                            isCurrent
+                              ? 'border-[#a12f35] bg-[#f8ebe7] ring-1 ring-[#a12f35]/35 hover:bg-[#f2d9d6]'
+                              : 'border-[#95877a] bg-[#faf7f0] hover:bg-[#efe5d8]'
+                          }`}
+                        >
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="truncate rounded-sm bg-[#efe5d8] px-1.5 py-0.5 text-[10px] font-bold text-[#574b42]">
+                                {isKo ? preset.tagKo : preset.tagEn}
+                              </span>
+                              {isCurrent && (
+                                <span className="shrink-0 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] font-bold text-[#faf7f0]">
+                                  {isBestAuto ? 'AUTO' : isKo ? '현재 빌드' : 'Active'}
+                                </span>
                               )}
                             </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-1">
-                                <span className="rounded-sm bg-[#efe5d8] px-1.5 py-0.5 text-[10px] font-bold text-[#574b42]">
-                                  {isKo ? opt.badgeKo : opt.badgeEn}
-                                </span>
-                                {isBestAuto && (
-                                  <span className="rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] font-bold text-[#faf7f0]">
-                                    AUTO
-                                  </span>
-                                )}
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-[#95877a] bg-[#241c17]">
+                                <img
+                                  src={getDiaSkillIconUrl(preset.iconSkillId)}
+                                  alt=""
+                                  decoding="async"
+                                  className="h-full w-full object-cover"
+                                />
                               </div>
-                              <div className="mt-1 text-xs font-bold text-[#241c17]">
-                                {isKo ? opt.titleKo : opt.titleEn}
-                              </div>
-                              <div className="mt-0.5 text-[11px] leading-snug text-[#574b42]">
-                                {isKo ? opt.descKo : opt.descEn}
+                              <div className="min-w-0">
+                                <div className="text-xs font-black text-[#241c17] leading-tight">
+                                  {isKo ? preset.nameKo : preset.nameEn}
+                                </div>
+                                <div className="truncate text-[10px] font-bold text-[#6b6058]">
+                                  {isKo ? preset.nameEn : preset.nameKo}
+                                </div>
                               </div>
                             </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Right (or Bottom on smaller screens): Live Diablo 2 Skill Tree */}
-                    <div
-                      data-testid="arena-levelup-skill-tree"
-                      className="dia-d2-window rounded-sm p-2.5 sm:p-3"
-                    >
-                      <DiaSkillTreePanel
-                        profile={diaRpgState.profile}
-                        buildSummary={diaRpgState.buildSummary}
-                        allSkills={diaRpgState.derived.allSkills}
-                        lang={lang}
-                        offeredSkillIds={offeredDiaSkillIds}
-                        focusedSkillId={hoveredDiaSkillId}
-                        compact
-                        readOnly
-                        onPickOfferedSkill={(skillId) =>
-                          engineRef.current?.resolveLevelUpChoice(`dia:${skillId}`)
-                        }
-                        onOpenClassModal={() => {}}
-                      />
-                    </div>
+                            <p className="text-[11px] leading-relaxed text-[#574b42]">
+                              {isKo ? preset.descKo : preset.descEn}
+                            </p>
+                          </div>
+                          <div className="mt-2 border-t border-[#ded3c7] pt-1.5 text-[11px] font-black text-[#a12f35]">
+                            {isKo ? '클릭 시 AI 자동 스킬 투자' : 'Click for AI Auto-Skill'}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
+                  <p className="text-center text-[11px] font-bold text-[#6b6058]">
+                    {isKo
+                      ? '※ 스킬 추가/빼기 등 세세한 조정은 햄버거 메뉴 → 스킬트리 창에서 언제든 가능합니다.'
+                      : '※ Fine-tune or refund individual skills anytime in Menu → Skill Tree.'}
+                  </p>
                 </div>
               ) : (
                 <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">

@@ -2245,6 +2245,77 @@ export function autoInvestRecommendedDiaSkills(): {
 }
 
 /**
+ * Checks whether a learned skill can have 1 rank refunded without breaking
+ * prerequisites of downstream learned skills.
+ */
+export function canUninvestDiaSkill(
+  profile: DiaRpgProfile,
+  skillId: string,
+): { canUninvest: boolean; reasonKo?: string; reasonEn?: string } {
+  if (!profile.classId) return { canUninvest: false };
+  const curRank = profile.skills[skillId] || 0;
+  if (curRank <= 0) return { canUninvest: false };
+  if (curRank === 1) {
+    const cls = DIA_CLASS_MAP[profile.classId];
+    for (const tree of cls.trees) {
+      for (const s of tree.skills) {
+        if ((profile.skills[s.id] || 0) > 0 && s.prereqs.includes(skillId)) {
+          return {
+            canUninvest: false,
+            reasonKo: `${s.nameKo}의 선행 스킬이라 0으로 뺄 수 없습니다`,
+            reasonEn: `Required by ${s.nameEn} (cannot drop to 0)`,
+          };
+        }
+      }
+    }
+  }
+  return { canUninvest: true };
+}
+
+/**
+ * Refunds 1 (or `amount`) hard skill point(s) from a learned skill back to unspentSkillPoints.
+ * Automatically clears the skill from the 4-slot skill bar if rank reaches 0.
+ */
+export function uninvestDiaSkill(skillId: string, amount = 1): boolean {
+  const p = runtimeState.profile;
+  if (!p.classId) return false;
+  const skill = findSkillInClass(p.classId, skillId);
+  if (!skill) return false;
+  const curRank = p.skills[skillId] || 0;
+  if (curRank <= 0) return false;
+
+  const cls = DIA_CLASS_MAP[p.classId];
+  const hasInvestedDependent = cls.trees.some((t) =>
+    t.skills.some((s) => (p.skills[s.id] || 0) > 0 && s.prereqs.includes(skillId)),
+  );
+  const minAllowedRank = hasInvestedDependent ? 1 : 0;
+  const removable = Math.max(0, curRank - minAllowedRank);
+  if (removable <= 0) {
+    const check = canUninvestDiaSkill(p, skillId);
+    notify(runtimeState.lang === 'ko' ? check.reasonKo : check.reasonEn);
+    return false;
+  }
+
+  const delta = Math.min(Math.max(1, Math.floor(amount)), removable);
+  const nextRank = curRank - delta;
+  if (nextRank <= 0) {
+    delete p.skills[skillId];
+    for (let i = 0; i < 4; i++) {
+      if (p.skillBar[i] === skillId) p.skillBar[i] = null;
+    }
+  } else {
+    p.skills[skillId] = nextRank;
+  }
+  p.unspentSkillPoints += delta;
+  notify(
+    runtimeState.lang === 'ko'
+      ? `${skill.nameKo} -${delta} 회수 (Lv.${nextRank} · 포인트 +${delta} 반환)`
+      : `Refunded -${delta} ${skill.nameEn} (Lv.${nextRank} · +${delta} pt)`,
+  );
+  return true;
+}
+
+/**
  * Beginner-friendly 1-tap stat auto-allocator tailored to the active class archetype.
  */
 export function autoInvestRecommendedDiaStats(): { spent: number; summaryKo: string; summaryEn: string } {
@@ -4186,6 +4257,62 @@ export function pickDiaSkillChoices(
   }
 
   return picked;
+}
+
+export function grantAndInvestDiaBuildFromTower(
+  buildId: string,
+  arenaLevel?: number,
+): {
+  preset: DiaClassBuildPreset | null;
+  skill: DiaSkillDef | null;
+  newRank: number;
+} {
+  const p = runtimeState.profile;
+  const classId: DiaClassId = p.classId || 'paladin';
+  if (!p.classId) {
+    p.classId = classId;
+  }
+  if (typeof arenaLevel === 'number' && Number.isFinite(arenaLevel)) {
+    const nextLevel = Math.max(1, Math.floor(arenaLevel));
+    if (nextLevel !== p.level) {
+      p.level = nextLevel;
+    }
+  }
+  reconcileDiaStatPoints(p);
+  reconcileDiaSkillPoints(p);
+
+  const preset = getDiaBuildPresetById(classId, buildId);
+  if (!preset) {
+    return { preset: null, skill: null, newRank: 0 };
+  }
+  p.activeBuildId = preset.id;
+
+  // Ensure at least 1 skill point is available for this Tower level-up pick
+  if (p.unspentSkillPoints <= 0) {
+    p.unspentSkillPoints = 1;
+  }
+
+  let target = pickNextSkillForBuild(p, preset);
+  if (!target) {
+    const fallback = pickDiaSkillChoices(p, 1, { effectiveLevel: p.level });
+    target = fallback[0]?.skill || null;
+  }
+  if (!target) {
+    syncBuildSkillBar(p, preset);
+    notify();
+    return { preset, skill: null, newRank: 0 };
+  }
+
+  const nextRank = Math.min(target.maxRank, (p.skills[target.id] || 0) + 1);
+  p.skills[target.id] = nextRank;
+  p.unspentSkillPoints = Math.max(0, p.unspentSkillPoints - 1);
+  syncBuildSkillBar(p, preset);
+  notify(
+    runtimeState.lang === 'ko'
+      ? `[${preset.nameKo}] AI 자동 습득: ${target.nameKo} Lv.${nextRank}`
+      : `[${preset.nameEn}] AI learned: ${target.nameEn} Lv.${nextRank}`,
+  );
+  return { preset, skill: target, newRank: nextRank };
 }
 
 export function grantAndInvestDiaSkillFromTower(
