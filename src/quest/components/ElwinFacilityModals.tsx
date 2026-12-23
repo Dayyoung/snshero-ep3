@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   Coins,
   Crown,
@@ -31,6 +31,17 @@ import {
   getQuestHeroDef,
 } from '../rpgData';
 import { PORTRAITS } from '../storyCampaign';
+import { computeAuthenticD2Mlvl, generateDiaVendorStock } from '../../dia/diaDropEngine';
+import { DIA_D2_POTIONS } from '../../dia/diaD2ConsumablesAndRunes';
+import { DIA_RARITY_STYLE, type DiaEquipItem, type DiaItemRarity, type DiaItemStats } from '../../dia/diaItemsData';
+import {
+  buyDiaPotionWithGold,
+  buyDiaVendorEquipWithGold,
+  computeDiaVendorEquipPrice,
+  getDiaRpgState,
+  sellDiaInventoryItemForGold,
+  subscribeDiaRpg,
+} from '../../dia/diaRpgState';
 import type {
   ElwinFacilityId,
   HudSnapshot,
@@ -95,16 +106,48 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
   const [customBankAmount, setCustomBankAmount] = useState<string>('100');
   const parsedBankAmount = Math.max(0, Math.floor(Number(customBankAmount) || 0));
   const [shopRefreshTick, setShopRefreshTick] = useState(0);
+  const [shopNotice, setShopNotice] = useState<string | null>(null);
+  const [diaState, setDiaState] = useState(() => getDiaRpgState());
   const [rankEpisode, setRankEpisode] = useState<number>(hud.currentStage || 1);
   const [selectedTowerFloor, setSelectedTowerFloor] = useState<number>(
     Math.max(1, (hud.highestInfiniteFloor || 0) + 1),
   );
 
-  const shopStock = useMemo(
-    () => generateShopStock(Math.max(1, hud.currentStage) + (shopRefreshTick % 3)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hud.currentStage, shopRefreshTick],
-  );
+  useEffect(() => subscribeDiaRpg((next) => setDiaState(next)), []);
+
+  const vendorPotions = useMemo(() => DIA_D2_POTIONS.filter((p) => p.buyGold > 0), []);
+
+  const diaShopStock = useMemo(() => {
+    void shopRefreshTick;
+    const reinc = diaState.profile.reincarnation || hud.reincarnation || 0;
+    const mlvl = computeAuthenticD2Mlvl(Math.max(1, hud.currentStage || 1), reinc);
+    return generateDiaVendorStock(mlvl, reinc);
+  }, [diaState.profile.reincarnation, hud.currentStage, hud.reincarnation, shopRefreshTick]);
+
+  const formatDiaVendorStats = (stats: DiaItemStats): string => {
+    const out: string[] = [];
+    if (stats.atk) out.push(`${isKo ? '공격' : 'ATK'} +${stats.atk}`);
+    if (stats.rangedAtk) out.push(`${isKo ? '원거리' : 'Ranged'} +${stats.rangedAtk}`);
+    if (stats.spellPct) out.push(`${isKo ? '주문력' : 'Spell'} +${stats.spellPct}%`);
+    if (stats.def) out.push(`${isKo ? '방어' : 'DEF'} +${stats.def}`);
+    if (stats.allSkills) out.push(`${isKo ? '스킬' : 'Skills'} +${stats.allSkills}`);
+    if (stats.iasPct) out.push(`IAS +${stats.iasPct}%`);
+    if (stats.fcrPct) out.push(`FCR +${stats.fcrPct}%`);
+    if (stats.allRes) out.push(`${isKo ? '올레지' : 'Res'} +${stats.allRes}%`);
+    if (stats.hp) out.push(`HP +${stats.hp}`);
+    if (stats.mp) out.push(`MP +${stats.mp}`);
+    if (stats.mfPct) out.push(`MF +${stats.mfPct}%`);
+    return out.slice(0, 4).join(' · ') || (isKo ? '소켓 룬워드 베이스' : 'Runeword Socket Base');
+  };
+
+  const getDiaPaperBorder = (rarity: DiaItemRarity): string => {
+    if (rarity === 'unique' || rarity === 'runeword') return 'border-[#b98a2c] bg-[#f8f0dc]';
+    if (rarity === 'set') return 'border-[#2c7a4b] bg-[#ebf6ee]';
+    if (rarity === 'rare') return 'border-[#c5a846] bg-[#faf5dc]';
+    if (rarity === 'magic') return 'border-[#4a7490] bg-[#eaf2f7]';
+    if (rarity === 'socketed') return 'border-[#64748b] bg-[#eef2f6]';
+    return 'border-[#cfc3b5] bg-[#faf7f0]';
+  };
 
   const selectedHeroDef = getQuestHeroDef(hud.activeHeroId);
   const infiniteUnlocked = hud.clearedStages.includes(40) || hud.reincarnation > 0;
@@ -477,84 +520,85 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
             </div>
           )}
 
-          {/* 4. SHOP / SMITHY */}
+          {/* 4. DIABLO II FORGE & SUPPLY SHOP */}
           {facility === 'shop' && (
             <div className="space-y-4">
-              {/* Potions */}
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="flex items-center justify-between gap-2 border border-[#d7a9a6] bg-[#f8ebe7] p-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#d7a9a6] bg-[#faf7f0]">
-                      <span
-                        role="img"
-                        aria-label={isKo ? '생명력 물약' : 'HP Potion'}
-                        className="h-8 w-8 shrink-0 bg-no-repeat"
-                        style={{
-                          backgroundImage: "url('/quest-assets/img/1/item-flask.png')",
-                          backgroundSize: '600% 100%',
-                          backgroundPosition: '0% 0%',
-                          imageRendering: 'pixelated',
-                        }}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-[#852229]">
-                        {isKo ? '생명력 물약' : 'HP Potion'} ({hud.hpPotions})
-                      </div>
-                      <div className="text-[11px] text-[#574b42]">25G / {isKo ? '1개 즉시 보충' : '1ea instant'}</div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="shop-buy-hp-potion"
-                    disabled={hud.gold < 25}
-                    onClick={() => onBuyPotion('hp', 1)}
-                    className={`${overlayPrimary} shrink-0`}
-                  >
-                    {isKo ? '구매 25G' : 'Buy 25G'}
-                  </button>
+              {shopNotice && (
+                <div
+                  data-testid="d2-shop-notice"
+                  className="rounded-sm border border-[#365f4d] bg-[#e9f3ee] px-3 py-2 text-xs font-extrabold text-[#1f4233]"
+                >
+                  {shopNotice}
                 </div>
+              )}
 
-                <div className={`${overlaySection} flex items-center justify-between gap-2 p-3`}>
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0]">
-                      <span
-                        role="img"
-                        aria-label={isKo ? '마나 물약' : 'MP Potion'}
-                        className="h-8 w-8 shrink-0 bg-no-repeat"
-                        style={{
-                          backgroundImage: "url('/quest-assets/img/1/item-firepotion.png')",
-                          backgroundSize: '600% 100%',
-                          backgroundPosition: '0% 0%',
-                          imageRendering: 'pixelated',
-                        }}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold text-[#241c17]">
-                        {isKo ? '마나 물약' : 'MP Potion'} ({hud.mpPotions})
+              {/* Diablo II Vendor Potions (Healing / Mana / Antidote / Thawing / Stamina / Throwing) */}
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[#241c17] sm:text-sm">
+                    {isKo ? '디아블로 II 연금 물약 상점 (아카라 · 라이산더)' : 'Diablo II Apothecary Potions (Akara · Lysander)'}
+                  </span>
+                  <span className="font-mono text-[11px] font-bold text-[#704c24]">
+                    {(diaState.liveGold || hud.gold).toLocaleString()} G
+                  </span>
+                </div>
+                <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
+                  {vendorPotions.map((pot) => {
+                    const owned = diaState.profile.potions[pot.id] || 0;
+                    const currentGold = Math.max(hud.gold, diaState.liveGold || 0);
+                    const canBuy = currentGold >= pot.buyGold;
+                    return (
+                      <div
+                        key={pot.id}
+                        data-testid={`shop-d2-potion-${pot.id}`}
+                        className={`${overlaySection} flex items-center justify-between gap-2 p-2.5`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#1e1915]">
+                            <img
+                              src={pot.iconUrl}
+                              alt={isKo ? pot.nameKo : pot.nameEn}
+                              className="h-8 w-8 object-contain"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-extrabold text-[#241c17]">
+                              {isKo ? pot.nameKo : pot.nameEn}{' '}
+                              <span className="text-[#704c24]">({owned})</span>
+                            </div>
+                            <div className="truncate text-[11px] text-[#574b42]">
+                              {isKo ? pot.descKo : pot.descEn}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid={`shop-buy-d2-potion-${pot.id}`}
+                          disabled={!canBuy}
+                          onClick={() => {
+                            const res = buyDiaPotionWithGold(pot.id);
+                            setShopNotice(isKo ? res.msgKo : res.msgEn);
+                          }}
+                          className={`${pot.kind === 'mana' ? SAGE_CTA : overlayPrimary} shrink-0 tabular-nums`}
+                        >
+                          {pot.buyGold}G
+                        </button>
                       </div>
-                      <div className="text-[11px] text-[#574b42]">25G / {isKo ? '1개 즉시 보충' : '1ea instant'}</div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="shop-buy-mp-potion"
-                    disabled={hud.gold < 25}
-                    onClick={() => onBuyPotion('mp', 1)}
-                    className={`${SAGE_CTA} shrink-0`}
-                  >
-                    {isKo ? '구매 25G' : 'Buy 25G'}
-                  </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Shop Gear Stock */}
+              {/* Diablo II Blacksmith Gear & Socketed Runeword Bases */}
               <div>
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#241c17] sm:text-sm">
                     <Swords className="h-3.5 w-3.5 text-[#a12f35]" aria-hidden="true" />
-                    <span>{isKo ? '대장간 특선 판매 장비' : 'Master Smithy Featured Gear'}</span>
+                    <span>
+                      {isKo
+                        ? '디아블로 II 대장간 특선 장비 · 룬워드 소켓 베이스 (찰시 · 파라)'
+                        : 'Diablo II Blacksmith Stock & Runeword Bases (Charsi · Fara)'}
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -567,35 +611,57 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   </button>
                 </div>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {shopStock.map((item) => {
-                    const price = Math.max(40, item.sellValue * 3);
-                    const rc = RARITY_COLORS[item.rarity];
+                  {diaShopStock.map((item) => {
+                    const price = computeDiaVendorEquipPrice(item);
+                    const rs = DIA_RARITY_STYLE[item.rarity] || DIA_RARITY_STYLE.normal;
+                    const currentGold = Math.max(hud.gold, diaState.liveGold || 0);
                     return (
                       <div
-                        key={item.uid}
-                        className={`flex items-center justify-between gap-2.5 border p-2.5 ${PAPER_RARITY_CARD[item.rarity]}`}
+                        key={item.id}
+                        data-testid={`shop-d2-gear-${item.id}`}
+                        className={`flex items-center justify-between gap-2.5 border p-2.5 ${getDiaPaperBorder(item.rarity)}`}
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <QuestItemArt item={item} size="md" />
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#bfb29d] bg-[#1b1714]">
+                            <img
+                              src={item.iconUrl || '/dia-assets/items/wpn_short_sword.png'}
+                              alt={isKo ? item.nameKo : item.nameEn}
+                              className="h-8 w-8 object-contain"
+                            />
+                          </div>
                           <div className="min-w-0">
-                            <span className={`inline-block rounded-sm border px-1.5 py-0.5 text-[10px] font-bold ${PAPER_RARITY_BADGE[item.rarity]}`}>
-                              {rc[lang]} · Lv.{item.level}
-                            </span>
-                            <div className="mt-0.5 break-words text-xs leading-snug font-extrabold text-[#241c17]">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span
+                                className="inline-block rounded-sm border px-1.5 py-0.5 text-[10px] font-bold"
+                                style={{ borderColor: rs.color, color: rs.color, backgroundColor: '#1f1916' }}
+                              >
+                                {isKo ? rs.labelKo : rs.labelEn} · Req {item.reqLevel}
+                              </span>
+                              {(item.maxSockets || 0) > 0 && (
+                                <span className="rounded-sm bg-[#2d3748] px-1.5 py-0.5 text-[10px] font-bold text-slate-200">
+                                  {item.maxSockets}os
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 break-words text-xs font-extrabold leading-snug text-[#241c17]">
                               {isKo ? item.nameKo : item.nameEn}
                             </div>
                             <div className="text-[11px] text-[#574b42]">
-                              {formatStatLabel(item.baseStat.stat, item.baseStat.value, lang)}
+                              {formatDiaVendorStats(item.stats)}
                             </div>
                           </div>
                         </div>
                         <button
                           type="button"
-                          disabled={hud.gold < price}
-                          onClick={() => onBuyShopItem(item, price)}
+                          data-testid={`shop-buy-d2-gear-${item.id}`}
+                          disabled={currentGold < price}
+                          onClick={() => {
+                            const res = buyDiaVendorEquipWithGold(item, price);
+                            setShopNotice(isKo ? res.msgKo : res.msgEn);
+                          }}
                           className={`${overlayPrimary} shrink-0 tabular-nums`}
                         >
-                          {price}G
+                          {price.toLocaleString()}G
                         </button>
                       </div>
                     );
@@ -603,39 +669,53 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                 </div>
               </div>
 
-              {/* Sell from Inventory */}
+              {/* Sell from D2 Inventory */}
               <div>
                 <div className="mb-2 text-xs font-extrabold text-[#241c17]">
                   {isKo
-                    ? `보유 장비 판매 (${hud.inventory.length}개)`
-                    : `Sell Inventory Gear (${hud.inventory.length})`}
+                    ? `D2 보유 장비 판매 (${diaState.profile.inventory.length}/40개)`
+                    : `Sell D2 Bag Items (${diaState.profile.inventory.length}/40)`}
                 </div>
-                {hud.inventory.length === 0 ? (
+                {diaState.profile.inventory.length === 0 ? (
                   <div className={`${overlaySection} p-3 text-center text-xs text-[#574b42]`}>
-                    {isKo ? '판매할 장비가 없습니다.' : 'No gear in bag to sell.'}
+                    {isKo ? '판매할 D2 장비가 없습니다.' : 'No D2 items in bag to sell.'}
                   </div>
                 ) : (
                   <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
-                    {hud.inventory.slice(0, 20).map((item) => (
-                      <div
-                        key={item.uid}
-                        className={`flex items-center justify-between gap-2 border p-2 ${PAPER_RARITY_CARD[item.rarity]}`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <QuestItemArt item={item} size="sm" />
-                          <span className="break-words text-xs leading-snug font-bold text-[#241c17]">
-                            {isKo ? item.nameKo : item.nameEn}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => onSellItem(item.uid)}
-                          className={`${SAGE_CTA} shrink-0 tabular-nums`}
+                    {diaState.profile.inventory.slice(0, 20).map((item) => {
+                      const sellPrice = Math.max(
+                        25,
+                        Math.min(35000, Math.round(computeDiaVendorEquipPrice(item) * 0.45)),
+                      );
+                      return (
+                        <div
+                          key={item.id}
+                          className={`flex items-center justify-between gap-2 border p-2 ${getDiaPaperBorder(item.rarity)}`}
                         >
-                          +{item.sellValue}G
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex min-w-0 items-center gap-2">
+                            <img
+                              src={item.iconUrl || '/dia-assets/items/wpn_short_sword.png'}
+                              alt={isKo ? item.nameKo : item.nameEn}
+                              className="h-8 w-8 shrink-0 rounded-sm bg-[#1b1714] object-contain p-0.5"
+                            />
+                            <span className="break-words text-xs font-bold leading-snug text-[#241c17]">
+                              {isKo ? item.nameKo : item.nameEn}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            data-testid={`shop-sell-d2-gear-${item.id}`}
+                            onClick={() => {
+                              const res = sellDiaInventoryItemForGold(item.id);
+                              setShopNotice(isKo ? res.msgKo : res.msgEn);
+                            }}
+                            className={`${SAGE_CTA} shrink-0 tabular-nums`}
+                          >
+                            +{sellPrice.toLocaleString()}G
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

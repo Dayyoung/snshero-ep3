@@ -26,6 +26,14 @@ import {
   markSiegeCapturedByUser,
   markSiegeDefendedByAi,
 } from './worldSiege';
+import {
+  buildColosseumAiOpponent,
+  loadColosseumState,
+  recordColosseumAiDefeat,
+  recordColosseumAiVictory,
+} from './colosseumStore';
+
+const COLOSSEUM_ARENA_RADIUS = 430;
 
 export type TowerSlotOutcomeId =
   | 'silia_wind'
@@ -204,18 +212,23 @@ export interface ArenaHudState {
   playerSpriteId: string;
   slotAtkBuffSec: number;
   siegeWave?: 1 | 2 | 3;
+  colosseumStreak?: number;
+  colosseumBestStreak?: number;
+  colosseumOpponentName?: string;
+  colosseumScalePct?: number;
   companions: Array<{ id: string; nameKo: string; nameEn: string; color: string }>;
 }
 
 export interface ArenaProgressSnapshot {
   finalLevel: number;
   finalXp: number;
+  goldEarned?: number;
   activeSkills: Record<string, number>;
   passiveSkills: Record<string, number>;
 }
 
 export interface ArenaResultPayload {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale' | 'colosseum';
   episode: number;
   towerFloor?: number;
   mobId?: string;
@@ -460,6 +473,11 @@ export class QuestArenaEngine {
   private pendingVictoryPayload: ArenaResultPayload | null = null;
   private victorySummary: ArenaResultPayload | null = null;
   private victoryConfirmed = false;
+  private colosseumStreak = 0;
+  private colosseumBestStreak = 0;
+  private colosseumOpponentName = '';
+  private colosseumScalePct = 100;
+  private colosseumRespawnTimer = 0;
 
   private keysDown = new Set<string>();
   private joystickVec = { x: 0, y: 0 };
@@ -547,30 +565,43 @@ export class QuestArenaEngine {
       ...this.companions.map((c) => c.spriteId),
     ]);
 
-    // Seed an immediate 360-degree opening pack of monsters on frame 1 (massive horde for Siege!)
-    const initialCount = this.config.mode === 'siege' ? 44 : 14;
-    for (let i = 0; i < initialCount; i++) {
-      const ang = (i * Math.PI * 2) / initialCount + (Math.random() - 0.5) * 0.22;
-      const dist =
-        this.config.mode === 'siege'
-          ? 210 + (i % 4) * 65
-          : 250 + (i % 3) * 55;
-      this.spawnWaveMob(dist, ang);
-    }
+    if (this.config.mode === 'colosseum') {
+      const cState = loadColosseumState();
+      this.colosseumStreak = cState.aiKillStreak;
+      this.colosseumBestStreak = cState.bestKillStreak;
+      this.playerX = 0;
+      this.playerY = 110;
+      this.spawnColosseumGladiator();
+    } else {
+      // Seed an immediate 360-degree opening pack of monsters on frame 1 (massive horde for Siege!)
+      const initialCount = this.config.mode === 'siege' ? 44 : 14;
+      for (let i = 0; i < initialCount; i++) {
+        const ang = (i * Math.PI * 2) / initialCount + (Math.random() - 0.5) * 0.22;
+        const dist =
+          this.config.mode === 'siege'
+            ? 210 + (i % 4) * 65
+            : 250 + (i % 3) * 55;
+        this.spawnWaveMob(dist, ang);
+      }
 
-    // Synchronize initial Siege phase directly from the global :30/:33/:36/:39 schedule
-    // so every live player joining at any minute experiences the exact same phase!
-    if (this.config.mode === 'siege') {
-      const sched = getWorldSiegeSchedule(Date.now());
-      this.siegeWave = sched.phase;
-      this.timeRemainingSec = sched.active ? sched.phaseRemainingSec : 0;
-      if (sched.phase === 3) {
-        this.spawnBoss();
+      // Synchronize initial Siege phase directly from the global :30/:33/:36/:39 schedule
+      // so every live player joining at any minute experiences the exact same phase!
+      if (this.config.mode === 'siege') {
+        const sched = getWorldSiegeSchedule(Date.now());
+        this.siegeWave = sched.phase;
+        this.timeRemainingSec = sched.active ? sched.phaseRemainingSec : 0;
+        if (sched.phase === 3) {
+          this.spawnBoss();
+        }
       }
     }
   }
 
   private initCompanions(explicitIds?: string[], onlinePeers?: Array<{ id: string; name: string }>): void {
+    if (this.config.mode === 'colosseum') {
+      this.companions = [];
+      return;
+    }
     const selectedHero = this.saveSnapshot.selectedHero || 'kadan';
     const highestStage = Math.max(
       this.config.episode || 1,
@@ -1090,9 +1121,13 @@ export class QuestArenaEngine {
   }
 
   public getProgressSnapshot(): ArenaProgressSnapshot {
+    if (this.config.mode === 'colosseum') {
+      this.collectAllRemainingDrops();
+    }
     return {
       finalLevel: Math.max(1, this.level),
       finalXp: Math.max(0, Math.round(this.xp)),
+      goldEarned: this.config.mode === 'colosseum' ? Math.round(this.goldEarned) : undefined,
       activeSkills: { ...this.activeSkills },
       passiveSkills: { ...this.passiveSkills },
     };
@@ -1275,6 +1310,10 @@ export class QuestArenaEngine {
       playerSpriteId: this.getPlayerSpriteId(),
       slotAtkBuffSec: Math.max(0, Math.ceil(this.slotAtkBuffTimer)),
       siegeWave: this.config.mode === 'siege' ? this.siegeWave : undefined,
+      colosseumStreak: this.config.mode === 'colosseum' ? this.colosseumStreak : undefined,
+      colosseumBestStreak: this.config.mode === 'colosseum' ? this.colosseumBestStreak : undefined,
+      colosseumOpponentName: this.config.mode === 'colosseum' ? this.colosseumOpponentName : undefined,
+      colosseumScalePct: this.config.mode === 'colosseum' ? this.colosseumScalePct : undefined,
       companions: this.companions.map((c) => ({
         id: c.id,
         nameKo: c.nameKo,
@@ -1731,6 +1770,14 @@ export class QuestArenaEngine {
         }
       }
     }
+    if (this.config.mode === 'colosseum') {
+      const pDist = Math.hypot(this.playerX, this.playerY);
+      const maxR = COLOSSEUM_ARENA_RADIUS - 26;
+      if (pDist > maxR && pDist > 0) {
+        this.playerX = (this.playerX / pDist) * maxR;
+        this.playerY = (this.playerY / pDist) * maxR;
+      }
+    }
 
     // Smooth damped camera tracking (eliminates micro-jitter & motion blur in dense AUTO swarms)
     if (!this.camInitialized) {
@@ -1772,7 +1819,16 @@ export class QuestArenaEngine {
     // Build Spatial Hash Grid once per frame for O(1) collision & neighbor checks
     this.rebuildMobGrid();
 
-    if (isSiege) {
+    if (this.config.mode === 'colosseum') {
+      this.timeRemainingSec = 0;
+      const aliveCount = this.mobs.reduce((acc, m) => acc + (m.hp > 0 ? 1 : 0), 0);
+      if (aliveCount === 0) {
+        this.colosseumRespawnTimer -= dt;
+        if (this.colosseumRespawnTimer <= 0) {
+          this.spawnColosseumGladiator();
+        }
+      }
+    } else if (isSiege) {
       // Global clock-synchronized Siege Phases (:30~:33 Phase 1, :33~:36 Phase 2, :36~:39 Phase 3 Boss)
       const sched = getWorldSiegeSchedule(Date.now());
       const targetPhase = sched.active ? sched.phase : 3;
@@ -2066,6 +2122,14 @@ export class QuestArenaEngine {
       mob.vy = (dy / dist) * mob.speed * chillMult * moveFactor;
       mob.x += mob.vx * dt;
       mob.y += mob.vy * dt;
+      if (this.config.mode === 'colosseum') {
+        const mDist = Math.hypot(mob.x, mob.y);
+        const maxMR = COLOSSEUM_ARENA_RADIUS - 28;
+        if (mDist > maxMR && mDist > 0) {
+          mob.x = (mob.x / mDist) * maxMR;
+          mob.y = (mob.y / mDist) * maxMR;
+        }
+      }
       mob.facingLeft = dx < 0;
       mob.isMoving = dist > 18 && moveFactor > 0.3;
 
@@ -2619,39 +2683,7 @@ export class QuestArenaEngine {
       this.levelUpChoices = null;
       this.pendingLevelUpPicks = 0;
       this.goldEarned += Math.round(120 * this.config.goldMult);
-      const bossEq = rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind);
-      this.itemsEarned.push(bossEq);
-      if (this.config.mode === 'whimsydale') {
-        // Whimsydale Secret Dungeon Jackpot: massive rainbow gold + 3 extra high-tier drops (with Enigma Armor chance!)
-        this.goldEarned += Math.round(420 * this.config.goldMult);
-        for (let b = 0; b < 3; b++) {
-          const bonusEq =
-            b === 0 && Math.random() < 0.35
-              ? createEnigmaMythicArmor(this.config.dropLevel + 2)
-              : rollEquipmentDrop(this.config.dropLevel + 2, true, stats.magicFind + 120);
-          this.itemsEarned.push(bonusEq);
-        }
-      }
-      if (bossEq.rarity === 'mythic' || bossEq.rarity === 'legendary') {
-        this.audio.playDiabloDrop(bossEq.rarity);
-        this.pushFloatingNum({
-          x: this.playerX,
-          y: this.playerY - 74,
-          text:
-            bossEq.rarity === 'mythic'
-              ? this.lang === 'ko'
-                ? `★ 신화 드랍! ${bossEq.nameKo}`
-                : `★ MYTHIC DROP! ${bossEq.nameEn}`
-              : this.lang === 'ko'
-                ? `★ 전설 드랍! ${bossEq.nameKo}`
-                : `★ LEGENDARY! ${bossEq.nameEn}`,
-          color: bossEq.rarity === 'mythic' ? '#fb7185' : '#fb923c',
-          life: 2.2,
-          isCrit: true,
-        });
-      }
-      const rId = rollRuneDrop(true);
-      if (rId) this.runesEarned[rId] += 1;
+      // Boss equipment & rune drops are rolled exclusively through Diablo II bridge (`diaArenaSkillsBridge.ts`).
       this.gainArenaXp(Math.round(80 * this.config.goldMult), false);
 
       for (let i = 0; i < this.mobs.length; i++) {
@@ -2733,6 +2765,40 @@ export class QuestArenaEngine {
       return;
     }
 
+    if (this.config.mode === 'colosseum') {
+      const nextSt = recordColosseumAiVictory();
+      this.colosseumStreak = nextSt.aiKillStreak;
+      this.colosseumBestStreak = nextSt.bestKillStreak;
+      const streakGold = Math.round((140 + nextSt.aiKillStreak * 65 + (this.saveSnapshot.level || 1) * 12) * 0.5);
+      this.goldEarned += streakGold;
+      this.gainArenaXp(Math.round(70 + nextSt.aiKillStreak * 18), false);
+      this.hp = Math.min(this.maxHp, this.hp + Math.round(this.maxHp * 0.18));
+      this.mp = Math.min(this.maxMp, this.mp + Math.round(this.maxMp * 0.18));
+      this.effects.push({
+        x: mob.x,
+        y: mob.y,
+        radius: 95,
+        color: '#fde047',
+        life: 0.48,
+        maxLife: 0.48,
+        kind: 'ring',
+      });
+      this.pushFloatingNum({
+        x: this.playerX,
+        y: this.playerY - 62,
+        text:
+          this.lang === 'ko'
+            ? `🔥 ${nextSt.aiKillStreak}연승 격파! (+${streakGold}G)`
+            : `🔥 ${nextSt.aiKillStreak} WIN STREAK! (+${streakGold}G)`,
+        color: '#fde047',
+        life: 1.9,
+        isCrit: true,
+      });
+      this.colosseumRespawnTimer = 0.85;
+      this.emitHud();
+      return;
+    }
+
     if (this.config.mode === 'siege') {
       // Balance Siege XP/Gold/HP drops with Tower mode so high mob density doesn't cause runaway leveling
       if (Math.random() < (mob.isElite ? 0.45 : 0.09)) {
@@ -2770,51 +2836,7 @@ export class QuestArenaEngine {
     if (Math.random() < (mob.isElite ? 0.25 : 0.035)) {
       this.drops.push({ x: mob.x + 6, y: mob.y - 10, kind: 'hp', value: Math.round(this.maxHp * 0.08) });
     }
-    const baseDropChance = isWhimsy ? 0.24 : mob.isElite ? 0.28 : 0.06;
-    const dropChance =
-      isWhimsy || isSantaDropBoostActive()
-        ? Math.min(0.95, baseDropChance * 2)
-        : baseDropChance;
-    if (Math.random() < dropChance) {
-      const droppedEq = rollEquipmentDrop(this.config.dropLevel, isWhimsy, stats.magicFind + (isWhimsy ? 80 : 0));
-      this.drops.push({
-        x: mob.x - 12,
-        y: mob.y + 8,
-        kind: 'equip',
-        value: 1,
-        equip: droppedEq,
-      });
-      if (droppedEq.rarity === 'mythic' || droppedEq.rarity === 'legendary') {
-        this.audio.playDiabloDrop(droppedEq.rarity);
-        this.triggerShake(droppedEq.rarity === 'mythic' ? 5.5 : 3.2, droppedEq.rarity === 'mythic' ? 0.28 : 0.16);
-        this.effects.push({
-          x: mob.x - 12,
-          y: mob.y + 8,
-          radius: droppedEq.rarity === 'mythic' ? 140 : 95,
-          color: droppedEq.rarity === 'mythic' ? '#f43f5e' : '#fb923c',
-          life: 0.65,
-          maxLife: 0.65,
-          kind: 'ring',
-        });
-        this.pushFloatingNum({
-          x: mob.x - 12,
-          y: mob.y - 36,
-          text:
-            droppedEq.rarity === 'mythic'
-              ? this.lang === 'ko'
-                ? `★ 신화 드랍! ${droppedEq.nameKo}`
-                : `★ MYTHIC DROP! ${droppedEq.nameEn}`
-              : this.lang === 'ko'
-                ? `★ 전설 드랍! ${droppedEq.nameKo}`
-                : `★ LEGENDARY! ${droppedEq.nameEn}`,
-          color: droppedEq.rarity === 'mythic' ? '#fb7185' : '#fb923c',
-          life: 2.1,
-          isCrit: true,
-        });
-      }
-    }
-    const rId = rollRuneDrop(false);
-    if (rId) this.runesEarned[rId] += 1;
+    // Regular/Elite arena equip & rune drops are handled exclusively by Diablo II bridge (`diaArenaSkillsBridge.ts`).
   }
 
   private getItemIconImage(iconUrl?: string): HTMLImageElement | null {
@@ -3156,6 +3178,36 @@ export class QuestArenaEngine {
         return;
       }
 
+      if (this.config.mode === 'colosseum') {
+        recordColosseumAiDefeat();
+        this.colosseumStreak = 0;
+        this.hp = this.maxHp;
+        this.mp = this.maxMp;
+        this.invincibleTimer = 2.0;
+        this.playerX = 0;
+        this.playerY = 110;
+        const aliveGladiator = this.mobs.find((m) => m.hp > 0);
+        if (aliveGladiator) {
+          aliveGladiator.x = 0;
+          aliveGladiator.y = -135;
+          aliveGladiator.hp = aliveGladiator.maxHp;
+        }
+        this.projectiles = this.projectiles.filter((p) => !p.fromEnemy);
+        this.pushFloatingNum({
+          x: this.playerX,
+          y: this.playerY - 58,
+          text:
+            this.lang === 'ko'
+              ? '💀 패배 · 연승 초기화 · 투기장 즉시 부활!'
+              : '💀 DEFEATED · Streak Reset · Respawned!',
+          color: '#fb7185',
+          life: 2.1,
+          isCrit: true,
+        });
+        this.emitHud();
+        return;
+      }
+
       this.status = 'defeat';
       if (this.config.mode === 'siege') {
         markSiegeDefendedByAi();
@@ -3166,6 +3218,68 @@ export class QuestArenaEngine {
       this.emitHud();
       this.onDefeat(this.maxHp, this.getProgressSnapshot());
     }
+  }
+
+  private spawnColosseumGladiator(): void {
+    const cState = loadColosseumState();
+    this.colosseumStreak = cState.aiKillStreak;
+    this.colosseumBestStreak = cState.bestKillStreak;
+    const opp = buildColosseumAiOpponent(this.saveSnapshot.level || this.level || 1, this.maxHp, cState);
+    this.colosseumOpponentName = this.lang === 'ko' ? opp.nameKo : opp.nameEn;
+    this.colosseumScalePct = opp.scalePct;
+
+    const sprites = ['aleksandar', 'gawain', 'hercul_spar', 'palaceguard', 'deathknight', 'crimsonraider'];
+    const spriteId = sprites[(opp.tier - 1) % sprites.length] || 'aleksandar';
+    const ang = Math.random() * Math.PI * 2;
+    const spawnR = 230;
+    const x = Math.cos(ang) * spawnR;
+    const y = Math.sin(ang) * spawnR;
+    this.mobs.length = 0;
+    this.effects.push({
+      x,
+      y,
+      radius: 110,
+      color: '#f59e0b',
+      life: 0.6,
+      maxLife: 0.6,
+      kind: 'ring',
+    });
+    this.mobs.push({
+      id: `acol_${this.idCounter++}`,
+      spriteId,
+      bossName: this.colosseumOpponentName,
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      hp: opp.maxHp,
+      maxHp: opp.maxHp,
+      dmg: opp.atk,
+      speed: Math.min(205, 132 + opp.tier * 9),
+      radius: 28,
+      isBoss: false,
+      isElite: true,
+      isRanged: opp.tier >= 3 && opp.tier % 2 === 1,
+      rangedTimer: 1.8,
+      hitFlashUntil: 0,
+      facingLeft: x > this.playerX,
+      isMoving: true,
+      atkUntil: 0,
+      bossAttackTimer: 2.2,
+      bossTelegraphTimer: 3.4,
+      chillUntil: 0,
+    });
+    this.pushFloatingNum({
+      x,
+      y: y - 48,
+      text:
+        this.lang === 'ko'
+          ? `⚔️ ${opp.nameKo} 등장! (${opp.scalePct}%)`
+          : `⚔️ ${opp.nameEn} Enters! (${opp.scalePct}%)`,
+      color: '#fbbf24',
+      life: 1.8,
+      isCrit: true,
+    });
   }
 
   private spawnWaveMob(customDist?: number, customAngle?: number): void {
@@ -3481,8 +3595,26 @@ export class QuestArenaEngine {
     ctx.scale(zoomScale, zoomScale);
     ctx.translate(-camX, -camY);
 
-    // 1. Single-Pass Opaque Baked Floor Pattern (or bright Stone Castle Courtyard for Siege!)
-    if (this.config.mode === 'siege') {
+    // 1. Single-Pass Opaque Baked Floor Pattern (Colosseum bounded pit / Castle Courtyard / Baked Tile)
+    if (this.config.mode === 'colosseum') {
+      ctx.fillStyle = '#16120e';
+      ctx.fillRect(camX, camY, viewW, viewH);
+      const colImg = this.assets.images.get('arena-floor-colosseum');
+      const fullHalf = COLOSSEUM_ARENA_RADIUS + 85;
+      if (colImg && colImg.naturalWidth > 0) {
+        ctx.drawImage(colImg, -fullHalf, -fullHalf, fullHalf * 2, fullHalf * 2);
+      } else {
+        ctx.fillStyle = '#8c7250';
+        ctx.beginPath();
+        ctx.arc(0, 0, COLOSSEUM_ARENA_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, COLOSSEUM_ARENA_RADIUS, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (this.config.mode === 'siege') {
       this.drawSiegeCourtyardBackground(ctx, camX, camY, viewW, viewH, now);
     } else {
       const bakedPat = this.getBakedFloorPattern(ctx, theme.floorTextureKey, theme.floorBg);

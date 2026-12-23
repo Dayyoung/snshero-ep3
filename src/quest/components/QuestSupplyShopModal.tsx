@@ -32,7 +32,9 @@ import {
   type KadanSkinId,
   type PaidQuestChestTier,
 } from '../../hearthstone/paymentGateway';
-import { rollSupplyChestItems } from '../rpgData';
+import { rollDiaSupplyChestDrops } from '../../dia/diaDropEngine';
+import { getDiaRpgState } from '../../dia/diaRpgState';
+import { makeFakeArenaEquipFromD2 } from '../../dia/diaArenaSkillsBridge';
 import { loadQuestSave } from '../storage';
 import type { QuestAudioManager } from '../audio';
 import {
@@ -197,10 +199,20 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
     if (!consumed) return;
     const diaRoller =
       typeof window !== 'undefined' ? (window as any).__diaRollSupplyChestItems : undefined;
+    const diaState = getDiaRpgState();
+    const reinc = diaState.profile.reincarnation || 0;
+    const fallbackMlvl =
+      consumed === 'gold'
+        ? Math.max(65, Math.min(99, heroLevel + 15 + reinc * 15))
+        : consumed === 'silver'
+          ? Math.max(38, Math.min(82, heroLevel + 10 + reinc * 15))
+          : Math.max(18, Math.min(60, heroLevel + 5 + reinc * 12));
     const rolled =
       typeof diaRoller === 'function'
         ? diaRoller(consumed, heroLevel)
-        : rollSupplyChestItems(consumed, heroLevel);
+        : rollDiaSupplyChestDrops(consumed, fallbackMlvl, reinc, diaState.derived.magicFind).map((d) =>
+            makeFakeArenaEquipFromD2(d, fallbackMlvl),
+          );
     onGrantChestItems?.(rolled);
     setPendingChests(getPendingQuestChests());
     setOpeningSession({ tier: consumed, items: rolled });

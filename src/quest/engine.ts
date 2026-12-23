@@ -109,6 +109,15 @@ import {
   sortEquipment,
   collectDiscoveredItemIds,
 } from './rpgData';
+import {
+  computeAuthenticD2Mlvl,
+  rollD2MonsterDrops,
+  rollDiaSupplyChestDrops,
+} from '../dia/diaDropEngine';
+import {
+  collectDiaDropPayload,
+  getDiaRpgState,
+} from '../dia/diaRpgState';
 import { createDefaultSave, loadQuestSave, writeQuestSave } from './storage';
 import {
   CHRONICLE_UNLOCK_MAP,
@@ -5133,51 +5142,7 @@ export class BrowserQuestEngine {
     this.save.gold = (this.save.gold || 0) + goldGain;
     this.pushFloatingText(victim.x + 8, victim.y - 16, `+${goldGain}G`, '#fde047', now);
 
-    // Roll SNSHero RPG equipment drop with balanced rarity scarcity
-    const dropChance = victim.isFieldElite ? 0.55 : victim.isRoamingMob ? 0.14 : 0.18;
-    if (Math.random() < dropChance) {
-      const dropLv = Math.max(1, this.currentStageDef.episode + (victim.regionId || 0));
-      const eq = rollEquipmentDrop(dropLv, Boolean(victim.isFieldElite), stats.magicFind);
-      if (!this.save.inventory) this.save.inventory = [];
-      if (this.save.inventory.length < 120) {
-        this.save.inventory.push(eq);
-        const isMythic = eq.rarity === 'mythic';
-        const isLegendary = eq.rarity === 'legendary';
-        if (isMythic || isLegendary) {
-          this.audio.playDiabloDrop(eq.rarity as 'legendary' | 'mythic');
-          this.showToast(
-            isMythic
-              ? this.lang === 'ko'
-                ? `★ [신화 드랍!] ${eq.nameKo} 획득! 인벤토리에서 확인하세요!`
-                : `★ [MYTHIC DROP!] Acquired ${eq.nameEn}! Check Inventory!`
-              : this.lang === 'ko'
-                ? `★ [전설 드랍!] ${eq.nameKo} 획득!`
-                : `★ [LEGENDARY DROP!] Acquired ${eq.nameEn}!`,
-          );
-        }
-        this.pushFloatingText(
-          victim.x + 8,
-          victim.y - 26,
-          isMythic
-            ? this.lang === 'ko'
-              ? `★신화★ ${eq.nameKo}`
-              : `★MYTHIC★ ${eq.nameEn}`
-            : this.lang === 'ko'
-              ? `[장비] ${eq.nameKo}`
-              : `[Gear] ${eq.nameEn}`,
-          isMythic ? '#fb7185' : isLegendary ? '#fb923c' : eq.rarity === 'rare' ? '#fde047' : '#7dd3fc',
-          now,
-        );
-      }
-    }
-
-    const runeId = rollRuneDrop(Boolean(victim.isFieldElite));
-    if (runeId) {
-      if (!this.save.runes) {
-        this.save.runes = { ember: 0, frost: 0, star: 0, gale: 0, blood: 0, aegis: 0, abyss: 0 };
-      }
-      this.save.runes[runeId] = (this.save.runes[runeId] || 0) + 1;
-    }
+    // Equipment and Rune drops are handled exclusively by the Diablo II drop engine bridge (`diaEngineBridge.ts`).
 
     if (Math.random() < (victim.isFieldElite ? 0.75 : 0.16)) {
       if (Math.random() < 0.55) {
@@ -5494,30 +5459,41 @@ export class BrowserQuestEngine {
     const treasureChance = TIER_TREASURE_CHANCE * (quality === 'perfect' ? 1.5 : 1.0);
     if (Math.random() < treasureChance) {
       const stats = this.getHeroTotalStats();
-      const dropLv = Math.max(2, (this.save.level || 1) + tier);
-      const item = rollEquipmentDrop(dropLv, tier >= 3, stats.magicFind + tier * 6 + (quality === 'perfect' ? 10 : 0));
-      if (!this.save.inventory) this.save.inventory = [];
-      if (this.save.inventory.length < 120) {
-        this.save.inventory.push(item);
+      const diaState = getDiaRpgState();
+      const reinc = diaState.profile.reincarnation || this.save.reincarnation || 0;
+      const mlvl = computeAuthenticD2Mlvl(this.currentStageDef.episode || 1, reinc);
+      const rolled = rollD2MonsterDrops({
+        mlvl,
+        archetype: tier >= 3 ? 'unique_elite' : 'chest',
+        playersCount: diaState.profile.playersCount,
+        magicFind: diaState.derived.magicFind + stats.magicFind + tier * 6 + (quality === 'perfect' ? 10 : 0),
+        reincarnation: reinc,
+      });
+      const pickedDrop =
+        rolled[0] ||
+        rollDiaSupplyChestDrops(tier >= 4 ? 'silver' : 'bronze', mlvl, reinc, diaState.derived.magicFind)[0];
+      if (pickedDrop) {
+        collectDiaDropPayload(pickedDrop, false);
+        const rar = pickedDrop.item?.rarity;
+        if (rar === 'unique' || rar === 'runeword' || rar === 'set' || pickedDrop.kind === 'rune') {
+          this.audio.playDiabloDrop(rar === 'set' ? 'legendary' : 'mythic');
+        } else {
+          this.audio.play('loot');
+        }
+        this.pushFloatingText(
+          this.player.x + 8,
+          this.player.y - 18,
+          this.lang === 'ko' ? `🎣 ${tier}단계 보물! [${pickedDrop.labelKo}]` : `🎣 T${tier} Treasure! [${pickedDrop.labelEn}]`,
+          pickedDrop.groundColor || '#38bdf8',
+          now,
+        );
+        const labelKo = `🎣 ${tier}단계 보물 인양! [${pickedDrop.labelKo}] (D2 가방 지급)`;
+        const labelEn = `🎣 Tier ${tier} Sunken Treasure [${pickedDrop.labelEn}]! (Added to D2 Bag)`;
+        this.showToast(this.lang === 'ko' ? labelKo : labelEn);
+        this.persistSave(true);
+        this.emitHud();
+        return { quality, labelKo, labelEn };
       }
-      if (item.rarity === 'mythic' || item.rarity === 'legendary') {
-        this.audio.playDiabloDrop(item.rarity);
-      } else {
-        this.audio.play('loot');
-      }
-      this.pushFloatingText(
-        this.player.x + 8,
-        this.player.y - 18,
-        this.lang === 'ko' ? `🎣 ${tier}단계 보물! [${item.nameKo}]` : `🎣 T${tier} Treasure! [${item.nameEn}]`,
-        item.rarity === 'mythic' ? '#f43f5e' : item.rarity === 'legendary' ? '#fb923c' : '#38bdf8',
-        now,
-      );
-      const labelKo = `🎣 ${tier}단계 보물 인양! [${item.nameKo}] (인벤토리 지급)`;
-      const labelEn = `🎣 Tier ${tier} Sunken Treasure [${item.nameEn}]! (Added to Inventory)`;
-      this.showToast(this.lang === 'ko' ? labelKo : labelEn);
-      this.persistSave(true);
-      this.emitHud();
-      return { quality, labelKo, labelEn };
     }
 
     // Higher tiers + Perfect progressively boost rarer fish weights
@@ -6478,6 +6454,7 @@ export class BrowserQuestEngine {
   public retreatFromArena(progress?: {
     finalLevel?: number;
     finalXp?: number;
+    goldEarned?: number;
     activeSkills?: Record<string, number>;
     passiveSkills?: Record<string, number>;
   }): void {
@@ -6490,6 +6467,9 @@ export class BrowserQuestEngine {
     this.player.targetId = null;
     if (this.arenaSuspended) {
       this.setArenaSuspended(false);
+    }
+    if (progress?.goldEarned && progress.goldEarned > 0) {
+      this.save.gold = (this.save.gold || 0) + Math.round(progress.goldEarned);
     }
     this.syncArenaProgress(progress);
     this.showToast(
@@ -10199,38 +10179,37 @@ export class BrowserQuestEngine {
     // Reward any player who landed at least 1 hit with Diablo-style massive Mythic/Legendary drop burst!
     if (raid.playerContributed) {
       const stats = this.getHeroTotalStats(now);
-      const bundle = rollWorldRaidLootBundle(this.save.level || 1, stats.magicFind);
-      this.save.gold = (this.save.gold || 0) + bundle.gold;
-      if (!this.save.runes) {
-        this.save.runes = { ember: 0, frost: 0, star: 0, gale: 0, blood: 0, aegis: 0, abyss: 0 };
-      }
-      for (const r of bundle.runes) {
-        this.save.runes[r] = (this.save.runes[r] || 0) + 1;
-      }
+      const diaState = getDiaRpgState();
+      const reinc = diaState.profile.reincarnation || this.save.reincarnation || 0;
+      const raidMlvl = computeAuthenticD2Mlvl(this.currentStageDef.episode || 1, reinc);
+      const gold = Math.round((650 + (this.save.level || 1) * 30) * (0.9 + Math.random() * 0.25));
+      this.save.gold = (this.save.gold || 0) + gold;
 
-      let hasMythic = false;
-      let hasLegendary = false;
-      bundle.items.forEach((item, idx) => {
-        if (item.rarity === 'mythic') hasMythic = true;
-        else if (item.rarity === 'legendary') hasLegendary = true;
-        const ang = (idx / Math.max(1, bundle.items.length)) * Math.PI * 2;
-        const dist = 1.6 + (idx % 2) * 1.1;
-        const gx = Math.round(raid.gridX + Math.cos(ang) * dist);
-        const gy = Math.round(raid.gridY + Math.sin(ang) * dist);
-        const pt = this.findNearestWalkableTile(gx, gy, [], raid.def.regionId);
-        this.raidGroundDrops.push({
-          id: this.nextId('raid-drop'),
-          item,
-          gridX: pt.x,
-          gridY: pt.y,
-          spawnedAt: now,
-          autoCollectAt: now + 15000, // Zero-loss auto-vacuum after 15s!
-          collected: false,
-        });
+      const d2Drops = rollD2MonsterDrops({
+        mlvl: raidMlvl,
+        archetype: 'act_boss',
+        playersCount: diaState.profile.playersCount,
+        magicFind: diaState.derived.magicFind + stats.magicFind,
+        reincarnation: reinc,
+      });
+      let hasTopDrop = false;
+      d2Drops.forEach((d2, idx) => {
+        collectDiaDropPayload(d2, false);
+        const rar = d2.item?.rarity;
+        if (rar === 'unique' || rar === 'runeword' || rar === 'set' || d2.kind === 'rune') {
+          hasTopDrop = true;
+        }
+        this.pushFloatingText(
+          raid.x + 8 + idx * 10,
+          raid.y - 34 - idx * 14,
+          this.lang === 'ko' ? d2.labelKo : d2.labelEn,
+          d2.groundColor || '#fde047',
+          now,
+        );
       });
 
-      this.audio.playDiabloDrop(hasMythic ? 'mythic' : hasLegendary ? 'legendary' : 'legendary');
-      this.pushFloatingText(raid.x + 8, raid.y - 24, `+${bundle.gold}G`, '#fde047', now);
+      this.audio.playDiabloDrop(hasTopDrop ? 'mythic' : 'legendary');
+      this.pushFloatingText(raid.x + 8, raid.y - 24, `+${gold}G`, '#fde047', now);
       this.save.totalKills += 1;
       this.persistSave(true);
     }

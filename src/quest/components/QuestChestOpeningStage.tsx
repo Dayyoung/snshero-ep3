@@ -239,7 +239,9 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (!reducedMotion) {
       setShakeSeq((s) => s + 1);
-      setFlashColor(primary);
+      // Crisp 70ms white-hot impact flash followed by tier-tinted afterglow
+      setFlashColor('#ffffff');
+      schedule(() => setFlashColor(primary), 70);
       schedule(() => setFlashColor(null), 460);
     }
     fxTriggerRef.current?.(primary, secondary, reducedMotion ? Math.min(power, 0.5) : power);
@@ -251,13 +253,13 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
     arcadeAudio.unlock();
     arcadeAudio.playUltimateImpact('star');
 
-    // Ultimate-grade full-screen detonation!
+    // 0.65s Implosion Charge & Detonation -> Impact Flash -> Dealt Cards!
     schedule(() => {
-      fireUltimateBurst(meta.primary, meta.secondary, 1.35);
-    }, 320);
+      fireUltimateBurst(meta.primary, meta.secondary, 1.45);
+    }, 650);
     schedule(() => {
       setStage('dealt');
-    }, 620);
+    }, 1020);
   };
 
   const revealCardAt = (idx: number) => {
@@ -405,13 +407,57 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
             }}
           >
             <div
-              className="quest-rays-spin pointer-events-none absolute -inset-6 rounded-full opacity-45"
+              className="quest-rays-spin pointer-events-none absolute -inset-8 rounded-full opacity-55"
               style={{
                 background: `conic-gradient(from 0deg, transparent, ${meta.primary}, transparent, ${meta.secondary}, transparent)`,
               }}
             />
+            {/* AAA Rotating Ancient Magic Rune SVG Circle */}
+            <svg
+              viewBox="0 0 220 220"
+              aria-hidden="true"
+              className={`pointer-events-none absolute -inset-10 h-[calc(100%+5rem)] w-[calc(100%+5rem)] ${
+                stage === 'bursting' ? 'scale-90 animate-spin' : 'quest-rays-spin'
+              } transition-transform duration-500`}
+              style={{ animationDuration: stage === 'bursting' ? '1.1s' : '16s' }}
+            >
+              <circle
+                cx="110"
+                cy="110"
+                r="102"
+                fill="none"
+                stroke={meta.primary}
+                strokeWidth="1.5"
+                strokeDasharray="6 6"
+                opacity="0.72"
+              />
+              <circle
+                cx="110"
+                cy="110"
+                r="88"
+                fill="none"
+                stroke={meta.secondary}
+                strokeWidth="1.2"
+                strokeDasharray="16 8"
+                opacity="0.55"
+              />
+              <polygon
+                points="110,12 195,158 25,158"
+                fill="none"
+                stroke={meta.primary}
+                strokeWidth="1"
+                opacity="0.32"
+              />
+              <polygon
+                points="110,208 25,62 195,62"
+                fill="none"
+                stroke={meta.secondary}
+                strokeWidth="1"
+                opacity="0.32"
+              />
+            </svg>
             <div className="relative z-10">
-              <QuestChestArt tier={tier} size={136} />
+              <QuestChestArt tier={tier} size={142} />
             </div>
             <span className="relative z-10 mt-2 rounded-sm border border-amber-300 bg-[#1c1917]/95 px-3 py-0.5 text-xs font-black text-amber-200">
               {isKo ? meta.ko : meta.en}
@@ -491,6 +537,16 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                       transform: isOpen ? 'rotateY(180deg) translateY(-6px)' : 'rotateY(0deg)',
                     }}
                   >
+                    {/* Pre-flip Rarity Light Pillar Halo */}
+                    {!isOpen && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-4 -top-4 bottom-2 rounded-sm opacity-45 blur-md"
+                        style={{
+                          background: `linear-gradient(to top, ${hex}aa 0%, transparent 90%)`,
+                        }}
+                      />
+                    )}
                     {/* Card Back with Rarity Preview Aura */}
                     <div
                       className="absolute inset-0 flex flex-col items-center justify-center rounded-sm border-2 border-amber-300/80 bg-gradient-to-b from-[#2f2317] to-[#17110b] p-3 text-center [backface-visibility:hidden] transition-transform group-hover:scale-[1.03]"

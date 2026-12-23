@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Clock, Flame, Shield, Sparkles, Swords, Trophy, X } from 'lucide-react';
-import { rollEquipmentDrop } from '../rpgData';
+import { rollDiaSupplyChestDrops } from '../../dia/diaDropEngine';
+import { getDiaRpgState } from '../../dia/diaRpgState';
+import { makeFakeArenaEquipFromD2 } from '../../dia/diaArenaSkillsBridge';
 import type { OnlinePeerSummary, QuestEquipItem, QuestLang } from '../types';
 import { SIEGE_DURATION_MS, formatSiegeCountdown } from '../worldSiege';
 
@@ -494,10 +496,17 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         if (st.walls.every((w) => w.destroyed)) {
           st.done = true;
           const lvl = playerLevelRef.current;
-          const lootItems: QuestEquipItem[] = [
-            rollEquipmentDrop(lvl + 2, true, 15),
-            rollEquipmentDrop(lvl + 1, false, 15),
-          ];
+          const diaState = getDiaRpgState();
+          const reinc = diaState.profile.reincarnation || 0;
+          const mlvl = Math.max(18, Math.min(99, lvl + 8 + reinc * 15));
+          const lootItems: QuestEquipItem[] = rollDiaSupplyChestDrops(
+            'silver',
+            mlvl,
+            reinc,
+            diaState.derived.magicFind,
+          )
+            .slice(0, 2)
+            .map((d) => makeFakeArenaEquipFromD2(d, mlvl));
           const gold = 850 + lvl * 45;
           setRewardSummary({ items: lootItems, gold });
           setPhase('victory');

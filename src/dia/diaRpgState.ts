@@ -116,6 +116,7 @@ export interface DiaRpgProfile {
   larzukSocketsRemaining?: number;
   charsiImbueRemaining?: number;
   terrorZoneEnabled?: boolean;
+  discoveredChronicleIds?: string[];
 }
 
 export interface DiaActiveSetSummary {
@@ -417,7 +418,51 @@ function createDefaultProfile(): DiaRpgProfile {
     larzukSocketsRemaining: 1,
     charsiImbueRemaining: 1,
     terrorZoneEnabled: false,
+    discoveredChronicleIds: [],
   };
+}
+
+function recordChronicleKey(p: DiaRpgProfile, key: string | undefined | null): void {
+  if (!key) return;
+  if (!Array.isArray(p.discoveredChronicleIds)) {
+    p.discoveredChronicleIds = [];
+  }
+  if (!p.discoveredChronicleIds.includes(key)) {
+    p.discoveredChronicleIds.push(key);
+  }
+}
+
+function recordChronicleKeysForEquip(p: DiaRpgProfile, item: DiaEquipItem | null | undefined): void {
+  if (!item) return;
+  if (item.uniqueId) recordChronicleKey(p, `u:${item.uniqueId}`);
+  if (item.setPieceId) recordChronicleKey(p, `s:${item.setPieceId}`);
+  if (item.runewordId) recordChronicleKey(p, `rw:${item.runewordId}`);
+}
+
+function backfillChronicleFromProfile(p: DiaRpgProfile): void {
+  for (const eq of Object.values(p.equipment)) {
+    recordChronicleKeysForEquip(p, eq);
+  }
+  for (const eq of p.inventory) {
+    recordChronicleKeysForEquip(p, eq);
+  }
+  if (p.equipmentSwap) {
+    recordChronicleKeysForEquip(p, p.equipmentSwap.weapon);
+    recordChronicleKeysForEquip(p, p.equipmentSwap.offhand);
+  }
+  for (const eq of p.equipmentStash || []) {
+    recordChronicleKeysForEquip(p, eq);
+  }
+  if (p.mercenary?.equipment) {
+    for (const eq of Object.values(p.mercenary.equipment)) {
+      recordChronicleKeysForEquip(p, eq);
+    }
+  }
+  for (const [rk, cnt] of Object.entries(p.runes || {})) {
+    if (typeof cnt === 'number' && cnt > 0) {
+      recordChronicleKey(p, `r:${rk}`);
+    }
+  }
 }
 
 function migrateLegacyItem(it: DiaEquipItem | null): DiaEquipItem | null {
@@ -563,7 +608,11 @@ function loadProfileFromStorage(): DiaRpgProfile {
           ? Math.max(0, Math.floor(parsed.charsiImbueRemaining))
           : 1,
       terrorZoneEnabled: Boolean(parsed.terrorZoneEnabled),
+      discoveredChronicleIds: Array.isArray(parsed.discoveredChronicleIds)
+        ? parsed.discoveredChronicleIds.filter((x): x is string => typeof x === 'string')
+        : [],
     };
+    backfillChronicleFromProfile(loaded);
     if (reconcileDiaSkillPoints(loaded)) {
       saveProfileToStorage(loaded);
     }
@@ -2230,6 +2279,7 @@ export function collectDiaDropPayload(payload: DiaDropPayload, silent = false): 
   if (payload.kind === 'rune' && payload.runeId) {
     p.runes[payload.runeId] = (p.runes[payload.runeId] || 0) + 1;
     p.dropStats.runesFound = (p.dropStats.runesFound || 0) + 1;
+    recordChronicleKey(p, `r:${payload.runeId}`);
     if (!silent) {
       notify(
         runtimeState.lang === 'ko'
@@ -2291,6 +2341,7 @@ export function collectDiaDropPayload(payload: DiaDropPayload, silent = false): 
       return false;
     }
     p.inventory.push(payload.item);
+    recordChronicleKeysForEquip(p, payload.item);
     if (payload.item.rarity === 'unique') {
       p.dropStats.uniquesFound = (p.dropStats.uniquesFound || 0) + 1;
     } else if (payload.item.rarity === 'set') {
@@ -2420,6 +2471,7 @@ export function socketIntoDiaItem(
   unequipUnmetRequirements(p);
 
   if (wasRarity !== 'runeword' && nextItem.rarity === 'runeword') {
+    recordChronicleKeysForEquip(p, nextItem);
     const msgKo = `룬어 각성! ${nextItem.runewordFormula} → [${nextItem.nameKo}] 완성!`;
     const msgEn = `Runeword Awakened! ${nextItem.runewordFormula} -> [${nextItem.nameEn}]!`;
     notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
@@ -3057,6 +3109,105 @@ export function buyDiaPotionWithGold(potionId: string): { ok: boolean; msgKo: st
   const msgEn = `Purchased ${def.nameEn} (-${def.buyGold} G, have ${p.potions[potionId]})`;
   notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
   return { ok: true, msgKo, msgEn };
+}
+
+export function getDiaChronicleDiscoveredSet(): Set<string> {
+  const p = runtimeState.profile;
+  backfillChronicleFromProfile(p);
+  return new Set<string>(p.discoveredChronicleIds || []);
+}
+
+export function computeDiaVendorEquipPrice(item: DiaEquipItem): number {
+  const qlvl = Math.max(1, item.qlvl || item.reqLevel || 5);
+  const mult =
+    item.rarity === 'runeword'
+      ? 24
+      : item.rarity === 'unique'
+        ? 18
+        : item.rarity === 'set'
+          ? 14
+          : item.rarity === 'crafted'
+            ? 15
+            : item.rarity === 'rare'
+              ? 12
+              : item.rarity === 'magic'
+                ? 7
+                : item.rarity === 'socketed'
+                  ? 8
+                  : 4;
+  const socketBonus = (item.maxSockets || 0) * 65;
+  const affixBonus = Math.min(8, Object.keys(item.stats || {}).length) * 35;
+  return Math.max(65, Math.min(35000, Math.round(qlvl * mult + socketBonus + affixBonus)));
+}
+
+export function buyDiaVendorEquipWithGold(
+  item: DiaEquipItem,
+  priceGold: number,
+): { ok: boolean; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  if (p.inventory.length >= DIA_BAG_CAPACITY) {
+    return {
+      ok: false,
+      msgKo: `D2 가방이 가득 찼습니다 (${DIA_BAG_CAPACITY}/${DIA_BAG_CAPACITY}). 장비를 먼저 판매해 주세요.`,
+      msgEn: `D2 Bag is full (${DIA_BAG_CAPACITY}/${DIA_BAG_CAPACITY}). Sell items first.`,
+    };
+  }
+  const cost = Math.max(1, Math.floor(priceGold || computeDiaVendorEquipPrice(item)));
+  if (spendEngineGoldHandler) {
+    if (!spendEngineGoldHandler(cost)) {
+      return {
+        ok: false,
+        msgKo: `골드가 부족합니다. (${cost.toLocaleString()} G 필요)`,
+        msgEn: `Not enough gold (${cost.toLocaleString()} G required).`,
+      };
+    }
+  } else if (runtimeState.liveGold < cost) {
+    return {
+      ok: false,
+      msgKo: `골드가 부족합니다. (${cost.toLocaleString()} G 필요)`,
+      msgEn: `Not enough gold (${cost.toLocaleString()} G required).`,
+    };
+  }
+
+  const copy: DiaEquipItem = {
+    ...item,
+    id: `dia-shop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    stats: { ...item.stats },
+    baseStats: item.baseStats ? { ...item.baseStats } : { ...item.stats },
+    socketed: item.socketed ? item.socketed.map((s) => ({ ...s, appliedStats: { ...s.appliedStats } })) : [],
+  };
+  p.inventory.unshift(copy);
+  recordChronicleKeysForEquip(p, copy);
+  const msgKo = `[디아2 대장간] ${copy.nameKo} 구매 완료 (-${cost.toLocaleString()} G)`;
+  const msgEn = `[D2 Forge] Purchased ${copy.nameEn} (-${cost.toLocaleString()} G)`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function sellDiaInventoryItemForGold(
+  itemId: string,
+): { ok: boolean; gold: number; msgKo: string; msgEn: string } {
+  const p = runtimeState.profile;
+  const idx = p.inventory.findIndex((x) => x.id === itemId);
+  if (idx < 0) {
+    return {
+      ok: false,
+      gold: 0,
+      msgKo: '판매할 장비를 D2 가방에서 찾을 수 없습니다.',
+      msgEn: 'Item not found in D2 Bag.',
+    };
+  }
+  const [removed] = p.inventory.splice(idx, 1);
+  const sellGold = Math.max(25, Math.min(35000, Math.round(computeDiaVendorEquipPrice(removed) * 0.45)));
+  if (grantEngineGoldHandler) {
+    grantEngineGoldHandler(sellGold);
+  } else {
+    runtimeState = { ...runtimeState, liveGold: runtimeState.liveGold + sellGold };
+  }
+  const msgKo = `[디아2 대장간] ${removed.nameKo} 판매 (+${sellGold.toLocaleString()} G)`;
+  const msgEn = `[D2 Forge] Sold ${removed.nameEn} (+${sellGold.toLocaleString()} G)`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, gold: sellGold, msgKo, msgEn };
 }
 
 export function grantHoradricTestBundle(): void {

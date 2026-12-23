@@ -1854,7 +1854,7 @@ export function getArenaThemeForEpisode(episode: number, fallbackZone?: string):
 }
 
 export interface ArenaBattleConfig {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale' | 'colosseum';
   episode: number;
   towerFloor: number;
   mobId?: string;
@@ -2098,6 +2098,43 @@ export function getWhimsydaleArenaConfig(playerLevel = 1, reincarnation = 0): Ar
       accent: '#ec4899',
     },
     mobPool: ['whimsy_unicorn', 'whimsy_teddy'],
+  };
+}
+
+export function getColosseumArenaConfig(playerLevel = 1, reincarnation = 0): ArenaBattleConfig {
+  const safeLv = Math.max(1, Math.floor(playerLevel || 1));
+  const reinc = Math.max(0, Math.floor(reincarnation || 0));
+  const refEp = Math.max(1, Math.min(40, safeLv));
+  const base = getArenaConfigForEpisode(refEp, reinc);
+  return {
+    ...base,
+    mode: 'colosseum',
+    episode: refEp,
+    towerFloor: 0,
+    titleKo: '⚔️ 콜로세움 무한 투기장',
+    titleEn: '⚔️ Colosseum Endless Arena',
+    durationSec: 9999,
+    mobHpBase: Math.round(Math.max(180, base.mobHpBase * 1.4)),
+    mobDmgBase: Math.round(Math.max(16, base.mobDmgBase * 1.1)),
+    mobSpeedBase: Math.min(195, 130 + safeLv * 1.5),
+    spawnIntervalSec: 0.9,
+    bossNameKo: '투기장 최강 검투사',
+    bossNameEn: 'Apex Arena Gladiator',
+    bossTitleKo: '무한 연승전',
+    bossTitleEn: 'Endless Gladiator Duel',
+    bossHp: Math.round(Math.max(900, base.bossHp * 1.2)),
+    bossDmg: Math.round(Math.max(22, base.bossDmg * 1.15)),
+    dropLevel: Math.max(3, safeLv + 2 + reinc * 20),
+    goldMult: 1.8 + reinc * 1.1,
+    theme: {
+      ...base.theme,
+      floorTextureKey: 'arena-floor-colosseum',
+      floorBg: '#8c7250',
+      tileLine: 'rgba(60, 42, 24, 0.25)',
+      border: 'rgba(217, 119, 6, 0.72)',
+      accent: '#f59e0b',
+    },
+    mobPool: ['aleksandar', 'gawain', 'hercul_spar', 'palaceguard', 'deathknight', 'crimsonraider'],
   };
 }
 

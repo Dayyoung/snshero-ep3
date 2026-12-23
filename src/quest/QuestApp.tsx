@@ -53,9 +53,9 @@ import { isDiaRuntimeActive } from '../dia/diaViewMode';
 import { initQuestH5GamesAds, requestQuestReviveAd, syncQuestH5AdSound } from './services/h5RewardedAds';
 import { ActFloralTitleBanner, ActSummaryWebtoonModal } from './components/ActSummaryTransitionModal';
 import { loadColosseumState } from './colosseumStore';
-const ColosseumModal = lazy(() =>
-  import('./components/ColosseumModal').then((m) => ({ default: m.ColosseumModal })),
-);
+import { getDiaChronicleDiscoveredSet } from '../dia/diaRpgState';
+import { DIA_D2_RUNES } from '../dia/diaD2ConsumablesAndRunes';
+import { ALL_DIA_SET_PIECES, DIA_D2_RUNEWORDS, DIA_D2_UNIQUES } from '../dia/diaD2UniquesSetsRunewords';
 import { PwaPushSetupModal } from '../components/PwaPushSetupModal';
 import { usePwaInstall } from '../lib/pwaInstall';
 import { getNotificationPermissionState } from './mailboxStore';
@@ -961,14 +961,27 @@ export const QuestApp: React.FC = () => {
     }
   }, [hud]);
 
-  // Redirect Cinema facility directly to its standalone full-screen URL (Library enters tile interior first!)
+  // Redirect Cinema to standalone URL, and Colosseum directly into bounded Endless Colosseum Arena!
   useEffect(() => {
     const pending = hud?.pendingFacilityModal;
     if (pending === 'cinema') {
       engineRef.current?.clearPendingFacilityModal();
       openStandaloneContent('cinema');
+    } else if (pending === 'colosseum') {
+      engineRef.current?.clearPendingFacilityModal();
+      engineRef.current?.setArenaSuspended(true);
+      setActiveArenaReq({
+        mode: 'colosseum',
+        episode: hud?.currentStage || 1,
+      });
     }
-  }, [hud?.pendingFacilityModal, openStandaloneContent]);
+  }, [hud?.pendingFacilityModal, hud?.currentStage, openStandaloneContent]);
+
+  useEffect(() => {
+    if (!activeArenaReq) {
+      setColosseumStreak(loadColosseumState().aiKillStreak);
+    }
+  }, [activeArenaReq]);
 
   useEffect(() => {
     if (isEpisode0AutoForced && !autoPlayRef.current) {
@@ -2073,8 +2086,11 @@ export const QuestApp: React.FC = () => {
             {/* Right Hamburger Drawer — Minimalist: 인벤토리 / 전체 지도 / 보급소 / 연대기 / 설정 / 튜토리얼 */}
             {menuOpen && (() => {
               const totalChronicleItems =
-                EQUIP_BASE_TEMPLATES.length + QUEST_RUNES.length + STORY_RELICS.length;
-              const discoveredCount = (hud.discoveredItemIds || []).length;
+                DIA_D2_UNIQUES.length +
+                ALL_DIA_SET_PIECES.length +
+                DIA_D2_RUNES.length +
+                DIA_D2_RUNEWORDS.length;
+              const discoveredCount = getDiaChronicleDiscoveredSet().size;
               const chroniclePct =
                 totalChronicleItems > 0
                   ? ((Math.min(discoveredCount, totalChronicleItems) / totalChronicleItems) * 100).toFixed(1)
@@ -3167,18 +3183,7 @@ export const QuestApp: React.FC = () => {
           />
         )}
 
-      {/* Colosseum Arena Modal (Escalating AI + Kill Streak + Live User PvP) */}
-      {hud && hud.pendingFacilityModal === 'colosseum' && (
-        <ColosseumModal
-          lang={lang}
-          hud={hud}
-          onClose={() => engineRef.current?.clearPendingFacilityModal()}
-          onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
-          onChallengeOnlinePeer={(peerId) => engineRef.current?.sendPkChallenge(peerId)}
-          onAnnounceResult={(ko, en) => engineRef.current?.announceColosseumEvent(ko, en)}
-          onColosseumStateChange={(next) => setColosseumStreak(next.aiKillStreak)}
-        />
-      )}
+      {/* Endless Colosseum Arena launches immediately from facility interaction (no choice dialog) */}
 
       {/* 10-Episode Act Summary Webtoon & Floral Act Title Transition */}
       {pendingActSummary && (

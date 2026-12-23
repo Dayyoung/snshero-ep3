@@ -142,6 +142,7 @@ const ARENA_CUSTOM_TEXTURES: Record<string, string> = {
   'arena-floor-lava': '/quest-assets/arena/floor_lava.webp',
   'arena-floor-abyss': '/quest-assets/arena/floor_abyss.webp',
   'arena-floor-whimsydale': '/quest-assets/arena/whimsy_floor_tile.webp',
+  'arena-floor-colosseum': '/quest-assets/arena/floor_colosseum.webp',
   'arena-whimsy-portal': '/quest-assets/arena/whimsy_portal.webp',
   'arena-vfx-star_circle': '/quest-assets/arena/vfx_star_circle.webp',
   'arena-vfx-meteor_crater': '/quest-assets/arena/vfx_meteor_crater.webp',
@@ -530,7 +531,7 @@ const TIER1_BQ_ITEM_IDS = new Set<string>([
 
 const TIER1_LEGACY_SHEET_IDS = new Set<string>(['scarecrow']);
 
-const TIER1_ARENA_TEXTURE_IDS = new Set<string>(['vfx-d2-portal-blue', 'vfx-d2-portal-red']);
+const TIER1_ARENA_TEXTURE_IDS = new Set<string>(['vfx-d2-portal-blue', 'vfx-d2-portal-red', 'arena-floor-colosseum']);
 
 const TIER1_ACTOR_STILL_IDS = new Set<string>([
   'clotharmor',

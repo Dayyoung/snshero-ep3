@@ -256,9 +256,9 @@ export const QuestItemArt: React.FC<QuestItemArtProps> = ({ item, size = 'md', c
         />
       )}
 
-      {item.baseId ? (
+      {item.iconUrl || item.baseId ? (
         <img
-          src={`/quest-assets/items/${item.baseId}.webp`}
+          src={item.iconUrl || `/quest-assets/items/${item.baseId}.webp`}
           alt={item.nameEn || item.baseId}
           draggable={false}
           className="relative z-10 h-[82%] w-[82%] object-contain drop-shadow"
@@ -300,7 +300,7 @@ export const QuestChestArt: React.FC<{ tier: QuestChestTier; size?: number; clas
         : 'rgba(217, 119, 6, 0.45)';
 
   const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
-  const src = `${base}/quest-assets/chests/chest_${tier}.webp`;
+  const src = `${base}/quest-assets/chests/chest_${tier}.webp?v=20261223`;
 
   return (
     <img

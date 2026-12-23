@@ -107,36 +107,75 @@ export const DIA_TC_ARCHETYPES: Record<DiaMonsterArchetype, DiaTcArchetypeConfig
   },
   unique_elite: {
     picks: 1,
-    maxDrops: 5,
+    maxDrops: 3,
     noDrop: 0,
     gold: 0,
     equip: 52,
     junk: 0,
-    good: 8,
-    qualityFactor: 800,
+    good: 6,
+    qualityFactor: 420,
     extraPotionPicks: 2,
   },
   act_boss: {
-    picks: 7,
-    maxDrops: 6,
+    picks: 6,
+    maxDrops: 5,
     noDrop: 15,
     gold: 5,
     equip: 52,
     junk: 5,
     good: 3,
-    qualityFactor: 983,
+    qualityFactor: 680,
   },
   chest: {
     picks: 3,
-    maxDrops: 3,
-    noDrop: 25,
-    gold: 18,
-    equip: 28,
+    maxDrops: 2,
+    noDrop: 38,
+    gold: 22,
+    equip: 24,
     junk: 18,
-    good: 11,
-    qualityFactor: 256,
+    good: 4,
+    qualityFactor: 120,
   },
 };
+
+/**
+ * Authentic Diablo II Monster Level (`mlvl`) from Act/Episode + Difficulty (Reincarnation):
+ * - Normal (0): mlvl 1..45
+ * - Nightmare (1): mlvl 45..73
+ * - Hell (2+): mlvl 70..99
+ */
+export function computeAuthenticD2Mlvl(episode: number, reincarnation = 0): number {
+  const ep = Math.max(1, Math.min(40, Math.floor(episode || 1)));
+  const reinc = Math.max(0, Math.floor(reincarnation || 0));
+  if (reinc <= 0) {
+    return Math.max(1, Math.min(45, 1 + Math.round((ep - 1) * 1.1)));
+  }
+  if (reinc === 1) {
+    return Math.max(45, Math.min(73, 45 + Math.round((ep - 1) * 0.72)));
+  }
+  return Math.max(70, Math.min(99, 70 + Math.round((ep - 1) * 0.74)));
+}
+
+/**
+ * Difficulty-capped `Runes 1..17` TreasureClass limit:
+ * - Normal (0): <= TC 6 (El #1 .. Amn #11 / Sol #12, zero High Runes)
+ * - Nightmare (1): <= TC 11 (up to Pul #21 / Um #22)
+ * - Hell (2+): up to TC 17 (Zod #33 requires mlvl >= 80)
+ */
+export function getMaxRuneTcForDifficulty(mlvl: number, reincarnation = 0): number {
+  const cleanMlvl = Math.max(1, Math.min(99, Math.floor(mlvl || 1)));
+  const reinc = Math.max(0, Math.floor(reincarnation || 0));
+  if (reinc <= 0) {
+    return Math.min(6, Math.max(1, Math.ceil(cleanMlvl / 8)));
+  }
+  if (reinc === 1) {
+    return Math.min(11, Math.max(5, Math.ceil(cleanMlvl / 7)));
+  }
+  if (cleanMlvl >= 80) {
+    return 17;
+  }
+  return Math.min(16, Math.max(11, Math.ceil(cleanMlvl / 5)));
+}
 
 /**
  * Exact Diablo II `NoDrop` scaling formula from `TreasureClassEx.txt` for `/players 1..8`.
@@ -988,11 +1027,17 @@ function rollGemByGrade(grade: DiaGemGrade, rng = Math.random): DiaDropPayload {
   return wrapGemToDropPayload(pool[0].id);
 }
 
-function rollGoodSubTc(mlvl: number, mf: number, qf: number, rng = Math.random): DiaDropPayload {
+function rollGoodSubTc(
+  mlvl: number,
+  mf: number,
+  qf: number,
+  reincarnation = 0,
+  rng = Math.random,
+): DiaDropPayload {
   // Authentic D2 `Good` Sub-TC (Total = 130):
-  // Jewelry = 60, Chipped Gem = 4, Flawed Gem = 10, Normal Gem = 14, Flawless Gem = 28, Runes = 14!
+  // Jewelry = 64, Chipped Gem = 4, Flawed Gem = 10, Normal Gem = 18, Flawless Gem = 24, Runes = 10!
   const r = rng() * 130;
-  if (r < 60) {
+  if (r < 64) {
     // Jewelry Sub-TC (Total = 60): Ring=20, Amulet=10, Jewel=10, Small Charm=7, Large Charm=6, Grand Charm=7
     const jr = rng() * 60;
     let baseId = 'ring';
@@ -1007,13 +1052,13 @@ function rollGoodSubTc(mlvl: number, mf: number, qf: number, rng = Math.random):
     const qual = rollAuthenticItemQuality(base, mlvl, mf, qf, rng);
     return wrapEquipToDropPayload(buildDiaD2EquipInstance(base, mlvl, qual, undefined, rng));
   }
-  if (r < 64) return rollGemByGrade(1, rng);
-  if (r < 74) return rollGemByGrade(2, rng);
-  if (r < 88) return rollGemByGrade(mlvl >= 18 ? 3 : 2, rng);
-  if (r < 116) return rollGemByGrade(mlvl >= 36 ? 4 : mlvl >= 18 ? 3 : 1, rng);
+  if (r < 68) return rollGemByGrade(1, rng);
+  if (r < 78) return rollGemByGrade(2, rng);
+  if (r < 96) return rollGemByGrade(mlvl >= 18 ? 3 : 2, rng);
+  if (r < 120) return rollGemByGrade(mlvl >= 36 ? 4 : mlvl >= 18 ? 3 : 1, rng);
 
-  // Runes 1..17 Cascade (0% Magic Find effect!)
-  const maxRuneTc = Math.min(17, Math.max(1, Math.ceil(mlvl / 5)));
+  // Difficulty-gated Runes Cascade (0% Magic Find effect!)
+  const maxRuneTc = getMaxRuneTcForDifficulty(mlvl, reincarnation);
   const rune = rollAuthenticD2RuneCascade(maxRuneTc, rng);
   return wrapRuneToDropPayload(rune.id);
 }
@@ -1094,10 +1139,12 @@ export function rollD2MonsterDrops(params: {
   goldFind?: number;
   includeGoldDrops?: boolean;
   dropRateMult?: number;
+  reincarnation?: number;
   rng?: () => number;
 }): DiaDropPayload[] {
   const rng = params.rng || Math.random;
   const mlvl = Math.max(1, Math.min(99, Math.floor(params.mlvl || 1)));
+  const reinc = Math.max(0, Math.floor(params.reincarnation || 0));
   const tc = DIA_TC_ARCHETYPES[params.archetype];
   const mult = Math.max(1, params.dropRateMult || 1);
   const probSum = tc.gold + tc.equip + tc.junk + tc.good;
@@ -1133,7 +1180,7 @@ export function rollD2MonsterDrops(params: {
     } else if (sub < tc.gold + tc.equip + tc.junk) {
       drops.push(rollJunkPotionSubTc(mlvl, rng));
     } else {
-      drops.push(rollGoodSubTc(mlvl, params.magicFind, tc.qualityFactor, rng));
+      drops.push(rollGoodSubTc(mlvl, params.magicFind, tc.qualityFactor, reinc, rng));
     }
   }
 
@@ -1271,6 +1318,7 @@ export function computeD2DropOddsReport(
   mlvl: number,
   playersCount: number,
   magicFind: number,
+  reincarnation = 0,
 ): DiaDropOddsReport {
   const effMf = computeEffectiveMf(magicFind);
   const h2h = DIA_TC_ARCHETYPES.normal_h2h;
@@ -1288,7 +1336,7 @@ export function computeD2DropOddsReport(
   const bossNoDrop = computeAdjustedNoDrop(boss.noDrop, bossSum, playersCount);
   const bossTotal = bossNoDrop + bossSum;
 
-  const goodToRunesShare = 14 / 130; // 10.769% of Good!
+  const goodToRunesShare = 10 / 130; // ~7.692% of Good!
   return {
     playersCount,
     mlvl,
@@ -1297,12 +1345,137 @@ export function computeD2DropOddsReport(
     normalMobNoDropPct: Number(((h2hNoDrop / h2hTotal) * 100).toFixed(2)),
     ghostGoodDropPct: Number(((ghost.good / ghostTotal) * 100).toFixed(2)),
     bossNoDropPct: Number(((bossNoDrop / bossTotal) * 100).toFixed(2)),
-    maxRuneTcTier: Math.min(17, Math.max(1, Math.ceil(mlvl / 5))),
+    maxRuneTcTier: getMaxRuneTcForDifficulty(mlvl, reincarnation),
     runeChancePerNormalKillPct: Number((((h2h.good / h2hTotal) * goodToRunesShare) * 100).toFixed(4)),
     runeChancePerGhostKillPct: Number((((ghost.good / ghostTotal) * goodToRunesShare) * 100).toFixed(4)),
     berConditionalInR17Pct: 0.0678,
     zodConditionalInR17Pct: 0.0193,
   };
+}
+
+/* ============================================================================
+ * 6B. AUTHENTIC D2 SUPPLY CHEST ROLLER & BLACKSMITH VENDOR STOCK
+ * ========================================================================== */
+
+export function rollDiaSupplyChestDrops(
+  tier: 'bronze' | 'silver' | 'gold',
+  mlvl: number,
+  reincarnation = 0,
+  magicFind = 0,
+  rng = Math.random,
+): DiaDropPayload[] {
+  const safeMlvl = Math.max(15, Math.min(99, Math.floor(mlvl || 25)));
+  const maxTc = getMaxRuneTcForDifficulty(safeMlvl, Math.max(reincarnation, tier === 'gold' ? 2 : tier === 'silver' ? 1 : 0));
+
+  const pickSingle = (forcedQual?: 'rare' | 'set' | 'unique'): DiaDropPayload => {
+    const r = rng();
+    if (forcedQual === 'unique' || (!forcedQual && tier === 'gold' && r < 0.22) || (!forcedQual && tier === 'silver' && r < 0.06)) {
+      const eligibleU = DIA_D2_UNIQUES.filter((u) => u.qlvl <= safeMlvl);
+      const u = eligibleU.length > 0 ? eligibleU[Math.floor(rng() * eligibleU.length)] : DIA_D2_UNIQUES[0];
+      return wrapEquipToDropPayload(buildDiaD2EquipInstance(DIA_D2_BASE_MAP[u.baseId], safeMlvl, 'unique', { specificUnique: u }, rng));
+    }
+    if (forcedQual === 'set' || (!forcedQual && ((tier === 'gold' && r < 0.48) || (tier === 'silver' && r < 0.20) || (tier === 'bronze' && r < 0.04)))) {
+      const eligibleS = ALL_DIA_SET_PIECES.filter((sp) => sp.qlvl <= safeMlvl);
+      const sp = eligibleS.length > 0 ? eligibleS[Math.floor(rng() * eligibleS.length)] : ALL_DIA_SET_PIECES[0];
+      return wrapEquipToDropPayload(buildDiaD2EquipInstance(DIA_D2_BASE_MAP[sp.baseId], safeMlvl, 'set', { specificSetPiece: sp }, rng));
+    }
+    if (!forcedQual && tier === 'gold' && r < 0.505) {
+      return rollForcedD2CategoryDrop('runeword', safeMlvl);
+    }
+    if (!forcedQual && ((tier === 'gold' && r < 0.58) || (tier === 'silver' && r < 0.28) || (tier === 'bronze' && r < 0.12))) {
+      return wrapRuneToDropPayload(rollAuthenticD2RuneCascade(maxTc, rng).id);
+    }
+    if (!forcedQual && tier === 'gold' && r < 0.62) {
+      return rollForcedD2CategoryDrop(rng() < 0.5 ? 'charm' : 'jewel', safeMlvl);
+    }
+    if (forcedQual === 'rare' || (!forcedQual && ((tier === 'gold') || (tier === 'silver' && r < 0.72) || (tier === 'bronze' && r < 0.38)))) {
+      return rollEquipSubTc(safeMlvl, magicFind, 350, rng);
+    }
+    // Bronze / Silver normal/magic/socketed base roll
+    const bases = DIA_D2_BASES.filter((b) => b.category === 'equip' && b.qlvl <= safeMlvl);
+    const chosen = bases.length > 0 ? bases[Math.floor(rng() * bases.length)] : DIA_D2_BASES[0];
+    const isSocketRoll = chosen.maxSockets >= 2 && rng() < 0.25;
+    if (isSocketRoll) {
+      const os = Math.max(2, Math.min(chosen.maxSockets, 2 + Math.floor(rng() * 3)));
+      return wrapEquipToDropPayload(buildDiaD2EquipInstance(chosen, safeMlvl, 'normal', { forceSockets: os }, rng));
+    }
+    return wrapEquipToDropPayload(buildDiaD2EquipInstance(chosen, safeMlvl, 'magic', undefined, rng));
+  };
+
+  const count = tier === 'gold' ? 4 : tier === 'silver' ? 3 : 2;
+  const out: DiaDropPayload[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push(pickSingle());
+  }
+  if (tier === 'gold' && !out.some((d) => d.item?.rarity === 'unique' || d.item?.rarity === 'set' || d.item?.rarity === 'runeword')) {
+    out[0] = pickSingle(rng() < 0.45 ? 'unique' : 'set');
+  } else if (tier === 'silver' && !out.some((d) => d.kind === 'rune' || d.item?.rarity === 'rare' || d.item?.rarity === 'set' || d.item?.rarity === 'unique')) {
+    out[0] = pickSingle('rare');
+  }
+
+  const tierScore = (d: DiaDropPayload): number => {
+    const r = d.item?.rarity;
+    if (r === 'runeword') return 7;
+    if (r === 'unique') return 6;
+    if (d.kind === 'rune') return 5;
+    if (r === 'set') return 4;
+    if (r === 'rare') return 3;
+    if (r === 'magic') return 2;
+    return 1;
+  };
+  return out.sort((a, b) => tierScore(b) - tierScore(a));
+}
+
+/**
+ * Generates authentic Diablo II Blacksmith / Vendor inventory:
+ * - 3 Socketed / Runeword-ready bases (Charsi/Fara style 2os~4os bases)
+ * - 3 Magic D2 gear items (weapons, armor, shields, helms, jewelry)
+ * - 2 Rare D2 vendor/gamble pieces scaled to mlvl & difficulty
+ */
+export function generateDiaVendorStock(mlvl: number, reincarnation = 0, rng = Math.random): DiaEquipItem[] {
+  const safeMlvl = Math.max(8, Math.min(99, Math.floor(mlvl || 10)));
+  const reinc = Math.max(0, Math.floor(reincarnation || 0));
+  const effMlvl = Math.max(safeMlvl, reinc === 0 ? 12 : reinc === 1 ? 48 : 75);
+  const stock: DiaEquipItem[] = [];
+
+  const socketCandidates = DIA_D2_BASES.filter(
+    (b) => b.category === 'equip' && b.maxSockets >= 2 && b.qlvl <= effMlvl + 6,
+  );
+  const equipCandidates = DIA_D2_BASES.filter(
+    (b) => b.category === 'equip' && b.subtype !== 'ring' && b.subtype !== 'amulet' && b.qlvl <= effMlvl + 6,
+  );
+
+  // 3 Socketed Runeword Bases (Charsi / Drognan Vendor)
+  for (let i = 0; i < 3; i++) {
+    const base =
+      socketCandidates.length > 0
+        ? socketCandidates[Math.floor(rng() * socketCandidates.length)]
+        : DIA_D2_BASE_MAP.breast_plate;
+    const os = Math.max(2, Math.min(base.maxSockets, 2 + Math.floor(rng() * 3)));
+    stock.push(buildDiaD2EquipInstance(base, effMlvl, 'normal', { forceSockets: os }, rng));
+  }
+
+  // 3 Magic Vendor Gear + Jewelry
+  for (let i = 0; i < 3; i++) {
+    const base =
+      i === 2
+        ? DIA_D2_BASE_MAP[rng() < 0.5 ? 'ring' : 'amulet']
+        : equipCandidates.length > 0
+          ? equipCandidates[Math.floor(rng() * equipCandidates.length)]
+          : DIA_D2_BASES[0];
+    stock.push(buildDiaD2EquipInstance(base, effMlvl, 'magic', undefined, rng));
+  }
+
+  // 2 Rare Vendor / Gamble Specials
+  for (let i = 0; i < 2; i++) {
+    const base =
+      equipCandidates.length > 0
+        ? equipCandidates[Math.floor(rng() * equipCandidates.length)]
+        : DIA_D2_BASES[0];
+    stock.push(buildDiaD2EquipInstance(base, effMlvl + 3, 'rare', undefined, rng));
+  }
+
+  return stock;
 }
 
 /* ============================================================================

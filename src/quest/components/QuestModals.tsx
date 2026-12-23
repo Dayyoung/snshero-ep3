@@ -36,6 +36,10 @@ import {
 import { QuestNpcBust, QuestSpriteIcon } from './QuestSpriteIcon';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
 import { getDiaViewMode, setDiaViewMode, subscribeDiaViewMode, type DiaViewMode } from '../../dia/diaViewMode';
+import { getDiaChronicleDiscoveredSet, subscribeDiaRpg } from '../../dia/diaRpgState';
+import { DIA_D2_RUNES } from '../../dia/diaD2ConsumablesAndRunes';
+import { ALL_DIA_SET_PIECES, DIA_D2_RUNEWORDS, DIA_D2_SETS, DIA_D2_UNIQUES } from '../../dia/diaD2UniquesSetsRunewords';
+import { DIA_D2_BASE_MAP, type DiaItemStats } from '../../dia/diaItemsData';
 
 const AUTO_CHOICE_MS = 2200;
 const AUTO_NPC_LINE_MS = 1400;
@@ -399,126 +403,174 @@ interface RelicsModalProps {
   onClose: () => void;
 }
 
-type ChronicleCategory = 'all' | 'equip' | 'rune' | 'relic';
+type ChronicleCategory = 'all' | 'unique' | 'set' | 'rune' | 'runeword';
+
+function formatDiaStatLine(stats: DiaItemStats | undefined, isKo: boolean): string {
+  if (!stats) return '';
+  const parts: string[] = [];
+  if (stats.allSkills) parts.push(`${isKo ? '모든 스킬' : 'All Skills'} +${stats.allSkills}`);
+  if (stats.atk) parts.push(`${isKo ? '공격력' : 'ATK'} +${stats.atk}`);
+  if (stats.rangedAtk) parts.push(`${isKo ? '원거리' : 'Ranged'} +${stats.rangedAtk}`);
+  if (stats.edPct) parts.push(`${isKo ? '피해' : 'ED'} +${stats.edPct}%`);
+  if (stats.spellPct) parts.push(`${isKo ? '주문력' : 'Spell'} +${stats.spellPct}%`);
+  if (stats.def) parts.push(`${isKo ? '방어력' : 'DEF'} +${stats.def}`);
+  if (stats.iasPct) parts.push(`${isKo ? '공속' : 'IAS'} +${stats.iasPct}%`);
+  if (stats.fcrPct) parts.push(`${isKo ? '시전' : 'FCR'} +${stats.fcrPct}%`);
+  if (stats.frwPct) parts.push(`${isKo ? '이속' : 'FRW'} +${stats.frwPct}%`);
+  if (stats.allRes) parts.push(`${isKo ? '올레지' : 'All Res'} +${stats.allRes}%`);
+  if (stats.mfPct) parts.push(`MF +${stats.mfPct}%`);
+  if (stats.hp) parts.push(`HP +${stats.hp}`);
+  if (stats.mp) parts.push(`MP +${stats.mp}`);
+  if (stats.str) parts.push(`${isKo ? '힘' : 'STR'} +${stats.str}`);
+  if (stats.dex) parts.push(`${isKo ? '민첩' : 'DEX'} +${stats.dex}`);
+  if (stats.teleport) parts.push(isKo ? '+1 텔레포트' : '+1 Teleport');
+  if (stats.convictionAura) parts.push(isKo ? '선고 오라' : 'Conviction Aura');
+  if (stats.meditationAura) parts.push(isKo ? '명상 오라' : 'Meditation Aura');
+  if (stats.sunderElement) parts.push(isKo ? `파괴참(${stats.sunderElement})` : `Sunder(${stats.sunderElement})`);
+  return parts.slice(0, 4).join(' · ');
+}
 
 export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, onClose }) => {
   const isKo = lang === 'ko';
   const titleId = useId();
   const [category, setCategory] = useState<ChronicleCategory>('all');
   const [uncollectedOnly, setUncollectedOnly] = useState(false);
+  const [diaRev, setDiaRev] = useState(0);
+
+  useEffect(() => subscribeDiaRpg(() => setDiaRev((v) => v + 1)), []);
 
   const discoveredSet = useMemo(() => {
-    const set = new Set<string>(hud.discoveredItemIds || []);
-    for (const code of hud.collectedRelics || []) {
-      set.add(`relic:${code}`);
-    }
-    for (const eq of hud.inventory || []) {
-      if (eq?.baseId) set.add(`equip:${eq.baseId}`);
-    }
-    if (hud.equipped) {
-      for (const eq of Object.values(hud.equipped)) {
-        const item = eq as { baseId?: string } | null | undefined;
-        if (item?.baseId) set.add(`equip:${item.baseId}`);
-      }
-    }
-    if (hud.runes) {
-      for (const [rk, cnt] of Object.entries(hud.runes)) {
-        if (typeof cnt === 'number' && cnt > 0) set.add(`rune:${rk}`);
-      }
-    }
-    return set;
-  }, [hud.discoveredItemIds, hud.collectedRelics, hud.inventory, hud.equipped, hud.runes]);
+    void diaRev;
+    return getDiaChronicleDiscoveredSet();
+  }, [diaRev]);
 
-  const bonuses = useMemo(
-    () => computeRelicBonuses(hud.collectedRelics),
-    [hud.collectedRelics],
-  );
-
-  const { equipFound, runeFound, relicFound } = useMemo(
+  const { uniqueFound, setFound, runeFound, runewordFound } = useMemo(
     () => ({
-      equipFound: EQUIP_BASE_TEMPLATES.filter((t) => discoveredSet.has(`equip:${t.baseId}`)).length,
-      runeFound: QUEST_RUNES.filter((r) => discoveredSet.has(`rune:${r.id}`)).length,
-      relicFound: STORY_RELICS.filter((r) => discoveredSet.has(`relic:${r.code}`)).length,
+      uniqueFound: DIA_D2_UNIQUES.filter((u) => discoveredSet.has(`u:${u.id}`)).length,
+      setFound: ALL_DIA_SET_PIECES.filter((sp) => discoveredSet.has(`s:${sp.pieceId}`)).length,
+      runeFound: DIA_D2_RUNES.filter((r) => discoveredSet.has(`r:${r.id}`)).length,
+      runewordFound: DIA_D2_RUNEWORDS.filter((rw) => discoveredSet.has(`rw:${rw.id}`)).length,
     }),
     [discoveredSet],
   );
 
-  const totalItems = EQUIP_BASE_TEMPLATES.length + QUEST_RUNES.length + STORY_RELICS.length;
-  const totalFound = equipFound + runeFound + relicFound;
+  const totalItems =
+    DIA_D2_UNIQUES.length +
+    ALL_DIA_SET_PIECES.length +
+    DIA_D2_RUNES.length +
+    DIA_D2_RUNEWORDS.length;
+  const totalFound = uniqueFound + setFound + runeFound + runewordFound;
   const totalPct = totalItems > 0 ? ((totalFound / totalItems) * 100).toFixed(1) : '0.0';
+
+  const setNameById = useMemo(() => {
+    const map = new Map<string, { ko: string; en: string }>();
+    for (const s of DIA_D2_SETS) {
+      map.set(s.id, { ko: s.nameKo, en: s.nameEn });
+    }
+    return map;
+  }, []);
 
   type ChronicleEntry = {
     key: string;
-    category: 'equip' | 'rune' | 'relic';
+    category: Exclude<ChronicleCategory, 'all'>;
     found: boolean;
     title: string;
     badge: string;
     subBadge?: string;
     desc: string;
-    iconUrl?: string;
-    runeColor?: string;
-    runeSymbol?: string;
+    iconUrl: string;
+    accentClass?: string;
   };
 
   const allEntries: ChronicleEntry[] = useMemo(
     () => [
-      ...EQUIP_BASE_TEMPLATES.map((tpl): ChronicleEntry => {
-        const found = discoveredSet.has(`equip:${tpl.baseId}`);
-        const slotLabel = isKo ? EQUIP_SLOT_LABELS[tpl.slot].ko : EQUIP_SLOT_LABELS[tpl.slot].en;
-        const statStr = formatStatLabel(tpl.baseStat, tpl.baseVal, lang);
+      ...DIA_D2_UNIQUES.map((u): ChronicleEntry => {
+        const found = discoveredSet.has(`u:${u.id}`);
+        const base = DIA_D2_BASE_MAP[u.baseId];
+        const statStr = formatDiaStatLine(u.stats, isKo);
         return {
-          key: `equip:${tpl.baseId}`,
-          category: 'equip',
+          key: `u:${u.id}`,
+          category: 'unique',
           found,
-          title: isKo ? tpl.nameKo : tpl.nameEn,
-          badge: isKo ? `장비 · ${slotLabel}` : `Equip · ${slotLabel}`,
-          subBadge: statStr,
-          desc: found
-            ? isKo
-              ? `기본 옵션 ${statStr} · 연대기에 영구 등재됨`
-              : `Base stat ${statStr} · Recorded in Chronicle`
-            : isKo
-              ? '필드 몬스터·보스 처치, 타워 보상, 보급상자에서 획득 가능'
-              : 'Dropped by field mobs, bosses, tower rewards, or supply chests.',
-          iconUrl: tpl.iconUrl,
+          title: isKo ? u.nameKo : u.nameEn,
+          badge: isKo ? `유니크 · Req ${u.reqLevel}` : `Unique · Req ${u.reqLevel}`,
+          subBadge: base ? (isKo ? base.nameKo : base.nameEn) : undefined,
+          desc:
+            statStr ||
+            (isKo ? '보스·정예 몬스터 및 금빛 보급상자에서 드랍' : 'Drops from Bosses, Elites & Gold Supply Chests'),
+          iconUrl: u.iconUrl || base?.iconUrl || '/dia-assets/items/wpn_short_sword.png',
+          accentClass: 'text-[#8a6516]',
         };
       }),
-      ...QUEST_RUNES.map((rune): ChronicleEntry => {
-        const found = discoveredSet.has(`rune:${rune.id}`);
-        const statStr = formatStatLabel(rune.stat, rune.value, lang);
+      ...ALL_DIA_SET_PIECES.map((sp): ChronicleEntry => {
+        const found = discoveredSet.has(`s:${sp.pieceId}`);
+        const base = DIA_D2_BASE_MAP[sp.baseId];
+        const sMeta = setNameById.get(sp.setId);
+        const statStr = formatDiaStatLine(sp.stats, isKo);
         return {
-          key: `rune:${rune.id}`,
+          key: `s:${sp.pieceId}`,
+          category: 'set',
+          found,
+          title: isKo ? sp.nameKo : sp.nameEn,
+          badge: isKo ? `세트 · Req ${sp.reqLevel}` : `Set · Req ${sp.reqLevel}`,
+          subBadge: sMeta ? (isKo ? sMeta.ko : sMeta.en) : undefined,
+          desc:
+            statStr ||
+            (isKo ? '전 세트 수집 시 강력한 세트 효과 발동' : 'Collect the full set for bonus effects'),
+          iconUrl: sp.iconUrl || base?.iconUrl || '/dia-assets/items/arm_quilted.png',
+          accentClass: 'text-[#157a3a]',
+        };
+      }),
+      ...DIA_D2_RUNES.map((r): ChronicleEntry => {
+        const found = discoveredSet.has(`r:${r.id}`);
+        return {
+          key: `r:${r.id}`,
           category: 'rune',
           found,
-          title: isKo ? rune.nameKo : rune.nameEn,
-          badge: isKo ? '고대 룬' : 'Ancient Rune',
-          subBadge: statStr,
-          desc: found
-            ? isKo
-              ? `각인 효과 ${statStr} · 연대기에 영구 등재됨`
-              : `Socket bonus ${statStr} · Recorded in Chronicle`
-            : isKo
-              ? '정예 몬스터·보스 처치 및 아레나 전리품에서 획득 가능'
-              : 'Dropped by elite monsters, bosses, and arena loot.',
-          runeColor: rune.color,
+          title: isKo ? `#${r.num} ${r.nameKo} (${r.key})` : `#${r.num} ${r.key} Rune`,
+          badge:
+            r.num >= 24
+              ? isKo
+                ? '하이 룬'
+                : 'High Rune'
+              : r.num >= 15
+                ? isKo
+                  ? '중급 룬'
+                  : 'Mid Rune'
+                : isKo
+                  ? '하급 룬'
+                  : 'Low Rune',
+          subBadge: `Lv.${r.reqLevel}`,
+          desc: `${isKo ? '무기' : 'Wpn'}: ${formatDiaStatLine(r.weaponStats, isKo) || '-'} | ${isKo ? '방어구' : 'Arm'}: ${formatDiaStatLine(r.armorStats, isKo) || '-'}`,
+          iconUrl: r.iconUrl,
+          accentClass: 'text-[#b45309]',
         };
       }),
-      ...STORY_RELICS.map((relic): ChronicleEntry => {
-        const found = discoveredSet.has(`relic:${relic.code}`);
-        const bonusLabel = isKo ? relic.bonusLabelKo : relic.bonusLabelEn;
+      ...DIA_D2_RUNEWORDS.map((rw): ChronicleEntry => {
+        const found = discoveredSet.has(`rw:${rw.id}`);
+        const formula = rw.runes
+          .map((rid) => DIA_D2_RUNES.find((r) => r.id === rid)?.key || rid)
+          .join(' + ');
+        const statStr = formatDiaStatLine(rw.bonusStats, isKo);
         return {
-          key: `relic:${relic.code}`,
-          category: 'relic',
+          key: `rw:${rw.id}`,
+          category: 'runeword',
           found,
-          title: isKo ? relic.nameKo : relic.nameEn,
-          badge: strings.relicEpisodeTag.replace('{ep}', String(relic.episode)),
-          subBadge: bonusLabel,
-          desc: found ? (isKo ? relic.descKo : relic.descEn) : strings.relicLockedDesc,
-          iconUrl: relic.pixelIconUrl,
+          title: isKo ? `${rw.nameKo} (${rw.nameEn})` : rw.nameEn,
+          badge: isKo ? `룬워드 · ${rw.runes.length}소켓` : `Runeword · ${rw.runes.length}os`,
+          subBadge: formula,
+          desc: isKo ? rw.highlightKo || statStr : statStr || rw.highlightKo,
+          iconUrl:
+            rw.allowedSubtypes.includes('armor')
+              ? '/dia-assets/items/arm_archon_plate.png'
+              : rw.allowedSubtypes.includes('shield')
+                ? '/dia-assets/items/off_monarch.png'
+                : '/dia-assets/items/wpn_crystal_sword.png',
+          accentClass: 'text-[#9a5b13]',
         };
       }),
     ],
-    [discoveredSet, isKo, lang, strings.relicEpisodeTag, strings.relicLockedDesc],
+    [discoveredSet, isKo, setNameById],
   );
 
   const visibleEntries = useMemo(
@@ -544,13 +596,13 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
       <QuestOverlayPanel labelledBy={titleId} onDismiss={onClose} className="flex max-w-2xl flex-col">
         <QuestOverlayClose onClick={onClose} label={strings.close} testId="quest-relics-close" />
 
-        {/* Diablo 2-style Chronicle Header & Total Completion % */}
+        {/* Diablo II Holy Grail Chronicle Header & Total Completion % */}
         <div className="border-b border-[#ded3c7] px-3 py-2.5 pr-14 sm:px-4 sm:py-3 sm:pr-16">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Award className="h-5 w-5 text-[#8c6b22]" aria-hidden="true" />
               <h2 id={titleId} className="text-base font-extrabold sm:text-lg">
-                {strings.relicCodexTitle}
+                {isKo ? '성배 연대기 · 디아블로 II 도감' : 'Holy Grail Chronicle · Diablo II'}
               </h2>
             </div>
             <div
@@ -572,29 +624,21 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
             />
           </div>
 
-          {/* Per-category completion breakdown & Relic Passive + Missing filter */}
+          {/* Per-category completion breakdown & Missing filter */}
           <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-bold text-[#3d372d] sm:mt-2 sm:text-[11px]">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                  {isKo ? '장비' : 'Equip'} {equipFound}/{EQUIP_BASE_TEMPLATES.length}
-                </span>
-                <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                  {isKo ? '룬' : 'Runes'} {runeFound}/{QUEST_RUNES.length}
-                </span>
-                <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                  {isKo ? '성물' : 'Relics'} {relicFound}/{STORY_RELICS.length}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-extrabold leading-snug text-[#5b4d32]">
-                <span>ATK +{bonuses.atkBonus}</span>
-                <span aria-hidden="true">·</span>
-                <span>HP +{bonuses.hpBonus}</span>
-                <span aria-hidden="true">·</span>
-                <span>SPD +{Math.round(bonuses.speedBonus * 100)}%</span>
-                <span aria-hidden="true">·</span>
-                <span>DEF +{bonuses.defBonusPct}%</span>
-              </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
+              <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                {isKo ? '유니크' : 'Uniques'} {uniqueFound}/{DIA_D2_UNIQUES.length}
+              </span>
+              <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                {isKo ? '세트' : 'Sets'} {setFound}/{ALL_DIA_SET_PIECES.length}
+              </span>
+              <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                {isKo ? '룬' : 'Runes'} {runeFound}/{DIA_D2_RUNES.length}
+              </span>
+              <span className="shrink-0 whitespace-nowrap rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
+                {isKo ? '룬워드' : 'Runewords'} {runewordFound}/{DIA_D2_RUNEWORDS.length}
+              </span>
             </div>
             <button
               type="button"
@@ -607,22 +651,23 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                   : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
               }`}
             >
-              {isKo ? '미획득만' : 'Missing'}
+              {isKo ? '미발견만' : 'Missing'}
             </button>
           </div>
 
-          {/* Category Filter Tabs (4-column single row on mobile, zero truncation) */}
+          {/* Category Filter Tabs */}
           <div
             role="tablist"
             aria-label={isKo ? '연대기 카테고리' : 'Chronicle category'}
-            className="mt-2 grid grid-cols-4 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5"
+            className="mt-2 grid grid-cols-5 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5"
           >
             {(
               [
                 { id: 'all', label: isKo ? '전체' : 'All', count: totalItems },
-                { id: 'equip', label: isKo ? '장비' : 'Equip', count: EQUIP_BASE_TEMPLATES.length },
-                { id: 'rune', label: isKo ? '룬' : 'Runes', count: QUEST_RUNES.length },
-                { id: 'relic', label: isKo ? '성물' : 'Relics', count: STORY_RELICS.length },
+                { id: 'unique', label: isKo ? '유니크' : 'Uniques', count: DIA_D2_UNIQUES.length },
+                { id: 'set', label: isKo ? '세트' : 'Sets', count: ALL_DIA_SET_PIECES.length },
+                { id: 'rune', label: isKo ? '룬' : 'Runes', count: DIA_D2_RUNES.length },
+                { id: 'runeword', label: isKo ? '룬워드' : 'RW', count: DIA_D2_RUNEWORDS.length },
               ] as const
             ).map((tab) => (
               <button
@@ -632,7 +677,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                 aria-selected={category === tab.id}
                 data-testid={`chronicle-tab-${tab.id}`}
                 onClick={() => setCategory(tab.id)}
-                className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-sm border px-1.5 py-1 text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1 sm:px-3 sm:py-1.5 sm:text-xs ${
+                className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center rounded-sm border px-1 py-1 text-[11px] font-extrabold leading-tight transition sm:flex-row sm:gap-1 sm:px-3 sm:py-1.5 sm:text-xs ${
                   category === tab.id
                     ? 'border-[#5c4820] bg-[#3b2d18] text-amber-200'
                     : 'border-[#9c9278] bg-[#ebe4cd] text-[#3a3429] hover:bg-[#dfd5b6]'
@@ -649,7 +694,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
         <div className="flex-1 space-y-2 overflow-y-auto overscroll-contain p-3 sm:p-4">
           {visibleEntries.length === 0 ? (
             <div className="bq-row py-8 text-center text-xs font-bold text-[#4a4337]">
-              {isKo ? '이 카테고리의 모든 아이템을 획득했습니다!' : 'All items in this category have been collected!'}
+              {isKo ? '이 카테고리의 모든 디아블로 II 아이템을 수집했습니다!' : 'All Diablo II items in this category have been discovered!'}
             </div>
           ) : (
             visibleEntries.map((entry) => (
@@ -661,20 +706,11 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                 }`}
               >
                 <div className="bq-stone-slot relative flex h-11 w-11 shrink-0 items-center justify-center p-1">
-                  {entry.iconUrl ? (
-                    <QuestSpriteIcon
-                      sprite={entry.iconUrl}
-                      className={`h-8 w-8 ${entry.found ? '' : 'opacity-30 grayscale'}`}
-                      title={entry.title}
-                    />
-                  ) : (
-                    <span
-                      className={`text-lg font-black ${entry.found ? '' : 'opacity-30 grayscale'}`}
-                      style={{ color: entry.runeColor || '#fbbf24' }}
-                    >
-                      {entry.runeSymbol || '◆'}
-                    </span>
-                  )}
+                  <img
+                    src={entry.iconUrl}
+                    alt={entry.title}
+                    className={`h-8 w-8 object-contain ${entry.found ? '' : 'opacity-30 grayscale'}`}
+                  />
                   {!entry.found && (
                     <Lock className="absolute h-4 w-4 text-[#f5d042] drop-shadow" />
                   )}
@@ -690,13 +726,13 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
                         {entry.subBadge}
                       </span>
                     )}
-                    <span className={`text-sm font-extrabold ${entry.found ? 'text-[#704c24]' : 'text-[#241c17]'}`}>
+                    <span className={`text-sm font-extrabold ${entry.found ? (entry.accentClass || 'text-[#704c24]') : 'text-[#241c17]'}`}>
                       {entry.title}
                     </span>
                     {entry.found && (
                       <span className="ml-auto inline-flex items-center gap-0.5 rounded bg-emerald-800/90 px-1.5 py-0.5 text-[10px] font-black text-emerald-100">
                         <Check className="h-3 w-3" />
-                        {isKo ? '획득' : 'FOUND'}
+                        {isKo ? '발견' : 'FOUND'}
                       </span>
                     )}
                   </div>

@@ -24,8 +24,10 @@ import {
   rollD2EnemyHitPlayer,
 } from './diaD2CombatFormulas';
 import {
+  computeAuthenticD2Mlvl,
   isSantaDropBoostActive,
   rollD2MonsterDrops,
+  rollDiaSupplyChestDrops,
   rollForcedD2CategoryDrop,
   type DiaDropPayload,
   type DiaMonsterArchetype,
@@ -875,17 +877,16 @@ export function installDiaRpgBridge(): void {
       }
       if (!wasOpened && chest?.opened) {
         const { profile, derived } = getDiaRpgState();
-        const mlvl = Math.max(
-          1,
-          this.save?.level || 1,
-          profile.level || 1,
-          (this.currentStageDef?.episode || 1) * 4,
+        const mlvl = computeAuthenticD2Mlvl(
+          this.currentStageDef?.episode || 1,
+          profile.reincarnation || this.save?.reincarnation || 0,
         );
         const drops = rollD2MonsterDrops({
           mlvl,
           archetype: 'chest',
           playersCount: profile.playersCount,
           magicFind: derived.magicFind,
+          reincarnation: profile.reincarnation || this.save?.reincarnation || 0,
           dropRateMult: isSantaDropBoostActive() ? 2 : 1,
         });
         drops.forEach((d2, idx) => {
@@ -944,11 +945,9 @@ export function installDiaRpgBridge(): void {
           this.mp = Math.min(this.maxMp, this.mp + derived.maek);
         }
       }
-      const mlvl = Math.max(
-        1,
-        this.save?.level || 1,
-        profile.level || 1,
-        (this.currentStageDef?.episode || 1) * 4,
+      const mlvl = computeAuthenticD2Mlvl(
+        this.currentStageDef?.episode || 1,
+        profile.reincarnation || this.save?.reincarnation || 0,
       );
       const spriteStr = String(victim?.kind || victim?.spriteName || '');
       const archetype: DiaMonsterArchetype = victim?.isStageBoss
@@ -963,6 +962,7 @@ export function installDiaRpgBridge(): void {
         archetype,
         playersCount: profile.playersCount,
         magicFind: derived.magicFind,
+        reincarnation: profile.reincarnation || this.save?.reincarnation || 0,
         dropRateMult: isSantaDropBoostActive() ? 2 : 1,
       });
       for (const d2 of drops) {
@@ -1021,15 +1021,17 @@ export function installDiaRpgBridge(): void {
   // Register Supply Shop (보급품) D2-only chest roller and route chest rewards strictly into D2 bag
   if (typeof window !== 'undefined') {
     window.__diaRollSupplyChestItems = (tier: 'bronze' | 'silver' | 'gold', heroLevel: number) => {
-      const lv = Math.max(1, Math.floor(heroLevel || getDiaRpgState().profile.level || 1));
-      const mlvl = tier === 'gold' ? Math.max(85, lv + 20) : tier === 'silver' ? Math.max(50, lv + 12) : Math.max(25, lv + 6);
-      const cats =
+      const { profile, derived } = getDiaRpgState();
+      const lv = Math.max(1, Math.floor(heroLevel || profile.level || 1));
+      const reinc = profile.reincarnation || 0;
+      const mlvl =
         tier === 'gold'
-          ? (['unique', 'runeword', 'set', 'highrune', 'charm'] as const)
+          ? Math.max(65, Math.min(99, lv + 15 + reinc * 15))
           : tier === 'silver'
-            ? (['set', 'unique', 'rare', 'rune'] as const)
-            : (['rare', 'set', 'rune'] as const);
-      return cats.map((cat) => makeFakeArenaEquipFromD2(rollForcedD2CategoryDrop(cat, mlvl), mlvl));
+            ? Math.max(38, Math.min(82, lv + 10 + reinc * 15))
+            : Math.max(18, Math.min(60, lv + 5 + reinc * 12));
+      const drops = rollDiaSupplyChestDrops(tier, mlvl, reinc, derived.magicFind);
+      return drops.map((d) => makeFakeArenaEquipFromD2(d, mlvl));
     };
   }
 

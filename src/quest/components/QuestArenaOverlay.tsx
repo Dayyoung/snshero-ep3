@@ -15,6 +15,7 @@ import {
   RARITY_COLORS,
   RARITY_ORDER,
   getArenaConfigForEpisode,
+  getColosseumArenaConfig,
   getFieldSkirmishArenaConfig,
   getInfiniteTowerConfig,
   getSiegeArenaConfig,
@@ -186,6 +187,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const engineRef = useRef<QuestArenaEngine | null>(null);
 
   const config = useMemo(() => {
+    if (request.mode === 'colosseum') {
+      return getColosseumArenaConfig(save.level || 1, save.reincarnation || 0);
+    }
     if (request.mode === 'whimsydale') {
       return getWhimsydaleArenaConfig(save.level || 1, save.reincarnation || 0);
     }
@@ -215,7 +219,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const [slotCooldownUntil, setSlotCooldownUntil] = useState(0);
   const [slotCooldownLeftSec, setSlotCooldownLeftSec] = useState(0);
   const [arenaTutorialOpen, setArenaTutorialOpen] = useState<boolean>(
-    () => request.mode !== 'siege' && !isTutorialDone('tower'),
+    () => request.mode !== 'siege' && request.mode !== 'colosseum' && !isTutorialDone('tower'),
   );
   const [ultFx, setUltFx] = useState<QuestUltimateEvent | null>(null);
   const [shakeSeq, setShakeSeq] = useState(0);
@@ -731,7 +735,27 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             data-arena-mode={request.mode}
             className={`${overlaySurface} col-span-2 row-start-2 mt-0.5 justify-self-center rounded-sm border-[#241c17]/30 px-3 py-1.5 text-center shadow-md sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:flex sm:min-h-11 sm:items-center sm:px-3 sm:py-1`}
           >
-            {arenaHud?.status === 'victory' ? (
+            {request.mode === 'colosseum' ? (
+              <div
+                data-testid="arena-colosseum-hud"
+                role="status"
+                className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-[#704c24] tabular-nums"
+              >
+                <span className="text-[#a12f35]">
+                  {isKo
+                    ? `🔥 ${arenaHud?.colosseumStreak ?? 0}연승`
+                    : `🔥 ${arenaHud?.colosseumStreak ?? 0} Streak`}
+                </span>
+                <span className="text-[#574b42]">
+                  ({isKo ? '최고' : 'Best'} {arenaHud?.colosseumBestStreak ?? 0})
+                </span>
+                {arenaHud?.colosseumOpponentName && (
+                  <span className="truncate max-w-[180px] text-[#241c17]">
+                    · {arenaHud.colosseumOpponentName}
+                  </span>
+                )}
+              </div>
+            ) : arenaHud?.status === 'victory' ? (
               <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#286044]">
                 <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
@@ -810,11 +834,16 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 }
                 onRetreat(engineRef.current?.getProgressSnapshot());
               }}
-              className={`${overlaySecondary} grid h-11 w-11 place-items-center !px-0`}
-              title={isKo ? '아레나 퇴각' : 'Retreat'}
-              aria-label={isKo ? '아레나 퇴각' : 'Retreat'}
+              className={`${overlaySecondary} flex h-11 min-w-11 items-center justify-center gap-1 px-2.5`}
+              title={request.mode === 'colosseum' ? (isKo ? '투기장 퇴장' : 'Exit Arena') : (isKo ? '아레나 퇴각' : 'Retreat')}
+              aria-label={request.mode === 'colosseum' ? (isKo ? '투기장 퇴장' : 'Exit Arena') : (isKo ? '아레나 퇴각' : 'Retreat')}
             >
               <X className="h-5 w-5" aria-hidden="true" />
+              {request.mode === 'colosseum' && (
+                <span className="hidden text-[11px] font-black sm:inline">
+                  {isKo ? '퇴장' : 'Exit'}
+                </span>
+              )}
             </button>
           </div>
         </div>

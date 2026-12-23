@@ -317,6 +317,31 @@ function updateActorFacingLeft(
   return rec.facingLeft;
 }
 
+function drawGroundedBuildingShadow(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  bw: number,
+  bh: number,
+  tintColor = 'rgba(15, 23, 42, 0.42)',
+): void {
+  const groundY = sy - bh * 0.08;
+  const rx = bw * 0.42;
+  const ry = Math.max(7, bh * 0.13);
+  ctx.save();
+  ctx.translate(sx, groundY);
+  ctx.scale(1, ry / Math.max(1, rx));
+  const grad = ctx.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx);
+  grad.addColorStop(0, tintColor);
+  grad.addColorStop(0.65, tintColor.replace(/[\d.]+\)$/, '0.22)'));
+  grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawIsoDiamondOutline(
   ctx: CanvasRenderingContext2D,
   sx: number,
@@ -1982,11 +2007,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       drawQueue.push({
         sortKey: cx + cy + lm.hTiles * 0.35,
         draw: () => {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + 4, dw * 0.42, Math.max(8, dh * 0.14), 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.drawImage(img, sx - dw * 0.5, sy - dh * 0.82, dw, dh);
+          drawGroundedBuildingShadow(ctx, sx, sy, dw, dh, 'rgba(15, 23, 42, 0.36)');
+          ctx.drawImage(img, sx - dw * 0.5, sy - dh * 0.80, dw, dh);
         },
       });
     }
@@ -2075,10 +2097,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       drawQueue.push({
         sortKey: cfg.tileX + cfg.tileY + 6.0,
         draw: () => {
-          ctx.fillStyle = 'rgba(20, 42, 24, 0.34)';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + houseSize * 0.02, houseSize * 0.44, Math.max(6, houseSize * 0.14), 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawGroundedBuildingShadow(ctx, sx, sy, houseSize, houseSize, 'rgba(18, 36, 20, 0.42)');
 
           if (isSelected || ready) {
             const selPulse = sceneTime > 0 ? 0.65 + 0.35 * Math.sin(sceneTime * 0.008) : 0.85;
@@ -2087,12 +2106,12 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               : `rgba(52, 211, 153, ${selPulse.toFixed(2)})`;
             ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.ellipse(sx, sy + houseSize * 0.02, houseSize * 0.48, Math.max(8, houseSize * 0.16), 0, 0, Math.PI * 2);
+            ctx.ellipse(sx, sy - houseSize * 0.08, houseSize * 0.46, Math.max(8, houseSize * 0.15), 0, 0, Math.PI * 2);
             ctx.stroke();
           }
 
           if (bldgImg && bldgImg.complete && bldgImg.naturalWidth > 0) {
-            ctx.drawImage(bldgImg, sx - houseSize * 0.5, sy - houseSize * 0.88, houseSize, houseSize);
+            ctx.drawImage(bldgImg, sx - houseSize * 0.5, sy - houseSize * 0.82, houseSize, houseSize);
           }
 
           const label = `${engine.lang === 'ko' ? def.nameKo : def.nameEn} Lv.${dist.level}${ready ? ' ★' : ''}`;
@@ -2148,21 +2167,18 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               'rgba(16, 185, 129, 0.24)',
               1.8,
             );
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-            ctx.beginPath();
-            ctx.ellipse(sx, sy + size * 0.02, size * 0.44, Math.max(8, size * 0.14), 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawGroundedBuildingShadow(ctx, sx, sy, size, size);
             const pulse = sceneTime > 0 ? 0.65 + 0.35 * Math.sin(sceneTime * 0.006) : 0.85;
             ctx.strokeStyle = `rgba(16, 185, 129, ${pulse.toFixed(2)})`;
             ctx.lineWidth = 2.6;
             ctx.beginPath();
-            ctx.ellipse(sx, sy + size * 0.02, size * 0.48, Math.max(10, size * 0.16), 0, 0, Math.PI * 2);
+            ctx.ellipse(sx, sy - size * 0.08, size * 0.46, Math.max(9, size * 0.15), 0, 0, Math.PI * 2);
             ctx.stroke();
             if (bImg && bImg.complete && bImg.naturalWidth > 0) {
-              ctx.drawImage(bImg, sx - size * 0.5, sy - size * 0.88, size, size);
+              ctx.drawImage(bImg, sx - size * 0.5, sy - size * 0.82, size, size);
             }
             const label = engine.lang === 'ko' ? '전직 제단' : 'Class Altar';
-            drawNameplateAndHp(ctx, sx, sy - size * 0.92, label, '#a7f3d0', '#10b981', zoom);
+            drawNameplateAndHp(ctx, sx, sy - size * 0.86, label, '#a7f3d0', '#10b981', zoom);
           },
         });
       } else {
@@ -2187,12 +2203,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
                 'rgba(250, 204, 21, 0.22)',
                 1.5,
               );
-              ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
-              ctx.beginPath();
-              ctx.ellipse(sx, sy + size * 0.02, size * 0.45, Math.max(8, size * 0.14), 0, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.drawImage(bImg, sx - size * 0.5, sy - size * 0.88, size, size);
-              drawNameplateAndHp(ctx, sx, sy - size * 0.9, label, '#fef3c7', fac.flagColor || '#f59e0b', zoom);
+              drawGroundedBuildingShadow(ctx, sx, sy, size, size);
+              ctx.drawImage(bImg, sx - size * 0.5, sy - size * 0.82, size, size);
+              drawNameplateAndHp(ctx, sx, sy - size * 0.86, label, '#fef3c7', fac.flagColor || '#f59e0b', zoom);
             } else {
               drawNameplateAndHp(ctx, sx, sy - tilePx * 2.2, label, '#fef3c7', fac.flagColor || '#f59e0b', zoom);
             }
@@ -2823,15 +2836,12 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         sortKey: cx + cy + 1.5,
         draw: () => {
           drawIsoDiamondOutline(ctx, door.sx, door.sy, halfW * 0.75, halfH * 0.75, 'rgba(250, 204, 21, 0.85)', 'rgba(250, 204, 21, 0.22)', 1.5);
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + 4, bw * 0.44, Math.max(8, bh * 0.14), 0, 0, Math.PI * 2);
-          ctx.fill();
+          drawGroundedBuildingShadow(ctx, sx, sy, bw, bh);
           if (bImg && bImg.complete && bImg.naturalWidth > 0) {
-            ctx.drawImage(bImg, sx - bw * 0.5, sy - bh * 0.86, bw, bh);
+            ctx.drawImage(bImg, sx - bw * 0.5, sy - bh * 0.80, bw, bh);
           }
           const label = engine.lang === 'ko' ? fac.labelKo : fac.labelEn;
-          drawNameplateAndHp(ctx, sx, sy - bh * 0.9, label, '#fef3c7', '#f59e0b', zoom);
+          drawNameplateAndHp(ctx, sx, sy - bh * 0.84, label, '#fef3c7', '#f59e0b', zoom);
         },
       });
     }
@@ -2864,15 +2874,12 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               'rgba(16, 185, 129, 0.24)',
               1.6,
             );
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
-            ctx.beginPath();
-            ctx.ellipse(sx, sy + 4, bw * 0.44, Math.max(8, bh * 0.14), 0, 0, Math.PI * 2);
-            ctx.fill();
+            drawGroundedBuildingShadow(ctx, sx, sy, bw, bh);
             if (bImg && bImg.complete && bImg.naturalWidth > 0) {
-              ctx.drawImage(bImg, sx - bw * 0.5, sy - bh * 0.86, bw, bh);
+              ctx.drawImage(bImg, sx - bw * 0.5, sy - bh * 0.80, bw, bh);
             }
             const label = engine.lang === 'ko' ? '전직 제단' : 'Class Altar';
-            drawNameplateAndHp(ctx, sx, sy - bh * 0.9, label, '#a7f3d0', '#10b981', zoom);
+            drawNameplateAndHp(ctx, sx, sy - bh * 0.84, label, '#a7f3d0', '#10b981', zoom);
           },
         });
       } else {

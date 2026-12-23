@@ -162,7 +162,7 @@ export interface WorldAmbientNpcDef {
 }
 
 export interface ArenaLaunchRequest {
-  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale';
+  mode: 'episode' | 'infinite_tower' | 'field_skirmish' | 'siege' | 'whimsydale' | 'colosseum';
   episode: number;
   towerFloor?: number;
   regionId?: number;

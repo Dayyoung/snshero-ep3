@@ -451,7 +451,26 @@ export function installArenaQuarterViewMode(): void {
               ];
     const zeldaPat = getDiaZeldaTilePattern(ctx, zeldaTileKey, 0.46);
 
-    if (this.config.mode === 'siege') {
+    if (this.config.mode === 'colosseum') {
+      const colRadius = 430;
+      const fullHalf = colRadius + 85;
+      ctx.fillStyle = '#16120e';
+      ctx.fillRect(minWX, minWY, maxWX - minWX, maxWY - minWY);
+      const colImg = this.assets?.images?.get('arena-floor-colosseum');
+      if (colImg && colImg.naturalWidth > 0) {
+        ctx.drawImage(colImg, -fullHalf, -fullHalf, fullHalf * 2, fullHalf * 2);
+      } else {
+        ctx.fillStyle = '#8c7250';
+        ctx.beginPath();
+        ctx.arc(0, 0, colRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, colRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (this.config.mode === 'siege') {
       this.drawSiegeCourtyardBackground(ctx, minWX, minWY, maxWX - minWX, maxWY - minWY, now);
       if (zeldaPat) {
         ctx.save();

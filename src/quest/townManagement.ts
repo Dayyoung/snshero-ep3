@@ -1,5 +1,7 @@
 import type { QuestEquipItem, QuestLang } from './types';
-import { createEnigmaMythicArmor, rollEquipmentDrop } from './rpgData';
+import { rollDiaSupplyChestDrops } from '../dia/diaDropEngine';
+import { getDiaRpgState } from '../dia/diaRpgState';
+import { makeFakeArenaEquipFromD2 } from '../dia/diaArenaSkillsBridge';
 
 export type TownSectorId = 'farming' | 'mining' | 'trade';
 export type TownDistrictId = 'hall' | 'mine' | 'farm' | 'trade';
@@ -430,11 +432,12 @@ export function collectDistrictReward(
 
   const items: QuestEquipItem[] = [];
   if (id === 'trade' && gold >= 250) {
-    const mythicChance = Math.min(0.25, 0.04 + (dist.level - 1) * 0.025);
-    if (Math.random() < mythicChance) {
-      items.push(createEnigmaMythicArmor(Math.max(1, heroLevel)));
-    } else {
-      items.push(rollEquipmentDrop(Math.max(1, heroLevel), dist.level >= 3, 60 + dist.level * 15));
+    const diaState = getDiaRpgState();
+    const reinc = diaState.profile.reincarnation || 0;
+    const mlvl = Math.max(12, Math.min(99, heroLevel + dist.level * 4 + reinc * 15));
+    const rolled = rollDiaSupplyChestDrops(dist.level >= 4 ? 'silver' : 'bronze', mlvl, reinc, diaState.derived.magicFind);
+    if (rolled[0]) {
+      items.push(makeFakeArenaEquipFromD2(rolled[0], mlvl));
     }
   }
 
@@ -511,15 +514,14 @@ export function resolveShipmentRewards(
   const route = TRADE_ROUTES.find((r) => r.id === shipment.routeId) || TRADE_ROUTES[0];
   const mult = 1 + shipment.tradePower * 0.015;
   const gold = Math.round(route.goldRewardBase * mult * (0.92 + Math.random() * 0.22));
-  const items: QuestEquipItem[] = [];
-  for (let i = 0; i < route.itemCount; i++) {
-    if (Math.random() < route.mythicChance) {
-      items.push(createEnigmaMythicArmor(Math.max(1, heroLevel)));
-    } else {
-      const magicFindBonus = route.id === 'lumen' ? 40 : route.id === 'avalon' ? 95 : 160;
-      items.push(rollEquipmentDrop(Math.max(1, heroLevel), route.id !== 'lumen', magicFindBonus));
-    }
-  }
+  const diaState = getDiaRpgState();
+  const reinc = diaState.profile.reincarnation || 0;
+  const mlvl = Math.max(15, Math.min(99, heroLevel + (route.id === 'dragonspire' ? 15 : route.id === 'avalon' ? 8 : 2) + reinc * 15));
+  const tier = route.id === 'dragonspire' ? 'gold' : route.id === 'avalon' ? 'silver' : 'bronze';
+  const rolled = rollDiaSupplyChestDrops(tier, mlvl, reinc, diaState.derived.magicFind);
+  const items: QuestEquipItem[] = rolled
+    .slice(0, Math.max(1, route.itemCount))
+    .map((d) => makeFakeArenaEquipFromD2(d, mlvl));
   const routeName = lang === 'ko' ? route.nameKo : route.nameEn;
   const summary =
     lang === 'ko'

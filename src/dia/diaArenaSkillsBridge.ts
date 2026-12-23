@@ -51,6 +51,7 @@ import {
 import { DIA_MERC_TEMPLATE_MAP } from './diaD2MercenaryAndWorld';
 import type { DiaSunderElement } from './diaItemsData';
 import {
+  computeAuthenticD2Mlvl,
   isSantaDropBoostActive,
   rollD2MonsterDrops,
   type DiaDropPayload,
@@ -6215,11 +6216,9 @@ export function installDiaArenaSkillsBridge(): void {
       ) {
         this.mp = Math.min(this.maxMp, this.mp + derived.maek);
       }
-      const mlvl = Math.max(
-        1,
-        profile.level || 1,
-        (this.config?.dropLevel || 1) * 3,
-        (this.config?.episode || 1) * 4,
+      const mlvl = computeAuthenticD2Mlvl(
+        Math.max(1, Math.min(40, this.config?.towerFloor ? this.config.towerFloor * 3 : this.config?.episode || 1)),
+        profile.reincarnation || 0,
       );
       const spriteStr = String(mob?.spriteId || mob?.kind || '');
       const archetype: DiaMonsterArchetype = mob?.isBoss
@@ -6235,6 +6234,7 @@ export function installDiaArenaSkillsBridge(): void {
         archetype,
         playersCount: profile.playersCount,
         magicFind: derived.magicFind,
+        reincarnation: profile.reincarnation || 0,
         dropRateMult: isDoubleDrop ? 2 : 1,
       });
       if (Array.isArray(this.drops) && d2Drops.length > 0) {

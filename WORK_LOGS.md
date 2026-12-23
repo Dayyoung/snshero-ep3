@@ -2,6 +2,31 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 10:56 KST] [6대 핵심 개편 (콜로세움 무한 투기장, Nano Banana 3 AAA 보급상자·가차 연출, 100% 디아블로 II 드랍·성배 연대기, 건물 그림자 접지 정렬, 디아2 정통 드랍·고급룬 확률 정규화, 디아2 대장간·상점 개편)]
+- **작업 내용**:
+  1. **콜로세움 타워형 무한 투기장 직행 개편 (`public/quest-assets/arena/floor_colosseum.webp`, `src/quest/assets.ts`, `src/quest/types.ts`, `src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/QuestApp.tsx`)**:
+     - Google Flow `Nano Banana 3`(`2K`, 사고 수준 `높음`)로 고대 로마 원형 사암 투기장 바닥(`floor_colosseum.webp`, `1024×1024`) 생성 및 2:1 아이소메트릭 렌더러(`arenaQuarterViewPatch.ts`)·`arenaEngine.ts`에 한정 반경(`R=430`) 경계와 함께 적용.
+     - 마을 콜로세움 진입 시 `ColosseumModal` 선택 팝업을 생략하고 즉시 `mode: 'colosseum'` 무한 투기장으로 직행하며, `colosseumStore.ts`와 연동해 AI 검투사 격파 시 연승·골드·XP가 누적되고 단계적으로 강해지는 다음 검투사가 리스폰되며, 사망 시에는 연승만 초기화되고 투기장 내부에서 즉시 부활해 `[퇴장]` 버튼 클릭 전까지 무한 전투 진행.
+  2. **AAA 보급상자 아트워크 & 가차 개봉 연출 업그레이드 (`public/quest-assets/chests/chest_{bronze,silver,gold}.webp`, `src/quest/components/QuestItemArt.tsx`, `src/quest/components/QuestChestOpeningStage.tsx`)**:
+     - Google Flow `Nano Banana 3`(`2K`, 사고 수준 `높음`, `#00FF00` 크로마키)로 동·은·황금 상자 3종을 전면 재생성(`512×512` 투명 WebP, `?v=20261223` 캐시 버스팅).
+     - `QuestChestOpeningStage.tsx`에 회전 SVG 고대 룬 마법진, `0.65s` 내파 차징 진동, `70ms` 화이트 임팩트 플래시, 등급 컬러 빛기둥 및 D2 아이템 아이콘(`item.iconUrl` 우선 참조) 3D Y축 카드 플립 연출 적용.
+  3. **100% 디아블로 II 아이템 드랍 일원화 & 성배 연대기(`RelicsModal`) 개편 (`src/dia/diaRpgState.ts`, `src/quest/engine.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/QuestSiegeOverlay.tsx`, `src/quest/townManagement.ts`, `src/quest/components/QuestModals.tsx`, `src/quest/QuestApp.tsx`)**:
+     - 필드 사냥, 낚시 보물 인양, 월드 레이드 보스, 타워/공성/무지개 동산 아레나, 마을 무역선·상업지구, 보급상자에 남아 있던 구형 Quest 장비·룬 드랍을 제거하고 100% 디아블로 II 드랍·D2 가방(`diaRpgState.ts`)으로 통일.
+     - `DiaRpgProfile.discoveredChronicleIds` 영속 저장 및 기존 인벤토리/장비/창고/용병/보유 룬·룬워드 자동 백필 구현.
+     - `RelicsModal`을 **성배 연대기 · 디아블로 II 도감**(`전체 261종 · 유니크 76 · 세트 69 · 룬 33 · 룬워드 83`, 미발견만 보기, 한·영 전환, D2 실물 아이콘)으로 개편하고 햄버거 메뉴 연대기 진행률과 동기화.
+  4. **마을 건물 그림자 접지 정렬 (`src/dia/quarterViewPatch.ts`)**:
+     - `drawGroundedBuildingShadow()`를 도입하여 `groundY = sy - bh * 0.08` 기준 부드러운 방사형 그라데이션 그림자를 건물 토대 바로 아래에 밀착시키고 4개 건물 렌더 블록(`town`, `class_sanctuary`, `fac-*`, `ELWIN_HUB_FACILITIES` + 랜드마크)의 y 오프셋을 하향 정렬해 공중 부양 현상 해소.
+  5. **정통 디아블로 II 드랍률 및 난이도별 고급 룬 제한 (`src/dia/diaDropEngine.ts`, `src/dia/diaEngineBridge.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+     - `computeAuthenticD2Mlvl(episode, reincarnation)`로 노말(`1..45`), 나이트메어(`45..73`), 헬(`70..99`) 몬스터 레벨을 분리하고 `getMaxRuneTcForDifficulty()`로 노말 최대 `TC 6`(#12 솔 룬 이하 · 고급 룬 0%), 나이트메어 `TC 11`(#22 우움 룬 이하), 헬 `mlvl >= 80`에서 조드 룬(`TC 17`)까지 허용되도록 제한.
+     - `DIA_TC_ARCHETYPES`(`qualityFactor` 하향 및 `chest` NoDrop/Good 비중 정규화), `rollGoodSubTc` 룬 비율 `10/130` 조정, 보급상자 확률(`rollDiaSupplyChestDrops`) 100% 고정 확정 제거.
+  6. **디아블로 II 대장간 · 연금 물약 상점 개편 (`src/dia/diaRpgState.ts`, `src/dia/diaDropEngine.ts`, `src/quest/components/ElwinFacilityModals.tsx`)**:
+     - `DIA_D2_POTIONS` 판매 물약(`hp1..hp5`, `mp1..mp5`, 해독/해빙/스태미나/투척 물약)을 `buyDiaPotionWithGold()`로 연동하고, `generateDiaVendorStock()` 기반 룬워드 소켓 베이스(2~4홈)·매직·레어 D2 장비를 `buyDiaVendorEquipWithGold()` / `sellDiaInventoryItemForGold()`로 매매·새로고침하도록 개편.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,922 modules): 에러 없이 통과.
+  - 정통 D2 드랍 1,000회 시뮬레이션(`src/dia/diaDropEngine.ts` 번들 검증): 노말 1,000킬 기준 드랍 258건 · **하이 룬(r24~r33) 0건** 확인, 헬 보스 1,000킬 기준 유니크 50건·세트 87건·룬 17건 정상 비율 확인.
+  - Playwright E2E(`desktop-ko` 1280×800 & `mobile-en` 390×844):
+    - 기지마을 건물 바닥 그림자 밀착(`audit_01_village_shadows_ko.png`), 콜로세움 선택창 없이 원형 투기장 직행·전투·연승 HUD(`audit_02_colosseum_arena_ko.png`), 디아2 대장간 물약·소켓 베이스 구매 및 새로고침(`audit_03_d2_shop_forge_ko.png`), 성배 연대기 261종 탭(`audit_04_d2_chronicle_ko.png`), 보급소 Nano Banana 3 상자(`audit_05_supply_chests_ko.png`), AAA 룬 마법진 가차 제단 및 D2 아이템 3D 카드 플립(`audit_06_gacha_altar_ko.png`, `audit_07_gacha_cards_ko.png`), 모바일 영문 D2 상점(`audit_08_mobile_d2_shop_en.png`) 스크린샷 육안 확인, 콘솔/페이지 에러 0건 및 가로 스크롤 0px 확인.
+
 ## [2026-12-23 10:28 KST] [8대 종합 업그레이드 (액트 요약 웹툰·꽃장식틀 타이틀, 환생 저항 패널티, 콜로세움 투기장, Nano Banana 3 마을 건물 14종, 전체창 채팅+AI/이벤트 알림, AUTO 최상위, 카드 SEO 정리, H5 광고 부활)]
 - **작업 내용**:
   1. **10화마다 요약 웹툰 · 다음 액트 시작 알림 & 액트 1 꽃장식틀 타이틀 (`src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/QuestApp.tsx`)**:
