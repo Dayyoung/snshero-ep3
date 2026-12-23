@@ -11080,8 +11080,8 @@ export class BrowserQuestEngine {
         const sway = Math.sin(t * 0.0012 + swayAmp) * swayAmp;
         const ox = (((t * speedX + sway) % tileSize) + tileSize) % tileSize;
         const oy = ((t * speedY) % tileSize + tileSize) % tileSize;
-        const startX = camX - tileSize + ox;
-        const startY = camY - tileSize + oy;
+        const startX = Math.floor((camX - ox) / tileSize) * tileSize + ox;
+        const startY = Math.floor((camY - oy) / tileSize) * tileSize + oy;
         const endX = camX + w;
         const endY = camY + h;
         for (let y = startY; y < endY; y += tileSize) {
@@ -11435,6 +11435,8 @@ export class BrowserQuestEngine {
       ctx.stroke();
     } else if (this.weather === 'snow') {
       const flakes = 112;
+      const spanX = w + 30;
+      const spanY = h + 30;
       for (let layer = 0; layer < 3; layer++) {
         ctx.fillStyle =
           layer === 2
@@ -11446,9 +11448,14 @@ export class BrowserQuestEngine {
         const speedY = 0.08 + layer * 0.055;
         const speedX = 0.025 + layer * 0.02;
         const rBase = 1.6 + layer * 1.35;
+        const parallax = 0.72 + layer * 0.14;
+        const camOffX = camX * parallax;
+        const camOffY = camY * parallax;
         for (let i = layer; i < flakes; i += 3) {
-          const sx = camX + ((i * 157.3 + Math.sin(t * 0.0014 + i * 0.7) * (18 + layer * 8) + t * speedX) % (w + 30)) - 15;
-          const sy = camY + ((i * 109.1 + t * speedY) % (h + 30)) - 15;
+          const rawX = i * 157.3 + Math.sin(t * 0.0014 + i * 0.7) * (18 + layer * 8) + t * speedX - camOffX;
+          const rawY = i * 109.1 + t * speedY - camOffY;
+          const sx = camX + (((rawX % spanX) + spanX) % spanX) - 15;
+          const sy = camY + (((rawY % spanY) + spanY) % spanY) - 15;
           const r = rBase + (i % 2) * 0.75;
           ctx.moveTo(sx + r, sy);
           ctx.arc(sx, sy, r, 0, Math.PI * 2);

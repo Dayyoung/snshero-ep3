@@ -3392,6 +3392,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   if ((isField || isHub) && engine.weather === 'snow') {
     const flakeCount = engine.perfTier === 'low' ? 56 : 115;
     const tSec = now * 0.001;
+    const worldOrigin = proj.worldToScreen(0, 0);
+    const spanX = vw + 40;
+    const spanY = vh + 40;
     ctx.save();
     for (let layer = 0; layer < 3; layer++) {
       ctx.fillStyle =
@@ -3404,11 +3407,15 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       const speedY = 48 + layer * 42;
       const speedX = 16 + layer * 14;
       const radiusBase = 1.8 + layer * 1.45;
+      const parallax = 0.72 + layer * 0.14;
+      const camAnchorX = worldOrigin.sx * parallax;
+      const camAnchorY = worldOrigin.sy * parallax;
       for (let i = layer; i < flakeCount; i += 3) {
-        const fx = ((i * 173.7 + Math.sin(tSec * 1.15 + i * 0.7) * (18 + layer * 10) + tSec * speedX) % (vw + 40)) - 20;
-        const fy = ((i * 131.9 + tSec * speedY) % (vh + 40)) - 20;
-        const sx = fx < -20 ? fx + vw + 40 : fx;
-        const sy = fy < -20 ? fy + vh + 40 : fy;
+        const rawX =
+          camAnchorX + i * 173.7 + Math.sin(tSec * 1.15 + i * 0.7) * (18 + layer * 10) + tSec * speedX;
+        const rawY = camAnchorY + i * 131.9 + tSec * speedY;
+        const sx = (((rawX % spanX) + spanX) % spanX) - 20;
+        const sy = (((rawY % spanY) + spanY) % spanY) - 20;
         const r = radiusBase + (i % 2) * 0.85;
         ctx.moveTo(sx + r, sy);
         ctx.arc(sx, sy, r, 0, Math.PI * 2);

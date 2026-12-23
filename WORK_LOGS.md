@@ -7911,3 +7911,11 @@
   - `public/dia-assets/items/` 전체 **133/133종** PNG 무결성 검사(`256×256` RGBA, 4모서리 투명, 결함 `0`건).
   - `npm run build` 통과 (`EXIT=0`, 1,923 modules).
   - Playwright E2E 실측: 133/133종 `HTTP 200 image/png` 서빙 확인, 데스크톱(`1280×800`, `/game.html?lang=ko`) 및 모바일(`390×844`, `/game.html?lang=en`) 가로 스크롤 `0px`, 앱 콘솔/페이지 에러 `0`건.
+
+## 2026-12-23 — 눈 날씨 파티클 월드 좌표 기준 고정 (카메라·캐릭터 이동 분리)
+- **3D 쿼터뷰 눈 파티클 월드 좌표 고정 (`src/dia/quarterViewPatch.ts`)**:
+  - `proj.worldToScreen(0, 0)`로 월드 원점의 현재 화면 투영 좌표를 구해 레이어별 깊이 패럴랙스(`0.72 + layer * 0.14`)로 합산·래핑함으로써 캐릭터 이동 시에도 눈송이가 화면 렌즈에 붙어 따라오지 않고 월드 공간에 고정되어 지나가도록 수정.
+- **클래식 2D 눈 타일 & 날씨 파티클 월드 좌표 고정 (`src/quest/engine.ts`)**:
+  - `drawTiledLayer`의 시작 타일 좌표를 `camX` 직접 기준에서 월드 그리드 스냅(`Math.floor((camX - ox) / tileSize) * tileSize + ox`)으로 수정.
+  - `this.weather === 'snow'` 파티클 좌표에 레이어별 카메라 패럴랙스 오프셋(`camX * parallax`, `camY * parallax`)을 적용해 월드 좌표에 고정.
+- **검증**: `npx tsc --noEmit`(신규 오류 0건), `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko` `setWeather('snow')` 이동 검증(앱 에러 0건, 가로 오버플로 없음, 눈 렌더링 육안 확인) 완료.
