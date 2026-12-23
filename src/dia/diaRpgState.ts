@@ -4256,8 +4256,41 @@ export function getDiaGambleCost(category: DiaGambleCategory, clvl: number): num
 }
 
 /**
- * Authentic Diablo II Gambling (`clvl - 5` to `clvl + 4` ilvl roll, D2 odds:
- * 1/2000 Unique (~0.5% mobile boost -> 1.5%), 1/1000 Set (3%), 1/10 Rare (15%), Magic otherwise).
+ * Authentic D2R Gambling Base Upgrade Probabilities (Normal -> Exceptional / Elite):
+ * - Elite chance (%):       `max(0, 1 + floor((ilvl - eliteBase.qlvl) * 0.33))` (if `ilvl >= eliteBase.qlvl`)
+ * - Exceptional chance (%): `max(0, 1 + floor((ilvl - excepBase.qlvl) * 0.90))` (if `ilvl >= excepBase.qlvl`)
+ */
+export function rollD2GambleBaseUpgrade(
+  normalBase: (typeof DIA_D2_BASES)[number],
+  ilvl: number,
+  rng = Math.random,
+): (typeof DIA_D2_BASES)[number] {
+  if (normalBase.subtype === 'ring' || normalBase.subtype === 'amulet' || normalBase.tier !== 'normal') {
+    return normalBase;
+  }
+  const eliteBase =
+    DIA_D2_BASES.find((b) => b.subtype === normalBase.subtype && b.tier === 'elite') ||
+    DIA_D2_BASES.find((b) => b.slot === normalBase.slot && b.tier === 'elite');
+  const excepBase =
+    DIA_D2_BASES.find((b) => b.subtype === normalBase.subtype && b.tier === 'exceptional') ||
+    DIA_D2_BASES.find((b) => b.slot === normalBase.slot && b.tier === 'exceptional');
+
+  if (eliteBase && ilvl >= eliteBase.qlvl) {
+    const elitePct = Math.max(0, 1 + Math.floor((ilvl - eliteBase.qlvl) * 0.33));
+    if (rng() * 100 < elitePct) return eliteBase;
+  }
+  if (excepBase && ilvl >= excepBase.qlvl) {
+    const excepPct = Math.max(0, 1 + Math.floor((ilvl - excepBase.qlvl) * 0.9));
+    if (rng() * 100 < excepPct) return excepBase;
+  }
+  return normalBase;
+}
+
+/**
+ * Authentic Diablo II Gambling:
+ * - `ilvl = clvl - 5` to `clvl + 4`
+ * - Starts from Normal base and rolls authentic Exceptional/Elite upgrade formula
+ * - NEVER spawns Ethereal items (`allowEthereal: false`)
  */
 export function gambleDiaItem(
   category: DiaGambleCategory,
@@ -4274,21 +4307,22 @@ export function gambleDiaItem(
       msgEn: `Not enough gold for gambling (${cost.toLocaleString()} G needed).`,
     };
   }
-  const candidateBases = DIA_D2_BASES.filter((b) => {
-    if (b.category !== 'equip') return false;
-    if (category === 'circlet') return b.subtype === 'circlet';
+  const rolledIlvl = Math.max(1, Math.min(99, p.level - 5 + Math.floor(Math.random() * 10)));
+  const normalCandidates = DIA_D2_BASES.filter((b) => {
+    if (b.category !== 'equip' || b.isClassSpecific) return false;
+    if (category === 'circlet') return b.subtype === 'circlet' && b.tier === 'normal';
     if (category === 'ring') return b.subtype === 'ring';
     if (category === 'amulet') return b.subtype === 'amulet';
-    if (category === 'weapon') return b.slot === 'weapon' && b.qlvl <= Math.max(20, p.level + 12);
-    return b.slot === category && b.qlvl <= Math.max(20, p.level + 12);
+    if (category === 'weapon') return b.slot === 'weapon' && b.tier === 'normal';
+    return b.slot === category && b.tier === 'normal';
   });
-  const base =
-    candidateBases[Math.floor(Math.random() * candidateBases.length)] || DIA_D2_BASES[0];
-  const rolledIlvl = Math.max(1, Math.min(99, p.level - 5 + Math.floor(Math.random() * 10)));
+  const pickedNormal =
+    normalCandidates[Math.floor(Math.random() * normalCandidates.length)] || DIA_D2_BASES[0];
+  const base = rollD2GambleBaseUpgrade(pickedNormal, rolledIlvl);
   const r = Math.random();
   const quality: 'unique' | 'set' | 'rare' | 'magic' =
     r < 0.02 ? 'unique' : r < 0.055 ? 'set' : r < 0.22 ? 'rare' : 'magic';
-  const item = buildDiaD2EquipInstance(base, rolledIlvl, quality);
+  const item = buildDiaD2EquipInstance(base, rolledIlvl, quality, { allowEthereal: false });
   p.inventory.push(item);
 
   const rarKo =

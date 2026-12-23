@@ -577,6 +577,7 @@ export function buildDiaD2EquipInstance(
   requestedQuality: 'unique' | 'set' | 'rare' | 'magic' | 'superior' | 'normal' | 'low',
   options?: {
     forceEthereal?: boolean;
+    allowEthereal?: boolean;
     forceSockets?: number;
     specificUnique?: DiaD2UniqueDef;
     specificSetPiece?: DiaD2SetPieceDef;
@@ -622,9 +623,9 @@ export function buildDiaD2EquipInstance(
     }
   }
 
-  // Authentic 5% Ethereal Roll (Never on Set items, Indestructible Uniques, Bows, Phase Blades, Jewelry, Charms!)
+  // Authentic 5% Ethereal Roll (Never on Set items, Indestructible Uniques, Bows, Phase Blades, Jewelry, Charms, Gambling, or NPC Vendors!)
   let ethereal = false;
-  if (base.canBeEthereal && quality !== 'set') {
+  if (options?.allowEthereal !== false && base.canBeEthereal && quality !== 'set') {
     if (chosenUnique?.indestructible) {
       ethereal = false;
     } else if (chosenUnique?.forceEthereal || options?.forceEthereal) {
@@ -1446,17 +1447,17 @@ export function generateDiaVendorStock(mlvl: number, reincarnation = 0, rng = Ma
     (b) => b.category === 'equip' && b.subtype !== 'ring' && b.subtype !== 'amulet' && b.qlvl <= effMlvl + 6,
   );
 
-  // 3 Socketed Runeword Bases (Charsi / Drognan Vendor)
+  // 3 Socketed Runeword Bases (Charsi / Drognan Vendor — Authentic D2: Vendor items are NEVER Ethereal!)
   for (let i = 0; i < 3; i++) {
     const base =
       socketCandidates.length > 0
         ? socketCandidates[Math.floor(rng() * socketCandidates.length)]
         : DIA_D2_BASE_MAP.breast_plate;
     const os = Math.max(2, Math.min(base.maxSockets, 2 + Math.floor(rng() * 3)));
-    stock.push(buildDiaD2EquipInstance(base, effMlvl, 'normal', { forceSockets: os }, rng));
+    stock.push(buildDiaD2EquipInstance(base, effMlvl, 'normal', { forceSockets: os, allowEthereal: false }, rng));
   }
 
-  // 3 Magic Vendor Gear + Jewelry
+  // 3 Magic Vendor Gear + Jewelry (Vendor items are NEVER Ethereal)
   for (let i = 0; i < 3; i++) {
     const base =
       i === 2
@@ -1464,16 +1465,16 @@ export function generateDiaVendorStock(mlvl: number, reincarnation = 0, rng = Ma
         : equipCandidates.length > 0
           ? equipCandidates[Math.floor(rng() * equipCandidates.length)]
           : DIA_D2_BASES[0];
-    stock.push(buildDiaD2EquipInstance(base, effMlvl, 'magic', undefined, rng));
+    stock.push(buildDiaD2EquipInstance(base, effMlvl, 'magic', { allowEthereal: false }, rng));
   }
 
-  // 2 Rare Vendor / Gamble Specials
+  // 2 Rare Vendor / Gamble Specials (Vendor items are NEVER Ethereal)
   for (let i = 0; i < 2; i++) {
     const base =
       equipCandidates.length > 0
         ? equipCandidates[Math.floor(rng() * equipCandidates.length)]
         : DIA_D2_BASES[0];
-    stock.push(buildDiaD2EquipInstance(base, effMlvl + 3, 'rare', undefined, rng));
+    stock.push(buildDiaD2EquipInstance(base, effMlvl + 3, 'rare', { allowEthereal: false }, rng));
   }
 
   return stock;

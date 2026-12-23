@@ -21,6 +21,7 @@ import {
   computeD2MonsterAttackRating,
   getD2DifficultyLeechMult,
   getD2FrwSpeedMult,
+  getD2IasAttackSpeedMult,
   rollD2EnemyHitPlayer,
 } from './diaD2CombatFormulas';
 import {
@@ -764,6 +765,10 @@ export function installDiaRpgBridge(): void {
         maxMp: (base.maxMp || 0) + derived.engineMpBonus,
         defense: (base.defense || 0) + derived.engineDefBonus,
         critRate: Math.min(85, (base.critRate || 0) + derived.engineCritBonus),
+        attackSpeed:
+          typeof base.attackSpeed === 'number' && base.attackSpeed > 0
+            ? base.attackSpeed / getD2IasAttackSpeedMult(derived.iasPct)
+            : base.attackSpeed,
         moveSpeed: Math.round((base.moveSpeed || 195) * getD2FrwSpeedMult(derived.frwPct)),
       };
     };

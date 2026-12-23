@@ -1201,12 +1201,15 @@ function damageMobWithCurseMod(
   let mult = resOutcome.multiplier;
   if (curse && curse.until > now) {
     if (curse.id === 'war_death_mark' || curse.id === 'war_hex_bane') mult += 0.32;
-    else if (curse.id === 'nec_life_tap' && engine.hp < engine.maxHp) {
-      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(3, Math.round(rawDmg * 0.14)));
-    }
   }
 
   let finalDmg = Math.max(1, Math.round(rawDmg * mult));
+
+  // Authentic D2R Life Tap curse: 50% of physical damage dealt returned as Life, ignoring Nightmare/Hell leech penalties!
+  if (curse && curse.until > now && curse.id === 'nec_life_tap' && elem === 'physical' && engine.hp < engine.maxHp) {
+    const tapHeal = Math.min(Math.max(5, Math.round(engine.maxHp * 0.35)), Math.max(3, Math.round(finalDmg * 0.5)));
+    engine.hp = Math.min(engine.maxHp, engine.hp + tapHeal);
+  }
 
   // Physical combat procs: Deadly Strike (2x), Crushing Blow (% Current HP), Open Wounds (8s bleed + stop regen), Life/Mana Steal
   if (elem === 'physical' && !engine.__diaSkipPhysicalProcs) {

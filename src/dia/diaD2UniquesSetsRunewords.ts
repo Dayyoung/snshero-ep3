@@ -1572,8 +1572,8 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     runes: ['r05', 'r03', 'r28', 'r23', 'r08'], // Eth + Tir + Lo + Mal + Ral
     allowedSubtypes: ['sword', 'axe'],
     reqLevel: 59,
-    bonusStats: { iasPct: 38, atk: 390, lifeStealPct: 4, ar: 200, laek: 12, maek: 2 },
-    highlightKo: '고정 물리 피해 +390 · 공속 +38% · 치명적 공격 +20%',
+    bonusStats: { iasPct: 38, atk: 390, lifeStealPct: 4, ar: 200, laek: 12, enemyPoisonRes: 22 },
+    highlightKo: '고정 물리 피해 +390 · 공속 +38% · 치명적 공격 +20% · 적 독 저항 -22%',
   },
   {
     id: 'rw_fortitude_weapon',

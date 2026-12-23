@@ -2,6 +2,28 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 12:35 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 3회차 — 도박·상점 비에테리얼 및 베이스 승급 공식 · 필드 EIAS 연동 · 슬픔(Grief) · 생명력 추출(Life Tap) 50% 흡혈 정밀화]
+- **분석 근거**:
+  - 2회차 후속 체크리스트에 따라 `diaRpgState.ts` 기드의 도박(`gambleDiaItem`), `diaDropEngine.ts` 상점 재고(`generateDiaVendorStock`), `diaEngineBridge.ts` / `diaArenaSkillsBridge.ts` 전투 공식 연동, `diaD2UniquesSetsRunewords.ts` 주요 룬워드를 원작 D2R 스펙과 교차감사.
+- **적용된 디아블로 2 기능 내역 (기존 기능 정밀화 · 신규 메뉴 추가 없음)**:
+  1. **도박(`gambleDiaItem`)·NPC 상점(`generateDiaVendorStock`) 에테리얼 불가 규칙 & 도박 원작 Exceptional/Elite 승급 공식 적용 (`src/dia/diaDropEngine.ts`, `src/dia/diaRpgState.ts`)**:
+     - `buildDiaD2EquipInstance()`에 `allowEthereal?: boolean` 옵션을 도입해 도박과 NPC 상점 아이템은 원작 D2R 규칙대로 절대 에테리얼로 생성되지 않도록(`allowEthereal: false`) 차단.
+     - `rollD2GambleBaseUpgrade()` 구현: Normal 베이스 도박 시 `Elite = 1 + floor((ilvl - eliteQlvl) * 0.33)%`, `Excep = 1 + floor((ilvl - excepQlvl) * 0.90)%` 원작 확률로 상위 티어 베이스 승급 적용.
+  2. **필드 전투 브리지(`diaEngineBridge.ts`) EIAS 공격속도(`getD2IasAttackSpeedMult`) 연동 (`src/dia/diaEngineBridge.ts`)**:
+     - 아레나(`diaArenaSkillsBridge.ts`)와 동일하게 필드 `getHeroTotalStats()`에서도 `attackSpeed`에 `getD2IasAttackSpeedMult(derived.iasPct)`를 적용해 IAS 장비의 공격 속도 가속이 필드 사냥에도 정확히 반영되도록 통일.
+  3. **룬워드 `슬픔(Grief)` 중복 MAEK 제거 & 원작 `-22% 적 독 저항(enemyPoisonRes)` 복원 (`src/dia/diaD2UniquesSetsRunewords.ts`)**:
+     - `rw_grief` (`Eth+Tir+Lo+Mal+Ral`)에서 `Tir` 룬(+2 MAEK)과 중복 합산되던 `bonusStats.maek: 2`를 제거하고, 원작 Grief 고유 옵션인 `enemyPoisonRes: 22` (`-20~25% Enemy Poison Resistance`)를 추가.
+  4. **강령술사 저주 `생명력 추출(Life Tap)` 원작 50% 물리 흡혈(난이도 페널티 무시) 정밀화 (`src/dia/diaArenaSkillsBridge.ts`)**:
+     - 기존 14% 회복을 원작 D2R 스펙인 물리 피해 기준 `50%`(난이도 흡혈 페널티 무시, 1타당 최대 `maxHp * 0.35` 안전 캡)로 정밀화.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,922 modules): 에러 없이 통과.
+  - 단위 검증 (`verify_d2_round3.mjs`): 상점·도박 300회 생성 시 에테리얼 0건, 고레벨(`ilvl=95`) 도박 Normal→Excep/Elite 승급 44/200건 정상, Grief `maek` 중복 제거 및 `enemyPoisonRes: 22` 확인.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 마운트 정상, 콘솔/페이지 에러 0건, 가로 스크롤 0px 확인.
+- **다음 회차 남은 과제**:
+  - `diaD2CombatFormulas.ts`의 `getD2FhrStunReduction()`(FHR 피격 경직 감소)을 실제 필드/아레나 피격 경직(hit-stun/knockback)에 연동.
+  - `diaD2UniquesSetsRunewords.ts` 대표 유니크/세트(예: Tal Rasha, Immortal King, Trang-Oul, Griswold, Call to Arms의 Battle Orders/Battle Command 실전 발동 등) 원작 스펙 정밀 감사.
+  - `diaDropEngine.ts` 접두·접미사(`PREFIX_POOL` / `SUFFIX_POOL`) 슬롯별 허용 규칙(예: `+2 All Skills` 아뮬렛/서클릿 제한, 부츠 FRW, 장갑 IAS 등) 원작 `MagicPrefix.txt` / `MagicSuffix.txt` 교차검증.
+
 ## [2026-12-23 11:36 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 2회차 — 하이 룬 최대저항 +5% · 물약 클래스 배율/VIT·ENE 크리티컬 · 크래프트 `ilvl`/`reqLevel`/고정 옵션 정밀화]
 - **분석 근거**:
   - 1회차 후속 체크리스트에 따라 `diaSkillsData.ts` 7개 원작 클래스 `charstats.txt` 스탯(100% 일치 확인), `diaD2ConsumablesAndRunes.ts` 33종 룬/21종 물약, `diaRpgState.ts` 크래프트(`cubeCraftItem`) 및 물약 사용(`useDiaPotion`) 로직을 원작 D2R 공식(`misc.txt`, `Runes.txt`, `Cubemain.txt`)과 대조 분석.
