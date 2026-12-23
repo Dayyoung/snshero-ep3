@@ -3,15 +3,15 @@ import { FastForward, RotateCcw, Sparkles } from 'lucide-react';
 import { getDiaReincarnationDifficulty } from '../../dia/diaRpgState';
 import type { QuestLang, StageClearBanner } from '../types';
 
-const EP40_V2_SLICES = [
-  'slice_01.webp',
-  'slice_02.webp',
-  'slice_03.webp',
-  'slice_04.webp',
-  'slice_05.webp',
-  'slice_06.webp',
-  'slice_07.webp',
-  'slice_08.webp',
+const EP40_CLEAN_CUTSCENES = [
+  '/webtoon-assets/episode_40/scene_04.webp',
+  '/webtoon-assets/episode_40/scene_10.webp',
+  '/webtoon-assets/episode_40/scene_18.webp',
+  '/webtoon-assets/episode_40/scene_24.webp',
+  '/webtoon-assets/episode_40/scene_32.webp',
+  '/webtoon-assets/episode_40/scene_38.webp',
+  '/webtoon-assets/episode_40/scene_46.webp',
+  '/webtoon-assets/scene_ending_snshero.webp',
 ] as const;
 
 export interface QuestEndingCreditsOverlayProps {
@@ -38,13 +38,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
   const onConfirmRef = useRef(onConfirmReincarnation);
   onConfirmRef.current = onConfirmReincarnation;
 
-  const cutscenes = useMemo(
-    () =>
-      EP40_V2_SLICES.map(
-        (file) => `/webtoon-v2/${isKo ? 'ko' : 'en'}/ep40/${file}`,
-      ),
-    [isKo],
-  );
+  const cutscenes = EP40_CLEAN_CUTSCENES;
 
   const slideDurationMs = useMemo(() => {
     if (typeof window === 'undefined') return 1800;
@@ -184,18 +178,20 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       {phase === 'CREDITS' ? (
         <div className="relative flex w-full max-w-2xl flex-col items-center gap-4">
           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-amber-400/50 bg-black shadow-2xl">
-            {cutscenes.map((src, idx) => (
-              <img
-                key={src}
-                src={src}
-                decoding="async"
-                aria-hidden={idx !== slideIdx}
-                alt={isKo ? `제40화 엔딩 컷신 ${idx + 1}` : `EP 40 ending cutscene ${idx + 1}`}
-                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 motion-reduce:transition-none ${(
-                  idx === slideIdx ? 'scale-105 opacity-100 motion-reduce:scale-100' : 'scale-100 opacity-0'
-                )}`}
-              />
-            ))}
+            {cutscenes.map((src, idx) =>
+              idx <= slideIdx + 1 ? (
+                <img
+                  key={src}
+                  src={src}
+                  decoding="async"
+                  aria-hidden={idx !== slideIdx}
+                  alt={isKo ? `제40화 엔딩 컷신 ${idx + 1}` : `EP 40 ending cutscene ${idx + 1}`}
+                  className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 motion-reduce:transition-none ${
+                    idx === slideIdx ? 'scale-105 opacity-100 motion-reduce:scale-100' : 'scale-100 opacity-0'
+                  }`}
+                />
+              ) : null,
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/40" />
             <div className="absolute right-3 top-3 flex items-center gap-2">
               <span className="rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">

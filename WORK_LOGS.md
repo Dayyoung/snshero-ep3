@@ -7953,3 +7953,9 @@
   - Lv.54 야만용사가 1환생 EP 20 나이트메어에서 즉사 벽에 막히지 않도록 1환생 곡선을 `hpCurve = 18 * 1.068^(ep-1)`, `dmgCurve = 9.5 * 1.045^(ep-1)`, 필드 `hpMult: 10, atkMult: 2.6`으로 재조정(EP 20 일반 몹 2,639 / 공격력 274, 보스 340,896 / 공격력 482).
   - 2환생+ 지옥 난이도를 `hpCurve = 65 * 2.4^(reinc-2) * 1.072^(ep-1)`, `dmgCurve = 24 * 1.75^(reinc-2) * 1.048^(ep-1)`, 필드 `hpMult: 35 * 2.6^(reinc-2), atkMult: 5.2 * 1.85^(reinc-2)`로 단계적 연결.
 - **검증 및 원격 푸시**: `npx tsc --noEmit`(타깃 오류 0건), `npm run build` 성공, EP 20/30 0·1·2환생 수치 검증 및 Lv.54 야만용사 EP 20 나이트메어 Playwright E2E(`alive: true`, `app_errors: []`) 확인 완료 후 `/git-push` 실행.
+
+## 2026-12-24 — 엔딩 크레딧 웹툰 슬라이드쇼 무대사 16:9 순수 일러스트 교체
+- **대사·말풍선 없는 엔딩 컷신 8종 적용 (`src/quest/components/QuestEndingCreditsOverlay.tsx`)**:
+  - 기존 말풍선/대사가 포함된 `/webtoon-v2/{ko|en}/ep40/slice_01..08.webp` 대신 대사 없는 순수 16:9 일러스트 `/webtoon-assets/episode_40/scene_04.webp`, `scene_10.webp`, `scene_18.webp`, `scene_24.webp`, `scene_32.webp`, `scene_38.webp`, `scene_46.webp`, `/webtoon-assets/scene_ending_snshero.webp` 8장으로 교체(`EP40_CLEAN_CUTSCENES`).
+  - 동시 이미지 요청을 줄이기 위해 `idx <= slideIdx + 1` 순차 지연 로딩 적용.
+- **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko&endingCreditSec=6` EP 40 클리어 검증에서 무대사 16:9 일러스트 HTTP `200`, `webtoon-v2/ep40` 미호출, 레이아웃·앱 에러 `0`건 확인.
