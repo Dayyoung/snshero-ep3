@@ -7635,3 +7635,10 @@
   - **40화 에피소드 캠페인 대화** (`src/quest/storyCampaign.ts`): 1~40화 전 화(`EPISODE_BLUEPRINTS`)의 NPC 대화·보스 대사·승리 문구를 웹소설 핵심 대사(`봄은 결코 길을 잃지 않을 걸세`, `성진호흡`, `순백의 유리 불씨`, `십자 흉터의 지도` 등) 중심으로 재작성하고 구조적 화자 오류 7건 수정(EP13 레오나르 자문자답→실리아&카단 대화, EP18 19 20 실피드 여왕·에올루스 자문자답 및 `보안 가동` 오류→실리아·카단·론돌·제피르 코덱스 서사, EP28 `victoryPortrait`→`PORTRAITS.kadan`, EP32 메타 지문 제거, EP39 `Spirit of Ignis`→실리아·카단·아르투스 잔념 해방).
   - **타워·보스 페이즈 조우 대사** (`src/hearthstone/storyEncounterData.ts`): `EPISODE_DIALOGUE_SEEDS` 1~40화의 한/영 대화 및 승리 문구를 개편된 40화 서사에 맞춰 일괄 정합화하고, EP18의 `BLACK SANCTUM SECURITY ACTIVE` / `INCINERATE` 기계식 대사를 검은 성전 기억 석판 서사로 교체.
 - **검증**: `npm run build` 통과(`EXIT=0`), `tsc --noEmit` 기준 `openWorldData.ts`·`elwinHubData.ts`·`storyEncounterData.ts` 0에러 확인(`storyCampaign.ts`는 기존 몹 `NpcSpriteOverrideKind` 미정의 8건 외 신규 에러 없음), `npx tsx` 대사 전수 검증(40개 스테이지·41개 조우 시드·12명 정주 NPC·6명 순회 NPC·14개 시설 전부 한/영 공백 없음, 영문 내 한글 혼입 0건, 자문자답 0건, 제4의 벽 잔재 0건), Playwright 모바일(`390×844` `?lang=ko`/`?lang=en`) 스모크 검증 통과(`overflowOk: true`, `consoleErrors: []`, `pageErrors: []`).
+
+## 2026-12-23 — 배포 버전 보스 스테이지 로딩 크래시(`undefined is not an object (evaluating 'm.hp')`) 수정
+- **원인**: `src/quest/types.ts`·`src/quest/assets.ts`·`src/quest/storyCampaign.ts`에서 참조하는 7종 보스(`boss_bogart`, `boss_bargast`, `boss_lilith`, `boss_barto`, `boss_bonedragon`, `boss_karnak`, `npc_fenrir`)가 원격 저장소에 반영되었으나, 이를 정의한 `src/quest/gameData.ts`의 `MOB_PROPERTIES`·`MOB_LABELS` 수정분이 로컬 미커밋 상태로 남아 배포 번들에서 `MOB_PROPERTIES[spec.kind]`(`m`)가 `undefined`가 되며 `m.hp` 평가 오류(`게임을 불러오지 못했습니다`)가 발생함.
+- **수정 내역**:
+  - `src/quest/gameData.ts`: 7종 보스 `MOB_PROPERTIES` 및 `MOB_LABELS` 정의 반영 확인 및 포함.
+  - `src/quest/engine.ts`: `spawnWave` 및 전투/드랍/언어 전환/배회 몹 스폰의 모든 `MOB_PROPERTIES[...]`·`MOB_LABELS[...]` 조회 지점에 방어 폴백(`MOB_PROPERTIES.boss` / `MOB_PROPERTIES.crimsonraider` / `MOB_LABELS.crimsonraider`) 추가.
+- **검증**: `npm run build` 통과(`EXIT=0`), Playwright 모바일(`390×844 ?lang=ko`, EP7 저장 부팅) 및 데스크톱(`1280×800 ?lang=en`, 보스 스테이지 EP 7·24·30·31·32·33·37·40 전수 로딩)에서 0에러 통과 확인.

@@ -1310,7 +1310,7 @@ export class BrowserQuestEngine {
       this.roamingMobs.push({
         id: rm.id,
         kind: 'mob',
-        name: MOB_LABELS[rm.mobKind][this.lang],
+        name: (MOB_LABELS[rm.mobKind] || MOB_LABELS.crimsonraider)[this.lang],
         spriteId: rm.mobKind,
         mobKind: rm.mobKind,
         gridX: pos.x,
@@ -1877,7 +1877,9 @@ export class BrowserQuestEngine {
         }
         occupied.push(pos);
 
-        const props = MOB_PROPERTIES[spec.kind];
+        const props =
+          MOB_PROPERTIES[spec.kind] ||
+          (spec.isBoss ? MOB_PROPERTIES.boss : MOB_PROPERTIES.crimsonraider);
         const rScale = this.getReincarnationMobScaling();
         const hp = Math.max(20, Math.round(props.hp * (spec.hpMult ?? 1) * rScale.hpMult));
         const atkLvl = Math.max(1, Math.round(props.weapon * (spec.atkMult ?? 1) * rScale.atkMult + rScale.atkFlat));
@@ -1886,7 +1888,7 @@ export class BrowserQuestEngine {
             ? this.lang === 'ko'
               ? spec.nameKo
               : spec.nameEn
-            : MOB_LABELS[spec.kind][this.lang];
+            : (MOB_LABELS[spec.kind] || MOB_LABELS.crimsonraider)[this.lang];
 
         const actor: CharacterActor = {
           id: this.nextId(`mob-${spec.kind}`),
@@ -2676,7 +2678,7 @@ export class BrowserQuestEngine {
     this.player.name = this.getPlayerDisplayNameForStage(this.currentStageDef.episode);
     for (const mob of this.questMobs) {
       if (!mob.isStageBoss && mob.mobKind) {
-        mob.name = MOB_LABELS[mob.mobKind][lang];
+        mob.name = (MOB_LABELS[mob.mobKind] || MOB_LABELS.crimsonraider)[lang];
       } else if (mob.isStageBoss) {
         const wave = this.currentStageDef.waves[this.currentWaveIndex];
         const bossSpec = wave?.mobs.find((m) => m.isBoss);
@@ -2690,7 +2692,7 @@ export class BrowserQuestEngine {
       if (def) em.name = lang === 'ko' ? def.nameKo : def.nameEn;
     }
     for (const rm of this.roamingMobs) {
-      if (rm.mobKind) rm.name = MOB_LABELS[rm.mobKind][lang];
+      if (rm.mobKind) rm.name = (MOB_LABELS[rm.mobKind] || MOB_LABELS.crimsonraider)[lang];
     }
     for (const npc of this.npcs) {
       if (npc.isStoryNpc) {
@@ -4901,7 +4903,7 @@ export class BrowserQuestEngine {
         ? Math.max(
             380,
             Math.round(
-              MOB_PROPERTIES[attacker.mobKind].attackCooldownMs *
+              (MOB_PROPERTIES[attacker.mobKind] || MOB_PROPERTIES.crimsonraider).attackCooldownMs *
                 rScale.cooldownMult *
                 (attacker.isStageBoss ? 0.85 : 1),
             ),
@@ -6268,8 +6270,8 @@ export class BrowserQuestEngine {
       regionId: targetMob?.regionId ?? this.currentRegionId,
       mobId: targetMob?.id,
       mobKind: kind,
-      mobNameKo: targetMob?.name || MOB_LABELS[kind].ko,
-      mobNameEn: targetMob?.name || MOB_LABELS[kind].en,
+      mobNameKo: targetMob?.name || (MOB_LABELS[kind] || MOB_LABELS.crimsonraider).ko,
+      mobNameEn: targetMob?.name || (MOB_LABELS[kind] || MOB_LABELS.crimsonraider).en,
       isElite: Boolean(targetMob?.isFieldElite),
     };
     this.emitHud();
@@ -6963,7 +6965,7 @@ export class BrowserQuestEngine {
       // Roaming field mob defeated -> drop small loot & schedule 35s respawn
       if (victim.isRoamingMob) {
         victim.respawnAt = now + 35_000;
-        const props = MOB_PROPERTIES[mobKind];
+        const props = MOB_PROPERTIES[mobKind] || MOB_PROPERTIES.crimsonraider;
         const dropEntries = Object.entries(props.drops) as Array<[ItemKind, number]>;
         if (dropEntries.length > 0 && Math.random() < 0.4) {
           const picked = dropEntries[0][0];
@@ -6984,7 +6986,7 @@ export class BrowserQuestEngine {
       // Quest mob loot drop
       const aliveRemaining = this.questMobs.filter((m) => !m.isDead).length;
       if (aliveRemaining > 0) {
-        const props = MOB_PROPERTIES[mobKind];
+        const props = MOB_PROPERTIES[mobKind] || MOB_PROPERTIES.crimsonraider;
         const dropEntries = Object.entries(props.drops) as Array<[ItemKind, number]>;
         let dropped: ItemKind | null = null;
         const roll = Math.random() * 100;
@@ -9460,7 +9462,7 @@ export class BrowserQuestEngine {
         return;
       }
 
-      const props = MOB_PROPERTIES[mob.mobKind || 'crimsonraider'];
+      const props = MOB_PROPERTIES[mob.mobKind || 'crimsonraider'] || MOB_PROPERTIES.crimsonraider;
       if (mob.isStageBoss && !this.storyNpcTalked) {
         mob.targetId = null;
         mob.path = [];
