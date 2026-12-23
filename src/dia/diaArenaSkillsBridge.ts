@@ -172,7 +172,12 @@ type DiaArcKind =
   | 'chevron_wave'
   | 'slash_flurry'
   | 'whirlwind_spin'
-  | 'corpse_gore';
+  | 'corpse_gore'
+  | 'warcry_wave'
+  | 'heal_pulse'
+  | 'curse_burst'
+  | 'holy_wave'
+  | 'shadow_veil';
 
 interface DiaArcEffect {
   kind: DiaArcKind;
@@ -1024,6 +1029,20 @@ function findNearestMobFrom(engine: any, x: number, y: number, maxRange = 640): 
   return best;
 }
 
+type DiaParticleShape = 'dot' | 'cross' | 'shard' | 'spark' | 'ring' | 'star';
+type DiaHitFxKind =
+  | 'fire'
+  | 'cold'
+  | 'lightning'
+  | 'poison'
+  | 'holy'
+  | 'magic'
+  | 'stun'
+  | 'warcry'
+  | 'curse'
+  | 'shadow'
+  | 'physical';
+
 interface DiaJuiceParticle {
   x: number;
   y: number;
@@ -1035,6 +1054,8 @@ interface DiaJuiceParticle {
   maxLife: number;
   size: number;
   color: string;
+  shape?: DiaParticleShape;
+  gravity?: number;
 }
 
 interface DiaImpactFlash {
@@ -1053,27 +1074,111 @@ function spawnDiaJuiceParticles(
   y: number,
   color: string,
   count = 5,
+  shape: DiaParticleShape = 'dot',
+  gravity = 380,
 ) {
-  if (!engine || engine.perfTier === 'low') return;
+  if (!engine) return;
   if (!engine.__diaJuiceParticles) engine.__diaJuiceParticles = [];
   const arr: DiaJuiceParticle[] = engine.__diaJuiceParticles;
-  for (let i = 0; i < count; i++) {
+  const isLow = engine.perfTier === 'low';
+  const finalCount = isLow ? Math.max(1, Math.ceil(count * 0.45)) : count;
+  const maxCap = isLow ? 48 : 150;
+  for (let i = 0; i < finalCount; i++) {
     const a = Math.random() * Math.PI * 2;
-    const sp = 55 + Math.random() * 110;
+    const sp = gravity < 0 ? 18 + Math.random() * 44 : 52 + Math.random() * 115;
+    const life = gravity < 0 ? 0.52 + Math.random() * 0.28 : 0.3 + Math.random() * 0.24;
     arr.push({
-      x,
-      y,
-      z: 10 + Math.random() * 10,
+      x: x + (Math.random() - 0.5) * 16,
+      y: y + (Math.random() - 0.5) * 12,
+      z: gravity < 0 ? 8 + Math.random() * 16 : 10 + Math.random() * 12,
       vx: Math.cos(a) * sp,
       vy: Math.sin(a) * sp,
-      vz: 85 + Math.random() * 115,
-      life: 0.28 + Math.random() * 0.22,
-      maxLife: 0.5,
-      size: 3.2 + Math.random() * 2.8,
+      vz: gravity < 0 ? 58 + Math.random() * 55 : 85 + Math.random() * 115,
+      life,
+      maxLife: life,
+      size: shape === 'cross' || shape === 'star' ? 4.4 + Math.random() * 2.2 : 3.2 + Math.random() * 2.8,
       color,
+      shape,
+      gravity,
     });
   }
-  if (arr.length > 90) arr.splice(0, arr.length - 90);
+  if (arr.length > maxCap) arr.splice(0, arr.length - maxCap);
+}
+
+function spawnHealParticles(
+  engine: any,
+  x: number,
+  y: number,
+  hpGain: number,
+  mpGain = 0,
+  color = '#4ade80',
+  showRing = true,
+) {
+  if (!engine) return;
+  const now = Date.now();
+  if (hpGain > 0 || !mpGain) {
+    spawnDiaJuiceParticles(engine, x, y, color, showRing ? 8 : 5, 'cross', -130);
+  }
+  if (mpGain > 0) {
+    spawnDiaJuiceParticles(engine, x, y, '#60a5fa', showRing ? 6 : 4, 'cross', -140);
+  }
+  if (showRing && (engine.__diaHealPulseAt || 0) < now - 650) {
+    engine.__diaHealPulseAt = now;
+    pushArcEffect(engine, {
+      kind: 'heal_pulse',
+      x,
+      y,
+      angle: 0,
+      radius: 78,
+      life: 0.58,
+      maxLife: 0.58,
+      color,
+      secondaryColor: '#fef08a',
+    });
+  }
+  if ((hpGain >= 2 || mpGain >= 2) && (engine.__diaHealTxtFxAt || 0) < now - 520) {
+    engine.__diaHealTxtFxAt = now;
+    const parts: string[] = [];
+    if (hpGain >= 2) parts.push(`+${Math.round(hpGain)} HP`);
+    if (mpGain >= 2) parts.push(`+${Math.round(mpGain)} MP`);
+    pushFloatingTextSafe(
+      engine,
+      x + (Math.random() - 0.5) * 18,
+      y - 38,
+      parts.join(' '),
+      hpGain >= 2 ? '#4ade80' : '#60a5fa',
+      0.85,
+      hpGain >= 25,
+    );
+  }
+}
+
+const HIT_FX_SPEC: Record<DiaHitFxKind, { color: string; shape: DiaParticleShape; gravity: number }> = {
+  fire: { color: '#f97316', shape: 'dot', gravity: -160 },
+  cold: { color: '#7dd3fc', shape: 'shard', gravity: 240 },
+  lightning: { color: '#fde047', shape: 'spark', gravity: 80 },
+  poison: { color: '#4ade80', shape: 'dot', gravity: -110 },
+  holy: { color: '#fef08a', shape: 'star', gravity: -120 },
+  magic: { color: '#c084fc', shape: 'shard', gravity: 120 },
+  stun: { color: '#fde047', shape: 'star', gravity: -60 },
+  warcry: { color: '#fbbf24', shape: 'ring', gravity: 60 },
+  curse: { color: '#dc2626', shape: 'ring', gravity: -100 },
+  shadow: { color: '#a855f7', shape: 'shard', gravity: -90 },
+  physical: { color: '#fb923c', shape: 'spark', gravity: 360 },
+};
+
+function spawnAoEHitParticles(
+  engine: any,
+  mob: any,
+  kind: DiaHitFxKind,
+  now: number,
+  count = 5,
+) {
+  if (!engine || !mob) return;
+  if ((mob.__diaHitFxAt || 0) >= now - 130) return;
+  mob.__diaHitFxAt = now;
+  const spec = HIT_FX_SPEC[kind] || HIT_FX_SPEC.physical;
+  spawnDiaJuiceParticles(engine, mob.x, mob.y, spec.color, count, spec.shape, spec.gravity);
 }
 
 function pushDiaImpactFlash(
@@ -1201,6 +1306,7 @@ function damageMobWithCurseMod(
   if (curse && curse.until > now && curse.id === 'nec_life_tap' && elem === 'physical' && engine.hp < engine.maxHp) {
     const tapHeal = Math.min(Math.max(5, Math.round(engine.maxHp * 0.35)), Math.max(3, Math.round(finalDmg * 0.5)));
     engine.hp = Math.min(engine.maxHp, engine.hp + tapHeal);
+    spawnHealParticles(engine, engine.playerX, engine.playerY, tapHeal, 0, '#f43f5e', false);
   }
 
   // Physical combat procs: Deadly Strike (2x), Crushing Blow (% Current HP), Open Wounds (8s bleed + stop regen), Life/Mana Steal
@@ -1275,14 +1381,22 @@ function damageMobWithCurseMod(
   wearDiaEquippedDurability(1);
 
   if (finalDmg >= 28 || isElemental || elem !== 'physical') {
-    pushDiaImpactFlash(engine, mob.x, mob.y, 'vfx_crit_flash', isElemental ? 46 : 56);
-    spawnDiaJuiceParticles(
-      engine,
-      mob.x,
-      mob.y,
-      isElemental ? '#fde047' : '#fb923c',
-      isElemental ? 3 : 4,
-    );
+    const hitKind: DiaHitFxKind =
+      elem === 'fire' || elem === 'cold' || elem === 'lightning' || elem === 'poison' || elem === 'magic'
+        ? elem
+        : 'physical';
+    const flashVfx: DiaZeldaVfxKey =
+      elem === 'fire'
+        ? 'vfx_fire_burst'
+        : elem === 'cold'
+          ? 'vfx_frost_nova'
+          : elem === 'lightning'
+            ? 'vfx_lightning_orb'
+            : elem === 'poison'
+              ? 'vfx_poison_nova'
+              : 'vfx_crit_flash';
+    pushDiaImpactFlash(engine, mob.x, mob.y, flashVfx, isElemental ? 46 : 56);
+    spawnAoEHitParticles(engine, mob, hitKind, now, isElemental ? 5 : 4);
   }
 }
 
@@ -1824,53 +1938,152 @@ function execDiaSkillInTower(
     'pal_sanctuary', 'pal_fanaticism', 'pal_conviction',
   ].includes(skill.id))) {
     if (skill.id === 'pal_holy_freeze') {
-      for (const m of queryMobsSafe(engine, px, py, 210)) {
-        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.68), stats, now, true);
+      const mobs = queryMobsSafe(engine, px, py, 210);
+      for (const m of mobs) {
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.68), stats, now, true, 'cold');
         if (engine.status !== 'running') return;
         m.chillUntil = Math.max(m.chillUntil || 0, now + 2600);
         m.slowTimer = Math.max(m.slowTimer || 0, 2.4);
+        spawnAoEHitParticles(engine, m, 'cold', now, 5);
       }
+      pushArcEffect(engine, {
+        kind: 'frost_nova',
+        x: px,
+        y: py,
+        angle: 0,
+        radius: 175,
+        life: 0.44,
+        maxLife: 0.44,
+        color: '#bae6fd',
+        secondaryColor: '#38bdf8',
+      });
     } else if (skill.id === 'pal_holy_shock') {
-      for (const m of queryMobsSafe(engine, px, py, 230).slice(0, 4)) {
-        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.92), stats, now, true);
+      const mobs = queryMobsSafe(engine, px, py, 230).slice(0, 5);
+      for (const m of mobs) {
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.92), stats, now, true, 'lightning');
         if (engine.status !== 'running') return;
+        spawnAoEHitParticles(engine, m, 'lightning', now, 6);
         pushArcEffect(engine, {
           kind: 'sky_bolt',
           x: m.x,
           y: m.y,
           angle: 0,
-          radius: 36,
-          life: 0.25,
-          maxLife: 0.25,
+          radius: 40,
+          life: 0.28,
+          maxLife: 0.28,
           color: '#ffffff',
           secondaryColor: '#38bdf8',
         });
       }
+      pushArcEffect(engine, {
+        kind: 'holy_wave',
+        x: px,
+        y: py,
+        angle: 0,
+        radius: 185,
+        life: 0.45,
+        maxLife: 0.45,
+        color: '#7dd3fc',
+        secondaryColor: '#38bdf8',
+      });
     } else if (skill.id === 'pal_holy_fire') {
-      for (const m of queryMobsSafe(engine, px, py, 200)) {
-        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.65), stats, now, true);
+      const mobs = queryMobsSafe(engine, px, py, 200);
+      for (const m of mobs) {
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.65), stats, now, true, 'fire');
         if (engine.status !== 'running') return;
         m.burnTimer = Math.max(m.burnTimer || 0, 2.2);
+        spawnAoEHitParticles(engine, m, 'fire', now, 5);
       }
+      pushArcEffect(engine, {
+        kind: 'holy_wave',
+        x: px,
+        y: py,
+        angle: 0,
+        radius: 175,
+        life: 0.46,
+        maxLife: 0.46,
+        color: '#fb923c',
+        secondaryColor: '#ea580c',
+      });
     } else if (skill.id === 'pal_sanctuary') {
       for (const m of queryMobsSafe(engine, px, py, 165)) {
-        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.75), stats, now, true);
+        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.75), stats, now, true, 'magic');
         if (engine.status !== 'running') return;
         const ka = Math.atan2(m.y - py, m.x - px);
         m.x += Math.cos(ka) * 18;
         m.y += Math.sin(ka) * 18;
+        spawnAoEHitParticles(engine, m, 'holy', now, 5);
       }
+      pushArcEffect(engine, {
+        kind: 'holy_wave',
+        x: px,
+        y: py,
+        angle: 0,
+        radius: 165,
+        life: 0.46,
+        maxLife: 0.46,
+        color: '#e0f2fe',
+        secondaryColor: '#93c5fd',
+      });
     } else if (skill.id === 'pal_conviction') {
-      for (const m of queryMobsSafe(engine, px, py, 230)) {
+      const mobs = queryMobsSafe(engine, px, py, 230);
+      for (const m of mobs) {
         m.__diaCurse = { id: 'nec_lower_resist', until: now + 3500 };
+        spawnAoEHitParticles(engine, m, 'curse', now, 4);
       }
-    } else if (skill.id === 'pal_prayer' || skill.id === 'pal_cleansing' || skill.id === 'pal_redemption' || skill.id === 'pal_meditation') {
+      if (mobs.length > 0) {
+        pushArcEffect(engine, {
+          kind: 'curse_burst',
+          x: px,
+          y: py,
+          angle: 0,
+          radius: 190,
+          life: 0.46,
+          maxLife: 0.46,
+          color: '#4ade80',
+          secondaryColor: '#22c55e',
+        });
+      }
+    } else if (
+      skill.id === 'pal_prayer' ||
+      skill.id === 'pal_cleansing' ||
+      skill.id === 'pal_redemption' ||
+      skill.id === 'pal_meditation' ||
+      skill.id === 'pal_salvation'
+    ) {
+      let hpGain = 0;
+      let mpGain = 0;
       if (engine.hp < engine.maxHp) {
-        engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(3, Math.round((engine.maxHp || 100) * 0.03)));
+        const before = engine.hp;
+        engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(4, Math.round((engine.maxHp || 100) * 0.035)));
+        hpGain = engine.hp - before;
       }
       if (engine.mp < engine.maxMp) {
-        engine.mp = Math.min(engine.maxMp, engine.mp + 6);
+        const beforeMp = engine.mp;
+        engine.mp = Math.min(engine.maxMp, engine.mp + 7);
+        mpGain = engine.mp - beforeMp;
       }
+      const pulseCol =
+        skill.id === 'pal_meditation'
+          ? '#60a5fa'
+          : skill.id === 'pal_cleansing'
+            ? '#67e8f9'
+            : skill.id === 'pal_redemption'
+              ? '#fbbf24'
+              : '#4ade80';
+      spawnHealParticles(engine, px, py, hpGain || 3, mpGain, pulseCol, true);
+    } else {
+      pushArcEffect(engine, {
+        kind: 'holy_wave',
+        x: px,
+        y: py,
+        angle: 0,
+        radius: 135,
+        life: 0.42,
+        maxLife: 0.42,
+        color,
+        secondaryColor: '#fde047',
+      });
     }
     return;
   }
@@ -1988,7 +2201,7 @@ function execDiaSkillInTower(
   }
 
   if (skill.id === 'nec_poison_nova') {
-    // Authentic D2 Poison Nova: 360-degree expanding ring of 24 acid-green poison puffs!
+    // Authentic D2 Poison Nova: 360-degree expanding ring of 24 acid-green poison puffs + central toxic wave!
     const puffs = 24;
     for (let i = 0; i < puffs; i++) {
       const a = (i / puffs) * Math.PI * 2;
@@ -2013,6 +2226,17 @@ function execDiaSkillInTower(
         color: '#4ade80',
       });
     }
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: 175,
+      life: 0.48,
+      maxLife: 0.48,
+      color: '#4ade80',
+      secondaryColor: '#22c55e',
+    });
     return;
   }
 
@@ -2034,8 +2258,18 @@ function execDiaSkillInTower(
 
   // All 10 Necromancer Curses + Warlock Hexes / Death Mark
   if (skill.id.startsWith('nec_') && DIA_CLASS_MAP.necromancer.trees[2].skills.some((s) => s.id === skill.id)) {
-    const r = 140 + rank * 6;
+    const r = 145 + rank * 6;
     const hitMobs = queryMobsSafe(engine, tx, ty, r);
+    const curseCol =
+      skill.id === 'nec_decrepify'
+        ? '#60a5fa'
+        : skill.id === 'nec_lower_resist'
+          ? '#4ade80'
+          : skill.id === 'nec_life_tap'
+            ? '#f43f5e'
+            : skill.id === 'nec_amplify_damage'
+              ? '#f97316'
+              : '#c084fc';
     for (const m of hitMobs) {
       m.__diaCurse = { id: skill.id, until: now + 6500 };
       if (skill.id === 'nec_decrepify' || skill.id === 'nec_dim_vision' || skill.id === 'nec_weaken') {
@@ -2046,16 +2280,17 @@ function execDiaSkillInTower(
         m.x += Math.cos(fa) * 28;
         m.y += Math.sin(fa) * 28;
       }
+      spawnDiaJuiceParticles(engine, m.x, m.y, curseCol, 4, 'ring', -100);
     }
     pushArcEffect(engine, {
-      kind: 'ring_nova',
+      kind: 'curse_burst',
       x: tx,
       y: ty,
       angle: 0,
       radius: r,
-      life: 0.42,
-      maxLife: 0.42,
-      color: skill.id === 'nec_decrepify' ? '#60a5fa' : skill.id === 'nec_lower_resist' ? '#4ade80' : '#f97316',
+      life: 0.54,
+      maxLife: 0.54,
+      color: curseCol,
       secondaryColor: '#dc2626',
     });
     return;
@@ -2160,7 +2395,9 @@ function execDiaSkillInTower(
       color: '#e0f2fe',
     });
     if (engine.hp < engine.maxHp) {
-      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(3, Math.round(engine.maxHp * 0.025)));
+      const hbHeal = Math.max(4, Math.round(engine.maxHp * 0.03));
+      engine.hp = Math.min(engine.maxHp, engine.hp + hbHeal);
+      spawnHealParticles(engine, px, py, hbHeal, 0, '#fef08a', true);
     }
     return;
   }
@@ -2182,16 +2419,17 @@ function execDiaSkillInTower(
       true,
     );
     pushArcEffect(engine, {
-      kind: 'ring_nova',
+      kind: 'holy_wave',
       x: px,
       y: py,
       angle: 0,
-      radius: 74,
-      life: 0.45,
-      maxLife: 0.45,
+      radius: 105,
+      life: 0.56,
+      maxLife: 0.56,
       color: '#fef08a',
       secondaryColor: '#d4af37',
     });
+    spawnDiaJuiceParticles(engine, px, py, '#fef08a', 10, 'star', -100);
     return;
   }
 
@@ -2242,19 +2480,20 @@ function execDiaSkillInTower(
 
   if (skill.id === 'sor_frost_nova') {
     for (const m of queryMobsSafe(engine, px, py, 165)) {
-      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.05), stats, now, true);
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.05), stats, now, true, 'cold');
       if (engine.status !== 'running') return;
       m.chillUntil = Math.max(m.chillUntil || 0, now + 3200);
       m.slowTimer = Math.max(m.slowTimer || 0, 3.0);
+      spawnAoEHitParticles(engine, m, 'cold', now, 6);
     }
     pushArcEffect(engine, {
       kind: 'frost_nova',
       x: px,
       y: py,
       angle: 0,
-      radius: 165,
-      life: 0.48,
-      maxLife: 0.48,
+      radius: 175,
+      life: 0.54,
+      maxLife: 0.54,
       color: '#e0f2fe',
       secondaryColor: '#38bdf8',
     });
@@ -2397,6 +2636,7 @@ function execDiaSkillInTower(
       const cappedDmg = Math.max(1, Math.min(desiredDmg, curMobHp - floorHp));
       damageMobWithCurseMod(engine, m, cappedDmg, stats, now, true, 'lightning');
       if (engine.status !== 'running') return;
+      spawnAoEHitParticles(engine, m, 'lightning', now, 6);
     }
     pushArcEffect(engine, {
       kind: 'lightning_nova',
@@ -2404,8 +2644,8 @@ function execDiaSkillInTower(
       y: py,
       angle: 0,
       radius: r,
-      life: 0.42,
-      maxLife: 0.42,
+      life: 0.48,
+      maxLife: 0.48,
       color: '#ffffff',
       secondaryColor: '#38bdf8',
     });
@@ -2413,10 +2653,11 @@ function execDiaSkillInTower(
   }
 
   if (skill.id === 'sor_nova') {
-    const r = 175;
+    const r = 185;
     for (const m of queryMobsSafe(engine, px, py, r)) {
       damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.18), stats, now, true, 'lightning');
       if (engine.status !== 'running') return;
+      spawnAoEHitParticles(engine, m, 'lightning', now, 6);
     }
     pushArcEffect(engine, {
       kind: 'lightning_nova',
@@ -2424,8 +2665,8 @@ function execDiaSkillInTower(
       y: py,
       angle: 0,
       radius: r,
-      life: 0.42,
-      maxLife: 0.42,
+      life: 0.48,
+      maxLife: 0.48,
       color: '#ffffff',
       secondaryColor: '#38bdf8',
     });
@@ -2674,12 +2915,23 @@ function execDiaSkillInTower(
         x: tx,
         y: ty,
         angle: 0,
-        radius: 135,
+        radius: 145,
         life: 7.0,
         maxLife: 7.0,
         tickTimer: 0.5,
         dmg: Math.round(baseDmg * 0.5),
         color: '#86efac',
+      });
+      pushArcEffect(engine, {
+        kind: 'warcry_wave',
+        x: tx,
+        y: ty,
+        angle: 0,
+        radius: 145,
+        life: 0.62,
+        maxLife: 0.62,
+        color: '#86efac',
+        secondaryColor: '#fde68a',
       });
       return;
     }
@@ -2690,35 +2942,69 @@ function execDiaSkillInTower(
           ? '#f59e0b'
           : skill.id === 'bar_battle_command'
             ? '#ef4444'
-            : skill.id === 'bar_howl'
-              ? '#4ade80'
-              : '#f8fafc';
-    const r = 165 + rank * 5;
+            : skill.id === 'bar_battle_cry'
+              ? '#c084fc'
+              : skill.id === 'bar_taunt'
+                ? '#fb923c'
+                : skill.id === 'bar_howl'
+                  ? '#4ade80'
+                  : skill.id === 'bar_war_cry'
+                    ? '#fef08a'
+                    : '#f8fafc';
+    const crySecondary =
+      skill.id === 'bar_shout'
+        ? '#93c5fd'
+        : skill.id === 'bar_battle_orders'
+          ? '#fef08a'
+          : skill.id === 'bar_battle_command'
+            ? '#fca5a5'
+            : skill.id === 'bar_battle_cry'
+              ? '#e9d5ff'
+              : '#fde68a';
+    const r = 185 + Math.min(90, rank * 6);
     for (const m of queryMobsSafe(engine, px, py, r)) {
       if (skill.id === 'bar_war_cry' || skill.id === 'bar_battle_cry' || skill.id === 'bar_taunt') {
-        damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.15), stats, now, false);
+        damageMobWithCurseMod(
+          engine,
+          m,
+          Math.round(baseDmg * (skill.id === 'bar_war_cry' ? 1.32 : 1.15)),
+          stats,
+          now,
+          false,
+        );
         if (engine.status !== 'running') return;
         if (skill.id === 'bar_war_cry') {
-          m.__diaCurse = { id: 'stun', until: now + 2600 };
-          m.slowTimer = Math.max(m.slowTimer || 0, 2.4);
+          m.__diaCurse = { id: 'stun', until: now + 2800 };
+          m.slowTimer = Math.max(m.slowTimer || 0, 2.6);
+          spawnAoEHitParticles(engine, m, 'stun', now, 7);
         } else if (skill.id === 'bar_battle_cry') {
           m.__diaBattleCryUntil = now + 8500;
           m.__diaBattleCryRedPct = Math.min(50, 25 + finalRank);
           m.__diaBattleCryDefRedPct = Math.min(90, 50 + finalRank * 2);
           m.__diaCurse = { id: 'bar_battle_cry', until: now + 8500 };
+          spawnAoEHitParticles(engine, m, 'curse', now, 5);
+        } else {
+          m.slowTimer = Math.max(m.slowTimer || 0, 1.8);
+          spawnAoEHitParticles(engine, m, 'warcry', now, 5);
         }
       } else if (skill.id === 'bar_howl' && !m.isBoss) {
         const dx = m.x - px;
         const dy = m.y - py;
         const d = Math.hypot(dx, dy) || 1;
-        m.x = Math.max(-520, Math.min(520, m.x + (dx / d) * 75));
-        m.y = Math.max(-520, Math.min(520, m.y + (dy / d) * 75));
-        m.slowTimer = Math.max(m.slowTimer || 0, 2.2);
+        m.x = Math.max(-520, Math.min(520, m.x + (dx / d) * 85));
+        m.y = Math.max(-520, Math.min(520, m.y + (dy / d) * 85));
+        m.slowTimer = Math.max(m.slowTimer || 0, 2.4);
+        spawnDiaJuiceParticles(engine, m.x, m.y, '#4ade80', 5, 'ring', -80);
       }
+    }
+    if (skill.id === 'bar_war_cry') {
+      engine.shakeTimer = Math.max(engine.shakeTimer || 0, 0.24);
+      engine.shakePower = Math.max(engine.shakePower || 0, 6);
     }
     if (skill.id === 'bar_shout') {
       setDiaLiveCombatBuff('shout', finalRank, 35000, now);
       syncDiaStatsToArena(engine, now, true);
+      spawnDiaJuiceParticles(engine, px, py, '#60a5fa', 10, 'ring', -120);
       pushFloatingTextSafe(
         engine,
         px,
@@ -2734,12 +3020,15 @@ function execDiaSkillInTower(
       const boPct = getD2BattleOrdersLifeManaPct(finalRank);
       setDiaLiveCombatBuff('battle_orders', finalRank, 35000, now);
       syncDiaStatsToArena(engine, now, true);
-      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(8, Math.round(engine.maxHp * 0.08)));
-      engine.mp = Math.min(engine.maxMp, engine.mp + Math.max(8, Math.round(engine.maxMp * 0.12)));
+      const boHp = Math.max(8, Math.round(engine.maxHp * 0.08));
+      const boMp = Math.max(8, Math.round(engine.maxMp * 0.12));
+      engine.hp = Math.min(engine.maxHp, engine.hp + boHp);
+      engine.mp = Math.min(engine.maxMp, engine.mp + boMp);
+      spawnHealParticles(engine, px, py, boHp, boMp, '#f59e0b', false);
       pushFloatingTextSafe(
         engine,
         px,
-        py - 48,
+        py - 54,
         engine.lang === 'ko' ? `전투 지시! 생명·마나+${boPct}%` : `Battle Orders! Life/Mana+${boPct}%`,
         '#f59e0b',
         1.25,
@@ -2748,6 +3037,7 @@ function execDiaSkillInTower(
     } else if (skill.id === 'bar_battle_command') {
       setDiaLiveCombatBuff('battle_command', finalRank, 35000, now);
       syncDiaStatsToArena(engine, now, true);
+      spawnDiaJuiceParticles(engine, px, py, '#ef4444', 12, 'star', -130);
       pushFloatingTextSafe(
         engine,
         px,
@@ -2757,22 +3047,25 @@ function execDiaSkillInTower(
         1.2,
         true,
       );
-    } else if (skill.id === 'bar_find_potion') {
-      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(5, Math.round(engine.maxHp * 0.05)));
-      engine.mp = Math.min(engine.maxMp, engine.mp + 8);
+    } else if (skill.id === 'bar_find_potion' || skill.id === 'bar_find_item') {
+      const fpHp = Math.max(6, Math.round(engine.maxHp * 0.06));
+      const fpMp = 10;
+      engine.hp = Math.min(engine.maxHp, engine.hp + fpHp);
+      engine.mp = Math.min(engine.maxMp, engine.mp + fpMp);
+      spawnHealParticles(engine, px, py, fpHp, fpMp, '#4ade80', false);
     }
-    engine.__diaBarbCryColor = skill.id === 'bar_battle_cry' ? '#c084fc' : cryColor;
+    engine.__diaBarbCryColor = cryColor;
     engine.__diaBarbCryUntil = now + 12000;
     pushArcEffect(engine, {
-      kind: 'ring_nova',
+      kind: 'warcry_wave',
       x: px,
       y: py,
       angle: 0,
       radius: r,
-      life: 0.48,
-      maxLife: 0.48,
-      color: skill.id === 'bar_battle_cry' ? '#c084fc' : cryColor,
-      secondaryColor: '#fde68a',
+      life: 0.72,
+      maxLife: 0.72,
+      color: cryColor,
+      secondaryColor: crySecondary,
     });
     return;
   }
@@ -3143,8 +3436,69 @@ function execDiaSkillInTower(
     return;
   }
 
+  if (skill.id === 'asn_cloak_of_shadows') {
+    const r = 210;
+    for (const m of queryMobsSafe(engine, px, py, r)) {
+      m.__diaCurse = { id: 'nec_dim_vision', until: now + 6000 };
+      m.slowTimer = Math.max(m.slowTimer || 0, 4.2);
+      spawnAoEHitParticles(engine, m, 'shadow', now, 6);
+    }
+    pushArcEffect(engine, {
+      kind: 'shadow_veil',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: r,
+      life: 0.68,
+      maxLife: 0.68,
+      color: '#a855f7',
+      secondaryColor: '#1e1b4b',
+    });
+    return;
+  }
+
+  if (skill.id === 'asn_mind_blast') {
+    const r = 155;
+    for (const m of queryMobsSafe(engine, tx, ty, r)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.25), stats, now, true, 'magic');
+      if (engine.status !== 'running') return;
+      m.__diaCurse = { id: 'stun', until: now + 2800 };
+      m.slowTimer = Math.max(m.slowTimer || 0, 2.5);
+      if (!m.isBoss) {
+        const kd = Math.atan2(m.y - ty, m.x - tx);
+        m.x = Math.max(-520, Math.min(520, m.x + Math.cos(kd) * 42));
+        m.y = Math.max(-520, Math.min(520, m.y + Math.sin(kd) * 42));
+      }
+      spawnAoEHitParticles(engine, m, 'stun', now, 7);
+    }
+    pushArcEffect(engine, {
+      kind: 'shadow_veil',
+      x: tx,
+      y: ty,
+      angle: 0,
+      radius: r,
+      life: 0.56,
+      maxLife: 0.56,
+      color: '#f472b6',
+      secondaryColor: '#c084fc',
+    });
+    return;
+  }
+
   if (skill.id === 'asn_fade') {
     engine.__diaFadeUntil = now + 22000;
+    pushArcEffect(engine, {
+      kind: 'shadow_veil',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: 120,
+      life: 0.55,
+      maxLife: 0.55,
+      color: '#cbd5e1',
+      secondaryColor: '#475569',
+    });
+    spawnDiaJuiceParticles(engine, px, py, '#cbd5e1', 8, 'shard', -110);
     return;
   }
 
@@ -3495,8 +3849,11 @@ function execDiaSkillInTower(
       if (engine.status !== 'running') return;
     }
     if (hits > 0) {
-      engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(6, Math.round((engine.maxHp || 100) * 0.06)));
-      engine.mp = Math.min(engine.maxMp, engine.mp + Math.max(8, Math.round((engine.maxMp || 100) * 0.1)));
+      const hHp = Math.max(6, Math.round((engine.maxHp || 100) * 0.06));
+      const hMp = Math.max(8, Math.round((engine.maxMp || 100) * 0.1));
+      engine.hp = Math.min(engine.maxHp, engine.hp + hHp);
+      engine.mp = Math.min(engine.maxMp, engine.mp + hMp);
+      spawnHealParticles(engine, px, py, hHp, hMp, '#4ade80', false);
     }
     pushArcEffect(engine, {
       kind: 'slash_flurry',
@@ -3513,20 +3870,21 @@ function execDiaSkillInTower(
   }
 
   if (skill.id === 'dru_shock_wave') {
-    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 80, py + Math.sin(ang) * 80, 115)) {
+    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 80, py + Math.sin(ang) * 80, 125)) {
       damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.18), stats, now, false);
       if (engine.status !== 'running') return;
       m.__diaCurse = { id: 'stun', until: now + 3000 };
       m.slowTimer = Math.max(m.slowTimer || 0, 2.8);
+      spawnAoEHitParticles(engine, m, 'stun', now, 7);
     }
     pushArcEffect(engine, {
       kind: 'chevron_wave',
       x: px,
       y: py,
       angle: ang,
-      radius: 145,
-      life: 0.45,
-      maxLife: 0.45,
+      radius: 155,
+      life: 0.48,
+      maxLife: 0.48,
       color: '#fde68a',
       secondaryColor: '#d97706',
     });
@@ -3754,9 +4112,10 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
       }
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
-      pt.vz -= 420 * dt;
+      const g = pt.gravity ?? 380;
+      pt.vz -= g * dt;
       pt.z += pt.vz * dt;
-      if (pt.z < 0) {
+      if (pt.z < 0 && g >= 0) {
         pt.z = 0;
         pt.vz = Math.abs(pt.vz) * 0.42;
       }
@@ -4016,9 +4375,12 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
             } else if (s.skillId === 'nec_fire_golem' || s.skillId === 'dru_poison_creeper') {
               target.burnTimer = Math.max(target.burnTimer || 0, 2.5);
             } else if ((s.skillId === 'nec_blood_golem' || s.skillId === 'dru_carrion_vine') && engine.hp < engine.maxHp) {
-              engine.hp = Math.min(engine.maxHp, engine.hp + Math.max(2, Math.round(s.dmg * 0.08)));
+              const sHeal = Math.max(3, Math.round(s.dmg * 0.08));
+              engine.hp = Math.min(engine.maxHp, engine.hp + sHeal);
+              spawnHealParticles(engine, engine.playerX, engine.playerY, sHeal, 0, s.skillId === 'nec_blood_golem' ? '#f43f5e' : '#4ade80', false);
             } else if (s.skillId === 'dru_solar_creeper' && engine.mp < engine.maxMp) {
-              engine.mp = Math.min(engine.maxMp, engine.mp + 3);
+              engine.mp = Math.min(engine.maxMp, engine.mp + 4);
+              spawnHealParticles(engine, engine.playerX, engine.playerY, 0, 4, '#60a5fa', false);
             }
             if (engine.status !== 'running') return;
           } else if (s.skillId === 'asn_lightning_sentry' || s.skillId === 'asn_death_sentry') {
@@ -5173,6 +5535,178 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.drawImage(orbImg, fsx - osz * 0.5, fsy - osz * 0.5, osz, osz);
         ctx.restore();
       }
+    } else if (fx.kind === 'warcry_wave') {
+      // Authentic D2 Barbarian Warcry: 3 staggered concentric isometric sonic shockwaves + central surge pillar
+      ctx.save();
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      for (let w = 0; w < 3; w++) {
+        const wProg = Math.min(1, Math.max(0, (progress - w * 0.14) / 0.72));
+        if (wProg <= 0 || wProg >= 1) continue;
+        const ease = 1 - Math.pow(1 - wProg, 2);
+        const r = fx.radius * (0.14 + ease * 0.88);
+        const wAlpha = (1 - wProg) * (w === 0 ? 0.92 : w === 1 ? 0.74 : 0.56);
+        ctx.globalAlpha = wAlpha * alpha;
+        ctx.strokeStyle = w === 0 ? fx.color : fx.secondaryColor;
+        ctx.lineWidth = (4.6 - w * 1.1) * scale;
+        ctx.beginPath();
+        ctx.ellipse(fsx, fsy, groundRx(r), groundRy(r), 0, 0, Math.PI * 2);
+        ctx.stroke();
+        if (w === 0) {
+          ctx.fillStyle = fx.color;
+          ctx.globalAlpha = wAlpha * 0.14 * alpha;
+          ctx.fill();
+        }
+      }
+      // 12 sonic pressure spikes radiating outward
+      ctx.globalAlpha = alpha * 0.82;
+      ctx.strokeStyle = fx.secondaryColor;
+      ctx.lineWidth = 2.0 * scale;
+      const rOuter = fx.radius * (0.2 + progress * 0.85);
+      const rInner = rOuter * 0.68;
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2 + progress * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(fsx + Math.cos(a) * groundRx(rInner), fsy + Math.sin(a) * groundRy(rInner));
+        ctx.lineTo(fsx + Math.cos(a) * groundRx(rOuter), fsy + Math.sin(a) * groundRy(rOuter));
+        ctx.stroke();
+      }
+      // Central vertical warcry pillar
+      if (progress < 0.65) {
+        const beamH = (44 + progress * 65) * scale;
+        const grad = ctx.createLinearGradient(fsx, fsy - beamH, fsx, fsy + 6 * scale);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.55, fx.color);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.globalAlpha = (1 - progress / 0.65) * 0.55;
+        ctx.fillStyle = grad;
+        ctx.fillRect(fsx - 14 * scale, fsy - beamH, 28 * scale, beamH + 6 * scale);
+      }
+      ctx.restore();
+    } else if (fx.kind === 'heal_pulse') {
+      // Authentic D2 Prayer / Cleansing / Meditation healing radiance + rising pillar
+      const ease = 1 - Math.pow(1 - progress, 2);
+      const r = fx.radius * (0.22 + ease * 0.78);
+      const healImg = getDiaZeldaVfxImage('vfx_heal_aura');
+      if (healImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.55);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const sz = r * 1.65 * scale;
+        ctx.drawImage(healImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
+      ctx.save();
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = fx.color;
+      ctx.globalAlpha = alpha * 0.16;
+      ctx.beginPath();
+      ctx.ellipse(fsx, fsy, groundRx(r), groundRy(r), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha * 0.88;
+      ctx.strokeStyle = fx.color;
+      ctx.lineWidth = 3.2 * scale;
+      ctx.stroke();
+      ctx.strokeStyle = fx.secondaryColor;
+      ctx.lineWidth = 1.6 * scale;
+      ctx.beginPath();
+      ctx.ellipse(fsx, fsy, groundRx(r * 0.68), groundRy(r * 0.68), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      const beamH = 68 * scale;
+      const grad = ctx.createLinearGradient(fsx, fsy - beamH, fsx, fsy);
+      grad.addColorStop(0, 'rgba(255,255,255,0)');
+      grad.addColorStop(0.6, fx.color);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = alpha * 0.34;
+      ctx.fillStyle = grad;
+      ctx.fillRect(fsx - 16 * scale, fsy - beamH, 32 * scale, beamH);
+      ctx.restore();
+    } else if (fx.kind === 'curse_burst') {
+      // Authentic D2 Necromancer Curse occult hexagram ring + brief crimson/toxic flash
+      const ease = 1 - Math.pow(1 - progress, 2);
+      const r = fx.radius * (0.28 + ease * 0.72);
+      const rx = groundRx(r);
+      const ry = groundRy(r);
+      ctx.save();
+      ctx.fillStyle = fx.secondaryColor;
+      ctx.globalAlpha = alpha * 0.14;
+      ctx.beginPath();
+      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha * 0.92;
+      ctx.strokeStyle = fx.color;
+      ctx.lineWidth = 3.0 * scale;
+      ctx.stroke();
+      ctx.strokeStyle = fx.secondaryColor;
+      ctx.lineWidth = 1.8 * scale;
+      ctx.beginPath();
+      for (let t = 0; t < 2; t++) {
+        for (let k = 0; k < 3; k++) {
+          const a = ((k * 2 + t) / 6) * Math.PI * 2 + progress * 0.5;
+          const x = fsx + Math.cos(a) * rx * 0.9;
+          const y = fsy + Math.sin(a) * ry * 0.9;
+          if (k === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else if (fx.kind === 'holy_wave') {
+      // Authentic D2 Paladin Aura Pulse (Holy Fire / Shock / Sanctuary / Holy Shield): radiant dual ring + 16 rays
+      const ease = 1 - Math.pow(1 - progress, 2);
+      const r = fx.radius * (0.2 + ease * 0.8);
+      const rx = groundRx(r);
+      const ry = groundRy(r);
+      const hImg = getDiaZeldaVfxImage('vfx_holy_wave');
+      if (hImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.55);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const sz = r * 1.56 * scale;
+        ctx.drawImage(hImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
+      ctx.save();
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = fx.color;
+      ctx.lineWidth = 3.4 * scale;
+      ctx.beginPath();
+      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = fx.secondaryColor;
+      ctx.lineWidth = 1.8 * scale;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2 + progress * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(fsx + Math.cos(a) * rx * 0.45, fsy + Math.sin(a) * ry * 0.45);
+        ctx.lineTo(fsx + Math.cos(a) * rx, fsy + Math.sin(a) * ry);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (fx.kind === 'shadow_veil') {
+      // Authentic D2 Assassin Cloak of Shadows / Mind Blast: dark violet shroud + psychic shockwave
+      const ease = 1 - Math.pow(1 - progress, 2);
+      const r = fx.radius * (0.25 + ease * 0.75);
+      const rx = groundRx(r);
+      const ry = groundRy(r);
+      ctx.save();
+      ctx.fillStyle = fx.secondaryColor;
+      ctx.globalAlpha = alpha * 0.34;
+      ctx.beginPath();
+      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.strokeStyle = fx.color;
+      ctx.lineWidth = 3.8 * scale;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6 * scale;
+      ctx.beginPath();
+      ctx.ellipse(fsx, fsy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     } else if (fx.kind === 'lightning_nova') {
       const r = fx.radius * (0.2 + progress * 0.85);
       const rx = groundRx(r);
@@ -5183,23 +5717,30 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.translate(fsx, fsy);
         ctx.scale(1, 0.54);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = r * 1.48 * scale;
+        const sz = r * 1.56 * scale;
         ctx.drawImage(orbImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
+      ctx.save();
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 2.2 * scale;
+      ctx.lineWidth = 3.4 * scale;
+      ctx.beginPath();
+      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 2.4 * scale;
       for (let k = 0; k < 24; k++) {
         const a = (k / 24) * Math.PI * 2;
         drawJaggedBolt(
           ctx,
-          fsx + Math.cos(a) * rx * 0.55,
-          fsy + Math.sin(a) * ry * 0.55,
+          fsx + Math.cos(a) * rx * 0.45,
+          fsy + Math.sin(a) * ry * 0.45,
           fsx + Math.cos(a) * rx,
           fsy + Math.sin(a) * ry,
           fx.seed + k,
         );
       }
+      ctx.restore();
     } else if (fx.kind === 'frost_nova') {
       const r = fx.radius * (0.2 + progress * 0.85);
       const rx = groundRx(r);
@@ -5210,19 +5751,27 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.translate(fsx, fsy);
         ctx.scale(1, 0.54);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = r * 1.56 * scale;
+        const sz = r * 1.62 * scale;
         ctx.drawImage(frostImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
+      ctx.save();
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = fx.secondaryColor;
+      ctx.lineWidth = 3.4 * scale;
+      ctx.beginPath();
+      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 2.4 * scale;
-      for (let k = 0; k < 20; k++) {
-        const a = (k / 20) * Math.PI * 2;
+      ctx.lineWidth = 2.6 * scale;
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2;
         ctx.beginPath();
-        ctx.moveTo(fsx + Math.cos(a) * rx * 0.65, fsy + Math.sin(a) * ry * 0.65);
+        ctx.moveTo(fsx + Math.cos(a) * rx * 0.55, fsy + Math.sin(a) * ry * 0.55);
         ctx.lineTo(fsx + Math.cos(a) * rx, fsy + Math.sin(a) * ry);
         ctx.stroke();
       }
+      ctx.restore();
     } else if (fx.kind === 'chevron_wave') {
       const dist = fx.radius * (0.25 + progress * 0.85);
       const wcx = fx.x + Math.cos(fx.angle) * dist;
@@ -5371,10 +5920,55 @@ function renderDiaEntities(engine: any, nowMs: number) {
       const alpha = Math.max(0, pt.life / pt.maxLife);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = pt.color;
-      const r = pt.size * (0.6 + 0.6 * alpha) * scale;
-      ctx.beginPath();
-      ctx.arc(sx, sy, r, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.strokeStyle = pt.color;
+      const r = pt.size * (0.65 + 0.55 * alpha) * scale;
+      const shape = pt.shape || 'dot';
+      if (shape === 'cross') {
+        ctx.lineWidth = Math.max(1.8, r * 0.48);
+        ctx.beginPath();
+        ctx.moveTo(sx - r * 1.15, sy);
+        ctx.lineTo(sx + r * 1.15, sy);
+        ctx.moveTo(sx, sy - r * 1.15);
+        ctx.lineTo(sx, sy + r * 1.15);
+        ctx.stroke();
+      } else if (shape === 'shard') {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - r * 1.35);
+        ctx.lineTo(sx + r * 0.85, sy);
+        ctx.lineTo(sx, sy + r * 1.35);
+        ctx.lineTo(sx - r * 0.85, sy);
+        ctx.closePath();
+        ctx.fill();
+      } else if (shape === 'spark') {
+        const len = Math.max(6, r * 2.2);
+        const angPt = Math.atan2(pt.vy, pt.vx);
+        ctx.lineWidth = Math.max(1.5, r * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(sx - Math.cos(angPt) * len * 0.5, sy - Math.sin(angPt) * len * 0.35);
+        ctx.lineTo(sx + Math.cos(angPt) * len * 0.5, sy + Math.sin(angPt) * len * 0.35);
+        ctx.stroke();
+      } else if (shape === 'ring') {
+        ctx.lineWidth = Math.max(1.4, 1.8 * scale);
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, r * 1.45, r * 0.82, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (shape === 'star') {
+        ctx.lineWidth = Math.max(1.6, r * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(sx - r * 1.25, sy);
+        ctx.lineTo(sx + r * 1.25, sy);
+        ctx.moveTo(sx, sy - r * 1.25);
+        ctx.lineTo(sx, sy + r * 1.25);
+        ctx.moveTo(sx - r * 0.8, sy - r * 0.8);
+        ctx.lineTo(sx + r * 0.8, sy + r * 0.8);
+        ctx.moveTo(sx - r * 0.8, sy + r * 0.8);
+        ctx.lineTo(sx + r * 0.8, sy - r * 0.8);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
