@@ -7959,3 +7959,11 @@
   - 기존 말풍선/대사가 포함된 `/webtoon-v2/{ko|en}/ep40/slice_01..08.webp` 대신 대사 없는 순수 16:9 일러스트 `/webtoon-assets/episode_40/scene_04.webp`, `scene_10.webp`, `scene_18.webp`, `scene_24.webp`, `scene_32.webp`, `scene_38.webp`, `scene_46.webp`, `/webtoon-assets/scene_ending_snshero.webp` 8장으로 교체(`EP40_CLEAN_CUTSCENES`).
   - 동시 이미지 요청을 줄이기 위해 `idx <= slideIdx + 1` 순차 지연 로딩 적용.
 - **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko&endingCreditSec=6` EP 40 클리어 검증에서 무대사 16:9 일러스트 HTTP `200`, `webtoon-v2/ep40` 미호출, 레이아웃·앱 에러 `0`건 확인.
+
+## 2026-12-24 — 비-오토 모드 전직 초기화 시 자동 투자 방지 & EP 40 마지막 보스 펜릴 나노바나나3 8×3 스프라이트 적용
+- **수동 모드 추천 스킬·스탯 자동 투자 원천 차단 (`src/dia/DiaRpgOverlay.tsx`)**:
+  - `isAutoPlayEnabled()`(`Boolean(getActiveDiaEngine()?.autoPlay)`) 체크를 추가해 오토 모드가 아닐 때는 전직 초기화/레벨업 시 5초 카운트다운(`skillAutoSeconds`, `statAutoSeconds`)이 시작되지 않고 타이머 `useEffect`에서도 즉시 취소해 추천 스킬·추천 스탯 자동 투자로 넘어가지 않도록 수정.
+- **북방 패왕 펜릴 전용 나노바나나3 8×3 시트 생성 및 보스 폴백 보강 (`public/quest-assets/snshero/hd-sprites/fenrir_8x3.webp`, `src/quest/arenaEngine.ts`)**:
+  - Google Flow `Nano Banana 3` (`2K`, 사고 수준 높음)로 원안 초상화(`081_Fenrir.webp`) 기준 `walk`·`atk`·`idle` 8:1 3모션 스트립을 생성하고 `scripts/forge_zelda_8x3_sprites.py`로 2048×768 8×3 투명 WebP(`fenrir_8x3.webp`) 합성 완료.
+  - `arenaEngine.ts`의 `drawSprite`에서 `npc_fenrir`/`fenrir`가 `isBossSprite`에 포함되도록 보강해 로딩 중에도 카단(`clotharmor`)으로 폴백되는 현상 차단.
+- **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공, Playwright E2E에서 수동 전직(`paladin -> amazon`) 6.2초 대기 후 `unspentSkillPoints: 10`, `unspentStatPoints: 45` 보존·자동 카운트다운 미노출 확인, EP 40 펜릴 `081_Fenrir.webp`·`fenrir_8x3.webp` HTTP `200`·앱 에러 `0`건 확인.

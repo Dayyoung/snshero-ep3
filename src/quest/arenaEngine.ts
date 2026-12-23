@@ -4991,7 +4991,8 @@ export class QuestArenaEngine {
     auraColor?: string,
     atkElapsedMs?: number,
   ): void {
-    const isBossSprite = spriteId.startsWith('boss_');
+    const isBossSprite =
+      spriteId.startsWith('boss_') || spriteId === 'npc_fenrir' || spriteId === 'fenrir';
     let effectiveSpriteId = spriteId;
     let sheet = this.assets.sheets.get(spriteId);
     let smeta = this.assets.sheetsMeta[spriteId];

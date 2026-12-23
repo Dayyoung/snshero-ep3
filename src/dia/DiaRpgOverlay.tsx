@@ -84,6 +84,8 @@ export const DiaRpgOverlay: React.FC = () => {
     });
   }, [testCatalogRows, testCatTab, testCatQuery]);
 
+  const isAutoPlayEnabled = (): boolean => Boolean(getActiveDiaEngine()?.autoPlay);
+
   const transitionAfterSkillsInvested = () => {
     const fresh = getDiaRpgState();
     setSkillAutoSeconds(null);
@@ -96,7 +98,9 @@ export const DiaRpgOverlay: React.FC = () => {
       !getActiveDiaEngine()?.arenaSuspended
     ) {
       setActiveWindow('char');
-      setStatAutoSeconds((prev) => (prev === null ? 5 : prev));
+      setStatAutoSeconds((prev) =>
+        isAutoPlayEnabled() ? (prev === null ? 5 : prev) : null,
+      );
     } else {
       setActiveWindow(null);
     }
@@ -153,7 +157,9 @@ export const DiaRpgOverlay: React.FC = () => {
       ) {
         setAssignTargetSlot(null);
         setActiveWindow('skills');
-        setSkillAutoSeconds((prev) => (prev === null ? 5 : prev));
+        setSkillAutoSeconds((prev) =>
+          isAutoPlayEnabled() ? (prev === null ? 5 : prev) : null,
+        );
       }
     };
     const onOpenSanctuary = () => {
@@ -194,7 +200,9 @@ export const DiaRpgOverlay: React.FC = () => {
     ) {
       setAssignTargetSlot(null);
       setActiveWindow('skills');
-      setSkillAutoSeconds((prev) => (prev === null ? 5 : prev));
+      setSkillAutoSeconds((prev) =>
+        isAutoPlayEnabled() ? (prev === null ? 5 : prev) : null,
+      );
     } else if (activeWindow === 'skills' && curPts < prevPts) {
       if (curPts === 0 && prevPts > 0) {
         transitionAfterSkillsInvested();
@@ -212,7 +220,11 @@ export const DiaRpgOverlay: React.FC = () => {
   ]);
 
   useEffect(() => {
-    if (activeWindow !== 'skills' || state.profile.unspentSkillPoints <= 0) {
+    if (
+      activeWindow !== 'skills' ||
+      state.profile.unspentSkillPoints <= 0 ||
+      !isAutoPlayEnabled()
+    ) {
       if (skillAutoSeconds !== null) setSkillAutoSeconds(null);
       return;
     }
@@ -238,9 +250,13 @@ export const DiaRpgOverlay: React.FC = () => {
     }
   }, [state.profile.unspentStatPoints, activeWindow]);
 
-  // 5s countdown inside Character Stats modal -> auto-allocate recommended stats if not chosen manually
+  // 5s countdown inside Character Stats modal -> auto-allocate recommended stats ONLY when AUTO mode is active
   useEffect(() => {
-    if (activeWindow !== 'char' || state.profile.unspentStatPoints <= 0) {
+    if (
+      activeWindow !== 'char' ||
+      state.profile.unspentStatPoints <= 0 ||
+      !isAutoPlayEnabled()
+    ) {
       if (statAutoSeconds !== null) setStatAutoSeconds(null);
       return;
     }
