@@ -7,7 +7,9 @@ import {
 import {
   DIA_D2_BASES,
   DIA_D2_BASE_MAP,
+  computeDiaWeaponDisplayRange,
   createStarterEquipmentAndBag,
+  getD2ClassShieldBlockBonus,
   getDiaItemRequiredClass,
   mergeDiaStats,
   type DiaEquipItem,
@@ -180,6 +182,9 @@ export interface DiaDerivedStats {
   activeHolyShieldBlockPct: number;
   weaponScaleRuleKo: string;
   weaponScaleRuleEn: string;
+  weaponSpeed: number;
+  weaponDmgMin: number;
+  weaponDmgMax: number;
   cbPct: number;
   dsPct: number;
   owPct: number;
@@ -1147,10 +1152,13 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   );
 
   // Exact D2R Chance to Block formula: floor((TotalBlocking * (Dex - 15)) / (clvl * 2)), capped at 75%
+  // TotalBlocking includes charstats.txt class innate shield block bonus (+30% Pal, +25% Ama/Sin/Bar, +20% Sor/Nec/Dru/War)
   const hasOffhand = Boolean(profile.equipment.offhand);
+  const classBlockBonus = hasOffhand && gearBlock > 0 ? getD2ClassShieldBlockBonus(profile.classId) : 0;
+  const totalBlocking = gearBlock + classBlockBonus + skillBlockPct;
   const rawBlock =
-    hasOffhand && gearBlock + skillBlockPct > 0
-      ? Math.floor(((gearBlock + skillBlockPct) * Math.max(0, dex - 15)) / Math.max(1, lv * 2))
+    hasOffhand && totalBlocking > 0
+      ? Math.floor((totalBlocking * Math.max(0, dex - 15)) / Math.max(1, lv * 2))
       : 0;
   const blockChance = Math.min(75, Math.max(0, rawBlock));
 
@@ -1255,6 +1263,15 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
     activeHolyShieldBlockPct,
     weaponScaleRuleKo: weaponScale.ruleKo,
     weaponScaleRuleEn: weaponScale.ruleEn,
+    weaponSpeed: profile.equipment.weapon
+      ? (computeDiaWeaponDisplayRange(profile.equipment.weapon)?.wsm ?? 0)
+      : 0,
+    weaponDmgMin: profile.equipment.weapon
+      ? (computeDiaWeaponDisplayRange(profile.equipment.weapon)?.min ?? 1)
+      : 1,
+    weaponDmgMax: profile.equipment.weapon
+      ? (computeDiaWeaponDisplayRange(profile.equipment.weapon)?.max ?? 3)
+      : 3,
     cbPct: Math.max(0, Math.round(st.cbPct || 0)),
     dsPct: Math.max(0, Math.round(st.dsPct || 0)),
     owPct: Math.max(0, Math.round(st.owPct || 0)),
@@ -2291,6 +2308,36 @@ export function discardOrSellDiaBagItem(
       : `Sold ${removed.nameEn} (+${gold.toLocaleString()} G)`,
   );
   return gold;
+}
+
+export function toggleDiaBagItemProtected(itemId: string): boolean {
+  const p = runtimeState.profile;
+  const item = p.inventory.find((x) => x.id === itemId);
+  if (!item) return false;
+  item.protected = !item.protected;
+  notify();
+  return Boolean(item.protected);
+}
+
+export function sellUncheckedDiaBagItems(
+  grantGoldFn?: (gold: number) => void,
+): { count: number; gold: number } {
+  const p = runtimeState.profile;
+  const toSell = p.inventory.filter((it) => !it.protected);
+  if (toSell.length === 0) {
+    return { count: 0, gold: 0 };
+  }
+  const totalGold = toSell.reduce((sum, it) => sum + estimateDiaItemSellGold(it), 0);
+  p.inventory = p.inventory.filter((it) => Boolean(it.protected));
+  if (totalGold > 0) {
+    grantGoldFn?.(totalGold);
+  }
+  notify(
+    runtimeState.lang === 'ko'
+      ? `미체크 아이템 ${toSell.length}개 골드 처분 완료 (+${totalGold.toLocaleString()} G)`
+      : `Sold ${toSell.length} unchecked items (+${totalGold.toLocaleString()} G)`,
+  );
+  return { count: toSell.length, gold: totalGold };
 }
 
 export function collectDiaDropPayload(payload: DiaDropPayload, silent = false): boolean {

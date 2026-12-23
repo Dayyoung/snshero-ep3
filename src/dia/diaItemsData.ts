@@ -159,6 +159,11 @@ export interface DiaEquipItem {
   runewordId?: string;
   runewordFormula?: string;
   failedQualityNote?: 'failed_unique' | 'failed_set';
+  // Authentic D2R weapon min-max damage & Weapon Speed Modifier (WSM: -30 Very Fast .. +20 Very Slow)
+  dmgMin?: number;
+  dmgMax?: number;
+  weaponSpeed?: number;
+  protected?: boolean;
 }
 
 export interface DiaD2BaseDef {
@@ -180,6 +185,8 @@ export interface DiaD2BaseDef {
   reqClass?: DiaClassId;
   iconUrl: string;
   baseAtk?: [number, number];
+  twoHandAtk?: [number, number];
+  weaponSpeed?: number; // Authentic D2R weapons.txt `speed` (WSM)
   baseRanged?: [number, number];
   baseSpellPct?: number;
   baseDef?: [number, number];
@@ -284,70 +291,70 @@ export const DIA_RARITY_STYLE: Record<
  * ========================================================================== */
 
 export const DIA_D2_BASES: DiaD2BaseDef[] = [
-  // --- WEAPONS: SWORDS ---
-  { id: 'short_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '숏 소드', nameEn: 'Short Sword', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_short_sword.png', baseAtk: [4, 9] },
-  { id: 'broad_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '브로드 소드', nameEn: 'Broad Sword', qlvl: 15, reqLevel: 8, reqStr: 48, reqDex: 0, maxSockets: 4, durability: 32, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_short_sword.png', baseAtk: [9, 16] },
-  { id: 'crystal_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '크리스탈 소드', nameEn: 'Crystal Sword', qlvl: 11, reqLevel: 9, reqStr: 43, reqDex: 0, maxSockets: 6, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_crystal_sword.png', baseAtk: [8, 18] },
-  { id: 'dimensional_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'exceptional', nameKo: '디멘셔널 블레이드', nameEn: 'Dimensional Blade', qlvl: 37, reqLevel: 25, reqStr: 85, reqDex: 60, maxSockets: 6, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_crystal_sword.png', baseAtk: [16, 36] },
-  { id: 'phase_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'elite', nameKo: '페이즈 블레이드', nameEn: 'Phase Blade', qlvl: 73, reqLevel: 54, reqStr: 25, reqDex: 136, maxSockets: 6, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_phase_blade.png', baseAtk: [34, 40] },
-  { id: 'colossus_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'elite', nameKo: '콜로서스 블레이드', nameEn: 'Colossus Blade', qlvl: 85, reqLevel: 63, reqStr: 189, reqDex: 110, maxSockets: 6, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_colossus_blade.png', baseAtk: [45, 92] },
+  // --- WEAPONS: SWORDS (Exact D2R 3.4.95032 weapons.txt min-max & WSM) ---
+  { id: 'short_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '숏 소드', nameEn: 'Short Sword', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_short_sword.png', baseAtk: [2, 7], weaponSpeed: 0 },
+  { id: 'broad_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '브로드 소드', nameEn: 'Broad Sword', qlvl: 15, reqLevel: 8, reqStr: 48, reqDex: 0, maxSockets: 4, durability: 32, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_short_sword.png', baseAtk: [7, 14], weaponSpeed: 0 },
+  { id: 'crystal_sword', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'normal', nameKo: '크리스탈 소드', nameEn: 'Crystal Sword', qlvl: 11, reqLevel: 9, reqStr: 43, reqDex: 0, maxSockets: 6, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_crystal_sword.png', baseAtk: [5, 15], weaponSpeed: 0 },
+  { id: 'dimensional_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'exceptional', nameKo: '디멘셔널 블레이드', nameEn: 'Dimensional Blade', qlvl: 37, reqLevel: 25, reqStr: 85, reqDex: 60, maxSockets: 6, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_crystal_sword.png', baseAtk: [13, 35], weaponSpeed: 0 },
+  { id: 'phase_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'elite', nameKo: '페이즈 블레이드', nameEn: 'Phase Blade', qlvl: 73, reqLevel: 54, reqStr: 25, reqDex: 136, maxSockets: 6, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_phase_blade.png', baseAtk: [31, 35], weaponSpeed: -30 },
+  { id: 'colossus_blade', slot: 'weapon', category: 'equip', subtype: 'sword', tier: 'elite', nameKo: '콜로서스 블레이드', nameEn: 'Colossus Blade', qlvl: 85, reqLevel: 63, reqStr: 189, reqDex: 110, maxSockets: 6, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_colossus_blade.png', baseAtk: [25, 65], twoHandAtk: [58, 115], weaponSpeed: 5 },
 
   // --- WEAPONS: DAGGERS ---
-  { id: 'dagger', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'normal', nameKo: '대거', nameEn: 'Dagger', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 1, durability: 16, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [3, 7], baseRanged: [4, 8] },
-  { id: 'kris', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'normal', nameKo: '크리스', nameEn: 'Kris', qlvl: 17, reqLevel: 10, reqStr: 0, reqDex: 45, maxSockets: 3, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [6, 15], baseRanged: [8, 17] },
-  { id: 'bone_knife', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'elite', nameKo: '본 나이프', nameEn: 'Bone Knife', qlvl: 58, reqLevel: 43, reqStr: 38, reqDex: 75, maxSockets: 1, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [26, 52], baseRanged: [28, 55] },
+  { id: 'dagger', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'normal', nameKo: '대거', nameEn: 'Dagger', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 1, durability: 16, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [1, 4], baseRanged: [4, 8], weaponSpeed: -20 },
+  { id: 'kris', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'normal', nameKo: '크리스', nameEn: 'Kris', qlvl: 17, reqLevel: 10, reqStr: 0, reqDex: 45, maxSockets: 3, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [2, 11], baseRanged: [8, 17], weaponSpeed: -20 },
+  { id: 'bone_knife', slot: 'weapon', category: 'equip', subtype: 'dagger', tier: 'elite', nameKo: '본 나이프', nameEn: 'Bone Knife', qlvl: 58, reqLevel: 43, reqStr: 38, reqDex: 75, maxSockets: 1, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_dagger.png', baseAtk: [23, 49], baseRanged: [28, 55], weaponSpeed: -20 },
 
   // --- WEAPONS: AXES ---
-  { id: 'hand_axe', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'normal', nameKo: '핸드 액스', nameEn: 'Hand Axe', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 28, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [4, 8] },
-  { id: 'naga', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'exceptional', nameKo: '나가', nameEn: 'Naga', qlvl: 48, reqLevel: 25, reqStr: 121, reqDex: 0, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [18, 45] },
-  { id: 'berserker_axe', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'elite', nameKo: '버서커 액스', nameEn: 'Berserker Axe', qlvl: 85, reqLevel: 64, reqStr: 138, reqDex: 59, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [28, 76] },
+  { id: 'hand_axe', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'normal', nameKo: '핸드 액스', nameEn: 'Hand Axe', qlvl: 3, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 28, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [3, 6], weaponSpeed: 0 },
+  { id: 'naga', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'exceptional', nameKo: '나가', nameEn: 'Naga', qlvl: 48, reqLevel: 25, reqStr: 121, reqDex: 0, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [16, 45], weaponSpeed: 0 },
+  { id: 'berserker_axe', slot: 'weapon', category: 'equip', subtype: 'axe', tier: 'elite', nameKo: '버서커 액스', nameEn: 'Berserker Axe', qlvl: 85, reqLevel: 64, reqStr: 138, reqDex: 59, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_axe.png', baseAtk: [24, 71], weaponSpeed: 0 },
 
   // --- WEAPONS: MACES / FLAILS / SCEPTERS ---
-  { id: 'flail', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'normal', nameKo: '프레일', nameEn: 'Flail', qlvl: 19, reqLevel: 10, reqStr: 41, reqDex: 35, maxSockets: 5, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [4, 24] },
-  { id: 'knout', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'exceptional', nameKo: '나우트', nameEn: 'Knout', qlvl: 43, reqLevel: 25, reqStr: 82, reqDex: 73, maxSockets: 5, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [13, 38] },
-  { id: 'scourge', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'elite', nameKo: '스컬지', nameEn: 'Scourge', qlvl: 76, reqLevel: 57, reqStr: 125, reqDex: 77, maxSockets: 5, durability: 65, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [12, 82] },
-  { id: 'thunder_maul', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'elite', nameKo: '썬더 마울', nameEn: 'Thunder Maul', qlvl: 85, reqLevel: 65, reqStr: 253, reqDex: 0, maxSockets: 6, durability: 60, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [36, 180] },
-  { id: 'caduceus', slot: 'weapon', category: 'equip', subtype: 'scepter', tier: 'elite', nameKo: '카두세우스', nameEn: 'Caduceus', qlvl: 85, reqLevel: 66, reqStr: 97, reqDex: 70, maxSockets: 5, durability: 70, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [38, 46] },
+  { id: 'flail', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'normal', nameKo: '프레일', nameEn: 'Flail', qlvl: 19, reqLevel: 10, reqStr: 41, reqDex: 35, maxSockets: 5, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [1, 24], weaponSpeed: -10 },
+  { id: 'knout', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'exceptional', nameKo: '나우트', nameEn: 'Knout', qlvl: 43, reqLevel: 25, reqStr: 82, reqDex: 73, maxSockets: 5, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [13, 35], weaponSpeed: -10 },
+  { id: 'scourge', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'elite', nameKo: '스컬지', nameEn: 'Scourge', qlvl: 76, reqLevel: 57, reqStr: 125, reqDex: 77, maxSockets: 5, durability: 65, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [3, 80], weaponSpeed: -10 },
+  { id: 'thunder_maul', slot: 'weapon', category: 'equip', subtype: 'mace', tier: 'elite', nameKo: '썬더 마울', nameEn: 'Thunder Maul', qlvl: 85, reqLevel: 65, reqStr: 253, reqDex: 0, maxSockets: 6, durability: 60, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [33, 180], weaponSpeed: 20 },
+  { id: 'caduceus', slot: 'weapon', category: 'equip', subtype: 'scepter', tier: 'elite', nameKo: '카두세우스', nameEn: 'Caduceus', qlvl: 85, reqLevel: 66, reqStr: 97, reqDex: 70, maxSockets: 5, durability: 70, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_mace_flail.png', baseAtk: [37, 43], weaponSpeed: -10 },
 
   // --- WEAPONS: POLEARMS & SPEARS/JAVELINS ---
-  { id: 'voulge', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'normal', nameKo: '불즈', nameEn: 'Voulge', qlvl: 11, reqLevel: 6, reqStr: 50, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [6, 21] },
-  { id: 'bill', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'exceptional', nameKo: '빌', nameEn: 'Bill', qlvl: 37, reqLevel: 25, reqStr: 95, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [16, 53] },
-  { id: 'thresher', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'elite', nameKo: '쓰레셔', nameEn: 'Thresher', qlvl: 71, reqLevel: 53, reqStr: 152, reqDex: 118, maxSockets: 5, durability: 65, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [16, 141] },
-  { id: 'giant_thresher', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'elite', nameKo: '자이언트 쓰레셔', nameEn: 'Giant Thresher', qlvl: 85, reqLevel: 66, reqStr: 188, reqDex: 140, maxSockets: 6, durability: 55, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [40, 118] },
-  { id: 'ceremonial_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'exceptional', nameKo: '세러모니얼 재벌린', nameEn: 'Ceremonial Javelin', qlvl: 35, reqLevel: 26, reqStr: 25, reqDex: 109, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [18, 42], baseRanged: [22, 54] },
-  { id: 'matriarchal_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'elite', nameKo: '메이트리어컬 재벌린', nameEn: 'Matriarchal Javelin', qlvl: 65, reqLevel: 48, reqStr: 107, reqDex: 151, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [32, 62], baseRanged: [38, 72] },
+  { id: 'voulge', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'normal', nameKo: '불즈', nameEn: 'Voulge', qlvl: 11, reqLevel: 6, reqStr: 50, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [6, 21], weaponSpeed: 0 },
+  { id: 'bill', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'exceptional', nameKo: '빌', nameEn: 'Bill', qlvl: 37, reqLevel: 25, reqStr: 95, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [14, 53], weaponSpeed: 0 },
+  { id: 'thresher', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'elite', nameKo: '쓰레셔', nameEn: 'Thresher', qlvl: 71, reqLevel: 53, reqStr: 152, reqDex: 118, maxSockets: 5, durability: 65, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [12, 141], weaponSpeed: -10 },
+  { id: 'giant_thresher', slot: 'weapon', category: 'equip', subtype: 'polearm', tier: 'elite', nameKo: '자이언트 쓰레셔', nameEn: 'Giant Thresher', qlvl: 85, reqLevel: 66, reqStr: 188, reqDex: 140, maxSockets: 6, durability: 55, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_polearm.png', baseAtk: [40, 114], weaponSpeed: -10 },
+  { id: 'ceremonial_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'exceptional', nameKo: '세러모니얼 재벌린', nameEn: 'Ceremonial Javelin', qlvl: 35, reqLevel: 26, reqStr: 25, reqDex: 109, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [18, 35], baseRanged: [18, 54], weaponSpeed: -10 },
+  { id: 'matriarchal_javelin', slot: 'weapon', category: 'equip', subtype: 'spear', tier: 'elite', nameKo: '메이트리어컬 재벌린', nameEn: 'Matriarchal Javelin', qlvl: 65, reqLevel: 48, reqStr: 107, reqDex: 151, maxSockets: 0, durability: 0, canBeEthereal: true, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_jav_spear.png', baseAtk: [30, 54], baseRanged: [35, 66], weaponSpeed: -10 },
 
   // --- WEAPONS: BOWS (Never Ethereal in D2!) ---
-  { id: 'hunters_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'normal', nameKo: '헌터 보우', nameEn: "Hunter's Bow", qlvl: 5, reqLevel: 2, reqStr: 0, reqDex: 28, maxSockets: 4, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [3, 7], baseRanged: [4, 11] },
-  { id: 'cedar_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'exceptional', nameKo: '시더 보우', nameEn: 'Cedar Bow', qlvl: 35, reqLevel: 23, reqStr: 53, reqDex: 49, maxSockets: 5, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [10, 24], baseRanged: [14, 34] },
-  { id: 'hydra_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '히드라 보우', nameEn: 'Hydra Bow', qlvl: 85, reqLevel: 63, reqStr: 134, reqDex: 167, maxSockets: 6, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [16, 58], baseRanged: [20, 74] },
-  { id: 'grand_matron_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '그랜드 메이트런 보우', nameEn: 'Grand Matron Bow', qlvl: 78, reqLevel: 58, reqStr: 108, reqDex: 152, maxSockets: 5, durability: 0, canBeEthereal: false, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [18, 64], baseRanged: [22, 78] },
-  { id: 'matriarchal_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '메이트리어컬 보우', nameEn: 'Matriarchal Bow', qlvl: 53, reqLevel: 39, reqStr: 87, reqDex: 187, maxSockets: 5, durability: 0, canBeEthereal: false, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [18, 44], baseRanged: [22, 54] },
+  { id: 'hunters_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'normal', nameKo: '헌터 보우', nameEn: "Hunter's Bow", qlvl: 5, reqLevel: 2, reqStr: 0, reqDex: 28, maxSockets: 4, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [2, 6], baseRanged: [2, 6], weaponSpeed: -10 },
+  { id: 'cedar_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'exceptional', nameKo: '시더 보우', nameEn: 'Cedar Bow', qlvl: 35, reqLevel: 23, reqStr: 53, reqDex: 49, maxSockets: 5, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [10, 29], baseRanged: [10, 29], weaponSpeed: 0 },
+  { id: 'hydra_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '히드라 보우', nameEn: 'Hydra Bow', qlvl: 85, reqLevel: 63, reqStr: 134, reqDex: 167, maxSockets: 6, durability: 0, canBeEthereal: false, iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [10, 68], baseRanged: [10, 68], weaponSpeed: 10 },
+  { id: 'grand_matron_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '그랜드 메이트런 보우', nameEn: 'Grand Matron Bow', qlvl: 78, reqLevel: 58, reqStr: 108, reqDex: 152, maxSockets: 5, durability: 0, canBeEthereal: false, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [14, 72], baseRanged: [14, 72], weaponSpeed: 10 },
+  { id: 'matriarchal_bow', slot: 'weapon', category: 'equip', subtype: 'bow', tier: 'elite', nameKo: '메이트리어컬 보우', nameEn: 'Matriarchal Bow', qlvl: 53, reqLevel: 39, reqStr: 87, reqDex: 187, maxSockets: 5, durability: 0, canBeEthereal: false, isClassSpecific: true, reqClass: 'amazon', iconUrl: '/dia-assets/items/wpn_bow.png', baseAtk: [20, 47], baseRanged: [20, 47], weaponSpeed: -10 },
 
   // --- WEAPONS: STAVES, WANDS, ORBS, CLAWS ---
-  { id: 'short_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'normal', nameKo: '숏 스태프', nameEn: 'Short Staff', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [3, 6], baseSpellPct: 12 },
-  { id: 'battle_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'normal', nameKo: '배틀 스태프', nameEn: 'Battle Staff', qlvl: 17, reqLevel: 10, reqStr: 0, reqDex: 0, maxSockets: 4, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [8, 16], baseSpellPct: 20 },
-  { id: 'archon_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'elite', nameKo: '아콘 스태프', nameEn: 'Archon Staff', qlvl: 85, reqLevel: 66, reqStr: 34, reqDex: 0, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [83, 99], baseSpellPct: 48 },
-  { id: 'bone_wand', slot: 'weapon', category: 'equip', subtype: 'wand', tier: 'normal', nameKo: '본 완드', nameEn: 'Bone Wand', qlvl: 18, reqLevel: 10, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 15, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_wand.png', baseAtk: [5, 11], baseSpellPct: 18 },
-  { id: 'unearthed_wand', slot: 'weapon', category: 'equip', subtype: 'wand', tier: 'elite', nameKo: '언어스드 완드', nameEn: 'Unearthed Wand', qlvl: 86, reqLevel: 64, reqStr: 25, reqDex: 0, maxSockets: 2, durability: 18, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_wand.png', baseAtk: [22, 28], baseSpellPct: 44 },
-  { id: 'swirling_crystal', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'exceptional', nameKo: '스월링 크리스탈', nameEn: 'Swirling Crystal', qlvl: 50, reqLevel: 37, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 40, canBeEthereal: true, isClassSpecific: true, reqClass: 'sorceress', iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [18, 42], baseSpellPct: 36 },
-  { id: 'dimensional_shard', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'elite', nameKo: '디멘셔널 샤드', nameEn: 'Dimensional Shard', qlvl: 85, reqLevel: 66, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 50, canBeEthereal: true, isClassSpecific: true, reqClass: 'sorceress', iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [30, 53], baseSpellPct: 54 },
-  { id: 'greater_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'exceptional', nameKo: '그레이터 탈런', nameEn: 'Greater Talons', qlvl: 50, reqLevel: 37, reqStr: 79, reqDex: 79, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, reqClass: 'assassin', iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [21, 35], baseRanged: [24, 38] },
-  { id: 'suwayyah', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'elite', nameKo: '수와이야', nameEn: 'Suwayyah', qlvl: 59, reqLevel: 44, reqStr: 99, reqDex: 99, maxSockets: 3, durability: 48, canBeEthereal: true, isClassSpecific: true, reqClass: 'assassin', iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [39, 52], baseRanged: [42, 56] },
-  { id: 'runic_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'elite', nameKo: '루닉 탈런', nameEn: 'Runic Talons', qlvl: 81, reqLevel: 60, reqStr: 115, reqDex: 115, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, reqClass: 'assassin', iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [26, 48], baseRanged: [30, 52] },
+  { id: 'short_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'normal', nameKo: '숏 스태프', nameEn: 'Short Staff', qlvl: 1, reqLevel: 1, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [1, 5], baseSpellPct: 12, weaponSpeed: -10 },
+  { id: 'battle_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'normal', nameKo: '배틀 스태프', nameEn: 'Battle Staff', qlvl: 17, reqLevel: 10, reqStr: 0, reqDex: 0, maxSockets: 4, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [6, 13], baseSpellPct: 20, weaponSpeed: 0 },
+  { id: 'archon_staff', slot: 'weapon', category: 'equip', subtype: 'staff', tier: 'elite', nameKo: '아콘 스태프', nameEn: 'Archon Staff', qlvl: 85, reqLevel: 66, reqStr: 34, reqDex: 0, maxSockets: 6, durability: 26, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_staff.png', baseAtk: [83, 99], baseSpellPct: 48, weaponSpeed: 10 },
+  { id: 'bone_wand', slot: 'weapon', category: 'equip', subtype: 'wand', tier: 'normal', nameKo: '본 완드', nameEn: 'Bone Wand', qlvl: 18, reqLevel: 10, reqStr: 0, reqDex: 0, maxSockets: 2, durability: 15, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_wand.png', baseAtk: [3, 7], baseSpellPct: 18, weaponSpeed: -20 },
+  { id: 'unearthed_wand', slot: 'weapon', category: 'equip', subtype: 'wand', tier: 'elite', nameKo: '언어스드 완드', nameEn: 'Unearthed Wand', qlvl: 86, reqLevel: 64, reqStr: 25, reqDex: 0, maxSockets: 2, durability: 18, canBeEthereal: true, iconUrl: '/dia-assets/items/wpn_wand.png', baseAtk: [22, 28], baseSpellPct: 44, weaponSpeed: 0 },
+  { id: 'swirling_crystal', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'exceptional', nameKo: '스월링 크리스탈', nameEn: 'Swirling Crystal', qlvl: 50, reqLevel: 37, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 40, canBeEthereal: true, isClassSpecific: true, reqClass: 'sorceress', iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [18, 42], baseSpellPct: 36, weaponSpeed: 10 },
+  { id: 'dimensional_shard', slot: 'weapon', category: 'equip', subtype: 'orb', tier: 'elite', nameKo: '디멘셔널 샤드', nameEn: 'Dimensional Shard', qlvl: 85, reqLevel: 66, reqStr: 0, reqDex: 0, maxSockets: 3, durability: 50, canBeEthereal: true, isClassSpecific: true, reqClass: 'sorceress', iconUrl: '/dia-assets/items/wpn_orb.png', baseAtk: [30, 53], baseSpellPct: 54, weaponSpeed: 10 },
+  { id: 'greater_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'exceptional', nameKo: '그레이터 탈런', nameEn: 'Greater Talons', qlvl: 50, reqLevel: 37, reqStr: 79, reqDex: 79, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, reqClass: 'assassin', iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [21, 35], baseRanged: [21, 35], weaponSpeed: -30 },
+  { id: 'suwayyah', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'elite', nameKo: '수와이야', nameEn: 'Suwayyah', qlvl: 59, reqLevel: 44, reqStr: 99, reqDex: 99, maxSockets: 3, durability: 48, canBeEthereal: true, isClassSpecific: true, reqClass: 'assassin', iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [39, 52], baseRanged: [39, 52], weaponSpeed: 0 },
+  { id: 'runic_talons', slot: 'weapon', category: 'equip', subtype: 'claw', tier: 'elite', nameKo: '루닉 탈런', nameEn: 'Runic Talons', qlvl: 81, reqLevel: 60, reqStr: 115, reqDex: 115, maxSockets: 3, durability: 69, canBeEthereal: true, isClassSpecific: true, reqClass: 'assassin', iconUrl: '/dia-assets/items/wpn_claw.png', baseAtk: [24, 44], baseRanged: [24, 44], weaponSpeed: -30 },
 
-  // --- OFFHAND: SHIELDS, PALADIN SHIELDS, NECRO HEADS ---
+  // --- OFFHAND: SHIELDS, PALADIN SHIELDS, NECRO HEADS (Exact D2R 3.4.95032 armor.txt baseDef & baseBlockPct) ---
   { id: 'buckler', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '버클러', nameEn: 'Buckler', qlvl: 1, reqLevel: 1, reqStr: 12, reqDex: 0, maxSockets: 1, durability: 12, canBeEthereal: true, iconUrl: '/dia-assets/items/off_buckler.png', baseDef: [4, 6], baseBlockPct: 12 },
-  { id: 'large_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '라지 실드', nameEn: 'Large Shield', qlvl: 11, reqLevel: 6, reqStr: 34, reqDex: 0, maxSockets: 3, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/off_buckler.png', baseDef: [12, 16], baseBlockPct: 17 },
-  { id: 'kite_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '카이트 실드', nameEn: 'Kite Shield', qlvl: 15, reqLevel: 8, reqStr: 47, reqDex: 0, maxSockets: 3, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [16, 20], baseBlockPct: 18 },
-  { id: 'grim_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'exceptional', nameKo: '그림 실드', nameEn: 'Grim Shield', qlvl: 48, reqLevel: 25, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [60, 145], baseBlockPct: 22 },
-  { id: 'monarch', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'elite', nameKo: '모너크', nameEn: 'Monarch', qlvl: 72, reqLevel: 54, reqStr: 156, reqDex: 0, maxSockets: 4, durability: 86, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [133, 148], baseBlockPct: 24 },
-  { id: 'heraldic_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'normal', nameKo: '헤럴딕 실드', nameEn: 'Heraldic Shield', qlvl: 16, reqLevel: 12, reqStr: 40, reqDex: 0, maxSockets: 4, durability: 40, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [18, 28], baseBlockPct: 26 },
-  { id: 'gilded_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'exceptional', nameKo: '길디드 실드', nameEn: 'Gilded Shield', qlvl: 51, reqLevel: 38, reqStr: 89, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [144, 168], baseBlockPct: 30 },
-  { id: 'sacred_targe', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '세이크리드 타지', nameEn: 'Sacred Targe', qlvl: 63, reqLevel: 47, reqStr: 86, reqDex: 0, maxSockets: 4, durability: 45, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [126, 158], baseBlockPct: 35 },
-  { id: 'vortex_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '볼텍스 실드', nameEn: 'Vortex Shield', qlvl: 85, reqLevel: 66, reqStr: 148, reqDex: 0, maxSockets: 4, durability: 90, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [182, 225], baseBlockPct: 28 },
-  { id: 'hierophant_trophy', slot: 'offhand', category: 'equip', subtype: 'necro_head', tier: 'exceptional', nameKo: '하이어로팬트 트로피', nameEn: 'Hierophant Trophy', qlvl: 54, reqLevel: 40, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, isClassSpecific: true, reqClass: 'necromancer', iconUrl: '/dia-assets/items/off_shrunken_head.png', baseDef: [58, 70], baseBlockPct: 20, baseSpellPct: 18 },
-  { id: 'bloodlord_skull', slot: 'offhand', category: 'equip', subtype: 'necro_head', tier: 'elite', nameKo: '블러드로드 스컬', nameEn: 'Bloodlord Skull', qlvl: 85, reqLevel: 65, reqStr: 106, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, isClassSpecific: true, reqClass: 'necromancer', iconUrl: '/dia-assets/items/off_shrunken_head.png', baseDef: [103, 148], baseBlockPct: 22, baseSpellPct: 26 },
+  { id: 'large_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '라지 실드', nameEn: 'Large Shield', qlvl: 11, reqLevel: 6, reqStr: 34, reqDex: 0, maxSockets: 3, durability: 24, canBeEthereal: true, iconUrl: '/dia-assets/items/off_buckler.png', baseDef: [12, 14], baseBlockPct: 12 },
+  { id: 'kite_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'normal', nameKo: '카이트 실드', nameEn: 'Kite Shield', qlvl: 15, reqLevel: 8, reqStr: 47, reqDex: 0, maxSockets: 3, durability: 30, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [16, 18], baseBlockPct: 8 },
+  { id: 'grim_shield', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'exceptional', nameKo: '그림 실드', nameEn: 'Grim Shield', qlvl: 48, reqLevel: 25, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 40, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [50, 150], baseBlockPct: 20 },
+  { id: 'monarch', slot: 'offhand', category: 'equip', subtype: 'shield', tier: 'elite', nameKo: '모너크', nameEn: 'Monarch', qlvl: 72, reqLevel: 54, reqStr: 156, reqDex: 0, maxSockets: 4, durability: 86, canBeEthereal: true, iconUrl: '/dia-assets/items/off_monarch.png', baseDef: [133, 148], baseBlockPct: 22 },
+  { id: 'heraldic_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'normal', nameKo: '헤럴딕 실드', nameEn: 'Heraldic Shield', qlvl: 16, reqLevel: 12, reqStr: 40, reqDex: 0, maxSockets: 4, durability: 40, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [16, 26], baseBlockPct: 20 },
+  { id: 'gilded_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'exceptional', nameKo: '길디드 실드', nameEn: 'Gilded Shield', qlvl: 51, reqLevel: 38, reqStr: 89, reqDex: 0, maxSockets: 4, durability: 50, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [144, 168], baseBlockPct: 22 },
+  { id: 'sacred_targe', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '세이크리드 타지', nameEn: 'Sacred Targe', qlvl: 63, reqLevel: 47, reqStr: 86, reqDex: 0, maxSockets: 4, durability: 45, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [126, 158], baseBlockPct: 30 },
+  { id: 'vortex_shield', slot: 'offhand', category: 'equip', subtype: 'paladin_shield', tier: 'elite', nameKo: '볼텍스 실드', nameEn: 'Vortex Shield', qlvl: 85, reqLevel: 66, reqStr: 148, reqDex: 0, maxSockets: 4, durability: 90, canBeEthereal: true, isClassSpecific: true, reqClass: 'paladin', iconUrl: '/dia-assets/items/off_paladin_shield.png', baseDef: [182, 225], baseBlockPct: 19 },
+  { id: 'hierophant_trophy', slot: 'offhand', category: 'equip', subtype: 'necro_head', tier: 'exceptional', nameKo: '하이어로팬트 트로피', nameEn: 'Hierophant Trophy', qlvl: 54, reqLevel: 40, reqStr: 58, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, isClassSpecific: true, reqClass: 'necromancer', iconUrl: '/dia-assets/items/off_shrunken_head.png', baseDef: [58, 70], baseBlockPct: 12, baseSpellPct: 18 },
+  { id: 'bloodlord_skull', slot: 'offhand', category: 'equip', subtype: 'necro_head', tier: 'elite', nameKo: '블러드로드 스컬', nameEn: 'Bloodlord Skull', qlvl: 85, reqLevel: 65, reqStr: 106, reqDex: 0, maxSockets: 2, durability: 20, canBeEthereal: true, isClassSpecific: true, reqClass: 'necromancer', iconUrl: '/dia-assets/items/off_shrunken_head.png', baseDef: [103, 148], baseBlockPct: 12, baseSpellPct: 26 },
 
   // --- BARBARIAN PRIMAL HELMS & DRUID PELTS (Class-Specific!) ---
   { id: 'avenger_guard', slot: 'helm', category: 'equip', subtype: 'barb_helm', tier: 'normal', nameKo: '어벤져 가드', nameEn: 'Avenger Guard', qlvl: 24, reqLevel: 18, reqStr: 65, reqDex: 0, maxSockets: 3, durability: 55, canBeEthereal: true, isClassSpecific: true, reqClass: 'barbarian', iconUrl: '/dia-assets/items/hlm_great_helm.png', baseDef: [35, 50] },
@@ -414,6 +421,73 @@ export const DIA_D2_BASES: DiaD2BaseDef[] = [
 export const DIA_D2_BASE_MAP: Record<string, DiaD2BaseDef> = Object.fromEntries(
   DIA_D2_BASES.map((b) => [b.id, b]),
 );
+
+/** Authentic D2R weapon class display name (e.g. 도검 계열 / Sword Class) */
+export function getD2WeaponClassLabel(subtype: DiaBaseSubtype | undefined, lang: 'ko' | 'en'): string {
+  const ko = lang === 'ko';
+  switch (subtype) {
+    case 'sword': return ko ? '도검 계열' : 'Sword Class';
+    case 'axe': return ko ? '도끼 계열' : 'Axe Class';
+    case 'mace': return ko ? '철퇴 계열' : 'Mace Class';
+    case 'scepter': return ko ? '홀 계열' : 'Scepter Class';
+    case 'dagger': return ko ? '단검 계열' : 'Dagger Class';
+    case 'polearm': return ko ? '미늘창 계열' : 'Polearm Class';
+    case 'spear': return ko ? '창/투창 계열' : 'Javelin/Spear Class';
+    case 'bow': return ko ? '활 계열' : 'Bow Class';
+    case 'staff': return ko ? '지팡이 계열' : 'Staff Class';
+    case 'wand': return ko ? '완드 계열' : 'Wand Class';
+    case 'orb': return ko ? '오브 계열' : 'Orb Class';
+    case 'claw': return ko ? '클러 계열' : 'Claw Class';
+    default: return ko ? '무기' : 'Weapon';
+  }
+}
+
+/** Authentic D2R Weapon Speed Modifier (WSM) tier label & color */
+export function getD2WeaponSpeedMeta(
+  wsm: number | undefined,
+  lang: 'ko' | 'en',
+): { label: string; color: string; wsm: number } {
+  const s = typeof wsm === 'number' && Number.isFinite(wsm) ? wsm : 0;
+  const ko = lang === 'ko';
+  if (s <= -25) return { label: ko ? '매우 빠른 공격 속도' : 'Very Fast Attack Speed', color: '#15803d', wsm: s };
+  if (s <= -10) return { label: ko ? '빠른 공격 속도' : 'Fast Attack Speed', color: '#047857', wsm: s };
+  if (s <= 0) return { label: ko ? '보통 공격 속도' : 'Normal Attack Speed', color: '#574b42', wsm: s };
+  if (s <= 10) return { label: ko ? '느린 공격 속도' : 'Slow Attack Speed', color: '#b45309', wsm: s };
+  return { label: ko ? '매우 느린 공격 속도' : 'Very Slow Attack Speed', color: '#a12f35', wsm: s };
+}
+
+/** Authentic D2R charstats.txt class innate shield block bonus (%) */
+export function getD2ClassShieldBlockBonus(classId: DiaClassId | null | undefined): number {
+  if (classId === 'paladin') return 30;
+  if (classId === 'amazon' || classId === 'assassin' || classId === 'barbarian') return 25;
+  return 20;
+}
+
+/**
+ * Computes authentic D2R weapon display min–max damage including Ethereal (+50%),
+ * Enhanced Damage (+% ED), and flat +Damage bonuses.
+ */
+export function computeDiaWeaponDisplayRange(
+  item: Pick<DiaEquipItem, 'slot' | 'baseId' | 'ethereal' | 'dmgMin' | 'dmgMax' | 'stats'>,
+): { min: number; max: number; wsm: number } | null {
+  if (item.slot !== 'weapon') return null;
+  const base = item.baseId ? DIA_D2_BASE_MAP[item.baseId] : undefined;
+  const wsm = base?.weaponSpeed ?? 0;
+  if (typeof item.dmgMin === 'number' && typeof item.dmgMax === 'number' && item.dmgMax > 0) {
+    return { min: item.dmgMin, max: item.dmgMax, wsm };
+  }
+  if (base?.baseAtk) {
+    const ethMult = item.ethereal ? 1.5 : 1.0;
+    const edMult = 1 + Math.max(0, item.stats.edPct || 0) / 100;
+    const baseAvg = Math.floor(((base.baseAtk[0] + base.baseAtk[1]) / 2) * ethMult);
+    const flatBonus = Math.max(0, (item.stats.atk || 0) - baseAvg);
+    const min = Math.max(1, Math.floor(Math.floor(base.baseAtk[0] * ethMult) * edMult) + flatBonus);
+    const max = Math.max(min, Math.floor(Math.floor(base.baseAtk[1] * ethMult) * edMult) + flatBonus);
+    return { min, max, wsm };
+  }
+  const fallback = Math.max(1, item.stats.atk || item.stats.rangedAtk || 1);
+  return { min: Math.max(1, Math.floor(fallback * 0.7)), max: Math.max(1, Math.ceil(fallback * 1.3)), wsm };
+}
 
 /**
  * Resolves class restriction (`reqClass`) for a Diablo II item or base.

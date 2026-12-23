@@ -47,11 +47,13 @@ import {
   grantHoradricTestBundle,
   investDiaStat,
   repairDiaEquipmentAll,
+  sellUncheckedDiaBagItems,
   setDiaPlayersCount,
   socketIntoDiaItem,
   storeDiaItemInStash,
   swapDiaWeaponSet,
   takeDiaItemFromStash,
+  toggleDiaBagItemProtected,
   unequipDiaItem,
   unsocketDiaItemWithHel,
   useDiaBeltSlot,
@@ -65,6 +67,10 @@ import {
 import { DiaMercenaryTab, DiaTownServicesTab } from './DiaTownServicesPanel';
 import {
   DIA_EQUIP_SLOTS,
+  computeDiaWeaponDisplayRange,
+  getD2ClassShieldBlockBonus,
+  getD2WeaponClassLabel,
+  getD2WeaponSpeedMeta,
   type DiaEquipItem,
   type DiaEquipSlot,
   type DiaItemRarity,
@@ -173,7 +179,32 @@ const PAPER_RARITY_BADGE: Record<
   },
 };
 
-function formatD2StatLines(stats: DiaItemStats, lang: 'ko' | 'en'): string[] {
+function renderItemIconOverlays(item: DiaEquipItem | null | undefined) {
+  if (!item) return null;
+  const maxS = Math.min(6, item.maxSockets || 0);
+  const filled = item.socketed || [];
+  return (
+    <>
+      {item.ethereal && <span className="dia-eth-corner-tag">ETH</span>}
+      {maxS > 0 && (
+        <span className="dia-socket-dots" aria-hidden="true">
+          {Array.from({ length: maxS }).map((_, idx) => {
+            const ent = filled[idx];
+            return (
+              <span
+                key={idx}
+                className="dia-socket-dot"
+                data-kind={ent ? ent.kind : 'empty'}
+              />
+            );
+          })}
+        </span>
+      )}
+    </>
+  );
+}
+
+function formatD2StatLines(stats: DiaItemStats, lang: 'ko' | 'en', skipBaseAtk = false): string[] {
   const ko = lang === 'ko';
   const lines: string[] = [];
   if (stats.allSkills) lines.push(ko ? `모든 스킬 +${stats.allSkills}` : `+${stats.allSkills} to All Skills`);
@@ -191,8 +222,8 @@ function formatD2StatLines(stats: DiaItemStats, lang: 'ko' | 'en'): string[] {
     };
     lines.push(ko ? mapKo[stats.sunderElement] || '면역 파괴' : `Sunders ${stats.sunderElement} Immunity`);
   }
-  if (stats.atk) lines.push(ko ? `근접 피해 +${stats.atk}` : `Melee Damage +${stats.atk}`);
-  if (stats.rangedAtk) lines.push(ko ? `원거리 피해 +${stats.rangedAtk}` : `Ranged Damage +${stats.rangedAtk}`);
+  if (stats.atk && !skipBaseAtk) lines.push(ko ? `근접 피해 +${stats.atk}` : `Melee Damage +${stats.atk}`);
+  if (stats.rangedAtk && !skipBaseAtk) lines.push(ko ? `원거리 피해 +${stats.rangedAtk}` : `Ranged Damage +${stats.rangedAtk}`);
   if (stats.edPct) lines.push(ko ? `증가된 피해 +${stats.edPct}%` : `+${stats.edPct}% Enhanced Damage`);
   if (stats.spellPct) lines.push(ko ? `주문 위력 +${stats.spellPct}%` : `+${stats.spellPct}% Spell Power`);
   if (stats.def) lines.push(ko ? `방어력 +${stats.def}` : `Defense +${stats.def}`);
@@ -776,6 +807,17 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
   const [gemFilter, setGemFilter] = useState<DiaGemFamily | 'all'>('all');
   const [rwQuery, setRwQuery] = useState<string>('');
   const [feedbackMsg, setFeedbackMsg] = useState<string>('');
+  const [disposeConfirmOpen, setDisposeConfirmOpen] = useState<boolean>(false);
+
+  const uncheckedItems = useMemo(
+    () => profile.inventory.filter((it) => !it.protected),
+    [profile.inventory],
+  );
+  const uncheckedTotalGold = useMemo(
+    () => uncheckedItems.reduce((sum, it) => sum + estimateDiaItemSellGold(it), 0),
+    [uncheckedItems],
+  );
+  const protectedCount = profile.inventory.length - uncheckedItems.length;
 
   useEffect(() => {
     setSubTab(initialSubTab);
@@ -1041,6 +1083,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                   >
                     <div
                       className="dia-d2-icon-well h-10 w-10"
+                      data-rarity={eq?.rarity || 'normal'}
                       data-ethereal={eq?.ethereal ? 'true' : 'false'}
                     >
                       {eq?.iconUrl ? (
@@ -1048,6 +1091,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       ) : (
                         <Shield size={16} color="#95877a" />
                       )}
+                      {renderItemIconOverlays(eq)}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-[10px] font-bold text-[#6b6058]">
@@ -1128,6 +1172,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className="dia-d2-icon-well h-14 w-14"
+                    data-rarity={selectedItem.rarity}
                     data-ethereal={selectedItem.ethereal ? 'true' : 'false'}
                   >
                     {selectedItem.iconUrl ? (
@@ -1135,6 +1180,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     ) : (
                       <Swords size={22} color="#d4af37" />
                     )}
+                    {renderItemIconOverlays(selectedItem)}
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1251,15 +1297,24 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       </button>
                       <button
                         type="button"
+                        disabled={Boolean(selectedItem.protected)}
                         onClick={() => {
+                          if (selectedItem.protected) return;
                           discardOrSellDiaBagItem(selectedItem.id, getDiaGrantGoldHandler());
                           setSelectedTarget(null);
                         }}
-                        className="dia-paper-btn flex min-h-[36px] items-center gap-1 px-2.5 text-xs font-black text-[#a12f35]"
+                        title={
+                          selectedItem.protected
+                            ? ko
+                              ? '보관 체크 해제 후 처분할 수 있습니다'
+                              : 'Uncheck keep box to sell'
+                            : undefined
+                        }
+                        className="dia-paper-btn flex min-h-[36px] items-center gap-1 px-2.5 text-xs font-black text-[#a12f35] disabled:opacity-45"
                       >
                         <Trash2 size={13} />
                         <span>
-                          {ko ? '처분' : 'Sell'} (+{estimateDiaItemSellGold(selectedItem).toLocaleString()} G)
+                          {ko ? '개별 처분' : 'Sell'} (+{estimateDiaItemSellGold(selectedItem).toLocaleString()} G)
                         </span>
                       </button>
                     </>
@@ -1267,9 +1322,47 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 </div>
               </div>
 
+              {/* Authentic D2R Weapon Min-Max Damage & WSM Speed / Shield Block Header */}
+              {(() => {
+                const wpnRange = computeDiaWeaponDisplayRange(selectedItem);
+                if (wpnRange) {
+                  const spdMeta = getD2WeaponSpeedMeta(wpnRange.wsm, lang);
+                  const clsLabel = getD2WeaponClassLabel(selectedItem.subtype, lang);
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-2.5 py-2 text-xs font-black dia-tabular">
+                      <span className="text-[#241c17]">
+                        {ko
+                          ? `${selectedItem.subtype === 'bow' || selectedItem.subtype === 'polearm' || selectedItem.subtype === 'staff' ? '양손 피해' : '한손 피해'}: ${wpnRange.min}–${wpnRange.max}`
+                          : `${selectedItem.subtype === 'bow' || selectedItem.subtype === 'polearm' || selectedItem.subtype === 'staff' ? 'Two-Hand Damage' : 'One-Hand Damage'}: ${wpnRange.min}–${wpnRange.max}`}
+                      </span>
+                      <span style={{ color: spdMeta.color }}>
+                        {clsLabel} — {spdMeta.label} (WSM {wpnRange.wsm > 0 ? `+${wpnRange.wsm}` : wpnRange.wsm})
+                      </span>
+                    </div>
+                  );
+                }
+                if (selectedItem.slot === 'offhand' && (selectedItem.stats.blockPct || 0) > 0) {
+                  const clsBlk = getD2ClassShieldBlockBonus(profile.classId);
+                  const totalBlk = Math.min(75, (selectedItem.stats.blockPct || 0) + clsBlk);
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-2.5 py-2 text-xs font-black dia-tabular">
+                      <span className="text-[#241c17]">
+                        {ko ? `방어력: ${selectedItem.stats.def || 0}` : `Defense: ${selectedItem.stats.def || 0}`}
+                      </span>
+                      <span className="text-[#0369a1]">
+                        {ko
+                          ? `막기 확률: ${totalBlk}% (기본 ${selectedItem.stats.blockPct}% + 직업 ${clsBlk}%)`
+                          : `Chance to Block: ${totalBlk}% (Base ${selectedItem.stats.blockPct}% + Class ${clsBlk}%)`}
+                      </span>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
               {/* Stat Affixes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 text-xs font-bold text-[#1e3a8a]">
-                {formatD2StatLines(selectedItem.stats, lang).map((ln, idx) => (
+                {formatD2StatLines(selectedItem.stats, lang, selectedItem.slot === 'weapon').map((ln, idx) => (
                   <div key={idx}>• {ln}</div>
                 ))}
               </div>
@@ -1540,12 +1633,33 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
 
           {/* 40-Slot Inventory Bag */}
           <div className="dia-paper-inset rounded-sm p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-black text-[#241c17]">
-                {ko
-                  ? `소지품 가방 (${profile.inventory.length} / ${DIA_BAG_CAPACITY}) · 부적은 가방 보유만으로 효과 발동`
-                  : `Inventory Bag (${profile.inventory.length} / ${DIA_BAG_CAPACITY}) · Charms active in bag`}
-              </span>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-black text-[#241c17]">
+                  {ko
+                    ? `소지품 가방 (${profile.inventory.length} / ${DIA_BAG_CAPACITY}) · 부적은 가방 보유만으로 효과 발동`
+                    : `Inventory Bag (${profile.inventory.length} / ${DIA_BAG_CAPACITY}) · Charms active in bag`}
+                </span>
+                {protectedCount > 0 && (
+                  <span className="rounded-sm border border-[#365f4d]/40 bg-[#ecfdf3] px-1.5 py-0.5 text-[10px] font-black text-[#365f4d] dia-tabular">
+                    {ko ? `보관 체크 ${protectedCount}개` : `${protectedCount} Kept`}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                data-testid="dia-bulk-dispose-btn"
+                disabled={uncheckedItems.length === 0}
+                onClick={() => setDisposeConfirmOpen(true)}
+                className="dia-paper-btn flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-black text-[#a12f35] disabled:opacity-45"
+              >
+                <Trash2 size={14} />
+                <span>
+                  {ko
+                    ? `아이템 처분 (${uncheckedItems.length}개 · +${uncheckedTotalGold.toLocaleString()} G)`
+                    : `Sell Items (${uncheckedItems.length} · +${uncheckedTotalGold.toLocaleString()} G)`}
+                </span>
+              </button>
             </div>
 
             {profile.inventory.length === 0 ? (
@@ -1560,55 +1674,141 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                   const badge = PAPER_RARITY_BADGE[it.rarity];
                   const isSelected =
                     selectedTarget?.source === 'bag' && selectedTarget.itemId === it.id;
+                  const isKept = Boolean(it.protected);
                   return (
-                    <button
+                    <div
                       key={it.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedTarget({ source: 'bag', itemId: it.id });
-                        setSocketDrawerOpen(false);
-                      }}
                       style={{
                         backgroundColor: badge.bg,
                         borderColor: isSelected ? '#a12f35' : badge.border,
                       }}
-                      className={`flex items-center gap-2.5 rounded-sm border p-2 text-left transition ${
+                      className={`flex items-center gap-1.5 rounded-sm border p-1.5 transition ${
                         isSelected ? 'ring-2 ring-[#a12f35]' : 'hover:brightness-97'
                       }`}
                     >
-                      <div
-                        className="dia-d2-icon-well h-11 w-11"
-                        data-ethereal={it.ethereal ? 'true' : 'false'}
+                      <label
+                        title={ko ? '체크 시 일괄 처분에서 보호' : 'Check to protect from bulk sell'}
+                        className="flex min-h-[44px] min-w-[36px] shrink-0 cursor-pointer items-center justify-center rounded-sm hover:bg-black/5"
                       >
-                        {it.iconUrl ? (
-                          <img src={it.iconUrl} alt="" className="dia-d2-icon-img" />
-                        ) : (
-                          <Sparkles size={16} color="#d4af37" />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1">
-                          <span
-                            className="truncate text-xs font-black"
-                            style={{ color: badge.text }}
-                          >
-                            {ko ? it.nameKo : it.nameEn}
-                          </span>
+                        <input
+                          type="checkbox"
+                          data-testid={`dia-bag-keep-checkbox-${it.id}`}
+                          checked={isKept}
+                          onChange={() => toggleDiaBagItemProtected(it.id)}
+                          aria-label={
+                            ko
+                              ? `${it.nameKo} 보관 체크`
+                              : `Keep ${it.nameEn}`
+                          }
+                          className="h-4 w-4 cursor-pointer accent-[#365f4d]"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTarget({ source: 'bag', itemId: it.id });
+                          setSocketDrawerOpen(false);
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                      >
+                        <div
+                          className="dia-d2-icon-well h-11 w-11 shrink-0"
+                          data-rarity={it.rarity}
+                          data-ethereal={it.ethereal ? 'true' : 'false'}
+                        >
+                          {it.iconUrl ? (
+                            <img src={it.iconUrl} alt="" className="dia-d2-icon-img" />
+                          ) : (
+                            <Sparkles size={16} color="#d4af37" />
+                          )}
+                          {renderItemIconOverlays(it)}
                         </div>
-                        <div className="truncate text-[11px] font-bold text-[#574b42] dia-tabular">
-                          {ko ? badge.labelKo : badge.labelEn} · {ko ? it.baseTypeKo : it.baseTypeEn}
-                          {(it.maxSockets || 0) > 0
-                            ? ` · ${(it.socketed || []).length}/${it.maxSockets}${ko ? '홈' : 'os'}`
-                            : ''}
-                          {it.itemCategory === 'charm' ? (ko ? ' · [부적 활성]' : ' · [Charm]') : ''}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1">
+                            <span
+                              className="truncate text-xs font-black"
+                              style={{ color: badge.text }}
+                            >
+                              {ko ? it.nameKo : it.nameEn}
+                            </span>
+                            {isKept && (
+                              <span className="shrink-0 rounded-sm border border-[#365f4d]/40 bg-[#ecfdf3] px-1 py-px text-[9px] font-black text-[#365f4d]">
+                                {ko ? '보관' : 'Keep'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="truncate text-[11px] font-bold text-[#574b42] dia-tabular">
+                            {ko ? badge.labelKo : badge.labelEn} · {ko ? it.baseTypeKo : it.baseTypeEn}
+                            {(it.maxSockets || 0) > 0
+                              ? ` · ${(it.socketed || []).length}/${it.maxSockets}${ko ? '홈' : 'os'}`
+                              : ''}
+                            {it.itemCategory === 'charm' ? (ko ? ' · [부적 활성]' : ' · [Charm]') : ''}
+                          </div>
                         </div>
-                      </div>
-                    </button>
+                      </button>
+                    </div>
                   );
                 })}
               </div>
             )}
           </div>
+
+          {/* Bulk Sell Confirmation Dialog */}
+          {disposeConfirmOpen && (
+            <div
+              className="fixed inset-0 z-[90] flex items-center justify-center bg-[#241c17]/60 p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label={ko ? '아이템 일괄 처분 확인' : 'Confirm Bulk Item Sale'}
+              data-testid="dia-dispose-confirm-modal"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setDisposeConfirmOpen(false);
+              }}
+            >
+              <div className="dia-paper-panel w-full max-w-md rounded-sm border border-[#241c17]/30 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-black text-[#a12f35]">
+                  <Trash2 size={16} aria-hidden="true" />
+                  <span>{ko ? '체크박스 하지않은 아이템은 모두 분해됩니다.' : 'All unchecked items will be dismantled.'}</span>
+                </div>
+                <p className="text-xs font-bold leading-relaxed text-[#574b42] dia-tabular">
+                  {ko
+                    ? `보관 체크하지 않은 가방 아이템 ${uncheckedItems.length}개를 모두 골드로 판매합니다 (+${uncheckedTotalGold.toLocaleString()} G). 룬·보석·물약 등 소모품은 판매되지 않습니다.`
+                    : `Sell ${uncheckedItems.length} unchecked bag item(s) for +${uncheckedTotalGold.toLocaleString()} G? Runes, gems, and potions will not be sold.`}
+                </p>
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    data-testid="dia-dispose-confirm-cancel"
+                    onClick={() => setDisposeConfirmOpen(false)}
+                    className="dia-paper-btn min-h-[44px] px-4 text-xs font-black"
+                  >
+                    {ko ? '취소' : 'Cancel'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="dia-dispose-confirm-yes"
+                    onClick={() => {
+                      const res = sellUncheckedDiaBagItems(getDiaGrantGoldHandler());
+                      if (selectedTarget?.source === 'bag' && !profile.inventory.some((x) => x.id === selectedTarget.itemId)) {
+                        setSelectedTarget(null);
+                      }
+                      setDisposeConfirmOpen(false);
+                      if (res.count > 0) {
+                        setFeedbackMsg(
+                          ko
+                            ? `미체크 아이템 ${res.count}개를 골드로 판매했습니다 (+${res.gold.toLocaleString()} G).`
+                            : `Sold ${res.count} unchecked items for +${res.gold.toLocaleString()} G.`,
+                        );
+                      }
+                    }}
+                    className="dia-crimson-btn min-h-[44px] px-4 text-xs font-black"
+                  >
+                    {ko ? `확인 (+${uncheckedTotalGold.toLocaleString()} G)` : `Sell (+${uncheckedTotalGold.toLocaleString()} G)`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

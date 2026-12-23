@@ -4990,12 +4990,35 @@ export class QuestArenaEngine {
     auraColor?: string,
     atkElapsedMs?: number,
   ): void {
-    const img = this.assets.images.get(spriteId) || this.assets.images.get('clotharmor');
-    const sheet = this.assets.sheets.get(spriteId);
-    const smeta = this.assets.sheetsMeta[spriteId];
+    const isBossSprite = spriteId.startsWith('boss_');
+    let effectiveSpriteId = spriteId;
+    let sheet = this.assets.sheets.get(spriteId);
+    let smeta = this.assets.sheetsMeta[spriteId];
     if (!sheet && spriteId) {
       void ensureQuestSpriteSheets(this.assets, [spriteId]);
+      if (isBossSprite) {
+        const fallbackBoss = this.assets.sheets.has('boss_karg')
+          ? 'boss_karg'
+          : this.assets.sheets.has('boss_bolton')
+            ? 'boss_bolton'
+            : '';
+        if (fallbackBoss && this.assets.sheetsMeta[fallbackBoss]) {
+          effectiveSpriteId = fallbackBoss;
+          sheet = this.assets.sheets.get(fallbackBoss);
+          smeta = this.assets.sheetsMeta[fallbackBoss];
+        } else {
+          void ensureQuestSpriteSheets(this.assets, ['boss_karg']);
+        }
+      }
     }
+    const img =
+      this.assets.images.get(spriteId) ||
+      (isBossSprite
+        ? this.assets.images.get('boss_karg') ||
+          this.assets.images.get('boss_bolton') ||
+          this.assets.images.get('orc') ||
+          this.assets.images.get('skeleton2')
+        : this.assets.images.get('clotharmor'));
     const ms = this.elapsedSec * 1000;
     const shadow = this.getShadowStamp();
 
@@ -5024,7 +5047,13 @@ export class QuestArenaEngine {
         srcCol = smeta.idleStart + (Math.floor(ms / idleStep) % Math.max(1, smeta.idleFrames));
       }
       const targetFrameSize = size >= 70 ? 128 : 96;
-      const scaled = this.getScaledSpriteSheet(spriteId, sheet, smeta.frameW, smeta.frameH, targetFrameSize);
+      const scaled = this.getScaledSpriteSheet(
+        effectiveSpriteId,
+        sheet,
+        smeta.frameW,
+        smeta.frameH,
+        targetFrameSize,
+      );
       srcImg = scaled.img;
       srcFw = scaled.fw;
       srcFh = scaled.fh;

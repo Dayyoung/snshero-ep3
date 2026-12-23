@@ -7809,3 +7809,12 @@
   - `src/dia/DiaRpgOverlay.tsx`에서 `snshero:open-dia-inventory` 이벤트를 수신해 `setSheetSubTab` 및 `setActiveWindow('inventory')`가 즉시 열리도록 연결.
   - `src/quest/QuestApp.tsx`의 `handleOpenInventoryFromHud` 및 `__QUEST_DEBUG__.openInventory`가 디아블로2 런타임(`isDiaRuntimeActive()`)일 때 레거시 모달 대신 디아블로2 인벤토리창(`[data-testid="dia-inventory-modal"]`)을 열도록 수정.
 - **검증**: `npm run build` 성공 및 Playwright E2E(`1280×800` 데스크톱, `390×844` 모바일)에서 `[data-testid="quest-unified-topleft-hud"]` 클릭 시 `[data-testid="dia-inventory-modal"]` 노출, 가로 오버플로 없음, 콘솔 에러 0건 확인.
+
+## 2026-12-23 — 반역 맹장 바르가스트 나노바나나3 초상화·8×3 시트 생성 및 인벤토리 보관 체크박스·일괄 골드 처분
+- **반역 맹장 바르가스트 전용 에셋 생성 및 타워 보스 폴백 수정**:
+  - Google Flow `Nano Banana 3` (`2K`)로 반역 맹장 바르가스트 상반신 원안 초상화(`public/hs-assets/bosses/cutouts/boss_bargast.webp`) 및 초상화 기준 8:1 3모션 스트립을 생성하고 `scripts/forge_zelda_8x3_sprites.py`로 8×3 투명 WebP 시트(`public/quest-assets/snshero/hd-sprites/boss_bargast_8x3.webp`) 합성 완료.
+  - `src/quest/arenaEngine.ts`의 `drawSprite`에서 `boss_*` 스프라이트 누락 시 카단(`clotharmor`)으로 폴백하던 문제를 `boss_karg` / `boss_bolton` 보스 에셋 안전 폴백으로 차단.
+- **디아블로2 인벤토리 보호 체크박스 및 일괄 골드 처분 확인 팝업**:
+  - `src/dia/diaItemsData.ts`(`DiaEquipItem.protected`) 및 `src/dia/diaRpgState.ts`(`toggleDiaBagItemProtected`, `sellUncheckedDiaBagItems`) 구현 (LocalStorage 영구 보존, 룬·보석·물약 소모품 미포함).
+  - `src/dia/DiaCharacterAndInventory.tsx` 가방 각 아이템에 독립 보관 체크박스(`[data-testid="dia-bag-keep-checkbox-*"]`) 및 가방 상단 `[아이템 처분]` 버튼(`[data-testid="dia-bulk-dispose-btn"]`) 추가. 클릭 시 항상 `"체크박스 하지않은 아이템은 모두 분해됩니다."` 확인 팝업(`[data-testid="dia-dispose-confirm-modal"]`) 표시 후 미체크 아이템 일괄 골드 판매.
+- **검증**: `npm run build` 성공 및 Playwright E2E(`1280×800` 데스크톱, `390×844` 모바일)에서 `boss_bargast.webp`/`boss_bargast_8x3.webp` HTTP `200`, 인벤토리 체크박스 유지 + 미체크 2종 판매(`1150G -> 1799G`) + 룬/물약 보존 + 가로 오버플로 없음 + 콘솔 에러 `0`건 확인.
