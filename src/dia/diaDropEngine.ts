@@ -209,7 +209,19 @@ interface DiaAffixDef {
   ko: string;
   en: string;
   rareOk: boolean;
-  allowed: 'weapon' | 'armor_shield_helm' | 'gear' | 'jewelry_charm' | 'socketable_gear' | 'all';
+  allowed:
+    | 'weapon'
+    | 'weapon_gloves'
+    | 'armor_shield_helm'
+    | 'armor_belt'
+    | 'boots_circlet'
+    | 'caster_fcr_10'
+    | 'caster_fcr_20'
+    | 'skills_amul_circ_staff'
+    | 'gear'
+    | 'jewelry_charm'
+    | 'socketable_gear'
+    | 'all';
   sockets?: number;
   stats: DiaItemStats;
 }
@@ -230,7 +242,7 @@ const PREFIX_POOL: DiaAffixDef[] = [
   { id: 'p_chromatic', group: 'allres', alvl: 55, reqLv: 42, ko: '오색의', en: 'Chromatic', rareOk: false, allowed: 'all', stats: { allRes: 28 } },
   { id: 'p_serpents', group: 'mana', alvl: 15, reqLv: 10, ko: '독사의', en: "Serpent's", rareOk: true, allowed: 'all', stats: { mp: 30 } },
   { id: 'p_bahamuts', group: 'mana', alvl: 45, reqLv: 37, ko: '바하무트의', en: "Bahamut's", rareOk: false, allowed: 'all', stats: { mp: 105 } },
-  { id: 'p_archangels', group: 'skills', alvl: 50, reqLv: 42, ko: '대천사의', en: "Arch-Angel's", rareOk: true, allowed: 'all', stats: { allSkills: 2, spellPct: 18 } },
+  { id: 'p_archangels', group: 'skills', alvl: 90, reqLv: 67, ko: '대천사의', en: "Arch-Angel's", rareOk: true, allowed: 'skills_amul_circ_staff', stats: { allSkills: 2, spellPct: 18 } },
   { id: 'p_fortuitous', group: 'mf_pre', alvl: 12, reqLv: 8, ko: '우연의', en: 'Fortuitous', rareOk: false, allowed: 'jewelry_charm', stats: { mfPct: 14 } },
   { id: 'p_triumphant', group: 'maek', alvl: 3, reqLv: 2, ko: '승리의', en: 'Triumphant', rareOk: true, allowed: 'all', stats: { maek: 1 } },
   { id: 'p_victorious', group: 'maek', alvl: 17, reqLv: 12, ko: '개선의', en: 'Victorious', rareOk: true, allowed: 'all', stats: { maek: 3 } },
@@ -248,14 +260,14 @@ const SUFFIX_POOL: DiaAffixDef[] = [
   { id: 's_jackal', group: 'life', alvl: 1, reqLv: 1, ko: '자칼의', en: 'of the Jackal', rareOk: true, allowed: 'all', stats: { hp: 12 } },
   { id: 's_colossus', group: 'life', alvl: 30, reqLv: 22, ko: '거상의', en: 'of the Colossus', rareOk: true, allowed: 'all', stats: { hp: 48 } },
   { id: 's_vita', group: 'life', alvl: 50, reqLv: 39, ko: '생명의', en: 'of Vita', rareOk: false, allowed: 'all', stats: { hp: 80 } },
-  { id: 's_alacrity', group: 'ias', alvl: 25, reqLv: 17, ko: '민첩성의', en: 'of Alacrity', rareOk: true, allowed: 'weapon', stats: { iasPct: 20 } },
+  { id: 's_alacrity', group: 'ias', alvl: 25, reqLv: 17, ko: '민첩성의', en: 'of Alacrity', rareOk: true, allowed: 'weapon_gloves', stats: { iasPct: 20 } },
   { id: 's_quickness', group: 'ias', alvl: 46, reqLv: 38, ko: '신속의', en: 'of Quickness', rareOk: false, allowed: 'weapon', stats: { iasPct: 40 } },
-  { id: 's_apprentice', group: 'fcr', alvl: 5, reqLv: 3, ko: '수습생의', en: 'of the Apprentice', rareOk: true, allowed: 'all', stats: { fcrPct: 10, spellPct: 8 } },
-  { id: 's_magus', group: 'fcr', alvl: 29, reqLv: 21, ko: '마도사의', en: 'of the Magus', rareOk: true, allowed: 'all', stats: { fcrPct: 20, spellPct: 16 } },
-  { id: 's_pacing', group: 'frw', alvl: 8, reqLv: 5, ko: '걸음걸이의', en: 'of Pacing', rareOk: true, allowed: 'gear', stats: { frwPct: 15 } },
-  { id: 's_haste', group: 'frw', alvl: 37, reqLv: 29, ko: '가속의', en: 'of Haste', rareOk: true, allowed: 'gear', stats: { frwPct: 30 } },
+  { id: 's_apprentice', group: 'fcr', alvl: 5, reqLv: 3, ko: '수습생의', en: 'of the Apprentice', rareOk: true, allowed: 'caster_fcr_10', stats: { fcrPct: 10, spellPct: 8 } },
+  { id: 's_magus', group: 'fcr', alvl: 29, reqLv: 21, ko: '마도사의', en: 'of the Magus', rareOk: true, allowed: 'caster_fcr_20', stats: { fcrPct: 20, spellPct: 16 } },
+  { id: 's_pacing', group: 'frw', alvl: 8, reqLv: 5, ko: '걸음걸이의', en: 'of Pacing', rareOk: true, allowed: 'boots_circlet', stats: { frwPct: 15 } },
+  { id: 's_haste', group: 'frw', alvl: 22, reqLv: 16, ko: '가속의', en: 'of Haste', rareOk: true, allowed: 'boots_circlet', stats: { frwPct: 30 } },
   { id: 's_balance', group: 'fhr', alvl: 10, reqLv: 6, ko: '균형의', en: 'of Balance', rareOk: true, allowed: 'all', stats: { fhrPct: 15 } },
-  { id: 's_stability', group: 'fhr', alvl: 24, reqLv: 18, ko: '안정의', en: 'of Stability', rareOk: true, allowed: 'gear', stats: { fhrPct: 24 } },
+  { id: 's_stability', group: 'fhr', alvl: 18, reqLv: 13, ko: '안정의', en: 'of Stability', rareOk: true, allowed: 'armor_belt', stats: { fhrPct: 24 } },
   { id: 's_leech_minor', group: 'll', alvl: 4, reqLv: 3, ko: '흡혈의', en: 'of Vampirism', rareOk: true, allowed: 'weapon', stats: { lifeStealPct: 4 } },
   { id: 's_leech', group: 'll', alvl: 14, reqLv: 10, ko: '거머리의', en: 'of the Leech', rareOk: true, allowed: 'all', stats: { lifeStealPct: 6 } },
   { id: 's_locust', group: 'll', alvl: 45, reqLv: 35, ko: '메뚜기의', en: 'of the Locust', rareOk: true, allowed: 'weapon', stats: { lifeStealPct: 9 } },
@@ -346,8 +358,36 @@ function isAffixAllowedForBase(aff: DiaAffixDef, base: DiaD2BaseDef, forRare: bo
   if (aff.sockets && base.maxSockets <= 0) return false;
   if (aff.allowed === 'all') return true;
   if (aff.allowed === 'weapon') return base.slot === 'weapon';
+  if (aff.allowed === 'weapon_gloves') return base.slot === 'weapon' || base.slot === 'gloves';
   if (aff.allowed === 'armor_shield_helm') {
     return base.slot === 'armor' || base.slot === 'offhand' || base.slot === 'helm';
+  }
+  if (aff.allowed === 'armor_belt') {
+    return base.slot === 'armor' || base.slot === 'belt';
+  }
+  if (aff.allowed === 'boots_circlet') {
+    return base.slot === 'boots' || base.subtype === 'circlet';
+  }
+  if (aff.allowed === 'caster_fcr_10') {
+    return (
+      base.subtype === 'ring' ||
+      base.subtype === 'amulet' ||
+      base.subtype === 'circlet' ||
+      base.subtype === 'staff' ||
+      base.subtype === 'wand' ||
+      base.subtype === 'orb'
+    );
+  }
+  if (aff.allowed === 'caster_fcr_20') {
+    return (
+      base.subtype === 'circlet' ||
+      base.subtype === 'staff' ||
+      base.subtype === 'wand' ||
+      base.subtype === 'orb'
+    );
+  }
+  if (aff.allowed === 'skills_amul_circ_staff') {
+    return base.subtype === 'amulet' || base.subtype === 'circlet' || base.subtype === 'staff';
   }
   if (aff.allowed === 'socketable_gear') {
     return base.maxSockets > 0 && base.category === 'equip';

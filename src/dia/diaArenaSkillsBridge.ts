@@ -35,6 +35,7 @@ import {
   getD2BattleOrdersLifeManaPct,
   getD2DifficultyLeechMult,
   getD2FcrCastIntervalMult,
+  getD2FhrStunReduction,
   getD2FrwSpeedMult,
   getD2HolyShieldBonuses,
   getD2IasAttackSpeedMult,
@@ -6783,7 +6784,18 @@ export function installDiaArenaSkillsBridge(): void {
           ? afterDr
           : applyDiaResistanceToDamage(afterDr, 'mixed');
       wearDiaEquippedDurability(1);
-      return origApplyDamageToPlayer.call(this, mitigated, armor);
+      const res = origApplyDamageToPlayer.call(this, mitigated, armor);
+      // Authentic D2R Faster Hit Recovery (FHR): accelerates post-hit recovery & adds grace invulnerability
+      const fhrRed = getD2FhrStunReduction(derived.fhrPct);
+      if (fhrRed > 0) {
+        if (typeof this.hitFlashTimer === 'number' && this.hitFlashTimer > 0) {
+          this.hitFlashTimer = Math.max(0.05, this.hitFlashTimer * (1 - fhrRed));
+        }
+        if (typeof this.invincibleTimer === 'number' && this.invincibleTimer > 0) {
+          this.invincibleTimer = Math.min(1.2, this.invincibleTimer * (1 + fhrRed * 0.25));
+        }
+      }
+      return res;
     };
   }
 

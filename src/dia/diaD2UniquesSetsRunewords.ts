@@ -1068,7 +1068,7 @@ export const DIA_D2_SETS: DiaD2SetDef[] = [
       { pieceId: 'trang_armor', setId: 'set_trang_oul', baseId: 'archon_plate', nameKo: '트랑울의 비늘', nameEn: "Trang-Oul's Scales", qlvl: 32, reqLevel: 49, stats: { allSkills: 2, frwPct: 40, def: 857, poisonRes: 40, reqPct: -40 } },
       { pieceId: 'trang_shield', setId: 'set_trang_oul', baseId: 'hierophant_trophy', nameKo: '트랑울의 날개', nameEn: "Trang-Oul's Wing", qlvl: 32, reqLevel: 54, stats: { allSkills: 2, blockPct: 30, str: 25, dex: 15, fireRes: 42, poisonRes: 40, def: 185 } },
       { pieceId: 'trang_gloves', setId: 'set_trang_oul', baseId: 'heavy_bracers', nameKo: '트랑울의 발톱', nameEn: "Trang-Oul's Claws", qlvl: 32, reqLevel: 45, stats: { fcrPct: 20, spellPct: 25, coldRes: 30, def: 74 } },
-      { pieceId: 'trang_belt', setId: 'set_trang_oul', baseId: 'mithril_coil', nameKo: '트랑울의 노끈', nameEn: "Trang-Oul's Girth", qlvl: 32, reqLevel: 62, stats: { hp: 66, mp: 40, def: 152, cannotBeFrozen: true } },
+      { pieceId: 'trang_belt', setId: 'set_trang_oul', baseId: 'mithril_coil', nameKo: '트랑울의 노끈', nameEn: "Trang-Oul's Girth", qlvl: 32, reqLevel: 47, stats: { hp: 66, mp: 40, def: 152, cannotBeFrozen: true } },
     ],
     partialBonuses: [
       { minPieces: 2, labelKo: '2세트: 마나 재생 · 시전 속도 +15%', labelEn: '2pc: Mana Regen · +15% FCR', stats: { fcrPct: 15, mp: 45 } },
@@ -1081,7 +1081,7 @@ export const DIA_D2_SETS: DiaD2SetDef[] = [
     nameKo: '마비나의 전투 찬가',
     nameEn: "M'avina's Battle Hymn",
     pieces: [
-      { pieceId: 'mav_helm', setId: 'set_mavina', baseId: 'diadem', nameKo: '마비나의 진실의 눈', nameEn: "M'avina's True Sight", qlvl: 21, reqLevel: 64, stats: { iasPct: 30, def: 210, mp: 25 } },
+      { pieceId: 'mav_helm', setId: 'set_mavina', baseId: 'diadem', nameKo: '마비나의 진실의 눈', nameEn: "M'avina's True Sight", qlvl: 21, reqLevel: 59, stats: { iasPct: 30, def: 210, mp: 25 } },
       { pieceId: 'mav_bow', setId: 'set_mavina', baseId: 'grand_matron_bow', nameKo: '마비나의 활', nameEn: "M'avina's Caster", qlvl: 21, reqLevel: 70, stats: { iasPct: 40, edPct: 188, atk: 58, rangedAtk: 155, ar: 50 } },
       { pieceId: 'mav_armor', setId: 'set_mavina', baseId: 'archon_plate', nameKo: '마비나의 포옹', nameEn: "M'avina's Embrace", qlvl: 21, reqLevel: 70, stats: { allSkills: 2, def: 840, reqPct: -30 } },
       { pieceId: 'mav_gloves', setId: 'set_mavina', baseId: 'gauntlets', nameKo: '마비나의 냉기 손길', nameEn: "M'avina's Icy Clutch", qlvl: 21, reqLevel: 32, stats: { str: 10, dex: 15, atk: 18, rangedAtk: 18, def: 94 } },
@@ -1146,8 +1146,8 @@ export const DIA_D2_SETS: DiaD2SetDef[] = [
     nameKo: '카우 킹의 가죽',
     nameEn: "Cow King's Leathers",
     pieces: [
-      { pieceId: 'cow_horns', setId: 'set_cow_king', baseId: 'skull_cap', nameKo: '카우 킹의 뿔', nameEn: "Cow King's Horns", qlvl: 25, reqLevel: 25, stats: { def: 128, drPct: 10 } },
-      { pieceId: 'cow_hide', setId: 'set_cow_king', baseId: 'quilted_armor', nameKo: '카우 킹의 가죽', nameEn: "Cow King's Hide", qlvl: 25, reqLevel: 18, stats: { def: 165, hp: 30, allRes: 18 } },
+      { pieceId: 'cow_horns', setId: 'set_cow_king', baseId: 'skull_cap', nameKo: '카우 킹의 뿔', nameEn: "Cow King's Horns", qlvl: 20, reqLevel: 25, stats: { def: 128, drPct: 10 } },
+      { pieceId: 'cow_hide', setId: 'set_cow_king', baseId: 'quilted_armor', nameKo: '카우 킹의 가죽', nameEn: "Cow King's Hide", qlvl: 20, reqLevel: 18, stats: { def: 165, hp: 30, allRes: 18 } },
       { pieceId: 'cow_hooves', setId: 'set_cow_king', baseId: 'boots', nameKo: '카우 킹의 발굽', nameEn: "Cow King's Hooves", qlvl: 25, reqLevel: 13, stats: { frwPct: 30, dex: 20, mfPct: 25, atk: 15 } },
     ],
     partialBonuses: [
@@ -1160,10 +1160,10 @@ export const DIA_D2_SETS: DiaD2SetDef[] = [
     nameKo: '제자 세트',
     nameEn: 'The Disciple',
     pieces: [
-      { pieceId: 'disc_gloves', setId: 'set_disciples', baseId: 'bramble_mitts', nameKo: '안수 (Laying of Hands)', nameEn: 'Laying of Hands', qlvl: 63, reqLevel: 63, stats: { iasPct: 20, edPct: 140, fireRes: 50, def: 85 } },
-      { pieceId: 'disc_belt', setId: 'set_disciples', baseId: 'mithril_coil', nameKo: '크레덴둠', nameEn: 'Credendum', qlvl: 65, reqLevel: 65, stats: { str: 10, dex: 10, allRes: 15, def: 112 } },
-      { pieceId: 'disc_boots', setId: 'set_disciples', baseId: 'battle_boots', nameKo: '죽음의 통행', nameEn: 'Rite of Passage', qlvl: 69, reqLevel: 69, stats: { frwPct: 30, hp: 25, def: 58 } },
-      { pieceId: 'disc_amulet', setId: 'set_disciples', baseId: 'amulet', nameKo: '구슬 텔링', nameEn: 'Telling of Beads', qlvl: 30, reqLevel: 30, stats: { allSkills: 1, coldRes: 18, poisonRes: 35 } },
+      { pieceId: 'disc_gloves', setId: 'set_disciples', baseId: 'bramble_mitts', nameKo: '안수 (Laying of Hands)', nameEn: 'Laying of Hands', qlvl: 39, reqLevel: 63, stats: { iasPct: 20, edPct: 140, fireRes: 50, def: 85 } },
+      { pieceId: 'disc_belt', setId: 'set_disciples', baseId: 'mithril_coil', nameKo: '크레덴둠', nameEn: 'Credendum', qlvl: 39, reqLevel: 65, stats: { str: 10, dex: 10, allRes: 15, def: 112 } },
+      { pieceId: 'disc_boots', setId: 'set_disciples', baseId: 'battle_boots', nameKo: '죽음의 통행', nameEn: 'Rite of Passage', qlvl: 39, reqLevel: 29, stats: { frwPct: 30, hp: 25, def: 58 } },
+      { pieceId: 'disc_amulet', setId: 'set_disciples', baseId: 'amulet', nameKo: '구슬 텔링', nameEn: 'Telling of Beads', qlvl: 39, reqLevel: 30, stats: { allSkills: 1, coldRes: 18, poisonRes: 35 } },
     ],
     partialBonuses: [
       { minPieces: 2, labelKo: '2세트: 방어력 +150', labelEn: '2pc: +150 Defense', stats: { def: 150 } },
@@ -1176,9 +1176,9 @@ export const DIA_D2_SETS: DiaD2SetDef[] = [
     nameKo: '나즈의 고대 흔적',
     nameEn: "Naj's Ancient Vestige",
     pieces: [
-      { pieceId: 'naj_circlet', setId: 'set_naj', baseId: 'circlet', nameKo: '나즈의 서클릿', nameEn: "Naj's Circlet", qlvl: 38, reqLevel: 28, stats: { def: 105, str: 15, spellPct: 20 } },
-      { pieceId: 'naj_armor', setId: 'set_naj', baseId: 'dusk_shroud', nameKo: '나즈의 라이트 플레이트', nameEn: "Naj's Light Plate", qlvl: 71, reqLevel: 71, stats: { allSkills: 1, def: 780, hp: 65, allRes: 25 } },
-      { pieceId: 'naj_staff', setId: 'set_naj', baseId: 'archon_staff', nameKo: '나즈의 수수께끼 지팡이', nameEn: "Naj's Puzzler", qlvl: 78, reqLevel: 78, stats: { allSkills: 1, fcrPct: 30, ene: 35, mp: 70, teleport: true } },
+      { pieceId: 'naj_circlet', setId: 'set_naj', baseId: 'circlet', nameKo: '나즈의 서클릿', nameEn: "Naj's Circlet", qlvl: 43, reqLevel: 28, stats: { def: 105, str: 15, spellPct: 20 } },
+      { pieceId: 'naj_armor', setId: 'set_naj', baseId: 'dusk_shroud', nameKo: '나즈의 라이트 플레이트', nameEn: "Naj's Light Plate", qlvl: 43, reqLevel: 71, stats: { allSkills: 1, def: 780, hp: 65, allRes: 25 } },
+      { pieceId: 'naj_staff', setId: 'set_naj', baseId: 'archon_staff', nameKo: '나즈의 수수께끼 지팡이', nameEn: "Naj's Puzzler", qlvl: 43, reqLevel: 78, stats: { allSkills: 1, fcrPct: 30, ene: 35, mp: 70, teleport: true } },
     ],
     partialBonuses: [
       { minPieces: 2, labelKo: '2세트: 생명력 +100 · 방어력 +175', labelEn: '2pc: +100 HP · +175 DEF', stats: { hp: 100, def: 175 } },

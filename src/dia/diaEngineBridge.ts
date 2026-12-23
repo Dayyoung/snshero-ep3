@@ -20,6 +20,7 @@ import {
 import {
   computeD2MonsterAttackRating,
   getD2DifficultyLeechMult,
+  getD2FhrStunReduction,
   getD2FrwSpeedMult,
   getD2IasAttackSpeedMult,
   rollD2EnemyHitPlayer,
@@ -612,7 +613,14 @@ export function installDiaRpgBridge(): void {
           ? Math.max(1, Math.round(dmg * (1 - Math.min(50, derived.drPct) / 100)))
           : dmg;
       const mitigated = applyDiaResistanceToDamage(afterDr, 'mixed');
-      return origApplyRaidDamageToPlayer.call(this, mitigated, now);
+      const res = origApplyRaidDamageToPlayer.call(this, mitigated, now);
+      // Authentic D2R Faster Hit Recovery (FHR): shortens hit-stun/hit-flash recovery window
+      const fhrRed = getD2FhrStunReduction(derived.fhrPct);
+      if (fhrRed > 0 && this.player?.hitFlashUntil && this.player.hitFlashUntil > now) {
+        const rem = this.player.hitFlashUntil - now;
+        this.player.hitFlashUntil = now + Math.max(40, Math.round(rem * (1 - fhrRed)));
+      }
+      return res;
     };
   }
 

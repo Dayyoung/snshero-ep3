@@ -2,6 +2,27 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 13:36 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 5회차 — D2R 3.4.95032 CASC `setitems.txt` 63종 0-diff 달성 · `MagicPrefix/Suffix` 슬롯 규칙 정밀화 · FHR 피격 회복 연동]
+- **원본 게임 데이터 전수조사 근거**:
+  - 4회차에서 추출한 D2R 3.4.95032 원본 CASC `setitems.txt`, `magicprefix.txt`, `magicsuffix.txt`와 `src/dia/diaD2UniquesSetsRunewords.ts` / `src/dia/diaDropEngine.ts`를 1:1 전수 대조해 세트 아이템 `qlvl`/`reqLevel` 11건 불일치와 어픽스 슬롯 허용 규칙 6건 갭을 도출.
+- **적용된 디아블로 2 기능 내역 (기존 기능 정밀화 · 신규 메뉴 추가 없음)**:
+  1. **세트 아이템 11종 `qlvl` / `reqLevel` D2R 3.4.95032 `setitems.txt` 100% 일치 (`src/dia/diaD2UniquesSetsRunewords.ts`)**:
+     - `trang_belt`(req 62→47), `mav_helm`(req 64→59), `cow_horns`/`cow_hide`(qlvl 25→20), `disc_gloves`(qlvl 63→39), `disc_belt`(qlvl 65→39), `disc_boots`(qlvl 69→39, req 69→29), `disc_amulet`(qlvl 30→39), `naj_circlet`/`naj_armor`/`naj_staff`(qlvl→43) 교정으로 **63/63종 세트 피스 0 diffs** 달성.
+  2. **`MagicPrefix.txt` / `MagicSuffix.txt` 슬롯별 어픽스 허용 규칙 정밀화 (`src/dia/diaDropEngine.ts`)**:
+     - `Arch-Angel's`(`+2 All Skills`, alvl 90/req 67)를 아뮬렛·서클릿·스태프 전용으로 제한.
+     - `of the Apprentice`(10% FCR)는 반지·아뮬렛·서클릿·캐스터 무기, `of the Magus`(20% FCR)는 서클릿·캐스터 무기 전용으로 분리.
+     - `of Pacing`(15% FRW) / `of Haste`(30% FRW, alvl 22/req 16)를 부츠·서클릿 전용으로 제한.
+     - `of Alacrity`(20% IAS)에 **장갑(gloves)** 허용을 추가해 원작 레어/크래프트 20% IAS 장갑 드랍 복원, `of Stability`(24% FHR, alvl 18/req 13)를 갑옷·벨트 전용으로 정밀화.
+  3. **Faster Hit Recovery(`getD2FhrStunReduction`) 실제 필드/아레나 피격 회복 연동 (`src/dia/diaEngineBridge.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+     - 필드 레이드 피격(`hitFlashUntil`) 및 아레나 피격(`hitFlashTimer`/`invincibleTimer`)에 `getD2FhrStunReduction(derived.fhrPct)`를 연동해 FHR 장비(Stealth 25%, Spirit 55% 등)가 실제 피격 회복 속도를 단축시키도록 적용.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,922 modules): 에러 없이 통과.
+  - CASC 1:1 재검증 & 단위 검증 (`verify_d2_round5.mjs`): `setitems.txt` 63/63 (0 diffs), 어픽스 200회 롤링(레어 장갑 20% IAS 37회, 레어 갑옷 금지 어픽스 FRW/FCR/+2스킬 0회, 레어 부츠 FRW 43회), FHR 감쇠 커브 확인.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 마운트 정상, 앱 콘솔/페이지 에러 0건, 가로 스크롤 0px 확인.
+- **다음 회차 남은 과제**:
+  - `gems.txt` 35종 보석·해골 스펙(`diaD2ConsumablesAndRunes.ts`) D2R 3.4.95032 CASC 원본 1:1 전수 대조.
+  - `skills.txt` 주요 클래스 스킬 시너지 계수(`diaSkillsData.ts`) 및 `Call to Arms` 착용 시 Battle Orders/Battle Command 발동 지원 여부 감사.
+
 ## [2026-12-23 13:03 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 4회차 — D2R 3.4.95032 원본 CASC 아카이브 19종 테이블 전수 추출·1:1 대조 및 6대 실측 교정]
 - **원본 게임 데이터 전수조사 근거**:
   - 설치 경로(`/Users/dayyoung/Library/Application Support/CrossOver/Bottles/Battle.net Desktop App/drive_c/Program Files (x86)/Diablo II Resurrected`, 빌드 `3.4.95032` Reign of the Warlock)의 CASC 아카이브(`.build.info` → `Data/config` → `Data/data/*.idx` 147,068 엔트리 → `encoding` 168,652 매핑 → `root` → BLTE 압축 해제)에서 최신 `data/global/excel/*.txt` 19종(`charstats.txt`, `itemratio.txt`, `difficultylevels.txt`, `treasureclassex.txt`, `runes.txt`, `uniqueitems.txt`, `setitems.txt`, `sets.txt`, `armor.txt`, `weapons.txt`, `cubemain.txt`, `gems.txt`, `misc.txt`, `magicprefix.txt`, `magicsuffix.txt`, `gamble.txt`, `skills.txt`, `itemtypes.txt`, `monstats.txt`)을 직접 추출해 `src/dia/**`와 1:1 전수 대조.
