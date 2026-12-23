@@ -27,7 +27,16 @@ export type DiaSkillVfxKey =
   | 'vfx_asn_phoenix_burst'
   | 'vfx_ama_lightning_fury'
   | 'vfx_ama_frost_fire'
-  | 'vfx_war_eldritch_sigil';
+  | 'vfx_war_eldritch_sigil'
+  | 'aura_pal_fanaticism'
+  | 'aura_pal_conviction'
+  | 'aura_pal_might'
+  | 'aura_pal_holy_freeze'
+  | 'aura_pal_holy_shock'
+  | 'aura_pal_holy_fire'
+  | 'aura_pal_sanctuary'
+  | 'aura_pal_prayer'
+  | 'aura_pal_concentration';
 
 const skillVfxCache = new Map<DiaSkillVfxKey, HTMLImageElement>();
 

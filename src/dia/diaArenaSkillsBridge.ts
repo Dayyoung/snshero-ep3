@@ -741,6 +741,29 @@ export function getActivePaladinAura(profile: DiaRpgProfile): string | null {
   return bestId;
 }
 
+const PALADIN_AURA_VFX_MAP: Record<string, DiaSkillVfxKey> = {
+  pal_fanaticism: 'aura_pal_fanaticism',
+  pal_conviction: 'aura_pal_conviction',
+  pal_might: 'aura_pal_might',
+  pal_holy_freeze: 'aura_pal_holy_freeze',
+  pal_resist_cold: 'aura_pal_holy_freeze',
+  pal_holy_shock: 'aura_pal_holy_shock',
+  pal_resist_lightning: 'aura_pal_holy_shock',
+  pal_holy_fire: 'aura_pal_holy_fire',
+  pal_thorns: 'aura_pal_holy_fire',
+  pal_resist_fire: 'aura_pal_holy_fire',
+  pal_sanctuary: 'aura_pal_sanctuary',
+  pal_prayer: 'aura_pal_prayer',
+  pal_cleansing: 'aura_pal_prayer',
+  pal_salvation: 'aura_pal_prayer',
+  pal_redemption: 'aura_pal_prayer',
+  pal_concentration: 'aura_pal_concentration',
+  pal_meditation: 'aura_pal_concentration',
+  pal_vigor: 'aura_pal_concentration',
+  pal_blessed_aim: 'aura_pal_concentration',
+  pal_defiance: 'aura_pal_concentration',
+};
+
 export function drawDiabloAuraUnderfoot(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -749,6 +772,36 @@ export function drawDiabloAuraUnderfoot(
   auraId: string,
   nowMs: number,
 ): void {
+  const vfxKey = PALADIN_AURA_VFX_MAP[auraId] || 'aura_pal_concentration';
+  const vfxImg = getDiaSkillVfxImage(vfxKey);
+  if (vfxImg) {
+    const tSec = nowMs * 0.001;
+    const pulse = 1 + 0.06 * Math.sin(tSec * 3.4);
+    const outerHalf = rx * 1.48 * pulse;
+    const innerHalf = outerHalf * 0.68;
+    const rot = tSec * 0.95;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, 0.52);
+    ctx.globalCompositeOperation = 'lighter';
+
+    ctx.save();
+    ctx.globalAlpha = 0.88;
+    ctx.rotate(rot);
+    ctx.drawImage(vfxImg, -outerHalf, -outerHalf, outerHalf * 2, outerHalf * 2);
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = 0.52;
+    ctx.rotate(-rot * 0.72);
+    ctx.drawImage(vfxImg, -innerHalf, -innerHalf, innerHalf * 2, innerHalf * 2);
+    ctx.restore();
+
+    ctx.restore();
+    return;
+  }
+
   const ry = rx * 0.5;
   const t = nowMs * 0.0022;
   ctx.save();

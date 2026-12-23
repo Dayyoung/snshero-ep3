@@ -8027,3 +8027,11 @@
 - **검증 결과**:
   - 단위 검증(`npx tsx`): `grantAndInvestDiaBuildFromTower` AI 자동 투자 및 `uninvestDiaSkill` 선행 스킬 보호·환급 검증 통과.
   - `npm run build` 통과 (`EXIT=0`, 1,926 modules) 및 Playwright E2E(`1280×800 ?lang=ko`, `390×844 ?lang=en`) 통과.
+
+## 2026-12-24 — 성기사 발밑 오오라 9종 나노바나나 3 전용 마법진·이중 회전 발광 렌더링 적용
+- **성기사 오오라 9종 나노바나나 3 생성 (`public/dia-assets/skill-vfx/aura_pal_*.webp`)**:
+  - Google Flow `Nano Banana 3` (`2K`, 사고 수준 높음)로 순수 검정 배경 3×3 성기사 오오라 마법진 시트를 생성하고 `scripts/forge_paladin_auras_nanobanana.py`로 `aura_pal_fanaticism`, `conviction`, `might`, `holy_freeze`, `holy_shock`, `holy_fire`, `sanctuary`, `prayer`, `concentration` 9종(`320×320`, 제로 헤일로 RGBA WebP) 추출 완료.
+- **성기사 오오라 지연 로딩 및 이중 역회전 발광 렌더링 (`src/dia/diaSkillVfxAssets.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+  - `DiaSkillVfxKey`에 9종 오오라 키를 추가하고 `PALADIN_AURA_VFX_MAP`으로 성기사 20종 오오라 스킬 ID를 매핑.
+  - `drawDiabloAuraUnderfoot`가 오픈월드 필드와 타워모드 모두에서 아이소메트릭 원근(`scale(1, 0.52)`), 양방향 이중 회전(`rot`, `-rot * 0.72`), `globalCompositeOperation = 'lighter'` 발광 및 맥동 스케일로 렌더링하도록 개선.
+- **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko` 성기사 Lv.30 검증에서 `aura_pal_fanaticism.webp`(필드)·`aura_pal_holy_freeze.webp`(타워모드) HTTP `200`, 앱 에러 `0`건 및 인게임 발밑 이중 회전 렌더링 육안 확인.
