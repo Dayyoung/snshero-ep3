@@ -7876,3 +7876,23 @@
     - 모바일 채팅 `전송` 버튼 클릭 시에도 슬래시 명령어가 즉시 실행되도록 `BrowserQuestEngine.prototype.sendLiveChat` 훅 연결.
   - `src/dia/DiaRpgOverlay.tsx`: `/test itemst` 전용 모바일 최적화 도감 브라우저 모달(`data-testid="dia-test-catalog-modal"`, 카테고리 탭·번호/이름 검색·원탭 `획득`·`전체 획득` 버튼) 추가.
 - **검증**: `npm run build` 통과(`EXIT=0`, 1,923 modules), `tsc --noEmit` 수정 파일 4건 0에러, `npx tsx` 228종 전체 생성·룬워드 매칭·`/test amazon 30`·`/test item 30`·`/test item all` 단위 검증 통과, Playwright 모바일(`390×844 ko`)·데스크톱(`1280×800 en`) 실측 통과(콘솔/페이지 에러 0건, 가로 오버플로우 없음, `localStorage` 230개 아이템 약 199KB 저장 및 아마존 Lv.30/스탯 +145/스킬 +30 UI 스크린샷 확인).
+
+## 2026-12-23 — D2R 전체 장비·장신구·참·주얼 아이콘 44/44종 Nano Banana 3 리마스터 완료 (Batch #3~#11, 36종 일괄 완주)
+- **작업 근거 및 에셋 규칙 준수**:
+  - Google Flow 프로젝트(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`) `Nano Banana 3` (`1:1`, `2K`, 사고 수준 `높음`) 모델로 2×2 크로마키(`#00FF00`) 그리드 9배치(Batch #3~#11)를 신규 생성·육안 검수 후 `256×256` RGBA 투명 PNG로 분할 교체(원작 저작권 이미지 0% 사용, Zelda-chibi 2D 다크판타지 RPG 화풍 통일).
+  - 기존 완료 8종(Batch #1~#2: 크리스탈 소드, 페이즈 블레이드, 모너크, 아콘 플레이트, 샤코, 다이어뎀, 액스, 메이스/플레일)에 이어 남은 36종을 모두 완주하여 **전체 장비·장신구·참·주얼 아이콘 44/44종(100%) 리마스터 완료**.
+- **이번 회차 적용 파일 (`public/dia-assets/items/`, 총 36종)**:
+  - **Batch #3 (무기 1)**: `wpn_colossus_blade.png`, `wpn_polearm.png`, `wpn_bow.png`, `wpn_staff.png`
+  - **Batch #4 (무기 2)**: `wpn_short_sword.png`, `wpn_dagger.png`, `wpn_jav_spear.png`, `wpn_claw.png`
+  - **Batch #5 (무기 3 + 갑옷 1)**: `wpn_orb.png`, `wpn_wand.png`, `arm_sacred_gold.png`, `arm_vipermagi.png`
+  - **Batch #6 (갑옷 2 + 투구 + 성기사 방패)**: `arm_quilted.png`, `hlm_bone_visage.png`, `hlm_great_helm.png`, `off_paladin_shield.png`
+  - **Batch #7 (보조장비 + 장갑)**: `off_buckler.png`, `off_shrunken_head.png`, `glv_gauntlets.png`, `glv_leather.png`
+  - **Batch #8 (벨트 + 부츠)**: `blt_arachnid.png`, `blt_sash.png`, `bts_greaves.png`, `bts_boots.png`
+  - **Batch #9 (반지 + 주얼)**: `ring_gold.png`, `ring_obsidian.png`, `ring_sapphire.png`, `jewel_facet.png`
+  - **Batch #10 (아뮬렛 + 스몰 참)**: `amulet_sun.png`, `amulet_kaleidoscope.png`, `amulet_pentagram.png`, `charm_small.png`
+  - **Batch #11 (참 4종)**: `charm_large.png`, `charm_grand.png`, `charm_annihilus.png`, `charm_torch.png`
+- **검증 결과**:
+  - 44종 전수 PNG 무결성 검사: `256×256` RGBA, 4모서리 완전 투명, 결함 `0`건.
+  - `npm run build` 통과 (`EXIT=0`, 1,923 modules).
+  - Playwright E2E 검증: 44/44종 `HTTP 200 image/png` 서빙 확인, 데스크톱(`1280×800`, `/game.html?lang=ko`) 및 모바일(`390×844`, `/game.html?lang=en`) 모두 가로 스크롤 `0px`, 앱 콘솔/페이지 에러 `0`건.
+- **다음 과제**: 장비·장신구·참·주얼 44종 전수 리마스터 완료. 원하실 경우 룬(33종)·보석(7종+)·포션(4종) 소모품/소켓 아이콘 리마스터 또는 추가 D2R 시스템 정밀화로 이어서 진행 가능.
