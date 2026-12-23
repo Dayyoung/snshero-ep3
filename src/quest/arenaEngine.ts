@@ -21,6 +21,7 @@ import {
 } from './rpgData';
 import type { ChoiceOption, QuestEquipItem, QuestLang, QuestRuneId, QuestSaveData } from './types';
 import { isSantaDropBoostActive } from '../dia/diaDropEngine';
+import { getDiaActBossForEpisode, type DiaActBossSpec } from '../dia/diaActBossConfig';
 import {
   getWorldSiegeSchedule,
   markSiegeCapturedByUser,
@@ -200,6 +201,17 @@ export interface ArenaHudState {
   bossMaxHp: number;
   bossCutoutUrl: string;
   bossCutin: ArenaBossCutin | null;
+  actBossAct?: 1 | 2 | 3 | 4;
+  actBossId?: string;
+  actBossBadgeKo?: string;
+  actBossBadgeEn?: string;
+  actBossAccent?: string;
+  actBossSecondary?: string;
+  actBossSkillTagsKo?: string[];
+  actBossSkillTagsEn?: string[];
+  actBossEntranceSec?: number;
+  actBossEntranceQuoteKo?: string;
+  actBossEntranceQuoteEn?: string;
   victorySummary: ArenaResultPayload | null;
   hpPotions: number;
   mpPotions: number;
@@ -457,6 +469,7 @@ export class QuestArenaEngine {
     radius: number;
   }> = [];
   private bossAliveSec = 0;
+  private actBossEntranceSec = 0;
   private arenaRunLevel = 1;
   private pendingLevelUpPicks = 0;
   private mythicDeathPreventCd = 0;
@@ -1281,6 +1294,10 @@ export class QuestArenaEngine {
 
   public getHudState(): ArenaHudState {
     const boss = this.mobs.find((m) => m.isBoss && m.hp > 0) || null;
+    const actBossSpec: DiaActBossSpec | null = boss
+      ? ((boss as unknown as { __actBossSpec?: DiaActBossSpec }).__actBossSpec ||
+          getDiaActBossForEpisode(this.config.episode, this.config.mode))
+      : null;
     return {
       hp: Math.max(0, Math.round(this.hp)),
       maxHp: Math.round(this.maxHp),
@@ -1298,6 +1315,17 @@ export class QuestArenaEngine {
       bossMaxHp: boss ? Math.round(boss.maxHp) : 1,
       bossCutoutUrl: this.config.bossCutoutUrl,
       bossCutin: this.bossCutin,
+      actBossAct: actBossSpec?.act,
+      actBossId: actBossSpec?.id,
+      actBossBadgeKo: actBossSpec?.d2ArchetypeKo,
+      actBossBadgeEn: actBossSpec?.d2ArchetypeEn,
+      actBossAccent: actBossSpec?.accentColor,
+      actBossSecondary: actBossSpec?.secondaryColor,
+      actBossSkillTagsKo: actBossSpec?.skillTagsKo,
+      actBossSkillTagsEn: actBossSpec?.skillTagsEn,
+      actBossEntranceSec: actBossSpec ? Number(this.actBossEntranceSec.toFixed(2)) : 0,
+      actBossEntranceQuoteKo: actBossSpec?.entranceQuoteKo,
+      actBossEntranceQuoteEn: actBossSpec?.entranceQuoteEn,
       victorySummary: this.victorySummary,
       hpPotions: this.hpPotions,
       mpPotions: this.mpPotions,
@@ -1515,6 +1543,10 @@ export class QuestArenaEngine {
       }
     }
     this.floatingNums.length = fWrite;
+
+    if (this.actBossEntranceSec > 0) {
+      this.actBossEntranceSec = Math.max(0, this.actBossEntranceSec - dt);
+    }
 
     if (this.victoryClearDelay > 0) {
       this.victoryClearDelay = Math.max(0, this.victoryClearDelay - dt);
@@ -2187,7 +2219,9 @@ export class QuestArenaEngine {
           }
         }
         if (mob.bossTelegraphTimer <= 0) {
-          mob.bossTelegraphTimer = ep <= 3 ? 3.6 : ep <= 12 ? 3.1 : 2.75;
+          const actSpec = (mob as unknown as { __actBossSpec?: DiaActBossSpec }).__actBossSpec;
+          const baseTeleInterval = ep <= 3 ? 3.6 : ep <= 12 ? 3.1 : 2.75;
+          mob.bossTelegraphTimer = baseTeleInterval * (actSpec?.telegraphIntervalMult || 1);
           const teleRadius = ep <= 3 ? 76 : ep <= 12 ? 88 : 96;
           const teleDmgMult = ep <= 3 ? 1.35 : ep <= 12 ? 1.6 : 1.85;
           this.zones.push({
@@ -3335,31 +3369,51 @@ export class QuestArenaEngine {
   private spawnBoss(): void {
     this.bossSpawned = true;
     this.bossAliveSec = 0;
+    const actBoss = getDiaActBossForEpisode(this.config.episode, this.config.mode);
+    const spawnX = this.playerX + 220;
+    const spawnY = this.playerY - 80;
     this.audio.play('firefox');
-    this.triggerShake(6.5, 0.28, true);
-    this.zones.push({ x: this.playerX + 220, y: this.playerY - 80, radius: 130, kind: 'abyss_vortex', life: 2.2, maxLife: 2.2 });
-    this.mobs.push({
+    if (actBoss) {
+      this.actBossEntranceSec = 3.2;
+      this.triggerShake(11.5, 0.55, true);
+      this.zones.push({ x: spawnX, y: spawnY, radius: 175, kind: 'abyss_vortex', life: 2.8, maxLife: 2.8 });
+      this.effects.push(
+        { x: spawnX, y: spawnY, radius: 165, color: actBoss.accentColor, life: 0.72, maxLife: 0.72, kind: 'ring' },
+        { x: spawnX, y: spawnY, radius: 245, color: actBoss.secondaryColor, life: 0.95, maxLife: 0.95, kind: 'ring' },
+        { x: spawnX, y: spawnY, radius: 325, color: '#ffffff', life: 1.1, maxLife: 1.1, kind: 'ring' },
+      );
+      this.spawnParticles(spawnX, spawnY, actBoss.accentColor, 24);
+      this.spawnParticles(spawnX, spawnY, actBoss.secondaryColor, 14);
+    } else {
+      this.triggerShake(6.5, 0.28, true);
+      this.zones.push({ x: spawnX, y: spawnY, radius: 130, kind: 'abyss_vortex', life: 2.2, maxLife: 2.2 });
+    }
+    const bossMob: ArenaMob = {
       id: `aboss_${this.idCounter++}`,
       spriteId: this.config.bossSpriteId,
-      x: this.playerX + 220,
-      y: this.playerY - 80,
+      x: spawnX,
+      y: spawnY,
       vx: 0,
       vy: 0,
       hp: this.config.bossHp,
       maxHp: this.config.bossHp,
       dmg: this.config.bossDmg,
       speed: this.config.mobSpeedBase * 0.92,
-      radius: 38,
+      radius: actBoss ? actBoss.radius : 38,
       isBoss: true,
       hitFlashUntil: 0,
       facingLeft: true,
       isMoving: true,
       atkUntil: 0,
       bossName: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
-      bossAttackTimer: 1.5,
-      bossTelegraphTimer: 2.8,
+      bossAttackTimer: actBoss ? 1.25 : 1.5,
+      bossTelegraphTimer: actBoss ? 1.65 : 2.8,
       chillUntil: 0,
-    });
+    };
+    if (actBoss) {
+      (bossMob as unknown as { __actBossSpec?: DiaActBossSpec }).__actBossSpec = actBoss;
+    }
+    this.mobs.push(bossMob);
     this.emitHud();
   }
 
@@ -4083,16 +4137,34 @@ export class QuestArenaEngine {
         const mob = ent.mob;
         const anim: 'idle' | 'walk' | 'atk' =
           now < mob.atkUntil ? 'atk' : mob.isMoving ? 'walk' : 'idle';
+        const actBossSpec = (mob as unknown as { __actBossSpec?: DiaActBossSpec }).__actBossSpec;
+        if (actBossSpec) {
+          const pulse = 1 + Math.sin(this.elapsedSec * 5.2) * 0.08;
+          ctx.save();
+          ctx.strokeStyle = actBossSpec.accentColor;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(mob.x, mob.y + 18, 46 * pulse, 20 * pulse, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = actBossSpec.secondaryColor;
+          ctx.setLineDash([7, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(mob.x, mob.y + 18, 56 * pulse, 24 * pulse, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        const bossDrawSize = mob.isBoss ? Math.round(86 * (actBossSpec?.scaleMult || 1)) : 48;
         this.drawArenaSprite(
           ctx,
           mob.spriteId,
           mob.x,
           mob.y,
-          mob.isBoss ? 86 : 48,
+          bossDrawSize,
           mob.facingLeft,
           mob.hitFlashUntil > now,
           anim,
-          mob.isBoss ? '#f43f5e' : undefined,
+          mob.isBoss ? (actBossSpec?.accentColor || '#f43f5e') : undefined,
         );
         if ((mob.burnTimer || 0) > 0) {
           ctx.save();
@@ -4417,21 +4489,23 @@ export class QuestArenaEngine {
         this.tracePoly(ctx, FLAME_CORE_PTS, scale);
         ctx.fill();
       } else if (shape === 'boss_shard') {
+        const shardOuter = p.color && p.color !== '#f43f5e' ? p.color : '#be123c';
+        const shardInner = p.color || '#f43f5e';
         ctx.rotate(this.elapsedSec * 5);
         ctx.globalAlpha = 0.45;
-        ctx.fillStyle = '#be123c';
+        ctx.fillStyle = shardOuter;
         this.traceRegularPoly(ctx, 6, 10 * scale, 0);
         ctx.fill();
 
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#f43f5e';
+        ctx.fillStyle = shardInner;
         this.traceRegularPoly(ctx, 6, 7.6 * scale, 0);
         ctx.fill();
-        ctx.strokeStyle = '#fda4af';
+        ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        ctx.fillStyle = '#ffe4e6';
+        ctx.fillStyle = '#ffffff';
         this.traceRegularPoly(ctx, 6, 3.6 * scale, Math.PI / 6);
         ctx.fill();
       } else {

@@ -1,4 +1,5 @@
 import { type EpisodeArenaQuote, getEpisodeArenaQuote } from './arenaNovelQuotes';
+import { getDiaActBossForEpisode } from '../dia/diaActBossConfig';
 import { MOB_LABELS } from './gameData';
 import { PORTRAITS, STORY_RELICS, getStageTitle, getStoryStage } from './storyCampaign';
 import type {
@@ -1956,6 +1957,7 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
       : reinc === 1
         ? 22 + Math.min(16, Math.floor((safeEp - 1) * 0.42))
         : 30 + Math.min(20, Math.floor((safeEp - 1) * 0.5)) + (reinc - 2) * 10;
+  const actBoss = getDiaActBossForEpisode(safeEp, 'episode');
   const durationSec = Math.min(40, 21 + Math.floor((safeEp - 1) * 0.48));
   const theme = getArenaThemeForEpisode(safeEp, stage.zone);
   const novelQuote = getEpisodeArenaQuote(safeEp);
@@ -2010,8 +2012,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
       stage.victoryPortraitUrl ||
       PORTRAITS.abyssLucian,
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
-    bossHp: Math.round(60 * hpCurve * bossTierMult * (bossSpec.hpMult || 1)),
-    bossDmg: Math.round(22 * dmgCurve),
+    bossHp: Math.round(60 * hpCurve * bossTierMult * (bossSpec.hpMult || 1) * (actBoss?.hpMult || 1)),
+    bossDmg: Math.round(22 * dmgCurve * (actBoss?.dmgMult || 1)),
     dropLevel: Math.max(1, safeEp + reinc * 30),
     goldMult: (1 + (safeEp - 1) * 0.18) * Math.pow(2.5, reinc),
     theme,

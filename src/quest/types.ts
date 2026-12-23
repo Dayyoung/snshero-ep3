@@ -94,7 +94,8 @@ export type ElwinFacilityId =
   | 'concert_hall'
   | 'kingsmarch'
   | 'colosseum'
-  | 'class_sanctuary';
+  | 'class_sanctuary'
+  | 'farm_altar';
 
 export type TavernNpcAction = 'story' | 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold' | 'heal' | 'chat' | 'concert';
 

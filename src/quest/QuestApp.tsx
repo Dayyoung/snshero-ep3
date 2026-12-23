@@ -78,6 +78,9 @@ const OnlinePlayersModal = lazy(() =>
 const PkChallengeModal = lazy(() =>
   import('./components/OnlinePlayersModal').then((m) => ({ default: m.PkChallengeModal })),
 );
+const FarmAltarModal = lazy(() =>
+  import('./components/FarmAltarModal').then((m) => ({ default: m.FarmAltarModal })),
+);
 const QuestArenaOverlay = lazy(() =>
   import('./components/QuestArenaOverlay').then((m) => ({ default: m.QuestArenaOverlay })),
 );
@@ -284,6 +287,11 @@ export const QuestApp: React.FC = () => {
   const [whirlwindReq, setWhirlwindReq] = useState<ArenaLaunchRequest | null>(null);
   const [activeArenaReq, setActiveArenaReq] = useState<ArenaLaunchRequest | null>(null);
   const [arenaBossActive, setArenaBossActive] = useState<boolean>(false);
+  const [farmRepeatEpisode, setFarmRepeatEpisode] = useState<number | null>(null);
+  const [farmRepeatCount, setFarmRepeatCount] = useState<number>(0);
+  const [farmAltarManualOpen, setFarmAltarManualOpen] = useState<boolean>(false);
+  const farmRepeatRef = useRef<number | null>(null);
+  farmRepeatRef.current = farmRepeatEpisode;
   const arenaSessionIdRef = useRef<number>(0);
   const towerWaveRotRef = useRef<number>(0);
   const towerBossRotRef = useRef<number>(0);
@@ -990,6 +998,31 @@ export const QuestApp: React.FC = () => {
       });
     }
   }, [hud?.pendingFacilityModal, hud?.currentStage, openStandaloneContent]);
+
+  useEffect(() => {
+    window.__openFarmAltarModal = () => {
+      setActiveModal(null);
+      setFarmAltarManualOpen(true);
+    };
+    window.__launchTestActBossBattle = (ep: number) => {
+      const safeEp = Math.max(1, Math.min(40, Math.round(Number(ep) || 38)));
+      setActiveModal(null);
+      setFarmAltarManualOpen(false);
+      setWhirlwindReq(null);
+      farmRepeatRef.current = null;
+      setFarmRepeatEpisode(null);
+      engineRef.current?.clearPendingFacilityModal();
+      engineRef.current?.setArenaSuspended(true);
+      setActiveArenaReq({
+        mode: 'episode',
+        episode: safeEp,
+      });
+    };
+    return () => {
+      delete window.__openFarmAltarModal;
+      delete window.__launchTestActBossBattle;
+    };
+  }, []);
 
   useEffect(() => {
     if (!activeArenaReq) {
@@ -3183,7 +3216,8 @@ export const QuestApp: React.FC = () => {
         hud.pendingFacilityModal !== 'concert_hall' &&
         hud.pendingFacilityModal !== 'supply_shop' &&
         hud.pendingFacilityModal !== 'colosseum' &&
-        hud.pendingFacilityModal !== 'class_sanctuary' && (
+        hud.pendingFacilityModal !== 'class_sanctuary' &&
+        hud.pendingFacilityModal !== 'farm_altar' && (
           <ElwinFacilityModal
             facility={hud.pendingFacilityModal}
             lang={lang}
@@ -3200,6 +3234,40 @@ export const QuestApp: React.FC = () => {
             onLaunchInfiniteTower={(floor) => engineRef.current?.launchInfiniteTower(floor)}
           />
         )}
+
+      {/* 앵벌재단 (Farm Altar) Repeat Episode Farming Modal */}
+      {(farmAltarManualOpen || hud?.pendingFacilityModal === 'farm_altar') && (
+        <Suspense fallback={null}>
+          <FarmAltarModal
+            lang={lang}
+            highestUnlockedStage={hud?.highestUnlockedStage || 1}
+            activeRepeatEpisode={farmRepeatEpisode}
+            repeatCount={farmRepeatCount}
+            onStartRepeatFarm={(ep: number) => {
+              const safeEp = Math.max(1, Math.min(40, Math.round(ep)));
+              farmRepeatRef.current = safeEp;
+              setFarmRepeatEpisode(safeEp);
+              setFarmRepeatCount(0);
+              setFarmAltarManualOpen(false);
+              setActiveModal(null);
+              setWhirlwindReq(null);
+              engineRef.current?.clearPendingFacilityModal();
+              engineRef.current?.setArenaSuspended(true);
+              setActiveArenaReq({ mode: 'episode', episode: safeEp });
+            }}
+            onStopRepeatFarm={() => {
+              farmRepeatRef.current = null;
+              setFarmRepeatEpisode(null);
+            }}
+            onClose={() => {
+              setFarmAltarManualOpen(false);
+              if (hud?.pendingFacilityModal === 'farm_altar') {
+                engineRef.current?.clearPendingFacilityModal();
+              }
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Endless Colosseum Arena launches immediately from facility interaction (no choice dialog) */}
 
@@ -3650,6 +3718,7 @@ export const QuestApp: React.FC = () => {
       {/* SNSHero 40-Episode & Infinite Tower Arena Overlay */}
       {activeArenaReq && arenaInitialSave && assetsRef.current && audioRef.current && (
         <QuestArenaOverlay
+          key={`${activeArenaReq.mode}-${activeArenaReq.episode}-${activeArenaReq.towerFloor ?? 0}-${farmRepeatCount}`}
           request={activeArenaReq}
           assets={assetsRef.current}
           audio={audioRef.current}
@@ -3660,6 +3729,12 @@ export const QuestApp: React.FC = () => {
           activeCompanionIds={hud?.activeCompanions}
           onlinePeers={hud?.onlinePeers}
           inventoryOpen={activeModal === 'inventory'}
+          farmRepeatEpisode={farmRepeatEpisode}
+          farmRepeatCount={farmRepeatCount}
+          onStopFarmRepeat={() => {
+            farmRepeatRef.current = null;
+            setFarmRepeatEpisode(null);
+          }}
           onOpenInventory={handleOpenInventoryFromHud}
           onToggleAutoPlay={toggleAutoPlay}
           onEnableAutoPlay={() => {
@@ -3668,6 +3743,19 @@ export const QuestApp: React.FC = () => {
             engineRef.current?.setAutoPlay(true);
           }}
           onVictory={(payload: ArenaResultPayload) => {
+            const repeatEp = farmRepeatRef.current;
+            if (repeatEp !== null && payload.mode === 'episode') {
+              engineRef.current?.completeArenaBattle({ ...payload, isFarmRepeat: true });
+              setFarmRepeatCount((c) => c + 1);
+              setActiveArenaReq(null);
+              window.setTimeout(() => {
+                if (farmRepeatRef.current === repeatEp) {
+                  engineRef.current?.setArenaSuspended(true);
+                  setActiveArenaReq({ mode: 'episode', episode: repeatEp });
+                }
+              }, 260);
+              return;
+            }
             setActiveArenaReq(null);
             if (payload.mode === 'siege') {
               engineRef.current?.completeSiegeVictory(payload.itemsEarned, payload.goldEarned);
@@ -3677,6 +3765,8 @@ export const QuestApp: React.FC = () => {
           }}
           onBossActiveChange={setArenaBossActive}
           onDefeat={(hpLost: number, progress) => {
+            farmRepeatRef.current = null;
+            setFarmRepeatEpisode(null);
             const failedMode = activeArenaReq?.mode;
             setActiveArenaReq(null);
             if (failedMode === 'siege') {
@@ -3685,6 +3775,8 @@ export const QuestApp: React.FC = () => {
             engineRef.current?.failArenaBattle(hpLost, progress);
           }}
           onRetreat={(progress) => {
+            farmRepeatRef.current = null;
+            setFarmRepeatEpisode(null);
             setWhirlwindReq(null);
             setActiveArenaReq(null);
             autoPlayRef.current = false;

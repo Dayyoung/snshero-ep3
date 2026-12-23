@@ -137,6 +137,7 @@ const CUSTOM_PIXEL_LANDMARKS: Record<string, string> = {
   'fac-tavern': '/quest-assets/buildings/fac_tavern.webp',
   'fac-colosseum': '/quest-assets/buildings/fac_colosseum.webp',
   'fac-kingsmarch': '/quest-assets/buildings/town_hall.webp',
+  'fac-farm_altar': '/quest-assets/buildings/fac_farm_altar.webp',
 };
 
 const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];

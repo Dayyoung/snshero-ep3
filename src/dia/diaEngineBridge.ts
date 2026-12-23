@@ -47,6 +47,7 @@ import {
   makeFakeArenaEquipFromD2,
   syncDiaStatsToArena,
 } from './diaArenaSkillsBridge';
+import { getDiaActBossForAct, getDiaActBossForEpisode } from './diaActBossConfig';
 
 let bridgeInstalled = false;
 let activeEngine: any = null;
@@ -56,6 +57,8 @@ declare global {
     diaCmd?: (cmd: string) => boolean;
     testClass?: () => boolean;
     __diaRollSupplyChestItems?: (tier: 'bronze' | 'silver' | 'gold', heroLevel: number) => any[];
+    __openFarmAltarModal?: () => void;
+    __launchTestActBossBattle?: (ep: number) => void;
   }
 }
 
@@ -121,6 +124,20 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
       flagColor: '#dc2626',
       labelKo: '콜로세움 투기장',
       labelEn: 'Colosseum Arena',
+    });
+  }
+  if (!world.hubFacilities.some((f: any) => f?.id === 'farm_altar')) {
+    world.hubFacilities.push({
+      id: 'farm_altar',
+      zoneId: 'basic',
+      style: 'gold_gable',
+      x: 147,
+      y: 179,
+      doorX: 150,
+      doorY: 187,
+      flagColor: '#f59e0b',
+      labelKo: '앵벌재단',
+      labelEn: 'Farm Altar',
     });
   }
 }
@@ -394,6 +411,34 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
       isEn
         ? `[TEST ITEM #${built.entry.numId}] Acquired ${built.item.nameEn}! (Bag: ${res.totalBag})`
         : `[테스트 아이템 #${built.entry.numId}] ${built.item.nameKo} 획득! (가방 ${res.totalBag}개)`,
+    );
+    return true;
+  }
+
+  // /test farm | /test altar -> Open Farm Altar (앵벌재단) Repeat Farming Modal
+  if (/^\/test\s*(?:farm|altar)$/.test(normalized)) {
+    window.__openFarmAltarModal?.();
+    pushDiaSystemChatAndToast(
+      isEn
+        ? '[TEST] Opened Farm Altar (Repeat Episode Farming).'
+        : '[테스트] 앵벌재단(에피소드 반복 사냥) 제단을 열었습니다.',
+    );
+    return true;
+  }
+
+  // /test boss [1|2|3|4|10|20|30|38] -> Launch Special D2 Act Boss Battle immediately
+  const testBossMatch = normalized.match(/^\/test\s*boss(?:\s+(\d+))?$/);
+  if (testBossMatch) {
+    const rawNum = testBossMatch[1] ? parseInt(testBossMatch[1], 10) : 4;
+    const spec =
+      (rawNum >= 1 && rawNum <= 4
+        ? getDiaActBossForAct(rawNum)
+        : getDiaActBossForEpisode(rawNum)) || getDiaActBossForAct(4)!;
+    window.__launchTestActBossBattle?.(spec.episode);
+    pushDiaSystemChatAndToast(
+      isEn
+        ? `[TEST BOSS] Summoning ACT ${spec.act} (EP ${spec.episode}) · ${spec.nameEn}!`
+        : `[테스트 보스] ACT ${spec.act} (EP ${spec.episode}) · ${spec.nameKo} 특별 보스전 진입!`,
     );
     return true;
   }

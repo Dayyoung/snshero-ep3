@@ -460,6 +460,27 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
     descEn: 'Duel escalating Arena AI or live online players! Consecutive AI kills increase AI strength and track your Kill Streak.',
     accentColor: '#dc2626',
   },
+  {
+    id: 'farm_altar',
+    buildingKey: 'fac-farm_altar',
+    x: 26,
+    y: 17,
+    wTiles: 4.8,
+    hTiles: 3.6,
+    doorX: 28,
+    doorY: 22,
+    npcX: 29,
+    npcY: 21,
+    npcSpriteId: 'aleksandar',
+    npcPortraitUrl: PORTRAITS.aleksandar,
+    npcNameKo: '앵벌 사제 카엘',
+    npcNameEn: 'Priest Kael',
+    labelKo: '앵벌재단',
+    labelEn: 'Farm Altar',
+    descKo: '원하는 에피소드나 액트 보스를 선택해 연속 반복 사냥(파밍)하고 전리품과 룬을 집중 수집합니다.',
+    descEn: 'Select any episode or Act Boss to run continuous repeat farming for targeted uniques, sets, and runes.',
+    accentColor: '#f59e0b',
+  },
 ];
 
 export const ELWIN_HUB_DECOR_TREES: ElwinHubDecorProp[] = [

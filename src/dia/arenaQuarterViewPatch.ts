@@ -919,10 +919,10 @@ export function installArenaQuarterViewMode(): void {
             ctx.setLineDash([]);
             ctx.restore();
           }
-        } else if (bt.kind === 'blink_strike') {
-          // Dashed warp line from boss to target destination + glowing purple impact zone
-          ctx.strokeStyle = 'rgba(192, 132, 252, 0.8)';
-          ctx.lineWidth = 3;
+        } else if (bt.kind === 'blink_strike' || bt.kind === 'frost_charge') {
+          const isFrost = bt.kind === 'frost_charge';
+          ctx.strokeStyle = isFrost ? 'rgba(56, 189, 248, 0.9)' : 'rgba(192, 132, 252, 0.8)';
+          ctx.lineWidth = isFrost ? 4 : 3;
           ctx.setLineDash([8, 6]);
           ctx.beginPath();
           ctx.moveTo(bt.x, bt.y);
@@ -930,19 +930,91 @@ export function installArenaQuarterViewMode(): void {
           ctx.stroke();
           ctx.setLineDash([]);
 
-          ctx.fillStyle = 'rgba(168, 85, 247, 0.18)';
-          ctx.strokeStyle = 'rgba(192, 132, 252, 0.95)';
-          ctx.lineWidth = 2.6;
+          ctx.fillStyle = isFrost ? 'rgba(56, 189, 248, 0.2)' : 'rgba(168, 85, 247, 0.18)';
+          ctx.strokeStyle = isFrost ? 'rgba(125, 211, 252, 0.95)' : 'rgba(192, 132, 252, 0.95)';
+          ctx.lineWidth = 2.8;
           ctx.beginPath();
           ctx.arc(bt.destX, bt.destY, bt.radius, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = 'rgba(168, 85, 247, 0.36)';
+          ctx.fillStyle = isFrost ? 'rgba(56, 189, 248, 0.38)' : 'rgba(168, 85, 247, 0.36)';
           ctx.beginPath();
           ctx.arc(bt.destX, bt.destY, bt.radius * pct, 0, Math.PI * 2);
           ctx.fill();
+        } else if (bt.kind === 'poison_nova' || bt.kind === 'firestorm_ring') {
+          const isPoison = bt.kind === 'poison_nova';
+          ctx.fillStyle = isPoison ? 'rgba(16, 185, 129, 0.16)' : 'rgba(251, 146, 60, 0.18)';
+          ctx.strokeStyle = isPoison ? '#10b981' : '#fb923c';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(bt.x, bt.y, bt.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.strokeStyle = isPoison ? '#6ee7b7' : '#fef08a';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(bt.x, bt.y, bt.radius * pct, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (bt.kind === 'red_lightning_hose') {
+          ctx.translate(bt.x, bt.y);
+          ctx.rotate(bt.angle);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
+          ctx.fillRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
+          ctx.strokeStyle = '#fda4af';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          for (let seg = 1; seg <= 9; seg++) {
+            const jx = (bt.length / 9) * seg;
+            const jy = Math.sin(this.elapsedSec * 36 + seg * 2.1) * (bt.halfWidth * 0.55);
+            ctx.lineTo(jx, jy);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(0, -bt.halfWidth, bt.length, bt.halfWidth * 2);
+        } else if (bt.kind === 'bolt_barrage' || bt.kind === 'skull_orb') {
+          const baseCol = bt.color || '#a855f7';
+          ctx.translate(bt.x, bt.y);
+          ctx.rotate(bt.angle);
+          const halfArc = bt.kind === 'skull_orb' ? 0.18 : 0.56;
+          ctx.fillStyle = `${baseCol}2e`;
+          ctx.strokeStyle = baseCol;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, bt.length || 290, -halfArc, halfArc);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
         }
+        ctx.restore();
+      }
+    }
+
+    // 1.36 Special Act Boss Ground Aura Ring & Rune Sigil on Isometric Ground
+    if (Array.isArray(this.mobs)) {
+      for (let i = 0; i < this.mobs.length; i++) {
+        const m = this.mobs[i];
+        const actSpec = m?.__actBossSpec;
+        if (!m || !m.isBoss || m.hp <= 0 || !actSpec) continue;
+        const pulse = 1 + Math.sin(this.elapsedSec * 5.2) * 0.08;
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.strokeStyle = actSpec.accentColor;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 56 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.rotate(this.elapsedSec * 0.85);
+        ctx.strokeStyle = actSpec.secondaryColor;
+        ctx.setLineDash([10, 6]);
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 72 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
       }
     }
@@ -1260,9 +1332,10 @@ export function installArenaQuarterViewMode(): void {
 
       if (item.kind === 'mob') {
         const mob = item.ref;
+        const actBossSpec = mob.__actBossSpec;
         const sx = worldToScreenX(mob.x, mob.y);
         const sy = worldToScreenY(mob.x, mob.y);
-        const sz = (mob.isBoss ? 86 : 48) * zoomScale;
+        const sz = (mob.isBoss ? 86 * (actBossSpec?.scaleMult || 1) : 48) * zoomScale;
         const anim: 'idle' | 'walk' | 'atk' =
           now < mob.atkUntil ? 'atk' : mob.isMoving ? 'walk' : 'idle';
         const vScreenX = mob.vx - mob.vy;
@@ -1291,7 +1364,7 @@ export function installArenaQuarterViewMode(): void {
           isoFacingLeft,
           hitFlashing,
           anim,
-          mob.isBoss ? '#f43f5e' : undefined,
+          mob.isBoss ? (actBossSpec?.accentColor || '#f43f5e') : undefined,
         );
         if (hitFlashing) {
           const critImg = getDiaZeldaVfxImage('vfx_crit_flash');
@@ -1594,19 +1667,21 @@ export function installArenaQuarterViewMode(): void {
         this.tracePoly(ctx, FLAME_CORE_PTS, scale);
         ctx.fill();
       } else if (shape === 'boss_shard') {
+        const shardOuter = p.color && p.color !== '#f43f5e' ? p.color : '#be123c';
+        const shardInner = p.color || '#f43f5e';
         ctx.rotate(this.elapsedSec * 5);
         ctx.globalAlpha = 0.45;
-        ctx.fillStyle = '#be123c';
+        ctx.fillStyle = shardOuter;
         this.traceRegularPoly(ctx, 6, 10 * scale, 0);
         ctx.fill();
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#f43f5e';
+        ctx.fillStyle = shardInner;
         this.traceRegularPoly(ctx, 6, 7.6 * scale, 0);
         ctx.fill();
-        ctx.strokeStyle = '#fda4af';
+        ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.2 * zoomScale;
         ctx.stroke();
-        ctx.fillStyle = '#ffe4e6';
+        ctx.fillStyle = '#ffffff';
         this.traceRegularPoly(ctx, 6, 3.6 * scale, Math.PI / 6);
         ctx.fill();
       } else {

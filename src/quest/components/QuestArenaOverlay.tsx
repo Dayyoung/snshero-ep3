@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, HelpCircle, Lock, Skull, Sparkles, X } from 'lucide-react';
+import { Bot, Clock, Crown, HelpCircle, Lock, Repeat, Skull, Sparkles, Square, X } from 'lucide-react';
 import {
   type ArenaHudState,
   type ArenaProgressSnapshot,
@@ -60,6 +60,9 @@ interface QuestArenaOverlayProps {
   onDefeat: (hpLost: number, progress?: ArenaProgressSnapshot) => void;
   onRetreat: (progress?: ArenaProgressSnapshot) => void;
   onBossActiveChange?: (bossActive: boolean) => void;
+  farmRepeatEpisode?: number | null;
+  farmRepeatCount?: number;
+  onStopFarmRepeat?: () => void;
 }
 
 const AUTO_SKILL_COUNTDOWN_MS = 2000;
@@ -179,6 +182,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   onDefeat,
   onRetreat,
   onBossActiveChange,
+  farmRepeatEpisode = null,
+  farmRepeatCount = 0,
+  onStopFarmRepeat,
 }) => {
   const isKo = lang === 'ko';
   const lootTitleId = useId();
@@ -848,8 +854,96 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           </div>
         </div>
 
-        {/* Boss HP Bar */}
-        {arenaHud?.bossActive && (
+        {/* Active Repeat-Farm Status Pill */}
+        {farmRepeatEpisode != null && (
+          <div
+            data-testid="arena-farm-repeat-pill"
+            className="pointer-events-auto mx-auto flex items-center gap-2 border border-[#b25b1d] bg-[#201d1d]/95 px-2.5 py-1 text-[11px] font-bold text-[#faf7f0] shadow-md"
+          >
+            <Repeat className="h-3.5 w-3.5 shrink-0 text-[#fbbf24]" aria-hidden="true" />
+            <span className="tabular-nums">
+              {isKo
+                ? `앵벌 반복: EP ${farmRepeatEpisode} (${farmRepeatCount}회 완료)`
+                : `Repeat Farm: EP ${farmRepeatEpisode} (${farmRepeatCount} clears)`}
+            </span>
+            {onStopFarmRepeat && (
+              <button
+                type="button"
+                data-testid="arena-farm-stop-btn"
+                onClick={onStopFarmRepeat}
+                className="ml-1 flex min-h-8 items-center gap-1 rounded-sm border border-[#f87171]/60 bg-[#7f1d1d] px-2 text-[10px] font-black text-[#fef2f2] hover:bg-[#991b1b]"
+              >
+                <Square className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                <span>{isKo ? '중지' : 'Stop'}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Boss HP Bar (Ornate Special D2 Act Boss Bar or Standard Boss Bar) */}
+        {arenaHud?.bossActive && arenaHud.actBossAct ? (
+          <div
+            data-testid="arena-act-boss-hp-bar"
+            className="mx-auto w-full max-w-lg border-2 px-3 py-2 text-[#faf7f0] shadow-xl"
+            style={{
+              backgroundColor: arenaHud.actBossBarBg || '#1c0b10',
+              borderColor: arenaHud.actBossAccentColor || '#f43f5e',
+            }}
+          >
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <img
+                  src={arenaHud.bossCutoutUrl}
+                  alt=""
+                  decoding="async"
+                  className="h-9 w-9 shrink-0 border object-cover object-top"
+                  style={{ borderColor: arenaHud.actBossAccentColor || '#f43f5e' }}
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10px] font-black tracking-wider text-[#18120e]"
+                      style={{ backgroundColor: arenaHud.actBossAccentColor || '#f43f5e' }}
+                    >
+                      <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>ACT {arenaHud.actBossAct} BOSS</span>
+                    </span>
+                    <span className="truncate text-xs font-black tracking-tight sm:text-sm">
+                      {arenaHud.bossName}
+                    </span>
+                  </div>
+                  {arenaHud.actBossArchetypeLabel && (
+                    <div className="truncate text-[10px] font-bold text-[#e5d8cb]/85">
+                      {arenaHud.actBossArchetypeLabel}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <span className="shrink-0 text-xs font-black tabular-nums text-[#fde68a]">
+                {arenaHud.bossHp.toLocaleString()} / {arenaHud.bossMaxHp.toLocaleString()}
+              </span>
+            </div>
+            <div
+              role="meter"
+              aria-label={`${arenaHud.bossName} ${isKo ? '체력' : 'HP'}`}
+              aria-valuemin={0}
+              aria-valuemax={Math.max(1, arenaHud.bossMaxHp)}
+              aria-valuenow={Math.max(0, Math.min(arenaHud.bossHp, arenaHud.bossMaxHp))}
+              className="relative h-3.5 w-full overflow-hidden border border-white/25 bg-black/60"
+            >
+              <div
+                className="h-full transition-[width] duration-100 motion-reduce:transition-none"
+                style={{
+                  width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%`,
+                  backgroundImage: `linear-gradient(90deg, ${arenaHud.actBossBarFillFrom || '#be123c'}, ${arenaHud.actBossBarFillTo || '#fb923c'})`,
+                }}
+              />
+              <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-black/45" />
+              <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-black/45" />
+              <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-black/45" />
+            </div>
+          </div>
+        ) : arenaHud?.bossActive ? (
           <div
             data-testid="arena-boss-hp-bar"
             className={`${overlaySurface} mx-auto flex w-full max-w-md items-center gap-2 px-2.5 py-1`}
@@ -872,6 +966,33 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             <span className="text-[11px] font-bold tabular-nums">
               {arenaHud.bossHp}
             </span>
+          </div>
+        ) : null}
+
+        {/* Non-blocking Act Boss Dramatic Entrance Banner */}
+        {arenaHud?.bossActive && (arenaHud.actBossEntranceSec || 0) > 0 && (
+          <div
+            data-testid="arena-act-boss-entrance"
+            className="pointer-events-none mx-auto w-full max-w-md border px-3 py-2 text-center shadow-lg"
+            style={{
+              backgroundColor: 'rgba(18, 12, 11, 0.9)',
+              borderColor: arenaHud.actBossAccentColor || '#f43f5e',
+            }}
+          >
+            <div
+              className="text-[10px] font-black uppercase tracking-widest"
+              style={{ color: arenaHud.actBossAccentColor || '#fbbf24' }}
+            >
+              {arenaHud.actBossArchetypeLabel || `ACT ${arenaHud.actBossAct} SPECIAL BOSS`}
+            </div>
+            <div className="mt-0.5 text-sm font-black text-[#faf7f0] sm:text-base">
+              {arenaHud.bossName}
+            </div>
+            {arenaHud.actBossQuote && (
+              <div className="mt-0.5 text-[11px] italic text-[#e5d8cb]">
+                “{arenaHud.actBossQuote}”
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1039,27 +1160,65 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               })()}
             </div>
 
-            {autoPlay && (
+            {(autoPlay || farmRepeatEpisode != null) && (
               <AutoCountdownBar
                 testId="arena-auto-return-bar"
-                durationMs={AUTO_LOOT_RETURN_MS}
-                labelPrefix={isKo ? 'AUTO 자동 복귀' : 'AUTO returning'}
-                trailingLabel={isKo ? '필드로 이동' : 'To Field'}
+                durationMs={farmRepeatEpisode != null ? 1100 : AUTO_LOOT_RETURN_MS}
+                labelPrefix={
+                  farmRepeatEpisode != null
+                    ? isKo
+                      ? `반복 사냥 자동 진행 (EP ${farmRepeatEpisode})`
+                      : `Repeat farming next run (EP ${farmRepeatEpisode})`
+                    : isKo
+                      ? 'AUTO 자동 복귀'
+                      : 'AUTO returning'
+                }
+                trailingLabel={
+                  farmRepeatEpisode != null
+                    ? isKo
+                      ? '연속 입장'
+                      : 'Next Run'
+                    : isKo
+                      ? '필드로 이동'
+                      : 'To Field'
+                }
                 onExpire={handleAutoReturnExpire}
               />
             )}
 
-            <button
-              type="button"
-              data-testid="arena-loot-return-btn"
-              onClick={() => {
-                autoReturnedRef.current = true;
-                engineRef.current?.confirmVictoryReturn();
-              }}
-              className={`${overlayPrimary} mt-4 min-h-12 w-full`}
-            >
-              {isKo ? '전리품 수령 및 필드로 복귀' : 'Claim Loot & Return to Field'}
-            </button>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              {farmRepeatEpisode != null && onStopFarmRepeat && (
+                <button
+                  type="button"
+                  data-testid="arena-victory-stop-repeat-btn"
+                  onClick={() => {
+                    onStopFarmRepeat();
+                    autoReturnedRef.current = true;
+                    engineRef.current?.confirmVictoryReturn();
+                  }}
+                  className={`${overlaySecondary} min-h-12 flex-1`}
+                >
+                  {isKo ? '반복 사냥 중지 후 복귀' : 'Stop Repeat & Return'}
+                </button>
+              )}
+              <button
+                type="button"
+                data-testid="arena-loot-return-btn"
+                onClick={() => {
+                  autoReturnedRef.current = true;
+                  engineRef.current?.confirmVictoryReturn();
+                }}
+                className={`${overlayPrimary} min-h-12 flex-1`}
+              >
+                {farmRepeatEpisode != null
+                  ? isKo
+                    ? `전리품 수령 & EP ${farmRepeatEpisode} 즉시 재입장`
+                    : `Claim & Relaunch EP ${farmRepeatEpisode}`
+                  : isKo
+                    ? '전리품 수령 및 필드로 복귀'
+                    : 'Claim Loot & Return to Field'}
+              </button>
+            </div>
           </QuestOverlayPanel>
         </div>
       )}

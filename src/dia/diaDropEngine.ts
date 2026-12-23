@@ -28,6 +28,7 @@ import {
   type DiaD2SetPieceDef,
   type DiaD2UniqueDef,
 } from './diaD2UniquesSetsRunewords';
+import type { DiaActBossSpec } from './diaActBossConfig';
 
 /* ============================================================================
  * 1. UNIFIED GROUND DROP PAYLOAD (FIELD + TOWER/ARENA + CHESTS + /drop CMD)
@@ -1240,6 +1241,110 @@ export function rollD2MonsterDrops(params: {
   }
 
   return drops;
+}
+
+/**
+ * Authentic Diablo II Quest-Bugged Special Act Boss Drop Table:
+ * - Zero NoDrop (every pick produces an item)
+ * - Boosted mlvl + high qualityFactor (Andariel/Duriel/Mephisto/Diablo tiers)
+ * - Enforces guaranteed Unique/Set floor & guaranteed Rune (Act II/III/IV)
+ */
+export function rollD2ActBossDrops(params: {
+  spec: DiaActBossSpec;
+  mlvl: number;
+  playersCount: number;
+  magicFind: number;
+  reincarnation: number;
+  dropRateMult?: number;
+  rng?: () => number;
+}): DiaDropPayload[] {
+  const rng = params.rng || Math.random;
+  const { spec } = params;
+  const prof = spec.dropProfile;
+  const effMlvl = Math.max(1, Math.min(99, Math.floor((params.mlvl || 1) + prof.mlvlBonus)));
+  const reinc = Math.max(0, Math.floor(params.reincarnation || 0));
+  const mult = Math.max(1, params.dropRateMult || 1);
+  const maxDrops = Math.min(10, Math.max(prof.maxDrops, Math.round(prof.maxDrops * mult)));
+  const picks = Math.max(prof.picks, Math.round(prof.picks * mult));
+
+  const priorityDrops: DiaDropPayload[] = [];
+  const secondaryDrops: DiaDropPayload[] = [];
+
+  for (let i = 0; i < picks; i++) {
+    const r = rng();
+    let drop: DiaDropPayload;
+    if (prof.bonusJewelryBias && r < 0.28) {
+      const base = DIA_D2_BASE_MAP[rng() < 0.65 ? 'ring' : 'amulet'];
+      const qual = rollAuthenticItemQuality(base, effMlvl, params.magicFind, prof.qualityFactor, rng);
+      drop = wrapEquipToDropPayload(buildDiaD2EquipInstance(base, effMlvl, qual, undefined, rng));
+    } else if (r < 0.72) {
+      drop = rollEquipSubTc(effMlvl, params.magicFind, prof.qualityFactor, rng);
+    } else if (r < 0.92) {
+      drop = rollGoodSubTc(effMlvl, params.magicFind, prof.qualityFactor, reinc, rng);
+    } else {
+      drop = wrapPotionToDropPayload(effMlvl >= 35 ? 'rvl' : 'rvs');
+    }
+    const rar = drop.item?.rarity;
+    if (rar === 'unique' || rar === 'set' || rar === 'runeword' || drop.kind === 'rune') {
+      priorityDrops.push(drop);
+    } else {
+      secondaryDrops.push(drop);
+    }
+  }
+
+  // Enforce guaranteed Unique or Set minimum (Authentic Act Boss quest-bugged quality floor)
+  let uniqOrSetCount = priorityDrops.filter(
+    (d) => d.item?.rarity === 'unique' || d.item?.rarity === 'set',
+  ).length;
+  while (uniqOrSetCount < prof.guaranteedUniqueOrSet) {
+    const wantSet = rng() < 0.35;
+    let rolled: DiaDropPayload | null = null;
+    if (wantSet) {
+      const spPool = ALL_DIA_SET_PIECES.filter((sp) => sp.qlvl <= Math.max(12, effMlvl));
+      const picked =
+        spPool.length > 0
+          ? spPool[Math.floor(rng() * spPool.length)]
+          : ALL_DIA_SET_PIECES[Math.floor(rng() * ALL_DIA_SET_PIECES.length)];
+      const base = DIA_D2_BASE_MAP[picked.baseId];
+      if (base) {
+        rolled = wrapEquipToDropPayload(
+          buildDiaD2EquipInstance(base, Math.max(effMlvl, picked.qlvl), 'set', { specificSetPiece: picked }, rng),
+        );
+      }
+    } else {
+      let uPool = DIA_D2_UNIQUES.filter((u) => u.qlvl <= Math.max(12, effMlvl));
+      if (prof.bonusJewelryBias && rng() < 0.5) {
+        const jPool = uPool.filter((u) => u.baseId === 'ring' || u.baseId === 'amulet');
+        if (jPool.length > 0) uPool = jPool;
+      }
+      const picked =
+        uPool.length > 0
+          ? uPool[Math.floor(rng() * uPool.length)]
+          : DIA_D2_UNIQUES[Math.floor(rng() * DIA_D2_UNIQUES.length)];
+      const base = DIA_D2_BASE_MAP[picked.baseId];
+      if (base) {
+        rolled = wrapEquipToDropPayload(
+          buildDiaD2EquipInstance(base, Math.max(effMlvl, picked.qlvl), 'unique', { specificUnique: picked }, rng),
+        );
+      }
+    }
+    if (!rolled) break;
+    priorityDrops.unshift(rolled);
+    uniqOrSetCount += 1;
+  }
+
+  // Enforce guaranteed Rune for Act II / III / IV Bosses
+  if (prof.guaranteedRune && !priorityDrops.some((d) => d.kind === 'rune')) {
+    const maxRuneTc = Math.min(17, getMaxRuneTcForDifficulty(effMlvl, reinc) + (spec.act >= 3 ? 1 : 0));
+    const minBiasTc = Math.min(maxRuneTc, Math.max(2, spec.act + reinc * 3));
+    const rune = rollAuthenticD2RuneCascade(
+      rng() < 0.45 ? maxRuneTc : Math.max(minBiasTc, Math.ceil(maxRuneTc * 0.85)),
+      rng,
+    );
+    priorityDrops.push(wrapRuneToDropPayload(rune.id));
+  }
+
+  return [...priorityDrops, ...secondaryDrops].slice(0, maxDrops);
 }
 
 /**

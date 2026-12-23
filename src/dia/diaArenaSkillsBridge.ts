@@ -58,10 +58,12 @@ import type { DiaSunderElement } from './diaItemsData';
 import {
   computeAuthenticD2Mlvl,
   isSantaDropBoostActive,
+  rollD2ActBossDrops,
   rollD2MonsterDrops,
   type DiaDropPayload,
   type DiaMonsterArchetype,
 } from './diaDropEngine';
+import { getDiaActBossForEpisode } from './diaActBossConfig';
 import {
   ALL_DIA_CLASS_IDS,
   ALL_DIA_COMBAT_SPRITE_KEYS,
@@ -7105,22 +7107,34 @@ export function installDiaArenaSkillsBridge(): void {
         profile.reincarnation || 0,
       );
       const spriteStr = String(mob?.spriteId || mob?.kind || '');
-      const archetype: DiaMonsterArchetype = mob?.isBoss
+      const actBossSpec = mob?.isBoss
+        ? getDiaActBossForEpisode(this.config?.episode, this.config?.mode)
+        : null;
+      const archetype: DiaMonsterArchetype = actBossSpec
         ? 'act_boss'
-        : mob?.isElite
+        : mob?.isBoss || mob?.isElite
           ? 'unique_elite'
           : /wraith|ghost|specter|skeleton|lich|bat/i.test(spriteStr)
             ? 'wraith_ghost'
             : 'normal_h2h';
       const isDoubleDrop = this.config?.mode === 'whimsydale' || isSantaDropBoostActive();
-      const d2Drops = rollD2MonsterDrops({
-        mlvl,
-        archetype,
-        playersCount: profile.playersCount,
-        magicFind: derived.magicFind,
-        reincarnation: profile.reincarnation || 0,
-        dropRateMult: isDoubleDrop ? 2 : 1,
-      });
+      const d2Drops = actBossSpec
+        ? rollD2ActBossDrops({
+            spec: actBossSpec,
+            mlvl,
+            playersCount: profile.playersCount,
+            magicFind: derived.magicFind,
+            reincarnation: profile.reincarnation || 0,
+            dropRateMult: isDoubleDrop ? 2 : 1,
+          })
+        : rollD2MonsterDrops({
+            mlvl,
+            archetype,
+            playersCount: profile.playersCount,
+            magicFind: derived.magicFind,
+            reincarnation: profile.reincarnation || 0,
+            dropRateMult: isDoubleDrop ? 2 : 1,
+          });
       if (Array.isArray(this.drops) && d2Drops.length > 0) {
         d2Drops.forEach((d2, idx) => {
           const angle = (idx / Math.max(1, d2Drops.length)) * Math.PI * 2 + Math.random() * 0.4;

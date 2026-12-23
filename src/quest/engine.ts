@@ -2888,7 +2888,7 @@ export class BrowserQuestEngine {
     this.showToast(
       this.lang === 'ko' ? `${name}(으)로 이동했습니다.` : `Moved to ${name}.`,
     );
-    if (facilityId === 'class_sanctuary' || facilityId === 'colosseum') {
+    if (facilityId === 'class_sanctuary' || facilityId === 'colosseum' || facilityId === 'farm_altar') {
       this.openFacility(facilityId);
     }
     return true;
@@ -6335,6 +6335,7 @@ export class BrowserQuestEngine {
     hpRemaining: number;
     maxHp: number;
     timeBonusSec: number;
+    isFarmRepeat?: boolean;
   }): void {
     const now = Date.now();
     this.pendingArenaRequest = null;
@@ -6420,6 +6421,19 @@ export class BrowserQuestEngine {
         this.lang === 'ko'
           ? `무한의 탑 ${clearedFloor}층 정복! (+${result.goldEarned}G · 점수 ${score})`
           : `Infinite Tower Floor ${clearedFloor} Cleared! (+${result.goldEarned}G · Score ${score})`,
+      );
+      this.persistSave(true);
+      this.emitHud();
+      return;
+    }
+
+    if (result.isFarmRepeat) {
+      this.player.hp = this.player.maxHp;
+      this.save.hp = this.player.hp;
+      this.showToast(
+        this.lang === 'ko'
+          ? `[앵벌재단] EP ${result.episode} 반복 사냥 완료! (+${result.goldEarned}G · +${result.xpEarned} XP)`
+          : `[Farm Altar] EP ${result.episode} repeat hunt cleared! (+${result.goldEarned}G · +${result.xpEarned} XP)`,
       );
       this.persistSave(true);
       this.emitHud();

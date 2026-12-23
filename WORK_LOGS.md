@@ -7967,3 +7967,15 @@
   - Google Flow `Nano Banana 3` (`2K`, 사고 수준 높음)로 원안 초상화(`081_Fenrir.webp`) 기준 `walk`·`atk`·`idle` 8:1 3모션 스트립을 생성하고 `scripts/forge_zelda_8x3_sprites.py`로 2048×768 8×3 투명 WebP(`fenrir_8x3.webp`) 합성 완료.
   - `arenaEngine.ts`의 `drawSprite`에서 `npc_fenrir`/`fenrir`가 `isBossSprite`에 포함되도록 보강해 로딩 중에도 카단(`clotharmor`)으로 폴백되는 현상 차단.
 - **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공, Playwright E2E에서 수동 전직(`paladin -> amazon`) 6.2초 대기 후 `unspentSkillPoints: 10`, `unspentStatPoints: 45` 보존·자동 카운트다운 미노출 확인, EP 40 펜릴 `081_Fenrir.webp`·`fenrir_8x3.webp` HTTP `200`·앱 에러 `0`건 확인.
+
+## 2026-12-24 — 4대 액트 특별 보스전(디아2 안다리엘·듀리엘·메피스토·디아블로 오마주) & 엘윈 마을 '앵벌재단' 반복 사냥 시스템 구축
+- **4대 액트 특별 보스 레지스트리 · 디아2 보스 드랍 테이블 (`src/dia/diaActBossConfig.ts`, `src/dia/diaDropEngine.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+  - `DIA_ACT_BOSS_LIST`: ACT 1 `EP 10 재상 루시안`(안다리엘형 — 독성 노바 · 5갈래 맹독탄 · 진홍 처형 광선), ACT 2 `EP 20 심연용 리바이어던`(듀리엘형 — 패시브 홀리 프리즈 오라 · 심연 돌진 강타 · 빙결 해일 십자포), ACT 3 `EP 30 반역 맹장 바르가스트`(메피스토형 — 빙결 해골 오브 · 7갈래 뇌전 연사 · 독무 순간이동), ACT 4 `EP 38 심연화신 루시안`(디아블로형 — 붉은 번개 브레스 · 360° 파이어스톰 노바 · 대종말 십자화염) 정의.
+  - `rollD2ActBossDrops`: 디아블로 2 액트 보스 전용 `noDrop: 0` · 상향 `qualityFactor`/`mlvlBonus` · 확정 전설/세트(`1~2+`) 및 확정 룬(ACT 2~4) 테이블 구현.
+- **전투 스케일링 · 등장 연출 · 전용 보스 HP 바 & 3D/2D 오라/스킬 (`src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/dia/diaBossPatternsPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`)**:
+  - 액트 보스 체력/공격력 배율(`hpMult: 2.2~3.0x`, `dmgMult: 1.35~1.55x`), 크기(`scaleMult`), 3중 충격파·지진 등장 연출(`actBossEntranceSec`), 바닥 전용 오라 시질, 전용 텔레그래프(`poison_nova`, `firestorm_ring`, `frost_charge`, `red_lightning_hose`, `bolt_barrage`, `skull_orb`), `QuestArenaOverlay`의 전용 `ACT X BOSS` 세그먼트 체력 바(`arena-act-boss-hp-bar`) 및 비차단 등장 배너(`arena-act-boss-entrance`) 구현.
+- **엘윈 마을 '앵벌재단'(`farm_altar`) 시설 · 반복 사냥 UI 및 테스트 명령어 (`public/quest-assets/buildings/fac_farm_altar.webp`, `src/quest/components/FarmAltarModal.tsx`, `src/quest/elwinHubData.ts`, `src/quest/types.ts`, `src/quest/assets.ts`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/dia/diaEngineBridge.ts`)**:
+  - Google Flow `Nano Banana 3`(`2K`, 사고 수준 높음) 기반 `fac_farm_altar.webp` 생성·크로마키(512×512 RGBA) 후 엘윈 마을(`ELWIN_HUB_FACILITIES`, `ensureDiaSanctuaryHubFacility`)에 배치.
+  - `FarmAltarModal`에서 4대 액트 특별 보스 카드 및 EP 1~40 선택 후 스토리 진행도에 영향 없이(`completeArenaBattle({ isFarmRepeat: true })`) 연속 반복 사냥 루프(승리 자동 재입장 · HUD 반복 카운터 · `[중지]` 토글) 실행.
+  - 빠른 검증용 슬래시 명령어 `/test farm`, `/test boss <1|2|3|4|10|20|30|38>` 추가.
+- **검증**: `npm run build`(성공), `npx tsc --noEmit`(신규/수정 파일 오류 0건), `npx tsx` 액트 보스 4종 스케일·드랍 검증 통과, Playwright E2E(`/game.html?lang=ko` `390×844` 모바일 & `/game.html?lang=en` `1280×800` 데스크톱)에서 앵벌재단 가로 오버플로 0건(`390px`)·EP 38 심연화신 루시안 보스전 & 자동 반복 재입장(`1회 완료`)·EP 20 리바이어던 영문 UI·콘솔/페이지 에러 `0`건 확인.

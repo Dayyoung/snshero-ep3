@@ -1,8 +1,18 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
 import { BrowserQuestEngine } from '../quest/engine';
 import { applyDiaResistanceToDamage, getDiaRpgState } from './diaRpgState';
+import { getDiaActBossForEpisode, type DiaActBossSpec } from './diaActBossConfig';
 
-export type DiaBossPatternKind = 'line_beam' | 'cross_beam' | 'blink_strike';
+export type DiaBossPatternKind =
+  | 'line_beam'
+  | 'cross_beam'
+  | 'blink_strike'
+  | 'poison_nova'
+  | 'bolt_barrage'
+  | 'frost_charge'
+  | 'skull_orb'
+  | 'red_lightning_hose'
+  | 'firestorm_ring';
 
 export interface DiaArenaBossTelegraph {
   id: number;
@@ -23,6 +33,7 @@ export interface DiaArenaBossTelegraph {
   labelEn: string;
   bossRef: any;
   detonated?: boolean;
+  hoseTickAcc?: number;
 }
 
 export interface DiaFieldBossTelegraph {
@@ -64,8 +75,23 @@ export function distPointToSegment(
   return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
 }
 
-function chooseArenaBossPattern(boss: any, episode: number): DiaBossPatternKind | 'circle' {
+function chooseArenaBossPattern(boss: any, episode: number, mode?: string): DiaBossPatternKind | 'circle' {
   const seq = (boss.__diaAtkSeq = (boss.__diaAtkSeq || 0) + 1);
+  const actSpec: DiaActBossSpec | null = boss.__actBossSpec || getDiaActBossForEpisode(episode, mode);
+  if (actSpec) {
+    if (actSpec.id === 'act1_lucian') {
+      return (['poison_nova', 'bolt_barrage', 'line_beam'] as const)[(seq - 1) % 3];
+    }
+    if (actSpec.id === 'act2_leviathan') {
+      return (['frost_charge', 'cross_beam', 'bolt_barrage'] as const)[(seq - 1) % 3];
+    }
+    if (actSpec.id === 'act3_bargast') {
+      return (['skull_orb', 'bolt_barrage', 'blink_strike'] as const)[(seq - 1) % 3];
+    }
+    if (actSpec.id === 'act4_abyss_lucian') {
+      return (['red_lightning_hose', 'firestorm_ring', 'cross_beam'] as const)[(seq - 1) % 3];
+    }
+  }
   const tag = `${boss.bossName || ''} ${boss.spriteId || ''} ${boss.kind || ''}`.toLowerCase();
 
   // Blink / Teleport Assassins, Wraiths, Liches, Mephisto, Shadow/Dark bosses
@@ -125,13 +151,42 @@ export function installDiaBossPatterns(): void {
         ? this.mobs.find((m: any) => m && m.isBoss && m.hp > 0)
         : null;
       const ep = Number(this.config?.episode) || 1;
+      const actSpec: DiaActBossSpec | null = boss
+        ? boss.__actBossSpec || getDiaActBossForEpisode(ep, this.config?.mode)
+        : null;
+
+      // Duriel-archetype Act 2 Passive Holy Freeze Aura pulse every 0.95s
+      if (boss && actSpec?.id === 'act2_leviathan') {
+        boss.__holyFreezeCd = (boss.__holyFreezeCd ?? 0.6) - dt;
+        if (boss.__holyFreezeCd <= 0) {
+          boss.__holyFreezeCd = 0.95;
+          this.effects?.push({
+            x: boss.x,
+            y: boss.y,
+            radius: 195,
+            color: '#38bdf8',
+            life: 0.42,
+            maxLife: 0.42,
+            kind: 'ring',
+          });
+          const distToPlayer = Math.hypot(this.playerX - boss.x, this.playerY - boss.y);
+          if (distToPlayer <= 195) {
+            this.spawnParticles?.(this.playerX, this.playerY, '#7dd3fc', 4);
+            if (this.invincibleTimer <= 0) {
+              this.__diaIncomingDmgKind = 'cold';
+              this.__diaIncomingAttackerMob = null;
+              this.applyDamageToPlayer?.(Math.max(4, Math.round(boss.dmg * 0.14)), this.cachedStats?.armor || 0);
+            }
+          }
+        }
+      }
 
       // Convert freshly spawned circular `boss_telegraph` zones into diverse patterns!
       if (boss && Array.isArray(this.zones) && this.zones.length > hadCount) {
         for (let i = this.zones.length - 1; i >= hadCount; i--) {
           const z = this.zones[i];
           if (!z || z.kind !== 'boss_telegraph') continue;
-          const chosen = chooseArenaBossPattern(boss, ep);
+          const chosen = chooseArenaBossPattern(boss, ep, this.config?.mode);
           if (chosen === 'circle') continue;
 
           // Replace boring circle telegraph with richer pattern
@@ -140,7 +195,141 @@ export function installDiaBossPatterns(): void {
           const angle = Math.atan2(this.playerY - boss.y, this.playerX - boss.x);
           const isKo = this.lang === 'ko';
 
-          if (chosen === 'line_beam') {
+          if (chosen === 'poison_nova') {
+            list.push({
+              id: nextTelegraphId++,
+              kind: 'poison_nova',
+              x: boss.x,
+              y: boss.y,
+              angle,
+              length: 0,
+              halfWidth: 0,
+              destX: boss.x,
+              destY: boss.y,
+              radius: 220,
+              life: 1.0,
+              maxLife: 1.0,
+              dmg: Math.round((z.dmg || boss.dmg * 1.5)),
+              color: '#10b981',
+              labelKo: '안다리엘 독성 노바!',
+              labelEn: 'POISON NOVA!',
+              bossRef: boss,
+            });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '☠️ 독성 노바!' : '☠️ POISON NOVA!', color: '#10b981', life: 1.0, isCrit: true });
+          } else if (chosen === 'firestorm_ring') {
+            list.push({
+              id: nextTelegraphId++,
+              kind: 'firestorm_ring',
+              x: boss.x,
+              y: boss.y,
+              angle,
+              length: 0,
+              halfWidth: 0,
+              destX: boss.x,
+              destY: boss.y,
+              radius: 235,
+              life: 1.05,
+              maxLife: 1.05,
+              dmg: Math.round((z.dmg || boss.dmg * 1.7) * 1.1),
+              color: '#fb923c',
+              labelKo: '파이어스톰 노바!',
+              labelEn: 'FIRESTORM NOVA!',
+              bossRef: boss,
+            });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 56, text: isKo ? '🔥 파이어스톰 노바!' : '🔥 FIRESTORM!', color: '#fb923c', life: 1.05, isCrit: true });
+          } else if (chosen === 'bolt_barrage') {
+            const col = actSpec?.accentColor || '#a855f7';
+            list.push({
+              id: nextTelegraphId++,
+              kind: 'bolt_barrage',
+              x: boss.x,
+              y: boss.y,
+              angle,
+              length: 300,
+              halfWidth: 0,
+              destX: this.playerX,
+              destY: this.playerY,
+              radius: 0,
+              life: 0.72,
+              maxLife: 0.72,
+              dmg: Math.round((z.dmg || boss.dmg * 1.25)),
+              color: col,
+              labelKo: actSpec?.act === 3 ? '7갈래 번개 연사!' : '연쇄 투사체 일제 사격!',
+              labelEn: actSpec?.act === 3 ? '7-WAY CHARGED BOLT!' : 'ELEMENTAL VOLLEY!',
+              bossRef: boss,
+            });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '⚡ 부채꼴 투사체!' : '⚡ BARRAGE!', color: col, life: 0.85, isCrit: true });
+          } else if (chosen === 'skull_orb') {
+            list.push({
+              id: nextTelegraphId++,
+              kind: 'skull_orb',
+              x: boss.x,
+              y: boss.y,
+              angle,
+              length: 320,
+              halfWidth: 0,
+              destX: this.playerX,
+              destY: this.playerY,
+              radius: 22,
+              life: 0.75,
+              maxLife: 0.75,
+              dmg: Math.round((z.dmg || boss.dmg * 1.7)),
+              color: '#38bdf8',
+              labelKo: '빙결 해골 구체!',
+              labelEn: 'SKULL FROST ORB!',
+              bossRef: boss,
+            });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '💀 빙결 해골 오브!' : '💀 SKULL ORB!', color: '#38bdf8', life: 0.9, isCrit: true });
+          } else if (chosen === 'red_lightning_hose') {
+            list.push({
+              id: nextTelegraphId++,
+              kind: 'red_lightning_hose',
+              x: boss.x,
+              y: boss.y,
+              angle,
+              length: 390,
+              halfWidth: 32,
+              destX: boss.x,
+              destY: boss.y,
+              radius: 0,
+              life: 1.55,
+              maxLife: 1.55,
+              dmg: Math.round((z.dmg || boss.dmg * 1.6) * 0.45),
+              color: '#f43f5e',
+              labelKo: '붉은 번개 브레스!',
+              labelEn: 'RED LIGHTNING HOSE!',
+              bossRef: boss,
+              hoseTickAcc: 0,
+            });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 58, text: isKo ? '⚡ 붉은 번개 브레스!!' : '⚡ RED LIGHTNING HOSE!!', color: '#f43f5e', life: 1.1, isCrit: true });
+          } else if (chosen === 'frost_charge') {
+            const cAngle = Math.atan2(this.playerY - boss.y, this.playerX - boss.x);
+            const rawDx = this.playerX + Math.cos(cAngle) * 45;
+            const rawDy = this.playerY + Math.sin(cAngle) * 45;
+            const maxB = 540;
+            const destX = Math.max(-maxB, Math.min(maxB, rawDx));
+            const destY = Math.max(-maxB, Math.min(maxB, rawDy));
+            list.push({
+              id: nextTelegraphId++,
+              kind: 'frost_charge',
+              x: boss.x,
+              y: boss.y,
+              angle: cAngle,
+              length: 0,
+              halfWidth: 0,
+              destX,
+              destY,
+              radius: 112,
+              life: 0.85,
+              maxLife: 0.85,
+              dmg: Math.round((z.dmg || boss.dmg * 1.55)),
+              color: '#38bdf8',
+              labelKo: '듀리엘 빙결 돌진!',
+              labelEn: 'ABYSSAL FROST CHARGE!',
+              bossRef: boss,
+            });
+            this.pushFloatingNum?.({ x: boss.x, y: boss.y - 54, text: isKo ? '❄️ 심연 돌진 강타!' : '❄️ FROST CHARGE!', color: '#38bdf8', life: 0.9, isCrit: true });
+          } else if (chosen === 'line_beam') {
             list.push({
               id: nextTelegraphId++,
               kind: 'line_beam',
@@ -246,21 +435,147 @@ export function installDiaBossPatterns(): void {
             continue;
           }
           t.life -= dt;
-          if (!t.detonated && t.life <= 0.1) {
+          if (t.kind === 'red_lightning_hose') {
+            // Sweeping Red Lightning Hose tracks the player smoothly and deals rapid lightning ticks!
+            t.x = t.bossRef.x;
+            t.y = t.bossRef.y;
+            const targetAng = Math.atan2(this.playerY - t.y, this.playerX - t.x);
+            let diff = targetAng - t.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            t.angle += Math.max(-0.62 * dt, Math.min(0.62 * dt, diff));
+            if (t.life < t.maxLife - 0.35) {
+              t.hoseTickAcc = (t.hoseTickAcc || 0) + dt;
+              if (t.hoseTickAcc >= 0.25) {
+                t.hoseTickAcc -= 0.25;
+                this.triggerShake?.(2.0, 0.12);
+                const x2 = t.x + Math.cos(t.angle) * t.length;
+                const y2 = t.y + Math.sin(t.angle) * t.length;
+                for (let s = 1; s <= 5; s++) {
+                  const f = s / 5;
+                  this.spawnParticles?.(t.x + (x2 - t.x) * f, t.y + (y2 - t.y) * f, '#f43f5e', 3);
+                }
+                if (this.invincibleTimer <= 0) {
+                  const d = distPointToSegment(this.playerX, this.playerY, t.x, t.y, x2, y2);
+                  if (d <= t.halfWidth + 10) {
+                    this.__diaIncomingDmgKind = 'lightning';
+                    this.__diaIncomingAttackerMob = null;
+                    this.applyDamageToPlayer(t.dmg, stats.armor);
+                  }
+                }
+              }
+            }
+          } else if (!t.detonated && t.life <= 0.1) {
             t.detonated = true;
-            if (t.kind === 'blink_strike') {
-              this.spawnParticles?.(t.bossRef.x, t.bossRef.y, '#a855f7', 12);
+            if (t.kind === 'poison_nova') {
+              t.x = t.bossRef.x;
+              t.y = t.bossRef.y;
+              this.triggerShake?.(3.2, 0.18);
+              this.audio?.play?.('firefox');
+              this.effects?.push({ x: t.x, y: t.y, radius: t.radius, color: '#10b981', life: 0.45, maxLife: 0.45, kind: 'ring' });
+              this.spawnParticles?.(t.x, t.y, '#10b981', 18);
+              for (let j = 0; j < 12; j++) {
+                const a = (j / 12) * Math.PI * 2;
+                this.projectiles?.push({
+                  x: t.x,
+                  y: t.y,
+                  vx: Math.cos(a) * 230,
+                  vy: Math.sin(a) * 230,
+                  dmg: Math.round(t.dmg * 0.72),
+                  radius: 10,
+                  color: '#10b981',
+                  life: 1.9,
+                  pierce: 1,
+                  fromEnemy: true,
+                  shape: 'boss_shard',
+                });
+              }
+              if (this.invincibleTimer <= 0 && Math.hypot(this.playerX - t.x, this.playerY - t.y) <= t.radius) {
+                this.__diaIncomingDmgKind = 'poison';
+                this.__diaIncomingAttackerMob = null;
+                this.applyDamageToPlayer(t.dmg, stats.armor);
+              }
+            } else if (t.kind === 'firestorm_ring') {
+              t.x = t.bossRef.x;
+              t.y = t.bossRef.y;
+              this.triggerShake?.(4.0, 0.22);
+              this.audio?.play?.('firefox');
+              this.effects?.push({ x: t.x, y: t.y, radius: t.radius, color: '#fb923c', life: 0.48, maxLife: 0.48, kind: 'ring' });
+              this.spawnParticles?.(t.x, t.y, '#fb923c', 20);
+              for (let j = 0; j < 14; j++) {
+                const a = (j / 14) * Math.PI * 2;
+                this.projectiles?.push({
+                  x: t.x,
+                  y: t.y,
+                  vx: Math.cos(a) * 255,
+                  vy: Math.sin(a) * 255,
+                  dmg: Math.round(t.dmg * 0.78),
+                  radius: 12,
+                  color: '#fb923c',
+                  life: 2.1,
+                  pierce: 1,
+                  fromEnemy: true,
+                  shape: 'flame',
+                });
+              }
+              if (this.invincibleTimer <= 0 && Math.hypot(this.playerX - t.x, this.playerY - t.y) <= t.radius) {
+                this.__diaIncomingDmgKind = 'fire';
+                this.__diaIncomingAttackerMob = null;
+                this.applyDamageToPlayer(t.dmg, stats.armor);
+              }
+            } else if (t.kind === 'bolt_barrage') {
+              const count = t.bossRef.__actBossSpec?.act === 3 ? 7 : 5;
+              const spread = count === 7 ? 1.15 : 0.92;
+              this.audio?.play?.('firefox');
+              for (let j = 0; j < count; j++) {
+                const a = t.angle - spread * 0.5 + (spread * j) / Math.max(1, count - 1);
+                this.projectiles?.push({
+                  x: t.bossRef.x,
+                  y: t.bossRef.y,
+                  vx: Math.cos(a) * 285,
+                  vy: Math.sin(a) * 285,
+                  dmg: t.dmg,
+                  radius: 11,
+                  color: t.color,
+                  life: 2.2,
+                  pierce: 1,
+                  fromEnemy: true,
+                  shape: 'boss_shard',
+                });
+              }
+            } else if (t.kind === 'skull_orb') {
+              this.audio?.play?.('firefox');
+              this.spawnParticles?.(t.bossRef.x, t.bossRef.y, '#38bdf8', 12);
+              this.projectiles?.push({
+                x: t.bossRef.x,
+                y: t.bossRef.y,
+                vx: Math.cos(t.angle) * 210,
+                vy: Math.sin(t.angle) * 210,
+                dmg: t.dmg,
+                radius: 20,
+                color: '#38bdf8',
+                life: 2.8,
+                pierce: 2,
+                fromEnemy: true,
+                shape: 'boss_shard',
+              });
+            } else if (t.kind === 'blink_strike' || t.kind === 'frost_charge') {
+              const isFrost = t.kind === 'frost_charge';
+              this.spawnParticles?.(t.bossRef.x, t.bossRef.y, isFrost ? '#38bdf8' : '#a855f7', 12);
               t.bossRef.x = t.destX;
               t.bossRef.y = t.destY;
-              t.bossRef.atkUntil = now + 320;
+              t.bossRef.atkUntil = now + 340;
               t.bossRef.facingLeft = this.playerX < t.bossRef.x;
-              this.spawnParticles?.(t.destX, t.destY, '#c084fc', 18);
-              this.triggerShake?.(2.4, 0.14);
+              this.spawnParticles?.(t.destX, t.destY, isFrost ? '#7dd3fc' : '#c084fc', 18);
+              if (isFrost) {
+                this.effects?.push({ x: t.destX, y: t.destY, radius: t.radius, color: '#38bdf8', life: 0.42, maxLife: 0.42, kind: 'ring' });
+              }
+              this.triggerShake?.(2.8, 0.16);
               this.audio?.play?.('hit');
               if (this.invincibleTimer <= 0) {
                 const distP = Math.hypot(this.playerX - t.destX, this.playerY - t.destY);
                 if (distP <= t.radius + 12) {
-                  this.__diaIncomingDmgKind = 'spell';
+                  this.__diaIncomingDmgKind = isFrost ? 'cold' : 'spell';
                   this.__diaIncomingAttackerMob = null;
                   this.applyDamageToPlayer(t.dmg, stats.armor);
                 }
