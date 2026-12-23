@@ -8040,3 +8040,10 @@
 - **발밑 오오라 반경·투명도 최적화 (`src/dia/diaArenaSkillsBridge.ts`)**:
   - `drawDiabloAuraUnderfoot`의 `outerHalf` 반경을 `rx * 1.48 * pulse`에서 `rx * 0.86 * pulse`로 축소하고 외곽/내부 알파(`0.78` / `0.38`) 및 맥동 진폭(`0.05`)을 다듬어 캐릭터 발밑과 주변 전장 시인성에 딱 맞는 비율로 조정.
 - **검증**: `npm run build` 성공 및 Playwright 성기사 Lv.30 타워모드 스크린샷에서 축소된 오오라 비율과 앱 에러 `0`건 확인.
+
+## 2026-12-24 — 성기사 오오라 카단(플레이어) 뒤 레이어 렌더링 순서 수정
+- **문제 원인**: 오픈월드 필드(`src/dia/quarterViewPatch.ts`)에서는 `renderDiaFieldHeroPresence`가 `drawSnsheroActorUpright` 직전에 실행되어 오오라가 카단 뒤에 그려졌으나, 타워모드에서는 `src/dia/diaArenaSkillsBridge.ts`의 `renderDiaEntities`가 `origRender`(플레이어 스프라이트 렌더) 완료 후에 `drawDiabloAuraUnderfoot`를 호출해 오오라가 카단 위로 덮여 그려지고 있었음.
+- **렌더링 순서 수정**:
+  - `src/dia/diaArenaSkillsBridge.ts`: `renderDiaArenaPlayerUnderfootAura` export 및 `proto.__drawDiaPlayerUnderfootAura` 브리지 메서드를 추가하고, `renderDiaEntities`에서는 `__diaPlayerAuraDrawnThisFrame` 플래그로 이미 플레이어 렌더 단계에서 그려진 경우 후처리 중복 그리기를 건너뛰도록 수정.
+  - `src/dia/arenaQuarterViewPatch.ts` & `src/quest/arenaEngine.ts`: 플레이어 스프라이트(`drawArenaSprite`)를 그리기 직전 바닥 발밑 레이어에서 성기사 오오라를 먼저 렌더링해 카단이 오오라 위에 선명히 표시되도록 수정.
+- **검증**: 수정 파일 TypeScript 오류 `0`건, `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko` 성기사 Lv.30 타워모드(`pal_holy_freeze`, `pal_fanaticism`) 검증에서 카단 스프라이트 뒤 발밑에 오오라가 위치하고 앱 콘솔 에러 `0`건 확인.

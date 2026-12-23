@@ -5217,10 +5217,11 @@ function renderDiaEntities(engine: any, nowMs: number) {
   const psx = toScreenX(engine.playerX, engine.playerY);
   const psy = toScreenY(engine.playerX, engine.playerY);
 
-  // Layer 0: Paladin Active Underfoot Aura & Barbarian Warcry Buff Ring
-  if (activeAura) {
+  // Layer 0: Paladin Active Underfoot Aura (fallback only if not already drawn behind player sprite) & Barbarian Warcry Buff Ring
+  if (activeAura && !engine.__diaPlayerAuraDrawnThisFrame) {
     drawDiabloAuraUnderfoot(ctx, psx, psy + 4 * scale, 46 * scale, activeAura, nowMs);
   }
+  engine.__diaPlayerAuraDrawnThisFrame = false;
   if (hasBarbCry && engine.__diaBarbCryColor) {
     ctx.save();
     ctx.strokeStyle = engine.__diaBarbCryColor;
@@ -6291,6 +6292,20 @@ function renderDiaEntities(engine: any, nowMs: number) {
  *    Draws active Paladin Aura, Bone/Frozen Armor, Energy Shield & Companions
  *    directly around the hero on the Episode 4 Open-World Field!
  * ========================================================================== */
+
+export function renderDiaArenaPlayerUnderfootAura(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rx: number,
+  nowMs: number,
+): boolean {
+  const { profile } = getDiaRpgState();
+  const activeAura = getActivePaladinAura(profile);
+  if (!activeAura) return false;
+  drawDiabloAuraUnderfoot(ctx, x, y, rx, activeAura, nowMs);
+  return true;
+}
 
 export function renderDiaFieldHeroPresence(
   ctx: CanvasRenderingContext2D,
@@ -7678,6 +7693,17 @@ export function installDiaArenaSkillsBridge(): void {
         this.__diaAutoBarTimer = 0.35;
       }
     }
+  };
+
+  proto.__drawDiaPlayerUnderfootAura = function (
+    this: any,
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    rx: number,
+    nowMs: number,
+  ) {
+    return renderDiaArenaPlayerUnderfootAura(ctx, x, y, rx, nowMs);
   };
 
   proto.render = function (this: any, now: number) {

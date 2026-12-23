@@ -1,6 +1,7 @@
 import { QuestArenaEngine } from '../quest/arenaEngine';
 import { drawKadanSkinOverlay } from '../quest/kadanSkinRenderer';
 import { getDiaRpgState } from './diaRpgState';
+import { renderDiaArenaPlayerUnderfootAura } from './diaArenaSkillsBridge';
 import { isDiaQuarterViewEnabled } from './diaViewMode';
 import {
   getDiaZeldaTilePattern,
@@ -1485,6 +1486,8 @@ export function installArenaQuarterViewMode(): void {
       ctx.beginPath();
       ctx.ellipse(psx, psy + 3 * zoomScale, 22 * zoomScale, 10.5 * zoomScale, 0, 0, Math.PI * 2);
       ctx.stroke();
+      renderDiaArenaPlayerUnderfootAura(ctx, psx, psy + 4 * zoomScale, 46 * zoomScale, now);
+      this.__diaPlayerAuraDrawnThisFrame = true;
       this.__drawingPlayerSprite = true;
       ctx.save();
       ctx.translate(psx + pLungeX, psy - psz * 0.22 + pHopY);

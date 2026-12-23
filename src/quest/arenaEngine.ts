@@ -4221,6 +4221,10 @@ export class QuestArenaEngine {
         ctx.beginPath();
         ctx.ellipse(this.playerX, this.playerY + 18, 22, 10, 0, 0, Math.PI * 2);
         ctx.stroke();
+        if (typeof (this as any).__drawDiaPlayerUnderfootAura === 'function') {
+          (this as any).__drawDiaPlayerUnderfootAura(ctx, this.playerX, this.playerY + 18, 46, now);
+          (this as any).__diaPlayerAuraDrawnThisFrame = true;
+        }
         this.drawArenaSprite(
           ctx,
           playerSprite,
