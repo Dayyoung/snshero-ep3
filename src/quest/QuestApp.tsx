@@ -50,7 +50,12 @@ import { QuestBottomHud } from './components/QuestBottomHud';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
 import { castDiaSkillBarSlot } from '../dia/diaArenaSkillsBridge';
 import { isDiaRuntimeActive } from '../dia/diaViewMode';
-import { initQuestH5GamesAds, syncQuestH5AdSound } from './services/h5RewardedAds';
+import { initQuestH5GamesAds, requestQuestReviveAd, syncQuestH5AdSound } from './services/h5RewardedAds';
+import { ActFloralTitleBanner, ActSummaryWebtoonModal } from './components/ActSummaryTransitionModal';
+import { loadColosseumState } from './colosseumStore';
+const ColosseumModal = lazy(() =>
+  import('./components/ColosseumModal').then((m) => ({ default: m.ColosseumModal })),
+);
 import { PwaPushSetupModal } from '../components/PwaPushSetupModal';
 import { usePwaInstall } from '../lib/pwaInstall';
 import { getNotificationPermissionState } from './mailboxStore';
@@ -120,6 +125,7 @@ import {
   ensureStarterQuestChests,
   getPaymentPopupBridgeParams,
   getPendingQuestChests,
+  isHsGameAdRemoved,
   launchPayAppCheckoutInCurrentWindow,
   type GamePaymentReturnResult,
 } from '../hearthstone/paymentGateway';
@@ -285,6 +291,17 @@ export const QuestApp: React.FC = () => {
   const [tavernNpcConfirm, setTavernNpcConfirm] = useState<TavernNpcDef | null>(null);
   const [libraryNpcModal, setLibraryNpcModal] = useState<LibraryLibrarianDef | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [actFloralBanner, setActFloralBanner] = useState<1 | 2 | 3 | 4 | null>(null);
+  const [pendingActSummary, setPendingActSummary] = useState<{
+    completedAct: 1 | 2 | 3;
+    nextAct: 2 | 3 | 4;
+    nextEp: number;
+  } | null>(null);
+  const [colosseumStreak, setColosseumStreak] = useState<number>(() => loadColosseumState().aiKillStreak);
+  const [reviveAdCountdown, setReviveAdCountdown] = useState<number>(5);
+  const [reviveAdStatus, setReviveAdStatus] = useState<'idle' | 'playing' | 'unavailable' | 'dismissed'>('idle');
+  const reviveAdStartedRef = useRef<boolean>(false);
+  const prevReincarnationRef = useRef<number | null>(null);
   const [storyIntroEpisode, setStoryIntroEpisode] = useState<number | null>(null);
   const [fieldUltFx, setFieldUltFx] = useState<QuestUltimateEvent | null>(null);
   const [fieldShakeSeq, setFieldShakeSeq] = useState<number>(0);
@@ -1313,8 +1330,123 @@ export const QuestApp: React.FC = () => {
 
   const handleNextStage = useCallback((nextEp: number) => {
     pendingNextStageAfterCampaignRef.current = null;
+    const clearedEp = spaceUiStateRef.current.hud?.stageClearBanner?.episode;
+    if (clearedEp === 10 || clearedEp === 20 || clearedEp === 30) {
+      const completedAct = (clearedEp / 10) as 1 | 2 | 3;
+      const nextAct = (completedAct + 1) as 2 | 3 | 4;
+      engineRef.current?.dismissStageClearBanner();
+      setPendingActSummary({ completedAct, nextAct, nextEp });
+      return;
+    }
     engineRef.current?.advanceToStageSeamless(nextEp);
   }, []);
+
+  const handleCompleteActSummary = useCallback(() => {
+    const cur = pendingActSummary;
+    if (!cur) return;
+    setPendingActSummary(null);
+    engineRef.current?.advanceToStageSeamless(cur.nextEp);
+    setActFloralBanner(cur.nextAct);
+  }, [pendingActSummary]);
+
+  // Show Act 1 centered floral ornamental start banner once on initial EP 1 start (and on Reincarnation reset)
+  useEffect(() => {
+    if (!hud?.started) return;
+    if (prevReincarnationRef.current !== null && hud.reincarnation > prevReincarnationRef.current) {
+      try {
+        window.localStorage.removeItem('snshero_act1_banner_seen_v1');
+      } catch {
+        // ignore
+      }
+    }
+    prevReincarnationRef.current = hud.reincarnation;
+
+    if (
+      hud.currentStage === 1 &&
+      !tutorialMode &&
+      !activeModal &&
+      !hud.isDead &&
+      !hud.stageClearBanner &&
+      !pendingActSummary &&
+      !actFloralBanner
+    ) {
+      try {
+        if (window.localStorage.getItem('snshero_act1_banner_seen_v1') !== '1') {
+          window.localStorage.setItem('snshero_act1_banner_seen_v1', '1');
+          setActFloralBanner(1);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }, [
+    hud?.started,
+    hud?.reincarnation,
+    hud?.currentStage,
+    hud?.isDead,
+    hud?.stageClearBanner,
+    tutorialMode,
+    activeModal,
+    pendingActSummary,
+    actFloralBanner,
+  ]);
+
+  const handleTriggerReviveAd = useCallback(() => {
+    if (reviveAdStartedRef.current) return;
+    reviveAdStartedRef.current = true;
+    if (isHsGameAdRemoved()) {
+      engineRef.current?.revivePlayerInPlaceFromAd();
+      return;
+    }
+    setReviveAdStatus('playing');
+    requestQuestReviveAd({
+      getAudioManager: () => audioRef.current,
+      onAdShowing: () => setReviveAdStatus('playing'),
+      onReviveGranted: () => {
+        setReviveAdStatus('idle');
+        engineRef.current?.revivePlayerInPlaceFromAd();
+      },
+      onDismissed: () => {
+        reviveAdStartedRef.current = false;
+        setReviveAdStatus('dismissed');
+      },
+      onUnavailable: () => {
+        reviveAdStartedRef.current = false;
+        setReviveAdStatus('unavailable');
+      },
+    });
+  }, []);
+
+  // Death H5 Rewarded Ad 5-second auto-play countdown (manual play; AUTO mode handles its own auto-respawn)
+  const isManualDeathRevivePrompt = Boolean(
+    hud?.isDead &&
+      !(hud.raidAutoRespawnMs && hud.raidAutoRespawnMs > 0) &&
+      !autoPlay &&
+      (hud.consecutiveAutoDeaths || 0) < 2,
+  );
+
+  useEffect(() => {
+    if (!hud?.isDead) {
+      reviveAdStartedRef.current = false;
+      setReviveAdCountdown(5);
+      setReviveAdStatus('idle');
+      return;
+    }
+    if (!isManualDeathRevivePrompt) return;
+    reviveAdStartedRef.current = false;
+    setReviveAdCountdown(5);
+    setReviveAdStatus('idle');
+    let sec = 5;
+    const id = window.setInterval(() => {
+      sec -= 1;
+      setReviveAdCountdown(Math.max(0, sec));
+      if (sec <= 0) {
+        window.clearInterval(id);
+        handleTriggerReviveAd();
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [hud?.isDead, isManualDeathRevivePrompt, handleTriggerReviveAd]);
 
   const handleReplayStage = useCallback((ep: number) => {
     pendingNextStageAfterCampaignRef.current = null;
@@ -1408,12 +1540,15 @@ export const QuestApp: React.FC = () => {
   // (tutorialMode stays excluded so Scarecrow spotlight coachmarks can highlight header/AUTO buttons).
   const hasBlockingOverlay =
     activeModal !== null ||
+    chatOpen ||
     Boolean(hud?.pendingFacilityModal) ||
     othelloOpen ||
     Boolean(libraryNpcModal) ||
     Boolean(tavernNpcConfirm) ||
     Boolean(hud?.isDead) ||
     Boolean(hud?.stageClearBanner) ||
+    Boolean(actFloralBanner) ||
+    Boolean(pendingActSummary) ||
     Boolean(whirlwindReq) ||
     Boolean(hud?.incomingPkChallenge) ||
     showSantaEventModal;
@@ -1703,6 +1838,31 @@ export const QuestApp: React.FC = () => {
                   zoom={currentZoom}
                   onClickInventory={handleOpenInventoryFromHud}
                 />
+                {hud.reincarnation > 0 && (
+                  <div
+                    data-testid="quest-reincarnation-res-badge"
+                    title={
+                      lang === 'ko'
+                        ? `${hud.reincarnationTierKo || ''} · 환생 기본 저항 패널티 ${hud.reincarnationResPenalty ?? 0}%`
+                        : `${hud.reincarnationTierEn || ''} · Base Res Penalty ${hud.reincarnationResPenalty ?? 0}%`
+                    }
+                    className="rounded-sm border border-[#a12f35]/70 bg-[#241c17]/90 px-2 py-0.5 text-[10px] font-black text-amber-200 tabular-nums"
+                  >
+                    {lang === 'ko'
+                      ? `🔥 ${hud.reincarnationTierKo || `환생 ${hud.reincarnation}`} · 저항 ${hud.effectiveAllRes ?? hud.reincarnationResPenalty ?? 0}%`
+                      : `🔥 ${hud.reincarnationTierEn || `NG+${hud.reincarnation}`} · Res ${hud.effectiveAllRes ?? hud.reincarnationResPenalty ?? 0}%`}
+                  </div>
+                )}
+                {colosseumStreak > 0 && (
+                  <div
+                    data-testid="quest-colosseum-streak-badge"
+                    className="rounded-sm border border-[#d4af37]/80 bg-[#241c17]/90 px-2 py-0.5 text-[10px] font-black text-[#fde047] tabular-nums"
+                  >
+                    {lang === 'ko'
+                      ? `⚔️ 콜로세움 ${colosseumStreak}연킬`
+                      : `⚔️ Arena ${colosseumStreak} Kill Streak`}
+                  </div>
+                )}
                 {hud.invincibleRemainingMs > 0 && (
                   <div className="border border-orange-400/50 bg-[#1a1009]/90 px-2 py-0.5 text-[10px] font-extrabold text-orange-300">
                     {strings.invincible} ({Math.ceil(hud.invincibleRemainingMs / 1000)}s)
@@ -2343,6 +2503,7 @@ export const QuestApp: React.FC = () => {
                 open={chatOpen}
                 dialogueActive={Boolean(hud.activeChoice || hud.bossCutin || hud.stageClearBanner)}
                 messages={hud.chatMessages || []}
+                coopCount={hud.coopCount}
                 onToggleOpen={handleToggleChatOpen}
                 onSendMessage={handleSendChatMessage}
               />
@@ -2438,7 +2599,7 @@ export const QuestApp: React.FC = () => {
               aria-pressed={autoPlay}
               aria-label={autoPlay ? strings.autoOn : strings.autoOff}
               onClick={toggleAutoPlay}
-              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-30 flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden !px-0 sm:left-3`}
+              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-[60] flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden !px-0 sm:left-3`}
             >
               {autoPlay && (
                 <span
@@ -2758,6 +2919,47 @@ export const QuestApp: React.FC = () => {
                 </button>
               ) : (
                 <>
+                  <button
+                    type="button"
+                    data-testid="quest-death-ad-revive-btn"
+                    disabled={reviveAdStatus === 'playing'}
+                    onClick={handleTriggerReviveAd}
+                    className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-sm border border-[#365f4d] bg-[#365f4d] px-3 text-xs font-black text-[#faf7f0] transition-colors hover:bg-[#284b3c] disabled:opacity-65"
+                  >
+                    {reviveAdStatus === 'playing' ? (
+                      <span>
+                        {lang === 'ko' ? '🎬 광고 재생 중… 종료 후 자동 부활' : '🎬 Ad Playing… Auto-Revive after completion'}
+                      </span>
+                    ) : isHsGameAdRemoved() ? (
+                      <span>
+                        {lang === 'ko' ? '✨ 광고 제거 특전 · 즉시 제자리 부활' : '✨ Ad-Free Perk · Instant Revive Here'}
+                      </span>
+                    ) : isManualDeathRevivePrompt && reviveAdCountdown > 0 && reviveAdStatus === 'idle' ? (
+                      <span className="tabular-nums">
+                        {lang === 'ko'
+                          ? `🎬 광고 보고 제자리 즉시 부활 (${reviveAdCountdown}초 후 자동 재생)`
+                          : `🎬 Watch H5 Ad to Revive Here (Auto in ${reviveAdCountdown}s)`}
+                      </span>
+                    ) : (
+                      <span>
+                        {lang === 'ko' ? '🎬 H5 광고 시청 & 제자리 즉시 부활' : '🎬 Watch H5 Ad & Revive Here'}
+                      </span>
+                    )}
+                  </button>
+                  {(reviveAdStatus === 'unavailable' || reviveAdStatus === 'dismissed') && (
+                    <div
+                      data-testid="quest-death-ad-fallback-msg"
+                      className="border border-[#c5a882] bg-[#f7efe0] px-2.5 py-1.5 text-[11px] font-bold text-[#704c24]"
+                    >
+                      {reviveAdStatus === 'dismissed'
+                        ? lang === 'ko'
+                          ? '광고를 끝까지 시청하지 않아 부활이 취소되었습니다. 다시 시도하거나 일반 부활을 이용하세요.'
+                          : 'Ad was closed early. Retry the ad or use normal respawn below.'
+                        : lang === 'ko'
+                          ? '현재 H5 광고를 불러올 수 없습니다. 아래 버튼으로 즉시 부활할 수 있습니다.'
+                          : 'H5 Rewarded Ad unavailable right now. Use normal respawn below.'}
+                    </div>
+                  )}
                   {hud.elwinHubUnlocked && (
                     <button
                       type="button"
@@ -2946,6 +3148,7 @@ export const QuestApp: React.FC = () => {
         hud.pendingFacilityModal !== 'cinema' &&
         hud.pendingFacilityModal !== 'concert_hall' &&
         hud.pendingFacilityModal !== 'supply_shop' &&
+        hud.pendingFacilityModal !== 'colosseum' &&
         hud.pendingFacilityModal !== 'class_sanctuary' && (
           <ElwinFacilityModal
             facility={hud.pendingFacilityModal}
@@ -2963,6 +3166,38 @@ export const QuestApp: React.FC = () => {
             onLaunchInfiniteTower={(floor) => engineRef.current?.launchInfiniteTower(floor)}
           />
         )}
+
+      {/* Colosseum Arena Modal (Escalating AI + Kill Streak + Live User PvP) */}
+      {hud && hud.pendingFacilityModal === 'colosseum' && (
+        <ColosseumModal
+          lang={lang}
+          hud={hud}
+          onClose={() => engineRef.current?.clearPendingFacilityModal()}
+          onGrantGold={(amt) => engineRef.current?.grantGold(amt)}
+          onChallengeOnlinePeer={(peerId) => engineRef.current?.sendPkChallenge(peerId)}
+          onAnnounceResult={(ko, en) => engineRef.current?.announceColosseumEvent(ko, en)}
+          onColosseumStateChange={(next) => setColosseumStreak(next.aiKillStreak)}
+        />
+      )}
+
+      {/* 10-Episode Act Summary Webtoon & Floral Act Title Transition */}
+      {pendingActSummary && (
+        <ActSummaryWebtoonModal
+          completedAct={pendingActSummary.completedAct}
+          nextAct={pendingActSummary.nextAct}
+          lang={lang}
+          autoPlay={autoPlay}
+          onProceed={handleCompleteActSummary}
+        />
+      )}
+      {actFloralBanner && !pendingActSummary && (
+        <ActFloralTitleBanner
+          actNumber={actFloralBanner}
+          lang={lang}
+          autoPlay={autoPlay}
+          onComplete={() => setActFloralBanner(null)}
+        />
+      )}
 
       {/* Elwin Concert Hall NPC Song Picker Popup */}
       {hud && hud.pendingFacilityModal === 'concert_hall' && (

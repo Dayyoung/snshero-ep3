@@ -147,7 +147,7 @@ export function getElwinHubTileKind(x: number, y: number): ElwinHubTileKind {
 export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   {
     id: 'bank',
-    buildingKey: 'elwin_bank',
+    buildingKey: 'fac-bank',
     x: 6,
     y: 4,
     wTiles: 4.5,
@@ -168,7 +168,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'armory',
-    buildingKey: 'elwin_armory',
+    buildingKey: 'fac-armory',
     x: 17,
     y: 3,
     wTiles: 5.5,
@@ -189,7 +189,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'altar',
-    buildingKey: 'elwin_altar',
+    buildingKey: 'fac-altar',
     x: 29,
     y: 4,
     wTiles: 4.5,
@@ -210,7 +210,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'shop',
-    buildingKey: 'elwin_smithy',
+    buildingKey: 'fac-shop',
     x: 5,
     y: 17,
     wTiles: 5.0,
@@ -231,7 +231,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'supply_shop',
-    buildingKey: 'elwin_supply_shop',
+    buildingKey: 'fac-supply_shop',
     x: 24.5,
     y: 18,
     wTiles: 4.2,
@@ -252,7 +252,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'tavern',
-    buildingKey: 'elwin_tavern',
+    buildingKey: 'fac-tavern',
     x: 17,
     y: 18,
     wTiles: 6.0,
@@ -273,7 +273,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'infinite_tower',
-    buildingKey: 'elwin_tower',
+    buildingKey: 'fac-infinite_tower',
     x: 30,
     y: 17,
     wTiles: 4.6,
@@ -294,7 +294,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'ranking_tower',
-    buildingKey: 'elwin_ranking',
+    buildingKey: 'fac-ranking_tower',
     x: 31,
     y: 11,
     wTiles: 4.2,
@@ -315,7 +315,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'arcade',
-    buildingKey: 'elwin_arcade',
+    buildingKey: 'fac-arcade',
     x: 11,
     y: 11,
     wTiles: 4.5,
@@ -336,7 +336,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'mailbox',
-    buildingKey: 'elwin_mailbox',
+    buildingKey: 'fac-mailbox',
     x: 25,
     y: 11,
     wTiles: 3.2,
@@ -357,7 +357,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'library',
-    buildingKey: 'elwin_library',
+    buildingKey: 'fac-library',
     x: 11,
     y: 4,
     wTiles: 4.5,
@@ -378,7 +378,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'cinema',
-    buildingKey: 'elwin_cinema',
+    buildingKey: 'fac-cinema',
     x: 23,
     y: 4,
     wTiles: 4.8,
@@ -399,7 +399,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'concert_hall',
-    buildingKey: 'elwin_concert',
+    buildingKey: 'fac-concert_hall',
     x: 5,
     y: 11,
     wTiles: 4.5,
@@ -420,7 +420,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
   },
   {
     id: 'kingsmarch',
-    buildingKey: 'elwin_kingsmarch',
+    buildingKey: 'fac-kingsmarch',
     x: 24,
     y: 11,
     wTiles: 4.5,
@@ -438,6 +438,27 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
     descKo: '주민을 고용해 농사·채광 자원을 모으고 항구 무역선으로 골드와 초전설 장비를 획득합니다.',
     descEn: 'Hire villagers to farm & mine, then dispatch trade ships for Gold and Mythic gear.',
     accentColor: '#10b981',
+  },
+  {
+    id: 'colosseum',
+    buildingKey: 'fac-colosseum',
+    x: 11,
+    y: 17,
+    wTiles: 5.0,
+    hTiles: 4.0,
+    doorX: 13,
+    doorY: 21,
+    npcX: 14,
+    npcY: 21,
+    npcSpriteId: 'hercul_spar',
+    npcPortraitUrl: PORTRAITS.gawain,
+    npcNameKo: '투기장 마스터',
+    npcNameEn: 'Arena Master',
+    labelKo: '콜로세움 투기장',
+    labelEn: 'Colosseum Arena',
+    descKo: 'AI 검투사 또는 접속 중인 실제 유저와 결투합니다. AI를 연속 처치할수록 AI가 점점 강해지며 연킬 기록이 남습니다.',
+    descEn: 'Duel escalating Arena AI or live online players! Consecutive AI kills increase AI strength and track your Kill Streak.',
+    accentColor: '#dc2626',
   },
 ];
 

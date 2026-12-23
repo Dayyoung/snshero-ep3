@@ -17,6 +17,12 @@ import {
 } from './oceanTheme';
 import { QuestAudioManager } from './audio';
 import {
+  computeDiaDerivedStats,
+  getDiaReincarnationDifficulty,
+  getDiaRpgState,
+  syncDiaEngineContext,
+} from '../dia/diaRpgState';
+import {
   TOWN_DISTRICT_DEFS,
   isDistrictRewardReady,
   loadTownState,
@@ -657,6 +663,11 @@ export class BrowserQuestEngine {
   private siegeCastleImg: HTMLImageElement | null = null;
   private siegeCastleImgLoaded = false;
   private lastBoatFishAt = 0;
+  private nextAiChatAt = 0;
+  private initialChatSeeded = false;
+  private lastAnnouncedRaidId = '';
+  private announcedRaidHalfHp = false;
+  private lastAnnouncedSiegeKey = '';
   private cachedHeroStats: ComputedHeroStats | null = null;
   private cachedHeroStatsAt = 0;
   private cachedHeroStatsSiegeActive = false;
@@ -2848,8 +2859,8 @@ export class BrowserQuestEngine {
     this.showToast(
       this.lang === 'ko' ? `${name}(으)로 이동했습니다.` : `Moved to ${name}.`,
     );
-    if (facilityId === 'class_sanctuary') {
-      this.openFacility('class_sanctuary');
+    if (facilityId === 'class_sanctuary' || facilityId === 'colosseum') {
+      this.openFacility(facilityId);
     }
     return true;
   }
@@ -2857,6 +2868,8 @@ export class BrowserQuestEngine {
   public confirmReincarnation(): void {
     const nextReinc = (this.save.reincarnation || 0) + 1;
     this.save.reincarnation = nextReinc;
+    syncDiaEngineContext({ reincarnation: nextReinc });
+    const diff = getDiaReincarnationDifficulty(nextReinc);
     this.save.currentStage = 1;
     this.save.highestUnlockedStage = 1;
     this.save.clearedStages = [];
@@ -2875,13 +2888,284 @@ export class BrowserQuestEngine {
     this.save.hp = this.player.hp;
     this.loadStage(1, true, true);
     this.audio.play('achievement');
-    this.showToast(
-      this.lang === 'ko'
-        ? `환생 ${nextReinc}회차 시작! 적들이 더욱 강해졌습니다.`
-        : `Reincarnation #${nextReinc} begun! Foes grow stronger.`,
+    const noticeKo = `환생 ${nextReinc}회차(${diff.tierKo}) 시작! 모든 원소 저항 ${diff.resPenalty}% 패널티가 적용됩니다.`;
+    const noticeEn = `Reincarnation #${nextReinc} (${diff.tierEn}) begun! All Resistances ${diff.resPenalty}% penalty active.`;
+    this.showToast(this.lang === 'ko' ? noticeKo : noticeEn);
+    this.pushChatNotification(
+      'system',
+      this.lang === 'ko' ? '시스템' : 'SYSTEM',
+      this.lang === 'ko' ? noticeKo : noticeEn,
+      'system',
     );
     this.persistSave(true);
     this.emitHud();
+  }
+
+  public revivePlayerInPlaceFromAd(): void {
+    const now = Date.now();
+    this.player.isDead = false;
+    this.player.isDyingAnim = false;
+    this.player.maxHp = this.computePlayerMaxHp(this.player.armorLevel);
+    this.player.hp = this.player.maxHp;
+    this.mp = this.maxMp;
+    this.player.invincibleUntil = now + 3500;
+    this.player.path = [];
+    this.player.targetId = null;
+    this.consecutiveAutoDeaths = 0;
+    this.consecutiveAutoDeathStage = -1;
+    if (this.droppedGoldOnDeath > 0) {
+      this.save.gold = (this.save.gold || 0) + this.droppedGoldOnDeath;
+      this.droppedGoldOnDeath = 0;
+    }
+    this.save.droppedGoldPile = null;
+    this.save.hp = this.player.hp;
+    this.save.totalRevives += 1;
+    this.audio.play('heal');
+    this.pushFloatingText(
+      this.player.x + 8,
+      this.player.y - 14,
+      this.lang === 'ko' ? '✨ 광고 부활!' : '✨ AD REVIVE!',
+      '#4ade80',
+      now,
+    );
+    this.showToast(
+      this.lang === 'ko'
+        ? '✨ 광고 시청 부활 완료! 체력/마나 100% 회복 & 3.5초 무적!'
+        : '✨ Ad Revive Complete! Full HP/MP restored & 3.5s Invincible!',
+    );
+    this.persistSave(true);
+    this.emitHud();
+  }
+
+  private getReincarnationResistanceSummary(): {
+    reincarnation: number;
+    tierKo: string;
+    tierEn: string;
+    resPenalty: number;
+    effectiveRes: number;
+    damageMult: number;
+  } {
+    const reinc = Math.max(0, this.save.reincarnation || 0);
+    const diff = getDiaReincarnationDifficulty(reinc);
+    let effectiveRes = diff.resPenalty;
+    try {
+      const state = getDiaRpgState();
+      const derived = computeDiaDerivedStats({
+        ...state.profile,
+        reincarnation: reinc,
+      });
+      effectiveRes = Math.max(-150, Math.min(75, derived.avgRes));
+    } catch {
+      effectiveRes = Math.max(-150, Math.min(75, diff.resPenalty));
+    }
+    const damageMult = Math.max(0.25, Math.round((1 - effectiveRes / 100) * 100) / 100);
+    return {
+      reincarnation: reinc,
+      tierKo: diff.tierKo,
+      tierEn: diff.tierEn,
+      resPenalty: diff.resPenalty,
+      effectiveRes,
+      damageMult,
+    };
+  }
+
+  public announceColosseumEvent(textKo: string, textEn: string): void {
+    this.pushChatNotification(
+      'colosseum',
+      this.lang === 'ko' ? '콜로세움' : 'COLOSSEUM',
+      this.lang === 'ko' ? textKo : textEn,
+      'colosseum',
+    );
+    this.emitHud();
+  }
+
+  private pushChatNotification(
+    senderId: string,
+    senderName: string,
+    text: string,
+    kind: QuestChatMessage['kind'] = 'system',
+    timestamp = Date.now(),
+  ): void {
+    const msg: QuestChatMessage = {
+      id: this.nextId('nchat'),
+      senderId,
+      senderName,
+      text,
+      timestamp,
+      isSelf: false,
+      kind,
+    };
+    this.chatMessages = [...this.chatMessages.slice(-99), msg];
+  }
+
+  private updateAmbientChatAndEvents(now: number): void {
+    if (!this.started) return;
+
+    if (!this.initialChatSeeded) {
+      this.initialChatSeeded = true;
+      this.nextAiChatAt = now + 9000 + Math.floor(Math.random() * 8000);
+      const isKo = this.lang === 'ko';
+      const raidSched = getWorldRaidSchedule(now);
+      const siegeSched = getWorldSiegeSchedule(now);
+      this.pushChatNotification(
+        'system_welcome',
+        isKo ? '엘윈 안내원' : 'ELWIN GUIDE',
+        isKo
+          ? '전체창 모험가 채팅에 오신 것을 환영합니다! 월드 레이드·공성전·콜로세움 연승 소식이 실시간 중계됩니다.'
+          : 'Welcome to Fullscreen Adventurer Chat! World Raids, Siege alerts & Colosseum streaks appear live here.',
+        'system',
+        now - 2000,
+      );
+      if (raidSched.isActive && raidSched.bossDef) {
+        this.pushChatNotification(
+          'system_raid',
+          isKo ? '월드 레이드' : 'WORLD RAID',
+          isKo
+            ? `🔥 현재 [${raidSched.bossDef.nameKo}] 레이드 보스가 ${raidSched.bossDef.regionNameKo}에 출현 중입니다!`
+            : `🔥 World Raid Boss [${raidSched.bossDef.nameEn}] is active in ${raidSched.bossDef.regionNameEn}!`,
+          'raid',
+          now - 1000,
+        );
+      } else if (siegeSched.active) {
+        this.pushChatNotification(
+          'system_siege',
+          isKo ? '공성전' : 'WORLD SIEGE',
+          isKo
+            ? '🏰 지금 제국 성채 공성전이 진행 중입니다! 승리 시 20분 전투 버프 획득!'
+            : '🏰 World Siege Battle is underway! Capture the castle for a 20m combat buff!',
+          'siege',
+          now - 1000,
+        );
+      }
+      this.emitHud();
+      return;
+    }
+
+    // World Raid HP 50% milestone alert
+    if (this.worldRaid && this.worldRaid.status === 'active') {
+      if (this.lastAnnouncedRaidId !== this.worldRaid.raidId) {
+        this.lastAnnouncedRaidId = this.worldRaid.raidId;
+        this.announcedRaidHalfHp = false;
+      }
+      if (!this.announcedRaidHalfHp && this.worldRaid.hp <= this.worldRaid.maxHp * 0.5) {
+        this.announcedRaidHalfHp = true;
+        const bName = this.lang === 'ko' ? this.worldRaid.def.nameKo : this.worldRaid.def.nameEn;
+        this.pushChatNotification(
+          'system_raid',
+          this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
+          this.lang === 'ko'
+            ? `⚡ [${bName}] 체력이 50% 아래로 떨어졌습니다! 막타 보상을 노리세요!`
+            : `⚡ [${bName}] dropped below 50% HP! Join now for Raid drops!`,
+          'raid',
+          now,
+        );
+        this.emitHud();
+      }
+    }
+
+    // World Siege cycle start alert
+    const siege = getWorldSiegeSchedule(now);
+    const siegeKey = `${siege.siegeId}:${siege.active ? 'active' : 'wait'}`;
+    if (siege.active && this.lastAnnouncedSiegeKey !== siegeKey) {
+      this.lastAnnouncedSiegeKey = siegeKey;
+      this.pushChatNotification(
+        'system_siege',
+        this.lang === 'ko' ? '공성전' : 'WORLD SIEGE',
+        this.lang === 'ko'
+          ? '🏰 [공성전 개시!] 붉은 성채 공성전이 시작되었습니다! 성문을 돌파해 파란 깃발을 꽂으세요!'
+          : '🏰 [SIEGE BEGUN!] Storm the Red Castle gate and raise the Blue Flag!',
+        'siege',
+        now,
+      );
+      this.emitHud();
+    } else if (!siege.active) {
+      this.lastAnnouncedSiegeKey = siegeKey;
+    }
+
+    // Periodic lively AI adventurer chat
+    if (now >= this.nextAiChatAt) {
+      this.nextAiChatAt = now + 22000 + Math.floor(Math.random() * 18000);
+      const isKo = this.lang === 'ko';
+      const AI_CHATTERS: Array<{
+        id: string;
+        nameKo: string;
+        nameEn: string;
+        linesKo: string[];
+        linesEn: string[];
+      }> = [
+        {
+          id: 'ai_aria',
+          nameKo: '설원궁수아리아',
+          nameEn: 'FrostArcherAria',
+          linesKo: [
+            '엘윈 마을 콜로세움 AI 5연승 넘기니까 갑자기 엄청 쎄지네요 ㄷㄷ',
+            '환생하면 저항 패널티 생기니까 성진의 제단이랑 방어구 저항 꼭 챙기세요!',
+            '월드 레이드 보스 보상에서 신화 갑옷 노리는 중입니다 ㅎㅎ',
+          ],
+          linesEn: [
+            'The Colosseum AI gets seriously fierce once you pass a 5-win streak!',
+            'Make sure to stack elemental resistances before jumping into Reincarnation tiers!',
+            'Farming the World Raid Boss for a Mythic armor drop right now.',
+          ],
+        },
+        {
+          id: 'ai_drake',
+          nameKo: '폭풍기사드레이크',
+          nameEn: 'StormKnightDrake',
+          linesKo: [
+            '이번 공성전 꼭 성문 부수고 20분 버프 받아야지 🏰',
+            '10화마다 나오는 요약 웹툰 다시 보니까 카단 스토리 웅장하네요',
+            '무한의 탑 말퓨온한테 도전할 파티원 계신가요?',
+          ],
+          linesEn: [
+            'Gonna breach the Siege gate next cycle for that sweet 20m combat buff!',
+            'Rewatching the 10-episode Act summary webtoon really hypes the story up.',
+            'Anyone pushing deeper floors at Malfuon’s Infinite Tower today?',
+          ],
+        },
+        {
+          id: 'ai_lyra',
+          nameKo: '비전술사라이라',
+          nameEn: 'ArcaneLyra',
+          linesKo: [
+            '마을 대장간이랑 도서관 건물 새로 지어지니까 한눈에 딱 보이네요 ✨',
+            '실리아 녹풍 궁극기 슬롯 터질 때마다 손맛 최고입니다',
+            '패러글라이더 타고 40화 설원 절벽 날아다니는 거 너무 시원함!',
+          ],
+          linesEn: [
+            'The redesigned Elwin Village buildings make every shop easy to spot at a glance!',
+            'Silia’s Emerald Gale slot ultimate clears waves so fast!',
+            'Paragliding across the winter cliffs feels amazing.',
+          ],
+        },
+        {
+          id: 'ai_thane',
+          nameKo: '흑철전사테인',
+          nameEn: 'IronThane',
+          linesKo: [
+            '골드 모아서 성진의 제단 축복부터 풀강하는 중입니다 💪',
+            '콜로세움에서 실제 유저분이랑 PK 한 판 붙고 싶네요! 마을 투기장 오실 분?',
+            '자동(AUTO) 사냥 켜두고 선술집 미니게임 구경하는 맛도 쏠쏠하네요',
+          ],
+          linesEn: [
+            'Pouring all my gold into Star Altar blessings before the next boss!',
+            'Anyone up for an online PvP duel in the Elwin Colosseum?',
+            'Loving how smooth AUTO combat flows across every act.',
+          ],
+        },
+      ];
+      const speaker = AI_CHATTERS[Math.floor(Math.random() * AI_CHATTERS.length)];
+      const pool = isKo ? speaker.linesKo : speaker.linesEn;
+      const text = pool[Math.floor(Math.random() * pool.length)];
+      this.pushChatNotification(
+        speaker.id,
+        isKo ? speaker.nameKo : speaker.nameEn,
+        text,
+        'ai',
+        now,
+      );
+      this.emitHud();
+    }
   }
 
   public getZoom(): number {
@@ -4742,6 +5026,10 @@ export class BrowserQuestEngine {
       } else if (attacker.isFieldElite) {
         dmg = Math.max(dmg, Math.round(target.maxHp * 0.045));
       }
+      const resInfo = this.getReincarnationResistanceSummary();
+      if (resInfo.reincarnation > 0 || resInfo.effectiveRes !== 0) {
+        dmg = Math.max(1, Math.round(dmg * resInfo.damageMult));
+      }
     }
 
     // Field mobs and stage bosses have no field HP — they are defeated strictly by clearing their Arena encounter
@@ -5329,6 +5617,14 @@ export class BrowserQuestEngine {
     }
     this.save.siegeBuffUntil = Date.now() + SIEGE_BUFF_DURATION_MS;
     this.audio.play('achievement');
+    this.pushChatNotification(
+      'system_siege',
+      this.lang === 'ko' ? '공성전' : 'WORLD SIEGE',
+      this.lang === 'ko'
+        ? `🏆 [${this.player.name}]님이 성채 공성전에서 승리해 파란 깃발을 세웠습니다!`
+        : `🏆 [${this.player.name}] captured the Siege Castle and raised the Blue Flag!`,
+      'siege',
+    );
     this.persistSave(true);
     this.showToast(
       this.lang === 'ko'
@@ -5348,6 +5644,14 @@ export class BrowserQuestEngine {
 
   public recordSiegeDefeat(): void {
     markSiegeDefendedByAi();
+    this.pushChatNotification(
+      'system_siege',
+      this.lang === 'ko' ? '공성전' : 'WORLD SIEGE',
+      this.lang === 'ko'
+        ? '🛡️ 성채 수비대가 공성전을 방어했습니다! 다음 공성전을 준비하세요.'
+        : '🛡️ The Siege garrison held the Castle! Prepare for the next assault.',
+      'siege',
+    );
     this.showToast(
       this.lang === 'ko'
         ? '공성전 패배! 성채가 빨간 깃발(AI 소유)로 유지됩니다.'
@@ -7087,7 +7391,7 @@ export class BrowserQuestEngine {
         ? '[TEST] 공성전 이벤트가 시작되었습니다!'
         : '[TEST] World Siege Event started!';
     this.chatMessages = [
-      ...this.chatMessages.slice(-39),
+      ...this.chatMessages.slice(-99),
       {
         id: this.nextId('chat'),
         senderId: 'system',
@@ -7095,6 +7399,7 @@ export class BrowserQuestEngine {
         text: msgText,
         timestamp: Date.now(),
         isSelf: false,
+        kind: 'siege',
       },
     ];
     this.showToast(msgText);
@@ -7118,8 +7423,9 @@ export class BrowserQuestEngine {
       text: clean,
       timestamp: now,
       isSelf: true,
+      kind: 'player',
     };
-    this.chatMessages = [...this.chatMessages.slice(-39), msg];
+    this.chatMessages = [...this.chatMessages.slice(-99), msg];
     this.pushBubble(this.player.id, clean, now, 3200);
     this.audio.play('chat');
     this.coop.sendChatMessage(clean, this.player.name);
@@ -7143,8 +7449,9 @@ export class BrowserQuestEngine {
       text: clean,
       timestamp: timestamp || Date.now(),
       isSelf: false,
+      kind: 'player',
     };
-    this.chatMessages = [...this.chatMessages.slice(-39), msg];
+    this.chatMessages = [...this.chatMessages.slice(-99), msg];
     const peer = this.peers.get(senderId);
     if (peer) {
       this.pushBubble(peer.id, clean, Date.now(), 3200);
@@ -7573,6 +7880,7 @@ export class BrowserQuestEngine {
       this.updatePeers(dt, now);
     }
     this.updateWorldRaid(dt, now);
+    this.updateAmbientChatAndEvents(now);
     this.updateAnimations(dt);
 
     if (this.peers.size > 0 && (this.player.animState === 'walk' || this.player.animState === 'atk')) {
@@ -9423,14 +9731,17 @@ export class BrowserQuestEngine {
     if (!this.activeChoice && fieldTutDone && (this.currentStageDef?.episode ?? this.save.currentStage ?? 0) >= 1) {
       this.showToast(notice);
     }
-    this.chatMessages.push({
-      id: this.nextId('raid-chat'),
-      senderId: 'system_raid',
-      senderName: this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
-      text: notice,
-      timestamp: now,
-    });
-    if (this.chatMessages.length > 40) this.chatMessages.shift();
+    this.chatMessages = [
+      ...this.chatMessages.slice(-99),
+      {
+        id: this.nextId('raid-chat'),
+        senderId: 'system_raid',
+        senderName: this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
+        text: notice,
+        timestamp: now,
+        kind: 'raid',
+      },
+    ];
     this.emitHud();
   }
 
@@ -9776,13 +10087,18 @@ export class BrowserQuestEngine {
 
   private applyRaidDamageToPlayer(dmg: number, now: number): void {
     if (this.player.isDead || this.player.invincibleUntil > now) return;
-    this.player.hp = Math.max(0, this.player.hp - dmg);
+    const resInfo = this.getReincarnationResistanceSummary();
+    const scaledDmg =
+      resInfo.reincarnation > 0 || resInfo.effectiveRes !== 0
+        ? Math.max(1, Math.round(dmg * resInfo.damageMult))
+        : dmg;
+    this.player.hp = Math.max(0, this.player.hp - scaledDmg);
     this.save.hp = this.player.hp;
-    this.save.totalDamageTaken += dmg;
+    this.save.totalDamageTaken += scaledDmg;
     this.player.hitFlashUntil = now + 220;
     this.playerInCombatUntil = now + 5000;
     this.audio.play('hurt');
-    this.pushFloatingText(this.player.x + 8, this.player.y - 12, `-${dmg}`, '#f43f5e', now);
+    this.pushFloatingText(this.player.x + 8, this.player.y - 12, `-${scaledDmg}`, '#f43f5e', now);
     if (this.player.hp <= 0) {
       this.handleRaidPlayerDeath(now);
     }
@@ -9865,17 +10181,20 @@ export class BrowserQuestEngine {
     const bossName = this.lang === 'ko' ? raid.def.nameKo : raid.def.nameEn;
     const msg = getQuestStrings(this.lang).worldRaidDefeatedToast.replace('{name}', bossName);
     this.showToast(msg);
-    this.chatMessages.push({
-      id: this.nextId('raid-win'),
-      senderId: 'system_raid',
-      senderName: this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
-      text:
-        this.lang === 'ko'
-          ? `🏆 [${bossName}] 토벌 완료! (막타: ${slayerName})`
-          : `🏆 [${bossName}] SLAIN! (Final blow: ${slayerName})`,
-      timestamp: now,
-    });
-    if (this.chatMessages.length > 40) this.chatMessages.shift();
+    this.chatMessages = [
+      ...this.chatMessages.slice(-99),
+      {
+        id: this.nextId('raid-win'),
+        senderId: 'system_raid',
+        senderName: this.lang === 'ko' ? '월드 레이드' : 'WORLD RAID',
+        text:
+          this.lang === 'ko'
+            ? `🏆 [${bossName}] 토벌 완료! (막타: ${slayerName})`
+            : `🏆 [${bossName}] SLAIN! (Final blow: ${slayerName})`,
+        timestamp: now,
+        kind: 'raid',
+      },
+    ];
 
     // Reward any player who landed at least 1 hit with Diablo-style massive Mythic/Legendary drop burst!
     if (raid.playerContributed) {
@@ -12642,6 +12961,17 @@ export class BrowserQuestEngine {
               ctx.drawImage(bldgImg, bx - houseSize * 0.5, by - houseSize * 0.58, houseSize, houseSize);
             }
             ctx.restore();
+          } else {
+            const facImg = this.assets.images.get(`fac-${fac.id}`);
+            if (facImg && facImg.complete && facImg.naturalWidth > 0) {
+              const houseSize = 5.2 * tilePx;
+              const bx = cx;
+              const by = (fac.y + 4.2) * tilePx;
+              ctx.save();
+              ctx.imageSmoothingEnabled = true;
+              ctx.drawImage(facImg, bx - houseSize * 0.5, by - houseSize * 0.58, houseSize, houseSize);
+              ctx.restore();
+            }
           }
           const topY = (fac.y + 0.6) * tilePx;
           const wave = Math.sin(now / 220 + fac.x * 0.4) * 3;
@@ -15294,7 +15624,7 @@ export class BrowserQuestEngine {
       ELWIN_HUB_FACILITIES.forEach((fac, idx) => {
         const footTileY = fac.y + fac.hTiles - 0.35;
         const variant = bqHouseVariants[idx % bqHouseVariants.length];
-        const houseImg = this.assets.images.get(variant.imgKey);
+        const houseImg = this.assets.images.get(fac.buildingKey) || this.assets.images.get(variant.imgKey);
         drawQueue.push({
           sortY: footTileY * TILE_SIZE,
           draw: () => {
@@ -15670,6 +16000,15 @@ export class BrowserQuestEngine {
       blessingLevel: this.save.blessingLevel || 0,
       nextBlessingKills: 5 - (this.save.totalKills % 5),
       reincarnation: this.save.reincarnation || 0,
+      ...(() => {
+        const r = this.getReincarnationResistanceSummary();
+        return {
+          reincarnationResPenalty: r.resPenalty,
+          reincarnationTierKo: r.tierKo,
+          reincarnationTierEn: r.tierEn,
+          effectiveAllRes: r.effectiveRes,
+        };
+      })(),
       level: Math.max(1, this.save.level || 1),
       xp: this.save.xp || 0,
       xpToNext: this.getXpToNextLevel(Math.max(1, this.save.level || 1)),
@@ -15850,6 +16189,15 @@ export class BrowserQuestEngine {
       bossDefeatPending: this.pendingStageClearAt > 0,
       bossCutin: this.bossCutin,
       reincarnation: this.save.reincarnation || 0,
+      ...(() => {
+        const r = this.getReincarnationResistanceSummary();
+        return {
+          reincarnationResPenalty: r.resPenalty,
+          reincarnationTierKo: r.tierKo,
+          reincarnationTierEn: r.tierEn,
+          effectiveAllRes: r.effectiveRes,
+        };
+      })(),
       level: Math.max(1, this.save.level || 1),
       xp: this.save.xp || 0,
       xpToNext: this.getXpToNextLevel(Math.max(1, this.save.level || 1)),

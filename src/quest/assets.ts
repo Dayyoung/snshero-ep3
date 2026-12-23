@@ -112,6 +112,21 @@ const CUSTOM_PIXEL_LANDMARKS: Record<string, string> = {
   'frost-mine': '/quest-assets/buildings/frost_mine.webp',
   'elwin-farm': '/quest-assets/buildings/elwin_farm.webp',
   'harbor-trade': '/quest-assets/buildings/harbor_trade.webp',
+  'fac-bank': '/quest-assets/buildings/fac_bank.webp',
+  'fac-armory': '/quest-assets/buildings/fac_armory.webp',
+  'fac-altar': '/quest-assets/buildings/fac_altar.webp',
+  'fac-mailbox': '/quest-assets/buildings/fac_mailbox.webp',
+  'fac-shop': '/quest-assets/buildings/fac_shop.webp',
+  'fac-supply_shop': '/quest-assets/buildings/fac_supply_shop.webp',
+  'fac-ranking_tower': '/quest-assets/buildings/fac_ranking_tower.webp',
+  'fac-infinite_tower': '/quest-assets/buildings/fac_infinite_tower.webp',
+  'fac-library': '/quest-assets/buildings/fac_library.webp',
+  'fac-cinema': '/quest-assets/buildings/fac_cinema.webp',
+  'fac-concert_hall': '/quest-assets/buildings/fac_concert_hall.webp',
+  'fac-arcade': '/quest-assets/buildings/fac_arcade.webp',
+  'fac-tavern': '/quest-assets/buildings/fac_tavern.webp',
+  'fac-colosseum': '/quest-assets/buildings/fac_colosseum.webp',
+  'fac-kingsmarch': '/quest-assets/buildings/town_hall.webp',
 };
 
 const VENDOR_PIXELFX = ['celia_gust', 'ignis_flame', 'grimli_axe', 'kadan_slash'];
@@ -313,6 +328,42 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
   {
     url: '/quest-assets/snshero/hd-sprites/boss_zephyr_8x3.webp',
     keys: ['boss_zephyr', 'portrait_zephyr'],
+    meta: HERO_NB3_8X3_META,
+  },
+  // Batch 2c — Novel-Canon Boss & King Fenrir Sheets (Flow Nano Banana 3)
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_bogart_8x3.webp',
+    keys: ['boss_bogart', 'portrait_bogart'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_bargast_8x3.webp',
+    keys: ['boss_bargast', 'portrait_bargast'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_lilith_8x3.webp',
+    keys: ['boss_lilith', 'portrait_lilith'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_barto_8x3.webp',
+    keys: ['boss_barto', 'portrait_barto'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_bonedragon_8x3.webp',
+    keys: ['boss_bonedragon', 'portrait_bonedragon'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/boss_karnak_8x3.webp',
+    keys: ['boss_karnak', 'portrait_karnak'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
+    url: '/quest-assets/snshero/hd-sprites/fenrir_8x3.webp',
+    keys: ['npc_fenrir', 'fenrir'],
     meta: HERO_NB3_8X3_META,
   },
   {

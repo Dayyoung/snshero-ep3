@@ -93,6 +93,7 @@ export type ElwinFacilityId =
   | 'cinema'
   | 'concert_hall'
   | 'kingsmarch'
+  | 'colosseum'
   | 'class_sanctuary';
 
 export type TavernNpcAction = 'story' | 'ranked' | 'gamble' | 'pack' | 'quests' | 'collection' | 'gold';
@@ -134,6 +135,13 @@ export type NpcSpriteOverrideKind =
   | 'boss_zephyr'
   | 'boss_aeolus'
   | 'boss_malakai'
+  | 'boss_bogart'
+  | 'boss_bargast'
+  | 'boss_lilith'
+  | 'boss_barto'
+  | 'boss_bonedragon'
+  | 'boss_karnak'
+  | 'npc_fenrir'
   | 'npc_gilgamesh'
   | 'npc_balian'
   | 'npc_sylphid';
@@ -227,7 +235,14 @@ export type MobKind =
   | 'boss_belphegor'
   | 'boss_leviathan'
   | 'boss_morgana'
-  | 'boss_gandar';
+  | 'boss_gandar'
+  | 'boss_bogart'
+  | 'boss_bargast'
+  | 'boss_lilith'
+  | 'boss_barto'
+  | 'boss_bonedragon'
+  | 'boss_karnak'
+  | 'npc_fenrir';
 
 export type NpcKind =
   | 'guard'
@@ -788,6 +803,7 @@ export interface QuestChatMessage {
   text: string;
   timestamp: number;
   isSelf?: boolean;
+  kind?: 'player' | 'ai' | 'raid' | 'siege' | 'colosseum' | 'system';
 }
 
 export interface StageClearBanner {
@@ -864,6 +880,10 @@ export interface HudSnapshot {
   blessingLevel: number;
   nextBlessingKills: number;
   reincarnation: number;
+  reincarnationResPenalty?: number;
+  reincarnationTierKo?: string;
+  reincarnationTierEn?: string;
+  effectiveAllRes?: number;
   level: number;
   xp: number;
   xpToNext: number;

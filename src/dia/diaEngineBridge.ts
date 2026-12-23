@@ -79,6 +79,20 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
       labelEn: 'Class Altar',
     });
   }
+  if (!world.hubFacilities.some((f: any) => f?.id === 'colosseum')) {
+    world.hubFacilities.push({
+      id: 'colosseum',
+      zoneId: 'basic',
+      style: 'red_gable',
+      x: 127,
+      y: 179,
+      doorX: 130,
+      doorY: 187,
+      flagColor: '#dc2626',
+      labelKo: '콜로세움 투기장',
+      labelEn: 'Colosseum Arena',
+    });
+  }
 }
 
 function isEditableInput(target: EventTarget | null): boolean {

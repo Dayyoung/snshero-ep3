@@ -1792,6 +1792,21 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         if (cl.bx1 < minTx - 2 || cl.bx0 > maxTx + 2 || cl.by1 < minTy - 2 || cl.by0 > maxTy + 2) continue;
         const spanTilesW = cl.bx1 - cl.bx0 + 1;
         const spanTilesH = cl.by1 - cl.by0 + 1;
+        // Skip legacy baked pixel-house clusters whenever a Nano Banana 3 hub facility occupies that plot
+        if (spanTilesW >= 4 && spanTilesH >= 4 && (world?.hubFacilities || []).length > 0) {
+          const cxTile = (cl.bx0 + cl.bx1 + 1) * 0.5;
+          const cyTile = (cl.by0 + cl.by1 + 1) * 0.5;
+          const coveredByFac = (world?.hubFacilities || []).some(
+            (fac) =>
+              fac.id !== 'class_sanctuary' &&
+              engine.assets?.images?.get(`fac-${fac.id}`)?.complete &&
+              cxTile >= fac.x - 1.5 &&
+              cxTile <= fac.x + 8.5 &&
+              cyTile >= fac.y - 1.5 &&
+              cyTile <= fac.doorY + 1.5,
+          );
+          if (coveredByFac) continue;
+        }
         const objScale = spanTilesW >= 5 ? tilePx * 1.08 : tilePx * 1.14;
         const cx = (cl.bx0 + cl.bx1 + 1) * 0.5;
         const footTy = cl.by1 + 0.85;
@@ -2152,12 +2167,35 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         });
       } else {
         if (fac.x + 8 < minTx || fac.x - 4 > maxTx || fac.y + 10 < minTy || fac.y - 4 > maxTy) continue;
-        const { sx, sy } = proj.worldToScreen(fac.x + 3.4, fac.y + 2.0);
+        const anchorY = Math.max(fac.y + 5.2, (fac.doorY ?? fac.y + 8) - 1.5);
+        const { sx, sy } = proj.worldToScreen(fac.x + 3.5, anchorY);
+        const door = proj.worldToScreen(fac.doorX + 0.5, fac.doorY + 0.5);
+        const size = 6.6 * tilePx;
+        const bImg = engine.assets?.images?.get(`fac-${fac.id}`);
         const label = engine.lang === 'ko' ? fac.labelKo : fac.labelEn;
         drawQueue.push({
-          sortKey: fac.x + fac.y + 8.5,
+          sortKey: fac.x + anchorY + 2.5,
           draw: () => {
-            drawNameplateAndHp(ctx, sx, sy - tilePx * 2.2, label, '#fef3c7', fac.flagColor || '#f59e0b', zoom);
+            if (bImg && bImg.complete && bImg.naturalWidth > 0) {
+              drawIsoDiamondOutline(
+                ctx,
+                door.sx,
+                door.sy,
+                halfW * 0.8,
+                halfH * 0.8,
+                'rgba(250, 204, 21, 0.85)',
+                'rgba(250, 204, 21, 0.22)',
+                1.5,
+              );
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+              ctx.beginPath();
+              ctx.ellipse(sx, sy + size * 0.02, size * 0.45, Math.max(8, size * 0.14), 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.drawImage(bImg, sx - size * 0.5, sy - size * 0.88, size, size);
+              drawNameplateAndHp(ctx, sx, sy - size * 0.9, label, '#fef3c7', fac.flagColor || '#f59e0b', zoom);
+            } else {
+              drawNameplateAndHp(ctx, sx, sy - tilePx * 2.2, label, '#fef3c7', fac.flagColor || '#f59e0b', zoom);
+            }
           },
         });
       }

@@ -190,159 +190,15 @@ function renderHreflangLinks(alternates) {
 }
 
 const FACTIONS = [
-  {
-    slug: 'faction-human',
-    cardClass: 'PRIEST',
-    heroKo: '카단',
-    heroEn: 'Kadan',
-    titleKo: '인간종족 · 성기사 카단 25종 카드 도감 & 수호 회복 덱 공략',
-    titleEn: 'Human Faction · Paladin Kadan 25-Card Codex & Control Deck Guide',
-    nameKo: '인간종족 (라이트헤븐)',
-    nameEn: 'Human Faction (Lighthaven)',
-    powerKo: '설원의 치유 (2마나: 생명력 +2 회복)',
-    powerEn: 'Snowfield Heal (2 Mana: Restore +2 Health)',
-    portrait: '/hs-assets/characters/cutouts/041_Kadan.webp',
-    strategyKo:
-      '성기사 카단이 이끄는 인간종족은 생명력 회복·최대 체력 증폭·적 하수인 제압 주문으로 중후반 전장을 지배하는 정통 컨트롤 & 버프 진영입니다. 스토리모드에서 핵심 수호병 3장을 모으면 3배 각성 체력으로 난공불락의 성벽을 구축할 수 있습니다.',
-    strategyEn:
-      'Led by Paladin Kadan of Elwin Village, the Human Faction dominates mid-to-late board states through healing synergies, max-Health buffs, and high-value removal spells. Collecting 3 copies in Story Mode unlocks 3x Awakened stats for an unbreakable frontline.',
-  },
-  {
-    slug: 'faction-water',
-    cardClass: 'MAGE',
-    heroKo: '포세이돈',
-    heroEn: 'Poseidon',
-    titleKo: '물종족 · 바다신 포세이돈 25종 카드 도감 & 빙결 주문 덱 공략',
-    titleEn: 'Water Faction · Sea God Poseidon 25-Card Codex & Freeze Spell Deck Guide',
-    nameKo: '물종족 (심연 해역)',
-    nameEn: 'Water Faction (Abyssal Sea)',
-    powerKo: '심해 수압탄 (2마나: 피해 1)',
-    powerEn: 'Abyssal Waterbolt (2 Mana: Deal 1 damage)',
-    portrait: '/hs-assets/characters/cutouts/010_Poseidon.webp',
-    strategyKo:
-      '바다신 포세이돈의 물종족은 광역 빙결(Freeze)과 강력한 직격 수압·해일 주문으로 적의 공격 템포를 완전히 묶고 일격에 마무리하는 주문 컨트롤 & 번(Burn) 진영입니다.',
-    strategyEn:
-      'Commanded by Sea God Poseidon, the Water Faction locks down enemy boards with AoE Freeze mechanics while unleashing high-damage tidal spells and precision burst finishers.',
-  },
-  {
-    slug: 'faction-fire',
-    cardClass: 'WARRIOR',
-    heroKo: '이그니스',
-    heroEn: 'Ignis',
-    titleKo: '불종족 · 태양황제 이그니스 25종 카드 도감 & 무기 격노 덱 공략',
-    titleEn: 'Fire Faction · Sun Emperor Ignis 25-Card Codex & Weapon Enrage Guide',
-    nameKo: '불종족 (불꽃 궁정)',
-    nameEn: 'Fire Faction (Flame Court)',
-    powerKo: '태양 갑주 (2마나: 방어도 +2)',
-    powerEn: 'Solar Aegis (2 Mana: Gain +2 Armor)',
-    portrait: '/hs-assets/characters/cutouts/011_Ignis.webp',
-    strategyKo:
-      '태양황제 이그니스의 불종족은 두터운 방어도 누적과 강력한 화염 대검 무기, 피해를 입을수록 공격력이 폭발하는 격노(Enrage)·돌진 시너지로 적 영웅을 압살하는 공방 일체형 진영입니다.',
-    strategyEn:
-      'Ruled by Sun Emperor Ignis, the Fire Faction stacks resilient Armor while wielding heavy flame weapons, Charge finishers, and Enrage minions whose Attack skyrockets upon taking damage.',
-  },
-  {
-    slug: 'faction-wind',
-    cardClass: 'HUNTER',
-    heroKo: '바람신 토람',
-    heroEn: 'Wind God Toram',
-    titleKo: '바람종족 · 바람신 토람 25종 카드 도감 & 초고속 어그로 덱 공략',
-    titleEn: 'Wind Faction · Wind God Toram 25-Card Codex & Tempo Aggro Deck Guide',
-    nameKo: '바람종족 (폭풍 바람섬)',
-    nameEn: 'Wind Faction (Storm Wind Isle)',
-    powerKo: '폭풍 저격 (2마나: 적 영웅에게 피해 2)',
-    powerEn: 'Tempest Snipe (2 Mana: Deal 2 damage to enemy Hero)',
-    portrait: '/hs-assets/characters/cutouts/030_Wind_God_Toram.webp',
-    strategyKo:
-      '바람신 토람의 바람종족은 매 턴 적 본체를 꿰뚫는 폭풍 저격과 속공·비밀 함정·야수 연계로 상대가 후반 플랜을 완성하기 전에 승부를 결정짓는 초고속 템포 어그로 진영입니다.',
-    strategyEn:
-      'Guided by Wind God Toram, the Wind Faction pressures the enemy Hero relentlessly every turn with Tempest Snipe, Charge strikers, tactical Secrets, and beast tribe synergies.',
-  },
-  {
-    slug: 'faction-earth',
-    cardClass: 'PALADIN',
-    heroKo: '콜로서스',
-    heroEn: 'Colossus',
-    titleKo: '땅종족 · 태고거신 콜로서스 25종 카드 도감 & 천상의 보호막 덱 공략',
-    titleEn: 'Earth Faction · Ancient Colossus 25-Card Codex & Divine Shield Midrange Guide',
-    nameKo: '땅종족 (대지 성채)',
-    nameEn: 'Earth Faction (Earth Bastion)',
-    powerKo: '성채 수호병 소집 (2마나: 1/1 수호병 소환)',
-    powerEn: 'Bastion Call (2 Mana: Summon a 1/1 Guardian)',
-    portrait: '/hs-assets/characters/cutouts/040_Colossus.webp',
-    strategyKo:
-      '태고거신 콜로서스의 땅종족은 매 턴 토큰 수호병을 전개하고 천상의 보호막(Divine Shield)과 전체 공격력/체력 축복 버프를 씌워 필드 교환비를 압도하는 정석 미드레인지 진영입니다.',
-    strategyEn:
-      'Anchored by Ancient Colossus, the Earth Faction floods the board with Bastion tokens and fortifies allies with Divine Shields and potent stat-buff blessings for unbeatable trades.',
-  },
-  {
-    slug: 'faction-undead',
-    cardClass: 'ROGUE',
-    heroKo: '아르투스',
-    heroEn: 'Artus',
-    titleKo: '언데드종족 · 데스나이트 아르투스 25종 카드 도감 & 연계 암살 덱 공략',
-    titleEn: 'Undead Faction · Death Knight Artus 25-Card Codex & Combo Miracle Guide',
-    nameKo: '언데드종족 (섀도우렐름)',
-    nameEn: 'Undead Faction (Shadow Realm)',
-    powerKo: '섀도우 단검술 (2마나: 1/2 단검 장착)',
-    powerEn: 'Shadow Blades (2 Mana: Equip a 1/2 Dagger)',
-    portrait: '/hs-assets/characters/cutouts/060_Death_Knight_Artus.webp',
-    strategyKo:
-      '데스나이트 섭정 아르투스의 언데드종족은 0~2코스트 저비용 주문과 연계(Combo) 키워드, 무기 강화 및 은신 암살자를 폭발적으로 연결해 단 한 턴에 전세를 뒤집는 하이엔드 템포·미라클 진영입니다.',
-    strategyEn:
-      'Commanded by Regent Death Knight Artus, the Undead Faction chains low-cost spells, Combo burst triggers, poisoned blades, and Stealth assassins for explosive one-turn swings.',
-  },
-  {
-    slug: 'faction-elf',
-    cardClass: 'SHAMAN',
-    heroKo: '에일라',
-    heroEn: 'Aila',
-    titleKo: '엘프종족 · 대마도사 에일라 25종 카드 도감 & 정령석 질풍 덱 공략',
-    titleEn: 'Elf Faction · Archmage Aila 25-Card Codex & Spirit Stone Windfury Guide',
-    nameKo: '엘프종족 (달빛 실반)',
-    nameEn: 'Elf Faction (Moonlit Sylvan)',
-    powerKo: '정령석 소환 (2마나: 무작위 기본 정령석 소환)',
-    powerEn: 'Summon Spirit Stone (2 Mana: Summon a random Spirit Totem)',
-    portrait: '/hs-assets/characters/cutouts/070_Aila.webp',
-    strategyKo:
-      '초승달 대마도사 에일라의 엘프종족은 정령석 토템 전개, 마나 과부하(Overload)를 활용한 오버스탯 정령 소환, 그리고 질풍(Windfury)·전체 공격력 증폭 피니시로 순식간에 킬각을 잡는 하이브리드 진영입니다.',
-    strategyEn:
-      'Led by Crescent Archmage Aila, the Elf Faction summons Spirit Stones, cheats out over-statted elementals via Overload, and closes games instantly with Windfury and board-wide Attack surges.',
-  },
-  {
-    slug: 'faction-dwarf',
-    cardClass: 'WARLOCK',
-    heroKo: '아이언포지',
-    heroEn: 'Ironforge',
-    titleKo: '드워프종족 · 황금거신 아이언포지 25종 카드 도감 & 드로우 위니/핸드락 공략',
-    titleEn: 'Dwarf Faction · Golden Titan Ironforge 25-Card Codex & Card-Draw Deck Guide',
-    nameKo: '드워프종족 (딥포지 공방)',
-    nameEn: 'Dwarf Faction (Deepforge Foundry)',
-    powerKo: '용광로 마력 전환 (2마나: 피해 2 입고 카드 1장 드로우)',
-    powerEn: 'Foundry Tap (2 Mana: Take 2 damage and draw a card)',
-    portrait: '/hs-assets/characters/cutouts/080_Ironforge.webp',
-    strategyKo:
-      '황금 거신병 아이언포지의 드워프종족은 영웅 능력으로 매 턴 패를 보충하여 저코스트 물량 공세(위니 덱) 또는 거대 거신병 전개(핸드 덱) 두 가지 극단적 메타를 모두 구사하는 최상위 티어 진영입니다.',
-    strategyEn:
-      'Powered by Golden Titan Ironforge, the Dwarf Faction converts Health into relentless card draw—enabling both hyper-fast swarming Zoo decks and massive Giant-fueled Hand control decks.',
-  },
-  {
-    slug: 'faction-beast',
-    cardClass: 'DRUID',
-    heroKo: '펜릴',
-    heroEn: 'Fenrir',
-    titleKo: '동물종족 · 빙결늑대왕 펜릴 25종 카드 도감 & 마나 가속 램프 덱 공략',
-    titleEn: 'Beastkin Faction · Frostwolf King Fenrir 25-Card Codex & Mana Ramp Guide',
-    nameKo: '동물종족 (야성의 대지)',
-    nameEn: 'Beastkin Faction (Wildlands)',
-    powerKo: '영수 각성 (2마나: 이번 턴 공격력 +1, 방어도 +1)',
-    powerEn: 'Primal Awakening (2 Mana: +1 Attack this turn and +1 Armor)',
-    portrait: '/hs-assets/characters/cutouts/081_Fenrir.webp',
-    strategyKo:
-      '빙결늑대왕 펜릴의 동물종족은 마나 수정 가속(Ramp)으로 남들보다 빠르게 고코스트 고대 영수를 소환하고, 상황에 따라 두 가지 효과 중 하나를 고르는 선택(Choose One) 유연성으로 모든 상성에 대응하는 올라운더 진영입니다.',
-    strategyEn:
-      'Commanded by Frostwolf King Fenrir, the Beastkin Faction accelerates Mana crystals early to drop towering ancients ahead of curve while adapting on the fly with versatile Choose One cards.',
-  },
+  { slug: 'faction-human', heroKo: '카단', heroEn: 'Kadan' },
+  { slug: 'faction-water', heroKo: '포세이돈', heroEn: 'Poseidon' },
+  { slug: 'faction-fire', heroKo: '이그니스', heroEn: 'Ignis' },
+  { slug: 'faction-wind', heroKo: '바람신 토람', heroEn: 'Wind God Toram' },
+  { slug: 'faction-earth', heroKo: '콜로서스', heroEn: 'Colossus' },
+  { slug: 'faction-undead', heroKo: '아르투스', heroEn: 'Artus' },
+  { slug: 'faction-elf', heroKo: '에일라', heroEn: 'Aila' },
+  { slug: 'faction-dwarf', heroKo: '아이언포지', heroEn: 'Ironforge' },
+  { slug: 'faction-beast', heroKo: '펜릴', heroEn: 'Fenrir' },
 ];
 
 function escHtml(str) {
@@ -562,8 +418,9 @@ export function generateAllSeoPages({ rootDir, distDir, publicDir }) {
     { from: '/home', to: '/', canonical: '/', title: 'Redirecting to SNSHero.com (/)...' },
     { from: '/main', to: '/', canonical: '/', title: 'Redirecting to SNSHero.com (/)...' },
     { from: '/play', to: '/game', canonical: '/game', title: 'Redirecting to SNSHero Game (/game)...' },
+    { from: '/card', to: '/game', canonical: '/game', title: 'Redirecting to SNSHero Action RPG (/game)...' },
     { from: '/card-play', to: '/game', canonical: '/game', title: 'Redirecting to SNSHero Game (/game)...' },
-    { from: '/deck', to: '/game?open=collection', canonical: '/game', title: 'Redirecting to SNSHero Deck Builder (/game)...' },
+    { from: '/deck', to: '/game', canonical: '/game', title: 'Redirecting to SNSHero Action RPG (/game)...' },
     { from: '/ranking', to: '/game', canonical: '/game', title: 'Redirecting to SNSHero Ranked Arena (/game)...' },
     { from: '/setting', to: '/game', canonical: '/game', title: 'Redirecting to SNSHero Game (/game)...' },
     { from: '/animation', to: '/webtoon', canonical: '/webtoon', title: 'Redirecting to SNSHero Voice Webtoon (/webtoon)...' },
@@ -831,8 +688,8 @@ ${FAVICON_HEAD_SNIPPET}
   const snsDistHtml = fs.readFileSync(path.join(distDir, 'sns/index.html'), 'utf8');
   const enSnsHtml = snsDistHtml
     .replace('<html lang="ko">', '<html lang="en">')
-    .replace(/<title>[\s\S]*?<\/title>/i, '<title>SNSHero AI TCG Benchmark — Claude vs ChatGPT vs Gemini 1,000-Match Arena (/en/sns)</title>')
-    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Live 1,000-match tactical card battle benchmark comparing SNSHero Native AI against Claude, ChatGPT, and Gemini via the open /mcp JSON-RPC Arena protocol." />')
+    .replace(/<title>[\s\S]*?<\/title>/i, '<title>SNSHero AI Benchmark & 100-Point Evaluation (/en/sns) | SNSHero MCP Hub</title>')
+    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, '<meta name="description" content="Artificial Analysis AI intelligence benchmark comparing Claude, ChatGPT, and Gemini alongside SNSHero 40-Episode Action RPG design, engineering, and /mcp server hub." />')
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${SITE_ORIGIN}/en/sns/" />`);
   writeHtmlFile(distDir, '/en/sns', enSnsHtml);
 

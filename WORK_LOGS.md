@@ -2,6 +2,31 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 10:28 KST] [8대 종합 업그레이드 (액트 요약 웹툰·꽃장식틀 타이틀, 환생 저항 패널티, 콜로세움 투기장, Nano Banana 3 마을 건물 14종, 전체창 채팅+AI/이벤트 알림, AUTO 최상위, 카드 SEO 정리, H5 광고 부활)]
+- **작업 내용**:
+  1. **10화마다 요약 웹툰 · 다음 액트 시작 알림 & 액트 1 꽃장식틀 타이틀 (`src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/QuestApp.tsx`)**:
+     - `ActFloralTitleBanner`로 액트 1~4 진입 시 중앙 SVG 꽃장식틀 타이틀을 표시하고, 10/20/30화 클리어 후 전환 시 `ActSummaryWebtoonModal`로 완료된 10개 화 대표 컷·제목을 요약 표시한 뒤 다음 액트 타이틀로 이어지도록 구현 (`autoPlay` 시 6초 자동 스크롤/진행 지원).
+  2. **환생에 따른 저항 패널티 적용 및 HUD/엔딩 안내 (`src/quest/engine.ts`, `src/quest/types.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestEndingCreditsOverlay.tsx`)**:
+     - `getDiaReincarnationDifficulty`, `computeDiaDerivedStats`, `syncDiaEngineContext`를 Quest 엔진에 연동하여 환생 회차별 저항 패널티(`0 / -40% / -100% / ...`)를 필드/보스/레이드 피격 대미지 배율(`1 - effectiveRes / 100`)에 실제 적용하고, 상단 HUD 배지(`quest-reincarnation-res-badge`) 및 EP 40 환생 모달에 표시.
+  3. **엘윈 콜로세움 투기장 신설 (`src/quest/colosseumStore.ts`, `src/quest/components/ColosseumModal.tsx`, `src/quest/elwinHubData.ts`, `src/dia/diaEngineBridge.ts`, `src/quest/QuestApp.tsx`)**:
+     - 엘윈 기지마을 및 독립 허브에 `colosseum` 시설 추가, AI 검투사 1:1 결투(연속 처치·누적 킬 수에 따라 AI 체력/공격력/방어력/치명타가 단계적으로 강화) + `🔥 N연킬` HUD·모달 표시 + 온라인 유저 실시간 PK 결투 탭 연동.
+  4. **Google Flow `Nano Banana 3` 마을 건물 14종 전수 재생성 & 적용 (`public/quest-assets/buildings/fac_*.webp`, `src/quest/assets.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`)**:
+     - Google Flow 프로젝트(`cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3`, `1:1`, `2K`, 사고 수준 `높음`)로 은행·무기고·성진의 제단·보상 메일함·대장간·보급소·랭킹탑·무한의 탑·도서관·영화관·음악연주장·오락실·선술집·콜로세움 투기장 14종을 전직 제단 화풍과 통일해 생성하고 크로마키 투명 `512×512` WebP로 변환.
+     - `quarterViewPatch.ts`에서 기존 구형 타일맵 건물 클러스터 겹침을 스킵하고 새 `fac_<id>.webp` 14종이 돌바닥/잔디 위에 단독으로 선명히 렌더링되도록 교체.
+  5. **전체창 실시간 채팅 + AI 모험가 대화 · 레이드/공성전/콜로세움 알림 (`src/quest/components/LiveChatPanel.tsx`, `src/quest/engine.ts`)**:
+     - 채팅창을 전체 화면 모달(`fixed inset-0 z-[55]`)로 확대하고 채널 필터(`전체` / `모험가 대화` / `레이드·공성·투기장`) 및 읽지 않은 알림 배지 추가, 최대 100개 메시지 보관.
+     - 주기적 AI 모험가 채팅, 월드 레이드 출현·HP 50%·토벌 알림, 공성전 개시·승패 알림, 콜로세움 연승 알림 자동 송출.
+  6. **AUTO 버튼 항상 최상위 클릭 보장 (`src/quest/QuestApp.tsx`)**:
+     - `quest-auto-toggle` z-index를 `z-[60]`으로 상향하여 NPC 초상화(`z-40`) 및 보스 대화창(`z-35`) 위에서도 항상 클릭 가능하도록 수정(전체창 채팅 열림 시에는 `hasBlockingOverlay`로 숨김).
+  7. **레거시 카드게임 SEO/AEO 메타 전면 정리 (`card.html`, `public/llms.txt`, `public/llms-full.txt`, `scripts/generate-seo-pages.mjs`, `scripts/post-build.js`)**:
+     - 잔존 구형 `dist/card.html` 출력 제거 및 `card.html`을 `noindex, nofollow` + `/game` canonical로 전환, `/en/sns`, `/deck`, `FACTIONS`, `llms*.txt` 내 카드게임·TCG 표현을 최신 40화 정통 액션 RPG 메타로 통일.
+  8. **사망 시 Google H5 보상형 광고 5초 자동 재생 & 부활 (`src/quest/services/h5RewardedAds.ts`, `src/quest/engine.ts`, `src/quest/QuestApp.tsx`)**:
+     - `requestQuestReviveAd`(`type: 'reward'`, `name: 'death_revive'`) 및 `revivePlayerInPlaceFromAd()` 구현, 사망 모달에서 5초 카운트다운 후 자동 광고 재생 및 시청 완료 시 제자리 100% 회복·골드 환급·3.5초 무적 자동 부활(차단/불가 시 일반 부활 폴백).
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`) 에러 없이 통과.
+  - 정적 SEO 검증: `dist/` 내 정식 HTML/TXT/XML 대상 레거시 카드게임/TCG 검색 0건 확인.
+  - Playwright E2E(`desktop-ko` 1280×800 & `mobile-en` 390×844): 14종 건물 WebP HTTP 200, 액트 1 꽃장식틀 타이틀, 환생 1회차 `-40%` 배지, 콜로세움 연킬 배지·AI/PvP 모달, AUTO 버튼 `z-index: 60` NPC 대화 위 클릭 토글, 전체창 채팅(채널 필터·전송·오버레이 숨김), EP 10 클리어→10화 요약 웹툰→ACT 2 타이틀, 사망 H5 광고 5초 자동 카운트다운→부활, 엘윈 마을 14종 건물 겹침 없는 렌더링 스크린샷(`e2e_village_v2.png`) 육안 확인, 콘솔/페이지 에러 0건 및 가로 스크롤 0px 확인.
+
 ## [2026-12-23 09:11 KST] [홈페이지 미디어 카드 버튼 보강 · 외부 플랫폼 제거 · GitHub `snshero-ep3` 변경 및 웹툰/웹소설 `/game` 스타일 로딩 화면 적용]
 - **작업 내용**:
   1. **홈페이지 미디어 카드 버튼 보강 & 외부 플랫폼 섹션 제거 & 오픈소스 URL 변경 (`src/promo/PromoApp.tsx`, `src/components/SiteChrome.tsx`)**:

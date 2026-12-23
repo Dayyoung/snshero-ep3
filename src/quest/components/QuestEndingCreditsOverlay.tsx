@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FastForward, RotateCcw, Sparkles } from 'lucide-react';
+import { getDiaReincarnationDifficulty } from '../../dia/diaRpgState';
 import type { QuestLang, StageClearBanner } from '../types';
 
 const EP40_V2_SLICES = [
@@ -161,6 +162,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
   }, [phase, handleConfirm]);
 
   const nextReinc = Math.max(1, banner.nextReincarnation || 1);
+  const nextDiff = getDiaReincarnationDifficulty(nextReinc);
   const activeCredit =
     creditSections[
       Math.min(
@@ -260,6 +262,15 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
                 {isKo
                   ? `모든 적 체력 +${nextReinc * 45}% · 공격력 +${Math.round(nextReinc * 1.5)}`
                   : `Foes HP +${nextReinc * 45}% · ATK +${Math.round(nextReinc * 1.5)}`}
+              </span>
+            </div>
+            <div
+              data-testid="quest-reincarnation-res-penalty-row"
+              className="flex items-center justify-between font-bold text-amber-900"
+            >
+              <span>{isKo ? `난이도 저항 패널티 (${nextDiff.tierKo})` : `Difficulty Res Penalty (${nextDiff.tierEn})`}</span>
+              <span className="text-rose-700">
+                {isKo ? `모든 원소 저항 ${nextDiff.resPenalty}%` : `All Resistances ${nextDiff.resPenalty}%`}
               </span>
             </div>
             <div className="flex items-center justify-between font-bold text-emerald-800">

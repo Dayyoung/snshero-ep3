@@ -349,3 +349,124 @@ export function requestQuestRewardedGoldAd(callbacks: QuestRewardedGoldCallbacks
     }
   }
 }
+
+export interface QuestReviveAdCallbacks {
+  getAudioManager?: () => QuestAudioManager | null;
+  onAdShowing?: () => void;
+  onReviveGranted: () => void;
+  onDismissed: () => void;
+  onUnavailable: (breakStatus: QuestH5BreakStatus | 'adblocker_timeout') => void;
+}
+
+/**
+ * Initiates a Google AdSense H5 Games rewarded ad (`type: 'reward'`, name: `'death_revive'`)
+ * after the player consents or triggers the 5s death revive auto-play timeout.
+ * Automatically calls `showAdFn()` when `beforeReward` fires, and revives only on `adViewed` / `viewed`.
+ */
+export function requestQuestReviveAd(callbacks: QuestReviveAdCallbacks): void {
+  if (!ensureAdPlacementGlobals() || typeof window.adBreak !== 'function') {
+    callbacks.onUnavailable('notReady');
+    return;
+  }
+
+  let settled = false;
+  let reviveGranted = false;
+  let audioSuspended = false;
+
+  const restoreAudioIfSuspended = () => {
+    if (audioSuspended) {
+      audioSuspended = false;
+      callbacks.getAudioManager?.()?.resumeAfterAd();
+    }
+  };
+
+  const tryGrantRevive = () => {
+    if (reviveGranted) return;
+    reviveGranted = true;
+    settled = true;
+    callbacks.onReviveGranted();
+  };
+
+  const safetyTimer = window.setTimeout(() => {
+    if (settled) return;
+    settled = true;
+    setH5AdActive(false);
+    restoreAudioIfSuspended();
+    callbacks.onUnavailable('adblocker_timeout');
+  }, 6000);
+
+  const clearSafetyTimer = () => {
+    window.clearTimeout(safetyTimer);
+  };
+
+  try {
+    window.adBreak({
+      type: 'reward',
+      name: 'death_revive',
+      beforeAd: () => {
+        clearSafetyTimer();
+        setH5AdActive(true);
+        audioSuspended = true;
+        callbacks.getAudioManager?.()?.suspendForAd();
+        callbacks.onAdShowing?.();
+      },
+      afterAd: () => {
+        setH5AdActive(false);
+        restoreAudioIfSuspended();
+      },
+      beforeReward: (showAdFn) => {
+        clearSafetyTimer();
+        if (settled) return;
+        setH5AdActive(true);
+        callbacks.onAdShowing?.();
+        try {
+          showAdFn();
+        } catch {
+          settled = true;
+          setH5AdActive(false);
+          restoreAudioIfSuspended();
+          callbacks.onUnavailable('error');
+        }
+      },
+      adViewed: () => {
+        clearSafetyTimer();
+        setH5AdActive(false);
+        restoreAudioIfSuspended();
+        tryGrantRevive();
+      },
+      adDismissed: () => {
+        clearSafetyTimer();
+        setH5AdActive(false);
+        restoreAudioIfSuspended();
+        if (settled || reviveGranted) return;
+        settled = true;
+        callbacks.onDismissed();
+      },
+      adBreakDone: (placementInfo) => {
+        clearSafetyTimer();
+        setH5AdActive(false);
+        restoreAudioIfSuspended();
+        const status = placementInfo?.breakStatus || 'other';
+        if (status === 'viewed') {
+          tryGrantRevive();
+          return;
+        }
+        if (settled || reviveGranted) return;
+        settled = true;
+        if (status === 'dismissed' || status === 'ignored') {
+          callbacks.onDismissed();
+        } else {
+          callbacks.onUnavailable(status);
+        }
+      },
+    });
+  } catch {
+    clearSafetyTimer();
+    setH5AdActive(false);
+    restoreAudioIfSuspended();
+    if (!settled) {
+      settled = true;
+      callbacks.onUnavailable('error');
+    }
+  }
+}
