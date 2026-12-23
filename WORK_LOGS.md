@@ -7937,3 +7937,10 @@
 - **검증 결과**:
   - 20,000회 몬테카를로 시뮬레이션(`/players 1` 일반 몹): 총 드랍률 `24.4% → 9.86%` (`equip 5.82%`, `potion 3.52%`, `good 0.53%`), 2배 버프 배율 `4.5x → 1.924x` (정상 2배) 검증 통과.
   - `npm run build` 통과 (`EXIT=0`, 1,923 modules) 및 Playwright E2E(`1280×800 ?lang=ko`, `390×844 ?lang=en`) 통과.
+
+## 2026-12-23 — 액트 전환 시 이전 10화 요약 웹툰 엔딩 스타일 시네마틱 슬라이드쇼 개편
+- **`ActSummaryWebtoonModal` 슬라이드쇼 개편 (`src/quest/components/ActSummaryTransitionModal.tsx`)**:
+  - 기존 세로 스크롤 목록 대신 `QuestEndingCreditsOverlay`와 동일한 다크 시네마틱 풀스크린 배경(`bg-[#060812]/95 backdrop-blur-md`) 및 `aspect-[16/9]` 엠버 보더 프레임으로 개편.
+  - 10개 에피소드 웹툰 컷(`/webtoon-v2/{ko|en}/epXX/slice_01.webp`)을 700ms 크로스페이드 + 켄 번즈 줌(`scale-105`, `1800ms` 간격, `document.hidden` 시 일시정지, 순차 지연 로딩 `idx <= slideIdx + 1`)으로 자동 슬라이드쇼 재생 후 다음 액트(`ActFloralTitleBanner`)로 자연 전환.
+  - 10칸 진행 바, 이전/다음 슬라이드 수동 이동 버튼, 우측 상단 카운터(`1 / 10`)·`건너뛰기(Esc)` 및 `[ACT X 바로 시작]` 버튼(모바일 최소 `44px` 터치 타깃) 제공.
+- **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공 및 Playwright E2E(`1280×800` 데스크톱, `390×844` 모바일)에서 EP 10→ACT 2 요약 슬라이드쇼 자동 진행, 웹툰 컷 HTTP `200`, ACT 2 꽃장식 타이틀 전환, 가로 오버플로 없음, 앱 에러 `0`건 확인.

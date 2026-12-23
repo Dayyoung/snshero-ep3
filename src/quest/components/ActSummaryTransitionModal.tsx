@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, FastForward, Sparkles, X } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, FastForward, Sparkles } from 'lucide-react';
 import { getStageTitle } from '../storyCampaign';
 import type { QuestLang } from '../types';
 
@@ -170,7 +170,8 @@ export interface ActSummaryWebtoonModalProps {
 }
 
 /**
- * Displays a 10-episode summary webtoon recap strip before transitioning to the next Act.
+ * Displays a 10-episode summary webtoon recap in a fullscreen ending-style cinematic slideshow
+ * before transitioning to the next Act.
  */
 export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
   completedAct,
@@ -180,118 +181,197 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
   onProceed,
 }) => {
   const isKo = lang === 'ko';
+  const titleId = useId();
   const prevDef = getActDef(completedAct);
   const nextDef = getActDef(nextAct);
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const firedRef = useRef(false);
   const onProceedRef = useRef(onProceed);
   onProceedRef.current = onProceed;
-  const [autoCountdown, setAutoCountdown] = useState(6);
+  const [slideIdx, setSlideIdx] = useState(0);
 
-  const episodeCards = Array.from({ length: 10 }, (_, idx) => {
-    const ep = prevDef.startEp + idx;
-    const pad = String(ep).padStart(2, '0');
-    return {
-      ep,
-      imgUrl: `/webtoon-v2/${isKo ? 'ko' : 'en'}/ep${pad}/slice_01.webp`,
-      title: getStageTitle(ep, isKo),
-    };
-  });
+  const episodeCards = useMemo(
+    () =>
+      Array.from({ length: 10 }, (_, idx) => {
+        const ep = prevDef.startEp + idx;
+        const pad = String(ep).padStart(2, '0');
+        return {
+          ep,
+          imgUrl: `/webtoon-v2/${isKo ? 'ko' : 'en'}/ep${pad}/slice_01.webp`,
+          title: getStageTitle(ep, isKo),
+        };
+      }),
+    [prevDef.startEp, isKo],
+  );
 
+  const slideDurationMs = useMemo(() => {
+    if (typeof window === 'undefined') return 1800;
+    const raw = new URLSearchParams(window.location.search).get('actSummarySec');
+    const sec = raw ? Number(raw) : NaN;
+    if (!Number.isNaN(sec) && sec > 0 && sec <= 120) {
+      return Math.max(80, Math.round((sec * 1000) / episodeCards.length));
+    }
+    return 1800;
+  }, [episodeCards.length]);
+
+  const handleFinish = useCallback(() => {
+    if (firedRef.current) return;
+    firedRef.current = true;
+    onProceedRef.current();
+  }, []);
+
+  // Reset slide index when completedAct changes
   useEffect(() => {
-    if (!autoPlay) return;
-    let remaining = 6;
-    setAutoCountdown(6);
+    firedRef.current = false;
+    setSlideIdx(0);
+  }, [completedAct]);
+
+  // Auto-advance slides with Ken Burns pacing (pauses while tab is hidden)
+  useEffect(() => {
     const id = window.setInterval(() => {
-      if (scrollRef.current) {
-        scrollRef.current.scrollBy({ top: 150, behavior: 'smooth' });
-      }
-      remaining -= 1;
-      setAutoCountdown(Math.max(0, remaining));
-      if (remaining <= 0) {
-        window.clearInterval(id);
-        onProceedRef.current();
-      }
-    }, 1000);
+      if (document.hidden) return;
+      setSlideIdx((prev) => {
+        const next = prev + 1;
+        if (next >= episodeCards.length) {
+          window.clearInterval(id);
+          window.setTimeout(() => handleFinish(), 120);
+          return prev;
+        }
+        return next;
+      });
+    }, slideDurationMs);
     return () => window.clearInterval(id);
-  }, [autoPlay, completedAct]);
+  }, [slideDurationMs, episodeCards.length, handleFinish]);
+
+  // Escape key skips slideshow immediately to the next Act
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleFinish();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleFinish]);
+
+  const activeCard = episodeCards[Math.min(episodeCards.length - 1, Math.max(0, slideIdx))];
 
   return (
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
       data-testid="quest-act-summary-webtoon"
-      className="fixed inset-0 z-[72] flex items-center justify-center bg-[#18120e]/82 p-2.5 font-mono sm:p-5"
+      className="fixed inset-0 z-[72] flex flex-col items-center justify-center bg-[#060812]/95 p-3 text-center backdrop-blur-md sm:p-5"
     >
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col border-2 border-[#9a7849] bg-[#faf7f0] text-[#241c17] shadow-2xl">
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#ded3c7] bg-[#f1eadf] px-3 py-2.5 sm:px-4">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#a12f35] uppercase">
-              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {isKo
-                  ? `ACT ${completedAct} 요약 웹툰 (제${prevDef.startEp}~${prevDef.endEp}화)`
-                  : `ACT ${completedAct} SUMMARY WEBTOON (EP ${prevDef.startEp}–${prevDef.endEp})`}
-              </span>
-            </div>
-            <h2 className="truncate text-sm font-black text-[#241c17] sm:text-base">
-              {isKo ? prevDef.titleKo : prevDef.titleEn}
-            </h2>
+      <div className="relative flex w-full max-w-2xl flex-col items-center gap-3.5">
+        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-amber-400/50 bg-black shadow-2xl">
+          {episodeCards.map((card, idx) =>
+            idx <= slideIdx + 1 ? (
+              <img
+                key={card.ep}
+                src={card.imgUrl}
+                decoding="async"
+                aria-hidden={idx !== slideIdx}
+                alt={isKo ? `제${card.ep}화 · ${card.title}` : `Episode ${card.ep} · ${card.title}`}
+                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 motion-reduce:transition-none ${
+                  idx === slideIdx
+                    ? 'scale-105 opacity-100 motion-reduce:scale-100'
+                    : 'scale-100 opacity-0'
+                }`}
+              />
+            ) : null,
+          )}
+
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/45" />
+
+          <div className="absolute right-3 top-3 flex items-center gap-2">
+            <span className="rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
+              {slideIdx + 1} / {episodeCards.length}
+            </span>
+            <button
+              type="button"
+              data-testid="quest-act-summary-skip-btn"
+              onClick={handleFinish}
+              aria-label={isKo ? '요약 건너뛰고 다음 액트 시작' : 'Skip summary & start next Act'}
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-amber-300/60 bg-black/75 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
+            >
+              <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{isKo ? '건너뛰기' : 'Skip'}</span>
+            </button>
           </div>
-          <button
-            type="button"
-            data-testid="quest-act-summary-skip-btn"
-            onClick={() => onProceedRef.current()}
-            aria-label={isKo ? '요약 건너뛰고 다음 액트 시작' : 'Skip summary & start next Act'}
-            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-[#cfc3b5] bg-[#faf7f0] px-2.5 text-xs font-bold text-[#241c17] hover:bg-[#f1eadf]"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+
+          <div aria-live="polite" className="pointer-events-none absolute bottom-3 left-4 right-4 text-left">
+            <div className="text-[11px] font-black tracking-widest text-amber-400 uppercase">
+              {isKo
+                ? `ACT ${completedAct} 요약 · 제${activeCard.ep}화`
+                : `ACT ${completedAct} RECAP · EP ${activeCard.ep}`}
+            </div>
+            <h2 id={titleId} className="truncate text-lg font-black text-white sm:text-2xl">
+              {activeCard.title}
+            </h2>
+            <div className="truncate text-xs font-medium text-slate-200 sm:text-sm">
+              {isKo
+                ? `ACT ${completedAct} · ${prevDef.titleKo}`
+                : `ACT ${completedAct} · ${prevDef.titleEn}`}
+            </div>
+          </div>
         </div>
 
-        <div
-          ref={scrollRef}
-          className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-[#241c17]/95 p-3 sm:p-4"
-        >
-          {episodeCards.map((card) => (
-            <div
+        {/* 10-Slide Progress Bar */}
+        <div className="flex w-full items-center gap-1 px-1" aria-hidden="true">
+          {episodeCards.map((card, idx) => (
+            <button
               key={card.ep}
-              className="overflow-hidden border border-[#9a7849]/70 bg-[#faf7f0]"
-            >
-              <div className="flex items-center justify-between border-b border-[#ded3c7] bg-[#f5eee3] px-3 py-1.5 text-xs font-black text-[#704c24]">
-                <span>{isKo ? `제${card.ep}화` : `Episode ${card.ep}`}</span>
-                <span className="truncate pl-2 text-[#241c17]">{card.title}</span>
-              </div>
-              <img
-                src={card.imgUrl}
-                alt={card.title}
-                loading="lazy"
-                className="aspect-[16/9] w-full bg-[#18120e] object-cover"
-              />
-            </div>
+              type="button"
+              onClick={() => setSlideIdx(idx)}
+              className={`h-1.5 flex-1 rounded-full transition-colors ${
+                idx <= slideIdx ? 'bg-amber-400' : 'bg-white/20 hover:bg-white/35'
+              }`}
+            />
           ))}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-2 border-t border-[#ded3c7] bg-[#f1eadf] p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-[11px] font-bold text-[#574b42]">
-            {isKo
-              ? `다음 여정: ACT ${nextAct} · ${nextDef.titleKo}`
-              : `Next Chapter: ACT ${nextAct} · ${nextDef.titleEn}`}
-            {autoPlay && (
-              <span className="ml-2 font-black text-[#a12f35] tabular-nums">
-                ({autoCountdown}s AUTO)
-              </span>
-            )}
+        {/* Controls & Next Act CTA */}
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center justify-center gap-2 sm:justify-start">
+            <button
+              type="button"
+              data-testid="quest-act-summary-prev-slide-btn"
+              disabled={slideIdx <= 0}
+              onClick={() => setSlideIdx((p) => Math.max(0, p - 1))}
+              aria-label={isKo ? '이전 장면' : 'Previous scene'}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/25 bg-black/60 px-3 text-xs font-bold text-white/90 hover:bg-white/15 disabled:opacity-35"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              data-testid="quest-act-summary-next-slide-btn"
+              disabled={slideIdx >= episodeCards.length - 1}
+              onClick={() => setSlideIdx((p) => Math.min(episodeCards.length - 1, p + 1))}
+              aria-label={isKo ? '다음 장면' : 'Next scene'}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-white/25 bg-black/60 px-3 text-xs font-bold text-white/90 hover:bg-white/15 disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <span className="text-left text-xs font-semibold text-amber-200/85">
+              {isKo
+                ? `${autoPlay ? '자동 진행 · ' : ''}종료 시 ACT ${nextAct} 자동 시작`
+                : `${autoPlay ? 'AUTO · ' : ''}ACT ${nextAct} starts automatically`}
+            </span>
           </div>
+
           <button
             type="button"
             data-testid="quest-act-summary-next-btn"
-            onClick={() => onProceedRef.current()}
-            className="flex min-h-[46px] items-center justify-center gap-1.5 border border-[#704c24] bg-[#a12f35] px-4 text-xs font-black text-[#faf7f0] hover:bg-[#86272c]"
+            onClick={handleFinish}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-amber-300/70 bg-amber-500/20 px-4 text-xs font-black text-amber-200 hover:bg-amber-500/35"
           >
             <FastForward className="h-4 w-4" aria-hidden="true" />
             <span>
               {isKo
-                ? `ACT ${nextAct} 시작 (${nextDef.startEp}화~)`
+                ? `ACT ${nextAct} 바로 시작 (${nextDef.startEp}화~)`
                 : `Start ACT ${nextAct} (EP ${nextDef.startEp}+)`}
             </span>
           </button>
