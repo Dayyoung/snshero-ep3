@@ -76,6 +76,10 @@ import {
   preloadDiaZeldaWorldAssets,
   type DiaZeldaVfxKey,
 } from './diaZeldaWorldAssets';
+import {
+  getDiaSkillVfxImage,
+  type DiaSkillVfxKey,
+} from './diaSkillVfxAssets';
 
 /* ============================================================================
  * 1. Dedicated Combat Sprite Loader (48 Static + 24 4-Frame Animated Summon Sheets)
@@ -192,6 +196,7 @@ interface DiaArcEffect {
   secondaryColor: string;
   points?: Array<{ x: number; y: number }>;
   seed: number;
+  vfxKey?: DiaSkillVfxKey;
 }
 
 interface DiaSummonEntity {
@@ -1114,6 +1119,7 @@ function spawnHealParticles(
   mpGain = 0,
   color = '#4ade80',
   showRing = true,
+  vfxKey: DiaSkillVfxKey = 'vfx_pal_heal_aura',
 ) {
   if (!engine) return;
   const now = Date.now();
@@ -1130,11 +1136,12 @@ function spawnHealParticles(
       x,
       y,
       angle: 0,
-      radius: 78,
-      life: 0.58,
-      maxLife: 0.58,
+      radius: 92,
+      life: 0.62,
+      maxLife: 0.62,
       color,
       secondaryColor: '#fef08a',
+      vfxKey,
     });
   }
   if ((hpGain >= 2 || mpGain >= 2) && (engine.__diaHealTxtFxAt || 0) < now - 520) {
@@ -1560,10 +1567,11 @@ function triggerCorpseExplosionAt(
     y,
     angle: 0,
     radius,
-    life: 0.52,
-    maxLife: 0.52,
+    life: 0.56,
+    maxLife: 0.56,
     color: '#dc2626',
     secondaryColor: '#f97316',
+    vfxKey: 'vfx_nec_corpse_blast',
   });
   // Authentic bone chips flying radially from the detonated corpse
   for (let i = 0; i < 6; i++) {
@@ -1957,6 +1965,7 @@ function execDiaSkillInTower(
         maxLife: 0.44,
         color: '#bae6fd',
         secondaryColor: '#38bdf8',
+        vfxKey: 'vfx_pal_holy_freeze',
       });
     } else if (skill.id === 'pal_holy_shock') {
       const mobs = queryMobsSafe(engine, px, py, 230).slice(0, 5);
@@ -1986,6 +1995,7 @@ function execDiaSkillInTower(
         maxLife: 0.45,
         color: '#7dd3fc',
         secondaryColor: '#38bdf8',
+        vfxKey: 'vfx_pal_holy_shock',
       });
     } else if (skill.id === 'pal_holy_fire') {
       const mobs = queryMobsSafe(engine, px, py, 200);
@@ -2005,6 +2015,7 @@ function execDiaSkillInTower(
         maxLife: 0.46,
         color: '#fb923c',
         secondaryColor: '#ea580c',
+        vfxKey: 'vfx_pal_holy_fire',
       });
     } else if (skill.id === 'pal_sanctuary') {
       for (const m of queryMobsSafe(engine, px, py, 165)) {
@@ -2025,6 +2036,7 @@ function execDiaSkillInTower(
         maxLife: 0.46,
         color: '#e0f2fe',
         secondaryColor: '#93c5fd',
+        vfxKey: 'vfx_pal_sanctuary',
       });
     } else if (skill.id === 'pal_conviction') {
       const mobs = queryMobsSafe(engine, px, py, 230);
@@ -2043,6 +2055,7 @@ function execDiaSkillInTower(
           maxLife: 0.46,
           color: '#4ade80',
           secondaryColor: '#22c55e',
+          vfxKey: 'vfx_nec_curse_sigil',
         });
       }
     } else if (
@@ -2072,7 +2085,7 @@ function execDiaSkillInTower(
             : skill.id === 'pal_redemption'
               ? '#fbbf24'
               : '#4ade80';
-      spawnHealParticles(engine, px, py, hpGain || 3, mpGain, pulseCol, true);
+      spawnHealParticles(engine, px, py, hpGain || 3, mpGain, pulseCol, true, 'vfx_pal_heal_aura');
     } else {
       pushArcEffect(engine, {
         kind: 'holy_wave',
@@ -2084,6 +2097,7 @@ function execDiaSkillInTower(
         maxLife: 0.42,
         color,
         secondaryColor: '#fde047',
+        vfxKey: 'vfx_pal_sanctuary',
       });
     }
     return;
@@ -2232,11 +2246,12 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: 0,
-      radius: 175,
-      life: 0.48,
-      maxLife: 0.48,
+      radius: 185,
+      life: 0.56,
+      maxLife: 0.56,
       color: '#4ade80',
       secondaryColor: '#22c55e',
+      vfxKey: 'vfx_nec_corpse_blast',
     });
     return;
   }
@@ -2253,6 +2268,18 @@ function execDiaSkillInTower(
       tickTimer: 0.1,
       dmg: Math.round(baseDmg * 0.78),
       color: '#4ade80',
+    });
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: tx,
+      y: ty,
+      angle: 0,
+      radius: 112,
+      life: 0.52,
+      maxLife: 0.52,
+      color: '#4ade80',
+      secondaryColor: '#22c55e',
+      vfxKey: 'vfx_nec_corpse_blast',
     });
     return;
   }
@@ -2289,10 +2316,11 @@ function execDiaSkillInTower(
       y: ty,
       angle: 0,
       radius: r,
-      life: 0.54,
-      maxLife: 0.54,
+      life: 0.6,
+      maxLife: 0.6,
       color: curseCol,
       secondaryColor: '#dc2626',
+      vfxKey: 'vfx_nec_curse_sigil',
     });
     return;
   }
@@ -2424,11 +2452,12 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: 0,
-      radius: 105,
-      life: 0.56,
-      maxLife: 0.56,
+      radius: 112,
+      life: 0.58,
+      maxLife: 0.58,
       color: '#fef08a',
       secondaryColor: '#d4af37',
+      vfxKey: 'vfx_pal_sanctuary',
     });
     spawnDiaJuiceParticles(engine, px, py, '#fef08a', 10, 'star', -100);
     return;
@@ -2492,11 +2521,12 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: 0,
-      radius: 175,
-      life: 0.54,
-      maxLife: 0.54,
+      radius: 185,
+      life: 0.56,
+      maxLife: 0.56,
       color: '#e0f2fe',
       secondaryColor: '#38bdf8',
+      vfxKey: 'vfx_sor_frost_nova',
     });
     return;
   }
@@ -2645,10 +2675,11 @@ function execDiaSkillInTower(
       y: py,
       angle: 0,
       radius: r,
-      life: 0.48,
-      maxLife: 0.48,
+      life: 0.52,
+      maxLife: 0.52,
       color: '#ffffff',
       secondaryColor: '#38bdf8',
+      vfxKey: 'vfx_sor_lightning_nova',
     });
     return;
   }
@@ -2666,10 +2697,11 @@ function execDiaSkillInTower(
       y: py,
       angle: 0,
       radius: r,
-      life: 0.48,
-      maxLife: 0.48,
+      life: 0.52,
+      maxLife: 0.52,
       color: '#ffffff',
       secondaryColor: '#38bdf8',
+      vfxKey: 'vfx_sor_lightning_nova',
     });
     return;
   }
@@ -2710,11 +2742,12 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: 0,
-      radius: 62,
-      life: 0.32,
-      maxLife: 0.32,
+      radius: 78,
+      life: 0.38,
+      maxLife: 0.38,
       color: '#ffffff',
-      secondaryColor: '#bae6fd',
+      secondaryColor: '#38bdf8',
+      vfxKey: 'vfx_sor_lightning_nova',
     });
     return;
   }
@@ -2824,10 +2857,11 @@ function execDiaSkillInTower(
       y: py,
       angle: 0,
       radius: 200,
-      life: 0.45,
-      maxLife: 0.45,
+      life: 0.48,
+      maxLife: 0.48,
       color: '#fef08a',
       secondaryColor: '#c084fc',
+      vfxKey: 'vfx_ama_frost_fire',
     });
     return;
   }
@@ -2923,17 +2957,18 @@ function execDiaSkillInTower(
         dmg: Math.round(baseDmg * 0.5),
         color: '#86efac',
       });
-      pushArcEffect(engine, {
-        kind: 'warcry_wave',
-        x: tx,
-        y: ty,
-        angle: 0,
-        radius: 145,
-        life: 0.62,
-        maxLife: 0.62,
-        color: '#86efac',
-        secondaryColor: '#fde68a',
-      });
+        pushArcEffect(engine, {
+          kind: 'warcry_wave',
+          x: tx,
+          y: ty,
+          angle: 0,
+          radius: 145,
+          life: 0.62,
+          maxLife: 0.62,
+          color: '#86efac',
+          secondaryColor: '#fde68a',
+          vfxKey: 'vfx_bar_howl_cry',
+        });
       return;
     }
     const cryColor =
@@ -3057,16 +3092,27 @@ function execDiaSkillInTower(
     }
     engine.__diaBarbCryColor = cryColor;
     engine.__diaBarbCryUntil = now + 12000;
+    const cryVfxKey: DiaSkillVfxKey =
+      skill.id === 'bar_shout'
+        ? 'vfx_bar_shout'
+        : skill.id === 'bar_battle_orders'
+          ? 'vfx_bar_battle_orders'
+          : skill.id === 'bar_battle_command'
+            ? 'vfx_bar_battle_command'
+            : skill.id === 'bar_war_cry'
+              ? 'vfx_bar_warcry'
+              : 'vfx_bar_howl_cry';
     pushArcEffect(engine, {
       kind: 'warcry_wave',
       x: px,
       y: py,
       angle: 0,
       radius: r,
-      life: 0.72,
-      maxLife: 0.72,
+      life: 0.74,
+      maxLife: 0.74,
       color: cryColor,
       secondaryColor: crySecondary,
+      vfxKey: cryVfxKey,
     });
     return;
   }
@@ -3334,6 +3380,18 @@ function execDiaSkillInTower(
 
     // Authentic Phoenix Strike 3-tier discharge cycle!
     if (skill.id === 'asn_phoenix_strike') {
+      pushArcEffect(engine, {
+        kind: 'ring_nova',
+        x: curCharges === 1 ? tx : px,
+        y: curCharges === 1 ? ty : py,
+        angle: 0,
+        radius: 138,
+        life: 0.54,
+        maxLife: 0.54,
+        color: curCharges === 1 ? '#f97316' : curCharges === 2 ? '#38bdf8' : '#7dd3fc',
+        secondaryColor: '#fde047',
+        vfxKey: 'vfx_asn_phoenix_burst',
+      });
       if (curCharges === 1) {
         pushGroundZone(engine, {
           kind: 'meteor_target',
@@ -3454,6 +3512,7 @@ function execDiaSkillInTower(
       maxLife: 0.68,
       color: '#a855f7',
       secondaryColor: '#1e1b4b',
+      vfxKey: 'vfx_asn_shadow_veil',
     });
     return;
   }
@@ -3482,6 +3541,7 @@ function execDiaSkillInTower(
       maxLife: 0.56,
       color: '#f472b6',
       secondaryColor: '#c084fc',
+      vfxKey: 'vfx_asn_mind_blast',
     });
     return;
   }
@@ -3498,6 +3558,7 @@ function execDiaSkillInTower(
       maxLife: 0.55,
       color: '#cbd5e1',
       secondaryColor: '#475569',
+      vfxKey: 'vfx_asn_shadow_veil',
     });
     spawnDiaJuiceParticles(engine, px, py, '#cbd5e1', 8, 'shard', -110);
     return;
@@ -3547,6 +3608,18 @@ function execDiaSkillInTower(
       '#7dd3fc',
       16,
     );
+    pushArcEffect(engine, {
+      kind: 'frost_nova',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: skill.id === 'dru_hurricane' ? 165 : 105,
+      life: 0.56,
+      maxLife: 0.56,
+      color: '#bae6fd',
+      secondaryColor: '#38bdf8',
+      vfxKey: 'vfx_dru_hurricane',
+    });
     return;
   }
 
@@ -3576,6 +3649,9 @@ function execDiaSkillInTower(
   }
 
   if (skill.id === 'dru_fissure' || skill.id === 'dru_volcano' || skill.id === 'dru_armageddon') {
+    const zx = skill.id === 'dru_armageddon' ? px : tx;
+    const zy = skill.id === 'dru_armageddon' ? py : ty;
+    const zr = skill.id === 'dru_armageddon' ? 165 : 108;
     pushGroundZone(engine, {
       kind:
         skill.id === 'dru_fissure'
@@ -3583,16 +3659,28 @@ function execDiaSkillInTower(
           : skill.id === 'dru_volcano'
             ? 'volcano'
             : 'armageddon',
-      x: skill.id === 'dru_armageddon' ? px : tx,
-      y: skill.id === 'dru_armageddon' ? py : ty,
+      x: zx,
+      y: zy,
       angle: 0,
-      radius: skill.id === 'dru_armageddon' ? 165 : 108,
+      radius: zr,
       life: 3.8,
       maxLife: 3.8,
       tickTimer: 0.15,
       dmg: Math.round(baseDmg * 0.92),
       color: '#f97316',
       followPlayer: skill.id === 'dru_armageddon',
+    });
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: zx,
+      y: zy,
+      angle: 0,
+      radius: zr,
+      life: 0.56,
+      maxLife: 0.56,
+      color: '#f97316',
+      secondaryColor: '#fde047',
+      vfxKey: 'vfx_dru_armageddon',
     });
     return;
   }
@@ -3883,11 +3971,12 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: ang,
-      radius: 155,
-      life: 0.48,
-      maxLife: 0.48,
+      radius: 165,
+      life: 0.52,
+      maxLife: 0.52,
       color: '#fde68a',
       secondaryColor: '#d97706',
+      vfxKey: 'vfx_dru_shockwave',
     });
     return;
   }
@@ -3996,6 +4085,18 @@ function execDiaSkillInTower(
           : skill.id === 'war_sigil_rancor' || skill.id === 'war_apocalypse'
             ? '#ef4444'
             : '#a855f7',
+    });
+    pushArcEffect(engine, {
+      kind: 'curse_burst',
+      x: tx,
+      y: ty,
+      angle: 0,
+      radius: skill.id === 'war_apocalypse' ? 155 : 128,
+      life: 0.56,
+      maxLife: 0.56,
+      color: skill.id === 'war_apocalypse' ? '#f97316' : '#c084fc',
+      secondaryColor: '#dc2626',
+      vfxKey: skill.id === 'war_apocalypse' ? 'vfx_sor_meteor_flame' : 'vfx_war_eldritch_sigil',
     });
     return;
   }
@@ -4165,10 +4266,11 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
           y: z.y,
           angle: 0,
           radius: z.radius,
-          life: 0.48,
-          maxLife: 0.48,
+          life: 0.56,
+          maxLife: 0.56,
           color: '#fde047',
           secondaryColor: '#ea580c',
+          vfxKey: 'vfx_sor_meteor_flame',
         });
         zones.splice(i, 1);
         pushGroundZone(engine, {
@@ -4199,10 +4301,11 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
           y: z.y,
           angle: 0,
           radius: z.radius,
-          life: 0.6,
-          maxLife: 0.6,
+          life: 0.65,
+          maxLife: 0.65,
           color: '#fde047',
           secondaryColor: '#dc2626',
+          vfxKey: 'vfx_sor_meteor_flame',
         });
         zones.splice(i, 1);
         continue;
@@ -4684,16 +4787,34 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
             y: p.y,
             angle: 0,
             radius: p.explodeRadius,
-            life: 0.36,
-            maxLife: 0.36,
+            life: 0.42,
+            maxLife: 0.42,
             color: p.color,
             secondaryColor: '#ffffff',
+            vfxKey:
+              p.spriteKey === 'proj_poison_javelin'
+                ? 'vfx_nec_corpse_blast'
+                : p.chill || p.burn
+                  ? 'vfx_ama_frost_fire'
+                  : 'vfx_sor_meteor_flame',
           });
         }
 
         // Verified D2 Amazon Lightning Fury: Javelin explodes into piercing lightning bolts to EVERY nearby monster!
         if (p.lightningFurySplit) {
           p.lightningFurySplit = false;
+          pushArcEffect(engine, {
+            kind: 'lightning_nova',
+            x: m.x,
+            y: m.y,
+            angle: 0,
+            radius: 135,
+            life: 0.42,
+            maxLife: 0.42,
+            color: '#fde047',
+            secondaryColor: '#38bdf8',
+            vfxKey: 'vfx_ama_lightning_fury',
+          });
           const nearby = queryMobsSafe(engine, m.x, m.y, 260).filter((t) => t !== m).slice(0, 10);
           for (const nm of nearby) {
             damageMobWithCurseMod(engine, nm, Math.round(p.dmg * 0.85), stats, now, true);
@@ -5143,6 +5264,20 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.drawImage(gImg, zsx - gw * 0.5, zsy - gh * 0.82, gw, gh);
       }
     } else if (z.kind.startsWith('sigil_') || z.kind === 'blizzard') {
+      const zoneVfxKey: DiaSkillVfxKey =
+        z.kind === 'blizzard' ? 'vfx_sor_frost_nova' : 'vfx_war_eldritch_sigil';
+      const zImg = getDiaSkillVfxImage(zoneVfxKey);
+      if (zImg) {
+        ctx.save();
+        ctx.translate(zsx, zsy);
+        ctx.scale(1, 0.55);
+        ctx.rotate(nowMs * (z.kind === 'blizzard' ? -0.0014 : 0.0012));
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * 0.55;
+        const sz = z.radius * 1.95 * scale;
+        ctx.drawImage(zImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       const rx = groundRx(z.radius);
       const ry = groundRy(z.radius);
       ctx.strokeStyle = z.color;
@@ -5537,7 +5672,21 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.restore();
       }
     } else if (fx.kind === 'warcry_wave') {
-      // Authentic D2 Barbarian Warcry: 3 staggered concentric isometric sonic shockwaves + central surge pillar
+      // Authentic D2 Barbarian Warcry: Nano Banana 3 shockwave sprite + 3 staggered sonic rings + central surge pillar
+      const easeW = 1 - Math.pow(1 - progress, 2);
+      const rMain = fx.radius * (0.24 + easeW * 0.78);
+      const nbImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_bar_warcry');
+      if (nbImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        ctx.rotate(progress * 0.55);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * 0.95;
+        const sz = rMain * 2.15 * scale;
+        ctx.drawImage(nbImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       ctx.save();
       if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
       for (let w = 0; w < 3; w++) {
@@ -5584,16 +5733,18 @@ function renderDiaEntities(engine: any, nowMs: number) {
       }
       ctx.restore();
     } else if (fx.kind === 'heal_pulse') {
-      // Authentic D2 Prayer / Cleansing / Meditation healing radiance + rising pillar
+      // Authentic D2 Prayer / Cleansing / Meditation healing radiance + Nano Banana 3 mandala
       const ease = 1 - Math.pow(1 - progress, 2);
-      const r = fx.radius * (0.22 + ease * 0.78);
-      const healImg = getDiaZeldaVfxImage('vfx_heal_aura');
+      const r = fx.radius * (0.25 + ease * 0.78);
+      const healImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_pal_heal_aura');
       if (healImg) {
         ctx.save();
         ctx.translate(fsx, fsy);
-        ctx.scale(1, 0.55);
+        ctx.scale(1, 0.56);
+        ctx.rotate(progress * 0.7);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = r * 1.65 * scale;
+        ctx.globalAlpha = alpha * 0.95;
+        const sz = r * 2.1 * scale;
         ctx.drawImage(healImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
@@ -5623,11 +5774,23 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.fillRect(fsx - 16 * scale, fsy - beamH, 32 * scale, beamH);
       ctx.restore();
     } else if (fx.kind === 'curse_burst') {
-      // Authentic D2 Necromancer Curse occult hexagram ring + brief crimson/toxic flash
+      // Authentic D2 Necromancer Curse / Warlock Sigil: Nano Banana 3 occult sigil + crisp hexagram ring
       const ease = 1 - Math.pow(1 - progress, 2);
       const r = fx.radius * (0.28 + ease * 0.72);
       const rx = groundRx(r);
       const ry = groundRy(r);
+      const sigImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_nec_curse_sigil');
+      if (sigImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        ctx.rotate(-progress * 0.65);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * 0.95;
+        const sz = r * 2.05 * scale;
+        ctx.drawImage(sigImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       ctx.save();
       ctx.fillStyle = fx.secondaryColor;
       ctx.globalAlpha = alpha * 0.14;
@@ -5654,18 +5817,20 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.stroke();
       ctx.restore();
     } else if (fx.kind === 'holy_wave') {
-      // Authentic D2 Paladin Aura Pulse (Holy Fire / Shock / Sanctuary / Holy Shield): radiant dual ring + 16 rays
+      // Authentic D2 Paladin Aura Pulse: bespoke Nano Banana 3 aura burst + dual ring + 16 rays
       const ease = 1 - Math.pow(1 - progress, 2);
-      const r = fx.radius * (0.2 + ease * 0.8);
+      const r = fx.radius * (0.22 + ease * 0.78);
       const rx = groundRx(r);
       const ry = groundRy(r);
-      const hImg = getDiaZeldaVfxImage('vfx_holy_wave');
+      const hImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_pal_sanctuary');
       if (hImg) {
         ctx.save();
         ctx.translate(fsx, fsy);
-        ctx.scale(1, 0.55);
+        ctx.scale(1, 0.56);
+        ctx.rotate(progress * 0.5);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = r * 1.56 * scale;
+        ctx.globalAlpha = alpha * 0.95;
+        const sz = r * 2.05 * scale;
         ctx.drawImage(hImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
@@ -5687,14 +5852,26 @@ function renderDiaEntities(engine: any, nowMs: number) {
       }
       ctx.restore();
     } else if (fx.kind === 'shadow_veil') {
-      // Authentic D2 Assassin Cloak of Shadows / Mind Blast: dark violet shroud + psychic shockwave
+      // Authentic D2 Assassin Cloak of Shadows / Mind Blast: Nano Banana 3 shadow/psychic mandala
       const ease = 1 - Math.pow(1 - progress, 2);
       const r = fx.radius * (0.25 + ease * 0.75);
       const rx = groundRx(r);
       const ry = groundRy(r);
+      const sImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_asn_shadow_veil');
+      if (sImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        ctx.rotate(progress * 0.85);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * 0.95;
+        const sz = r * 2.05 * scale;
+        ctx.drawImage(sImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       ctx.save();
       ctx.fillStyle = fx.secondaryColor;
-      ctx.globalAlpha = alpha * 0.34;
+      ctx.globalAlpha = alpha * 0.28;
       ctx.beginPath();
       ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -5709,16 +5886,18 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.stroke();
       ctx.restore();
     } else if (fx.kind === 'lightning_nova') {
-      const r = fx.radius * (0.2 + progress * 0.85);
+      const r = fx.radius * (0.22 + progress * 0.82);
       const rx = groundRx(r);
       const ry = groundRy(r);
-      const orbImg = getDiaZeldaVfxImage('vfx_lightning_orb');
+      const orbImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_sor_lightning_nova');
       if (orbImg) {
         ctx.save();
         ctx.translate(fsx, fsy);
-        ctx.scale(1, 0.54);
+        ctx.scale(1, 0.56);
+        ctx.rotate(progress * 0.7);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = r * 1.56 * scale;
+        ctx.globalAlpha = alpha * 0.95;
+        const sz = r * 2.05 * scale;
         ctx.drawImage(orbImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
@@ -5743,16 +5922,18 @@ function renderDiaEntities(engine: any, nowMs: number) {
       }
       ctx.restore();
     } else if (fx.kind === 'frost_nova') {
-      const r = fx.radius * (0.2 + progress * 0.85);
+      const r = fx.radius * (0.22 + progress * 0.82);
       const rx = groundRx(r);
       const ry = groundRy(r);
-      const frostImg = getDiaZeldaVfxImage('vfx_frost_nova');
+      const frostImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_sor_frost_nova');
       if (frostImg) {
         ctx.save();
         ctx.translate(fsx, fsy);
-        ctx.scale(1, 0.54);
+        ctx.scale(1, 0.56);
+        ctx.rotate(-progress * 0.5);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = r * 1.62 * scale;
+        ctx.globalAlpha = alpha * 0.95;
+        const sz = r * 2.05 * scale;
         ctx.drawImage(frostImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
@@ -5777,6 +5958,17 @@ function renderDiaEntities(engine: any, nowMs: number) {
       const dist = fx.radius * (0.25 + progress * 0.85);
       const wcx = fx.x + Math.cos(fx.angle) * dist;
       const wcy = fx.y + Math.sin(fx.angle) * dist;
+      const swImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_dru_shockwave');
+      if (swImg) {
+        ctx.save();
+        ctx.translate(toScreenX(wcx, wcy), toScreenY(wcx, wcy));
+        ctx.rotate(toScreenAngle(Math.cos(fx.angle), Math.sin(fx.angle)));
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * 0.95;
+        const sz = (128 + progress * 64) * scale;
+        ctx.drawImage(swImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      }
       const perp = fx.angle + Math.PI * 0.5;
       const wing = 58 + progress * 34;
       const w1x = wcx + Math.cos(perp) * wing - Math.cos(fx.angle) * 28;
@@ -5839,16 +6031,19 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.stroke();
     } else if (fx.kind === 'corpse_gore') {
       const r = fx.radius * (0.28 + progress * 0.72);
-      const fireImg = getDiaZeldaVfxImage('vfx_fire_burst');
-      ctx.fillStyle = 'rgba(185, 28, 28, 0.45)';
+      const fireImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_nec_corpse_blast');
+      ctx.fillStyle = 'rgba(185, 28, 28, 0.35)';
       ctx.beginPath();
       ctx.ellipse(fsx, fsy, groundRx(r * 0.75), groundRy(r * 0.75), 0, 0, Math.PI * 2);
       ctx.fill();
       if (fireImg) {
         ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.62);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = r * 1.4 * scale;
-        ctx.drawImage(fireImg, fsx - sz * 0.5, fsy - sz * 0.5, sz, sz);
+        ctx.globalAlpha = alpha * 0.96;
+        const sz = r * 1.95 * scale;
+        ctx.drawImage(fireImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
       ctx.strokeStyle = fx.secondaryColor;
@@ -5857,6 +6052,20 @@ function renderDiaEntities(engine: any, nowMs: number) {
     } else {
       const easeOut = 1 - Math.pow(1 - progress, 2);
       const r = fx.radius * (0.25 + easeOut * 0.75);
+      if (fx.vfxKey) {
+        const customImg = getDiaSkillVfxImage(fx.vfxKey);
+        if (customImg) {
+          ctx.save();
+          ctx.translate(fsx, fsy);
+          ctx.scale(1, 0.56);
+          ctx.rotate(progress * 0.6);
+          if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = alpha * 0.95;
+          const sz = r * 2.05 * scale;
+          ctx.drawImage(customImg, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.restore();
+        }
+      }
       const cLower = (fx.color + ' ' + fx.secondaryColor).toLowerCase();
       const vfxKey: DiaZeldaVfxKey =
         cLower.includes('22c55e') || cLower.includes('4ade80') || cLower.includes('84cc16')
@@ -5870,7 +6079,7 @@ function renderDiaEntities(engine: any, nowMs: number) {
               : cLower.includes('f472b6') || cLower.includes('fb7185')
                 ? 'vfx_heal_aura'
                 : 'vfx_arcane_rune';
-      const vImg = getDiaZeldaVfxImage(vfxKey);
+      const vImg = fx.vfxKey ? null : getDiaZeldaVfxImage(vfxKey);
       if (vImg) {
         ctx.save();
         ctx.translate(fsx, fsy);

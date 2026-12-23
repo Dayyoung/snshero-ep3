@@ -7756,3 +7756,11 @@
   - `src/quest/types.ts`, `src/quest/gameData.ts`, `src/quest/assets.ts`, `src/quest/arenaEngine.ts`: 10종 `MobKind`·`MOB_LABELS`·`MOB_PROPERTIES` 추가, 16종 타일(`ARENA_CUSTOM_TEXTURES`) 및 10종 스프라이트(`NANO_BANANA_HD_HERO_SHEETS`, 기존 `goblin`→`sand_goblin`·`snake`→`necrotic_viper`·`crab`→`lake_serpent`·`ogre`→`iron_hound`·`skeleton2`→`blood_knight` 연동) 등록, `ensureArenaAssetsLoaded` 우선순위 바닥 텍스처 선행 로딩 추가.
   - `src/quest/rpgData.ts`, `src/quest/storyCampaign.ts`: `ZONE_ARENA_THEMES`·`EPISODE_ARENA_THEME_KEY`(1~40화 전 화 매핑)·`getInfiniteTowerConfig`(층수별 16종 타일 및 신규 몬스터 순환)·`getFieldSkirmishArenaConfig`(해당 화 에피소드 몹 연동)·40화 전체 `EPISODE_BLUEPRINTS` 웨이브를 웹소설 서사 맞춤 몬스터로 전면 재배치.
 - **검증**: `npm run build` 통과(`EXIT=0`), `tsc --noEmit` 수정 파일(`types.ts`·`gameData.ts`·`assets.ts`·`rpgData.ts`·`arenaEngine.ts`·`arenaQuarterViewPatch.ts`) 0에러, `npx tsx` 데이터 정합성 QA(`tilesOnDisk: 16`, `monstersOnDisk: 10`, `distinctFloorTexturesUsedAcross40Eps: 16`, `totalDistinctMobsAcross40Eps: 18`), 프리뷰 HTTP 200 전수 확인, Playwright 데스크톱(`1280×800 en`)·모바일(`390×844 ko`) 0에러·가로 오버플로우 없음·3D 타워 비잔디 타일(`ep_tile_red_palace`, `ep_tile_ice_riverbank`) 및 필드 신규 몬스터(`redglass_lancer`) 실렌더링 스크린샷 육안 확인.
+
+## 2026-12-23 — 전 직업(8대 직업군) 스킬 VFX 나노바나나 3 (2K) 24종 전용 스프라이트 생성 및 온디맨드 연동
+- **요구사항**: 8개 직업(야만용사·성기사·강령술사·원소술사·드루이드·암살자·아마존·워락)의 직업별 스킬 시각효과를 Google Flow `Nano Banana 3 (2K)`로 직접 생성해 더욱 압도적이고 정통 디아블로 2 스타일에 맞게 표현.
+- **작업 내역**:
+  - **Google Flow `Nano Banana 3 (2K, 사고 수준 높음, 4:3)` 시트 2종 생성 & 후처리** (`scripts/forge_dia_skill_vfx_nanobanana.py`, `public/dia-assets/skill-vfx/*.webp`): `#000000` 배경 RGB 언프리멀티플라이(halo-free) 슬라이싱으로 24종 `256×256` RGBA WebP 제작 (`vfx_bar_*` 5종, `vfx_pal_*` 5종, `vfx_nec_*` 2종, `vfx_sor_*` 3종, `vfx_dru_*` 3종, `vfx_asn_*` 3종, `vfx_ama_*` 2종, `vfx_war_eldritch_sigil`).
+  - **온디맨드 지연 로더 신설** (`src/dia/diaSkillVfxAssets.ts`): 부팅 시 네트워크 폭증을 피하기 위해 `getDiaSkillVfxImage` 호출 시점에만 로드(초기 부팅 요청 0건 유지).
+  - **스킬 엔진·렌더러 통합** (`src/dia/diaArenaSkillsBridge.ts`): `DiaArcEffect.vfxKey` 추가 및 8대 직업군 스킬 시전/폭발/지속 장판(`blizzard`, `sigil_*`)에 24종 전용 스프라이트를 쿼터뷰 원근 압축(`scale(1, 0.56)`)·가산 블렌딩·동적 회전·파티클 레이어와 함께 결합.
+- **검증**: `tsc --noEmit`(`NO_TSC_ERRORS`), `npm run build` 통과(`EXIT=0`), Playwright 타워모드 8대 직업군 전체(`390×844 ?lang=ko` 및 `1280×800 ?lang=en`) 실측 결과 부팅 시 `/dia-assets/skill-vfx/` 요청 `0건`, HUD 슬롯 클릭 시전 시 해당 스프라이트 `200 OK` 로드·렌더링 확인(`overflowOk: true`, `errors: []`).
