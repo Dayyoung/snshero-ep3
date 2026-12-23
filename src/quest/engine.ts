@@ -926,12 +926,30 @@ export class BrowserQuestEngine {
     cooldownMult: number;
   } {
     const reinc = Math.max(0, this.save.reincarnation || 0);
+    if (reinc === 0) {
+      return {
+        hpMult: 0.72,
+        atkMult: 0.72,
+        atkFlat: 0,
+        armorAdd: 0,
+        cooldownMult: 1.0,
+      };
+    }
+    if (reinc === 1) {
+      return {
+        hpMult: 28,
+        atkMult: 5.0,
+        atkFlat: 22,
+        armorAdd: 10,
+        cooldownMult: 0.9,
+      };
+    }
     return {
-      hpMult: reinc === 0 ? 1 : Math.round(25 * Math.pow(3.0, reinc - 1)),
-      atkMult: reinc === 0 ? 1 : Number((4.5 * Math.pow(2.1, reinc - 1)).toFixed(2)),
-      atkFlat: Math.round(reinc * 18),
-      armorAdd: reinc * 8,
-      cooldownMult: Math.max(0.55, 1 - reinc * 0.08),
+      hpMult: Math.round(90 * Math.pow(3.0, reinc - 2)),
+      atkMult: Number((10.5 * Math.pow(2.1, reinc - 2)).toFixed(2)),
+      atkFlat: Math.round(reinc * 22),
+      armorAdd: reinc * 10,
+      cooldownMult: Math.max(0.55, 1 - reinc * 0.09),
     };
   }
 

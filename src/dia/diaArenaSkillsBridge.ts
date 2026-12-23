@@ -27,9 +27,11 @@ import {
   syncDiaArenaLevel,
   tickDiaShapeshiftState,
   triggerTemporaryDiaFormShift,
+  useDiaBeltSlot,
   wearDiaEquippedDurability,
   type DiaRpgProfile,
 } from './diaRpgState';
+import { DIA_D2_POTION_MAP } from './diaD2ConsumablesAndRunes';
 import {
   computeD2CrushingBlowDamage,
   computeD2MonsterAttackRating,
@@ -3318,9 +3320,26 @@ function execDiaSkillInTower(
 
   if (skill.id === 'bar_whirlwind') {
     engine.__diaMeleeCombatStanceUntil = now + 1200;
-    const wwMobs = queryMobsSafe(engine, px, py, 135);
+    const wwTarget = findNearestMobFrom(engine, px, py, 320);
+    const dashDist = wwTarget
+      ? Math.min(115, Math.max(48, Math.hypot(wwTarget.x - px, wwTarget.y - py) + 28))
+      : 105;
+    const nx = Math.max(-480, Math.min(480, px + Math.cos(ang) * dashDist));
+    const ny = Math.max(-480, Math.min(480, py + Math.sin(ang) * dashDist));
+    engine.playerX = nx;
+    engine.playerY = ny;
+    engine.playerMoving = true;
+    engine.playerFacingLeft = Math.cos(ang) < 0;
+    engine.invincibleTimer = Math.max(engine.invincibleTimer || 0, 0.25);
+
+    const mx = (px + nx) * 0.5;
+    const my = (py + ny) * 0.5;
+    const pathMobs = new Set<any>();
+    for (const m of queryMobsSafe(engine, px, py, 135)) pathMobs.add(m);
+    for (const m of queryMobsSafe(engine, mx, my, 140)) pathMobs.add(m);
+    for (const m of queryMobsSafe(engine, nx, ny, 135)) pathMobs.add(m);
     for (let spinHit = 0; spinHit < 2; spinHit++) {
-      for (const m of wwMobs) {
+      for (const m of pathMobs) {
         if (m.hp <= 0) continue;
         damageMobWithCurseMod(engine, m, Math.round(baseDmg * 0.92), stats, now, false);
         if (engine.status !== 'running') return;
@@ -3328,10 +3347,10 @@ function execDiaSkillInTower(
     }
     pushArcEffect(engine, {
       kind: 'whirlwind_spin',
-      x: px,
-      y: py,
+      x: mx,
+      y: my,
       angle: now * 0.01,
-      radius: 124,
+      radius: 130,
       life: 0.55,
       maxLife: 0.55,
       color: '#f8fafc',
@@ -7322,6 +7341,54 @@ export function installDiaArenaSkillsBridge(): void {
     if (!classId) return;
 
     const hasMobs = Array.isArray(this.mobs) && this.mobs.length > 0;
+    const rangedDom = isDiaSkillBarRangedDominant(profile);
+    this.__diaMeleeAuto = !rangedDom;
+
+    // Auto-use D2 belt potions in Auto-Play (Healing / Rejuv for HP, Mana for MP)
+    if ((this.__diaAutoPotionAt || 0) <= now) {
+      const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
+      const mpRatio = this.maxMp > 0 ? this.mp / this.maxMp : 1;
+      const hpThreshold = rangedDom ? 0.45 : 0.55;
+      let usedSlot = false;
+      if (this.hp > 0 && hpRatio < hpThreshold) {
+        const wantKindOrder: Array<'rejuv' | 'healing'> =
+          hpRatio < 0.3 ? ['rejuv', 'healing'] : ['healing', 'rejuv'];
+        for (const wantKind of wantKindOrder) {
+          for (let bIdx = 0; bIdx < 4; bIdx++) {
+            const pid = profile.belt?.[bIdx];
+            if (!pid || (profile.potions?.[pid] || 0) <= 0) continue;
+            if (DIA_D2_POTION_MAP[pid]?.kind === wantKind && useDiaBeltSlot(bIdx as 0 | 1 | 2 | 3)) {
+              usedSlot = true;
+              break;
+            }
+          }
+          if (usedSlot) break;
+        }
+      } else if (mpRatio < 0.22) {
+        for (let bIdx = 0; bIdx < 4; bIdx++) {
+          const pid = profile.belt?.[bIdx];
+          if (!pid || (profile.potions?.[pid] || 0) <= 0) continue;
+          if (DIA_D2_POTION_MAP[pid]?.kind === 'mana' && useDiaBeltSlot(bIdx as 0 | 1 | 2 | 3)) {
+            usedSlot = true;
+            break;
+          }
+        }
+      }
+      if (usedSlot) {
+        this.__diaAutoPotionAt = now + 1400;
+      }
+    }
+
+    // Melee crowd-control survival cry (War Cry stun when >= 3 mobs surround Barbarian)
+    if (!rangedDom && hasMobs && classId === 'barbarian' && (this.__diaAutoWarCryAt || 0) <= now) {
+      const wcRank = profile.skills.bar_war_cry || 0;
+      if (wcRank > 0 && queryMobsSafe(this, this.playerX, this.playerY, 145).length >= 3) {
+        const wcSkill = findSkillInClass(classId, 'bar_war_cry');
+        if (wcSkill && fireDiaSkillInTower(this, classId, wcSkill, wcRank, now, false)) {
+          this.__diaAutoWarCryAt = now + 4500;
+        }
+      }
+    }
 
     // Auto-maintain Barbarian Warcries (BC -> BO -> Shout) & Paladin Holy Shield in Auto-Play
     if (hasMobs && (this.__diaAutoBuffCheckAt || 0) <= now) {
@@ -7349,7 +7416,7 @@ export function installDiaArenaSkillsBridge(): void {
     }
 
     // Proactive Ranged Moving-Shot Kiting (Orb-Walking): preemptively glides away + strafes before mobs close in!
-    if (hasMobs && isDiaSkillBarRangedDominant(profile)) {
+    if (hasMobs && rangedDom) {
       const threat = findNearestMobFrom(this, this.playerX, this.playerY, 285);
       if (threat) {
         const dx = this.playerX - threat.x;
@@ -7408,9 +7475,30 @@ export function installDiaArenaSkillsBridge(): void {
           }
         }
         if (chosenOffset >= 0) {
-          const entry = registeredSlots[chosenOffset];
+          let entry = registeredSlots[chosenOffset];
+          let advanceCursor = true;
+          if (!rangedDom && hasMobs && MELEE_OVERRIDE_SKILLS.has(entry.skillId)) {
+            const nearest = findNearestMobFrom(this, this.playerX, this.playerY, 600);
+            if (nearest && Math.hypot(nearest.x - this.playerX, nearest.y - this.playerY) > 165) {
+              const gapCloser = registeredSlots.find(
+                (s) =>
+                  s.skillId === 'bar_leap_attack' ||
+                  s.skillId === 'bar_leap' ||
+                  s.skillId === 'pal_charge',
+              );
+              if (gapCloser) {
+                entry = gapCloser;
+                advanceCursor = false;
+              } else {
+                this.__diaAutoBarTimer = 0.18;
+                return;
+              }
+            }
+          }
           fireDiaSkillInTower(this, classId, entry.skill, entry.rank, now, false);
-          this.__diaAutoBarCursor = (chosenOffset + 1) % len;
+          if (advanceCursor) {
+            this.__diaAutoBarCursor = (chosenOffset + 1) % len;
+          }
           const isWeaponSkill =
             entry.skill.icon === 'bow' ||
             entry.skill.icon === 'spear' ||

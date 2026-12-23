@@ -1940,23 +1940,45 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   const reinc = Math.max(0, Math.floor(reincarnation || 0));
   const hpCurve =
     reinc === 0
-      ? Math.pow(1.148, safeEp - 1)
-      : 95 * Math.pow(2.45, reinc - 1) * Math.pow(1.064, safeEp - 1);
+      ? Math.pow(1.105, safeEp - 1)
+      : reinc === 1
+        ? 68 * Math.pow(1.072, safeEp - 1)
+        : 210 * Math.pow(2.6, reinc - 2) * Math.pow(1.078, safeEp - 1);
   const dmgCurve =
     reinc === 0
-      ? Math.pow(1.118, safeEp - 1)
-      : 32 * Math.pow(1.85, reinc - 1) * Math.pow(1.048, safeEp - 1);
-  const bossTierMult = 21 + Math.min(18, Math.floor((safeEp - 1) * 0.45)) + reinc * 9;
+      ? Math.pow(1.082, safeEp - 1)
+      : reinc === 1
+        ? 24 * Math.pow(1.055, safeEp - 1)
+        : 58 * Math.pow(1.95, reinc - 2) * Math.pow(1.06, safeEp - 1);
+  const bossTierMult =
+    reinc === 0
+      ? 15 + Math.min(12, Math.floor((safeEp - 1) * 0.35))
+      : reinc === 1
+        ? 26 + Math.min(18, Math.floor((safeEp - 1) * 0.48))
+        : 36 + Math.min(22, Math.floor((safeEp - 1) * 0.55)) + (reinc - 2) * 10;
   const durationSec = Math.min(40, 21 + Math.floor((safeEp - 1) * 0.48));
   const theme = getArenaThemeForEpisode(safeEp, stage.zone);
   const novelQuote = getEpisodeArenaQuote(safeEp);
+
+  const titleKo =
+    reinc === 0
+      ? `[0환생 · 노멀] EP ${safeEp} · ${getStageTitle(safeEp, true)}`
+      : reinc === 1
+        ? `[1환생 · 나이트메어] EP ${safeEp} · ${getStageTitle(safeEp, true)}`
+        : `[${reinc}환생 · 지옥] EP ${safeEp} · ${getStageTitle(safeEp, true)}`;
+  const titleEn =
+    reinc === 0
+      ? `[Normal] EP ${safeEp} · ${getStageTitle(safeEp, false)}`
+      : reinc === 1
+        ? `[Nightmare] EP ${safeEp} · ${getStageTitle(safeEp, false)}`
+        : `[Hell${reinc > 2 ? ` +${reinc - 2}` : ''}] EP ${safeEp} · ${getStageTitle(safeEp, false)}`;
 
   return {
     mode: 'episode',
     episode: safeEp,
     towerFloor: 0,
-    titleKo: `[${reinc}환생] EP ${safeEp} · ${getStageTitle(safeEp, true)}`,
-    titleEn: `[NG+${reinc}] EP ${safeEp} · ${getStageTitle(safeEp, false)}`,
+    titleKo,
+    titleEn,
     durationSec,
     mobHpBase: Math.round(42 * hpCurve),
     mobDmgBase: Math.round(12.5 * dmgCurve),

@@ -7852,3 +7852,14 @@
   - `src/dia/diaItemsData.ts`(`DiaEquipItem.protected`) 및 `src/dia/diaRpgState.ts`(`toggleDiaBagItemProtected`, `sellUncheckedDiaBagItems`) 구현 (LocalStorage 영구 보존, 룬·보석·물약 소모품 미포함).
   - `src/dia/DiaCharacterAndInventory.tsx` 가방 각 아이템에 독립 보관 체크박스(`[data-testid="dia-bag-keep-checkbox-*"]`) 및 가방 상단 `[아이템 처분]` 버튼(`[data-testid="dia-bulk-dispose-btn"]`) 추가. 클릭 시 항상 `"체크박스 하지않은 아이템은 모두 분해됩니다."` 확인 팝업(`[data-testid="dia-dispose-confirm-modal"]`) 표시 후 미체크 아이템 일괄 골드 판매.
 - **검증**: `npm run build` 성공 및 Playwright E2E(`1280×800` 데스크톱, `390×844` 모바일)에서 `boss_bargast.webp`/`boss_bargast_8x3.webp` HTTP `200`, 인벤토리 체크박스 유지 + 미체크 2종 판매(`1150G -> 1799G`) + 룬/물약 보존 + 가로 오버플로 없음 + 콘솔 에러 `0`건 확인.
+
+## 2026-12-23 — 환생별 노멀·나이트메어·지옥 난이도 구분 및 근접 오토 AI·소용돌이 관통·D2 허리띠 물약 자동 사용 개선
+- **0/1/2환생 난이도 3단계 구분 (`src/quest/rpgData.ts`, `src/quest/engine.ts`)**:
+  - **0환생(노멀 · 스토리 체험)**: `getArenaConfigForEpisode`에서 HP(`1.105^(ep-1)`), 공격력(`1.082^(ep-1)`), 보스 배율(`15 + min(12, ...)`) 및 필드 배율(`hpMult: 0.72, atkMult: 0.72`)을 완화하고 타이틀을 `[0환생 · 노멀]` / `[Normal]`로 표기해 막힘 없이 스토리를 체험할 수 있게 조정.
+  - **1환생(나이트메어)**: 저항 패널티(-40%)·흡혈 50%에 맞춰 `hpCurve = 68 * 1.072^(ep-1)`, `dmgCurve = 24 * 1.055^(ep-1)` 및 필드 `hpMult: 28, atkMult: 5.0` 적용 (`[1환생 · 나이트메어]`).
+  - **2환생+(지옥)**: `hpCurve = 210 * 2.6^(reinc-2) * 1.078^(ep-1)`, `dmgCurve = 58 * 1.95^(reinc-2) * 1.06^(ep-1)` 및 필드 `hpMult: 90 * 3^(reinc-2)`로 확실한 스킬 전략·고급 장비 구성이 필수인 엔드게임 난이도로 구분 (`[2환생 · 지옥]`).
+- **D2 공식 무변경 근접(야만용사 등) 자동전투 개선 (`src/quest/arenaEngine.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+  - 근접 오토 시 3마리 이상 몰려도 후퇴하지 않고 적 옆(`idealDist = 50`)에서 선회 교전하며 보스 빨간 장판(`dangerZone`)만 대시로 회피하도록 분리(`__diaMeleeAuto`).
+  - `bar_whirlwind`에 전방/적 방향 최대 `115px` 실제 관통 돌진 이동 및 짧은 회피 프레임(`0.25s`)을 부여하고 경로 위 적을 2타 타격.
+  - 오토 틱에서 `bar_war_cry` 위기 기절(3마리 이상 근접 시), 근접 스킬 사거리(`165px`) 초과 시 `bar_leap_attack`/`bar_leap`/`pal_charge` 돌진 우선(또는 접근 대기), D2 허리띠 물약(HP 30% 미만 활력 우선·치유/마나) 자동 사용 연동.
+- **검증**: `npx tsc --noEmit`(타깃 파일 오류 0건), `npm run build` 성공, `getArenaConfigForEpisode(30, 0/1/2)` 수치 검증 및 Lv.47 야만용사 EP 30 타워모드 Playwright E2E 검증 완료.

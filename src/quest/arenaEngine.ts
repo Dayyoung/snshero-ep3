@@ -1707,7 +1707,8 @@ export class QuestArenaEngine {
         const nearDrop = this.drops[0];
         const nearestMob = this.findNearestMob();
 
-        if (closeMobCount >= 3 && repMag > 0.25) {
+        const isDiaMeleeAuto = Boolean((this as unknown as { __diaMeleeAuto?: boolean }).__diaMeleeAuto);
+        if (!isDiaMeleeAuto && closeMobCount >= 3 && repMag > 0.25) {
           // Dense swarm: glide smoothly away from crowd centroid + gentle orbital drift (no jerky zig-zag)
           const rx = repX / repMag;
           const ry = repY / repMag;
@@ -1726,7 +1727,7 @@ export class QuestArenaEngine {
           const dx = nearestMob.x - this.playerX;
           const dy = nearestMob.y - this.playerY;
           const d = Math.max(1, Math.hypot(dx, dy));
-          const idealDist = heroDef.primaryAttack.projectile ? 165 : 64;
+          const idealDist = isDiaMeleeAuto ? 50 : heroDef.primaryAttack.projectile ? 165 : 64;
           if (d > idealDist + 24) {
             desiredX = (dx / d) * 0.88;
             desiredY = (dy / d) * 0.88;
