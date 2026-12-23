@@ -1972,9 +1972,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         }
 
         let hdPropImg: HTMLImageElement | null = null;
+        let hdPropKind: 'tree' | 'rock' | 'house' | null = null;
         let hdScaleW = 1.15;
         let hdScaleH = 1.18;
-        let hdOffsetY = 0;
 
         // Classify legacy BrowserQuest standing tile clusters and replace with crisp Nano Banana 3 Zelda-chibi HD assets
         if (!hasAnimatedTile && cl.tiles.length > 0) {
@@ -2010,27 +2010,27 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               getDiaZeldaPropImage('prop_oak_tree') ||
               engine.assets?.images?.get('elwin-oak-tree') ||
               null;
+            hdPropKind = 'tree';
             hdScaleW = 1.24;
             hdScaleH = 1.22;
-            hdOffsetY = 4;
           } else if (pineTreeHits >= Math.max(2, totalT * 0.45)) {
             hdPropImg = getDiaZeldaPropImage('prop_pine_tree') || null;
+            hdPropKind = 'tree';
             hdScaleW = 1.22;
             hdScaleH = 1.24;
-            hdOffsetY = 4;
           } else if (palmTreeHits >= Math.max(2, totalT * 0.45)) {
             hdPropImg = getDiaZeldaPropImage('prop_desert_palm') || null;
+            hdPropKind = 'tree';
             hdScaleW = 1.25;
             hdScaleH = 1.25;
-            hdOffsetY = 4;
           } else if (cliffRockHits >= Math.max(2, totalT * 0.4)) {
             hdPropImg =
               spanTilesW >= 2 || spanTilesH >= 2
                 ? getDiaZeldaPropImage('prop_cliff_rock') || getDiaZeldaPropImage('prop_moss_rocks')
                 : getDiaZeldaPropImage('prop_moss_rocks') || getDiaZeldaPropImage('prop_cliff_rock');
+            hdPropKind = 'rock';
             hdScaleW = 1.18;
             hdScaleH = 1.14;
-            hdOffsetY = 6;
           } else if (cobblePadHits >= Math.max(2, totalT * 0.6)) {
             // Flat stone plaza tiles accidentally promoted into standing cluster: skip noisy sprite
             continue;
@@ -2043,9 +2043,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ].filter(Boolean);
             if (housePool.length > 0) {
               hdPropImg = housePool[posHash % housePool.length];
+              hdPropKind = 'house';
               hdScaleW = 1.22;
               hdScaleH = 1.2;
-              hdOffsetY = 8;
             }
           }
         }
@@ -2090,43 +2090,69 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         drawQueue.push({
           sortKey: cx + footTy,
           draw: () => {
-            // Soft ground contact shadow lifts the object cleanly off the isometric floor
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
-            ctx.beginPath();
-            ctx.ellipse(sx, sy + 2, spanW * 0.44, Math.max(4, Math.min(spanH * 0.16, isoH * 0.6)), 0, 0, Math.PI * 2);
-            ctx.fill();
-
             if (hdPropImg) {
               const drawW = spanW * hdScaleW;
               const drawH = spanH * hdScaleH;
-              ctx.drawImage(hdPropImg, sx - drawW * 0.5, sy - drawH + hdOffsetY, drawW, drawH);
-            } else if (bakedCanvas) {
-              ctx.drawImage(bakedCanvas, sx - spanW * 0.5, sy - spanH, spanW, spanH);
+              const sinkFrac =
+                hdPropKind === 'rock' ? 0.115 : hdPropKind === 'house' ? 0.095 : 0.085;
+              const shadowY = sy - drawH * (hdPropKind === 'rock' ? 0.035 : 0.025);
+              const shadowRx =
+                drawW * (hdPropKind === 'tree' ? 0.28 : hdPropKind === 'rock' ? 0.39 : 0.41);
+              const shadowRy = Math.max(
+                4,
+                Math.min(drawH * (hdPropKind === 'tree' ? 0.08 : 0.105), isoH * 0.46),
+              );
+              // Tight two-stage grounded contact shadow right beneath base/roots
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.20)';
+              ctx.beginPath();
+              ctx.ellipse(sx, shadowY, shadowRx * 1.14, shadowRy * 1.18, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+              ctx.beginPath();
+              ctx.ellipse(sx, shadowY - 1, shadowRx * 0.82, shadowRy * 0.78, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.drawImage(
+                hdPropImg,
+                sx - drawW * 0.5,
+                sy - drawH + drawH * sinkFrac,
+                drawW,
+                drawH,
+              );
             } else {
-              for (let i = 0; i < cl.tiles.length; i++) {
-                const t = cl.tiles[i];
-                let tileId = t.tid - 1;
-                if (tileId < 0) continue;
-                const animDef = world?.animated?.[String(t.tid)];
-                if (animDef && animDef.l > 1) {
-                  const delay = animDef.d || 160;
-                  tileId += Math.floor(sceneTime / delay + (t.gx * 2 + t.gy) / 3) % animDef.l;
+              // Soft ground contact shadow for legacy tilesheet clusters
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.26)';
+              ctx.beginPath();
+              ctx.ellipse(sx, sy - 2, spanW * 0.4, Math.max(4, Math.min(spanH * 0.14, isoH * 0.5)), 0, 0, Math.PI * 2);
+              ctx.fill();
+              if (bakedCanvas) {
+                ctx.drawImage(bakedCanvas, sx - spanW * 0.5, sy - spanH, spanW, spanH);
+              } else {
+                for (let i = 0; i < cl.tiles.length; i++) {
+                  const t = cl.tiles[i];
+                  let tileId = t.tid - 1;
+                  if (tileId < 0) continue;
+                  const animDef = world?.animated?.[String(t.tid)];
+                  if (animDef && animDef.l > 1) {
+                    const delay = animDef.d || 160;
+                    tileId += Math.floor(sceneTime / delay + (t.gx * 2 + t.gy) / 3) % animDef.l;
+                  }
+                  const srcX = (tileId % tilesetCols) * artTile;
+                  const srcY = Math.floor(tileId / tilesetCols) * artTile;
+                  const dx = (t.gx - cx) * objScale;
+                  const dy = (t.gy - (cl.by1 + 1)) * objScale;
+                  ctx.drawImage(
+                    tilesheet,
+                    srcX,
+                    srcY,
+                    artTile,
+                    artTile,
+                    sx + dx,
+                    sy + dy,
+                    Math.ceil(objScale) + 0.5,
+                    Math.ceil(objScale) + 0.5,
+                  );
                 }
-                const srcX = (tileId % tilesetCols) * artTile;
-                const srcY = Math.floor(tileId / tilesetCols) * artTile;
-                const dx = (t.gx - cx) * objScale;
-                const dy = (t.gy - (cl.by1 + 1)) * objScale;
-                ctx.drawImage(
-                  tilesheet,
-                  srcX,
-                  srcY,
-                  artTile,
-                  artTile,
-                  sx + dx,
-                  sy + dy,
-                  Math.ceil(objScale) + 0.5,
-                  Math.ceil(objScale) + 0.5,
-                );
               }
             }
           },
