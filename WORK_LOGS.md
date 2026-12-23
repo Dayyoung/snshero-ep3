@@ -7533,3 +7533,12 @@
   - **캐릭터 스탯창 & 툴팁 UI** (`src/dia/DiaCharacterAndInventory.tsx`):
     - 툴팁에 LAEK/MAEK 표시 추가, 간편/전문가 스탯창에 `방어(회피) / 막기`, `피흡 / 마흡`, `처생 / 마생`, `무기 보정` 및 활성 버프(전투 지시/외침/신성한 방패) 배지 추가. 모바일(`390px`) 말줄임 방지를 위해 `flex-col sm:flex-row` 2단 반응형 적용.
 - **검증**: `npm run build` 통과(`EXIT=0`), `tsc --noEmit` 수정 파일 0에러, `npx tsx` D2R 공식/버프/자동스탯 검증 전항목 통과, Playwright 데스크톱(`1280×800 ko`)·모바일(`390×844 ko/en`) 실측(`errors: []`, `overflowX: false`, 외침 방어 +100% / 방어 578(92%) / 피흡·마흡 16%/4% / 처생·마생 +10/+2 / 무기 보정 힘×1.1% 실측 확인).
+
+## 2026-12-23 — 웹소설 40화 기반 NPC 대사 스크립트 전면 개편 (한국어/영문 동시 정합성 확보)
+- **요구사항**: 게임 내 40화 에피소드 및 필드·마을 NPC 대화문이 기계적·제4의 벽(버튼/UI/광고/카드) 안내조이거나 자문자답·사망/엉뚱한 화자 오류를 포함하는 문제를 해결하고, 실제 웹소설 40화 원문(`public/novel-assets/episode_01.md`~`episode_40.md`)의 서사·말투·명대사 기반으로 한/영 대사를 자연스럽게 재작성.
+- **수정 내역**:
+  - **오픈월드 정주 NPC 12종** (`src/quest/openWorldData.ts`): 제4의 벽 안내 문구(`배 버튼`, `타워 소탕전` 등)를 전면 제거하고 엘윈 장로·그림리·말퓨온·론돌·레오나르 등 캐릭터별 서사 대사 및 안부(ko/en)로 전면 교체, `amb-mistlake-ferryman` 초상화를 `PORTRAITS.rondol`로 복원 및 레오나르·가웨인 직함 정정.
+  - **엘윈 마을 순회 NPC 6종 및 시설 안내** (`src/quest/elwinHubData.ts`): 구 `/card`·광고·바게트/무지개 동산 안내 문구를 제거하고 엘윈 마을 생활사·모험가 소문 기반 한/영 대사(`linesKo`/`linesEn`)로 재작성.
+  - **40화 에피소드 캠페인 대화** (`src/quest/storyCampaign.ts`): 1~40화 전 화(`EPISODE_BLUEPRINTS`)의 NPC 대화·보스 대사·승리 문구를 웹소설 핵심 대사(`봄은 결코 길을 잃지 않을 걸세`, `성진호흡`, `순백의 유리 불씨`, `십자 흉터의 지도` 등) 중심으로 재작성하고 구조적 화자 오류 7건 수정(EP13 레오나르 자문자답→실리아&카단 대화, EP18 19 20 실피드 여왕·에올루스 자문자답 및 `보안 가동` 오류→실리아·카단·론돌·제피르 코덱스 서사, EP28 `victoryPortrait`→`PORTRAITS.kadan`, EP32 메타 지문 제거, EP39 `Spirit of Ignis`→실리아·카단·아르투스 잔념 해방).
+  - **타워·보스 페이즈 조우 대사** (`src/hearthstone/storyEncounterData.ts`): `EPISODE_DIALOGUE_SEEDS` 1~40화의 한/영 대화 및 승리 문구를 개편된 40화 서사에 맞춰 일괄 정합화하고, EP18의 `BLACK SANCTUM SECURITY ACTIVE` / `INCINERATE` 기계식 대사를 검은 성전 기억 석판 서사로 교체.
+- **검증**: `npm run build` 통과(`EXIT=0`), `tsc --noEmit` 기준 `openWorldData.ts`·`elwinHubData.ts`·`storyEncounterData.ts` 0에러 확인(`storyCampaign.ts`는 기존 몹 `NpcSpriteOverrideKind` 미정의 8건 외 신규 에러 없음), `npx tsx` 대사 전수 검증(40개 스테이지·41개 조우 시드·12명 정주 NPC·6명 순회 NPC·14개 시설 전부 한/영 공백 없음, 영문 내 한글 혼입 0건, 자문자답 0건, 제4의 벽 잔재 0건), Playwright 모바일(`390×844` `?lang=ko`/`?lang=en`) 스모크 검증 통과(`overflowOk: true`, `consoleErrors: []`, `pageErrors: []`).
