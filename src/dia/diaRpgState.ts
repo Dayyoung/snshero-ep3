@@ -5,6 +5,10 @@ import {
   type DiaSkillDef,
 } from './diaSkillsData';
 import {
+  getDiaBuildPresetById,
+  type DiaClassBuildPreset,
+} from './diaBuildPresets';
+import {
   DIA_D2_BASES,
   DIA_D2_BASE_MAP,
   computeDiaWeaponDisplayRange,
@@ -92,6 +96,8 @@ export interface DiaRpgProfile {
   version: 1;
   nickname: string;
   classId: DiaClassId | null;
+  /** Selected class build preset ID for AI auto-skill allocation */
+  activeBuildId?: string | null;
   ep4SetupCompleted: boolean;
   level: number;
   reincarnation?: number;
@@ -1708,7 +1714,11 @@ export function bankEarlyDiaSkillPoints(_points: number, arenaLevel?: number): {
   return { total: p.unspentSkillPoints, gained };
 }
 
-export function completeEp4Setup(nickname: string, classId: DiaClassId): void {
+export function completeEp4Setup(
+  nickname: string,
+  classId: DiaClassId,
+  buildId?: string | null,
+): void {
   const cleanName = nickname.trim().slice(0, 16) || (runtimeState.lang === 'ko' ? '카단' : 'Kadan');
   const p = runtimeState.profile;
   p.nickname = cleanName;
@@ -1717,6 +1727,8 @@ export function completeEp4Setup(nickname: string, classId: DiaClassId): void {
     p.skillBar = [null, null, null, null];
   }
   p.classId = classId;
+  const preset = getDiaBuildPresetById(classId, buildId || p.activeBuildId);
+  p.activeBuildId = preset?.id || null;
   p.ep4SetupCompleted = true;
   reconcileDiaSkillPoints(p);
   runtimeState.showEp4Modal = false;
@@ -2078,9 +2090,111 @@ export function investDiaStat(stat: keyof DiaCoreStats, amount = 1): boolean {
   return true;
 }
 
+function findNextInvestablePrereq(
+  p: DiaRpgProfile,
+  skillId: string,
+  visited = new Set<string>(),
+): DiaSkillDef | null {
+  if (!p.classId || visited.has(skillId)) return null;
+  visited.add(skillId);
+  const skill = findSkillInClass(p.classId, skillId);
+  if (!skill) return null;
+  for (const preId of skill.prereqs) {
+    if ((p.skills[preId] || 0) >= 1) continue;
+    const preSkill = findSkillInClass(p.classId, preId);
+    if (!preSkill) continue;
+    const preCheck = canUnlockOrUpgradeSkill(p, preSkill);
+    if (preCheck.canInvest) return preSkill;
+    const deeper = findNextInvestablePrereq(p, preId, visited);
+    if (deeper) return deeper;
+  }
+  return null;
+}
+
+function pickNextSkillForBuild(
+  p: DiaRpgProfile,
+  preset: DiaClassBuildPreset,
+): DiaSkillDef | null {
+  if (!p.classId) return null;
+  for (const step of preset.plan) {
+    const skill = findSkillInClass(p.classId, step.skillId);
+    if (!skill) continue;
+    const curRank = p.skills[skill.id] || 0;
+    const cap = Math.min(skill.maxRank, step.targetRank);
+    if (curRank >= cap) continue;
+    const check = canUnlockOrUpgradeSkill(p, skill);
+    if (check.canInvest) return skill;
+    const prereqSkill = findNextInvestablePrereq(p, skill.id);
+    if (prereqSkill) return prereqSkill;
+  }
+  return null;
+}
+
+function syncBuildSkillBar(p: DiaRpgProfile, preset: DiaClassBuildPreset): void {
+  if (!p.classId) return;
+  const learnedOrdered: string[] = [];
+  for (const id of preset.skillBar) {
+    if ((p.skills[id] || 0) > 0 && !learnedOrdered.includes(id)) {
+      learnedOrdered.push(id);
+    }
+  }
+  for (const step of preset.plan) {
+    if (learnedOrdered.length >= 4) break;
+    if ((p.skills[step.skillId] || 0) > 0 && !learnedOrdered.includes(step.skillId)) {
+      learnedOrdered.push(step.skillId);
+    }
+  }
+  for (const id of Object.keys(p.skills)) {
+    if (learnedOrdered.length >= 4) break;
+    if ((p.skills[id] || 0) > 0 && !learnedOrdered.includes(id)) {
+      learnedOrdered.push(id);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    if (learnedOrdered[i]) {
+      p.skillBar[i] = learnedOrdered[i];
+    }
+  }
+}
+
 /**
- * Automatically invests unspent skill points into the active class's recommended
- * Diablo II leveling build (and fills any empty skill bar slots via investDiaSkill).
+ * Selects a class build preset and lets the AI immediately invest all unspent skill points
+ * following that build's prerequisites, core skills, synergies, and 4-slot skill bar order.
+ */
+export function selectDiaBuildAndAutoInvest(
+  buildId: string,
+  investNow = true,
+): {
+  preset: DiaClassBuildPreset | null;
+  spent: number;
+  investedNamesKo: string[];
+  investedNamesEn: string[];
+} {
+  const p = runtimeState.profile;
+  if (!p.classId) {
+    return { preset: null, spent: 0, investedNamesKo: [], investedNamesEn: [] };
+  }
+  const preset = getDiaBuildPresetById(p.classId, buildId);
+  if (!preset) {
+    return { preset: null, spent: 0, investedNamesKo: [], investedNamesEn: [] };
+  }
+  p.activeBuildId = preset.id;
+  if (investNow && p.unspentSkillPoints > 0) {
+    const res = autoInvestRecommendedDiaSkills();
+    return { preset, ...res };
+  }
+  syncBuildSkillBar(p, preset);
+  notify(
+    runtimeState.lang === 'ko'
+      ? `빌드 설정: ${preset.nameKo} (다음 레벨업부터 AI가 자동 투자합니다)`
+      : `Build set: ${preset.nameEn} (AI will auto-invest on level-up)`,
+  );
+  return { preset, spent: 0, investedNamesKo: [], investedNamesEn: [] };
+}
+
+/**
+ * Automatically invests unspent skill points into the active class's chosen Diablo II
+ * build preset (resolving prerequisites & synergies automatically) and syncs the skill bar.
  */
 export function autoInvestRecommendedDiaSkills(): {
   spent: number;
@@ -2090,26 +2204,40 @@ export function autoInvestRecommendedDiaSkills(): {
   const investedNamesKo: string[] = [];
   const investedNamesEn: string[] = [];
   let spent = 0;
+  const startProfile = runtimeState.profile;
+  const preset = startProfile.classId
+    ? getDiaBuildPresetById(startProfile.classId, startProfile.activeBuildId)
+    : null;
+  if (preset && !startProfile.activeBuildId) {
+    startProfile.activeBuildId = preset.id;
+  }
 
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 120; i++) {
     const p = runtimeState.profile;
     if (!p.classId || p.unspentSkillPoints <= 0) break;
-    const choices = pickDiaSkillChoices(p, 1, { effectiveLevel: p.level });
-    if (choices.length === 0) break;
-    const target = choices[0].skill;
+    let target: DiaSkillDef | null = preset ? pickNextSkillForBuild(p, preset) : null;
+    if (!target) {
+      const choices = pickDiaSkillChoices(p, 1, { effectiveLevel: p.level });
+      if (choices.length === 0) break;
+      target = choices[0].skill;
+    }
     if (!investDiaSkill(target.id, 1)) break;
     spent += 1;
     investedNamesKo.push(target.nameKo);
     investedNamesEn.push(target.nameEn);
   }
 
+  if (preset) {
+    syncBuildSkillBar(runtimeState.profile, preset);
+  }
+
   if (spent > 0) {
-    const uniqueKo = Array.from(new Set(investedNamesKo)).join(', ');
-    const uniqueEn = Array.from(new Set(investedNamesEn)).join(', ');
+    const uniqueKo = Array.from(new Set(investedNamesKo)).slice(0, 4).join(', ');
+    const uniqueEn = Array.from(new Set(investedNamesEn)).slice(0, 4).join(', ');
     notify(
       runtimeState.lang === 'ko'
-        ? `추천 빌드 자동 투자 (${spent}P): ${uniqueKo}`
-        : `Auto-invested (${spent}P): ${uniqueEn}`,
+        ? `${preset ? `[${preset.nameKo}] ` : ''}AI 자동 투자 (${spent}P): ${uniqueKo}`
+        : `${preset ? `[${preset.nameEn}] ` : ''}AI Auto-invested (${spent}P): ${uniqueEn}`,
     );
   }
 
@@ -3623,13 +3751,18 @@ export function respecStatsOnly(): void {
   );
 }
 
-export function respecClassAndFullReset(newClassId: DiaClassId): void {
+export function respecClassAndFullReset(
+  newClassId: DiaClassId,
+  buildId?: string | null,
+): void {
   const p = runtimeState.profile;
   const statRefund =
     p.investedStats.str + p.investedStats.dex + p.investedStats.vit + p.investedStats.ene;
   const skillRefund = Object.values(p.skills).reduce((sum, r) => sum + (r || 0), 0);
 
   p.classId = newClassId;
+  const preset = getDiaBuildPresetById(newClassId, buildId);
+  p.activeBuildId = preset?.id || null;
   p.ep4SetupCompleted = true;
   p.investedStats = { str: 0, dex: 0, vit: 0, ene: 0 };
   p.skills = {};
@@ -3640,11 +3773,15 @@ export function respecClassAndFullReset(newClassId: DiaClassId): void {
   p.unspentStatPoints += statRefund;
   reconcileDiaSkillPoints(p);
   const unequippedCount = unequipUnmetRequirements(p);
+  let autoSpent = 0;
+  if (preset && p.unspentSkillPoints > 0) {
+    autoSpent = autoInvestRecommendedDiaSkills().spent;
+  }
   const cls = DIA_CLASS_MAP[newClassId];
   notify(
     runtimeState.lang === 'ko'
-      ? `전직 완료: ${cls.nameKo}! 스킬 ${skillRefund}점·스탯 ${statRefund}점 전액 환급 (레벨·골드·장비·룬·보석 100% 보존)${unequippedCount > 0 ? ` · 요구치 미달 장비 ${unequippedCount}개 가방 이동` : ''}`
-      : `Class changed to ${cls.nameEn}! Refunded ${skillRefund} skill & ${statRefund} stat pts (all items/runes/gems preserved).`,
+      ? `전직 완료: ${cls.nameKo}${preset ? ` [${preset.nameKo}]` : ''}!${autoSpent > 0 ? ` AI 스킬 ${autoSpent}점 자동 투자 ·` : ` 스킬 ${skillRefund}점·`} 스탯 ${statRefund}점 환급${unequippedCount > 0 ? ` · 요구치 미달 장비 ${unequippedCount}개 가방 이동` : ''}`
+      : `Class changed to ${cls.nameEn}${preset ? ` [${preset.nameEn}]` : ''}!${autoSpent > 0 ? ` AI auto-invested ${autoSpent} skill pts ·` : ''} Refunded ${statRefund} stat pts.`,
   );
 }
 

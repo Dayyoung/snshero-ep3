@@ -1018,9 +1018,28 @@ export const QuestApp: React.FC = () => {
         episode: safeEp,
       });
     };
+    window.__launchTestEpisode = (ep: number) => {
+      const safeEp = Math.max(1, Math.min(40, Math.round(Number(ep) || 1)));
+      setActiveArenaReq(null);
+      setWhirlwindReq(null);
+      setActiveModal(null);
+      setFarmAltarManualOpen(false);
+      farmRepeatRef.current = null;
+      setFarmRepeatEpisode(null);
+      engineRef.current?.clearPendingFacilityModal();
+      engineRef.current?.setArenaSuspended(false);
+      if (engineRef.current?.save) {
+        engineRef.current.save.highestUnlockedStage = Math.max(
+          engineRef.current.save.highestUnlockedStage || 1,
+          safeEp,
+        );
+      }
+      engineRef.current?.selectAndPlayStage(safeEp);
+    };
     return () => {
       delete window.__openFarmAltarModal;
       delete window.__launchTestActBossBattle;
+      delete window.__launchTestEpisode;
     };
   }, []);
 

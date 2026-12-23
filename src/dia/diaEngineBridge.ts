@@ -59,6 +59,7 @@ declare global {
     __diaRollSupplyChestItems?: (tier: 'bronze' | 'silver' | 'gold', heroLevel: number) => any[];
     __openFarmAltarModal?: () => void;
     __launchTestActBossBattle?: (ep: number) => void;
+    __launchTestEpisode?: (ep: number) => void;
   }
 }
 
@@ -439,6 +440,38 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
       isEn
         ? `[TEST BOSS] Summoning ACT ${spec.act} (EP ${spec.episode}) · ${spec.nameEn}!`
         : `[테스트 보스] ACT ${spec.act} (EP ${spec.episode}) · ${spec.nameKo} 특별 보스전 진입!`,
+    );
+    return true;
+  }
+
+  // /test ep<N> | /test ep <N> (e.g. /test ep4, /test ep 10) -> Start immediately at Episode N
+  const testEpMatch = normalized.match(/^\/test\s*ep\s*(\d+)$/);
+  if (testEpMatch) {
+    const targetEp = Math.max(1, Math.min(40, parseInt(testEpMatch[1], 10)));
+    if (typeof window !== 'undefined' && typeof window.__launchTestEpisode === 'function') {
+      window.__launchTestEpisode(targetEp);
+    } else if (activeEngine) {
+      if (activeEngine.save) {
+        activeEngine.save.highestUnlockedStage = Math.max(
+          activeEngine.save.highestUnlockedStage || 1,
+          targetEp,
+        );
+      }
+      if (typeof activeEngine.selectAndPlayStage === 'function') {
+        activeEngine.selectAndPlayStage(targetEp);
+      } else if (typeof activeEngine.loadStage === 'function') {
+        activeEngine.started = true;
+        activeEngine.loadStage(targetEp, true, true);
+      }
+    }
+    syncDiaEngineContext({ episode: targetEp, started: true });
+    if (targetEp === 4 && !getDiaRpgState().profile.ep4SetupCompleted) {
+      openEp4SetupModal(true);
+    }
+    pushDiaSystemChatAndToast(
+      isEn
+        ? `[TEST] Started Episode ${targetEp}!`
+        : `[테스트] 에피소드 ${targetEp} 시작으로 이동했습니다!`,
     );
     return true;
   }

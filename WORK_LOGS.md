@@ -7979,3 +7979,11 @@
   - `FarmAltarModal`에서 4대 액트 특별 보스 카드 및 EP 1~40 선택 후 스토리 진행도에 영향 없이(`completeArenaBattle({ isFarmRepeat: true })`) 연속 반복 사냥 루프(승리 자동 재입장 · HUD 반복 카운터 · `[중지]` 토글) 실행.
   - 빠른 검증용 슬래시 명령어 `/test farm`, `/test boss <1|2|3|4|10|20|30|38>` 추가.
 - **검증**: `npm run build`(성공), `npx tsc --noEmit`(신규/수정 파일 오류 0건), `npx tsx` 액트 보스 4종 스케일·드랍 검증 통과, Playwright E2E(`/game.html?lang=ko` `390×844` 모바일 & `/game.html?lang=en` `1280×800` 데스크톱)에서 앵벌재단 가로 오버플로 0건(`390px`)·EP 38 심연화신 루시안 보스전 & 자동 반복 재입장(`1회 완료`)·EP 20 리바이어던 영문 UI·콘솔/페이지 에러 `0`건 확인.
+
+## 2026-12-24 — 직업 선택 후 간편 스킬·스탯 선택 팝업 연동 수정 및 `/test ep<N>` 명령어 추가
+- **직업 선택 직후 간편 3택 빌드/스킬 선택 및 스탯 창 연쇄 오픈 (`src/dia/diaRpgState.ts`, `src/dia/DiaRpgOverlay.tsx`)**:
+  - `completeEp4Setup`에서 스킬 포인트를 UI 팝업 표시 전에 소진하던 자동 투자 로직을 제거하고, 캠프파이어 직업 선택 폼 제출 및 전직 성소(`dia-sanctuary-confirm-ok`) 확정 시 `skill_picker`(3택 빌드 간편 선택창)가 즉시 열리도록 연동.
+  - `skill_picker`에서 빌드 카드 클릭 시 잔여 스킬 포인트가 0이고 미투자 스탯 포인트가 있으면 `transitionAfterSkillsInvested()`를 통해 `char`(스탯 투자 모달)로 자연스럽게 이어지도록 수정.
+- **`/test ep<N>` 테스트 슬래시 명령어 추가 (`src/quest/QuestApp.tsx`, `src/dia/diaEngineBridge.ts`)**:
+  - `window.__launchTestEpisode(ep)` 등록 및 `/test ep4`, `/test ep10` 등 `/test ep<N>` 입력 시 해당 에피소드를 즉시 해금·시작하도록 구현(`targetEp === 4`이고 미설정 상태면 캠프파이어 직업 선택 모달 자동 오픈).
+- **검증**: `npm run build` 성공, Playwright E2E(`/game.html?lang=ko` `390×844` 모바일 및 `/game.html?lang=en` `1280×800` 데스크톱)에서 `/test ep4` → 캠프파이어 직업 선택 → `dia-build-quick-picker-modal` → 빌드 선택 후 `dia-char-stats-modal` 연쇄 전환 및 `/test ep10` 진입·앱 에러 `0`건 확인.
