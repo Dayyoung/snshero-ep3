@@ -7927,3 +7927,13 @@
 - **검증 결과**:
   - `npm run build` 통과 (`EXIT=0`, 1,923 modules).
   - Playwright E2E 실측: 데스크톱(`1280×800`, `?lang=ko`, 중앙 `448×230`) 및 모바일(`390×844`, `?lang=en`, 중앙 `366×250`) 모두 팝업 노출·확인 실행 후 정상 닫힘·가로 스크롤 `0px`·앱 콘솔 에러 `0`건 확인.
+
+## 2026-12-23 — D2R 드랍률 버그 2건 수정 및 사냥 속도 기반 잡물약·일반장비 드랍 페이싱 보정
+- **버그 수정**:
+  - `src/dia/diaDropEngine.ts` (`rollD2MonsterDrops`): 산타 고블린/무지개 동산 2배 버프(`dropRateMult=2`) 시 `NoDrop`을 `/ mult`로 나누고 동시에 `picks`·`maxDrops`를 `* mult` 하여 일반 몹 드랍이 **약 4.5배로 폭증**하던 버그 수정(`adjNoDrop`은 원작 D2R `/players` 공식 그대로 유지, `picks`/`maxDrops`만 배수 적용해 정확히 `2.0x` 유지).
+  - `src/dia/diaEngineBridge.ts` (`openChest`, `grantFieldMobDrops`): 기존 Quest 드랍 필터에서 물약·허브(`potion|hp|mp|elixir|herb`)가 그대로 남아 D2 물약과 **2중 중복 드랍**되던 문제 수정(기존 금화 `gold|coin`만 보존, 장비·물약·보석·룬은 100% D2R 단일 경로로 통일).
+- **사냥 속도 체감 보정 (`src/dia/diaDropEngine.ts` `DIA_TC_ARCHETYPES`)**:
+  - SNSHero의 빠른 광역 오토 사냥 밀도에 맞춰 일반 몹의 잡물약·일반 장비 도배를 완화하고 정예·보스·희귀 드랍의 가치를 강조 (`normal_h2h`: `noDrop 100→160`, `equip 16→10`, `junk 21→7`; `wraith_ghost`: `noDrop 75→110`, `junk 4→2`; `hell_bovine`: `noDrop 100→150`, `equip 19→11`, `junk 19→7`; `unique_elite`: `extraPotionPicks 2→1`; `act_boss`: `junk 5→2`; `chest`: `junk 18→10`).
+- **검증 결과**:
+  - 20,000회 몬테카를로 시뮬레이션(`/players 1` 일반 몹): 총 드랍률 `24.4% → 9.86%` (`equip 5.82%`, `potion 3.52%`, `good 0.53%`), 2배 버프 배율 `4.5x → 1.924x` (정상 2배) 검증 통과.
+  - `npm run build` 통과 (`EXIT=0`, 1,923 modules) 및 Playwright E2E(`1280×800 ?lang=ko`, `390×844 ?lang=en`) 통과.

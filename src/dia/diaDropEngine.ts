@@ -78,43 +78,43 @@ export const DIA_TC_ARCHETYPES: Record<DiaMonsterArchetype, DiaTcArchetypeConfig
   normal_h2h: {
     picks: 1,
     maxDrops: 1,
-    noDrop: 100,
+    noDrop: 160,
     gold: 21,
-    equip: 16,
-    junk: 21,
+    equip: 10,
+    junk: 7,
     good: 2,
     qualityFactor: 0,
   },
   wraith_ghost: {
     picks: 1,
     maxDrops: 1,
-    noDrop: 75,
+    noDrop: 110,
     gold: 21,
     equip: 0, // Ghosts cannot drop weapons/armor -> concentrated Rune/Charm/Gem source!
-    junk: 4,
+    junk: 2,
     good: 4,
     qualityFactor: 0,
   },
   hell_bovine: {
     picks: 1,
     maxDrops: 1,
-    noDrop: 100,
+    noDrop: 150,
     gold: 19,
-    equip: 19,
-    junk: 19,
+    equip: 11,
+    junk: 7,
     good: 3,
     qualityFactor: 0,
   },
   unique_elite: {
     picks: 1,
-    maxDrops: 3,
+    maxDrops: 2,
     noDrop: 0,
     gold: 0,
     equip: 52,
     junk: 0,
     good: 6,
     qualityFactor: 420,
-    extraPotionPicks: 2,
+    extraPotionPicks: 1,
   },
   act_boss: {
     picks: 6,
@@ -122,7 +122,7 @@ export const DIA_TC_ARCHETYPES: Record<DiaMonsterArchetype, DiaTcArchetypeConfig
     noDrop: 15,
     gold: 5,
     equip: 52,
-    junk: 5,
+    junk: 2,
     good: 3,
     qualityFactor: 680,
   },
@@ -132,7 +132,7 @@ export const DIA_TC_ARCHETYPES: Record<DiaMonsterArchetype, DiaTcArchetypeConfig
     noDrop: 38,
     gold: 22,
     equip: 24,
-    junk: 18,
+    junk: 10,
     good: 4,
     qualityFactor: 120,
   },
@@ -1194,7 +1194,8 @@ export function rollD2MonsterDrops(params: {
   const tc = DIA_TC_ARCHETYPES[params.archetype];
   const mult = Math.max(1, params.dropRateMult || 1);
   const probSum = tc.gold + tc.equip + tc.junk + tc.good;
-  const adjNoDrop = computeAdjustedNoDrop(tc.noDrop, probSum, params.playersCount) / mult;
+  // Keep authentic D2R NoDrop intact; apply dropRateMult solely via picks/maxDrops so 2x buff yields an exact 2.0x expected drop rate (not ~4.5x).
+  const adjNoDrop = computeAdjustedNoDrop(tc.noDrop, probSum, params.playersCount);
   const totalDenominator = adjNoDrop + probSum;
   const picks = Math.max(1, Math.round(tc.picks * mult));
   const maxDrops = Math.max(1, Math.round(tc.maxDrops * mult));

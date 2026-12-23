@@ -1088,7 +1088,8 @@ export function installDiaRpgBridge(): void {
       if (Array.isArray(this.items) && this.items.length > prevLen) {
         for (let i = this.items.length - 1; i >= prevLen; i--) {
           const it = this.items[i];
-          if (it && !it.__diaDrop && !/gold|coin|potion|hp|mp|elixir|herb/i.test(String(it.kind || ''))) {
+          // Keep legacy gold/coin pickups only; strip legacy Quest equip & potion/herb drops so D2R rollD2MonsterDrops is the single drop source.
+          if (it && !it.__diaDrop && !/gold|coin/i.test(String(it.kind || ''))) {
             this.items.splice(i, 1);
           }
         }
@@ -1138,7 +1139,8 @@ export function installDiaRpgBridge(): void {
       if (Array.isArray(this.items) && this.items.length > prevLen) {
         for (let i = this.items.length - 1; i >= prevLen; i--) {
           const it = this.items[i];
-          if (it && !it.__diaDrop && !/gold|coin|potion|hp|mp|elixir|herb/i.test(String(it.kind || ''))) {
+          // Keep legacy gold/coin pickups only; strip legacy Quest equip & potion/herb drops so D2R rollD2MonsterDrops is the single drop source.
+          if (it && !it.__diaDrop && !/gold|coin/i.test(String(it.kind || ''))) {
             this.items.splice(i, 1);
           }
         }
