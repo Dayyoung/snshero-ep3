@@ -2282,6 +2282,20 @@ export function recomputeSocketedItem(item: DiaEquipItem): DiaEquipItem {
       ? item.reqLevel
       : baseDef?.reqLevel || item.reqLevel;
 
+  // Authentic D2R Armor Enhanced Defense (`+% EDef`) rule:
+  // Any armor/helm/shield/gloves/belt/boots with +% EDef ALWAYS uses `(maxac + 1)` as base defense (never random min..max)!
+  if (item.slot !== 'weapon' && baseDef?.baseDef && (combined.edefPct || 0) > 0) {
+    const ethMult = item.ethereal ? 1.5 : 1.0;
+    const maxPlusOne = Math.floor((baseDef.baseDef[1] + 1) * ethMult);
+    const scaledDef = Math.floor(maxPlusOne * (1 + (combined.edefPct || 0) / 100));
+    // Preserve any flat +def bonus from sockets/uniques on top of base roll
+    const flatExtra = Math.max(0, (combined.def || 0) - (cleanBaseStats.def || 0));
+    combined = {
+      ...combined,
+      def: Math.max(combined.def || 0, scaledDef + flatExtra),
+    };
+  }
+
   // Compute authentic D2R weapon min-max damage & WSM (e.g. Crystal Sword 5-15, WSM 0; Phase Blade 31-35, WSM -30)
   let dmgMin = item.dmgMin;
   let dmgMax = item.dmgMax;

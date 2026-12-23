@@ -2,6 +2,23 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 15:03 KST] [SNSHero(`/game.html`) 디아블로 2 방어구 랜덤·`(maxac+1)` EDef 절대 규칙 · 양손무기(2H) 규칙 · 가방/슬롯 `min–max`/`DEF` 표기 · Nano Banana 3 아이템 배치 #2 (4종)]
+- **적용된 디아블로 2 무기/방어구 규칙 및 UI 내역**:
+  1. **원작 D2R 방어구 방어력 랜덤 & `(maxac + 1)` EDef 절대 규칙 구현 (`src/dia/diaDropEngine.ts`, `src/dia/diaD2UniquesSetsRunewords.ts`, `src/dia/diaItemsData.ts`)**:
+     - 일반 방어구 방어도를 `armor.txt` `[minac, maxac]` 균등 정수 랜덤으로 롤링(잔여 11종 베이스 `totemic_mask`~`greaves` `baseDef` 실측 일치).
+     - `+% 방어력 증가(EDef)`가 붙은 모든 방어구(고급/매직/레어/유니크/룬워드)는 원작 절대 규칙인 `floor(floor((maxac + 1) * ethMult) * (1 + edefPct / 100))`으로 계산(예: 15% 고급 아콘 플레이트 `603`, 에테리얼 200% 인내 아콘 `2361`).
+     - 고급(Superior) 무기/방어구 원작 범위(`+5~15% ED/EDef`, `+1~3 AR`) 적용.
+  2. **양손 무기(2H) 장착 시 보조무기(방패) 자동 해제 규칙 (`src/dia/diaRpgState.ts`)**:
+     - `equipDiaItem()`에서 양손 무기(`bow`, `polearm`, `staff`) 장착 시 보조무기 방패를 자동으로 가방 해제하고, 양손 무기 착용 중 방패 장착 시 기존 양손 무기를 자동 해제.
+  3. **장비 슬롯 & 가방 목록 전체 `min–max` 피해 · `DEF` 표시 확장 (`src/dia/DiaCharacterAndInventory.tsx`)**:
+     - 상세 카드뿐 아니라 장착 슬롯과 가방 목록에서도 무기는 `5–15` 최소~최대 피해, 방어구는 `DEF 148` 수치를 한눈에 표시.
+  4. **Google Flow `Nano Banana 3` 프리미엄 아이템 리마스터 배치 #2 (4종, `1:1`, `2K`, 사고 수준 `높음`)**:
+     - `public/dia-assets/items/hlm_shako.png` (할리퀸 관모 샤코 — 에메랄드 그린 후드 보호 정밀 크로마키 분리), `hlm_diadem.png` (그리폰의 눈 다이어뎀), `wpn_axe.png` (버서커 액스), `wpn_mace_flail.png` (프레일) 신규 생성·적용.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,923 modules): 에러 없이 통과.
+  - 단위 검증 (`verify_d2_round9.mjs`): 아콘 플레이트 일반 랜덤 `[410..524]`, 15% 고급 `DEF 603`, 에테 200% EDef `DEF 2361`, 양손 활 장착 시 방패 자동 해제 전수 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): NB3 배치 #2 4종 PNG HTTP 200, 마운트 정상, 앱 콘솔/페이지 에러 0건, 가로 스크롤 0px 확인.
+
 ## [2026-12-23 14:56 KST] [SNSHero(`/game.html`) 디아블로 2 무기/방어구 원작 피해 범위·WSM 공격속도·방패 막기 공식 & 등급별 아이템 외형 매력도 + Nano Banana 3 4종 리마스터]
 - **분석 근거**:
   - D2R `3.4.95032` 원본 CASC `weapons.txt` / `armor.txt` 실측 결과, SNSHero에서 크리스탈 소드가 단일 `공격력 +15`(`baseAtk: [8, 18]`)로 표기되고 무기 기본 공격 속도(`WSM`)가 휠윈드·근접 EIAS 공식에 미반영되어 있었으며, 아이템 아이콘 프레임이 등급별 차별화 없이 단색 베이지 박스로만 표시되던 2대 핵심 갭을 해결.

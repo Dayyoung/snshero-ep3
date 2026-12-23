@@ -1103,9 +1103,19 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       >
                         {eq ? (ko ? eq.nameKo : eq.nameEn) : ko ? '비어 있음' : 'Empty'}
                       </div>
-                      {eq && (eq.maxSockets || 0) > 0 && (
-                        <div className="text-[10px] font-black text-[#574b42] dia-tabular">
-                          {(eq.socketed || []).length}/{eq.maxSockets} {ko ? '홈' : 'os'}
+                      {eq && (
+                        <div className="truncate text-[10px] font-black text-[#574b42] dia-tabular">
+                          {eq.slot === 'weapon'
+                            ? (() => {
+                                const r = computeDiaWeaponDisplayRange(eq);
+                                return r ? `${r.min}–${r.max}` : '';
+                              })()
+                            : (eq.stats.def || 0) > 0
+                              ? `DEF ${eq.stats.def}`
+                              : ''}
+                          {(eq.maxSockets || 0) > 0
+                            ? `${eq.slot === 'weapon' || (eq.stats.def || 0) > 0 ? ' · ' : ''}${(eq.socketed || []).length}/${eq.maxSockets}${ko ? '홈' : 'os'}`
+                            : ''}
                         </div>
                       )}
                     </div>
@@ -1739,6 +1749,14 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           </div>
                           <div className="truncate text-[11px] font-bold text-[#574b42] dia-tabular">
                             {ko ? badge.labelKo : badge.labelEn} · {ko ? it.baseTypeKo : it.baseTypeEn}
+                            {it.slot === 'weapon'
+                              ? (() => {
+                                  const r = computeDiaWeaponDisplayRange(it);
+                                  return r ? ` · ${r.min}–${r.max}` : '';
+                                })()
+                              : (it.stats.def || 0) > 0
+                                ? ` · DEF ${it.stats.def}`
+                                : ''}
                             {(it.maxSockets || 0) > 0
                               ? ` · ${(it.socketed || []).length}/${it.maxSockets}${ko ? '홈' : 'os'}`
                               : ''}

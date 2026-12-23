@@ -603,8 +603,10 @@ function rollBaseIntrinsicStats(base: DiaD2BaseDef, ethereal: boolean, rng = Mat
     st.spellPct = base.baseSpellPct;
   }
   if (base.baseDef) {
-    const raw = base.baseDef[0] + rng() * (base.baseDef[1] - base.baseDef[0]);
-    st.def = Math.max(1, Math.floor(raw * ethMult));
+    // Authentic D2R armor defense roll: uniform integer in [minac, maxac] (Eth applies floor(val * 1.5))
+    const span = Math.max(0, base.baseDef[1] - base.baseDef[0]);
+    const rolled = base.baseDef[0] + Math.floor(rng() * (span + 1));
+    st.def = Math.max(1, Math.floor(rolled * ethMult));
   }
   if (base.baseBlockPct) {
     st.blockPct = base.baseBlockPct;
@@ -903,10 +905,11 @@ export function buildDiaD2EquipInstance(
   // 5. GREY / WHITE NON-MAGIC ITEMS (Superior / Normal / Low Quality + Authentic 1/3 Socket Roll!)
   let stats = rollBaseIntrinsicStats(base, ethereal, rng);
   if (quality === 'superior') {
+    // Authentic D2R Superior ranges: Weapon +5-15% ED (+1-3 AR), Armor +5-15% EDef (triggers maxac+1 rule!)
     if (base.slot === 'weapon') {
-      stats = mergeDiaStats(stats, { edPct: 10 + Math.floor(rng() * 6), ar: 2 });
+      stats = mergeDiaStats(stats, { edPct: 5 + Math.floor(rng() * 11), ar: 1 + Math.floor(rng() * 3) });
     } else {
-      stats = mergeDiaStats(stats, { edefPct: 10 + Math.floor(rng() * 6) });
+      stats = mergeDiaStats(stats, { edefPct: 5 + Math.floor(rng() * 11) });
     }
   } else if (quality === 'low') {
     if (stats.atk) stats.atk = Math.max(1, Math.floor(stats.atk * 0.75));

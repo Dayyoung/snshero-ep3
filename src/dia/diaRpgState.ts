@@ -2246,10 +2246,45 @@ export function equipDiaItem(
     targetSlot = !p.equipment.ring1 ? 'ring1' : !p.equipment.ring2 ? 'ring2' : 'ring1';
   }
 
+  const isTwoHandedWeapon = (it: DiaEquipItem | null | undefined): boolean =>
+    Boolean(
+      it &&
+        it.slot === 'weapon' &&
+        (it.subtype === 'bow' || it.subtype === 'polearm' || it.subtype === 'staff'),
+    );
+
+  // Authentic D2R Two-Handed Weapon rule: equipping a 2H weapon (Bow/Polearm/Staff) auto-unequips Off-Hand,
+  // and equipping an Off-Hand shield auto-unequips an active 2H weapon.
   const prev = p.equipment[targetSlot];
+  let extraUnequip: DiaEquipItem | null = null;
+  if (targetSlot === 'weapon' && isTwoHandedWeapon(item) && p.equipment.offhand) {
+    if (p.inventory.length + (prev ? 1 : 0) >= DIA_BAG_CAPACITY) {
+      return {
+        ok: false,
+        errorKo: '양손 무기 장착을 위해 보조무기를 해제할 가방 공간이 필요합니다.',
+        errorEn: 'Need bag space to unequip Off-Hand before equipping a Two-Handed weapon.',
+      };
+    }
+    extraUnequip = p.equipment.offhand;
+    p.equipment.offhand = null;
+  } else if (targetSlot === 'offhand' && isTwoHandedWeapon(p.equipment.weapon)) {
+    if (p.inventory.length + (prev ? 1 : 0) >= DIA_BAG_CAPACITY) {
+      return {
+        ok: false,
+        errorKo: '방패 장착을 위해 양손 무기를 해제할 가방 공간이 필요합니다.',
+        errorEn: 'Need bag space to unequip Two-Handed weapon before equipping a Shield.',
+      };
+    }
+    extraUnequip = p.equipment.weapon;
+    p.equipment.weapon = null;
+  }
+
   p.inventory.splice(idx, 1);
   if (prev) {
     p.inventory.push(prev);
+  }
+  if (extraUnequip) {
+    p.inventory.push(extraUnequip);
   }
   p.equipment[targetSlot] = { ...item, slot: targetSlot };
   notify(
