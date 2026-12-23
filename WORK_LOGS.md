@@ -8035,3 +8035,8 @@
   - `DiaSkillVfxKey`에 9종 오오라 키를 추가하고 `PALADIN_AURA_VFX_MAP`으로 성기사 20종 오오라 스킬 ID를 매핑.
   - `drawDiabloAuraUnderfoot`가 오픈월드 필드와 타워모드 모두에서 아이소메트릭 원근(`scale(1, 0.52)`), 양방향 이중 회전(`rot`, `-rot * 0.72`), `globalCompositeOperation = 'lighter'` 발광 및 맥동 스케일로 렌더링하도록 개선.
 - **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko` 성기사 Lv.30 검증에서 `aura_pal_fanaticism.webp`(필드)·`aura_pal_holy_freeze.webp`(타워모드) HTTP `200`, 앱 에러 `0`건 및 인게임 발밑 이중 회전 렌더링 육안 확인.
+
+## 2026-12-24 — 성기사 오오라 반경 디아2 원작 비율 축소 조정
+- **발밑 오오라 반경·투명도 최적화 (`src/dia/diaArenaSkillsBridge.ts`)**:
+  - `drawDiabloAuraUnderfoot`의 `outerHalf` 반경을 `rx * 1.48 * pulse`에서 `rx * 0.86 * pulse`로 축소하고 외곽/내부 알파(`0.78` / `0.38`) 및 맥동 진폭(`0.05`)을 다듬어 캐릭터 발밑과 주변 전장 시인성에 딱 맞는 비율로 조정.
+- **검증**: `npm run build` 성공 및 Playwright 성기사 Lv.30 타워모드 스크린샷에서 축소된 오오라 비율과 앱 에러 `0`건 확인.

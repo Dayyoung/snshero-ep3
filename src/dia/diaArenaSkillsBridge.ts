@@ -776,8 +776,8 @@ export function drawDiabloAuraUnderfoot(
   const vfxImg = getDiaSkillVfxImage(vfxKey);
   if (vfxImg) {
     const tSec = nowMs * 0.001;
-    const pulse = 1 + 0.06 * Math.sin(tSec * 3.4);
-    const outerHalf = rx * 1.48 * pulse;
+    const pulse = 1 + 0.05 * Math.sin(tSec * 3.4);
+    const outerHalf = rx * 0.86 * pulse;
     const innerHalf = outerHalf * 0.68;
     const rot = tSec * 0.95;
 
@@ -787,13 +787,13 @@ export function drawDiabloAuraUnderfoot(
     ctx.globalCompositeOperation = 'lighter';
 
     ctx.save();
-    ctx.globalAlpha = 0.88;
+    ctx.globalAlpha = 0.78;
     ctx.rotate(rot);
     ctx.drawImage(vfxImg, -outerHalf, -outerHalf, outerHalf * 2, outerHalf * 2);
     ctx.restore();
 
     ctx.save();
-    ctx.globalAlpha = 0.52;
+    ctx.globalAlpha = 0.38;
     ctx.rotate(-rot * 0.72);
     ctx.drawImage(vfxImg, -innerHalf, -innerHalf, innerHalf * 2, innerHalf * 2);
     ctx.restore();
