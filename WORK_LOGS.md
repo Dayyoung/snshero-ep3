@@ -2,6 +2,29 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 13:03 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 4회차 — D2R 3.4.95032 원본 CASC 아카이브 19종 테이블 전수 추출·1:1 대조 및 6대 실측 교정]
+- **원본 게임 데이터 전수조사 근거**:
+  - 설치 경로(`/Users/dayyoung/Library/Application Support/CrossOver/Bottles/Battle.net Desktop App/drive_c/Program Files (x86)/Diablo II Resurrected`, 빌드 `3.4.95032` Reign of the Warlock)의 CASC 아카이브(`.build.info` → `Data/config` → `Data/data/*.idx` 147,068 엔트리 → `encoding` 168,652 매핑 → `root` → BLTE 압축 해제)에서 최신 `data/global/excel/*.txt` 19종(`charstats.txt`, `itemratio.txt`, `difficultylevels.txt`, `treasureclassex.txt`, `runes.txt`, `uniqueitems.txt`, `setitems.txt`, `sets.txt`, `armor.txt`, `weapons.txt`, `cubemain.txt`, `gems.txt`, `misc.txt`, `magicprefix.txt`, `magicsuffix.txt`, `gamble.txt`, `skills.txt`, `itemtypes.txt`, `monstats.txt`)을 직접 추출해 `src/dia/**`와 1:1 전수 대조.
+  - 전수 대조 결과: 룬워드 79종(`Runes.txt`) **100% 일치(0 diffs)**, `TreasureClassEx.txt` Runes 1~17 캐스케이드 **100% 일치**, `difficultylevels.txt` 저항 페널티(`0/-40/-100`)·흡혈 제수(`1/2/3`)·도박 승급(`90/33`) **100% 일치** 확인, 6대 실측 불일치 발견 및 전면 교정.
+- **적용된 디아블로 2 기능 내역 (기존 기능 정밀화 · 신규 메뉴 추가 없음)**:
+  1. **8번째 클래스 `Warlock(악마술사)` 및 `Assassin` `charstats.txt` 3.4.95032 공식 스탯 100% 일치 (`src/dia/diaSkillsData.ts`, `src/dia/diaRpgState.ts`)**:
+     - 추정값으로 들어가 있던 Warlock 스탯을 D2R 3.4.95032 `charstats.txt` 실측 공식값(`STR 15 / DEX 20 / VIT 25 / ENE 20`, `HP 55 / MP 20 / Sta 86`, `HP/lv 2, HP/vit 3, MP/lv 1.5, MP/ene 2, Sta/lv 1, Sta/vit 1`)으로 정확히 교체하고, Assassin의 `staminaPerLevel: 1.25`를 `computeDiaDerivedStats()`에 반영.
+  2. **유니크 참 `애니힐러스(Annihilus)` · `지옥불 횃불(Hellfire Torch)` `qlvl: 110` 우버 전용 격리 (`src/dia/diaD2UniquesSetsRunewords.ts`)**:
+     - `uniqueitems.txt` 실측값 `lvl=110`을 반영해 일반 사냥(`mlvl <= 99`)에서 오드랍되지 않고 오직 우버 디아블로·우버 트리스트람 전용 보상으로만 획득되도록 격리 (유니크 57종 전수 대조 **0 diffs** 달성).
+  3. **원소술사 `정전기장(Static Field)` 원작 `difficultylevels.txt` `StaticFieldMin` (`0% / 33% / 50%`) 메커니즘 구현 (`src/dia/diaArenaSkillsBridge.ts`)**:
+     - 기존 고정 노바 데미지 복제를 제거하고, 대상 현재 체력의 25%를 번개 피해(면역 적용)로 감소시키되 Normal `0%` / Nightmare `33%` / Hell `50%` 하한선 이하로는 깎지 않는 정통 D2R 정전기장으로 구현.
+  4. **`itemratio.txt` Ver=1(D2R 확장팩) 실측 파라미터(`Unique=400`, `Normal=1/1` vs `2/2`) 교정 (`src/dia/diaDropEngine.ts`)**:
+     - 1회차에 웹 요약 기준으로 분기했던 `Uber Unique=250`을 실제 D2R 3.4.95032 `itemratio.txt` Ver=1 실측값(`Standard/Uber` 모두 `Unique=400/1/6400`, `Normal` 단계만 `Uber=1/1` vs `Normal=2/2`)으로 정확히 복원.
+  5. **베이스 아이템 5종 `qlvl` 교정 (`src/dia/diaItemsData.ts`)**:
+     - `armor.txt`/`weapons.txt` 실측값 기준 `crystal_sword` (`15→11`), `bill` (`34→37`), `cedar_bow` (`37→35`), `war_belt` (`53→54`), `war_boots` (`53→54`) 교정.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,922 modules): 에러 없이 통과.
+  - CASC 1:1 전수 대조 재검증: `uniqueitems.txt` 57/57 (0 diffs), `runes.txt` 79/79 (0 diffs), `charstats.txt` 8/8 클래스 일치, `Annihilus` mlvl 99 일반 드랍 불가 검증 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): 마운트 정상, 콘솔/페이지 에러 0건, 가로 스크롤 0px 확인.
+- **다음 회차 남은 과제**:
+  - `setitems.txt` / `sets.txt` 69종 세트 아이템 부분·풀 보너스 및 `magicprefix.txt` / `magicsuffix.txt` 어픽스 슬롯 규칙 CASC 원본 1:1 전수 대조.
+  - `diaD2CombatFormulas.ts`의 `getD2FhrStunReduction()`(FHR 피격 경직 감소)을 실제 필드/아레나 피격 경직·넉백에 연동.
+
 ## [2026-12-23 12:35 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 3회차 — 도박·상점 비에테리얼 및 베이스 승급 공식 · 필드 EIAS 연동 · 슬픔(Grief) · 생명력 추출(Life Tap) 50% 흡혈 정밀화]
 - **분석 근거**:
   - 2회차 후속 체크리스트에 따라 `diaRpgState.ts` 기드의 도박(`gambleDiaItem`), `diaDropEngine.ts` 상점 재고(`generateDiaVendorStock`), `diaEngineBridge.ts` / `diaArenaSkillsBridge.ts` 전투 공식 연동, `diaD2UniquesSetsRunewords.ts` 주요 룬워드를 원작 D2R 스펙과 교차감사.

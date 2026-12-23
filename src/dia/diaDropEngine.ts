@@ -462,12 +462,12 @@ export function rollAuthenticItemQuality(
   const isJewelry = baseDef.subtype === 'ring' || baseDef.subtype === 'amulet' || baseDef.category === 'jewel';
   const isCharm = baseDef.category === 'charm';
 
-  // 1. Unique Check (Authentic ItemRatio.txt: Normal=400, Uber Excep/Elite=250, ClassSpecific=240)
+  // 1. Unique Check (Exact D2R 3.4.95032 ItemRatio.txt Ver=1: Standard/Uber=400/1/6400, ClassSpecific=240/3/6400)
   if (
     rollSingleQualityStep(
       ilvl,
       baseDef.qlvl,
-      isCls ? 240 : isUber ? 250 : 400,
+      isCls ? 240 : 400,
       isCls ? 3 : 1,
       6400,
       eff.unique,
@@ -536,8 +536,8 @@ export function rollAuthenticItemQuality(
     return 'superior';
   }
 
-  // 6. Normal vs Low Quality
-  if (rollSingleQualityStep(ilvl, baseDef.qlvl, isCls ? 2 : 1, 4, 0, 0, 0, rng)) {
+  // 6. Normal vs Low Quality (Exact D2R 3.4.95032 ItemRatio.txt Ver=1: Uber=1/1, Normal=2/2)
+  if (rollSingleQualityStep(ilvl, baseDef.qlvl, isUber ? 1 : 2, isUber ? 1 : 2, 0, 0, 0, rng)) {
     return 'normal';
   }
   return 'low';

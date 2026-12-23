@@ -2382,10 +2382,40 @@ function execDiaSkillInTower(
     return;
   }
 
-  if (skill.id === 'sor_nova' || skill.id === 'sor_static_field') {
-    const r = skill.id === 'sor_static_field' ? 210 : 175;
+  if (skill.id === 'sor_static_field') {
+    // Exact D2R 3.4.95032 difficultylevels.txt StaticFieldMin: Normal=0%, Nightmare=33%, Hell=50%
+    const r = 195 + Math.min(120, rank * 6);
+    const reinc = Math.max(0, Math.floor(getDiaRpgState().derived.reincarnation || 0));
+    const minHpRatio = reinc <= 0 ? 0 : reinc === 1 ? 0.33 : 0.5;
     for (const m of queryMobsSafe(engine, px, py, r)) {
-      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.18), stats, now, true);
+      const maxMobHp = Math.max(1, Number(m.maxHp || m.hp || 1));
+      const curMobHp = Math.max(0, Number(m.hp || 0));
+      const floorHp = Math.max(1, Math.ceil(maxMobHp * minHpRatio));
+      if (curMobHp <= floorHp) continue;
+      // Static Field removes 25% of current HP (capped so HP never drops below StaticFieldMin floor)
+      const desiredDmg = Math.max(1, Math.round(curMobHp * 0.25));
+      const cappedDmg = Math.max(1, Math.min(desiredDmg, curMobHp - floorHp));
+      damageMobWithCurseMod(engine, m, cappedDmg, stats, now, true, 'lightning');
+      if (engine.status !== 'running') return;
+    }
+    pushArcEffect(engine, {
+      kind: 'lightning_nova',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: r,
+      life: 0.42,
+      maxLife: 0.42,
+      color: '#ffffff',
+      secondaryColor: '#38bdf8',
+    });
+    return;
+  }
+
+  if (skill.id === 'sor_nova') {
+    const r = 175;
+    for (const m of queryMobsSafe(engine, px, py, r)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.18), stats, now, true, 'lightning');
       if (engine.status !== 'running') return;
     }
     pushArcEffect(engine, {

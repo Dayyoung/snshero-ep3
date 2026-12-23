@@ -102,6 +102,7 @@ export interface DiaClassDef {
   staminaPerVit: number;
   hpPerLevel: number;
   mpPerLevel: number;
+  staminaPerLevel?: number;
   trees: [DiaSkillTreeDef, DiaSkillTreeDef, DiaSkillTreeDef];
 }
 
@@ -159,6 +160,7 @@ export const DIA_CLASSES: DiaClassDef[] = [
     staminaPerVit: 1,
     hpPerLevel: 2,
     mpPerLevel: 1.5,
+    staminaPerLevel: 1,
     trees: [
       {
         id: 'ama_bow',
@@ -232,6 +234,7 @@ export const DIA_CLASSES: DiaClassDef[] = [
     staminaPerVit: 1.25,
     hpPerLevel: 2,
     mpPerLevel: 1.5,
+    staminaPerLevel: 1.25,
     trees: [
       {
         id: 'asn_martial',
@@ -451,6 +454,7 @@ export const DIA_CLASSES: DiaClassDef[] = [
     staminaPerVit: 1,
     hpPerLevel: 2,
     mpPerLevel: 1.5,
+    staminaPerLevel: 1,
     trees: [
       {
         id: 'pal_def',
@@ -661,15 +665,17 @@ export const DIA_CLASSES: DiaClassDef[] = [
     titleKo: '혼돈과 심연의 계약자 (RotW)',
     titleEn: 'Pactbinder of Chaos & Abyss (RotW)',
     accent: '#e11d48',
-    baseStats: { str: 18, dex: 20, vit: 20, ene: 27 },
-    baseHp: 48,
-    baseMp: 30,
-    baseStamina: 82,
-    hpPerVit: 2.5,
+    // Exact D2R 3.4.95032 charstats.txt official Warlock values
+    baseStats: { str: 15, dex: 20, vit: 25, ene: 20 },
+    baseHp: 55,
+    baseMp: 20,
+    baseStamina: 86,
+    hpPerVit: 3,
     mpPerEne: 2,
     staminaPerVit: 1,
-    hpPerLevel: 1.5,
-    mpPerLevel: 2,
+    hpPerLevel: 2,
+    mpPerLevel: 1.5,
+    staminaPerLevel: 1,
     trees: [
       {
         id: 'war_chaos',

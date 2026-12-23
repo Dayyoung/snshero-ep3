@@ -1170,7 +1170,7 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
   const maxHp = Math.max(40, Math.round(boostableHp * boMult + nonBoostableVitHp));
 
   const boostableStamina =
-    cls.baseStamina + profile.investedStats.vit * cls.staminaPerVit + (lv - 1) * 1;
+    cls.baseStamina + profile.investedStats.vit * cls.staminaPerVit + (lv - 1) * (cls.staminaPerLevel ?? 1);
   const nonBoostableVitStamina = gearVit * cls.staminaPerVit;
   const stamina = Math.round(boostableStamina * boMult + nonBoostableVitStamina);
 
