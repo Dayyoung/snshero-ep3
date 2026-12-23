@@ -7987,3 +7987,25 @@
 - **`/test ep<N>` 테스트 슬래시 명령어 추가 (`src/quest/QuestApp.tsx`, `src/dia/diaEngineBridge.ts`)**:
   - `window.__launchTestEpisode(ep)` 등록 및 `/test ep4`, `/test ep10` 등 `/test ep<N>` 입력 시 해당 에피소드를 즉시 해금·시작하도록 구현(`targetEp === 4`이고 미설정 상태면 캠프파이어 직업 선택 모달 자동 오픈).
 - **검증**: `npm run build` 성공, Playwright E2E(`/game.html?lang=ko` `390×844` 모바일 및 `/game.html?lang=en` `1280×800` 데스크톱)에서 `/test ep4` → 캠프파이어 직업 선택 → `dia-build-quick-picker-modal` → 빌드 선택 후 `dia-char-stats-modal` 연쇄 전환 및 `/test ep10` 진입·앱 에러 `0`건 확인.
+
+## 2026-12-24 — 8직업 × 3택 추천 빌드(24종) AI 자동 스킬 투자 시스템 및 간편 선택 UI 개편
+- **신규 데이터 모듈 (`src/dia/diaBuildPresets.ts`)**:
+  - 8개 직업(원소술사·성기사·악마술사·암살자·강령술사·드루이드·아마존·야만용사) × 각 3개 공식 추천 빌드 = **24개 빌드 프리셋** 정의 (한·영 동시 지원, 대표 스킬 아이콘, 4슬롯 추천 스킬바, 선행→핵심→시너지 투자 플랜).
+    - 원소술사: 극블리 소서 / 파볼오브 소서 / 화염 소서 (히드라/화염구)
+    - 성기사: 해머딘 / 피스트딘 / 홀파딘 (신성한 불꽃)
+    - 악마술사: 소환 악마술사 / 종말 악마술사 (화염) / 심연 악마술사 (마법/독기)
+    - 암살자: 트랩씬 / 불트랩씬 (화염 작렬/불의 파동) / 킥트랩씬
+    - 강령술사: 조폭넥 / 본넥 / 독넥 (시폭 혼합)
+    - 드루이드: 엘리드루 (바람) / 불드루 / 소환드루
+    - 아마존: 자벨마 (번개/역병 혼합) / 원소 활아마 (빙결/폭발 화살) / 독자벨마
+    - 야만용사: 함성 바바 (싱어 바바) / 투척 바바 / 버석바바 (광폭화)
+- **AI 자동 스킬 투자 엔진 (`src/dia/diaRpgState.ts`)**:
+  - `DiaRpgProfile.activeBuildId` 영구 저장 추가.
+  - `selectDiaBuildAndAutoInvest(buildId, investNow)` 및 `autoInvestRecommendedDiaSkills()` 업그레이드: 선택한 빌드의 투자 플랜에 따라 선행 스킬(`prereqs`)을 DFS로 자동 해금·투자하고, 주력·시너지 스킬 투자 및 4슬롯 스킬바 자동 배치까지 일괄 수행.
+  - `completeEp4Setup(nickname, classId, buildId)` 및 `respecClassAndFullReset(newClassId, buildId)`가 선택한 빌드를 저장하고 즉시 AI 자동 투자 수행.
+- **3대 UI 진입점 개편 (`src/dia/DiaRpgOverlay.tsx`)**:
+  - **클래스 선택 모달**(`dia-campfire-build-selector`), **전직 제단(클래스 초기화)**(`dia-sanctuary-build-selector`), **레벨업 3택 간편 선택**(`dia-build-quick-picker-modal`) 모두 개별 스킬 3택 대신 직관적인 **3택 빌드 카드**로 전환(세부 수동 조정은 햄버거 메뉴 → 스킬트리 창에서 그대로 가능, 스킬트리 헤더의 `[3택 빌드 선택]` 버튼 상시 제공).
+- **검증 결과**:
+  - 단위 검증(`npx tsx`): 24/24개 빌드 모든 스킬 ID 실존 및 Lv.40 AI 자동 투자·스킬바 배치 100% 통과.
+  - `npm run build` 통과 (`EXIT=0`, 1,926 modules).
+  - Playwright E2E 실측: 데스크톱(`1280×800`, `?lang=ko`) 및 모바일(`390×844`, `?lang=en`) 전직 제단 3택 빌드·3택 빌드 간편 선택 모달 3카드 노출·가로 스크롤 `0px`·앱 콘솔 에러 `0`건 확인.
