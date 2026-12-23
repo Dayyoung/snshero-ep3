@@ -3342,7 +3342,6 @@ function execDiaSkillInTower(
     engine.playerY = ny;
     engine.playerMoving = true;
     engine.playerFacingLeft = Math.cos(ang) < 0;
-    engine.invincibleTimer = Math.max(engine.invincibleTimer || 0, 0.25);
 
     const mx = (px + nx) * 0.5;
     const my = (py + ny) * 0.5;
@@ -7360,11 +7359,11 @@ export function installDiaArenaSkillsBridge(): void {
     if ((this.__diaAutoPotionAt || 0) <= now) {
       const hpRatio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
       const mpRatio = this.maxMp > 0 ? this.mp / this.maxMp : 1;
-      const hpThreshold = rangedDom ? 0.45 : 0.55;
+      const hpThreshold = rangedDom ? 0.4 : 0.45;
       let usedSlot = false;
       if (this.hp > 0 && hpRatio < hpThreshold) {
         const wantKindOrder: Array<'rejuv' | 'healing'> =
-          hpRatio < 0.3 ? ['rejuv', 'healing'] : ['healing', 'rejuv'];
+          hpRatio < 0.25 ? ['rejuv', 'healing'] : ['healing', 'rejuv'];
         for (const wantKind of wantKindOrder) {
           for (let bIdx = 0; bIdx < 4; bIdx++) {
             const pid = profile.belt?.[bIdx];
@@ -7387,7 +7386,7 @@ export function installDiaArenaSkillsBridge(): void {
         }
       }
       if (usedSlot) {
-        this.__diaAutoPotionAt = now + 1400;
+        this.__diaAutoPotionAt = now + 2200;
       }
     }
 

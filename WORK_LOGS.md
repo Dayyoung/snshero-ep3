@@ -7944,3 +7944,12 @@
   - 10개 에피소드 웹툰 컷(`/webtoon-v2/{ko|en}/epXX/slice_01.webp`)을 700ms 크로스페이드 + 켄 번즈 줌(`scale-105`, `1800ms` 간격, `document.hidden` 시 일시정지, 순차 지연 로딩 `idx <= slideIdx + 1`)으로 자동 슬라이드쇼 재생 후 다음 액트(`ActFloralTitleBanner`)로 자연 전환.
   - 10칸 진행 바, 이전/다음 슬라이드 수동 이동 버튼, 우측 상단 카운터(`1 / 10`)·`건너뛰기(Esc)` 및 `[ACT X 바로 시작]` 버튼(모바일 최소 `44px` 터치 타깃) 제공.
 - **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공 및 Playwright E2E(`1280×800` 데스크톱, `390×844` 모바일)에서 EP 10→ACT 2 요약 슬라이드쇼 자동 진행, 웹툰 컷 HTTP `200`, ACT 2 꽃장식 타이틀 전환, 가로 오버플로 없음, 앱 에러 `0`건 확인.
+
+## 2026-12-23 — 0환생 노멀 전투 긴장감 복원 및 1환생 나이트메어(Lv.54 EP 20)·지옥 3단계 곡선 보정
+- **0환생(노멀) 체력 소모·전투 긴장감 복원 (`src/quest/rpgData.ts`, `src/quest/engine.ts`, `src/dia/diaArenaSkillsBridge.ts`)**:
+  - `getArenaConfigForEpisode`에서 0환생 `hpCurve = 1.132^(ep-1)`, `dmgCurve = 1.102^(ep-1)`, `bossTierMult = 18 + min(15, ...)`, 필드 `hpMult: 0.92, atkMult: 0.95`로 복원.
+  - `bar_whirlwind`의 공짜 무적 프레임(`0.25s`)을 제거하고 오토 D2 허리띠 물약 기준을 `hpThreshold = 0.40/0.45`, 활력 물약 `< 0.25`, 쿨타임 `2200ms`로 조정.
+- **1환생(나이트메어) & 2환생+(지옥) 3단계 곡선 보정 (`src/quest/rpgData.ts`, `src/quest/engine.ts`)**:
+  - Lv.54 야만용사가 1환생 EP 20 나이트메어에서 즉사 벽에 막히지 않도록 1환생 곡선을 `hpCurve = 18 * 1.068^(ep-1)`, `dmgCurve = 9.5 * 1.045^(ep-1)`, 필드 `hpMult: 10, atkMult: 2.6`으로 재조정(EP 20 일반 몹 2,639 / 공격력 274, 보스 340,896 / 공격력 482).
+  - 2환생+ 지옥 난이도를 `hpCurve = 65 * 2.4^(reinc-2) * 1.072^(ep-1)`, `dmgCurve = 24 * 1.75^(reinc-2) * 1.048^(ep-1)`, 필드 `hpMult: 35 * 2.6^(reinc-2), atkMult: 5.2 * 1.85^(reinc-2)`로 단계적 연결.
+- **검증 및 원격 푸시**: `npx tsc --noEmit`(타깃 오류 0건), `npm run build` 성공, EP 20/30 0·1·2환생 수치 검증 및 Lv.54 야만용사 EP 20 나이트메어 Playwright E2E(`alive: true`, `app_errors: []`) 확인 완료 후 `/git-push` 실행.

@@ -1940,22 +1940,22 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   const reinc = Math.max(0, Math.floor(reincarnation || 0));
   const hpCurve =
     reinc === 0
-      ? Math.pow(1.105, safeEp - 1)
+      ? Math.pow(1.132, safeEp - 1)
       : reinc === 1
-        ? 68 * Math.pow(1.072, safeEp - 1)
-        : 210 * Math.pow(2.6, reinc - 2) * Math.pow(1.078, safeEp - 1);
+        ? 18 * Math.pow(1.068, safeEp - 1)
+        : 65 * Math.pow(2.4, reinc - 2) * Math.pow(1.072, safeEp - 1);
   const dmgCurve =
     reinc === 0
-      ? Math.pow(1.082, safeEp - 1)
+      ? Math.pow(1.102, safeEp - 1)
       : reinc === 1
-        ? 24 * Math.pow(1.055, safeEp - 1)
-        : 58 * Math.pow(1.95, reinc - 2) * Math.pow(1.06, safeEp - 1);
+        ? 9.5 * Math.pow(1.045, safeEp - 1)
+        : 24 * Math.pow(1.75, reinc - 2) * Math.pow(1.048, safeEp - 1);
   const bossTierMult =
     reinc === 0
-      ? 15 + Math.min(12, Math.floor((safeEp - 1) * 0.35))
+      ? 18 + Math.min(15, Math.floor((safeEp - 1) * 0.4))
       : reinc === 1
-        ? 26 + Math.min(18, Math.floor((safeEp - 1) * 0.48))
-        : 36 + Math.min(22, Math.floor((safeEp - 1) * 0.55)) + (reinc - 2) * 10;
+        ? 22 + Math.min(16, Math.floor((safeEp - 1) * 0.42))
+        : 30 + Math.min(20, Math.floor((safeEp - 1) * 0.5)) + (reinc - 2) * 10;
   const durationSec = Math.min(40, 21 + Math.floor((safeEp - 1) * 0.48));
   const theme = getArenaThemeForEpisode(safeEp, stage.zone);
   const novelQuote = getEpisodeArenaQuote(safeEp);
