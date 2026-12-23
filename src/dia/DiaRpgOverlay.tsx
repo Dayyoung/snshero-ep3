@@ -1370,58 +1370,6 @@ export const DiaRpgOverlay: React.FC = () => {
                 </div>
               </div>
 
-              {/* 2-Step Confirmation Box */}
-              {sanctuaryConfirm && (
-                <div
-                  role="alertdialog"
-                  aria-modal="false"
-                  className="rounded-sm border border-[#a12f35] bg-[#f8ebe7] p-3.5"
-                >
-                  <div className="flex items-start gap-2.5">
-                    <AlertTriangle size={18} color="#a12f35" className="mt-0.5 shrink-0" aria-hidden="true" />
-                    <div className="flex-1">
-                      <div className="text-sm font-black text-[#a12f35]">
-                        {sanctuaryConfirm.mode === 'stats'
-                          ? lang === 'ko'
-                            ? '스탯 포인트를 전액 환급하시겠습니까?'
-                            : 'Confirm Stat Points Reset?'
-                          : lang === 'ko'
-                            ? `${DIA_CLASS_MAP[sanctuaryConfirm.targetClassId].nameKo}(으)로 전직하고 스킬·스탯을 초기화하시겠습니까?`
-                            : `Confirm Class Change to ${DIA_CLASS_MAP[sanctuaryConfirm.targetClassId].nameEn}?`}
-                      </div>
-                      <p className="mt-1 text-xs text-[#574b42]">
-                        {lang === 'ko'
-                          ? '레벨, 골드, 장비, 소지품, 진행도는 100% 유지됩니다. 요구 스탯 미달 장비는 안전하게 가방으로 이동합니다.'
-                          : 'Level, gold, gear, bag, and progress stay intact. Items with unmet stat requirements safely move to your bag.'}
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (sanctuaryConfirm.mode === 'stats') {
-                              respecStatsOnly();
-                            } else {
-                              respecClassAndFullReset(sanctuaryConfirm.targetClassId);
-                            }
-                            setSanctuaryConfirm(null);
-                          }}
-                          className="dia-crimson-btn min-h-[42px] px-4 text-xs font-black"
-                        >
-                          {lang === 'ko' ? '확인 (실행)' : 'Confirm'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSanctuaryConfirm(null)}
-                          className="dia-paper-btn min-h-[42px] px-4 text-xs font-black"
-                        >
-                          {lang === 'ko' ? '취소' : 'Cancel'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {state.announcement && (
                 <div className="rounded-sm border border-[#365f4d]/45 bg-[#365f4d]/10 px-3 py-2 text-xs font-black text-[#365f4d]">
                   {state.announcement}
@@ -1429,6 +1377,89 @@ export const DiaRpgOverlay: React.FC = () => {
               )}
             </div>
           </div>
+
+          {/* Standalone 2-Step Confirmation Popup Modal */}
+          {sanctuaryConfirm && (
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="dia-sanctuary-confirm-title"
+              data-testid="dia-sanctuary-confirm-modal"
+              className="fixed inset-0 z-[10120] flex items-center justify-center bg-black/60 p-3"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                  setSanctuaryConfirm(null);
+                }
+              }}
+            >
+              <div className="dia-paper-panel w-full max-w-md overflow-hidden rounded-sm border border-[#a12f35]">
+                <div className="flex items-center justify-between border-b border-[#ded3c7] bg-[#f8ebe7] px-3.5 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle size={18} color="#a12f35" className="shrink-0" aria-hidden="true" />
+                    <h3 id="dia-sanctuary-confirm-title" className="text-sm font-black text-[#a12f35]">
+                      {sanctuaryConfirm.mode === 'stats'
+                        ? lang === 'ko'
+                          ? '스탯 초기화 확인'
+                          : 'Confirm Stat Reset'
+                        : lang === 'ko'
+                          ? '전직 및 전체 초기화 확인'
+                          : 'Confirm Class Change & Reset'}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSanctuaryConfirm(null)}
+                    aria-label={lang === 'ko' ? '닫기' : 'Close'}
+                    className="dia-paper-btn flex h-11 w-11 items-center justify-center"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <div className="space-y-3 p-4">
+                  <div className="text-sm font-black text-[#241c17]">
+                    {sanctuaryConfirm.mode === 'stats'
+                      ? lang === 'ko'
+                        ? '투자한 스탯 포인트를 전액 환급하시겠습니까?'
+                        : 'Refund all invested stat points?'
+                      : lang === 'ko'
+                        ? `${DIA_CLASS_MAP[sanctuaryConfirm.targetClassId].nameKo}(으)로 전직하고 스킬·스탯을 초기화하시겠습니까?`
+                        : `Change class to ${DIA_CLASS_MAP[sanctuaryConfirm.targetClassId].nameEn} and reset all skills & stats?`}
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#574b42]">
+                    {lang === 'ko'
+                      ? '레벨, 골드, 장비, 소지품, 진행도는 100% 유지됩니다. 요구 스탯 미달 장비는 안전하게 가방으로 이동합니다.'
+                      : 'Level, gold, gear, bag, and progress stay intact. Items with unmet stat requirements safely move to your bag.'}
+                  </p>
+                  <div className="flex flex-wrap justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      data-testid="dia-sanctuary-confirm-cancel"
+                      onClick={() => setSanctuaryConfirm(null)}
+                      className="dia-paper-btn min-h-[44px] px-4 text-xs font-black"
+                    >
+                      {lang === 'ko' ? '취소' : 'Cancel'}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="dia-sanctuary-confirm-ok"
+                      onClick={() => {
+                        if (sanctuaryConfirm.mode === 'stats') {
+                          respecStatsOnly();
+                        } else {
+                          respecClassAndFullReset(sanctuaryConfirm.targetClassId);
+                        }
+                        setSanctuaryConfirm(null);
+                      }}
+                      className="dia-crimson-btn min-h-[44px] px-4 text-xs font-black"
+                    >
+                      {lang === 'ko' ? '확인 (실행)' : 'Confirm'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -7919,3 +7919,11 @@
   - `drawTiledLayer`의 시작 타일 좌표를 `camX` 직접 기준에서 월드 그리드 스냅(`Math.floor((camX - ox) / tileSize) * tileSize + ox`)으로 수정.
   - `this.weather === 'snow'` 파티클 좌표에 레이어별 카메라 패럴랙스 오프셋(`camX * parallax`, `camY * parallax`)을 적용해 월드 좌표에 고정.
 - **검증**: `npx tsc --noEmit`(신규 오류 0건), `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko` `setWeather('snow')` 이동 검증(앱 에러 0건, 가로 오버플로 없음, 눈 렌더링 육안 확인) 완료.
+
+## 2026-12-23 — 전직 제단 초기화 확인 창 독립 중앙 팝업 모달 분리 및 원격 푸시 (`/git-push`)
+- **UI/UX 개선 (`src/dia/DiaRpgOverlay.tsx`)**:
+  - 기존 전직 제단(`activeWindow === 'sanctuary'`) 내부 스크롤 하단에 인라인으로 노출되어 클릭 시 반응이 없어 보이던 `sanctuaryConfirm` 2단계 확인 UI를 화면 정중앙 최상단 독립 팝업 모달(`data-testid="dia-sanctuary-confirm-modal"`, `fixed inset-0 z-[10120]`, `aria-modal="true"`)로 분리.
+  - 모바일(`390×844`)·데스크톱(`1280×800`) 모두 백드롭 클릭/`Esc`/`취소`/`✕` 닫기 및 `44px+` 터치 타깃, 한·영 동시 지원 적용.
+- **검증 결과**:
+  - `npm run build` 통과 (`EXIT=0`, 1,923 modules).
+  - Playwright E2E 실측: 데스크톱(`1280×800`, `?lang=ko`, 중앙 `448×230`) 및 모바일(`390×844`, `?lang=en`, 중앙 `366×250`) 모두 팝업 노출·확인 실행 후 정상 닫힘·가로 스크롤 `0px`·앱 콘솔 에러 `0`건 확인.
