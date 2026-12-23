@@ -1154,29 +1154,41 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
       : 0;
   const blockChance = Math.min(75, Math.max(0, rawBlock));
 
-  // Exact D2R Level-Up HP & Mana formulas + Active Battle Orders +% Max Life / Max Mana
+  // Exact D2R Level-Up HP & Mana formulas + Authentic Battle Orders rule:
+  // Gear +Vitality / +Energy do NOT get multiplied by Battle Orders (+% Max Life/Mana);
+  // only Base + Hard-Invested VIT/ENE + Level-Up + Flat +Life/+Mana + Quest Life scale with BO!
   const battleOrdersPct = hasActiveBo ? liveBuffs.battleOrdersPct : 0;
-  const rawMaxHp = Math.max(
-    40,
-    Math.round(
-      cls.baseHp + (vit - cls.baseStats.vit) * cls.hpPerVit + (lv - 1) * cls.hpPerLevel + gearHp + skillHpFlat + questBonus.lifeFlat,
-    ),
-  );
-  const maxHp = Math.max(40, Math.round(rawMaxHp * (1 + battleOrdersPct / 100)));
-  const stamina = Math.round(
-    (cls.baseStamina + (vit - cls.baseStats.vit) * cls.staminaPerVit + (lv - 1) * 1) *
-      (1 + battleOrdersPct / 100),
-  );
-  const rawMaxMp = Math.max(
-    10,
-    Math.round(
-      cls.baseMp + (ene - cls.baseStats.ene) * cls.mpPerEne + (lv - 1) * cls.mpPerLevel + gearMp + skillMpFlat,
-    ),
-  );
-  const maxMp = Math.max(10, Math.round(rawMaxMp * (1 + battleOrdersPct / 100)));
+  const boMult = 1 + battleOrdersPct / 100;
+  const boostableHp =
+    cls.baseHp +
+    profile.investedStats.vit * cls.hpPerVit +
+    (lv - 1) * cls.hpPerLevel +
+    gearHp +
+    skillHpFlat +
+    questBonus.lifeFlat;
+  const nonBoostableVitHp = gearVit * cls.hpPerVit;
+  const maxHp = Math.max(40, Math.round(boostableHp * boMult + nonBoostableVitHp));
 
-  const dsBonus = (st.dsPct || 0) * 0.45;
-  const critChance = Math.min(85, Math.round((5 + dex * 0.12 + gearCrit + skillCritPct + dsBonus) * 10) / 10);
+  const boostableStamina =
+    cls.baseStamina + profile.investedStats.vit * cls.staminaPerVit + (lv - 1) * 1;
+  const nonBoostableVitStamina = gearVit * cls.staminaPerVit;
+  const stamina = Math.round(boostableStamina * boMult + nonBoostableVitStamina);
+
+  const boostableMp =
+    cls.baseMp +
+    profile.investedStats.ene * cls.mpPerEne +
+    (lv - 1) * cls.mpPerLevel +
+    gearMp +
+    skillMpFlat;
+  const nonBoostableEneMp = gearEne * cls.mpPerEne;
+  const maxMp = Math.max(10, Math.round(boostableMp * boMult + nonBoostableEneMp));
+
+  // Authentic D2R Critical Strike (CS) + Deadly Strike (DS) independent sequential roll:
+  // Total Double-Damage % = CS + (DS / 100) * (100 - CS)
+  const baseCritPct = Math.min(85, Math.max(0, 5 + dex * 0.12 + gearCrit + skillCritPct));
+  const clampedDsPct = Math.min(100, Math.max(0, st.dsPct || 0));
+  const combinedCritPct = baseCritPct + ((100 - baseCritPct) * clampedDsPct) / 100;
+  const critChance = Math.min(95, Math.round(combinedCritPct * 10) / 10);
 
   const clampRes = (v: number, cap = 75) => Math.max(-100, Math.min(cap, Math.round(v)));
 
@@ -2656,9 +2668,27 @@ export function cubeCraftRejuvPotion(full = false): { ok: boolean; msgKo: string
 }
 
 /**
- * Authentic D2 Horadric Cube Normal Base Socketing Recipe:
- * `Normal (Non-Superior, 0-Socket) Weapon/Armor/Helm/Shield + 1 Tal (r07) + 1 Amn (r11) + 1 Any Perfect Gem`
- * Rolls uniform `1..6`, clamped to `base.maxSockets`!
+ * Authentic D2R `Cubemain.txt` 4 slot-specific Horadric Cube Normal-Base Socketing recipes:
+ * - Weapon:  Ral (#8) + Amn (#11) + Perfect Amethyst
+ * - Armor:   Tal (#7) + Thul (#10) + Perfect Topaz
+ * - Helm:    Ral (#8) + Thul (#10) + Perfect Sapphire
+ * - Shield:  Tal (#7) + Amn (#11) + Perfect Ruby
+ */
+export function getCubeSocketRecipeForSlot(slot: DiaEquipSlot): {
+  rune1: string;
+  rune2: string;
+  gemId: string;
+} | null {
+  if (slot === 'weapon') return { rune1: 'r08', rune2: 'r11', gemId: 'gem_amethyst_5' };
+  if (slot === 'armor') return { rune1: 'r07', rune2: 'r10', gemId: 'gem_topaz_5' };
+  if (slot === 'helm') return { rune1: 'r08', rune2: 'r10', gemId: 'gem_sapphire_5' };
+  if (slot === 'offhand') return { rune1: 'r07', rune2: 'r11', gemId: 'gem_ruby_5' };
+  return null;
+}
+
+/**
+ * Authentic D2R Horadric Cube Normal Base Socketing Recipe:
+ * Rolls uniform `1..6`, clamped to `getMaxSocketsForBaseAtIlvl(base, ilvl)`!
  */
 export function cubeSocketNormalItem(bagItemId: string): { ok: boolean; msgKo: string; msgEn: string } {
   const p = runtimeState.profile;
@@ -2674,28 +2704,32 @@ export function cubeSocketNormalItem(bagItemId: string): { ok: boolean; msgKo: s
       msgEn: 'Horadric Cube socketing works strictly on unsocketed Normal-quality items (not Superior/Low).',
     };
   }
-  if (!base || base.maxSockets <= 0 || (item.maxSockets || 0) > 0) {
+  const recipe = getCubeSocketRecipeForSlot(item.slot);
+  if (!base || !recipe || base.maxSockets <= 0 || (item.maxSockets || 0) > 0) {
     return {
       ok: false,
       msgKo: '이 베이스 아이템은 소켓을 뚫을 수 없거나 이미 소켓이 있습니다.',
       msgEn: 'This base type cannot hold sockets or is already socketed.',
     };
   }
-  const perfGem = DIA_D2_GEMS.find((g) => g.grade === 5 && (p.gems[g.id] || 0) >= 1);
-  if ((p.runes.r07 || 0) < 1 || (p.runes.r11 || 0) < 1 || !perfGem) {
+  const r1Def = DIA_D2_RUNE_MAP[recipe.rune1];
+  const r2Def = DIA_D2_RUNE_MAP[recipe.rune2];
+  const gDef = DIA_D2_GEM_MAP[recipe.gemId];
+  if ((p.runes[recipe.rune1] || 0) < 1 || (p.runes[recipe.rune2] || 0) < 1 || (p.gems[recipe.gemId] || 0) < 1) {
     return {
       ok: false,
-      msgKo: '탈 룬(#7) 1개 + 앰 룬(#11) 1개 + 최상급 보석 1개가 필요합니다.',
-      msgEn: 'Requires 1 Tal Rune (#7) + 1 Amn Rune (#11) + 1 Perfect Gem.',
+      msgKo: `필요 재료: ${r1Def.nameKo}(#${r1Def.num}) + ${r2Def.nameKo}(#${r2Def.num}) + ${gDef.nameKo}`,
+      msgEn: `Requires: ${r1Def.nameEn} (#${r1Def.num}) + ${r2Def.nameEn} (#${r2Def.num}) + ${gDef.nameEn}`,
     };
   }
 
-  p.runes.r07 -= 1;
-  p.runes.r11 -= 1;
-  p.gems[perfGem.id] -= 1;
+  p.runes[recipe.rune1] -= 1;
+  p.runes[recipe.rune2] -= 1;
+  p.gems[recipe.gemId] -= 1;
 
   const roll1to6 = 1 + Math.floor(Math.random() * 6);
-  const finalSockets = Math.min(base.maxSockets, roll1to6);
+  const maxIlvlSockets = Math.max(1, getMaxSocketsForBaseAtIlvl(base, item.ilvl || p.level));
+  const finalSockets = Math.min(maxIlvlSockets, roll1to6);
   const ethKo = item.ethereal ? '무형(에테리얼) ' : '';
   const ethEn = item.ethereal ? 'Ethereal ' : '';
 
@@ -2709,8 +2743,8 @@ export function cubeSocketNormalItem(bagItemId: string): { ok: boolean; msgKo: s
   });
   p.inventory[idx] = socketedItem;
 
-  const msgKo = `[호라드림의 함] 1~6 주사위(${roll1to6}) → ${socketedItem.nameKo} 소켓 생성 완료!`;
-  const msgEn = `[Horadric Cube] Rolled ${roll1to6}/6 -> Created ${socketedItem.nameEn}!`;
+  const msgKo = `[호라드림의 함] 1~6 주사위(${roll1to6}, ilvl 상한 ${maxIlvlSockets}) → ${socketedItem.nameKo} 소켓 생성 완료!`;
+  const msgEn = `[Horadric Cube] Rolled ${roll1to6}/6 (ilvl cap ${maxIlvlSockets}) -> Created ${socketedItem.nameEn}!`;
   notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
   return { ok: true, msgKo, msgEn };
 }
@@ -2780,30 +2814,67 @@ export function cubeRerollMagicItem(bagItemId: string): { ok: boolean; msgKo: st
 }
 
 /**
+ * Authentic D2R `Cubemain.txt` 8 Tier-Upgrade recipes (Unique vs Rare × Weapon vs Armor × Normal/Exceptional):
+ * - Unique Normal->Excep:   Weapon (Ral+Sol+P.Emerald) | Armor (Tal+Shael+P.Diamond)
+ * - Unique Excep->Elite:    Weapon (Lum+Pul+P.Emerald) | Armor (Ko+Lem+P.Diamond)
+ * - Rare Normal->Excep:     Weapon (Ort+Amn+P.Sapphire) | Armor (Ral+Thul+P.Amethyst)
+ * - Rare Excep->Elite:      Weapon (Fal+Um+P.Sapphire)  | Armor (Ko+Pul+P.Amethyst)
+ */
+export function getCubeUpgradeRecipeForItem(item: DiaEquipItem): {
+  rune1: string;
+  rune2: string;
+  gemId: string;
+  nextTier: 'exceptional' | 'elite';
+} | null {
+  if (item.rarity !== 'rare' && item.rarity !== 'unique') return null;
+  const curBase = item.baseId ? DIA_D2_BASE_MAP[item.baseId] : undefined;
+  if (!curBase || curBase.tier === 'elite' || curBase.category !== 'equip') return null;
+  const isWeapon = item.slot === 'weapon';
+  const isNormal = curBase.tier === 'normal';
+  const nextTier: 'exceptional' | 'elite' = isNormal ? 'exceptional' : 'elite';
+  if (item.rarity === 'unique') {
+    if (isNormal) {
+      return isWeapon
+        ? { rune1: 'r08', rune2: 'r12', gemId: 'gem_emerald_5', nextTier }
+        : { rune1: 'r07', rune2: 'r13', gemId: 'gem_diamond_5', nextTier };
+    }
+    return isWeapon
+      ? { rune1: 'r17', rune2: 'r21', gemId: 'gem_emerald_5', nextTier }
+      : { rune1: 'r18', rune2: 'r20', gemId: 'gem_diamond_5', nextTier };
+  }
+  // Rare
+  if (isNormal) {
+    return isWeapon
+      ? { rune1: 'r09', rune2: 'r11', gemId: 'gem_sapphire_5', nextTier }
+      : { rune1: 'r08', rune2: 'r10', gemId: 'gem_amethyst_5', nextTier };
+  }
+  return isWeapon
+    ? { rune1: 'r19', rune2: 'r22', gemId: 'gem_sapphire_5', nextTier }
+    : { rune1: 'r18', rune2: 'r21', gemId: 'gem_amethyst_5', nextTier };
+}
+
+/**
  * Authentic D2 Horadric Cube Tier Upgrade (Normal -> Exceptional, Exceptional -> Elite)
- * for Rare & Unique Weapons/Armor/Helms/Shields.
+ * for Rare & Unique Weapons/Armor/Helms/Shields/Gloves/Belts/Boots.
  */
 export function cubeUpgradeEquipTier(bagItemId: string): { ok: boolean; msgKo: string; msgEn: string } {
   const p = runtimeState.profile;
   const idx = p.inventory.findIndex((x) => x.id === bagItemId);
   if (idx < 0) return { ok: false, msgKo: '가방에서 아이템을 찾을 수 없습니다.', msgEn: 'Item not found in bag.' };
   const item = p.inventory[idx];
-  if (item.rarity !== 'rare' && item.rarity !== 'unique') {
+  const recipe = getCubeUpgradeRecipeForItem(item);
+  if (!recipe) {
     return {
       ok: false,
-      msgKo: '등급 업그레이드는 [레어] 또는 [유니크] 장비만 가능합니다.',
-      msgEn: 'Tier upgrading only works on Rare or Unique gear.',
+      msgKo: '등급 업그레이드는 노멀/익셉셔널 등급의 [레어] 또는 [유니크] 장비만 가능합니다.',
+      msgEn: 'Tier upgrading only works on Normal/Exceptional Rare or Unique gear.',
     };
   }
   const curBase = item.baseId ? DIA_D2_BASE_MAP[item.baseId] : undefined;
-  if (!curBase || curBase.tier === 'elite' || curBase.category !== 'equip') {
-    return {
-      ok: false,
-      msgKo: '이미 엘리트 등급이거나 업그레이드할 수 없는 슬롯입니다.',
-      msgEn: 'Already Elite tier or non-upgradeable item.',
-    };
+  if (!curBase) {
+    return { ok: false, msgKo: '상위 등급 베이스를 찾을 수 없습니다.', msgEn: 'No higher-tier base available.' };
   }
-  const nextTier = curBase.tier === 'normal' ? 'exceptional' : 'elite';
+  const { nextTier, rune1: reqRune1, rune2: reqRune2, gemId: reqGem } = recipe;
   const nextBase =
     DIA_D2_BASES.find((b) => b.subtype === curBase.subtype && b.tier === nextTier) ||
     DIA_D2_BASES.find((b) => b.slot === curBase.slot && b.tier === nextTier);
@@ -2811,28 +2882,14 @@ export function cubeUpgradeEquipTier(bagItemId: string): { ok: boolean; msgKo: s
     return { ok: false, msgKo: '상위 등급 베이스를 찾을 수 없습니다.', msgEn: 'No higher-tier base available.' };
   }
 
-  const isWeapon = item.slot === 'weapon';
-  // Normal->Exceptional: Weapon (Tal r07 + Shael r13 + P.Diamond) / Armor (Ral r08 + Sol r12 + P.Emerald)
-  // Exceptional->Elite: Weapon (Lum r17 + Pul r21 + P.Emerald) / Armor (Ko r18 + Lem r20 + P.Diamond)
-  const reqRune1 = curBase.tier === 'normal' ? (isWeapon ? 'r07' : 'r08') : isWeapon ? 'r17' : 'r18';
-  const reqRune2 = curBase.tier === 'normal' ? (isWeapon ? 'r13' : 'r12') : isWeapon ? 'r21' : 'r20';
-  const reqGem =
-    curBase.tier === 'normal'
-      ? isWeapon
-        ? 'gem_diamond_5'
-        : 'gem_emerald_5'
-      : isWeapon
-        ? 'gem_emerald_5'
-        : 'gem_diamond_5';
-
   const r1Def = DIA_D2_RUNE_MAP[reqRune1];
   const r2Def = DIA_D2_RUNE_MAP[reqRune2];
   const gDef = DIA_D2_GEM_MAP[reqGem];
   if ((p.runes[reqRune1] || 0) < 1 || (p.runes[reqRune2] || 0) < 1 || (p.gems[reqGem] || 0) < 1) {
     return {
       ok: false,
-      msgKo: `필요 재료: ${r1Def.nameKo} + ${r2Def.nameKo} + ${gDef.nameKo}`,
-      msgEn: `Requires: ${r1Def.nameEn} + ${r2Def.nameEn} + ${gDef.nameEn}`,
+      msgKo: `필요 재료: ${r1Def.nameKo}(#${r1Def.num}) + ${r2Def.nameKo}(#${r2Def.num}) + ${gDef.nameKo}`,
+      msgEn: `Requires: ${r1Def.nameEn} (#${r1Def.num}) + ${r2Def.nameEn} (#${r2Def.num}) + ${gDef.nameEn}`,
     };
   }
 

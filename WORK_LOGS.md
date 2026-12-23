@@ -2,6 +2,32 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-23 11:16 KST] [SNSHero(`/game.html`) 디아블로 2 연계 기능 원작 정밀화 1회차 — 전투·저항·스탯·에테리얼·ItemRatio·호라드릭 큐브 6대 핵심 갭 수정]
+- **분석 근거**:
+  - `/game.html` 진입점(`src/quest/main.tsx`)에 통합된 `src/dia/**` 모듈 전수 감사 및 원작 Diablo II: Resurrected 데이터 구조(`Data/data` CASC 확인 + 공식 `ItemRatio.txt` / `CharStats.txt` / `Cubemain.txt` / `TreasureClassEx.txt` 교차검증) 대비 갭 도출.
+- **적용된 디아블로 2 기능 내역 (기존 기능 정밀화 · 신규 메뉴 추가 없음)**:
+  1. **원소/물리 면역 파훼 1/5 효율 중복 차감 버그 수정 (`src/dia/diaD2CombatFormulas.ts`)**:
+     - `resolveD2ElementalResistance()`에서 Sunder Charm 없이 Conviction / Lower Resist / Amplify Damage / Decrepify로 면역(`>= 100%`)을 1/5 효율로 파훼한 뒤 2단계에서 동일 디버프가 한 번 더 차감되던 버그를 제거하고 단 1회만 적용되도록 수정.
+  2. **호라드릭 큐브 일반 베이스 소켓 뚫기 부위별 4종 정통 레시피 & `ilvl` 상한 적용 (`src/dia/diaRpgState.ts`, `src/dia/DiaCharacterAndInventory.tsx`)**:
+     - `getCubeSocketRecipeForSlot()` 도입으로 `Cubemain.txt` 4종 정통 레시피(무기 `Ral+Amn+P.Amethyst`, 갑옷 `Tal+Thul+P.Topaz`, 투구 `Ral+Thul+P.Sapphire`, 방패 `Tal+Amn+P.Ruby`) 분리 및 `getMaxSocketsForBaseAtIlvl()` 기반 `ilvl` 소켓 상한 적용, 한·영 큐브 UI 및 `44px+` 터치 버튼 동기화.
+  3. **호라드릭 큐브 등급 업그레이드 Unique/Rare 8종 정통 레시피 복원 (`src/dia/diaRpgState.ts`, `src/dia/DiaCharacterAndInventory.tsx`)**:
+     - 기존 Normal→Exceptional 무기/방어구 레시피 반전 및 Rare/Unique 미분리 오류를 수정하여 `getCubeUpgradeRecipeForItem()`으로 8종 정통 레시피(Unique 무기 `Ral+Sol+P.Emerald` / `Lum+Pul+P.Emerald`, Unique 방어구 `Tal+Shael+P.Diamond` / `Ko+Lem+P.Diamond`, Rare 무기 `Ort+Amn+P.Sapphire` / `Fal+Um+P.Sapphire`, Rare 방어구 `Ral+Thul+P.Amethyst` / `Ko+Pul+P.Amethyst`) 복원.
+  4. **Battle Orders 장비 `+활력/+에너지` 미증폭 & 치명타(CS)+치명적 공격(DS) 독립 확률 공식 적용 (`src/dia/diaRpgState.ts`)**:
+     - `computeDiaDerivedStats()`에서 장비/참 `+VIT`/`+ENE`에 의한 HP·스태미나·MP는 Battle Orders 배율 이후에 합산되도록 수정하고, `critChance`를 원작 독립 순차 굴림 공식 `CS + (DS / 100) * (100 - CS)`로 정밀화.
+  5. **에테리얼(`-10`) + 요구치 감소(`-req%`) 계산 순서 원작 일치 (`src/dia/diaD2UniquesSetsRunewords.ts`)**:
+     - `recomputeSocketedItem()`에서 `floor((raw - 10) * reqMult)` 순서로 교정 (예: 에테리얼 모너크 + 헬 룬 = 힘 124).
+  6. **`ItemRatio.txt` Uber(Exceptional/Elite) 유니크 기본 분모(`250`) 분기 적용 (`src/dia/diaDropEngine.ts`)**:
+     - `rollAuthenticItemQuality()`에서 `exceptional`/`elite` 베이스에 원작 `Uber=1` 행의 `Unique=250` 파라미터 적용.
+- **검증 결과**:
+  - `npm run build` (`vite build && node scripts/post-build.js`, 1,922 modules): 에러 없이 통과.
+  - 단위 검증 (`verify_d2_round1.mjs`): 면역 파훼 단일 차감(`105→88`, `100→80`, Sunder+Conv+Pierce `110→63`), 에테리얼+헬 요구 힘(`124`), 큐브 4종 소켓·8종 업그레이드 레시피, BO 장비 `+VIT` 미증폭(`373→434`) & CS+DS 독립 확률(`78.7%`) 전수 통과.
+  - Playwright E2E (`desktop-ko` 1280×800 & `mobile-en` 390×844): `/game.html?lang=ko`, `/game.html?lang=en` 마운트 정상, 콘솔/페이지 에러 0건, 가로 스크롤 0px 확인.
+- **다음 회차 남은 과제**:
+  - `diaSkillsData.ts` 7개 원작 클래스(아마존~드루이드) `charstats.txt` 기준 기본 스탯/HP/MP/스태미나(특히 암살자 초기 HP 50 vs 45, 드루이드 초기 VIT 25 vs 20) 교차검증 및 스킬 시너지(`synergies`) 실제 전투 데미지 반영 감사.
+  - `diaDropEngine.ts` 크래프트 아이템(`cubeCraftItem`)의 원작 고정 옵션 범위(Blood/Caster/Hit Power) 및 요구 레벨 공식(`maxAffixReqLv + 10 + 3 * affixCount`) 정밀화.
+  - `diaD2ConsumablesAndRunes.ts` 물약 클래스별 회복량·지속시간 및 33종 룬/7종 보석 효과 원작 스펙 교차검증.
+  - `diaD2UniquesSetsRunewords.ts` 주요 유니크/룬워드 가변 옵션(Variable Roll) 및 세트 부분 보너스 정확도 감사.
+
 ## [2026-12-23 11:04 KST] [액트 타이틀 투명/화이트 팝업 전환 & 보급상자 360° 회전+뚜껑 열림 4×2 스프라이트 가차 연출(3종+ 즉시 공개)]
 - **작업 내용**:
   1. **액트 시작 타이틀 배너 투명화 및 흰색 폰트 적용 (`src/quest/components/ActSummaryTransitionModal.tsx`)**:

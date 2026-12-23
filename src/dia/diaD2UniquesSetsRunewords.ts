@@ -2270,13 +2270,13 @@ export function recomputeSocketedItem(item: DiaEquipItem): DiaEquipItem {
     runewordFormula = `'${socketed.map((e) => e.codeLabel).join('')}'`;
   }
 
-  // Recompute requirements with Ethereal (-10 STR / -10 DEX) and reqPct (e.g. Hel Rune -20% / -15%)
+  // Authentic D2R requirement order: apply Ethereal (-10 STR / -10 DEX) first, then multiply by (1 + reqPct/100) (e.g. Hel Rune -20% / -15%).
   const rawStr = item.baseReqStr !== undefined ? item.baseReqStr : baseDef?.reqStr ?? item.reqStr;
   const rawDex = item.baseReqDex !== undefined ? item.baseReqDex : baseDef?.reqDex ?? item.reqDex;
   const reqMult = Math.max(0, 1 + (combined.reqPct || 0) / 100);
   const ethDiscount = item.ethereal ? 10 : 0;
-  const finalStr = rawStr > 0 ? Math.max(0, Math.floor(rawStr * reqMult) - ethDiscount) : 0;
-  const finalDex = rawDex > 0 ? Math.max(0, Math.floor(rawDex * reqMult) - ethDiscount) : 0;
+  const finalStr = rawStr > 0 ? Math.max(0, Math.floor(Math.max(0, rawStr - ethDiscount) * reqMult)) : 0;
+  const finalDex = rawDex > 0 ? Math.max(0, Math.floor(Math.max(0, rawDex - ethDiscount) * reqMult)) : 0;
   const intrinsicReqLv =
     item.uniqueId || item.setId || item.rarity === 'magic' || item.rarity === 'rare' || item.rarity === 'crafted'
       ? item.reqLevel

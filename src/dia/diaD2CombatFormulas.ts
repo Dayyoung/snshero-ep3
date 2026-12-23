@@ -195,6 +195,7 @@ export function resolveD2ElementalResistance(
 ): { effectiveRes: number; multiplier: number; immune: boolean; sundered: boolean } {
   let effRes = rawMobRes;
   let sundered = false;
+  let curseBreakAlreadyApplied = false;
 
   // 1. Sunder Charm breaks >= 100% immunities down to exactly 95%
   if (effRes >= 100) {
@@ -206,22 +207,20 @@ export function resolveD2ElementalResistance(
       element === 'physical' &&
       (opts.hasAmplifyDamage || opts.hasDecrepify)
     ) {
-      // Amplify Damage (-100% phys res) & Decrepify (-50%) work at 1/5 efficiency to break physical immunity!
+      // Authentic D2R: Amplify Damage (-100% phys res) & Decrepify (-50%) work at 1/5 efficiency to break physical immunity (applied ONCE).
       const breakAmt = opts.hasAmplifyDamage ? 20 : 10;
       effRes = effRes - breakAmt;
+      curseBreakAlreadyApplied = true;
       if (effRes < 100) sundered = true;
     } else if (
       (element === 'fire' || element === 'cold' || element === 'lightning' || element === 'poison') &&
       (opts.hasConvictionAura || opts.hasLowerResist)
     ) {
-      // In D2, Conviction (-85% fire/cold/light) and Lower Resist (-55%) can break low immunities at 1/5 effectiveness
-      let conv = opts.hasConvictionAura && element !== 'poison' ? 85 : 0;
-      let lr = opts.hasLowerResist ? 55 : 0;
-      if (effRes >= 100) {
-        conv = Math.floor(conv / 5);
-        lr = Math.floor(lr / 5);
-      }
+      // Authentic D2R: Conviction (-85% fire/cold/light) and Lower Resist (-55%) break low immunities at 1/5 effectiveness (applied ONCE).
+      let conv = opts.hasConvictionAura && element !== 'poison' ? Math.floor(85 / 5) : 0;
+      let lr = opts.hasLowerResist ? Math.floor(55 / 5) : 0;
       effRes -= conv + lr;
+      curseBreakAlreadyApplied = true;
       if (effRes >= 100) {
         return { effectiveRes: effRes, multiplier: 0, immune: true, sundered: false };
       }
@@ -236,21 +235,23 @@ export function resolveD2ElementalResistance(
     return { effectiveRes: effRes, multiplier: 0, immune: true, sundered: false };
   }
 
-  // 2. Apply Conviction & Lower Resist (if not already applied above, note sundered applies 1/5 penalty!)
-  if (element === 'fire' || element === 'cold' || element === 'lightning') {
-    if (opts.hasConvictionAura) {
-      effRes -= sundered ? 17 : 85;
+  // 2. Apply Conviction & Lower Resist / Physical Curses (skip if already consumed to break immunity above; Sundered immunes take 1/5 penalty!)
+  if (!curseBreakAlreadyApplied) {
+    if (element === 'fire' || element === 'cold' || element === 'lightning') {
+      if (opts.hasConvictionAura) {
+        effRes -= sundered ? 17 : 85;
+      }
+      if (opts.hasLowerResist) {
+        effRes -= sundered ? 11 : 55;
+      }
+    } else if (element === 'poison') {
+      if (opts.hasLowerResist) {
+        effRes -= sundered ? 11 : 55;
+      }
+    } else if (element === 'physical') {
+      if (opts.hasAmplifyDamage) effRes -= sundered ? 20 : 100;
+      else if (opts.hasDecrepify) effRes -= sundered ? 10 : 50;
     }
-    if (opts.hasLowerResist) {
-      effRes -= sundered ? 11 : 55;
-    }
-  } else if (element === 'poison') {
-    if (opts.hasLowerResist) {
-      effRes -= sundered ? 11 : 55;
-    }
-  } else if (element === 'physical') {
-    if (opts.hasAmplifyDamage) effRes -= sundered ? 20 : 100;
-    else if (opts.hasDecrepify) effRes -= sundered ? 10 : 50;
   }
 
   // 3. Apply `-% Enemy Resistance` from gear (Rainbow Facets, Griffon's, Infinity, Death's Web) at FULL strength!

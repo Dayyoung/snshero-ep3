@@ -41,6 +41,8 @@ import {
   equipDiaItem,
   estimateDiaItemSellGold,
   estimateDiaTotalRepairGold,
+  getCubeSocketRecipeForSlot,
+  getCubeUpgradeRecipeForItem,
   getDiaGrantGoldHandler,
   grantHoradricTestBundle,
   investDiaStat,
@@ -2005,8 +2007,13 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
             <div className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 space-y-1.5">
               <div className="text-xs font-black text-[#241c17]">
                 {ko
-                  ? `일반 베이스 소켓 뚫기: 탈(#7 보유 ${profile.runes.r07 || 0}) + 앰(#11 보유 ${profile.runes.r11 || 0}) + 최상급 보석 1개 (1~6 주사위)`
-                  : `Cube Normal Item Socketing: Tal (#7) + Amn (#11) + 1 Perfect Gem (rolls 1–6)`}
+                  ? '일반 베이스 소켓 뚫기 (정통 D2 부위별 레시피 · 1~6 주사위 + ilvl 상한)'
+                  : 'Cube Normal Base Socketing (Authentic D2 Slot Recipes · 1–6 roll + ilvl cap)'}
+              </div>
+              <div className="text-[11px] text-[#6b6058]">
+                {ko
+                  ? '무기: 랄+앰+퍼자수정 · 갑옷: 탈+주울+퍼토파즈 · 투구: 랄+주울+퍼사파이어 · 방패: 탈+앰+퍼루비'
+                  : 'Weapon: Ral+Amn+P.Amethyst · Armor: Tal+Thul+P.Topaz · Helm: Ral+Thul+P.Sapphire · Shield: Tal+Amn+P.Ruby'}
               </div>
               {cubeNormalSocketCandidates.length === 0 ? (
                 <div className="text-[11px] text-[#6b6058]">
@@ -2016,16 +2023,25 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-1.5">
-                  {cubeNormalSocketCandidates.map((cand) => (
-                    <button
-                      key={cand.id}
-                      type="button"
-                      onClick={() => showResult(cubeSocketNormalItem(cand.id))}
-                      className="dia-paper-btn px-2.5 py-1 text-xs font-black"
-                    >
-                      {ko ? `${cand.nameKo} 홈 뚫기` : `Socket ${cand.nameEn}`}
-                    </button>
-                  ))}
+                  {cubeNormalSocketCandidates.map((cand) => {
+                    const rec = getCubeSocketRecipeForSlot(cand.slot);
+                    const r1 = rec ? DIA_D2_RUNE_MAP[rec.rune1] : null;
+                    const r2 = rec ? DIA_D2_RUNE_MAP[rec.rune2] : null;
+                    const g = rec ? DIA_D2_GEM_MAP[rec.gemId] : null;
+                    const hintKo = r1 && r2 && g ? `${r1.shortKo}+${r2.shortKo}+${g.nameKo.replace('최상급 ', '퍼')}` : '';
+                    const hintEn = r1 && r2 && g ? `${r1.key}+${r2.key}+P.${g.nameEn.replace('Perfect ', '')}` : '';
+                    return (
+                      <button
+                        key={cand.id}
+                        type="button"
+                        onClick={() => showResult(cubeSocketNormalItem(cand.id))}
+                        className="dia-paper-btn min-h-[44px] px-2.5 py-1 text-xs font-black"
+                        title={ko ? hintKo : hintEn}
+                      >
+                        {ko ? `${cand.nameKo} 홈 뚫기 (${hintKo})` : `Socket ${cand.nameEn} (${hintEn})`}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -2097,16 +2113,25 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       {ko ? `재연성: ${cand.nameKo}` : `Reroll: ${cand.nameEn}`}
                     </button>
                   ))}
-                  {cubeTierUpgradeCandidates.slice(0, 3).map((cand) => (
-                    <button
-                      key={`up-${cand.id}`}
-                      type="button"
-                      onClick={() => showResult(cubeUpgradeEquipTier(cand.id))}
-                      className="dia-paper-btn px-2 py-1 text-[11px] font-black text-amber-900"
-                    >
-                      {ko ? `등급업: ${cand.nameKo}` : `Upgrade: ${cand.nameEn}`}
-                    </button>
-                  ))}
+                  {cubeTierUpgradeCandidates.slice(0, 3).map((cand) => {
+                    const rec = getCubeUpgradeRecipeForItem(cand);
+                    const r1 = rec ? DIA_D2_RUNE_MAP[rec.rune1] : null;
+                    const r2 = rec ? DIA_D2_RUNE_MAP[rec.rune2] : null;
+                    const g = rec ? DIA_D2_GEM_MAP[rec.gemId] : null;
+                    const hintKo = r1 && r2 && g ? `${r1.shortKo}+${r2.shortKo}+${g.nameKo.replace('최상급 ', '퍼')}` : '';
+                    const hintEn = r1 && r2 && g ? `${r1.key}+${r2.key}+P.${g.nameEn.replace('Perfect ', '')}` : '';
+                    return (
+                      <button
+                        key={`up-${cand.id}`}
+                        type="button"
+                        onClick={() => showResult(cubeUpgradeEquipTier(cand.id))}
+                        className="dia-paper-btn min-h-[44px] px-2 py-1 text-[11px] font-black text-amber-900"
+                        title={ko ? hintKo : hintEn}
+                      >
+                        {ko ? `등급업: ${cand.nameKo} (${hintKo})` : `Upgrade: ${cand.nameEn} (${hintEn})`}
+                      </button>
+                    );
+                  })}
                   {cubeSocketedClearCandidates.slice(0, 3).map((cand) => (
                     <button
                       key={`unsock-${cand.id}`}

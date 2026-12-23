@@ -458,15 +458,16 @@ export function rollAuthenticItemQuality(
 ): 'unique' | 'set' | 'rare' | 'magic' | 'superior' | 'normal' | 'low' {
   const eff = computeEffectiveMf(mf);
   const isCls = Boolean(baseDef.isClassSpecific);
+  const isUber = baseDef.tier === 'exceptional' || baseDef.tier === 'elite';
   const isJewelry = baseDef.subtype === 'ring' || baseDef.subtype === 'amulet' || baseDef.category === 'jewel';
   const isCharm = baseDef.category === 'charm';
 
-  // 1. Unique Check
+  // 1. Unique Check (Authentic ItemRatio.txt: Normal=400, Uber Excep/Elite=250, ClassSpecific=240)
   if (
     rollSingleQualityStep(
       ilvl,
       baseDef.qlvl,
-      isCls ? 240 : 400,
+      isCls ? 240 : isUber ? 250 : 400,
       isCls ? 3 : 1,
       6400,
       eff.unique,
