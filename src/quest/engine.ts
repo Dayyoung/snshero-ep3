@@ -8882,19 +8882,6 @@ export class BrowserQuestEngine {
         size,
         size,
       );
-      // Festive Red Santa Hat overlay
-      ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.moveTo(-size * 0.19, -size * 0.42);
-      ctx.lineTo(size * 0.19, -size * 0.42);
-      ctx.lineTo(size * 0.04, -size * 0.66);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-size * 0.21, -size * 0.44, size * 0.42, size * 0.07);
-      ctx.beginPath();
-      ctx.arc(size * 0.04, -size * 0.66, size * 0.06, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
     } else {
       void ensureQuestSpriteSheets(this.assets, ['rainbow_goblin']);

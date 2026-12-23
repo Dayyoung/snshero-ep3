@@ -8009,3 +8009,10 @@
   - 단위 검증(`npx tsx`): 24/24개 빌드 모든 스킬 ID 실존 및 Lv.40 AI 자동 투자·스킬바 배치 100% 통과.
   - `npm run build` 통과 (`EXIT=0`, 1,926 modules).
   - Playwright E2E 실측: 데스크톱(`1280×800`, `?lang=ko`) 및 모바일(`390×844`, `?lang=en`) 전직 제단 3택 빌드·3택 빌드 간편 선택 모달 3카드 노출·가로 스크롤 `0px`·앱 콘솔 에러 `0`건 확인.
+
+## 2026-12-24 — 산타 고블린 전용 나노바나나 3 8×3 풀코스튬 스프라이트 생성 및 캔버스 모자 오버레이 제거
+- **전용 산타 고블린 8×3 시트 생성 (`public/quest-assets/snshero/hd-sprites/santa_goblin_8x3.webp`)**:
+  - 기존 무지개 고블린 시트에 삼각형 캔버스 산타 모자만 덧그리던 방식을 폐기하고, Google Flow `Nano Banana 3` (`2K`, 사고 수준 높음)로 풀 산타 복장(산타 모자·흰 털 장식 빨간 코트·금 버클 벨트·넘치는 선물 자루) 8:1 3모션 스트립을 생성해 `scripts/forge_zelda_8x3_sprites.py`로 2048×768 8×3 투명 WebP 합성 완료.
+- **에셋 연결 및 오버레이 제거 (`src/quest/assets.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`)**:
+  - `rainbow_goblin` 키의 URL을 `/quest-assets/snshero/hd-sprites/santa_goblin_8x3.webp`로 교체하고 양쪽 렌더러의 `Festive Red Santa Hat overlay` 캔버스 도형 코드를 제거.
+- **검증**: `npx tsc --noEmit`(오류 0건), `npm run build` 성공, Playwright `http://127.0.0.1:3000/game?lang=ko` `spawnRainbowGoblin()` 검증에서 `santa_goblin_8x3.webp` HTTP `200`, `rainbow_goblin_8x3.webp` 미호출, 앱 에러 `0`건 확인.

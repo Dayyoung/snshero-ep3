@@ -450,9 +450,9 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
     keys: ['boss_aeolus'],
     meta: HERO_NB3_8X3_META,
   },
-  // Whimsydale Secret Dungeon & Field Rainbow Goblin (Flow Nano Banana 3 Zelda-Chibi 8x3 Sheets)
+  // Whimsydale Secret Dungeon & Field Santa Goblin (Flow Nano Banana 3 Zelda-Chibi 8x3 Sheets)
   {
-    url: '/quest-assets/snshero/hd-sprites/rainbow_goblin_8x3.webp',
+    url: '/quest-assets/snshero/hd-sprites/santa_goblin_8x3.webp',
     keys: ['rainbow_goblin'],
     meta: HERO_NB3_8X3_META,
   },

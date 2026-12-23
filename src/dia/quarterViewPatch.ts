@@ -2823,19 +2823,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           } else if (gobImg && gobImg.complete && gobImg.naturalWidth > 0) {
             ctx.drawImage(gobImg, -sz * 0.5, -sz * 0.88, sz, sz);
           }
-          // Festive Red Santa Hat overlay
-          ctx.fillStyle = '#dc2626';
-          ctx.beginPath();
-          ctx.moveTo(-sz * 0.19, -sz * 0.65);
-          ctx.lineTo(sz * 0.19, -sz * 0.65);
-          ctx.lineTo(sz * 0.04, -sz * 0.9);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(-sz * 0.21, -sz * 0.67, sz * 0.42, sz * 0.07);
-          ctx.beginPath();
-          ctx.arc(sz * 0.04, -sz * 0.9, sz * 0.06, 0, Math.PI * 2);
-          ctx.fill();
           ctx.restore();
 
           drawNameplateAndHp(
