@@ -2049,82 +2049,8 @@ export const QuestApp: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Carved Stone Utility Buttons: Diablo Portal + Hamburger Menu */}
+              {/* Right Carved Stone Utility Button: Hamburger Menu (Portal moved to Right-Center matching Tower ULT) */}
               <div className="pointer-events-auto order-2 flex shrink-0 items-center justify-end gap-1.5 sm:order-4">
-                <button
-                  type="button"
-                  data-testid="quest-portal-btn"
-                  onClick={() => engineRef.current?.toggleTownPortal()}
-                  aria-label={
-                    !hud.elwinHubUnlocked
-                      ? lang === 'ko'
-                        ? 'EP 1 클리어 후 엘윈 기지마을 포털 개방'
-                        : 'Clear EP 1 to unlock Elwin Hub Portal'
-                      : hud.portalActive
-                        ? lang === 'ko'
-                          ? '붉은 포털로 전장 귀환'
-                          : 'Return to Battle Field'
-                        : lang === 'ko'
-                          ? '푸른 포털로 엘윈 기지마을 이동'
-                          : 'Portal to Elwin Base Village'
-                  }
-                  title={
-                    !hud.elwinHubUnlocked
-                      ? lang === 'ko'
-                        ? 'EP 1 클리어 후 엘윈 기지마을 포털 개방'
-                        : 'Clear EP 1 to unlock Elwin Hub Portal'
-                      : hud.portalActive
-                        ? lang === 'ko'
-                          ? '붉은 포털로 전장 귀환'
-                          : 'Return to Battle Field'
-                        : lang === 'ko'
-                          ? '푸른 포털로 엘윈 기지마을 이동'
-                          : 'Portal to Elwin Base Village'
-                  }
-                  className={`relative flex h-11 min-w-[44px] items-center justify-center gap-1 border px-2 text-[11px] font-black transition sm:gap-1.5 sm:px-2.5 sm:text-xs ${
-                    !hud.elwinHubUnlocked
-                      ? 'border-[#8c7b6b] bg-[#2a231d]/95 text-[#f5eee3] hover:bg-[#382f27]'
-                      : hud.portalActive
-                         ? 'border-rose-400 bg-rose-950/90 text-rose-100 hover:bg-rose-900'
-                         : 'border-sky-400 bg-sky-950/90 text-sky-100 hover:bg-sky-900'
-                  }`}
-                >
-                  <img
-                    src={
-                      hud.portalActive
-                        ? '/quest-assets/webtoon/vfx/d2_portal_red.webp'
-                        : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
-                    }
-                    alt=""
-                    className={`h-6 w-4 object-contain sm:h-7 sm:w-5 ${
-                      !hud.elwinHubUnlocked
-                        ? 'opacity-80 brightness-125 contrast-110 grayscale-[35%]'
-                        : hud.portalActive
-                          ? 'brightness-135 contrast-115 drop-shadow-[0_0_5px_rgba(251,113,133,0.75)]'
-                          : 'brightness-125 contrast-110 drop-shadow-[0_0_5px_rgba(56,189,248,0.65)]'
-                    }`}
-                  />
-                  {!hud.elwinHubUnlocked && (
-                    <Lock className="h-3 w-3 shrink-0 text-amber-300 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                  )}
-                  <span className="whitespace-nowrap sm:hidden">
-                    {hud.portalActive
-                      ? lang === 'ko'
-                        ? '복귀'
-                        : 'Back'
-                      : lang === 'ko'
-                        ? '마을'
-                        : 'Hub'}
-                  </span>
-                  <span className="hidden sm:inline">
-                    {hud.portalActive
-                      ? strings.worldRaidReturnBtn
-                      : lang === 'ko'
-                        ? '기지마을'
-                        : 'Elwin Hub'}
-                  </span>
-                </button>
-
                 <div className="relative shrink-0">
                   <button
                     type="button"
@@ -2676,35 +2602,106 @@ export const QuestApp: React.FC = () => {
               </div>
             )}
 
-          {/* Keep the field AUTO control at the left-center edge of the playfield, matching Tower Mode */}
+          {/* Keep the field AUTO control at left-center and Town Return Portal at right-center (matching Tower ULT button) */}
           {!hud.worldMapOverview && !activeArenaReq && !hasBlockingOverlay && (
-            <button
-              type="button"
-              data-testid="quest-auto-toggle"
-              data-auto-locked={isEpisode0AutoForced ? 'true' : 'false'}
-              aria-pressed={autoPlay}
-              aria-label={autoPlay ? strings.autoOn : strings.autoOff}
-              onClick={toggleAutoPlay}
-              className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-[60] flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden !px-0 sm:left-3`}
-            >
-              {autoPlay && (
-                <span
-                  data-testid="quest-auto-spin-ring"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin motion-reduce:animate-none"
-                  style={{ animationDuration: '2.2s' }}
-                />
-              )}
-              <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[9px] font-bold tracking-tighter leading-none">
-                <span>AUTO</span>
-                {isEpisode0AutoForced ? (
-                  <Lock className="h-2 w-2 shrink-0" aria-hidden="true" />
-                ) : autoPlay ? (
-                  <span>✓</span>
-                ) : null}
-              </span>
-            </button>
+            <>
+              <button
+                type="button"
+                data-testid="quest-auto-toggle"
+                data-auto-locked={isEpisode0AutoForced ? 'true' : 'false'}
+                aria-pressed={autoPlay}
+                aria-label={autoPlay ? strings.autoOn : strings.autoOff}
+                onClick={toggleAutoPlay}
+                className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-[60] flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden !px-0 sm:left-3`}
+              >
+                {autoPlay && (
+                  <span
+                    data-testid="quest-auto-spin-ring"
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin motion-reduce:animate-none"
+                    style={{ animationDuration: '2.2s' }}
+                  />
+                )}
+                <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[9px] font-bold tracking-tighter leading-none">
+                  <span>AUTO</span>
+                  {isEpisode0AutoForced ? (
+                    <Lock className="h-2 w-2 shrink-0" aria-hidden="true" />
+                  ) : autoPlay ? (
+                    <span>✓</span>
+                  ) : null}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="quest-portal-btn"
+                onClick={() => engineRef.current?.toggleTownPortal()}
+                aria-label={
+                  !hud.elwinHubUnlocked
+                    ? lang === 'ko'
+                      ? 'EP 1 클리어 후 엘윈 기지마을 포털 개방'
+                      : 'Clear EP 1 to unlock Elwin Hub Portal'
+                    : hud.portalActive
+                      ? lang === 'ko'
+                        ? '붉은 포털로 전장 귀환'
+                        : 'Return to Battle Field'
+                      : lang === 'ko'
+                        ? '푸른 포털로 기지귀환'
+                        : 'Return to Elwin Base'
+                }
+                title={
+                  !hud.elwinHubUnlocked
+                    ? lang === 'ko'
+                      ? 'EP 1 클리어 후 엘윈 기지마을 포털 개방'
+                      : 'Clear EP 1 to unlock Elwin Hub Portal'
+                    : hud.portalActive
+                      ? lang === 'ko'
+                        ? '붉은 포털로 전장 귀환'
+                        : 'Return to Battle Field'
+                      : lang === 'ko'
+                        ? '기지귀환 (엘윈 마을)'
+                        : 'Return to Base (Elwin Hub)'
+                }
+                className={`pointer-events-auto fixed right-3 top-1/2 z-[60] flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 rounded-sm border px-0 shadow-lg transition ${
+                  !hud.elwinHubUnlocked
+                    ? 'border-[#8c7b6b] bg-[#2a231d]/95 text-[#f5eee3] hover:bg-[#382f27]'
+                    : hud.portalActive
+                      ? 'border-rose-400 bg-rose-950/95 text-rose-100 hover:bg-rose-900'
+                      : 'border-sky-400 bg-sky-950/95 text-sky-100 hover:bg-sky-900'
+                }`}
+              >
+                <div className="relative flex items-center justify-center">
+                  <img
+                    src={
+                      hud.portalActive
+                        ? '/quest-assets/webtoon/vfx/d2_portal_red.webp'
+                        : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
+                    }
+                    alt=""
+                    className={`h-5 w-4 object-contain ${
+                      !hud.elwinHubUnlocked
+                        ? 'opacity-80 brightness-125 contrast-110 grayscale-[35%]'
+                        : hud.portalActive
+                          ? 'brightness-135 contrast-115 drop-shadow-[0_0_5px_rgba(251,113,133,0.75)]'
+                          : 'brightness-125 contrast-110 drop-shadow-[0_0_5px_rgba(56,189,248,0.65)]'
+                    }`}
+                  />
+                  {!hud.elwinHubUnlocked && (
+                    <Lock className="absolute -right-2 -top-0.5 h-2.5 w-2.5 text-amber-300" aria-hidden="true" />
+                  )}
+                </div>
+                <span className="whitespace-nowrap text-[9px] font-black tracking-tighter leading-none">
+                  {hud.portalActive
+                    ? lang === 'ko'
+                      ? '전장복귀'
+                      : 'Field'
+                    : lang === 'ko'
+                      ? '기지귀환'
+                      : 'Base'}
+                </span>
+              </button>
+            </>
           )}
 
           {/* In-Game 100% Full World Map Overview Banner + Village Buildings Quick-Jump Strip */}

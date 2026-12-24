@@ -3374,7 +3374,7 @@ export class QuestArenaEngine {
     const spawnY = this.playerY - 80;
     this.audio.play('firefox');
     if (actBoss) {
-      this.actBossEntranceSec = 3.2;
+      this.actBossEntranceSec = 2.4;
       this.triggerShake(11.5, 0.55, true);
       this.zones.push({ x: spawnX, y: spawnY, radius: 175, kind: 'abyss_vortex', life: 2.8, maxLife: 2.8 });
       this.effects.push(

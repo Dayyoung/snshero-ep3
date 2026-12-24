@@ -8002,6 +8002,14 @@
   - `storyCampaign.ts`의 `PORTRAITS.lucian` 역시 기존 노인 초상화(`lucian_v2.webp`)에서 `/hs-assets/upper-hd/061_Lucian.webp`로 교체해 `ACT 1 BOSS` 체력바·대화창·앵벌재단 카드가 인게임 스프라이트와 100% 시각적으로 일치하도록 정합성 확보.
 - **검증**: `npm run build` 성공(`✓ built in 21.16s`), Playwright E2E(`/test boss 1` 한국어 모바일 `390×844` & 영문 데스크톱 `1280×800`)에서 `061_Lucian.webp` 초상화와 검은 포니테일 재상 루시안 스프라이트 렌더링(`HTTP 200`, 에러 `0`건) 확인.
 
+## 2026-12-24 — 모바일 타워 보스 HUD 슬림화 · 액트 보스 1회성 등장 팝업 & 필드 우측 중앙 `기지귀환` 버튼 이동
+- **모바일 타워 보스전 상단 HUD 컴팩트화 & 액트 보스 1회성 팝업 (`src/quest/components/QuestArenaOverlay.tsx`, `src/quest/arenaEngine.ts`)**:
+  - `QuestArenaOverlay`: 모바일 뷰포트(`390×844`)에서 보스전 중 중복 `"보스 출현!"` 배지(`arena-center-status`)를 숨기고(`hidden sm:flex`), `arena-act-boss-hp-bar`(높이 `44px`) 및 `arena-boss-hp-bar`를 초슬림 단일 헤더형으로 축약하며(`actBossAccent` / `actBossSecondary` / `actBossBadgeKo|En` 등 실제 `ArenaHudState` 프로퍼티 정합성 보완) 전장 시야를 넓게 확보.
+  - 액트 보스 최초 등장 시에만 1회성 중앙 스페셜 팝업(`arena-act-boss-entrance`, `2.2초` 자동 닫힘 · 탭/버튼 즉시 닫기, 반복사냥 2회차 이후 생략)으로 연출한 뒤 깔끔히 닫히도록 분리(`actBossEntranceSec = 2.4`).
+- **필드 우측 중앙 `기지귀환` 버튼 재배치 (`src/quest/QuestApp.tsx`)**:
+  - 기존 상단 우측 헤더에 있던 `quest-portal-btn`을 타워모드 우측 중앙 필살기(`ULT`) 버튼 위치(`fixed right-3 top-1/2 -translate-y-1/2 h-[54px] w-[54px]`)로 이동해 좌측 중앙 `AUTO` 버튼과 완벽한 좌우 대칭을 이루도록 개선.
+- **검증**: `npm run build` 성공(`✓ built in 18.69s`), `npx tsc --noEmit` 타깃 오류 `0`건, Playwright E2E(한국어 모바일 `390×844` & 영문 데스크톱 `1280×800`)에서 필드 `기지귀환`/`Base` 버튼 우측 중앙 대칭 위치(`390×844` 기준 `y=421`, `AUTO`와 동일 높이), 액트 보스 스페셜 팝업 1회 등장 → 자동 종료 후 모바일 보스 HP바 `44px`·중복 배지 숨김, 콘솔/페이지 에러 `0`건 확인.
+
 ## 2026-12-24 — 8직업 × 3택 추천 빌드(24종) AI 자동 스킬 투자 시스템 및 간편 선택 UI 개편
 - **신규 데이터 모듈 (`src/dia/diaBuildPresets.ts`)**:
   - 8개 직업(원소술사·성기사·악마술사·암살자·강령술사·드루이드·아마존·야만용사) × 각 3개 공식 추천 빌드 = **24개 빌드 프리셋** 정의 (한·영 동시 지원, 대표 스킬 아이콘, 4슬롯 추천 스킬바, 선행→핵심→시너지 투자 플랜).
