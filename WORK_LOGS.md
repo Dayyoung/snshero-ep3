@@ -8091,3 +8091,12 @@
 - **렌더링 보정 (`src/dia/quarterViewPatch.ts`)**:
   - `hdPropKind` (`tree` / `rock` / `house`)별 하단 여백 보정(`sinkFrac`: 나무 `0.085`, 집 `0.095`, 바위 `0.115`) 및 2단 밀착 접지 그림자(`rgba(15, 23, 42, 0.20)` 외곽 + `0.34` 밑동 코어) 적용으로 붕 뜬 느낌 완전 해소.
 - **검증**: `npm run build` 통과 (`EXIT=0`) 및 Playwright 실제 필드 화면 캡처 육안 검수 완료.
+
+## 2026-12-24 — 전역 `/test speed <N>`(예: `/test speed 10`) 1~20배 게임 속도 가속 테스트 커맨드 추가
+- **전역 배속 상태 및 슬래시 커맨드 (`src/dia/diaRpgState.ts`, `src/dia/diaEngineBridge.ts`)**:
+  - `getDiaTestSpeedMult` · `setDiaTestSpeedMult(1~20)` · `toggleDiaTestSpeedBoost` 추가(`window.__DIA_TEST_SPEED_MULT__` 동기화).
+  - 채팅 명령어 `/test speed 10`(지정 배속 `1~20x`), `/test speed 1`(`1x` 복귀), `/test speed on|off`, `/test speed`(토글) 지원.
+- **필드·타워 서브스테핑 가상 시계 & UI 카운트다운 연동 (`src/quest/engine.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestModals.tsx`)**:
+  - `BrowserQuestEngine` 및 `QuestArenaEngine` 메인 루프에서 `totalDt = dt * speedMult`를 최대 `0.033s` 단위(최대 20스텝)로 안전하게 서브스테핑(`subSteps`)하고 가상 타임스탬프 오프셋(`simClockOffsetMs`)을 함께 전진시켜 물리·전투·스폰·이동·쿨타임이 배속에 맞춰 정밀하게 동작하도록 구현.
+  - 타워 자동 귀환·스킬 선택 바(`AutoCountdownBar`), 액트 보스 등장 팝업 타이머, 대화·스테이지 클리어 자동 진행 타이머에도 `getDiaTestSpeedMult()` 배속 반영.
+- **검증**: `npm run build` 성공(`✓ built in 22.61s`), Playwright E2E(`/game.html?lang=ko` `/test boss 1` + `/test speed 10`)에서 실제 1.5초 동안 게임 내 보스 타이머 `13초` 경과(`25s → 12s`), `/test speed 1` 복귀 및 콘솔/페이지 에러 `0`건 확인.

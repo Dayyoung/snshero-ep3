@@ -33,6 +33,7 @@ import {
   recordColosseumAiDefeat,
   recordColosseumAiVictory,
 } from './colosseumStore';
+import { getDiaTestSpeedMult } from '../dia/diaRpgState';
 
 const COLOSSEUM_ARENA_RADIUS = 430;
 
@@ -496,6 +497,7 @@ export class QuestArenaEngine {
   private joystickVec = { x: 0, y: 0 };
   private rafId: number | null = null;
   private lastFrameMs = 0;
+  private simClockOffsetMs = 0;
   private hudAcc = 0;
   private idCounter = 1;
   private cachedKadanSkin: KadanSkinId = 'default';
@@ -1561,8 +1563,14 @@ export class QuestArenaEngine {
     const dt = Math.min(0.05, Math.max(0.001, rawFrameMs / 1000));
     this.lastFrameMs = nowMs;
 
+    const speedMult = getDiaTestSpeedMult();
+    if (speedMult > 1) {
+      this.simClockOffsetMs += dt * 1000 * (speedMult - 1);
+    }
+    const simNow = Date.now() + Math.round(this.simClockOffsetMs);
+
     if (this.bossCutin && this.bossCutinTimer > 0) {
-      this.bossCutinTimer -= dt;
+      this.bossCutinTimer -= dt * speedMult;
       if (this.bossCutinTimer <= 0) {
         this.advanceBossCutin();
       }
@@ -1571,16 +1579,29 @@ export class QuestArenaEngine {
     const isRealtimeSiege = this.config.mode === 'siege';
     if (this.status === 'running' && (isRealtimeSiege || (!this.levelUpChoices && !this.slotPaused))) {
       this.evaluatePerfTier(nowMs, rawFrameMs);
-      this.update(dt, Date.now());
+      if (speedMult <= 1) {
+        this.update(dt, simNow);
+      } else {
+        const totalDt = dt * speedMult;
+        const subSteps = Math.max(1, Math.min(20, Math.ceil(totalDt / 0.033)));
+        const stepDt = totalDt / subSteps;
+        for (let s = 0; s < subSteps; s++) {
+          const stepNow = Math.round(simNow - (subSteps - 1 - s) * stepDt * 1000);
+          this.update(stepDt, stepNow);
+          if (this.status !== 'running' || (!isRealtimeSiege && (this.levelUpChoices || this.slotPaused))) {
+            break;
+          }
+        }
+      }
     } else if (this.status === 'victory') {
       this.levelUpChoices = null;
-      this.updateVictoryVisuals(dt);
+      this.updateVictoryVisuals(dt * speedMult);
     } else {
       this.shakeTime = 0;
       this.shakeDuration = 0;
       this.shakeIntensity = 0;
     }
-    this.render(Date.now());
+    this.render(simNow);
 
     this.hudAcc += dt;
     if (this.hudAcc >= 0.2) {

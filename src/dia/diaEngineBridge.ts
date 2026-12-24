@@ -14,9 +14,11 @@ import {
   registerDiaStatsMutatedCallback,
   resetDiaRpgState,
   setDiaPlayersCount,
+  setDiaTestSpeedMult,
   setDiaTestXpMult,
   swapDiaWeaponSet,
   syncDiaEngineContext,
+  toggleDiaTestSpeedBoost,
   toggleDiaTestXpBoost,
   useDiaBeltSlot,
 } from './diaRpgState';
@@ -348,6 +350,30 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
         : isEn
           ? '[TEST MODE] XP Gain restored to normal (1x)'
           : '[테스트 모드] 경험치 획득 기본(1배) 복귀',
+    );
+    return true;
+  }
+
+  // /test speed [10|1|on|off|<num>] -> Global game speed multiplier (1x ~ 20x) for fast testing
+  const testSpeedMatch = normalized.match(/^\/test\s*speed(?:\s+(on|off|\d+(?:\.\d+)?))?$/);
+  if (testSpeedMatch) {
+    const arg = testSpeedMatch[1];
+    const nextMult =
+      arg === 'on'
+        ? setDiaTestSpeedMult(10)
+        : arg === 'off'
+          ? setDiaTestSpeedMult(1)
+          : arg
+            ? setDiaTestSpeedMult(parseFloat(arg))
+            : toggleDiaTestSpeedBoost();
+    pushDiaSystemChatAndToast(
+      nextMult > 1
+        ? isEn
+          ? `[TEST MODE] Game Speed ${nextMult}x Enabled! (Type /test speed 1 to reset)`
+          : `[테스트 모드] 전체 게임 속도 ${nextMult}배 가속 활성화! (/test speed 1 입력 시 기본 속도 복귀)`
+        : isEn
+          ? '[TEST MODE] Game Speed restored to normal (1x)'
+          : '[테스트 모드] 게임 속도 기본(1배) 복귀',
     );
     return true;
   }

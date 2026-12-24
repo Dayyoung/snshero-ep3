@@ -1661,6 +1661,25 @@ export function toggleDiaTestXpBoost(): number {
   return diaTestXpMult;
 }
 
+let diaTestSpeedMult = 1;
+
+export function getDiaTestSpeedMult(): number {
+  return diaTestSpeedMult;
+}
+
+export function setDiaTestSpeedMult(mult: number): number {
+  const clamped = Number.isFinite(mult) ? Math.max(1, Math.min(20, Math.round(mult * 10) / 10)) : 1;
+  diaTestSpeedMult = clamped;
+  if (typeof window !== 'undefined') {
+    (window as unknown as { __DIA_TEST_SPEED_MULT__?: number }).__DIA_TEST_SPEED_MULT__ = clamped;
+  }
+  return diaTestSpeedMult;
+}
+
+export function toggleDiaTestSpeedBoost(): number {
+  return setDiaTestSpeedMult(diaTestSpeedMult > 1 ? 1 : 10);
+}
+
 /**
  * Diablo II style /dia XP pacing:
  * - Scales down vanilla Quest's fast arcade XP orbs (~5x slower) so Episode 1 finishes around Lv.2~3 instead of Lv.5.

@@ -34,6 +34,7 @@ import { getEquippedKadanSkin, type KadanSkinId } from '../hearthstone/paymentGa
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import { activateSantaDropBoost, getSantaDropBoostUntil } from '../dia/diaDropEngine';
+import { getDiaTestSpeedMult } from '../dia/diaRpgState';
 import {
   ELWIN_HUB_DECOR_TREES,
   ELWIN_HUB_FACILITIES,
@@ -529,6 +530,7 @@ export class BrowserQuestEngine {
   private arenaSuspended = false;
   private uiOverlayPaused = false;
   private lastFrameMs = 0;
+  private simClockOffsetMs = 0;
   private hudSyncAccumulator = 0;
   private lastPeerHelloReplyAt = 0;
   private idCounter = 1;
@@ -7742,7 +7744,11 @@ export class BrowserQuestEngine {
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastFrameMs) / 1000));
     this.lastFrameMs = nowMs;
 
-    const now = Date.now();
+    const speedMult = getDiaTestSpeedMult();
+    if (speedMult > 1) {
+      this.simClockOffsetMs += dt * 1000 * (speedMult - 1);
+    }
+    const now = Date.now() + Math.round(this.simClockOffsetMs);
     if (this.incomingPkChallenge && now >= this.incomingPkChallenge.expiresAt) {
       this.declinePkChallenge('timeout');
     }
@@ -7786,12 +7792,23 @@ export class BrowserQuestEngine {
       this.completeStage(now);
     }
     if (this.started && !this.activeChoice && !this.stageClearBanner) {
-      this.update(dt, now);
+      if (speedMult <= 1) {
+        this.update(dt, now);
+      } else {
+        const totalDt = dt * speedMult;
+        const subSteps = Math.max(1, Math.min(20, Math.ceil(totalDt / 0.033)));
+        const stepDt = totalDt / subSteps;
+        for (let s = 0; s < subSteps; s++) {
+          const stepNow = Math.round(now - (subSteps - 1 - s) * stepDt * 1000);
+          this.update(stepDt, stepNow);
+          if (this.activeChoice || this.stageClearBanner || this.arenaSuspended) break;
+        }
+      }
     } else {
       if (this.started) {
-        this.updatePeers(dt, now);
+        this.updatePeers(dt * speedMult, now);
       }
-      this.updateAnimations(dt);
+      this.updateAnimations(dt * speedMult);
     }
     if (this.started && now - this.lastCoopHeartbeatAt >= 6000) {
       this.lastCoopHeartbeatAt = now;

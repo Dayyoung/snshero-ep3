@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Award, Bell, BookOpen, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, ExternalLink, Globe, Info, Lock, Map as MapIcon, MessageCircle, Music, Pencil, Play, RotateCcw, Settings, Sparkles, Trash2, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { getStoryEpisodeEncounter } from '../../hearthstone/storyEncounterData';
+import { getDiaTestSpeedMult } from '../../dia/diaRpgState';
 import type { QuestUIStrings } from '../i18n';
 import {
   EQUIP_BASE_TEMPLATES,
@@ -95,7 +96,7 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
         lastTick = now;
         return;
       }
-      elapsed += now - lastTick;
+      elapsed += (now - lastTick) * getDiaTestSpeedMult();
       lastTick = now;
       const left = Math.max(0, AUTO_CHOICE_MS - elapsed);
       setRemainMs(left);
@@ -264,7 +265,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
         lastTick = now;
         return;
       }
-      elapsed += now - lastTick;
+      elapsed += (now - lastTick) * getDiaTestSpeedMult();
       lastTick = now;
       const left = Math.max(0, AUTO_NPC_LINE_MS - elapsed);
       setRemainMs(left);
@@ -1834,7 +1835,7 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
         lastTick = now;
         return;
       }
-      elapsed += now - lastTick;
+      elapsed += (now - lastTick) * getDiaTestSpeedMult();
       lastTick = now;
       const left = Math.max(0, AUTO_STAGE_CLEAR_MS - elapsed);
       setRemainMs(left);

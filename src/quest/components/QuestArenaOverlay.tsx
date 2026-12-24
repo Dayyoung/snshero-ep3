@@ -41,6 +41,7 @@ import {
 import { getDiaSkillIconUrl } from '../../dia/diaSkillSpriteMap';
 import {
   getDiaRpgState,
+  getDiaTestSpeedMult,
   subscribeDiaRpg,
   type DiaRuntimeUiState,
 } from '../../dia/diaRpgState';
@@ -132,7 +133,7 @@ const AutoCountdownBar: React.FC<AutoCountdownBarProps> = React.memo(({
         lastTick = now;
         return;
       }
-      elapsed += now - lastTick;
+      elapsed += (now - lastTick) * getDiaTestSpeedMult();
       lastTick = now;
       const left = Math.max(0, durationMs - elapsed);
       setRemainMs(left);
@@ -248,7 +249,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           setActBossPopupOpen(true);
           const timer = window.setTimeout(() => {
             setActBossPopupOpen(false);
-          }, 2200);
+          }, Math.max(300, Math.round(2200 / getDiaTestSpeedMult())));
           return () => window.clearTimeout(timer);
         }
       }
