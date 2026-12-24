@@ -29,7 +29,7 @@ export const PORTRAITS = {
   malfuon: '/hs-assets/upper-hd/066_Malfuon.webp',
   artus: '/hs-assets/upper-hd/060_Death_Knight_Artus.webp',
   ignis: '/hs-assets/upper-hd/011_Ignis.webp',
-  lucian: '/quest-assets/webtoon/portraits/lucian_v2.webp',
+  lucian: '/hs-assets/upper-hd/061_Lucian.webp',
   ironforge: '/hs-assets/upper-hd/080_Ironforge.webp',
   leonar: '/hs-assets/upper-hd/086_Leonar.webp',
   aqualord: '/hs-assets/upper-hd/005_Aqualord.webp',

@@ -7996,6 +7996,12 @@
   - `EP 10 재상 루시안`과 `EP 28 최고 재상 루시안 (심연의 핵)`의 `bossSpriteOverride`를 `'chancellor_lucian'`으로 지정하고 `arenaEngine.ts`의 `isBossSprite` 보호 목록에 반영.
 - **검증**: `npm run build` 성공, 관련 파일 TypeScript 오류 `0`건, Playwright E2E(`/game.html?lang=ko` `390×844` 모바일 & `/game.html?lang=en` `1280×800` 데스크톱 `/test boss 1`)에서 `chancellor_lucian_8x3.webp` HTTP `200` 로드·인간형 재상 루시안 전장 렌더링 및 콘솔/페이지 에러 `0`건 확인.
 
+## 2026-12-24 — 액트 1 보스 '재상 루시안' 웹툰 10화·원안(061_Lucian.webp) 일치 외형으로 재생성 및 교체
+- **원작 웹툰 10화 설정 반영 (`public/quest-assets/snshero/hd-sprites/chancellor_lucian_8x3.webp`, `src/quest/storyCampaign.ts`)**:
+  - 웹툰 10화 및 상반신 원안(`061_Lucian.webp`)에 맞춰 백발 노인 대신 **검은 장발 하이 포니테일, 수염 없는 냉혈한 미남, 붉은 안감 흑색 제복 코트·은빛 견갑·진홍 안감 망토·은빛 레이피어** 차림의 젊은 재상 루시안 `8:1` 3모션(`walk`·`atk`·`idle`)을 Google Flow `Nano Banana 3`(`2K`, 사고 수준 높음)로 새로 생성하고 8×3 투명 WebP(2048×768)로 재합성·크로마키 정제(`1,609` 내부 픽셀·`3,232` 프린지 정리) 완료.
+  - `storyCampaign.ts`의 `PORTRAITS.lucian` 역시 기존 노인 초상화(`lucian_v2.webp`)에서 `/hs-assets/upper-hd/061_Lucian.webp`로 교체해 `ACT 1 BOSS` 체력바·대화창·앵벌재단 카드가 인게임 스프라이트와 100% 시각적으로 일치하도록 정합성 확보.
+- **검증**: `npm run build` 성공(`✓ built in 21.16s`), Playwright E2E(`/test boss 1` 한국어 모바일 `390×844` & 영문 데스크톱 `1280×800`)에서 `061_Lucian.webp` 초상화와 검은 포니테일 재상 루시안 스프라이트 렌더링(`HTTP 200`, 에러 `0`건) 확인.
+
 ## 2026-12-24 — 8직업 × 3택 추천 빌드(24종) AI 자동 스킬 투자 시스템 및 간편 선택 UI 개편
 - **신규 데이터 모듈 (`src/dia/diaBuildPresets.ts`)**:
   - 8개 직업(원소술사·성기사·악마술사·암살자·강령술사·드루이드·아마존·야만용사) × 각 3개 공식 추천 빌드 = **24개 빌드 프리셋** 정의 (한·영 동시 지원, 대표 스킬 아이콘, 4슬롯 추천 스킬바, 선행→핵심→시너지 투자 플랜).
