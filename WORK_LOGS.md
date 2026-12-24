@@ -8125,3 +8125,9 @@
 - **검증 결과**:
   - `npm run build` 통과(`✓ built in 21.02s`) 및 수정 파일 3종 `npx tsc --noEmit` 에러 `0`건.
   - Playwright E2E(`/game.html?lang=ko` 모바일 `390×844` · `?lang=en` 데스크톱 `1280×800`) 육안 및 캔버스 픽셀 검증: 초기 스폰 화면(`sky_initial_hidden.png`)에서는 해·달 미노출(잔디 `r:187,g:208,b:119`), EP33 북단 지평선 노출 시 낮(`r:122,g:210,b:252`, 구름+땀 흘리는 해)·밤(`r:14,g:20,b:42`, 별빛+미소 짓는 달) 하늘 내부에 정상 부유 및 콘솔/페이지 에러 `0`건 통과.
+
+## 2026-12-25 — 타워모드 카단 무기 원형 이펙트·회전 트랙 제거 (발밑 구분 원 유지)
+- **카단 무기 원형 표시 제거 (`src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`)**:
+  - 캐릭터 구분용 발밑 노란색 타원(`rgba(250, 204, 21, 0.72)`)과 직업 오라 이펙트(`renderDiaArenaPlayerUnderfootAura`)는 그대로 유지.
+  - 카단 공격(`atk`) 시 무기 주변에 겹쳐 그려지던 원형 참격 오버레이(`vfx_whirlwind_arc`)와 회전 검기(`skill_star_slash`)의 원형 트랙 선(`rgba(125, 211, 252, 0.16)`)을 3D 쿼터뷰 및 2D 타워 렌더러에서 모두 제거.
+- **검증**: `npm run build` 통과(`✓ built in 25.43s`), `npx tsc --noEmit` 해당 파일 0에러 확인.

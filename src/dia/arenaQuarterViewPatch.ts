@@ -753,11 +753,6 @@ export function installArenaQuarterViewMode(): void {
       ctx.save();
       ctx.lineCap = 'butt';
       ctx.lineJoin = 'bevel';
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.16)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(this.playerX, this.playerY, orbitR, 0, Math.PI * 2);
-      ctx.stroke();
       const segCount = this.perfTier === 'low' ? 3 : 6;
       if (useAdditive) ctx.globalCompositeOperation = 'lighter';
       for (let b = 0; b < bladeCount; b++) {
@@ -1509,20 +1504,6 @@ export function installArenaQuarterViewMode(): void {
       } finally {
         ctx.restore();
         this.__drawingPlayerSprite = false;
-      }
-      if (!reduceMotion && playerAnim === 'atk' && playerAtkElapsed < 175) {
-        const slashImg = getDiaZeldaVfxImage('vfx_whirlwind_arc');
-        if (slashImg) {
-          const sAlpha = Math.sin((playerAtkElapsed / 175) * Math.PI);
-          ctx.save();
-          ctx.translate(psx + pFacingDir * 24 * zoomScale, psy - psz * 0.34);
-          if (this.playerFacingLeft) ctx.scale(-1, 1);
-          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = sAlpha * 0.75;
-          const sSz = 64 * zoomScale;
-          ctx.drawImage(slashImg, -sSz * 0.5, -sSz * 0.5, sSz, sSz);
-          ctx.restore();
-        }
       }
       if ((this.saveSnapshot.selectedHero || 'kadan') === 'kadan') {
         const skin = this.cachedKadanSkin;

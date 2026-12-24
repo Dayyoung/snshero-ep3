@@ -4279,11 +4279,6 @@ export class QuestArenaEngine {
       ctx.save();
       ctx.lineCap = 'butt';
       ctx.lineJoin = 'bevel';
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.16)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(this.playerX, this.playerY, orbitR, 0, Math.PI * 2);
-      ctx.stroke();
 
       const segCount = this.perfTier === 'low' ? 3 : 6;
       for (let b = 0; b < bladeCount; b++) {
