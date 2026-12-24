@@ -7988,6 +7988,14 @@
   - `window.__launchTestEpisode(ep)` 등록 및 `/test ep4`, `/test ep10` 등 `/test ep<N>` 입력 시 해당 에피소드를 즉시 해금·시작하도록 구현(`targetEp === 4`이고 미설정 상태면 캠프파이어 직업 선택 모달 자동 오픈).
 - **검증**: `npm run build` 성공, Playwright E2E(`/game.html?lang=ko` `390×844` 모바일 및 `/game.html?lang=en` `1280×800` 데스크톱)에서 `/test ep4` → 캠프파이어 직업 선택 → `dia-build-quick-picker-modal` → 빌드 선택 후 `dia-char-stats-modal` 연쇄 전환 및 `/test ep10` 진입·앱 에러 `0`건 확인.
 
+## 2026-12-24 — 액트 1 보스 '재상 루시안' 인간형 전용 8×3 스프라이트(나노바나나3) 생성 및 적용
+- **악마화 이전 인간형 재상 루시안 신규 생성 (`public/quest-assets/snshero/hd-sprites/chancellor_lucian_8x3.webp`)**:
+  - Google Flow `Nano Banana 3` (`2K`, 사고 수준 높음, `8:1` 비율)로 은발·흰 수염과 붉은·보라 금박 예복 차림의 인간형 재상 루시안 3모션(`walk`·`atk`·`idle`) 8프레임 스트립을 생성하고, `scripts/forge_zelda_8x3_sprites.py` 합성 및 공격 번개 사이 잔여 크로마키 녹색 제거(2048×768 8×3 투명 WebP) 완료.
+- **액트 1(EP 10) · EP 28 인간형 보스 전용 매핑 (`src/quest/types.ts`, `src/quest/assets.ts`, `src/quest/storyCampaign.ts`, `src/quest/arenaEngine.ts`)**:
+  - `NpcSpriteOverrideKind` 및 `HD_SPRITE_SHEETS`에 `chancellor_lucian` 등록(`portrait_lucian` 키는 인간형 시트로 이관, `abyssal_lucian`은 악마화 후 형태 `EP 38 심연화신 루시안` 전용 유지).
+  - `EP 10 재상 루시안`과 `EP 28 최고 재상 루시안 (심연의 핵)`의 `bossSpriteOverride`를 `'chancellor_lucian'`으로 지정하고 `arenaEngine.ts`의 `isBossSprite` 보호 목록에 반영.
+- **검증**: `npm run build` 성공, 관련 파일 TypeScript 오류 `0`건, Playwright E2E(`/game.html?lang=ko` `390×844` 모바일 & `/game.html?lang=en` `1280×800` 데스크톱 `/test boss 1`)에서 `chancellor_lucian_8x3.webp` HTTP `200` 로드·인간형 재상 루시안 전장 렌더링 및 콘솔/페이지 에러 `0`건 확인.
+
 ## 2026-12-24 — 8직업 × 3택 추천 빌드(24종) AI 자동 스킬 투자 시스템 및 간편 선택 UI 개편
 - **신규 데이터 모듈 (`src/dia/diaBuildPresets.ts`)**:
   - 8개 직업(원소술사·성기사·악마술사·암살자·강령술사·드루이드·아마존·야만용사) × 각 3개 공식 추천 빌드 = **24개 빌드 프리셋** 정의 (한·영 동시 지원, 대표 스킬 아이콘, 4슬롯 추천 스킬바, 선행→핵심→시너지 투자 플랜).

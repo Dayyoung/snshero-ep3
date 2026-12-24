@@ -50,6 +50,7 @@ const CORE_SPRITES = [
   'palaceguard',
   'swampcolossus',
   'abyssal_lucian',
+  'chancellor_lucian',
   'redglass_lancer',
   'obsidian_crystal_golem',
   'redhorse_raider',
@@ -523,8 +524,13 @@ const NANO_BANANA_HD_HERO_SHEETS: Array<{ url: string; keys: string[]; meta: Web
     meta: HERO_NB3_8X3_META,
   },
   {
+    url: '/quest-assets/snshero/hd-sprites/chancellor_lucian_8x3.webp',
+    keys: ['chancellor_lucian', 'portrait_lucian'],
+    meta: HERO_NB3_8X3_META,
+  },
+  {
     url: '/quest-assets/snshero/hd-sprites/abyssal_lucian_8x3.webp',
-    keys: ['abyssal_lucian', 'boss', 'portrait_lucian'],
+    keys: ['abyssal_lucian', 'boss'],
     meta: HERO_NB3_8X3_META,
   },
   {

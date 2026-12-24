@@ -145,7 +145,8 @@ export type NpcSpriteOverrideKind =
   | 'npc_fenrir'
   | 'npc_gilgamesh'
   | 'npc_balian'
-  | 'npc_sylphid';
+  | 'npc_sylphid'
+  | 'chancellor_lucian';
 
 export interface WorldAmbientNpcDef {
   id: string;
