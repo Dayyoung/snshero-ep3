@@ -37,6 +37,11 @@ import {
   getOceanWaveTileFrames,
 } from '../quest/oceanTheme';
 import { WORLD_VEHICLE_SPOTS, getTimeOfDayLighting, isWaterTile } from '../quest/openWorldData';
+import {
+  drawAirWildlife3D,
+  drawSkyCelestialBody,
+  updateAndCollectLivingWorld3D,
+} from './diaLivingWorldWildlife';
 import { TOWN_DISTRICT_DEFS, isDistrictRewardReady, loadTownState, type TownDistrictId } from '../quest/townManagement';
 import type { VehicleKind } from '../quest/types';
 
@@ -2005,8 +2010,15 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           }
           const totalT = cl.tiles.length;
           const posHash = Math.abs((cl.bx0 * 31 + cl.by0 * 17) | 0);
+          const cxT = (cl.bx0 + cl.bx1 + 1) * 0.5;
+          const cyT = (cl.by0 + cl.by1 + 1) * 0.5;
+          const r7 = (world?.regions || []).find((rg: any) => rg?.id === 7);
+          const inBlackSwamp = r7
+            ? cxT >= r7.x && cxT < r7.x + r7.w && cyT >= r7.y && cyT < r7.y + r7.h
+            : cxT >= 66 && cxT < 126 && cyT >= 2 && cyT < 46;
           if (oakTreeHits >= Math.max(3, totalT * 0.45)) {
             hdPropImg =
+              (inBlackSwamp ? getDiaZeldaPropImage('prop_swamp_tree') : null) ||
               getDiaZeldaPropImage('prop_oak_tree') ||
               engine.assets?.images?.get('elwin-oak-tree') ||
               null;
@@ -2014,7 +2026,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             hdScaleW = 1.24;
             hdScaleH = 1.22;
           } else if (pineTreeHits >= Math.max(2, totalT * 0.45)) {
-            hdPropImg = getDiaZeldaPropImage('prop_pine_tree') || null;
+            hdPropImg =
+              (inBlackSwamp ? getDiaZeldaPropImage('prop_swamp_tree') : null) ||
+              getDiaZeldaPropImage('prop_pine_tree') ||
+              null;
             hdPropKind = 'tree';
             hdScaleW = 1.22;
             hdScaleH = 1.24;
@@ -3438,10 +3453,29 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     }
   }
 
+  const airWildlifeToDraw =
+    isField || isHub
+      ? updateAndCollectLivingWorld3D(
+          ctx,
+          engine,
+          proj,
+          minTx,
+          maxTx,
+          minTy,
+          maxTy,
+          tilePx,
+          now,
+          drawQueue,
+        )
+      : [];
+
   // Depth sort back-to-front by isometric depth (tx + ty) and render!
   drawQueue.sort((a, b) => a.sortKey - b.sortKey);
   for (let i = 0; i < drawQueue.length; i++) {
     drawQueue[i].draw();
+  }
+  if (airWildlifeToDraw.length > 0) {
+    drawAirWildlife3D(ctx, airWildlifeToDraw, proj, tilePx, now);
   }
 
   // =========================================================================
@@ -3536,12 +3570,18 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     ctx.restore();
   }
 
-  const lighting = getTimeOfDayLighting(engine.timeOfDayPhase || 'noon');
+  const clockHour = typeof engine.worldClockHour === 'number' ? engine.worldClockHour : 12;
+  const lighting = getTimeOfDayLighting(clockHour);
   if (lighting.tintAlpha > 0.01) {
     ctx.fillStyle = lighting.tintColor;
     ctx.globalAlpha = lighting.tintAlpha;
     ctx.fillRect(0, 0, vw, vh);
     ctx.globalAlpha = 1;
+  }
+
+  // Floating anthropomorphized Sweating Sun (daytime) / Smiling Moon (nighttime) in sky
+  if ((isField || isHub) && !engine.worldMapOverview) {
+    drawSkyCelestialBody(ctx, vw, vh, clockHour, now);
   }
 
   // Heavy Christmas Snowfall across 3D Quarter-View Open World & Elwin Village whenever weather === 'snow'

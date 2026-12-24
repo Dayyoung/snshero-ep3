@@ -25,6 +25,7 @@ import {
   completeEp4Setup,
   getDiaRpgState,
   openEp4SetupModal,
+  pickDiaSkillChoices,
   respecClassAndFullReset,
   respecStatsOnly,
   selectDiaBuildAndAutoInvest,
@@ -1099,7 +1100,8 @@ export const DiaRpgOverlay: React.FC = () => {
        * =================================================================== */}
       {activeWindow === 'skills' && (
         <div
-          className="pointer-events-auto fixed inset-0 z-[72] flex h-[100dvh] items-center justify-center bg-[#241c17]/60 p-2 sm:p-4"
+          data-testid="dia-skill-tree-modal"
+          className="pointer-events-auto fixed inset-0 z-[72] flex h-[100dvh] items-center justify-center bg-[#241c17]/60 px-2 pt-[58px] pb-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'ko' ? '디아블로2 스킬트리창' : 'Diablo 2 Skill Tree'}
@@ -1110,22 +1112,22 @@ export const DiaRpgOverlay: React.FC = () => {
             }
           }}
         >
-          <div className="dia-d2-window flex max-h-[86dvh] sm:max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-sm">
-            <div className="dia-d2-header flex shrink-0 items-center justify-between px-3 py-2.5 sm:px-4 sm:py-3">
-              <div className="flex items-center gap-2.5">
+          <div className="dia-d2-window flex max-h-full sm:max-h-[90dvh] w-full max-w-6xl flex-col overflow-hidden rounded-sm">
+            <div className="dia-d2-header flex shrink-0 items-center justify-between gap-2 px-2.5 py-2 sm:px-4 sm:py-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
                 {cls ? (
-                  <DiaClassEmblem classId={cls.id} size={32} active />
+                  <DiaClassEmblem classId={cls.id} size={30} active />
                 ) : (
-                  <Swords size={20} color="#a12f35" aria-hidden="true" />
+                  <Swords size={18} color="#a12f35" aria-hidden="true" />
                 )}
-                <div>
-                  <div className="text-[10px] font-black uppercase tracking-[0.16em] text-[#704c24]">
+                <div className="min-w-0">
+                  <div className="hidden text-[10px] font-black uppercase tracking-[0.16em] text-[#704c24] sm:block">
                     SANCTUARY GRIMOIRE · SKILL TREE
                   </div>
-                  <h2 className="text-sm sm:text-base font-black text-[#241c17]">
+                  <h2 className="truncate text-sm font-black text-[#241c17] sm:text-base">
                     {cls
                       ? lang === 'ko'
-                        ? `${cls.nameKo} 스킬트리 (${cls.nameEn})`
+                        ? `${cls.nameKo} 스킬트리`
                         : `${cls.nameEn} Skill Tree`
                       : lang === 'ko'
                         ? '직업 스킬트리'
@@ -1133,7 +1135,7 @@ export const DiaRpgOverlay: React.FC = () => {
                   </h2>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 {cls && (
                   <button
                     type="button"
@@ -1142,9 +1144,9 @@ export const DiaRpgOverlay: React.FC = () => {
                       setAssignTargetSlot(null);
                       setActiveWindow('skill_picker');
                     }}
-                    className="dia-crimson-btn min-h-[44px] rounded-sm px-3 text-xs font-black"
+                    className="dia-crimson-btn min-h-[44px] rounded-sm px-2.5 text-[11px] font-black whitespace-nowrap sm:px-3 sm:text-xs"
                   >
-                    {lang === 'ko' ? '3택 빌드 선택' : '3-Build Picker'}
+                    {lang === 'ko' ? '3택 빌드' : '3-Build'}
                   </button>
                 )}
                 <button
@@ -1154,7 +1156,7 @@ export const DiaRpgOverlay: React.FC = () => {
                     setActiveWindow(null);
                   }}
                   aria-label={lang === 'ko' ? '닫기 (Esc)' : 'Close (Esc)'}
-                  className="dia-paper-btn flex h-10 w-10 items-center justify-center"
+                  className="dia-paper-btn flex h-11 w-11 shrink-0 items-center justify-center"
                 >
                   <X size={18} />
                 </button>
@@ -1287,7 +1289,7 @@ export const DiaRpgOverlay: React.FC = () => {
        * =================================================================== */}
       {activeWindow === 'inventory' && (
         <div
-          className="pointer-events-auto fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 p-2 sm:p-4"
+          className="pointer-events-auto fixed inset-0 z-[70] flex h-[100dvh] items-center justify-center bg-[#241c17]/55 px-2 pt-[58px] pb-2 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={lang === 'ko' ? '인벤토리' : 'Inventory'}
@@ -1296,7 +1298,7 @@ export const DiaRpgOverlay: React.FC = () => {
             if (e.target === e.currentTarget) setActiveWindow(null);
           }}
         >
-          <div className="dia-paper-panel flex max-h-[86dvh] sm:max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-sm">
+          <div className="dia-paper-panel flex max-h-full sm:max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-sm">
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#ded3c7] px-3 py-2.5 sm:px-4">
               <div className="flex items-center gap-2">
                 <Backpack size={18} color="#704c24" aria-hidden="true" />

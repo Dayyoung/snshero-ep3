@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Lock, Minus, Plus, Sparkles } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Check, Lock, Minus, Plus, Sparkles, X } from 'lucide-react';
 import {
   DIA_CLASS_MAP,
   type DiaClassId,
@@ -102,6 +103,7 @@ const TreeSlabColumn: React.FC<{
   onSelectSkill: (skill: DiaSkillDef) => void;
   onPickOfferedSkill?: (skillId: string) => void;
   onSkillAssigned?: (slotIdx: 0 | 1 | 2 | 3, skillId: string) => void;
+  openPopupOnTap?: boolean;
   lang: 'ko' | 'en';
 }> = ({
   tree,
@@ -119,6 +121,7 @@ const TreeSlabColumn: React.FC<{
   onSelectSkill,
   onPickOfferedSkill,
   onSkillAssigned,
+  openPopupOnTap,
   lang,
 }) => {
   const skillById = useMemo(() => {
@@ -347,6 +350,10 @@ const TreeSlabColumn: React.FC<{
                         }
                         return;
                       }
+                      if (openPopupOnTap) {
+                        onSelectSkill(skill);
+                        return;
+                      }
                       if (e.shiftKey && status.canInvest) {
                         onSelectSkill(skill);
                         investDiaSkill(skill.id, 5);
@@ -437,6 +444,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
   const [selectedSkill, setSelectedSkill] = useState<DiaSkillDef | null>(
     cls ? cls.trees[0].skills[0] : null,
   );
+  const [mobileSkillPopupOpen, setMobileSkillPopupOpen] = useState<boolean>(false);
 
   const offeredSkillSet = useMemo(() => new Set(offeredSkillIds || []), [offeredSkillIds]);
   const slotBySkillId = useMemo(() => {
@@ -549,7 +557,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
   const bulkAmount = Math.min(5, remainingRoom, profile.unspentSkillPoints);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 overflow-x-hidden">
       {/* Bottom Skill Bar Slot Registration Banner when opened from a bottom skill slot */}
       {assignSlotIndex !== null && assignSlotIndex !== undefined && (
         <div
@@ -674,7 +682,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
           />
         ))}
       </div>
-      <div className="lg:hidden">
+      <div className="lg:hidden min-w-0">
         <TreeSlabColumn
           classId={cls.id}
           tree={cls.trees[mobileTreeIdx]}
@@ -689,19 +697,25 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
           readOnly={readOnly}
           assignSlotIndex={assignSlotIndex}
           slotBySkillId={slotBySkillId}
-          onSelectSkill={(s) => setSelectedSkill(s)}
+          onSelectSkill={(s) => {
+            setSelectedSkill(s);
+            setMobileSkillPopupOpen(true);
+          }}
+          openPopupOnTap
           onPickOfferedSkill={onPickOfferedSkill}
           onSkillAssigned={onSkillAssigned}
           lang={lang}
         />
       </div>
 
-      {/* Bottom Skill Inspector & Invest CTA (Design.md Warm Inset Paper) */}
-      {activeSkill && activeCheck && (
-        <div
-          className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-3"
-          style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
-        >
+      {/* Bottom Skill Inspector & Invest CTA (Inline on Desktop · Portal Popup Modal on Mobile) */}
+      {(() => {
+        if (!activeSkill || !activeCheck) return null;
+        const skillInspectorNode = (
+          <div
+            className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-3"
+            style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
+          >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0 flex-1">
               <div
@@ -1042,7 +1056,49 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
             </div>
           </div>
         </div>
-      )}
+        );
+        return (
+          <>
+            <div className="hidden lg:block">{skillInspectorNode}</div>
+            {mobileSkillPopupOpen &&
+              typeof document !== 'undefined' &&
+              createPortal(
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={lang === 'ko' ? '스킬 상세 정보' : 'Skill Details'}
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) setMobileSkillPopupOpen(false);
+                  }}
+                  className="fixed inset-0 z-[95] flex items-center justify-center bg-[#18120e]/75 p-3 font-mono lg:hidden"
+                >
+                  <div
+                    data-testid="dia-skill-detail-popup"
+                    className="w-full max-w-md max-h-[84dvh] overflow-y-auto overscroll-contain rounded-sm shadow-2xl"
+                    style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-3 py-1.5">
+                      <span className="text-xs font-black text-[#241c17]">
+                        {lang === 'ko' ? '스킬 상세 정보' : 'Skill Details'}
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="dia-skill-detail-close"
+                        aria-label={lang === 'ko' ? '스킬 상세 닫기' : 'Close skill detail'}
+                        onClick={() => setMobileSkillPopupOpen(false)}
+                        className="dia-paper-btn flex h-11 w-11 items-center justify-center"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    {skillInspectorNode}
+                  </div>
+                </div>,
+                document.body,
+              )}
+          </>
+        );
+      })()}
     </div>
   );
 };

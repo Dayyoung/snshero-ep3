@@ -8100,3 +8100,17 @@
   - `BrowserQuestEngine` 및 `QuestArenaEngine` 메인 루프에서 `totalDt = dt * speedMult`를 최대 `0.033s` 단위(최대 20스텝)로 안전하게 서브스테핑(`subSteps`)하고 가상 타임스탬프 오프셋(`simClockOffsetMs`)을 함께 전진시켜 물리·전투·스폰·이동·쿨타임이 배속에 맞춰 정밀하게 동작하도록 구현.
   - 타워 자동 귀환·스킬 선택 바(`AutoCountdownBar`), 액트 보스 등장 팝업 타이머, 대화·스테이지 클리어 자동 진행 타이머에도 `getDiaTestSpeedMult()` 배속 반영.
 - **검증**: `npm run build` 성공(`✓ built in 22.61s`), Playwright E2E(`/game.html?lang=ko` `/test boss 1` + `/test speed 10`)에서 실제 1.5초 동안 게임 내 보스 타이머 `13초` 경과(`25s → 12s`), `/test speed 1` 복귀 및 콘솔/페이지 에러 `0`건 확인.
+
+## 2026-12-24 — 모바일 인벤토리/스킬트리 팝업 개선 · 낮 해/밤 달 · 동식물 애니메이션 · 검은늪 나무 불투명 리마스터
+- **모바일 인벤토리/스킬트리 `createPortal` 상세 팝업 (`src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaSkillTreePanel.tsx`)**:
+  - `390×844` 모바일 뷰포트에서 상단 광고 배너(`52px`) 및 세로 여백 확보, 가로 넘침(`scrollWidth === 390`) 제거, 물약 벨트 2열(`grid-cols-2 sm:grid-cols-4`) 및 `44px+` 터치 타깃 적용.
+  - 아이템(가방/장착 슬롯) 또는 스킬 노드 선택 시 `document.body` 최상위 `createPortal(..., z-[95])` 플로팅 상세 팝업(`data-testid="dia-item-detail-popup"` / `"dia-skill-detail-popup"`)을 중앙 표시해 모바일 선택 피드백을 명확히 개선(`openPopupOnTap` 추가로 첫 스킬 탭에서도 바로 팝업 열림). 데스크톱(`lg+`)은 기존 인라인 인스펙터 유지.
+- **낮(땀 흘리는 해)·밤(미소 짓는 달) · 동식물 애니메이션 스프라이트(`Nano Banana 3`, `1024×256` 4프레임 스트립)**:
+  - `public/quest-assets/sky/`: `sky_sun_sweating.webp`, `sky_moon_smiling.webp`
+  - `public/quest-assets/wildlife/`: 육지(`land_deer.webp`, `land_rabbit.webp`, `land_fox.webp`, `land_sheep.webp`), 바다(`sea_dolphin.webp`, `sea_turtle.webp`, `sea_whale.webp`, `sea_fish.webp`), 공중(`air_bluebird.webp`, `air_seagull.webp`, `air_butterfly.webp`), 식물(`flora_cluster.webp`).
+  - `src/dia/diaLivingWorldWildlife.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/engine.ts` 연동(4프레임 애니메이션 슬라이싱, 물결·그림자·별빛·땀방울 애니메이션, 모바일 HUD 비간섭 우상단 하늘 배치, `getTimeOfDayLighting` 숫자 시각 전달 버그 수정) 및 `/test time day|night` 슬래시 커맨드(`src/dia/diaEngineBridge.ts`) 추가.
+- **검은늪(`Black Marsh`) & 소나무 투명 구멍 해소 (`#FF00FF` 마젠타 키 기반 `512×512` 불투명 재생성)**:
+  - `public/dia-assets/world/props/prop_pine_tree.webp` 재생성 및 전용 `prop_swamp_tree.webp` 신설(`src/dia/diaZeldaWorldAssets.ts`, `src/dia/quarterViewPatch.ts` `black_marsh` `r7` 분기 적용), 내부 고립 암부 포켓까지 100% 정리.
+- **검증**:
+  - `npm run build` 통과(`✓ built in 27.38s`) 및 `npx tsc --noEmit` 변경 파일 0에러.
+  - Playwright E2E(`vite preview`, 모바일 `390×844` `?lang=ko` & 데스크톱 `1280×800` `?lang=en`): 인벤토리/스킬 상세 팝업 중앙 표시(`366px`, 가로 스크롤 `0px`), 낮 해·밤 달·동식물(`1024×256`)·나무(`512×512`) HTTP `200` 로드 및 실제 스크린샷 육안 확인, 콘솔/페이지 에러 `0`건 통과.

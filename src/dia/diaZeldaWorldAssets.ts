@@ -29,7 +29,8 @@ export type DiaZeldaPropKey =
   | 'prop_cliff_rock'
   | 'prop_cottage_stone'
   | 'prop_cottage_wood'
-  | 'prop_desert_palm';
+  | 'prop_desert_palm'
+  | 'prop_swamp_tree';
 
 export type DiaZeldaVfxKey =
   | 'vfx_fire_burst'

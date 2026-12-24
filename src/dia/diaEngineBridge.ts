@@ -502,6 +502,34 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
     return true;
   }
 
+  // /test time <day|noon|morning|evening|night> -> Switch Day/Night Sky (Sweating Sun vs Smiling Moon)
+  const testTimeMatch = normalized.match(/^\/test\s*time(?:\s+(day|noon|morning|evening|night|낮|밤|아침|저녁))?$/);
+  if (testTimeMatch) {
+    const token = testTimeMatch[1] || 'night';
+    const hour =
+      token === 'night' || token === '밤'
+        ? 23.0
+        : token === 'morning' || token === '아침'
+          ? 8.5
+          : token === 'evening' || token === '저녁'
+            ? 19.0
+            : 13.0;
+    if (activeEngine) {
+      activeEngine.worldClockHour = hour;
+      activeEngine.emitHud?.();
+    }
+    pushDiaSystemChatAndToast(
+      hour >= 21 || hour < 5
+        ? isEn
+          ? '[TEST TIME] Nighttime active — Serene smiling Moon floating in sky!'
+          : '[테스트 시간] 밤 시간대 전환 — 온화하게 미소 짓는 달이 하늘에 떴습니다!'
+        : isEn
+          ? '[TEST TIME] Daytime active — Sweating Sun floating in sky!'
+          : '[테스트 시간] 낮 시간대 전환 — 땀 뻘뻘 흘리는 해가 하늘에 떴습니다!',
+    );
+    return true;
+  }
+
   // /test <class> [level] (e.g. /test amazon 30, /test 아마존 30)
   const testClassLevelMatch = normalized.match(/^\/test\s+([a-z가-힣]+)(?:\s+(\d+))?$/);
   if (testClassLevelMatch) {

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowUpCircle,
   Backpack,
@@ -17,6 +18,7 @@ import {
   Swords,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
 import { DIA_CLASS_MAP } from './diaSkillsData';
 import {
@@ -864,6 +866,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
   const isSimple = uiMode === 'simple';
   const [subTab, setSubTab] = useState<DiaInvSubTab>(initialSubTab);
   const [selectedTarget, setSelectedTarget] = useState<DiaItemTargetRef | null>(null);
+  const [mobileItemPopupOpen, setMobileItemPopupOpen] = useState<boolean>(false);
   const [socketDrawerOpen, setSocketDrawerOpen] = useState<boolean>(false);
   const [gemFilter, setGemFilter] = useState<DiaGemFamily | 'all'>('all');
   const [rwQuery, setRwQuery] = useState<string>('');
@@ -1127,6 +1130,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       if (eq) {
                         setSelectedTarget({ source: 'equip', slot });
                         setSocketDrawerOpen(false);
+                        setMobileItemPopupOpen(true);
                       }
                     }}
                     style={
@@ -1198,7 +1202,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 {ko ? '물약 교체·상점 →' : 'Manage Belt & Shop →'}
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {([0, 1, 2, 3] as const).map((idx) => {
                 const pid = profile.belt[idx];
                 const pDef = DIA_D2_POTION_MAP[pid];
@@ -1230,16 +1234,18 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
             </div>
           </div>
 
-          {/* Selected Item Authentic Diablo II Detail & Live Socket Inspector */}
-          {selectedItem && selectedTarget && (
-            <div
-              className="rounded-sm border-2 p-3 space-y-2.5"
-              style={{
-                backgroundColor: PAPER_RARITY_BADGE[selectedItem.rarity].bg,
-                borderColor: PAPER_RARITY_BADGE[selectedItem.rarity].border,
-              }}
-            >
-              <div className="flex items-start justify-between gap-3">
+          {/* Selected Item Authentic Diablo II Detail & Live Socket Inspector (Inline on Desktop · Portal Popup on Mobile) */}
+          {(() => {
+            if (!selectedItem || !selectedTarget) return null;
+            const itemInspectorNode = (
+              <div
+                className="rounded-sm border-2 p-3 space-y-2.5"
+                style={{
+                  backgroundColor: PAPER_RARITY_BADGE[selectedItem.rarity].bg,
+                  borderColor: PAPER_RARITY_BADGE[selectedItem.rarity].border,
+                }}
+              >
+                <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className="dia-d2-icon-well h-14 w-14"
@@ -1325,9 +1331,10 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       onClick={() => {
                         if (unequipDiaItem(selectedTarget.slot)) {
                           setSelectedTarget(null);
+                          setMobileItemPopupOpen(false);
                         }
                       }}
-                      className="dia-paper-btn min-h-[36px] px-3 text-xs font-black"
+                      className="dia-paper-btn min-h-[44px] px-3 text-xs font-black"
                     >
                       {ko ? '장착 해제' : 'Unequip'}
                     </button>
@@ -1344,10 +1351,12 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                                 ? 'ring2'
                                 : undefined;
                             const res = equipDiaItem(selectedItem.id, targetSlot);
-                            if (res.ok) setSelectedTarget(null);
-                            else setFeedbackMsg((ko ? res.errorKo : res.errorEn) || '');
+                            if (res.ok) {
+                              setSelectedTarget(null);
+                              setMobileItemPopupOpen(false);
+                            } else setFeedbackMsg((ko ? res.errorKo : res.errorEn) || '');
                           }}
-                          className="dia-crimson-btn min-h-[36px] px-3 text-xs font-black"
+                          className="dia-crimson-btn min-h-[44px] px-3 text-xs font-black"
                         >
                           {ko ? '장착하기' : 'Equip'}
                         </button>
@@ -1359,9 +1368,10 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           if (bagIdx >= 0) {
                             showResult(storeDiaItemInStash(bagIdx));
                             setSelectedTarget(null);
+                            setMobileItemPopupOpen(false);
                           }
                         }}
-                        className="dia-paper-btn flex min-h-[36px] items-center gap-1 px-2.5 text-xs font-black"
+                        className="dia-paper-btn flex min-h-[44px] items-center gap-1 px-2.5 text-xs font-black"
                       >
                         <Box size={13} />
                         <span>{ko ? '창고 보관' : 'Stash'}</span>
@@ -1373,6 +1383,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           if (selectedItem.protected) return;
                           discardOrSellDiaBagItem(selectedItem.id, getDiaGrantGoldHandler());
                           setSelectedTarget(null);
+                          setMobileItemPopupOpen(false);
                         }}
                         title={
                           selectedItem.protected
@@ -1381,7 +1392,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                               : 'Uncheck keep box to sell'
                             : undefined
                         }
-                        className="dia-paper-btn flex min-h-[36px] items-center gap-1 px-2.5 text-xs font-black text-[#a12f35] disabled:opacity-45"
+                        className="dia-paper-btn flex min-h-[44px] items-center gap-1 px-2.5 text-xs font-black text-[#a12f35] disabled:opacity-45"
                       >
                         <Trash2 size={13} />
                         <span>
@@ -1700,7 +1711,49 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 </div>
               )}
             </div>
-          )}
+            );
+            return (
+              <>
+                <div className="hidden lg:block">{itemInspectorNode}</div>
+                {mobileItemPopupOpen &&
+                  typeof document !== 'undefined' &&
+                  createPortal(
+                    <div
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={ko ? '아이템 상세 정보' : 'Item Details'}
+                      onClick={(e) => {
+                        if (e.target === e.currentTarget) setMobileItemPopupOpen(false);
+                      }}
+                      className="fixed inset-0 z-[95] flex items-center justify-center bg-[#18120e]/75 p-3 font-mono lg:hidden"
+                    >
+                      <div
+                        data-testid="dia-item-detail-popup"
+                        className="w-full max-w-md max-h-[84dvh] overflow-y-auto overscroll-contain rounded-sm shadow-2xl"
+                        style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom))' }}
+                      >
+                        <div className="mb-1.5 flex items-center justify-between rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-3 py-1.5">
+                          <span className="text-xs font-black text-[#241c17]">
+                            {ko ? '아이템 상세 정보' : 'Item Details'}
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="dia-item-detail-close"
+                            aria-label={ko ? '아이템 상세 닫기' : 'Close item detail'}
+                            onClick={() => setMobileItemPopupOpen(false)}
+                            className="dia-paper-btn flex h-11 w-11 items-center justify-center"
+                          >
+                            <X size={18} />
+                          </button>
+                        </div>
+                        {itemInspectorNode}
+                      </div>
+                    </div>,
+                    document.body,
+                  )}
+              </>
+            );
+          })()}
 
           {/* 40-Slot Inventory Bag */}
           <div className="dia-paper-inset rounded-sm p-3">
@@ -1779,6 +1832,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                         onClick={() => {
                           setSelectedTarget({ source: 'bag', itemId: it.id });
                           setSocketDrawerOpen(false);
+                          setMobileItemPopupOpen(true);
                         }}
                         className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                       >

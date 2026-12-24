@@ -34,6 +34,7 @@ import { getEquippedKadanSkin, type KadanSkinId } from '../hearthstone/paymentGa
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import { activateSantaDropBoost, getSantaDropBoostUntil } from '../dia/diaDropEngine';
+import { drawLivingWorld2D, drawSkyCelestialBody } from '../dia/diaLivingWorldWildlife';
 import { getDiaTestSpeedMult } from '../dia/diaRpgState';
 import {
   ELWIN_HUB_DECOR_TREES,
@@ -116,7 +117,6 @@ import {
 } from '../dia/diaDropEngine';
 import {
   collectDiaDropPayload,
-  getDiaRpgState,
 } from '../dia/diaRpgState';
 import { createDefaultSave, loadQuestSave, writeQuestSave } from './storage';
 import {
@@ -13775,8 +13775,9 @@ export class BrowserQuestEngine {
       );
     }
 
-    // Field Rainbow Treasure Goblin, Whimsydale Portal & Base Village Roaming Villagers
+    // Field Rainbow Treasure Goblin, Whimsydale Portal, Living World Wildlife & Base Village Roamers
     if (!this.worldMapOverview) {
+      drawLivingWorld2D(ctx, this, minX, maxX, minY, maxY, tilePx, now);
       this.renderFieldBaseVillageRoamers(ctx, tilePx, sceneTime, now);
       this.renderRainbowGoblinAndPortal(ctx, tilePx, sceneTime, now);
     }
@@ -13969,6 +13970,10 @@ export class BrowserQuestEngine {
 
     ctx.restore();
 
+    // Floating Sweating Sun (day) / Smiling Moon (night) in upper-right sky
+    if (this.worldMode === 'field' && !this.worldMapOverview) {
+      drawSkyCelestialBody(ctx, this.viewportW, this.viewportH, this.worldClockHour, now);
+    }
 
     // Off-screen Main Quest (!) Directional Arrow Indicator (screen space)
     const goalScrX = (obj.goalX + 0.5) * tilePx - camPxX;
