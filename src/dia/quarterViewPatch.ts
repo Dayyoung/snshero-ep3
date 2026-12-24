@@ -38,8 +38,10 @@ import {
 } from '../quest/oceanTheme';
 import { WORLD_VEHICLE_SPOTS, getTimeOfDayLighting, isWaterTile } from '../quest/openWorldData';
 import {
+  computeIsoSkyVisibility,
   drawAirWildlife3D,
   drawSkyCelestialBody,
+  drawSkyHorizonBackdrop,
   updateAndCollectLivingWorld3D,
 } from './diaLivingWorldWildlife';
 import { TOWN_DISTRICT_DEFS, isDistrictRewardReady, loadTownState, type TownDistrictId } from '../quest/townManagement';
@@ -1686,10 +1688,21 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   const minTy = Math.max(0, Math.floor(Math.min(c0.ty, c1.ty, c2.ty, c3.ty)) - 1);
   const maxTy = Math.min(mapH - 1, Math.ceil(Math.max(c0.ty, c1.ty, c2.ty, c3.ty)) + 1);
 
+  const isField = engine.worldMode === 'field';
+  const isHub = engine.worldMode === 'elwin_hub';
+  const clockHour = typeof engine.worldClockHour === 'number' ? engine.worldClockHour : 12;
+  const skyInfo =
+    (isField || isHub) && !engine.worldMapOverview
+      ? computeIsoSkyVisibility(proj, mapW, mapH, vw, vh, Number(engine.gliderAltitude) || 0)
+      : null;
+
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = engine.worldMode === 'field' ? UNIFIED_OCEAN_COLOR : '#0c0e14';
+  ctx.fillStyle = isField ? UNIFIED_OCEAN_COLOR : '#0c0e14';
   ctx.fillRect(0, 0, vw, vh);
+  if (skyInfo && skyInfo.maxSkyY > 2) {
+    drawSkyHorizonBackdrop(ctx, vw, vh, clockHour, now, skyInfo.maxSkyY);
+  }
 
   // =========================================================================
   // PASS 1: PURE SNSHero GROUND LAYER PROJECTED ONTO 2:1 ISOMETRIC PLANE
@@ -1752,8 +1765,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         if (gctx) {
           gctx.save();
           gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          gctx.fillStyle = UNIFIED_OCEAN_COLOR;
-          gctx.fillRect(0, 0, cacheCssW, cacheCssH);
+          gctx.clearRect(0, 0, cacheCssW, cacheCssH);
 
           gctx.setTransform(
             sxScale * dpr,
@@ -1899,8 +1911,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   }
 
   const drawQueue: Array<{ sortKey: number; draw: () => void }> = [];
-  const isField = engine.worldMode === 'field';
-  const isHub = engine.worldMode === 'elwin_hub';
   const isTavern = engine.worldMode === 'tavern_interior';
   const isLibrary = engine.worldMode === 'library_interior';
 
@@ -3570,7 +3580,6 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     ctx.restore();
   }
 
-  const clockHour = typeof engine.worldClockHour === 'number' ? engine.worldClockHour : 12;
   const lighting = getTimeOfDayLighting(clockHour);
   if (lighting.tintAlpha > 0.01) {
     ctx.fillStyle = lighting.tintColor;
@@ -3579,9 +3588,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     ctx.globalAlpha = 1;
   }
 
-  // Floating anthropomorphized Sweating Sun (daytime) / Smiling Moon (nighttime) in sky
+  // Floating anthropomorphized Sweating Sun (daytime) / Smiling Moon (nighttime) when sky is visible
   if ((isField || isHub) && !engine.worldMapOverview) {
-    drawSkyCelestialBody(ctx, vw, vh, clockHour, now);
+    drawSkyCelestialBody(ctx, vw, vh, clockHour, now, skyInfo);
   }
 
   // Heavy Christmas Snowfall across 3D Quarter-View Open World & Elwin Village whenever weather === 'snow'

@@ -8114,3 +8114,14 @@
 - **검증**:
   - `npm run build` 통과(`✓ built in 27.38s`) 및 `npx tsc --noEmit` 변경 파일 0에러.
   - Playwright E2E(`vite preview`, 모바일 `390×844` `?lang=ko` & 데스크톱 `1280×800` `?lang=en`): 인벤토리/스킬 상세 팝업 중앙 표시(`366px`, 가로 스크롤 `0px`), 낮 해·밤 달·동식물(`1024×256`)·나무(`512×512`) HTTP `200` 로드 및 실제 스크린샷 육안 확인, 콘솔/페이지 에러 `0`건 통과.
+
+## 2026-12-24 — 태양·달 하늘 노출 시점 조건부 렌더링 및 지평선 하늘 배경 구현
+- **하늘 가시성 기하 판정 & 지평선 하늘 배경 (`src/dia/diaLivingWorldWildlife.ts`)**:
+  - `SkyVisibilityInfo`, `computeIsoSkyVisibility`(3D 쿼터뷰 아이소메트릭 북단 지평선 및 활공 고도 계산), `compute2DSkyVisibility`(2D 직교 뷰), `drawSkyHorizonBackdrop`(낮 맑은 하늘·흐르는 구름 / 저녁 노을 / 밤 별빛 하늘 그라데이션) 추가.
+  - 초기 마을/필드 스폰처럼 바닥 타일이 화면을 가득 채우는 동안에는 `visible: false`로 태양/달을 표시하지 않고, 북쪽 지평선·줌아웃·패러글라이더 활공 등으로 상단 하늘 여유 공간(`>= 44px`)이 열릴 때만 자연스럽게 페이드인(`alpha: 0→1`)되며 지면 아래로 삐져나오지 않도록 지평선 클리핑 적용.
+- **3D/2D 렌더러 통합 (`src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`)**:
+  - 오프스크린 `groundCacheCanvas` 배경 채우기를 `clearRect`로 전환해 맵 다이아몬드 너머 상단 지평선 하늘 배경이 투명하게 투과되도록 개선.
+  - 3D 쿼터뷰 및 2D(`field`·`elwin_hub`) 양쪽에서 `drawSkyHorizonBackdrop` → 지면/오브젝트 → `drawSkyCelestialBody(..., skyInfo)` 순서로 렌더링 연결.
+- **검증 결과**:
+  - `npm run build` 통과(`✓ built in 21.02s`) 및 수정 파일 3종 `npx tsc --noEmit` 에러 `0`건.
+  - Playwright E2E(`/game.html?lang=ko` 모바일 `390×844` · `?lang=en` 데스크톱 `1280×800`) 육안 및 캔버스 픽셀 검증: 초기 스폰 화면(`sky_initial_hidden.png`)에서는 해·달 미노출(잔디 `r:187,g:208,b:119`), EP33 북단 지평선 노출 시 낮(`r:122,g:210,b:252`, 구름+땀 흘리는 해)·밤(`r:14,g:20,b:42`, 별빛+미소 짓는 달) 하늘 내부에 정상 부유 및 콘솔/페이지 에러 `0`건 통과.

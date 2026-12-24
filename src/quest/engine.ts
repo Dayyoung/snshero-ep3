@@ -34,7 +34,12 @@ import { getEquippedKadanSkin, type KadanSkinId } from '../hearthstone/paymentGa
 import { drawKadanSkinOverlay } from './kadanSkinRenderer';
 import { type CoopPeerState, QuestCoopNetwork } from './coopNetwork';
 import { activateSantaDropBoost, getSantaDropBoostUntil } from '../dia/diaDropEngine';
-import { drawLivingWorld2D, drawSkyCelestialBody } from '../dia/diaLivingWorldWildlife';
+import {
+  compute2DSkyVisibility,
+  drawLivingWorld2D,
+  drawSkyCelestialBody,
+  drawSkyHorizonBackdrop,
+} from '../dia/diaLivingWorldWildlife';
 import { getDiaTestSpeedMult } from '../dia/diaRpgState';
 import {
   ELWIN_HUB_DECOR_TREES,
@@ -12385,6 +12390,19 @@ export class BrowserQuestEngine {
     ctx.fillRect(0, 0, this.viewportW, this.viewportH);
 
     const tilePx = TILE_SIZE * this.zoom;
+    const skyInfo =
+      (this.worldMode === 'field' || this.worldMode === 'elwin_hub') && !this.worldMapOverview
+        ? compute2DSkyVisibility(
+            this.cameraY,
+            tilePx,
+            this.viewportW,
+            this.viewportH,
+            this.gliderAltitude,
+          )
+        : null;
+    if (skyInfo && skyInfo.maxSkyY > 2) {
+      drawSkyHorizonBackdrop(ctx, this.viewportW, this.viewportH, this.worldClockHour, now, skyInfo.maxSkyY);
+    }
     const camPxX = Math.floor(this.cameraX * tilePx);
     const camPxY = Math.floor(this.cameraY * tilePx);
 
@@ -12417,6 +12435,9 @@ export class BrowserQuestEngine {
       if (this.fieldBgCacheCanvas) this.clearFieldTerrainCache();
       this.renderHubOrTavernScene(ctx, tilePx, now, sceneTime, drawFrame);
       ctx.restore();
+      if (this.worldMode === 'elwin_hub' && !this.worldMapOverview) {
+        drawSkyCelestialBody(ctx, this.viewportW, this.viewportH, this.worldClockHour, now, skyInfo);
+      }
       this.drawLivePeerEdgeIndicators(ctx, tilePx, camPxX, camPxY, now);
       ctx.restore();
       return;
@@ -13970,9 +13991,9 @@ export class BrowserQuestEngine {
 
     ctx.restore();
 
-    // Floating Sweating Sun (day) / Smiling Moon (night) in upper-right sky
+    // Floating Sweating Sun (day) / Smiling Moon (night) when sky is visible
     if (this.worldMode === 'field' && !this.worldMapOverview) {
-      drawSkyCelestialBody(ctx, this.viewportW, this.viewportH, this.worldClockHour, now);
+      drawSkyCelestialBody(ctx, this.viewportW, this.viewportH, this.worldClockHour, now, skyInfo);
     }
 
     // Off-screen Main Quest (!) Directional Arrow Indicator (screen space)

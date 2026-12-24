@@ -352,9 +352,253 @@ function getOrUpdateSim(
   return sim;
 }
 
+export interface SkyVisibilityInfo {
+  visible: boolean;
+  alpha: number;
+  anchorX: number;
+  anchorY: number;
+  skyBottomY: number;
+  maxSkyY: number;
+  isParagliding: boolean;
+}
+
+/**
+ * Computes whether sky above the isometric map horizon is visible (or the hero is high-altitude gliding).
+ * At normal spawn inside the map, visible=false so the Sun/Moon stay hidden until sky appears.
+ */
+export function computeIsoSkyVisibility(
+  proj: {
+    viewCenterX: number;
+    viewCenterY: number;
+    halfW: number;
+    halfH: number;
+    camTx: number;
+    camTy: number;
+    worldToScreen: (tx: number, ty: number) => { sx: number; sy: number };
+  },
+  mapW: number,
+  mapH: number,
+  vw: number,
+  vh: number,
+  gliderAltitude: number = 0,
+): SkyVisibilityInfo {
+  const isMobile = vw < 640;
+  const hudTopSafeY = isMobile ? 168 : 74;
+  const isParagliding = gliderAltitude >= 6;
+  const fallbackCornerMaxY = Math.min(
+    vh * 0.56,
+    Math.max(
+      proj.worldToScreen(0, 0).sy,
+      proj.worldToScreen(mapW, 0).sy,
+      proj.worldToScreen(0, mapH).sy,
+    ),
+  );
+
+  let maxSkyY = 0;
+  let bestScore = -1;
+  let bestVisibleSkyH = 0;
+  let bestX = vw * 0.75;
+  let bestMapTopSy = 0;
+  const preferredX = vw * (isMobile ? 0.76 : 0.8);
+
+  const samples = 13;
+  for (let i = 0; i < samples; i++) {
+    const t = i / (samples - 1);
+    const sx = vw * (0.14 + t * 0.76);
+    const u = (sx - proj.viewCenterX) / proj.halfW + (proj.camTx - proj.camTy);
+    let mapTopSy: number;
+    if (u >= -mapH && u <= mapW) {
+      mapTopSy = proj.viewCenterY + (Math.abs(u) - (proj.camTx + proj.camTy)) * proj.halfH;
+    } else {
+      mapTopSy = Math.max(0, fallbackCornerMaxY);
+    }
+    if (mapTopSy > maxSkyY) maxSkyY = mapTopSy;
+
+    const visibleSkyH = mapTopSy - hudTopSafeY;
+    // Favor wide sky clearance, breaking near-ties toward the upper-right sky
+    const rightBias = 1 - Math.abs(sx - preferredX) / Math.max(1, vw);
+    const score = visibleSkyH + rightBias * 18;
+    if (visibleSkyH > 0 && score > bestScore) {
+      bestScore = score;
+      bestVisibleSkyH = visibleSkyH;
+      bestX = sx;
+      bestMapTopSy = mapTopSy;
+    }
+  }
+
+  const minSkyClearance = 44;
+  if (!isParagliding && bestVisibleSkyH < minSkyClearance) {
+    return {
+      visible: false,
+      alpha: 0,
+      anchorX: 0,
+      anchorY: 0,
+      skyBottomY: 0,
+      maxSkyY,
+      isParagliding: false,
+    };
+  }
+
+  const alpha = isParagliding
+    ? Math.max(0, Math.min(1, (gliderAltitude - 4) / 8))
+    : Math.max(0, Math.min(1, (bestVisibleSkyH - minSkyClearance) / 48));
+  const size = isMobile ? 58 : 78;
+  const anchorX = isParagliding
+    ? vw - (isMobile ? 48 : 88)
+    : Math.max(size * 0.65, Math.min(vw - size * 0.65, bestX));
+  const anchorY = isParagliding
+    ? isMobile
+      ? Math.max(220, Math.round(vh * 0.28))
+      : 122
+    : Math.max(
+        hudTopSafeY + size * 0.48,
+        Math.min(
+          bestMapTopSy - size * 0.42,
+          hudTopSafeY + Math.min(bestVisibleSkyH * 0.48, isMobile ? 56 : 74),
+        ),
+      );
+
+  return {
+    visible: true,
+    alpha,
+    anchorX,
+    anchorY,
+    skyBottomY: isParagliding ? vh : bestMapTopSy,
+    maxSkyY,
+    isParagliding,
+  };
+}
+
+/**
+ * 2D orthographic sky visibility above top edge (mapTopSy = -cameraY * tilePx) or when gliding.
+ */
+export function compute2DSkyVisibility(
+  cameraY: number,
+  tilePx: number,
+  vw: number,
+  vh: number,
+  gliderAltitude: number = 0,
+): SkyVisibilityInfo {
+  const isMobile = vw < 640;
+  const hudTopSafeY = isMobile ? 168 : 74;
+  const mapTopSy = -cameraY * tilePx;
+  const maxSkyY = Math.max(0, mapTopSy);
+  const visibleSkyH = mapTopSy - hudTopSafeY;
+  const isParagliding = gliderAltitude >= 6;
+  const minSkyClearance = 44;
+
+  if (!isParagliding && visibleSkyH < minSkyClearance) {
+    return {
+      visible: false,
+      alpha: 0,
+      anchorX: 0,
+      anchorY: 0,
+      skyBottomY: 0,
+      maxSkyY,
+      isParagliding: false,
+    };
+  }
+
+  const alpha = isParagliding
+    ? Math.max(0, Math.min(1, (gliderAltitude - 4) / 8))
+    : Math.max(0, Math.min(1, (visibleSkyH - minSkyClearance) / 48));
+  const size = isMobile ? 58 : 78;
+  const anchorX = vw - (isMobile ? 48 : 88);
+  const anchorY = isParagliding
+    ? isMobile
+      ? Math.max(220, Math.round(vh * 0.28))
+      : 122
+    : Math.max(
+        hudTopSafeY + size * 0.48,
+        Math.min(
+          mapTopSy - size * 0.42,
+          hudTopSafeY + Math.min(visibleSkyH * 0.48, isMobile ? 56 : 74),
+        ),
+      );
+
+  return {
+    visible: true,
+    alpha,
+    anchorX,
+    anchorY,
+    skyBottomY: isParagliding ? vh : mapTopSy,
+    maxSkyY,
+    isParagliding,
+  };
+}
+
+/**
+ * Renders the time-of-day sky backdrop (gradient + drifting clouds or starry night sky)
+ * behind the map horizon whenever top sky space is visible.
+ */
+export function drawSkyHorizonBackdrop(
+  ctx: CanvasRenderingContext2D,
+  vw: number,
+  vh: number,
+  clockHour: number,
+  nowMs: number,
+  maxSkyY: number,
+): void {
+  if (maxSkyY <= 2) return;
+  const skyH = Math.min(vh, Math.ceil(maxSkyY + 48));
+  const phase = getTimeOfDayPhase(clockHour);
+
+  ctx.save();
+  const grad = ctx.createLinearGradient(0, 0, 0, skyH);
+  if (phase === 'night') {
+    grad.addColorStop(0, '#020617');
+    grad.addColorStop(0.55, '#0f172a');
+    grad.addColorStop(1, '#1e1b4b');
+  } else if (phase === 'evening') {
+    grad.addColorStop(0, '#7c2d12');
+    grad.addColorStop(0.55, '#f97316');
+    grad.addColorStop(1, '#fde68a');
+  } else {
+    grad.addColorStop(0, '#38bdf8');
+    grad.addColorStop(0.55, '#7dd3fc');
+    grad.addColorStop(1, '#e0f2fe');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, vw, skyH);
+
+  if (phase === 'night') {
+    // Twinkling backdrop stars scattered in visible upper sky
+    for (let i = 0; i < 18; i++) {
+      const rx = ((i * 197 + 43) % 100) / 100;
+      const ry = ((i * 131 + 19) % 86) / 100;
+      const sx = rx * vw;
+      const sy = ry * Math.min(skyH * 0.85, maxSkyY + 12);
+      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(nowMs * 0.0032 + i * 1.37));
+      const r = 1.1 + (i % 3) * 0.55;
+      ctx.fillStyle = `rgba(254, 249, 195, ${tw.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Gentle drifting stylized clouds in daytime/evening sky
+    const cloudCount = vw < 640 ? 3 : 5;
+    ctx.fillStyle =
+      phase === 'evening' ? 'rgba(254, 215, 170, 0.55)' : 'rgba(255, 255, 255, 0.68)';
+    for (let i = 0; i < cloudCount; i++) {
+      const speed = 7 + (i % 3) * 4;
+      const span = vw + 180;
+      const cx = (((i * 270 + nowMs * 0.001 * speed) % span) + span) % span - 90;
+      const cy = Math.min(maxSkyY * 0.58 + 20, 42 + (i % 3) * 34);
+      const w = 44 + (i % 3) * 14;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, w * 0.45, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - w * 0.24, cy + 3, w * 0.28, 8.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + w * 0.26, cy + 3, w * 0.3, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 /**
  * Draw floating anthropomorphized Sweating Sun (daytime) or Smiling Moon (nighttime)
- * cleanly in the upper-right sky of Field / Hub view.
+ * ONLY when sky is visible above the map horizon (or high-altitude paragliding).
  */
 export function drawSkyCelestialBody(
   ctx: CanvasRenderingContext2D,
@@ -362,19 +606,28 @@ export function drawSkyCelestialBody(
   vh: number,
   clockHour: number,
   nowMs: number,
+  skyInfo?: SkyVisibilityInfo | null,
 ): void {
+  if (!skyInfo || !skyInfo.visible || skyInfo.alpha <= 0.01) return;
+
   const phase = getTimeOfDayPhase(clockHour);
   const isNight = phase === 'night';
   const assetKey: LivingWorldAssetKey = isNight ? 'sky_moon_smiling' : 'sky_sun_sweating';
   const img = getLivingImg(assetKey);
 
   const isMobile = vw < 640;
-  const cx = vw - (isMobile ? 46 : 88);
-  const bob = Math.sin(nowMs * 0.0021) * (isMobile ? 4.5 : 6.5);
-  const cy = (isMobile ? Math.max(262, Math.min(296, Math.round(vh * 0.34))) : 126) + bob;
-  const size = isMobile ? 60 : 80;
+  const cx = skyInfo.anchorX;
+  const bob = Math.sin(nowMs * 0.0021) * (isMobile ? 4.2 : 6.0);
+  const cy = skyInfo.anchorY + bob;
+  const size = isMobile ? 58 : 78;
 
   ctx.save();
+  if (!skyInfo.isParagliding && skyInfo.skyBottomY > 0 && skyInfo.skyBottomY < vh) {
+    ctx.beginPath();
+    ctx.rect(0, 0, vw, skyInfo.skyBottomY + 6);
+    ctx.clip();
+  }
+  ctx.globalAlpha = skyInfo.alpha;
   // Ambient celestial glow halo
   const haloR = size * 0.92;
   const grad = ctx.createRadialGradient(cx, cy, size * 0.14, cx, cy, haloR);
