@@ -8262,3 +8262,21 @@
 - **검증 결과**:
   - `npm run build` 통과 및 `dist/` 프리뷰 반영.
   - 모바일 한국어(`390×844`, `?lang=ko`) · 데스크톱 영문(`1280×800`, `?lang=en`) E2E 및 스크린샷 검수: `1.0× → 2.0×` 확대·드래그 이동·`1.0×` 초기화 정상, `overflowX=0`, 콘솔 에러 0건.
+
+---
+
+## 2026-12-25 19:43 (KST) — 전체화면 2D 전체 지도 전환, 사이렌 해협 해상 다리 제거 및 자동모드 선박 자동 탑승·하선 구현
+
+- **적용 내역**:
+  1. **전체화면 2D 전체 지도 전환 & 미니멀 정리** (`src/quest/QuestApp.tsx`, `src/quest/engine.ts`):
+     - 햄버거 메뉴의 `전체 지도` 버튼이 팝업 모달 대신 인게임 전체화면 2D 지도(`enterWorldMapOverview`)를 열도록 전환.
+     - 상단 바에 깔끔한 `−` / `+` / `1:1` / `✕ 닫기` 컨트롤(`adjustWorldMapZoom`, `resetWorldMapZoom`)만 유지하고, 하단 엘윈 마을 퀵바·Kingsmarch 오버레이·영역 점선 박스·공성전 박스·건물 표지판 13개를 제거해 **실제 2D 타일 대륙 + 3단계 원작 퀘스트 동선 + 지역명 + 현재 위치/퀘스트(`!`)**만 표시.
+     - 전체화면 드래그 이동(Pan), 마우스 휠·핀치 확대/축소, 터치 이동 정상 작동.
+  2. **사이렌 해협 실제 바다 복원 (해상 다리 제거)** (`scripts/build-quest-openworld-map.py` → `public/quest-assets/maps/snshero_world.json`, `src/quest/episodeWorldSpots.ts`):
+     - 본토↔바람섬↔무인도 사이의 임시 목조 해상 다리 3개를 모두 제거해 실제 항해 가능한 바다(`사이렌 해협`)로 복원하고, 육지+선박 수륙양용 BFS 100% 도달성 검증 통과 (`walkableLand=60101, ocean+lake=33811`).
+     - 캐시 버스터 `?v=20261225-kadan-ship` 적용 (`src/quest/assets.ts`, `src/quest/components/QuestModals.tsx`).
+  3. **자동모드·수동 이동 선박 자동 탑승 및 하선** (`src/quest/engine.ts` `findLongPath`):
+     - 본토(`0`)·무인도(`1`)·바람섬(`2`) 간 대륙/섬 이동이 필요한 목표(에피소드 1~40 포함)를 감지하면 해안 선착장까지 도보 이동 → 해안 도달 시 자동으로 배 탑승(`mountVehicle('ship')`) → 사이렌 해협 해상 경로 항해 → 목적지 해안 도달 시 자동 상륙 하선(`updateCurrentRegion`)까지 끊김 없이 이어지도록 구현.
+- **검증 결과**:
+  - `npm run build` 통과 및 `dist/` 프리뷰 반영.
+  - 모바일 한국어(`390×844`, `?lang=ko`) · 데스크톱 영문(`1280×800`, `?lang=en`) E2E 및 스크린샷 육안 검수: 팝업 없음(`hasPopupDialog=0`), 전체화면 지도 정상 표시, 확대/축소/1:1/닫기 정상, `overflowX=0`, 콘솔 에러 0건.

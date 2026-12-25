@@ -901,7 +901,7 @@ const WorldTileMapCanvas: React.FC<{ width: number; height: number }> = ({ width
     }
     let alive = true;
     if (!cachedWorldTilePromise) {
-      cachedWorldTilePromise = fetch('/quest-assets/maps/snshero_world.json?v=20261225-kadan')
+      cachedWorldTilePromise = fetch('/quest-assets/maps/snshero_world.json?v=20261225-kadan-ship')
         .then((res) => (res.ok ? res.json() : null))
         .then((world) => {
           if (!world || !Array.isArray(world.data)) return null;

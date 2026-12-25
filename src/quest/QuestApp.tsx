@@ -2137,7 +2137,9 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-map-btn"
                   onClick={() => {
                     setMenuOpen(false);
-                    setActiveModal('campaign');
+                    engineRef.current?.enterWorldMapOverview(
+                      zoomManualRef.current ? undefined : getViewportDefaultZoom(),
+                    );
                   }}
                   className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
                 >
@@ -2720,116 +2722,62 @@ export const QuestApp: React.FC = () => {
             </>
           )}
 
-          {/* In-Game 100% Full World Map Overview Banner + Village Buildings Quick-Jump Strip */}
+          {/* Clean Fullscreen 2D World Map Control Bar (Zoom + Close Only) */}
           {hud.worldMapOverview && !hud.isDead && (
-            <>
-              <div
-                data-testid="quest-world-map-overview-bar"
-                className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3 sm:top-3"
-              >
-                <div className={`${overlaySurface} pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 font-mono text-xs`}>
-                  <span className="font-bold text-[#241c17]">
-                    <span className="sm:hidden">
-                      {lang === 'ko' ? '🗺️ 전체 지도 · 드래그/터치' : '🗺️ World Map · Drag/Tap'}
-                    </span>
-                    <span className="hidden sm:inline">
-                      {lang === 'ko'
-                        ? '🗺️ 전체 지도 — 드래그로 이동 · 클릭 시 바로 이동'
-                        : '🗺️ World Map — Drag to pan · Tap to travel'}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    data-testid="quest-world-map-close-btn"
-                    onClick={() =>
-                      engineRef.current?.exitWorldMapOverview(
-                        zoomManualRef.current ? undefined : getViewportDefaultZoom(),
-                      )
-                    }
-                    className={`${overlayPrimary} flex shrink-0 items-center justify-center gap-1`}
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{lang === 'ko' ? '닫기' : 'Close'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {(hud.hubFacilities || []).length > 0 && (
-                <div
-                  data-testid="quest-world-map-village-bar"
-                  className="pointer-events-none fixed inset-x-0 bottom-2 z-40 flex justify-center px-2 sm:bottom-3 sm:px-4"
+            <div
+              data-testid="quest-world-map-overview-bar"
+              className="pointer-events-none fixed inset-x-0 top-2 z-40 flex justify-center px-3 sm:top-3"
+            >
+              <div className={`${overlaySurface} pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-xs`}>
+                <span className="hidden px-1 font-bold text-[#241c17] sm:inline">
+                  {lang === 'ko' ? '전체 지도 · 드래그/확대 · 터치 이동' : 'World Map · Drag/Zoom · Tap to Travel'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="quest-world-map-zoom-out"
+                  aria-label={lang === 'ko' ? '지도 축소' : 'Zoom out'}
+                  onClick={() => engineRef.current?.adjustWorldMapZoom(0.75)}
+                  className={`${overlaySecondary} flex h-11 w-11 items-center justify-center px-0 text-base font-black`}
                 >
-                  <div className={`${overlaySurface} pointer-events-auto relative flex w-full max-w-5xl items-center overflow-hidden font-mono`}>
-                    <span className="flex h-11 shrink-0 items-center border-r border-[#ded3c7] bg-[#f5eee3] px-2.5 text-[10px] font-extrabold text-[#704c24] sm:hidden">
-                      {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
-                    </span>
-                    <div className="relative min-w-0 flex-1 overflow-hidden">
-                      <div
-                        ref={worldMapStripRef}
-                        className="flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto scroll-px-2.5 pl-2.5 pr-6 py-1 sm:px-2"
-                      >
-                        <span className="hidden shrink-0 border-r border-[#ded3c7] pr-2 text-[10px] font-extrabold text-[#704c24] sm:inline">
-                          {lang === 'ko' ? '엘윈 마을' : 'Elwin'}
-                        </span>
-                        {(hud.hubFacilities || []).map((fac) => (
-                          <button
-                            key={fac.id}
-                            type="button"
-                            data-testid={`world-map-fac-${fac.id}`}
-                            onClick={() => engineRef.current?.travelToHubFacility(fac.id)}
-                            className={`${overlaySecondary} flex shrink-0 snap-start items-center gap-1.5 whitespace-nowrap px-2.5 text-[11px]`}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#241c17]"
-                              style={{ backgroundColor: fac.flagColor }}
-                            />
-                            <span>{lang === 'ko' ? fac.labelKo : fac.labelEn}</span>
-                          </button>
-                        ))}
-                      </div>
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-[#faf7f0] via-[#faf7f0]/80 to-transparent sm:hidden"
-                      />
-                    </div>
-                    <div className="flex shrink-0 items-center border-l border-[#ded3c7] bg-[#f5eee3] sm:hidden">
-                      <button
-                        type="button"
-                        data-testid="world-map-village-scroll-prev"
-                        aria-label={lang === 'ko' ? '이전 마을 건물 보기' : 'Scroll previous village buildings'}
-                        onClick={() => {
-                          const el = worldMapStripRef.current;
-                          if (!el) return;
-                          el.scrollBy({ left: -200, behavior: 'smooth' });
-                        }}
-                        className="flex h-11 w-11 items-center justify-center border-r border-[#ded3c7] text-[#704c24] hover:bg-[#efe5d8]"
-                      >
-                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="world-map-village-scroll-next"
-                        aria-label={lang === 'ko' ? '다음 마을 건물 보기' : 'Scroll next village buildings'}
-                        onClick={() => {
-                          const el = worldMapStripRef.current;
-                          if (!el) return;
-                          const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
-                          el.scrollBy({ left: atEnd ? -el.scrollWidth : 200, behavior: 'smooth' });
-                        }}
-                        className="flex h-11 w-11 items-center justify-center text-[#704c24] hover:bg-[#efe5d8]"
-                      >
-                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </>
+                  −
+                </button>
+                <button
+                  type="button"
+                  data-testid="quest-world-map-zoom-in"
+                  aria-label={lang === 'ko' ? '지도 확대' : 'Zoom in'}
+                  onClick={() => engineRef.current?.adjustWorldMapZoom(1.35)}
+                  className={`${overlaySecondary} flex h-11 w-11 items-center justify-center px-0 text-base font-black`}
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  data-testid="quest-world-map-zoom-reset"
+                  aria-label={lang === 'ko' ? '전체 보기' : 'Fit map'}
+                  onClick={() => engineRef.current?.resetWorldMapZoom()}
+                  className={`${overlaySecondary} flex h-11 items-center justify-center px-2.5 text-[11px] font-black`}
+                >
+                  1:1
+                </button>
+                <button
+                  type="button"
+                  data-testid="quest-world-map-close-btn"
+                  onClick={() =>
+                    engineRef.current?.exitWorldMapOverview(
+                      zoomManualRef.current ? undefined : getViewportDefaultZoom(),
+                    )
+                  }
+                  className={`${overlayPrimary} flex shrink-0 items-center justify-center gap-1`}
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{lang === 'ko' ? '닫기' : 'Close'}</span>
+                </button>
+              </div>
+            </div>
           )}
 
-          {/* Compact Semi-Transparent Bottom-Corner Mini Control Bar (shown ONLY when one of the 4 village houses is clicked in World Map OR Base Village) */}
-          {(hud.worldMapOverview || selectedTownDistrictId !== null) && !hud.isDead && (
+          {/* Compact Semi-Transparent Bottom-Corner Mini Control Bar (only in Base Village district inspection, NOT fullscreen map) */}
+          {!hud.worldMapOverview && selectedTownDistrictId !== null && !hud.isDead && (
             <KingsmarchMapOverlay
               lang={lang}
               heroGold={hud.gold || 0}

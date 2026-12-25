@@ -537,36 +537,10 @@ def main() -> None:
             if math.hypot((x - 147.0) / 9.0, (y - 115.0) / 8.0) <= 1.0:
                 set_ground(x, y, WATER_TILE, solid=True)
 
-    # ── 3. Build 3 Wooden Siren Strait Sea-Bridges (Matching Dotted Sea Route) ─
-    def build_sea_bridge(x0: int, y0: int, x1: int, y1: int, half_w: int = 1) -> None:
-        steps = max(abs(x1 - x0), abs(y1 - y0), 1)
-        for s in range(steps + 1):
-            t = s / steps
-            cx = int(round(x0 + (x1 - x0) * t))
-            cy = int(round(y0 + (y1 - y0) * t))
-            for dy in range(-half_w, half_w + 1):
-                for dx in range(-half_w, half_w + 1):
-                    px, py = cx + dx, cy + dy
-                    if not in_bounds(px, py):
-                        continue
-                    if not land_mask[idx(px, py)]:
-                        set_ground(px, py, WATER_TILE, solid=False)
-                        add_overlay(px, py, 8 if (px + py) % 2 == 0 else 9, solid=False)
-                    else:
-                        set_ground(px, py, pat_tile(DIRT_2X2, px, py), solid=False)
-
-    # Bridge 1: Black Sanctum East Coast -> Wind Isle (바람섬)
-    build_sea_bridge(188, 126, 224, 160, half_w=1)
-    # Bridge 2: Wind Isle -> Deserted Island (무인도)
-    build_sea_bridge(238, 156, 246, 94, half_w=1)
-    # Bridge 3: Wind Isle -> Dragon's Cavern South Coast (용의 석굴)
-    build_sea_bridge(220, 180, 152, 184, half_w=1)
-
-    BRIDGE_MARKERS = [
-        {"x": 203, "y": 141},
-        {"x": 242, "y": 124},
-        {"x": 187, "y": 180},
-    ]
+    # ── 3. Siren Strait Open Ocean (Crossed by Ship — No Bridges!) ───────────
+    # Keep Siren Strait as true open navigable water between Mainland, Wind Isle & Deserted Island.
+    # Players and AUTO-mode automatically board/disembark ships along the coastal docks!
+    BRIDGE_MARKERS: list[dict] = []
 
     # ── 4. Roads, Plazas & Kadan's Journey Golden Overland Trail ──────────────
     road_cells: set[tuple[int, int]] = set()
@@ -1073,7 +1047,7 @@ def main() -> None:
             "mobKind": pool[ri % len(pool)],
         })
 
-    # ── 9. Full Open-World BFS Reachability Verification ─────────────────────
+    # ── 9. Full Open-World Amphibious BFS Verification (Land + Ship Sailing) ─
     start_pt = ensure_walkable(*HUB_SPAWN)
     q = deque([start_pt])
     visited = {start_pt}
@@ -1081,9 +1055,13 @@ def main() -> None:
         ux, uy = q.popleft()
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             nx, ny = ux + dx, uy + dy
-            if 0 <= nx < W and 0 <= ny < H and (nx, ny) not in visited and idx(nx, ny) not in collisions_set:
-                visited.add((nx, ny))
-                q.append((nx, ny))
+            if 2 <= nx < W - 2 and 2 <= ny < H - 2 and (nx, ny) not in visited:
+                ni = idx(nx, ny)
+                # Walkable land OR navigable ocean water (ship crossing across Siren Strait)
+                is_passable = (ni not in collisions_set) or (data[ni] in (WATER_TILE, 1801))
+                if is_passable:
+                    visited.add((nx, ny))
+                    q.append((nx, ny))
 
     for wp in waypoints:
         assert (wp["x"], wp["y"]) in visited, f"Waypoint {wp['id']} at {(wp['x'], wp['y'])} unreachable!"

@@ -69,6 +69,7 @@ import {
   isWaterTile,
   pickNextWeather,
 } from './openWorldData';
+import { NOVEL_MAP_LANDMARKS } from './novelWorldMapData';
 import {
   ARMOR_RANKS,
   ENTITY_ID_TO_ITEM,
@@ -2766,8 +2767,52 @@ export class BrowserQuestEngine {
           : 2.0;
     this.joystickVec = { x: 0, y: 0 };
     this.worldMapOverview = true;
-    this.zoom = Math.max(0.07, Math.min(6.0, Number((this.getFitWorldZoom() * 1.5).toFixed(3))));
-    this.centerCameraImmediate();
+    this.zoom = Math.max(0.07, Math.min(6.0, Number((this.getFitWorldZoom() * 1.02).toFixed(3))));
+    const tilePx = Math.max(0.001, TILE_SIZE * this.zoom);
+    const visibleTilesW = this.viewportW / tilePx;
+    const visibleTilesH = this.viewportH / tilePx;
+    this.cameraX = visibleTilesW >= this.width
+      ? -(visibleTilesW - this.width) / 2
+      : Math.max(0, Math.min(this.width - visibleTilesW, this.width / 2 - visibleTilesW / 2));
+    this.cameraY = visibleTilesH >= this.height
+      ? -(visibleTilesH - this.height) / 2
+      : Math.max(0, Math.min(this.height - visibleTilesH, this.height / 2 - visibleTilesH / 2));
+    this.emitHud();
+  }
+
+  public adjustWorldMapZoom(factor: number): void {
+    if (!this.worldMapOverview) return;
+    const fitZoom = this.getFitWorldZoom();
+    const minZ = Math.max(0.07, fitZoom * 0.9);
+    const maxZ = Math.min(6.0, Math.max(2.2, fitZoom * 4.5));
+    const oldTilePx = Math.max(0.001, TILE_SIZE * this.zoom);
+    const centerTileX = this.cameraX + this.viewportW / (2 * oldTilePx);
+    const centerTileY = this.cameraY + this.viewportH / (2 * oldTilePx);
+    this.zoom = Math.max(minZ, Math.min(maxZ, Number((this.zoom * factor).toFixed(3))));
+    const newTilePx = Math.max(0.001, TILE_SIZE * this.zoom);
+    const visibleTilesW = this.viewportW / newTilePx;
+    const visibleTilesH = this.viewportH / newTilePx;
+    this.cameraX = visibleTilesW >= this.width
+      ? -(visibleTilesW - this.width) / 2
+      : Math.max(0, Math.min(this.width - visibleTilesW, centerTileX - visibleTilesW / 2));
+    this.cameraY = visibleTilesH >= this.height
+      ? -(visibleTilesH - this.height) / 2
+      : Math.max(0, Math.min(this.height - visibleTilesH, centerTileY - visibleTilesH / 2));
+    this.emitHud();
+  }
+
+  public resetWorldMapZoom(): void {
+    if (!this.worldMapOverview) return;
+    this.zoom = Math.max(0.07, Math.min(6.0, Number((this.getFitWorldZoom() * 1.02).toFixed(3))));
+    const tilePx = Math.max(0.001, TILE_SIZE * this.zoom);
+    const visibleTilesW = this.viewportW / tilePx;
+    const visibleTilesH = this.viewportH / tilePx;
+    this.cameraX = visibleTilesW >= this.width
+      ? -(visibleTilesW - this.width) / 2
+      : Math.max(0, Math.min(this.width - visibleTilesW, this.width / 2 - visibleTilesW / 2));
+    this.cameraY = visibleTilesH >= this.height
+      ? -(visibleTilesH - this.height) / 2
+      : Math.max(0, Math.min(this.height - visibleTilesH, this.height / 2 - visibleTilesH / 2));
     this.emitHud();
   }
 
@@ -4096,10 +4141,124 @@ export class BrowserQuestEngine {
   }
 
   // =========================================================================
-  // Long-Distance Open-World A* Pathfinding Helper
+  // Long-Distance Open-World A* Pathfinding Helper (Amphibious Land + Ship)
   // =========================================================================
 
+  /** Identify which landmass a field tile belongs to: 0 = Mainland, 1 = Deserted Island (NE), 2 = Wind Isle (SE) */
+  private getLandmassId(x: number, y: number): 0 | 1 | 2 {
+    if (x >= 204) {
+      return y < 128 ? 1 : 2;
+    }
+    return 0;
+  }
+
+  private findNearestWaterTile(cx: number, cy: number, maxRadius = 18): { x: number; y: number } | null {
+    if (isShipNavigableTile(this.assets.world, this.collisionGrid, cx, cy)) {
+      return { x: cx, y: cy };
+    }
+    for (let r = 1; r <= maxRadius; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (
+            nx >= 2 &&
+            ny >= 2 &&
+            nx < this.worldWidth - 2 &&
+            ny < this.worldHeight - 2 &&
+            isShipNavigableTile(this.assets.world, this.collisionGrid, nx, ny)
+          ) {
+            return { x: nx, y: ny };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /** Pick the best coastal embarkation shore tile for crossing Siren Strait between landmasses */
+  private getStraitEmbarkShore(fromMass: 0 | 1 | 2, toMass: 0 | 1 | 2, goalX: number, goalY: number): { x: number; y: number } {
+    if (fromMass === 0) {
+      // Mainland -> Wind Isle or Deserted Island: pick East Coast (Black Sanctum) or South Coast (Dragon's Cavern)
+      const eastDock = { x: 192, y: 128 };
+      const southDock = { x: 160, y: 184 };
+      const dEast = manhattan(this.player.gridX, this.player.gridY, eastDock.x, eastDock.y);
+      const dSouth = manhattan(this.player.gridX, this.player.gridY, southDock.x, southDock.y);
+      return dSouth + 12 < dEast ? southDock : eastDock;
+    }
+    if (fromMass === 2) {
+      if (toMass === 1) return { x: 238, y: 152 }; // Wind Isle North Coast -> Deserted Island
+      return goalY >= 150 ? { x: 214, y: 174 } : { x: 214, y: 156 }; // Wind Isle West/SW Coast -> Mainland
+    }
+    // Deserted Island -> Wind Isle or Mainland
+    return { x: 242, y: 100 };
+  }
+
   private findLongPath(goalX: number, goalY: number): Array<{ x: number; y: number }> {
+    // 1. Sailing across Siren Strait (activeVehicle === 'ship')
+    if (this.worldMode === 'field' && this.activeVehicle === 'ship') {
+      const waterGoal = isShipNavigableTile(this.assets.world, this.collisionGrid, goalX, goalY)
+        ? { x: goalX, y: goalY }
+        : this.findNearestWaterTile(goalX, goalY, 24);
+      if (waterGoal) {
+        const wDist = manhattan(this.player.gridX, this.player.gridY, waterGoal.x, waterGoal.y);
+        if (wDist <= 90) {
+          const directWater = findGridPath(
+            this.width,
+            this.height,
+            (x, y) => !this.isWalkable(x, y),
+            this.player.gridX,
+            this.player.gridY,
+            waterGoal.x,
+            waterGoal.y,
+            1800,
+          );
+          if (directWater.length > 0) return directWater;
+        }
+        for (const stepDist of [36, 20, 10]) {
+          const ratio = stepDist / Math.max(1, wDist);
+          const midX = Math.round(this.player.gridX + (waterGoal.x - this.player.gridX) * ratio);
+          const midY = Math.round(this.player.gridY + (waterGoal.y - this.player.gridY) * ratio);
+          const subWater = this.findNearestWaterTile(midX, midY, 14);
+          if (!subWater) continue;
+          const p = findGridPath(
+            this.width,
+            this.height,
+            (x, y) => !this.isWalkable(x, y),
+            this.player.gridX,
+            this.player.gridY,
+            subWater.x,
+            subWater.y,
+            1000,
+          );
+          if (p.length > 0) return p;
+        }
+      }
+      return [];
+    }
+
+    // 2. Amphibious Strait Crossing Check (Land -> Island or Island -> Land)
+    if (this.worldMode === 'field' && this.activeVehicle !== 'paraglider') {
+      const myMass = this.getLandmassId(this.player.gridX, this.player.gridY);
+      const goalMass = this.getLandmassId(goalX, goalY);
+      if (myMass !== goalMass) {
+        const embark = this.getStraitEmbarkShore(myMass, goalMass, goalX, goalY);
+        const nearWater = this.findNearestWaterTile(this.player.gridX, this.player.gridY, 3);
+        const distToEmbark = manhattan(this.player.gridX, this.player.gridY, embark.x, embark.y);
+        // Auto-board ship as soon as Kadan reaches the embarkation shore (or adjacent coast facing the strait)
+        if (nearWater && (distToEmbark <= 8 || (myMass === 0 && this.player.gridX >= 152) || myMass !== 0)) {
+          this.mountVehicle('ship');
+          if (this.activeVehicle === 'ship') {
+            return this.findLongPath(goalX, goalY);
+          }
+        }
+        // Otherwise walk on land toward the coastal embarkation shore first
+        goalX = embark.x;
+        goalY = embark.y;
+      }
+    }
+
     const dist = manhattan(this.player.gridX, this.player.gridY, goalX, goalY);
     if (dist <= 65) {
       return findGridPath(
@@ -14077,298 +14236,108 @@ export class BrowserQuestEngine {
     camPxY: number,
     now: number,
   ): void {
-    const regions = this.assets.world.regions || [];
     const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
-    const labelRects: Array<{ x: number; y: number; w: number; h: number }> = [];
-    const rectsOverlap = (
-      a: { x: number; y: number; w: number; h: number },
-      b: { x: number; y: number; w: number; h: number },
-    ): boolean =>
-      a.x < b.x + b.w + 2 &&
-      a.x + a.w + 2 > b.x &&
-      a.y < b.y + b.h + 2 &&
-      a.y + a.h + 2 > b.y;
+    this.worldMapFacilityHitRects = [];
+    this.worldMapTownHouseHitRects = [];
 
+    const toScreenX = (tx: number) => (tx + 0.5) * tilePx - camPxX;
+    const toScreenY = (ty: number) => (ty + 0.5) * tilePx - camPxY;
+    const lmById = new Map(NOVEL_MAP_LANDMARKS.map((lm) => [lm.id, lm]));
+
+    ctx.save();
+
+    // 1. Clean 3-Stage Novel Quest Route (Ep. 1–40: Overland Gold / Siren Strait Ship Cyan / Final March Crimson)
+    const drawRoute = (ids: string[], stroke: string, dash: number[]) => {
+      const pts = ids.map((id) => lmById.get(id)).filter(Boolean);
+      if (pts.length < 2) return;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const sx = toScreenX(p!.fieldX);
+        const sy = toScreenY(p!.fieldY);
+        if (idx === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      });
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.lineWidth = Math.max(3.5, Math.min(6, tilePx * 1.15));
+      ctx.setLineDash(dash);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = Math.max(2.0, Math.min(3.8, tilePx * 0.72));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+
+    drawRoute(['lm_elwin_village', 'lm_mist_cliff', 'lm_flame_court', 'lm_mist_lake', 'lm_black_sanctum'], '#facc15', [7, 5]);
+    drawRoute(['lm_black_sanctum', 'lm_siren_strait', 'lm_wind_isle', 'lm_castaway_isle'], '#7dd3fc', [6, 5]);
+    drawRoute(['lm_wind_isle', 'lm_dragonhorn_cavern', 'lm_black_citadel'], '#fb7185', [7, 5]);
+
+    // 2. Clean Region Names Only (11 Canonical Novel Landmarks)
+    const fontSize = Math.max(10, Math.min(14, Math.round(this.viewportW / 85)));
+    ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (const lm of NOVEL_MAP_LANDMARKS) {
+      const sx = toScreenX(lm.fieldX);
+      const sy = toScreenY(lm.fieldY);
+      const isHere = lm.worldRegionId === this.currentRegionId;
+      const label = this.lang === 'ko' ? lm.nameKo : lm.nameEn;
+
+      // Subtle waypoint dot
+      ctx.beginPath();
+      ctx.arc(sx, sy, isHere ? 4.5 : 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = isHere ? '#fde047' : '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Crisp outlined region name directly above waypoint
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.strokeText(label, sx, sy - fontSize - 2);
+      ctx.fillStyle = isHere ? '#fde047' : '#ffffff';
+      ctx.fillText(label, sx, sy - fontSize - 2);
+    }
+
+    // 3. Active Main Quest (!) Objective Marker
+    const qObj = this.getStageObjective();
+    const qx = toScreenX(qObj.goalX);
+    const qy = toScreenY(qObj.goalY);
+    ctx.beginPath();
+    ctx.arc(qx, qy, 8 + pulse * 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(qx, qy, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fill();
+    ctx.strokeStyle = '#231e19';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.font = '900 11px ui-monospace, monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('!', qx, qy + 0.5);
+
+    // 4. Live Player Location Pulsing Dot
     const px = (this.player.x / TILE_SIZE + 0.5) * tilePx - camPxX;
     const py = (this.player.y / TILE_SIZE + 0.5) * tilePx - camPxY;
-    ctx.save();
-    // 1. Region boundaries & crisp region name labels directly over the real in-game terrain
-    for (const reg of regions) {
-      const rx = reg.x * tilePx - camPxX;
-      const ry = reg.y * tilePx - camPxY;
-      const rw = reg.w * tilePx;
-      const rh = reg.h * tilePx;
-      const isCurrent = reg.id === this.currentRegionId;
-
-      ctx.strokeStyle = isCurrent ? 'rgba(250, 204, 21, 0.92)' : 'rgba(226, 232, 240, 0.45)';
-      ctx.lineWidth = isCurrent ? 2.2 : 1.1;
-      ctx.setLineDash(isCurrent ? [] : [5, 4]);
-      ctx.strokeRect(rx, ry, rw, rh);
-      ctx.setLineDash([]);
-
-      const label = this.lang === 'ko' ? reg.nameKo : reg.nameEn;
-      let fontSize = Math.max(9, Math.min(13, Math.round(this.viewportW / 95)));
-      const padX = fontSize <= 10 ? 5 : 7;
-      const maxBoxW = Math.max(48, rw - 6);
-      ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
-      let lines = this.splitMapLabelLines(ctx, label, maxBoxW - padX * 2);
-      let longestW = Math.max(...lines.map((ln) => ctx.measureText(ln).width));
-      while (longestW + padX * 2 > maxBoxW && fontSize > 8) {
-        fontSize -= 1;
-        ctx.font = `900 ${fontSize}px ui-monospace, monospace`;
-        lines = this.splitMapLabelLines(ctx, label, maxBoxW - padX * 2);
-        longestW = Math.max(...lines.map((ln) => ctx.measureText(ln).width));
-      }
-      const lineH = fontSize + 3;
-      const boxW = Math.min(maxBoxW, longestW + padX * 2);
-      const boxH = lines.length * lineH + 7;
-      const cx = rx + rw / 2;
-      const cy = ry + rh / 2;
-      const bx = cx - boxW / 2;
-      let by = cy - boxH / 2;
-
-      // Avoid covering the player pulsing marker when player stands near region center
-      const dotPad = 14;
-      if (
-        px >= bx - dotPad &&
-        px <= bx + boxW + dotPad &&
-        py >= by - dotPad &&
-        py <= by + boxH + dotPad
-      ) {
-        const upY = py - boxH - 16;
-        const downY = py + 16;
-        by = upY >= ry + 4 ? upY : Math.min(ry + rh - boxH - 4, downY);
-      }
-
-      ctx.fillStyle = isCurrent ? 'rgba(42, 26, 8, 0.90)' : 'rgba(15, 23, 42, 0.82)';
-      ctx.fillRect(bx, by, boxW, boxH);
-      ctx.strokeStyle = isCurrent ? '#facc15' : 'rgba(148, 163, 184, 0.65)';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(bx, by, boxW, boxH);
-
-      ctx.fillStyle = isCurrent ? '#fde047' : '#f8fafc';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      lines.forEach((ln, idx) => {
-        const ly = by + 4 + lineH * (idx + 0.5);
-        ctx.fillText(ln, cx, ly, boxW - padX);
-      });
-      labelRects.push({ x: bx, y: by, w: boxW, h: boxH });
-    }
-
-    // 1b. Compact Siege Citadel pin in the central gap (never overlapping region labels)
-    const sc = this.assets.world.siegeCastle;
-    if (sc) {
-      const sched = getWorldSiegeSchedule(now);
-      const isUserOwned = sched.owner === 'user';
-      const scx = (sc.x + sc.w / 2) * tilePx - camPxX;
-      const scy = sc.y * tilePx - camPxY;
-      const castleLabel = this.lang === 'ko'
-        ? (sched.active ? '⚔️ 공성전!' : '🏰 공성성채')
-        : (sched.active ? '⚔️ SIEGE!' : '🏰 Siege');
-      ctx.font = `900 ${this.viewportW < 520 ? 9 : 11}px ui-monospace, monospace`;
-      const cw = ctx.measureText(castleLabel).width + 12;
-      const ch = 16;
-      const cbx = scx - cw / 2;
-      const cby = scy - ch - 3;
-      ctx.fillStyle = isUserOwned ? 'rgba(30, 64, 175, 0.92)' : 'rgba(153, 27, 27, 0.92)';
-      ctx.fillRect(cbx, cby, cw, ch);
-      ctx.strokeStyle = isUserOwned ? '#93c5fd' : '#fca5a5';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(cbx, cby, cw, ch);
-      ctx.fillStyle = '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(castleLabel, scx, cby + ch / 2 + 0.5);
-      labelRects.push({ x: cbx, y: cby, w: cw, h: ch });
-    }
-
-    // 1b. Elwin Base Village Town-Management Houses (회관, 광산, 농장, 교역소) drawn directly on the lower village meadow
-    this.drawWorldMapTownHouses(ctx, tilePx, camPxX, camPxY, now, labelRects);
-
-    // 1c. Elwin Base Village Building Name Signboards (2-pass draw so leader lines never cross signboards)
-    this.worldMapFacilityHitRects = [];
-    const hubFacilities = [...(this.assets.world.hubFacilities || [])].sort(
-      (a, b) => a.y - b.y || a.x - b.x,
-    );
-    const isCompactMap = this.viewportW < 640;
-    const facFontSize = isCompactMap ? 8 : 10;
-    const facBoxH = isCompactMap ? 13 : 16;
-    ctx.font = `900 ${facFontSize}px ui-monospace, monospace`;
-    const placedSignboards: Array<{
-      fac: (typeof hubFacilities)[number];
-      label: string;
-      anchorX: number;
-      anchorY: number;
-      chosen: { x: number; y: number; w: number; h: number };
-    }> = [];
-    for (const fac of hubFacilities) {
-      const rawLabel = this.lang === 'ko' ? fac.labelKo : fac.labelEn;
-      const label = isCompactMap
-        ? rawLabel.replace(/^실시간\s+/, '').replace(/^보상/, '')
-        : rawLabel;
-      const textW = ctx.measureText(label).width;
-      const sw = Math.max(textW + 11, isCompactMap ? 32 : 44);
-      const sh = facBoxH;
-      const anchorX = (fac.x + 3.4) * tilePx - camPxX;
-      const anchorY = (fac.doorY - 1.5) * tilePx - camPxY;
-      const isTopRow = fac.y < 172;
-
-      const baseX = Math.max(4, Math.min(this.viewportW - sw - 4, anchorX - sw / 2));
-      const facCandidates: Array<{ x: number; y: number; w: number; h: number }> = [];
-      const rowStep = sh + 3;
-      const yOffsets = isTopRow
-        ? [
-            -(sh + 4),
-            -(sh + 4) - rowStep,
-            -(sh + 4) - rowStep * 2,
-            -(sh + 4) - rowStep * 3,
-            5,
-            5 + rowStep,
-            5 + rowStep * 2,
-            5 + rowStep * 3,
-          ]
-        : [
-            5,
-            5 + rowStep,
-            5 + rowStep * 2,
-            5 + rowStep * 3,
-            5 + rowStep * 4,
-            5 + rowStep * 5,
-            -(sh + 4),
-            -(sh + 4) - rowStep,
-          ];
-      const maxCy = this.viewportH - sh - (isCompactMap ? 74 : 68);
-      for (const dy of yOffsets) {
-        const cy = Math.max(54, Math.min(maxCy, anchorY + dy));
-        facCandidates.push({ x: baseX, y: cy, w: sw, h: sh });
-      }
-      const dxMults = isCompactMap
-        ? [-0.7, 0.7, -1.4, 1.4, -2.1, 2.1, -2.8, 2.8]
-        : [-0.65, 0.65, -1.15, 1.15];
-      for (const mult of dxMults) {
-        const nx = Math.max(4, Math.min(this.viewportW - sw - 4, baseX + sw * mult));
-        for (const dy of yOffsets.slice(0, isCompactMap ? 6 : 3)) {
-          const cy = Math.max(54, Math.min(maxCy, anchorY + dy));
-          facCandidates.push({ x: nx, y: cy, w: sw, h: sh });
-        }
-      }
-      let chosen = facCandidates.find((c) => !labelRects.some((r) => rectsOverlap(c, r)));
-      if (!chosen) {
-        let bestScore = Infinity;
-        chosen = facCandidates[0];
-        for (const c of facCandidates) {
-          let overlapArea = 0;
-          for (const r of labelRects) {
-            const ox = Math.max(0, Math.min(c.x + c.w + 2, r.x + r.w + 2) - Math.max(c.x, r.x));
-            const oy = Math.max(0, Math.min(c.y + c.h + 2, r.y + r.h + 2) - Math.max(c.y, r.y));
-            overlapArea += ox * oy;
-          }
-          if (overlapArea < bestScore) {
-            bestScore = overlapArea;
-            chosen = c;
-          }
-        }
-      }
-
-      labelRects.push(chosen);
-      this.worldMapFacilityHitRects.push({ fac, ...chosen });
-      placedSignboards.push({ fac, label, anchorX, anchorY, chosen });
-    }
-
-    // Pass 1: Leader lines + anchor dots underneath all signboards
-    for (const { fac, anchorX, anchorY, chosen } of placedSignboards) {
-      const targetEdgeY =
-        anchorY < chosen.y
-          ? chosen.y
-          : anchorY > chosen.y + chosen.h
-            ? chosen.y + chosen.h
-            : chosen.y + chosen.h / 2;
-      ctx.strokeStyle = 'rgba(36, 28, 23, 0.68)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(anchorX, anchorY);
-      ctx.lineTo(chosen.x + chosen.w / 2, targetEdgeY);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(anchorX, anchorY, 2.8, 0, Math.PI * 2);
-      ctx.fillStyle = fac.flagColor;
-      ctx.fill();
-      ctx.strokeStyle = '#241c17';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-
-    // Pass 2: Parchment signboards cleanly layered on top
-    ctx.font = `900 ${facFontSize}px ui-monospace, monospace`;
-    for (const { fac, label, chosen } of placedSignboards) {
-      ctx.fillStyle = '#faf7f0';
-      ctx.fillRect(chosen.x, chosen.y, chosen.w, chosen.h);
-      ctx.strokeStyle = '#241c17';
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(chosen.x, chosen.y, chosen.w, chosen.h);
-      ctx.fillStyle = fac.flagColor;
-      ctx.fillRect(chosen.x + 1.5, chosen.y + 1.5, 3, chosen.h - 3);
-      ctx.fillStyle = '#241c17';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, chosen.x + chosen.w / 2 + 1.5, chosen.y + chosen.h / 2 + 0.5);
-    }
-
-    // 2. Player live location pulsing marker
     ctx.beginPath();
-    ctx.arc(px, py, 9 + pulse * 6, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(74, 222, 128, ${(0.85 - pulse * 0.45).toFixed(2)})`;
-    ctx.lineWidth = 2.5;
+    ctx.arc(px, py, 8 + pulse * 5, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(56, 189, 248, ${(0.88 - pulse * 0.45).toFixed(2)})`;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#22c55e';
+    ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.stroke();
-
-    const meLabel = this.lang === 'ko' ? '★ 나' : '★ YOU';
-    ctx.font = '900 11px ui-monospace, monospace';
-    const meW = ctx.measureText(meLabel).width + 10;
-    const meH = 16;
-    const candidates: Array<{ x: number; y: number; w: number; h: number }> = [
-      { x: px - meW / 2, y: py + 12, w: meW, h: meH },
-      { x: px - meW / 2, y: py - meH - 12, w: meW, h: meH },
-    ];
-    for (const r of labelRects) {
-      candidates.push({ x: px - meW / 2, y: r.y + r.h + 4, w: meW, h: meH });
-      candidates.push({ x: px - meW / 2, y: r.y - meH - 4, w: meW, h: meH });
-    }
-    const meRect =
-      candidates.find((c) => !labelRects.some((r) => rectsOverlap(c, r))) || candidates[0];
-    ctx.fillStyle = 'rgba(20, 83, 45, 0.94)';
-    ctx.fillRect(meRect.x, meRect.y, meRect.w, meRect.h);
-    ctx.strokeStyle = '#86efac';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(meRect.x, meRect.y, meRect.w, meRect.h);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(meLabel, px, meRect.y + meRect.h / 2 + 0.5);
-
-    // 3. Active World Raid Boss pin if spawned
-    if (this.worldRaid && this.worldRaid.status === 'active') {
-      const bx = (this.worldRaid.gridX + 0.5) * tilePx - camPxX;
-      const by = (this.worldRaid.gridY + 0.5) * tilePx - camPxY;
-      ctx.beginPath();
-      ctx.arc(bx, by, 7 + pulse * 5, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.9)';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(bx, by, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#e11d48';
-      ctx.fill();
-    }
 
     ctx.restore();
   }
