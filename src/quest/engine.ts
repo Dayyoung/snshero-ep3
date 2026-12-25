@@ -5402,9 +5402,29 @@ export class BrowserQuestEngine {
     };
   }
 
+  private isCoordInBaseVillage(gx: number, gy: number): boolean {
+    const facs = this.assets.world.hubFacilities;
+    if (facs && facs.length > 0) {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const f of facs) {
+        if (f.x < minX) minX = f.x;
+        if (f.x + 8 > maxX) maxX = f.x + 8;
+        if (f.y < minY) minY = f.y;
+        const fyMax = Math.max(f.y + 10, f.doorY + 2);
+        if (fyMax > maxY) maxY = fyMax;
+      }
+      return gx >= minX - 4 && gx <= maxX + 4 && gy >= minY - 5 && gy <= maxY + 4;
+    }
+    const hub = this.assets.world.hubSpawn || { x: 62, y: 42 };
+    return Math.abs(gx - hub.x) <= 44 && Math.abs(gy - hub.y) <= 18;
+  }
+
   private isPlayerInBaseVillage(): boolean {
     if (this.worldMode !== 'field') return true;
-    return this.player.gridY >= 156 && this.player.gridX >= 90 && this.player.gridX <= 194;
+    return this.isCoordInBaseVillage(this.player.gridX, this.player.gridY);
   }
 
   public toggleTownPortal(): void {
@@ -5898,7 +5918,7 @@ export class BrowserQuestEngine {
     // Return to exact last battlefield coordinates if saved before entering Base Village!
     if (
       this.savedFieldReturn &&
-      !(this.savedFieldReturn.y >= 156 && this.savedFieldReturn.x >= 90 && this.savedFieldReturn.x <= 194)
+      !this.isCoordInBaseVillage(this.savedFieldReturn.x, this.savedFieldReturn.y)
     ) {
       const targetReturn = this.savedFieldReturn;
       const pt = this.findNearestWalkableTile(targetReturn.x, targetReturn.y);
@@ -7928,9 +7948,7 @@ export class BrowserQuestEngine {
     }
     if (this.activePkDuel) {
       const opp = this.peers.get(this.activePkDuel.opponentPeerId);
-      const inBaseVillageSafe =
-        this.worldMode !== 'field' ||
-        (this.player.gridY >= 156 && this.player.gridX >= 32 && this.player.gridX <= 248);
+      const inBaseVillageSafe = this.isPlayerInBaseVillage();
       const distFromOpp = opp
         ? Math.hypot(this.player.gridX - opp.gridX, this.player.gridY - opp.gridY)
         : Math.hypot(this.player.gridX - this.activePkDuel.originX, this.player.gridY - this.activePkDuel.originY);

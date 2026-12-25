@@ -8289,3 +8289,12 @@
   - `src/dia/diaArenaSkillsBridge.ts`: 선박 탑승(`activeVehicle === 'ship'` / `player.vehicle === 'ship'`) 중 디아블로2 소환수(`__diaSummons`) 및 용병 동료(`__diaMerc`) 렌더링을 모두 숨겨 배 위에는 카단만 표시되도록 처리.
   - `src/dia/quarterViewPatch.ts` · `src/quest/engine.ts`: 쿼터뷰·2D 필드 양쪽 모두 선박 탑승 중 일반 동료(`companions`) 렌더링을 이중 차단.
 - **검증 결과**: `npm run build` 통과 및 원격 저장소(`origin main`) 푸시 완료.
+
+---
+
+## 2026-12-26 08:17 (KST) — 엘윈 기지마을 좌표 동적 판정 수정 (기지귀환 → 전투귀환 정상 전환)
+
+- **원인 및 수정 내역 (`src/quest/engine.ts`)**:
+  - `isPlayerInBaseVillage()`, `savedFieldReturn` 전투복귀 판정, PK 안전구역 판정이 리모델링 이전 남쪽 기지마을 좌표(`y >= 156, x: 90..194`)로 하드코딩되어 있어, 북서부 새 엘윈 기지마을(`x: 22..101, y: 27..51`)에 있어도 `기지귀환` 버튼이 `전투귀환`으로 전환되지 않던 버그를 수정.
+  - `hubFacilities`의 실제 바운딩 박스(폴백 `hubSpawn`)를 동적으로 계산하는 `isCoordInBaseVillage(gx, gy)`를 도입해 3곳 모두 일괄 통합.
+- **검증 결과**: `npm run build` 통과 및 모바일 한국어(`390×844`)·데스크톱 영문(`1280×800`)에서 필드(`기지귀환`/`Base`) ↔ 마을(`전투귀환`/`Battle`) 전환 정상 확인.
