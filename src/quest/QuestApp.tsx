@@ -2093,13 +2093,30 @@ export const QuestApp: React.FC = () => {
                   ? ((Math.min(discoveredCount, totalChronicleItems) / totalChronicleItems) * 100).toFixed(1)
                   : '0.0';
               return (
-              <div className="pointer-events-auto absolute right-0 top-full z-[110] mt-1.5">
+              <div className="pointer-events-auto fixed right-2 top-2 z-[120] sm:right-3 sm:top-3">
               <nav
                 id="quest-game-menu"
                 aria-label={lang === 'ko' ? '게임 메뉴' : 'Game menu'}
                 data-testid="quest-hamburger-drawer"
-                className="bq-parchment-sheet flex max-h-[calc(100dvh-180px)] w-64 max-w-[calc(100vw-16px)] touch-pan-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2 font-mono text-[#231f1a] [&>button]:shrink-0"
+                className="bq-parchment-sheet flex max-h-[calc(100dvh-16px)] w-64 max-w-[calc(100vw-16px)] touch-pan-y flex-col gap-1.5 overflow-y-auto overscroll-contain p-2 font-mono text-[#231f1a] shadow-lg [&>button]:shrink-0"
               >
+                <div
+                  style={{ order: 0 }}
+                  className="flex shrink-0 items-center justify-between border-b border-[#cfc3b5] pb-1.5 px-1"
+                >
+                  <span className="text-xs font-black text-[#231f1a]">
+                    {lang === 'ko' ? '메뉴' : 'Menu'}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="quest-hamburger-close-btn"
+                    onClick={() => setMenuOpen(false)}
+                    aria-label={lang === 'ko' ? '메뉴 닫기' : 'Close menu'}
+                    className="flex h-8 w-8 items-center justify-center rounded-sm border border-[#cfc3b5] bg-[#faf7f0] text-[#231f1a]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
                 <button
                   type="button"
                   data-testid="menu-inventory-btn"
@@ -2120,7 +2137,7 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-map-btn"
                   onClick={() => {
                     setMenuOpen(false);
-                    setActiveModal('quests');
+                    setActiveModal('campaign');
                   }}
                   className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
                 >

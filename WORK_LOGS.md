@@ -8172,3 +8172,17 @@
 - **수정 내역 (`src/quest/QuestApp.tsx`)**:
   - 햄버거 메뉴의 `전체 지도` 버튼(`data-testid="quest-map-btn"`) 클릭 시 기존 캔버스 줌아웃(`enterWorldMapOverview`) 대신 리모델링된 공식 웹소설 전체지도 모달(`setActiveModal('quests')`, 기본 탭 `-2`)이 즉시 열리도록 연결.
 - **검증**: `npm run build` 통과 (`EXIT=0`, 1,929 modules), 포트 3000 프리뷰 `dist/` 즉시 반영 확인.
+
+---
+
+## 2026-12-25 16:55 (KST) — 전체 지도 열림 오류 수정 및 햄버거 메뉴 상단 고정 (설정 버튼 노출 보장)
+
+- **원인 및 수정 내역 (`src/quest/QuestApp.tsx`)**:
+  1. **전체 지도(`data-testid="quest-map-btn"`) 클릭 시 미노출 버그 수정**: 기존 `setActiveModal('quests')`가 렌더링 조건(`activeModal === 'campaign'`)과 불일치해 모달이 열리지 않던 문제를 `setActiveModal('campaign')`으로 교정해 리모델링된 웹소설 4대 권역·10대 거점 전체 지도가 즉시 열리도록 수정.
+  2. **햄버거 메뉴 드로어 상단 고정 (`data-testid="quest-hamburger-drawer"`)**: 기존 `absolute top-full` + `max-h-[calc(100dvh-180px)]` 구조로 인해 하단 `설정` 버튼이 화면 밖으로 밀리거나 잘리던 문제를 `fixed right-2 top-2 z-[120] sm:right-3 sm:top-3` + `max-h-[calc(100dvh-16px)]`로 변경하고, 상단 닫기 헤더(`order: 0`, `data-testid="quest-hamburger-close-btn"`)를 추가해 화면 최상단(모바일 상단 광고 아래)부터 메뉴가 표시되며 최하단 `설정` 버튼까지 스크롤 없이 노출되도록 개선.
+- **검증 결과**:
+  - `npm run build`: 통과 (1,929 modules, 에러 0건, `dist/` 실시간 프리뷰 반영)
+  - Playwright E2E (`390×844` `?lang=ko`): `drawerTop=60px`, `drawerBottom=556px`, `settingsInViewport=true`, `quest-world-map-svg` & `quest-novel-landmark-card`(`#1 · EP 1 엘윈 마을`) 정상 표시, `overflowX=0`, 콘솔 에러 0건
+  - Playwright E2E (`1280×800` `?lang=en`): `drawerTop=12px`, `drawerBottom=508px`, `settingsInViewport=true`, `quest-world-map-svg` & `quest-novel-landmark-card`(`#1 · EP 1 Elwin Village`) 정상 표시, `overflowX=0`, 콘솔 에러 0건
+- **다음 회차 남은 과제**:
+  - 사용자 복귀 및 Chrome 원격 디버깅 활성화 시 Google Flow `Nano Banana 3`로 웹소설 전용 16:9 대륙 지도 일러스트 및 8대 거점 랜드마크 시트 생성·교체.
