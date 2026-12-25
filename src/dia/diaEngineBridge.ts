@@ -83,22 +83,28 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
   if (!Array.isArray(world.hubFacilities)) {
     world.hubFacilities = [];
   }
-  // Update tavern entry to swapped central-south position + Christmas (Home) label
+  // Anchor all 4 Diablo hub facilities relative to world.hubSpawn (NW Elwin Base Village)
+  const hubX = world.hubSpawn?.x ?? 62;
+  const hubY = world.hubSpawn?.y ?? 42;
+  const dx = hubX - 140;
+  const dy = hubY - 178;
+
+  // Update tavern entry to central-south of Base Village + Christmas (Home) label
   const tavernFac = world.hubFacilities.find((f: any) => f?.id === 'tavern');
   if (tavernFac) {
-    tavernFac.x = 137;
-    tavernFac.y = 179;
-    tavernFac.doorX = 140;
-    tavernFac.doorY = 187;
+    tavernFac.x = 137 + dx;
+    tavernFac.y = 179 + dy;
+    tavernFac.doorX = 140 + dx;
+    tavernFac.doorY = 187 + dy;
     tavernFac.labelKo = '🎄 선술집(홈)';
     tavernFac.labelEn = '🎄 Tavern (Home)';
   }
   const existingSanctuary = world.hubFacilities.find((f: any) => f?.id === 'class_sanctuary');
   if (existingSanctuary) {
-    existingSanctuary.x = 166;
-    existingSanctuary.y = 180;
-    existingSanctuary.doorX = 169;
-    existingSanctuary.doorY = 188;
+    existingSanctuary.x = 166 + dx;
+    existingSanctuary.y = 180 + dy;
+    existingSanctuary.doorX = 169 + dx;
+    existingSanctuary.doorY = 188 + dy;
     existingSanctuary.labelKo = '전직 제단';
     existingSanctuary.labelEn = 'Class Altar';
   } else {
@@ -106,10 +112,10 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
       id: 'class_sanctuary',
       zoneId: 'basic',
       style: 'blue_gable',
-      x: 166,
-      y: 180,
-      doorX: 169,
-      doorY: 188,
+      x: 166 + dx,
+      y: 180 + dy,
+      doorX: 169 + dx,
+      doorY: 188 + dy,
       flagColor: '#10b981',
       labelKo: '전직 제단',
       labelEn: 'Class Altar',
@@ -120,10 +126,10 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
       id: 'colosseum',
       zoneId: 'basic',
       style: 'red_gable',
-      x: 127,
-      y: 179,
-      doorX: 130,
-      doorY: 187,
+      x: 127 + dx,
+      y: 179 + dy,
+      doorX: 130 + dx,
+      doorY: 187 + dy,
       flagColor: '#dc2626',
       labelKo: '콜로세움 투기장',
       labelEn: 'Colosseum Arena',
@@ -134,10 +140,10 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
       id: 'farm_altar',
       zoneId: 'basic',
       style: 'gold_gable',
-      x: 147,
-      y: 179,
-      doorX: 150,
-      doorY: 187,
+      x: 147 + dx,
+      y: 179 + dy,
+      doorX: 150 + dx,
+      doorY: 187 + dy,
       flagColor: '#f59e0b',
       labelKo: '앵벌재단',
       labelEn: 'Farm Altar',
