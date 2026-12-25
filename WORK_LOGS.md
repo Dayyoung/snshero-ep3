@@ -8280,3 +8280,12 @@
 - **검증 결과**:
   - `npm run build` 통과 및 `dist/` 프리뷰 반영.
   - 모바일 한국어(`390×844`, `?lang=ko`) · 데스크톱 영문(`1280×800`, `?lang=en`) E2E 및 스크린샷 육안 검수: 팝업 없음(`hasPopupDialog=0`), 전체화면 지도 정상 표시, 확대/축소/1:1/닫기 정상, `overflowX=0`, 콘솔 에러 0건.
+
+---
+
+## 2026-12-25 20:02 (KST) — 선박 탑승 시 동료·용병·소환수 비표시(카단 단독 표시) 적용
+
+- **적용 내역**:
+  - `src/dia/diaArenaSkillsBridge.ts`: 선박 탑승(`activeVehicle === 'ship'` / `player.vehicle === 'ship'`) 중 디아블로2 소환수(`__diaSummons`) 및 용병 동료(`__diaMerc`) 렌더링을 모두 숨겨 배 위에는 카단만 표시되도록 처리.
+  - `src/dia/quarterViewPatch.ts` · `src/quest/engine.ts`: 쿼터뷰·2D 필드 양쪽 모두 선박 탑승 중 일반 동료(`companions`) 렌더링을 이중 차단.
+- **검증 결과**: `npm run build` 통과 및 원격 저장소(`origin main`) 푸시 완료.

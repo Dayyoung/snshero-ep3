@@ -3402,7 +3402,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   };
 
   queueActor(engine.player);
-  if (!isField || engine.activeVehicle === 'none') {
+  const isSailingShip = engine.activeVehicle === 'ship' || engine.player?.vehicle === 'ship';
+  if ((!isField || engine.activeVehicle === 'none') && !isSailingShip) {
     for (const c of engine.companions || []) queueActor(c, 'companion');
   }
   for (const p of (engine.peers?.values ? Array.from(engine.peers.values()) : []) as any[]) {

@@ -12786,7 +12786,7 @@ export class BrowserQuestEngine {
       visibleActors.push(a);
     };
     pushVisibleActor(this.player);
-    if (this.activeVehicle === 'none') {
+    if (this.activeVehicle === 'none' && this.player.vehicle !== 'ship') {
       const cLen = this.companions.length;
       for (let ci = 0; ci < cLen; ci++) {
         const c = this.companions[ci];

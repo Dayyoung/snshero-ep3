@@ -5404,10 +5404,14 @@ function renderDiaEntities(engine: any, nowMs: number) {
     ctx.restore();
   }
 
-  // Layer 2: Autonomous Summons, Spirits, Vines & Sentry Turrets (4-Frame Animated Sprite Sheets)
+  // Layer 2: Autonomous Summons, Spirits, Vines & Sentry Turrets (hidden while sailing on a ship)
+  const isSailingOnShip =
+    engine.activeVehicle === 'ship' ||
+    engine.player?.vehicle === 'ship' ||
+    (typeof engine.getActiveVehicle === 'function' && engine.getActiveVehicle() === 'ship');
   const WALK_CYCLE = [1, 0, 2, 0] as const;
   const TURRET_CYCLE = [0, 1, 2, 1] as const;
-  for (let i = 0; i < summons.length; i++) {
+  for (let i = 0; !isSailingOnShip && i < summons.length; i++) {
     const s = summons[i];
     const sheet = getDiaSummonSheetImage(s.spriteKey);
     const img = sheet ? null : getDiaCombatSpriteImage(s.spriteKey);
@@ -5517,8 +5521,8 @@ function renderDiaEntities(engine: any, nowMs: number) {
     ctx.restore();
   }
 
-  // Layer 2.5: Active Diablo II Mercenary Companion (Rendered with 3-Head Zelda Sheet)
-  const mc = engine.__diaMerc;
+  // Layer 2.5: Active Diablo II Mercenary Companion (hidden while sailing on a ship — show Kadan only)
+  const mc = isSailingOnShip ? null : engine.__diaMerc;
   if (mc) {
     const tpl = DIA_MERC_TEMPLATE_MAP[mc.templateId];
     if (tpl) {
