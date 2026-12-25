@@ -3344,8 +3344,9 @@ export class QuestArenaEngine {
     const spriteId = this.config.mobPool[Math.floor(Math.random() * this.config.mobPool.length)] || 'crimsonraider';
     const ep = this.config.episode;
     const isSiege = this.config.mode === 'siege';
-    const elapsedHpScale = 1 + this.elapsedSec / 55;
-    const elapsedDmgScale = 1 + this.elapsedSec / 80;
+    const reinc = Math.max(0, Math.floor(this.saveSnapshot?.reincarnation || 0));
+    const elapsedHpScale = 1 + this.elapsedSec / (reinc === 0 ? 85 : 45);
+    const elapsedDmgScale = 1 + this.elapsedSec / (reinc === 0 ? 120 : 65);
     const siegePhaseMult = isSiege
       ? this.siegeWave === 3
         ? 2.0
@@ -3353,14 +3354,24 @@ export class QuestArenaEngine {
           ? 1.55
           : 1.15
       : 1.0;
+    const eliteChance =
+      reinc === 0
+        ? ep >= 5
+          ? ep >= 15
+            ? 0.07
+            : 0.04
+          : 0
+        : Math.min(0.28, (ep >= 10 ? 0.12 : 0.08) + reinc * 0.04);
     const isElite = isSiege
       ? !this.bossSpawned && this.elapsedSec > 2 && Math.random() < (this.siegeWave >= 2 ? 0.24 : 0.16)
-      : ep >= 3 && !this.bossSpawned && this.elapsedSec > 4 && Math.random() < (ep >= 10 ? 0.09 : 0.05);
+      : !this.bossSpawned && this.elapsedSec > 4 && Math.random() < eliteChance;
     const isRanged = isSiege
       ? Math.random() < (this.siegeWave >= 2 ? 0.36 : 0.28)
-      : (ep >= 3 || isElite) && Math.random() < (ep >= 10 ? 0.22 : 0.14);
-    const hp = Math.round(this.config.mobHpBase * elapsedHpScale * siegePhaseMult * (isElite ? 4.2 : 1));
-    const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * siegePhaseMult * (isElite ? 1.55 : 1));
+      : (ep >= 3 || isElite) && Math.random() < (reinc === 0 ? (ep >= 12 ? 0.16 : 0.10) : ep >= 10 ? 0.26 : 0.18);
+    const eliteHpMult = reinc === 0 ? 2.6 : 4.5 + Math.min(3, reinc) * 0.6;
+    const eliteDmgMult = reinc === 0 ? 1.25 : 1.65 + Math.min(3, reinc) * 0.15;
+    const hp = Math.round(this.config.mobHpBase * elapsedHpScale * siegePhaseMult * (isElite ? eliteHpMult : 1));
+    const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * siegePhaseMult * (isElite ? eliteDmgMult : 1));
     this.mobs.push({
       id: `am_${this.idCounter++}`,
       spriteId,
@@ -3390,6 +3401,7 @@ export class QuestArenaEngine {
   private spawnBoss(): void {
     this.bossSpawned = true;
     this.bossAliveSec = 0;
+    const reinc = Math.max(0, Math.floor(this.saveSnapshot?.reincarnation || 0));
     const actBoss = getDiaActBossForEpisode(this.config.episode, this.config.mode);
     const spawnX = this.playerX + 220;
     const spawnY = this.playerY - 80;
@@ -3427,8 +3439,18 @@ export class QuestArenaEngine {
       isMoving: true,
       atkUntil: 0,
       bossName: this.lang === 'ko' ? this.config.bossNameKo : this.config.bossNameEn,
-      bossAttackTimer: actBoss ? 1.25 : 1.5,
-      bossTelegraphTimer: actBoss ? 1.65 : 2.8,
+      bossAttackTimer:
+        reinc === 0
+          ? actBoss
+            ? 1.55
+            : 1.85
+          : Math.max(0.75, (actBoss ? 1.15 : 1.35) - reinc * 0.12),
+      bossTelegraphTimer:
+        reinc === 0
+          ? actBoss
+            ? 2.15
+            : 3.2
+          : Math.max(1.05, (actBoss ? 1.45 : 2.2) - reinc * 0.18),
       chillUntil: 0,
     };
     if (actBoss) {
