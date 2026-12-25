@@ -1231,6 +1231,11 @@ export class BrowserQuestEngine {
       this.player.vehicle = 'none';
       this.broadcastSelfState(true);
     }
+    const nowInBase = this.isPlayerInBaseVillage();
+    if (nowInBase !== this.lastInBaseVillage) {
+      this.lastInBaseVillage = nowInBase;
+      this.emitHud();
+    }
   }
 
   private findAdjacentLandTile(gx: number, gy: number, radius = 1): { x: number; y: number } | null {
@@ -5402,6 +5407,8 @@ export class BrowserQuestEngine {
     };
   }
 
+  private lastInBaseVillage = false;
+
   private isCoordInBaseVillage(gx: number, gy: number): boolean {
     const facs = this.assets.world.hubFacilities;
     if (facs && facs.length > 0) {
@@ -5411,15 +5418,15 @@ export class BrowserQuestEngine {
       let maxY = -Infinity;
       for (const f of facs) {
         if (f.x < minX) minX = f.x;
-        if (f.x + 8 > maxX) maxX = f.x + 8;
+        if (f.x + 7 > maxX) maxX = f.x + 7;
         if (f.y < minY) minY = f.y;
-        const fyMax = Math.max(f.y + 10, f.doorY + 2);
+        const fyMax = Math.max(f.y + 9, f.doorY + 1);
         if (fyMax > maxY) maxY = fyMax;
       }
-      return gx >= minX - 4 && gx <= maxX + 4 && gy >= minY - 5 && gy <= maxY + 4;
+      return gx >= minX - 2 && gx <= maxX + 2 && gy >= minY - 3 && gy <= maxY + 1;
     }
     const hub = this.assets.world.hubSpawn || { x: 62, y: 42 };
-    return Math.abs(gx - hub.x) <= 44 && Math.abs(gy - hub.y) <= 18;
+    return Math.abs(gx - hub.x) <= 42 && Math.abs(gy - hub.y) <= 13;
   }
 
   private isPlayerInBaseVillage(): boolean {
@@ -5950,12 +5957,15 @@ export class BrowserQuestEngine {
     if (this.currentStageDef.episode !== stageDef.episode) {
       this.loadStage(stageDef.episode, false, false);
     }
-    const pt = this.findNearestWalkableTile(
+    const ptRaw = this.findNearestWalkableTile(
       stageDef.worldPos.x,
       stageDef.worldPos.y + 3,
       [],
       stageDef.regionId,
     );
+    const pt = this.isCoordInBaseVillage(ptRaw.x, ptRaw.y)
+      ? this.findNearestWalkableTile(62, 62, [], 0)
+      : ptRaw;
     this.player.gridX = pt.x;
     this.player.gridY = pt.y;
     this.player.x = pt.x * TILE_SIZE;
