@@ -30,7 +30,6 @@ import { KingsmarchMapOverlay } from './KingsmarchMapOverlay';
 import {
   NOVEL_MAP_LANDMARKS,
   NOVEL_MAP_ZONES,
-  NOVEL_WORLD_MAP_IMAGE_URL,
 } from '../novelWorldMapData';
 import {
   UNIFIED_OCEAN_COLOR,
@@ -778,6 +777,168 @@ interface CampaignMapModalProps {
   onClose: () => void;
 }
 
+// Cached 2D tile-by-tile pixel snapshot of public/quest-assets/maps/snshero_world.json (280x228)
+let cachedWorldTileDataUrl: string | null = null;
+let cachedWorldTilePromise: Promise<string | null> | null = null;
+
+function renderWorldTilesToDataUrl(world: {
+  width: number;
+  height: number;
+  data: Array<number | number[]>;
+  blackLavaCells?: number[];
+  palaceCells?: Record<string, string>;
+}): string {
+  const w = world.width || 280;
+  const h = world.height || 228;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  const img = ctx.createImageData(w, h);
+  const buf = img.data;
+  const lavaSet = new Set(world.blackLavaCells || []);
+  const palaceMap = world.palaceCells || {};
+
+  const setPx = (i: number, r: number, g: number, b: number) => {
+    const o = i * 4;
+    buf[o] = r;
+    buf[o + 1] = g;
+    buf[o + 2] = b;
+    buf[o + 3] = 255;
+  };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const cell = world.data[i];
+      const base = Array.isArray(cell) ? cell[0] : cell;
+      const ov = Array.isArray(cell) && cell.length > 1 ? cell[cell.length - 1] : 0;
+
+      // 1. Lava & Palace overrides
+      if (lavaSet.has(i)) {
+        setPx(i, 245, 118, 22);
+        continue;
+      }
+      const pKind = palaceMap[String(i)];
+      if (pKind) {
+        if (pKind.includes('carpet')) setPx(i, 185, 34, 48);
+        else if (pKind.includes('brazier')) setPx(i, 250, 204, 21);
+        else if (pKind.includes('wall') || pKind.includes('window')) setPx(i, 48, 40, 56);
+        else setPx(i, 92, 82, 98);
+        continue;
+      }
+
+      // 2. Sea bridges (overlay 8 or 9 on water)
+      if (base === 1820 || base === 1801) {
+        if (ov === 8 || ov === 9) {
+          setPx(i, 184, 126, 70);
+        } else if (base === 1801) {
+          setPx(i, 118, 198, 232);
+        } else {
+          const wave = ((x * 3 + y * 5) & 15) === 0 ? 10 : 0;
+          setPx(i, 24 + wave, 74 + wave, 112 + wave);
+        }
+        continue;
+      }
+
+      // 3. Base biome ground palette
+      let r = 88;
+      let g = 148;
+      let b = 74;
+      if (base === 15 || base === 16 || base === 35 || base === 36) {
+        r = 192; g = 152; b = 98;
+      } else if (base === 299 || base === 300 || base === 319 || base === 320) {
+        r = 226; g = 202; b = 154;
+      } else if (base === 871 || base === 872 || base === 891 || base === 892) {
+        r = 208; g = 166; b = 104;
+      } else if (base === 546 || base === 547 || base === 566 || base === 567) {
+        r = 58; g = 92; b = 68;
+      } else if (base === 552 || base === 572) {
+        r = 82; g = 76; b = 90;
+      } else if (x < 108 && y < 84) {
+        r = 216; g = 236; b = 248;
+      } else {
+        const shade = ((x ^ y) & 1) * 6;
+        r = 84 + shade; g = 146 + shade; b = 72 + shade;
+      }
+
+      // 4. Overlay highlights (cobblestone, roofs, trees, rocks)
+      if (ov === 415 || ov === 416 || ov === 435 || ov === 436) {
+        r = 186; g = 176; b = 158;
+      } else if (ov >= 204 && ov <= 380) {
+        if (ov >= 213 && ov <= 296 && (ov % 20 >= 13 && ov % 20 <= 16)) {
+          r = 42; g = 94; b = 46;
+        } else {
+          r = 178; g = 62; b = 52;
+        }
+      } else if (ov >= 45 && ov <= 200) {
+        r = 62; g = 112; b = 158;
+      } else if (ov >= 1453 && ov <= 1640) {
+        r = 56; g = 104; b = 152;
+      } else if (ov > 0) {
+        r = Math.max(24, r - 28);
+        g = Math.max(24, g - 24);
+        b = Math.max(24, b - 24);
+      }
+
+      setPx(i, r, g, b);
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+
+const WorldTileMapCanvas: React.FC<{ width: number; height: number }> = ({ width, height }) => {
+  const [dataUrl, setDataUrl] = useState<string | null>(cachedWorldTileDataUrl);
+
+  useEffect(() => {
+    if (cachedWorldTileDataUrl) {
+      setDataUrl(cachedWorldTileDataUrl);
+      return;
+    }
+    let alive = true;
+    if (!cachedWorldTilePromise) {
+      cachedWorldTilePromise = fetch('/quest-assets/maps/snshero_world.json')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((world) => {
+          if (!world || !Array.isArray(world.data)) return null;
+          cachedWorldTileDataUrl = renderWorldTilesToDataUrl(world);
+          return cachedWorldTileDataUrl;
+        })
+        .catch(() => null);
+    }
+    cachedWorldTilePromise.then((url) => {
+      if (alive && url) setDataUrl(url);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!dataUrl) {
+    return (
+      <div
+        className="w-full"
+        style={{ aspectRatio: `${width} / ${height}`, backgroundColor: UNIFIED_OCEAN_COLOR }}
+      />
+    );
+  }
+
+  return (
+    <img
+      src={dataUrl}
+      alt="2D Open World Tile Map"
+      data-testid="quest-world-map-tile-canvas"
+      className="block h-auto w-full select-none"
+      style={{ imageRendering: 'pixelated' }}
+      draggable={false}
+    />
+  );
+};
+
 export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
   lang,
   strings,
@@ -948,8 +1109,10 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                   </div>
                 </div>
 
-                {/* Official Web Novel (Ep. 1–40) Illustrated Parchment Continent & Siren Strait World Map */}
+                {/* Live 2D Tile-by-Tile Open-World Map (280x228 snshero_world.json) */}
                 {(() => {
+                  const mapW = hud.mapWidth || 280;
+                  const mapH = hud.mapHeight || 228;
                   const landmarkById = new Map(NOVEL_MAP_LANDMARKS.map((lm) => [lm.id, lm]));
                   const activePin =
                     landmarkById.get(selectedNovelPinId) ||
@@ -957,32 +1120,123 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                     NOVEL_MAP_LANDMARKS[0];
                   return (
                     <div className="space-y-2.5">
-                      <div className="relative overflow-hidden border border-[#95877a] bg-[#241c17]">
-                        <svg
-                          viewBox="0 0 1000 562"
-                          className="block h-auto w-full select-none"
-                          role="img"
-                          aria-label={strings.worldMapTab}
-                          data-testid="quest-world-map-svg"
-                        >
+                      <div className="relative overflow-hidden border border-[#95877a] bg-[#16364d]">
+                        {/* Dedicated relative frame so 280x228 SVG overlay aligns 1:1 with the 280x228 2D tile canvas */}
+                        <div className="relative w-full">
+                          {/* Real-time 280x228 2D tile terrain rendered directly from snshero_world.json */}
+                          <WorldTileMapCanvas width={mapW} height={mapH} />
+
+                          {/* Interactive 2D Tile-Coordinate SVG Overlay */}
+                          <svg
+                            viewBox={`0 0 ${mapW} ${mapH}`}
+                            className="absolute inset-0 block h-full w-full select-none"
+                            role="img"
+                            aria-label={strings.worldMapTab}
+                            data-testid="quest-world-map-svg"
+                          >
                           <defs>
-                            <filter id="novel-pin-shadow" x="-40%" y="-40%" width="180%" height="180%">
-                              <feDropShadow dx="0" dy="1.5" stdDeviation="2" floodColor="#1a120b" floodOpacity="0.8" />
-                            </filter>
+                            <marker
+                              id="quest-arrow-head"
+                              viewBox="0 0 10 10"
+                              refX="7"
+                              refY="5"
+                              markerWidth="4"
+                              markerHeight="4"
+                              orient="auto-start-reverse"
+                            >
+                              <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
+                            </marker>
                           </defs>
 
-                          {/* Full-Bleed Hand-Painted Fantasy Parchment Map Artwork (1344x756 -> 1000x562) */}
-                          <image
-                            href={NOVEL_WORLD_MAP_IMAGE_URL}
-                            x="0"
-                            y="0"
-                            width="1000"
-                            height="562"
-                            preserveAspectRatio="xMidYMid slice"
-                            data-testid="quest-world-map-artwork"
+                          {/* Central Siege Castle Marker (x=136, y=68) */}
+                          {hud.worldSiege && (
+                            <g
+                              data-testid="quest-map-siege-castle"
+                              className={onEnterSiegeCastle ? 'cursor-pointer' : ''}
+                              onClick={() => {
+                                if (onEnterSiegeCastle) {
+                                  onEnterSiegeCastle();
+                                  onClose();
+                                }
+                              }}
+                            >
+                              <rect
+                                x={136}
+                                y={68}
+                                width={22}
+                                height={16}
+                                rx={2}
+                                fill="#1c1917"
+                                fillOpacity="0.8"
+                                stroke={hud.worldSiege.owner === 'user' ? '#3b82f6' : '#ef4444'}
+                                strokeWidth="1.4"
+                              />
+                              <text
+                                x={147}
+                                y={75.5}
+                                textAnchor="middle"
+                                fontSize="3.8"
+                                fontWeight="900"
+                                fill="#fef08a"
+                              >
+                                {lang === 'ko' ? '공성전' : 'SIEGE'}
+                              </text>
+                              <text
+                                x={147}
+                                y={80.5}
+                                textAnchor="middle"
+                                fontSize="3.2"
+                                fontWeight="800"
+                                fill={hud.worldSiege.active ? '#fca5a5' : '#cbd5e1'}
+                              >
+                                {hud.worldSiege.active
+                                  ? `LIVE ${formatSiegeCountdown(hud.worldSiege.remainingSec)}`
+                                  : formatSiegeCountdown(hud.worldSiege.nextStartSec)}
+                              </text>
+                            </g>
+                          )}
+
+                          {/* Unopened World Chests */}
+                          {hud.worldChestsSummary
+                            .filter((c) => !c.opened)
+                            .map((c) => (
+                              <rect
+                                key={c.id}
+                                x={c.x - 1.3}
+                                y={c.y - 1.3}
+                                width={2.6}
+                                height={2.6}
+                                fill="#fbbf24"
+                                stroke="#1e293b"
+                                strokeWidth={0.5}
+                              />
+                            ))}
+
+                          {/* Alive Field Elites */}
+                          {hud.worldElitesSummary
+                            .filter((e) => !e.defeated)
+                            .map((e) => (
+                              <polygon
+                                key={e.id}
+                                points={`${e.x},${e.y - 2} ${e.x + 2},${e.y} ${e.x},${e.y + 2} ${e.x - 2},${e.y}`}
+                                fill="#c084fc"
+                                stroke="#1e293b"
+                                strokeWidth={0.5}
+                              />
+                            ))}
+
+                          {/* Main Quest (!) Guidance Route Polyline */}
+                          <polyline
+                            data-testid="quest-worldmap-route"
+                            points={routePathAttr}
+                            fill="none"
+                            stroke="#facc15"
+                            strokeWidth={1.4}
+                            strokeDasharray="3 2"
+                            markerEnd="url(#quest-arrow-head)"
                           />
 
-                          {/* 11 Canonical Novel Landmarks (Precision Interactive Wax-Seal Hotspots) */}
+                          {/* 11 Canonical Novel Landmarks plotted at EXACT 2D Field Tile Coordinates */}
                           {NOVEL_MAP_LANDMARKS.map((lm) => {
                             const isSelected = activePin.id === lm.id;
                             const isHere = lm.worldRegionId === hud.currentRegionId;
@@ -996,109 +1250,95 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                                 tabIndex={0}
                                 aria-label={`${lm.order}. ${lang === 'ko' ? lm.nameKo : lm.nameEn} (${lm.epBadge})`}
                               >
-                                {/* Generous invisible touch hitbox for mobile one-hand taps */}
-                                <circle cx={lm.mapX} cy={lm.mapY} r={24} fill="transparent" />
-
-                                {/* Current player position beacon ring */}
-                                {isHere && (
-                                  <>
-                                    <circle
-                                      cx={lm.mapX}
-                                      cy={lm.mapY}
-                                      r={20}
-                                      fill="rgba(56, 189, 248, 0.16)"
-                                      stroke="#38bdf8"
-                                      strokeWidth="2.5"
-                                      strokeDasharray="5 3"
-                                    />
-                                    <g transform={`translate(${lm.mapX}, ${lm.mapY - 26})`}>
-                                      <rect
-                                        x="-24"
-                                        y="-10"
-                                        width="48"
-                                        height="17"
-                                        rx="3"
-                                        fill="#0284c7"
-                                        stroke="#e0f2fe"
-                                        strokeWidth="1.2"
-                                      />
-                                      <text
-                                        x="0"
-                                        y="2"
-                                        textAnchor="middle"
-                                        fontSize="9.5"
-                                        fontWeight="900"
-                                        fill="#ffffff"
-                                      >
-                                        {lang === 'ko' ? '현재 위치' : 'HERE'}
-                                      </text>
-                                    </g>
-                                  </>
-                                )}
-
-                                {/* Selected landmark golden halo */}
+                                <circle cx={lm.fieldX} cy={lm.fieldY} r={10} fill="transparent" />
                                 {isSelected && (
                                   <circle
-                                    cx={lm.mapX}
-                                    cy={lm.mapY}
-                                    r={18}
-                                    fill="rgba(250, 204, 21, 0.2)"
+                                    cx={lm.fieldX}
+                                    cy={lm.fieldY}
+                                    r={7.5}
+                                    fill="rgba(250, 204, 21, 0.22)"
                                     stroke="#fde047"
-                                    strokeWidth="2.5"
+                                    strokeWidth="1.2"
                                   />
                                 )}
-
-                                {/* Sleek antique wax-seal numbered marker */}
                                 <circle
-                                  cx={lm.mapX}
-                                  cy={lm.mapY}
-                                  r={isSelected ? 13 : 10}
-                                  fill={isSelected ? '#a12f35' : isHere ? '#0369a1' : 'rgba(36, 28, 23, 0.86)'}
-                                  stroke={isSelected ? '#fde047' : '#f5e6c8'}
-                                  strokeWidth={isSelected ? 2.6 : 1.8}
-                                  filter="url(#novel-pin-shadow)"
+                                  cx={lm.fieldX}
+                                  cy={lm.fieldY}
+                                  r={isSelected ? 5.2 : 4.2}
+                                  fill={isSelected ? '#a12f35' : isHere ? '#0284c7' : '#241c17'}
+                                  stroke={isSelected ? '#fde047' : '#faf7f0'}
+                                  strokeWidth={isSelected ? 1.2 : 0.8}
                                 />
                                 <text
-                                  x={lm.mapX}
-                                  y={lm.mapY + (isSelected ? 4 : 3.5)}
+                                  x={lm.fieldX}
+                                  y={lm.fieldY + 1.5}
                                   textAnchor="middle"
-                                  fontSize={isSelected ? '11.5' : '9.5'}
+                                  fontSize={isSelected ? '4.4' : '3.8'}
                                   fontWeight="900"
-                                  fill={isSelected ? '#fef9c3' : '#faf7f0'}
+                                  fill="#faf7f0"
                                 >
                                   {lm.order}
                                 </text>
-
-                                {/* Compact floating EP badge only on selected pin to keep map artwork pristine */}
-                                {isSelected && !isHere && (
-                                  <g transform={`translate(${lm.mapX}, ${lm.mapY - 23})`}>
-                                    <rect
-                                      x="-26"
-                                      y="-9"
-                                      width="52"
-                                      height="16"
-                                      rx="3"
-                                      fill="#241c17"
-                                      fillOpacity="0.92"
-                                      stroke="#fde047"
-                                      strokeWidth="1.2"
-                                    />
-                                    <text
-                                      x="0"
-                                      y="2"
-                                      textAnchor="middle"
-                                      fontSize="9"
-                                      fontWeight="900"
-                                      fill="#fef08a"
-                                    >
-                                      {lm.epBadge}
-                                    </text>
-                                  </g>
-                                )}
+                                <text
+                                  x={lm.fieldX}
+                                  y={lm.fieldY - 6.5}
+                                  textAnchor="middle"
+                                  fontSize="4.6"
+                                  fontWeight="900"
+                                  fill={isSelected ? '#fde047' : '#ffffff'}
+                                  stroke="#0f172a"
+                                  strokeWidth="1.4"
+                                  paintOrder="stroke"
+                                >
+                                  {lang === 'ko' ? lm.nameKo : lm.nameEn}
+                                </text>
                               </g>
                             );
                           })}
+
+                          {/* Main Quest (!) Objective Marker */}
+                          <g data-testid="quest-worldmap-target">
+                            <circle
+                              cx={hud.questTargetPos.x}
+                              cy={hud.questTargetPos.y}
+                              r={4.6}
+                              fill="#f59e0b"
+                              stroke="#231e19"
+                              strokeWidth={1.0}
+                            />
+                            <text
+                              x={hud.questTargetPos.x}
+                              y={hud.questTargetPos.y + 1.9}
+                              textAnchor="middle"
+                              fontSize="5.8"
+                              fontWeight="900"
+                              fill="#ffffff"
+                            >
+                              !
+                            </text>
+                          </g>
+
+                          {/* Live Kadan Current Position Dot */}
+                          <g data-testid="quest-worldmap-player">
+                            <circle
+                              cx={hud.gridX}
+                              cy={hud.gridY}
+                              r={6.8}
+                              fill="rgba(56, 189, 248, 0.25)"
+                              stroke="#38bdf8"
+                              strokeWidth={1.0}
+                            />
+                            <circle
+                              cx={hud.gridX}
+                              cy={hud.gridY}
+                              r={3.8}
+                              fill="#38bdf8"
+                              stroke="#ffffff"
+                              strokeWidth={1.2}
+                            />
+                          </g>
                         </svg>
+                        </div>
 
                         {/* Map-Embedded Kingsmarch Village District */}
                         {onSpendGold && onGrantGold && onGrantItems && (
