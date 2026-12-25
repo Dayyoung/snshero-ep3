@@ -1,24 +1,19 @@
 #!/usr/bin/env python3
 """
-Build SNSHero's WoW-style Unified Continent Open-World Map (280 x 200):
-  - Single seamless unified landmass (NO artificial separate islands!)
-  - Central Han-style Great River flowing West <-> East across the heart of the continent,
-    crossed by 4 sturdy wooden/stone bridges.
-  - Central Siege Castle positioned on the strategic riverfront crossroads (x=126..150, y=72..90)
-    for the 30-minute Siege World Event.
-  - 7 Webtoon/Novel-inspired regions with rich lore terrain & atmosphere:
-      0. 엘윈 설원 (Elwin Snowfield) — EP 1,2,4,5,6,7
-      1. 붉은 사막 · 적갈기 협곡 (Crimson Desert & Canyon) — EP 3,8
-      2. 에메랄드 숲 · 성소 (Emerald Sanctuary) — EP 11,12,13
-      3. 안개 호수 · 바람섬 · 칠교 (Mist Lake & Windshore) — EP 14..22
-      4. 붉은 궁정 · 용의 석굴 (Red Palace & Dragon Cavern) — EP 9,10,23..29
-      5. 검은 늪 · 유사강 (Black Marsh & Poison Lava) — EP 30..33 (toxic lava rivers/pools!)
-      6. 검은 성채 · 새벽의 언덕 (Black Citadel & Dawn Hills) — EP 34..40
-  - BrowserQuest-style 3-Zone Base Village organically connected at the bottom of the continent
-    (y=158..193):
-      - 기본구역 (Basic Zone): 금고, 무기고, 제단, 보상메일함, 대장간, 보급소
-      - 전투구역 (Combat Zone): 실시간 랭킹탑, 무한의탑
-      - 오락구역 (Entertainment Zone): 도서관, 영화관, 연주장, 오락실, 선술집
+Build SNSHero's Official Web Novel 《카단의 여정 (Kadan's Journey, Ep. 1–40)》
+Open-World Playable Field Map (280 x 228) matching kadan_journey_world_map.webp 1:1:
+
+  - NW Snowy Mountain Border (Region 0): 라이트헤븐 변경 · 엘윈 마을 (Elwin Village + 3-Zone Base Hub)
+  - Center-West & Center-North (Region 1): 안개 절벽 · 황야 (Mist Cliff & The Wastes)
+  - Center Inland Lake (Region 2): 안개 호수 (Mist Lake & Eastern Cliff)
+  - Center-SW & South-Center Coast (Region 4): 불꽃 궁정 · 용의 뿔 산맥 · 용의 석굴 (Flame Court & Dragon's Cavern)
+  - Center-East Ancient Forest (Region 5): 검은 성전 (Black Sanctum overlooking Siren Strait)
+  - East / SE Ocean & Two Islands across Siren Strait (Region 3):
+      * NE Island: 무인도 (Deserted Island / Castaway Catapult)
+      * SE Island: 바람섬 · 은버들 정원 (Wind Isle / Silver Willow Garden)
+      * Connected via 3 wooden Siren Strait sea-bridges matching the dotted sea route!
+  - SW Dark Volcanic Domain (Region 6): 검은 성채 · 파멸의 제단 (Black Citadel & Abyssal Throne)
+  - Central Crossroads Siege Castle: 공성전 성채 (x=134..156, y=72..88)
 
 Outputs:
   - public/quest-assets/maps/snshero_world.json
@@ -42,7 +37,7 @@ W = 280
 H = 228
 WATER_TILE = 1820
 
-# Ground 2x2 tile palettes directly from BrowserQuest tilesheet.png
+# Ground 2x2 tile palettes directly from BrowserQuest / Zelda-remastered tilesheet
 GRASS_2X2 = [179, 180, 199, 200]
 GRASS_TUFT = [159, 160, 179, 200]
 DIRT_2X2 = [15, 16, 35, 36]
@@ -53,108 +48,108 @@ MARSH_2X2 = [546, 547, 566, 567]
 CAVE_FLOOR = [552, 572, 552, 572]
 COBBLE_2X2 = [415, 416, 435, 436]
 
-# 7 Unified Continent Regions
+# 7 Canonical Novel Regions mapped 1:1 to kadan_journey_world_map.webp
 CONTINENTS = [
     {
         "id": 0,
         "zone": "village",
         "biomeTheme": "snow_village",
-        "nameKo": "엘윈 설원",
-        "nameEn": "Elwin Snowfield",
-        "x": 14, "y": 108, "w": 82, "h": 48,
+        "nameKo": "라이트헤븐 변경 · 엘윈 마을",
+        "nameEn": "Lighthaven Border · Elwin Village",
+        "x": 14, "y": 12, "w": 94, "h": 72,
         "color": "#bae6fd",
-        "waypoint": (46, 134),
+        "waypoint": (66, 62),
         "episodes": [1, 2, 4, 5, 6, 7],
     },
     {
         "id": 1,
         "zone": "desert",
         "biomeTheme": "crimson_cliff",
-        "nameKo": "붉은 사막 · 적갈기 협곡",
-        "nameEn": "Crimson Desert & Canyon",
-        "x": 96, "y": 108, "w": 86, "h": 48,
-        "color": "#f87171",
-        "waypoint": (138, 134),
+        "nameKo": "안개 절벽 · 황야",
+        "nameEn": "Mist Cliff & The Wastes",
+        "x": 108, "y": 34, "w": 78, "h": 58,
+        "color": "#f59e0b",
+        "waypoint": (122, 80),
         "episodes": [3, 8],
     },
     {
         "id": 2,
         "zone": "forest",
         "biomeTheme": "oak_sanctuary",
-        "nameKo": "에메랄드 숲 · 성소",
-        "nameEn": "Emerald Sanctuary",
-        "x": 182, "y": 108, "w": 84, "h": 48,
-        "color": "#4ade80",
-        "waypoint": (224, 134),
+        "nameKo": "안개 호수 · 동쪽 절벽",
+        "nameEn": "Mist Lake & Eastern Cliff",
+        "x": 130, "y": 92, "w": 42, "h": 54,
+        "color": "#38bdf8",
+        "waypoint": (150, 134),
         "episodes": [11, 12, 13],
     },
     {
         "id": 3,
         "zone": "beach",
         "biomeTheme": "mist_lake",
-        "nameKo": "안개 호수 · 바람섬 · 칠교",
-        "nameEn": "Mist Lake & Windshore",
-        "x": 14, "y": 54, "w": 108, "h": 44,
-        "color": "#38bdf8",
-        "waypoint": (66, 76),
+        "nameKo": "사이렌 해협 · 바람섬 · 무인도",
+        "nameEn": "Siren Strait · Wind Isle & Deserted Island",
+        "x": 204, "y": 64, "w": 68, "h": 148,
+        "color": "#2dd4bf",
+        "waypoint": (232, 174),
         "episodes": [14, 15, 16, 17, 18, 19, 20, 21, 22],
     },
     {
         "id": 4,
         "zone": "lavaland",
         "biomeTheme": "red_palace",
-        "nameKo": "붉은 궁정 · 용의 석굴",
-        "nameEn": "Red Palace & Dragon Cavern",
-        "x": 156, "y": 54, "w": 110, "h": 44,
+        "nameKo": "불꽃 궁정 · 용의 뿔 산맥",
+        "nameEn": "Flame Court & Dragon's Horn Mountains",
+        "x": 86, "y": 102, "w": 84, "h": 102,
         "color": "#fb7185",
-        "waypoint": (222, 82),
+        "waypoint": (112, 134),
         "episodes": [9, 10, 23, 24, 25, 26, 27, 28, 29],
     },
     {
         "id": 5,
         "zone": "forest",
         "biomeTheme": "black_marsh",
-        "nameKo": "검은 늪 · 독용암 지대",
-        "nameEn": "Black Marsh & Poison Lava",
-        "x": 14, "y": 12, "w": 108, "h": 42,
+        "nameKo": "검은 성전 · 심연의 경계",
+        "nameEn": "Black Sanctum & Abyssal Frontier",
+        "x": 172, "y": 64, "w": 38, "h": 82,
         "color": "#a855f7",
-        "waypoint": (64, 34),
+        "waypoint": (184, 118),
         "episodes": [30, 31, 32, 33],
     },
     {
         "id": 6,
         "zone": "boss",
         "biomeTheme": "black_citadel",
-        "nameKo": "검은 성채 · 새벽의 언덕",
-        "nameEn": "Black Citadel & Dawn Hills",
-        "x": 122, "y": 12, "w": 144, "h": 42,
+        "nameKo": "검은 성채 · 파멸의 제단",
+        "nameEn": "Black Citadel · Altar of Ruin",
+        "x": 24, "y": 148, "w": 96, "h": 68,
         "color": "#c084fc",
-        "waypoint": (170, 30),
+        "waypoint": (80, 174),
         "episodes": [34, 35, 36, 37, 38, 39, 40],
     },
 ]
 
-# Central Siege Castle metadata (north bank of central Great River)
+# Central Siege Castle at the crossroads between The Wastes & Mist Lake
 SIEGE_CASTLE = {
-    "x": 126,
-    "y": 72,
-    "w": 24,
-    "h": 18,
-    "gateX": 138,
-    "gateY": 90,
-    "flagX": 138,
-    "flagY": 79,
+    "x": 136,
+    "y": 68,
+    "w": 22,
+    "h": 16,
+    "gateX": 147,
+    "gateY": 84,
+    "flagX": 147,
+    "flagY": 75,
     "nameKo": "중앙 공성전 성채",
     "nameEn": "Central Siege Citadel",
 }
 
-# 3-Zone Compact BrowserQuest Base Village at the bottom of the unified continent (x=96..184, y=160..192)
-HUB_SPAWN = (140, 178)
+# 3-Zone Compact Base Village organically placed inside NW Elwin Village (x=22..104, y=24..56)
+HUB_SPAWN = (62, 42)
 HUB_ZONE_SIGNS = [
     {
         "id": "basic",
-        "x": 112,
-        "y": 162,
+        "x": 34,
+        "y": 24,
         "labelKo": "기본구역",
         "labelEn": "BASIC ZONE",
         "subKo": "금고·무기고·제단·메일·대장간·보급소",
@@ -163,8 +158,8 @@ HUB_ZONE_SIGNS = [
     },
     {
         "id": "combat",
-        "x": 140,
-        "y": 162,
+        "x": 62,
+        "y": 24,
         "labelKo": "전투구역",
         "labelEn": "COMBAT ZONE",
         "subKo": "실시간 랭킹탑 · 무한의탑",
@@ -173,8 +168,8 @@ HUB_ZONE_SIGNS = [
     },
     {
         "id": "entertainment",
-        "x": 167,
-        "y": 162,
+        "x": 89,
+        "y": 24,
         "labelKo": "오락구역",
         "labelEn": "ENTERTAINMENT ZONE",
         "subKo": "도서관·영화관·연주장·오락실·선술집",
@@ -183,76 +178,76 @@ HUB_ZONE_SIGNS = [
     },
 ]
 
-# Compact spacing (1-2 tiles between houses, 4 tiles between zones) for effortless navigation!
-# (id, zoneId, houseStyle, x, y, doorX, doorY, flagColor, labelKo, labelEn)
+# Same compact 13-building layout shifted cleanly into Elwin Village (dx=-78, dy=-138)
 HUB_BUILDINGS = [
-    # 기본구역 (Basic Zone: West, x=100..124)
-    ("bank", "basic", "red", 100, 165, 103, 174, "#fbbf24", "금고", "Bank"),
-    ("armory", "basic", "blue_gable", 109, 165, 112, 175, "#f59e0b", "무기고", "Armory"),
-    ("altar", "basic", "blue_side", 118, 166, 121, 174, "#38bdf8", "제단", "Altar"),
-    ("mailbox", "basic", "red", 100, 179, 103, 188, "#60a5fa", "보상메일함", "Mailbox"),
-    ("shop", "basic", "blue_side", 109, 180, 112, 188, "#fb7185", "대장간", "Forge"),
-    ("supply_shop", "basic", "red", 117, 179, 120, 188, "#facc15", "보급소", "Supply"),
-    # 전투구역 (Combat Zone: Center, x=131..148)
-    ("ranking_tower", "combat", "blue_gable", 131, 165, 134, 175, "#fde047", "실시간 랭킹탑", "Ranking"),
-    ("infinite_tower", "combat", "red", 141, 165, 144, 174, "#c084fc", "무한의탑", "Inf. Tower"),
-    # 오락구역 (Entertainment Zone: East, x=154..179)
-    ("library", "entertainment", "blue_gable", 154, 165, 157, 175, "#a78bfa", "도서관", "Library"),
-    ("cinema", "entertainment", "red", 163, 165, 166, 174, "#f43f5e", "영화관", "Cinema"),
-    ("concert_hall", "entertainment", "blue_side", 172, 166, 175, 174, "#f59e0b", "연주장", "Concert"),
-    ("arcade", "entertainment", "red", 156, 179, 159, 188, "#ec4899", "오락실", "Arcade"),
-    ("tavern", "entertainment", "blue_gable", 166, 179, 169, 189, "#34d399", "선술집", "Tavern"),
+    # 기본구역 (Basic Zone: West Elwin, x=22..46)
+    ("bank", "basic", "red", 22, 27, 25, 36, "#fbbf24", "금고", "Bank"),
+    ("armory", "basic", "blue_gable", 31, 27, 34, 37, "#f59e0b", "무기고", "Armory"),
+    ("altar", "basic", "blue_side", 40, 28, 43, 36, "#38bdf8", "제단", "Altar"),
+    ("mailbox", "basic", "red", 22, 41, 25, 50, "#60a5fa", "보상메일함", "Mailbox"),
+    ("shop", "basic", "blue_side", 31, 42, 34, 50, "#fb7185", "대장간", "Forge"),
+    ("supply_shop", "basic", "red", 39, 41, 42, 50, "#facc15", "보급소", "Supply"),
+    # 전투구역 (Combat Zone: Center Elwin, x=53..70)
+    ("ranking_tower", "combat", "blue_gable", 53, 27, 56, 37, "#fde047", "실시간 랭킹탑", "Ranking"),
+    ("infinite_tower", "combat", "red", 63, 27, 66, 36, "#c084fc", "무한의탑", "Inf. Tower"),
+    # 오락구역 (Entertainment Zone: East Elwin, x=76..101)
+    ("library", "entertainment", "blue_gable", 76, 27, 79, 37, "#a78bfa", "도서관", "Library"),
+    ("cinema", "entertainment", "red", 85, 27, 88, 36, "#f43f5e", "영화관", "Cinema"),
+    ("concert_hall", "entertainment", "blue_side", 94, 28, 97, 36, "#f59e0b", "연주장", "Concert"),
+    ("arcade", "entertainment", "red", 78, 41, 81, 50, "#ec4899", "오락실", "Arcade"),
+    ("tavern", "entertainment", "blue_gable", 88, 41, 91, 51, "#34d399", "선술집", "Tavern"),
 ]
 
-# Hand-crafted Episode 1..40 Main Quest (!) locations across the unified continent
+# Episode 1..40 Main Quest (!) locations following the exact Kadan's Journey map route
 EPISODE_SPOTS: dict[int, tuple[int, int, int]] = {
-    # Region 0: Elwin Snowfield (SW, above Basic Zone)
-    1:  (0, 46, 134),  # Elwin Snowfield Plaza
-    2:  (0, 58, 122),  # Seven Pursuers Pine Road
-    4:  (0, 72, 134),  # Northern Tundra Clearing
-    5:  (0, 82, 120),  # Storm Watch Outpost
-    6:  (0, 58, 144),  # Star-Breathing Shrine
-    7:  (0, 80, 144),  # Traitor's Tent Camp
-    # Region 1: Crimson Desert & Canyon (S-Center, above Combat Zone)
-    3:  (1, 118, 124), # Mistfall Cliff Rim
-    8:  (1, 154, 136), # Crimson Mane Canyon
-    # Region 2: Emerald Sanctuary (SE, above Entertainment Zone)
-    11: (2, 200, 142), # Underground Cellar Ruin
-    12: (2, 224, 134), # Spring Graves Glade
-    13: (2, 246, 122), # Emerald Staff Grove
-    # Region 3: Mist Lake, Windshore & Sevenbridge (W-Center, north of Great River)
-    14: (3, 30, 82),   # Mist Village Square
-    15: (3, 46, 66),   # Mist Lake North Pier
-    16: (3, 28, 64),   # Old Ruins Clearing
-    17: (3, 66, 76),   # Windshore Landing
-    18: (3, 82, 64),   # Dark Sanctum Pillars
-    19: (3, 92, 82),   # Three Trials Plaza
-    20: (3, 76, 86),   # Flower Fleet Cove
-    21: (3, 108, 76),  # Sevenbridge Harbor Square
-    22: (3, 114, 64),  # Isle Catapult Ridge
-    # Region 4: Red Palace & Dragon Cavern (E-Center, north of Great River)
-    9:  (4, 198, 86),  # Outer Palace Gate
-    10: (4, 222, 86),  # Red Palace Grand Courtyard
-    23: (4, 196, 62),  # Dragon Cavern Entrance
-    24: (4, 224, 60),  # Sealed Vault Chamber
-    25: (4, 246, 72),  # Crimson Wedding Hall
-    26: (4, 248, 88),  # Sun Iron Gate
-    27: (4, 208, 76),  # Twin Promises Terrace
-    28: (4, 236, 78),  # Jade Council Courtyard
-    29: (4, 222, 72),  # Queen of Wind Throne
-    # Region 5: Black Marsh & Poison Lava (NW)
-    30: (5, 34, 44),   # Four Sluices Wharf
-    31: (5, 64, 34),   # Quicksand River Crossing
-    32: (5, 90, 40),   # Whispering Deadwoods
-    33: (5, 62, 20),   # Black Marsh Core Crypt
-    # Region 6: Black Citadel & Dawn Hills (N-Center & NE)
-    34: (6, 132, 32),  # Falling Citadel Gate
-    35: (6, 152, 24),  # Mist Corridor Hall
-    36: (6, 170, 34),  # Starlight Archive
-    37: (6, 186, 22),  # Conqueror's War Courtyard
-    38: (6, 202, 32),  # Three Silk Seals
-    39: (6, 170, 18),  # Abyssal Throne (Final Boss)
-    40: (6, 242, 28),  # Dawn Hills Epilogue Village
+    # Region 0: NW Lighthaven Border · Elwin Village (EP 1,2,4,5,6,7)
+    1:  (0, 62, 60),   # Elwin Village Sanctuary Plaza
+    2:  (0, 76, 66),   # Seven Pursuers Snow Pine Road
+    4:  (0, 88, 68),   # Northern Border Clearing
+    5:  (0, 96, 74),   # Blizzard Watch Outpost
+    6:  (0, 50, 72),   # Star-Breathing Shrine
+    7:  (0, 80, 78),   # Pursuer Camp
+    # Region 1: Center-West Mist Cliff & Center-North The Wastes (EP 3,8)
+    3:  (1, 114, 82),  # Mist Cliff Rim
+    8:  (1, 152, 54),  # The Wastes Plateau
+    # Region 4 (North): Center-SW Flame Court (EP 9,10)
+    9:  (4, 102, 118), # Outer Flame Court Gate
+    10: (4, 112, 134), # Flame Court Grand Courtyard
+    # Region 2: Center Mist Lake & Eastern Cliff (EP 11,12,13)
+    11: (2, 136, 134), # Mist Lake West Shore
+    12: (2, 152, 136), # Mist Lake South Pier
+    13: (2, 164, 120), # Eastern Mist Cliff
+    # Region 3: Siren Strait, Wind Isle (Silver Willow Garden) & Deserted Island (EP 14..22)
+    14: (3, 214, 156), # Wind Isle Arrival Pier
+    15: (3, 224, 166), # Mist Shore Lookout
+    16: (3, 242, 156), # Silver Willow North Grove
+    17: (3, 232, 174), # Silver Willow Garden Heart
+    18: (3, 248, 176), # Ancient Spirit Glade
+    19: (3, 236, 186), # Three Trials Meadow
+    20: (3, 222, 182), # Flower Fleet Cove
+    21: (3, 244, 102), # Deserted Island Burned Ship Beach
+    22: (3, 242, 90),  # Deserted Island Catapult Ridge
+    # Region 4 (South): Coastal Dragon's Horn Mountains & Dragon's Cavern (EP 23..29)
+    23: (4, 154, 184), # Dragon's Cavern Sea Entrance
+    24: (4, 144, 174), # Sealed Paladin Archive
+    25: (4, 134, 164), # Dragon's Horn Pass
+    26: (4, 158, 168), # Eastern Horn Cliff
+    27: (4, 140, 154), # Twin Promises Ridge
+    28: (4, 124, 150), # South Highland Road
+    29: (4, 150, 158), # Queen of Wind Overlook
+    # Region 5: Center-East Black Sanctum & Dark Forest (EP 30..33)
+    30: (5, 180, 96),  # Black Sanctum North Gate
+    31: (5, 184, 118), # Black Sanctum Inner Ruins
+    32: (5, 194, 110), # Whispering Darkwoods
+    33: (5, 192, 132), # Siren Strait Embarkation Wharf
+    # Region 6: SW Black Citadel & Altar of Ruin (EP 34..40)
+    34: (6, 108, 166), # Ashen Frontier Gate
+    35: (6, 98, 178),  # Hall of Illusions Approach
+    36: (6, 86, 168),  # Obsidian Rampart
+    37: (6, 72, 174),  # Sulfur Chasm Courtyard
+    38: (6, 66, 186),  # Three Silk Seals Chamber
+    39: (6, 80, 184),  # Altar of Ruin (Abyssal Lucian Throne)
+    40: (6, 48, 174),  # Dawn Overlook Epilogue
 }
 
 TIER_ITEMS_BY_REGION = [
@@ -266,21 +261,18 @@ TIER_ITEMS_BY_REGION = [
 ]
 
 
-def river_center_y(x: int) -> float:
-    """Smooth Han-river-like winding river flowing West to East across the center."""
-    return 100.0 + 3.2 * math.sin(x * 0.042) + 1.4 * math.cos(x * 0.095)
-
-
 def smin(a: float, b: float, k: float) -> float:
-    """Polynomial smooth minimum for organic coastline blending."""
     h = max(k - abs(a - b), 0.0) / k
     return min(a, b) - h * h * k * 0.25
+
+
+def sd_ellipse(x: float, y: float, cx: float, cy: float, rx: float, ry: float) -> float:
+    return (math.hypot((x - cx) / rx, (y - cy) / ry) - 1.0) * min(rx, ry)
 
 
 def sd_capsule(
     px: float, py: float, ax: float, ay: float, bx: float, by: float, ra: float, rb: float
 ) -> float:
-    """Tapered capsule signed distance from (ax, ay, ra) to (bx, by, rb)."""
     pax, pay = px - ax, py - ay
     bax, bay = bx - ax, by - ay
     denom = bax * bax + bay * bay
@@ -291,77 +283,61 @@ def sd_capsule(
     return math.hypot(dx, dy) - r
 
 
-def tooth_island_sdf(x: float, y: float) -> float:
+def kadan_continent_sdf(x: float, y: float) -> float:
     """
-    Natural Asymmetric Fantasy Continent Signed Distance Field (<= 0 is land, > 0 is ocean):
-      - Upper continent: shifted northern bay/cusp, broader NW Black Marsh shoulder,
-        sweeping NE Dawn Hills peninsula, deeper west-mid Mist Bay, convex east Red Palace bluff.
-      - Lower peninsulas: asymmetric West Elwin cape (shorter, curved westward),
-        Broad Central Base-Village peninsula (preserving x=98..184, y=160..192 with angled south tip),
-        and longer SE Emerald peninsula + two small scenic coastal islets to break mirror symmetry.
+    Signed Distance Field (<= 0 is land, > 0 is ocean) matching kadan_journey_world_map.webp:
+      - Mainland Continent:
+          * NW Snowy Lighthaven peninsula (x=14..112, y=14..88)
+          * Central-North Wastes & Central-East Black Sanctum headland (x=96..206, y=38..146)
+          * West wooded bulge (x=28..92, y=92..152)
+          * SW Dark Volcanic Black Citadel peninsula (x=28..120, y=150..212)
+          * South-Central Dragon's Horn coastal headland (x=118..178, y=144..200)
+      - East/SE Siren Strait Ocean separating:
+          * NE Deserted Island centered at (244, 92)
+          * SE Wind Isle (Silver Willow Garden) centered at (236, 168)
     """
-    # Subtle coordinate skew so the upper landmass leans naturally rather than mirroring x=140
-    sx = x + 6.0 * math.sin((y - 84.0) * 0.028) - 4.0 * math.cos(y * 0.019)
-    sy = y + 4.5 * math.sin((x - 120.0) * 0.022)
-
-    cx0, cy0 = 138.0, 84.0
-    rx0, ry0 = 126.0, 75.0
-    nx = (sx - cx0) / rx0
-    ny = (sy - cy0) / ry0
-
-    # Offset northern bay toward west-center (x ~ 112) instead of center (140)
-    north_bay = 0.095 * math.exp(-((x - 112.0) / 28.0) ** 2) if y < cy0 else 0.0
-    # Secondary smaller cove in NE near x ~ 206
-    ne_cove = 0.045 * math.exp(-((x - 208.0) / 18.0) ** 2) if y < 56.0 else 0.0
-    # Deeper western Mist Bay pinch vs gentler eastern Red Palace indentation
-    west_bay = 0.095 * math.exp(-((y - 104.0) / 20.0) ** 2) if x < cx0 else 0.0
-    east_pinch = 0.042 * math.exp(-((y - 112.0) / 18.0) ** 2) if x >= cx0 else 0.0
-    # Protruding headlands (NW Marsh headland, NE Dawn cape, East Palace bluff)
-    nw_headland = 0.055 * math.exp(-(((x - 56.0) / 36.0) ** 2 + ((y - 34.0) / 26.0) ** 2))
-    ne_cape = 0.068 * math.exp(-(((x - 246.0) / 30.0) ** 2 + ((y - 32.0) / 24.0) ** 2))
-    east_bluff = 0.048 * math.exp(-(((x - 252.0) / 28.0) ** 2 + ((y - 86.0) / 22.0) ** 2))
-
-    ang = math.atan2(ny, nx)
     wob = (
-        1.0
-        - north_bay
-        - ne_cove
-        - (west_bay + east_pinch) * (abs(nx) ** 1.8)
-        + nw_headland
-        + ne_cape
-        + east_bluff
-        + 0.034 * math.sin(ang * 3.0 + 0.45)
-        + 0.026 * math.cos(ang * 5.0 - 0.95)
-        + 0.018 * math.sin(ang * 7.0 + 1.85)
-        + 0.011 * math.cos(ang * 11.0 - 2.3)
+        2.4 * math.sin(x * 0.09 + y * 0.06)
+        + 1.6 * math.cos(y * 0.11 - x * 0.05)
+        + 0.9 * math.sin(x * 0.21 - y * 0.17)
     )
-    dist = (abs(nx) ** 3.1 + abs(ny) ** 3.1) ** (1.0 / 3.1)
-    d_crown = (dist - wob) * 90.0
 
-    # Three distinctly asymmetric southern peninsulas:
-    # 1) West Elwin cape: slightly shorter, sweeping westward
-    d_root_l = sd_capsule(x, y, 48.0, 144.0, 29.0, 184.0, 31.0, 14.0)
-    # 2) East Emerald peninsula: longer, curving southeast
-    d_root_r = sd_capsule(x, y, 228.0, 145.0, 249.0, 203.0, 32.0, 11.0)
-    # 3) Central Base-Village peninsula: safely wraps HUB_BUILDINGS (x=98..184, y=160..192)
-    #    with an asymmetric southern coastline leaning slightly east
-    d_root_cl = sd_capsule(x, y, 113.0, 152.0, 116.0, 187.0, 32.0, 27.0)
-    d_root_cr = sd_capsule(x, y, 168.0, 152.0, 166.0, 190.0, 32.0, 28.0)
-    d_root_ctip = sd_capsule(x, y, 143.0, 168.0, 147.0, 202.0, 50.0, 18.0)
-    d_root_c = smin(smin(d_root_cl, d_root_cr, 20.0), d_root_ctip, 18.0)
+    # 1. NW Snowy Lighthaven Border (wraps Elwin 3-Zone Base Village cleanly)
+    d_nw = sd_capsule(x, y, 36.0, 40.0, 88.0, 44.0, 27.0, 29.0)
+    d_nw_south = sd_capsule(x, y, 64.0, 48.0, 102.0, 80.0, 32.0, 26.0)
+    d_main = smin(d_nw, d_nw_south, 14.0)
 
-    root_wob = (
-        2.1 * math.sin(x * 0.12 + y * 0.08 + 0.6)
-        + 1.4 * math.cos(y * 0.15 - x * 0.07 - 0.9)
-    )
-    d_roots = min(d_root_l, d_root_r, d_root_c) + root_wob
-    d_main = smin(d_crown, d_roots, 14.0)
+    # 2. Central-North Wastes & Central Inland
+    d_wastes = sd_ellipse(x, y, 148.0, 74.0, 44.0, 34.0)
+    d_main = smin(d_main, d_wastes, 16.0)
 
-    # Small natural offshore islets (southwest & far northeast) to reinforce organic asymmetry
-    d_islet_sw = math.hypot((x - 74.0) / 1.25, (y - 203.0) / 0.85) - 7.5 + 0.8 * math.sin(x * 0.35 + y * 0.25)
-    d_islet_ne = math.hypot((x - 266.0) / 0.9, (y - 18.0) / 1.1) - 5.5 + 0.6 * math.cos(x * 0.4 - y * 0.3)
+    # 3. Central-West Green Coast & Flame Court
+    d_west = sd_ellipse(x, y, 78.0, 124.0, 46.0, 32.0)
+    d_main = smin(d_main, d_west, 16.0)
 
-    return min(d_main, d_islet_sw, d_islet_ne)
+    # 4. Central-East Black Sanctum Headland (jutting toward Siren Strait)
+    d_east = sd_capsule(x, y, 152.0, 104.0, 194.0, 102.0, 34.0, 22.0)
+    d_east_tip = sd_ellipse(x, y, 186.0, 118.0, 22.0, 24.0)
+    d_main = smin(d_main, smin(d_east, d_east_tip, 12.0), 14.0)
+
+    # 5. South-Central Dragon's Horn Mountains & Cavern Coast
+    d_dragon = sd_capsule(x, y, 134.0, 146.0, 156.0, 184.0, 30.0, 20.0)
+    d_main = smin(d_main, d_dragon, 14.0)
+
+    # 6. SW Volcanic Black Citadel Peninsula
+    d_citadel = sd_capsule(x, y, 56.0, 178.0, 104.0, 184.0, 28.0, 26.0)
+    d_citadel_s = sd_ellipse(x, y, 76.0, 192.0, 38.0, 20.0)
+    d_main = smin(d_main, smin(d_citadel, d_citadel_s, 12.0), 14.0)
+
+    d_main += wob
+
+    # 7. NE Island across Siren Strait: Deserted Island (무인도)
+    d_deserted = sd_ellipse(x, y, 244.0, 92.0, 19.0, 16.0) + wob * 0.55
+
+    # 8. SE Island across Siren Strait: Wind Isle · Silver Willow Garden (바람섬)
+    d_wind_isle = sd_ellipse(x, y, 236.0, 168.0, 30.0, 26.0) + wob * 0.65
+
+    return min(d_main, d_deserted, d_wind_isle)
 
 
 def main() -> None:
@@ -408,39 +384,39 @@ def main() -> None:
     def pat_tile(palette: list[int], x: int, y: int) -> int:
         return palette[((y & 1) << 1) | (x & 1)]
 
-    # ── 1. Carve ONE Unified WoW-Style Continent Landmass ─────────────────────
-    # Organic coastline surrounding a single contiguous landmass (x ~ 10..268, y ~ 10..194)
-    def region_palette_at(x: int, y: int) -> list[int]:
-        if y >= 156:
-            return GRASS_2X2  # Southern 3-Zone Base Village lush BrowserQuest meadow
-        if y >= 100:
-            if x < 96:
-                return GRASS_2X2       # Elwin Snowfield
-            if x < 182:
-                return DESERT_2X2      # Crimson Desert & Canyon
-            return GRASS_2X2           # Emerald Sanctuary
-        if y >= 54:
-            if 122 <= x <= 154:
-                return DIRT_2X2        # Central Siege Citadel highland
-            if x < 122:
-                return SAND_2X2 if (58 <= x <= 90 and y >= 70) else GRASS_2X2  # Mist Lake & Windshore
-            if y < 68 and 192 <= x <= 240:
-                return CAVE_FLOOR      # Dragon Cavern pocket
-            return DIRT_2X2            # Red Palace plateau
-        # Northern tier (y < 54)
-        if x < 122:
-            return MARSH_2X2           # Black Marsh & Poison Lava
-        if x < 216:
-            return CAVE_FLOOR          # Black Citadel
-        return GRASS_2X2               # Dawn Hills sunlit meadow
+    # ── 1. Carve Mainland Continent + Wind Isle + Deserted Island ─────────────
+    def biome_palette_at(x: int, y: int) -> list[int]:
+        # Islands across Siren Strait
+        if x >= 205:
+            if y < 126:
+                return SAND_2X2       # 무인도 (Deserted Island sandy beach/rock)
+            return GRASS_2X2          # 바람섬 · 은버들 정원 (Lush Emerald Wind Isle)
+        # NW Lighthaven Border · Elwin Village
+        if x < 108 and y < 84:
+            return GRASS_2X2          # Snow-themed grass (tinted white/ice by snow_village biome)
+        # SW Dark Volcanic Domain · Black Citadel
+        if x < 122 and y >= 148:
+            return CAVE_FLOOR         # Obsidian volcanic ground
+        # Center-North The Wastes & Mist Cliff
+        if 108 <= x < 176 and y < 92:
+            return DESERT_2X2         # Arid ochre highlands (황야)
+        # Center-East Black Sanctum Dark Forest
+        if x >= 170 and 64 <= y < 146:
+            return MARSH_2X2          # Dark forest & ancient sanctum
+        # South-Central Dragon's Horn Mountains & Cavern
+        if 122 <= x < 178 and y >= 148:
+            return CAVE_FLOOR if y >= 166 else DIRT_2X2
+        # Center-SW Flame Court scorched plateau
+        if 86 <= x < 130 and 104 <= y < 150:
+            return DIRT_2X2
+        return GRASS_2X2
 
-    for y in range(4, H - 8):
+    for y in range(4, H - 6):
         for x in range(6, W - 6):
-            d = tooth_island_sdf(float(x), float(y))
+            d = kadan_continent_sdf(float(x), float(y))
             if d <= 0.0:
-                pal = region_palette_at(x, y)
-                if d > -4.2:
-                    # Continuous, uniform sandy beach along the ENTIRE island & root coastline
+                pal = biome_palette_at(x, y)
+                if d > -3.5:
                     set_ground(x, y, pat_tile(SAND_2X2, x, y), solid=False)
                 else:
                     t = pat_tile(pal, x, y)
@@ -448,41 +424,47 @@ def main() -> None:
                         t = pat_tile(GRASS_TUFT, x, y)
                     set_ground(x, y, t, solid=False)
 
-    # ── 2. Carve Central Han-Style Great River (West <-> East) + 4 Bridges ────
-    river_half_w = 3
-    for x in range(2, W - 2):
-        ry = river_center_y(x)
-        # Slightly wider estuary near coasts
-        extra = 1 if (x < 22 or x > W - 24) else 0
-        y0 = int(round(ry)) - river_half_w - extra
-        y1 = int(round(ry)) + river_half_w + extra
-        for y in range(max(2, y0), min(H - 2, y1 + 1)):
-            set_ground(x, y, WATER_TILE, solid=True)
-
-    # Also carve a scenic Mist Lake inlet north of Mist Village (x=34..54, y=68..76)
-    for y in range(68, 76):
-        for x in range(34, 54):
-            dx = (x - 44) / 10.0
-            dy = (y - 72) / 4.0
-            if dx * dx + dy * dy <= 1.0:
+    # ── 2. Carve Inland Mist Lake (안개 호수) at Center (cx=148, cy=114) ──────
+    for y in range(102, 128):
+        for x in range(132, 165):
+            dx = (x - 148.0) / 14.5
+            dy = (y - 114.0) / 9.5
+            wob_l = 0.12 * math.sin(x * 0.25 + y * 0.2)
+            if dx * dx + dy * dy <= 1.0 + wob_l:
                 set_ground(x, y, WATER_TILE, solid=True)
 
-    def build_bridge_v(x: int, y0: int, y1: int, width: int = 4) -> None:
-        """Sturdy vertical wooden/stone bridge spanning the Central Great River."""
-        for y in range(min(y0, y1), max(y0, y1) + 1):
-            for dx in range(width):
-                px = x + dx
-                set_ground(px, y, WATER_TILE, solid=False)
-                tid = 8 if dx == 0 else (9 if dx == width - 1 else (8 if dx % 2 == 0 else 9))
-                add_overlay(px, y, tid, solid=False)
+    # ── 3. Build 3 Wooden Siren Strait Sea-Bridges (Matching Dotted Sea Route) ─
+    def build_sea_bridge(x0: int, y0: int, x1: int, y1: int, half_w: int = 1) -> None:
+        steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for s in range(steps + 1):
+            t = s / steps
+            cx = int(round(x0 + (x1 - x0) * t))
+            cy = int(round(y0 + (y1 - y0) * t))
+            for dy in range(-half_w, half_w + 1):
+                for dx in range(-half_w, half_w + 1):
+                    px, py = cx + dx, cy + dy
+                    if not in_bounds(px, py):
+                        continue
+                    if not land_mask[idx(px, py)]:
+                        set_ground(px, py, WATER_TILE, solid=False)
+                        add_overlay(px, py, 8 if (px + py) % 2 == 0 else 9, solid=False)
+                    else:
+                        set_ground(px, py, pat_tile(DIRT_2X2, px, py), solid=False)
 
-    # 4 Major Bridges across the Central Great River
-    BRIDGE_XS = [44, 110, 164, 224]
-    for bx in BRIDGE_XS:
-        cy = int(round(river_center_y(bx)))
-        build_bridge_v(bx, cy - 5, cy + 5, width=4)
+    # Bridge 1: Black Sanctum East Coast -> Wind Isle (바람섬)
+    build_sea_bridge(192, 130, 214, 152, half_w=1)
+    # Bridge 2: Wind Isle -> Deserted Island (무인도)
+    build_sea_bridge(240, 144, 244, 104, half_w=1)
+    # Bridge 3: Wind Isle -> Dragon's Cavern South Coast (용의 석굴)
+    build_sea_bridge(210, 176, 164, 184, half_w=1)
 
-    # ── 3. Roads, Plazas & 3-Zone Base Village Avenues ────────────────────────
+    BRIDGE_MARKERS = [
+        {"x": 203, "y": 141},
+        {"x": 242, "y": 124},
+        {"x": 187, "y": 180},
+    ]
+
+    # ── 4. Roads, Plazas & Kadan's Journey Golden Overland Trail ──────────────
     road_cells: set[tuple[int, int]] = set()
 
     def paint_road_line(x0: int, y0: int, x1: int, y1: int, half_w: int = 1, palette=DIRT_2X2) -> None:
@@ -499,52 +481,61 @@ def main() -> None:
                         road_cells.add((px, py))
 
     road_links = [
-        # Southern continent east-west highway
-        (30, 134, 250, 134),
-        # Connectors from Southern highway down to the compact 3-Zone Base Village!
-        (112, 134, 112, 177),   # Basic Zone connector
-        (140, 134, 140, 182),   # Combat Zone & Hub Plaza connector
-        (167, 134, 167, 177),   # Entertainment Zone connector
-        # Compact Base Village horizontal main avenue & lower avenue + south dock trail
-        (98, 176, 180, 176),
-        (98, 190, 176, 190),
-        (140, 190, 140, 212),
-        # Scenic trails down into the West & East southern tooth roots
-        (46, 134, 42, 186),
-        (224, 134, 236, 186),
-        # Connectors up to the 4 Great River Bridges
-        (46, 64, 46, 134),
-        (112, 64, 112, 134),
-        (166, 64, 166, 134),
-        (226, 60, 226, 134),
-        # Central Siege Castle approach roads
-        (112, 90, 166, 90),
-        (138, 66, 138, 92),
-        # Mid-north east-west highway (Mist Lake <-> Siege Castle <-> Red Palace)
-        (26, 78, 126, 78),
-        (150, 82, 252, 82),
-        # Northern highway (Black Marsh <-> Black Citadel <-> Dawn Hills)
-        (28, 34, 252, 30),
-        (64, 20, 64, 66),
-        (170, 16, 170, 66),
-        (226, 28, 226, 62),
+        # Elwin 3-Zone Base Village avenues
+        (20, 38, 102, 38),
+        (20, 52, 98, 52),
+        (34, 26, 34, 52),
+        (62, 26, 62, 66),
+        (89, 26, 89, 54),
+        # Main Journey Trail: Elwin Village -> Mist Cliff -> The Wastes -> Siege Castle
+        (62, 62, 92, 72),
+        (92, 72, 114, 82),
+        (114, 82, 152, 54),
+        (114, 82, 147, 86),
+        # Mist Cliff -> Flame Court -> South Mist Lake -> Black Sanctum
+        (114, 82, 112, 134),
+        (112, 134, 150, 136),
+        (150, 136, 184, 118),
+        (184, 118, 192, 130),
+        (152, 54, 184, 96),
+        (184, 96, 184, 118),
+        (164, 120, 184, 118),
+        # Wind Isle & Deserted Island internal trails
+        (214, 152, 232, 174),
+        (232, 174, 248, 176),
+        (232, 174, 240, 144),
+        (232, 174, 210, 176),
+        (244, 104, 242, 90),
+        # Dragon's Cavern -> Dragon's Horn Pass -> Flame Court & Black Citadel
+        (164, 184, 144, 174),
+        (144, 174, 134, 164),
+        (134, 164, 150, 136),
+        (134, 164, 112, 134),
+        (134, 164, 108, 166),
+        # Black Citadel Final March (SW)
+        (108, 166, 80, 174),
+        (80, 174, 80, 188),
+        (80, 174, 48, 174),
+        (66, 186, 98, 178),
         # Episode branch spurs
-        (58, 122, 58, 144), (80, 120, 80, 144),
-        (118, 124, 118, 134), (154, 134, 154, 142),
-        (200, 134, 200, 144), (246, 122, 246, 134),
+        (50, 72, 62, 62),
+        (80, 78, 92, 72),
+        (158, 168, 144, 174),
+        (140, 154, 134, 164),
     ]
     for x0, y0, x1, y1 in road_links:
         paint_road_line(x0, y0, x1, y1, half_w=1, palette=DIRT_2X2)
 
-    # Cobblestone plazas (including the compact 3-Zone Base Village grand plaza!)
+    # Cobblestone plazas
     for px, py, hw, hh in [
-        (140, 179, 8, 3),  # 3-Zone Base Village Central Spawn Plaza
-        (112, 176, 5, 2),  # Basic Zone Square
-        (167, 176, 5, 2),  # Entertainment Zone Square
-        (46, 134, 4, 3),   # Elwin Snowfield Outpost
-        (138, 90, 5, 2),   # Siege Castle South Gate Courtyard
-        (224, 134, 4, 3),  # Emerald Shrine Clearing
-        (242, 28, 5, 3),   # Dawn Hills Village Square
+        (62, 41, 8, 3),    # Elwin 3-Zone Base Village Central Spawn Plaza
+        (34, 38, 5, 2),    # Basic Zone Square
+        (89, 38, 5, 2),    # Entertainment Zone Square
+        (62, 60, 4, 3),    # Elwin Sanctuary Plaza
+        (147, 84, 5, 2),   # Central Siege Castle South Courtyard
+        (112, 134, 4, 3),  # Flame Court Courtyard
+        (232, 174, 5, 3),  # Silver Willow Garden Plaza
+        (80, 182, 5, 3),   # Black Citadel Altar Courtyard
     ]:
         for y in range(py - hh, py + hh + 1):
             for x in range(px - hw, px + hw + 1):
@@ -553,18 +544,17 @@ def main() -> None:
                     add_overlay(x, y, pat_tile(COBBLE_2X2, x, y), solid=False)
                     road_cells.add((x, y))
 
-    # ── 4. Central Siege Castle, Red Palace, Black Citadel & Poison Lava ─────
-    # Central Siege Castle (x=126..150, y=72..90) — styled with fortress walls & red carpet
+    # ── 5. Central Siege Castle, Flame Court Courtyard, Black Citadel & Lava ─
     sx0, sy0, sw, sh = SIEGE_CASTLE["x"], SIEGE_CASTLE["y"], SIEGE_CASTLE["w"], SIEGE_CASTLE["h"]
     for y in range(sy0, sy0 + sh + 1):
         for x in range(sx0, sx0 + sw + 1):
             k = str(idx(x, y))
             on_edge = (x in (sx0, sx0 + sw) or y in (sy0, sy0 + sh))
-            is_gate = (y == sy0 + sh and 135 <= x <= 141)
+            is_gate = (y == sy0 + sh and 144 <= x <= 150)
             if on_edge and not is_gate:
                 palace_cells[k] = "r8_window" if (y in (sy0, sy0 + sh) and x % 4 == 0) else "r8_wall"
                 collisions_set.add(idx(x, y))
-            elif 136 <= x <= 140:
+            elif 145 <= x <= 149:
                 palace_cells[k] = "r6_carpet"
                 collisions_set.discard(idx(x, y))
             else:
@@ -574,77 +564,74 @@ def main() -> None:
         palace_cells[str(idx(bx, by))] = "r6_brazier"
         collisions_set.add(idx(bx, by))
 
-    # Red Palace Royal Courtyard (Region 4: x=210..234, y=72..90)
-    for y in range(72, 91):
-        for x in range(210, 235):
+    # Flame Court Royal Courtyard (Center-SW: x=102..122, y=124..142)
+    for y in range(124, 143):
+        for x in range(102, 123):
             k = str(idx(x, y))
-            on_edge = (x in (210, 234) or y in (72, 90))
-            is_gate = (219 <= x <= 225) or (79 <= y <= 84)
+            on_edge = (x in (102, 122) or y in (124, 142))
+            is_gate = (109 <= x <= 115) or (131 <= y <= 136)
             if on_edge and not is_gate:
-                is_win = (y in (72, 90)) and (x % 4 == 0)
-                palace_cells[k] = "r6_window" if is_win else "r6_wall"
+                palace_cells[k] = "r6_window" if (y in (124, 142) and x % 4 == 0) else "r6_wall"
                 collisions_set.add(idx(x, y))
-            elif (220 <= x <= 224) or (81 <= y <= 83):
+            elif (110 <= x <= 114) or (132 <= y <= 135):
                 palace_cells[k] = "r6_carpet"
                 collisions_set.discard(idx(x, y))
             else:
                 palace_cells[k] = "r6_floor"
                 collisions_set.discard(idx(x, y))
-    for bx, by in ((214, 75), (230, 75), (214, 87), (230, 87)):
+    for bx, by in ((105, 127), (119, 127), (105, 139), (119, 139)):
         palace_cells[str(idx(bx, by))] = "r6_brazier"
         collisions_set.add(idx(bx, by))
-    for px, py in ((217, 76), (227, 76), (217, 86), (227, 86)):
-        palace_cells[str(idx(px, py))] = "r6_pillar"
-        collisions_set.add(idx(px, py))
 
-    # Black Citadel Gothic Hall (Region 6 West: x=144..196, y=16..38)
-    for y in range(16, 39):
-        for x in range(144, 197):
+    # Black Citadel Gothic Hall (SW Dark Domain: x=58..102, y=172..198)
+    for y in range(172, 199):
+        for x in range(58, 103):
             k = str(idx(x, y))
-            on_edge = (x in (144, 196) or y in (16, 38))
-            is_gate = (167 <= x <= 173) or (26 <= y <= 32)
+            on_edge = (x in (58, 102) or y in (172, 198))
+            is_gate = (77 <= x <= 83) or (182 <= y <= 188)
             if on_edge and not is_gate:
-                is_win = (y in (16, 38)) and (x % 5 == 0)
-                palace_cells[k] = "r8_window" if is_win else "r8_wall"
+                palace_cells[k] = "r8_window" if (y in (172, 198) and x % 5 == 0) else "r8_wall"
                 collisions_set.add(idx(x, y))
-            elif (168 <= x <= 172) or (28 <= y <= 30):
+            elif (78 <= x <= 82) or (183 <= y <= 187):
                 palace_cells[k] = "r8_carpet"
                 collisions_set.discard(idx(x, y))
             else:
                 palace_cells[k] = "r8_floor"
                 collisions_set.discard(idx(x, y))
-    for bx, by in ((150, 18), (190, 18), (150, 34), (190, 34)):
+    for bx, by in ((62, 175), (98, 175), (62, 194), (98, 194)):
         palace_cells[str(idx(bx, by))] = "r8_brazier"
         collisions_set.add(idx(bx, by))
-    for px, py in ((158, 19), (182, 19), (158, 33), (182, 33)):
-        palace_cells[str(idx(px, py))] = "r8_pillar"
-        collisions_set.add(idx(px, py))
 
-    # Black Marsh Webtoon Concept: Flowing Toxic Poison Lava Rivers & Pools (Region 5)
-    # Two winding streams + volcanic poison lava pools that do NOT block the main roads/spots!
+    # Volcanic Sulfur & Abyssal Lava Fissures around SW Black Citadel
     lava_zones = [
-        # West toxic lava pool
-        (24, 24, 38, 29),
-        # Central-North poison lava river
-        (46, 22, 56, 27),
-        # South-West poison lava mire
-        (40, 42, 54, 47),
-        # East poison lava fissure
-        (74, 22, 92, 27),
-        (78, 44, 96, 48),
+        (36, 160, 48, 165),
+        (40, 184, 52, 190),
+        (56, 202, 72, 206),
+        (88, 202, 104, 206),
+        (106, 176, 114, 184),
     ]
     for lx0, ly0, lx1, ly1 in lava_zones:
         for my in range(ly0, ly1 + 1):
             for mx in range(lx0, lx1 + 1):
-                if (mx, my) in road_cells:
-                    continue
-                if not land_mask[idx(mx, my)]:
+                if (mx, my) in road_cells or not land_mask[idx(mx, my)]:
                     continue
                 ci = idx(mx, my)
                 collisions_set.add(ci)
                 black_lava_cells.append(ci)
 
-    # ── 5. Authentic BrowserQuest Architectural & Nature Stamps ──────────────
+    # ── 6. Landmarks & Protected Zones ────────────────────────────────────────
+    landmarks = [
+        {"key": "lm_elwin_sanctuary",      "regionId": 0, "x": 66,  "y": 54,  "wTiles": 5.0, "hTiles": 4.0},
+        {"key": "lm_mist_cliff_lake",      "regionId": 1, "x": 110, "y": 72,  "wTiles": 5.0, "hTiles": 4.0},
+        {"key": "lm_flame_court",          "regionId": 4, "x": 109, "y": 116, "wTiles": 6.0, "hTiles": 5.0},
+        {"key": "lm_mist_lake_shrine",     "regionId": 2, "x": 156, "y": 128, "wTiles": 4.0, "hTiles": 4.0},
+        {"key": "lm_black_sanctum",        "regionId": 5, "x": 180, "y": 102, "wTiles": 5.0, "hTiles": 4.0},
+        {"key": "lm_silver_willow_garden", "regionId": 3, "x": 230, "y": 162, "wTiles": 6.0, "hTiles": 5.0},
+        {"key": "lm_castaway_catapult",    "regionId": 3, "x": 238, "y": 84,  "wTiles": 5.0, "hTiles": 4.0},
+        {"key": "lm_dragonhorn_cavern",    "regionId": 4, "x": 146, "y": 176, "wTiles": 5.0, "hTiles": 4.0},
+        {"key": "lm_black_citadel",        "regionId": 6, "x": 77,  "y": 162, "wTiles": 6.0, "hTiles": 5.0},
+    ]
+
     protected: set[tuple[int, int]] = set(road_cells)
     occupied_decor: set[tuple[int, int]] = set()
     for _ep, (_rid, ex, ey) in EPISODE_SPOTS.items():
@@ -656,7 +643,6 @@ def main() -> None:
         for dy in range(-3, 4):
             for dx in range(-3, 4):
                 protected.add((wx + dx, wy + dy))
-    # Protect Hub zone signs & doors & spawn
     for zs in HUB_ZONE_SIGNS:
         for dy in range(-2, 3):
             for dx in range(-2, 3):
@@ -669,10 +655,10 @@ def main() -> None:
     for dy in range(-3, 4):
         for dx in range(-4, 5):
             protected.add((HUB_SPAWN[0] + dx, HUB_SPAWN[1] + dy))
-    # Protect Red Palace landmark footprint
-    for dy in range(-1, 6):
-        for dx in range(-1, 7):
-            occupied_decor.add((219 + dx, 67 + dy))
+    for lm in landmarks:
+        for dy in range(-1, int(lm["hTiles"]) + 2):
+            for dx in range(-1, int(lm["wTiles"]) + 2):
+                occupied_decor.add((int(lm["x"]) + dx, int(lm["y"]) + dy))
 
     def mark_decor(x0: int, y0: int, sw_d: int, sh_d: int, pad: int = 0) -> None:
         for dy in range(-pad, sh_d + pad):
@@ -749,15 +735,6 @@ def main() -> None:
                     add_overlay(x0 + dx, y0 + dy, tid, solid=(dy >= 2 and dx < 2))
         mark_decor(x0, y0, 3, 4, pad=1)
 
-    def stamp_fence_h(x0: int, y0: int, length: int) -> None:
-        for dx in range(length):
-            x = x0 + dx
-            if not in_bounds(x, y0) or not land_mask[idx(x, y0)] or (x, y0) in protected or (x, y0) in occupied_decor:
-                continue
-            tid = 736 if dx == 0 else (739 if dx == length - 1 else 738)
-            add_overlay(x, y0, tid, solid=True)
-            occupied_decor.add((x, y0))
-
     def stamp_oak(x0: int, y0: int) -> None:
         stamp_block(x0, y0, 213, 4, 5, solid_rows=range(3, 5), solid_cols=range(1, 3))
 
@@ -801,7 +778,7 @@ def main() -> None:
             add_overlay(x, y, 101, solid=False)
             add_overlay(x, y + 1, 121, solid=True)
 
-    # ── 5A. Stamp BrowserQuest 3-Zone Base Village Buildings (Bottom of Continent) ──
+    # Stamp 3-Zone Base Village inside NW Elwin Village
     for _bid, _zid, style, bx, by, _dx, _dy, _fc, _lko, _len in HUB_BUILDINGS:
         if style == "red":
             stamp_house_red(bx, by, pad=0)
@@ -810,121 +787,76 @@ def main() -> None:
         else:
             stamp_house_blue_gable(bx, by, pad=0)
 
-    # Village wells, fences, campfires, oak groves framing the compact 3 zones
-    stamp_well(126, 178)
-    stamp_well(150, 178)
-    stamp_campfire(136, 181)
-    stamp_campfire(144, 181)
-    stamp_fence_h(98, 163, 8)
-    stamp_fence_h(176, 163, 8)
-    for ox, oy in [
-        (92, 165), (92, 178), (94, 187), (183, 165), (183, 178), (182, 187),
-    ]:
-        stamp_oak(ox, oy)
+    stamp_well(48, 40)
+    stamp_well(72, 40)
+    stamp_campfire(58, 44)
+    stamp_campfire(66, 44)
 
-    # ── 5B. Regional Webtoon-Concept Settlements & Landmarks ──────────────────
-    # Region 0: Elwin Snowfield Outpost & Tundra Camp
-    stamp_house_red(24, 122)
-    stamp_house_blue_side(36, 122)
-    stamp_well(34, 134)
-    stamp_campfire(42, 136)
-    stamp_tent(74, 140)
-    stamp_tent(84, 140)
-    stamp_campfire(80, 145)
+    # Regional Settlements
+    stamp_tent(144, 48)
+    stamp_tent(158, 50)
+    stamp_campfire(152, 56)
+    stamp_crypt(176, 94)
+    stamp_crypt(190, 114)
+    stamp_house_blue_side(220, 152)
+    stamp_house_blue_gable(246, 160)
+    stamp_tent(236, 96)
+    stamp_campfire(244, 98)
 
-    # Region 1: Crimson Desert Caravan Oasis & Canyon Outpost
-    stamp_tent(110, 118)
-    stamp_tent(122, 118)
-    stamp_campfire(116, 124)
-    stamp_tent(148, 128)
-    stamp_tent(160, 128)
-    stamp_well(136, 126)
-
-    # Region 2: Emerald Sanctuary Woodland Shrine
-    stamp_house_blue_gable(208, 120)
-    stamp_house_blue_side(232, 120)
-    stamp_well(228, 134)
-    stamp_campfire(220, 136)
-
-    # Region 3: Mist Lake, Windshore & Sevenbridge
-    stamp_house_red(20, 72)
-    stamp_house_blue_side(56, 62)
-    stamp_tent(72, 70)
-    stamp_house_blue_gable(98, 66)
-    stamp_well(104, 78)
-
-    # Region 5: Black Marsh Crypt Settlement
-    stamp_crypt(26, 32)
-    stamp_crypt(58, 22)
-    stamp_crypt(84, 30)
-    stamp_campfire(62, 34)
-
-    # Region 6: Dawn Hills Epilogue Village
-    stamp_house_red(228, 17)
-    stamp_house_blue_gable(248, 16)
-    stamp_house_blue_side(230, 32)
-    stamp_well(244, 26)
-    stamp_campfire(238, 28)
-
-    # ── 5C. Scatter Regional Webtoon-Lore Flora, Rocks & Atmosphere Props ────
-    rng = random.Random(20261210)
+    # Scatter Biome-Authentic Nature & Rocks matching kadan_journey_world_map.webp
+    rng = random.Random(20261225)
     for c in CONTINENTS:
-        cid = c["id"]
         theme = c["biomeTheme"]
         x0, y0, x1, y1 = c["x"] + 3, c["y"] + 3, c["x"] + c["w"] - 5, c["y"] + c["h"] - 5
-        attempts = 95 if cid in (0, 2, 3, 5) else 70
-        for _ in range(attempts):
+        for _ in range(90):
             tx = rng.randint(x0, x1)
             ty = rng.randint(y0, y1)
-            if cid == 6 and tx < 216:
+            if not land_mask[idx(tx, ty)]:
                 continue
             if theme == "snow_village":
-                if rng.random() < 0.72:
-                    stamp_oak(tx, ty)
-                elif rng.random() < 0.6:
-                    stamp_boulder(tx, ty)
-                else:
-                    stamp_dead_tree(tx, ty)
+                stamp_oak(tx, ty) if rng.random() < 0.72 else stamp_boulder(tx, ty)
             elif theme == "crimson_cliff":
-                if rng.random() < 0.55:
-                    stamp_cactus(tx, ty)
-                elif rng.random() < 0.65:
+                r = rng.random()
+                if r < 0.45:
                     stamp_boulder(tx, ty)
+                elif r < 0.78:
+                    stamp_cactus(tx, ty)
                 else:
                     stamp_dead_tree(tx, ty)
             elif theme == "oak_sanctuary":
-                stamp_oak(tx, ty) if rng.random() < 0.85 else stamp_boulder(tx, ty)
+                stamp_oak(tx, ty) if rng.random() < 0.82 else stamp_boulder(tx, ty)
             elif theme == "mist_lake":
-                if tx < 56:
-                    stamp_oak(tx, ty) if rng.random() < 0.75 else stamp_boulder(tx, ty)
+                if ty < 126:
+                    stamp_palm(tx, ty) if rng.random() < 0.65 else stamp_boulder(tx, ty)
                 else:
-                    stamp_palm(tx, ty) if rng.random() < 0.75 else stamp_oak(tx, ty)
+                    stamp_oak(tx, ty) if rng.random() < 0.78 else stamp_palm(tx, ty)
             elif theme == "red_palace":
-                stamp_boulder(tx, ty) if rng.random() < 0.55 else stamp_dead_tree(tx, ty)
+                stamp_boulder(tx, ty) if rng.random() < 0.65 else stamp_dead_tree(tx, ty)
             elif theme == "black_marsh":
                 r = rng.random()
-                if r < 0.52:
+                if r < 0.58:
+                    stamp_oak(tx, ty)
+                elif r < 0.85:
                     stamp_dead_tree(tx, ty)
-                elif r < 0.82:
-                    stamp_gravestone(tx, ty)
                 else:
-                    stamp_boulder(tx, ty)
+                    stamp_gravestone(tx, ty)
             elif theme == "black_citadel":
-                stamp_oak(tx, ty) if rng.random() < 0.82 else stamp_boulder(tx, ty)
+                r = rng.random()
+                if r < 0.55:
+                    stamp_boulder(tx, ty)
+                elif r < 0.85:
+                    stamp_dead_tree(tx, ty)
+                else:
+                    stamp_gravestone(tx, ty)
 
-    # Southern Tooth-Root coastal flora (West Elwin root & East Emerald root)
-    for _ in range(42):
-        tx = rng.randint(24, 68)
-        ty = rng.randint(156, 196)
+    # Western wooded coast flora (x=36..84, y=94..144)
+    for _ in range(60):
+        tx = rng.randint(36, 84)
+        ty = rng.randint(94, 144)
         if land_mask[idx(tx, ty)]:
-            stamp_oak(tx, ty) if rng.random() < 0.72 else stamp_boulder(tx, ty)
-    for _ in range(42):
-        tx = rng.randint(212, 256)
-        ty = rng.randint(156, 196)
-        if land_mask[idx(tx, ty)]:
-            stamp_oak(tx, ty) if rng.random() < 0.78 else stamp_boulder(tx, ty)
+            stamp_oak(tx, ty) if rng.random() < 0.82 else stamp_boulder(tx, ty)
 
-    # ── 6. Animated Shoreline Wave Border ─────────────────────────────────────
+    # ── 7. Animated Shoreline Wave Border ─────────────────────────────────────
     for y in range(2, H - 2):
         for x in range(2, W - 2):
             i = idx(x, y)
@@ -938,11 +870,11 @@ def main() -> None:
         for x in (0, 1, W - 2, W - 1):
             set_ground(x, y, WATER_TILE, solid=True)
 
-    # ── 7. Ensure Walkability & Build World Entities ──────────────────────────
+    # ── 8. Ensure Walkability & Entities ──────────────────────────────────────
     def ensure_walkable(x: int, y: int) -> tuple[int, int]:
         if in_bounds(x, y) and idx(x, y) not in collisions_set:
             return (x, y)
-        for r in range(1, 10):
+        for r in range(1, 12):
             for dy in range(-r, r + 1):
                 for dx in range(-r, r + 1):
                     nx, ny = x + dx, y + dy
@@ -956,33 +888,21 @@ def main() -> None:
         wx, wy = ensure_walkable(*c["waypoint"])
         waypoints.append({"id": f"wp-reg-{c['id']}", "regionId": c["id"], "x": wx, "y": wy})
 
-    landmarks = [
-        {
-            "key": "red_palace_facade",
-            "regionId": 4,
-            "x": 219,
-            "y": 67,
-            "wTiles": 6.0,
-            "hTiles": 5.0,
-        }
-    ]
-    props: list[dict] = []
-
     ELITE_SPECS = [
-        (0, 66, 126, "crimsonraider", "설원 토벌대 척후병", "Snowfield Vanguard Scout"),
-        (0, 82, 138, "crimsonraider", "은빛 설원 토벌대장", "Silver Tundra Raider Captain"),
-        (1, 128, 140, "crimsonraider", "볼튼의 적색 약탈단장", "Crimson Raider Captain"),
-        (1, 160, 126, "ogre", "붉은 협곡 거인 약탈자", "Crimson Canyon Brute"),
-        (2, 214, 144, "ogre", "에메랄드 숲 수호 거인", "Emerald Grove Brute"),
-        (2, 248, 138, "managolem", "고대 성소 골렘", "Ancient Sanctuary Golem"),
-        (3, 42, 82, "mistassassin", "안개 호수 자객", "Mist Lake Assassin"),
-        (3, 86, 74, "eye", "바람섬 결계 감시안", "Windshore Barrier Eye"),
-        (3, 108, 84, "corsair", "칠교항구 포격 대장", "Sevenbridge Corsair Captain"),
-        (4, 204, 84, "palaceguard", "붉은 유리 근위대장", "Red Glass Guard Captain"),
-        (4, 240, 82, "managolem", "아다만티움 석실 수호자", "Adamantium Vault Guardian"),
-        (5, 48, 36, "swampcolossus", "검은 늪의 고대 수호자", "Black Marsh Guardian"),
-        (5, 76, 36, "spectre", "유사강 원령 군주", "Quicksand Wraith Lord"),
-        (6, 162, 26, "deathknight", "사령 기사단 정예장", "Necro Legion Commander"),
+        (0, 74, 64, "crimsonraider", "설원 토벌대 척후병", "Snowfield Vanguard Scout"),
+        (0, 92, 72, "crimsonraider", "은빛 설원 토벌대장", "Silver Tundra Raider Captain"),
+        (1, 118, 84, "mistassassin", "안개 절벽 추적자", "Mist Cliff Stalker"),
+        (1, 158, 60, "ogre", "황야의 거인 약탈자", "Wastes Brute Raider"),
+        (2, 144, 134, "mistassassin", "안개 호수 자객", "Mist Lake Assassin"),
+        (2, 162, 124, "managolem", "동쪽 절벽 수호 골렘", "Eastern Cliff Golem"),
+        (3, 224, 168, "eye", "바람섬 결계 감시안", "Wind Isle Barrier Eye"),
+        (3, 244, 164, "corsair", "사이렌 해협 해적 대장", "Siren Strait Corsair Captain"),
+        (3, 240, 96, "corsair", "무인도 표류단장", "Deserted Island Captain"),
+        (4, 108, 126, "palaceguard", "불꽃 궁정 근위대장", "Flame Court Guard Captain"),
+        (4, 142, 168, "managolem", "용의 석굴 수호자", "Dragon's Cavern Guardian"),
+        (5, 184, 112, "swampcolossus", "검은 성전 고대 수호자", "Black Sanctum Guardian"),
+        (5, 192, 122, "spectre", "심연 경계의 원령 군주", "Abyssal Frontier Wraith"),
+        (6, 76, 180, "deathknight", "검은 성채 사령 기사단장", "Black Citadel Death Commander"),
     ]
     field_elites = []
     for ei, (rid, ex, ey, mkind, nko, nen) in enumerate(ELITE_SPECS):
@@ -1000,13 +920,13 @@ def main() -> None:
         })
 
     CHEST_SPECS = [
-        (0, 28, 136), (0, 70, 146),
-        (1, 118, 144), (1, 158, 144),
-        (2, 204, 124), (2, 244, 142),
-        (3, 26, 78), (3, 84, 84), (3, 112, 70),
-        (4, 212, 88), (4, 238, 64),
-        (5, 32, 30), (5, 86, 38),
-        (6, 180, 34), (6, 250, 32),
+        (0, 56, 66), (0, 86, 64),
+        (1, 120, 74), (1, 162, 54),
+        (2, 138, 136), (2, 160, 132),
+        (3, 220, 178), (3, 246, 170), (3, 246, 88),
+        (4, 116, 138), (4, 154, 176),
+        (5, 180, 124), (5, 194, 104),
+        (6, 64, 180), (6, 94, 186),
     ]
     world_chests = []
     for ci_idx, (rid, cx, cy) in enumerate(CHEST_SPECS):
@@ -1022,20 +942,20 @@ def main() -> None:
     ROAM_POOL = {
         0: ["crimsonraider", "skeleton", "palaceguard"],
         1: ["crimsonraider", "ogre", "mistassassin"],
-        2: ["managolem", "ogre", "crimsonraider"],
+        2: ["managolem", "ogre", "mistassassin"],
         3: ["corsair", "mistassassin", "eye"],
         4: ["palaceguard", "spectre", "wizard"],
         5: ["spectre", "ogre", "wizard"],
         6: ["deathknight", "wizard", "palaceguard"],
     }
     ROAM_SPOTS = [
-        (0, 50, 134), (0, 64, 128), (0, 74, 124), (0, 70, 142), (0, 54, 146),
-        (1, 114, 136), (1, 132, 126), (1, 144, 140), (1, 162, 136), (1, 140, 146),
-        (2, 198, 134), (2, 214, 126), (2, 236, 138), (2, 250, 128), (2, 224, 146),
-        (3, 38, 80), (3, 60, 82), (3, 78, 74), (3, 94, 78), (3, 108, 72),
-        (4, 200, 82), (4, 210, 66), (4, 232, 66), (4, 246, 80), (4, 236, 90),
-        (5, 38, 38), (5, 52, 32), (5, 68, 38), (5, 84, 34), (5, 48, 22),
-        (6, 138, 28), (6, 156, 32), (6, 178, 26), (6, 192, 30), (6, 226, 30),
+        (0, 56, 62), (0, 70, 68), (0, 82, 66), (0, 94, 72), (0, 60, 74),
+        (1, 112, 84), (1, 128, 76), (1, 144, 60), (1, 160, 58), (1, 168, 66),
+        (2, 134, 132), (2, 148, 136), (2, 158, 134), (2, 166, 122), (2, 140, 128),
+        (3, 218, 160), (3, 228, 176), (3, 244, 172), (3, 236, 182), (3, 242, 94),
+        (4, 106, 132), (4, 118, 136), (4, 136, 162), (4, 148, 172), (4, 156, 180),
+        (5, 178, 104), (5, 186, 114), (5, 192, 118), (5, 188, 128), (5, 182, 98),
+        (6, 102, 168), (6, 88, 172), (6, 74, 182), (6, 64, 184), (6, 52, 174),
     ]
     roaming_mobs = []
     for ri, (rid, rx, ry) in enumerate(ROAM_SPOTS):
@@ -1049,7 +969,7 @@ def main() -> None:
             "mobKind": pool[ri % len(pool)],
         })
 
-    # ── 8. Full Open-World BFS Reachability Verification ─────────────────────
+    # ── 9. Full Open-World BFS Reachability Verification ─────────────────────
     start_pt = ensure_walkable(*HUB_SPAWN)
     q = deque([start_pt])
     visited = {start_pt}
@@ -1062,16 +982,16 @@ def main() -> None:
                 q.append((nx, ny))
 
     for wp in waypoints:
-        assert (wp["x"], wp["y"]) in visited, f"Waypoint {wp['id']} unreachable!"
+        assert (wp["x"], wp["y"]) in visited, f"Waypoint {wp['id']} at {(wp['x'], wp['y'])} unreachable!"
     for ep, (rid, ex, ey) in EPISODE_SPOTS.items():
         ex2, ey2 = ensure_walkable(ex, ey)
         EPISODE_SPOTS[ep] = (rid, ex2, ey2)
         assert (ex2, ey2) in visited, f"Episode {ep} at {(ex2, ey2)} unreachable!"
     for fe in field_elites:
-        assert (fe["x"], fe["y"]) in visited, f"Elite {fe['id']} unreachable!"
+        assert (fe["x"], fe["y"]) in visited, f"Elite {fe['id']} at {(fe['x'], fe['y'])} unreachable!"
     for ch in world_chests:
-        assert (ch["x"], ch["y"]) in visited, f"Chest {ch['id']} unreachable!"
-    # Verify every 3-Zone Base Village building door & Siege Castle gate is reachable
+        assert (ch["x"], ch["y"]) in visited, f"Chest {ch['id']} at {(ch['x'], ch['y'])} unreachable!"
+
     hub_facilities_out = []
     for bid, zid, style, bx, by, dx0, dy0, fcol, lko, len_ in HUB_BUILDINGS:
         dx2, dy2 = ensure_walkable(dx0, dy0)
@@ -1127,12 +1047,12 @@ def main() -> None:
         "worldChests": world_chests,
         "roamingMobs": roaming_mobs,
         "landmarks": landmarks,
-        "props": props,
+        "props": [],
         "siegeCastle": SIEGE_CASTLE,
         "hubSpawn": {"x": start_pt[0], "y": start_pt[1]},
         "hubZoneSigns": HUB_ZONE_SIGNS,
         "hubFacilities": hub_facilities_out,
-        "riverBridges": [{"x": bx + 1, "y": int(round(river_center_y(bx)))} for bx in BRIDGE_XS],
+        "riverBridges": BRIDGE_MARKERS,
     }
     MAP_OUT.write_text(json.dumps(world_json), "utf-8")
 
@@ -1155,9 +1075,9 @@ def main() -> None:
 
     ocean_count = sum(1 for v in data if v == WATER_TILE or v == 1801)
     print(
-        f"Generated {MAP_OUT}: {W}x{H} | unifiedLand={len(visited)}, ocean+river={ocean_count}, "
-        f"poisonLava={len(black_lava_cells)}, hubBuildings={len(hub_facilities_out)}, "
-        f"siegeGate=({sgx},{sgy}), elites={len(field_elites)}, chests={len(world_chests)}"
+        f"Generated Kadan's Journey Open-World {MAP_OUT}: {W}x{H} | walkableLand={len(visited)}, "
+        f"ocean+lake={ocean_count}, lava={len(black_lava_cells)}, hubBuildings={len(hub_facilities_out)}, "
+        f"landmarks={len(landmarks)}, elites={len(field_elites)}, chests={len(world_chests)}"
     )
 
 

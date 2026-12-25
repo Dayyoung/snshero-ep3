@@ -8198,3 +8198,22 @@
 - **검증 결과**:
   - `npm run build`: 통과 (에러 0건, `dist/` 실시간 프리뷰 반영)
   - Playwright E2E + 스크린샷 육안 검수 (`390×844` `?lang=ko`, `1280×800` `?lang=en`): 일러스트 정상 로드, 11개 핀 클릭 및 하단 상세 카드 전환 정상, 지명 가림 미세 보정 완료, `overflowX=0`, 콘솔 에러 0건.
+
+---
+
+## 2026-12-25 18:27 (KST) — 실제 플레이 오픈월드 필드(280×228) 《카단의 여정》 지형 전면 리모델링 및 나노바나나3 8종 랜드마크 배치
+
+- **적용 내역**:
+  1. **오픈월드 필드 지형 1:1 재구축** (`scripts/build-quest-openworld-map.py` → `public/quest-assets/maps/snshero_world.json`, `src/quest/episodeWorldSpots.ts`):
+     - `kadan_journey_world_map.webp` 지형 구도를 실제 280×228 플레이 필드로 1:1 이식:
+       - **북서 설원 (`Region 0`)**: 라이트헤븐 변경 · 엘윈 마을 + 3구역 기지마을(13개 시설) 통합 배치 (`hubSpawn=(62,42)`)
+       - **중부 내륙 (`Region 1·2·4·5`)**: 안개 절벽 · 황야 · 중앙 공성전 성채 · 불꽃 궁정(붉은 궁정 안뜰) · 안개 호수(실제 내륙 담수호) · 검은 성전(동쪽 숲 유적)
+       - **동남 사이렌 해협 & 2개 외해 섬 (`Region 3`)**: 바람섬(은버들 정원)과 무인도(표류지)를 실제 바다로 분리하고, 점선 항로 그대로 **3개 목조 해상 다리**(검은 성전↔바람섬, 바람섬↔무인도, 바람섬↔용의 석굴)로 연결해 도보·항해 모두 가능
+       - **남부 해안 & 남서 심연 (`Region 4·6`)**: 용의 뿔 산맥 · 용의 석굴 및 남서부 검은 성채(파멸의 제단 · 용암 균열)
+     - 40화 전체 에피소드 스팟, 7개 웨이포인트, 14개 정예, 15개 보물상자, 13개 기지 시설 문, 공성전 성채 성문 **BFS 100% 도보 도달성 검증 통과** (`walkableLand=29682, ocean+lake=32262, lava=420`)
+  2. **Google Flow `Nano Banana 3` (`2K`) 전용 랜드마크 8종 신규 생성 및 크로마키 분리** (`public/quest-assets/landmarks/*.webp`):
+     - `lm_elwin_sanctuary.webp` (엘윈 마을 성소), `lm_flame_court.webp` (불꽃 궁정), `lm_black_sanctum.webp` (검은 성전), `lm_silver_willow_garden.webp` (은버들 정원), `lm_castaway_catapult.webp` (무인도 투석기·난파선), `lm_dragonhorn_cavern.webp` (용의 석굴), `lm_black_citadel.webp` (검은 성채), `lm_mist_cliff_lake.webp` (안개 절벽 관문)
+     - `src/quest/assets.ts`, `src/quest/novelWorldMapData.ts`, `src/quest/openWorldData.ts`(탈것·항구·활공대 20곳 좌표) 동기화 완료.
+- **검증 결과**:
+  - `npm run build`: 통과 (에러 0건, `dist/` 실시간 프리뷰 반영)
+  - Playwright E2E + 라이브 필드 스크린샷 검수 (`390×844` `?lang=ko` 바람섬 해안·해상다리 / `1280×800` `?lang=en` 불꽃 궁정): 빠른 이동·HUD 권역명·지형·랜드마크 정상, `overflowX=0`, 콘솔 에러 0건.

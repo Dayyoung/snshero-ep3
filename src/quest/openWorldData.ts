@@ -17,32 +17,32 @@ import type {
  */
 export const WORLD_VEHICLE_SPOTS: WorldVehicleSpot[] = [
   // Horses (decorative stables — note: Horse can also be summoned anywhere outdoors!)
-  { id: 'veh-horse-elwin', kind: 'horse', regionId: 0, x: 46, y: 158, nameKo: '적갈기 군마 (엘윈 마을)', nameEn: 'Crimson-Mane Steed (Elwin Village)' },
-  { id: 'veh-horse-desert', kind: 'horse', regionId: 1, x: 132, y: 156, nameKo: '적갈기의 기수 애마 (붉은 사막)', nameEn: 'Crimson Rider Warhorse (Red Desert)' },
-  { id: 'veh-horse-emerald', kind: 'horse', regionId: 2, x: 218, y: 154, nameKo: '에메랄드 순찰마', nameEn: 'Emerald Grove Patrol Horse' },
-  { id: 'veh-horse-palace', kind: 'horse', regionId: 4, x: 204, y: 88, nameKo: '붉은 궁정 근위마', nameEn: 'Red Palace Guard Steed' },
-  { id: 'veh-horse-dawn', kind: 'horse', regionId: 6, x: 236, y: 28, nameKo: '새벽 언덕 백마', nameEn: 'Dawn Hills White Steed' },
+  { id: 'veh-horse-elwin', kind: 'horse', regionId: 0, x: 64, y: 58, nameKo: '적갈기 군마 (엘윈 마을)', nameEn: 'Crimson-Mane Steed (Elwin Village)' },
+  { id: 'veh-horse-desert', kind: 'horse', regionId: 1, x: 146, y: 56, nameKo: '황야의 군마', nameEn: 'Wastes Warhorse' },
+  { id: 'veh-horse-emerald', kind: 'horse', regionId: 2, x: 152, y: 136, nameKo: '안개 호수 순찰마', nameEn: 'Mist Lake Patrol Horse' },
+  { id: 'veh-horse-palace', kind: 'horse', regionId: 4, x: 112, y: 136, nameKo: '불꽃 궁정 근위마', nameEn: 'Flame Court Guard Steed' },
+  { id: 'veh-horse-dawn', kind: 'horse', regionId: 6, x: 52, y: 174, nameKo: '검은 성채 외곽 군마', nameEn: 'Black Citadel Frontier Steed' },
 
-  // Carriages (Guild Convoy Stations across continents)
-  { id: 'veh-carriage-elwin', kind: 'carriage', regionId: 0, x: 30, y: 158, nameKo: '엘윈 길드 마차 정류장', nameEn: 'Elwin Guild Carriage Station' },
-  { id: 'veh-carriage-desert', kind: 'carriage', regionId: 1, x: 146, y: 156, nameKo: '붉은 사막 상단 마차역', nameEn: 'Red Desert Caravan Coach Stop' },
-  { id: 'veh-carriage-emerald', kind: 'carriage', regionId: 2, x: 232, y: 154, nameKo: '에메랄드 숲 마차 정류장', nameEn: 'Emerald Forest Coach Stop' },
-  { id: 'veh-carriage-palace', kind: 'carriage', regionId: 4, x: 244, y: 88, nameKo: '태양철문 마차 정류장', nameEn: 'Sun-Gate Carriage Stop' },
-  { id: 'veh-carriage-dawn', kind: 'carriage', regionId: 6, x: 242, y: 30, nameKo: '새벽 언덕 왕실 마차역', nameEn: 'Dawn Hills Royal Coach Stop' },
+  // Carriages (Guild Convoy Stations across the novel continent)
+  { id: 'veh-carriage-elwin', kind: 'carriage', regionId: 0, x: 56, y: 58, nameKo: '엘윈 마을 마차 정류장', nameEn: 'Elwin Village Carriage Station' },
+  { id: 'veh-carriage-desert', kind: 'carriage', regionId: 1, x: 122, y: 80, nameKo: '안개 절벽 마차역', nameEn: 'Mist Cliff Coach Stop' },
+  { id: 'veh-carriage-emerald', kind: 'carriage', regionId: 2, x: 158, y: 134, nameKo: '안개 호수 마차 정류장', nameEn: 'Mist Lake Coach Stop' },
+  { id: 'veh-carriage-palace', kind: 'carriage', regionId: 4, x: 136, y: 164, nameKo: '용의 뿔 산맥 마차역', nameEn: "Dragon's Horn Carriage Stop" },
+  { id: 'veh-carriage-dawn', kind: 'carriage', regionId: 5, x: 184, y: 118, nameKo: '검은 성전 마차역', nameEn: 'Black Sanctum Coach Stop' },
 
-  // Ships & Harbors (verified ocean-facing coastal docks with direct open-sea navigation!)
-  { id: 'veh-ship-hub', kind: 'ship', regionId: 1, x: 140, y: 217, nameKo: '기지마을 남부 부둣가 (출항)', nameEn: 'Base Village South Dock (Sail)' },
-  { id: 'veh-ship-elwin', kind: 'ship', regionId: 0, x: 17, y: 140, nameKo: '엘윈 서해안 부둣가', nameEn: 'Elwin West Coast Dock' },
-  { id: 'veh-ship-emerald', kind: 'ship', regionId: 2, x: 263, y: 137, nameKo: '에메랄드 동해안 부둣가', nameEn: 'Emerald East Coast Dock' },
-  { id: 'veh-ship-mist', kind: 'ship', regionId: 3, x: 19, y: 71, nameKo: '안개 서북해안 부둣가', nameEn: 'Mist NW Coast Dock' },
-  { id: 'veh-ship-dawn', kind: 'ship', regionId: 4, x: 260, y: 68, nameKo: '붉은궁정 동북해안 부둣가', nameEn: 'Red Palace NE Coast Dock' },
+  // Ships & Harbors facing Siren Strait & outer seas
+  { id: 'veh-ship-hub', kind: 'ship', regionId: 5, x: 194, y: 130, nameKo: '검은 성전 동해안 선착장 (사이렌 해협)', nameEn: 'Black Sanctum East Dock (Siren Strait)' },
+  { id: 'veh-ship-elwin', kind: 'ship', regionId: 0, x: 18, y: 54, nameKo: '엘윈 서북해안 빙하 선착장', nameEn: 'Elwin NW Ice Coast Dock' },
+  { id: 'veh-ship-emerald', kind: 'ship', regionId: 3, x: 214, y: 154, nameKo: '바람섬 서해안 선착장', nameEn: 'Wind Isle West Dock' },
+  { id: 'veh-ship-mist', kind: 'ship', regionId: 3, x: 244, y: 102, nameKo: '무인도 표류 해변 선착장', nameEn: 'Deserted Island Cove Dock' },
+  { id: 'veh-ship-dawn', kind: 'ship', regionId: 4, x: 162, y: 184, nameKo: '용의 석굴 남해안 선착장', nameEn: "Dragon's Cavern South Dock" },
 
   // Paraglider Cliff / Watchtower Launch Pads
-  { id: 'veh-glider-elwin', kind: 'paraglider', regionId: 0, x: 54, y: 154, nameKo: '엘윈 언덕 활공 발사대', nameEn: 'Elwin Ridge Glider Pad' },
-  { id: 'veh-glider-desert', kind: 'paraglider', regionId: 1, x: 122, y: 146, nameKo: '안개절벽 바람 벼랑', nameEn: 'Mistfall Cliff Launch Pad' },
-  { id: 'veh-glider-emerald', kind: 'paraglider', regionId: 2, x: 242, y: 138, nameKo: '에메랄드 고지대 망루', nameEn: 'Emerald Ridge Wind Tower' },
-  { id: 'veh-glider-wind', kind: 'paraglider', regionId: 3, x: 96, y: 74, nameKo: '바람섬 정상 활공대', nameEn: 'Wind Isle Summit Launcher' },
-  { id: 'veh-glider-dawn', kind: 'paraglider', regionId: 6, x: 230, y: 24, nameKo: '새벽 언덕 첨탑 활공대', nameEn: 'Dawn Spire Glider Launch' },
+  { id: 'veh-glider-elwin', kind: 'paraglider', regionId: 0, x: 76, y: 64, nameKo: '엘윈 설원 활공 발사대', nameEn: 'Elwin Snowfield Glider Pad' },
+  { id: 'veh-glider-desert', kind: 'paraglider', regionId: 1, x: 114, y: 80, nameKo: '안개 절벽 바람 벼랑', nameEn: 'Mist Cliff Launch Pad' },
+  { id: 'veh-glider-emerald', kind: 'paraglider', regionId: 2, x: 164, y: 120, nameKo: '안개 호수 동쪽 절벽 망루', nameEn: 'Mist Lake Eastern Cliff Tower' },
+  { id: 'veh-glider-wind', kind: 'paraglider', regionId: 3, x: 234, y: 170, nameKo: '바람섬 은버들 정원 활공대', nameEn: 'Wind Isle Willow Glider Pad' },
+  { id: 'veh-glider-dawn', kind: 'paraglider', regionId: 6, x: 96, y: 172, nameKo: '검은 성채 고지대 활공대', nameEn: 'Black Citadel Ridge Glider Launch' },
 ];
 
 /**
