@@ -8167,3 +8167,8 @@
   - `npm run build` 통과 (`EXIT=0`, 1,929 modules).
   - Playwright E2E(`1280×800 ?lang=ko`, `390×844 ?lang=en`): 가로 스크롤 `0px`, 앱 콘솔 에러 `0`건 통과.
 - **후속 예정**: Chrome 원격 디버깅 연결 가능 시 Google Flow `Nano Banana 3`로 대륙 전체지도 일러스트(`16:9`) 및 8대 소설 전용 랜드마크 이미지 시트 생성·교체 예정.
+
+## 2026-12-25 — 햄버거 메뉴 `전체 지도` 버튼을 신규 웹소설 4대 권역·10대 거점 전체지도 모달로 직결
+- **수정 내역 (`src/quest/QuestApp.tsx`)**:
+  - 햄버거 메뉴의 `전체 지도` 버튼(`data-testid="quest-map-btn"`) 클릭 시 기존 캔버스 줌아웃(`enterWorldMapOverview`) 대신 리모델링된 공식 웹소설 전체지도 모달(`setActiveModal('quests')`, 기본 탭 `-2`)이 즉시 열리도록 연결.
+- **검증**: `npm run build` 통과 (`EXIT=0`, 1,929 modules), 포트 3000 프리뷰 `dist/` 즉시 반영 확인.

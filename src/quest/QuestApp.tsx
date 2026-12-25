@@ -2120,9 +2120,7 @@ export const QuestApp: React.FC = () => {
                   data-testid="quest-map-btn"
                   onClick={() => {
                     setMenuOpen(false);
-                    engineRef.current?.enterWorldMapOverview(
-                      zoomManualRef.current ? undefined : getViewportDefaultZoom(),
-                    );
+                    setActiveModal('quests');
                   }}
                   className="bq-row flex min-h-[44px] items-center justify-between px-3 text-xs font-black text-[#231f1a] hover:brightness-95"
                 >
