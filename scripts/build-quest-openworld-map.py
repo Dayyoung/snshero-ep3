@@ -24,12 +24,14 @@ from __future__ import annotations
 import json
 import math
 import random
+import subprocess
 from collections import deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAP_OUT = ROOT / "public" / "quest-assets" / "maps" / "snshero_world.json"
 EP_TS_OUT = ROOT / "src" / "quest" / "episodeWorldSpots.ts"
+WORLD_MAP_ART = ROOT / "public" / "quest-assets" / "maps" / "kadan_journey_world_map.webp"
 BQ_WORLD = Path("/Users/dayyoung/project/browserquest/client/maps/world_client.json")
 FALLBACK_WORLD = ROOT / "public" / "quest-assets" / "maps" / "world_client.json"
 
@@ -340,10 +342,102 @@ def kadan_continent_sdf(x: float, y: float) -> float:
     return min(d_main, d_deserted, d_wind_isle)
 
 
+def sample_kadan_artwork_mask() -> tuple[list[list[bool]], bytes]:
+    """
+    Sample the exact 280x228 coastline, lakes, islands & biome RGB directly from
+    public/quest-assets/maps/kadan_journey_world_map.webp so the playable 2D open-world
+    field matches the Kadan's Journey continent map silhouette 1:1.
+    """
+    proc = subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-i", str(WORLD_MAP_ART),
+            "-vf", "crop=iw*0.952:ih*0.924:iw*0.024:ih*0.038,scale=280:228:flags=area",
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    raw = proc.stdout
+    assert len(raw) == W * H * 3, f"Unexpected raw RGB size: {len(raw)}"
+
+    def px(x: int, y: int) -> tuple[int, int, int]:
+        o = (y * W + x) * 3
+        return raw[o], raw[o + 1], raw[o + 2]
+
+    land = [[False] * W for _ in range(H)]
+    for y in range(10, H - 10):
+        for x in range(8, W - 8):
+            r, g, b = px(x, y)
+            # Exclude floating cartouches, compass rose, and ocean ribbon banners
+            if x >= 224 and y <= 72:
+                continue  # compass rose
+            if 104 <= x <= 176 and y <= 28:
+                continue  # top title cartouche
+            if 212 <= x <= 258 and 118 <= y <= 146:
+                continue  # Wind Isle ribbon banner over Siren Strait
+            if x <= 32 and y >= 152:
+                continue  # SW ocean margin
+            if x < 28 and y < 96:
+                continue  # NW floating icebergs
+            # Trim top-left snowy sky edge gently into a natural northern coastline
+            if x < 112 and y < 18 + int(4 * math.sin(x * 0.12)):
+                continue
+            # Trim southern border below SW Black Citadel & Dragon's Cavern so ocean wraps cleanly
+            if y >= 212 + int(3 * math.cos(x * 0.08)):
+                continue
+
+            is_ocean = (b >= r + 12 and r < 118 and g < 142) or (b >= r + 18 and r < 135)
+            is_mist_lake = (124 <= x <= 164 and 98 <= y <= 134 and b >= r + 8 and g >= r + 4 and r < 165)
+            is_west_lake = (46 <= x <= 66 and 106 <= y <= 122 and b >= r + 10 and r < 135)
+            if not is_ocean and not is_mist_lake and not is_west_lake:
+                land[y][x] = True
+
+    # Ensure NW Elwin Base Village valley (x=20..104, y=22..64) has solid snowy ground (no pine-shadow holes)
+    for y in range(22, 66):
+        for x in range(20, 105):
+            if math.hypot((x - 62) / 45.0, (y - 44) / 24.0) <= 1.05:
+                land[y][x] = True
+
+    # Fill tiny interior holes in NW snowfield & SW Black Citadel
+    for _ in range(2):
+        nxt = [row[:] for row in land]
+        for y in range(2, H - 2):
+            for x in range(2, W - 2):
+                cnt = sum(land[y + dy][x + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+                if cnt >= 6:
+                    nxt[y][x] = True
+                elif cnt <= 3:
+                    nxt[y][x] = False
+        land = nxt
+
+    # Keep only the 3 real landmasses (Mainland + Wind Isle + Deserted Island), drop tiny <60px specks
+    seen = [[False] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            if land[y][x] and not seen[y][x]:
+                comp = []
+                q = deque([(x, y)])
+                seen[y][x] = True
+                while q:
+                    ux, uy = q.popleft()
+                    comp.append((ux, uy))
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        nx, ny = ux + dx, uy + dy
+                        if 0 <= nx < W and 0 <= ny < H and land[ny][nx] and not seen[ny][nx]:
+                            seen[ny][nx] = True
+                            q.append((nx, ny))
+                if len(comp) < 60:
+                    for cx, cy in comp:
+                        land[cy][cx] = False
+
+    return land, raw
+
+
 def main() -> None:
     src_wc = BQ_WORLD if BQ_WORLD.exists() else FALLBACK_WORLD
     wc = json.loads(src_wc.read_text("utf-8"))
     high_set = set(wc.get("high", []))
+    art_land, art_rgb = sample_kadan_artwork_mask()
 
     data: list[int | list[int]] = [WATER_TILE] * (W * H)
     collisions_set: set[int] = set(range(W * H))
@@ -384,39 +478,52 @@ def main() -> None:
     def pat_tile(palette: list[int], x: int, y: int) -> int:
         return palette[((y & 1) << 1) | (x & 1)]
 
-    # ── 1. Carve Mainland Continent + Wind Isle + Deserted Island ─────────────
+    # ── 1. Carve Exact Artwork-Sampled Continent + Wind Isle + Deserted Island ─
     def biome_palette_at(x: int, y: int) -> list[int]:
+        o = (y * W + x) * 3
+        r, g, b = art_rgb[o], art_rgb[o + 1], art_rgb[o + 2]
         # Islands across Siren Strait
-        if x >= 205:
-            if y < 126:
-                return SAND_2X2       # 무인도 (Deserted Island sandy beach/rock)
-            return GRASS_2X2          # 바람섬 · 은버들 정원 (Lush Emerald Wind Isle)
-        # NW Lighthaven Border · Elwin Village
-        if x < 108 and y < 84:
-            return GRASS_2X2          # Snow-themed grass (tinted white/ice by snow_village biome)
-        # SW Dark Volcanic Domain · Black Citadel
-        if x < 122 and y >= 148:
-            return CAVE_FLOOR         # Obsidian volcanic ground
-        # Center-North The Wastes & Mist Cliff
-        if 108 <= x < 176 and y < 92:
-            return DESERT_2X2         # Arid ochre highlands (황야)
-        # Center-East Black Sanctum Dark Forest
-        if x >= 170 and 64 <= y < 146:
-            return MARSH_2X2          # Dark forest & ancient sanctum
+        if x >= 204:
+            if y < 128:
+                return SAND_2X2       # 무인도 (Deserted Island)
+            return GRASS_2X2          # 바람섬 · 은버들 정원 (Emerald Wind Isle)
+        # NW Lighthaven Snowfield (Elwin Village)
+        if x < 112 and y < 86:
+            return GRASS_2X2          # Snow-tinted in 2D map & snow_village biome
+        # SW Dark Volcanic Domain (Black Citadel)
+        if x < 126 and y >= 146:
+            return CAVE_FLOOR
+        # Center-East Black Sanctum Ancient Forest
+        if x >= 166 and 52 <= y < 146:
+            return MARSH_2X2 if (g >= r - 6 or x >= 176) else DIRT_2X2
         # South-Central Dragon's Horn Mountains & Cavern
-        if 122 <= x < 178 and y >= 148:
-            return CAVE_FLOOR if y >= 166 else DIRT_2X2
-        # Center-SW Flame Court scorched plateau
-        if 86 <= x < 130 and 104 <= y < 150:
+        if 124 <= x < 176 and y >= 148:
+            return CAVE_FLOOR if y >= 168 else DIRT_2X2
+        # West lush green peninsula (west of Mist Cliff / Flame Court)
+        if x < 92 and 86 <= y < 148:
+            return GRASS_2X2
+        # Center-North The Wastes (golden-ochre highlands)
+        if 108 <= x < 174 and y < 94:
+            return DESERT_2X2
+        # Flame Court plateau
+        if 88 <= x < 130 and 104 <= y < 150:
             return DIRT_2X2
-        return GRASS_2X2
+        return GRASS_2X2 if g > r else DESERT_2X2
 
-    for y in range(4, H - 6):
-        for x in range(6, W - 6):
-            d = kadan_continent_sdf(float(x), float(y))
-            if d <= 0.0:
+    def is_near_water(x: int, y: int, radius: int = 2) -> bool:
+        for dy in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                nx, ny = x + dx, y + dy
+                if not in_bounds(nx, ny) or not art_land[ny][nx]:
+                    return True
+        return False
+
+    for y in range(4, H - 4):
+        for x in range(4, W - 4):
+            if art_land[y][x]:
                 pal = biome_palette_at(x, y)
-                if d > -3.5:
+                # Natural sandy beaches along coastlines (except snowy NW & volcanic SW)
+                if is_near_water(x, y, 2) and not (x < 108 and y < 84) and not (x < 124 and y >= 150):
                     set_ground(x, y, pat_tile(SAND_2X2, x, y), solid=False)
                 else:
                     t = pat_tile(pal, x, y)
@@ -424,13 +531,10 @@ def main() -> None:
                         t = pat_tile(GRASS_TUFT, x, y)
                     set_ground(x, y, t, solid=False)
 
-    # ── 2. Carve Inland Mist Lake (안개 호수) at Center (cx=148, cy=114) ──────
-    for y in range(102, 128):
-        for x in range(132, 165):
-            dx = (x - 148.0) / 14.5
-            dy = (y - 114.0) / 9.5
-            wob_l = 0.12 * math.sin(x * 0.25 + y * 0.2)
-            if dx * dx + dy * dy <= 1.0 + wob_l:
+    # Ensure Mist Lake center remains open water (preserving exact sampled shoreline)
+    for y in range(106, 124):
+        for x in range(138, 156):
+            if math.hypot((x - 147.0) / 9.0, (y - 115.0) / 8.0) <= 1.0:
                 set_ground(x, y, WATER_TILE, solid=True)
 
     # ── 3. Build 3 Wooden Siren Strait Sea-Bridges (Matching Dotted Sea Route) ─
@@ -452,11 +556,11 @@ def main() -> None:
                         set_ground(px, py, pat_tile(DIRT_2X2, px, py), solid=False)
 
     # Bridge 1: Black Sanctum East Coast -> Wind Isle (바람섬)
-    build_sea_bridge(192, 130, 214, 152, half_w=1)
+    build_sea_bridge(188, 126, 224, 160, half_w=1)
     # Bridge 2: Wind Isle -> Deserted Island (무인도)
-    build_sea_bridge(240, 144, 244, 104, half_w=1)
+    build_sea_bridge(238, 156, 246, 94, half_w=1)
     # Bridge 3: Wind Isle -> Dragon's Cavern South Coast (용의 석굴)
-    build_sea_bridge(210, 176, 164, 184, half_w=1)
+    build_sea_bridge(220, 180, 152, 184, half_w=1)
 
     BRIDGE_MARKERS = [
         {"x": 203, "y": 141},

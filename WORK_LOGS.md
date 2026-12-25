@@ -8228,3 +8228,14 @@
 - **검증 결과**:
   - `npm run build` 통과 및 `dist/` 실시간 프리뷰 반영.
   - 모바일 한국어(`390×844`, `?lang=ko`) · 데스크톱 영문(`1280×800`, `?lang=en`) 스크린샷 육안 검수 완료 (`overflowX=0`, 콘솔 에러 0건, 11개 거점·공성전·카단 위치 픽셀 정합 확인).
+
+---
+
+## 2026-12-25 19:21 (KST) — 일러스트 실루엣·호수·섬 1:1 샘플링 기반 280×228 실제 플레이 필드 타일 전면 재구축
+
+- **적용 내역**:
+  - `scripts/build-quest-openworld-map.py`: 추상 도형(`sd_ellipse`) 대신 `public/quest-assets/maps/kadan_journey_world_map.webp`의 실제 해안선·서부 숲 호수·안개 호수·동북 곶·남부 만·바람섬·무인도·권역별 바이옴을 `280×228`로 직접 샘플링(`sample_kadan_artwork_mask`)해 `public/quest-assets/maps/snshero_world.json` 및 `src/quest/episodeWorldSpots.ts`를 재구축.
+  - 사이렌 해협 3대 목조 해상 다리(검은 성전↔바람섬, 바람섬↔무인도, 바람섬↔용의 석굴)를 실제 섬 해안선에 맞춰 정밀 연결해 40화 전체 에피소드·7개 웨이포인트·14개 정예·15개 상자·13개 기지 시설·공성전 성문 **BFS 100% 도보 도달성 검증 통과** (`walkableLand=28624, ocean+lake=33425, lava=380`).
+- **검증 결과**:
+  - `npm run build` 통과 및 `dist/` 프리뷰 즉시 반영.
+  - 모바일 한국어(`390×844`, `?lang=ko`) · 데스크톱 영문(`1280×800`, `?lang=en`) 2D 타일 전체 지도 스크린샷 육안 검수 완료 (`overflowX=0`, 콘솔 에러 0건, 일러스트 지형·호수·섬 실루엣과 2D 타일 1:1 일치 확인).
