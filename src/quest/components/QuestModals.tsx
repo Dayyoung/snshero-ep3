@@ -901,7 +901,7 @@ const WorldTileMapCanvas: React.FC<{ width: number; height: number }> = ({ width
     }
     let alive = true;
     if (!cachedWorldTilePromise) {
-      cachedWorldTilePromise = fetch('/quest-assets/maps/snshero_world.json')
+      cachedWorldTilePromise = fetch('/quest-assets/maps/snshero_world.json?v=20261225-kadan')
         .then((res) => (res.ok ? res.json() : null))
         .then((world) => {
           if (!world || !Array.isArray(world.data)) return null;
@@ -1225,14 +1225,64 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                               />
                             ))}
 
-                          {/* Main Quest (!) Guidance Route Polyline */}
+                          {/* Full Kadan's Journey (Ep. 1–40) Overland & Siren Strait Sea Quest Route */}
+                          {(() => {
+                            const overlandRoute = ['lm_elwin_village', 'lm_mist_cliff', 'lm_flame_court', 'lm_mist_lake', 'lm_black_sanctum']
+                              .map((id) => landmarkById.get(id))
+                              .filter(Boolean)
+                              .map((p) => `${p!.fieldX},${p!.fieldY}`)
+                              .join(' ');
+                            const seaRoute = ['lm_black_sanctum', 'lm_siren_strait', 'lm_wind_isle', 'lm_castaway_isle']
+                              .map((id) => landmarkById.get(id))
+                              .filter(Boolean)
+                              .map((p) => `${p!.fieldX},${p!.fieldY}`)
+                              .join(' ');
+                            const returnRoute = ['lm_wind_isle', 'lm_dragonhorn_cavern', 'lm_black_citadel']
+                              .map((id) => landmarkById.get(id))
+                              .filter(Boolean)
+                              .map((p) => `${p!.fieldX},${p!.fieldY}`)
+                              .join(' ');
+                            return (
+                              <g pointerEvents="none" data-testid="quest-novel-journey-route">
+                                <polyline
+                                  points={overlandRoute}
+                                  fill="none"
+                                  stroke="#facc15"
+                                  strokeWidth={1.6}
+                                  strokeDasharray="3.2 2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                                <polyline
+                                  points={seaRoute}
+                                  fill="none"
+                                  stroke="#7dd3fc"
+                                  strokeWidth={1.5}
+                                  strokeDasharray="2.8 2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                                <polyline
+                                  points={returnRoute}
+                                  fill="none"
+                                  stroke="#fb7185"
+                                  strokeWidth={1.6}
+                                  strokeDasharray="3.2 2.2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </g>
+                            );
+                          })()}
+
+                          {/* Active Main Quest (!) Guidance Route Polyline */}
                           <polyline
                             data-testid="quest-worldmap-route"
                             points={routePathAttr}
                             fill="none"
-                            stroke="#facc15"
-                            strokeWidth={1.4}
-                            strokeDasharray="3 2"
+                            stroke="#fde047"
+                            strokeWidth={1.3}
+                            strokeDasharray="2.5 2"
                             markerEnd="url(#quest-arrow-head)"
                           />
 

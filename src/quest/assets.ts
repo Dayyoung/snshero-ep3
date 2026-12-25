@@ -814,7 +814,7 @@ export async function loadQuestAssets(
   onProgress?.(10);
   const [world, sprites, tilesheet, pixelfxMeta, actorPortraits, sheetsMeta] = await Promise.all([
     fetchJsonWithTimeout<OpenWorldMapData>(
-      '/quest-assets/maps/snshero_world.json',
+      '/quest-assets/maps/snshero_world.json?v=20261225-kadan',
       'snshero_world.json',
     ),
     fetchJsonWithTimeout<SpriteBundle>(

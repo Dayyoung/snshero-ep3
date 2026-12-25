@@ -8239,3 +8239,15 @@
 - **검증 결과**:
   - `npm run build` 통과 및 `dist/` 프리뷰 즉시 반영.
   - 모바일 한국어(`390×844`, `?lang=ko`) · 데스크톱 영문(`1280×800`, `?lang=en`) 2D 타일 전체 지도 스크린샷 육안 검수 완료 (`overflowX=0`, 콘솔 에러 0건, 일러스트 지형·호수·섬 실루엣과 2D 타일 1:1 일치 확인).
+
+---
+
+## 2026-12-25 19:27 (KST) — 서비스 워커(`sw.js`) 구버전 치아모양 지도 캐시 강제 무효화 및 원작 1~40화 퀘스트 동선 오버레이 반영
+
+- **원인 및 수정 내역**:
+  - `public/sw.js`: 기존 `v31-20261223` 서비스 워커가 `/quest-assets/**/*.json`을 **Cache-First**로 고정 반환해 사용자 브라우저에서 12월 23일자 치아 모양 단일 대륙 `snshero_world.json`이 계속 유지되던 문제를 해결. 캐시 버전을 `v32-20261225-kadan`으로 갱신(구버전 캐시 자동 삭제)하고, `QUEST_JSON_REGEX`를 **Network-First**(오프라인 시 캐시 폴백)로 전환.
+  - `src/quest/assets.ts` · `src/quest/components/QuestModals.tsx`: `snshero_world.json?v=20261225-kadan` 버전 쿼리를 추가해 서비스 워커 활성화 직전 첫 새로고침에서도 즉시 최신 《카단의 여정》 필드가 로드되도록 보장.
+  - `src/quest/components/QuestModals.tsx`: 2D 타일 전체 지도 위에 원작 1~40화 3단계 퀘스트 동선(`엘윈 마을→안개 절벽→불꽃 궁정→안개 호수→검은 성전` 황금 육로, `검은 성전→사이렌 해협→바람섬→무인도` 하늘색 해로, `바람섬→용의 석굴→검은 성채` 진홍 결전로) 점선 경로 추가.
+- **검증 결과**:
+  - `npm run build` 통과 및 `dist/` 프리뷰 반영.
+  - `/game?lang=ko` 모바일(`390×844`) Playwright 검증: `snshero_world.json?v=20261225-kadan` HTTP 200 정상 로드, 2D 타일 캔버스·원작 퀘스트 동선 정상 표시, `overflowX=0`, 에러 0건.

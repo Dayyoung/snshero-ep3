@@ -4,8 +4,8 @@
  * HTML, JS 번들, CSS, JSON, API 등 모든 코드/데이터는 실시간 네트워크에서 즉시 받아옵니다.
  */
 
-const MEDIA_CACHE_NAME = 'snshero-media-v31-20261223-anti429';
-const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v31-20261223';
+const MEDIA_CACHE_NAME = 'snshero-media-v32-20261225-kadan';
+const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v32-20261225-kadan';
 
 // 정적 이미지 및 불변 데이터 에셋 (iOS Safari AVPlayer의 HTTP 206 Range 오디오 스트림 충돌 원천 차단!)
 const MEDIA_EXT_REGEX = /\.(png|jpg|jpeg|webp|gif|svg|ico|avif)(\?.*)?$/i;
@@ -90,21 +90,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. 정적 게임 데이터 JSON(/quest-assets/**/*.json): Cache-First 전략
+  // 2. 정적 게임 데이터 JSON(/quest-assets/**/*.json): Network-First 전략 (맵/데이터 리모델링 즉시 반영, 오프라인 시 캐시 폴백)
   if (QUEST_JSON_REGEX.test(url.pathname)) {
     event.respondWith(
       caches.open(MEDIA_CACHE_NAME).then((cache) =>
-        cache.match(request).then((cachedResponse) => {
-          if (isValidCacheResponse(cachedResponse)) {
-            return cachedResponse;
-          }
-          return fetch(request).then((networkResponse) => {
+        fetch(request)
+          .then((networkResponse) => {
             if (isValidCacheResponse(networkResponse)) {
               cache.put(request, networkResponse.clone()).catch(() => {});
             }
             return networkResponse;
-          });
-        })
+          })
+          .catch(() => cache.match(request))
       )
     );
     return;
