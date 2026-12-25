@@ -28,9 +28,9 @@ import type { ChoicePrompt, HudSnapshot, QuestEquipItem, QuestLang, StageClearBa
 import type { TownManagementState } from '../townManagement';
 import { KingsmarchMapOverlay } from './KingsmarchMapOverlay';
 import {
-  NOVEL_JOURNEY_ROUTE_IDS,
   NOVEL_MAP_LANDMARKS,
   NOVEL_MAP_ZONES,
+  NOVEL_WORLD_MAP_IMAGE_URL,
 } from '../novelWorldMapData';
 import {
   UNIFIED_OCEAN_COLOR,
@@ -948,210 +948,41 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                   </div>
                 </div>
 
-                {/* Official Web Novel (Ep. 1–40) 4-Zone Continent & Siren Strait World Map */}
+                {/* Official Web Novel (Ep. 1–40) Illustrated Parchment Continent & Siren Strait World Map */}
                 {(() => {
                   const landmarkById = new Map(NOVEL_MAP_LANDMARKS.map((lm) => [lm.id, lm]));
                   const activePin =
                     landmarkById.get(selectedNovelPinId) ||
                     NOVEL_MAP_LANDMARKS.find((lm) => lm.worldRegionId === hud.currentRegionId) ||
                     NOVEL_MAP_LANDMARKS[0];
-                  const overlandPts = NOVEL_JOURNEY_ROUTE_IDS.slice(0, 5)
-                    .map((id) => landmarkById.get(id))
-                    .filter(Boolean)
-                    .map((p) => `${p!.mapX},${p!.mapY}`)
-                    .join(' ');
-                  const seaPts = NOVEL_JOURNEY_ROUTE_IDS.slice(4, 9)
-                    .map((id) => landmarkById.get(id))
-                    .filter(Boolean)
-                    .map((p) => `${p!.mapX},${p!.mapY}`)
-                    .join(' ');
-                  const finalPts = NOVEL_JOURNEY_ROUTE_IDS.slice(8)
-                    .map((id) => landmarkById.get(id))
-                    .filter(Boolean)
-                    .map((p) => `${p!.mapX},${p!.mapY}`)
-                    .join(' ');
                   return (
                     <div className="space-y-2.5">
-                      <div className="relative overflow-hidden border border-[#95877a] bg-[#16364d] p-1">
+                      <div className="relative overflow-hidden border border-[#95877a] bg-[#241c17]">
                         <svg
                           viewBox="0 0 1000 562"
                           className="block h-auto w-full select-none"
-                          style={{ backgroundColor: UNIFIED_OCEAN_COLOR }}
                           role="img"
                           aria-label={strings.worldMapTab}
                           data-testid="quest-world-map-svg"
                         >
                           <defs>
-                            <pattern id="quest-ocean-grid" width="32" height="32" patternUnits="userSpaceOnUse">
-                              <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(224, 244, 255, 0.08)" strokeWidth="1" />
-                            </pattern>
-                            <linearGradient id="novel-snow-grad" x1="0" y1="0" x2="1" y2="1">
-                              <stop offset="0%" stopColor="#e2f1fb" />
-                              <stop offset="100%" stopColor="#9ecae6" />
-                            </linearGradient>
-                            <linearGradient id="novel-inland-grad" x1="0" y1="0" x2="1" y2="1">
-                              <stop offset="0%" stopColor="#7a8f63" />
-                              <stop offset="55%" stopColor="#a68a5c" />
-                              <stop offset="100%" stopColor="#6c624e" />
-                            </linearGradient>
-                            <linearGradient id="novel-abyss-grad" x1="0" y1="0" x2="1" y2="1">
-                              <stop offset="0%" stopColor="#3b264d" />
-                              <stop offset="100%" stopColor="#1f142b" />
-                            </linearGradient>
-                            <marker
-                              id="quest-arrow-head"
-                              viewBox="0 0 10 10"
-                              refX="7"
-                              refY="5"
-                              markerWidth="6"
-                              markerHeight="6"
-                              orient="auto-start-reverse"
-                            >
-                              <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
-                            </marker>
+                            <filter id="novel-pin-shadow" x="-40%" y="-40%" width="180%" height="180%">
+                              <feDropShadow dx="0" dy="1.5" stdDeviation="2" floodColor="#1a120b" floodOpacity="0.8" />
+                            </filter>
                           </defs>
 
-                          {/* Deep Ocean + Subtle Cartographic Grid */}
-                          <rect width="1000" height="562" fill={UNIFIED_OCEAN_COLOR} />
-                          <rect width="1000" height="562" fill="url(#quest-ocean-grid)" />
-
-                          {/* Ocean Wave Ripples */}
-                          <g pointerEvents="none" data-testid="quest-world-map-waves" opacity="0.65">
-                            {[
-                              { x: 90, y: 420 },
-                              { x: 240, y: 470 },
-                              { x: 430, y: 455 },
-                              { x: 585, y: 495 },
-                              { x: 750, y: 360 },
-                              { x: 915, y: 310 },
-                              { x: 910, y: 505 },
-                            ].map((sp, i) => (
-                              <path
-                                key={i}
-                                d={`M ${sp.x - 18} ${sp.y} Q ${sp.x - 9} ${sp.y - 5} ${sp.x} ${sp.y} Q ${sp.x + 9} ${sp.y + 5} ${sp.x + 18} ${sp.y}`}
-                                fill="none"
-                                stroke={UNIFIED_OCEAN_FOAM}
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                              />
-                            ))}
-                          </g>
-
-                          {/* Mainland Continent Silhouette (Lighthaven Kingdom / Empire) */}
-                          <path
-                            d="M 65 88 Q 165 28 310 52 Q 490 36 690 46 Q 855 48 938 118 Q 958 205 900 264 Q 805 292 715 298 Q 668 352 612 372 Q 520 398 410 385 Q 290 392 178 360 Q 78 320 52 215 Q 42 140 65 88 Z"
-                            fill="url(#novel-inland-grad)"
-                            stroke="#d6c79c"
-                            strokeWidth="4"
+                          {/* Full-Bleed Hand-Painted Fantasy Parchment Map Artwork (1344x756 -> 1000x562) */}
+                          <image
+                            href={NOVEL_WORLD_MAP_IMAGE_URL}
+                            x="0"
+                            y="0"
+                            width="1000"
+                            height="562"
+                            preserveAspectRatio="xMidYMid slice"
+                            data-testid="quest-world-map-artwork"
                           />
 
-                          {/* Zone 1: Far Northern Snowfield (Lighthaven Border · Elwin Village) */}
-                          <path
-                            d="M 65 88 Q 165 28 310 52 Q 332 128 286 186 Q 186 218 68 188 Q 48 136 65 88 Z"
-                            fill="url(#novel-snow-grad)"
-                            fillOpacity="0.88"
-                            stroke="#e0f2fe"
-                            strokeWidth="2"
-                          />
-
-                          {/* Zone 2: Mist Lake water pocket in eastern inland cliffs */}
-                          <ellipse cx="525" cy="282" rx="46" ry="24" fill="#2b7cb3" stroke="#bae6fd" strokeWidth="2" />
-
-                          {/* Zone 4: Deepest Dark Domain (Black Citadel / Altar of Ruin) */}
-                          <path
-                            d="M 685 48 Q 855 48 938 118 Q 958 205 900 264 Q 800 278 712 246 Q 668 175 685 48 Z"
-                            fill="url(#novel-abyss-grad)"
-                            fillOpacity="0.92"
-                            stroke="#a855f7"
-                            strokeWidth="2.4"
-                          />
-
-                          {/* Dragonhorn Coastal Mountains silhouette */}
-                          <path
-                            d="M 596 346 L 624 304 L 648 342 L 668 312 L 692 348 Z"
-                            fill="#475569"
-                            stroke="#cbd5e1"
-                            strokeWidth="2"
-                          />
-
-                          {/* Zone 3 Islands across Siren Strait: Wind Isle (Silver Willow Garden) & Castaway Isle */}
-                          <path
-                            d="M 762 406 Q 828 366 902 396 Q 928 446 878 486 Q 802 504 756 462 Q 740 432 762 406 Z"
-                            fill="#2f7d57"
-                            stroke="#a7f3d0"
-                            strokeWidth="3"
-                          />
-                          <path
-                            d="M 642 470 Q 686 446 728 474 Q 736 512 692 526 Q 644 522 636 492 Z"
-                            fill="#a88754"
-                            stroke="#fde68a"
-                            strokeWidth="2.5"
-                          />
-
-                          {/* Siren Strait Water Label */}
-                          <text
-                            x="676"
-                            y="418"
-                            textAnchor="middle"
-                            fontSize="13"
-                            fontWeight="900"
-                            fill="#bae6fd"
-                            stroke="#0c2638"
-                            strokeWidth="3"
-                            paintOrder="stroke"
-                          >
-                            {lang === 'ko' ? '〜 사이렌 해협 〜' : '〜 Siren Strait 〜'}
-                          </text>
-
-                          {/* Continent Banner Title */}
-                          <text
-                            x="475"
-                            y="86"
-                            textAnchor="middle"
-                            fontSize="16"
-                            fontWeight="900"
-                            fill="#fef3c7"
-                            stroke="#241c17"
-                            strokeWidth="4"
-                            paintOrder="stroke"
-                          >
-                            {lang === 'ko'
-                              ? '라이트헤븐 왕국 · 카단의 여정 (1~40화)'
-                              : "Lighthaven Kingdom · Kadan's Journey (Ep. 1–40)"}
-                          </text>
-
-                          {/* Journey Route Lines: Overland (Solid Gold), Sea Strait (Dashed Cyan), Final March (Crimson-Gold) */}
-                          <polyline
-                            data-testid="quest-worldmap-route"
-                            points={overlandPts}
-                            fill="none"
-                            stroke="#facc15"
-                            strokeWidth="3.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            markerEnd="url(#quest-arrow-head)"
-                          />
-                          <polyline
-                            points={seaPts}
-                            fill="none"
-                            stroke="#38bdf8"
-                            strokeWidth="3"
-                            strokeDasharray="8 6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            markerEnd="url(#quest-arrow-head)"
-                          />
-                          <polyline
-                            points={finalPts}
-                            fill="none"
-                            stroke="#f43f5e"
-                            strokeWidth="3.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            markerEnd="url(#quest-arrow-head)"
-                          />
-
-                          {/* 10 Canonical Novel Landmarks (Clickable Pins) */}
+                          {/* 11 Canonical Novel Landmarks (Precision Interactive Wax-Seal Hotspots) */}
                           {NOVEL_MAP_LANDMARKS.map((lm) => {
                             const isSelected = activePin.id === lm.id;
                             const isHere = lm.worldRegionId === hud.currentRegionId;
@@ -1161,62 +992,109 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                                 data-testid={`quest-map-region-${lm.id}`}
                                 className="cursor-pointer"
                                 onClick={() => setSelectedNovelPinId(lm.id)}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`${lm.order}. ${lang === 'ko' ? lm.nameKo : lm.nameEn} (${lm.epBadge})`}
                               >
+                                {/* Generous invisible touch hitbox for mobile one-hand taps */}
+                                <circle cx={lm.mapX} cy={lm.mapY} r={24} fill="transparent" />
+
+                                {/* Current player position beacon ring */}
                                 {isHere && (
+                                  <>
+                                    <circle
+                                      cx={lm.mapX}
+                                      cy={lm.mapY}
+                                      r={20}
+                                      fill="rgba(56, 189, 248, 0.16)"
+                                      stroke="#38bdf8"
+                                      strokeWidth="2.5"
+                                      strokeDasharray="5 3"
+                                    />
+                                    <g transform={`translate(${lm.mapX}, ${lm.mapY - 26})`}>
+                                      <rect
+                                        x="-24"
+                                        y="-10"
+                                        width="48"
+                                        height="17"
+                                        rx="3"
+                                        fill="#0284c7"
+                                        stroke="#e0f2fe"
+                                        strokeWidth="1.2"
+                                      />
+                                      <text
+                                        x="0"
+                                        y="2"
+                                        textAnchor="middle"
+                                        fontSize="9.5"
+                                        fontWeight="900"
+                                        fill="#ffffff"
+                                      >
+                                        {lang === 'ko' ? '현재 위치' : 'HERE'}
+                                      </text>
+                                    </g>
+                                  </>
+                                )}
+
+                                {/* Selected landmark golden halo */}
+                                {isSelected && (
                                   <circle
                                     cx={lm.mapX}
                                     cy={lm.mapY}
-                                    r={21}
-                                    fill="none"
-                                    stroke="#38bdf8"
-                                    strokeWidth="3"
-                                    strokeDasharray="5 3"
+                                    r={18}
+                                    fill="rgba(250, 204, 21, 0.2)"
+                                    stroke="#fde047"
+                                    strokeWidth="2.5"
                                   />
                                 )}
+
+                                {/* Sleek antique wax-seal numbered marker */}
                                 <circle
                                   cx={lm.mapX}
                                   cy={lm.mapY}
-                                  r={isSelected ? 15 : 12}
-                                  fill={isSelected ? '#a12f35' : isHere ? '#0284c7' : '#241c17'}
-                                  stroke={isSelected ? '#fde047' : '#faf7f0'}
-                                  strokeWidth={isSelected ? 3.2 : 2.2}
+                                  r={isSelected ? 13 : 10}
+                                  fill={isSelected ? '#a12f35' : isHere ? '#0369a1' : 'rgba(36, 28, 23, 0.86)'}
+                                  stroke={isSelected ? '#fde047' : '#f5e6c8'}
+                                  strokeWidth={isSelected ? 2.6 : 1.8}
+                                  filter="url(#novel-pin-shadow)"
                                 />
                                 <text
                                   x={lm.mapX}
-                                  y={lm.mapY + 4.5}
+                                  y={lm.mapY + (isSelected ? 4 : 3.5)}
                                   textAnchor="middle"
-                                  fontSize="12"
+                                  fontSize={isSelected ? '11.5' : '9.5'}
                                   fontWeight="900"
-                                  fill="#faf7f0"
+                                  fill={isSelected ? '#fef9c3' : '#faf7f0'}
                                 >
                                   {lm.order}
                                 </text>
-                                <text
-                                  x={lm.mapX}
-                                  y={lm.mapY - 19}
-                                  textAnchor="middle"
-                                  fontSize="13.5"
-                                  fontWeight="900"
-                                  fill={isSelected ? '#fde047' : '#ffffff'}
-                                  stroke="#1c1917"
-                                  strokeWidth="3.5"
-                                  paintOrder="stroke"
-                                >
-                                  {lang === 'ko' ? lm.nameKo : lm.nameEn}
-                                </text>
-                                <text
-                                  x={lm.mapX}
-                                  y={lm.mapY + 29}
-                                  textAnchor="middle"
-                                  fontSize="10.5"
-                                  fontWeight="800"
-                                  fill="#fef08a"
-                                  stroke="#1c1917"
-                                  strokeWidth="2.8"
-                                  paintOrder="stroke"
-                                >
-                                  {lm.epBadge}
-                                </text>
+
+                                {/* Compact floating EP badge only on selected pin to keep map artwork pristine */}
+                                {isSelected && !isHere && (
+                                  <g transform={`translate(${lm.mapX}, ${lm.mapY - 23})`}>
+                                    <rect
+                                      x="-26"
+                                      y="-9"
+                                      width="52"
+                                      height="16"
+                                      rx="3"
+                                      fill="#241c17"
+                                      fillOpacity="0.92"
+                                      stroke="#fde047"
+                                      strokeWidth="1.2"
+                                    />
+                                    <text
+                                      x="0"
+                                      y="2"
+                                      textAnchor="middle"
+                                      fontSize="9"
+                                      fontWeight="900"
+                                      fill="#fef08a"
+                                    >
+                                      {lm.epBadge}
+                                    </text>
+                                  </g>
+                                )}
                               </g>
                             );
                           })}

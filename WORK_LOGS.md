@@ -8186,3 +8186,15 @@
   - Playwright E2E (`1280×800` `?lang=en`): `drawerTop=12px`, `drawerBottom=508px`, `settingsInViewport=true`, `quest-world-map-svg` & `quest-novel-landmark-card`(`#1 · EP 1 Elwin Village`) 정상 표시, `overflowX=0`, 콘솔 에러 0건
 - **다음 회차 남은 과제**:
   - 사용자 복귀 및 Chrome 원격 디버깅 활성화 시 Google Flow `Nano Banana 3`로 웹소설 전용 16:9 대륙 지도 일러스트 및 8대 거점 랜드마크 시트 생성·교체.
+
+---
+
+## 2026-12-25 18:08 (KST) — 전체 지도 고해상도 양피지 일러스트 업그레이드 및 11대 원작 거점 1:1 정밀 배치
+
+- **적용 내역**:
+  1. **고해상도 양피지 대륙 지도 에셋 적용** (`public/quest-assets/maps/kadan_journey_world_map.webp`, 1344×756 16:9 WebP, 311KB): 사용자 제공 《카단의 여정》 양피지 일러스트에서 우측 하단 워터마크를 외곽 테두리 손상 없이 매끄럽게 보정·제거해 게임 전용 WebP 에셋으로 등록.
+  2. **11대 원작 거점 좌표 1:1 정밀 매핑** (`src/quest/novelWorldMapData.ts`): `안개 절벽`과 `황야`를 분리해 일러스트에 표기된 11개 거점 전체(엘윈 마을 → 안개 절벽 → 황야 → 불꽃 궁정 → 안개 호수 → 검은 성전 → 바람섬/은버들 정원 → 무인도 → 사이렌 해협 → 용의 뿔 산맥/용의 석굴 → 검은 성채/파멸의 제단)를 지명 텍스트를 가리지 않는 정밀 좌표로 매핑.
+  3. **인터랙티브 왁스실 핀 오버레이** (`src/quest/components/QuestModals.tsx`): 임시 SVG 폴리곤 지도를 제거하고 풀블리드 일러스트 위에 44px+ 터치 히트박스의 번호 메달 핀, `현재 위치` 비콘 링, 선택 시 `EP` 배지 및 하단 상세 카드·빠른 이동 연동을 적용.
+- **검증 결과**:
+  - `npm run build`: 통과 (에러 0건, `dist/` 실시간 프리뷰 반영)
+  - Playwright E2E + 스크린샷 육안 검수 (`390×844` `?lang=ko`, `1280×800` `?lang=en`): 일러스트 정상 로드, 11개 핀 클릭 및 하단 상세 카드 전환 정상, 지명 가림 미세 보정 완료, `overflowX=0`, 콘솔 에러 0건.
