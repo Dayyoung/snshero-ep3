@@ -8141,3 +8141,11 @@
   - `spawnWaveMob`: 0환생 시 경과 시간 스케일링(`/85`, `/120`), 정예 확률(`0~7%`), 정예 배율(`2.6x HP / 1.25x DMG`) 완화; 1+환생 시 빠른 시간 스케일링(`/45`, `/65`), 높은 정예 확률(최대 `28%`)과 정예 배율(`4.5+0.6r` HP / `1.65+0.15r` DMG) 적용.
   - `spawnBoss`: 0환생 초기 공격·장판 대기 여유(`1.55~1.85s` / `2.15~3.2s`), 1+환생 공세 단축(최소 `0.75s` / `1.05s`).
 - **검증**: `npm run build` 통과(`✓ built in 24.04s`), `npx tsc --noEmit` 해당 파일 0에러, EP 1/10/20/30/38/40 수치 시뮬레이션 검증 완료.
+
+## 2026-12-25 — AUTO 모드 상태 새로고침 후 영구 유지 (`localStorage` 동기화)
+- **AUTO 상태 저장 및 복원 (`src/quest/QuestApp.tsx`)**:
+  - `autoPlay` 초기 상태를 `Boolean(savedSettings.autoPlay)`(`quest_story_settings_v2`)에서 복원하도록 변경해 새로고침 시 `false`로 초기화되던 문제를 해결.
+  - 공통 `persistSettingsSnapshot` 헬퍼를 도입해 `autoPlay` 변경 `useEffect`, `toggleAutoPlay` 즉시 저장, `handleZoomChange` 시 모두 현재 `autoPlay` 상태가 덮어써지지 않고 영구 보존되도록 반영.
+- **검증**:
+  - `npm run build` 통과(`✓ built in 24.04s`), `npx tsc --noEmit` 해당 파일 0에러.
+  - Playwright E2E(`/game.html?lang=ko`, `390×844`): AUTO ON 전환 → `page.reload()` 후에도 `aria-pressed="true"` 및 `localStorage.autoPlay === true` 유지 → AUTO OFF 전환 후 재새로고침 시 `aria-pressed="false"` 유지 및 콘솔/페이지 에러 `0`건 확인.

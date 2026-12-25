@@ -241,8 +241,8 @@ export const QuestApp: React.FC = () => {
     typeof savedSettings.bgmMuted === 'boolean' ? savedSettings.bgmMuted : Boolean(savedSettings.muted),
   );
   const muted = sfxMuted && bgmMuted;
-  // AUTO mode always resets to OFF on page refresh
-  const [autoPlay, setAutoPlay] = useState<boolean>(false);
+  // Restore persisted AUTO mode state across page reloads
+  const [autoPlay, setAutoPlay] = useState<boolean>(() => Boolean(savedSettings.autoPlay));
   const autoPlayRef = useRef<boolean>(autoPlay);
   autoPlayRef.current = autoPlay;
   const [loadPct, setLoadPct] = useState<number>(0);
@@ -427,21 +427,29 @@ export const QuestApp: React.FC = () => {
     }
   }, [lang]);
 
+  const persistSettingsSnapshot = useCallback(
+    (nextAuto: boolean, nextZoom?: number) => {
+      writeQuestSettings({
+        lang,
+        muted: sfxMuted && bgmMuted,
+        sfxMuted,
+        bgmMuted,
+        autoPlay: nextAuto,
+        zoom:
+          nextZoom ??
+          engineRef.current?.getZoom() ??
+          (zoomManualRef.current && typeof savedSettings.zoom === 'number'
+            ? savedSettings.zoom
+            : getViewportDefaultZoom()),
+        zoomManual: zoomManualRef.current,
+      });
+    },
+    [lang, sfxMuted, bgmMuted, savedSettings.zoom, getViewportDefaultZoom],
+  );
+
   useEffect(() => {
-    writeQuestSettings({
-      lang,
-      muted: sfxMuted && bgmMuted,
-      sfxMuted,
-      bgmMuted,
-      autoPlay: false,
-      zoom:
-        engineRef.current?.getZoom() ??
-        (zoomManualRef.current && typeof savedSettings.zoom === 'number'
-          ? savedSettings.zoom
-          : getViewportDefaultZoom()),
-      zoomManual: zoomManualRef.current,
-    });
-  }, [lang, sfxMuted, bgmMuted, savedSettings.zoom, getViewportDefaultZoom]);
+    persistSettingsSnapshot(autoPlay);
+  }, [persistSettingsSnapshot, autoPlay]);
 
   useEffect(() => {
     if (isPaymentPopup || hud || loadError) {
@@ -1344,7 +1352,8 @@ export const QuestApp: React.FC = () => {
     autoPlayRef.current = next;
     engineRef.current?.setAutoPlay(next);
     setAutoPlay(next);
-  }, [lang]);
+    persistSettingsSnapshot(next);
+  }, [lang, persistSettingsSnapshot]);
 
   const handleZoomChange = (nextZoom: number) => {
     const engine = engineRef.current;
@@ -1353,15 +1362,7 @@ export const QuestApp: React.FC = () => {
     engine.setZoom(nextZoom);
     const actualZoom = engine.getZoom();
     setCurrentZoom(actualZoom);
-    writeQuestSettings({
-      lang,
-      muted,
-      sfxMuted,
-      bgmMuted,
-      autoPlay: false,
-      zoom: actualZoom,
-      zoomManual: true,
-    });
+    persistSettingsSnapshot(autoPlayRef.current, actualZoom);
   };
 
   const handleStart = (e: React.FormEvent) => {
