@@ -957,6 +957,42 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
   // -2: World Map (default), -1: Past Chronicles, -3: Storybook, 0: Unified All Quests (EP 0..40)
   const [selectedChapter, setSelectedChapter] = useState<number>(-2);
   const [selectedNovelPinId, setSelectedNovelPinId] = useState<string>('lm_elwin_village');
+  const [mapZoom, setMapZoom] = useState<number>(1);
+  const [mapPan, setMapPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const mapViewportRef = useRef<HTMLDivElement | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  }>({ active: false, pointerId: -1, startX: 0, startY: 0, originX: 0, originY: 0, moved: false });
+  const pinchRef = useRef<{ dist: number; startZoom: number } | null>(null);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+
+  const clampPan = (nx: number, ny: number, z: number) => {
+    const el = mapViewportRef.current;
+    if (!el || z <= 1) return { x: 0, y: 0 };
+    const maxX = (el.clientWidth * (z - 1)) / 2;
+    const maxY = (el.clientHeight * (z - 1)) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, nx)),
+      y: Math.max(-maxY, Math.min(maxY, ny)),
+    };
+  };
+
+  const applyMapZoom = (nextZoomRaw: number) => {
+    const nz = Math.max(1, Math.min(3.5, Math.round(nextZoomRaw * 100) / 100));
+    setMapZoom(nz);
+    setMapPan((prev) => clampPan(prev.x, prev.y, nz));
+  };
+
+  const resetMapView = () => {
+    setMapZoom(1);
+    setMapPan({ x: 0, y: 0 });
+  };
   const titleId = useId();
   const [readingChronicle, setReadingChronicle] = useState<StoryChronicleDef | null>(null);
   const clearedSet = new Set(hud.clearedStages);
@@ -1085,31 +1121,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
           <div key={selectedChapter} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4">
             {selectedChapter === -2 ? (
               <div data-testid="quest-world-map-view" className="space-y-2.5">
-                <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs`}>
-                  <div className="flex items-center gap-1.5 font-extrabold text-[#231f1a]">
-                    <Compass className="h-4 w-4 text-[#b6841c]" />
-                    <span>
-                      {lang === 'ko' ? hud.currentRegionNameKo : hud.currentRegionNameEn}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#3d372d]">
-                    <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                      {hud.totalGateCount > 0
-                        ? `${strings.worldMapLegendGateOpen} ${hud.unlockedGateCount}/${hud.totalGateCount}`
-                        : lang === 'ko'
-                          ? `대륙 개방 ${hud.worldRegions.length}/${hud.worldRegions.length}`
-                          : `Continents ${hud.worldRegions.length}/${hud.worldRegions.length}`}
-                    </span>
-                    <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                      {strings.worldMapLegendChest} {hud.openedChestCount}/{hud.totalChestCount}
-                    </span>
-                    <span className="rounded border border-[#8f8468] bg-[#e8e0c4] px-1.5 py-0.5">
-                      {strings.worldMapLegendElite} {hud.defeatedEliteCount}/{hud.totalEliteCount}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Live 2D Tile-by-Tile Open-World Map (280x228 snshero_world.json) */}
+                {/* Clean 2D Tile Open-World Map with Zoom & Drag-to-Pan */}
                 {(() => {
                   const mapW = hud.mapWidth || 280;
                   const mapH = hud.mapHeight || 228;
@@ -1118,15 +1130,140 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                     landmarkById.get(selectedNovelPinId) ||
                     NOVEL_MAP_LANDMARKS.find((lm) => lm.worldRegionId === hud.currentRegionId) ||
                     NOVEL_MAP_LANDMARKS[0];
+                  const overlandRoute = ['lm_elwin_village', 'lm_mist_cliff', 'lm_flame_court', 'lm_mist_lake', 'lm_black_sanctum']
+                    .map((id) => landmarkById.get(id))
+                    .filter(Boolean)
+                    .map((p) => `${p!.fieldX},${p!.fieldY}`)
+                    .join(' ');
+                  const seaRoute = ['lm_black_sanctum', 'lm_siren_strait', 'lm_wind_isle', 'lm_castaway_isle']
+                    .map((id) => landmarkById.get(id))
+                    .filter(Boolean)
+                    .map((p) => `${p!.fieldX},${p!.fieldY}`)
+                    .join(' ');
+                  const returnRoute = ['lm_wind_isle', 'lm_dragonhorn_cavern', 'lm_black_citadel']
+                    .map((id) => landmarkById.get(id))
+                    .filter(Boolean)
+                    .map((p) => `${p!.fieldX},${p!.fieldY}`)
+                    .join(' ');
+
                   return (
-                    <div className="space-y-2.5">
-                      <div className="relative overflow-hidden border border-[#95877a] bg-[#16364d]">
-                        {/* Dedicated relative frame so 280x228 SVG overlay aligns 1:1 with the 280x228 2D tile canvas */}
-                        <div className="relative w-full">
-                          {/* Real-time 280x228 2D tile terrain rendered directly from snshero_world.json */}
+                    <div className="space-y-2">
+                      <div
+                        ref={mapViewportRef}
+                        data-testid="quest-world-map-viewport"
+                        className="relative overflow-hidden border border-[#95877a] bg-[#16364d] touch-none select-none cursor-grab active:cursor-grabbing"
+                        onWheel={(e) => {
+                          e.preventDefault();
+                          const delta = e.deltaY < 0 ? 0.25 : -0.25;
+                          applyMapZoom(mapZoom + delta);
+                        }}
+                        onPointerDown={(e) => {
+                          if ((e.target as HTMLElement)?.closest('[data-map-control="true"]')) return;
+                          activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                          if (activePointersRef.current.size === 2) {
+                            const pts = Array.from(activePointersRef.current.values());
+                            pinchRef.current = {
+                              dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
+                              startZoom: mapZoom,
+                            };
+                            dragStateRef.current.active = false;
+                            return;
+                          }
+                          dragStateRef.current = {
+                            active: true,
+                            pointerId: e.pointerId,
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            originX: mapPan.x,
+                            originY: mapPan.y,
+                            moved: false,
+                          };
+                          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+                        }}
+                        onPointerMove={(e) => {
+                          if (activePointersRef.current.has(e.pointerId)) {
+                            activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                          }
+                          if (activePointersRef.current.size === 2 && pinchRef.current) {
+                            const pts = Array.from(activePointersRef.current.values());
+                            const curDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                            applyMapZoom(pinchRef.current.startZoom * (curDist / pinchRef.current.dist));
+                            return;
+                          }
+                          const ds = dragStateRef.current;
+                          if (!ds.active || ds.pointerId !== e.pointerId) return;
+                          const dx = e.clientX - ds.startX;
+                          const dy = e.clientY - ds.startY;
+                          if (Math.hypot(dx, dy) > 5) ds.moved = true;
+                          if (mapZoom > 1) {
+                            setMapPan(clampPan(ds.originX + dx, ds.originY + dy, mapZoom));
+                          }
+                        }}
+                        onPointerUp={(e) => {
+                          activePointersRef.current.delete(e.pointerId);
+                          if (activePointersRef.current.size < 2) pinchRef.current = null;
+                          if (dragStateRef.current.pointerId === e.pointerId) {
+                            dragStateRef.current.active = false;
+                          }
+                        }}
+                        onPointerCancel={(e) => {
+                          activePointersRef.current.delete(e.pointerId);
+                          pinchRef.current = null;
+                          dragStateRef.current.active = false;
+                        }}
+                      >
+                        {/* Zoom / Reset Controls */}
+                        <div
+                          data-map-control="true"
+                          data-testid="quest-world-map-zoom-controls"
+                          className="absolute right-2 top-2 z-20 flex items-center gap-1 rounded-sm border border-[#95877a] bg-[#241c17]/90 p-1 text-[#faf7f0]"
+                        >
+                          <button
+                            type="button"
+                            data-testid="quest-world-map-zoom-out"
+                            aria-label={lang === 'ko' ? '지도 축소' : 'Zoom out'}
+                            onClick={() => applyMapZoom(mapZoom - 0.5)}
+                            disabled={mapZoom <= 1}
+                            className="grid h-9 w-9 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-sm font-black enabled:hover:bg-[#4b3e35] disabled:opacity-40"
+                          >
+                            −
+                          </button>
+                          <span
+                            data-testid="quest-world-map-zoom-label"
+                            className="min-w-[40px] text-center text-[11px] font-bold tabular-nums text-[#fde047]"
+                          >
+                            {mapZoom.toFixed(1)}×
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="quest-world-map-zoom-in"
+                            aria-label={lang === 'ko' ? '지도 확대' : 'Zoom in'}
+                            onClick={() => applyMapZoom(mapZoom + 0.5)}
+                            disabled={mapZoom >= 3.5}
+                            className="grid h-9 w-9 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-sm font-black enabled:hover:bg-[#4b3e35] disabled:opacity-40"
+                          >
+                            +
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="quest-world-map-zoom-reset"
+                            aria-label={lang === 'ko' ? '배율 초기화' : 'Reset zoom'}
+                            onClick={resetMapView}
+                            className="grid h-9 w-9 place-items-center rounded-sm border border-[#6e6256] bg-[#362c25] text-xs font-black hover:bg-[#4b3e35]"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        {/* Zoomable & Pannable 2D Tile Canvas + Clean Quest Route & Region Names Overlay */}
+                        <div
+                          className="relative w-full origin-center transition-transform duration-75 ease-out will-change-transform"
+                          style={{
+                            transform: `translate3d(${mapPan.x}px, ${mapPan.y}px, 0) scale(${mapZoom})`,
+                          }}
+                        >
                           <WorldTileMapCanvas width={mapW} height={mapH} />
 
-                          {/* Interactive 2D Tile-Coordinate SVG Overlay */}
                           <svg
                             viewBox={`0 0 ${mapW} ${mapH}`}
                             className="absolute inset-0 block h-full w-full select-none"
@@ -1134,312 +1271,153 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                             aria-label={strings.worldMapTab}
                             data-testid="quest-world-map-svg"
                           >
-                          <defs>
-                            <marker
-                              id="quest-arrow-head"
-                              viewBox="0 0 10 10"
-                              refX="7"
-                              refY="5"
-                              markerWidth="4"
-                              markerHeight="4"
-                              orient="auto-start-reverse"
-                            >
-                              <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
-                            </marker>
-                          </defs>
+                            <defs>
+                              <marker
+                                id="quest-arrow-head"
+                                viewBox="0 0 10 10"
+                                refX="7"
+                                refY="5"
+                                markerWidth="4"
+                                markerHeight="4"
+                                orient="auto-start-reverse"
+                              >
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
+                              </marker>
+                            </defs>
 
-                          {/* Central Siege Castle Marker (x=136, y=68) */}
-                          {hud.worldSiege && (
-                            <g
-                              data-testid="quest-map-siege-castle"
-                              className={onEnterSiegeCastle ? 'cursor-pointer' : ''}
-                              onClick={() => {
-                                if (onEnterSiegeCastle) {
-                                  onEnterSiegeCastle();
-                                  onClose();
-                                }
-                              }}
-                            >
-                              <rect
-                                x={136}
-                                y={68}
-                                width={22}
-                                height={16}
-                                rx={2}
-                                fill="#1c1917"
-                                fillOpacity="0.8"
-                                stroke={hud.worldSiege.owner === 'user' ? '#3b82f6' : '#ef4444'}
-                                strokeWidth="1.4"
+                            {/* Kadan's Journey (Ep. 1–40) Quest Route Lines */}
+                            <g pointerEvents="none" data-testid="quest-novel-journey-route">
+                              <polyline
+                                points={overlandRoute}
+                                fill="none"
+                                stroke="#facc15"
+                                strokeWidth={1.8}
+                                strokeDasharray="3.4 2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
                               />
-                              <text
-                                x={147}
-                                y={75.5}
-                                textAnchor="middle"
-                                fontSize="3.8"
-                                fontWeight="900"
-                                fill="#fef08a"
-                              >
-                                {lang === 'ko' ? '공성전' : 'SIEGE'}
-                              </text>
-                              <text
-                                x={147}
-                                y={80.5}
-                                textAnchor="middle"
-                                fontSize="3.2"
-                                fontWeight="800"
-                                fill={hud.worldSiege.active ? '#fca5a5' : '#cbd5e1'}
-                              >
-                                {hud.worldSiege.active
-                                  ? `LIVE ${formatSiegeCountdown(hud.worldSiege.remainingSec)}`
-                                  : formatSiegeCountdown(hud.worldSiege.nextStartSec)}
-                              </text>
+                              <polyline
+                                points={seaRoute}
+                                fill="none"
+                                stroke="#7dd3fc"
+                                strokeWidth={1.6}
+                                strokeDasharray="3 2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <polyline
+                                points={returnRoute}
+                                fill="none"
+                                stroke="#fb7185"
+                                strokeWidth={1.8}
+                                strokeDasharray="3.4 2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                markerEnd="url(#quest-arrow-head)"
+                              />
                             </g>
-                          )}
 
-                          {/* Unopened World Chests */}
-                          {hud.worldChestsSummary
-                            .filter((c) => !c.opened)
-                            .map((c) => (
-                              <rect
-                                key={c.id}
-                                x={c.x - 1.3}
-                                y={c.y - 1.3}
-                                width={2.6}
-                                height={2.6}
-                                fill="#fbbf24"
-                                stroke="#1e293b"
-                                strokeWidth={0.5}
-                              />
-                            ))}
-
-                          {/* Alive Field Elites */}
-                          {hud.worldElitesSummary
-                            .filter((e) => !e.defeated)
-                            .map((e) => (
-                              <polygon
-                                key={e.id}
-                                points={`${e.x},${e.y - 2} ${e.x + 2},${e.y} ${e.x},${e.y + 2} ${e.x - 2},${e.y}`}
-                                fill="#c084fc"
-                                stroke="#1e293b"
-                                strokeWidth={0.5}
-                              />
-                            ))}
-
-                          {/* Full Kadan's Journey (Ep. 1–40) Overland & Siren Strait Sea Quest Route */}
-                          {(() => {
-                            const overlandRoute = ['lm_elwin_village', 'lm_mist_cliff', 'lm_flame_court', 'lm_mist_lake', 'lm_black_sanctum']
-                              .map((id) => landmarkById.get(id))
-                              .filter(Boolean)
-                              .map((p) => `${p!.fieldX},${p!.fieldY}`)
-                              .join(' ');
-                            const seaRoute = ['lm_black_sanctum', 'lm_siren_strait', 'lm_wind_isle', 'lm_castaway_isle']
-                              .map((id) => landmarkById.get(id))
-                              .filter(Boolean)
-                              .map((p) => `${p!.fieldX},${p!.fieldY}`)
-                              .join(' ');
-                            const returnRoute = ['lm_wind_isle', 'lm_dragonhorn_cavern', 'lm_black_citadel']
-                              .map((id) => landmarkById.get(id))
-                              .filter(Boolean)
-                              .map((p) => `${p!.fieldX},${p!.fieldY}`)
-                              .join(' ');
-                            return (
-                              <g pointerEvents="none" data-testid="quest-novel-journey-route">
-                                <polyline
-                                  points={overlandRoute}
-                                  fill="none"
-                                  stroke="#facc15"
-                                  strokeWidth={1.6}
-                                  strokeDasharray="3.2 2.2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                                <polyline
-                                  points={seaRoute}
-                                  fill="none"
-                                  stroke="#7dd3fc"
-                                  strokeWidth={1.5}
-                                  strokeDasharray="2.8 2.2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                                <polyline
-                                  points={returnRoute}
-                                  fill="none"
-                                  stroke="#fb7185"
-                                  strokeWidth={1.6}
-                                  strokeDasharray="3.2 2.2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                />
-                              </g>
-                            );
-                          })()}
-
-                          {/* Active Main Quest (!) Guidance Route Polyline */}
-                          <polyline
-                            data-testid="quest-worldmap-route"
-                            points={routePathAttr}
-                            fill="none"
-                            stroke="#fde047"
-                            strokeWidth={1.3}
-                            strokeDasharray="2.5 2"
-                            markerEnd="url(#quest-arrow-head)"
-                          />
-
-                          {/* 11 Canonical Novel Landmarks plotted at EXACT 2D Field Tile Coordinates */}
-                          {NOVEL_MAP_LANDMARKS.map((lm) => {
-                            const isSelected = activePin.id === lm.id;
-                            const isHere = lm.worldRegionId === hud.currentRegionId;
-                            return (
-                              <g
-                                key={lm.id}
-                                data-testid={`quest-map-region-${lm.id}`}
-                                className="cursor-pointer"
-                                onClick={() => setSelectedNovelPinId(lm.id)}
-                                role="button"
-                                tabIndex={0}
-                                aria-label={`${lm.order}. ${lang === 'ko' ? lm.nameKo : lm.nameEn} (${lm.epBadge})`}
-                              >
-                                <circle cx={lm.fieldX} cy={lm.fieldY} r={10} fill="transparent" />
-                                {isSelected && (
+                            {/* Clean Clickable Region Names Only */}
+                            {NOVEL_MAP_LANDMARKS.map((lm) => {
+                              const isSelected = activePin.id === lm.id;
+                              return (
+                                <g
+                                  key={lm.id}
+                                  data-testid={`quest-map-region-${lm.id}`}
+                                  className="cursor-pointer"
+                                  onClick={() => {
+                                    if (dragStateRef.current.moved) return;
+                                    setSelectedNovelPinId(lm.id);
+                                  }}
+                                  role="button"
+                                  tabIndex={0}
+                                  aria-label={lang === 'ko' ? lm.nameKo : lm.nameEn}
+                                >
+                                  <circle cx={lm.fieldX} cy={lm.fieldY} r={10} fill="transparent" />
                                   <circle
                                     cx={lm.fieldX}
                                     cy={lm.fieldY}
-                                    r={7.5}
-                                    fill="rgba(250, 204, 21, 0.22)"
-                                    stroke="#fde047"
-                                    strokeWidth="1.2"
+                                    r={isSelected ? 3.2 : 2.1}
+                                    fill={isSelected ? '#fde047' : '#ffffff'}
+                                    stroke="#0f172a"
+                                    strokeWidth={0.9}
                                   />
-                                )}
-                                <circle
-                                  cx={lm.fieldX}
-                                  cy={lm.fieldY}
-                                  r={isSelected ? 5.2 : 4.2}
-                                  fill={isSelected ? '#a12f35' : isHere ? '#0284c7' : '#241c17'}
-                                  stroke={isSelected ? '#fde047' : '#faf7f0'}
-                                  strokeWidth={isSelected ? 1.2 : 0.8}
-                                />
-                                <text
-                                  x={lm.fieldX}
-                                  y={lm.fieldY + 1.5}
-                                  textAnchor="middle"
-                                  fontSize={isSelected ? '4.4' : '3.8'}
-                                  fontWeight="900"
-                                  fill="#faf7f0"
-                                >
-                                  {lm.order}
-                                </text>
-                                <text
-                                  x={lm.fieldX}
-                                  y={lm.fieldY - 6.5}
-                                  textAnchor="middle"
-                                  fontSize="4.6"
-                                  fontWeight="900"
-                                  fill={isSelected ? '#fde047' : '#ffffff'}
-                                  stroke="#0f172a"
-                                  strokeWidth="1.4"
-                                  paintOrder="stroke"
-                                >
-                                  {lang === 'ko' ? lm.nameKo : lm.nameEn}
-                                </text>
-                              </g>
-                            );
-                          })}
+                                  <text
+                                    x={lm.fieldX}
+                                    y={lm.fieldY - 4.5}
+                                    textAnchor="middle"
+                                    fontSize={isSelected ? '5.4' : '4.7'}
+                                    fontWeight="900"
+                                    fill={isSelected ? '#fde047' : '#ffffff'}
+                                    stroke="#0f172a"
+                                    strokeWidth="1.5"
+                                    paintOrder="stroke"
+                                  >
+                                    {lang === 'ko' ? lm.nameKo : lm.nameEn}
+                                  </text>
+                                </g>
+                              );
+                            })}
 
-                          {/* Main Quest (!) Objective Marker */}
-                          <g data-testid="quest-worldmap-target">
-                            <circle
-                              cx={hud.questTargetPos.x}
-                              cy={hud.questTargetPos.y}
-                              r={4.6}
-                              fill="#f59e0b"
-                              stroke="#231e19"
-                              strokeWidth={1.0}
-                            />
-                            <text
-                              x={hud.questTargetPos.x}
-                              y={hud.questTargetPos.y + 1.9}
-                              textAnchor="middle"
-                              fontSize="5.8"
-                              fontWeight="900"
-                              fill="#ffffff"
-                            >
-                              !
-                            </text>
-                          </g>
+                            {/* Main Quest (!) Target */}
+                            <g data-testid="quest-worldmap-target" pointerEvents="none">
+                              <circle
+                                cx={hud.questTargetPos.x}
+                                cy={hud.questTargetPos.y}
+                                r={4.2}
+                                fill="#f59e0b"
+                                stroke="#231e19"
+                                strokeWidth={0.9}
+                              />
+                              <text
+                                x={hud.questTargetPos.x}
+                                y={hud.questTargetPos.y + 1.7}
+                                textAnchor="middle"
+                                fontSize="5.4"
+                                fontWeight="900"
+                                fill="#ffffff"
+                              >
+                                !
+                              </text>
+                            </g>
 
-                          {/* Live Kadan Current Position Dot */}
-                          <g data-testid="quest-worldmap-player">
-                            <circle
-                              cx={hud.gridX}
-                              cy={hud.gridY}
-                              r={6.8}
-                              fill="rgba(56, 189, 248, 0.25)"
-                              stroke="#38bdf8"
-                              strokeWidth={1.0}
-                            />
-                            <circle
-                              cx={hud.gridX}
-                              cy={hud.gridY}
-                              r={3.8}
-                              fill="#38bdf8"
-                              stroke="#ffffff"
-                              strokeWidth={1.2}
-                            />
-                          </g>
-                        </svg>
+                            {/* Live Kadan Current Position */}
+                            <g data-testid="quest-worldmap-player" pointerEvents="none">
+                              <circle
+                                cx={hud.gridX}
+                                cy={hud.gridY}
+                                r={6.2}
+                                fill="rgba(56, 189, 248, 0.25)"
+                                stroke="#38bdf8"
+                                strokeWidth={0.9}
+                              />
+                              <circle
+                                cx={hud.gridX}
+                                cy={hud.gridY}
+                                r={3.4}
+                                fill="#38bdf8"
+                                stroke="#ffffff"
+                                strokeWidth={1.1}
+                              />
+                            </g>
+                          </svg>
                         </div>
-
-                        {/* Map-Embedded Kingsmarch Village District */}
-                        {onSpendGold && onGrantGold && onGrantItems && (
-                          <KingsmarchMapOverlay
-                            lang={lang}
-                            heroGold={hud.gold || 0}
-                            heroLevel={hud.level || 1}
-                            variant="modal"
-                            onSpendGold={onSpendGold}
-                            onGrantGold={onGrantGold}
-                            onGrantItems={onGrantItems}
-                            onNotify={onNotify}
-                            onTownStateChange={onTownStateChange}
-                          />
-                        )}
                       </div>
 
-                      {/* Selected Novel Landmark Detail Card + Fast Travel CTA */}
+                      {/* Compact Selected Region Fast Travel Bar */}
                       <div
                         data-testid="quest-novel-landmark-card"
-                        className="rounded-sm border border-[#95877a] bg-[#faf7f0] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+                        className="rounded-sm border border-[#95877a] bg-[#faf7f0] px-3 py-2 flex flex-wrap items-center justify-between gap-2"
                       >
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[10px] font-black text-[#fde047]">
-                              #{activePin.order} · {activePin.epBadge}
-                            </span>
-                            <span className="text-sm font-black text-[#241c17]">
-                              {lang === 'ko' ? activePin.nameKo : activePin.nameEn}
-                            </span>
-                            <span className="text-[11px] font-bold text-[#704c24]">
-                              ({lang === 'ko' ? activePin.subKo : activePin.subEn})
-                            </span>
-                          </div>
-                          <p className="text-xs leading-relaxed text-[#574b42]">
-                            {lang === 'ko' ? activePin.descKo : activePin.descEn}
-                          </p>
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[10px] font-black text-[#fde047]">
+                            {activePin.epBadge}
+                          </span>
+                          <span className="text-xs sm:text-sm font-black text-[#241c17] truncate">
+                            {lang === 'ko' ? activePin.nameKo : activePin.nameEn}
+                          </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                          {onEnterBaseVillage && activePin.worldRegionId === 0 && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onEnterBaseVillage();
-                                onClose();
-                              }}
-                              className="min-h-[44px] rounded-sm border border-[#365f4d] bg-[#ecfdf3] px-3 text-xs font-black text-[#14532d]"
-                            >
-                              {lang === 'ko' ? '엘윈 기지마을' : 'Elwin Base'}
-                            </button>
-                          )}
+                        <div className="flex items-center gap-1.5 shrink-0">
                           {onFastTravelRegion && (
                             <button
                               type="button"
@@ -1455,104 +1433,9 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                           )}
                         </div>
                       </div>
-
-                      {/* 4 Canonical Novel Regions Overview Strip */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {NOVEL_MAP_ZONES.map((z) => (
-                          <div
-                            key={z.id}
-                            className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-2.5 space-y-1"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-black text-[#241c17]">
-                                {lang === 'ko' ? z.titleKo : z.titleEn}
-                              </span>
-                              <span className="shrink-0 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-[#704c24]">
-                                {z.epRange}
-                              </span>
-                            </div>
-                            <p className="text-[11px] leading-snug text-[#574b42]">
-                              {lang === 'ko' ? z.summaryKo : z.summaryEn}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
                     </div>
                   );
                 })()}
-
-                {/* Map Legend & Quest Action */}
-                <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px] font-bold`}>
-                  <div className="flex flex-wrap items-center gap-2.5 text-[#231f1a]">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="inline-block h-2.5 w-2.5 rounded-full border border-white bg-[#38bdf8]" />
-                      {strings.worldMapLegendPlayer}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="inline-flex h-3 w-3 items-center justify-center rounded-full bg-[#f59e0b] text-[8px] font-black text-white">
-                        !
-                      </span>
-                      {strings.worldMapLegendQuest}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="inline-block h-0.5 w-4 border-b-2 border-dashed border-[#ca8a04]" />
-                      {strings.worldMapLegendPath}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#ef4444]" />
-                      {strings.worldMapLegendGateLocked}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="inline-block h-2.5 w-2.5 bg-[#fbbf24]" />
-                      {strings.worldMapLegendChest}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="inline-block h-2.5 w-2.5 rotate-45 bg-[#c084fc]" />
-                      {strings.worldMapLegendElite}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <p className="text-xs leading-relaxed text-[#574b42]">
-                    {strings.worldMapFastTravelHint}
-                  </p>
-                  <button
-                    type="button"
-                    data-testid="quest-worldmap-goto-quest"
-                    onClick={() => onSelectStage(hud.currentStage)}
-                    className={`${overlayPrimary} flex h-auto min-h-12 items-center justify-center gap-2 py-2`}
-                  >
-                    <Play className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      EP {hud.currentStage} · {lang === 'ko' ? hud.stageTitleKo : hud.stageTitleEn}
-                    </span>
-                  </button>
-                </div>
-                {(onFastTravelRegion || onEnterBaseVillage || (hud.worldSiege && onEnterSiegeCastle)) && (
-                  <details className={overlaySection}>
-                    <summary className={`min-h-11 cursor-pointer px-3 py-3 text-xs font-bold ${overlayFocus}`}>
-                      {lang === 'ko' ? '빠른 이동 목적지' : 'Fast travel destinations'}
-                    </summary>
-                    <div className="grid gap-2 p-3 pt-0 sm:grid-cols-2">
-                      {onFastTravelRegion && hud.worldRegions.map((region) => (
-                        <button key={region.id} type="button" className={overlaySecondary} onClick={() => travel(() => onFastTravelRegion(region.id))}>
-                          {lang === 'ko' ? region.nameKo : region.nameEn}
-                        </button>
-                      ))}
-                      {onEnterBaseVillage && (
-                        <button type="button" className={overlaySecondary} onClick={() => travel(onEnterBaseVillage)}>
-                          {lang === 'ko' ? '엘윈 기지마을' : 'Elwin Base Village'}
-                        </button>
-                      )}
-                      {hud.worldSiege && onEnterSiegeCastle && (
-                        <button type="button" className={overlaySecondary} onClick={() => travel(onEnterSiegeCastle)}>
-                          {lang === 'ko' ? '공성전 성채' : 'Siege Castle'}
-                        </button>
-                      )}
-                    </div>
-                  </details>
-                )}
               </div>
             ) : selectedChapter === -3 ? (
               <div data-testid="quest-storybook-view" className="space-y-2.5">
