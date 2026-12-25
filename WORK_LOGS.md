@@ -8149,3 +8149,21 @@
 - **검증**:
   - `npm run build` 통과(`✓ built in 24.04s`), `npx tsc --noEmit` 해당 파일 0에러.
   - Playwright E2E(`/game.html?lang=ko`, `390×844`): AUTO ON 전환 → `page.reload()` 후에도 `aria-pressed="true"` 및 `localStorage.autoPlay === true` 유지 → AUTO OFF 전환 후 재새로고침 시 `aria-pressed="false"` 유지 및 콘솔/페이지 에러 `0`건 확인.
+
+## 2026-12-25 — 공식 웹소설 《눈히어로: 카단의 여정》(전 40화) 기준 전체지도·필드지도 4대 권역 및 10대 거점 리모델링
+- **공식 웹소설 지명·동선 마스터 데이터 신설 (`src/quest/novelWorldMapData.ts`)**:
+  - 위키식/시스템 용어(`섀도우렐름` 등)를 배제하고 공식 웹소설 1~40화 본문 지명만으로 4대 권역과 10대 핵심 거점, 육로·사이렌 해협 해로 여정 동선 정의(한·영 동시 지원):
+    - ① 본토 최북단 설원: **라이트헤븐 왕국(제국) 변경 · 엘윈 마을** (EP 1–7)
+    - ② 본토 중부 내륙 육로: **안개 절벽 · 황야** → **불꽃 궁정** (EP 10) → **안개 호수** (EP 15) → **검은 성전** (EP 18)
+    - ③ 본토 해안과 외해: **사이렌 해협** 너머 **바람섬(은버들 정원)** (EP 17·34) & **무인도** (EP 21–22) → 본토 복귀 **용의 뿔 산맥 · 용의 석굴** (EP 23)
+    - ④ 본토 최심부 어둠의 권역: 최종 결전지 **검은 성채 (파멸의 제단 · 환영의 회랑)** (EP 34–40)
+- **필드지도 리모델링 (`public/quest-assets/maps/snshero_world.json`, `src/quest/assets.ts`, `src/quest/storyCampaign.ts`)**:
+  - `snshero_world.json` 7개 권역명(한·영)을 웹소설 공식 지명으로 전면 정비하고, 기존 1개뿐이던 `landmarks`를 9대 소설 핵심 랜드마크(`lm_elwin_sanctuary`, `lm_mist_cliff_lake`, `lm_mist_lake_shrine`, `lm_silver_willow_garden`, `lm_castaway_catapult`, `red_palace_facade`, `lm_dragonhorn_cavern`, `lm_black_sanctum`, `lm_black_citadel`)로 확장 배치.
+  - `src/quest/assets.ts`에 고해상도 젤다 치비풍 랜드마크 이미지 연결(추후 Google Flow `Nano Banana 3` 전용 랜드마크 시트 및 대륙 지도 일러스트 생성 시 즉시 드랍인 교체 가능 구조).
+  - `src/quest/storyCampaign.ts`의 위키 용어 `섀도우렐름`을 웹소설 공식 표기 `심연 세력`으로 통일.
+- **전체지도 모달 UI 전면 개편 (`src/quest/components/QuestModals.tsx`)**:
+  - 기존 단색 SVG 실루엣을 4대 권역 지형도(최북단 설원·중부 내륙·안개 호수·용의 뿔 산맥·사이렌 해협·바람섬·무인도·검은 성채) + 육로/해로 여정 동선 + 클릭 가능한 10대 거점 핀 + 선택 거점 상세 스토리 카드(즉시 이동 CTA) + 4대 권역 가이드로 리모델링.
+- **검증 결과**:
+  - `npm run build` 통과 (`EXIT=0`, 1,929 modules).
+  - Playwright E2E(`1280×800 ?lang=ko`, `390×844 ?lang=en`): 가로 스크롤 `0px`, 앱 콘솔 에러 `0`건 통과.
+- **후속 예정**: Chrome 원격 디버깅 연결 가능 시 Google Flow `Nano Banana 3`로 대륙 전체지도 일러스트(`16:9`) 및 8대 소설 전용 랜드마크 이미지 시트 생성·교체 예정.

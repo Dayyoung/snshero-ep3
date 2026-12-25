@@ -28,6 +28,11 @@ import type { ChoicePrompt, HudSnapshot, QuestEquipItem, QuestLang, StageClearBa
 import type { TownManagementState } from '../townManagement';
 import { KingsmarchMapOverlay } from './KingsmarchMapOverlay';
 import {
+  NOVEL_JOURNEY_ROUTE_IDS,
+  NOVEL_MAP_LANDMARKS,
+  NOVEL_MAP_ZONES,
+} from '../novelWorldMapData';
+import {
   UNIFIED_OCEAN_COLOR,
   UNIFIED_OCEAN_FOAM,
   UNIFIED_OCEAN_SHADOW,
@@ -790,6 +795,7 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
 }) => {
   // -2: World Map (default), -1: Past Chronicles, -3: Storybook, 0: Unified All Quests (EP 0..40)
   const [selectedChapter, setSelectedChapter] = useState<number>(-2);
+  const [selectedNovelPinId, setSelectedNovelPinId] = useState<string>('lm_elwin_village');
   const titleId = useId();
   const [readingChronicle, setReadingChronicle] = useState<StoryChronicleDef | null>(null);
   const clearedSet = new Set(hud.clearedStages);
@@ -942,434 +948,370 @@ export const CampaignMapModal: React.FC<CampaignMapModalProps> = ({
                   </div>
                 </div>
 
-                {/* Interactive Seamless Open-World SVG Map */}
-                <div className="relative overflow-hidden border border-[#95877a] bg-[#241c17] p-1">
-                  <svg
-                    viewBox={`0 0 ${hud.mapWidth || 280} ${hud.mapHeight || 228}`}
-                    className="block h-auto w-full select-none"
-                    style={{ backgroundColor: UNIFIED_OCEAN_COLOR }}
-                    role="img"
-                    aria-label={strings.worldMapTab}
-                    data-testid="quest-world-map-svg"
-                  >
-                    <defs>
-                      <pattern id="quest-ocean-grid" width="16" height="16" patternUnits="userSpaceOnUse">
-                        <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(224, 244, 255, 0.09)" strokeWidth="0.5" />
-                      </pattern>
-                      <marker
-                        id="quest-arrow-head"
-                        viewBox="0 0 10 10"
-                        refX="7"
-                        refY="5"
-                        markerWidth="4"
-                        markerHeight="4"
-                        orient="auto-start-reverse"
-                      >
-                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
-                      </marker>
-                    </defs>
-                    <rect width={hud.mapWidth || 280} height={hud.mapHeight || 228} fill={UNIFIED_OCEAN_COLOR} />
-                    <rect width={hud.mapWidth || 280} height={hud.mapHeight || 228} fill="url(#quest-ocean-grid)" />
-
-                    {/* Intermittent Generated Ocean Wave Tiles across open sea */}
-                    <g pointerEvents="none" data-testid="quest-world-map-waves">
-                      {buildWorldMapWaveSpots(hud.mapWidth || 280, hud.mapHeight || 228, hud.worldRegions).map(
-                        (spot, idx) => (
-                          <g
-                            key={idx}
-                            transform={`translate(${spot.x}, ${spot.y})`}
-                          >
-                            <g
-                              className="quest-map-wave-tile"
-                              style={{
-                                animationDuration: `${spot.durationSec}s`,
-                                animationDelay: `${spot.delaySec}s`,
-                              }}
+                {/* Official Web Novel (Ep. 1–40) 4-Zone Continent & Siren Strait World Map */}
+                {(() => {
+                  const landmarkById = new Map(NOVEL_MAP_LANDMARKS.map((lm) => [lm.id, lm]));
+                  const activePin =
+                    landmarkById.get(selectedNovelPinId) ||
+                    NOVEL_MAP_LANDMARKS.find((lm) => lm.worldRegionId === hud.currentRegionId) ||
+                    NOVEL_MAP_LANDMARKS[0];
+                  const overlandPts = NOVEL_JOURNEY_ROUTE_IDS.slice(0, 5)
+                    .map((id) => landmarkById.get(id))
+                    .filter(Boolean)
+                    .map((p) => `${p!.mapX},${p!.mapY}`)
+                    .join(' ');
+                  const seaPts = NOVEL_JOURNEY_ROUTE_IDS.slice(4, 9)
+                    .map((id) => landmarkById.get(id))
+                    .filter(Boolean)
+                    .map((p) => `${p!.mapX},${p!.mapY}`)
+                    .join(' ');
+                  const finalPts = NOVEL_JOURNEY_ROUTE_IDS.slice(8)
+                    .map((id) => landmarkById.get(id))
+                    .filter(Boolean)
+                    .map((p) => `${p!.mapX},${p!.mapY}`)
+                    .join(' ');
+                  return (
+                    <div className="space-y-2.5">
+                      <div className="relative overflow-hidden border border-[#95877a] bg-[#16364d] p-1">
+                        <svg
+                          viewBox="0 0 1000 562"
+                          className="block h-auto w-full select-none"
+                          style={{ backgroundColor: UNIFIED_OCEAN_COLOR }}
+                          role="img"
+                          aria-label={strings.worldMapTab}
+                          data-testid="quest-world-map-svg"
+                        >
+                          <defs>
+                            <pattern id="quest-ocean-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+                              <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(224, 244, 255, 0.08)" strokeWidth="1" />
+                            </pattern>
+                            <linearGradient id="novel-snow-grad" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stopColor="#e2f1fb" />
+                              <stop offset="100%" stopColor="#9ecae6" />
+                            </linearGradient>
+                            <linearGradient id="novel-inland-grad" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stopColor="#7a8f63" />
+                              <stop offset="55%" stopColor="#a68a5c" />
+                              <stop offset="100%" stopColor="#6c624e" />
+                            </linearGradient>
+                            <linearGradient id="novel-abyss-grad" x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stopColor="#3b264d" />
+                              <stop offset="100%" stopColor="#1f142b" />
+                            </linearGradient>
+                            <marker
+                              id="quest-arrow-head"
+                              viewBox="0 0 10 10"
+                              refX="7"
+                              refY="5"
+                              markerWidth="6"
+                              markerHeight="6"
+                              orient="auto-start-reverse"
                             >
+                              <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15" />
+                            </marker>
+                          </defs>
+
+                          {/* Deep Ocean + Subtle Cartographic Grid */}
+                          <rect width="1000" height="562" fill={UNIFIED_OCEAN_COLOR} />
+                          <rect width="1000" height="562" fill="url(#quest-ocean-grid)" />
+
+                          {/* Ocean Wave Ripples */}
+                          <g pointerEvents="none" data-testid="quest-world-map-waves" opacity="0.65">
+                            {[
+                              { x: 90, y: 420 },
+                              { x: 240, y: 470 },
+                              { x: 430, y: 455 },
+                              { x: 585, y: 495 },
+                              { x: 750, y: 360 },
+                              { x: 915, y: 310 },
+                              { x: 910, y: 505 },
+                            ].map((sp, i) => (
                               <path
-                                d="M -5 1.4 Q -2.5 2.4 0 1.4 Q 2.5 2.4 5 1.4"
-                                fill="none"
-                                stroke={UNIFIED_OCEAN_SHADOW}
-                                strokeWidth="1.2"
-                                strokeLinecap="round"
-                              />
-                              <path
-                                d="M -5.2 0.2 Q -2.6 -1.5 0 0.2 Q 2.6 -1.5 5.2 0.2"
-                                fill="none"
-                                stroke={UNIFIED_OCEAN_WAVE_MID}
-                                strokeWidth="1.15"
-                                strokeLinecap="round"
-                              />
-                              <path
-                                d="M -3.6 -0.7 Q -2.5 -1.4 -1.4 -0.7 M 1.4 -0.7 Q 2.5 -1.4 3.6 -0.7"
+                                key={i}
+                                d={`M ${sp.x - 18} ${sp.y} Q ${sp.x - 9} ${sp.y - 5} ${sp.x} ${sp.y} Q ${sp.x + 9} ${sp.y + 5} ${sp.x + 18} ${sp.y}`}
                                 fill="none"
                                 stroke={UNIFIED_OCEAN_FOAM}
-                                strokeWidth="0.75"
+                                strokeWidth="2"
                                 strokeLinecap="round"
                               />
-                            </g>
+                            ))}
                           </g>
-                        ),
-                      )}
-                    </g>
 
-                    {/* Unified Molar-Tooth Continent Landmass Silhouette (Crown + 3 Organic Roots) */}
-                    <path
-                      d="M 28 24 Q 84 6 140 16 Q 196 6 252 24 Q 268 58 260 100 Q 268 140 256 186 Q 248 212 232 204 Q 214 192 202 158 Q 192 178 184 196 Q 168 218 140 218 Q 112 218 96 196 Q 88 178 78 158 Q 66 192 48 204 Q 32 212 24 186 Q 12 140 20 100 Q 12 58 28 24 Z"
-                      fill="#2d3b2d"
-                      stroke="#d6c79c"
-                      strokeWidth="2.2"
-                    />
-
-                    {/* 7 Seamless Continent Regions (Unified Landmass) */}
-                    {hud.worldRegions.map((reg) => {
-                      const isCurrent = reg.id === hud.currentRegionId;
-                      const label = lang === 'ko' ? reg.nameKo : reg.nameEn;
-                      const eps = reg.episodes || [];
-                      const epBadge =
-                        eps.length > 1
-                          ? `EP ${Math.min(...eps)}–${Math.max(...eps)}`
-                          : eps.length === 1
-                            ? `EP ${eps[0]}`
-                            : '';
-                      return (
-                        <g
-                          key={reg.id}
-                          data-testid={`quest-map-region-${reg.id}`}
-                          className={onFastTravelRegion ? 'cursor-pointer' : ''}
-                          onClick={() => {
-                            if (onFastTravelRegion) {
-                              onFastTravelRegion(reg.id);
-                              onClose();
-                            }
-                          }}
-                        >
-                          <rect
-                            x={reg.x}
-                            y={reg.y}
-                            width={reg.w}
-                            height={reg.h}
-                            rx={6}
-                            fill={reg.color}
-                            fillOpacity={isCurrent ? 0.42 : 0.24}
-                            stroke={isCurrent ? '#facc15' : 'rgba(255,255,255,0.28)'}
-                            strokeWidth={isCurrent ? 2 : 0.8}
-                            strokeDasharray={isCurrent ? undefined : '3 2'}
+                          {/* Mainland Continent Silhouette (Lighthaven Kingdom / Empire) */}
+                          <path
+                            d="M 65 88 Q 165 28 310 52 Q 490 36 690 46 Q 855 48 938 118 Q 958 205 900 264 Q 805 292 715 298 Q 668 352 612 372 Q 520 398 410 385 Q 290 392 178 360 Q 78 320 52 215 Q 42 140 65 88 Z"
+                            fill="url(#novel-inland-grad)"
+                            stroke="#d6c79c"
+                            strokeWidth="4"
                           />
+
+                          {/* Zone 1: Far Northern Snowfield (Lighthaven Border · Elwin Village) */}
+                          <path
+                            d="M 65 88 Q 165 28 310 52 Q 332 128 286 186 Q 186 218 68 188 Q 48 136 65 88 Z"
+                            fill="url(#novel-snow-grad)"
+                            fillOpacity="0.88"
+                            stroke="#e0f2fe"
+                            strokeWidth="2"
+                          />
+
+                          {/* Zone 2: Mist Lake water pocket in eastern inland cliffs */}
+                          <ellipse cx="525" cy="282" rx="46" ry="24" fill="#2b7cb3" stroke="#bae6fd" strokeWidth="2" />
+
+                          {/* Zone 4: Deepest Dark Domain (Black Citadel / Altar of Ruin) */}
+                          <path
+                            d="M 685 48 Q 855 48 938 118 Q 958 205 900 264 Q 800 278 712 246 Q 668 175 685 48 Z"
+                            fill="url(#novel-abyss-grad)"
+                            fillOpacity="0.92"
+                            stroke="#a855f7"
+                            strokeWidth="2.4"
+                          />
+
+                          {/* Dragonhorn Coastal Mountains silhouette */}
+                          <path
+                            d="M 596 346 L 624 304 L 648 342 L 668 312 L 692 348 Z"
+                            fill="#475569"
+                            stroke="#cbd5e1"
+                            strokeWidth="2"
+                          />
+
+                          {/* Zone 3 Islands across Siren Strait: Wind Isle (Silver Willow Garden) & Castaway Isle */}
+                          <path
+                            d="M 762 406 Q 828 366 902 396 Q 928 446 878 486 Q 802 504 756 462 Q 740 432 762 406 Z"
+                            fill="#2f7d57"
+                            stroke="#a7f3d0"
+                            strokeWidth="3"
+                          />
+                          <path
+                            d="M 642 470 Q 686 446 728 474 Q 736 512 692 526 Q 644 522 636 492 Z"
+                            fill="#a88754"
+                            stroke="#fde68a"
+                            strokeWidth="2.5"
+                          />
+
+                          {/* Siren Strait Water Label */}
                           <text
-                            x={reg.x + reg.w / 2}
-                            y={reg.y + reg.h / 2 - 2}
+                            x="676"
+                            y="418"
                             textAnchor="middle"
-                            fontSize="5.2"
+                            fontSize="13"
                             fontWeight="900"
-                            fill="#f8fafc"
-                            stroke="#0f172a"
-                            strokeWidth="0.6"
+                            fill="#bae6fd"
+                            stroke="#0c2638"
+                            strokeWidth="3"
                             paintOrder="stroke"
                           >
-                            {label}
+                            {lang === 'ko' ? '〜 사이렌 해협 〜' : '〜 Siren Strait 〜'}
                           </text>
-                          {epBadge && (
-                            <text
-                              x={reg.x + reg.w / 2}
-                              y={reg.y + reg.h / 2 + 5.2}
-                              textAnchor="middle"
-                              fontSize="4.1"
-                              fontWeight="800"
-                              fill="#fde047"
-                              stroke="#0f172a"
-                              strokeWidth="0.45"
-                              paintOrder="stroke"
-                            >
-                              {epBadge}
-                            </text>
-                          )}
-                        </g>
-                      );
-                    })}
 
-                    {/* Central Han-Style Great River flowing West <-> East + 4 Wooden Bridges */}
-                    <path
-                      d="M 4 100 Q 46 105 90 99 T 175 101 T 276 100"
-                      fill="none"
-                      stroke="#1d6fa5"
-                      strokeWidth="7.5"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M 4 100 Q 46 105 90 99 T 175 101 T 276 100"
-                      fill="none"
-                      stroke="#7dd3fc"
-                      strokeWidth="1.4"
-                      strokeDasharray="6 6"
-                      opacity="0.7"
-                    />
-                    {(hud.riverBridges || [
-                      { x: 46, y: 102 },
-                      { x: 112, y: 99 },
-                      { x: 166, y: 101 },
-                      { x: 226, y: 100 },
-                    ]).map((br, idx) => (
-                      <rect
-                        key={`bridge-${idx}`}
-                        x={br.x - 2.5}
-                        y={br.y - 5.2}
-                        width={5}
-                        height={10.4}
-                        rx={1}
-                        fill="#b45309"
-                        stroke="#fef3c7"
-                        strokeWidth="0.7"
-                      />
-                    ))}
-
-                    {/* Bottom 3-Zone BrowserQuest Base Village Banner */}
-                    <g
-                      data-testid="quest-map-base-village"
-                      className={onEnterBaseVillage ? 'cursor-pointer' : ''}
-                      onClick={() => {
-                        if (onEnterBaseVillage) {
-                          onEnterBaseVillage();
-                          onClose();
-                        }
-                      }}
-                    >
-                      <rect
-                        x={34}
-                        y={160}
-                        width={212}
-                        height={31}
-                        rx={5}
-                        fill="#3f6212"
-                        fillOpacity={hud.inBaseVillage ? 0.65 : 0.45}
-                        stroke={hud.inBaseVillage ? '#facc15' : '#bef264'}
-                        strokeWidth={hud.inBaseVillage ? 2 : 1.2}
-                      />
-                      <text
-                        x={76}
-                        y={173}
-                        textAnchor="middle"
-                        fontSize="4.6"
-                        fontWeight="900"
-                        fill="#fde047"
-                        stroke="#0f172a"
-                        strokeWidth="0.5"
-                        paintOrder="stroke"
-                      >
-                        {lang === 'ko' ? '기본구역' : 'BASIC ZONE'}
-                      </text>
-                      <text
-                        x={144}
-                        y={173}
-                        textAnchor="middle"
-                        fontSize="4.6"
-                        fontWeight="900"
-                        fill="#fca5a5"
-                        stroke="#0f172a"
-                        strokeWidth="0.5"
-                        paintOrder="stroke"
-                      >
-                        {lang === 'ko' ? '전투구역' : 'COMBAT ZONE'}
-                      </text>
-                      <text
-                        x={208}
-                        y={173}
-                        textAnchor="middle"
-                        fontSize="4.6"
-                        fontWeight="900"
-                        fill="#7dd3fc"
-                        stroke="#0f172a"
-                        strokeWidth="0.5"
-                        paintOrder="stroke"
-                      >
-                        {lang === 'ko' ? '오락구역' : 'ARCADE ZONE'}
-                      </text>
-                      <text
-                        x={140}
-                        y={184}
-                        textAnchor="middle"
-                        fontSize="4.3"
-                        fontWeight="800"
-                        fill="#f8fafc"
-                        stroke="#0f172a"
-                        strokeWidth="0.45"
-                        paintOrder="stroke"
-                      >
-                        {lang === 'ko'
-                          ? '🏠 3구역 엘윈 기지마을 (클릭 이동)'
-                          : '🏠 3-Zone Elwin Base Village (Click to Travel)'}
-                      </text>
-                    </g>
-
-                    {/* Central Siege Castle Marker (Red = AI Owned / Blue = User Owned + Countdown) */}
-                    {hud.worldSiege && (
-                      <g
-                        data-testid="quest-map-siege-castle"
-                        className={onEnterSiegeCastle ? 'cursor-pointer' : ''}
-                        onClick={() => {
-                          if (onEnterSiegeCastle) {
-                            onEnterSiegeCastle();
-                            onClose();
-                          }
-                        }}
-                      >
-                        <rect
-                          x={124}
-                          y={70}
-                          width={28}
-                          height={21}
-                          rx={3}
-                          fill="#1c1917"
-                          fillOpacity="0.88"
-                          stroke={hud.worldSiege.owner === 'user' ? '#3b82f6' : '#ef4444'}
-                          strokeWidth="1.8"
-                        />
-                        <line x1={138} y1={79} x2={138} y2={67} stroke="#f8fafc" strokeWidth="1.2" />
-                        <polygon
-                          points="138,67 148,70 138,74"
-                          fill={hud.worldSiege.owner === 'user' ? '#2563eb' : '#dc2626'}
-                        />
-                        <text
-                          x={138}
-                          y={83}
-                          textAnchor="middle"
-                          fontSize="4.1"
-                          fontWeight="900"
-                          fill="#fef08a"
-                        >
-                          {lang === 'ko' ? '공성전 성채' : 'SIEGE'}
-                        </text>
-                        <text
-                          x={138}
-                          y={88.5}
-                          textAnchor="middle"
-                          fontSize="3.6"
-                          fontWeight="800"
-                          fill={hud.worldSiege.active ? '#fca5a5' : '#cbd5e1'}
-                        >
-                          {hud.worldSiege.active
-                            ? `LIVE ${formatSiegeCountdown(hud.worldSiege.remainingSec)}`
-                            : formatSiegeCountdown(hud.worldSiege.nextStartSec)}
-                        </text>
-                      </g>
-                    )}
-
-                    {/* 39 Sequential Continent Gates / Bridges */}
-                    {hud.worldGates.map((g) => (
-                      <g key={g.id} data-testid={`quest-map-gate-${g.id}`}>
-                        <circle
-                          cx={g.x}
-                          cy={g.y}
-                          r={2.5}
-                          fill={g.unlocked ? '#22c55e' : '#ef4444'}
-                          stroke="#0f172a"
-                          strokeWidth={0.8}
-                        />
-                        {!g.unlocked && (
+                          {/* Continent Banner Title */}
                           <text
-                            x={g.x}
-                            y={g.y + 1.0}
+                            x="475"
+                            y="86"
                             textAnchor="middle"
-                            fontSize="2.7"
+                            fontSize="16"
                             fontWeight="900"
-                            fill="#ffffff"
+                            fill="#fef3c7"
+                            stroke="#241c17"
+                            strokeWidth="4"
+                            paintOrder="stroke"
                           >
-                            🔒
+                            {lang === 'ko'
+                              ? '라이트헤븐 왕국 · 카단의 여정 (1~40화)'
+                              : "Lighthaven Kingdom · Kadan's Journey (Ep. 1–40)"}
                           </text>
+
+                          {/* Journey Route Lines: Overland (Solid Gold), Sea Strait (Dashed Cyan), Final March (Crimson-Gold) */}
+                          <polyline
+                            data-testid="quest-worldmap-route"
+                            points={overlandPts}
+                            fill="none"
+                            stroke="#facc15"
+                            strokeWidth="3.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            markerEnd="url(#quest-arrow-head)"
+                          />
+                          <polyline
+                            points={seaPts}
+                            fill="none"
+                            stroke="#38bdf8"
+                            strokeWidth="3"
+                            strokeDasharray="8 6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            markerEnd="url(#quest-arrow-head)"
+                          />
+                          <polyline
+                            points={finalPts}
+                            fill="none"
+                            stroke="#f43f5e"
+                            strokeWidth="3.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            markerEnd="url(#quest-arrow-head)"
+                          />
+
+                          {/* 10 Canonical Novel Landmarks (Clickable Pins) */}
+                          {NOVEL_MAP_LANDMARKS.map((lm) => {
+                            const isSelected = activePin.id === lm.id;
+                            const isHere = lm.worldRegionId === hud.currentRegionId;
+                            return (
+                              <g
+                                key={lm.id}
+                                data-testid={`quest-map-region-${lm.id}`}
+                                className="cursor-pointer"
+                                onClick={() => setSelectedNovelPinId(lm.id)}
+                              >
+                                {isHere && (
+                                  <circle
+                                    cx={lm.mapX}
+                                    cy={lm.mapY}
+                                    r={21}
+                                    fill="none"
+                                    stroke="#38bdf8"
+                                    strokeWidth="3"
+                                    strokeDasharray="5 3"
+                                  />
+                                )}
+                                <circle
+                                  cx={lm.mapX}
+                                  cy={lm.mapY}
+                                  r={isSelected ? 15 : 12}
+                                  fill={isSelected ? '#a12f35' : isHere ? '#0284c7' : '#241c17'}
+                                  stroke={isSelected ? '#fde047' : '#faf7f0'}
+                                  strokeWidth={isSelected ? 3.2 : 2.2}
+                                />
+                                <text
+                                  x={lm.mapX}
+                                  y={lm.mapY + 4.5}
+                                  textAnchor="middle"
+                                  fontSize="12"
+                                  fontWeight="900"
+                                  fill="#faf7f0"
+                                >
+                                  {lm.order}
+                                </text>
+                                <text
+                                  x={lm.mapX}
+                                  y={lm.mapY - 19}
+                                  textAnchor="middle"
+                                  fontSize="13.5"
+                                  fontWeight="900"
+                                  fill={isSelected ? '#fde047' : '#ffffff'}
+                                  stroke="#1c1917"
+                                  strokeWidth="3.5"
+                                  paintOrder="stroke"
+                                >
+                                  {lang === 'ko' ? lm.nameKo : lm.nameEn}
+                                </text>
+                                <text
+                                  x={lm.mapX}
+                                  y={lm.mapY + 29}
+                                  textAnchor="middle"
+                                  fontSize="10.5"
+                                  fontWeight="800"
+                                  fill="#fef08a"
+                                  stroke="#1c1917"
+                                  strokeWidth="2.8"
+                                  paintOrder="stroke"
+                                >
+                                  {lm.epBadge}
+                                </text>
+                              </g>
+                            );
+                          })}
+                        </svg>
+
+                        {/* Map-Embedded Kingsmarch Village District */}
+                        {onSpendGold && onGrantGold && onGrantItems && (
+                          <KingsmarchMapOverlay
+                            lang={lang}
+                            heroGold={hud.gold || 0}
+                            heroLevel={hud.level || 1}
+                            variant="modal"
+                            onSpendGold={onSpendGold}
+                            onGrantGold={onGrantGold}
+                            onGrantItems={onGrantItems}
+                            onNotify={onNotify}
+                            onTownStateChange={onTownStateChange}
+                          />
                         )}
-                      </g>
-                    ))}
+                      </div>
 
-                    {/* Unopened World Chests */}
-                    {hud.worldChestsSummary
-                      .filter((c) => !c.opened)
-                      .map((c) => (
-                        <rect
-                          key={c.id}
-                          x={c.x - 1.3}
-                          y={c.y - 1.3}
-                          width={2.6}
-                          height={2.6}
-                          fill="#fbbf24"
-                          stroke="#1e293b"
-                          strokeWidth={0.5}
-                        />
-                      ))}
-
-                    {/* Alive Field Elites */}
-                    {hud.worldElitesSummary
-                      .filter((e) => !e.defeated)
-                      .map((e) => (
-                        <polygon
-                          key={e.id}
-                          points={`${e.x},${e.y - 2} ${e.x + 2},${e.y} ${e.x},${e.y + 2} ${e.x - 2},${e.y}`}
-                          fill="#c084fc"
-                          stroke="#1e293b"
-                          strokeWidth={0.5}
-                        />
-                      ))}
-
-                    {/* Main Quest (!) Guidance Route Polyline */}
-                    <polyline
-                      data-testid="quest-worldmap-route"
-                      points={routePathAttr}
-                      fill="none"
-                      stroke="#facc15"
-                      strokeWidth={1.6}
-                      strokeDasharray="3 2"
-                      markerEnd="url(#quest-arrow-head)"
-                    />
-
-                    {/* Main Quest (!) Objective Marker */}
-                    <g data-testid="quest-worldmap-target">
-                      <circle
-                        cx={hud.questTargetPos.x}
-                        cy={hud.questTargetPos.y}
-                        r={5}
-                        fill="#f59e0b"
-                        stroke="#231e19"
-                        strokeWidth={1.1}
-                      />
-                      <text
-                        x={hud.questTargetPos.x}
-                        y={hud.questTargetPos.y + 2.2}
-                        textAnchor="middle"
-                        fontSize="6.5"
-                        fontWeight="900"
-                        fill="#ffffff"
+                      {/* Selected Novel Landmark Detail Card + Fast Travel CTA */}
+                      <div
+                        data-testid="quest-novel-landmark-card"
+                        className="rounded-sm border border-[#95877a] bg-[#faf7f0] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
                       >
-                        !
-                      </text>
-                    </g>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-sm bg-[#241c17] px-1.5 py-0.5 text-[10px] font-black text-[#fde047]">
+                              #{activePin.order} · {activePin.epBadge}
+                            </span>
+                            <span className="text-sm font-black text-[#241c17]">
+                              {lang === 'ko' ? activePin.nameKo : activePin.nameEn}
+                            </span>
+                            <span className="text-[11px] font-bold text-[#704c24]">
+                              ({lang === 'ko' ? activePin.subKo : activePin.subEn})
+                            </span>
+                          </div>
+                          <p className="text-xs leading-relaxed text-[#574b42]">
+                            {lang === 'ko' ? activePin.descKo : activePin.descEn}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {onEnterBaseVillage && activePin.worldRegionId === 0 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onEnterBaseVillage();
+                                onClose();
+                              }}
+                              className="min-h-[44px] rounded-sm border border-[#365f4d] bg-[#ecfdf3] px-3 text-xs font-black text-[#14532d]"
+                            >
+                              {lang === 'ko' ? '엘윈 기지마을' : 'Elwin Base'}
+                            </button>
+                          )}
+                          {onFastTravelRegion && (
+                            <button
+                              type="button"
+                              data-testid="quest-novel-fast-travel-btn"
+                              onClick={() => {
+                                onFastTravelRegion(activePin.worldRegionId);
+                                onClose();
+                              }}
+                              className="min-h-[44px] rounded-sm border border-[#7d2126] bg-[#a12f35] px-4 text-xs font-black text-[#faf7f0]"
+                            >
+                              {lang === 'ko' ? '이 지역으로 이동' : 'Travel Here'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
 
-                    {/* Kadan Current Position Marker */}
-                    <g data-testid="quest-worldmap-player">
-                      <circle
-                        cx={hud.gridX}
-                        cy={hud.gridY}
-                        r={4.2}
-                        fill="#38bdf8"
-                        stroke="#ffffff"
-                        strokeWidth={1.2}
-                      />
-                    </g>
-                  </svg>
-
-                  {/* Map-Embedded Kingsmarch Village District (4 plots directly at map bottom) */}
-                  {onSpendGold && onGrantGold && onGrantItems && (
-                    <KingsmarchMapOverlay
-                      lang={lang}
-                      heroGold={hud.gold || 0}
-                      heroLevel={hud.level || 1}
-                      variant="modal"
-                      onSpendGold={onSpendGold}
-                      onGrantGold={onGrantGold}
-                      onGrantItems={onGrantItems}
-                      onNotify={onNotify}
-                      onTownStateChange={onTownStateChange}
-                    />
-                  )}
-                </div>
+                      {/* 4 Canonical Novel Regions Overview Strip */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {NOVEL_MAP_ZONES.map((z) => (
+                          <div
+                            key={z.id}
+                            className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-2.5 space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-black text-[#241c17]">
+                                {lang === 'ko' ? z.titleKo : z.titleEn}
+                              </span>
+                              <span className="shrink-0 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-1.5 py-0.5 text-[10px] font-black text-[#704c24]">
+                                {z.epRange}
+                              </span>
+                            </div>
+                            <p className="text-[11px] leading-snug text-[#574b42]">
+                              {lang === 'ko' ? z.summaryKo : z.summaryEn}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Map Legend & Quest Action */}
                 <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px] font-bold`}>

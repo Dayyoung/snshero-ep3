@@ -115,6 +115,16 @@ const STORY_UI: Record<string, string> = {
 // Only the Red Palace exterior facade (crafted in 16x16 BrowserQuest pixel art) is loaded as a custom landmark.
 const CUSTOM_PIXEL_LANDMARKS: Record<string, string> = {
   'bldg-red_palace_facade': '/quest-assets/palace/red_palace_facade.png',
+  // Official Web Novel (Ep. 1-40) 8 Canonical Field Landmarks (high-res Zelda-chibi assets;
+  // ready for drop-in replacement once dedicated Nano Banana 3 landmark sheets are generated)
+  'bldg-lm_elwin_sanctuary': '/quest-assets/buildings/fac_altar.webp',
+  'bldg-lm_mist_cliff_lake': '/dia-assets/world/props/prop_cliff_rock.webp',
+  'bldg-lm_mist_lake_shrine': '/dia-assets/world/props/prop_shrine.webp',
+  'bldg-lm_silver_willow_garden': '/dia-assets/world/props/prop_oak_tree.webp',
+  'bldg-lm_castaway_catapult': '/quest-assets/buildings/harbor_trade.webp',
+  'bldg-lm_dragonhorn_cavern': '/quest-assets/buildings/frost_mine.webp',
+  'bldg-lm_black_sanctum': '/dia-assets/world/props/prop_pillar.webp',
+  'bldg-lm_black_citadel': '/quest-assets/buildings/siege_castle.webp',
   'elwin-house-red': '/quest-assets/buildings/elwin_house_red.webp',
   'elwin-house-blue': '/quest-assets/buildings/elwin_house_blue.webp',
   'elwin-house-gold': '/quest-assets/buildings/elwin_house_gold.webp',
