@@ -8347,3 +8347,22 @@
   - 전수 정합성 검증: `totalBuilds: 50`, `uniqueBuilds: 50`, `dupes: []`, `missingSkills: []`, `missingIcons: []` (100% 통과).
   - `npm run build` 통과 (exit 0).
   - Playwright 실측 E2E (`mobile-ko` 390×844 `?lang=ko` · `desktop-en` 1280×800 `?lang=en`): 성기사 7종 / 원소술사 7종(`체라`, `노바 에쉴`) / 야만용사 6종(`휠윈드`) 정상 표시, 터치 타깃 최소 높이 `87px`(모바일)/`118px`(데스크톱), 가로 스크롤 `overflowX: 0`, 콘솔·페이지 오류 0건.
+
+
+## [2026-12-26 21:47 KST] 액트 보스(EP 10·20·30·38) 급격한 난이도 절벽 완화 및 점진적 곡선 조정
+- **원인 분석**:
+  - 기존에는 챕터 보스 배율(`storyCampaign.ts`: `1.65×` vs 일반 `1.25×`) 위에 액트 보스 전용 배율(`diaActBossConfig.ts`: `hpMult 2.2~3.0`, `dmgMult 1.35~1.55`)과 환생 가중치(`rpgData.ts`: `reinc >= 1` 시 `actBoss.hpMult * (1 + reinc * 0.2)`)가 **3중 곱연산**되어, 1환생 기준 EP 9 → EP 10에서 보스 체력이 **약 3.76배**, 공격력이 **약 1.74배** 급증하는 진행 불가 절벽이 발생.
+  - 액트 보스 공격/장판 쿨타임까지 일반 보스 대비 크게 단축(`telegraphIntervalMult 0.66~0.78`, `bossTelegraphTimer 1.45s`)되어 패턴 회피·생존 여유가 부족했음.
+- **주요 변경 내역**:
+  - `src/dia/diaActBossConfig.ts`: 4대 액트 보스 배율을 점진적으로 완화
+    - ACT 1 (EP 10 재상 루시안): `hpMult 2.2→1.25`, `dmgMult 1.35→1.08`, `telegraphIntervalMult 0.78→0.92`
+    - ACT 2 (EP 20 심연용 리바이어던): `hpMult 2.4→1.35`, `dmgMult 1.40→1.12`, `telegraphIntervalMult 0.74→0.89`
+    - ACT 3 (EP 30 반역 맹장 바르가스트): `hpMult 2.6→1.45`, `dmgMult 1.45→1.16`, `telegraphIntervalMult 0.70→0.86`
+    - ACT 4 (EP 38 심연화신 루시안): `hpMult 3.0→1.60`, `dmgMult 1.55→1.22`, `telegraphIntervalMult 0.66→0.82`
+  - `src/quest/rpgData.ts`: `actBossHpScale` / `actBossDmgScale`의 `reinc >= 1` 불연속 급증을 제거하고 연속 곡선(`1 + (mult - 1) * scale`)으로 통일 (1환생 EP 9→10 HP 상승폭 `3.76× → 1.56×`, DMG 상승폭 `1.74× → 1.13×`).
+  - `src/quest/storyCampaign.ts`: 챕터 말미 보스(`stageType === 'boss'`)와 중간 보스(`midboss`)의 배율 격차 완화 (`hpMult 1.65/1.35/1.25 → 1.38/1.26/1.18`, `atkMult 1.35/1.20 → 1.24/1.16`).
+  - `src/quest/arenaEngine.ts`: 액트 보스 초기 공격/장판 쿨타임 완화 (`bossAttackTimer` `1.55→1.70s` / `1.15→1.28s`, `bossTelegraphTimer` `2.15→2.75s` / `1.45→1.95s`).
+  - `src/dia/diaBossPatternsPatch.ts`: ACT 2 리바이어던 패시브 홀리 프리즈 오라 완화 (`0.95s / 195px / 14% → 1.25s / 175px / 9%`).
+- **검증 결과**:
+  - `npm run build` 통과 (exit 0).
+  - Playwright E2E (`mobile-ko` 390×844 `?lang=ko` · `desktop-en` 1280×800 `?lang=en`): `canvasCount: 1`, `overflowX: 0`, 콘솔·페이지 오류 `0건`.

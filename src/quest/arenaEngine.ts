@@ -3442,15 +3442,15 @@ export class QuestArenaEngine {
       bossAttackTimer:
         reinc === 0
           ? actBoss
-            ? 1.55
+            ? 1.7
             : 1.85
-          : Math.max(0.75, (actBoss ? 1.15 : 1.35) - reinc * 0.12),
+          : Math.max(0.95, (actBoss ? 1.28 : 1.38) - reinc * 0.08),
       bossTelegraphTimer:
         reinc === 0
           ? actBoss
-            ? 2.15
+            ? 2.75
             : 3.2
-          : Math.max(1.05, (actBoss ? 1.45 : 2.2) - reinc * 0.18),
+          : Math.max(1.5, (actBoss ? 1.95 : 2.25) - reinc * 0.12),
       chillUntil: 0,
     };
     if (actBoss) {

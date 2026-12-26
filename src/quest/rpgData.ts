@@ -1959,14 +1959,10 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
         : 36 + Math.min(24, Math.floor((safeEp - 1) * 0.55)) + (reinc - 2) * 14;
   const actBoss = getDiaActBossForEpisode(safeEp, 'episode');
   const actBossHpScale = actBoss
-    ? reinc === 0
-      ? 1 + (actBoss.hpMult - 1) * 0.45
-      : actBoss.hpMult * (1 + reinc * 0.2)
+    ? 1 + (actBoss.hpMult - 1) * (reinc === 0 ? 0.65 : Math.min(1.15, 0.85 + reinc * 0.1))
     : 1;
   const actBossDmgScale = actBoss
-    ? reinc === 0
-      ? 1 + (actBoss.dmgMult - 1) * 0.35
-      : actBoss.dmgMult * (1 + reinc * 0.22)
+    ? 1 + (actBoss.dmgMult - 1) * (reinc === 0 ? 0.6 : Math.min(1.1, 0.8 + reinc * 0.1))
     : 1;
   const durationSec = Math.min(40, 21 + Math.floor((safeEp - 1) * 0.48));
   const theme = getArenaThemeForEpisode(safeEp, stage.zone);

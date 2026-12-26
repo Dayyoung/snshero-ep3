@@ -1663,8 +1663,8 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
     isBoss: true,
     nameKo: bp.bossNameKo,
     nameEn: bp.bossNameEn,
-    hpMult: isEp1 ? 0.85 : stageType === 'boss' ? scaleHp * 1.65 : stageType === 'midboss' ? scaleHp * 1.35 : scaleHp * 1.25,
-    atkMult: isEp1 ? 0.95 : stageType === 'boss' ? scaleAtk * 1.35 : scaleAtk * 1.2,
+    hpMult: isEp1 ? 0.85 : stageType === 'boss' ? scaleHp * 1.38 : stageType === 'midboss' ? scaleHp * 1.26 : scaleHp * 1.18,
+    atkMult: isEp1 ? 0.95 : stageType === 'boss' ? scaleAtk * 1.24 : scaleAtk * 1.16,
     bossCutoutUrl: bp.bossPortrait,
     bossTitleKo: bp.bossTitleKo,
     bossTitleEn: bp.bossTitleEn,
@@ -1687,7 +1687,7 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
   if (stageType === 'midboss') {
     return [
       { mobs: [{ kind: bp.eliteMob, count: 2, hpMult: scaleHp * 0.9, atkMult: scaleAtk * 1.05 }] },
-      { mobs: [{ kind: bp.gruntMob, count: 1, hpMult: scaleHp * 0.9, atkMult: scaleAtk }, { ...bossSpec, hpMult: scaleHp * 1.35 }] },
+      { mobs: [{ kind: bp.gruntMob, count: 1, hpMult: scaleHp * 0.9, atkMult: scaleAtk }, { ...bossSpec, hpMult: scaleHp * 1.26 }] },
     ];
   }
   if (stageType === 'trial') {
@@ -1699,7 +1699,7 @@ function buildWavesForStage(bp: RawEpisodeBlueprint, chapter: number, stageType:
   // Chapter finale boss
   return [
     { mobs: [{ kind: bp.gruntMob, count: 2, hpMult: scaleHp * 0.9, atkMult: scaleAtk }, { kind: bp.eliteMob, count: 1, hpMult: scaleHp, atkMult: scaleAtk * 1.05 }] },
-    { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp, atkMult: scaleAtk * 1.05 }, { ...bossSpec, hpMult: scaleHp * 1.65 }] },
+    { mobs: [{ kind: bp.eliteMob, count: 1, hpMult: scaleHp, atkMult: scaleAtk * 1.05 }, { ...bossSpec, hpMult: scaleHp * 1.38 }] },
   ];
 }
 

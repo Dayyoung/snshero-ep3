@@ -155,27 +155,27 @@ export function installDiaBossPatterns(): void {
         ? boss.__actBossSpec || getDiaActBossForEpisode(ep, this.config?.mode)
         : null;
 
-      // Duriel-archetype Act 2 Passive Holy Freeze Aura pulse every 0.95s
+      // Duriel-archetype Act 2 Passive Holy Freeze Aura pulse every 1.25s
       if (boss && actSpec?.id === 'act2_leviathan') {
-        boss.__holyFreezeCd = (boss.__holyFreezeCd ?? 0.6) - dt;
+        boss.__holyFreezeCd = (boss.__holyFreezeCd ?? 0.85) - dt;
         if (boss.__holyFreezeCd <= 0) {
-          boss.__holyFreezeCd = 0.95;
+          boss.__holyFreezeCd = 1.25;
           this.effects?.push({
             x: boss.x,
             y: boss.y,
-            radius: 195,
+            radius: 175,
             color: '#38bdf8',
             life: 0.42,
             maxLife: 0.42,
             kind: 'ring',
           });
           const distToPlayer = Math.hypot(this.playerX - boss.x, this.playerY - boss.y);
-          if (distToPlayer <= 195) {
+          if (distToPlayer <= 175) {
             this.spawnParticles?.(this.playerX, this.playerY, '#7dd3fc', 4);
             if (this.invincibleTimer <= 0) {
               this.__diaIncomingDmgKind = 'cold';
               this.__diaIncomingAttackerMob = null;
-              this.applyDamageToPlayer?.(Math.max(4, Math.round(boss.dmg * 0.14)), this.cachedStats?.armor || 0);
+              this.applyDamageToPlayer?.(Math.max(4, Math.round(boss.dmg * 0.09)), this.cachedStats?.armor || 0);
             }
           }
         }
