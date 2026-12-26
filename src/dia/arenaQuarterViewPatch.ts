@@ -1153,7 +1153,7 @@ export function installArenaQuarterViewMode(): void {
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
         ctx.strokeStyle = 'rgba(0,0,0,0.82)';
-        const label = `🛡️ ${z.life.toFixed(1)}s`;
+        const label = this.lang === 'ko' ? `방어막 ${z.life.toFixed(1)}s` : `SHIELD ${z.life.toFixed(1)}s`;
         ctx.strokeText(label, 0, -shieldSize * 0.84);
         ctx.fillStyle = '#e0f2fe';
         ctx.fillText(label, 0, -shieldSize * 0.84);
@@ -1168,48 +1168,65 @@ export function installArenaQuarterViewMode(): void {
         const bob = reduceMotion ? 0 : Math.sin(this.elapsedSec * 4.4 + dr.x * 0.08 + dr.y * 0.05) * 3.2 * zoomScale;
         if (dr.kind === 'equip' && dr.equip) {
           const d2 = (dr.equip as any).__diaDrop;
-          const isMythic = dr.equip.rarity === 'mythic';
-          const isLegendary = dr.equip.rarity === 'legendary';
+          const tier = d2?.visualTier as string | undefined;
+          const isHighDrop = tier === 'unique' || tier === 'rune' || (!d2 && dr.equip.rarity === 'mythic');
+          const isSetDrop = tier === 'set' || (!d2 && dr.equip.rarity === 'legendary');
+          const isRareDrop = tier === 'rare' || (!d2 && dr.equip.rarity === 'rare');
+          const showBeam = isHighDrop || isSetDrop || isRareDrop;
           const beamCol = d2?.beamColor
             ? d2.beamColor
-            : isMythic
-              ? '#f43f5e'
-              : isLegendary
-                ? '#fb923c'
-                : dr.equip.rarity === 'rare'
+            : isHighDrop
+              ? '#f59e0b'
+              : isSetDrop
+                ? '#22c55e'
+                : isRareDrop
                   ? '#facc15'
-                  : '#38bdf8';
+                  : '#60a5fa';
           const labelCol = d2?.groundColor || beamCol;
-          const beamH = (isMythic ? 360 : isLegendary ? 240 : dr.equip.rarity === 'rare' ? 110 : 72) * zoomScale;
-          const beamW = (isMythic ? 34 : isLegendary ? 24 : 12) * zoomScale;
-          ctx.save();
-          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
-          const beamGrad = ctx.createLinearGradient(sx, sy + 4 * zoomScale, sx, sy - beamH);
-          beamGrad.addColorStop(0, beamCol);
-          beamGrad.addColorStop(0.45, isMythic ? 'rgba(232,121,249,0.55)' : isLegendary ? 'rgba(251,146,60,0.42)' : 'rgba(56,189,248,0.22)');
-          beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.globalAlpha = isMythic ? 0.68 : isLegendary ? 0.54 : 0.34;
-          ctx.fillStyle = beamGrad;
-          ctx.fillRect(sx - beamW / 2, sy - beamH, beamW, beamH + 4 * zoomScale);
-          ctx.globalAlpha = isMythic ? 0.92 : isLegendary ? 0.8 : 0.65;
-          ctx.fillStyle = '#ffffff';
-          const spineW = (isMythic ? 8 : isLegendary ? 6 : 4) * zoomScale;
-          ctx.fillRect(sx - spineW * 0.5, sy - beamH * 0.72, spineW, beamH * 0.72 + 4 * zoomScale);
-          ctx.globalAlpha = 0.9;
-          const haloPulse = ((isMythic ? 26 : isLegendary ? 20 : 14) + (reduceMotion ? 0 : Math.sin(this.elapsedSec * 5.5 + dr.x) * 3.5)) * zoomScale;
-          ctx.strokeStyle = beamCol;
-          ctx.lineWidth = (isMythic ? 2.8 : isLegendary ? 2.2 : 1.6) * zoomScale;
-          ctx.beginPath();
-          ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse, haloPulse * 0.48, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          if (isMythic || isLegendary) {
-            ctx.strokeStyle = d2 ? labelCol : isMythic ? '#f0abfc' : '#fde047';
-            ctx.lineWidth = 1.6 * zoomScale;
+          const midGlow =
+            tier === 'set'
+              ? 'rgba(34,197,94,0.48)'
+              : tier === 'rune'
+                ? 'rgba(249,115,22,0.52)'
+                : isHighDrop
+                  ? 'rgba(245,158,11,0.52)'
+                  : 'rgba(250,204,21,0.32)';
+
+          if (showBeam) {
+            const beamH = (isHighDrop ? 320 : isSetDrop ? 230 : 96) * zoomScale;
+            const beamW = (isHighDrop ? 32 : isSetDrop ? 22 : 11) * zoomScale;
+            ctx.save();
+            if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+            const beamGrad = ctx.createLinearGradient(sx, sy + 4 * zoomScale, sx, sy - beamH);
+            beamGrad.addColorStop(0, beamCol);
+            beamGrad.addColorStop(0.45, midGlow);
+            beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = isHighDrop ? 0.68 : isSetDrop ? 0.54 : 0.34;
+            ctx.fillStyle = beamGrad;
+            ctx.fillRect(sx - beamW / 2, sy - beamH, beamW, beamH + 4 * zoomScale);
+            ctx.globalAlpha = isHighDrop ? 0.88 : isSetDrop ? 0.74 : 0.48;
+            ctx.fillStyle = '#ffffff';
+            const spineW = (isHighDrop ? 6 : isSetDrop ? 4.5 : 2.5) * zoomScale;
+            ctx.fillRect(sx - spineW * 0.5, sy - beamH * 0.68, spineW, beamH * 0.68 + 4 * zoomScale);
+            ctx.globalAlpha = 0.9;
+            const haloPulse =
+              ((isHighDrop ? 25 : isSetDrop ? 20 : 14) +
+                (reduceMotion ? 0 : Math.sin(this.elapsedSec * 5.5 + dr.x) * 3.2)) *
+              zoomScale;
+            ctx.strokeStyle = beamCol;
+            ctx.lineWidth = (isHighDrop ? 2.6 : isSetDrop ? 2.1 : 1.5) * zoomScale;
             ctx.beginPath();
-            ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse * 1.45, haloPulse * 0.65, 0, 0, Math.PI * 2);
+            ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse, haloPulse * 0.48, 0, 0, Math.PI * 2);
             ctx.stroke();
+            if (isHighDrop || isSetDrop) {
+              ctx.strokeStyle = labelCol;
+              ctx.lineWidth = 1.5 * zoomScale;
+              ctx.beginPath();
+              ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse * 1.42, haloPulse * 0.64, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
           }
-          ctx.restore();
 
           ctx.fillStyle = 'rgba(0,0,0,0.48)';
           ctx.beginPath();
@@ -1220,7 +1237,7 @@ export function installArenaQuarterViewMode(): void {
           const eqSpriteKey = this.getEquipDropSpriteKey(dr.equip);
           const eqImg = eqCustomImg || this.assets.images.get(eqSpriteKey);
           const iconSz = (d2 ? 34 : 30) * zoomScale;
-          if (isMythic || isLegendary || d2?.visualTier === 'unique' || d2?.visualTier === 'set' || d2?.visualTier === 'rune') {
+          if (isHighDrop || isSetDrop) {
             const sparkleImg = getDiaZeldaVfxImage('vfx_loot_sparkle');
             if (sparkleImg) {
               ctx.save();
@@ -1234,7 +1251,10 @@ export function installArenaQuarterViewMode(): void {
             }
           }
           if (eqImg && (eqImg.naturalWidth > 0 || eqImg.width > 0)) {
+            ctx.save();
+            if (d2?.item?.ethereal) ctx.globalAlpha = 0.58;
             ctx.drawImage(eqImg, sx - iconSz * 0.5, sy - iconSz * 0.74 + bob, iconSz, iconSz);
+            ctx.restore();
           } else {
             ctx.fillStyle = beamCol;
             ctx.beginPath();
@@ -1817,8 +1837,8 @@ export function installArenaQuarterViewMode(): void {
       ctx.strokeStyle = 'rgba(0,0,0,0.82)';
       const label =
         z.kind === 'wind_song'
-          ? `🍃 +HP ${z.life.toFixed(1)}s`
-          : `🔨 SLOW ${z.life.toFixed(1)}s`;
+          ? `+HP ${z.life.toFixed(1)}s`
+          : `SLOW ${z.life.toFixed(1)}s`;
       ctx.strokeText(label, sx, sy);
       ctx.fillStyle = z.kind === 'wind_song' ? '#bbf7d0' : '#fde68a';
       ctx.fillText(label, sx, sy);
