@@ -85,3 +85,15 @@
   - `src/dia/diaSkillVfxAssets.ts`
   - `src/dia/diaArenaSkillsBridge.ts`
   - `docs/game-d2-hourly-qa-log.md`
+
+## GAME-D2-017 (2026-12-26 20:28 KST)
+- **점검 영역**: (5)·(6) 누적 점검 패치(`GAME-D2-009`, `012`, `014`, `015`, `016`) 로컬 일괄 반영·커밋 및 `origin/main` 푸시
+- **적용 내역**:
+  1. `game.html`: 전역 `canvas { image-rendering: auto; }` 전환(고해상도 나노바나나 VFX 계단현상 제거), 다크 고딕 부팅 스플래시(`#0c0907`), `100vh` 폴백, `?lang=en` 시 `html[lang]`·`document.title` 갱신, `unhandledrejection` 감지 및 캐시 초기화 리로드(`__QUEST_HARD_RELOAD__`) 추가
+  2. `public/game-manifest.json`: `background_color`/`theme_color` 다크 통일(`#0c0907`) 및 `shortcuts[].name` 이모지 3종 제거(Zero-Emoji)
+  3. `public/sw.js`: 캐시 버전 `v33-20261226-d2vfx` 상향 및 `/dia-assets/skill-vfx/` Stale-While-Revalidate 전략 추가
+- **수정 파일**:
+  - `game.html`
+  - `public/game-manifest.json`
+  - `public/sw.js`
+  - `docs/game-d2-hourly-qa-log.md`

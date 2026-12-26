@@ -4,8 +4,8 @@
  * HTML, JS 번들, CSS, JSON, API 등 모든 코드/데이터는 실시간 네트워크에서 즉시 받아옵니다.
  */
 
-const MEDIA_CACHE_NAME = 'snshero-media-v32-20261225-kadan';
-const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v32-20261225-kadan';
+const MEDIA_CACHE_NAME = 'snshero-media-v33-20261226-d2vfx';
+const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v33-20261226-d2vfx';
 
 // 정적 이미지 및 불변 데이터 에셋 (iOS Safari AVPlayer의 HTTP 206 Range 오디오 스트림 충돌 원천 차단!)
 const MEDIA_EXT_REGEX = /\.(png|jpg|jpeg|webp|gif|svg|ico|avif)(\?.*)?$/i;
@@ -102,6 +102,26 @@ self.addEventListener('fetch', (event) => {
             return networkResponse;
           })
           .catch(() => cache.match(request))
+      )
+    );
+    return;
+  }
+
+  // 2.5. 스킬 VFX 스프라이트(/dia-assets/skill-vfx/): Stale-While-Revalidate 전략 (개선된 VFX 배포 시 백그라운드 자동 갱신)
+  if (url.pathname.startsWith('/dia-assets/skill-vfx/')) {
+    event.respondWith(
+      caches.open(MEDIA_CACHE_NAME).then((cache) =>
+        cache.match(request).then((cachedResponse) => {
+          const networkPromise = fetch(request)
+            .then((networkResponse) => {
+              if (isValidMediaResponse(networkResponse)) {
+                cache.put(request, networkResponse.clone()).catch(() => {});
+              }
+              return networkResponse;
+            })
+            .catch(() => cachedResponse || new Response(null, { status: 404 }));
+          return isValidMediaResponse(cachedResponse) ? cachedResponse : networkPromise;
+        })
       )
     );
     return;
