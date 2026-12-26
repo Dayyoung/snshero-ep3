@@ -1331,7 +1331,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               onDismiss={resolveDefaultChoice}
               className={
                 showDiaBuildPicker
-                  ? 'flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden p-3 sm:p-4'
+                  ? 'flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden p-3 sm:p-4'
                   : 'max-w-xl overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5'
               }
             >
@@ -1389,7 +1389,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   data-testid="arena-levelup-build-picker"
                   className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y space-y-2.5"
                 >
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                     {diaBuildPresets.map((preset) => {
                       const isCurrent = activeDiaBuild?.id === preset.id;
                       const isBestAuto = autoPlay && isCurrent;
@@ -1401,7 +1401,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                           onClick={() =>
                             engineRef.current?.resolveLevelUpChoice(`dia_build:${preset.id}`)
                           }
-                          className={`flex min-h-[156px] min-w-0 flex-col justify-between rounded-sm border p-3 text-left transition ${overlayFocus} ${
+                          className={`flex min-h-[136px] min-w-0 flex-col justify-between rounded-sm border p-3 text-left transition ${overlayFocus} ${
                             isCurrent
                               ? 'border-[#a12f35] bg-[#f8ebe7] ring-1 ring-[#a12f35]/35 hover:bg-[#f2d9d6]'
                               : 'border-[#95877a] bg-[#faf7f0] hover:bg-[#efe5d8]'

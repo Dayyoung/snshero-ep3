@@ -681,62 +681,69 @@ export const DiaRpgOverlay: React.FC = () => {
                     onSelectClass={setEp4ClassId}
                   />
 
-                  {/* 3-Choice Recommended Build Selector (AI Auto-Skill Allocation) */}
-                  <div
-                    data-testid="dia-campfire-build-selector"
-                    className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-2.5 sm:p-3 space-y-2"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1">
-                      <span className="text-xs font-black text-[#241c17]">
-                        {lang === 'ko'
-                          ? `${selectedCls.nameKo} 추천 빌드 3택 (AI 자동 스킬 육성)`
-                          : `${selectedCls.nameEn} 3-Build Presets (AI Auto-Skills)`}
-                      </span>
-                      <span className="text-[10px] font-bold text-[#704c24]">
-                        {lang === 'ko'
-                          ? '세부 조정은 햄버거 메뉴 → 스킬트리에서 가능'
-                          : 'Fine-tune anytime in Menu → Skill Tree'}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                      {getDiaBuildPresetsForClass(ep4ClassId).map((preset) => {
-                        const active = ep4BuildId === preset.id;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            data-testid={`dia-campfire-build-${preset.id}`}
-                            onClick={() => setEp4BuildId(preset.id)}
-                            className={`flex flex-col gap-1.5 rounded-sm border p-2.5 text-left transition min-h-[44px] ${
-                              active
-                                ? 'border-[#a12f35] bg-[#f8ebe7] ring-1 ring-[#a12f35]/35'
-                                : 'border-[#cfc3b5] bg-[#faf7f0] hover:border-[#241c17]'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <img
-                                src={getDiaSkillIconUrl(preset.iconSkillId)}
-                                alt=""
-                                decoding="async"
-                                className="h-8 w-8 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#241c17] object-cover"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <div className="truncate text-xs font-black text-[#241c17]">
-                                  {lang === 'ko' ? preset.nameKo : preset.nameEn}
-                                </div>
-                                <div className="truncate text-[10px] font-bold text-[#704c24]">
-                                  {lang === 'ko' ? preset.tagKo : preset.tagEn}
-                                </div>
-                              </div>
-                            </div>
-                            <p className="text-[11px] leading-snug text-[#574b42]">
-                              {lang === 'ko' ? preset.descKo : preset.descEn}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  {/* All Iconic Builds Selector (AI Auto-Skill Allocation) */}
+                  {(() => {
+                    const ep4Presets = getDiaBuildPresetsForClass(ep4ClassId);
+                    return (
+                      <div
+                        data-testid="dia-campfire-build-selector"
+                        className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-2.5 sm:p-3 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <span className="text-xs font-black text-[#241c17]">
+                            {lang === 'ko'
+                              ? `${selectedCls.nameKo} 전체 빌드 선택 (${ep4Presets.length}종 · AI 자동 스킬 육성)`
+                              : `${selectedCls.nameEn} All Builds (${ep4Presets.length} Builds · AI Auto-Skills)`}
+                          </span>
+                          <span className="text-[10px] font-bold text-[#704c24]">
+                            {lang === 'ko'
+                              ? '세부 조정은 햄버거 메뉴 → 스킬트리에서 가능'
+                              : 'Fine-tune anytime in Menu → Skill Tree'}
+                          </span>
+                        </div>
+                        <div className="max-h-[40dvh] overflow-y-auto overscroll-contain pr-0.5">
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                            {ep4Presets.map((preset) => {
+                              const active = ep4BuildId === preset.id;
+                              return (
+                                <button
+                                  key={preset.id}
+                                  type="button"
+                                  data-testid={`dia-campfire-build-${preset.id}`}
+                                  onClick={() => setEp4BuildId(preset.id)}
+                                  className={`flex flex-col gap-1.5 rounded-sm border p-2.5 text-left transition min-h-[44px] ${
+                                    active
+                                      ? 'border-[#a12f35] bg-[#f8ebe7] ring-1 ring-[#a12f35]/35'
+                                      : 'border-[#cfc3b5] bg-[#faf7f0] hover:border-[#241c17]'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <img
+                                      src={getDiaSkillIconUrl(preset.iconSkillId)}
+                                      alt=""
+                                      decoding="async"
+                                      className="h-8 w-8 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#241c17] object-cover"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate text-xs font-black text-[#241c17]">
+                                        {lang === 'ko' ? preset.nameKo : preset.nameEn}
+                                      </div>
+                                      <div className="truncate text-[10px] font-bold text-[#704c24]">
+                                        {lang === 'ko' ? preset.tagKo : preset.tagEn}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <p className="text-[11px] leading-snug text-[#574b42]">
+                                    {lang === 'ko' ? preset.descKo : preset.descEn}
+                                  </p>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Bottom SNSHero Control Deck: Selected Kadan Details + Nickname + Start CTA */}
@@ -852,7 +859,7 @@ export const DiaRpgOverlay: React.FC = () => {
             if (e.target === e.currentTarget) setActiveWindow(null);
           }}
         >
-          <div className="dia-paper-panel flex max-h-[90dvh] sm:max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-sm">
+          <div className="dia-paper-panel flex max-h-[90dvh] sm:max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-sm">
             {/* Header */}
             <div className="flex shrink-0 items-center justify-between border-b border-[#ded3c7] px-3 py-2.5 sm:px-4 sm:py-3">
               <div className="flex items-center gap-2.5">
@@ -874,8 +881,8 @@ export const DiaRpgOverlay: React.FC = () => {
                   <p className="text-[10px] font-black uppercase tracking-widest text-[#704c24]">
                     {cls
                       ? lang === 'ko'
-                        ? `${cls.nameKo} · 3택 빌드 간편 선택 (AI 자동 스킬 투자)`
-                        : `${cls.nameEn} · 3-Build Quick Picker (AI Auto-Skills)`
+                        ? `${cls.nameKo} · 전체 빌드 선택 (${classBuildPresets.length}종 · AI 자동 스킬 투자)`
+                        : `${cls.nameEn} · All Builds (${classBuildPresets.length} Builds · AI Auto-Skills)`
                       : 'DIABLO 2 BUILD CHOICE'}
                   </p>
                   <h2 id="dia-skill-picker-title" className="text-base font-black text-[#241c17]">
@@ -955,8 +962,8 @@ export const DiaRpgOverlay: React.FC = () => {
                     </div>
                   )}
 
-                  {/* 3 Build Preset Cards */}
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {/* All Build Preset Cards */}
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                     {classBuildPresets.map((preset) => {
                       const isCurrent = activeBuildPreset?.id === preset.id;
                       return (
@@ -1146,7 +1153,7 @@ export const DiaRpgOverlay: React.FC = () => {
                     }}
                     className="dia-crimson-btn min-h-[44px] rounded-sm px-2.5 text-[11px] font-black whitespace-nowrap sm:px-3 sm:text-xs"
                   >
-                    {lang === 'ko' ? '3택 빌드' : '3-Build'}
+                    {lang === 'ko' ? '빌드 선택' : 'Builds'}
                   </button>
                 )}
                 <button
@@ -1434,55 +1441,62 @@ export const DiaRpgOverlay: React.FC = () => {
                   })}
                 </div>
 
-                {/* 3-Choice Build Selector for Target Class */}
-                <div
-                  data-testid="dia-sanctuary-build-selector"
-                  className="space-y-1.5 pt-1"
-                >
-                  <div className="text-[11px] font-black text-[#704c24]">
-                    {lang === 'ko'
-                      ? `${DIA_CLASS_MAP[sanctuaryTargetClass].nameKo} 자동 육성 빌드 선택 (3택)`
-                      : `Choose ${DIA_CLASS_MAP[sanctuaryTargetClass].nameEn} Auto-Build (3 Choices)`}
-                  </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    {getDiaBuildPresetsForClass(sanctuaryTargetClass).map((preset) => {
-                      const active = sanctuaryTargetBuildId === preset.id;
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          data-testid={`dia-sanctuary-build-${preset.id}`}
-                          onClick={() => setSanctuaryTargetBuildId(preset.id)}
-                          className={`flex flex-col gap-1 rounded-sm border p-2.5 text-left transition min-h-[44px] ${
-                            active
-                              ? 'border-[#a12f35] bg-[#f8ebe7] ring-1 ring-[#a12f35]/35'
-                              : 'border-[#cfc3b5] bg-[#faf7f0] hover:border-[#241c17]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <img
-                              src={getDiaSkillIconUrl(preset.iconSkillId)}
-                              alt=""
-                              decoding="async"
-                              className="h-7 w-7 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#241c17] object-cover"
-                            />
-                            <div className="min-w-0">
-                              <div className="truncate text-xs font-black text-[#241c17]">
-                                {lang === 'ko' ? preset.nameKo : preset.nameEn}
-                              </div>
-                              <div className="truncate text-[10px] font-bold text-[#704c24]">
-                                {lang === 'ko' ? preset.tagKo : preset.tagEn}
-                              </div>
-                            </div>
-                          </div>
-                          <p className="text-[11px] leading-snug text-[#574b42]">
-                            {lang === 'ko' ? preset.descKo : preset.descEn}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                {/* All Iconic Builds Selector for Target Class */}
+                {(() => {
+                  const sanctuaryPresets = getDiaBuildPresetsForClass(sanctuaryTargetClass);
+                  return (
+                    <div
+                      data-testid="dia-sanctuary-build-selector"
+                      className="space-y-1.5 pt-1"
+                    >
+                      <div className="text-[11px] font-black text-[#704c24]">
+                        {lang === 'ko'
+                          ? `${DIA_CLASS_MAP[sanctuaryTargetClass].nameKo} 자동 육성 빌드 선택 (${sanctuaryPresets.length}종)`
+                          : `Choose ${DIA_CLASS_MAP[sanctuaryTargetClass].nameEn} Auto-Build (${sanctuaryPresets.length} Builds)`}
+                      </div>
+                      <div className="max-h-[38dvh] overflow-y-auto overscroll-contain pr-0.5">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                          {sanctuaryPresets.map((preset) => {
+                            const active = sanctuaryTargetBuildId === preset.id;
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                data-testid={`dia-sanctuary-build-${preset.id}`}
+                                onClick={() => setSanctuaryTargetBuildId(preset.id)}
+                                className={`flex flex-col gap-1 rounded-sm border p-2.5 text-left transition min-h-[44px] ${
+                                  active
+                                    ? 'border-[#a12f35] bg-[#f8ebe7] ring-1 ring-[#a12f35]/35'
+                                    : 'border-[#cfc3b5] bg-[#faf7f0] hover:border-[#241c17]'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <img
+                                    src={getDiaSkillIconUrl(preset.iconSkillId)}
+                                    alt=""
+                                    decoding="async"
+                                    className="h-7 w-7 shrink-0 rounded-sm border border-[#cfc3b5] bg-[#241c17] object-cover"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="truncate text-xs font-black text-[#241c17]">
+                                      {lang === 'ko' ? preset.nameKo : preset.nameEn}
+                                    </div>
+                                    <div className="truncate text-[10px] font-bold text-[#704c24]">
+                                      {lang === 'ko' ? preset.tagKo : preset.tagEn}
+                                    </div>
+                                  </div>
+                                </div>
+                                <p className="text-[11px] leading-snug text-[#574b42]">
+                                  {lang === 'ko' ? preset.descKo : preset.descEn}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="flex justify-end">
                   <button
