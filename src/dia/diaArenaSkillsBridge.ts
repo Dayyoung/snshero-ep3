@@ -2334,7 +2334,7 @@ function execDiaSkillInTower(
       maxLife: 0.56,
       color: '#4ade80',
       secondaryColor: '#22c55e',
-      vfxKey: 'vfx_nec_corpse_blast',
+      vfxKey: 'vfx_nec_poison_nova',
     });
     return;
   }
@@ -2362,7 +2362,7 @@ function execDiaSkillInTower(
       maxLife: 0.52,
       color: '#4ade80',
       secondaryColor: '#22c55e',
-      vfxKey: 'vfx_nec_corpse_blast',
+      vfxKey: 'vfx_nec_poison_nova',
     });
     return;
   }
@@ -2459,6 +2459,7 @@ function execDiaSkillInTower(
       maxLife: 0.42,
       color: '#ffffff',
       secondaryColor: '#fde047',
+      vfxKey: 'vfx_pal_foh_burst',
     });
     const boltCount = Math.min(12, 6 + Math.floor(rank / 2));
     for (let i = 0; i < boltCount; i++) {
@@ -3422,6 +3423,7 @@ function execDiaSkillInTower(
       maxLife: 0.55,
       color: '#f8fafc',
       secondaryColor: '#94a3b8',
+      vfxKey: 'vfx_bar_whirlwind',
     });
     return;
   }
@@ -3779,7 +3781,7 @@ function execDiaSkillInTower(
       maxLife: 0.56,
       color: '#f97316',
       secondaryColor: '#fde047',
-      vfxKey: 'vfx_dru_armageddon',
+      vfxKey: skill.id === 'dru_armageddon' ? 'vfx_dru_armageddon' : 'vfx_dru_fissure',
     });
     return;
   }
@@ -4222,7 +4224,7 @@ function execDiaSkillInTower(
       maxLife: 0.56,
       color: skill.id === 'war_apocalypse' ? '#f97316' : '#c084fc',
       secondaryColor: '#dc2626',
-      vfxKey: skill.id === 'war_apocalypse' ? 'vfx_sor_meteor_flame' : 'vfx_war_eldritch_sigil',
+      vfxKey: skill.id === 'war_apocalypse' ? 'vfx_war_apocalypse' : 'vfx_war_eldritch_sigil',
     });
     return;
   }
@@ -4431,7 +4433,7 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
           maxLife: 0.65,
           color: '#fde047',
           secondaryColor: '#dc2626',
-          vfxKey: 'vfx_sor_meteor_flame',
+          vfxKey: 'vfx_war_apocalypse',
         });
         zones.splice(i, 1);
         continue;
@@ -4657,6 +4659,7 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
               maxLife: 0.42,
               color: '#fde047',
               secondaryColor: '#ea580c',
+              vfxKey: 'vfx_asn_wake_of_fire',
             });
           } else if (s.skillId === 'asn_charged_bolt_sentry') {
             for (let b = -2; b <= 2; b++) {
@@ -4919,7 +4922,7 @@ function updateDiaEntities(engine: any, dt: number, now: number) {
             secondaryColor: '#ffffff',
             vfxKey:
               p.spriteKey === 'proj_poison_javelin'
-                ? 'vfx_nec_corpse_blast'
+                ? 'vfx_ama_plague_nova'
                 : p.chill || p.burn
                   ? 'vfx_ama_frost_fire'
                   : 'vfx_sor_meteor_flame',
@@ -5289,6 +5292,18 @@ function renderDiaEntities(engine: any, nowMs: number) {
         }
       }
     } else if (z.kind === 'firewall' || z.kind === 'burning_pyre' || z.kind === 'fissure' || z.kind === 'volcano') {
+      if (z.kind === 'fissure' || z.kind === 'volcano') {
+        const fisImg = getDiaSkillVfxImage('vfx_dru_fissure');
+        if (fisImg) {
+          ctx.save();
+          ctx.translate(zsx, zsy);
+          ctx.scale(1, 0.52);
+          ctx.globalAlpha = alpha * (0.76 + 0.14 * Math.sin(nowMs * 0.008));
+          const fsz = z.radius * 2.15 * scale;
+          ctx.drawImage(fisImg, -fsz * 0.5, -fsz * 0.5, fsz, fsz);
+          ctx.restore();
+        }
+      }
       const fImg = getDiaCombatSpriteImage('obj_firewall_flame');
       const cols: number = z.kind === 'firewall' ? 7 : 5;
       const pts: Array<{ sx: number; sy: number; depth: number; c: number }> = [];
@@ -5393,7 +5408,7 @@ function renderDiaEntities(engine: any, nowMs: number) {
       }
     } else if (z.kind.startsWith('sigil_') || z.kind === 'blizzard') {
       const zoneVfxKey: DiaSkillVfxKey =
-        z.kind === 'blizzard' ? 'vfx_sor_frost_nova' : 'vfx_war_eldritch_sigil';
+        z.kind === 'blizzard' ? 'vfx_sor_blizzard' : 'vfx_war_eldritch_sigil';
       const zImg = getDiaSkillVfxImage(zoneVfxKey);
       if (zImg) {
         ctx.save();
@@ -5789,7 +5804,19 @@ function renderDiaEntities(engine: any, nowMs: number) {
         }
       }
     } else if (fx.kind === 'sky_bolt') {
-      const orbImg = getDiaZeldaVfxImage('vfx_lightning_orb');
+      const nbBoltImg = fx.vfxKey ? getDiaSkillVfxImage(fx.vfxKey) : null;
+      const orbImg = nbBoltImg ? null : getDiaZeldaVfxImage('vfx_lightning_orb');
+      if (nbBoltImg) {
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        ctx.rotate(progress * 0.9);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * 0.96;
+        const bsz = fx.radius * (1.8 + progress * 1.1) * scale;
+        ctx.drawImage(nbBoltImg, -bsz * 0.5, -bsz * 0.5, bsz, bsz);
+        ctx.restore();
+      }
       ctx.strokeStyle = fx.secondaryColor;
       ctx.lineWidth = 6 * scale;
       drawJaggedBolt(ctx, fsx - 18 * scale, fsy - 240 * scale, fsx, fsy, fx.seed);
@@ -6118,14 +6145,15 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.lineWidth = 3 * scale;
       ctx.stroke();
     } else if (fx.kind === 'whirlwind_spin') {
-      const wwImg = getDiaZeldaVfxImage('vfx_whirlwind_arc');
+      const wwNbImg = fx.vfxKey ? getDiaSkillVfxImage(fx.vfxKey) : null;
+      const wwImg = wwNbImg || getDiaZeldaVfxImage('vfx_whirlwind_arc');
       ctx.translate(fsx, fsy);
       if (wwImg) {
         ctx.save();
         ctx.scale(1, 0.56);
         ctx.rotate(progress * 10);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = fx.radius * 1.48 * scale;
+        const sz = fx.radius * (wwNbImg ? 1.78 : 1.48) * scale;
         ctx.drawImage(wwImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }

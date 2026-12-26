@@ -35,3 +35,30 @@
   - `src/dia/diaArenaSkillsBridge.ts` (`war_flame_wave`에 `vfxKey: 'vfx_war_flame_wave'`·화염 파편 연동)
   - `docs/game-d2-hourly-qa-log.md`
 - **커밋 해시**: (로컬 커밋 반영)
+
+## GAME-D2-008 (2026-12-26 13:45 KST)
+- **점검 영역**: (2)·(6) 전 8직업 핵심 스킬 나노바나나(Nano Banana) 전용 VFX 스프라이트 일괄 고도화
+- **개선 내역 (8직업 × 1종, 384×384 투명 RGBA WebP)**:
+  1. **악마술사(Warlock)** `war_apocalypse` → `vfx_war_apocalypse.webp` (기존 `vfx_sor_meteor_flame` 공유 대체, 시전/폭발 2곳 적용)
+  2. **원소술사(Sorceress)** `sor_blizzard` → `vfx_sor_blizzard.webp` (기존 `vfx_sor_frost_nova` 공유 대체)
+  3. **강령술사(Necromancer)** `nec_poison_nova` / `nec_poison_explosion` → `vfx_nec_poison_nova.webp` (기존 `vfx_nec_corpse_blast` 공유 대체)
+  4. **성기사(Paladin)** `pal_fist_of_the_heavens` → `vfx_pal_foh_burst.webp` (`sky_bolt` 렌더러에 2:1 쿼터뷰 가산합성 폭발 추가)
+  5. **야만용사(Barbarian)** `bar_whirlwind` → `vfx_bar_whirlwind.webp` (`whirlwind_spin` 렌더러 전용 회전 검기·스파크 적용)
+  6. **아마존(Amazon)** `ama_plague_javelin` → `vfx_ama_plague_nova.webp` (기존 `vfx_nec_corpse_blast` 공유 대체)
+  7. **암살자(Assassin)** `asn_wake_of_fire` → `vfx_asn_wake_of_fire.webp` (`chevron_wave` V자 화염 파도 덫 전용 스프라이트 적용)
+  8. **드루이드(Druid)** `dru_fissure` / `dru_volcano` → `vfx_dru_fissure.webp` (시전 효과 및 지면 용암 균열 언더레이 추가)
+- **검증 결과**:
+  - `npx tsc --noEmit` (`src/dia/`): 오류 0건
+  - `npx vite build --outDir /tmp/snshero_dist` + `rsync` `dist/` 동기화 완료 (`DiaRpgOverlay-DxbPkH1K-v2.js` 내 8개 키 및 `dist/dia-assets/skill-vfx/` 8개 WebP 확인)
+- **수정 파일**:
+  - `public/dia-assets/skill-vfx/vfx_war_apocalypse.webp`
+  - `public/dia-assets/skill-vfx/vfx_sor_blizzard.webp`
+  - `public/dia-assets/skill-vfx/vfx_nec_poison_nova.webp`
+  - `public/dia-assets/skill-vfx/vfx_pal_foh_burst.webp`
+  - `public/dia-assets/skill-vfx/vfx_bar_whirlwind.webp`
+  - `public/dia-assets/skill-vfx/vfx_ama_plague_nova.webp`
+  - `public/dia-assets/skill-vfx/vfx_asn_wake_of_fire.webp`
+  - `public/dia-assets/skill-vfx/vfx_dru_fissure.webp`
+  - `src/dia/diaSkillVfxAssets.ts`
+  - `src/dia/diaArenaSkillsBridge.ts`
+  - `docs/game-d2-hourly-qa-log.md`
