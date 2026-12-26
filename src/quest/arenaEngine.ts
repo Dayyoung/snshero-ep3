@@ -2211,10 +2211,12 @@ export class QuestArenaEngine {
 
       if (mob.isBoss) {
         const ep = this.config.episode;
+        const bossReinc = Math.max(0, Math.floor(this.saveSnapshot?.reincarnation || 0));
         this.bossAliveSec += dt;
-        const enrageStart = ep <= 3 ? 35 : 22;
-        const enrageMult = 1 + Math.max(0, this.bossAliveSec - enrageStart) * 0.04;
-        mob.speed = this.config.mobSpeedBase * 0.92 * Math.min(1.8, enrageMult);
+        const enrageStart = bossReinc === 0 ? (ep <= 3 ? 42 : 34) : bossReinc === 1 ? 28 : 20;
+        const enrageRate = bossReinc >= 2 ? 0.065 : bossReinc === 1 ? 0.04 : 0.025;
+        const enrageMult = 1 + Math.max(0, this.bossAliveSec - enrageStart) * enrageRate;
+        mob.speed = this.config.mobSpeedBase * 0.92 * Math.min(1.85, enrageMult);
         mob.bossAttackTimer -= dt * (isSlowed ? 0.55 : 1);
         mob.bossTelegraphTimer -= dt * (isSlowed ? 0.55 : 1);
         if (mob.bossAttackTimer <= 0) {
@@ -3356,20 +3358,23 @@ export class QuestArenaEngine {
       : 1.0;
     const eliteChance =
       reinc === 0
-        ? ep >= 5
-          ? ep >= 15
-            ? 0.07
-            : 0.04
+        ? ep >= 12
+          ? ep >= 28
+            ? 0.05
+            : 0.03
           : 0
-        : Math.min(0.28, (ep >= 10 ? 0.12 : 0.08) + reinc * 0.04);
+        : reinc === 1
+          ? Math.min(0.14, ep >= 10 ? 0.09 : 0.06)
+          : Math.min(0.28, (ep >= 10 ? 0.14 : 0.1) + (reinc - 2) * 0.04);
     const isElite = isSiege
       ? !this.bossSpawned && this.elapsedSec > 2 && Math.random() < (this.siegeWave >= 2 ? 0.24 : 0.16)
       : !this.bossSpawned && this.elapsedSec > 4 && Math.random() < eliteChance;
     const isRanged = isSiege
       ? Math.random() < (this.siegeWave >= 2 ? 0.36 : 0.28)
-      : (ep >= 3 || isElite) && Math.random() < (reinc === 0 ? (ep >= 12 ? 0.16 : 0.10) : ep >= 10 ? 0.26 : 0.18);
-    const eliteHpMult = reinc === 0 ? 2.6 : 4.5 + Math.min(3, reinc) * 0.6;
-    const eliteDmgMult = reinc === 0 ? 1.25 : 1.65 + Math.min(3, reinc) * 0.15;
+      : (ep >= 3 || isElite) &&
+        Math.random() < (reinc === 0 ? (ep >= 18 ? 0.1 : 0.06) : reinc === 1 ? (ep >= 12 ? 0.16 : 0.12) : ep >= 10 ? 0.28 : 0.2);
+    const eliteHpMult = reinc === 0 ? 2.1 : reinc === 1 ? 2.9 : 4.2 + Math.min(3, reinc - 2) * 0.6;
+    const eliteDmgMult = reinc === 0 ? 1.15 : reinc === 1 ? 1.35 : 1.7 + Math.min(3, reinc - 2) * 0.15;
     const hp = Math.round(this.config.mobHpBase * elapsedHpScale * siegePhaseMult * (isElite ? eliteHpMult : 1));
     const dmg = Math.round(this.config.mobDmgBase * elapsedDmgScale * siegePhaseMult * (isElite ? eliteDmgMult : 1));
     this.mobs.push({

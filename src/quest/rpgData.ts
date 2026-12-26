@@ -1941,22 +1941,22 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
   const reinc = Math.max(0, Math.floor(reincarnation || 0));
   const hpCurve =
     reinc === 0
-      ? Math.pow(1.075, safeEp - 1)
+      ? Math.pow(1.058, safeEp - 1)
       : reinc === 1
-        ? 26 * Math.pow(1.078, safeEp - 1)
-        : 110 * Math.pow(2.8, reinc - 2) * Math.pow(1.084, safeEp - 1);
+        ? 14 * Math.pow(1.058, safeEp - 1)
+        : 72 * Math.pow(2.4, reinc - 2) * Math.pow(1.072, safeEp - 1);
   const dmgCurve =
     reinc === 0
-      ? Math.pow(1.052, safeEp - 1)
+      ? Math.pow(1.041, safeEp - 1)
       : reinc === 1
-        ? 14 * Math.pow(1.055, safeEp - 1)
-        : 38 * Math.pow(2.0, reinc - 2) * Math.pow(1.06, safeEp - 1);
+        ? 3.9 * Math.pow(1.036, safeEp - 1)
+        : 28 * Math.pow(1.9, reinc - 2) * Math.pow(1.052, safeEp - 1);
   const bossTierMult =
     reinc === 0
-      ? 12 + Math.min(10, Math.floor((safeEp - 1) * 0.25))
+      ? 10 + Math.min(8, Math.floor((safeEp - 1) * 0.2))
       : reinc === 1
-        ? 26 + Math.min(18, Math.floor((safeEp - 1) * 0.45))
-        : 36 + Math.min(24, Math.floor((safeEp - 1) * 0.55)) + (reinc - 2) * 14;
+        ? 22 + Math.min(14, Math.floor((safeEp - 1) * 0.35))
+        : 32 + Math.min(20, Math.floor((safeEp - 1) * 0.45)) + (reinc - 2) * 12;
   const actBoss = getDiaActBossForEpisode(safeEp, 'episode');
   const actBossHpScale = actBoss
     ? 1 + (actBoss.hpMult - 1) * (reinc === 0 ? 0.65 : Math.min(1.15, 0.85 + reinc * 0.1))
@@ -1988,16 +1988,20 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
     titleKo,
     titleEn,
     durationSec,
-    mobHpBase: Math.round((reinc === 0 ? 34 : 42) * hpCurve),
-    mobDmgBase: Math.round((reinc === 0 ? 8.5 : 12.5) * dmgCurve),
+    mobHpBase: Math.round((reinc === 0 ? 30 : reinc === 1 ? 36 : 42) * hpCurve),
+    mobDmgBase: Math.round((reinc === 0 ? 8.0 : reinc === 1 ? 10.5 : 13.5) * dmgCurve),
     mobSpeedBase:
       reinc === 0
-        ? Math.min(142, 76 + (safeEp - 1) * 1.65)
-        : Math.min(192, 102 + (safeEp - 1) * 2.1 + reinc * 10),
+        ? Math.min(132, 74 + (safeEp - 1) * 1.45)
+        : reinc === 1
+          ? Math.min(170, 96 + (safeEp - 1) * 1.85)
+          : Math.min(194, 108 + (safeEp - 1) * 2.1 + reinc * 8),
     spawnIntervalSec:
       reinc === 0
-        ? Math.max(0.42, 0.78 - (safeEp - 1) * 0.008)
-        : Math.max(0.20, 0.52 - (safeEp - 1) * 0.008 - reinc * 0.04),
+        ? Math.max(0.5, 0.8 - (safeEp - 1) * 0.007)
+        : reinc === 1
+          ? Math.max(0.32, 0.62 - (safeEp - 1) * 0.007)
+          : Math.max(0.22, 0.5 - (safeEp - 1) * 0.008 - (reinc - 2) * 0.03),
     bossNameKo: dialogueOpponent?.speakerKo || bossSpec.nameKo || `제${safeEp}화 수호자`,
     bossNameEn: dialogueOpponent?.speakerEn || bossSpec.nameEn || `EP ${safeEp} Guardian`,
     bossTitleKo: bossSpec.bossTitleKo || '스토리 보스',
@@ -2024,8 +2028,8 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
       stage.victoryPortraitUrl ||
       PORTRAITS.abyssLucian,
     bossSpriteId: ('spriteOverride' in bossSpec && bossSpec.spriteOverride) || bossSpec.kind || 'boss',
-    bossHp: Math.round((reinc === 0 ? 48 : 62) * hpCurve * bossTierMult * (bossSpec.hpMult || 1) * actBossHpScale),
-    bossDmg: Math.round((reinc === 0 ? 15 : 24) * dmgCurve * actBossDmgScale),
+    bossHp: Math.round((reinc === 0 ? 44 : reinc === 1 ? 56 : 58) * hpCurve * bossTierMult * (bossSpec.hpMult || 1) * actBossHpScale),
+    bossDmg: Math.round((reinc === 0 ? 16.5 : reinc === 1 ? 21 : 28) * dmgCurve * actBossDmgScale),
     dropLevel: Math.max(1, safeEp + reinc * 30),
     goldMult: (1 + (safeEp - 1) * 0.18) * Math.pow(2.5, reinc),
     theme,
@@ -2225,16 +2229,16 @@ export function getFieldSkirmishArenaConfig(params: {
   const isElite = Boolean(params.isElite);
   const hpCurve =
     reinc === 0
-      ? Math.pow(1.075, refEp - 1)
+      ? Math.pow(1.058, refEp - 1)
       : reinc === 1
-        ? 26 * Math.pow(1.078, refEp - 1)
-        : 110 * Math.pow(2.8, reinc - 2) * Math.pow(1.084, refEp - 1);
+        ? 14 * Math.pow(1.058, refEp - 1)
+        : 72 * Math.pow(2.4, reinc - 2) * Math.pow(1.072, refEp - 1);
   const dmgCurve =
     reinc === 0
-      ? Math.pow(1.052, refEp - 1)
+      ? Math.pow(1.041, refEp - 1)
       : reinc === 1
-        ? 14 * Math.pow(1.055, refEp - 1)
-        : 38 * Math.pow(2.0, reinc - 2) * Math.pow(1.06, refEp - 1);
+        ? 3.9 * Math.pow(1.036, refEp - 1)
+        : 28 * Math.pow(1.9, reinc - 2) * Math.pow(1.052, refEp - 1);
   const theme = getArenaThemeForEpisode(refEp, stage.zone);
 
   const bossNameKo = params.mobNameKo || (isElite ? `정예 ${mobLabel.ko}` : `우두머리 ${mobLabel.ko}`);

@@ -2,17 +2,22 @@ import { BrowserQuestEngine } from '../quest/engine';
 import {
   applyDiaClassLevelTest,
   applyDiaResistanceToDamage,
+  autoEquipBestDiaGear,
+  autoInvestRecommendedDiaStats,
   collectDiaDropPayload,
   computeDiaScaledXp,
+  getAltarClassSetDef,
   getDiaRpgState,
   grantDiaTestItems,
   grantHoradricTestBundle,
   openDiaTestCatalogModal,
   openEp4SetupModal,
+  refreshDiaDerivedStateOnly,
   registerDiaGoldBridgeHandlers,
   registerDiaPotionEffectHandler,
   registerDiaStatsMutatedCallback,
   resetDiaRpgState,
+  selectDiaBuildAndAutoInvest,
   setDiaPlayersCount,
   setDiaTestSpeedMult,
   setDiaTestXpMult,
@@ -22,6 +27,8 @@ import {
   toggleDiaTestXpBoost,
   useDiaBeltSlot,
 } from './diaRpgState';
+import { getDiaBuildPresetsForClass } from './diaBuildPresets';
+import { ELWIN_ALTAR_UPGRADES } from '../quest/rpgData';
 import type { DiaClassId } from './diaSkillsData';
 import {
   computeD2MonsterAttackRating,
@@ -62,6 +69,7 @@ declare global {
     __openFarmAltarModal?: () => void;
     __launchTestActBossBattle?: (ep: number) => void;
     __launchTestEpisode?: (ep: number) => void;
+    __getDiaBalanceState?: () => any;
   }
 }
 
@@ -536,6 +544,234 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
     return true;
   }
 
+  // /test reinc <0|1|2|...> -> Set Reincarnation difficulty (Normal=0, Nightmare=1, Hell=2+)
+  const testReincMatch = normalized.match(/^\/test\s*reinc(?:\s+(\d+))?$/);
+  if (testReincMatch) {
+    const nextReinc = Math.max(0, Math.min(10, parseInt(testReincMatch[1] || '0', 10)));
+    const engine = activeEngine;
+    if (engine?.save) {
+      engine.save.reincarnation = nextReinc;
+      engine.persistSave?.(true);
+    }
+    syncDiaEngineContext({ reincarnation: nextReinc });
+    refreshDiaDerivedStateOnly();
+    if (engine) {
+      engine.invalidateHeroStatsCache?.();
+      engine.syncPlayerStats?.();
+      engine.persistSave?.(true);
+      engine.emitHud?.();
+    }
+    const arena = getActiveDiaArenaEngine();
+    if (arena) {
+      if (arena.saveSnapshot) arena.saveSnapshot.reincarnation = nextReinc;
+      arena.refreshCachedStats?.();
+      syncDiaStatsToArena(arena, Date.now(), true);
+      arena.emitHud?.();
+    }
+    pushDiaSystemChatAndToast(
+      isEn
+        ? `[TEST] Reincarnation set to ${nextReinc}!`
+        : `[테스트] 환생 회차가 ${nextReinc}회차로 설정되었습니다!`,
+    );
+    return true;
+  }
+
+  // /test altar <none|half|max|full> -> Set Elwin Altar upgrades (full also imprints class elite set)
+  const testAltarMatch = normalized.match(/^\/test\s*altar\s+(none|0|half|max|full)$/);
+  if (testAltarMatch) {
+    const mode = testAltarMatch[1];
+    const engine = activeEngine;
+    const { profile } = getDiaRpgState();
+    const nextAltars: Record<string, number> = {};
+    for (const alt of ELWIN_ALTAR_UPGRADES) {
+      if (mode === 'none' || mode === '0') nextAltars[alt.id] = 0;
+      else if (mode === 'half') nextAltars[alt.id] = Math.ceil(alt.maxLevel * 0.5);
+      else nextAltars[alt.id] = alt.maxLevel;
+    }
+    if (engine?.save) {
+      engine.save.altarLevels = nextAltars;
+    }
+    if (!profile.unlockedAltarSetPieces) profile.unlockedAltarSetPieces = {};
+    if (mode === 'full') {
+      const classSet = getAltarClassSetDef(profile.classId);
+      profile.unlockedAltarSetPieces[classSet.id] = classSet.pieces.map((p) => p.pieceId);
+    } else {
+      profile.unlockedAltarSetPieces = {};
+    }
+    refreshDiaDerivedStateOnly();
+    if (engine) {
+      engine.invalidateHeroStatsCache?.();
+      engine.syncPlayerStats?.();
+      engine.persistSave?.(true);
+      engine.emitHud?.();
+    }
+    const arena = getActiveDiaArenaEngine();
+    if (arena) {
+      if (arena.saveSnapshot) arena.saveSnapshot.altarLevels = { ...nextAltars };
+      arena.refreshCachedStats?.();
+      syncDiaStatsToArena(arena, Date.now(), true);
+      arena.emitHud?.();
+    }
+    pushDiaSystemChatAndToast(
+      isEn
+        ? `[TEST] Altar preset "${mode}" applied!`
+        : `[테스트] 제단 업그레이드 프리셋(${mode}) 적용 완료!`,
+    );
+    return true;
+  }
+
+  // /test build [presetId|index] -> Auto-invest skills & stats using built-in class build recommender
+  const testBuildMatch = normalized.match(/^\/test\s*build(?:\s+([a-z0-9_-]+))?$/);
+  if (testBuildMatch) {
+    const token = testBuildMatch[1];
+    const { profile } = getDiaRpgState();
+    const presets = getDiaBuildPresetsForClass(profile.classId);
+    if (presets.length === 0) {
+      pushDiaSystemChatAndToast('[TEST] Select a class first before /test build.');
+      return true;
+    }
+    const numericIdx = token && /^\d+$/.test(token) ? parseInt(token, 10) : -1;
+    const picked =
+      numericIdx >= 0 && numericIdx < presets.length
+        ? presets[numericIdx]
+        : token
+          ? presets.find((p) => p.id.toLowerCase() === token) || presets[0]
+          : presets[0];
+    const skillRes = selectDiaBuildAndAutoInvest(picked.id, true);
+    const statRes = autoInvestRecommendedDiaStats();
+    refreshDiaDerivedStateOnly();
+    activeEngine?.invalidateHeroStatsCache?.();
+    activeEngine?.syncPlayerStats?.();
+    activeEngine?.emitHud?.();
+    const arena = getActiveDiaArenaEngine();
+    if (arena) {
+      arena.refreshCachedStats?.();
+      syncDiaStatsToArena(arena, Date.now(), true);
+      arena.emitHud?.();
+    }
+    pushDiaSystemChatAndToast(
+      isEn
+        ? `[TEST BUILD] ${picked.nameEn}: skills +${skillRes.spent}, stats +${statRes.spent}`
+        : `[테스트 빌드] ${picked.nameKo}: 스킬 +${skillRes.spent}, 스탯 +${statRes.spent}`,
+    );
+    return true;
+  }
+
+  // /test reset_run -> Clear QuestArena carry-over buffs/skills/relics for isolated balance runs
+  if (/^\/test\s*(?:reset_run|resetrun)$/.test(normalized)) {
+    const engine = activeEngine;
+    if (engine?.save) {
+      engine.save.level = 1;
+      engine.save.currentStage = 1;
+      engine.save.highestUnlockedStage = 1;
+      engine.save.altarLevels = {};
+      engine.save.passiveSkills = {};
+      engine.save.activeSkills = {};
+      engine.save.collectedRelics = [];
+      engine.save.heroTraits = {};
+      engine.save.equipped = {};
+      engine.save.inventory = [];
+      engine.save.clearedStages = [];
+      engine.save.blessings = {};
+      engine.save.siegeBuffUntil = 0;
+      engine.save.xp = 0;
+      engine.save.hpPotions = 3;
+      engine.save.mpPotions = 3;
+      engine.consecutiveAutoDeaths = 0;
+      engine.invalidateHeroStatsCache?.();
+      engine.syncPlayerStats?.();
+      engine.persistSave?.(true);
+      engine.emitHud?.();
+    }
+    pushDiaSystemChatAndToast('[TEST] Isolated run state reset.');
+    return true;
+  }
+
+  // /test clear_gear -> Reset equipped gear, inventory & imprinted altar sets (clean baseline test)
+  if (/^\/test\s*(?:clear_gear|cleargear)$/.test(normalized)) {
+    const { profile } = getDiaRpgState();
+    const eq = profile.equipment as unknown as Record<string, any>;
+    for (const k of Object.keys(eq)) eq[k] = null;
+    profile.inventory = [];
+    profile.unlockedAltarSetPieces = {};
+    refreshDiaDerivedStateOnly();
+    activeEngine?.invalidateHeroStatsCache?.();
+    activeEngine?.syncPlayerStats?.();
+    activeEngine?.emitHud?.();
+    const arena = getActiveDiaArenaEngine();
+    if (arena) {
+      arena.refreshCachedStats?.();
+      syncDiaStatsToArena(arena, Date.now(), true);
+      arena.emitHud?.();
+    }
+    pushDiaSystemChatAndToast(
+      isEn ? '[TEST] Cleared all gear, bag & altar sets.' : '[테스트] 장비·가방·제단 세트 각인을 초기화했습니다.',
+    );
+    return true;
+  }
+
+  // /test autogear -> Equip best wearable gear from bag (3 passes for +allStats unlock cascades)
+  if (/^\/test\s*(?:autogear|auto_gear)$/.test(normalized)) {
+    let totalEq = 0;
+    for (let i = 0; i < 3; i++) {
+      const r = autoEquipBestDiaGear();
+      totalEq += r.equippedCount;
+      if (r.equippedCount === 0) break;
+    }
+    refreshDiaDerivedStateOnly();
+    activeEngine?.invalidateHeroStatsCache?.();
+    activeEngine?.syncPlayerStats?.();
+    activeEngine?.emitHud?.();
+    const arena = getActiveDiaArenaEngine();
+    if (arena) {
+      arena.refreshCachedStats?.();
+      syncDiaStatsToArena(arena, Date.now(), true);
+      arena.emitHud?.();
+    }
+    pushDiaSystemChatAndToast(
+      isEn ? `[TEST] Auto-equipped ${totalEq} items.` : `[테스트] 최적 장비 ${totalEq}개 자동 장착 완료.`,
+    );
+    return true;
+  }
+
+  // /test auto <on|off> -> Toggle Auto-Play in both field and active Arena
+  const testAutoMatch = normalized.match(/^\/test\s*auto(?:\s+(on|off|1|0))?$/);
+  if (testAutoMatch) {
+    const token = testAutoMatch[1];
+    const nextOn =
+      token === 'on' || token === '1'
+        ? true
+        : token === 'off' || token === '0'
+          ? false
+          : !Boolean(activeEngine?.autoPlay);
+    activeEngine?.setAutoPlay?.(nextOn);
+    getActiveDiaArenaEngine()?.setAutoPlay?.(nextOn);
+    pushDiaSystemChatAndToast(
+      isEn ? `[TEST] Auto-Play: ${nextOn ? 'ON' : 'OFF'}` : `[테스트] 자동사냥: ${nextOn ? 'ON' : 'OFF'}`,
+    );
+    return true;
+  }
+
+  // /test arena <ep> -> Launch Episode Arena battle directly (for repeatable balance benchmarking)
+  const testArenaMatch = normalized.match(/^\/test\s*arena\s+(\d+)$/);
+  if (testArenaMatch) {
+    const targetEp = Math.max(1, Math.min(40, parseInt(testArenaMatch[1], 10)));
+    if (activeEngine?.save) {
+      activeEngine.save.highestUnlockedStage = Math.max(
+        activeEngine.save.highestUnlockedStage || 1,
+        targetEp,
+      );
+      activeEngine.save.currentStage = targetEp;
+      activeEngine.persistSave?.(true);
+    }
+    window.__launchTestActBossBattle?.(targetEp);
+    syncDiaEngineContext({ episode: targetEp, started: true });
+    pushDiaSystemChatAndToast(
+      isEn ? `[TEST ARENA] Launched EP ${targetEp}!` : `[테스트 아레나] EP ${targetEp} 전투 시작!`,
+    );
+    return true;
+  }
+
   // /test <class> [level] (e.g. /test amazon 30, /test 아마존 30)
   const testClassLevelMatch = normalized.match(/^\/test\s+([a-z가-힣]+)(?:\s+(\d+))?$/);
   if (testClassLevelMatch) {
@@ -556,6 +792,7 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
             engine.player.level = applied.level;
           }
           engine.syncPlayerStats?.();
+          engine.persistSave?.(true);
           engine.emitHud?.();
         }
         const arena = getActiveDiaArenaEngine();
@@ -628,6 +865,99 @@ function installChatAndBeltHotkeys(): void {
 
   window.diaCmd = (cmd: string) => handleDiaSlashCommand(cmd);
   window.testClass = () => jumpToEpisode4ClassTest();
+  window.__getDiaBalanceState = () => {
+    const { profile, derived, activeEpisode, started } = getDiaRpgState();
+    const engine = activeEngine;
+    const arena = getActiveDiaArenaEngine();
+    const equippedSlots = Object.entries(profile.equipment || {})
+      .filter(([, v]) => Boolean(v))
+      .map(([k, v]) => ({ slot: k, name: v!.nameEn, rarity: v!.rarity, reqLevel: v!.reqLevel }));
+    const imprintedCount = Object.values(profile.unlockedAltarSetPieces || {}).reduce(
+      (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+      0,
+    );
+    const aliveBoss = Array.isArray(arena?.mobs)
+      ? arena.mobs.find((m: any) => m && m.isBoss && m.hp > 0)
+      : null;
+    const altarTotalLv = Object.values(engine?.save?.altarLevels || {}).reduce(
+      (sum: number, v: any) => sum + (Number(v) || 0),
+      0,
+    );
+    return {
+      started,
+      activeEpisode,
+      classId: profile.classId,
+      activeBuildId: profile.activeBuildId || null,
+      level: profile.level,
+      reincarnation: profile.reincarnation || 0,
+      unspentStatPoints: profile.unspentStatPoints,
+      unspentSkillPoints: profile.unspentSkillPoints,
+      altarLevels: { ...(engine?.save?.altarLevels || {}) },
+      altarTotalLv,
+      imprintedSetCount: imprintedCount,
+      equippedCount: equippedSlots.length,
+      equippedSlots,
+      derived: {
+        maxHp: derived.maxHp,
+        maxMp: derived.maxMp,
+        meleeAtk: derived.meleeAtk,
+        rangedAtk: derived.rangedAtk,
+        spellPowerPct: derived.spellPowerPct,
+        defense: derived.defense,
+        attackRating: derived.attackRating,
+        blockChance: derived.blockChance,
+        drPct: derived.drPct,
+        fireRes: derived.fireRes,
+        coldRes: derived.coldRes,
+        lightRes: derived.lightRes,
+        poisonRes: derived.poisonRes,
+        allSkills: derived.allSkills,
+        resPenalty: derived.resPenalty,
+      },
+      field: engine
+        ? {
+            currentStage: engine.currentStageDef?.episode || engine.save?.currentStage || 1,
+            hp: engine.player?.hp || 0,
+            maxHp: engine.player?.maxHp || 0,
+            autoPlay: Boolean(engine.autoPlay),
+            consecutiveAutoDeaths: engine.consecutiveAutoDeaths || 0,
+            isDead: Boolean(engine.player?.isDead),
+          }
+        : null,
+      arena: arena
+        ? {
+            status: arena.status,
+            episode: arena.config?.episode || 0,
+            mode: arena.config?.mode || '',
+            titleKo: arena.config?.titleKo || '',
+            reincarnation: arena.saveSnapshot?.reincarnation ?? 0,
+            elapsedSec: Number((arena.elapsedSec || 0).toFixed(2)),
+            timeRemainingSec: Number((arena.timeRemainingSec || 0).toFixed(2)),
+            durationSec: arena.config?.durationSec || 0,
+            mobHpBase: arena.config?.mobHpBase || 0,
+            mobDmgBase: arena.config?.mobDmgBase || 0,
+            bossHpCfg: arena.config?.bossHp || 0,
+            bossDmgCfg: arena.config?.bossDmg || 0,
+            bossSpawned: Boolean(arena.bossSpawned),
+            bossHp: aliveBoss ? Math.round(aliveBoss.hp) : 0,
+            bossMaxHp: aliveBoss ? Math.round(aliveBoss.maxHp) : arena.config?.bossHp || 0,
+            bossName: arena.config?.bossNameKo || '',
+            bossAliveSec: Number((arena.bossAliveSec || 0).toFixed(2)),
+            playerHp: Math.round(arena.hp || 0),
+            playerMaxHp: Math.round(arena.maxHp || 0),
+            playerArmor: Math.round(arena.cachedStats?.armor || 0),
+            playerAtk: Math.round(arena.cachedStats?.attackPower || 0),
+            level: arena.level || 1,
+            kills: arena.kills || 0,
+            aliveMobs: Array.isArray(arena.mobs) ? arena.mobs.filter((m: any) => m && m.hp > 0).length : 0,
+            hasLevelUpChoices: Boolean(arena.levelUpChoices),
+            hitsTaken: arena.__diaHitsTaken || 0,
+            lastHitInfo: arena.__diaLastHitInfo || null,
+            damageBySource: arena.__diaDamageBySource || {},
+          }
+        : null,
+    };
+  };
 
   window.addEventListener(
     'keydown',

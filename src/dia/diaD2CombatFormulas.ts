@@ -305,16 +305,17 @@ export function rollD2MonsterResistances(
       magic: 10,
     };
   }
-  // Hell / Inferno (r >= 2): 35% ~ 55% baseline + 1 authentic immunity on elites/bosses!
+  // Hell / Inferno (r >= 2): Elites keep 1 iconic elemental/physical immunity (100%~115%).
+  // Act/Episode Bosses get D2-authentic high resistances (50%~75%) without random immunity soft-locks.
   const res: Record<DiaCombatElement, number> = {
-    physical: isBoss ? 35 : 20,
-    fire: 35 + ((s % 5) * 5),
-    cold: 35 + (((s >> 2) % 5) * 5),
-    lightning: 35 + (((s >> 4) % 5) * 5),
-    poison: 35 + (((s >> 6) % 5) * 5),
-    magic: 25,
+    physical: isBoss ? 40 : 20,
+    fire: (isBoss ? 50 : 35) + ((s % 5) * 5),
+    cold: (isBoss ? 50 : 35) + (((s >> 2) % 5) * 5),
+    lightning: (isBoss ? 50 : 35) + (((s >> 4) % 5) * 5),
+    poison: (isBoss ? 50 : 35) + (((s >> 6) % 5) * 5),
+    magic: isBoss ? 35 : 25,
   };
-  if (isElite || isBoss) {
+  if (isElite && !isBoss) {
     const elements: DiaCombatElement[] = ['fire', 'cold', 'lightning', 'poison', 'physical'];
     const immuneElem = elements[s % elements.length];
     res[immuneElem] = immuneElem === 'physical' ? 100 : 105 + ((s % 3) * 5);

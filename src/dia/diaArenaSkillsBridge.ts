@@ -7317,8 +7317,10 @@ export function installDiaArenaSkillsBridge(): void {
       const now = Date.now();
       const dmgKind: 'melee' | 'projectile' | 'spell' = this.__diaIncomingDmgKind || 'melee';
       const attackerMob = this.__diaIncomingAttackerMob || null;
+      const bossPatternLabel: string | null = this.__diaIncomingBossLabel || null;
       this.__diaIncomingDmgKind = undefined;
       this.__diaIncomingAttackerMob = null;
+      this.__diaIncomingBossLabel = undefined;
 
       const { profile, derived } = getDiaRpgState();
       // 1. Authentic Diablo II Cannot Be Frozen check
@@ -7412,7 +7414,35 @@ export function installDiaArenaSkillsBridge(): void {
           ? afterDr
           : applyDiaResistanceToDamage(afterDr, 'mixed');
       wearDiaEquippedDurability(1);
+      const hpBeforeHit = Number(this.hp) || 0;
       const res = origApplyDamageToPlayer.call(this, mitigated, armor);
+      const hpAfterHit = Number(this.hp) || 0;
+      const actualLoss = Math.max(0, Math.round(hpBeforeHit - hpAfterHit));
+      if (actualLoss > 0) {
+        const srcName = bossPatternLabel
+          ? `BOSS:${bossPatternLabel}`
+          : attackerMob
+            ? attackerMob.isBoss
+              ? `BOSS:${attackerMob.bossName || attackerMob.spriteId || 'boss'}`
+              : attackerMob.isElite
+                ? `ELITE:${attackerMob.spriteId || 'elite'}`
+                : `${attackerMob.spriteId || 'mob'}`
+            : `ENV:${dmgKind}`;
+        this.__diaHitsTaken = (this.__diaHitsTaken || 0) + 1;
+        this.__diaLastHitInfo = {
+          source: srcName,
+          dmgKind,
+          isBoss: Boolean(bossPatternLabel || attackerMob?.isBoss),
+          isElite: Boolean(attackerMob?.isElite),
+          rawDmg: Math.round(rawDmg),
+          mitigated: Math.round(mitigated),
+          actualLoss,
+          playerHpAfter: Math.round(hpAfterHit),
+          atSec: Number((this.elapsedSec || 0).toFixed(2)),
+        };
+        const dmgMap = (this.__diaDamageBySource ||= {});
+        dmgMap[srcName] = (dmgMap[srcName] || 0) + actualLoss;
+      }
       // Authentic D2R Faster Hit Recovery (FHR): accelerates post-hit recovery & adds grace invulnerability
       const fhrRed = getD2FhrStunReduction(derived.fhrPct);
       if (fhrRed > 0) {

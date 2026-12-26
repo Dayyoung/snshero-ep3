@@ -8373,3 +8373,20 @@
 - **검증**:
   - `npm run build` 통과(`✓ built in 37.08s`), `npx tsc --noEmit` 해당 파일 0에러.
   - Playwright E2E(`/game.html?lang=ko` 모바일 `390×844` · `?lang=en` 데스크톱 `1280×800`): 8개 직업 모두 카단 젤다 치비 스프라이트(`*_anim_6x3.webp?v=2` 및 `paladin_master.webp`) HTTP `200` 로드, `_stand.webp` 0건, 콘솔/페이지 에러 `0`건 및 실제 화면 육안 확인 완료.
+
+## 2026-12-27 08:20 — /game 8직업 × 환생 0/1/2회차 실게임 밸런스 테스트 및 적대 요소 조정
+- **테스트 대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (※ `/dia.html` 제외, 향후 고정)
+- **원칙 준수**: 캐릭터 스탯·스킬·아이템 데이터 및 로직 미수정(0건). 몬스터·보스 HP/데미지/속도/스폰/정예/원거리/광폭화/저항 및 신규 지옥 보스 기믹(`심연 침식 오라`/`심연 파쇄`)만 수정.
+- **주요 변경**:
+  - `src/quest/rpgData.ts`: `getArenaConfigForEpisode`, `getFieldSkirmishArenaConfig` 환생 0/1/2회차 HP/DMG/스폰 곡선 재조정.
+  - `src/quest/arenaEngine.ts`: 환생별 정예·원거리 몹 비율/배율 및 보스 광폭화 타이밍/배율 조정.
+  - `src/dia/diaD2CombatFormulas.ts`: 지옥 보스 랜덤 105~115% 면역 제거 → 고저항(50~75%) 전환 (정예는 면역 유지).
+  - `src/dia/diaBossPatternsPatch.ts`: 지옥(2환생+) 보스 `심연 침식 오라`(2.0s 주기) 및 특수 패턴 `심연 파쇄` 기믹 추가.
+  - `src/dia/diaEngineBridge.ts`, `src/dia/diaArenaSkillsBridge.ts`: `/test reinc|altar|build|reset_run|clear_gear|autogear|auto|arena`, `window.__getDiaBalanceState()`, `persistSave(true)` 동기화 수정.
+  - `scripts/run_dia_balance_test.mjs`: `/game` 고정 실게임 자동 밸런스 테스트 러너 추가.
+  - `balance_reports/2026-12-27_0820.md`, `balance_reports/SUMMARY.md`: 전체 클래스×환생 전/후 비교 리포트 저장.
+- **검증 결과**:
+  - `npm run build` 통과 (`✓ built in 18.34s`).
+  - 0회차 `r0_afk`: 21/48(43.8%) → **36/48(75.0%, 평균 1.50회 사망, EP4~20 100%)**.
+  - 1회차 `r1_base` / `r1_target`: `r1_base` 2/40(5.0%), `r1_target` 2/40(5.0%) → **21/40(52.5%, EP10 100% · EP20 75% · EP30 50%)**.
+  - 2회차 `r2_partial` / `r2_noaltar_gear` / `r2_full`: **0/40(0.0%)** / 40/40(100%)→**33/40(82.5%)** / 35/40(TO 5건)→**39/40(97.5%, TO 0건)**.

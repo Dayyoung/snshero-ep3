@@ -59,6 +59,58 @@ const TILE_SIZE = 16;
 let installed = false;
 let nextTelegraphId = 1;
 
+/**
+ * Hell (Reincarnation 2+) Boss Gimmick: Abyssal Sunder (심연 파쇄).
+ * Inflicts flat, armor-piercing abyssal damage scaled strictly by episode, reincarnation & enrage duration
+ * so maxed-gear players cannot sit at 100% HP forever and must complete Star Altar + Set + full build.
+ */
+function applyHellAbyssalSunder(
+  arena: any,
+  flatDmg: number,
+  labelKo: string,
+  bossReinc: number,
+): void {
+  if (!arena || arena.status !== 'running' || bossReinc < 2 || flatDmg <= 0) return;
+  if (arena.isPlayerInsideDragonShield?.() || (arena.mythicStealthTimer || 0) > 0) return;
+  const dmg = Math.max(1, Math.round(flatDmg));
+  const hpBefore = Number(arena.hp) || 0;
+  const srcName = `BOSS:${labelKo}`;
+  arena.__diaHitsTaken = (arena.__diaHitsTaken || 0) + 1;
+  arena.__diaLastHitInfo = {
+    source: srcName,
+    dmgKind: 'abyss_sunder',
+    isBoss: true,
+    isElite: false,
+    rawDmg: dmg,
+    mitigated: dmg,
+    actualLoss: Math.min(Math.max(0, Math.round(hpBefore)), dmg),
+    playerHpAfter: Math.max(0, Math.round(hpBefore - dmg)),
+    atSec: Number((arena.elapsedSec || 0).toFixed(2)),
+  };
+  const dmgMap = (arena.__diaDamageBySource ||= {});
+  dmgMap[srcName] = (dmgMap[srcName] || 0) + Math.min(Math.max(0, Math.round(hpBefore)), dmg);
+  arena.pushFloatingNum?.({
+    x: arena.playerX,
+    y: arena.playerY - 40,
+    text: `-${dmg} ${arena.lang === 'en' ? 'SUNDER' : '심연파쇄'}`,
+    color: '#fb7185',
+    life: 0.9,
+    isCrit: true,
+  });
+  arena.spawnParticles?.(arena.playerX, arena.playerY, '#f43f5e', 5);
+  arena.audio?.play?.('hurt');
+  if (hpBefore - dmg <= 0) {
+    arena.hp = 1;
+    arena.invincibleTimer = 0;
+    arena.__diaIncomingDmgKind = 'spell';
+    arena.__diaIncomingAttackerMob = null;
+    arena.__diaIncomingBossLabel = labelKo;
+    arena.applyDamageToPlayer?.(Math.max(999999, (arena.maxHp || 1000) * 500), 0);
+  } else {
+    arena.hp = hpBefore - dmg;
+  }
+}
+
 export function distPointToSegment(
   px: number,
   py: number,
@@ -151,9 +203,38 @@ export function installDiaBossPatterns(): void {
         ? this.mobs.find((m: any) => m && m.isBoss && m.hp > 0)
         : null;
       const ep = Number(this.config?.episode) || 1;
+      const bossReinc = Math.max(
+        0,
+        Math.floor(this.saveSnapshot?.reincarnation ?? getDiaRpgState().profile.reincarnation ?? 0),
+      );
       const actSpec: DiaActBossSpec | null = boss
         ? boss.__actBossSpec || getDiaActBossForEpisode(ep, this.config?.mode)
         : null;
+
+      // Hell (Reincarnation 2+) Boss Passive Gimmick: Abyssal Corruption Aura Pulse every 2.0s
+      // Deals flat unmitigable pressure escalating rapidly with bossAliveSec enrage so Hell demands MAX Altar + Full Gear + Build.
+      if (boss && bossReinc >= 2) {
+        boss.__hellAuraCd = (boss.__hellAuraCd ?? 2.0) - dt;
+        if (boss.__hellAuraCd <= 0) {
+          const aliveSec = Number(this.bossAliveSec) || 0;
+          const enrageBonus = Math.max(0, aliveSec - 16) * 0.085;
+          boss.__hellAuraCd = Math.max(1.25, 2.0 - Math.max(0, aliveSec - 16) * 0.015);
+          const pulseDmg = Math.round(
+            (180 + ep * 12) * (1 + (bossReinc - 2) * 0.5) * (1 + enrageBonus),
+          );
+          this.effects?.push({
+            x: boss.x,
+            y: boss.y,
+            radius: 380,
+            color: '#f43f5e',
+            life: 0.45,
+            maxLife: 0.45,
+            kind: 'ring',
+          });
+          applyHellAbyssalSunder(this, pulseDmg, '심연 침식 오라', bossReinc);
+          if (this.status !== 'running') return;
+        }
+      }
 
       // Duriel-archetype Act 2 Passive Holy Freeze Aura pulse every 1.25s
       if (boss && actSpec?.id === 'act2_leviathan') {
@@ -428,6 +509,15 @@ export function installDiaBossPatterns(): void {
       const list: DiaArenaBossTelegraph[] | undefined = this.__diaBossTelegraphs;
       if (list && list.length > 0) {
         const stats = this.cachedStats || { armor: 0 };
+        const aliveSec = Number(this.bossAliveSec) || 0;
+        const hellSunderDmg =
+          bossReinc >= 2
+            ? Math.round(
+                (240 + ep * 12) *
+                  (1 + (bossReinc - 2) * 0.45) *
+                  (1 + Math.max(0, aliveSec - 16) * 0.075),
+              )
+            : 0;
         for (let i = list.length - 1; i >= 0; i--) {
           const t = list[i];
           if (!t.bossRef || t.bossRef.hp <= 0) {
@@ -460,7 +550,9 @@ export function installDiaBossPatterns(): void {
                   if (d <= t.halfWidth + 10) {
                     this.__diaIncomingDmgKind = 'lightning';
                     this.__diaIncomingAttackerMob = null;
+                    this.__diaIncomingBossLabel = t.labelKo;
                     this.applyDamageToPlayer(t.dmg, stats.armor);
+                    if (hellSunderDmg > 0) applyHellAbyssalSunder(this, Math.round(hellSunderDmg * 0.55), t.labelKo, bossReinc);
                   }
                 }
               }
@@ -493,7 +585,9 @@ export function installDiaBossPatterns(): void {
               if (this.invincibleTimer <= 0 && Math.hypot(this.playerX - t.x, this.playerY - t.y) <= t.radius) {
                 this.__diaIncomingDmgKind = 'poison';
                 this.__diaIncomingAttackerMob = null;
+                this.__diaIncomingBossLabel = t.labelKo;
                 this.applyDamageToPlayer(t.dmg, stats.armor);
+                if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
               }
             } else if (t.kind === 'firestorm_ring') {
               t.x = t.bossRef.x;
@@ -521,7 +615,9 @@ export function installDiaBossPatterns(): void {
               if (this.invincibleTimer <= 0 && Math.hypot(this.playerX - t.x, this.playerY - t.y) <= t.radius) {
                 this.__diaIncomingDmgKind = 'fire';
                 this.__diaIncomingAttackerMob = null;
+                this.__diaIncomingBossLabel = t.labelKo;
                 this.applyDamageToPlayer(t.dmg, stats.armor);
+                if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
               }
             } else if (t.kind === 'bolt_barrage') {
               const count = t.bossRef.__actBossSpec?.act === 3 ? 7 : 5;
@@ -577,7 +673,9 @@ export function installDiaBossPatterns(): void {
                 if (distP <= t.radius + 12) {
                   this.__diaIncomingDmgKind = isFrost ? 'cold' : 'spell';
                   this.__diaIncomingAttackerMob = null;
+                  this.__diaIncomingBossLabel = t.labelKo;
                   this.applyDamageToPlayer(t.dmg, stats.armor);
+                  if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
                 }
               }
             } else if (t.kind === 'line_beam') {
@@ -594,7 +692,9 @@ export function installDiaBossPatterns(): void {
                 if (d <= t.halfWidth + 12) {
                   this.__diaIncomingDmgKind = 'spell';
                   this.__diaIncomingAttackerMob = null;
+                  this.__diaIncomingBossLabel = t.labelKo;
                   this.applyDamageToPlayer(t.dmg, stats.armor);
+                  if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
                 }
               }
             } else if (t.kind === 'cross_beam') {
@@ -617,7 +717,9 @@ export function installDiaBossPatterns(): void {
               if (hitPlayer) {
                 this.__diaIncomingDmgKind = 'spell';
                 this.__diaIncomingAttackerMob = null;
+                this.__diaIncomingBossLabel = t.labelKo;
                 this.applyDamageToPlayer(t.dmg, stats.armor);
+                if (hellSunderDmg > 0) applyHellAbyssalSunder(this, hellSunderDmg, t.labelKo, bossReinc);
               }
             }
           }
