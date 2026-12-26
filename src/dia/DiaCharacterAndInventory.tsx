@@ -33,6 +33,7 @@ import {
   assignPotionToBelt,
   autoEquipBestDiaGear,
   autoInvestRecommendedDiaStats,
+  setAutoOptimizeOnEpisodeClear,
   buyDiaPotionWithGold,
   collectDiaDropPayload,
   cubeCraftItem,
@@ -1106,6 +1107,16 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 >
                   {ko ? '최적 장비 자동 장착' : 'Auto-Equip Best'}
                 </button>
+                <label className="flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-sm border border-[#cfc3b5] bg-[#faf7f0] px-2 text-[11px] font-bold text-[#241c17] select-none">
+                  <input
+                    type="checkbox"
+                    data-testid="dia-auto-optimize-checkbox"
+                    checked={profile.autoOptimizeOnEpisodeClear !== false}
+                    onChange={(e) => setAutoOptimizeOnEpisodeClear(e.target.checked)}
+                    className="h-4 w-4 accent-[#a12f35]"
+                  />
+                  <span>{ko ? '자동 아이템 최적화' : 'Auto-Optimize Gear'}</span>
+                </label>
                 {!isSimple && (
                   <span className="text-[11px] font-bold text-[#704c24] dia-tabular">
                     {ko

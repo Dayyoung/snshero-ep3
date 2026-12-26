@@ -8309,3 +8309,21 @@
 - **검증 결과**:
   - `npm run build` 통과 및 `dist/` 프리뷰 반영.
   - Playwright 왕복 E2E (`/game?lang=ko`, `390×844`): 마을 진입(`전장복귀`) → 클릭 시 필드 이동(`기지귀환`) → 클릭 시 마을 복귀(`전장복귀`) 3단계 완벽 전환 확인.
+
+---
+
+## 2026-12-26 09:44 (KST) — 성진의 제단 ALL MAX 직업별 세트 영구 각인 구매 해금 & 에피소드 클리어 자동 아이템 최적화 구현
+
+- **적용 내역**:
+  1. **성진의 제단 ALL MAX 시 직업별 세트 부위별 영구 구매 해금** (`src/dia/diaRpgState.ts`, `src/quest/components/ElwinFacilityModals.tsx`):
+     - 8개 직업별 최상급 세트 매핑(`CLASS_ELITE_SET_ID`: 탈 라샤 / 그리스월드 / 불멸왕 / 트랑울 / 마비나 / 나탈랴 / 알두르 / 나즈) 및 고가 단계별 골드 가격(`15,000G / 22,000G / 32,000G / 45,000G / 65,000G / 85,000G`) 적용.
+     - 성진의 제단 8종 축복을 모두 MAX 달성하면 제단 내부에 **직업 세트 영구 각인(`altar-class-set-panel`)**이 해금되어 부위별로 영구 구매 가능.
+     - `computeDiaDerivedStats`에서 구매한 `unlockedAltarSetPieces`의 개별 부위 능력치 및 2/3/4/풀세트 보너스를 **장비 미착용 상태에서도 상시 영구 적용**하며 LocalStorage에 영구 보존.
+  2. **인벤토리 `[✓] 자동 아이템 최적화` 체크박스 & 에피소드 클리어 자동 최적화** (`src/dia/DiaCharacterAndInventory.tsx`, `src/dia/diaRpgState.ts`, `src/quest/engine.ts`):
+     - 인벤토리의 `최적 장비 자동 장착` 버튼 옆에 `자동 아이템 최적화` (`Auto-Optimize Gear`, `dia-auto-optimize-checkbox`, 기본값 `true`, LocalStorage 영구 저장) 체크박스 추가.
+     - `completeCurrentStage()`(에피소드 클리어) 시 체크박스가 켜져 있으면 `runEpisodeClearAutoOptimizeIfEnabled()`를 자동 실행해 최적 장비를 즉시 장착하고 토스트로 안내하며, 체크 해제 시 최적화를 건너뜀.
+- **검증 결과**:
+  - `npm run build` 통과 및 `dist/` 프리뷰 즉시 반영.
+  - Playwright E2E (`390×844` `?lang=ko`, `1280×800` `?lang=en`):
+    - 성진의 제단 ALL MAX 시 `altar-class-set-panel` 정상 해금, 첫 부위 `15,000G` 구매 → `각인 완료` / `IMPRINTED` 전환 정상
+    - 인벤토리 `dia-auto-optimize-checkbox` 기본 체크(`true`) 및 해제(`false`) 정상, `overflowX=0`, 콘솔 에러 0건.

@@ -35,9 +35,12 @@ import { computeAuthenticD2Mlvl, generateDiaVendorStock } from '../../dia/diaDro
 import { DIA_D2_POTIONS } from '../../dia/diaD2ConsumablesAndRunes';
 import { DIA_RARITY_STYLE, type DiaEquipItem, type DiaItemRarity, type DiaItemStats } from '../../dia/diaItemsData';
 import {
+  buyAltarSetPieceWithGold,
   buyDiaPotionWithGold,
   buyDiaVendorEquipWithGold,
   computeDiaVendorEquipPrice,
+  getAltarClassSetDef,
+  getAltarSetPieceCost,
   getDiaRpgState,
   sellDiaInventoryItemForGold,
   subscribeDiaRpg,
@@ -517,6 +520,158 @@ export const ElwinFacilityModal: React.FC<ElwinFacilityModalProps> = ({
                   </div>
                 );
               })}
+
+              {/* ALL-MAX Unlock: Permanent Class Elite Set Imprinting (Active Even Without Equipping!) */}
+              {(() => {
+                const allAltarMaxed = ELWIN_ALTAR_UPGRADES.every(
+                  (alt) => (hud.altarLevels[alt.id] || 0) >= alt.maxLevel,
+                );
+                const classSetDef = getAltarClassSetDef(diaState.profile.classId);
+                const ownedPieceIds =
+                  diaState.profile.unlockedAltarSetPieces?.[classSetDef.id] || [];
+                const unlockedCount = ownedPieceIds.length;
+                const totalPieces = classSetDef.pieces.length;
+                const isFullSet = unlockedCount >= totalPieces;
+                const currentGold = Math.max(hud.gold, diaState.liveGold || 0);
+
+                if (!allAltarMaxed) {
+                  return (
+                    <div
+                      data-testid="altar-class-set-locked"
+                      className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-3 text-xs text-[#574b42]"
+                    >
+                      <div className="flex items-center gap-1.5 font-black text-[#241c17]">
+                        <Lock className="h-3.5 w-3.5 text-[#704c24]" />
+                        <span>
+                          {isKo
+                            ? '직업별 세트 영구 각인 (성진의 제단 ALL MAX 해금)'
+                            : 'Permanent Class Set Imprint (Unlocks at Star Altar ALL MAX)'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed">
+                        {isKo
+                          ? '성진의 제단 모든 축복을 MAX로 달성하면 각 직업의 최상급 세트 효과를 부위별로 영구 구매할 수 있습니다. 모든 부위를 구매하면 장비를 착용하지 않아도 세트 효과가 상시 적용됩니다.'
+                          : 'Max out every Star Altar blessing to permanently purchase your class Elite Set pieces. Once unlocked, partial & full set bonuses apply permanently even without equipping the items.'}
+                      </p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    data-testid="altar-class-set-panel"
+                    className="space-y-2.5 rounded-sm border border-[#365f4d] bg-[#eaf3ee] p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5 text-xs font-black text-[#1f4233]">
+                          <Sparkles className="h-4 w-4 text-[#286044]" />
+                          <span>
+                            {isKo
+                              ? `직업 세트 영구 각인 · ${classSetDef.nameKo}`
+                              : `Class Set Imprint · ${classSetDef.nameEn}`}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-[#286044]">
+                          {isKo
+                            ? '각인한 부위와 세트 효과는 장비를 착용하지 않아도 영구 상시 적용됩니다.'
+                            : 'Imprinted pieces and set bonuses remain permanently active even without equipping them.'}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-sm border px-2 py-0.5 text-[11px] font-black tabular-nums ${
+                          isFullSet
+                            ? 'border-[#b98a2c] bg-[#fbf2dc] text-[#704c24]'
+                            : 'border-[#365f4d] bg-[#faf7f0] text-[#1f4233]'
+                        }`}
+                      >
+                        {isFullSet
+                          ? isKo
+                            ? `★ 풀세트 완성 (${unlockedCount}/${totalPieces})`
+                            : `★ FULL SET (${unlockedCount}/${totalPieces})`
+                          : `${unlockedCount}/${totalPieces}`}
+                      </span>
+                    </div>
+
+                    {shopNotice && (
+                      <div className="rounded-sm border border-[#365f4d] bg-[#faf7f0] px-2.5 py-1.5 text-[11px] font-bold text-[#1f4233]">
+                        {shopNotice}
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      {classSetDef.pieces.map((piece, idx) => {
+                        const isOwned = ownedPieceIds.includes(piece.pieceId);
+                        const cost = getAltarSetPieceCost(idx);
+                        const canAfford = currentGold >= cost;
+                        return (
+                          <div
+                            key={piece.pieceId}
+                            className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 p-2`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5 text-xs font-black text-[#241c17]">
+                                <span>{isKo ? piece.nameKo : piece.nameEn}</span>
+                                <span className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[10px] font-bold text-[#704c24]">
+                                  {((piece as { slot?: string; baseId?: string }).slot || piece.baseId || 'SET').toUpperCase()}
+                                </span>
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-[#574b42]">
+                                {formatDiaVendorStats(piece.stats)}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              data-testid={`altar-set-buy-${piece.pieceId}`}
+                              disabled={isOwned || !canAfford}
+                              onClick={() => {
+                                const res = buyAltarSetPieceWithGold(classSetDef.id, piece.pieceId, idx);
+                                setShopNotice(isKo ? res.msgKo : res.msgEn);
+                              }}
+                              className={`min-h-[44px] min-w-[104px] tabular-nums ${
+                                isOwned
+                                  ? SAGE_CTA
+                                  : canAfford
+                                    ? overlayPrimary
+                                    : overlaySecondary
+                              }`}
+                            >
+                              {isOwned
+                                ? isKo
+                                  ? '각인 완료'
+                                  : 'IMPRINTED'
+                                : `${cost.toLocaleString()}G`}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Active Partial & Full Set Bonus Tracker */}
+                    <div className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 space-y-1 text-[11px]">
+                      <div className="font-black text-[#241c17]">
+                        {isKo ? '세트 보너스 발동 현황' : 'Set Bonus Activation'}
+                      </div>
+                      {classSetDef.partialBonuses.map((pb) => {
+                        const active = unlockedCount >= pb.minPieces;
+                        return (
+                          <div
+                            key={pb.minPieces}
+                            className={active ? 'font-bold text-[#286044]' : 'text-[#8c7f73]'}
+                          >
+                            {active ? '✓ ' : '○ '}
+                            {isKo ? pb.labelKo : pb.labelEn}
+                          </div>
+                        );
+                      })}
+                      <div className={isFullSet ? 'font-black text-[#a12f35]' : 'text-[#8c7f73]'}>
+                        {isFullSet ? '★ ' : '○ '}
+                        {isKo ? classSetDef.fullBonus.labelKo : classSetDef.fullBonus.labelEn}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 

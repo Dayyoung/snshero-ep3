@@ -125,6 +125,10 @@ export interface DiaRpgProfile {
   charsiImbueRemaining?: number;
   terrorZoneEnabled?: boolean;
   discoveredChronicleIds?: string[];
+  /** Permanently imprinted Class Elite Set pieces bought at Maxed Star Altar (active even without equipping!) */
+  unlockedAltarSetPieces?: Record<string, string[]>;
+  /** Auto-run best gear optimization on every Episode Clear (default true) */
+  autoOptimizeOnEpisodeClear?: boolean;
 }
 
 export interface DiaActiveSetSummary {
@@ -939,6 +943,29 @@ export function computeDiaDerivedStats(profile: DiaRpgProfile): DiaDerivedStats 
         setPiecesEquipped.set(item.setId, setEntry);
       }
       setEntry.add(item.setPieceId);
+    }
+  }
+
+  // 1b. Permanently Imprinted Class Set Pieces (Star Altar ALL MAX Unlock — Active Even Without Equipping!)
+  const unlockedAltarSets = profile.unlockedAltarSetPieces || {};
+  for (const [setId, pieceIds] of Object.entries(unlockedAltarSets)) {
+    if (!Array.isArray(pieceIds) || pieceIds.length === 0) continue;
+    const setDef = DIA_D2_SETS.find((s) => s.id === setId);
+    if (!setDef) continue;
+    let setEntry = setPiecesEquipped.get(setId);
+    if (!setEntry) {
+      setEntry = new Set();
+      setPiecesEquipped.set(setId, setEntry);
+    }
+    for (const pid of pieceIds) {
+      const alreadyEquipped = setEntry.has(pid);
+      setEntry.add(pid);
+      if (!alreadyEquipped) {
+        const pieceDef = setDef.pieces.find((p) => p.pieceId === pid);
+        if (pieceDef?.stats) {
+          totalGearStats = mergeDiaStats(totalGearStats, pieceDef.stats);
+        }
+      }
     }
   }
 
@@ -3656,6 +3683,115 @@ export function buyDiaPotionWithGold(potionId: string): { ok: boolean; msgKo: st
   const msgEn = `Purchased ${def.nameEn} (-${def.buyGold} G, have ${p.potions[potionId]})`;
   notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
   return { ok: true, msgKo, msgEn };
+}
+
+/** Canonical Diablo II Class Elite Set mapped to each of the 8 SNSHero Diablo classes */
+export const CLASS_ELITE_SET_ID: Record<DiaClassId, string> = {
+  sorceress: 'set_tal_rasha',
+  paladin: 'set_griswold',
+  barbarian: 'set_ik',
+  necromancer: 'set_trang_oul',
+  amazon: 'set_mavina',
+  assassin: 'set_natalya',
+  druid: 'set_aldur',
+  warlock: 'set_naj',
+};
+
+const ALTAR_SET_PIECE_COSTS = [15000, 22000, 32000, 45000, 65000, 85000] as const;
+
+export function getAltarClassSetDef(classId: DiaClassId | null | undefined) {
+  const cid: DiaClassId = classId && CLASS_ELITE_SET_ID[classId] ? classId : 'paladin';
+  const setId = CLASS_ELITE_SET_ID[cid];
+  return DIA_D2_SETS.find((s) => s.id === setId) || DIA_D2_SETS[0];
+}
+
+export function getAltarSetPieceCost(pieceIndex: number): number {
+  const idx = Math.max(0, Math.min(ALTAR_SET_PIECE_COSTS.length - 1, pieceIndex));
+  return ALTAR_SET_PIECE_COSTS[idx];
+}
+
+export function buyAltarSetPieceWithGold(
+  setId: string,
+  pieceId: string,
+  pieceIndex: number,
+): { ok: boolean; msgKo: string; msgEn: string } {
+  const setDef = DIA_D2_SETS.find((s) => s.id === setId);
+  const pieceDef = setDef?.pieces.find((p) => p.pieceId === pieceId);
+  if (!setDef || !pieceDef) {
+    return {
+      ok: false,
+      msgKo: '유효하지 않은 세트 부위입니다.',
+      msgEn: 'Invalid class set piece.',
+    };
+  }
+  const p = runtimeState.profile;
+  if (!p.unlockedAltarSetPieces) p.unlockedAltarSetPieces = {};
+  const ownedList = p.unlockedAltarSetPieces[setId] || [];
+  if (ownedList.includes(pieceId)) {
+    return {
+      ok: false,
+      msgKo: '이미 영구 각인된 세트 부위입니다.',
+      msgEn: 'This set piece is already permanently imprinted.',
+    };
+  }
+  const cost = getAltarSetPieceCost(pieceIndex);
+  if (spendEngineGoldHandler) {
+    if (!spendEngineGoldHandler(cost)) {
+      return {
+        ok: false,
+        msgKo: `골드가 부족합니다. (${cost.toLocaleString()} G 필요)`,
+        msgEn: `Not enough gold (needs ${cost.toLocaleString()} G).`,
+      };
+    }
+  } else if (runtimeState.liveGold < cost) {
+    return {
+      ok: false,
+      msgKo: `골드가 부족합니다. (${cost.toLocaleString()} G 필요)`,
+      msgEn: `Not enough gold (needs ${cost.toLocaleString()} G).`,
+    };
+  } else {
+    runtimeState.liveGold -= cost;
+  }
+
+  p.unlockedAltarSetPieces[setId] = [...ownedList, pieceId];
+  const unlockedCount = p.unlockedAltarSetPieces[setId].length;
+  const isFull = unlockedCount >= setDef.pieces.length;
+  const msgKo = isFull
+    ? `★ ${setDef.nameKo} 풀세트 영구 각인 완성! (미착용 시에도 전 효과 상시 적용)`
+    : `✨ ${pieceDef.nameKo} 영구 각인 완료! (${unlockedCount}/${setDef.pieces.length})`;
+  const msgEn = isFull
+    ? `★ ${setDef.nameEn} Full Set permanently imprinted! (Always active without equipping)`
+    : `✨ Permanently imprinted ${pieceDef.nameEn}! (${unlockedCount}/${setDef.pieces.length})`;
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+  return { ok: true, msgKo, msgEn };
+}
+
+export function isAutoOptimizeOnEpisodeClearEnabled(): boolean {
+  return runtimeState.profile.autoOptimizeOnEpisodeClear !== false;
+}
+
+export function setAutoOptimizeOnEpisodeClear(enabled: boolean): void {
+  runtimeState.profile.autoOptimizeOnEpisodeClear = Boolean(enabled);
+  const msgKo = enabled
+    ? '에피소드 클리어 시 자동 아이템 최적화가 활성화되었습니다.'
+    : '에피소드 클리어 시 자동 아이템 최적화가 해제되었습니다.';
+  const msgEn = enabled
+    ? 'Auto-Optimize Gear on Episode Clear enabled.'
+    : 'Auto-Optimize Gear on Episode Clear disabled.';
+  notify(runtimeState.lang === 'ko' ? msgKo : msgEn);
+}
+
+export function runEpisodeClearAutoOptimizeIfEnabled(): {
+  ran: boolean;
+  equippedCount: number;
+  msgKo: string;
+  msgEn: string;
+} {
+  if (!isAutoOptimizeOnEpisodeClearEnabled()) {
+    return { ran: false, equippedCount: 0, msgKo: '', msgEn: '' };
+  }
+  const res = autoEquipBestDiaGear();
+  return { ran: true, ...res };
 }
 
 export function getDiaChronicleDiscoveredSet(): Set<string> {

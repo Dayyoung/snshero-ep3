@@ -40,7 +40,7 @@ import {
   drawSkyCelestialBody,
   drawSkyHorizonBackdrop,
 } from '../dia/diaLivingWorldWildlife';
-import { getDiaTestSpeedMult } from '../dia/diaRpgState';
+import { getDiaTestSpeedMult, runEpisodeClearAutoOptimizeIfEnabled } from '../dia/diaRpgState';
 import {
   ELWIN_HUB_DECOR_TREES,
   ELWIN_HUB_FACILITIES,
@@ -7398,6 +7398,17 @@ export class BrowserQuestEngine {
       isFinaleEnding,
       nextReincarnation: isFinaleEnding ? (this.save.reincarnation || 0) + 1 : undefined,
     };
+
+    // Auto-optimize Diablo II gear on Episode Clear when Inventory checkbox is checked (default ON)
+    const optRes = runEpisodeClearAutoOptimizeIfEnabled();
+    if (optRes.ran && optRes.equippedCount > 0) {
+      this.showToast(
+        this.lang === 'ko'
+          ? `⚡ 에피소드 클리어 · 최적 장비 ${optRes.equippedCount}부위 자동 장착!`
+          : `⚡ Episode cleared · Auto-equipped ${optRes.equippedCount} best gear piece(s)!`,
+        3200,
+      );
+    }
 
     this.audio.play('achievement');
     this.persistSave(true);
