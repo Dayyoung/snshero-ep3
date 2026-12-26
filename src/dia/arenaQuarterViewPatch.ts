@@ -328,25 +328,39 @@ export function installArenaQuarterViewMode(): void {
       this.playerY -= dir * 74;
       if (!isArenaReducedMotion()) {
         if (!this.__diaDashGhosts) this.__diaDashGhosts = [];
-        for (let g = 0; g < 3; g++) {
-          const t = g / 3;
+        // Tracer-style Blink: 6 staggered afterimages fading from origin to destination
+        const ghostCount = 6;
+        for (let g = 0; g < ghostCount; g++) {
+          const t = g / ghostCount;
+          const life = 0.24 + t * 0.20;
           this.__diaDashGhosts.push({
             x: beforeX + (this.playerX - beforeX) * t,
             y: beforeY + (this.playerY - beforeY) * t,
             facingLeft: this.playerFacingLeft,
-            life: 0.24 - g * 0.04,
-            maxLife: 0.24,
+            dir,
+            stepFrac: t,
+            life,
+            maxLife: 0.44,
           });
         }
-        if (this.__diaDashGhosts.length > 6) this.__diaDashGhosts.splice(0, this.__diaDashGhosts.length - 6);
+        if (this.__diaDashGhosts.length > 14) {
+          this.__diaDashGhosts.splice(0, this.__diaDashGhosts.length - 14);
+        }
         if (!this.__diaDashSwooshes) this.__diaDashSwooshes = [];
         this.__diaDashSwooshes.push({
           x: (beforeX + this.playerX) * 0.5,
           y: (beforeY + this.playerY) * 0.5,
+          fromX: beforeX,
+          fromY: beforeY,
+          toX: this.playerX,
+          toY: this.playerY,
           dir,
-          life: 0.28,
-          maxLife: 0.28,
+          life: 0.38,
+          maxLife: 0.38,
         });
+        if (this.__diaDashSwooshes.length > 4) {
+          this.__diaDashSwooshes.splice(0, this.__diaDashSwooshes.length - 4);
+        }
       }
     }
   };
@@ -1047,27 +1061,114 @@ export function installArenaQuarterViewMode(): void {
         }
         ctx.restore();
       }
-      const swooshes: Array<{ x: number; y: number; dir: number; life: number; maxLife: number }> | undefined =
-        this.__diaDashSwooshes;
+      const swooshes:
+        | Array<{
+            x: number;
+            y: number;
+            fromX?: number;
+            fromY?: number;
+            toX?: number;
+            toY?: number;
+            dir: number;
+            life: number;
+            maxLife: number;
+          }>
+        | undefined = this.__diaDashSwooshes;
       const swooshImg = getDiaZeldaVfxImage('vfx_dash_swoosh');
-      if (swooshes && swooshes.length > 0 && swooshImg) {
+      if (swooshes && swooshes.length > 0) {
         for (let i = 0; i < swooshes.length; i++) {
           const sw = swooshes[i];
-          const sx = worldToScreenX(sw.x, sw.y);
-          const sy = worldToScreenY(sw.x, sw.y) - 18 * zoomScale;
           const alpha = Math.max(0, sw.life / sw.maxLife);
+          const fsx = worldToScreenX(sw.fromX ?? sw.x, sw.fromY ?? sw.y);
+          const fsy = worldToScreenY(sw.fromX ?? sw.x, sw.fromY ?? sw.y) - 20 * zoomScale;
+          const tsx = worldToScreenX(sw.toX ?? sw.x, sw.toY ?? sw.y);
+          const tsy = worldToScreenY(sw.toX ?? sw.x, sw.toY ?? sw.y) - 20 * zoomScale;
+
+          // Tracer Blink Chrono-Warp Ribbons & Departure/Arrival Flash
           ctx.save();
-          ctx.translate(sx, sy);
-          if (sw.dir < 0) ctx.scale(-1, 1);
           if (useAdditive) ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = alpha * 0.88;
-          const sz = 78 * zoomScale;
-          ctx.drawImage(swooshImg, -sz * 0.5, -sz * 0.5, sz, sz);
+          const ribbonGrad = ctx.createLinearGradient(fsx, fsy, tsx, tsy);
+          ribbonGrad.addColorStop(0, `rgba(14, 165, 233, ${alpha * 0.12})`);
+          ribbonGrad.addColorStop(0.45, `rgba(56, 189, 248, ${alpha * 0.72})`);
+          ribbonGrad.addColorStop(0.85, `rgba(186, 230, 253, ${alpha * 0.92})`);
+          ribbonGrad.addColorStop(1, `rgba(255, 255, 255, ${alpha * 0.65})`);
+
+          // 3 parallel high-speed chrono light streaks at head, torso, and knee height
+          const ribbonOffsets = [-11, 0, 10];
+          const ribbonWidths = [3.4, 6.2, 3.0];
+          for (let r = 0; r < ribbonOffsets.length; r++) {
+            const oy = ribbonOffsets[r] * zoomScale;
+            ctx.strokeStyle = ribbonGrad;
+            ctx.lineWidth = ribbonWidths[r] * zoomScale * (0.45 + alpha * 0.55);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(fsx, fsy + oy);
+            ctx.quadraticCurveTo(
+              (fsx + tsx) * 0.5,
+              (fsy + tsy) * 0.5 + oy - (r === 1 ? 3.5 : -2.5) * zoomScale,
+              tsx,
+              tsy + oy,
+            );
+            ctx.stroke();
+          }
+
+          // Crisp white inner chrono filament
+          ctx.strokeStyle = `rgba(240, 249, 255, ${alpha * 0.85})`;
+          ctx.lineWidth = 1.8 * zoomScale;
+          ctx.beginPath();
+          ctx.moveTo(fsx + (tsx - fsx) * 0.15, fsy);
+          ctx.lineTo(tsx, tsy);
+          ctx.stroke();
+
+          // Arrival & departure chrono burst glow (no hard outline rings)
+          const burstR = (16 + (1 - alpha) * 14) * zoomScale;
+          const arrGrad = ctx.createRadialGradient(tsx, tsy, 0, tsx, tsy, burstR);
+          arrGrad.addColorStop(0, `rgba(255, 255, 255, ${alpha * 0.78})`);
+          arrGrad.addColorStop(0.38, `rgba(56, 189, 248, ${alpha * 0.52})`);
+          arrGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+          ctx.fillStyle = arrGrad;
+          ctx.beginPath();
+          ctx.arc(tsx, tsy, burstR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Drifting chrono sparks along the blink vector
+          for (let s = 0; s < 5; s++) {
+            const sf = (s + 0.5) / 5;
+            const spx = fsx + (tsx - fsx) * sf - sw.dir * (1 - alpha) * 14 * zoomScale;
+            const spy = fsy + (tsy - fsy) * sf + Math.sin(s * 2.3 + alpha * 6) * 8 * zoomScale;
+            const sr = (1.6 + (s % 2) * 1.1) * zoomScale * alpha;
+            ctx.fillStyle = s % 2 === 0 ? `rgba(224, 242, 254, ${alpha * 0.9})` : `rgba(56, 189, 248, ${alpha * 0.8})`;
+            ctx.beginPath();
+            ctx.arc(spx, spy, sr, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.restore();
+
+          if (swooshImg) {
+            const sx = worldToScreenX(sw.x, sw.y);
+            const sy = worldToScreenY(sw.x, sw.y) - 18 * zoomScale;
+            ctx.save();
+            ctx.translate(sx, sy);
+            if (sw.dir < 0) ctx.scale(-1, 1);
+            if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = alpha * 0.55;
+            const sz = 82 * zoomScale;
+            ctx.drawImage(swooshImg, -sz * 0.5, -sz * 0.5, sz, sz);
+            ctx.restore();
+          }
         }
       }
-      const ghosts: Array<{ x: number; y: number; facingLeft: boolean; life: number; maxLife: number }> | undefined =
-        this.__diaDashGhosts;
+      const ghosts:
+        | Array<{
+            x: number;
+            y: number;
+            facingLeft: boolean;
+            dir?: number;
+            stepFrac?: number;
+            life: number;
+            maxLife: number;
+          }>
+        | undefined = this.__diaDashGhosts;
       if (ghosts && ghosts.length > 0) {
         const gSprite = this.getPlayerSpriteId();
         const gSz = 54 * zoomScale;
@@ -1075,9 +1176,36 @@ export function installArenaQuarterViewMode(): void {
           const gh = ghosts[i];
           const gsx = worldToScreenX(gh.x, gh.y);
           const gsy = worldToScreenY(gh.x, gh.y);
+          const lifeFrac = Math.max(0, Math.min(1, gh.life / gh.maxLife));
+          const stepWeight = 0.55 + (gh.stepFrac ?? 0.5) * 0.45;
+          const stretchX = 1.0 + (1 - lifeFrac) * 0.14 + 0.08;
+          const gDir = gh.dir ?? (gh.facingLeft ? -1 : 1);
+
+          // 1) Chrono cyan holographic halo behind each afterimage
           ctx.save();
-          ctx.globalAlpha = Math.max(0, (gh.life / gh.maxLife) * 0.42);
-          this.drawArenaSprite(ctx, gSprite, gsx, gsy - gSz * 0.22, gSz, gh.facingLeft, false, 'walk');
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          const haloR = gSz * 0.46;
+          const haloGrad = ctx.createRadialGradient(gsx, gsy - gSz * 0.24, 0, gsx, gsy - gSz * 0.24, haloR);
+          haloGrad.addColorStop(0, `rgba(125, 211, 252, ${lifeFrac * stepWeight * 0.42})`);
+          haloGrad.addColorStop(0.55, `rgba(14, 165, 233, ${lifeFrac * stepWeight * 0.22})`);
+          haloGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+          ctx.fillStyle = haloGrad;
+          ctx.beginPath();
+          ctx.ellipse(gsx, gsy - gSz * 0.24, haloR * 1.15, haloR * 0.85, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 2) Motion-stretched afterimage sprite
+          ctx.save();
+          ctx.translate(gsx, gsy - gSz * 0.22);
+          ctx.scale(stretchX, 0.96);
+          ctx.globalAlpha = lifeFrac * stepWeight * 0.52;
+          this.drawArenaSprite(ctx, gSprite, 0, 0, gSz, gh.facingLeft, false, 'walk');
+          if (useAdditive) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = lifeFrac * stepWeight * 0.34;
+            this.drawArenaSprite(ctx, gSprite, -gDir * 4 * zoomScale, 0, gSz, gh.facingLeft, false, 'walk');
+          }
           ctx.restore();
         }
       }
@@ -1224,7 +1352,7 @@ export function installArenaQuarterViewMode(): void {
             ctx.scale(1, 0.48);
             const lootBaseGrad = ctx.createRadialGradient(0, 0, glowR * 0.08, 0, 0, glowR);
             lootBaseGrad.addColorStop(0, beamCol);
-            lootBaseGrad.addColorStop(0.55, midCol);
+            lootBaseGrad.addColorStop(0.55, midGlow);
             lootBaseGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.globalAlpha = isHighDrop ? 0.72 : isSetDrop ? 0.58 : 0.42;
             ctx.fillStyle = lootBaseGrad;

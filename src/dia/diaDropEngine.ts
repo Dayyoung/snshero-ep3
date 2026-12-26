@@ -986,8 +986,8 @@ export function wrapEquipToDropPayload(item: DiaEquipItem): DiaDropPayload {
             ? 'magic'
             : 'normal';
   const isSocketOrEthBase =
-    item.rarity === 'normal' && ((item.sockets ?? 0) > 0 || Boolean(item.ethereal));
-  const sockTag = (item.sockets ?? 0) > 0 ? ` [${item.sockets}]` : '';
+    item.rarity === 'normal' && ((item.maxSockets ?? 0) > 0 || Boolean(item.ethereal));
+  const sockTag = (item.maxSockets ?? 0) > 0 ? ` [${item.maxSockets}]` : '';
   const ethTagKo = item.ethereal ? ' (무형)' : '';
   const ethTagEn = item.ethereal ? ' (Eth)' : '';
   return {

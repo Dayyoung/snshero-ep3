@@ -17,7 +17,10 @@ import {
 } from './oceanTheme';
 import { QuestAudioManager } from './audio';
 import {
+  buyAltarSetPieceWithGold,
   computeDiaDerivedStats,
+  getAltarClassSetDef,
+  getAltarSetPieceCost,
   getDiaReincarnationDifficulty,
   getDiaRpgState,
   syncDiaEngineContext,
@@ -3763,6 +3766,54 @@ export class BrowserQuestEngine {
     return { upgraded: false };
   }
 
+  private buyAltarSetPieceOnceForAutoRecovery(): {
+    purchased: boolean;
+    setNameKo?: string;
+    setNameEn?: string;
+    pieceNameKo?: string;
+    pieceNameEn?: string;
+    ownedCount?: number;
+    totalPieces?: number;
+    cost?: number;
+  } {
+    const diaState = getDiaRpgState();
+    const classSetDef = getAltarClassSetDef(diaState.profile.classId);
+    if (!classSetDef || !classSetDef.pieces?.length) {
+      return { purchased: false };
+    }
+    const ownedIds = new Set(diaState.profile.unlockedAltarSetPieces?.[classSetDef.id] || []);
+    const nextIdx = classSetDef.pieces.findIndex((piece) => !ownedIds.has(piece.pieceId));
+    if (nextIdx < 0) {
+      return { purchased: false };
+    }
+    const nextPiece = classSetDef.pieces[nextIdx];
+    const cost = getAltarSetPieceCost(nextIdx);
+    const totalAvailableGold =
+      Math.max(0, Math.floor(this.save.gold || 0)) + Math.max(0, Math.floor(this.save.bankGold || 0));
+    if (totalAvailableGold < cost) {
+      return { purchased: false };
+    }
+    this.withdrawBankGoldIfNeeded(cost);
+    syncDiaEngineContext({ gold: Math.max(0, Math.floor(this.save.gold || 0)) });
+    const res = buyAltarSetPieceWithGold(classSetDef.id, nextPiece.pieceId, nextIdx);
+    if (!res.ok) {
+      return { purchased: false };
+    }
+    this.audio.play('achievement');
+    this.invalidateHeroStatsCache();
+    const updatedOwned = getDiaRpgState().profile.unlockedAltarSetPieces?.[classSetDef.id] || [];
+    return {
+      purchased: true,
+      setNameKo: classSetDef.nameKo,
+      setNameEn: classSetDef.nameEn,
+      pieceNameKo: nextPiece.nameKo,
+      pieceNameEn: nextPiece.nameEn,
+      ownedCount: updatedOwned.length,
+      totalPieces: classSetDef.pieces.length,
+      cost,
+    };
+  }
+
   public handleAutoDeathRespawn(): {
     deaths: number;
     optimized: boolean;
@@ -3772,6 +3823,9 @@ export class BrowserQuestEngine {
     altarNameKo?: string;
     altarNameEn?: string;
     altarNewLevel?: number;
+    altarSetPiecesBought: number;
+    altarSetPieceNameKo?: string;
+    altarSetPieceNameEn?: string;
     potionsBought: number;
     gearEnhances: number;
   } {
@@ -3792,6 +3846,7 @@ export class BrowserQuestEngine {
         equippedUpgrades: 0,
         runesSocketed: 0,
         altarUpgrades: 0,
+        altarSetPiecesBought: 0,
         potionsBought: 0,
         gearEnhances: 0,
       };
@@ -3832,6 +3887,19 @@ export class BrowserQuestEngine {
     // Perform a 2nd paid Star Altar upgrade if the player still has plenty of gold!
     const altarRes2 = this.upgradeAltarOnceForAutoRecovery(false);
     if (altarRes2.upgraded) altarUpgrades += 1;
+    // Also purchase Class Set Imprint piece(s) at the Star Altar if gold permits
+    let altarSetPiecesBought = 0;
+    let lastSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
+    if (lastSetRes.purchased) {
+      altarSetPiecesBought += 1;
+      if (altarUpgrades === 0) {
+        const secondSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
+        if (secondSetRes.purchased) {
+          altarSetPiecesBought += 1;
+          lastSetRes = secondSetRes;
+        }
+      }
+    }
 
     let potionsBought = 0;
     let gearEnhances = 0;
@@ -3876,6 +3944,17 @@ export class BrowserQuestEngine {
         now,
       );
     }
+    if (lastSetRes.purchased) {
+      this.pushFloatingText(
+        this.player.x + 8,
+        this.player.y - (lastAltar.upgraded ? 38 : 14),
+        this.lang === 'ko'
+          ? `✦ 세트 각인 ${lastSetRes.pieceNameKo} (${lastSetRes.ownedCount}/${lastSetRes.totalPieces})!`
+          : `✦ Set Imprint ${lastSetRes.pieceNameEn} (${lastSetRes.ownedCount}/${lastSetRes.totalPieces})!`,
+        '#4ade80',
+        now,
+      );
+    }
     if (gearRes.equippedUpgrades > 0 || gearEnhances > 0) {
       this.pushFloatingText(
         this.player.x + 8,
@@ -3888,12 +3967,18 @@ export class BrowserQuestEngine {
       );
     }
 
+    const setTagKo = lastSetRes.purchased
+      ? `세트 각인 +${altarSetPiecesBought} (${lastSetRes.pieceNameKo} ${lastSetRes.ownedCount}/${lastSetRes.totalPieces})`
+      : '';
+    const setTagEn = lastSetRes.purchased
+      ? `Set Imprint +${altarSetPiecesBought} (${lastSetRes.pieceNameEn} ${lastSetRes.ownedCount}/${lastSetRes.totalPieces})`
+      : '';
     const altarTagKo = lastAltar.upgraded
-      ? `성진의 제단 +${altarUpgrades}강 (${lastAltar.altarNameKo} Lv.${lastAltar.newLevel}${altarRes.freeEmergency ? ' · 긴급 가호' : ''})`
-      : '제단 최대치 도달';
+      ? `성진의 제단 +${altarUpgrades}강 (${lastAltar.altarNameKo} Lv.${lastAltar.newLevel}${altarRes.freeEmergency ? ' · 긴급 가호' : ''})${setTagKo ? ` · ${setTagKo}` : ''}`
+      : setTagKo || '제단 최대치 도달';
     const altarTagEn = lastAltar.upgraded
-      ? `Star Altar +${altarUpgrades} (${lastAltar.altarNameEn} Lv.${lastAltar.newLevel}${altarRes.freeEmergency ? ' · Emergency Grace' : ''})`
-      : 'Altar maxed';
+      ? `Star Altar +${altarUpgrades} (${lastAltar.altarNameEn} Lv.${lastAltar.newLevel}${altarRes.freeEmergency ? ' · Emergency Grace' : ''})${setTagEn ? ` · ${setTagEn}` : ''}`
+      : setTagEn || 'Altar maxed';
 
     // Open Star Altar modal visibly so the player sees the upgraded Altar levels & stats!
     this.pendingFacilityModal = 'altar';
@@ -3929,6 +4014,9 @@ export class BrowserQuestEngine {
       altarNameKo: lastAltar.altarNameKo,
       altarNameEn: lastAltar.altarNameEn,
       altarNewLevel: lastAltar.newLevel,
+      altarSetPiecesBought,
+      altarSetPieceNameKo: lastSetRes.pieceNameKo,
+      altarSetPieceNameEn: lastSetRes.pieceNameEn,
       potionsBought,
       gearEnhances,
     };
@@ -3952,6 +4040,10 @@ export class BrowserQuestEngine {
       for (let step = 0; step < 2; step++) {
         const altRes = this.upgradeAltarOnceForAutoRecovery();
         if (!altRes.upgraded) break;
+        altarUpgrades += 1;
+      }
+      const setRes = this.buyAltarSetPieceOnceForAutoRecovery();
+      if (setRes.purchased) {
         altarUpgrades += 1;
       }
 
@@ -6051,11 +6143,20 @@ export class BrowserQuestEngine {
     this.pendingFacilityModal = id;
     if (id === 'altar' && this.autoPlay) {
       const autoRes = this.upgradeAltarOnceForAutoRecovery(false);
-      if (autoRes.upgraded) {
+      const autoSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
+      if (autoRes.upgraded || autoSetRes.purchased) {
+        const partsKo = [
+          autoRes.upgraded ? `${autoRes.altarNameKo} Lv.${autoRes.newLevel}` : '',
+          autoSetRes.purchased ? `세트 각인 ${autoSetRes.pieceNameKo} (${autoSetRes.ownedCount}/${autoSetRes.totalPieces})` : '',
+        ].filter(Boolean).join(' · ');
+        const partsEn = [
+          autoRes.upgraded ? `${autoRes.altarNameEn} Lv.${autoRes.newLevel}` : '',
+          autoSetRes.purchased ? `Set Imprint ${autoSetRes.pieceNameEn} (${autoSetRes.ownedCount}/${autoSetRes.totalPieces})` : '',
+        ].filter(Boolean).join(' · ');
         this.showToast(
           this.lang === 'ko'
-            ? `★ 제단 자동 강화 완료! (${autoRes.altarNameKo} Lv.${autoRes.newLevel}) — 잠시 후 전장으로 합류합니다.`
-            : `★ Auto Altar Upgrade! (${autoRes.altarNameEn} Lv.${autoRes.newLevel}) — Returning to battlefield...`,
+            ? `★ 제단 자동 강화 완료! (${partsKo}) — 잠시 후 전장으로 합류합니다.`
+            : `★ Auto Altar Upgrade! (${partsEn}) — Returning to battlefield...`,
         );
       }
       window.setTimeout(() => {
@@ -6105,11 +6206,20 @@ export class BrowserQuestEngine {
     this.pendingFacilityModal = id;
     if (id === 'altar' && this.autoPlay) {
       const autoRes = this.upgradeAltarOnceForAutoRecovery(false);
-      if (autoRes.upgraded) {
+      const autoSetRes = this.buyAltarSetPieceOnceForAutoRecovery();
+      if (autoRes.upgraded || autoSetRes.purchased) {
+        const partsKo = [
+          autoRes.upgraded ? `${autoRes.altarNameKo} Lv.${autoRes.newLevel}` : '',
+          autoSetRes.purchased ? `세트 각인 ${autoSetRes.pieceNameKo} (${autoSetRes.ownedCount}/${autoSetRes.totalPieces})` : '',
+        ].filter(Boolean).join(' · ');
+        const partsEn = [
+          autoRes.upgraded ? `${autoRes.altarNameEn} Lv.${autoRes.newLevel}` : '',
+          autoSetRes.purchased ? `Set Imprint ${autoSetRes.pieceNameEn} (${autoSetRes.ownedCount}/${autoSetRes.totalPieces})` : '',
+        ].filter(Boolean).join(' · ');
         this.showToast(
           this.lang === 'ko'
-            ? `★ 제단 자동 강화 완료! (${autoRes.altarNameKo} Lv.${autoRes.newLevel}) — 잠시 후 전장으로 합류합니다.`
-            : `★ Auto Altar Upgrade! (${autoRes.altarNameEn} Lv.${autoRes.newLevel}) — Returning to battlefield...`,
+            ? `★ 제단 자동 강화 완료! (${partsKo}) — 잠시 후 전장으로 합류합니다.`
+            : `★ Auto Altar Upgrade! (${partsEn}) — Returning to battlefield...`,
         );
       }
       window.setTimeout(() => {

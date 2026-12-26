@@ -5273,7 +5273,6 @@ function renderDiaEntities(engine: any, nowMs: number) {
   const projs: DiaSpriteProjectile[] = engine.__diaProjectiles || [];
   const orbitals: DiaOrbitalShield[] = engine.__diaOrbitals || [];
   const hasEnergyShield = (engine.__diaEnergyShieldUntil || 0) > nowMs || (profile.skills['sor_energy_shield'] || 0) > 0;
-  const hasHolyShield = (engine.__diaHolyShieldUntil || 0) > nowMs || (profile.skills['pal_holy_shield'] || 0) > 0;
   const hasBarbCry = (engine.__diaBarbCryUntil || 0) > nowMs;
 
   // Match the exact 2:1 Isometric Quarter-View projection from arenaQuarterViewPatch.ts
@@ -5739,16 +5738,6 @@ function renderDiaEntities(engine: any, nowMs: number) {
     ctx.beginPath();
     ctx.arc(psx, ey, rEs, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
-  }
-
-  if (hasHolyShield) {
-    ctx.save();
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
-    ctx.lineWidth = 2 * scale;
-    ctx.beginPath();
-    ctx.arc(psx + (engine.playerFacingLeft ? -14 : 14) * scale, psy - 16 * scale, 13 * scale, 0, Math.PI * 2);
-    ctx.stroke();
     ctx.restore();
   }
 

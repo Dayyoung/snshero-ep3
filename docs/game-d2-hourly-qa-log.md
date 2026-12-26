@@ -137,3 +137,21 @@
 - **검증 및 빌드**:
   - `npx tsc --noEmit` (`src/dia/`, `src/quest/` 오류 0건)
   - `npx vite build --outDir /tmp/snshero_dist` 성공 (`DiaRpgOverlay-DdekNxov-v2.js`) 및 `dist/`·`dist/game/index.html` 동기화 완료.
+
+---
+
+### 회차 `GAME-D2-028` (2026-12-27 05:29 KST)
+- **점검 대상**: 런타임 핫픽스(`midCol`), 타입 오류(`maxSockets`), 연속 사망 성진의 제단 세트 효과 자동 구매, 타워 모드 카단 무기 노란 원 제거 및 트레이서 스타일 대시 잔상 연출
+- **발견 이슈 및 개선 내용**:
+  1. **런타임 `ReferenceError: midCol is not defined` 핫픽스 (`src/dia/arenaQuarterViewPatch.ts`)**: `render()` 내부의 `midCol` 오타를 `midGlow`로 수정하여 아레나/타워 렌더링 크래시 해결.
+  2. **TypeScript 속성 오류 수정 (`src/dia/diaDropEngine.ts`)**: `wrapEquipToDropPayload`의 `item.sockets`를 `item.maxSockets`로 정정(`TS2339` 해소).
+  3. **연속 사망 시 성진의 제단 세트 효과(영구 각인) 자동 구매 (`src/quest/engine.ts`)**: `buyAltarSetPieceOnceForAutoRecovery()` 추가 및 `handleAutoDeathRespawn()`, `autoEquipAndUpgradeAtHub()`, `activateElwinFacility('altar')`, `openFacility('altar')` 연동. 금고(`bankGold`) 자동 인출·동기화 및 한/영(`ko`/`en`) 플로팅 텍스트·토스트 안내 지원.
+  4. **타워 모드 카단 무기 노란 동그라미 제거 (`src/dia/diaArenaSkillsBridge.ts`)**: `renderDiaEntities()`에서 무기/손 위치에 그려지던 `hasHolyShield` 노란 원형 테두리(`ctx.arc` + `ctx.stroke`) 제거.
+  5. **타워 모드 트레이서 스타일 대시 잔상 연출 (`src/dia/arenaQuarterViewPatch.ts`)**: 대시 시 6단계 시차 페이드 잔상(`__diaDashGhosts`, 수평 모션 스트레치 + 시안 홀로그램 오라 + 가산 블렌딩 잔상)과 3중 시공간 에너지 리본·도착점 크로노 플래시·크로노 스파크 입자 연출 추가.
+- **수정 파일**:
+  - `src/dia/arenaQuarterViewPatch.ts`
+  - `src/dia/diaDropEngine.ts`
+  - `src/dia/diaArenaSkillsBridge.ts`
+  - `src/quest/engine.ts`
+  - `docs/game-d2-hourly-qa-log.md`
+- **검증**: `npx tsc --noEmit`(수정 파일 0 에러), `vite build` 및 `dist/` 동기화 완료.
