@@ -658,21 +658,26 @@ function installChatAndBeltHotkeys(): void {
         }
       }
 
-      // 2) Authentic Diablo II 1-4 Belt Potion Hotkeys & X Weapon Swap (keep W free for WASD movement)
+      // 2) Authentic Diablo II 1-4 Belt Potion Hotkeys & X Weapon Swap (e.code works in both EN & KO IME)
       if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !isEditableInput(e.target)) {
         const arena = getActiveDiaArenaEngine();
-        if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
+        const hasOpenModal = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'));
+        const isDigitBelt =
+          e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4' ||
+          e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4';
+        if (isDigitBelt) {
           if (arena && arena.levelUpChoices) return; // Don't steal 1/2/3 from Arena level-up modal
           if (activeEngine && activeEngine.activeChoice) return;
-          if (getDiaRpgState().showEp4Modal) return;
-          const idx = (parseInt(e.key, 10) - 1) as 0 | 1 | 2 | 3;
+          if (getDiaRpgState().showEp4Modal || hasOpenModal) return;
+          const digit = e.code.startsWith('Digit') ? parseInt(e.code.slice(5), 10) : parseInt(e.key, 10);
+          const idx = (digit - 1) as 0 | 1 | 2 | 3;
           if (useDiaBeltSlot(idx)) {
             e.preventDefault();
           }
-        } else if (e.key === 'x' || e.key === 'X') {
+        } else if (e.code === 'KeyX' || e.key === 'x' || e.key === 'X') {
           if (arena && arena.levelUpChoices) return;
           if (activeEngine && activeEngine.activeChoice) return;
-          if (getDiaRpgState().showEp4Modal) return;
+          if (getDiaRpgState().showEp4Modal || hasOpenModal) return;
           const res = swapDiaWeaponSet();
           if (res.ok) {
             e.preventDefault();

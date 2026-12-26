@@ -580,14 +580,14 @@ export const DiaRpgOverlay: React.FC = () => {
       if (state.showEp4Modal) return;
 
       const key = e.key.toLowerCase();
-      if (key === 'c') {
+      if (e.code === 'KeyC' || key === 'c') {
         e.preventDefault();
         setActiveWindow((prev) => (prev === 'char' ? null : 'char'));
-      } else if (key === 'i') {
+      } else if (e.code === 'KeyI' || key === 'i') {
         e.preventDefault();
         setSheetSubTab('gear');
         setActiveWindow((prev) => (prev === 'inventory' ? null : 'inventory'));
-      } else if (key === 't') {
+      } else if (e.code === 'KeyT' || key === 't') {
         e.preventDefault();
         setAssignTargetSlot(null);
         setActiveWindow((prev) => (prev === 'skills' ? null : 'skills'));

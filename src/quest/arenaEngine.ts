@@ -4210,21 +4210,33 @@ export class QuestArenaEngine {
           mob.isBoss ? (actBossSpec?.accentColor || '#f43f5e') : undefined,
         );
         if ((mob.burnTimer || 0) > 0) {
+          const br = mob.isBoss ? 36 : 21;
           ctx.save();
-          ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
-          ctx.lineWidth = 2;
+          ctx.translate(mob.x, mob.y + 12);
+          ctx.scale(1, 0.46);
+          const bg = ctx.createRadialGradient(0, 0, br * 0.1, 0, 0, br);
+          bg.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+          bg.addColorStop(0.6, 'rgba(239, 68, 68, 0.25)');
+          bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = bg;
           ctx.beginPath();
-          ctx.ellipse(mob.x, mob.y + 12, mob.isBoss ? 34 : 19, mob.isBoss ? 14 : 8, 0, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.arc(0, 0, br, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
         if (mob.chillUntil > now || (mob.slowTimer || 0) > 0) {
+          const cr = mob.isBoss ? 34 : 19;
           ctx.save();
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-          ctx.lineWidth = 2;
+          ctx.translate(mob.x, mob.y + 14);
+          ctx.scale(1, 0.44);
+          const cg = ctx.createRadialGradient(0, 0, cr * 0.1, 0, 0, cr);
+          cg.addColorStop(0, 'rgba(125, 211, 252, 0.52)');
+          cg.addColorStop(0.6, 'rgba(56, 189, 248, 0.22)');
+          cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = cg;
           ctx.beginPath();
-          ctx.ellipse(mob.x, mob.y + 14, mob.isBoss ? 32 : 17, mob.isBoss ? 12 : 7, 0, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.arc(0, 0, cr, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
         if (this.config.mode !== 'siege' && !mob.isBoss && mob.hp < mob.maxHp) {
@@ -4259,11 +4271,17 @@ export class QuestArenaEngine {
         ctx.fillText(cName, comp.x, comp.y - 31);
         ctx.restore();
       } else {
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
-        ctx.lineWidth = 2;
+        ctx.save();
+        ctx.translate(this.playerX, this.playerY + 18);
+        ctx.scale(1, 0.46);
+        const pFoot = ctx.createRadialGradient(0, 0, 3, 0, 0, 24);
+        pFoot.addColorStop(0, 'rgba(250, 204, 21, 0.24)');
+        pFoot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = pFoot;
         ctx.beginPath();
-        ctx.ellipse(this.playerX, this.playerY + 18, 22, 10, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
         if (typeof (this as any).__drawDiaPlayerUnderfootAura === 'function') {
           (this as any).__drawDiaPlayerUnderfootAura(ctx, this.playerX, this.playerY + 18, 46, now);
           (this as any).__diaPlayerAuraDrawnThisFrame = true;

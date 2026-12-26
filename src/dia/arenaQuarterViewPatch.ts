@@ -1218,18 +1218,20 @@ export function installArenaQuarterViewMode(): void {
               ((isHighDrop ? 25 : isSetDrop ? 20 : 14) +
                 (reduceMotion ? 0 : Math.sin(this.elapsedSec * 5.5 + dr.x) * 3.2)) *
               zoomScale;
-            ctx.strokeStyle = beamCol;
-            ctx.lineWidth = (isHighDrop ? 2.6 : isSetDrop ? 2.1 : 1.5) * zoomScale;
+            const glowR = haloPulse * (isHighDrop || isSetDrop ? 1.45 : 1.15);
+            ctx.save();
+            ctx.translate(sx, sy + 4 * zoomScale);
+            ctx.scale(1, 0.48);
+            const lootBaseGrad = ctx.createRadialGradient(0, 0, glowR * 0.08, 0, 0, glowR);
+            lootBaseGrad.addColorStop(0, beamCol);
+            lootBaseGrad.addColorStop(0.55, midCol);
+            lootBaseGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.globalAlpha = isHighDrop ? 0.72 : isSetDrop ? 0.58 : 0.42;
+            ctx.fillStyle = lootBaseGrad;
             ctx.beginPath();
-            ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse, haloPulse * 0.48, 0, 0, Math.PI * 2);
-            ctx.stroke();
-            if (isHighDrop || isSetDrop) {
-              ctx.strokeStyle = labelCol;
-              ctx.lineWidth = 1.5 * zoomScale;
-              ctx.beginPath();
-              ctx.ellipse(sx, sy + 4 * zoomScale, haloPulse * 1.42, haloPulse * 0.64, 0, 0, Math.PI * 2);
-              ctx.stroke();
-            }
+            ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
             ctx.restore();
           }
 
@@ -1501,11 +1503,17 @@ export function installArenaQuarterViewMode(): void {
         }
       }
 
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
-      ctx.lineWidth = 2 * zoomScale;
+      ctx.save();
+      ctx.translate(psx, psy + 3 * zoomScale);
+      ctx.scale(1, 0.48);
+      const footGlow = ctx.createRadialGradient(0, 0, 3 * zoomScale, 0, 0, 24 * zoomScale);
+      footGlow.addColorStop(0, 'rgba(250, 204, 21, 0.24)');
+      footGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = footGlow;
       ctx.beginPath();
-      ctx.ellipse(psx, psy + 3 * zoomScale, 22 * zoomScale, 10.5 * zoomScale, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, 24 * zoomScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       renderDiaArenaPlayerUnderfootAura(ctx, psx, psy + 4 * zoomScale, 46 * zoomScale, now);
       this.__diaPlayerAuraDrawnThisFrame = true;
       this.__drawingPlayerSprite = true;

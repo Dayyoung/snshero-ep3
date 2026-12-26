@@ -1331,6 +1331,59 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                           : ` · ${ko ? '내구도' : 'Dur'} ${selectedItem.durability}/${selectedItem.maxDurability}`
                         : ''}
                     </div>
+                    {selectedTarget.source === 'bag' &&
+                      selectedItem.itemCategory !== 'charm' &&
+                      selectedItem.itemCategory !== 'jewel' && (() => {
+                        const compareSlot: DiaEquipSlot =
+                          selectedItem.slot === 'ring1' &&
+                          profile.equipment.ring1 &&
+                          !profile.equipment.ring2
+                            ? 'ring2'
+                            : selectedItem.slot;
+                        const curEq = profile.equipment[compareSlot] || null;
+                        const statKeys: Array<{
+                          key: 'atk' | 'def' | 'hp' | 'allRes' | 'mfPct';
+                          ko: string;
+                          en: string;
+                          suffix?: string;
+                        }> = [
+                          { key: 'atk', ko: '공격력', en: 'ATK' },
+                          { key: 'def', ko: '방어력', en: 'DEF' },
+                          { key: 'hp', ko: '생명력', en: 'HP' },
+                          { key: 'allRes', ko: '모든 저항', en: 'AllRes', suffix: '%' },
+                          { key: 'mfPct', ko: '매찬', en: 'MF', suffix: '%' },
+                        ];
+                        const diffs = statKeys
+                          .map((sk) => ({
+                            ...sk,
+                            delta: Math.round(
+                              Number(selectedItem.stats?.[sk.key] ?? 0) -
+                                Number(curEq?.stats?.[sk.key] ?? 0),
+                            ),
+                          }))
+                          .filter((d) => d.delta !== 0);
+                        if (diffs.length === 0) return null;
+                        return (
+                          <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] font-bold">
+                            <span className="text-[#786a5e]">
+                              {ko ? '장착 대비:' : 'vs Equipped:'}
+                            </span>
+                            {diffs.map((d) => (
+                              <span
+                                key={d.key}
+                                className={
+                                  d.delta > 0
+                                    ? 'rounded bg-emerald-950/75 px-1.5 py-0.5 text-emerald-300'
+                                    : 'rounded bg-rose-950/75 px-1.5 py-0.5 text-rose-300'
+                                }
+                              >
+                                {ko ? d.ko : d.en} {d.delta > 0 ? `+${d.delta}` : d.delta}
+                                {d.suffix || ''}
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })()}
                   </div>
                 </div>
 

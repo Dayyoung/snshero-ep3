@@ -121,3 +121,19 @@
 - **검증 및 빌드**:
   - `npx tsc --noEmit` (`src/dia/` 0 errors)
   - `npx vite build --outDir /tmp/snshero_dist` 성공 (`DiaRpgOverlay-DiHIeHuK-v2.js`) 및 `dist/`·`dist/game/index.html` 동기화 완료.
+
+### GAME-D2-021 ~ GAME-D2-027 통합 반영 (2026-12-27 05:05 KST) — 지면 드랍·한글 IME 단축키·오라/저주/오비탈 VFX·인벤토리 장비 비교 (한/영 대응)
+- **점검 및 반영 영역**: (1) 단축키 IME 호환 / (2) 오라·저주·오비탈 VFX / (3) 지면 빛기둥·소켓·무형 이름표 / (4) 인벤토리 장비 스탯 비교
+- **수정 파일 및 내역 (EN/KO 동시 지원)**:
+  1. `src/dia/diaDropEngine.ts` (`GAME-D2-021`): 지면 이름표에 소켓 수(`[N]`)·에테리얼(`(무형)`/`(Eth)`) 표기 추가 및 일반 소켓/무형 룬어 베이스에 원작 디아2 회색(`#9ca3af`) 이름표 색상 적용.
+  2. `src/dia/arenaQuarterViewPatch.ts` (`GAME-D2-021`, `GAME-D2-023`): 아레나 지면 드랍 빛기둥 하단 이중 원형 `stroke()`를 부드러운 방사형 글로우로 교체하고, 카단 발밑 상시 노란 선택 원형 실선도 은은한 방사형 글로우로 완화.
+  3. `src/quest/arenaEngine.ts` (`GAME-D2-023`): 몬스터 화상/빙결 발밑 원형 실선 및 플레이어 발밑 노란 원형 실선을 부드러운 화염/냉기/황금 방사형 글로우로 교체.
+  4. `src/dia/diaEngineBridge.ts` & `src/dia/DiaRpgOverlay.tsx` (`GAME-D2-022`): `C`/`I`/`T`/`X`/`1~4` 단축키를 물리 키(`e.code`: `KeyC`/`KeyI`/`KeyT`/`KeyX`/`Digit1~4`) 기준으로 확장해 한/영 입력기 상태와 무관하게 동작하도록 수정하고, 모달(`[role="dialog"][aria-modal="true"]`) 열림 시 물약 벨트·무기 스왑 오작동 차단.
+  5. `src/dia/diaArenaSkillsBridge.ts` (`GAME-D2-023`, `GAME-D2-024`, `GAME-D2-025`):
+     - 성기사 오라(`pal_fanaticism`, `pal_conviction`, `pal_holy_freeze`, 기본 오라) 및 야만용사 함성 버프 외곽 원형 `stroke()`를 방사형 바닥 발광으로 교체.
+     - 강령술사·악마술사 머리 위 저주(`nec_life_tap`, `nec_dim_vision`, `war_death_mark` 등)를 3구 혈기 궤도·암흑 일식·회전 룬 스파이크 연출로 고도화.
+     - 축복받은 망치·원소 오브 오비탈 스킬에 3단 회전 잔상(Afterimage) 및 가산 발광(`lighter`) 후광 추가.
+  6. `src/dia/DiaCharacterAndInventory.tsx` (`GAME-D2-027`): 가방 장비 선택 시 현재 착용 슬롯 대비 핵심 스탯 증감(`공격력`/`ATK`, `방어력`/`DEF`, `생명력`/`HP`, `모든 저항`/`AllRes`, `매찬`/`MF`) 비교 배지 표시.
+- **검증 및 빌드**:
+  - `npx tsc --noEmit` (`src/dia/`, `src/quest/` 오류 0건)
+  - `npx vite build --outDir /tmp/snshero_dist` 성공 (`DiaRpgOverlay-DdekNxov-v2.js`) 및 `dist/`·`dist/game/index.html` 동기화 완료.

@@ -825,24 +825,33 @@ export function drawDiabloAuraUnderfoot(
     ctx.stroke();
 
     const waveR = (nowMs % 900) / 900;
-    ctx.globalAlpha = 0.75 * (1 - waveR);
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 1.8;
+    ctx.save();
+    ctx.scale(1, ry / Math.max(1, rx));
+    const fanR = rx * (0.5 + waveR * 0.75);
+    const fanGrad = ctx.createRadialGradient(0, 0, fanR * 0.2, 0, 0, fanR);
+    fanGrad.addColorStop(0, 'rgba(253, 224, 71, 0)');
+    fanGrad.addColorStop(0.65, `rgba(253, 224, 71, ${(0.34 * (1 - waveR)).toFixed(3)})`);
+    fanGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = fanGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 0, rx * (0.45 + waveR * 0.85), ry * (0.45 + waveR * 0.85), 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(0, 0, fanR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   } else if (auraId === 'pal_conviction') {
-    // Verified D2 Conviction: Vivid emerald-green interlocking rune circle underfoot
-    ctx.strokeStyle = '#22c55e';
-    ctx.lineWidth = 2.2;
+    // Verified D2 Conviction: Soft emerald radial glow + interlocking rotating rune spokes (no hard border)
+    ctx.save();
+    ctx.scale(1, ry / Math.max(1, rx));
+    const convGrad = ctx.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx * 1.1);
+    convGrad.addColorStop(0, 'rgba(34, 197, 94, 0.34)');
+    convGrad.addColorStop(0.65, 'rgba(134, 239, 172, 0.16)');
+    convGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = convGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(134, 239, 172, 0.78)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx * 0.7, ry * 0.7, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(0, 0, rx * 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(134, 239, 172, 0.82)';
+    ctx.lineWidth = 1.6;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 - t * 0.9;
       ctx.beginPath();
@@ -863,12 +872,18 @@ export function drawDiabloAuraUnderfoot(
       ctx.fill();
     }
   } else if (auraId === 'pal_holy_freeze' || auraId === 'pal_resist_cold') {
-    // Icy blue-lavender pulsing 6-point snowflake starburst
-    ctx.strokeStyle = '#7dd3fc';
-    ctx.lineWidth = 1.9;
+    // Icy blue-lavender pulsing 6-point snowflake starburst (soft frost glow, no hard circle)
+    ctx.save();
+    ctx.scale(1, ry / Math.max(1, rx));
+    const iceGrad = ctx.createRadialGradient(0, 0, rx * 0.12, 0, 0, rx * 1.08);
+    iceGrad.addColorStop(0, 'rgba(125, 211, 252, 0.34)');
+    iceGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.14)');
+    iceGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = iceGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 0, rx * 0.95, ry * 0.95, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(0, 0, rx * 1.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     ctx.strokeStyle = '#e0f2fe';
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + t * 0.55;
@@ -915,11 +930,19 @@ export function drawDiabloAuraUnderfoot(
         : auraId === 'pal_prayer' || auraId === 'pal_cleansing'
           ? '#bbf7d0'
           : '#fde68a';
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 1.8;
+    ctx.save();
+    ctx.scale(1, ry / Math.max(1, rx));
+    const aGrad = ctx.createRadialGradient(0, 0, rx * 0.12, 0, 0, rx * 1.08);
+    aGrad.addColorStop(0, col);
+    aGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = aGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(0, 0, rx * 1.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.7;
     ctx.globalAlpha = 0.72;
     ctx.beginPath();
     for (let i = 0; i < 4; i++) {
@@ -979,15 +1002,21 @@ function drawCurseOverhead(
       ctx.fill();
     }
   } else if (curseId === 'nec_life_tap') {
-    // Crimson inverted triangle & rising blood droplets
-    ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 2;
+    // D2R Life Tap: crimson blood-mist halo + 3 orbiting blood droplets
+    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 14);
+    g.addColorStop(0, 'rgba(239, 68, 68, 0.72)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(-9, -5);
-    ctx.lineTo(9, -5);
-    ctx.lineTo(0, 7);
-    ctx.closePath();
-    ctx.stroke();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f87171';
+    for (let i = 0; i < 3; i++) {
+      const a = t * 2.2 + (i * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 9, Math.sin(a) * 4.2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (curseId === 'nec_iron_maiden') {
     // Sharp orange-yellow thorny starburst halo
     ctx.strokeStyle = '#fb923c';
@@ -1003,12 +1032,15 @@ function drawCurseOverhead(
     }
     ctx.stroke();
   } else if (curseId === 'nec_dim_vision') {
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    // D2R Dim Vision: shadowy eclipse veil without hard border
+    const dv = ctx.createRadialGradient(0, 0, 2, 0, 0, 14);
+    dv.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+    dv.addColorStop(0.65, 'rgba(148, 163, 184, 0.45)');
+    dv.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = dv;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 11, 6, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#94a3b8';
-    ctx.stroke();
   } else if (curseId === 'nec_confuse' || curseId === 'stun') {
     ctx.fillStyle = '#fde047';
     for (let i = 0; i < 4; i++) {
@@ -1018,18 +1050,24 @@ function drawCurseOverhead(
       ctx.fill();
     }
   } else {
-    // Weaken / Terror / Attract / Hex / Death Mark
-    ctx.strokeStyle = curseId === 'war_death_mark' ? '#ef4444' : '#e879f9';
-    ctx.lineWidth = 1.9;
+    // D2R Weaken / Terror / Attract / Hex / Death Mark: pulsing demonic glow + 3 rotating rune spikes
+    const isMark = curseId === 'war_death_mark';
+    const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, 13);
+    cg.addColorStop(0, isMark ? 'rgba(239, 68, 68, 0.78)' : 'rgba(232, 121, 249, 0.74)');
+    cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = cg;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 10, 5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-6, 0);
-    ctx.lineTo(6, 0);
-    ctx.moveTo(0, -5);
-    ctx.lineTo(0, 5);
-    ctx.stroke();
+    ctx.arc(0, 0, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = isMark ? '#fca5a5' : '#f5d0fe';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 3; i++) {
+      const a = t * 1.8 + (i * Math.PI * 2) / 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 3.5, Math.sin(a) * 1.8);
+      ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 5.2);
+      ctx.stroke();
+    }
   }
 
   ctx.restore();
@@ -5290,12 +5328,16 @@ function renderDiaEntities(engine: any, nowMs: number) {
   engine.__diaPlayerAuraDrawnThisFrame = false;
   if (hasBarbCry && engine.__diaBarbCryColor) {
     ctx.save();
-    ctx.strokeStyle = engine.__diaBarbCryColor;
-    ctx.globalAlpha = 0.72;
-    ctx.lineWidth = 2 * scale;
+    ctx.translate(psx, psy + 4 * scale);
+    ctx.scale(1, 0.5);
+    const cryGrad = ctx.createRadialGradient(0, 0, 4 * scale, 0, 0, 36 * scale);
+    cryGrad.addColorStop(0, engine.__diaBarbCryColor);
+    cryGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = cryGrad;
     ctx.beginPath();
-    ctx.ellipse(psx, psy + 4 * scale, 34 * scale, 17 * scale, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(0, 0, 36 * scale, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -5728,26 +5770,67 @@ function renderDiaEntities(engine: any, nowMs: number) {
     const osx = toScreenX(wx, wy);
     const osy = toScreenY(wx, wy) - 14 * scale;
     const oSz = o.size * scale;
-    ctx.save();
-    ctx.translate(osx, osy);
     if (o.orbColor) {
-      // Assassin Martial Arts Charge-Up Glowing Orb!
-      ctx.fillStyle = o.orbColor;
+      // Assassin Martial Arts / Elemental Charge Orb: 3-step luminous trail + radial glow
+      ctx.save();
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      for (let k = 3; k >= 1; k--) {
+        const ta = o.angle - k * 0.16;
+        const twx = engine.playerX + Math.cos(ta) * o.radius;
+        const twy = engine.playerY + Math.sin(ta) * o.radius;
+        ctx.globalAlpha = 0.24 * (1 - k * 0.24);
+        ctx.fillStyle = o.orbColor;
+        ctx.beginPath();
+        ctx.arc(toScreenX(twx, twy), toScreenY(twx, twy) - 14 * scale, (5.2 - k * 0.85) * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const oGlow = ctx.createRadialGradient(osx, osy, 1 * scale, osx, osy, 12 * scale);
+      oGlow.addColorStop(0, '#ffffff');
+      oGlow.addColorStop(0.4, o.orbColor);
+      oGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = oGlow;
       ctx.beginPath();
-      ctx.arc(0, 0, 5.5 * scale, 0, Math.PI * 2);
+      ctx.arc(osx, osy, 12 * scale, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(-1.5 * scale, -1.5 * scale, 2 * scale, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.restore();
     } else if (o.spriteKey) {
       const img = getDiaCombatSpriteImage(o.spriteKey);
-      ctx.rotate(o.angle + Math.PI * 0.5);
       if (img) {
+        // D2R Blessed Hammer / Blade Shield: 3-step golden spiral afterimage + additive halo
+        if (engine.perfTier !== 'low') {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let k = 3; k >= 1; k--) {
+            const ta = o.angle - k * 0.18;
+            const tr = Math.max(8, o.radius - k * 4);
+            const tsx = toScreenX(engine.playerX + Math.cos(ta) * tr, engine.playerY + Math.sin(ta) * tr);
+            const tsy = toScreenY(engine.playerX + Math.cos(ta) * tr, engine.playerY + Math.sin(ta) * tr) - 14 * scale;
+            const gSz = oSz * (1 - k * 0.08);
+            ctx.save();
+            ctx.translate(tsx, tsy);
+            ctx.rotate(ta + Math.PI * 0.5);
+            ctx.globalAlpha = 0.28 * (1 - k * 0.24);
+            ctx.drawImage(img, -gSz * 0.5, -gSz * 0.5, gSz, gSz);
+            ctx.restore();
+          }
+          const halo = ctx.createRadialGradient(osx, osy, 2 * scale, osx, osy, oSz * 0.7);
+          halo.addColorStop(0, 'rgba(254, 240, 138, 0.52)');
+          halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(osx, osy, oSz * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.translate(osx, osy);
+        ctx.rotate(o.angle + Math.PI * 0.5);
         ctx.drawImage(img, -oSz * 0.5, -oSz * 0.5, oSz, oSz);
+        ctx.restore();
       }
     }
-    ctx.restore();
   }
 
   // Layer 4: Projectiles with Silky Luminous Motion Ribbons (Zero Black Smudge!)

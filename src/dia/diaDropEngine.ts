@@ -985,13 +985,18 @@ export function wrapEquipToDropPayload(item: DiaEquipItem): DiaDropPayload {
           : item.rarity === 'magic'
             ? 'magic'
             : 'normal';
+  const isSocketOrEthBase =
+    item.rarity === 'normal' && ((item.sockets ?? 0) > 0 || Boolean(item.ethereal));
+  const sockTag = (item.sockets ?? 0) > 0 ? ` [${item.sockets}]` : '';
+  const ethTagKo = item.ethereal ? ' (무형)' : '';
+  const ethTagEn = item.ethereal ? ' (Eth)' : '';
   return {
     uid: item.id,
     kind: 'equip',
-    labelKo: item.nameKo,
-    labelEn: item.nameEn,
+    labelKo: `${item.nameKo}${sockTag}${ethTagKo}`,
+    labelEn: `${item.nameEn}${sockTag}${ethTagEn}`,
     iconUrl: item.iconUrl || '/dia-assets/items/wpn_short_sword.png',
-    groundColor: style.color,
+    groundColor: isSocketOrEthBase ? '#9ca3af' : style.color,
     beamColor:
       item.rarity === 'unique' || item.rarity === 'runeword'
         ? '#f59e0b'
