@@ -2274,6 +2274,18 @@ function execDiaSkillInTower(
   if (skill.id === 'nec_bone_armor') {
     // Authentic D2: 3 opaque ivory bone-rib plates orbiting horizontally around waist
     ensureOrbitalShields(engine, skill.id, 'proj_bone_shield', undefined, 3, 46, 34, Math.round(baseDmg * 0.7), '#f5f5f4', 18);
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: 86,
+      life: 0.48,
+      maxLife: 0.48,
+      color: '#e7e5e4',
+      secondaryColor: '#6ee7b7',
+      vfxKey: 'vfx_nec_bone_armor',
+    });
     return;
   }
 
@@ -2643,6 +2655,18 @@ function execDiaSkillInTower(
 
   if (skill.id === 'sor_frozen_armor' || skill.id === 'sor_shiver_armor' || skill.id === 'sor_chilling_armor') {
     ensureOrbitalShields(engine, skill.id, 'proj_ice_bolt', undefined, 4, 48, 28, Math.round(baseDmg * 0.65), '#7dd3fc', 18);
+    pushArcEffect(engine, {
+      kind: 'frost_nova',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: 92,
+      life: 0.48,
+      maxLife: 0.48,
+      color: '#bae6fd',
+      secondaryColor: '#38bdf8',
+      vfxKey: 'vfx_sor_ice_armor',
+    });
     return;
   }
 
@@ -2817,6 +2841,18 @@ function execDiaSkillInTower(
 
   if (skill.id === 'sor_energy_shield') {
     engine.__diaEnergyShieldUntil = now + 24000;
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: 94,
+      life: 0.5,
+      maxLife: 0.5,
+      color: '#fde047',
+      secondaryColor: '#818cf8',
+      vfxKey: 'vfx_sor_energy_shield',
+    });
     return;
   }
 
@@ -3679,8 +3715,8 @@ function execDiaSkillInTower(
         vx: Math.cos(a) * 235,
         vy: Math.sin(a) * 235,
         speed: 235,
-        size: skill.id === 'dru_tornado' ? 62 : 40,
-        hitRadius: skill.id === 'dru_tornado' ? 34 : 22,
+        size: skill.id === 'dru_tornado' ? 88 : 58,
+        hitRadius: skill.id === 'dru_tornado' ? 36 : 24,
         dmg: Math.round(baseDmg * (skill.id === 'dru_tornado' ? 1.45 : 0.78)),
         pierce: 99,
         life: 2.2,
@@ -3719,7 +3755,7 @@ function execDiaSkillInTower(
       maxLife: 0.56,
       color: '#bae6fd',
       secondaryColor: '#38bdf8',
-      vfxKey: 'vfx_dru_hurricane',
+      vfxKey: skill.id === 'dru_hurricane' ? 'vfx_dru_hurricane' : 'vfx_dru_cyclone_armor',
     });
     return;
   }
@@ -5651,6 +5687,16 @@ function renderDiaEntities(engine: any, nowMs: number) {
     ctx.beginPath();
     ctx.arc(psx, ey, rEs, 0, Math.PI * 2);
     ctx.fill();
+    const esImg = getDiaSkillVfxImage('vfx_sor_energy_shield');
+    if (esImg) {
+      ctx.translate(psx, psy - 10 * scale);
+      const pulse = 1 + 0.04 * Math.sin(nowMs * 0.005);
+      ctx.scale(pulse, pulse);
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.86;
+      const esSz = 104 * scale;
+      ctx.drawImage(esImg, -esSz * 0.5, -esSz * 0.5, esSz, esSz);
+    }
     ctx.restore();
   }
 
@@ -5664,8 +5710,38 @@ function renderDiaEntities(engine: any, nowMs: number) {
     ctx.restore();
   }
 
+  const armorVfxSpecs: Record<string, { key: DiaSkillVfxKey; additive: boolean; size: number; yOff: number }> = {
+    dru_cyclone_armor: { key: 'vfx_dru_cyclone_armor', additive: true, size: 108, yOff: -10 },
+    sor_frozen_armor: { key: 'vfx_sor_ice_armor', additive: true, size: 104, yOff: -10 },
+    sor_shiver_armor: { key: 'vfx_sor_ice_armor', additive: true, size: 110, yOff: -10 },
+    sor_chilling_armor: { key: 'vfx_sor_ice_armor', additive: true, size: 114, yOff: -10 },
+    nec_bone_armor: { key: 'vfx_nec_bone_armor', additive: false, size: 106, yOff: -12 },
+  };
+  const renderedArmorSkills = new Set<string>();
   for (let i = 0; i < orbitals.length; i++) {
     const o = orbitals[i];
+    const armorSpec = armorVfxSpecs[o.skillId];
+    if (armorSpec) {
+      if (!renderedArmorSkills.has(o.skillId)) {
+        renderedArmorSkills.add(o.skillId);
+        const aImg = getDiaSkillVfxImage(armorSpec.key);
+        if (aImg) {
+          ctx.save();
+          ctx.translate(psx, psy + armorSpec.yOff * scale);
+          const swayX = 1 + 0.045 * Math.sin(nowMs * 0.006);
+          const swayY = 1 + 0.035 * Math.cos(nowMs * 0.005);
+          ctx.scale(swayX, swayY);
+          if (armorSpec.additive && engine.perfTier !== 'low') {
+            ctx.globalCompositeOperation = 'lighter';
+          }
+          ctx.globalAlpha = armorSpec.additive ? 0.92 : 0.95;
+          const aSz = armorSpec.size * scale;
+          ctx.drawImage(aImg, -aSz * 0.5, -aSz * 0.5, aSz, aSz);
+          ctx.restore();
+        }
+      }
+      continue;
+    }
     const wx = engine.playerX + Math.cos(o.angle) * o.radius;
     const wy = engine.playerY + Math.sin(o.angle) * o.radius;
     const osx = toScreenX(wx, wy);
@@ -5733,26 +5809,44 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.restore();
     }
 
-    const img = getDiaCombatSpriteImage(p.spriteKey);
+    const tornadoNbImg = p.spriteKey === 'proj_tornado' ? getDiaSkillVfxImage('vfx_dru_tornado') : null;
+    const img = tornadoNbImg || getDiaCombatSpriteImage(p.spriteKey);
     const prx = toScreenX(p.x, p.y);
-    const pry = toScreenY(p.x, p.y) - projLift;
+    const pry = toScreenY(p.x, p.y) - (tornadoNbImg ? 4 * scale : projLift);
     const screenRot =
-      p.spinSpeed !== 0 || p.spriteKey === 'proj_tornado'
-        ? p.rot
-        : toScreenAngle(Math.cos(p.rot), Math.sin(p.rot));
+      tornadoNbImg
+        ? Math.sin(nowMs * 0.014 + p.x * 0.03) * 0.09
+        : p.spinSpeed !== 0 || p.spriteKey === 'proj_tornado'
+          ? p.rot
+          : toScreenAngle(Math.cos(p.rot), Math.sin(p.rot));
     ctx.save();
+    if (tornadoNbImg) {
+      // Ground storm dust shadow beneath the upright Tornado funnel
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(prx, toScreenY(p.x, p.y) + 2 * scale, pSz * 0.28, pSz * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.translate(prx, pry);
     ctx.rotate(screenRot);
-    if (p.additive && engine.perfTier !== 'low') {
-      ctx.globalCompositeOperation = 'lighter';
-    }
-    if (img) {
-      ctx.drawImage(img, -pSz * 0.5, -pSz * 0.5, pSz, pSz);
+    if (tornadoNbImg) {
+      const pulseX = 1 + 0.08 * Math.sin(nowMs * 0.02 + p.y * 0.04);
+      ctx.scale(pulseX, 1);
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.96;
+      ctx.drawImage(tornadoNbImg, -pSz * 0.5, -pSz * 0.78, pSz, pSz);
     } else {
+      if (p.additive && engine.perfTier !== 'low') {
+        ctx.globalCompositeOperation = 'lighter';
+      }
+      if (img) {
+        ctx.drawImage(img, -pSz * 0.5, -pSz * 0.5, pSz, pSz);
+      } else {
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(0, 0, p.hitRadius * 0.45 * scale, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.arc(0, 0, p.hitRadius * 0.45 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -6382,43 +6476,76 @@ export function renderDiaFieldHeroPresence(
     drawDiabloAuraUnderfoot(ctx, sx, sy + 2 * zoom, 26 * zoom, activeAura, nowMs);
   }
 
-  // 2. Sorceress overhead Energy Shield golden orb
+  // 2. Sorceress Energy Shield arcane mana barrier + overhead orb
   if ((profile.skills['sor_energy_shield'] || 0) > 0) {
+    const esWorldImg = getDiaSkillVfxImage('vfx_sor_energy_shield');
+    if (esWorldImg) {
+      ctx.save();
+      ctx.translate(sx, sy - 8 * zoom);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.82;
+      const esz = 56 * zoom;
+      ctx.drawImage(esWorldImg, -esz * 0.5, -esz * 0.5, esz, esz);
+      ctx.restore();
+    }
     const ey = sy - 36 * zoom + Math.sin(nowMs * 0.005) * 2 * zoom;
     ctx.save();
     ctx.fillStyle = '#fde047';
     ctx.globalAlpha = 0.85;
     ctx.beginPath();
-    ctx.arc(sx, ey, 5.5 * zoom, 0, Math.PI * 2);
+    ctx.arc(sx, ey, 4.5 * zoom, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // 3. Orbiting Bone Armor / Frozen Armor / Blade Shield / Hurricane / Levitation Sword
-  const orbitSpec: Array<[string, DiaCombatSpriteKey]> = [
-    ['nec_bone_armor', 'proj_bone_shield'],
-    ['sor_frozen_armor', 'proj_ice_bolt'],
-    ['sor_shiver_armor', 'proj_ice_bolt'],
-    ['sor_chilling_armor', 'proj_ice_bolt'],
-    ['asn_blade_shield', 'proj_shuriken'],
-    ['dru_cyclone_armor', 'proj_tornado'],
-    ['dru_hurricane', 'proj_ice_bolt'],
-    ['war_levitation_mastery', 'proj_eldritch_blade'],
+  // 3. Armor Barriers (Nano Banana 2:1 isometric rings) & Orbiting Blade Shield / Hurricane / Levitation Sword
+  const worldArmorSpec: Array<[string, DiaSkillVfxKey, boolean]> = [
+    ['dru_cyclone_armor', 'vfx_dru_cyclone_armor', true],
+    ['sor_chilling_armor', 'vfx_sor_ice_armor', true],
+    ['sor_shiver_armor', 'vfx_sor_ice_armor', true],
+    ['sor_frozen_armor', 'vfx_sor_ice_armor', true],
+    ['nec_bone_armor', 'vfx_nec_bone_armor', false],
   ];
-  for (const [skId, spKey] of orbitSpec) {
+  let drewWorldArmor = false;
+  for (const [skId, vKey, isAdd] of worldArmorSpec) {
     if ((profile.skills[skId] || 0) > 0) {
-      const img = getDiaCombatSpriteImage(spKey);
-      if (img) {
-        const cnt = skId === 'war_levitation_mastery' ? 1 : 3;
-        for (let i = 0; i < cnt; i++) {
-          const a = nowMs * 0.003 + (i * Math.PI * 2) / cnt;
-          const ox = sx + Math.cos(a) * 22 * zoom;
-          const oy = sy - 10 * zoom + Math.sin(a) * 11 * zoom;
-          const sz = 16 * zoom;
-          ctx.drawImage(img, ox - sz * 0.5, oy - sz * 0.5, sz, sz);
-        }
+      const aImg = getDiaSkillVfxImage(vKey);
+      if (aImg) {
+        ctx.save();
+        ctx.translate(sx, sy - 8 * zoom);
+        const sway = 1 + 0.04 * Math.sin(nowMs * 0.006);
+        ctx.scale(sway, 1);
+        if (isAdd) ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = isAdd ? 0.9 : 0.94;
+        const sz = 58 * zoom;
+        ctx.drawImage(aImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+        drewWorldArmor = true;
       }
       break;
+    }
+  }
+  if (!drewWorldArmor) {
+    const orbitSpec: Array<[string, DiaCombatSpriteKey]> = [
+      ['asn_blade_shield', 'proj_shuriken'],
+      ['dru_hurricane', 'proj_ice_bolt'],
+      ['war_levitation_mastery', 'proj_eldritch_blade'],
+    ];
+    for (const [skId, spKey] of orbitSpec) {
+      if ((profile.skills[skId] || 0) > 0) {
+        const img = getDiaCombatSpriteImage(spKey);
+        if (img) {
+          const cnt = skId === 'war_levitation_mastery' ? 1 : 3;
+          for (let i = 0; i < cnt; i++) {
+            const a = nowMs * 0.003 + (i * Math.PI * 2) / cnt;
+            const ox = sx + Math.cos(a) * 22 * zoom;
+            const oy = sy - 10 * zoom + Math.sin(a) * 11 * zoom;
+            const sz = 16 * zoom;
+            ctx.drawImage(img, ox - sz * 0.5, oy - sz * 0.5, sz, sz);
+          }
+        }
+        break;
+      }
     }
   }
 

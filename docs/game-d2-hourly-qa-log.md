@@ -62,3 +62,26 @@
   - `src/dia/diaSkillVfxAssets.ts`
   - `src/dia/diaArenaSkillsBridge.ts`
   - `docs/game-d2-hourly-qa-log.md`
+
+## GAME-D2-013 (2026-12-26 18:08 KST)
+- **점검 영역**: (2)·(6) 드루이드 돌개바람(`dru_tornado` / `dru_twister`) 및 전 클래스 갑옷·보호막 5종(`dru_cyclone_armor`, `sor_frozen/shiver/chilling_armor`, `nec_bone_armor`, `sor_energy_shield`) 나노바나나 VFX 고도화
+- **발견 원인**:
+  1. 갑옷 스킬들이 아레나(`orbitals`) 및 월드맵(`orbitSpec`)에서 `proj_tornado`(옆으로 누운 회오리 3개)·`proj_ice_bolt`(얼음 화살 4개)·`proj_bone_shield`를 단순 궤도 회전시켜 어색하게 렌더링됨
+  2. 원소술사 마력 보호막(`sor_energy_shield`)이 머리 위 노란 원 1개로만 표시됨
+  3. 드루이드 돌개바람/회오리가 기존 저해상도 `proj_tornado` 스프라이트로 출력됨
+- **개선 내역 (384×384 투명 RGBA WebP 5종 신규 추가 및 아레나·월드맵 동시 연동)**:
+  1. **드루이드 회오리 갑옷** `dru_cyclone_armor` → `vfx_dru_cyclone_armor.webp` (2:1 쿼터뷰 폭풍·나뭇잎 보호막 링, 시전 폭발 포함)
+  2. **드루이드 돌개바람·회오리** `dru_tornado` / `dru_twister` → `vfx_dru_tornado.webp` (지면 그림자·직립 흔들림 깔때기 연출, 크기 88/58 상향)
+  3. **원소술사 냉기·오한·서리 갑옷** `sor_frozen/shiver/chilling_armor` → `vfx_sor_ice_armor.webp` (빙결 결정·서리 룬 보호막 링)
+  4. **강령술사 뼈 갑옷** `nec_bone_armor` → `vfx_nec_bone_armor.webp` (갈비뼈 방패·해골 회전 보호막 링)
+  5. **원소술사 마력 보호막** `sor_energy_shield` → `vfx_sor_energy_shield.webp` (황금·보라 비전 룬 보호막 링 + 상단 마력 오브)
+- **검증 결과**: `npx tsc --noEmit` (`src/dia/`) 오류 0건, Vite 빌드(`DiaRpgOverlay-BAC-rs55-v2.js`) 및 `dist/`·`dist/game/index.html` 동기화 완료
+- **수정 파일**:
+  - `public/dia-assets/skill-vfx/vfx_dru_tornado.webp`
+  - `public/dia-assets/skill-vfx/vfx_dru_cyclone_armor.webp`
+  - `public/dia-assets/skill-vfx/vfx_sor_ice_armor.webp`
+  - `public/dia-assets/skill-vfx/vfx_nec_bone_armor.webp`
+  - `public/dia-assets/skill-vfx/vfx_sor_energy_shield.webp`
+  - `src/dia/diaSkillVfxAssets.ts`
+  - `src/dia/diaArenaSkillsBridge.ts`
+  - `docs/game-d2-hourly-qa-log.md`
