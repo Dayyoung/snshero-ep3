@@ -106,3 +106,18 @@
 - **수정 파일**:
   - `src/dia/diaArenaSkillsBridge.ts`
   - `docs/game-d2-hourly-qa-log.md`
+
+### GAME-D2-020 (2026-12-26 21:20 KST) — 원형 확산 스킬 및 지면 장판 경계원(`stroke`) 전면 제거
+- **점검 영역**: (2) 디아블로 2 전투 스킬 이펙트·2:1 쿼터뷰 렌더링 / (6) 원작 대비 스킬 VFX 비주얼 완성도
+- **사용자 피드백**: 원형으로 퍼져나가는 스킬들(노바·화염 고리·종말·함성·저주·성스러운 파동·그림자 장막·시체 폭발·지면 장판 등)에 벡터 경계원(`ctx.ellipse/arc` + `stroke()`)이 겹쳐 표시되어 촌스러움.
+- **수정 내역**:
+  1. `src/dia/diaArenaSkillsBridge.ts`:
+     - **원형 확산 스킬 9종 경계원 제거**: `warcry_wave`(3중 원형 테두리 제거), `heal_pulse`(2중 원형 테두리 및 단색 타원 제거), `curse_burst`(외곽 원형 테두리·단색 타원·벡터 육망성 제거), `holy_wave`(외곽 원형 테두리 제거), `shadow_veil`(2중 원형 테두리 및 단색 타원 제거), `lightning_nova`(외곽 원형 테두리 제거, 번개 줄기 유지), `frost_nova`(외곽 원형 테두리 제거, 얼음 파편 유지), `corpse_gore`(외곽 테두리 제거 + 부드러운 붉은 방사형 안개), `else`(`ring_nova` 기본 분기: 맹독 확산·종말·화염 고리·역병 투창 등 외곽 원형 테두리 완전 제거).
+     - **지면 장판 4종 경계원 제거**: `meteor_target`/`apocalypse`(부드러운 화염 방사형 열기 그라데이션으로 교체), `grim_ward`(부드러운 영혼 녹색 방사형 글로우로 교체), `sigil_*`/`blizzard`(외곽 원형 테두리 및 벡터 선 제거, 나노바나나 스프라이트 비중 상향).
+     - **파티클 `shape === 'ring'`**: 작은 원형 테두리 대신 부드러운 방사형 입자 글로우(`createRadialGradient`)로 교체.
+     - 스프라이트 미로드 시 폴백도 단단한 경계선 대신 부드러운 방사형 그라데이션으로 통일.
+  2. `src/dia/arenaQuarterViewPatch.ts`:
+     - 보스 원형 광역 패턴(`poison_nova`, `firestorm_ring`)의 2중 원형 `stroke()` 테두리를 부드러운 방사형 안개 파동(`createRadialGradient`)으로 교체.
+- **검증 및 빌드**:
+  - `npx tsc --noEmit` (`src/dia/` 0 errors)
+  - `npx vite build --outDir /tmp/snshero_dist` 성공 (`DiaRpgOverlay-DiHIeHuK-v2.js`) 및 `dist/`·`dist/game/index.html` 동기화 완료.

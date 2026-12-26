@@ -5310,13 +5310,20 @@ function renderDiaEntities(engine: any, nowMs: number) {
 
     if (z.kind === 'meteor_target' || z.kind === 'apocalypse') {
       const p = 1 - z.life / z.maxLife;
-      const rx = groundRx(z.radius * (1 - p * 0.25));
-      const ry = groundRy(z.radius * (1 - p * 0.25));
-      ctx.strokeStyle = z.color;
-      ctx.lineWidth = 2.2 * scale;
+      const rHeat = z.radius * (0.72 + p * 0.32) * scale;
+      ctx.save();
+      ctx.translate(zsx, zsy);
+      ctx.scale(1, 0.54);
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      const grad = ctx.createRadialGradient(0, 0, rHeat * 0.08, 0, 0, rHeat);
+      grad.addColorStop(0, z.kind === 'apocalypse' ? 'rgba(255, 110, 48, 0.55)' : 'rgba(255, 168, 64, 0.52)');
+      grad.addColorStop(0.55, z.kind === 'apocalypse' ? 'rgba(185, 28, 28, 0.28)' : 'rgba(234, 88, 12, 0.24)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(zsx, zsy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, rHeat, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       // Falling meteor sprite plummeting from sky onto fixed ground target!
       if (z.kind === 'meteor_target') {
         const mImg = getDiaCombatSpriteImage('proj_meteor');
@@ -5432,11 +5439,20 @@ function renderDiaEntities(engine: any, nowMs: number) {
       }
     } else if (z.kind === 'grim_ward') {
       const gImg = getDiaCombatSpriteImage('obj_grim_ward');
-      ctx.strokeStyle = 'rgba(134, 239, 172, 0.5)';
-      ctx.lineWidth = 1.8 * scale;
+      const rGlow = z.radius * 0.7 * scale;
+      ctx.save();
+      ctx.translate(zsx, zsy);
+      ctx.scale(1, 0.54);
+      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+      const gGrad = ctx.createRadialGradient(0, 0, rGlow * 0.08, 0, 0, rGlow);
+      gGrad.addColorStop(0, 'rgba(134, 239, 172, 0.36)');
+      gGrad.addColorStop(0.6, 'rgba(34, 197, 94, 0.14)');
+      gGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = gGrad;
       ctx.beginPath();
-      ctx.ellipse(zsx, zsy, groundRx(z.radius * 0.6), groundRy(z.radius * 0.6), 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, rGlow, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       if (gImg) {
         const gw = 52 * scale;
         const gh = 64 * scale;
@@ -5452,31 +5468,25 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.scale(1, 0.55);
         ctx.rotate(nowMs * (z.kind === 'blizzard' ? -0.0014 : 0.0012));
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.55;
-        const sz = z.radius * 1.95 * scale;
+        ctx.globalAlpha = alpha * 0.78;
+        const sz = z.radius * 2.15 * scale;
         ctx.drawImage(zImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
-      }
-      const rx = groundRx(z.radius);
-      const ry = groundRy(z.radius);
-      ctx.strokeStyle = z.color;
-      ctx.lineWidth = 2 * scale;
-      ctx.beginPath();
-      ctx.ellipse(zsx, zsy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      if (z.kind.startsWith('sigil_')) {
+      } else {
+        const rZone = z.radius * scale;
+        ctx.save();
+        ctx.translate(zsx, zsy);
+        ctx.scale(1, 0.55);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const zGrad = ctx.createRadialGradient(0, 0, rZone * 0.1, 0, 0, rZone);
+        zGrad.addColorStop(0, z.kind === 'blizzard' ? 'rgba(125, 211, 252, 0.36)' : 'rgba(192, 132, 252, 0.36)');
+        zGrad.addColorStop(0.65, z.kind === 'blizzard' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(168, 85, 247, 0.16)');
+        zGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = zGrad;
         ctx.beginPath();
-        for (let k = 0; k < 6; k++) {
-          const a = nowMs * 0.001 + (k * Math.PI) / 3;
-          const wx = z.x + Math.cos(a) * z.radius * 0.86;
-          const wy = z.y + Math.sin(a) * z.radius * 0.86;
-          const sx = toScreenX(wx, wy);
-          const sy = toScreenY(wx, wy);
-          if (k === 0) ctx.moveTo(sx, sy);
-          else ctx.lineTo(sx, sy);
-        }
-        ctx.closePath();
-        ctx.stroke();
+        ctx.arc(0, 0, rZone, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     }
     ctx.restore();
@@ -5896,7 +5906,7 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.restore();
       }
     } else if (fx.kind === 'warcry_wave') {
-      // Authentic D2 Barbarian Warcry: Nano Banana 3 shockwave sprite + 3 staggered sonic rings + central surge pillar
+      // Authentic D2 Barbarian Warcry: Nano Banana shockwave sprite + sonic streaks + central surge pillar (no circular border)
       const easeW = 1 - Math.pow(1 - progress, 2);
       const rMain = fx.radius * (0.24 + easeW * 0.78);
       const nbImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_bar_warcry');
@@ -5906,35 +5916,33 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.scale(1, 0.56);
         ctx.rotate(progress * 0.55);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.95;
-        const sz = rMain * 2.15 * scale;
+        ctx.globalAlpha = alpha * 0.96;
+        const sz = rMain * 2.25 * scale;
         ctx.drawImage(nbImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      } else {
+        const rFallback = rMain * scale;
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(0, 0, rFallback * 0.25, 0, 0, rFallback);
+        g.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        g.addColorStop(0.65, fx.color);
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rFallback, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
       ctx.save();
       if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-      for (let w = 0; w < 3; w++) {
-        const wProg = Math.min(1, Math.max(0, (progress - w * 0.14) / 0.72));
-        if (wProg <= 0 || wProg >= 1) continue;
-        const ease = 1 - Math.pow(1 - wProg, 2);
-        const r = fx.radius * (0.14 + ease * 0.88);
-        const wAlpha = (1 - wProg) * (w === 0 ? 0.92 : w === 1 ? 0.74 : 0.56);
-        ctx.globalAlpha = wAlpha * alpha;
-        ctx.strokeStyle = w === 0 ? fx.color : fx.secondaryColor;
-        ctx.lineWidth = (4.6 - w * 1.1) * scale;
-        ctx.beginPath();
-        ctx.ellipse(fsx, fsy, groundRx(r), groundRy(r), 0, 0, Math.PI * 2);
-        ctx.stroke();
-        if (w === 0) {
-          ctx.fillStyle = fx.color;
-          ctx.globalAlpha = wAlpha * 0.14 * alpha;
-          ctx.fill();
-        }
-      }
       // 12 sonic pressure spikes radiating outward
-      ctx.globalAlpha = alpha * 0.82;
+      ctx.globalAlpha = alpha * 0.58;
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 2.0 * scale;
+      ctx.lineWidth = 1.8 * scale;
       const rOuter = fx.radius * (0.2 + progress * 0.85);
       const rInner = rOuter * 0.68;
       for (let k = 0; k < 12; k++) {
@@ -5951,13 +5959,13 @@ function renderDiaEntities(engine: any, nowMs: number) {
         grad.addColorStop(0, 'rgba(255,255,255,0)');
         grad.addColorStop(0.55, fx.color);
         grad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.globalAlpha = (1 - progress / 0.65) * 0.55;
+        ctx.globalAlpha = (1 - progress / 0.65) * 0.5;
         ctx.fillStyle = grad;
         ctx.fillRect(fsx - 14 * scale, fsy - beamH, 28 * scale, beamH + 6 * scale);
       }
       ctx.restore();
     } else if (fx.kind === 'heal_pulse') {
-      // Authentic D2 Prayer / Cleansing / Meditation healing radiance + Nano Banana 3 mandala
+      // Authentic D2 Prayer / Cleansing / Meditation healing radiance + Nano Banana mandala (no circular border)
       const ease = 1 - Math.pow(1 - progress, 2);
       const r = fx.radius * (0.25 + ease * 0.78);
       const healImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_pal_heal_aura');
@@ -5967,27 +5975,29 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.scale(1, 0.56);
         ctx.rotate(progress * 0.7);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.95;
-        const sz = r * 2.1 * scale;
+        ctx.globalAlpha = alpha * 0.96;
+        const sz = r * 2.2 * scale;
         ctx.drawImage(healImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      } else {
+        const rFallback = r * scale;
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(0, 0, rFallback * 0.1, 0, 0, rFallback);
+        g.addColorStop(0, fx.color);
+        g.addColorStop(0.65, fx.secondaryColor);
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.globalAlpha = alpha * 0.4;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rFallback, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
       ctx.save();
       if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = fx.color;
-      ctx.globalAlpha = alpha * 0.16;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, groundRx(r), groundRy(r), 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = alpha * 0.88;
-      ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 3.2 * scale;
-      ctx.stroke();
-      ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 1.6 * scale;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, groundRx(r * 0.68), groundRy(r * 0.68), 0, 0, Math.PI * 2);
-      ctx.stroke();
       const beamH = 68 * scale;
       const grad = ctx.createLinearGradient(fsx, fsy - beamH, fsx, fsy);
       grad.addColorStop(0, 'rgba(255,255,255,0)');
@@ -5998,11 +6008,9 @@ function renderDiaEntities(engine: any, nowMs: number) {
       ctx.fillRect(fsx - 16 * scale, fsy - beamH, 32 * scale, beamH);
       ctx.restore();
     } else if (fx.kind === 'curse_burst') {
-      // Authentic D2 Necromancer Curse / Warlock Sigil: Nano Banana 3 occult sigil + crisp hexagram ring
+      // Authentic D2 Necromancer Curse / Warlock Sigil: Nano Banana occult sigil (no circular border)
       const ease = 1 - Math.pow(1 - progress, 2);
       const r = fx.radius * (0.28 + ease * 0.72);
-      const rx = groundRx(r);
-      const ry = groundRy(r);
       const sigImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_nec_curse_sigil');
       if (sigImg) {
         ctx.save();
@@ -6010,38 +6018,29 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.scale(1, 0.56);
         ctx.rotate(-progress * 0.65);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.95;
-        const sz = r * 2.05 * scale;
+        ctx.globalAlpha = alpha * 0.96;
+        const sz = r * 2.2 * scale;
         ctx.drawImage(sigImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
+      } else {
+        const rFallback = r * scale;
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(0, 0, rFallback * 0.1, 0, 0, rFallback);
+        g.addColorStop(0, fx.color);
+        g.addColorStop(0.6, fx.secondaryColor);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rFallback, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
-      ctx.save();
-      ctx.fillStyle = fx.secondaryColor;
-      ctx.globalAlpha = alpha * 0.14;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = alpha * 0.92;
-      ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 3.0 * scale;
-      ctx.stroke();
-      ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 1.8 * scale;
-      ctx.beginPath();
-      for (let t = 0; t < 2; t++) {
-        for (let k = 0; k < 3; k++) {
-          const a = ((k * 2 + t) / 6) * Math.PI * 2 + progress * 0.5;
-          const x = fsx + Math.cos(a) * rx * 0.9;
-          const y = fsy + Math.sin(a) * ry * 0.9;
-          if (k === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-      }
-      ctx.stroke();
-      ctx.restore();
     } else if (fx.kind === 'holy_wave') {
-      // Authentic D2 Paladin Aura Pulse: bespoke Nano Banana 3 aura burst + dual ring + 16 rays
+      // Authentic D2 Paladin Aura Pulse: bespoke Nano Banana aura burst + subtle golden rays (no circular border)
       const ease = 1 - Math.pow(1 - progress, 2);
       const r = fx.radius * (0.22 + ease * 0.78);
       const rx = groundRx(r);
@@ -6053,34 +6052,44 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.scale(1, 0.56);
         ctx.rotate(progress * 0.5);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.95;
-        const sz = r * 2.05 * scale;
+        ctx.globalAlpha = alpha * 0.96;
+        const sz = r * 2.2 * scale;
         ctx.drawImage(hImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      } else {
+        const rFallback = r * scale;
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(0, 0, rFallback * 0.15, 0, 0, rFallback);
+        g.addColorStop(0, fx.color);
+        g.addColorStop(0.65, fx.secondaryColor);
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rFallback, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
       ctx.save();
       if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 3.4 * scale;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.globalAlpha = alpha * 0.42;
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 1.8 * scale;
+      ctx.lineWidth = 1.6 * scale;
       for (let k = 0; k < 16; k++) {
         const a = (k / 16) * Math.PI * 2 + progress * 0.3;
         ctx.beginPath();
         ctx.moveTo(fsx + Math.cos(a) * rx * 0.45, fsy + Math.sin(a) * ry * 0.45);
-        ctx.lineTo(fsx + Math.cos(a) * rx, fsy + Math.sin(a) * ry);
+        ctx.lineTo(fsx + Math.cos(a) * rx * 0.95, fsy + Math.sin(a) * ry * 0.95);
         ctx.stroke();
       }
       ctx.restore();
     } else if (fx.kind === 'shadow_veil') {
-      // Authentic D2 Assassin Cloak of Shadows / Mind Blast: Nano Banana 3 shadow/psychic mandala
+      // Authentic D2 Assassin Cloak of Shadows / Mind Blast: Nano Banana shadow/psychic mandala (no circular border)
       const ease = 1 - Math.pow(1 - progress, 2);
       const r = fx.radius * (0.25 + ease * 0.75);
-      const rx = groundRx(r);
-      const ry = groundRy(r);
       const sImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_asn_shadow_veil');
       if (sImg) {
         ctx.save();
@@ -6088,27 +6097,26 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.scale(1, 0.56);
         ctx.rotate(progress * 0.85);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.95;
-        const sz = r * 2.05 * scale;
+        ctx.globalAlpha = alpha * 0.96;
+        const sz = r * 2.25 * scale;
         ctx.drawImage(sImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
+      } else {
+        const rFallback = r * scale;
+        ctx.save();
+        ctx.translate(fsx, fsy);
+        ctx.scale(1, 0.56);
+        const g = ctx.createRadialGradient(0, 0, rFallback * 0.1, 0, 0, rFallback);
+        g.addColorStop(0, fx.secondaryColor);
+        g.addColorStop(0.6, fx.color);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = alpha * 0.48;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rFallback, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
-      ctx.save();
-      ctx.fillStyle = fx.secondaryColor;
-      ctx.globalAlpha = alpha * 0.28;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = alpha * 0.9;
-      ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 3.8 * scale;
-      ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.6 * scale;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
     } else if (fx.kind === 'lightning_nova') {
       const r = fx.radius * (0.22 + progress * 0.82);
       const rx = groundRx(r);
@@ -6120,19 +6128,15 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.scale(1, 0.56);
         ctx.rotate(progress * 0.7);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.95;
-        const sz = r * 2.05 * scale;
+        ctx.globalAlpha = alpha * 0.96;
+        const sz = r * 2.2 * scale;
         ctx.drawImage(orbImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
       ctx.save();
       if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 3.4 * scale;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 2.4 * scale;
+      ctx.lineWidth = 2.2 * scale;
       for (let k = 0; k < 24; k++) {
         const a = (k / 24) * Math.PI * 2;
         drawJaggedBolt(
@@ -6156,25 +6160,21 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.scale(1, 0.56);
         ctx.rotate(-progress * 0.5);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = alpha * 0.95;
-        const sz = r * 2.05 * scale;
+        ctx.globalAlpha = alpha * 0.96;
+        const sz = r * 2.2 * scale;
         ctx.drawImage(frostImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
       ctx.save();
       if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 3.4 * scale;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.globalAlpha = alpha * 0.48;
       ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 2.6 * scale;
+      ctx.lineWidth = 2.0 * scale;
       for (let k = 0; k < 24; k++) {
         const a = (k / 24) * Math.PI * 2;
         ctx.beginPath();
         ctx.moveTo(fsx + Math.cos(a) * rx * 0.55, fsy + Math.sin(a) * ry * 0.55);
-        ctx.lineTo(fsx + Math.cos(a) * rx, fsy + Math.sin(a) * ry);
+        ctx.lineTo(fsx + Math.cos(a) * rx * 0.94, fsy + Math.sin(a) * ry * 0.94);
         ctx.stroke();
       }
       ctx.restore();
@@ -6257,26 +6257,33 @@ function renderDiaEntities(engine: any, nowMs: number) {
     } else if (fx.kind === 'corpse_gore') {
       const r = fx.radius * (0.28 + progress * 0.72);
       const fireImg = getDiaSkillVfxImage(fx.vfxKey || 'vfx_nec_corpse_blast');
-      ctx.fillStyle = 'rgba(185, 28, 28, 0.35)';
+      const rBlood = r * 0.85 * scale;
+      ctx.save();
+      ctx.translate(fsx, fsy);
+      ctx.scale(1, 0.6);
+      const bGrad = ctx.createRadialGradient(0, 0, rBlood * 0.1, 0, 0, rBlood);
+      bGrad.addColorStop(0, 'rgba(185, 28, 28, 0.42)');
+      bGrad.addColorStop(0.65, 'rgba(127, 29, 29, 0.18)');
+      bGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bGrad;
       ctx.beginPath();
-      ctx.ellipse(fsx, fsy, groundRx(r * 0.75), groundRy(r * 0.75), 0, 0, Math.PI * 2);
+      ctx.arc(0, 0, rBlood, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
       if (fireImg) {
         ctx.save();
         ctx.translate(fsx, fsy);
         ctx.scale(1, 0.62);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = alpha * 0.96;
-        const sz = r * 1.95 * scale;
+        const sz = r * 2.15 * scale;
         ctx.drawImage(fireImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
       }
-      ctx.strokeStyle = fx.secondaryColor;
-      ctx.lineWidth = 3 * scale;
-      ctx.stroke();
     } else {
       const easeOut = 1 - Math.pow(1 - progress, 2);
       const r = fx.radius * (0.25 + easeOut * 0.75);
+      let drewRadialSprite = false;
       if (fx.vfxKey) {
         const customImg = getDiaSkillVfxImage(fx.vfxKey);
         if (customImg) {
@@ -6285,40 +6292,57 @@ function renderDiaEntities(engine: any, nowMs: number) {
           ctx.scale(1, 0.56);
           ctx.rotate(progress * 0.6);
           if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-          ctx.globalAlpha = alpha * 0.95;
-          const sz = r * 2.05 * scale;
+          ctx.globalAlpha = alpha * 0.96;
+          const sz = r * 2.2 * scale;
           ctx.drawImage(customImg, -sz * 0.5, -sz * 0.5, sz, sz);
           ctx.restore();
+          drewRadialSprite = true;
         }
       }
-      const cLower = (fx.color + ' ' + fx.secondaryColor).toLowerCase();
-      const vfxKey: DiaZeldaVfxKey =
-        cLower.includes('22c55e') || cLower.includes('4ade80') || cLower.includes('84cc16')
-          ? 'vfx_poison_nova'
-          : cLower.includes('ea580c') || cLower.includes('dc2626') || cLower.includes('f97316')
-            ? fx.radius >= 95
-              ? 'vfx_meteor_ring'
-              : 'vfx_fire_burst'
-            : cLower.includes('fde047') || cLower.includes('facc15') || cLower.includes('fbbf24')
-              ? 'vfx_holy_wave'
-              : cLower.includes('f472b6') || cLower.includes('fb7185')
-                ? 'vfx_heal_aura'
-                : 'vfx_arcane_rune';
-      const vImg = fx.vfxKey ? null : getDiaZeldaVfxImage(vfxKey);
-      if (vImg) {
+      if (!drewRadialSprite) {
+        const cLower = (fx.color + ' ' + fx.secondaryColor).toLowerCase();
+        const vfxKey: DiaZeldaVfxKey =
+          cLower.includes('22c55e') || cLower.includes('4ade80') || cLower.includes('84cc16')
+            ? 'vfx_poison_nova'
+            : cLower.includes('ea580c') || cLower.includes('dc2626') || cLower.includes('f97316')
+              ? fx.radius >= 95
+                ? 'vfx_meteor_ring'
+                : 'vfx_fire_burst'
+              : cLower.includes('fde047') || cLower.includes('facc15') || cLower.includes('fbbf24')
+                ? 'vfx_holy_wave'
+                : cLower.includes('f472b6') || cLower.includes('fb7185')
+                  ? 'vfx_heal_aura'
+                  : 'vfx_arcane_rune';
+        const vImg = getDiaZeldaVfxImage(vfxKey);
+        if (vImg) {
+          ctx.save();
+          ctx.translate(fsx, fsy);
+          ctx.scale(1, 0.55);
+          if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = alpha * 0.92;
+          const sz = r * 1.85 * scale;
+          ctx.drawImage(vImg, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.restore();
+          drewRadialSprite = true;
+        }
+      }
+      if (!drewRadialSprite) {
+        const rFallback = r * scale;
         ctx.save();
         ctx.translate(fsx, fsy);
-        ctx.scale(1, 0.55);
+        ctx.scale(1, 0.56);
         if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-        const sz = r * 1.54 * scale;
-        ctx.drawImage(vImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        const g = ctx.createRadialGradient(0, 0, rFallback * 0.25, 0, 0, rFallback);
+        g.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        g.addColorStop(0.65, fx.color);
+        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.globalAlpha = alpha * 0.45;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rFallback, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
-      ctx.strokeStyle = fx.color;
-      ctx.lineWidth = 2.6 * scale;
-      ctx.beginPath();
-      ctx.ellipse(fsx, fsy, groundRx(r), groundRy(r), 0, 0, Math.PI * 2);
-      ctx.stroke();
     }
     ctx.restore();
   }
@@ -6383,10 +6407,14 @@ function renderDiaEntities(engine: any, nowMs: number) {
         ctx.lineTo(sx + Math.cos(angPt) * len * 0.5, sy + Math.sin(angPt) * len * 0.35);
         ctx.stroke();
       } else if (shape === 'ring') {
-        ctx.lineWidth = Math.max(1.4, 1.8 * scale);
+        const rPuff = r * 1.4;
+        const gPuff = ctx.createRadialGradient(sx, sy, 0, sx, sy, rPuff);
+        gPuff.addColorStop(0, pt.color);
+        gPuff.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = gPuff;
         ctx.beginPath();
-        ctx.ellipse(sx, sy, r * 1.45, r * 0.82, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.arc(sx, sy, rPuff, 0, Math.PI * 2);
+        ctx.fill();
       } else if (shape === 'star') {
         ctx.lineWidth = Math.max(1.6, r * 0.42);
         ctx.beginPath();

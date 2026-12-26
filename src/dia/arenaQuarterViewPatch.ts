@@ -940,19 +940,24 @@ export function installArenaQuarterViewMode(): void {
           ctx.fill();
         } else if (bt.kind === 'poison_nova' || bt.kind === 'firestorm_ring') {
           const isPoison = bt.kind === 'poison_nova';
-          ctx.fillStyle = isPoison ? 'rgba(16, 185, 129, 0.16)' : 'rgba(251, 146, 60, 0.18)';
-          ctx.strokeStyle = isPoison ? '#10b981' : '#fb923c';
-          ctx.lineWidth = 3;
+          const outerGrad = ctx.createRadialGradient(bt.x, bt.y, bt.radius * 0.12, bt.x, bt.y, bt.radius);
+          outerGrad.addColorStop(0, isPoison ? 'rgba(16, 185, 129, 0.05)' : 'rgba(251, 146, 60, 0.06)');
+          outerGrad.addColorStop(0.75, isPoison ? 'rgba(16, 185, 129, 0.22)' : 'rgba(251, 146, 60, 0.24)');
+          outerGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = outerGrad;
           ctx.beginPath();
           ctx.arc(bt.x, bt.y, bt.radius, 0, Math.PI * 2);
           ctx.fill();
-          ctx.stroke();
 
-          ctx.strokeStyle = isPoison ? '#6ee7b7' : '#fef08a';
-          ctx.lineWidth = 2.6;
+          const pulseR = Math.max(8, bt.radius * pct);
+          const pulseGrad = ctx.createRadialGradient(bt.x, bt.y, pulseR * 0.45, bt.x, bt.y, pulseR);
+          pulseGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          pulseGrad.addColorStop(0.72, isPoison ? 'rgba(110, 231, 183, 0.42)' : 'rgba(254, 240, 138, 0.45)');
+          pulseGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = pulseGrad;
           ctx.beginPath();
-          ctx.arc(bt.x, bt.y, bt.radius * pct, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.arc(bt.x, bt.y, pulseR, 0, Math.PI * 2);
+          ctx.fill();
         } else if (bt.kind === 'red_lightning_hose') {
           ctx.translate(bt.x, bt.y);
           ctx.rotate(bt.angle);
