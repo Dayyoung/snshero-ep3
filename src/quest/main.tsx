@@ -10,6 +10,7 @@ import { installDiaArenaSkillsBridge } from '../dia/diaArenaSkillsBridge';
 import { installDiaBossPatterns } from '../dia/diaBossPatternsPatch';
 import { DiaRpgOverlay } from '../dia/DiaRpgOverlay';
 import { markDiaRuntimeActive } from '../dia/diaViewMode';
+import { installDiaPixelGraphicsBridge } from '../dia/diaGraphicsMode';
 
 declare global {
   interface Window {
@@ -34,6 +35,7 @@ window.addEventListener('vite:preloadError', (event) => {
 
 // Activate Diablo 2 RPG System & toggleable 2D/3D Quarter-View Isometric mode for /game
 markDiaRuntimeActive();
+installDiaPixelGraphicsBridge();
 installQuarterViewMode();
 installArenaQuarterViewMode();
 installDiaRpgBridge();

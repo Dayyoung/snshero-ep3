@@ -41,6 +41,12 @@ import {
 import { QuestNpcBust, QuestSpriteIcon } from './QuestSpriteIcon';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
 import { getDiaViewMode, setDiaViewMode, subscribeDiaViewMode, type DiaViewMode } from '../../dia/diaViewMode';
+import {
+  getDiaGraphicsMode,
+  setDiaGraphicsMode,
+  subscribeDiaGraphicsMode,
+  type DiaGraphicsMode,
+} from '../../dia/diaGraphicsMode';
 import { getDiaChronicleDiscoveredSet, subscribeDiaRpg } from '../../dia/diaRpgState';
 import { DIA_D2_RUNES } from '../../dia/diaD2ConsumablesAndRunes';
 import { ALL_DIA_SET_PIECES, DIA_D2_RUNEWORDS, DIA_D2_SETS, DIA_D2_UNIQUES } from '../../dia/diaD2UniquesSetsRunewords';
@@ -2096,9 +2102,11 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
   const [infoExpanded, setInfoExpanded] = useState(false);
   const [viewMode, setViewModeState] = useState<DiaViewMode>(() => getDiaViewMode());
+  const [graphicsMode, setGraphicsModeState] = useState<DiaGraphicsMode>(() => getDiaGraphicsMode());
   const titleId = useId();
 
   useEffect(() => subscribeDiaViewMode(setViewModeState), []);
+  useEffect(() => subscribeDiaGraphicsMode(setGraphicsModeState), []);
   const infoId = useId();
   const resetButtonRef = useRef<HTMLButtonElement>(null);
   const restoreResetFocus = useRef(false);
@@ -2207,6 +2215,38 @@ export const QuestSettingsModal: React.FC<QuestSettingsModalProps> = ({
               {isKo
                 ? '필드와 타워 전투 시점을 3D 쿼터뷰 또는 2D 클래식으로 즉시 전환합니다.'
                 : 'Switch Field & Tower view instantly between 3D Quarter-View and 2D Classic.'}
+            </p>
+          </div>
+
+          {/* 1C. 그래픽 설정 (오리지널 / 픽셀) */}
+          <div className={`${overlaySection} space-y-2 p-3`}>
+            <h3 className="text-xs font-bold">
+              {isKo ? '그래픽 설정' : 'Graphics Style'}
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="settings-graphics-original"
+                onClick={() => setDiaGraphicsMode('original')}
+                aria-pressed={graphicsMode === 'original'}
+                className={graphicsMode === 'original' ? overlaySelected : overlaySecondary}
+              >
+                {isKo ? '오리지널' : 'Original'}
+              </button>
+              <button
+                type="button"
+                data-testid="settings-graphics-pixel"
+                onClick={() => setDiaGraphicsMode('pixel')}
+                aria-pressed={graphicsMode === 'pixel'}
+                className={graphicsMode === 'pixel' ? overlaySelected : overlaySecondary}
+              >
+                {isKo ? '픽셀' : 'Pixel'}
+              </button>
+            </div>
+            <p className="text-[11px] leading-snug text-[#574b42]">
+              {isKo
+                ? '오리지널 그래픽과 도트 픽셀 그래픽을 전환합니다. 변경 시 모든 이미지 리소스가 선택한 그래픽으로 새로 불러와집니다.'
+                : 'Switch between Original art and Pixel Art graphics. All game image assets reload in the selected style.'}
             </p>
           </div>
 
