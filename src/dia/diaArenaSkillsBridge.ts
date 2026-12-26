@@ -2279,9 +2279,9 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: 0,
-      radius: 86,
-      life: 0.48,
-      maxLife: 0.48,
+      radius: 66,
+      life: 0.34,
+      maxLife: 0.34,
       color: '#e7e5e4',
       secondaryColor: '#6ee7b7',
       vfxKey: 'vfx_nec_bone_armor',
@@ -2660,9 +2660,9 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: 0,
-      radius: 92,
-      life: 0.48,
-      maxLife: 0.48,
+      radius: 68,
+      life: 0.34,
+      maxLife: 0.34,
       color: '#bae6fd',
       secondaryColor: '#38bdf8',
       vfxKey: 'vfx_sor_ice_armor',
@@ -2846,9 +2846,9 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: 0,
-      radius: 94,
-      life: 0.5,
-      maxLife: 0.5,
+      radius: 68,
+      life: 0.34,
+      maxLife: 0.34,
       color: '#fde047',
       secondaryColor: '#818cf8',
       vfxKey: 'vfx_sor_energy_shield',
@@ -3750,9 +3750,9 @@ function execDiaSkillInTower(
       x: px,
       y: py,
       angle: 0,
-      radius: skill.id === 'dru_hurricane' ? 165 : 105,
-      life: 0.56,
-      maxLife: 0.56,
+      radius: skill.id === 'dru_hurricane' ? 165 : 68,
+      life: skill.id === 'dru_hurricane' ? 0.56 : 0.34,
+      maxLife: skill.id === 'dru_hurricane' ? 0.56 : 0.34,
       color: '#bae6fd',
       secondaryColor: '#38bdf8',
       vfxKey: skill.id === 'dru_hurricane' ? 'vfx_dru_hurricane' : 'vfx_dru_cyclone_armor',
@@ -5687,16 +5687,6 @@ function renderDiaEntities(engine: any, nowMs: number) {
     ctx.beginPath();
     ctx.arc(psx, ey, rEs, 0, Math.PI * 2);
     ctx.fill();
-    const esImg = getDiaSkillVfxImage('vfx_sor_energy_shield');
-    if (esImg) {
-      ctx.translate(psx, psy - 10 * scale);
-      const pulse = 1 + 0.04 * Math.sin(nowMs * 0.005);
-      ctx.scale(pulse, pulse);
-      if (engine.perfTier !== 'low') ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.86;
-      const esSz = 104 * scale;
-      ctx.drawImage(esImg, -esSz * 0.5, -esSz * 0.5, esSz, esSz);
-    }
     ctx.restore();
   }
 
@@ -5710,36 +5700,17 @@ function renderDiaEntities(engine: any, nowMs: number) {
     ctx.restore();
   }
 
-  const armorVfxSpecs: Record<string, { key: DiaSkillVfxKey; additive: boolean; size: number; yOff: number }> = {
-    dru_cyclone_armor: { key: 'vfx_dru_cyclone_armor', additive: true, size: 108, yOff: -10 },
-    sor_frozen_armor: { key: 'vfx_sor_ice_armor', additive: true, size: 104, yOff: -10 },
-    sor_shiver_armor: { key: 'vfx_sor_ice_armor', additive: true, size: 110, yOff: -10 },
-    sor_chilling_armor: { key: 'vfx_sor_ice_armor', additive: true, size: 114, yOff: -10 },
-    nec_bone_armor: { key: 'vfx_nec_bone_armor', additive: false, size: 106, yOff: -12 },
-  };
-  const renderedArmorSkills = new Set<string>();
+  const armorOrbitalSkillIds = new Set([
+    'dru_cyclone_armor',
+    'sor_frozen_armor',
+    'sor_shiver_armor',
+    'sor_chilling_armor',
+    'nec_bone_armor',
+  ]);
   for (let i = 0; i < orbitals.length; i++) {
     const o = orbitals[i];
-    const armorSpec = armorVfxSpecs[o.skillId];
-    if (armorSpec) {
-      if (!renderedArmorSkills.has(o.skillId)) {
-        renderedArmorSkills.add(o.skillId);
-        const aImg = getDiaSkillVfxImage(armorSpec.key);
-        if (aImg) {
-          ctx.save();
-          ctx.translate(psx, psy + armorSpec.yOff * scale);
-          const swayX = 1 + 0.045 * Math.sin(nowMs * 0.006);
-          const swayY = 1 + 0.035 * Math.cos(nowMs * 0.005);
-          ctx.scale(swayX, swayY);
-          if (armorSpec.additive && engine.perfTier !== 'low') {
-            ctx.globalCompositeOperation = 'lighter';
-          }
-          ctx.globalAlpha = armorSpec.additive ? 0.92 : 0.95;
-          const aSz = armorSpec.size * scale;
-          ctx.drawImage(aImg, -aSz * 0.5, -aSz * 0.5, aSz, aSz);
-          ctx.restore();
-        }
-      }
+    if (armorOrbitalSkillIds.has(o.skillId)) {
+      // Rendered subtly behind hero in renderDiaArenaPlayerUnderfootAura so Kadan stays clearly visible
       continue;
     }
     const wx = engine.playerX + Math.cos(o.angle) * o.radius;
@@ -6454,10 +6425,57 @@ export function renderDiaArenaPlayerUnderfootAura(
   nowMs: number,
 ): boolean {
   const { profile } = getDiaRpgState();
+  let drewAny = false;
   const activeAura = getActivePaladinAura(profile);
-  if (!activeAura) return false;
-  drawDiabloAuraUnderfoot(ctx, x, y, rx, activeAura, nowMs);
-  return true;
+  if (activeAura) {
+    drawDiabloAuraUnderfoot(ctx, x, y, rx, activeAura, nowMs);
+    drewAny = true;
+  }
+
+  // Subtle defensive armor & Energy Shield rings rendered BEHIND Kadan so the hero stays crisp
+  const arenaArmorSpec: Array<[string, DiaSkillVfxKey, boolean, number, number]> = [
+    ['dru_cyclone_armor', 'vfx_dru_cyclone_armor', true, 1.54, 0.48],
+    ['sor_chilling_armor', 'vfx_sor_ice_armor', true, 1.54, 0.46],
+    ['sor_shiver_armor', 'vfx_sor_ice_armor', true, 1.50, 0.45],
+    ['sor_frozen_armor', 'vfx_sor_ice_armor', true, 1.46, 0.44],
+    ['nec_bone_armor', 'vfx_nec_bone_armor', false, 1.52, 0.54],
+  ];
+  for (const [skId, vKey, isAdd, sizeMult, alphaVal] of arenaArmorSpec) {
+    if ((profile.skills[skId] || 0) > 0) {
+      const aImg = getDiaSkillVfxImage(vKey);
+      if (aImg) {
+        ctx.save();
+        ctx.translate(x, y - rx * 0.14);
+        const swayX = 1 + 0.03 * Math.sin(nowMs * 0.005);
+        const swayY = 1 + 0.02 * Math.cos(nowMs * 0.004);
+        ctx.scale(swayX, swayY);
+        if (isAdd) ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alphaVal;
+        const sz = rx * sizeMult;
+        ctx.drawImage(aImg, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+        drewAny = true;
+      }
+      break;
+    }
+  }
+
+  if ((profile.skills['sor_energy_shield'] || 0) > 0) {
+    const esImg = getDiaSkillVfxImage('vfx_sor_energy_shield');
+    if (esImg) {
+      ctx.save();
+      ctx.translate(x, y - rx * 0.14);
+      const pulse = 1 + 0.03 * Math.sin(nowMs * 0.005);
+      ctx.scale(pulse, pulse);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.44;
+      const esSz = rx * 1.52;
+      ctx.drawImage(esImg, -esSz * 0.5, -esSz * 0.5, esSz, esSz);
+      ctx.restore();
+      drewAny = true;
+    }
+  }
+  return drewAny;
 }
 
 export function renderDiaFieldHeroPresence(
@@ -6476,29 +6494,29 @@ export function renderDiaFieldHeroPresence(
     drawDiabloAuraUnderfoot(ctx, sx, sy + 2 * zoom, 26 * zoom, activeAura, nowMs);
   }
 
-  // 2. Sorceress Energy Shield arcane mana barrier + overhead orb
+  // 2. Sorceress Energy Shield arcane mana barrier (subtle, behind Kadan) + overhead orb
   if ((profile.skills['sor_energy_shield'] || 0) > 0) {
     const esWorldImg = getDiaSkillVfxImage('vfx_sor_energy_shield');
     if (esWorldImg) {
       ctx.save();
-      ctx.translate(sx, sy - 8 * zoom);
+      ctx.translate(sx, sy - 2 * zoom);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.82;
-      const esz = 56 * zoom;
+      ctx.globalAlpha = 0.42;
+      const esz = 40 * zoom;
       ctx.drawImage(esWorldImg, -esz * 0.5, -esz * 0.5, esz, esz);
       ctx.restore();
     }
     const ey = sy - 36 * zoom + Math.sin(nowMs * 0.005) * 2 * zoom;
     ctx.save();
     ctx.fillStyle = '#fde047';
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = 0.65;
     ctx.beginPath();
-    ctx.arc(sx, ey, 4.5 * zoom, 0, Math.PI * 2);
+    ctx.arc(sx, ey, 3.5 * zoom, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // 3. Armor Barriers (Nano Banana 2:1 isometric rings) & Orbiting Blade Shield / Hurricane / Levitation Sword
+  // 3. Subtle Armor Barriers (Nano Banana 2:1 rings behind Kadan) & Orbiting Blade Shield / Hurricane / Levitation Sword
   const worldArmorSpec: Array<[string, DiaSkillVfxKey, boolean]> = [
     ['dru_cyclone_armor', 'vfx_dru_cyclone_armor', true],
     ['sor_chilling_armor', 'vfx_sor_ice_armor', true],
@@ -6512,12 +6530,12 @@ export function renderDiaFieldHeroPresence(
       const aImg = getDiaSkillVfxImage(vKey);
       if (aImg) {
         ctx.save();
-        ctx.translate(sx, sy - 8 * zoom);
-        const sway = 1 + 0.04 * Math.sin(nowMs * 0.006);
+        ctx.translate(sx, sy - 2 * zoom);
+        const sway = 1 + 0.03 * Math.sin(nowMs * 0.005);
         ctx.scale(sway, 1);
         if (isAdd) ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = isAdd ? 0.9 : 0.94;
-        const sz = 58 * zoom;
+        ctx.globalAlpha = isAdd ? 0.44 : 0.50;
+        const sz = 42 * zoom;
         ctx.drawImage(aImg, -sz * 0.5, -sz * 0.5, sz, sz);
         ctx.restore();
         drewWorldArmor = true;

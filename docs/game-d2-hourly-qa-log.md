@@ -97,3 +97,12 @@
   - `public/game-manifest.json`
   - `public/sw.js`
   - `docs/game-d2-hourly-qa-log.md`
+
+## GAME-D2-018 (2026-12-26 20:53 KST)
+- **점검 영역**: (2)·(6) 갑옷·보호막 5종(`dru_cyclone_armor`, `sor_frozen/shiver/chilling_armor`, `nec_bone_armor`, `sor_energy_shield`) 레이어 후면 이동 및 이펙트 강도 축소
+- **수정 내역**:
+  1. 아레나에서 카단 스프라이트 위에 그려지던 갑옷·보호막 5종을 캐릭터 직전 발밑 오라 패스(`renderDiaArenaPlayerUnderfootAura`)로 이동해 카단이 항상 앞에 선명하게 보이도록 변경
+  2. 아레나 크기(`104~114` → `rx * 1.46~1.54`, 약 `67~71`)·투명도(`0.86~0.95` → `0.44~0.54`), 월드맵 크기(`56~58` → `40~42`)·투명도(`0.82~0.94` → `0.42~0.50`) 및 시전 폭발 반경/지속시간 축소
+- **수정 파일**:
+  - `src/dia/diaArenaSkillsBridge.ts`
+  - `docs/game-d2-hourly-qa-log.md`
