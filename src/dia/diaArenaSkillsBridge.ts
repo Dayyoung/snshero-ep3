@@ -4108,21 +4108,44 @@ function execDiaSkillInTower(
   }
 
   if (skill.id === 'war_ring_of_fire') {
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2;
+    const ringRadius = 215;
+    pushArcEffect(engine, {
+      kind: 'ring_nova',
+      x: px,
+      y: py,
+      angle: 0,
+      radius: ringRadius,
+      life: 0.65,
+      maxLife: 0.65,
+      color: '#f97316',
+      secondaryColor: '#dc2626',
+      vfxKey: 'vfx_war_ring_of_fire',
+    });
+    for (const m of queryMobsSafe(engine, px, py, 165)) {
+      m.burnTimer = Math.max(m.burnTimer || 0, 2.8);
+      if (!m.isBoss) {
+        const ka = Math.atan2(m.y - py, m.x - px);
+        m.x = Math.max(-520, Math.min(520, m.x + Math.cos(ka) * 46));
+        m.y = Math.max(-520, Math.min(520, m.y + Math.sin(ka) * 46));
+      }
+      spawnAoEHitParticles(engine, m, 'fire', now, 5);
+    }
+    const projCount = 16;
+    for (let i = 0; i < projCount; i++) {
+      const a = (i / projCount) * Math.PI * 2;
       pushSpriteProjectile(engine, {
         spriteKey: 'proj_fireball',
-        x: px,
-        y: py,
-        vx: Math.cos(a) * 320,
-        vy: Math.sin(a) * 320,
-        speed: 320,
-        size: 32,
-        hitRadius: 20,
-        dmg: Math.round(baseDmg * 0.88),
-        pierce: 3,
-        life: 0.8,
-        maxLife: 0.8,
+        x: px + Math.cos(a) * 18,
+        y: py + Math.sin(a) * 18,
+        vx: Math.cos(a) * 340,
+        vy: Math.sin(a) * 340,
+        speed: 340,
+        size: 40,
+        hitRadius: 24,
+        dmg: Math.round(baseDmg * 0.92),
+        pierce: 99,
+        life: 0.72,
+        maxLife: 0.72,
         rot: a,
         spinSpeed: 0,
         homing: false,
@@ -4131,6 +4154,8 @@ function execDiaSkillInTower(
         color: '#f97316',
       });
     }
+    engine.shakeTimer = Math.max(engine.shakeTimer || 0, 0.14);
+    engine.shakePower = Math.max(engine.shakePower || 0, 3.5);
     return;
   }
 

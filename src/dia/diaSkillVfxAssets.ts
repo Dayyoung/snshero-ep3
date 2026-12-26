@@ -28,6 +28,7 @@ export type DiaSkillVfxKey =
   | 'vfx_ama_lightning_fury'
   | 'vfx_ama_frost_fire'
   | 'vfx_war_eldritch_sigil'
+  | 'vfx_war_ring_of_fire'
   | 'aura_pal_fanaticism'
   | 'aura_pal_conviction'
   | 'aura_pal_might'
