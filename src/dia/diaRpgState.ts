@@ -1,6 +1,7 @@
 import {
   DIA_CLASS_MAP,
   findSkillInClass,
+  type DiaClassDef,
   type DiaClassId,
   type DiaSkillDef,
 } from './diaSkillsData';

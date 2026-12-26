@@ -658,8 +658,8 @@ function installChatAndBeltHotkeys(): void {
         }
       }
 
-      // 2) Authentic Diablo II 1-4 Belt Potion Hotkeys & W Weapon Swap (when not typing or picking level-up cards)
-      if (!e.metaKey && !e.ctrlKey && !e.altKey && !isEditableInput(e.target)) {
+      // 2) Authentic Diablo II 1-4 Belt Potion Hotkeys & X Weapon Swap (keep W free for WASD movement)
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !isEditableInput(e.target)) {
         const arena = getActiveDiaArenaEngine();
         if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
           if (arena && arena.levelUpChoices) return; // Don't steal 1/2/3 from Arena level-up modal
@@ -669,7 +669,7 @@ function installChatAndBeltHotkeys(): void {
           if (useDiaBeltSlot(idx)) {
             e.preventDefault();
           }
-        } else if (e.key === 'w' || e.key === 'W') {
+        } else if (e.key === 'x' || e.key === 'X') {
           if (arena && arena.levelUpChoices) return;
           if (activeEngine && activeEngine.activeChoice) return;
           if (getDiaRpgState().showEp4Modal) return;

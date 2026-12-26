@@ -19,4 +19,19 @@
 - **수정 파일**:
   - `src/dia/arenaQuarterViewPatch.ts`
   - `docs/game-d2-hourly-qa-log.md`
-- **커밋 해시**: (아래 로컬 커밋 참조)
+- **커밋 해시**: `5640380d`
+
+## GAME-D2-006 (2026-12-26 12:17 KST)
+- **점검 영역**: (4) 물약 벨트·단축키·타입 무결성 + (6) 악마술사 화염 파동(`war_flame_wave`) 나노바나나 VFX 고도화
+- **발견 이슈**:
+  1. `diaEngineBridge.ts:672`에서 `W` 키(WASD 위쪽 이동)를 캡처 단계에서 무기 스왑(`swapDiaWeaponSet`)이 가로채고 `e.repeat` 가드가 누락됨
+  2. `diaRpgState.ts:1595` 반환 타입 `DiaClassDef` 미임포트(`TS2552`)
+  3. `diaArenaSkillsBridge.ts`의 `war_flame_wave`가 `vfxKey` 없이 `chevron_wave`를 호출해 드루이드 충격파(`vfx_dru_shockwave`) 스프라이트가 오적용됨
+- **수정 파일**:
+  - `public/dia-assets/skill-vfx/vfx_war_flame_wave.webp` (384x384 투명 RGBA 나노바나나 VFX 신규 추가)
+  - `src/dia/diaEngineBridge.ts` (`!e.repeat` 추가, 무기 스왑 단축키 `X`로 분리)
+  - `src/dia/diaRpgState.ts` (`type DiaClassDef` import 추가)
+  - `src/dia/diaSkillVfxAssets.ts` (`vfx_war_flame_wave` 키 등록)
+  - `src/dia/diaArenaSkillsBridge.ts` (`war_flame_wave`에 `vfxKey: 'vfx_war_flame_wave'`·화염 파편 연동)
+  - `docs/game-d2-hourly-qa-log.md`
+- **커밋 해시**: (로컬 커밋 반영)

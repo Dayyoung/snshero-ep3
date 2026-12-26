@@ -4160,21 +4160,23 @@ function execDiaSkillInTower(
   }
 
   if (skill.id === 'war_flame_wave') {
-    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 110, py + Math.sin(ang) * 110, 130)) {
-      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.38), stats, now, true);
+    for (const m of queryMobsSafe(engine, px + Math.cos(ang) * 110, py + Math.sin(ang) * 110, 145)) {
+      damageMobWithCurseMod(engine, m, Math.round(baseDmg * 1.42), stats, now, true, 'fire');
       if (engine.status !== 'running') return;
-      m.burnTimer = Math.max(m.burnTimer || 0, 2.5);
+      m.burnTimer = Math.max(m.burnTimer || 0, 2.8);
+      spawnAoEHitParticles(engine, m, 'fire', now, 5);
     }
     pushArcEffect(engine, {
       kind: 'chevron_wave',
       x: px,
       y: py,
       angle: ang,
-      radius: 175,
-      life: 0.55,
-      maxLife: 0.55,
+      radius: 190,
+      life: 0.58,
+      maxLife: 0.58,
       color: '#fde047',
       secondaryColor: '#ea580c',
+      vfxKey: 'vfx_war_flame_wave',
     });
     return;
   }
