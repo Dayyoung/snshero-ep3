@@ -8366,3 +8366,10 @@
 - **검증 결과**:
   - `npm run build` 통과 (exit 0).
   - Playwright E2E (`mobile-ko` 390×844 `?lang=ko` · `desktop-en` 1280×800 `?lang=en`): `canvasCount: 1`, `overflowX: 0`, 콘솔·페이지 오류 `0건`.
+
+## 2026-12-27 — 클래스 선택 화면 카단 8직업 젤다 치비 이미지 복원 (디아2 실사풍 제거)
+- **원인 및 복원 (`src/dia/DiaClassSelectStage.tsx`)**:
+  - 로컬 작업 트리에 미커밋 상태로 남아 있던 디아2 실사풍 컷아웃(`public/dia-assets/classes/*_stand.webp`) 및 어두운 배경(`public/dia-assets/campfire_stage_bg.webp`)을 삭제하고, [`DiaClassSelectStage.tsx`](file:///Users/dayyoung/project/snshero/src/dia/DiaClassSelectStage.tsx)를 커밋된 카단 8직업 젤다 치비(`*_master.webp` + `*_anim_6x3.webp`) 초원 모닥불 무대로 복원.
+- **검증**:
+  - `npm run build` 통과(`✓ built in 37.08s`), `npx tsc --noEmit` 해당 파일 0에러.
+  - Playwright E2E(`/game.html?lang=ko` 모바일 `390×844` · `?lang=en` 데스크톱 `1280×800`): 8개 직업 모두 카단 젤다 치비 스프라이트(`*_anim_6x3.webp?v=2` 및 `paladin_master.webp`) HTTP `200` 로드, `_stand.webp` 0건, 콘솔/페이지 에러 `0`건 및 실제 화면 육안 확인 완료.
