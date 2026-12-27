@@ -921,3 +921,24 @@
   3. `src/dia/DiaClassSelectStage.tsx`, `src/quest/components/ElwinLibrary3DModal.tsx`: 잔존 모바일 가시 `클릭`/`Click` → `터치`/`Tap` 정리.
   4. `public/sw.js`: 캐시 버전 `v55` 승격.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 보급소 홈/상자/스킨·보석/룬·물약·전직 제단·EP 23 암흑 성전/EP 13 삼나무 숲 실전투 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R42` (2026-12-28 06:44 KST) — Google Flow `Nano Banana 3 (2K, 높음)` 심리스 아레나 바닥 2종 추가(Sheet #37 흑요석 절벽·Sheet #38 안개 호수 · 3개 파일 갱신, 누적 85종 · `sw.js v56`)·84종 룬어 도감 영문 `highlightEn` 완비·호라드림의 함/창고/인원수 44px 터치 규격 보강·드랍/상자 중복 `(무형)`/`(3홈)[3]` 제거·사망 모달/액트 요약 레터박스 정비 (Round 42)
+- **실플레이 진단 항목 (`375×812` KO/EN 튜토리얼·보물상자 개봉·사망 모달·앵벌 제단·인벤토리/함/도감 감사)**:
+  1. 잔여 구형 거울 대칭 바닥 중 `ep_tile_obsidian_cliff`(EP 22/34 흑요석 절벽)와 `ep_tile_mist_lake` + `floor_lake`(EP 14/15 안개 호수)에 4방향 거울 이음매가 잔존함.
+  2. `src/dia/diaD2UniquesSetsRunewords.ts` 84종 룬어 정의에 `highlightEn`이 누락되어 `DiaCharacterAndInventory.tsx` 룬어 도감에서 영문 모드(`?lang=en`) 진입 시 한국어 효과 설명(`rw.highlightKo`)이 노출되는 결함 발견.
+  3. `DiaCharacterAndInventory.tsx` 호라드림의 함 조합/드랍 생성기/창고/인원수(`/players 1~8`) 버튼 다수가 `30~34px` 높이로 모바일 `44px` 터치 규격에 미달함.
+  4. `diaDropEngine.ts`(`wrapEquipToDropPayload`)가 이미 `무형 `/`(${sockets}홈)`을 포함한 장비명에 ` [${maxSockets}]`·` (무형)`을 중복 접합해 상자 개봉·드랍 시 `무형 흡혈의 본 완드 (무형)`, `홈 있는 배틀 스태프 (3홈) [3]`처럼 중복 표기됨.
+  5. `QuestChestOpeningStage` 영문 개봉 헤더 `(3 Items)` 줄바꿈, `QuestApp` 사망 모달 영문 버튼(`Return to Elwin Hub & Auto-Upgrade Gear`) 고립 단어 줄바꿈 및 `Elwin Hub` 명칭 불일치, `ActSummaryTransitionModal` 16:9 웹툰 하단 자막 겹침 개선 필요.
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, `1:1`)**:
+  - **Sheet #37**: `ep_tile_obsidian_cliff.webp` (`768×768` 네이티브 랩, `95.4 KB`, `raw_h=5.48`, `raw_v=6.42`, `lum=53.3` — 매트 흑요석 화산 판석과 옅은 회색 균열 틈새)
+  - **Sheet #38**: `ep_tile_mist_lake.webp` + `floor_lake.webp` (`768×768` Efros-Freeman Quilted, `97.3 KB`, `quilt_h=5.03`, `quilt_v=7.26`, `lum=101.8` — 맑은 청록빛 얕은 호수 바닥·이끼 낀 디딤돌·잔잔한 물결)
+- **주요 코드 수정 내역**:
+  1. `src/dia/diaD2UniquesSetsRunewords.ts`: 84종 룬어 전수에 영문 `highlightEn` 추가.
+  2. `src/dia/DiaCharacterAndInventory.tsx` · `src/dia/DiaTownServicesPanel.tsx`: 룬어 도감 `{ko ? rw.highlightKo : rw.highlightEn}` 분기 및 영문 검색 연동, 창고/호라드림의 함/드랍 시뮬레이터/인원수 버튼·검색창 `min-h-[44px]` 일괄 승격, 한국어 `디아블로 II` 표기 통일.
+  3. `src/dia/diaDropEngine.ts`: `wrapEquipToDropPayload`에 소켓/무형 중복 접합 가드 적용.
+  4. `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/ActSummaryTransitionModal.tsx`: 상자 개봉 헤더 모바일 1줄화, 사망 모달 버튼 1줄 정리(`Elwin Village · Auto-Upgrade Gear` / `Watch Ad · Revive Here (5s)`), 액트 요약 웹툰 전용 하단 다크 시네마 레터박스 적용.
+  5. `public/sw.js`: 캐시 버전 `v56` 승격.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 인벤토리·보석/룬·물약·앵벌 제단·사망 모달 및 모바일/데스크톱(`1280×800`) EP 22 흑요석 절벽·EP 14 안개 호수 실전투 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).

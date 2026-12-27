@@ -256,52 +256,55 @@ export const ActSummaryWebtoonModal: React.FC<ActSummaryWebtoonModalProps> = ({
       className="fixed inset-0 z-[72] flex flex-col items-center justify-center bg-[#060812]/95 p-3 text-center font-mono sm:p-5"
     >
       <div className="relative flex w-full max-w-2xl flex-col items-center gap-3.5">
-        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-sm border-2 border-amber-400/50 bg-black shadow-2xl">
-          {episodeCards.map((card, idx) =>
-            idx <= slideIdx + 1 ? (
-              <img
-                key={card.ep}
-                src={card.imgUrl}
-                decoding="async"
-                aria-hidden={idx !== slideIdx}
-                alt={isKo ? `제${card.ep}화 · ${card.title}` : `Episode ${card.ep} · ${card.title}`}
-                className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 motion-reduce:transition-none ${
-                  idx === slideIdx
-                    ? 'scale-105 opacity-100 motion-reduce:scale-100'
-                    : 'scale-100 opacity-0'
-                }`}
-              />
-            ) : null,
-          )}
+        <div className="w-full overflow-hidden rounded-sm border-2 border-amber-400/50 bg-[#0d101b] shadow-2xl">
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
+            {episodeCards.map((card, idx) =>
+              idx <= slideIdx + 1 ? (
+                <img
+                  key={card.ep}
+                  src={card.imgUrl}
+                  decoding="async"
+                  aria-hidden={idx !== slideIdx}
+                  alt={isKo ? `제${card.ep}화 · ${card.title}` : `Episode ${card.ep} · ${card.title}`}
+                  className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 motion-reduce:transition-none ${
+                    idx === slideIdx
+                      ? 'scale-105 opacity-100 motion-reduce:scale-100'
+                      : 'scale-100 opacity-0'
+                  }`}
+                />
+              ) : null,
+            )}
 
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/45" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/55 to-transparent" />
 
-          <div className="absolute right-3 top-3 flex items-center gap-2">
-            <span className="rounded-sm border border-amber-400/40 bg-black/75 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
-              {slideIdx + 1} / {episodeCards.length}
-            </span>
-            <button
-              type="button"
-              data-testid="quest-act-summary-skip-btn"
-              onClick={handleFinish}
-              aria-label={isKo ? '요약 건너뛰고 다음 액트 시작' : 'Skip summary & start next Act'}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-300/60 bg-black/80 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
-            >
-              <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{isKo ? '건너뛰기' : 'Skip'}</span>
-            </button>
+            <div className="absolute right-2.5 top-2.5 flex items-center gap-2">
+              <span className="rounded-sm border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
+                {slideIdx + 1} / {episodeCards.length}
+              </span>
+              <button
+                type="button"
+                data-testid="quest-act-summary-skip-btn"
+                onClick={handleFinish}
+                aria-label={isKo ? '요약 건너뛰고 다음 액트 시작' : 'Skip summary & start next Act'}
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-300/70 bg-black/82 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/25"
+              >
+                <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isKo ? '건너뛰기' : 'Skip'}</span>
+              </button>
+            </div>
           </div>
 
-          <div aria-live="polite" className="pointer-events-none absolute bottom-3 left-4 right-4 text-left">
-            <div className="text-[11px] font-black tracking-widest text-amber-400 uppercase">
+          {/* Dedicated dark cinema letterbox below 16:9 art so webtoon panel stays 100% unobstructed */}
+          <div aria-live="polite" className="border-t border-amber-400/35 bg-[#0c0e17] px-4 py-3 text-left sm:px-5 sm:py-3.5">
+            <div className="text-[10px] font-black tracking-widest text-amber-400 uppercase sm:text-[11px]">
               {isKo
                 ? `ACT ${completedAct} 요약 · 제${activeCard.ep}화`
                 : `ACT ${completedAct} RECAP · EP ${activeCard.ep}`}
             </div>
-            <h2 id={titleId} className="truncate text-lg font-black text-white sm:text-2xl">
+            <h2 id={titleId} className="mt-0.5 truncate text-base font-black text-white sm:text-xl">
               {activeCard.title}
             </h2>
-            <div className="truncate text-xs font-medium text-slate-200 sm:text-sm">
+            <div className="mt-0.5 truncate text-xs font-medium text-slate-300 sm:text-sm">
               {isKo
                 ? `ACT ${completedAct} · ${prevDef.titleKo}`
                 : `ACT ${completedAct} · ${prevDef.titleEn}`}

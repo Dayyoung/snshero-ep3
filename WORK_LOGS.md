@@ -8927,3 +8927,9 @@
 - **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #35·#36 → `ep_tile_dark_sanctum.webp` + `floor_cave.webp`, `ep_tile_cedar_forest.webp` + `floor_forest.webp` (누적 **82종**, `public/sw.js` `v55`).
 - **주요 수정 파일**: `src/dia/DiaCharacterAndInventory.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/dia/DiaClassSelectStage.tsx`, `src/quest/components/ElwinLibrary3DModal.tsx`, `public/sw.js`, `public/quest-assets/arena/ep_tiles/ep_tile_{dark_sanctum,cedar_forest}.webp`, `public/quest-assets/arena/floor_{cave,forest}.webp`, `docs/game-d2-hourly-qa-log.md`.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812` KO/EN 보급소/스킨·인벤토리·전직 제단·EP 23/EP 13 실전투 전수 통과 (`ovfX=false`, `smallCount=0`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 06:44 — `/game` 모바일 상용 완성도 개선 Round 42 (2K 나노바나나3 흑요석 절벽/안개 호수 심리스 바닥 3파일·84종 룬어 영문 완비·함/창고 44px 터치·중복 `(무형)`/`(3홈)[3]` 제거·사망/상자/액트요약 정비)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #37·#38 → `ep_tile_obsidian_cliff.webp`, `ep_tile_mist_lake.webp` + `floor_lake.webp` (누적 **85종**, 16개 에피소드 바닥 중 **14/16** 완료 · `public/sw.js` `v56`).
+- **주요 수정 파일**: `src/dia/diaD2UniquesSetsRunewords.ts`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaTownServicesPanel.tsx`, `src/dia/diaDropEngine.ts`, `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/ActSummaryTransitionModal.tsx`, `public/sw.js`, `public/quest-assets/arena/ep_tiles/ep_tile_{obsidian_cliff,mist_lake}.webp`, `public/quest-assets/arena/floor_lake.webp`, `docs/game-d2-hourly-qa-log.md`.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) + `1280×800` 인벤토리·앵벌 제단·사망 모달·EP 22/EP 14 실전투 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

@@ -395,7 +395,7 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
           <div className="flex items-center justify-between text-xs font-black text-[#241c17]">
             <span className="flex items-center gap-1.5">
               <Users size={13} color="#a12f35" aria-hidden="true" />
-              <span>{ko ? '디아블로2 인원수 보정 (/players)' : 'D2 /players NoDrop Scaling'}</span>
+              <span>{ko ? '디아블로 II 인원수 보정 (/players)' : 'D2 /players NoDrop Scaling'}</span>
             </span>
             <span className="text-[11px] font-black text-[#a12f35] dia-tabular">
               /players {profile.playersCount}
@@ -409,7 +409,7 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
                   key={n}
                   type="button"
                   onClick={() => setDiaPlayersCount(n)}
-                  className={`min-h-[32px] rounded-sm border text-xs font-black dia-tabular ${
+                  className={`min-h-[44px] rounded-sm border text-xs font-black dia-tabular ${
                     active
                       ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
                       : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42] hover:border-[#95877a]'
@@ -1003,6 +1003,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
         rw.nameKo.toLowerCase().includes(q) ||
         rw.nameEn.toLowerCase().includes(q) ||
         rw.highlightKo.toLowerCase().includes(q) ||
+        rw.highlightEn.toLowerCase().includes(q) ||
         rw.allowedSubtypes.some((st) => st.toLowerCase().includes(q)),
     );
   }, [rwQuery]);
@@ -2092,7 +2093,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => showResult(takeDiaItemFromStash(sIdx))}
-                        className="dia-crimson-btn min-h-[34px] shrink-0 px-2.5 text-[11px] font-black"
+                        className="dia-crimson-btn min-h-[44px] shrink-0 px-3 text-[11px] font-black"
                       >
                         {ko ? '가방으로' : 'Take'}
                       </button>
@@ -2411,7 +2412,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       : 'Granted Jah + Ith + Ber + 3os Mage Plate! Socket them in Gear tab to craft Enigma.',
                   );
                 }}
-                className="dia-crimson-btn min-h-[34px] px-3 text-xs font-black"
+                className="dia-crimson-btn min-h-[44px] px-3 text-xs font-black"
               >
                 {ko ? '수수께끼(Enigma) 룬어 시험 재료 받기' : 'Grant Enigma Test Kit'}
               </button>
@@ -2421,7 +2422,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               <button
                 type="button"
                 onClick={() => showResult(cubeCraftRejuvPotion(false))}
-                className="dia-paper-btn flex items-center justify-between p-2.5 text-left text-xs font-black"
+                className="dia-paper-btn flex min-h-[44px] items-center justify-between p-2.5 text-left text-xs font-black"
               >
                 <span>
                   {ko
@@ -2433,7 +2434,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               <button
                 type="button"
                 onClick={() => showResult(cubeCraftRejuvPotion(true))}
-                className="dia-paper-btn flex items-center justify-between p-2.5 text-left text-xs font-black"
+                className="dia-paper-btn flex min-h-[44px] items-center justify-between p-2.5 text-left text-xs font-black"
               >
                 <span>
                   {ko
@@ -2508,7 +2509,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       key={rec.id}
                       type="button"
                       onClick={() => showResult(cubeCraftItem(rec.id))}
-                      className="dia-paper-btn px-2 py-1 text-[11px] font-black"
+                      className="dia-paper-btn min-h-[44px] px-2.5 py-1.5 text-[11px] font-black"
                     >
                       {ko ? rec.ko : rec.en}
                     </button>
@@ -2537,7 +2538,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                         key={`rep-${cand.id}`}
                         type="button"
                         onClick={() => showResult(cubeRepairWithRune(cand.id))}
-                        className="dia-paper-btn px-2 py-1 text-[11px] font-black text-[#15803d]"
+                        className="dia-paper-btn min-h-[44px] px-2.5 py-1.5 text-[11px] font-black text-[#15803d]"
                       >
                         {cand.slot === 'weapon'
                           ? ko ? `수리(Ort): ${cand.nameKo}` : `Repair(Ort): ${cand.nameEn}`
@@ -2549,7 +2550,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       key={`reroll-${cand.id}`}
                       type="button"
                       onClick={() => showResult(cubeRerollMagicItem(cand.id))}
-                      className="dia-paper-btn px-2 py-1 text-[11px] font-black text-sky-900"
+                      className="dia-paper-btn min-h-[44px] px-2.5 py-1.5 text-[11px] font-black text-sky-900"
                     >
                       {ko ? `재연성: ${cand.nameKo}` : `Reroll: ${cand.nameEn}`}
                     </button>
@@ -2578,7 +2579,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       key={`unsock-${cand.id}`}
                       type="button"
                       onClick={() => showResult(cubeUnsocketItem(cand.id))}
-                      className="dia-paper-btn px-2 py-1 text-[11px] font-black text-rose-900"
+                      className="dia-paper-btn min-h-[44px] px-2.5 py-1.5 text-[11px] font-black text-rose-900"
                     >
                       {ko ? `헬 소켓비우기: ${cand.nameKo}` : `Hel Clear: ${cand.nameEn}`}
                     </button>
@@ -2600,7 +2601,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
             <div className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] p-2.5 space-y-1.5">
               <div className="text-xs font-black text-[#704c24]">
                 {ko
-                  ? '12대 디아블로2 카테고리 즉시 드랍 생성기 (채팅 /drop <종류> 동일)'
+                  ? '12대 디아블로 II 카테고리 즉시 드랍 생성기 (채팅 /drop <종류> 동일)'
                   : '12-Category Diablo II Drop Simulator (/drop <category>)'}
               </div>
               <div className="flex flex-wrap gap-1">
@@ -2638,7 +2639,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                             : 'Bag is full (40/40)!',
                       );
                     }}
-                    className="dia-paper-btn min-h-[30px] px-2 text-[11px] font-black"
+                    className="dia-paper-btn min-h-[44px] px-2.5 text-[11px] font-black"
                   >
                     +{ko ? c.ko : c.en}
                   </button>
@@ -2651,7 +2652,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
           <div className="dia-paper-inset rounded-sm p-3 space-y-2">
             <div className="text-xs font-black text-[#241c17]">
               {ko
-                ? `실시간 디아블로2 드랍 확률 계산표 (mlvl ${dropOdds.mlvl} · /players ${dropOdds.playersCount} · 매찬 ${dropOdds.rawMf}%)`
+                ? `실시간 디아블로 II 드랍 확률 계산표 (mlvl ${dropOdds.mlvl} · /players ${dropOdds.playersCount} · 매찬 ${dropOdds.rawMf}%)`
                 : `Live D2 TreasureClassEx & ItemRatio Odds (mlvl ${dropOdds.mlvl} · /players ${dropOdds.playersCount} · MF ${dropOdds.rawMf}%)`}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs dia-tabular">
@@ -2725,7 +2726,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       key={row.players}
                       type="button"
                       onClick={() => setDiaPlayersCount(row.players)}
-                      className={`rounded-sm border px-1.5 py-1 text-center transition ${
+                      className={`min-h-[44px] rounded-sm border px-1.5 py-1 text-center transition ${
                         active
                           ? 'border-[#a12f35] bg-[#a12f35] text-[#faf7f0]'
                           : row.isBreakpoint
@@ -2753,7 +2754,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 <BookOpen size={14} color="#704c24" />
                 <span>
                   {ko
-                    ? `디아블로2 룬어 도감 (${DIA_D2_RUNEWORDS.length}종 · 보유 룬 실시간 대조)`
+                    ? `디아블로 II 룬어 도감 (${DIA_D2_RUNEWORDS.length}종 · 보유 룬 실시간 대조)`
                     : `Diablo II Runeword Grimoire (${DIA_D2_RUNEWORDS.length})`}
                 </span>
               </span>
@@ -2768,7 +2769,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                   value={rwQuery}
                   onChange={(e) => setRwQuery(e.target.value)}
                   placeholder={ko ? '수수께끼, 통찰, 영혼, 갑옷...' : 'Search Enigma, Spirit...'}
-                  className="rounded-sm border border-[#cfc3b5] bg-[#faf7f0] py-1 pl-7 pr-2.5 text-xs font-bold text-[#241c17]"
+                  className="min-h-[44px] rounded-sm border border-[#cfc3b5] bg-[#faf7f0] py-1.5 pl-7 pr-2.5 text-xs font-bold text-[#241c17]"
                 />
               </div>
             </div>
@@ -2817,7 +2818,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       </span>
                     </div>
                     <div className="mt-1 text-[11px] font-bold text-[#241c17]">
-                      {rw.highlightKo}
+                      {ko ? rw.highlightKo : rw.highlightEn}
                     </div>
                   </div>
                 );

@@ -3216,8 +3216,8 @@ export const QuestApp: React.FC = () => {
                     ) : isManualDeathRevivePrompt && reviveAdCountdown > 0 && reviveAdStatus === 'idle' ? (
                       <span className="tabular-nums">
                         {lang === 'ko'
-                          ? `광고 보고 제자리 즉시 부활 (${reviveAdCountdown}초 후 자동 재생)`
-                          : `Watch Rewarded Ad to Revive Here (Auto in ${reviveAdCountdown}s)`}
+                          ? `광고 보고 제자리 부활 (${reviveAdCountdown}초)`
+                          : `Watch Ad · Revive Here (${reviveAdCountdown}s)`}
                       </span>
                     ) : (
                       <span>
@@ -3248,7 +3248,7 @@ export const QuestApp: React.FC = () => {
                     >
                       {lang === 'ko'
                         ? '엘윈 마을 이동 · 최신 장비/제단 자동 강화'
-                        : 'Return to Elwin Hub & Auto-Upgrade Gear'}
+                        : 'Elwin Village · Auto-Upgrade Gear'}
                     </button>
                   )}
                   <button

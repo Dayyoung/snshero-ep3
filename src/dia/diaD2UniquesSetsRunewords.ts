@@ -1206,6 +1206,7 @@ export interface DiaD2RunewordDef {
   reqLevel: number;
   bonusStats: DiaItemStats; // Added ON TOP OF the individual socketed rune stats!
   highlightKo: string;
+  highlightEn: string;
 }
 
 const ALL_MELEE_SUBTYPES: DiaBaseSubtype[] = [
@@ -1234,6 +1235,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 17,
     bonusStats: { frwPct: 25, fcrPct: 25, fhrPct: 25, dex: 6 },
     highlightKo: '달리기 +25% · 시전 속도 +25% · 타격 회복 +25% · 독 저항 +30%',
+    highlightEn: '+25% FRW · +25% FCR · +25% FHR · Poison Res +30%',
   },
   {
     id: 'rw_leaf',
@@ -1244,6 +1246,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 19,
     bonusStats: { allSkills: 3, spellPct: 36, coldRes: 33, def: 40, maek: 2 },
     highlightKo: '화염 기술 +3 · 주문 위력 +36% · 냉기 저항 +33%',
+    highlightEn: '+3 Fire Skills · +36% Spell Power · Cold Res +33%',
   },
   {
     id: 'rw_steel',
@@ -1254,6 +1257,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 13,
     bonusStats: { iasPct: 25, edPct: 20, owPct: 50, atk: 6, maek: 2 },
     highlightKo: '공속 +25% · 상처 악화 50% · 명중률 +50',
+    highlightEn: '+25% IAS · 50% Open Wounds · +50 Attack Rating',
   },
   {
     id: 'rw_nadir',
@@ -1264,6 +1268,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 13,
     bonusStats: { edefPct: 50, def: 10, str: 5, maek: 2 },
     highlightKo: '방어력 +50% · 힘 +5 · 적 처치 시 마나',
+    highlightEn: '+50% Enhanced Def · +5 STR · +2 Mana after Kill',
   },
   {
     id: 'rw_malice',
@@ -1274,6 +1279,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 15,
     bonusStats: { edPct: 33, owPct: 100, ar: 50 },
     highlightKo: '상처 악화 100% · 피해 +33%',
+    highlightEn: '100% Open Wounds · +33% Enhanced Damage',
   },
   {
     id: 'rw_zephyr',
@@ -1284,6 +1290,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 21,
     bonusStats: { frwPct: 25, iasPct: 25, edPct: 33, ar: 66, def: 25 },
     highlightKo: '달리기 +25% · 공속 +25% · 피해 +33%',
+    highlightEn: '+25% FRW · +25% IAS · +33% Enhanced Damage',
   },
   {
     id: 'rw_lore',
@@ -1294,6 +1301,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 27,
     bonusStats: { allSkills: 1, ene: 10, mp: 20 },
     highlightKo: '모든 기술 +1 · 마력 +10 · 번개 저항 +30%',
+    highlightEn: '+1 All Skills · +10 Energy · Lightning Res +30%',
   },
   {
     id: 'rw_ancients_pledge',
@@ -1304,6 +1312,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 21,
     bonusStats: { edefPct: 50, coldRes: 43, fireRes: 13, lightRes: 13, poisonRes: 13 },
     highlightKo: '냉기 저항 +43% · 화염/번개/독 저항 +48%',
+    highlightEn: 'Cold Res +43% · Fire/Light/Poison Res +48%',
   },
   {
     id: 'rw_rhyme',
@@ -1314,6 +1323,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 29,
     bonusStats: { blockPct: 20, allRes: 25, mfPct: 25, gfPct: 50, cannotBeFrozen: true },
     highlightKo: '빙결되지 않음 · 모든 저항 +25% · 매찬 +25%',
+    highlightEn: 'Cannot Be Frozen · All Res +25% · +25% MF',
   },
   {
     id: 'rw_edge',
@@ -1324,6 +1334,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 25,
     bonusStats: { iasPct: 35, edPct: 120, str: 8, dex: 8, vit: 8, ene: 8 },
     highlightKo: '공속 +35% · 악마/언데드 대량 피해 · 상점 할인',
+    highlightEn: '+35% IAS · Massive Demon/Undead Dmg · Vendor Discount',
   },
   {
     id: 'rw_spirit_weapon',
@@ -1334,6 +1345,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 25,
     bonusStats: { allSkills: 2, fcrPct: 33, fhrPct: 55, vit: 22, mp: 105 },
     highlightKo: '모든 기술 +2 · 시전 속도 +33% · 타격 회복 +55% · 마나 +105',
+    highlightEn: '+2 All Skills · +33% FCR · +55% FHR · +105 Mana',
   },
   {
     id: 'rw_spirit_shield',
@@ -1344,6 +1356,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 25,
     bonusStats: { allSkills: 2, fcrPct: 35, fhrPct: 55, vit: 22, mp: 108 },
     highlightKo: '모든 기술 +2 · 시전 속도 +35% · 냉/번/독 저항 +35%',
+    highlightEn: '+2 All Skills · +35% FCR · Cold/Light/Poison Res +35%',
   },
   {
     id: 'rw_insight',
@@ -1354,6 +1367,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 27,
     bonusStats: { fcrPct: 35, edPct: 245, ar: 200, critPct: 18, str: 5, dex: 5, vit: 5, ene: 5, mfPct: 23, meditationAura: true },
     highlightKo: '명상 오라 (마나 대폭 재생) · 피해 +245% · 치명타 +18%',
+    highlightEn: 'Meditation Aura (Massive Mana Regen) · +245% ED · +18% Crit',
   },
   {
     id: 'rw_smoke',
@@ -1364,6 +1378,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 37,
     bonusStats: { fhrPct: 20, edefPct: 75, allRes: 50 },
     highlightKo: '모든 저항 +50% · 방어력 +75% · 타격 회복 +20%',
+    highlightEn: 'All Res +50% · +75% Enhanced Def · +20% FHR',
   },
   {
     id: 'rw_hustle_weapon',
@@ -1374,6 +1389,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 39,
     bonusStats: { iasPct: 30, edPct: 195, frwPct: 15 },
     highlightKo: '광신 오라 · 공속 +50% · 피해 +195%',
+    highlightEn: 'Fanaticism Aura · +50% IAS · +195% Enhanced Dmg',
   },
   {
     id: 'rw_hustle_armor',
@@ -1384,6 +1400,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 39,
     bonusStats: { frwPct: 65, iasPct: 40, allRes: 10 },
     highlightKo: '달리기 +65% · 공속 +40% · 모든 저항 +10%',
+    highlightEn: '+65% FRW · +40% IAS · All Res +10%',
   },
   {
     id: 'rw_bulwark',
@@ -1394,6 +1411,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 35,
     bonusStats: { edefPct: 95, lifeStealPct: 6, hp: 35, drPct: 13 },
     highlightKo: '물리 피해 감소 +17% · 생명력 흡수 6% · 활력 +10',
+    highlightEn: '17% Phys DR · 6% Life Leech · +10 Vitality',
   },
   {
     id: 'rw_cure',
@@ -1404,6 +1422,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 35,
     bonusStats: { edefPct: 95, hp: 30, poisonRes: 25 },
     highlightKo: '정화 오라 · 독 저항 +55% · 타격 회복 +20%',
+    highlightEn: 'Cleansing Aura · Poison Res +55% · +20% FHR',
   },
   {
     id: 'rw_hearth',
@@ -1414,6 +1433,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 35,
     bonusStats: { edefPct: 85, hp: 25, coldRes: 10, cannotBeFrozen: true },
     highlightKo: '빙결되지 않음 · 냉기 저항 +40% · 타격 회복 +20% · 활력 +10',
+    highlightEn: 'Cannot Be Frozen · Cold Res +40% · +20% FHR · +10 VIT',
   },
   {
     id: 'rw_ground',
@@ -1424,6 +1444,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 35,
     bonusStats: { edefPct: 85, hp: 25, lightRes: 25 },
     highlightKo: '번개 저항 +55% · 타격 회복 +20% · 활력 +10 · 방어력 +85%',
+    highlightEn: 'Lightning Res +55% · +20% FHR · +10 VIT · +85% Def',
   },
   {
     id: 'rw_mosaic',
@@ -1434,6 +1455,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 53,
     bonusStats: { allSkills: 2, iasPct: 20, edPct: 225, spellPct: 24, lifeStealPct: 7 },
     highlightKo: '무술 충전 50% 비소모(쌍수 100%) · 공속 +20% · 피해 +225% · 모든 기술 +2',
+    highlightEn: '50% No Charge Consume (Dual 100%) · +20% IAS · +225% ED · +2 Skills',
   },
   {
     id: 'rw_white',
@@ -1444,6 +1466,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 35,
     bonusStats: { allSkills: 3, fcrPct: 20, spellPct: 42, mp: 13 },
     highlightKo: '독과 뼈 기술 +3 · 시전 속도 +20% · 주문 위력 +42%',
+    highlightEn: '+3 Poison & Bone · +20% FCR · +42% Spell Power',
   },
   {
     id: 'rw_black',
@@ -1454,6 +1477,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 35,
     bonusStats: { iasPct: 15, edPct: 120, cbPct: 40, ar: 200 },
     highlightKo: '강타 확률 40% · 피해 +120% · 공속 +15%',
+    highlightEn: '40% Crushing Blow · +120% ED · +15% IAS',
   },
   {
     id: 'rw_honor',
@@ -1464,6 +1488,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 27,
     bonusStats: { allSkills: 1, edPct: 160, dsPct: 25, ar: 200, str: 10 },
     highlightKo: '모든 기술 +1 · 피해 +160% · 치명적 공격 +25% · 피흡 7%',
+    highlightEn: '+1 All Skills · +160% ED · 25% Deadly Strike · 7% LL',
   },
   {
     id: 'rw_memory',
@@ -1474,6 +1499,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 37,
     bonusStats: { allSkills: 3, fcrPct: 33, spellPct: 45, mp: 60, edefPct: 50 },
     highlightKo: '원소술사 기술 +3 · 시전 속도 +33% · 마력 보호막 강화',
+    highlightEn: '+3 Sorceress Skills · +33% FCR · Energy Shield Boost',
   },
   {
     id: 'rw_treachery',
@@ -1484,6 +1510,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 43,
     bonusStats: { allSkills: 2, iasPct: 45, drPct: 15, allRes: 30 },
     highlightKo: '공속 +45% · 흐리기 발동(저항 +30%/피해감소 15%)',
+    highlightEn: '+45% IAS · Procs Fade (All Res +30% / 15% Phys DR)',
   },
   {
     id: 'rw_lawbringer',
@@ -1494,6 +1521,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 43,
     bonusStats: { atk: 75, def: 220, lifeStealPct: 4, critPct: 10 },
     highlightKo: '성역 오라 & 노화 발동 · 원소 피해 +75',
+    highlightEn: 'Sanctuary Aura & Decrepify Proc · +75 Elem Dmg',
   },
   {
     id: 'rw_crescent_moon',
@@ -1504,6 +1532,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 47,
     bonusStats: { edPct: 210, spellPct: 35, atk: 40 },
     highlightKo: '적 번개 저항 -35% · 전자기장 발동 · 공속 +20%',
+    highlightEn: '-35% Enemy Light Res · Static Field Proc · +20% IAS',
   },
   {
     id: 'rw_obedience',
@@ -1514,6 +1543,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 41,
     bonusStats: { fhrPct: 40, edPct: 370, cbPct: 40, def: 250, allRes: 26 },
     highlightKo: '피해 +370% · 강타 40% · 모든 저항 +26%',
+    highlightEn: '+370% ED · 40% Crushing Blow · All Res +26%',
   },
   {
     id: 'rw_duress',
@@ -1524,6 +1554,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 47,
     bonusStats: { fhrPct: 20, edPct: 18, cbPct: 15, owPct: 33, edefPct: 180 },
     highlightKo: '강타 15% · 상처 악화 33% · 방어력 +180% · 모든 저항 +15%',
+    highlightEn: '15% CB · 33% Open Wounds · +180% Def · All Res +15%',
   },
   {
     id: 'rw_sanctuary',
@@ -1534,6 +1565,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 49,
     bonusStats: { fhrPct: 20, blockPct: 20, edefPct: 150, allRes: 62 },
     highlightKo: '모든 저항 +62% · 민첩 +20 · 막기 확률 +20%',
+    highlightEn: 'All Res +62% · +20 DEX · +20% Block Chance',
   },
   {
     id: 'rw_splendor',
@@ -1544,6 +1576,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 37,
     bonusStats: { allSkills: 1, fcrPct: 10, blockPct: 20, edefPct: 85, mfPct: 20, gfPct: 50 },
     highlightKo: '모든 기술 +1 · 시전 속도 +10% · 매찬 +20%',
+    highlightEn: '+1 All Skills · +10% FCR · +20% MF',
   },
   {
     id: 'rw_hoto',
@@ -1554,6 +1587,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 55,
     bonusStats: { allSkills: 3, fcrPct: 40, spellPct: 35, mp: 45, allRes: 38 },
     highlightKo: '모든 기술 +3 · 시전 속도 +40% · 모든 저항 +38%',
+    highlightEn: '+3 All Skills · +40% FCR · All Res +38%',
   },
   {
     id: 'rw_cta',
@@ -1564,6 +1598,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 57,
     bonusStats: { allSkills: 2, iasPct: 40, edPct: 235, hp: 145, mp: 85 },
     highlightKo: '전투 지시/전투 명령(생명력·마나 대폭 증가) · 모든 기술 +2',
+    highlightEn: 'Battle Orders / Command (Huge HP & Mana) · +2 Skills',
   },
   {
     id: 'rw_grief',
@@ -1574,6 +1609,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 59,
     bonusStats: { iasPct: 38, atk: 390, lifeStealPct: 4, ar: 200, laek: 12, enemyPoisonRes: 22 },
     highlightKo: '고정 물리 피해 +390 · 공속 +38% · 치명적 공격 +20% · 적 독 저항 -22%',
+    highlightEn: '+390 Flat Dmg · +38% IAS · 20% Deadly Strike · -22% Enemy Psn Res',
   },
   {
     id: 'rw_fortitude_weapon',
@@ -1584,6 +1620,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 59,
     bonusStats: { fcrPct: 25, edPct: 300, edefPct: 200, hp: 95, allRes: 28 },
     highlightKo: '피해 +300% · 치명적 공격 +20% · 모든 저항 +28%',
+    highlightEn: '+300% ED · 20% Deadly Strike · All Res +28%',
   },
   {
     id: 'rw_fortitude_armor',
@@ -1594,6 +1631,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 59,
     bonusStats: { fcrPct: 25, edPct: 300, edefPct: 200, hp: 105, allRes: 28 },
     highlightKo: '피해 +300% · 방어력 +200% · 생명력 +105 · 모든 저항 +28%',
+    highlightEn: '+300% ED · +200% Def · +105 Life · All Res +28%',
   },
   {
     id: 'rw_enigma',
@@ -1604,6 +1642,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { allSkills: 2, frwPct: 45, def: 765, str: 58, mfPct: 75, teleport: true, laek: 14 },
     highlightKo: '순간이동 +1 · 모든 기술 +2 · 달리기 +45% · 힘 +58 · 처생 +14 · 매찬 +75%',
+    highlightEn: '+1 Teleport · +2 Skills · +45% FRW · +58 STR · +14 LAEK · +75% MF',
   },
   {
     id: 'rw_chains_of_honor',
@@ -1614,6 +1653,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 63,
     bonusStats: { allSkills: 2, edPct: 90, lifeStealPct: 8, edefPct: 70, str: 20, allRes: 50 },
     highlightKo: '모든 기술 +2 · 모든 저항 +65% · 생명력 흡수 8% · 물리감소 8%',
+    highlightEn: '+2 All Skills · All Res +65% · 8% Life Leech · 8% Phys DR',
   },
   {
     id: 'rw_infinity',
@@ -1624,6 +1664,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 63,
     bonusStats: { frwPct: 35, edPct: 305, spellPct: 50, enemyLightRes: 50, vit: 35, convictionAura: true },
     highlightKo: 'Lv.12 선고 오라(적 저항 대폭 하락) · 강타 40% · 피해 +305%',
+    highlightEn: 'Lv.12 Conviction Aura (-Enemy Res) · 40% CB · +305% ED',
   },
   {
     id: 'rw_exile',
@@ -1634,6 +1675,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 57,
     bonusStats: { blockPct: 30, edefPct: 245, lifeStealPct: 12, indestructible: true },
     highlightKo: '인내 오라 · 생명력 추출 · 내구도 자동 회복 · 방어력 +245%',
+    highlightEn: 'Defiance Aura · Life Tap · Self-Repair · +245% Def',
   },
   {
     id: 'rw_faith',
@@ -1644,6 +1686,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { allSkills: 2, edPct: 280, iasPct: 35, ar: 300, allRes: 15 },
     highlightKo: 'Lv.15 광신 오라 · 피해 +330% · 모든 기술 +2 · 모든 저항 +15%',
+    highlightEn: 'Lv.15 Fanaticism Aura · +330% ED · +2 Skills · All Res +15%',
   },
   {
     id: 'rw_botd',
@@ -1654,6 +1697,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 69,
     bonusStats: { iasPct: 60, edPct: 385, lifeStealPct: 14, str: 30, dex: 30, vit: 30, ene: 30 },
     highlightKo: '파괴 불가 · 공속 +60% · 피해 +385% · 모든 능력치 +30 · 듀얼 흡수',
+    highlightEn: 'Indestructible · +60% IAS · +385% ED · +30 All Stats · Dual Leech',
   },
   // --- ADDITIONAL CLASSIC LoD & D2R RUNEWORDS ---
   {
@@ -1665,6 +1709,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 25,
     bonusStats: { edPct: 35, cbPct: 25, str: 20, vit: 10, lifeStealPct: 7 },
     highlightKo: '강타 25% · 힘 +20 · 활력 +10 · 생명력 흡수 7%',
+    highlightEn: '25% Crushing Blow · +20 STR · +10 VIT · 7% Life Leech',
   },
   {
     id: 'rw_kings_grace',
@@ -1675,6 +1720,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 25,
     bonusStats: { edPct: 100, ar: 150, lifeStealPct: 7, atk: 12 },
     highlightKo: '피해 +100% · 악마/언데드 추가 피해 · 명중률 +150',
+    highlightEn: '+100% ED · Bonus Demon/Undead Dmg · +150 Attack Rating',
   },
   {
     id: 'rw_radiance',
@@ -1685,6 +1731,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 27,
     bonusStats: { edefPct: 75, ene: 10, vit: 10, mp: 33, drPct: 4 },
     highlightKo: '방어력 +75% · 마력 +10 · 활력 +10 · 마나 +33',
+    highlightEn: '+75% Def · +10 Energy · +10 VIT · +33 Mana',
   },
   {
     id: 'rw_temper',
@@ -1695,6 +1742,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 35,
     bonusStats: { edefPct: 95, fhrPct: 20, vit: 10, hp: 35, fireRes: 25 },
     highlightKo: '화염 흡수 & 저항 +55% · 타격 회복 +20% · 활력 +10',
+    highlightEn: 'Fire Absorb & Res +55% · +20% FHR · +10 VIT',
   },
   {
     id: 'rw_wisdom',
@@ -1705,6 +1753,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 45,
     bonusStats: { ar: 180, ene: 10, manaStealPct: 6, cannotBeFrozen: true, edefPct: 30 },
     highlightKo: '관통 공격 +33% · 빙결되지 않음 · 마나 흡수 6%',
+    highlightEn: '33% Piercing Attack · Cannot Be Frozen · 6% Mana Leech',
   },
   {
     id: 'rw_flickering_flame',
@@ -1715,6 +1764,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 55,
     bonusStats: { allSkills: 3, spellPct: 35, enemyFireRes: 15, edefPct: 30, mp: 65, fireRes: 10 },
     highlightKo: '화염 기술 +3 · 화염 저항 오라 · 적 화염 저항 -15%',
+    highlightEn: '+3 Fire Skills · Resist Fire Aura · -15% Enemy Fire Res',
   },
   {
     id: 'rw_metamorphosis',
@@ -1725,6 +1775,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 67,
     bonusStats: { allSkills: 2, edefPct: 75, str: 10, vit: 10, cbPct: 25, drPct: 12, cannotBeFrozen: true },
     highlightKo: '변신 기술 +5 · 강타 25% · 빙결되지 않음 · 물리 피해 감소 12%',
+    highlightEn: '+5 Shape Shifting · 25% CB · Cannot Be Frozen · 12% Phys DR',
   },
   {
     id: 'rw_lionheart',
@@ -1735,6 +1786,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 41,
     bonusStats: { edPct: 20, str: 25, dex: 15, vit: 20, hp: 50, allRes: 30, reqPct: -15 },
     highlightKo: '힘 +25 · 활력 +20 · 민첩 +15 · 모든 저항 +30%',
+    highlightEn: '+25 STR · +20 VIT · +15 DEX · All Res +30%',
   },
   {
     id: 'rw_peace',
@@ -1745,6 +1797,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 29,
     bonusStats: { allSkills: 2, fhrPct: 20, critPct: 12, coldRes: 30 },
     highlightKo: '아마존 기술 +2 · 치명적 공격 발동 · 타격 회복 +20%',
+    highlightEn: '+2 Amazon Skills · Critical Strike Proc · +20% FHR',
   },
   {
     id: 'rw_myth',
@@ -1755,6 +1808,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 25,
     bonusStats: { allSkills: 2, def: 45, reqPct: -15 },
     highlightKo: '야만용사 기술 +2 · 타격 시 울부짖음 발동',
+    highlightEn: '+2 Barbarian Skills · Procs Taunt / Howl on Hit',
   },
   {
     id: 'rw_rain',
@@ -1765,6 +1819,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 49,
     bonusStats: { allSkills: 2, mp: 125, lightRes: 30 },
     highlightKo: '드루이드 기술 +2 · 마나 +125 · 회오리 갑옷 발동',
+    highlightEn: '+2 Druid Skills · +125 Mana · Procs Cyclone Armor',
   },
   {
     id: 'rw_bone',
@@ -1775,6 +1830,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 47,
     bonusStats: { allSkills: 2, mp: 120, allRes: 30, drPct: 7 },
     highlightKo: '강령술사 기술 +2 · 모든 저항 +30% · 뼈 갑옷 발동',
+    highlightEn: '+2 Necromancer Skills · All Res +30% · Procs Bone Armor',
   },
   {
     id: 'rw_enlightenment',
@@ -1785,6 +1841,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 45,
     bonusStats: { allSkills: 2, spellPct: 24, edefPct: 30, fireRes: 30 },
     highlightKo: '원소술사 기술 +2 · 온기 +1 · 주문 위력 +24%',
+    highlightEn: '+2 Sorceress Skills · +1 Warmth · +24% Spell Power',
   },
   {
     id: 'rw_principle',
@@ -1795,6 +1852,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 53,
     bonusStats: { allSkills: 2, hp: 125, fireRes: 30 },
     highlightKo: '성기사 기술 +2 · 생명력 +125 · 신성한 빛줄기 발동',
+    highlightEn: '+2 Paladin Skills · +125 Life · Procs Holy Bolt',
   },
   {
     id: 'rw_prudence',
@@ -1805,6 +1863,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 49,
     bonusStats: { fhrPct: 25, edefPct: 160, allRes: 30, drPct: 10 },
     highlightKo: '방어력 +160% · 모든 저항 +30% · 내구도 자동 회복',
+    highlightEn: '+160% Def · All Res +30% · Self-Repair',
   },
   {
     id: 'rw_gloom',
@@ -1815,6 +1874,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 47,
     bonusStats: { fhrPct: 10, edefPct: 230, str: 10, allRes: 45 },
     highlightKo: '방어력 +230% · 모든 저항 +45% · 피격 시 흐린 시야',
+    highlightEn: '+230% Def · All Res +45% · Procs Dim Vision on Struck',
   },
   {
     id: 'rw_stone',
@@ -1825,6 +1885,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 47,
     bonusStats: { fhrPct: 60, edefPct: 270, str: 16, vit: 16, ene: 10, allRes: 15 },
     highlightKo: '타격 회복 +60% · 방어력 +270% · 클레이 골렘 충전',
+    highlightEn: '+60% FHR · +270% Def · Clay Golem Charges',
   },
   {
     id: 'rw_melody',
@@ -1835,6 +1896,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 39,
     bonusStats: { allSkills: 3, iasPct: 20, edPct: 50, dex: 10 },
     highlightKo: '활과 쇠뇌 기술 +3 · 공속 +20% · 피해 +50%',
+    highlightEn: '+3 Bow & Crossbow · +20% IAS · +50% ED',
   },
   {
     id: 'rw_harmony',
@@ -1845,6 +1907,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 39,
     bonusStats: { edPct: 245, frwPct: 36, atk: 55, dex: 10 },
     highlightKo: '원기 오라 (이동속도 +36%) · 피해 +245% · 원소 피해 추가',
+    highlightEn: 'Vigor Aura (+36% FRW) · +245% ED · Bonus Elem Dmg',
   },
   {
     id: 'rw_mist',
@@ -1855,6 +1918,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 67,
     bonusStats: { allSkills: 3, iasPct: 20, edPct: 355, critPct: 14, vit: 24, allRes: 40 },
     highlightKo: '집중 오라 · 모든 기술 +3 · 관통 100% · 모든 저항 +40%',
+    highlightEn: 'Concentration Aura · +3 Skills · 100% Pierce · All Res +40%',
   },
   {
     id: 'rw_ice',
@@ -1865,6 +1929,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { iasPct: 20, edPct: 195, spellPct: 30, lifeStealPct: 7, dsPct: 20 },
     highlightKo: '신성한 빙결 오라 · 냉기 기술 피해 +30% · 서리 회오리 발동',
+    highlightEn: 'Holy Freeze Aura · +30% Cold Skill Dmg · Procs Frost Nova',
   },
   {
     id: 'rw_wrath',
@@ -1875,6 +1940,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 63,
     bonusStats: { edPct: 300, cbPct: 20, ene: 10, cannotBeFrozen: true },
     highlightKo: '노화 저주 발동 · 악마/언데드 대량 피해 · 강타 20%',
+    highlightEn: 'Procs Decrepify · Huge Demon/Undead Dmg · 20% CB',
   },
   {
     id: 'rw_brand',
@@ -1885,6 +1951,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { edPct: 310, dsPct: 20, ar: 250 },
     highlightKo: '타격 시 뼈 창 발동 · 피해 증폭 발동 · 피해 +310%',
+    highlightEn: 'Procs Bone Spear & Amplify Dmg · +310% ED',
   },
   {
     id: 'rw_passion',
@@ -1895,6 +1962,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 43,
     bonusStats: { iasPct: 25, edPct: 195, ar: 120, gfPct: 75 },
     highlightKo: '열의 +1 · 광폭화 +1 · 공속 +25% · 피해 +195%',
+    highlightEn: '+1 Zeal · +1 Berserk · +25% IAS · +195% ED',
   },
   {
     id: 'rw_oath',
@@ -1905,6 +1973,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 49,
     bonusStats: { iasPct: 50, edPct: 295, ene: 10, indestructible: true },
     highlightKo: '파괴 불가 · 공속 +50% · 피해 +295% · 뼈 영혼 발동',
+    highlightEn: 'Indestructible · +50% IAS · +295% ED · Procs Bone Spirit',
   },
   {
     id: 'rw_voice_of_reason',
@@ -1915,6 +1984,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 43,
     bonusStats: { edPct: 240, spellPct: 24, dex: 10, cannotBeFrozen: true },
     highlightKo: '얼음 보주 & 얼음 작렬 발동 · 적 냉기 저항 -24% · 빙결 방지',
+    highlightEn: 'Procs Frozen Orb & Ice Blast · -24% Enemy Cold Res · CBF',
   },
   {
     id: 'rw_rift',
@@ -1925,6 +1995,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 53,
     bonusStats: { spellPct: 35, str: 8, dex: 18, vit: 8, ene: 8, reqPct: -20 },
     highlightKo: '타격 시 Lv.21 얼음 보주 발동 · 모든 능력치 +8 · 원소 피해',
+    highlightEn: 'Procs Lv.21 Frozen Orb on Attack · +8 All Stats · Elem Dmg',
   },
   {
     id: 'rw_unbending_will',
@@ -1935,6 +2006,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 41,
     bonusStats: { allSkills: 2, iasPct: 30, edPct: 335, lifeStealPct: 9, str: 10, vit: 10, drPct: 8 },
     highlightKo: '전투 기술 +3 · 공속 +30% · 피해 +335% · 생명력 흡수 9%',
+    highlightEn: '+3 Combat Skills · +30% IAS · +335% ED · 9% Life Leech',
   },
   {
     id: 'rw_obsession',
@@ -1945,6 +2017,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 69,
     bonusStats: { allSkills: 4, fcrPct: 65, fhrPct: 60, hp: 160, allRes: 65, mfPct: 30, indestructible: true },
     highlightKo: '모든 기술 +4 · 시전 속도 +65% · 모든 저항 +65% · 파괴 불가',
+    highlightEn: '+4 All Skills · +65% FCR · All Res +65% · Indestructible',
   },
   {
     id: 'rw_chaos',
@@ -1955,6 +2028,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 57,
     bonusStats: { iasPct: 35, edPct: 315, str: 10, atk: 55 },
     highlightKo: '소용돌이 +1 · 공속 +35% · 피해 +315% · 상처 악화 25%',
+    highlightEn: '+1 Whirlwind · +35% IAS · +315% ED · 25% Open Wounds',
   },
   {
     id: 'rw_beast',
@@ -1965,6 +2039,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 63,
     bonusStats: { iasPct: 40, edPct: 265, cbPct: 20, owPct: 25, str: 35, ene: 10 },
     highlightKo: 'Lv.9 광신 오라 · 곰 변신 +3 · 강타 20% · 힘 +35',
+    highlightEn: 'Lv.9 Fanaticism Aura · +3 Werebear · 20% CB · +35 STR',
   },
   {
     id: 'rw_doom',
@@ -1975,6 +2050,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 67,
     bonusStats: { allSkills: 2, iasPct: 45, edPct: 355, spellPct: 50, enemyColdRes: 50, dsPct: 20, owPct: 25 },
     highlightKo: 'Lv.12 신성한 빙결 오라 · 모든 기술 +2 · 적 냉기 저항 -50%',
+    highlightEn: 'Lv.12 Holy Freeze Aura · +2 All Skills · -50% Enemy Cold Res',
   },
   {
     id: 'rw_death',
@@ -1985,6 +2061,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 55,
     bonusStats: { edPct: 350, cbPct: 50, dsPct: 45, indestructible: true },
     highlightKo: '파괴 불가 · 강타 50% · 치명적 공격 +45% · 피해 +350%',
+    highlightEn: 'Indestructible · 50% CB · 45% Deadly Strike · +350% ED',
   },
   {
     id: 'rw_dream_helm',
@@ -1995,6 +2072,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { fhrPct: 25, edefPct: 30, def: 185, vit: 10, allRes: 18, mfPct: 22 },
     highlightKo: 'Lv.15 신성한 충격 오라 · 혼란 시전 · 모든 저항 +18%',
+    highlightEn: 'Lv.15 Holy Shock Aura · Procs Confuse · All Res +18%',
   },
   {
     id: 'rw_dream_shield',
@@ -2005,6 +2083,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { fhrPct: 25, edefPct: 30, def: 185, vit: 10, allRes: 18, mfPct: 22 },
     highlightKo: 'Lv.15 신성한 충격 오라 · 타격 회복 +25% · 모든 저항 +18%',
+    highlightEn: 'Lv.15 Holy Shock Aura · +25% FHR · All Res +18%',
   },
   {
     id: 'rw_phoenix_weapon',
@@ -2015,6 +2094,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { edPct: 380, spellPct: 35, dsPct: 20, manaStealPct: 14 },
     highlightKo: 'Lv.13 속죄 오라 · 피해 +380% · 적 화염 저항 -28%',
+    highlightEn: 'Lv.13 Redemption Aura · +380% ED · -28% Enemy Fire Res',
   },
   {
     id: 'rw_phoenix_shield',
@@ -2025,6 +2105,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { edPct: 380, edefPct: 120, hp: 50, fireRes: 10 },
     highlightKo: 'Lv.13 속죄 오라 · 피해 +380% · 최대 화염/번개 저항 상한',
+    highlightEn: 'Lv.13 Redemption Aura · +380% ED · +Max Fire/Light Res',
   },
   {
     id: 'rw_pride',
@@ -2035,6 +2116,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 67,
     bonusStats: { ar: 280, edPct: 285, vit: 10, dsPct: 20, gfPct: 120 },
     highlightKo: 'Lv.18 집중 오라 · 명중률 +280% · 치명적 공격 +20%',
+    highlightEn: 'Lv.18 Concentration Aura · +280% AR · 20% Deadly Strike',
   },
   {
     id: 'rw_last_wish',
@@ -2045,6 +2127,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { edPct: 360, cbPct: 65, mfPct: 45 },
     highlightKo: 'Lv.17 위세 오라 · 생명력 추출 & 흐리기 발동 · 강타 65%',
+    highlightEn: 'Lv.17 Might Aura · Procs Life Tap & Fade · 65% CB',
   },
   {
     id: 'rw_destruction',
@@ -2055,6 +2138,7 @@ export const DIA_D2_RUNEWORDS: DiaD2RunewordDef[] = [
     reqLevel: 65,
     bonusStats: { edPct: 350, cbPct: 20, dsPct: 20, dex: 10, atk: 140 },
     highlightKo: '유성우·화산·회오리 연속 발동 · 피해 +350% · 강타 20%',
+    highlightEn: 'Procs Meteor / Volcano / Twister · +350% ED · 20% CB',
   },
 ];
 

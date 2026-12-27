@@ -519,8 +519,8 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                 spriteReady={spriteReady}
               />
             </div>
-            <h2 className="bq-text-gold flex flex-wrap items-center justify-center gap-1.5 text-lg font-black sm:text-2xl">
-              <Sparkles className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
+            <h2 className="bq-text-gold flex flex-wrap items-center justify-center gap-1.5 text-base font-black sm:text-2xl">
+              <Sparkles className="h-4 w-4 shrink-0 text-amber-300 sm:h-5 sm:w-5" aria-hidden="true" />
               <span>{isKo ? `${meta.ko} 개봉!` : `${meta.en} Opened!`}</span>
               <span className="whitespace-nowrap">
                 {isKo ? `(${items.length}개)` : `(${items.length} Items)`}

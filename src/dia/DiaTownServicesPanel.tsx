@@ -191,7 +191,7 @@ export const DiaMercenaryTab: React.FC<DiaTownTabProps> = ({
       {/* Hireable Act 1/2/3/5 Mercenary Roster */}
       <div className="dia-paper-inset rounded-sm p-3 space-y-2">
         <div className="text-xs font-black text-[#241c17]">
-          {ko ? '디아블로2 정통 용병 고용소 (Act 1 · 2 · 3 · 5)' : 'Diablo II Mercenary Guild (Act 1, 2, 3, 5)'}
+          {ko ? '디아블로 II 정통 용병 고용소 (Act 1 · 2 · 3 · 5)' : 'Diablo II Mercenary Guild (Act 1, 2, 3, 5)'}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {DIA_MERCENARY_TEMPLATES.map((t) => {
@@ -459,7 +459,7 @@ export const DiaTownServicesTab: React.FC<DiaTownTabProps> = ({
           <div className="dia-paper-inset rounded-sm p-3 space-y-2">
             <div className="text-xs font-black">
               {ko
-                ? '디아블로2 6대 영구 보상 퀘스트 (노말/악몽/지옥 난이도별 각 1회, 최대 3회)'
+                ? '디아블로 II 6대 영구 보상 퀘스트 (노말/악몽/지옥 난이도별 각 1회, 최대 3회)'
                 : '6 Permanent D2 Quest Rewards (1x per Normal / Nightmare / Hell)'}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

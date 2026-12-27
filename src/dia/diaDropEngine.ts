@@ -987,14 +987,19 @@ export function wrapEquipToDropPayload(item: DiaEquipItem): DiaDropPayload {
             : 'normal';
   const isSocketOrEthBase =
     item.rarity === 'normal' && ((item.maxSockets ?? 0) > 0 || Boolean(item.ethereal));
-  const sockTag = (item.maxSockets ?? 0) > 0 ? ` [${item.maxSockets}]` : '';
-  const ethTagKo = item.ethereal ? ' (무형)' : '';
-  const ethTagEn = item.ethereal ? ' (Eth)' : '';
+  const hasSockKo = /\(\d+홈\)|\[\d+\]/.test(item.nameKo);
+  const hasSockEn = /\(\d+os\)|\[\d+\]/i.test(item.nameEn);
+  const sockTagKo = (item.maxSockets ?? 0) > 0 && !hasSockKo ? ` (${item.maxSockets}홈)` : '';
+  const sockTagEn = (item.maxSockets ?? 0) > 0 && !hasSockEn ? ` (${item.maxSockets}os)` : '';
+  const hasEthKo = item.nameKo.includes('무형') || item.nameKo.includes('에테리얼');
+  const hasEthEn = /\b(ethereal|eth)\b/i.test(item.nameEn);
+  const ethTagKo = item.ethereal && !hasEthKo ? ' (무형)' : '';
+  const ethTagEn = item.ethereal && !hasEthEn ? ' (Eth)' : '';
   return {
     uid: item.id,
     kind: 'equip',
-    labelKo: `${item.nameKo}${sockTag}${ethTagKo}`,
-    labelEn: `${item.nameEn}${sockTag}${ethTagEn}`,
+    labelKo: `${item.nameKo}${sockTagKo}${ethTagKo}`,
+    labelEn: `${item.nameEn}${sockTagEn}${ethTagEn}`,
     iconUrl: item.iconUrl || '/dia-assets/items/wpn_short_sword.png',
     groundColor: isSocketOrEthBase ? '#9ca3af' : style.color,
     beamColor:
