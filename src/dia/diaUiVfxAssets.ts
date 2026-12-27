@@ -44,7 +44,10 @@ export type DiaUiVfxKey =
   | 'prop_lib_candelabra'
   | 'vfx_whimsy_portal'
   | 'vfx_holy_nova_ring'
-  | 'vfx_silia_gale_vortex';
+  | 'vfx_silia_gale_vortex'
+  | 'ui_skin_kadan_santa'
+  | 'ui_skin_kadan_alexander'
+  | 'ui_skin_kadan_panda';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

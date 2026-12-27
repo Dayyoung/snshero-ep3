@@ -1075,7 +1075,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
           <div className="dia-paper-inset rounded-sm p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black text-[#241c17]">
-                {ko ? '10슬롯 장착 장비 (클릭하여 상세·소켓 관리)' : '10 Equipped Slots (Click to Inspect / Socket)'}
+                {ko ? '10슬롯 장착 장비 (터치하여 상세·소켓 관리)' : '10 Equipped Slots (Tap to Inspect / Socket)'}
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
@@ -1157,7 +1157,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                         ? { backgroundColor: badge.bg, borderColor: isSelected ? '#a12f35' : badge.border }
                         : undefined
                     }
-                    className={`flex items-center gap-2 rounded-sm border p-2 text-left transition ${
+                    className={`flex items-center gap-1.5 sm:gap-2 rounded-sm border p-1.5 sm:p-2 text-left transition ${
                       eq
                         ? isSelected
                           ? 'ring-2 ring-[#a12f35]'
@@ -1189,7 +1189,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                         {eq ? (ko ? eq.nameKo : eq.nameEn) : ko ? '비어 있음' : 'Empty'}
                       </div>
                       {eq && (
-                        <div className="truncate text-[10px] font-black text-[#574b42] dia-tabular">
+                        <div className="text-[10px] font-black leading-tight text-[#574b42] dia-tabular">
                           {eq.slot === 'weapon'
                             ? (() => {
                                 const r = computeDiaWeaponDisplayRange(eq);
@@ -1650,7 +1650,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       {/* Owned Runes */}
                       <div>
                         <div className="mb-1 text-[11px] font-black text-[#704c24]">
-                          {ko ? '보유 중인 룬 클릭하여 장착' : 'Click an Owned Rune to Insert'}
+                          {ko ? '보유 중인 룬 터치하여 장착' : 'Tap an Owned Rune to Insert'}
                         </div>
                         {ownedRunes.length === 0 ? (
                           <div className="text-xs text-[#6b6058]">
@@ -1695,7 +1695,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                       {/* Owned Gems */}
                       <div>
                         <div className="mb-1 text-[11px] font-black text-[#365f4d]">
-                          {ko ? '보유 중인 보석/해골 클릭하여 장착' : 'Click an Owned Gem/Skull to Insert'}
+                          {ko ? '보유 중인 보석/해골 터치하여 장착' : 'Tap an Owned Gem/Skull to Insert'}
                         </div>
                         {ownedGems.length === 0 ? (
                           <div className="text-xs text-[#6b6058]">
@@ -2695,7 +2695,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                     : '/players 1–8 Normal Mob NoDrop Breakpoints (Odd P1·P3·P5·P7 Solo Sweet Spots)'}
                 </span>
                 <span className="text-[10px] font-bold text-[#6b6058]">
-                  {ko ? '클릭 시 즉시 적용' : 'Click to switch'}
+                  {ko ? '터치 시 즉시 적용' : 'Tap to switch'}
                 </span>
               </div>
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-1 dia-tabular">

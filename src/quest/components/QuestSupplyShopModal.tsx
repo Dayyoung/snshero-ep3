@@ -14,6 +14,7 @@ import {
 import { QuestChestArt } from './QuestItemArt';
 import { QuestChestOpeningStage } from './QuestChestOpeningStage';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlaySecondary } from './QuestOverlayPanel';
+import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import {
   CHECKOUT_COUNTRIES,
   QUEST_CHEST_PACKAGES,
@@ -701,18 +702,31 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                     const skinId = pkg.id.replace('skin_', '') as KadanSkinId;
                     const owned = isAdPkg ? adRemoved : ownedSkins.includes(skinId);
                     const equipped = !isAdPkg && equippedSkin === skinId;
+                    const skinArtUrl =
+                      skinId === 'santa'
+                        ? getDiaUiVfxUrl('ui_skin_kadan_santa')
+                        : skinId === 'alexander'
+                          ? getDiaUiVfxUrl('ui_skin_kadan_alexander')
+                          : skinId === 'panda'
+                            ? getDiaUiVfxUrl('ui_skin_kadan_panda')
+                            : '/quest-assets/minigames/slot/sym_kadan.webp?v=2';
                     return (
-                      <div key={pkg.id} className="bq-row flex items-center justify-between gap-2.5 p-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#c7b89c] bg-[#f4ecdd] text-[#704c24]">
+                      <div key={pkg.id} className="bq-row flex items-center justify-between gap-2.5 p-2.5 sm:p-3">
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-sm border border-[#c7b89c] bg-[#1e1814] p-0.5 shadow-inner">
                           {isAdPkg ? (
-                            <Sparkles className="h-5 w-5 text-[#a12f35]" aria-hidden="true" />
-                          ) : (
                             <img
-                              src="/quest-assets/minigames/slot/sym_kadan.webp?v=2"
+                              src={getDiaUiVfxUrl('ui_levelup_crown_crest')}
                               alt=""
                               aria-hidden="true"
                               decoding="async"
-                              className="h-9 w-9 object-contain"
+                              className="h-11 w-11 object-contain"
+                            />
+                          ) : (
+                            <img
+                              src={skinArtUrl}
+                              alt={getPkgTitle(pkg, isKo)}
+                              decoding="async"
+                              className="h-13 w-13 object-contain"
                             />
                           )}
                         </div>

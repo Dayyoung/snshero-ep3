@@ -2394,8 +2394,8 @@ export const QuestApp: React.FC = () => {
                       <Castle className="h-3.5 w-3.5 shrink-0 text-[#a12f35]" aria-hidden="true" />
                       <span>
                         {lang === 'ko'
-                          ? `공성전 ${hud.worldSiege.phase}페이즈 진행중! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — 클릭 입장`
-                          : `SIEGE PHASE ${hud.worldSiege.phase}/3 LIVE! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — Click to Enter`}
+                          ? `공성전 ${hud.worldSiege.phase}페이즈 진행중! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — 터치 입장`
+                          : `SIEGE PHASE ${hud.worldSiege.phase}/3 LIVE! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — Tap to Enter`}
                       </span>
                     </span>
                   </button>
@@ -3106,11 +3106,11 @@ export const QuestApp: React.FC = () => {
                       <span className="tabular-nums">
                         {lang === 'ko'
                           ? `광고 보고 제자리 즉시 부활 (${reviveAdCountdown}초 후 자동 재생)`
-                          : `Watch H5 Ad to Revive Here (Auto in ${reviveAdCountdown}s)`}
+                          : `Watch Rewarded Ad to Revive Here (Auto in ${reviveAdCountdown}s)`}
                       </span>
                     ) : (
                       <span>
-                        {lang === 'ko' ? 'H5 광고 시청 & 제자리 즉시 부활' : 'Watch H5 Ad & Revive Here'}
+                        {lang === 'ko' ? '보상형 광고 시청 & 제자리 즉시 부활' : 'Watch Rewarded Ad & Revive Here'}
                       </span>
                     )}
                   </button>
@@ -3124,8 +3124,8 @@ export const QuestApp: React.FC = () => {
                           ? '광고를 끝까지 시청하지 않아 부활이 취소되었습니다. 다시 시도하거나 일반 부활을 이용하세요.'
                           : 'Ad was closed early. Retry the ad or use normal respawn below.'
                         : lang === 'ko'
-                          ? '현재 H5 광고를 불러올 수 없습니다. 아래 버튼으로 즉시 부활할 수 있습니다.'
-                          : 'H5 Rewarded Ad unavailable right now. Use normal respawn below.'}
+                          ? '현재 보상형 광고를 불러올 수 없습니다. 아래 버튼으로 즉시 부활할 수 있습니다.'
+                          : 'Rewarded Ad unavailable right now. Use normal respawn below.'}
                     </div>
                   )}
                   {hud.elwinHubUnlocked && (

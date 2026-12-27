@@ -8697,3 +8697,10 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/dia/DiaCharacterAndInventory.tsx`, `src/quest/engine.ts`, `src/quest/components/QuestUltimateFxOverlay.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/WhirlwindTransitionOverlay.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/standalone/QuestSlimeRacePage.tsx`, `src/quest/standalone/QuestSlotPage.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`, `public/sw.js` (`v41`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 무지개 동산 포탈·성광 노바·실리아 돌풍 2K 에셋 승격, 궁극기 배너·타이머 겹침 및 화면 흔들림 좌측 틈새 해소, 차원 전환/소탕전 타이틀 정리, D2 룬/보석 설명 무잘림, 보급소 경로 문구 정화, 슬라임 그랑프리 `2st/3st` 오타·서킷 탭 말줄임·이모지 10종 제거 및 슬롯/도서관/포탈 모바일 터치 카피 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 01:43 — /game 모바일 상용 완성도 집중 개선 Round 18 (Nano Banana 3 2K 카단 스킨 3종 초상화·보물상자 2K 천체 제단·375px 소형 모바일/사망 모달/세이브 영속성 검증)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #14 → `public/dia-assets/ui-vfx/ui_skin_kadan_{santa,alexander,panda}.webp` 3종 추출.
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/QuestApp.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`, `public/sw.js` (`v42`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 보급소 산타·알렉산더·판다 카단 스킨 1:1 전용 2K 초상화 및 VIP 황금 왕관 문장 적용, 보물상자 개봉 제단 SVG 삼각형을 2K 천체/성광 회전 링으로 승격, 사망 모달 `H5 Ad` 문구 정화, `375×812` 장착 슬롯 스탯 무잘림·모바일 터치 카피 통일 및 세이브 영속성 확인.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

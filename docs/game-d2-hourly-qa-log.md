@@ -510,3 +510,21 @@
      - 슬라임 그랑프리 순위 티커 영문 오타(`2st`/`3st` → `2nd`/`3rd`, 한국어 `1위/2위/3위`) 수정, 3종 서킷 탭 모바일 단축 라벨(`Meadow`/`Glacier`/`Volcano`, `엘윈 초원`/`오로라 빙원`/`흑요석 화산`) 적용, 컬러 이모지 10종 전량 제거, `MY PICK` 시작선 겹침 완화.
      - 5릴 슬롯 `(Spacebar ready)`를 데스크톱 전용(`hidden sm:inline`)으로 분리하고 도서관/포탈 `Click` 문구를 모바일 터치 문구(`Tap`)로 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) & `1280×800` (EN) 전 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R18` (2026-12-28 01:43 KST) — Google Flow Nano Banana 3 (2K) 카단 전용 스킨 3종 초상화·보물상자 개봉 2K 천체 제단 승격·`375×812` 소형 모바일/사망 모달/세이브 영속성 검증 (Round 18)
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, 16:9 Sheet #14, 젤다 치비 화풍 + BFS·내부 크로마 포켓 제거)**:
+  - `public/dia-assets/ui-vfx/ui_skin_kadan_santa.webp` (`256×256`, 산타 모자·붉은 털망토·눈송이 산타 카단)
+  - `public/dia-assets/ui-vfx/ui_skin_kadan_alexander.webp` (`256×256`, 루비 황금 왕관·황금 견갑 알렉산더 카단)
+  - `public/dia-assets/ui-vfx/ui_skin_kadan_panda.webp` (`256×256`, 복슬복슬 판다 후드·대나무 풍경 판다 카단)
+- **주요 수정 내역**:
+  1. **보급소 스킨 스토어 2K 전용 프리뷰 적용 (`src/quest/components/QuestSupplyShopModal.tsx`, `src/dia/diaUiVfxAssets.ts`, `public/sw.js` `v42`)**:
+     - 기존 동일 기본 아이콘으로 표시되던 유료 스킨 3종(산타·알렉산더·판다)에 실제 인게임 외형(`kadanSkinRenderer.ts`)과 1:1 일치하는 2K 전용 초상화를 적용하고, 광고 영구 제거 VIP 패스에 `ui_levelup_crown_crest` 황금 날개 왕관 문장 배치.
+  2. **보물상자 개봉 제단 2K 천체 광륜 승격 (`src/quest/components/QuestChestOpeningStage.tsx`)**:
+     - 평면 SVG 점선·삼각형 와이어프레임을 2K `vfx_holy_nova_ring`(동/황금상자) 및 `vfx_rift_astrolabe`(은상자) 회전 천체 링으로 교체하고 상단 제단 배지 간격(`mb-12`)을 확보해 겹침 제거.
+  3. **`375×812` 소형 모바일·사망 모달·터치 카피 일괄 정화 (`src/quest/QuestApp.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`)**:
+     - 사망 모달의 잔존 `Watch H5 Ad` / `H5 광고` 개발자 문구를 `Watch Rewarded Ad` / `보상형 광고`로 정화.
+     - `375px` 소형 스마트폰 장착 슬롯에서 `DEF 12 · 0/2os`가 말줄임 없이 표시되도록 패딩 및 줄바꿈 최적화, 공성전·인벤토리·룬/보석 소켓·AI 빌드 픽커의 데스크톱 `클릭`/`Click` 문구를 모바일 `터치`/`Tap`으로 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812` (KO/EN) & `1280×800` (EN) 실검증 및 새로고침 골드 세이브 영속성(`7,497G === 7,497G`) 확인 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

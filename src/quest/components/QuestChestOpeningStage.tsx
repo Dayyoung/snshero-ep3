@@ -5,6 +5,7 @@ import { arcadeAudio } from '../standalone/arcadeAudio';
 import { EQUIP_SLOT_LABELS, RARITY_COLORS, formatStatLabel } from '../rpgData';
 import type { ItemRarity, QuestEquipItem, QuestLang } from '../types';
 import { QuestChestArt, QuestItemArt } from './QuestItemArt';
+import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 
 interface QuestChestOpeningStageProps {
   lang: QuestLang;
@@ -436,7 +437,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
       {/* STAGE 1 & 2: Full-Screen Altar Chest -> 360° Sprite Spin & Lid-Open Detonation */}
       {stage !== 'dealt' && (
         <div className="relative z-20 flex flex-col items-center justify-center text-center">
-          <div className="mb-8 inline-flex items-center gap-1.5 rounded-sm border border-amber-300/60 bg-black/60 px-4 py-1 text-xs font-black tracking-widest uppercase text-amber-300">
+          <div className="mb-12 inline-flex items-center gap-1.5 rounded-sm border border-amber-300/60 bg-black/75 px-4 py-1 text-xs font-black tracking-widest uppercase text-amber-300">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
             <span>{isKo ? `${meta.ko} 봉인 해방 제단` : `${meta.en} Awakening Altar`}</span>
           </div>
@@ -445,7 +446,7 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
             type="button"
             onClick={handleOpenChest}
             data-testid="quest-chest-burst-trigger"
-            className={`relative flex h-52 w-52 sm:h-60 sm:w-60 cursor-pointer flex-col items-center justify-center rounded-full border-4 border-amber-300/90 bg-radial from-amber-500/35 via-[#1c130a]/90 to-black/95 transition-transform ${
+            className={`relative flex h-52 w-52 sm:h-60 sm:w-60 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-amber-300/75 bg-radial from-amber-500/30 via-[#1c130a]/92 to-black/95 transition-transform ${
               stage === 'opening'
                 ? 'quest-chest-tremble scale-105'
                 : stage === 'spinning'
@@ -461,56 +462,19 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
                     : `0 0 65px 18px rgba(250, 204, 21, 0.45)`,
             }}
           >
-            <div
-              className="quest-rays-spin pointer-events-none absolute -inset-8 rounded-full opacity-55"
+            {/* Bespoke Google Flow Nano Banana 3 (2K) Rotating Celestial Awakening Ring */}
+            <img
+              src={getDiaUiVfxUrl(tier === 'silver' ? 'vfx_rift_astrolabe' : 'vfx_holy_nova_ring')}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              className={`pointer-events-none absolute -inset-11 h-[calc(100%+5.5rem)] w-[calc(100%+5.5rem)] max-w-none object-contain opacity-90 ${
+                stage !== 'ready' ? 'animate-spin' : 'quest-rays-spin'
+              }`}
               style={{
-                background: `conic-gradient(from 0deg, transparent, ${meta.primary}, transparent, ${meta.secondary}, transparent)`,
+                animationDuration: stage === 'opening' ? '1.1s' : stage === 'spinning' ? '2.2s' : '22s',
               }}
             />
-            {/* AAA Rotating Ancient Magic Rune SVG Circle */}
-            <svg
-              viewBox="0 0 220 220"
-              aria-hidden="true"
-              className={`pointer-events-none absolute -inset-10 h-[calc(100%+5rem)] w-[calc(100%+5rem)] ${
-                stage !== 'ready' ? 'animate-spin' : 'quest-rays-spin'
-              } transition-transform duration-500`}
-              style={{ animationDuration: stage === 'opening' ? '0.9s' : stage === 'spinning' ? '1.8s' : '16s' }}
-            >
-              <circle
-                cx="110"
-                cy="110"
-                r="102"
-                fill="none"
-                stroke={meta.primary}
-                strokeWidth="1.5"
-                strokeDasharray="6 6"
-                opacity="0.72"
-              />
-              <circle
-                cx="110"
-                cy="110"
-                r="88"
-                fill="none"
-                stroke={meta.secondary}
-                strokeWidth="1.2"
-                strokeDasharray="16 8"
-                opacity="0.55"
-              />
-              <polygon
-                points="110,12 195,158 25,158"
-                fill="none"
-                stroke={meta.primary}
-                strokeWidth="1"
-                opacity="0.32"
-              />
-              <polygon
-                points="110,208 25,62 195,62"
-                fill="none"
-                stroke={meta.secondary}
-                strokeWidth="1"
-                opacity="0.32"
-              />
-            </svg>
             <div className="relative z-10">
               <ChestSpriteFrame
                 tier={tier}
