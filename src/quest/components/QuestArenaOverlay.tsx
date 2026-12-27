@@ -1564,7 +1564,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       {/* Full-Screen Hero Ultimate Cut-In & Elemental Storm Overlay */}
       <QuestUltimateFxOverlay event={ultFx} lang={lang} onDone={() => setUltFx(null)} />
 
-      {arenaTutorialOpen && (
+      {arenaTutorialOpen && !victorySummary && !choices && !slotOpen && !inventoryOpen && (
         <ScarecrowTutorialOverlay
           mode="tower"
           lang={lang}

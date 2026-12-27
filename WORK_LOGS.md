@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-28 04:46 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 31 — Google Flow Nano Banana 3 2K 심리스 설원·사막·늪지 바닥 타일 3종(6파일)·오픈월드 명판 Z-순서 후순위 패스·산타 이벤트/튜토리얼 모달 중첩 차단·`EP 0` 문구 정리]
+- **작업 내용**:
+  1. **Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 무미러 심리스 바닥 타일 3종 교체 (`public/quest-assets/arena/ep_tiles/{ep_tile_snow_bridge,ep_tile_sand_river,ep_tile_venom_marsh}.webp`, `floor_{snow,desert,swamp}.webp`, `public/sw.js` `v51`)**: 최소 오차 경계 퀼팅으로 2×2 타일링 이음매와 미러 패턴을 완전 제거한 설원 석판(EP 1), 사막 사암 유적(EP 31), 고대 늪지 유적 타일 적용.
+  2. **오픈월드 명판 후순위 패스 (`src/dia/quarterViewPatch.ts`)**: 모든 스프라이트·보스·건물 렌더 직후 명판·HP바를 일괄 출력(`flushDeferredNameplates`)해 대형 보스 투구가 카단 명판을 가리던 z-order 결함 해결.
+  3. **모달 중첩 방지 배타 가드 (`src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`)**: 아레나 전투·레벨업·승리 요약·월드맵·시설 모달 진행 중 `SantaGoblinEventModal` 및 `ScarecrowTutorialOverlay`가 위에 겹쳐 뜨지 않도록 차단.
+  4. **튜토리얼·NPC `EP 0` 구버전 문구 정비 (`src/quest/engine.ts`, `src/quest/components/ScarecrowTutorialOverlay.tsx`)**: `EP0 Scarecrow Guide` → `Scarecrow Guide` (`허수아비 교관`), `Starter Training` / `EP 1 클리어 전까지`로 한·영 통일.
+- **검증 결과**:
+  - `npx tsc --noEmit` 0 errors, `npm run build` 성공.
+  - Playwright E2E (`390×844` KO/EN): EP 1 설원 바닥, EP 31 사막 바닥, 레벨업 모달, 승리 요약, 월드맵, 오픈월드 명판 Z-순서, 무기고, 윔지데일 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, 콘솔/페이지/404 에러 0건).
+
 ## [2026-12-28 04:34 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 30 — Google Flow Nano Banana 3 2K 심리스 궁정 석판 바닥 타일(`red_palace`/`floor_palace`) 교체·보급 상자 2줄 아이템명·아레나 레벨업 EN 한글 누출 수정·`BLOCKED!` 텍스트 겹침 해소]
 - **작업 내용**:
   1. **Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 심리스 왕궁 바닥 타일 교체 (`public/quest-assets/arena/floor_palace.webp`, `public/quest-assets/arena/ep_tiles/ep_tile_red_palace.webp`, `public/sw.js` `v50`)**: 고대비 적·백·금 체크보드 바닥을 무미러 심리스 다크 슬레이트·앤티크 브론즈 필리그리 석판(`768×768` WebP `88 KB`)으로 교체해 EP 10 등 왕궁 전투의 캐릭터·보스·VFX 가시성을 개선.

@@ -1835,7 +1835,7 @@ export class BrowserQuestEngine {
         kind: 'npc',
         spriteId: 'scarecrow',
         artId: 'scarecrow',
-        name: this.lang === 'ko' ? 'EP0 허수아비 교관' : 'EP0 Scarecrow Guide',
+        name: this.lang === 'ko' ? '허수아비 교관' : 'Scarecrow Guide',
         gridX: scPos.x,
         gridY: scPos.y,
         x: scPos.x * TILE_SIZE,

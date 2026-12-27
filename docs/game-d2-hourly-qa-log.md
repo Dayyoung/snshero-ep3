@@ -743,3 +743,23 @@
   3. `src/quest/components/QuestArenaOverlay.tsx`: 영문 모드 빌드 선택기 `preset.nameKo` 한글 누출 제거(`{isKo && <div>{preset.nameEn}</div>}`), `Tap for AI Auto-Skill` / `터치 시 AI 자동스킬` 모바일 문구 통일.
   4. `src/dia/diaArenaSkillsBridge.ts`, `src/dia/diaEngineBridge.ts`: `BLOCKED!` / `방패 막기!` 플로팅 텍스트 스폰 Y좌표를 14~20px 상향(`playerY - 54` / `player.y - 28`)해 데미지 숫자와 완전 분리.
 - **검증**: `node scripts/run_dia_balance_test.mjs --mode=smoke` **12/12 VICTORY** (밸런스 회귀 0건), `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) EP 10 왕궁 전투·보급 상자 개봉 전수 시각 검증 통과 (`ovfX=false`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R31` (2026-12-28 04:46 KST) — Google Flow Nano Banana 3 2K 무미러 심리스 아레나 바닥 3종(설원 석판·사막 사암 유적·고대 늪지 유적, 최소 오차 경계 퀼팅)·오픈월드 명판 후순위 패스(보스 겹침 근절)·산타 이벤트/튜토리얼 모달 중첩 가드·`EP 0` 잔존 문구 정리 (Round 31)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 3종 (누적 70종)**:
+  - **Sheet #26 (`Winter_cobblestone_ground_texture_632a9de6.jpg`)** → `public/quest-assets/arena/ep_tiles/ep_tile_snow_bridge.webp` · `public/quest-assets/arena/floor_snow.webp` (`768×768` 최소 오차 경계 퀼팅 WebP `106 KB`, `lum=102.5` — 첫 진입 EP 1 설원 아레나의 미러 목재 판자 패턴을 차분한 청회색 서리 석판으로 전면 교체).
+  - **Sheet #27 (`Fantasy_RPG_desert_ruin_texture_4d268494.jpg`)** → `public/quest-assets/arena/ep_tiles/ep_tile_sand_river.webp` · `public/quest-assets/arena/floor_desert.webp` (`768×768` 퀼팅 + 전투 시인성 톤 보정 WebP `66 KB`, `lum=128.3` — 대각선 X-미러 다리 판자를 따뜻한 고대 사막 사암 유적으로 전면 교체).
+  - **Sheet #28 (`Swamp_ruin_ground_texture_7e80e086.jpg`)** → `public/quest-assets/arena/ep_tiles/ep_tile_venom_marsh.webp` · `public/quest-assets/arena/floor_swamp.webp` (`768×768` 퀼팅 WebP `90 KB`, `lum=55.3` — 4방향 미러 수로 패턴을 이끼 낀 고대 늪지 석판과 은은한 청록 웅덩이로 전면 교체).
+- **실플레이 진단 항목 (`390×844` KO/EN 실측 스크린샷 및 전 16종 `ep_tiles` 2×2 접촉 시트 전수 감사)**:
+  1. 기존 15종 `ep_tiles` 및 기본 `floor_*`가 미러-플립(만화경) 방식으로 제작되어 첫 진입 EP 1(`snow_bridge`), 사막(`sand_river`), 늪지(`venom_marsh`) 아레나에서 목재 판자·수로가 깨진 대칭 도형으로 반복 노출됨.
+  2. 오픈월드에서 키가 큰 보스(`Vanguard Commander Artus`)가 카단 남쪽에 서면 보스 투구가 `[Kadan]` 명판 위를 덮어버림(`quarterViewPatch.ts`에서 Y-정렬 루프 도중 명판을 즉시 그리기 때문).
+  3. 아레나 전투(`EP 31`) 및 레벨업 모달 도중에 `SantaGoblinEventModal`이 최상단으로 덮여 올라오고, `ScarecrowTutorialOverlay`도 월드맵·승리 요약·시설 모달 위로 중첩 노출됨.
+  4. 시작 스테이지가 EP 1로 통합되었음에도 필드 NPC 명판(`EP0 Scarecrow Guide`)과 튜토리얼 본문(`Episode 0 Training`, `during EP 0`)에 구버전 `EP 0` 문구가 남아 있음.
+- **주요 수정 내역**:
+  1. `public/quest-assets/arena/{ep_tiles/ep_tile_snow_bridge,floor_snow,ep_tiles/ep_tile_sand_river,floor_desert,ep_tiles/ep_tile_venom_marsh,floor_swamp}.webp`, `public/sw.js` (`v51`): 2K Nano Banana 3 무미러 심리스 타일 3종(6파일) 교체 및 SW 캐시 `v51` 갱신.
+  2. `src/dia/quarterViewPatch.ts`: `deferNameplates` / `deferredNameplateQueue` / `flushDeferredNameplates()` 도입으로 모든 엔티티·건물·공중 야생동물 렌더 완료 후 최상단 패스에서 명판과 HP바 일괄 출력 → 보스·NPC 스프라이트가 영웅 명판을 가리는 현상 원천 차단.
+  3. `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`: `SantaGoblinEventModal` 및 `ScarecrowTutorialOverlay`에 전투(`activeArenaReq`), 레벨업(`choices`), 승리 요약(`victorySummary`), 월드맵(`worldMapOverview`), 시설/이벤트 모달 배타 가드 추가.
+  4. `src/quest/engine.ts`, `src/quest/components/ScarecrowTutorialOverlay.tsx`: `EP0 Scarecrow Guide` → `Scarecrow Guide` (`허수아비 교관`), `Episode 0 Training` → `Starter Training` (`입문 특훈`), `during EP 0` → `until EP 1 is cleared` (`EP 1 클리어 전까지`) 일관 정비.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) EP 1 설원 바닥·EP 31 사막 바닥·레벨업 모달·승리 요약·월드맵·오픈월드 명판 Z-순서·무기고·윔지데일 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

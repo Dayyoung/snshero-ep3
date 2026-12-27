@@ -3940,8 +3940,19 @@ export const QuestApp: React.FC = () => {
       )}
       </Suspense>
 
-      {/* Episode 0 Scarecrow Spotlight Coachmark Tutorial (Field / Village) */}
-      {tutorialMode && !activeArenaReq && (
+      {/* Starter Scarecrow Spotlight Coachmark Tutorial (Field / Village) */}
+      {tutorialMode &&
+        !activeArenaReq &&
+        !hud?.worldMapOverview &&
+        !activeModal &&
+        !hud?.pendingFacilityModal &&
+        !showSantaEventModal &&
+        !siegeOpen &&
+        !fishingGameOpen &&
+        !othelloOpen &&
+        !ep4ModalOpen &&
+        !hud?.stageClearBanner &&
+        !hud?.bossCutin && (
         <ScarecrowTutorialOverlay
           mode={tutorialMode}
           lang={lang}
@@ -3991,7 +4002,15 @@ export const QuestApp: React.FC = () => {
         />
       )}
 
-      {showSantaEventModal && (
+      {showSantaEventModal &&
+        !activeArenaReq &&
+        !siegeOpen &&
+        !fishingGameOpen &&
+        !othelloOpen &&
+        !ep4ModalOpen &&
+        !hud?.worldMapOverview &&
+        !activeModal &&
+        !hud?.pendingFacilityModal && (
         <SantaGoblinEventModal
           lang={lang}
           onClose={(dontShowAgain) => {

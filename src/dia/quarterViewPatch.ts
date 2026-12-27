@@ -648,6 +648,30 @@ function clusterStandingTiles(
 const nameplateWidthCache = new Map<string, number>();
 // Per-frame screen-space nameplate boxes to vertically de-stack overlapping NPC/mob labels
 const nameplatePlacedRects: Array<{ l: number; r: number; t: number; b: number }> = [];
+type DeferredNameplateCall = {
+  ctx: CanvasRenderingContext2D;
+  sx: number;
+  topY: number;
+  text: string;
+  color: string;
+  borderColor: string;
+  zoom: number;
+  hp?: number;
+  maxHp?: number;
+  showHpBar: boolean;
+};
+let deferNameplates = false;
+const deferredNameplateQueue: DeferredNameplateCall[] = [];
+
+function flushDeferredNameplates(): void {
+  deferNameplates = false;
+  if (deferredNameplateQueue.length === 0) return;
+  for (let i = 0; i < deferredNameplateQueue.length; i++) {
+    const c = deferredNameplateQueue[i];
+    drawNameplateAndHp(c.ctx, c.sx, c.topY, c.text, c.color, c.borderColor, c.zoom, c.hp, c.maxHp, c.showHpBar);
+  }
+  deferredNameplateQueue.length = 0;
+}
 
 function drawNameplateAndHp(
   ctx: CanvasRenderingContext2D,
@@ -661,6 +685,10 @@ function drawNameplateAndHp(
   maxHp?: number,
   showHpBar = false,
 ): void {
+  if (deferNameplates) {
+    deferredNameplateQueue.push({ ctx, sx, topY, text, color, borderColor, zoom, hp, maxHp, showHpBar });
+    return;
+  }
   let y = topY;
   if (showHpBar && typeof hp === 'number' && typeof maxHp === 'number' && maxHp > 0) {
     const bw = Math.max(28, Math.round(20 * zoom));
@@ -3981,12 +4009,20 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       : [];
 
   // Depth sort back-to-front by isometric depth (tx + ty) and render!
+  // Defer entity/building nameplates so taller boss/NPC sprites never paint over a hero's label
+  deferredNameplateQueue.length = 0;
+  deferNameplates = true;
   drawQueue.sort((a, b) => a.sortKey - b.sortKey);
-  for (let i = 0; i < drawQueue.length; i++) {
-    drawQueue[i].draw();
-  }
-  if (airWildlifeToDraw.length > 0) {
-    drawAirWildlife3D(ctx, airWildlifeToDraw, proj, tilePx, now);
+  try {
+    for (let i = 0; i < drawQueue.length; i++) {
+      drawQueue[i].draw();
+    }
+    if (airWildlifeToDraw.length > 0) {
+      drawAirWildlife3D(ctx, airWildlifeToDraw, proj, tilePx, now);
+    }
+  } finally {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    flushDeferredNameplates();
   }
 
   // =========================================================================

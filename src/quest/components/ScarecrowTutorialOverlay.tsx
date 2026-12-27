@@ -58,8 +58,8 @@ const FIELD_TUTORIAL_STEPS: TutorialStepDef[] = [
   {
     id: 'field_intro',
     selector: '[data-testid="quest-auto-toggle"]',
-    titleKo: '에피소드 0 특훈 · AUTO 자동 진행',
-    titleEn: 'Episode 0 Training · AUTO Mode',
+    titleKo: '입문 특훈 · AUTO 자동 진행',
+    titleEn: 'Starter Training · AUTO Mode',
     bodyKo:
       '눈히어로는 ① 필드 탐험 → ② 타워 보스전 → ③ 엘윈 기지마을 성장 3단계로 진행돼. EP 1 클리어 전까지는 AUTO 모드가 고정돼 이동·사냥·보스전까지 알아서 이어가!',
     bodyEn:
@@ -96,9 +96,9 @@ const TOWER_TUTORIAL_STEPS: TutorialStepDef[] = [
     titleKo: '타워 웨이브 격파 & 보스전',
     titleEn: 'Tower Waves & Stage Boss',
     bodyKo:
-      '몰려오는 적을 처치해 경험치 보석으로 스킬을 각성하고, 타이머 종료 시 등장하는 보스를 쓰러뜨리면 클리어! EP 0 특훈 중에는 AUTO가 안전하게 진행해 줘.',
+      '몰려오는 적을 처치해 경험치 보석으로 스킬을 각성하고, 타이머 종료 시 등장하는 보스를 쓰러뜨리면 클리어! EP 1 클리어 전까지는 AUTO가 안전하게 진행해 줘.',
     bodyEn:
-      'Defeat waves, collect EXP gems to awaken skills, and beat the boss when the countdown hits 0s! AUTO guides you safely during EP 0.',
+      'Defeat waves, collect EXP gems to awaken skills, and beat the boss when the countdown hits 0s! AUTO guides you safely until EP 1 is cleared.',
   },
   {
     id: 'tower_bottom',
