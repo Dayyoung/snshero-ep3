@@ -8690,3 +8690,10 @@
 - **주요 수정 파일**: `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/arenaEngine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/KingsmarchMapOverlay.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 대장간 골드 줄바꿈·물약 설명 2줄 확장·아이콘 찌그러짐 해소, 콜로세움 상단 타이틀·상대명 무잘림 표시 및 등장 플로팅 콜아웃 모바일 `AUTO`/`ULT` 안전 여백 클램핑, 햄버거 메뉴 오픈 시 뒤쪽 배지 삐져나옴 제거, 마을 경영 미니바 하단 HUD 겹침 해소 및 건물 스프라이트 교체(이모지 제거), 랭킹탑·보급소 개발자 용어(`WebSocket`, `H5 Opt-In`) 상용 카피화.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) 15개 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 01:35 — /game 모바일 상용 완성도 집중 개선 Round 17 (Nano Banana 3 2K 무지개 포탈·성광 노바·실리아 돌풍 VFX 3종·궁극기 배너/흔들림·룬 설명·슬라임 그랑프리/슬롯/도서관 모바일 정교화)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #13 → `public/dia-assets/ui-vfx/{vfx_whimsy_portal,vfx_holy_nova_ring,vfx_silia_gale_vortex}.webp` 3종 추출.
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/dia/DiaCharacterAndInventory.tsx`, `src/quest/engine.ts`, `src/quest/components/QuestUltimateFxOverlay.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/WhirlwindTransitionOverlay.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/quest/standalone/QuestSlimeRacePage.tsx`, `src/quest/standalone/QuestSlotPage.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`, `public/sw.js` (`v41`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 무지개 동산 포탈·성광 노바·실리아 돌풍 2K 에셋 승격, 궁극기 배너·타이머 겹침 및 화면 흔들림 좌측 틈새 해소, 차원 전환/소탕전 타이틀 정리, D2 룬/보석 설명 무잘림, 보급소 경로 문구 정화, 슬라임 그랑프리 `2st/3st` 오타·서킷 탭 말줄임·이모지 10종 제거 및 슬롯/도서관/포탈 모바일 터치 카피 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

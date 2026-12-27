@@ -621,6 +621,11 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       /^\[[^\]]+\]\s*(?:EP\s*\d+\s*·\s*)?/i,
       '',
     );
+    if (config.mode === 'field_skirmish') {
+      return cleanTitle
+        .replace(/^필드\s*(?:타워\s*)?/i, '')
+        .replace(/^Field\s*(?:Tower\s*)?/i, '');
+    }
     if (
       config.mode === 'colosseum' ||
       config.mode === 'whimsydale' ||
@@ -656,15 +661,15 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
     <div
       data-testid="quest-arena-overlay"
       data-screen-shaking={shakeActive ? 'true' : 'false'}
-      className={`fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#0c0e14] font-mono text-[#f3efe2] select-none ${
-        shakeActive ? (shakeSeq % 2 === 0 ? 'quest-ult-shake-a' : 'quest-ult-shake-b') : ''
-      }`}
+      className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-[#0c0e14] font-mono text-[#f3efe2] select-none"
     >
       <canvas
         ref={canvasRef}
         data-testid="quest-arena-canvas"
         aria-label={isKo ? '아레나 전투 화면' : 'Arena battle canvas'}
-        className="block h-full w-full touch-none"
+        className={`block h-full w-full touch-none ${
+          shakeActive ? (shakeSeq % 2 === 0 ? 'quest-ult-shake-a' : 'quest-ult-shake-b') : ''
+        }`}
       />
       <div
         aria-hidden="true"

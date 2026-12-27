@@ -146,6 +146,8 @@ function getDiaSiegeCastleImg(engine: any): HTMLImageElement | null {
 }
 
 function getDiaWhimsyPortalImg(engine: any): HTMLImageElement | null {
+  const nb3 = getDiaUiVfxImage('vfx_whimsy_portal');
+  if (nb3) return nb3;
   const cached = engine.assets?.images?.get('arena-whimsy-portal') || engine.whimsyPortalImg;
   if (cached && cached.complete && cached.naturalWidth > 0) return cached;
   if (typeof Image === 'undefined') return null;
@@ -3149,15 +3151,19 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         sortKey: wp.gridX + wp.gridY + 0.85,
         draw: () => {
           if (wpImg) {
-            const ps = tilePx * 2.4;
-            ctx.drawImage(wpImg, sx - ps * 0.5, sy - ps * 0.82, ps, ps);
+            const ps = tilePx * 2.85;
+            const bob = Math.sin(now * 0.0045) * 2.5;
+            ctx.save();
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(wpImg, sx - ps * 0.5, sy - ps * 0.86 + bob, ps, ps);
+            ctx.restore();
           } else if (typeof engine.drawDiabloPortal === 'function') {
             engine.drawDiabloPortal(ctx, sx, sy, tilePx * 1.25, '#e879f9', now);
           }
           drawNameplateAndHp(
             ctx,
             sx,
-            sy - tilePx * 2.25,
+            sy - tilePx * 2.55,
             engine.lang === 'ko' ? '무지개 동산 포탈' : 'Whimsydale Portal',
             '#f0abfc',
             '#d946ef',

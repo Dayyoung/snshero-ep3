@@ -611,15 +611,27 @@ export function installArenaQuarterViewMode(): void {
 
       if (z.kind === 'wind_song') {
         const fade = Math.min(1, z.life / 0.35);
-        const windImg = this.assets.images.get('arena-ult-silia_wind');
+        const windImg =
+          getDiaUiVfxImage('vfx_silia_gale_vortex') ||
+          this.assets.images.get('arena-ult-silia_wind');
         const pulse = 0.97 + Math.sin(this.elapsedSec * 5.2) * 0.03;
         ctx.save();
         ctx.translate(z.x, z.y);
         if (windImg && windImg.naturalWidth > 0) {
-          ctx.globalAlpha = 0.54 * fade;
-          ctx.rotate(this.elapsedSec * 1.45);
-          const drawR = z.radius * 1.08 * pulse;
+          ctx.imageSmoothingEnabled = true;
+          const drawR = z.radius * 1.12 * pulse;
+          ctx.save();
+          ctx.globalAlpha = 0.72 * fade;
+          ctx.rotate(this.elapsedSec * 1.65);
           ctx.drawImage(windImg, -drawR, -drawR, drawR * 2, drawR * 2);
+          ctx.restore();
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.34 * fade;
+          ctx.rotate(-this.elapsedSec * 1.1);
+          const innerR = drawR * 0.78;
+          ctx.drawImage(windImg, -innerR, -innerR, innerR * 2, innerR * 2);
+          ctx.restore();
         } else {
           ctx.fillStyle = `rgba(34, 197, 94, ${(0.12 * fade).toFixed(3)})`;
           ctx.strokeStyle = `rgba(74, 222, 128, ${(0.58 * fade).toFixed(3)})`;
@@ -910,6 +922,19 @@ export function installArenaQuarterViewMode(): void {
         if (rStamp) ctx.drawImage(rStamp, ef.x - rCur, ef.y - rCur, rCur * 2, rCur * 2);
 
         const colLower = String(ef.color || '').toLowerCase();
+        const isHolyBurst =
+          colLower.includes('fef08a') ||
+          colLower.includes('fde047') ||
+          colLower.includes('facc15') ||
+          colLower.includes('fbbf24') ||
+          colLower.includes('fffbeb') ||
+          colLower.includes('fef9c3') ||
+          colLower.includes('ffffff');
+        const isWindBurst =
+          colLower.includes('2dd4bf') ||
+          colLower.includes('14b8a6') ||
+          colLower.includes('34d399') ||
+          colLower.includes('5eead4');
         const isCoolBurst =
           colLower.includes('38bdf8') ||
           colLower.includes('60a5fa') ||
@@ -919,11 +944,15 @@ export function installArenaQuarterViewMode(): void {
           colLower.includes('22c55e') ||
           colLower.includes('4ade80') ||
           colLower.includes('10b981');
-        const ringSprite = isCoolBurst
-          ? getDiaUiVfxImage('vfx_boss_frost_seal')
-          : isPoisonBurst
-            ? getDiaUiVfxImage('vfx_boss_poison_ring')
-            : getDiaUiVfxImage('vfx_flame_nova_ring');
+        const ringSprite = isHolyBurst
+          ? getDiaUiVfxImage('vfx_holy_nova_ring')
+          : isWindBurst
+            ? getDiaUiVfxImage('vfx_silia_gale_vortex')
+            : isCoolBurst
+              ? getDiaUiVfxImage('vfx_boss_frost_seal')
+              : isPoisonBurst
+                ? getDiaUiVfxImage('vfx_boss_poison_ring')
+                : getDiaUiVfxImage('vfx_flame_nova_ring');
 
         ctx.save();
         ctx.translate(ef.x, ef.y);

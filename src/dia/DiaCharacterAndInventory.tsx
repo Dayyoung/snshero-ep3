@@ -2128,7 +2128,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                             x{count}
                           </span>
                         </div>
-                        <div className="line-clamp-2 text-[10px] font-bold leading-snug text-[#574b42]">
+                        <div className="text-[10px] font-bold leading-snug text-[#574b42] break-words">
                           {ko
                             ? `무기: ${r.weaponDescKo} / 방어: ${r.armorDescKo}`
                             : `Wpn: ${formatD2StatLines(r.weaponStats, 'en').join(', ') || '—'} · Arm: ${formatD2StatLines(r.armorHelmStats, 'en').join(', ') || '—'}`}
@@ -2207,7 +2207,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                             x{count}
                           </span>
                         </div>
-                        <div className="line-clamp-2 text-[10px] font-bold leading-snug text-[#574b42]">
+                        <div className="text-[10px] font-bold leading-snug text-[#574b42] break-words">
                           {ko
                             ? `${g.weaponDescKo} · ${g.armorDescKo}`
                             : `Wpn: ${formatD2StatLines(g.weaponStats, 'en').join(', ') || '—'} · Arm: ${formatD2StatLines(g.armorHelmStats, 'en').join(', ') || '—'}`}

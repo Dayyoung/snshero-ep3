@@ -911,7 +911,7 @@ export const QuestLibraryPage: React.FC = () => {
                       {isKo ? '우측 서재 · 웹툰 컬러 화보집' : 'Right Shelf · Color Webtoons'}
                     </span>
                     <span className="text-xs text-[#665345]">
-                      {isKo ? '전 40권 컬러 화보 · 클릭 확대 지원' : '40 Illustrated Volumes · Click to Zoom'}
+                      {isKo ? '전 40권 컬러 화보 · 터치하여 열기' : '40 Illustrated Volumes · Tap to Open'}
                     </span>
                   </button>
                 </div>

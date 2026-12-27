@@ -158,7 +158,7 @@ export const QuestUltimateFxOverlay: React.FC<QuestUltimateFxOverlayProps> = ({
       aria-live="polite"
       data-testid="quest-ultimate-fx-overlay"
       data-ultimate-kind={event.kind}
-      className="pointer-events-none fixed inset-x-0 top-[76px] z-[92] flex justify-center px-3 select-none sm:top-[68px]"
+      className="pointer-events-none fixed inset-x-0 top-[106px] z-[92] flex justify-center px-3 select-none sm:top-[76px]"
     >
       <style>{`
         @keyframes questUltToastIn {

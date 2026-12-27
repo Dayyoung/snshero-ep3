@@ -62,10 +62,14 @@ type SupplyViewStep = 'HOME' | 'OPENING' | 'BUY_CATALOG' | 'BUY_COUNTRY' | 'BUY_
 const getPkgTitle = (pkg: GameShopPackage, isKo: boolean): string =>
   isKo ? pkg.name : pkg.nameEn || pkg.name;
 
-const getPkgDesc = (pkg: GameShopPackage, isKo: boolean): string =>
-  isKo
+const getPkgDesc = (pkg: GameShopPackage, isKo: boolean): string => {
+  const raw = isKo
     ? pkg.shortSpec || pkg.description
     : pkg.shortSpecEn || pkg.descriptionEn || pkg.shortSpec;
+  return raw
+    .replace(/\/game\s*(?:&|·|,)\s*\/card/gi, isKo ? '눈히어로 전 모드' : 'all SNSHero modes')
+    .replace(/\/game/gi, isKo ? '눈히어로' : 'SNSHero');
+};
 
 const getPkgBadge = (pkg: GameShopPackage, isKo: boolean): string =>
   isKo ? pkg.badge : pkg.badgeEn || pkg.badge;
@@ -698,7 +702,20 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                     const owned = isAdPkg ? adRemoved : ownedSkins.includes(skinId);
                     const equipped = !isAdPkg && equippedSkin === skinId;
                     return (
-                      <div key={pkg.id} className="bq-row flex items-center justify-between gap-2 p-3">
+                      <div key={pkg.id} className="bq-row flex items-center justify-between gap-2.5 p-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-[#c7b89c] bg-[#f4ecdd] text-[#704c24]">
+                          {isAdPkg ? (
+                            <Sparkles className="h-5 w-5 text-[#a12f35]" aria-hidden="true" />
+                          ) : (
+                            <img
+                              src="/quest-assets/minigames/slot/sym_kadan.webp?v=2"
+                              alt=""
+                              aria-hidden="true"
+                              decoding="async"
+                              className="h-9 w-9 object-contain"
+                            />
+                          )}
+                        </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-xs font-black text-[#231f1a]">
                             {getPkgTitle(pkg, isKo)}

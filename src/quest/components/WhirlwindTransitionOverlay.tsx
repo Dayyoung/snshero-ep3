@@ -186,6 +186,14 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
     };
   }, []);
 
+  const cleanTitle = title.replace(/^\[[^\]]+\]\s*/gi, '').trim();
+  const isSkirmish = /소탕전|skirmish/i.test(cleanTitle);
+  const bannerLabel = isSkirmish
+    ? cleanTitle
+    : lang === 'ko'
+      ? `보스 조우 · ${cleanTitle}`
+      : `BOSS ENCOUNTER · ${cleanTitle}`;
+
   return (
     <div
       role="status"
@@ -196,7 +204,7 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
       <canvas ref={canvasRef} aria-hidden="true" className="block h-full w-full" />
       <div className="pointer-events-none absolute inset-x-4 text-center font-mono">
         <div className="inline-block border border-amber-300/80 bg-[#0b101d]/90 px-4 py-2 text-xs font-black tracking-widest text-amber-200 uppercase shadow-2xl sm:text-sm">
-          {lang === 'ko' ? `보스 조우 · ${title}` : `BOSS ENCOUNTER · ${title}`}
+          {bannerLabel}
         </div>
       </div>
     </div>

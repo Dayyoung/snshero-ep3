@@ -41,7 +41,10 @@ export type DiaUiVfxKey =
   | 'vfx_quake_shock_ring'
   | 'prop_lib_bookshelf'
   | 'prop_lib_lectern'
-  | 'prop_lib_candelabra';
+  | 'prop_lib_candelabra'
+  | 'vfx_whimsy_portal'
+  | 'vfx_holy_nova_ring'
+  | 'vfx_silia_gale_vortex';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

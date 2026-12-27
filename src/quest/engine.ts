@@ -9021,8 +9021,8 @@ export class BrowserQuestEngine {
     };
     this.showToast(
       this.lang === 'ko'
-        ? '무지개 동산 포탈이 열렸습니다! 포탈을 클릭해 입장하세요!'
-        : 'Whimsydale Rainbow Portal opened! Click the portal to enter!',
+        ? '무지개 동산 포탈이 열렸습니다! 포탈을 터치해 입장하세요!'
+        : 'Whimsydale Rainbow Portal opened! Tap the portal to enter!',
       4500,
     );
   }
@@ -9184,7 +9184,10 @@ export class BrowserQuestEngine {
       const pt = this.whimsyPortal;
       const cx = pt.x * this.zoom + tilePx * 0.5;
       const cy = pt.y * this.zoom + tilePx * 0.5;
-      const portalImg = this.assets.images.get('arena-whimsy-portal') || this.getWhimsyPortalImg();
+      const portalImg =
+        getDiaUiVfxImage('vfx_whimsy_portal') ||
+        this.assets.images.get('arena-whimsy-portal') ||
+        this.getWhimsyPortalImg();
       const bob = Math.sin(sceneTime * 0.005) * 3.5;
       const size = tilePx * 3.1;
       ctx.save();

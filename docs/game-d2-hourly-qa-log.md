@@ -486,3 +486,27 @@
   5. `src/quest/components/KingsmarchMapOverlay.tsx`: 하단 미니바를 `bottom-[max(100px,calc(96px+env(safe-area-inset-bottom)))]`로 상향해 하단 오브/스킬바와 0겹침 확보, 원시 이모지를 건물 스프라이트 썸네일(`town_hall`/`frost_mine`/`elwin_farm`/`harbor_trade`)로 교체 및 토스트 이모지 제거.
   6. `src/quest/components/QuestSupplyShopModal.tsx`: 보상형 광고 카드 카피를 `Watch Rewarded Ad` / `공식 보상형 광고 시청`으로 자연스럽게 정비.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) & `1280×800` (EN) 15개 화면 실검증 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R17` (2026-12-28 01:35 KST) — Google Flow Nano Banana 3 (2K) 무지개 포탈·성광 노바·실리아 돌풍 VFX 3종 제작, 궁극기 배너/흔들림·D2 룬 설명·보급소 스킨·슬라임 그랑프리/슬롯/도서관 모바일 완성도 개선 (Round 17)
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, 16:9 Sheet #13, 정밀 크로마키·내부 주머니 제거·황금 광원 매팅)**:
+  - `public/dia-assets/ui-vfx/vfx_whimsy_portal.webp` (`384×384`, 햇빛 구름·무지개 아치·은하 소용돌이 무지개 동산 포탈)
+  - `public/dia-assets/ui-vfx/vfx_holy_nova_ring.webp` (`384×384`, 성기사·성광 계열 태양 필리그리 룬 폭발 링)
+  - `public/dia-assets/ui-vfx/vfx_silia_gale_vortex.webp` (`384×384`, 실리아 바람의 노래·질풍 소용돌이 에메랄드-청록 회오리 VFX)
+- **주요 수정 내역**:
+  1. **2K 포탈·스킬 VFX 실게임 연동 (`src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/engine.ts`, `src/dia/arenaQuarterViewPatch.ts`, `public/sw.js` `v41`)**:
+     - 엘윈 허브/필드 무지개 동산 포탈을 평면 아치에서 2K `vfx_whimsy_portal`로 승격(부유 애니메이션·높이 정렬).
+     - 실리아 궁극기(`wind_song`)에 2중 역회전 `vfx_silia_gale_vortex` 적용 및 성광/바람 충격파 링(`vfx_holy_nova_ring`, `vfx_silia_gale_vortex`) 분기 추가.
+  2. **아레나 궁극기 배너 겹침·화면 흔들림 틈새·소탕전 타이틀 개선 (`src/quest/components/QuestUltimateFxOverlay.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/WhirlwindTransitionOverlay.tsx`)**:
+     - `QuestUltimateFxOverlay` 위치를 `top-[106px] sm:top-[76px]`로 조정해 모바일 `Boss in 10s` 타이머·콜로세움 연승 바와의 겹침 원천 제거.
+     - 화면 흔들림(`quest-ult-shake-a/b`)을 외부 `fixed inset-0` 컨테이너에서 내부 `<canvas>`로 이동해 흔들림 시 좌측 뷰포트 끝 밝은 틈새 노출 제거.
+     - 차원 전환 오버레이(`WhirlwindTransitionOverlay`)에서 `[NG+0]`/`[0환생]` 원시 태그를 제거하고, `field_skirmish` 아레나 상단 HUD 제목을 간결화해 말줄임 해소.
+  3. **D2 룬/보석 설명 무잘림 & 보급소 스킨 카탈로그 정화 (`src/dia/DiaCharacterAndInventory.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`)**:
+     - 33종 D2 룬·35종 보석 카드의 `line-clamp-2`를 해제해 `#2 Eld Rune` 등 긴 무기/방어구 옵션이 끝까지 표시되도록 개선.
+     - 보급소 스킨/광고제거 탭에서 `/game & /card` 내부 경로 문구를 `눈히어로 전 모드`/`all SNSHero modes`로 정화하고 썸네일 아이콘 웰 추가.
+  4. **아케이드·도서관 단독 페이지 모바일 UX & 오타 수정 (`src/quest/standalone/QuestSlimeRacePage.tsx`, `QuestSlotPage.tsx`, `QuestLibraryPage.tsx`, `src/quest/engine.ts`)**:
+     - 슬라임 그랑프리 순위 티커 영문 오타(`2st`/`3st` → `2nd`/`3rd`, 한국어 `1위/2위/3위`) 수정, 3종 서킷 탭 모바일 단축 라벨(`Meadow`/`Glacier`/`Volcano`, `엘윈 초원`/`오로라 빙원`/`흑요석 화산`) 적용, 컬러 이모지 10종 전량 제거, `MY PICK` 시작선 겹침 완화.
+     - 5릴 슬롯 `(Spacebar ready)`를 데스크톱 전용(`hidden sm:inline`)으로 분리하고 도서관/포탈 `Click` 문구를 모바일 터치 문구(`Tap`)로 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) & `1280×800` (EN) 전 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

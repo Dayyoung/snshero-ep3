@@ -419,8 +419,8 @@ export const QuestSlotPage: React.FC = () => {
     setStatusText(
       isFree
         ? isKo
-          ? '🔥 피버 프리스핀 (배당 2×) 회전 중...'
-          : '🔥 FEVER FREE SPIN (2× PAYOUT) SPINNING...'
+          ? '피버 프리스핀 (배당 2×) 회전 중...'
+          : 'FEVER FREE SPIN (2× PAYOUT) SPINNING...'
         : isKo
           ? '5개 물리 릴 드럼 고속 회전 중...'
           : 'Spinning 5-reel physics drums...',
@@ -592,7 +592,7 @@ export const QuestSlotPage: React.FC = () => {
           window.setTimeout(() => setCabinetShake(false), 620);
           setBanner({
             tier: 'mega',
-            title: isKo ? '👑 메가 잭팟 대폭발!' : '👑 MEGA JACKPOT!',
+            title: isKo ? '메가 잭팟 대폭발!' : 'MEGA JACKPOT!',
             amount: result.totalPayout,
           });
         } else if (ratio >= 4 || result.freeSpinsWon > 0) {
@@ -605,11 +605,11 @@ export const QuestSlotPage: React.FC = () => {
             title:
               result.freeSpinsWon > 0
                 ? isKo
-                  ? `🔥 피버 프리스핀 +${result.freeSpinsWon}회!`
-                  : `🔥 +${result.freeSpinsWon} FREE SPINS!`
+                  ? `피버 프리스핀 +${result.freeSpinsWon}회!`
+                  : `+${result.freeSpinsWon} FREE SPINS!`
                 : isKo
-                  ? '✨ 빅 윈 당첨!'
-                  : '✨ BIG WIN!',
+                  ? '빅 윈 당첨!'
+                  : 'BIG WIN!',
             amount: result.totalPayout,
           });
         } else {
@@ -936,10 +936,16 @@ export const QuestSlotPage: React.FC = () => {
               className={`${facilityHud} mt-1.5 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-bold`}
             >
               <span className="min-w-0 flex-1">
-                {statusText ||
-                  (isKo
-                    ? '스핀 버튼을 눌러 5릴 드럼을 돌려보세요! (스페이스바 지원)'
-                    : 'Press SPIN to roll the 5-reel physics drums! (Spacebar ready)')}
+                {statusText || (
+                  <>
+                    {isKo
+                      ? '스핀 버튼을 눌러 5릴 드럼을 돌려보세요!'
+                      : 'Tap SPIN to roll the 5-reel physics drums!'}
+                    <span className="hidden sm:inline">
+                      {isKo ? ' (스페이스바 지원)' : ' (Spacebar ready)'}
+                    </span>
+                  </>
+                )}
               </span>
               {gold < BET_STEPS[0] && freeSpins === 0 && (
                 <button
@@ -948,7 +954,7 @@ export const QuestSlotPage: React.FC = () => {
                   onClick={() => {
                     const g = adjustQuestGold(100);
                     setGold(g);
-                    setStatusText(isKo ? '🎁 무료 체험 100G 충전 완료!' : '🎁 Free 100G Arcade Refill claimed!');
+                    setStatusText(isKo ? '무료 체험 100G 충전 완료!' : 'Free 100G Arcade Refill claimed!');
                   }}
                   className={`${facilityControl} shrink-0`}
                 >

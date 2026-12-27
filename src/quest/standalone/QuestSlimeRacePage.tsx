@@ -124,10 +124,10 @@ const BET_STEPS = [25, 50, 100, 250];
 
 function rollConditions(): Array<{ labelKo: string; labelEn: string; mult: number; oddsAdj: number }> {
   const pool = [
-    { labelKo: '🔥 최상', labelEn: '🔥 Peak', mult: 1.045, oddsAdj: -0.3 },
-    { labelKo: '⚡ 양호', labelEn: '⚡ Good', mult: 1.015, oddsAdj: 0 },
-    { labelKo: '☁ 보통', labelEn: '☁ Steady', mult: 0.99, oddsAdj: 0.2 },
-    { labelKo: '🌪 변수', labelEn: '🌪 Wild', mult: 1.0, oddsAdj: 0.5 },
+    { labelKo: '최상', labelEn: 'Peak', mult: 1.045, oddsAdj: -0.3 },
+    { labelKo: '양호', labelEn: 'Good', mult: 1.015, oddsAdj: 0 },
+    { labelKo: '보통', labelEn: 'Steady', mult: 0.99, oddsAdj: 0.2 },
+    { labelKo: '변수', labelEn: 'Wild', mult: 1.0, oddsAdj: 0.5 },
   ];
   return RACERS.map(() => pool[Math.floor(Math.random() * pool.length)]);
 }
@@ -403,7 +403,8 @@ export const QuestSlimeRacePage: React.FC = () => {
           ctx.fillStyle = '#fde047';
           ctx.font = '900 10px ui-monospace, monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('▼ MY PICK', sx, laneMidY - spriteSize * 0.62 - hopY);
+          const pickX = Math.max(sx, 78);
+          ctx.fillText('▼ MY PICK', pickX, laneMidY - spriteSize * 0.62 - hopY);
         }
       }
 
@@ -415,7 +416,7 @@ export const QuestSlimeRacePage: React.FC = () => {
         ctx.fillStyle = '#fde047';
         ctx.font = '900 12px ui-monospace, monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('📸 PHOTO FINISH SLOW-MOTION', W * 0.5, 16);
+        ctx.fillText('PHOTO FINISH SLOW-MOTION', W * 0.5, 16);
       }
     },
     [],
@@ -527,8 +528,8 @@ export const QuestSlimeRacePage: React.FC = () => {
     setRacePhase('racing');
     setCommentary(
       isKo
-        ? `🏁 ${circuit.nameKo} 출발! 5마리 슬라임 일제히 도약!`
-        : `🏁 ${circuit.nameEn} START! All 5 slimes launch off the gate!`,
+        ? `${circuit.nameKo} 출발! 5마리 슬라임 일제히 도약!`
+        : `${circuit.nameEn} START! All 5 slimes launch off the gate!`,
     );
   };
 
@@ -592,8 +593,8 @@ export const QuestSlimeRacePage: React.FC = () => {
           arcadeAudio.playSlimeSkill();
           setCommentary(
             isKoRef.current
-              ? `⚡ ${def.nameKo} 고유 스킬 「${def.skillKo}」 발동!!`
-              : `⚡ ${def.nameEn} triggers "${def.skillEn}"!!`,
+              ? `[스킬] ${def.nameKo} 고유 스킬 「${def.skillKo}」 발동!!`
+              : `[SKILL] ${def.nameEn} triggers "${def.skillEn}"!!`,
           );
         }
 
@@ -605,15 +606,15 @@ export const QuestSlimeRacePage: React.FC = () => {
               sl.boostTimer = 1.15;
               arcadeAudio.playSlimeBoost();
               setCommentary(
-                isKoRef.current ? `💨 ${def.nameKo}, 부스트 패드 통과! 급가속!` : `💨 ${def.nameEn} hits a BOOST PAD!`,
+                isKoRef.current ? `[가속] ${def.nameKo}, 부스트 패드 통과! 급가속!` : `[BOOST] ${def.nameEn} hits a BOOST PAD!`,
               );
             } else {
               sl.slowTimer = 0.95;
               arcadeAudio.playSlimeMud();
               setCommentary(
                 isKoRef.current
-                  ? `💦 ${def.nameKo}, ${r.circuit.hazardLabelKo}에 빠졌다!`
-                  : `💦 ${def.nameEn} slows down in ${r.circuit.hazardLabelEn}!`,
+                  ? `[감속] ${def.nameKo}, ${r.circuit.hazardLabelKo}에 빠졌다!`
+                  : `[SLOW] ${def.nameEn} slows down in ${r.circuit.hazardLabelEn}!`,
               );
             }
           }
@@ -711,11 +712,11 @@ export const QuestSlimeRacePage: React.FC = () => {
         setCommentary(
           won
             ? isKoRef.current
-              ? `🏆 우승 적중!! ${RACERS[winnerId].nameKo} 1착! +${payout.toLocaleString()}G 획득!`
-              : `🏆 WINNER!! ${RACERS[winnerId].nameEn} takes 1st! +${payout.toLocaleString()}G!`
+              ? `우승 적중!! ${RACERS[winnerId].nameKo} 1착! +${payout.toLocaleString()}G 획득!`
+              : `WINNER!! ${RACERS[winnerId].nameEn} takes 1st! +${payout.toLocaleString()}G!`
             : isKoRef.current
-              ? `🏁 ${RACERS[winnerId].nameKo} 우승! 아쉽지만 다음 경기에 역전하세요!`
-              : `🏁 ${RACERS[winnerId].nameEn} wins! Try the next circuit!`,
+              ? `${RACERS[winnerId].nameKo} 우승! 아쉽지만 다음 경기에 역전하세요!`
+              : `${RACERS[winnerId].nameEn} wins! Try the next circuit!`,
         );
         return;
       }
@@ -762,7 +763,7 @@ export const QuestSlimeRacePage: React.FC = () => {
                 }`}
                 style={{ color: RACERS[id].color }}
               >
-                <span>{rankIdx + 1}st</span>
+                <span>{isKo ? `${rankIdx + 1}위` : (['1st', '2nd', '3rd'][rankIdx] ?? `${rankIdx + 1}th`)}</span>
                 <span>#{id + 1}</span>
               </span>
             ))}
@@ -790,7 +791,7 @@ export const QuestSlimeRacePage: React.FC = () => {
 
           {photoFinish && (
             <div className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-xs font-black text-yellow-300">
-              {isKo ? '📸 막판 포토피니시 슬로우모션!' : '📸 PHOTO FINISH SLOW MOTION!'}
+              {isKo ? '막판 포토피니시 슬로우모션!' : 'PHOTO FINISH SLOW MOTION!'}
             </div>
           )}
         </div>
@@ -814,7 +815,7 @@ export const QuestSlimeRacePage: React.FC = () => {
               onClick={() => {
                 const g = adjustQuestGold(100);
                 setGold(g);
-                setCommentary(isKo ? '🎁 무료 체험 100G 충전 완료!' : '🎁 Free 100G Refill claimed!');
+                setCommentary(isKo ? '무료 체험 100G 충전 완료!' : 'Free 100G Refill claimed!');
               }}
               className={`${facilityControl} shrink-0`}
             >
@@ -881,8 +882,15 @@ export const QuestSlimeRacePage: React.FC = () => {
                     : 'border-[#d5c9bb] hover:border-[#a12f35]'
                 }`}
               >
-                {c.id === 'volcano' ? <Flame className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-                <span className="truncate">{isKo ? c.nameKo : c.nameEn}</span>
+                {c.id === 'volcano' ? <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                <span className="sm:hidden">
+                  {c.id === 'meadow'
+                    ? isKo ? '엘윈 초원' : 'Meadow'
+                    : c.id === 'glacier'
+                      ? isKo ? '오로라 빙원' : 'Glacier'
+                      : isKo ? '흑요석 화산' : 'Volcano'}
+                </span>
+                <span className="hidden truncate sm:inline">{isKo ? c.nameKo : c.nameEn}</span>
               </button>
             ))}
           </div>
