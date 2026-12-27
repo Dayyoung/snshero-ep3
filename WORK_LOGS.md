@@ -8971,3 +8971,9 @@
   - 7대 뷰포트(`360×740`~`1280×800`) × 7대 라우트(`/game` 3D/2D/마을/선술집/아레나 + 6대 독립 시설) × KO/EN **46개 실브라우저 회귀 전수 통과** (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `chatOverlapsMp=false`, `bossTruncated=false`, `404=0`, 앱 에러 0건)
   - 공식 전투 밸런스 스모크 회귀 (`DIA_TEST_URL=http://127.0.0.1:3000/game node scripts/run_dia_balance_test.mjs --mode=smoke`): **12 / 12 VICTORY (35.9s)** — 밸런스 수치·세이브 호환성 100% 보존 확인
 - **배포 상태**: 전 라운드 로컬 `git commit`만 수행 (`git push` 미실행, 사용자 확인 후 `/git-push` 대기).
+
+
+## 2026-12-28 07:57 — `/game` 시그니처 `AI Auto` 룬스톤 이미지 버튼 구현 및 실플레이 검증 완료
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 1:1 매칭 쌍 제작 → `public/dia-assets/ui-vfx/btn_ai_auto_off.webp`(평상시 고대 석조 룬스톤, 정지) · `public/dia-assets/ui-vfx/btn_ai_auto_on.webp`(활성화 시 사파이어 푸른빛 발광 룬스톤, 동일 실루엣·문양 1:1 레퍼런스 일치, 부드러운 회전). `public/sw.js` `v60-20261228-ai-auto-runestone` 갱신.
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/components/QuestAiAutoButton.tsx`(신규 공용 컴포넌트 — `AI Auto` 중앙 텍스트 고정 비회전·양 이미지 프리로드·`64×64px`/`68×68px` 터치 타깃·잠금 배지 지원), `src/quest/QuestApp.tsx`(`quest-auto-toggle`), `src/quest/components/QuestArenaOverlay.tsx`(`arena-auto-btn`), `public/sw.js`, `docs/game-d2-hourly-qa-log.md`.
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN 필드·아레나 OFF/ON) + `1280×800`(데스크톱 OFF/ON) 실브라우저 스크린샷 및 DOM 상태 전수 통과(`imgLoaded=true`, OFF `animation: none` / ON `animation: spin`, 중앙 `AI Auto` 텍스트 `transform: none`·`animation: none`, `ovfX=false`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

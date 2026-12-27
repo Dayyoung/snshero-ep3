@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, Crown, Flame, HelpCircle, Lock, Repeat, Skull, Sparkles, Square, X } from 'lucide-react';
+import { Bot, Clock, Crown, Flame, HelpCircle, Repeat, Skull, Sparkles, Square, X } from 'lucide-react';
 import {
   type ArenaHudState,
   type ArenaProgressSnapshot,
@@ -24,6 +24,7 @@ import {
 import type { ArenaLaunchRequest, ChoiceOption, QuestLang, QuestSaveData } from '../types';
 import { castDiaSkillBarSlot } from '../../dia/diaArenaSkillsBridge';
 import { FloatingJoystick } from './FloatingJoystick';
+import { QuestAiAutoButton } from './QuestAiAutoButton';
 import { QuestBottomHud } from './QuestBottomHud';
 import {
   QuestUltimateFxOverlay,
@@ -741,33 +742,14 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       })()}
 
       {/* Keep the arena AUTO control at HUD z-20 so modals and Scarecrow Tutorial render cleanly above it */}
-      <button
-        type="button"
-        data-testid="arena-auto-btn"
-        data-auto-locked={autoLocked ? 'true' : 'false'}
-        aria-pressed={autoPlay}
-        aria-label={isKo ? '자동 플레이 토글' : 'Toggle Auto-Play'}
+      <QuestAiAutoButton
+        active={autoPlay}
+        locked={autoLocked}
         onClick={onToggleAutoPlay}
-        className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-20 flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden !px-0 sm:left-3`}
-      >
-        {autoPlay && (
-          <span
-            data-testid="arena-auto-spin-ring"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin motion-reduce:animate-none"
-            style={{ animationDuration: '2.2s' }}
-          />
-        )}
-        <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[9px] leading-none">
-          <span>AUTO</span>
-          {autoLocked ? (
-            <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-          ) : autoPlay ? (
-            <span>✓</span>
-          ) : null}
-        </span>
-      </button>
+        ariaLabel={isKo ? 'AI Auto 자동 플레이 토글' : 'Toggle AI Auto-Play'}
+        testId="arena-auto-btn"
+        spinRingTestId="arena-auto-spin-ring"
+      />
 
       {/* Top Arena Header: Timer, Boss HP, AUTO, Retreat */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-col gap-1 sm:gap-2 p-1.5 sm:p-4">

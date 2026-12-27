@@ -1032,3 +1032,18 @@
 5. **공식 전투 밸런스 회귀 검증 (`--mode=smoke`)**:
    - 명령: `DIA_TEST_URL=http://127.0.0.1:3000/game node scripts/run_dia_balance_test.mjs --mode=smoke`
    - 결과: **12 / 12 VICTORY** (`35.9s`, `r0_afk` 4/4 · `r1_target` 4/4 · `r2_full` 4/4, 성기사·원소술사 EP 4·10 전승) — 기존 21시간 검증 전투 밸런스 및 `localStorage` 세이브 호환성 **100% 무손상 확인**.
+
+
+---
+
+## 추가 개선 — `2026-12-28 07:57 KST` | 시그니처 `AI Auto` 룬스톤 이미지 버튼 교체 (2K 나노바나나3)
+- **요청/목표**: `/game`의 핵심 정체성인 AUTO 버튼을 일반 룬스톤(OFF, 정지) ↔ 푸른빛 발광 룬스톤(ON, 회전) 이미지 버튼으로 업그레이드하고, 중앙에 `AI Auto` 텍스트가 회전 없이 고정 표시되도록 개선.
+- **Google Flow `Nano Banana 3` (`2K`, 사고 수준 `높음`) 생성 에셋**:
+  - `public/dia-assets/ui-vfx/btn_ai_auto_off.webp` (`384×384` RGBA 투명 WebP) — 고대 조각 회색 룬스톤 원반
+  - `public/dia-assets/ui-vfx/btn_ai_auto_on.webp` (`384×384` RGBA 투명 WebP) — OFF 룬스톤을 레퍼런스로 동일 석조 실루엣·12각 룬 문양에 선명한 사파이어-시안 푸른 발광을 입힌 활성 룬스톤
+- **구현 내역**:
+  - `src/dia/diaUiVfxAssets.ts`: `btn_ai_auto_off`, `btn_ai_auto_on` 키 등록
+  - `src/quest/components/QuestAiAutoButton.tsx`: 필드/마을(`quest-auto-toggle`)과 탑/아레나/공성전(`arena-auto-btn`) 공용 원형 룬스톤 이미지 버튼 컴포넌트 신설 (`64×64px` 모바일 / `68×68px` 데스크톱, 마운트 시 양 이미지 프리로드로 0ms 전환, ON 시 룬스톤 이미지만 `5.5s linear` 회전 + 사파이어 오라, 중앙 `AI Auto` 텍스트는 형제 레이어로 고정 비회전, `prefers-reduced-motion` 존중, EP 1 잠금 배지 유지)
+  - `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`: 기존 사각/점선 AUTO 버튼을 `<QuestAiAutoButton>`으로 교체 및 미사용 아이콘 import 정리
+  - `public/sw.js`: 캐시 버전 `v60-20261228-ai-auto-runestone` 갱신
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 모바일(`390×844`, KO/EN 필드·아레나 OFF/ON) 및 데스크톱(`1280×800`, OFF/ON) 실플레이 스크린샷 시각 검증 통과(`imgLoaded=true`, OFF 정지 / ON 회전, `AI Auto` 텍스트 고정 비회전, `ovfX=false`, 앱 에러 0건, 404 0건). 로컬 커밋 전용(`git push` 미실행).

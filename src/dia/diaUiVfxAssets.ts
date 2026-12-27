@@ -60,7 +60,9 @@ export type DiaUiVfxKey =
   | 'prop_crypt_archway'
   | 'prop_marble_column'
   | 'prop_elwin_fountain'
-  | 'bg_elwin_grand_library';
+  | 'bg_elwin_grand_library'
+  | 'btn_ai_auto_off'
+  | 'btn_ai_auto_on';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

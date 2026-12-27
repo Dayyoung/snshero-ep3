@@ -3,7 +3,6 @@ import {
   Anchor,
   Award,
   BookOpen,
-  Bot,
   Building2,
   Castle,
   Check,
@@ -64,6 +63,7 @@ import {
 } from './components/QuestOverlayPanel';
 import { QuestTopLeftHudCard } from './components/QuestTopLeftHudCard';
 import { QuestBottomHud } from './components/QuestBottomHud';
+import { QuestAiAutoButton } from './components/QuestAiAutoButton';
 import { QuestAdSenseShell } from './components/QuestAdSenseShell';
 import { castDiaSkillBarSlot } from '../dia/diaArenaSkillsBridge';
 import { getDiaUiVfxUrl } from '../dia/diaUiVfxAssets';
@@ -2796,33 +2796,22 @@ export const QuestApp: React.FC = () => {
           {/* Keep field AUTO & Town Portal at HUD z-20 (matching Arena) so modals and Scarecrow Tutorial render cleanly above them */}
           {!hud.worldMapOverview && !activeArenaReq && !hasBlockingOverlay && (
             <>
-              <button
-                type="button"
-                data-testid="quest-auto-toggle"
-                data-auto-locked={isEpisode0AutoForced ? 'true' : 'false'}
-                aria-pressed={autoPlay}
-                aria-label={autoPlay ? strings.autoOn : strings.autoOff}
+              <QuestAiAutoButton
+                active={autoPlay}
+                locked={isEpisode0AutoForced}
                 onClick={toggleAutoPlay}
-                className={`${autoPlay ? `${overlaySelected} !rounded-full shadow-lg` : overlaySecondary} pointer-events-auto fixed left-3 top-1/2 z-20 flex h-[54px] w-[54px] -translate-y-1/2 flex-col items-center justify-center gap-0.5 overflow-hidden !px-0 sm:left-3`}
-              >
-                {autoPlay && (
-                  <span
-                    data-testid="quest-auto-spin-ring"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-full border-2 border-dashed border-amber-300 border-t-[#faf7f0] animate-spin motion-reduce:animate-none"
-                    style={{ animationDuration: '2.2s' }}
-                  />
-                )}
-                <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[9px] font-bold tracking-tighter leading-none">
-                  <span>AUTO</span>
-                  {isEpisode0AutoForced ? (
-                    <Lock className="h-2 w-2 shrink-0" aria-hidden="true" />
-                  ) : autoPlay ? (
-                    <span>✓</span>
-                  ) : null}
-                </span>
-              </button>
+                ariaLabel={
+                  autoPlay
+                    ? lang === 'ko'
+                      ? 'AI Auto 켜짐'
+                      : 'AI Auto ON'
+                    : lang === 'ko'
+                      ? 'AI Auto 꺼짐'
+                      : 'AI Auto OFF'
+                }
+                testId="quest-auto-toggle"
+                spinRingTestId="quest-auto-spin-ring"
+              />
 
               <button
                 type="button"
