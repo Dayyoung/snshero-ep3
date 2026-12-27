@@ -857,3 +857,16 @@
   3. `src/quest/i18n.ts`, `src/quest/engine.ts`, `src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestEndingCreditsOverlay.tsx`: 잔존 한국어 `셀리아` 6곳을 `실리아`로 전수 통일 (한·영 `실리아` / `Celia` 100% 정합).
   4. `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`: `rounded-sm` + `font-mono` 기반 플랫 시네마틱 토큰 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, `셀리아` 잔존 0건, Playwright `375×812`(KO/EN)·`1280×800`(EN) 월드맵·오델로·공성전·3×3 슬롯·바다 낚시·선술집 실내(배 자동 하차 + `실리아`/`Celia` 통일) 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R38` (2026-12-28 06:05 KST) — 일반 에피소드 보스 HP 바 2단 개편(`Vanguard Comman...` 잘림 완전 해소)·한국어 액트 보스 배지 현지화·전투 플로팅 콜아웃(스킬/물약/장비/버프) 수직 레인 충돌 해소·잔여 4대 D2 직업(아마존/암살자/야만용사/성기사) & EP 1/10/20/30/40 보스 실전투 검증 (Round 38)
+- **실플레이 진단 항목 (`390×844` · `375×812` KO/EN · `1280×800` 4직업 + EP 1/10/20/30/40 보스전 실측 감사)**:
+  1. 일반 에피소드 보스 HP 바(`arena-boss-hp-bar`)가 1줄에 초상화·`max-w-[115px]` 이름·체력바·수치를 모두 끼워 넣어 `Vanguard Commander Artus`가 **`Vanguard Comman...`** 으로 잘림(`bossTruncated: true`).
+  2. 액트 보스 HP 바(`ACT 1 BOSS`)와 등장 팝업(`ACT 1 SPECIAL BOSS`)이 한국어 모드에서도 영문 표기로 남아 있음.
+  3. 3D/2D 아레나 전투 중 스킬 발동·버프(`Battle Orders! Life/Mana +107%`, `[Jab]`)와 물약/장비 획득 콜아웃(`[Potion] Healing Potion`)이 영웅 머리 위 동일 좌표에서 겹쳐 판독이 어려워짐.
+- **주요 수정 내역**:
+  1. `src/quest/components/QuestArenaOverlay.tsx`: `arena-boss-hp-bar`를 2단 컴팩트 바(좌측 초상화 + 상단 `[BOSS]/[보스]` 배지·풀폭 보스명·수치 + 하단 25/50/75% 구간선 포함 풀폭 체력바)로 승격; 액트 보스 배지·등장 팝업 한국어(`ACT N 보스`, `ACT N 스페셜 보스`) 현지화.
+  2. `src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`: 비숫자 텍스트 콜아웃(`/[A-Za-z가-힣\[]/` 매칭)에 수직 레인 충돌 회피(`placedCallouts` 최대 4단 스태거링)를 적용해 스킬·버프·물약·장비 팝업 겹침 해소 (순수 데미지 숫자는 경량 고속 유지).
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 아마존(EP 1 KO/EN)·암살자(EP 10 EN)·야만용사(EP 20 EN)·성기사(EP 30 KO / EP 40 EN & Desktop) 풀 4슬롯 스킬바 + 보스전 실전투 검증 통과 (`bossTruncated: false`, `ovfX=false`, `smallCount=0`, `koLeak=[]`, `404=0`).

@@ -8889,3 +8889,9 @@
 - **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/QuestApp.tsx`, `src/quest/components/BoatFishingModal.tsx`, `src/quest/i18n.ts`, `src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/QuestEndingCreditsOverlay.tsx`, `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 선박/탈것 탑승 중 선술집·도서관·기지마을 진입 시 실내에 배가 그대로 따라오던 버그 수정, 바다 낚시 모달 중 중복 토스트/하선 바/채팅 버튼 숨김, 한국어 `셀리아 → 실리아` 6곳 통일(한/영 100% 일관화), 2D 선술집 모바일 부제 충돌 제거, 액트 요약/서장 시네마틱 `rounded-sm` + `font-mono` 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 월드맵·오델로·공성전·타워 슬롯·바다 낚시·선술집 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 06:05 — `/game` 모바일 상용 완성도 개선 Round 38 (일반 보스 HP 바 2단 개편·액트 보스 한국어 배지·전투 플로팅 콜아웃 수직 레인 충돌 해소·4직업/보스전 실전투 검증)
+- **주요 수정 파일**: `src/quest/components/QuestArenaOverlay.tsx`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 일반 보스 HP 바 2단 컴팩트 레이아웃 전환으로 `Vanguard Comman...` 잘림 해소 및 4분할 게이지 적용, 액트 보스 배지/팝업 한국어 현지화, 3D/2D 아레나 비숫자 스킬·버프·물약·장비 플로팅 콜아웃 수직 레인 자동 분리.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 아마존·암살자·야만용사·성기사 EP 1/10/20/30/40 보스전 실검증 통과 (`bossTruncated=false`, `ovfX=false`, `smallCount=0`, `koLeak=[]`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

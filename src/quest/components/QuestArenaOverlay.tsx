@@ -976,7 +976,9 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                       >
                         <Crown className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" aria-hidden="true" />
                         <span className="sm:hidden">ACT {arenaHud.actBossAct}</span>
-                        <span className="hidden sm:inline">ACT {arenaHud.actBossAct} BOSS</span>
+                        <span className="hidden sm:inline">
+                          {isKo ? `ACT ${arenaHud.actBossAct} 보스` : `ACT ${arenaHud.actBossAct} BOSS`}
+                        </span>
                       </span>
                       <span className="truncate text-[11px] font-black tracking-tight sm:text-sm">
                         {arenaHud.bossName}
@@ -1020,26 +1022,48 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
         })() : arenaHud?.bossActive ? (
           <div
             data-testid="arena-boss-hp-bar"
-            className={`${overlaySurface} mx-auto flex w-full max-w-[330px] items-center gap-1.5 px-2 py-0.5 sm:max-w-md sm:gap-2 sm:px-2.5 sm:py-1`}
+            className={`${overlaySurface} mx-auto flex w-full max-w-[330px] items-center gap-2 border-[#a12f35]/80 px-2 py-1 sm:max-w-md sm:gap-2.5 sm:px-3 sm:py-1.5`}
           >
             <img
               src={arenaHud.bossCutoutUrl}
               alt=""
               decoding="async"
-              className="h-5 w-5 shrink-0 border border-[#95877a] object-cover object-top sm:h-7 sm:w-7"
+              className="h-7 w-7 shrink-0 border border-[#a12f35]/75 object-cover object-top sm:h-8 sm:w-8"
             />
-            <span className="max-w-[115px] truncate text-[11px] font-bold sm:max-w-[130px] sm:text-xs">
-              {arenaHud.bossName}
-            </span>
-            <div role="meter" aria-label={`${arenaHud.bossName} ${isKo ? '체력' : 'HP'}`} aria-valuemin={0} aria-valuemax={Math.max(1, arenaHud.bossMaxHp)} aria-valuenow={Math.max(0, Math.min(arenaHud.bossHp, arenaHud.bossMaxHp))} className="h-2 min-w-6 flex-1 overflow-hidden bg-[#e8d9ce] sm:h-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="mb-0.5 flex items-center justify-between gap-1.5">
+                <div className="flex min-w-0 items-center gap-1">
+                  <span className="shrink-0 rounded-sm bg-[#a12f35] px-1 py-0.5 text-[9px] font-black tracking-wider text-[#faf7f0] uppercase">
+                    {isKo ? '보스' : 'BOSS'}
+                  </span>
+                  <span className="truncate text-[11px] font-extrabold text-[#241c17] sm:text-xs">
+                    {arenaHud.bossName}
+                  </span>
+                </div>
+                <span className="shrink-0 text-[10px] font-extrabold text-[#852229] tabular-nums sm:text-[11px]">
+                  <span className="sm:hidden">{arenaHud.bossHp.toLocaleString()}</span>
+                  <span className="hidden sm:inline">
+                    {arenaHud.bossHp.toLocaleString()} / {arenaHud.bossMaxHp.toLocaleString()}
+                  </span>
+                </span>
+              </div>
               <div
-                className="h-full bg-[#a12f35] transition-[width] duration-100 motion-reduce:transition-none"
-                style={{ width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%` }}
-              />
+                role="meter"
+                aria-label={`${arenaHud.bossName} ${isKo ? '체력' : 'HP'}`}
+                aria-valuemin={0}
+                aria-valuemax={Math.max(1, arenaHud.bossMaxHp)}
+                aria-valuenow={Math.max(0, Math.min(arenaHud.bossHp, arenaHud.bossMaxHp))}
+                className="relative h-2 w-full overflow-hidden border border-[#95877a]/70 bg-[#e8d9ce] sm:h-2.5"
+              >
+                <div
+                  className="h-full bg-[#a12f35] transition-[width] duration-100 motion-reduce:transition-none"
+                  style={{ width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%` }}
+                />
+                <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-black/25" />
+                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-black/25" />
+                <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-black/25" />
+              </div>
             </div>
-            <span className="text-[10px] font-bold tabular-nums sm:text-[11px]">
-              {arenaHud.bossHp.toLocaleString()}
-            </span>
           </div>
         ) : null}
       </div>
@@ -1091,7 +1115,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 style={{ backgroundColor: accent }}
               >
                 <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span>ACT {arenaHud.actBossAct} SPECIAL BOSS</span>
+                <span>{isKo ? `ACT ${arenaHud.actBossAct} 스페셜 보스` : `ACT ${arenaHud.actBossAct} SPECIAL BOSS`}</span>
               </div>
               <div className="mt-1 text-base font-black text-[#faf7f0] sm:text-lg">
                 {arenaHud.bossName}

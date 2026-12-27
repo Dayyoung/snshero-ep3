@@ -2368,17 +2368,18 @@ export function installArenaQuarterViewMode(): void {
       ctx.restore();
     }
 
-    // 2l. Floating Damage & Loot Numbers (crisp mobile scaling + gentle pop-in + de-cluttered layering)
+    // 2l. Floating Damage & Loot Numbers (crisp mobile scaling + gentle pop-in + callout lane de-collision)
     if (this.floatingNums.length > 0) {
       const compactMobile = w < 540;
       const numScale = compactMobile ? 0.84 : 1.0;
       const maxDraw = compactMobile ? 16 : 28;
       const startIdx = Math.max(0, this.floatingNums.length - maxDraw);
+      const placedCallouts: Array<{ l: number; r: number; t: number; b: number }> = [];
       ctx.save();
       for (let i = startIdx; i < this.floatingNums.length; i++) {
         const f = this.floatingNums[i];
         const fx = Math.round(worldToScreenX(f.x, f.y));
-        const fy = Math.round(worldToScreenY(f.x, f.y) - 24 * zoomScale);
+        let fy = Math.round(worldToScreenY(f.x, f.y) - 24 * zoomScale);
         if (fx < -120 || fx > w + 120 || fy < -60 || fy > h + 60) continue;
         // Subtle pop-in scale on brand-new crits & clean fade-out
         const popScale = f.isCrit && f.life > 0.62 ? 1.14 : 1.0;
@@ -2394,6 +2395,26 @@ export function installArenaQuarterViewMode(): void {
           const drawH = stamp.h * sc;
           const sidePad = compactMobile && drawW > 120 ? 64 : 10;
           const clampedFx = Math.max(drawW * 0.5 + sidePad, Math.min(w - drawW * 0.5 - sidePad, fx));
+          // Stagger overlapping non-numeric skill/potion/status callouts (incl. short [Jab]/[찌르기]) into clean vertical lanes
+          if (/[A-Za-z가-힣\[]/.test(f.text)) {
+            const boxL = clampedFx - drawW * 0.5;
+            const boxR = clampedFx + drawW * 0.5;
+            for (let attempt = 0; attempt < 4; attempt++) {
+              const boxT = fy - drawH * 0.5;
+              const boxB = fy + drawH * 0.5;
+              const overlaps = placedCallouts.some(
+                (b) => boxL < b.r + 4 && boxR > b.l - 4 && boxT < b.b + 2 && boxB > b.t - 2,
+              );
+              if (!overlaps) break;
+              fy -= Math.round(drawH + 3);
+            }
+            placedCallouts.push({
+              l: boxL,
+              r: boxR,
+              t: fy - drawH * 0.5,
+              b: fy + drawH * 0.5,
+            });
+          }
           ctx.drawImage(
             stamp.canvas,
             clampedFx - drawW * 0.5,

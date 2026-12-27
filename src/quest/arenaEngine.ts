@@ -4690,17 +4690,18 @@ export class QuestArenaEngine {
       ctx.restore();
     }
 
-    // 9. Floating Damage / Loot Text (Pre-rendered outlined text stamps + mobile HUD margin clamping for wide callouts)
+    // 9. Floating Damage / Loot Text (Pre-rendered outlined text stamps + mobile HUD margin clamping + callout lane de-collision)
     if (this.floatingNums.length > 0) {
       ctx.save();
       const isCompactArena = viewW * zoomScale < 640;
       const calloutSidePad = isCompactArena ? 74 / zoomScale : 24 / zoomScale;
       const maxCalloutW = Math.max(96, viewW - calloutSidePad * 2);
+      const placedCallouts: Array<{ l: number; r: number; t: number; b: number }> = [];
       for (let i = 0; i < this.floatingNums.length; i++) {
         const f = this.floatingNums[i];
         if (f.x < viewMinX || f.x > viewMaxX || f.y < viewMinY || f.y > viewMaxY) continue;
         let fx = Math.round(f.x);
-        const fy = Math.round(f.y);
+        let fy = Math.round(f.y);
         ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
         const stamp = this.getFloatingTextSprite(ctx, f.text, f.color, Boolean(f.isCrit));
         if (stamp) {
@@ -4721,6 +4722,20 @@ export class QuestArenaEngine {
             } else {
               fx = Math.round(camX + viewW * 0.5);
             }
+          }
+          if (/[A-Za-z가-힣\[]/.test(f.text)) {
+            const boxL = fx - drawHw;
+            const boxR = fx + drawHw;
+            for (let attempt = 0; attempt < 4; attempt++) {
+              const boxT = fy - drawHh;
+              const boxB = fy + drawHh;
+              const overlaps = placedCallouts.some(
+                (b) => boxL < b.r + 4 && boxR > b.l - 4 && boxT < b.b + 2 && boxB > b.t - 2,
+              );
+              if (!overlaps) break;
+              fy -= Math.round(drawH + 3);
+            }
+            placedCallouts.push({ l: boxL, r: boxR, t: fy - drawHh, b: fy + drawHh });
           }
           ctx.drawImage(stamp.canvas, fx - drawHw, fy - drawHh, drawW, drawH);
         } else {
