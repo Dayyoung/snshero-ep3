@@ -237,9 +237,11 @@ export function writeQuestSave(save: QuestSaveData): void {
 export function clearQuestSave(): void {
   try {
     window.localStorage.removeItem(QUEST_SAVE_KEY);
+    window.localStorage.removeItem('dia_rpg_profile_v1');
     window.localStorage.removeItem('snshero_quest_tut_field_v1');
     window.localStorage.removeItem('snshero_quest_tut_tower_v1');
     window.localStorage.removeItem('snshero_quest_tut_village_v1');
+    window.dispatchEvent(new CustomEvent('snshero:quest-save-cleared'));
   } catch {
     // ignore
   }
