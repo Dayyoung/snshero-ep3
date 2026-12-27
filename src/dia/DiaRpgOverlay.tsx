@@ -713,7 +713,7 @@ export const DiaRpgOverlay: React.FC = () => {
                               : 'Fine-tune anytime in Menu → Skill Tree'}
                           </span>
                         </div>
-                        <div className="max-h-[40dvh] overflow-y-auto overscroll-contain pr-0.5">
+                        <div className="sm:max-h-[40dvh] sm:overflow-y-auto sm:overscroll-contain pr-0.5">
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                             {ep4Presets.map((preset) => {
                               const active = ep4BuildId === preset.id;
@@ -799,7 +799,7 @@ export const DiaRpgOverlay: React.FC = () => {
                             {lang === 'ko' ? selectedCls.titleKo : selectedCls.titleEn}
                           </span>
                         </div>
-                        <p className="text-[10px] font-semibold leading-snug text-[#574b42]">
+                        <p className="hidden text-[10px] font-semibold leading-snug text-[#574b42] sm:block">
                           {selectedCls.trees.map((t) => (lang === 'ko' ? t.nameKo : t.nameEn)).join(' · ')}
                         </p>
                         <div className="dia-tabular flex flex-wrap gap-1.5 text-[10px] font-bold text-[#241c17]">

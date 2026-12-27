@@ -5795,12 +5795,12 @@ export class BrowserQuestEngine {
         this.pushFloatingText(
           this.player.x + 8,
           this.player.y - 18,
-          this.lang === 'ko' ? `🎣 ${tier}단계 보물! [${pickedDrop.labelKo}]` : `🎣 T${tier} Treasure! [${pickedDrop.labelEn}]`,
+          this.lang === 'ko' ? `${tier}단계 보물! [${pickedDrop.labelKo}]` : `T${tier} Treasure! [${pickedDrop.labelEn}]`,
           pickedDrop.groundColor || '#38bdf8',
           now,
         );
-        const labelKo = `🎣 ${tier}단계 보물 인양! [${pickedDrop.labelKo}] (D2 가방 지급)`;
-        const labelEn = `🎣 Tier ${tier} Sunken Treasure [${pickedDrop.labelEn}]! (Added to D2 Bag)`;
+        const labelKo = `${tier}단계 보물 인양! [${pickedDrop.labelKo}] (D2 가방 지급)`;
+        const labelEn = `Tier ${tier} Sunken Treasure [${pickedDrop.labelEn}]! (Added to D2 Bag)`;
         this.showToast(this.lang === 'ko' ? labelKo : labelEn);
         this.persistSave(true);
         this.emitHud();
@@ -5837,19 +5837,19 @@ export class BrowserQuestEngine {
       this.player.x + 8,
       this.player.y - 18,
       this.lang === 'ko'
-        ? `${quality === 'perfect' ? '★퍼펙트! ' : '🎣 '}${tier}단계 ${caught.ko} +${goldGain}G`
-        : `${quality === 'perfect' ? '★PERFECT! ' : '🎣 '}T${tier} ${caught.en} +${goldGain}G`,
+        ? `${quality === 'perfect' ? '★퍼펙트! ' : ''}${tier}단계 ${caught.ko} +${goldGain}G`
+        : `${quality === 'perfect' ? '★PERFECT! ' : ''}T${tier} ${caught.en} +${goldGain}G`,
       quality === 'perfect' || tier >= 4 ? '#facc15' : '#7dd3fc',
       now,
     );
     const labelKo =
       quality === 'perfect'
         ? `★ PERFECT! (${tier}단계) [${caught.ko}] ${sizeCm}cm (+${goldGain}G)`
-        : `🎣 (${tier}단계) [${caught.ko}] ${sizeCm}cm 성공! (+${goldGain}G)`;
+        : `(${tier}단계) [${caught.ko}] ${sizeCm}cm 성공! (+${goldGain}G)`;
     const labelEn =
       quality === 'perfect'
         ? `★ PERFECT! (Tier ${tier}) [${caught.en}] ${sizeCm}cm (+${goldGain}G)`
-        : `🎣 (Tier ${tier}) Caught [${caught.en}] ${sizeCm}cm! (+${goldGain}G)`;
+        : `(Tier ${tier}) Caught [${caught.en}] ${sizeCm}cm! (+${goldGain}G)`;
     this.showToast(this.lang === 'ko' ? labelKo : labelEn);
     this.persistSave(true);
     this.emitHud();

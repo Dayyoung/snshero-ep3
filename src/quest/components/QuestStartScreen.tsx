@@ -20,8 +20,6 @@ type Props = {
   onInstallPwa?: () => void;
 };
 
-const villageArt = '/quest-assets/webtoon';
-
 export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, onStart, onLanguage, onMap, onCredits, onReset, canShowInstallPwa, onInstallPwa }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   const ko = lang === 'ko';
@@ -50,16 +48,18 @@ export function QuestStartScreen({ hud, lang, strings, heroName, onNameChange, o
         </header>
 
         <div className="grid md:grid-cols-[1.06fr_1fr]">
-          <div aria-hidden="true" className="relative isolate h-[clamp(96px,18dvh,154px)] overflow-hidden border-b border-[#9b886d] bg-[#eac690] md:h-auto md:min-h-[430px] md:border-r md:border-b-0">
-            <div className="quest-village-sun absolute top-[15%] right-[13%] h-10 w-10 bg-[#fff1b7] md:h-[74px] md:w-[74px]" />
-            <div className="quest-village-hills pointer-events-none absolute inset-x-0 bottom-0 h-[68%] bg-[#a9ae78]" />
-            <div className="quest-village-field pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[#6e8056]" />
-            <span className="absolute top-2.5 left-2.5 z-20 bg-[#241c17] px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-[#fff1d2] md:top-5 md:left-5">
+          <div aria-hidden="true" className="relative isolate h-[clamp(140px,24dvh,200px)] overflow-hidden border-b border-[#9b886d] bg-[#2a2118] md:h-auto md:min-h-[430px] md:border-r md:border-b-0">
+            <img
+              src="/dia-assets/ui-vfx/bg_elwin_title_keyart.webp"
+              alt=""
+              decoding="async"
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#241c17]/45 via-transparent to-[#241c17]/15" />
+            <span className="absolute top-2.5 left-2.5 z-20 border border-[#d4af37]/50 bg-[#241c17]/90 px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-[#fff1d2] md:top-5 md:left-5">
               {ko ? '엘윈마을' : 'ELWIN VILLAGE'}
             </span>
-            <img src={`${villageArt}/buildings/elwin_library.webp`} alt="" decoding="async" draggable={false} className="absolute bottom-[8%] left-[20%] h-[84%] w-auto object-contain md:bottom-[16%] md:left-[4%] md:h-[65%]" />
-            <img src={`${villageArt}/actors/clotharmor.webp`} alt="" decoding="async" draggable={false} className="absolute right-[19%] bottom-[4%] h-[88%] w-auto object-contain md:right-[12%] md:h-[65%]" />
-            <img src={`${villageArt}/actors/rat.webp`} alt="" decoding="async" draggable={false} className="absolute right-[7%] bottom-[4%] h-[26%] w-auto object-contain md:right-[5%] md:bottom-[7%] md:h-[13%]" />
           </div>
 
           <form onSubmit={onStart} className="flex min-w-0 flex-col justify-center px-4 py-5 sm:px-7 md:px-8 md:py-8">

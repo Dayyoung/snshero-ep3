@@ -2511,6 +2511,7 @@ export const QuestApp: React.FC = () => {
             !hud.worldMapOverview &&
             !activeModal &&
             !hud.pendingFacilityModal &&
+            !actFloralBanner &&
             !hud.isDead &&
             !activeArenaReq &&
             !siegeOpen &&

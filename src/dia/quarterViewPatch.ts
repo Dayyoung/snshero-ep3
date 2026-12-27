@@ -707,11 +707,11 @@ function drawNameplateAndHp(
   const left = clampedX - pillW * 0.5;
   const right = clampedX + pillW * 0.5;
   let drawY = y;
-  for (let bump = 0; bump < 3; bump++) {
+  for (let bump = 0; bump < 5; bump++) {
     const top = drawY - pillH * 0.5;
     const bottom = drawY + pillH * 0.5;
     const hit = nameplatePlacedRects.some(
-      (rc) => left < rc.r + 3 && right > rc.l - 3 && top < rc.b + 2 && bottom > rc.t - 2,
+      (rc) => left < rc.r + 6 && right > rc.l - 6 && top < rc.b + 2 && bottom > rc.t - 2,
     );
     if (!hit) break;
     drawY -= pillH + 3;

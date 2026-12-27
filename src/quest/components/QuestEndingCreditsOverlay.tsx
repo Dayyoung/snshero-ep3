@@ -177,46 +177,49 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
       className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#060812]/95 p-4 text-center backdrop-blur-md"
     >
       {phase === 'CREDITS' ? (
-        <div className="relative flex w-full max-w-2xl flex-col items-center gap-4">
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl border-2 border-amber-400/50 bg-black shadow-2xl">
-            {cutscenes.map((src, idx) =>
-              idx <= slideIdx + 1 ? (
-                <img
-                  key={src}
-                  src={src}
-                  decoding="async"
-                  aria-hidden={idx !== slideIdx}
-                  alt={isKo ? `제40화 엔딩 컷신 ${idx + 1}` : `EP 40 ending cutscene ${idx + 1}`}
-                  className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 motion-reduce:transition-none ${
-                    idx === slideIdx ? 'scale-105 opacity-100 motion-reduce:scale-100' : 'scale-100 opacity-0'
-                  }`}
-                />
-              ) : null,
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/40" />
-            <div className="absolute right-3 top-3 flex items-center gap-2">
-              <span className="rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
-                {slideIdx + 1} / {cutscenes.length}
-              </span>
-              <button
-                type="button"
-                data-testid="quest-ending-skip-btn"
-                onClick={handleSkipCredits}
-                aria-label={isKo ? '엔딩 크레딧 건너뛰기' : 'Skip ending credits'}
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-amber-300/60 bg-black/75 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/20"
-              >
-                <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{isKo ? '건너뛰기' : 'Skip'}</span>
-              </button>
+        <div className="relative flex w-full max-w-2xl flex-col items-center gap-3 font-mono">
+          <div className="w-full overflow-hidden rounded-sm border-2 border-amber-400/60 bg-[#0d101b] shadow-2xl">
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
+              {cutscenes.map((src, idx) =>
+                idx <= slideIdx + 1 ? (
+                  <img
+                    key={src}
+                    src={src}
+                    decoding="async"
+                    aria-hidden={idx !== slideIdx}
+                    alt={isKo ? `제40화 엔딩 컷신 ${idx + 1}` : `EP 40 ending cutscene ${idx + 1}`}
+                    className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 motion-reduce:transition-none ${
+                      idx === slideIdx ? 'scale-105 opacity-100 motion-reduce:scale-100' : 'scale-100 opacity-0'
+                    }`}
+                  />
+                ) : null,
+              )}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/55 to-transparent" />
+              <div className="absolute right-2.5 top-2.5 flex items-center gap-2">
+                <span className="rounded-sm border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
+                  {slideIdx + 1} / {cutscenes.length}
+                </span>
+                <button
+                  type="button"
+                  data-testid="quest-ending-skip-btn"
+                  onClick={handleSkipCredits}
+                  aria-label={isKo ? '엔딩 크레딧 건너뛰기' : 'Skip ending credits'}
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-sm border border-amber-300/70 bg-black/82 px-3.5 py-1.5 text-xs font-black text-amber-200 hover:bg-amber-500/25"
+                >
+                  <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isKo ? '건너뛰기' : 'Skip'}</span>
+                </button>
+              </div>
             </div>
-            <div aria-live="polite" className="absolute bottom-3 left-4 right-4 text-left">
-              <div className="text-[11px] font-black tracking-widest text-amber-400 uppercase">
+            {/* Dedicated dark cinema caption letterbox below the 16:9 cutscene so artwork stays 100% unobstructed */}
+            <div aria-live="polite" className="border-t border-amber-400/35 bg-[#0c0e17] px-4 py-3.5 text-left sm:px-5 sm:py-4">
+              <div className="text-[10px] font-black tracking-widest text-amber-400 uppercase sm:text-[11px]">
                 {isKo ? activeCredit.labelKo : activeCredit.labelEn}
               </div>
-              <h2 id={titleId} className="text-lg font-black text-white sm:text-2xl">
+              <h2 id={titleId} className="mt-1 text-base font-black text-white sm:text-xl">
                 {isKo ? activeCredit.titleKo : activeCredit.titleEn}
               </h2>
-              <div className="text-xs font-medium text-slate-200 sm:text-sm">
+              <div className="mt-1 text-xs font-medium leading-relaxed text-slate-300 sm:text-sm">
                 {isKo ? activeCredit.subKo : activeCredit.subEn}
               </div>
             </div>
@@ -229,7 +232,7 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
           </div>
         </div>
       ) : (
-        <div className="bq-parchment-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-sm p-4 text-center shadow-2xl sm:p-5">
+        <div className="bq-parchment-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-sm p-4 text-center font-mono shadow-2xl sm:p-5">
           <img
             src={getDiaUiVfxUrl('ui_victory_crest')}
             alt=""
@@ -244,44 +247,46 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
           </div>
 
           <h2 id={titleId} className="bq-text-gold text-lg font-black sm:text-xl">
-            {isKo ? '제40화 대단원 완결 · 환생 안내' : 'Episode 40 Complete · Reincarnation'}
+            {isKo ? '제40화 완결 · 환생 안내' : 'Episode 40 · Reincarnation'}
           </h2>
-          <p className="mt-1.5 text-xs font-bold text-[#3f382d]">
+          <p className="mt-1.5 text-xs font-bold leading-relaxed text-[#3f382d]">
             {isKo ? banner.victoryMentKo : banner.victoryMentEn}
           </p>
 
-          <div className="bq-row mt-3.5 space-y-2 p-3 text-left text-xs text-[#231f1a]">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-extrabold text-amber-900">
-              <span>{isKo ? '새 여정 회차' : 'Next Cycle'}</span>
-              <span className="text-right">
+          <div className="bq-row mt-3.5 divide-y divide-[#ded3c7] px-3 py-1 text-left text-xs text-[#231f1a]">
+            <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+              <span className="font-extrabold text-[#574b42]">{isKo ? '새 여정 회차' : 'Next Cycle'}</span>
+              <span className="font-black text-amber-900 sm:text-right">
                 {isKo
-                  ? `환생 ${nextReinc}회차 · 제1화부터 다시 시작`
+                  ? `환생 ${nextReinc}회차 · 제1화부터 재시작`
                   : `NG+${nextReinc} · Restart from Episode 1`}
               </span>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-bold text-rose-800">
-              <span>{isKo ? '적 강화 배율' : 'Enemy Scaling'}</span>
-              <span className="text-right">
+            <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+              <span className="font-extrabold text-[#574b42]">{isKo ? '적 강화 배율' : 'Enemy Scaling'}</span>
+              <span className="font-black text-rose-800 sm:text-right">
                 {isKo
-                  ? `모든 적 체력 +${nextReinc * 45}% · 공격력 +${Math.round(nextReinc * 1.5)}`
+                  ? `체력 +${nextReinc * 45}% · 공격력 +${Math.round(nextReinc * 1.5)}`
                   : `Foes HP +${nextReinc * 45}% · ATK +${Math.round(nextReinc * 1.5)}`}
               </span>
             </div>
             <div
               data-testid="quest-reincarnation-res-penalty-row"
-              className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-bold text-amber-900"
+              className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2"
             >
-              <span>{isKo ? `난이도 저항 패널티 (${nextDiff.tierKo})` : `Difficulty Res Penalty (${nextDiff.tierEn})`}</span>
-              <span className="text-right text-rose-700">
+              <span className="font-extrabold text-[#574b42]">
+                {isKo ? `저항 패널티 (${nextDiff.tierKo})` : `Res Penalty (${nextDiff.tierEn})`}
+              </span>
+              <span className="font-black text-rose-700 sm:text-right">
                 {isKo ? `모든 원소 저항 ${nextDiff.resPenalty}%` : `All Resistances ${nextDiff.resPenalty}%`}
               </span>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-bold text-emerald-800">
-              <span>{isKo ? '계승 · 환생 보너스' : 'Carried & Bonus'}</span>
-              <span className="text-right">
+            <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+              <span className="font-extrabold text-[#574b42]">{isKo ? '계승 · 보너스' : 'Carried & Bonus'}</span>
+              <span className="font-black text-emerald-800 sm:text-right">
                 {isKo
-                  ? `Lv.${level} · 성물·장비 유지 (+공격 ${nextReinc * 6} · +HP ${nextReinc * 25})`
-                  : `Keep Lv.${level}, Relics & Gear (+${nextReinc * 6} ATK, +${nextReinc * 25} HP)`}
+                  ? `Lv.${level} · 성물·장비 (+${nextReinc * 6} ATK, +${nextReinc * 25} HP)`
+                  : `Lv.${level}, Relics & Gear (+${nextReinc * 6} ATK, +${nextReinc * 25} HP)`}
               </span>
             </div>
           </div>

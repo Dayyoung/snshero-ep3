@@ -8781,3 +8781,10 @@
 - **주요 수정 파일**: `src/quest/standalone/QuestCinemaPage.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/standalone/QuestLastWarPage.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v47`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 모바일 극장 적응형 FOV로 16:9 스크린 무잘림 달성, 대도서관 모바일 단면 양장본 뷰어(웹툰 2배 가독성), 라스트워·극장 로비 2K 파노라마 배경, `ActFloralTitleBanner`×스테이지 클리어 P0 겹침 차단, AUTO 타이머 불일치·이모지·`40px` 버튼 해소, 오픈월드 명판 Y축 충돌 분산 및 루팅 텍스트 대비 강화.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 11개 화면 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 04:06 — /game 모바일 상용 완성도 집중 개선 Round 28 (Nano Banana 3 2K 엘윈마을 일출 타이틀 키아트·엔딩 크레딧 레터박스·환생 모달 정렬·모닥불 단일 스크롤·낚시 이모지/배너 겹침 제거·도서관 문장 분할)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #22 → `public/dia-assets/ui-vfx/bg_elwin_title_keyart.webp` (`1920×1080`, 누적 64종).
+- **주요 수정 파일**: `src/quest/components/QuestStartScreen.tsx`, `src/quest/components/QuestEndingCreditsOverlay.tsx`, `src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/standalone/QuestCinemaPage.tsx`, `src/dia/quarterViewPatch.ts`, `src/dia/DiaRpgOverlay.tsx`, `public/sw.js` (`v48`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 타이틀 화면 단색 CSS 언덕→2K 일출 키아트 전면 교체, 엔딩 크레딧 16:9 하단 전용 레터박스 자막·환생 모달 대칭 스택, 낚시 버튼×액트 배너 겹침 및 `🎣` 이모지 제거, 도서관 1페이지 문장 경계 분할 무잘림, 극장 원형 별빛, 모닥불 단일 스크롤 및 태블릿 명판 여백 확장.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`768×1024`(EN)·`1280×800`(EN) 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).

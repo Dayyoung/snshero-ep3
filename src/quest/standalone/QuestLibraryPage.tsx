@@ -31,7 +31,7 @@ interface WebtoonManifestEntry {
 type LibraryStage = 'lobby' | 'shelf' | 'opening' | 'reading';
 type ShelfKind = 'novel' | 'webtoon';
 
-function paginateText(raw: string, charsPerPage = 440): string[] {
+function paginateText(raw: string, charsPerPage = 400, firstPageChars = 310): string[] {
   const cleanedLines = (raw || '')
     .replace(/\r/g, '')
     .split('\n')
@@ -48,12 +48,45 @@ function paginateText(raw: string, charsPerPage = 440): string[] {
   const paragraphs = clean.split(/\n{2,}/);
   const pages: string[] = [];
   let buf = '';
-  for (const p of paragraphs) {
-    if ((buf + '\n\n' + p).length > charsPerPage && buf.trim().length > 0) {
-      pages.push(buf.trim());
-      buf = p;
-    } else {
-      buf = buf ? `${buf}\n\n${p}` : p;
+
+  const currentLimit = () => (pages.length === 0 ? firstPageChars : charsPerPage);
+
+  const splitChunk = (text: string, maxLen: number): [string, string] => {
+    if (text.length <= maxLen) return [text, ''];
+    const slice = text.slice(0, maxLen);
+    // Prefer splitting cleanly at sentence boundary, then space boundary
+    const sentMatch = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '), slice.lastIndexOf('다.'));
+    if (sentMatch >= Math.floor(maxLen * 0.55)) {
+      const cut = sentMatch + (slice.slice(sentMatch, sentMatch + 2) === '다.' ? 2 : 1);
+      return [text.slice(0, cut).trim(), text.slice(cut).trim()];
+    }
+    const sp = slice.lastIndexOf(' ');
+    if (sp >= Math.floor(maxLen * 0.5)) {
+      return [text.slice(0, sp).trim(), text.slice(sp + 1).trim()];
+    }
+    return [slice.trim(), text.slice(maxLen).trim()];
+  };
+
+  for (const rawP of paragraphs) {
+    let p = rawP.trim();
+    while (p.length > 0) {
+      const limit = currentLimit();
+      if (!buf) {
+        if (p.length <= limit) {
+          buf = p;
+          p = '';
+        } else {
+          const [head, rest] = splitChunk(p, limit);
+          pages.push(head);
+          p = rest;
+        }
+      } else if (buf.length + 2 + p.length <= limit) {
+        buf = `${buf}\n\n${p}`;
+        p = '';
+      } else {
+        pages.push(buf.trim());
+        buf = '';
+      }
     }
   }
   if (buf.trim()) pages.push(buf.trim());
@@ -552,7 +585,7 @@ export const QuestLibraryPage: React.FC = () => {
   };
 
   const selectedEpMeta = episodes[selectedEp - 1] || episodes[0];
-  const novelPages = useMemo(() => paginateText(novelText, 440), [novelText]);
+  const novelPages = useMemo(() => paginateText(novelText, 400, 310), [novelText]);
   const webtoonPanels = useMemo(() => {
     const arr = isKo ? selectedEpMeta.koPanels : selectedEpMeta.enPanels;
     return arr.length > 0 ? arr : selectedEpMeta.koPanels;

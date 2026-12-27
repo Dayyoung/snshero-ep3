@@ -685,3 +685,23 @@
   5. `src/quest/components/QuestModals.tsx`, `src/dia/DiaRpgOverlay.tsx`: 선택/대화/클리어 모달 AUTO 카운트다운을 단일 정밀 소수점 타이머로 통일, `dia-stat-auto-banner` `⏱` 이모지 제거 및 `min-h-[44px]` 승격.
   6. `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v47`): `drawNameplateAndHp` 프레임별 바운딩박스 Y축 자동 충돌 분산 도입, `floatingTexts` 월드맵 가드·`lineJoin='round'` 4px 외곽선·저품질 회색 텍스트 명도 상향(`#f3f4f6`), SW 캐시 `v47` 갱신.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 극장 로비/착석·도서관 소설/웹툰·라스트워·마을 명판/대화·스테이지 클리어 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R28` (2026-12-28 04:06 KST) — Google Flow Nano Banana 3 2K 엘윈마을 일출 타이틀 키아트·엔딩 크레딧/환생 모달 상용 레이아웃·모닥불 클래스 선택 모바일 단일 스크롤·보트 낚시 이모지/배너 겹침 제거·도서관 문장 분할·극장 원형 보케 별빛 (Round 28)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 1종 (누적 64종)**:
+  - **Sheet #22 (`Fantasy_village_landscape_panorama_2dbef1ba.jpg`)** → `public/dia-assets/ui-vfx/bg_elwin_title_keyart.webp` (`1920×1080` 최적화 WebP `345 KB` — 엘윈마을 황금 일출·돔 대도서관·별빛 분수 광장·물레방아·목조 다리 키아트 파노라마).
+- **실플레이 진단 항목 (`360×740`·`375×812`·`844×390`·`768×1024`·`1280×800` 극단 뷰포트 및 미검증 모달 전수 감사)**:
+  1. 타이틀 화면(`QuestStartScreen.tsx`) 엘윈마을 일러스트 영역이 단색 CSS 사각형 언덕 3개 + 정사각형 해(`#fff1b7`)로 구성돼 첫인상이 아마추어스러움.
+  2. 제40화 엔딩 크레딧(`QuestEndingCreditsOverlay.tsx`) 텍스트가 왕의 황금 갑옷 아트워크 위 65%를 가리며 대비가 낮고, 환생 모달 4개 스탯 행이 모바일에서 좌/우 정렬이 뒤섞여 `HP)`가 우측에 홀로 뜸.
+  3. 보트 항해 시 `Go Fishing` 버튼이 `ACT 1 BEGINS` 꽃장식 배너 밑에서 겹쳐 클릭을 방해하고, 낚시 결과 토스트/카드에 `🎣` 이모지가 남아 있음.
+  4. 엘윈 대도서관 1페이지(`CHAPTER 01` 헤더 포함)에서 긴 첫 문단 때문에 모바일·데스크톱 모두 하단 마지막 줄이 3px 잘려 보임.
+  5. 모닥불 클래스 선택(`DiaRpgOverlay.tsx`) 모바일에서 빌드 리스트의 중첩 `max-h-[40dvh]` 스크롤 때문에 이중 스크롤 발생, 극장 천장 별빛이 정사각형 점으로 렌더링, 태블릿(`768×1024`)에서 밀집 명판이 3px 스침.
+- **주요 수정 내역**:
+  1. `src/quest/components/QuestStartScreen.tsx`: 단색 CSS 언덕·사각 해 제거 → 2K `bg_elwin_title_keyart.webp` 엘윈마을 일출 키아트 파노라마 전면 적용.
+  2. `src/quest/components/QuestEndingCreditsOverlay.tsx`: 16:9 컷신 하단에 전용 다크 시네마 레터박스 자막 영역 분리(아트워크 100% 비가림)·`rounded-sm` 통일, 환생 모달 4개 스탯 행 모바일 수직 스택 + 헤어라인 구분선(`divide-y`) 적용 및 제목 `Episode 40 · Reincarnation` 정리.
+  3. `src/quest/QuestApp.tsx`, `src/quest/engine.ts`: `quest-boat-fish-btn`에 `!actFloralBanner` 가드 추가, `castBoatFishing` 내 모든 `🎣` 이모지 제거.
+  4. `src/quest/standalone/QuestLibraryPage.tsx`: `paginateText`에 1페이지 전용 예산(`310`자) 및 문장 경계 분할 로직 추가해 모바일·데스크톱 전 페이지 하단 잘림 0건 달성.
+  5. `src/quest/standalone/QuestCinemaPage.tsx`, `src/dia/quarterViewPatch.ts`, `src/dia/DiaRpgOverlay.tsx`, `public/sw.js` (`v48`): 천장 별빛 `softDotTex` 원형 보케 적용, 오픈월드 명판 충돌 분산 5단계·가로 여백 6px 확대, 모닥불 빌드 리스트 모바일 단일 스크롤(`sm:max-h-[40dvh] sm:overflow-y-auto`) 및 하단 덱 슬림화.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`768×1024`(EN)·`1280×800`(EN) 엔딩 크레딧/환생·모닥불 클래스 선택·대도서관 1페이지·극장 별빛·태블릿 명판 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).

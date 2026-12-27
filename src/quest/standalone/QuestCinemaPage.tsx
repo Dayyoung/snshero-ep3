@@ -340,7 +340,23 @@ export const QuestCinemaPage: React.FC = () => {
             scene.add(cove);
           }
 
-          // Twinkling ceiling starlight dots
+          // Soft circular bokeh texture for starlight ceiling & dust motes (no square pixels!)
+          const makeSoftDotTex = () => {
+            const c = document.createElement('canvas');
+            c.width = 32;
+            c.height = 32;
+            const ctx = c.getContext('2d')!;
+            const g = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.45, 'rgba(255,255,255,0.5)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 32, 32);
+            return new THREE.CanvasTexture(c);
+          };
+          const softDotTex = makeSoftDotTex();
+
+          // Twinkling ceiling starlight dots (soft circular glow!)
           const starCount = 110;
           const starPos = new Float32Array(starCount * 3);
           for (let i = 0; i < starCount; i++) {
@@ -353,7 +369,15 @@ export const QuestCinemaPage: React.FC = () => {
           scene.add(
             new THREE.Points(
               starGeo,
-              new THREE.PointsMaterial({ color: '#fef9c3', size: 0.08, transparent: true, opacity: 0.72 }),
+              new THREE.PointsMaterial({
+                color: '#fef9c3',
+                map: softDotTex,
+                size: 0.12,
+                transparent: true,
+                opacity: 0.78,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+              }),
             ),
           );
 
@@ -442,21 +466,6 @@ export const QuestCinemaPage: React.FC = () => {
           innerBeam.quaternion.copy(beamQuat);
           scene.add(innerBeam);
 
-          // Soft circular bokeh texture for dust motes (no square pixels!)
-          const makeSoftDotTex = () => {
-            const c = document.createElement('canvas');
-            c.width = 32;
-            c.height = 32;
-            const ctx = c.getContext('2d')!;
-            const g = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
-            g.addColorStop(0, 'rgba(255,255,255,1)');
-            g.addColorStop(0.45, 'rgba(255,255,255,0.5)');
-            g.addColorStop(1, 'rgba(255,255,255,0)');
-            ctx.fillStyle = g;
-            ctx.fillRect(0, 0, 32, 32);
-            return new THREE.CanvasTexture(c);
-          };
-
           // Floating illuminated dust motes drifting inside the projector beam
           const dustCount = 110;
           const dustPositions = new Float32Array(dustCount * 3);
@@ -475,7 +484,7 @@ export const QuestCinemaPage: React.FC = () => {
             dustGeo,
             new THREE.PointsMaterial({
               color: isConcertMode ? '#fef08a' : '#e0f2fe',
-              map: makeSoftDotTex(),
+              map: softDotTex,
               size: 0.065,
               transparent: true,
               opacity: 0.42,
