@@ -1562,7 +1562,7 @@ export function setDiaPlayersCount(count: number): void {
   runtimeState.profile.playersCount = clamped;
   notify(
     runtimeState.lang === 'ko'
-      ? `/players ${clamped} 적용 — 몬스터 NoDrop 확률이 디아블로 2 공식대로 감소합니다.`
+      ? `/players ${clamped} 적용 — 몬스터 NoDrop 확률이 디아블로 II 공식대로 감소합니다.`
       : `/players ${clamped} set — Monster NoDrop odds reduced per D2 formula.`,
   );
 }

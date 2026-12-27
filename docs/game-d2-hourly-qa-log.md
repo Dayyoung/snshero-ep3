@@ -962,3 +962,22 @@
   4. `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaSkillTreePanel.tsx`: 잔존 `디아블로2`/`Diablo 2` 표기 4건 → `디아블로 II`/`Diablo II` 완전 통일.
   5. `public/sw.js`: 캐시 버전 `v57` 승격.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 산타 이벤트/패치 공지·우편함·월드맵·월드 레이드(`Ancient Flame Dragon Ignion`) 및 모바일/데스크톱(`1280×800`) EP 12 별빛 성소·EP 32 버드나무 꿈 실전투 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errs=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R44` (2026-12-28 07:20 KST) — Google Flow `Nano Banana 3 (2K, 높음)` 오픈월드 핵심 바닥 2종 + 무지개 동산 바닥 심리스 교체(Sheet #41 `meadow_grass`·Sheet #42 `whimsy_floor_tile`·Sheet #43 `village_cobble` · 누적 90종 · `sw.js v58`)·캐릭터 오델로 영문 1줄 정렬·독립 도서관 `터치`/`Tap` 정비·잔여 `디아블로 II` 표기 100% 통일 (Round 44)
+- **실플레이 진단 항목 (`375×812` KO/EN 말 탑승 필드·오델로·무한탑·중앙 성채 공성전 + `public/dia-assets/world/tiles/*` & `whimsy_floor_tile` 2×2 타일링 감사)**:
+  1. 오픈월드 최다 노출 바닥인 `meadow_grass.webp`(첫 화면·라이트헤븐 들판·엘윈 기지마을·8직업 모닥불 선택창), `village_cobble.webp`(엘윈 기지마을 광장·도로), 그리고 비밀 스테이지 `whimsy_floor_tile.webp`(무지개 동산)에 뚜렷한 직사각형 그리드 이음매가 노출됨.
+  2. `CharacterOthelloModal` 모바일 `375px` 영문 화면에서 스코어보드(`Kadan: 2 vs AI: 2`) 폭 때문에 난이도 버튼(`Easy / Mid / Hard`)이 다음 줄로 밀려남(한국어는 1줄 정렬).
+  3. 독립 대도서관(`QuestLibraryPage.tsx`)에 마지막 PC 문구(`클릭`/`Click`)가 잔존하고, `diaBuildPresets.ts`·`diaRpgState.ts`·`diaEngineBridge.ts`에 마지막 4건의 `디아블로2`/`디아블로 2` 표기가 남아 있음.
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, `1:1`)**:
+  - **Sheet #41**: `public/dia-assets/world/tiles/meadow_grass.webp` (`512×512` 2-컷 Efros-Freeman Quilted, `41.3 KB`, `quilt_h=2.93`, `quilt_v=2.18`, `lum=107.1` — 따뜻한 햇살 아래 클로버·들꽃이 어우러진 젤다풍 초원 잔디)
+  - **Sheet #42**: `public/quest-assets/arena/whimsy_floor_tile.webp` (`768×768` 2-컷 Efros-Freeman Quilted, `quilt_h=1.99`, `quilt_v=1.66` — 파스텔 꽃밭 무지개 동산 바닥 · 전 17/17 타일 아레나 바닥 100% 심리스 달성!)
+  - **Sheet #43**: `public/dia-assets/world/tiles/village_cobble.webp` (`512×512` 2-컷 Efros-Freeman Quilted, `87.3 KB`, `quilt_h=4.77`, `quilt_v=3.58`, `lum=145.7` — 따뜻한 사암 엘윈 마을 광장 조약돌 바닥 + 틈새 작은 이끼)
+- **주요 코드 수정 내역**:
+  1. `src/quest/components/CharacterOthelloModal.tsx`: 모바일 스코어보드/난이도 패딩·아이콘 미세 조정으로 영문/한국어 모두 `375px` 1줄 정렬 달성.
+  2. `src/quest/standalone/QuestLibraryPage.tsx`: 책 본문 `클릭`/`Click` → `터치`/`Tap` 정리(전 독립 시설 0건 달성).
+  3. `src/dia/diaBuildPresets.ts`, `src/dia/diaRpgState.ts`, `src/dia/diaEngineBridge.ts`: 마지막 `디아블로2`/`디아블로 2` → `디아블로 II` 100% 통일.
+  4. `public/sw.js`: 캐시 버전 `v58` 승격.
+- **검증**: 정적 에셋 471개 전수 감사 `missing=0`, `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) + `1280×800` 필드·엘윈 기지마을·오델로·무한탑·중앙 성채 공성전·전직 제단 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).

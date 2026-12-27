@@ -297,15 +297,15 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
         {/* Scrollable Body keeps 8x8 board strictly square on compact mobile heights */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2.5">
         {/* Hero Piece Picker + Difficulty + Scoreboard */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className={`${overlaySection} flex items-center gap-2 px-2.5 py-1.5`}>
-            <img src={hero.img} alt={isKo ? hero.nameKo : hero.nameEn} className="h-7 w-7 rounded-full border border-[#365f4d] object-cover" />
-            <span className="text-xs font-bold text-[#286044] tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className={`${overlaySection} flex items-center gap-1.5 px-2 py-1.5`}>
+            <img src={hero.img} alt={isKo ? hero.nameKo : hero.nameEn} className="h-6 w-6 rounded-full border border-[#365f4d] object-cover sm:h-7 sm:w-7" />
+            <span className="text-[11px] font-bold text-[#286044] tabular-nums sm:text-xs">
               {isKo ? hero.nameKo : hero.nameEn}: {counts.player}
             </span>
-            <span className="text-xs font-bold text-[#574b42]">vs</span>
-            <img src={AI_PIECE_IMG} alt={isKo ? '루시안' : 'Lucian'} className="h-7 w-7 rounded-full border border-[#a12f35] object-cover" />
-            <span className="text-xs font-bold text-[#852229] tabular-nums">
+            <span className="text-[11px] font-bold text-[#574b42] sm:text-xs">vs</span>
+            <img src={AI_PIECE_IMG} alt={isKo ? '루시안' : 'Lucian'} className="h-6 w-6 rounded-full border border-[#a12f35] object-cover sm:h-7 sm:w-7" />
+            <span className="text-[11px] font-bold text-[#852229] tabular-nums sm:text-xs">
               AI: {counts.ai}
             </span>
           </div>
@@ -321,7 +321,7 @@ export const CharacterOthelloModal: React.FC<CharacterOthelloModalProps> = ({
                 type="button"
                 aria-pressed={difficulty === d}
                 onClick={() => setDifficulty(d)}
-                className={`${difficulty === d ? overlaySelected : overlaySecondary} px-2.5 text-[11px]`}
+                className={`${difficulty === d ? overlaySelected : overlaySecondary} px-2 text-[11px] sm:px-2.5`}
               >
                 {d === 'easy' ? (isKo ? '초급' : 'Easy') : d === 'normal' ? (isKo ? '중급' : 'Mid') : (isKo ? '고급' : 'Hard')}
               </button>

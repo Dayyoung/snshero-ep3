@@ -8950,3 +8950,9 @@
   - 지옥 `r2_no_build` (38유효전): 전체 `23/38 (60.5%)`, 순수 미투자 **`EP20~40 1/6 (16.7%)`** (`amazon EP40` 6회차 누적 최초 1승, 타 3직업 `0/5`, 6회 누적 `1/52 = 1.9%`; `barbarian EP40` `bMax=35.0M` 이상치 기록)
 - **원칙 준수**: 캐릭터/스킬/아이템 로직 및 적대 요소 수정 **0건** (단일 표본 상승·예외치 08:00 추적).
 - **산출물**: `balance_reports/2026-12-28_0716.md`, `balance_reports/SUMMARY.md`.
+
+
+## 2026-12-28 07:20 — `/game` 모바일 상용 완성도 개선 Round 44 (2K 나노바나나3 오픈월드 초원·마을 조약돌 + 무지개 동산 심리스 교체 · 오델로 영문 1줄 정렬 · 표기 완전 통일)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #41·#42·#43 → `meadow_grass.webp`, `whimsy_floor_tile.webp`, `village_cobble.webp` (누적 **90종**, 전 17/17 아레나 바닥 + 오픈월드 핵심 2종 100% 심리스 달성 · `public/sw.js` `v58`).
+- **주요 수정 파일**: `src/quest/components/CharacterOthelloModal.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/dia/diaBuildPresets.ts`, `src/dia/diaRpgState.ts`, `src/dia/diaEngineBridge.ts`, `public/sw.js`, `public/dia-assets/world/tiles/{meadow_grass,village_cobble}.webp`, `public/quest-assets/arena/whimsy_floor_tile.webp`, `docs/game-d2-hourly-qa-log.md`.
+- **검증**: 정적 에셋 471건 `missing=0`, `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) + `1280×800` 필드·기지마을·오델로·공성전·전직 제단 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

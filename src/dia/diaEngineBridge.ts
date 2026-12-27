@@ -847,7 +847,7 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
     activeEngine?.showToast?.(
       isEn
         ? `Diablo II Monsters & NoDrop scaled to /players ${count}`
-        : `디아블로 2 난이도·드랍율 적용: /players ${count}`,
+        : `디아블로 II 난이도·드랍율 적용: /players ${count}`,
     );
     return true;
   }

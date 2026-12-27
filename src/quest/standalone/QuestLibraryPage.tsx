@@ -1134,8 +1134,8 @@ export const QuestLibraryPage: React.FC = () => {
                 <Maximize2 className="h-3.5 w-3.5 text-amber-300" />
                 <span>
                   {isKo
-                    ? '좌/우 화살표 버튼: 책장 넘김 · 책 본문 클릭: 해당 페이지 단독 확대'
-                    : 'Left/Right Buttons: Flip Pages · Click Page Body: Single-Page Zoom'}
+                    ? '좌/우 화살표 버튼: 책장 넘김 · 책 본문 터치: 해당 페이지 단독 확대'
+                    : 'Left/Right Buttons: Flip Pages · Tap Page Body: Single-Page Zoom'}
                 </span>
               </div>
               <div className="shrink-0 font-black tabular-nums text-amber-300" data-testid="library-spread-indicator">
