@@ -3388,6 +3388,7 @@ export const QuestApp: React.FC = () => {
         !tutorialMode &&
         !activeModal &&
         !menuOpen &&
+        !chatOpen &&
         !showSantaEventModal &&
         !hud?.activeChoice &&
         !hud?.pendingFacilityModal &&

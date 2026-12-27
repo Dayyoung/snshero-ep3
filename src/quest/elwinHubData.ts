@@ -549,8 +549,8 @@ export const ELWIN_HUB_FLOWERS: ElwinHubFlowerCluster[] = [
 export const TAVERN_INTERIOR_SIZE = {
   width: 24,
   height: 16,
-  spawnX: 12,
-  spawnY: 13,
+  spawnX: 10,
+  spawnY: 11,
   exitX: 12,
   exitY: 14,
 };
@@ -660,8 +660,8 @@ export const TAVERN_NPCS: TavernNpcDef[] = [
   {
     id: 'tavern_grimli',
     action: 'chat',
-    x: 11,
-    y: 7,
+    x: 12,
+    y: 6,
     spriteId: 'companion_grimli',
     portraitUrl: PORTRAITS.grimli,
     nameKo: '그림리',

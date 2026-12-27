@@ -3431,6 +3431,93 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         });
       }
 
+      // Bespoke Google Flow Nano Banana 3 (2K) Elwin Tavern Furniture Diorama Props
+      const barImg = getDiaUiVfxImage('prop_tavern_bar');
+      const tableImg = getDiaUiVfxImage('prop_tavern_table');
+      const kegsImg = getDiaUiVfxImage('prop_tavern_kegs');
+
+      // 1. Stacked Oak Ale Kegs & Supply Crate tucked in the warm hearth-right corner
+      const kegPos = proj.worldToScreen(10.8, 3.6);
+      drawQueue.push({
+        sortKey: 10.8 + 3.6 + 0.35,
+        draw: () => {
+          if (!kegsImg) return;
+          const kw = 2.25 * tilePx;
+          ctx.fillStyle = 'rgba(20, 10, 6, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(kegPos.sx, kegPos.sy + tilePx * 0.08, kw * 0.38, kw * 0.14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(kegsImg, kegPos.sx - kw * 0.5, kegPos.sy - kw * 0.86, kw, kw);
+        },
+      });
+
+      // 2. Oak Tavern Bar Counter directly in front of Innkeeper Balian (9,5) with warm brass lantern glow
+      const barPos = proj.worldToScreen(10.2, 6.5);
+      drawQueue.push({
+        sortKey: 10.2 + 6.5 + 0.35,
+        draw: () => {
+          if (!barImg) return;
+          const bw = 2.75 * tilePx;
+          ctx.fillStyle = 'rgba(20, 10, 6, 0.36)';
+          ctx.beginPath();
+          ctx.ellipse(barPos.sx, barPos.sy + tilePx * 0.08, bw * 0.42, bw * 0.15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.drawImage(barImg, barPos.sx - bw * 0.5, barPos.sy - bw * 0.86, bw, bw);
+          const flick = 0.88 + 0.12 * Math.sin(now * 0.0085);
+          const glow = ctx.createRadialGradient(
+            barPos.sx + bw * 0.19,
+            barPos.sy - bw * 0.64,
+            2,
+            barPos.sx + bw * 0.19,
+            barPos.sy - bw * 0.64,
+            bw * 0.44 * flick,
+          );
+          glow.addColorStop(0, 'rgba(253, 224, 71, 0.32)');
+          glow.addColorStop(0.55, 'rgba(249, 115, 22, 0.12)');
+          glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(barPos.sx + bw * 0.19, barPos.sy - bw * 0.64, bw * 0.44 * flick, 0, Math.PI * 2);
+          ctx.fill();
+        },
+      });
+
+      // 3. Two Cozy Round Oak Feast Tables framing the tavern floor with warm candlelight
+      for (const [tx, ty, ph] of [
+        [5.4, 11.4, 0.4],
+        [13.4, 9.4, 2.3],
+      ] as Array<[number, number, number]>) {
+        const tPos = proj.worldToScreen(tx, ty);
+        drawQueue.push({
+          sortKey: tx + ty + 0.35,
+          draw: () => {
+            if (!tableImg) return;
+            const tw = 2.65 * tilePx;
+            ctx.fillStyle = 'rgba(20, 10, 6, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(tPos.sx, tPos.sy + tilePx * 0.08, tw * 0.39, tw * 0.15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.drawImage(tableImg, tPos.sx - tw * 0.5, tPos.sy - tw * 0.86, tw, tw);
+            const flick = 0.88 + 0.12 * Math.sin(now * 0.0095 + ph);
+            const cGlow = ctx.createRadialGradient(
+              tPos.sx - tw * 0.06,
+              tPos.sy - tw * 0.66,
+              2,
+              tPos.sx - tw * 0.06,
+              tPos.sy - tw * 0.66,
+              tw * 0.42 * flick,
+            );
+            cGlow.addColorStop(0, 'rgba(253, 224, 71, 0.30)');
+            cGlow.addColorStop(0.55, 'rgba(249, 115, 22, 0.10)');
+            cGlow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            ctx.fillStyle = cGlow;
+            ctx.beginPath();
+            ctx.arc(tPos.sx - tw * 0.06, tPos.sy - tw * 0.66, tw * 0.42 * flick, 0, Math.PI * 2);
+            ctx.fill();
+          },
+        });
+      }
+
       const ex = proj.worldToScreen(TAVERN_INTERIOR_SIZE.exitX + 0.5, TAVERN_INTERIOR_SIZE.exitY + 0.5);
       drawQueue.push({
         sortKey: TAVERN_INTERIOR_SIZE.exitX + TAVERN_INTERIOR_SIZE.exitY + 0.7,

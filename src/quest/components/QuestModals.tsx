@@ -360,7 +360,7 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
               <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
                 <span className="flex items-center gap-1 text-[#15623f]">
                   <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-                  {strings.autoPickingIn.replace('{s}', String(autoSec))}
+                  {strings.autoPickingIn.replace('{s}', String(remainMs <= 50 ? 0 : autoSec))}
                 </span>
                 <span className="tabular-nums text-[#15623f]">{(remainMs / 1000).toFixed(1)}s</span>
               </div>

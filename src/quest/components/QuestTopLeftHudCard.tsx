@@ -65,8 +65,8 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
       type="button"
       data-testid={testId}
       onClick={onClickInventory}
-      title={isKo ? '클릭하여 인벤토리 열기' : 'Click to open Inventory'}
-      aria-label={isKo ? '영웅 상태 요약 · 클릭하여 인벤토리 열기' : 'Hero Status · Click to open Inventory'}
+      title={isKo ? '터치하여 인벤토리 열기' : 'Tap to open Inventory'}
+      aria-label={isKo ? '영웅 상태 요약 · 터치하여 인벤토리 열기' : 'Hero Status · Tap to open Inventory'}
       className="pointer-events-auto flex min-h-[48px] w-full max-w-none flex-col justify-center gap-1 rounded-sm border border-[#241c17]/20 bg-[#faf7f0]/96 px-2 py-1.5 text-left font-mono text-[#241c17] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[#f1eadf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9a7849] sm:max-w-[420px] sm:gap-1.5 sm:px-3"
     >
       {/* Row 1: Class Portrait (if Dia) + Reincarnation + Episode + Bag Icon */}
@@ -134,11 +134,20 @@ export const QuestTopLeftHudCard: React.FC<QuestTopLeftHudCardProps> = React.mem
           className="inline-flex min-w-0 flex-1 items-center gap-x-1 text-[#4e654f]"
         >
           <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 truncate break-keep leading-tight">{primaryPartyText}</span>
+          <span className="whitespace-nowrap leading-tight sm:hidden">
+            {companionNames.length > 0
+              ? isKo
+                ? `동료 ${companionNames.length}`
+                : `Party ${companionNames.length}`
+              : isKo
+                ? '단독'
+                : 'Solo'}
+          </span>
+          <span className="hidden min-w-0 truncate break-keep leading-tight sm:inline">{primaryPartyText}</span>
           {overflowCount > 0 && (
             <span
               data-testid="quest-hud-companions-overflow"
-              className="shrink-0 rounded-sm bg-[#e7e2d6] px-1 py-px text-[9px] font-extrabold text-[#3f5540] tabular-nums"
+              className="hidden shrink-0 rounded-sm bg-[#e7e2d6] px-1 py-px text-[9px] font-extrabold text-[#3f5540] tabular-nums sm:inline"
             >
               +{overflowCount}
             </span>

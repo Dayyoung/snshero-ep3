@@ -851,28 +851,55 @@ export function installArenaQuarterViewMode(): void {
       if (useAdditive) ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = alpha;
       if (ef.kind === 'slash' && ef.angle !== undefined) {
-        ctx.strokeStyle = ef.color;
-        ctx.lineWidth = 9 * alpha + 3;
-        ctx.beginPath();
-        ctx.arc(ef.x, ef.y, ef.radius, ef.angle - 0.85, ef.angle + 0.85);
-        ctx.stroke();
+        const colLow = String(ef.color || '').toLowerCase();
+        const slashKey =
+          colLow.includes('34d399') ||
+          colLow.includes('22c55e') ||
+          colLow.includes('10b981') ||
+          colLow.includes('38bdf8') ||
+          colLow.includes('22d3ee') ||
+          colLow.includes('06b6d4') ||
+          colLow.includes('67e8f9') ||
+          colLow.includes('93c5fd') ||
+          colLow.includes('a7f3d0') ||
+          colLow.includes('5eead4')
+            ? 'vfx_slash_emerald'
+            : colLow.includes('ef4444') ||
+                colLow.includes('dc2626') ||
+                colLow.includes('f97316') ||
+                colLow.includes('fb7185') ||
+                colLow.includes('f43f5e') ||
+                colLow.includes('a855f7') ||
+                colLow.includes('c084fc') ||
+                colLow.includes('9333ea') ||
+                colLow.includes('e879f9') ||
+                colLow.includes('ec4899')
+              ? 'vfx_slash_crimson'
+              : 'vfx_slash_gold';
+        const slashImg = getDiaUiVfxImage(slashKey);
+        if (slashImg) {
+          const progress = 1 - alpha;
+          const sweepOff = (progress - 0.5) * 0.28;
+          const sz = ef.radius * (2.25 + progress * 0.28);
+          ctx.save();
+          ctx.translate(ef.x, ef.y);
+          ctx.rotate(ef.angle + sweepOff);
+          ctx.globalAlpha = Math.min(1, alpha * 1.15);
+          ctx.drawImage(slashImg, -sz * 0.34, -sz * 0.5, sz, sz);
+          ctx.restore();
+        } else {
+          ctx.strokeStyle = ef.color;
+          ctx.lineWidth = 9 * alpha + 3;
+          ctx.beginPath();
+          ctx.arc(ef.x, ef.y, ef.radius, ef.angle - 0.85, ef.angle + 0.85);
+          ctx.stroke();
 
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3 * alpha + 1;
-        ctx.beginPath();
-        ctx.arc(ef.x, ef.y, ef.radius * 0.88, ef.angle - 0.72, ef.angle + 0.78);
-        ctx.stroke();
-
-        const leadAng = ef.angle + 0.78;
-        const lx = ef.x + Math.cos(leadAng) * ef.radius;
-        const ly = ef.y + Math.sin(leadAng) * ef.radius;
-        ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate(leadAng + Math.PI / 2);
-        ctx.fillStyle = '#ffffff';
-        this.tracePoly(ctx, SLASH_SPARK_PTS, 0.7 + alpha * 0.5);
-        ctx.fill();
-        ctx.restore();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3 * alpha + 1;
+          ctx.beginPath();
+          ctx.arc(ef.x, ef.y, ef.radius * 0.88, ef.angle - 0.72, ef.angle + 0.78);
+          ctx.stroke();
+        }
       } else if (ef.kind === 'beam' && ef.angle !== undefined) {
         const len = Math.max(24, ef.radius - 6);
         const hw = Math.max(4, 13 * alpha);
@@ -1406,6 +1433,32 @@ export function installArenaQuarterViewMode(): void {
     const playerSprite = this.getPlayerSpriteId();
     const playerAnim = this.getPlayerAnimState(now);
     const playerAtkElapsed = Math.max(0, now - this.playerAtkStartedAt);
+    const pendingLootLabels: Array<{
+      lbl: string;
+      sx: number;
+      sy: number;
+      bob: number;
+      beamCol: string;
+      labelCol: string;
+      priority: number;
+      distSq: number;
+    }> = [];
+    let activeBossScreenBox: { x1: number; y1: number; x2: number; y2: number } | null = null;
+    for (let mi = 0; mi < this.mobs.length; mi++) {
+      const m = this.mobs[mi];
+      if (m.isBoss && m.hp > 0) {
+        const bsx = worldToScreenX(m.x, m.y);
+        const bsy = worldToScreenY(m.x, m.y);
+        const bsz = 86 * (m.__actBossSpec?.scaleMult || 1) * zoomScale;
+        activeBossScreenBox = {
+          x1: bsx - bsz * 0.42,
+          y1: bsy - bsz * 0.92,
+          x2: bsx + bsz * 0.42,
+          y2: bsy + bsz * 0.1,
+        };
+        break;
+      }
+    }
 
     for (let i = 0; i < depthQueue.length; i++) {
       const item = depthQueue[i];
@@ -1549,33 +1602,25 @@ export function installArenaQuarterViewMode(): void {
           }
           const dxp = dr.x - this.playerX;
           const dyp = dr.y - this.playerY;
-          if (d2 || dxp * dxp + dyp * dyp < 250 * 250) {
-            const lbl = d2
+          const distSq = dxp * dxp + dyp * dyp;
+          if (d2 || distSq < 250 * 250) {
+            const rawLbl = d2
               ? this.lang === 'ko'
                 ? d2.labelKo
                 : d2.labelEn
               : this.lang === 'ko'
                 ? dr.equip.nameKo
                 : dr.equip.nameEn;
-            ctx.save();
-            ctx.font = `800 ${Math.round(10 * zoomScale)}px ui-monospace, monospace`;
-            ctx.textAlign = 'center';
-            const tw = ctx.measureText(lbl).width + 12;
-            const bh = 16 * zoomScale;
-            const labelY = sy - 38 * zoomScale + bob;
-            const inMidSideControls = w < 540 && labelY > h * 0.34 && labelY < h * 0.66;
-            const sideMargin = inMidSideControls ? 68 : 8;
-            const minX = sideMargin + tw * 0.5;
-            const maxX = Math.max(minX, w - sideMargin - tw * 0.5);
-            const clampedX = Math.max(minX, Math.min(maxX, sx));
-            ctx.fillStyle = 'rgba(8, 11, 20, 0.90)';
-            ctx.fillRect(clampedX - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
-            ctx.strokeStyle = beamCol;
-            ctx.lineWidth = 1;
-            ctx.strokeRect(clampedX - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
-            ctx.fillStyle = labelCol;
-            ctx.fillText(lbl, clampedX, sy - 27 * zoomScale + bob);
-            ctx.restore();
+            const lbl = String(rawLbl || '').replace(/\s*\[1\]$/, '');
+            const priority =
+              isHighDrop || isSetDrop || tier === 'runeword'
+                ? 3
+                : isRareDrop || tier === 'socketed' || tier === 'crafted'
+                  ? 2
+                  : tier === 'magic' || tier === 'gem' || tier === 'charm'
+                    ? 1
+                    : 0;
+            pendingLootLabels.push({ lbl, sx, sy, bob, beamCol, labelCol, priority, distSq });
           }
           continue;
         }
@@ -2208,6 +2253,73 @@ export function installArenaQuarterViewMode(): void {
           ctx.fill();
         }
         ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 2i-b. Priority-Sorted, Non-Overlapping & Boss-Safe Ground Loot Labels
+    if (pendingLootLabels.length > 0) {
+      pendingLootLabels.sort((a, b) => b.priority - a.priority || a.distSq - b.distSq);
+      const isCompactMobile = w < 540;
+      const maxTags = isCompactMobile ? (activeBossScreenBox ? 4 : 6) : 11;
+      const placedRects: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+      ctx.save();
+      ctx.font = `800 ${Math.round(10 * zoomScale)}px ui-monospace, monospace`;
+      ctx.textAlign = 'center';
+      const bh = 16 * zoomScale;
+      let drawnCount = 0;
+
+      for (let li = 0; li < pendingLootLabels.length && drawnCount < maxTags; li++) {
+        const it = pendingLootLabels[li];
+        // Suppress low-tier potion/white clutter during intense mobile Boss fights so Boss sprite stays unobstructed
+        if (isCompactMobile && activeBossScreenBox && it.priority === 0) continue;
+        const tw = ctx.measureText(it.lbl).width + 12;
+        const baseY = it.sy - 38 * zoomScale + it.bob;
+        const inMidSideControls = isCompactMobile && baseY > h * 0.34 && baseY < h * 0.66;
+        const sideMargin = inMidSideControls ? 68 : 8;
+        const minX = sideMargin + tw * 0.5;
+        const maxX = Math.max(minX, w - sideMargin - tw * 0.5);
+        const clampedX = Math.max(minX, Math.min(maxX, it.sx));
+
+        let finalY = baseY;
+        let ok = false;
+        const overlaps = (r1: { x1: number; y1: number; x2: number; y2: number }, r2: { x1: number; y1: number; x2: number; y2: number }) =>
+          r1.x1 < r2.x2 + 2 && r1.x2 + 2 > r2.x1 && r1.y1 < r2.y2 + 2 && r1.y2 + 2 > r2.y1;
+
+        for (let step = 0; step < 5; step++) {
+          const candY = baseY - step * (bh + 3);
+          if (candY < (isCompactMobile ? 126 : 86)) break;
+          const rect = { x1: clampedX - tw * 0.5, y1: candY, x2: clampedX + tw * 0.5, y2: candY + bh };
+          let hit = false;
+          for (let pi = 0; pi < placedRects.length; pi++) {
+            if (overlaps(rect, placedRects[pi])) {
+              hit = true;
+              break;
+            }
+          }
+          if (!hit && activeBossScreenBox && it.priority < 3 && overlaps(rect, activeBossScreenBox)) {
+            hit = true;
+          }
+          if (!hit) {
+            finalY = candY;
+            ok = true;
+            placedRects.push(rect);
+            break;
+          }
+        }
+        if (!ok && it.priority < 3) continue;
+        if (!ok) {
+          placedRects.push({ x1: clampedX - tw * 0.5, y1: finalY, x2: clampedX + tw * 0.5, y2: finalY + bh });
+        }
+
+        ctx.fillStyle = 'rgba(8, 11, 20, 0.90)';
+        ctx.fillRect(clampedX - tw / 2, finalY, tw, bh);
+        ctx.strokeStyle = it.beamCol;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(clampedX - tw / 2, finalY, tw, bh);
+        ctx.fillStyle = it.labelCol;
+        ctx.fillText(it.lbl, clampedX, finalY + 11 * zoomScale);
+        drawnCount++;
       }
       ctx.restore();
     }

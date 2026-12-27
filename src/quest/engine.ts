@@ -11824,29 +11824,29 @@ export class BrowserQuestEngine {
       }
       ctx.stroke();
     } else if (this.weather === 'snow') {
-      const flakes = 112;
+      const flakes = 92;
       const spanX = w + 30;
       const spanY = h + 30;
       for (let layer = 0; layer < 3; layer++) {
         ctx.fillStyle =
           layer === 2
-            ? 'rgba(255, 255, 255, 0.94)'
+            ? 'rgba(255, 255, 255, 0.72)'
             : layer === 1
-              ? 'rgba(224, 242, 254, 0.78)'
-              : 'rgba(186, 230, 253, 0.56)';
+              ? 'rgba(224, 242, 254, 0.54)'
+              : 'rgba(186, 230, 253, 0.34)';
         ctx.beginPath();
-        const speedY = 0.08 + layer * 0.055;
-        const speedX = 0.025 + layer * 0.02;
-        const rBase = 1.6 + layer * 1.35;
+        const speedY = 0.075 + layer * 0.05;
+        const speedX = 0.022 + layer * 0.018;
+        const rBase = 1.15 + layer * 0.72;
         const parallax = 0.72 + layer * 0.14;
         const camOffX = camX * parallax;
         const camOffY = camY * parallax;
         for (let i = layer; i < flakes; i += 3) {
-          const rawX = i * 157.3 + Math.sin(t * 0.0014 + i * 0.7) * (18 + layer * 8) + t * speedX - camOffX;
+          const rawX = i * 157.3 + Math.sin(t * 0.0014 + i * 0.7) * (16 + layer * 7) + t * speedX - camOffX;
           const rawY = i * 109.1 + t * speedY - camOffY;
           const sx = camX + (((rawX % spanX) + spanX) % spanX) - 15;
           const sy = camY + (((rawY % spanY) + spanY) % spanY) - 15;
-          const r = rBase + (i % 2) * 0.75;
+          const r = rBase + (i % 2) * 0.45;
           ctx.moveTo(sx + r, sy);
           ctx.arc(sx, sy, r, 0, Math.PI * 2);
         }

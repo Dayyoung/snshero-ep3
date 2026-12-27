@@ -8737,3 +8737,10 @@
 - **주요 수정 파일**: `src/quest/engine.ts`, `src/quest/components/CharacterOthelloModal.tsx`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/FarmAltarModal.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 월드맵 개관 시 레이드 전투 플로팅 텍스트 숨김, 오델로 `375×812` 64칸 전수 `>=44px` 달성, 채팅 이모지/이중접두사 제거·`ESC` 닫기·안내문 정돈, OST `FLOW MUSIC`/`Local preview`/단독 `·` 제거, 은행 모바일 2열 대칭 버튼·우편함 `Browser Push Alerts`·파밍 제단 `100% Boss Drop`·빌드 활성 문구·피드백 닫기 44px·골드 표기 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 02:46 — /game 모바일 상용 완성도 집중 개선 Round 23 (Nano Banana 3 2K 선술집 디오라마 3종 + 2K 초승달 참격 VFX 3종·액트 보스전 드랍 라벨 비중첩 정리·모바일 HUD 파티 배지)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #15·#16 → `public/dia-assets/ui-vfx/prop_tavern_{bar,table,kegs}.webp`, `vfx_slash_{gold,emerald,crimson}.webp` 6종 추출 (누적 54종).
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/elwinHubData.ts`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/engine.ts`, `public/sw.js` (`v43`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 엘윈 선술집 2K 바 카운터/연회 테이블/오크통 디오라마 및 5인 NPC·카단·포탈 비중첩 `390px` 완벽 프레이밍, 아레나 단색 참격→2K 회화 초승달 VFX 승격, 보스전 D2 드랍 라벨 `[1]` 제거·우선순위 캡·보스 본체 회피 디-스태킹, 모바일 상단 HUD `Party 3`/`동료 3` 무잘림 표시, 전체창 채팅 위 액트 배너 차단 및 2D 눈송이 정교화.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

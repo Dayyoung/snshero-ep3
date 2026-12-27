@@ -593,3 +593,21 @@
   4. `src/quest/components/OstAlbumModal.tsx`: 상용 라벨(`ORIGINAL BGM` / `VOCAL CAROL` / `INSTRUMENTAL MR`), `(Local preview)` 제거, 단독 `·` 점 제거 후 2단 메타 정렬.
   5. `src/quest/components/ElwinFacilityModals.tsx`, `ElwinMailboxModal.tsx`, `FarmAltarModal.tsx`, `src/dia/DiaRpgOverlay.tsx`, `DiaCharacterAndInventory.tsx`: 은행 모바일 2열 대칭 `[예치/출금]`, 우편함 `Browser Push Alerts` 및 1행 균형 `Claim All`, 파밍 제단 `100% Boss Drop`, 빌드 선택기 활성 빌드 녹색 확인 문구, 인벤토리 피드백 닫기 버튼 `min-h-[44px]` 및 골드 표기(`50,150G`) 전수 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 전 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R23` (2026-12-28 02:46 KST) — Google Flow Nano Banana 3 2K 선술집 디오라마 3종 + 2K 회화 초승달 참격 VFX 3종 제작·액트 보스전 드랍 라벨 비중첩 정리·모바일 HUD 파티 배지 (Round 23)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 6종 (누적 54종)**:
+  - **Sheet #15 (`RPG_furniture_prop_asset_sheet_adc40a81.jpg`)** → `prop_tavern_bar.webp`(참나무 주점 바 카운터·맥주잔·랜턴), `prop_tavern_table.webp`(통닭·빵·촛불·스툴 연회 테이블), `prop_tavern_kegs.webp`(철테 맥주 오크통·보급 상자).
+  - **Sheet #16 (`Fantasy_action_RPG_slash_VFX_1b842ffa.jpg`)** → `vfx_slash_gold.webp`(황금 성광 참격), `vfx_slash_emerald.webp`(에메랄드 질풍 참격), `vfx_slash_crimson.webp`(진홍 심연화염 참격).
+- **실플레이 진단 항목 (`390×844` KO/EN · `1280×800` EN)**:
+  1. 엘윈 선술집(홈) 내부에 주점 가구가 전무하며, `카단` 스폰이 `Exit Tavern` 명판을 가리고 `그림리`가 `여관주 발리안` 하반신과 겹쳐 노출됨.
+  2. 아레나 근접·동료·보스 참격이 단색 벡터 `ctx.arc` 호로 그려지고, Act 3/4 보스전 시 15개 이상의 D2 드랍 라벨(`Stamina Potion`, `Socketed Flail (1os) [1]` 등)이 보스 얼굴 위를 통째로 덮음.
+  3. 모바일 상단 HUD 2행에서 `Grimli·Ce... +1`로 동료명이 잘리고, `ACT 1 BEGINS` 배너가 전체창 채팅 위로 겹치며, 대화 자동 선택 타이머가 `in 1s` / `0.0s`로 불일치하고 2D 클래식 모드 눈송이가 과도하게 큼.
+- **주요 수정 내역**:
+  1. `src/dia/diaUiVfxAssets.ts`, `public/sw.js` (`v43`): 신규 2K 에셋 6종 등록 및 캐시 버전 갱신.
+  2. `src/quest/elwinHubData.ts`, `src/dia/quarterViewPatch.ts`: 선술집 카단 스폰 `(10,11)`·그림리 `(12,6)` 재배치로 5인 NPC·카단·`Exit Tavern` 전원 비중첩 확보 및 2K 주점 바 카운터(발리안 정면·랜턴 광원)·연회 테이블 2조(촛불 광원)·오크통 디오라마 배치(`390px` 모바일 전 요소 100% 프레임 내 수납).
+  3. `src/dia/arenaQuarterViewPatch.ts`: 단색 `ctx.arc` 참격을 속성 색상에 맞춘 2K `vfx_slash_{gold,emerald,crimson}` 가산 텍스처로 전면 승격, 바닥 드랍 라벨에 `[1]` 제거·등급 우선순위 정렬·모바일 보스전 저등급 포션/일반 라벨 억제·Y축 충돌 회피 및 보스 본체 회피 배치 구현.
+  4. `src/quest/components/QuestTopLeftHudCard.tsx`, `QuestApp.tsx`, `QuestModals.tsx`, `engine.ts`: 모바일 상단 HUD `Party 3`/`동료 3` 무잘림 표시 및 `터치` 카피 통일, `ActFloralTitleBanner` `!chatOpen` 가드 추가, 자동 선택 `0s`/`0.0s` 일치, 2D 클래식 눈송이 반투명 정교화.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) 선술집·Act 2/3/4 실전 보스전 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

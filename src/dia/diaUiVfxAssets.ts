@@ -47,7 +47,13 @@ export type DiaUiVfxKey =
   | 'vfx_silia_gale_vortex'
   | 'ui_skin_kadan_santa'
   | 'ui_skin_kadan_alexander'
-  | 'ui_skin_kadan_panda';
+  | 'ui_skin_kadan_panda'
+  | 'prop_tavern_bar'
+  | 'prop_tavern_table'
+  | 'prop_tavern_kegs'
+  | 'vfx_slash_gold'
+  | 'vfx_slash_emerald'
+  | 'vfx_slash_crimson';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 
