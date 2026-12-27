@@ -1163,8 +1163,19 @@ export const QuestLastWarPage: React.FC = () => {
 
           {/* READY / BRIEFING OVERLAY */}
           {phase === 'ready' && (
-            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center-safe overflow-y-auto bg-[#241c17] p-4">
-              <div className={`${facilityPanel} w-full max-w-md shrink-0 p-4 sm:p-5`}>
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center-safe overflow-y-auto bg-[#16100c] p-4">
+              {/* Bespoke Google Flow Nano Banana 3 (2K) Elwin Stone Bridge Defense Panorama */}
+              <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+                <img
+                  src="/dia-assets/ui-vfx/bg_lastwar_bridge.webp"
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#120d0a]/55 via-[#120d0a]/40 to-[#120d0a]/82" />
+              </div>
+              <div className={`${facilityPanel} relative z-10 w-full max-w-md shrink-0 p-4 sm:p-5`}>
                 <div className="text-center">
                   <span className="inline-block text-[10px] font-black text-[#85262c]">
                     {isKo ? '2.5D 생존 아케이드' : '2.5D Survival Arcade'}

@@ -166,11 +166,10 @@ export const ChoicePopupModal: React.FC<ChoicePopupModalProps> = ({
         {autoSelectable && (
           <div data-testid="quest-auto-pick-timer" className="mb-3 px-1">
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
-              <span className="flex items-center gap-1 text-[#15623f]">
+              <span className="flex items-center gap-1 text-[#15623f] tabular-nums">
                 <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-                {strings.autoPickingIn.replace('{s}', String(autoSec))}
+                {strings.autoPickingIn.replace('{s}', (remainMs / 1000).toFixed(1))}
               </span>
-              <span className="tabular-nums text-[#15623f]">{(remainMs / 1000).toFixed(1)}s</span>
             </div>
             <div className="h-2 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
               <div
@@ -358,11 +357,10 @@ export const NpcDialogueOverlay: React.FC<NpcDialogueOverlayProps> = ({
           {autoPlay && (
             <div data-testid="quest-auto-pick-timer" className="mt-2.5 px-0.5">
               <div className="mb-1 flex items-center justify-between text-[11px] font-bold">
-                <span className="flex items-center gap-1 text-[#15623f]">
+                <span className="flex items-center gap-1 text-[#15623f] tabular-nums">
                   <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-                  {strings.autoPickingIn.replace('{s}', String(remainMs <= 50 ? 0 : autoSec))}
+                  {strings.autoPickingIn.replace('{s}', (remainMs / 1000).toFixed(1))}
                 </span>
-                <span className="tabular-nums text-[#15623f]">{(remainMs / 1000).toFixed(1)}s</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
                 <div
@@ -1986,11 +1984,10 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
         {autoNext && (
           <div data-testid="quest-auto-next-timer" className="mt-3 px-1 text-left">
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-[#15623f]">
-              <span className="flex items-center gap-1">
+              <span className="flex items-center gap-1 tabular-nums">
                 <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-                {strings.autoNextIn.replace('{s}', String(Math.max(1, Math.ceil(remainMs / 1000))))}
+                {strings.autoNextIn.replace('{s}', (remainMs / 1000).toFixed(1))}
               </span>
-              <span className="tabular-nums">{(remainMs / 1000).toFixed(1)}s</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded border border-[#231e19] bg-[#b8b099]">
               <div

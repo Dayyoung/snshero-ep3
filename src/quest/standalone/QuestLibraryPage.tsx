@@ -138,6 +138,19 @@ export const QuestLibraryPage: React.FC = () => {
   );
   const [selectedEp, setSelectedEp] = useState<number>(() => initialQuery.ep ?? 1);
   const [spreadIndex, setSpreadIndex] = useState<number>(0);
+  const [mobilePageIdx, setMobilePageIdx] = useState<number>(0);
+  const [isMobileSinglePage, setIsMobileSinglePage] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsMobileSinglePage(mq.matches);
+    onChange();
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   // 3D Page Flip animation state
   const [flipState, setFlipState] = useState<{
@@ -553,6 +566,7 @@ export const QuestLibraryPage: React.FC = () => {
     arcadeAudio.playPageFlip('next');
     setSelectedEp(epNum);
     setSpreadIndex(0);
+    setMobilePageIdx(0);
     setZoomedPage(null);
     setSingleZoomScale(1.0);
     setStage('opening');
@@ -564,10 +578,48 @@ export const QuestLibraryPage: React.FC = () => {
   };
 
   // Explicit 3D Page-Flip trigger (supports Left/Right buttons, keyboard arrows, AND left/right slide swipe;
-  // when finished on the last spread, pressing Next seamlessly opens the next volume!)
+  // on mobile <640px steps 1 readable full-width page at a time; on desktop/tablet flips 2-page spreads!)
   const triggerPageFlip = useCallback(
     (dir: 'next' | 'prev') => {
       if (flipState?.active) return;
+      if (isMobileSinglePage) {
+        if (dir === 'next' && mobilePageIdx >= totalPages - 1) {
+          if (selectedEp < 40) {
+            arcadeAudio.unlock();
+            arcadeAudio.playPageFlip('next');
+            const nextEp = selectedEp + 1;
+            setSelectedEp(nextEp);
+            setSlideStart(Math.floor((nextEp - 1) / 10) * 10);
+            setMobilePageIdx(0);
+            setSpreadIndex(0);
+            setFlipState(null);
+          }
+          return;
+        }
+        if (dir === 'prev' && mobilePageIdx <= 0) {
+          if (selectedEp > 1) {
+            arcadeAudio.unlock();
+            arcadeAudio.playPageFlip('prev');
+            const prevEp = selectedEp - 1;
+            setSelectedEp(prevEp);
+            setSlideStart(Math.floor((prevEp - 1) / 10) * 10);
+            setMobilePageIdx(0);
+            setSpreadIndex(0);
+            setFlipState(null);
+          }
+          return;
+        }
+        const nextPage =
+          dir === 'next'
+            ? Math.min(totalPages - 1, mobilePageIdx + 1)
+            : Math.max(0, mobilePageIdx - 1);
+        if (nextPage === mobilePageIdx) return;
+        arcadeAudio.unlock();
+        arcadeAudio.playPageFlip(dir);
+        setMobilePageIdx(nextPage);
+        setSpreadIndex(Math.floor(nextPage / 2));
+        return;
+      }
       if (dir === 'next' && spreadIndex >= totalSpreads - 1) {
         if (selectedEp < 40) {
           arcadeAudio.unlock();
@@ -576,6 +628,7 @@ export const QuestLibraryPage: React.FC = () => {
           setSelectedEp(nextEp);
           setSlideStart(Math.floor((nextEp - 1) / 10) * 10);
           setSpreadIndex(0);
+          setMobilePageIdx(0);
           setFlipState(null);
         }
         return;
@@ -588,6 +641,7 @@ export const QuestLibraryPage: React.FC = () => {
           setSelectedEp(prevEp);
           setSlideStart(Math.floor((prevEp - 1) / 10) * 10);
           setSpreadIndex(0);
+          setMobilePageIdx(0);
           setFlipState(null);
         }
         return;
@@ -600,10 +654,11 @@ export const QuestLibraryPage: React.FC = () => {
       if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
       flipTimerRef.current = window.setTimeout(() => {
         setSpreadIndex(target);
+        setMobilePageIdx(target * 2);
         setFlipState(null);
       }, 540);
     },
-    [flipState?.active, spreadIndex, totalSpreads, selectedEp],
+    [flipState?.active, isMobileSinglePage, mobilePageIdx, totalPages, spreadIndex, totalSpreads, selectedEp],
   );
 
   const navigateZoomedPage = useCallback(
@@ -616,12 +671,14 @@ export const QuestLibraryPage: React.FC = () => {
           arcadeAudio.playPageFlip('next');
           setZoomedPage({ side: nextIdx % 2 === 0 ? 'left' : 'right', pageIndex: nextIdx });
           setSpreadIndex(Math.floor(nextIdx / 2));
+          setMobilePageIdx(nextIdx);
         } else if (selectedEp < 40) {
           const nextEp = selectedEp + 1;
           arcadeAudio.playPageFlip('next');
           setSelectedEp(nextEp);
           setSlideStart(Math.floor((nextEp - 1) / 10) * 10);
           setSpreadIndex(0);
+          setMobilePageIdx(0);
           setZoomedPage({ side: 'left', pageIndex: 0 });
         }
       } else {
@@ -630,12 +687,14 @@ export const QuestLibraryPage: React.FC = () => {
           arcadeAudio.playPageFlip('prev');
           setZoomedPage({ side: prevIdx % 2 === 0 ? 'left' : 'right', pageIndex: prevIdx });
           setSpreadIndex(Math.floor(prevIdx / 2));
+          setMobilePageIdx(prevIdx);
         } else if (selectedEp > 1) {
           const prevEp = selectedEp - 1;
           arcadeAudio.playPageFlip('prev');
           setSelectedEp(prevEp);
           setSlideStart(Math.floor((prevEp - 1) / 10) * 10);
           setSpreadIndex(0);
+          setMobilePageIdx(0);
           setZoomedPage({ side: 'left', pageIndex: 0 });
         }
       }
@@ -665,11 +724,13 @@ export const QuestLibraryPage: React.FC = () => {
 
   const openSinglePageZoom = (side: 'left' | 'right') => {
     if (flipState?.active) return;
-    const pageIndex = spreadIndex * 2 + (side === 'left' ? 0 : 1);
+    const pageIndex = isMobileSinglePage
+      ? mobilePageIdx
+      : spreadIndex * 2 + (side === 'left' ? 0 : 1);
     arcadeAudio.unlock();
     arcadeAudio.playPageZoom();
     setSingleZoomScale(1.0);
-    setZoomedPage({ side, pageIndex });
+    setZoomedPage({ side: pageIndex % 2 === 0 ? 'left' : 'right', pageIndex });
   };
 
   const renderPageContent = (pageIdx: number, compact = false) => {
@@ -696,7 +757,9 @@ export const QuestLibraryPage: React.FC = () => {
         <div
           className={`whitespace-pre-line font-serif text-[#23190f] ${
             compact
-              ? 'text-[11px] leading-[1.68] sm:text-[14.5px] sm:leading-[1.82]'
+              ? isMobileSinglePage
+                ? 'text-[14px] leading-[1.82]'
+                : 'text-[11px] leading-[1.68] sm:text-[14.5px] sm:leading-[1.82]'
               : 'text-[16px] leading-[1.95] sm:text-[19px] sm:leading-[2.05]'
           }`}
         >
@@ -807,7 +870,7 @@ export const QuestLibraryPage: React.FC = () => {
             ? (isKo
               ? `${shelfKind === 'novel' ? '웹소설' : '웹툰'} 서재 · ${slideStart + 1}~${slideStart + 10}권`
               : `${shelfKind === 'novel' ? 'Novel' : 'Webtoon'} Shelf · Vol. ${slideStart + 1}–${slideStart + 10}`)
-            : `${isKo ? selectedEpMeta.titleKo : selectedEpMeta.titleEn} · ${spreadIndex + 1}/${totalSpreads}`}
+            : `${isKo ? selectedEpMeta.titleKo : selectedEpMeta.titleEn} · ${isMobileSinglePage ? `${mobilePageIdx + 1}/${totalPages}` : `${spreadIndex + 1}/${totalSpreads}`}`}
         sound={{ muted, toggle: () => setMuted((m) => !m) }}
       >
         {stage !== 'lobby' && (
@@ -1043,7 +1106,9 @@ export const QuestLibraryPage: React.FC = () => {
                 </span>
               </div>
               <div className="shrink-0 font-black tabular-nums text-amber-300" data-testid="library-spread-indicator">
-                p.{spreadIndex * 2 + 1}–{Math.min(totalPages, spreadIndex * 2 + 2)} / {totalPages}
+                {isMobileSinglePage
+                  ? `p.${mobilePageIdx + 1} / ${totalPages}`
+                  : `p.${spreadIndex * 2 + 1}–${Math.min(totalPages, spreadIndex * 2 + 2)} / ${totalPages}`}
               </div>
             </div>
 
@@ -1119,9 +1184,13 @@ export const QuestLibraryPage: React.FC = () => {
                       style={{ clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%)' }}
                     />
 
-                    {/* Two-Page Open Spread Grid */}
-                    <div className="relative z-10 grid h-full w-full grid-cols-2 overflow-hidden rounded-[2px] border border-[#b49d75] bg-[#f6ecd6]">
-                      {/* LEFT PAGE BODY (Click -> Single-Page Zoom ONLY, does NOT flip!) */}
+                    {/* Open Book Page Grid: Single Full-Width Page on Mobile (<640px) · Two-Page Spread on Desktop */}
+                    <div
+                      className={`relative z-10 grid h-full w-full overflow-hidden rounded-[2px] border border-[#b49d75] bg-[#f6ecd6] ${
+                        isMobileSinglePage ? 'grid-cols-1' : 'grid-cols-2'
+                      }`}
+                    >
+                      {/* LEFT / MOBILE SINGLE PAGE BODY (Click/Tap -> Focused Zoom) */}
                       <div
                         role="button"
                         tabIndex={0}
@@ -1133,37 +1202,56 @@ export const QuestLibraryPage: React.FC = () => {
                             openSinglePageZoom('left');
                           }
                         }}
-                        title={isKo ? '클릭하여 왼쪽 페이지만 확대 보기' : 'Click to zoom Left Page only'}
-                        className="paper-texture group relative flex h-full min-h-0 cursor-zoom-in flex-col justify-between overflow-hidden bg-[#f7eedb] p-2.5 text-left transition-colors hover:bg-[#fbf5e8] sm:p-6"
+                        title={
+                          isMobileSinglePage
+                            ? isKo
+                              ? '터치하여 전체 화면 확대 보기'
+                              : 'Tap to zoom page'
+                            : isKo
+                              ? '클릭하여 왼쪽 페이지만 확대 보기'
+                              : 'Click to zoom Left Page only'
+                        }
+                        className="paper-texture group relative flex h-full min-h-0 cursor-zoom-in flex-col justify-between overflow-hidden bg-[#f7eedb] p-4 text-left transition-colors hover:bg-[#fbf5e8] sm:p-6"
                         style={{
-                          boxShadow: 'inset -22px 0 28px -14px rgba(52, 31, 12, 0.34)',
+                          boxShadow: isMobileSinglePage
+                            ? 'inset 0 0 18px rgba(52, 31, 12, 0.14)'
+                            : 'inset -22px 0 28px -14px rgba(52, 31, 12, 0.34)',
                         }}
                       >
-                        <div className="flex shrink-0 items-center justify-between border-b border-[#d4c19e]/70 pb-1 text-[9px] font-bold text-[#7c6240] sm:text-[11px]">
+                        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#d4c19e]/70 pb-1.5 text-[10px] font-bold text-[#7c6240] sm:text-[11px]">
                           <span className="truncate">{isKo ? selectedEpMeta.titleKo : selectedEpMeta.titleEn}</span>
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-sm bg-amber-900/10 px-1.5 py-0.5 text-[9px] text-[#7c5321] opacity-80 group-hover:opacity-100">
-                            <Maximize2 className="h-2.5 w-2.5" />
-                            <span className="hidden sm:inline">{isKo ? '확대' : 'Zoom'}</span>
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-amber-900/10 px-1.5 py-0.5 text-[10px] text-[#7c5321] opacity-85 group-hover:opacity-100">
+                            <span>VOL.{String(selectedEp).padStart(2, '0')}</span>
+                            <Maximize2 className="h-3 w-3" aria-hidden="true" />
                           </span>
                         </div>
 
                         <div
-                          className={`my-2 min-h-0 flex-1 ${
-                            shelfKind === 'webtoon' ? 'overflow-hidden' : 'overflow-y-auto pr-1'
+                          className={`my-2.5 min-h-0 flex-1 ${
+                            shelfKind === 'webtoon' ? 'overflow-hidden' : 'overflow-y-auto pr-1 pb-2'
                           }`}
                         >
-                          {renderPageContent(activeLeftIdx, true)}
+                          {renderPageContent(isMobileSinglePage ? mobilePageIdx : activeLeftIdx, true)}
                         </div>
 
-                        <div className="flex shrink-0 items-center justify-between border-t border-[#d4c19e]/60 pt-1 text-[10px] font-black text-[#7a6140]">
-                          <span>{activeLeftIdx + 1}</span>
-                          <span className="text-[9px] font-normal opacity-75">
-                            {isKo ? '본문 클릭 확대' : 'Click to zoom'}
+                        <div className="flex shrink-0 items-center justify-between border-t border-[#d4c19e]/60 pt-1.5 text-[10px] font-black text-[#7a6140]">
+                          <span className="tabular-nums">
+                            {isMobileSinglePage ? `${mobilePageIdx + 1} / ${totalPages}` : activeLeftIdx + 1}
+                          </span>
+                          <span className="text-[10px] font-normal opacity-80">
+                            {isMobileSinglePage
+                              ? isKo
+                                ? '터치 확대 · 좌우 스와이프 넘김'
+                                : 'Tap to zoom · Swipe to turn'
+                              : isKo
+                                ? '본문 클릭 확대'
+                                : 'Click to zoom'}
                           </span>
                         </div>
                       </div>
 
-                      {/* RIGHT PAGE BODY (Click -> Single-Page Zoom ONLY, does NOT flip!) */}
+                      {/* RIGHT PAGE BODY (Desktop / Tablet 2-Page Spread only) */}
+                      {!isMobileSinglePage && (
                       <div
                         role="button"
                         tabIndex={0}
@@ -1206,16 +1294,21 @@ export const QuestLibraryPage: React.FC = () => {
                           <span>{activeRightIdx + 1}</span>
                         </div>
                       </div>
+                      )}
 
-                      {/* Deep Central Book Spine Crease & Fold Shadow */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-7 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#2b180a]/45 to-transparent"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[2px] -translate-x-1/2 bg-[#2a170a]/55"
-                      />
+                      {/* Deep Central Book Spine Crease & Fold Shadow (2-page spread only) */}
+                      {!isMobileSinglePage && (
+                        <>
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-7 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#2b180a]/45 to-transparent"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 left-1/2 z-20 w-[2px] -translate-x-1/2 bg-[#2a170a]/55"
+                          />
+                        </>
+                      )}
 
                       {/* 3D ANIMATED TURNING PAGE LEAF OVERLAY */}
                       {flipState?.active && (
@@ -1285,19 +1378,26 @@ export const QuestLibraryPage: React.FC = () => {
               <button
                 type="button"
                 data-testid="library-mobile-prev-btn"
-                disabled={(spreadIndex <= 0 && selectedEp <= 1) || Boolean(flipState?.active)}
+                disabled={
+                  ((isMobileSinglePage ? mobilePageIdx <= 0 : spreadIndex <= 0) && selectedEp <= 1) ||
+                  Boolean(flipState?.active)
+                }
                 onClick={() => triggerPageFlip('prev')}
                 className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-sm border border-amber-400/60 bg-[#241911] px-3 text-xs font-black text-amber-200 hover:bg-[#362519] disabled:opacity-35 sm:flex-none sm:px-5"
               >
                 <ChevronLeft className="h-4 w-4" />
                 <span>
-                  {spreadIndex <= 0 && selectedEp > 1
+                  {(isMobileSinglePage ? mobilePageIdx <= 0 : spreadIndex <= 0) && selectedEp > 1
                     ? isKo
                       ? `이전 책 (EP ${selectedEp - 1})`
                       : `Prev Book (EP ${selectedEp - 1})`
-                    : isKo
-                      ? '이전 장 넘기기'
-                      : 'Prev Spread'}
+                    : isMobileSinglePage
+                      ? isKo
+                        ? '이전 페이지'
+                        : 'Prev Page'
+                      : isKo
+                        ? '이전 장 넘기기'
+                        : 'Prev Spread'}
                 </span>
               </button>
 
@@ -1310,18 +1410,27 @@ export const QuestLibraryPage: React.FC = () => {
               <button
                 type="button"
                 data-testid="library-mobile-next-btn"
-                disabled={(spreadIndex >= totalSpreads - 1 && selectedEp >= 40) || Boolean(flipState?.active)}
+                disabled={
+                  ((isMobileSinglePage ? mobilePageIdx >= totalPages - 1 : spreadIndex >= totalSpreads - 1) &&
+                    selectedEp >= 40) ||
+                  Boolean(flipState?.active)
+                }
                 onClick={() => triggerPageFlip('next')}
                 className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-sm border border-amber-400/60 bg-[#241911] px-3 text-xs font-black text-amber-200 hover:bg-[#362519] disabled:opacity-35 sm:flex-none sm:px-5"
               >
                 <span>
-                  {spreadIndex >= totalSpreads - 1 && selectedEp < 40
+                  {(isMobileSinglePage ? mobilePageIdx >= totalPages - 1 : spreadIndex >= totalSpreads - 1) &&
+                  selectedEp < 40
                     ? isKo
                       ? `다음 책 (EP ${selectedEp + 1})`
                       : `Next Book (EP ${selectedEp + 1})`
-                    : isKo
-                      ? '다음 장 넘기기'
-                      : 'Next Spread'}
+                    : isMobileSinglePage
+                      ? isKo
+                        ? '다음 페이지'
+                        : 'Next Page'
+                      : isKo
+                        ? '다음 장 넘기기'
+                        : 'Next Spread'}
                 </span>
                 <ChevronRight className="h-4 w-4" />
               </button>

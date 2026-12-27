@@ -646,6 +646,8 @@ function clusterStandingTiles(
 }
 
 const nameplateWidthCache = new Map<string, number>();
+// Per-frame screen-space nameplate boxes to vertically de-stack overlapping NPC/mob labels
+const nameplatePlacedRects: Array<{ l: number; r: number; t: number; b: number }> = [];
 
 function drawNameplateAndHp(
   ctx: CanvasRenderingContext2D,
@@ -700,13 +702,36 @@ function drawNameplateAndHp(
   }
   const clampedX =
     cssW > pillW + 12 ? Math.max(6 + pillW * 0.5, Math.min(cssW - 6 - pillW * 0.5, sx)) : sx;
-  ctx.fillStyle = 'rgba(14, 11, 8, 0.84)';
-  ctx.fillRect(clampedX - pillW * 0.5, y - pillH * 0.5, pillW, pillH);
+
+  // Gently bump colliding nameplates upward so dense village/spawn clusters never overlap text
+  const left = clampedX - pillW * 0.5;
+  const right = clampedX + pillW * 0.5;
+  let drawY = y;
+  for (let bump = 0; bump < 3; bump++) {
+    const top = drawY - pillH * 0.5;
+    const bottom = drawY + pillH * 0.5;
+    const hit = nameplatePlacedRects.some(
+      (rc) => left < rc.r + 3 && right > rc.l - 3 && top < rc.b + 2 && bottom > rc.t - 2,
+    );
+    if (!hit) break;
+    drawY -= pillH + 3;
+  }
+  if (drawY >= pillH * 0.5 + 4) {
+    nameplatePlacedRects.push({
+      l: left,
+      r: right,
+      t: drawY - pillH * 0.5,
+      b: drawY + pillH * 0.5,
+    });
+  }
+
+  ctx.fillStyle = 'rgba(14, 11, 8, 0.86)';
+  ctx.fillRect(left, drawY - pillH * 0.5, pillW, pillH);
   ctx.strokeStyle = borderColor;
   ctx.lineWidth = 1;
-  ctx.strokeRect(clampedX - pillW * 0.5, y - pillH * 0.5, pillW, pillH);
+  ctx.strokeRect(left, drawY - pillH * 0.5, pillW, pillH);
   ctx.fillStyle = color;
-  ctx.fillText(text, clampedX, y + 0.5);
+  ctx.fillText(text, clampedX, drawY + 0.5);
   ctx.restore();
 }
 
@@ -1659,6 +1684,7 @@ function renderHubOrInteriorGroundIso(
 
 function renderQuarterViewSnshero(engine: any, now: number): void {
   if (!engine.ctx || !engine.canvas) return;
+  nameplatePlacedRects.length = 0;
   preloadDiaZeldaWorldAssets();
   tickDiaShapeshiftState(now);
   const ctx: CanvasRenderingContext2D = engine.ctx;
@@ -3995,21 +4021,24 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     );
   }
 
-  if ((engine.floatingTexts || []).length > 0) {
+  if (!engine.worldMapOverview && (engine.floatingTexts || []).length > 0) {
     ctx.save();
     const fontSize = Math.max(12, Math.round(7.5 * zoom));
     ctx.font = `800 ${fontSize}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#111827';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(12, 10, 8, 0.94)';
     for (const ft of engine.floatingTexts) {
       const progress = (now - ft.createdAt) / ft.duration;
       const alpha = Math.max(0, 1 - progress);
       const { sx, sy } = proj.worldToScreen(ft.x / TILE_SIZE + 0.5, ft.y / TILE_SIZE + 0.5);
       const fy = sy - tilePx * 1.4 - progress * 24 * zoom;
       ctx.globalAlpha = alpha;
+      // Brighten muted low-quality grey pickup labels so they stay crisp over light beach sand & snow
+      const fillCol = String(ft.color || '').toLowerCase() === '#9ca3af' ? '#f3f4f6' : ft.color;
       ctx.strokeText(ft.text, sx, fy);
-      ctx.fillStyle = ft.color;
+      ctx.fillStyle = fillCol;
       ctx.fillText(ft.text, sx, fy);
     }
     ctx.restore();

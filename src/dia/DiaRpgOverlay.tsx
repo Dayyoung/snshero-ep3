@@ -1274,10 +1274,10 @@ export const DiaRpgOverlay: React.FC = () => {
                   data-testid="dia-stat-auto-banner"
                   className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[#a12f35]/45 bg-[#faf3e6] px-3 py-2"
                 >
-                  <div className="min-w-0 flex-1 text-xs font-black text-[#241c17]">
+                  <div className="min-w-0 flex-1 text-xs font-black text-[#241c17] tabular-nums">
                     {lang === 'ko'
-                      ? `⏱ ${statAutoSeconds}초 후 추천 스탯 자동 분배 (+${state.profile.unspentStatPoints}P, 직접 투자 시 취소)`
-                      : `⏱ Auto-allocating stats in ${statAutoSeconds}s (+${state.profile.unspentStatPoints}P, pick manually to cancel)`}
+                      ? `${statAutoSeconds}초 후 추천 스탯 자동 분배 (+${state.profile.unspentStatPoints}P, 직접 투자 시 취소)`
+                      : `Auto-allocating stats in ${statAutoSeconds}s (+${state.profile.unspentStatPoints}P, pick manually to cancel)`}
                   </div>
                   <button
                     type="button"
@@ -1286,7 +1286,7 @@ export const DiaRpgOverlay: React.FC = () => {
                       setStatAutoSeconds(null);
                       setActiveWindow(null);
                     }}
-                    className="dia-crimson-btn min-h-[40px] shrink-0 rounded-sm px-3 text-xs font-black"
+                    className="dia-crimson-btn min-h-[44px] shrink-0 rounded-sm px-3 text-xs font-black"
                   >
                     {lang === 'ko' ? '지금 자동 분배' : 'Auto-Allocate Now'}
                   </button>

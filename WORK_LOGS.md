@@ -8774,3 +8774,10 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/standalone/QuestSlimeRacePage.tsx`, `src/quest/standalone/QuestLastWarPage.tsx`, `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v46`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 대도서관 평면 갈색 박스→2K 고딕 스테인드글라스 대도서관 파노라마 승격, 서재 모바일 1줄 페이지 바·전 40권 2줄 무잘림 제목, 슬라임 그랑프리 `MY PICK` 캡슐 우측 비가림 배치, 라스트워 모바일 `(or A/D)` 숨김 및 월드 레이드 아군 명판 겹침 억제.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 03:50 — /game 모바일 상용 완성도 집중 개선 Round 27 (Nano Banana 3 2K 라스트워 석교·왕실 극장 파노라마 2종·모바일 극장 무잘림 FOV·대도서관 단면 리더·액트 배너 P0 겹침 해소·오픈월드 명판 충돌 분산)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #20·#21 → `public/dia-assets/ui-vfx/bg_{lastwar_bridge,elwin_cinema}.webp` 2종 추출 (누적 63종).
+- **주요 수정 파일**: `src/quest/standalone/QuestCinemaPage.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/standalone/QuestLastWarPage.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v47`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 모바일 극장 적응형 FOV로 16:9 스크린 무잘림 달성, 대도서관 모바일 단면 양장본 뷰어(웹툰 2배 가독성), 라스트워·극장 로비 2K 파노라마 배경, `ActFloralTitleBanner`×스테이지 클리어 P0 겹침 차단, AUTO 타이머 불일치·이모지·`40px` 버튼 해소, 오픈월드 명판 Y축 충돌 분산 및 루팅 텍스트 대비 강화.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 11개 화면 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

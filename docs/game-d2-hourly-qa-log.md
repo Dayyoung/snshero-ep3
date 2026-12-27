@@ -663,3 +663,25 @@
   3. `src/quest/standalone/QuestSlimeRacePage.tsx`: `MY PICK`을 황금 테두리 다크 캡슐 배지로 승격하고 선택 슬라임 우측(`sx + spriteSize * 0.52 + tw * 0.5 + 4`)에 배치해 `0m` 및 슬라임 얼굴 100% 비가림 확보.
   4. `src/quest/standalone/QuestLastWarPage.tsx`, `src/dia/quarterViewPatch.ts`: 모바일에서 `(or A/D)`/`(또는 A/D)` 숨김 처리, 월드 레이드 AI 아군(`isRaidAi`)에 `placedAiLabels` 명판 겹침 억제 적용.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 대도서관·슬라임 그랑프리·라스트워·신규 유저 튜토리얼 퍼널 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R27` (2026-12-28 03:50 KST) — Google Flow Nano Banana 3 2K 라스트워 석교·엘윈 왕실 오페라 극장 파노라마 2종·모바일 극장 16:9 적응형 FOV·대도서관 모바일 단면 뷰어·액트 배너/클리어 모달 P0 겹침 해소·오픈월드 명판 Y축 충돌 분산 (Round 27)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 2종 (누적 63종)**:
+  - **Sheet #20 (`Stone_fortress_bridge_at_twilight_81bc6aee.jpg`)** → `public/dia-assets/ui-vfx/bg_lastwar_bridge.webp` (`1920×1080` 최적화 WebP `233 KB` — 황혼 엘윈 성채 석교 방어전 파노라마).
+  - **Sheet #21 (`Grand_Royal_Elwin_Opera_Hall_c36a2bb4.jpg`)** → `public/dia-assets/ui-vfx/bg_elwin_cinema.webp` (`1920×1080` 최적화 WebP `347 KB` — 별빛 천장·진홍 벨벳 커튼·황금 프로시니엄 아치 왕실 극장 파노라마).
+- **실플레이 진단 항목 (`375×812` KO/EN · `1280×800` EN 실측 스크린샷 진단)**:
+  1. **P0 중첩**: `ACT 1 BEGINS` 꽃장식 액트 배너가 `EP 1 · Quest Completed!` 스테이지 클리어 모달 위에 겹쳐 출력돼 두 제목·타이머가 충돌함.
+  2. **P0 모바일 극장 크롭**: `/quest-cinema.html` 착석(`Seat B3`) 시 고정 수직 FOV(`56°`)로 인해 `375px` 세로 화면에서 16:9 유튜브 스크린이 좌우로 약 150px씩 잘리고 하단 조작부가 좌측에 쏠림.
+  3. **P1 모바일 대도서관 뷰어**: `375px` 모바일에서 양면 2단 책 펼침이 강제돼 웹소설 하단 텍스트 줄이 반 잘리고 웹툰 말풍선이 극소화되며 `Click to zoom` PC 문구가 노출됨.
+  4. **P1 오픈월드 명판 충돌 & 루팅 텍스트 가독성**: 엘윈 마을 입구 밀집 구간(`EP0 Scarecrow Guide` · `Vanguard Commander Artus` · `Red Glass Halberdier`)에서 명판 3개가 겹치고, 모래 해변 위 저품질(`#9ca3af`) 획득 텍스트(`Cracked Short Sword`) 대비가 약함.
+  5. **P1 타이머 불일치·이모지·터치 타깃**: 대화/클리어 모달 AUTO 타이머가 좌측 `1s`/`2s` vs 우측 `0.3s`/`1.2s`로 불일치하고, `DiaRpgOverlay` 스탯 자동분배 배너에 `⏱` 이모지 및 `min-h-[40px]` 버튼이 잔존하며, 모바일 공성전 배너의 `Enter` 단어가 2줄로 고립 줄바꿈됨.
+- **주요 수정 내역**:
+  1. `src/quest/standalone/QuestCinemaPage.tsx`: 세로 비율(`aspect < 1.15`)에 맞춰 카메라 수직 FOV를 동적 보정해 모바일에서도 16:9 스크린·금빛 액자·양쪽 벨벳 커튼이 100% 무잘림 노출되도록 개선, 프로젝터 빔·먼지 입자 완화, 모바일 하단 컨트롤 중앙 정렬, 좌석 선택 로비에 2K `bg_elwin_cinema.webp` 적용.
+  2. `src/quest/standalone/QuestLibraryPage.tsx`: `< 640px` 모바일에서 풀폭 **단면 양장본 리더 모드**(`Prev Page` / `Next Page`, `Tap to zoom · Swipe to turn`)를 기본 제공해 웹소설 가독성 및 웹툰 2배 확대 실현(데스크톱/태블릿은 기존 2면 펼침 유지).
+  3. `src/quest/standalone/QuestLastWarPage.tsx`: 대기 브리핑 화면 단색 배경을 2K `bg_lastwar_bridge.webp` 엘윈 석교 파노라마로 승격.
+  4. `src/quest/QuestApp.tsx`: `ActFloralTitleBanner` 조건에 `!hud?.stageClearBanner && !hud?.bossCutin` 추가(P0 겹침 근절), 모바일 공성전 배너 1줄 컴팩트 표기(`SIEGE P{n}/3 ({t}) · Enter`).
+  5. `src/quest/components/QuestModals.tsx`, `src/dia/DiaRpgOverlay.tsx`: 선택/대화/클리어 모달 AUTO 카운트다운을 단일 정밀 소수점 타이머로 통일, `dia-stat-auto-banner` `⏱` 이모지 제거 및 `min-h-[44px]` 승격.
+  6. `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v47`): `drawNameplateAndHp` 프레임별 바운딩박스 Y축 자동 충돌 분산 도입, `floatingTexts` 월드맵 가드·`lineJoin='round'` 4px 외곽선·저품질 회색 텍스트 명도 상향(`#f3f4f6`), SW 캐시 `v47` 갱신.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 극장 로비/착석·도서관 소설/웹툰·라스트워·마을 명판/대화·스테이지 클리어 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

@@ -476,9 +476,9 @@ export const QuestCinemaPage: React.FC = () => {
             new THREE.PointsMaterial({
               color: isConcertMode ? '#fef08a' : '#e0f2fe',
               map: makeSoftDotTex(),
-              size: 0.14,
+              size: 0.065,
               transparent: true,
-              opacity: 0.6,
+              opacity: 0.42,
               blending: THREE.AdditiveBlending,
               depthWrite: false,
             }),
@@ -728,6 +728,7 @@ export const QuestCinemaPage: React.FC = () => {
           const defaultDir = baseLookTarget.clone().sub(camera.position).normalize();
           const baseYaw = Math.atan2(defaultDir.x, -defaultDir.z);
           const basePitch = Math.asin(Math.max(-0.9, Math.min(0.9, defaultDir.y)));
+          const camToScreenDist = Math.max(4.5, camera.position.distanceTo(screenCenter));
 
           const renderLoop = () => {
             if (cancelled || !renderer) return;
@@ -736,11 +737,21 @@ export const QuestCinemaPage: React.FC = () => {
 
             // Gentle projector beam flicker & floating dust motion
             const tSec = performance.now() * 0.001;
-            outerBeamMat.opacity = 0.06 + 0.015 * Math.sin(tSec * 4.3);
-            innerBeamMat.opacity = 0.08 + 0.02 * Math.cos(tSec * 5.7);
+            const cwCur = container.clientWidth || 800;
+            const chCur = container.clientHeight || 480;
+            const aspectCur = cwCur / Math.max(1, chCur);
+            const isNarrowPortrait = aspectCur < 1.15;
+            outerBeamMat.opacity = isNarrowPortrait ? 0.02 : 0.055 + 0.012 * Math.sin(tSec * 4.3);
+            innerBeamMat.opacity = isNarrowPortrait ? 0.025 : 0.07 + 0.015 * Math.cos(tSec * 5.7);
             dustPoints.rotation.z = Math.sin(tSec * 0.25) * 0.035;
 
-            camera.fov = Math.max(26, Math.min(78, 56 / zoomRef.current));
+            // Adaptive vertical FOV on narrow/portrait viewports so the full 16:9 front screen
+            // (+ ornate gold frame & side curtains) fits 100% uncropped horizontally on mobile!
+            const halfWidthWithMargin = screenW * 0.56;
+            const portraitBaseFov =
+              (2 * Math.atan(halfWidthWithMargin / (camToScreenDist * Math.max(0.38, aspectCur))) * 180) / Math.PI;
+            const baseFov = isNarrowPortrait ? Math.min(106, Math.max(56, portraitBaseFov)) : 56;
+            camera.fov = Math.max(26, Math.min(116, baseFov / zoomRef.current));
             camera.updateProjectionMatrix();
 
             const lx = Math.sin(curYawRad) * Math.cos(curPitchRad);
@@ -899,8 +910,20 @@ export const QuestCinemaPage: React.FC = () => {
 
       {/* Main Content */}
       {selectedSeat === null ? (
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto p-4">
-          <div className={`${facilityHud} mb-7 w-full max-w-xl px-3 py-3.5 text-center`}>
+        <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto bg-[#16100c] p-4">
+          {/* Bespoke Google Flow Nano Banana 3 (2K) Grand Royal Elwin Opera Cinema Hall Backdrop */}
+          <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden sm:absolute">
+            <img
+              src="/dia-assets/ui-vfx/bg_elwin_cinema.webp"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              className="h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#140c0a]/62 via-[#140c0a]/52 to-[#140c0a]/82" />
+          </div>
+
+          <div className={`${facilityHud} relative z-10 mb-6 w-full max-w-xl border-[#d4af37]/60 bg-[#1a120e]/90 px-3 py-3.5 text-center shadow-xl`}>
             <div className="text-xs font-bold tracking-wider sm:text-sm">
               {isConcertMode
                 ? (isKo ? '정면 무대 · 카단 OST' : 'Main Stage · Kadan OST')
@@ -909,7 +932,7 @@ export const QuestCinemaPage: React.FC = () => {
           </div>
 
           {/* 20 Theater Seats Grid (4 Rows × 5 Columns) */}
-          <div className="grid w-full max-w-xl grid-cols-5 gap-2 sm:gap-3">
+          <div className="relative z-10 grid w-full max-w-xl grid-cols-5 gap-2 sm:gap-3">
             {Array.from({ length: 20 }, (_, idx) => {
               const sc = getSeatCoords(idx);
               const isOptimal = sc.row === 1 || sc.row === 2;
@@ -922,7 +945,7 @@ export const QuestCinemaPage: React.FC = () => {
                     resetView();
                     setSelectedSeat(idx);
                   }}
-                  className={`${facilityControl} min-h-[62px]! flex-col p-2 ${isOptimal ? facilitySelected : ''}`}
+                  className={`${facilityControl} min-h-[62px]! flex-col p-2 shadow-md ${isOptimal ? facilitySelected : ''}`}
                 >
                   <Armchair className="h-5 w-5" />
                   <span className="text-xs font-black">{sc.label}</span>
@@ -931,13 +954,13 @@ export const QuestCinemaPage: React.FC = () => {
             })}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#665345]">
+          <div className="relative z-10 mt-5 flex flex-wrap items-center justify-center gap-4 rounded-sm border border-[#d5c9bb]/30 bg-[#18110e]/85 px-3.5 py-2 text-[11px] font-bold text-[#f3e6d3]">
             <span className="inline-flex items-center gap-1.5">
               <span className={`inline-block h-3 w-3 border ${facilitySelected}`} />
               {isKo ? '추천 명당 (B·C열)' : 'Prime View (Rows B–C)'}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 border border-[#d5c9bb]" />
+              <span className="inline-block h-3 w-3 border border-[#d5c9bb] bg-[#faf7f0]" />
               {isKo ? '일반석 (A·D열)' : 'Standard (Rows A, D)'}
             </span>
           </div>
@@ -1156,8 +1179,8 @@ export const QuestCinemaPage: React.FC = () => {
               )}
             </div>
 
-          {/* Bottom Camera Look / Zoom Controls (44px+ touch targets) */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex flex-wrap items-center justify-between gap-2 px-3">
+          {/* Bottom Camera Look / Zoom Controls (44px+ touch targets, centered cleanly on mobile) */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-2.5 z-20 flex flex-wrap items-center justify-center gap-2 px-3 sm:justify-between">
             <div className="pointer-events-auto flex items-center gap-1 border border-white/15 bg-[#09080f]/90 p-1">
               <button
                 type="button"

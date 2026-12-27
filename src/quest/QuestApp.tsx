@@ -2392,7 +2392,12 @@ export const QuestApp: React.FC = () => {
                     />
                     <span className="inline-flex items-center gap-1.5">
                       <Castle className="h-3.5 w-3.5 shrink-0 text-[#a12f35]" aria-hidden="true" />
-                      <span>
+                      <span className="whitespace-nowrap sm:hidden">
+                        {lang === 'ko'
+                          ? `공성전 ${hud.worldSiege.phase}페이즈 (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) · 입장`
+                          : `SIEGE P${hud.worldSiege.phase}/3 (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) · Enter`}
+                      </span>
+                      <span className="hidden sm:inline">
                         {lang === 'ko'
                           ? `공성전 ${hud.worldSiege.phase}페이즈 진행중! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — 터치 입장`
                           : `SIEGE PHASE ${hud.worldSiege.phase}/3 LIVE! (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) — Tap to Enter`}
@@ -3393,6 +3398,8 @@ export const QuestApp: React.FC = () => {
         !chatOpen &&
         !showSantaEventModal &&
         !hud?.activeChoice &&
+        !hud?.stageClearBanner &&
+        !hud?.bossCutin &&
         !hud?.pendingFacilityModal &&
         !farmAltarManualOpen &&
         !hud?.worldMapOverview &&
