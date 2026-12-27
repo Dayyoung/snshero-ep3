@@ -8921,3 +8921,9 @@
 - **주요 수정 파일**: `src/quest/components/QuestModals.tsx`, `src/quest/components/ElwinFacilityModals.tsx`, `public/sw.js`, `public/quest-assets/arena/ep_tiles/ep_tile_{abyss_citadel,lava_prison}.webp`, `public/quest-assets/arena/floor_{abyss,lava}.webp`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 거울 대칭 구형 바닥 2종(4파일)을 매트 2K 심리스 바닥으로 교체, 성배 연대기 261개 아이템 카드 스탯 칩화(고립 `·` 제거), 물약 상점 중복 골드/줄바꿈 및 랭킹탑 2줄 깨짐 해소.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812` KO/EN 전 모달 + EP 38/EP 11 실전투 검증 통과 (`ovfX=false`, `smallCount=0`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 06:32 — `/game` 모바일 상용 완성도 개선 Round 41 (2K 나노바나나3 암흑 성전/삼나무 숲 심리스 바닥 4파일·인벤토리/보급소 스킨 문구·줄바꿈 정비)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #35·#36 → `ep_tile_dark_sanctum.webp` + `floor_cave.webp`, `ep_tile_cedar_forest.webp` + `floor_forest.webp` (누적 **82종**, `public/sw.js` `v55`).
+- **주요 수정 파일**: `src/dia/DiaCharacterAndInventory.tsx`, `src/quest/components/QuestSupplyShopModal.tsx`, `src/dia/DiaClassSelectStage.tsx`, `src/quest/components/ElwinLibrary3DModal.tsx`, `public/sw.js`, `public/quest-assets/arena/ep_tiles/ep_tile_{dark_sanctum,cedar_forest}.webp`, `public/quest-assets/arena/floor_{cave,forest}.webp`, `docs/game-d2-hourly-qa-log.md`.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812` KO/EN 보급소/스킨·인벤토리·전직 제단·EP 23/EP 13 실전투 전수 통과 (`ovfX=false`, `smallCount=0`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

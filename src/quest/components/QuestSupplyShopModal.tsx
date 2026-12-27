@@ -734,8 +734,13 @@ export const QuestSupplyShopModal: React.FC<QuestSupplyShopModalProps> = ({
                           <div className="text-xs font-black text-[#231f1a]">
                             {getPkgTitle(pkg, isKo)}
                           </div>
-                          <div className="mt-0.5 text-[11px] font-bold leading-snug text-[#524b3e]">
-                            {getPkgDesc(pkg, isKo)}
+                          <div className="mt-0.5 space-y-0.5 text-[11px] font-bold leading-snug text-[#524b3e]">
+                            {getPkgDesc(pkg, isKo)
+                              .split(' · ')
+                              .filter(Boolean)
+                              .map((part, pIdx) => (
+                                <div key={pIdx}>{part}</div>
+                              ))}
                           </div>
                         </div>
                         {owned ? (

@@ -2056,7 +2056,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black text-[#241c17]">
                 {ko
-                  ? `장비·부적 보관 창고 (${(profile.equipmentStash || []).length} / ${DIA_STASH_CAPACITY}칸 · 가방에서 '창고 보관' 클릭)`
+                  ? `장비·부적 보관 창고 (${(profile.equipmentStash || []).length} / ${DIA_STASH_CAPACITY})`
                   : `Equipment & Charm Stash (${(profile.equipmentStash || []).length} / ${DIA_STASH_CAPACITY})`}
               </span>
             </div>
@@ -2108,7 +2108,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black text-[#241c17]">
                 {ko
-                  ? '디아블로2 정통 33종 룬 보관함 (#1 엘 ~ #33 조드 · 호라드림 합성)'
+                  ? '디아블로 II 33종 룬 (#1 엘 ~ #33 조드 · 큐브 합성)'
                   : '33 Authentic Diablo II Runes (#1 El – #33 Zod · Cube Upgrade)'}
               </span>
               <span className="text-[11px] font-bold text-[#704c24] dia-tabular">
@@ -2282,7 +2282,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-black text-[#241c17]">
                 {ko
-                  ? '디아블로2 전체 물약 21종 (치유 5 · 마나 5 · 활력 2 · 특수 3 · 투척 화염/가스 6)'
+                  ? '디아블로 II 물약 21종 (치유·마나·활력·특수·투척)'
                   : 'All 21 Diablo II Potions (Healing, Mana, Rejuv, Utility & Throwing)'}
               </span>
               <span className="flex items-center gap-1 text-xs font-black text-[#704c24] dia-tabular">

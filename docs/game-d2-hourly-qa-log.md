@@ -903,3 +903,21 @@
   2. `src/quest/components/ElwinFacilityModals.tsx`: 물약 상점 소제목 1줄화 및 중복 골드 제거, 랭킹탑 테이블 `whitespace-nowrap`·모바일 패딩 최적화 및 `ME` 배지 한국어 `나` 현지화.
   3. `public/sw.js`: 미디어/에셋 캐시 버전 `v54` 승격.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 성배 연대기·물약 상점·랭킹탑·실시간 채팅·설정·접속자·스킬트리·캐릭터 스탯·인벤토리·콜로세움 및 EP 38 심연 성채/EP 11 용암 감옥 실전투 시각 검증 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errs=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R41` (2026-12-28 06:32 KST) — Google Flow `Nano Banana 3 (2K, 높음)` 심리스 아레나 바닥 2종 추가(Sheet #35 암흑 성전·Sheet #36 삼나무 숲 · 4개 파일 갱신, 누적 82종 · `sw.js v55`)·인벤토리 보석/룬/물약 한국어 정비·보급소 스킨 2줄 설명 정리·잔존 PC `클릭` 문구 제거 (Round 41)
+- **실플레이 진단 항목 (`375×812` KO/EN 보급소/스킨·보석/룬·물약·전직 제단 감사)**:
+  1. 구형 거울 대칭 바닥 중 지하 성전(`ep_tile_dark_sanctum` / `floor_cave`)과 삼나무 숲(`ep_tile_cedar_forest` / `floor_forest`)에 4방향 거울 대칭 패턴이 남아 있음.
+  2. D2 인벤토리 보석·룬 탭 한국어 제목에 PC 표현(`'창고 보관' 클릭`)이 잔존하고, 물약 탭 제목에 `· 특수 3 · 투척 화염/가스 6)` 고립 가운뎃점 줄바꿈 및 `디아블로2`/`디아블로 II` 표기 혼재가 있음.
+  3. 보급소 스킨/VIP 카드 4종의 설명에서 1줄 끝에 고립된 `·`이 남고, `DiaClassSelectStage`·`ElwinLibrary3DModal`에 마지막 모바일 가시 `클릭`/`Click` 문구가 잔존함.
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, `1:1`)**:
+  - **Sheet #35**: `ep_tile_dark_sanctum.webp` + `floor_cave.webp` (`768×768` Efros-Freeman Quilted, `68.4 KB`, `quilt_h=4.63`, `quilt_v=4.59`, `lum=68.2` — 풍화된 슬레이트 남색 고대 신전 판석 + 옅은 은청 비전 먼지)
+  - **Sheet #36**: `ep_tile_cedar_forest.webp` + `floor_forest.webp` (`768×768` Efros-Freeman Quilted, `88.3 KB`, `quilt_h=4.79`, `quilt_v=4.68`, `lum=78.8` — 이끼 낀 삼나무 숲 잔디·흙길·솔잎·조약돌)
+- **주요 코드 수정 내역**:
+  1. `src/dia/DiaCharacterAndInventory.tsx`: 창고 제목 PC `클릭` 제거(`장비·부적 보관 창고 (0 / 60)`), 룬/물약 헤더 `디아블로 II` 표기 통일 및 물약 헤더 1줄화(고립 `·` 제거).
+  2. `src/quest/components/QuestSupplyShopModal.tsx`: 스킨/VIP 설명 `' · '` 분할 2줄 레이아웃으로 고립 `·` 제거.
+  3. `src/dia/DiaClassSelectStage.tsx`, `src/quest/components/ElwinLibrary3DModal.tsx`: 잔존 모바일 가시 `클릭`/`Click` → `터치`/`Tap` 정리.
+  4. `public/sw.js`: 캐시 버전 `v55` 승격.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 보급소 홈/상자/스킨·보석/룬·물약·전직 제단·EP 23 암흑 성전/EP 13 삼나무 숲 실전투 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).

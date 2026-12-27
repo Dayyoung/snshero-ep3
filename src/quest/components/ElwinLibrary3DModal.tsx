@@ -848,8 +848,8 @@ export const ElwinLibrary3DModal: React.FC<ElwinLibrary3DModalProps> = ({ lang, 
 
               <div className="text-[11px] font-bold text-slate-300">
                 {isKo
-                  ? '좌우 클릭: 페이지 넘기기 · 휠/핀치: 확대'
-                  : 'Click Left/Right: Turn Page · Wheel/Pinch: Zoom'}
+                  ? '좌우 터치: 페이지 넘기기 · 핀치/휠: 확대'
+                  : 'Tap Left/Right: Turn Page · Pinch/Wheel: Zoom'}
               </div>
             </div>
 

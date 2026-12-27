@@ -517,7 +517,7 @@ export const DiaClassSelectStage: React.FC<DiaClassSelectStageProps> = ({
           data-testid="dia-class-select-canvas"
           onClick={handleCanvasClick}
           className="block h-[265px] w-full cursor-pointer sm:h-[360px]"
-          aria-label={isKo ? '카단 8직업 라이브 모닥불 선택 무대 (캐릭터 클릭 선택)' : 'Kadan 8-Class Live Campfire Stage (Tap Hero to Select)'}
+          aria-label={isKo ? '카단 8직업 라이브 모닥불 선택 무대 (캐릭터 터치 선택)' : 'Kadan 8-Class Live Campfire Stage (Tap Hero to Select)'}
         />
 
         {/* Subtle SNSHero Paper Phase Pill (Top-Left) */}
