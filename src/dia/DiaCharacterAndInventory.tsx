@@ -1216,7 +1216,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               <span className="min-w-0 leading-snug">
                 {ko ? '4슬롯 허리띠 물약' : '4-Slot Potion Belt'}
                 <span className="hidden font-bold text-[#6b6058] sm:inline">
-                  {ko ? ' (클릭 또는 Q/E 즉시 사용)' : ' (Click or Q/E Quick Use)'}
+                  {ko ? ' (터치 · Q/E 즉시 사용)' : ' (Tap or Q/E Quick Use)'}
                 </span>
               </span>
               <button
@@ -1862,8 +1862,8 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                 <Trash2 size={14} />
                 <span>
                   {ko
-                    ? `아이템 처분 (${uncheckedItems.length}개 · +${uncheckedTotalGold.toLocaleString()} G)`
-                    : `Sell Items (${uncheckedItems.length} · +${uncheckedTotalGold.toLocaleString()} G)`}
+                    ? `아이템 처분 (${uncheckedItems.length}개 · +${uncheckedTotalGold.toLocaleString()}G)`
+                    : `Sell Items (${uncheckedItems.length} · +${uncheckedTotalGold.toLocaleString()}G)`}
                 </span>
               </button>
             </div>

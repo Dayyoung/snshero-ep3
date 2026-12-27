@@ -543,3 +543,20 @@
   2. `src/dia/quarterViewPatch.ts`: 3대 월드 레이드 보스 스폰 좌표 및 라이브 `worldRaid` 반경 `6.4`타일 내 바위/나무 클러스터 제거, 보스 피격 와이어프레임 노란 원을 2K `vfx_hit_spark` 가산 스파크로 교체, 설원 눈송이를 다층 반투명 미세 입자(`radiusBase 1.15 + layer*0.82`, `alpha 0.34~0.72`)로 정교화.
   3. `src/quest/QuestApp.tsx`, `src/quest/engine.ts`: 월드 레이드 배너 메타 줄 `flex-wrap` 전환으로 지역명 무잘림 표시, 레이드 출현 토스트 `🔥` 이모지 제거 및 `setTimeOfDay` 기본값(`13.0`) 가드 추가.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN, Act 1 보스전 실전 포함) & `1280×800` (EN) 전 화면 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R20` (2026-12-28 02:09 KST) — 중앙 성채 공성전 선봉대 고유 클래스 8×3 영웅 승격·2K 화염 포탄 VFX·타이틀 무잘림·`430px`/`768px` 태블릿 상단 광고바 정렬 개선 (Round 20)
+- **실플레이 진단 항목 (`390×844` 공성전 실전 · `430×932` 프로맥스 · `768×1024` 태블릿 · `1280×800`)**:
+  1. 공성전 아레나 상단 HUD에 `⚔️` 기호가 노출되며 `Central Citadel Sie...`로 말줄임 잘림.
+  2. 공성전 아군 AI 3인이 `Kadan AI #1~#3` 봇 이름과 동일한 카단 클론 스프라이트로 렌더링되고, 낙하 포탄이 단색 검정 원(`ctx.arc`)으로 그려짐.
+  3. `430×932` 프로맥스 및 `768×1024` 태블릿 뷰포트에서 상단 `#adsense-mobile-top`의 `AD제거` 버튼이 빈 배너 슬롯 왼쪽에 어색하게 떠 있음.
+  4. 차원 전환 오버레이에서 `FIELD TOWER SKIRMISH · CRIMSON RAIDER PACK`이 불필요한 `TOWER` 단어로 2줄 분리되며, 인벤토리 허리띠 문구(`클릭`)·골드 공백(`+455 G`) 불일치 잔존.
+- **주요 수정 내역**:
+  1. `src/quest/arenaEngine.ts`: 공성전 아군 3인을 고유 8×3 영웅(`기사단장 발렌`/`aleksandar`, `마도사 루나`/`npc_sylphid`, `광전사 토르`/`companion_grimli`)으로 교체하고 온라인 동료에도 `companion_celia`·`kaze` 등 다양한 클래스 스프라이트 적용 및 프리로드 보강.
+  2. `src/quest/rpgData.ts`: 공성전 타이틀에서 `⚔️` 제거 및 `중앙 성채 공성전` / `Central Citadel Siege`로 간결화해 `390px` HUD 무잘림 표시.
+  3. `src/dia/arenaQuarterViewPatch.ts`: 공성전 낙하 포탄을 단색 원에서 2K `vfx_proj_flame` 회전 화염 투사체로 승격.
+  4. `src/quest/components/QuestAdSenseShell.tsx`: 상단 배너 내 `AD제거` 버튼을 `absolute right-1.5` 우측 고정으로 재배치해 `430px`/`768px` 대칭 정렬 확보.
+  5. `src/quest/components/WhirlwindTransitionOverlay.tsx`, `src/dia/DiaCharacterAndInventory.tsx`: `Field Tower Skirmish` → `Field Skirmish` 정리, 허리띠 `터치 · Q/E` 문구 및 골드 `+455G` 표기 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN)·`430×932`·`768×1024`·`1280×800` 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

@@ -2153,6 +2153,7 @@ export function installArenaQuarterViewMode(): void {
         ctx.restore();
       }
 
+      const flameOrbImg = getDiaUiVfxImage('vfx_proj_flame');
       for (let i = 0; i < this.siegeCannonballs.length; i++) {
         const cb = this.siegeCannonballs[i];
         const t = Math.max(0, Math.min(1, cb.progress));
@@ -2165,23 +2166,33 @@ export function installArenaQuarterViewMode(): void {
         const cy = sty + (tty - sty) * t - arcLift;
 
         ctx.save();
-        ctx.strokeStyle = 'rgba(251, 146, 60, 0.78)';
-        ctx.lineWidth = 6 * zoomScale;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx - (ttx - stx) * 0.1, cy - 28 * zoomScale);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx, cy, 11 * zoomScale, 0, Math.PI * 2);
-        ctx.fillStyle = '#1c1917';
-        ctx.fill();
-        ctx.strokeStyle = '#f97316';
-        ctx.lineWidth = 2 * zoomScale;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx - 3.5 * zoomScale, cy - 3.5 * zoomScale, 3 * zoomScale, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-        ctx.fill();
+        if (flameOrbImg) {
+          const dx = ttx - stx;
+          const dy = tty - sty + 110 * zoomScale;
+          ctx.translate(cx, cy);
+          ctx.rotate(Math.atan2(dy, dx));
+          ctx.imageSmoothingEnabled = true;
+          const sz = 44 * zoomScale;
+          ctx.drawImage(flameOrbImg, -sz * 0.55, -sz * 0.5, sz * 1.1, sz);
+        } else {
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.78)';
+          ctx.lineWidth = 6 * zoomScale;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx - (ttx - stx) * 0.1, cy - 28 * zoomScale);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 11 * zoomScale, 0, Math.PI * 2);
+          ctx.fillStyle = '#1c1917';
+          ctx.fill();
+          ctx.strokeStyle = '#f97316';
+          ctx.lineWidth = 2 * zoomScale;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx - 3.5 * zoomScale, cy - 3.5 * zoomScale, 3 * zoomScale, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.fill();
+        }
         ctx.restore();
       }
       ctx.restore();

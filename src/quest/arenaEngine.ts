@@ -704,15 +704,25 @@ export class QuestArenaEngine {
         '#4ade80',
         '#e879f9',
       ];
-      for (let i = 0; i < 3; i++) {
-        const ang = (i * Math.PI * 2) / 3;
+      const siegeHeroes = [
+        { spriteId: 'aleksandar', nameKo: '기사단장 발렌', nameEn: 'Knight Vallen', color: '#facc15' },
+        { spriteId: 'npc_sylphid', nameKo: '마도사 루나', nameEn: 'Archmage Luna', color: '#38bdf8' },
+        { spriteId: 'companion_grimli', nameKo: '광전사 토르', nameEn: 'Berserker Thor', color: '#fb923c' },
+      ];
+      void ensureQuestSpriteSheets(
+        this.assets,
+        ['aleksandar', 'npc_sylphid', 'companion_grimli', 'companion_celia', 'kaze'],
+      );
+      for (let i = 0; i < siegeHeroes.length; i++) {
+        const sh = siegeHeroes[i];
+        const ang = (i * Math.PI * 2) / siegeHeroes.length;
         const radius = 135 + (i % 3) * 48;
         siegeList.push({
           id: `siege_kadan_${i + 1}`,
-          spriteId: kadanArmors[i % kadanArmors.length],
-          nameKo: `카단 AI #${i + 1}`,
-          nameEn: `Kadan AI #${i + 1}`,
-          color: kadanColors[i % kadanColors.length],
+          spriteId: sh.spriteId,
+          nameKo: sh.nameKo,
+          nameEn: sh.nameEn,
+          color: sh.color,
           x: Math.cos(ang) * radius,
           y: Math.sin(ang) * radius,
           facingLeft: Math.cos(ang) < 0,
@@ -725,7 +735,7 @@ export class QuestArenaEngine {
       }
 
       const peers = (onlinePeers || []).slice(0, 2);
-      const peerSprites = ['goldenarmor', 'platearmor', 'redarmor', 'mailarmor'];
+      const peerSprites = ['companion_celia', 'kaze', 'gawain', 'companion_ignis'];
       peers.forEach((peer, idx) => {
         const ang = (idx * Math.PI * 2) / Math.max(1, peers.length) + 0.35;
         siegeList.push({

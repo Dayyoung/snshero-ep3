@@ -207,23 +207,23 @@ export const QuestAdSenseShell: React.FC<QuestAdSenseShellProps> = React.memo(({
           className="adsense-banner-top relative z-0 w-full shrink-0 select-none overflow-hidden border-b border-amber-500/30 bg-[#100d0a] px-0 min-[412px]:px-1 text-center"
           aria-label="Google AdSense Top Banner"
         >
-          <div className="adsense-banner-inner relative mx-auto flex h-[50px] w-full max-w-[420px] items-center justify-center gap-0 min-[412px]:gap-1.5 overflow-hidden">
+          <div className="adsense-banner-inner relative mx-auto flex h-[50px] w-full items-center justify-center overflow-hidden">
+            <div className="adsense-slot-wrapper relative flex h-[50px] max-h-[50px] min-h-[50px] w-[320px] min-w-[320px] max-w-full shrink-0 items-center justify-center overflow-hidden" />
             {onOpenSupplyShop ? (
               <button
                 type="button"
                 data-testid="quest-ad-remove-shortcut-top"
                 onClick={onOpenSupplyShop}
                 title={isKo ? '보급소에서 광고 영구 제거' : 'Remove Ads in Supply Shop'}
-                className="hidden min-[412px]:inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200 transition-colors hover:bg-amber-900"
+                className="hidden min-[412px]:inline-flex absolute right-1.5 top-1/2 z-10 -translate-y-1/2 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-sm border border-amber-400/50 bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200 transition-colors hover:bg-amber-900"
               >
                 {isKo ? 'AD제거' : 'No Ads'}
               </button>
             ) : (
-              <span className="hidden min-[412px]:inline-block shrink-0 rounded-sm border border-amber-500/35 bg-black/70 px-1 py-0.5 text-[8px] font-extrabold tracking-wider text-amber-200/75 uppercase">
+              <span className="hidden min-[412px]:inline-block absolute right-1.5 top-1/2 z-10 -translate-y-1/2 shrink-0 rounded-sm border border-amber-500/35 bg-black/70 px-1 py-0.5 text-[8px] font-extrabold tracking-wider text-amber-200/75 uppercase">
                 AD
               </span>
             )}
-            <div className="adsense-slot-wrapper relative flex h-[50px] max-h-[50px] min-h-[50px] w-[320px] min-w-[320px] max-w-full shrink-0 items-center justify-center overflow-hidden" />
           </div>
         </div>
       )}

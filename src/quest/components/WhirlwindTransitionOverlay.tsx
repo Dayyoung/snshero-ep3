@@ -186,7 +186,11 @@ export const WhirlwindTransitionOverlay: React.FC<WhirlwindTransitionOverlayProp
     };
   }, []);
 
-  const cleanTitle = title.replace(/^\[[^\]]+\]\s*/gi, '').trim();
+  const cleanTitle = title
+    .replace(/^\[[^\]]+\]\s*/gi, '')
+    .replace(/필드\s*타워\s*소탕전/gi, '필드 소탕전')
+    .replace(/Field\s*Tower\s*Skirmish/gi, 'Field Skirmish')
+    .trim();
   const isSkirmish = /소탕전|skirmish/i.test(cleanTitle);
   const bannerLabel = isSkirmish
     ? cleanTitle
