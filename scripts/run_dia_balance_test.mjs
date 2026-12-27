@@ -320,6 +320,7 @@ async function runSingleArenaBattle(page, ep, expectedReinc, timeoutWallSec = 30
 
   const pollStart = Date.now();
   let lastSnapshot = null;
+  let lastRootSnap = null;
   let maxElapsed = -1;
   let stuckTicks = 0;
 
@@ -344,6 +345,7 @@ async function runSingleArenaBattle(page, ep, expectedReinc, timeoutWallSec = 30
 
     if (snap?.arena) {
       lastSnapshot = snap.arena;
+      lastRootSnap = snap;
       if (snap.arena.status === 'victory' || snap.arena.status === 'defeat') {
         break;
       }
@@ -428,6 +430,9 @@ async function runSingleArenaBattle(page, ep, expectedReinc, timeoutWallSec = 30
     mpPotionsLeft: arenaRes.mpPotionsLeft ?? 0,
     playerAtk: arenaRes.playerAtk ?? 0,
     playerArmor: arenaRes.playerArmor ?? 0,
+    endUnspentStats: lastRootSnap?.unspentStatPoints ?? null,
+    endUnspentSkills: lastRootSnap?.unspentSkillPoints ?? null,
+    endActiveBuildId: lastRootSnap?.activeBuildId ?? null,
     lastHitInfo: arenaRes.lastHitInfo || null,
     topDamageSource: topSource,
     damageBySource: arenaRes.damageBySource || {},
