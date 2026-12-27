@@ -61,7 +61,7 @@ let nextTelegraphId = 1;
 
 /**
  * Authentic Diablo II Mana Burn (마나 번) hostile affix/boss gimmick for Nightmare (r>=1) & Hell (r>=2).
- * Uses a per-arena cooldown (4.0s Nightmare / 6.5s Hell) so the MP orb oscillates dynamically
+ * Uses a per-arena cooldown (4.0s Nightmare / 8.0s Hell) so the MP orb oscillates dynamically
  * without permanently locking non-Warmth classes at 0 MP.
  */
 function applyEnemyManaBurn(
@@ -73,7 +73,7 @@ function applyEnemyManaBurn(
   if (!arena || arena.status !== 'running' || pctOfMaxMp <= 0) return 0;
   if (arena.isPlayerInsideDragonShield?.() || (arena.mythicStealthTimer || 0) > 0) return 0;
   const elapsed = Number(arena.elapsedSec) || 0;
-  const icd = bossReinc >= 2 ? 6.5 : 4.0;
+  const icd = bossReinc >= 2 ? 8.0 : 4.0;
   const lastAt = Number(arena.__diaLastManaBurnSec ?? -999);
   if (elapsed - lastAt < icd) return 0;
   arena.__diaLastManaBurnSec = elapsed;
@@ -368,7 +368,7 @@ export function installDiaBossPatterns(): void {
               const eliteShock = Math.round(62 + ep * 2.4);
               applyNightmarePiercingStrike(this, eliteShock, '정예 마나번·원소강타', 'ELITE', 0.16, 0.2, 0.13);
             } else {
-              applyEnemyManaBurn(this, 0.08, '정예 마나번', bossReinc);
+              applyEnemyManaBurn(this, 0.04, '정예 마나번', bossReinc);
             }
             if (this.status !== 'running') return;
           } else {
@@ -420,7 +420,7 @@ export function installDiaBossPatterns(): void {
             maxLife: 0.45,
             kind: 'ring',
           });
-          applyHellAbyssalSunder(this, pulseDmg, '심연 침식 오라', bossReinc, 0.08);
+          applyHellAbyssalSunder(this, pulseDmg, '심연 침식 오라', bossReinc, 0.04);
           if (this.status !== 'running') return;
         }
       }
@@ -713,7 +713,7 @@ export function installDiaBossPatterns(): void {
             : 0;
         const applyTelegraphBonus = (labelKo: string, hpBefore: number, scale = 1.0) => {
           if (hellSunderDmg > 0) {
-            applyHellAbyssalSunder(this, Math.round(hellSunderDmg * scale), labelKo, bossReinc, 0.08 * scale);
+            applyHellAbyssalSunder(this, Math.round(hellSunderDmg * scale), labelKo, bossReinc, 0.04 * scale);
           } else if (nightmareTelegraphFloor > 0) {
             const maxHp = Math.max(1, Number(this.maxHp) || 1000);
             const normalLoss = Math.max(0, hpBefore - (Number(this.hp) || 0));
