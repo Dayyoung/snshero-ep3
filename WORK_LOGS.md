@@ -8435,3 +8435,10 @@
   - 0회차 `r0_afk` (EP30·38·40 × `trials=3`, 72전): **40/72 (55.6%)**, 클래스당 누적 평균 사망 **1.33회** (목표 1~2회 정확 부합).
   - 1회차 나이트메어: `r1_geared` **40/40 (100.0%)** 유지하면서 평균 최저 HP **`99.5% → 73.0%`**(보스전 46.9~68.3%), 평균 최저 MP **`100% → 37.5%`**(평균 MP 포션 `1.52회`)로 출렁임 확보; `r1_target` **17/40 (42.5%)** (`minHP 28.2%`, `minMP 13.8%`).
   - 2회차 지옥(`EP30·38·40`): `r2_partial` **0/40 (0.0%)** → `r2_no_build` **6/24 (25.0%, 순수 미투자 5.3%)** → `r2_noaltar_gear` **16/24 (66.7%)** → `r2_no_set` **18/24 (75.0%)** → `r2_full` **22/24 (91.7%, 8직업 중 7직업 100%, `sorceress` 1/3→3/3 대폭 개선)**.
+
+## 2026-12-27 10:53 — /test 모드 새로고침 영구 유지 및 `/test off` 일괄 해제 구현
+- **변경 파일**: `src/dia/diaRpgState.ts`, `src/dia/diaEngineBridge.ts`
+- **내용**:
+  - `/test speed`, `/test level`, `/test time`, `/test auto` 상태를 `localStorage['snshero_dia_test_modes_v1']`에 저장하여 화면 새로고침 후에도 유지·자동 복원(재접속 시 활성 모드 한/영 안내 토스트 출력).
+  - `/test off` 명령어 추가: 저장된 모든 `/test` 모드를 기본값(속도 1배·경험치 1배·시간/자동사냥 해제)으로 초기화하고 `localStorage` 키 제거.
+- **검증**: `npm run build` 통과 (`22.55s`) + Playwright `/game` E2E 검증(새로고침 후 `xpMult=10, speedMult=5, worldClockHour=23, autoPlay=true` 유지 확인 → `/test off` 후 새로고침 시 완전 초기화 확인).

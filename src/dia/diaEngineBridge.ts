@@ -8,6 +8,7 @@ import {
   computeDiaScaledXp,
   getAltarClassSetDef,
   getDiaRpgState,
+  getPersistedDiaTestModes,
   grantDiaTestItems,
   grantHoradricTestBundle,
   openDiaTestCatalogModal,
@@ -16,10 +17,13 @@ import {
   registerDiaGoldBridgeHandlers,
   registerDiaPotionEffectHandler,
   registerDiaStatsMutatedCallback,
+  resetAllDiaTestModes,
   resetDiaRpgState,
   selectDiaBuildAndAutoInvest,
   setDiaPlayersCount,
+  setDiaTestAutoPlay,
   setDiaTestSpeedMult,
+  setDiaTestWorldClockHour,
   setDiaTestXpMult,
   swapDiaWeaponSet,
   syncDiaEngineContext,
@@ -344,6 +348,22 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
   const normalized = rawInput.trim().toLowerCase().replace(/\s+/g, ' ');
   const isEn = (activeEngine?.lang || getDiaRpgState().lang) === 'en';
 
+  // /test off -> Disable & clear all persisted /test modes (speed, xp, time, auto)
+  if (/^\/test\s*off$/.test(normalized)) {
+    const prev = resetAllDiaTestModes();
+    if (prev.autoPlay !== null) {
+      activeEngine?.setAutoPlay?.(false);
+      getActiveDiaArenaEngine()?.setAutoPlay?.(false);
+    }
+    activeEngine?.emitHud?.();
+    pushDiaSystemChatAndToast(
+      isEn
+        ? '[TEST MODE] All /test modes disabled & cleared (1x speed · 1x XP).'
+        : '[테스트 모드] 모든 /test 모드를 해제하고 기본 상태로 복귀했습니다. (속도 1배 · 경험치 1배)',
+    );
+    return true;
+  }
+
   if (normalized === '/test class' || normalized === '/testclass') {
     return jumpToEpisode4ClassTest();
   }
@@ -360,8 +380,8 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
     pushDiaSystemChatAndToast(
       nextMult > 1
         ? isEn
-          ? `[TEST MODE] ${nextMult}x XP Gain Enabled! (Type /test level to disable)`
-          : `[테스트 모드] 경험치 획득 ${nextMult}배 활성화! (해제: /test level)`
+          ? `[TEST MODE] ${nextMult}x XP Gain Enabled! Persists across reload until /test off`
+          : `[테스트 모드] 경험치 획득 ${nextMult}배 활성화! (/test off 입력 전까지 새로고침 유지)`
         : isEn
           ? '[TEST MODE] XP Gain restored to normal (1x)'
           : '[테스트 모드] 경험치 획득 기본(1배) 복귀',
@@ -384,8 +404,8 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
     pushDiaSystemChatAndToast(
       nextMult > 1
         ? isEn
-          ? `[TEST MODE] Game Speed ${nextMult}x Enabled! (Type /test speed 1 to reset)`
-          : `[테스트 모드] 전체 게임 속도 ${nextMult}배 가속 활성화! (/test speed 1 입력 시 기본 속도 복귀)`
+          ? `[TEST MODE] Game Speed ${nextMult}x Enabled! Persists across reload until /test off`
+          : `[테스트 모드] 전체 게임 속도 ${nextMult}배 가속 활성화! (/test off 입력 전까지 새로고침 유지)`
         : isEn
           ? '[TEST MODE] Game Speed restored to normal (1x)'
           : '[테스트 모드] 게임 속도 기본(1배) 복귀',
@@ -529,6 +549,7 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
           : token === 'evening' || token === '저녁'
             ? 19.0
             : 13.0;
+    setDiaTestWorldClockHour(hour);
     if (activeEngine) {
       activeEngine.worldClockHour = hour;
       activeEngine.emitHud?.();
@@ -745,6 +766,7 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
         : token === 'off' || token === '0'
           ? false
           : !Boolean(activeEngine?.autoPlay);
+    setDiaTestAutoPlay(nextOn);
     activeEngine?.setAutoPlay?.(nextOn);
     getActiveDiaArenaEngine()?.setAutoPlay?.(nextOn);
     pushDiaSystemChatAndToast(
@@ -890,6 +912,7 @@ function installChatAndBeltHotkeys(): void {
     return {
       started,
       activeEpisode,
+      testModes: getPersistedDiaTestModes(),
       classId: profile.classId,
       activeBuildId: profile.activeBuildId || null,
       level: profile.level,
@@ -1212,6 +1235,42 @@ export function installDiaRpgBridge(): void {
   if (typeof origUpdate === 'function') {
     proto.update = function patchedUpdatePauseForClassModal(dt: number, now: number) {
       activeEngine = this;
+      if (!this.__diaRestoredTestModes) {
+        this.__diaRestoredTestModes = true;
+        const tm = getPersistedDiaTestModes();
+        const activeTags: string[] = [];
+        const isEnLang = (this.lang || getDiaRpgState().lang) === 'en';
+        if (tm.speedMult > 1) {
+          activeTags.push(isEnLang ? `Speed ${tm.speedMult}x` : `속도 ${tm.speedMult}배`);
+        }
+        if (tm.xpMult > 1) {
+          activeTags.push(isEnLang ? `XP ${tm.xpMult}x` : `경험치 ${tm.xpMult}배`);
+        }
+        if (tm.worldClockHour !== null) {
+          this.worldClockHour = tm.worldClockHour;
+          activeTags.push(
+            tm.worldClockHour >= 21 || tm.worldClockHour < 5
+              ? isEnLang
+                ? 'Night'
+                : '밤 시간대'
+              : isEnLang
+                ? 'Day'
+                : '낮 시간대',
+          );
+        }
+        if (tm.autoPlay !== null) {
+          this.setAutoPlay?.(tm.autoPlay);
+          activeTags.push(isEnLang ? `Auto ${tm.autoPlay ? 'ON' : 'OFF'}` : `자동사냥 ${tm.autoPlay ? 'ON' : 'OFF'}`);
+        }
+        if (activeTags.length > 0) {
+          this.emitHud?.();
+          pushDiaSystemChatAndToast(
+            isEnLang
+              ? `[TEST MODE RESTORED] ${activeTags.join(' · ')} (Type /test off to disable)`
+              : `[테스트 모드 유지] ${activeTags.join(' · ')} (해제: /test off)`,
+          );
+        }
+      }
       if (getDiaRpgState().showEp4Modal) {
         this.__diaPausedByEp4Modal = true;
         if (typeof this.setUiOverlayPaused === 'function') {

@@ -1672,7 +1672,87 @@ export function grantDiaTestItems(
   return { added, totalBag: p.inventory.length };
 }
 
-let diaTestXpMult = 1;
+const DIA_TEST_MODES_STORAGE_KEY = 'snshero_dia_test_modes_v1';
+
+export interface DiaPersistedTestModes {
+  xpMult: number;
+  speedMult: number;
+  worldClockHour: number | null;
+  autoPlay: boolean | null;
+}
+
+function loadPersistedDiaTestModes(): DiaPersistedTestModes {
+  const defaults: DiaPersistedTestModes = {
+    xpMult: 1,
+    speedMult: 1,
+    worldClockHour: null,
+    autoPlay: null,
+  };
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const raw = window.localStorage.getItem(DIA_TEST_MODES_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    const xpMult = Number.isFinite(parsed.xpMult)
+      ? Math.max(1, Math.min(50, Math.round(parsed.xpMult)))
+      : 1;
+    const speedMult = Number.isFinite(parsed.speedMult)
+      ? Math.max(1, Math.min(20, Math.round(parsed.speedMult * 10) / 10))
+      : 1;
+    const worldClockHour =
+      typeof parsed.worldClockHour === 'number' && Number.isFinite(parsed.worldClockHour)
+        ? Math.max(0, Math.min(24, parsed.worldClockHour))
+        : null;
+    const autoPlay = typeof parsed.autoPlay === 'boolean' ? parsed.autoPlay : null;
+    return { xpMult, speedMult, worldClockHour, autoPlay };
+  } catch {
+    return defaults;
+  }
+}
+
+const initialTestModes = loadPersistedDiaTestModes();
+let diaTestXpMult = initialTestModes.xpMult;
+let diaTestSpeedMult = initialTestModes.speedMult;
+let diaTestWorldClockHour: number | null = initialTestModes.worldClockHour;
+let diaTestAutoPlay: boolean | null = initialTestModes.autoPlay;
+
+if (typeof window !== 'undefined' && diaTestSpeedMult > 1) {
+  (window as unknown as { __DIA_TEST_SPEED_MULT__?: number }).__DIA_TEST_SPEED_MULT__ = diaTestSpeedMult;
+}
+
+function persistDiaTestModes(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (
+      diaTestXpMult <= 1 &&
+      diaTestSpeedMult <= 1 &&
+      diaTestWorldClockHour === null &&
+      diaTestAutoPlay === null
+    ) {
+      window.localStorage.removeItem(DIA_TEST_MODES_STORAGE_KEY);
+      return;
+    }
+    const payload: DiaPersistedTestModes = {
+      xpMult: diaTestXpMult,
+      speedMult: diaTestSpeedMult,
+      worldClockHour: diaTestWorldClockHour,
+      autoPlay: diaTestAutoPlay,
+    };
+    window.localStorage.setItem(DIA_TEST_MODES_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota/privacy errors
+  }
+}
+
+export function getPersistedDiaTestModes(): DiaPersistedTestModes {
+  return {
+    xpMult: diaTestXpMult,
+    speedMult: diaTestSpeedMult,
+    worldClockHour: diaTestWorldClockHour,
+    autoPlay: diaTestAutoPlay,
+  };
+}
 
 export function getDiaTestXpMult(): number {
   return diaTestXpMult;
@@ -1681,15 +1761,13 @@ export function getDiaTestXpMult(): number {
 export function setDiaTestXpMult(mult: number): number {
   const clamped = Number.isFinite(mult) ? Math.max(1, Math.min(50, Math.round(mult))) : 1;
   diaTestXpMult = clamped;
+  persistDiaTestModes();
   return diaTestXpMult;
 }
 
 export function toggleDiaTestXpBoost(): number {
-  diaTestXpMult = diaTestXpMult > 1 ? 1 : 10;
-  return diaTestXpMult;
+  return setDiaTestXpMult(diaTestXpMult > 1 ? 1 : 10);
 }
-
-let diaTestSpeedMult = 1;
 
 export function getDiaTestSpeedMult(): number {
   return diaTestSpeedMult;
@@ -1701,11 +1779,42 @@ export function setDiaTestSpeedMult(mult: number): number {
   if (typeof window !== 'undefined') {
     (window as unknown as { __DIA_TEST_SPEED_MULT__?: number }).__DIA_TEST_SPEED_MULT__ = clamped;
   }
+  persistDiaTestModes();
   return diaTestSpeedMult;
 }
 
 export function toggleDiaTestSpeedBoost(): number {
   return setDiaTestSpeedMult(diaTestSpeedMult > 1 ? 1 : 10);
+}
+
+export function setDiaTestWorldClockHour(hour: number | null): number | null {
+  diaTestWorldClockHour =
+    typeof hour === 'number' && Number.isFinite(hour) ? Math.max(0, Math.min(24, hour)) : null;
+  persistDiaTestModes();
+  return diaTestWorldClockHour;
+}
+
+export function setDiaTestAutoPlay(enabled: boolean | null): boolean | null {
+  diaTestAutoPlay = typeof enabled === 'boolean' ? enabled : null;
+  persistDiaTestModes();
+  return diaTestAutoPlay;
+}
+
+export function resetAllDiaTestModes(): DiaPersistedTestModes {
+  const prev = getPersistedDiaTestModes();
+  diaTestXpMult = 1;
+  diaTestSpeedMult = 1;
+  diaTestWorldClockHour = null;
+  diaTestAutoPlay = null;
+  if (typeof window !== 'undefined') {
+    (window as unknown as { __DIA_TEST_SPEED_MULT__?: number }).__DIA_TEST_SPEED_MULT__ = 1;
+    try {
+      window.localStorage.removeItem(DIA_TEST_MODES_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return prev;
 }
 
 /**
