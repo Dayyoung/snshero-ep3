@@ -38,12 +38,12 @@ function renderArcadeSlotCell(sym: SlotSym, isKo: boolean) {
       <div className="flex flex-col items-center gap-0.5">
         <img
           src="/quest-assets/arena/icon_skill_celia_gale.webp"
-          alt={isKo ? '실리아' : 'Silia'}
+          alt={isKo ? '실리아' : 'Celia'}
           className="h-8 w-8 rounded-sm border border-cyan-400/70 object-cover"
         />
         <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-cyan-300">
           <Wind className="h-2.5 w-2.5" aria-hidden="true" />
-          {isKo ? '실리아' : 'SILIA'}
+          {isKo ? '실리아' : 'CELIA'}
         </span>
       </div>
     );
@@ -217,7 +217,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
       finalMid = ['silia', 'silia', 'silia'];
       mult = 5;
       labelKo = '실리아 3연속 당첨! (+5배)';
-      labelEn = 'Silia Triple Jackpot! (5×)';
+      labelEn = 'Celia Triple Jackpot! (5×)';
     } else if (r < 0.16) {
       finalMid = ['kadan', 'kadan', 'kadan'];
       mult = 5;
@@ -514,7 +514,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'center';
       ctx.fillText(
-        `${lwHero === 'kadan' ? (isKo ? '카단' : 'Kadan') : isKo ? '실리아' : 'Silia'} ×${st.squad}`,
+        `${lwHero === 'kadan' ? (isKo ? '카단' : 'Kadan') : isKo ? '실리아' : 'Celia'} ×${st.squad}`,
         st.playerX,
         320,
       );
@@ -805,7 +805,7 @@ export const ElwinArcadeModal: React.FC<ElwinArcadeModalProps> = ({
                       : 'border-white/15 bg-[#111622] text-slate-300'
                   }`}
                 >
-                  {isKo ? '주인공: 실리아' : 'Hero: Silia'}
+                  {isKo ? '주인공: 실리아' : 'Hero: Celia'}
                 </button>
               </div>
 

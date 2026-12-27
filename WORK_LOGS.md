@@ -8874,3 +8874,12 @@
   - 지옥 `r2_no_build` (40전): 전체 `21/40 (52.5%)`, 순수 미투자 **`EP20~40 0/9 (0.0%) · EP30~40 0/8 (0.0%)`** (5회 누적 `EP20~40 0/46 · EP30~40 0/35 = 0.0%`)
 - **원칙 준수**: 캐릭터/스킬/아이템 로직 및 적대 요소 수정 **0건** (10시간 연속 `19:14~05:09` 균형 유지).
 - **산출물**: `balance_reports/2026-12-28_0509.md`, `balance_reports/SUMMARY.md`.
+
+
+## 2026-12-28 05:46 — `/game` 모바일 상용 완성도 개선 Round 30~36 (2K 나노바나나3 심리스 아레나 바닥 8종·3D 음악연주장 모바일 도크·P0 HUD 교착 해소·2D 클래식 클램핑·Celia 표기 통일)
+- **누적 에셋**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #25~#32 심리스 아레나 바닥 8종 추가 (누적 **74종**, `public/sw.js` `v53`).
+- **Round 36 주요 수정**:
+  - `src/quest/QuestApp.tsx`: 첫 진입 `actFloralBanner ↔ bossCutin` 상호 교착으로 HUD가 소실되던 P0 버그 영구 해결 (`isActFloralBannerVisible` 단일 가드 + 아레나/실내/월드맵 진입 시 자동 해제).
+  - `src/quest/engine.ts`: 2D 클래식 모드 모바일 오프스크린 추적기 `padBottom` 상향(`218px`), 주민 말풍선 및 액터 명판 뷰포트 수평 클램핑·상단 HUD 안전 영역 컬링.
+  - 9개 `/game` 모듈 영문 가시 텍스트 `Silia`/`SILIA` → `Celia`/`CELIA` 전수 통일 (파일명/내부 ID 불변).
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`·`375×812`·`1280×800` 한/영 전수 스크린샷 통과 (`ovfX=false`, `smallCount=0`, `siliaCount=0`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

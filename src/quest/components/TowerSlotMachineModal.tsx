@@ -45,7 +45,7 @@ const SYMBOL_VISUALS: Record<SymbolId, SymVisual> = {
   silia: {
     img: '/quest-assets/minigames/slot/sym_celia.webp?v=2',
     labelKo: '실리아',
-    labelEn: 'SILIA',
+    labelEn: 'CELIA',
     border: 'border-[#2e6b4e]',
     text: 'text-[#244c3c]',
     glow: 'rgba(46,107,78,0.18)',
@@ -86,7 +86,7 @@ const OUTCOMES: OutcomeSpec[] = [
     symbol: 'silia',
     weight: 25,
     titleKo: '실리아 · 바람의 노래',
-    titleEn: 'Silia · Song of the Wind',
+    titleEn: 'Celia · Song of the Wind',
     descKo: '초록색 순풍을 3초간 일으켜 바람 영역에서 체력을 지속 재생합니다!',
     descEn: 'Summons a 3s Emerald Tailwind that continuously regenerates HP!',
     accent: '#285947',

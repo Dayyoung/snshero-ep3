@@ -827,3 +827,17 @@
   2. `src/quest/components/OnlinePlayersModal.tsx`: `EP {stageId}`를 둥근 테두리 미니 배지로 분리하고 `HP {hp}/{maxHp}`에 `whitespace-nowrap` 적용해 고립 `·` 줄바꿈 제거.
   3. `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/components/ElwinCinema3DModal.tsx`, `src/quest/components/QuestBottomHud.tsx`: 잔존 PC 클릭 안내 문구를 한·영 모두 모바일 터치 문구(`Tap` / `터치`)로 일괄 정비.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 접속자 목록·부가컨텐츠 메뉴·OST 앨범 모달 및 `390×844` 원소술사·강령술사·드루이드·악마술사 4직업 실전투 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R36` (2026-12-28 05:46 KST) — P0 첫 진입 `ActFloralTitleBanner ↔ bossCutin` 상호 교착(HUD 소실) 영구 해결·2D 클래식 오프스크린 추적기/말풍선/명판 뷰포트 클램핑·영문 `Silia → Celia` 10개 파일 전수 통일 (Round 36)
+- **실플레이 진단 항목 (`390×844` · `375×812` KO/EN · `1280×800` 2D 클래식 & 주점·우편함·OST 감사)**:
+  1. **P0 상호 교착 버그 발견**: 첫 진입 직후 `actFloralBanner = 1`과 `hud.bossCutin = true`(EP 1 아르투스 조우)가 동시에 활성화될 때, `<ActFloralTitleBanner>`는 `!hud.bossCutin` 때문에 미렌더되어 3.2초 타이머가 돌지 못하고, 동시에 `hasBlockingOverlay`는 raw `Boolean(actFloralBanner)`로 판단해 상단 HUD·햄버거·하단 HUD·채팅·보스 컷인이 모두 사라지는 상호 교착 발생.
+  2. 2D 클래식 모드(`snshero_view_mode_v1='2d'`) 모바일에서 오프스크린 접속자 추적 배지(`● Kadan_...`)가 우하단 채팅 버튼·스토리 바와 겹치고, 마을 주민 말풍선·좌측 가장자리 NPC 명판(`Elwin Village Warden`)이 뷰포트 바깥으로 잘림.
+  3. 영문 모드에서 동료 명칭 `Celia`(65회)와 일부 시설·우편함·OST·오락실·슬롯·궁극기 컷인의 `Silia`/`SILIA`(19회)가 혼재되어 엘윈 선술집 같은 방에 `[Celia]`와 `[Silia]`가 동시 노출됨.
+- **주요 수정 내역**:
+  1. `src/quest/QuestApp.tsx`: `isActFloralBannerVisible` 단일 진실 공급원 도입(`!hud?.bossCutin` 순환 제외 제거), `hasBlockingOverlay` 및 하단 위젯들이 실제 노출 여부(`isActFloralBannerVisible`)만 참조하도록 수정, 대화/아레나/월드맵 중 배너 발행 유예 및 아레나·실내·월드맵 진입 시 자동 해제 가드 추가.
+  2. `src/quest/engine.ts`: 2D 클래식 모드 오프스크린 추적기 `padBottom`을 모바일 `218px`로 상향, 마을/주점 말풍선 `camPxX` 기준 수평 클램핑 및 오프스크린 컬링, 2D 액터 명판 수평 뷰포트 클램핑 및 상단 HUD 안전 영역(`58px`/`42px`) 컬링 적용.
+  3. `src/quest/elwinHubData.ts`, `src/quest/mailboxStore.ts`, `src/quest/engine.ts`, `src/quest/ostCatalog.ts`, `src/quest/arenaEngine.ts`, `src/quest/components/ScarecrowTutorialOverlay.tsx`, `src/quest/components/ElwinArcadeModal.tsx`, `src/quest/components/TowerSlotMachineModal.tsx`, `src/quest/components/QuestUltimateFxOverlay.tsx`: 파일명·내부 ID 불변 유지하면서 가시적 영문 UI 텍스트 `Silia`/`SILIA` → `Celia`/`CELIA` 100% 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(EN)·`375×812`(KO)·`1280×800`(EN) 2D 클래식·선술집·우편함·OST 앨범 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `siliaCount=0`, `errs=0`, `404=0`).

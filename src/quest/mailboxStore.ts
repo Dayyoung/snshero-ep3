@@ -70,7 +70,7 @@ const DEFAULT_SYSTEM_MAILS: Omit<QuestMailItem, 'claimed'>[] = [
   {
     id: 'sys_arcade_ticket',
     senderKo: '실리아의 오락실',
-    senderEn: "Silia's Arcade",
+    senderEn: "Celia's Arcade",
     titleKo: '엘윈 오락실 오픈 기념 보너스',
     titleEn: 'Elwin Arcade Grand Opening Gift',
     bodyKo: '슬롯 연습 · 라스트 워 · 슬라임 경주를 즐겨보세요! 시드 골드를 보내드립니다.',

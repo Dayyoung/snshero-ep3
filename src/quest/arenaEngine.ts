@@ -972,7 +972,7 @@ export class QuestArenaEngine {
       this.floatingNums.push({
         x: this.playerX,
         y: this.playerY - 46,
-        text: this.lang === 'ko' ? '실리아 · 바람의 노래 (3초 체력재생)' : 'SILIA · SONG OF THE WIND (3s REGEN)',
+        text: this.lang === 'ko' ? '실리아 · 바람의 노래 (3초 체력재생)' : 'CELIA · SONG OF THE WIND (3s REGEN)',
         color: '#4ade80',
         life: 1.5,
         isCrit: true,

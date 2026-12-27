@@ -1528,6 +1528,10 @@ export const QuestApp: React.FC = () => {
       hud.currentStage === 1 &&
       !tutorialMode &&
       !activeModal &&
+      !activeArenaReq &&
+      !whirlwindReq &&
+      !hud.worldMapOverview &&
+      !hud.activeChoice &&
       !hud.isDead &&
       !hud.stageClearBanner &&
       !pendingActSummary &&
@@ -1546,13 +1550,31 @@ export const QuestApp: React.FC = () => {
     hud?.started,
     hud?.reincarnation,
     hud?.currentStage,
+    hud?.worldMapOverview,
+    hud?.activeChoice,
     hud?.isDead,
     hud?.stageClearBanner,
     tutorialMode,
     activeModal,
+    activeArenaReq,
+    whirlwindReq,
     pendingActSummary,
     actFloralBanner,
   ]);
+
+  // Clear actFloralBanner if player enters Arena, World Map, or indoor scenes so it never lingers invisibly
+  useEffect(() => {
+    if (!actFloralBanner) return;
+    if (
+      activeArenaReq ||
+      whirlwindReq ||
+      hud?.worldMapOverview ||
+      hud?.worldMode === 'tavern_interior' ||
+      hud?.worldMode === 'library_interior'
+    ) {
+      setActFloralBanner(null);
+    }
+  }, [actFloralBanner, activeArenaReq, whirlwindReq, hud?.worldMapOverview, hud?.worldMode]);
 
   const handleTriggerReviveAd = useCallback(() => {
     if (reviveAdStartedRef.current) return;
@@ -1699,6 +1721,26 @@ export const QuestApp: React.FC = () => {
         ? strings.coopLiveLocal
         : strings.coopSolo;
 
+  // Single source of truth for ActFloralTitleBanner visibility — prevents circular deadlock with bossCutin / hasBlockingOverlay
+  const isActFloralBannerVisible = Boolean(
+    actFloralBanner &&
+      !pendingActSummary &&
+      !activeArenaReq &&
+      !tutorialMode &&
+      !activeModal &&
+      !menuOpen &&
+      !chatOpen &&
+      !showSantaEventModal &&
+      !hud?.activeChoice &&
+      !hud?.stageClearBanner &&
+      !hud?.pendingFacilityModal &&
+      !farmAltarManualOpen &&
+      !hud?.worldMapOverview &&
+      !whirlwindReq &&
+      hud?.worldMode !== 'tavern_interior' &&
+      hud?.worldMode !== 'library_interior',
+  );
+
   // Hide background field HUD/AUTO/vehicle controls whenever a blocking facility, NPC, or system modal is open
   // (tutorialMode stays excluded so Scarecrow spotlight coachmarks can highlight header/AUTO buttons).
   const hasBlockingOverlay =
@@ -1710,7 +1752,7 @@ export const QuestApp: React.FC = () => {
     Boolean(tavernNpcConfirm) ||
     Boolean(hud?.isDead) ||
     Boolean(hud?.stageClearBanner) ||
-    Boolean(actFloralBanner) ||
+    isActFloralBannerVisible ||
     Boolean(pendingActSummary) ||
     Boolean(whirlwindReq) ||
     Boolean(hud?.incomingPkChallenge) ||
@@ -2571,7 +2613,7 @@ export const QuestApp: React.FC = () => {
             !hud.worldMapOverview &&
             !activeModal &&
             !hud.pendingFacilityModal &&
-            !actFloralBanner &&
+            !isActFloralBannerVisible &&
             !hud.isDead &&
             !activeArenaReq &&
             !siegeOpen &&
@@ -2623,7 +2665,7 @@ export const QuestApp: React.FC = () => {
             !hud.activeChoice &&
             !hud.bossCutin &&
             !hud.stageClearBanner &&
-            !actFloralBanner &&
+            !isActFloralBannerVisible &&
             !hud.isDead &&
             hud.activeVehicle === 'none' &&
             !(
@@ -2635,7 +2677,7 @@ export const QuestApp: React.FC = () => {
           {/* Unified Bottom Boss Dialogue Box (Intro / Phase 70%·35% / Defeat) */}
           {hud.worldMode === 'field' &&
             hud.bossCutin &&
-            !actFloralBanner &&
+            !isActFloralBannerVisible &&
             !hud.worldMapOverview &&
             !activeModal &&
             !hud.pendingFacilityModal &&
@@ -2651,7 +2693,7 @@ export const QuestApp: React.FC = () => {
             !hud.pendingFacilityModal &&
             !menuOpen &&
             !tutorialMode &&
-            !hud.isDead && (
+            !hud.isDead && !isActFloralBannerVisible && (
               <LiveChatPanel
                 lang={lang}
                 open={chatOpen}
@@ -2682,7 +2724,7 @@ export const QuestApp: React.FC = () => {
             !activeArenaReq &&
             !whirlwindReq &&
             !hud.stageClearBanner &&
-            !actFloralBanner &&
+            !isActFloralBannerVisible &&
             !hud.isDead &&
             !chatOpen && (
               <div
@@ -3453,23 +3495,7 @@ export const QuestApp: React.FC = () => {
           onProceed={handleCompleteActSummary}
         />
       )}
-      {actFloralBanner &&
-        !pendingActSummary &&
-        !activeArenaReq &&
-        !tutorialMode &&
-        !activeModal &&
-        !menuOpen &&
-        !chatOpen &&
-        !showSantaEventModal &&
-        !hud?.activeChoice &&
-        !hud?.stageClearBanner &&
-        !hud?.bossCutin &&
-        !hud?.pendingFacilityModal &&
-        !farmAltarManualOpen &&
-        !hud?.worldMapOverview &&
-        !whirlwindReq &&
-        hud?.worldMode !== 'tavern_interior' &&
-        hud?.worldMode !== 'library_interior' && (
+      {isActFloralBannerVisible && actFloralBanner && (
         <ActFloralTitleBanner
           actNumber={actFloralBanner}
           lang={lang}

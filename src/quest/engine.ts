@@ -3252,7 +3252,7 @@ export class BrowserQuestEngine {
           ],
           linesEn: [
             'The redesigned Elwin Village buildings make every shop easy to spot at a glance!',
-            'Silia’s Emerald Gale slot ultimate clears waves so fast!',
+            'Celia’s Emerald Gale slot ultimate clears waves so fast!',
             'Paragliding across the winter cliffs feels amazing.',
           ],
         },
@@ -9659,6 +9659,7 @@ export class BrowserQuestEngine {
     tilePx: number,
     sceneTime: number,
     now: number,
+    camPxX: number,
   ): void {
     if (this.fieldVillageRoamers.length === 0) return;
     const hub = this.assets.world.hubSpawn || { x: 140, y: 176 };
@@ -9723,23 +9724,27 @@ export class BrowserQuestEngine {
       ctx.fillStyle = r.def.color;
       ctx.fillText(nm, cx, cy - size * 0.66);
 
-      // Ambient / Pair-Chat / House-Entry Speech Bubble
-      if (r.chatText && now < r.chatUntil) {
+      // Ambient / Pair-Chat / House-Entry Speech Bubble (clamped cleanly inside viewport)
+      if (r.chatText && now < r.chatUntil && cx >= camPxX - 18 && cx <= camPxX + this.viewportW + 18) {
         const bAlpha = Math.min(1, (r.chatUntil - now) / 500) * r.alpha;
         ctx.save();
         ctx.globalAlpha = bAlpha;
         ctx.font = `700 ${bubbleFont}px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
-        const tw = Math.min(220, ctx.measureText(r.chatText).width);
+        const maxTw = Math.max(120, Math.min(220, this.viewportW - 36));
+        const tw = Math.min(maxTw, ctx.measureText(r.chatText).width);
         const boxW = tw + 14;
         const boxH = bubbleFont + 10;
         const by = cy - size * 0.82;
+        const minCx = camPxX + 8 + boxW * 0.5;
+        const maxCx = Math.max(minCx, camPxX + this.viewportW - 8 - boxW * 0.5);
+        const clampedCx = Math.max(minCx, Math.min(maxCx, cx));
         ctx.fillStyle = 'rgba(253, 250, 240, 0.96)';
-        ctx.fillRect(cx - boxW * 0.5, by - boxH, boxW, boxH);
+        ctx.fillRect(clampedCx - boxW * 0.5, by - boxH, boxW, boxH);
         ctx.strokeStyle = r.state === 'chatting_pair' ? '#10b981' : '#5c4b37';
         ctx.lineWidth = 1.4;
-        ctx.strokeRect(cx - boxW * 0.5, by - boxH, boxW, boxH);
+        ctx.strokeRect(clampedCx - boxW * 0.5, by - boxH, boxW, boxH);
         ctx.fillStyle = '#231f1a';
-        ctx.fillText(r.chatText, cx, by - boxH * 0.5 + 0.5, tw);
+        ctx.fillText(r.chatText, clampedCx, by - boxH * 0.5 + 0.5, tw);
         ctx.restore();
       }
       ctx.restore();
@@ -12832,7 +12837,7 @@ export class BrowserQuestEngine {
 
     if (this.worldMode !== 'field') {
       if (this.fieldBgCacheCanvas) this.clearFieldTerrainCache();
-      this.renderHubOrTavernScene(ctx, tilePx, now, sceneTime, drawFrame);
+      this.renderHubOrTavernScene(ctx, tilePx, now, sceneTime, drawFrame, camPxX);
       ctx.restore();
       if (this.worldMode === 'elwin_hub' && !this.worldMapOverview) {
         drawSkyCelestialBody(ctx, this.viewportW, this.viewportH, this.worldClockHour, now, skyInfo);
@@ -14188,7 +14193,13 @@ export class BrowserQuestEngine {
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      const topSafeY = !this.worldMapOverview ? (this.viewportW < 640 ? 58 : 42) : 6;
+      const minCenterXBase = camPxX + 4;
+      const maxCenterXBase = camPxX + this.viewportW - 4;
       for (const np of queuedNameplates) {
+        if (!this.worldMapOverview && (np.x < camPxX - 24 || np.x > camPxX + this.viewportW + 24)) {
+          continue;
+        }
         ctx.font = `700 ${np.fontSize}px ui-monospace, monospace`;
         const cacheKey = `${np.fontSize}:${np.text}`;
         let tw = this.nameplateWidthCache.get(cacheKey);
@@ -14201,8 +14212,11 @@ export class BrowserQuestEngine {
         const pillW = tw + padX * 2;
         const pillH = np.fontSize + 6;
         let centerY = np.y - pillH * 0.5;
-        const left = np.x - pillW * 0.5;
-        const right = np.x + pillW * 0.5;
+        const clampedCenterX = !this.worldMapOverview && pillW < this.viewportW - 12
+          ? Math.max(minCenterXBase + pillW * 0.5, Math.min(maxCenterXBase - pillW * 0.5, np.x))
+          : np.x;
+        const left = clampedCenterX - pillW * 0.5;
+        const right = clampedCenterX + pillW * 0.5;
 
         for (let attempt = 0; attempt < 4; attempt++) {
           const top = centerY - pillH * 0.5;
@@ -14216,6 +14230,9 @@ export class BrowserQuestEngine {
 
         const top = centerY - pillH * 0.5;
         const bottom = centerY + pillH * 0.5;
+        if (!this.worldMapOverview && top < camPxY + topSafeY) {
+          continue;
+        }
         placedBoxes.push({ l: left, r: right, t: top, b: bottom });
 
         ctx.fillStyle = 'rgba(14, 11, 8, 0.78)';
@@ -14224,7 +14241,7 @@ export class BrowserQuestEngine {
         ctx.lineWidth = 1;
         ctx.strokeRect(left, top, pillW, pillH);
         ctx.fillStyle = np.color;
-        ctx.fillText(np.text, np.x, centerY + 0.5);
+        ctx.fillText(np.text, clampedCenterX, centerY + 0.5);
       }
       ctx.restore();
     }
@@ -14248,7 +14265,7 @@ export class BrowserQuestEngine {
     // Field Rainbow Treasure Goblin, Whimsydale Portal, Living World Wildlife & Base Village Roamers
     if (!this.worldMapOverview) {
       drawLivingWorld2D(ctx, this, minX, maxX, minY, maxY, tilePx, now);
-      this.renderFieldBaseVillageRoamers(ctx, tilePx, sceneTime, now);
+      this.renderFieldBaseVillageRoamers(ctx, tilePx, sceneTime, now, camPxX);
       this.renderRainbowGoblinAndPortal(ctx, tilePx, sceneTime, now);
     }
 
@@ -14949,7 +14966,8 @@ export class BrowserQuestEngine {
     const isCompact = this.viewportW < 640;
     const hasToast = Boolean(this.toastMessage && this.toastTimer > 0);
     const padTop = isCompact ? (hasToast ? 228 : 184) : (hasToast ? 148 : 108);
-    const padBottom = isCompact ? 148 : 96;
+    // Keep offscreen peer indicators safely above the mobile Chat Toggle pill & bottom Story Bar
+    const padBottom = isCompact ? 218 : 108;
     const cx = this.viewportW * 0.5;
     const cy = this.viewportH * 0.5;
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.008);
@@ -15138,6 +15156,7 @@ export class BrowserQuestEngine {
       w: number,
       h: number,
     ) => void,
+    camPxX = 0,
   ): void {
     const isTavern = this.worldMode === 'tavern_interior';
     const isLibrary = this.worldMode === 'library_interior';
@@ -16276,19 +16295,24 @@ export class BrowserQuestEngine {
         if (!r.chatText || now > r.chatUntil) continue;
         const alpha = Math.min(1, (r.chatUntil - now) / 600);
         const bx = r.x * this.zoom + tilePx * 0.5;
+        if (bx < camPxX - 18 || bx > camPxX + this.viewportW + 18) continue;
         const by = r.y * this.zoom - tilePx * 1.42;
-        const tw = Math.min(220, ctx.measureText(r.chatText).width);
+        const maxTw = Math.max(120, Math.min(220, this.viewportW - 36));
+        const tw = Math.min(maxTw, ctx.measureText(r.chatText).width);
         const padX = 8;
         const boxW = tw + padX * 2;
         const boxH = bFont + 10;
+        const minBx = camPxX + 8 + boxW * 0.5;
+        const maxBx = Math.max(minBx, camPxX + this.viewportW - 8 - boxW * 0.5);
+        const clampedBx = Math.max(minBx, Math.min(maxBx, bx));
         ctx.globalAlpha = alpha;
         ctx.fillStyle = 'rgba(253, 250, 240, 0.96)';
-        ctx.fillRect(bx - boxW * 0.5, by - boxH, boxW, boxH);
+        ctx.fillRect(clampedBx - boxW * 0.5, by - boxH, boxW, boxH);
         ctx.strokeStyle = '#5c4b37';
         ctx.lineWidth = 1.4;
-        ctx.strokeRect(bx - boxW * 0.5, by - boxH, boxW, boxH);
+        ctx.strokeRect(clampedBx - boxW * 0.5, by - boxH, boxW, boxH);
         ctx.fillStyle = '#231f1a';
-        ctx.fillText(r.chatText, bx, by - boxH * 0.5 + 0.5, tw);
+        ctx.fillText(r.chatText, clampedBx, by - boxH * 0.5 + 0.5, tw);
       }
       ctx.restore();
     }

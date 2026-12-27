@@ -83,10 +83,10 @@ export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
   {
     trackNo: '04',
     id: 'silia',
-    titleKo: '바람의 소녀 (Breeze of Silia)',
-    titleEn: 'Breeze of Silia (Silia Theme)',
-    characterKo: '실리아 (Silia)',
-    characterEn: 'Silia',
+    titleKo: '바람의 소녀 (Breeze of Celia)',
+    titleEn: 'Breeze of Celia (Celia Theme)',
+    characterKo: '실리아 (Celia)',
+    characterEn: 'Celia',
     roleKo: '주인공',
     roleEn: 'Heroine',
     durationSec: 175,
@@ -191,7 +191,7 @@ export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
     titleKo: '엘윈의 겨울 축제 (Elwin Winter Carol)',
     titleEn: 'Elwin Winter Carol — Festive Starlight',
     characterKo: '카단 · 실리아 · 이그니스 · 그림리',
-    characterEn: 'Kadan · Silia · Ignis · Grimli',
+    characterEn: 'Kadan · Celia · Ignis · Grimli',
     roleKo: '신나는 겨울 캐롤',
     roleEn: 'Upbeat Winter Carol',
     durationSec: 139,
@@ -202,7 +202,7 @@ export const SNSHERO_OST_ALBUM: OstTrackMeta[] = [
     lyricsKo:
       '[Verse 1] 하얀 눈이 소복이 쌓인 엘윈 광장 위로 / 따뜻한 빵 냄새가 바람 타고 번져가네 / 카단의 별빛 방패에 반짝이는 종소리 / 오늘 밤은 모험을 멈추고 다 함께 노래해\n[Chorus] 징글벨 울려라 엘윈의 겨울 축제야 / 실리아의 순풍 타고 눈꽃이 춤을 춰 / 이그니스의 따뜻한 불꽃 그림리의 종소리 / 우리 모두 손을 잡고 메리 눈히어로 크리스마스\n[Verse 2] 무지개 동산 너머로 반짝이는 별빛 선물 / 항구에는 황금빛 무역선이 돌아오네 / 어둠은 멀리 사라지고 웃음꽃 피어나는 밤 / 너와 나의 서약이 하얀 눈 위에 빛나네',
     lyricsEn:
-      '[Verse 1] Soft white snow falls upon Elwin Plaza, warm bread drifts on the breeze, bells chime on Kadan’s starlight shield—tonight we pause our quest and sing.\n[Chorus] Ring the jingle bells for Elwin’s Winter Festival! Snowflakes dance on Silia’s tailwind, Ignis’s warm flame and Grimli’s chimes—Merry SNSHero Christmas!\n[Verse 2] Starlight gifts sparkle beyond Whimsydale, golden trade ships return to harbor, darkness fades as our vow shines bright upon the snow.',
+      '[Verse 1] Soft white snow falls upon Elwin Plaza, warm bread drifts on the breeze, bells chime on Kadan’s starlight shield—tonight we pause our quest and sing.\n[Chorus] Ring the jingle bells for Elwin’s Winter Festival! Snowflakes dance on Celia’s tailwind, Ignis’s warm flame and Grimli’s chimes—Merry SNSHero Christmas!\n[Verse 2] Starlight gifts sparkle beyond Whimsydale, golden trade ships return to harbor, darkness fades as our vow shines bright upon the snow.',
   },
   {
     trackNo: '12',

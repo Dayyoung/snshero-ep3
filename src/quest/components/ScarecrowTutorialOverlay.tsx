@@ -118,7 +118,7 @@ const TOWER_TUTORIAL_STEPS: TutorialStepDef[] = [
     bodyKo:
       '10초마다 필살기를 누르면 카단(3초 무적 방패)·실리아(3초 회복 순풍)·이그니스(3초 화염 운석)·그림리(3초 지진 둔화) 중 하나가 실패 없이 즉시 발동돼!',
     bodyEn:
-      'Every 10s, trigger Kadan (3s Shield), Silia (3s Heal Wind), Ignis (3s Meteors), or Grimli (3s Quake Slow) with 0% failure!',
+      'Every 10s, trigger Kadan (3s Shield), Celia (3s Heal Wind), Ignis (3s Meteors), or Grimli (3s Quake Slow) with 0% failure!',
     highlightNoteKo: '완료 시 AUTO 전투가 바로 이어집니다!',
     highlightNoteEn: 'AUTO combat resumes right away!',
   },

@@ -45,7 +45,7 @@ const ULTIMATE_PRESETS: Record<QuestUltimateKind, UltimatePreset> = {
   },
   silia_wind: {
     heroKo: '실리아',
-    heroEn: 'SILIA',
+    heroEn: 'CELIA',
     titleKo: '바람의 노래',
     titleEn: 'SONG OF THE WIND',
     effectKo: '초록 순풍 3초 · 범위 내 체력 재생',
