@@ -8939,3 +8939,14 @@
 - **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #39·#40 → `ep_tile_starlight_shrine.webp`, `ep_tile_willow_dream.webp` (누적 **87종**, 전 16개 에피소드 아레나 바닥 **16/16 = 100%** 심리스 교체 완결 · `public/sw.js` `v57`).
 - **주요 수정 파일**: `src/quest/components/SantaGoblinEventModal.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/ElwinKingsmarchModal.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaSkillTreePanel.tsx`, `public/sw.js`, `public/quest-assets/arena/ep_tiles/ep_tile_{starlight_shrine,willow_dream}.webp`, `docs/game-d2-hourly-qa-log.md`.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) + `1280×800` 산타 이벤트/패치 공지·우편함·월드맵·월드 레이드·EP 12/EP 32 실전투 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 07:16 — `/game` 밸런스 테스트 및 12시간 연속 누적 안정 검증 (168전, 코드 변경 0건)
+- **대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (`531e12e1`, `R39~R43` 반영 이후)
+- **결과**: 총 **168전** (유효 164전, `TO 4건`)
+  - 노멀 `r0_afk` (`EP30·38·40 × 2`, 48전): **`41/48 (85.4%), 0.44회/클래스`** (전 `16/23` → 후 **`25/25`**, 12회 누적 `308/528 = 58.3%, 1.25회/클래스`)
+  - 나이트메어 `r1_noaltar_build` (38유효전): **`10/38 (26.3%)`** (`paladin EP30`·`warlock EP38` 연속 `TO 0s`, 7회 누적 `72/278 = 25.9%`)
+  - 나이트메어 `r1_target` (40전, 2건 보완): **`17/40 (42.5%)`** (`hp 36.9% / mp 24.2%`, 9회 누적 `177/360 = 49.2%`)
+  - 지옥 `r2_no_build` (38유효전): 전체 `23/38 (60.5%)`, 순수 미투자 **`EP20~40 1/6 (16.7%)`** (`amazon EP40` 6회차 누적 최초 1승, 타 3직업 `0/5`, 6회 누적 `1/52 = 1.9%`; `barbarian EP40` `bMax=35.0M` 이상치 기록)
+- **원칙 준수**: 캐릭터/스킬/아이템 로직 및 적대 요소 수정 **0건** (단일 표본 상승·예외치 08:00 추적).
+- **산출물**: `balance_reports/2026-12-28_0716.md`, `balance_reports/SUMMARY.md`.
