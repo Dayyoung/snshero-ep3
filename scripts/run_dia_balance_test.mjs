@@ -198,7 +198,15 @@ async function dismissBlockingOverlays(page) {
       localStorage.setItem('snshero_quest_tutorial_field_v1', '1');
       localStorage.setItem('snshero_quest_tutorial_tower_v1', '1');
       localStorage.setItem('snshero_quest_tutorial_v1', JSON.stringify({ field: true, tower: true, done: true }));
+      localStorage.setItem('snshero_santa_goblin_event_dismissed_v1', '1');
     } catch {}
+    const eventModal = document.querySelector('[data-testid="santa-goblin-event-modal"]');
+    if (eventModal) {
+      const closeBtn = eventModal.querySelector('button[aria-label*="닫기"], button[aria-label*="Close"], button');
+      if (closeBtn && closeBtn.offsetParent !== null) {
+        closeBtn.click();
+      }
+    }
     // Close any skip/close buttons on tutorials or intro modals
     const buttons = Array.from(document.querySelectorAll('button'));
     for (const btn of buttons) {

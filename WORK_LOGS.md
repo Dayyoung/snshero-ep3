@@ -8507,3 +8507,16 @@
 - **검증 결과**:
   - `r2_partial` (`EP10~40`, 40전): **1/40 (2.5%)**, **`EP20~40`: 0/32 (0.0%)** (`druid EP10`만 36.6s V).
   - `r2_full` EP38 집중 (`trials=5`, 10전): **`sorceress` 4/5 (80.0%, 누적 8/10)** vs **`warlock` 0/5 (0.0%, 누적 1/10 — 5전 전부 `minMp 0%` · 포션 0개 고갈, 잔여 4.9~9.6M/14.88M)**. 18:00 차수에 지옥 마나 번(`12%/4.5s → 8%/6.5s ICD`) 단독 완화 예정.
+
+## 2026-12-27 18:08 — /game 지옥 마나 번 단독 완화 및 128전 실전 밸런스 검증
+- **테스트 대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (`76e24b90` + 본 패치, `2.1.0-1798362198939`, 마운트 실패/타임아웃 0건)
+- **원칙 준수**: 캐릭터 스탯·스킬·아이템 데이터 및 로직 미수정(0건), 나이트메어(`r=1`) 마나 번/강타 수치 100% 유지.
+- **주요 변경**:
+  - `src/dia/diaBossPatternsPatch.ts`: 지옥(`bossReinc >= 2`) 마나 번 글로벌 ICD `4.5s → 6.5s`, 정예·보스(`심연 침식 오라`)·텔레그래프 마나 번 비율 `12% → 8%` (`0.12*scale → 0.08*scale`).
+  - `scripts/run_dia_balance_test.mjs`: `76e24b90` 신규 `santa-goblin-event-modal` 자동 닫기 및 `snshero_santa_goblin_event_dismissed_v1` 설정 추가.
+  - `balance_reports/2026-12-27_1808.md`, `balance_reports/SUMMARY.md`: 상세 전/후 비교 및 누적 요약 갱신.
+- **검증 결과**:
+  - `tsc --noEmit`(기존 `QuestModals.tsx`/`storyCampaign.ts` 제외 0건), `npm run build` 통과(`24.42s`).
+  - 지옥 `r2_full` (4캐스터/하이브리드 EP38·40, 24전): **22/24 (91.7%)** — **`warlock` EP38 `0/5 (0.0%, minMp 0%) → 2/3 (66.7%, minMp 10.5~21.4%, 유일 1패 잔여 1.69M)`**, EP40 `3/3`; `sorceress 5/6`, `necromancer 6/6`, `paladin 6/6`.
+  - 지옥 장벽 `r2_noaltar_gear` (24전): **16/24 (66.7%)** (`EP38·40` 4캐스터/하이브리드 모두 `0/4` 차단 유지).
+  - 회귀 점검: `r1_target` **18/40 (45.0%)** (15:11 합산 `40/80 = 50.0%`), `r0_afk` **28/40 (70.0%, `1.50회/클래스`, 5회 누적 `1.28회/클래스`)**.
