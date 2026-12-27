@@ -358,7 +358,7 @@ async function runSingleArenaBattle(page, ep, expectedReinc, timeoutWallSec = 30
         if (stuckTicks % 15 === 0) {
           await page.evaluate(() => {
             window.diaCmd('/test auto on');
-            const anyChoice = document.querySelector('[data-testid*="choice"], [data-testid*="card-0"]');
+            const anyChoice = document.querySelector('[data-testid^="quest-arena-choice-"]');
             if (anyChoice && anyChoice instanceof HTMLElement) anyChoice.click();
             const actClose = document.querySelector('[data-testid="quest-act-boss-dismiss"]');
             if (actClose && actClose instanceof HTMLElement) actClose.click();

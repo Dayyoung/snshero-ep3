@@ -8469,3 +8469,13 @@
 - **검증 결과**:
   - `r2_partial` (무장비 / 제단 50% / 전투자, EP10~40 + `warlock` EP20·30 재확인): **0/40 (0.0%)** 완전 차단 재확인.
   - `r2_no_build` (풀장비 / 제단 FULL / 미투자, EP10~40 40전): **순수 미투자(`endUnspentSkills > 0`) `EP20~40` 0/11 (0.0%) · `EP30~40` 0/8 (0.0%)** (전체 `3/15 = 20.0%`). 기존 `25~42.5%` 혼선은 25/40건에서 이전 직업 `activeBuildId`(`ama_javazon`) 잔존 및 전투 중 스킬 자동 소진(`unspentSkills 84~88→0`) 때문임을 규명.
+
+## 2026-12-27 14:07 — /game 테스트 셀렉터 정밀화 및 AFK 자동-스킬 동작 검증 (88전)
+- **테스트 대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (`a4e44678`, 마운트 실패/타임아웃 0건)
+- **원칙 준수**: 캐릭터 스탯·스킬·아이템 데이터 및 로직 미수정(0건), 적대 요소 추가 변경 없음(유지).
+- **주요 변경**: `scripts/run_dia_balance_test.mjs` 361행 `anyChoice` 셀렉터를 `[data-testid^="quest-arena-choice-"]`로 제한(배경 `dia-build-choice-card-ama_javazon` 오클릭 제거).
+- **산출물**: `balance_reports/2026-12-27_1407.md`, `balance_reports/SUMMARY.md` 갱신.
+- **검증 결과**:
+  - `DiaRpgOverlay`의 `skillAutoSeconds` 카운트다운이 `autoPlay` 상태에서 자동 스킬 투자를 수행하는 의도된 방치형 UX임을 확인.
+  - `r0_afk` (`EP30·38·40 × 2`, 48전): 자동 투자 전 **11/24 (45.8%)** → 자동 투자 후 **24/24 (100.0%)**, 3회차 누적(`n=168`) **93/168 (55.4%, 평균 `1.34회/클래스` 사망)**.
+  - `r2_no_build` (`EP10~40`, 40전): 오클릭 제거 후 13:08+14:07 합산 순수 미투자 **`EP20~40` 0/17 (0.0%) · `EP30~40` 0/12 (0.0%)** 완전 차단 확인.
