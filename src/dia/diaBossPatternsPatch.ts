@@ -214,13 +214,13 @@ export function installDiaBossPatterns(): void {
       // Hell (Reincarnation 2+) Boss Passive Gimmick: Abyssal Corruption Aura Pulse every 2.0s
       // Deals flat unmitigable pressure escalating rapidly with bossAliveSec enrage so Hell demands MAX Altar + Full Gear + Build.
       if (boss && bossReinc >= 2) {
-        boss.__hellAuraCd = (boss.__hellAuraCd ?? 2.0) - dt;
+        boss.__hellAuraCd = (boss.__hellAuraCd ?? 2.2) - dt;
         if (boss.__hellAuraCd <= 0) {
           const aliveSec = Number(this.bossAliveSec) || 0;
-          const enrageBonus = Math.max(0, aliveSec - 16) * 0.085;
-          boss.__hellAuraCd = Math.max(1.25, 2.0 - Math.max(0, aliveSec - 16) * 0.015);
+          const enrageBonus = Math.max(0, aliveSec - 24) * 0.068;
+          boss.__hellAuraCd = Math.max(1.35, 2.2 - Math.max(0, aliveSec - 24) * 0.014);
           const pulseDmg = Math.round(
-            (180 + ep * 12) * (1 + (bossReinc - 2) * 0.5) * (1 + enrageBonus),
+            (170 + ep * 11) * (1 + (bossReinc - 2) * 0.5) * (1 + enrageBonus),
           );
           this.effects?.push({
             x: boss.x,
@@ -513,9 +513,9 @@ export function installDiaBossPatterns(): void {
         const hellSunderDmg =
           bossReinc >= 2
             ? Math.round(
-                (240 + ep * 12) *
+                (200 + ep * 10) *
                   (1 + (bossReinc - 2) * 0.45) *
-                  (1 + Math.max(0, aliveSec - 16) * 0.075),
+                  (1 + Math.max(0, aliveSec - 24) * 0.06),
               )
             : 0;
         for (let i = list.length - 1; i >= 0; i--) {

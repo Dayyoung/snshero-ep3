@@ -120,6 +120,14 @@ function buildProfiles(reincs, profileFilter) {
       giveGear: false,
     });
     all.push({
+      id: 'r1_noaltar_build',
+      reinc: 1,
+      label: '환생1(제단필요성 검증: 제단0/무장비/스탯·스킬 투자)',
+      altar: 'none',
+      investBuild: true,
+      giveGear: false,
+    });
+    all.push({
       id: 'r1_target',
       reinc: 1,
       label: '환생1(목표 기준: 제단50%/무장비/스탯·스킬 투자)',
@@ -151,6 +159,22 @@ function buildProfiles(reincs, profileFilter) {
       label: '환생2(제단0+풀장비+스탯·스킬 투자)',
       altar: 'none',
       investBuild: true,
+      giveGear: true,
+    });
+    all.push({
+      id: 'r2_no_set',
+      reinc: 2,
+      label: '환생2(제단MAX[세트미각인]+풀장비+스탯·스킬 투자)',
+      altar: 'max',
+      investBuild: true,
+      giveGear: true,
+    });
+    all.push({
+      id: 'r2_no_build',
+      reinc: 2,
+      label: '환생2(제단FULL+풀장비+스탯·스킬 미투자)',
+      altar: 'full',
+      investBuild: false,
       giveGear: true,
     });
     all.push({
@@ -340,11 +364,12 @@ async function runSingleArenaBattle(page, ep, expectedReinc, timeoutWallSec = 30
         }
       }
     } else if (lastSnapshot && lastSnapshot.elapsedSec > 0) {
-      // Arena unmounted right after victory/defeat callback fired!
-      const isWin =
-        (lastSnapshot.bossSpawned && lastSnapshot.bossHp <= 0) ||
-        (lastSnapshot.timeRemainingSec <= 0.2 && lastSnapshot.playerHp > lastSnapshot.playerMaxHp * 0.35);
-      lastSnapshot = { ...lastSnapshot, status: isWin ? 'victory' : 'defeat', unmounted: true };
+      // Arena unmounted right after victory/defeat callback fired — read exact recorded result first!
+      const exactRes = await page.evaluate(() => window.__DIA_LAST_ARENA_RESULT__ || null);
+      const isWin = exactRes
+        ? exactRes.status === 'victory'
+        : Boolean(lastSnapshot.bossSpawned && lastSnapshot.bossHp <= 0);
+      lastSnapshot = { ...lastSnapshot, status: isWin ? 'victory' : 'defeat', unmounted: true, exactResult: Boolean(exactRes) };
       break;
     }
 
@@ -476,8 +501,15 @@ async function main() {
           const trialLogs = [];
 
           for (let t = 0; t < opts.trials; t++) {
-            const preState = await setupProfile(page, classId, level, profile, opts.speed);
-            const battle = await runSingleArenaBattle(page, ep, profile.reinc, opts.timeoutSec);
+            let preState = await setupProfile(page, classId, level, profile, opts.speed);
+            let battle = await runSingleArenaBattle(page, ep, profile.reinc, opts.timeoutSec);
+            if (battle.status === 'mount_fail' || (battle.status === 'timeout' && battle.elapsedSec === 0)) {
+              // Auto-reload once on transient mount stall and retry cleanly
+              await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+              await waitForEngineReady(page, 25000);
+              preState = await setupProfile(page, classId, level, profile, opts.speed);
+              battle = await runSingleArenaBattle(page, ep, profile.reinc, opts.timeoutSec);
+            }
             if (battle.status === 'victory') wins += 1;
             else if (battle.status === 'defeat') defeats += 1;
             else timeouts += 1;

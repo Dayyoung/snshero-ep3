@@ -8390,3 +8390,17 @@
   - 0회차 `r0_afk`: 21/48(43.8%) → **36/48(75.0%, 평균 1.50회 사망, EP4~20 100%)**.
   - 1회차 `r1_base` / `r1_target`: `r1_base` 2/40(5.0%), `r1_target` 2/40(5.0%) → **21/40(52.5%, EP10 100% · EP20 75% · EP30 50%)**.
   - 2회차 `r2_partial` / `r2_noaltar_gear` / `r2_full`: **0/40(0.0%)** / 40/40(100%)→**33/40(82.5%)** / 35/40(TO 5건)→**39/40(97.5%, TO 0건)**.
+
+## 2026-12-27 09:21 — /game 정밀 절제(Ablation) 밸런스 테스트 및 지옥 보스 광폭화 미세 조정
+- **테스트 대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (※ `/dia.html` 제외, 마운트 실패/타임아웃 0건)
+- **원칙 준수**: 캐릭터 스탯·스킬·아이템 데이터 및 로직 미수정(0건).
+- **주요 변경**:
+  - `src/dia/diaEngineBridge.ts`, `scripts/run_dia_balance_test.mjs`: `window.__DIA_LAST_ARENA_RESULT__` 정밀 승패 기록, `mount_fail` 자동 리로드 재시도, 신규 절제 프로필(`r1_noaltar_build`, `r2_no_set`, `r2_no_build`) 추가.
+  - `src/dia/diaBossPatternsPatch.ts`: 지옥(`r>=2`) `심연 침식 오라`(주기 `2.0→2.2s`, 광폭화 `16s→24s`, `+8.5%→+6.8%/s`, 피해 `180+12ep→170+11ep`) 및 `심연 파쇄`(피해 `240+12ep→200+10ep`, 광폭화 `16s→24s`, `+7.5%→+6.0%/s`) 완화.
+  - `src/quest/rpgData.ts`: 지옥 `hpCurve` `72 → 66` 완화 (EP38 보스 `16.23M → 14.88M`).
+  - `balance_reports/2026-12-27_0921.md`, `balance_reports/SUMMARY.md`: 결과 기록 및 누적 요약 갱신.
+- **검증 결과**:
+  - `npm run build` 통과 (`✓ built in 17.53s`).
+  - 0회차 `r0_afk` (EP1~40, 10개 체크포인트): **80/80 (100.0%)**, 중간 구간(`EP15·25·35`) 스파이크 0건.
+  - 1회차 절제: `r1_base` **0/40 (0.0%)** → `r1_noaltar_build` **14/40 (35.0%)** → `r1_target` **21/40 (52.5%)**.
+  - 2회차 절제(`EP30·38·40`): `r2_no_build` **9/24 (37.5%)** → `r2_noaltar_gear` **15/24 (62.5%)** → `r2_no_set` **17/24 (70.8%)** → `r2_full` **21/24 (87.5%, 수정 전 79.2% 대비 +8.3%p · 네크 100% 회복)**.

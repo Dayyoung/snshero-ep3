@@ -70,6 +70,7 @@ declare global {
     __launchTestActBossBattle?: (ep: number) => void;
     __launchTestEpisode?: (ep: number) => void;
     __getDiaBalanceState?: () => any;
+    __DIA_LAST_ARENA_RESULT__?: { status: 'victory' | 'defeat'; episode: number; at: number } | null;
   }
 }
 
@@ -764,6 +765,9 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
       activeEngine.save.currentStage = targetEp;
       activeEngine.persistSave?.(true);
     }
+    if (typeof window !== 'undefined') {
+      window.__DIA_LAST_ARENA_RESULT__ = null;
+    }
     window.__launchTestActBossBattle?.(targetEp);
     syncDiaEngineContext({ episode: targetEp, started: true });
     pushDiaSystemChatAndToast(
@@ -1164,6 +1168,7 @@ export function installDiaRpgBridge(): void {
   const origGrantFieldMobDrops = proto.grantFieldMobDrops;
   const origGrantSupplyChestItems = proto.grantSupplyChestItems;
   const origCompleteArenaBattle = proto.completeArenaBattle;
+  const origFailArenaBattle = proto.failArenaBattle;
   const origPerformAttack = proto.performAttack;
   const origApplyRaidDamageToPlayer = proto.applyRaidDamageToPlayer;
   const origSpawnRaidAiAllies = proto.spawnRaidAiAllies;
@@ -1756,6 +1761,13 @@ export function installDiaRpgBridge(): void {
   if (typeof origCompleteArenaBattle === 'function') {
     proto.completeArenaBattle = function patchedCompleteArenaBattle(result: any) {
       activeEngine = this;
+      if (typeof window !== 'undefined') {
+        window.__DIA_LAST_ARENA_RESULT__ = {
+          status: 'victory',
+          episode: Number(result?.episode || this.currentStageDef?.episode || 0),
+          at: Date.now(),
+        };
+      }
       if (result && Array.isArray(result.itemsEarned)) {
         drainDiaArenaDropsFromEarned(result);
         result.itemsEarned = [];
@@ -1783,6 +1795,20 @@ export function installDiaRpgBridge(): void {
         }
       }
       return res;
+    };
+  }
+
+  if (typeof origFailArenaBattle === 'function') {
+    proto.failArenaBattle = function patchedFailArenaBattle(...args: any[]) {
+      activeEngine = this;
+      if (typeof window !== 'undefined') {
+        window.__DIA_LAST_ARENA_RESULT__ = {
+          status: 'defeat',
+          episode: Number(this.currentStageDef?.episode || 0),
+          at: Date.now(),
+        };
+      }
+      return origFailArenaBattle.apply(this, args);
     };
   }
 

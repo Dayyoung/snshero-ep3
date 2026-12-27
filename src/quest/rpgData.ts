@@ -1944,7 +1944,7 @@ export function getArenaConfigForEpisode(episode: number, reincarnation = 0): Ar
       ? Math.pow(1.058, safeEp - 1)
       : reinc === 1
         ? 14 * Math.pow(1.058, safeEp - 1)
-        : 72 * Math.pow(2.4, reinc - 2) * Math.pow(1.072, safeEp - 1);
+        : 66 * Math.pow(2.4, reinc - 2) * Math.pow(1.072, safeEp - 1);
   const dmgCurve =
     reinc === 0
       ? Math.pow(1.041, safeEp - 1)
@@ -2232,7 +2232,7 @@ export function getFieldSkirmishArenaConfig(params: {
       ? Math.pow(1.058, refEp - 1)
       : reinc === 1
         ? 14 * Math.pow(1.058, refEp - 1)
-        : 72 * Math.pow(2.4, reinc - 2) * Math.pow(1.072, refEp - 1);
+        : 66 * Math.pow(2.4, reinc - 2) * Math.pow(1.072, refEp - 1);
   const dmgCurve =
     reinc === 0
       ? Math.pow(1.041, refEp - 1)
