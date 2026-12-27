@@ -1173,9 +1173,15 @@ export const QuestLastWarPage: React.FC = () => {
                     {isKo ? '라스트 워: 엘윈 방어전' : 'LAST WAR: ELWIN DEFENSE'}
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-[#665345]">
-                    {isKo
-                      ? '좌우 드래그(또는 A/D)로 분대를 조종해 붉은 게이트를 사격해 파란 게이트로 강화하고, 무기 상자를 부숴 화력을 진화시키세요!'
-                      : 'Drag left/right (or A/D) to steer your squad! Shoot red gates to flip them blue, smash weapon crates to evolve firepower, and crush the Titan Boss!'}
+                    {isKo ? (
+                      <>
+                        좌우 드래그<span className="hidden sm:inline">(또는 A/D)</span>로 분대를 조종해 붉은 게이트를 사격해 파란 게이트로 강화하고, 무기 상자를 부숴 화력을 진화시키세요!
+                      </>
+                    ) : (
+                      <>
+                        Drag left/right<span className="hidden sm:inline"> (or A/D)</span> to steer your squad! Shoot red gates to flip them blue, smash weapon crates to evolve firepower, and crush the Titan Boss!
+                      </>
+                    )}
                   </p>
                 </div>
 

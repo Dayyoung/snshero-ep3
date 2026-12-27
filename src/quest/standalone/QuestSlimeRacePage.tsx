@@ -398,13 +398,24 @@ export const QuestSlimeRacePage: React.FC = () => {
         }
         ctx.restore();
 
-        // Player's Pick Marker Arrow
+        // Player's Pick Marker Pill (sits cleanly to the right of the picked slime at start so neither 0m nor face is covered)
         if (sl.id === pickId) {
-          ctx.fillStyle = '#fde047';
+          ctx.save();
           ctx.font = '900 10px ui-monospace, monospace';
           ctx.textAlign = 'center';
-          const pickX = Math.max(sx, 78);
-          ctx.fillText('▼ MY PICK', pickX, laneMidY - spriteSize * 0.62 - hopY);
+          ctx.textBaseline = 'middle';
+          const tag = 'MY PICK';
+          const tw = ctx.measureText(tag).width + 12;
+          const pickX = Math.min(W - tw * 0.5 - 6, sx + spriteSize * 0.52 + tw * 0.5 + 4);
+          const pickY = laneMidY - hopY - 2;
+          ctx.fillStyle = 'rgba(24, 18, 14, 0.88)';
+          ctx.fillRect(pickX - tw * 0.5, pickY - 8, tw, 16);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(pickX - tw * 0.5, pickY - 8, tw, 16);
+          ctx.fillStyle = '#fde047';
+          ctx.fillText(tag, pickX, pickY + 0.5);
+          ctx.restore();
         }
       }
 

@@ -8767,3 +8767,10 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/components/ActSummaryTransitionModal.tsx`, `src/quest/components/OnlinePlayersModal.tsx`, `src/quest/QuestApp.tsx`, `public/sw.js` (`v45`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 오픈월드 잔여 16×16 지하묘지/신전 기둥/야자수/오두막 100% HD 교체, 엘윈 베이스 마을 중앙 광장 2K 별빛 분수대 랜드마크 배치, 3D 말풍선 단어 경계 줄바꿈(`Halt, challenger!`), 액트 요약 진행 바 a11y/44px 수정 및 온라인 모험가 모달 `font-mono` 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, `run_dia_balance_test.mjs --mode=smoke` **12/12 VICTORY**, Playwright `390×844`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 03:37 — /game 모바일 상용 완성도 집중 개선 Round 26 (Nano Banana 3 2K 대도서관 파노라마·서재 40권 무잘림·슬라임 MY PICK 캡슐·라스트워 모바일 카피·레이드 아군 명판 정리)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #19 → `public/dia-assets/ui-vfx/bg_elwin_grand_library.webp` (`1920×1080`, 누적 61종).
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/quest/standalone/QuestSlimeRacePage.tsx`, `src/quest/standalone/QuestLastWarPage.tsx`, `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v46`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 대도서관 평면 갈색 박스→2K 고딕 스테인드글라스 대도서관 파노라마 승격, 서재 모바일 1줄 페이지 바·전 40권 2줄 무잘림 제목, 슬라임 그랑프리 `MY PICK` 캡슐 우측 비가림 배치, 라스트워 모바일 `(or A/D)` 숨김 및 월드 레이드 아군 명판 겹침 억제.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

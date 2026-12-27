@@ -3847,10 +3847,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     const actorId = String(actor.id || `${forcedKind || actor.kind}-${Math.round(tx)}-${Math.round(ty)}`);
     const facingLeft = updateActorFacingLeft(state, actorId, actor.x ?? tx * TILE_SIZE, actor.y ?? ty * TILE_SIZE, actor.orientation);
     let hideNameplate = false;
-    if (actor.isAiPlayer && zoom >= 2.2) {
+    if ((actor.isAiPlayer || actor.isRaidAi) && zoom >= 1.8) {
       for (let li = 0; li < placedAiLabels.length; li++) {
         const p = placedAiLabels[li];
-        if (Math.abs(sx - p.sx) < 68 && Math.abs(sy - p.sy) < 22) {
+        if (Math.abs(sx - p.sx) < 76 && Math.abs(sy - p.sy) < 24) {
           hideNameplate = true;
           break;
         }
@@ -3894,7 +3894,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     for (let i = 0; i < Math.min(3, aiList.length); i++) queueActor(aiList[i]);
 
     const raidAllies: any[] = Array.isArray(engine.raidAiAllies) ? engine.raidAiAllies : [];
-    for (let i = 0; i < Math.min(4, raidAllies.length); i++) queueActor(raidAllies[i]);
+    for (let i = 0; i < Math.min(4, raidAllies.length); i++) queueActor({ ...raidAllies[i], isRaidAi: true });
 
     for (const n of engine.npcs || []) queueActor(n);
     for (const n of engine.ambientNpcs || []) queueActor(n);

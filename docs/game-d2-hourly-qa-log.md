@@ -646,3 +646,20 @@
   2. `src/dia/quarterViewPatch.ts`: 잔여 레거시 클러스터 4종(`cryptArchHits`→`prop_crypt_archway`, `marbleColHits`→`prop_marble_column`, 해변 야자수→`prop_desert_palm`, 잔여 오두막→HD 코티지) 100% HD 교체 완료, 심리스 오픈월드 엘윈 베이스 마을 광장(`hubSpawn - 4.0, -1.8`) 및 허브 내부에 2K 별빛 분수대 + 푸른 수면 광채 배치, 3D 말풍선 단어 경계(`split(/(\s+)/)`) 줄바꿈 전면 개선.
   3. `src/quest/components/ActSummaryTransitionModal.tsx`, `OnlinePlayersModal.tsx`, `QuestApp.tsx`: 웹툰 요약 10슬라이드 진행 바를 비대화형 `<div>`로 전환(접근성·44px 위반 동시 해소), 온라인 모험가 모달 `font-mono` 통일 및 스탯 `flex-wrap`, `Tap`/`터치` 카피 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, `node scripts/run_dia_balance_test.mjs --mode=smoke` **12/12 VICTORY**(밸런스 무결성 확인), Playwright `390×844`(KO/EN)·`1280×800`(EN) 엘윈 광장 분수대·검은 성전 지하묘지/오벨리스크/말풍선·온라인 모험가 모달 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R26` (2026-12-28 03:37 KST) — Google Flow Nano Banana 3 2K 엘윈 대도서관 파노라마 배경 제작·대도서관 서재 모바일 무잘림·슬라임 그랑프리 `MY PICK` 겹침 해소·라스트워/월드레이드 아군 명판 마감 (Round 26)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 1종 (누적 61종)**:
+  - **Sheet #19 (`Grand_Library_fantasy_background…_b28202cd.jpg`)** → `public/dia-assets/ui-vfx/bg_elwin_grand_library.webp` (`1920×1080` 최적화 WebP `377 KB` — 달빛 고딕 스테인드글라스·황금 샹들리에·2층 원목 서재·붉은 양탄자 파노라마).
+- **실플레이 진단 항목 (`375×812` KO/EN · `1280×800` EN 신규 유저 퍼널·독립 아케이드/도서관·오픈월드 랜드마크 6종 전수 감사)**:
+  1. 엘윈 대도서관(`/quest-library.html`) 로비·서재 배경이 평면 단색 갈색 사각형(Three.js 폴백 박스)으로 비어 보이며, `375px` 서재 페이지 바(`Prev 10` / `Volumes 1–10 / 40` / `Next 10`)가 2줄로 깨지고 전 40권 제목이 말줄임 잘림.
+  2. 슬라임 그랑프리(`/quest-slime-race.html`) 1레인 시작선에서 `▼ MY PICK` 텍스트가 `0m` 거리 표시 및 1번 질풍 슬라임 얼굴과 겹침.
+  3. 라스트 워(`/quest-lastwar.html`) 모바일 대기 화면에 데스크톱 전용 `(or A/D)` 안내가 노출되고, 월드 레이드 AI 아군(`Saintess Sera`·`Archmage Luna`) 명판이 서로 겹침.
+- **주요 수정 내역**:
+  1. `src/dia/diaUiVfxAssets.ts`, `public/sw.js` (`v46`): `bg_elwin_grand_library` 등록 및 캐시 버전 갱신.
+  2. `src/quest/standalone/QuestLibraryPage.tsx`: 비-VR 로비·서재 화면에 2K 대도서관 파노라마 배경 + 웜 다크 비네팅 적용, 모바일 1줄 페이지네이션(`Prev` / `1–10 / 40` / `Next`), 전 40권 카드 `line-clamp-2 leading-snug` 전환으로 제목 무잘림 표시.
+  3. `src/quest/standalone/QuestSlimeRacePage.tsx`: `MY PICK`을 황금 테두리 다크 캡슐 배지로 승격하고 선택 슬라임 우측(`sx + spriteSize * 0.52 + tw * 0.5 + 4`)에 배치해 `0m` 및 슬라임 얼굴 100% 비가림 확보.
+  4. `src/quest/standalone/QuestLastWarPage.tsx`, `src/dia/quarterViewPatch.ts`: 모바일에서 `(or A/D)`/`(또는 A/D)` 숨김 처리, 월드 레이드 AI 아군(`isRaidAi`)에 `placedAiLabels` 명판 겹침 억제 적용.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 대도서관·슬라임 그랑프리·라스트워·신규 유저 튜토리얼 퍼널 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

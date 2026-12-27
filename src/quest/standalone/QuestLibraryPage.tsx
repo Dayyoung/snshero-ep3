@@ -869,6 +869,20 @@ export const QuestLibraryPage: React.FC = () => {
               <div className="pointer-events-none absolute inset-0 bg-[#241c17]" />
             )}
 
+            {/* Bespoke Google Flow Nano Banana 3 (2K) Enchanted Grand Library Panorama Backdrop */}
+            {!vrMode && (stage === 'lobby' || stage === 'shelf') && (
+              <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+                <img
+                  src="/dia-assets/ui-vfx/bg_elwin_grand_library.webp"
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-b from-[#16100c]/45 via-[#16100c]/30 to-[#16100c]/80" />
+              </div>
+            )}
+
             {/* Lobby: Select Novel vs Webtoon Shelf */}
             {stage === 'lobby' && (
               <div className="relative z-10 flex h-full items-center-safe justify-center overflow-y-auto p-4">
@@ -928,16 +942,24 @@ export const QuestLibraryPage: React.FC = () => {
                       data-testid="library-slide-prev"
                       disabled={slideStart === 0}
                       onClick={() => setSlideStart((s) => Math.max(0, s - 10))}
-                      className={facilityControl}
+                      className={`${facilityControl} shrink-0 whitespace-nowrap`}
                     >
-                      <ChevronLeft className="h-4 w-4" />
-                      <span>{isKo ? '이전 10권' : 'Prev 10'}</span>
+                      <ChevronLeft className="h-4 w-4 shrink-0" />
+                      <span className="sm:hidden">{isKo ? '이전' : 'Prev'}</span>
+                      <span className="hidden sm:inline">{isKo ? '이전 10권' : 'Prev 10'}</span>
                     </button>
 
-                    <div className="text-center text-xs font-black">
-                      {isKo
-                        ? `${slideStart + 1}권 ~ ${slideStart + 10}권 / 총 40권`
-                        : `Volumes ${slideStart + 1}–${slideStart + 10} / 40`}
+                    <div className="whitespace-nowrap text-center text-xs font-black tabular-nums">
+                      <span className="sm:hidden">
+                        {isKo
+                          ? `${slideStart + 1}~${slideStart + 10} / 40권`
+                          : `${slideStart + 1}–${slideStart + 10} / 40`}
+                      </span>
+                      <span className="hidden sm:inline">
+                        {isKo
+                          ? `${slideStart + 1}권 ~ ${slideStart + 10}권 / 총 40권`
+                          : `Volumes ${slideStart + 1}–${slideStart + 10} / 40`}
+                      </span>
                     </div>
 
                     <button
@@ -945,10 +967,11 @@ export const QuestLibraryPage: React.FC = () => {
                       data-testid="library-slide-next"
                       disabled={slideStart >= 30}
                       onClick={() => setSlideStart((s) => Math.min(30, s + 10))}
-                      className={facilityControl}
+                      className={`${facilityControl} shrink-0 whitespace-nowrap`}
                     >
-                      <span>{isKo ? '다음 10권' : 'Next 10'}</span>
-                      <ChevronRight className="h-4 w-4" />
+                      <span className="sm:hidden">{isKo ? '다음' : 'Next'}</span>
+                      <span className="hidden sm:inline">{isKo ? '다음 10권' : 'Next 10'}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
 
@@ -960,7 +983,7 @@ export const QuestLibraryPage: React.FC = () => {
                         data-testid={`library-book-btn-${b.ep}`}
                         onClick={() => openBookWithAnimation(b.ep)}
                         onMouseEnter={() => setSelectedEp(b.ep)}
-                        className={`flex min-h-[56px] flex-col justify-center rounded-sm border px-2.5 py-2 text-left transition ${
+                        className={`flex min-h-[60px] flex-col justify-center gap-0.5 rounded-sm border px-2.5 py-2 text-left transition ${
                           selectedEp === b.ep
                             ? facilitySelected
                             : 'border-[#d5c9bb] hover:border-[#a12f35]'
@@ -969,7 +992,7 @@ export const QuestLibraryPage: React.FC = () => {
                         <span className="text-[10px] font-black text-[#805b24]">
                           VOL.{String(b.ep).padStart(2, '0')}
                         </span>
-                        <span className="truncate text-[11px] font-bold">
+                        <span className="line-clamp-2 text-[11px] font-bold leading-snug">
                           {isKo ? b.titleKo : b.titleEn}
                         </span>
                       </button>

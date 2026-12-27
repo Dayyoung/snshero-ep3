@@ -59,7 +59,8 @@ export type DiaUiVfxKey =
   | 'prop_sealed_gate_pillar'
   | 'prop_crypt_archway'
   | 'prop_marble_column'
-  | 'prop_elwin_fountain';
+  | 'prop_elwin_fountain'
+  | 'bg_elwin_grand_library';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 
