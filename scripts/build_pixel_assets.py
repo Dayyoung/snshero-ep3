@@ -31,45 +31,35 @@ IMAGE_EXTS = {".png", ".webp", ".jpg", ".jpeg"}
 
 
 def choose_grid_and_colors(rel_posix: str, w: int, h: int) -> Tuple[int, int, bool]:
-    """Return (target_cell_long_side, max_colors, binarize_alpha)."""
+    """Return (target_cell_long_side, max_colors, binarize_alpha) for unified 32x32 retro pixel art."""
     p = rel_posix.lower()
 
     # Already native tiny pixel art (BrowserQuest 1x/2x/3x sprites)
     if "/img/1/" in p or "/img/2/" in p or "/img/3/" in p or "/img/story/" in p:
-        return max(w, h), 32, True
+        return min(max(w, h), 32), 20, True
 
-    # VFX / glowing spells: keep soft alpha so additive/translucent auras don't turn into hard boxes
+    # VFX / glowing spells: 32x32 grid with stepped alpha so pixel VFX stays crisp
     if "/skill-vfx/" in p or "/vfx/" in p or "/skills/" in p or "/pixelfx/" in p:
-        return 48, 20, False
+        return 32, 16, False
 
-    # Skill icons & item icons: crisp 32x32 pixel grid
-    if "/skill-icons/" in p or "/items/" in p:
-        return 32, 20, True
-
-    # Multi-frame sprite sheets (8x3 = 2048x768, 4x1 = 1024x256, etc.)
+    # Multi-frame sprite sheets -> 32x32 per frame cell!
     if "/summon-sheets/" in p:
-        # 4 horizontal frames -> ~48px per frame = 192px wide
-        return 192, 24, True
+        # 4 horizontal frames x 32px = 128px wide
+        return 128, 18, True
+    if "_anim_6x3" in p:
+        # 6x3 frames x 32px = 192px wide
+        return 192, 18, True
     if "/hd-sprites/" in p or "/webtoon/sheets/" in p or (w >= h * 2 and w >= 512):
-        # 8x3 sheets -> ~48px per cell = 384px wide
-        return 384, 24, True
+        # 8x3 frames x 32px = 256px wide (32x32 per cell)
+        return 256, 18, True
 
-    # Portraits, full-body class art, raid bosses, maps, arena backgrounds: 128px grid
-    if (
-        "/classes/" in p
-        or "/raid-bosses/" in p
-        or "/portraits/" in p
-        or "/actors/" in p
-        or "/maps/" in p
-        or "/arena/" in p
-        or "/palace/" in p
-        or "/sky/" in p
-        or "/webtoon/" in p
-    ):
-        return 128, 28, True
+    # Large full-screen world maps / arena floor tiles: 64px (chunky retro tiles, still readable)
+    if "/maps/" in p or "/sky/" in p or "/palace/" in p or "floor_" in p or "campfire_stage_bg" in p:
+        return 64, 20, True
 
-    # Combat units, world props, buildings, landmarks, wildlife, chests, vehicles: 64px grid
-    return 64, 24, True
+    # Everything else (icons, items, combat units, classes, portraits, actors, buildings, landmarks, wildlife, bosses):
+    # Unified 32x32 retro pixel grid!
+    return 32, 18, True
 
 
 def pixelize_image(src_path: Path, dst_path: Path, rel_posix: str) -> Tuple[str, dict]:
