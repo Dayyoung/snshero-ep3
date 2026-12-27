@@ -8844,3 +8844,14 @@
 - **주요 수정 파일**: `src/quest/standalone/QuestSlotPage.tsx`, `src/quest/standalone/QuestSlimeRacePage.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/QuestApp.tsx`, `src/quest/engine.ts`, `src/dia/diaRpgState.ts`, `src/quest/standalone/QuestLastWarPage.tsx`, `public/sw.js` (`v49`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 로열 슬롯·슬라임 그랑프리 2K 스튜디오 파노라마 배경 + 고대비 크림 페이퍼 카드, 전직 제단 `Druid`/`Warlock` 빈 초상화 해소(8종 프리로드), 연대기/음악연주장 고립 줄바꿈 정리, 런타임 이모지 전수 제거 및 `(Tap to Enter)` 통일.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 전수 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 05:09 — `/game` 밸런스 테스트 및 10시간 연속 안정 회귀 검증 (168전, 코드 변경 0건)
+- **대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (`39ab16fa`, `R28~R32` 반영 이후; 실행 말미 `R33 875f86fc` 커밋)
+- **결과**: 총 **168전** (마운트 실패 0건, 타임아웃 0건)
+  - 노멀 `r0_afk` (`EP30·38·40 × 2`, 48전): **`27/48 (56.3%), 1.31회/클래스`** (투자 전 `9/30` → 자동투자 후 **`18/18`**, 11회 누적 `267/480 = 55.6%, 1.33회/클래스`)
+  - 나이트메어 `r1_noaltar_build` (40전): **`9/40 (22.5%)`** (`hp 26.7% / mp 24.0%`, 6회 누적 `62/240 = 25.8%`)
+  - 나이트메어 `r1_target` (40전): **`21/40 (52.5%)`** (`hp 28.3% / mp 17.2%`, 8회 누적 `160/320 = 50.0%`)
+  - 지옥 `r2_no_build` (40전): 전체 `21/40 (52.5%)`, 순수 미투자 **`EP20~40 0/9 (0.0%) · EP30~40 0/8 (0.0%)`** (5회 누적 `EP20~40 0/46 · EP30~40 0/35 = 0.0%`)
+- **원칙 준수**: 캐릭터/스킬/아이템 로직 및 적대 요소 수정 **0건** (10시간 연속 `19:14~05:09` 균형 유지).
+- **산출물**: `balance_reports/2026-12-28_0509.md`, `balance_reports/SUMMARY.md`.
