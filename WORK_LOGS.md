@@ -8895,3 +8895,16 @@
 - **주요 수정 파일**: `src/quest/components/QuestArenaOverlay.tsx`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`, `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 일반 보스 HP 바 2단 컴팩트 레이아웃 전환으로 `Vanguard Comman...` 잘림 해소 및 4분할 게이지 적용, 액트 보스 배지/팝업 한국어 현지화, 3D/2D 아레나 비숫자 스킬·버프·물약·장비 플로팅 콜아웃 수직 레인 자동 분리.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 아마존·암살자·야만용사·성기사 EP 1/10/20/30/40 보스전 실검증 통과 (`bossTruncated=false`, `ovfX=false`, `smallCount=0`, `koLeak=[]`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 06:10 — `/game` 밸런스 테스트 및 11시간 연속 안정 회귀 검증 (216전, 코드 변경 0건)
+- **대상**: `https://dayyoung-macbookpro.tail3717a4.ts.net/game` (`995aa5a1` `R34~R37` / `d5299b95` `R38` 반영 이후)
+- **결과**: 총 **216전** (`r2_partial paladin EP30·38·40` 3건 재측정 보완 완료)
+  - 나이트메어 `r1_base` (40전): **`0/40 (0.0%)`** (`hp 28.1% / mp 74.0%`, 물약 `2.83/0.00`)
+  - 나이트메어 `r1_geared` (40전): **`40/40 (100.0%)`** (`hp 73.6% / mp 42.5%`, 물약 `0.15/1.43`)
+  - 지옥 `r2_partial` (40전): **`0/40 (0.0%)`** (원본 `0/37` + `paladin EP30·38·40` 보완 `0/3`)
+  - 지옥 `r2_noaltar_gear` (24전): **`15/24 (62.5%)`** (`EP30 8/8 · EP38 3/8 · EP40 4/8`)
+  - 지옥 `r2_no_set` (24전): **`18/24 (75.0%)`** (`EP30 8/8 · EP38 4/8 · EP40 6/8`)
+  - 지옥 `r2_full` 전 8직업 (`EP30·38·40 × 2`, 48전): **`47/48 (97.9%)`** (7직업 100%, `warlock 6/6`, `sorceress 5/6`; `4%/8.0s` 누적 `259/268 = 96.6%`)
+- **원칙 준수**: 캐릭터/스킬/아이템 로직 및 적대 요소 수정 **0건** (11시간 연속 `19:14~06:10` 균형 유지).
+- **산출물**: `balance_reports/2026-12-28_0610.md`, `balance_reports/SUMMARY.md`.
