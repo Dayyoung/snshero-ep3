@@ -2,6 +2,16 @@
 
 이 문서는 매시 정각 주기 스케줄러 및 수동 실행 시 스프레드시트 작업 동기화, 코드 수정 및 검증, 작업 내역을 기록하는 영구 로그입니다.
 
+## [2026-12-28 05:18 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 34 — 한국어 오타(`앵벌재단` → `앵벌 제단`) 전수 교정·상단 HUD 명판 비침 차단·`FarmAltarModal` 중첩 방지 및 전 시설 `Escape` 닫기 통합·잔존 런타임 이모지 제거]
+- **작업 내용**:
+  1. **상단 HUD 뒤 오픈월드 명판 비침 차단 (`src/dia/quarterViewPatch.ts`)**: 모바일 상단 `64px`(데스크톱 `46px`) HUD 안전 영역 내 명판을 컬링해 `Ranking`/`실시간 랭킹탑` 라벨이 상단 바 뒤로 비치던 현상 해소.
+  2. **한국어 오타 `앵벌재단` → `앵벌 제단` 5파일 전수 교정 (`src/quest/elwinHubData.ts`, `src/quest/components/FarmAltarModal.tsx`, `src/quest/engine.ts`, `src/dia/diaEngineBridge.ts`, `src/quest/QuestApp.tsx`)**.
+  3. **모달 중첩 차단 & 전역 `Escape` 키 통합 (`src/quest/QuestApp.tsx`)**: `FarmAltarModal`이 보급소·아레나 뒤에 겹쳐 남지 않도록 배타 가드를 추가하고, 전 시설·오델로·낚시·산타 이벤트·우편함·마을 지구 모달에 `Escape` 닫기 지원.
+  4. **잔존 런타임 이모지 & PC 문구 제거 (`src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `src/dia/DiaCharacterAndInventory.tsx`)**: `⚠`/`⚠️`/`✅` 제거 및 `"Tap any bag item and select Stash."` 모바일 문구 통일.
+- **검증 결과**:
+  - `npx tsc --noEmit` 0 errors, `npm run build` 성공.
+  - Playwright E2E (`375×812` KO/EN): 엘윈 기지마을 상단 HUD 클린 상태, `앵벌 제단` 명판/모달, `Escape` 닫기(`stillOpen=false`), 우편함, 보급소 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, 콘솔/페이지/404 에러 0건).
+
 ## [2026-12-28 05:08 KST] [SNSHero(`/game`) 모바일 상용 완성도 집중 개선 Round 33 — Google Flow Nano Banana 3 2K 고원 초원 바닥(`pegasus_valley`)·3D 음악연주장 네이티브 `44px+` 음악 데크/트랙 모달·라스트워 중세 석조 다리 & 게이트 아웃라인]
 - **작업 내용**:
   1. **Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 심리스 고원 초원 바닥 교체 (`public/quest-assets/arena/ep_tiles/ep_tile_pegasus_valley.webp`, `public/sw.js` `v53`)**: EP 8 고원 아레나의 과도한 황색 자갈 미러 타일을 차분한 클로버 초원·석판 교차로(`88 KB` WebP)로 전면 교체.

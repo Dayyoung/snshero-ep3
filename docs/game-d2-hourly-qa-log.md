@@ -797,3 +797,19 @@
   2. `src/quest/standalone/QuestCinemaPage.tsx`: 3D 스크린은 순수 무대 디스플레이(`KADAN SYMPHONY HALL`, `<Music />` 아이콘, 이퀄라이저)로 정돈하고, 하단 네이티브 오버레이에 `44×44px+` 음악 제어 데크(`concert-music-dock`: 이전·재생/일시정지·다음·곡 변경)와 전체화면 OST 트랙 선택 모달(`concert-song-picker`, `min-h-[44px]` 행·`44×44px` 닫기 버튼) 구현 → 4개 초소형 버튼 및 `♪` 이모지 100% 해소.
   3. `src/quest/standalone/QuestLastWarPage.tsx`: 도로를 중세 성채 슬레이트 석판 다리(`#2a2521`→`#3b342d`→`#231f1b` + 교차 석재 이음매·브론즈 연석)로 교체하고 게이트 수식·통/상자 HP 숫자에 둥근 다크 아웃라인(`strokeText`) 적용.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 3D 음악연주장 데크·트랙 모달·라스트워 석조 다리 실전투, `390×844` EP 8 고원 초원, `844×390` 가로모드 모바일 아레나 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R34` (2026-12-28 05:18 KST) — 한국어 오타(`앵벌재단` → `앵벌 제단`) 5파일 전수 교정·상단 HUD 바 뒤 건물 명판 비침 제거·`FarmAltarModal` 중첩 방지 가드 & `/game` 전 시설·모달 통합 `Escape` 닫기·잔존 런타임 이모지(`⚠`/`✅`) 및 PC 문구 정리 (Round 34)
+- **실플레이 진단 항목 (`375×812` KO/EN 소형 모바일 심층 실측 스크린샷 감사)**:
+  1. 엘윈 기지마을 상단 반투명 HUD 바(`EP 15 · 엘윈 기지마을`) 뒤쪽으로 화면 상단 건물 명판(`Ranking` / `실시간 랭킹탑`)이 희미하게 비쳐 보임.
+  2. `Farm Altar`의 한국어 명칭이 5개 파일에 걸쳐 `앵벌재단`(재단)으로 오기되어 `성진의 제단`·`전직 제단`과 어긋남.
+  3. `FarmAltarModal`이 `Escape` 키로 닫히지 않고, 다른 시설(보급소)이나 아레나가 열릴 때도 뒤에 남아 이중 중첩됨; 우편함·보급소·오델로·낚시·산타 이벤트 등 주요 시설 모달도 전역 `Escape` 닫기에서 누락됨.
+  4. `arenaEngine.ts`(`⚠ HORDE SURGE!`), `engine.ts`(`⚠️` 월드 레이드 경고, `✅` 마을 수령 배지)에 마지막 런타임 이모지가 남아 있고, D2 장비 창고 안내에 PC 문구(`click Stash`)가 잔존함.
+- **주요 수정 내역**:
+  1. `src/dia/quarterViewPatch.ts`: 모바일(`y < 64`)·데스크톱(`y < 46`) 상단 HUD 안전 영역으로 들어온 오픈월드 건물/NPC 명판을 컬링해 상단 헤더 뒤 명판 비침 100% 차단.
+  2. `src/quest/elwinHubData.ts`, `src/quest/components/FarmAltarModal.tsx`, `src/quest/engine.ts`, `src/dia/diaEngineBridge.ts`, `src/quest/QuestApp.tsx`: `앵벌재단` → `앵벌 제단` 5개 파일 전수 교정.
+  3. `src/quest/QuestApp.tsx`: `FarmAltarModal`에 `!activeArenaReq && !activeModal && (!hud?.pendingFacilityModal || hud.pendingFacilityModal === 'farm_altar')` 배타 가드 추가, 전역 `Escape` 키 핸들러를 확장해 산타 이벤트·PWA 안내·오델로·낚시·주점/도서관 확인창·앵벌 제단·시설 모달·마을 지구 패널·메뉴·모달·월드맵을 우선순위대로 닫도록 통합.
+  4. `src/quest/arenaEngine.ts`, `src/quest/engine.ts`, `src/dia/DiaCharacterAndInventory.tsx`: 잔존 `⚠`/`⚠️`/`✅` 이모지 전면 제거(`적 대군 습격!` / `HORDE SURGE!`, `+...G` / `✓`), `Select any bag item and click Stash.` → `Tap any bag item and select Stash.` 모바일 문구 통일.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 엘윈 기지마을 상단 HUD 클린 상태·`앵벌 제단` 명판/모달·`Escape` 닫기(`stillOpen=false`)·우편함·보급소(이중 중첩 0건) 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errors=0`, `404=0`).

@@ -1984,7 +1984,7 @@ export class QuestArenaEngine {
           this.floatingNums.push({
             x: this.playerX,
             y: this.playerY - 64,
-            text: this.lang === 'ko' ? '⚠ 적 대군 습격!' : '⚠ HORDE SURGE!',
+            text: this.lang === 'ko' ? '적 대군 습격!' : 'HORDE SURGE!',
             color: '#fb7185',
             life: 1.5,
             isCrit: true,
@@ -2016,7 +2016,7 @@ export class QuestArenaEngine {
         this.floatingNums.push({
           x: this.playerX,
           y: this.playerY - 64,
-          text: this.lang === 'ko' ? '⚠ 적 대군 습격!' : '⚠ HORDE SURGE!',
+          text: this.lang === 'ko' ? '적 대군 습격!' : 'HORDE SURGE!',
           color: '#fb7185',
           life: 1.5,
           isCrit: true,

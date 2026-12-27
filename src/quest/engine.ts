@@ -6784,7 +6784,7 @@ export class BrowserQuestEngine {
       this.save.hp = this.player.hp;
       this.showToast(
         this.lang === 'ko'
-          ? `[앵벌재단] EP ${result.episode} 반복 사냥 완료! (+${result.goldEarned}G · +${result.xpEarned} XP)`
+          ? `[앵벌 제단] EP ${result.episode} 반복 사냥 완료! (+${result.goldEarned}G · +${result.xpEarned} XP)`
           : `[Farm Altar] EP ${result.episode} repeat hunt cleared! (+${result.goldEarned}G · +${result.xpEarned} XP)`,
       );
       this.persistSave(true);
@@ -10324,7 +10324,7 @@ export class BrowserQuestEngine {
       this.pushFloatingText(
         raid.x + 8,
         raid.y - 30,
-        `⚠️ ${this.lang === 'ko' ? raid.def.aoeNameKo : raid.def.aoeNameEn}!`,
+        `${this.lang === 'ko' ? raid.def.aoeNameKo : raid.def.aoeNameEn}!`,
         '#fb923c',
         now,
       );
@@ -13562,7 +13562,7 @@ export class BrowserQuestEngine {
           // Sparkling bouncing green ✅ reward-ready badge above roof
           if (ready) {
             const bob = Math.sin(now * 0.008 + i * 0.9) * 3.5;
-            const badgeText = `✅ +${pendingGold.toLocaleString()}G`;
+            const badgeText = `+${pendingGold.toLocaleString()}G`;
             ctx.font = '900 11px ui-monospace, monospace';
             const bw = Math.max(60, ctx.measureText(badgeText).width + 12);
             const bh = 20;
@@ -14851,7 +14851,7 @@ export class BrowserQuestEngine {
       let badgeTopY = hy - 6;
       if (ready) {
         const bob = Math.sin(now * 0.008 + i * 0.9) * 3;
-        const badgeText = isCompact ? '✅' : `✅ +${pendingGold.toLocaleString()}G`;
+        const badgeText = isCompact ? '✓' : `+${pendingGold.toLocaleString()}G`;
         ctx.font = `900 ${isCompact ? 10 : 10}px ui-monospace, monospace`;
         const bw = isCompact ? 20 : Math.max(54, ctx.measureText(badgeText).width + 10);
         const bh = 18;

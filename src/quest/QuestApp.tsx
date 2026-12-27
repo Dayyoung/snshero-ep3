@@ -1155,6 +1155,12 @@ export const QuestApp: React.FC = () => {
     libraryNpcModal,
     activeModal,
     menuOpen,
+    farmAltarManualOpen,
+    othelloOpen,
+    fishingGameOpen,
+    selectedTownDistrictId,
+    showSantaEventModal,
+    showPwaGuide,
   });
   spaceUiStateRef.current = {
     activeArenaReq,
@@ -1165,6 +1171,12 @@ export const QuestApp: React.FC = () => {
     libraryNpcModal,
     activeModal,
     menuOpen,
+    farmAltarManualOpen,
+    othelloOpen,
+    fishingGameOpen,
+    selectedTownDistrictId,
+    showSantaEventModal,
+    showPwaGuide,
   };
 
   useEffect(() => {
@@ -1174,12 +1186,55 @@ export const QuestApp: React.FC = () => {
         return;
       }
       if (e.code === 'Escape') {
-        if (engineRef.current?.isWorldMapOverview()) {
+        const st = spaceUiStateRef.current;
+        if (st.showSantaEventModal) {
           e.preventDefault();
-          engineRef.current.exitWorldMapOverview(zoomManualRef.current ? undefined : getViewportDefaultZoom());
+          setShowSantaEventModal(false);
           return;
         }
-        const st = spaceUiStateRef.current;
+        if (st.showPwaGuide) {
+          e.preventDefault();
+          setShowPwaGuide(false);
+          return;
+        }
+        if (st.othelloOpen) {
+          e.preventDefault();
+          setOthelloOpen(false);
+          return;
+        }
+        if (st.fishingGameOpen) {
+          e.preventDefault();
+          setFishingGameOpen(false);
+          return;
+        }
+        if (st.tavernNpcConfirm) {
+          e.preventDefault();
+          setTavernNpcConfirm(null);
+          return;
+        }
+        if (st.libraryNpcModal) {
+          e.preventDefault();
+          setLibraryNpcModal(null);
+          return;
+        }
+        if (st.farmAltarManualOpen) {
+          e.preventDefault();
+          setFarmAltarManualOpen(false);
+          if (st.hud?.pendingFacilityModal === 'farm_altar') {
+            engineRef.current?.clearPendingFacilityModal();
+          }
+          return;
+        }
+        if (st.hud?.pendingFacilityModal) {
+          e.preventDefault();
+          engineRef.current?.clearPendingFacilityModal();
+          return;
+        }
+        if (st.selectedTownDistrictId !== null) {
+          e.preventDefault();
+          setSelectedTownDistrictId(null);
+          return;
+        }
         if (st.menuOpen) {
           e.preventDefault();
           setMenuOpen(false);
@@ -1188,6 +1243,11 @@ export const QuestApp: React.FC = () => {
         if (st.activeModal !== null) {
           e.preventDefault();
           setActiveModal(null);
+          return;
+        }
+        if (engineRef.current?.isWorldMapOverview()) {
+          e.preventDefault();
+          engineRef.current.exitWorldMapOverview(zoomManualRef.current ? undefined : getViewportDefaultZoom());
           return;
         }
       }
@@ -3344,8 +3404,11 @@ export const QuestApp: React.FC = () => {
           />
         )}
 
-      {/* 앵벌재단 (Farm Altar) Repeat Episode Farming Modal */}
-      {(farmAltarManualOpen || hud?.pendingFacilityModal === 'farm_altar') && (
+      {/* 앵벌 제단 (Farm Altar) Repeat Episode Farming Modal */}
+      {(farmAltarManualOpen || hud?.pendingFacilityModal === 'farm_altar') &&
+        !activeArenaReq &&
+        !activeModal &&
+        (!hud?.pendingFacilityModal || hud.pendingFacilityModal === 'farm_altar') && (
         <Suspense fallback={null}>
           <FarmAltarModal
             lang={lang}

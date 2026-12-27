@@ -719,12 +719,13 @@ function drawNameplateAndHp(
   const pillH = fontSize + 6;
   const cssW = ctx.canvas ? ctx.canvas.clientWidth || ctx.canvas.width : 0;
   const cssH = ctx.canvas ? ctx.canvas.clientHeight || ctx.canvas.height : 0;
-  // Cull nameplates belonging to offscreen buildings/NPCs so they never pile up along viewport margins
+  // Cull nameplates belonging to offscreen buildings/NPCs or tucked directly behind the top HUD bar
   if (cssW > 0 && (sx < -12 || sx > cssW + 12)) {
     ctx.restore();
     return;
   }
-  if (cssH > 0 && (y < -32 || y > cssH + 32)) {
+  const topSafeY = cssW > 0 && cssW < 640 ? 64 : 46;
+  if (cssH > 0 && (y < topSafeY || y > cssH + 32)) {
     ctx.restore();
     return;
   }

@@ -78,7 +78,7 @@ export const FarmAltarModal: React.FC<FarmAltarModalProps> = ({
         <QuestOverlayClose
           testId="farm-altar-close-btn"
           onClick={onClose}
-          label={isKo ? '앵벌재단 닫기' : 'Close Farm Altar'}
+          label={isKo ? '앵벌 제단 닫기' : 'Close Farm Altar'}
         />
 
         {/* Header */}
@@ -91,7 +91,7 @@ export const FarmAltarModal: React.FC<FarmAltarModalProps> = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={titleId} className="text-base font-black tracking-tight text-[#241c17] sm:text-lg">
-                {isKo ? '앵벌재단 · 에피소드 반복 사냥' : 'Farm Altar · Repeat Episode Hunt'}
+                {isKo ? '앵벌 제단 · 에피소드 반복 사냥' : 'Farm Altar · Repeat Episode Hunt'}
               </h2>
               <span className="rounded-sm border border-[#b25b1d]/40 bg-[#faf0e6] px-1.5 py-0.5 text-[10px] font-bold text-[#8c410d]">
                 {isKo ? '특별 보스 파밍' : 'ACT BOSS FARM'}

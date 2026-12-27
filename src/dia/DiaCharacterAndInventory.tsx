@@ -2064,7 +2064,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
               <div className="rounded-sm border border-dashed border-[#cfc3b5] bg-[#faf7f0] py-4 text-center text-xs font-bold text-[#6b6058]">
                 {ko
                   ? '장비 창고가 비어 있습니다. 장비 탭에서 아이템 선택 후 [창고 보관]을 눌러 보관하세요.'
-                  : 'Equipment Stash is empty. Select any bag item and click Stash.'}
+                  : 'Equipment Stash is empty. Tap any bag item and select Stash.'}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[210px] overflow-y-auto">

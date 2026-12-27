@@ -475,7 +475,7 @@ export const ELWIN_HUB_FACILITIES: ElwinHubFacilityDef[] = [
     npcPortraitUrl: PORTRAITS.aleksandar,
     npcNameKo: '앵벌 사제 카엘',
     npcNameEn: 'Priest Kael',
-    labelKo: '앵벌재단',
+    labelKo: '앵벌 제단',
     labelEn: 'Farm Altar',
     descKo: '원하는 에피소드나 액트 보스를 선택해 연속 반복 사냥(파밍)하고 전리품과 룬을 집중 수집합니다.',
     descEn: 'Select any episode or Act Boss to run continuous repeat farming for targeted uniques, sets, and runes.',

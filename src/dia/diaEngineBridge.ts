@@ -158,7 +158,7 @@ function ensureDiaSanctuaryHubFacility(engine: any): void {
       doorX: 150 + dx,
       doorY: 187 + dy,
       flagColor: '#f59e0b',
-      labelKo: '앵벌재단',
+      labelKo: '앵벌 제단',
       labelEn: 'Farm Altar',
     });
   }
@@ -483,7 +483,7 @@ export function handleDiaSlashCommand(rawInput: string): boolean {
     pushDiaSystemChatAndToast(
       isEn
         ? '[TEST] Opened Farm Altar (Repeat Episode Farming).'
-        : '[테스트] 앵벌재단(에피소드 반복 사냥) 제단을 열었습니다.',
+        : '[테스트] 앵벌 제단(에피소드 반복 사냥)을 열었습니다.',
     );
     return true;
   }
