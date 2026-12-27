@@ -81,7 +81,9 @@ export const QuestNpcBust: React.FC<QuestNpcBustProps> = ({ sprite, imageUrl, ti
       src={imageUrl || `${ILLUSTRATED}/actors/${sprite}.webp`}
       alt={title || sprite}
       title={title}
-      decoding="async"
+      loading="eager"
+      decoding="sync"
+      fetchPriority="high"
       data-testid={imageUrl ? 'quest-npc-bust-cutout' : `quest-npc-bust-sprite-${sprite}`}
       className={`pointer-events-none w-full object-top ${imageUrl ? 'h-full object-cover' : 'h-[145%] object-contain'}`}
     />

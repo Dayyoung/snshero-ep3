@@ -86,7 +86,7 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
       className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-28"
     >
       <div
-        className={`pointer-events-none relative flex w-full max-w-lg items-center gap-3 rounded-md border px-3 py-2.5 shadow-2xl backdrop-blur-md transition ${
+        className={`pointer-events-none relative flex w-full max-w-lg items-center gap-3 rounded-sm border px-3 py-2.5 font-mono shadow-2xl backdrop-blur-md transition ${
           brief.isActStart
             ? 'border-amber-400/75 bg-[#120e1e]/92'
             : 'border-amber-500/40 bg-[#141219]/88'
@@ -95,12 +95,12 @@ export const EpisodeStoryIntroCard: React.FC<EpisodeStoryIntroCardProps> = ({
         <img
           src={brief.coverUrl}
           alt={brief.title}
-          className="h-14 w-24 shrink-0 rounded border border-amber-400/40 object-cover sm:h-16 sm:w-28"
+          className="h-14 w-24 shrink-0 rounded-sm border border-amber-400/40 object-cover sm:h-16 sm:w-28"
         />
         <div className="min-w-0 flex-1 text-left">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`rounded px-1.5 py-0.5 text-[10px] font-black ${
+              className={`rounded-sm px-1.5 py-0.5 text-[10px] font-black ${
                 brief.isActStart
                   ? 'bg-amber-500 text-[#1b1408]'
                   : 'border border-amber-400/40 bg-amber-950/80 text-amber-300'
@@ -238,19 +238,21 @@ export const PrologueRecapOverlay: React.FC<PrologueRecapOverlayProps> = ({
           </button>
         </div>
 
-        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-sm border-2 border-amber-400/55 bg-black shadow-2xl">
-          <img
-            src={active.coverUrl}
-            alt={active.title}
-            className="h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-          <div className="absolute right-3 top-3 rounded-sm border border-amber-400/40 bg-black/75 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
-            EP {active.episode} · {idx + 1}/{slides.length}
+        <div className="w-full overflow-hidden rounded-sm border-2 border-amber-400/55 bg-[#0c0e17] shadow-2xl">
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-black">
+            <img
+              src={active.coverUrl}
+              alt={active.title}
+              className="h-full w-full object-cover"
+            />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/55 to-transparent" />
+            <div className="absolute right-3 top-3 rounded-sm border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-300">
+              EP {active.episode} · {idx + 1}/{slides.length}
+            </div>
           </div>
-          <div className="absolute bottom-3 left-4 right-4 text-left">
+          <div className="border-t border-amber-400/35 bg-[#0c0e17] px-4 py-3 text-left sm:px-5 sm:py-3.5">
             <div className="text-[11px] font-bold text-amber-300">{active.location}</div>
-            <div className="text-base font-black text-white sm:text-xl">
+            <div className="mt-0.5 text-base font-black text-white sm:text-xl">
               EP {active.episode} · {active.title}
             </div>
             <p className="mt-1 text-xs font-medium leading-relaxed text-slate-200 sm:text-sm">
@@ -304,6 +306,8 @@ export const BossBottomDialogueBox: React.FC<BossBottomDialogueBoxProps> = React
           <img
             src={bossCutin.cutoutUrl}
             alt={bossCutin.name}
+            loading="eager"
+            decoding="sync"
             className="h-full w-full object-cover object-top"
           />
         </div>

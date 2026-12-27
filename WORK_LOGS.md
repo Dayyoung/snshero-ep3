@@ -8956,3 +8956,9 @@
 - **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #41·#42·#43 → `meadow_grass.webp`, `whimsy_floor_tile.webp`, `village_cobble.webp` (누적 **90종**, 전 17/17 아레나 바닥 + 오픈월드 핵심 2종 100% 심리스 달성 · `public/sw.js` `v58`).
 - **주요 수정 파일**: `src/quest/components/CharacterOthelloModal.tsx`, `src/quest/standalone/QuestLibraryPage.tsx`, `src/dia/diaBuildPresets.ts`, `src/dia/diaRpgState.ts`, `src/dia/diaEngineBridge.ts`, `public/sw.js`, `public/dia-assets/world/tiles/{meadow_grass,village_cobble}.webp`, `public/quest-assets/arena/whimsy_floor_tile.webp`, `docs/game-d2-hourly-qa-log.md`.
 - **검증**: 정적 에셋 471건 `missing=0`, `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) + `1280×800` 필드·기지마을·오델로·공성전·전직 제단 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 07:42 — `/game` 모바일 상용 완성도 개선 Round 45 (2K 나노바나나3 오픈월드 잔여 바이옴 바닥 6종 완결 → 전 25/25 타일 바닥 100% 심리스 달성 · 초상화 즉시 디코딩 · 시네마 레터박스 통일)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #44~#49 → `field_sand_path`, `field_snow_ground`, `field_autumn_grass`, `field_earth_cobble`, `sanctuary_stone`, `crystal_cavern` (누적 **96종**, 전 17/17 아레나 + 8/8 오픈월드 = **25/25 타일 바닥 100% 심리스 완결** · `public/sw.js` `v59`).
+- **주요 수정 파일**: `src/quest/components/QuestSpriteIcon.tsx`, `src/quest/components/StoryCinematicOverlay.tsx`, `public/sw.js`, `public/dia-assets/world/tiles/{field_sand_path,field_snow_ground,field_autumn_grass,field_earth_cobble,sanctuary_stone,crystal_cavern}.webp`, `docs/game-d2-hourly-qa-log.md`.
+- **검증**: `tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) + `1280×800` 실플레이 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

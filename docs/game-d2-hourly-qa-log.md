@@ -981,3 +981,25 @@
   3. `src/dia/diaBuildPresets.ts`, `src/dia/diaRpgState.ts`, `src/dia/diaEngineBridge.ts`: 마지막 `디아블로2`/`디아블로 2` → `디아블로 II` 100% 통일.
   4. `public/sw.js`: 캐시 버전 `v58` 승격.
 - **검증**: 정적 에셋 471개 전수 감사 `missing=0`, `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) + `1280×800` 필드·엘윈 기지마을·오델로·무한탑·중앙 성채 공성전·전직 제단 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R45` (2026-12-28 07:42 KST) — Google Flow `Nano Banana 3 (2K, 높음)` 오픈월드 잔여 바이옴 바닥 6종 전수 심리스 완결(Sheet #44 사막 모래길·Sheet #45 겨울 설원·Sheet #46 가을 초원·Sheet #47 고지대 흙돌·Sheet #48 고대 석회 성소·Sheet #49 수정 동굴 · 전 **25/25 = 100%** 타일 바닥 완결 · 누적 **96종** · `sw.js v59`)·NPC/보스 초상화 즉시 디코딩(`loading="eager" decoding="sync"`)·서장 요약 다크 시네마 레터박스 정비 (Round 45)
+- **실플레이 진단 항목 (`390×844` KO/EN 오픈월드 8종 바이옴 타일 2×2 감사 & NPC 대화 전환 점검)**:
+  1. `public/dia-assets/world/tiles/` 잔여 6종(`field_sand_path`·`field_snow_ground`·`field_autumn_grass`·`field_earth_cobble`·`sanctuary_stone`·`crystal_cavern`)에 직사각형 그리드 이음매와 과도한 시안 발광이 남아 있음.
+  2. NPC 대화창(`1/5 → 2/5` 화자 전환)에서 `QuestNpcBust`가 `decoding="async"`만 사용해 화자 교체 직후 1프레임 암전(빈 상자)이 간헐 노출됨.
+  3. `StoryCinematicOverlay`의 `PrologueRecapOverlay`가 16:9 웹툰 컷신 위에 하단 텍스트를 직접 중첩하고, `EpisodeStoryIntroCard`에 `rounded-md` 잔존.
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, `1:1`)**:
+  - **Sheet #44**: `field_sand_path.webp` (`512×512` Quilted, `46.9 KB`, `quilt=(4.58, 4.30)`) — 따뜻한 황금 모래·테라코타 흙길·디딤돌
+  - **Sheet #45**: `field_snow_ground.webp` (`512×512` Quilted + 8% 쿨 매트 그레이딩, `lum=216.4`, `quilt=(1.27, 1.44)`) — 부드러운 눈더미·서리 조약돌 설원
+  - **Sheet #46**: `field_autumn_grass.webp` (`512×512` Quilted, `53.2 KB`, `quilt=(3.60, 3.62)`, `lum=130.5`) — 황금·올리브 가을 초원 + 단풍잎
+  - **Sheet #47**: `field_earth_cobble.webp` (`512×512` Quilted, `66.1 KB`, `quilt=(6.28, 6.84)`, `lum=96.4`) — 고지대 다진 흙·자연석
+  - **Sheet #48**: `sanctuary_stone.webp` (`512×512` Quilted, `49.6 KB`, `quilt=(7.62, 4.70)`) — 따뜻한 고대 석회암 신전 판석 + 소용돌이 조각·이끼
+  - **Sheet #49**: `crystal_cavern.webp` (`512×512` Quilted, `44.7 KB`, `quilt=(5.83, 3.26)`, `lum=79.2`) — 네온 발광 제거·매트 슬레이트 청록 지하 동굴 판석
+  - **전 25/25 = 100% 완결 증명**: 16종 에피소드 아레나 바닥 + 무지개 동산 바닥 + 8종 오픈월드 바이옴 바닥 **전수 2×2 컨택트 시트 육안 검증 통과 (그리드/거울 이음매 0건)!**
+- **주요 코드 수정 내역**:
+  1. `src/quest/components/QuestSpriteIcon.tsx` (`QuestNpcBust`) & `src/quest/components/StoryCinematicOverlay.tsx` (`BossBottomDialogueBox`): `loading="eager" decoding="sync" fetchPriority="high"` 적용으로 화자 전환 암전 제거.
+  2. `src/quest/components/StoryCinematicOverlay.tsx`: `PrologueRecapOverlay` 전용 하단 다크 시네마 레터박스 통일 및 `EpisodeStoryIntroCard` `rounded-sm` + `font-mono` 정비.
+  3. `public/sw.js`: 캐시 버전 `v59` 승격.
+- **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) + `1280×800` 필드·대화 초상화 즉시 표시·엘윈 기지마을(초원+사암광장+모래길 통합) 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).
