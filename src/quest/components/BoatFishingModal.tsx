@@ -378,7 +378,10 @@ export const BoatFishingModal: React.FC<BoatFishingModalProps> = ({
               className={`${overlayPrimary} flex min-h-[50px] flex-1 cursor-pointer items-center justify-center gap-2 text-sm`}
             >
               <Fish className="h-4 w-4" aria-hidden="true" />
-              <span>{isKo ? '지금 캐치! (SPACE)' : 'CATCH NOW! (SPACE)'}</span>
+              <span>
+                {isKo ? '지금 캐치!' : 'CATCH NOW!'}
+                <span className="hidden sm:inline"> (SPACE)</span>
+              </span>
             </button>
           ) : (
             <>

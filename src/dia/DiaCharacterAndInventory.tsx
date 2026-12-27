@@ -1712,7 +1712,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                                     socketIntoDiaItem(selectedTarget, { kind: 'gem', refId: g.id }),
                                   )
                                 }
-                                className="dia-paper-btn flex items-center gap-1.5 px-2 py-1 text-xs font-black"
+                                className="dia-paper-btn flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-black"
                               >
                                 <img src={g.iconUrl} alt="" className="h-4 w-4 object-contain" />
                                 <span>{ko ? g.nameKo : g.nameEn}</span>
@@ -1744,7 +1744,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                                     }),
                                   )
                                 }
-                                className="dia-paper-btn flex items-center gap-1.5 px-2 py-1 text-xs font-black"
+                                className="dia-paper-btn flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-black"
                               >
                                 <img src={jw.iconUrl} alt="" className="h-4 w-4 object-contain" />
                                 <span>{ko ? jw.nameKo : jw.nameEn}</span>

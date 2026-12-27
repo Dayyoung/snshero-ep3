@@ -329,3 +329,22 @@
   1. `src/quest/assets.ts`에서 기존 HTTP 404 상태였던 5대 보스 8×3 스프라이트 전량 복원 → **`src/quest/**` + `src/dia/**` 전체 정적 에셋 누락(404) 13건 → 0건(100% 무결성)** 달성 및 상반신 초상화↔인게임 캐릭터 100% 시각적 일치 확보.
   2. `public/sw.js`: 캐시 버전 `v38-20261227-r8-boss-sprites` 상향.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, 정적 에셋 전수 감사 `missing=0`, Playwright `390×844` 5대 보스 `2048×768` 로드 및 EP 25/31/32/33/37 라이브 전투 검증 통과 (`errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R9` (2026-12-28 00:08 KST) — 부트 스플래시·보급소/마을 서비스·주얼 소켓·공성/엔딩/낚시 모바일 터치 마감 & EP 8/21 보스 초상화 일치화 (Round 9)
+- **점검 및 개선 대상**: 첫 진입 부트 스플래시(`game.html`), 마을 서비스 패널(`DiaTownServicesPanel`), 가방 주얼 소켓 버튼(`DiaCharacterAndInventory`), 공성전 오버레이(`QuestSiegeOverlay`), 선상 낚시(`BoatFishingModal`), 엔딩·환생 모달(`QuestEndingCreditsOverlay`), EP 8/21 보스 초상화(`storyCampaign.ts`)
+- **주요 수정 내역**:
+  1. **부트 스플래시 상용 RPG 퀄리티 업그레이드 & `?lang=ko` 언어 우선순위 버그 수정 (`game.html`)**:
+     - 초기 `#quest-boot-card`에 Nano Banana 3 황금 월계수 쌍검 문장(`ui_victory_crest.webp`, 58×58)과 다크 옵시디언·브론즈 그라데이션 카드 및 크림슨-골드 쉬머 로딩 바 적용.
+     - 브라우저 로케일이 `en-US`일 때 `?lang=ko` 쿼리가 무시되어 영문 타이틀이 출력되던 버그를 `isKoParam` 우선 판별로 수정.
+  2. **모바일 터치 타깃 44px+ 전수 확장 (`DiaTownServicesPanel.tsx`, `DiaCharacterAndInventory.tsx`)**:
+     - 용병/도박/마을 서비스 버튼 6종(`34~40px`) 및 가방 내 주얼 소켓 장착 버튼(`py-1`)을 `min-h-[44px]`로 확장.
+  3. **공성전·선상 낚시·엔딩/환생 모바일 최적화 (`QuestSiegeOverlay.tsx`, `BoatFishingModal.tsx`, `QuestEndingCreditsOverlay.tsx`)**:
+     - `QuestSiegeOverlay` 우상단 닫기 버튼(`-top-3.5 -right-3.5`)의 `390px` 화면 이탈 방지(`top-2.5 right-2.5` + `pr-12`), 모바일 터치 안내 vs 데스크톱 `WASD/Space/Q` 분기, 승패 아이콘 Nano Banana 3 문장(`ui_victory_crest.webp` / `ui_defeat_crest.webp`) 교체 및 미사용 Lucide 임포트 제거.
+     - `BoatFishingModal` 모바일 뷰에서 데스크톱 `(SPACE)` 안내 숨김(`hidden sm:inline`).
+     - `QuestEndingCreditsOverlay` 환생 모달에 `ui_victory_crest.webp` 문장 추가 및 `375px` 대응 `flex-wrap` 적용.
+  4. **보스 초상화↔캐릭터 정합성 강화 (`src/quest/storyCampaign.ts`)**:
+     - EP 8(`장터의 약탈 두목`) → `PORTRAITS.redhorseAssassin`, EP 21(`붉은 늑대 기사단 감찰대장`) → `PORTRAITS.bolton`으로 정합 매칭(아르투스 오매칭 제거).
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` & `1280×800` (KO/EN) 부트 스플래시(`boot_ko` 한글/`boot_en` 영문 + `crestLoaded:true`), 보급소, 보석·룬 보관함, 데스크톱 필드 실검증 통과 (`ovfX=false`, `small=[]`, `koLeak=[]`, `errors=0`, `404=0`).

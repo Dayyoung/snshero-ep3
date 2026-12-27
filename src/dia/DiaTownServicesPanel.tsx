@@ -141,7 +141,7 @@ export const DiaMercenaryTab: React.FC<DiaTownTabProps> = ({
                       <button
                         type="button"
                         onClick={() => unequipDiaMercItem(slot)}
-                        className="dia-paper-btn min-h-[34px] shrink-0 px-2 text-[11px] font-black"
+                        className="dia-paper-btn min-h-[44px] min-w-[48px] shrink-0 px-2.5 text-xs font-black"
                       >
                         {ko ? '해제' : 'Take'}
                       </button>
@@ -169,7 +169,7 @@ export const DiaMercenaryTab: React.FC<DiaTownTabProps> = ({
                       key={it.id}
                       type="button"
                       onClick={() => show(equipDiaMercItem(idx, it.slot as DiaMercSlot))}
-                      className="dia-paper-btn flex min-h-[36px] items-center gap-1.5 px-2.5 text-[11px] font-black"
+                      className="dia-paper-btn flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-black"
                     >
                       <span className="truncate max-w-[160px]">{ko ? it.nameKo : it.nameEn}</span>
                       <span className="text-[#a12f35]">{ko ? '장착' : 'Equip'}</span>
@@ -221,7 +221,7 @@ export const DiaMercenaryTab: React.FC<DiaTownTabProps> = ({
                   type="button"
                   disabled={isActive}
                   onClick={() => show(hireDiaMercenary(t.id))}
-                  className={`min-h-[40px] w-full px-3 text-xs font-black ${
+                  className={`min-h-[44px] w-full px-3 text-xs font-black ${
                     isActive ? 'dia-paper-btn opacity-60' : 'dia-crimson-btn'
                   }`}
                 >
@@ -413,7 +413,7 @@ export const DiaTownServicesTab: React.FC<DiaTownTabProps> = ({
                       type="button"
                       disabled={(profile.larzukSocketsRemaining ?? 1) <= 0}
                       onClick={() => show(useLarzukSocketQuest(it.id))}
-                      className="dia-paper-btn min-h-[34px] px-2 text-[11px] font-black"
+                      className="dia-paper-btn min-h-[44px] px-3 text-xs font-black"
                     >
                       {ko ? it.nameKo : it.nameEn}
                     </button>
@@ -445,7 +445,7 @@ export const DiaTownServicesTab: React.FC<DiaTownTabProps> = ({
                       type="button"
                       disabled={(profile.charsiImbueRemaining ?? 1) <= 0}
                       onClick={() => show(useCharsiImbueQuest(it.id))}
-                      className="dia-paper-btn min-h-[34px] px-2 text-[11px] font-black"
+                      className="dia-paper-btn min-h-[44px] px-3 text-xs font-black"
                     >
                       {ko ? it.nameKo : it.nameEn}
                     </button>
@@ -487,7 +487,7 @@ export const DiaTownServicesTab: React.FC<DiaTownTabProps> = ({
                       type="button"
                       disabled={!canClaim}
                       onClick={() => show(claimDiaQuestReward(q.id))}
-                      className={`min-h-[40px] shrink-0 px-3 text-xs font-black ${
+                      className={`min-h-[44px] shrink-0 px-3 text-xs font-black ${
                         canClaim ? 'dia-crimson-btn' : 'dia-paper-btn opacity-60'
                       }`}
                     >

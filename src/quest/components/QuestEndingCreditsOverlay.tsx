@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FastForward, RotateCcw, Sparkles } from 'lucide-react';
 import { getDiaReincarnationDifficulty } from '../../dia/diaRpgState';
+import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import type { QuestLang, StageClearBanner } from '../types';
 
 const EP40_CLEAN_CUTSCENES = [
@@ -228,33 +229,39 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
           </div>
         </div>
       ) : (
-        <div className="bq-parchment-sheet relative w-full max-w-md overflow-hidden rounded-sm p-5 text-center shadow-2xl">
-          <div className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-600/50 bg-amber-100 px-3 py-1 text-xs font-black text-amber-900">
+        <div className="bq-parchment-sheet relative max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-sm p-4 text-center shadow-2xl sm:p-5">
+          <img
+            src={getDiaUiVfxUrl('ui_victory_crest')}
+            alt=""
+            aria-hidden="true"
+            className="mx-auto mb-2 h-14 w-14 object-contain drop-shadow-md"
+          />
+          <div className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-sm border border-amber-600/50 bg-amber-100 px-3 py-1 text-xs font-black text-amber-900">
             <Sparkles className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
             <span>
               {isKo ? `환생 ${nextReinc}회차 개방!` : `Reincarnation #${nextReinc} Unlocked!`}
             </span>
           </div>
 
-          <h2 id={titleId} className="bq-text-gold text-xl font-black">
+          <h2 id={titleId} className="bq-text-gold text-lg font-black sm:text-xl">
             {isKo ? '제40화 대단원 완결 · 환생 안내' : 'Episode 40 Complete · Reincarnation'}
           </h2>
           <p className="mt-1.5 text-xs font-bold text-[#3f382d]">
             {isKo ? banner.victoryMentKo : banner.victoryMentEn}
           </p>
 
-          <div className="bq-row mt-4 space-y-2 p-3 text-left text-xs text-[#231f1a]">
-            <div className="flex items-center justify-between font-extrabold text-amber-900">
+          <div className="bq-row mt-3.5 space-y-2 p-3 text-left text-xs text-[#231f1a]">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-extrabold text-amber-900">
               <span>{isKo ? '새 여정 회차' : 'Next Cycle'}</span>
-              <span>
+              <span className="text-right">
                 {isKo
                   ? `환생 ${nextReinc}회차 · 제1화부터 다시 시작`
                   : `NG+${nextReinc} · Restart from Episode 1`}
               </span>
             </div>
-            <div className="flex items-center justify-between font-bold text-rose-800">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-bold text-rose-800">
               <span>{isKo ? '적 강화 배율' : 'Enemy Scaling'}</span>
-              <span>
+              <span className="text-right">
                 {isKo
                   ? `모든 적 체력 +${nextReinc * 45}% · 공격력 +${Math.round(nextReinc * 1.5)}`
                   : `Foes HP +${nextReinc * 45}% · ATK +${Math.round(nextReinc * 1.5)}`}
@@ -262,16 +269,16 @@ export const QuestEndingCreditsOverlay: React.FC<QuestEndingCreditsOverlayProps>
             </div>
             <div
               data-testid="quest-reincarnation-res-penalty-row"
-              className="flex items-center justify-between font-bold text-amber-900"
+              className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-bold text-amber-900"
             >
               <span>{isKo ? `난이도 저항 패널티 (${nextDiff.tierKo})` : `Difficulty Res Penalty (${nextDiff.tierEn})`}</span>
-              <span className="text-rose-700">
+              <span className="text-right text-rose-700">
                 {isKo ? `모든 원소 저항 ${nextDiff.resPenalty}%` : `All Resistances ${nextDiff.resPenalty}%`}
               </span>
             </div>
-            <div className="flex items-center justify-between font-bold text-emerald-800">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-bold text-emerald-800">
               <span>{isKo ? '계승 · 환생 보너스' : 'Carried & Bonus'}</span>
-              <span>
+              <span className="text-right">
                 {isKo
                   ? `Lv.${level} · 성물·장비 유지 (+공격 ${nextReinc * 6} · +HP ${nextReinc * 25})`
                   : `Keep Lv.${level}, Relics & Gear (+${nextReinc * 6} ATK, +${nextReinc * 25} HP)`}

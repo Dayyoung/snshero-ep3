@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Clock, Flame, Shield, Sparkles, Swords, Trophy, X } from 'lucide-react';
+import { Clock, Flame, Sparkles, Swords, X } from 'lucide-react';
 import { rollDiaSupplyChestDrops } from '../../dia/diaDropEngine';
 import { getDiaRpgState } from '../../dia/diaRpgState';
 import { makeFakeArenaEquipFromD2 } from '../../dia/diaArenaSkillsBridge';
+import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import type { OnlinePeerSummary, QuestEquipItem, QuestLang } from '../types';
 import { SIEGE_DURATION_MS, formatSiegeCountdown } from '../worldSiege';
 
@@ -715,11 +716,11 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
       aria-modal="true"
       aria-labelledby={headingId}
     >
-      <div className="bq-parchment-sheet relative flex max-h-[94dvh] w-full max-w-4xl flex-col rounded-sm p-3 sm:p-4 text-[#231f1a]">
+      <div className="bq-parchment-sheet relative flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-y-auto overscroll-contain rounded-sm p-3 sm:p-4 text-[#231f1a]">
         <button
           type="button"
           onClick={onClose}
-          className="bq-close-btn absolute -top-3.5 -right-3.5 z-10 flex h-11 w-11 items-center justify-center"
+          className="bq-close-btn absolute top-2.5 right-2.5 z-10 flex h-11 w-11 items-center justify-center"
           aria-label={lang === 'ko' ? '공성전 닫기' : 'Close Siege'}
           data-testid="siege-close-btn"
         >
@@ -727,7 +728,7 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
         </button>
 
         {/* Top Siege Status Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#b5ad94] pb-2.5 pr-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#b5ad94] pb-2.5 pr-12">
           <div>
             <h2 id={headingId} className="bq-text-gold text-base font-black sm:text-lg flex items-center gap-1.5">
               <Swords className="h-4 w-4 text-red-700" aria-hidden="true" />
@@ -769,9 +770,12 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
           {phase !== 'fighting' && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-4">
               <div className="bq-parchment-sheet max-w-md w-full p-4 text-center">
-                <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#231e19] bg-amber-300">
-                  {phase === 'victory' ? <Trophy className="h-6 w-6 text-amber-900" aria-hidden="true" /> : <Shield className="h-6 w-6 text-red-800" aria-hidden="true" />}
-                </div>
+                <img
+                  src={getDiaUiVfxUrl(phase === 'victory' ? 'ui_victory_crest' : 'ui_defeat_crest')}
+                  alt=""
+                  aria-hidden="true"
+                  className="mx-auto mb-2 h-14 w-14 object-contain drop-shadow-md"
+                />
                 <h3 className="bq-text-gold text-lg font-black">
                   {phase === 'victory'
                     ? (lang === 'ko' ? '공성전 함락 승리!' : 'SIEGE VICTORY!')
@@ -814,7 +818,12 @@ export const QuestSiegeOverlay: React.FC<QuestSiegeOverlayProps> = ({
             <div className="flex items-center justify-between text-[11px] font-black">
               <span className="tabular-nums">HP {hudState.hp}/{hudState.maxHp}</span>
               <span className="text-[#524b3e]">
-                {lang === 'ko' ? 'WASD/탭 이동 · Space 공격 · Q 무한물약' : 'WASD/Tap Move · Space Strike · Q Inf. Potion'}
+                <span className="sm:hidden">
+                  {lang === 'ko' ? '화면 터치 이동 · 하단 공격/물약' : 'Tap to Move · Strike / Potion'}
+                </span>
+                <span className="hidden sm:inline">
+                  {lang === 'ko' ? 'WASD/탭 이동 · Space 공격 · Q 무한물약' : 'WASD/Tap Move · Space Strike · Q Inf. Potion'}
+                </span>
               </span>
             </div>
             <div

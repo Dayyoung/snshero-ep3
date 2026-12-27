@@ -8622,3 +8622,9 @@
 - **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #6~#10 (보스 초상화 1:1 레퍼런스 첨부) → `public/quest-assets/snshero/hd-sprites/{boss_bogart,boss_lilith,boss_barto,boss_bonedragon,boss_karnak}_8x3.webp` (`2048×768`, 24프레임).
 - **주요 수정 파일**: `public/quest-assets/snshero/hd-sprites/boss_*_8x3.webp` (5종 신규), `public/sw.js` (`v38`).
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, `src/quest` + `src/dia` 정적 에셋 404 감사 `0건`, Playwright `390×844` 5대 보스 실전 전투 검증 통과 (`errors=0`, `404=0`).
+
+
+## 2026-12-28 00:08 — /game 모바일 상용 완성도 집중 개선 Round 9 (부트 스플래시·마을 서비스/소켓 44px+·공성/낚시/환생 모바일 마감·EP 8/21 보스 초상화)
+- **주요 수정 파일**: `game.html`, `src/dia/DiaTownServicesPanel.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/quest/components/QuestSiegeOverlay.tsx`, `src/quest/components/BoatFishingModal.tsx`, `src/quest/components/QuestEndingCreditsOverlay.tsx`, `src/quest/storyCampaign.ts`, `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: 부트 스플래시 Nano Banana 3 문장·옵시디언 브론즈 카드 및 `?lang=ko` 우선 분기 수정, 마을 서비스/주얼 소켓 버튼 `min-h-[44px]` 확장, 공성전 오버레이 닫기 버튼 화면 이탈 방지·모바일 터치 분기·승패 2K 문장 적용, 선상 낚시 모바일 `(SPACE)` 숨김, 환생 모달 문장·소형 모바일 줄바꿈 보강, EP 8/21 보스 초상화 정합 매칭.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`·`1280×800`(KO/EN) 검증 통과 (`crestLoaded:true`, `ovfX=false`, `small=[]`, `koLeak=[]`, `errors=0`, `404=0`).
