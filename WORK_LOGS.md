@@ -8744,3 +8744,10 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/elwinHubData.ts`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/engine.ts`, `public/sw.js` (`v43`), `docs/game-d2-hourly-qa-log.md`.
 - **핵심 개선**: 엘윈 선술집 2K 바 카운터/연회 테이블/오크통 디오라마 및 5인 NPC·카단·포탈 비중첩 `390px` 완벽 프레이밍, 아레나 단색 참격→2K 회화 초승달 VFX 승격, 보스전 D2 드랍 라벨 `[1]` 제거·우선순위 캡·보스 본체 회피 디-스태킹, 모바일 상단 HUD `Party 3`/`동료 3` 무잘림 표시, 전체창 채팅 위 액트 배너 차단 및 2D 눈송이 정교화.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+## 2026-12-28 03:09 — /game 모바일 상용 완성도 집중 개선 Round 24 (P0 모바일 스킬 상세 붕괴 복구·소켓 44px/ESC·Nano Banana 3 2K 오벨리스크/선인장/봉인문 3종·아레나 2K 빔 VFX·배너 충돌 해소)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #17 (`#FF00FF` 마젠타 크로마키) → `public/dia-assets/ui-vfx/prop_{world_obelisk,desert_cactus,sealed_gate_pillar}.webp` 3종 추출 (누적 57종).
+- **주요 수정 파일**: `src/dia/DiaSkillTreePanel.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/QuestApp.tsx`, `public/sw.js` (`v44`), `docs/game-d2-hourly-qa-log.md`.
+- **핵심 개선**: `375px` 모바일 스킬 상세 팝업 1글자 세로 압착·`Assign Slot` 겹침 P0 결함 완전 복구, 모바일 팝업 `ESC` 닫기 및 소켓 보유 룬 버튼 `44px` 보강, 드루이드 트리 요약 무분리 정렬, 액트 개막 배너↔월드 레이드 배너 충돌 제거, 오픈월드 레거시 16×16 기둥/선인장/봉인문 및 아레나 빔 2K 전면 승격.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN)·`1280×800`(EN) 실검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).

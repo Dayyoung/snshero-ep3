@@ -611,3 +611,22 @@
   3. `src/dia/arenaQuarterViewPatch.ts`: 단색 `ctx.arc` 참격을 속성 색상에 맞춘 2K `vfx_slash_{gold,emerald,crimson}` 가산 텍스처로 전면 승격, 바닥 드랍 라벨에 `[1]` 제거·등급 우선순위 정렬·모바일 보스전 저등급 포션/일반 라벨 억제·Y축 충돌 회피 및 보스 본체 회피 배치 구현.
   4. `src/quest/components/QuestTopLeftHudCard.tsx`, `QuestApp.tsx`, `QuestModals.tsx`, `engine.ts`: 모바일 상단 HUD `Party 3`/`동료 3` 무잘림 표시 및 `터치` 카피 통일, `ActFloralTitleBanner` `!chatOpen` 가드 추가, 자동 선택 `0s`/`0.0s` 일치, 2D 클래식 눈송이 반투명 정교화.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(EN) 선술집·Act 2/3/4 실전 보스전 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R24` (2026-12-28 03:09 KST) — P0 모바일 스킬 상세 팝업 세로 붕괴 복구·소켓 룬 44px/ESC 닫기·Google Flow Nano Banana 3 2K 오픈월드 프롭 3종(오벨리스크·선인장·봉인문 파일런)·아레나 2K 빔 VFX·배너 충돌 차단 (Round 24)
+- **신규 Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 에셋 3종 (누적 57종)**:
+  - **Sheet #17 (`Fantasy_RPG_environment_prop_assets_88cb4d6f.jpg`, `#FF00FF` 마젠타 크로마키)** → `prop_world_obelisk.webp`(고대 시안 룬 석조 오벨리스크), `prop_desert_cactus.webp`(황금 꽃봉오리 사막 선인장), `prop_sealed_gate_pillar.webp`(흑요석·황금 수정 봉인문 파일런).
+- **실플레이 진단 항목 (`375×812` KO/EN · `1280×800` EN)**:
+  1. **[P0 치명 결함]** `375px` 모바일에서 스킬 노드를 탭해 `스킬 상세 정보(dia-skill-detail-popup)`를 열면 가로 `flex-wrap` 레이아웃에서 우측 액션 컬럼이 좌측 설명 컬럼을 `18px` 폭으로 압착해 텍스트가 1글자씩 세로로 무너지고 `Assign Slot:`이 `Physical` 배지와 겹침.
+  2. 모바일 스킬 상세 팝업·아이템 상세 팝업이 `Escape` 키로 닫히지 않으며, 소켓 드로어 보유 룬 버튼(`ownedRunes`)이 `min-h-[44px]` 누락(`~26px`), 드루이드 스킬트리 상단 요약에서 `Summoning:`과 `0`이 줄바꿈 분리됨.
+  3. `ACT 1 BEGINS` 액트 개막 배너 하단이 월드 레이드 하단 배너(`Ancient One-Eyed Giant / JOIN RAID`)와 겹쳐 판독 불가.
+  4. 오픈월드 검은 성전(`tid 101/121`)과 붉은 사막(`tid 332..353`)에 16×16 저해상도 회색 기둥·선인장 레거시 클러스터가 흐릿하게 확대 노출되며, 아레나 `beam` 효과가 8각 단색 폴리곤으로 렌더링됨.
+- **주요 수정 내역**:
+  1. `src/dia/DiaSkillTreePanel.tsx`: 스킬 인스펙터 `flex-col lg:flex-row` 전환 및 모바일 하단 액션 섹션 분리로 `375px` 세로 붕괴·겹침 완전 해소, `mobileSkillPopupOpen` 전역 `Escape` 닫기 추가, 상단 트리 요약 `whitespace-nowrap` 적용.
+  2. `src/dia/DiaCharacterAndInventory.tsx`: 소켓 드로어 `ownedRunes` 버튼 `min-h-[44px] px-3` 승격 및 `mobileItemPopupOpen` 전역 `Escape` 닫기 추가.
+  3. `src/quest/QuestApp.tsx`: 월드 레이드 하단 배너에 `!actFloralBanner` 가드 추가(액트 개막 배너 충돌 원천 차단).
+  4. `src/dia/arenaQuarterViewPatch.ts`: `ef.kind === 'beam'` 단색 8각 폴리곤을 2K `vfx_fire_beam` / `vfx_lightning_beam` 텍스처로 전면 승격.
+  5. `src/dia/diaUiVfxAssets.ts`, `src/dia/quarterViewPatch.ts`, `public/sw.js` (`v44`): 신규 2K 프롭 3종 등록, 오픈월드 `obeliskHits`(`tid 101/121`)→2K `prop_world_obelisk`·`cactusHits`(`tid 332..353`)→2K `prop_desert_cactus`·봉인문(`2c. Sealed Gates`)→2K `prop_sealed_gate_pillar` + 황금 수정 오라 전면 교체.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN, 스킬 상세·소켓·드루이드·사막 선인장·검은 성전 오벨리스크 실플레이)·`1280×800`(EN) 전수 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `stillOpen=false`, `errors=0`, `404=0`).

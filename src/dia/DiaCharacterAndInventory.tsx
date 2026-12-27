@@ -895,6 +895,19 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
     }
   }, [subTab]);
 
+  useEffect(() => {
+    if (!mobileItemPopupOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setMobileItemPopupOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [mobileItemPopupOpen]);
+
   const selectedItem: DiaEquipItem | null = useMemo(() => {
     if (!selectedTarget) return null;
     if (selectedTarget.source === 'equip') {
@@ -1670,7 +1683,7 @@ export const DiaInventoryPanel: React.FC<DiaInventoryPanelProps> = ({
                                       socketIntoDiaItem(selectedTarget, { kind: 'rune', refId: r.id }),
                                     )
                                   }
-                                  className={`dia-paper-btn flex items-center gap-1.5 px-2 py-1 text-xs font-black ${
+                                  className={`dia-paper-btn flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-black ${
                                     isRecommended ? 'ring-2 ring-[#a12f35] bg-[#ffedd5]' : ''
                                   }`}
                                 >

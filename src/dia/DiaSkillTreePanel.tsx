@@ -481,6 +481,20 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
     }
   }, [focusedSkillId, classSkillIndex]);
 
+  // Close mobile skill detail popup on Escape
+  useEffect(() => {
+    if (!mobileSkillPopupOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setMobileSkillPopupOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [mobileSkillPopupOpen]);
+
   if (!cls) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-10 text-center text-[#241c17]">
@@ -625,9 +639,9 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
             </div>
           </div>
         </div>
-        <div className="text-[11px] text-[#574b42] dia-tabular">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#574b42] dia-tabular">
           {cls.trees.map((t, idx) => (
-            <span key={t.id} className="ml-2.5">
+            <span key={t.id} className="whitespace-nowrap">
               {lang === 'ko' ? t.nameKo : t.nameEn}:{' '}
               <strong className="text-[#704c24]">{buildSummary.treeTotals[idx]}</strong>
             </span>
@@ -722,8 +736,8 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
             className="rounded-sm border border-[#cfc3b5] bg-[#f5eee3] p-3"
             style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
           >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-3 min-w-0 flex-1">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex items-start gap-3 min-w-0 w-full lg:flex-1">
               <div
                 className="dia-marble-btn dia-marble-levelup-icon shrink-0"
                 data-state={
@@ -953,7 +967,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex w-full flex-col items-stretch gap-2 border-t border-[#ded3c7] pt-3 lg:w-auto lg:shrink-0 lg:items-end lg:border-t-0 lg:pt-0">
               {readOnly ? (
                 offeredSkillSet.has(activeSkill.id) && onPickOfferedSkill ? (
                   <button
@@ -973,7 +987,7 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                 )
               ) : (
                 <>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  <div className="flex flex-wrap items-center justify-start gap-1.5 lg:justify-end">
                     {activeHardRank > 0 && (
                       <button
                         type="button"
@@ -1016,8 +1030,8 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
                     )}
                   </div>
                   {activeHardRank > 0 && (
-                    <div className="flex items-center gap-1 pt-0.5">
-                      <span className="text-[10px] font-black text-[#365f4d]">
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      <span className="shrink-0 text-[10px] font-black text-[#365f4d]">
                         {lang === 'ko' ? '스킬창 등록:' : 'Assign Slot:'}
                       </span>
                       {([0, 1, 2, 3] as const).map((slotIdx) => {

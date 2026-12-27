@@ -2557,6 +2557,7 @@ export const QuestApp: React.FC = () => {
             !hud.activeChoice &&
             !hud.bossCutin &&
             !hud.stageClearBanner &&
+            !actFloralBanner &&
             !hud.isDead &&
             hud.activeVehicle === 'none' &&
             !(
@@ -2615,6 +2616,7 @@ export const QuestApp: React.FC = () => {
             !activeArenaReq &&
             !whirlwindReq &&
             !hud.stageClearBanner &&
+            !actFloralBanner &&
             !hud.isDead &&
             !chatOpen && (
               <div

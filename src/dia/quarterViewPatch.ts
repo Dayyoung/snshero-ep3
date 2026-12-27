@@ -2042,6 +2042,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
           let palmTreeHits = 0;
           let cliffRockHits = 0;
           let cobblePadHits = 0;
+          let obeliskHits = 0;
+          let cactusHits = 0;
           let houseHits = 0;
           for (let i = 0; i < cl.tiles.length; i++) {
             const z = cl.tiles[i].tid - 1;
@@ -2056,6 +2058,10 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               palmTreeHits++;
             } else if (c >= 16 && c <= 19 && r >= 0 && r <= 4) {
               cliffRockHits++;
+            } else if (c === 0 && (r === 5 || r === 6)) {
+              obeliskHits++;
+            } else if ((c === 11 || c === 12) && (r === 16 || r === 17)) {
+              cactusHits++;
             } else if (c >= 14 && c <= 15 && r >= 20 && r <= 21) {
               cobblePadHits++;
             } else if (c <= 11 && r >= 0 && r <= 19) {
@@ -2092,6 +2098,16 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             hdPropKind = 'tree';
             hdScaleW = 1.25;
             hdScaleH = 1.25;
+          } else if (obeliskHits >= Math.max(1, totalT * 0.5)) {
+            hdPropImg = getDiaUiVfxImage('prop_world_obelisk');
+            hdPropKind = 'rock';
+            hdScaleW = 2.05;
+            hdScaleH = 1.42;
+          } else if (cactusHits >= Math.max(2, totalT * 0.5)) {
+            hdPropImg = getDiaUiVfxImage('prop_desert_cactus');
+            hdPropKind = 'tree';
+            hdScaleW = 1.38;
+            hdScaleH = 1.48;
           } else if (cliffRockHits >= Math.max(2, totalT * 0.4)) {
             hdPropImg =
               spanTilesW >= 2 || spanTilesH >= 2
@@ -2229,8 +2245,9 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
       }
     }
 
-    // 2c. Sealed Gates (3D glowing crimson/gold rune barrier)
+    // 2c. Sealed Gates (Bespoke 2K Obsidian & Amber-Crystal Rune Barrier Pylons)
     const gatePulse = sceneTime > 0 ? 0.5 + Math.sin(sceneTime / 190) * 0.18 : 0.58;
+    const gatePylonImg = getDiaUiVfxImage('prop_sealed_gate_pillar');
     for (const gate of world?.gates || []) {
       if (typeof engine.isGateUnlocked === 'function' && engine.isGateUnlocked(gate)) continue;
       for (const [gx, gy] of gate.tiles || []) {
@@ -2239,18 +2256,37 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
         drawQueue.push({
           sortKey: gx + gy + 0.72,
           draw: () => {
-            drawIsoWallBlock(
-              ctx,
-              sx,
-              sy,
-              halfW * 0.92,
-              halfH * 0.92,
-              isoH * 1.1,
-              `rgba(250, 204, 21, ${(gatePulse * 0.7).toFixed(2)})`,
-              `rgba(185, 28, 28, ${(gatePulse * 0.8).toFixed(2)})`,
-              `rgba(127, 29, 29, ${(gatePulse * 0.85).toFixed(2)})`,
-              'rgba(254, 240, 138, 0.9)',
-            );
+            if (gatePylonImg) {
+              const pw = tilePx * 2.15;
+              const glowR = tilePx * 1.15;
+              const aura = ctx.createRadialGradient(sx, sy - pw * 0.56, 2, sx, sy - pw * 0.56, glowR);
+              aura.addColorStop(0, `rgba(251, 191, 36, ${(gatePulse * 0.52).toFixed(2)})`);
+              aura.addColorStop(0.55, `rgba(220, 38, 38, ${(gatePulse * 0.24).toFixed(2)})`);
+              aura.addColorStop(1, 'rgba(220, 38, 38, 0)');
+              ctx.fillStyle = aura;
+              ctx.beginPath();
+              ctx.arc(sx, sy - pw * 0.56, glowR, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+              ctx.beginPath();
+              ctx.ellipse(sx, sy + tilePx * 0.06, pw * 0.28, pw * 0.11, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.drawImage(gatePylonImg, sx - pw * 0.5, sy - pw * 0.88, pw, pw);
+            } else {
+              drawIsoWallBlock(
+                ctx,
+                sx,
+                sy,
+                halfW * 0.92,
+                halfH * 0.92,
+                isoH * 1.1,
+                `rgba(250, 204, 21, ${(gatePulse * 0.7).toFixed(2)})`,
+                `rgba(185, 28, 28, ${(gatePulse * 0.8).toFixed(2)})`,
+                `rgba(127, 29, 29, ${(gatePulse * 0.85).toFixed(2)})`,
+                'rgba(254, 240, 138, 0.9)',
+              );
+            }
           },
         });
       }

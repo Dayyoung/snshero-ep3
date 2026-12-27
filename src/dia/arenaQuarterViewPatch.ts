@@ -903,45 +903,49 @@ export function installArenaQuarterViewMode(): void {
       } else if (ef.kind === 'beam' && ef.angle !== undefined) {
         const len = Math.max(24, ef.radius - 6);
         const hw = Math.max(4, 13 * alpha);
-        const hwCore = Math.max(1.8, hw * 0.42);
+        const colLow = String(ef.color || '').toLowerCase();
+        const isFireBeam =
+          colLow.includes('ef4444') ||
+          colLow.includes('dc2626') ||
+          colLow.includes('f97316') ||
+          colLow.includes('fb923c') ||
+          colLow.includes('f59e0b') ||
+          colLow.includes('fb7185');
+        const beamImg = getDiaUiVfxImage(isFireBeam ? 'vfx_fire_beam' : 'vfx_lightning_beam');
         ctx.translate(ef.x, ef.y);
         ctx.rotate(ef.angle);
-        ctx.globalAlpha = alpha * 0.52;
-        ctx.fillStyle = ef.color;
-        ctx.beginPath();
-        ctx.moveTo(8, -hw * 0.55);
-        ctx.lineTo(14, -hw);
-        ctx.lineTo(len - 6, -hw);
-        ctx.lineTo(len, -hw * 0.45);
-        ctx.lineTo(len, hw * 0.45);
-        ctx.lineTo(len - 6, hw);
-        ctx.lineTo(14, hw);
-        ctx.lineTo(8, hw * 0.55);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.globalAlpha = alpha * 0.92;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(10, -hwCore * 0.5);
-        ctx.lineTo(14, -hwCore);
-        ctx.lineTo(len * 0.92 - 4, -hwCore);
-        ctx.lineTo(len * 0.92, 0);
-        ctx.lineTo(len * 0.92 - 4, hwCore);
-        ctx.lineTo(14, hwCore);
-        ctx.lineTo(10, hwCore * 0.5);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 2;
-        for (let c = 0; c < 3; c++) {
-          const cx = 18 + (len - 24) * ((c + 1) / 3.4);
+        if (beamImg) {
+          const bh = Math.max(28, hw * 3.8);
+          ctx.globalAlpha = Math.min(1, alpha * 1.15);
+          ctx.drawImage(beamImg, 4, -bh * 0.5, len, bh);
+        } else {
+          const hwCore = Math.max(1.8, hw * 0.42);
+          ctx.globalAlpha = alpha * 0.52;
+          ctx.fillStyle = ef.color;
           ctx.beginPath();
-          ctx.moveTo(cx - 6, -hw * 0.85);
-          ctx.lineTo(cx + 2, 0);
-          ctx.lineTo(cx - 6, hw * 0.85);
-          ctx.stroke();
+          ctx.moveTo(8, -hw * 0.55);
+          ctx.lineTo(14, -hw);
+          ctx.lineTo(len - 6, -hw);
+          ctx.lineTo(len, -hw * 0.45);
+          ctx.lineTo(len, hw * 0.45);
+          ctx.lineTo(len - 6, hw);
+          ctx.lineTo(14, hw);
+          ctx.lineTo(8, hw * 0.55);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.globalAlpha = alpha * 0.92;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(10, -hwCore * 0.5);
+          ctx.lineTo(14, -hwCore);
+          ctx.lineTo(len * 0.92 - 4, -hwCore);
+          ctx.lineTo(len * 0.92, 0);
+          ctx.lineTo(len * 0.92 - 4, hwCore);
+          ctx.lineTo(14, hwCore);
+          ctx.lineTo(10, hwCore * 0.5);
+          ctx.closePath();
+          ctx.fill();
         }
       } else {
         const rCur = ef.radius * (1.1 - alpha * 0.25);
