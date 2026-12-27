@@ -2159,16 +2159,24 @@ export function installArenaQuarterViewMode(): void {
         if (fx < -120 || fx > w + 120 || fy < -60 || fy > h + 60) continue;
         // Subtle pop-in scale on brand-new crits & clean fade-out
         const popScale = f.isCrit && f.life > 0.62 ? 1.14 : 1.0;
-        const sc = zoomScale * numScale * popScale;
+        let sc = zoomScale * numScale * popScale;
         ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.65));
         const stamp = this.getFloatingTextSprite(ctx, f.text, f.color, Boolean(f.isCrit));
         if (stamp) {
+          const maxBannerW = Math.max(120, w - (compactMobile ? 132 : 64));
+          if (stamp.w * sc > maxBannerW) {
+            sc = maxBannerW / Math.max(1, stamp.w);
+          }
+          const drawW = stamp.w * sc;
+          const drawH = stamp.h * sc;
+          const sidePad = compactMobile && drawW > 120 ? 64 : 10;
+          const clampedFx = Math.max(drawW * 0.5 + sidePad, Math.min(w - drawW * 0.5 - sidePad, fx));
           ctx.drawImage(
             stamp.canvas,
-            fx - stamp.hw * sc,
-            fy - stamp.hh * sc,
-            stamp.w * sc,
-            stamp.h * sc,
+            clampedFx - drawW * 0.5,
+            fy - drawH * 0.5,
+            drawW,
+            drawH,
           );
         } else {
           ctx.textAlign = 'center';

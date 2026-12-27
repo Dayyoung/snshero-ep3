@@ -241,7 +241,7 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[10px] font-bold text-[#704c24] tabular-nums">#{t.trackNo}</span>
-                      <span className="truncate text-xs font-extrabold text-[#241c17]">
+                      <span className="line-clamp-2 text-xs leading-snug font-extrabold text-[#241c17]">
                         {isKo ? t.titleKo : t.titleEn}
                       </span>
                       <span
@@ -296,8 +296,8 @@ export const OstAlbumModal: React.FC<OstAlbumModalProps> = ({
                 {activeMeta
                   ? `${isKo ? activeMeta.titleKo : activeMeta.titleEn} (${fmtSec(currentTime)} / ${fmtSec(duration || activeMeta.durationSec)})`
                   : isKo
-                    ? `트랙을 선택해 사전 청취하세요 (${SNSHERO_OST_ALBUM.length}곡 수록)`
-                    : `Select any of the ${SNSHERO_OST_ALBUM.length} tracks to preview`}
+                    ? `트랙을 터치해 감상하세요 (${SNSHERO_OST_ALBUM.length}곡)`
+                    : `Tap a track to preview (${SNSHERO_OST_ALBUM.length} tracks)`}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-1">

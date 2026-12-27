@@ -121,8 +121,8 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
               tone: 'ok',
             }
           : {
-              ko: `이메일(${rec.email})이 등록되었습니다! (/admin에서 조회·일괄 발송 가능)`,
-              en: `Email (${rec.email}) registered! (View & broadcast via /admin)`,
+              ko: `이메일(${rec.email})이 엘윈 길드 보상 알림에 등록되었습니다!`,
+              en: `Email (${rec.email}) subscribed to Elwin Guild reward alerts!`,
               tone: 'ok',
             },
       );
@@ -151,8 +151,8 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
       if (!mountedRef.current) return;
       setRefreshTick((t) => t + 1);
       setStatusNote({
-        ko: `푸시 토큰 발급 완료 (${token.slice(0, 16)}...) · /admin 일괄 발송 대상에 등록됨`,
-        en: `Push token saved (${token.slice(0, 16)}...) · Registered for /admin alerts`,
+        ko: '브라우저 푸시 알림이 활성화되었습니다! 신규 길드 보상 도착 시 즉시 안내해 드립니다.',
+        en: 'Browser push alerts enabled! You will be notified when new guild rewards arrive.',
         tone: 'ok',
       });
     } catch {
@@ -195,8 +195,8 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
               </h2>
               <p className="text-[11px] tabular-nums text-[#574b42]">
                 {isKo
-                  ? `미수령 보상메일 ${unclaimedCount}통 · 구글 시트 구독 연동`
-                  : `${unclaimedCount} unclaimed mails · Google Sheets opt-in`}
+                  ? `미수령 보상메일 ${unclaimedCount}통 · 엘윈 길드 우편함`
+                  : `${unclaimedCount} unclaimed mails · Elwin Guild Inbox`}
               </p>
             </div>
           </div>
@@ -238,7 +238,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
             <div className="flex flex-col gap-2.5">
               <div className={`${overlaySection} flex flex-wrap items-center justify-between gap-2 px-3 py-2`}>
                 <span className="text-[11px] font-bold text-[#574b42]">
-                  {isKo ? '운영자 /admin 공지 및 길드 보상' : 'Guild & /admin reward broadcasts'}
+                  {isKo ? '엘윈 길드 공지 및 모험가 보상' : 'Elwin Guild Notices & Adventurer Rewards'}
                 </span>
                 <button
                   type="button"
@@ -329,13 +329,13 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                 </div>
                 <p className="mt-1 text-[#574b42]">
                   {isKo
-                    ? '로컬 게임 세이브를 유지한 채, 허용하신 이메일과 푸시 토큰을 구글 시트 목록에 등록하여 /admin 에서 전체 보상 알림을 받을 수 있습니다.'
-                    : 'While keeping 100% local game data, opted-in emails and push tokens are registered for batch /admin & Google Sheets announcements.'}
+                    ? '로컬 세이브 데이터를 안전하게 유지하면서 신규 시즌 이벤트와 길드 보상 메일 소식을 이메일·푸시 알림으로 받아보실 수 있습니다.'
+                    : 'Keep your 100% local save intact while receiving email and push alerts whenever new seasonal events or guild reward chests arrive.'}
                 </p>
                 <div className="mt-1.5 text-[10px] font-bold text-[#574b42]">
                   {isKo
-                    ? `구글 시트 웹훅 상태: ${hasWebhook ? '연결됨' : '미연결 (로컬 등록 후 /admin에서 웹훅 설정 가능)'}`
-                    : `Google Sheet Webhook: ${hasWebhook ? 'Connected' : 'Local Queue (/admin configurable)'}`}
+                    ? `알림 채널 상태: ${hasWebhook ? '실시간 연동 완료' : '기기 알림 준비 완료'}`
+                    : `Alert Channel Status: ${hasWebhook ? 'Live Sync Active' : 'Device Alerts Ready'}`}
                 </div>
               </div>
 
@@ -382,8 +382,8 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
                     </div>
                     <div className="mt-0.5 text-[11px] text-[#574b42]">
                       {isKo
-                        ? '새 보상메일 발송 시 푸시 알림 토큰을 구글 시트에 기록합니다.'
-                        : 'Registers your push token so /admin broadcasts notify you.'}
+                        ? '신규 보상메일과 시즌 이벤트가 도착하면 브라우저 푸시로 바로 알려드립니다.'
+                        : 'Receive instant browser alerts when new guild rewards or events arrive.'}
                     </div>
                   </div>
                   <button

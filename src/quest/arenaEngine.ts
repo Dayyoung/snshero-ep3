@@ -3358,8 +3358,8 @@ export class QuestArenaEngine {
       y: y - 48,
       text:
         this.lang === 'ko'
-          ? `⚔️ ${opp.nameKo} 등장! (${opp.scalePct}%)`
-          : `⚔️ ${opp.nameEn} Enters! (${opp.scalePct}%)`,
+          ? `${opp.nameKo} 등장! (${opp.scalePct}%)`
+          : `${opp.nameEn} Enters! (${opp.scalePct}%)`,
       color: '#fbbf24',
       life: 1.8,
       isCrit: true,

@@ -524,12 +524,21 @@ export const QuestChestOpeningStage: React.FC<QuestChestOpeningStageProps> = ({
             </span>
           </button>
 
-          <p className="mt-7 text-sm font-black text-amber-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
-            {stage === 'spinning'
-              ? (isKo ? '상자가 고속 회전하며 봉인을 풀고 있습니다!' : 'CHEST SPINNING — UNLOCKING SEAL!')
-              : stage === 'opening'
-                ? (isKo ? '뚜껑이 열리며 고대 보물이 폭발합니다!!' : 'TREASURE BURSTING OPEN!!')
-                : (isKo ? '상자를 클릭(또는 스페이스바)해 개봉하세요!' : 'Click the chest (or press Space) to open!')}
+          <p className="mt-7 px-4 text-center text-sm font-black text-amber-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+            {stage === 'spinning' ? (
+              isKo ? '상자가 고속 회전하며 봉인을 풀고 있습니다!' : 'CHEST SPINNING — UNLOCKING SEAL!'
+            ) : stage === 'opening' ? (
+              isKo ? '뚜껑이 열리며 고대 보물이 폭발합니다!!' : 'TREASURE BURSTING OPEN!!'
+            ) : (
+              <>
+                <span className="sm:hidden">
+                  {isKo ? '보물상자를 터치해 개봉하세요!' : 'Tap the chest to open!'}
+                </span>
+                <span className="hidden sm:inline">
+                  {isKo ? '상자를 클릭(또는 스페이스바)해 개봉하세요!' : 'Click the chest (or press Space) to open!'}
+                </span>
+              </>
+            )}
           </p>
         </div>
       )}

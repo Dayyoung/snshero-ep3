@@ -420,24 +420,49 @@ function formatDiaStatLine(stats: DiaItemStats | undefined, isKo: boolean): stri
   if (!stats) return '';
   const parts: string[] = [];
   if (stats.allSkills) parts.push(`${isKo ? '모든 스킬' : 'All Skills'} +${stats.allSkills}`);
+  if (stats.teleport) parts.push(isKo ? '+1 텔레포트' : '+1 Teleport');
+  if (stats.convictionAura) parts.push(isKo ? '선고 오라' : 'Conviction Aura');
+  if (stats.meditationAura) parts.push(isKo ? '명상 오라' : 'Meditation Aura');
+  if (stats.sunderElement) parts.push(isKo ? `파괴참(${stats.sunderElement})` : `Sunder (${stats.sunderElement})`);
   if (stats.atk) parts.push(`${isKo ? '공격력' : 'ATK'} +${stats.atk}`);
   if (stats.rangedAtk) parts.push(`${isKo ? '원거리' : 'Ranged'} +${stats.rangedAtk}`);
   if (stats.edPct) parts.push(`${isKo ? '피해' : 'ED'} +${stats.edPct}%`);
   if (stats.spellPct) parts.push(`${isKo ? '주문력' : 'Spell'} +${stats.spellPct}%`);
   if (stats.def) parts.push(`${isKo ? '방어력' : 'DEF'} +${stats.def}`);
+  if (stats.edefPct) parts.push(`${isKo ? '방어증가' : 'EDef'} +${stats.edefPct}%`);
   if (stats.iasPct) parts.push(`${isKo ? '공속' : 'IAS'} +${stats.iasPct}%`);
   if (stats.fcrPct) parts.push(`${isKo ? '시전' : 'FCR'} +${stats.fcrPct}%`);
   if (stats.frwPct) parts.push(`${isKo ? '이속' : 'FRW'} +${stats.frwPct}%`);
+  if (stats.fhrPct) parts.push(`${isKo ? '패힛' : 'FHR'} +${stats.fhrPct}%`);
+  if (stats.cbPct) parts.push(`${isKo ? '강타' : 'CB'} +${stats.cbPct}%`);
+  if (stats.dsPct) parts.push(`${isKo ? '치타' : 'DS'} +${stats.dsPct}%`);
+  if (stats.owPct) parts.push(`${isKo ? '상악' : 'OW'} +${stats.owPct}%`);
+  if (stats.drPct) parts.push(`${isKo ? '피해감소' : 'DR'} +${stats.drPct}%`);
   if (stats.allRes) parts.push(`${isKo ? '올레지' : 'All Res'} +${stats.allRes}%`);
+  if (stats.fireRes) parts.push(`${isKo ? '화염저항' : 'Fire Res'} +${stats.fireRes}%`);
+  if (stats.coldRes) parts.push(`${isKo ? '냉기저항' : 'Cold Res'} +${stats.coldRes}%`);
+  if (stats.lightRes) parts.push(`${isKo ? '번개저항' : 'Light Res'} +${stats.lightRes}%`);
+  if (stats.poisonRes) parts.push(`${isKo ? '독저항' : 'Poison Res'} +${stats.poisonRes}%`);
+  if (stats.enemyFireRes) parts.push(`${isKo ? '적 화염저항' : 'Enemy Fire Res'} -${stats.enemyFireRes}%`);
+  if (stats.enemyColdRes) parts.push(`${isKo ? '적 냉기저항' : 'Enemy Cold Res'} -${stats.enemyColdRes}%`);
+  if (stats.enemyLightRes) parts.push(`${isKo ? '적 번개저항' : 'Enemy Light Res'} -${stats.enemyLightRes}%`);
+  if (stats.enemyPoisonRes) parts.push(`${isKo ? '적 독저항' : 'Enemy Poison Res'} -${stats.enemyPoisonRes}%`);
+  if (stats.lifeStealPct) parts.push(`${isKo ? '생흡' : 'LL'} ${stats.lifeStealPct}%`);
+  if (stats.manaStealPct) parts.push(`${isKo ? '마흡' : 'ML'} ${stats.manaStealPct}%`);
+  if (stats.laek) parts.push(`${isKo ? '처생' : 'LAEK'} +${stats.laek}`);
+  if (stats.maek) parts.push(`${isKo ? '마생' : 'MAEK'} +${stats.maek}`);
   if (stats.mfPct) parts.push(`MF +${stats.mfPct}%`);
+  if (stats.gfPct) parts.push(`GF +${stats.gfPct}%`);
   if (stats.hp) parts.push(`HP +${stats.hp}`);
   if (stats.mp) parts.push(`MP +${stats.mp}`);
   if (stats.str) parts.push(`${isKo ? '힘' : 'STR'} +${stats.str}`);
   if (stats.dex) parts.push(`${isKo ? '민첩' : 'DEX'} +${stats.dex}`);
-  if (stats.teleport) parts.push(isKo ? '+1 텔레포트' : '+1 Teleport');
-  if (stats.convictionAura) parts.push(isKo ? '선고 오라' : 'Conviction Aura');
-  if (stats.meditationAura) parts.push(isKo ? '명상 오라' : 'Meditation Aura');
-  if (stats.sunderElement) parts.push(isKo ? `파괴참(${stats.sunderElement})` : `Sunder(${stats.sunderElement})`);
+  if (stats.vit) parts.push(`${isKo ? '활력' : 'VIT'} +${stats.vit}`);
+  if (stats.ene) parts.push(`${isKo ? '마력' : 'ENE'} +${stats.ene}`);
+  if (stats.blockPct) parts.push(`${isKo ? '막기' : 'Block'} +${stats.blockPct}%`);
+  if (stats.ar) parts.push(`AR +${stats.ar}`);
+  if (stats.cannotBeFrozen) parts.push(isKo ? '빙결 불가' : 'Cannot Be Frozen');
+  if (stats.indestructible) parts.push(isKo ? '파괴 불가' : 'Indestructible');
   return parts.slice(0, 4).join(' · ');
 }
 
@@ -570,7 +595,7 @@ export const RelicsModal: React.FC<RelicsModalProps> = ({ lang, strings, hud, on
           title: isKo ? `${rw.nameKo} (${rw.nameEn})` : rw.nameEn,
           badge: isKo ? `룬워드 · ${rw.runes.length}소켓` : `Runeword · ${rw.runes.length}os`,
           subBadge: formula,
-          desc: isKo ? rw.highlightKo || statStr : statStr || rw.highlightKo,
+          desc: isKo ? rw.highlightKo || statStr : statStr || 'Runeword Socket Bonus',
           iconUrl:
             rw.allowedSubtypes.includes('armor')
               ? '/dia-assets/items/arm_archon_plate.png'

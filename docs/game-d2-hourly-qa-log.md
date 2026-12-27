@@ -291,3 +291,25 @@
      - `drawCurseOverhead()`의 평면 붉은 점 5개/막대 사슬을 호버링 `vfx_curse_sigil.webp` · `vfx_boss_frost_seal.webp` · `vfx_boss_poison_ring.webp`로 업그레이드.
   4. **Service Worker 캐시 갱신 (`public/sw.js`)**: `v37-20261227-r6-combat-vfx` 반영.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 전 8직업(`amazon`, `assassin`, `necromancer`, `barbarian`, `paladin`, `sorceress`, `druid`, `warlock`) 라이브 전투 스크린샷 전수 검증 통과 (`ovfX=false`, `brokenImgs=[]`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R7` (2026-12-27 23:27 KST) — 전 보조 모달·엘윈 시설·성배 연대기·채팅·OST·메일함·콜로세움 모바일 상용 마감 (Round 7)
+- **점검 및 개선 대상**: `390×844` 모바일 한·영(`ko`/`en`) 성배 연대기(도감), OST 앨범, 실시간 채팅, 엘윈 메일함, 앵벌재단, 보물상자 개봉 연출, 콜로세움 투기장, 엘윈 은행·제단·선술집·연주장·보급소 전 모달
+- **주요 수정 내역**:
+  1. **성배 연대기 영문 모드 한글 누출 100% 제거 (`src/quest/components/QuestModals.tsx`)**:
+     - `formatDiaStatLine()`에 모든 D2 확장 옵션(`fireRes/coldRes/lightRes/poisonRes`, `edefPct`, `lifeStealPct/manaStealPct`, `cbPct/dsPct/owPct/drPct`, `laek/maek`, `fhrPct`, `cannotBeFrozen`, `indestructible`, `enemy*Res` 등)을 한·영 완비.
+     - 영문 모드(`?lang=en`) 룬워드 설명이 `rw.highlightKo`로 폴백되던 누출 제거 (`koLeak` 10건 → **0건**).
+  2. **실시간 전체창 채팅 모바일 터치·세이프존 완성 (`src/quest/components/LiveChatPanel.tsx`)**:
+     - 채널 필터 탭 3종 높이 `38px → 44px` 확장 (`smallCount: 3 → 0`), 모바일 상단 헤더 축약(`실시간 채팅`/`Live Chat`), 하단 입력창 `env(safe-area-inset-bottom)` 적용.
+  3. **OST 앨범·보물상자 개봉·앵벌재단 모바일 가독성 (`OstAlbumModal.tsx`, `QuestChestOpeningStage.tsx`, `FarmAltarModal.tsx`)**:
+     - OST 트랙명 `truncate` → `line-clamp-2` 2줄 표시 및 하단 안내문 축약으로 말줄임 잘림 제거.
+     - 보물상자 개봉 안내 문구를 모바일 터치형(`보물상자를 터치해 개봉하세요!` / `Tap the chest to open!`)으로 분기.
+     - 앵벌재단 영문 고정 부제(`NoDrop 0% · Guaranteed D2 Loot`) 한국어 현지화.
+  4. **엘윈 메일함 내부 개발 용어 전량 제거 (`ElwinMailboxModal.tsx`)**:
+     - 플레이어 화면에 노출되던 `/admin` · `구글 시트 웹훅` 문구 전량을 상용 RPG 길드 우편함 문구로 전면 교체 (`adminLeak=false`).
+  5. **콜로세움 배너 클램핑 & Act 배너 중첩 완전 차단 (`arenaQuarterViewPatch.ts`, `arenaEngine.ts`, `rpgData.ts`, `QuestApp.tsx`)**:
+     - 콜로세움 제목·등장 알림 `⚔️` 이모지 제거, 모바일(`w < 540`) 플로팅 전투 공지를 좌우 `AUTO`/`필살기` 버튼 사이 안전 폭(`w - 132`)으로 자동 피팅 및 X 클램핑.
+     - `ActFloralTitleBanner`가 엘윈 시설 모달(`pendingFacilityModal`, `farmAltarManualOpen`) 및 실내(선술집·도서관) 위에 겹쳐 뜨지 않도록 조건 보강.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) 전 모달 재검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `adminLeak=false`, `errors=0`, `404=0`).

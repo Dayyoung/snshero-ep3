@@ -8610,3 +8610,9 @@
 - **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/dia/arenaQuarterViewPatch.ts`, `src/dia/diaArenaSkillsBridge.ts`, `public/sw.js`.
 - **핵심 개선**: 평면 벡터 화살/화염구/창/보스 육각형 투사체, 이그니스 8각형 벡터 링, 드래곤 실드 점선 원, 네크로맨서 저주 빨간 점 전량 2K Nano Banana 3 아트로 교체.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 전 8직업 라이브 전투 검증 (`ovfX=false`, `brokenImgs=[]`, `404=0`).
+
+
+## 2026-12-27 23:27 — /game 모바일 상용 완성도 집중 개선 Round 7 (전 보조 모달·엘윈 시설·성배 연대기·채팅·OST·메일함·콜로세움)
+- **주요 수정 파일**: `src/quest/components/QuestModals.tsx`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/FarmAltarModal.tsx`, `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/quest/QuestApp.tsx`, `src/dia/arenaQuarterViewPatch.ts`.
+- **핵심 개선**: 성배 연대기 영문 모드 한글 누출 0건 달성, 실시간 채팅 탭 44px+ & iOS safe-area 적용, OST 2줄 트랙명 잘림 해소, 메일함 `/admin`/구글시트 내부 개발 용어 전량 제거, 보물상자 모바일 터치 문구 분기, 앵벌재단 한국어 현지화, 콜로세움 이모지 제거 및 플로팅 공지 안전 폭 클램핑, Act 배너 시설 모달/실내 겹침 차단.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) 전 모달 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `adminLeak=false`, `errors=0`, `404=0`).

@@ -121,7 +121,8 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
             <div className="flex min-w-0 items-center gap-2">
               <MessageSquare className="h-4 w-4 shrink-0 text-[#d1ae79]" aria-hidden="true" />
               <h2 className="truncate text-xs font-black sm:text-sm">
-                {isKo ? '실시간 전체창 채팅 · 월드 이벤트 중계' : 'Fullscreen Live Chat & World Events'}
+                <span className="sm:hidden">{isKo ? '실시간 채팅' : 'Live Chat'}</span>
+                <span className="hidden sm:inline">{isKo ? '실시간 전체창 채팅 · 월드 이벤트 중계' : 'Fullscreen Live Chat & World Events'}</span>
               </h2>
               <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-emerald-400/40 bg-emerald-950/80 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 tabular-nums">
                 <Users className="h-3 w-3" aria-hidden="true" />
@@ -154,7 +155,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
                 type="button"
                 data-testid={`quest-chat-tab-${tab.id}`}
                 onClick={() => setChannel(tab.id)}
-                className={`min-h-[38px] rounded-sm border px-3 text-[11px] font-black transition-colors ${
+                className={`min-h-[44px] rounded-sm border px-3 text-[11px] font-black transition-colors ${
                   channel === tab.id
                     ? 'border-[#241c17] bg-[#241c17] text-[#faf7f0]'
                     : 'border-[#cfc3b5] bg-[#faf7f0] text-[#574b42] hover:bg-[#e9dfc9]'
@@ -240,7 +241,7 @@ export const LiveChatPanel: React.FC<LiveChatPanelProps> = React.memo(({
           {/* Bottom Composer */}
           <form
             onSubmit={handleSubmit}
-            className="flex shrink-0 items-center gap-2 border-t border-[#ded3c7] bg-[#f1eadf] px-3 py-2 sm:px-5"
+            className="flex shrink-0 items-center gap-2 border-t border-[#ded3c7] bg-[#f1eadf] px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:px-5 sm:py-2"
           >
             <input
               type="text"

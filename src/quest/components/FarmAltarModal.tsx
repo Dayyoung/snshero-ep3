@@ -141,7 +141,7 @@ export const FarmAltarModal: React.FC<FarmAltarModalProps> = ({
                 <span>{isKo ? '4대 액트 특별 보스 (앵벌 핵심 거점)' : '4 Special Act Bosses (Prime Farming)'}</span>
               </h3>
               <span className="text-[11px] font-bold text-[#8c410d]">
-                NoDrop 0% · Guaranteed D2 Loot
+                {isKo ? '드랍 누락 0% · 디아블로 II 확정 전리품' : 'NoDrop 0% · Guaranteed D2 Loot'}
               </span>
             </div>
 

@@ -3385,7 +3385,11 @@ export const QuestApp: React.FC = () => {
         !activeModal &&
         !menuOpen &&
         !showSantaEventModal &&
-        !hud?.activeChoice && (
+        !hud?.activeChoice &&
+        !hud?.pendingFacilityModal &&
+        !farmAltarManualOpen &&
+        hud?.worldMode !== 'tavern_interior' &&
+        hud?.worldMode !== 'library_interior' && (
         <ActFloralTitleBanner
           actNumber={actFloralBanner}
           lang={lang}
