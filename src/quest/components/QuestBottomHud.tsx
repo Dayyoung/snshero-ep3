@@ -13,6 +13,7 @@ import {
 import { castDiaSkillBarSlot } from '../../dia/diaArenaSkillsBridge';
 import { findSkillInClass, getActiveDiaMovementSkill } from '../../dia/diaSkillsData';
 import { getDiaSkillIconUrl } from '../../dia/diaSkillSpriteMap';
+import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import { isDiaRuntimeActive } from '../../dia/diaViewMode';
 
 interface QuestBottomHudProps {
@@ -156,16 +157,12 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 : 'border-stone-500/75 bg-[#1c1917]/95 text-stone-400'
             }`}
           >
-            <span
-              role="img"
+            <img
+              src={getDiaUiVfxUrl('icon_hp_elixir')}
+              alt=""
               aria-hidden="true"
-              className="h-3 w-3 shrink-0 bg-no-repeat"
-              style={{
-                backgroundImage: "url('/quest-assets/img/1/item-flask.png')",
-                backgroundSize: '600% 100%',
-                backgroundPosition: '0% 0%',
-                imageRendering: 'pixelated',
-              }}
+              decoding="async"
+              className="h-3.5 w-3.5 shrink-0 object-contain"
             />
             <span>{hpPotions}</span>
             <span className="hidden text-[9px] text-rose-300/85 sm:inline">(Q)</span>
@@ -458,9 +455,21 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 aria-disabled={dashCooldownPct > 0.05 || undefined}
                 title={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
                 aria-label={isKo ? '회피 질주 (Space / Shift)' : 'Dash (Space / Shift)'}
-                className="relative flex h-11 w-full min-w-[44px] flex-col items-center justify-center overflow-hidden border border-emerald-400/75 bg-emerald-950/90 px-1 text-[10px] font-black tracking-tight text-emerald-200 hover:bg-emerald-900/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:h-12"
+                className="relative flex h-11 w-full min-w-[44px] select-none items-center justify-center overflow-hidden border border-emerald-400/80 bg-[#101816] hover:border-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:h-12"
               >
-                <span>DASH</span>
+                <img
+                  src={getDiaUiVfxUrl('icon_dash_evade')}
+                  decoding="async"
+                  alt=""
+                  aria-hidden="true"
+                  className={`h-full w-full object-cover transition-opacity motion-reduce:transition-none ${dashCooldownPct > 0.05 ? 'opacity-45 grayscale-[35%]' : ''}`}
+                />
+                <span className="pointer-events-none absolute top-0 left-0 hidden bg-black/80 px-1 py-0.5 text-[8px] font-black leading-none text-emerald-200 sm:inline">
+                  SP
+                </span>
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/82 py-0.5 text-center text-[8px] font-black tracking-tight leading-none text-emerald-200">
+                  DASH
+                </span>
                 {dashCooldownPct > 0.05 && (
                   <>
                     <div
@@ -540,16 +549,12 @@ export const QuestBottomHud: React.FC<QuestBottomHudProps> = React.memo(({
                 : 'border-stone-500/75 bg-[#1c1917]/95 text-stone-400'
             }`}
           >
-            <span
-              role="img"
+            <img
+              src={getDiaUiVfxUrl('icon_mp_elixir')}
+              alt=""
               aria-hidden="true"
-              className="h-3 w-3 shrink-0 bg-no-repeat"
-              style={{
-                backgroundImage: "url('/quest-assets/img/1/item-firepotion.png')",
-                backgroundSize: '600% 100%',
-                backgroundPosition: '0% 0%',
-                imageRendering: 'pixelated',
-              }}
+              decoding="async"
+              className="h-3.5 w-3.5 shrink-0 object-contain"
             />
             <span>{mpPotions}</span>
             <span className="hidden text-[9px] text-sky-300/85 sm:inline">(E)</span>

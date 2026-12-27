@@ -683,13 +683,16 @@ function drawNameplateAndHp(
   const padX = 5;
   const pillW = tw + padX * 2;
   const pillH = fontSize + 6;
-  ctx.fillStyle = 'rgba(14, 11, 8, 0.78)';
-  ctx.fillRect(sx - pillW * 0.5, y - pillH * 0.5, pillW, pillH);
+  const cssW = ctx.canvas ? ctx.canvas.clientWidth || ctx.canvas.width : 0;
+  const clampedX =
+    cssW > pillW + 12 ? Math.max(6 + pillW * 0.5, Math.min(cssW - 6 - pillW * 0.5, sx)) : sx;
+  ctx.fillStyle = 'rgba(14, 11, 8, 0.84)';
+  ctx.fillRect(clampedX - pillW * 0.5, y - pillH * 0.5, pillW, pillH);
   ctx.strokeStyle = borderColor;
   ctx.lineWidth = 1;
-  ctx.strokeRect(sx - pillW * 0.5, y - pillH * 0.5, pillW, pillH);
+  ctx.strokeRect(clampedX - pillW * 0.5, y - pillH * 0.5, pillW, pillH);
   ctx.fillStyle = color;
-  ctx.fillText(text, sx, y + 0.5);
+  ctx.fillText(text, clampedX, y + 0.5);
   ctx.restore();
 }
 

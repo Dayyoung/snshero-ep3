@@ -22,6 +22,7 @@ import {
 import type { ChoiceOption, QuestEquipItem, QuestLang, QuestRuneId, QuestSaveData } from './types';
 import { isSantaDropBoostActive } from '../dia/diaDropEngine';
 import { getDiaActBossForEpisode, type DiaActBossSpec } from '../dia/diaActBossConfig';
+import { getDiaUiVfxImage } from '../dia/diaUiVfxAssets';
 import {
   getWorldSiegeSchedule,
   markSiegeCapturedByUser,
@@ -4188,18 +4189,23 @@ export class QuestArenaEngine {
         const actBossSpec = (mob as unknown as { __actBossSpec?: DiaActBossSpec }).__actBossSpec;
         if (actBossSpec) {
           const pulse = 1 + Math.sin(this.elapsedSec * 5.2) * 0.08;
+          const bossSigil = getDiaUiVfxImage('vfx_boss_telegraph_sigil');
           ctx.save();
-          ctx.strokeStyle = actBossSpec.accentColor;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.ellipse(mob.x, mob.y + 18, 46 * pulse, 20 * pulse, 0, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.strokeStyle = actBossSpec.secondaryColor;
-          ctx.setLineDash([7, 5]);
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(mob.x, mob.y + 18, 56 * pulse, 24 * pulse, 0, 0, Math.PI * 2);
-          ctx.stroke();
+          if (bossSigil) {
+            const sSz = 112 * pulse;
+            ctx.globalAlpha = 0.48;
+            ctx.drawImage(bossSigil, mob.x - sSz * 0.5, mob.y + 18 - sSz * 0.5, sSz, sSz);
+          } else {
+            ctx.translate(mob.x, mob.y + 18);
+            ctx.scale(1, 0.45);
+            const auraGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 56 * pulse);
+            auraGrad.addColorStop(0, actBossSpec.auraColor);
+            auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = auraGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 56 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.restore();
         }
         const bossDrawSize = mob.isBoss ? Math.round(86 * (actBossSpec?.scaleMult || 1)) : 48;
@@ -5232,11 +5238,19 @@ export class QuestArenaEngine {
     ctx.translate(x, y);
 
     if (auraColor) {
-      ctx.strokeStyle = auraColor;
-      ctx.lineWidth = 2.5;
+      ctx.save();
+      ctx.translate(0, size * 0.34);
+      ctx.scale(1, 0.42);
+      const r = size * 0.44;
+      const g = ctx.createRadialGradient(0, 0, r * 0.08, 0, 0, r);
+      g.addColorStop(0, auraColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.ellipse(0, size * 0.34, size * 0.42, size * 0.17, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     if (hitFlash) {

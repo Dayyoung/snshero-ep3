@@ -9,6 +9,7 @@ import {
   preloadDiaZeldaWorldAssets,
   type DiaZeldaTileKey,
 } from './diaZeldaWorldAssets';
+import { getDiaUiVfxImage } from './diaUiVfxAssets';
 
 // Beveled polygon vertex tables matching QuestArenaEngine
 const BLADE_OUTER_PTS: ReadonlyArray<[number, number]> = [
@@ -681,17 +682,24 @@ export function installArenaQuarterViewMode(): void {
 
       if (z.kind === 'boss_telegraph') {
         const pct = 1 - Math.max(0, z.life / z.maxLife);
+        const sigilImg = getDiaUiVfxImage('vfx_boss_telegraph_sigil');
         ctx.save();
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
-        ctx.strokeStyle = 'rgba(248, 113, 113, 0.9)';
-        ctx.lineWidth = 2.5;
+        if (sigilImg) {
+          ctx.save();
+          ctx.translate(z.x, z.y);
+          ctx.rotate(this.elapsedSec * 0.55);
+          ctx.globalAlpha = 0.52 + pct * 0.38;
+          const sz = z.radius * 2.18;
+          ctx.drawImage(sigilImg, -sz * 0.5, -sz * 0.5, sz, sz);
+          ctx.restore();
+        }
+        const warnGrad = ctx.createRadialGradient(z.x, z.y, 2, z.x, z.y, z.radius * Math.max(0.18, pct));
+        warnGrad.addColorStop(0, `rgba(244, 63, 94, ${(0.18 + pct * 0.34).toFixed(3)})`);
+        warnGrad.addColorStop(0.72, `rgba(220, 38, 38, ${(0.12 + pct * 0.22).toFixed(3)})`);
+        warnGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = warnGrad;
         ctx.beginPath();
-        ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
-        ctx.beginPath();
-        ctx.arc(z.x, z.y, z.radius * pct, 0, Math.PI * 2);
+        ctx.arc(z.x, z.y, z.radius * Math.max(0.22, pct), 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
         continue;
@@ -1416,13 +1424,14 @@ export function installArenaQuarterViewMode(): void {
             ctx.textAlign = 'center';
             const tw = ctx.measureText(lbl).width + 12;
             const bh = 16 * zoomScale;
-            ctx.fillStyle = 'rgba(8, 11, 20, 0.88)';
-            ctx.fillRect(sx - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
+            const clampedX = Math.max(8 + tw * 0.5, Math.min(w - 8 - tw * 0.5, sx));
+            ctx.fillStyle = 'rgba(8, 11, 20, 0.90)';
+            ctx.fillRect(clampedX - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
             ctx.strokeStyle = beamCol;
             ctx.lineWidth = 1;
-            ctx.strokeRect(sx - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
+            ctx.strokeRect(clampedX - tw / 2, sy - 38 * zoomScale + bob, tw, bh);
             ctx.fillStyle = labelCol;
-            ctx.fillText(lbl, sx, sy - 27 * zoomScale + bob);
+            ctx.fillText(lbl, clampedX, sy - 27 * zoomScale + bob);
             ctx.restore();
           }
           continue;
@@ -1436,52 +1445,71 @@ export function installArenaQuarterViewMode(): void {
         if (dr.kind === 'hp') {
           const stSz = 30 * zoomScale;
           if (hpStamp) ctx.drawImage(hpStamp, sx - stSz * 0.5, sy - stSz * 0.65 + bob, stSz, stSz);
-          const flaskImg = this.assets.images.get('item-flask');
-          const fSz = 20 * zoomScale;
-          if (flaskImg && flaskImg.width > 0 && flaskImg.height > 0) {
-            const frameCount = flaskImg.width > flaskImg.height * 1.5 ? Math.max(1, Math.floor(flaskImg.width / flaskImg.height)) : 1;
-            const frameSize = frameCount > 1 ? flaskImg.height : flaskImg.width;
-            const frameIdx = frameCount > 1 ? Math.floor(this.elapsedSec * 5) % frameCount : 0;
-            ctx.drawImage(
-              flaskImg,
-              frameIdx * frameSize,
-              0,
-              frameSize,
-              flaskImg.height,
-              sx - fSz * 0.5,
-              sy - fSz * 0.7 + bob,
-              fSz,
-              fSz,
-            );
+          const elixirImg = getDiaUiVfxImage('icon_hp_elixir');
+          const fSz = 22 * zoomScale;
+          if (elixirImg) {
+            ctx.drawImage(elixirImg, sx - fSz * 0.5, sy - fSz * 0.78 + bob, fSz, fSz);
           } else {
-            ctx.fillStyle = '#4ade80';
-            ctx.beginPath();
-            ctx.arc(sx, sy - 4 * zoomScale + bob, 6 * zoomScale, 0, Math.PI * 2);
-            ctx.fill();
+            const flaskImg = this.assets.images.get('item-flask');
+            if (flaskImg && flaskImg.width > 0 && flaskImg.height > 0) {
+              const frameCount = flaskImg.width > flaskImg.height * 1.5 ? Math.max(1, Math.floor(flaskImg.width / flaskImg.height)) : 1;
+              const frameSize = frameCount > 1 ? flaskImg.height : flaskImg.width;
+              const frameIdx = frameCount > 1 ? Math.floor(this.elapsedSec * 5) % frameCount : 0;
+              ctx.drawImage(
+                flaskImg,
+                frameIdx * frameSize,
+                0,
+                frameSize,
+                flaskImg.height,
+                sx - fSz * 0.5,
+                sy - fSz * 0.7 + bob,
+                fSz,
+                fSz,
+              );
+            } else {
+              ctx.fillStyle = '#ef4444';
+              ctx.beginPath();
+              ctx.arc(sx, sy - 4 * zoomScale + bob, 6 * zoomScale, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
         } else if (dr.kind === 'gold') {
-          const spinW = Math.max(0.32, Math.abs(Math.cos(this.elapsedSec * 5.2 + dr.x * 0.1))) * 6.5 * zoomScale;
-          ctx.fillStyle = '#b45309';
-          ctx.beginPath();
-          ctx.ellipse(sx + 1, sy - 4 * zoomScale + bob, spinW + 1, 7 * zoomScale, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#facc15';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy - 4 * zoomScale + bob, spinW, 6.2 * zoomScale, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(sx - spinW * 0.25, sy - 6 * zoomScale + bob, Math.max(1.2, spinW * 0.35), 2 * zoomScale);
+          const coinsImg = getDiaUiVfxImage('vfx_gold_coins');
+          if (coinsImg) {
+            const cSz = 22 * zoomScale;
+            ctx.drawImage(coinsImg, sx - cSz * 0.5, sy - cSz * 0.72 + bob, cSz, cSz);
+          } else {
+            const spinW = Math.max(0.32, Math.abs(Math.cos(this.elapsedSec * 5.2 + dr.x * 0.1))) * 6.5 * zoomScale;
+            ctx.fillStyle = '#b45309';
+            ctx.beginPath();
+            ctx.ellipse(sx + 1, sy - 4 * zoomScale + bob, spinW + 1, 7 * zoomScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.ellipse(sx, sy - 4 * zoomScale + bob, spinW, 6.2 * zoomScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
         } else {
-          const stSz = 24 * zoomScale;
-          if (xpStamp) ctx.drawImage(xpStamp, sx - stSz * 0.5, sy - stSz * 0.65 + bob, stSz, stSz);
-          ctx.fillStyle = '#0284c7';
-          ctx.beginPath();
-          ctx.arc(sx, sy - 4 * zoomScale + bob, 5.2 * zoomScale, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#bae6fd';
-          ctx.beginPath();
-          ctx.arc(sx - 1.2 * zoomScale, sy - 5.4 * zoomScale + bob, 2.3 * zoomScale, 0, Math.PI * 2);
-          ctx.fill();
+          const xpOrbImg = getDiaUiVfxImage('vfx_xp_orb');
+          if (xpOrbImg) {
+            const oSz = 24 * zoomScale;
+            ctx.save();
+            if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.92;
+            ctx.drawImage(xpOrbImg, sx - oSz * 0.5, sy - oSz * 0.68 + bob, oSz, oSz);
+            ctx.restore();
+          } else {
+            const stSz = 24 * zoomScale;
+            if (xpStamp) ctx.drawImage(xpStamp, sx - stSz * 0.5, sy - stSz * 0.65 + bob, stSz, stSz);
+            ctx.fillStyle = '#0284c7';
+            ctx.beginPath();
+            ctx.arc(sx, sy - 4 * zoomScale + bob, 5.2 * zoomScale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#bae6fd';
+            ctx.beginPath();
+            ctx.arc(sx - 1.2 * zoomScale, sy - 5.4 * zoomScale + bob, 2.3 * zoomScale, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         continue;
       }
@@ -1523,33 +1551,47 @@ export function installArenaQuarterViewMode(): void {
           mob.isBoss ? (actBossSpec?.accentColor || '#f43f5e') : undefined,
         );
         if (hitFlashing) {
-          const critImg = getDiaZeldaVfxImage('vfx_crit_flash');
-          if (critImg) {
+          const impactImg = mob.isBoss
+            ? getDiaUiVfxImage('vfx_hit_slash_crit') || getDiaZeldaVfxImage('vfx_crit_flash')
+            : getDiaUiVfxImage('vfx_hit_spark') || getDiaZeldaVfxImage('vfx_crit_flash');
+          if (impactImg) {
             ctx.save();
             if (useAdditive) ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = 0.78;
-            const cSz = sz * 0.92;
-            ctx.drawImage(critImg, -cSz * 0.5, -cSz * 0.6, cSz, cSz);
+            ctx.globalAlpha = mob.isBoss ? 0.86 : 0.78;
+            const cSz = sz * (mob.isBoss ? 1.02 : 0.88);
+            ctx.drawImage(impactImg, -cSz * 0.5, -cSz * 0.62, cSz, cSz);
             ctx.restore();
           }
         }
         ctx.restore();
         if ((mob.burnTimer || 0) > 0) {
+          const br = (mob.isBoss ? 38 : 22) * zoomScale;
           ctx.save();
-          ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
-          ctx.lineWidth = 2 * zoomScale;
+          ctx.translate(sx, sy + 2 * zoomScale);
+          ctx.scale(1, 0.46);
+          const burnGlow = ctx.createRadialGradient(0, 0, br * 0.1, 0, 0, br);
+          burnGlow.addColorStop(0, 'rgba(251, 146, 60, 0.44)');
+          burnGlow.addColorStop(0.6, 'rgba(239, 68, 68, 0.22)');
+          burnGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = burnGlow;
           ctx.beginPath();
-          ctx.ellipse(sx, sy, (mob.isBoss ? 34 : 19) * zoomScale, (mob.isBoss ? 15 : 8.5) * zoomScale, 0, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.arc(0, 0, br, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
         if (mob.chillUntil > now || (mob.slowTimer || 0) > 0) {
+          const cr = (mob.isBoss ? 36 : 20) * zoomScale;
           ctx.save();
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-          ctx.lineWidth = 2 * zoomScale;
+          ctx.translate(sx, sy + 2 * zoomScale);
+          ctx.scale(1, 0.46);
+          const chillGlow = ctx.createRadialGradient(0, 0, cr * 0.1, 0, 0, cr);
+          chillGlow.addColorStop(0, 'rgba(125, 211, 252, 0.42)');
+          chillGlow.addColorStop(0.6, 'rgba(56, 189, 248, 0.20)');
+          chillGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = chillGlow;
           ctx.beginPath();
-          ctx.ellipse(sx, sy + 2 * zoomScale, (mob.isBoss ? 32 : 17) * zoomScale, (mob.isBoss ? 13 : 7.5) * zoomScale, 0, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.arc(0, 0, cr, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
         if (this.config.mode !== 'siege' && !mob.isBoss && mob.hp < mob.maxHp) {
@@ -1571,6 +1613,15 @@ export function installArenaQuarterViewMode(): void {
         const sz = 46 * zoomScale;
         const anim: 'idle' | 'walk' | 'atk' =
           now < comp.atkUntil ? 'atk' : comp.isMoving ? 'walk' : 'idle';
+        const compAuraImg = getDiaUiVfxImage('vfx_companion_aura');
+        if (compAuraImg) {
+          const aSz = sz * 1.02;
+          ctx.save();
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.42;
+          ctx.drawImage(compAuraImg, sx - aSz * 0.5, sy - aSz * 0.52, aSz, aSz);
+          ctx.restore();
+        }
         this.drawArenaSprite(
           ctx,
           comp.spriteId,
@@ -1580,7 +1631,7 @@ export function installArenaQuarterViewMode(): void {
           comp.facingLeft,
           false,
           anim,
-          comp.color,
+          undefined,
         );
         ctx.save();
         ctx.font = `800 ${Math.round(10 * zoomScale)}px ui-monospace, monospace`;
@@ -1678,6 +1729,28 @@ export function installArenaQuarterViewMode(): void {
           ctx.translate(psx, psy + 4 * zoomScale);
           if (this.playerFacingLeft) ctx.scale(-1, 1);
           drawKadanSkinOverlay(ctx, skin, psz, now);
+          ctx.restore();
+        }
+      }
+      // Celestial Level-Up Pillar (Nano Banana 3) for 1.25s upon level increase
+      const curLv = Number(this.level || 1);
+      if (typeof this.__diaLastSeenLevel !== 'number') {
+        this.__diaLastSeenLevel = curLv;
+      } else if (curLv > this.__diaLastSeenLevel) {
+        this.__diaLastSeenLevel = curLv;
+        this.__diaLevelUpFxUntil = now + 1250;
+      }
+      if (typeof this.__diaLevelUpFxUntil === 'number' && this.__diaLevelUpFxUntil > now) {
+        const pillarImg = getDiaUiVfxImage('vfx_levelup_pillar');
+        if (pillarImg) {
+          const frac = 1 - (this.__diaLevelUpFxUntil - now) / 1250;
+          const fade = frac < 0.2 ? frac / 0.2 : Math.max(0, 1 - (frac - 0.2) / 0.8);
+          const pw = psz * (1.85 + frac * 0.35);
+          const ph = psz * (2.6 + frac * 0.4);
+          ctx.save();
+          if (useAdditive) ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = fade * 0.92;
+          ctx.drawImage(pillarImg, psx - pw * 0.5, psy - ph * 0.82, pw, ph);
           ctx.restore();
         }
       }

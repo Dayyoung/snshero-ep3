@@ -1,0 +1,41 @@
+/**
+ * Strictly on-demand loader for 16 bespoke Google Flow Nano Banana 3 (2K, High)
+ * HUD icons, pickups, hit impacts, auras, portals, and UI ornaments under
+ * /dia-assets/ui-vfx/*.webp.
+ */
+
+export type DiaUiVfxKey =
+  | 'icon_dash_evade'
+  | 'icon_hp_elixir'
+  | 'icon_mp_elixir'
+  | 'vfx_xp_orb'
+  | 'vfx_gold_coins'
+  | 'vfx_hit_slash_crit'
+  | 'vfx_hit_spark'
+  | 'vfx_levelup_pillar'
+  | 'vfx_boss_telegraph_sigil'
+  | 'vfx_companion_aura'
+  | 'vfx_portal_blue'
+  | 'vfx_portal_red'
+  | 'ui_atlas_compass'
+  | 'ui_boss_skull_crest'
+  | 'ui_victory_crest'
+  | 'vfx_waypoint_circle';
+
+const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
+
+export function getDiaUiVfxUrl(key: DiaUiVfxKey): string {
+  return `/dia-assets/ui-vfx/${key}.webp`;
+}
+
+export function getDiaUiVfxImage(key: DiaUiVfxKey): HTMLImageElement | null {
+  if (typeof Image === 'undefined') return null;
+  let img = uiVfxCache.get(key);
+  if (!img) {
+    img = new Image();
+    img.decoding = 'async';
+    img.src = getDiaUiVfxUrl(key);
+    uiVfxCache.set(key, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}

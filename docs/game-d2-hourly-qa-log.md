@@ -191,3 +191,25 @@
      - 하단 HUD에 iOS 세이프 에어리어(`env(safe-area-inset-bottom)`) 적용.
   5. **전역 타입 무결성 해소(`QuestModals.tsx`, `types.ts`)**: 연대기 룬 방어구 스탯 오타(`r.armorStats → r.armorHelmStats`)·핀치 줌 타입·`NpcSpriteOverrideKind` 누락 4종 보완으로 `npx tsc --noEmit` 오류 **0건** 달성.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) · `1280×800` (KO) 실플레이 스크린샷 및 DOM 점검 통과 (`consoleErrors=0`, `smallTargetCount=0`, `docOverflowX=false`).
+
+
+---
+
+### 회차 `GAME-MOB-R2` (2026-12-27 22:13 KST) — Google Flow `Nano Banana 3 (2K, 높음)` HUD·픽업·오라·타격·보스 UI 16종 제작 및 적용 (Round 2)
+- **생성 에셋 (Google Flow 프로젝트 `cc5830fc-ffd9-4f7d-a544-47b9d4a8e5f8`, `Nano Banana 3` · `2K` · 사고 수준 `높음`)**:
+  - `public/dia-assets/ui-vfx/` 16종 제로-헤일로 투명 WebP (`scripts/forge_dia_ui_vfx_nanobanana.py` 후처리 및 다크·크림 듀얼 컨택트 시트 육안 검수 완료):
+    - HUD/아이콘: `icon_dash_evade.webp`, `icon_hp_elixir.webp`, `icon_mp_elixir.webp`, `vfx_portal_blue.webp`, `vfx_portal_red.webp`
+    - 전투 픽업·타격·연출: `vfx_xp_orb.webp`, `vfx_gold_coins.webp`, `vfx_hit_slash_crit.webp`, `vfx_hit_spark.webp`, `vfx_levelup_pillar.webp`, `vfx_boss_telegraph_sigil.webp`, `vfx_companion_aura.webp`
+    - UI 엠블럼(Round 4/5 연계): `ui_atlas_compass.webp`, `ui_boss_skull_crest.webp`, `ui_victory_crest.webp`, `vfx_waypoint_circle.webp`
+- **적용 및 개선 내역**:
+  1. `src/dia/diaUiVfxAssets.ts`: 16종 온디맨드 로더 신설.
+  2. `src/quest/components/QuestBottomHud.tsx`: 기본 `DASH` 슬롯에 디아2 스타일 돌판 스킬 아이콘(`icon_dash_evade.webp`) 적용, HP/MP 오브 상단 저해상도 픽셀 물약 아이콘을 2K 루비/사파이어 엘릭서(`icon_hp_elixir.webp`, `icon_mp_elixir.webp`)로 교체.
+  3. `src/quest/QuestApp.tsx`: 우측 중앙 기지귀환·전장복귀 포털 버튼에 2K 포털 소용돌이(`vfx_portal_blue/red.webp`) 적용, Act 배너 노출 시 하단 보스 대사창 중첩 차단.
+  4. `src/dia/arenaQuarterViewPatch.ts` & `src/quest/arenaEngine.ts` & `src/dia/quarterViewPatch.ts`:
+     - 동료(그림리 등) 발밑의 거친 노란 원형 `stroke()` 및 보스 점선 타원·화상/빙결 실선 타원 전면 제거 → `vfx_companion_aura.webp` 및 부드러운 방사형 글로우·`vfx_boss_telegraph_sigil.webp`로 교체.
+     - 아레나 지면 평면 파란 원/노란 점 → 2K 소울 경험치 오브(`vfx_xp_orb.webp`), 골드 더미(`vfx_gold_coins.webp`), 루비 엘릭서(`icon_hp_elixir.webp`) 교체.
+     - 타격 시 `vfx_hit_slash_crit.webp`·`vfx_hit_spark.webp` 연출 및 레벨업 시 1.25초 천상 빛기둥(`vfx_levelup_pillar.webp`) 추가.
+     - 모바일 `390px` 양옆 화면 밖으로 잘리던 필드·아레나 드랍 아이템 이름표 X좌표 뷰포트 클램핑 적용.
+  5. `src/quest/components/QuestArenaOverlay.tsx`: Act 보스 HP 바·등장 배너에 `ui_boss_skull_crest.webp`, 승리 전리품 모달에 `ui_victory_crest.webp` 적용, `🔥` 이모지→`Flame` 아이콘 교체, 보스 팝업 닫기·반복 중지 버튼 `44×44px` 확장.
+  6. `public/sw.js`: 캐시 버전 `v35-20261227-mobile-polish` 상향 및 `/dia-assets/ui-vfx/` SWR 추가.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) · `1280×800` (KO) 실플레이 스크린샷 검증 통과 (`errors=0`, `404=0`).

@@ -2562,6 +2562,7 @@ export const QuestApp: React.FC = () => {
           {/* Unified Bottom Boss Dialogue Box (Intro / Phase 70%·35% / Defeat) */}
           {hud.worldMode === 'field' &&
             hud.bossCutin &&
+            !actFloralBanner &&
             !hud.worldMapOverview &&
             !activeModal &&
             !hud.pendingFacilityModal &&
@@ -2749,16 +2750,17 @@ export const QuestApp: React.FC = () => {
                   <img
                     src={
                       hud.portalActive
-                        ? '/quest-assets/webtoon/vfx/d2_portal_red.webp'
-                        : '/quest-assets/webtoon/vfx/d2_portal_blue.webp'
+                        ? '/dia-assets/ui-vfx/vfx_portal_red.webp'
+                        : '/dia-assets/ui-vfx/vfx_portal_blue.webp'
                     }
                     alt=""
-                    className={`h-5 w-4 object-contain ${
+                    decoding="async"
+                    className={`h-6 w-5 object-contain ${
                       !hud.elwinHubUnlocked
-                        ? 'opacity-80 brightness-125 contrast-110 grayscale-[35%]'
+                        ? 'opacity-80 brightness-115 contrast-110 grayscale-[35%]'
                         : hud.portalActive
-                          ? 'brightness-135 contrast-115 drop-shadow-[0_0_5px_rgba(251,113,133,0.75)]'
-                          : 'brightness-125 contrast-110 drop-shadow-[0_0_5px_rgba(56,189,248,0.65)]'
+                          ? 'brightness-115 drop-shadow-[0_0_6px_rgba(251,113,133,0.8)]'
+                          : 'brightness-115 drop-shadow-[0_0_6px_rgba(56,189,248,0.75)]'
                     }`}
                   />
                   {!hud.elwinHubUnlocked && (

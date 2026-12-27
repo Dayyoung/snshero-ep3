@@ -8568,3 +8568,10 @@
   - `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestBottomHud.tsx`, `src/dia/DiaRpgOverlay.tsx`: 모바일 상단 카드 2줄 경량화(세로 44px 확보), `[NG+0]` 중복 제거, iOS 하단 안전 영역 반영.
   - `src/quest/components/QuestModals.tsx`, `src/quest/types.ts`: 기존 `tsc` 16건(`r.armorHelmStats`·핀치 타입·`NpcSpriteOverrideKind`) 해소.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(KO) 실플레이 스크린샷·DOM 무결성 통과(`errors=0`, `smallTargets=0`, `overflowX=false`).
+
+
+## 2026-12-27 22:13 — /game 모바일 상용 완성도 집중 개선 Round 2 (Nano Banana 3 2K HUD·픽업·오라·타격·보스 UI 16종)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 2장 시트 → `public/dia-assets/ui-vfx/*.webp` 16종 추출 (`scripts/forge_dia_ui_vfx_nanobanana.py`).
+- **주요 수정 파일**: `src/dia/diaUiVfxAssets.ts`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/QuestApp.tsx`, `src/dia/arenaQuarterViewPatch.ts`, `src/quest/arenaEngine.ts`, `src/dia/quarterViewPatch.ts`, `src/quest/components/QuestArenaOverlay.tsx`, `public/sw.js`.
+- **핵심 효과**: 기본 `DASH` 돌판 아이콘 통일, HP/MP 오브 엘릭서·포털·경험치 오브·골드 더미 2K 교체, 그림리 노란 원형 `stroke()` 및 화상/빙결/보스 실선 타원 제거, 타격·레벨업 빛기둥 VFX 강화, 모바일 드랍 이름표 좌우 클램핑, 보스 해골/승리 월계관 엠블럼 반영.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN)·`1280×800`(KO) 실플레이 확인 (`errors=0`, `fails=0`).

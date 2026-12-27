@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Bot, Clock, Crown, HelpCircle, Lock, Repeat, Skull, Sparkles, Square, X } from 'lucide-react';
+import { Bot, Clock, Crown, Flame, HelpCircle, Lock, Repeat, Skull, Sparkles, Square, X } from 'lucide-react';
 import {
   type ArenaHudState,
   type ArenaProgressSnapshot,
@@ -39,6 +39,7 @@ import {
   getDiaBuildPresetsForClass,
 } from '../../dia/diaBuildPresets';
 import { getDiaSkillIconUrl } from '../../dia/diaSkillSpriteMap';
+import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import {
   getDiaRpgState,
   getDiaTestSpeedMult,
@@ -791,10 +792,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 role="status"
                 className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-[#704c24] tabular-nums"
               >
-                <span className="text-[#a12f35]">
-                  {isKo
-                    ? `🔥 ${arenaHud?.colosseumStreak ?? 0}연승`
-                    : `🔥 ${arenaHud?.colosseumStreak ?? 0} Streak`}
+                <span className="inline-flex items-center gap-1 text-[#a12f35]">
+                  <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {isKo
+                      ? `${arenaHud?.colosseumStreak ?? 0}연승`
+                      : `${arenaHud?.colosseumStreak ?? 0} Streak`}
+                  </span>
                 </span>
                 <span className="text-[#574b42]">
                   ({isKo ? '최고' : 'Best'} {arenaHud?.colosseumBestStreak ?? 0})
@@ -915,7 +919,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 type="button"
                 data-testid="arena-farm-stop-btn"
                 onClick={onStopFarmRepeat}
-                className="ml-0.5 flex min-h-7 items-center gap-1 rounded-sm border border-[#f87171]/60 bg-[#7f1d1d] px-1.5 text-[10px] font-black text-[#fef2f2] hover:bg-[#991b1b] sm:ml-1 sm:min-h-8 sm:px-2"
+                className="ml-0.5 flex min-h-[44px] items-center gap-1 rounded-sm border border-[#f87171]/60 bg-[#7f1d1d] px-2.5 text-[11px] font-black text-[#fef2f2] hover:bg-[#991b1b] sm:ml-1"
               >
                 <Square className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                 <span>{isKo ? '중지' : 'Stop'}</span>
@@ -937,13 +941,22 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             >
               <div className="mb-0.5 flex items-center justify-between gap-1.5 sm:mb-1 sm:gap-2">
                 <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                  <img
-                    src={arenaHud.bossCutoutUrl}
-                    alt=""
-                    decoding="async"
-                    className="h-6 w-6 shrink-0 border object-cover object-top sm:h-9 sm:w-9"
-                    style={{ borderColor: accent }}
-                  />
+                  <div className="relative h-7 w-7 shrink-0 sm:h-9 sm:w-9">
+                    <img
+                      src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
+                      alt=""
+                      decoding="async"
+                      className="h-full w-full border object-cover object-top"
+                      style={{ borderColor: accent }}
+                    />
+                    <img
+                      src={getDiaUiVfxUrl('ui_boss_skull_crest')}
+                      alt=""
+                      aria-hidden="true"
+                      decoding="async"
+                      className="pointer-events-none absolute -right-1.5 -bottom-1.5 h-4 w-4 object-contain drop-shadow"
+                    />
+                  </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1 sm:gap-1.5">
                       <span
@@ -1042,17 +1055,26 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   e.stopPropagation();
                   setActBossPopupOpen(false);
                 }}
-                className="absolute right-1.5 top-1.5 grid h-8 w-8 place-items-center border border-white/20 bg-black/50 text-[#faf7f0] hover:bg-black/80"
+                className="absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center rounded-sm border border-white/25 bg-black/55 text-[#faf7f0] hover:bg-black/80"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
-              <img
-                src={arenaHud.bossCutoutUrl}
-                alt=""
-                decoding="async"
-                className="mx-auto mb-2 h-14 w-14 border-2 object-cover object-top sm:h-16 sm:w-16"
-                style={{ borderColor: accent }}
-              />
+              <div className="relative mx-auto mb-2 h-16 w-16 sm:h-20 sm:w-20">
+                <img
+                  src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
+                  alt=""
+                  decoding="async"
+                  className="h-full w-full border-2 object-cover object-top"
+                  style={{ borderColor: accent }}
+                />
+                <img
+                  src={getDiaUiVfxUrl('ui_boss_skull_crest')}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  className="pointer-events-none absolute -right-2 -bottom-2 h-7 w-7 object-contain drop-shadow-md"
+                />
+              </div>
               <div
                 className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-[#18120e]"
                 style={{ backgroundColor: accent }}
@@ -1123,22 +1145,31 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               onClick={() => engineRef.current?.confirmVictoryReturn()}
               label={isKo ? '전리품 수령 및 필드로 복귀' : 'Claim Loot & Return to Field'}
             />
-            <div className="border-b border-[#ded3c7] pb-3 pr-12">
-              <h2 id={lootTitleId} className="flex items-center gap-1.5 text-xs font-bold text-[#286044]">
-                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {arenaHud.victorySummary.mode === 'field_skirmish'
-                    ? isKo
-                      ? '타워 소탕전 승리!'
-                      : 'FIELD SKIRMISH VICTORY!'
-                    : isKo
-                      ? '보스전 승리 · 전리품 요약'
-                      : 'VICTORY · LOOT SUMMARY'}
-                </span>
-              </h2>
-              <p className="mt-1.5 text-base font-bold">
-                {isKo ? config.titleKo : config.titleEn}
-              </p>
+            <div className="flex items-center gap-3 border-b border-[#ded3c7] pb-3 pr-12">
+              <img
+                src={getDiaUiVfxUrl('ui_victory_crest')}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                className="h-12 w-12 shrink-0 object-contain drop-shadow-sm sm:h-14 sm:w-14"
+              />
+              <div className="min-w-0">
+                <h2 id={lootTitleId} className="flex items-center gap-1.5 text-xs font-bold text-[#286044]">
+                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {arenaHud.victorySummary.mode === 'field_skirmish'
+                      ? isKo
+                        ? '타워 소탕전 승리!'
+                        : 'FIELD SKIRMISH VICTORY!'
+                      : isKo
+                        ? '보스전 승리 · 전리품 요약'
+                        : 'VICTORY · LOOT SUMMARY'}
+                  </span>
+                </h2>
+                <p className="mt-1 truncate text-base font-bold">
+                  {isKo ? config.titleKo.replace(/^\[[^\]]+\]\s*/i, '') : config.titleEn.replace(/^\[[^\]]+\]\s*/i, '')}
+                </p>
+              </div>
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
