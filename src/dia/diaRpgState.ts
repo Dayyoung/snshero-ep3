@@ -2824,6 +2824,55 @@ export function sellUncheckedDiaBagItems(
   return { count: toSell.length, gold: totalGold };
 }
 
+function extractCompactLootStatPills(
+  stats: DiaEquipItem['stats'] | undefined,
+  lang: 'ko' | 'en',
+): string[] {
+  if (!stats) return [];
+  const ko = lang === 'ko';
+  const out: string[] = [];
+  const push = (text: string) => {
+    if (out.length < 2) out.push(text);
+  };
+  if (stats.allSkills) push(ko ? `모든 스킬 +${stats.allSkills}` : `+${stats.allSkills} All Skills`);
+  if (stats.teleport) push(ko ? '텔레포트 +1' : '+1 Teleport');
+  if (stats.sunderElement) push(ko ? '면역 파괴' : 'Sunder');
+  if (stats.edPct) push(ko ? `피해 +${stats.edPct}%` : `+${stats.edPct}% ED`);
+  if (stats.atk) push(ko ? `공격 +${stats.atk}` : `+${stats.atk} ATK`);
+  if (stats.rangedAtk) push(ko ? `원거리 +${stats.rangedAtk}` : `+${stats.rangedAtk} Ranged`);
+  if (stats.spellPct) push(ko ? `주문 +${stats.spellPct}%` : `+${stats.spellPct}% Spell`);
+  if (stats.iasPct) push(ko ? `공속 +${stats.iasPct}%` : `+${stats.iasPct}% IAS`);
+  if (stats.fcrPct) push(ko ? `시전 +${stats.fcrPct}%` : `+${stats.fcrPct}% FCR`);
+  if (stats.allRes) push(ko ? `모저 +${stats.allRes}%` : `+${stats.allRes}% All Res`);
+  if (stats.mfPct) push(ko ? `매찬 +${stats.mfPct}%` : `+${stats.mfPct}% MF`);
+  if (stats.cbPct) push(ko ? `강타 ${stats.cbPct}%` : `${stats.cbPct}% CB`);
+  if (stats.critPct) push(ko ? `치명 +${stats.critPct}%` : `+${stats.critPct}% Crit`);
+  if (stats.def) push(ko ? `방어 +${stats.def}` : `+${stats.def} DEF`);
+  if (stats.hp) push(ko ? `생명 +${stats.hp}` : `+${stats.hp} Life`);
+  if (stats.mp) push(ko ? `마나 +${stats.mp}` : `+${stats.mp} Mana`);
+  if (stats.frwPct) push(ko ? `이속 +${stats.frwPct}%` : `+${stats.frwPct}% FRW`);
+  if (stats.drPct) push(ko ? `피감 ${stats.drPct}%` : `${stats.drPct}% DR`);
+  if (stats.str) push(ko ? `힘 +${stats.str}` : `+${stats.str} STR`);
+  if (stats.dex) push(ko ? `민첩 +${stats.dex}` : `+${stats.dex} DEX`);
+  if (stats.vit) push(ko ? `활력 +${stats.vit}` : `+${stats.vit} VIT`);
+  if (stats.ene) push(ko ? `마력 +${stats.ene}` : `+${stats.ene} ENE`);
+  return out;
+}
+
+function dispatchDiaLootToastEvent(detail: {
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  rarity: string;
+  iconUrl: string;
+  statsKo: string[];
+  statsEn: string[];
+  kind: 'equip' | 'charm' | 'jewel' | 'rune' | 'gem';
+}): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('snshero:dia-loot-acquired', { detail }));
+}
+
 export function collectDiaDropPayload(payload: DiaDropPayload, silent = false): boolean {
   const p = runtimeState.profile;
   p.dropStats.totalDrops = (p.dropStats.totalDrops || 0) + 1;
@@ -2833,6 +2882,25 @@ export function collectDiaDropPayload(payload: DiaDropPayload, silent = false): 
     p.dropStats.runesFound = (p.dropStats.runesFound || 0) + 1;
     recordChronicleKey(p, `r:${payload.runeId}`);
     if (!silent) {
+      const rDef = DIA_D2_RUNE_MAP[payload.runeId];
+      const runeStatKo = rDef ? extractCompactLootStatPills(rDef.weaponStats, 'ko')[0] || extractCompactLootStatPills(rDef.armorHelmStats, 'ko')[0] : undefined;
+      const runeStatEn = rDef ? extractCompactLootStatPills(rDef.weaponStats, 'en')[0] || extractCompactLootStatPills(rDef.armorHelmStats, 'en')[0] : undefined;
+      dispatchDiaLootToastEvent({
+        id: payload.uid || `rune_${payload.runeId}_${Date.now()}`,
+        nameKo: rDef?.nameKo || payload.labelKo,
+        nameEn: rDef?.nameEn || payload.labelEn,
+        rarity: 'rune',
+        iconUrl: rDef?.iconUrl || payload.iconUrl,
+        statsKo: [
+          rDef ? `#${rDef.num} ${rDef.key}` : '룬',
+          ...(runeStatKo ? [runeStatKo] : []),
+        ],
+        statsEn: [
+          rDef ? `#${rDef.num} ${rDef.key}` : 'Rune',
+          ...(runeStatEn ? [runeStatEn] : []),
+        ],
+        kind: 'rune',
+      });
       notify(
         runtimeState.lang === 'ko'
           ? `[룬 획득] ${payload.labelKo} (보유 ${p.runes[payload.runeId]}개)`
@@ -2848,6 +2916,27 @@ export function collectDiaDropPayload(payload: DiaDropPayload, silent = false): 
     p.gems[payload.gemId] = (p.gems[payload.gemId] || 0) + 1;
     p.dropStats.gemsFound = (p.dropStats.gemsFound || 0) + 1;
     if (!silent) {
+      const gDef = DIA_D2_GEM_MAP[payload.gemId];
+      if (gDef && gDef.grade >= 4) {
+        const gemStatKo = extractCompactLootStatPills(gDef.weaponStats, 'ko')[0] || extractCompactLootStatPills(gDef.armorHelmStats, 'ko')[0];
+        const gemStatEn = extractCompactLootStatPills(gDef.weaponStats, 'en')[0] || extractCompactLootStatPills(gDef.armorHelmStats, 'en')[0];
+        dispatchDiaLootToastEvent({
+          id: payload.uid || `gem_${payload.gemId}_${Date.now()}`,
+          nameKo: gDef.nameKo,
+          nameEn: gDef.nameEn,
+          rarity: 'gem',
+          iconUrl: gDef.iconUrl || payload.iconUrl,
+          statsKo: [
+            gDef.grade >= 5 ? '최상급 보석' : '상급 보석',
+            ...(gemStatKo ? [gemStatKo] : []),
+          ],
+          statsEn: [
+            gDef.grade >= 5 ? 'Perfect Gem' : 'Flawless Gem',
+            ...(gemStatEn ? [gemStatEn] : []),
+          ],
+          kind: 'gem',
+        });
+      }
       notify(
         runtimeState.lang === 'ko'
           ? `[보석 획득] ${payload.labelKo} (보유 ${p.gems[payload.gemId]}개)`
@@ -2900,6 +2989,29 @@ export function collectDiaDropPayload(payload: DiaDropPayload, silent = false): 
       p.dropStats.setsFound = (p.dropStats.setsFound || 0) + 1;
     }
     if (!silent) {
+      const item = payload.item;
+      const isNotableRarity =
+        item.rarity === 'unique' ||
+        item.rarity === 'set' ||
+        item.rarity === 'runeword' ||
+        item.rarity === 'rare' ||
+        item.rarity === 'crafted';
+      const isNotableCharmOrJewel =
+        (item.itemCategory === 'charm' || item.itemCategory === 'jewel') &&
+        item.rarity !== 'low' &&
+        item.rarity !== 'normal';
+      if (isNotableRarity || isNotableCharmOrJewel) {
+        dispatchDiaLootToastEvent({
+          id: item.id || payload.uid || `equip_${Date.now()}`,
+          nameKo: item.nameKo || payload.labelKo,
+          nameEn: item.nameEn || payload.labelEn,
+          rarity: item.rarity,
+          iconUrl: item.iconUrl || payload.iconUrl,
+          statsKo: extractCompactLootStatPills(item.stats, 'ko'),
+          statsEn: extractCompactLootStatPills(item.stats, 'en'),
+          kind: item.itemCategory === 'charm' ? 'charm' : item.itemCategory === 'jewel' ? 'jewel' : 'equip',
+        });
+      }
       notify(
         runtimeState.lang === 'ko'
           ? `전리품 획득: ${payload.item.nameKo}`

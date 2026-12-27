@@ -693,8 +693,463 @@ body.snshero-h5-ad-active > iframe[id^="aswift_"] {
   animation: km-badge-bounce 1.45s ease-in-out infinite;
 }
 
+/* ==========================================================================
+ * AAA Forged Dark-Obsidian & Antique-Gold ARPG Floating HUD Chrome
+ * (Applies strictly to floating gameplay HUD bars over canvas — NOT parchment modals)
+ * ========================================================================== */
+
+.quest-obsidian-hud {
+  background: linear-gradient(180deg, rgba(27, 22, 18, 0.94) 0%, rgba(16, 13, 10, 0.94) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.56);
+  color: #faf5ea;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(251, 191, 36, 0.22);
+}
+
+.quest-obsidian-btn {
+  background: linear-gradient(180deg, rgba(31, 25, 20, 0.95) 0%, rgba(18, 14, 11, 0.95) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.56);
+  color: #faf5ea;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(251, 191, 36, 0.24);
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+.quest-obsidian-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(44, 35, 27, 0.97) 0%, rgba(26, 20, 16, 0.97) 100%);
+  border-color: rgba(251, 191, 36, 0.85);
+}
+
+.quest-obsidian-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Unify top-left QuestTopLeftHudCard floating HUD pill with forged dark-obsidian chrome */
+[data-testid="quest-unified-topleft-hud"] {
+  background: linear-gradient(180deg, rgba(27, 22, 18, 0.94) 0%, rgba(16, 13, 10, 0.94) 100%) !important;
+  border-color: rgba(245, 158, 11, 0.56) !important;
+  color: #faf5ea !important;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(251, 191, 36, 0.22) !important;
+}
+
+[data-testid="quest-unified-topleft-hud"]:hover {
+  background: linear-gradient(180deg, rgba(38, 30, 24, 0.97) 0%, rgba(22, 17, 13, 0.97) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.82) !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] > div + div {
+  border-top-color: rgba(245, 158, 11, 0.22) !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-dia-class"] span,
+[data-testid="quest-unified-topleft-hud"] > div:nth-child(2) > span:first-child:not([data-testid]) {
+  color: #fde68a !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-reincarnation"] {
+  background: rgba(120, 53, 15, 0.48) !important;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: #fde68a !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-stage"],
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-level"] {
+  color: #faf5ea !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-zoom"] {
+  background: rgba(34, 27, 21, 0.9) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #f6d58e !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-companions"] {
+  color: #86efac !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-companions-overflow"] {
+  background: rgba(22, 101, 52, 0.5) !important;
+  color: #bbf7d0 !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="quest-hud-gold"] {
+  color: #fcd34d !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] [data-testid="arena-slot-atk-buff"] {
+  background: rgba(146, 64, 14, 0.55) !important;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] > div:first-child > svg:last-child {
+  color: #e2cba4 !important;
+}
+
+[data-testid="quest-unified-topleft-hud"] span[class*="bg-[#fef2f2]"] {
+  background: rgba(127, 29, 29, 0.7) !important;
+  border-color: rgba(248, 113, 113, 0.65) !important;
+  color: #fecaca !important;
+}
+
+/* ==========================================================================
+ * Forged Dark-Slate Beveled Stone Skill Dock & Sockets
+ * ========================================================================== */
+
+.quest-skill-dock {
+  background: linear-gradient(180deg, rgba(28, 22, 17, 0.96) 0%, rgba(14, 11, 8, 0.97) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.62);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(253, 224, 71, 0.24),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.72);
+}
+
+.quest-skill-socket {
+  position: relative;
+  background: linear-gradient(180deg, #191512 0%, #0d0a08 65%, #120f0c 100%);
+  border: 1px solid rgba(120, 100, 76, 0.72);
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, 0.92),
+    inset 0 -1px 0 rgba(251, 191, 36, 0.18),
+    0 1px 0 rgba(255, 240, 200, 0.08);
+}
+
+.quest-skill-socket::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 1.5px at 2px 2px, rgba(251, 191, 36, 0.55) 99%, transparent 100%),
+    radial-gradient(circle 1.5px at calc(100% - 2px) 2px, rgba(251, 191, 36, 0.55) 99%, transparent 100%),
+    radial-gradient(circle 1.5px at 2px calc(100% - 2px), rgba(251, 191, 36, 0.45) 99%, transparent 100%),
+    radial-gradient(circle 1.5px at calc(100% - 2px) calc(100% - 2px), rgba(251, 191, 36, 0.45) 99%, transparent 100%);
+  opacity: 0.72;
+}
+
+.quest-skill-socket-filled {
+  background: linear-gradient(180deg, #211912 0%, #110d0a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(253, 224, 71, 0.28),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.75),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* ==========================================================================
+ * AAA Animated Liquid HP/MP Orbs, Potion Flash & Low-HP Heartbeat Vignette
+ * ========================================================================== */
+
+@keyframes questOrbWaveA {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes questOrbWaveB {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes questOrbBubbleRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.65);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  70% {
+    transform: translate3d(2px, -22px, 0) scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-1px, -36px, 0) scale(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes questOrbPotionPop {
+  0% { transform: scale(1); }
+  32% { transform: scale(1.1); }
+  68% { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+
+@keyframes questOrbFlashRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.96;
+  }
+  100% {
+    transform: scale(1.44);
+    opacity: 0;
+  }
+}
+
+@keyframes questLowHpPulse {
+  0%, 100% { opacity: 0.34; }
+  16% { opacity: 0.82; }
+  30% { opacity: 0.44; }
+  46% { opacity: 0.92; }
+  74% { opacity: 0.36; }
+}
+
+.quest-orb-wave-a {
+  animation: questOrbWaveA 3.1s linear infinite;
+  will-change: transform;
+}
+
+.quest-orb-wave-b {
+  animation: questOrbWaveB 4.4s linear infinite;
+  will-change: transform;
+}
+
+.quest-orb-bubble {
+  animation: questOrbBubbleRise 2.6s ease-in infinite;
+  will-change: transform, opacity;
+}
+
+.quest-orb-potion-pop {
+  animation: questOrbPotionPop 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.quest-orb-flash-ring {
+  animation: questOrbFlashRing 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.quest-low-hp-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 48%,
+    rgba(153, 27, 27, 0.24) 76%,
+    rgba(185, 28, 28, 0.62) 100%
+  );
+  animation: questLowHpPulse 1.35s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* ==========================================================================
+ * AAA Skill Hotbar Cast Impact Ripple & Cooldown Ready Gleam
+ * ========================================================================== */
+
+@keyframes questSkillCastRipple {
+  0% {
+    box-shadow: inset 0 0 0 2px rgba(253, 224, 71, 0.95), 0 0 12px rgba(251, 191, 36, 0.85);
+    opacity: 1;
+  }
+  100% {
+    box-shadow: inset 0 0 0 1px rgba(253, 224, 71, 0), 0 0 0 rgba(251, 191, 36, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes questSkillReadyGleam {
+  0% {
+    transform: translateX(-150%) skewX(-24deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateX(190%) skewX(-24deg);
+    opacity: 0;
+  }
+}
+
+.quest-skill-cast-ripple {
+  animation: questSkillCastRipple 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.quest-skill-ready-gleam {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 251, 235, 0.85) 50%,
+    transparent 100%
+  );
+  animation: questSkillReadyGleam 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* ==========================================================================
+ * AAA Golden Level-Up Pillar Celebration Banner
+ * ========================================================================== */
+
+@keyframes questLevelUpBanner {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+  24% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.97);
+  }
+}
+
+@keyframes questLevelUpPillar {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.4) scaleY(0.7);
+  }
+  18% {
+    opacity: 0.72;
+    transform: scaleX(1.06) scaleY(1);
+  }
+  80% {
+    opacity: 0.45;
+    transform: scaleX(1) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(0.75) scaleY(1.08);
+  }
+}
+
+@keyframes questLevelUpCrownFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(-3deg) scale(1);
+    filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.8));
+  }
+  50% {
+    transform: translateY(-2px) rotate(3deg) scale(1.08);
+    filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.95));
+  }
+}
+
+.quest-levelup-banner {
+  animation: questLevelUpBanner 2000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.quest-levelup-pillar {
+  animation: questLevelUpPillar 2000ms ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.quest-levelup-crown {
+  animation: questLevelUpCrownFloat 1.2s ease-in-out infinite;
+}
+
+/* ==========================================================================
+ * AAA Cinematic Boss Encounter Cut-In & Arena Kill-Combo Meter
+ * ========================================================================== */
+
+@keyframes questBossCutInSlide {
+  0% {
+    opacity: 0;
+    transform: translateX(-28px) scale(0.95);
+  }
+  18% {
+    opacity: 1;
+    transform: translateX(0) scale(1.015);
+  }
+  28% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes questBossCinemaLine {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  30% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0.85;
+  }
+}
+
+@keyframes questComboPop {
+  0% { transform: scale(1.24); }
+  55% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+@keyframes questComboPrismatic {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    border-color: rgba(253, 224, 71, 0.92);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(244, 63, 94, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    border-color: rgba(251, 113, 133, 0.95);
+  }
+}
+
+.quest-boss-cutin-enter {
+  animation: questBossCutInSlide 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.quest-boss-cinema-line {
+  transform-origin: center;
+  animation: questBossCinemaLine 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.quest-combo-pop {
+  animation: questComboPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.quest-combo-prismatic {
+  animation: questComboPrismatic 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bq-npc-bob, .quest-ult-shake-a, .quest-ult-shake-b, .quest-chest-float, .quest-rays-spin, .quest-chest-ember, .km-badge-bounce {
-    animation: none;
+  .bq-npc-bob,
+  .quest-ult-shake-a,
+  .quest-ult-shake-b,
+  .quest-chest-float,
+  .quest-rays-spin,
+  .quest-chest-ember,
+  .km-badge-bounce,
+  .quest-orb-wave-a,
+  .quest-orb-wave-b,
+  .quest-orb-bubble,
+  .quest-orb-potion-pop,
+  .quest-orb-flash-ring,
+  .quest-skill-cast-ripple,
+  .quest-skill-ready-gleam,
+  .quest-levelup-banner,
+  .quest-levelup-pillar,
+  .quest-levelup-crown,
+  .quest-boss-cutin-enter,
+  .quest-boss-cinema-line,
+  .quest-combo-pop,
+  .quest-combo-prismatic {
+    animation: none !important;
+  }
+  .quest-low-hp-vignette {
+    animation: none !important;
+    opacity: 0.48;
+  }
+  .quest-obsidian-btn {
+    transition: none !important;
   }
 }

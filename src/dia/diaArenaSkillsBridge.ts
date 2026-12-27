@@ -1237,6 +1237,31 @@ const HIT_FX_SPEC: Record<DiaHitFxKind, { color: string; shape: DiaParticleShape
   physical: { color: '#fb923c', shape: 'spark', gravity: 360 },
 };
 
+function pushThrottledElementalDecal(
+  engine: any,
+  x: number,
+  y: number,
+  elemOrKind: string,
+  radius: number,
+  now: number,
+) {
+  if (!engine || typeof engine.pushGroundDecal !== 'function') return;
+  const decalKind: 'scorch' | 'frost' | 'lightning' | 'poison' | null =
+    elemOrKind === 'fire' || elemOrKind === 'vfx_fire_burst'
+      ? 'scorch'
+      : elemOrKind === 'cold' || elemOrKind === 'vfx_frost_nova'
+        ? 'frost'
+        : elemOrKind === 'lightning' || elemOrKind === 'vfx_lightning_orb'
+          ? 'lightning'
+          : elemOrKind === 'poison' || elemOrKind === 'vfx_poison_nova'
+            ? 'poison'
+            : null;
+  if (!decalKind) return;
+  if ((engine.__diaLastElemDecalAt || 0) > now - 220) return;
+  engine.__diaLastElemDecalAt = now;
+  engine.pushGroundDecal(x, y, radius, decalKind, 5600);
+}
+
 function spawnAoEHitParticles(
   engine: any,
   mob: any,
@@ -1249,6 +1274,7 @@ function spawnAoEHitParticles(
   mob.__diaHitFxAt = now;
   const spec = HIT_FX_SPEC[kind] || HIT_FX_SPEC.physical;
   spawnDiaJuiceParticles(engine, mob.x, mob.y, spec.color, count, spec.shape, spec.gravity);
+  pushThrottledElementalDecal(engine, mob.x, mob.y, kind, mob.isBoss ? 52 : 34, now);
 }
 
 function pushDiaImpactFlash(
@@ -1271,6 +1297,7 @@ function pushDiaImpactFlash(
     rot: Math.random() * Math.PI * 2,
   });
   if (arr.length > 20) arr.splice(0, arr.length - 20);
+  pushThrottledElementalDecal(engine, x, y, vfxKey, Math.max(28, size * 0.68), engine.simNow || Date.now());
 }
 
 function ensureMobDiaResistances(engine: any, mob: any, reincarnation: number): Record<DiaCombatElement, number> {
@@ -3152,8 +3179,7 @@ function execDiaSkillInTower(
       }
     }
     if (skill.id === 'bar_war_cry') {
-      engine.shakeTimer = Math.max(engine.shakeTimer || 0, 0.24);
-      engine.shakePower = Math.max(engine.shakePower || 0, 6);
+      (engine as any).triggerShake?.(6, 0.24, true);
     }
     if (skill.id === 'bar_shout') {
       setDiaLiveCombatBuff('shout', finalRank, 35000, now);
@@ -4152,8 +4178,7 @@ function execDiaSkillInTower(
         color: '#f97316',
       });
     }
-    engine.shakeTimer = Math.max(engine.shakeTimer || 0, 0.14);
-    engine.shakePower = Math.max(engine.shakePower || 0, 3.5);
+    (engine as any).triggerShake?.(3.5, 0.14);
     return;
   }
 
@@ -7140,6 +7165,7 @@ export function executeDiaDashMovementSkill(engine: any): boolean {
   engine.dashCooldown = move.cooldownSec;
   engine.invincibleTimer = Math.max(engine.invincibleTimer || 0, 0.52);
   engine.__diaDashHandledBySkill = true;
+  engine.audio?.playCombatFoley?.('dash');
   performDiaMovementSkillInArena(engine, move.skill.id, move.effRank, Date.now());
   engine.emitHud?.();
   return true;
@@ -7165,6 +7191,15 @@ export function castDiaSkillBarSlot(slotIndex: 0 | 1 | 2 | 3): boolean {
     cdMap[slotIndex] = now + 220;
     if (!activeArenaEngine.__diaSkillTimers) activeArenaEngine.__diaSkillTimers = {};
     activeArenaEngine.__diaSkillTimers[skillId] = 1.2;
+    const delaySec = getD2SkillCastDelaySec(skill.id);
+    const cdMs = delaySec > 0 ? Math.round(delaySec * 1000) : 250;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('snshero:dia-skill-cast', {
+          detail: { slotIndex, cooldownMs: Math.max(250, cdMs), skillId: skill.id },
+        }),
+      );
+    }
     return true;
   }
 
@@ -7848,18 +7883,23 @@ export function installDiaArenaSkillsBridge(): void {
             dropRateMult: isDoubleDrop ? 2 : 1,
           });
       if (Array.isArray(this.drops) && d2Drops.length > 0) {
+        const dropSpawnAt = this.simNow || Date.now();
         d2Drops.forEach((d2, idx) => {
           const angle = (idx / Math.max(1, d2Drops.length)) * Math.PI * 2 + Math.random() * 0.4;
           const dist = mob?.isBoss ? 18 + idx * 12 : 10 + idx * 9;
+          const rar = d2.item?.rarity;
+          const isHighTier =
+            rar === 'unique' || rar === 'runeword' || rar === 'set' || d2.kind === 'rune';
           this.drops.push({
             x: (mob?.x || this.playerX || 0) + Math.cos(angle) * dist,
             y: (mob?.y || this.playerY || 0) + Math.sin(angle) * dist,
             kind: 'equip',
             value: 1,
             equip: makeFakeArenaEquipFromD2(d2, mlvl),
+            spawnAt: dropSpawnAt,
+            arcHeight: isHighTier ? 40 : 24,
           });
-          const rar = d2.item?.rarity;
-          if (rar === 'unique' || rar === 'runeword' || rar === 'set' || d2.kind === 'rune') {
+          if (isHighTier) {
             this.audio?.playDiabloDrop?.(rar === 'set' ? 'legendary' : 'mythic');
             pushFloatingTextSafe(
               this,
@@ -8162,6 +8202,7 @@ export function installDiaArenaSkillsBridge(): void {
       }
       if (usedSlot) {
         this.__diaAutoPotionAt = now + 2200;
+        this.audio?.playCombatFoley?.('potion');
       }
     }
 
@@ -8281,7 +8322,7 @@ export function installDiaArenaSkillsBridge(): void {
               }
             }
           }
-          fireDiaSkillInTower(this, classId, entry.skill, entry.rank, now, false);
+          const autoFired = fireDiaSkillInTower(this, classId, entry.skill, entry.rank, now, false);
           if (advanceCursor) {
             this.__diaAutoBarCursor = (chosenOffset + 1) % len;
           }
@@ -8295,6 +8336,19 @@ export function installDiaArenaSkillsBridge(): void {
             ? getD2IasAttackSpeedMult(derived.iasPct, derived.weaponSpeed)
             : getD2FcrCastIntervalMult(classId, derived.fcrPct);
           this.__diaAutoBarTimer = Math.max(0.38, 0.92 * speedMult);
+          if (autoFired && typeof window !== 'undefined') {
+            const delaySec = getD2SkillCastDelaySec(entry.skill.id);
+            const autoCdMs = Math.round(Math.max(delaySec, this.__diaAutoBarTimer) * 1000);
+            window.dispatchEvent(
+              new CustomEvent('snshero:dia-skill-cast', {
+                detail: {
+                  slotIndex: entry.slotIdx,
+                  cooldownMs: Math.max(250, autoCdMs),
+                  skillId: entry.skill.id,
+                },
+              }),
+            );
+          }
         } else {
           this.__diaAutoBarTimer = 0.32;
         }

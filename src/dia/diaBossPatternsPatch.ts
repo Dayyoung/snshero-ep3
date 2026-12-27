@@ -748,6 +748,16 @@ export function installDiaBossPatterns(): void {
                 this.triggerShake?.(2.0, 0.12);
                 const x2 = t.x + Math.cos(t.angle) * t.length;
                 const y2 = t.y + Math.sin(t.angle) * t.length;
+                if ((this.__diaLastBossHoseDecalAt || 0) <= now - 480) {
+                  this.__diaLastBossHoseDecalAt = now;
+                  (this as any).pushGroundDecal?.(
+                    (t.x + x2) * 0.5,
+                    (t.y + y2) * 0.5,
+                    Math.max(38, t.halfWidth * 1.4),
+                    'lightning',
+                    5500,
+                  );
+                }
                 for (let s = 1; s <= 5; s++) {
                   const f = s / 5;
                   this.spawnParticles?.(t.x + (x2 - t.x) * f, t.y + (y2 - t.y) * f, '#f43f5e', 3);
@@ -771,6 +781,7 @@ export function installDiaBossPatterns(): void {
               t.x = t.bossRef.x;
               t.y = t.bossRef.y;
               this.triggerShake?.(3.2, 0.18);
+              (this as any).pushGroundDecal?.(t.x, t.y, Math.min(130, t.radius * 0.85), 'poison', 6500);
               this.audio?.play?.('firefox');
               this.effects?.push({ x: t.x, y: t.y, radius: t.radius, color: '#10b981', life: 0.45, maxLife: 0.45, kind: 'ring' });
               this.spawnParticles?.(t.x, t.y, '#10b981', 18);
@@ -802,6 +813,7 @@ export function installDiaBossPatterns(): void {
               t.x = t.bossRef.x;
               t.y = t.bossRef.y;
               this.triggerShake?.(4.0, 0.22);
+              (this as any).pushGroundDecal?.(t.x, t.y, Math.min(140, t.radius * 0.88), 'scorch', 6500);
               this.audio?.play?.('firefox');
               this.effects?.push({ x: t.x, y: t.y, radius: t.radius, color: '#fb923c', life: 0.48, maxLife: 0.48, kind: 'ring' });
               this.spawnParticles?.(t.x, t.y, '#fb923c', 20);
@@ -876,6 +888,13 @@ export function installDiaBossPatterns(): void {
               if (isFrost) {
                 this.effects?.push({ x: t.destX, y: t.destY, radius: t.radius, color: '#38bdf8', life: 0.42, maxLife: 0.42, kind: 'ring' });
               }
+              (this as any).pushGroundDecal?.(
+                t.destX,
+                t.destY,
+                Math.min(115, t.radius * 0.9),
+                isFrost ? 'frost' : 'blood_rune',
+                6500,
+              );
               this.triggerShake?.(2.8, 0.16);
               this.audio?.play?.('hit');
               if (this.invincibleTimer <= 0) {
@@ -893,6 +912,13 @@ export function installDiaBossPatterns(): void {
               const x2 = t.x + Math.cos(t.angle) * t.length;
               const y2 = t.y + Math.sin(t.angle) * t.length;
               this.triggerShake?.(2.8, 0.16);
+              (this as any).pushGroundDecal?.(
+                (t.x + x2) * 0.5,
+                (t.y + y2) * 0.5,
+                Math.max(48, t.halfWidth * 1.45),
+                'scorch',
+                6500,
+              );
               this.audio?.play?.('firefox');
               for (let s = 1; s <= 6; s++) {
                 const f = s / 6;
@@ -911,6 +937,13 @@ export function installDiaBossPatterns(): void {
               }
             } else if (t.kind === 'cross_beam') {
               this.triggerShake?.(2.8, 0.16);
+              (this as any).pushGroundDecal?.(
+                t.x,
+                t.y,
+                Math.max(68, t.halfWidth * 1.85),
+                'scorch',
+                6500,
+              );
               this.audio?.play?.('firefox');
               let hitPlayer = false;
               for (let arm = 0; arm < 4; arm++) {

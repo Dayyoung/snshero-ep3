@@ -220,6 +220,20 @@ interface IsoCameraState {
   facing: Map<string, ActorFacingState>;
   dustPuffs: Array<{ x: number; y: number; life: number; maxLife: number; size: number }>;
   lastDustAt: number;
+  prevPlayerTx: number;
+  prevPlayerTy: number;
+  hasPrevPlayerPos: boolean;
+  lastDashAtSeen: number;
+  lastDashGhostAt: number;
+  dashGhosts: Array<{
+    tx: number;
+    ty: number;
+    facingLeft: boolean;
+    createdAt: number;
+    durationMs: number;
+    stepFrac: number;
+  }>;
+  lastRainLightningAt: number;
   standingCacheKey: string;
   cachedStandingClusters: Array<{ bx0: number; bx1: number; by0: number; by1: number; tiles: StandingTileEntry[] }>;
   cachedFlatOverlays: StandingTileEntry[];
@@ -243,6 +257,60 @@ interface IsoCameraState {
   cachedWallBlocks: Array<{ gx: number; gy: number; kind: 'caveWall' | 'citadelWall' }>;
   cachedCampfires: Array<{ gx: number; gy: number }>;
   clusterSpriteCache: Map<string, HTMLCanvasElement>;
+}
+
+type OpenWorldLightStampKind = 'warm' | 'arcane' | 'gold_cyan';
+const openWorldLightStampCache = new Map<OpenWorldLightStampKind, HTMLCanvasElement>();
+let openWorldVignetteCanvas: HTMLCanvasElement | null = null;
+
+function getOpenWorldLightStamp(kind: OpenWorldLightStampKind): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = openWorldLightStampCache.get(kind);
+  if (cached) return cached;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+  if (kind === 'warm') {
+    grad.addColorStop(0, 'rgba(255, 232, 162, 1)');
+    grad.addColorStop(0.38, 'rgba(251, 168, 72, 0.50)');
+    grad.addColorStop(0.72, 'rgba(234, 88, 12, 0.16)');
+    grad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+  } else if (kind === 'arcane') {
+    grad.addColorStop(0, 'rgba(186, 230, 253, 0.95)');
+    grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.36)');
+    grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+  } else {
+    // 'gold_cyan' dash afterimage energy aura
+    grad.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+    grad.addColorStop(0.42, 'rgba(56, 189, 248, 0.46)');
+    grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+  }
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  openWorldLightStampCache.set(kind, c);
+  return c;
+}
+
+function getOpenWorldVignetteCanvas(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (openWorldVignetteCanvas) return openWorldVignetteCanvas;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const grad = g.createRadialGradient(128, 128, 56, 128, 128, 178);
+  grad.addColorStop(0, 'rgba(6, 9, 16, 0)');
+  grad.addColorStop(0.54, 'rgba(6, 9, 16, 0)');
+  grad.addColorStop(0.82, 'rgba(6, 9, 16, 0.22)');
+  grad.addColorStop(1, 'rgba(6, 9, 16, 0.52)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  openWorldVignetteCanvas = c;
+  return c;
 }
 
 interface IsoProjection {
@@ -281,6 +349,13 @@ function getIsoState(engine: any): IsoCameraState {
       facing: new Map<string, ActorFacingState>(),
       dustPuffs: [],
       lastDustAt: 0,
+      prevPlayerTx: (engine.player?.x ?? 0) / TILE_SIZE + 0.5,
+      prevPlayerTy: (engine.player?.y ?? 0) / TILE_SIZE + 0.5,
+      hasPrevPlayerPos: false,
+      lastDashAtSeen: Number(engine.lastDashAt) || 0,
+      lastDashGhostAt: 0,
+      dashGhosts: [],
+      lastRainLightningAt: 0,
       standingCacheKey: '',
       cachedStandingClusters: [],
       cachedFlatOverlays: [],
@@ -691,13 +766,25 @@ function drawNameplateAndHp(
   }
   let y = topY;
   if (showHpBar && typeof hp === 'number' && typeof maxHp === 'number' && maxHp > 0) {
-    const bw = Math.max(28, Math.round(20 * zoom));
+    const bw = Math.max(30, Math.round(20 * zoom));
     const bh = 4;
     const ratio = Math.max(0, Math.min(1, hp / maxHp));
-    ctx.fillStyle = 'rgba(14, 11, 8, 0.82)';
-    ctx.fillRect(sx - bw * 0.5 - 1, y - 1, bw + 2, bh + 2);
+    const bx = sx - bw * 0.5;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+    ctx.fillRect(bx - 1, y, bw + 2, bh + 2);
+    ctx.fillStyle = 'rgba(14, 11, 9, 0.80)';
+    ctx.fillRect(bx - 1, y - 1, bw + 2, bh + 2);
     ctx.fillStyle = ratio > 0.35 ? '#22c55e' : '#ef4444';
-    ctx.fillRect(sx - bw * 0.5, y, bw * ratio, bh);
+    ctx.fillRect(bx, y, bw * ratio, bh);
+    if (bw * ratio > 2) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.fillRect(bx, y, bw * ratio, 1);
+    }
+    ctx.strokeStyle = 'rgba(196, 178, 148, 0.34)';
+    ctx.lineWidth = 0.75;
+    ctx.strokeRect(bx - 1, y - 1, bw + 2, bh + 2);
+    ctx.restore();
     y -= 9;
   }
   if (!text) return;
@@ -714,7 +801,7 @@ function drawNameplateAndHp(
     if (nameplateWidthCache.size > 512) nameplateWidthCache.clear();
     nameplateWidthCache.set(cacheKey, tw);
   }
-  const padX = 5;
+  const padX = 7;
   const pillW = tw + padX * 2;
   const pillH = fontSize + 6;
   const cssW = ctx.canvas ? ctx.canvas.clientWidth || ctx.canvas.width : 0;
@@ -754,13 +841,54 @@ function drawNameplateAndHp(
     });
   }
 
-  ctx.fillStyle = 'rgba(14, 11, 8, 0.86)';
-  ctx.fillRect(left, drawY - pillH * 0.5, pillW, pillH);
-  ctx.strokeStyle = borderColor;
+  const pillTop = drawY - pillH * 0.5;
+  const pillR = 3;
+
+  // Soft grounded drop shadow beneath obsidian pill
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(left + 0.5, pillTop + 1.8, pillW, pillH, pillR);
+  } else {
+    ctx.rect(left + 0.5, pillTop + 1.8, pillW, pillH);
+  }
+  ctx.fill();
+
+  // Sleek translucent dark-obsidian horizontal gradient backing pill (softly feathered ends)
+  const bgGrad = ctx.createLinearGradient(left, pillTop, right, pillTop);
+  bgGrad.addColorStop(0, 'rgba(14, 11, 9, 0.42)');
+  bgGrad.addColorStop(0.14, 'rgba(14, 11, 9, 0.78)');
+  bgGrad.addColorStop(0.86, 'rgba(14, 11, 9, 0.78)');
+  bgGrad.addColorStop(1, 'rgba(14, 11, 9, 0.42)');
+  ctx.fillStyle = bgGrad;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(left, pillTop, pillW, pillH, pillR);
+  } else {
+    ctx.rect(left, pillTop, pillW, pillH);
+  }
+  ctx.fill();
+
+  // Subtle 1px metallic hairline outer border + top specular whisper
+  ctx.strokeStyle = 'rgba(202, 184, 152, 0.26)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(left, drawY - pillH * 0.5, pillW, pillH);
+  ctx.stroke();
+
+  // Crisp role color-coded accent underline + slim left indicator bar
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = borderColor;
+  ctx.fillRect(left + 3, pillTop + pillH - 1.5, Math.max(4, pillW - 6), 1.5);
+  ctx.fillRect(left + 1.5, pillTop + 3, 1.8, Math.max(4, pillH - 6));
+  ctx.restore();
+
+  // Razor-readable text with crisp dark micro-outline
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = 'rgba(8, 6, 5, 0.90)';
+  ctx.strokeText(text, clampedX + 0.5, drawY + 0.5);
   ctx.fillStyle = color;
-  ctx.fillText(text, clampedX, drawY + 0.5);
+  ctx.fillText(text, clampedX + 0.5, drawY + 0.5);
   ctx.restore();
 }
 
@@ -775,9 +903,11 @@ function drawSnsheroActorUpright(
   sceneTime: number,
   now: number,
   facingLeft: boolean,
+  ghostAlpha?: number,
 ): void {
+  const isGhost = typeof ghostAlpha === 'number';
   const deathImg = engine.assets?.images?.get('death');
-  if ('isDyingAnim' in actor && actor.isDyingAnim && deathImg) {
+  if (!isGhost && 'isDyingAnim' in actor && actor.isDyingAnim && deathImg) {
     const df = Math.min(5, Math.floor((actor.dyingAnimTimer || 0) / 100));
     const ds = 24 * zoom;
     ctx.drawImage(deathImg, df * 24, 0, 24, 24, sx - ds * 0.5, sy - ds * 0.85, ds, ds);
@@ -816,33 +946,55 @@ function drawSnsheroActorUpright(
         ? 14 * zoom
         : 0;
   const isInvincibleBlink =
-    sceneTime > 0 && 'invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(sceneTime / 90) % 2 === 0;
-  const isHitFlashing = 'hitFlashUntil' in actor && actor.hitFlashUntil > now;
+    !isGhost && sceneTime > 0 && 'invincibleUntil' in actor && actor.invincibleUntil > now && Math.floor(sceneTime / 90) % 2 === 0;
+  const isHitFlashing = !isGhost && 'hitFlashUntil' in actor && actor.hitFlashUntil > now;
 
-  if (engine.player?.targetId === actor.id) {
-    ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(sx, sy + 2, width * 0.45, Math.max(5, tilePx * 0.24), 0, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  const shadowImg = engine.assets?.images?.get('shadow16') || engine.assets?.images?.get('shadow');
-  const shadowScale = isGliding ? 0.72 : 1;
-  if (shadowImg && shadowImg.complete && shadowImg.naturalWidth > 0) {
-    const sw = width * shadowScale;
-    const sh = tilePx * 0.78 * shadowScale;
-    ctx.drawImage(shadowImg, 0, 0, 16, 16, sx - sw * 0.5, sy - sh * 0.5, sw, sh);
+  if (isGhost) {
+    // Cyan-gold energy halo behind open-world dash afterimage
+    if (engine.perfTier !== 'low') {
+      const auraStamp = getOpenWorldLightStamp('gold_cyan');
+      if (auraStamp) {
+        const ar = Math.max(width, artH) * 0.62;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(0.65, ghostAlpha * 1.15);
+        ctx.drawImage(auraStamp, sx - ar, sy - liftPx - artH * 0.48 - ar * 0.85, ar * 2, ar * 1.7);
+        ctx.restore();
+      }
+    }
   } else {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-    ctx.beginPath();
-    ctx.ellipse(sx, sy + 1, width * 0.36 * shadowScale, Math.max(4, tilePx * 0.18 * shadowScale), 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (engine.player?.targetId === actor.id) {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + 2, width * 0.45, Math.max(5, tilePx * 0.24), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const shadowImg = engine.assets?.images?.get('shadow16') || engine.assets?.images?.get('shadow');
+    const shadowScale = isGliding ? 0.72 : 1;
+    if (shadowImg && shadowImg.complete && shadowImg.naturalWidth > 0) {
+      const sw = width * shadowScale;
+      const sh = tilePx * 0.78 * shadowScale;
+      ctx.drawImage(shadowImg, 0, 0, 16, 16, sx - sw * 0.5, sy - sh * 0.5, sw, sh);
+    } else {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + 1, width * 0.36 * shadowScale, Math.max(4, tilePx * 0.18 * shadowScale), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   ctx.save();
   ctx.translate(sx, sy - liftPx);
-  if (isInvincibleBlink) ctx.globalAlpha = 0.75;
+  if (isGhost) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, ghostAlpha));
+    if (engine.perfTier !== 'low') {
+      ctx.globalCompositeOperation = 'lighter';
+    }
+  } else if (isInvincibleBlink) {
+    ctx.globalAlpha = 0.75;
+  }
   if (facingLeft) ctx.scale(-1, 1);
 
   const vImg = isMounted ? engine.assets?.images?.get(`veh-${actorVehicle}`) : undefined;
@@ -1107,6 +1259,8 @@ function drawSnsheroActorUpright(
 
   ctx.restore();
 
+  if (isGhost) return;
+
   const headY = sy - liftPx - artH - 6;
   const isMob = actor.kind === 'mob';
   const isPlayer = actor.kind === 'player';
@@ -1126,10 +1280,12 @@ function drawSnsheroActorUpright(
       : isNpc
         ? '#fde68a'
         : isMob
-          ? isBoss || isElite
-            ? '#fca5a5'
-            : '#fecaca'
-          : '#bfdbfe';
+          ? isBoss
+            ? '#fde68a'
+            : isElite
+              ? '#fca5a5'
+              : '#fecaca'
+          : '#a5f3fc';
   const borderColor = isPlayer
     ? '#eab308'
     : isCompanion
@@ -1138,9 +1294,9 @@ function drawSnsheroActorUpright(
         ? '#f59e0b'
         : isMob
           ? isBoss
-            ? '#ef4444'
-            : '#991b1b'
-          : '#3b82f6';
+            ? '#d4af37'
+            : '#dc2626'
+          : '#06b6d4';
   const showHp = isMob || isPlayer;
   drawNameplateAndHp(ctx, sx, headY, displayName, color, borderColor, zoom, actor.hp, actor.maxHp, showHp);
 }
@@ -2757,7 +2913,7 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
             ctx.drawImage(shipImg, shipPos.sx - sw * 0.5, shipPos.sy - sh * 0.8 + bob, sw, sh);
           }
           const vLabel = engine.lang === 'ko' ? spot.nameKo : spot.nameEn;
-          drawNameplateAndHp(ctx, sx, sy - tilePx * 2.35, vLabel, '#bae6fd', '#38bdf8', zoom);
+          drawNameplateAndHp(ctx, sx, sy - tilePx * 2.35, vLabel, '#a7f3d0', '#10b981', zoom);
         },
       });
     }
@@ -3241,8 +3397,8 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
               sx,
               sy - drawW * 0.94,
               bossName,
-              '#fecaca',
-              '#ef4444',
+              '#fde68a',
+              '#d4af37',
               zoom,
               raid.hp,
               raid.maxHp,
@@ -3931,6 +4087,90 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   };
 
   queueActor(engine.player);
+
+  // Open World Dash Ghost Afterimages (pure visual state tracked on IsoCameraState WeakMap)
+  if (engine.player) {
+    const dashTime = Number(engine.lastDashAt) || 0;
+    if (modeChanged || !state.hasPrevPlayerPos) {
+      state.prevPlayerTx = playerTx;
+      state.prevPlayerTy = playerTy;
+      state.hasPrevPlayerPos = true;
+      state.lastDashAtSeen = dashTime;
+      state.dashGhosts.length = 0;
+    } else {
+      const dTx = playerTx - state.prevPlayerTx;
+      const dTy = playerTy - state.prevPlayerTy;
+      const deltaTiles = Math.hypot(dTx, dTy);
+      const isBurstMove =
+        deltaTiles >= 0.85 &&
+        deltaTiles <= 5.5 &&
+        (engine.activeVehicle === 'none' || !engine.activeVehicle);
+      const isFlagDash =
+        (Boolean(engine.player.isDashing) && deltaTiles > 0.16 && now - state.lastDashGhostAt > 75) ||
+        (dashTime > state.lastDashAtSeen && deltaTiles > 0.2);
+
+      if (sceneTime > 0 && deltaTiles <= 6.5 && (isFlagDash || isBurstMove)) {
+        const dScreenX = dTx - dTy;
+        const pId = String(engine.player.id || 'player');
+        const pFacing = state.facing.get(pId)?.facingLeft ?? engine.player.orientation === 'left';
+        const ghostFacingLeft = Math.abs(dScreenX) > 0.04 ? dScreenX < 0 : pFacing;
+        const ghostFracs = [0.08, 0.4, 0.72];
+        for (let g = 0; g < ghostFracs.length; g++) {
+          const frac = ghostFracs[g];
+          state.dashGhosts.push({
+            tx: state.prevPlayerTx + dTx * frac,
+            ty: state.prevPlayerTy + dTy * frac,
+            facingLeft: ghostFacingLeft,
+            createdAt: now,
+            durationMs: 180 + g * 20, // fades crisply over ~220ms
+            stepFrac: frac,
+          });
+        }
+        if (state.dashGhosts.length > 9) {
+          state.dashGhosts.splice(0, state.dashGhosts.length - 9);
+        }
+        state.lastDashGhostAt = now;
+      }
+      state.prevPlayerTx = playerTx;
+      state.prevPlayerTy = playerTy;
+      if (dashTime > state.lastDashAtSeen) {
+        state.lastDashAtSeen = dashTime;
+      }
+    }
+
+    if (state.dashGhosts.length > 0) {
+      let gWrite = 0;
+      for (let i = 0; i < state.dashGhosts.length; i++) {
+        const gh = state.dashGhosts[i];
+        const ageMs = now - gh.createdAt;
+        if (ageMs >= 0 && ageMs < gh.durationMs) {
+          state.dashGhosts[gWrite++] = gh;
+          const lifeFrac = 1 - ageMs / gh.durationMs;
+          const gPos = proj.worldToScreen(gh.tx, gh.ty);
+          const gAlpha = lifeFrac * (0.28 + gh.stepFrac * 0.24);
+          drawQueue.push({
+            sortKey: gh.tx + gh.ty + 0.9,
+            draw: () => {
+              drawSnsheroActorUpright(
+                engine,
+                ctx,
+                engine.player,
+                gPos.sx,
+                gPos.sy,
+                tilePx,
+                zoom,
+                sceneTime,
+                now,
+                gh.facingLeft,
+                gAlpha,
+              );
+            },
+          });
+        }
+      }
+      state.dashGhosts.length = gWrite;
+    }
+  }
   const isSailingShip = engine.activeVehicle === 'ship' || engine.player?.vehicle === 'ship';
   if ((!isField || engine.activeVehicle === 'none') && !isSailingShip) {
     for (const c of engine.companions || []) queueActor(c, 'companion');
@@ -4191,11 +4431,139 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
   }
 
   const lighting = getTimeOfDayLighting(clockHour);
-  if (lighting.tintAlpha > 0.01) {
+  const isReducedMotion = Boolean(engine.reducedMotion?.matches);
+  const isLowPerf = engine.perfTier === 'low';
+  const isIndoor =
+    isTavern ||
+    isLibrary ||
+    (isField && typeof engine.isIndoorTile === 'function' && engine.player
+      ? Boolean(engine.isIndoorTile(engine.player.gridX, engine.player.gridY))
+      : false);
+
+  if (!isIndoor && lighting.tintAlpha > 0.01) {
     ctx.fillStyle = lighting.tintColor;
     ctx.globalAlpha = lighting.tintAlpha;
     ctx.fillRect(0, 0, vw, vh);
     ctx.globalAlpha = 1;
+  }
+
+  // Dynamic Night / Dusk / Indoor Additive Light Pools (cached offscreen radial stamps)
+  const glowStrength = isIndoor ? Math.max(lighting.lampGlowAlpha, 0.44) : lighting.lampGlowAlpha;
+  if (glowStrength > 0.04) {
+    const warmStamp = getOpenWorldLightStamp('warm');
+    const arcaneStamp = getOpenWorldLightStamp('arcane');
+    if (warmStamp) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const drawLightPool = (
+        stamp: HTMLCanvasElement,
+        sx: number,
+        sy: number,
+        rx: number,
+        alpha: number,
+      ) => {
+        const ry = rx * 0.64;
+        if (sx + rx < -16 || sx - rx > vw + 16 || sy + ry < -16 || sy - ry > vh + 16) return;
+        ctx.globalAlpha = Math.max(0, Math.min(0.85, alpha));
+        ctx.drawImage(stamp, sx - rx, sy - ry, rx * 2, ry * 2);
+      };
+
+      // 1) Player warm flickering torchlight aura (always kept on low perf when dark)
+      if (engine.player && (!isLowPerf || glowStrength > 0.25)) {
+        const pPos = proj.worldToScreen(playerTx, playerTy);
+        const flicker = isReducedMotion ? 1 : 0.92 + Math.sin(now * 0.0085) * 0.08;
+        const playerR = (engine.activeVehicle === 'carriage' ? 4.8 : 3.7) * tilePx;
+        drawLightPool(warmStamp, pPos.sx, pPos.sy - tilePx * 0.25, playerR, 0.36 * glowStrength * flicker);
+      }
+
+      if (!isLowPerf) {
+        // 2) Visible Campfires (rich flickering orange-gold firelight pools)
+        for (let i = 0; i < campfires.length; i++) {
+          const cf = campfires[i];
+          const cfPos = proj.worldToScreen(cf.gx + 0.5, cf.gy + 0.5);
+          const cfFlicker = isReducedMotion ? 1 : 0.88 + Math.sin(now * 0.011 + cf.gx * 1.7 + cf.gy) * 0.12;
+          drawLightPool(warmStamp, cfPos.sx, cfPos.sy - tilePx * 0.2, 4.1 * tilePx * cfFlicker, 0.48 * glowStrength);
+        }
+
+        // 3) Street Lamps & Harbor Beacons (Field)
+        if (isField) {
+          const streetLamps: Array<{ x: number; y: number }> = Array.isArray(engine.streetLampProps)
+            ? engine.streetLampProps
+            : [];
+          for (let i = 0; i < streetLamps.length; i++) {
+            const pr = streetLamps[i];
+            if (pr.x < minTx - 5 || pr.x > maxTx + 5 || pr.y < minTy - 5 || pr.y > maxTy + 5) continue;
+            const pos = proj.worldToScreen(pr.x + 0.5, pr.y + 0.5);
+            const fl = isReducedMotion ? 1 : 0.94 + Math.sin(now * 0.007 + pr.x * 0.9) * 0.06;
+            drawLightPool(warmStamp, pos.sx, pos.sy - tilePx * 0.55, 3.3 * tilePx, 0.34 * glowStrength * fl);
+          }
+
+          const beacons: Array<{ x: number; y: number }> = Array.isArray(engine.harborBeacons)
+            ? engine.harborBeacons
+            : [];
+          for (let i = 0; i < beacons.length; i++) {
+            const sp = beacons[i];
+            if (sp.x < minTx - 5 || sp.x > maxTx + 5 || sp.y < minTy - 5 || sp.y > maxTy + 5) continue;
+            const pos = proj.worldToScreen(sp.x + 0.5, sp.y + 0.5);
+            drawLightPool(warmStamp, pos.sx, pos.sy - tilePx * 0.4, 3.6 * tilePx, 0.30 * glowStrength);
+          }
+
+          // Waypoints & Shrines subtle arcane-blue sanctuary glow
+          if (arcaneStamp) {
+            for (const wp of world?.waypoints || []) {
+              if (wp.x < minTx - 5 || wp.x > maxTx + 5 || wp.y < minTy - 5 || wp.y > maxTy + 5) continue;
+              const pos = proj.worldToScreen(wp.x + 0.5, wp.y + 0.5);
+              const pulse = isReducedMotion ? 1 : 0.9 + Math.sin(now * 0.004 + wp.x) * 0.1;
+              drawLightPool(arcaneStamp, pos.sx, pos.sy - tilePx * 0.3, 3.4 * tilePx * pulse, 0.32 * glowStrength);
+            }
+            for (const sh of world?.shrines || []) {
+              if (sh.x < minTx - 5 || sh.x > maxTx + 5 || sh.y < minTy - 5 || sh.y > maxTy + 5) continue;
+              const pos = proj.worldToScreen(sh.x + 0.5, sh.y + 0.5);
+              drawLightPool(arcaneStamp, pos.sx, pos.sy - tilePx * 0.3, 3.2 * tilePx, 0.30 * glowStrength);
+            }
+          }
+        } else if (isHub && arcaneStamp) {
+          // Elwin Starlight Fountain & Open World Portal arcane glows
+          const fPos = proj.worldToScreen(17.8, 12.2);
+          drawLightPool(arcaneStamp, fPos.sx, fPos.sy - tilePx * 0.4, 3.8 * tilePx, 0.30 * glowStrength);
+          const pPos = proj.worldToScreen(ELWIN_HUB_SIZE.portalX + 0.5, ELWIN_HUB_SIZE.portalY + 0.5);
+          drawLightPool(arcaneStamp, pPos.sx, pPos.sy - tilePx * 0.5, 4.0 * tilePx, 0.34 * glowStrength);
+        } else if (isTavern) {
+          // Cozy crackling fireplace hearth light in Tavern interior
+          const fpPos = proj.worldToScreen(6.2, 1.5);
+          const fpFlicker = isReducedMotion ? 1 : 0.9 + Math.sin(now * 0.012) * 0.1;
+          drawLightPool(warmStamp, fpPos.sx, fpPos.sy - tilePx * 0.3, 5.2 * tilePx * fpFlicker, 0.46 * glowStrength);
+        }
+
+        // 4) Nearby NPC warm lantern pools (capped to 14 visible)
+        let npcLightsDrawn = 0;
+        const drawNpcLightList = (list: any[] | undefined, isGridBased = false) => {
+          if (!Array.isArray(list)) return;
+          for (let i = 0; i < list.length && npcLightsDrawn < 14; i++) {
+            const n = list[i];
+            if (!n) continue;
+            const ntx = isGridBased ? n.x + 0.5 : (n.x ?? n.gridX * TILE_SIZE) / TILE_SIZE + 0.5;
+            const nty = isGridBased ? n.y + 0.5 : (n.y ?? n.gridY * TILE_SIZE) / TILE_SIZE + 0.5;
+            if (ntx < minTx - 3 || ntx > maxTx + 3 || nty < minTy - 3 || nty > maxTy + 3) continue;
+            const pos = proj.worldToScreen(ntx, nty);
+            drawLightPool(warmStamp, pos.sx, pos.sy - tilePx * 0.3, 2.35 * tilePx, 0.22 * glowStrength);
+            npcLightsDrawn++;
+          }
+        };
+        if (isField) {
+          drawNpcLightList(engine.npcs);
+          drawNpcLightList(engine.ambientNpcs);
+        } else if (isHub) {
+          drawNpcLightList(engine.elwinRoamingNpcs);
+        } else if (isTavern) {
+          drawNpcLightList(TAVERN_NPCS, true);
+        } else if (isLibrary) {
+          drawNpcLightList(LIBRARY_LIBRARIANS, true);
+        }
+      }
+
+      ctx.restore();
+    }
   }
 
   // Floating anthropomorphized Sweating Sun (daytime) / Smiling Moon (nighttime) when sky is visible
@@ -4203,41 +4571,216 @@ function renderQuarterViewSnshero(engine: any, now: number): void {
     drawSkyCelestialBody(ctx, vw, vh, clockHour, now, skyInfo);
   }
 
-  // Heavy Christmas Snowfall across 3D Quarter-View Open World & Elwin Village whenever weather === 'snow'
-  if ((isField || isHub) && engine.weather === 'snow') {
-    const flakeCount = engine.perfTier === 'low' ? 56 : 115;
-    const tSec = now * 0.001;
+  // Full Open-World Weather & Ambient Atmosphere (Snow, Rain + Puddle Ripples, Wind Ribbons, Night Fireflies & Day Pollen)
+  if ((isField || isHub) && !isIndoor && !engine.worldMapOverview) {
+    const tSec = (sceneTime > 0 ? sceneTime : 0) * 0.001;
     const worldOrigin = proj.worldToScreen(0, 0);
-    const spanX = vw + 40;
-    const spanY = vh + 40;
-    ctx.save();
-    for (let layer = 0; layer < 3; layer++) {
-      ctx.fillStyle =
-        layer === 2
-          ? 'rgba(255, 255, 255, 0.72)'
-          : layer === 1
-            ? 'rgba(224, 242, 254, 0.52)'
-            : 'rgba(186, 230, 253, 0.34)';
-      ctx.beginPath();
-      const speedY = 44 + layer * 36;
-      const speedX = 14 + layer * 12;
-      const radiusBase = 1.15 + layer * 0.82;
-      const parallax = 0.72 + layer * 0.14;
-      const camAnchorX = worldOrigin.sx * parallax;
-      const camAnchorY = worldOrigin.sy * parallax;
-      for (let i = layer; i < flakeCount; i += 3) {
-        const rawX =
-          camAnchorX + i * 173.7 + Math.sin(tSec * 1.15 + i * 0.7) * (18 + layer * 10) + tSec * speedX;
-        const rawY = camAnchorY + i * 131.9 + tSec * speedY;
-        const sx = (((rawX % spanX) + spanX) % spanX) - 20;
-        const sy = (((rawY % spanY) + spanY) % spanY) - 20;
-        const r = radiusBase + (i % 2) * 0.5;
-        ctx.moveTo(sx + r, sy);
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+
+    if (engine.weather === 'snow') {
+      const flakeCount = isLowPerf ? 56 : 115;
+      const spanX = vw + 40;
+      const spanY = vh + 40;
+      ctx.save();
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.fillStyle =
+          layer === 2
+            ? 'rgba(255, 255, 255, 0.72)'
+            : layer === 1
+              ? 'rgba(224, 242, 254, 0.52)'
+              : 'rgba(186, 230, 253, 0.34)';
+        ctx.beginPath();
+        const speedY = 44 + layer * 36;
+        const speedX = 14 + layer * 12;
+        const radiusBase = 1.15 + layer * 0.82;
+        const parallax = 0.72 + layer * 0.14;
+        const camAnchorX = worldOrigin.sx * parallax;
+        const camAnchorY = worldOrigin.sy * parallax;
+        for (let i = layer; i < flakeCount; i += 3) {
+          const rawX =
+            camAnchorX + i * 173.7 + Math.sin(tSec * 1.15 + i * 0.7) * (18 + layer * 10) + tSec * speedX;
+          const rawY = camAnchorY + i * 131.9 + tSec * speedY;
+          const sx = (((rawX % spanX) + spanX) % spanX) - 20;
+          const sy = (((rawY % spanY) + spanY) % spanY) - 20;
+          const r = radiusBase + (i % 2) * 0.5;
+          ctx.moveTo(sx + r, sy);
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        }
+        ctx.fill();
       }
-      ctx.fill();
+      ctx.restore();
+    } else if (engine.weather === 'rain') {
+      const tMs = sceneTime > 0 ? sceneTime : 0;
+      const spanX = vw + 48;
+      const spanY = vh + 48;
+      const wrap = (v: number, m: number) => ((v % m) + m) % m;
+
+      ctx.save();
+      // Subtle overcast storm tint
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.11)';
+      ctx.fillRect(0, 0, vw, vh);
+      if (!isReducedMotion && !isLowPerf) {
+        if (now - state.lastRainLightningAt > 11000) {
+          state.lastRainLightningAt = now;
+        }
+        if (now - state.lastRainLightningAt < 110) {
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.14)';
+          ctx.fillRect(0, 0, vw, vh);
+        }
+      }
+
+      ctx.lineCap = 'round';
+      // Far diagonal translucent rain streaks
+      const farCount = isLowPerf ? 30 : 58;
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.28)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      for (let i = 0; i < farCount; i++) {
+        const spdY = 0.58 + (i % 5) * 0.05;
+        const spdX = -0.14;
+        const len = 12 + (i % 4) * 2.0;
+        const rx = wrap(worldOrigin.sx * 0.4 + i * 193.7 + tMs * spdX, spanX) - 24;
+        const ry = wrap(worldOrigin.sy * 0.4 + i * 117.3 + tMs * spdY, spanY) - 24;
+        const dx = (spdX / spdY) * len;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + dx, ry + len);
+      }
+      ctx.stroke();
+
+      // Near crisp diagonal rain streaks
+      const nearCount = isLowPerf ? 18 : 38;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.50)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < nearCount; i++) {
+        const spdY = 0.92 + (i % 4) * 0.08;
+        const spdX = -0.22;
+        const len = 17 + (i % 3) * 3.0;
+        const rx = wrap(worldOrigin.sx * 0.7 + i * 251.9 + 47 + tMs * spdX, spanX) - 24;
+        const ry = wrap(worldOrigin.sy * 0.7 + i * 149.3 + 29 + tMs * spdY, spanY) - 24;
+        const dx = (spdX / spdY) * len;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + dx, ry + len);
+      }
+      ctx.stroke();
+
+      // Subtle expanding elliptical ground puddle ripples
+      if (!isReducedMotion) {
+        const rippleCount = isLowPerf ? 6 : 16;
+        ctx.lineWidth = 1.05;
+        for (let i = 0; i < rippleCount; i++) {
+          const period = 540 + (i % 5) * 105;
+          const phase = ((tMs + i * 179) % period) / period;
+          const cycle = Math.floor((tMs + i * 179) / period);
+          const rx = wrap((i * 137.5 + cycle * 91.3) * 1.7, Math.max(40, vw - 28)) + 14;
+          const ry = wrap((i * 89.1 + cycle * 67.7) * 1.9, Math.max(40, vh - 28)) + 14;
+          const radius = 2.0 + phase * 7.2;
+          ctx.strokeStyle = `rgba(224, 242, 254, ${((1 - phase) * 0.36).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(rx, ry, radius, radius * 0.44, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    } else if (engine.weather === 'wind') {
+      const boostActive = engine.activeVehicle === 'paraglider';
+      const ribbonCount = isLowPerf ? 10 : boostActive ? 26 : 16;
+      const speed = boostActive ? 340 : 210;
+      const spanX = vw + 180;
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 0; i < ribbonCount; i++) {
+        const ribbonLen = (boostActive ? 86 : 62) + (i % 4) * 18;
+        const rawX = i * 217.3 + tSec * (speed + (i % 3) * 45);
+        const sx = (((rawX % spanX) + spanX) % spanX) - 100;
+        const sy =
+          (((i * 129.7 + Math.sin(tSec * 1.4 + i * 0.9) * 28) % vh) + vh) % vh;
+        const wave = Math.sin(tSec * 3.1 + i * 1.3) * 7;
+        const alpha = (boostActive ? 0.42 : 0.28) * (0.65 + 0.35 * Math.sin(tSec * 2.2 + i));
+        ctx.strokeStyle = boostActive
+          ? `rgba(125, 211, 252, ${alpha.toFixed(3)})`
+          : `rgba(209, 250, 229, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = boostActive ? 2.1 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(sx + ribbonLen * 0.5, sy + wave, sx + ribbonLen, sy - wave * 0.45);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (!isReducedMotion) {
+      // Calm Atmosphere: Warm bobbing golden fireflies at night, sunlit pollen/petals by day
+      const spanX = vw + 48;
+      const spanY = vh + 48;
+      if (lighting.lampGlowAlpha > 0.25) {
+        const fireflyCount = isLowPerf ? 10 : 22;
+        ctx.save();
+        if (!isLowPerf) ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < fireflyCount; i++) {
+          const par = 0.65 + (i % 3) * 0.16;
+          const rawX =
+            worldOrigin.sx * par + i * 163.9 + Math.sin(tSec * (0.65 + (i % 4) * 0.18) + i * 1.4) * 32;
+          const rawY =
+            worldOrigin.sy * par + i * 119.3 + Math.cos(tSec * (0.55 + (i % 3) * 0.2) + i * 1.9) * 22;
+          const fx = (((rawX % spanX) + spanX) % spanX) - 24;
+          const fy = (((rawY % spanY) + spanY) % spanY) - 24;
+          const blink = 0.2 + 0.8 * Math.pow(0.5 + 0.5 * Math.sin(tSec * 2.1 + i * 1.73), 2);
+          const r = 1.7 + (i % 3) * 0.55;
+          ctx.globalAlpha = blink * 0.88;
+          ctx.fillStyle = i % 3 === 0 ? '#fef08a' : '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(fx, fy, r, 0, Math.PI * 2);
+          ctx.fill();
+          if (!isLowPerf) {
+            ctx.globalAlpha = blink * 0.26;
+            ctx.beginPath();
+            ctx.arc(fx, fy, r * 3.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      } else {
+        const moteCount = isLowPerf ? 8 : 18;
+        ctx.save();
+        for (let i = 0; i < moteCount; i++) {
+          const par = 0.6 + (i % 3) * 0.15;
+          const rawX =
+            worldOrigin.sx * par + i * 181.3 + tSec * (11 + (i % 3) * 4) + Math.sin(tSec * 1.1 + i) * 16;
+          const rawY =
+            worldOrigin.sy * par + i * 137.1 + tSec * (6 + (i % 4) * 2.5) + Math.cos(tSec * 0.9 + i * 1.3) * 12;
+          const mx = (((rawX % spanX) + spanX) % spanX) - 24;
+          const my = (((rawY % spanY) + spanY) % spanY) - 24;
+          const shimmer = 0.35 + 0.35 * Math.sin(tSec * 1.9 + i * 2.1);
+          ctx.globalAlpha = shimmer;
+          if (i % 4 === 0) {
+            // Soft fluttering sunlit leaf / blossom petal
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(tSec * 1.4 + i);
+            ctx.fillStyle = i % 8 === 0 ? '#fde68a' : '#bbf7d0';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 3.0, 1.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(mx, my, 1.3 + (i % 2) * 0.55, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
     }
-    ctx.restore();
+  }
+
+  // Subtle cached biome depth edge vignette for AAA 2.5D contrast & framing
+  if (!engine.worldMapOverview) {
+    const vig = getOpenWorldVignetteCanvas();
+    if (vig) {
+      ctx.save();
+      ctx.globalAlpha = isLowPerf ? 0.38 : lighting.lampGlowAlpha > 0.5 ? 0.78 : 0.56;
+      ctx.drawImage(vig, 0, 0, vw, vh);
+      ctx.restore();
+    }
   }
 
   ctx.restore();

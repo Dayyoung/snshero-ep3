@@ -74,6 +74,93 @@ interface QuestArenaOverlayProps {
 
 const AUTO_SKILL_COUNTDOWN_MS = 2000;
 const AUTO_LOOT_RETURN_MS = 2500;
+const ARENA_COMBO_DECAY_MS = 4500;
+
+interface ComboRankMeta {
+  rank: 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
+  labelKo: string;
+  labelEn: string;
+  rankColor: string;
+  borderClass: string;
+  barColor: string;
+  bgStyle: string;
+  showCrest: boolean;
+  prismatic?: boolean;
+}
+
+function getArenaComboRank(count: number): ComboRankMeta {
+  if (count >= 60) {
+    return {
+      rank: 'SSS',
+      labelKo: '신화 강림',
+      labelEn: 'GODLIKE',
+      rankColor: '#fef08a',
+      borderClass: 'border-amber-300 quest-combo-prismatic',
+      barColor: 'linear-gradient(90deg, #f43f5e, #fbbf24, #38bdf8)',
+      bgStyle: 'linear-gradient(135deg, rgba(56, 12, 26, 0.95) 0%, rgba(22, 13, 10, 0.95) 100%)',
+      showCrest: true,
+      prismatic: true,
+    };
+  }
+  if (count >= 40) {
+    return {
+      rank: 'SS',
+      labelKo: '무쌍',
+      labelEn: 'UNSTOPPABLE',
+      rankColor: '#fda4af',
+      borderClass: 'border-rose-400/90 shadow-[0_0_14px_rgba(244,63,94,0.45)]',
+      barColor: 'linear-gradient(90deg, #e11d48, #fb923c)',
+      bgStyle: 'linear-gradient(135deg, rgba(44, 12, 18, 0.94) 0%, rgba(18, 12, 10, 0.94) 100%)',
+      showCrest: true,
+    };
+  }
+  if (count >= 25) {
+    return {
+      rank: 'S',
+      labelKo: '학살',
+      labelEn: 'RAMPAGE',
+      rankColor: '#fde047',
+      borderClass: 'border-amber-400/90 shadow-[0_0_12px_rgba(251,191,36,0.38)]',
+      barColor: 'linear-gradient(90deg, #f59e0b, #fef08a)',
+      bgStyle: 'linear-gradient(135deg, rgba(38, 22, 10, 0.94) 0%, rgba(16, 12, 9, 0.94) 100%)',
+      showCrest: true,
+    };
+  }
+  if (count >= 15) {
+    return {
+      rank: 'A',
+      labelKo: '광란',
+      labelEn: 'FRENZY',
+      rankColor: '#fcd34d',
+      borderClass: 'border-amber-500/80',
+      barColor: '#f59e0b',
+      bgStyle: 'linear-gradient(135deg, rgba(32, 22, 12, 0.94) 0%, rgba(15, 12, 9, 0.94) 100%)',
+      showCrest: false,
+    };
+  }
+  if (count >= 8) {
+    return {
+      rank: 'B',
+      labelKo: '맹공',
+      labelEn: 'ONSLAUGHT',
+      rankColor: '#e2e8f0',
+      borderClass: 'border-slate-300/75',
+      barColor: '#cbd5e1',
+      bgStyle: 'linear-gradient(135deg, rgba(26, 28, 34, 0.94) 0%, rgba(14, 15, 18, 0.94) 100%)',
+      showCrest: false,
+    };
+  }
+  return {
+    rank: 'C',
+    labelKo: '연쇄 처치',
+    labelEn: 'COMBO',
+    rankColor: '#fdba74',
+    borderClass: 'border-amber-700/80',
+    barColor: '#d97706',
+    bgStyle: 'linear-gradient(135deg, rgba(28, 20, 15, 0.94) 0%, rgba(15, 12, 10, 0.94) 100%)',
+    showCrest: false,
+  };
+}
 
 function pickBestAutoSkill(choices: ChoiceOption[], activeCount: number): ChoiceOption {
   let best = choices[0];
@@ -240,6 +327,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
   const [arenaZoom, setArenaZoom] = useState<number>(1.1);
   const [actBossPopupOpen, setActBossPopupOpen] = useState<boolean>(false);
   const actBossPopupShownRef = useRef<boolean>(false);
+  const [stdBossCutinOpen, setStdBossCutinOpen] = useState<boolean>(false);
+  const stdBossCutinShownRef = useRef<boolean>(false);
+  const [comboCount, setComboCount] = useState<number>(0);
+  const [comboPopSeq, setComboPopSeq] = useState<number>(0);
+  const [comboRemainRatio, setComboRemainRatio] = useState<number>(0);
+  const prevKillsRef = useRef<number>(0);
+  const comboDeadlineRef = useRef<number>(0);
   const shakeTimerRef = useRef<number | null>(null);
   const ultSeqRef = useRef(0);
 
@@ -260,6 +354,78 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
       setActBossPopupOpen(false);
     }
   }, [arenaHud?.bossActive, arenaHud?.actBossAct, farmRepeatEpisode, farmRepeatCount]);
+
+  // Standard Episode/Arena Boss Encounter 2.1s Cinematic Cut-In (skipped during repeat-farm)
+  useEffect(() => {
+    if (arenaHud?.bossActive && !arenaHud.actBossAct) {
+      if (!stdBossCutinShownRef.current) {
+        stdBossCutinShownRef.current = true;
+        if (!(farmRepeatCount > 0)) {
+          setStdBossCutinOpen(true);
+          const timer = window.setTimeout(() => {
+            setStdBossCutinOpen(false);
+          }, Math.max(300, Math.round(2100 / getDiaTestSpeedMult())));
+          return () => window.clearTimeout(timer);
+        }
+      }
+    } else if (!arenaHud?.bossActive) {
+      stdBossCutinShownRef.current = false;
+      setStdBossCutinOpen(false);
+    }
+  }, [arenaHud?.bossActive, arenaHud?.actBossAct, farmRepeatCount]);
+
+  // Reset kill-combo & cut-in guards when a new arena config launches
+  useEffect(() => {
+    prevKillsRef.current = 0;
+    comboDeadlineRef.current = 0;
+    setComboCount(0);
+    setComboRemainRatio(0);
+    stdBossCutinShownRef.current = false;
+    setStdBossCutinOpen(false);
+  }, [config]);
+
+  // Dynamic Kill-Combo / Rampage Tracker (4.5s decay window; zero idle timers when comboCount === 0)
+  useEffect(() => {
+    const kills = arenaHud?.kills ?? 0;
+    const status = arenaHud?.status;
+    if (status && status !== 'running') {
+      prevKillsRef.current = kills;
+      comboDeadlineRef.current = 0;
+      setComboCount(0);
+      setComboRemainRatio(0);
+      return;
+    }
+    if (kills < prevKillsRef.current) {
+      prevKillsRef.current = kills;
+      comboDeadlineRef.current = 0;
+      setComboCount(0);
+      setComboRemainRatio(0);
+      return;
+    }
+    if (kills > prevKillsRef.current) {
+      const delta = kills - prevKillsRef.current;
+      prevKillsRef.current = kills;
+      comboDeadlineRef.current = Date.now() + ARENA_COMBO_DECAY_MS;
+      setComboCount((prev) => prev + delta);
+      setComboPopSeq((seq) => seq + 1);
+      setComboRemainRatio(1);
+    }
+  }, [arenaHud?.kills, arenaHud?.status]);
+
+  useEffect(() => {
+    if (comboCount <= 0) return;
+    const timer = window.setInterval(() => {
+      const remain = comboDeadlineRef.current - Date.now();
+      if (remain <= 0) {
+        comboDeadlineRef.current = 0;
+        setComboCount(0);
+        setComboRemainRatio(0);
+      } else {
+        setComboRemainRatio(Math.max(0, Math.min(1, remain / ARENA_COMBO_DECAY_MS)));
+      }
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [comboCount]);
 
   const fireUltimateCutIn = useCallback((kind: QuestUltimateKind) => {
     ultSeqRef.current += 1;
@@ -766,26 +932,26 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
             onClickInventory={handleArenaOpenInventory}
           />
 
-          {/* Center Countdown / Boss Alert / Cleared Status (hidden on mobile during active Boss fight so HP Bar stays compact) */}
+          {/* Center Countdown / Boss Alert / Cleared Status (Forged Dark-Obsidian ARPG HUD Chrome) */}
           <div
             data-testid="arena-center-status"
             data-arena-mode={request.mode}
-            className={`${overlaySurface} ${
+            className={`quest-obsidian-hud ${
               arenaHud?.bossActive &&
               request.mode !== 'siege' &&
               request.mode !== 'colosseum' &&
               arenaHud?.status !== 'victory'
                 ? 'hidden sm:flex'
                 : 'col-span-2 row-start-2 mt-0.5 justify-self-center sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mt-0 sm:flex'
-            } rounded-sm border-[#241c17]/30 px-2.5 py-1 text-center shadow-md sm:min-h-11 sm:items-center sm:px-3 sm:py-1`}
+            } rounded-sm px-2.5 py-1 text-center sm:min-h-11 sm:items-center sm:px-3 sm:py-1`}
           >
             {request.mode === 'colosseum' ? (
               <div
                 data-testid="arena-colosseum-hud"
                 role="status"
-                className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-[#704c24] tabular-nums"
+                className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-extrabold text-[#fde68a] tabular-nums"
               >
-                <span className="inline-flex items-center gap-1 text-[#a12f35]">
+                <span className="inline-flex items-center gap-1 text-rose-300">
                   <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     {isKo
@@ -793,17 +959,17 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                       : `${arenaHud?.colosseumStreak ?? 0} Streak`}
                   </span>
                 </span>
-                <span className="text-[#574b42]">
+                <span className="text-stone-300">
                   ({isKo ? '최고' : 'Best'} {arenaHud?.colosseumBestStreak ?? 0})
                 </span>
                 {arenaHud?.colosseumOpponentName && (
-                  <span className="break-words text-[#241c17]">
+                  <span className="break-words text-[#faf5ea]">
                     · {arenaHud.colosseumOpponentName}
                   </span>
                 )}
               </div>
             ) : arenaHud?.status === 'victory' ? (
-              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#286044]">
+              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-emerald-300">
                 <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {request.mode === 'siege'
@@ -816,7 +982,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 </span>
               </div>
             ) : arenaHud?.bossActive ? (
-              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-[#852229] tabular-nums">
+              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-rose-300 tabular-nums">
                 <Skull className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {request.mode === 'siege'
@@ -829,13 +995,13 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 </span>
               </div>
             ) : (arenaHud?.timeRemainingSec ?? config.durationSec) <= 0 ? (
-              <div role="status" className="flex items-center gap-1.5 text-xs font-bold">
-                <Skull className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <div role="status" className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
+                <Skull className="h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
                 <span>{isKo ? '보스 진입 중...' : 'BOSS INCOMING...'}</span>
               </div>
             ) : (
-              <div role="timer" className="flex items-center gap-1.5 text-xs font-bold tabular-nums">
-                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <div role="timer" className="flex items-center gap-1.5 text-xs font-bold text-[#faf5ea] tabular-nums">
+                <Clock className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                 <span>
                   {request.mode === 'siege'
                     ? (() => {
@@ -865,7 +1031,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 engineRef.current?.setSlotPaused(true);
                 setArenaTutorialOpen(true);
               }}
-              className={`${overlaySecondary} grid h-11 w-11 place-items-center !px-0`}
+              className="quest-obsidian-btn grid h-11 w-11 place-items-center rounded-sm text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
               title={isKo ? '허수아비 타워 튜토리얼 다시 보기' : 'Replay Scarecrow Tower Tutorial'}
               aria-label={isKo ? '타워 튜토리얼 도움말' : 'Tower Tutorial Help'}
             >
@@ -881,7 +1047,7 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 }
                 onRetreat(engineRef.current?.getProgressSnapshot());
               }}
-              className={`${overlaySecondary} flex h-11 min-w-11 items-center justify-center gap-1 px-2.5`}
+              className="quest-obsidian-btn flex h-11 min-w-11 items-center justify-center gap-1 rounded-sm px-2.5 text-[#faf5ea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
               title={request.mode === 'colosseum' ? (isKo ? '투기장 퇴장' : 'Exit Arena') : (isKo ? '아레나 퇴각' : 'Retreat')}
               aria-label={request.mode === 'colosseum' ? (isKo ? '투기장 퇴장' : 'Exit Arena') : (isKo ? '아레나 퇴각' : 'Retreat')}
             >
@@ -986,71 +1152,163 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 aria-valuemin={0}
                 aria-valuemax={Math.max(1, arenaHud.bossMaxHp)}
                 aria-valuenow={Math.max(0, Math.min(arenaHud.bossHp, arenaHud.bossMaxHp))}
-                className="relative h-2 w-full overflow-hidden border border-white/25 bg-black/60 sm:h-3.5"
+                className="relative h-2 w-full overflow-hidden border border-white/25 bg-black/65 sm:h-3.5"
               >
+                {/* Ghost-Damage Trailing Bar */}
                 <div
-                  className="h-full transition-[width] duration-100 motion-reduce:transition-none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 bg-amber-100/80 transition-[width] duration-500 delay-150 ease-out motion-reduce:transition-none"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%`,
+                  }}
+                />
+                {/* Live Foreground Boss HP Fill */}
+                <div
+                  className="relative z-[1] h-full transition-[width] duration-100 motion-reduce:transition-none"
                   style={{
                     width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%`,
                     backgroundImage: `linear-gradient(90deg, ${accent}, ${secondary})`,
                   }}
                 />
-                <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-black/45" />
-                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-black/45" />
-                <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-black/45" />
+                <div className="pointer-events-none absolute inset-y-0 left-1/4 z-[2] w-px bg-black/45" />
+                <div className="pointer-events-none absolute inset-y-0 left-1/2 z-[2] w-px bg-black/45" />
+                <div className="pointer-events-none absolute inset-y-0 left-3/4 z-[2] w-px bg-black/45" />
               </div>
             </div>
           );
-        })() : arenaHud?.bossActive ? (
-          <div
-            data-testid="arena-boss-hp-bar"
-            className={`${overlaySurface} mx-auto flex w-full max-w-[330px] items-center gap-2 border-[#a12f35]/80 px-2 py-1 sm:max-w-md sm:gap-2.5 sm:px-3 sm:py-1.5`}
-          >
-            <img
-              src={arenaHud.bossCutoutUrl}
-              alt=""
-              decoding="async"
-              className="h-7 w-7 shrink-0 border border-[#a12f35]/75 object-cover object-top sm:h-8 sm:w-8"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="mb-0.5 flex items-center justify-between gap-1.5">
-                <div className="flex min-w-0 items-center gap-1">
-                  <span className="shrink-0 rounded-sm bg-[#a12f35] px-1 py-0.5 text-[9px] font-black tracking-wider text-[#faf7f0] uppercase">
-                    {isKo ? '보스' : 'BOSS'}
-                  </span>
-                  <span className="truncate text-[11px] font-extrabold text-[#241c17] sm:text-xs">
-                    {arenaHud.bossName}
+        })() : arenaHud?.bossActive ? (() => {
+          const bossHpPct = Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100));
+          return (
+            <div
+              data-testid="arena-boss-hp-bar"
+              className="quest-obsidian-hud mx-auto flex w-full max-w-[330px] items-center gap-2 rounded-sm border-rose-500/75 px-2 py-1 text-[#faf5ea] sm:max-w-md sm:gap-2.5 sm:px-3 sm:py-1.5"
+            >
+              <div className="relative h-7 w-7 shrink-0 sm:h-8 sm:w-8">
+                <img
+                  src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
+                  alt=""
+                  decoding="async"
+                  className="h-full w-full border border-rose-500/80 bg-[#1a0d10] object-cover object-top"
+                />
+                <img
+                  src={getDiaUiVfxUrl('ui_boss_skull_crest')}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  className="pointer-events-none absolute -right-1 -bottom-1 h-3.5 w-3.5 object-contain drop-shadow"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="mb-0.5 flex items-center justify-between gap-1.5">
+                  <div className="flex min-w-0 items-center gap-1">
+                    <span className="shrink-0 rounded-sm bg-[#b91c1c] px-1 py-0.5 text-[9px] font-black tracking-wider text-[#faf5ea] uppercase">
+                      {isKo ? '보스' : 'BOSS'}
+                    </span>
+                    <span className="truncate text-[11px] font-extrabold text-[#faf5ea] sm:text-xs">
+                      {arenaHud.bossName}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-black text-[#fde68a] tabular-nums sm:text-[11px]">
+                    <span className="sm:hidden">{arenaHud.bossHp.toLocaleString()}</span>
+                    <span className="hidden sm:inline">
+                      {arenaHud.bossHp.toLocaleString()} / {arenaHud.bossMaxHp.toLocaleString()}
+                    </span>
                   </span>
                 </div>
-                <span className="shrink-0 text-[10px] font-extrabold text-[#852229] tabular-nums sm:text-[11px]">
-                  <span className="sm:hidden">{arenaHud.bossHp.toLocaleString()}</span>
-                  <span className="hidden sm:inline">
-                    {arenaHud.bossHp.toLocaleString()} / {arenaHud.bossMaxHp.toLocaleString()}
-                  </span>
-                </span>
+                <div
+                  role="meter"
+                  aria-label={`${arenaHud.bossName} ${isKo ? '체력' : 'HP'}`}
+                  aria-valuemin={0}
+                  aria-valuemax={Math.max(1, arenaHud.bossMaxHp)}
+                  aria-valuenow={Math.max(0, Math.min(arenaHud.bossHp, arenaHud.bossMaxHp))}
+                  className="relative h-2 w-full overflow-hidden border border-amber-400/35 bg-black/65 sm:h-2.5"
+                >
+                  {/* Ghost-Damage Trailing Bar */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 bg-amber-100/80 transition-[width] duration-500 delay-150 ease-out motion-reduce:transition-none"
+                    style={{ width: `${bossHpPct}%` }}
+                  />
+                  {/* Live Crimson Boss HP Fill */}
+                  <div
+                    className="relative z-[1] h-full bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#f43f5e] transition-[width] duration-100 motion-reduce:transition-none"
+                    style={{ width: `${bossHpPct}%` }}
+                  />
+                  <div className="pointer-events-none absolute inset-y-0 left-1/4 z-[2] w-px bg-black/45" />
+                  <div className="pointer-events-none absolute inset-y-0 left-1/2 z-[2] w-px bg-black/45" />
+                  <div className="pointer-events-none absolute inset-y-0 left-3/4 z-[2] w-px bg-black/45" />
+                </div>
               </div>
+            </div>
+          );
+        })() : null}
+      </div>
+
+      {/* Dynamic Arena Kill-Combo / Rampage Meter (3+ kills; shifts cleanly below Boss HP bar) */}
+      {comboCount >= 3 && arenaHud?.status === 'running' && (() => {
+        const tier = getArenaComboRank(comboCount);
+        return (
+          <div
+            data-testid="arena-kill-combo"
+            data-combo-rank={tier.rank}
+            aria-live="off"
+            className={`pointer-events-none fixed right-2 z-20 transition-[top] duration-200 motion-reduce:transition-none sm:right-4 ${
+              arenaHud?.bossActive ? 'top-[132px] sm:top-[126px]' : 'top-[102px] sm:top-[68px]'
+            }`}
+          >
+            <div
+              key={comboPopSeq}
+              className={`quest-combo-pop relative flex min-w-[104px] items-center gap-1.5 overflow-hidden rounded-sm border px-2 py-1 shadow-[0_6px_18px_rgba(0,0,0,0.75)] sm:min-w-[126px] sm:gap-2 sm:px-2.5 sm:py-1.5 ${tier.borderClass}`}
+              style={{ background: tier.bgStyle }}
+            >
+              {tier.showCrest && (
+                <img
+                  src={getDiaUiVfxUrl('ui_rampage_sss_crest')}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className="h-6 w-6 shrink-0 object-contain drop-shadow-[0_0_6px_rgba(251,191,36,0.75)] sm:h-7 sm:w-7"
+                />
+              )}
+              <span
+                className="text-base font-black italic leading-none tracking-tighter drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] sm:text-xl"
+                style={{ color: tier.rankColor }}
+              >
+                {tier.rank}
+              </span>
+              <div className="min-w-0 flex-1 text-right leading-tight">
+                <div className="text-[11px] font-black text-[#faf5ea] tabular-nums sm:text-xs">
+                  {comboCount} {isKo ? '연쇄' : 'HIT'}
+                </div>
+                <div
+                  className="truncate text-[9px] font-black tracking-wider uppercase"
+                  style={{ color: tier.rankColor }}
+                >
+                  {isKo ? tier.labelKo : tier.labelEn}
+                </div>
+              </div>
+              {/* Thin Bottom Decay Timer Bar */}
               <div
-                role="meter"
-                aria-label={`${arenaHud.bossName} ${isKo ? '체력' : 'HP'}`}
-                aria-valuemin={0}
-                aria-valuemax={Math.max(1, arenaHud.bossMaxHp)}
-                aria-valuenow={Math.max(0, Math.min(arenaHud.bossHp, arenaHud.bossMaxHp))}
-                className="relative h-2 w-full overflow-hidden border border-[#95877a]/70 bg-[#e8d9ce] sm:h-2.5"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.5px] bg-black/55"
               >
                 <div
-                  className="h-full bg-[#a12f35] transition-[width] duration-100 motion-reduce:transition-none"
-                  style={{ width: `${Math.max(0, Math.min(100, (arenaHud.bossHp / Math.max(1, arenaHud.bossMaxHp)) * 100))}%` }}
+                  className="h-full transition-[width] duration-100 ease-linear motion-reduce:transition-none"
+                  style={{
+                    width: `${Math.round(comboRemainRatio * 100)}%`,
+                    background: tier.barColor,
+                  }}
                 />
-                <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-black/25" />
-                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-black/25" />
-                <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-black/25" />
               </div>
             </div>
           </div>
-        ) : null}
-      </div>
+        );
+      })()}
 
-      {/* One-Shot Act Boss Entrance Special Popup (auto-closes after 2.2s or tap to dismiss) */}
+      {/* One-Shot Act Boss Entrance Cinematic Cut-In (auto-closes after 2.2s or tap to dismiss) */}
       {actBossPopupOpen && arenaHud?.bossActive && arenaHud.actBossAct && (() => {
         const accent = arenaHud.actBossAccent || '#f43f5e';
         const archetype = isKo ? arenaHud.actBossBadgeKo : arenaHud.actBossBadgeEn;
@@ -1061,9 +1319,31 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
               role="status"
               data-testid="arena-act-boss-entrance"
               onClick={() => setActBossPopupOpen(false)}
-              className="pointer-events-auto relative w-full max-w-[300px] cursor-pointer border-2 bg-[#140e10]/95 p-3 text-center shadow-2xl sm:max-w-md sm:p-4"
+              className="quest-boss-cutin-enter pointer-events-auto relative w-full max-w-[310px] cursor-pointer overflow-hidden border-2 bg-[#140e10]/96 p-3.5 text-center shadow-[0_16px_42px_rgba(0,0,0,0.88)] sm:max-w-md sm:p-4"
               style={{ borderColor: accent }}
             >
+              {/* Top & Bottom Cinema Accent Lines */}
+              <div
+                aria-hidden="true"
+                className="quest-boss-cinema-line pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+                style={{ background: `linear-gradient(90deg, transparent, ${accent}, #fde68a, ${accent}, transparent)` }}
+              />
+              <div
+                aria-hidden="true"
+                className="quest-boss-cinema-line pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
+                style={{ background: `linear-gradient(90deg, transparent, ${accent}, #fde68a, ${accent}, transparent)` }}
+              />
+              {/* Nano Banana 3 Forged Boss Slash Crest Backdrop */}
+              <img
+                src={getDiaUiVfxUrl('ui_boss_slash_crest')}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                className="pointer-events-none absolute inset-x-0 top-1/2 z-0 mx-auto h-28 w-auto -translate-y-1/2 object-contain opacity-35 drop-shadow-[0_0_14px_rgba(244,63,94,0.45)]"
+              />
               <button
                 type="button"
                 data-testid="arena-act-boss-entrance-close"
@@ -1072,11 +1352,11 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                   e.stopPropagation();
                   setActBossPopupOpen(false);
                 }}
-                className="absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center rounded-sm border border-white/25 bg-black/55 text-[#faf7f0] hover:bg-black/80"
+                className="absolute right-1.5 top-1.5 z-10 grid h-11 w-11 place-items-center rounded-sm border border-white/25 bg-black/55 text-[#faf7f0] hover:bg-black/80"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
-              <div className="relative mx-auto mb-2 h-16 w-16 sm:h-20 sm:w-20">
+              <div className="relative z-10 mx-auto mb-2 h-16 w-16 sm:h-20 sm:w-20">
                 <img
                   src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
                   alt=""
@@ -1093,22 +1373,32 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
                 />
               </div>
               <div
-                className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-[#18120e]"
+                className="relative z-10 inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-[#18120e]"
                 style={{ backgroundColor: accent }}
               >
                 <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{isKo ? `ACT ${arenaHud.actBossAct} 스페셜 보스` : `ACT ${arenaHud.actBossAct} SPECIAL BOSS`}</span>
               </div>
-              <div className="mt-1 text-base font-black text-[#faf7f0] sm:text-lg">
+              <div className="relative z-10 mt-1 text-base font-black text-[#faf7f0] sm:text-lg">
                 {arenaHud.bossName}
               </div>
+              <img
+                src={getDiaUiVfxUrl('ui_act_divider_gold')}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                className="relative z-10 mx-auto my-1 h-2.5 w-36 object-contain opacity-90 sm:h-3 sm:w-44"
+              />
               {archetype && (
-                <div className="mt-0.5 text-[10px] font-bold text-[#fde68a]/90 sm:text-xs">
+                <div className="relative z-10 text-[10px] font-bold text-[#fde68a]/90 sm:text-xs">
                   {archetype}
                 </div>
               )}
               {quote && (
-                <div className="mt-1.5 border-t border-white/15 pt-1.5 text-[11px] italic text-[#e5d8cb]">
+                <div className="relative z-10 mt-1.5 border-t border-white/15 pt-1.5 text-[11px] italic text-[#e5d8cb]">
                   “{quote}”
                 </div>
               )}
@@ -1116,6 +1406,78 @@ export const QuestArenaOverlay: React.FC<QuestArenaOverlayProps> = ({
           </div>
         );
       })()}
+
+      {/* Sleek Non-Blocking 2.1s Standard Boss Encounter Cut-In Banner (skipped on repeat farm) */}
+      {stdBossCutinOpen && arenaHud?.bossActive && !arenaHud.actBossAct && (
+        <div className="pointer-events-none fixed inset-x-0 top-[118px] z-[32] flex justify-center px-3 sm:top-[128px]">
+          <div
+            role="status"
+            data-testid="arena-boss-cutin"
+            onClick={() => setStdBossCutinOpen(false)}
+            className="quest-boss-cutin-enter pointer-events-auto relative flex w-full max-w-[320px] cursor-pointer items-center gap-2.5 overflow-hidden rounded-sm border border-rose-500/85 bg-[#150d10]/95 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.85),0_0_20px_rgba(225,29,72,0.3)] sm:max-w-[400px] sm:gap-3 sm:px-4 sm:py-2.5"
+          >
+            {/* Top & Bottom Cinema Accent Lines */}
+            <div
+              aria-hidden="true"
+              className="quest-boss-cinema-line pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-rose-400 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="quest-boss-cinema-line pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400 to-transparent"
+            />
+            {/* Nano Banana 3 Forged Boss Slash Crest Accent */}
+            <img
+              src={getDiaUiVfxUrl('ui_boss_slash_crest')}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+              className="pointer-events-none absolute right-2 top-1/2 h-14 w-auto -translate-y-1/2 object-contain opacity-40 drop-shadow-[0_0_10px_rgba(244,63,94,0.45)]"
+            />
+            <div className="relative z-10 h-11 w-11 shrink-0 sm:h-12 sm:w-12">
+              <img
+                src={arenaHud.bossCutoutUrl || getDiaUiVfxUrl('ui_boss_skull_crest')}
+                alt=""
+                decoding="async"
+                className="h-full w-full border border-rose-400/85 bg-[#200d12] object-cover object-top"
+              />
+              <img
+                src={getDiaUiVfxUrl('ui_boss_skull_crest')}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                className="pointer-events-none absolute -right-1.5 -bottom-1.5 h-5 w-5 object-contain drop-shadow"
+              />
+            </div>
+            <div className="relative z-10 min-w-0 flex-1 text-left">
+              <div className="flex items-center gap-1.5">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-rose-600 px-1.5 py-px text-[9px] font-black tracking-widest text-[#faf5ea] uppercase">
+                  <Skull className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                  <span>{isKo ? '보스 출현' : 'BOSS ENCOUNTER'}</span>
+                </span>
+                <span className="truncate text-[9px] font-bold text-stone-400">
+                  {isKo ? '터치하여 닫기' : 'Tap to dismiss'}
+                </span>
+              </div>
+              <div className="mt-0.5 truncate text-sm font-black text-[#faf5ea] sm:text-base">
+                {arenaHud.bossName}
+              </div>
+              <img
+                src={getDiaUiVfxUrl('ui_act_divider_gold')}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                className="mt-0.5 h-2 w-28 object-contain object-left opacity-85 sm:w-36"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bottom RPG HUD */}
       {arenaHud && (

@@ -41,6 +41,7 @@ import {
 import { QuestNpcBust, QuestSpriteIcon } from './QuestSpriteIcon';
 import { QuestOverlayClose, QuestOverlayPanel, overlayFocus, overlayPrimary, overlaySecondary, overlaySection, overlaySelected } from './QuestOverlayPanel';
 import { getDiaViewMode, setDiaViewMode, subscribeDiaViewMode, type DiaViewMode } from '../../dia/diaViewMode';
+import { getDiaUiVfxUrl } from '../../dia/diaUiVfxAssets';
 import {
   getDiaGraphicsMode,
   setDiaGraphicsMode,
@@ -1905,21 +1906,37 @@ export const StageClearModal: React.FC<StageClearModalProps> = ({
         >
           <X className="h-5 w-5 stroke-[3]" aria-hidden="true" />
         </button>
-        <div className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-md border-2 border-[#231e19] bg-[#efe8d0]">
+        <div className="relative mx-auto flex h-16 w-16 items-center justify-center">
+          <div className="h-16 w-16 overflow-hidden rounded-md border-2 border-[#a87922] bg-[#1a140f] shadow-[0_6px_18px_rgba(0,0,0,0.45)]">
+            <img
+              src={banner.portraitUrl}
+              alt={title}
+              decoding="async"
+              className="h-full w-full object-cover object-top"
+            />
+          </div>
           <img
-            src={banner.portraitUrl}
-            alt={title}
+            src={getDiaUiVfxUrl('ui_victory_crest')}
+            alt=""
+            aria-hidden="true"
             decoding="async"
-            className="h-full w-full object-cover object-top"
+            className="pointer-events-none absolute -right-3 -bottom-2.5 h-8 w-8 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
           />
         </div>
 
-        <div className="mt-2 inline-flex items-center gap-1 rounded bg-[#a16207] px-2 py-0.5 text-[10px] font-black text-white">
-          <Trophy className="h-3 w-3" aria-hidden="true" />
+        <div className="mt-2.5 inline-flex items-center gap-1 rounded-sm border border-amber-400/70 bg-[#24180d] px-2.5 py-0.5 text-[10px] font-black tracking-wide text-amber-200 shadow-sm">
+          <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
           <span>EP {banner.episode} · {strings.stageClearTitle}</span>
         </div>
 
         <h2 id={titleId} className="bq-text-gold mt-1.5 text-lg font-extrabold sm:text-xl">{title}</h2>
+        <img
+          src={getDiaUiVfxUrl('ui_act_divider_gold')}
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+          className="mx-auto mt-1 h-3.5 w-44 max-w-[78%] object-contain opacity-90"
+        />
 
         <p className="bq-row mt-2.5 px-3 py-2 text-xs font-bold leading-relaxed text-[#231f1a]">
           “{ment}”

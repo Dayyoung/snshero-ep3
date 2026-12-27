@@ -1047,3 +1047,28 @@
   - `src/quest/QuestApp.tsx`, `src/quest/components/QuestArenaOverlay.tsx`: 기존 사각/점선 AUTO 버튼을 `<QuestAiAutoButton>`으로 교체 및 미사용 아이콘 import 정리
   - `public/sw.js`: 캐시 버전 `v60-20261228-ai-auto-runestone` 갱신
 - **검증**: `./node_modules/.bin/tsc --noEmit` 0 errors, `npm run build` 성공, Playwright 모바일(`390×844`, KO/EN 필드·아레나 OFF/ON) 및 데스크톱(`1280×800`, OFF/ON) 실플레이 스크린샷 시각 검증 통과(`imgLoaded=true`, OFF 정지 / ON 회전, `AI Auto` 텍스트 고정 비회전, `ovfX=false`, 앱 에러 0건, 404 0건). 로컬 커밋 전용(`git push` 미실행).
+
+
+---
+
+## 추가 개선 — `2026-12-28 08:56 KST` | 25분 집중 트리플AAA(AAA) 액션 RPG 전면 업그레이드 (전투 타격감·오디오·2.5D 조명·HUD 통일·나노바나나3 2K 4종)
+- **목표**: 전투 밸런스 수치를 단 1%도 변경하지 않고, `/game`의 전투 타격감(Juice)·오디오·2.5D 분위기/조명·HUD 시각 통일성·보스/콤보/전리품 연출을 트리플AAA 액션 RPG 수준으로 일괄 격상.
+- **Google Flow `Nano Banana 3` (`2K`, 사고 수준 `높음`) 생성 에셋 (4종, 제로 헤일로 투명 WebP)**:
+  - `public/dia-assets/ui-vfx/ui_orb_bezel_hp.webp` (`360×287`) — 천사 날개·루비 보석 세공 HP 오브 금속 베젤
+  - `public/dia-assets/ui-vfx/ui_orb_bezel_mp.webp` (`360×293`) — 쌍룡·사파이어 보석 세공 MP 오브 금속 베젤
+  - `public/dia-assets/ui-vfx/ui_boss_slash_crest.webp` (`361×280`) — 보스 조우 쌍검·날개 진홍 보석 문장
+  - `public/dia-assets/ui-vfx/ui_rampage_sss_crest.webp` (`280×280`) — S/SS/SSS 램페이지 황금 월계 별 훈장
+- **핵심 구현 내역**:
+  1. **전투 오디오 & 히트스톱·카메라 반동 (`src/quest/audio.ts`, `src/quest/arenaEngine.ts`, `src/dia/diaArenaSkillsBridge.ts`, `src/dia/diaBossPatternsPatch.ts`)**:
+     - 기존 영구 음소거·누락 키(`hit`/`slash`/`parry`)로 무음에 가까웠던 전투음을 저역 서브떰프·피치 랜덤화(±12%)·동시발음 덕킹·쿨다운 스로틀을 갖춘 11종 절차적 WebAudio Foley(`hit`/`crit`/`kill`/`hurt`/`parry`/`slash`/`dash`/`boss_roar`/`loot_pickup`/`level_up`/`potion`)로 부활.
+     - 치명타(`22ms`)·엘리트(`36ms`)·보스(`65ms`) 마이크로 히트스톱(`speedMult > 1` 및 `prefers-reduced-motion` 자동 바이패스), 방향성 카메라 반동(`__diaCamKickX/Y`), 피격/치명타 플래시, 데드 셰이크 버그 수정(`shakeTimer`→`triggerShake`), 32-링버퍼 바닥 전투 데칼, 드롭 포물선 2단 바운스(`spawnAt`/`arcHeight`), 스킬 시전 이벤트(`snshero:dia-skill-cast`) 추가.
+  2. **2.5D 아레나·오픈월드 동적 조명·데칼·스파크·분위기 (`src/dia/arenaQuarterViewPatch.ts`, `src/dia/quarterViewPatch.ts`)**:
+     - 아레나: 아이소메트릭 바닥 전투 데칼 5종(`scorch`/`frost`/`blood_rune`/`lightning`/`poison`), 포물선 드롭 바운스+고등급 착지 충격파 링, 속도 방향성 가산 스파크 스트릭, 플레이어/투사체/보스 동적 가산 광원 풀, 바이옴 부유 엠버/반딧불/눈/재 입자, 보스전 심홍/자수정 무드 비네트, 치명타 2패스 탄성 팝인 & 밀집 분산 데미지 타이포그래피.
+     - 오픈월드: 야간·황혼·실내 플레이어/모닥불/가로등/NPC 동적 가산 광원 풀, 바이옴 깊이 비네트, 비(빗줄기+물결)·바람·반딧불이·꽃잎 대기 연출, 오픈월드 3단 대시 잔상, 반투명 다크 옵시디언 그라데이션 네임플레이트.
+  3. **AAA HUD·액체 오브·보스 컷인·콤보·루트 토스트·스플래시 (`src/quest/quest.css`, `src/dia/diaRpg.css`, `src/quest/components/QuestBottomHud.tsx`, `src/quest/components/QuestTopLeftHudCard.tsx`, `src/quest/components/QuestArenaOverlay.tsx`, `src/quest/components/QuestModals.tsx`, `src/quest/QuestApp.tsx`, `src/dia/diaRpgState.ts`, `src/dia/DiaLootToastStack.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/diaUiVfxAssets.ts`, `public/sw.js`)**:
+     - 플로팅 인게임 HUD 전역(좌상단 상태카드·공성/웨이브 배너·보스 HP바·`?`/`X`·로딩 스플래시)을 다크 옵시디언·앤티크 골드 ARPG 테마로 통일(양피지 모달 유지).
+     - 이중 파도 물결·상승 기포·물약 복용 플래시 링·나노바나나3 천사날개/쌍룡 베젤이 결합된 HP/MP 오브 + 30% 이하 저체력 심박 비네트.
+     - 스킬 핫바·회피 질주 시계방향 원형(`conic-gradient`) 쿨다운 스윕·시전 리플·준비 광택 글림 + 단조 석재 소켓.
+     - 전 아레나/필드 보스 HP바 잔상 데미지(Ghost-damage) 트레일 바 + 액트/일반 보스 시네마틱 조우 컷인(`ui_boss_slash_crest`) + 레벨업 황금 빛기둥 배너 + `C~SSS` 킬 콤보/램페이지 미터(`ui_rampage_sss_crest`) + 유니크/세트/룬/희귀 전리품 획득 토스트 스택(`DiaLootToastStack`) + 스테이지 클리어 승리 문장 장식.
+     - `public/sw.js` 캐시 버전 `v61-20261228-aaa-upgrade` 갱신.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공(19.7s), 라이브 브라우저 데스크톱(`1280×800` KO 마을·아레나) 및 모바일(`390×844` KO/EN 마을·아레나) 실플레이 스크린샷 전수 검증 통과(`scrollWidth <= innerWidth`, JS 에러 0건, 게임 에셋 404 0건, 영문 모드 한글 누출 0건, 라이브 QA 4건 픽셀 보정 후 재빌드 완결). 로컬 커밋 전용(`git push` 미실행).

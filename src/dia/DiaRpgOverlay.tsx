@@ -45,6 +45,7 @@ import {
   DiaInventoryPanel,
   type DiaInvSubTab,
 } from './DiaCharacterAndInventory';
+import { DiaLootToastStack } from './DiaLootToastStack';
 
 type ActiveWindow = null | 'char' | 'inventory' | 'skill_picker' | 'skills' | 'sanctuary';
 type SanctuaryConfirm =
@@ -665,6 +666,9 @@ export const DiaRpgOverlay: React.FC = () => {
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {state.announcement}
       </div>
+
+      {/* Tactile Notable Loot Pickup Toast Stack (Bottom-Left Safe Lane) */}
+      <DiaLootToastStack lang={state.lang} />
 
 
 

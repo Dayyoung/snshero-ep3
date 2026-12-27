@@ -8988,3 +8988,10 @@
   - 지옥 `r2_full` 전 8직업 **`45/48 (93.8%)`** (7직업 100%, `warlock 3/6`, `0-MP` 0건; `4%/8.0s` 누적 `304/316 = 96.2%`)
 - **원칙 준수**: 캐릭터/스킬/아이템 로직 및 적대 요소 수정 **0건** (13시간 연속 `19:14~08:10` 안정).
 - **산출물**: `balance_reports/2026-12-28_0810.md`, `balance_reports/SUMMARY.md`.
+
+
+## 2026-12-28 08:56 — `/game` 25분 집중 트리플AAA(AAA) 액션 RPG 전면 업그레이드 완료 (나노바나나3 2K 4종 + 오디오·히트스톱·2.5D 조명/데칼·통합 다크골드 HUD)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` 2×2 시트 생성 및 제로-헤일로 투명 WebP 가공 (`ui_orb_bezel_hp.webp`, `ui_orb_bezel_mp.webp`, `ui_boss_slash_crest.webp`, `ui_rampage_sss_crest.webp`) + `src/dia/diaUiVfxAssets.ts` 등록 + `public/sw.js` `v61-20261228-aaa-upgrade` 갱신.
+- **엔진·오디오·렌더러**: 11종 절차적 WebAudio 전투 Foley 부활(`src/quest/audio.ts`), 치명타/엘리트/보스 마이크로 히트스톱·방향성 카메라 반동·32-링버퍼 바닥 데칼·포물선 드롭 바운스·데드 셰이크 버그 수정(`src/quest/arenaEngine.ts`, `src/dia/diaArenaSkillsBridge.ts`, `src/dia/diaBossPatternsPatch.ts`), 아레나·오픈월드 동적 가산 광원 풀·바닥 데칼 5종·속도 방향성 스파크·보스 무드 비네트·비/바람/반딧불이/꽃잎·오픈월드 대시 잔상·반투명 옵시디언 네임플레이트(`src/dia/arenaQuarterViewPatch.ts`, `src/dia/quarterViewPatch.ts`).
+- **HUD·연출**: 플로팅 HUD 전역 다크 옵시디언·앤티크 골드 통일 및 풀블리드 키아트 로딩 스플래시, 액체 파도·기포·베젤 HP/MP 오브 + 저체력 심박 비네트, 원형 `conic-gradient` 쿨다운 스윕·리플·글림 스킬바, 보스 잔상 데미지 HP바 & 시네마틱 컷인, `C~SSS` 램페이지 콤보 미터, 황금 레벨업 빛기둥 배너, 유니크/세트/룬/희귀 전리품 토스트(`src/dia/DiaLootToastStack.tsx`) 구현 (전투 밸런스 수치 0% 변경).
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, 데스크톱(`1280×800` KO) · 모바일(`390×844` KO/EN) 라이브 브라우저 실플레이 시각 검증 및 4건 미세 정렬 보정 후 최종 빌드 완료(`ovfX=false`, 앱 에러 0건, 404 0건, 영문 한글 누출 0건). 로컬 커밋 전용(`git push` 미실행).

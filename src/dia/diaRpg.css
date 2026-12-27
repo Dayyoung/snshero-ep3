@@ -338,7 +338,8 @@
 }
 
 .dia-d2-icon-well[data-rarity="unique"]::after,
-.dia-d2-icon-well[data-rarity="runeword"]::after {
+.dia-d2-icon-well[data-rarity="runeword"]::after,
+.dia-d2-icon-well[data-rarity="rune"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -346,6 +347,22 @@
   background: linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.32), transparent);
   pointer-events: none;
   animation: diaPrestigeSheen 3.6s ease-in-out infinite;
+}
+
+.dia-d2-icon-well[data-rarity="rune"] {
+  background: radial-gradient(circle at 50% 40%, #9a3412 0%, #2a1106 76%, #140803 100%);
+  border: 2px solid #fb923c;
+  box-shadow:
+    inset 0 0 14px rgba(251, 146, 60, 0.45),
+    0 0 0 1px rgba(234, 88, 12, 0.55);
+}
+
+.dia-d2-icon-well[data-rarity="gem"] {
+  background: radial-gradient(circle at 50% 40%, #581c87 0%, #1c0a2e 78%, #0e0518 100%);
+  border: 1.5px solid #c084fc;
+  box-shadow:
+    inset 0 0 14px rgba(192, 132, 252, 0.42),
+    0 0 0 1px rgba(147, 51, 234, 0.45);
 }
 
 .dia-d2-icon-well[data-ethereal="true"] {
@@ -627,11 +644,59 @@
   animation: dia-hero-idle-glow 2.4s ease-in-out infinite;
 }
 
+/* ============================================================================
+ * Tactile Legendary / Unique / Set / Rune Loot Pickup Toast Stack
+ * ========================================================================== */
+
+@keyframes diaLootToastIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-22px, 6px, 0) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(2px, 0, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes diaLootToastProgress {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+.dia-loot-toast-card {
+  background: linear-gradient(135deg, rgba(24, 18, 14, 0.95) 0%, rgba(13, 10, 8, 0.95) 100%);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 245, 220, 0.14);
+  animation: diaLootToastIn 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.dia-loot-toast-bar {
+  transform-origin: left center;
+  animation: diaLootToastProgress 3400ms linear forwards;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dia-campfire-glow,
   .dia-campfire-flame,
   .dia-campfire-hero[data-selected="true"],
-  .dia-campfire-spotlight {
-    animation: none;
+  .dia-campfire-spotlight,
+  .dia-loot-toast-card,
+  .dia-loot-toast-bar,
+  .dia-d2-icon-well[data-rarity="unique"]::after,
+  .dia-d2-icon-well[data-rarity="runeword"]::after,
+  .dia-d2-icon-well[data-rarity="rune"]::after {
+    animation: none !important;
   }
 }

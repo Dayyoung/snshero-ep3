@@ -62,7 +62,11 @@ export type DiaUiVfxKey =
   | 'prop_elwin_fountain'
   | 'bg_elwin_grand_library'
   | 'btn_ai_auto_off'
-  | 'btn_ai_auto_on';
+  | 'btn_ai_auto_on'
+  | 'ui_orb_bezel_hp'
+  | 'ui_orb_bezel_mp'
+  | 'ui_boss_slash_crest'
+  | 'ui_rampage_sss_crest';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

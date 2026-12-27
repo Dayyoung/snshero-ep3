@@ -1941,24 +1941,53 @@ export const QuestApp: React.FC = () => {
       {!hud && !loadError && (
         <div
           data-testid="quest-loading-screen"
-          className="quest-entry fixed inset-0 z-40 grid place-items-center bg-[#e9dfc9] px-4 py-6 text-[#241c17]"
+          className="quest-entry fixed inset-0 z-40 grid place-items-center overflow-hidden bg-[#0c0907] px-4 py-6 text-[#f6eee0]"
         >
-          <div className="w-full max-w-sm border border-[#9b886d] bg-[#faf7f0] p-6 sm:p-8">
+          <img
+            src="/dia-assets/ui-vfx/bg_elwin_title_keyart.webp"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover object-center opacity-35 blur-[2px]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 42%, rgba(168, 42, 24, 0.22) 0%, rgba(12, 9, 7, 0.88) 62%, rgba(8, 6, 5, 0.98) 100%)',
+            }}
+          />
+          <div className="relative z-10 w-full max-w-sm rounded-sm border border-amber-500/60 bg-[#15110e]/92 p-6 shadow-[0_24px_56px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(251,191,36,0.24)] backdrop-blur-xs sm:p-8">
             <img
               data-testid="quest-loading-logo"
               src={getQuestLogoUrl(lang)}
               alt={strings.gameTitle}
               width={lang === 'ko' ? 1154 : 1194}
               height={lang === 'ko' ? 581 : 646}
-              className="mx-auto mb-5 h-auto w-44"
+              className="mx-auto mb-3 h-auto w-44 drop-shadow-[0_6px_16px_rgba(0,0,0,0.75)]"
             />
-            <div className="flex items-center justify-between gap-2 text-xs font-bold">
+            <img
+              src={getDiaUiVfxUrl('ui_act_divider_gold')}
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              className="mx-auto mb-4 h-3 w-44 max-w-[82%] object-contain opacity-85"
+            />
+            <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#f3e2c3]">
               <label htmlFor="quest-load-progress">{strings.loadingAssets}</label>
-              <span data-testid="quest-loading-pct" className="min-w-[3.4ch] text-right tabular-nums text-[#8b3836]">{loadPct}%</span>
+              <span data-testid="quest-loading-pct" className="min-w-[3.4ch] text-right tabular-nums text-amber-300">{loadPct}%</span>
             </div>
-            <progress id="quest-load-progress" max={100} value={loadPct} className="quest-load-progress mt-3 block h-2 w-full" />
+            <div className="relative mt-2.5 h-2.5 w-full overflow-hidden rounded-[2px] border border-amber-500/45 bg-[#090706] shadow-inner">
+              <div
+                className="h-full bg-gradient-to-r from-[#8b2228] via-[#d9483b] to-[#f6c453] shadow-[0_0_12px_rgba(246,196,83,0.65)] transition-[width] duration-150 motion-reduce:transition-none"
+                style={{ width: `${Math.max(2, Math.min(100, loadPct))}%` }}
+              />
+              <progress id="quest-load-progress" max={100} value={loadPct} className="sr-only" />
+            </div>
             {loadSlow && (
-              <p className="mt-3 text-center text-xs font-medium text-[#6f5a41]">
+              <p className="mt-3 text-center text-xs font-medium text-[#cbb89b]">
                 {lang === 'ko'
                   ? '에셋을 불러오는 데 시간이 조금 더 걸리고 있습니다…'
                   : 'Loading is taking a little longer than usual…'}
@@ -1968,7 +1997,7 @@ export const QuestApp: React.FC = () => {
               <div className="mt-4 flex items-center justify-center gap-2">
                 <button
                   type="button"
-                  className="bq-btn-red min-h-10 px-4 text-xs font-bold"
+                  className="bq-btn-red min-h-11 px-4 text-xs font-bold"
                   onClick={() => setLoadRetryKey((k) => k + 1)}
                 >
                   {lang === 'ko' ? '다시 시도' : 'Retry'}
@@ -2086,9 +2115,9 @@ export const QuestApp: React.FC = () => {
                 {Boolean(hud.santaDropBoostUntil && hud.santaDropBoostUntil > Date.now()) && (
                   <div
                     data-testid="quest-santa-drop-boost-badge"
-                    className="inline-flex items-center gap-1 rounded-sm border border-[#a12f35]/70 bg-[#faf7f0] px-2 py-0.5 text-[10px] font-black text-[#a12f35] tabular-nums"
+                    className="inline-flex items-center gap-1 rounded-sm border border-rose-400/75 bg-[#1c1012]/94 px-2 py-0.5 text-[10px] font-black text-rose-200 shadow-md tabular-nums"
                   >
-                    <Gift className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <Gift className="h-3 w-3 shrink-0 text-rose-300" aria-hidden="true" />
                     <span>
                       {lang === 'ko'
                         ? `산타 축복 · 드랍 ×2 (${Math.max(1, Math.ceil(((hud.santaDropBoostUntil || 0) - Date.now()) / 60000))}m)`
@@ -2117,7 +2146,7 @@ export const QuestApp: React.FC = () => {
                       ? `현재 접속 ${hud.coopCount}명 · 터치해 모험가 목록 열기`
                       : `${hud.coopCount} online · tap to open adventurers list`
                   }
-                  className="bq-btn-stone pointer-events-auto flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-[11px] font-extrabold sm:order-2 sm:shrink-0 sm:px-3 sm:text-xs"
+                  className="quest-obsidian-btn pointer-events-auto flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-[11px] font-extrabold sm:order-2 sm:shrink-0 sm:px-3 sm:text-xs"
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${
@@ -2159,7 +2188,7 @@ export const QuestApp: React.FC = () => {
                           : Sparkles;
                   return (
                     <div
-                      className="bq-stone-hud pointer-events-auto flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-[10px] font-bold text-[#f5eee3] sm:order-3 sm:ml-auto sm:h-11 sm:text-[11px]"
+                      className="quest-obsidian-hud pointer-events-auto flex h-9 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[10px] font-bold text-[#faf5ea] sm:order-3 sm:ml-auto sm:h-11 sm:text-[11px]"
                       title={lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}
                       aria-label={`${lang === 'ko' ? '시간대 · 날씨' : 'Time & Weather'}: ${
                         lang === 'ko' ? tod.labelKo : tod.labelEn
@@ -2214,7 +2243,7 @@ export const QuestApp: React.FC = () => {
                       if (tutorialMode !== null) return;
                       setMenuOpen((p) => !p);
                     }}
-                    className="bq-btn-stone flex h-11 w-11 items-center justify-center text-amber-200"
+                    className="quest-obsidian-btn flex h-11 w-11 items-center justify-center rounded-sm text-amber-200"
                   >
                     {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                   </button>
@@ -2428,24 +2457,24 @@ export const QuestApp: React.FC = () => {
             {hud.activePkDuel && (
               <div
                 data-testid="quest-pk-hud-bar"
-                className={`${overlaySurface} pointer-events-auto mx-auto flex w-full max-w-md items-center gap-2 border-[#a12f35] px-2.5 py-1.5 font-mono`}
+                className="quest-obsidian-hud pointer-events-auto mx-auto flex w-full max-w-md items-center gap-2 rounded-sm border-rose-500/80 px-2.5 py-1.5 font-mono"
               >
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-[#a12f35] px-1.5 py-0.5 text-[10px] font-bold text-[#faf7f0]">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-[#b91c1c] px-1.5 py-0.5 text-[10px] font-bold text-[#faf5ea]">
                   <Swords className="h-3 w-3" aria-hidden="true" />
                   PK
                 </span>
                 <span
                   data-testid="quest-pk-score"
-                  className="shrink-0 rounded-sm border border-[#cfc3b5] bg-[#f5eee3] px-1.5 py-0.5 text-[11px] font-black text-[#704c24] tabular-nums"
+                  className="shrink-0 rounded-sm border border-amber-500/45 bg-black/55 px-1.5 py-0.5 text-[11px] font-black text-[#fde68a] tabular-nums"
                 >
                   {hud.activePkDuel.myScore} : {hud.activePkDuel.opponentScore}
                 </span>
-                <span className="max-w-[92px] truncate text-[11px] font-bold text-[#852229]">
+                <span className="max-w-[92px] truncate text-[11px] font-bold text-rose-200">
                   {hud.activePkDuel.opponentName}
                 </span>
-                <div className="h-2.5 flex-1 overflow-hidden border border-[#cfc3b5] bg-[#f5eee3]">
+                <div className="h-2.5 flex-1 overflow-hidden border border-amber-400/35 bg-black/65">
                   <div
-                    className="h-full bg-[#a12f35] transition-all duration-150 motion-reduce:transition-none"
+                    className="h-full bg-[#dc2626] transition-all duration-150 motion-reduce:transition-none"
                     style={{
                       width: `${Math.max(
                         0,
@@ -2457,14 +2486,14 @@ export const QuestApp: React.FC = () => {
                     }}
                   />
                 </div>
-                <span className="shrink-0 text-[10px] font-bold text-[#241c17] tabular-nums">
+                <span className="shrink-0 text-[10px] font-bold text-[#fde68a] tabular-nums">
                   {hud.activePkDuel.opponentHp}
                 </span>
                 <button
                   type="button"
                   data-testid="quest-pk-forfeit-btn"
                   onClick={() => engineRef.current?.forfeitPkDuel()}
-                  className={`${overlaySecondary} flex shrink-0 items-center justify-center px-2.5 text-[11px]`}
+                  className="quest-obsidian-btn flex min-h-[44px] shrink-0 items-center justify-center rounded-sm px-2.5 text-[11px] font-bold text-[#faf5ea]"
                 >
                   {lang === 'ko' ? '기권' : 'Forfeit'}
                 </button>
@@ -2485,15 +2514,15 @@ export const QuestApp: React.FC = () => {
                         episode: hud?.currentStage || 1,
                       });
                     }}
-                    className={`${overlaySurface} flex min-h-[44px] cursor-pointer items-center gap-2 rounded-sm border-[#a12f35] px-3 py-1.5 text-xs font-bold text-[#241c17] transition-colors hover:bg-[#f5eee3]`}
+                    className="quest-obsidian-hud flex min-h-[44px] cursor-pointer items-center gap-2 rounded-sm border-rose-500/80 px-3 py-1.5 text-xs font-bold text-[#faf5ea] transition-colors hover:border-amber-300"
                   >
                     <span
                       className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                        hud.worldSiege.owner === 'user' ? 'bg-[#365f4d]' : 'bg-[#a12f35]'
+                        hud.worldSiege.owner === 'user' ? 'bg-emerald-400' : 'bg-rose-400'
                       }`}
                     />
                     <span className="inline-flex items-center gap-1.5">
-                      <Castle className="h-3.5 w-3.5 shrink-0 text-[#a12f35]" aria-hidden="true" />
+                      <Castle className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                       <span className="whitespace-nowrap sm:hidden">
                         {lang === 'ko'
                           ? `공성전 ${hud.worldSiege.phase}페이즈 (${formatSiegeCountdown(hud.worldSiege.remainingSec)}) · 입장`
@@ -2510,9 +2539,9 @@ export const QuestApp: React.FC = () => {
                 {(hud.siegeBuffRemainingSec || 0) > 0 && (
                   <span
                     data-testid="quest-siege-buff-badge"
-                    className="inline-flex items-center gap-1 border border-[#365f4d] bg-[#faf7f0] px-2.5 py-1.5 text-[11px] font-bold text-[#286044]"
+                    className="inline-flex items-center gap-1 rounded-sm border border-emerald-400/70 bg-[#101c16]/94 px-2.5 py-1.5 text-[11px] font-bold text-emerald-200 shadow-md"
                   >
-                    <Swords className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <Swords className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
                     <span>
                       {lang === 'ko'
                         ? `공성 승리 버프 ATK+25% (${formatSiegeCountdown(hud.siegeBuffRemainingSec || 0)})`
@@ -2525,34 +2554,71 @@ export const QuestApp: React.FC = () => {
 
             {/* World Raid Boss HP is rendered directly overhead on the boss sprite in engine.ts */}
 
-            {/* Active Boss HP Bar (hidden while hamburger drawer is open so it doesn't poke behind the menu) */}
-            {hud.worldMode === 'field' && hud.activeBoss && !menuOpen && (
-              <div
-                data-testid="quest-boss-hp-bar"
-                className="bq-stone-hud mx-auto flex w-full max-w-md items-center gap-2 px-2.5 py-1"
-              >
-                <span className="shrink-0 rounded bg-[#991b1b] px-1.5 py-0.5 text-[10px] font-black text-white">
-                  {strings.bossLabel}
-                </span>
-                <span className="bq-text-gold min-w-0 max-w-[175px] truncate text-[11px] font-extrabold sm:max-w-[210px]">
-                  {hud.activeBoss.name}
-                </span>
-                <div className="bq-hp-track h-2.5 min-w-[64px] flex-1 overflow-hidden">
-                  <div
-                    className="bq-hp-fill h-full transition-all duration-150"
-                    style={{
-                      width: `${Math.max(
-                        0,
-                        Math.min(100, (hud.activeBoss.hp / Math.max(1, hud.activeBoss.maxHp)) * 100),
-                      )}%`,
+            {/* Active Field Boss HP Bar (Forged Dark-Obsidian + Skull Crest + Ghost-Damage Bar + Phase Ticks) */}
+            {hud.worldMode === 'field' && hud.activeBoss && !menuOpen && (() => {
+              const fieldBossHpPct = Math.max(
+                0,
+                Math.min(100, (hud.activeBoss.hp / Math.max(1, hud.activeBoss.maxHp)) * 100),
+              );
+              return (
+                <div
+                  data-testid="quest-boss-hp-bar"
+                  className="quest-obsidian-hud mx-auto flex w-full max-w-md items-center gap-2 rounded-sm border-rose-500/80 px-2.5 py-1.5 font-mono"
+                >
+                  <img
+                    src={getDiaUiVfxUrl('ui_boss_skull_crest')}
+                    alt=""
+                    aria-hidden="true"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
                     }}
+                    className="h-6 w-6 shrink-0 object-contain drop-shadow"
                   />
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-0.5 flex items-center justify-between gap-1.5">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="shrink-0 rounded-sm bg-[#b91c1c] px-1.5 py-0.5 text-[9px] font-black tracking-wider text-[#faf5ea] uppercase">
+                          {strings.bossLabel}
+                        </span>
+                        <span className="min-w-0 truncate text-[11px] font-extrabold text-[#fde68a] sm:text-xs">
+                          {hud.activeBoss.name}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-[10px] font-black text-[#faf5ea] tabular-nums sm:text-[11px]">
+                        <span className="sm:hidden">{hud.activeBoss.hp.toLocaleString()}</span>
+                        <span className="hidden sm:inline">
+                          {hud.activeBoss.hp.toLocaleString()} / {hud.activeBoss.maxHp.toLocaleString()}
+                        </span>
+                      </span>
+                    </div>
+                    <div
+                      role="meter"
+                      aria-label={`${hud.activeBoss.name} ${lang === 'ko' ? '체력' : 'HP'}`}
+                      aria-valuemin={0}
+                      aria-valuemax={Math.max(1, hud.activeBoss.maxHp)}
+                      aria-valuenow={Math.max(0, Math.min(hud.activeBoss.hp, hud.activeBoss.maxHp))}
+                      className="relative h-2.5 w-full overflow-hidden border border-amber-400/40 bg-black/65"
+                    >
+                      {/* Ghost-Damage Trailing Bar */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 left-0 bg-amber-100/80 transition-[width] duration-500 delay-150 ease-out motion-reduce:transition-none"
+                        style={{ width: `${fieldBossHpPct}%` }}
+                      />
+                      {/* Live Crimson Boss HP Fill */}
+                      <div
+                        className="relative z-[1] h-full bg-gradient-to-r from-[#b91c1c] via-[#dc2626] to-[#f43f5e] transition-[width] duration-100 motion-reduce:transition-none"
+                        style={{ width: `${fieldBossHpPct}%` }}
+                      />
+                      <div className="pointer-events-none absolute inset-y-0 left-1/4 z-[2] w-px bg-black/45" />
+                      <div className="pointer-events-none absolute inset-y-0 left-1/2 z-[2] w-px bg-black/45" />
+                      <div className="pointer-events-none absolute inset-y-0 left-3/4 z-[2] w-px bg-black/45" />
+                    </div>
+                  </div>
                 </div>
-                <span className="bq-text-white shrink-0 text-[10px] font-extrabold tabular-nums">
-                  {hud.activeBoss.hp}
-                </span>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Paraglider 10-Second Flight Gauge (HP-Bar Style so player sees exact drop moment!) */}
             {hud.worldMode === 'field' && hud.activeVehicle === 'paraglider' && (
