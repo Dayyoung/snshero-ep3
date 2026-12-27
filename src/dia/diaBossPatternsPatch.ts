@@ -354,7 +354,7 @@ export function installDiaBossPatterns(): void {
               Math.hypot((m.x || 0) - (this.playerX || 0), (m.y || 0) - (this.playerY || 0)) <= 360,
           );
           if (nearElite) {
-            this.__diaEliteBurnCd = bossReinc === 1 ? 2.5 : 2.2;
+            this.__diaEliteBurnCd = bossReinc === 1 ? 3.4 : 2.2;
             this.effects?.push({
               x: nearElite.x,
               y: nearElite.y,
@@ -377,14 +377,14 @@ export function installDiaBossPatterns(): void {
         }
       }
 
-      // Nightmare (Reincarnation 1) Boss Passive Gimmick: Nightmare Soul & Mana Pulse every 2.6s
-      // Creates exciting HP & MP orb oscillation (hp/mp potion & leech interplay) for geared Nightmare players.
+      // Nightmare (Reincarnation 1) Boss Passive Gimmick: Nightmare Soul & Mana Pulse every 3.6s
+      // Keeps punchy 20% HP & 24% MP orb swings for geared players while giving ungeared players fair breathing room.
       if (boss && bossReinc === 1) {
-        boss.__nmAuraCd = (boss.__nmAuraCd ?? 2.2) - dt;
+        boss.__nmAuraCd = (boss.__nmAuraCd ?? 2.6) - dt;
         if (boss.__nmAuraCd <= 0) {
           const aliveSec = Number(this.bossAliveSec) || 0;
           const enrageBonus = Math.max(0, aliveSec - 26) * 0.035;
-          boss.__nmAuraCd = Math.max(1.8, 2.6 - Math.max(0, aliveSec - 26) * 0.015);
+          boss.__nmAuraCd = Math.max(2.4, 3.6 - Math.max(0, aliveSec - 26) * 0.015);
           const pulseDmg = Math.round((75 + ep * 2.6) * (1 + enrageBonus));
           this.effects?.push({
             x: boss.x,
@@ -395,7 +395,7 @@ export function installDiaBossPatterns(): void {
             maxLife: 0.42,
             kind: 'ring',
           });
-          applyNightmarePiercingStrike(this, pulseDmg, '악몽의 침식', 'BOSS', 0.22, 0.24, 0.19);
+          applyNightmarePiercingStrike(this, pulseDmg, '악몽의 침식', 'BOSS', 0.23, 0.24, 0.2);
           if (this.status !== 'running') return;
         }
       }
