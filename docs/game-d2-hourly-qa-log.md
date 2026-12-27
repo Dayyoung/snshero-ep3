@@ -273,3 +273,21 @@
      - `drawDiabloPortal()` 하단에 `vfx_waypoint_circle.webp` 석조 웨이포인트 발판 추가.
      - `diaEngineBridge.ts` 선술집 `🎄` 및 월드 레이드 `🌀`/`🔥`/`✚` 이모지 제거, `public/sw.js` `v36-20261227-r5-boss-art` 캐시 갱신 및 `/quest-assets/portraits/` SWR 추가.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 실플레이 검증 통과 (`ALL 12 LOADED OK`, `errors=0`, `404=0`, EP 4 적마 암살대장 초상화↔스프라이트 100% 일치, EP 31 보가트·Act 4 심연화신 루시안·사망 모달 실측 확인).
+
+
+---
+
+### 회차 `GAME-MOB-R6` (2026-12-27 23:10 KST) — 전 8직업 라이브 실플레이 검수 & Nano Banana 3 (2K) 투사체·화염 노바·저주 시질 VFX 전면 교체 (Round 6)
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`)**:
+  - **Sheet #5** (`Game_VFX_sprite_sheet_grid_6dcc3a90.jpg`, 3×2 `#000000` 블랙) → `public/dia-assets/ui-vfx/*.webp` 6종 추출 및 검수 완료:
+    - `vfx_proj_arrow.webp` (에메랄드 바람 영혼 화살), `vfx_proj_flame.webp` (이그니스 화염구 혜성), `vfx_proj_lance.webp` (성진 서리 창 볼트), `vfx_proj_abyss_orb.webp` (심연 보스 혼돈 오브), `vfx_flame_nova_ring.webp` (태양 화염 룬 노바 링), `vfx_curse_sigil.webp` (네크로맨서/흑마법사 머리 위 저주 룬 시질).
+- **주요 수정 내역**:
+  1. **전 8직업/동료/보스 평면 벡터 투사체 전면 폐기 (`src/dia/arenaQuarterViewPatch.ts`, `src/dia/diaUiVfxAssets.ts`)**:
+     - 기존 삼각형(`ARROW_PTS`), 마름모(`FLAME_OUTER_PTS`), 평면 창(`LANCE_PTS`), 분홍 육각형(`boss_shard`) 폴리곤을 모두 2K Nano Banana 3 광원 투사체 4종으로 전면 교체.
+  2. **이그니스 8각형 벡터 링 & 드래곤 실드 점선 원 제거 (`src/dia/arenaQuarterViewPatch.ts`)**:
+     - 매 전투마다 노출되던 이그니스 발밑의 거친 노란·흰색 8각형 분할선(`traceRegularPoly(8)`) → `vfx_flame_nova_ring.webp` / `vfx_boss_frost_seal.webp` / `vfx_boss_poison_ring.webp`로 교체.
+     - `dragon_shield` 점선 원(`setLineDash`) → 방사형 방벽 + 회전 `vfx_boss_frost_seal.webp`로 교체.
+  3. **네크로맨서·악마술사 저주 머리 위 붉은 점 제거 (`src/dia/diaArenaSkillsBridge.ts`)**:
+     - `drawCurseOverhead()`의 평면 붉은 점 5개/막대 사슬을 호버링 `vfx_curse_sigil.webp` · `vfx_boss_frost_seal.webp` · `vfx_boss_poison_ring.webp`로 업그레이드.
+  4. **Service Worker 캐시 갱신 (`public/sw.js`)**: `v37-20261227-r6-combat-vfx` 반영.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` 전 8직업(`amazon`, `assassin`, `necromancer`, `barbarian`, `paladin`, `sorceress`, `druid`, `warlock`) 라이브 전투 스크린샷 전수 검증 통과 (`ovfX=false`, `brokenImgs=[]`, `404=0`).

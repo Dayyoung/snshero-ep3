@@ -26,7 +26,13 @@ export type DiaUiVfxKey =
   | 'vfx_boss_frost_seal'
   | 'vfx_boss_poison_ring'
   | 'vfx_lightning_beam'
-  | 'vfx_fire_beam';
+  | 'vfx_fire_beam'
+  | 'vfx_proj_arrow'
+  | 'vfx_proj_flame'
+  | 'vfx_proj_lance'
+  | 'vfx_proj_abyss_orb'
+  | 'vfx_flame_nova_ring'
+  | 'vfx_curse_sigil';
 
 const uiVfxCache = new Map<DiaUiVfxKey, HTMLImageElement>();
 

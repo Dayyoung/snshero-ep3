@@ -8,6 +8,7 @@ import {
   type DiaSkillIconKind,
 } from './diaSkillsData';
 import { isDiaQuarterViewEnabled } from './diaViewMode';
+import { getDiaUiVfxImage } from './diaUiVfxAssets';
 import {
   applyDiaResistanceToDamage,
   bankEarlyDiaSkillPoints,
@@ -966,75 +967,47 @@ function drawCurseOverhead(
   nowMs: number,
 ): void {
   const t = nowMs * 0.005;
+  const bobY = Math.sin(t * 1.4) * 2.2;
+  const pulse = 0.94 + 0.1 * Math.sin(t * 2.1);
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(x, y + bobY);
+  ctx.imageSmoothingEnabled = true;
 
-  if (curseId === 'nec_amplify_damage') {
-    // Verified D2 Amplify Damage: Swirling red-orange flame droplets rising above head
-    for (let i = 0; i < 5; i++) {
-      const a = t + (i * Math.PI * 2) / 5;
-      const ox = Math.cos(a) * 11;
-      const oy = Math.sin(a * 1.5) * 4 - ((nowMs * 0.02 + i * 4) % 10);
-      ctx.fillStyle = i % 2 === 0 ? '#f97316' : '#ef4444';
+  if (curseId === 'nec_amplify_damage' || curseId === 'nec_iron_maiden' || curseId === 'nec_life_tap' || curseId === 'war_death_mark') {
+    const curseImg = getDiaUiVfxImage('vfx_curse_sigil');
+    if (curseImg) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.92;
+      const sz = 24 * pulse;
+      ctx.drawImage(curseImg, -sz * 0.5, -sz * 0.5, sz, sz);
+    } else {
+      const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 12);
+      g.addColorStop(0, 'rgba(239, 68, 68, 0.85)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(ox, oy, 2.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (curseId === 'nec_decrepify') {
-    // Blue smoky chains/skull mist dragging downward
-    ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 9, 0, Math.PI * 2);
-    ctx.stroke();
-    for (let i = -1; i <= 1; i++) {
-      ctx.beginPath();
-      ctx.moveTo(i * 6, -3);
-      ctx.lineTo(i * 6, 8 + Math.sin(t + i) * 2);
-      ctx.stroke();
+    const frostImg = getDiaUiVfxImage('vfx_boss_frost_seal');
+    if (frostImg) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.88;
+      ctx.rotate(t * 0.45);
+      const sz = 24 * pulse;
+      ctx.drawImage(frostImg, -sz * 0.5, -sz * 0.5, sz, sz);
     }
   } else if (curseId === 'nec_lower_resist') {
-    // Tri-elemental prismatic swirling sparks (orange, cyan, green)
-    const cols = ['#f97316', '#38bdf8', '#4ade80'];
-    for (let i = 0; i < 6; i++) {
-      const a = -t * 1.3 + (i * Math.PI) / 3;
-      ctx.fillStyle = cols[i % 3];
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * 11, Math.sin(a) * 5, 2.6, 0, Math.PI * 2);
-      ctx.fill();
+    const poisonImg = getDiaUiVfxImage('vfx_boss_poison_ring');
+    if (poisonImg) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.88;
+      ctx.rotate(-t * 0.7);
+      const sz = 24 * pulse;
+      ctx.drawImage(poisonImg, -sz * 0.5, -sz * 0.5, sz, sz);
     }
-  } else if (curseId === 'nec_life_tap') {
-    // D2R Life Tap: crimson blood-mist halo + 3 orbiting blood droplets
-    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 14);
-    g.addColorStop(0, 'rgba(239, 68, 68, 0.72)');
-    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f87171';
-    for (let i = 0; i < 3; i++) {
-      const a = t * 2.2 + (i * Math.PI * 2) / 3;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * 9, Math.sin(a) * 4.2, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else if (curseId === 'nec_iron_maiden') {
-    // Sharp orange-yellow thorny starburst halo
-    ctx.strokeStyle = '#fb923c';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    for (let i = 0; i <= 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + t * 0.5;
-      const r = i % 2 === 0 ? 11 : 5;
-      const px = Math.cos(a) * r;
-      const py = Math.sin(a) * r * 0.65;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
   } else if (curseId === 'nec_dim_vision') {
-    // D2R Dim Vision: shadowy eclipse veil without hard border
     const dv = ctx.createRadialGradient(0, 0, 2, 0, 0, 14);
     dv.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
     dv.addColorStop(0.65, 'rgba(148, 163, 184, 0.45)');
@@ -1044,31 +1017,20 @@ function drawCurseOverhead(
     ctx.arc(0, 0, 14, 0, Math.PI * 2);
     ctx.fill();
   } else if (curseId === 'nec_confuse' || curseId === 'stun') {
-    ctx.fillStyle = '#fde047';
-    for (let i = 0; i < 4; i++) {
-      const a = t * 1.4 + (i * Math.PI) / 2;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * 10, Math.sin(a) * 4.5, 2.3, 0, Math.PI * 2);
-      ctx.fill();
+    const sparkImg = getDiaUiVfxImage('vfx_hit_spark');
+    if (sparkImg) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.rotate(t * 0.9);
+      const sz = 20 * pulse;
+      ctx.drawImage(sparkImg, -sz * 0.5, -sz * 0.5, sz, sz);
     }
   } else {
-    // D2R Weaken / Terror / Attract / Hex / Death Mark: pulsing demonic glow + 3 rotating rune spikes
-    const isMark = curseId === 'war_death_mark';
-    const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, 13);
-    cg.addColorStop(0, isMark ? 'rgba(239, 68, 68, 0.78)' : 'rgba(232, 121, 249, 0.74)');
-    cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = cg;
-    ctx.beginPath();
-    ctx.arc(0, 0, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = isMark ? '#fca5a5' : '#f5d0fe';
-    ctx.lineWidth = 1.6;
-    for (let i = 0; i < 3; i++) {
-      const a = t * 1.8 + (i * Math.PI * 2) / 3;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * 3.5, Math.sin(a) * 1.8);
-      ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 5.2);
-      ctx.stroke();
+    const curseImg = getDiaUiVfxImage('vfx_curse_sigil');
+    if (curseImg) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.78;
+      const sz = 20 * pulse;
+      ctx.drawImage(curseImg, -sz * 0.5, -sz * 0.5, sz, sz);
     }
   }
 
