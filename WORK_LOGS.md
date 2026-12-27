@@ -8616,3 +8616,9 @@
 - **주요 수정 파일**: `src/quest/components/QuestModals.tsx`, `src/quest/components/LiveChatPanel.tsx`, `src/quest/components/OstAlbumModal.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/FarmAltarModal.tsx`, `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/rpgData.ts`, `src/quest/arenaEngine.ts`, `src/quest/QuestApp.tsx`, `src/dia/arenaQuarterViewPatch.ts`.
 - **핵심 개선**: 성배 연대기 영문 모드 한글 누출 0건 달성, 실시간 채팅 탭 44px+ & iOS safe-area 적용, OST 2줄 트랙명 잘림 해소, 메일함 `/admin`/구글시트 내부 개발 용어 전량 제거, 보물상자 모바일 터치 문구 분기, 앵벌재단 한국어 현지화, 콜로세움 이모지 제거 및 플로팅 공지 안전 폭 클램핑, Act 배너 시설 모달/실내 겹침 차단.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844`(KO/EN) 전 모달 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `adminLeak=false`, `errors=0`, `404=0`).
+
+
+## 2026-12-27 23:58 — /game 모바일 상용 완성도 집중 개선 Round 8 (Nano Banana 3 누락 5대 보스 8×3 스프라이트 시트 제작 · 전체 정적 에셋 404 0건 달성)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #6~#10 (보스 초상화 1:1 레퍼런스 첨부) → `public/quest-assets/snshero/hd-sprites/{boss_bogart,boss_lilith,boss_barto,boss_bonedragon,boss_karnak}_8x3.webp` (`2048×768`, 24프레임).
+- **주요 수정 파일**: `public/quest-assets/snshero/hd-sprites/boss_*_8x3.webp` (5종 신규), `public/sw.js` (`v38`).
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, `src/quest` + `src/dia` 정적 에셋 404 감사 `0건`, Playwright `390×844` 5대 보스 실전 전투 검증 통과 (`errors=0`, `404=0`).

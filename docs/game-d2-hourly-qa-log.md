@@ -313,3 +313,19 @@
      - 콜로세움 제목·등장 알림 `⚔️` 이모지 제거, 모바일(`w < 540`) 플로팅 전투 공지를 좌우 `AUTO`/`필살기` 버튼 사이 안전 폭(`w - 132`)으로 자동 피팅 및 X 클램핑.
      - `ActFloralTitleBanner`가 엘윈 시설 모달(`pendingFacilityModal`, `farmAltarManualOpen`) 및 실내(선술집·도서관) 위에 겹쳐 뜨지 않도록 조건 보강.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `390×844` (KO/EN) 전 모달 재검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `adminLeak=false`, `errors=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R8` (2026-12-27 23:58 KST) — Google Flow Nano Banana 3 (2K) 누락 5대 보스 8×3 스프라이트 시트 전량 제작·연동 및 정적 에셋 404 0건 달성 (Round 8)
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, 각 보스 초상화 레퍼런스 1:1 첨부)**:
+  - **Sheet #6~#10** (`Goblin_King_sprite_sheet_animation_1560bedb.jpg`, `Witch_sprite_sheet_walking_anima…_fc4f09eb.jpg`, `RPG_character_sprite_sheet_gener…_34944f61.jpg`, `Skeleton_dragon_sprite_sheet_05f6775f.jpg`, `Blood_Knight_sprite_sheet_animation_e242dac1.jpg`) → `scripts/forge_zelda_8x3_sprites.py` + 내부 크로마 포켓 정리 패스로 `2048×768` (`256×256` 셀, walk/atk/idle 24프레임) 투명 WebP 5종 생성:
+    - `public/quest-assets/snshero/hd-sprites/boss_bogart_8x3.webp` (EP 31 고블린 왕 보가트 — Row 3 좌우 대칭 정렬 포함)
+    - `public/quest-assets/snshero/hd-sprites/boss_lilith_8x3.webp` (EP 32 나인섀도우 몽마 릴리스)
+    - `public/quest-assets/snshero/hd-sprites/boss_barto_8x3.webp` (EP 24 철견대장 바르토)
+    - `public/quest-assets/snshero/hd-sprites/boss_bonedragon_8x3.webp` (EP 33 고대 본드래곤)
+    - `public/quest-assets/snshero/hd-sprites/boss_karnak_8x3.webp` (EP 37 혈기사 카르낙)
+- **주요 수정 내역**:
+  1. `src/quest/assets.ts`에서 기존 HTTP 404 상태였던 5대 보스 8×3 스프라이트 전량 복원 → **`src/quest/**` + `src/dia/**` 전체 정적 에셋 누락(404) 13건 → 0건(100% 무결성)** 달성 및 상반신 초상화↔인게임 캐릭터 100% 시각적 일치 확보.
+  2. `public/sw.js`: 캐시 버전 `v38-20261227-r8-boss-sprites` 상향.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, 정적 에셋 전수 감사 `missing=0`, Playwright `390×844` 5대 보스 `2048×768` 로드 및 EP 25/31/32/33/37 라이브 전투 검증 통과 (`errors=0`, `404=0`).
