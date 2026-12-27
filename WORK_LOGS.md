@@ -8933,3 +8933,9 @@
 - **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #37·#38 → `ep_tile_obsidian_cliff.webp`, `ep_tile_mist_lake.webp` + `floor_lake.webp` (누적 **85종**, 16개 에피소드 바닥 중 **14/16** 완료 · `public/sw.js` `v56`).
 - **주요 수정 파일**: `src/dia/diaD2UniquesSetsRunewords.ts`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaTownServicesPanel.tsx`, `src/dia/diaDropEngine.ts`, `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/ActSummaryTransitionModal.tsx`, `public/sw.js`, `public/quest-assets/arena/ep_tiles/ep_tile_{obsidian_cliff,mist_lake}.webp`, `public/quest-assets/arena/floor_lake.webp`, `docs/game-d2-hourly-qa-log.md`.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) + `1280×800` 인벤토리·앵벌 제단·사망 모달·EP 22/EP 14 실전투 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).
+
+
+## 2026-12-28 06:51 — `/game` 모바일 상용 완성도 개선 Round 43 (2K 나노바나나3 별빛 성소/버드나무 꿈 바닥 완결 → 전 16/16 에피소드 아레나 바닥 100% 심리스 달성 · 패치공지/우편함/마을경영/표기 통일)
+- **에셋 생성**: Google Flow `Nano Banana 3 (2K, 사고 수준 높음)` Sheet #39·#40 → `ep_tile_starlight_shrine.webp`, `ep_tile_willow_dream.webp` (누적 **87종**, 전 16개 에피소드 아레나 바닥 **16/16 = 100%** 심리스 교체 완결 · `public/sw.js` `v57`).
+- **주요 수정 파일**: `src/quest/components/SantaGoblinEventModal.tsx`, `src/quest/components/ElwinMailboxModal.tsx`, `src/quest/components/ElwinKingsmarchModal.tsx`, `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaSkillTreePanel.tsx`, `public/sw.js`, `public/quest-assets/arena/ep_tiles/ep_tile_{starlight_shrine,willow_dream}.webp`, `docs/game-d2-hourly-qa-log.md`.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) + `1280×800` 산타 이벤트/패치 공지·우편함·월드맵·월드 레이드·EP 12/EP 32 실전투 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`). 로컬 커밋 전용(`git push` 미실행).

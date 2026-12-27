@@ -942,3 +942,23 @@
   4. `src/quest/components/QuestChestOpeningStage.tsx`, `src/quest/QuestApp.tsx`, `src/quest/components/ActSummaryTransitionModal.tsx`: 상자 개봉 헤더 모바일 1줄화, 사망 모달 버튼 1줄 정리(`Elwin Village · Auto-Upgrade Gear` / `Watch Ad · Revive Here (5s)`), 액트 요약 웹툰 전용 하단 다크 시네마 레터박스 적용.
   5. `public/sw.js`: 캐시 버전 `v56` 승격.
 - **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 인벤토리·보석/룬·물약·앵벌 제단·사망 모달 및 모바일/데스크톱(`1280×800`) EP 22 흑요석 절벽·EP 14 안개 호수 실전투 전수 시각 검증 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `errs=0`, `404=0`).
+
+
+---
+
+### 회차 `GAME-MOB-R43` (2026-12-28 06:51 KST) — Google Flow `Nano Banana 3 (2K, 높음)` 심리스 아레나 바닥 최종 2종 완결(Sheet #39 별빛 성소·Sheet #40 버드나무 꿈 · 전 16개 에피소드 바닥 **16/16 = 100%** 완결 · 누적 87종 · `sw.js v57`)·산타 이벤트/패치 공지·우편함·마을 경영소·월드 레이드 실플레이 감사 및 마감 정비 (Round 43)
+- **실플레이 진단 항목 (`375×812` KO/EN 산타 이벤트/패치 공지·우편함·월드맵·월드 레이드 실전투 + 잔여 2종 바닥 감사)**:
+  1. 잔여 구형 거울 대칭 바닥 최후의 2종인 `ep_tile_starlight_shrine`(EP 12/39 별빛 성소)과 `ep_tile_willow_dream`(EP 32/35 버드나무 꿈)을 교체하면 전 40화(16개 에피소드 전용 타일 + 10개 기본 바이옴 타일)에서 거울 이음매 바닥을 **0건**으로 완결할 수 있음.
+  2. `SantaGoblinEventModal` 패치 공지 헤더에 그라데이션(`bg-gradient-to-br`)과 `디아블로 2`/`Diablo 2` 표기가 잔존(`DiaCharacterAndInventory`·`DiaRpgOverlay`·`DiaSkillTreePanel` 3곳 포함).
+  3. `ElwinMailboxModal` 모바일 `375px` 영문 탭(`Email · Push Alerts`)이 2줄로 접히고, `ElwinKingsmarchModal` 컨테이너에 `max-h-[90dvh] overflow-hidden` + `overscroll-contain` 보강 여지가 있음.
+- **에셋 생성 (Google Flow `Nano Banana 3`, `2K`, 사고 수준 `높음`, `1:1`)**:
+  - **Sheet #39**: `ep_tile_starlight_shrine.webp` (`768×768` Efros-Freeman Quilted, `88.2 KB`, `quilt_h=6.69`, `quilt_v=4.55`, `lum=129.2` — 달빛 서린 슬레이트 남색 고대 신전 판석 + 옅은 룬 각인·이끼 틈새)
+  - **Sheet #40**: `ep_tile_willow_dream.webp` (`768×768` Efros-Freeman Quilted, `99.0 KB`, `quilt_h=6.88`, `quilt_v=5.09`, `lum=131.6` — 황혼빛 청록·세이지 들판 + 연보라빛 디딤돌 + 흩날린 꽃잎)
+  - **16/16 전수 증명**: 16종 `ep_tile_*.webp` 전체 2×2 타일링 4×4 컨택트 시트 육안 검증 완료 — **거울 대칭/과노출 바닥 0건 달성!**
+- **주요 코드 수정 내역**:
+  1. `src/quest/components/SantaGoblinEventModal.tsx`: 패치 공지 헤더 단일 잉크 플랫 서피스(`bg-[#241c17]`) 통일 및 `디아블로 II`/`Diablo II` 표기 통일.
+  2. `src/quest/components/ElwinMailboxModal.tsx`: 모바일 2번째 탭 `Email · Push` / `이메일 · 푸시` 1줄화.
+  3. `src/quest/components/ElwinKingsmarchModal.tsx`: `max-h-[90dvh] overflow-hidden` 및 `overscroll-contain` 보강.
+  4. `src/dia/DiaCharacterAndInventory.tsx`, `src/dia/DiaRpgOverlay.tsx`, `src/dia/DiaSkillTreePanel.tsx`: 잔존 `디아블로2`/`Diablo 2` 표기 4건 → `디아블로 II`/`Diablo II` 완전 통일.
+  5. `public/sw.js`: 캐시 버전 `v57` 승격.
+- **검증**: `npx tsc --noEmit` 0 errors, `npm run build` 성공, Playwright `375×812`(KO/EN) 산타 이벤트/패치 공지·우편함·월드맵·월드 레이드(`Ancient Flame Dragon Ignion`) 및 모바일/데스크톱(`1280×800`) EP 12 별빛 성소·EP 32 버드나무 꿈 실전투 전수 통과 (`ovfX=false`, `smallCount=0`, `koLeak=[]`, `emojis=[]`, `errs=0`, `404=0`).

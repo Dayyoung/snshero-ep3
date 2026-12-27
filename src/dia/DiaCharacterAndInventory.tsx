@@ -491,7 +491,7 @@ export const DiaCharacterPanel: React.FC<DiaCharacterPanelProps> = ({
       {/* Combat, Resistance & Extended D2 Magic-Find Readout */}
       <div className="dia-paper-inset rounded-sm p-3 space-y-2">
         <div className="text-xs font-black text-[#241c17]">
-          {ko ? '전투 · 저항 · 디아블로2 특수 옵션' : 'Combat, Resistances & D2 Affixes'}
+          {ko ? '전투 · 저항 · 디아블로 II 특수 옵션' : 'Combat, Resistances & D2 Affixes'}
         </div>
 
         {isSimple ? (

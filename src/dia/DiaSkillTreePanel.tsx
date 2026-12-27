@@ -501,8 +501,8 @@ export const DiaSkillTreePanel: React.FC<DiaSkillTreePanelProps> = ({
         <Sparkles size={28} color="#a12f35" aria-hidden="true" />
         <p className="text-sm font-bold text-[#574b42]">
           {lang === 'ko'
-            ? '아직 디아블로2 직업이 선택되지 않았습니다.'
-            : 'No Diablo 2 class selected yet.'}
+            ? '아직 디아블로 II 직업이 선택되지 않았습니다.'
+            : 'No Diablo II class selected yet.'}
         </p>
         <button
           type="button"

@@ -955,8 +955,8 @@ export const DiaRpgOverlay: React.FC = () => {
                   <Sparkles size={26} color="#a12f35" aria-hidden="true" />
                   <p className="text-xs font-bold text-[#574b42]">
                     {lang === 'ko'
-                      ? '먼저 닉네임과 디아블로2 직업을 선택해야 빌드를 고를 수 있습니다.'
-                      : 'Choose your nickname and Diablo 2 class first.'}
+                      ? '먼저 닉네임과 디아블로 II 직업을 선택해야 빌드를 고를 수 있습니다.'
+                      : 'Choose your nickname and Diablo II class first.'}
                   </p>
                   <button
                     type="button"
@@ -1164,7 +1164,7 @@ export const DiaRpgOverlay: React.FC = () => {
           className="pointer-events-auto fixed inset-0 z-[72] flex h-[100dvh] items-center justify-center bg-[#241c17]/60 px-2 pt-[58px] pb-2 sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={lang === 'ko' ? '디아블로2 스킬트리창' : 'Diablo 2 Skill Tree'}
+          aria-label={lang === 'ko' ? '디아블로 II 스킬트리창' : 'Diablo II Skill Tree'}
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setAssignTargetSlot(null);

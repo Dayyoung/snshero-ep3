@@ -309,7 +309,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <QuestOverlayPanel labelledBy={titleId} onDismiss={onClose} className="flex max-w-2xl flex-col">
+      <QuestOverlayPanel labelledBy={titleId} onDismiss={onClose} className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden">
         <QuestOverlayClose
           onClick={onClose}
           label={isKo ? '닫기' : 'Close'}
@@ -401,7 +401,7 @@ export const ElwinKingsmarchModal: React.FC<ElwinKingsmarchModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-3">
           {feedback && (
             <div
               role="status"

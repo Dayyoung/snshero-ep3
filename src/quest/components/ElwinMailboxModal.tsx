@@ -228,7 +228,7 @@ export const ElwinMailboxModal: React.FC<ElwinMailboxModalProps> = ({
             className={`${tab === 'notify' ? overlaySelected : overlaySecondary} flex items-center justify-center gap-1.5`}
           >
             <Bell className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{isKo ? '이메일 · 푸시 알림' : 'Email · Push Alerts'}</span>
+            <span>{isKo ? '이메일 · 푸시' : 'Email · Push'}</span>
           </button>
         </div>
 

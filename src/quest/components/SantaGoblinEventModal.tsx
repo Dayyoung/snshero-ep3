@@ -259,7 +259,7 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
               className="flex h-full w-full shrink-0 flex-col overflow-y-auto overscroll-contain"
             >
               {/* Patch Notice Header Banner */}
-              <div className="relative shrink-0 border-b border-[#cfc3b5] bg-gradient-to-br from-[#241c17] via-[#34261e] to-[#1f342a] px-4 py-4 text-[#faf7f0] sm:px-5 sm:py-5">
+              <div className="relative shrink-0 border-b border-[#cfc3b5] bg-[#241c17] px-4 py-4 text-[#faf7f0] sm:px-5 sm:py-5">
                 <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-sm border border-[#86efac]/60 bg-[#365f4d] px-2 py-0.5 text-[10px] font-black tracking-wider text-[#f0fdf4]">
                   <Megaphone className="h-3 w-3 text-[#bbf7d0]" aria-hidden="true" />
                   <span>{isKo ? '공지사항 · 최신 패치노트' : 'NOTICE · LATEST PATCH'}</span>
@@ -274,8 +274,8 @@ export const SantaGoblinEventModal: React.FC<SantaGoblinEventModalProps> = ({
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-[#e6dacb]">
                   {isKo
-                    ? '전투 손맛과 디아블로 2 감성 UI·VFX가 대폭 개선되었습니다.'
-                    : 'Combat feel, Diablo 2 VFX polish, and quality-of-life improvements are now live.'}
+                    ? '전투 손맛과 디아블로 II 감성 UI·VFX가 대폭 개선되었습니다.'
+                    : 'Combat feel, Diablo II VFX polish, and quality-of-life improvements are now live.'}
                 </p>
               </div>
 
