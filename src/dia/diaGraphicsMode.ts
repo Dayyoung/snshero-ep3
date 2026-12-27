@@ -2,6 +2,7 @@ export type DiaGraphicsMode = 'original' | 'pixel';
 
 const GRAPHICS_MODE_STORAGE_KEY = 'snshero_graphics_mode_v1';
 const PIXEL_PREFIX = '/pixel-assets';
+const PIXEL_ASSET_VERSION = '32v2';
 const PIXEL_STYLE_ID = 'snshero-pixel-graphics-style';
 
 const TARGET_ASSET_PREFIXES = ['/dia-assets/', '/quest-assets/'];
@@ -86,7 +87,12 @@ export function resolvePixelAssetUrl(url: string, mode: DiaGraphicsMode = getDia
   }
 
   const pixelPath = `${PIXEL_PREFIX}${normalized.replace(IMAGE_EXT_RE, '.png')}`;
-  return `${origin}${pixelPath}${suffix}`;
+  const hashIdx = suffix.indexOf('#');
+  const queryPart = hashIdx >= 0 ? suffix.slice(0, hashIdx) : suffix;
+  const hashPart = hashIdx >= 0 ? suffix.slice(hashIdx) : '';
+  const sep = queryPart.includes('?') ? '&' : '?';
+  const versionedQuery = queryPart.includes('pxv=') ? queryPart : `${queryPart}${sep}pxv=${PIXEL_ASSET_VERSION}`;
+  return `${origin}${pixelPath}${versionedQuery}${hashPart}`;
 }
 
 function syncDocumentGraphicsAttribute(mode: DiaGraphicsMode): void {

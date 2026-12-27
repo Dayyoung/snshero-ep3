@@ -4,8 +4,8 @@
  * HTML, JS 번들, CSS, JSON, API 등 모든 코드/데이터는 실시간 네트워크에서 즉시 받아옵니다.
  */
 
-const MEDIA_CACHE_NAME = 'snshero-media-v33-20261226-d2vfx';
-const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v33-20261226-d2vfx';
+const MEDIA_CACHE_NAME = 'snshero-media-v34-20261227-pixel32';
+const STATIC_ASSET_CACHE_NAME = 'snshero-assets-v34-20261227-pixel32';
 
 // 정적 이미지 및 불변 데이터 에셋 (iOS Safari AVPlayer의 HTTP 206 Range 오디오 스트림 충돌 원천 차단!)
 const MEDIA_EXT_REGEX = /\.(png|jpg|jpeg|webp|gif|svg|ico|avif)(\?.*)?$/i;
@@ -107,8 +107,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2.5. 스킬 VFX 스프라이트(/dia-assets/skill-vfx/): Stale-While-Revalidate 전략 (개선된 VFX 배포 시 백그라운드 자동 갱신)
-  if (url.pathname.startsWith('/dia-assets/skill-vfx/')) {
+  // 2.5. 스킬 VFX 스프라이트(/dia-assets/skill-vfx/) 및 픽셀 에셋(/pixel-assets/): Stale-While-Revalidate 전략 (업그레이드 배포 시 백그라운드 자동 갱신)
+  if (url.pathname.startsWith('/dia-assets/skill-vfx/') || url.pathname.startsWith('/pixel-assets/')) {
     event.respondWith(
       caches.open(MEDIA_CACHE_NAME).then((cache) =>
         cache.match(request).then((cachedResponse) => {
